@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/craft-anything-<version>-macos-<arch>.dmg          Craft Anything.app on a drag-to-Applications DMG
-#   $DIST/craft-anything-cli-<version>-macos-<arch>.zip      the headless CLI (when apps/craft-anything-cli exists)
+#   $DIST/genanything-<version>-macos-<arch>.dmg          Craft Anything.app on a drag-to-Applications DMG
+#   $DIST/genanything-cli-<version>-macos-<arch>.zip      the headless CLI (when apps/genanything-cli exists)
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
 #
@@ -40,8 +40,8 @@ IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
 APP="$WORK/Craft Anything.app"
-DMG="$DIST/craft-anything-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/craft-anything-cli-$VERSION-macos-$ARCH.zip"
+DMG="$DIST/genanything-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/genanything-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
 if [[ "$IDENTITY" = "-" ]]; then
@@ -98,23 +98,23 @@ notarize() {
 }
 
 # ---- icon --------------------------------------------------------------------------------------
-# The committed .icns (assets/app-icon/craft-anything.icns, rendered from the icon source).
-ICNS="$ROOT/assets/app-icon/craft-anything.icns"
+# The committed .icns (assets/app-icon/genanything.icns, rendered from the icon source).
+ICNS="$ROOT/assets/app-icon/genanything.icns"
 
 # ---- Craft Anything.app ----------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # The executable keeps the machine name (CFBundleExecutable); the bundle carries the display name.
-cp "$WORK/bin/craft-anything" "$APP/Contents/MacOS/craft-anything"
+cp "$WORK/bin/genanything" "$APP/Contents/MacOS/genanything"
 # The CLI goes beside it: the app starts it as the MCP server its coding agents use, and finds it
 # next to its own executable (`self_cli_path`). Without it every Claude Code build fails (#91).
-if [[ "$HAS_CLI" = 1 ]]; then cp "$WORK/bin/craft-anything-cli" "$APP/Contents/MacOS/craft-anything-cli"; fi
-cp "$ICNS" "$APP/Contents/Resources/craft-anything.icns"
+if [[ "$HAS_CLI" = 1 ]]; then cp "$WORK/bin/genanything-cli" "$APP/Contents/MacOS/genanything-cli"; fi
+cp "$ICNS" "$APP/Contents/Resources/genanything.icns"
 # Licences of the embedded fonts (assets/fonts, OFL-1.1).
 mkdir -p "$APP/Contents/Resources/Licenses"
 copy_font_licences "$APP/Contents/Resources/Licenses"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
-  -e "s/@BUILD_SHA@/${CRAFT_ANYTHING_BUILD_SHA:-unknown}/g" \
+  -e "s/@BUILD_SHA@/${GENANYTHING_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
@@ -123,15 +123,15 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 # The nested code is the main executable and the CLI; frameworks/helpers would be signed here too.
 # The CLI keeps the identifier its zip has.
 if [[ "$HAS_CLI" = 1 ]]; then
-  sign --options runtime --identifier ai.storyteller.craft-anything-cli "$APP/Contents/MacOS/craft-anything-cli"
+  sign --options runtime --identifier ai.storyteller.genanything-cli "$APP/Contents/MacOS/genanything-cli"
 fi
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/craft-anything"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/genanything"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
 if [[ "$NOTARIZE" = 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$WORK/craft-anything-notarize.zip"
-  notarize "$WORK/craft-anything-notarize.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/genanything-notarize.zip"
+  notarize "$WORK/genanything-notarize.zip"
   retry xcrun stapler staple "$APP"
   retry xcrun stapler validate "$APP"
   spctl --assess --type execute -vvv "$APP"
@@ -179,8 +179,8 @@ if ! codesign --verify --strict --deep --verbose=2 "$MOUNT/Craft Anything.app"; 
   hdiutil_retry detach detach "$MOUNT" >/dev/null || true
   exit 1
 fi
-if [[ "$HAS_CLI" = 1 ]] && ! "$MOUNT/Craft Anything.app/Contents/MacOS/craft-anything-cli" --version; then
-  echo "error: the app in the DMG has no working craft-anything-cli beside its executable" >&2
+if [[ "$HAS_CLI" = 1 ]] && ! "$MOUNT/Craft Anything.app/Contents/MacOS/genanything-cli" --version; then
+  echo "error: the app in the DMG has no working genanything-cli beside its executable" >&2
   hdiutil_retry detach detach "$MOUNT" >/dev/null || true
   exit 1
 fi
@@ -195,25 +195,25 @@ fi
 # ---- CLI ---------------------------------------------------------------------------------------
 if [[ "$HAS_CLI" = 1 ]]; then
   echo "==> building $CLI_ZIP"
-  CLI_DIR="$WORK/craft-anything-cli-$VERSION-macos-$ARCH"
+  CLI_DIR="$WORK/genanything-cli-$VERSION-macos-$ARCH"
   mkdir -p "$CLI_DIR"
-  cp "$WORK/bin/craft-anything-cli" "$CLI_DIR/"
+  cp "$WORK/bin/genanything-cli" "$CLI_DIR/"
   copy_docs "$CLI_DIR"
   # Same Developer ID and hardened runtime as the app, with an explicit reverse-DNS identifier
   # (codesign would otherwise use the bare file name).
-  sign --options runtime --identifier ai.storyteller.craft-anything-cli "$CLI_DIR/craft-anything-cli"
-  codesign --verify --strict --verbose=2 "$CLI_DIR/craft-anything-cli"
+  sign --options runtime --identifier ai.storyteller.genanything-cli "$CLI_DIR/genanything-cli"
+  codesign --verify --strict --verbose=2 "$CLI_DIR/genanything-cli"
   rm -f "$CLI_ZIP"
   ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
   # notarytool accepts a zip of the bare binary. A bare Mach-O can't carry a stapled ticket, so
   # Gatekeeper looks the notarization up online when a quarantined copy first runs.
   if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
-  "$WORK/bin/craft-anything-cli" --version
+  "$WORK/bin/genanything-cli" --version
 else
-  warn "apps/craft-anything-cli is not in this workspace: no CLI zip"
+  warn "apps/genanything-cli is not in this workspace: no CLI zip"
   rm -f "$CLI_ZIP"
 fi
 
-"$WORK/bin/craft-anything" --version
+"$WORK/bin/genanything" --version
 echo "==> done (check the artifacts as shipped with packaging/macos/verify.sh --arch $ARCH)"
-ls -lh "$DIST"/craft-anything*-"$VERSION"-macos-"$ARCH".*
+ls -lh "$DIST"/genanything*-"$VERSION"-macos-"$ARCH".*

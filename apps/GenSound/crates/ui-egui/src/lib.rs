@@ -1,16 +1,16 @@
-//! SoundCraft's egui user interface.
+//! GenSound's egui user interface.
 //!
-//! The UI is a thin shell over [`soundcraft_engine::Engine`]: it draws engine state and acts by
+//! The UI is a thin shell over [`gensound_engine::Engine`]: it draws engine state and acts by
 //! executing commands. It can be replaced without touching anything below it.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// SoundCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// GenSound as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.soundcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.gensound.png")),
     accent: Some([0x1f, 0xa5, 0xc9]),
-    ..craft_update::suite::SOUNDCRAFT
+    ..craft_update::suite::GENSOUND
 };
 
 pub mod aaf_import;
@@ -44,11 +44,11 @@ pub mod waveform;
 pub mod widgets;
 
 use serde_json::{Value, json};
-use soundcraft_engine::{Engine, TransportRequest};
-use soundcraft_model::TrackId;
-use soundcraft_playback::record::Trouble;
-use soundcraft_playback::{OutputTrouble, Player};
-use soundcraft_time::{Range, Samples};
+use gensound_engine::{Engine, TransportRequest};
+use gensound_model::TrackId;
+use gensound_playback::record::Trouble;
+use gensound_playback::{OutputTrouble, Player};
+use gensound_time::{Range, Samples};
 use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::Receiver;
 
@@ -155,7 +155,7 @@ pub struct UiState {
     /// The level a send made in the Mix window starts at (Preferences › Mixing).
     pub sends_default: preferences::SendsDefault,
     /// The audio device choice (Setup › Playback Engine), kept with the preferences: per machine.
-    pub audio: soundcraft_playback::AudioConfig,
+    pub audio: gensound_playback::AudioConfig,
     /// The Mix window lives in its own native window (Window › Mix in Separate Window); the main
     /// window then always shows Edit.
     pub mix_separate: bool,
@@ -233,7 +233,7 @@ impl Default for UiState {
             reduce_visual_effects: preferences::ReduceVisualEffects::default(),
             undo_levels: 64,
             sends_default: preferences::SendsDefault::default(),
-            audio: soundcraft_playback::AudioConfig::default(),
+            audio: gensound_playback::AudioConfig::default(),
             mix_separate: false,
             show_io_setup: false,
             show_shortcuts: false,
@@ -276,16 +276,16 @@ pub fn fit_window_to_screen(ctx: &egui::Context) {
 
 /// Ballistic meter display state per strip, one level and peak hold per channel. Channels 0 and 1
 /// are the stereo pair (a mono strip repeats channel 0 in 1); a surround or immersive strip fills
-/// as many as it has, up to [`soundcraft_mix::MAX_CHANNELS`].
+/// as many as it has, up to [`gensound_mix::MAX_CHANNELS`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MeterDisplay {
-    pub level: [f32; soundcraft_mix::MAX_CHANNELS],
-    pub hold: [f32; soundcraft_mix::MAX_CHANNELS],
+    pub level: [f32; gensound_mix::MAX_CHANNELS],
+    pub hold: [f32; gensound_mix::MAX_CHANNELS],
     /// Seconds since each channel's peak hold was last set.
-    pub hold_age: [f32; soundcraft_mix::MAX_CHANNELS],
+    pub hold_age: [f32; gensound_mix::MAX_CHANNELS],
     pub clip: bool,
     pub gr: f32,
-    /// [`soundcraft_mix::PluginFailures::count`] as last seen.
+    /// [`gensound_mix::PluginFailures::count`] as last seen.
     pub plugin_failures: u32,
 }
 
@@ -311,23 +311,23 @@ pub enum Gesture {
     },
     MoveClips(edit_window::ClipDrag),
     TrimStart {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         to: Samples,
     },
     TrimEnd {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         to: Samples,
     },
     Fade {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         fade_in: bool,
         to: Samples,
     },
     FadeCurve {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         fade_in: bool,
         curvature: f32,
         anchor: (f32, f32),
@@ -345,7 +345,7 @@ pub enum Gesture {
         slot: usize,
     },
     ClipGain {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         pos: f32,
         anchor: (f32, f32),
@@ -358,12 +358,12 @@ pub enum Gesture {
     },
     Breakpoint {
         track: TrackId,
-        param: soundcraft_model::AutoParam,
+        param: gensound_model::AutoParam,
         at: Samples,
     },
     /// `slid` turns on once the pointer has moved sideways from `anchor_x`; until then the point keeps its time.
     GainPoint {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         at: Samples,
         start_db: f32,
@@ -372,7 +372,7 @@ pub enum Gesture {
         slid: bool,
     },
     GainLine {
-        clip: soundcraft_model::ClipId,
+        clip: gensound_model::ClipId,
         track: TrackId,
         start_db: f32,
         anchor_y: f32,
@@ -397,7 +397,7 @@ pub struct SoundApp {
     recent_checked: Option<(f64, Vec<String>, Vec<bool>)>,
     pub player: Option<Player>,
     /// Input capture, opened on first record.
-    pub recorder: Option<soundcraft_playback::record::Recorder>,
+    pub recorder: Option<gensound_playback::record::Recorder>,
     record_start: Samples,
     /// How far behind `record_start` the player was hearing when the pass was punched in on the
     /// fly (the output latency, see `Player::heard_lag`); 0 for a pass started from stop. The
@@ -407,22 +407,22 @@ pub struct SoundApp {
     punch: Option<Range>,
     recorder_failed: bool,
     /// MIDI device input, opened on the first frame of an app that has an audio engine.
-    pub midi_inputs: Option<soundcraft_playback::midi::MidiInputs>,
+    pub midi_inputs: Option<gensound_playback::midi::MidiInputs>,
     /// When the MIDI ports were last looked for (app uptime, seconds).
     midi_scan_at: f64,
     /// MIDI played during the current record pass.
-    midi_take: Vec<soundcraft_playback::midi::RecordedMidi>,
+    midi_take: Vec<gensound_playback::midi::RecordedMidi>,
     /// Recorded MIDI events of the current pass that were dropped before they got here.
     midi_take_lost: u64,
     /// The MIDI input each record-enabled track had when the current pass started: the pass
     /// records from it even if the track is switched to another device meanwhile.
-    midi_take_inputs: Vec<(TrackId, soundcraft_model::Route)>,
+    midi_take_inputs: Vec<(TrackId, gensound_model::Route)>,
     /// The loop the transport is playing round, when it was started with one.
     play_loop: Option<Range>,
     /// Input this take lost to a slow disk, as last reported (ms).
     lost_shown: u64,
     /// Where the takes being recorded go, autosaved with the session so a crash can't lose them.
-    take_plan: Option<soundcraft_engine::io::Recording>,
+    take_plan: Option<gensound_engine::io::Recording>,
     pub ui: UiState,
     pub audio_health_report: Option<Result<Value, String>>,
     pub services: Services,
@@ -433,11 +433,11 @@ pub struct SoundApp {
     /// Where the takes of a session never saved go without an autosave folder: made once per run, under the temporary folder.
     fallback_take_dir: Option<std::path::PathBuf>,
     /// Writes the open session's autosaves in the background, once there is something to write.
-    autosaver: Option<soundcraft_engine::autosave::Autosaver>,
+    autosaver: Option<gensound_engine::autosave::Autosaver>,
     /// The document revision last handed to the autosaver (0 once that autosave is stale).
     autosaved_rev: u64,
     /// Unsaved work that earlier runs left in the autosave folder, offered for recovery.
-    pub leftovers: Vec<soundcraft_engine::autosave::Leftover>,
+    pub leftovers: Vec<gensound_engine::autosave::Leftover>,
     /// The document revision last autosaved after a caught panic.
     panic_rev: u64,
     /// Folder for user plugin presets (native apps set it).
@@ -450,7 +450,7 @@ pub struct SoundApp {
     pub main_meter: MeterDisplay,
     /// Reused meter snapshot, taken from the player at an adaptive rate by `logic`: the highest
     /// peaks since the previous take. The only reader of the player's meters; windows read this.
-    pub(crate) meter_snapshot: soundcraft_playback::MeterSnapshot,
+    pub(crate) meter_snapshot: gensound_playback::MeterSnapshot,
     pub gesture: Option<Gesture>,
     pub edit_layout: edit_window::EditLayout,
     pub midi: midi_editor::MidiEditorState,
@@ -517,7 +517,7 @@ pub struct SoundApp {
     agents: Option<agents::Agents>,
     /// The folders of the agent whose queued input is still being applied: what that input runs is
     /// the agent's, and stays inside them ([`SoundApp::ui`]).
-    agent_input_roots: Option<std::sync::Arc<soundcraft_engine::file_access::AutomationRoots>>,
+    agent_input_roots: Option<std::sync::Arc<gensound_engine::file_access::AutomationRoots>>,
     /// A control request (an agent's, or `--control`'s) is running: it may not change who lets
     /// agents in (`ui.agent_settings`).
     remote_request: bool,
@@ -556,7 +556,7 @@ pub struct SoundApp {
     pub(crate) docks: docking::LiveDocks,
     /// The framework dialogs (update check and prompt); they run once per pass after the app's own UI.
     pub framework_dialogs: craft_ui::dialog::DialogHost,
-    /// Who SoundCraft is to the framework's components.
+    /// Who GenSound is to the framework's components.
     pub(crate) framework_host: std::sync::Arc<craft_host::Host>,
     /// Transport simulation when there is no player (tests, offscreen renders).
     sim: Option<(Samples, Option<Samples>, Option<Range>)>,
@@ -587,7 +587,7 @@ pub struct SoundApp {
     /// Movies for the Video window and Video track (decoded in the background).
     pub video: video_track::VideoPool,
     /// The Bounce Mix in progress, rendered a slice per frame.
-    pub bounce: Option<soundcraft_engine::io::Bounce>,
+    pub bounce: Option<gensound_engine::io::Bounce>,
     /// Audio files importing in the background (issue #597).
     pub imports: import::Imports,
     /// Test-only: owns the process-wide palette lock while this app exists, so frames painted
@@ -600,7 +600,7 @@ pub struct SoundApp {
 }
 
 #[cfg(test)]
-type EditorPollFixture = Box<dyn FnMut(&mut Vec<(TrackId, usize)>) -> (Vec<soundcraft_playback::EditorEdit>, soundcraft_playback::PluginStates)>;
+type EditorPollFixture = Box<dyn FnMut(&mut Vec<(TrackId, usize)>) -> (Vec<gensound_playback::EditorEdit>, gensound_playback::PluginStates)>;
 
 #[cfg(test)]
 mod tests;

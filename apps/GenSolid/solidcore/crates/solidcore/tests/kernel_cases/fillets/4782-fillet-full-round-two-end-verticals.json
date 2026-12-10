@@ -114,7 +114,7 @@
     "method": "box 80x20x20, the end x=80 rounded r10 on both vertical edges: removed 2 (1-pi/4) r^2 H; the end face is used up, the rounds meet along x=70..80's middle line tangentially: 4 planes + 2 rounds",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4782"
+      "tangency-labs/gensolid#4782"
     ],
     "volume_mm3": 31141.592653589792,
     "what": "both vertical edges of a 20 mm wide box end rounded r10, half the width: the rounds meet tangent and use up the end face (a full round)"
@@ -151,7 +151,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4782"
+    "tangency-labs/gensolid#4782"
   ],
   "traced_ops": [
     "extrude",
@@ -161,7 +161,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it",
+    "continuity: GenSolid computes it",
     "faces: graded merged across analytic surfaces (6), the records have 7"
   ],
   "what": "both vertical edges of a 20 mm wide box end rounded r10, half the width: the rounds meet tangent and use up the end face (a full round)",

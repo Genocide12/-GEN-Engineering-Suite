@@ -4,12 +4,12 @@
 //! options checked.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use super::*;
 
 fn b64(bytes: &[u8]) -> String {
-    vectorcraft_format::base64_encode(bytes)
+    genvector_format::base64_encode(bytes)
 }
 
 /// An inch-wide red square and a black diagonal, with the thinnest pen.
@@ -51,7 +51,7 @@ fn file_place_places_a_plot_file_as_one_group() {
     let r = s.execute("file.place", &p).unwrap();
     assert_eq!((&r["format"], r["ids"].as_array().map(Vec::len)), (&json!("hpgl"), Some(1)), "{r}");
     let doc = &s.doc().unwrap().doc;
-    let group = doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
+    let group = doc.node(genvector_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let NodeKind::Group { children, clip, .. } = &group.kind else { panic!("a group, got {:?}", group.kind) };
     assert_eq!((children.len(), *clip), (2, false), "the art's bounds, not clipped");
 }
@@ -70,7 +70,7 @@ fn a_plot_of_two_pages_opens_on_two_artboards_and_places_whole() {
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     let r = s.execute("file.place", &json!({"name": "pages.plt", "dataBase64": b64(two_pages)})).unwrap();
     let doc = &s.doc().unwrap().doc;
-    let group = doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
+    let group = doc.node(genvector_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let NodeKind::Group { children, .. } = &group.kind else { panic!("a group, got {:?}", group.kind) };
     assert_eq!(children.len(), 2);
 }
@@ -86,7 +86,7 @@ fn file_place_places_every_page_of_a_plot_larger_than_the_canvas() {
         }
         let r = s.execute("file.place", &params).unwrap();
         let doc = &s.doc().unwrap().doc;
-        let group = doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
+        let group = doc.node(genvector_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
         let NodeKind::Group { children, .. } = &group.kind else { panic!("a group, got {:?}", group.kind) };
         let bounds: Vec<_> = children.iter().map(|c| c.visual_bounds().expect("bounds")).collect();
         (r, bounds)
@@ -99,7 +99,7 @@ fn file_place_places_every_page_of_a_plot_larger_than_the_canvas() {
     // Placed at their size, the pages that fit on the canvas centered on the artboard come in, with
     // a warning: eleven rows of five reach about 3.9 million pt above and below its center, and
     // the 56th page, which starts a twelfth row, is left out.
-    let on_canvas = |b: &craft_geom::Rect| [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= vectorcraft_doc::MAX_COORD);
+    let on_canvas = |b: &craft_geom::Rect| [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= genvector_doc::MAX_COORD);
     let pages = format!("IN;SP1;{}", "PA0,0;PD10000000,10000000;PU;PG;".repeat(56));
     let (r, bounds) = place(&pages, json!({}));
     assert_eq!(bounds.len(), 55, "{r}");
@@ -121,9 +121,9 @@ fn file_place_keeps_the_pages_of_a_plot_that_fit_where_replace_or_a_moved_artboa
     // 56 pages about 708,661 pt square, in rows of five: centered 3 million pt down, two rows fit.
     let pages = format!("IN;SP1;{}", "PA0,0;PD10000000,10000000;PU;PG;".repeat(56));
     let params = json!({"name": "pages.plt", "dataBase64": b64(pages.as_bytes())});
-    let on_canvas = |b: &craft_geom::Rect| [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= vectorcraft_doc::MAX_COORD);
+    let on_canvas = |b: &craft_geom::Rect| [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= genvector_doc::MAX_COORD);
     let placed = |s: &Session, r: &Value| {
-        let group = s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap().clone();
+        let group = s.doc().unwrap().doc.node(genvector_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap().clone();
         let NodeKind::Group { children, .. } = &group.kind else { panic!("a group, got {:?}", group.kind) };
         children.iter().map(|c| c.visual_bounds().expect("bounds")).collect::<Vec<_>>()
     };
@@ -155,7 +155,7 @@ fn file_place_keeps_the_pages_of_a_plot_that_fit_where_replace_or_a_moved_artboa
     let r = s.execute("file.place", &line).unwrap();
     let width = placed(&s, &r)[0].width();
     let mut edge = line.clone();
-    edge["at"] = json!([vectorcraft_doc::MAX_COORD - width / 2.0 - 0.25, 0]);
+    edge["at"] = json!([genvector_doc::MAX_COORD - width / 2.0 - 0.25, 0]);
     let r = s.execute("file.place", &edge).unwrap();
     assert_eq!(placed(&s, &r).len(), 1, "{r}");
 
@@ -253,7 +253,7 @@ fn the_dialogs_and_the_format_list_name_hpgl() {
 }
 
 fn bytes(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    genvector_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 /// Two 100 pt artboards side by side, a 30 pt square on each, the second one red.
@@ -423,7 +423,7 @@ fn a_plot_of_the_arts_bounds_leaves_out_images_in_dynamic_symbol_art() {
     // A change of the path's blending mode leaves it painting nothing; once the instance paints the
     // path, the path is measured.
     let art = s.doc().unwrap().doc.symbols[0].art.clone();
-    let x0 = |c: &std::sync::Arc<vectorcraft_doc::Node>| c.visual_bounds().map_or(f64::MIN, |b| b.x0);
+    let x0 = |c: &std::sync::Arc<genvector_doc::Node>| c.visual_bounds().map_or(f64::MIN, |b| b.x0);
     let at = (0..art.children().unwrap().len()).max_by(|a, b| x0(&art.children().unwrap()[*a]).total_cmp(&x0(&art.children().unwrap()[*b]))).unwrap();
     s.execute("symbol.instance.setAppearance", &json!({"id": inst, "path": [at], "blend": "multiply"})).unwrap();
     let blended = bounds(&s);
@@ -433,11 +433,11 @@ fn a_plot_of_the_arts_bounds_leaves_out_images_in_dynamic_symbol_art() {
     assert!(painted.x1 > 500.0 && painted.y0 < -390.0, "{painted:?}");
     // A later change to the same object, as a file can hold, takes the paint off again.
     {
-        let id = vectorcraft_doc::NodeId(inst.as_u64().unwrap());
+        let id = genvector_doc::NodeId(inst.as_u64().unwrap());
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         let n = d.node_mut(id).unwrap();
         let mut overrides = n.extras().symbol_overrides.clone();
-        overrides.push(vectorcraft_doc::SymbolOverride { path: vec![at as u32], opacity: Some(0.0), ..Default::default() });
+        overrides.push(genvector_doc::SymbolOverride { path: vec![at as u32], opacity: Some(0.0), ..Default::default() });
         n.extras_mut().symbol_overrides = overrides.clone();
         let taken_off = bounds(&s);
         assert!(same(before, taken_off), "{before:?} {taken_off:?}");
@@ -472,35 +472,35 @@ fn a_plot_of_the_arts_bounds_leaves_out_images_in_dynamic_symbol_art() {
     let group = s.execute("object.group", &json!({"ids": [image]})).unwrap()["id"].clone();
     s.execute("transparency.set", &json!({"ids": [group], "opacity": 0})).unwrap();
     let inst = s.execute("symbol.new", &json!({"name": "Clear", "ids": [group], "type": "dynamic"})).unwrap()["id"].clone();
-    let id = vectorcraft_doc::NodeId(inst.as_u64().unwrap());
+    let id = genvector_doc::NodeId(inst.as_u64().unwrap());
     let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     d.node_mut(id).unwrap().extras_mut().symbol_overrides =
-        [vec![], vec![0]].into_iter().map(|path| vectorcraft_doc::SymbolOverride { path, opacity: Some(1.0), ..Default::default() }).collect();
+        [vec![], vec![0]].into_iter().map(|path| genvector_doc::SymbolOverride { path, opacity: Some(1.0), ..Default::default() }).collect();
     let e = plot(&mut s).unwrap_err().to_string();
     assert!(e.contains("no visible art"), "{e}");
 }
 
 /// A rectangle filled black, or one that paints nothing.
-fn plot_rect(d: &mut vectorcraft_doc::Document, r: craft_geom::Rect, painted: bool) -> std::sync::Arc<vectorcraft_doc::Node> {
-    use vectorcraft_color::{Color, Paint};
+fn plot_rect(d: &mut genvector_doc::Document, r: craft_geom::Rect, painted: bool) -> std::sync::Arc<genvector_doc::Node> {
+    use genvector_color::{Color, Paint};
     let fill = if painted { Paint::solid(Color::BLACK) } else { Paint::None };
-    let appearance = vectorcraft_doc::Appearance::basic(fill, Paint::None, 0.0);
-    std::sync::Arc::new(vectorcraft_doc::Node::path(d.alloc_id(), craft_geom::shapes::rectangle(r), appearance))
+    let appearance = genvector_doc::Appearance::basic(fill, Paint::None, 0.0);
+    std::sync::Arc::new(genvector_doc::Node::path(d.alloc_id(), craft_geom::shapes::rectangle(r), appearance))
 }
 
 /// An instance of symbol `symbol` placed by `xf`.
-fn plot_instance(d: &mut vectorcraft_doc::Document, symbol: &str, xf: craft_geom::Affine) -> vectorcraft_doc::Node {
-    vectorcraft_doc::Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: symbol.into(), xf })
+fn plot_instance(d: &mut genvector_doc::Document, symbol: &str, xf: craft_geom::Affine) -> genvector_doc::Node {
+    genvector_doc::Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: symbol.into(), xf })
 }
 
 /// Symbol `name` holding `art` in a group.
-fn plot_symbol(d: &mut vectorcraft_doc::Document, name: &str, art: Vec<std::sync::Arc<vectorcraft_doc::Node>>, dynamic: bool) {
-    let group = vectorcraft_doc::Node::group(d.alloc_id(), art);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic, name: name.into(), art: std::sync::Arc::new(group) });
+fn plot_symbol(d: &mut genvector_doc::Document, name: &str, art: Vec<std::sync::Arc<genvector_doc::Node>>, dynamic: bool) {
+    let group = genvector_doc::Node::group(d.alloc_id(), art);
+    d.symbols.push(genvector_doc::Symbol { dynamic, name: name.into(), art: std::sync::Arc::new(group) });
 }
 
 /// Puts `n` on the first layer of `d`.
-fn plot_on_layer(d: &mut vectorcraft_doc::Document, n: vectorcraft_doc::Node) {
+fn plot_on_layer(d: &mut genvector_doc::Document, n: genvector_doc::Node) {
     std::sync::Arc::make_mut(&mut d.layers[0]).children_mut().unwrap().push(std::sync::Arc::new(n));
 }
 
@@ -512,15 +512,15 @@ fn a_plot_of_the_arts_bounds_places_9_slice_symbol_art_by_all_of_it() {
     use craft_geom::{Affine, Rect};
     // Static and dynamic, and with the instance's fill staining the art.
     for (dynamic, stained) in [(false, false), (true, false), (false, true)] {
-        let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+        let mut d = genvector_doc::Document::new(400.0, 400.0);
         let frame = plot_rect(&mut d, Rect::new(0.0, 0.0, 100.0, 100.0), false);
         let square = plot_rect(&mut d, Rect::new(40.0, 40.0, 60.0, 60.0), true);
         plot_symbol(&mut d, "Panel", vec![frame, square], dynamic);
-        d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+        d.set_symbol_nine_slice("Panel", Some(genvector_doc::SymbolNineSlice::default()));
         let mut wide = plot_instance(&mut d, "Panel", Affine::scale_non_uniform(2.0, 1.0));
         if stained {
-            let red = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
-            wide.appearance = vectorcraft_doc::Appearance::basic(red, vectorcraft_color::Paint::None, 0.0).into();
+            let red = genvector_color::Paint::solid(genvector_color::Color::rgb(1.0, 0.0, 0.0));
+            wide.appearance = genvector_doc::Appearance::basic(red, genvector_color::Paint::None, 0.0).into();
         }
         plot_on_layer(&mut d, wide);
         // Scaled 2 times across, the middle column maps x to 3x - 50: the square draws from x 70
@@ -536,14 +536,14 @@ fn a_plot_of_the_arts_bounds_places_9_slice_symbol_art_by_all_of_it() {
 #[test]
 fn a_plot_of_the_arts_bounds_keeps_what_a_group_paints_in_9_slice_symbol_art() {
     use craft_geom::{Affine, Rect};
-    let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut d = genvector_doc::Document::new(400.0, 400.0);
     let frame = plot_rect(&mut d, Rect::new(0.0, 0.0, 100.0, 100.0), false);
     let bare = plot_rect(&mut d, Rect::new(40.0, 40.0, 60.0, 60.0), false);
-    let mut group = vectorcraft_doc::Node::group(d.alloc_id(), vec![bare]);
-    let black = vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK);
-    group.appearance = vectorcraft_doc::Appearance::basic(black, vectorcraft_color::Paint::None, 0.0).into();
+    let mut group = genvector_doc::Node::group(d.alloc_id(), vec![bare]);
+    let black = genvector_color::Paint::solid(genvector_color::Color::BLACK);
+    group.appearance = genvector_doc::Appearance::basic(black, genvector_color::Paint::None, 0.0).into();
     plot_symbol(&mut d, "Panel", vec![frame, std::sync::Arc::new(group)], false);
-    d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.set_symbol_nine_slice("Panel", Some(genvector_doc::SymbolNineSlice::default()));
     let wide = plot_instance(&mut d, "Panel", Affine::scale_non_uniform(2.0, 1.0));
     plot_on_layer(&mut d, wide);
     let b = super::export_art_bounds(&d, "hpgl").expect("the group's path is plotted");
@@ -556,14 +556,14 @@ fn a_plot_of_the_arts_bounds_keeps_what_a_group_paints_in_9_slice_symbol_art() {
 #[test]
 fn a_plot_of_the_arts_bounds_leaves_out_unplotted_art_of_symbols_in_9_slice_art() {
     use craft_geom::{Affine, Rect};
-    let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut d = genvector_doc::Document::new(400.0, 400.0);
     let far = plot_rect(&mut d, Rect::new(45.0, -500.0, 55.0, -480.0), false);
     let dot = plot_rect(&mut d, Rect::new(45.0, 45.0, 55.0, 55.0), true);
     plot_symbol(&mut d, "Dot", vec![far, dot], false);
     let frame = plot_rect(&mut d, Rect::new(0.0, 0.0, 100.0, 100.0), false);
     let inner = std::sync::Arc::new(plot_instance(&mut d, "Dot", Affine::IDENTITY));
     plot_symbol(&mut d, "Panel", vec![frame, inner], false);
-    d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.set_symbol_nine_slice("Panel", Some(genvector_doc::SymbolNineSlice::default()));
     let wide = plot_instance(&mut d, "Panel", Affine::scale_non_uniform(2.0, 1.0));
     plot_on_layer(&mut d, wide);
     let near = |b: Rect, e: [f64; 4]| [b.x0, b.y0, b.x1, b.y1].iter().zip(e).all(|(a, e)| (a - e).abs() < 1e-6);
@@ -581,16 +581,16 @@ fn a_plot_of_the_arts_bounds_leaves_out_unplotted_art_of_symbols_in_9_slice_art(
 #[test]
 fn a_plot_of_the_arts_bounds_measures_changed_9_slice_instances_by_their_guides() {
     use craft_geom::{Affine, Rect};
-    let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut d = genvector_doc::Document::new(400.0, 400.0);
     let bar = plot_rect(&mut d, Rect::new(10.0, 40.0, 70.0, 60.0), true);
     plot_symbol(&mut d, "Bar", vec![bar], false);
     let frame = plot_rect(&mut d, Rect::new(0.0, 0.0, 100.0, 100.0), false);
     let inner = std::sync::Arc::new(plot_instance(&mut d, "Bar", Affine::IDENTITY));
     plot_symbol(&mut d, "Panel", vec![frame, inner], true);
-    d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.set_symbol_nine_slice("Panel", Some(genvector_doc::SymbolNineSlice::default()));
     let mut wide = plot_instance(&mut d, "Panel", Affine::scale_non_uniform(2.0, 1.0));
     wide.extras_mut().symbol_overrides =
-        vec![vectorcraft_doc::SymbolOverride { path: vec![0], fill: Some(vectorcraft_color::Paint::None), ..Default::default() }];
+        vec![genvector_doc::SymbolOverride { path: vec![0], fill: Some(genvector_color::Paint::None), ..Default::default() }];
     plot_on_layer(&mut d, wide);
     // The bar crosses the left guide and is placed by the middle column's map, x to 3x - 50: it
     // draws from x -20 to 160.
@@ -611,16 +611,16 @@ fn a_plot_of_the_arts_bounds_measures_changed_9_slice_instances_by_their_guides(
 #[test]
 fn a_plot_of_the_arts_bounds_measures_instances_that_an_instance_brings_back() {
     use craft_geom::{Affine, Rect};
-    let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut d = genvector_doc::Document::new(400.0, 400.0);
     let bare = plot_rect(&mut d, Rect::new(300.0, 300.0, 320.0, 320.0), false);
     plot_symbol(&mut d, "Inner", vec![bare], true);
     let mut inner = plot_instance(&mut d, "Inner", Affine::IDENTITY);
-    let black = vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK);
-    inner.extras_mut().symbol_overrides = vec![vectorcraft_doc::SymbolOverride { path: vec![0], fill: Some(black), ..Default::default() }];
+    let black = genvector_color::Paint::solid(genvector_color::Color::BLACK);
+    inner.extras_mut().symbol_overrides = vec![genvector_doc::SymbolOverride { path: vec![0], fill: Some(black), ..Default::default() }];
     plot_symbol(&mut d, "Outer", vec![std::sync::Arc::new(inner)], true);
     std::sync::Arc::make_mut(&mut d.symbols[1].art).opacity = 0.0;
     let mut outer = plot_instance(&mut d, "Outer", Affine::IDENTITY);
-    outer.extras_mut().symbol_overrides = vec![vectorcraft_doc::SymbolOverride { path: vec![], opacity: Some(1.0), ..Default::default() }];
+    outer.extras_mut().symbol_overrides = vec![genvector_doc::SymbolOverride { path: vec![], opacity: Some(1.0), ..Default::default() }];
     plot_on_layer(&mut d, outer);
     let b = super::export_art_bounds(&d, "hpgl").expect("the painted rectangle is plotted");
     assert!((b.x0 - 300.0).abs() < 1e-6 && (b.x1 - 320.0).abs() < 1e-6, "{b:?}");
@@ -698,7 +698,7 @@ fn export_options_are_checked() {
         assert!(session.execute("document.export", &p).is_err(), "{p}");
     }
     // An artboard with no width is refused before the writer refuses it.
-    let mut flat = vectorcraft_doc::Document::clone(&doc);
+    let mut flat = genvector_doc::Document::clone(&doc);
     flat.artboards[1].rect = craft_geom::Rect::new(200.0, 0.0, 200.0, 100.0);
     assert_eq!(hpgl::check(&flat, &json!({"artboard": 1})).unwrap_err(), hpgl::check(&flat, &json!({"useArtboards": true})).unwrap_err());
     assert!(hpgl::check(&flat, &json!({"artboard": 1})).unwrap_err().contains("the export region is empty"));
@@ -752,22 +752,22 @@ fn automatic_pens_list_the_plotted_art_s_colors_in_pen_order() {
 fn a_placed_document_s_pens_are_those_of_its_file_s_art() {
     use crate::tests_links::{Folder, open, save, session, write};
     let dir = Folder::new("hpgl-placed");
-    let src = dir.file("logo.vectorcraft");
-    let mut d = vectorcraft_doc::Document::new(100.0, 50.0);
+    let src = dir.file("logo.genvector");
+    let mut d = genvector_doc::Document::new(100.0, 50.0);
     let layer = d.layers[0].id;
     let id = d.alloc_id();
-    let red = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb8(255, 0, 0));
-    let look = vectorcraft_doc::Appearance::basic(red, vectorcraft_color::Paint::None, 0.0);
+    let red = genvector_color::Paint::solid(genvector_color::Color::rgb8(255, 0, 0));
+    let look = genvector_doc::Appearance::basic(red, genvector_color::Paint::None, 0.0);
     let rect = craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, 100.0, 50.0));
-    d.insert(Some(layer), 0, vectorcraft_doc::Node::path(id, rect, look)).unwrap();
-    write(&src, &vectorcraft_format::save_file(&d));
+    d.insert(Some(layer), 0, genvector_doc::Node::path(id, rect, look)).unwrap();
+    write(&src, &genvector_format::save_file(&d));
     let mut s = session();
     s.execute("file.place", &json!({"path": src, "at": [200, 150]})).unwrap();
-    let poster = dir.file("poster.vectorcraft");
+    let poster = dir.file("poster.genvector");
     save(&mut s, &poster);
     open(&mut s, &poster);
     let doc = &s.doc().unwrap().doc;
-    assert!(doc.images.values().any(vectorcraft_doc::ImageBlob::is_proxy), "opened with the preview only");
+    assert!(doc.images.values().any(genvector_doc::ImageBlob::is_proxy), "opened with the preview only");
     for p in [json!({}), json!({"useArtboards": false})] {
         assert_eq!(hpgl::automatic_pens(doc, &p), Ok(vec!["#ff0000".to_string()]), "{p}");
         assert_eq!(hpgl::check(doc, &p), Ok(()), "{p}");

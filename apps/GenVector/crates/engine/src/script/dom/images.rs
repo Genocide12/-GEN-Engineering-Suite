@@ -9,7 +9,7 @@
 //! the document. Placing runs `file.place` with `link`, relinking `links.relink` and embedding
 //! `links.embed`, so each joins the run's transaction.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! GenVector's own rules, which the help pages do not state:
 //! - `PlacedItems.add()` gives a placed item with no file. Its `file` may be assigned once, which
 //!   places the file linked; after that, and on every other placed item, `file` is read-only and
 //!   `relink(file)` changes it. Every other member of an item with no file throws
@@ -39,7 +39,7 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Point};
 use serde_json::json;
-use vectorcraft_js::{Data, HostClass, HostError, MemberInfo, file_ref, file_ref_path, host_ref, host_ref_parts};
+use genvector_js::{Data, HostClass, HostError, MemberInfo, file_ref, file_ref_path, host_ref, host_ref_parts};
 
 use super::{
     Answer, Coords, Described, Doc, Host, Item, Link, NOT_FOUND, ON_LOCKED_ARTBOARD, STALE_ITEM, all_editable, arg, class, command, command_value,
@@ -497,7 +497,7 @@ fn set_matrix(h: &Host, a: &[Data], cls: &str) -> Answer {
         // layer or group, and one on a locked artboard, whether or not the matrix changes.
         let d = &st.doc;
         let line = d.ancestry(item.id);
-        let any = |f: fn(&vectorcraft_doc::Node) -> bool| {
+        let any = |f: fn(&genvector_doc::Node) -> bool| {
             line.as_ref().is_none_or(|l| l.iter().chain(std::iter::once(&item.id)).any(|i| d.node(*i).is_none_or(f)))
         };
         if any(|n| n.locked) {

@@ -10,7 +10,7 @@
 //! The panel is one framework `List` (see `framework`): the rows, drops, rename in place and menu run the engine commands
 //! below.
 
-use designcraft_doc::{Content, Document, Item, ItemId, LayerId, SpreadRef};
+use gendesign_doc::{Content, Document, Item, ItemId, LayerId, SpreadRef};
 use egui::{Color32, Ui};
 use serde_json::json;
 
@@ -229,7 +229,7 @@ mod framework {
     }
 
     impl Lines {
-        fn build(doc: &Document, spread: &designcraft_doc::ItemList, memory: &Memory, active: LayerId) -> Lines {
+        fn build(doc: &Document, spread: &gendesign_doc::ItemList, memory: &Memory, active: LayerId) -> Lines {
             let mut rows = Vec::new();
             for l in &doc.layers {
                 let key = LayerKey::Layer(l.id);
@@ -363,7 +363,7 @@ mod framework {
         selected: Vec<ItemId>,
         language: String,
         location: String,
-        spread: designcraft_doc::ItemList,
+        spread: gendesign_doc::ItemList,
     }
 
     impl Panel {
@@ -958,7 +958,7 @@ mod framework {
     }
 
     /// The menu of `layer`.
-    fn menu_entries(panel: &Panel, layer: &designcraft_doc::Layer) -> Vec<MenuEntry> {
+    fn menu_entries(panel: &Panel, layer: &gendesign_doc::Layer) -> Vec<MenuEntry> {
         let tr = |text: &str| crate::i18n::tr(&panel.language, text).to_owned();
         let id = layer.id.0;
         let named = |text: &str| tr(text).replace("{name}", &layer.name);
@@ -1084,7 +1084,7 @@ mod framework {
         }
 
         fn scene() -> Scene {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             let frame = |app: &mut DesignApp| ItemId(app.run("frame.create", json!({"rect": [0, 0, 10, 10]})).unwrap()["id"].as_u64().unwrap());
             let (a, b, m1, m2) = (frame(&mut app), frame(&mut app), frame(&mut app), frame(&mut app));
@@ -1222,7 +1222,7 @@ mod tests {
 
     #[test]
     fn text_frames_are_labelled_with_their_first_words() {
-        let mut s = designcraft_engine::Session::new();
+        let mut s = gendesign_engine::Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [36, 36, 300, 200], "content": "text"})).unwrap();
         s.execute("text.insert", &json!({"text": "Every page begins as an empty field of possibility"})).unwrap();
@@ -1248,7 +1248,7 @@ mod framework_tests {
     type Window = Harness<'static, DesignApp>;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({})).unwrap();
         app
@@ -1591,7 +1591,7 @@ mod framework_tests {
         );
         let image = frame(&mut app);
         let image_file = tempfile::Builder::new().suffix(".png").tempfile().unwrap();
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
+        let png = gendesign_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
         std::fs::write(image_file.path(), png).unwrap();
         app.run("file.place", json!({"path": image_file.path(), "frame": image.0, "embed": true})).unwrap();
         assert!(app.session.active().unwrap().doc.item(image).unwrap().graphic().is_some());

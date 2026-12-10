@@ -11,10 +11,10 @@ use craft::ui::testing::Fixture;
 use craft::ui::text::NumberField;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::scrub::window;
-use crate::{VectorcraftApp, fields}; // PLAN: assumed `fields` is the module of wg.S8
+use crate::{GenVectorApp, fields}; // PLAN: assumed `fields` is the module of wg.S8
 
 /// Points per inch of the documents the fields below measure.
 const PPI: f64 = 72.0;
@@ -76,7 +76,7 @@ fn a_size_field_shows_the_document_units_decimals() {
 /// field is points and a typed unit still wins; off, it is picas. Any other unit's field reads it in its own unit.
 #[test]
 fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     let mut read = |on: bool, shown: UnitKind, text: &str| {
         app.run("prefs.set", json!({"key": "numbersWithoutUnitsArePoints", "value": on})).expect("the preference is set");
         let flag = app.session.prefs.numbers_without_units_are_points;
@@ -107,14 +107,14 @@ fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
 /// acts on the press: a click that selects another object must not get the typed value.
 #[test]
 fn a_press_on_the_canvas_commits_to_the_object_being_edited() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).expect("a document");
     // The big rectangle first, so the small one drawn after it is the selection; the click below lands on the big one.
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 400, "height": 300})).expect("the big rectangle");
     let big = app.session.doc().map(|d| d.selection.objects.clone()).expect("a document");
     app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 50})).expect("the small rectangle");
     let small = app.session.doc().map(|d| d.selection.objects.clone()).expect("a document");
-    let width = |app: &VectorcraftApp, ids: &_| app.session.transform_box(ids).map(|b| b.rect.width());
+    let width = |app: &GenVectorApp, ids: &_| app.session.transform_box(ids).map(|b| b.rect.width());
     assert_eq!(width(&app, &small), Some(100.0));
 
     let app = Rc::new(RefCell::new(app));
@@ -140,7 +140,7 @@ fn a_press_on_the_canvas_commits_to_the_object_being_edited() {
 /// taking the keys and leaving the document's step in place.
 #[test]
 fn undo_in_a_focused_field_undoes_the_committed_and_stepped_width() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).expect("a document");
     app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 50})).expect("the rectangle");
     let app = Rc::new(RefCell::new(app));

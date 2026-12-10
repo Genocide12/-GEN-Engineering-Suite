@@ -1,7 +1,7 @@
 //! Where tools run: an in-process session, or the desktop app over its control channel.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::time::Tick;
+use geneffect_engine::Session;
+use geneffect_engine::time::Tick;
 use serde_json::{Value, json};
 
 use crate::confine::{ConfinedFootage, ConfinedServices, Confinement, Lookup};
@@ -20,7 +20,7 @@ enum Target {
     Headless(Box<Session>),
     /// A running desktop app reached over its control channel: everything, plus the live UI.
     Bridge(BridgeClient),
-    /// Plain `effectcraft-cli mcp`: the open window while agents may use it, otherwise a headless
+    /// Plain `geneffect-cli mcp`: the open window while agents may use it, otherwise a headless
     /// session, looked up before every call ([`crate::agents::live`]).
     Live(Box<crate::agents::Live>),
 }
@@ -416,7 +416,7 @@ pub(crate) fn lock(inner: &std::sync::Mutex<Backend>) -> std::sync::MutexGuard<'
 const UNROUTED: &str = "the live session found no window and no headless session for this call";
 
 /// What a tool that needs the window answers in plain `mcp`'s session without one.
-pub const NO_WINDOW: &str = "this tool needs the open EffectCraft window, and this session has none: open EffectCraft and turn on the ArtCraft Launcher's Settings › AI agents switch, or start `effectcraft-cli mcp --when-closed launch`";
+pub const NO_WINDOW: &str = "this tool needs the open GenEffect window, and this session has none: open GenEffect and turn on the GenArt Launcher's Settings › AI agents switch, or start `geneffect-cli mcp --when-closed launch`";
 
 pub const NEED_BRIDGE: &str =
-    "this tool drives the live app: start it with `effectcraft --control 9877` and run the MCP server as `effectcraft-cli mcp --bridge 9877`";
+    "this tool drives the live app: start it with `geneffect --control 9877` and run the MCP server as `geneffect-cli mcp --bridge 9877`";

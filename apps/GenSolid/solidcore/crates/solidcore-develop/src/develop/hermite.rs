@@ -16,7 +16,7 @@
 //! rounding the slack states. A curve that holds no derivatives to bound (a traced intersection)
 //! has no smooth pieces here: its caller says what it does instead.
 //!
-//! Not upstream: SolidCraft's certified cut outlines (its #9245), written for the kernel with the
+//! Not upstream: GenSolid's certified cut outlines (its #9245), written for the kernel with the
 //! sheet development so that the application computes no geometry (docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion: [`nodes`] halves on an explicit

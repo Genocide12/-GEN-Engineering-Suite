@@ -21,8 +21,8 @@ fn built_in_stroke(kind: &str) -> (Value, &'static str) {
 }
 
 /// The Effects panel's blend modes, in InDesign's order.
-const BLEND_MODES: [designcraft_color::BlendMode; 16] = {
-    use designcraft_color::BlendMode as B;
+const BLEND_MODES: [gendesign_color::BlendMode; 16] = {
+    use gendesign_color::BlendMode as B;
     [
         B::Normal,
         B::Multiply,
@@ -78,7 +78,7 @@ const CONTOUR_TYPES: [(&str, &str); 4] =
 const CONTOUR_SHOWN_ONLY: [(&str, &str); 2] = [("detectEdges", "Detect Edges"), ("photoshopPath", "Photoshop Path")];
 
 /// The Attributes panel's rows: attribute and label, with the selected object's value.
-fn attribute_rows(it: &designcraft_doc::Item) -> [(&'static str, &'static str, bool); 4] {
+fn attribute_rows(it: &gendesign_doc::Item) -> [(&'static str, &'static str, bool); 4] {
     [
         ("overprintFill", "Overprint Fill", it.fill.overprint),
         ("overprintStroke", "Overprint Stroke", it.stroke.overprint),
@@ -121,7 +121,7 @@ pub fn stroke_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
 
 /// Paints in `r` a short line ending in arrowhead `a` (pointing left for Start, right for End).
 fn paint_arrow(painter: &egui::Painter, r: egui::Rect, a: Arrowhead, start: bool, color: egui::Color32) {
-    use designcraft_geom::kurbo;
+    use gendesign_geom::kurbo;
     let mut line = kurbo::BezPath::new();
     let (y, x0, x1) = (r.center().y as f64, r.left() as f64 + 6.0, r.right() as f64 - 6.0);
     if start {
@@ -131,8 +131,8 @@ fn paint_arrow(painter: &egui::Painter, r: egui::Rect, a: Arrowhead, start: bool
         line.move_to((x0, y));
         line.line_to((x1, y));
     }
-    let st = designcraft_doc::Stroke { weight: 1.5, end: a, ..Default::default() };
-    let (line, heads) = designcraft_doc::arrow::apply(&line, &st, false).unwrap_or((line, vec![]));
+    let st = gendesign_doc::Stroke { weight: 1.5, end: a, ..Default::default() };
+    let (line, heads) = gendesign_doc::arrow::apply(&line, &st, false).unwrap_or((line, vec![]));
     let pts = |p: &kurbo::BezPath| {
         let mut v = Vec::new();
         kurbo::flatten(p.iter(), 0.1, |el| match el {
@@ -600,7 +600,7 @@ mod framework {
     fn text_stroke_panel(app: &mut DesignApp, ui: &mut egui::Ui, c: &Value) {
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
-        let swatch = c["stroke"].as_str().unwrap_or(designcraft_color::swatch::NONE).to_string();
+        let swatch = c["stroke"].as_str().unwrap_or(gendesign_color::swatch::NONE).to_string();
         let label_w = caption_width(app, ui, &["Weight:", "Color:"]);
         let at = labelled(ui, &tr("Weight:"), label_w, 60.0);
         let id = cid(ui, "text-stroke-weight");
@@ -804,7 +804,7 @@ mod framework {
         let global = st.doc.settings.global_light;
         // Blending and Opacity.
         let b = block(ui, FIELD_H);
-        let modes: Vec<(designcraft_color::BlendMode, String)> = BLEND_MODES.iter().map(|m| (*m, tr(m.label()))).collect();
+        let modes: Vec<(gendesign_color::BlendMode, String)> = BLEND_MODES.iter().map(|m| (*m, tr(m.label()))).collect();
         let id = cid(ui, "blend");
         if let Some(m) = choice(ui, Some(sub(b, 0.0, 0.0, 130.0, FIELD_H)), id, &tr("Blending"), Some(it.blend), &modes, None) {
             let _ = app.run("object.opacity", json!({"opacity": it.opacity, "blend": m}));
@@ -928,7 +928,7 @@ mod wrap_panel_tests {
 
     #[test]
     fn the_text_wrap_panel_shows_each_offset_and_invert() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [72, 72, 144, 144]})).unwrap()["id"].as_u64().unwrap();
         app.run("object.textWrap", json!({"mode": "boundingBox", "offset": [1, 2, 3, 4]})).unwrap();
@@ -950,15 +950,15 @@ mod wrap_panel_tests {
                 ],
             );
         }
-        assert!(app.session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().wrap.invert);
+        assert!(app.session.doc().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().wrap.invert);
     }
 
     /// An edit of one offset in a mixed selection changes that side alone on every object, and keeps each object's
     /// mode and other sides: the panel shows the first object's offsets, and never copies them onto the others.
     #[test]
     fn an_offset_edit_in_a_mixed_selection_keeps_each_objects_mode_and_other_sides() {
-        use designcraft_doc::{ItemId, WrapMode};
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), Default::default());
+        use gendesign_doc::{ItemId, WrapMode};
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [72, 72, 144, 144]})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("frame.create", json!({"rect": [200, 72, 272, 144]})).unwrap()["id"].as_u64().unwrap();
@@ -1005,7 +1005,7 @@ mod attributes_workflow_tests {
         enabled: bool,
         sizing: bool,
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<gendesign_doc::Document>, String, (usize, usize));
 
     fn step(h: &mut Harness<'_, Rig>) {
         let mut raw = std::mem::take(h.input_mut());
@@ -1046,7 +1046,7 @@ mod attributes_workflow_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -1058,7 +1058,7 @@ mod attributes_workflow_tests {
         assert_eq!(face.index(), 0, "the observed existing Geeza Pro Regular fixture is TTC face0");
         assert!(face.style.eq_ignore_ascii_case(regular), "the genuine fixture requires the requested regular face");
         for key in ROWS.iter().map(|row| row.1).chain(["Select an object."]) {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| gendesign_fonts::is_rtl(*c)) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -1124,7 +1124,7 @@ mod attributes_workflow_tests {
         h
     }
     fn fixture() -> (DesignApp, [u64; 3]) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut ids = Vec::new();
         for rect in [[10, 10, 40, 40], [60, 10, 90, 40], [110, 10, 140, 40]] {
@@ -1151,8 +1151,8 @@ mod attributes_workflow_tests {
         assert!(Arc::ptr_eq(&now.0, &before.0), "no document COW on rendering or refused input");
         assert_eq!((now.1, now.2), (before.1.clone(), before.2));
     }
-    fn item(h: &Harness<'_, Rig>, id: u64) -> designcraft_doc::Item {
-        h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone()
+    fn item(h: &Harness<'_, Rig>, id: u64) -> gendesign_doc::Item {
+        h.state().app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().clone()
     }
     fn flags(h: &Harness<'_, Rig>, id: u64) -> [bool; 4] {
         let it = item(h, id);
@@ -1420,7 +1420,7 @@ mod attributes_workflow_tests {
         let other = h.state_mut().app.run("frame.create", json!({"rect":[10,10,40,40]})).unwrap()["id"].as_u64().unwrap();
         assert_eq!(other, ids[0], "real different documents reuse document-local object IDs");
         let dir = tempfile::tempdir().unwrap();
-        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.designcraft")})).unwrap();
+        h.state_mut().app.run("file.saveAs", json!({"path":dir.path().join("Other.gendesign")})).unwrap();
         idle(&mut h, 2);
         let before = mark(&h);
         let start = h.state().app.session.journal.len();
@@ -1460,7 +1460,7 @@ mod attributes_workflow_tests {
         assert_eq!(h.state().app.session.journal.len(), start);
         assert!(h.state_mut().app.run("object.attributes", json!({"overprintFill":true})).is_err());
         unchanged(&h, &before);
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         let mut empty = harness(app);
         let start = empty.state().app.session.journal.len();
         assert_eq!(empty.query_all_by_role(egui::accesskit::Role::CheckBox).count(), 0);
@@ -1550,15 +1550,15 @@ mod attributes_workflow_tests {
         }
         assert_eq!(flags(&h, ids[0]), [true; 4]);
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("Attributes & α.designcraft");
+        let path = dir.path().join("Attributes & α.gendesign");
         h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
         assert!(path.is_file());
-        let mut reopened = designcraft_engine::Session::new();
+        let mut reopened = gendesign_engine::Session::new();
         reopened.execute("file.open", &json!({"path":path})).unwrap();
         let doc = &reopened.active().unwrap().doc;
-        let it = doc.item(designcraft_doc::ItemId(ids[0])).unwrap();
+        let it = doc.item(gendesign_doc::ItemId(ids[0])).unwrap();
         assert!(it.fill.overprint && it.stroke.overprint && it.nonprinting && it.stroke.gap_overprint);
-        assert_eq!(doc.item(designcraft_doc::ItemId(ids[2])).unwrap(), &untouched);
+        assert_eq!(doc.item(gendesign_doc::ItemId(ids[2])).unwrap(), &untouched);
     }
 }
 
@@ -1566,7 +1566,7 @@ mod attributes_workflow_tests {
 mod ui223_text_wrap_mode_invert_tests {
     use super::*;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Content, DocError, Document, ItemId, WrapMode};
+    use gendesign_doc::{Content, DocError, Document, ItemId, WrapMode};
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder};
     use egui_kittest::{
         Harness,
@@ -1684,7 +1684,7 @@ mod ui223_text_wrap_mode_invert_tests {
         h
     }
     fn fixture() -> (DesignApp, [u64; 3]) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut ids = Vec::new();
         for rect in [[10, 10, 40, 40], [60, 10, 90, 40], [110, 10, 140, 40]] {
@@ -1715,8 +1715,8 @@ mod ui223_text_wrap_mode_invert_tests {
     }
     fn graphic_fixture() -> (DesignApp, [u64; 3]) {
         let (mut app, ids) = fixture();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
-        app.run("file.place", json!({"base64": designcraft_engine::cmd::base64_encode(&png), "name":"wrap-target.png", "frame":ids[0]})).unwrap();
+        let png = gendesign_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        app.run("file.place", json!({"base64": gendesign_engine::cmd::base64_encode(&png), "name":"wrap-target.png", "frame":ids[0]})).unwrap();
         app.run("selection.set", json!({"ids":[ids[0]], "content":true})).unwrap();
         app.run("object.textWrap", json!({"mode":"jumpObject", "offset":[11,12,13,14], "invert":false, "side":"rightSide"})).unwrap();
         assert_eq!(app.session.active().unwrap().doc.item(ItemId(ids[0])).unwrap().wrap.mode, WrapMode::Contour);
@@ -1985,7 +1985,7 @@ mod ui223_text_wrap_mode_invert_tests {
                     }
                     "epoch" => {
                         let old = h.state().app.session.active().unwrap();
-                        let mut replacement = designcraft_engine::DocState::new((*old.doc).clone(), old.path.clone());
+                        let mut replacement = gendesign_engine::DocState::new((*old.doc).clone(), old.path.clone());
                         replacement.uid = old.uid;
                         replacement.selection = old.selection.clone();
                         assert_ne!(replacement.identity_epoch, old.identity_epoch);
@@ -2110,7 +2110,7 @@ mod ui223_text_wrap_mode_invert_tests {
         unchanged(&h, &before);
         assert!(h.state_mut().app.run("object.textWrap", json!({"mode":"boundingBox"})).is_err());
         unchanged(&h, &before);
-        let mut empty = harness(DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default()), 360.0);
+        let mut empty = harness(DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default()), 360.0);
         let journal = empty.state().app.session.journal.len();
         shown(&empty, "none", false, true);
         click(&mut empty, "boundingBox");
@@ -2219,7 +2219,7 @@ mod framework_panel_tests {
         let at = h.query_all_by_label("Projecting").next().expect("the Projecting cap").rect().center();
         click_at(&mut h, at);
         assert_eq!(journal(&h, "object.stroke").last(), Some(&json!({"cap": "projecting"})));
-        assert_eq!(item(&h, id).stroke.cap, designcraft_doc::Cap::Projecting);
+        assert_eq!(item(&h, id).stroke.cap, gendesign_doc::Cap::Projecting);
         assert_eq!(undo_steps(&h), steps + 2, "one undo step each");
     }
 

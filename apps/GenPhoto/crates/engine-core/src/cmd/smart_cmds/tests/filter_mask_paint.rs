@@ -9,7 +9,7 @@ fn black_filter_mask_column(s: &mut Session) {
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("setup", |doc, _| {
         let mask = crate::smart_cmds::filter_mask_surface(doc, id)?;
-        let black = photocraft_raster::from_rgba(&mask.format(), [0.0, 0.0, 0.0, 1.0]);
+        let black = genphoto_raster::from_rgba(&mask.format(), [0.0, 0.0, 0.0, 1.0]);
         let r = Rect::new(4, 2, 12, 46);
         let data: Vec<f32> = (0..(r.width() * r.height()) as usize).flat_map(|_| black.iter().copied()).collect();
         mask.write_region(r, &data);
@@ -30,10 +30,10 @@ fn a_filter_mask_survives_pcraft_and_psd() {
         let mask = active_smart(&s).filter_mask.expect("a filter mask");
         let doc = s.active().unwrap().doc.clone();
         let id = s.active().unwrap().active_layer.unwrap();
-        let back = photocraft_format::load_from_bytes(&photocraft_format::save_to_bytes(&doc, &Default::default()).unwrap()).unwrap();
+        let back = genphoto_format::load_from_bytes(&genphoto_format::save_to_bytes(&doc, &Default::default()).unwrap()).unwrap();
         assert_eq!(smart(&back, id).unwrap().filter_mask, smart(&doc, id).unwrap().filter_mask, "depth {depth}: .pcraft");
-        let psd = photocraft_io::export(&doc, "psd", &Default::default()).unwrap();
-        let back = photocraft_io::import("x.psd", &psd.bytes).unwrap().document;
+        let psd = genphoto_io::export(&doc, "psd", &Default::default()).unwrap();
+        let back = genphoto_io::import("x.psd", &psd.bytes).unwrap().document;
         let sm = back.walk().into_iter().find_map(|(_, _, l)| if let LayerContent::Smart(sm) = &l.content { Some(sm.clone()) } else { None }).unwrap();
         let (mut a, mut b) = (Vec::new(), Vec::new());
         sm.filter_mask.as_ref().unwrap().values_into(doc.bounds(), &mut a);

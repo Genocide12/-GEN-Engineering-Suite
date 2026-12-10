@@ -1,6 +1,6 @@
 //! solidcore's integration tests of fillets, rounds, chamfers, setbacks and blend corners, as one test binary: the files
 //! in `tests/` are modules here, so the kernel is linked once per area, not once per file
-//! (tangency-labs/solidcraft#14926).
+//! (tangency-labs/gensolid#14926).
 //!
 //! The files stay where they are and come in by `#[path]`, so their `#[path]` support
 //! modules, their `include_str!`/`include_bytes!` paths and their data files read as before.
@@ -253,8 +253,8 @@ mod round_past_its_wall_on_the_continued_wall;
 mod section_blend;
 #[path = "../setback_on_an_arc_is_certified.rs"]
 mod setback_on_an_arc_is_certified;
-#[path = "../solidcraft_1986_join_cylindrical_wall.rs"]
-mod solidcraft_1986_join_cylindrical_wall;
+#[path = "../gensolid_1986_join_cylindrical_wall.rs"]
+mod gensolid_1986_join_cylindrical_wall;
 #[path = "../variable_round_law_corner_refused.rs"]
 mod variable_round_law_corner_refused;
 #[path = "../wr21288_mirrored_sections_once.rs"]

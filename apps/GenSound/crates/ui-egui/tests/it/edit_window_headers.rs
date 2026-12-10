@@ -2,9 +2,9 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use soundcraft_model::{AutoParam, Track, TrackId};
-use soundcraft_ui_egui::edit_window::HEADER_W;
-use soundcraft_ui_egui::{Gesture, MainWindow, Services, SoundApp};
+use gensound_model::{AutoParam, Track, TrackId};
+use gensound_ui_egui::edit_window::HEADER_W;
+use gensound_ui_egui::{Gesture, MainWindow, Services, SoundApp};
 
 const CMD: Modifiers = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
 const ALT: Modifiers = Modifiers { alt: true, ..Modifiers::NONE };
@@ -48,12 +48,12 @@ fn bypassed(h: &Harness<'_, SoundApp>, slot: usize) -> bool {
 }
 
 fn harness(track: &str, height: &str, view: &str) -> (Harness<'static, SoundApp>, TrackId, [f32; 4]) {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.run(view, json!({})).unwrap();
     app.run("track.height", json!({"tracks": [track], "height": height})).unwrap();
     let id = app.engine.session().track_by_name(track).unwrap().id;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -110,7 +110,7 @@ fn edit_window_insert_slots_open_change_and_add_plugins() {
     click(&mut h, remove);
     assert_eq!(insert(&h, 1), None);
 
-    let plugin = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    let plugin = gensound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
     click(&mut h, slot(2));
     let category = h.get_by_label(&format!("{:?}", plugin.category)).rect().center();
     h.state_mut().synthetic.push(Event::PointerMoved(category));
@@ -135,7 +135,7 @@ fn short_tracks_show_insert_slots_as_squares() {
     assert!(bypassed(&h, 0));
 
     click(&mut h, square(4));
-    let plugin = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
+    let plugin = gensound_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap();
     assert!(h.query_by_label(&format!("{:?}", plugin.category)).is_some());
 }
 

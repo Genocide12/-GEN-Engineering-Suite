@@ -3,7 +3,7 @@ use super::{CommandSpec, always, bad, bool_or, f32_or, f64_or, i64_or, position_
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_time::{FeetFramesValue, GridScale, GridValue, MAX_POSITION, NoteValue, TimeFormat, TimecodeValue};
+use gensound_time::{FeetFramesValue, GridScale, GridValue, MAX_POSITION, NoteValue, TimeFormat, TimecodeValue};
 
 /// Returns commands that control saved view, counter, Grid, and Nudge state.
 pub fn specs() -> Vec<CommandSpec> {
@@ -52,7 +52,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let to = position_param(e, "view.scroll", p, "to")?;
             let by = f64_or(p, "by_px", 0.0);
             let z = e.zoom_mut();
-            let by = soundcraft_time::to_samples(by * z.samples_per_px);
+            let by = gensound_time::to_samples(by * z.samples_per_px);
             z.scroll = to.unwrap_or(z.scroll.saturating_add(by)).clamp(0, MAX_POSITION);
             Ok(json!({"scroll": z.scroll}))
         }),
@@ -153,11 +153,11 @@ fn zoom(e: &mut Engine, f: f64, x: Option<f64>) -> Result<Value> {
     // Without a pointer, the edit cursor is the reference: held in place when visible, centred when off-screen.
     let cursor_x = (insertion - scroll) / old;
     if let Some(x) = x {
-        z.scroll = soundcraft_time::to_samples(scroll + x * (old - new)).clamp(0, MAX_POSITION);
+        z.scroll = gensound_time::to_samples(scroll + x * (old - new)).clamp(0, MAX_POSITION);
     } else if (0.0..4000.0).contains(&cursor_x) {
-        z.scroll = soundcraft_time::to_samples(scroll + cursor_x * (old - new)).clamp(0, MAX_POSITION);
+        z.scroll = gensound_time::to_samples(scroll + cursor_x * (old - new)).clamp(0, MAX_POSITION);
     } else {
-        z.scroll = soundcraft_time::to_samples(insertion - OFFSCREEN_CURSOR_PX * new).clamp(0, MAX_POSITION);
+        z.scroll = gensound_time::to_samples(insertion - OFFSCREEN_CURSOR_PX * new).clamp(0, MAX_POSITION);
     }
     z.samples_per_px = new;
     Ok(json!({"samples_per_px": new, "scroll": z.scroll}))
@@ -249,7 +249,7 @@ pub fn grid_param(p: &Value, key: &str) -> Option<GridValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_time::Samples;
+    use gensound_time::Samples;
     /// Grid values accept compact and word-form musical modifiers plus every absolute scale.
     #[test]
     fn grid_values_parse() {
@@ -295,7 +295,7 @@ mod tests {
     #[test]
     fn legacy_bar_aliases_and_whole_notes_remain_distinct_in_odd_meter() {
         let mut e = Engine::default();
-        e.session_mut().tempo = soundcraft_time::TempoMap::new(120.0, 3, 4).unwrap();
+        e.session_mut().tempo = gensound_time::TempoMap::new(120.0, 3, 4).unwrap();
         for (value, expected) in [("1", 72_000), ("1/1", 72_000), ("whole", 96_000)] {
             e.execute("view.grid", &json!({"value": value, "follow_main": false})).unwrap();
             let s = e.session();

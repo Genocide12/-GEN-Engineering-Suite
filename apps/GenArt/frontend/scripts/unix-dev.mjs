@@ -1,4 +1,4 @@
-// Invoked by script/artcraft/unix_dev.sh. Adapted from ArtcraftX's launcher.
+// Invoked by script/genart/unix_dev.sh. Adapted from GenArtX's launcher.
 // Living under frontend lets Node resolve the local Vite installation.
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -9,10 +9,10 @@ import { createServer } from "vite";
 
 const rootDir = fileURLToPath(new URL("../../", import.meta.url));
 const frontendDir = path.join(rootDir, "frontend");
-const appDir = path.join(frontendDir, "apps/artcraft");
-const rustDir = path.join(rootDir, "crates/desktop/artcraft");
+const appDir = path.join(frontendDir, "apps/genart");
+const rustDir = path.join(rootDir, "crates/desktop/genart");
 const host = "127.0.0.1";
-const startingPort = Number(process.env.ARTCRAFT_DEV_PORT ?? "5193");
+const startingPort = Number(process.env.GENART_DEV_PORT ?? "5193");
 
 let vite;
 let rust;
@@ -20,7 +20,7 @@ let stopping = false;
 
 async function main() {
   if (!Number.isInteger(startingPort) || startingPort < 1024 || startingPort > 65535) {
-    throw new Error("ARTCRAFT_DEV_PORT must be an integer between 1024 and 65535.");
+    throw new Error("GENART_DEV_PORT must be an integer between 1024 and 65535.");
   }
 
   process.env.VITE_ENVIRONMENT_TYPE ??= "production";
@@ -67,9 +67,9 @@ async function main() {
     },
   };
 
-  console.log(`\n[artcraft] Frontend + HMR: ${devUrl}`);
-  console.log("[artcraft] Rust/Tauri: native IPC; automatic rebuild and app restart enabled.");
-  console.log("[artcraft] Press Ctrl-C to stop both.\n");
+  console.log(`\n[genart] Frontend + HMR: ${devUrl}`);
+  console.log("[genart] Rust/Tauri: native IPC; automatic rebuild and app restart enabled.");
+  console.log("[genart] Press Ctrl-C to stop both.\n");
 
   rust = spawn("cargo", [
     "tauri", "dev",
@@ -77,7 +77,7 @@ async function main() {
     // Tauri watches the desktop crate and its workspace dependencies itself.
     // SQLx's external metadata and migrations also affect the Rust build.
     "--additional-watch-folders", path.join(rootDir, ".sqlx"),
-    "--additional-watch-folders", path.join(rootDir, "_database/sql/artcraft_migrations"),
+    "--additional-watch-folders", path.join(rootDir, "_database/sql/genart_migrations"),
     "--config", configPath,
     "--config", JSON.stringify(overrides),
   ], {
@@ -98,7 +98,7 @@ async function main() {
   rust.on("error", fail);
   rust.on("exit", (code, signal) => {
     if (!stopping) {
-      console.log(`[artcraft] Rust/Tauri exited (${signal ?? code}).`);
+      console.log(`[genart] Rust/Tauri exited (${signal ?? code}).`);
       void stop(code ?? 1);
     }
   });
@@ -107,7 +107,7 @@ async function main() {
 async function stop(exitCode) {
   if (stopping) return;
   stopping = true;
-  console.log("\n[artcraft] Stopping frontend and Rust/Tauri...");
+  console.log("\n[genart] Stopping frontend and Rust/Tauri...");
 
   const deadline = setTimeout(() => {
     signalRustGroup("SIGKILL");
@@ -136,7 +136,7 @@ function signalRustGroup(signal) {
 }
 
 function fail(error) {
-  console.error(`[artcraft] ${error.stack ?? error}`);
+  console.error(`[genart] ${error.stack ?? error}`);
   void stop(1);
 }
 

@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use wordcraft_fonts::{FaceRef, word::CORE_METRIC_FONTS};
+use genword_fonts::{FaceRef, word::CORE_METRIC_FONTS};
 
 use crate::{DocLayout, Page, Placed};
 

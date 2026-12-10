@@ -4,7 +4,7 @@
 
 use super::{DecodedHdr, HdrError, HdrErrorCode, MAX_HDR_HEIGHT, MAX_HDR_PIXELS, MAX_HDR_WIDTH, Result};
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::f64::consts::{PI, TAU};
 
 fn invalid(message: &str) -> HdrError {
@@ -135,7 +135,7 @@ impl<'a> Environment<'a> {
     pub fn direct_sample_linear_srgb(
         &self,
         u: [f64; 2],
-        surface: solidcraft_viewport::surface::OpaqueSurface,
+        surface: gensolid_viewport::surface::OpaqueSurface,
         shading_normal: Vec3,
         geometric_normal: Vec3,
         view: Vec3,

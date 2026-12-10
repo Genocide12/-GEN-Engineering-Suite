@@ -1,8 +1,8 @@
 //! Label colours as the Project panel and the Timeline show them.
 
 use craft::theme::color::Srgba;
-use filmcraft_engine::settings::LabelPrefs;
-use filmcraft_project::{HexColor, Label};
+use genfilm_engine::settings::LabelPrefs;
+use genfilm_project::{HexColor, Label};
 
 /// The orange of a bin's folder glyph on its tile, in the Project panel and in the Media Browser: data, the one colour
 /// every folder shows in, not a theme surface.
@@ -34,7 +34,7 @@ pub(crate) fn name(labels: &LabelPrefs, label: Label, custom: Option<HexColor>) 
 }
 
 /// The name of `label` in a right-click Label menu (Project panel items, Timeline clips; #786): a name the user typed
-/// is shown as typed, even when it is a word the catalog translates; a name FilmCraft ships (the built-in one, or one
+/// is shown as typed, even when it is a word the catalog translates; a name GenFilm ships (the built-in one, or one
 /// from a built-in preset) is translated (#5569); a preset's name counts only while that preset is selected.
 pub(crate) fn menu_name(labels: &LabelPrefs, label: Label) -> String {
     let name = labels.name(label);

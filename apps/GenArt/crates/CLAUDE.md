@@ -44,13 +44,13 @@ helpers go in the parent `mod tests` so sub-modules can `use super::*`.
 
 - Most crates: `cargo check -p {crate_name}` or `cargo test -p {crate_name}`
 - Crates using SQLx: `SQLX_OFFLINE=true cargo check -p {crate_name}`
-- The desktop SQLite query cache and migrations must remain in `.sqlx/` and `_database/sql/artcraft_migrations/`
+- The desktop SQLite query cache and migrations must remain in `.sqlx/` and `_database/sql/genart_migrations/`
 
 ## Key Crates
 
-- `artcraft` (desktop) — Tauri desktop app
-- `artcraft_router` — provider routing for image/video generation (Artcraft, Fal, KinoviWeb, Grok, GMICloud, WorldLabs)
-- `artcraft_api_defs` — shared HTTP API type definitions
+- `genart` (desktop) — Tauri desktop app
+- `genart_router` — provider routing for image/video generation (GenArt, Fal, KinoviWeb, Grok, GMICloud, WorldLabs)
+- `genart_api_defs` — shared HTTP API type definitions
 - `kinovi_web_client` — HTTP client for the Kinovi/KinoviWeb video generation service
 - `enums` — database-backed enums stored as VARCHAR fields
 - `tokens` — primary key identifiers with Stripe-like prefixes (e.g. `user_`, `mf_`)

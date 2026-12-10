@@ -8,7 +8,7 @@ use super::edit::selected_roots;
 use super::object::group_nodes;
 use super::{Affine, CommandSpec, NodeId, Result, Session, bad, check_numbers, check_switches, cmd, has_selection, switch_or};
 use crate::EngineError;
-use vectorcraft_doc::{Node, Scaling};
+use genvector_doc::{Node, Scaling};
 
 const CMD: &str = "object.stepAndRepeat";
 const MAX_CELLS: usize = 10_000;

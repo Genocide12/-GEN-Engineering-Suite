@@ -12,8 +12,8 @@ pub(in super::super) struct LowerBoundary {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl LowerBoundary {
-    pub(in super::super) fn for_layer(project: &texturecraft_engine::core::Project, ts: usize, selected: LayerId) -> Option<Self> {
-        use texturecraft_engine::core::{BlendMode, LayerKind};
+    pub(in super::super) fn for_layer(project: &gentexture_engine::core::Project, ts: usize, selected: LayerId) -> Option<Self> {
+        use gentexture_engine::core::{BlendMode, LayerKind};
         let set = project.texture_sets.get(ts)?;
         if let Some(first) = set.stack.iter().position(|&id| id == selected) {
             return (first > 0).then_some(Self { layer: selected, first, expanded: None });
@@ -22,7 +22,7 @@ impl LowerBoundary {
         let mut path = vec![selected];
         let mut at = selected;
         while !set.stack.contains(&at) {
-            if path.len() > texturecraft_engine::core::project::MAX_DEPTH {
+            if path.len() > gentexture_engine::core::project::MAX_DEPTH {
                 return None;
             }
 

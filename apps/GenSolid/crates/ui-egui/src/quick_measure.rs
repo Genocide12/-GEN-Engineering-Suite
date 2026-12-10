@@ -12,8 +12,8 @@
 
 use crate::ui_kit::BackingTooltipExt as _;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_ui_text::tr_by_id;
+use gensolid_engine::Sel;
+use gensolid_ui_text::tr_by_id;
 
 use crate::SolveApp;
 
@@ -64,7 +64,7 @@ impl QuickMeasure {
 
 /// The two ends of a measured pair's distance, as the Measure tool shows it first; none for one
 /// item or a total.
-fn ends(r: &Value) -> Option<(solidcraft_kernel::api::Vec3, solidcraft_kernel::api::Vec3)> {
+fn ends(r: &Value) -> Option<(gensolid_kernel::api::Vec3, gensolid_kernel::api::Vec3)> {
     if r["items"].as_array().is_none_or(|items| items.len() != 2) {
         return None;
     }
@@ -149,7 +149,7 @@ fn start(app: &SolveApp, selection: &[Sel]) -> Option<std::sync::mpsc::Receiver<
 /// their total length, beside their distance and angle (#6560). A whole circle picked as the
 /// pieces of its rim is one edge: alone it measures as that circle, among others it counts once.
 /// `None`: nothing to show.
-fn measure(session: &solidcraft_engine::Session, selection: &[Sel]) -> Option<Value> {
+fn measure(session: &gensolid_engine::Session, selection: &[Sel]) -> Option<Value> {
     let lengths = selection.iter().all(|s| matches!(s, Sel::Edge { .. } | Sel::SketchCurve { .. } | Sel::ExternalSketchCurve { .. }));
     if selection.len() <= 2 {
         if selection.len() == 2 && lengths {
@@ -191,7 +191,7 @@ fn measure(session: &solidcraft_engine::Session, selection: &[Sel]) -> Option<Va
 /// the whole circle). Two picks are the
 /// same circle when they are whole circles of one body with the same centre, axis and radius, as
 /// the engine measures them: exact geometry, not the display mesh.
-fn distinct_edges<'a>(session: &solidcraft_engine::Session, selection: &'a [Sel]) -> Option<Vec<(&'a Sel, f64)>> {
+fn distinct_edges<'a>(session: &gensolid_engine::Session, selection: &'a [Sel]) -> Option<Vec<(&'a Sel, f64)>> {
     let mut circles: Vec<(Option<&str>, [f64; 3], [f64; 3], f64)> = Vec::new();
     let mut edges = Vec::new();
     for sel in selection {
@@ -251,7 +251,7 @@ pub(crate) fn item_lines_with_units(app: &SolveApp, it: &Value, dual: bool) -> V
             lines.push(format!("{}  {}", tr!("Circumference"), mm(&it["circumference"])));
         } else if let Some(a) = it["angle_deg"].as_f64() {
             lines.push(format!("{}  {}", tr!("Arc length"), mm(&it["arc_length"])));
-            lines.push(format!("{}  {a:.2}°", solidcraft_ui_text::tr_label("Angle")));
+            lines.push(format!("{}  {a:.2}°", gensolid_ui_text::tr_label("Angle")));
         }
     }
     if let Some(sl) = it.get("slot") {
@@ -333,10 +333,10 @@ fn lines(app: &SolveApp, r: &Value) -> Vec<(String, String)> {
         rows.push((centre_distance_label(r).to_string(), crate::prefs::show_mm(app, d, 1)));
     }
     if let Some(d) = r["distance_mm"].as_f64() {
-        rows.push((solidcraft_ui_text::tr_label("Distance").to_string(), crate::prefs::show_mm(app, d, 1)));
+        rows.push((gensolid_ui_text::tr_label("Distance").to_string(), crate::prefs::show_mm(app, d, 1)));
     }
     if let Some(a) = r["angle_deg"].as_f64() {
-        rows.push((solidcraft_ui_text::tr_label("Angle").to_string(), format!("{a:.2}°")));
+        rows.push((gensolid_ui_text::tr_label("Angle").to_string(), format!("{a:.2}°")));
     }
     rows
 }
@@ -349,7 +349,7 @@ pub(crate) fn show(app: &mut SolveApp, ui: &egui::Ui, view: egui::Rect, taken: &
     if rows.is_empty() || !view.is_finite() || !view.is_positive() {
         return None;
     }
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let painter = ui.painter().clone();
     let font = egui::FontId::proportional(t.font_label);
     let pad = egui::vec2(t.space_8, t.space_4);

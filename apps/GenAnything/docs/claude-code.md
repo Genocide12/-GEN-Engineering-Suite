@@ -9,10 +9,10 @@ integration does, why it is shaped this way, and what remains to confirm.
   as a child process in headless mode, as documented by Anthropic: `claude -p <task>
   --output-format stream-json --verbose`, with `--resume <session>` to continue a project.
 - The working folder is the project folder. Craft Anything's own tools are offered through
-  `--mcp-config` (our MCP server, `craft-anything-cli mcp --project … --inbox …`) with
-  `--strict-mcp-config`. A build checks that `craft-anything-cli` starts before doing anything
+  `--mcp-config` (our MCP server, `genanything-cli mcp --project … --inbox …`) with
+  `--strict-mcp-config`. A build checks that `genanything-cli` starts before doing anything
   else, and says so plainly if not. Without the server Claude Code stops at its first approval
-  with `MCP tool mcp__craft-anything__core_action_approve … not found. Available MCP tools: none`,
+  with `MCP tool mcp__genanything__core_action_approve … not found. Available MCP tools: none`,
   and its MCP log blames an executable called `stdio`: that's Claude Code's wording for a command
   that wouldn't start, whatever the command was, not something in our config.
 - Our MCP server runs in the build's mode (`--deep` or `--clean-room`); in Deep mode it lists
@@ -24,7 +24,7 @@ integration does, why it is shaped this way, and what remains to confirm.
   session's permissions, and starting one is an "other tools" action for the approval tool.
   Clean room leaves `Agent` out (#1105).
   Every other action (writing files, running commands, fetching the web) goes through
-  `--permission-prompt-tool mcp__craft-anything__core_action_approve`. That tool allows edits
+  `--permission-prompt-tool mcp__genanything__core_action_approve`. That tool allows edits
   inside the project's `app/` folder and a fixed list of build commands (`npm install`,
   `npm run build`, `cargo build`…), refuses dev servers (they never exit), and decides the rest
   by its kind (the web, commands, files outside the project, pushing and publishing, deletes
@@ -32,8 +32,8 @@ integration does, why it is shaped this way, and what remains to confirm.
   refuse per kind (`project_approvals_set`), and an unchosen kind follows Auto mode. Asking shows
   a card in the app ("Allow once / Always for this project / Don't allow"); "Always" on a push,
   delete or system change allows that whole kind for the project. A builder's own call to
-  `project_approvals_set` can only make a kind stricter, also through `craft-anything-cli` run
-  from its shell (agents we start have `CRAFT_ANYTHING_AGENT` set), and a command that names
+  `project_approvals_set` can only make a kind stricter, also through `genanything-cli` run
+  from its shell (agents we start have `GENANYTHING_AGENT` set), and a command that names
   `craft.json`, the inbox, the approvals tool or that variable counts as a system change. These
   raise the bar; they aren't a wall: a builder allowed to run any command runs with the person's
   own permissions and could change those files another way, so "commands: allow" (Auto mode's
@@ -68,12 +68,12 @@ approver).
 The Flatpak build can read the home folder but not write to it, so Claude Code can't save its
 conversations in `~/.claude`: the first turn ran, and `--resume` then said "No conversation found
 with session ID" (#506). When the app runs in a Flatpak and `CLAUDE_CONFIG_DIR` isn't set, it starts
-Claude Code with `CLAUDE_CONFIG_DIR` pointing at `craft-anything/claude` in the app's own data
-folder (`~/.var/app/ai.storyteller.craft-anything/data/`), which is writable. Two consequences:
+Claude Code with `CLAUDE_CONFIG_DIR` pointing at `genanything/claude` in the app's own data
+folder (`~/.var/app/ai.storyteller.genanything/data/`), which is writable. Two consequences:
 
 - Claude Code there is signed in separately from the one on the host. The sign-in message gives the
   command that does it through the sandbox:
-  `flatpak run --command=sh ai.storyteller.craft-anything -c 'CLAUDE_CONFIG_DIR="$XDG_DATA_HOME/craft-anything/claude" "$HOME/.local/bin/claude" auth login'`
+  `flatpak run --command=sh ai.storyteller.genanything -c 'CLAUDE_CONFIG_DIR="$XDG_DATA_HOME/genanything/claude" "$HOME/.local/bin/claude" auth login'`
   (Craft Anything never reads Claude Code's credentials, so they aren't copied over.)
 - Setting `CLAUDE_CONFIG_DIR` yourself, for example with `flatpak override --user --env=…`, wins.
   Builds on another computer over SSH are not changed.

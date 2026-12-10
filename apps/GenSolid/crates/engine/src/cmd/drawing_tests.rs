@@ -2,11 +2,11 @@ use super::*;
 use crate::cmd::{Part, command_specs, find_command};
 use crate::tests::Folder;
 use cad_geom::det::DetMath;
-use solidcraft_derive::json;
-use solidcraft_doc::drawing::{Units, Updates, template};
-use solidcraft_doc::ids::IdSource;
-use solidcraft_geom::cell::Projection;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_doc::drawing::{Units, Updates, template};
+use gensolid_doc::ids::IdSource;
+use gensolid_geom::cell::Projection;
+use gensolid_geom::prelude::*;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
     s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"))
@@ -94,7 +94,7 @@ fn a_drawing_starts_from_a_template() {
     let sheet = &made["sheets"][0];
     assert_eq!((&sheet["size_mm"], &sheet["orientation"]), (&json!([297.0, 210.0]), &json!("landscape")), "the one named wins");
     assert_eq!((&made["projection"], &made["language"], tolerances(&made)), (&json!("first"), &json!("de"), json!(template::ASSEMBLY_NOTE)));
-    assert_eq!(open_one(&s).sheets[0].title_block, Some(solidcraft_geom::title_block::default_block()), "the built-in block");
+    assert_eq!(open_one(&s).sheets[0].title_block, Some(gensolid_geom::title_block::default_block()), "the built-in block");
     run(&mut s, "drawing.close", json!({}));
     let made = run(&mut s, "drawing.create", json!({"template": "iso-a1"}));
     assert_eq!((&made["sheets"][0]["size_mm"], tolerances(&made)), (&json!([841.0, 594.0]), json!(template::PART_NOTE)), "an older name");
@@ -242,10 +242,10 @@ fn a_template_file_saves_and_starts_drawings() {
     let folder = Folder::new("drawing-template");
     let path = folder.path("company-a3.scdwgt");
     // The company's name written into the built-in block, and its general tolerances typed over it.
-    let mut block = solidcraft_geom::title_block::default_block();
+    let mut block = gensolid_geom::title_block::default_block();
     let owner = block.cells.iter_mut().find(|cell| cell.name == "legal_owner").unwrap();
-    let solidcraft_geom::title_block::CellKind::Text(owner) = &mut owner.kind else { panic!("the legal owner cell shows text") };
-    owner.content = solidcraft_geom::cell::Content(vec![solidcraft_geom::cell::Part::Text("Acme Ltd".into())]);
+    let gensolid_geom::title_block::CellKind::Text(owner) = &mut owner.kind else { panic!("the legal owner cell shows text") };
+    owner.content = gensolid_geom::cell::Content(vec![gensolid_geom::cell::Part::Text("Acme Ltd".into())]);
     let changes = json!({"sheet": "Sheet 1", "title_block": block, "title_block_overrides": {"general_tolerances": "ISO 2768-m"}});
     run(&mut s, "drawing.sheet.set", changes);
     let saved = run(&mut s, "drawing.template.save", json!({"path": path}));
@@ -280,7 +280,7 @@ fn a_template_file_saves_and_starts_drawings() {
     assert!(refused(&mut s, "drawing.create", json!({"template": plain})).contains("a template draws no design"));
     // While a scope is active, only its folders.
     let (inside, outside) = (Folder::new("drawing-template-in"), Folder::new("drawing-template-out"));
-    solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::new([inside.0.clone()])), || {
+    gensolid_io::vfs::scoped(Some(gensolid_io::vfs::PathScope::new([inside.0.clone()])), || {
         run(&mut s, "drawing.template.save", json!({"path": inside.path("ok.json")}));
         let refusal = refused(&mut s, "drawing.template.save", json!({"path": outside.path("no.json")}));
         assert!(refusal.contains("outside the folders this agent may use"), "{refusal}");
@@ -419,7 +419,7 @@ fn file_template_preserves_a_sheet_sketch_and_its_fill() {
     assert_eq!((made.sketches.len(), made.fills.len()), (1, 1));
     let sketch = &made.sketches[0];
     assert_eq!((&sketch.name, &sketch.sketch), (&before.sketches[0].name, &before.sketches[0].sketch));
-    assert_eq!(sketch.owner, solidcraft_doc::drawing::Owner::Sheet(made.sheets[0].id));
+    assert_eq!(sketch.owner, gensolid_doc::drawing::Owner::Sheet(made.sheets[0].id));
     let fill = &made.fills[0];
     let old = &before.fills[0];
     assert_eq!(fill.sketch, sketch.id);
@@ -573,13 +573,13 @@ fn a_drawing_of_another_designs_file_is_made_only_of_a_design_there() {
     run(&mut s, "file.save", json!({"path": folder.path("case.sc")}));
     let before = s.doc.clone();
     let fits = "x".repeat(4093) + ".sc";
-    let calls = solidcraft_io::vfs::file_calls();
+    let calls = gensolid_io::vfs::file_calls();
     for (source, says) in [(r"\\fileserver\share\p.sc".to_string(), "fileserver"), (r"\\fileserver\share\p.step".to_string(), "fileserver")] {
         let e = refused(&mut s, "drawing.create", json!({"source": source}));
         assert!(e.contains(says), "{source}: {e}");
         assert!(Arc::ptr_eq(&s.doc, &before) && s.open_drawing.is_none(), "{source}: nothing changed");
     }
-    assert_eq!(solidcraft_io::vfs::file_calls(), calls, "a network location asked the file system");
+    assert_eq!(gensolid_io::vfs::file_calls(), calls, "a network location asked the file system");
     let path_rule = "not empty, not only spaces, without control characters";
     for (source, says) in [
         (String::new(), path_rule),
@@ -615,7 +615,7 @@ fn a_drawing_of_another_designs_file_is_made_only_of_a_design_there() {
 /// shows its component's fields as it shows none, never this design's.
 #[test]
 fn a_linked_source_is_never_read_as_the_design_the_drawing_is_in() {
-    use solidcraft_doc::drawing::SheetComponent;
+    use gensolid_doc::drawing::SheetComponent;
     let folder = Folder::new("drawing-source-drawn");
     run(&mut design(), "file.save", json!({"path": folder.path("plate.sc")}));
     let mut s = design();
@@ -689,7 +689,7 @@ fn an_unknown_key_is_refused_and_changes_nothing() {
 /// can't round to, with nothing changed. The format is in what `drawing.inspect` reads.
 #[test]
 fn a_drawing_chooses_decimal_or_fractional_inches() {
-    use solidcraft_doc::drawing::length_format::LengthFormat;
+    use gensolid_doc::drawing::length_format::LengthFormat;
     let mut s = design();
     run(&mut s, "drawing.create", json!({"name": "Plate", "template": "iso-a4-part", "units": "in"}));
     assert_eq!(open_one(&s).length_format, LengthFormat::Decimal);
@@ -792,9 +792,9 @@ fn a_drawings_projection_is_first_or_third_angle() {
     let steps = s.undo.len();
     assert_eq!(run(&mut s, "drawing.set", json!({"projection": "first"}))["projection"], "first");
     assert_eq!(s.undo.len(), steps + 1);
-    run(&mut s, "file.save", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("plate.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("plate.gensolid")}));
     assert_eq!(opened.doc.drawings[0].projection, Projection::First);
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(run(&mut s, "drawing.inspect", json!({}))["projection"], "third");
@@ -816,9 +816,9 @@ fn a_drawings_updates_are_automatic_or_deferred() {
     let steps = s.undo.len();
     assert_eq!(run(&mut s, "drawing.set", json!({"updates": "deferred"}))["updates"], "deferred");
     assert_eq!(s.undo.len(), steps + 1);
-    run(&mut s, "file.save", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("plate.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("plate.gensolid")}));
     assert_eq!(opened.doc.drawings[0].updates, drawing::Updates::Deferred);
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(run(&mut s, "drawing.inspect", json!({}))["updates"], "automatic");
@@ -839,9 +839,9 @@ fn a_drawings_line_group_is_set_as_one_undo_step_and_saved() {
     let steps = s.undo.len();
     assert_eq!(run(&mut s, "drawing.set", json!({"line_group": "0.7"}))["line_group"], "0.7");
     assert_eq!(s.undo.len(), steps + 1);
-    run(&mut s, "file.save", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("plate.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("plate.gensolid")}));
     assert_eq!(opened.doc.drawings[0].line_group, LineGroup::Mm0_7);
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(run(&mut s, "drawing.inspect", json!({}))["line_group"], "0.5");
@@ -885,10 +885,10 @@ fn a_drawings_tangent_edges_reach_its_views_and_its_templates() {
 
     let path = folder.path("shop-a3.scdwgt");
     run(&mut s, "drawing.template.save", json!({"path": path}));
-    run(&mut s, "file.save", json!({"path": folder.path("block.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("block.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("block.solidcraft")}));
-    assert_eq!(opened.doc.drawings[0].tangent_edges, Some(solidcraft_doc::drawing_view::TangentEdges::Show));
+    run(&mut opened, "doc.open", json!({"path": folder.path("block.gensolid")}));
+    assert_eq!(opened.doc.drawings[0].tangent_edges, Some(gensolid_doc::drawing_view::TangentEdges::Show));
     let mut fresh = design();
     assert_eq!(run(&mut fresh, "drawing.create", json!({"template": path}))["tangent_edges"], "show", "the template's choice");
     assert_eq!(run(&mut design(), "drawing.create", json!({"tangent_edges": "show"}))["tangent_edges"], "show");
@@ -938,9 +938,9 @@ fn a_drawings_font_is_a_family_by_name() {
     let steps = s.undo.len();
     let set = run(&mut s, "drawing.set", json!({"font": "Liberation Sans"}));
     assert_eq!((&set["font"], &set["font_note"], s.undo.len()), (&json!("Liberation Sans"), &Value::Null, steps + 1));
-    run(&mut s, "file.save", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("plate.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("plate.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("plate.gensolid")}));
     assert_eq!(opened.doc.drawings[0].font, "Liberation Sans");
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(run(&mut s, "drawing.inspect", json!({}))["font"], "No Such Family Q7");
@@ -1163,7 +1163,7 @@ fn a_designs_drawings_are_saved_with_it_and_come_back() {
     run(&mut s, "drawing.properties.set", json!({"values": {"author": "Jane Doe", "com.acme.shop": {"shop_id": 88}}}));
     run(&mut s, "drawing.create", json!({"name": "B", "units": "mm"}));
     let drawings = s.doc.drawings.clone();
-    for file in ["plate.solidcraft", "plate.json"] {
+    for file in ["plate.gensolid", "plate.json"] {
         run(&mut s, "file.save", json!({"path": folder.path(file)}));
         assert!(!s.is_dirty(), "{file}");
         let mut opened = Session::default();
@@ -1192,7 +1192,7 @@ fn save_as_keeps_drawing_sources_through_undo_redo_and_checkpoints() {
         run(&mut s, "drawing.create", json!({"source": part}));
         run(&mut s, "drawing.close", json!({}));
         let on_disk = |path: &std::path::Path| {
-            let disk = solidcraft_io::read_design(&std::fs::read(path).unwrap()).unwrap();
+            let disk = gensolid_io::read_design(&std::fs::read(path).unwrap()).unwrap();
             disk.drawings[0].sources[0].path.clone().unwrap()
         };
         // As `drawing.inspect` lists it (as the file keeps it), and the file it names.
@@ -1369,9 +1369,9 @@ fn drawing_steps_in_any_order_keep_the_rules() {
 /// heads its own list and still names the parent; a sheet with none lists none. Nothing is evaluated.
 #[test]
 fn inspect_lists_each_sheets_views_in_order() {
-    use solidcraft_doc::drawing::balloon::Balloon;
-    use solidcraft_doc::drawing::dimension::ModelEdge;
-    use solidcraft_doc::drawing::view::ViewPlace;
+    use gensolid_doc::drawing::balloon::Balloon;
+    use gensolid_doc::drawing::dimension::ModelEdge;
+    use gensolid_doc::drawing::view::ViewPlace;
     let (mut s, [front, right, top]) = crate::cmd::drawing_view::tests::three_views();
     // A second view projected from the front, to its left, and a balloon in the right view.
     let mut d = (**s.drawing("test").unwrap()).clone();
@@ -1512,8 +1512,8 @@ fn inspect_lists_everything_on_each_sheet() {
 /// the many-view drawing a record allows answers.
 #[test]
 fn inspect_lists_every_view_of_a_deep_or_large_drawing() {
-    use solidcraft_doc::drawing::view::{MAX_VIEWS, ViewPlace};
-    use solidcraft_doc::drawing_view::{Looking, ViewOverrides};
+    use gensolid_doc::drawing::view::{MAX_VIEWS, ViewPlace};
+    use gensolid_doc::drawing_view::{Looking, ViewOverrides};
     let mut s = design();
     run(&mut s, "drawing.create", json!({}));
     let mut d = (**s.drawing("test").unwrap()).clone();
@@ -1593,8 +1593,8 @@ fn inspect_lists_every_view_of_a_deep_or_large_drawing() {
 fn sheet_records_do_not_redirect_the_shared_model_sketch_store() {
     use crate::cmd::sketch_store;
     use cad_values::Vec2;
-    use solidcraft_doc::drawing::{Owner, SheetSketch};
-    use solidcraft_sketch::Sketch;
+    use gensolid_doc::drawing::{Owner, SheetSketch};
+    use gensolid_sketch::Sketch;
 
     let mut s = Session::default();
     run(&mut s, "sketch.create", json!({"plane": "XY", "name": "Model sketch"}));
@@ -1675,7 +1675,7 @@ fn sheet_editor() -> (Session, u64, u64, Value) {
 }
 
 fn sheet_tile_context(drawing: u64, sheet: u64, focus: u64, owner_window: u64) -> crate::ViewContext {
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let subject = format!("{}/{}", ids::encode(drawing), ids::encode(sheet));
     crate::ViewContext::new(
         vec![
@@ -1716,16 +1716,16 @@ fn parked_sketch_exit_fixture(sheet_edit: bool, focused_model: bool) -> (Session
     let context = |focused| {
         crate::ViewContext::new(
             vec![
-                crate::ViewDescriptor { id: 1, kind: solidcraft_views::ViewKind::Model, window: 0, subject: None },
+                crate::ViewDescriptor { id: 1, kind: gensolid_views::ViewKind::Model, window: 0, subject: None },
                 crate::ViewDescriptor {
                     id: 2,
-                    kind: solidcraft_views::ViewKind::Sheet,
+                    kind: gensolid_views::ViewKind::Sheet,
                     window: 1,
                     subject: Some(format!("{}/{}", owner["id"].as_str().unwrap(), owner["sheets"][0]["id"].as_str().unwrap())),
                 },
                 crate::ViewDescriptor {
                     id: 3,
-                    kind: solidcraft_views::ViewKind::Sheet,
+                    kind: gensolid_views::ViewKind::Sheet,
                     window: 0,
                     subject: Some(format!("{}/{}", other["id"].as_str().unwrap(), other["sheets"][0]["id"].as_str().unwrap())),
                 },
@@ -1954,16 +1954,16 @@ fn focusing_another_drawing_preserves_the_sheet_edit_and_its_receiver() {
     let context = |focus| {
         crate::ViewContext::new(
             vec![
-                crate::ViewDescriptor { id: 1, kind: solidcraft_views::ViewKind::Model, window: 0, subject: None },
+                crate::ViewDescriptor { id: 1, kind: gensolid_views::ViewKind::Model, window: 0, subject: None },
                 crate::ViewDescriptor {
                     id: 2,
-                    kind: solidcraft_views::ViewKind::Sheet,
+                    kind: gensolid_views::ViewKind::Sheet,
                     window: 0,
                     subject: Some(format!("{}/{}", first["id"].as_str().unwrap(), first["sheets"][0]["id"].as_str().unwrap())),
                 },
                 crate::ViewDescriptor {
                     id: 3,
-                    kind: solidcraft_views::ViewKind::Sheet,
+                    kind: gensolid_views::ViewKind::Sheet,
                     window: 1,
                     subject: Some(format!("{}/{}", second["id"].as_str().unwrap(), second["sheets"][0]["id"].as_str().unwrap())),
                 },
@@ -2057,7 +2057,7 @@ fn sheet_sketch_targets_reject_invalid_or_mismatched_views_at_every_check_level(
             }
         }
         let context = crate::ViewContext::new(
-            vec![crate::ViewDescriptor { id: 2, kind: solidcraft_views::ViewKind::Sheet, window: 0, subject: Some("another sheet".into()) }],
+            vec![crate::ViewDescriptor { id: 2, kind: gensolid_views::ViewKind::Sheet, window: 0, subject: Some("another sheet".into()) }],
             2,
             vec![2],
         )
@@ -2099,7 +2099,7 @@ fn legacy_sheet_subjects_are_accepted_only_when_the_drawing_is_unambiguous() {
     let legacy = crate::ViewContext::new(
         vec![crate::ViewDescriptor {
             id: 2,
-            kind: solidcraft_views::ViewKind::Sheet,
+            kind: gensolid_views::ViewKind::Sheet,
             window: 0,
             subject: made["sheet"].as_str().map(str::to_string),
         }],
@@ -2133,7 +2133,7 @@ fn sheet_sketch_history_and_prepared_commands_never_restore_a_closed_tile() {
     let mut raw = s.scratch();
     run(&mut raw, "drawing.sketch.edit", json!({"sketch":made["sketch"],"view":2}));
     let context =
-        crate::ViewContext::new(vec![crate::ViewDescriptor { id: 1, kind: solidcraft_views::ViewKind::Model, window: 0, subject: None }], 1, vec![1])
+        crate::ViewContext::new(vec![crate::ViewDescriptor { id: 1, kind: gensolid_views::ViewKind::Model, window: 0, subject: None }], 1, vec![1])
             .unwrap();
     s.set_view_context(context.clone()).unwrap();
     let before = (s.doc.to_json(), s.undo.len(), s.revision);
@@ -2192,7 +2192,7 @@ fn sheet_fill_fixture(hole: bool) -> (Session, u64, u64, Value, Value) {
 
 #[test]
 fn sheet_fills_keep_complete_holes_paper_units_and_drawing_history() {
-    use solidcraft_geom::paper::{Item, ObjectKind};
+    use gensolid_geom::paper::{Item, ObjectKind};
     let (mut s, drawing, _, made, boundary) = sheet_fill_fixture(true);
     let model = s.model.state();
     let features = s.doc.features.clone();
@@ -2223,7 +2223,7 @@ fn sheet_fills_keep_complete_holes_paper_units_and_drawing_history() {
 
 #[test]
 fn sheet_hatch_dots_are_eighty_real_disks_and_never_zero_length_strokes() {
-    use solidcraft_geom::paper::Item;
+    use gensolid_geom::paper::Item;
     let (mut s, _, _, made, boundary) = sheet_fill_fixture(true);
     let imported = run(&mut s, "drawing.pattern.import", json!({"kind":"pat","source":"*DOTS,Original analytic dots\n0,0,0,0,2,0,-4\n\n"}));
     let pattern = imported["patterns"][0]["id"].clone();
@@ -2245,7 +2245,7 @@ fn sheet_hatch_dots_are_eighty_real_disks_and_never_zero_length_strokes() {
         assert!((area - std::f64::consts::PI * 0.125_f64.det_powi(2)).abs() < 1e-10, "dot area {area}");
     }
     let prepared = built.scene.prepare().unwrap();
-    let (svg, _) = solidcraft_io::paper::paper_svg(&prepared, &solidcraft_geom::paper::NoPictures, 300.0).unwrap();
+    let (svg, _) = gensolid_io::paper::paper_svg(&prepared, &gensolid_geom::paper::NoPictures, 300.0).unwrap();
     assert!(String::from_utf8(svg).unwrap().contains("fill-rule=\"evenodd\""));
 }
 
@@ -2324,7 +2324,7 @@ fn sheet_fill_loss_retains_the_last_region_reopens_and_refuses_export_atomically
     let absent = folder.path("absent.svg");
     refused(&mut s, "drawing.export", json!({"sheet":made["sheet"],"path":absent}));
     assert!(!std::path::Path::new(&absent).exists());
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     run(&mut reopened, "drawing.open", json!({"drawing":ids::encode(drawing)}));
     assert_eq!(run(&mut reopened, "drawing.fill.inspect", json!({"fill":fill}))["fills"][0]["status"], "lost_boundary");
     assert_eq!(open_one(&reopened).fills[0].last_region, saved_region);
@@ -2409,14 +2409,14 @@ fn sheet_fill_profiles_refuse_equation_metadata_without_disabling_sketch_inspect
     let mut candidate = (*open_one(&s)).clone();
     let record = candidate.sketches.iter_mut().find(|record| record.id == sketch).unwrap();
     let record = Arc::make_mut(record);
-    record.sketch.equations.push(solidcraft_sketch::EquationCurve {
+    record.sketch.equations.push(gensolid_sketch::EquationCurve {
         curve: record.sketch.curves[0].id.clone(),
         x: None,
         y: "x".into(),
         z: None,
         start: "0".into(),
         end: "1".into(),
-        variable_unit: solidcraft_sketch::VariableUnit::Number,
+        variable_unit: gensolid_sketch::VariableUnit::Number,
         tolerance: 0.01,
         radians_trig: false,
     });
@@ -2672,7 +2672,7 @@ fn sheet_editor_checkpoint_scratch_and_reopen_keep_owners_separate() {
     run(&mut s, "sketch.line", json!({"points": [[15,10],[55,30]]}));
     run(&mut s, "sketch.finish", json!({}));
     let saved = s.doc.to_json();
-    let document = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let document = gensolid_doc::Document::from_json(&saved).unwrap();
     let mut reopened = Session::new(document);
     assert!(reopened.active_sheet_sketch.is_none());
     run(&mut reopened, "drawing.open", json!({"drawing": made["drawing"]}));
@@ -2845,7 +2845,7 @@ fn sheet_editor_new_commands_validate_hostile_inputs_and_declare_schemas() {
 /// view's notes.
 #[test]
 fn a_view_sketch_is_made_edited_copied_and_deleted_with_its_view() {
-    use solidcraft_doc::drawing::Owner;
+    use gensolid_doc::drawing::Owner;
     let (mut s, d, on_sheet, made) = sheet_editor();
     run(&mut s, "sketch.line", json!({"points": [[0, 0], [40, 0]]}));
     run(&mut s, "sketch.finish", json!({}));
@@ -2907,8 +2907,8 @@ fn a_view_sketch_is_made_edited_copied_and_deleted_with_its_view() {
 
 #[test]
 fn sheet_editor_same_numeric_id_in_two_drawings_and_model_never_retargets_geometry() {
-    use solidcraft_doc::drawing::{Owner, SheetSketch};
-    use solidcraft_sketch::Sketch;
+    use gensolid_doc::drawing::{Owner, SheetSketch};
+    use gensolid_sketch::Sketch;
     let mut s = Session::default();
     run(&mut s, "sketch.create", json!({"plane": "XY", "name": "Model"}));
     let id = s.active_sketch.unwrap();
@@ -2991,7 +2991,7 @@ fn sheet_review_publication_revalidates_unchanged_sketch_records() {
     other.id = next.allocate_id(&mut IdSource::seeded(7608)).unwrap();
     other.name = "Unchanged invalid payload".into();
     other.sketch.add_point(cad_values::Vec2::new(4.0, 5.0), Some("invalid_point")).unwrap();
-    other.sketch.points[1].pos.x = solidcraft_sketch::MAX_COORD;
+    other.sketch.points[1].pos.x = gensolid_sketch::MAX_COORD;
     let invalid = Arc::new(other);
     next.sketches.push(invalid.clone());
     s.doc_mut().put_drawing(Arc::new(next));
@@ -3067,7 +3067,7 @@ fn sheet_next_snap_directives_cannot_modify_an_active_model_sketch() {
 #[test]
 fn sheet_next_circles_keep_analytic_centres_radii_and_paper_units() {
     use cad_values::Vec2;
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
     for (command, params) in [
         ("sketch.circle.center", json!({"center":[30,40],"radius":5})),
         ("sketch.circle.center", json!({"center":[30,40],"diameter":10})),
@@ -3099,7 +3099,7 @@ fn sheet_next_circles_keep_analytic_centres_radii_and_paper_units() {
 #[test]
 fn sheet_next_arcs_keep_signed_direction_and_analytic_endpoints() {
     use cad_values::Vec2;
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
     for (command, params, end, reversed) in [
         ("sketch.arc.center_point", json!({"center":[30,40],"start":[35,40],"sweep":90}), [30.0, 45.0], false),
         ("sketch.arc.center_point", json!({"center":[30,40],"start":[35,40],"sweep":-90}), [30.0, 35.0], true),
@@ -3123,7 +3123,7 @@ fn sheet_next_arcs_keep_signed_direction_and_analytic_endpoints() {
         assert!((start.dist(point(c)) - 5.0).abs() < 1e-8 && (finish.dist(point(c)) - 5.0).abs() < 1e-8);
         assert_eq!((&s.doc.features, &s.doc.params, s.evaluations), (&before.features, &before.params, evaluations));
         let saved = s.doc.to_json();
-        let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
         assert_eq!(reopened.drawing(d).unwrap().sheet_sketch(sk).unwrap().sketch, record.sketch);
     }
 }
@@ -3196,7 +3196,7 @@ fn sheet_next_accept_computed_adopts_the_open_owner_entry_and_cancel_boundary() 
     run(&mut s, "drawing.close", json!({}));
     run(&mut s, "drawing.open", json!({"drawing":a["id"]}));
     let checkpoint = run(&mut s, "edit.checkpoint", json!({}))["checkpoint"].clone();
-    s.path = Some("computed-sheet.synthetic.solidcraft".into());
+    s.path = Some("computed-sheet.synthetic.gensolid".into());
     let before = s.doc.clone();
     let model = s.model.state();
     let steps = s.undo.len();
@@ -3214,7 +3214,7 @@ fn sheet_next_accept_computed_adopts_the_open_owner_entry_and_cancel_boundary() 
     s.accept_computed(computed).unwrap();
     assert_eq!(s.open_drawing, Some(drawing));
     assert_eq!(s.active_sheet_sketch, entry);
-    assert_eq!(s.path.as_deref(), Some("computed-sheet.synthetic.solidcraft"));
+    assert_eq!(s.path.as_deref(), Some("computed-sheet.synthetic.gensolid"));
     assert_eq!(s.undo.len(), steps + additional_steps);
     assert!(s.undo[steps..].iter().all(|step| step.part == Some(drawing)));
     assert_eq!(s.evaluations, evaluations);
@@ -3239,7 +3239,7 @@ fn sheet_next_accept_computed_adopts_the_open_owner_entry_and_cancel_boundary() 
 #[test]
 fn sheet_next_curved_point_expressions_use_paper_defaults_and_keep_source_read_only() {
     use cad_values::Vec2;
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
     let mut s = design();
     s.doc_mut().units = "in".into();
     s.doc_mut().set_param("Inset", "1", Some("in"), None).unwrap();
@@ -3262,7 +3262,7 @@ fn sheet_next_curved_point_expressions_use_paper_defaults_and_keep_source_read_o
     assert!(record.sketch.points[b].pos.dist(Vec2::new(30.4, 15.0)) < 1e-8);
     assert_eq!((&s.doc.features, &s.doc.params, s.evaluations), (&source.features, &source.params, count));
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, record.sketch);
 }
 
@@ -3270,7 +3270,7 @@ fn sheet_next_curved_point_expressions_use_paper_defaults_and_keep_source_read_o
 #[test]
 fn sheet_next_polygon_commands_keep_analytic_paper_geometry_and_history() {
     use cad_values::Vec2;
-    use solidcraft_sketch::{ConstraintKind, CurveKind};
+    use gensolid_sketch::{ConstraintKind, CurveKind};
     // Hand-derived vertices. A circumscribed square with apothem 10 has
     // vertices at (+/-10, +/-10); the edge-defined square has centre (40,30).
     let cases = [
@@ -3383,7 +3383,7 @@ fn sheet_next_polygon_commands_keep_analytic_paper_geometry_and_history() {
         assert_eq!(s.doc.drawing(d).unwrap().sheet_sketch(sk).unwrap().sketch, accepted);
         run(&mut s, "sketch.finish", json!({}));
         let saved = s.doc.to_json();
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved).unwrap());
         run(&mut reopened, "drawing.open", json!({"drawing":made["drawing"]}));
         run(&mut reopened, "drawing.sketch.edit", json!({"sketch":made["sketch"]}));
         assert_eq!(run(&mut reopened, "drawing.sketch.inspect", json!({}))["curves"].as_array().unwrap().len(), 4 + guide_count);
@@ -3395,7 +3395,7 @@ fn sheet_next_polygon_commands_keep_analytic_paper_geometry_and_history() {
 #[test]
 fn sheet_next_slots_keep_tangent_caps_and_drawing_local_undo() {
     use cad_values::Vec2;
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
     for (command, params, centres) in [
         ("sketch.slot.center_to_center", json!({"p0":[30,30],"p1":[70,30],"width":10}), [Vec2::new(30.0, 30.0), Vec2::new(70.0, 30.0)]),
         ("sketch.slot.overall", json!({"p0":[30,30],"p1":[90,30],"width":10}), [Vec2::new(35.0, 30.0), Vec2::new(85.0, 30.0)]),
@@ -3419,7 +3419,7 @@ fn sheet_next_slots_keep_tangent_caps_and_drawing_local_undo() {
         let middle = sketch.resolve_point(result["middle"].as_str().unwrap()).unwrap();
         assert!(sketch.points[middle].pos.dist((centres[0] + centres[1]) * 0.5) < 1e-7);
         assert!(
-            sketch.constraints.iter().any(|c| matches!(c.kind, solidcraft_sketch::ConstraintKind::Midpoint { p, l } if p == middle && l == axis))
+            sketch.constraints.iter().any(|c| matches!(c.kind, gensolid_sketch::ConstraintKind::Midpoint { p, l } if p == middle && l == axis))
         );
         let accepted = sketch.clone();
         let arcs: Vec<_> = sketch
@@ -3534,7 +3534,7 @@ fn sheet_reviewer_curved_parser_sites_use_paper_mm_and_keep_expressions() {
         assert!(Arc::ptr_eq(&model, &s.model.state()), "{site}: no model evaluation");
         assert_eq!(s.evaluations, evaluated, "{site}");
         assert_eq!((s.undo.len(), s.undo.last().unwrap().part), (undo + 1, Some(drawing)), "{site}");
-        let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
         assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, record.sketch, "{site}: round trip");
     }
 }
@@ -3542,7 +3542,7 @@ fn sheet_reviewer_curved_parser_sites_use_paper_mm_and_keep_expressions() {
 // The shared constraint commands operate on local sheet entities, never source features.
 #[test]
 fn sheet_reviewer_shared_geometric_constraints_keep_drawing_local_history() {
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
     let cases: Vec<(&str, Vec<(&str, Value)>, Value)> = vec![
         (
             "sketch.constraint.horizontal_vertical",
@@ -3676,7 +3676,7 @@ fn sheet_reviewer_shared_geometric_constraints_keep_drawing_local_history() {
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(target).unwrap().sketch, changed, "{cmd}: redo");
         let saved = s.doc.to_json();
-        let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
         assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(target).unwrap().sketch, changed, "{cmd}: reopen");
     }
 }
@@ -3712,7 +3712,7 @@ fn sheet_reviewer_constraints_refuse_cross_owner_targets_atomically() {
 // W38a R10: qualify existing fix/unfix and symmetry through the shared sheet store.
 #[test]
 fn sheet_reviewer_fix_and_symmetry_keep_model_and_drawing_history_separate() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
 
     let (mut s, drawing, sketch, _) = sheet_editor();
     run(&mut s, "sketch.point", json!({"point":[30,40],"id":"held"}));
@@ -3735,7 +3735,7 @@ fn sheet_reviewer_fix_and_symmetry_keep_model_and_drawing_history_separate() {
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     let released = run(&mut s, "sketch.constraint.fix", json!({"entity":"held","fixed":false}));
     assert_eq!(released["result"]["fixed"], false);
@@ -3757,7 +3757,7 @@ fn sheet_reviewer_fix_and_symmetry_keep_model_and_drawing_history_separate() {
     let pa = after.point(after.resolve_point("a").unwrap()).unwrap();
     let pb = after.point(after.resolve_point("b").unwrap()).unwrap();
     let axis = after.curve_index("axis").unwrap();
-    let solidcraft_sketch::CurveKind::Line { a, b } = after.curves[axis].kind else { panic!("missing symmetry axis") };
+    let gensolid_sketch::CurveKind::Line { a, b } = after.curves[axis].kind else { panic!("missing symmetry axis") };
     let p0 = after.point(a).unwrap();
     let direction = after.point(b).unwrap() - p0;
     let length = direction.len();
@@ -3774,7 +3774,7 @@ fn sheet_reviewer_fix_and_symmetry_keep_model_and_drawing_history_separate() {
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
 }
 
@@ -3825,7 +3825,7 @@ fn sheet_reviewer_construction_toggle_is_one_drawing_edit() {
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
-    assert_eq!(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
+    assert_eq!(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     let back = run(&mut s, "sketch.construction", json!({"curves":["guide"],"value":false}));
     assert_eq!((back["changed"].as_u64(), back["construction"].as_bool()), (Some(1), Some(false)));
 }
@@ -3853,7 +3853,7 @@ fn sheet_reviewer_delete_keeps_source_and_refuses_foreign_or_missing_entities() 
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
-    assert_eq!(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
+    assert_eq!(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
 
     let unchanged = s.doc.clone();
     let entry = s.active_sheet_sketch.clone();
@@ -3907,7 +3907,7 @@ fn sheet_reviewer_reference_dimension_measures_paper_mm_and_tracks_drawing_undo(
     run(&mut s, "edit.redo", json!({}));
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, with_text);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, with_text);
     assert_eq!((&s.doc.params, &s.doc.features), (&source.params, &source.features));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -3972,7 +3972,7 @@ fn sheet_reviewer_coincident_points_are_owned_idempotent_and_undoable() {
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -4004,7 +4004,7 @@ fn sheet_reviewer_coincident_curve_preflight_refuses_foreign_targets_atomically(
     let applied = run(&mut s, "sketch.constraint.coincident", json!({"a": "wall", "b": "peg"}));
     let after = s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch.clone();
     assert_eq!(applied["constraint"], after.constraints.last().unwrap().id);
-    assert!(matches!(&after.constraints.last().unwrap().kind, solidcraft_sketch::ConstraintKind::PointOnCurve { .. }));
+    assert!(matches!(&after.constraints.last().unwrap().kind, gensolid_sketch::ConstraintKind::PointOnCurve { .. }));
     assert_eq!(s.undo.last().unwrap().part, Some(drawing));
     assert_eq!((&s.doc.features, &s.doc.params), (&before.features, &before.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -4029,7 +4029,7 @@ fn sheet_reviewer_coincident_lines_lie_along_one_line_on_their_sheet() {
     let matched = after.constraints.last().unwrap();
     assert_eq!(applied["constraint"], matched.id);
     // Coincident on two lines lays them along one line (#18281), on a sheet as in a model sketch.
-    assert!(matches!(matched.kind, solidcraft_sketch::ConstraintKind::Collinear { .. }), "{:?}", matched.kind);
+    assert!(matches!(matched.kind, gensolid_sketch::ConstraintKind::Collinear { .. }), "{:?}", matched.kind);
     assert_eq!((s.undo.len(), s.undo.last().unwrap().part), (steps + 1, Some(drawing)));
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -4129,7 +4129,7 @@ fn sheet_reviewer_palette_options_are_drawing_local_and_undoable() {
     );
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, kept);
-    assert_eq!(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, kept);
+    assert_eq!(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, kept);
 }
 
 /// R15: the existing point drag places paper geometry even under inch display units.
@@ -4156,7 +4156,7 @@ fn sheet_reviewer_point_move_is_paper_mm_one_drawing_step_and_reopens() {
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, previous);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
 }
 
@@ -4208,7 +4208,7 @@ fn sheet_reviewer_driving_dimension_uses_paper_mm_and_one_drawing_step() {
     let constraint = after.constraints.last().unwrap();
     assert!(!constraint.driven);
     assert_eq!(constraint.param.as_deref(), Some("50"));
-    assert!((solidcraft_sketch::measure_dimension(&after, &constraint.kind).unwrap() - 50.0).abs() < 1e-5);
+    assert!((gensolid_sketch::measure_dimension(&after, &constraint.kind).unwrap() - 50.0).abs() < 1e-5);
     assert_eq!((s.undo.len(), s.undo.last().unwrap().part), (steps + 1, Some(drawing)));
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -4217,7 +4217,7 @@ fn sheet_reviewer_driving_dimension_uses_paper_mm_and_one_drawing_step() {
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after);
     assert_eq!(s.evaluations, evals);
 }
@@ -4243,15 +4243,15 @@ fn sheet_reviewer_driving_expression_reopens_and_recomputes_without_model_edits(
     assert!(Arc::ptr_eq(&s.model.state(), &model));
     assert_eq!(s.evaluations, evals);
 
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let solved = reopened.solve_sheet_sketch(drawing, sketch).unwrap();
     let c = solved.sketch.constraints.last().unwrap();
-    assert!((solidcraft_sketch::measure_dimension(&solved.sketch, &c.kind).unwrap() - 30.4).abs() < 1e-5);
+    assert!((gensolid_sketch::measure_dimension(&solved.sketch, &c.kind).unwrap() - 30.4).abs() < 1e-5);
     let mut changed_source = reopened.clone();
     changed_source.set_param("Inset", "2", Some("in"), None).unwrap();
     let solved_again = changed_source.solve_sheet_sketch(drawing, sketch).unwrap();
     let c = solved_again.sketch.constraints.last().unwrap();
-    assert!((solidcraft_sketch::measure_dimension(&solved_again.sketch, &c.kind).unwrap() - 55.8).abs() < 1e-4);
+    assert!((gensolid_sketch::measure_dimension(&solved_again.sketch, &c.kind).unwrap() - 55.8).abs() < 1e-4);
     assert_eq!(changed_source.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, kept, "solving is read-only");
 }
 
@@ -4336,7 +4336,7 @@ fn sheet_batch_move_scale_break_trim_and_drag_publish_only_the_selected_drawing(
         assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, before, "{command}");
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after, "{command}");
-        let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, after, "{command}");
     }
 }
@@ -4425,7 +4425,7 @@ fn sheet_batch_fillet_chamfer_and_rounded_rectangle_are_drawing_local() {
         assert_eq!((&s.doc.features, &s.doc.params), (&before.features, &before.params), "{command}");
         assert!(Arc::ptr_eq(&s.model.state(), &model), "{command}");
         assert_eq!(s.evaluations, evals, "{command}");
-        let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, *saved, "{command}");
     }
 }
@@ -4453,7 +4453,7 @@ fn sheet_batch_dimensioned_creation_respects_paper_units_and_owner() {
     let record = &s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch;
     assert!(record.constraints.iter().any(|c| c.param.as_deref() == Some("Inset + 5")));
     let dimension = record.constraints.iter().find(|c| c.param.as_deref() == Some("Inset + 5")).unwrap();
-    assert!((solidcraft_sketch::measure_dimension(record, &dimension.kind).unwrap() - 30.4).abs() < 1e-5);
+    assert!((gensolid_sketch::measure_dimension(record, &dimension.kind).unwrap() - 30.4).abs() < 1e-5);
     assert_eq!((s.undo.len(), s.undo.last().unwrap().part), (history + 1, Some(drawing)));
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
@@ -4538,7 +4538,7 @@ fn sheet_batch_new_2d_creators_preserve_paper_records_and_history() {
         assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params), "{command}");
         assert!(Arc::ptr_eq(&model, &s.model.state()), "{command}");
         assert_eq!(s.evaluations, evals, "{command}");
-        let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, record, "{command}");
         run(&mut s, "edit.undo", json!({}));
         assert!(s.doc.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch.curves.is_empty(), "{command}");
@@ -4574,7 +4574,7 @@ fn sheet_batch_blend_tangent_arc_centerlines_and_infinite_are_local() {
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
     assert_eq!(s.evaluations, evaluations);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, stored);
     let before = s.doc.clone();
     let undo = (s.undo.len(), s.redo.len(), s.evaluations);
@@ -4603,7 +4603,7 @@ fn sheet_batch_tangent_circle_read_only_source_and_reference_refusal() {
     assert_eq!((&s.doc.features, &s.doc.params), (&source.features, &source.params));
     assert!(Arc::ptr_eq(&s.model.state(), &model));
     assert_eq!(s.evaluations, evals);
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, sheet);
     let before = s.doc.clone();
     let undo = (s.undo.len(), s.redo.len(), s.evaluations);
@@ -4730,7 +4730,7 @@ fn sheet_batch_typed_creator_points_use_paper_units_without_changing_model_units
             assert_eq!((s.undo.len(), s.undo.last().unwrap().part), (history + 1, Some(drawing)), "{command}");
             assert_eq!(s.evaluations, evaluations);
             assert!(Arc::ptr_eq(&s.model.state(), &model), "{command}");
-            let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+            let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
             assert_eq!(reopened.drawing(drawing).unwrap().sheet_sketch(sketch).unwrap().sketch, record, "{command}");
             if mode == 2 {
                 assert!(record.points.iter().any(|p| p.exprs.is_some()), "{command}: authored source expressions survive");
@@ -5245,7 +5245,7 @@ fn w38d_source_history_fixture() -> (Session, u64, u64, cad_values::Region2) {
     let mut driven = 0;
     for point in record.sketch.points.iter_mut().skip(1) {
         if [25.0, 35.0].contains(&point.pos.x) && [15.0, 25.0].contains(&point.pos.y) {
-            point.exprs = Some(Box::new(solidcraft_sketch::PointExprs { x: Some(format!("FillHistoryShift + {} mm", point.pos.x)), y: None }));
+            point.exprs = Some(Box::new(gensolid_sketch::PointExprs { x: Some(format!("FillHistoryShift + {} mm", point.pos.x)), y: None }));
             driven += 1;
         }
     }
@@ -5263,13 +5263,13 @@ fn w38d_source_history_fixture() -> (Session, u64, u64, cad_values::Region2) {
     (s, drawing, fill, region)
 }
 
-fn w38d_history_resolved(s: &Session, drawing: u64, fill: u64) -> solidcraft_doc::drawing::ResolvedSketchFill {
+fn w38d_history_resolved(s: &Session, drawing: u64, fill: u64) -> gensolid_doc::drawing::ResolvedSketchFill {
     s.doc.drawing(drawing).unwrap().resolve_sheet_fill(&s.doc, fill).unwrap()
 }
 
 #[test]
 fn sheet_fill_source_history_valid_valid_lost_undo_redo_keeps_the_last_valid_region() {
-    use solidcraft_doc::drawing::FillRegionStatus;
+    use gensolid_doc::drawing::FillRegionStatus;
     let (mut s, drawing, fill, at_b) = w38d_source_history_fixture();
     let drawing_steps = s.undo.iter().filter(|step| step.part == Some(drawing)).count();
     run(&mut s, "parameters.change", json!({"name":"FillHistoryShift","expression":"5 mm"}));
@@ -5293,7 +5293,7 @@ fn sheet_fill_source_history_valid_valid_lost_undo_redo_keeps_the_last_valid_reg
 
 #[test]
 fn sheet_fill_source_checkpoint_restores_its_complete_lost_snapshot_and_history() {
-    use solidcraft_doc::drawing::FillRegionStatus;
+    use gensolid_doc::drawing::FillRegionStatus;
     let (mut s, drawing, fill, at_b) = w38d_source_history_fixture();
     run(&mut s, "parameters.change", json!({"name":"FillHistoryShift","expression":"40 mm"}));
     assert!(matches!(w38d_history_resolved(&s, drawing, fill).status, FillRegionStatus::LostBoundary(_)));
@@ -5316,7 +5316,7 @@ fn sheet_fill_source_checkpoint_restores_its_complete_lost_snapshot_and_history(
 
 #[test]
 fn sheet_fill_source_updates_preserve_independent_drawing_redo_and_its_latest_retention() {
-    use solidcraft_doc::drawing::FillRegionStatus;
+    use gensolid_doc::drawing::FillRegionStatus;
     let (mut s, drawing, fill, at_b) = w38d_source_history_fixture();
     run(&mut s, "drawing.open", the(drawing));
     run(&mut s, "drawing.pattern.import", json!({"kind":"builtin","pattern":"lines_45"}));
@@ -5441,7 +5441,7 @@ fn an_open_drawing_allows_every_model_command_it_would_without_one() {
 /// circle's dimension keeps the expression and no model parameter is defined (#20920).
 #[test]
 fn sheet_circumscribed_polygon_keeps_a_parameter_named_size_as_a_sheet_expression() {
-    use solidcraft_sketch::{ConstraintKind, CurveKind};
+    use gensolid_sketch::{ConstraintKind, CurveKind};
     for (key, expr, want_r) in [("radius", "SheetR", 7.0), ("diameter", "2 * SheetR", 7.0)] {
         let (mut s, d, sk, _) = sheet_editor();
         s.doc_mut().set_param("SheetR", "7 mm", Some("mm"), None).unwrap();
@@ -5476,15 +5476,15 @@ fn a_drawing_file_opens_on_the_design_it_draws_and_saves_back_to_its_file() {
     run(&mut s, "file.save_as", json!({"path": part}));
     let made = run(&mut s, "drawing.create", json!({"name": "Bracket drawing"}));
     run(&mut s, "file.save", json!({}));
-    assert_eq!(solidcraft_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.len(), 1, "a Unified design keeps it");
+    assert_eq!(gensolid_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.len(), 1, "a Unified design keeps it");
     assert!(refused(&mut s, "drawing.save_file", json!({"path": folder.path("bracket.sc")})).contains(".scdwg"));
     let saved = run(&mut s, "drawing.save_file", json!({"path": file}));
     assert_eq!((&saved["drawing"], &saved["moved_out"]), (&made["id"], &json!(true)), "the part's file holds it until saved");
-    let on_disk = solidcraft_io::read_drawing_file(&file).unwrap();
+    let on_disk = gensolid_io::read_drawing_file(&file).unwrap();
     let paths: Vec<Option<&str>> = on_disk.sources.iter().map(|source| source.path.as_deref()).collect();
     assert_eq!(paths, [Some("bracket.scprt")], "the part, relative to the drawing file's folder");
     run(&mut s, "file.save", json!({}));
-    assert!(solidcraft_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.is_empty(), "the part's file leaves it out");
+    assert!(gensolid_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.is_empty(), "the part's file leaves it out");
 
     let mut opened = Session::default();
     let reply = run(&mut opened, "doc.open", json!({"path": file}));
@@ -5496,8 +5496,8 @@ fn a_drawing_file_opens_on_the_design_it_draws_and_saves_back_to_its_file() {
     run(&mut opened, "drawing.set", json!({"name": "Renamed"}));
     assert!(opened.is_dirty());
     run(&mut opened, "file.save", json!({}));
-    assert_eq!(solidcraft_io::read_drawing_file(&file).unwrap().name, "Renamed", "saved back to its own file");
-    assert!(solidcraft_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.is_empty());
+    assert_eq!(gensolid_io::read_drawing_file(&file).unwrap().name, "Renamed", "saved back to its own file");
+    assert!(gensolid_io::read_design(&std::fs::read(&part).unwrap()).unwrap().drawings.is_empty());
     // Opened again on the same design, the drawing is the one already there.
     let again = run(&mut opened, "drawing.open_file", json!({"path": file}));
     assert_eq!((opened.doc.drawings.len(), &again["drawing"]), (1, &made["id"]));

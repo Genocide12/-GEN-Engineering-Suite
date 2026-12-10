@@ -584,7 +584,7 @@ fn grid_skew(v: &Value, current: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     #[test]
     fn spiral_reports_the_decay_its_command_draws() {

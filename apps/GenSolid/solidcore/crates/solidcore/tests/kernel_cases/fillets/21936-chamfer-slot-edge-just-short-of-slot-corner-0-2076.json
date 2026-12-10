@@ -2,8 +2,8 @@
  "case": "21936-chamfer-slot-edge-just-short-of-slot-corner-0-2076",
  "area": "fillets",
  "sources": [
-  "tangency-labs/solidcraft#21936",
-  "tangency-labs/solidcraft#18823"
+  "tangency-labs/gensolid#21936",
+  "tangency-labs/gensolid#18823"
  ],
  "what": "a 0.2076 mm chamfer of only the slot edge of the #18823 test part (tangent_chain false), 0.00002 short of the distance at which its contact line on the wall reaches the slot's corner: within the fit margin of that open bound it is refused, naming the bound less the margin",
  "calls": [
@@ -93,8 +93,8 @@
   "refusal": "builds at a Distance of 0.19401",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#21936",
-   "tangency-labs/solidcraft#18823"
+   "tangency-labs/gensolid#21936",
+   "tangency-labs/gensolid#18823"
   ],
   "what": "a 0.2076 mm chamfer of only the slot edge of the #18823 test part (tangent_chain false), 0.00002 short of the distance at which its contact line on the wall reaches the slot's corner: within the fit margin of that open bound it is refused, naming the bound less the margin"
  },

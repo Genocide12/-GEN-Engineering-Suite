@@ -1,8 +1,8 @@
 //! The WCAG 2 contrast of a layer's fill against what is behind it: `inspect.contrast` and the
 //! colour picker's contrast row read it from here.
 
-use figcraft_color::{BlendMode, Color, Hsb, Paint, PaintKind};
-use figcraft_doc::{Document, Node, NodeId, NodeKind};
+use genfig_color::{BlendMode, Color, Hsb, Paint, PaintKind};
+use genfig_doc::{Document, Node, NodeId, NodeKind};
 
 use super::audit::{backdrop, blend};
 

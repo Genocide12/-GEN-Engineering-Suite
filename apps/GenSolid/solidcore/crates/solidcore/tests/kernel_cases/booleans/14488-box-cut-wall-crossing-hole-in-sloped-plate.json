@@ -257,7 +257,7 @@
     "method": "Top z = 1 + y/30. Plate 20 * 30 * (1 + 2)/2 = 900. Hole pi 0.5^2 (1 + 10/30) = 1.047198 (the top is linear, so its mean over the disc is its value at the centre). Box: the material over x -5..5, y 10.05..20.05 above z 1.2: 10 int (y/30 - 0.2) dy = 10 ((20.05^2 - 10.05^2)/60 - 2) = 30.166667. Already removed by the hole: the half (x <= 5) of the disc's segment beyond y = 10.05 (d = 0.05), int (y/30 - 0.2) dA, with the segment's area r^2 acos(d/r) - d sqrt(r^2 - d^2) and first moment (2/3)(r^2 - d^2)^(3/2) about the centre: 0.024220277. V = 900 - 1.047198 - 30.166667 + 0.024220 = 868.810356. Faces: the plate's 6, the hole's wall, the pocket's floor and 4 walls = 12.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#14488"
+      "tangency-labs/gensolid#14488"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -297,7 +297,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#14488"
+    "tangency-labs/gensolid#14488"
   ],
   "traced_ops": [
     "extrude",

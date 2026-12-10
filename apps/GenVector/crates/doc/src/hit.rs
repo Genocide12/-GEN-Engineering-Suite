@@ -239,8 +239,8 @@ struct Evaluated<T> {
     node: Node,
     symbols: Vec<(String, Arc<Node>)>,
     patterns: Vec<crate::PatternDef>,
-    swatches: crate::Shared<Vec<vectorcraft_color::Swatch>>,
-    swatch_groups: crate::Shared<Vec<vectorcraft_color::SwatchGroup>>,
+    swatches: crate::Shared<Vec<genvector_color::Swatch>>,
+    swatch_groups: crate::Shared<Vec<genvector_color::SwatchGroup>>,
     unknown: crate::Shared<serde_json::Map<String, serde_json::Value>>,
     inputs: u64,
     art: Rc<T>,
@@ -2993,7 +2993,7 @@ fn path_touches_text(n: &Node, t: &crate::TextObject, s: &SymbolBoxes, segs: &[(
         lines_bp.apply_affine(t.xf);
         let reach = t.char_stroke_outset();
         if reach > 0.0 {
-            let mut st = StrokeLayer::new(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), 2.0 * reach);
+            let mut st = StrokeLayer::new(genvector_color::Paint::solid(genvector_color::Color::BLACK), 2.0 * reach);
             st.join = crate::LineJoin::Round;
             st.cap = crate::LineCap::Round;
             return path_touches_bezpath(&lines_bp, Some(FillRule::NonZero), StrokeTest::Layer(&st, FillRule::NonZero), segs, bounds);

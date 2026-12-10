@@ -11,7 +11,7 @@
 //! solid and the outside ends in no solid region) then
 //! has no leak to refuse and leaves the union as it is.
 //!
-//! A union that still leaks is refused: tangency-labs/solidcraft#16350's wider A with a
+//! A union that still leaks is refused: tangency-labs/gensolid#16350's wider A with a
 //! pocket beside the crossing, at d = 5e-6, deletes faces until neither solid is left (0 solid
 //! regions, volume 0). A union of two non-empty solids contains each of them, so a result with
 //! no solid region is wrong whatever its faces; the guard refuses it with
@@ -121,7 +121,7 @@ fn wr_619_guard_leaves_an_ordinary_union_alone() {
     assert!(is_manifold_solid(&u).unwrap());
 }
 
-/// tangency-labs/solidcraft#16350's pocketed case: A = [-2, 10] x [16, 20] x [0, 4] less the
+/// tangency-labs/gensolid#16350's pocketed case: A = [-2, 10] x [16, 20] x [0, 4] less the
 /// pocket [2, 3] x [19, 21] x `cut` (a hole in A's face y = 20 for (0.5, 3.5), a notch in its
 /// outer loop for (2, 5)), B a 4 x 4 x `h` box turned atan(0.1) about z and placed at z0 as in
 /// `operands`, its corner edge `d` below y = 20.

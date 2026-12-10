@@ -1,6 +1,6 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
+use genvector_doc::Selection;
 
 /// What a press on the first anchor, at `first`, of subpath 0 of `id` does: the path closes with
 /// the anchor a corner with its incoming handle retracted.
@@ -11,7 +11,7 @@ fn close_press(id: NodeId, first: Point) -> Vec<Action> {
 
 #[test]
 fn press_inside_drag_threshold_places_a_corner() {
-    let (d, s) = (vectorcraft_doc::Document::new(500.0, 500.0), Selection::default());
+    let (d, s) = (genvector_doc::Document::new(500.0, 500.0), Selection::default());
     let paint = paint();
     let cx = ToolContext { zoom: 1.0, smart_guides: false, snap_to_point: false, snap_to_pixel: false, snap_to_grid: false, ..cx(&d, &s, &paint) };
     let mut pen = PenTool::default();
@@ -74,7 +74,7 @@ fn raw_other_endpoint_wins_before_snapped_active_last_endpoint() {
     let (mut d, id, s) = drawing(craft_geom::SubPath::polyline(&[first, Point::new(200.0, 300.0), last], false));
     let other = d.alloc_id();
     let path = craft_geom::PathData::single(craft_geom::SubPath::polyline(&[raw, Point::new(337.0, 403.0)], false));
-    d.insert(Some(d.layers[0].id), 2, vectorcraft_doc::Node::path(other, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(d.layers[0].id), 2, genvector_doc::Node::path(other, path, genvector_doc::Appearance::default_art())).unwrap();
     d.grid.spacing = 100.0;
     d.grid.subdivisions = 1;
     let paint = paint();
@@ -154,7 +154,7 @@ fn raw_other_endpoint_wins_before_snapped_active_first_endpoint() {
     let (mut d, id, s) = drawing(craft_geom::SubPath::polyline(&[first, Point::new(200.0, 300.0), last], false));
     let other = d.alloc_id();
     let path = craft_geom::PathData::single(craft_geom::SubPath::polyline(&[raw, Point::new(63.0, 403.0)], false));
-    d.insert(Some(d.layers[0].id), 2, vectorcraft_doc::Node::path(other, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(d.layers[0].id), 2, genvector_doc::Node::path(other, path, genvector_doc::Appearance::default_art())).unwrap();
     d.grid.spacing = 100.0;
     d.grid.subdivisions = 1;
     let paint = paint();
@@ -204,7 +204,7 @@ fn alt_pressed_mid_drag_keeps_the_incoming_handle() {
     let l = d.layers[0].id;
     let id = d.alloc_id();
     let line = craft_geom::shapes::line(Point::new(10.0, 300.0), Point::new(60.0, 300.0));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -232,7 +232,7 @@ fn alt_pressed_mid_drag_keeps_the_incoming_handle() {
 
 #[test]
 fn space_pressed_inside_the_drag_threshold_moves_the_anchor_by_the_next_move_only() {
-    let (d, s) = (vectorcraft_doc::Document::new(500.0, 500.0), Selection::default());
+    let (d, s) = (genvector_doc::Document::new(500.0, 500.0), Selection::default());
     let paint = paint();
     let cx = ToolContext { zoom: 1.0, smart_guides: false, snap_to_point: false, snap_to_pixel: false, snap_to_grid: false, ..cx(&d, &s, &paint) };
     let space = Mods { space: true, ..Mods::default() };
@@ -272,7 +272,7 @@ fn space_moves_the_anchor_being_placed() {
     let l = d.layers[0].id;
     let id = d.alloc_id();
     let line = craft_geom::shapes::line(Point::new(10.0, 300.0), Point::new(60.0, 300.0));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let cx = cx(&d, &s, &p);
@@ -292,12 +292,12 @@ fn space_moves_the_anchor_being_placed() {
 }
 
 /// A document with an open path of `anchors`, selected, being drawn by a Pen.
-fn drawing(anchors: craft_geom::SubPath) -> (vectorcraft_doc::Document, NodeId, Selection) {
+fn drawing(anchors: craft_geom::SubPath) -> (genvector_doc::Document, NodeId, Selection) {
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let id = d.alloc_id();
     let path = craft_geom::PathData::single(anchors);
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, path, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     (d, id, s)
@@ -361,7 +361,7 @@ fn smart_guides_cannot_steal_a_terminal_anchor_press() {
     let (mut d, id, s) = drawing(craft_geom::SubPath::polyline(&[Point::new(10.0, 300.0), Point::new(60.0, 300.0)], false));
     let other = d.alloc_id();
     let rect = craft_geom::shapes::rectangle(craft_geom::Rect::new(66.0, 300.0, 76.0, 310.0));
-    d.insert(Some(d.layers[0].id), 2, vectorcraft_doc::Node::path(other, rect, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(d.layers[0].id), 2, genvector_doc::Node::path(other, rect, genvector_doc::Appearance::default_art())).unwrap();
     let p = paint();
     let cx = cx(&d, &s, &p);
     let pos = Point::new(63.0, 300.0);
@@ -620,12 +620,12 @@ fn choosing_the_pen_again_selects_the_compound_parent_of_the_path_being_drawn() 
     let l = d.layers[0].id;
     let (a, b, compound) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
     let open = |x: f64| craft_geom::PathData::single(craft_geom::SubPath::polyline(&[Point::new(x, 300.0), Point::new(x + 100.0, 300.0)], false));
-    let path = |id, x| std::sync::Arc::new(vectorcraft_doc::Node::path(id, open(x), vectorcraft_doc::Appearance::default_art()));
-    let mut node = vectorcraft_doc::Node::new(
+    let path = |id, x| std::sync::Arc::new(genvector_doc::Node::path(id, open(x), genvector_doc::Appearance::default_art()));
+    let mut node = genvector_doc::Node::new(
         compound,
         NodeKind::Compound { children: vec![path(a, 10.0), path(b, 300.0)], rule: craft_geom::FillRule::NonZero },
     );
-    node.appearance = vectorcraft_doc::Appearance::default_art().into();
+    node.appearance = genvector_doc::Appearance::default_art().into();
     d.insert(Some(l), 1, node).unwrap();
     let p = paint();
     // The member path alone is the selection while the Pen draws it.
@@ -772,10 +772,10 @@ fn clicking_a_selected_blend_spine_adds_a_point() {
     let l = d.layers[0].id;
     let key = |id: NodeId, x: f64| {
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 300.0, x + 20.0, 320.0));
-        std::sync::Arc::new(vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art()))
+        std::sync::Arc::new(genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art()))
     };
     let (g, k1, k2) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
-    d.insert(Some(l), 1, vectorcraft_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 100.0), key(k2, 200.0)], spec: Default::default() }))
+    d.insert(Some(l), 1, genvector_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 100.0), key(k2, 200.0)], spec: Default::default() }))
         .unwrap();
     let mut s = Selection::default();
     s.set([g]);
@@ -802,7 +802,7 @@ fn clicking_a_selected_path_adds_or_deletes_an_anchor() {
     let id = d.alloc_id();
     let pts = [Point::new(300.0, 400.0), Point::new(350.0, 300.0), Point::new(400.0, 400.0)];
     let path = craft_geom::PathData::single(craft_geom::SubPath::polyline(&pts, false));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, path, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -1003,7 +1003,7 @@ fn the_pen_draws_on_the_path_it_began_only() {
     let l = d.layers[0].id;
     let b = d.alloc_id();
     let line = craft_geom::shapes::line(Point::new(10.0, 400.0), Point::new(60.0, 400.0));
-    d.insert(Some(l), 2, vectorcraft_doc::Node::path(b, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 2, genvector_doc::Node::path(b, line, genvector_doc::Appearance::default_art())).unwrap();
     let p = paint();
     let mut t = PenTool { drawing: true, ..PenTool::default() };
     let cx_a = cx(&d, &s, &p);
@@ -1058,12 +1058,12 @@ fn continuing_a_compound_member_at_its_first_anchor_reverses_that_path_by_id() {
             craft_geom::SubPath::polyline(&[Point::new(x, 350.0), Point::new(x + 100.0, 350.0)], false),
         ])
     };
-    let path = |id, x| std::sync::Arc::new(vectorcraft_doc::Node::path(id, two_subpaths(x), vectorcraft_doc::Appearance::default_art()));
-    let mut c = vectorcraft_doc::Node::new(
+    let path = |id, x| std::sync::Arc::new(genvector_doc::Node::path(id, two_subpaths(x), genvector_doc::Appearance::default_art()));
+    let mut c = genvector_doc::Node::new(
         compound,
         NodeKind::Compound { children: vec![path(a, 10.0), path(b, 300.0)], rule: craft_geom::FillRule::NonZero },
     );
-    c.appearance = vectorcraft_doc::Appearance::default_art().into();
+    c.appearance = genvector_doc::Appearance::default_art().into();
     d.insert(Some(l), 1, c).unwrap();
     let p = paint();
     // The member path alone is the selection, as a direct selection inside the compound leaves it.
@@ -1083,7 +1083,7 @@ fn continuing_a_compound_member_at_its_first_anchor_reverses_that_path_by_id() {
 }
 
 /// A context with snapping off, so each point goes where the pointer is.
-fn plain<'a>(d: &'a vectorcraft_doc::Document, s: &'a Selection, p: &'a crate::PaintDefaults) -> ToolContext<'a> {
+fn plain<'a>(d: &'a genvector_doc::Document, s: &'a Selection, p: &'a crate::PaintDefaults) -> ToolContext<'a> {
     ToolContext { zoom: 1.0, smart_guides: false, snap_to_point: false, snap_to_pixel: false, snap_to_grid: false, ..cx(d, s, p) }
 }
 
@@ -1095,7 +1095,7 @@ fn drag_readout(dx: f64, dy: f64) -> Option<crate::Readout> {
 /// handle's end, once the drag passes the threshold and until the button comes up.
 #[test]
 fn info_readout_tracks_the_handle_of_a_new_anchor() {
-    let (d, s, p) = (vectorcraft_doc::Document::new(500.0, 500.0), Selection::default(), paint());
+    let (d, s, p) = (genvector_doc::Document::new(500.0, 500.0), Selection::default(), paint());
     let cx = plain(&d, &s, &p);
     let mut t = PenTool::default();
     assert_eq!(t.readout(&cx), None, "hovering");
@@ -1173,7 +1173,7 @@ fn info_readout_tracks_the_last_anchor_handle() {
 /// the incoming handle behind and the readout follows the outgoing one.
 #[test]
 fn info_readout_follows_space_and_alt() {
-    let (d, s, p) = (vectorcraft_doc::Document::new(500.0, 500.0), Selection::default(), paint());
+    let (d, s, p) = (genvector_doc::Document::new(500.0, 500.0), Selection::default(), paint());
     let cx = plain(&d, &s, &p);
     let mut t = PenTool::default();
     t.pointer(&cx, &PointerEvent::new(PointerKind::Down, 400.0, 420.0));
@@ -1192,7 +1192,7 @@ fn info_readout_follows_space_and_alt() {
 /// A dropped press and switching tools clear the readout.
 #[test]
 fn info_readout_clears_on_a_dropped_press_and_deactivate() {
-    let (d, s, p) = (vectorcraft_doc::Document::new(500.0, 500.0), Selection::default(), paint());
+    let (d, s, p) = (genvector_doc::Document::new(500.0, 500.0), Selection::default(), paint());
     let cx = plain(&d, &s, &p);
     let mut t = PenTool::default();
     t.pointer(&cx, &PointerEvent::new(PointerKind::Down, 100.0, 100.0));

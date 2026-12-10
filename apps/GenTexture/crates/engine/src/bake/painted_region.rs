@@ -1,8 +1,8 @@
 //! Where skew or cage painting changed what a texture set's transfer rays read since its maps were baked
 
-use texturecraft_bake::{TexelBox, region_keeps_pixels};
-use texturecraft_core::{BakeSource, BakedMap};
-use texturecraft_geom::glam::Vec2;
+use gentexture_bake::{TexelBox, region_keeps_pixels};
+use gentexture_core::{BakeSource, BakedMap};
+use gentexture_geom::glam::Vec2;
 
 use crate::{Result, Session};
 

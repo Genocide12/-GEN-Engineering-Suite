@@ -28,9 +28,9 @@
 
 use crate::{Refused, Result};
 use cad_geom::det::DetMath;
-use solidcraft_kernel::api::record::brep::Surface;
-use solidcraft_math::prelude::*;
-use solidcraft_math::{UNIT_ZERO_SQ, Vec3};
+use gensolid_kernel::api::record::brep::Surface;
+use gensolid_math::prelude::*;
+use gensolid_math::{UNIT_ZERO_SQ, Vec3};
 
 const OP: &str = "dogbone";
 

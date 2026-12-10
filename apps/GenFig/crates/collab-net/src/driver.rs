@@ -20,9 +20,9 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
 
-use figcraft_collab::delta_snapshot::DEFAULT_MAX_MATERIALIZED_BYTES;
-use figcraft_collab::message::{self, CatchUp, ClientMsg, ImageBytes, MAX_IMAGES_PER_REQUEST, Presence, ServerMsg};
-use figcraft_engine::live::{Event, Status};
+use genfig_collab::delta_snapshot::DEFAULT_MAX_MATERIALIZED_BYTES;
+use genfig_collab::message::{self, CatchUp, ClientMsg, ImageBytes, MAX_IMAGES_PER_REQUEST, Presence, ServerMsg};
+use genfig_engine::live::{Event, Status};
 // `std::time::Instant` on native builds; the browser's clock in the web build.
 use web_time::Instant;
 
@@ -126,7 +126,7 @@ struct Filling {
 
 impl Filling {
     /// The welcome's images.
-    fn images(&mut self) -> Option<&mut Vec<figcraft_collab::message::ImageRef>> {
+    fn images(&mut self) -> Option<&mut Vec<genfig_collab::message::ImageRef>> {
         match &mut self.welcome {
             ServerMsg::Welcome { catch_up: CatchUp::Lean { images, .. }, .. } => Some(images),
             _ => None,
@@ -406,7 +406,7 @@ impl<S: Socket> Driver<S> {
         let Some(c) = self.conn.as_mut() else { return };
         // Images others add are kept too, so the next welcome needs fewer.
         if let (ServerMsg::Changes(acc), Some(store)) = (&m, self.images.as_mut()) {
-            let added = figcraft_collab::put_images(&acc.changes);
+            let added = genfig_collab::put_images(&acc.changes);
             if !added.is_empty() {
                 store.keep(added);
             }
@@ -441,7 +441,7 @@ impl<S: Socket> Driver<S> {
         // A packed document inside is read now, within that room (as `take` would).
         match message::unpack(&mut welcome, room) {
             Ok(()) => {}
-            Err(figcraft_collab::Error::TooLarge(_)) => return self.end(crate::join::too_large(&self.cfg.limits), now),
+            Err(genfig_collab::Error::TooLarge(_)) => return self.end(crate::join::too_large(&self.cfg.limits), now),
             Err(e) => return self.end(Outcome::Refused(format!("the host sent a document this version can't read ({e})")), now),
         }
         let ServerMsg::Welcome { catch_up: CatchUp::Lean { base, images }, .. } = &welcome else { return };
@@ -490,7 +490,7 @@ impl<S: Socket> Driver<S> {
             let n = bytes.len() as u64;
             // Checked like what the server sends: kept bytes that are no longer what the key
             // names, or not as long as the welcome says, count as not kept, and the server is asked.
-            if f.len_of(&key) == n && figcraft_collab::hashes_to(&key, &bytes) && f.fill(&key, bytes) {
+            if f.len_of(&key) == n && genfig_collab::hashes_to(&key, &bytes) && f.fill(&key, bytes) {
                 f.from_cache.0 += 1;
                 f.from_cache.1 += n;
             }
@@ -557,7 +557,7 @@ impl<S: Socket> Driver<S> {
                     if u64::try_from(bytes.len()).ok() != Some(n) {
                         return self.end(Outcome::Refused(format!("the host sent image {key} with another length than it said")), now);
                     }
-                    if !figcraft_collab::hashes_to(&key, &bytes) {
+                    if !genfig_collab::hashes_to(&key, &bytes) {
                         return self.end(Outcome::Refused(format!("the host sent image {key} with other bytes")), now);
                     }
                     let len = bytes.len() as u64;

@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use texturecraft_core::{Channel, CookResolution, Fill, Layer, LayerId, LayerKind, LinkParam, MaterialLink, Source};
-use texturecraft_formats::RamReservation as CookReservation;
-use texturecraft_formats::mcmat::{MCRAFT_EXT, is_mcmat, is_mcraft, validate_mcmat_version};
+use gentexture_core::{Channel, CookResolution, Fill, Layer, LayerId, LayerKind, LinkParam, MaterialLink, Source};
+use gentexture_formats::RamReservation as CookReservation;
+use gentexture_formats::mcmat::{MCRAFT_EXT, is_mcmat, is_mcraft, validate_mcmat_version};
 
 use crate::commands::{CommandSpec, bad, boolp, channel_param, has_layer, layer_param, strp};
 use crate::materials::Place;
@@ -306,7 +306,7 @@ fn save_source(s: &mut Session, p: &Value) -> Result<Value> {
     let ext = source_extension(&link.package);
     let path = if path.to_ascii_lowercase().ends_with(&format!(".{ext}")) { path.to_string() } else { format!("{path}.{ext}") };
     let bytes = s.link_package(id)?;
-    texturecraft_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad(CMD, e.to_string()))?;
+    gentexture_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad(CMD, e.to_string()))?;
     Ok(json!({"path": path}))
 }
 
@@ -329,7 +329,7 @@ pub fn materialcraft_tool(name: &str, env: &str) -> std::path::PathBuf {
 }
 
 /// `exe` in `app_dir` (next to this program), else in the sibling `MaterialCraft` folder beside `app_dir`
-/// (`<root>/TextureCraft` and `<root>/MaterialCraft`, as the ArtCraft Launcher installs them). `None` if neither has it.
+/// (`<root>/GenTexture` and `<root>/MaterialCraft`, as the GenArt Launcher installs them). `None` if neither has it.
 /// Versioned `<app>/<version>/` layouts and macOS `.app` bundles are not searched.
 #[cfg(not(target_arch = "wasm32"))]
 fn find_installed_tool(app_dir: &std::path::Path, exe: &str) -> Option<std::path::PathBuf> {
@@ -355,7 +355,7 @@ pub fn open_in_materialcraft(package: &std::path::Path) -> Result<()> {
     let app = materialcraft_tool("materialcraft", "MATERIALCRAFT");
     quiet(&app).arg(package).spawn().map(drop).map_err(|e| {
         EngineError::Other(format!(
-            "MaterialCraft ({}) did not start: {e}. Install MaterialCraft next to TextureCraft or in a sibling MaterialCraft folder, or set MATERIALCRAFT",
+            "MaterialCraft ({}) did not start: {e}. Install MaterialCraft next to GenTexture or in a sibling MaterialCraft folder, or set MATERIALCRAFT",
             app.display()
         ))
     })
@@ -363,7 +363,7 @@ pub fn open_in_materialcraft(package: &std::path::Path) -> Result<()> {
 
 /// Prefix of the folders [`stage_handoff_package`] makes in the work folder.
 #[cfg(not(target_arch = "wasm32"))]
-const HANDOFF_PREFIX: &str = "texturecraft-open-";
+const HANDOFF_PREFIX: &str = "gentexture-open-";
 
 /// Folders from earlier hand-offs older than this are removed (MaterialCraft may still have a young one open).
 #[cfg(not(target_arch = "wasm32"))]
@@ -441,7 +441,7 @@ pub fn source_extension(name: &str) -> &'static str {
 fn cook_source(
     bytes: Vec<u8>,
     size: u32,
-    #[cfg(not(target_arch = "wasm32"))] baked: Option<texturecraft_compose::BakedMaps>,
+    #[cfg(not(target_arch = "wasm32"))] baked: Option<gentexture_compose::BakedMaps>,
     mut budget: LinkMemoryBudget,
     canceled: Arc<std::sync::atomic::AtomicBool>,
     reservation: CookReservation,
@@ -488,7 +488,7 @@ pub fn is_link_file(path: &std::path::Path) -> bool {
 pub fn cook_link_file(
     path: &std::path::Path,
     size: u32,
-    baked: Option<texturecraft_compose::BakedMaps>,
+    baked: Option<gentexture_compose::BakedMaps>,
     budget: LinkMemoryBudget,
     canceled: Arc<std::sync::atomic::AtomicBool>,
 ) -> Result<(LinkJob, CookedMaterial)> {
@@ -534,12 +534,12 @@ impl Session {
     pub fn add_cooked_material_to_set(&mut self, m: &CookedMaterial, source: Arc<Vec<u8>>, source_ext: &str, ts: usize, place: Place) -> Result<LayerId> {
         self.link_memory_budget().check(material_bytes(m).saturating_add(source.capacity() as u64))?;
         if m.maps.is_empty() {
-            return Err(EngineError::Other(format!("{} has no maps TextureCraft can paint with", m.interface.name)));
+            return Err(EngineError::Other(format!("{} has no maps GenTexture can paint with", m.interface.name)));
         }
 
         let label = format!("Add {}", m.interface.name);
         let (id, names) = self.edit(&label, |s| {
-            let stem = texturecraft_formats::sanitize_resource_name(&m.interface.name);
+            let stem = gentexture_formats::sanitize_resource_name(&m.interface.name);
             let ext = match source_ext {
                 "mcmat" | "sbs" | "mcraft" => source_ext,
                 _ => return Err(EngineError::Other("unknown linked source format".into())),
@@ -585,7 +585,7 @@ impl Session {
         #[cfg(target_arch = "wasm32")]
         let cap_bytes = u64::MAX;
         #[cfg(not(target_arch = "wasm32"))]
-        let cap_bytes = texturecraft_formats::configured_ram_budget();
+        let cap_bytes = gentexture_formats::configured_ram_budget();
         let mut budget = LinkMemoryBudget::new(cap_bytes);
         let mut resources = std::collections::HashSet::new();
         let mut mesh_maps = std::collections::HashSet::new();
@@ -678,7 +678,7 @@ impl Session {
                 }
             }
             link.size = material.size;
-            let stem = texturecraft_formats::sanitize_resource_name(&link.name);
+            let stem = gentexture_formats::sanitize_resource_name(&link.name);
             let mut old_names: Vec<String> =
                 fill.sources.values().filter_map(|source| if let Source::Image { name, .. } = source { Some(name.clone()) } else { None }).collect();
             old_names.extend(fill.link_outputs().into_values());
@@ -724,7 +724,7 @@ fn material_bytes(material: &CookedMaterial) -> u64 {
 fn unique(session: &Session, stem: &str, suffix: &str) -> String {
     for number in 1.. {
         let prefix = if number == 1 { String::new() } else { format!("{number}_") };
-        let stem_limit = texturecraft_formats::MAX_RESOURCE_NAME_LEN.saturating_sub(prefix.len() + suffix.len());
+        let stem_limit = gentexture_formats::MAX_RESOURCE_NAME_LEN.saturating_sub(prefix.len() + suffix.len());
         let stem = stem.get(..stem.len().min(stem_limit)).unwrap_or(stem);
         let name = format!("{prefix}{stem}{suffix}");
         if !session.doc.resources.contains_key(&name) {
@@ -770,7 +770,7 @@ fn put_maps(s: &mut Session, stem: &str, maps: &[CookedMap], fill: &mut Fill) ->
 mod tests {
     use super::typed;
     use serde_json::json;
-    use texturecraft_core::layer::LinkParam;
+    use gentexture_core::layer::LinkParam;
 
     fn color_param() -> LinkParam {
         let c = json!({"t": "color", "v": [0.0, 0.0, 0.0, 1.0]});
@@ -797,7 +797,7 @@ mod tests {
     #[test]
     fn launcher_layout_finds_the_sibling_materialcraft_folder() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("TextureCraft");
+        let app = root.path().join("GenTexture");
         std::fs::create_dir_all(&app).unwrap();
         let tool = touch(&root.path().join("MaterialCraft"), "materialcraft-cli");
         assert_eq!(super::find_installed_tool(&app, "materialcraft-cli"), Some(tool));
@@ -807,7 +807,7 @@ mod tests {
     #[test]
     fn a_tool_beside_the_program_wins_over_the_sibling_folder() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("TextureCraft");
+        let app = root.path().join("GenTexture");
         let beside = touch(&app, "materialcraft-cli");
         touch(&root.path().join("MaterialCraft"), "materialcraft-cli");
         assert_eq!(super::find_installed_tool(&app, "materialcraft-cli"), Some(beside));
@@ -817,7 +817,7 @@ mod tests {
     #[test]
     fn a_missing_tool_is_none_so_the_caller_falls_back_to_path() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("TextureCraft");
+        let app = root.path().join("GenTexture");
         std::fs::create_dir_all(root.path().join("MaterialCraft")).unwrap();
         assert_eq!(super::find_installed_tool(&app, "materialcraft-cli"), None);
     }
@@ -826,7 +826,7 @@ mod tests {
     #[test]
     fn a_folder_named_like_the_tool_is_not_the_tool() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("TextureCraft");
+        let app = root.path().join("GenTexture");
         std::fs::create_dir_all(app.join("materialcraft-cli")).unwrap();
         std::fs::create_dir_all(root.path().join("MaterialCraft").join("materialcraft-cli")).unwrap();
         assert_eq!(super::find_installed_tool(&app, "materialcraft-cli"), None);
@@ -845,7 +845,7 @@ mod tests {
     #[test]
     fn a_missing_app_folder_is_none() {
         let root = tempfile::tempdir().unwrap();
-        let gone = root.path().join("nowhere").join("TextureCraft");
+        let gone = root.path().join("nowhere").join("GenTexture");
         assert_eq!(super::find_installed_tool(&gone, "materialcraft-cli"), None);
     }
 
@@ -910,9 +910,9 @@ mod tests {
     #[test]
     fn handoff_sweep_removes_only_old_handoff_folders() {
         let base = scratch("sweep");
-        let old = base.join("texturecraft-open-old");
+        let old = base.join("gentexture-open-old");
         let other = base.join("somebody-elses-folder");
-        let file = base.join("texturecraft-open-file");
+        let file = base.join("gentexture-open-file");
         for dir in [&old, &other] {
             std::fs::create_dir(dir).unwrap();
         }
@@ -920,7 +920,7 @@ mod tests {
         // Zero age limit: everything with the prefix that is a folder counts as old.
         super::sweep_old_handoffs(&base, std::time::Duration::ZERO);
         assert!(!old.exists() && other.exists() && file.exists());
-        let young = base.join("texturecraft-open-young");
+        let young = base.join("gentexture-open-young");
         std::fs::create_dir(&young).unwrap();
         super::sweep_old_handoffs(&base, std::time::Duration::from_secs(3600));
         assert!(young.exists());

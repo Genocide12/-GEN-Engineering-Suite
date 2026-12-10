@@ -22,9 +22,9 @@
     "method": "as the cone without apex vertex: V = 1000*pi, area = pi*10*sqrt(1000) + pi*100, bbox [-10,-10,0]..[10,10,30]",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#258",
-      "tangency-labs/solidcraft#3871",
-      "tangency-labs/solidcraft#3901"
+      "tangency-labs/gensolid#258",
+      "tangency-labs/gensolid#3871",
+      "tangency-labs/gensolid#3901"
     ],
     "volume_mm3": 3141.592653589793,
     "what": "the same STEP cone with a VERTEX_LOOP at the apex: the mesh stopped 30 mm short of the apex"
@@ -55,14 +55,14 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#258",
-    "tangency-labs/solidcraft#3871",
-    "tangency-labs/solidcraft#3901"
+    "tangency-labs/gensolid#258",
+    "tangency-labs/gensolid#3871",
+    "tangency-labs/gensolid#3901"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "the same STEP cone with a VERTEX_LOOP at the apex: the mesh stopped 30 mm short of the apex",
   "why_not": [
-    "body \"cone_point_vertex\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"cone_point_vertex\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

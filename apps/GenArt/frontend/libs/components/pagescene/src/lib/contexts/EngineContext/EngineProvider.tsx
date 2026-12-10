@@ -10,12 +10,12 @@ import { usePageSceneStore } from "../../PageSceneStore";
 interface Props {
   sceneToken?: string;
   // The platform-abstraction surface the lib's Editor needs. Built by
-  // the artcraft wrapper from Tauri APIs (FetchProxy, GenerateImage,
+  // the genart wrapper from Tauri APIs (FetchProxy, GenerateImage,
   // MediaFilesApi, useTabStore for tab cache, etc.) and threaded down.
   adapter: PageSceneAdapter;
   // In-memory restore: if provided, the engine deserializes this on
   // mount instead of fetching the scene by token. Host-supplied (e.g.
-  // artcraft sources it from useTabStore so tab switches preserve the
+  // genart sources it from useTabStore so tab switches preserve the
   // scene without an HTTP roundtrip).
   cacheJsonString?: string;
   // In-memory save: called on unmount with the serialized scene JSON.

@@ -3,18 +3,18 @@
 use std::sync::Arc;
 
 use craft_psd::{PsdFile, TaggedBlock};
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, SmartContentsId, SmartFilter, SmartObject, SmartSource};
-use photocraft_geom::{Affine, Size};
-use photocraft_io::{ExportOptions, export, import, linked, smart_map};
-use photocraft_raster::Surface;
+use genphoto_color::{BlendMode, ColorMode, SampleType};
+use genphoto_doc::{Document, Layer, LayerContent, SmartContentsId, SmartFilter, SmartObject, SmartSource};
+use genphoto_geom::{Affine, Size};
+use genphoto_io::{ExportOptions, export, import, linked, smart_map};
+use genphoto_raster::Surface;
 
 fn fixture() -> Document {
     let mut source = Document::new("contents", Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
     let mut pixels = Surface::new(source.pixel_format());
     pixels.fill_rect(source.bounds(), &[1.0, 0.0, 0.0, 1.0]);
     source.layers.push(Layer::new("red", LayerContent::Raster(pixels.clone())));
-    let bytes = photocraft_format::save_to_bytes(&source, &Default::default()).unwrap();
+    let bytes = genphoto_format::save_to_bytes(&source, &Default::default()).unwrap();
     let mut doc = Document::new("instances", Size::new(12, 4), ColorMode::Rgb, SampleType::U8);
     let smart = SmartObject::new(SmartSource::Embedded { file_name: "contents.pcraft".into(), bytes: Arc::new(bytes) }, Affine::IDENTITY, Some(pixels));
     doc.layers.push(Layer::new("original", LayerContent::Smart(smart)));
@@ -65,9 +65,9 @@ fn shared_filter_mask_cache_keeps_each_layers_switches_in_both_orders() {
             let mut source = fixture();
             let sm = smart_mut(&mut source.layers[0]);
             sm.smart_filters.push(gaussian(1.0));
-            let mut mask = photocraft_doc::LayerMask::reveal_all();
+            let mut mask = genphoto_doc::LayerMask::reveal_all();
             if nonwhite {
-                mask.surface.fill_rect(photocraft_geom::Rect::new(0, 0, 1, 1), &[0.0]);
+                mask.surface.fill_rect(genphoto_geom::Rect::new(0, 0, 1, 1), &[0.0]);
             }
             sm.filter_mask = Some(mask);
             let (file, _) = round_trip(&source, extension);
@@ -171,7 +171,7 @@ fn shared_filter_mask_cache_keeps_each_layers_switches_in_both_orders() {
 fn psd_smart_filter_cache_rebuilds_for_a_changed_sampler_when_source_exists() {
     use craft_psd::descriptor::{Descriptor, Id, Value};
     use craft_psd::filter_effects::FilterEffects;
-    use photocraft_geom::{Interpolation, Rect};
+    use genphoto_geom::{Interpolation, Rect};
 
     fn descriptor_mut<'a>(desc: &'a mut Descriptor, key: &str) -> &'a mut Descriptor {
         let Value::Descriptor(value) = &mut desc.items.iter_mut().find(|(id, _)| id.is(key)).unwrap().1 else {
@@ -185,7 +185,7 @@ fn psd_smart_filter_cache_rebuilds_for_a_changed_sampler_when_source_exists() {
     pixels.fill_rect(source.bounds(), &[0.0, 0.0, 0.0, 1.0]);
     pixels.fill_rect(Rect::new(4, 0, 8, 8), &[1.0, 1.0, 1.0, 1.0]);
     source.layers.push(Layer::new("edge", LayerContent::Raster(pixels.clone())));
-    let bytes = photocraft_format::save_to_bytes(&source, &Default::default()).unwrap();
+    let bytes = genphoto_format::save_to_bytes(&source, &Default::default()).unwrap();
     let placement = Affine { m: [4.0, 0.0, 0.0, 4.0, 0.0, 0.0] };
     let mut object = SmartObject::new(SmartSource::Embedded { file_name: "contents.pcraft".into(), bytes: Arc::new(bytes) }, placement, Some(pixels));
     object.smart_filters.push(gaussian(1.0));
@@ -197,7 +197,7 @@ fn psd_smart_filter_cache_rebuilds_for_a_changed_sampler_when_source_exists() {
         FilterEffects::parse(&block.data).unwrap().items.remove(0)
     };
     let edge = |item: &craft_psd::filter_effects::FilterEffectsItem| {
-        let pixels = smart_map::unfiltered_from_item(item, photocraft_color::PixelFormat::RGBA8).unwrap();
+        let pixels = smart_map::unfiltered_from_item(item, genphoto_color::PixelFormat::RGBA8).unwrap();
         [14, 15, 16, 17].map(|x| pixels.rgba(x, 16)[0])
     };
     let (file, mut imported) = round_trip(&doc, "psd");
@@ -235,8 +235,8 @@ fn psd_smart_filter_cache_rebuilds_for_a_changed_sampler_when_source_exists() {
     let (untouched, _) = round_trip(&imported, "psd");
     assert_eq!(read_item(&untouched), read_item(&resaved), "the original PSD cache is retained without a selection");
     smart_mut(&mut imported.layers[0]).interpolation = Some(Interpolation::Bicubic);
-    let native = photocraft_format::save_to_bytes(&imported, &Default::default()).unwrap();
-    let reopened = photocraft_format::load_from_bytes(&native).unwrap();
+    let native = genphoto_format::save_to_bytes(&imported, &Default::default()).unwrap();
+    let reopened = genphoto_format::load_from_bytes(&native).unwrap();
     let (bicubic, _) = round_trip(&reopened, "psd");
     assert_eq!(edge(&read_item(&bicubic)), smooth, "explicit Bicubic rebuilds a Nearest cache after reopening the native file");
     assert_eq!(
@@ -260,7 +260,7 @@ fn shared_filter_caches_follow_export_depth_without_rebuilding_same_depth_items(
     source.size = Size::new(2, 2);
     let sm = smart_mut(&mut source.layers[0]);
     sm.smart_filters.push(gaussian(1.0));
-    let mut mask = photocraft_doc::LayerMask::reveal_all();
+    let mut mask = genphoto_doc::LayerMask::reveal_all();
     // Implicit white must not let mask decoding reject the stale cache depth by itself.
     mask.linked = false;
     sm.filter_mask = Some(mask);
@@ -302,7 +302,7 @@ fn shared_filter_caches_follow_export_depth_without_rebuilding_same_depth_items(
             let placements: std::collections::HashSet<_> = ["original", "shared"].into_iter().map(|name| sold(&saved, name).placed).collect();
             assert_eq!(placements.len(), 2);
             assert!(placements.contains(&old_placed), "exercise both the original placement and a re-keyed one");
-            let fmt = photocraft_color::PixelFormat::new(ColorMode::Rgb, sample, true);
+            let fmt = genphoto_color::PixelFormat::new(ColorMode::Rgb, sample, true);
             for name in ["original", "shared"] {
                 let placed = sold(&saved, name).placed;
                 let item = effects.items.iter().find(|item| item.id == placed).unwrap();
@@ -327,7 +327,7 @@ fn smart_filter_mask_switches_survive_without_an_feid_mask_payload() {
             let mut source = fixture();
             let sm = smart_mut(&mut source.layers[0]);
             sm.smart_filters.push(gaussian(1.0));
-            let mut mask = photocraft_doc::LayerMask::reveal_all();
+            let mut mask = genphoto_doc::LayerMask::reveal_all();
             mask.enabled = enabled;
             mask.linked = linked;
             sm.filter_mask = Some(mask);
@@ -472,7 +472,7 @@ fn missing_source_identifiers_do_not_join_imported_contents() {
     record.blocks.retain(|b| !matches!(&b.key, b"SoLd" | b"SoLE" | b"PlLd"));
     record.blocks.push(TaggedBlock::new(*b"SoLd", data));
     *file.layers_mut() = vec![record.clone(), record];
-    let (doc, _) = photocraft_io::psd_to_document(&file);
+    let (doc, _) = genphoto_io::psd_to_document(&file);
     let LayerContent::Smart(a) = &doc.layers[0].content else { panic!("first smart object missing") };
     let LayerContent::Smart(b) = &doc.layers[1].content else { panic!("second smart object missing") };
     assert_ne!(a.contents_id, b.contents_id);
@@ -489,7 +489,7 @@ fn independent_unavailable_link_retains_separate_preserved_record() {
     // An opaque external item: the source UUID is known, but no embedded bytes can be loaded.
     block.data[8..12].copy_from_slice(b"liFE");
     let original_record = block.data.clone();
-    let (mut doc, _) = photocraft_io::psd_to_document(&file);
+    let (mut doc, _) = genphoto_io::psd_to_document(&file);
     let mut independent = doc.layers[0].duplicate();
     independent.name = "independent".into();
     let sm = smart_mut(&mut independent);
@@ -525,7 +525,7 @@ fn plld_only_layers_without_their_file_or_with_a_broken_record() {
     record.blocks.push(TaggedBlock::new(*b"PlLd", smart_map::plld_bytes(&spec, &mut Vec::new())));
     broken.blocks.push(TaggedBlock::new(*b"PlLd", b"plcL\0\0\0\x03\x05ab\0\0".to_vec()));
     *file.layers_mut() = vec![record, broken];
-    let (doc, warnings) = photocraft_io::psd_to_document(&file);
+    let (doc, warnings) = genphoto_io::psd_to_document(&file);
     let LayerContent::Smart(a) = &doc.layers[0].content else { panic!("PlLd layer is not a smart object") };
     assert_eq!(a.source, SmartSource::Linked { path: "missing".into() });
     for (x, y) in a.transform.m.iter().zip(rotated.m) {
@@ -542,7 +542,7 @@ fn plld_only_layers_without_their_file_or_with_a_broken_record() {
 /// the contents unavailable, so the warped pixels stay the rendering (#2465).
 #[test]
 fn plld_only_layers_keep_their_warp() {
-    use photocraft_geom::warp::{Warp, WarpStyle};
+    use genphoto_geom::warp::{Warp, WarpStyle};
     let (mut file, _) = round_trip(&fixture(), "psd");
     let bulge = Warp::preset(WarpStyle::Bulge, 35.0, [0.0, 0.0, 2.0, 2.0]);
     let spec = |warp| smart_map::PlacedSpec {
@@ -565,7 +565,7 @@ fn plld_only_layers_keep_their_warp() {
     cut.truncate(cut.len() - 40);
     broken.blocks.push(TaggedBlock::new(*b"PlLd", cut));
     *file.layers_mut() = vec![warped, flat, broken];
-    let (doc, warnings) = photocraft_io::psd_to_document(&file);
+    let (doc, warnings) = genphoto_io::psd_to_document(&file);
     let sm = |i: usize| match &doc.layers[i].content {
         LayerContent::Smart(s) => s,
         _ => panic!("layer {i} is not a smart object"),
@@ -595,13 +595,13 @@ fn sole_wins_over_plld() {
     };
     let mut record = file.layers()[0].clone();
     let sold = record.block(b"SoLd").expect("the fixture has SoLd").data.clone();
-    let (id, _) = photocraft_io::blocks::parse_smart(b"SoLd", &sold);
+    let (id, _) = genphoto_io::blocks::parse_smart(b"SoLd", &sold);
     assert!(!id.is_empty() && id != "plld-only");
     record.blocks.retain(|b| !matches!(&b.key, b"SoLd" | b"SoLE" | b"PlLd"));
     record.blocks.push(TaggedBlock::new(*b"PlLd", smart_map::plld_bytes(&spec, &mut Vec::new())));
     record.blocks.push(TaggedBlock::new(*b"SoLE", sold.clone()));
     *file.layers_mut() = vec![record];
-    let (doc, _) = photocraft_io::psd_to_document(&file);
+    let (doc, _) = genphoto_io::psd_to_document(&file);
     let LayerContent::Smart(sm) = &doc.layers[0].content else { panic!("not a smart object") };
     assert_eq!(sm.source, SmartSource::Linked { path: id });
     assert_eq!(sm.psd_raw.as_deref(), Some(&sold));
@@ -613,10 +613,10 @@ fn sole_wins_over_plld() {
 /// (no `SoLd` added) and reopens in the same place (#2465).
 #[test]
 fn plld_only_spilled_custom_warp_places_like_sold_and_round_trips_verbatim() {
-    use photocraft_geom::warp::{BezierMesh, Warp};
+    use genphoto_geom::warp::{BezierMesh, Warp};
     let (mut file, _) = round_trip(&fixture(), "psd");
     let mut record = file.layers()[0].clone();
-    let (id, _) = photocraft_io::blocks::parse_smart(b"SoLd", &record.block(b"SoLd").expect("the fixture has SoLd").data);
+    let (id, _) = genphoto_io::blocks::parse_smart(b"SoLd", &record.block(b"SoLd").expect("the fixture has SoLd").data);
     assert!(!id.is_empty());
     // The embedded source is 2 × 2; the mesh reaches from (-1, -0.5) to (3, 2.5).
     let bounds = [0.0, 0.0, 2.0, 2.0];
@@ -634,7 +634,7 @@ fn plld_only_spilled_custom_warp_places_like_sold_and_round_trips_verbatim() {
     cs2.blocks.push(TaggedBlock::new(*b"PlLd", plld.clone()));
     *file.layers_mut() = vec![with_sold, cs2];
 
-    let (doc, warnings) = photocraft_io::psd_to_document(&file);
+    let (doc, warnings) = genphoto_io::psd_to_document(&file);
     assert!(!warnings.iter().any(|w| w.contains("PlLd")), "{warnings:?}");
     let sm = |d: &Document, i: usize| match &d.layers[i].content {
         LayerContent::Smart(s) => s.clone(),
@@ -665,11 +665,11 @@ fn plld_only_spilled_custom_warp_places_like_sold_and_round_trips_verbatim() {
 #[test]
 fn oversized_nested_annotations_warn_before_smart_object_becomes_pixels() {
     let mut source = Document::new("contents", Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
-    source.notes = vec![photocraft_doc::Note::default(); 4097];
+    source.notes = vec![genphoto_doc::Note::default(); 4097];
     let mut pixels = Surface::new(source.pixel_format());
     pixels.fill_rect(source.bounds(), &[1.0, 0.0, 0.0, 1.0]);
     source.layers.push(Layer::new("red", LayerContent::Raster(pixels.clone())));
-    let bytes = photocraft_format::save_to_bytes(&source, &Default::default()).unwrap();
+    let bytes = genphoto_format::save_to_bytes(&source, &Default::default()).unwrap();
     let mut doc = Document::new("outer", Size::new(2, 2), ColorMode::Rgb, SampleType::U8);
     let sm = SmartObject::new(SmartSource::Embedded { file_name: "contents.pcraft".into(), bytes: Arc::new(bytes) }, Affine::IDENTITY, Some(pixels));
     doc.layers.push(Layer::new("nested notes", LayerContent::Smart(sm)));

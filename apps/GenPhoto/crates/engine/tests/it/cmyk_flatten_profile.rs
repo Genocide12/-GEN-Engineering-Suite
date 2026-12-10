@@ -8,9 +8,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::convert::{CmykSpace, with_cmyk_space};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use genphoto_color::convert::{CmykSpace, with_cmyk_space};
+use genphoto_engine::Session;
+use genphoto_geom::Rect;
 use serde_json::json;
 
 const W: i32 = 8;
@@ -70,10 +70,10 @@ fn document(depth: u32, tag: bool) -> Session {
         let fmt = bg.format();
         with_cmyk_space(if tag { space.as_ref() } else { None }, || {
             for (x, rgb) in RGB.iter().enumerate() {
-                let mut px = photocraft_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]);
+                let mut px = genphoto_raster::from_rgba(&fmt, [rgb[0], rgb[1], rgb[2], 1.0]);
                 for _ in 0..3 {
-                    let back = photocraft_raster::to_rgba(&fmt, &px);
-                    px = photocraft_raster::from_rgba(&fmt, back);
+                    let back = genphoto_raster::to_rgba(&fmt, &px);
+                    px = genphoto_raster::from_rgba(&fmt, back);
                 }
                 bg.write_pixel(x as i32, 0, &px);
             }

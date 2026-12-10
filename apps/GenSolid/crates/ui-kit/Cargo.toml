@@ -1,5 +1,5 @@
 [package]
-name = "solidcraft-ui-kit"
+name = "gensolid-ui-kit"
 description = "The UI kit and its components: tokenised egui controls, panels, menus and the ribbon, app bar, history bar, navigation bar, view compass, window chrome and theme files, drawn from plain data"
 version.workspace = true
 edition.workspace = true
@@ -15,21 +15,21 @@ test-support = ["dep:image"]
 
 [dependencies]
 # The same palette-role SVG parser used by plugin validation.
-solidcraft-icon-svg = { workspace = true }
+gensolid-icon-svg = { workspace = true }
 # The token contract every control draws with.
-solidcraft-theme = { workspace = true }
-solidcraft-panel-layout = { workspace = true }
-solidcraft-ui-intent = { workspace = true }
+gensolid-theme = { workspace = true }
+gensolid-panel-layout = { workspace = true }
+gensolid-ui-intent = { workspace = true }
 # The widget registry (handles, rects, counts) every control publishes into.
-solidcraft-ui-registry = { workspace = true }
-solidcraft-ui-text = { workspace = true }
-solidcraft-color = { workspace = true }
+gensolid-ui-registry = { workspace = true }
+gensolid-ui-text = { workspace = true }
+gensolid-color = { workspace = true }
 # The blurred backing behind translucent panels: drawn over the viewport's GPU picture.
-solidcraft-viewport-egui = { workspace = true }
-solidcraft-viewport-gpu = { workspace = true }
+gensolid-viewport-egui = { workspace = true }
+gensolid-viewport-gpu = { workspace = true }
 # 3D mouse descriptors, reports and calibration, re-exported as `space_mouse` so other hosts
-# (FieldCraft) read devices the way SolidCraft does (#23205). It has no dependencies of its own.
-solidcraft-space-mouse = { workspace = true, features = ["serde"] }
+# (FieldCraft) read devices the way GenSolid does (#23205). It has no dependencies of its own.
+gensolid-space-mouse = { workspace = true, features = ["serde"] }
 egui = { workspace = true }
 egui-wgpu = { workspace = true }
 serde = { workspace = true }
@@ -42,7 +42,7 @@ image = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The blur's frame hook in our own window painter, and drawing a run of a frame (`render_run`).
-solidcraft-window-gpu = { workspace = true }
+gensolid-window-gpu = { workspace = true }
 # Text fields' context menu reads the system clipboard.
 arboard = { version = "3.6", default-features = false, features = ["image-data"] }
 

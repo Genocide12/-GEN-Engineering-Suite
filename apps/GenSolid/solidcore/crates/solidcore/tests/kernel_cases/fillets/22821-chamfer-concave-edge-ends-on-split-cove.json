@@ -81,7 +81,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22821"
+      "tangency-labs/gensolid#22821"
     ],
     "volume_mm3": 32647.6867,
     "what": "a 2 mm chamfer on the concave edge between an upright's side and a 4 mm chamfer below it, both ends on a 5 mm cove split at the edge's height"
@@ -95,7 +95,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#22821"
+    "tangency-labs/gensolid#22821"
   ],
   "ungraded": [],
   "what": "a 2 mm chamfer on the concave edge between an upright's side and a 4 mm chamfer below it, both ends on a 5 mm cove split at the edge's height",

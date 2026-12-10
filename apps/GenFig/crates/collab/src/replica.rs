@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, Node, NodeId, NodeKind};
+use genfig_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop, Target};
 use crate::frac::{self, FIRST_KEY};
@@ -377,9 +377,9 @@ enum Relist {
     All,
 }
 
-fn doc_err(e: figcraft_doc::DocError) -> Error {
+fn doc_err(e: genfig_doc::DocError) -> Error {
     match e {
-        figcraft_doc::DocError::NoNode(id) => Error::Unknown(id),
+        genfig_doc::DocError::NoNode(id) => Error::Unknown(id),
         other => Error::Invalid(other.to_string()),
     }
 }

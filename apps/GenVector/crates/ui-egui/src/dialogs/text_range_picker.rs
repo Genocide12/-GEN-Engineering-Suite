@@ -1,13 +1,13 @@
 //! Initial color for the full Fill picker when the Type tool has solid text selected.
 
 use serde_json::Value;
-use vectorcraft_color::{Color, Paint};
+use genvector_color::{Color, Paint};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::{character, color_json, current_paints};
 
 /// Reuse the picker's explicit color input without changing its target or write path.
-pub fn open(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp, params: &Value) -> Result<Value, String> {
     if (params.is_null() || params.is_object())
         && params.get("color").is_none()
         && params.get("artboard").is_none_or(Value::is_null)
@@ -21,7 +21,7 @@ pub fn open(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
     super::color_picker::open(app, params)
 }
 
-fn selected_solid_fill(app: &mut VectorcraftApp) -> Result<Option<Color>, String> {
+fn selected_solid_fill(app: &mut GenVectorApp) -> Result<Option<Color>, String> {
     // The tool's range can extend into unapplied text. Reading the committed text first can turn it into a caret.
     let options = app.session.tool_options();
     let range = options["start"].as_u64().zip(options["end"].as_u64());
@@ -45,16 +45,16 @@ fn selected_solid_fill(app: &mut VectorcraftApp) -> Result<Option<Color>, String
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use vectorcraft_doc::{NodeId, NodeKind, TextRun};
-    use vectorcraft_engine::Session;
-    use vectorcraft_tools::Action;
+    use genvector_doc::{NodeId, NodeKind, TextRun};
+    use genvector_engine::Session;
+    use genvector_tools::Action;
 
     use super::*;
     use crate::panels::srgba;
 
-    fn fixture() -> (VectorcraftApp, egui::Context, NodeId) {
+    fn fixture() -> (GenVectorApp, egui::Context, NodeId) {
         let ctx = crate::testing::ui_context();
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.ui_ctx = Some(ctx.clone());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         // Original synthetic text and paints from the issue's stock replay.
@@ -69,24 +69,24 @@ mod tests {
         (app, ctx, id)
     }
 
-    fn select(app: &mut VectorcraftApp, start: usize, end: usize) {
+    fn select(app: &mut GenVectorApp, start: usize, end: usize) {
         app.session.set_tool_option("select", &json!({"start": start, "end": end}));
     }
 
-    fn runs(app: &VectorcraftApp, id: NodeId) -> &[TextRun] {
+    fn runs(app: &GenVectorApp, id: NodeId) -> &[TextRun] {
         let NodeKind::Text(text) = &app.session.active().unwrap().doc.node(id).unwrap().kind else {
             panic!("expected the original text object");
         };
         &text.runs
     }
 
-    fn open_fill(app: &mut VectorcraftApp, params: Value, expected: &str) {
+    fn open_fill(app: &mut GenVectorApp, params: Value, expected: &str) {
         app.run("ui.colorPicker", params).unwrap();
         let picker = app.color_dialogs.pickers.last().unwrap();
         assert_eq!(picker.start, srgba(&Color::from_hex(expected).unwrap()));
     }
 
-    fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+    fn frame(app: &mut GenVectorApp, ctx: &egui::Context) {
         let mut out = ctx.run_ui(Default::default(), |ui| super::super::color_picker::pump(app, ui.ctx()));
         out.textures_delta.clear();
     }
@@ -169,7 +169,7 @@ mod tests {
         let (mut app, ctx, id) = fixture();
         let before = runs(&app, id).to_vec();
         let undo_len = app.session.doc().unwrap().history.undo.len();
-        let cancel = |app: &mut VectorcraftApp| {
+        let cancel = |app: &mut GenVectorApp| {
             let picker = app.color_dialogs.pickers.last().unwrap().id;
             assert!(app.dialogs().unwrap().with(|host| host.cancel_by_id(&ctx, picker)));
             frame(app, &ctx);

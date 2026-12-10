@@ -7,18 +7,18 @@ use super::model_patch;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
-use texturecraft_core::BakePaintTarget;
+use gentexture_core::BakePaintTarget;
 
 use super::{BakeCageInputs, HighPolyLoad, MergedHigh};
 use crate::{BakeMesh, BakeTask, StreamedBake};
 use serde_json::{Value, json};
-use texturecraft_bake::tracing::Tracer;
-use texturecraft_bake::{BakeOutput, BakePaintMap, MAX_RAYS, Progress};
-use texturecraft_core::{
+use gentexture_bake::tracing::Tracer;
+use gentexture_bake::{BakeOutput, BakePaintMap, MAX_RAYS, Progress};
+use gentexture_core::{
     BackfaceMode, BakeAntialiasing, BakeResolution, BakeSettings, BakeSource, BakeSyncGroup, BakedMap, CurvatureMethod, PositionMode, RayDistribution,
     RaySettings, SelfOcclusion,
 };
-use texturecraft_geom::Mesh;
+use gentexture_geom::Mesh;
 
 use crate::commands::{CommandSpec, always, bad, boolp, f32p, strp, u64p};
 use crate::{EngineError, Result, Session, cmd};
@@ -108,7 +108,7 @@ fn chosen_tracer(installed: Option<&Arc<dyn Tracer>>, enabled: bool) -> Option<A
 /// A mesh file name made unique among `taken` (and safe as a project file entry)
 pub(super) fn unique_name(file_name: &str, taken: &[&str]) -> String {
     let leaf = std::path::Path::new(file_name).file_name().and_then(|n| n.to_str()).unwrap_or("mesh");
-    let base = texturecraft_formats::sanitize_resource_name(leaf);
+    let base = gentexture_formats::sanitize_resource_name(leaf);
     let mut name = base.clone();
     let mut suffix = 2;
     while taken.contains(&name.as_str()) {
@@ -119,10 +119,10 @@ pub(super) fn unique_name(file_name: &str, taken: &[&str]) -> String {
 }
 
 pub(super) fn parse_mesh(file_name: &str, bytes: Vec<u8>) -> Result<BakeMesh> {
-    let imported = texturecraft_formats::import_high_poly_bytes(file_name, &bytes).map_err(|e| EngineError::Other(format!("{file_name}: {e}")))?;
+    let imported = gentexture_formats::import_high_poly_bytes(file_name, &bytes).map_err(|e| EngineError::Other(format!("{file_name}: {e}")))?;
     let base_color = imported.base_color.into_iter().map(|c| c.map(Arc::new)).collect();
     let folder = std::path::Path::new(file_name).parent().map(|folder| folder.display().to_string()).filter(|folder| !folder.is_empty());
-    let fingerprint = texturecraft_core::fingerprint(&bytes);
+    let fingerprint = gentexture_core::fingerprint(&bytes);
     Ok(BakeMesh { name: file_name.to_string(), folder, bytes: Arc::new(bytes), mesh: Arc::new(imported.mesh), base_color, fingerprint })
 }
 
@@ -167,7 +167,7 @@ impl Session {
                 .bake_meshes
                 .low_base_color
                 .get_or_init(|| match &self.mesh_source {
-                    Some((extension, bytes)) => texturecraft_formats::import_high_poly_bytes(&format!("mesh.{extension}"), bytes)
+                    Some((extension, bytes)) => gentexture_formats::import_high_poly_bytes(&format!("mesh.{extension}"), bytes)
                         .map(|imported| Arc::new(imported.base_color.into_iter().map(|color| color.map(Arc::new)).collect()))
                         .map_err(|error| error.to_string()),
                     None => Ok(Arc::new(Vec::new())),
@@ -250,7 +250,7 @@ impl Session {
     /// Texture set `texture_set`'s cage mesh when it bakes from a high poly with a Custom File cage
     fn bake_cage(&self, texture_set: usize, has_high: bool) -> Result<Option<Arc<Mesh>>> {
         let set = self.doc.project.texture_set(texture_set)?;
-        if !has_high || set.bake.cage.kind != texturecraft_core::CageType::CustomFile {
+        if !has_high || set.bake.cage.kind != gentexture_core::CageType::CustomFile {
             return Ok(None);
         }
 
@@ -272,7 +272,7 @@ impl Session {
         Ok(match set.tile_grid().filter(|_| !set.tile_resolutions.is_empty()) {
             Some(grid) => {
                 let mut mesh = (*self.source).clone();
-                mesh.map_material_uvs(set.material, |uv| texturecraft_geom::glam::Vec2::from_array(grid.to_atlas(uv.to_array())));
+                mesh.map_material_uvs(set.material, |uv| gentexture_geom::glam::Vec2::from_array(grid.to_atlas(uv.to_array())));
                 Arc::new(mesh)
             }
             None => self.mesh.clone(),
@@ -345,7 +345,7 @@ impl Session {
 
     /// Add a high-definition mesh from file bytes as one undo step; every texture set then bakes from the high polys. Returns its name
     pub fn add_high_poly_bytes(&mut self, file_name: &str, bytes: Vec<u8>) -> Result<String> {
-        let file = texturecraft_formats::MeshFile { name: file_name.to_string(), bytes, warnings: Vec::new() };
+        let file = gentexture_formats::MeshFile { name: file_name.to_string(), bytes, warnings: Vec::new() };
         let load = HighPolyLoad::prepare(&self.doc.bake_meshes, file)?;
         self.apply_high_poly_load(load)
     }
@@ -392,7 +392,7 @@ impl Session {
     }
 
     /// Add mesh file `file` as a high poly or the cage, logging what it could not fold in; replies `{name, meshes}` like `bake.highPoly.add` / `bake.cage.set`
-    pub fn add_bake_mesh(&mut self, file: texturecraft_formats::MeshFile, cage: bool) -> Result<Value> {
+    pub fn add_bake_mesh(&mut self, file: gentexture_formats::MeshFile, cage: bool) -> Result<Value> {
         let name = if cage {
             let name = self.set_cage_bytes(&file.name, file.bytes)?;
             self.log.warnings("Baker", file.warnings);
@@ -423,7 +423,7 @@ impl Session {
         }
     }
 
-    pub(crate) fn load_bake_paint(&mut self, maps: BTreeMap<(usize, BakePaintTarget), texturecraft_formats::BakePaintData>) {
+    pub(crate) fn load_bake_paint(&mut self, maps: BTreeMap<(usize, BakePaintTarget), gentexture_formats::BakePaintData>) {
         for (key, data) in maps {
             if key.0 >= self.doc.project.texture_sets.len() {
                 self.log.warn("Baker", format!("skipped bake paint map for missing texture set {}", key.0));
@@ -452,13 +452,13 @@ pub fn meshes_json(s: &Session) -> Value {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_mesh_file(cmd: &str, p: &Value) -> Result<texturecraft_formats::MeshFile> {
+fn read_mesh_file(cmd: &str, p: &Value) -> Result<gentexture_formats::MeshFile> {
     let path = strp(p, "path").ok_or_else(|| bad(cmd, "`path` is required"))?;
     crate::file_cmds::read_mesh(cmd, path)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_mesh_file(_: &str, _: &Value) -> Result<texturecraft_formats::MeshFile> {
+fn read_mesh_file(_: &str, _: &Value) -> Result<gentexture_formats::MeshFile> {
     Err(EngineError::Other("file paths are not available in the browser; use the bake panel's file picker".into()))
 }
 
@@ -812,7 +812,7 @@ fn set_settings(session: &mut Session, params: &Value, command: &str) -> Result<
 }
 
 /// `targets` plus every set sharing a sync group with a target, which takes the fields the target changed in that group; fails when a set's values come out inconsistent
-fn with_sync_partners(project: &texturecraft_core::Project, targets: Vec<(usize, BakeSettings)>, command: &str) -> Result<Vec<(usize, BakeSettings)>> {
+fn with_sync_partners(project: &gentexture_core::Project, targets: Vec<(usize, BakeSettings)>, command: &str) -> Result<Vec<(usize, BakeSettings)>> {
     let targets: BTreeMap<usize, BakeSettings> = targets.into_iter().collect();
 
     // Each explicit target already has its final settings
@@ -873,7 +873,7 @@ fn settings(session: &mut Session, params: &Value) -> Result<Value> {
 
 fn bake_run(session: &mut Session, params: &Value) -> Result<Value> {
     // The bake leaves the cores kept for the UI free
-    texturecraft_formats::file_work::run_file_work(|| bake_sets(session, params))
+    gentexture_formats::file_work::run_file_work(|| bake_sets(session, params))
 }
 
 fn bake_sets(session: &mut Session, params: &Value) -> Result<Value> {
@@ -997,7 +997,7 @@ mod gpu_raytracing_tests {
 mod bake_task_tests {
     use std::sync::Arc;
 
-    use texturecraft_core::BakedMap;
+    use gentexture_core::BakedMap;
 
     #[test]
     fn a_map_baked_alone_while_unchecked_still_reads_the_low_polys_colours() {

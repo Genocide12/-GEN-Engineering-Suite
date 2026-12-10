@@ -1,24 +1,24 @@
 //! X inverts the mask value while a mask is the paint target; Ctrl+X still cuts the layer
 
 use egui_kittest::Harness;
-use texturecraft_engine::StackTarget;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::StackTarget;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The sample session with a white mask on its selected layer, painting that mask
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    texturecraft_engine::execute(&mut session, "mask.add.white", &serde_json::Value::Null).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
+    gentexture_engine::execute(&mut session, "mask.add.white", &serde_json::Value::Null).unwrap();
     session.target = StackTarget::Mask;
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.run_steps(4);
 
     harness
 }
 
-fn mask_value(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn mask_value(harness: &Harness<'_, GenTextureApp>) -> f32 {
     harness.state().session.tool.mask_value
 }
 

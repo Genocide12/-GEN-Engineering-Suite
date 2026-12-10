@@ -36,7 +36,7 @@
 //! Tables: [`LIBRARY_STILL_ON_CPU`] and the tests below. Every port gets a CPU oracle test
 //! (`crate::gpu_composite::oracle`) per context and setting value, chained and with a region.
 
-use texturecraft_core::{Channel, ChannelKind, ColorSelection, CompareSource, Effect, EffectKind, Filter, ImageInput, Projection, Sampling, Source};
+use gentexture_core::{Channel, ChannelKind, ColorSelection, CompareSource, Effect, EffectKind, Filter, ImageInput, Projection, Sampling, Source};
 
 use super::packages::{STACK_OP_BITS, STACK_OPCODES};
 use super::{CompositeProgram, NEIGHBOURHOOD_OPCODE, Operation, ProceduralInputs, bind_tile_source, channel_slot, source_operation};
@@ -266,13 +266,13 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
+    use gentexture_core::{
         BakedMap, BlendMode, Channel, ChannelBlend, ColorSelection, CompareOp, CompareSource, ContentsOffset, Effect, EffectKind, Fill, Filter, Layer, LayerId,
         LayerKind, Levels, Mask, MaskBackground, NormalFormat, Project, Projection, Sampling, SelectionBackground, Source, TextureSet,
     };
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{TILE, to_u16, to_u16_signed};
+    use gentexture_geom::primitives;
+    use gentexture_texel::{TILE, to_u16, to_u16_signed};
 
     use crate::gpu_composite::oracle::{OracleCase, Tolerance, assert_matches_cpu, compile_effects, effect, headless};
     use crate::gpu_composite::{CompositeProgram, CompositeRegion};
@@ -286,11 +286,11 @@ mod tests {
         let baked = BakedMaps::default();
         let (width, height) = (24u32, 16u32);
         let texels = (0..width * height).map(|i| [(i % width) as f32 / width as f32, ((i / width) * 37 % 255) as f32 / 255.0, 0.35, 1.0]).collect();
-        let images = ImageStore::from([("Pattern".to_string(), Arc::new(texturecraft_compose::ImageRes::new(width, height, texels, true)))]);
-        let conversion = texturecraft_core::GrayscaleConversion { custom_input: true, ..texturecraft_core::GrayscaleConversion::LIBRARY };
+        let images = ImageStore::from([("Pattern".to_string(), Arc::new(gentexture_compose::ImageRes::new(width, height, texels, true)))]);
+        let conversion = gentexture_core::GrayscaleConversion { custom_input: true, ..gentexture_core::GrayscaleConversion::LIBRARY };
         let mut image_input = effect(EffectKind::Filter(Filter::GrayscaleConversion(conversion)));
         let image = Source::Image { name: "Pattern".into(), normal_format: NormalFormat::default() };
-        image_input.inputs.insert(texturecraft_core::ImageInput::CUSTOM_INPUT.id.into(), image);
+        image_input.inputs.insert(gentexture_core::ImageInput::CUSTOM_INPUT.id.into(), image);
         assert!(compile_effects(Some(image_input.clone()), Some(image_input.clone()), ContentsOffset::NONE).0.is_ok());
 
         // No layer below: the image read is the path under test
@@ -304,7 +304,7 @@ mod tests {
     /// material and the mask preview: no input is left to the CPU.
     #[test]
     fn every_image_input_kind_compiles_on_the_gpu() {
-        use texturecraft_core::{
+        use gentexture_core::{
             AnisotropicKuwahara, BevelSmooth, ColorMatch, DirectionalDistance, GrayscaleConversion, SourceColorMode, SourceSlopeBlur, SourceWarp,
             TargetColorMode, WarpSource, WarpSourceMode,
         };
@@ -323,7 +323,7 @@ mod tests {
         let mut inputs_seen = 0;
         for filter in filters {
             let mut with_inputs = effect(EffectKind::Filter(filter.clone()));
-            for input in texturecraft_core::ImageInput::of(&filter) {
+            for input in gentexture_core::ImageInput::of(&filter) {
                 with_inputs.inputs.insert(input.id.into(), image.clone());
                 inputs_seen += 1;
             }
@@ -1116,10 +1116,10 @@ mod tests {
         let mesh = Arc::new(primitives::plane(1.0, 1));
         let (baked, images) = (BakedMaps::default(), ImageStore::default());
         let conversion = |mode, input: Option<Source>, blend, opacity, off: &[Channel]| {
-            let conversion = texturecraft_core::GrayscaleConversion { custom_input: true, mode, ..texturecraft_core::GrayscaleConversion::LIBRARY };
+            let conversion = gentexture_core::GrayscaleConversion { custom_input: true, mode, ..gentexture_core::GrayscaleConversion::LIBRARY };
             let mut effect = effect(EffectKind::Filter(Filter::GrayscaleConversion(conversion)));
             if let Some(source) = input {
-                effect.inputs.insert(texturecraft_core::ImageInput::CUSTOM_INPUT.id.into(), source);
+                effect.inputs.insert(gentexture_core::ImageInput::CUSTOM_INPUT.id.into(), source);
             }
             effect.blend = blend;
             effect.opacity = opacity;
@@ -1130,18 +1130,18 @@ mod tests {
         let color = || Some(Source::Uniform([0.8, 0.3, 0.1]));
         let anchored = || Some(Source::Anchor { anchor: BELOW_ANCHOR, channel: Channel::BaseColor, ramp: Vec::new() });
         let tiles = || {
-            let tile = texturecraft_core::TileGenerator { amount: [6, 6], ..texturecraft_core::TileGenerator::default() };
-            let pattern = texturecraft_core::Procedural {
+            let tile = gentexture_core::TileGenerator { amount: [6, 6], ..gentexture_core::TileGenerator::default() };
+            let pattern = gentexture_core::Procedural {
                 tile: Some(Box::new(tile)),
                 seed: 73,
-                ..texturecraft_core::Procedural::new(texturecraft_core::ProceduralKind::TileGenerator)
+                ..gentexture_core::Procedural::new(gentexture_core::ProceduralKind::TileGenerator)
             };
             Some(Source::Procedural { pattern, low: [0.1, 0.2, 0.3], high: [0.9, 0.7, 0.5], ramp: Vec::new() })
         };
-        use texturecraft_core::ConversionMode::*;
+        use gentexture_core::ConversionMode::*;
 
         let mut cases = Vec::new();
-        for mode in texturecraft_core::ConversionMode::ALL {
+        for mode in gentexture_core::ConversionMode::ALL {
             cases.push((vec![conversion(mode, color(), BlendMode::Normal, 1.0, &[])], Tolerance::POINT));
         }
         cases.push((vec![conversion(Desaturation, None, BlendMode::Normal, 1.0, &[])], Tolerance::POINT));

@@ -3,25 +3,25 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{Mode, ViewLayout};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{Mode, ViewLayout};
 
 /// A stroke inside the 2D view, right of bake mode's two settings columns
 const STROKE_START: egui::Pos2 = egui::pos2(700.0, 500.0);
 const STROKE_END: egui::Pos2 = egui::pos2(900.0, 500.0);
 
 /// A bake-mode app with a high poly, the 2D view, and Common Settings in front
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.add_high_poly_bytes("High.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".to_vec()).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.mode = Mode::Baking;
     h.state_mut().ui.layout = ViewLayout::Only2D;
     h.run_steps(4);
-    h.state_mut().ui.dock.focus(texturecraft_ui_egui::docking::Panel::CommonSettings);
+    h.state_mut().ui.dock.focus(gentexture_ui_egui::docking::Panel::CommonSettings);
     h.run_steps(3);
     h
 }
@@ -54,7 +54,7 @@ fn the_bake_panel_has_the_bake_paint_brush_and_dragging_paints_the_map() {
     h.run_steps(2);
     h.drop_at(STROKE_END);
     h.run_steps(3);
-    let map = h.state().session.doc.bake_paint.get(&(0, texturecraft_engine::core::BakePaintTarget::Skew)).cloned().expect("the stroke made a skew map");
+    let map = h.state().session.doc.bake_paint.get(&(0, gentexture_engine::core::BakePaintTarget::Skew)).cloned().expect("the stroke made a skew map");
     let painted = map.values.iter().filter(|v| **v > 0.5).count();
     assert!(painted > 50 && painted < map.values.len() / 2, "a stroke, not the whole map: {painted} of {}", map.values.len());
 

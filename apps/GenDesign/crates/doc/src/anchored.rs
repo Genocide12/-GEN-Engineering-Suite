@@ -114,7 +114,7 @@ impl AnchoredObject {
     /// Wrap `item`, moving it so its bounds start at the origin.
     pub fn new(mut item: Item, position: AnchorPosition) -> Self {
         let b = item.bounds();
-        item.xf = designcraft_geom::Affine::translate((-b.x0, -b.y0)) * item.xf;
+        item.xf = gendesign_geom::Affine::translate((-b.x0, -b.y0)) * item.xf;
         AnchoredObject { item, position, caption_id: None }
     }
 
@@ -128,7 +128,7 @@ impl AnchoredObject {
 impl Default for AnchoredObject {
     /// An empty placeholder (an object mark typed or pasted without its object).
     fn default() -> Self {
-        let path = designcraft_geom::shapes::rectangle(designcraft_geom::Rect::new(0.0, 0.0, 0.0, 0.0));
+        let path = gendesign_geom::shapes::rectangle(gendesign_geom::Rect::new(0.0, 0.0, 0.0, 0.0));
         let item = Item::new(crate::ids::ItemId(0), crate::ids::LayerId(0), crate::item::Shape::Rectangle, path);
         AnchoredObject { item, position: AnchorPosition::default(), caption_id: None }
     }
@@ -652,7 +652,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use designcraft_geom::Rect;
+    use gendesign_geom::Rect;
 
     use super::*;
     use crate::build::NewDocument;
@@ -697,12 +697,12 @@ mod tests {
         let (mut d, sid) = doc();
         let (_, caption) = anchor(&mut d, sid, "Caption");
         let image = ItemId(d.alloc());
-        let mut item = Item::new(image, d.default_layer(), Shape::Rectangle, designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)));
+        let mut item = Item::new(image, d.default_layer(), Shape::Rectangle, gendesign_geom::shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)));
         item.content = Content::Graphic(Graphic {
             layer_options: None,
             asset: AssetId(999),
             size: (30.0, 20.0),
-            xf: designcraft_geom::Affine::IDENTITY,
+            xf: gendesign_geom::Affine::IDENTITY,
             clip: None,
             auto_fit: Default::default(),
             fit_align: 4,
@@ -766,12 +766,12 @@ mod tests {
                 let (_, caption) = anchor(&mut d, sid, "Caption");
                 let image = ItemId(d.alloc());
                 let mut item =
-                    Item::new(image, d.default_layer(), Shape::Rectangle, designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)));
+                    Item::new(image, d.default_layer(), Shape::Rectangle, gendesign_geom::shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)));
                 item.content = Content::Graphic(Graphic {
                     layer_options: None,
                     asset: AssetId(999),
                     size: (30.0, 20.0),
-                    xf: designcraft_geom::Affine::IDENTITY,
+                    xf: gendesign_geom::Affine::IDENTITY,
                     clip: None,
                     auto_fit: Default::default(),
                     fit_align: 4,
@@ -879,7 +879,7 @@ mod tests {
         d.story_mut(host).unwrap().insert(0, "Typed ");
         d.story_mut(inner).unwrap().insert(0, "Typed ");
         let frame = d.story(host).unwrap().frames[0];
-        d.item_mut(frame).unwrap().xf = designcraft_geom::Affine::translate((10.0, 0.0));
+        d.item_mut(frame).unwrap().xf = gendesign_geom::Affine::translate((10.0, 0.0));
         assert!(!d.anchored_items_changed_since(&old), "typing and moving");
         d.check().unwrap();
         // Text with the anchored frame copied in the document.
@@ -1031,12 +1031,12 @@ mod tests {
         let aid = AssetId(a.alloc());
         a.assets.insert(aid, Arc::new(pdf(aid, "a.pdf")));
         let mut g =
-            Item::new(ItemId(a.alloc()), a.default_layer(), Shape::Rectangle, designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)));
+            Item::new(ItemId(a.alloc()), a.default_layer(), Shape::Rectangle, gendesign_geom::shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)));
         g.content = Content::Graphic(Graphic {
             layer_options: None,
             asset: aid,
             size: (20.0, 20.0),
-            xf: designcraft_geom::Affine::IDENTITY,
+            xf: gendesign_geom::Affine::IDENTITY,
             clip: None,
             auto_fit: Default::default(),
             fit_align: 4,

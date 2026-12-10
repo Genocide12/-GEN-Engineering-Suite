@@ -4,7 +4,7 @@
 
 use crate::buffer_init::BufferInit as _;
 use crate::cached_pipelines::CachedPipelines as _;
-use texturecraft_compose::projector_depth::{EDGE_TOLERANCE, MAX_SLOPE, MIN_SCREEN_AREA};
+use gentexture_compose::projector_depth::{EDGE_TOLERANCE, MAX_SLOPE, MIN_SCREEN_AREA};
 
 use super::GridJob;
 
@@ -211,10 +211,10 @@ impl GpuProjectorDepth {
 mod tests {
     use std::sync::Arc;
 
-    use texturecraft_compose::projector_depth::{GRID_SIDE, ProjectorDepth};
-    use texturecraft_compose::projector_view::ProjectorView;
-    use texturecraft_core::{Projection, Projector, UvTransform};
-    use texturecraft_geom::{Mesh, glam::Vec3};
+    use gentexture_compose::projector_depth::{GRID_SIDE, ProjectorDepth};
+    use gentexture_compose::projector_view::ProjectorView;
+    use gentexture_core::{Projection, Projector, UvTransform};
+    use gentexture_geom::{Mesh, glam::Vec3};
 
     use super::*;
     use crate::headless::Headless;

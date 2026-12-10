@@ -7,8 +7,8 @@
 //! end of an open line takes the cap of the point there, if it has one. Every other dash end keeps
 //! the dash cap.
 
-use figcraft_doc::{StrokeCap, StrokeProps, StrokeRun, VectorNetwork, WidthProfile};
-use figcraft_geom::kurbo::{self, BezPath, Cap, ParamCurve as _, ParamCurveArclen as _, PathEl, PathSeg, Point};
+use genfig_doc::{StrokeCap, StrokeProps, StrokeRun, VectorNetwork, WidthProfile};
+use genfig_geom::kurbo::{self, BezPath, Cap, ParamCurve as _, ParamCurveArclen as _, PathEl, PathSeg, Point};
 
 use crate::width::{StyledRun, variable_outline_runs};
 use crate::{kcap, kjoin};
@@ -212,7 +212,7 @@ impl Styled {
         // How far the dashes reach on either side of each point they run through, which draws its
         // own join no further than that.
         let mut through: Vec<Option<f64>> = vec![None; self.net.vertices.len()];
-        let subs = figcraft_geom::split_subpaths(path);
+        let subs = genfig_geom::split_subpaths(path);
         // Each subpath is a run of the network, in order, unless `path` isn't its stroke path.
         let runs = Some(&self.plain).filter(|r| r.len() == subs.len());
         for (k, sub) in subs.iter().enumerate() {

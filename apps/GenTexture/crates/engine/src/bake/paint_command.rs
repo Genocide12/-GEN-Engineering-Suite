@@ -2,9 +2,9 @@ use crate::commands::{CommandSpec, always, bad, boolp, f32p, strp, u64p};
 use crate::{Result, Session, cmd};
 use serde_json::Value;
 use std::sync::Arc;
-use texturecraft_bake::BakePaintMap;
-use texturecraft_core::{BakePaintTarget, BakedMap};
-use texturecraft_geom::glam::Vec2;
+use gentexture_bake::BakePaintMap;
+use gentexture_core::{BakePaintTarget, BakedMap};
+use gentexture_geom::glam::Vec2;
 
 pub(super) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -162,7 +162,7 @@ fn paint(session: &mut Session, parameters: &Value, target: BakePaintTarget) -> 
 
 #[cfg(not(target_arch = "wasm32"))]
 fn load_image(path: &str) -> Result<BakePaintMap> {
-    load_image_within(path, texturecraft_formats::configured_ram_budget())
+    load_image_within(path, gentexture_formats::configured_ram_budget())
 }
 
 /// The image at `path` as a paint map while the file and its decoded pixels fit in `budget` bytes
@@ -171,7 +171,7 @@ fn load_image(path: &str) -> Result<BakePaintMap> {
 fn load_image_within(path: &str, budget: u64) -> Result<BakePaintMap> {
     let bytes = crate::resource_cmds::read_resource_file("bake.paint", std::path::Path::new(path), budget)?;
     crate::resource_cmds::check_decode_budget(path, &bytes, budget, size_of::<f32>() as u64)?;
-    let image = texturecraft_formats::decode_image(&bytes).map_err(|error| bad("bake.paint", error.to_string()))?;
+    let image = gentexture_formats::decode_image(&bytes).map_err(|error| bad("bake.paint", error.to_string()))?;
     drop(bytes);
 
     let mut values = Vec::new();
@@ -192,8 +192,8 @@ fn load_image(_: &str) -> Result<BakePaintMap> {
 mod tests {
     #[test]
     fn a_paint_map_image_decodes_within_max_ram_for_file_work() {
-        let png = texturecraft_formats::rgba16_resource(4, 4, &[u16::MAX; 16 * 4]).unwrap().0;
-        let path = std::env::temp_dir().join(format!("texturecraft-paint-map-within-{}.png", std::process::id()));
+        let png = gentexture_formats::rgba16_resource(4, 4, &[u16::MAX; 16 * 4]).unwrap().0;
+        let path = std::env::temp_dir().join(format!("gentexture-paint-map-within-{}.png", std::process::id()));
         std::fs::write(&path, &png).unwrap();
 
         // RGBA16 samples coexist with float RGBA before the smaller gray map exists

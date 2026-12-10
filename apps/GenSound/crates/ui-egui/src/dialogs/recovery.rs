@@ -40,7 +40,7 @@ pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
     }
     match recover {
         Some(true) => app.recover(&left),
-        Some(false) => soundcraft_engine::autosave::discard(&left),
+        Some(false) => gensound_engine::autosave::discard(&left),
         None => {}
     }
 }

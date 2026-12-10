@@ -1,6 +1,6 @@
-use craft_anything_formats::binary::{Binary, parse_binary};
-use craft_anything_formats::macho;
-use craft_anything_testkit::{MACHO_BASE, OBJC_SELECTOR, macho64};
+use genanything_formats::binary::{Binary, parse_binary};
+use genanything_formats::macho;
+use genanything_testkit::{MACHO_BASE, OBJC_SELECTOR, macho64};
 
 const LIST: usize = 0x1088;
 const ENTRY: usize = LIST + 8;

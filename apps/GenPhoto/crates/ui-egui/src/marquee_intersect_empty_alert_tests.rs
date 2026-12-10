@@ -6,14 +6,14 @@ use egui::Modifiers;
 use serde_json::json;
 
 use super::RECT_MARQUEE_NO_PIXELS_PREF as PREF;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 const INTERSECT: Modifiers = Modifiers { alt: true, shift: true, ..Modifiers::NONE };
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::RectMarquee;
@@ -26,25 +26,25 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
 }
 
 /// A selection in the top-left corner, away from the drags below.
-fn select_corner(app: &mut PhotocraftApp) {
+fn select_corner(app: &mut GenPhotoApp) {
     app.run("select.rect", json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap();
 }
 
-fn history(app: &PhotocraftApp) -> (usize, Option<String>) {
+fn history(app: &GenPhotoApp) -> (usize, Option<String>) {
     let history = &app.session.active().unwrap().history;
     (history.past_len(), history.undo_label().map(str::to_owned))
 }
 
-fn no_selection(app: &PhotocraftApp) -> bool {
+fn no_selection(app: &GenPhotoApp) -> bool {
     app.session.active().unwrap().doc.selection.is_none()
 }
 
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &GenPhotoApp) -> usize {
     crate::dialogs::alerts::alerts(app).len()
 }
 
 /// A real pointer drag from `from` to `to` with `mods` held from the press; the committed `select.rect` mode.
-fn drag(app: &mut PhotocraftApp, from: f64, to: f64, mods: Modifiers) -> String {
+fn drag(app: &mut GenPhotoApp, from: f64, to: f64, mods: Modifiers) -> String {
     crate::canvas::testing::shown(app);
     tool_event(app, ToolEvent::Down { x: from, y: from, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: (from + to) / 2.0, y: (from + to) / 2.0, pressure: 1.0 }, mods);
@@ -89,7 +89,7 @@ fn dont_show_again_is_honoured_on_later_drags() {
 fn reset_warning_dialogs_restores_the_preference() {
     let mut app = app(8);
     app.session.edit_prefs(|prefs| prefs.dialogs.insert(PREF.into(), json!({"skip": true})));
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    app.run(genphoto_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     assert!(!crate::dialogs::alerts::dismissed(&app, PREF));
 }
 

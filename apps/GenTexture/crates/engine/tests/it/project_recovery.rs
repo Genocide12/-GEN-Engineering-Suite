@@ -1,7 +1,7 @@
 use std::io::{Cursor, Write};
 
 use serde_json::json;
-use texturecraft_engine::{LogLevel, Session, execute, geom::primitives};
+use gentexture_engine::{LogLevel, Session, execute, geom::primitives};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 #[test]
@@ -26,12 +26,12 @@ fn recovered_project_opens_with_a_warning_in_the_session_log() {
     assert_eq!(reopened.doc.project, original.doc.project);
     assert!(!reopened.log.iter().any(|message| message.starts_with("Warning:")));
 
-    let path = std::env::temp_dir().join(format!("texturecraft-recovery-{}.tcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gentexture-recovery-{}.tcraft", std::process::id()));
     std::fs::write(&path, &bytes).unwrap();
     execute(&mut original, "file.open", &json!({"path": path})).unwrap();
 
     // Both open paths must report recovery independently of their timing labels
-    let entries = |log: &texturecraft_engine::SessionLog| {
+    let entries = |log: &gentexture_engine::SessionLog| {
         log.iter().filter(|entry| entry.source != "Performance").map(|entry| (entry.level, entry.line())).collect::<Vec<_>>()
     };
     assert_eq!(entries(&original.log), entries(&recovered.log));

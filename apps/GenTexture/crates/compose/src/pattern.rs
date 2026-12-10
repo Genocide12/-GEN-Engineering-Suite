@@ -1,8 +1,8 @@
 //! Procedural patterns and projections.
 
-use texturecraft_core::{Decal, FULL_TURN_DEGREES, Procedural, ProceduralKind, Projection, Projector, UvTransform};
-use texturecraft_geom::glam::{EulerRot, Mat3, Vec2, Vec3};
-use texturecraft_texel::noise;
+use gentexture_core::{Decal, FULL_TURN_DEGREES, Procedural, ProceduralKind, Projection, Projector, UvTransform};
+use gentexture_geom::glam::{EulerRot, Mat3, Vec2, Vec3};
+use gentexture_texel::noise;
 
 use crate::pattern_context::PatternContext;
 use crate::{
@@ -753,7 +753,7 @@ pub fn world_noise(pos: Vec3, scale: f32, seed: u32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::{OutputResolution, ResolutionMode};
+    use gentexture_core::{OutputResolution, ResolutionMode};
 
     #[test]
     fn a_pattern_is_drawn_coarser_only_below_the_uv_tiles_resolution() {

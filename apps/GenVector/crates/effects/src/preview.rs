@@ -28,8 +28,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use craft_geom::{Affine, PathData, Rect, Shape, union_opt};
-use vectorcraft_doc::color::Paint;
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, OrientedBox, Selection, SymbolBoxes};
+use genvector_doc::color::Paint;
+use genvector_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, OrientedBox, Selection, SymbolBoxes};
 
 use crate::group::has_own_paint;
 use crate::reshape::{geometry_effects, leaf_geometry};
@@ -93,7 +93,7 @@ impl Measure {
     /// See [`by_glyphs`].
     fn by_glyphs(self, drawn: &Drawn, n: &Node) -> bool {
         self.glyphs
-            && matches!(&n.kind, NodeKind::Text(t) if matches!(t.kind, vectorcraft_doc::TextKind::Point))
+            && matches!(&n.kind, NodeKind::Text(t) if matches!(t.kind, genvector_doc::TextKind::Point))
             && n.projection().is_none()
             && !(self.preview && drawn.draws_geometry(n))
     }
@@ -167,29 +167,29 @@ fn measured_in(drawn: &Drawn, n: &Node, a: Affine, m: Measure) -> Option<Rect> {
 }
 
 /// The box of the ink of type `t`'s glyphs with its text space mapped by `a * t.xf`: the cached
-/// ink ([`vectorcraft_doc::TextObject::ink`]) when that map keeps a rectangle square, else the
+/// ink ([`genvector_doc::TextObject::ink`]) when that map keeps a rectangle square, else the
 /// glyph outlines and the underline and strikethrough bars mapped point by point
-/// ([`vectorcraft_text::envelope_ink`]). `None` when nothing draws (no text, only spaces without
+/// ([`genvector_text::envelope_ink`]). `None` when nothing draws (no text, only spaces without
 /// underline or strikethrough, or glyphs without outlines).
-pub fn text_ink_in(t: &vectorcraft_doc::TextObject, a: Affine) -> Option<Rect> {
+pub fn text_ink_in(t: &genvector_doc::TextObject, a: Affine) -> Option<Rect> {
     let m = a * t.xf;
     let [p, q, r, s, _, _] = m.as_coeffs();
     let square = (q.abs() <= 1e-12 && r.abs() <= 1e-12) || (p.abs() <= 1e-12 && s.abs() <= 1e-12);
     if square {
         let ink = match t.ink() {
             Some(ink) => ink,
-            None => vectorcraft_text::envelope_ink(t, Affine::IDENTITY, None),
+            None => genvector_text::envelope_ink(t, Affine::IDENTITY, None),
         };
         return ink.map(|i| m.transform_rect_bbox(i));
     }
-    vectorcraft_text::envelope_ink(t, m, None)
+    genvector_text::envelope_ink(t, m, None)
 }
 
 /// The ink of type `t` laid out as `layout`, in text space: its glyphs
-/// ([`vectorcraft_text::TextLayout::ink_bounds`]) and its underline and strikethrough bars
-/// ([`vectorcraft_text::decorations`]), what [`text_ink_in`] measures. `None` when nothing draws.
-pub fn laid_out_ink(layout: &vectorcraft_text::TextLayout, t: &vectorcraft_doc::TextObject) -> Option<Rect> {
-    vectorcraft_text::decorations(layout, vectorcraft_text::FontDb::global(), t)
+/// ([`genvector_text::TextLayout::ink_bounds`]) and its underline and strikethrough bars
+/// ([`genvector_text::decorations`]), what [`text_ink_in`] measures. `None` when nothing draws.
+pub fn laid_out_ink(layout: &genvector_text::TextLayout, t: &genvector_doc::TextObject) -> Option<Rect> {
+    genvector_text::decorations(layout, genvector_text::FontDb::global(), t)
         .into_iter()
         .fold(layout.ink_bounds(), |acc, (_, bar)| union_opt(acc, Some(bar.bounding_box())))
 }
@@ -352,7 +352,7 @@ impl<'s, 'd> Drawn<'s, 'd> {
                 let art = self.symbols.measure_art(symbol, Arc::clone)?;
                 // Paint overrides can remove a projected surface or change its stroke outline.
                 let art =
-                    if n.extras().symbol_overrides.is_empty() { art } else { Arc::new(vectorcraft_doc::symbol_overrides::dynamic_art(&art, n)) };
+                    if n.extras().symbol_overrides.is_empty() { art } else { Arc::new(genvector_doc::symbol_overrides::dynamic_art(&art, n)) };
                 // An instance in perspective is projected by `reshape`.
                 let doc = Some(self.symbols.document());
                 reshape(doc, n, Some(&*art)).or_else(|| outline_art(doc, n, Some(&*art)))

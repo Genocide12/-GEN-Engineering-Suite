@@ -579,22 +579,22 @@ pub fn buttons(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 /// Liquid page rules in InDesign's order, with their menu labels.
-pub const LIQUID_RULES: [(designcraft_doc::LiquidRule, &str); 5] = [
-    (designcraft_doc::LiquidRule::Off, "Off"),
-    (designcraft_doc::LiquidRule::Scale, "Scale"),
-    (designcraft_doc::LiquidRule::ReCenter, "Re-center"),
-    (designcraft_doc::LiquidRule::ObjectBased, "Object-based"),
-    (designcraft_doc::LiquidRule::GuideBased, "Guide-based"),
+pub const LIQUID_RULES: [(gendesign_doc::LiquidRule, &str); 5] = [
+    (gendesign_doc::LiquidRule::Off, "Off"),
+    (gendesign_doc::LiquidRule::Scale, "Scale"),
+    (gendesign_doc::LiquidRule::ReCenter, "Re-center"),
+    (gendesign_doc::LiquidRule::ObjectBased, "Object-based"),
+    (gendesign_doc::LiquidRule::GuideBased, "Guide-based"),
 ];
 
 /// A liquid page rule's menu label.
-pub fn liquid_rule_label(rule: designcraft_doc::LiquidRule) -> &'static str {
+pub fn liquid_rule_label(rule: gendesign_doc::LiquidRule) -> &'static str {
     LIQUID_RULES.iter().find(|(r, _)| *r == rule).map_or("Off", |(_, l)| l)
 }
 
 /// Whether page `abs` follows the object-based rule (its own, or its parent page's).
-fn object_based(d: &designcraft_doc::Document, abs: usize) -> bool {
-    use designcraft_doc::LiquidRule as L;
+fn object_based(d: &gendesign_doc::Document, abs: usize) -> bool {
+    use gendesign_doc::LiquidRule as L;
     let Some((si, pi)) = d.page_loc(abs) else { return false };
     match d.spreads[si].pages[pi].liquid {
         L::ObjectBased => true,
@@ -663,7 +663,7 @@ mod liquid_panel_tests {
 
     #[test]
     fn object_constraints_set_the_selected_objects_pins_and_resizing() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [100, 100, 200, 200]})).unwrap()["id"].as_u64().unwrap();
         let ctx = egui::Context::default();
@@ -682,7 +682,7 @@ mod liquid_panel_tests {
             app,
         );
         h.run_steps(3);
-        let l = |h: &Harness<'_, DesignApp>| h.state().session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().liquid;
+        let l = |h: &Harness<'_, DesignApp>| h.state().session.doc().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().liquid;
         // With the rule off the constraints don't apply.
         h.get_by_label("Right").click();
         h.run_steps(2);
@@ -703,13 +703,13 @@ mod liquid_panel_tests {
 mod ui223_interactive_actions_tests {
     use super::*;
     use crate::theme::Tokens;
-    use designcraft_doc::{HyperlinkDest, HyperlinkSource, ItemId, StoryId};
+    use gendesign_doc::{HyperlinkDest, HyperlinkSource, ItemId, StoryId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::sync::Arc;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Interactive", "pages": 3})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(600.0, 700.0)));
         app
@@ -734,7 +734,7 @@ mod ui223_interactive_actions_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -757,7 +757,7 @@ mod ui223_interactive_actions_tests {
             "Add",
             "Add the selection",
         ] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| gendesign_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -1202,7 +1202,7 @@ mod ui223_interactive_actions_tests {
             compact_pointer(&mut h, original.rect, true);
             // In-memory host fixture: a new DocState preserves all item/hyperlink ids. With
             // preserve_uid it models Revert's documented uid retention and fresh epoch, without disk IO.
-            let mut replacement = designcraft_engine::DocState::new(document, None);
+            let mut replacement = gendesign_engine::DocState::new(document, None);
             if preserve_uid {
                 replacement.uid = original_document.0;
                 *h.state_mut().session.active_mut().unwrap() = replacement;
@@ -1347,7 +1347,7 @@ mod ui223_object_states_forms_tests {
     use super::*;
     use crate::theme::Tokens;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{ButtonAction, FieldKind, FormField, ItemId};
+    use gendesign_doc::{ButtonAction, FieldKind, FormField, ItemId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::collections::HashSet;
@@ -1362,7 +1362,7 @@ mod ui223_object_states_forms_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Interactive workflow", "pages": 3})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(500.0, 700.0)));
         app
@@ -1955,7 +1955,7 @@ mod ui223_object_states_forms_tests {
             let state = h.state().app.session.active().unwrap();
             let identity = (state.uid, state.identity_epoch);
             let document = (*state.doc).clone();
-            let mut replacement = designcraft_engine::DocState::new(document, None);
+            let mut replacement = gendesign_engine::DocState::new(document, None);
             replacement.selection.items = vec![id];
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -1990,7 +1990,7 @@ mod ui223_object_states_forms_tests {
         let held = node(&h, "Button", "Release to Objects");
         pointer(&mut h, held.rect, true);
         let state = h.state().app.session.active().unwrap();
-        let mut replacement = designcraft_engine::DocState::new((*state.doc).clone(), None);
+        let mut replacement = gendesign_engine::DocState::new((*state.doc).clone(), None);
         replacement.uid = state.uid;
         replacement.selection.items = vec![gid];
         *h.state_mut().app.session.active_mut().unwrap() = replacement;
@@ -2104,7 +2104,7 @@ mod ui223_liquid_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Fitting, ItemId, LiquidRule, ObjectLiquid};
+    use gendesign_doc::{Fitting, ItemId, LiquidRule, ObjectLiquid};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::collections::HashSet;
@@ -2118,7 +2118,7 @@ mod ui223_liquid_workflow_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Liquid workflow", "pages": 2, "facingPages": false})).unwrap();
         app.canvas_rect = Some(egui::Rect::from_min_size(egui::pos2(500.0, 0.0), egui::vec2(500.0, 700.0)));
         app
@@ -2141,7 +2141,7 @@ mod ui223_liquid_workflow_tests {
     fn constraints(app: &DesignApp, id: ItemId) -> Option<ObjectLiquid> {
         app.session.active().unwrap().doc.item(id).unwrap().liquid
     }
-    fn graphic(app: &DesignApp, id: ItemId) -> designcraft_doc::Graphic {
+    fn graphic(app: &DesignApp, id: ItemId) -> gendesign_doc::Graphic {
         app.session.active().unwrap().doc.item(id).unwrap().graphic().unwrap().clone()
     }
     fn add_guide(app: &mut DesignApp, page: usize, orientation: &str, position: f64) {
@@ -2149,7 +2149,7 @@ mod ui223_liquid_workflow_tests {
         app.run("guide.add", json!({"spread": si, "page": pi, "orientation": orientation, "position": position})).unwrap();
         app.session.active_mut().unwrap().selection.page = Some(page);
     }
-    fn guide(app: &DesignApp, page: usize, index: usize) -> designcraft_doc::Guide {
+    fn guide(app: &DesignApp, page: usize, index: usize) -> gendesign_doc::Guide {
         let doc = &app.session.active().unwrap().doc;
         let (si, pi) = doc.page_loc(page).unwrap();
         doc.spreads[si].pages[pi].guides[index].clone()
@@ -2529,7 +2529,7 @@ mod ui223_liquid_workflow_tests {
             pointer(&mut h, held.rect, true);
             let state = h.state().app.session.active().unwrap();
             let identity = (state.uid, state.identity_epoch);
-            let mut replacement = designcraft_engine::DocState::new((*state.doc).clone(), None);
+            let mut replacement = gendesign_engine::DocState::new((*state.doc).clone(), None);
             replacement.selection = state.selection.clone();
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -2674,7 +2674,7 @@ mod ui223_liquid_workflow_tests {
 
     #[test]
     fn ui223_liquid_no_document_has_no_actions_and_new_document_recovers_normally() {
-        let app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         let mut h = fixture(app);
         assert_eq!(h.query_all_by_label("Liquid Page Rule").count(), 0);
         // The notice is framework text; no control or action stands beside it.
@@ -2698,7 +2698,7 @@ mod ui223_track_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::StoryId;
+    use gendesign_doc::StoryId;
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -2710,7 +2710,7 @@ mod ui223_track_workflow_tests {
         measuring: bool,
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages":1,"title":"Track workflow"})).unwrap();
         app
     }
@@ -2896,7 +2896,7 @@ mod ui223_track_workflow_tests {
         let (mut app, sid) = tracked();
         let changes = list(&mut app);
         let change = changes.iter().find(|c| c["kind"] == "deleted").unwrap().clone();
-        let protected = designcraft_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
+        let protected = gendesign_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
         app.session.add_document(protected);
         app.session.set_active(0);
         app.after_engine();
@@ -2957,7 +2957,7 @@ mod ui223_track_workflow_tests {
             let second = frame(&mut app, "Second");
             app.run("text.select", json!({"story":second.0,"anchor":6,"focus":6})).unwrap();
             app.run("text.insert", json!({"text":" added"})).unwrap();
-            let protected = designcraft_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
+            let protected = gendesign_engine::DocState::new((*app.session.active().unwrap().doc).clone(), None);
             app.session.add_document(protected);
             app.session.set_active(0);
             app.after_engine();
@@ -3101,7 +3101,7 @@ mod ui223_track_workflow_tests {
             let old = h.state().app.session.active().unwrap();
             let identity = (old.uid, old.identity_epoch);
             let protected_doc = doc(&h.state().app);
-            let mut replacement = designcraft_engine::DocState::new((*old.doc).clone(), None);
+            let mut replacement = gendesign_engine::DocState::new((*old.doc).clone(), None);
             replacement.selection = old.selection.clone();
             if preserve_uid {
                 replacement.uid = identity.0;
@@ -3167,7 +3167,7 @@ mod ui223_track_workflow_tests {
 
     #[test]
     fn ui223_track_no_document_is_empty_and_inert() {
-        let empty = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let empty = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         let mut h = fixture(empty);
         assert_eq!(h.query_all_by_label("Track Changes in All Stories").count(), 0);
         assert!(h.state().controls.as_ref().unwrap().elements.is_empty());
@@ -3183,7 +3183,7 @@ mod ui223_tags_xml_workflow_tests {
     use super::*;
     use crate::theme::Tokens;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{ItemId, StoryId};
+    use gendesign_doc::{ItemId, StoryId};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::{collections::HashSet, sync::Arc};
@@ -3203,7 +3203,7 @@ mod ui223_tags_xml_workflow_tests {
             write: Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
             ..Default::default()
         };
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), services);
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), services);
         app.run("file.new", json!({"pages": 1, "title": "Tags workflow"})).unwrap();
         app
     }
@@ -3833,7 +3833,7 @@ mod ui223_tags_xml_workflow_tests {
             pointer(&mut h, held.rect, true);
             let replacement = {
                 let old = h.state().app.session.active().unwrap();
-                let mut next = designcraft_engine::DocState::new((*old.doc).clone(), None);
+                let mut next = gendesign_engine::DocState::new((*old.doc).clone(), None);
                 if same_uid {
                     next.uid = old.uid;
                     assert_ne!(next.identity_epoch, old.identity_epoch);

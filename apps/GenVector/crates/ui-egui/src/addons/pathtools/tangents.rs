@@ -11,7 +11,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -62,16 +62,16 @@ fn params(fields: &DialogFields) -> Value {
 }
 
 /// Opens Common Tangents' dialog for the tangent lines.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     open_with(app, false)
 }
 
 /// Opens Common Tangents' dialog with External and Curved on, for Smooth Bridge's command.
-pub(crate) fn open_connected(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open_connected(app: &mut GenVectorApp) -> Result<Value, String> {
     open_with(app, true)
 }
 
-fn open_with(app: &mut VectorcraftApp, bridge: bool) -> Result<Value, String> {
+fn open_with(app: &mut GenVectorApp, bridge: bool) -> Result<Value, String> {
     // The reach applies to three or more circles; two are bridged at any distance. Counted once, before a preview
     // replaces the selection with its result, with a selected group counting the objects inside it.
     let many = app.session.doc().map(|doc| members(&doc.doc, &doc.selection.objects) > 2).unwrap_or(true);
@@ -130,10 +130,10 @@ fn open_with(app: &mut VectorcraftApp, bridge: bool) -> Result<Value, String> {
 
 /// How many objects the command bridges for objects `ids`: each one, or for a group (a clipping group excepted) the
 /// objects inside it, at any depth; an object given twice, or with its group, counts once.
-fn members(doc: &vectorcraft_doc::Document, ids: &[vectorcraft_doc::NodeId]) -> usize {
-    fn visit(n: &vectorcraft_doc::Node, out: &mut std::collections::BTreeSet<vectorcraft_doc::NodeId>) {
+fn members(doc: &genvector_doc::Document, ids: &[genvector_doc::NodeId]) -> usize {
+    fn visit(n: &genvector_doc::Node, out: &mut std::collections::BTreeSet<genvector_doc::NodeId>) {
         match &n.kind {
-            vectorcraft_doc::NodeKind::Group { children, clip: false } => children.iter().for_each(|c| visit(c, out)),
+            genvector_doc::NodeKind::Group { children, clip: false } => children.iter().for_each(|c| visit(c, out)),
             _ => {
                 out.insert(n.id);
             }

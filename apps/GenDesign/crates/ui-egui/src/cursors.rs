@@ -18,7 +18,7 @@
 use egui::epaint::{Mesh, TessellationOptions, Tessellator, Vertex};
 use egui::{Color32, CustomCursorImage, Pos2, Shape, Stroke, Vec2, pos2, vec2};
 
-use designcraft_tools::Cursor;
+use gendesign_tools::Cursor;
 
 const INK: Color32 = Color32::BLACK;
 const HALO: Color32 = Color32::WHITE;
@@ -355,7 +355,7 @@ struct Shown {
 }
 
 fn shown_id() -> egui::Id {
-    egui::Id::unique("designcraft-tool-cursor-shown")
+    egui::Id::unique("gendesign-tool-cursor-shown")
 }
 
 /// Hands the window the canvas's tool cursor image ([`Mode::Os`]) once the frame's passes are done. The craft UI
@@ -369,7 +369,7 @@ struct CursorImagePlugin {
 
 impl egui::Plugin for CursorImagePlugin {
     fn debug_name(&self) -> &'static str {
-        "designcraft.tool_cursor_image"
+        "gendesign.tool_cursor_image"
     }
 
     fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
@@ -573,7 +573,7 @@ mod tests {
         // A Wayland desktop with an X display (XWayland) and no request for native Wayland: the X11 server owns
         // the pointer and a painted glyph would trail it.
         assert_eq!(mode_for(false, false, true, true), Mode::Os);
-        // Native Wayland (`DESIGNCRAFT_WAYLAND=1`) still paints.
+        // Native Wayland (`GENDESIGN_WAYLAND=1`) still paints.
         assert_eq!(mode_for(false, false, true, false), Mode::Painted);
     }
 

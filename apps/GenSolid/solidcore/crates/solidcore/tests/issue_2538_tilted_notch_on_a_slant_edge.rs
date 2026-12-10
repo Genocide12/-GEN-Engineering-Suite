@@ -1,7 +1,7 @@
 //! A quarter-round notch along the tilted edge where a box's face meets a slanted face
 //! (#2538): the cut must give one closed solid of the closed-form volume.
 //!
-//! SolidCraft reports the design's cut failing with
+//! GenSolid reports the design's cut failing with
 //! `boolean::merge::p2::make_faceuse: upstream status 1001`, and the same cut with the
 //! tool 2 mm longer refused with `SmFace::Test #36` ("Face Surface Seam has suspicious
 //! Edge near seam"); the C++ fork refuses both. The mirror image about x = 0, whose
@@ -296,7 +296,7 @@ fn graded(k: &mut Kernel, brep: &mut Brep, what: &str) -> (f64, usize) {
         solidcore::topology::brep::p2::is_manifold_solid(brep).unwrap(),
         "{what}: the result is not a closed manifold solid"
     );
-    // Level2 runs face test 36, the one SolidCraft reports refusing this cut.
+    // Level2 runs face test 36, the one GenSolid reports refusing this cut.
     let check = check_brep(k, brep, CheckLevel::Level2).unwrap();
     assert!(
         check.is_valid(),
@@ -349,7 +349,7 @@ fn notch(tool: Tool, past: Past, mirror: bool, fixes: &UpstreamFixes) -> (f64, u
 /// The design of the issue (`v5`): both cap centres exactly on the box's face planes,
 /// and the seam on the line where the cylinder meets the slanted face on the material
 /// side. One closed solid of 641498.856 mm3, not a refusal, however the tool is built
-/// and whichever upstream fixes are on (SolidCraft runs all of them).
+/// and whichever upstream fixes are on (GenSolid runs all of them).
 #[test]
 fn the_design_notch_leaves_one_closed_solid() {
     let want = expected_volume(Past(0.0));
@@ -461,7 +461,7 @@ fn the_mirrored_notch_leaves_the_same_solid() {
 /// diverge linearly from a shared apex, so they lie within the intersection tolerance
 /// 2e-5 of each other over the first 85% of their length: two coincident edges
 /// (validity invariant 7), which Level 2 does not check. The target stays 8 faces
-/// (tangency-labs/solidcraft#16349).
+/// (tangency-labs/gensolid#16349).
 #[test]
 fn the_repros_rounded_slant_plane_leaves_a_sliver_near_the_seam() {
     use solidcore::topology::brep::p1 as bp1;

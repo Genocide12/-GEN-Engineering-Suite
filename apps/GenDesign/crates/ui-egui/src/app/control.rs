@@ -6,7 +6,7 @@ impl DesignApp {
         self
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names DesignCraft.
+    /// Lets agents into this window while the GenArt Launcher's switch names GenDesign.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
         self.agents = Some(agents);
@@ -75,7 +75,7 @@ impl DesignApp {
         let reply = req.reply.clone();
         let roots = req.agent.as_ref().map(|scope| scope.roots.clone());
         let queued = self.control_synthetic.len();
-        let outcome = designcraft_engine::file_access::confine(roots.as_ref(), || crate::control::handle(self, ctx, req));
+        let outcome = gendesign_engine::file_access::confine(roots.as_ref(), || crate::control::handle(self, ctx, req));
         if roots.is_some() && self.control_synthetic.len() > queued {
             self.agent_input_roots = roots;
         }

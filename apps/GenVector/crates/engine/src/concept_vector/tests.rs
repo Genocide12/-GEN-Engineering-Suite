@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use craft_geom::{Affine, PathData, Point, Rect, SubPath};
 use serde_json::{Value, json};
-use vectorcraft_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
-use vectorcraft_trace::Raster;
+use genvector_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
+use genvector_trace::Raster;
 
 use super::offline::{self, ID};
 use super::*;
@@ -444,7 +444,7 @@ fn a_stopped_script_stops_generate_and_keeps_no_job() {
 /// The seam fills before the unchanged traced fills, mapped back to the image's pixels.
 fn seam_fills_before_trace<'a>(raster: &Raster, variation: &'a Variation, back: Affine) -> &'a [VectorPath] {
     let params = offline::style_params(&variation.style, 50).unwrap();
-    let traced = vectorcraft_trace::trace(raster, &params);
+    let traced = genvector_trace::trace(raster, &params);
     let fills: Vec<_> = traced
         .paths
         .into_iter()
@@ -801,7 +801,7 @@ fn insert_keeps_the_stroke_caps_of_each_path() {
     let d = &s.doc().unwrap().doc;
     let group = d.node(NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let caps: Vec<_> = group.children().unwrap().iter().map(|n| n.appearance.stroke().unwrap().cap).collect();
-    assert_eq!(caps, [vectorcraft_doc::appearance::LineCap::Square, vectorcraft_doc::appearance::LineCap::Round]);
+    assert_eq!(caps, [genvector_doc::appearance::LineCap::Square, genvector_doc::appearance::LineCap::Round]);
 }
 
 /// Insert stores a path's fill and stroke in the document's color model, as `paint.setFill` and
@@ -812,7 +812,7 @@ fn insert_paints_in_the_documents_color_mode() {
     if !crate::tests::in_own_process("concept_vector::tests::insert_paints_in_the_documents_color_mode") {
         return;
     }
-    use vectorcraft_color::{Color, Paint};
+    use genvector_color::{Color, Paint};
     fn red_on_blue(r: &Request, _: Steps) -> Result<Vec<Variation>, ProviderError> {
         let sq = PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(20.0, 0.0), Point::new(20.0, 20.0)], true));
         let path = VectorPath { path: sq, fill: Some([220, 30, 30]), stroke: Some(([30, 60, 200], 2.0)), square_caps: false };
@@ -830,7 +830,7 @@ fn insert_paints_in_the_documents_color_mode() {
             s.execute("object.convertDocumentColorMode", &json!({"mode": "cmyk"})).unwrap();
         }
         if own_profile {
-            s.execute("edit.assignProfile", &json!({"cmyk": vectorcraft_color::cms::FOGRA51_CMYK})).unwrap();
+            s.execute("edit.assignProfile", &json!({"cmyk": genvector_color::cms::FOGRA51_CMYK})).unwrap();
         }
         with_fake(&mut s, fake(red_on_blue));
         let job = generate(&mut s, json!({"provider": "test.fake", "styles": ["s0"], "id": img.0})).unwrap()["job"].as_u64().unwrap();
@@ -842,7 +842,7 @@ fn insert_paints_in_the_documents_color_mode() {
         let d = &s.doc().unwrap().doc;
         let path = &d.node(group).unwrap().children().unwrap().first().unwrap().appearance;
         let rect = &d.node(NodeId(rect)).unwrap().appearance;
-        let fill_stroke = |a: &vectorcraft_doc::Appearance| [solid(&a.fill().unwrap().paint), solid(&a.stroke().unwrap().paint)];
+        let fill_stroke = |a: &genvector_doc::Appearance| [solid(&a.fill().unwrap().paint), solid(&a.stroke().unwrap().paint)];
         let ([fill, stroke], [painted_fill, painted_stroke]) = (fill_stroke(path), fill_stroke(rect));
         [fill, stroke, painted_fill, painted_stroke]
     };
@@ -1005,7 +1005,7 @@ fn a_failed_script_leaves_the_jobs_as_they_were() {
 /// The bounds of object `id` in the document.
 fn bounds(s: &Session, id: u64) -> craft_geom::Rect {
     let d = &s.doc().unwrap().doc;
-    vectorcraft_render::painted_bounds(d, d.node(NodeId(id)).unwrap()).unwrap()
+    genvector_render::painted_bounds(d, d.node(NodeId(id)).unwrap()).unwrap()
 }
 
 #[test]
@@ -1294,7 +1294,7 @@ fn insert_puts_the_results_outside_an_objects_on_path_group() {
     s.execute("object.objectsOnPath.attach", &json!({"path": path, "ids": [img.0]})).unwrap();
     let d = &s.doc().unwrap().doc;
     let group = d.parent_of(img).unwrap();
-    assert!(vectorcraft_doc::objects_on_path::is_objects_on_path(d.node(group).unwrap()));
+    assert!(genvector_doc::objects_on_path::is_objects_on_path(d.node(group).unwrap()));
     let (layer, before) = (d.parent_of(group).unwrap(), d.node(group).unwrap().clone());
     let job = generate(&mut s, json!({"provider": ID, "styles": ["outline"], "id": img.0})).unwrap()["job"].as_u64().unwrap();
     let r = s.execute("conceptVector.insert", &json!({"job": job, "variations": ["outline"]})).unwrap();
@@ -1307,7 +1307,7 @@ fn insert_puts_the_results_outside_an_objects_on_path_group() {
 /// group, whose members stay as they are.
 #[test]
 fn insert_puts_the_results_outside_a_live_paint_group() {
-    use vectorcraft_tools::builder::{LIVE_PAINT_PREFIX, SOURCES_NAME, is_live_paint};
+    use genvector_tools::builder::{LIVE_PAINT_PREFIX, SOURCES_NAME, is_live_paint};
     let (mut s, img) = doc_with(&art());
     let other = s.execute("shape.rectangle", &json!({"x": 120, "y": 120, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [img.0, other]})).unwrap();
@@ -1338,11 +1338,11 @@ fn insert_puts_the_results_outside_a_live_paint_group() {
 /// generated art, the results go beside the group, whose members stay as they are.
 #[test]
 fn insert_puts_the_results_outside_the_other_generated_groups() {
-    use vectorcraft_doc::dimension::{Dimension, DimensionMode, DimensionOptions};
+    use genvector_doc::dimension::{Dimension, DimensionMode, DimensionOptions};
     type Mark = fn(&mut Node);
     let kinds: [(&str, Mark); 6] = [
         ("plug-in generated art", |g| {
-            g.extras_mut().generated = Some(Box::new(vectorcraft_doc::generated::GeneratedArt::new("test.plugin", "Test", serde_json::Map::new())));
+            g.extras_mut().generated = Some(Box::new(genvector_doc::generated::GeneratedArt::new("test.plugin", "Test", serde_json::Map::new())));
         }),
         ("graph", |g| g.extras_mut().graph = Some(Box::default())),
         ("Shaper", |g| g.extras_mut().shaper = Some(Box::default())),
@@ -1361,7 +1361,7 @@ fn insert_puts_the_results_outside_the_other_generated_groups() {
                 moved: None,
             }));
         }),
-        ("flare", |g| g.extras_mut().flare = Some(Box::new(vectorcraft_doc::flare::FlareSpec::new(json!({}))))),
+        ("flare", |g| g.extras_mut().flare = Some(Box::new(genvector_doc::flare::FlareSpec::new(json!({}))))),
         ("compound shape", |g| g.extras_mut().compound_shape = true),
     ];
     for (kind, mark) in kinds {

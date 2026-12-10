@@ -4,7 +4,7 @@
 
 use std::io::{Read, Write};
 
-use texturecraft_geom::glam::Vec2;
+use gentexture_geom::glam::Vec2;
 
 use super::KIND;
 use crate::{FormatError, Result, malformed};

@@ -1,5 +1,5 @@
 //! The rig corpus's operand bodies (`crates/solidcore/tests/kernel_cases/`, #2549) through the
-//! direct conversion: each record a case gives goes to the kernel as SolidCraft read it, back to
+//! direct conversion: each record a case gives goes to the kernel as GenSolid read it, back to
 //! the record (which validates), to the kernel again (the same counts) and to the
 //! same record again, to the rounding of a crossing at part scale. A sample of the entries,
 //! every `STRIDE`th in name order. No valid body is refused going in; a body the conversion
@@ -12,8 +12,8 @@
     clippy::indexing_slicing
 )] // test
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -79,7 +79,7 @@ struct Tally {
     changed: Vec<String>,
 }
 
-/// One body: in as SolidCraft read it, then round. A refusal going in is the kernel's or the
+/// One body: in as GenSolid read it, then round. A refusal going in is the kernel's or the
 /// record's (not this test's); going out, it must be a typed refusal, and is listed.
 fn one(name: &str, record: &Record, trusted: bool, fixes: &UpstreamFixes, t: &mut Tally) {
     t.bodies += 1;
@@ -191,7 +191,7 @@ fn differences(at: &str, a: &Value, b: &Value, out: &mut Vec<String>) {
 fn a_sample_of_the_corpus_bodies_goes_round_unchanged() {
     let mut files = Vec::new();
     entries(&corpus(), &mut files);
-    let fixes = solidcraft_fixes::solidcraft_fixes();
+    let fixes = gensolid_fixes::gensolid_fixes();
     let mut t = Tally::default();
     let with_bodies = files.iter().filter_map(|f| {
         let e: Value = serde_json::from_str(&std::fs::read_to_string(f).unwrap()).unwrap();

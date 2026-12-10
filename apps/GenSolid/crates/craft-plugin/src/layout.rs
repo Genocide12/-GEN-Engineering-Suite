@@ -5,13 +5,13 @@ use crate::{Result, invalid};
 use serde_json::Value;
 
 /// On a property: a heading drawn above it (an empty string draws a divider line).
-pub const SECTION: &str = "x-solidcraft-section";
+pub const SECTION: &str = "x-gensolid-section";
 /// On the root schema: `"collapsible"` lets each section's heading fold its fields away.
-pub const SECTIONS: &str = "x-solidcraft-sections";
+pub const SECTIONS: &str = "x-gensolid-sections";
 /// On a number property: the sibling choice whose current value is the field's unit suffix.
-pub const UNIT_FROM: &str = "x-solidcraft-unit-from";
+pub const UNIT_FROM: &str = "x-gensolid-unit-from";
 /// On a property: an `https` page the field's help button opens.
-pub const HELP: &str = "x-solidcraft-help";
+pub const HELP: &str = "x-gensolid-help";
 
 const MAX_TITLE: usize = 80;
 const MAX_URL: usize = 2048;

@@ -16,13 +16,13 @@
 //! offset face carries the tag of the face it was made from through SMLib.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::BTreeSet;
 
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::brep::{self as b, Brep, Curve2};
 use solidcore_record::{Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_geom::bspline::{HPoint, NurbsSurface};
+use gensolid_geom::bspline::{HPoint, NurbsSurface};
 
 use crate::body::Body;
 use crate::history::{Change, EdgeOrigin, EdgeProv, FaceOrigin, FaceProv, History};
@@ -319,7 +319,7 @@ pub fn morph_surface(
     base.require_brep("Morph base surface")?;
     control.require_brep("Morph target surface")?;
     let record = crate::guard("Morph", || {
-        // Closed: the result becomes a record here and SolidCraft checks the feature's body itself
+        // Closed: the result becomes a record here and GenSolid checks the feature's body itself
         let closed = solidcore_ops::Contract::Closed;
         solidcore_ops::morph::morph_by_surface_with(target.record(), base.record(), base_face, control.record(), control_face, options, closed)
             .map_err(|e| KernelError::Failed(format!("Morph: {e}")))
@@ -449,7 +449,7 @@ pub fn patch_region(plane: &Plane, region: &Region2) -> Result<Body> {
 /// A record tolerance for geometry spanning `points`: 10⁻⁶ of its size, at least 10⁻⁵ mm (the
 /// kernel's working tolerance).
 fn tolerance_of(points: impl Iterator<Item = Vec3>) -> f64 {
-    let mut bx = solidcraft_geom::Aabb3::EMPTY;
+    let mut bx = gensolid_geom::Aabb3::EMPTY;
     for p in points {
         bx.add(p);
     }
@@ -932,7 +932,7 @@ fn without_t_junctions(c: Canonical, offsets: &Offsets, tol: f64) -> Result<Cano
         // The distance to the enclosing box is a lower bound on the
         // distance to every sample. Retain the same narrow tests and order.
         let envelope =
-            (!samples.is_empty() && samples.iter().all(|p| p.is_finite())).then(|| samples.iter().copied().collect::<solidcraft_geom::Aabb3>());
+            (!samples.is_empty() && samples.iter().all(|p| p.is_finite())).then(|| samples.iter().copied().collect::<gensolid_geom::Aabb3>());
         for (v, kv) in input_of_vertex.iter().enumerate() {
             let Some(p) = point(index(v)?) else { continue };
             if kv == ke
@@ -950,7 +950,7 @@ fn without_t_junctions(c: Canonical, offsets: &Offsets, tol: f64) -> Result<Cano
     if splits.is_empty() {
         return Ok(c);
     }
-    let split = solidcraft_geom::brep::split_edges(r, &splits, &crate::record_geometry::RecordGeometry)
+    let split = gensolid_geom::brep::split_edges(r, &splits, &crate::record_geometry::RecordGeometry)
         .map_err(|e| failed(format!("stitch: splitting edges at the other sheets' vertices: {e}")))?;
     let faces =
         split.faces.iter().map(|f| c.faces.get(*f as usize).copied().ok_or_else(|| failed("stitch: a face reference"))).collect::<Result<_>>()?;
@@ -1396,7 +1396,7 @@ fn joining(one_curve: &dyn Fn(&Seg2, &Seg2) -> bool) -> impl Fn(&Seg2, &Seg2) ->
 /// One chain of a sheet as SMLib sweeps it: its curves on a plane, its segments in the order the
 /// curves run (with their numbers), and the numbers of each run of segments swept as one curve.
 struct SweptChain {
-    curves: Vec<solidcraft_smlib::sweeps::Curve>,
+    curves: Vec<gensolid_smlib::sweeps::Curve>,
     numbered: Vec<Numbered>,
     runs: Vec<BTreeSet<usize>>,
 }
@@ -1949,7 +1949,7 @@ fn sheet_rows(
     all_closed: bool,
     rails: &[Vec<Vec3>],
     fit: crate::RailFit,
-) -> Result<Vec<Vec<solidcraft_geom::bspline::CurveN<4>>>> {
+) -> Result<Vec<Vec<gensolid_geom::bspline::CurveN<4>>>> {
     let lofted = crate::loft_rails::railed(matched, all_closed, rails, fit)?;
     let curves: usize = lofted.iter().map(Vec::len).sum();
     if curves > solidcore_ops::sweep::MAX_CURVES {
@@ -2236,7 +2236,7 @@ fn open_runs(
     // Without connectors, the sections as open lofts have always been paired (existing designs
     // keep their walls); with them, as solidcore matches them.
     let given = if connectors.is_empty() { open_given(sections, joins) } else { open_given_matched(sections, joins, connectors)? };
-    let pieces: Vec<(Vec<solidcraft_geom::bspline::CurveN<4>>, Vec<bool>)> = given
+    let pieces: Vec<(Vec<gensolid_geom::bspline::CurveN<4>>, Vec<bool>)> = given
         .iter()
         .map(|(plane, segs, joined)| {
             let curves = segs.iter().map(|(s, _)| crate::loft_rails::nurbs(&crate::freeform::segment(plane, s)?.0)).collect::<Result<_>>()?;
@@ -2369,7 +2369,7 @@ fn reversed_joins(joined: &[bool]) -> Vec<bool> {
 ///
 /// `tangent` (the new rules) also makes the tangent joints between runs tangent across the
 /// sections where their proportions differ.
-fn loft_runs(sections: &[(Vec<solidcraft_geom::bspline::CurveN<4>>, Vec<bool>)], tangent: bool) -> Result<Vec<Vec<solidcore_ops::sweep::LoftRun>>> {
+fn loft_runs(sections: &[(Vec<gensolid_geom::bspline::CurveN<4>>, Vec<bool>)], tangent: bool) -> Result<Vec<Vec<solidcore_ops::sweep::LoftRun>>> {
     let given: Vec<solidcore_ops::sweep::LoftRunSection> = sections
         .iter()
         .map(|(curves, joins)| solidcore_ops::sweep::LoftRunSection {
@@ -2388,7 +2388,7 @@ fn loft_runs(sections: &[(Vec<solidcraft_geom::bspline::CurveN<4>>, Vec<bool>)],
 fn open_space_sections(sections: &[SpaceLoftSection], joins: Option<&[Vec<bool>]>) -> Result<Vec<crate::loft_rails::Section>> {
     struct Raw {
         plane: Option<Plane>,
-        items: Vec<(solidcraft_geom::bspline::CurveN<4>, Option<Seg2>, usize)>,
+        items: Vec<(gensolid_geom::bspline::CurveN<4>, Option<Seg2>, usize)>,
         joined: Vec<bool>,
     }
     let mut raw: Vec<Raw> = Vec::with_capacity(sections.len());
@@ -2474,7 +2474,7 @@ fn open_space_sections(sections: &[SpaceLoftSection], joins: Option<&[Vec<bool>]
     }
     let mut prev: Option<(Vec3, Vec3)> = None;
     for sec in &mut raw {
-        let ends = |items: &[(solidcraft_geom::bspline::CurveN<4>, Option<Seg2>, usize)]| {
+        let ends = |items: &[(gensolid_geom::bspline::CurveN<4>, Option<Seg2>, usize)]| {
             let (s, _) = crate::loft_rails::curve_ends(&items.first()?.0)?;
             let (_, e) = crate::loft_rails::curve_ends(&items.last()?.0)?;
             Some((s, e))
@@ -2491,7 +2491,7 @@ fn open_space_sections(sections: &[SpaceLoftSection], joins: Option<&[Vec<bool>]
         }
         prev = ends(&sec.items);
     }
-    let pieces: Vec<(Vec<solidcraft_geom::bspline::CurveN<4>>, Vec<bool>)> =
+    let pieces: Vec<(Vec<gensolid_geom::bspline::CurveN<4>>, Vec<bool>)> =
         raw.iter().map(|sec| (sec.items.iter().map(|(c, _, _)| c.clone()).collect(), sec.joined.clone())).collect();
     let runs = loft_runs(&pieces, joins.is_some())?;
     Ok(raw
@@ -2514,12 +2514,12 @@ fn open_space_sections(sections: &[SpaceLoftSection], joins: Option<&[Vec<bool>]
 /// SMLib's side of this module.
 mod imp {
     use cad_geom::det::DetMath;
-    use solidcraft_smlib::sweeps::{Affine, Curve, Ends, SweepFrame};
-    use solidcraft_smlib::{Brep as SmBrep, CheckLevel};
+    use gensolid_smlib::sweeps::{Affine, Curve, Ends, SweepFrame};
+    use gensolid_smlib::{Brep as SmBrep, CheckLevel};
 
     use super::*;
 
-    fn sm(what: &'static str) -> impl Fn(solidcraft_smlib::Error) -> KernelError {
+    fn sm(what: &'static str) -> impl Fn(gensolid_smlib::Error) -> KernelError {
         move |e| crate::smlib_error(format!("SMLib {what}"), e)
     }
 
@@ -2680,7 +2680,7 @@ mod imp {
     /// The sheet of SMLib's `curves` extruded `distance` along the unit `n`: one face each.
     pub(super) fn extruded_curves(curves: &[Curve], n: Vec3, distance: f64) -> Result<Brep> {
         checked(
-            &SmBrep::extrude(curves, a3(n), distance, 0.0, solidcraft_smlib::sweeps::DraftCorner::default(), false).map_err(sm("surface extrude"))?,
+            &SmBrep::extrude(curves, a3(n), distance, 0.0, gensolid_smlib::sweeps::DraftCorner::default(), false).map_err(sm("surface extrude"))?,
             "surface extrude",
         )
     }
@@ -2927,7 +2927,7 @@ mod imp {
 
     /// The curves [`lofted`] skins its rows `sections` through, and the degree across them: ruled
     /// between two, cubic through four or more.
-    fn sheet_skin(sections: &[Vec<solidcraft_geom::bspline::CurveN<4>>]) -> (Vec<Vec<solidcore_ops::sweep::Curve>>, u32) {
+    fn sheet_skin(sections: &[Vec<gensolid_geom::bspline::CurveN<4>>]) -> (Vec<Vec<solidcore_ops::sweep::Curve>>, u32) {
         let curves: Vec<Vec<solidcore_ops::sweep::Curve>> = sections
             .iter()
             .map(|s| {
@@ -2947,7 +2947,7 @@ mod imp {
     /// row and arrives at its last, with no end condition (#16528): solidcore's frames
     /// (`solidcore_ops::sweep::loft_sheet_end_frames`) at the middle of each end row's first curve,
     /// in the order of the rows.
-    pub(super) fn lofted_end_frames(sections: &[Vec<solidcraft_geom::bspline::CurveN<4>>]) -> Result<[crate::LoftEndFrame; 2]> {
+    pub(super) fn lofted_end_frames(sections: &[Vec<gensolid_geom::bspline::CurveN<4>>]) -> Result<[crate::LoftEndFrame; 2]> {
         let (curves, degree) = sheet_skin(sections);
         let middle = solidcore_ops::sweep::LoftEndAt { curve: 0, fraction: 0.5 };
         let frames =
@@ -2990,7 +2990,7 @@ mod imp {
     /// solidcore's skin with those ends (`solidcore_ops::sweep::loft_sheet_with_ends`), checked as
     /// [`lofted`] checks its sheet.
     pub(super) fn lofted_with_ends(
-        sections: &[Vec<solidcraft_geom::bspline::CurveN<4>>],
+        sections: &[Vec<gensolid_geom::bspline::CurveN<4>>],
         ends: [solidcore_ops::sweep::LoftEnd; 2],
     ) -> Result<(Brep, Option<Vec<Vec<usize>>>)> {
         let (curves, _) = sheet_skin(sections);
@@ -3007,7 +3007,7 @@ mod imp {
     }
 
     pub(super) fn lofted(
-        sections: &[Vec<solidcraft_geom::bspline::CurveN<4>>],
+        sections: &[Vec<gensolid_geom::bspline::CurveN<4>>],
         leaves: [solidcore_ops::sweep::LoftLeave; 2],
         reversed: bool,
     ) -> Result<(Brep, Option<Vec<Vec<usize>>>)> {
@@ -3539,7 +3539,7 @@ mod tests {
         let plane = Plane { origin: Vec3::new(20.0, 0.0, 0.0), x: Vec3::X, y: Vec3::Z };
         let band = sweep_sheet_point_path_with(&plane, std::slice::from_ref(&line), &path, &SweepControl::default()).unwrap();
         let length: f64 =
-            solidcraft_geom::catmull_rom::beziers(&flat).unwrap().into_iter().map(|p| SpaceBezier::cubic(p).unwrap().length().unwrap()).sum();
+            gensolid_geom::catmull_rom::beziers(&flat).unwrap().into_iter().map(|p| SpaceBezier::cubic(p).unwrap().length().unwrap()).sum();
         // One wall, its two ends one seam: the seam and the line's two ends round the path.
         assert!(band.is_surface() && band.face_count() == 1 && band.edge_count() == 3, "{} faces, {} edges", band.face_count(), band.edge_count());
         let area = measure(&band).unwrap().area;
@@ -4155,7 +4155,7 @@ mod tests {
     /// line at polar angle 0.25, in the seam's plane (two faces, across the seam) and turned 1
     /// rad about Z (one face, off it). The same case thickened out is a kernel case
     /// (`shell/23077-thicken-sphere-patch-across-its-seam*`); this one goes through
-    /// SolidCraft's export, where the refusal was met.
+    /// GenSolid's export, where the refusal was met.
     ///
     /// Thicken offsets the face along its normals, radially, and closes its sides along them:
     /// thickened from radius R0 to R1 the slab is the cone of half angle α (sin α = a/R, the
@@ -4173,7 +4173,7 @@ mod tests {
     /// moves by at most 2πr·t·(R1/R)²·τ(1 + sin α_r)/cos α_r. The result's own edge
     /// tolerances stay within τ·R1/R, the offset of the input's.
     fn thicken_a_sphere_patch_across_its_seam(outer: f64) {
-        use solidcraft_kernel_api::profiles::{ProfileCurve, Profiles as _};
+        use gensolid_kernel_api::profiles::{ProfileCurve, Profiles as _};
         use std::f64::consts::{PI, TAU};
         let (a, t, top, inner) = (2.655, 0.03, 0.5f64, outer - 1.0);
         let arc = |r: f64| ProfileCurve::Arc { center: [0.0; 3], axis: [0.0, 1.0, 0.0], reference: [0.0, 0.0, 1.0], radius: r, start: 0.0, end: top };

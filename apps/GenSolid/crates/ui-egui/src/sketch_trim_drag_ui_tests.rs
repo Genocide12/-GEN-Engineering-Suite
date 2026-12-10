@@ -4,8 +4,8 @@
 
 use cad_values::Vec2;
 use serde_json::{Value, json};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::Shape;
+use gensolid_engine::geom::prelude::*;
+use gensolid_engine::sketch::Shape;
 
 use crate::scenario::Harness;
 
@@ -255,7 +255,7 @@ fn run(h: &mut Harness, id: &str, p: Value) -> Value {
     }
 }
 
-fn sketch(h: &Harness) -> solidcraft_engine::sketch::Sketch {
+fn sketch(h: &Harness) -> gensolid_engine::sketch::Sketch {
     let sid = h.app.session.active_sketch.expect("sketch mode");
     h.app.session.world_state().unwrap().sketch(sid).expect("the sketch").sketch.clone()
 }

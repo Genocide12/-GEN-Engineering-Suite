@@ -7,11 +7,11 @@ use std::sync::{Arc, Mutex};
 use craft::automation::agents::{AgentSettings, AgentSwitch, CONNECTION_FILE, read_connection};
 use craft::automation::client::ControlClient;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::file_access::{self, AutomationRoots};
+use genvector_engine::Session;
+use genvector_engine::file_access::{self, AutomationRoots};
 
 use super::Agents;
-use crate::{Services, VectorcraftApp};
+use crate::{Services, GenVectorApp};
 
 /// A test's folder with `settings` (the app's settings folder), `in` (the read folder, with
 /// `a.svg`), `out` (the write folder) and `outside` (with `b.svg`).
@@ -33,10 +33,10 @@ fn s(p: PathBuf) -> String {
 
 /// An app with the desktop's file services whose agents link follows `switch`, with `in` and `out`
 /// as the agent folders; the settings it saves land in the returned list.
-fn app_with_agents(base: &Path, switch: AgentSwitch) -> (VectorcraftApp, Arc<Mutex<Vec<AgentSettings>>>) {
+fn app_with_agents(base: &Path, switch: AgentSwitch) -> (GenVectorApp, Arc<Mutex<Vec<AgentSettings>>>) {
     let services = Services {
         read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))),
-        write: Some(Box::new(|p: &str, b: &[u8]| vectorcraft_format::write_atomic(Path::new(p), b).map_err(|e| e.to_string()))),
+        write: Some(Box::new(|p: &str, b: &[u8]| genvector_format::write_atomic(Path::new(p), b).map_err(|e| e.to_string()))),
         ..Default::default()
     };
     let mut settings = AgentSettings::default();
@@ -48,15 +48,15 @@ fn app_with_agents(base: &Path, switch: AgentSwitch) -> (VectorcraftApp, Arc<Mut
         into.lock().unwrap().push(settings.clone());
         Ok(())
     });
-    let agents = Agents::new(Some(base.join("settings")), "VectorCraft test".into(), switch, settings, save).with_default_folder(None);
-    let app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services).with_agents(agents));
+    let agents = Agents::new(Some(base.join("settings")), "GenVector test".into(), switch, settings, save).with_default_folder(None);
+    let app = crate::testing::windowed(GenVectorApp::new(Session::new(), services).with_agents(agents));
     (app, saved)
 }
 
 /// One request from an agent's client through the link's server, answered by the app's frames: the client
 /// thread hands its reply back over a channel, and the app runs passes until that reply arrives. The
 /// client's own call timeout ends a call the app never answers with an error, so the reply always comes.
-fn agent_request(app: &mut VectorcraftApp, client: &mut Option<ControlClient>, method: &str, params: Value) -> Result<Value, String> {
+fn agent_request(app: &mut GenVectorApp, client: &mut Option<ControlClient>, method: &str, params: Value) -> Result<Value, String> {
     use std::sync::mpsc::TryRecvError;
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     let mut c = client.take().expect("a connected client");
@@ -80,7 +80,7 @@ fn agent_request(app: &mut VectorcraftApp, client: &mut Option<ControlClient>, m
     }
 }
 
-// With the launcher's switch naming VectorCraft, the window serves agents on loopback and publishes
+// With the launcher's switch naming GenVector, the window serves agents on loopback and publishes
 // where; their requests open and save only inside the agent folders, while the person is not confined.
 #[test]
 fn agents_reach_the_window_only_inside_the_agent_folders() {
@@ -119,9 +119,9 @@ fn with_the_switch_off_nothing_listens() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
-// Without the suite's `AI-MCP` flag the launcher's switch means nothing, and VectorCraft's own
+// Without the suite's `AI-MCP` flag the launcher's switch means nothing, and GenVector's own
 // consent lets agents in: “Let AI agents use this window” starts the link (on any free port for Control Port 0) and
-// publishes it for plain `vectorcraft-cli mcp`; Allow Agent Control off stops it again.
+// publishes it for plain `genvector-cli mcp`; Allow Agent Control off stops it again.
 #[test]
 fn without_the_flag_connect_agents_lets_agents_into_the_window() {
     let base = folders("no-flag");

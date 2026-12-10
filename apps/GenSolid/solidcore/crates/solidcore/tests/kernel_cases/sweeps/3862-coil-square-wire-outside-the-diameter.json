@@ -101,8 +101,8 @@
     "method": "outside puts the wire centre at radius 20 + 2 = 22 (radial 20..24); the 4 x 4 section turned 5 times by the screw: V = 16 * 2 pi 22 * 5 = 11060.6. bbox r 24, z from -2 to 40 + 2.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3862",
-      "tangency-labs/solidcraft#3915"
+      "tangency-labs/gensolid#3862",
+      "tangency-labs/gensolid#3915"
     ],
     "volume_mm3": 11058.40614063607,
     "what": "a clockwise 5-turn coil of 4 mm square wire placed outside a 40 mm diameter, pitch 8 (the section, position and direction parameters)"
@@ -138,8 +138,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3862",
-    "tangency-labs/solidcraft#3915"
+    "tangency-labs/gensolid#3862",
+    "tangency-labs/gensolid#3915"
   ],
   "traced_ops": [
     "screw_sweep"

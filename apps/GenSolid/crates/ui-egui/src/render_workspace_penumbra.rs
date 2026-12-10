@@ -2,21 +2,21 @@
 use super::{ImageMethod, PathHost, RenderSetup, materials, prepare, ribbon, studio};
 use crate::SolveApp;
 use serde_json::{Value, json};
-use solidcraft_engine::render_preparation::Kind;
+use gensolid_engine::render_preparation::Kind;
 
 fn opt_in(flag: &str) -> bool {
     std::env::var_os(flag).as_deref() == Some(std::ffi::OsStr::new("1"))
 }
 
 pub(super) fn enabled() -> bool {
-    opt_in("SOLIDCRAFT_EXPERIMENTAL_PENUMBRA")
+    opt_in("GENSOLID_EXPERIMENTAL_PENUMBRA")
 }
 
-fn make_host() -> Result<solidcraft_engine::render::job::ImageHost, String> {
-    let host = if opt_in("SOLIDCRAFT_EXPERIMENTAL_PENUMBRA_TILED_FINAL") {
-        solidcraft_gpu::wavefront::tiled_final_host()
+fn make_host() -> Result<gensolid_engine::render::job::ImageHost, String> {
+    let host = if opt_in("GENSOLID_EXPERIMENTAL_PENUMBRA_TILED_FINAL") {
+        gensolid_gpu::wavefront::tiled_final_host()
     } else {
-        solidcraft_gpu::wavefront::automatic_host()
+        gensolid_gpu::wavefront::automatic_host()
     };
     host.map_err(|e| e.to_string())
 }
@@ -37,8 +37,8 @@ fn request(app: &SolveApp, manual: bool) -> Result<Value, String> {
     // With no manual overrides, a clean saved GPU shot is authoritative for
     // camera, lighting, bindings and job options. Other launches retain the
     // existing transient draft path rather than silently discarding edits.
-    use solidcraft_engine::doc::render_settings::RenderJob;
-    if std::env::var_os("SOLIDCRAFT_EXPERIMENTAL_PENUMBRA_SAVED_SHOT").as_deref() == Some(std::ffi::OsStr::new("1"))
+    use gensolid_engine::doc::render_settings::RenderJob;
+    if std::env::var_os("GENSOLID_EXPERIMENTAL_PENUMBRA_SAVED_SHOT").as_deref() == Some(std::ffi::OsStr::new("1"))
         && !manual
         && !v.dirty
         && v.clean_persisted
@@ -121,7 +121,7 @@ pub(super) fn sync(app: &mut SolveApp) {
     let host = &mut app.render_workspace.penumbra_host;
     let _ = host.poll();
     if let PathHost::Ready(ready) = host {
-        use solidcraft_engine::render::job::NativeMemoryPolicy;
+        use gensolid_engine::render::job::NativeMemoryPolicy;
         let policy =
             if app.preferences.render_legacy_memory_admission { NativeMemoryPolicy::SoftwarePoolOnly } else { NativeMemoryPolicy::AvailableRam };
         ready.set_native_memory_policy(policy);

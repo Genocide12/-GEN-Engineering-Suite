@@ -4,19 +4,19 @@ use egui::{Event, Modifiers, PointerButton, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
-use texturecraft_engine::core::project::DisplaySettings;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::shelf::{Asset, ShelfDrag};
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_engine::core::project::DisplaySettings;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::shelf::{Asset, ShelfDrag};
+use gentexture_ui_egui::{GenTextureApp, menus};
 
 const SETTLE: usize = 3;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().ui.dock.focus(Panel::Display);
@@ -24,12 +24,12 @@ fn app() -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn display(h: &Harness<'_, TextureCraftApp>) -> DisplaySettings {
+fn display(h: &Harness<'_, GenTextureApp>) -> DisplaySettings {
     h.state().session.doc.project.display.clone()
 }
 
 /// Drags the slider labelled `label` from 60 pixels in to `x` pixels from its left end (past its right end: to the end, left of its left end: to the start)
-fn drag(h: &mut Harness<'_, TextureCraftApp>, label: &str, x: f32) {
+fn drag(h: &mut Harness<'_, GenTextureApp>, label: &str, x: f32) {
     h.get_by_label(label).scroll_to_me();
     h.run_steps(SETTLE);
     let l = h.get_by_label(label).rect();
@@ -43,7 +43,7 @@ fn drag(h: &mut Harness<'_, TextureCraftApp>, label: &str, x: f32) {
 }
 
 /// The value fields of the page, as shown
-fn values(h: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn values(h: &Harness<'_, GenTextureApp>) -> Vec<String> {
     h.get_all_by_role(Role::TextInput).filter_map(|node| node.value()).collect()
 }
 
@@ -74,7 +74,7 @@ fn the_slot_shows_the_environment_name_and_the_picker_lists_thumbnails_under_a_d
 
     assert!(h.get_all_by_role(Role::TextInput).any(|node| node.value().as_deref() == Some("environment ")), "the query starts as in the reference");
     h.get_by_label("reset query to default");
-    for name in texturecraft_render::ibl::ENVIRONMENTS {
+    for name in gentexture_render::ibl::ENVIRONMENTS {
         assert!(h.query_all_by_label(name).next().is_some(), "{name} is offered");
     }
     h.get_by_role_and_label(Role::Button, "Night").click();
@@ -154,7 +154,7 @@ fn settings_general_has_a_working_background_color_with_two_eyedroppers() {
         assert_eq!(h.query_all_by_label(&label).count(), 1, "the {side} eyedropper shows no tooltip, as in the reference");
     }
     let [top, bottom] = h.state().ui.prefs.background;
-    let srgb = |linear: [f32; 3]| linear.map(|v| (texturecraft_engine::texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
+    let srgb = |linear: [f32; 3]| linear.map(|v| (gentexture_engine::texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
     assert_eq!((srgb(top), srgb(bottom)), ([0x24, 0x24, 0x25], [0x24, 0x24, 0x25]), "the default is #242425");
 
     // A colour set in the window applies with OK
@@ -167,7 +167,7 @@ fn settings_general_has_a_working_background_color_with_two_eyedroppers() {
 }
 
 /// The dropdown that shows `value`
-fn dropdown<'a>(h: &'a Harness<'_, TextureCraftApp>, value: &str) -> egui_kittest::Node<'a> {
+fn dropdown<'a>(h: &'a Harness<'_, GenTextureApp>, value: &str) -> egui_kittest::Node<'a> {
     h.get_all_by_role(Role::ComboBox).find(|node| node.value().as_deref() == Some(value)).unwrap_or_else(|| panic!("a dropdown showing {value}"))
 }
 
@@ -182,13 +182,13 @@ fn environment_alignment_offers_world_and_camera_and_applies() {
     assert!(h.query_all_by_label("World").next().is_some() && h.query_all_by_label("Camera").next().is_some(), "both alignments are offered");
     h.get_by_label("Camera").click();
     h.run_steps(SETTLE);
-    assert_eq!(display(&h).env_alignment, texturecraft_engine::core::project::EnvAlignment::Camera);
+    assert_eq!(display(&h).env_alignment, gentexture_engine::core::project::EnvAlignment::Camera);
     dropdown(&h, "Camera");
 }
 
 #[test]
 fn the_shadow_quality_rows_work_only_while_shadows_are_on() {
-    use texturecraft_engine::core::project::ShadowMode;
+    use gentexture_engine::core::project::ShadowMode;
 
     let mut h = app();
     assert!(!display(&h).shadows);

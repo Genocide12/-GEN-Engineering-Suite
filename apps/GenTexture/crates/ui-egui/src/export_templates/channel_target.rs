@@ -1,4 +1,4 @@
-use texturecraft_engine::formats::Dest;
+use gentexture_engine::formats::Dest;
 
 /// The channel swatch of an output map that a map was dropped on.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -1,10 +1,10 @@
 //! Symmetry around a moved plane or axis, driven through engine commands the way agents paint
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_engine::geom::{Mesh, primitives};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_engine::geom::{Mesh, primitives};
+use gentexture_engine::{Session, execute};
 
 const TEXTURE_SIZE: f32 = 256.0;
 const VIEWPORT: f32 = 400.0;
@@ -271,7 +271,7 @@ fn disabling_symmetry_paints_only_the_source_and_keeps_the_settings() {
 
         assert!(red_at(&session, stroke));
         assert!(!red_at(&session, copy), "disabled symmetry must not paint its copy");
-        assert_eq!(session.tool.brush.symmetry, texturecraft_engine::paint::Symmetry { enabled: false, ..settings });
+        assert_eq!(session.tool.brush.symmetry, gentexture_engine::paint::Symmetry { enabled: false, ..settings });
 
         execute(&mut session, "tool.brush", &json!({"symmetryOn": true})).unwrap();
         execute(&mut session, "tool.stroke", &json!({"points": [[290, 160]]})).unwrap();
@@ -332,7 +332,7 @@ fn red_at_uv(session: &Session, uv: Vec2) -> bool {
 /// Texture coordinate of the surface a ray from `from` along `direction` hits first
 fn uv_hit(session: &Session, from: Vec3, direction: Vec3) -> Vec2 {
     let hit = session.bvh.closest(from, direction, f32::MAX).unwrap();
-    texturecraft_engine::geom::surface_at(&session.mesh, hit.tri, hit.u, hit.v).unwrap().uv
+    gentexture_engine::geom::surface_at(&session.mesh, hit.tri, hit.u, hit.v).unwrap().uv
 }
 
 /// A stroke of one dab in the 2D view at `uv`

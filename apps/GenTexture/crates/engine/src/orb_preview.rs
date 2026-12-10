@@ -5,14 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, atomic::AtomicBool};
 
 use serde_json::json;
-use texturecraft_compose::{BakedMaps, ImageRes};
-use texturecraft_core::{
+use gentexture_compose::{BakedMaps, ImageRes};
+use gentexture_core::{
     BakeResolution, BakedMap, BlendMode, Channel, CurvatureMethod, EffectKind, Generator, GeneratorKind, KindControls, LayerId, MaskBackground, Procedural,
     ProceduralKind, Source,
 };
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::primitives;
-use texturecraft_texel::TILE;
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::primitives;
+use gentexture_texel::TILE;
 
 use crate::composite_device::{CompositeDevice, CompositeJob};
 pub use crate::mask_preview_pixel::MaskPreviewPixel;
@@ -265,8 +265,8 @@ fn material_at(session: &Session, texels: &[(u32, u32)], cancel: Option<&AtomicB
     let tiles: Vec<(u32, u32)> = tiles.into_iter().collect();
 
     Ok(session.with_inputs(SET, |inputs| {
-        let mut composite = texturecraft_compose::Composite::new(&MATERIAL_CHANNELS, TEXTURE_PX);
-        texturecraft_compose::composite_tiles(inputs, &mut composite, &tiles);
+        let mut composite = gentexture_compose::Composite::new(&MATERIAL_CHANNELS, TEXTURE_PX);
+        gentexture_compose::composite_tiles(inputs, &mut composite, &tiles);
 
         let samples = texels
             .iter()

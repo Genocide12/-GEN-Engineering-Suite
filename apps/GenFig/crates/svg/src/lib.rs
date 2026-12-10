@@ -25,11 +25,11 @@ use craft_svg::write::{SVG_NS, SvgWriter, Tag};
 #[cfg(test)]
 use craft_xml::esc_attr as esc;
 use craft_xml::is_xml_char as xml_char;
-use figcraft_color::{Color, GradientKind, Paint, PaintKind};
-use figcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
-use figcraft_geom::{Affine, BezPath, Rect};
-use figcraft_render::shadow::Outline;
-use figcraft_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth};
+use genfig_color::{Color, GradientKind, Paint, PaintKind};
+use genfig_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
+use genfig_geom::{Affine, BezPath, Rect};
+use genfig_render::shadow::Outline;
+use genfig_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum SvgError {
@@ -70,7 +70,7 @@ struct NodePaint<'a> {
     paint_clip: Option<String>,
     kid_clip: Option<String>,
     inherited: Option<String>,
-    outline: Option<(BezPath, figcraft_render::FillRule)>,
+    outline: Option<(BezPath, genfig_render::FillRule)>,
     grains: String,
     size: (f64, f64),
 }
@@ -115,7 +115,7 @@ fn num(v: f64) -> String {
 /// `tag` (a `<tspan>` of `glyphs`) fitted to the width its glyphs were condensed to, when a
 /// stand-in font set their line wider than its box: a viewer stretches or squeezes the text to
 /// `textLength` instead of letting it run past the box.
-fn condensed<'w>(tag: Tag<'w>, glyphs: &[figcraft_text::Glyph]) -> Tag<'w> {
+fn condensed<'w>(tag: Tag<'w>, glyphs: &[genfig_text::Glyph]) -> Tag<'w> {
     if !glyphs.iter().any(|g| g.warp.as_coeffs()[0] != 1.0) {
         return tag;
     }
@@ -137,17 +137,17 @@ struct DashPiece {
 
 /// A stroke's path as `d` values, each with its dash attributes. A dashed one takes a `<path>` for
 /// each subpath, as each fits the pattern to its own length (see
-/// [`figcraft_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
-fn dashed_pieces(path: BezPath, k: &figcraft_doc::StrokeProps) -> Vec<DashPiece> {
+/// [`genfig_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
+fn dashed_pieces(path: BezPath, k: &genfig_doc::StrokeProps) -> Vec<DashPiece> {
     let list = |v: &[f64]| v.iter().map(|d| num(*d)).collect::<Vec<_>>().join(" ");
-    let Some(pattern) = figcraft_pathops::width::dash_pattern(k) else {
+    let Some(pattern) = genfig_pathops::width::dash_pattern(k) else {
         return vec![DashPiece { d: path_d(&path), dasharray: None, dashoffset: None }];
     };
     let piece = |sub: BezPath| {
-        let (dashes, offset) = figcraft_pathops::width::subpath_dashes(&sub, &pattern);
+        let (dashes, offset) = genfig_pathops::width::subpath_dashes(&sub, &pattern);
         DashPiece { d: path_d(&sub), dasharray: Some(list(&dashes)), dashoffset: (offset > 0.0).then(|| num(offset)) }
     };
-    figcraft_geom::split_subpaths(&path).into_iter().map(piece).collect()
+    genfig_geom::split_subpaths(&path).into_iter().map(piece).collect()
 }
 
 /// A matrix scale/shear coefficient to 6 significant digits (unlike [`num`], small values survive).
@@ -183,8 +183,8 @@ fn raster_view(b: Rect, k: f64) -> Option<View> {
 }
 
 /// CSS `mix-blend-mode` value for a blend mode other than normal (else `None`).
-fn blend_css(b: figcraft_color::BlendMode) -> Option<&'static str> {
-    if matches!(b, figcraft_color::BlendMode::Normal | figcraft_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
+fn blend_css(b: genfig_color::BlendMode) -> Option<&'static str> {
+    if matches!(b, genfig_color::BlendMode::Normal | genfig_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
 }
 
 fn hex(c: Color) -> String {
@@ -286,7 +286,7 @@ impl W<'_> {
                         let png;
                         let (mime, bytes) = match sniff_mime(&raw) {
                             "application/octet-stream" => {
-                                png = figcraft_render::images::decode(&raw).and_then(|p| figcraft_render::encode_png(&p).ok())?;
+                                png = genfig_render::images::decode(&raw).and_then(|p| genfig_render::encode_png(&p).ok())?;
                                 ("image/png", png.as_slice())
                             }
                             m => (m, raw.as_slice()),
@@ -303,9 +303,9 @@ impl W<'_> {
                         iid
                     }
                 };
-                let t = figcraft_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
+                let t = genfig_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
                 let m = Affine::new([f64::from(t.sx), f64::from(t.ky), f64::from(t.kx), f64::from(t.sy), f64::from(t.tx), f64::from(t.ty)]);
-                let (pw, ph) = if img.scale_mode == figcraft_color::ImageScaleMode::Tile {
+                let (pw, ph) = if img.scale_mode == genfig_color::ImageScaleMode::Tile {
                     (f64::from(data.width), f64::from(data.height))
                 } else {
                     (f64::from(data.width) * 4.0, f64::from(data.height) * 4.0)
@@ -342,12 +342,12 @@ impl W<'_> {
 
     /// One cell of pattern `pt` on a `w`×`h` box: the source's vectors at each tile, or (a source
     /// with effects, which draw as page-placed images) an image of the cell.
-    fn pattern_tiles(&mut self, pt: &figcraft_color::PatternPaint, w: f64, h: f64) -> Option<(String, figcraft_color::PatternCell)> {
+    fn pattern_tiles(&mut self, pt: &genfig_color::PatternPaint, w: f64, h: f64) -> Option<(String, genfig_color::PatternCell)> {
         let doc = self.doc;
         let src = doc.node(NodeId(pt.source)).filter(|n| !n.is_page())?;
         if doc.subtree(src.id).iter().filter_map(|i| doc.node(*i)).any(|n| n.effects.iter().any(|e| e.shows())) {
-            let (pix, cell, _) = figcraft_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0, 0.0)?;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(figcraft_render::encode_png(&pix).ok()?);
+            let (pix, cell, _) = genfig_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0, 0.0)?;
+            let b64 = base64::engine::general_purpose::STANDARD.encode(genfig_render::encode_png(&pix).ok()?);
             let mut img = SvgWriter::fragment();
             img.tag("image")
                 .attr("width", num(cell.size.0))
@@ -363,8 +363,8 @@ impl W<'_> {
         // A scene of its own: its shown masks draw even when the pattern fills a mask.
         let mask = self.mask.take();
         // The source is one level below the layer it fills.
-        let depth = figcraft_render::layer_depth() + 1;
-        let _ = figcraft_render::pattern::nested(|| {
+        let depth = genfig_render::layer_depth() + 1;
+        let _ = genfig_render::pattern::nested(|| {
             for (tx, ty) in &cell.tiles {
                 self.node(src.id, Affine::translate((*tx, *ty)) * Affine::scale(cell.scale) * unrotated, depth);
             }
@@ -378,7 +378,7 @@ impl W<'_> {
     /// [`W::drop_shadows`]) and layer blurs, as the canvas draws them: the blurs one after another,
     /// the shadows cast from and cut out by the layer they leave.
     fn filter_for(&mut self, n: &Node, exact: bool, xf: Affine) -> Option<String> {
-        let fx: Vec<&figcraft_doc::Effect> = n
+        let fx: Vec<&genfig_doc::Effect> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -392,11 +392,11 @@ impl W<'_> {
         // The region holds everything the layer and its effects paint (a fixed share of the
         // layer's box cuts off shadows and blurs that reach further).
         let k = xf.determinant().abs().sqrt();
-        let m = figcraft_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
+        let m = genfig_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
         let region = self
             .doc
             .world_render_bounds(n.id)
-            .map(|b| figcraft_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
+            .map(|b| genfig_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
             .filter(|r| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite()));
         let filter_tag = self.defs.tag("filter").attr("id", &fid);
         match region {
@@ -500,7 +500,7 @@ impl W<'_> {
     fn node(&mut self, id: NodeId, xf: Affine, depth: usize) {
         // What the renderer draws for this layer (images of its effects, pattern cells) and its
         // pattern sources go on from its depth: one cap for the whole export (#1082).
-        figcraft_render::at_layer_depth(depth, || self.layer(id, xf, depth));
+        genfig_render::at_layer_depth(depth, || self.layer(id, xf, depth));
     }
 
     fn open_clip(&mut self, clip: Option<&str>) {
@@ -538,7 +538,7 @@ impl W<'_> {
             .or_else(|| (!grains.is_empty() || n.isolates_children()).then(|| "isolation:isolate".to_string()));
         let inherited = self.clip.clone();
         let spreads = n.effects.iter().any(|e| e.visible && matches!(&e.kind, EffectKind::DropShadow(s) if s.spread != 0.0));
-        let sil = if spreads { figcraft_render::shadow::silhouette(self.doc, n) } else { None };
+        let sil = if spreads { genfig_render::shadow::silhouette(self.doc, n) } else { None };
         if let Some(sil) = &sil {
             self.drop_shadows(n, sil, xf, inherited.as_deref());
         }
@@ -562,7 +562,7 @@ impl W<'_> {
         let (w, h) = (n.width, n.height);
         let outline = match &n.kind {
             NodeKind::Group | NodeKind::Page { .. } => None,
-            _ => figcraft_render::node_outline(self.doc, n),
+            _ => genfig_render::node_outline(self.doc, n),
         };
         self.render_node(NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) });
         self.body.close();
@@ -570,7 +570,7 @@ impl W<'_> {
 
     fn render_node(&mut self, paint: NodePaint<'_>) {
         let NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) } = paint;
-        let closed = figcraft_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
+        let closed = genfig_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
         let live_text = if self.opts.outline_text { None } else { self.text_element(n, xf) };
         let run_paths = if live_text.is_none() { text_run_paths(n) } else { None };
         if let Some(t) = &live_text {
@@ -592,11 +592,11 @@ impl W<'_> {
             if let NodeKind::Vector { network } = &n.kind
                 && network.regions.iter().any(|r| r.fills.is_some() || r.paint_space.is_some())
             {
-                let drawn = figcraft_doc::geometry::drawn_network(network, n.corners.smoothing);
+                let drawn = genfig_doc::geometry::drawn_network(network, n.corners.smoothing);
                 let net = drawn.as_ref();
                 for (i, region) in net.regions.iter().enumerate() {
                     let paints = region.fills.as_deref().unwrap_or(&n.fills);
-                    let fr = (region.winding == figcraft_doc::WindingRule::EvenOdd).then_some("evenodd");
+                    let fr = (region.winding == genfig_doc::WindingRule::EvenOdd).then_some("evenodd");
                     if let Some(mut region_path) = net.region_path(i) {
                         let (pw, ph, frame) = region.paint_frame(w, h);
                         region_path.apply_affine(frame.inverse());
@@ -612,7 +612,7 @@ impl W<'_> {
                     }
                 }
             } else {
-                let fr = (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd");
+                let fr = (*rule == genfig_render::FillRule::EvenOdd).then_some("evenodd");
                 for p in &n.fills {
                     if let Some(a) = self.paint_attr(p, w, h) {
                         self.open_clip(paint_clip.as_deref());
@@ -640,7 +640,7 @@ impl W<'_> {
     }
 
     /// `n`'s strokes, if it has any.
-    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, figcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, genfig_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         if n.has_visible_stroke()
             && let Some(simple) = self.opts.simplify_stroke.then(|| self.simple_stroke(n, xf)).flatten()
         {
@@ -658,7 +658,7 @@ impl W<'_> {
         n: &Node,
         xf: Affine,
         depth: usize,
-        outline: Option<&(BezPath, figcraft_render::FillRule)>,
+        outline: Option<&(BezPath, genfig_render::FillRule)>,
         mut kid_clip: Option<String>,
         inherited: Option<String>,
     ) {
@@ -683,7 +683,7 @@ impl W<'_> {
                 let kind = cn.mask_type;
                 // Inside a mask's own drawing, a shown alpha or luminance mask is written once and
                 // used both ways: written twice, nested ones would double at every level.
-                let once = cn.show_mask && self.mask.is_some() && kind != figcraft_doc::MaskType::Vector;
+                let once = cn.show_mask && self.mask.is_some() && kind != genfig_doc::MaskType::Vector;
                 if cn.show_mask && !once {
                     self.node(c, xf, depth + 1);
                 }
@@ -710,11 +710,11 @@ impl W<'_> {
 
     /// Opens the `<g>` that the mask layer `c` clips or masks the layers after it with. With
     /// `shown`, an alpha or luminance mask's drawing is also used before that `<g>`.
-    fn open_mask(&mut self, c: NodeId, kind: figcraft_doc::MaskType, xf: Affine, depth: usize, shown: bool) {
-        if kind == figcraft_doc::MaskType::Vector {
+    fn open_mask(&mut self, c: NodeId, kind: genfig_doc::MaskType, xf: Affine, depth: usize, shown: bool) {
+        if kind == genfig_doc::MaskType::Vector {
             // A vector mask is a clip path: its outline.
             let cid = self.id("clip");
-            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, figcraft_render::subtree_outline(self.doc, mn, depth + 1)?)));
+            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, genfig_render::subtree_outline(self.doc, mn, depth + 1)?)));
             self.defs.tag("clipPath").attr("id", &cid).open();
             match &outline {
                 Some((mxf, (mp, rule))) => {
@@ -722,7 +722,7 @@ impl W<'_> {
                         .tag("path")
                         .attr("transform", matrix(*mxf))
                         .attr("d", path_d(mp))
-                        .attr_opt("clip-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                        .attr_opt("clip-rule", (*rule == genfig_render::FillRule::EvenOdd).then_some("evenodd"))
                         .empty();
                 }
                 None => self.defs.tag("path").attr("d", "").empty(),
@@ -751,7 +751,7 @@ impl W<'_> {
                 .tag("mask")
                 .attr("id", &mid)
                 .attr("maskUnits", "userSpaceOnUse")
-                .attr_opt("style", (kind == figcraft_doc::MaskType::Alpha).then_some("mask-type:alpha"))
+                .attr_opt("style", (kind == genfig_doc::MaskType::Alpha).then_some("mask-type:alpha"))
                 .open();
             match &drawing {
                 Some(did) => self.defs.tag("use").attr("href", format_args!("#{did}")).empty(),
@@ -763,14 +763,14 @@ impl W<'_> {
     }
 
     /// The visible strokes of `n` as filled outline paths.
-    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, figcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, genfig_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         let geom = match &n.kind {
             NodeKind::BooleanOp { .. } | NodeKind::Text(_) => outline.map(|(p, _)| p.clone()),
-            _ => figcraft_doc::geometry::stroke_geometry(n),
+            _ => genfig_doc::geometry::stroke_geometry(n),
         };
         if let Some(g) = geom {
-            let area = figcraft_render::draw::stroke_area(n, &g, closed);
-            let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != figcraft_doc::StrokeAlign::Center);
+            let area = genfig_render::draw::stroke_area(n, &g, closed);
+            let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != genfig_doc::StrokeAlign::Center);
             let fr = even.then_some("evenodd");
             for p in &n.strokes {
                 if let Some(a) = self.paint_attr(p, n.width, n.height) {
@@ -814,7 +814,7 @@ impl W<'_> {
         let chars: Vec<char> = t.characters.chars().collect();
         let mut spans = SvgWriter::fragment();
         let mut gxf = xf;
-        if let Some((layout, dy)) = figcraft_text::layout_node(n) {
+        if let Some((layout, dy)) = genfig_text::layout_node(n) {
             // Lines drawn closer together than their font sets them (a stand-in's, to fit the
             // file's box) shrink their glyphs too, which a `<tspan>` can't: they stay outlined.
             if layout.glyphs.iter().any(|g| g.warp.as_coeffs()[3] != 1.0) {
@@ -871,8 +871,8 @@ impl W<'_> {
             spans.tag("tspan").attr("x", "0").attr("y", num(st.font_size * 0.8)).text(&st.case.apply(&t.characters));
         }
         let spacing = match st.letter_spacing {
-            figcraft_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
-            figcraft_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
+            genfig_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
+            genfig_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
             _ => None,
         };
         let mut out = SvgWriter::fragment();
@@ -899,7 +899,7 @@ impl W<'_> {
     /// the path, or inside or outside a box or ellipse (drawn centred on it grown or shrunk by half
     /// the weight). `None` otherwise.
     fn simple_stroke(&mut self, n: &Node, xf: Affine) -> Option<String> {
-        use figcraft_doc::{StrokeAlign, StrokeCap, StrokeJoin};
+        use genfig_doc::{StrokeAlign, StrokeCap, StrokeJoin};
         let k = &n.stroke;
         let w = k.weight;
         if k.sides.is_some()
@@ -915,7 +915,7 @@ impl W<'_> {
         let path = match k.align {
             StrokeAlign::Center => match n.kind {
                 NodeKind::Text(_) | NodeKind::BooleanOp { .. } | NodeKind::Group => return None,
-                _ => figcraft_doc::geometry::stroke_geometry(n)?,
+                _ => genfig_doc::geometry::stroke_geometry(n)?,
             },
             align if k.dashes.is_empty() => {
                 let d = if align == StrokeAlign::Inside { -w / 2.0 } else { w / 2.0 };
@@ -924,33 +924,33 @@ impl W<'_> {
                     return None;
                 }
                 match n.kind {
-                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && figcraft_geom::full_sweep(sweep) => {
-                        figcraft_geom::kurbo::Shape::to_path(&figcraft_geom::kurbo::Ellipse::from_rect(r), 0.1)
+                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && genfig_geom::full_sweep(sweep) => {
+                        genfig_geom::kurbo::Shape::to_path(&genfig_geom::kurbo::Ellipse::from_rect(r), 0.1)
                     }
                     NodeKind::Rectangle | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. }
                         if n.corners.style.is_round() && n.corners.smoothing == 0.0 =>
                     {
                         // The drawn (fitted) radii, shifted; a rounded corner keeps a radius only
                         // while the shifted radius stays positive.
-                        let fitted = figcraft_geom::fit_radii(n.width, n.height, n.corners.radii);
+                        let fitted = genfig_geom::fit_radii(n.width, n.height, n.corners.radii);
                         let radii = fitted.map(|c| if c > 0.0 { c + d } else { 0.0 });
                         if fitted.iter().zip(radii).any(|(c, r)| *c > 0.0 && r <= 0.0) {
                             return None;
                         }
                         // Shifted radii that no longer fit the shifted box would be refitted round
                         // other centres, off the corner: the outline draws those.
-                        let refit = figcraft_geom::fit_radii(r.width(), r.height(), radii);
+                        let refit = genfig_geom::fit_radii(r.width(), r.height(), radii);
                         if refit.iter().zip(radii).any(|(a, b)| (a - b).abs() > 1e-9 * b.max(1.0)) {
                             return None;
                         }
                         if radii.iter().all(|c| *c <= r.width().min(r.height()) / 2.0) {
                             let [tl, tr, br, bl] = radii;
-                            figcraft_geom::kurbo::Shape::to_path(&figcraft_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
+                            genfig_geom::kurbo::Shape::to_path(&genfig_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
                         } else {
                             // A radius past half the shorter side, which kurbo's rounded rectangle
                             // would cut there: the shape's own builder, which fits it as the fill.
-                            let mut p = figcraft_geom::rounded_rect(r.width(), r.height(), radii, 0.0);
-                            p.apply_affine(figcraft_geom::Affine::translate((r.x0, r.y0)));
+                            let mut p = genfig_geom::rounded_rect(r.width(), r.height(), radii, 0.0);
+                            p.apply_affine(genfig_geom::Affine::translate((r.x0, r.y0)));
                             p
                         }
                     }
@@ -995,7 +995,7 @@ impl W<'_> {
         if pix.data().iter().skip(3).step_by(4).all(|a| *a == 0) {
             return None;
         }
-        let png = figcraft_render::encode_png(pix).ok()?;
+        let png = genfig_render::encode_png(pix).ok()?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(png);
         let t = self.page * Affine::translate(view.origin) * Affine::scale(1.0 / view.scale.max(1e-9));
         let mut out = SvgWriter::fragment();
@@ -1031,11 +1031,11 @@ impl W<'_> {
             || (has(&|k| matches!(k, EffectKind::Noise(_))) && has(&|k| matches!(k, EffectKind::LayerBlur(_))))
             // A group's inner shadows are cast by its layers' pixels, over them; an image fill's by
             // its alpha.
-            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && figcraft_render::shadow::inner_from_pixels(self.doc, n));
+            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && genfig_render::shadow::inner_from_pixels(self.doc, n));
         if !whole {
             return false;
         }
-        let Some(view) = figcraft_render::raster_bounds(self.doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
+        let Some(view) = genfig_render::raster_bounds(self.doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
         // A shader recolours the backdrop effects in the layer too, as on the canvas: they are
         // drawn into the layer from what lies beneath, not placed apart under it.
         let backdrop_in_layer = backdrop::has_effects(n) && has(&|k| matches!(k, EffectKind::Shader(_)));
@@ -1044,7 +1044,7 @@ impl W<'_> {
         let pix = if backdrop_in_layer {
             backdrop::render_with_backdrop(self.doc, self.roots, id, &view, None, in_mask)
         } else {
-            figcraft_render::render_alone(self.doc, id, &view, Alone::WithEffects, in_mask)
+            genfig_render::render_alone(self.doc, id, &view, Alone::WithEffects, in_mask)
         };
         let Some(img) = pix.and_then(|p| self.image(&p, &view, None, None)) else {
             return false;
@@ -1064,7 +1064,7 @@ impl W<'_> {
     /// Node `id`'s noise grains as images over the layer (crisp pixels, the noise's blend mode),
     /// drawn by the renderer from the layer's content (empty without noise).
     fn grain_images(&self, id: NodeId, n: &Node) -> String {
-        let noises: Vec<&figcraft_doc::Noise> = n
+        let noises: Vec<&genfig_doc::Noise> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -1082,7 +1082,7 @@ impl W<'_> {
         let cell = noises.iter().map(|nz| nz.grain().0.min(nz.grain().1) * 2.0).fold(f64::INFINITY, f64::min) * sc;
         let k = if cell.is_finite() && cell > 0.0 { (2.0 / cell).clamp(RASTER_SCALE, 4.0) } else { RASTER_SCALE };
         let Some(view) = self.doc.world_render_bounds(id).and_then(|b| raster_view(b, k)) else { return String::new() };
-        let Some(layer) = figcraft_render::render_alone(self.doc, id, &view, Alone::Plain, self.mask.is_some()) else { return String::new() };
+        let Some(layer) = genfig_render::render_alone(self.doc, id, &view, Alone::Plain, self.mask.is_some()) else { return String::new() };
         let xf = view.transform() * world;
         let mut out = String::new();
         for nz in noises {
@@ -1090,7 +1090,7 @@ impl W<'_> {
                 Some(b) => format!("image-rendering:pixelated;mix-blend-mode:{b}"),
                 None => "image-rendering:pixelated".to_string(),
             };
-            if let Some(img) = figcraft_render::grain::grains(&layer, nz, xf, id.0 as u32).and_then(|g| self.image(&g, &view, None, Some(&style))) {
+            if let Some(img) = genfig_render::grain::grains(&layer, nz, xf, id.0 as u32).and_then(|g| self.image(&g, &view, None, Some(&style))) {
                 out.push_str(&img);
             }
         }
@@ -1108,7 +1108,7 @@ impl W<'_> {
                     .attr("transform", matrix(xf))
                     .attr("d", path_d(p))
                     .attr("fill", fill)
-                    .attr_opt("fill-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                    .attr_opt("fill-rule", (*rule == genfig_render::FillRule::EvenOdd).then_some("evenodd"))
                     .empty();
             }
             if let Some((c, half)) = stroke {
@@ -1131,7 +1131,7 @@ impl W<'_> {
             return paths(color, (half > 1e-6).then_some((color, half)));
         }
         let bounds =
-            outlines.iter().map(|(p, _)| figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
+            outlines.iter().map(|(p, _)| genfig_geom::transform_rect_bbox(xf, genfig_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
         let Some(b) = bounds.map(|b| b.inflate(1.0, 1.0)) else { return String::new() };
         let mid = self.id("mask");
         self.defs
@@ -1183,12 +1183,12 @@ impl W<'_> {
 
     /// The area `n`'s paints cover, as a filter input named `cover` (an image of its outlines
     /// through `xf`), when its drop shadows hide behind it there (see
-    /// [`shadow::hiding_cover`](figcraft_render::shadow::hiding_cover)).
+    /// [`shadow::hiding_cover`](genfig_render::shadow::hiding_cover)).
     fn cover_input(&self, n: &Node, xf: Affine) -> Option<String> {
-        let cover = figcraft_render::shadow::hiding_cover(self.doc, n)?;
+        let cover = genfig_render::shadow::hiding_cover(self.doc, n)?;
         let b = cover
             .iter()
-            .map(|(p, _)| figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(p)))
+            .map(|(p, _)| genfig_geom::transform_rect_bbox(xf, genfig_geom::Shape::bounding_box(p)))
             .reduce(|a, b| a.union(b))?
             .inflate(1.0, 1.0);
         if !(b.width() > 0.0 && b.height() > 0.0 && [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite())) {
@@ -1205,7 +1205,7 @@ impl W<'_> {
             img.tag("path")
                 .attr("transform", matrix(xf))
                 .attr("d", path_d(p))
-                .attr_opt("fill-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                .attr_opt("fill-rule", (*rule == genfig_render::FillRule::EvenOdd).then_some("evenodd"))
                 .empty();
         }
         img.close();
@@ -1233,7 +1233,7 @@ impl W<'_> {
             }
             let at = Affine::translate(s.offset) * xf;
             let Some(b) =
-                sil.iter().map(|(p, _)| figcraft_geom::transform_rect_bbox(at, figcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
+                sil.iter().map(|(p, _)| genfig_geom::transform_rect_bbox(at, genfig_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
             else {
                 continue;
             };
@@ -1262,10 +1262,10 @@ impl W<'_> {
         if !(s.offset.0.is_finite() && s.offset.1.is_finite()) {
             return;
         }
-        let b = figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(&o.0));
+        let b = genfig_geom::transform_rect_bbox(xf, genfig_geom::Shape::bounding_box(&o.0));
         let reach = s.spread.abs() * SPREAD_MITER_LIMIT + s.radius.abs() * 1.5 + s.offset.0.abs().max(s.offset.1.abs()) + 2.0;
         let r = b.inflate(reach, reach);
-        let cr = (o.1 == figcraft_render::FillRule::EvenOdd).then_some("evenodd");
+        let cr = (o.1 == genfig_render::FillRule::EvenOdd).then_some("evenodd");
         let cid = self.id("clip");
         self.defs.tag("clipPath").attr("id", &cid).open();
         self.defs.tag("path").attr("transform", matrix(xf)).attr("d", path_d(&o.0)).attr_opt("clip-rule", cr).empty();
@@ -1330,7 +1330,7 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
     check_export_depth(doc, ids)?;
     let bounds: Rect = match opts.bounds {
         Some(b) if [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite()) => b,
-        _ => ids.iter().filter_map(|i| figcraft_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
+        _ => ids.iter().filter_map(|i| genfig_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
     };
     let origin = Affine::translate((-bounds.x0, -bounds.y0));
     let mut w = W {
@@ -1377,7 +1377,7 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
 /// the layer's), in layer space. `None` unless some character range has fills of its own.
 fn text_run_paths(n: &Node) -> Option<Vec<(BezPath, Vec<Paint>)>> {
     let NodeKind::Text(_) = &n.kind else { return None };
-    let (layout, dy) = figcraft_text::layout_node(n)?;
+    let (layout, dy) = genfig_text::layout_node(n)?;
     if !layout.styles.iter().any(|s| s.fills.is_some()) {
         return None;
     }

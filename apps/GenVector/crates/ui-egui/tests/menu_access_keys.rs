@@ -12,8 +12,8 @@ use craft::ui::runtime::env::WindowKey;
 use craft::ui::shell::{WindowDialogs, embed};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::{VectorcraftApp, i18n};
+use genvector_engine::Session;
+use genvector_ui_egui::{GenVectorApp, i18n};
 
 // These cases share the library's process-global locale. A failing case must not poison the
 // others, and Drop restores the previous locale even after an assertion.
@@ -44,14 +44,14 @@ fn key(key: Key, pressed: bool, modifiers: Modifiers) -> Event {
 }
 
 struct Scene {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     time: f64,
 }
 
 impl Scene {
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("app.language", json!({"lang": "en"})).unwrap();
         i18n::set_current(i18n::Lang::EN);
         app.run("file.new", json!({"width": 500, "height": 350})).unwrap();
@@ -59,7 +59,7 @@ impl Scene {
         app.run("select.set", json!({"ids": [id]})).unwrap();
         app.select_tool("selection");
         let ctx = egui::Context::default();
-        embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        embed::install(&ctx, craft::ui::testing::install_spec(), &genvector_ui_egui::ui_fonts()).unwrap();
         let mut s = Self { app, ctx, time: 0.0 };
         for _ in 0..4 {
             s.frame(vec![]);

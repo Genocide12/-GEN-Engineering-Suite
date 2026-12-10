@@ -2,7 +2,7 @@ use super::high_poly_reach::vertex_keys;
 use crate::map::transfer_keys;
 use crate::tracing::ANY;
 use crate::{BakeRequest, HighPoly};
-use texturecraft_core::MeshMatchMode;
+use gentexture_core::MeshMatchMode;
 
 /// The mesh-name keys of a bake's low and high poly, per triangle and per vertex; all empty when every ray may hit every part
 #[derive(Default)]

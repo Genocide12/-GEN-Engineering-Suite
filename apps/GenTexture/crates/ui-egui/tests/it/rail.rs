@@ -3,9 +3,9 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::ViewLayout;
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION, click_at};
 
@@ -27,16 +27,16 @@ const FRAMES_PER_DRAG_EVENT: usize = 2;
 const SHADER_SETTING: &str = "Index of refraction";
 const DISPLAY_SETTING: &str = "Environment Opacity";
 
-fn app() -> Harness<'static, TextureCraftApp> {
+fn app() -> Harness<'static, GenTextureApp> {
     app_of_size(WINDOW_SIZE)
 }
 
-fn app_of_size(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn app_of_size(size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -46,7 +46,7 @@ fn app_of_size(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
 }
 
 /// The rail icon of the panel named `name`, if the rail shows one
-fn rail_icon<'h>(harness: &'h Harness<'_, TextureCraftApp>, name: &str) -> Option<egui_kittest::Node<'h>> {
+fn rail_icon<'h>(harness: &'h Harness<'_, GenTextureApp>, name: &str) -> Option<egui_kittest::Node<'h>> {
     // A rail icon's label is its tooltip, which adds the shortcut when the panel has one
     let is_panel = |label: &str| label == name || label.starts_with(&format!("{name} ("));
     harness
@@ -54,13 +54,13 @@ fn rail_icon<'h>(harness: &'h Harness<'_, TextureCraftApp>, name: &str) -> Optio
         .find(|button| button.rect().min.x >= RAIL_LEFT_EDGE && button.accesskit_node().label().is_some_and(|label| is_panel(&label)))
 }
 
-fn click_rail(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn click_rail(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     let at = rail_icon(harness, name).expect("the panel's icon on the rail").rect().center();
     click_at(harness, at);
 }
 
 /// Drag with the primary button from `from` to `to` in a few moves
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(FRAMES_PER_DRAG_EVENT);
     harness.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -76,7 +76,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
 }
 
 /// The popup's Close button, left of the rail (the window's own Close sits above the rail)
-fn popup_close_button(harness: &Harness<'_, TextureCraftApp>) -> Option<egui::Rect> {
+fn popup_close_button(harness: &Harness<'_, GenTextureApp>) -> Option<egui::Rect> {
     let labelled = |label: &'static str| {
         harness
             .query_all(by().role(Role::Button))
@@ -89,7 +89,7 @@ fn popup_close_button(harness: &Harness<'_, TextureCraftApp>) -> Option<egui::Re
 }
 
 /// The title of the popup open on the panel named `name`: that name in capitals, level with the popup's Close button
-fn open_popup_title(harness: &Harness<'_, TextureCraftApp>, name: &str) -> Option<egui::Rect> {
+fn open_popup_title(harness: &Harness<'_, GenTextureApp>, name: &str) -> Option<egui::Rect> {
     let close = popup_close_button(harness)?;
     harness
         .get_all_by_label(&name.to_uppercase())
@@ -97,15 +97,15 @@ fn open_popup_title(harness: &Harness<'_, TextureCraftApp>, name: &str) -> Optio
         .find(|title| title.right() < close.left() && (close.top()..=close.bottom()).contains(&title.center().y))
 }
 
-fn popup_title(harness: &Harness<'_, TextureCraftApp>, name: &str) -> egui::Rect {
+fn popup_title(harness: &Harness<'_, GenTextureApp>, name: &str) -> egui::Rect {
     open_popup_title(harness, name).expect("the popup's title")
 }
 
-fn popup_shows(harness: &Harness<'_, TextureCraftApp>, name: &str) -> bool {
+fn popup_shows(harness: &Harness<'_, GenTextureApp>, name: &str) -> bool {
     open_popup_title(harness, name).is_some()
 }
 
-fn popup_closed(harness: &Harness<'_, TextureCraftApp>) -> bool {
+fn popup_closed(harness: &Harness<'_, GenTextureApp>) -> bool {
     popup_close_button(harness).is_none()
 }
 
@@ -218,7 +218,7 @@ fn window_views_open_the_rail_panels_popup() {
     let mut harness = app();
 
     let ctx = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &ctx, "ui.view.shader");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &ctx, "ui.view.shader");
     harness.run_steps(SETTLE_FRAMES);
 
     assert!(popup_shows(&harness, "Shader Settings"));
@@ -312,7 +312,7 @@ fn escape_closes_a_dropdown_before_its_rail_popup() {
 fn dismissing_a_rail_popup_does_not_paint_the_viewport() {
     for layout in [ViewLayout::Only3D, ViewLayout::Only2D] {
         let mut harness = app();
-        texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+        gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
         harness.state_mut().ui.layout = layout;
         harness.run_steps(SETTLE_FRAMES);
         click_rail(&mut harness, "Log");
@@ -340,7 +340,7 @@ fn dismissing_a_rail_popup_does_not_paint_the_viewport() {
 #[test]
 fn opening_a_rail_popup_during_a_stroke_still_finishes_the_stroke() {
     let mut harness = app();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(SETTLE_FRAMES);
     let center = harness.state().viewport_rect.center();
@@ -352,7 +352,7 @@ fn opening_a_rail_popup_during_a_stroke_still_finishes_the_stroke() {
     assert!(harness.state().session.stroke_active());
 
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.log");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.log");
     harness.run_steps(SETTLE_FRAMES);
     harness.drop_at(center + egui::vec2(30.0, 0.0));
     harness.run_steps(SETTLE_FRAMES);
@@ -365,7 +365,7 @@ fn opening_a_rail_popup_during_a_stroke_still_finishes_the_stroke() {
 #[test]
 fn escape_cancels_a_stroke_with_a_hidden_rail_popup() {
     let mut harness = app();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(SETTLE_FRAMES);
     click_rail(&mut harness, "Log");
@@ -394,15 +394,15 @@ fn escape_cancels_a_stroke_with_a_hidden_rail_popup() {
 fn escape_cancels_a_path_with_a_hidden_rail_popup() {
     for stored_path in [false, true] {
         let mut harness = app();
-        texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
-        let path = texturecraft_engine::execute(
+        gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+        let path = gentexture_engine::execute(
             &mut harness.state_mut().session,
             "tool.path",
             &serde_json::json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]], "commit": stored_path}),
         )
         .unwrap();
         if stored_path {
-            texturecraft_engine::execute(
+            gentexture_engine::execute(
                 &mut harness.state_mut().session,
                 "path.edit",
                 &serde_json::json!({"effect": path["committed"]["effect"], "index": 0}),

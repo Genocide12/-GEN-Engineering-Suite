@@ -71,7 +71,7 @@ impl AgentAdapter for Copilot {
     }
 
     fn check_tool_server(&self, stop: &CancelToken) -> Result<(), ToolError> {
-        cli_can_start(craft_anything_platform::self_cli_path().as_deref(), stop)
+        cli_can_start(genanything_platform::self_cli_path().as_deref(), stop)
     }
 
     fn acp_options(&self, options: &BackendOptions, access: Access) -> Vec<String> {
@@ -155,7 +155,7 @@ fn catalogue(metadata: &super::super::acp::ModelMetadata, options: &BackendOptio
 /// the same catalogues as the MCP server so new built-ins aren't lost to a handwritten list.
 /// Runtime plugin tools stay out until their exposure has its own restriction test.
 fn mcp_tools() -> String {
-    let specs = craft_anything_engine::tools::all().into_iter().chain(crate::tools());
+    let specs = genanything_engine::tools::all().into_iter().chain(crate::tools());
     let mut names: Vec<String> = specs.map(|spec| format!("{MCP_NAME}-{}", spec.id)).collect();
     names.extend(["list_toolsets", "enable_toolset"].map(|name| format!("{MCP_NAME}-{name}")));
     names.sort();
@@ -231,10 +231,10 @@ mod tests {
         for access in [Access::Analyse, Access::Build, Access::CleanRoomBuild] {
             let args = Copilot.acp_options(&BackendOptions::default(), access);
             let tools = args.iter().find_map(|arg| arg.strip_prefix("--available-tools=")).unwrap();
-            assert!(tools.split(',').all(|tool| tool.starts_with("craft-anything-")));
-            assert!(tools.split(',').any(|tool| tool == "craft-anything-build_file_write"));
-            assert!(tools.split(',').any(|tool| tool == "craft-anything-enable_toolset"));
-            assert!(args.contains(&"--allow-tool=craft-anything".to_string()));
+            assert!(tools.split(',').all(|tool| tool.starts_with("genanything-")));
+            assert!(tools.split(',').any(|tool| tool == "genanything-build_file_write"));
+            assert!(tools.split(',').any(|tool| tool == "genanything-enable_toolset"));
+            assert!(args.contains(&"--allow-tool=genanything".to_string()));
             assert!(args.contains(&"--no-custom-instructions".to_string()));
         }
     }

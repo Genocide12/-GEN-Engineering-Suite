@@ -2,7 +2,7 @@ import { GenerationProvider } from "@storyteller/api-enums";
 import { ImageModel } from "./ImageModel.js";
 
 /** Capabilities of the user's own Midjourney session, independent of the
- * ArtCraft backend's capabilities for the same models. */
+ * GenArt backend's capabilities for the same models. */
 export function imageModelForProvider(
   model: ImageModel | undefined,
   provider: GenerationProvider | undefined,

@@ -24,7 +24,7 @@ Use the PR head being reviewed and record its commit, active backend, adapter, d
 | Material and mask recovery | Run the renderer regressions below and identify the adapter they used. They inject an allocation failure, recover the material and mask over several updates, compare both outputs with uninterrupted draws, and check how a second failure is reported. Record GPU recovery, a visible fallback or an error for each preview. |
 
 ```sh
-cargo test --release --locked -p texturecraft-render --lib viewport_composite_tests -- --test-threads=1 --nocapture
+cargo test --release --locked -p gentexture-render --lib viewport_composite_tests -- --test-threads=1 --nocapture
 ```
 
 Set `WGPU_BACKEND` to `dx12` on Windows or `metal` on macOS when running the regressions. The tests print the adapter name, the updates when each material completed, and the recovered upload sizes. Record a skipped GPU assertion as unverified. [Regression fixtures](../../crates/render/src/renderer/viewport_composite_tests.rs)

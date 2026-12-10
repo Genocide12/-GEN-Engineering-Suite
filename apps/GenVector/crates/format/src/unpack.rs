@@ -18,7 +18,7 @@ const CHUNK: u64 = 64 << 10;
 const RESERVE_MAX: usize = 64 << 20;
 
 fn damaged(e: impl std::fmt::Display) -> FormatError {
-    FormatError::NotVectorcraft(format!("damaged compressed data: {e}"))
+    FormatError::NotGenVector(format!("damaged compressed data: {e}"))
 }
 
 /// An entry's bytes (`None`: the data ends before it), shared by the entries naming them.
@@ -406,7 +406,7 @@ mod tests {
     fn a_documents_json_is_capped() {
         // The cap itself: a quarter of the address space on wasm32, 1 GiB elsewhere.
         assert_eq!(MAX_JSON, if cfg!(target_arch = "wasm32") { 256 << 20 } else { 1 << 30 });
-        let mut json = br#"{"format":"vectorcraft","pad":""#.to_vec();
+        let mut json = br#"{"format":"genvector","pad":""#.to_vec();
         json.extend(std::iter::repeat_n(b'x', 4096));
         json.extend(br#""}"#);
         let gz = gzip(&json);

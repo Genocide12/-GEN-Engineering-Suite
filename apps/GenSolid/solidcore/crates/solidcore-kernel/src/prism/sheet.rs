@@ -2,7 +2,7 @@
 //! for the faces a sheet is built from. The planar booleans of `solidcore-ops` are a recipe over
 //! these and the kernel's 2D boolean.
 //!
-//! Not upstream: SolidCraft's planar regions (`prism.rs`, `sheets`), the geometric steps moved
+//! Not upstream: GenSolid's planar regions (`prism.rs`, `sheets`), the geometric steps moved
 //! into the kernel (docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion.
@@ -366,7 +366,7 @@ fn short_seg(s: &Seg2, near: f64) -> bool {
 /// is a curve (whose ends its curve fixes) and onto the vertex where both are lines. A boolean
 /// that merges a vertex with a corner a hair away keeps each edge's curve and moves the vertex,
 /// so the curves of two edges that share it end up to the edges' tolerance apart; read as they
-/// are, the loop is no longer closed at a finer tolerance (SolidCraft #23209). `tols` holds the
+/// are, the loop is no longer closed at a finer tolerance (GenSolid #23209). `tols` holds the
 /// tolerance each piece was read at (its edge's): a line end moves by no more than its own
 /// tolerance, so a line stays within it of its curve. A join that would move a line further (a
 /// line welded to a curve read at a looser tolerance) stays as read, and so do lines that would

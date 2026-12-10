@@ -1,4 +1,4 @@
-//! Regression tests for SolidCraft #13685: a rounded offset caps a convex edge with the tube
+//! Regression tests for GenSolid #13685: a rounded offset caps a convex edge with the tube
 //! of radius `d` about it, `c + d u` for `u` on the arc between the two faces' normals turned
 //! to the offset's side, and that tube folds over itself where `d (u . k) >= 1`, `k` the
 //! edge's curvature vector. Built anyway, the fold leaves an unsound body that the offset

@@ -4,13 +4,13 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{EffectKind, GeneratorKind, LayerId};
-use texturecraft_engine::{StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{EffectKind, GeneratorKind, LayerId};
+use gentexture_engine::{StackTarget, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 /// The app with a Dirt generator in a fill layer's black mask, selected so Properties shows its slot
-fn app_with_dirt() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app_with_dirt() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "mask.add.black", &Value::Null).unwrap();
     let effect = execute(&mut session, "effect.add.generator", &json!({"generator": "Dirt"})).unwrap();
@@ -20,14 +20,14 @@ fn app_with_dirt() -> (Harness<'static, TextureCraftApp>, LayerId) {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(4);
     (harness, effect)
 }
 
 /// The kind of generator effect `effect` now
-fn kind(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Option<GeneratorKind> {
+fn kind(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Option<GeneratorKind> {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Generator(generator) => Some(generator.kind),
         _ => None,
@@ -35,7 +35,7 @@ fn kind(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Option<Gener
 }
 
 /// Clicks the Dirt slot, which opens its picker
-fn open_picker(harness: &mut Harness<'_, TextureCraftApp>) {
+fn open_picker(harness: &mut Harness<'_, GenTextureApp>) {
     harness.get_by_role_and_label(Role::ComboBox, "Dirt").click();
     harness.run_steps(3);
     assert!(egui::Popup::is_any_open(&harness.ctx), "clicking the slot opens the picker");
@@ -89,7 +89,7 @@ fn the_picker_leaves_thin_areas_out() {
 fn generator_picker_snapshots() {
     let output = std::path::PathBuf::from(std::env::var_os("TC_UI_SNAPSHOTS").expect("set TC_UI_SNAPSHOTS"));
     std::fs::create_dir_all(&output).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "mask.add.black", &Value::Null).unwrap();
     let effect = execute(&mut session, "effect.add.generator", &json!({"generator": "EdgeWear"})).unwrap();
@@ -98,8 +98,8 @@ fn generator_picker_snapshots() {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(20);
     harness.get_by_role_and_label(Role::ComboBox, "Worn Metal Edges").click();
 
@@ -109,7 +109,7 @@ fn generator_picker_snapshots() {
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
     for (brightness, name) in
-        [(texturecraft_ui_egui::theme::Brightness::MediumDark, "generator-picker"), (texturecraft_ui_egui::theme::Brightness::Light, "generator-picker-light")]
+        [(gentexture_ui_egui::theme::Brightness::MediumDark, "generator-picker"), (gentexture_ui_egui::theme::Brightness::Light, "generator-picker-light")]
     {
         harness.state_mut().ui.prefs.brightness = brightness;
         harness.run_steps(3);

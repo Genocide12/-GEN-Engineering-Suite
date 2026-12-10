@@ -8,11 +8,11 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::Answer;
+use gentexture_engine::core::{Channel, EffectKind, LayerId, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, StackTarget};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::Answer;
 
 use super::layers_panel::click_selected_content_thumbnail;
 
@@ -23,11 +23,11 @@ fn id(v: &Value, key: &str) -> u64 {
     v[key].as_u64().unwrap()
 }
 
-fn harness_for(session: Session) -> Harness<'static, TextureCraftApp> {
+fn harness_for(session: Session) -> Harness<'static, GenTextureApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // English, so a first-run locale does not change the queried labels
     h.state_mut().ui.prefs.language = "en".into();
@@ -37,22 +37,22 @@ fn harness_for(session: Session) -> Harness<'static, TextureCraftApp> {
 
 /// A path in a new temporary folder, named after the test.
 fn temp_file(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("texturecraft-rename-anchor-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-rename-anchor-{test}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir.join("project.tcraft")
 }
 
-fn save_to(h: &mut Harness<'_, TextureCraftApp>, file: &Path) {
+fn save_to(h: &mut Harness<'_, GenTextureApp>, file: &Path) {
     let path = file.to_path_buf();
     h.state_mut().file_dialogs.set_override(Some(Box::new(move |_| Answer::Paths(vec![path.clone()]))));
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.saveAs");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.saveAs");
 
     // Wait for the app to collect the worker result
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     h.step();
     let target = file.display().to_string();
-    while !(file.exists() && h.state().session.path.as_deref() == Some(target.as_str()) && texturecraft_ui_egui::menus::enabled(h.state(), "file.saveAs")) {
+    while !(file.exists() && h.state().session.path.as_deref() == Some(target.as_str()) && gentexture_ui_egui::menus::enabled(h.state(), "file.saveAs")) {
         if let Some(toast) = h.state().toasts.iter().find(|toast| toast.error) {
             panic!("the save failed: {}", toast.text);
         }
@@ -66,35 +66,35 @@ fn save_to(h: &mut Harness<'_, TextureCraftApp>, file: &Path) {
     assert!(!h.state().session.modified, "the project counts as saved");
 }
 
-fn reopen(h: &mut Harness<'_, TextureCraftApp>, file: &Path) {
+fn reopen(h: &mut Harness<'_, GenTextureApp>, file: &Path) {
     let path = file.to_path_buf();
     h.state_mut().file_dialogs.set_override(Some(Box::new(move |_| Answer::Paths(vec![path.clone()]))));
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.open");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.open");
     h.run_steps(3);
     assert_eq!(h.state().session.path.as_deref(), Some(file.display().to_string().as_str()), "the saved project is open");
 }
 
-fn effect_name(h: &Harness<'_, TextureCraftApp>, effect: u64) -> String {
+fn effect_name(h: &Harness<'_, GenTextureApp>, effect: u64) -> String {
     h.state().session.doc.project.effect(LayerId(effect)).unwrap().1.name.clone()
 }
 
 /// A fill layer with one effect named "Effect A", selected, in the running interface.
-fn effect_harness() -> (Harness<'static, TextureCraftApp>, u64) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    let layer = id(&texturecraft_engine::execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer");
+fn effect_harness() -> (Harness<'static, GenTextureApp>, u64) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
+    let layer = id(&gentexture_engine::execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer");
     let effect = id(
-        &texturecraft_engine::execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap(),
+        &gentexture_engine::execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap(),
         "effect",
     );
-    texturecraft_engine::execute(&mut session, "layer.select", &json!({"layer": layer})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.select", &json!({"layer": layer})).unwrap();
     let mut h = harness_for(session);
     click_selected_content_thumbnail(&mut h);
     (h, effect)
 }
 
 /// Choose Rename effect from the row's context menu and type `text` over the old name.
-fn rename_from_the_menu(h: &mut Harness<'_, TextureCraftApp>, old: &str, text: &str) {
+fn rename_from_the_menu(h: &mut Harness<'_, GenTextureApp>, old: &str, text: &str) {
     h.get_by_label(old).click_secondary();
     h.run_steps(2);
     h.get_by_label("Rename effect").click();
@@ -211,17 +211,17 @@ fn close(a: [f32; 3], b: [f32; 3]) -> bool {
 
 /// A black layer "Low" whose mask is a 0.4 fill: it shows at 0.5 * 0.6 over the default base color.
 fn low_layer(s: &mut Session) -> u64 {
-    let low = id(&texturecraft_engine::execute(s, "layer.add.fill", &json!({"color": BLACK})).unwrap(), "layer");
-    texturecraft_engine::execute(s, "layer.rename", &json!({"layer": low, "name": "Low"})).unwrap();
-    texturecraft_engine::execute(s, "mask.add.black", &Value::Null).unwrap();
-    texturecraft_engine::execute(s, "effect.add.fill", &json!({"value": 0.4})).unwrap();
+    let low = id(&gentexture_engine::execute(s, "layer.add.fill", &json!({"color": BLACK})).unwrap(), "layer");
+    gentexture_engine::execute(s, "layer.rename", &json!({"layer": low, "name": "Low"})).unwrap();
+    gentexture_engine::execute(s, "mask.add.black", &Value::Null).unwrap();
+    gentexture_engine::execute(s, "effect.add.fill", &json!({"value": 0.4})).unwrap();
     low
 }
 
 /// A white layer with a black mask, selected on its mask.
 fn high_layer(s: &mut Session) -> u64 {
-    let high = id(&texturecraft_engine::execute(s, "layer.add.fill", &json!({"color": WHITE})).unwrap(), "layer");
-    texturecraft_engine::execute(s, "mask.add.black", &Value::Null).unwrap();
+    let high = id(&gentexture_engine::execute(s, "layer.add.fill", &json!({"color": WHITE})).unwrap(), "layer");
+    gentexture_engine::execute(s, "mask.add.black", &Value::Null).unwrap();
     high
 }
 
@@ -230,7 +230,7 @@ fn sphere_session() -> Session {
 }
 
 /// Opens the Layers toolbar's Add effect menu and clicks its item `item` (the one nearest the menu's button)
-fn add_effect(h: &mut Harness<'_, TextureCraftApp>, item: &str) {
+fn add_effect(h: &mut Harness<'_, GenTextureApp>, item: &str) {
     let menu = h.get_by_role_and_label(Role::Button, "Add effect").rect();
     h.get_by_role_and_label(Role::Button, "Add effect").click();
     h.run_steps(3);
@@ -239,12 +239,12 @@ fn add_effect(h: &mut Harness<'_, TextureCraftApp>, item: &str) {
     crate::filter_support::click_at(h, row.center());
 }
 
-fn mask_anchor_of(h: &Harness<'_, TextureCraftApp>, layer: u64) -> Option<u64> {
+fn mask_anchor_of(h: &Harness<'_, GenTextureApp>, layer: u64) -> Option<u64> {
     let layer = h.state().session.doc.project.layer(LayerId(layer)).unwrap();
     layer.mask.iter().flat_map(|m| m.effects.iter()).find(|e| matches!(e.kind, EffectKind::Anchor)).map(|e| e.id.0)
 }
 
-fn reader_source(h: &Harness<'_, TextureCraftApp>, reader: u64) -> Source {
+fn reader_source(h: &Harness<'_, GenTextureApp>, reader: u64) -> Source {
     let layer = h.state().session.doc.project.layer(LayerId(reader)).unwrap();
     let effect = layer.mask.as_ref().unwrap().effects.iter().find(|e| matches!(e.kind, EffectKind::Fill { .. })).expect("the mask has a fill");
     let EffectKind::Fill { source, .. } = &effect.kind else { unreachable!() };
@@ -295,9 +295,9 @@ fn a_fill_on_a_higher_layer_reads_a_mask_anchor_added_in_the_interface() {
     // The engine alone gives the same result for the same stack
     let mut reference = sphere_session();
     low_layer(&mut reference);
-    let ref_anchor = id(&texturecraft_engine::execute(&mut reference, "effect.add.anchor", &json!({"target": "mask"})).unwrap(), "effect");
+    let ref_anchor = id(&gentexture_engine::execute(&mut reference, "effect.add.anchor", &json!({"target": "mask"})).unwrap(), "effect");
     high_layer(&mut reference);
-    texturecraft_engine::execute(&mut reference, "effect.add.fill", &json!({"anchor": ref_anchor})).unwrap();
+    gentexture_engine::execute(&mut reference, "effect.add.fill", &json!({"anchor": ref_anchor})).unwrap();
 
     assert!(close(base_color(&mut h.state_mut().session), base_color(&mut reference)));
 

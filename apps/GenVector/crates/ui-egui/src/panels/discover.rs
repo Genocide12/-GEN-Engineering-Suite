@@ -15,7 +15,7 @@ use egui::Ui;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::{VectorcraftApp, menus};
+use crate::{GenVectorApp, menus};
 
 pub const ID: &str = "discover";
 const MAX_QUERY: usize = 1024;
@@ -51,7 +51,7 @@ pub struct View {
 }
 
 /// The text of a tool's shortcut in the window's keymap, empty when it has none.
-fn tool_shortcut(app: &VectorcraftApp, id: &str) -> String {
+fn tool_shortcut(app: &GenVectorApp, id: &str) -> String {
     tool_shortcut_in(&menus::command_shortcuts(app), id)
 }
 
@@ -65,7 +65,7 @@ fn tool_shortcut_in(chord: &dyn Fn(&craft::keymap::CommandRef) -> Option<craft::
 /// result. A command result takes its menu item's current label and place (Show Grid becomes Hide
 /// Grid), and leaves the results when no menu lists it any more, such as a recent file that was
 /// removed.
-fn refresh(app: &mut VectorcraftApp) {
+fn refresh(app: &mut GenVectorApp) {
     let stamp = menus::model::state_key(app, None);
     if app.ui.discover.current_for == Some(stamp) {
         return;
@@ -112,10 +112,10 @@ fn refresh(app: &mut VectorcraftApp) {
 }
 
 /// The tools, each with the entry the search ranks it by.
-fn tool_hits(app: &VectorcraftApp) -> Vec<(HelpEntry, Hit)> {
+fn tool_hits(app: &GenVectorApp) -> Vec<(HelpEntry, Hit)> {
     let lang = crate::i18n::current();
     let chord = menus::command_shortcuts(app);
-    vectorcraft_tools::catalog::all_tools()
+    genvector_tools::catalog::all_tools()
         .map(|tool| {
             let label: String = crate::i18n::tr(lang, tool.label).into();
             let entry = HelpEntry::new(CommandRef::with_params("learn.locateTool", json!({"tool": tool.id})), label.clone())
@@ -137,12 +137,12 @@ fn tool_hits(app: &VectorcraftApp) -> Vec<(HelpEntry, Hit)> {
 }
 
 /// The menu commands, each with the entry the search ranks it by.
-fn command_hits(app: &VectorcraftApp) -> Vec<(HelpEntry, Hit)> {
+fn command_hits(app: &GenVectorApp) -> Vec<(HelpEntry, Hit)> {
     let mut hits = Vec::new();
     for entry in menus::menu_entries(app) {
         let Some(id) = entry.command else { continue };
-        // The menu bar in the window has no VectorCraft menu; only the native macOS bar shows it.
-        if !cfg!(target_os = "macos") && entry.path.first().is_some_and(|title| title == "VectorCraft") {
+        // The menu bar in the window has no GenVector menu; only the native macOS bar shows it.
+        if !cfg!(target_os = "macos") && entry.path.first().is_some_and(|title| title == "GenVector") {
             continue;
         }
         let label = menus::shown_label(app, &id, &entry.params, &entry.label);
@@ -189,7 +189,7 @@ fn tutorial_hits() -> Vec<(HelpEntry, Hit)> {
     hits
 }
 
-fn search(app: &VectorcraftApp, query: &str) -> Vec<Hit> {
+fn search(app: &GenVectorApp, query: &str) -> Vec<Hit> {
     let query = query.trim();
     if query.is_empty() {
         return Vec::new();
@@ -207,23 +207,23 @@ fn search(app: &VectorcraftApp, query: &str) -> Vec<Hit> {
     hits
 }
 
-fn results(app: &VectorcraftApp) -> Value {
+fn results(app: &GenVectorApp) -> Value {
     json!({"query": app.ui.discover.query, "results": app.ui.discover.results, "selected": app.ui.discover.selected})
 }
 
-fn set_query(app: &mut VectorcraftApp, query: &str) {
+fn set_query(app: &mut GenVectorApp, query: &str) {
     app.ui.discover.current_for = Some(menus::model::state_key(app, None));
     app.ui.discover.results = search(app, query);
     app.ui.discover.query = query.into();
     app.ui.discover.selected = None;
 }
 
-pub(crate) fn command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn command(app: &mut GenVectorApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let spec = menus::UI_COMMANDS.iter().find(|spec| spec.0 == id && id.starts_with("help.discover"))?;
     if !(p.is_object() || p.is_null()) {
         return Some(Err("`params` must be an object".into()));
     }
-    if let Err(e) = vectorcraft_engine::cmd::params::check_keys(id, spec.3, p) {
+    if let Err(e) = genvector_engine::cmd::params::check_keys(id, spec.3, p) {
         return Some(Err(e.to_string()));
     }
     refresh(app);
@@ -332,7 +332,7 @@ fn shortcut_kbd(shortcut: &str) -> Kbd {
     Chord::parse(shortcut).map_or_else(|_| Kbd::new(shortcut.to_owned()), Kbd::chord)
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     refresh(app);
     let mut query = app.ui.discover.query.clone();
     let field = TextField::search(tl!("Search").to_string(), Bind::bound(&mut query)).limit(MAX_QUERY).show(ui);
@@ -430,7 +430,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// A `learn.locateTool` reply that could not mark its tool (`location: "unavailable"`) shows its
 /// `reason` in the status bar.
-fn status_reason(app: &mut VectorcraftApp, located: &Value) {
+fn status_reason(app: &mut GenVectorApp, located: &Value) {
     if let Some(reason) = located.get("reason").and_then(Value::as_str) {
         app.status(reason);
     }

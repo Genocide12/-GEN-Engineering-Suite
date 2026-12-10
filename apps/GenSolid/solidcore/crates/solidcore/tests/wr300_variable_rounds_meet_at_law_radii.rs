@@ -315,7 +315,7 @@ fn the_sm_api_case_meets_at_the_laws_closed_forms_on_the_default_kernel() {
 /// A 60 x 40 x 20 box (turned 180 degrees about z onto itself when `turned`), its vertical
 /// edge x = 60, y = 40 rounded 5, then its top back edge (0, 40, 20) - (55, 40, 20) rounded
 /// with the linear law `r0` to `r1` along the edge from its start vertex, ending at the
-/// corner round's arc (SolidCraft ladder 07-fillets/012). The result's volume and whether it
+/// corner round's arc (GenSolid ladder 07-fillets/012). The result's volume and whether it
 /// is a manifold solid, or the executive's error code.
 fn round_into_a_rounded_corner(r0: f64, r1: f64, turned: bool) -> Result<(f64, bool), i32> {
     use solidcore::topology::brep::p2::is_manifold_solid;

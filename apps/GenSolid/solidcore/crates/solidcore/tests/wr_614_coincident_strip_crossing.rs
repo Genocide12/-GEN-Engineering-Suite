@@ -624,7 +624,7 @@ fn wr_614_diverging_same_side_boxes_keep_crossing() {
     );
 }
 
-/// tangency-labs/solidcraft#18166: the join of a body with a cone face B and a kept piece
+/// tangency-labs/gensolid#18166: the join of a body with a cone face B and a kept piece
 /// whose rolling-ball blend A leaves B tangentially along its edge E (E's other face lies
 /// on B). A and B are intersected along a curve that runs inside the tolerance band from
 /// E's end X to A's boundary edge N, 3.46e-3 from E's other end V, and the merge failed

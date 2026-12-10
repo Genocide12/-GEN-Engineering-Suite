@@ -10,7 +10,7 @@
 use crate::BackingTooltipExt as _;
 use crate::type_face::RichTextExt as _;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Stroke, pos2, vec2};
-use solidcraft_theme::{TabAccent, Tokens};
+use gensolid_theme::{TabAccent, Tokens};
 
 /// How a panel is drawn on a toolbar that may be too narrow for every button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -243,7 +243,7 @@ pub fn button_lines(painter: &egui::Painter, label: &str, width: f32) -> Vec<Str
     let mut lines = label_lines(painter, label, width);
     // Right-to-left labels come in display order (see `bidi`): a line reads from its right end,
     // so a shortened line loses characters on the left, where the ellipsis then goes.
-    let rtl = solidcraft_ui_text::bidi::has_rtl(label);
+    let rtl = gensolid_ui_text::bidi::has_rtl(label);
     for line in &mut lines {
         if label_width(painter, line) > width {
             while !line.is_empty() {
@@ -266,9 +266,9 @@ pub fn button_lines(painter: &egui::Painter, label: &str, width: f32) -> Vec<Str
 pub fn label_width(painter: &egui::Painter, text: &str) -> f32 {
     let mut job = egui::text::LayoutJob::simple(
         text.to_owned(),
-        FontId::proportional(solidcraft_theme::Tokens::get().font_body),
+        FontId::proportional(gensolid_theme::Tokens::get().font_body),
         // Measured only: the colour plays no part in the width.
-        solidcraft_theme::Tokens::get().text,
+        gensolid_theme::Tokens::get().text,
         f32::INFINITY,
     );
     job.halign = egui::Align::Center;
@@ -330,7 +330,7 @@ pub fn label_lines(painter: &egui::Painter, label: &str, width: f32) -> Vec<Stri
     let measure = |text: &str| label_width(painter, text);
     let normalized = label.split_whitespace().collect::<Vec<_>>().join(" ");
     let label = normalized.as_str();
-    if solidcraft_ui_text::bidi::has_rtl(label) {
+    if gensolid_ui_text::bidi::has_rtl(label) {
         // Display-order right-to-left text reads from its end: the first line takes the words
         // at the end of the string, the second line the words before them.
         let breaks = label.char_indices().filter(|(_, c)| c.is_whitespace() || *c == '/').map(|(at, c)| at + c.len_utf8());
@@ -379,7 +379,7 @@ pub fn button_galley(painter: &egui::Painter, label: &str, width: f32, color: Co
 pub fn button_galley_weight(painter: &egui::Painter, label: &str, width: f32, color: Color32, selected: bool) -> std::sync::Arc<egui::Galley> {
     let lines = button_lines(painter, label, width);
     // Explicit newlines only: egui must never split an oversized word.
-    let size = solidcraft_theme::Tokens::get().font_body;
+    let size = gensolid_theme::Tokens::get().font_body;
     let mut job = egui::text::LayoutJob::simple(
         lines.join("\n"),
         if selected { crate::type_face::semibold(size) } else { FontId::proportional(size) },
@@ -645,7 +645,7 @@ pub fn galley_at(ui: &egui::Ui, at: Pos2, galley: std::sync::Arc<egui::Galley>, 
 
 /// The colour a command's icon means, for a pressed gallery cell on the default accent.
 fn icon_accent(icon: &str) -> Color32 {
-    crate::icons::primary(icon, solidcraft_theme::is_dark(), solidcraft_theme::vision())
+    crate::icons::primary(icon, gensolid_theme::is_dark(), gensolid_theme::vision())
 }
 
 fn handle(prefix: &str, key: &str) -> String {
@@ -694,9 +694,9 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
     let mut plans = fit(sizes.get(..normal).unwrap_or_default(), right - 4.0 - px - exit_width - exit_gap);
     let exit_right = plans.iter().any(|p| p.fit == Fit::More);
     plans.extend(exit_plan);
-    solidcraft_ui_registry::publish_count(h.collapsed_count, plans.iter().filter(|p| p.fit == Fit::Collapsed).count() as f64);
-    solidcraft_ui_registry::publish_count(h.more_count, plans.iter().filter(|p| p.fit == Fit::More).count() as f64);
-    solidcraft_ui_registry::publish_count(
+    gensolid_ui_registry::publish_count(h.collapsed_count, plans.iter().filter(|p| p.fit == Fit::Collapsed).count() as f64);
+    gensolid_ui_registry::publish_count(h.more_count, plans.iter().filter(|p| p.fit == Fit::More).count() as f64);
+    gensolid_ui_registry::publish_count(
         h.trimmed_count,
         plans.iter().zip(&sizes).filter(|(p, s)| p.fit == Fit::Buttons && p.shown < s.buttons.len()).count() as f64,
     );
@@ -744,7 +744,7 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
         if collapsed {
             // One button: the group's icon over a caret; it opens the group's menu.
             let br = Rect::from_center_size(free.center(), vec2((width - 8.0).max(0.0), button_height));
-            solidcraft_ui_registry::publish_handle(&handle(h.collapsed, group.key), br.center());
+            gensolid_ui_registry::publish_handle(&handle(h.collapsed, group.key), br.center());
             if fresp.hovered() && group.enabled {
                 painter.rect_filled(br, t.radius_sm, t.hover);
             }
@@ -782,11 +782,11 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
             };
             let resp = ui.interact(br, ui.scope_id().with(("cmd", b.id)), Sense::click_and_drag());
             for prefix in h.button {
-                solidcraft_ui_registry::publish_handle(&handle(prefix, b.id), br.center());
+                gensolid_ui_registry::publish_handle(&handle(prefix, b.id), br.center());
             }
-            solidcraft_ui_registry::publish_rect(&handle(h.button_rect, b.id), whole);
+            gensolid_ui_registry::publish_rect(&handle(h.button_rect, b.id), whole);
             if b.run != b.id {
-                solidcraft_ui_registry::publish_handle(&handle(h.button_rect, b.run), br.center());
+                gensolid_ui_registry::publish_handle(&handle(h.button_rect, b.run), br.center());
             }
             if resp.secondary_clicked() {
                 out.actions.push(Action::Menu { id: b.id.to_string(), at: resp.interact_pointer_pos().unwrap_or(br.left_bottom()) });
@@ -807,7 +807,7 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
             }
             if let Some(r) = row.reveal.filter(|r| r.id == b.id || r.id == b.run || (b.split.is_some() && b.covers.contains(&r.id))) {
                 paint_reveal(&painter, whole, &accent, r.strength, true);
-                solidcraft_ui_registry::publish_rect(h.reveal, whole);
+                gensolid_ui_registry::publish_rect(h.reveal, whole);
             }
             let side = button_icon_side(labels);
             let icon_rect =
@@ -838,7 +838,7 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
                     Rect::from_min_max(pos2(br.right() + 1.0, whole.top()), whole.right_bottom())
                 };
                 let arrow = ui.interact(ar, split_id, Sense::click());
-                solidcraft_ui_registry::publish_handle(&handle(h.split, s.key), ar.center());
+                gensolid_ui_registry::publish_handle(&handle(h.split, s.key), ar.center());
                 let ar_active = arrow.is_pointer_button_down_on() || split_open;
                 if ar_active {
                     painter.rect(ar, ar_radius, accent.soft, Stroke::new(1.0, accent.color), egui::StrokeKind::Inside);
@@ -901,12 +901,12 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
                 painter.rect(cell, t.radius_sm, fill, Stroke::new(1.0, stroke), egui::StrokeKind::Inside);
                 if let Some(r) = row.reveal.filter(|r| r.id == c.id) {
                     paint_reveal(&painter, cell, &accent, r.strength, true);
-                    solidcraft_ui_registry::publish_rect(h.reveal, cell);
+                    gensolid_ui_registry::publish_rect(h.reveal, cell);
                 }
                 crate::tint::button(&painter, cell, t.radius_sm, fill, c.enabled);
                 crate::tint::icon(&painter, Rect::from_center_size(cell.center(), vec2(15.0, 15.0)), c.icon, if c.enabled { 1.0 } else { 0.35 });
                 for prefix in h.cell {
-                    solidcraft_ui_registry::publish_target(&handle(prefix, c.id), cell);
+                    gensolid_ui_registry::publish_target(&handle(prefix, c.id), cell);
                 }
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, c.enabled, c.name));
                 if resp.secondary_clicked() {
@@ -927,8 +927,8 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
             vec2((width - 2.0 * CARD_INSET).max(0.0), section_height(row.small_icons)),
         );
         let lresp = ui.interact(lr, ui.scope_id().with(("panel", group.key)), Sense::click());
-        solidcraft_ui_registry::publish_handle(&handle(h.section, group.key), lr.center());
-        solidcraft_ui_registry::publish_target(&handle(h.section_target, group.key), lr);
+        gensolid_ui_registry::publish_handle(&handle(h.section, group.key), lr.center());
+        gensolid_ui_registry::publish_target(&handle(h.section_target, group.key), lr);
         // The commands this group has only in its menu (not drawn as a button or cell).
         let drawn_ids: Vec<&str> = group
             .buttons
@@ -944,13 +944,13 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
         if hidden_running && !group.open {
             // Its command runs from the menu: the label shows it like a pressed button.
             painter.rect(lr, t.radius_sm, accent.soft, Stroke::new(1.0, accent.color), egui::StrokeKind::Inside);
-            solidcraft_ui_registry::publish_rect(&handle(h.running, group.key), lr);
+            gensolid_ui_registry::publish_rect(&handle(h.running, group.key), lr);
         } else if group.open || hot {
             painter.rect_filled(lr, t.radius_sm, if group.open { accent.soft } else { t.hover });
         }
         if let Some(r) = hidden_reveal.filter(|r| !r.preview) {
             paint_reveal(&painter, lr, &accent, r.strength, true);
-            solidcraft_ui_registry::publish_rect(h.reveal, lr);
+            gensolid_ui_registry::publish_rect(h.reveal, lr);
         }
         let open = group.open || hidden_running;
         let font = if open || hot { crate::type_face::semibold(t.font_caption) } else { FontId::proportional(t.font_caption) };
@@ -964,7 +964,7 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
             out.actions.push(Action::Section { group: gi });
         }
         let group_rect = Rect::from_min_max(pos2(px, top + 2.0), pos2(px + width, rect.bottom()));
-        solidcraft_ui_registry::publish_rect(&handle(h.group, group.key), group_rect);
+        gensolid_ui_registry::publish_rect(&handle(h.group, group.key), group_rect);
         // Dropped on the group's free space (all of a collapsed group): the command goes to its
         // end. Labels, gaps and margins append; buttons keep their insert-before target. The
         // current layer counts, so a menu covering the group is no drop target.
@@ -998,7 +998,7 @@ pub fn show(ui: &mut egui::Ui, row: &Row, rect: Rect, more_items: &mut dyn FnMut
         let at = Rect::from_min_size(pos2(px.min(right - exit_width - 40.0), top + 4.0), vec2(38.0, button_height));
         ui.scope_builder(egui::UiBuilder::new().max_rect(at), |ui| {
             let response = crate::text_button(ui, "\u{bb}", true);
-            solidcraft_ui_registry::publish_target(h.more, response.rect);
+            gensolid_ui_registry::publish_target(h.more, response.rect);
             if response.clicked() || crate::Menu::response_is_open(&response) {
                 let entries = overflow
                     .iter()
@@ -1171,7 +1171,7 @@ pub fn tabs(ui: &mut egui::Ui, row_data: &Tabs, row: Rect) -> TabsOut {
     for (b, width) in row_data.buttons.iter().zip(button_widths) {
         let rect = Rect::from_min_size(pos2(x, row.top() + inset), vec2(width, search.height()));
         let response = crate::button_at(ui, b.id, rect, b.label, crate::Button::Enabled(b.ready.is_ok()));
-        solidcraft_ui_registry::publish_target(&handle(h.action, b.id), response.rect);
+        gensolid_ui_registry::publish_target(&handle(h.action, b.id), response.rect);
         if response.clicked() {
             actions.push(TabAction::Run { id: b.id.to_string() });
         }
@@ -1221,10 +1221,10 @@ pub fn tabs(ui: &mut egui::Ui, row_data: &Tabs, row: Rect) -> TabsOut {
                         // the last partial tab stops at the clip's edge rather than reaching under
                         // the reserved search field (#22642). Clicks still land on the whole tab.
                         let visible = tr.intersect(ui.clip_rect());
-                        solidcraft_ui_registry::publish_target(&handle(h.tab, tab.id), tr);
-                        solidcraft_ui_registry::publish_rect(&handle(h.tab_rect, tab.id), visible);
+                        gensolid_ui_registry::publish_target(&handle(h.tab, tab.id), tr);
+                        gensolid_ui_registry::publish_rect(&handle(h.tab_rect, tab.id), visible);
                         for alias in tab.aliases {
-                            solidcraft_ui_registry::publish_handle(&handle(h.tab, alias), tr.center());
+                            gensolid_ui_registry::publish_handle(&handle(h.tab, alias), tr.center());
                         }
                     }
                     if response.clicked() {
@@ -1242,7 +1242,7 @@ pub fn tabs(ui: &mut egui::Ui, row_data: &Tabs, row: Rect) -> TabsOut {
                     }
                     let response = crate::quiet_icon_button_at(ui, pr, "plus", tip);
                     if ui.clip_rect().contains(pr.center()) {
-                        solidcraft_ui_registry::publish_target(h.add, pr);
+                        gensolid_ui_registry::publish_target(h.add, pr);
                     }
                     if response.clicked() {
                         // A click leaves no keyboard focus here, as on the tabs, so single-key
@@ -1333,7 +1333,7 @@ fn drag_ghost(ui: &egui::Ui, icon: &str, at: Pos2, removing: bool, handles: &Han
         p.circle_filled(x.center(), 7.0, t.toolbar);
         crate::icons::glyphs::cross(&p, x, s);
     }
-    solidcraft_ui_registry::publish_handle(if removing { handles.drag_remove } else { handles.drag }, at);
+    gensolid_ui_registry::publish_handle(if removing { handles.drag_remove } else { handles.drag }, at);
 }
 
 /// A button or grid icon the app paints itself after every command of the pass has run, so a
@@ -1398,7 +1398,7 @@ pub fn paint_deferred(ui: &egui::Ui, items: Vec<(Deferred, DeferredLook)>, names
         };
         let background = if look.selected {
             count += 1;
-            solidcraft_ui_registry::publish_target(&format!("{namespace}:pressed:{}", look.id), paint.rect);
+            gensolid_ui_registry::publish_target(&format!("{namespace}:pressed:{}", look.id), paint.rect);
             if look.kept {
                 egui::Shape::Vec(vec![neutral, crate::persistent_kept_shape(ui, &paint.response, paint.rect)])
             } else {
@@ -1411,7 +1411,7 @@ pub fn paint_deferred(ui: &egui::Ui, items: Vec<(Deferred, DeferredLook)>, names
         };
         paint.painter.set(paint.background, background);
         if paint.response.has_focus() {
-            solidcraft_ui_registry::publish_target(&format!("{namespace}:focus:{}", look.id), paint.rect);
+            gensolid_ui_registry::publish_target(&format!("{namespace}:focus:{}", look.id), paint.rect);
         }
         if let Some(label) = &look.label {
             let galley = button_galley_weight(&paint.painter, label, paint.rect.width() - BUTTON_LABEL_PADDING, ink, look.selected);
@@ -1426,7 +1426,7 @@ pub fn paint_deferred(ui: &egui::Ui, items: Vec<(Deferred, DeferredLook)>, names
             }
         });
     }
-    solidcraft_ui_registry::publish_count(&format!("{namespace}:pressed"), count as f64);
+    gensolid_ui_registry::publish_count(&format!("{namespace}:pressed"), count as f64);
 }
 
 #[cfg(test)]

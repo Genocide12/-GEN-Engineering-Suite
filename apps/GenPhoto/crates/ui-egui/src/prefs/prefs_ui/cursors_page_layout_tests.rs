@@ -6,16 +6,16 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 const CROSSHAIR: &str = "Show Crosshair in Brush Tip";
 const ONLY: &str = "Show Only Crosshair While Painting";
 
 fn harness(stored: bool) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), Default::default());
         app.background_jobs = false;
         app.run("prefs.set", json!({"values": {"cursors.showCrosshairInBrushTip": stored}})).unwrap();
         crate::prefs_ui::open_preferences(&mut app, "cursors");
@@ -154,9 +154,9 @@ fn applying_precise_does_not_write_the_forced_crosshair_and_old_values_load() {
     assert_eq!(serde_json::to_value(h.state().session.prefs().cursors.painting).unwrap(), "precise");
     assert!(!h.state().session.prefs().cursors.show_crosshair_in_brush_tip);
     for value in ["standard", "precise", "normalTip", "fullSizeTip"] {
-        let mut old = serde_json::to_value(photocraft_engine::prefs::Cursors::default()).unwrap();
+        let mut old = serde_json::to_value(genphoto_engine::prefs::Cursors::default()).unwrap();
         old["painting"] = json!(value);
-        let loaded: photocraft_engine::prefs::Cursors = serde_json::from_value(old.clone()).unwrap();
+        let loaded: genphoto_engine::prefs::Cursors = serde_json::from_value(old.clone()).unwrap();
         assert_eq!(serde_json::to_value(loaded).unwrap(), old);
     }
 }

@@ -7,8 +7,8 @@
 //! their iOS and Android code syntax in SwiftUI, Compose and Android XML. The output is a starting point, not a
 //! pixel-exact translation.
 
-use figcraft_color::{Color, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::{
+use genfig_color::{Color, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind};
+use genfig_doc::{
     ContentAlign, CrossAlign, Document, EffectKind, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, Shadow, Sizing,
     TextAlignH, TextCase, TextDecoration, Variable, WordBreak,
 };
@@ -502,7 +502,7 @@ const PADDING: [[&str; 3]; 4] = [
     ["paddingLeft", "paddingHorizontal", "padding"],
 ];
 
-/// What code for `platform` (a [`figcraft_doc::CODE_PLATFORMS`] key) writes for a value of `n`: the
+/// What code for `platform` (a [`genfig_doc::CODE_PLATFORMS`] key) writes for a value of `n`: the
 /// code syntax of the variable bound to the first of `fields` that has one, else `value`. Without a
 /// code syntax the value stays: a name made up here wouldn't exist in the code it lands in.
 fn named(doc: &Document, n: &Node, platform: &str, fields: &[&str], value: String) -> String {
@@ -579,8 +579,8 @@ mod tests {
     use serde_json::json;
 
     /// A gradient from opaque black to transparent black, the ramp the expected code is written for.
-    fn fade(kind: figcraft_color::GradientKind) -> figcraft_color::Gradient {
-        let mut g = figcraft_color::Gradient::default_for(kind, Color::BLACK);
+    fn fade(kind: genfig_color::GradientKind) -> genfig_color::Gradient {
+        let mut g = genfig_color::Gradient::default_for(kind, Color::BLACK);
         g.stops[1].color = Color::BLACK.with_alpha(0.0);
         g
     }
@@ -621,7 +621,7 @@ mod tests {
     fn css_gradient_folds_in_paint_opacity() {
         let mut s = Session::new();
         let f = id_of(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 100})).unwrap()["id"]).unwrap();
-        let mut p = figcraft_color::Paint::gradient(fade(figcraft_color::GradientKind::Linear));
+        let mut p = genfig_color::Paint::gradient(fade(genfig_color::GradientKind::Linear));
         p.opacity = 0.5;
         s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![p];
         let css = code_for(s.doc().unwrap(), f, CodeLang::Css);
@@ -630,13 +630,13 @@ mod tests {
     }
 
     /// The measured frame: white at the bottom, a 20% gradient above it, 50% black on top.
-    fn layered_frame(s: &mut Session) -> figcraft_doc::NodeId {
+    fn layered_frame(s: &mut Session) -> genfig_doc::NodeId {
         let f = id_of(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 120})).unwrap()["id"]).unwrap();
-        let mut g = figcraft_color::Paint::gradient(fade(figcraft_color::GradientKind::Linear));
+        let mut g = genfig_color::Paint::gradient(fade(genfig_color::GradientKind::Linear));
         g.opacity = 0.2;
-        let mut top = figcraft_color::Paint::solid(Color::BLACK);
+        let mut top = genfig_color::Paint::solid(Color::BLACK);
         top.opacity = 0.5;
-        s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![figcraft_color::Paint::solid(Color::WHITE), g, top];
+        s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![genfig_color::Paint::solid(Color::WHITE), g, top];
         f
     }
 
@@ -661,7 +661,7 @@ mod tests {
     fn one_solid_fill_stays_a_plain_colour() {
         let mut s = Session::new();
         let f = id_of(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 100})).unwrap()["id"]).unwrap();
-        s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![figcraft_color::Paint::solid(Color::WHITE)];
+        s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![genfig_color::Paint::solid(Color::WHITE)];
         let css = code_for(s.doc().unwrap(), f, CodeLang::Css);
         assert!(css.contains("background: #FFFFFF;\n"), "{css}");
         assert!(!css.contains("gradient"), "{css}");
@@ -710,7 +710,7 @@ mod tests {
 
         // CSS owns the node's rotation and opacity, so the embedded asset must not bake them in.
         s.doc_mut().unwrap().get_mut(check).unwrap().opacity = 0.5;
-        s.doc_mut().unwrap().get_mut(check).unwrap().transform = figcraft_geom::Affine::rotate(30f64.to_radians());
+        s.doc_mut().unwrap().get_mut(check).unwrap().transform = genfig_geom::Affine::rotate(30f64.to_radians());
         let transformed = code_for(s.doc().unwrap(), icon, CodeLang::Html);
         assert!(transformed.contains("opacity: 0.5;"), "{transformed}");
         assert!(transformed.contains("transform: rotate("), "{transformed}");
@@ -770,8 +770,8 @@ mod tests {
         )
         .unwrap();
         s.doc_mut().unwrap().get_mut(vector).unwrap().effects = vec![
-            figcraft_doc::Effect { kind: EffectKind::LayerBlur(figcraft_doc::Blur::uniform(8.0)), visible: true },
-            figcraft_doc::Effect { kind: EffectKind::DropShadow(Shadow { radius: 4.0, offset: (3.0, 4.0), ..Default::default() }), visible: true },
+            genfig_doc::Effect { kind: EffectKind::LayerBlur(genfig_doc::Blur::uniform(8.0)), visible: true },
+            genfig_doc::Effect { kind: EffectKind::DropShadow(Shadow { radius: 4.0, offset: (3.0, 4.0), ..Default::default() }), visible: true },
         ];
         let html = code_for(s.doc().unwrap(), vector, CodeLang::Html);
         assert!(!html.contains("filter: blur(") && !html.contains("box-shadow:"), "the SVG owns these effects: {html}");
@@ -1229,17 +1229,17 @@ mod tests {
     }
 
     /// White, a 20% linear fade of black, then 50% black: bottom to top.
-    fn three_fills() -> Vec<figcraft_color::Paint> {
-        let mut gradient = figcraft_color::Paint::gradient(fade(figcraft_color::GradientKind::Linear));
+    fn three_fills() -> Vec<genfig_color::Paint> {
+        let mut gradient = genfig_color::Paint::gradient(fade(genfig_color::GradientKind::Linear));
         gradient.opacity = 0.2;
-        let mut top = figcraft_color::Paint::solid(Color::BLACK);
+        let mut top = genfig_color::Paint::solid(Color::BLACK);
         top.opacity = 0.5;
-        vec![figcraft_color::Paint::solid(Color::WHITE), gradient, top]
+        vec![genfig_color::Paint::solid(Color::WHITE), gradient, top]
     }
 
     /// A 200 x `h` layer of `kind` (`frame`, `rectangle` or `ellipse`, a rectangle with corner
     /// radius 8) with exactly `fills`.
-    fn fill_layer(s: &mut Session, kind: &str, h: f64, fills: Vec<figcraft_color::Paint>) -> NodeId {
+    fn fill_layer(s: &mut Session, kind: &str, h: f64, fills: Vec<genfig_color::Paint>) -> NodeId {
         let id = match kind {
             "frame" => id_of(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": h})).unwrap()["id"]).unwrap(),
             _ => id_of(&s.execute(&format!("shape.{kind}"), &json!({"x": 0, "y": 0, "width": 200, "height": h})).unwrap()["id"]).unwrap(),
@@ -1251,8 +1251,8 @@ mod tests {
         id
     }
 
-    fn one_gradient(s: &mut Session, g: figcraft_color::Gradient) -> NodeId {
-        fill_layer(s, "frame", 120.0, vec![figcraft_color::Paint::gradient(g)])
+    fn one_gradient(s: &mut Session, g: genfig_color::Gradient) -> NodeId {
+        fill_layer(s, "frame", 120.0, vec![genfig_color::Paint::gradient(g)])
     }
 
     const SWIFT_WHITE: &str = "Color(red: 1, green: 1, blue: 1, opacity: 1)";
@@ -1283,9 +1283,9 @@ mod tests {
         ];
         assert_eq!(mods, want.iter().map(String::as_str).collect::<Vec<_>>(), "{code}");
         assert!(!code.contains(".background("), "{code}");
-        let mut half = figcraft_color::Paint::solid(Color::BLACK);
+        let mut half = genfig_color::Paint::solid(Color::BLACK);
         half.opacity = 0.5;
-        let e = fill_layer(&mut s, "ellipse", 120.0, vec![figcraft_color::Paint::solid(Color::WHITE), half]);
+        let e = fill_layer(&mut s, "ellipse", 120.0, vec![genfig_color::Paint::solid(Color::WHITE), half]);
         let code = code_for(s.doc().unwrap(), e, CodeLang::SwiftUi);
         assert!(code.contains(&format!(".overlay(Ellipse().fill({SWIFT_HALF}))")), "{code}");
     }
@@ -1345,7 +1345,7 @@ mod tests {
 
     #[test]
     fn native_gradients_are_written_as_gradients() {
-        use figcraft_color::GradientKind;
+        use genfig_color::GradientKind;
         let mut s = Session::new();
         let radial = one_gradient(&mut s, fade(GradientKind::Radial));
         let doc = s.doc().unwrap();
@@ -1470,7 +1470,7 @@ mod tests {
     fn arkui_fill_stacks_keep_every_nested_layer() {
         // Fourteen nested frames: the fill Stacks around them cost none of the depth limit.
         let mut s = Session::new();
-        let nest = |s: &mut Session, fills: fn() -> Vec<figcraft_color::Paint>| {
+        let nest = |s: &mut Session, fills: fn() -> Vec<genfig_color::Paint>| {
             let root = fill_layer(s, "frame", 120.0, fills());
             let mut parent = root;
             for i in 0..14 {
@@ -1483,7 +1483,7 @@ mod tests {
             }
             root
         };
-        let one = nest(&mut s, || vec![figcraft_color::Paint::solid(Color::WHITE)]);
+        let one = nest(&mut s, || vec![genfig_color::Paint::solid(Color::WHITE)]);
         let many = nest(&mut s, three_fills);
         let doc = s.doc().unwrap();
         let (one, many) = (code_for(doc, one, CodeLang::ArkUi), code_for(doc, many, CodeLang::ArkUi));
@@ -1496,7 +1496,7 @@ mod tests {
 
     #[test]
     fn arkui_writes_a_lone_gradient_as_a_gradient() {
-        use figcraft_color::GradientKind;
+        use genfig_color::GradientKind;
         let mut s = Session::new();
         let mut g = fade(GradientKind::Linear);
         g.stops[0].color = Color::WHITE;
@@ -1507,11 +1507,11 @@ mod tests {
             code,
             "Stack({ alignContent: Alignment.TopStart }) {\n}\n    .width(200)\n    .height(120)\n    .linearGradient({ angle: 180, colors: [['#FFFFFF', 0], ['#00000000', 1]] })\n"
         );
-        let r = fill_layer(&mut s, "rectangle", 120.0, vec![figcraft_color::Paint::gradient(g.clone())]);
+        let r = fill_layer(&mut s, "rectangle", 120.0, vec![genfig_color::Paint::gradient(g.clone())]);
         let code = code_for(s.doc().unwrap(), r, CodeLang::ArkUi);
         assert!(code.starts_with("Column()\n    .linearGradient({ angle: 180,"), "{code}");
         // An ellipse can't fill its shape with a gradient: a box clipped to the ellipse carries it.
-        let e = fill_layer(&mut s, "ellipse", 120.0, vec![figcraft_color::Paint::gradient(g)]);
+        let e = fill_layer(&mut s, "ellipse", 120.0, vec![genfig_color::Paint::gradient(g)]);
         let code = code_for(s.doc().unwrap(), e, CodeLang::ArkUi);
         assert!(code.starts_with("Stack() {\n    Column()\n        .width(200)\n        .height(120)\n        .linearGradient("), "{code}");
         assert!(code.contains(".clip(new Ellipse({ width: 200, height: 120 }))"), "{code}");
@@ -1533,7 +1533,7 @@ mod tests {
     #[test]
     fn arkui_one_solid_fill_is_unchanged() {
         let mut s = Session::new();
-        let fills = || vec![figcraft_color::Paint::solid(Color::WHITE)];
+        let fills = || vec![genfig_color::Paint::solid(Color::WHITE)];
         let f = fill_layer(&mut s, "frame", 100.0, fills());
         let r = fill_layer(&mut s, "rectangle", 100.0, fills());
         let e = fill_layer(&mut s, "ellipse", 100.0, fills());
@@ -1551,10 +1551,10 @@ mod tests {
 
     #[test]
     fn one_solid_fill_is_unchanged_in_native_code() {
-        let mut hidden = figcraft_color::Paint::solid(Color::BLACK);
+        let mut hidden = genfig_color::Paint::solid(Color::BLACK);
         hidden.visible = false;
         let mut s = Session::new();
-        for fills in [vec![figcraft_color::Paint::solid(Color::WHITE)], vec![figcraft_color::Paint::solid(Color::WHITE), hidden]] {
+        for fills in [vec![genfig_color::Paint::solid(Color::WHITE)], vec![genfig_color::Paint::solid(Color::WHITE), hidden]] {
             let f = fill_layer(&mut s, "frame", 100.0, fills);
             let doc = s.doc().unwrap();
             let sw = code_for(doc, f, CodeLang::SwiftUi);
@@ -1576,14 +1576,14 @@ mod tests {
 
     /// White, a photo, then 50% black (bottom to top) on a layer of `kind`, and the name the photo's
     /// file goes by in the asset handoff.
-    fn photo_under_overlay(s: &mut Session, kind: &str, mode: figcraft_color::ImageScaleMode) -> (NodeId, String) {
+    fn photo_under_overlay(s: &mut Session, kind: &str, mode: genfig_color::ImageScaleMode) -> (NodeId, String) {
         let bytes = b"\x89PNG\r\n\x1a\nphoto".to_vec();
-        let hash = figcraft_format::image_hash(&bytes);
-        let data = figcraft_doc::ImageData::new(std::sync::Arc::new(bytes), 4, 3);
+        let hash = genfig_format::image_hash(&bytes);
+        let data = genfig_doc::ImageData::new(std::sync::Arc::new(bytes), 4, 3);
         s.doc_mut().unwrap().images.insert(hash.clone(), data);
-        let mut overlay = figcraft_color::Paint::solid(Color::BLACK);
+        let mut overlay = genfig_color::Paint::solid(Color::BLACK);
         overlay.opacity = 0.5;
-        let fills = vec![figcraft_color::Paint::solid(Color::WHITE), figcraft_color::Paint::image(hash.clone(), mode), overlay];
+        let fills = vec![genfig_color::Paint::solid(Color::WHITE), genfig_color::Paint::image(hash.clone(), mode), overlay];
         (fill_layer(s, kind, 120.0, fills), crate::asset_handoff::file_stem(&hash).to_string())
     }
 
@@ -1594,7 +1594,7 @@ mod tests {
 
     #[test]
     fn native_code_keeps_an_image_fill_between_the_fills_around_it() {
-        use figcraft_color::ImageScaleMode;
+        use genfig_color::ImageScaleMode;
         let mut s = Session::new();
         for kind in ["frame", "rectangle"] {
             let (id, stem) = photo_under_overlay(&mut s, kind, ImageScaleMode::Fill);
@@ -1620,7 +1620,7 @@ mod tests {
 
     #[test]
     fn native_image_fills_follow_their_scale_mode_and_opacity() {
-        use figcraft_color::ImageScaleMode;
+        use genfig_color::ImageScaleMode;
         let mut s = Session::new();
         let (fit, stem) = photo_under_overlay(&mut s, "frame", ImageScaleMode::Fit);
         let (tile, _) = photo_under_overlay(&mut s, "frame", ImageScaleMode::Tile);
@@ -1639,7 +1639,7 @@ mod tests {
 
     #[test]
     fn native_tiled_image_fills_keep_their_tile_scale() {
-        use figcraft_color::{ImageScaleMode, PaintKind};
+        use genfig_color::{ImageScaleMode, PaintKind};
         let mut s = Session::new();
         let (tile, stem) = photo_under_overlay(&mut s, "frame", ImageScaleMode::Tile);
         // 121 high, which the 2 x 1.5 tiles don't divide, so a tiling from the centre would be shifted.
@@ -1663,7 +1663,7 @@ mod tests {
 
     #[test]
     fn native_cropped_image_fills_show_the_cropped_part() {
-        use figcraft_color::{ImagePaint, ImageScaleMode, PaintKind};
+        use genfig_color::{ImagePaint, ImageScaleMode, PaintKind};
         let mut s = Session::new();
         let (id, stem) = photo_under_overlay(&mut s, "frame", ImageScaleMode::Crop);
         let set_crop = |s: &mut Session, crop| {
@@ -1716,14 +1716,14 @@ mod tests {
     }
 
     /// A text layer "Hi" with exactly `fills`.
-    fn text_with(s: &mut Session, fills: Vec<figcraft_color::Paint>) -> NodeId {
+    fn text_with(s: &mut Session, fills: Vec<genfig_color::Paint>) -> NodeId {
         let t = id_of(&s.execute("text.create", &json!({"text": "Hi", "x": 0, "y": 0})).unwrap()["id"]).unwrap();
         s.doc_mut().unwrap().get_mut(t).unwrap().fills = fills;
         t
     }
 
     /// White under a 20% linear fade of black, bottom to top.
-    fn white_under_fade() -> Vec<figcraft_color::Paint> {
+    fn white_under_fade() -> Vec<genfig_color::Paint> {
         let mut fills = three_fills();
         fills.truncate(2);
         fills
@@ -1795,10 +1795,10 @@ mod tests {
 
     #[test]
     fn native_code_for_a_text_with_one_solid_fill_is_unchanged() {
-        let mut hidden = figcraft_color::Paint::solid(Color::BLACK);
+        let mut hidden = genfig_color::Paint::solid(Color::BLACK);
         hidden.visible = false;
         let mut s = Session::new();
-        for fills in [vec![figcraft_color::Paint::solid(Color::WHITE)], vec![figcraft_color::Paint::solid(Color::WHITE), hidden]] {
+        for fills in [vec![genfig_color::Paint::solid(Color::WHITE)], vec![genfig_color::Paint::solid(Color::WHITE), hidden]] {
             let t = text_with(&mut s, fills);
             let doc = s.doc().unwrap();
             let sw = code_for(doc, t, CodeLang::SwiftUi);
@@ -1816,7 +1816,7 @@ mod tests {
     #[test]
     fn native_code_says_a_pattern_fill_is_left_out() {
         let mut s = Session::new();
-        let f = fill_layer(&mut s, "frame", 120.0, vec![figcraft_color::Paint::solid(Color::WHITE), figcraft_color::Paint::pattern(1)]);
+        let f = fill_layer(&mut s, "frame", 120.0, vec![genfig_color::Paint::solid(Color::WHITE), genfig_color::Paint::pattern(1)]);
         let doc = s.doc().unwrap();
         for lang in [CodeLang::SwiftUi, CodeLang::Compose, CodeLang::Flutter] {
             let code = code_for(doc, f, lang);

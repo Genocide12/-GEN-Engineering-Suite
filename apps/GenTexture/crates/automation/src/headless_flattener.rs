@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use texturecraft_engine::compose::FlattenFolderError;
-use texturecraft_engine::compose::eval::{FlatTile, FlattenedFolder};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::flatten_device::{DeviceError, FlattenDevice, FlattenRequest};
-use texturecraft_render::gpu_flatten::{self, FlattenInputs};
-use texturecraft_render::headless::Headless;
+use gentexture_engine::compose::FlattenFolderError;
+use gentexture_engine::compose::eval::{FlatTile, FlattenedFolder};
+use gentexture_engine::core::LayerId;
+use gentexture_engine::flatten_device::{DeviceError, FlattenDevice, FlattenRequest};
+use gentexture_render::gpu_flatten::{self, FlattenInputs};
+use gentexture_render::headless::Headless;
 
 /// The GPU flatten device of a headless session; without a usable adapter every flatten stays on the CPU
 #[derive(Default)]
@@ -40,7 +40,7 @@ impl HeadlessFlattener {
 /// The flattener's device: an error the flatten's own scopes miss is logged, not raised
 fn device() -> Result<Headless, String> {
     let gpu = Headless::for_compositing()?;
-    gpu.device.on_uncaptured_error(Arc::new(|error: texturecraft_render::wgpu::Error| log::warn!("GPU flatten error: {error}")));
+    gpu.device.on_uncaptured_error(Arc::new(|error: gentexture_render::wgpu::Error| log::warn!("GPU flatten error: {error}")));
     Ok(gpu)
 }
 
@@ -64,8 +64,8 @@ mod tests {
             return;
         }
 
-        let adapter = texturecraft_render::headless::adapter().expect("Lavapipe adapter").get_info();
-        assert_eq!(adapter.device_type, texturecraft_render::wgpu::DeviceType::Cpu);
+        let adapter = gentexture_render::headless::adapter().expect("Lavapipe adapter").get_info();
+        assert_eq!(adapter.device_type, gentexture_render::wgpu::DeviceType::Cpu);
 
         let result = device();
 

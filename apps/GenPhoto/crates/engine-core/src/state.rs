@@ -4,13 +4,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::vector::Path;
-use photocraft_doc::{AlphaChannel, ColorIndicates, DocId, Document, LayerId, Pattern, SmartContentsId};
-use photocraft_geom::Rect;
-use photocraft_paint::StrokePoint;
-use photocraft_paint::mixer::MixerState;
-use photocraft_raster::Surface;
+use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::vector::Path;
+use genphoto_doc::{AlphaChannel, ColorIndicates, DocId, Document, LayerId, Pattern, SmartContentsId};
+use genphoto_geom::Rect;
+use genphoto_paint::StrokePoint;
+use genphoto_paint::mixer::MixerState;
+use genphoto_raster::Surface;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -22,7 +22,7 @@ use crate::{EngineError, Result, Session};
 /// Input and successfully opened document identities of one Override Open scratch session.
 pub(crate) struct BatchOpen {
     pub path: String,
-    pub sources: Vec<photocraft_doc::DocId>,
+    pub sources: Vec<genphoto_doc::DocId>,
     pub raw_ppi: f64,
     /// A recorded Open read a source that must not be replaced (Affinity, Krita, XCF, PDN).
     pub read_only: bool,
@@ -275,7 +275,7 @@ pub struct ColorChannels(u64);
 #[derive(Clone, Copy, Debug)]
 pub struct Restriction {
     pub colors: ColorChannels,
-    pub layer: photocraft_doc::LayerId,
+    pub layer: genphoto_doc::LayerId,
 }
 
 impl ColorChannels {
@@ -320,7 +320,7 @@ pub struct LiveCommit {
     /// Mixer load before and after the stroke; transient, never serialized into the journal.
     pub mixer: Option<(MixerState, MixerState)>,
     pub cmd: String,
-    pub base: (photocraft_doc::DocId, u64),
+    pub base: (genphoto_doc::DocId, u64),
     pub params: Value,
     /// The Brush's and Pencil's seed; the retouching tools have none.
     pub seed: Option<u64>,

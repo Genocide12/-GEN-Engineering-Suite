@@ -134,7 +134,7 @@
             "type": "extrude"
         }
     ],
-    "format": "solidcraft/42",
+    "format": "gensolid/42",
     "format_pending": [
         "linked-body-properties"
     ],

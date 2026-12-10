@@ -7,14 +7,14 @@
 use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
-use vectorcraft_format::{FormatError, ReadCaps};
+use genvector_format::{FormatError, ReadCaps};
 
 /// Largest file this crate reads (bytes on disk).
 pub const MAX_FILE: u64 = 512 << 20;
 /// Largest side of a thumbnail in pixels, whatever the caller asks for.
 pub const MAX_THUMBNAIL_SIDE: u32 = 2048;
-/// Largest side of an embedded preview this crate decodes (VectorCraft writes at most
-/// [`vectorcraft_format::PREVIEW_SIDE`]; other writers may differ).
+/// Largest side of an embedded preview this crate decodes (GenVector writes at most
+/// [`genvector_format::PREVIEW_SIDE`]; other writers may differ).
 pub const MAX_EMBEDDED_SIDE: u32 = 4096;
 /// Allocation limit for PNG decoding and for converting decoded pixels to RGBA8.
 const MAX_DECODE_ALLOC: u64 = 64 << 20;
@@ -176,7 +176,7 @@ fn embedded_preview(bytes: &[u8]) -> Result<image::DynamicImage> {
     if bytes.len() as u64 > MAX_FILE {
         return Err(QuickLookError::TooLarge(bytes.len() as u64));
     }
-    let png = vectorcraft_format::preview_checked_within(bytes, PREVIEW_CAPS)
+    let png = genvector_format::preview_checked_within(bytes, PREVIEW_CAPS)
         .map_err(|e| match e {
             FormatError::TooBig => QuickLookError::ReadLimit,
             e => e.into(),

@@ -1,6 +1,6 @@
 //! Recognition of one circle or ellipse from planar segments, without changing the input.
 //!
-//! Not upstream. Moved from SolidCraft's DXF path conversion into the kernel.
+//! Not upstream. Moved from GenSolid's DXF path conversion into the kernel.
 //! References: Piegl and Tiller, The NURBS Book, second edition, rational quadratic arcs;
 //! Higham, Accuracy and Stability of Numerical Algorithms, second edition, rounding errors.
 //! Decisions use the original stored values and outward error enclosures, never samples.

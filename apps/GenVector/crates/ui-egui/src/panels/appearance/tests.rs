@@ -5,15 +5,15 @@ use crate::tests::panel_harness::Panel;
 #[test]
 fn halftone_inline_editor_normalizes_stored_style_case() {
     let mut app = app_with_a_selected_rectangle();
-    let effect = vectorcraft_effects::addons::halftone::HALFTONE;
+    let effect = genvector_effects::addons::halftone::HALFTONE;
     app.run("effect.apply", json!({"effect": effect, "item": null, "params": {"style": "GRIDDOTS"}})).unwrap();
     let n = node(&app);
     assert_eq!(editor_params(&n.appearance.effects[0])["style"], json!("gridDots"));
 }
 
 /// A selected rectangle, for the panel's rows and footer.
-fn app_with_a_selected_rectangle() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app_with_a_selected_rectangle() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({ "ids": [id] })).unwrap();
@@ -21,7 +21,7 @@ fn app_with_a_selected_rectangle() -> VectorcraftApp {
 }
 
 /// The object the panel lists, as the document holds it now.
-fn node(app: &VectorcraftApp) -> Arc<Node> {
+fn node(app: &GenVectorApp) -> Arc<Node> {
     first_subject(app).expect("an object")
 }
 
@@ -91,7 +91,7 @@ fn a_duplicate_highlights_the_copies_above_the_originals() {
 fn removing_items_keeps_a_surviving_item_opacity_row_selected() {
     let mut app = app_with_a_selected_rectangle();
     app.run("appearance.duplicateItem", json!({ "indices": [0] })).unwrap();
-    let remove = |app: &mut VectorcraftApp, k: usize| {
+    let remove = |app: &mut GenVectorApp, k: usize| {
         let n = node(app);
         let sel = current_sel(app, Some(&*n));
         app.run("appearance.removeItem", json!({ "indices": [k] })).unwrap();
@@ -184,11 +184,11 @@ fn the_effect_editor_sets_what_its_dialog_rows_change() {
 /// called `mode` and its value names a blend mode.
 #[test]
 fn a_plug_in_choice_lists_the_plug_ins_values() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"mode":{"type":"choice","options":["normal","screen","dots"],"default":"screen"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.inlinechoice", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.inlinechoice"})).unwrap();
@@ -212,14 +212,14 @@ fn a_plug_in_choice_lists_the_plug_ins_values() {
 /// list the same way.
 #[test]
 fn a_plug_in_effect_s_editor_follows_its_manifest() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"outline":{"type":"bool","default":true,"label":"Outline"},
             "spacing":{"type":"number","min":0.1,"max":10,"default":1.5,"label":"Spacing","unit":"mm","help":"Distance between the lines."},
             "angles":{"type":"numberList","min":0,"max":360,"default":[45,135],"minItems":1,"maxItems":4,"unit":"°"},
             "width":{"type":"number","min":0,"max":10,"default":0.5,"label":"Width","unit":"pt","visibleWhen":{"outline":[true]}}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.inlinekeys", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.inlinekeys"})).unwrap();
@@ -245,15 +245,15 @@ fn a_plug_in_effect_s_editor_follows_its_manifest() {
 /// A plug-in effect's editor is named by the plug-in's name in the UI language, as its row is.
 #[test]
 fn a_plug_in_effect_s_editor_is_named_in_the_ui_language() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let id = "test.ui.inlinename";
     let manifest = format!(
         r#"{{"id":"{id}","name":"Hatch","version":"1","kind":"effect","params":{{"width":{{"type":"number","min":0,"max":10,"default":1,"label":"Width"}}}},
             "translations":{{"de":{{"name":"Schraffur"}}}}}}"#
     );
     let src = tpl::module(&manifest, tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": format!("plugin.{id}")})).unwrap();
@@ -309,7 +309,7 @@ fn the_effect_editor_lists_a_loaded_glass_texture() {
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let stored = vectorcraft_engine::cmd::fileio::texture_image(&png).unwrap();
+    let stored = genvector_engine::cmd::fileio::texture_image(&png).unwrap();
     let mut app = app_with_a_selected_rectangle();
     app.run("effect.apply", json!({"effect": "distort.glass"})).unwrap();
     app.run("effect.setParams", json!({"item": null, "index": 0, "params": {"texture": "loaded", "textureImage": stored}})).unwrap();
@@ -329,7 +329,7 @@ fn the_effect_editor_lists_a_loaded_glass_texture() {
 #[test]
 fn drops_pick_the_command() {
     use super::RowKey::{Contents, ItemEffect, ItemOpacity, Object, Opacity};
-    use vectorcraft_doc::FillLayer;
+    use genvector_doc::FillLayer;
     let fx = |id: &str| Effect { id: id.into(), params: Value::Null, visible: true };
     let mv = |keys: &[RowKey], to: usize, copy: bool, parent: Option<RowKey>| ReorderMove::new(keys[0], keys.to_vec(), to, copy).in_group(parent);
     let fills = |count: usize, contents: usize| {
@@ -429,7 +429,7 @@ fn drops_pick_the_command() {
 
 #[test]
 fn groups_show_a_contents_row_and_type_a_characters_row_in_their_slot() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 30, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone();
@@ -460,7 +460,7 @@ fn the_characters_fill_chip_applies_a_swatch_to_the_text_or_active_range_and_und
     use craft::ui::contract::Role;
 
     fn runs(node: &Node) -> Vec<(&str, String, String, f64)> {
-        let vectorcraft_doc::NodeKind::Text(text) = &node.kind else { panic!("expected text") };
+        let genvector_doc::NodeKind::Text(text) = &node.kind else { panic!("expected text") };
         text.runs
             .iter()
             .map(|run| {
@@ -470,7 +470,7 @@ fn the_characters_fill_chip_applies_a_swatch_to_the_text_or_active_range_and_und
     }
 
     for active_range in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 100, "height": 100, "colorMode": "rgb"})).unwrap();
         let id = app.run("text.create", json!({"x": 0, "y": 60, "text": "AAA BBB"})).unwrap()["id"].clone();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -481,7 +481,7 @@ fn the_characters_fill_chip_applies_a_swatch_to_the_text_or_active_range_and_und
         app.run("swatch.new", json!({"name": "Character blue", "color": "#2979ff"})).unwrap();
         if active_range {
             app.select_tool("type");
-            app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+            app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
             app.session.set_tool_option("select", &json!({"start": 4, "end": 7}));
             assert_eq!(super::super::character::text_editing(&app), Some((NodeId(id.as_u64().unwrap()), 4, 7)));
         }
@@ -539,7 +539,7 @@ fn add_new_fill_selects_the_new_fill_alone() {
 
 #[test]
 fn images_show_a_contents_row_with_new_fills_and_strokes_below_it() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let mut png = vec![];
     {
@@ -577,7 +577,7 @@ fn images_show_a_contents_row_with_new_fills_and_strokes_below_it() {
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    app.run("file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
+    app.run("file.place", json!({"name": "red.png", "dataBase64": genvector_format::base64_encode(&png)})).unwrap();
     let mut panel = Panel::new(app, show);
     assert!(panel.shows("Contents") && !panel.shows("Fill:") && !panel.shows("Stroke:"));
     panel.app().run("appearance.addStroke", json!({})).unwrap();
@@ -587,7 +587,7 @@ fn images_show_a_contents_row_with_new_fills_and_strokes_below_it() {
 
 #[test]
 fn with_nothing_selected_it_lists_what_new_art_gets() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("appearance.addFill", json!({})).unwrap();
@@ -631,7 +631,7 @@ fn with_nothing_selected_it_lists_what_new_art_gets() {
 /// Feather and the opacity, not the fills. A path with type names them "Mixed Objects".
 #[test]
 fn a_mixed_selection_lists_what_its_objects_share() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let mut ids = vec![];
     for (x, color) in [(0, "#ffff00"), (150, "#ff0000")] {
@@ -681,8 +681,8 @@ fn a_mixed_selection_reorders_its_identical_object_effect_lists() {
     for effect in ["distort.twist", "distort.roughen"] {
         app.run("effect.apply", json!({"effect": effect, "item": null})).unwrap();
     }
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
-    let order = |app: &VectorcraftApp| {
+    let steps = |app: &GenVectorApp| app.session.active().unwrap().history.undo.len();
+    let order = |app: &GenVectorApp| {
         [a, NodeId(b)]
             .map(|id| app.session.active().unwrap().doc.node(id).unwrap().appearance.effects.iter().map(|e| e.id.clone()).collect::<Vec<_>>())
     };
@@ -741,7 +741,7 @@ fn a_mixed_selection_reorders_shared_stroke_effects_at_different_item_indices() 
 
 /// The [`summary`] the canvas cache holds for the active document, checked field by field against
 /// what [`object_label`] and [`mixed`] work out from scratch.
-fn fresh_summary(app: &mut VectorcraftApp) -> Arc<Summary> {
+fn fresh_summary(app: &mut GenVectorApp) -> Arc<Summary> {
     let s = summary(app).unwrap();
     assert!(app.canvas.appearance_summary.as_ref().is_some_and(|held| Arc::ptr_eq(held, &s)), "the cache holds it");
     assert_eq!(s.label, object_label(app), "the kind label");
@@ -756,9 +756,9 @@ fn fresh_summary(app: &mut VectorcraftApp) -> Arc<Summary> {
 /// document at the same revision.
 #[test]
 fn the_selection_summary_is_reused_until_the_document_or_its_subjects_change() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     let id = |v: Value| NodeId(v["id"].as_u64().unwrap());
-    let art = |app: &mut VectorcraftApp| -> (Vec<NodeId>, NodeId) {
+    let art = |app: &mut GenVectorApp| -> (Vec<NodeId>, NodeId) {
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let r = (0..3).map(|i| id(app.run("shape.rectangle", json!({"x": i * 30, "y": 0, "width": 20, "height": 20})).unwrap())).collect();
         (r, id(app.run("text.create", json!({"x": 0, "y": 100, "text": "Hi"})).unwrap()))
@@ -810,8 +810,8 @@ fn an_appearance_row_held_across_file_revert_is_not_dropped_on_the_footer() {
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     let id = app.session.active().unwrap().selection.objects[0];
-    let folder = vectorcraft_testkit::TempDir::new("appearance-rows-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = genvector_testkit::TempDir::new("appearance-rows-revert");
+    let path = folder.join("drawing.genvector");
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
     let items = |panel: &Panel| node(&panel.app()).appearance.items.len();
@@ -869,7 +869,7 @@ fn the_narrowest_group_shows_the_stroke_and_fill_labels_whole() {
 #[test]
 fn first_subject_is_the_node_the_document_holds() {
     let mut app = app_with_a_selected_rectangle();
-    let held = |app: &VectorcraftApp| {
+    let held = |app: &GenVectorApp| {
         let st = app.session.active().unwrap();
         super::super::layers::node_arc(&st.doc, st.selection.subjects()[0]).unwrap()
     };
@@ -889,13 +889,13 @@ fn first_subject_is_the_node_the_document_holds() {
 }
 
 /// The effects of the selected objects, by object.
-fn effects_of_selection(app: &VectorcraftApp) -> Vec<Vec<Effect>> {
+fn effects_of_selection(app: &GenVectorApp) -> Vec<Vec<Effect>> {
     let st = app.session.active().unwrap();
     st.selection.subjects().iter().map(|id| st.doc.node(*id).unwrap().appearance.effects.clone()).collect()
 }
 
 /// The undo steps of the active document.
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -1083,13 +1083,13 @@ fn other_ends_with_its_effect_s_editor() {
 /// `styleChosen`, Rasterize's `resolutionPreset`) is the plug-in's parameter: its editor sets it.
 #[test]
 fn a_plug_in_parameter_named_as_another_dialog_s_field_is_set() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"styleChosen":{"type":"bool","default":false,"label":"Chosen"},
         "style":{"type":"choice","options":["plain","fancy"],"default":"plain","label":"Look"},
         "resolutionPreset":{"type":"choice","options":["low","high"],"default":"low","label":"Quality"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.rowonlykeys", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.rowonlykeys"})).unwrap();
@@ -1114,8 +1114,8 @@ fn a_plug_in_parameter_named_as_another_dialog_s_field_is_set() {
 #[test]
 fn an_effect_s_editor_sends_nothing_for_the_defaults_its_rows_fill_in() {
     let mut app = app_with_a_selected_rectangle();
-    for info in vectorcraft_effects::effect_catalog() {
-        let defaults = vectorcraft_effects::default_params(info.id).unwrap_or_default();
+    for info in genvector_effects::effect_catalog() {
+        let defaults = genvector_effects::default_params(info.id).unwrap_or_default();
         if info.id == crate::dialogs::free_distort::FREE_DISTORT || defaults.as_object().is_none_or(serde_json::Map::is_empty) {
             continue;
         }
@@ -1142,12 +1142,12 @@ fn an_effect_s_editor_sends_nothing_for_the_defaults_its_rows_fill_in() {
 /// editor lists it.
 #[test]
 fn a_plug_in_parameter_named_texture_path_has_an_editor_row() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"texturePath":{"type":"string","default":"x","label":"Path"},
         "on":{"type":"bool","default":false,"label":"On"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.pathkey", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.pathkey"})).unwrap();

@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{AxisBlend, BakedMap, Generator, GeneratorKind, LightParameters, SectionParameters, Source};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::primitives;
+use gentexture_compose::BakedMaps;
+use gentexture_core::{AxisBlend, BakedMap, Generator, GeneratorKind, LightParameters, SectionParameters, Source};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::primitives;
 
 use super::generator_fixture::GeneratorFixture;
 
@@ -117,7 +117,7 @@ fn world_space_normals_combine_the_axes_of_the_normal() {
     }
 
     let multiplied = with_section(GeneratorKind::WorldSpaceNormals, |section| {
-        section.axes[SectionParameters::RIGHT_TO_LEFT] = texturecraft_core::AxisLayer { invert: true, blend: AxisBlend::Multiply, weight: 1.0 };
+        section.axes[SectionParameters::RIGHT_TO_LEFT] = gentexture_core::AxisLayer { invert: true, blend: AxisBlend::Multiply, weight: 1.0 };
     });
     let expected: Vec<f32> = channel(1).iter().zip(channel(0)).map(|(top, right)| top * (1.0 - right)).collect();
     assert_close(&fixture.sample(multiplied, &texels), &expected, "inverted right to left multiplies top to bottom");

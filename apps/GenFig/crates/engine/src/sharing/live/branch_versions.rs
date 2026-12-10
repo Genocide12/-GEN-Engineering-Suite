@@ -7,9 +7,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use figcraft_collab::message::{BranchVersionEvent, BranchVersionReq, ClientMsg, SharedVersion};
-use figcraft_collab::{Access, Change, Mode, Replica, diff};
-use figcraft_format::Version;
+use genfig_collab::message::{BranchVersionEvent, BranchVersionReq, ClientMsg, SharedVersion};
+use genfig_collab::{Access, Change, Mode, Replica, diff};
+use genfig_format::Version;
 
 use super::types::SessionId;
 use super::{DocState, Session};
@@ -244,7 +244,7 @@ impl Session {
                     if let Some(l) = list.iter_mut().find(|l| l.id == v.id) {
                         // The server keeps names cleaned: yours read as it has them.
                         (l.name, l.description, l.auto) = (v.name.clone(), v.description.clone(), v.auto);
-                    } else if !own && list.len() < figcraft_format::MAX_VERSIONS {
+                    } else if !own && list.len() < genfig_format::MAX_VERSIONS {
                         list.push(v.clone());
                     }
                 });
@@ -349,7 +349,7 @@ impl Session {
         // more were deleted by someone else.
         let on_server = |id: &str| confirmed.iter().any(|(i, ..)| i == id);
         list.extend(local.iter().filter(|v| !on_server(&v.id) && h.confirmed(&v.id).is_none()).cloned());
-        list.truncate(figcraft_format::MAX_VERSIONS);
+        list.truncate(genfig_format::MAX_VERSIONS);
         edit_versions(&mut self.docs, main_uid, branch, |l| l.clone_from(&list));
         if let Some(h) = self.live.sessions.get_mut(&session_id).and_then(|l| l.branch_histories.get_mut(branch)) {
             h.refused.retain(|id| !confirmed.iter().any(|(i, ..)| i == id));

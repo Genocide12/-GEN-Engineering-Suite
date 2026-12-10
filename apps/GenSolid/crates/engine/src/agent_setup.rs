@@ -1,10 +1,10 @@
-//! `solidcraft-cli mcp setup` and Help > Connect AI assistants: add a `solidcraft` MCP server entry
-//! to the AI clients installed on this machine, using the `solidcraft-cli` path given.
+//! `gensolid-cli mcp setup` and Help > Connect AI assistants: add a `gensolid` MCP server entry
+//! to the AI clients installed on this machine, using the `gensolid-cli` path given.
 //!
-//! Only the `solidcraft` entries change; every other byte (other servers, other settings, comments,
+//! Only the `gensolid` entries change; every other byte (other servers, other settings, comments,
 //! key order) stays as it was. Updates replace the file atomically, keeping the previous version
 //! as `<name>.bak`. A file that cannot be read as JSON (with comments) or TOML is
-//! left alone, and so is an entry the user changed (its command is not a SolidCraft CLI, or its
+//! left alone, and so is an entry the user changed (its command is not a GenSolid CLI, or its
 //! arguments differ); an entry that only has an old path to the CLI is updated.
 //! A client counts as installed when its configuration folder exists; no client program is run.
 
@@ -97,11 +97,11 @@ struct Target {
 pub const CLIENTS: &[&str] =
     &["opencode", "claude-desktop", "claude-code", "cursor", "codex", "gemini", "copilot", "windsurf", "zed", "vscode", "muse"];
 
-/// The server entries to write: `solidcraft`, and `solidcraft-live` with `--live`.
+/// The server entries to write: `gensolid`, and `gensolid-live` with `--live`.
 fn servers(live: bool) -> Vec<(&'static str, Vec<&'static str>)> {
-    let mut v = vec![("solidcraft", vec!["mcp"])];
+    let mut v = vec![("gensolid", vec!["mcp"])];
     if live {
-        v.push(("solidcraft-live", vec!["mcp", "--connect", LIVE_ADDR]));
+        v.push(("gensolid-live", vec!["mcp", "--connect", LIVE_ADDR]));
     }
     v
 }
@@ -113,12 +113,12 @@ pub fn current_exe() -> Result<String, String> {
     Ok(plain_path(&exe.canonicalize().unwrap_or(exe)))
 }
 
-/// The first line AppRun puts under `#!/bin/sh` in the `solidcraft-cli` wrapper it writes
+/// The first line AppRun puts under `#!/bin/sh` in the `gensolid-cli` wrapper it writes
 /// (packaging/linux/AppRun).
-const APPIMAGE_WRAPPER_MARKER: &str = "# solidcraft-cli wrapper written by the SolidCraft AppImage";
+const APPIMAGE_WRAPPER_MARKER: &str = "# gensolid-cli wrapper written by the GenSolid AppImage";
 
 /// What to tell the user when [`lasting_cli`] finds nothing to register.
-pub const NO_LASTING_CLI: &str = "no lasting solidcraft-cli: this AppImage has not written its launcher in ~/.local/bin (desktop \
+pub const NO_LASTING_CLI: &str = "no lasting gensolid-cli: this AppImage has not written its launcher in ~/.local/bin (desktop \
 integration is off, or another file is there), so no assistant was changed; see docs/mcp.md";
 
 /// The command to write into a client's configuration for the CLI at `cli`. An AppImage runs from
@@ -136,7 +136,7 @@ fn lasting_in(cli: &str, appdir: Option<&Path>, bin: Option<&Path>) -> Option<St
     if !appdir.is_some_and(|d| real(Path::new(cli)).starts_with(real(d))) {
         return Some(cli.to_owned());
     }
-    let wrapper = bin?.join("solidcraft-cli");
+    let wrapper = bin?.join("gensolid-cli");
     let ours = std::fs::read_to_string(&wrapper).is_ok_and(|t| t.lines().any(|l| l == APPIMAGE_WRAPPER_MARKER));
     ours.then(|| plain_path(&wrapper))
 }
@@ -278,14 +278,14 @@ enum Verdict {
     Custom,
 }
 
-/// Whether `command` runs a SolidCraft CLI (under this name or the pre-rename one), or is the
-/// SolidCraft app's own executable. Older `mcp setup` runs under a package's launcher wrote the
-/// app's executable (`solidcraft.exe`), which opens the window instead of serving MCP (#29089):
+/// Whether `command` runs a GenSolid CLI (under this name or the pre-rename one), or is the
+/// GenSolid app's own executable. Older `mcp setup` runs under a package's launcher wrote the
+/// app's executable (`gensolid.exe`), which opens the window instead of serving MCP (#29089):
 /// such an entry is ours and stale, so a later setup corrects it.
-fn is_solidcraft_cli(command: &str) -> bool {
+fn is_gensolid_cli(command: &str) -> bool {
     let name = command.rsplit(['/', '\\']).next().unwrap_or(command).to_ascii_lowercase();
     let stem = name.strip_suffix(".exe").unwrap_or(&name);
-    stem == "solidcraft-cli" || stem == "solidcraft"
+    stem == "gensolid-cli" || stem == "gensolid"
 }
 
 /// The command and arguments of an entry, whether it spells them as `command` + `args` or as
@@ -310,7 +310,7 @@ fn judge(existing: Option<&Value>, exe: &str, args: &[&str]) -> Verdict {
     }
     if cmd == exe {
         Verdict::Same
-    } else if is_solidcraft_cli(&cmd) {
+    } else if is_gensolid_cli(&cmd) {
         Verdict::Stale
     } else {
         Verdict::Custom
@@ -498,7 +498,7 @@ enum Change {
     Added,
     Updated,
     Unchanged,
-    /// Taken out (a SolidCraft entry of ours).
+    /// Taken out (a GenSolid entry of ours).
     Removed,
     /// Not touched, because the user's own entry is there.
     Custom,
@@ -667,7 +667,7 @@ fn configure_file(t: &Target, exe: &str, live: bool, dry_run: bool, mode: Mode) 
             Change::Updated => format!("updated the path of {name}"),
             Change::Unchanged => format!("{name} already set up"),
             Change::Removed => format!("removed {name}"),
-            Change::Custom => format!("{name} left as you have it (it is not a plain SolidCraft entry)"),
+            Change::Custom => format!("{name} left as you have it (it is not a plain GenSolid entry)"),
         })
         .collect();
     let said = said.join(", ");
@@ -691,7 +691,7 @@ fn read_config(path: &Path) -> std::io::Result<Option<String>> {
     }
 }
 
-/// Refuse a stale edit before writing. Other clients do not share a lock with SolidCraft, so
+/// Refuse a stale edit before writing. Other clients do not share a lock with GenSolid, so
 /// this narrows the race with their writes; it cannot exclude a write after the comparison.
 fn write_config(path: &Path, expected: Option<&str>, text: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
@@ -700,11 +700,11 @@ fn write_config(path: &Path, expected: Option<&str>, text: &str) -> std::io::Res
     if read_config(path)?.as_deref() != expected {
         return Err(std::io::Error::other("configuration changed during setup; left unchanged, try again"));
     }
-    solidcraft_io::safe_write::write_atomic(path, text.as_bytes(), true)
+    gensolid_io::safe_write::write_atomic(path, text.as_bytes(), true)
 }
 
 /// Set up every detected client (or `--client NAME`; flags `--dry-run`, `--live`) for the
-/// `solidcraft-cli` at `exe`. Returns the result lines, one per client file, and whether every
+/// `gensolid-cli` at `exe`. Returns the result lines, one per client file, and whether every
 /// client succeeded.
 pub fn setup(args: &[String], env: &Env, exe: &str) -> Result<(Vec<String>, bool), String> {
     let dry_run = args.iter().any(|a| a == "--dry-run");
@@ -744,16 +744,16 @@ pub fn setup(args: &[String], env: &Env, exe: &str) -> Result<(Vec<String>, bool
     Ok((lines, ok))
 }
 
-/// Where an assistant stands with SolidCraft's server.
+/// Where an assistant stands with GenSolid's server.
 #[derive(Clone, Debug, PartialEq)]
 pub enum State {
-    /// The `solidcraft` entry is there, for this CLI.
+    /// The `gensolid` entry is there, for this CLI.
     Connected,
-    /// No `solidcraft` entry yet.
+    /// No `gensolid` entry yet.
     NotConnected,
     /// The entry points at an older path to the CLI.
     Outdated,
-    /// The user's own `solidcraft` entry: left alone.
+    /// The user's own `gensolid` entry: left alone.
     Custom,
     /// The file cannot be read or parsed: left alone.
     Unreadable(String),
@@ -777,13 +777,13 @@ pub struct Assistant {
 
 /// Every assistant found now, with its state for the CLI at `exe`. Nothing is written. The same
 /// detection the start-up registration ([`quiet`]) and `mcp setup` use, run again on each call,
-/// so an assistant installed after SolidCraft is found.
+/// so an assistant installed after GenSolid is found.
 pub fn assistants(env: &Env, exe: &str) -> Vec<Assistant> {
     detect(env, None)
         .into_iter()
         .map(|t| {
             let state = match configure_file(&t, exe, false, true, Mode::Add) {
-                Ok((_, changes)) => match changes.iter().find(|(n, _)| *n == "solidcraft").map(|(_, c)| c) {
+                Ok((_, changes)) => match changes.iter().find(|(n, _)| *n == "gensolid").map(|(_, c)| c) {
                     Some(Change::Added) => State::NotConnected,
                     Some(Change::Updated) => State::Outdated,
                     Some(Change::Unchanged) => State::Connected,
@@ -796,7 +796,7 @@ pub fn assistants(env: &Env, exe: &str) -> Vec<Assistant> {
         .collect()
 }
 
-/// Add (or refresh) the `solidcraft` entry in one assistant's file, as [`assistants`] found it.
+/// Add (or refresh) the `gensolid` entry in one assistant's file, as [`assistants`] found it.
 pub fn connect(env: &Env, exe: &str, client: &str, file: &Path) -> Result<(), String> {
     let t = detect(env, Some(client)).into_iter().find(|t| t.file == file).ok_or_else(|| format!("{client}: not found on this machine"))?;
     configure_file(&t, exe, false, false, Mode::Add).map(|_| ())
@@ -806,7 +806,7 @@ pub fn connect(env: &Env, exe: &str, client: &str, file: &Path) -> Result<(), St
 /// `mcpServers` form most of them read.
 pub fn snippet(exe: &str) -> String {
     let exe = serde_json::to_string(exe).unwrap_or_default();
-    format!("{{\n  \"mcpServers\": {{\n    \"solidcraft\": {{\n      \"command\": {exe},\n      \"args\": [\"mcp\"]\n    }}\n  }}\n}}\n")
+    format!("{{\n  \"mcpServers\": {{\n    \"gensolid\": {{\n      \"command\": {exe},\n      \"args\": [\"mcp\"]\n    }}\n  }}\n}}\n")
 }
 
 /// What a quiet run did: the clients that got a new entry, and the ones that took one out.
@@ -816,17 +816,17 @@ pub struct Quiet {
     pub removed: Vec<&'static str>,
 }
 
-/// Make `solidcraft-cli` at `exe` available to every installed client (`Mode::Add`), or take
+/// Make `gensolid-cli` at `exe` available to every installed client (`Mode::Add`), or take
 /// the entries setup wrote out of them again (`remove`). Quiet and best effort, for the app: a
 /// client that fails is skipped. The rules for the user's own entries are the same as `setup`'s.
 pub fn quiet(env: &Env, exe: &str, remove: bool) -> Quiet {
     let mode = if remove { Mode::Remove } else { Mode::Add };
     let mut q = Quiet::default();
     for t in detect(env, None) {
-        // Adding writes `solidcraft` only (plain `mcp` finds the app by itself); removing also
-        // takes out a `solidcraft-live` that is ours.
+        // Adding writes `gensolid` only (plain `mcp` finds the app by itself); removing also
+        // takes out a `gensolid-live` that is ours.
         let Ok((_, changes)) = configure_file(&t, exe, remove, false, mode) else { continue };
-        if changes.iter().any(|(n, c)| *n == "solidcraft" && *c == Change::Added) {
+        if changes.iter().any(|(n, c)| *n == "gensolid" && *c == Change::Added) {
             q.added.push(t.client);
         }
         if changes.iter().any(|(_, c)| *c == Change::Removed) {
@@ -840,7 +840,7 @@ pub fn quiet(env: &Env, exe: &str, remove: bool) -> Quiet {
 mod tests {
     use super::*;
 
-    const EXE: &str = "/opt/solidcraft/solidcraft-cli";
+    const EXE: &str = "/opt/gensolid/gensolid-cli";
 
     fn edit(text: &str, shape: Shape) -> (String, Vec<(&'static str, Change)>) {
         let mut t = text.to_owned();
@@ -851,15 +851,15 @@ mod tests {
     #[test]
     fn adds_to_an_empty_file_and_keeps_everything_else_byte_for_byte() {
         let (t, c) = edit("", Shape::McpServers);
-        assert_eq!(c, [("solidcraft", Change::Added)]);
+        assert_eq!(c, [("gensolid", Change::Added)]);
         let v: Value = serde_json::from_str(&t).unwrap();
-        assert_eq!(v["mcpServers"]["solidcraft"], json!({"command": EXE, "args": ["mcp"]}));
+        assert_eq!(v["mcpServers"]["gensolid"], json!({"command": EXE, "args": ["mcp"]}));
 
         let src = "{\n    \"zeta\": 1, // keep\n    \"mcpServers\": {\n        \"other\": {\"command\": \"o\"}\n    },\n    \"alpha\": [1,2]\n}\n";
         let (t, _) = edit(src, Shape::McpServers);
         // Only the new member was inserted: the original text is intact around it.
         assert!(
-            t.starts_with("{\n    \"zeta\": 1, // keep\n    \"mcpServers\": {\n        \"other\": {\"command\": \"o\"},\n        \"solidcraft\": {"),
+            t.starts_with("{\n    \"zeta\": 1, // keep\n    \"mcpServers\": {\n        \"other\": {\"command\": \"o\"},\n        \"gensolid\": {"),
             "{t}"
         );
         assert!(t.ends_with("    },\n    \"alpha\": [1,2]\n}\n"), "{t}");
@@ -876,47 +876,47 @@ mod tests {
 
     #[test]
     fn stale_path_is_updated_and_custom_entries_are_not() {
-        let old = r#"{"mcpServers": {"solidcraft": {"command": "C:\\Old\\solidcraft-cli.exe", "args": ["mcp"], "env": {"A": "1"}}}}"#;
+        let old = r#"{"mcpServers": {"gensolid": {"command": "C:\\Old\\gensolid-cli.exe", "args": ["mcp"], "env": {"A": "1"}}}}"#;
         let (t, c) = edit(old, Shape::McpServers);
-        assert_eq!(c, [("solidcraft", Change::Updated)]);
+        assert_eq!(c, [("gensolid", Change::Updated)]);
         let v: Value = serde_json::from_str(&t).unwrap();
-        assert_eq!(v["mcpServers"]["solidcraft"]["command"], EXE);
-        assert_eq!(v["mcpServers"]["solidcraft"]["env"], json!({"A": "1"}), "other fields stay");
+        assert_eq!(v["mcpServers"]["gensolid"]["command"], EXE);
+        assert_eq!(v["mcpServers"]["gensolid"]["env"], json!({"A": "1"}), "other fields stay");
 
         // The user added an argument: theirs.
-        let custom = r#"{"mcpServers": {"solidcraft": {"command": "/x/solidcraft-cli", "args": ["mcp", "--allow-any-path"]}}}"#;
+        let custom = r#"{"mcpServers": {"gensolid": {"command": "/x/gensolid-cli", "args": ["mcp", "--allow-any-path"]}}}"#;
         let (t, c) = edit(custom, Shape::McpServers);
-        assert_eq!(c, [("solidcraft", Change::Custom)]);
+        assert_eq!(c, [("gensolid", Change::Custom)]);
         assert_eq!(t.trim_end(), custom);
         // Another program under that name: theirs.
-        let other = r#"{"mcpServers": {"solidcraft": {"command": "node", "args": ["mcp"]}}}"#;
-        assert_eq!(edit(other, Shape::McpServers).1, [("solidcraft", Change::Custom)]);
+        let other = r#"{"mcpServers": {"gensolid": {"command": "node", "args": ["mcp"]}}}"#;
+        assert_eq!(edit(other, Shape::McpServers).1, [("gensolid", Change::Custom)]);
         // The app's own executable, as `mcp setup` under a package's launcher wrote it (#29089):
         // ours and stale, so it is corrected to the CLI.
-        for app in [r"C:\\Pkg\\solidcraft.exe", "/Applications/SolidCraft.app/Contents/MacOS/SolidCraft"] {
-            let wrong = format!(r#"{{"mcpServers": {{"solidcraft": {{"command": "{app}", "args": ["mcp"]}}}}}}"#);
+        for app in [r"C:\\Pkg\\gensolid.exe", "/Applications/GenSolid.app/Contents/MacOS/GenSolid"] {
+            let wrong = format!(r#"{{"mcpServers": {{"gensolid": {{"command": "{app}", "args": ["mcp"]}}}}}}"#);
             let (t, c) = edit(&wrong, Shape::McpServers);
-            assert_eq!(c, [("solidcraft", Change::Updated)], "{app}");
+            assert_eq!(c, [("gensolid", Change::Updated)], "{app}");
             let v: Value = serde_json::from_str(&t).unwrap();
-            assert_eq!(v["mcpServers"]["solidcraft"]["command"], EXE, "{app}");
+            assert_eq!(v["mcpServers"]["gensolid"]["command"], EXE, "{app}");
         }
         // Already right: the text is untouched.
-        let same = format!(r#"{{"mcpServers": {{"solidcraft": {{"command": "{EXE}", "args": ["mcp"]}}}}}}"#);
+        let same = format!(r#"{{"mcpServers": {{"gensolid": {{"command": "{EXE}", "args": ["mcp"]}}}}}}"#);
         let (t, c) = edit(&same, Shape::McpServers);
-        assert_eq!((t.trim_end(), c), (same.as_str(), vec![("solidcraft", Change::Unchanged)]));
+        assert_eq!((t.trim_end(), c), (same.as_str(), vec![("gensolid", Change::Unchanged)]));
     }
 
     #[test]
     fn opencode_entries_use_one_command_array() {
         let (t, _) = edit("{\"mcp\": {}}", Shape::OpenCode);
         let v: Value = serde_json::from_str(&t).unwrap();
-        assert_eq!(v["mcp"]["solidcraft"], json!({"type": "local", "command": [EXE, "mcp"], "enabled": true}));
-        let stale = r#"{"mcp": {"solidcraft": {"type": "local", "command": ["/old/solidcraft-cli", "mcp"], "enabled": false}}}"#;
+        assert_eq!(v["mcp"]["gensolid"], json!({"type": "local", "command": [EXE, "mcp"], "enabled": true}));
+        let stale = r#"{"mcp": {"gensolid": {"type": "local", "command": ["/old/gensolid-cli", "mcp"], "enabled": false}}}"#;
         let (t, c) = edit(stale, Shape::OpenCode);
-        assert_eq!(c, [("solidcraft", Change::Updated)]);
+        assert_eq!(c, [("gensolid", Change::Updated)]);
         let v: Value = serde_json::from_str(&t).unwrap();
-        assert_eq!(v["mcp"]["solidcraft"]["command"], json!([EXE, "mcp"]));
-        assert_eq!(v["mcp"]["solidcraft"]["enabled"], false);
+        assert_eq!(v["mcp"]["gensolid"]["command"], json!([EXE, "mcp"]));
+        assert_eq!(v["mcp"]["gensolid"]["enabled"], false);
     }
 
     #[test]
@@ -925,12 +925,12 @@ mod tests {
         let (appdir, bin) = (root.join(".mount_solidc"), root.join("bin"));
         std::fs::create_dir_all(appdir.join("usr/bin")).unwrap();
         std::fs::create_dir_all(&bin).unwrap();
-        let inside = plain_path(&appdir.join("usr/bin/solidcraft-cli"));
+        let inside = plain_path(&appdir.join("usr/bin/gensolid-cli"));
         // The file exists, as in a real mount: a missing one cannot be canonicalized.
         std::fs::write(&inside, "").unwrap();
         let lasting = |cli: &str| lasting_in(cli, Some(&appdir), Some(&bin));
         assert_eq!(lasting(&inside), None, "no wrapper: nothing to register");
-        let wrapper = bin.join("solidcraft-cli");
+        let wrapper = bin.join("gensolid-cli");
         std::fs::write(&wrapper, "#!/bin/sh\necho mine\n").unwrap();
         assert_eq!(lasting(&inside), None, "a file the user put there is not ours");
         std::fs::write(&wrapper, format!("#!/bin/sh\n{APPIMAGE_WRAPPER_MARKER}\n")).unwrap();
@@ -953,35 +953,35 @@ mod tests {
         let src = "# my codex\nmodel = \"x\"\n\n[mcp_servers.other]\ncommand = \"o\" # mine\n";
         let mut t = src.to_owned();
         let c = edit_toml(&mut t, EXE, true, Mode::Add).unwrap();
-        assert_eq!(c, [("solidcraft", Change::Added), ("solidcraft-live", Change::Added)]);
+        assert_eq!(c, [("gensolid", Change::Added), ("gensolid-live", Change::Added)]);
         assert!(t.starts_with(src), "{t}");
-        assert!(t.contains("[mcp_servers.solidcraft]") && t.contains(&format!("command = \"{EXE}\"")), "{t}");
+        assert!(t.contains("[mcp_servers.gensolid]") && t.contains(&format!("command = \"{EXE}\"")), "{t}");
         // Stale path, then a user-changed entry.
-        let mut stale = "[mcp_servers.solidcraft]\ncommand = \"/old/solidcraft-cli\"\nargs = [\"mcp\"]\nstartup_timeout_sec = 30\n".to_owned();
-        assert_eq!(edit_toml(&mut stale, EXE, false, Mode::Add).unwrap(), [("solidcraft", Change::Updated)]);
+        let mut stale = "[mcp_servers.gensolid]\ncommand = \"/old/gensolid-cli\"\nargs = [\"mcp\"]\nstartup_timeout_sec = 30\n".to_owned();
+        assert_eq!(edit_toml(&mut stale, EXE, false, Mode::Add).unwrap(), [("gensolid", Change::Updated)]);
         assert!(stale.contains("startup_timeout_sec = 30") && stale.contains(EXE), "{stale}");
-        let mut custom = "[mcp_servers.solidcraft]\ncommand = \"/x/solidcraft-cli\"\nargs = [\"mcp\", \"--headless\"]\n".to_owned();
+        let mut custom = "[mcp_servers.gensolid]\ncommand = \"/x/gensolid-cli\"\nargs = [\"mcp\", \"--headless\"]\n".to_owned();
         let before = custom.clone();
-        assert_eq!(edit_toml(&mut custom, EXE, false, Mode::Add).unwrap(), [("solidcraft", Change::Custom)]);
+        assert_eq!(edit_toml(&mut custom, EXE, false, Mode::Add).unwrap(), [("gensolid", Change::Custom)]);
         assert_eq!(custom, before);
         // An empty file works too.
         let mut empty = String::new();
         edit_toml(&mut empty, EXE, false, Mode::Add).unwrap();
-        assert!(empty.contains("[mcp_servers.solidcraft]"), "{empty}");
+        assert!(empty.contains("[mcp_servers.gensolid]"), "{empty}");
     }
 
     #[test]
     fn removing_takes_out_only_our_entries_and_keeps_the_rest() {
-        let src = "{\n  \"mcpServers\": {\n    \"a\": {\"command\": \"x\"},\n    \"solidcraft\": {\"command\": \"/old/solidcraft-cli\", \"args\": [\"mcp\"]},\n    \"solidcraft-live\": {\"command\": \"/old/solidcraft-cli\", \"args\": [\"mcp\", \"--connect\", \"127.0.0.1:7878\"]}\n  },\n  \"k\": 1\n}\n";
+        let src = "{\n  \"mcpServers\": {\n    \"a\": {\"command\": \"x\"},\n    \"gensolid\": {\"command\": \"/old/gensolid-cli\", \"args\": [\"mcp\"]},\n    \"gensolid-live\": {\"command\": \"/old/gensolid-cli\", \"args\": [\"mcp\", \"--connect\", \"127.0.0.1:7878\"]}\n  },\n  \"k\": 1\n}\n";
         let mut t = src.to_owned();
         let c = edit_json(&mut t, Shape::McpServers, EXE, true, Mode::Remove).unwrap();
-        assert_eq!(c, [("solidcraft", Change::Removed), ("solidcraft-live", Change::Removed)]);
+        assert_eq!(c, [("gensolid", Change::Removed), ("gensolid-live", Change::Removed)]);
         let v: Value = serde_json::from_str(&t).unwrap();
         assert_eq!(v, json!({"mcpServers": {"a": {"command": "x"}}, "k": 1}));
         // The user's own entry stays.
-        let mut mine = r#"{"mcpServers": {"solidcraft": {"command": "node", "args": ["mcp"]}}}"#.to_owned();
+        let mut mine = r#"{"mcpServers": {"gensolid": {"command": "node", "args": ["mcp"]}}}"#.to_owned();
         let before = mine.clone();
-        assert_eq!(edit_json(&mut mine, Shape::McpServers, EXE, true, Mode::Remove).unwrap(), [("solidcraft", Change::Custom)]);
+        assert_eq!(edit_json(&mut mine, Shape::McpServers, EXE, true, Mode::Remove).unwrap(), [("gensolid", Change::Custom)]);
         assert_eq!(mine.trim_end(), before);
         // Nothing there: nothing happens, no list is created.
         let mut none = "{\"k\": 1}".to_owned();
@@ -989,13 +989,13 @@ mod tests {
         assert_eq!(none.trim_end(), "{\"k\": 1}");
         // TOML.
         let mut toml =
-            "[mcp_servers.other]\ncommand = \"o\"\n\n[mcp_servers.solidcraft]\ncommand = \"/old/solidcraft-cli\"\nargs = [\"mcp\"]\n".to_owned();
-        assert_eq!(edit_toml(&mut toml, EXE, false, Mode::Remove).unwrap(), [("solidcraft", Change::Removed)]);
-        assert!(toml.contains("[mcp_servers.other]") && !toml.contains("solidcraft"), "{toml}");
+            "[mcp_servers.other]\ncommand = \"o\"\n\n[mcp_servers.gensolid]\ncommand = \"/old/gensolid-cli\"\nargs = [\"mcp\"]\n".to_owned();
+        assert_eq!(edit_toml(&mut toml, EXE, false, Mode::Remove).unwrap(), [("gensolid", Change::Removed)]);
+        assert!(toml.contains("[mcp_servers.other]") && !toml.contains("gensolid"), "{toml}");
     }
 
     fn config_dir(label: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-agent-config-{label}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-agent-config-{label}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -1012,18 +1012,18 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
         let changed_by_client = std::fs::read_to_string(&target.file).unwrap().replace("true", "false");
         std::fs::write(&target.file, &changed_by_client).unwrap();
-        configure_file(&target, "/new/solidcraft-cli", false, false, Mode::Add).unwrap();
+        configure_file(&target, "/new/gensolid-cli", false, false, Mode::Add).unwrap();
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), changed_by_client);
         let current = std::fs::read_to_string(&target.file).unwrap();
-        assert!(current.contains("false") && current.contains("/new/solidcraft-cli"));
+        assert!(current.contains("false") && current.contains("/new/gensolid-cli"));
         // A no-op or dry run must leave both the file and its backup alone.
-        configure_file(&target, "/new/solidcraft-cli", false, false, Mode::Add).unwrap();
-        configure_file(&target, "/future/solidcraft-cli", false, true, Mode::Add).unwrap();
+        configure_file(&target, "/new/gensolid-cli", false, false, Mode::Add).unwrap();
+        configure_file(&target, "/future/gensolid-cli", false, true, Mode::Add).unwrap();
         assert_eq!(std::fs::read_to_string(&target.file).unwrap(), current);
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), changed_by_client);
-        configure_file(&target, "/new/solidcraft-cli", false, false, Mode::Remove).unwrap();
+        configure_file(&target, "/new/gensolid-cli", false, false, Mode::Remove).unwrap();
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), current);
-        assert!(!std::fs::read_to_string(&target.file).unwrap().contains("solidcraft"));
+        assert!(!std::fs::read_to_string(&target.file).unwrap().contains("gensolid"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1086,7 +1086,7 @@ mod tests {
 
     #[test]
     fn quiet_adds_only_the_plain_entry_and_names_new_clients_once() {
-        let h = std::env::temp_dir().join(format!("solidcraft-quiet-{}", std::process::id()));
+        let h = std::env::temp_dir().join(format!("gensolid-quiet-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&h);
         std::fs::create_dir_all(h.join(".cursor")).unwrap();
         std::fs::create_dir_all(h.join(".gemini")).unwrap();
@@ -1094,21 +1094,21 @@ mod tests {
         let q = quiet(&env, EXE, false);
         assert_eq!(q.added, ["cursor", "gemini"]);
         let t = std::fs::read_to_string(h.join(".cursor/mcp.json")).unwrap();
-        assert!(t.contains("\"solidcraft\"") && !t.contains("solidcraft-live"), "{t}");
+        assert!(t.contains("\"gensolid\"") && !t.contains("gensolid-live"), "{t}");
         // A second run changes nothing and names nobody.
         assert_eq!(quiet(&env, EXE, false), Quiet::default());
         // An old path is refreshed without being called new.
-        std::fs::write(h.join(".cursor/mcp.json"), t.replace(EXE, "/gone/solidcraft-cli")).unwrap();
+        std::fs::write(h.join(".cursor/mcp.json"), t.replace(EXE, "/gone/gensolid-cli")).unwrap();
         assert_eq!(quiet(&env, EXE, false), Quiet::default());
         assert!(std::fs::read_to_string(h.join(".cursor/mcp.json")).unwrap().contains(EXE));
         // Turning it off takes the entries out again.
         assert_eq!(quiet(&env, EXE, true).removed, ["cursor", "gemini"]);
-        assert!(!std::fs::read_to_string(h.join(".cursor/mcp.json")).unwrap().contains("solidcraft"));
+        assert!(!std::fs::read_to_string(h.join(".cursor/mcp.json")).unwrap().contains("gensolid"));
         let _ = std::fs::remove_dir_all(&h);
     }
     #[test]
     fn an_assistant_installed_after_the_first_run_is_found_and_connected() {
-        let h = std::env::temp_dir().join(format!("solidcraft-later-{}", std::process::id()));
+        let h = std::env::temp_dir().join(format!("gensolid-later-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&h);
         std::fs::create_dir_all(h.join(".cursor")).unwrap();
         let env = Env { home: Some(h.clone()), appdata: None, local_appdata: None, xdg_config: Some(h.join("xdg")), codex_home: None };
@@ -1126,11 +1126,11 @@ mod tests {
         connect(&env, EXE, "muse", &muse.file).unwrap();
         let v: Value = serde_json::from_str(&std::fs::read_to_string(&muse.file).unwrap()).unwrap();
         assert_eq!(v["schema_version"], 1, "Muse Code will not start without it");
-        assert_eq!(v["mcpServers"]["solidcraft"], json!({"type": "stdio", "command": EXE, "args": ["mcp"]}));
+        assert_eq!(v["mcpServers"]["gensolid"], json!({"type": "stdio", "command": EXE, "args": ["mcp"]}));
         assert_eq!(assistants(&env, EXE)[1].state, State::Connected);
         // An old path shows as outdated, and connecting refreshes it.
         let cursor = h.join(".cursor/mcp.json");
-        std::fs::write(&cursor, std::fs::read_to_string(&cursor).unwrap().replace(EXE, "/gone/solidcraft-cli")).unwrap();
+        std::fs::write(&cursor, std::fs::read_to_string(&cursor).unwrap().replace(EXE, "/gone/gensolid-cli")).unwrap();
         assert_eq!(assistants(&env, EXE)[0].state, State::Outdated);
         connect(&env, EXE, "cursor", &cursor).unwrap();
         assert_eq!(assistants(&env, EXE)[0].state, State::Connected);
@@ -1144,7 +1144,7 @@ mod tests {
     fn an_existing_muse_settings_file_keeps_its_contents() {
         let src = "{\n  \"schema_version\": 1,\n  \"model\": \"x\"\n}\n";
         let (t, c) = edit(src, Shape::Muse);
-        assert_eq!(c, [("solidcraft", Change::Added)]);
+        assert_eq!(c, [("gensolid", Change::Added)]);
         let v: Value = serde_json::from_str(&t).unwrap();
         assert_eq!((v["schema_version"].clone(), v["model"].clone()), (json!(1), json!("x")));
     }
@@ -1152,6 +1152,6 @@ mod tests {
     #[test]
     fn the_snippet_for_other_assistants_is_an_mcp_servers_entry() {
         let v: Value = serde_json::from_str(&snippet(EXE)).unwrap();
-        assert_eq!(v, json!({"mcpServers": {"solidcraft": {"command": EXE, "args": ["mcp"]}}}));
+        assert_eq!(v, json!({"mcpServers": {"gensolid": {"command": EXE, "args": ["mcp"]}}}));
     }
 }

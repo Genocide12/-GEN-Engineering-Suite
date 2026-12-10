@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-engine"
+name = "genanything-engine"
 description = "Craft Anything engine: session, projects, the tool registry every surface dispatches through, settings and jobs"
 version.workspace = true
 edition.workspace = true
@@ -10,13 +10,13 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-evidence = { workspace = true }
-craft-anything-formats = { workspace = true }
-craft-anything-disasm = { workspace = true }
-craft-anything-js = { workspace = true }
-craft-anything-analysis = { workspace = true }
-craft-anything-platform = { workspace = true }
-craft-anything-engines = { workspace = true }
+genanything-evidence = { workspace = true }
+genanything-formats = { workspace = true }
+genanything-disasm = { workspace = true }
+genanything-js = { workspace = true }
+genanything-analysis = { workspace = true }
+genanything-platform = { workspace = true }
+genanything-engines = { workspace = true }
 craft-sniff = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -41,11 +41,11 @@ craft-image-codecs = { workspace = true }
 
 [features]
 # WASM component plugins (R1.8): compiles wasmtime, so off by default.
-wasm-plugins = ["craft-anything-engines/wasm-plugins"]
+wasm-plugins = ["genanything-engines/wasm-plugins"]
 
 [dev-dependencies]
 sha1 = "0.10"
 # Encodes the JPEG, WebP and GIF fixtures the picture-decoding tests read back.
 image = { version = "0.25", default-features = false, features = ["jpeg", "webp", "gif"] }
-craft-anything-testkit = { workspace = true }
+genanything-testkit = { workspace = true }
 tempfile = "3"

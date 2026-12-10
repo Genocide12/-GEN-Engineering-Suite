@@ -3,7 +3,7 @@
 //! big-endian, its name and its value (a Figma file stores `wght` as 2003265652, `slnt` as
 //! 1936486004).
 
-use figcraft_doc::{Document, NodeKind, StyleRun, TextData};
+use genfig_doc::{Document, NodeKind, StyleRun, TextData};
 use serde_json::{Value, json};
 
 use super::export;

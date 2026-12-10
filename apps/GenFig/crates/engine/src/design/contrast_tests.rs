@@ -1,6 +1,6 @@
 //! `inspect.contrast`: the ratio of a layer's fill against what is behind it, and the level it needs.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use super::contrast::{large_text, needed};
@@ -101,7 +101,7 @@ fn a_text_range_is_read_at_its_character_and_mixed_colours_have_no_single_ratio(
 
 #[test]
 fn a_probe_reads_as_the_layer_does_and_keeps_the_fills_over_the_edited_one() {
-    use figcraft_color::Color;
+    use genfig_color::Color;
     let mut s = Session::new();
     let f = frame(&mut s, "#FFFFFF");
     let t = id(&ex(&mut s, "text.create", json!({"text": "Grey", "x": 20, "y": 20, "parent": f, "props": {"fontSize": 16, "fill": "#777777"}})));
@@ -137,7 +137,7 @@ fn a_text_ranges_probe_needs_its_paint_visible_and_blending_normally() {
 
 #[test]
 fn level_lines_part_the_passing_colours_from_the_failing_ones() {
-    use figcraft_color::Hsb;
+    use genfig_color::Hsb;
     let mut s = Session::new();
     let f = frame(&mut s, "#808080");
     let rect = id(&ex(

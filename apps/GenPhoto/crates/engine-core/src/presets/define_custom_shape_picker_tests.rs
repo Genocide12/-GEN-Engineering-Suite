@@ -1,7 +1,7 @@
 //! #14296: Define Custom Shape results are listed at the top level, after the last group, in the
 //! order defined, not inside a "Custom Shapes" group.
 
-use photocraft_doc::{Path, Subpath};
+use genphoto_doc::{Path, Subpath};
 use serde_json::{Value, json};
 
 use super::CUSTOM_GROUP;

@@ -19,9 +19,9 @@ use craft_ui_widgets::primitives::IconSpec;
 use craft_ui_widgets::runtime::env::Label;
 use craft_ui_widgets::runtime::focus::KeyUse;
 use craft_ui_widgets::style::{ComponentStyle, StyleCx};
-use designcraft_doc::{TabAlign, TabStop};
-use designcraft_engine::cmd::tabs::MAX_POSITION;
-use designcraft_geom::Unit;
+use gendesign_doc::{TabAlign, TabStop};
+use gendesign_engine::cmd::tabs::MAX_POSITION;
+use gendesign_geom::Unit;
 use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -373,9 +373,9 @@ impl craft_ui_widgets::primitives::Glyph for AlignGlyph {
 
 /// Tabs: the style's stops on a ruler as wide as the first page's column, edited in `p.tabs` (and the indents in
 /// `p.leftIndent` and the others) until OK.
-pub(crate) fn tabs(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &designcraft_doc::Document) {
+pub(crate) fn tabs(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, pv: &Value, doc: &gendesign_doc::Document) {
     use crate::dialogs::text_forms::{committed_text, measure_edit, push};
-    use designcraft_engine::cmd::tabs as engine;
+    use gendesign_engine::cmd::tabs as engine;
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let cur = |d: &Dialog, k: &str| d.fields.get(k).cloned().unwrap_or_else(|| pv[k.trim_start_matches("p.")].clone());

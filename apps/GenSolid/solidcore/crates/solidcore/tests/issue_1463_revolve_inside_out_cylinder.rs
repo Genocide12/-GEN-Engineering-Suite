@@ -7,7 +7,7 @@
 //!   reversed and its STEP evaluation is mirrored in height. `Cone::is_nurb_surface_cylinder`
 //!   builds the frame as `is_nurb_surface_cone` does.
 //! - With the analytic profile faces (WR-448, the only path since
-//!   tangency-labs/solidcraft#14425), the revolve made an inside-out cylinder (or cone)
+//!   tangency-labs/gensolid#14425), the revolve made an inside-out cylinder (or cone)
 //!   for a profile line running against the axis. Fork commit tangency-labs/smlib
 //!   9853e54, which the analytic path ports, builds them from the low end
 //!   upwards, never inside out.
@@ -206,8 +206,8 @@ fn issue_1463_revolved_cylinders_are_never_inside_out() {
     }
 }
 
-/// tangency-labs/solidcore#2539: SolidCraft's enclosure part `periph_case_R` is notched by
-/// `t26`, a rectangle turned a whole turn about its side on a tilted axis (SolidCraft's
+/// tangency-labs/solidcore#2539: GenSolid's enclosure part `periph_case_R` is notched by
+/// `t26`, a rectangle turned a whole turn about its side on a tilted axis (GenSolid's
 /// exact `smlib_revolve` inputs). The side 8 off the axis sweeps an exact cylinder: each
 /// control point of its net lies on it to rounding (a weight-1 point 8 from the axis, a
 /// corner of the circle's square, weight `1/sqrt(2)`, 8 sqrt(2) from it), each column of

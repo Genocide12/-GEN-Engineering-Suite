@@ -3,7 +3,7 @@
 //! two thicknesses, and a surface body, are no sheet to recognize.
 
 use cad_geom::det::DetMath;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 
 use super::*;
@@ -161,7 +161,7 @@ fn channel_read_back(length: f64, width: f64, t: f64, height: f64, holes: &[[f64
         run(&mut a, "solid.extrude", json!({"sketch": "Holes", "through_all": true, "direction": "symmetric", "operation": "cut"}));
         run(&mut a, "sheet.refold", json!({}));
     }
-    let path = std::env::temp_dir().join(format!("solidcraft-channel-read-back-{}-{}.step", holes.len(), std::process::id()));
+    let path = std::env::temp_dir().join(format!("gensolid-channel-read-back-{}-{}.step", holes.len(), std::process::id()));
     run(&mut a, "file.export", json!({"path": path.to_string_lossy()}));
     let mut s = Session::default();
     run(&mut s, "file.insert_step", json!({"path": path.to_string_lossy()}));
@@ -350,7 +350,7 @@ fn a_bent_wall_cut_back_a_hair_above_its_bend_is_recognized() {
         if step > 0.0 {
             run(&mut a, "solid.box", json!({"length": 10, "width": 40, "height": 20, "corner": [60.0 - step, -5, 15], "operation": "cut"}));
         }
-        let path = std::env::temp_dir().join(format!("solidcraft-stepped-wall-{step}-{}.step", std::process::id()));
+        let path = std::env::temp_dir().join(format!("gensolid-stepped-wall-{step}-{}.step", std::process::id()));
         run(&mut a, "file.export", json!({"path": path.to_string_lossy()}));
         let mut s = Session::default();
         run(&mut s, "file.insert_step", json!({"path": path.to_string_lossy()}));
@@ -791,7 +791,7 @@ fn a_plate_widened_by_a_strip_a_hair_off_its_faces_keeps_the_strip() {
         rect([0.0, 1.0, 0.0], [[100.0, back, -d], [300.0, back, -d], [300.0, back, 0.0], [100.0, back, 0.0]]),
         rect([0.0, -1.0, 0.0], [[100.0, out, -d], [300.0, out, -d], [300.0, out, t - d], [100.0, out, t - d]]),
     ];
-    let path = std::env::temp_dir().join(format!("solidcraft-strip-edge-{}.step", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gensolid-strip-edge-{}.step", std::process::id()));
     std::fs::write(&path, polyhedron_step(&faces)).unwrap();
     let mut s = Session::default();
     run(&mut s, "file.insert_step", json!({"path": path.to_string_lossy()}));

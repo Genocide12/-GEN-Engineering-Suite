@@ -4,7 +4,7 @@
 use serde_json::json;
 
 use super::sync_tests::{kept, shown, three_raws, ui};
-use super::{PhotocraftApp, filmstrip};
+use super::{GenPhotoApp, filmstrip};
 
 #[test]
 fn open_keeps_the_settings_that_apply_previous_gives_the_next_raws() {
@@ -51,8 +51,8 @@ fn reset_to_default_gives_the_camera_raw_defaults_auto_and_reset_to_open_the_ope
 }
 
 /// Opens two raws again and shows the first: a new RAW Develop window.
-fn reopen(app: &mut PhotocraftApp, ctx: &egui::Context) {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+fn reopen(app: &mut GenPhotoApp, ctx: &egui::Context) {
+    use genphoto_raw::testgen::{DngSpec, mosaic, scene};
     let (w, h) = (48, 32);
     let mut spec = DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 30000));
     spec.as_shot_neutral = Some([0.5, 1.0, 0.7]);

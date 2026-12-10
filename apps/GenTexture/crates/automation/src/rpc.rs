@@ -1,6 +1,6 @@
 //! Headless JSON-lines server with the app's control-channel envelope:
 //! `{"id","method","params"}` → `{"id","ok":true,"result"}` | `{"id","ok":false,"error"}`.
-//! `texturecraft-cli serve` runs it on stdio or on a loopback TCP port (first request `auth`).
+//! `gentexture-cli serve` runs it on stdio or on a loopback TCP port (first request `auth`).
 //!
 //! Methods: the app's `ping`, `command.run {id, params?}`, `command.list {filter?}`,
 //! `session.inspect`, plus `command.batch {steps}`, `project.open {path}`,
@@ -120,7 +120,7 @@ impl Headless {
                 Ok(json!({ "width": r.width, "height": r.height, "by": r.by, "png": base64::engine::general_purpose::STANDARD.encode(r.png) }))
             }
             m if m.starts_with("ui.") || m == "viewport.screenshot" => {
-                Err(bad(format!("`{m}` needs the running app (texturecraft --control <port>); headless renders use `render`")))
+                Err(bad(format!("`{m}` needs the running app (gentexture --control <port>); headless renders use `render`")))
             }
             other => Err(bad(format!("unknown method `{other}` (see `methods`)"))),
         }
@@ -253,7 +253,7 @@ mod tests {
     use crate::headless::Filesystem;
 
     fn session() -> Mutex<Headless> {
-        let s = texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        let s = gentexture_engine::Session::new_project("t", gentexture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
         Mutex::new(Headless::new(s, Filesystem::Denied))
     }
 

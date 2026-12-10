@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the DesignCraft Nightly-only handoff for the Arch packager.
+# Stage the GenDesign Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.designcraft-nightly"
-mv "$stage/bin/designcraft" "$stage/bin/.designcraft-nightly/designcraft"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/designcraft"
-chmod 755 "$stage/bin/designcraft"
+mkdir "$stage/bin/.gendesign-nightly"
+mv "$stage/bin/gendesign" "$stage/bin/.gendesign-nightly/gendesign"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/gendesign"
+chmod 755 "$stage/bin/gendesign"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

@@ -1,14 +1,14 @@
 //! #1808: a code block read from a whiteboard file comes in as plain code with no line numbers;
 //! once opened it is coloured by its language and numbered, as one made here.
 
-use figcraft_doc::{NodeId, NodeKind};
+use genfig_doc::{NodeId, NodeKind};
 use serde_json::json;
 
 use crate::board::text_of;
 use crate::board_tests::{board, id};
 
 /// The code's runs and the block's other texts (its line numbers).
-fn colours_and_gutter(doc: &figcraft_doc::Document, block: NodeId) -> (usize, usize) {
+fn colours_and_gutter(doc: &genfig_doc::Document, block: NodeId) -> (usize, usize) {
     let code = text_of(doc, block).unwrap();
     let runs = match &doc.node(code).unwrap().kind {
         NodeKind::Text(td) => td.runs.len(),

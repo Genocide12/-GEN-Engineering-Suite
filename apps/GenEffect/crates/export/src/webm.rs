@@ -17,9 +17,9 @@ use std::io::{Seek, SeekFrom, Write};
 
 use craft_audio::opus::encoder as opus;
 use craft_audio::pcm_export;
-use effectcraft_project::Comp;
-use effectcraft_project::render_queue::{AudioFormat, Channels};
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use geneffect_project::Comp;
+use geneffect_project::render_queue::{AudioFormat, Channels};
+use geneffect_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use web_time::Instant;
 
 use crate::encode::{mix, pcm_bytes};
@@ -132,8 +132,8 @@ fn cluster(frames: &mut [Frame]) -> Vec<u8> {
 pub(crate) fn opus_encoder(job: &Cx) -> Result<opus::Encoder> {
     let channels = if job.output.audio_channels == 1 { 1 } else { 2 };
     let app = match job.output.opus_application {
-        effectcraft_project::render_queue::OpusApplication::Audio => opus::Application::Audio,
-        effectcraft_project::render_queue::OpusApplication::Voip => opus::Application::Voip,
+        geneffect_project::render_queue::OpusApplication::Audio => opus::Application::Audio,
+        geneffect_project::render_queue::OpusApplication::Voip => opus::Application::Voip,
     };
     opus::Encoder::with_application(channels, job.output.opus_bitrate_kbps.clamp(6, 510) * 1000, app).map_err(opus_error)
 }
@@ -193,8 +193,8 @@ pub(crate) fn webm_head(duration_ms: f64, video: &[u8], audio: &OpusTrack) -> (V
     let mut info = vec![];
     el_uint(&mut info, 0x2AD7B1, 1_000_000);
     el_float(&mut info, 0x4489, duration_ms);
-    el_str(&mut info, 0x4D80, "EffectCraft");
-    el_str(&mut info, 0x5741, "EffectCraft");
+    el_str(&mut info, 0x4D80, "GenEffect");
+    el_str(&mut info, 0x5741, "GenEffect");
     el(&mut head, INFO, &info);
     let mut tracks = vec![];
     el(&mut tracks, TRACK_ENTRY, video);
@@ -272,7 +272,7 @@ impl OpusTrack {
 }
 
 pub(crate) async fn webm(job: &Cx<'_>, comp: &Comp, w: u32, h: u32, st: &mut State<'_>) -> Result<Report> {
-    if job.output.webm_codec == effectcraft_project::render_queue::WebmVideoCodec::Av1 {
+    if job.output.webm_codec == geneffect_project::render_queue::WebmVideoCodec::Av1 {
         return crate::webm_av1::webm_av1(job, comp, w, h, st).await;
     }
     let rate = job.settings.rate(comp);

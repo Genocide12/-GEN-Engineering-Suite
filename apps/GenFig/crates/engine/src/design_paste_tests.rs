@@ -131,7 +131,7 @@ fn other_content_is_refused_without_changes() {
 // The next three pin the paste-placement rules measured in Figma's web app on 2026-11-08 (a
 // synthetic file): in place when the original is in view, at the view's centre when it is off
 // screen, and in a selected frame's centre when the frame is elsewhere. The fourth pins
-// FigCraft's own branch for a selected frame that contains the original (in place inside it),
+// GenFig's own branch for a selected frame that contains the original (in place inside it),
 // which was not measured.
 
 fn copied_rect(s: &mut Session) -> NodeId {
@@ -206,8 +206,8 @@ fn paste_into_a_tall_frame_scrolled_to_its_end_lands_in_view() {
     let (b, fb) = (doc.world_bounds(c).unwrap(), doc.world_bounds(f).unwrap());
     let v = &s.ds().unwrap().view;
     let (ox, oy) = v.origin();
-    let view = figcraft_geom::Rect::new(ox, oy, ox + v.vw / v.zoom, oy + v.vh / v.zoom);
-    let holds = |r: figcraft_geom::Rect| r.contains(b.origin()) && r.contains(figcraft_geom::Point::new(b.x1, b.y1));
+    let view = genfig_geom::Rect::new(ox, oy, ox + v.vw / v.zoom, oy + v.vh / v.zoom);
+    let holds = |r: genfig_geom::Rect| r.contains(b.origin()) && r.contains(genfig_geom::Point::new(b.x1, b.y1));
     assert!(holds(view), "{b:?} in view {view:?}");
     assert!(holds(fb), "{b:?} inside the frame {fb:?}");
 }

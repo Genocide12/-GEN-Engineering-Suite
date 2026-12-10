@@ -1,4 +1,4 @@
-//! Rounds that would open into a hollow behind them (SolidCraft's `rounds_into_hollow` cases:
+//! Rounds that would open into a hollow behind them (GenSolid's `rounds_into_hollow` cases:
 //! #1668's thin wall, #2852's U shell), run through [`blend`] with every fix on: the kernel's
 //! `NoRoomReason::BreaksThrough` refuses them as [`Error::TooLarge`] with
 //! [`RoomReason::BreaksThrough`].

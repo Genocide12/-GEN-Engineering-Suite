@@ -4,9 +4,9 @@
 //! Sampling Continuous): the line (200,60,40) keeps alpha 29 and so does the sampled colour
 //! (200,40,40) beyond it.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba};
+use genphoto_color::PixelFormat;
+use genphoto_geom::Rect;
+use genphoto_raster::{Surface, from_rgba};
 
 use crate::bg_erase::{BgEraseSettings, apply_background_eraser};
 use crate::replace::{Limits, Sampling};

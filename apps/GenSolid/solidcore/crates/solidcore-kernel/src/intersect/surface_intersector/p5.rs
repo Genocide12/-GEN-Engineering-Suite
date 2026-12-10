@@ -65,18 +65,18 @@
 //!   first.
 //! - **Fix (WR-76, #392).** A traced curve removes, before it is flushed, the start
 //!   points left in a tangent cluster with either of its ends
-//!   (`SurfaceIntersector::remove_end_tangent_clusters`); the SolidCraft fork's
+//!   (`SurfaceIntersector::remove_end_tangent_clusters`); the GenSolid fork's
 //!   tangency-labs/smlib@0ce09f2. Upstream traces each of them again.
 //! - **Fix (WR-77, #393, #2110).** The curves are split at the singular points they
 //!   pass through after the tangent nodes are added (`super::singular_splits`); the
-//!   SolidCraft fork's tangency-labs/smlib@3c9d1d3. Always on (once the opt-in
+//!   GenSolid fork's tangency-labs/smlib@3c9d1d3. Always on (once the opt-in
 //!   `ssi_split_curves_at_singular_points`).
 //! - **Ends at singular points (not upstream, #25935).** Before the split, a crossing curve
 //!   that stopped inside both domains short of a singular point is made to end on it
 //!   (`super::singular_splits::end_curves_at_singular_points`): a marcher cannot step onto
 //!   the point, and the boolean found no vertex where the curve and the branch through it
 //!   meet.
-//! - **Tangential curves (WR-75, #395).** After the interior curves, the SolidCraft fork's
+//! - **Tangential curves (WR-75, #395).** After the interior curves, the GenSolid fork's
 //!   tangential curve pass traces the curves along which the surfaces touch and the crossing
 //!   branches through their contact points (`super::tangent_curves`); always on (once the
 //!   opt-in `ssi_tangent_curve_tracer`). Not in a self intersection whose two domains overlap
@@ -1336,7 +1336,7 @@ mod tests {
         Extent2d::from_bounds(u - 0.1, v - 0.1, u + 0.1, v + 0.1)
     }
 
-    /// The cut of fuzz seed 141 (SolidCraft's boolean regression): a R10 sphere about
+    /// The cut of fuzz seed 141 (GenSolid's boolean regression): a R10 sphere about
     /// (22.5, -10, -12.5) against a R22.5 cylinder about z whose seam is at +x. They meet in a
     /// closed curve that touches the seam at (22.5, 0, -12.5) and stays inside the domain. Its
     /// trace starts there, at a boundary point, and the step that comes back round lands on it

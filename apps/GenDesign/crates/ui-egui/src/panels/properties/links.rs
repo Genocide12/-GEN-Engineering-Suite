@@ -60,7 +60,7 @@ fn link_rows(app: &mut DesignApp, ui: &egui::Ui) -> Option<(std::sync::Arc<Vec<V
         let refresh = app.links_worker.rows(ui.ctx(), snapshot);
         // A file the check read and found unchanged isn't read again, in this session or the next.
         if !refresh.verified.is_empty() {
-            designcraft_engine::cmd::remember_link_files(&mut app.session, &doc, &refresh.verified);
+            gendesign_engine::cmd::remember_link_files(&mut app.session, &doc, &refresh.verified);
         }
         refresh
     };
@@ -247,13 +247,13 @@ fn paint_storage(p: &egui::Painter, rect: egui::Rect, linked: bool, color: egui:
 
 /// The proxy of a linked graphic, drawn small. `None` when the graphic has no proxy or it can't be
 /// decoded; the answer is kept per proxy so a failed decode isn't retried every frame.
-fn proxy_thumb(ctx: &egui::Context, uid: u64, doc: &designcraft_doc::Document, asset: u64) -> Option<egui::TextureHandle> {
-    let proxy = doc.assets.get(&designcraft_doc::AssetId(asset))?.proxy.as_ref()?;
+fn proxy_thumb(ctx: &egui::Context, uid: u64, doc: &gendesign_doc::Document, asset: u64) -> Option<egui::TextureHandle> {
+    let proxy = doc.assets.get(&gendesign_doc::AssetId(asset))?.proxy.as_ref()?;
     let key = egui::Id::NULL.with(("links_thumb", uid, asset, proxy.data.key().0));
     if let Some(cached) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(key)) {
         return cached;
     }
-    let tex = designcraft_render::images::decoded(&proxy.data, 0).and_then(|pm| {
+    let tex = gendesign_render::images::decoded(&proxy.data, 0).and_then(|pm| {
         let (w, h) = (pm.width() as usize, pm.height() as usize);
         if w == 0 || h == 0 {
             return None;
@@ -317,7 +317,7 @@ pub fn update_links(app: &mut DesignApp, target: Value) {
     // thread, and a share that doesn't answer would hold up every other update.
     let any_edited = app.session.active().is_some_and(|st| {
         let document = st.path.as_deref().map(std::path::Path::new);
-        designcraft_engine::cmd::preview_document_links(&st.doc, &app.session.cache, document).iter().any(wanted)
+        gendesign_engine::cmd::preview_document_links(&st.doc, &app.session.cache, document).iter().any(wanted)
     });
     let rows = if any_edited {
         app.session.execute("links.list", &json!({})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default()
@@ -352,7 +352,7 @@ fn info_lines(app: &mut DesignApp) -> Vec<String> {
     let u = units(app);
     match sel_info(app) {
         Some(i) => {
-            let f = |v: f64| designcraft_geom::format_measure(v, u);
+            let f = |v: f64| gendesign_geom::format_measure(v, u);
             vec![
                 format!("X: {}   Y: {}", f(i.page_rect.x0), f(i.page_rect.y0)),
                 format!("W: {}   H: {}", f(i.page_rect.width()), f(i.page_rect.height())),
@@ -384,11 +384,11 @@ fn render_line(app: &DesignApp) -> String {
 /// A result is a navigation target, never a row index or whichever item happens to be selected.
 /// Keep the worker's last-known issues visible, but a held press cannot follow a new document
 /// incarnation, revision, item, page, kind or message.
-fn preflight_issue_button(app: &DesignApp, ui: &mut egui::Ui, issue: &designcraft_engine::cmd::preflight::Issue, page: Option<&str>) -> bool {
+fn preflight_issue_button(app: &DesignApp, ui: &mut egui::Ui, issue: &gendesign_engine::cmd::preflight::Issue, page: Option<&str>) -> bool {
     let owner = app.session.active().map(|st| (st.uid, st.identity_epoch, st.revision));
     let id = ui.make_persistent_id(("preflight_issue", owner, issue.severity, issue.kind, &issue.message, issue.item, issue.page));
     let target_exists = app.session.active().is_some_and(|st| {
-        issue.item.is_none_or(|id| st.doc.item(designcraft_doc::ItemId(id)).is_some()) && issue.page.is_none_or(|p| p < st.doc.page_count())
+        issue.item.is_none_or(|id| st.doc.item(gendesign_doc::ItemId(id)).is_some()) && issue.page.is_none_or(|p| p < st.doc.page_count())
     });
     let sign = if issue.severity == "error" { "⛔" } else { "⚠" };
     let text = format!("{sign}  {}", issue.message);
@@ -441,7 +441,7 @@ pub fn preflight_panel(app: &mut DesignApp, ui: &mut egui::Ui) {
 }
 
 /// The Preflight panel's status: Checking, No errors, or the error and warning counts.
-fn preflight_status(app: &DesignApp, checking: bool, issues: &[designcraft_engine::cmd::preflight::Issue], errors: usize) -> String {
+fn preflight_status(app: &DesignApp, checking: bool, issues: &[gendesign_engine::cmd::preflight::Issue], errors: usize) -> String {
     if checking {
         crate::i18n::tr(&app.ui.language, "Checking").to_string()
     } else if issues.is_empty() {
@@ -467,7 +467,7 @@ fn preflight_dot(t: &Tokens, checking: bool, errors: usize) -> egui::Color32 {
 }
 
 /// Goes to a Preflight issue: selects its item and shows its page.
-fn preflight_go_to(app: &mut DesignApp, issue: &designcraft_engine::cmd::preflight::Issue) {
+fn preflight_go_to(app: &mut DesignApp, issue: &gendesign_engine::cmd::preflight::Issue) {
     if let Some(id) = issue.item {
         let _ = app.run("selection.set", json!({"ids": [id]}));
     }
@@ -732,7 +732,7 @@ mod framework {
 #[cfg(test)]
 mod ui223_links_tests {
     use super::*;
-    use designcraft_doc::{Asset, AssetData, AssetId, Content, Graphic, ItemId, Storage, StoryId, TextFileLink};
+    use gendesign_doc::{Asset, AssetData, AssetId, Content, Graphic, ItemId, Storage, StoryId, TextFileLink};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{Harness, kittest::Queryable};
     use std::sync::Arc;
@@ -740,7 +740,7 @@ mod ui223_links_tests {
     const SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#4488cc"/></svg>"##;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Links actions"})).unwrap();
         app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
         app
@@ -774,7 +774,7 @@ mod ui223_links_tests {
                 layer_options: None,
                 asset,
                 size: (72.0, 72.0),
-                xf: designcraft_geom::Affine::IDENTITY,
+                xf: gendesign_geom::Affine::IDENTITY,
                 clip: None,
                 auto_fit: Default::default(),
                 fit_align: 4,
@@ -815,8 +815,8 @@ mod ui223_links_tests {
         let system = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let system = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
-        let craft = designcraft_fonts::CRAFT_FONTS.iter().find(|f| f.scripts.contains(&"Arab") && f.style == "Regular");
+        let db = gendesign_fonts::FontDb::global();
+        let craft = gendesign_fonts::CRAFT_FONTS.iter().find(|f| f.scripts.contains(&"Arab") && f.style == "Regular");
         let family = match craft {
             Some(font) => {
                 db.add_font(font.bytes.to_vec());
@@ -851,7 +851,7 @@ mod ui223_links_tests {
             "Copy the file into the document",
             "Keep the graphic in a file and link to it",
         ] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| gendesign_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
@@ -1182,8 +1182,8 @@ mod ui223_links_tests {
 #[cfg(test)]
 mod ui_preflight_navigation_tests {
     use super::*;
-    use designcraft_doc::{Document, ItemId, Selection};
-    use designcraft_engine::cmd::preflight::Issue;
+    use gendesign_doc::{Document, ItemId, Selection};
+    use gendesign_engine::cmd::preflight::Issue;
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -1206,7 +1206,7 @@ mod ui_preflight_navigation_tests {
     }
 
     fn quiet(app: &DesignApp) -> Vec<QuietDoc> {
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+        let history = |entries: &[gendesign_engine::HistoryEntry]| -> History {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         app.session
@@ -1248,7 +1248,7 @@ mod ui_preflight_navigation_tests {
     }
 
     fn fixture() -> (DesignApp, Vec<u64>) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 3, "facingPages": false})).unwrap();
         let mut items = Vec::new();
         for page in 0..3 {
@@ -1472,7 +1472,7 @@ mod ui_preflight_navigation_tests {
                 current.bump_revision();
             } else if change == "replace" {
                 let doc = h.state().session.active().unwrap().doc.as_ref().clone();
-                let mut replacement = designcraft_engine::DocState::new(doc, None);
+                let mut replacement = gendesign_engine::DocState::new(doc, None);
                 replacement.uid = old_uid;
                 assert_ne!(replacement.identity_epoch, old_epoch);
                 *h.state_mut().session.active_mut().unwrap() = replacement;

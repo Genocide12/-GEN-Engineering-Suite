@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use craft::host::PickRequest;
 use craft::ui::dialog::DialogHost;
@@ -14,7 +14,7 @@ use crate::tests_folder::Folder;
 type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
 /// A desktop app whose save panel answers `picked` and records what it was shown.
-fn desktop(picked: &'static str) -> (VectorcraftApp, Written, Rc<RefCell<Vec<PickRequest>>>) {
+fn desktop(picked: &'static str) -> (GenVectorApp, Written, Rc<RefCell<Vec<PickRequest>>>) {
     let (written, picks) = (Written::default(), Rc::new(RefCell::new(vec![])));
     let (w, p) = (written.clone(), picks.clone());
     let services = Services {
@@ -33,7 +33,7 @@ fn desktop(picked: &'static str) -> (VectorcraftApp, Written, Rc<RefCell<Vec<Pic
 }
 
 /// A browser app: saves are downloads.
-fn web() -> (VectorcraftApp, Written) {
+fn web() -> (GenVectorApp, Written) {
     let written = Written::default();
     let w = written.clone();
     let services = Services {
@@ -46,15 +46,15 @@ fn web() -> (VectorcraftApp, Written) {
     (with_art(services), written)
 }
 
-fn with_art(services: Services) -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+fn with_art(services: Services) -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app
 }
 
 /// One headless frame: the app's pass, the dialog layer's pump, then the save panels answer.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut GenVectorApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.ui(ui));
     out.textures_delta.clear();
@@ -63,28 +63,28 @@ fn frame(app: &mut VectorcraftApp) {
 }
 
 /// Runs `f` on the window's dialog host.
-fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+fn host<R>(app: &GenVectorApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().expect("the test app has a window").with(f)
 }
 
-fn top(app: &mut VectorcraftApp) -> craft::ui::dialog::DialogId {
+fn top(app: &mut GenVectorApp) -> craft::ui::dialog::DialogId {
     host(app, |h| h.open_dialogs().last().map(|d| d.id)).expect("a dialog is open")
 }
 
 /// The open dialog's values.
-fn dialog(app: &mut VectorcraftApp) -> DialogFields {
+fn dialog(app: &mut GenVectorApp) -> DialogFields {
     let id = top(app);
     host(app, |h| h.get_by_id::<HostedParamDialog>(id).map(|d| d.fields().clone())).expect("a parameter dialog")
 }
 
 /// Sets a value as a person editing that row would.
-fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn set(app: &mut GenVectorApp, key: &str, value: Value) {
     let (ctx, id) = (app.ui_ctx.clone().unwrap(), top(app));
     host(app, |h| h.set_json_field(&ctx, id, key, value)).unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 
 /// Presses OK; whether the dialog took it.
-fn ok(app: &mut VectorcraftApp) -> bool {
+fn ok(app: &mut GenVectorApp) -> bool {
     let (ctx, id) = (app.ui_ctx.clone().unwrap(), top(app));
     let took = host(app, |h| h.confirm_by_id(&ctx, id));
     frame(app);
@@ -94,13 +94,13 @@ fn ok(app: &mut VectorcraftApp) -> bool {
 }
 
 /// Runs the save command `cmd`: its save panel answers in the next frame, and the key of the dialog that follows.
-fn save_as(app: &mut VectorcraftApp, cmd: &str) -> Option<String> {
+fn save_as(app: &mut GenVectorApp, cmd: &str) -> Option<String> {
     app.run(cmd, json!({})).unwrap();
     frame(app);
     host(app, |h| h.open_dialogs().last().and_then(|d| d.key.clone()))
 }
 
-fn open_dialogs(app: &mut VectorcraftApp) -> usize {
+fn open_dialogs(app: &mut GenVectorApp) -> usize {
     host(app, |h| h.open_dialogs().len())
 }
 
@@ -116,8 +116,8 @@ fn a_formats_rows_and_routing() {
     assert_eq!((save_as(&mut app, "file.saveAs").as_deref(), dialog(&mut app).text("path")), (Some("svgOptions"), Some("art.svg")));
     // The save panel offers every save format, the document's own first.
     let labels: Vec<String> = picks.borrow()[0].filters.iter().map(|f| f.name.clone()).collect();
-    assert_eq!(labels, ["VectorCraft", "VectorCraft Template", "PDF", "SVG", "SVG Compressed", "PDF-compatible .ai", "EPS"]);
-    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1.vectorcraft"));
+    assert_eq!(labels, ["GenVector", "GenVector Template", "PDF", "SVG", "SVG Compressed", "PDF-compatible .ai", "EPS"]);
+    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1.genvector"));
     assert!(written.borrow().is_empty(), "nothing is written before OK");
     // The Font menu holds its entries' ids.
     set(&mut app, "outlineText", json!("true"));
@@ -139,7 +139,7 @@ fn a_formats_rows_and_routing() {
         ("ai", false, &["aiVersion", "separateArtboards"], &["precision"]),
         ("ai", true, &["aiVersion", "transparentImages", "hiddenObjects", "outlineText"], &["editingData"]),
         ("ait", false, &["pdfCompatible"], &["aiVersion"]),
-        ("vectorcraft", false, &["version", "compress"], &["precision"]),
+        ("genvector", false, &["version", "compress"], &["precision"]),
         ("template", false, &["version", "compress"], &["precision"]),
         ("eps", false, &["useArtboards", "all", "range", "previewFormat", "level"], &["selectedOnly", "precision"]),
     ];
@@ -255,7 +255,7 @@ fn legacy_ai_announces_its_note_grid_name_and_artboard_count() {
     app.run("artboard.new", json!({"x": 200, "y": 0, "width": 100, "height": 80})).unwrap();
     save_as(&mut app, "file.saveAs");
     set(&mut app, "aiVersion", json!("7"));
-    let labels = |app: &mut VectorcraftApp, role: Option<egui::accesskit::Role>| -> Vec<String> {
+    let labels = |app: &mut GenVectorApp, role: Option<egui::accesskit::Role>| -> Vec<String> {
         frame(app);
         let ctx = app.ui_ctx.clone().unwrap();
         let out = crate::testing::app_frame(app, &ctx, egui::RawInput::default());
@@ -276,21 +276,21 @@ fn legacy_ai_announces_its_note_grid_name_and_artboard_count() {
 
 #[test]
 fn save_a_copy_and_template_suggest_their_names() {
-    let (mut app, written, picks) = desktop("copy.vectorcraft");
-    let folder = Folder::adopt(vectorcraft_testkit::temp_dir("save-template-dialog"));
+    let (mut app, written, picks) = desktop("copy.genvector");
+    let folder = Folder::adopt(genvector_testkit::temp_dir("save-template-dialog"));
     app.session.prefs.templates_folder = folder.to_string_lossy().into_owned();
     save_as(&mut app, "file.saveCopy");
-    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1 copy.vectorcraft"));
+    assert_eq!(picks.borrow()[0].file_name.as_deref(), Some("Untitled-1 copy.genvector"));
     assert_eq!(open_dialogs(&mut app), 0, "the native format has no options");
-    assert!(vectorcraft_format::sniff(&written.borrow()[0].1));
-    assert!(vectorcraft_format::pdf_content(&written.borrow()[0].1).is_some());
+    assert!(genvector_format::sniff(&written.borrow()[0].1));
+    assert!(genvector_format::pdf_content(&written.borrow()[0].1).is_some());
     assert!(app.session.active().unwrap().path.is_none() && app.session.active().unwrap().is_dirty());
     save_as(&mut app, "file.saveAsTemplate");
     let pick = &picks.borrow()[1];
     assert_eq!(pick.file_name.as_deref(), Some("Untitled-1 template.vctemplate"));
     assert_eq!(pick.directory.as_deref(), Some(folder.as_path()));
     let filters =
-        PickRequest::save("template").filter("VectorCraft Template", &["vctemplate"]).filter("PDF-compatible .ait template", &["ait"]).filters;
+        PickRequest::save("template").filter("GenVector Template", &["vctemplate"]).filter("PDF-compatible .ait template", &["ait"]).filters;
     assert_eq!(pick.filters, filters);
     assert_eq!(written.borrow()[1].0, "copy.vctemplate", "the picked name, its extension replaced with the template's");
 }
@@ -298,13 +298,13 @@ fn save_a_copy_and_template_suggest_their_names() {
 #[test]
 fn save_as_template_writes_ait_when_it_is_picked() {
     let (mut app, written, _) = desktop("flyer.ait");
-    let folder = Folder::adopt(vectorcraft_testkit::temp_dir("save-template-ait"));
+    let folder = Folder::adopt(genvector_testkit::temp_dir("save-template-ait"));
     app.session.prefs.templates_folder = folder.to_string_lossy().into_owned();
     save_as(&mut app, "file.saveAsTemplate");
     assert_eq!(open_dialogs(&mut app), 0, "a template asks no options");
     let (path, bytes) = written.borrow()[0].clone();
     assert_eq!(path, "flyer.ait", "the picked name is kept");
-    assert!(bytes.starts_with(b"%PDF") && vectorcraft_pdf::editing(&bytes).is_some(), "a PDF carrying the document");
+    assert!(bytes.starts_with(b"%PDF") && genvector_pdf::editing(&bytes).is_some(), "a PDF carrying the document");
     assert!(app.session.active().unwrap().path.is_none() && app.session.active().unwrap().is_dirty());
     // The web's dialog picks the format: .vctemplate first, .ait beside it.
     let (mut app, written) = web();
@@ -327,14 +327,14 @@ fn save_as_template_writes_ait_when_it_is_picked() {
 /// replaced with the template's, as Save As replaces the extension of a format it doesn't write.
 #[test]
 fn save_as_template_replaces_a_save_formats_extension() {
-    let folder = Folder::adopt(vectorcraft_testkit::temp_dir("save-template-ext"));
-    for (picked, saved) in [("card.pdf", "card.vctemplate"), ("card.vectorcraft", "card.vctemplate"), ("card.svg", "card.vctemplate")] {
+    let folder = Folder::adopt(genvector_testkit::temp_dir("save-template-ext"));
+    for (picked, saved) in [("card.pdf", "card.vctemplate"), ("card.genvector", "card.vctemplate"), ("card.svg", "card.vctemplate")] {
         let (mut app, written, _) = desktop(picked);
         app.session.prefs.templates_folder = folder.to_string_lossy().into_owned();
         save_as(&mut app, "file.saveAsTemplate");
         let (path, bytes) = written.borrow()[0].clone();
         assert_eq!(path, saved, "typed {picked}");
-        assert!(vectorcraft_format::load(&bytes).is_ok_and(|d| d.template), "typed {picked}: a native template");
+        assert!(genvector_format::load(&bytes).is_ok_and(|d| d.template), "typed {picked}: a native template");
     }
 }
 
@@ -344,8 +344,8 @@ fn web_save_as_names_the_file_and_picks_the_format() {
     let (mut app, written) = web();
     save_as(&mut app, "file.saveAs");
     let d = dialog(&mut app);
-    assert_eq!((d.text("path"), d.text("format")), (Some("Untitled-1.vectorcraft"), Some("vectorcraft")));
-    assert_eq!(heading(true, "file.saveAs", false, "vectorcraft"), "Save As");
+    assert_eq!((d.text("path"), d.text("format")), (Some("Untitled-1.genvector"), Some("genvector")));
+    assert_eq!(heading(true, "file.saveAs", false, "genvector"), "Save As");
     assert!(d.contains("version"));
     frame(&mut app);
     set(&mut app, "format", json!("pdf"));
@@ -398,7 +398,7 @@ fn save_as_pdf_asks_with_the_save_pdf_dialog_and_remembers_its_options() {
 
 /// The `%%BoundingBox` line of an EPS file.
 fn bounding_box(eps: &[u8]) -> String {
-    let ps = std::str::from_utf8(vectorcraft_eps::sections(eps).unwrap().0).unwrap();
+    let ps = std::str::from_utf8(genvector_eps::sections(eps).unwrap().0).unwrap();
     ps.lines().find(|l| l.starts_with("%%BoundingBox:")).expect("a bounding box").to_string()
 }
 
@@ -412,10 +412,10 @@ fn eps_save_as_shows_use_artboards_off_and_writes_the_art_or_the_artboard() {
     {
         let saved = written.borrow();
         assert_eq!(saved[0].0, "art.eps");
-        assert!(vectorcraft_eps::native(&saved[0].1).is_some());
+        assert!(genvector_eps::native(&saved[0].1).is_some());
         // The box Export writes of the visible art, not the artboard.
         let exported = app.session.execute("document.export", &json!({"format": "eps"})).unwrap();
-        let exported = vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
+        let exported = genvector_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
         assert_eq!(bounding_box(&saved[0].1), bounding_box(&exported));
         assert_ne!(bounding_box(&saved[0].1), "%%BoundingBox: 0 0 100 80");
     }
@@ -461,9 +461,9 @@ fn save_options_have_written_labels() {
 #[test]
 fn picking_eps_menu_items_saves_their_values() {
     let (mut app, written, _) = desktop("art.eps");
-    app.session.prefs.flattener_presets.push(vectorcraft_engine::cmd::FlattenerPreset {
+    app.session.prefs.flattener_presets.push(genvector_engine::cmd::FlattenerPreset {
         name: "Mine".into(),
-        options: vectorcraft_engine::cmd::FlattenOptions::preset("low").unwrap(),
+        options: genvector_engine::cmd::FlattenOptions::preset("low").unwrap(),
     });
     save_as(&mut app, "file.saveAs");
     // The built-in presets come first, by id; a saved one follows by name.
@@ -490,7 +490,7 @@ fn picking_eps_menu_items_saves_their_values() {
         assert_eq!(saved[name], value, "{name}");
     }
     let bytes = written.borrow()[0].1.clone();
-    let (ps, preview) = vectorcraft_eps::sections(&bytes).unwrap();
+    let (ps, preview) = genvector_eps::sections(&bytes).unwrap();
     assert!(preview.is_none(), "no preview");
     assert!(String::from_utf8_lossy(ps).contains("%%LanguageLevel: 2"));
 }
@@ -516,7 +516,7 @@ fn eps_save_transparency_follows_the_color_preview() {
 /// The open dialog's labelled controls with their bounds, as a screen reader is told them, after a few frames of a
 /// 1440x900 window. Text fields are left out: the Range field carries the Range choice's name, and the nodes come in
 /// no fixed order, so a lookup by name could return the field.
-fn labelled_controls(app: &mut VectorcraftApp) -> Vec<(String, egui::Rect)> {
+fn labelled_controls(app: &mut GenVectorApp) -> Vec<(String, egui::Rect)> {
     accessible_nodes(app)
         .iter()
         .filter(|(_, node)| node.role() != egui::accesskit::Role::TextInput)
@@ -528,12 +528,12 @@ fn labelled_controls(app: &mut VectorcraftApp) -> Vec<(String, egui::Rect)> {
 }
 
 /// The nodes a screen reader is told of after a few frames of a 1440x900 window.
-fn accessible_nodes(app: &mut VectorcraftApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
+fn accessible_nodes(app: &mut GenVectorApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
     last_frame(app).platform_output.accesskit_update.map_or_else(Vec::new, |u| u.nodes)
 }
 
 /// The output of the last of a few frames of a 1440x900 window.
-fn last_frame(app: &mut VectorcraftApp) -> egui::FullOutput {
+fn last_frame(app: &mut GenVectorApp) -> egui::FullOutput {
     let ctx = app.ui_ctx.clone().unwrap();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1440.0, 900.0));
     let mut out = egui::FullOutput::default();
@@ -634,7 +634,7 @@ fn save_options_name_the_range_field() {
 
 #[test]
 fn a_native_save_options_draft_cannot_redirect_its_path_to_another_drawing() {
-    let (mut app, written, _) = desktop("original.vectorcraft");
+    let (mut app, written, _) = desktop("original.genvector");
     assert_eq!(save_as(&mut app, "file.saveAs").as_deref(), Some(KIND));
     let draft_path = dialog(&mut app).text("path").unwrap().to_owned();
     app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
@@ -650,17 +650,17 @@ fn a_native_save_options_draft_cannot_redirect_its_path_to_another_drawing() {
     assert!(app.session.documents()[1].path.is_none());
 }
 
-/// #4931: a native file's Version is a menu of the versions VectorCraft writes, the current one
+/// #4931: a native file's Version is a menu of the versions GenVector writes, the current one
 /// first and chosen, each named by the releases that read it. An older version without
 /// compression saves plain, whatever Use Compression held.
 #[test]
-fn native_version_is_a_menu_of_the_versions_vectorcraft_writes() {
+fn native_version_is_a_menu_of_the_versions_genvector_writes() {
     let listed: Vec<u32> = NATIVE_VERSIONS.iter().map(|(n, _)| *n).collect();
-    let writable: Vec<u32> = (vectorcraft_format::MIN_VERSION..=vectorcraft_format::VERSION).rev().collect();
-    assert_eq!(listed, writable, "every version VectorCraft writes, newest first");
-    let (mut app, written, _) = desktop("art.vectorcraft");
+    let writable: Vec<u32> = (genvector_format::MIN_VERSION..=genvector_format::VERSION).rev().collect();
+    assert_eq!(listed, writable, "every version GenVector writes, newest first");
+    let (mut app, written, _) = desktop("art.genvector");
     assert_eq!(save_as(&mut app, "file.saveAs").as_deref(), Some(KIND));
-    assert_eq!(native_version_of(&dialog(&mut app)), vectorcraft_format::VERSION);
+    assert_eq!(native_version_of(&dialog(&mut app)), genvector_format::VERSION);
     // Use Compression takes input only while the version can be compressed: set it first.
     set(&mut app, "compress", json!(true));
     set(&mut app, "version", json!("2"));
@@ -676,7 +676,7 @@ fn native_version_is_a_menu_of_the_versions_vectorcraft_writes() {
 /// so in the "Can't save" alert, in the reason's words without the command's, and writes nothing.
 #[test]
 fn a_refused_save_says_so_in_an_alert() {
-    let (mut app, written, _) = desktop("art.vectorcraft");
+    let (mut app, written, _) = desktop("art.genvector");
     assert_eq!(save_as(&mut app, "file.saveAs").as_deref(), Some(KIND));
     // The Version row lists only the versions there are: automation's "55" is refused as it is set. The save's own
     // refusal is reached with the value put in the dialog directly, as a remembered version gone since would be.
@@ -700,9 +700,9 @@ fn native_save_options_do_not_write_a_copy_after_file_revert() {
     use craft::ui::dialog::HeldOk;
 
     for accepted_before_revert in [false, true] {
-        let (mut app, written, _) = desktop("revision-copy.vectorcraft");
-        let dir = vectorcraft_testkit::TempDir::new("save-options-revert");
-        let source = dir.join("source.vectorcraft");
+        let (mut app, written, _) = desktop("revision-copy.genvector");
+        let dir = genvector_testkit::TempDir::new("save-options-revert");
+        let source = dir.join("source.genvector");
         let record_outcome = app.services.write.take();
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
@@ -732,6 +732,6 @@ fn native_save_options_do_not_write_a_copy_after_file_revert() {
         }
         assert_eq!(save_as(&mut app, "file.saveAs").as_deref(), Some(KIND));
         assert!(ok(&mut app));
-        assert_eq!(written.borrow()[0].0, "revision-copy.vectorcraft");
+        assert_eq!(written.borrow()[0].0, "revision-copy.genvector");
     }
 }

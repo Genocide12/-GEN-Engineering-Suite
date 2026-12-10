@@ -32,7 +32,7 @@
 //! | [`OffsetBrep`]                                              | what the unit reads from and writes to the two B-reps |
 //! | `VertexOffsetBrep` (private)                                | the vertex creator's topology/owned-geometry subset |
 //! | `FaceOffsetBrep` (private)                                   | the face creator's topology/owned-geometry subset |
-//! | `create_analytic_extension` (private)                       | the SolidCraft fork's `sm_CreateAnalyticExtension` (tangency-labs/smlib@fddc366, @98ab1b0; opt-in) |
+//! | `create_analytic_extension` (private)                       | the GenSolid fork's `sm_CreateAnalyticExtension` (tangency-labs/smlib@fddc366, @98ab1b0; opt-in) |
 //! | `exact_piece` (private)                                     | the fork's `sm_ExactPiece` (tangency-labs/smlib@fddc366; opt-in) |
 //! | [`make_edges_on_analytics_exact`]                          | the fork's `MakeEdgesOnAnalyticsExact` (tangency-labs/smlib@cd85d34) |
 //! | [`OffsetGeometryCreation::default_tangency_tol_radians`]    | the constructor's `m_dTangencyTolRadians` (half a degree in the fork's tangency-labs/smlib@2e1bb8c; opt-in) |
@@ -208,7 +208,7 @@
 //!   line as the [`Curve`] itself, so `GetDegree` / `IsLine` / `IsArc` / `Evaluate`
 //!   dispatch on an `SmLine` (or other analytic) centre line as upstream does
 //!   (`SmFilletStandardSolver.cpp:3353-3384`).
-//! - **Exact analytic mates (WR-495).** `mate_edges` runs the SolidCraft fork's
+//! - **Exact analytic mates (WR-495).** `mate_edges` runs the GenSolid fork's
 //!   exact-piece swap (tangency-labs/smlib@fddc366 with @98ab1b0) between the marched
 //!   intersection and its trimming; upstream keeps the marched pieces. `exact_piece` counts the whole turns it moves a conic angle by and
 //!   returns [`SolidError::NotConverged`] past `MAX_EXACT_PIECE_TURNS` (65536), where
@@ -331,7 +331,7 @@ const OP_ANALYTICS_EXACT: &str = "offset::offset_geometry_creation::make_edges_o
 /// rail; a loop longer than this is no round of two supports and has none.
 const MAX_COLLAPSED_ROUND_SIDES: usize = 64;
 
-/// (not upstream, solidcraft#16983) An extended edge's trim interval on its curve, and
+/// (not upstream, gensolid#16983) An extended edge's trim interval on its curve, and
 /// whether its offset is inverted: the trim point of the base edge use's start vertex
 /// lies past the one of its end vertex, as the edge use runs. The two faces' offsets
 /// beside the edge have crossed over it (a wall thicker than half a rib between them
@@ -883,7 +883,7 @@ pub trait OffsetExecutive<O> {
         let _ = original;
         false
     }
-    /// Not upstream (solidcraft#16983): notes offset face `offset_face`, which has an
+    /// Not upstream (gensolid#16983): notes offset face `offset_face`, which has an
     /// edge whose offset is inverted (see `TrimmedEdge`); nothing unless the adapter
     /// keeps it.
     fn note_inverted_face(&mut self, offset_face: O) {
@@ -940,7 +940,7 @@ pub trait OffsetExecutive<O> {
         let _ = face;
         None
     }
-    /// Not upstream (solidcraft#19904): the rail opposite original edge `edge` where it is a
+    /// Not upstream (gensolid#19904): the rail opposite original edge `edge` where it is a
     /// rail of a band a local operation's move closes (`set_eliminated_bands`); `None` for
     /// any other edge.
     fn band_opposite(&self, edge: O) -> Option<O> {
@@ -2915,7 +2915,7 @@ fn drop_index<T>(list: &mut Vec<T>, index: usize) {
     });
 }
 
-/// Not upstream (tangency-labs/solidcraft#16727): whether `old` on `old_ivl` lies on `new` on
+/// Not upstream (tangency-labs/gensolid#16727): whether `old` on `old_ivl` lies on `new` on
 /// `new_ivl`: its points a quarter, a half and three quarters of the way along its interval each
 /// drop onto `new` within `tol` (a global drop, so the two curves' parameterisations need not
 /// agree). Ends that agree prove nothing about the curve between them: a face turned about a hinge
@@ -3732,7 +3732,7 @@ fn between_faces<O: ClassObject + SolutionObject>(
 /// `g1^2 / (2 |g2|)` from the surface. Within `tol` that is a touch: a curve exact to `tol`
 /// that touches the surface meets it twice, close together, wherever the error leaves it.
 ///
-/// Not upstream (solidcraft#22787): the depth is measured where it can be, not taken from the
+/// Not upstream (gensolid#22787): the depth is measured where it can be, not taken from the
 /// model. The model puts the deepest point at `s = -g1 / g2`; the curve's point there (on its
 /// natural interval) is dropped onto the surface over `domain`, from `uv`, and where it drops
 /// square onto it (within `tol` of its normal there), its height on the side the curve dips
@@ -3741,7 +3741,7 @@ fn between_faces<O: ClassObject + SolutionObject>(
 /// tolerance either way. Where the point does not drop square (it falls past the surface's
 /// extension: curves that bend apart barely, the model's deepest point far off), the model's
 /// value stands. Where the point lies on the other side of the surface by more than `tol`
-/// (solidcraft#16806), the curve has come back through the surface before the model's deepest
+/// (gensolid#16806), the curve has come back through the surface before the model's deepest
 /// point: the point is not in the dip, and the model's depth is of no use. The crossing then
 /// passes through only where a point of the curve between the crossing and that point is
 /// measured under the surface by more than `tol` ([`dips_past`]: fixed points, closer and
@@ -4688,7 +4688,7 @@ impl OffsetGeometryCreation {
     }
 
     /// [`Self::replace_edge_curves`] for an edge whose offset may be inverted (not
-    /// upstream, solidcraft#16983; see [`TrimmedEdge`]): an inverted edge's new curve runs
+    /// upstream, gensolid#16983; see [`TrimmedEdge`]): an inverted edge's new curve runs
     /// against the edge use's (or the original edge use's) curve, from the image of the
     /// edge's start vertex to the image of its end vertex, and is set even where its ends
     /// are the edge curve's ends in reverse order. A curve whose ends match is kept as
@@ -6748,7 +6748,7 @@ impl OffsetGeometryCreation {
         Ok(Some(whole))
     }
 
-    /// (not upstream, solidcraft#16983) Whether the trim points `ends` (on `curve_3d`, of
+    /// (not upstream, gensolid#16983) Whether the trim points `ends` (on `curve_3d`, of
     /// the base edge use's start vertex and of its end vertex) run against the base edge
     /// use: going from the first to the second, the curve runs the other way to the edge
     /// use. Its direction along the edge use is the sign of the product of the two
@@ -7530,7 +7530,7 @@ impl OffsetGeometryCreation {
         brep.edgeuse_is_tangent_sector(k, edgeuse, tan_tol_deg)
     }
 
-    /// Not upstream (solidcraft#19904): where original edge use `edgeuse` is a rail of a band
+    /// Not upstream (gensolid#19904): where original edge use `edgeuse` is a rail of a band
     /// a local operation's move closes ([`OffsetExecutive::band_opposite`]), the opposite
     /// rail's use on the same face use; `None` for any other edge use.
     fn other_band_rail<O: ClassObject + SolutionObject>(
@@ -8297,7 +8297,7 @@ impl OffsetGeometryCreation {
     /// A disappearing periodic seam instead requires the unique branch incident
     /// to its already mated opposite boundary; midpoint distance does not select it.
     ///
-    /// Not upstream (WR-495, the SolidCraft fork's tangency-labs/smlib@fddc366 and
+    /// Not upstream (WR-495, the GenSolid fork's tangency-labs/smlib@fddc366 and
     /// @98ab1b0): each marched intersection
     /// piece that lies on an exact line or conic of analytic copies of the two face
     /// surfaces is first replaced by that curve, with UV curves dropped from it.
@@ -8354,7 +8354,7 @@ impl OffsetGeometryCreation {
         // face's own side, where the plane is extended past its edge; the other lies on the
         // curved surface's continuation past its old tangent line.
         //
-        // Not upstream (solidcraft#13704): where a shell's wall offset crosses the open
+        // Not upstream (gensolid#13704): where a shell's wall offset crosses the open
         // face it was tangent to, the edge is the cut on the open face's own side of the
         // old edge, certified to exist there (`reach::opening_crossing`); a cut on the
         // other side lies on the open face's continuation, inside the wall's own offset.
@@ -9124,7 +9124,7 @@ impl OffsetGeometryCreation {
             .ok_or(dangling("edge use without edge"))?;
 
         // A tangent edge between an offset face and a shell face can't be closed by
-        // extension: bridge it below. Not upstream (solidcraft#13704): unless the offset,
+        // extension: bridge it below. Not upstream (gensolid#13704): unless the offset,
         // run straight on past the edge, is certified to cross the shell face
         // (`OffsetExecutive::crosses_at`): that edge is mated, as one whose faces meet at
         // an angle is.
@@ -11954,7 +11954,7 @@ mod tests {
         assert!(passes_through(&k, &shallow, 0.5, &plane, &domain, uv, tol).unwrap());
     }
 
-    /// solidcraft#22787: a curve that dips exactly the tolerance under a surface touches it.
+    /// gensolid#22787: a curve that dips exactly the tolerance under a surface touches it.
     /// The parabola `z = x^2 / 6 - 1e-5` meets the plane 7.7e-3 from its vertex; the jet's
     /// model reads its dip there as `1e-5 (1 + g1^2 / 2)`, past the tolerance by 3.3e-11, and
     /// called it a crossing. Measured at the model's deepest point, the vertex, the dip is
@@ -11975,7 +11975,7 @@ mod tests {
         assert!(passes_through(&k, &deeper, at(1.1 * tol), &plane, &domain, uv, tol).unwrap());
     }
 
-    /// solidcraft#16806: a curve that crosses a surface on a cubic passes through it. The cubic
+    /// gensolid#16806: a curve that crosses a surface on a cubic passes through it. The cubic
     /// `z = 2e-3 x + 1.5e-2 x^2 - x^3 / 2` crosses the plane at 0 and again at -0.05 and 0.08,
     /// and runs on to opposite sides (0.51 over it at x = -1, 0.48 under it at x = 1). At 0 the
     /// jet's model puts a dip of `g1^2 / (2 g2)` = 6.7e-5 under the plane at x = -0.067, where
@@ -12057,7 +12057,7 @@ mod tests {
         (Curve::from(BSplineCurve::from_nurb(nl, 3, false)), t_low)
     }
 
-    /// solidcraft#16806: a curve that comes back from under a surface within the tolerance
+    /// gensolid#16806: a curve that comes back from under a surface within the tolerance
     /// touches it, wherever the jet's model puts its dip. The quartic of [`quartic_dip`] is
     /// under the plane by at most `c^2` = 3.8e-6, and over it 0.07 at x = -1/16, where the
     /// model puts its dip: no point measured between the crossing and that point is under the
@@ -12081,7 +12081,7 @@ mod tests {
         assert!(!passes_through(&k, &quartic, 0.5, &plane, &domain, uv, tol).unwrap());
     }
 
-    /// solidcraft#16806: a dip back from the crossing is a crossing's depth by the tolerance
+    /// gensolid#16806: a dip back from the crossing is a crossing's depth by the tolerance
     /// as any other is: the quartic of [`quartic_dip`] scaled so that its dip is 0.99 and 1
     /// times the tolerance deep touches the plane, 1.1 times passes through it. The model's
     /// deepest point stays over the plane by more than the tolerance (0.18 to 0.20 at
@@ -12111,7 +12111,7 @@ mod tests {
         }
     }
 
-    /// solidcraft#16806: the points measured are fixed ones in each of the pieces of the
+    /// gensolid#16806: the points measured are fixed ones in each of the pieces of the
     /// stretch, not a search that a dip can step around. `h`, a Bernstein polynomial of degree
     /// 16, is the dip's height under the plane z = 0 of `C(u) = (-u / 15, 0, -h(u))`, from
     /// `u` = 0, where it crosses the plane, to 1. At the crossing the model puts the deepest

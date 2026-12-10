@@ -3,18 +3,18 @@
 
 use egui::{Key, Modifiers, Pos2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::panel_harness::{Panel, ROOM};
-use crate::{VectorcraftApp, chrome, panels};
+use crate::{GenVectorApp, chrome, panels};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
 
-fn fill_hex(app: &VectorcraftApp) -> String {
+fn fill_hex(app: &GenVectorApp) -> String {
     panels::current_paints(app).0.color().map(|c| c.to_hex()).unwrap_or_default()
 }
 
@@ -79,9 +79,9 @@ fn the_properties_panel_has_the_control_bars_fill_and_stroke() {
 }
 
 /// The fill's gradient stop colors, or `None` when the fill is not a gradient.
-fn fill_stops(app: &VectorcraftApp) -> Option<Vec<String>> {
+fn fill_stops(app: &GenVectorApp) -> Option<Vec<String>> {
     match panels::current_paints(app).0 {
-        vectorcraft_color::Paint::Gradient(g) => Some(g.gradient.stops.iter().map(|s| s.color.to_hex()).collect()),
+        genvector_color::Paint::Gradient(g) => Some(g.gradient.stops.iter().map(|s| s.color.to_hex()).collect()),
         _ => None,
     }
 }

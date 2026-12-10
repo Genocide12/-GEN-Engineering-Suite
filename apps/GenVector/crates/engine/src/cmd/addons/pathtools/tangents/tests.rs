@@ -3,8 +3,8 @@
 
 use craft_geom::{Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, NodeId, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{AppearanceItem, NodeId, NodeKind};
 
 use crate::Session;
 
@@ -192,7 +192,7 @@ fn the_lines_take_the_current_stroke_and_no_fill() {
         assert!(!st.paint.is_none(), "black when the stroke is None");
     }
     // A new-art appearance with two fills and a stroke: the lines keep the stroke and neither fill.
-    let mut look = vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::BLACK), 2.0);
+    let mut look = genvector_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::BLACK), 2.0);
     let fill = look.items.iter().find(|i| matches!(i, AppearanceItem::Fill(_))).cloned().unwrap();
     look.items.push(fill);
     s.paint.appearance = Some(look);

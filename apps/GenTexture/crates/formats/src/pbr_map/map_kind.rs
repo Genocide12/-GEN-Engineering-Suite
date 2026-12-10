@@ -13,7 +13,7 @@ pub enum MapKind {
     Opacity,
     /// One image: occlusion in red, roughness in green, metallic in blue (`ORM`, `ARM`).
     PackedOrm,
-    /// Recognised, but TextureCraft has no channel for it (cavity, specular, ...): reported,
+    /// Recognised, but GenTexture has no channel for it (cavity, specular, ...): reported,
     /// not imported.
     Unused,
 }

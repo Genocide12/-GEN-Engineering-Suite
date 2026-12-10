@@ -8,7 +8,7 @@
 //! explicit: deriving omitted normalized intrinsics needs sensor metadata this parser lacks.
 
 use craft_xml::{Doctype, El, Limits, Options, UnknownEntity};
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde::{Deserialize, Serialize};
 
 use crate::lens::Sample;

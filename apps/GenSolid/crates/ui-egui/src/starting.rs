@@ -22,7 +22,7 @@ use std::collections::VecDeque;
 use egui::{Align2, FontId, Id, Sense, Stroke, ViewportCommand, vec2};
 
 use crate::ui_kit::{Container, Surface};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// How often the page is drawn while a step waits for its worker.
 const WAIT_FRAME: std::time::Duration = std::time::Duration::from_millis(100);
@@ -139,7 +139,7 @@ impl<T> Starting<T> {
             }
             let painter = ui.painter();
             let c = rect.center();
-            painter.text(c - vec2(0.0, 28.0), Align2::CENTER_BOTTOM, "SolidCraft", FontId::proportional(t.font_display), t.text);
+            painter.text(c - vec2(0.0, 28.0), Align2::CENTER_BOTTOM, "GenSolid", FontId::proportional(t.font_display), t.text);
             // Steps done of all of them; a step that runs long holds the bar where it is.
             let bar = egui::Rect::from_center_size(c, vec2(240.0, 4.0));
             painter.rect_filled(bar, 2.0, t.border);
@@ -157,7 +157,7 @@ impl<T> Starting<T> {
                 painter.text(
                     c + vec2(0.0, 20.0),
                     Align2::CENTER_TOP,
-                    solidcraft_ui_text::tr_by_id(label),
+                    gensolid_ui_text::tr_by_id(label),
                     FontId::proportional(t.font_body),
                     t.text_dim,
                 );
@@ -282,7 +282,7 @@ mod tests {
         let (still, painted) = frame(&ctx, &mut starting, &mut log);
         assert!(still);
         assert!(log.is_empty(), "no step ran before the first frame: {log:?}");
-        assert!(painted.iter().any(|t| t == "SolidCraft"), "{painted:?}");
+        assert!(painted.iter().any(|t| t == "GenSolid"), "{painted:?}");
         assert!(ctx.has_requested_repaint(), "the next frame comes without input");
 
         let (still, painted) = frame(&ctx, &mut starting, &mut log);

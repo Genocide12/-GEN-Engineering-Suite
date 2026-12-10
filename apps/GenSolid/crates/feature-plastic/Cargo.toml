@@ -1,8 +1,8 @@
 [package]
 # Include the ignored inputs staged by scripts/package-inputs.py before cargo package/publish.
 include = ["**"]
-name = "solidcraft-feature-plastic"
-description = "SolidCraft plastic parts: emboss, lip and dome"
+name = "gensolid-feature-plastic"
+description = "GenSolid plastic parts: emboss, lip and dome"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,13 +15,13 @@ workspace = true
 cad-geom = { workspace = true }
 thiserror = { workspace = true }
 cad-values = { workspace = true }
-solidcraft-feature-sheet-metal = { workspace = true }
-solidcraft-geom = { workspace = true }
-solidcraft-math = { workspace = true }
-solidcraft-kernel = { workspace = true }
+gensolid-feature-sheet-metal = { workspace = true }
+gensolid-geom = { workspace = true }
+gensolid-math = { workspace = true }
+gensolid-kernel = { workspace = true }
 
 [features]
 default = ["solidcore"]
 # solidcore, the kernel we ship (crates/kernel's `solidcore`); off in the kernel stub build
 # (`cargo xtask kernel-stub`, docs/design/kernel-layer.md §3).
-solidcore = ["solidcraft-kernel/solidcore"]
+solidcore = ["gensolid-kernel/solidcore"]

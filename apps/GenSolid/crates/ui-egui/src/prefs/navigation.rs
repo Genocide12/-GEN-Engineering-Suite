@@ -40,7 +40,7 @@ pub(crate) fn mapping_rows(app: &SolveApp) -> Vec<(Vec<String>, String)> {
             NavMode::Pan => "prefs.gesture_pan",
             NavMode::Zoom => "prefs.gesture_zoom",
         };
-        (names.into_iter().map(str::to_owned).collect::<Vec<_>>(), solidcraft_ui_text::tr_by_id(action).to_string())
+        (names.into_iter().map(str::to_owned).collect::<Vec<_>>(), gensolid_ui_text::tr_by_id(action).to_string())
     };
     let mut gestures: Vec<_> = nav_preset(&app.preferences.nav)
         .bindings
@@ -158,15 +158,15 @@ fn mouse(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
             ui_kit::row(ui, label, |ui| {
                 let current = MiddleDoubleClick::of(app);
                 ui_kit::settings_control_width(ui, t.space_24 * 9.0 + t.space_4, |ui| {
-                    let response = ui_kit::dropdown_menu(ui, "pref_middle_double_click", solidcraft_ui_text::tr_label(current.label()), |ui| {
+                    let response = ui_kit::dropdown_menu(ui, "pref_middle_double_click", gensolid_ui_text::tr_label(current.label()), |ui| {
                         for (mode, id, label) in MiddleDoubleClick::ALL {
-                            if ui_kit::list_picker(ui, id, solidcraft_ui_text::tr_label(label), current == mode).clicked() {
+                            if ui_kit::list_picker(ui, id, gensolid_ui_text::tr_label(label), current == mode).clicked() {
                                 app.preferences.middle_double_click = id.into();
                             }
                         }
                     });
                     crate::scenario::publish_target("prefs:middle_double_click", response.rect);
-                    response.backing_on_hover_text(solidcraft_ui_text::tr_label("Double-clicking the middle button in the view: Home (the home view, framing what is shown), Fit (frame what is shown, keeping the orientation) or nothing"));
+                    response.backing_on_hover_text(gensolid_ui_text::tr_label("Double-clicking the middle button in the view: Home (the home view, framing what is shown), Fit (frame what is shown, keeping the orientation) or nothing"));
                 });
             });
         });
@@ -369,13 +369,13 @@ fn wheel(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
                     };
                     ui_kit::settings_control_width(ui, t.space_24 * 7.0 + t.space_12, |ui| {
                         let response =
-                            ui_kit::dropdown_menu(ui, "pref_browser_scroll_wheel", solidcraft_ui_text::tr_by_id(label_id(*choice)), |ui| {
+                            ui_kit::dropdown_menu(ui, "pref_browser_scroll_wheel", gensolid_ui_text::tr_by_id(label_id(*choice)), |ui| {
                                 for (id, value) in [
                                     ("automatic", BrowserScrollWheel::Automatic),
                                     ("always_zoom", BrowserScrollWheel::AlwaysZoom),
                                     ("always_pan", BrowserScrollWheel::AlwaysPan),
                                 ] {
-                                    if ui_kit::list_picker(ui, id, solidcraft_ui_text::tr_by_id(label_id(value)), *choice == value).clicked() {
+                                    if ui_kit::list_picker(ui, id, gensolid_ui_text::tr_by_id(label_id(value)), *choice == value).clicked() {
                                         *choice = value;
                                     }
                                 }
@@ -390,12 +390,12 @@ fn wheel(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
                 let choice = &mut app.preferences.trackpad_zoom_modifier;
                 ui_kit::settings_control_width(ui, t.space_24 * 7.0 + t.space_12, |ui| {
                     let response =
-                        ui_kit::dropdown_menu(ui, "pref_trackpad_zoom_modifier", solidcraft_ui_text::tr_by_id(choice.label_id(platform)), |ui| {
+                        ui_kit::dropdown_menu(ui, "pref_trackpad_zoom_modifier", gensolid_ui_text::tr_by_id(choice.label_id(platform)), |ui| {
                             for (index, value) in TrackpadZoomModifier::ALL.into_iter().enumerate() {
                                 if ui_kit::list_picker(
                                     ui,
                                     &format!("trackpad_zoom_modifier_{index}"),
-                                    solidcraft_ui_text::tr_by_id(value.label_id(platform)),
+                                    gensolid_ui_text::tr_by_id(value.label_id(platform)),
                                     *choice == value,
                                 )
                                 .clicked()
@@ -414,14 +414,14 @@ fn wheel(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
 
 /// The Signed axes card: the navigator as the default view poses it.
 fn paint_signed_axes(p: &egui::Painter, rect: egui::Rect) {
-    ui_kit::paint_navigation_axes(p, rect, &crate::viewport::navigator_axes(&solidcraft_viewport::Camera::default()));
+    ui_kit::paint_navigation_axes(p, rect, &crate::viewport::navigator_axes(&gensolid_viewport::Camera::default()));
 }
 
 fn view(app: &mut SolveApp, ui: &mut egui::Ui, t: &Tokens) {
     ui_kit::settings_section(ui, "navigation_view", tr!(app, "ui.tab_view"), |ui| {
         let options = [
             ui_kit::PictureChoice { key: "Signed axes", label: tr!(app, "prefs.navigation.axes_signed"), figure: paint_signed_axes },
-            ui_kit::PictureChoice { key: "Custom", label: solidcraft_ui_text::tr_label("Custom"), figure: ui_kit::paint_navigation_custom },
+            ui_kit::PictureChoice { key: "Custom", label: gensolid_ui_text::tr_label("Custom"), figure: ui_kit::paint_navigation_custom },
         ];
         if let Some(index) = ui_kit::settings_picture_choices_sized(
             ui,
@@ -494,13 +494,13 @@ fn button_rows(app: &mut SolveApp, ui: &mut egui::Ui) {
         msg!("prefs.gesture_pan"),
         msg!("prefs.gesture_zoom"),
     ]
-    .map(solidcraft_ui_text::tr);
+    .map(gensolid_ui_text::tr);
     let keys = [tr!("nav.buttons.no_key"), tr!("prefs.shift"), "Ctrl/Cmd", "Alt/Option"];
     let columns = [
         ui_kit::Column::new(tr!("ui.3d_mouse_buttons"), 1.0)
             .flex()
             .min_content_width(buttons.iter().map(|b| ui_kit::ContentWidth::label(ui, &button_label(*b))).fold(0.0, f32::max)),
-        ui_kit::Column::new(solidcraft_ui_text::tr_label("Actions"), 1.5).flex().min_content_width(ui_kit::ContentWidth::dropdown(ui, &actions)),
+        ui_kit::Column::new(gensolid_ui_text::tr_label("Actions"), 1.5).flex().min_content_width(ui_kit::ContentWidth::dropdown(ui, &actions)),
         ui_kit::Column::new(tr!("prefs.navigation.held_key"), 1.0).flex().min_content_width(ui_kit::ContentWidth::dropdown(ui, &keys)),
     ];
     let mut shown = Vec::new();
@@ -547,7 +547,7 @@ fn button_rows(app: &mut SolveApp, ui: &mut egui::Ui) {
                                         continue;
                                     }
                                     let on = current.map(|c| c.mode) == pick;
-                                    if ui_kit::list_picker(ui, label, solidcraft_ui_text::tr_by_id(label), on).clicked() {
+                                    if ui_kit::list_picker(ui, label, gensolid_ui_text::tr_by_id(label), on).clicked() {
                                         next = Some(pick.map(|mode| NavChoice { keys, mode }));
                                     }
                                 }
@@ -616,7 +616,7 @@ pub(super) fn button_label(button: NavButton) -> String {
         NavButton::Extra2 => "nav.buttons.extra2",
         NavButton::Numbered(n) => return tr!("nav.buttons.numbered", number = &n.to_string()),
     };
-    solidcraft_ui_text::tr_by_id(id).to_owned()
+    gensolid_ui_text::tr_by_id(id).to_owned()
 }
 
 /// The held keys a choice needs, as the second drop-down shows them.

@@ -2,7 +2,7 @@
 //! field, and what is typed there becomes the document's source and its layers.
 
 use egui::{Event, pos2};
-use figcraft_engine::{PointerEvent, PointerKind, Session};
+use genfig_engine::{PointerEvent, PointerKind, Session};
 use serde_json::json;
 
 use crate::board_ui_tests::click;
@@ -44,7 +44,7 @@ fn asking_for_the_source_opens_a_hidden_or_narrow_windows_panel() {
         }
         u.frame(vec![]);
         let made = u.app.run("node.create", json!({"type": "document", "markdown": "# Notes"})).unwrap();
-        let d = figcraft_engine::params::id_of(&made["id"]).unwrap();
+        let d = genfig_engine::params::id_of(&made["id"]).unwrap();
         u.app.run("select.set", json!({"ids": [d]}));
         u.app.session.request_ui("document.editSource", json!({"id": d}));
         u.app.handle_ui_requests();

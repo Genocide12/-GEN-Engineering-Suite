@@ -74,10 +74,10 @@ Model discovery sends no model prompt and runs off the UI thread.
 The same capability is available headlessly:
 
 ```sh
-craft-anything-cli ai-models-list --name "GitHub Copilot"
-craft-anything-cli ai-model-set --name "GitHub Copilot" --model gpt-6-luna --thinking xhigh
-craft-anything-cli ai-model-options-show --backend "GitHub Copilot"
-craft-anything-cli ai-model-options-set --backend "GitHub Copilot" --expected-cli-model gpt-6-luna --context long_context
+genanything-cli ai-models-list --name "GitHub Copilot"
+genanything-cli ai-model-set --name "GitHub Copilot" --model gpt-6-luna --thinking xhigh
+genanything-cli ai-model-options-show --backend "GitHub Copilot"
+genanything-cli ai-model-options-set --backend "GitHub Copilot" --expected-cli-model gpt-6-luna --context long_context
 ```
 
 The context show tool returns the current `cli_model` and supported choices. Supply that model as
@@ -97,7 +97,7 @@ Copilot's built-in MCP servers and custom-instruction loading are disabled for t
 the person's own CLI configuration and credentials are not rewritten.
 
 The adapter passes a session-only `--additional-mcp-config` with the installed
-`craft-anything-cli mcp` command, investigation and inbox. CLI 1.0.105 did not expose the test
+`genanything-cli mcp` command, investigation and inbox. CLI 1.0.105 did not expose the test
 server when it was supplied only through ACP's `session/new`, so both forms are supplied.
 
 Questions about a build start a fresh session, never load or change the builder's session, and
@@ -153,7 +153,7 @@ Those session-only records are not automatically recovered by the new shared-pro
   analysis, both build modes and both question modes. No real account or hosted model was used.
 - The opt-in compatibility test needs Node.js for its synthetic MCP fixture, not for the
   application itself. Run it with
-  `cargo test -p craft-anything-ai copilot_cli_enforces_mcp_only_and_empty_tool_filters -- --ignored`.
+  `cargo test -p genanything-ai copilot_cli_enforces_mcp_only_and_empty_tool_filters -- --ignored`.
 - Authenticated builds, account-specific model discovery and real-account session resume were
   confirmed by the person using the app. GitHub documents ACP as public preview.
 - The target handoff has process-level MCP tests in both modes. Finding correction/persistence

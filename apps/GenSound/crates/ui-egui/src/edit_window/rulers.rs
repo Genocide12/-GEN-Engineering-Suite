@@ -230,10 +230,10 @@ pub(super) fn draw_rulers(app: &mut SoundApp, ui: &mut Ui, area: Rect, tl: Rect,
             }
             "timecode2" => {
                 // A second timecode ruler at 25 fps when the session runs at another rate (or 30 otherwise).
-                let alt = if s.frame_rate == soundcraft_time::FrameRate::Fps25 {
-                    soundcraft_time::FrameRate::Fps30
+                let alt = if s.frame_rate == gensound_time::FrameRate::Fps25 {
+                    gensound_time::FrameRate::Fps30
                 } else {
-                    soundcraft_time::FrameRate::Fps25
+                    gensound_time::FrameRate::Fps25
                 };
                 timebase_ruler(&painter, &s, &RulerRow { tl, row, view, bottom: i + 1 == rulers.len() }, TimeFormat::Timecode, alt);
             }
@@ -249,7 +249,7 @@ pub(super) fn draw_rulers(app: &mut SoundApp, ui: &mut Ui, area: Rect, tl: Rect,
                 for m in s.markers.iter().filter(|m| m.ruler == lane || (lane == 1 && m.ruler == 0)) {
                     let x = x_of(&s, tl, m.start);
                     let col = m.color.map_or(Color32::from_rgb(232, 200, 64), rgb);
-                    if m.kind == soundcraft_model::MarkerKind::Selection {
+                    if m.kind == gensound_model::MarkerKind::Selection {
                         let x1 = x_of(&s, tl, m.end);
                         painter.rect_filled(Rect::from_min_max(pos2(x, row.min.y + 3.0), pos2(x1, row.max.y - 3.0)), 2.0, col.gamma_multiply(0.5));
                     }
@@ -281,7 +281,7 @@ pub(super) fn draw_rulers(app: &mut SoundApp, ui: &mut Ui, area: Rect, tl: Rect,
                             }
                             None => app.dialogs.open_new_marker(
                                 &app.engine,
-                                soundcraft_model::MarkerKind::Marker,
+                                gensound_model::MarkerKind::Marker,
                                 Some(sample_at(&s, tl, p.x).max(0)),
                                 lane,
                             ),
@@ -338,7 +338,7 @@ struct RulerRow {
     bottom: bool,
 }
 
-fn timebase_ruler(painter: &egui::Painter, s: &Session, place: &RulerRow, f: TimeFormat, rate: soundcraft_time::FrameRate) {
+fn timebase_ruler(painter: &egui::Painter, s: &Session, place: &RulerRow, f: TimeFormat, rate: gensound_time::FrameRate) {
     let RulerRow { tl, row, view, bottom } = *place;
     let t = Tokens::current();
     let sr = s.sample_rate;
@@ -356,7 +356,7 @@ fn timebase_ruler(painter: &egui::Painter, s: &Session, place: &RulerRow, f: Tim
             let mut bar = first - (first - 1).rem_euclid(every);
             let mut guard = 0;
             loop {
-                let at = s.tempo.samples_at_bar_beat(soundcraft_time::BarBeat { bar, beat: 1, tick: 0 }, sr);
+                let at = s.tempo.samples_at_bar_beat(gensound_time::BarBeat { bar, beat: 1, tick: 0 }, sr);
                 if at > view.end || guard > 400 {
                     break;
                 }
@@ -364,7 +364,7 @@ fn timebase_ruler(painter: &egui::Painter, s: &Session, place: &RulerRow, f: Tim
                 if bar_px * every as f64 >= 240.0 {
                     let m = s.tempo.meter_at_tick(s.tempo.samples_to_ticks(at, sr));
                     for beat in 2..=i64::from(m.numerator) {
-                        marks.push((s.tempo.samples_at_bar_beat(soundcraft_time::BarBeat { bar, beat, tick: 0 }, sr), false));
+                        marks.push((s.tempo.samples_at_bar_beat(gensound_time::BarBeat { bar, beat, tick: 0 }, sr), false));
                     }
                 }
                 bar += every;

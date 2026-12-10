@@ -96,8 +96,8 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3526",
-      "tangency-labs/solidcraft#3888"
+      "tangency-labs/gensolid#3526",
+      "tangency-labs/gensolid#3888"
     ],
     "volume_mm3": 268.0826,
     "what": "intersect of a two-lump target (two spheres joined while apart) with a box holding the bottom half of each"
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3526",
-    "tangency-labs/solidcraft#3888"
+    "tangency-labs/gensolid#3526",
+    "tangency-labs/gensolid#3888"
   ],
   "traced_ops": [
     "make_sphere",

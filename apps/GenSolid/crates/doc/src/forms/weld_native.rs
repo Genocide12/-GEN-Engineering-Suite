@@ -3,11 +3,11 @@ use super::edge_curve::{rim_curve, rim_pieces};
 use super::{Definition, EdgeCurve, FittedSource, RefinedWeldSeam, convert_source, edge_curve};
 use crate::kernel::history::{BodyHistory, EdgeOrigin, FaceOrigin};
 use crate::{DocError, Document, FeatureId, FeatureKind, Result, kernel};
-use solidcraft_feature_forms::hierarchy::FreeRimSide;
-use solidcraft_geom::bspline::CurveN;
-use solidcraft_kernel::api::record::brep::Curve;
-use solidcraft_kernel::api::topology::TopoShell;
-use solidcraft_kernel::curves::{rational_rim_gap, rational_rim_to_native_gap};
+use gensolid_feature_forms::hierarchy::FreeRimSide;
+use gensolid_geom::bspline::CurveN;
+use gensolid_kernel::api::record::brep::Curve;
+use gensolid_kernel::api::topology::TopoShell;
+use gensolid_kernel::curves::{rational_rim_gap, rational_rim_to_native_gap};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAP_TOLERANCE: f64 = 1e-8;

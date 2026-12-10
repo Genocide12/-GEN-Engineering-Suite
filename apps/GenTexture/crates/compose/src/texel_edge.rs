@@ -2,8 +2,8 @@
 
 use std::ops::Range;
 
-use texturecraft_geom::UvSeamSide;
-use texturecraft_geom::glam::Vec2;
+use gentexture_geom::UvSeamSide;
+use gentexture_geom::glam::Vec2;
 
 /// A seam side in texel space, with its unit normal into the island
 pub(crate) struct TexelEdge {
@@ -71,8 +71,8 @@ fn first_column_after(mut columns: Range<u32>, before: impl Fn(u32) -> bool) -> 
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_geom::UvSeamSide;
-    use texturecraft_geom::glam::Vec2;
+    use gentexture_geom::UvSeamSide;
+    use gentexture_geom::glam::Vec2;
 
     use super::TexelEdge;
 

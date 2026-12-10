@@ -75,5 +75,5 @@ fn max_level(a: f32, b: f32) -> f32 {
 }
 
 fn peak(x: &[f32]) -> f32 {
-    soundcraft_dsp::offline::channel_peak(x)
+    gensound_dsp::offline::channel_peak(x)
 }

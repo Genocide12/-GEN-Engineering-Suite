@@ -69,7 +69,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real Fal API request
   async fn test_single_image() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let args = Flux1DevEditImageArgs {
@@ -90,7 +90,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real Fal API request
   async fn test_batch_two() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let args = Flux1DevEditImageArgs {

@@ -51,7 +51,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "a clip on the timeline, which is removed too." => "un clip de la timeline, qui est aussi retiré.",
         "Ableton Link" => "Ableton Link",
         "About" => "À propos",
-        "About SoundCraft" => "À propos de SoundCraft",
+        "About GenSound" => "À propos de GenSound",
         "Activate HEAT" => "Activer HEAT",
         "Active audio end time is unknown (invalid session sample rate)" => {
             "La fin de l'audio actif est inconnue (fréquence d'échantillonnage de session invalide)"
@@ -78,7 +78,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Amp Decay" => "Déclin ampli",
         "Amp Release" => "Relâchement ampli",
         "Amp Sustain" => "Maintien ampli",
-        "An open-source digital audio workstation from the ArtCraft team." => "Une station audionumérique open source de l'équipe ArtCraft.",
+        "An open-source digital audio workstation from the GenArt team." => "Une station audionumérique open source de l'équipe GenArt.",
         "Analyses the edit selection on the selected tracks." => "Analyse la sélection d'édition sur les pistes sélectionnées.",
         "Analyze" => "Analyser",
         "Appearance" => "Apparence",
@@ -1176,14 +1176,14 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo Safe" => "Solo protégé",
         "Sort" => "Trier",
         "Soundbase" => "Soundbase",
-        "SoundCraft" => "SoundCraft",
-        "SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Redémarrez SoundCraft par précaution."
+        "GenSound" => "GenSound",
+        "GenSound hit an internal error (see the log). Restart GenSound to be safe." => {
+            "GenSound a rencontré une erreur interne (voir le journal). Redémarrez GenSound par précaution."
         }
-        "SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez SoundCraft."
+        "GenSound hit an internal error (see the log). Your changes were autosaved: save them, then restart GenSound." => {
+            "GenSound a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez GenSound."
         }
-        "SoundCraft Session" => "Session SoundCraft",
+        "GenSound Session" => "Session GenSound",
         "SoundFlow" => "SoundFlow",
         "Space Clips…" => "Espacer les clips…",
         "Spanish" => "Espagnol",
@@ -1351,8 +1351,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Upper Gain" => "Gain supérieur",
         "Upper Solo" => "Solo supérieur",
         "Use" => "Utiliser",
-        "Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft." => {
-            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez SoundCraft."
+        "Use Reconnect audio device in Setup › Playback Engine, or restart GenSound." => {
+            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez GenSound."
         }
         "Use Reconnect audio device in Setup › Playback Engine." => {
             "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture."

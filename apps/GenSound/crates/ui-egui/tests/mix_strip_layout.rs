@@ -1,7 +1,7 @@
 use egui::{Color32, FullOutput, Shape, epaint::TextShape, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
-use soundcraft_ui_egui::{
+use gensound_ui_egui::{
     Services, SoundApp,
     theme::{ThemeMode, Tokens},
 };
@@ -12,7 +12,7 @@ const SCALE: [&str; 10] = ["12", "6", "0", "5", "10", "15", "20", "30", "40", "6
 static PALETTE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn mix(mode: ThemeMode) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.engine.session_mut().edit.selected_tracks.clear();
     // Fader caps at the bottom, clear of the scale.
     for track in &mut app.engine.session_mut().tracks {
@@ -21,7 +21,7 @@ fn mix(mode: ThemeMode) -> Harness<'static, SoundApp> {
     app.run("window.mix", json!({})).unwrap();
     app.run("ui.theme", json!({"mode": mode.id()})).unwrap();
     let mut harness =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);

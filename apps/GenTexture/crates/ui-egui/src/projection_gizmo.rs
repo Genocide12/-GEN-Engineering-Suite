@@ -8,9 +8,9 @@ use std::sync::Arc;
 
 use egui::{PointerButton, Rect};
 use serde_json::{Value, json};
-use texturecraft_engine::Session;
+use gentexture_engine::Session;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::viewport::focus_lost;
 
 pub(crate) use gizmo::Gizmo;
@@ -28,7 +28,7 @@ pub(crate) fn let_go<G: Gizmo>(ctx: &egui::Context) {
 }
 
 /// Drags on `gizmo`'s handles (one undo step per drag, the projection updates live); returns whether a drag owns the pointer. The cursor shows what the handle under it, or the one dragged, does (only while the gizmo takes input: an Alt orbit or a held Move on model keeps its own)
-pub(crate) fn input<G: Gizmo>(app: &mut TextureCraftApp, ctx: &egui::Context, response: &egui::Response, rect: Rect, gizmo: Option<&G>) -> bool {
+pub(crate) fn input<G: Gizmo>(app: &mut GenTextureApp, ctx: &egui::Context, response: &egui::Response, rect: Rect, gizmo: Option<&G>) -> bool {
     let mesh_id = app.session.mesh_id;
     let mut drag = dragging::<G>(ctx).filter(|drag| drag.mesh_id == mesh_id && gizmo.is_some_and(|gizmo| gizmo.same_projection(&drag.start)));
 
@@ -79,7 +79,7 @@ pub(crate) fn edit_in_one_step(session: &mut Session, command: &str, mut params:
     let before = session.revision;
 
     // Off the plane or past the size limits: the projection waits where it is
-    if texturecraft_engine::execute(session, command, &params).is_ok() && session.revision != before {
+    if gentexture_engine::execute(session, command, &params).is_ok() && session.revision != before {
         *edited_revision = Some(session.revision);
     }
 }

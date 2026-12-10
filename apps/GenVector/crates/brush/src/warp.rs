@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, BezPath, CubicBez, ParamCurve, PathData, PathEl, Point, Rect, SubPath, Vec2};
 use kurbo::ParamCurveNearest;
-use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind, StrokeLayer};
+use genvector_doc::{Appearance, Node, NodeId, NodeKind, StrokeLayer};
 
 use crate::track::{Rng, Track, normal, seed_of, tracks};
 use crate::{ArtBrush, ArtScale, CornerSource, Direction, PatternBrush, PatternFit, PenAt, Scatter, Variation, tolerance};
@@ -1441,9 +1441,9 @@ mod tests {
             _ => 0,
         };
         let circle = Node::path(
-            vectorcraft_doc::NodeId(0),
+            genvector_doc::NodeId(0),
             craft_geom::shapes::ellipse(b),
-            vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+            genvector_doc::Appearance::basic(genvector_color::Paint::solid(genvector_color::Color::BLACK), genvector_color::Paint::None, 0.0),
         );
         assert_eq!(anchors(&circle), 4, "the art is a 4-anchor circle to begin with");
         let bent = bend(&t, &circle, b, along, cross).expect("the zigzag still draws something");
@@ -1457,7 +1457,7 @@ mod tests {
         Node::path(
             NodeId(0),
             craft_geom::shapes::ellipse(b),
-            Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+            Appearance::basic(genvector_color::Paint::solid(genvector_color::Color::BLACK), genvector_color::Paint::None, 0.0),
         )
     }
 
@@ -1583,15 +1583,15 @@ mod tests {
                 NodeId(id),
                 craft_geom::shapes::ellipse(b),
                 Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
+                    genvector_color::Paint::solid(genvector_color::Color::BLACK),
+                    genvector_color::Paint::solid(genvector_color::Color::BLACK),
                     2.0,
                 ),
             )
         };
         let masked = |linked: bool| {
             let mut n = stroked(0);
-            let mut mask = vectorcraft_doc::OpacityMask::new(stroked(1), true);
+            let mut mask = genvector_doc::OpacityMask::new(stroked(1), true);
             mask.linked = linked;
             n.extras_mut().mask = Some(Box::new(mask));
             n

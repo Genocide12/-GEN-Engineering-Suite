@@ -1,8 +1,8 @@
 //! Visibility agrees with the surface under each pixel
 
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_geom::{Mesh, OrbitCamera};
-use texturecraft_paint::EyeDepth;
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_geom::{Mesh, OrbitCamera};
+use gentexture_paint::EyeDepth;
 
 #[test]
 fn a_large_front_triangle_occludes_a_small_rear_triangle() {
@@ -30,7 +30,7 @@ fn a_large_front_triangle_occludes_a_small_rear_triangle() {
 fn benchmark_eye_depth() {
     use std::hint::black_box;
     use std::time::Instant;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     for (name, mesh) in [("ball", primitives::material_ball()), ("sphere", primitives::sphere(1.0, 512, 256))] {
         let mut camera = OrbitCamera::default();
@@ -53,7 +53,7 @@ fn benchmark_eye_depth() {
 
 #[test]
 fn perspective_depth_matches_ray_intersections() {
-    use texturecraft_geom::Bvh;
+    use gentexture_geom::Bvh;
 
     let positions = vec![Vec3::new(-3.0, -2.0, 2.0), Vec3::new(3.0, -2.0, -2.0), Vec3::new(0.0, 3.0, 0.0)];
     let mesh = Mesh::from_parts(positions, None, vec![Vec2::ZERO; 3], vec![0, 1, 2], "m").unwrap();
@@ -87,7 +87,7 @@ fn wide_buffers_keep_their_requested_size_and_aspect() {
 #[test]
 fn triangle_ids_do_not_expand_hidden_cube_faces_past_the_silhouette() {
     use std::collections::HashSet;
-    use texturecraft_geom::{NO_TRI, primitives};
+    use gentexture_geom::{NO_TRI, primitives};
 
     let mesh = primitives::cube(1.0);
     let mut camera = OrbitCamera { yaw: 0.6, pitch: 0.4, ..Default::default() };

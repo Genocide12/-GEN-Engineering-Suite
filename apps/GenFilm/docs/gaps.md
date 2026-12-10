@@ -1,10 +1,10 @@
-# Where FilmCraft falls short of Premiere Pro
+# Where GenFilm falls short of Premiere Pro
 
 > **Last reviewed:** 2026-10-12 · **Last updated:** 2026-12-09 · **Change:** minor (G3: H.264 High 10 / High 4:2:2 decode in software, so G3 is now interlaced and 4:4:4 camera media; previously minor: G14: Hindi catalog) · **Target:** Adobe Premiere Pro 2026 (26.5.2)
 
-> **Naming update (2026-11-08):** First-party feature labels now follow the selected ArtCraft naming scheme in [PR #1880](https://github.com/storytold/filmcraft/pull/1880). Capabilities, estimates and parity scores were not re-measured.
+> **Naming update (2026-11-08):** First-party feature labels now follow the selected GenArt naming scheme in [PR #1880](https://github.com/storytold/filmcraft/pull/1880). Capabilities, estimates and parity scores were not re-measured.
 
-Every known shortfall, one entry each, ranked by what most stops an editor using FilmCraft for real
+Every known shortfall, one entry each, ranked by what most stops an editor using GenFilm for real
 work. This is the work list: agents should prefer it over adding checklist items. Numbers are in
 [target-app-parity.md](target-app-parity.md); estimates are Opus 5.5 agent-hours, calibrated there.
 When you close or shrink a gap, update its entry, its parity doc and the revision history.
@@ -41,9 +41,9 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 - **Missing:** a fidelity harness. Every effect, transition, Color Grading control, blend mode, keyframe
   interpolation and audio effect counts once it exists; nothing renders the same project in
-  Premiere and FilmCraft and compares frames or samples. Effects described as approximations
+  Premiere and GenFilm and compares frames or samples. Effects described as approximations
   count the same as exact ones.
-- **Evidence:** catalogue tests check names and folders only. EffectCraft's live After Effects
+- **Evidence:** catalogue tests check names and folders only. GenEffect's live After Effects
   comparison (its gaps.md G1) found real bugs in features marked done on its first run.
 - **Impact:** "ready for real work" stays an estimate; colour and effect differences surface only
   when a user notices.
@@ -65,7 +65,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Impact:** the beta bar requires opening the target's main format; every switching editor's
   existing work is behind this.
 - **Approach:** `.prproj` is gzip-compressed XML. Clean-room from projects we author ourselves in
-  Premiere (the owner has `plan/premiere/fixtures/filmcraft_ref.prproj`): sequences, tracks, clips,
+  Premiere (the owner has `plan/premiere/fixtures/genfilm_ref.prproj`): sequences, tracks, clips,
   in/out, speed, transitions, markers, bins, labels, then the common effect parameters (Motion,
   Opacity, Color Grading basic, Volume). Report what was not imported. Export later. **60–120 h.**
   Doc: [file-format-parity.md](file-format-parity.md).
@@ -75,7 +75,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Have:** HEVC Main 4:2:2 10 in software on every platform (craft-libs
   `crates/video/src/hevc/decode/README.md`, storytold/craft-libs#1087): 8-, 10- and 12-bit 4:2:2,
   bit-exact against ffmpeg on the 8- and 10-bit libx265 fixtures and a Fujifilm X-S20 clip (12-bit
-  has no fixture yet). FilmCraft opens these as YUV 4:2:2 10-bit from MP4 and MKV. H.264 High 10
+  has no fixture yet). GenFilm opens these as YUV 4:2:2 10-bit from MP4 and MKV. H.264 High 10
   and High 4:2:2 in software on every platform (storytold/craft-libs#7041, #5761): 4:2:0 and 4:2:2
   at 8 to 10 bits, CABAC and CAVLC, from MP4 / MOV, Matroska, MPEG-TS / PS, AVI and MXF. Equal to
   ffmpeg's decode on 18 libx264 files in MP4, MOV, Matroska, MPEG-TS, MXF and AVI
@@ -104,15 +104,15 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   (Windows) or the integrated GPU (Linux, #2553), then a software adapter (WARP, lavapipe,
   llvmpipe) with CPU compositing, and keeps the mode that works; a start-up error wgpu reports
   moves on in the same process, and a wgpu panic before the app exists saves the next mode and
-  starts FilmCraft again in it, once. A saved fallback that no longer works goes back to the
+  starts GenFilm again in it, once. A saved fallback that no longer works goes back to the
   default, and when every mode fails the message lists each one with its error (#4616, #2581). On
   Windows, each mode is first tested in a child process with a time limit, so a driver that hangs
-  moves on instead of leaving FilmCraft with no window (#4617, #1061), and Intel Gen 9 to Gen 11
+  moves on instead of leaving GenFilm with no window (#4617, #1061), and Intel Gen 9 to Gen 11
   graphics draw through DirectX 12 by default (#2139, #512). A fallback mode shows a notice with
   Use Default Graphics; `--graphics default|dx12|low-power|software` picks a mode by hand. An
   explicit `WGPU_BACKEND` stays in charge. On Windows, a GPU that Vulkan lists through two
   installed versions of one driver (GPUs on different driver packages) draws with the newer one
-  instead of dying inside the stale one (`filmcraft_gpu::adapter`). On macOS, the one OS symbol
+  instead of dying inside the stale one (`genfilm_gpu::adapter`). On macOS, the one OS symbol
   newer than macOS 11 that was linked directly (`kVTCompressionPropertyKey_ConstantBitRate`) is
   looked up at run time (#673, #661). Pull-request CI: `cargo xtask ci` on Linux for every pull
   request (`ci.yml`), clippy and the tests of the crates with Windows-only code on Windows for pull
@@ -153,8 +153,8 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 ## G6. No real-world media corpus or workflow acceptance tests
 
-- **Done:** first scripted MCP workflows (#835, `apps/filmcraft-cli/tests/it/workflows.rs`): the
-  `filmcraft-cli mcp` binary imports ffmpeg-made phone-like VFR H.264 + AAC MP4 and long-GOP
+- **Done:** first scripted MCP workflows (#835, `apps/genfilm-cli/tests/it/workflows.rs`): the
+  `genfilm-cli mcp` binary imports ffmpeg-made phone-like VFR H.264 + AAC MP4 and long-GOP
   H.264 Matroska with two audio tracks (AAC, AC-3), edits (extract, audio gain, title; ripple
   trims, colour matte, cross dissolve), exports H.264 MP4, and saves a project that a new process
   exports as ProRes; ffprobe / ffmpeg check streams, frame count, duration, frame placement, A/V
@@ -166,7 +166,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Evidence:** export stopped producing frames with iPhone HEVC clips on Linux (#480); WebM shows
   black (#432); only the first audio track imported (#397, #416, #601; multi-stream support landed
   in #361, reporters not yet confirmed); bitrate target produced 6.1 Mb/s for 40 (#371).
-- **Done when:** corpus fetched pinned and sha256-verified (as PhotoCraft's `cargo xtask corpus`), runs nightly, ≥ 50 files. **40–70 h.**
+- **Done when:** corpus fetched pinned and sha256-verified (as GenPhoto's `cargo xtask corpus`), runs nightly, ≥ 50 files. **40–70 h.**
 
 ## G7. No measured parity tool in CI
 
@@ -177,7 +177,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   `--min` to fail below a presence threshold. Without a reference it prints our inventory only.
   `--area effects` and `--area transitions` (#831) measure the Effects panel the same way: the
   effects and transitions the engine's effect definitions list (`examples/effect_catalog.rs` in
-  `filmcraft-project`) against a reference of folder paths or bare names (default the local
+  `genfilm-project`) against a reference of folder paths or bare names (default the local
   `plan/premiere/effects.json` / `transitions.json`), placement by folder, Presets and the other
   area out of scope.
 - **Missing:** the other areas (commands, panels, preferences, formats), fidelity tiers (exact,
@@ -203,7 +203,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 - **Have:** files given at launch (terminal, Open With, file associations) open whatever the case
   of `.fcproj` and are made absolute, and arguments that are not Unicode no longer stop the start;
-  `filmcraft-cli import` stores no Windows `\\?\` paths (#850).
+  `genfilm-cli import` stores no Windows `\\?\` paths (#850).
 - **Missing:** routine runtime testing off macOS. Linux playback stutter (#617), Wayland title
   bar (#433), case-sensitive extensions (#593), "Report an issue" link (#642), Windows bins cannot
   be left (#587), Sequence Settings won't open on Windows (#586, #351), old hardware (#491).
@@ -380,19 +380,19 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 ## G19. Speech to text off in release builds (closed)
 
-- **Done:** `whisper` is a default feature of the `filmcraft` and `filmcraft-cli` apps, so
+- **Done:** `whisper` is a default feature of the `genfilm` and `genfilm-cli` apps, so
   release builds transcribe. Transcribe without the model asks first (size, source, licence, the
   audio stays local), downloads it as a cancellable background job and then transcribes. Settings
   ▸ Media Analysis & Transcription removes a downloaded model. The licences are disclosed, not
   cleared: see [transcripts.md](transcripts.md#models).
 - **Limits:** the release configuration was only built on macOS arm64 (riscv64, FreeBSD and
   Windows-ARM now compile candle too). Measured on an Apple M1 Ultra (clean
-  `cargo build --release -p filmcraft -p filmcraft-cli`, #2507, with FilmCraft's own engine before
-  craft-asr): Whisper added about 7 s (4%) to the build, 2.8 MB (5.5%) to `filmcraft` and 2.8 MB
-  (7.5%) to `filmcraft-cli`. craft-asr also builds `tokenizers` with Oniguruma (C); not
+  `cargo build --release -p genfilm -p genfilm-cli`, #2507, with GenFilm's own engine before
+  craft-asr): Whisper added about 7 s (4%) to the build, 2.8 MB (5.5%) to `genfilm` and 2.8 MB
+  (7.5%) to `genfilm-cli`. craft-asr also builds `tokenizers` with Oniguruma (C); not
   remeasured. The
   transcription itself runs on the UI thread until the background-job change (#2517) lands. The
-  catalogue and the guarded downloader are craft-asr's; the licence labels stay a FilmCraft table
+  catalogue and the guarded downloader are craft-asr's; the licence labels stay a GenFilm table
   until craft-asr carries them.
 - **Estimate:** 0 h.
 

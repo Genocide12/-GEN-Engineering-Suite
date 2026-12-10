@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::support::demo_session;
-use filmcraft_engine::Session;
-use filmcraft_time::Tick;
-use filmcraft_ui_egui::{AudioOut, FilmcraftApp};
+use genfilm_engine::Session;
+use genfilm_time::Tick;
+use genfilm_ui_egui::{AudioOut, GenFilmApp};
 use serde_json::json;
 
 /// An output whose stream opens, then plays `per_poll` frames each time the clock is read
@@ -43,10 +43,10 @@ impl AudioOut for FakeOut {
 fn play_with(per_poll: u64, steps: usize) -> (f64, bool) {
     let mut s = demo_session();
     s.set_playhead(Tick::ZERO);
-    let mut app = FilmcraftApp::new(s, &egui::Context::default());
+    let mut app = GenFilmApp::new(s, &egui::Context::default());
     app.audio = Some(Box::new(FakeOut { played: Arc::new(AtomicU64::new(0)), per_poll, started: false, note: None }));
     let mut h = crate::support::harness().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(0.25).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        genfilm_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     h.step();
@@ -110,10 +110,10 @@ fn a_playing_audio_device_drives_the_clock() {
 /// A 1080p25 long-GOP H.264 clip with AAC sound (one keyframe in 250 frames), made with ffmpeg.
 /// `None` only when ffmpeg is not installed; any other fixture failure fails the test.
 fn long_gop_clip() -> Option<std::path::PathBuf> {
-    let dir = filmcraft_testkit::fixtures_dir("ui-egui");
+    let dir = genfilm_testkit::fixtures_dir("ui-egui");
     let path = dir.join("play-start-1080p.mp4");
     if !path.exists() {
-        let tmp = filmcraft_testkit::temp_path(&path);
+        let tmp = genfilm_testkit::temp_path(&path);
         let status = std::process::Command::new("ffmpeg")
             .args(["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=25:duration=12"])
             .args(["-f", "lavfi", "-i", "sine=frequency=440:duration=12"])
@@ -126,7 +126,7 @@ fn long_gop_clip() -> Option<std::path::PathBuf> {
             Ok(s) if !s.success() => panic!("ffmpeg could not make the fixture: {s}"),
             Ok(_) => {}
         }
-        filmcraft_testkit::fixtures::publish(&tmp, &path).unwrap_or_else(|e| panic!("publishing the fixture: {e}"));
+        genfilm_testkit::fixtures::publish(&tmp, &path).unwrap_or_else(|e| panic!("publishing the fixture: {e}"));
     }
     Some(path)
 }
@@ -143,10 +143,10 @@ fn play_start(idle_frames: usize, pause: std::time::Duration) -> Option<(usize, 
     let item = r["items"][0].as_u64().unwrap();
     s.execute("file.newSequenceFromClip", json!({"items": [item]})).unwrap();
     s.set_playhead(Tick::from_seconds_f64(6.0));
-    let mut app = FilmcraftApp::new(s, &egui::Context::default());
+    let mut app = GenFilmApp::new(s, &egui::Context::default());
     app.audio = Some(Box::new(FakeOut { played: Arc::new(AtomicU64::new(0)), per_poll: 800, started: false, note: None }));
     let mut h = crate::support::harness().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        genfilm_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     for _ in 0..idle_frames {
@@ -167,7 +167,7 @@ fn play_start(idle_frames: usize, pause: std::time::Duration) -> Option<(usize, 
 
 /// #3600, wall clock: real seconds from Play to the clock starting on the long-GOP clip. Depends
 /// on decode speed and machine load, so it is a timing run (docs/testing.md §5): `cargo test
-/// --release -p filmcraft-ui-egui --test it play_start_wait -- --ignored --nocapture` on an idle
+/// --release -p genfilm-ui-egui --test it play_start_wait -- --ignored --nocapture` on an idle
 /// machine. About 0.15 s on an Apple-silicon Mac; it was 0.53 s right after a seek.
 #[test]
 #[ignore = "wall-clock timing: run on an idle machine (docs/testing.md §5)"]

@@ -7,7 +7,7 @@ use super::{DesignApp, ScreenMode, Value, json};
 use crate::app::file_dialogs::{Bound, with_path};
 
 /// A path the save dialog returned, with `ext` (the Save documents as format) added unless the name
-/// already ends in `.idml` or `.designcraft`: "Brochure" and "Issue 3.1" save as "Brochure.idml"
+/// already ends in `.idml` or `.gendesign`: "Brochure" and "Issue 3.1" save as "Brochure.idml"
 /// and "Issue 3.1.idml". A name with one of those is kept as typed; its extension decides the
 /// format (see `file.save`).
 pub(crate) fn with_save_extension(path: &str, ext: &str) -> String {
@@ -15,7 +15,7 @@ pub(crate) fn with_save_extension(path: &str, ext: &str) -> String {
     let typed = std::path::Path::new(path)
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("idml") || e.eq_ignore_ascii_case(designcraft_engine::SaveFormat::Designcraft.extension()));
+        .is_some_and(|e| e.eq_ignore_ascii_case("idml") || e.eq_ignore_ascii_case(gendesign_engine::SaveFormat::GenDesign.extension()));
     if typed { path.to_string() } else { format!("{path}.{ext}") }
 }
 
@@ -52,8 +52,8 @@ pub(crate) type After = Box<dyn FnOnce(&mut DesignApp) -> Result<Value, String>>
 pub(crate) enum LossyAnswer {
     /// Save as IDML all the same (also the answer when there is nothing to lose).
     SaveAnyway,
-    /// Save in DesignCraft's own format instead, which keeps everything.
-    SaveAsDesigncraft,
+    /// Save in GenDesign's own format instead, which keeps everything.
+    SaveAsGenDesign,
     Cancel,
 }
 
@@ -94,7 +94,7 @@ pub(super) fn guard_idml_loss(
 
 /// Whether a save to `path` writes IDML.
 fn is_idml_path(path: &str) -> bool {
-    designcraft_engine::SaveFormat::of_path(path) == designcraft_engine::SaveFormat::Idml
+    gendesign_engine::SaveFormat::of_path(path) == gendesign_engine::SaveFormat::Idml
 }
 
 /// A native save failure needs to stay visible even if another action changes the status line.
@@ -127,7 +127,7 @@ fn save_as_checked(app: &mut DesignApp, path: String, after: After) -> Result<Va
             run_native_save(app, "file.saveAs", json!({"path": path, "allowLoss": true}))?;
             after(app)
         }),
-        LossyAnswer::SaveAsDesigncraft => save_as_dialog(app, designcraft_engine::SaveFormat::Designcraft.extension(), after),
+        LossyAnswer::SaveAsGenDesign => save_as_dialog(app, gendesign_engine::SaveFormat::GenDesign.extension(), after),
         LossyAnswer::Cancel => after(app),
     })
 }
@@ -141,7 +141,7 @@ fn save_to_own_file(app: &mut DesignApp, after: After) -> Result<Value, String> 
             run_native_save(app, "file.save", json!({"allowLoss": true}))?;
             after(app)
         }),
-        LossyAnswer::SaveAsDesigncraft => save_as_dialog(app, designcraft_engine::SaveFormat::Designcraft.extension(), after),
+        LossyAnswer::SaveAsGenDesign => save_as_dialog(app, gendesign_engine::SaveFormat::GenDesign.extension(), after),
         LossyAnswer::Cancel => after(app),
     })
 }
@@ -152,8 +152,8 @@ fn save_copy_checked(app: &mut DesignApp, path: String) -> Result<Value, String>
         LossyAnswer::SaveAnyway => {
             save_when_checked(app, move |app| run_native_save(app, "file.saveACopy", json!({"path": path, "allowLoss": true})))
         }
-        LossyAnswer::SaveAsDesigncraft => {
-            let ext = designcraft_engine::SaveFormat::Designcraft.extension();
+        LossyAnswer::SaveAsGenDesign => {
+            let ext = gendesign_engine::SaveFormat::GenDesign.extension();
             let name = app.session.active().map(|d| format!("{} copy.{ext}", d.doc.title)).unwrap_or_default();
             app.ask_save(&name, Bound::Document, save_copy_checked)
         }
@@ -178,7 +178,7 @@ pub(crate) fn save_when_checked(app: &mut DesignApp, save: impl FnOnce(&mut Desi
     let Some(st) = app.session.active().filter(|st| st.links.checking()) else { return save(app) };
     let (uid, remaining) = (st.uid, st.links.remaining());
     // An agent's save (its request, or a shortcut it queued) stays inside its folders when it runs later.
-    let roots = designcraft_engine::file_access::current();
+    let roots = gendesign_engine::file_access::current();
     app.waiting_save = Some(crate::WaitingSave { uid, roots, save: Box::new(save) });
     app.show_save_wait(remaining);
     Ok(json!({"waiting": true}))
@@ -203,12 +203,12 @@ pub(crate) fn save_then(app: &mut DesignApp, after: impl FnOnce(&mut DesignApp) 
 fn agent_settings(app: &mut DesignApp, p: &Value) -> Result<Value, String> {
     // Agent folders in force: an agent's request, or input it queued (clicks through Preferences).
     // The agent settings choose those folders, so only the person changes them.
-    if p.as_object().is_some_and(|p| !p.is_empty()) && designcraft_engine::file_access::current().is_some() {
+    if p.as_object().is_some_and(|p| !p.is_empty()) && gendesign_engine::file_access::current().is_some() {
         return Err("the agent settings choose the folders agents may use; only the person can change them, in Preferences › AI Agents".into());
     }
     match app.agents_mut() {
         Some(agents) => agents.command(p),
-        None => Err("this window doesn't take agents: the ArtCraft Launcher lets agents into a Stable DesignCraft window".into()),
+        None => Err("this window doesn't take agents: the GenArt Launcher lets agents into a Stable GenDesign window".into()),
     }
 }
 
@@ -302,7 +302,7 @@ fn run_ui_part1(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             // `file.openRecent` explains a missing one.
             #[cfg(not(target_arch = "wasm32"))]
             if app.opens_in_background()
-                && let Some(path) = path.as_ref().filter(|p| designcraft_engine::io::is_file(p))
+                && let Some(path) = path.as_ref().filter(|p| gendesign_engine::io::is_file(p))
             {
                 return Some(app.open_document(path.clone()));
             }
@@ -431,12 +431,12 @@ fn run_ui_part1(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
         "app.fittingOptions" => {
             let g = app.session.active().and_then(|d| d.selection.items.first().and_then(|id| d.doc.item(*id)).and_then(|it| it.graphic().cloned()));
             let Some(g) = g else { return Some(Err("select a frame with a placed graphic".into())) };
-            let unit = app.session.active().map(|d| d.doc.settings.horizontal_units).unwrap_or(designcraft_geom::Unit::Picas);
+            let unit = app.session.active().map(|d| d.doc.settings.horizontal_units).unwrap_or(gendesign_geom::Unit::Picas);
             let fitting = serde_json::to_value(g.auto_fit).unwrap_or(json!("none"));
-            let c = |v: f64| json!(designcraft_geom::format_measure(v, unit));
+            let c = |v: f64| json!(gendesign_geom::format_measure(v, unit));
             let mut dialog = crate::dialogs::Dialog::new(
                 "fittingOptions",
-                json!({"autoFit": g.auto_fit != designcraft_doc::Fitting::None, "fitting": fitting, "align": g.fit_align,
+                json!({"autoFit": g.auto_fit != gendesign_doc::Fitting::None, "fitting": fitting, "align": g.fit_align,
                     "cropTop": c(g.crop[0]), "cropLeft": c(g.crop[1]), "cropBottom": c(g.crop[2]), "cropRight": c(g.crop[3])}),
             );
             dialog.unit = unit;
@@ -563,7 +563,7 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
                 Ok(r) => r,
                 Err(e) => return Some(Err(e)),
             };
-            let bytes = designcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
+            let bytes = gendesign_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
             match app.services.write.as_mut() {
                 Some(w) => w(&path, &bytes).map(|_| json!({"path": path, "bytes": bytes.len()})),
                 None => Err("no writer".into()),
@@ -571,7 +571,7 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
         }
         "app.storyEditor" => {
             let target = app.session.active().and_then(|st| {
-                let story = p.get("story").and_then(Value::as_u64).map(designcraft_doc::StoryId).or_else(|| {
+                let story = p.get("story").and_then(Value::as_u64).map(gendesign_doc::StoryId).or_else(|| {
                     st.selection
                         .text
                         .map(|t| t.story)
@@ -756,10 +756,10 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
                 f["userWords"] =
                     json!(words.as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or_default());
                 let inc = doc["keyboardIncrement"].as_f64().unwrap_or(1.0);
-                f["keyboardIncrement"] = json!(designcraft_geom::format_measure(inc, designcraft_geom::Unit::Points));
+                f["keyboardIncrement"] = json!(gendesign_geom::format_measure(inc, gendesign_geom::Unit::Points));
                 f["kerningIncrement"] = json!(format!("{}", doc["kerningIncrement"].as_f64().unwrap_or(20.0)));
                 let units = app.session.active().map(|d| d.doc.settings.horizontal_units).unwrap_or_default();
-                let m = |v: &Value| json!(designcraft_geom::format_measure(v.as_f64().unwrap_or(0.0), units));
+                let m = |v: &Value| json!(gendesign_geom::format_measure(v.as_f64().unwrap_or(0.0), units));
                 let (bg, g) = (&doc["baselineGrid"], &doc["grid"]);
                 f["bg.start"] = m(&bg["start"]);
                 f["bg.increment"] = m(&bg["increment"]);
@@ -783,7 +783,7 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
                 f["horizontalUnits"] = json!(du.horizontal_units);
                 f["verticalUnits"] = json!(du.vertical_units);
                 f["rulerOrigin"] = json!(du.ruler_origin);
-                f["keyboardIncrement"] = json!(designcraft_geom::format_measure(du.keyboard_increment, designcraft_geom::Unit::Points));
+                f["keyboardIncrement"] = json!(gendesign_geom::format_measure(du.keyboard_increment, gendesign_geom::Unit::Points));
                 f["kerningIncrement"] = json!(format!("{}", du.kerning_increment));
             }
             f["snap.alignEdges"] = json!(app.ui.align_edges);
@@ -792,9 +792,9 @@ fn run_ui_part2(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             f["snap.spacing"] = json!(app.ui.smart_spacing);
             f["snap.zone"] = json!(app.ui.snap_zone);
             f["displayQuality"] = json!(match app.ui.display_quality {
-                designcraft_render::DisplayQuality::Fast => "fast",
-                designcraft_render::DisplayQuality::Typical => "typical",
-                designcraft_render::DisplayQuality::High => "high",
+                gendesign_render::DisplayQuality::Fast => "fast",
+                gendesign_render::DisplayQuality::Typical => "typical",
+                gendesign_render::DisplayQuality::High => "high",
             });
             f["uiScale"] = json!((app.ui.ui_scale * 100.0).round());
             f["autoCollapseIconicPanels"] = json!(app.ui.dock_auto_collapse);
@@ -910,7 +910,7 @@ fn run_ui_part3(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             flag(&mut app.ui.overprint_preview)
         }
         "view.fastDisplay" | "view.typicalDisplay" | "view.highQualityDisplay" => {
-            use designcraft_render::DisplayQuality as Q;
+            use gendesign_render::DisplayQuality as Q;
             app.ui.display_quality = match id {
                 "view.fastDisplay" => Q::Fast,
                 "view.typicalDisplay" => Q::Typical,
@@ -995,11 +995,11 @@ fn run_ui_part3(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             // Turns the spread in the middle of the view (InDesign's Rotate Spread).
             let angle = p.get("angle").and_then(Value::as_i64).unwrap_or(90);
             let Some(st) = app.session.active() else { return Some(Err("no document".into())) };
-            let layout = designcraft_tools::CanvasLayout::new(&st.doc, st.editing_parents);
+            let layout = gendesign_tools::CanvasLayout::new(&st.doc, st.editing_parents);
             let Some(slot) = crate::canvas::current_slot(app, &layout).and_then(|i| layout.slots.get(i).copied()) else {
                 return Some(Err("no spread".into()));
             };
-            let designcraft_doc::SpreadRef::Doc(si) = slot.spread else { return Some(Err("parent spreads don't turn".into())) };
+            let gendesign_doc::SpreadRef::Doc(si) = slot.spread else { return Some(Err("parent spreads don't turn".into())) };
             let r = app.run("layout.rotateSpreadView", json!({"spread": si, "angle": angle}));
             if let Some(rect) = app.canvas_rect {
                 crate::canvas::fit(app, rect, "spread");
@@ -1021,12 +1021,12 @@ fn run_ui_part4(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
         }
         "view.proofSetup" => {
             if let Some(t) = p.get("target").and_then(Value::as_str) {
-                let Some(t) = designcraft_color::cms::ProofTarget::parse(t) else { return Some(Err(format!("unknown proof target `{t}`"))) };
+                let Some(t) = gendesign_color::cms::ProofTarget::parse(t) else { return Some(Err(format!("unknown proof target `{t}`"))) };
                 app.ui.proof_setup.target = t;
                 app.ui.proof_colors = true;
             }
             if let Some(i) = p.get("intent").and_then(Value::as_str) {
-                let Some(i) = designcraft_color::cms::Intent::parse(i) else { return Some(Err(format!("unknown intent `{i}`"))) };
+                let Some(i) = gendesign_color::cms::Intent::parse(i) else { return Some(Err(format!("unknown intent `{i}`"))) };
                 app.ui.proof_setup.intent = i;
             }
             match p.get("simulatePaper") {
@@ -1143,7 +1143,7 @@ fn run_ui_part4(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
             let Some(id) = p.get("id").and_then(Value::as_str) else { return Some(Err("missing id".into())) };
             let mut cmd = crate::keys::command_ref(id, p.get("params").unwrap_or(&Value::Null));
             // A bare tool id ("pen") names its tool.
-            if app.keymap.bindable(&cmd).is_none() && designcraft_tools::tool_info(id).is_some() {
+            if app.keymap.bindable(&cmd).is_none() && gendesign_tools::tool_info(id).is_some() {
                 cmd = crate::keys::tool(id);
             }
             let shortcut = match p.get("shortcut") {
@@ -1297,14 +1297,14 @@ fn run_ui_part5(app: &mut DesignApp, id: &str, p: &Value) -> Option<Result<Value
         "help.checkForUpdates" => crate::updates_ui::check(app),
         "help.app" => match p.get("app").and_then(Value::as_str) {
             Some(slug) if !slug.is_empty() && slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
-                let url = format!("{}/apps/{slug}", designcraft_engine::links::WEBSITE);
+                let url = format!("{}/apps/{slug}", gendesign_engine::links::WEBSITE);
                 app.ui.pending_urls.push(url.clone());
                 Ok(json!({"url": url}))
             }
-            _ => Err("help.app: give `app` (e.g. \"photocraft\")".into()),
+            _ => Err("help.app: give `app` (e.g. \"genphoto\")".into()),
         },
-        h if h.starts_with("help.") && designcraft_engine::links::get(&h[5..]).is_some() => {
-            let url = designcraft_engine::links::get(&h[5..]).unwrap_or_default().to_string();
+        h if h.starts_with("help.") && gendesign_engine::links::get(&h[5..]).is_some() => {
+            let url = gendesign_engine::links::get(&h[5..]).unwrap_or_default().to_string();
             app.ui.pending_urls.push(url.clone());
             Ok(json!({"url": url}))
         }

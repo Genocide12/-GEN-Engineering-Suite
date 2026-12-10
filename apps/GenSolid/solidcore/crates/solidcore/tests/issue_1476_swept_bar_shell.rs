@@ -1,4 +1,4 @@
-//! tangency-labs/solidcore#1476: shelling a swept bar failed with 1001. SolidCraft rig
+//! tangency-labs/solidcore#1476: shelling a swept bar failed with 1001. GenSolid rig
 //! case shell/566: an 8 x 5 rectangle swept (by the C++ sweep) along a 30 mm line, a
 //! quarter arc of r 30 and a 30 mm line (14 faces: 12 B-spline or extrusion walls, two
 //! planar caps), shelled 0.5 inward open at its start cap (z = 0). The operand is the
@@ -8,7 +8,7 @@
 //! - `OffsetExecutive::replace_implicit_offsets` took only a plain B-spline base;
 //!   upstream's `SM_CAST_PTR(SmBSplineSurface, pBase)` takes every subclass, here a
 //!   straight wall's `SmSurfOfExtrusion`. Both tests fail with 1001 without it.
-//! - With SolidCraft's opt-in fixes on (the issue's configuration), the bend walls'
+//! - With GenSolid's opt-in fixes on (the issue's configuration), the bend walls'
 //!   offset curves (125 and 127 cubic segments) need 37 625 and 38 227 samples at
 //!   1e-5, above the former fixed HANG-44 cap of 16 384; the bound is now
 //!   input-scaled (`nurbs::crv_offset::offset_sample_bound`). The second test fails
@@ -16,7 +16,7 @@
 //!   samples that many.
 //!
 //! Expected: one solid, V = 40 L - 28 (L - 0.5) = 1299.48668 with L = 60 + 15 pi, the ideal
-//! shape's. With SolidCraft's fixes the port gives the closed B-rep's volume, 1299.48310,
+//! shape's. With GenSolid's fixes the port gives the closed B-rep's volume, 1299.48310,
 //! origin-independent since #16735, pinned to 1e-9; the operand's own volume is 1.2e-2 below
 //! its closed form. (The earlier pin, 1299.48231, integrated one wall clamped, its trims
 //! 1.5e-6 past its plane's domain. #15946, closing the faces
@@ -24,11 +24,11 @@
 //! defaults the volume is checked against the closed form only.
 //!
 //! The shell ends with `make_edges_on_analytics_exact` (WR-545, once the
-//! `shell_edges_on_analytics_exact` flag, which the SolidCraft rig ran on). It intersected
+//! `shell_edges_on_analytics_exact` flag, which the GenSolid rig ran on). It intersected
 //! the walls' face-owned surfaces without their faces and the shell failed with
 //! `Unported(topology.face_p2)`; it now goes through the result's face services. With the
 //! kernel's defaults two marched edges between the inner planar walls become lines; with
-//! SolidCraft's fixes none does; the volumes stay as above.
+//! GenSolid's fixes none does; the volumes stay as above.
 //!
 //! Since WR-495's exact mate is the only path (#21301), `MateEdges` itself makes those two
 //! edges lines before that step runs; the count stays 18.
@@ -41,8 +41,8 @@
 
 #[path = "support/offset_fixture.rs"]
 mod offset_fixture;
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use offset_fixture::{planar_faces_at, volume, Notifications};
 use solidcore::curve::curve::p2::{Curve, CurveKind};
@@ -57,7 +57,7 @@ use solidcore::topology::brep::validation::{check_brep, CheckLevel};
 use solidcore::topology::database_io::FileType;
 use solidcore::topology::topology::NotifyRecords;
 use solidcore::{Brep, Kernel};
-use solidcraft_fixes::solidcraft_fixes;
+use gensolid_fixes::gensolid_fixes;
 
 /// `SmBrep::ReadFromFile` of the rig's operand.
 fn operand(k: &mut Kernel) -> Brep {
@@ -115,7 +115,7 @@ fn check(fixes: &UpstreamFixes, want: Option<f64>) -> usize {
 }
 
 /// [`check`]; with `validate`, the shell also passes `check_brep` at every level
-/// (`Level2` runs every test, SolidCraft's `CheckLevel::All`).
+/// (`Level2` runs every test, GenSolid's `CheckLevel::All`).
 fn check_validated(fixes: &UpstreamFixes, want: Option<f64>, validate: bool) -> usize {
     let (mut k, result) = shell(fixes);
     let mut b = result.unwrap();
@@ -156,13 +156,13 @@ fn check_validated(fixes: &UpstreamFixes, want: Option<f64>, validate: bool) -> 
     kinds.iter().filter(|&&k| k == "line").count()
 }
 
-/// SolidCraft's configuration (which also keeps an inset's cavity regions, now the
+/// GenSolid's configuration (which also keeps an inset's cavity regions, now the
 /// default): the shell is the closed form and passes `check_brep` at every level. Slow in
 /// debug builds, as below.
 #[test]
 #[ignore = "slow in debug builds (two 38 000-sample curve offsets)"]
-fn issue_1476_swept_bar_shells_with_solidcraft_fixes_validates() {
-    assert_eq!(check_validated(&solidcraft_fixes(), None, true), 16);
+fn issue_1476_swept_bar_shells_with_gensolid_fixes_validates() {
+    assert_eq!(check_validated(&gensolid_fixes(), None, true), 16);
 }
 
 /// About 6 s at opt-level 3 but over 4 min in a debug build (the two 38 000-sample
@@ -180,8 +180,8 @@ fn issue_1476_swept_bar_shells_with_solidcraft_fixes_validates() {
 /// lines). The fork (tangency-labs/smlib 68fb9162) gives V = 1299.4823.
 #[test]
 #[ignore = "slow in debug builds (two 38 000-sample curve offsets)"]
-fn issue_1476_swept_bar_shells_with_solidcraft_fixes() {
-    assert_eq!(check(&solidcraft_fixes(), Some(1299.4830955384534)), 16);
+fn issue_1476_swept_bar_shells_with_gensolid_fixes() {
+    assert_eq!(check(&gensolid_fixes(), Some(1299.4830955384534)), 16);
 }
 
 /// The default kernel, which keeps an inset's cavity regions (WR-667). The merge leaves one
@@ -193,12 +193,12 @@ fn issue_1476_swept_bar_shells_with_solidcraft_fixes() {
 /// intersects the result's face-owned surfaces (the extrusion walls) with their faces'
 /// trimmed caches, as the fork's `GlobalSurfaceIntersect` reaches them through
 /// `SmSurface::GetFace`; without the face context it failed with
-/// `Unported(topology.face_p2)` (SolidCraft rig case shell/566). The inner straight walls
+/// `Unported(topology.face_p2)` (GenSolid rig case shell/566). The inner straight walls
 /// are certified nets (WR-718) that do not give the recognised plane's points at the same
 /// parameters, so the merge keeps them as B-splines (`CopyAndAddAnalytics`, WR-450 #18923,
 /// now the only path): no marched edge lies between two analytic faces, so no edge
 /// becomes a line and the shell keeps the 16 line edges of
-/// [`issue_1476_swept_bar_shells_with_solidcraft_fixes`]. (While the analytic replaced
+/// [`issue_1476_swept_bar_shells_with_gensolid_fixes`]. (While the analytic replaced
 /// those walls, the two marched edges between them became lines: 18.) The volume is held
 /// to the closed form, as before.
 #[test]

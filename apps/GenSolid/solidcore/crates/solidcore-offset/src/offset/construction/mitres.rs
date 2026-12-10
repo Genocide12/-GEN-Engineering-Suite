@@ -1,7 +1,7 @@
 //! Stage S2 of the unified shell, offset, and thicken construction: types, S1 sheet
 //! preparation, and certified closedness verification for the raw offset surface `Σ`.
 //!
-//! Upstream: none (solidcore-native, tangency-labs/solidcraft#13827 §1.2 and §6 step 2).
+//! Upstream: none (solidcore-native, tangency-labs/gensolid#13827 §1.2 and §6 step 2).
 //!
 //! | Rust                     | Upstream |
 //! |--------------------------|----------|

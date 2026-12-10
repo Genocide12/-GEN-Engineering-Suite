@@ -221,7 +221,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "two boxes that only touch along a face",
   "why_not": []

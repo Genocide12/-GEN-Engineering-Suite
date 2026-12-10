@@ -3,8 +3,8 @@
 //! of the map it leaves it as a map of its own, and anywhere else it goes back;
 //! `board.mindMapMove` refuses what such a drop can't do.
 
-use figcraft_doc::{BoardItem, Document, NodeId};
-use figcraft_geom::{Point, Vec2};
+use genfig_doc::{BoardItem, Document, NodeId};
+use genfig_geom::{Point, Vec2};
 use serde_json::json;
 
 use crate::Session;

@@ -5,9 +5,9 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::{Answer, Request};
+use gentexture_engine::Session;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::{Answer, Request};
 
 use super::temp_dir::TempDir;
 
@@ -22,16 +22,16 @@ fn temp_dir(test: &str) -> TempDir {
 }
 
 /// An app whose project is the quad in `dir/quad.obj` with a fill layer on it.
-fn app_on_a_quad(dir: &std::path::Path) -> Harness<'static, TextureCraftApp> {
+fn app_on_a_quad(dir: &std::path::Path) -> Harness<'static, GenTextureApp> {
     let file = dir.join("quad.obj");
     std::fs::write(&file, QUAD).unwrap();
     let mut session = Session::from_mesh_bytes("quad.obj", QUAD.as_bytes(), 128, "quad").unwrap();
-    texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
     session.doc.project.mesh_path = file.display().to_string();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -40,7 +40,7 @@ fn app_on_a_quad(dir: &std::path::Path) -> Harness<'static, TextureCraftApp> {
 
 /// The widget of `role` and `label` inside the window, which sits at the middle of the screen
 /// (a panel of the dock may show the same text).
-fn in_window<'h>(h: &'h Harness<'_, TextureCraftApp>, role: Role, label: &'h str) -> egui_kittest::Node<'h> {
+fn in_window<'h>(h: &'h Harness<'_, GenTextureApp>, role: Role, label: &'h str) -> egui_kittest::Node<'h> {
     let middle = egui::pos2(800.0, 480.0);
 
     h.get_all_by_role_and_label(role, label)
@@ -48,40 +48,40 @@ fn in_window<'h>(h: &'h Harness<'_, TextureCraftApp>, role: Role, label: &'h str
         .expect("the widget in the window")
 }
 
-fn click_in_window(h: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click_in_window(h: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     in_window(h, role, label).click();
     h.run_steps(3);
 }
 
-fn open_window(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_window(h: &mut Harness<'_, GenTextureApp>) {
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.projectConfig");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.projectConfig");
     h.run_steps(3);
 }
 
-fn window_is_open(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn window_is_open(h: &Harness<'_, GenTextureApp>) -> bool {
     h.query_by_label(TITLE).is_some()
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     h.get_by_role_and_label(role, label).click();
     h.run_steps(3);
 }
 
 /// Select... answered with `file`.
-fn select(h: &mut Harness<'_, TextureCraftApp>, file: &std::path::Path) {
+fn select(h: &mut Harness<'_, GenTextureApp>, file: &std::path::Path) {
     let file = file.to_path_buf();
     h.state_mut().file_dialogs.set_override(Some(Box::new(move |_: &Request| Answer::Paths(vec![file.clone()]))));
     click(h, Role::Button, "Select...");
 }
 
 /// The Reimport mesh box as the window shows it.
-fn reimport_ticked(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn reimport_ticked(h: &Harness<'_, GenTextureApp>) -> bool {
     h.get_by_role_and_label(Role::CheckBox, "Reimport mesh").accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
 /// The tick the user made themselves, as stored.
-fn own_tick(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn own_tick(h: &Harness<'_, GenTextureApp>) -> bool {
     h.state().ui.windows.project_config.as_ref().is_some_and(|c| c.reimport)
 }
 
@@ -213,7 +213,7 @@ fn a_delayed_selection_does_not_change_a_window_reopened_after_layout_reset() {
     assert_eq!(harness.state().file_dialogs.pending(), 1);
 
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.resetUi");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.resetUi");
     harness.run_steps(2);
     harness.get_by_label("Reset").click();
     harness.run_steps(2);
@@ -310,10 +310,10 @@ fn escape_closes_the_window_and_leaves_a_stroke_alone() {
     let dir = temp_dir("escape");
     let mut h = app_on_a_quad(&dir);
 
-    assert_eq!(h.state().ui.mode, texturecraft_ui_egui::state::Mode::Painting, "Painting is where Escape cancels strokes");
+    assert_eq!(h.state().ui.mode, gentexture_ui_egui::state::Mode::Painting, "Painting is where Escape cancels strokes");
 
-    texturecraft_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({})).unwrap();
-    h.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({})).unwrap();
+    h.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
 
     open_window(&mut h);
     h.key_press(egui::Key::Escape);
@@ -502,13 +502,13 @@ fn a_failing_change_is_reported_as_a_toast() {
     assert_eq!(h.state().session.mesh.triangle_count(), 2, "the project keeps its mesh");
 }
 
-fn project_normal_format(h: &Harness<'_, TextureCraftApp>) -> texturecraft_engine::core::NormalFormat {
+fn project_normal_format(h: &Harness<'_, GenTextureApp>) -> gentexture_engine::core::NormalFormat {
     h.state().session.doc.project.normal_format
 }
 
 #[test]
 fn the_normal_map_format_changes_on_ok_and_shows_in_the_texture_set_panel() {
-    use texturecraft_engine::core::NormalFormat;
+    use gentexture_engine::core::NormalFormat;
 
     let dir = temp_dir("normal-format");
     let mut h = app_on_a_quad(&dir);
@@ -523,7 +523,7 @@ fn the_normal_map_format_changes_on_ok_and_shows_in_the_texture_set_panel() {
 
     assert_eq!(project_normal_format(&h), NormalFormat::DirectX);
 
-    h.state_mut().ui.dock.focus(texturecraft_ui_egui::docking::Panel::TextureSetSettings);
+    h.state_mut().ui.dock.focus(gentexture_ui_egui::docking::Panel::TextureSetSettings);
     h.run_steps(3);
 
     // The panel's dropdown shows the project's format (the project window is closed by now)
@@ -538,7 +538,7 @@ fn the_normal_map_format_changes_on_ok_and_shows_in_the_texture_set_panel() {
 
 #[test]
 fn cancel_discards_a_normal_map_format() {
-    use texturecraft_engine::core::NormalFormat;
+    use gentexture_engine::core::NormalFormat;
 
     let dir = temp_dir("normal-format-cancel");
     let mut h = app_on_a_quad(&dir);
@@ -565,7 +565,7 @@ fn uv_tiles_are_shown_read_only() {
 
     click(&mut h, Role::Button, "Cancel");
 
-    texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.uvTiles", &json!({"ts": 0, "enabled": true})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "textureSet.uvTiles", &json!({"ts": 0, "enabled": true})).unwrap();
 
     open_window(&mut h);
 
@@ -577,7 +577,7 @@ fn uv_tiles_are_shown_read_only() {
 }
 
 /// Hover the disabled Use UV Tile workflow box, whose hint lists the project's UV tiles.
-fn hover_uv_tile_box(h: &mut Harness<'_, TextureCraftApp>) {
+fn hover_uv_tile_box(h: &mut Harness<'_, GenTextureApp>) {
     let center = h.get_by_role_and_label(Role::CheckBox, "Use UV Tile workflow").rect().center();
     h.hover_at(center);
     h.run_steps(30);
@@ -590,7 +590,7 @@ fn preserving_strokes_is_an_import_setting_of_a_mesh_that_is_read() {
     let tri = dir.join("tri.obj");
     std::fs::write(&tri, TRIANGLE).unwrap();
     let preserve_is_disabled =
-        |h: &Harness<'_, TextureCraftApp>| h.get_by_role_and_label(Role::CheckBox, "Preserve stroke positions on mesh").accesskit_node().is_disabled();
+        |h: &Harness<'_, GenTextureApp>| h.get_by_role_and_label(Role::CheckBox, "Preserve stroke positions on mesh").accesskit_node().is_disabled();
 
     open_window(&mut h);
 
@@ -614,8 +614,8 @@ fn preserving_strokes_is_an_import_setting_of_a_mesh_that_is_read() {
 const MIRRORED_QUAD: &str = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 1 0\nvt 0 0\nvt 0 1\nvt 1 1\nf 1/1 2/2 3/3 4/4\n";
 
 /// Paints the half of the quad with the larger x on its first layer.
-fn paint_the_right_half(h: &mut Harness<'_, TextureCraftApp>) -> texturecraft_engine::core::LayerId {
-    use texturecraft_engine::core::Channel;
+fn paint_the_right_half(h: &mut Harness<'_, GenTextureApp>) -> gentexture_engine::core::LayerId {
+    use gentexture_engine::core::Channel;
 
     let session = &mut h.state_mut().session;
     let id = session.doc.project.texture_sets[0].stack[0];
@@ -636,8 +636,8 @@ fn paint_the_right_half(h: &mut Harness<'_, TextureCraftApp>) -> texturecraft_en
 }
 
 /// Painted texels on the right and on the left half of the quad's surface, away from the middle.
-fn painted_halves(h: &Harness<'_, TextureCraftApp>, id: texturecraft_engine::core::LayerId) -> (usize, usize) {
-    use texturecraft_engine::core::Channel;
+fn painted_halves(h: &Harness<'_, GenTextureApp>, id: gentexture_engine::core::LayerId) -> (usize, usize) {
+    use gentexture_engine::core::Channel;
 
     let session = &h.state().session;
     let cache = &session.caches[0];
@@ -694,7 +694,7 @@ fn preserve_off_leaves_the_strokes_in_the_uv_layout() {
 
 #[test]
 fn a_mesh_and_a_format_change_in_one_ok() {
-    use texturecraft_engine::core::NormalFormat;
+    use gentexture_engine::core::NormalFormat;
 
     let dir = temp_dir("both");
     let mut h = app_on_a_quad(&dir);
@@ -720,7 +720,7 @@ fn a_mesh_and_a_format_change_in_one_ok() {
 
 #[test]
 fn a_format_the_project_already_has_is_not_set_again() {
-    use texturecraft_engine::core::NormalFormat;
+    use gentexture_engine::core::NormalFormat;
 
     let dir = temp_dir("same-format");
     let mut h = app_on_a_quad(&dir);
@@ -730,7 +730,7 @@ fn a_format_the_project_already_has_is_not_set_again() {
     click_in_window(&mut h, Role::Button, "DirectX");
 
     // The Texture Set Settings panel sets it meanwhile
-    texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.settings", &json!({"normalFormat": "directX"})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "textureSet.settings", &json!({"normalFormat": "directX"})).unwrap();
     let steps = h.state().session.history_labels().len();
     click(&mut h, Role::Button, "OK");
 
@@ -752,8 +752,8 @@ fn project_config_snapshots() {
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(6);
     open_window(&mut h);
     h.run_steps(6);
@@ -769,7 +769,7 @@ fn project_config_snapshots() {
     h.render().unwrap().save(output_dir.join("project-config-ocio.png")).unwrap();
 }
 
-fn type_project_name(h: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn type_project_name(h: &mut Harness<'_, GenTextureApp>, name: &str) {
     in_window(h, Role::TextInput, "Project name").focus();
     h.run_steps(2);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -796,7 +796,7 @@ fn a_typed_project_name_applies_only_with_ok() {
 
 #[test]
 fn an_invalid_project_name_leaves_other_configuration_changes_pending() {
-    use texturecraft_engine::core::NormalFormat;
+    use gentexture_engine::core::NormalFormat;
 
     let dir = temp_dir("invalid-project-name");
     let mut h = app_on_a_quad(&dir);
@@ -828,7 +828,7 @@ fn an_invalid_project_name_leaves_other_configuration_changes_pending() {
 
 #[test]
 fn the_project_name_limit_applies_after_trimming_in_the_dialog() {
-    use texturecraft_engine::project_cmds::MAX_PROJECT_NAME_CHARS;
+    use gentexture_engine::project_cmds::MAX_PROJECT_NAME_CHARS;
 
     let dir = temp_dir("project-name-limit");
     let mut h = app_on_a_quad(&dir);

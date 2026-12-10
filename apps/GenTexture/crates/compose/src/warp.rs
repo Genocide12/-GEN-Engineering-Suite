@@ -1,6 +1,6 @@
 //! Where a point in a warp projection's frame lands in its image: the inverse of the bilinear quad its four corners make
 
-use texturecraft_geom::glam::Vec2;
+use gentexture_geom::glam::Vec2;
 
 /// Texture coordinates (v down) of a point in frame units.
 /// Corners run from top left clockwise. Coordinates extend past the quad for repeating images.

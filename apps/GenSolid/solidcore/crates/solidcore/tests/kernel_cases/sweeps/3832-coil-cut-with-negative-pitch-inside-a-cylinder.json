@@ -95,7 +95,7 @@
     "method": "cylinder r 45, z -20..20 holds the wire (r 40 +- 0.5, z 0 down to -14) wholly, leaving a helical tunnel sealed inside (a body with an internal void: the expected shell count is 2, which the rig cannot grade, so valid is false): V = pi 45^2 40 - pi 0.5^2 * 2 pi 40 * 7 = 253087.3.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3832"
+      "tangency-labs/gensolid#3832"
     ],
     "valid": false,
     "volume_mm3": 253087.26032462073,
@@ -133,7 +133,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3832"
+    "tangency-labs/gensolid#3832"
   ],
   "traced_ops": [
     "extrude",

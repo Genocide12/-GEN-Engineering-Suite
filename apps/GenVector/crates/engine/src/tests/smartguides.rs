@@ -3,8 +3,8 @@
 
 use craft_geom::{Point, Rect};
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_tools::{Mods, Overlay, PointerEvent, PointerKind};
+use genvector_doc::NodeId;
+use genvector_tools::{Mods, Overlay, PointerEvent, PointerKind};
 
 use crate::tooling::ViewInfo;
 use crate::*;

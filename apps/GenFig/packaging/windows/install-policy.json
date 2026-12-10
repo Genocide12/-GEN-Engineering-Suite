@@ -1,13 +1,13 @@
 {
-  "id": "figcraft",
-  "name": "FigCraft",
+  "id": "genfig",
+  "name": "GenFig",
   "upgradeCode": "7F8B9827-D065-41B7-A514-2A454B21F484",
   "sources": [
-    "figcraft.wxs"
+    "genfig.wxs"
   ],
-  "icon": "assets/app-icon/figcraft.ico",
+  "icon": "assets/app-icon/genfig.ico",
   "localization": [
-    "figcraft.en-us.wxl"
+    "genfig.en-us.wxl"
   ],
   "extensions": [
     "UI",
@@ -15,139 +15,139 @@
   ],
   "payloads": [
     "NOTICE",
-    "figcraft-cli.exe",
-    "figcraft.exe"
+    "genfig-cli.exe",
+    "genfig.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Figcraft.Image\\shell\\open\\command",
+      "Software\\Classes\\GenFig.Image\\shell\\open\\command",
       "",
-      "\"[#FigcraftExe]\" \"%1\""
+      "\"[#GenFigExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.svg\\OpenWithProgids",
-      "Figcraft.Image",
+      "GenFig.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.png\\OpenWithProgids",
-      "Figcraft.Image",
+      "GenFig.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.jpg\\OpenWithProgids",
-      "Figcraft.Image",
+      "GenFig.Image",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.jpeg\\OpenWithProgids",
-      "Figcraft.Image",
+      "GenFig.Image",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Figcraft.Sketch\\shell\\open\\command",
+      "Software\\Classes\\GenFig.Sketch\\shell\\open\\command",
       "",
-      "\"[#FigcraftExe]\" \"%1\""
+      "\"[#GenFigExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.sketch\\OpenWithProgids",
-      "Figcraft.Sketch",
+      "GenFig.Sketch",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Figcraft.Design\\shell\\open\\command",
+      "Software\\Classes\\GenFig.Design\\shell\\open\\command",
       "",
-      "\"[#FigcraftExe]\" \"%1\""
+      "\"[#GenFigExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.fig\\OpenWithProgids",
-      "Figcraft.Design",
+      "GenFig.Design",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.jam\\OpenWithProgids",
-      "Figcraft.Design",
+      "GenFig.Design",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe",
+      "Software\\Classes\\Applications\\genfig.exe",
       "FriendlyAppName",
-      "FigCraft"
+      "GenFig"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\genfig.exe\\shell\\open\\command",
       "",
-      "\"[#FigcraftExe]\" \"%1\""
+      "\"[#GenFigExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
-      ".figcraft",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
+      ".genfig",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".svg",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".png",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".jpg",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".jpeg",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".sketch",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".fig",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\figcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\genfig.exe\\SupportedTypes",
       ".jam",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\figcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\genfig.exe",
       "",
-      "[#FigcraftExe]"
+      "[#GenFigExe]"
     ],
     [
       "-1",
-      "Software\\FigCraft",
+      "Software\\GenFig",
       "InstallDir",
       "[INSTALLFOLDER]"
     ]

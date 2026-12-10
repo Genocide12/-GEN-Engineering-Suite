@@ -1,4 +1,4 @@
-//! SolidCraft's STEP export, byte for byte, and its round trip.
+//! GenSolid's STEP export, byte for byte, and its round trip.
 //!
 //! Every STEP file in the repository's STEP fixtures (`tests/step-conformance`,
 //! `tests/step-regressions`, the import kernel cases and solidcore-step's fixtures) is read
@@ -20,10 +20,10 @@
 // The adapter's own tests and examples, written against the router's name for it.
 use cad_geom::det::DetMath;
 
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate gensolid_kernel_solidcore as gensolid_kernel;
 
 use solidcore_record::Vec3;
-use solidcraft_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, cylinder, measure, step_export_bodies, step_export_products, step_import};
+use gensolid_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, cylinder, measure, step_export_bodies, step_export_products, step_import};
 
 /// FNV-1a, 64 bits: a stable digest of the written text.
 fn digest(text: &str) -> String {
@@ -98,7 +98,7 @@ const NO_READ_BACK: &[&str] = &[];
 /// tolerance after the pcurves of its four raised edges are fitted to the wider zone.
 /// `stepped_tapered_hole.step` is new (solidcore#3253): a block whose stepped, tapered hole has
 /// whole-turn cone faces that close on their seams beside a quarter line.
-/// `bent_strip_micrometre_cuts.step` is new (#22579): SolidCraft's export of a bent strip with two
+/// `bent_strip_micrometre_cuts.step` is new (#22579): GenSolid's export of a bent strip with two
 /// cuts, which the reader reads finer than the file states.
 /// `cone-wall-side-edge-bulging-into-its-gap.step` (#25655) and
 /// `cone-wall-starting-at-a-vertex-coarse-tolerance.step` (#25698) are new: a drafted cone wall
@@ -265,7 +265,7 @@ const DIGESTS: &[(&str, &str)] = &[
 ];
 
 /// Each body's (face count, volume) as read.
-fn measures(bodies: &[solidcraft_kernel::ImportedBody]) -> Vec<(usize, f64)> {
+fn measures(bodies: &[gensolid_kernel::ImportedBody]) -> Vec<(usize, f64)> {
     bodies
         .iter()
         .map(|b| {
@@ -294,8 +294,8 @@ fn round_trip(name: &str, first: &[(usize, f64)], text: &str) -> Result<(), Stri
 }
 
 #[cfg(all(target_os = "windows", target_env = "msvc", target_arch = "x86_64"))]
-fn fixed_input_digest(name: &str, live: &[solidcraft_kernel::ImportedBody], header: &StepHeader) -> Option<String> {
-    use solidcraft_kernel::{decode_native_body, encode_native_body};
+fn fixed_input_digest(name: &str, live: &[gensolid_kernel::ImportedBody], header: &StepHeader) -> Option<String> {
+    use gensolid_kernel::{decode_native_body, encode_native_body};
 
     // Inputs captured from the unchanged Linux test at 6ff467866. The existing
     // DIGESTS identify the writer's output for these exact records.

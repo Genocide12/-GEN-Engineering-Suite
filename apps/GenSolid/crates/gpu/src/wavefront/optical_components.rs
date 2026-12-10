@@ -1,7 +1,7 @@
 //! Exact predicate membership witness for closed shells. Valid only after
 //! separate shell certification and absence of inter-surface contact.
 use robust::{Coord, Coord3D, orient2d, orient3d};
-use solidcraft_render::job::{CancelToken, ErrorCode, JobError, Result};
+use gensolid_render::job::{CancelToken, ErrorCode, JobError, Result};
 use std::collections::BTreeMap;
 
 pub type Triangle = [[f64; 3]; 3];

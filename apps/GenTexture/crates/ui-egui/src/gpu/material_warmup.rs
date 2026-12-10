@@ -3,12 +3,12 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Weak, mpsc};
 use std::time::{Duration, Instant};
 
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::session::DISPLAY_PADDING;
-use texturecraft_engine::texel::TILE;
-use texturecraft_render::gpu_composite::{CompositeProgram, CompositeRegion, MATERIAL_CACHE_BATCH, MATERIAL_CACHE_PAGE, MaterialCacheJob, MaterialCacheState};
-use texturecraft_render::wgpu;
+use gentexture_engine::Session;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::session::DISPLAY_PADDING;
+use gentexture_engine::texel::TILE;
+use gentexture_render::gpu_composite::{CompositeProgram, CompositeRegion, MATERIAL_CACHE_BATCH, MATERIAL_CACHE_PAGE, MaterialCacheJob, MaterialCacheState};
+use gentexture_render::wgpu;
 
 use crate::viewport::MaterialPriority;
 
@@ -425,7 +425,7 @@ fn take_block(pages: &mut BTreeSet<Page>, extent: Extent, priority: &MaterialPri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::geom::primitives;
 
     #[test]
     fn warmup_prioritizes_hover_and_reprioritizes_after_the_camera_moves() {

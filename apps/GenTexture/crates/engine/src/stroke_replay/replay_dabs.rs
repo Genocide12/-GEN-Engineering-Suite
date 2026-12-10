@@ -1,4 +1,4 @@
-use texturecraft_paint::{Stamp, UvStamp};
+use gentexture_paint::{Stamp, UvStamp};
 
 use super::ReplayVisibility;
 

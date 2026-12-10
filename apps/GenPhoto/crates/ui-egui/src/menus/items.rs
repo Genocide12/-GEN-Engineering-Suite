@@ -14,7 +14,7 @@ use serde_json::json;
 use super::facts::MenuFacts;
 use super::invoke::{panel_alias, proof_preset, workspace_id};
 use super::state::{checked, is_enabled, reveal_label, translated_menu_label};
-use super::{DOCUMENT_ITEM, PhotocraftApp, TOP_MENUS, UI_COMMANDS};
+use super::{DOCUMENT_ITEM, GenPhotoApp, TOP_MENUS, UI_COMMANDS};
 
 /// Is `id` implemented by the engine or the shell (a live menu item)? Shared by the menus and
 /// the parity report ([`crate::parity`]). The command gate asks this for every command a pass
@@ -22,7 +22,7 @@ use super::{DOCUMENT_ITEM, PhotocraftApp, TOP_MENUS, UI_COMMANDS};
 /// the scans of the bridged rows and the workspace commands last.
 pub fn is_live(id: &str) -> bool {
     static UI_IDS: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
-    photocraft_engine::commands::find(id).is_some()
+    genphoto_engine::commands::find(id).is_some()
         || UI_IDS.get_or_init(|| UI_COMMANDS.iter().map(|c| c.0).collect()).contains(id)
         || id.starts_with(super::DOCUMENT_ITEM)
         || id == "view.proofSetup.custom"
@@ -107,12 +107,12 @@ fn with_english(mut shown: Node, english: &Node) -> Node {
 
 /// The id the model is derived under.
 pub(crate) fn model_id() -> egui::Id {
-    egui::Id::unique("photocraft-menu-model")
+    egui::Id::unique("genphoto-menu-model")
 }
 
 /// The model for the app's current state: derived from its [`MenuFacts`], so it is built again only when one of them
 /// changed. The held bar is replaced only when the new build lays out different menus.
-pub fn model<'a>(app: &'a mut PhotocraftApp, ctx: &egui::Context) -> &'a MenuModel {
+pub fn model<'a>(app: &'a mut GenPhotoApp, ctx: &egui::Context) -> &'a MenuModel {
     let built = {
         let app = &*app;
         derived(ctx, model_id(), &MenuFacts::of(app), || build(app))
@@ -140,7 +140,7 @@ fn find<'a>(rows: &'a mut [Row], id: &str) -> Option<&'a mut Row> {
 /// anchor Direct Selection has selected, even one that spans no area and so still transforms the whole path today, is
 /// the Free Transform Points case (#13209, #19684), and the paths of shape layers and vector masks keep the plain
 /// label: the reference wasn't measured there.
-pub(super) fn free_transform_reads_path(app: &PhotocraftApp) -> bool {
+pub(super) fn free_transform_reads_path(app: &GenPhotoApp) -> bool {
     let ds = &app.ui.direct_selection;
     let anchors_selected = app.ui.tool == crate::state::Tool::DirectSelection && !ds.anchors.is_empty() && crate::direct_select::still_valid(app, ds);
     !anchors_selected && crate::vector_ui::free_transform_path(app).is_some_and(|(params, _)| params["name"] != "layer" && params.get("anchors").is_none())
@@ -148,13 +148,13 @@ pub(super) fn free_transform_reads_path(app: &PhotocraftApp) -> bool {
 
 /// A live row shows the chord the runtime's keymap runs its command for (`commands::chord`: overrides included, a
 /// key another command wins left out); a catalogue row shows its text.
-fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
+fn shortcut_of(app: &GenPhotoApp, id: &str, catalogue: Option<&str>) -> Option<Chord> {
     // Quick Mask has a key binding without a hint in the Select menu.
     if id == crate::panels::QUICK_MASK {
         return None;
     }
     // The legacy channel keys change only what the keys run: 100% still shows ⌘1, as in the reference application.
-    if crate::shortcut_dispatch::legacy_channel_keys_on(app) && photocraft_engine::prefs::replaced_by_legacy_channel_keys(id) {
+    if crate::shortcut_dispatch::legacy_channel_keys_on(app) && genphoto_engine::prefs::replaced_by_legacy_channel_keys(id) {
         return crate::shortcuts::effective_shortcut(app, id, crate::shortcuts::default_shortcut(id).as_deref()).and_then(|text| Chord::parse(&text).ok());
     }
     if is_live(id) {
@@ -170,7 +170,7 @@ fn shortcut_of(app: &PhotocraftApp, id: &str, catalogue: Option<&str>) -> Option
     }
 }
 
-fn with_state(app: &PhotocraftApp, id: &str, mut row: Row) -> Row {
+fn with_state(app: &GenPhotoApp, id: &str, mut row: Row) -> Row {
     if let Some(on) = checked(app, id) {
         row = row.kind(ItemKind::Check(on));
     }
@@ -188,14 +188,14 @@ fn decorate(row: &mut Row) {
     // ⌥ while choosing an Image › Adjustments item opens it at its last settings (#8900).
     if crate::adjust_dialog::has_dialog(&id) {
         row.alternate = Some(Alternate::new(Mods::ALT, CommandRef::with_params(id, json!({"lastSettings": true}))));
-    } else if let Some(stamp) = photocraft_engine::stamp_cmds::alt_variant(&id) {
+    } else if let Some(stamp) = genphoto_engine::stamp_cmds::alt_variant(&id) {
         row.alternate = Some(Alternate::new(Mods::ALT, CommandRef::new(stamp)));
     }
 }
 
 /// The rows before Edit › Menus customization: every command with its label, shortcut and state.
 /// The Keyboard Shortcuts Menus tab reads these, so hidden rows can be unhidden.
-pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn base_rows(app: &GenPhotoApp) -> Vec<Row> {
     // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
     let perspective_crop = crate::perspective_crop_ui::menu_document(app).is_some();
     let mut rows: Vec<Row> = crate::menu_catalog::CATALOG
@@ -222,7 +222,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         }
         extra.push(with_state(app, id, row));
     }
-    for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+    for c in genphoto_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
         let mut row = Row::new(c.menu, c.id, c.label).enabled(is_enabled(app, c.id));
         if let Some(chord) = shortcut_of(app, c.id, c.shortcut) {
             row = row.shortcut(chord);
@@ -252,7 +252,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
     // Layer › Merge Layers reads Merge Group with just a group selected, as in Photoshop (#3832).
     if let Some(st) = app.session.active()
         && st.selected_layers().len() <= 1
-        && st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Group(_)))
+        && st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, genphoto_doc::LayerContent::Group(_)))
         && let Some(item) = find(&mut rows, "layer.mergeLayers")
     {
         item.label = "Merge Group".into();
@@ -260,14 +260,14 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
     // And Merge Clipping Mask with just the base of a clip group selected (#18481).
     if let Some(st) = app.session.active()
         && st.selected_layers().len() <= 1
-        && st.active_layer.is_some_and(|id| photocraft_engine::layer_multi_cmds::merges_clipping_mask(&st.doc, id))
+        && st.active_layer.is_some_and(|id| genphoto_engine::layer_multi_cmds::merges_clipping_mask(&st.doc, id))
         && let Some(item) = find(&mut rows, "layer.mergeLayers")
     {
         item.label = "Merge Clipping Mask".into();
     }
     // Edit › Fade names the step it fades (#13803).
     if let Some(item) = find(&mut rows, "edit.fade") {
-        item.label = photocraft_engine::edit_menu_cmds::fade_menu_label(&app.session);
+        item.label = genphoto_engine::edit_menu_cmds::fade_menu_label(&app.session);
     }
     if free_transform_reads_path(app)
         && let Some(item) = find(&mut rows, "edit.freeTransform")
@@ -278,7 +278,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
     // On the web it intentionally downloads PNG until the quick-export service supports
     // the other formats; the Layer quick-export command also always produces PNG.
     if let Some(item) = find(&mut rows, "file.export.quickExportAsPng") {
-        use photocraft_engine::prefs::QuickExportFormat;
+        use genphoto_engine::prefs::QuickExportFormat;
         let format = if cfg!(target_arch = "wasm32") {
             "PNG"
         } else {
@@ -388,7 +388,7 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
 
 /// [`base_rows`] as the menus show them: Layer › New's two Background entries narrowed to the one that applies, then
 /// Edit › Menus applied (hidden rows dropped and the chosen colours set).
-pub fn menu_rows(app: &PhotocraftApp) -> Vec<Row> {
+pub fn menu_rows(app: &GenPhotoApp) -> Vec<Row> {
     let mut rows = base_rows(app);
     // Layer › New lists Layer from Background… while the document has a Background (or none is open) and Background
     // from Layer while it has none, in the same slot (#16761). The Keyboard Shortcuts dialog keeps both.
@@ -396,7 +396,7 @@ pub fn menu_rows(app: &PhotocraftApp) -> Vec<Row> {
     let other = if background { "layer.new.backgroundFromLayer" } else { "layer.new.layerFromBackground" };
     rows.retain(|r| r.command.id != other);
     let prefs = app.session.prefs();
-    let hidden = prefs.menus.hidden.iter().filter(|id| photocraft_engine::prefs::MenuCustomization::hideable(id)).cloned();
+    let hidden = prefs.menus.hidden.iter().filter(|id| genphoto_engine::prefs::MenuCustomization::hideable(id)).cloned();
     let colors = if prefs.interface.show_menu_colors {
         prefs.menus.colors.iter().filter_map(|(id, name)| menu_tint(name).map(|c| (id.clone(), c.into()))).collect::<Vec<_>>()
     } else {
@@ -467,7 +467,7 @@ fn put_in_window(bar: &mut MenuBar, node: Node) {
 
 /// The bar a build from `app`'s state lays out now, for trials that check the held model is never stale.
 #[cfg(test)]
-pub(crate) fn fresh_bar(app: &PhotocraftApp) -> MenuBar {
+pub(crate) fn fresh_bar(app: &GenPhotoApp) -> MenuBar {
     build(app).bar
 }
 
@@ -498,7 +498,7 @@ fn set_scale_submenu_availability(bar: &mut MenuBar) {
     }
 }
 
-fn build(app: &PhotocraftApp) -> Built {
+fn build(app: &GenPhotoApp) -> Built {
     let lang = crate::i18n::current();
     let mut rows = menu_rows(app);
     for row in &mut rows {

@@ -10,8 +10,8 @@
 //! every side: the blue square measures 599,349-701,451, the red rectangle 99,99-301,251.
 
 use super::*;
-use photocraft_color::PixelFormat;
-use photocraft_doc::{Adjustment, Affine, Color, ColorMode, Layer, LayerContent, LayerId, Locks, SampleType, Size, SmartObject, SmartSource, TextLayer};
+use genphoto_color::PixelFormat;
+use genphoto_doc::{Adjustment, Affine, Color, ColorMode, Layer, LayerContent, LayerId, Locks, SampleType, Size, SmartObject, SmartSource, TextLayer};
 
 /// What the reference shows (with one [OK] button) for a group target and Sample All Layers off.
 const REFUSAL: &str = "Could not use the magic wand because the target is a group.";

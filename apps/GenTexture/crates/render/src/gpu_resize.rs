@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use texturecraft_texel::{TILE, TILE_AREA, TileImage};
+use gentexture_texel::{TILE, TILE_AREA, TileImage};
 
 use crate::paint_window::TileWindow;
 

@@ -2,10 +2,10 @@ use craft::behavior::CanvasView;
 use craft::behavior::kurbo::Point;
 use craft::ui::canvas::Pasteboard;
 use egui::{Rect, pos2};
-use photocraft_color::Color;
-use photocraft_doc::Fill;
-use photocraft_engine::Session;
-use photocraft_geom::Rect as PixelRect;
+use genphoto_color::Color;
+use genphoto_doc::Fill;
+use genphoto_engine::Session;
+use genphoto_geom::Rect as PixelRect;
 
 use super::*;
 
@@ -45,8 +45,8 @@ fn layer_from_background_stays_visible_around_the_artboard() {
     assert!(!in_pasteboard(doc, around), "the converted pixel layer remains visible around the board");
     assert!(!in_pasteboard(doc, on_board));
     assert!(in_pasteboard(doc, outside));
-    assert_eq!(photocraft_compose::render(doc, PixelRect::new(100, 100, 101, 101)).px[0], [1.0, 0.0, 0.0, 1.0]);
-    assert_eq!(photocraft_compose::render(doc, PixelRect::new(250, 150, 251, 151)).px[0], [0.0, 0.0, 1.0, 1.0]);
+    assert_eq!(genphoto_compose::render(doc, PixelRect::new(100, 100, 101, 101)).px[0], [1.0, 0.0, 0.0, 1.0]);
+    assert_eq!(genphoto_compose::render(doc, PixelRect::new(250, 150, 251, 151)).px[0], [0.0, 0.0, 1.0, 1.0]);
 
     session.execute("layer.setProps", json!({"layer": background.0, "visible": false})).unwrap();
     assert!(in_pasteboard(&session.active().unwrap().doc, around), "hiding the layer restores the pasteboard");
@@ -79,7 +79,7 @@ fn an_adjustment_layer_leaves_the_view_as_it_is() {
     session.execute("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     session.execute("layer.new.artboard", json!({"rect": [200, 100, 300, 200]})).unwrap();
     let mut doc = (*session.active().unwrap().doc).clone();
-    doc.layers.push(Layer::new("Invert", LayerContent::Adjustment(photocraft_doc::Adjustment::Invert)));
+    doc.layers.push(Layer::new("Invert", LayerContent::Adjustment(genphoto_doc::Adjustment::Invert)));
     let around = Point::new(100.0, 100.0);
     assert!(!in_pasteboard(&doc, around), "the Background stays open under the adjustment");
 

@@ -3,12 +3,12 @@
 
 use craft_geom::PathData;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{
+use genvector_color::{Color, Paint};
+use genvector_doc::{
     ArrowAlign, Arrowhead, CharStyle, CustomArrowhead, Dash, LineCap, LineJoin, Node, NodeKind, SavedProfile, Scaling, StrokeAlign, StrokeLayer,
     Unit, WidthProfile,
 };
-use vectorcraft_tools::builder::is_live_paint;
+use genvector_tools::builder::is_live_paint;
 
 use super::appearance::{ItemTarget, edit_items, item_target};
 use super::paint::{live_paint_parts_skipped, painted};
@@ -223,18 +223,18 @@ impl StrokeChange {
 }
 
 /// Does a Stroke panel edit find nothing selected (and no `ids`)? It then sets up new art.
-fn no_targets(ids: &[vectorcraft_doc::NodeId], p: &Value) -> bool {
+fn no_targets(ids: &[genvector_doc::NodeId], p: &Value) -> bool {
     ids.is_empty() && p.get("ids").is_none() && p.get("id").is_none()
 }
 
 /// The objects `stroke.set` edits with no `item`: a selected group or layer with a stroke row of
 /// its own edits that row, as the Stroke panel does with the group targeted (#6739); the other
 /// targets reach their painted leaves, as before (a Live Paint group's edges, not its faces).
-fn own_stroke_or_leaves(s: &Session, p: &Value) -> Result<Vec<vectorcraft_doc::NodeId>> {
+fn own_stroke_or_leaves(s: &Session, p: &Value) -> Result<Vec<genvector_doc::NodeId>> {
     let picked = super::targets(s, p)?;
     let d = &s.doc()?.doc;
     // A Live Paint group's stroke is its edges' strokes, also when it has a stroke row of its own.
-    let own = |id: &vectorcraft_doc::NodeId| {
+    let own = |id: &genvector_doc::NodeId| {
         d.node(*id).is_some_and(|n| {
             matches!(n.kind, NodeKind::Group { .. } | NodeKind::Layer { .. })
                 && !n.is_compound_shape()
@@ -245,7 +245,7 @@ fn own_stroke_or_leaves(s: &Session, p: &Value) -> Result<Vec<vectorcraft_doc::N
     let (mut out, rest): (Vec<_>, Vec<_>) = picked.into_iter().partition(own);
     let faces = live_paint_parts_skipped(d, &rest, false);
     // A leaf already listed is skipped; a set keeps this linear in the number of leaves.
-    let mut seen: std::collections::HashSet<vectorcraft_doc::NodeId> = out.iter().copied().collect();
+    let mut seen: std::collections::HashSet<genvector_doc::NodeId> = out.iter().copied().collect();
     for id in super::leaf_targets(s, &rest)? {
         if !faces.contains(&id) && seen.insert(id) {
             out.push(id);
@@ -499,7 +499,7 @@ impl Session {
     }
 
     /// Do all the strokes that `stroke.set` edits without `ids` or `item` draw with a brush
-    /// ([`vectorcraft_brush::keeps_brush_size`])? If they do, a width profile changes none of
+    /// ([`genvector_brush::keeps_brush_size`])? If they do, a width profile changes none of
     /// them, and the result is `Some`, holding whether any of them has a width profile. The result
     /// is `None` when a profile changes at least one of them.
     ///
@@ -521,8 +521,8 @@ impl Session {
             return None;
         }
         // The library is read only when every stroke names a brush.
-        let lib = vectorcraft_brush::library(&st.doc);
-        strokes.iter().all(|s| vectorcraft_brush::keeps_brush_size(&lib, s)).then(|| strokes.iter().any(|s| s.profile.is_some()))
+        let lib = genvector_brush::library(&st.doc);
+        strokes.iter().all(|s| genvector_brush::keeps_brush_size(&lib, s)).then(|| strokes.iter().any(|s| s.profile.is_some()))
     }
 
     /// Does any of the strokes that `stroke.set` edits without `ids` or `item` have a width
@@ -923,7 +923,7 @@ fn profile_list(s: &mut Session, _: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
 
     #[test]
     fn weight_steps_follow_units_and_stop_at_their_bounds() {

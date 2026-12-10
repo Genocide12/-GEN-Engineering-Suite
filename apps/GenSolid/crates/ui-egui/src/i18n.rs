@@ -1,8 +1,8 @@
-//! SolidCraft's message catalogs and the adapters that read its own names and engine messages.
+//! GenSolid's message catalogs and the adapters that read its own names and engine messages.
 //! The message machinery (lookup, labels, substitution, the language choice) is the shared
-//! `solidcraft_ui_text` crate; [`install`] hands it these catalogs at startup.
+//! `gensolid_ui_text` crate; [`install`] hands it these catalogs at startup.
 
-use solidcraft_ui_text::{Catalog, Locale};
+use gensolid_ui_text::{Catalog, Locale};
 
 /// A catalog's JSON, for the tests that read it (the catalogs' coverage and wording). The app
 /// reads every catalog but English from its table (`build.rs`, `numbered_tables`), embedded
@@ -121,15 +121,15 @@ pub const LOCALES: &[&Catalog] = &[
     &CHINESE_TRADITIONAL,
 ];
 
-/// Install SolidCraft's catalogs for every lookup, and how the kit's tree rows show labels: once,
+/// Install GenSolid's catalogs for every lookup, and how the kit's tree rows show labels: once,
 /// at startup, before the first message is read. Calling it again does nothing.
 pub fn install() {
     // This crate's own tests read English whatever the PC's language (#10297): the shared crate
     // only sees `cfg!(test)` in its own tests. Pinned before installing, so no test thread reads
     // the OS language in between.
     #[cfg(test)]
-    solidcraft_ui_text::pin_system_language();
-    solidcraft_ui_text::install(LOCALES);
+    gensolid_ui_text::pin_system_language();
+    gensolid_ui_text::install(LOCALES);
     crate::ui_kit::install_row_names(row_name);
 }
 
@@ -138,11 +138,11 @@ fn row_name(label: &str, name: bool) -> String {
     if name { tr_name(label) } else { tr_dyn(label) }
 }
 
-/// The names SolidCraft gives and the engine messages it shows, translated with a [`Locale`].
+/// The names GenSolid gives and the engine messages it shows, translated with a [`Locale`].
 pub trait LocaleNames {
     /// A name someone gave (a body, sketch, component, …): shown as typed, even when it matches
     /// a UI label ("Fillet", "Boss"); only the default names are translated. A right-to-left name
-    /// is given in display order like a catalog message (see [`solidcraft_ui_text::bidi`]), so a
+    /// is given in display order like a catalog message (see [`gensolid_ui_text::bidi`]), so a
     /// multi-word Hebrew or Arabic name reads from the right like the interface's own labels (#10471).
     fn given_name(self, text: &str) -> String;
     /// Evaluation errors stay English for scripts; the empty Cut/Intersect hint that names
@@ -179,7 +179,7 @@ fn split_piece_suffix(text: &str) -> Option<(&str, &str)> {
     (!base.is_empty()).then_some((base, suffix))
 }
 
-/// The default names SolidCraft gives (`Untitled` for a new design, `Sketch1`, `Body2`,
+/// The default names GenSolid gives (`Untitled` for a new design, `Sketch1`, `Body2`,
 /// `Component3`, `Extrude1`, `Chamfer1`, …), translated.
 fn default_name(locale: Locale, text: &str) -> Option<String> {
     if let Some((base, number)) = split_piece_suffix(text)
@@ -198,21 +198,21 @@ fn default_name(locale: Locale, text: &str) -> Option<String> {
     if matches!(locale.catalog().id, "en" | "en-GB") {
         return None;
     }
-    for &kind in solidcraft_engine::doc::DefaultFeatureKind::ALL {
-        if kind == solidcraft_engine::doc::DefaultFeatureKind::Sketch {
+    for &kind in gensolid_engine::doc::DefaultFeatureKind::ALL {
+        if kind == gensolid_engine::doc::DefaultFeatureKind::Sketch {
             continue;
         }
         if let Some(number) = split_numbered_prefix(text, kind.prefix()) {
             // Prefer the `#23850` `feature_name.<Prefix>` `{number}` message when present in the
             // active catalog, falling back to the feature's existing UI label key otherwise.
             if locale.reading(kind.message_id()).is_some() {
-                return Some(solidcraft_ui_text::bidi::visual(&locale.format(kind.message_id(), &[("number", number)])).into_owned());
+                return Some(gensolid_ui_text::bidi::visual(&locale.format(kind.message_id(), &[("number", number)])).into_owned());
             }
             if let Some(fallback_id) = kind.fallback_ui_id()
                 && let Some(translated) = locale.reading(fallback_id)
             {
                 let sep = if locale.reading("browser.sketch_name").is_some_and(|template| template.contains(" {number}")) { " " } else { "" };
-                return Some(solidcraft_ui_text::bidi::visual(&format!("{translated}{sep}{number}")).into_owned());
+                return Some(gensolid_ui_text::bidi::visual(&format!("{translated}{sep}{number}")).into_owned());
             }
         }
     }
@@ -350,17 +350,17 @@ fn curve_pick_error(locale: Locale, text: &str) -> Option<String> {
 
 impl LocaleNames for Locale {
     fn given_name(self, text: &str) -> String {
-        default_name(self, text).unwrap_or_else(|| solidcraft_ui_text::bidi::visual(text).into_owned())
+        default_name(self, text).unwrap_or_else(|| gensolid_ui_text::bidi::visual(text).into_owned())
     }
 
     fn diagnostic(self, text: &str) -> String {
         if let Some(message) = revolve_axis_hint(self, text) {
             return message;
         }
-        if let Some((feature, reference)) = solidcraft_engine::doc::reselect_parts(text) {
+        if let Some((feature, reference)) = gensolid_engine::doc::reselect_parts(text) {
             return tr!(self, "diagnostic.reselect_reference", feature = &self.given_name(feature), reference = reference);
         }
-        if let Some(lost) = solidcraft_engine::doc::lost_projection_parts(text) {
+        if let Some(lost) = gensolid_engine::doc::lost_projection_parts(text) {
             let feature = self.given_name(lost.feature);
             let (count, more) = (lost.count.to_string(), lost.more.to_string());
             let args = [("feature", feature.as_str()), ("count", &count), ("projections", lost.listed), ("projection", lost.listed), ("more", &more)];
@@ -386,10 +386,10 @@ impl LocaleNames for Locale {
         // the English wording; this warning is shown in the timeline, so translate it here.
         // A feature can warn about more than one profile selection; `append_warning` joins the
         // notes with "; ". Translate each supported note in turn, leaving any other text alone.
-        if solidcraft_engine::doc::profile_fallback_parts(text).is_some() {
+        if gensolid_engine::doc::profile_fallback_parts(text).is_some() {
             let mut out = String::new();
             let mut rest = text;
-            while let Some(note) = solidcraft_engine::doc::profile_fallback_parts(rest) {
+            while let Some(note) = gensolid_engine::doc::profile_fallback_parts(rest) {
                 let sketch = self.given_name(note.sketch);
                 let sketch = if self.catalog().id.starts_with("en") { note.sketch } else { sketch.as_str() };
                 let (curves, sides) = (note.curves, profile_fallback_sides(self, note.sides));
@@ -397,10 +397,10 @@ impl LocaleNames for Locale {
                 let gone = profile_fallback_changes(self, note.gone);
                 let (count, shared, total) = (note.count.to_string(), note.shared.to_string(), note.total.to_string());
                 let message = match note.kind {
-                    solidcraft_engine::doc::ProfileFallbackKind::CutByCurve => {
+                    gensolid_engine::doc::ProfileFallbackKind::CutByCurve => {
                         tr!(self, "diagnostic.profile_cut_by_curve", sketch = &sketch, curves = curves, count = &count)
                     }
-                    solidcraft_engine::doc::ProfileFallbackKind::SharedCurves => tr!(
+                    gensolid_engine::doc::ProfileFallbackKind::SharedCurves => tr!(
                         self,
                         "diagnostic.profile_shared_curves",
                         sketch = &sketch,
@@ -409,13 +409,13 @@ impl LocaleNames for Locale {
                         shared = &shared,
                         total = &total
                     ),
-                    solidcraft_engine::doc::ProfileFallbackKind::Hairline => {
+                    gensolid_engine::doc::ProfileFallbackKind::Hairline => {
                         tr!(self, "diagnostic.profile_hairline", sketch = &sketch, curves = curves, gone = &gone)
                     }
-                    solidcraft_engine::doc::ProfileFallbackKind::SidedCut => {
+                    gensolid_engine::doc::ProfileFallbackKind::SidedCut => {
                         tr!(self, "diagnostic.profile_sided_cut", sketch = &sketch, sides = &sides, count = &count)
                     }
-                    solidcraft_engine::doc::ProfileFallbackKind::SidedShared => {
+                    gensolid_engine::doc::ProfileFallbackKind::SidedShared => {
                         tr!(self, "diagnostic.profile_sided_shared", sketch = &sketch, sides = &sides, shared = &shared, total = &total)
                     }
                 };
@@ -429,7 +429,7 @@ impl LocaleNames for Locale {
             return format!("{out}{rest}");
         }
 
-        if let Some(before) = text.strip_suffix(solidcraft_engine::doc::WHOLE_PROFILE_TOO_MANY_CURVES) {
+        if let Some(before) = text.strip_suffix(gensolid_engine::doc::WHOLE_PROFILE_TOO_MANY_CURVES) {
             return format!("{before}{}", tr!(self, "diagnostic.whole_profile_too_many_curves"));
         }
         if let Some(message) = delete_face_grew(self, text) {
@@ -482,13 +482,13 @@ impl LocaleNames for Locale {
 }
 
 pub fn tr_dyn(text: &str) -> String {
-    solidcraft_ui_text::locale().dynamic(text)
+    gensolid_ui_text::locale().dynamic(text)
 }
 pub fn tr_name(text: &str) -> String {
-    solidcraft_ui_text::locale().given_name(text)
+    gensolid_ui_text::locale().given_name(text)
 }
 pub fn tr_diagnostic(text: &str) -> String {
-    solidcraft_ui_text::locale().diagnostic(text)
+    gensolid_ui_text::locale().diagnostic(text)
 }
 
 /// The id of an offset curve an engine error names at the start, `` `{id}` ``.
@@ -511,10 +511,10 @@ fn point_error_id<'a>(text: &'a str, reason: &str) -> Option<&'a str> {
 /// Translate known engine error messages using i18n keys.
 /// If the error message is not recognized, returns it unchanged.
 pub fn tr_engine_error(error: &str) -> String {
-    use solidcraft_ui_text::{format, tr_by_id};
+    use gensolid_ui_text::{format, tr_by_id};
     // `EngineError::BadParams` carries `invalid parameters for `<command>`: ` in front.
     let text = error.strip_prefix("invalid parameters for `").and_then(|rest| rest.split_once("`: ")).map_or(error, |(_, text)| text);
-    let locale = solidcraft_ui_text::locale();
+    let locale = gensolid_ui_text::locale();
     if let Some(message) = revolve_axis_hint(locale, text).or_else(|| translated_detail(locale, text, "diagnostic.blend_open_rim")) {
         return message;
     }
@@ -585,9 +585,9 @@ pub fn tr_engine_error(error: &str) -> String {
 
 /// Interface direction follows the selected catalog, including English fallback.
 /// Message contents and document coordinates never determine workspace direction.
-pub(crate) fn panel_direction(preference: &str) -> solidcraft_engine::panels::Direction {
-    use solidcraft_engine::panels::Direction;
-    match solidcraft_ui_text::effective_language(preference) {
+pub(crate) fn panel_direction(preference: &str) -> gensolid_engine::panels::Direction {
+    use gensolid_engine::panels::Direction;
+    match gensolid_ui_text::effective_language(preference) {
         "ar" | "he" => Direction::Rtl,
         _ => Direction::Ltr,
     }
@@ -596,7 +596,7 @@ pub(crate) fn panel_direction(preference: &str) -> solidcraft_engine::panels::Di
 #[cfg(test)]
 mod tests {
     use super::install;
-    use solidcraft_ui_text::*;
+    use gensolid_ui_text::*;
     use std::collections::BTreeMap;
 
     /// A release build embeds no JSON for most languages. A command still takes its own entry
@@ -653,7 +653,7 @@ mod tests {
     /// The system's locale tags pick a catalog: exact tag, then base language, then English (#10138).
     #[test]
     fn panel_direction_follows_effective_catalog_including_missing_message_fallback() {
-        use solidcraft_engine::panels::Direction;
+        use gensolid_engine::panels::Direction;
         install();
         for language in ["ar", "he"] {
             assert_eq!(super::panel_direction(language), Direction::Rtl);
@@ -667,7 +667,7 @@ mod tests {
 
     #[test]
     fn a_plugin_failure_is_worded_from_the_catalog_and_the_cli_english_matches_it() {
-        use solidcraft_engine::plugin::{PluginFailure, messages::MESSAGES};
+        use gensolid_engine::plugin::{PluginFailure, messages::MESSAGES};
         install();
         for (id, english) in MESSAGES {
             assert_eq!(Locale::for_language("en").text(id), *english, "{id}: the engine's English is the catalog's");
@@ -678,7 +678,7 @@ mod tests {
             plugin: "Dutchman".into(),
             file: Some("cube.f3d".into()),
             exporting: false,
-            error: solidcraft_engine::plugin::HostError::OverCeiling { limit: "memory_mib".into(), requested: 2048, allowed: 128 },
+            error: gensolid_engine::plugin::HostError::OverCeiling { limit: "memory_mib".into(), requested: 2048, allowed: 128 },
         };
         let _scope = scope("de");
         assert!(failure.text().starts_with("Dutchman konnte cube.f3d nicht öffnen: Es verlangt 2048 MiB Arbeitsspeicher, Plugins dürfen 128 MiB"));
@@ -914,9 +914,9 @@ mod tests {
             let pending: BTreeMap<String, Messages> = serde_json::from_str(&std::fs::read_to_string(entry.path()).unwrap()).unwrap();
             for (locale, messages) in pending {
                 for (id, text) in messages {
-                    // The catalogs hand right-to-left text out in display order (`solidcraft_ui_text::bidi`);
+                    // The catalogs hand right-to-left text out in display order (`gensolid_ui_text::bidi`);
                     // pending files hold it in reading order, as the catalogs do (#7527).
-                    assert_eq!(Locale::for_language(&locale).text(&id), solidcraft_ui_text::bidi::visual_template(&text), "{locale}: {id}");
+                    assert_eq!(Locale::for_language(&locale).text(&id), gensolid_ui_text::bidi::visual_template(&text), "{locale}: {id}");
                 }
             }
         }
@@ -1062,7 +1062,7 @@ mod tests {
     #[test]
     fn reselect_reference_diagnostic_translates_with_the_feature_and_reference_as_given() {
         install();
-        let message = solidcraft_engine::doc::DocError::reselect("F4:side:c1#1|F4:top").in_feature("Fillet {2}").to_string();
+        let message = gensolid_engine::doc::DocError::reselect("F4:side:c1#1|F4:top").in_feature("Fillet {2}").to_string();
         assert_eq!(Locale::for_language("en").diagnostic(&message), message);
         for language in ["ar", "de", "he", "ja", "ko", "zh"] {
             let translated = Locale::for_language(language).diagnostic(&message);
@@ -1093,7 +1093,7 @@ mod tests {
     fn delete_face_grown_note_is_translated_with_its_count() {
         install();
         let note = |faces: Vec<usize>| {
-            solidcraft_engine::doc::GrownFaces { body: "Plate".into(), faces, growth: solidcraft_engine::kernel::Growth::Enclosed }.notice()
+            gensolid_engine::doc::GrownFaces { body: "Plate".into(), faces, growth: gensolid_engine::kernel::Growth::Enclosed }.notice()
         };
         let (one, three) = (note(vec![6]), note(vec![6, 7, 8]));
         let message = format!("deleted; a plane; {one} {three}");
@@ -1251,7 +1251,7 @@ mod tests {
     #[test]
     fn lost_projections_diagnostic_translates_with_the_sketch_and_projections_as_given() {
         install();
-        let lost = |link: &str, body: &str, curve: &str| solidcraft_engine::doc::LostProjection {
+        let lost = |link: &str, body: &str, curve: &str| gensolid_engine::doc::LostProjection {
             link: link.into(),
             what: format!("projected face of {body}"),
             curves: vec![curve.into()],
@@ -1262,7 +1262,7 @@ mod tests {
         let lost_error = |n: usize| {
             let links = [("j1", "Tray", "l1"), ("j2", "Cover", "l2"), ("j3", "Tray", "l3"), ("j4", "Tray", "l4")];
             let links = links.into_iter().take(n).map(|(link, body, curve)| lost(link, body, curve)).collect();
-            solidcraft_engine::doc::DocError::LostProjections { feature: String::new(), links }
+            gensolid_engine::doc::DocError::LostProjections { feature: String::new(), links }
         };
         // One, three named, four with the last counted; under a plain name, one holding ": ", and in
         // the error of a feature built from the sketch.
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn a_profile_pick_with_too_many_curves_reads_in_the_interface_language() {
         install();
-        let message = format!("solid.extrude: {}", solidcraft_engine::doc::WHOLE_PROFILE_TOO_MANY_CURVES);
+        let message = format!("solid.extrude: {}", gensolid_engine::doc::WHOLE_PROFILE_TOO_MANY_CURVES);
         let english = Locale::for_language("en").diagnostic(&message);
         assert_eq!(english, format!("solid.extrude: {}", Locale::for_language("en").text("diagnostic.whole_profile_too_many_curves")));
         assert!(english.contains("Pick fewer profiles"), "{english}");
@@ -1392,7 +1392,7 @@ mod tests {
             "cancellable",
         ];
         let mut found = Vec::new();
-        solidcraft_ui_text::each_english_message(|id, text| {
+        gensolid_ui_text::each_english_message(|id, text| {
             let mut rest = text.to_string();
             for name in names {
                 rest = rest.replace(name, "");
@@ -1483,7 +1483,7 @@ mod tests {
             wanted.push(section.tab);
             wanted.push(section.panel);
         }
-        for spec in solidcraft_engine_app::command_specs() {
+        for spec in gensolid_engine_app::command_specs() {
             wanted.push(spec.tab);
             wanted.push(spec.panel);
         }
@@ -1505,7 +1505,7 @@ mod tests {
         install();
         let texts = english_texts();
         let mut untranslated: Vec<&str> =
-            solidcraft_engine_app::command_specs().iter().map(|c| c.label).filter(|label| !texts.contains(label)).collect();
+            gensolid_engine_app::command_specs().iter().map(|c| c.label).filter(|label| !texts.contains(label)).collect();
         untranslated.sort_unstable();
         untranslated.dedup();
         assert!(
@@ -1521,7 +1521,7 @@ mod tests {
     fn every_sample_name_and_description_is_in_the_english_catalog() {
         install();
         let texts = english_texts();
-        let samples = solidcraft_engine::sample::samples();
+        let samples = gensolid_engine::sample::samples();
         let missing: Vec<&str> = samples.iter().flat_map(|s| [s.name, s.about]).filter(|text| !texts.contains(text)).collect();
         assert!(missing.is_empty(), "sample texts absent from en.json: {missing:?}");
         assert_eq!(Locale::for_language("ja").label("Sample Plate"), "サンプル プレート");
@@ -1594,7 +1594,7 @@ mod tests {
         let own_entry = |id: &str, label: &str| {
             [format!("cmd.{id}"), format!("cmd.{}", id.replace('.', "_"))].into_iter().find(|key| english.get(key).is_some_and(|text| text == label))
         };
-        let commands = solidcraft_engine_app::command_specs();
+        let commands = gensolid_engine_app::command_specs();
         let mut told_apart = Vec::new();
         for catalog in LOCALES {
             let locale = Locale::new(catalog);
@@ -1619,7 +1619,7 @@ mod tests {
         assert_eq!(spanish.command("file.export", "Preferences"), spanish.label("Preferences"));
         assert_eq!(spanish.command("no.such_command", "Export"), spanish.label("Export"));
         let _spanish = scope("es");
-        assert_eq!(solidcraft_ui_text::tr_command("file.export", "Export"), "Exportar");
+        assert_eq!(gensolid_ui_text::tr_command("file.export", "Export"), "Exportar");
     }
 
     #[test]
@@ -1733,26 +1733,26 @@ mod tests {
         install();
         let english: Messages = serde_json::from_str(ENGLISH.source).unwrap();
         let mut read = 0;
-        for catalog in solidcraft_ui_text::locales() {
+        for catalog in gensolid_ui_text::locales() {
             let json: Messages = serde_json::from_str(catalog.source).unwrap();
             assert!(!json.is_empty(), "{}", catalog.id);
-            let right_to_left = json.values().any(|text| solidcraft_ui_text::bidi::has_rtl(text));
+            let right_to_left = json.values().any(|text| gensolid_ui_text::bidi::has_rtl(text));
             let locale = Locale::for_language(catalog.id);
             for (id, source) in &english {
                 let own =
-                    json.get(id).map(|text| if right_to_left { solidcraft_ui_text::bidi::visual_template(text).into_owned() } else { text.clone() });
+                    json.get(id).map(|text| if right_to_left { gensolid_ui_text::bidi::visual_template(text).into_owned() } else { text.clone() });
                 let expected = own.as_deref().unwrap_or(source);
                 assert_eq!(locale.text(id), expected, "{}: {id}", catalog.id);
-                assert_eq!(locale.message(solidcraft_ui_text::Msg::of(id).unwrap()), expected, "{}: {id}", catalog.id);
+                assert_eq!(locale.message(gensolid_ui_text::Msg::of(id).unwrap()), expected, "{}: {id}", catalog.id);
                 read += 1;
             }
         }
         assert!(read > 200_000, "{read} messages read");
-        assert!(solidcraft_ui_text::Msg::of("ui.no_such_message").is_none());
+        assert!(gensolid_ui_text::Msg::of("ui.no_such_message").is_none());
         // `msg!` names the same message, and fills it by the names, in any order.
         let japanese = Locale::for_language("ja");
         assert_eq!(japanese.message(msg!("ui.cancel")), japanese.text("ui.cancel"));
-        let _scope = solidcraft_ui_text::scope("ja");
+        let _scope = gensolid_ui_text::scope("ja");
         assert_eq!(tr!("recovery.days_ago", count = "3"), tr!("recovery.days_ago", count = "3"));
         assert_eq!(tr!("recovery.restore_row", when = "today", name = "Plate"), tr!("recovery.restore_row", name = "Plate", when = "today"));
     }
@@ -1766,7 +1766,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut files = Vec::new();
         source_files(&root, &mut files);
-        // The UI kit and its components, which SolidCraft mounts as `crate::ui_kit`.
+        // The UI kit and its components, which GenSolid mounts as `crate::ui_kit`.
         source_files(&crate::test_support::kit_src(), &mut files);
         files.sort();
         let sources: Vec<(std::path::PathBuf, String)> =
@@ -1862,8 +1862,8 @@ mod tests {
             ] {
                 assert_ne!(locale.text(id), Locale::for_language("en").text(id), "{language}: {id}");
             }
-            let session = solidcraft_engine_app::session();
-            for command in solidcraft_engine_app::command_specs().into_iter().filter(|c| c.planned.is_some() && crate::workspace::render_tab(c.tab)) {
+            let session = gensolid_engine_app::session();
+            for command in gensolid_engine_app::command_specs().into_iter().filter(|c| c.planned.is_some() && crate::workspace::render_tab(c.tab)) {
                 assert_ne!(locale.label(command.label), command.label, "{language}: {}", command.id);
                 let reason = command.info(&session).disabled_reason.unwrap();
                 assert_ne!(locale.label(&reason), reason, "{language}: {} reason", command.id);
@@ -2253,9 +2253,9 @@ mod tests {
         install();
         let english = ENGLISH.messages();
         let french = FRENCH.messages();
-        for &kind in solidcraft_engine::doc::DefaultFeatureKind::ALL {
+        for &kind in gensolid_engine::doc::DefaultFeatureKind::ALL {
             let prefix = kind.prefix();
-            if kind == solidcraft_engine::doc::DefaultFeatureKind::Sketch {
+            if kind == gensolid_engine::doc::DefaultFeatureKind::Sketch {
                 assert_eq!(kind.message_id(), "browser.sketch_name");
             } else {
                 assert_eq!(kind.message_id(), format!("feature_name.{prefix}"));
@@ -2691,7 +2691,7 @@ mod tests {
     fn module_path(path: &std::path::Path) -> Vec<String> {
         let mut parts: Vec<String> = path.components().filter_map(|part| part.as_os_str().to_str().map(str::to_string)).collect();
         let start = parts.iter().rposition(|part| part == "src").map_or(0, |at| at + 1);
-        // The kit crate's files sit under `crate::ui_kit`, where SolidCraft mounts the crate.
+        // The kit crate's files sit under `crate::ui_kit`, where GenSolid mounts the crate.
         let kit = start >= 2 && parts.get(start - 2).is_some_and(|dir| dir == "ui-kit");
         let mut relative: Vec<String> = parts.split_off(start);
         let file = relative.pop().unwrap_or_default();
@@ -2738,7 +2738,7 @@ mod tests {
                 out
             }
             Some("crate") => path.to_vec(),
-            Some("solidcraft_ui_kit") => {
+            Some("gensolid_ui_kit") => {
                 let mut out = vec!["crate".to_string(), "ui_kit".to_string()];
                 out.extend_from_slice(&path[1..]);
                 out
@@ -2808,8 +2808,8 @@ mod tests {
         let code: String = tokens.to_string().split_whitespace().collect();
         let label_file = code.contains("fntr(text:&str)->&str")
             || code.contains("lettr=crate::i18n::tr_label;")
-            || code.contains("lettr=solidcraft_ui_text::tr_label;");
-        let id_file = ["usecrate::i18n::tr;", "lettr=crate::i18n::tr;", "usesolidcraft_ui_text::tr;", "lettr=solidcraft_ui_text::tr_by_id;"]
+            || code.contains("lettr=gensolid_ui_text::tr_label;");
+        let id_file = ["usecrate::i18n::tr;", "lettr=crate::i18n::tr;", "usegensolid_ui_text::tr;", "lettr=gensolid_ui_text::tr_by_id;"]
             .iter()
             .any(|pattern| code.contains(pattern))
             || imports_i18n_tr(&code);
@@ -2854,7 +2854,7 @@ mod tests {
                             "tr" if !qualified => push(&tokens, i + 1, &[0], id_file && !label_file, &[], out),
                             "tr_label" => push(&tokens, i + 1, &[0], false, &[], out),
                             "SelInput" if is_path(&tokens, i, "new") => push(&tokens, i + 4, &[0], false, &[], out),
-                            "i18n" | "solidcraft_ui_text" if is_path(&tokens, i, "tr") => push(&tokens, i + 4, &[0], true, &[], out),
+                            "i18n" | "gensolid_ui_text" if is_path(&tokens, i, "tr") => push(&tokens, i + 4, &[0], true, &[], out),
                             _ => {
                                 // `Column::new`, `Menu::heading`, …: a type path, read by name (the
                                 // same known limit as the methods).
@@ -3218,10 +3218,10 @@ mod tests {
         (i + 1).min(tokens.len())
     }
 
-    /// Whether the file imports `tr` from `crate::i18n` or `solidcraft_ui_text` inside a use list,
+    /// Whether the file imports `tr` from `crate::i18n` or `gensolid_ui_text` inside a use list,
     /// from the use list in `code` (spacing removed) under its own name.
     fn imports_i18n_tr(code: &str) -> bool {
-        ["usecrate::i18n::{", "usesolidcraft_ui_text::{"].iter().any(|import| {
+        ["usecrate::i18n::{", "usegensolid_ui_text::{"].iter().any(|import| {
             code.split_once(import).is_some_and(|(_, rest)| rest.split_once('}').is_some_and(|(list, _)| list.split(',').any(|name| name == "tr")))
         })
     }

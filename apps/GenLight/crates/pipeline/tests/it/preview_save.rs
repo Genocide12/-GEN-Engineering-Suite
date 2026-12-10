@@ -6,9 +6,9 @@
 //! codec/viewer's resampler. Averaging before nonlinear tone mapping cannot in
 //! general equal averaging afterwards, especially on unresolved bright texture.
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::{RenderRequest, SourceInfo, local, render};
-use lightcraft_raster::{
+use genlight_develop::DevelopSettings;
+use genlight_pipeline::{RenderRequest, SourceInfo, local, render};
+use genlight_raster::{
     Rgb32f, Rgba8,
     resample::{Filter, resize},
 };

@@ -1,6 +1,6 @@
 use super::{RecordedMesh, RecordedTarget};
 use std::collections::BTreeMap;
-use texturecraft_compose::PaintTarget;
+use gentexture_compose::PaintTarget;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Journal {

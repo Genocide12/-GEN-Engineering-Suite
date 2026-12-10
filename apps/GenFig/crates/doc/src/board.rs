@@ -7,9 +7,9 @@
 
 use std::f64::consts::FRAC_1_SQRT_2;
 
-use figcraft_color::Color;
-use figcraft_geom::kurbo::{Ellipse, RoundedRect};
-use figcraft_geom::{BezPath, Point, Rect, Shape, Vec2};
+use genfig_color::Color;
+use genfig_geom::kurbo::{Ellipse, RoundedRect};
+use genfig_geom::{BezPath, Point, Rect, Shape, Vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::{CodeLanguage, NodeId};
@@ -894,7 +894,7 @@ impl Stamp {
         }
     }
 
-    /// The mark, drawn for FigCraft from lines, arcs and simple outlines.
+    /// The mark, drawn for GenFig from lines, arcs and simple outlines.
     pub fn mark(self) -> &'static [MarkPart] {
         match self {
             // A cuff and a raised hand with its thumb up.

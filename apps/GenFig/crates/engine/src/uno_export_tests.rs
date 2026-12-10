@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::components::tests::{ex, idv};
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-uno-export-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-uno-export-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::canonicalize(dir).unwrap()

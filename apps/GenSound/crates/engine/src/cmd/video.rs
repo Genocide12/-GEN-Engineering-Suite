@@ -1,13 +1,13 @@
 //! Video (picture) commands: Video track online/offline, picture offset, the movie list.
 //!
 //! Movies are imported with `file.import_video`; the session only references them
-//! (`Session::videos`). Decoding happens in the UI (`soundcraft-video`), never in the engine.
+//! (`Session::videos`). Decoding happens in the UI (`gensound-video`), never in the engine.
 use super::{CommandSpec, always, bad, position_param, track_param};
-use soundcraft_time::MAX_POSITION;
+use gensound_time::MAX_POSITION;
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{ClipContent, TrackKind};
+use gensound_model::{ClipContent, TrackKind};
 
 /// `edit.flags` key set while the Video track is offline (online is the default).
 pub const OFFLINE_FLAG: &str = "video.offline";
@@ -79,9 +79,9 @@ fn offset(e: &mut Engine, p: &Value) -> Result<Value> {
 mod tests {
     use crate::Engine;
     use serde_json::json;
-    use soundcraft_model::{ChannelFormat, Clip, ClipContent, SourceId, TrackKind, VideoSource};
+    use gensound_model::{ChannelFormat, Clip, ClipContent, SourceId, TrackKind, VideoSource};
 
-    fn video_engine() -> (Engine, soundcraft_model::TrackId) {
+    fn video_engine() -> (Engine, gensound_model::TrackId) {
         let mut e = Engine::default();
         let s = e.session_mut();
         let t = s.add_track(TrackKind::Video, ChannelFormat::Mono, None);
@@ -147,7 +147,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let movie = dir.join("picture.mp4");
-        std::fs::write(&movie, soundcraft_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
+        std::fs::write(&movie, gensound_video::synth::h264_mp4(30, 10).unwrap()).unwrap();
         let mut e = Engine::default();
         let r = e.execute("file.import_video", &json!({"path": movie.to_string_lossy(), "at": 4800})).unwrap();
         assert!(r["audio"].is_null() && r["audio_error"].is_string(), "{r}");

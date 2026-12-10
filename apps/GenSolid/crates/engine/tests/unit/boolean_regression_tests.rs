@@ -4,8 +4,8 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
 use std::path::Path;
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn check_partial_face_contact_pattern() {
     let (mut volume, mut area, mut shells) = (0.0, 0.0, 0);
     for b in &s.model.state().bodies {
         assert!(b.body.validity().is_empty(), "{:?}", b.body.validity());
-        let m = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
+        let m = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
         volume += m.volume;
         area += m.area;
         shells += b.body.shell_count();
@@ -64,7 +64,7 @@ fn intersection_never_keeps_material_outside_the_trimming_cylinder() {
         .body("Base")
         .unwrap()
         .body
-        .mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3))
+        .mesh(&gensolid_kernel::MeshTolerance::chord(1e-3))
         .unwrap()
         .positions
         .iter()
@@ -84,7 +84,7 @@ fn replay(script: &str) -> Session {
 }
 
 fn volume(s: &Session, body: &str) -> f64 {
-    s.model.state().body(body).map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).unwrap_or(0.0)
+    s.model.state().body(body).map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).unwrap_or(0.0)
 }
 
 /// #29709: a post lofted from a 4 mm square at z 60 to a circle of radius 2 at z 76 stands on
@@ -208,7 +208,7 @@ fn a_block_joined_across_a_shelled_circle_to_rectangle_loft_builds() {
     ]);
     s.run_script(&steps).unwrap();
     let [only] = &s.model.state().bodies[..] else { panic!("one body") };
-    let (name, shell) = (only.name.clone(), solidcraft_kernel::measure(&only.body).unwrap().volume);
+    let (name, shell) = (only.name.clone(), gensolid_kernel::measure(&only.body).unwrap().volume);
     let block = json!([
         {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [0, -1, 0], "y_dir": [0, 0, 1]}}},
         {"command": "sketch.line", "params": {"points": [[-12.5, 100], [12.5, 100], [12.5, 70.5], [-12.5, 70.5], [-12.5, 100]]}},
@@ -326,7 +326,7 @@ fn a_cut_from_a_side_face_across_a_slot_cut_in_five_regions_builds() {
 #[test]
 fn a_region_by_two_arcs_crossing_almost_tangentially_extrudes() {
     let mut s = crate::session();
-    s.set_validation(solidcraft_kernel::Validation::EachStep);
+    s.set_validation(gensolid_kernel::Validation::EachStep);
     s.run_script(&serde_json::from_str(include_str!("../../../../examples/regressions/near_tangent_arcs_lens_profile.json")).unwrap()).unwrap();
     let errors: Vec<_> = s.model.results.iter().filter_map(|r| r.error.clone()).collect();
     assert!(errors.is_empty(), "{errors:?}");
@@ -403,7 +403,7 @@ fn a_whole_turn_revolve_joined_to_a_body_placed_onto_its_axis_by_an_offset_build
     assert_eq!(opened["errors"], 0, "{opened}");
     // The angle from `l3` to `l2` in the sketch (XY), from their saved ends.
     let turn = 12.499_387_360_011_395_f64.det_atan2(0.123_756_310_495_097_79) - 8.346_928_195_786_212_f64.det_atan2(-9.304_772_414_970_133);
-    s.doc_mut().body_offsets.insert("Body1".into(), solidcraft_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::Z, turn));
+    s.doc_mut().body_offsets.insert("Body1".into(), gensolid_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::Z, turn));
     s.refresh();
     let joined = s.execute("solid.revolve", &json!({"angle": "360 deg", "axis": "l2", "operation": "join", "profiles": [2], "sketch": 1}));
     let errors: Vec<_> = s.model.results.iter().filter_map(|r| r.error.clone()).collect();
@@ -430,7 +430,7 @@ fn a_whole_turn_revolve_joined_to_a_body_placed_off_its_axis_by_an_offset_builds
     assert_eq!(opened["errors"], 0, "{opened}");
     // The angle from `l3` to `l2` in the sketch (XY), from their saved ends.
     let turn = 12.499_387_360_011_395_f64.det_atan2(0.123_756_310_495_097_79) - 8.346_928_195_786_212_f64.det_atan2(-9.304_772_414_970_133);
-    s.doc_mut().body_offsets.insert("Body1".into(), solidcraft_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::Z, turn));
+    s.doc_mut().body_offsets.insert("Body1".into(), gensolid_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::Z, turn));
     s.refresh();
     let joined = s.execute("solid.revolve", &json!({"angle": "360 deg", "axis": "l3", "operation": "join", "profiles": [2], "sketch": 1}));
     let errors: Vec<_> = s.model.results.iter().filter_map(|r| r.error.clone()).collect();
@@ -449,9 +449,9 @@ fn a_whole_turn_revolve_joined_to_a_body_placed_off_its_axis_by_an_offset_builds
 #[test]
 fn booleans_on_solids_joined_where_they_touch_along_a_line() {
     use std::f64::consts::PI;
-    let total = |s: &Session| s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum::<f64>();
+    let total = |s: &Session| s.model.state().bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).sum::<f64>();
     let counts = |s: &Session, body: &str| {
-        let m = solidcraft_kernel::measure(&s.model.state().body(body).unwrap().body).unwrap();
+        let m = gensolid_kernel::measure(&s.model.state().body(body).unwrap().body).unwrap();
         (m.merged.faces, m.merged.edges, m.merged.vertices)
     };
 
@@ -623,21 +623,21 @@ fn a_flanged_enclosure_s_near_coplanar_walls_merge_and_the_body_is_valid() {
     let state = s.model.state();
     let body = &state.body("Unterteil").unwrap().body;
     assert_eq!(body.face_count(), 29);
-    let v = solidcraft_kernel::validity(body);
+    let v = gensolid_kernel::validity(body);
     assert!(v.ok(), "{v:?}");
 }
 
 /// The body's STEP text, which reads back without warnings as one closed solid of the same
 /// volume and area, and the number of faces the file holds.
-fn read_back(s: &Session, body: &solidcraft_kernel::Body) -> (String, usize) {
+fn read_back(s: &Session, body: &gensolid_kernel::Body) -> (String, usize) {
     assert!(s.model.results.iter().all(|r| r.error.is_none()), "{:?}", s.model.results);
-    let text = solidcraft_kernel::step_export(&[body], "SolidCraft").unwrap();
-    let imp = solidcraft_kernel::step_import(&text).unwrap();
+    let text = gensolid_kernel::step_export(&[body], "GenSolid").unwrap();
+    let imp = gensolid_kernel::step_import(&text).unwrap();
     assert!(imp.warnings.is_empty(), "{:?}", imp.warnings);
     assert_eq!(imp.bodies.len(), 1);
     let back = &imp.bodies[0];
     assert!(back.closed);
-    let (a, b) = (solidcraft_kernel::measure(body).unwrap(), solidcraft_kernel::measure(&back.body).unwrap());
+    let (a, b) = (gensolid_kernel::measure(body).unwrap(), gensolid_kernel::measure(&back.body).unwrap());
     assert!((a.volume - b.volume).abs() < 1e-3 * a.volume, "volume {} read back as {}", a.volume, b.volume);
     assert!((a.area - b.area).abs() < 1e-3 * a.area, "area {} read back as {}", a.area, b.area);
     println!("#1985 volume {:.3} / {:.3} mm³; area {:.3} / {:.3} mm²", a.volume, b.volume, a.area, b.area);
@@ -652,7 +652,7 @@ fn shallow_cuts_rebuild_after_inserting_an_earlier_pocket() {
     let rounded_plate = 40.0 * 30.0 * 10.0 - (4.0 - std::f64::consts::PI) * 40.0;
     // Half of each circle overlaps the existing 0.75 mm pocket.
     let expected = rounded_plate - 30.0 * 10.0 * 0.75 - 2.0 * std::f64::consts::PI * 25.0 * (1.5 - 0.75 / 2.0);
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     for session in [s, reopened] {
         assert!(session.model.results.iter().all(|r| r.error.is_none()));
         assert_eq!(session.model.state().bodies.len(), 1);
@@ -660,7 +660,7 @@ fn shallow_cuts_rebuild_after_inserting_an_earlier_pocket() {
         assert!(body.validity().is_empty(), "{:?}", body.validity());
         let actual = volume(&session, "Plate");
         assert!((actual - expected).abs() < 0.02, "{actual} vs {expected}");
-        let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.001)).unwrap();
+        let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord(0.001)).unwrap();
         assert!(!mesh.contains(cad_values::Vec3::new(12.0, 14.0, 9.0)));
         assert!(mesh.contains(cad_values::Vec3::new(12.0, 14.0, 8.0)));
         assert!(!mesh.contains(cad_values::Vec3::new(20.0, 20.0, 9.5)));
@@ -680,7 +680,7 @@ fn eighteen_tabs_join_the_ribs_of_a_chamfered_base() {
         let body = &state.body("Base").unwrap().body;
         assert_eq!(body.shell_count(), 1);
         assert!(body.validity().is_empty(), "{:?}", body.validity());
-        let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap();
+        let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap();
         // R40 x 4 disc less its 1 x 1 chamfer, six 32 x 2 ribs
         // standing 4 above it, and eighteen 1 x 2 tabs another 8 higher.
         let expected = std::f64::consts::PI * (6400.0 - 40.0 + 1.0 / 3.0) + 1536.0 + 288.0;
@@ -702,7 +702,7 @@ fn eighteen_tabs_join_the_ribs_of_a_chamfered_base() {
         assert!((mesh.bounds().max.z - 16.0).abs() < 1e-8);
     };
     check(&s);
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened);
 }
 
@@ -835,7 +835,7 @@ fn blind_hole_into_a_long_d_profile_bar_stops_short_of_the_round_front() {
     let hole = std::f64::consts::PI * 10.0;
     let removed = bar - volume(&s, "Slat");
     assert!((removed - hole).abs() < 0.05 * hole, "removed {removed} vs {hole}");
-    let faces = s.model.state().body("Slat").map(|b| solidcraft_kernel::measure(&b.body).unwrap().merged.faces);
+    let faces = s.model.state().body("Slat").map(|b| gensolid_kernel::measure(&b.body).unwrap().merged.faces);
     assert_eq!(faces, Some(8));
 }
 
@@ -863,7 +863,7 @@ fn ribs_flush_with_a_window_change_nothing_away_from_them() {
     let (lid, ribs) = steps.split_at(steps.len() - 4);
     let mut s = crate::session();
     s.run_script(&Value::Array(lid.to_vec())).unwrap();
-    let measure = |s: &Session| s.model.state().body("Lid").map(|b| solidcraft_kernel::measure(&b.body).unwrap()).unwrap();
+    let measure = |s: &Session| s.model.state().body("Lid").map(|b| gensolid_kernel::measure(&b.body).unwrap()).unwrap();
     let (v0, a0) = (measure(&s).volume, measure(&s).area);
     // The plate with its rounded corners, the skirt, less the window, the slot and the notch
     // through the skirt: (76.8 × 89.3 - (4 - π) × 9) × 2.4 + (71.5 × 84 - 68.5 × 81) × 3
@@ -891,7 +891,7 @@ fn ribs_flush_with_a_window_change_nothing_away_from_them() {
         let area = 9.6 + 52.2 + 70.2 + 29.34 - 8.1 - 18.0 - 1.5;
         assert!((m.area - (a0 + n * area)).abs() < da, "rib {}: area {} (no slit adds any)", i + 1, m.area - a0);
     }
-    let bounds = s.model.state().body("Lid").unwrap().body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap().bounds();
+    let bounds = s.model.state().body("Lid").unwrap().body.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap().bounds();
     assert!((bounds.max.z - 14.1).abs() < 1e-9, "{}", bounds.max.z);
 }
 
@@ -990,10 +990,10 @@ static FREED_NEIGHBOURS: std::sync::atomic::AtomicU64 = std::sync::atomic::Atomi
 static OWN_PROCESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Set in the child process that [`in_own_process`] runs a test in.
-const OWN_PROCESS: &str = "SOLIDCRAFT_TEST_OWN_PROCESS";
+const OWN_PROCESS: &str = "GENSOLID_TEST_OWN_PROCESS";
 /// Set only by [`in_own_process`], on the children it spawns. A process that has it and cannot
 /// prove it is the child fails instead of spawning again, so the chain stops at depth 1.
-const OWN_PROCESS_DEPTH: &str = "SOLIDCRAFT_TEST_OWN_PROCESS_DEPTH";
+const OWN_PROCESS_DEPTH: &str = "GENSOLID_TEST_OWN_PROCESS_DEPTH";
 /// The child's line on stdout when its measurement has started ([`OwnProcess::measuring`]).
 const MEASURING: &str = "own process: measuring";
 
@@ -1010,8 +1010,8 @@ impl OwnProcess {
     }
 }
 
-/// The spawned child: `SOLIDCRAFT_TEST_OWN_PROCESS` is 32 lowercase hex digits and
-/// `solidcraft-own-process-{nonce}` in the temp dir holds `{parent pid}\n{test}`, with that pid
+/// The spawned child: `GENSOLID_TEST_OWN_PROCESS` is 32 lowercase hex digits and
+/// `gensolid-own-process-{nonce}` in the temp dir holds `{parent pid}\n{test}`, with that pid
 /// this process's parent. A leaked `1`, an empty value, the test name, uppercase hex, or a nonce
 /// whose proof a dead parent left behind is not a child.
 fn is_own_process_child(test: &str) -> bool {
@@ -1046,7 +1046,7 @@ fn parent_pid() -> Option<u32> {
 }
 
 fn own_process_proof_path(nonce: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("solidcraft-own-process-{nonce}"))
+    std::env::temp_dir().join(format!("gensolid-own-process-{nonce}"))
 }
 
 /// 32 lowercase hex digits. `/dev/urandom` when it can be read; otherwise the pid, the time and
@@ -1592,7 +1592,7 @@ fn press_pull_on_the_enclosure_lid_is_prompt() {
     let script: Value =
         serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/package-inputs/examples/acceptance/sensor_enclosure.json"))).unwrap();
     s.run_script(&script).unwrap();
-    let total = |s: &Session| -> f64 { s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum() };
+    let total = |s: &Session| -> f64 { s.model.state().bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).sum() };
     let before = total(&s);
     let start = cpu_and_peak_memory();
     own.measuring();
@@ -1618,7 +1618,7 @@ fn lip_swept_flush_round_a_corner_joins() {
     assert_eq!(b.body.shell_count(), 1);
     let block = (50.0 * 40.0 - (4.0 - std::f64::consts::PI) * 4.5 * 4.5) * 10.0;
     let lip = 41.0 + 31.0 + 41.0 + 2.0 * std::f64::consts::PI * (4.5 * 4.5 - 3.5 * 3.5) / 4.0;
-    let volume = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume;
+    let volume = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume;
     assert!((volume - block - lip).abs() < 0.02, "{volume} expected {}", block + lip);
 }
 
@@ -1636,7 +1636,7 @@ fn cut_of_a_whole_face_beside_round_corners_after_a_chamfer() {
     let block = (40.0 * 40.0 - (4.0 - pi) * 8.0 * 8.0) * 15.0;
     // The chamfer's 2 × 2 triangle swept along the loop (Pappus: its centroid is 2/3 mm in).
     let chamfer = 2.0 * (4.0 * 24.0 + 2.0 * pi * (8.0 - 2.0 / 3.0));
-    let mesh = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap();
+    let mesh = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap();
     let volume = mesh.measure().volume;
     assert!((volume - (block - chamfer)).abs() < 0.05, "{volume} expected {}", block - chamfer);
     let top = mesh.bounds().max.z;
@@ -1650,7 +1650,7 @@ fn cut_of_a_whole_face_beside_round_corners_after_a_chamfer() {
 /// the body fell back to the reference mesher, which drew a sheet across the down tube.
 #[test]
 fn joined_loft_frames_plan_their_display_at_every_quality() {
-    use solidcraft_doc::display_quality::{DisplayQuality, MAX_REFINE};
+    use gensolid_doc::display_quality::{DisplayQuality, MAX_REFINE};
     for (script, name) in [
         (include_str!("../../../../examples/regressions/loft_join_bracket_hull_triangle.json"), "DT2"),
         (include_str!("../../../../examples/regressions/front_triangle_hull_triangle.json"), "FrontTriangle"),
@@ -1661,7 +1661,7 @@ fn joined_loft_frames_plan_their_display_at_every_quality() {
         for q in DisplayQuality::ALL {
             for k in 0..=MAX_REFINE {
                 let plan =
-                    body.mesh_plan(&solidcraft_kernel::MeshTolerance { chord: q.refined_chord(body.size(), k), angle: Some(q.refined_angle(k)) });
+                    body.mesh_plan(&gensolid_kernel::MeshTolerance { chord: q.refined_chord(body.size(), k), angle: Some(q.refined_angle(k)) });
                 assert!(plan.is_ok(), "{name} at {} + {k}: {:?}", q.id(), plan.err());
             }
         }
@@ -1682,7 +1682,7 @@ fn oblique_cuts_through_a_chamfered_ring_are_exact() {
     // The ring after the move and after each cut, and what each cut took away (the ring before it
     // less the ring after it: a small body that measures to its own accuracy, where the difference
     // of the whole ring's volumes is lost in the integration's 1e-6 of 1149 mm³).
-    let mut rings: Vec<solidcraft_kernel::Body> = Vec::new();
+    let mut rings: Vec<gensolid_kernel::Body> = Vec::new();
     for step in steps {
         let reply = s.execute(step["command"].as_str().unwrap(), &step["params"]).unwrap();
         if step["command"] == "solid.extrude" {
@@ -1693,10 +1693,10 @@ fn oblique_cuts_through_a_chamfered_ring_are_exact() {
         }
     }
     let taken = |k: usize| -> f64 {
-        let piece = solidcraft_kernel::boolean(&rings[k], &rings[k + 1], solidcraft_kernel::BoolOp::Cut).unwrap().unwrap();
-        solidcraft_kernel::measure(&piece).unwrap().volume
+        let piece = gensolid_kernel::boolean(&rings[k], &rings[k + 1], gensolid_kernel::BoolOp::Cut).unwrap().unwrap();
+        gensolid_kernel::measure(&piece).unwrap().volume
     };
-    let volumes: Vec<f64> = rings.iter().map(|b| b.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume).collect();
+    let volumes: Vec<f64> = rings.iter().map(|b| b.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume).collect();
     // Pappus: the profile's moment about the axis turned through 240°.
     let profile = [(16.6, 0.0), (17.5, 0.0), (18.5, 1.0), (18.5, 7.0), (17.5, 8.0), (16.6, 8.0), (16.4, 7.8), (16.4, 0.2)];
     let moment: f64 = (0..profile.len())
@@ -1721,8 +1721,8 @@ fn oblique_cuts_through_a_chamfered_ring_are_exact() {
     // and nothing adds any (triangles fanning across a chamfer from the notch's hole or from the
     // cuts' trims, folded over each other, added a few mm² each).
     let (coarse, fine) = (
-        body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.05)).unwrap().measure().area,
-        body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().area,
+        body.mesh(&gensolid_kernel::MeshTolerance::chord(0.05)).unwrap().measure().area,
+        body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().area,
     );
     assert!(coarse < fine && coarse > fine - 2.0, "area meshed at 0.05: {coarse} vs {fine}");
     println!(
@@ -1747,8 +1747,8 @@ fn notch_into_a_ring_chamfer_is_cut_exactly() {
     }
     // What the cut took: the ring before it less the ring after it, measured as a body of its own
     // (the difference of the two rings' volumes is lost in the integration's 1e-6 of 1149 mm³).
-    let piece = solidcraft_kernel::boolean(&before, &s.model.state().body("R").unwrap().body, solidcraft_kernel::BoolOp::Cut).unwrap().unwrap();
-    let (got, want) = (solidcraft_kernel::measure(&piece).unwrap().volume, ring_notch());
+    let piece = gensolid_kernel::boolean(&before, &s.model.state().body("R").unwrap().body, gensolid_kernel::BoolOp::Cut).unwrap().unwrap();
+    let (got, want) = (gensolid_kernel::measure(&piece).unwrap().volume, ring_notch());
     assert!((got - want).abs() < 1e-5 * want, "{got} vs {want}");
 }
 
@@ -1826,7 +1826,7 @@ fn box_intersect_splits_the_end_off_a_raked_wedge_after_its_end_rounds() {
         let mut s = raked_wedge(lean);
         let whole = volume(&s, "Wedge");
         for (i, x0) in [55.0, 55.02].into_iter().enumerate() {
-            let mut piece = |op: &str| -> (f64, solidcraft_geom::Aabb3) {
+            let mut piece = |op: &str| -> (f64, gensolid_geom::Aabb3) {
                 let copy = s.execute("solid.move", &json!({"bodies": ["Wedge"], "translate": [0, 0, 0], "copy": true})).unwrap();
                 let copy = copy["created_bodies"][0].as_str().unwrap().to_string();
                 let cap = format!("Cap{i}{op}");
@@ -1839,7 +1839,7 @@ fn box_intersect_splits_the_end_off_a_raked_wedge_after_its_end_rounds() {
                 let state = s.model.state();
                 let body = &state.body(&target).unwrap().body;
                 assert!(body.validity().is_empty(), "lean {lean}, x >= {x0}, {op}: {:?}", body.validity());
-                (solidcraft_kernel::measure(body).unwrap().volume, body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds())
+                (gensolid_kernel::measure(body).unwrap().volume, body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds())
             };
             let (slice, at) = piece("intersect");
             let (rest, _) = piece("cut");
@@ -1893,7 +1893,7 @@ fn closed_sweep_redefines_to_a_half_turn_torus_cut() {
     assert_eq!(s.model.state().bodies.len(), 1);
     let body = &s.model.state().bodies[0].body;
     assert!(body.validity().is_empty(), "{:?}", body.validity());
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.02)).unwrap();
+    let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord(0.02)).unwrap();
     let expected = (std::f64::consts::PI * 64.0 - 64.0) * std::f64::consts::TAU * 30.0;
     assert!((mesh.measure().volume - expected).abs() < expected * 0.015);
     for (point, material) in [(cad_values::Vec3::new(30.0, 0.0, 0.0), false), (cad_values::Vec3::new(30.0, 0.0, 7.0), true)] {
@@ -2026,7 +2026,7 @@ fn faces_in_different_planes_extrude_each_from_the_picked_body() {
     s.execute("solid.box", &json!({"length":40,"width":25,"height":3,"body_name":"Block"})).unwrap();
     let before = s.undo.len();
     s.execute("solid.extrude", &json!({"faces":[[20,12,3],[20,0,1.5]],"face_body":"Block","distance":10,"operation":"join"})).unwrap();
-    let volume = solidcraft_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
+    let volume = gensolid_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
     // 3000 + 10000 (above the top) + 1200 (out of the y = 0 side, 3 mm high).
     assert!((volume - 14_200.0).abs() < 1e-5, "{volume}");
     assert_eq!(s.undo.len(), before + 1);
@@ -2059,7 +2059,7 @@ fn imported_rotated_face_extrusions_preserve_other_operations_and_bodies() {
     source.execute("solid.extrude", &json!({"distance":4,"operation":"join"})).unwrap();
     // An original public-safe STEP example, with rotated full-face seams and a
     // curved target. No vendor/user design is part of this regression.
-    let path = std::env::temp_dir().join(format!("solidcraft-face-extrusion-{}.step", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gensolid-face-extrusion-{}.step", std::process::id()));
     source.execute("file.export", &json!({"path":path.to_string_lossy()})).unwrap();
     let mut imported = crate::session();
     imported.execute("doc.open", &json!({"path":path.to_string_lossy()})).unwrap();
@@ -2089,8 +2089,8 @@ fn imported_rotated_face_extrusions_preserve_other_operations_and_bodies() {
             // Fixed fine chord tolerance: cap subdivision can change the default
             // adaptive mesh's cylinder faceting without changing its analytic surface.
             let (a, b) = (
-                body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume,
-                reference.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume,
+                body.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume,
+                reference.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume,
             );
             assert!((a - b).abs() < b.max(1.) * 1e-6, "{operation}: {} {a} vs {b}", body.name);
             assert!(body.body.validity().is_empty(), "{operation}: {}", body.name);
@@ -2107,8 +2107,8 @@ fn imported_rotated_face_extrusions_preserve_other_operations_and_bodies() {
             assert_eq!(unchanged.face_count(), other.face_count());
             assert_eq!(unchanged.color(), other.color());
             assert_eq!(
-                unchanged.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap().positions,
-                other.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap().positions,
+                unchanged.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap().positions,
+                other.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap().positions,
                 "unaffected imported body"
             );
         }
@@ -2246,7 +2246,7 @@ fn combine_of_a_piece_a_cut_used_to_split_off_takes_the_body_it_is_part_of() {
 
     let mut s = posts_cut();
     s.execute("solid.combine", &json!({"target": "Case", "tools": ["Posts", "Posts (1)"], "operation": "join"})).unwrap();
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let join = reopened.model.results.last().unwrap();
     assert_eq!((join.error.as_deref(), join.warning.as_deref()), (None, piece));
     assert_eq!(reopened.model.state().bodies.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["Case"]);
@@ -2356,7 +2356,7 @@ fn cut_up_to_the_plate_top_face_opens_the_hole() {
     let mut script: Value = serde_json::from_str(include_str!("../../../../examples/regressions/cut_up_to_face_leaves_skin.json")).unwrap();
     let s = replay_value(&script);
     let failed =
-        |r: &solidcraft_doc::FeatureResult| r.error.as_deref().and_then(solidcraft_doc::reselect_parts).map(|(feature, _)| feature.to_string());
+        |r: &gensolid_doc::FeatureResult| r.error.as_deref().and_then(gensolid_doc::reselect_parts).map(|(feature, _)| feature.to_string());
     assert!(s.model.results.iter().all(|r| r.error.is_none() || failed(r).as_deref() == Some("Extrude13")), "{:?}", s.model.results);
     assert!(s.model.results.iter().any(|r| failed(r).as_deref() == Some("Extrude13")));
     let state = s.model.state();
@@ -2374,7 +2374,7 @@ fn cut_up_to_the_plate_top_face_opens_the_hole() {
     script["commands"].as_array_mut().unwrap().pop();
     let before = replay_value(&script);
     let fine =
-        |s: &Session| s.model.state().body("Body7").unwrap().body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume;
+        |s: &Session| s.model.state().body("Body7").unwrap().body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume;
     let (removed, want) = (fine(&before) - fine(&s), std::f64::consts::PI * 3.04 * 3.04 * 1.2);
     assert!((removed - want).abs() < 0.01, "removed {removed} mm³, want {want}");
 }
@@ -2415,7 +2415,7 @@ fn cut_beside_a_sealed_void_keeps_the_body() {
         assert_eq!(body.shell_count(), if operation == "cut" { 2 } else { 1 });
         assert!(body.validity().is_empty(), "{:?}", body.validity());
         // The revolved side's mesh stays 0.3 mm³ under its cylinder at any finer tolerance.
-        body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume
+        body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure().volume
     };
     // A box over the bottom edge: the segment beyond x = 15, 5 high.
     let edge_box = [("solid.box", json!({"length": 15, "width": 60, "height": 10, "corner": [15, -30, -5], "operation": "new", "body_name": "K"}))];
@@ -2458,7 +2458,7 @@ fn joined_loft_frames_reference_mesh_covers_each_face_once() {
         let s = replay(script);
         let state = s.model.state();
         let body = &state.body(name).unwrap().body;
-        let per_face = |m: &solidcraft_geom::Mesh| {
+        let per_face = |m: &gensolid_geom::Mesh| {
             let mut a = vec![0.0; body.face_count()];
             for (t, f) in m.triangles.iter().zip(&m.tri_face) {
                 let [p0, p1, p2] = t.map(|i| m.positions[i as usize]);
@@ -2467,8 +2467,8 @@ fn joined_loft_frames_reference_mesh_covers_each_face_once() {
             a
         };
         let size = body.size();
-        let mesh = per_face(&body.mesh(&solidcraft_kernel::MeshTolerance { chord: size * 3e-4, angle: Some(12f64.to_radians()) }).unwrap());
-        let fine = per_face(&body.mesh(&solidcraft_kernel::MeshTolerance { chord: size * 3e-5, angle: Some(3f64.to_radians()) }).unwrap());
+        let mesh = per_face(&body.mesh(&gensolid_kernel::MeshTolerance { chord: size * 3e-4, angle: Some(12f64.to_radians()) }).unwrap());
+        let fine = per_face(&body.mesh(&gensolid_kernel::MeshTolerance { chord: size * 3e-5, angle: Some(3f64.to_radians()) }).unwrap());
         for (fi, (m, f)) in mesh.iter().zip(&fine).enumerate() {
             assert!((m - f).abs() <= 0.01 * f.max(1.0), "{name} face {fi}: mesh {m:.0} mm², finer mesh {f:.0} mm²");
         }
@@ -2680,13 +2680,13 @@ fn empty_intersection_in_a_saved_design_fails_and_keeps_the_target() -> crate::R
     let result = s.execute("solid.extrude", &json!({"distance":10,"operation":"intersect","targets":["Tall","Base"]}))?;
     let id = result["feature"].as_u64().ok_or_else(|| crate::EngineError::Other("missing feature id".into()))?;
     assert!((volume(&s, "Base") - 500.0).abs() < 1e-6);
-    let mut doc = solidcraft_doc::Document::from_json(&s.doc.to_json())?;
+    let mut doc = gensolid_doc::Document::from_json(&s.doc.to_json())?;
     if let Some(f) = doc.feature_mut(id)
-        && let solidcraft_doc::FeatureKind::Extrude { extent, .. } = &mut f.kind
+        && let gensolid_doc::FeatureKind::Extrude { extent, .. } = &mut f.kind
     {
         extent.start_offset = Some("20 mm".into());
     }
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json())?);
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json())?);
     assert!(reopened.model.result(id).and_then(|r| r.error.as_ref()).is_some_and(|e| e.contains("the intersection is empty")));
     assert_eq!(reopened.model.state().bodies.len(), 2);
     assert!((volume(&reopened, "Tall") - 4000.0).abs() < 1e-6);
@@ -2749,7 +2749,7 @@ fn spherical_shell_cuts_and_joins_a_block_crossing_its_hollow() {
         run("solid.revolve", json!({"sketch": "Ring", "profiles": [{"point": [0, 30]}], "axis": "l1", "operation": operation, "targets": ["Block"]}));
         // A cut through both spheres leaves two pieces, one each side of the shell.
         let state = s.model.state();
-        let got: f64 = state.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum();
+        let got: f64 = state.bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).sum();
         println!("#451 {operation} of the block from x = {x0} to {}: {got:.6} mm³ in {} bodies, expected {want:.6}", x0 + length, state.bodies.len());
         assert!((got - want).abs() < 1e-4 * want, "{operation} from x = {x0} to {}: {got} vs {want}", x0 + length);
         assert!(state.bodies.iter().all(|b| b.body.validity().is_empty()));
@@ -3043,7 +3043,7 @@ fn fuzz_seed_73_boolean_join_builds() {
     assert_eq!(state.bodies.len(), 1, "the join must leave one body: {:?}", state.bodies.iter().map(|b| &b.name).collect::<Vec<_>>());
     let b = &state.bodies[0];
     assert!(b.body.validity().is_empty(), "the joined body must be sound: {:?}", b.body.validity());
-    let m = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
+    let m = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
     assert!(m.volume > 0.0, "the union must be a real solid: {}", m.volume);
     println!("#10 seed 73: joined body volume {volume:.2} mm³", volume = m.volume);
 }
@@ -3060,7 +3060,7 @@ fn fuzz_seed_185_pattern_builds() {
     assert_eq!(state.bodies.len(), 1, "the pattern must leave one body: {:?}", state.bodies.iter().map(|b| &b.name).collect::<Vec<_>>());
     let b = &state.bodies[0];
     assert!(b.body.validity().is_empty(), "the pattern result must be sound: {:?}", b.body.validity());
-    let m = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
+    let m = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
     assert!(m.volume > 0.0, "the pattern result must be a real solid: {}", m.volume);
     println!("#10 seed 185: pattern result volume {volume:.2} mm³", volume = m.volume);
 }
@@ -3092,8 +3092,8 @@ fn fuzz_seed_141_sphere_cut_curve_goes_round_once() {
     assert!(lap.length > 50.0 && lap.length < rim, "the closed edge must go round once: {} long", lap.length);
     let exact = b.body.edge_exact(lap.index).expect("the closed edge has a curve");
     // the parameter range of the curve the edge's interval is in, and its point count
-    fn range(c: &solidcraft_kernel::api::record::brep::Curve) -> Option<(f64, f64, usize)> {
-        use solidcraft_kernel::api::record::brep::Curve;
+    fn range(c: &gensolid_kernel::api::record::brep::Curve) -> Option<(f64, f64, usize)> {
+        use gensolid_kernel::api::record::brep::Curve;
         match c {
             Curve::Spline { knots, points } => Some((*knots.first()?, *knots.last()?, points.len())),
             Curve::RationalSpline { knots, homogeneous } => Some((*knots.first()?, *knots.last()?, homogeneous.len())),
@@ -3123,7 +3123,7 @@ fn fuzz_seed_178_fillet_builds() {
     assert_eq!(state.bodies.len(), 1, "the fillet must leave one body: {:?}", state.bodies.iter().map(|b| &b.name).collect::<Vec<_>>());
     let b = &state.bodies[0];
     assert!(b.body.validity().is_empty(), "the filleted body must be sound: {:?}", b.body.validity());
-    let m = b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
+    let m = b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-5)).unwrap().measure();
     assert!(m.volume > 0.0, "the fillet result must be a real solid: {}", m.volume);
     println!("#10 seed 178: filleted body volume {volume:.2} mm³", volume = m.volume);
 }
@@ -3215,7 +3215,7 @@ fn a_slanted_cut_across_a_loft_between_unevenly_spaced_fit_point_splines_is_made
         // The loft alone, then with the Extrude cutting or keeping what lies above the plane.
         let built = |operation: Option<&str>| -> Session {
             let mut s = crate::session();
-            s.set_validation(solidcraft_kernel::Validation::EachStep);
+            s.set_validation(gensolid_kernel::Validation::EachStep);
             for (command, params) in [
                 ("sketch.create", json!({"plane": "XY", "name": "Low"})),
                 ("sketch.spline.fit_point", json!({"points": low.clone()})),
@@ -3388,7 +3388,7 @@ fn a_body_with_round_pieces_swept_under_a_degree_takes_a_later_round() {
     let mut s = replay(include_str!("../../../../examples/regressions/round_pieces_swept_under_a_degree.json"));
     assert!(s.model.results.iter().all(|r| r.error.is_none()), "{:?}", s.model.results);
     let counts = |s: &Session| {
-        let m = solidcraft_kernel::measure(&s.model.state().body("Body1").unwrap().body).unwrap();
+        let m = gensolid_kernel::measure(&s.model.state().body("Body1").unwrap().body).unwrap();
         (m.merged.faces, m.merged.edges, m.merged.vertices)
     };
     assert_eq!(counts(&s), (17, 39, 24));
@@ -3468,10 +3468,10 @@ fn outer_top_fillet_after_the_inner_round_builds_one_closed_body() {
 /// large ones, 193): the sections the loft was reported on, whatever node count Offset picks now.
 fn offset_arch(name: &str, x: f64, arch: Value, inside: Value, divisions: usize) -> [(&'static str, Value); 6] {
     use cad_values::Vec2;
-    let mut sketch = solidcraft_sketch::Sketch::new();
+    let mut sketch = gensolid_sketch::Sketch::new();
     let points: Vec<usize> =
         arch.as_array().unwrap().iter().map(|p| sketch.add_point(Vec2::new(p[0].as_f64().unwrap(), p[1].as_f64().unwrap()), None).unwrap()).collect();
-    let spline = solidcraft_sketch::CurveKind::Spline { pts: points, control: false, degree: 3, periodic: false, nurbs: None, handles: Vec::new() };
+    let spline = gensolid_sketch::CurveKind::Spline { pts: points, control: false, degree: 3, periodic: false, nurbs: None, handles: Vec::new() };
     let source = sketch.add_curve(spline, None).unwrap();
     let pieces = sketch.exact_segs(source).unwrap();
     let inside = Vec2::new(inside[0].as_f64().unwrap(), inside[1].as_f64().unwrap());
@@ -3547,7 +3547,7 @@ fn a_loft_of_arches_offset_to_97_and_193_points_runs_foot_to_foot_and_cuts_its_l
             }
             s
         };
-        let measure = |b: &solidcraft_kernel::Body, what: &str| solidcraft_kernel::measure(b).unwrap_or_else(|e| panic!("{case} {what}: {e}"));
+        let measure = |b: &gensolid_kernel::Body, what: &str| gensolid_kernel::measure(b).unwrap_or_else(|e| panic!("{case} {what}: {e}"));
         // The bodies the tool leaves with `op`: each one's validity and measure.
         let after = |op: &str| {
             let mut s = lofted();
@@ -3812,7 +3812,7 @@ fn a_boss_a_hair_inside_a_spline_outlines_rim_joins() {
             assert_eq!(state.bodies.len(), 1, "{case}");
             let b = state.body("Base").unwrap_or_else(|| panic!("{case}: no Base"));
             assert!(b.body.validity().is_empty(), "{case}: {:?}", b.body.validity());
-            solidcraft_kernel::check_kept(&b.body).unwrap_or_else(|e| panic!("{case}: {e}"));
+            gensolid_kernel::check_kept(&b.body).unwrap_or_else(|e| panic!("{case}: {e}"));
             let want = base + std::f64::consts::PI * radius * radius * 2.0 * radius;
             let got = volume(&s, "Base");
             assert!((got - want).abs() < 1e-6 * want, "{case}: {got} vs {want} mm³");
@@ -3882,7 +3882,7 @@ fn a_hole_in_a_notched_cross_cut_large_half_torus_is_cut() {
     assert_eq!(bodies.len(), 1);
     let body = &bodies[0].body;
     assert!(body.validity().is_empty() && body.shell_count() == 1, "{:?}, {} shells", body.validity(), body.shell_count());
-    use solidcraft_kernel::PointClass::{Inside, Outside};
+    use gensolid_kernel::PointClass::{Inside, Outside};
     let class = |x: f64, y: f64, z: f64| body.classify_point(cad_values::Vec3::new(x, y, z)).unwrap();
     for y in [-0.15, 0.0, 0.15] {
         assert_eq!(class(499.6, y, 0.1), Outside, "the hole at y {y} is cut");
@@ -3973,7 +3973,7 @@ fn a_notch_through_a_thin_round_on_a_large_half_torus_is_cut() {
     assert_eq!(bodies.len(), 1);
     let body = &bodies[0].body;
     assert!(body.validity().is_empty() && body.shell_count() == 1, "{:?}, {} shells", body.validity(), body.shell_count());
-    use solidcraft_kernel::PointClass::{Inside, Outside};
+    use gensolid_kernel::PointClass::{Inside, Outside};
     let class = |x: f64, y: f64, z: f64| body.classify_point(cad_values::Vec3::new(x, y, z)).unwrap();
     assert_eq!(class(0.0, 500.46, 0.05), Outside, "the notch");
     assert_eq!(class(0.0, 500.38, 0.05), Inside, "beside the notch");
@@ -4017,7 +4017,7 @@ fn a_box_filling_a_trough_that_touches_the_bottom_joins() {
 /// and the join and the intersection add up to the cradle and the box. The cut leaves the cradle
 /// apart at y 20 and 70 (two pieces); the intersection fills the box's box. Volumes are SMLib's,
 /// integrated on the exact faces to within 2e-7 of a primitive's closed form
-/// (`solidcraft_smlib::MEASURE_ACCURACY`), the bound below.
+/// (`gensolid_smlib::MEASURE_ACCURACY`), the bound below.
 #[test]
 fn a_box_filling_a_trough_that_touches_the_bottom_cuts_and_intersects() {
     const MEASURED: f64 = 2e-7;
@@ -4040,7 +4040,7 @@ fn a_box_filling_a_trough_that_touches_the_bottom_cuts_and_intersects() {
             .iter()
             .map(|b| {
                 assert!(b.body.validity().is_empty(), "{operation} {}: {:?}", b.name, b.body.validity());
-                solidcraft_kernel::measure(&b.body).unwrap()
+                gensolid_kernel::measure(&b.body).unwrap()
             })
             .collect();
         s.execute("timeline.roll_to", &json!({"feature": "Extrude3"})).unwrap();
@@ -4094,7 +4094,7 @@ fn a_box_filling_a_trough_that_touches_the_bottom_combines_with_the_cradle_as_to
         let mut total = 0.0;
         for b in &state.bodies {
             assert!(b.body.validity().is_empty(), "{operation} {}: {:?}", b.name, b.body.validity());
-            total += solidcraft_kernel::measure(&b.body).unwrap().volume;
+            total += gensolid_kernel::measure(&b.body).unwrap().volume;
         }
         let want = match operation {
             "join" => cradle + 50.0 * segment,
@@ -4171,7 +4171,7 @@ fn own_process_leaked_env_does_not_hang_or_drop_isolation() {
     let spawn = |value: &str, stdin: std::process::Stdio| {
         std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", probe, "--nocapture", "--test-threads=1"])
-            .env("SOLIDCRAFT_TEST_OWN_PROCESS", value)
+            .env("GENSOLID_TEST_OWN_PROCESS", value)
             .stdin(stdin)
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -4182,13 +4182,13 @@ fn own_process_leaked_env_does_not_hang_or_drop_isolation() {
     let leaked = "1";
     let mut hung = spawn(leaked, std::process::Stdio::piped());
     let (status, stdout, stderr) = wait_child_output(&mut hung, std::time::Duration::from_secs(45));
-    assert!(status.is_some(), "leaked SOLIDCRAFT_TEST_OWN_PROCESS={leaked:?} hung on an open stdin\nstdout:\n{stdout}\nstderr:\n{stderr}");
+    assert!(status.is_some(), "leaked GENSOLID_TEST_OWN_PROCESS={leaked:?} hung on an open stdin\nstdout:\n{stdout}\nstderr:\n{stderr}");
     for value in [leaked, "", probe, "zzzz"] {
         let mut child = spawn(value, std::process::Stdio::null());
         let (status, stdout, stderr) = wait_child_output(&mut child, std::time::Duration::from_secs(45));
         assert!(
             status.is_some_and(|s| s.success()) && stdout.contains("probe-parent"),
-            "leaked SOLIDCRAFT_TEST_OWN_PROCESS={value:?} status {status:?}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+            "leaked GENSOLID_TEST_OWN_PROCESS={value:?} status {status:?}\nstdout:\n{stdout}\nstderr:\n{stderr}"
         );
     }
 }
@@ -4228,10 +4228,10 @@ fn own_process_ignored_child_runs() {
 #[test]
 fn own_process_neighbour_clears_a_high_water_gap() {
     let name = "unit::boolean_regression_tests::own_process_neighbour_clears_a_high_water_gap";
-    if std::env::var_os("SOLIDCRAFT_GAP_INNER").is_none() {
+    if std::env::var_os("GENSOLID_GAP_INNER").is_none() {
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name, "--nocapture", "--test-threads=1"])
-            .env("SOLIDCRAFT_GAP_INNER", "1")
+            .env("GENSOLID_GAP_INNER", "1")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -4288,7 +4288,7 @@ const PROBE: &str = "unit::boolean_regression_tests::own_process_probe_is_isolat
 #[test]
 fn own_process_helper_drains_large_and_non_utf8_output() {
     let name = "unit::boolean_regression_tests::own_process_helper_drains_large_and_non_utf8_output";
-    if std::env::var_os("SOLIDCRAFT_LARGE_PIPE_PROBE").is_some() {
+    if std::env::var_os("GENSOLID_LARGE_PIPE_PROBE").is_some() {
         use std::io::Write;
         let payload = vec![b'a'; 256 * 1024];
         let mut out = std::io::stdout().lock();
@@ -4303,7 +4303,7 @@ fn own_process_helper_drains_large_and_non_utf8_output() {
     }
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "--nocapture", "--test-threads=1", "--", name])
-        .env("SOLIDCRAFT_LARGE_PIPE_PROBE", "1")
+        .env("GENSOLID_LARGE_PIPE_PROBE", "1")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -4347,7 +4347,7 @@ fn own_process_proc_readings_refuse_an_overflowing_number() {
 
 /// A fresh temp dir for one own-process regression run.
 fn own_process_scratch(label: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-own-process-test-{label}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-own-process-test-{label}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -4360,7 +4360,7 @@ fn own_process_stale_proof_with_a_leaked_nonce_is_not_a_child() {
     let dir = own_process_scratch("stale");
     let nonce = "0123456789abcdef0123456789abcdef";
     for body in [PROBE.to_string(), format!("2147483646\n{PROBE}")] {
-        std::fs::write(dir.join(format!("solidcraft-own-process-{nonce}")), &body).unwrap();
+        std::fs::write(dir.join(format!("gensolid-own-process-{nonce}")), &body).unwrap();
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", PROBE, "--nocapture", "--test-threads=1"])
             .env("TMPDIR", &dir)
@@ -4450,10 +4450,10 @@ fn own_process_child_with_an_unreadable_proof_fails_and_does_not_respawn() {
 #[test]
 fn own_process_second_neighbour_does_not_grow() {
     let name = "unit::boolean_regression_tests::own_process_second_neighbour_does_not_grow";
-    if std::env::var_os("SOLIDCRAFT_NEIGHBOUR_INNER").is_none() {
+    if std::env::var_os("GENSOLID_NEIGHBOUR_INNER").is_none() {
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name, "--nocapture", "--test-threads=1"])
-            .env("SOLIDCRAFT_NEIGHBOUR_INNER", "1")
+            .env("GENSOLID_NEIGHBOUR_INNER", "1")
             .env_remove(OWN_PROCESS)
             .env_remove(OWN_PROCESS_DEPTH)
             .stdin(std::process::Stdio::null())
@@ -4615,7 +4615,7 @@ fn a_tiny_rib_root_round_leaves_a_valid_tube_the_ring_joins() {
     assert_eq!(names, ["Tube"], "bodies {names:?}");
     let body = &state.body("Tube").unwrap().body;
     assert!(body.validity().is_empty(), "{:?}", body.validity());
-    let measured = solidcraft_kernel::measure(body).unwrap();
+    let measured = gensolid_kernel::measure(body).unwrap();
     assert_eq!(measured.measured_by, "smlib");
     let want = ribbed_tube_and_ring_volume(z, tr);
     let got = measured.volume;
@@ -4705,7 +4705,7 @@ fn check_joined_tube(s: &Session, z: f64, tr: f64, fillet: bool) {
     assert_eq!(names, ["Tube"], "Z={z} TR={tr} fillet={fillet}: bodies {names:?}");
     let body = &state.body("Tube").unwrap().body;
     assert!(body.validity().is_empty(), "Z={z} TR={tr} fillet={fillet}: {:?}", body.validity());
-    let measured = solidcraft_kernel::measure(body).unwrap();
+    let measured = gensolid_kernel::measure(body).unwrap();
     assert_eq!(measured.measured_by, "smlib");
     let want = ribbed_tube_and_ring_volume(z, tr);
     let got = measured.volume;
@@ -4796,7 +4796,7 @@ fn ribbed_tube_and_ring_volume(z: f64, tr: f64) -> f64 {
 /// the copied tool when keep_tools is false.
 #[test]
 fn join_thickened_twisted_loft_and_rotated_copy() {
-    let doc = solidcraft_doc::Document::from_json(r#"{"features":[{"id":1,"name":"Sketch1","plane":{"name":"XY","type":"origin"},"sketch":{"constraints":[{"id":"k1","l":0,"p":0,"type":"midpoint"}],"counters":{"k":1,"l":1},"curves":[{"a":1,"b":2,"construction":false,"id":"l1","type":"line"}],"points":[{"fixed":true,"id":"origin","pos":[0.0,0.0]},{"fixed":false,"id":"l1.start","pos":[25.0,0.0]},{"fixed":false,"id":"l1.end","pos":[-25.0,0.0]}]},"suppressed":false,"type":"sketch"},{"id":2,"name":"Plane1","param_names":["d1"],"plane":{"base":{"name":"XY","type":"origin"},"distance":"100","type":"offset"},"suppressed":false,"type":"construction_plane"},{"id":3,"name":"Sketch2","plane":{"feature":2,"type":"construction"},"sketch":{"constraints":[{"id":"k1","l":0,"p":0,"type":"midpoint"}],"counters":{"k":1,"l":1},"curves":[{"a":1,"b":2,"construction":false,"id":"l1","type":"line"}],"points":[{"fixed":true,"id":"origin","pos":[0.0,0.0]},{"fixed":false,"id":"l1.start","pos":[0.0,25.0]},{"fixed":false,"id":"l1.end","pos":[0.0,-25.0]}]},"suppressed":false,"type":"sketch"},{"body_names":["Body1"],"faced":true,"id":4,"name":"SurfaceLoft1","sections":[{"curves":["l1"],"sketch":1},{"curves":["l1"],"sketch":3}],"stays_surface":true,"suppressed":false,"type":"surface_loft"},{"bodies":["Body1"],"body_names":["Body2"],"id":5,"name":"Thicken1","operation":"new_body","param_names":["d2"],"suppressed":false,"symmetric":false,"thickness":"5","type":"thicken"},{"angle":"-90 deg","bodies":["Body2"],"body_names":["Body2 (2)"],"copy":true,"copy_frames":[[[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0]]],"id":6,"name":"Move1","origin":["0 mm","0 mm","50 mm"],"param_names":["d3","d4","d5","d6"],"rotate_axis":[0.0,0.0,1.0],"suppressed":false,"translate":["0 mm","0 mm","0 mm"],"type":"move"}],"format":"solidcraft/75","name":"Boolean_failure","next_component_color_index":0,"next_id":7,"params":[],"reserved_body_names":["Body1","Body2"],"units":"mm","visibility":{"hidden_bodies":["Body1"],"hidden_occurrences":[],"hidden_origin":[],"hidden_sketches":[],"shown_sketches":[]}}"#).unwrap();
+    let doc = gensolid_doc::Document::from_json(r#"{"features":[{"id":1,"name":"Sketch1","plane":{"name":"XY","type":"origin"},"sketch":{"constraints":[{"id":"k1","l":0,"p":0,"type":"midpoint"}],"counters":{"k":1,"l":1},"curves":[{"a":1,"b":2,"construction":false,"id":"l1","type":"line"}],"points":[{"fixed":true,"id":"origin","pos":[0.0,0.0]},{"fixed":false,"id":"l1.start","pos":[25.0,0.0]},{"fixed":false,"id":"l1.end","pos":[-25.0,0.0]}]},"suppressed":false,"type":"sketch"},{"id":2,"name":"Plane1","param_names":["d1"],"plane":{"base":{"name":"XY","type":"origin"},"distance":"100","type":"offset"},"suppressed":false,"type":"construction_plane"},{"id":3,"name":"Sketch2","plane":{"feature":2,"type":"construction"},"sketch":{"constraints":[{"id":"k1","l":0,"p":0,"type":"midpoint"}],"counters":{"k":1,"l":1},"curves":[{"a":1,"b":2,"construction":false,"id":"l1","type":"line"}],"points":[{"fixed":true,"id":"origin","pos":[0.0,0.0]},{"fixed":false,"id":"l1.start","pos":[0.0,25.0]},{"fixed":false,"id":"l1.end","pos":[0.0,-25.0]}]},"suppressed":false,"type":"sketch"},{"body_names":["Body1"],"faced":true,"id":4,"name":"SurfaceLoft1","sections":[{"curves":["l1"],"sketch":1},{"curves":["l1"],"sketch":3}],"stays_surface":true,"suppressed":false,"type":"surface_loft"},{"bodies":["Body1"],"body_names":["Body2"],"id":5,"name":"Thicken1","operation":"new_body","param_names":["d2"],"suppressed":false,"symmetric":false,"thickness":"5","type":"thicken"},{"angle":"-90 deg","bodies":["Body2"],"body_names":["Body2 (2)"],"copy":true,"copy_frames":[[[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0]]],"id":6,"name":"Move1","origin":["0 mm","0 mm","50 mm"],"param_names":["d3","d4","d5","d6"],"rotate_axis":[0.0,0.0,1.0],"suppressed":false,"translate":["0 mm","0 mm","0 mm"],"type":"move"}],"format":"gensolid/75","name":"Boolean_failure","next_component_color_index":0,"next_id":7,"params":[],"reserved_body_names":["Body1","Body2"],"units":"mm","visibility":{"hidden_bodies":["Body1"],"hidden_occurrences":[],"hidden_origin":[],"hidden_sketches":[],"shown_sketches":[]}}"#).unwrap();
     let mut s = crate::session_new(doc);
     assert!(s.model.results.iter().all(|r| r.error.is_none()), "{:?}", s.model.results);
     s.execute("solid.combine", &json!({"target": "Body2", "tools": ["Body2 (2)"], "operation": "join", "keep_tools": false})).unwrap();
@@ -4897,7 +4897,7 @@ fn joining_thin_plates_with_a_slightly_shifted_corner_builds() {
     // interiors do not overlap, so their volumes add. Use measure's documented
     // 1e-8 relative integration accuracy (kernel/src/measure.rs), not a fitted bound.
     let expected = 70.0 * 35.0 * 0.3 + (70.0 * 35.0 - d * (70.0 + 35.0) / 2.0) * 0.6;
-    let got = solidcraft_kernel::measure(body).unwrap().volume;
+    let got = gensolid_kernel::measure(body).unwrap().volume;
     assert!((got - expected).abs() <= 1e-8 * expected, "volume {got} vs {expected}");
 }
 
@@ -4950,7 +4950,7 @@ fn cutting_revolved_band_with_debossed_pocket_chamfer_meeting_rim() {
         assert!(validity.is_empty(), "chamfer={chamfer} {validity:?}");
         assert_eq!(band.shell_count(), 1, "chamfer={chamfer}");
 
-        let m = solidcraft_kernel::measure(band).unwrap();
+        let m = gensolid_kernel::measure(band).unwrap();
         assert!((11..=12).contains(&m.merged.faces), "chamfer={chamfer} unexpected face count: {:?}", m.merged);
         // Planar frustum of the chamfered 2 mm × 1 mm rounded slot (depth = chamfer = 0.2 mm):
         // ∫_0^0.2 (2*(0.6 + 2s) + π*(0.3 + s)²) ds = 0.32 + π*(0.5³ - 0.3³)/3 ≈ 0.4226 mm³,

@@ -3,7 +3,7 @@
 //! spline surfaces use Newton iterations seeded from a sample grid. Records' surfaces are unbounded:
 //! a cylinder, cone, sphere, torus or revolution gets its chart's bounds from its face.
 
-// Moved from SolidCraft's `crates/geom/src/hlr` as it was, so the move reads line for line against
+// Moved from GenSolid's `crates/geom/src/hlr` as it was, so the move reads line for line against
 // it: the pedantic restyling these would ask for waits for a change of its own. A comparison that
 // is not true takes the refusing branch, so a NaN is refused too.
 #![allow(

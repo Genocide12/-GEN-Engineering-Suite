@@ -4,8 +4,8 @@ use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::*;
-use solidcraft_math::prelude::*;
+use gensolid_kernel::*;
+use gensolid_math::prelude::*;
 
 use crate::lip::{raise_band, rim_band};
 
@@ -42,13 +42,13 @@ fn raise_band_on_a_rounded_rim() {
 /// joined under the floor adds its 20 × 10 × 1 to the band's area times its height.
 #[test]
 fn raise_band_outside_a_round_rim_keeps_its_wall_form_under_its_edges() {
-    use solidcraft_kernel::api::record::brep::{Curve2, Loop};
+    use gensolid_kernel::api::record::brep::{Curve2, Loop};
     for r in [20.0, 30.0, 35.0, 40.0, 45.0, 50.0] {
         let b = extrude(&Plane::XY, &[Region2 { outer: Loop2::circle(Vec2::ZERO, r), holes: vec![] }], 0.0, 20.0).unwrap().pop().unwrap();
         let sh = shell(&b, &[Vec3::new(0.0, 0.0, 20.0)], 4.0).unwrap();
         let v0 = measure(&sh).unwrap().volume;
         let lip = crate::lip::raise_band(&sh, Vec3::new(r - 2.0, 0.0, 20.0), 2.0, 4.0, true).unwrap();
-        let rec = solidcraft_kernel::native::brep_record(&lip).unwrap();
+        let rec = gensolid_kernel::native::brep_record(&lip).unwrap();
         for (fi, f) in rec.faces.iter().enumerate() {
             for l in &f.loops {
                 let Loop::Edges { edges } = l else { continue };

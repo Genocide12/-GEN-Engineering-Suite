@@ -5,25 +5,25 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use std::cell::RefCell;
 use std::rc::Rc;
-use texturecraft_ui_egui::file_dialogs::{Answer, Request};
-use texturecraft_ui_egui::unavailable::NOT_AVAILABLE;
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_ui_egui::file_dialogs::{Answer, Request};
+use gentexture_ui_egui::unavailable::NOT_AVAILABLE;
+use gentexture_ui_egui::{GenTextureApp, menus};
 
 use super::temp_dir::TempDir;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(128, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(128, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.state_mut().session.templates.dir = None;
     h.run_steps(4);
     h
 }
 
-fn open_more_save_options(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_more_save_options(h: &mut Harness<'_, GenTextureApp>) {
     h.get_by_label("File").click();
     h.run_steps(3);
     h.get_by_label("More Save Options").click();
@@ -65,7 +65,7 @@ fn save_as_template_asks_in_the_templates_folder_and_saves_without_a_message() {
 fn reset_ui_and_loading_a_layout_keep_the_remembered_template() {
     let mut h = app();
     h.state_mut().ui.last_template = "Unlit - Emissive".into();
-    h.state_mut().ui.adopt_layout(texturecraft_ui_egui::state::UiState::default());
+    h.state_mut().ui.adopt_layout(gentexture_ui_egui::state::UiState::default());
     assert_eq!(h.state().ui.last_template, "Unlit - Emissive");
 }
 
@@ -104,7 +104,7 @@ fn new_project_opens_on_the_template_of_the_last_project() {
     let mut h = app();
     h.state_mut().run("project.template.save", serde_json::json!({"name": "My starter"})).unwrap();
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(3);
     assert_eq!(h.state().ui.new_project.template, "PBR - Metallic Roughness", "nothing remembered yet: the default");
     h.state_mut().ui.new_project.template = "My starter".into();
@@ -116,7 +116,7 @@ fn new_project_opens_on_the_template_of_the_last_project() {
     assert!(!h.state().ui.windows.new_project, "the project was created");
     assert_eq!(h.state().ui.last_template, "My starter");
 
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(4);
     assert_eq!(h.state().ui.new_project.template, "My starter");
     assert!(h.query_by_value("My starter (your_assets)").is_some());

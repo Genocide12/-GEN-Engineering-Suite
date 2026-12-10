@@ -256,7 +256,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "a box against one 5 mm taller",
   "why_not": []

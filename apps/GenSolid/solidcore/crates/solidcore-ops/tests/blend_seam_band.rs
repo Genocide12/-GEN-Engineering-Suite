@@ -722,7 +722,7 @@ fn x_pin(y: f64) -> Body {
     boolean(joined, hole, BooleanOp::Subtract).unwrap().unwrap()
 }
 
-/// The X-pin's opening edges through the points SolidCraft picks them at, (11, `y`, +-z) on the
+/// The X-pin's opening edges through the points GenSolid picks them at, (11, `y`, +-z) on the
 /// pin; each is asserted the whole closed opening.
 fn openings(b: &Body, y: f64, top: bool, bottom: bool) -> Vec<usize> {
     let z = (6.25 - y * y).sqrt();
@@ -953,7 +953,7 @@ fn the_narrowest_wedge_of_the_crossing_curve_is_off_its_middle() {
     );
 }
 
-/// The stock of solidcraft#26811: a cylinder r 100, 100 tall, its seam at `seam` degrees from
+/// The stock of gensolid#26811: a cylinder r 100, 100 tall, its seam at `seam` degrees from
 /// +X, with everything past the plane y + 0.4 z = 60 cut off. The slanted flat meets the
 /// cylinder along two edges, mirror images in the plane x = 0, through (+-91.652, 40, 50);
 /// its lower corners are (+-80, 60, 0), at 36.87 and 143.13 degrees.
@@ -968,7 +968,7 @@ fn slanted_flat(seam: f64) -> Body {
     boolean(stock, tool, BooleanOp::Subtract).unwrap().unwrap()
 }
 
-/// solidcraft#26811: a round on the slanted flat's +X edge with the cylinder's seam at 35.128
+/// gensolid#26811: a round on the slanted flat's +X edge with the cylinder's seam at 35.128
 /// degrees, 1.74 degrees short of the flat's lower corner. The seam's ruling runs from the
 /// bottom rim up to the edge at z = 6.149, and splits the cylinder's face there: a wedge
 /// between 6.86 of the edge, 3.04 of the rim and the seam is a face of its own, and the edge is

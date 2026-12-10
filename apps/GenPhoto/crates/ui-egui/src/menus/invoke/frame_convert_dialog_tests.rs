@@ -5,19 +5,19 @@ use egui::accesskit::Role;
 use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::new_layer_ui::testing::{fields, set, top};
 
 const COMMAND: &str = "layer.frame.convert";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn dialog(text: bool) -> (H, DialogId, LayerId) {
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), crate::Services::default());
         app.background_jobs = false;
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         if text {
@@ -39,11 +39,11 @@ fn dialog(text: bool) -> (H, DialogId, LayerId) {
     (h, id, layer)
 }
 
-fn frame(app: &PhotocraftApp, id: LayerId) -> &photocraft_doc::Layer {
+fn frame(app: &GenPhotoApp, id: LayerId) -> &genphoto_doc::Layer {
     app.session.active().unwrap().doc.layer(id).unwrap()
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -65,7 +65,7 @@ fn rect_dialog_opens_with_its_name_size_and_plain_fields() {
 fn text_dialog_uses_the_existing_transform_bounds() {
     let (h, id, layer) = dialog(true);
     let st = h.state().session.active().unwrap();
-    let bounds = photocraft_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(layer).unwrap());
+    let bounds = genphoto_engine::transform_cmds::transform_frame(&st.doc, st.doc.layer(layer).unwrap());
     assert_eq!(fields(h.state(), id).text("name"), Some("Text"));
     assert_eq!(fields(h.state(), id).number("width"), Some(f64::from(bounds.width().max(1))));
     assert_eq!(fields(h.state(), id).number("height"), Some(f64::from(bounds.height().max(1))));
@@ -142,8 +142,8 @@ fn frame_from_layers_menu_and_named_row_requests_open_before_a_single_confirmed_
     let ctx = egui::Context::default();
     let chrome = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
     let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-    PhotocraftApp::setup_window(&ctx, Default::default(), Decision { frame: chrome, overridden: None, desktop }, None);
-    let mut app = PhotocraftApp::with_context(ctx, photocraft_engine::Session::new(), Default::default());
+    GenPhotoApp::setup_window(&ctx, Default::default(), Decision { frame: chrome, overridden: None, desktop }, None);
+    let mut app = GenPhotoApp::with_context(ctx, genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width":600,"height":400})).unwrap();
     app.run("shape.create", json!({"kind":"rect","rect":[200,60,80,60],"fill":"#e07020"})).unwrap();
     app.run("layer.setProps", json!({"name":"Rect"})).unwrap();

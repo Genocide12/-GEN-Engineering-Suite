@@ -1,4 +1,4 @@
-use texturecraft_core::{Channel, EffectKind, LayerId, Project};
+use gentexture_core::{Channel, EffectKind, LayerId, Project};
 
 use super::{Operation, channel_slot};
 
@@ -24,7 +24,7 @@ pub(super) fn is_group(op: &Operation) -> bool {
 
 /// Children still publish their anchors where the enclosing group does not draw.
 pub(super) fn children_publish_anchors(project: &Project, children: &[LayerId], depth: usize) -> bool {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return false;
     }
 

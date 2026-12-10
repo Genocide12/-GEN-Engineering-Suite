@@ -3,19 +3,19 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{BakedMap, LayerId};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, ViewMode, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
+use gentexture_engine::core::{BakedMap, LayerId};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, ViewMode, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
 
 /// A plane whose bake makes only the position map, with a curvature generator selected in a fill layer's mask
-fn harness() -> Harness<'static, TextureCraftApp> {
+fn harness() -> Harness<'static, GenTextureApp> {
     harness_with("curvature")
 }
 
 /// A plane whose bake makes only the position map, with a `generator` selected in a fill layer's mask
-fn harness_with(generator: &str) -> Harness<'static, TextureCraftApp> {
+fn harness_with(generator: &str) -> Harness<'static, GenTextureApp> {
     let mesh = primitives::builtin("plane").unwrap();
     let mut session = Session::new_project("t", mesh, "builtin:plane", None, 128).unwrap();
     execute(&mut session, "bake.settings", &json!({ "resolution": 64, "maps": ["position"], "dilation": 0 })).unwrap();
@@ -27,8 +27,8 @@ fn harness_with(generator: &str) -> Harness<'static, TextureCraftApp> {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.dock.close(Panel::Layers);
     harness.state_mut().ui.dock.close(Panel::TextureSetSettings);
     harness.state_mut().ui.dock.focus(Panel::Properties);
@@ -37,7 +37,7 @@ fn harness_with(generator: &str) -> Harness<'static, TextureCraftApp> {
 }
 
 /// Run frames until the bake ends, then a few more for its result to show
-fn run_to_the_end(harness: &mut Harness<'static, TextureCraftApp>) {
+fn run_to_the_end(harness: &mut Harness<'static, GenTextureApp>) {
     super::step_until(harness, "the end of the bake", |app| app.bake.is_none());
     harness.run_steps(super::SETTLE_FRAMES);
 }

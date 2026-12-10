@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn the_spatial_shader_holds_every_folder_level_a_project_can_have() {
-        let levels = format!("const FOLDER_LEVELS: u32 = {}u;", texturecraft_core::project::MAX_DEPTH + 1);
+        let levels = format!("const FOLDER_LEVELS: u32 = {}u;", gentexture_core::project::MAX_DEPTH + 1);
 
         assert!(include_str!("../shaders/composite_spatial.wgsl").contains(&levels));
     }
@@ -196,8 +196,8 @@ mod tests {
         use std::collections::BTreeMap;
         use std::time::{Duration, Instant};
 
-        use texturecraft_compose::PixelStore;
-        use texturecraft_core::{Channel, Effect, EffectKind, Fill, Filter, Layer, LayerKind, Project, Source, TextureSet};
+        use gentexture_compose::PixelStore;
+        use gentexture_core::{Channel, Effect, EffectKind, Fill, Filter, Layer, LayerKind, Project, Source, TextureSet};
 
         use crate::gpu_composite::{CompositeProgram, GPU_PIPELINES_PENDING};
         use crate::pipeline_cache::DiskPipelineCache;
@@ -212,7 +212,7 @@ mod tests {
             project.texture_sets.push(TextureSet::new("Plane", 0, 64));
             let id = project.alloc_id();
             let checker = Source::Procedural {
-                pattern: texturecraft_core::Procedural::new(texturecraft_core::ProceduralKind::Checker),
+                pattern: gentexture_core::Procedural::new(gentexture_core::ProceduralKind::Checker),
                 low: [0.0; 3],
                 high: [1.0; 3],
                 ramp: Vec::new(),
@@ -223,8 +223,8 @@ mod tests {
             project.insert_layer(0, layer, None, false).unwrap();
             project
         };
-        let mesh = std::sync::Arc::new(texturecraft_geom::primitives::plane(1.0, 1));
-        let gbuf = std::sync::Arc::new(texturecraft_geom::UvGBuffer::new(&mesh, 0, 64, 64));
+        let mesh = std::sync::Arc::new(gentexture_geom::primitives::plane(1.0, 1));
+        let gbuf = std::sync::Arc::new(gentexture_geom::UvGBuffer::new(&mesh, 0, 64, 64));
         let program = |project: &Project| {
             let mut program = CompositeProgram::compile(project, &PixelStore::default(), 0).unwrap();
             program.set_surface_inputs(&mesh, &gbuf, None).unwrap();
@@ -250,7 +250,7 @@ mod tests {
             shift: 0,
             padding: None,
         };
-        let prepared = crate::gpu_preview::PreparedPreview::maps(&inputs, &[texturecraft_compose::DisplayKind::BaseColor]).unwrap();
+        let prepared = crate::gpu_preview::PreparedPreview::maps(&inputs, &[gentexture_compose::DisplayKind::BaseColor]).unwrap();
 
         // Earlier jobs own this device's compile workers until we have observed the queued work
         let unblock = compiles.device_pipelines().queue.occupy_workers();
@@ -306,13 +306,13 @@ mod tests {
         };
         let crate::gpu_preview::PreviewResult::Maps((extent, maps)) = result else { panic!("the preview is not display maps") };
         assert_eq!(extent, (64, 64));
-        let viewport = gpu.renderer.display_textures()[0][texturecraft_compose::DisplayKind::BaseColor as usize];
+        let viewport = gpu.renderer.display_textures()[0][gentexture_compose::DisplayKind::BaseColor as usize];
         let reference = crate::readback::Readback::blocking(&gpu.device, &gpu.queue, viewport).unwrap().2;
         assert!(maps[0] == reference, "sharing filter pipelines changed the preview pixels");
 
         let plain = project(0.0);
         let plain_inputs = crate::gpu_preview::PreviewInputs { project: &plain, ..inputs };
-        let (_, plain_maps) = previews.display_maps(&gpu.device, &gpu.queue, &plain_inputs, &[texturecraft_compose::DisplayKind::BaseColor]).unwrap();
+        let (_, plain_maps) = previews.display_maps(&gpu.device, &gpu.queue, &plain_inputs, &[gentexture_compose::DisplayKind::BaseColor]).unwrap();
         assert!(maps[0] != plain_maps[0], "the spatial filter must change the checker pixels");
 
         // The same features again: ready at once
@@ -331,8 +331,8 @@ mod tests {
     fn bench_cold_pipeline_compile() {
         use std::collections::BTreeMap;
 
-        use texturecraft_compose::PixelStore;
-        use texturecraft_core::{
+        use gentexture_compose::PixelStore;
+        use gentexture_core::{
             Channel, CompareOp, CompareSource, Effect, EffectKind, Fill, Filter, GeneratorKind, Layer, LayerKind, Levels, Mask, MaskBackground, Project,
             Source, StylizedLighting, TextureSet,
         };

@@ -1,9 +1,9 @@
 use std::sync::{Arc, OnceLock, Weak};
 
-use texturecraft_compose::fill_copy::FillCopy;
-use texturecraft_compose::projector_depth::{BIAS, FADE, GridSetup, MAX_SLOPE_BIAS};
-use texturecraft_compose::projector_view::ProjectorView;
-use texturecraft_geom::Mesh;
+use gentexture_compose::fill_copy::FillCopy;
+use gentexture_compose::projector_depth::{BIAS, FADE, GridSetup, MAX_SLOPE_BIAS};
+use gentexture_compose::projector_view::ProjectorView;
+use gentexture_geom::Mesh;
 
 use super::{ENTRY_WORDS, GridJob, RawPlane, missing_entry};
 

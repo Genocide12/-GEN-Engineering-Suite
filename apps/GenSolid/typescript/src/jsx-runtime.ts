@@ -1,5 +1,5 @@
-// The JSX runtime: `"jsxImportSource": "solidcraft"` in tsconfig.json (or `/** @jsxImportSource
-// solidcraft */` at the top of a file) makes `<box .../>` an Element of this module.
+// The JSX runtime: `"jsxImportSource": "gensolid"` in tsconfig.json (or `/** @jsxImportSource
+// gensolid */` at the top of a file) makes `<box .../>` an Element of this module.
 import { Fragment, createElement, type Element, type Source } from "./element.ts";
 import type { IntrinsicElements as Intrinsics } from "./elements.ts";
 export { Fragment };

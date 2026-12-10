@@ -1,4 +1,4 @@
-# SolidCraft development environment (pixi, https://pixi.sh).
+# GenSolid development environment (pixi, https://pixi.sh).
 #
 #   pixi install            # every tool the local loop needs
 #   pixi run setup          # once: the pinned Rust toolchain, rustfmt, clippy, wasm32
@@ -23,7 +23,7 @@
 # to bash (`ci`, `ts-check`) need Git Bash on PATH.
 
 [workspace]
-name = "solidcraft"
+name = "gensolid"
 version = "0.1.0"
 channels = ["conda-forge"]
 # The platforms this project ships for (release.yml), so the lock file covers every contributor.
@@ -32,7 +32,7 @@ platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64", "win-64"]
 [dependencies]
 # xtask's icon collection and scripts/ci (Python 3.11+, CONTRIBUTING "Get it running").
 python = ">=3.11,<3.14"
-# cargo xtask book, apps/solidcraft-web's trunk, the TypeScript client's bun.
+# cargo xtask book, apps/gensolid-web's trunk, the TypeScript client's bun.
 mdbook = "*"
 trunk = "*"
 bun = "*"
@@ -84,45 +84,45 @@ cmd = "cargo clean && cargo clean --manifest-path solidcore/Cargo.toml"
 
 [tasks.build]
 description = "Debug build of the desktop app (profile dev: opt-level 1, line tables)"
-cmd = "cargo build -p solidcraft"
+cmd = "cargo build -p gensolid"
 
 [tasks.build-cli]
-description = "Debug build of solidcraft-cli"
-cmd = "cargo build -p solidcraft-cli"
+description = "Debug build of gensolid-cli"
+cmd = "cargo build -p gensolid-cli"
 
 [tasks.build-ci]
 description = "Build the desktop app with the ci profile, as cargo xtask ci and CI compile it"
-cmd = "cargo build --profile ci -p solidcraft"
+cmd = "cargo build --profile ci -p gensolid"
 
 [tasks.build-ci-cli]
-description = "Build solidcraft-cli with the ci profile (the TypeScript check's input)"
-cmd = "cargo build --profile ci -p solidcraft-cli"
+description = "Build gensolid-cli with the ci profile (the TypeScript check's input)"
+cmd = "cargo build --profile ci -p gensolid-cli"
 
 [tasks.build-release]
 description = "Production build of the desktop app (profile release: opt-level 3, thin LTO)"
-cmd = "cargo build --release -p solidcraft"
+cmd = "cargo build --release -p gensolid"
 
 [tasks.build-release-cli]
-description = "Production build of solidcraft-cli"
-cmd = "cargo build --release -p solidcraft-cli"
+description = "Production build of gensolid-cli"
+cmd = "cargo build --release -p gensolid-cli"
 
 # --- Run --------------------------------------------------------------------------------
 
 [tasks.run]
 description = "Run the desktop app in debug; extra arguments pass through, e.g. pixi run run part.step"
-cmd = "cargo run -p solidcraft --"
+cmd = "cargo run -p gensolid --"
 
 [tasks.run-sample]
 description = "Run the desktop app in debug with the sample part"
-cmd = "cargo run -p solidcraft -- --sample"
+cmd = "cargo run -p gensolid -- --sample"
 
 [tasks.run-release]
 description = "Run the production build with the sample part"
-cmd = "cargo run --release -p solidcraft -- --sample"
+cmd = "cargo run --release -p gensolid -- --sample"
 
 [tasks.run-cli]
-description = "Run solidcraft-cli in debug; e.g. pixi run run-cli commands, or run-cli mcp"
-cmd = "cargo run -p solidcraft-cli --"
+description = "Run gensolid-cli in debug; e.g. pixi run run-cli commands, or run-cli mcp"
+cmd = "cargo run -p gensolid-cli --"
 
 # --- Test -------------------------------------------------------------------------------
 
@@ -135,7 +135,7 @@ description = "Run CI's test profile through nextest, as the test jobs do (heavy
 cmd = "cargo nextest run --locked --cargo-profile ci --profile ci"
 
 [tasks.test-package]
-description = "nextest one package with the CI profile: pixi run test-package solidcraft-sketch"
+description = "nextest one package with the CI profile: pixi run test-package gensolid-sketch"
 cmd = "cargo nextest run --locked --cargo-profile ci --profile ci -p"
 
 [tasks.fast]
@@ -220,12 +220,12 @@ cmd = "cargo xtask wasm"
 
 [tasks.web]
 description = "Serve the web app with trunk at http://127.0.0.1:8781 (release, no autoreload)"
-cwd = "apps/solidcraft-web"
+cwd = "apps/gensolid-web"
 cmd = "trunk serve --release --no-autoreload"
 
 [tasks.web-build]
 description = "Build the web app into dist/web (release, with the offline service worker)"
-cwd = "apps/solidcraft-web"
+cwd = "apps/gensolid-web"
 cmd = "trunk build --release"
 
 [tasks.web-offline-test]
@@ -253,7 +253,7 @@ cmd = "cargo xtask perf-big"
 # --- Clients (python/ and typescript/) -------------------------------------------------
 
 [tasks.python-gen]
-description = "Regenerate the Python client's bindings (python/src/solidcraft/_generated)"
+description = "Regenerate the Python client's bindings (python/src/gensolid/_generated)"
 cmd = "cargo xtask python"
 
 [tasks.python-test]
@@ -269,4 +269,4 @@ cmd = "cargo xtask typescript"
 [tasks.ts-check]
 description = "Type-check and test the TypeScript client against a ci-profile CLI (Unix: needs bash)"
 depends-on = ["build-ci-cli"]
-cmd = "scripts/ci/typescript-client.sh target/ci/solidcraft-cli"
+cmd = "scripts/ci/typescript-client.sh target/ci/gensolid-cli"

@@ -293,7 +293,7 @@ fn a_plate_classifies_its_points_the_same_with_its_holes_left_out() {
 
 /// The plate with its `n` x `n` holes extruded 12 high in one sweep (`extrude_region` of
 /// the outline and the hole circles, as a sketch and an extrude make it, with every fix
-/// on as SolidCraft runs): checks its topology and its exact volume, and returns the loop
+/// on as GenSolid runs): checks its topology and its exact volume, and returns the loop
 /// walks it took. Both caps are made as [`plate_in_one_call_walks`]' plate, and the rest
 /// of the sweep walks four loops whatever the holes.
 fn plate_extruded_walks(n: u32) -> u64 {
@@ -379,7 +379,7 @@ fn an_extruded_plate_walks_each_hole_a_fixed_number_of_times() {
 }
 
 /// The solid plate, 12 thick, minus `n` x `n` cylinders r 4 through it on the 20 mm
-/// pitch, in one `boolean_lists` call with SolidCraft's fixes: checks the cut (a wall
+/// pitch, in one `boolean_lists` call with GenSolid's fixes: checks the cut (a wall
 /// for each hole, three edges for each hole, the exact volume) and returns the faces its
 /// shell traversals marked and the point solves it ran of a proto vertex against a proto
 /// edge.
@@ -447,7 +447,7 @@ fn plate_cut_solves_no_proto_vertex_that_has_proto_edges() {
 
 // ---- the plate as a solid, cut a group of holes at a time ---------------------------------
 
-/// The solid version, as SolidCraft cuts a pattern of holes: a 2 mm plate with `n` x `n`
+/// The solid version, as GenSolid cuts a pattern of holes: a 2 mm plate with `n` x `n`
 /// holes r 0.5 on a 2.54 mm pitch, cut as cylinders a group of 8 at a time, one group after
 /// another, then checked. Returns the drops of the plate's vertices onto the curves the cuts
 /// classify on its faces.
@@ -505,7 +505,7 @@ fn a_solid_plate_cut_a_group_at_a_time_drops_only_its_own_vertices() {
 // ---- a plate joined onto its own top: one face meeting many ------------------------------
 
 /// The plate with `n` x `n` holes extruded from `z0` to `z1` (as [`plate_extruded_walks`]'
-/// plate, with every fix on as SolidCraft runs).
+/// plate, with every fix on as GenSolid runs).
 fn plate_prism(k: &mut Kernel, n: u32, z0: f64, z1: f64) -> Brep {
     use solidcore::eval::Frame;
     use solidcore::math::Point2;

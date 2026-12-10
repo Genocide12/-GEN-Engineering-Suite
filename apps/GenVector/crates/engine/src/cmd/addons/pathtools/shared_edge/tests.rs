@@ -3,8 +3,8 @@
 
 use craft_geom::{PathData, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_doc::NodeId;
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::{Session, ViewInfo};
 

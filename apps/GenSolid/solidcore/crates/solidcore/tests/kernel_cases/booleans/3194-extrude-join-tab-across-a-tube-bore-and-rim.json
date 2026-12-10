@@ -275,7 +275,7 @@
     "method": "a tube r20 h40 (cylinder r20 h40, bore r16 cut through, counterbore r18 cut 5 deep from the top): 144*40*pi - 68*5*pi = 5420 pi; the tab x 15..22, y -2..2, z 34..40 adds its area outside the wall: for z 35..40 (wall r 18..20) 28 - (Int sqrt(400-y^2) - Int sqrt(324-y^2)), for z 34..35 (wall r 16..20) 28 - (Int sqrt(400-y^2) - Int sqrt(256-y^2)), each Int over y -2..2 (every chord's inner end is at x > 15); V = 5420 pi + 5*upper + 1*lower = 17139.324209",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3194"
+      "tangency-labs/gensolid#3194"
     ],
     "volume_mm3": 17139.32420870749,
     "what": "a 7 x 4 rectangle on a counterbored tube's rim plane reaching from over the bore across the rim and past the outer wall, extruded 6 down with Join"
@@ -312,7 +312,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3194"
+    "tangency-labs/gensolid#3194"
   ],
   "traced_ops": [
     "extrude",

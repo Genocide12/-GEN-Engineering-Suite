@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use super::*;
 
@@ -128,18 +128,18 @@ fn a_plate_program_clipping_its_image_is_an_error() {
 #[test]
 fn only_an_image_inside_a_clipping_group_or_layer_is_clipped() {
     use std::sync::Arc;
-    use vectorcraft_color::Paint;
-    use vectorcraft_doc::NodeId;
+    use genvector_color::Paint;
+    use genvector_doc::NodeId;
     let clip_path = || {
         let rect = craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0));
-        let mut p = Node::path(NodeId(1), rect, vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
+        let mut p = Node::path(NodeId(1), rect, genvector_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
         if let NodeKind::Path { clipping, .. } = &mut p.kind {
             *clipping = true;
         }
         Arc::new(p)
     };
     let image = || {
-        let im = vectorcraft_doc::ImageObject {
+        let im = genvector_doc::ImageObject {
             key: "k".into(),
             width: 1,
             height: 1,

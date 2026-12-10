@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use texturecraft_texel::TILE;
+use gentexture_texel::TILE;
 
 use super::CompositeRegion;
 

@@ -5,13 +5,13 @@ use craft::ui::runtime::memory::{SaveKey, set_saved_value};
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::input::shortcut_dispatch::delete_key_command;
 use crate::input::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
-fn app_with_background_selection() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with_background_selection() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Layer 1"})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
@@ -29,7 +29,7 @@ fn delete_on_background_with_a_selection_opens_fill() {
 
 #[test]
 fn delete_on_a_normal_layer_keeps_clear() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Layer 1"})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
@@ -59,20 +59,20 @@ fn delete_key_command_passes_other_commands_through() {
 }
 
 /// The fields of the open Fill dialog.
-fn fill_fields(app: &PhotocraftApp) -> DialogFields {
+fn fill_fields(app: &GenPhotoApp) -> DialogFields {
     let dialog = app.framework.dialogs.open_dialogs().into_iter().rev().find(|d| d.key.as_deref() == Some(crate::fill_ui::COMMAND)).expect("Fill is open");
     app.framework.dialogs.get_by_id::<HostedParamDialog>(dialog.id).expect("a parameter dialog").fields().clone()
 }
 
 /// An earlier Fill remembered Pattern at 40 % Multiply, under the key the dialog remembers its values by
 /// (`dialogs::params::memory_scope`).
-fn remember_another_fill(app: &PhotocraftApp) {
+fn remember_another_fill(app: &GenPhotoApp) {
     let mut saved = DialogFields::new();
     saved.set("contents", "pattern");
     saved.set("mode", "multiply");
     saved.set("opacity", 40.0);
     saved.set("preserveTransparency", true);
-    set_saved_value::<Option<DialogFields>>(app.ctx(), &SaveKey::named(format!("photocraft.{}", crate::fill_ui::COMMAND)), Some(saved));
+    set_saved_value::<Option<DialogFields>>(app.ctx(), &SaveKey::named(format!("genphoto.{}", crate::fill_ui::COMMAND)), Some(saved));
 }
 
 /// The Delete key opens Fill on Content-Aware, Color Adaptation on, Normal, 100 % and Preserve Transparency off, over
@@ -106,11 +106,11 @@ fn edit_fill_on_the_background_keeps_its_opening_values() {
     assert_eq!((f.text("contents"), f.number("opacity")), (Some("pattern"), Some(40.0)));
 }
 
-fn fill_is_open(app: &PhotocraftApp) -> bool {
+fn fill_is_open(app: &GenPhotoApp) -> bool {
     app.framework.dialogs.open_dialogs().iter().any(|d| d.key.as_deref() == Some(crate::fill_ui::COMMAND))
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
@@ -147,7 +147,7 @@ fn edit_clear_on_the_background_still_clears_without_fill() {
 
 #[test]
 fn custom_clear_shortcut_matches_menu_clear_on_a_background_selection() {
-    let background_pixels = |app: &PhotocraftApp| {
+    let background_pixels = |app: &GenPhotoApp| {
         let doc = &app.session.active().unwrap().doc;
         doc.background().unwrap().surface().unwrap().read_region(doc.bounds())
     };

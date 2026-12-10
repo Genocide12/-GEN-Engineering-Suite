@@ -4,16 +4,16 @@
 use egui::{Event, Key, Modifiers, Pos2, RawInput};
 use serde_json::json;
 use std::sync::Mutex;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::VectorcraftApp;
+use genvector_color::Paint;
+use genvector_doc::{Node, NodeId};
+use genvector_engine::Session;
+use genvector_ui_egui::GenVectorApp;
 
 // Integration tests link the production global shortcut mirror; each App owns it until its case ends.
 static INPUT: Mutex<()> = Mutex::new(());
 
 struct Scene {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     time: f64,
     fill: NodeId,
@@ -28,9 +28,9 @@ fn key(key: Key, pressed: bool, modifiers: Modifiers) -> Event {
 
 impl Scene {
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-        let rect = |app: &mut VectorcraftApp, x, y, width, height| {
+        let rect = |app: &mut GenVectorApp, x, y, width, height| {
             NodeId(app.run("shape.rectangle", json!({"x": x, "y": y, "width": width, "height": height})).unwrap()["id"].as_u64().unwrap())
         };
         let seed = rect(&mut app, 0, 0, 10, 10);
@@ -54,7 +54,7 @@ impl Scene {
         let ctx = egui::Context::default();
         let spec =
             craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), std::sync::Arc::new(craft::ui::testing::windows::NoWindows));
-        craft::ui::shell::embed::install(&ctx, spec, &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        craft::ui::shell::embed::install(&ctx, spec, &genvector_ui_egui::ui_fonts()).unwrap();
         let mut scene = Self { app, ctx, time: 0.0, fill, stroke, solid, other };
         for _ in 0..3 {
             scene.frame(vec![]);

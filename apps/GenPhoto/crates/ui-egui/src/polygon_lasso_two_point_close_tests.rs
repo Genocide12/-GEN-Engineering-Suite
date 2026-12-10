@@ -6,20 +6,20 @@
 use egui::{Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// The selection every case starts from.
 const OLD: Rect = Rect::new(200, 100, 300, 200);
 
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;

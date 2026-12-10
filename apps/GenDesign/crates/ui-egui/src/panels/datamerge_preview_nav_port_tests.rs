@@ -22,9 +22,9 @@ struct Effects {
     undo: usize,
     redo: usize,
     journal: Vec<(String, Value)>,
-    document: Arc<designcraft_doc::Document>,
-    saved: Arc<designcraft_doc::Document>,
-    template: Option<Arc<designcraft_doc::Document>>,
+    document: Arc<gendesign_doc::Document>,
+    saved: Arc<gendesign_doc::Document>,
+    template: Option<Arc<gendesign_doc::Document>>,
 }
 
 fn step(h: &mut Harness<'_, Window>) {
@@ -130,14 +130,14 @@ fn assert_effects(h: &Harness<'_, Window>, before: &Effects, record: Option<u32>
 }
 
 fn fixture(preview: bool) -> Harness<'static, Window> {
-    let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
     // Install a refusing/canceling fake BEFORE any frames; never open native UI.
     app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
     app.run("file.new", json!({})).unwrap();
     app.run(
         "data.source.select",
         json!({
-            "bytes": designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\nKatherine\n"),
+            "bytes": gendesign_engine::cmd::base64_encode(b"Name\nAda\nGrace\nKatherine\n"),
             "name": "people.csv"
         }),
     )

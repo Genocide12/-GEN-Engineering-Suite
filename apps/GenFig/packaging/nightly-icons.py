@@ -23,9 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "assets/app-icon"
-MASTER = ICONS / "figcraft-1024.png"
+MASTER = ICONS / "genfig-1024.png"
 
-PALETTE_FIELD = (0x02, 0xda, 0x96)  # FigCraft green, the committed field
+PALETTE_FIELD = (0x02, 0xda, 0x96)  # GenFig green, the committed field
 NIGHTLY_FIELD = (0x01, 0x96, 0x68)  # the same field, deeper: one third of the way to black
 MASTER_SIZE = 1024
 # Windows frames: 32bpp DIBs up to 128 px (what every resource compiler and Explorer accepts) and
@@ -232,14 +232,14 @@ def build():
     files = {}
     for size in PNG_SIZES:
         files[file_name(size)] = png_bytes(rendered[size], size)
-    files["figcraft-nightly.ico"] = ico([(size, dib(rendered[size], size)) for size in ICO_DIB_SIZES] + [(size, files[file_name(size)]) for size in ICO_PNG_SIZES])
-    files["figcraft-nightly.icns"] = icns({size: files[file_name(size)] for _, size in ICNS_SLOTS})
+    files["genfig-nightly.ico"] = ico([(size, dib(rendered[size], size)) for size in ICO_DIB_SIZES] + [(size, files[file_name(size)]) for size in ICO_PNG_SIZES])
+    files["genfig-nightly.icns"] = icns({size: files[file_name(size)] for _, size in ICNS_SLOTS})
     return files
 
 
 def file_name(size):
     """The committed file a frame of `size` px lives in (the 512 one is the plain nightly PNG)."""
-    return "figcraft-nightly.png" if size == 512 else f"figcraft-nightly-{size}.png"
+    return "genfig-nightly.png" if size == 512 else f"genfig-nightly-{size}.png"
 
 
 def png_bytes(rows, size):

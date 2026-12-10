@@ -1,7 +1,7 @@
 //! Which histogram the levels editor draws for a colour channel
 
 use egui::Color32;
-use texturecraft_engine::compose::EffectHistogram;
+use gentexture_engine::compose::EffectHistogram;
 
 use crate::i18n::n_;
 use crate::theme::{AXIS_COLORS, Tokens};

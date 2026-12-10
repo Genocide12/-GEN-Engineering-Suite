@@ -164,7 +164,7 @@ listed like any other, unless the status is asked for (below). Welds come in num
 given). `"bom": true` puts a UTF-8 byte order
 mark before a CSV for Excel; the default is none.
 
-The JSON is `{"format":"solidcraft.weld_qa","version":1,"units":…,"welds":[…]}`, one object a
+The JSON is `{"format":"gensolid.weld_qa","version":1,"units":…,"welds":[…]}`, one object a
 weld with its `sides` nested. Every key is always there; a value the record does not hold is
 `null`, never `0`. The CSV has one row per side under fixed English column names (units in the
 name, `.` as the decimal mark), every field quoted, a missing value an empty field, and text a

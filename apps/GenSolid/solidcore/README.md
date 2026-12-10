@@ -1,4 +1,4 @@
-> **solidcore is developed inside [SolidCraft](https://github.com/tangency-labs/solidcraft), at [`solidcore/`](https://github.com/tangency-labs/solidcraft/tree/main/solidcore).** The [tangency-labs/solidcore](https://github.com/tangency-labs/solidcore) repository is an automatic, read-only mirror of that folder. Open issues and pull requests in [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft): kernel-only work against the `kernel` branch.
+> **solidcore is developed inside [GenSolid](https://github.com/tangency-labs/solidcraft), at [`solidcore/`](https://github.com/tangency-labs/solidcraft/tree/main/solidcore).** The [tangency-labs/solidcore](https://github.com/tangency-labs/solidcore) repository is an automatic, read-only mirror of that folder. Open issues and pull requests in [tangency-labs/gensolid](https://github.com/tangency-labs/solidcraft): kernel-only work against the `kernel` branch.
 
 <p align="center"><img src="assets/logo.svg" width="140" alt="solidcore logo: an isometric solid with one filleted edge and a NURBS curve on its top face"></p>
 
@@ -15,7 +15,7 @@ here as clean, procedural constructions that replace the code they supersede. Co
 [`#solidcore-dev`](https://discord.com/channels/1560611394934673498/1560631619340214394) channel on Discord.
 
 Solids are exact: shells, faces, loops, edges and vertices bound to analytic and NURBS
-curves and surfaces. solidcore's first consumer is **SolidCraft**.
+curves and surfaces. solidcore's first consumer is **GenSolid**.
 
 ## Scope
 
@@ -29,7 +29,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 
 Goals: no `unsafe` in the kernel, no panics on bad input, deterministic results, no
 global state (one `Kernel` per thread), builds for `wasm32-unknown-unknown`, and exact or
-certified geometry. The gate is its own tests and SolidCraft's operation cases (the kernel
+certified geometry. The gate is its own tests and GenSolid's operation cases (the kernel
 rig); every unit's cases run nightly against the night before's results (AGENTS.md §1).
 
 ## Status
@@ -99,7 +99,7 @@ rustflags = ["-C", "link-arg=-zstack-size=8388608"]   # 8 MiB, as a native main 
 ## Goldens
 
 Every unit's cases (`fixtures/<unit>/`, upstream's `TestFiles`, seeded generators) run on
-solidcore in `crates/goldens`. Nothing is committed: SolidCraft's nightly runs every unit on
+solidcore in `crates/goldens`. Nothing is committed: GenSolid's nightly runs every unit on
 main and compares the results with the night before's; a break, a body that turns unsound,
 or a new refusal or move no merged pull request declared fails it and opens an issue
 ([crates/goldens/README.md](crates/goldens/README.md), "The nightly results check"). Many

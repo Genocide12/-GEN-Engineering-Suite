@@ -111,7 +111,7 @@ pub fn wedge_at_middle(k: &Kernel, b: &mut Brep, e: EdgeId) -> Result<f64> {
 
 /// How far (radians) one of a chamfer's edges may turn from running straight on into another at
 /// a vertex they share for [`sides_kept_along_chains`] to take it as running on from it: 2
-/// degrees, the angle within which SolidCraft's tangent chain runs an edge on into the next.
+/// degrees, the angle within which GenSolid's tangent chain runs an edge on into the next.
 pub const SIDES_CHAIN_TURN: f64 = crate::math::PI / 90.0;
 
 /// How far apart an edge's two leans must be for [`sides_kept_along_chains`] to let that edge

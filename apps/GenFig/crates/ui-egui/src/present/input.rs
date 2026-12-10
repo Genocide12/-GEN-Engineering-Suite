@@ -5,7 +5,7 @@ use super::navigate::next_delay;
 use super::scroll::{COAST_MIN, DECAY_DRAG, DECAY_WHEEL, RUBBER_PTS, clamp_scroll, page_settings, rubber_band, scrollers_at, units_per_point};
 use super::transition::{direction_vec, lerp};
 use super::{Document, Easing, FLASH_SECS, Fling, Held, KeyEvent, KeyMods, NodeId, Pos2, Presenter, Rect, Scroller, Transition, Trigger, Vec2, vec2};
-use figcraft_doc::proto::Interaction;
+use genfig_doc::proto::Interaction;
 
 /// Keep a key the prototype used from reaching the editor's shortcuts.
 fn consume_key(ctx: &egui::Context, key: egui::Key) {
@@ -600,7 +600,7 @@ pub(super) fn input(p: &mut Presenter, ctx: &egui::Context, l: &Layout, mode: In
             }
             // A widget's clickable part calls its plugin back (after the frame, with the session).
             if let Some(q) = pos
-                && let Some(t) = layer_at(doc, root, &place, q).and_then(|hit| figcraft_engine::widgets::target_at(doc, hit, place.page(q)))
+                && let Some(t) = layer_at(doc, root, &place, q).and_then(|hit| genfig_engine::widgets::target_at(doc, hit, place.page(q)))
             {
                 p.widget_clicks.push(t);
                 return;

@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
 /// The composition roots: the app binaries, the only crates that name a kernel (§3).
-pub const ROOTS: &[&str] = &["solidcraft", "solidcraft-cli"];
+pub const ROOTS: &[&str] = &["gensolid", "gensolid-cli"];
 
 /// The root feature that builds the app with the stub kernel and without solidcore.
 pub const STUB_FEATURE: &str = "kernel-stub";
@@ -33,9 +33,9 @@ pub fn is_neutral(name: &str) -> bool {
     crate::layers::NEUTRAL_CRATES.contains(&name) || KEPT.contains(&name)
 }
 
-/// SolidCraft crates on solidcore's side of the seam: its adapter and the crates that only wrap
+/// GenSolid crates on solidcore's side of the seam: its adapter and the crates that only wrap
 /// solidcore (§1, "End state: the crates"). The router reaches them behind its solidcore build.
-pub const ADAPTERS: &[&str] = &["solidcraft-kernel-solidcore", "solidcraft-smlib", "solidcraft-kernel-services"];
+pub const ADAPTERS: &[&str] = &["gensolid-kernel-solidcore", "gensolid-smlib", "gensolid-kernel-services"];
 
 /// A package of the graph: its name and, for a path package, its directory.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -240,30 +240,30 @@ mod tests {
     use super::*;
 
     const TREE: &str = "\
-0solidcraft v0.57.0 (/w/apps/solidcraft)
-1solidcraft-engine v0.57.0 (/w/crates/engine)
-2solidcraft-kernel v0.57.0 (/w/crates/kernel)
-3solidcraft-kernel-api v0.57.0 (/w/crates/kernel-api)
+0gensolid v0.57.0 (/w/apps/gensolid)
+1gensolid-engine v0.57.0 (/w/crates/engine)
+2gensolid-kernel v0.57.0 (/w/crates/kernel)
+3gensolid-kernel-api v0.57.0 (/w/crates/kernel-api)
 4cad-values v0.1.0 (/w/solidcore/crates/cad-values)
 4serde v1.0.228
 4solidcore-record v0.1.0 (/w/solidcore/crates/solidcore-record)
-3solidcraft-kernel-solidcore v0.57.0 (/w/crates/kernel-solidcore)
+3gensolid-kernel-solidcore v0.57.0 (/w/crates/kernel-solidcore)
 4solidcore-ops v0.1.0 (/w/solidcore/crates/solidcore-ops)
 5solidcore-record v0.1.0 (/w/solidcore/crates/solidcore-record) (*)
-4solidcraft-geom v0.57.0 (/w/crates/geom)
+4gensolid-geom v0.57.0 (/w/crates/geom)
 5solidcore-tess v0.1.0 (/w/solidcore/crates/solidcore-tess)
-2solidcraft-geom v0.57.0 (/w/crates/geom) (*)
-1solidcraft-derive v0.57.0 (/w/crates/derive) (proc-macro)
+2gensolid-geom v0.57.0 (/w/crates/geom) (*)
+1gensolid-derive v0.57.0 (/w/crates/derive) (proc-macro)
 ";
 
     #[test]
     fn the_tree_is_read_with_every_edge() {
         let g = parse_tree(TREE);
-        assert_eq!(g.root.as_deref(), Some("solidcraft"));
-        assert!(g.edges.contains(&("solidcraft-engine".into(), "solidcraft-geom".into())), "a deduped package keeps its edge");
+        assert_eq!(g.root.as_deref(), Some("gensolid"));
+        assert!(g.edges.contains(&("gensolid-engine".into(), "gensolid-geom".into())), "a deduped package keeps its edge");
         assert!(g.edges.contains(&("solidcore-ops".into(), "solidcore-record".into())));
         assert_eq!(g.packages["serde"].path, None);
-        assert_eq!(g.packages["solidcraft-derive"].path.as_deref(), Some("/w/crates/derive"));
+        assert_eq!(g.packages["gensolid-derive"].path.as_deref(), Some("/w/crates/derive"));
     }
 
     #[test]
@@ -272,13 +272,13 @@ mod tests {
         let got: Vec<(&str, &str)> = b.iter().map(|b| (b.from.as_str(), b.to.as_str())).collect();
         // the router's edge to the adapter, and geom's to tess (reached through engine directly);
         // the neutral crates and anything inside the adapter are not edges a stub build sees
-        assert_eq!(got, [("solidcraft-geom", "solidcore-tess"), ("solidcraft-kernel", "solidcraft-kernel-solidcore")]);
-        assert_eq!(b[0].chain, ["solidcraft", "solidcraft-engine", "solidcraft-geom", "solidcore-tess"]);
+        assert_eq!(got, [("gensolid-geom", "solidcore-tess"), ("gensolid-kernel", "gensolid-kernel-solidcore")]);
+        assert_eq!(b[0].chain, ["gensolid", "gensolid-engine", "gensolid-geom", "solidcore-tess"]);
     }
 
     #[test]
     fn paths_with_parentheses_and_any_drive_letter_stay_whole() {
-        assert_eq!(package_path(" v1 (/w/solidcraft (copy)/crates/geom) (*)").as_deref(), Some("/w/solidcraft (copy)/crates/geom"));
+        assert_eq!(package_path(" v1 (/w/gensolid (copy)/crates/geom) (*)").as_deref(), Some("/w/gensolid (copy)/crates/geom"));
         assert_eq!(package_path(" v1 (D:\\w\\crates\\geom)").as_deref(), Some("D:/w/crates/geom"));
         assert_eq!(package_path(" v1.0.228"), None);
         assert_eq!(package_path(" v1 (/w/crates/derive) (proc-macro)").as_deref(), Some("/w/crates/derive"));
@@ -286,7 +286,7 @@ mod tests {
 
     #[test]
     fn a_graph_with_only_neutral_crates_has_no_blockers() {
-        let tree = "0solidcraft v1 (/w/apps/solidcraft)\n1solidcraft-kernel-api v1 (/w/crates/kernel-api)\n2cad-values v1 (/w/solidcore/crates/cad-values)\n";
+        let tree = "0gensolid v1 (/w/apps/gensolid)\n1gensolid-kernel-api v1 (/w/crates/kernel-api)\n2cad-values v1 (/w/solidcore/crates/cad-values)\n";
         assert!(blockers(&parse_tree(tree), "/w").is_empty());
     }
 
@@ -294,7 +294,7 @@ mod tests {
     fn the_open_maths_crates_are_kept_like_any_neutral_crate() {
         // solidcore-nurbs' rim gap bound rounds with solidcore-numerics' next_up/next_down; any crate may
         // name the open maths crates, so a stub build keeps them (kernel-layer.md §3)
-        let tree = "0solidcraft v1 (/w/apps/solidcraft)\n1solidcore-nurbs v1 (/w/solidcore/crates/solidcore-nurbs)\n2solidcore-numerics v1 (/w/solidcore/crates/solidcore-numerics)\n";
+        let tree = "0gensolid v1 (/w/apps/gensolid)\n1solidcore-nurbs v1 (/w/solidcore/crates/solidcore-nurbs)\n2solidcore-numerics v1 (/w/solidcore/crates/solidcore-numerics)\n";
         assert!(blockers(&parse_tree(tree), "/w").is_empty());
     }
 }

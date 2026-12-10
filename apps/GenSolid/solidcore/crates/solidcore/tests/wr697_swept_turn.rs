@@ -398,7 +398,7 @@ fn convex_rounds_turn_round_a_concave_side_edge_as_a_horn_torus() {
 /// the ball lies in the material, which is only a 90 degree wedge round that edge, so it cannot
 /// circle it. The swept turn is refused, as the pocket rim's is (a ball in the air at a concave
 /// side edge), naming the radius to round the side edge first, and builds no body
-/// (tangency-labs/solidcraft#13805).
+/// (tangency-labs/gensolid#13805).
 #[test]
 fn convex_rounds_at_a_convex_side_edge_are_refused_naming_the_radius() {
     let mut k = all_fixes();

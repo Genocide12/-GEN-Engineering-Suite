@@ -1,11 +1,11 @@
 //! Native CAD map qualification without modifying a shipping renderer.
 use serde_json::{Value, json};
-use solidcraft_engine::{
+use gensolid_engine::{
     Session,
     render_preparation::{Kind, finish_retained, prepare},
 };
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, CpuHost, JobId, Phase};
+use gensolid_gpu::wavefront;
+use gensolid_render::job::{CancelToken, CpuHost, JobId, Phase};
 use std::{error::Error, fs, path::Path, time::Duration};
 
 fn capture(s: &mut Session, p: &Value, o: &Path, k: &str) -> Result<(Vec<u8>, Vec<u8>), Box<dyn Error>> {
@@ -49,7 +49,7 @@ fn finish(scene: &mut Session, color: &str, metallic: f64, roughness: f64) -> Re
     Ok(())
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let a: Vec<_> = std::env::args_os().collect();
     if a.len() != 3 {
         return Err("usage: penumbra_metalness_map MAP_DIRECTORY NEW_OUTPUT_DIRECTORY".into());
@@ -131,7 +131,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     ] {
         let local = temp.join(file);
         fs::copy(maps.join(file), &local)?;
-        let digest = solidcraft_engine::doc::render_resources::HdrId::of(&fs::read(&local)?);
+        let digest = gensolid_engine::doc::render_resources::HdrId::of(&fs::read(&local)?);
         imports.insert(role.into(), json!({"path":local,"expected_sha256":digest}));
         b[role] = json!(format!("embedded://{digest}"));
     }
@@ -145,13 +145,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     )?;
     assert_eq!(retained["self_contained"], true);
     assert_eq!(retained["resources"].as_array().ok_or("missing four retained resources")?.len(), 4);
-    let design = solidcraft_io::write_design_container(&scene.doc)?;
-    fs::write(out.join("metalness-study.solidcraft"), &design)?;
+    let design = gensolid_io::write_design_container(&scene.doc)?;
+    fs::write(out.join("metalness-study.gensolid"), &design)?;
     for file in ["inlay.png", "normal-inlay.png", "roughness-inlay.png", "metal-pattern.png"] {
         fs::remove_file(temp.join(file))?;
     }
     fs::remove_dir(&temp)?;
-    let mut reopened = Session::new(solidcraft_io::read_design(&design)?);
+    let mut reopened = Session::new(gensolid_io::read_design(&design)?);
     reopened.set_render_job_host(Some(CpuHost::cooperative()))?;
     reopened.register_render_job_host(wavefront::host()?)?;
     let mut beauty = base.clone();

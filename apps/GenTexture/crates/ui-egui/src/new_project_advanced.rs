@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use egui::{RichText, Ui, vec2};
 use serde_json::{Value, json};
-use texturecraft_engine::core::NormalFormat;
-use texturecraft_engine::template_cmds::template_label;
+use gentexture_engine::core::NormalFormat;
+use gentexture_engine::template_cmds::template_label;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::project_form::{
     FIELD_WIDTH_POINTS, ROW_INDENT_POINTS, check_row, collapsible, color_management, note, physical_size, row, sub_title, tangent_space_row, unavailable,
@@ -46,14 +46,14 @@ const FILE_LIST_HEIGHT_POINTS: f32 = 120.0;
 const BUTTON_WIDTH_POINTS: f32 = 90.0;
 
 /// File > New project...: start a fresh form, carrying over failed imports from a closed form.
-pub(crate) fn open(app: &mut TextureCraftApp) {
+pub(crate) fn open(app: &mut GenTextureApp) {
     let baked_maps = if app.ui.windows.new_project { Vec::new() } else { std::mem::take(&mut app.ui.new_project.baked_maps) };
 
     app.ui.new_project = NewProject { baked_maps, opening_id: next_request_id(), ..NewProject::default() };
 
     // The list opens on the template the last project was created from
     if let Some(template) = app.session.template(&app.ui.last_template)
-        && template.name != texturecraft_engine::template_cmds::DEFAULT_TEMPLATE
+        && template.name != gentexture_engine::template_cmds::DEFAULT_TEMPLATE
     {
         app.ui.new_project.template = template.name;
         app.ui.new_project.resolution = template.resolution;
@@ -66,13 +66,13 @@ fn next_request_id() -> u64 {
     NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed)
 }
 
-fn close(app: &mut TextureCraftApp) {
+fn close(app: &mut GenTextureApp) {
     app.ui.windows.new_project = false;
     app.ui.new_project.clear_mesh();
 }
 
 /// The New project dialog.
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     if !app.ui.windows.new_project {
         return;
     }
@@ -129,7 +129,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
     }
 }
 
-pub(crate) fn finish_create(app: &mut TextureCraftApp, opening_id: u64) -> bool {
+pub(crate) fn finish_create(app: &mut GenTextureApp, opening_id: u64) -> bool {
     if !app.ui.windows.new_project || app.ui.new_project.opening_id != opening_id || !create_project(app) {
         return false;
     }
@@ -157,20 +157,20 @@ pub fn create_command(new_project: &NewProject) -> Option<Value> {
 
 /// Create the project; false (with the error reported) when it failed.
 #[cfg(not(target_arch = "wasm32"))]
-fn create_project(app: &mut TextureCraftApp) -> bool {
+fn create_project(app: &mut GenTextureApp) -> bool {
     create_command(&app.ui.new_project).is_some_and(|params| app.run("file.new", params).is_some())
 }
 
 /// Create the project from the mesh file's bytes picked in the browser, as `file.new` does on the
 /// desktop.
 #[cfg(target_arch = "wasm32")]
-fn create_project(app: &mut TextureCraftApp) -> bool {
+fn create_project(app: &mut GenTextureApp) -> bool {
     let new_project = &app.ui.new_project;
     let (Some(name), Some(bytes)) = (new_project.file.as_deref(), new_project.file_bytes.as_deref()) else { return false };
 
     let stem = std::path::Path::new(name).file_stem().and_then(|stem| stem.to_str()).unwrap_or("Untitled").to_string();
     let template = app.session.template(&new_project.template);
-    match texturecraft_engine::Session::from_mesh_bytes_with_uvs(
+    match gentexture_engine::Session::from_mesh_bytes_with_uvs(
         name,
         bytes,
         new_project.resolution,
@@ -199,7 +199,7 @@ fn create_project(app: &mut TextureCraftApp) -> bool {
     }
 }
 
-fn basic_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn basic_settings(app: &mut GenTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     ui.label(caption(&tr("Basic settings").to_uppercase()));
     let mut select = false;
@@ -220,7 +220,7 @@ fn basic_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
 
     row(ui, tr("Project template"), Some(tr("Templates set the starting channels, resolution, normal map format and shader settings.")), |ui| {
         let new_project = &mut app.ui.new_project;
-        let builtin = texturecraft_engine::template_cmds::builtin_templates();
+        let builtin = gentexture_engine::template_cmds::builtin_templates();
         let user_templates = app.session.templates.list.iter();
         let listed: Vec<_> = builtin.iter().map(|template| (template, true)).chain(user_templates.map(|template| (template, false))).collect();
         let shown = listed
@@ -249,7 +249,7 @@ fn basic_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The collapsible ADVANCED SETTINGS section (open at first)
-fn advanced_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn advanced_settings(app: &mut GenTextureApp, ui: &mut Ui) {
     collapsible(ui, "np_advanced_settings", &tr("Advanced settings").to_uppercase(), true, None, |ui| {
         row(
             ui,
@@ -291,7 +291,7 @@ fn advanced_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
     });
 }
 
-fn normal_format_combo(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn normal_format_combo(app: &mut GenTextureApp, ui: &mut Ui) {
     let new_project = &mut app.ui.new_project;
     let template_format = app.session.template(&new_project.template).map(|template| template.normal_format).unwrap_or_default();
     let current = new_project.normal_format.unwrap_or(template_format);
@@ -356,7 +356,7 @@ pub fn add_baked_map_files(new_project: &mut NewProject, paths: Vec<String>) {
 }
 
 /// After creation: set the normal format, import the listed baked maps (one undo step), toast the outcome; a failed import keeps the list
-fn apply_after_create(app: &mut TextureCraftApp) {
+fn apply_after_create(app: &mut GenTextureApp) {
     let chosen_format = app.ui.new_project.normal_format.filter(|format| *format != app.session.doc.project.normal_format);
     if let Some((_, id, _)) = chosen_format.and_then(|chosen| NORMAL_FORMATS.iter().find(|(format, _, _)| *format == chosen)) {
         app.run("textureSet.settings", json!({ "normalFormat": id }));
@@ -388,9 +388,9 @@ fn file_name(path: &str) -> String {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn ask_mesh_file(app: &mut TextureCraftApp, _ctx: &egui::Context) {
+fn ask_mesh_file(app: &mut GenTextureApp, _ctx: &egui::Context) {
     use crate::file_dialogs::{Bound, FileDialog};
-    let dialog = FileDialog::open().filter(tr("3D meshes"), &texturecraft_engine::formats::mesh_import::MESH_EXTENSIONS);
+    let dialog = FileDialog::open().filter(tr("3D meshes"), &gentexture_engine::formats::mesh_import::MESH_EXTENSIONS);
     let opening_id = app.ui.new_project.opening_id;
     app.ask_file(dialog, Bound::App, move |app, paths| {
         if app.ui.windows.new_project
@@ -404,14 +404,14 @@ fn ask_mesh_file(app: &mut TextureCraftApp, _ctx: &egui::Context) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn ask_mesh_file(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn ask_mesh_file(app: &mut GenTextureApp, ctx: &egui::Context) {
     let request_id = next_request_id();
     app.ui.new_project.mesh_request_id = request_id;
     crate::web_files::pick_new_project_mesh(ctx, request_id);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn ask_baked_map_files(app: &mut TextureCraftApp) {
+fn ask_baked_map_files(app: &mut GenTextureApp) {
     use crate::file_dialogs::{Bound, FileDialog};
 
     let opening_id = app.ui.new_project.opening_id;
@@ -423,4 +423,4 @@ fn ask_baked_map_files(app: &mut TextureCraftApp) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn ask_baked_map_files(_app: &mut TextureCraftApp) {}
+fn ask_baked_map_files(_app: &mut GenTextureApp) {}

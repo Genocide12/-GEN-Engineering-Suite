@@ -5,8 +5,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use std::f64::consts::PI;
 
@@ -16,10 +16,10 @@ use solidcore_record::brep::Brep as Record;
 
 const R: f64 = 0.5;
 
-/// The tooth (SolidCraft's `65-sketch-gear-tooth`, its 30 degree sector of R40 root, R50 tip and
+/// The tooth (GenSolid's `65-sketch-gear-tooth`, its 30 degree sector of R40 root, R50 tip and
 /// R15 flank arcs, 8 thick) with edge `e` rounded `R`: its volume before and after.
 fn rounded(e: usize) -> (f64, f64) {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let record: Record = serde_json::from_str(include_str!("data/gear_tooth.record.json")).unwrap();
     let (body, _) = Body::from_record(&record, true).unwrap();
     let before = body.volume(1e-9).unwrap();

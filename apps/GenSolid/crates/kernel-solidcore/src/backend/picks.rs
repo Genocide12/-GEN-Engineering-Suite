@@ -2,8 +2,8 @@
 //! surface-kind, curvature-comb and split-face modules, unchanged.
 
 use solidcore_record::Vec3;
-use solidcraft_geom::Mesh;
-use solidcraft_kernel_api::picks::{CylinderFace, EdgeCircle, FacePicks, PieceSides};
+use gensolid_geom::Mesh;
+use gensolid_kernel_api::picks::{CylinderFace, EdgeCircle, FacePicks, PieceSides};
 
 use super::Solidcore;
 use crate::Result;

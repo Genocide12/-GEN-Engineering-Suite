@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::cache::CacheTrait;
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{LayerId, PathShape};
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::Session;
+use gentexture_engine::core::{LayerId, PathShape};
+use gentexture_engine::geom::glam::Vec3;
 
 pub(crate) type SurfaceCurve = Arc<Vec<Vec<Option<Vec3>>>>;
 

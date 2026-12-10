@@ -10,16 +10,16 @@
 //!
 //! Compositing stays in document space for RGB and gray documents. CMYK and Lab documents are
 //! composited in sRGB after a per-layer conversion with the built-in profiles (see
-//! `photocraft_color::convert`), so their [`composite_profile`] is sRGB; documents tagged with
+//! `genphoto_color::convert`), so their [`composite_profile`] is sRGB; documents tagged with
 //! a different CMYK profile therefore display approximately until compositing is mode-native.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
 use craft_cms::{Builtin, ColorSpace, GamutCheck, Intent, Lut3d, Profile, SampleKind, Transform};
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{DocId, Document, Duotone, Effect, Fill, FxPaint, Layer, LayerContent, TextStyles};
-use photocraft_raster::Surface;
+use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{DocId, Document, Duotone, Effect, Fill, FxPaint, Layer, LayerContent, TextStyles};
+use genphoto_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -137,13 +137,13 @@ pub struct ColorSettings {
     /// Advanced › "Blend Text Colors Using Gamma": the field's value, 1.00 to 3.00 (Photoshop's
     /// default 1.45). While [`blend_text_gamma_on`](Self::blend_text_gamma_on) is set, type layers
     /// mix anti-aliased edges in this gamma ([`text_gamma`](Self::text_gamma),
-    /// `photocraft_compose::psblend::set_text_gamma`); the field keeps it while the box is off.
+    /// `genphoto_compose::psblend::set_text_gamma`); the field keeps it while the box is off.
     pub blend_text_gamma: f32,
     /// Advanced › the "Blend Text Colors Using Gamma" checkbox (on by default).
     pub blend_text_gamma_on: bool,
     /// Working Spaces › Spot: the dot gain, in percent at a 50 % dot, that previews of spot
     /// channels add (Photoshop's default Dot Gain 20 %; its menu offers 10–30 % and custom
-    /// values). Lives in the compositor too (`photocraft_compose::multichannel::set_spot_dot_gain`).
+    /// values). Lives in the compositor too (`genphoto_compose::multichannel::set_spot_dot_gain`).
     pub spot_dot_gain: f32,
     /// Monitor profile the canvas is displayed in: `auto` (the main display's profile when the
     /// platform supplies it, else sRGB), a built-in RGB profile id or an `.icc` path.
@@ -169,11 +169,11 @@ impl Default for ColorSettings {
             intent: Intent::RelativeColorimetric.id().into(),
             bpc: true,
             dither: true,
-            blend_text_gamma: photocraft_compose::psblend::TEXT_GAMMA,
+            blend_text_gamma: genphoto_compose::psblend::TEXT_GAMMA,
             blend_text_gamma_on: true,
-            spot_dot_gain: photocraft_compose::multichannel::SPOT_DOT_GAIN,
+            spot_dot_gain: genphoto_compose::multichannel::SPOT_DOT_GAIN,
             monitor_profile: "auto".into(),
-            // PhotoCraft's defaults match none of the named setups.
+            // GenPhoto's defaults match none of the named setups.
             preset: CUSTOM_SETTINGS.into(),
         }
     }
@@ -205,7 +205,7 @@ const MONITOR_COLOR: &str = "Monitor Color";
 /// The RGB entry of "Monitor Color": the monitor profile (see [`ColorState::monitor_rgb_for`]).
 const MONITOR_RGB: &str = "monitor";
 
-/// What one named setup sets. Spaces PhotoCraft doesn't ship stand in for the closest built-in:
+/// What one named setup sets. Spaces GenPhoto doesn't ship stand in for the closest built-in:
 /// the wide-gamut RGB is `adobe-rgb-compat`; Coated FOGRA39 is `coated-fogra39`, every other
 /// press (SWOP, Japan Color, Japan Web Coated (Ad), US Newsprint) the generic `coated-cmyk`
 /// (#3499); Dot Gain 15 % and 25 % gray the Dot Gain 20 %-compatible gray. Spot dot gains are exact.
@@ -285,7 +285,7 @@ pub fn preset_setup(from: &ColorSettings, name: &str, monitor_rgb: &str) -> Opti
         intent: p.intent.id().into(),
         bpc: true,
         dither: true,
-        blend_text_gamma: photocraft_compose::psblend::TEXT_GAMMA,
+        blend_text_gamma: genphoto_compose::psblend::TEXT_GAMMA,
         blend_text_gamma_on: true,
         spot_dot_gain: p.spot,
         preset: p.name.into(),
@@ -329,7 +329,7 @@ impl<'de> serde::Deserialize<'de> for ColorSettings {
         let legacy = raw.as_object().is_some_and(|m| m.contains_key("blendTextGamma") && !m.contains_key("blendTextGammaOn"));
         let mut settings = ColorSettings::deserialize(raw).map_err(serde::de::Error::custom)?;
         if legacy && settings.blend_text_gamma == MIN_TEXT_GAMMA {
-            settings.blend_text_gamma = photocraft_compose::psblend::TEXT_GAMMA;
+            settings.blend_text_gamma = genphoto_compose::psblend::TEXT_GAMMA;
             settings.blend_text_gamma_on = false;
         }
         Ok(settings)
@@ -369,8 +369,8 @@ impl ColorSettings {
 /// source and editing destination for the configured rendering intent.
 pub fn validate_settings(c: &ColorSettings) -> std::result::Result<(), String> {
     let g = c.blend_text_gamma;
-    if !(g.is_finite() && (MIN_TEXT_GAMMA..=photocraft_compose::psblend::MAX_TEXT_GAMMA).contains(&g)) {
-        return Err(format!("`blendTextGamma` {g} is not in {MIN_TEXT_GAMMA:.2}..{:.2}", photocraft_compose::psblend::MAX_TEXT_GAMMA));
+    if !(g.is_finite() && (MIN_TEXT_GAMMA..=genphoto_compose::psblend::MAX_TEXT_GAMMA).contains(&g)) {
+        return Err(format!("`blendTextGamma` {g} is not in {MIN_TEXT_GAMMA:.2}..{:.2}", genphoto_compose::psblend::MAX_TEXT_GAMMA));
     }
     for (space, spec) in [(ColorSpace::Rgb, &c.working_rgb), (ColorSpace::Cmyk, &c.working_cmyk), (ColorSpace::Gray, &c.working_gray)] {
         let p = resolve_profile(spec, None, space_mode(space)).map_err(|e| e.to_string())?;
@@ -392,8 +392,8 @@ pub fn validate_settings(c: &ColorSettings) -> std::result::Result<(), String> {
     if Intent::parse(&c.intent).is_none() {
         return Err(format!("unknown intent `{}` (perceptual|relative|saturation|absolute)", c.intent));
     }
-    if !(c.spot_dot_gain.is_finite() && (0.0..=photocraft_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&c.spot_dot_gain)) {
-        return Err(format!("spot dot gain must be 0..{} %", photocraft_compose::multichannel::MAX_SPOT_DOT_GAIN));
+    if !(c.spot_dot_gain.is_finite() && (0.0..=genphoto_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&c.spot_dot_gain)) {
+        return Err(format!("spot dot gain must be 0..{} %", genphoto_compose::multichannel::MAX_SPOT_DOT_GAIN));
     }
     if !is_settings_preset(&c.preset) {
         return Err(format!("unknown preset `{}` ({CUSTOM_SETTINGS}, {})", c.preset, COLOR_SETTINGS_PRESETS.join(", ")));
@@ -531,7 +531,7 @@ impl ColorState {
         let exif_srgb = space == ColorSpace::Rgb
             && !ignore_exif
             && doc.icc_profile.is_none()
-            && doc.metadata.exif.as_deref().and_then(|e| photocraft_codecs::exif_color_space(e)) == Some(photocraft_codecs::EXIF_COLOR_SPACE_SRGB);
+            && doc.metadata.exif.as_deref().and_then(|e| genphoto_codecs::exif_color_space(e)) == Some(genphoto_codecs::EXIF_COLOR_SPACE_SRGB);
         if exif_srgb {
             doc.icc_profile = Some(Builtin::Srgb.profile().to_bytes());
         }
@@ -838,9 +838,9 @@ pub(crate) fn artboard_export_embeds_working_icc(p: &Value) -> bool {
         // The layered formats have their own writer. PNG-24 uses the ordinary PNG writer.
         "psd" | "psb" => true,
         "pdf" | "png8" | "png-8" => false,
-        "png24" | "png-24" => photocraft_codecs::Format::Png.caps().write,
+        "png24" | "png-24" => genphoto_codecs::Format::Png.caps().write,
         // FileType::of allows a plain extension, not a filename or a path.
-        ext if !ext.is_empty() && ext.bytes().all(|b| b.is_ascii_alphanumeric()) => photocraft_codecs::from_extension(ext).is_some_and(|format| {
+        ext if !ext.is_empty() && ext.bytes().all(|b| b.is_ascii_alphanumeric()) => genphoto_codecs::from_extension(ext).is_some_and(|format| {
             let caps = format.caps();
             caps.write && caps.icc
         }),
@@ -1056,9 +1056,9 @@ pub fn convert_surface(s: &Surface, from: ColorMode, to: PixelFormat, t: &Transf
     let mut out = Surface::with_default(to, &dpo);
     // Convert every distinct tile once, in one parallel pass into a staging buffer, then store
     // them. Coordinates that share a tile (a filled background) share the converted one (#4531).
-    let mut distinct: Vec<std::sync::Arc<photocraft_raster::Tile>> = Vec::new();
-    let mut slot: std::collections::HashMap<*const photocraft_raster::Tile, usize> = std::collections::HashMap::new();
-    let tiles: Vec<(photocraft_geom::TileCoord, usize)> = s
+    let mut distinct: Vec<std::sync::Arc<genphoto_raster::Tile>> = Vec::new();
+    let mut slot: std::collections::HashMap<*const genphoto_raster::Tile, usize> = std::collections::HashMap::new();
+    let tiles: Vec<(genphoto_geom::TileCoord, usize)> = s
         .tiles()
         .map(|(c, tile)| {
             let i = *slot.entry(std::sync::Arc::as_ptr(tile)).or_insert_with(|| {
@@ -1068,7 +1068,7 @@ pub fn convert_surface(s: &Surface, from: ColorMode, to: PixelFormat, t: &Transf
             (*c, i)
         })
         .collect();
-    let tile_px = (photocraft_geom::TILE_SIZE * photocraft_geom::TILE_SIZE) as usize;
+    let tile_px = (genphoto_geom::TILE_SIZE * genphoto_geom::TILE_SIZE) as usize;
     let dst_len = tile_px * to.bytes_per_pixel();
     let kind = match sf.sample {
         SampleType::U8 => SampleKind::U8,
@@ -1084,7 +1084,7 @@ pub fn convert_surface(s: &Surface, from: ColorMode, to: PixelFormat, t: &Transf
             let _ = t.convert_bytes_many(kind, jobs, ss, ds, true);
         }
         for bytes in staging.chunks(dst_len.max(1)) {
-            let coord = photocraft_geom::TileCoord::new(0, 0);
+            let coord = genphoto_geom::TileCoord::new(0, 0);
             let mut surface = Surface::new(to);
             surface.tile_mut(coord).bytes_mut().copy_from_slice(bytes);
             converted.push(surface.tile(coord).cloned());
@@ -1138,7 +1138,7 @@ fn convert_fill(f: &mut Fill, from: ColorMode, cc: &mut dyn FnMut(&mut Color)) {
 fn convert_gradient(
     stops: &mut Vec<(f32, Color)>,
     opacity: &[(f32, f32)],
-    source: Option<&mut photocraft_doc::effects::GradientInterpolation>,
+    source: Option<&mut genphoto_doc::effects::GradientInterpolation>,
     from: ColorMode,
     cc: &mut dyn FnMut(&mut Color),
 ) {
@@ -1146,13 +1146,13 @@ fn convert_gradient(
         stops.iter_mut().for_each(|s| cc(&mut s.1));
         return;
     };
-    let baked = photocraft_io::gradient_bake::interpolation_matches(source, stops, opacity);
+    let baked = genphoto_io::gradient_bake::interpolation_matches(source, stops, opacity);
     if baked && stops.iter().any(|s| s.1.mode == from) {
         source.stops.iter_mut().filter(|s| s.1.mode != from).for_each(|s| s.1 = s.1.in_mode(from));
     }
     source.stops.iter_mut().for_each(|s| cc(&mut s.1));
     if baked {
-        *stops = photocraft_io::gradient_bake::bake_interpolation(source);
+        *stops = genphoto_io::gradient_bake::bake_interpolation(source);
     } else {
         stops.iter_mut().for_each(|s| cc(&mut s.1));
     }
@@ -1332,11 +1332,11 @@ fn ink_surface(s: &Surface, d: &Duotone) -> Surface {
             let (mut px, mut o) = ([0.0f32; 2], [0.0f32; 4]);
             for i in 0..n {
                 for (k, v) in px.iter_mut().enumerate().take(ss) {
-                    *v = photocraft_color::read_sample(&src, sf.sample, i * ss + k);
+                    *v = genphoto_color::read_sample(&src, sf.sample, i * ss + k);
                 }
                 ink(&px[..ss], &mut o[..ds]);
                 for (k, v) in o.iter().enumerate().take(ds) {
-                    photocraft_color::write_sample(&mut dst, to.sample, i * ds + k, *v);
+                    genphoto_color::write_sample(&mut dst, to.sample, i * ds + k, *v);
                 }
             }
             dst
@@ -1424,7 +1424,7 @@ pub fn gamut_mask(doc: &Document, setup: &ProofSetup, threshold: f32) -> Result<
 
 fn gamut_mask_against(doc: &Document, source: &Profile, setup: &ProofSetup, threshold: f32) -> Result<(Vec<u8>, usize)> {
     let check = GamutCheck::new(source, &setup.profile, threshold).map_err(cms_err)?;
-    let buf = photocraft_compose::flatten(doc);
+    let buf = genphoto_compose::flatten(doc);
     let mut mask = vec![0u8; buf.px.len()];
     let count = check.mask_rgba(&buf.px, &mut mask).map_err(cms_err)?;
     Ok((mask, count))
@@ -1628,11 +1628,11 @@ pub(crate) fn prepare_profile_smart_layers(doc: &mut Document, rasterize: bool) 
 }
 
 /// Flatten in the source space so conversion preserves the composited appearance.
-pub(crate) fn flatten_for_conversion(doc: &mut Document, active: &mut Option<photocraft_doc::LayerId>, cmd: &str) -> Result<()> {
+pub(crate) fn flatten_for_conversion(doc: &mut Document, active: &mut Option<genphoto_doc::LayerId>, cmd: &str) -> Result<()> {
     crate::file_cmds::check_flattenable(doc, cmd)?;
     prepare_profile_smart_layers(doc, false)?;
     let format = doc.pixel_format();
-    let surface = photocraft_compose::flatten_to_surface(doc, format, Some([1.0, 1.0, 1.0]));
+    let surface = genphoto_compose::flatten_to_surface(doc, format, Some([1.0, 1.0, 1.0]));
     let mut background = Layer::raster("Background", format);
     background.locks.transparency = true;
     background.locks.position = true;
@@ -1658,7 +1658,7 @@ pub fn convert_profile_needs_adjustment_warning(s: &Session, p: &Value) -> Resul
 }
 
 /// Iterate groups without adding a recursive traversal of input documents.
-fn profile_discarded_adjustments(doc: &Document) -> Result<Vec<photocraft_doc::LayerId>> {
+fn profile_discarded_adjustments(doc: &Document) -> Result<Vec<genphoto_doc::LayerId>> {
     let mut pending = crate::allocation::capacity(doc.layers.len(), "finding profile adjustment layers")?;
     pending.extend(doc.layers.iter());
     let mut ids = Vec::new();
@@ -1666,10 +1666,10 @@ fn profile_discarded_adjustments(doc: &Document) -> Result<Vec<photocraft_doc::L
         if matches!(
             layer.content,
             LayerContent::Adjustment(
-                photocraft_doc::Adjustment::HueSaturation { .. }
-                    | photocraft_doc::Adjustment::ColorBalance { .. }
-                    | photocraft_doc::Adjustment::Vibrance { .. }
-                    | photocraft_doc::Adjustment::BlackWhite { .. }
+                genphoto_doc::Adjustment::HueSaturation { .. }
+                    | genphoto_doc::Adjustment::ColorBalance { .. }
+                    | genphoto_doc::Adjustment::Vibrance { .. }
+                    | genphoto_doc::Adjustment::BlackWhite { .. }
             )
         ) {
             ids.try_reserve(1).map_err(|_| EngineError::Other("not enough memory to find profile adjustment layers".into()))?;
@@ -1904,7 +1904,7 @@ fn color_settings(s: &mut Session, p: &Value) -> Result<Value> {
     // A bool is the checkbox alone (the field keeps its value); a number in range is the field's
     // value and checks the box, as typing into the field does. `blendTextGammaOn` sets the box
     // after that, so the dialog can send a value with the box off.
-    let max = f64::from(photocraft_compose::psblend::MAX_TEXT_GAMMA);
+    let max = f64::from(genphoto_compose::psblend::MAX_TEXT_GAMMA);
     match p.get("blendTextGamma") {
         Some(Value::Bool(on)) => next.blend_text_gamma_on = *on,
         Some(v) => {
@@ -1924,7 +1924,7 @@ fn color_settings(s: &mut Session, p: &Value) -> Result<Value> {
         None => {}
     }
     if let Some(v) = p.get("spotDotGain") {
-        let max = f64::from(photocraft_compose::multichannel::MAX_SPOT_DOT_GAIN);
+        let max = f64::from(genphoto_compose::multichannel::MAX_SPOT_DOT_GAIN);
         let g = v
             .as_f64()
             .filter(|g| (0.0..=max).contains(g))
@@ -1946,8 +1946,8 @@ fn color_settings(s: &mut Session, p: &Value) -> Result<Value> {
     };
     validate_settings(&next).map_err(|msg| EngineError::BadParams { cmd: cmd.into(), msg })?;
     if next != s.color().settings {
-        photocraft_compose::psblend::set_text_gamma(next.text_gamma());
-        photocraft_compose::multichannel::set_spot_dot_gain(next.spot_dot_gain);
+        genphoto_compose::psblend::set_text_gamma(next.text_gamma());
+        genphoto_compose::multichannel::set_spot_dot_gain(next.spot_dot_gain);
         s.color_mut().settings = next;
         // Persisted with the preferences.
         s.prefs.edit(|_| ());
@@ -2105,7 +2105,7 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_geom::Rect;
+    use genphoto_geom::Rect;
 
     /// Image › Mode to CMYK keeps a filled background's shared tile shared (#4531): one
     /// converted tile for the whole grid, the same colour everywhere.
@@ -2144,7 +2144,7 @@ mod tests {
             surf.fill_rect(Rect::new(0, 0, 16, 16), &[1.0, 0.0, 0.0, 1.0]);
             surf.fill_rect(Rect::new(16, 0, 32, 16), &[0.0, 0.0, 1.0, 1.0]);
             surf.fill_rect(Rect::new(32, 0, 48, 16), &[0.5, 0.5, 0.5, 0.5]);
-            l.mask = Some(photocraft_doc::LayerMask::reveal_all());
+            l.mask = Some(genphoto_doc::LayerMask::reveal_all());
             Ok(())
         })
         .unwrap();
@@ -2326,13 +2326,13 @@ mod tests {
         t.eval(&[0.5, 0.5, 0.5], &mut o).unwrap();
         // The default working gray (Dot Gain 20 %-compatible, gamma 1.732) shows gray 0.5 as the
         // sRGB value of linear 0.5^1.732, as Photoshop does: lighter than sGray's 0.5.
-        let want = photocraft_color::convert::linear_to_srgb(0.5f32.powf(1.732));
+        let want = genphoto_color::convert::linear_to_srgb(0.5f32.powf(1.732));
         assert!(o.iter().all(|v| (v - want).abs() < 2e-3), "Dot Gain 20 % gray displays as {want}: {o:?}");
         let s = session("cmyk", 8);
         assert_eq!(composite_profile(doc(&s)).description, "sRGB IEC61966-2.1");
     }
 
-    /// `cargo test -p photocraft-engine --release -- --ignored bench_cmyk --nocapture`
+    /// `cargo test -p genphoto-engine --release -- --ignored bench_cmyk --nocapture`
     #[test]
     #[ignore]
     fn bench_cmyk_conversion_6016() {
@@ -2381,7 +2381,7 @@ mod settings_tests {
     use crate::prefs::SavedPrefsExt;
 
     fn tagged(spec: &str) -> Document {
-        let mut d = Document::with_background("t", photocraft_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::rgba(0.2, 0.6, 0.9, 1.0));
+        let mut d = Document::with_background("t", genphoto_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::rgba(0.2, 0.6, 0.9, 1.0));
         d.icc_profile = Some(Builtin::from_id(spec).unwrap().profile().to_bytes());
         d
     }
@@ -2471,7 +2471,7 @@ mod settings_tests {
         lin.white_point = [0.95047, 1.0, 1.08905];
         let bytes = lin.with_encoded_bytes().to_bytes();
         assert_ne!(bytes, Builtin::LinearSrgb.profile().to_bytes());
-        let mut d = Document::with_background("t", photocraft_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::F32, Color::rgba(0.2, 0.6, 0.9, 1.0));
+        let mut d = Document::with_background("t", genphoto_doc::Size::new(8, 8), ColorMode::Rgb, SampleType::F32, Color::rgba(0.2, 0.6, 0.9, 1.0));
         d.icc_profile = Some(bytes.clone());
         let (_, r) = s.open_document(d, None);
         assert_eq!((r["action"].as_str(), r.get("ask")), (Some("kept"), None));
@@ -2575,10 +2575,10 @@ mod settings_tests {
         let mut s = crate::session();
         s.execute("edit.colorSettings", json!({"workingRgb": "display-p3"})).unwrap();
         // Embed Color Profile off: an untagged document is otherwise tagged sRGB on export (#9325).
-        let mut opts = photocraft_io::ExportOptions::default();
+        let mut opts = genphoto_io::ExportOptions::default();
         opts.encode.embed_icc = false;
-        let r = photocraft_io::export(&untagged_camera_file(Some(1)), "x.jpg", &opts).unwrap();
-        let back = photocraft_io::import("x.jpg", &r.bytes).unwrap().document;
+        let r = genphoto_io::export(&untagged_camera_file(Some(1)), "x.jpg", &opts).unwrap();
+        let back = genphoto_io::import("x.jpg", &r.bytes).unwrap().document;
         assert!(back.icc_profile.is_none(), "no ICC profile in the file");
         let (_, r) = s.open_document(back, None);
         assert_eq!((r["action"].as_str(), r["exif"].as_bool()), (Some("kept"), Some(true)));

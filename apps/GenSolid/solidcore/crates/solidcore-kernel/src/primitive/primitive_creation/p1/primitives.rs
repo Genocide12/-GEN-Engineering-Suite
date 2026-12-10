@@ -36,19 +36,19 @@
 //! stitches its walls in the first pass only ([`stitch_open`]); upstream's second pass
 //! squeezed out a profile edge shorter than twenty times the first pass's tolerance.
 //! Not upstream (WR-565, tangency-labs/solidcore#1477, opt-in
-//! `Kernel::fixes.linear_sweep_arc_is_cylinder`; SolidCraft change, tangency-labs/smlib
+//! `Kernel::fixes.linear_sweep_arc_is_cylinder`; GenSolid change, tangency-labs/smlib
 //! 12918e9): [`PrimitiveCreation::create_linear_sweep`] makes a circular arc short of a
 //! whole turn that is swept square to its plane a cylinder (`arc_sweep_cylinder`), where
 //! upstream makes it an `SmSurfOfExtrusion`.
-//! Not upstream (WR-576, tangency-labs/solidcore#1507; SolidCraft change,
+//! Not upstream (WR-576, tangency-labs/solidcore#1507; GenSolid change,
 //! tangency-labs/smlib fd59111): [`PrimitiveCreation::create_linear_sweep`] tests a profile curve for an arc
 //! to the zero an `SmCylinder`'s own check holds its generating curve to (`arc_zero`),
 //! not to the B-rep's tolerance.
-//! Not upstream (SolidCraft #11394): [`PrimitiveCreation::create_linear_sweep`] takes no
+//! Not upstream (GenSolid #11394): [`PrimitiveCreation::create_linear_sweep`] takes no
 //! polynomial B-spline for an arc (`profile_arc`). Such a curve lies on no circle, and the
 //! arc test's samples cannot tell a piece that turns little from the circle through three
 //! of its points, so its wall is its own surface of extrusion.
-//! Not upstream (SolidCraft #17462): a cylinder [`PrimitiveCreation::create_linear_sweep`]
+//! Not upstream (GenSolid #17462): a cylinder [`PrimitiveCreation::create_linear_sweep`]
 //! makes from an arc within the B-rep's tolerance of square to the sweep has the sweep
 //! direction as its axis and its origin in the profile's plane (`square_to_sweep`), not
 //! the arc fit's normal, which a very short arc leaves off the sweep, when the squared
@@ -1014,7 +1014,7 @@ impl PrimitiveCreation {
     /// start its circle at -180 degrees) has its tube's angle run from -180 to 180
     /// degrees: the tube starts at the axis, so the pole where it touches the axis lies
     /// on the tube's seam, on the face's boundary, and not on an interior knot line,
-    /// which the surface check refuses as an internal pole (SolidCraft #20428).
+    /// which the surface check refuses as an internal pole (GenSolid #20428).
     pub fn create_torus(
         &mut self,
         k: &mut Kernel,
@@ -1479,7 +1479,7 @@ fn arc_zero(k: &Kernel, curve: &Curve) -> Result<f64> {
 /// angles in degrees, as [`Curve::is_arc`] gives them), tested to [`arc_zero`]; `None` for a
 /// curve that is no arc.
 ///
-/// Not upstream (SolidCraft #11394): a polynomial B-spline is never one
+/// Not upstream (GenSolid #11394): a polynomial B-spline is never one
 /// ([`BSplineCurve::is_polynomial`]: such a curve lies on no circle), so its wall is its own
 /// surface of extrusion. The arc test cannot say so. It fits a circle through three of the
 /// curve's points and holds seven more to it, and a piece that turns little lies closer to
@@ -2111,7 +2111,7 @@ mod tests {
     use crate::topology::topology_traverser::Marks;
     use crate::topology::{Face, ShellId};
 
-    /// SolidCraft #20428: a horn torus (minor radius equal to the major radius) touches
+    /// GenSolid #20428: a horn torus (minor radius equal to the major radius) touches
     /// its axis at one point, a pole of its tube. Built with the tube's seam on the
     /// outer equator, that pole was an interior knot line of the face and the kernel's
     /// own check reported "Bad Internal Pole". With the tube starting at the axis the
@@ -2149,7 +2149,7 @@ mod tests {
         }
     }
 
-    /// SolidCraft #11394's cubic, `shift` along x, as drawn or the other way round.
+    /// GenSolid #11394's cubic, `shift` along x, as drawn or the other way round.
     fn near_straight_cubic(shift: f64, reversed: bool) -> Curve {
         use crate::nurbs::crv_basic::Curve as NurbCurve;
         use crate::nurbs::math::CPoint;
@@ -2174,7 +2174,7 @@ mod tests {
         ))
     }
 
-    /// SolidCraft #11394: the arc test takes the issue's cubic for an arc where it lies; the
+    /// GenSolid #11394: the arc test takes the issue's cubic for an arc where it lies; the
     /// sweep's own test does not, there or anywhere. Worked in exact arithmetic from the
     /// control points: the circle through the cubic's points at 0, 0.45 and 0.9 has radius
     /// 216985.5604 (drawn the other way round, 252422.8046), under the test's limit of the

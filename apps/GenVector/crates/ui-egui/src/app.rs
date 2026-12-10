@@ -23,15 +23,15 @@ use craft::ui::shell::{AppShell, CanvasPanel, Slot};
 use craft::ui::style::TrackFill;
 use craft::ui::tabs::{DocumentTabLook, TabCloseLook};
 use craft::ui::text::{NumberLook, NumberPrecision};
-use vectorcraft_engine::cmd::clipboard::PASTE_ORDER;
-use vectorcraft_engine::cmd::toast::Level;
+use genvector_engine::cmd::clipboard::PASTE_ORDER;
+use genvector_engine::cmd::toast::Level;
 
 use super::caches::{CanvasCache, Perf};
 use super::i18n::LangExt;
 use super::services::{Services, browsable_url};
 use super::state::SYSTEM_CLIPBOARD_POLL;
 use super::{
-    Arc, AutomationRoots, ControlRequest, Receiver, Session, UiState, VectorcraftApp, View, ViewInfo, background, canvas, chrome, credits, dialogs,
+    Arc, AutomationRoots, ControlRequest, Receiver, Session, UiState, GenVectorApp, View, ViewInfo, background, canvas, chrome, credits, dialogs,
     edits, export_progress, file_access, file_asks, fileio, font_menu, i18n, io, menus, opening, palette, panel_docking, panels, place, placing,
     plugin_runs, prefs_dialog, recovery, retype_runs, screen_color, shortcuts, theme, trace_runs, unsaved, updates_ui,
 };
@@ -50,7 +50,7 @@ pub(crate) mod view;
 
 pub use fonts::MAX_RECENT_FONTS;
 
-/// VectorCraft as the framework's services know it: the settings id, the name and the version.
+/// GenVector as the framework's services know it: the settings id, the name and the version.
 /// A nightly build gives its own name and feed version; the id stays the stable one, since the
 /// runtime keys a theme's `[apps.<id>]` pins on it.
 fn app_info() -> AppInfo {
@@ -65,11 +65,11 @@ fn now_secs() -> f64 {
 
 #[cfg(test)]
 std::thread_local! {
-    /// The notices [`VectorcraftApp::deliver_plugin_events`] took on this thread.
-    static TAKEN_EVENT_NOTICES: std::cell::RefCell<Vec<vectorcraft_engine::plugin_events::Notice>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The notices [`GenVectorApp::deliver_plugin_events`] took on this thread.
+    static TAKEN_EVENT_NOTICES: std::cell::RefCell<Vec<genvector_engine::plugin_events::Notice>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// The app around `session`, reaching the platform through `services` (the clipboard, files
     /// and the like). It registers the app's icon sets, starts cataloguing the installed fonts at
     /// once, gives Data Recovery the host's store and makes a view for each open document.
@@ -79,7 +79,7 @@ impl VectorcraftApp {
         craft::ui::primitives::register_app_icons(&super::icons::CLASSIC_ICONS);
         craft::ui::primitives::register_app_icons(&super::cursors::CURSOR_ICONS);
         // The font menus and the first file opened need the installed fonts: catalog them now.
-        vectorcraft_text::FontDb::global().scan_in_background();
+        genvector_text::FontDb::global().scan_in_background();
         if let Some(store) = &services.recovery_store {
             session.recovery.set_store(store.clone());
         }
@@ -89,7 +89,7 @@ impl VectorcraftApp {
         // A script runs a slice per frame, so the window keeps drawing and Stop can be pressed.
         session.script_frames = true;
         // Plug-in events are delivered by the frame: after the work that finished in the
-        // background, and at the end of the UI pass ([`VectorcraftApp::deliver_plugin_events`]).
+        // background, and at the end of the UI pass ([`GenVectorApp::deliver_plugin_events`]).
         session.plugin_event_frames = true;
         let views = session.documents().iter().map(View::of).collect();
         let view_uids = session.documents().iter().map(|d| d.uid).collect();
@@ -125,7 +125,7 @@ impl VectorcraftApp {
             services,
             host,
             canvas: CanvasCache {
-                renderer: vectorcraft_render::Renderer::new(),
+                renderer: genvector_render::Renderer::new(),
                 texture: None,
                 key: None,
                 shown: None,
@@ -340,7 +340,7 @@ impl VectorcraftApp {
     }
 
     /// Lets agents into this window while the person lets them use it (“Let AI agents use this
-    /// window”, or with the `AI-MCP` flag the ArtCraft Launcher's switch; [`crate::agents`]): their requests, the input they inject and the saves they start read and
+    /// window”, or with the `AI-MCP` flag the GenArt Launcher's switch; [`crate::agents`]): their requests, the input they inject and the saves they start read and
     /// write only inside the agent folders, as with [`Self::with_automation_roots`].
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
@@ -404,7 +404,7 @@ impl VectorcraftApp {
 
 /// eframe isn't a dependency of this crate (the host owns the event loop); these entry points are
 /// called from the host's `eframe::App` impl through `embed`'s hooks.
-impl VectorcraftApp {
+impl GenVectorApp {
     /// Seconds on the app's clock: the monotonic clock, or the time a test set in `now_override`.
     pub(crate) fn now(&self) -> f64 {
         #[cfg(test)]
@@ -452,12 +452,12 @@ impl VectorcraftApp {
     /// The plug-in event notices this thread's apps took, for tests that check a handler ran in a
     /// pass ([`Self::deliver_plugin_events`] takes them from the session).
     #[cfg(test)]
-    pub(crate) fn take_event_notices_taken() -> Vec<vectorcraft_engine::plugin_events::Notice> {
+    pub(crate) fn take_event_notices_taken() -> Vec<genvector_engine::plugin_events::Notice> {
         TAKEN_EVENT_NOTICES.with(|taken| std::mem::take(&mut *taken.borrow_mut()))
     }
 
     /// Hands the plug-ins that react to events the changes of this frame
-    /// ([`vectorcraft_engine::Session::deliver_plugin_events`]). The last warning or error a handler
+    /// ([`genvector_engine::Session::deliver_plugin_events`]). The last warning or error a handler
     /// wrote, or the last handler failure, shows in the status bar after the plug-in's name.
     /// Returns whether the status bar changed or runnable handlers remain queued.
     fn deliver_plugin_events(&mut self) -> bool {
@@ -465,9 +465,9 @@ impl VectorcraftApp {
         let notices = self.session.take_plugin_event_notices();
         #[cfg(test)]
         TAKEN_EVENT_NOTICES.with(|taken| taken.borrow_mut().extend(notices.iter().cloned()));
-        let shown = notices.into_iter().rev().find(|n| matches!(n.level, vectorcraft_plugins::LogLevel::Error | vectorcraft_plugins::LogLevel::Warn));
+        let shown = notices.into_iter().rev().find(|n| matches!(n.level, genvector_plugins::LogLevel::Error | genvector_plugins::LogLevel::Warn));
         let Some(mut n) = shown else { return pending };
-        let name = vectorcraft_plugins::permissions::display_text(&n.name, vectorcraft_plugins::permissions::MAX_SHOWN_NAME);
+        let name = genvector_plugins::permissions::display_text(&n.name, genvector_plugins::permissions::MAX_SHOWN_NAME);
         // The status is kept in English and translated when the status bar shows it, with the
         // plug-in's name kept as it is; a line the handler wrote is kept whole.
         let status = format!("{name}: {}", n.text);
@@ -566,7 +566,7 @@ impl VectorcraftApp {
             }
             return CloseDecision::Hold;
         }
-        vectorcraft_engine::cmd::recovery::forget_all(&mut self.session);
+        genvector_engine::cmd::recovery::forget_all(&mut self.session);
         CloseDecision::Close
     }
 
@@ -579,7 +579,7 @@ impl VectorcraftApp {
     /// with unsaved work.
     pub fn tick(&mut self, ctx: &egui::Context) {
         let confined = self.automation_scope(ctx);
-        if let Err(msg) = file_access::confine(confined.as_ref(), || vectorcraft_engine::guard::catch_panic(|| self.tick_frame(ctx))) {
+        if let Err(msg) = file_access::confine(confined.as_ref(), || genvector_engine::guard::catch_panic(|| self.tick_frame(ctx))) {
             self.session.set_replaying(false);
             self.status(format!("Internal error: {msg} (please report this bug)"));
         }
@@ -769,7 +769,7 @@ impl VectorcraftApp {
             })
             .show(ui, |ui, _cx| {
                 let Ok(mut app) = app.try_borrow_mut() else { return };
-                let app: &mut VectorcraftApp = &mut app;
+                let app: &mut GenVectorApp = &mut app;
                 app.canvas.windows.area = Some(ui.available_rect_before_wrap());
                 let floats = crate::doc_windows::current_floats(app);
                 // The current window's body is in its floating window, drawn after this pane: the pane's drop catcher
@@ -811,7 +811,7 @@ impl VectorcraftApp {
         self.note_confined_drop(&ctx);
         let confined = self.automation_scope(&ctx);
         if let Err(msg) = file_access::confine(confined.as_ref(), || {
-            vectorcraft_engine::guard::catch_panic(|| {
+            genvector_engine::guard::catch_panic(|| {
                 self.handle_input(&ctx);
                 self.ui_frame(ui);
                 self.window_keys(&ctx);
@@ -853,14 +853,14 @@ impl VectorcraftApp {
         panels::plugin_panel::tidy(self);
         let given = self.ui.screen_mode();
         let mut control_bar_place = chrome::control_bar_place(&self.ui);
-        // PLAN: assumed `chrome::window_title(&VectorcraftApp) -> String` (shell-01 A1 names the call, no row gives its signature; shell-w9).
+        // PLAN: assumed `chrome::window_title(&GenVectorApp) -> String` (shell-01 A1 names the call, no row gives its signature; shell-w9).
         let window_title = chrome::window_title(self);
         let shell = AppShell::new(WindowKey::main())
             .title_bar_if(true, |_| None, chrome::app_bar)
             .options_bar(
                 self.ui.control_bar,
                 |_| None,
-                |ui, _cx, app: &mut VectorcraftApp| {
+                |ui, _cx, app: &mut GenVectorApp| {
                     chrome::control_bar(app, ui);
                 },
             )
@@ -868,21 +868,21 @@ impl VectorcraftApp {
             .status(
                 self.ui.status_bar,
                 |_| None,
-                |ui, _cx, app: &mut VectorcraftApp| {
+                |ui, _cx, app: &mut GenVectorApp| {
                     chrome::status_bar(app, ui);
                 },
             )
             .bottom(
                 Slot::new(chrome::HINT_SLOT).visible(self.ui.help_bar),
                 |_| None,
-                |ui, _cx, app: &mut VectorcraftApp| {
+                |ui, _cx, app: &mut GenVectorApp| {
                     chrome::hint_bar(app, ui);
                 },
             )
             .window_title(window_title)
             .screen_mode(Bind::given(given))
             .allow_reveal(!self.ui.presenting())
-            .body(|ui, cx, app: &mut VectorcraftApp| {
+            .body(|ui, cx, app: &mut GenVectorApp| {
                 panel_docking::show(app, ui, cx.shell().is_some_and(|shell| shell.panels_hidden()));
                 crate::place::window_files(app, ui);
             });
@@ -969,7 +969,7 @@ pub(crate) fn interface_direction(choice: &str, lang: i18n::Lang) -> craft::i18n
 /// over the display's `native_ppp`), Show Tool Tips, the zoom stops (100% at `print` screen points
 /// to an inch, [`crate::state::print_ppi`]) and which drags scrub a value (Scrub Numeric Fields: the
 /// side label only, or nothing).
-pub(crate) fn root_env(prefs: &vectorcraft_engine::Prefs, native_ppp: f32, print: Option<f64>) -> RootEnv {
+pub(crate) fn root_env(prefs: &genvector_engine::Prefs, native_ppp: f32, print: Option<f64>) -> RootEnv {
     let (theme, mode, accent) = theme::root_theme(prefs);
     let scaling = applied_ui_scaling(prefs.ui_scaling);
     let mut root = RootEnv::new().theme(theme).mode(mode).accent(accent).scale(Scale::new(scaling)).tooltips(prefs.show_tool_tips);

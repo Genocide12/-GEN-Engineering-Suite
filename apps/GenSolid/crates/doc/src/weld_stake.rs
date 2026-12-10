@@ -3,7 +3,7 @@
 //! path is drawn on the skin's outer face, a line or a path of lines and arcs as a seam's
 //! ([`crate::weld_seam`]); where it sits, snapped onto the web's middle, is a [`stake_site`].
 //!
-//! SolidCraft's own, as the spot, the seam and the fusion weld are: every body comes from the
+//! GenSolid's own, as the spot, the seam and the fusion weld are: every body comes from the
 //! kernel interface; this module adds the weld's rules and sizes. The commands and their storage
 //! come with #15131.
 //!
@@ -34,8 +34,8 @@
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use cad_values::{Seg2, Vec2, Vec3};
-use solidcraft_feature_sheet_metal::route as develop;
-use solidcraft_kernel::{Body, BoolOp, KernelError, PointClass, affine, profiles};
+use gensolid_feature_sheet_metal::route as develop;
+use gensolid_kernel::{Body, BoolOp, KernelError, PointClass, affine, profiles};
 
 use crate::weld_fusion::{FusionRefusal, FusionShape, FusionWeld, fusion_weld};
 use crate::weld_seam::{Laid, SeamNotice, SeamPiece, SeamRefusal, add, corners, lay, scale};
@@ -213,7 +213,7 @@ pub fn stake_weld(weld: &StakeWeld, skin: &Body, web: &Body) -> Result<Stake> {
             continue;
         }
         for (part, side) in [(skin, SpotSide::Lower), (web, SpotSide::Upper)] {
-            let Some(body) = solidcraft_kernel::boolean(&piece.body, part, BoolOp::Intersect)? else {
+            let Some(body) = gensolid_kernel::boolean(&piece.body, part, BoolOp::Intersect)? else {
                 return bad("a stake weld zone that meets no metal of the top sheet or the web");
             };
             pieces.push(SpotPiece { body, zone: SpotZone::Inside, side });
@@ -246,7 +246,7 @@ pub struct StakeSite {
 /// and each stretch is inside the web or not by the kernel's classification of its middle; the
 /// web's middle is the middle of the stretch inside it nearest the line. The path is moved there:
 /// each piece sideways (an arc to the radius the web turns at), a corner to where the moved pieces
-/// meet ([`solidcraft_feature_sheet_metal::route::crossings`]). A path with a corner that lies within the
+/// meet ([`gensolid_feature_sheet_metal::route::crossings`]). A path with a corner that lies within the
 /// line's tolerance of the web's middle is kept as drawn.
 ///
 /// The snapped path is then checked whole, by the kernel's exact distance from each piece to the

@@ -2,13 +2,13 @@ use std::sync::{Arc, atomic::AtomicBool};
 
 use super::{CookReservation, CookedMaterial, EngineError, Result};
 use serde_json::{Map, Value};
-use texturecraft_core::LayerId;
+use gentexture_core::LayerId;
 
 #[cfg(not(target_arch = "wasm32"))]
 use {
     super::{CookedMap, LinkMemoryBudget, MaterialInterface, cook_report::CookReport, materialcraft_tool, quiet},
     std::path::Path,
-    texturecraft_core::{BakedMap, Channel},
+    gentexture_core::{BakedMap, Channel},
 };
 
 /// A re-cook of a linked layer, to run anywhere (a worker thread) and hand back to
@@ -28,7 +28,7 @@ pub struct LinkJob {
     /// Graph inputs matched to mesh maps and encoded one at a time in the worker.
     pub input_identifiers: Vec<String>,
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) baked: Option<texturecraft_compose::BakedMaps>,
+    pub(super) baked: Option<gentexture_compose::BakedMaps>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) budget: LinkMemoryBudget,
     pub canceled: Arc<AtomicBool>,
@@ -62,7 +62,7 @@ pub(super) fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>> {
     }
 
     // Output that changes length while it is read is an error, not part of it
-    let bytes = texturecraft_formats::read_whole(&mut file, metadata.len(), path).map_err(io)?;
+    let bytes = gentexture_formats::read_whole(&mut file, metadata.len(), path).map_err(io)?;
 
     if bytes.len() as u64 > limit {
         return Err(io("cook output exceeds the remaining budget"));
@@ -173,7 +173,7 @@ fn run_bounded(
         .stdout(std::fs::File::create(stdout).map_err(io)?)
         .stderr(std::fs::File::create(stderr).map_err(io)?)
         .spawn()
-        .map_err(|error| io(format!("could not start the MaterialCraft cook: {error}. Install MaterialCraft next to TextureCraft or in a sibling MaterialCraft folder, or set MATERIALCRAFT_CLI")))?;
+        .map_err(|error| io(format!("could not start the MaterialCraft cook: {error}. Install MaterialCraft next to GenTexture or in a sibling MaterialCraft folder, or set MATERIALCRAFT_CLI")))?;
 
     loop {
         if let Some(reason) = stop_reason(canceled, started, deadline) {
@@ -214,7 +214,7 @@ fn bounded_cook_command(command: &std::process::Command, remaining_bytes: u64) -
     limited
         .env_remove("BASH_ENV")
         .env_remove("ENV")
-        .args(["-c", r#"ulimit -v "$1" || exit 1; shift; exec -- "$@""#, "texturecraft-cook"])
+        .args(["-c", r#"ulimit -v "$1" || exit 1; shift; exec -- "$@""#, "gentexture-cook"])
         .arg((remaining_bytes / 1024).to_string())
         .arg(command.get_program())
         .args(command.get_args());
@@ -248,7 +248,7 @@ impl LinkJob {
         let _running = RunningCook::start()?;
 
         // Cooked maps can take gigabytes: they go to the cache folder, not the system's temporary folder
-        let temp = tempfile::Builder::new().prefix("texturecraft-material-").tempdir_in(crate::work_folder::work_folder()).map_err(io)?;
+        let temp = tempfile::Builder::new().prefix("gentexture-material-").tempdir_in(crate::work_folder::work_folder()).map_err(io)?;
         let dir = temp.path();
         let ext = match self.source_ext {
             "mcmat" | "sbs" | "mcraft" => self.source_ext,
@@ -290,7 +290,7 @@ impl LinkJob {
                     continue;
                 };
 
-                let temporary_bytes = texturecraft_formats::mcmat::mesh_map_png_working_bytes(bakes.resolution, bakes.height(map), map.components());
+                let temporary_bytes = gentexture_formats::mcmat::mesh_map_png_working_bytes(bakes.resolution, bakes.height(map), map.components());
                 budget.check(temporary_bytes)?;
                 budget.check_available(temporary_bytes)?;
                 if cook_canceled(&self.canceled) {
@@ -299,7 +299,7 @@ impl LinkJob {
 
                 let file = dir.join(format!("input{index}.png"));
                 let output = std::fs::File::create(&file).map_err(io)?;
-                texturecraft_formats::mcmat::write_mesh_map_png(output, bakes.resolution, map.components(), data).map_err(io)?;
+                gentexture_formats::mcmat::write_mesh_map_png(output, bakes.resolution, map.components(), data).map_err(io)?;
                 export.arg("--input").arg(format!("{identifier}={}", file.display()));
             }
         }

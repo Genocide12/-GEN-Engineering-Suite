@@ -3,7 +3,7 @@
 Use the checklist in the body of [RFC #860][rfc] for live progress. This file is
 a dated dependency map; the [final W00–W47 plan][plan] remains the delivery plan.
 
-Coordination snapshot: **2026-10-24**, `tangency-labs/solidcraft`, branch
+Coordination snapshot: **2026-10-24**, `tangency-labs/gensolid`, branch
 [`drawings` at `4c63a88fc3035ac91b4b9dc847fffa0d2d5ec155`][base].
 This W00b child ([#6157][w00b], [PR #6163][w00b-pr]) reconciles the
 [W00–W47 plan][plan] with later decisions and public claims. It is a dated map,
@@ -127,7 +127,7 @@ evidence below is dated; a draft is not an implemented product feature.
 
 - **G3 has changed:** [the maintainer's embedded storage decision][g3]
   replaces separate `.scdwg` files. Drawings now belong inside the parent
-  design's `.solidcraft` container, as separate `drawings/<id>.json` entries,
+  design's `.gensolid` container, as separate `drawings/<id>.json` entries,
   or inline in plain JSON. Model and drawing have distinct undo histories.
   K3 [#7098](https://github.com/tangency-labs/solidcraft/pull/7098) merged;
   K3b [#7490](https://github.com/tangency-labs/solidcraft/pull/7490)

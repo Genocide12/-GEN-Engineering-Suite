@@ -3,7 +3,7 @@
 
 use egui::{Event, Modifiers, Pos2, Rect, Shape};
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, click, harness, layer_id, name_point};

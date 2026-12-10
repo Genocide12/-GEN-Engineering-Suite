@@ -36,7 +36,7 @@ thread_local! {
 }
 
 fn roots_base(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("photocraft-workspace-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("genphoto-workspace-{}-{name}", std::process::id()))
 }
 
 fn roots(name: &str) -> (PathBuf, PathBuf, AuthorizedWorkspace) {
@@ -153,8 +153,8 @@ fn location_names_the_file_below_the_root_that_holds_it() {
 #[test]
 fn open_pcraft_loads_a_directory_below_the_read_root() {
     let (inside, _, workspace) = roots("pcraft-dir");
-    let doc = photocraft_doc::Document::new("Native", photocraft_doc::Size::new(16, 12), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-    photocraft_format::PcraftWriter::new().save_dir(&doc, &inside.join("native.pcraft"), &photocraft_format::SaveOptions::default()).unwrap();
+    let doc = genphoto_doc::Document::new("Native", genphoto_doc::Size::new(16, 12), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
+    genphoto_format::PcraftWriter::new().save_dir(&doc, &inside.join("native.pcraft"), &genphoto_format::SaveOptions::default()).unwrap();
     let loaded = workspace.open_pcraft("native.pcraft").unwrap().expect("the directory form loads");
     assert_eq!(loaded.name, doc.name);
     assert_eq!((loaded.size.width, loaded.size.height), (16, 12));
@@ -163,9 +163,9 @@ fn open_pcraft_loads_a_directory_below_the_read_root() {
 #[test]
 fn open_pcraft_reports_zip_files_and_missing_paths_clearly() {
     let (inside, _, workspace) = roots("pcraft-errors");
-    let doc = photocraft_doc::Document::new("Zipped", photocraft_doc::Size::new(4, 4), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+    let doc = genphoto_doc::Document::new("Zipped", genphoto_doc::Size::new(4, 4), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
     let zip = inside.join("zipped.pcraft");
-    photocraft_format::PcraftWriter::new().save_path(&doc, &zip, &photocraft_format::SaveOptions::default()).unwrap();
+    genphoto_format::PcraftWriter::new().save_path(&doc, &zip, &genphoto_format::SaveOptions::default()).unwrap();
     assert!(zip.is_file());
     assert!(workspace.open_pcraft("zipped.pcraft").unwrap().is_none(), "the zip form falls back to the bytes path");
     let error = workspace.open_pcraft("missing.pcraft").unwrap_err().to_string();
@@ -238,12 +238,12 @@ fn write_stream_seeks_back_and_keeps_the_original_on_failure() {
     assert_eq!(std::fs::read(inside.join("notes.txt")).unwrap(), b"keep");
 }
 
-/// #14355: files PhotoCraft can read but never writes (notes, data, rich text, read-only image
-/// formats such as XPM or DICOM) are not "a kind PhotoCraft writes", by name or by their bytes (#9439).
+/// #14355: files GenPhoto can read but never writes (notes, data, rich text, read-only image
+/// formats such as XPM or DICOM) are not "a kind GenPhoto writes", by name or by their bytes (#9439).
 /// JPEG 2000 has a decoder in the codecs but no export entry, so it is read-only too, also when
 /// its bytes start like a JPEG. A camera raw starts like a TIFF and is refused by its name.
 #[test]
-fn write_refuses_to_replace_files_photocraft_reads_but_does_not_write() {
+fn write_refuses_to_replace_files_genphoto_reads_but_does_not_write() {
     let (inside, _, workspace) = roots("read-only-kinds");
     let files: [(&str, &[u8]); 12] = [
         ("scan.jp2", b"keep"),
@@ -318,8 +318,8 @@ fn write_refuses_to_replace_a_broken_jpeg_without_an_extension() {
 #[test]
 fn write_replaces_a_jpeg_without_an_extension() {
     let (inside, _, workspace) = roots("jpeg-by-bytes");
-    let image = photocraft_codecs::Image::from_u8(2, 2, photocraft_codecs::ChannelLayout::Rgb, vec![200; 12]).unwrap();
-    let jpeg = photocraft_codecs::encode(&image, photocraft_codecs::Format::Jpeg, &Default::default()).unwrap();
+    let image = genphoto_codecs::Image::from_u8(2, 2, genphoto_codecs::ChannelLayout::Rgb, vec![200; 12]).unwrap();
+    let jpeg = genphoto_codecs::encode(&image, genphoto_codecs::Format::Jpeg, &Default::default()).unwrap();
     let mut large_profile = b"\xFF\xD8".to_vec();
     for _ in 0..3 {
         large_profile.extend_from_slice(&[0xFF, 0xE2, 0xFF, 0xFF]);
@@ -448,7 +448,7 @@ fn write_keeps_the_replaced_files_extended_attributes() {
     #[cfg(target_os = "macos")]
     const TAG: &str = "com.apple.metadata:_kMDItemUserTags";
     #[cfg(not(target_os = "macos"))]
-    const TAG: &str = "user.photocraft.test";
+    const TAG: &str = "user.genphoto.test";
 
     let (inside, _, workspace) = roots("xattr");
     let path = inside.join("doc.psd");
@@ -929,13 +929,13 @@ fn filesystem_command_paths_and_profiles_fail_closed() {
     assert!(authorize_engine_step("file.open", &serde_json::json!({})).is_err());
     assert!(authorize_engine_step("actions.play", &serde_json::json!({})).is_ok());
     // An allowed command can't reach a denied one by running it on its own behalf.
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", serde_json::json!({"width": 4, "height": 4})).unwrap();
     session.authorize = Some(authorize_desktop_engine_step);
     let params = serde_json::json!({"to": "grayscale"});
     assert!(authorize_desktop_engine_command("file.automate.conditionalModeChange", &params).is_ok());
     assert!(session.execute("file.automate.conditionalModeChange", params).is_err());
-    assert_eq!(session.active().unwrap().doc.mode, photocraft_engine::doc::ColorMode::Rgb);
+    assert_eq!(session.active().unwrap().doc.mode, genphoto_engine::doc::ColorMode::Rgb);
     assert!(authorize_desktop_engine_step("file.saveACopy", &serde_json::json!({})).is_err());
 }
 
@@ -1063,20 +1063,20 @@ fn automation_rejects_ambient_path_commands_and_preferences() {
 #[test]
 fn registry_filesystem_path_params_are_classified() {
     let probe = serde_json::json!({
-        "path": "/outside/photocraft-probe",
-        "file": "/outside/photocraft-probe.icc",
-        "mapPath": "/outside/photocraft-probe.png",
-        "profilePath": "/outside/photocraft-probe.lcp",
-        "profile": "/outside/photocraft-probe.icc",
-        "workingRgb": "/outside/photocraft-probe.icc",
-        "workingCmyk": "/outside/photocraft-probe.icc",
-        "workingGray": "/outside/photocraft-probe.icc",
-        "input": "/outside/photocraft-input",
-        "output": "/outside/photocraft-output",
-        "paths": ["/outside/photocraft-probe.psd"],
+        "path": "/outside/genphoto-probe",
+        "file": "/outside/genphoto-probe.icc",
+        "mapPath": "/outside/genphoto-probe.png",
+        "profilePath": "/outside/genphoto-probe.lcp",
+        "profile": "/outside/genphoto-probe.icc",
+        "workingRgb": "/outside/genphoto-probe.icc",
+        "workingCmyk": "/outside/genphoto-probe.icc",
+        "workingGray": "/outside/genphoto-probe.icc",
+        "input": "/outside/genphoto-input",
+        "output": "/outside/genphoto-output",
+        "paths": ["/outside/genphoto-probe.psd"],
     });
     let preference_probe = serde_json::json!({"path": ".scriptEvents", "value": {}});
-    let unclassified: Vec<_> = photocraft_engine::command_specs()
+    let unclassified: Vec<_> = genphoto_engine::command_specs()
         .iter()
         .filter(|spec| documents_filesystem_path_params(spec.id, spec.params))
         .filter(|spec| {
@@ -1112,7 +1112,7 @@ fn svg_smart_handoff_is_memory_only_and_linked_sources_stay_denied() {
     let mut headless = crate::Headless::new();
     headless.command_run("file.new", serde_json::json!({"width": 16, "height": 16})).unwrap();
     let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>"#;
-    let inserted = photocraft_engine::file_cmds::place_bytes(
+    let inserted = genphoto_engine::file_cmds::place_bytes(
         &mut headless.session,
         "Artwork.svg",
         svg.as_bytes().to_vec(),
@@ -1138,9 +1138,9 @@ fn svg_smart_handoff_is_memory_only_and_linked_sources_stay_denied() {
         assert!(headless.command_run(id, ambient).is_err(), "{id}");
     }
     let doc = Arc::make_mut(headless.session.active_mut().unwrap().doc_mut());
-    let id = photocraft_doc::LayerId(layer.as_u64().unwrap());
-    let photocraft_doc::LayerContent::Smart(sm) = &mut doc.layer_mut(id).unwrap().content else { panic!("SVG smart object") };
-    sm.source = photocraft_doc::SmartSource::Linked { path: "/outside/source.svg".into() };
+    let id = genphoto_doc::LayerId(layer.as_u64().unwrap());
+    let genphoto_doc::LayerContent::Smart(sm) = &mut doc.layer_mut(id).unwrap().content else { panic!("SVG smart object") };
+    sm.source = genphoto_doc::SmartSource::Linked { path: "/outside/source.svg".into() };
     let before = headless.session.active().unwrap().doc.clone();
     assert!(headless.command_run("layer.smartObjects.exportSvg", serde_json::json!({"layer": layer})).is_err());
     assert!(headless.command_run("layer.smartObjects.updateSvg", params).is_err());
@@ -1158,7 +1158,7 @@ fn svg_update_cannot_replay_desktop_lut_file_in_any_shared_instance() {
         let mut headless = crate::Headless::new();
         headless.command_run("file.new", serde_json::json!({"width": 16, "height": 16})).unwrap();
         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>"#;
-        let pasted = photocraft_engine::file_cmds::place_bytes(
+        let pasted = genphoto_engine::file_cmds::place_bytes(
             &mut headless.session,
             "Artwork.svg",
             svg.as_bytes().to_vec(),
@@ -1166,7 +1166,7 @@ fn svg_update_cannot_replay_desktop_lut_file_in_any_shared_instance() {
             &serde_json::json!({"smartObject":true}),
         )
         .unwrap();
-        let target = photocraft_doc::LayerId(pasted["layer"].as_u64().unwrap());
+        let target = genphoto_doc::LayerId(pasted["layer"].as_u64().unwrap());
         let filtered = if shared_only {
             let doc = Arc::make_mut(headless.session.active_mut().unwrap().doc_mut());
             let duplicate = doc.layer(target).unwrap().duplicate();
@@ -1182,7 +1182,7 @@ fn svg_update_cannot_replay_desktop_lut_file_in_any_shared_instance() {
         let authorization = headless.session.authorize.take();
         headless.session.execute("image.adjustments.colorLookup", serde_json::json!({"file":lut.to_string_lossy()})).unwrap();
         headless.session.authorize = authorization;
-        let photocraft_doc::LayerContent::Smart(sm) = &headless.session.active().unwrap().doc.layer(filtered).unwrap().content else { panic!("smart object") };
+        let genphoto_doc::LayerContent::Smart(sm) = &headless.session.active().unwrap().doc.layer(filtered).unwrap().content else { panic!("smart object") };
         assert_eq!(sm.smart_filters.last().unwrap().params["file"], lut.to_string_lossy().as_ref());
         let handoff = headless.command_run("layer.smartObjects.exportSvg", serde_json::json!({"layer":target.0})).unwrap();
         let params = serde_json::json!({"document":handoff["document"],"layer":target.0,"contentsId":handoff["contentsId"],"fingerprint":handoff["fingerprint"],"svg":svg.replace("red","blue")});
@@ -1194,7 +1194,7 @@ fn svg_update_cannot_replay_desktop_lut_file_in_any_shared_instance() {
         assert_eq!(headless.session.active().unwrap().revision, revision);
         // A hidden stored filter is not executed, so its unused filename grants no access.
         let doc = Arc::make_mut(headless.session.active_mut().unwrap().doc_mut());
-        let photocraft_doc::LayerContent::Smart(sm) = &mut doc.layer_mut(filtered).unwrap().content else { panic!("smart object") };
+        let genphoto_doc::LayerContent::Smart(sm) = &mut doc.layer_mut(filtered).unwrap().content else { panic!("smart object") };
         sm.smart_filters.last_mut().unwrap().visible = false;
         assert_eq!(headless.command_run("layer.smartObjects.updateSvg", params).unwrap()["updated"], true);
     }
@@ -1207,7 +1207,7 @@ fn svg_update_keeps_inline_and_builtin_smart_filters_working() {
         let mut headless = crate::Headless::new();
         headless.command_run("file.new", serde_json::json!({"width":16,"height":16})).unwrap();
         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>"#;
-        let pasted = photocraft_engine::file_cmds::place_bytes(
+        let pasted = genphoto_engine::file_cmds::place_bytes(
             &mut headless.session,
             "Artwork.svg",
             svg.as_bytes().to_vec(),
@@ -1215,12 +1215,12 @@ fn svg_update_keeps_inline_and_builtin_smart_filters_working() {
             &serde_json::json!({"smartObject":true}),
         )
         .unwrap();
-        let id = photocraft_doc::LayerId(pasted["layer"].as_u64().unwrap());
+        let id = genphoto_doc::LayerId(pasted["layer"].as_u64().unwrap());
         headless.command_run("image.adjustments.colorLookup", filter_params).unwrap();
         let handoff = headless.command_run("layer.smartObjects.exportSvg", serde_json::json!({"layer":id.0})).unwrap();
         let result = headless.command_run("layer.smartObjects.updateSvg",serde_json::json!({"document":handoff["document"],"layer":id.0,"contentsId":handoff["contentsId"],"fingerprint":handoff["fingerprint"],"svg":svg.replace("red","blue")})).unwrap();
         assert_eq!(result["updated"], true);
-        let photocraft_doc::LayerContent::Smart(sm) = &headless.session.active().unwrap().doc.layer(id).unwrap().content else { panic!("smart object") };
+        let genphoto_doc::LayerContent::Smart(sm) = &headless.session.active().unwrap().doc.layer(id).unwrap().content else { panic!("smart object") };
         assert_eq!(sm.smart_filters.len(), 1);
         assert!(!sm.cache.as_ref().unwrap().content_bounds().is_empty());
     }
@@ -1737,8 +1737,8 @@ fn hardlink_inside_a_root_reads_the_target_but_write_over_replaces_the_link() {
 fn directory_pcraft_uses_ordered_roots_without_falling_back_after_selection() {
     let (library, work, _) = roots("pcraft-ordered");
     let save = |root: &Path, name: &str| {
-        let doc = photocraft_doc::Document::new(name, photocraft_doc::Size::new(4, 4), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-        photocraft_format::PcraftWriter::new().save_dir(&doc, &root.join("native.pcraft"), &photocraft_format::SaveOptions::default()).unwrap();
+        let doc = genphoto_doc::Document::new(name, genphoto_doc::Size::new(4, 4), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
+        genphoto_format::PcraftWriter::new().save_dir(&doc, &root.join("native.pcraft"), &genphoto_format::SaveOptions::default()).unwrap();
     };
     save(&work, "Later");
     let workspace = AuthorizedWorkspace::with_read_roots([library.as_path(), work.as_path()], Some(&work)).unwrap();

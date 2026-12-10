@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{BakedMap, NormalFormat};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::new_project_advanced::add_baked_map_files;
+use gentexture_engine::core::{BakedMap, NormalFormat};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::new_project_advanced::add_baked_map_files;
 
 use super::temp_dir::TempDir;
 
@@ -15,14 +15,14 @@ const TWO_MATERIALS: &str = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 1\nv 1 0 
 usemtl Ball\nf 1/1 2/2 3/3 4/4\nusemtl Base\nf 5/1 6/2 7/3 8/4\n";
 
 /// The New project window with `test`'s mesh file (materials Ball and Base) selected
-fn harness_for(dir: &Path) -> Harness<'static, TextureCraftApp> {
+fn harness_for(dir: &Path) -> Harness<'static, GenTextureApp> {
     let mesh = dir.join("Ball.obj");
     std::fs::write(&mesh, TWO_MATERIALS).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.windows.new_project = true;
     h.state_mut().ui.new_project.resolution = 256;
     h.state_mut().ui.new_project.file = Some(mesh.display().to_string());
@@ -31,7 +31,7 @@ fn harness_for(dir: &Path) -> Harness<'static, TextureCraftApp> {
 }
 
 /// Click Create (fixed below the form)
-fn create(h: &mut Harness<'_, TextureCraftApp>) {
+fn create(h: &mut Harness<'_, GenTextureApp>) {
     h.get_by_label("Create").click();
     h.run_steps(3);
 }
@@ -116,9 +116,9 @@ fn a_failed_import_keeps_the_file_list_and_created_project() {
     let toast = app.toasts.last().unwrap();
     assert!(toast.error && toast.text.contains("Base_ao.png"), "{}", toast.text);
 
-    h.state_mut().ui.adopt_layout(texturecraft_ui_egui::UiState::default());
+    h.state_mut().ui.adopt_layout(gentexture_ui_egui::UiState::default());
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(3);
 
     assert_eq!(h.state().ui.new_project.baked_maps, paths);
@@ -131,16 +131,16 @@ fn a_failed_import_keeps_the_file_list_and_created_project() {
 fn new_project_baked_maps_snapshots() {
     let output_dir = PathBuf::from(std::env::var_os("TC_UI_SNAPSHOTS").expect("set TC_UI_SNAPSHOTS"));
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
         .build_eframe(|cc| {
             let adapter = cc.wgpu_render_state.as_ref().unwrap().adapter.get_info();
             eprintln!("snapshot adapter: {adapter:?}");
-            TextureCraftApp::new(cc, session)
+            GenTextureApp::new(cc, session)
         });
     let dir = TempDir::new("new-project-baked-maps-snapshots");
     let mesh = dir.join("Ball.obj");
@@ -165,7 +165,7 @@ fn new_project_baked_maps_snapshots() {
     h.render().unwrap().save(output_dir.join("new-project-imported.png")).unwrap();
 
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     let paths = bake_files(&dir, &["Ball_normal.png"]);
     add_baked_map_files(&mut h.state_mut().ui.new_project, paths);
     h.run_steps(6);
@@ -174,7 +174,7 @@ fn new_project_baked_maps_snapshots() {
     h.get_by_label("Cancel").click();
     h.run_steps(3);
     assert!(!h.state().ui.windows.new_project);
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(6);
 
     assert!(h.query_by_label("Ball_normal.png").is_none());

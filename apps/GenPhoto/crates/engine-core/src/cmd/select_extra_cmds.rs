@@ -1,6 +1,6 @@
 //! Select › Sky, Select › Isolate Layers and Select › Transform Selection.
 //!
-//! * `select.sky` runs the classical sky segmentation of `photocraft_algo::segment::sky` on the
+//! * `select.sky` runs the classical sky segmentation of `genphoto_algo::segment::sky` on the
 //!   composite (or the active layer) and combines it with the selection.
 //! * `select.isolateLayers` toggles the Layers panel's isolation filter: only the layers selected
 //!   when it was turned on are listed ([`crate::DocState::isolated_layers`], view state).
@@ -8,13 +8,13 @@
 //!   quad (distort / perspective), an affine matrix, scale / rotate / skew / move about a
 //!   reference point, or a warp (same params as `edit.transform.warp`).
 
-use photocraft_algo::segment::sky::{self, SkyParams};
-use photocraft_algo::segment::{Sampler, SurfaceSampler};
-use photocraft_algo::selection::{SelectionMode, combine_region};
-use photocraft_algo::transform::{Homography, Interp};
-use photocraft_algo::warp::warp_mesh_gray;
-use photocraft_doc::{Document, LayerId};
-use photocraft_geom::Rect;
+use genphoto_algo::segment::sky::{self, SkyParams};
+use genphoto_algo::segment::{Sampler, SurfaceSampler};
+use genphoto_algo::selection::{SelectionMode, combine_region};
+use genphoto_algo::transform::{Homography, Interp};
+use genphoto_algo::warp::warp_mesh_gray;
+use genphoto_doc::{Document, LayerId};
+use genphoto_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -40,7 +40,7 @@ struct CompositeSampler<'a>(&'a Document);
 
 impl Sampler for CompositeSampler<'_> {
     fn rgba(&self, r: Rect) -> Vec<[f32; 4]> {
-        photocraft_compose::render(self.0, r).into_px()
+        genphoto_compose::render(self.0, r).into_px()
     }
 }
 
@@ -369,7 +369,7 @@ mod tests {
     /// nested stack: the isolated layer, every group that holds it, nothing else.
     #[test]
     fn isolation_lists_the_groups_around_an_isolated_layer() {
-        use photocraft_doc::{Layer, PixelFormat};
+        use genphoto_doc::{Layer, PixelFormat};
         fn by_scan(doc: &Document, isolated: &[LayerId], id: LayerId) -> bool {
             fn contains(l: &Layer, set: &[LayerId]) -> bool {
                 l.children().is_some_and(|ch| ch.iter().any(|c| set.contains(&c.id) || contains(c, set)))
@@ -444,7 +444,7 @@ mod tests {
         let session = rect_sel();
         let selection = session.active().unwrap().doc.selection.as_ref().unwrap();
         let bounds = selection.content_bounds();
-        let mut unproven = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
+        let mut unproven = genphoto_raster::Surface::new(genphoto_color::PixelFormat::GRAY8);
         unproven.try_write_region(bounds, &selection.read_region(bounds)).unwrap();
         let h = Homography([1.0, 0.0, 30.0, 0.0, 1.0, -10.0, 0.0, 0.0, 1.0]);
         let fast = crate::transform_cmds::warp_gray(selection, &h, Interp::Bilinear).unwrap();

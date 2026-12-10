@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::ClientMsg;
+use genfig_collab::message::ClientMsg;
 use serde_json::{Value, json};
 
 use crate::live::{Event, HostOptions, HttpResponse, LiveLink, Presence, SessionInfo};
@@ -67,12 +67,12 @@ fn fetcher(requests: &[Value]) -> Vec<u8> {
     }
     let wat = format!(
         r#"(module
-          (import "figcraft" "http_request" (func $http (param i32 i32) (result i32)))
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "set_output" (func $set_output (param i32 i32)))
+          (import "genfig" "http_request" (func $http (param i32 i32) (result i32)))
+          (import "genfig" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "genfig" "set_output" (func $set_output (param i32 i32)))
           (memory (export "memory") 2)
           {data}
-          (func (export "figcraft_run") (param $n i32) (result i32)
+          (func (export "genfig_run") (param $n i32) (result i32)
             {body}
             (call $set_output (i32.const 40000) (call $reply_read (i32.const 40000) (i32.const 20000)))
             (i32.const 0)))"#
@@ -228,7 +228,7 @@ fn a_run_makes_a_few_requests_at_most() {
 
 #[test]
 fn a_session_confined_to_automation_roots_reaches_no_host() {
-    let dir = std::env::temp_dir().join(format!("figcraft-plugin-net-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-plugin-net-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let roots = Arc::new(crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()]).unwrap());
     let (mut s, asked) = online(b"{}");

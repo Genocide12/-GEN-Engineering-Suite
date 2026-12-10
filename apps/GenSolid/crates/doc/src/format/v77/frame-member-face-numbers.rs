@@ -20,7 +20,7 @@ mod tests {
     #[test]
     fn the_mark_is_saved_only_on_frame_members_that_have_it() {
         let mut d = crate::Document::new("A");
-        let base = crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: solidcraft_sketch::Sketch::new() };
+        let base = crate::FeatureKind::Sketch { plane: crate::PlaneRef::Origin { name: "XY".into() }, sketch: gensolid_sketch::Sketch::new() };
         d.add_feature(base, Some("Frame")).unwrap();
         let older_id = d.allocate_id().unwrap();
         let newer_id = d.allocate_id().unwrap();
@@ -46,7 +46,7 @@ mod tests {
         assert_eq!(again.features, opened.features);
         // A design of format 74, before this change, opens with no mark on its frame members.
         file["features"][2].as_object_mut().unwrap().remove("section_face_order");
-        file["format"] = json!("solidcraft/74");
+        file["format"] = json!("gensolid/74");
         file.as_object_mut().unwrap().remove("format_pending");
         assert!(crate::format::read(&file.to_string()).unwrap().features.iter().all(|f| !f.section_face_order));
     }

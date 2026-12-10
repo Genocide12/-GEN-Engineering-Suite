@@ -4,7 +4,7 @@
 use craft::layers::ui::tree::LayerPart;
 use egui::epaint::{RectShape, Shape};
 use egui::{Color32, Rect};
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, harness, row, thumb};
@@ -75,7 +75,7 @@ fn a_frame_layer_s_line_goes_round_its_frame_cell() {
 /// The WCAG contrast ratio of two opaque colours.
 fn contrast(a: Color32, b: Color32) -> f32 {
     let luminance = |c: Color32| {
-        let lin = |v: u8| photocraft_color::convert::srgb_to_linear(f32::from(v) / 255.0);
+        let lin = |v: u8| genphoto_color::convert::srgb_to_linear(f32::from(v) / 255.0);
         0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
     };
     let (x, y) = (luminance(a), luminance(b));

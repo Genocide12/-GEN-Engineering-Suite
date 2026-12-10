@@ -8,24 +8,24 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::vector::Knot;
-use photocraft_doc::{LayerContent, LiveShape};
+use genphoto_doc::vector::Knot;
+use genphoto_doc::{LayerContent, LiveShape};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// An 800 × 600 document with the Polygon tool current.
-fn new_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn new_app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.ui.tool = Tool::Polygon;
     app
 }
 
 /// The options bar drawn for `app`.
-fn bar_with(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar_with(app: Box<GenPhotoApp>) -> Harness<'static, Box<GenPhotoApp>> {
     let mut h =
         Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 300.0)).build_ui_state(|ui, app| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
@@ -33,12 +33,12 @@ fn bar_with(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The options-bar number field named `label`.
-fn field_rect(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> Option<egui::Rect> {
+fn field_rect(h: &Harness<'static, Box<GenPhotoApp>>, label: &str) -> Option<egui::Rect> {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some(label)).map(|n| n.rect())
 }
 
 /// Clicks into Radius, selects its text and types `text`, then Tabs out of it.
-fn enter_radius(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn enter_radius(h: &mut Harness<'static, Box<GenPhotoApp>>, text: &str) {
     h.query_all_by_role(Role::SpinButton).find(|n| n.accesskit_node().label().as_deref() == Some("Radius")).expect("the Radius field").click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -49,25 +49,25 @@ fn enter_radius(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
 }
 
 /// How many alerts are open.
-fn alerts(h: &Harness<'static, Box<PhotocraftApp>>) -> usize {
+fn alerts(h: &Harness<'static, Box<GenPhotoApp>>) -> usize {
     crate::dialogs::alerts::alerts(h.state()).len()
 }
 
 /// The Polygon tool's radius, and the Rectangle tool's, which it must leave alone.
-fn radii(h: &Harness<'static, Box<PhotocraftApp>>) -> (f32, f32) {
+fn radii(h: &Harness<'static, Box<GenPhotoApp>>) -> (f32, f32) {
     let o = &h.state().ui.tool_options;
     (o.polygon_corner_radius, o.corner_radius)
 }
 
 /// The active layer's live shape and outline knots.
-fn active_shape(app: &PhotocraftApp) -> (LiveShape, Vec<Knot>) {
+fn active_shape(app: &GenPhotoApp) -> (LiveShape, Vec<Knot>) {
     let st = app.session.active().unwrap();
     let LayerContent::Shape(sh) = &st.doc.layer(st.active_layer.unwrap()).unwrap().content else { panic!("not a shape layer") };
     (sh.live.clone().unwrap(), sh.path.subpaths[0].knots.clone())
 }
 
 /// A Polygon tool drag from `from` to `to`, released there.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2]) {
+fn drag(app: &mut GenPhotoApp, from: [f64; 2], to: [f64; 2]) {
     let mods = egui::Modifiers::NONE;
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: (from[0] + to[0]) / 2.0, y: (from[1] + to[1]) / 2.0, pressure: 1.0 }, mods);

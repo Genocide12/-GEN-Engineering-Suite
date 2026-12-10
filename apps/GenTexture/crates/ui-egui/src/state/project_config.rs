@@ -10,7 +10,7 @@ pub struct ProjectConfig {
     /// The name as typed, or None to leave the current name unvalidated and unchanged
     pub draft_name: Option<String>,
     /// The selected normal map format when it differs from the project's
-    pub normal_format: Option<texturecraft_engine::core::NormalFormat>,
+    pub normal_format: Option<gentexture_engine::core::NormalFormat>,
     /// Color management as chosen in the window; nothing is applied (the project stays Legacy)
     pub color_management: crate::project_form::ColorManagement,
     /// Whether Enter requested confirmation in the next frame

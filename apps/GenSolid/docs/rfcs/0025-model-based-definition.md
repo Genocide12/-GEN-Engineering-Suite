@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft, adopted in principle (§12: the recommended answers stand) |
 | Started | 2026-12-06 |
-| Apps | SolidCraft (`crates/doc`, `crates/sketch`, `crates/geom`, `crates/engine`, `crates/ui-egui`, `crates/kernel` STEP writer, `crates/cadmpeg`) |
+| Apps | GenSolid (`crates/doc`, `crates/sketch`, `crates/geom`, `crates/engine`, `crates/ui-egui`, `crates/kernel` STEP writer, `crates/cadmpeg`) |
 | Discussion | [#18275](https://github.com/tangency-labs/solidcraft/issues/18275), model annotations |
 | Related | [#7257](https://github.com/tangency-labs/solidcraft/issues/7257) and [#7362](https://github.com/tangency-labs/solidcraft/pull/7362) (the GD&T records), [#860](https://github.com/tangency-labs/solidcraft/issues/860) W28 (the drawing plan), [#26104](https://github.com/tangency-labs/solidcraft/pull/26104) (drawing GD&T on the sheet), [#27127](https://github.com/tangency-labs/solidcraft/pull/27127) (3D Notes tool), [#1631](https://github.com/tangency-labs/solidcraft/issues/1631) (notes), [#15132](https://github.com/tangency-labs/solidcraft/issues/15132) (welds epic), [#7259](https://github.com/tangency-labs/solidcraft/issues/7259) and [#21761](https://github.com/tangency-labs/solidcraft/pull/21761) (weld symbol records and strokes), RFC 0021 (cadmpeg boundary), `docs/design/drawing-ui` (drawing UI spec) |
 
@@ -19,7 +19,7 @@ the same annotations, and STEP AP242 carries them as semantic PMI, both ways.
 
 There is one set of records and no second dimension system:
 
-- **A 3D dimension is a sketch dimension.** It is the same `solidcraft_sketch::Constraint`, the same
+- **A 3D dimension is a sketch dimension.** It is the same `gensolid_sketch::Constraint`, the same
   `dim_layout`/`dim_view` drawing code, the same in-place editing (`sketch.dimension_text`) and the same tolerance
   fields. It is a driven (reference) dimension, in a sketch that lies on an annotation plane and holds only projected
   model geometry.
@@ -69,7 +69,7 @@ only when the component has annotations. The existing 3D Notes move into it too.
 | Tolerances | `crates/doc/src/tolerance.rs` (`Tolerance`, `DimensionValue`, `DimensionText`, fits), `drawing/dimension.rs` (`DimensionTolerance`: ±, limits, ISO 286 fit) | Validation and text runs for ±, deviations, limits and fit codes. Only **drawing** dimensions save one today |
 | Model references | `drawing/dimension.rs` (`ModelEdge`, `ModelFace`, `ModelPoint`, `Status`: Ok, Ambiguous, Suppressed, Failed, Lost) and sketch links (`crates/sketch/src/link.rs`, `LinkSource::ViewEdge`) | Persistent face and edge names with the body, origin feature and occurrence path. A lost reference is flagged and never moved |
 | Projection | `crates/doc/src/project.rs` | Projects model edges and faces onto a sketch plane, found again by name on every recompute |
-| Non-timeline sketches | `Drawing.sketches` (`SheetSketch` = id + owner + `solidcraft_sketch::Sketch`), `docs/drawing-sheet-sketches.md` | Precedent for a sketch that is not a timeline feature |
+| Non-timeline sketches | `Drawing.sketches` (`SheetSketch` = id + owner + `gensolid_sketch::Sketch`), `docs/drawing-sheet-sketches.md` | Precedent for a sketch that is not a timeline feature |
 | GD&T records | `crates/geom/src/gdt.rs` (#7362): `Frame`, `Zone`, `DatumReference`, `DatumIdentifier`, `Standard` (ISO 1101:2017 / ISO 5459:2024, ASME Y14.5-2018) | Validated grammar, text transcription and symbol geometry |
 | Drawing GD&T | `crates/doc/src/drawing/gdt.rs`, `engine/src/cmd/drawing_gdt.rs`, `ui-egui/src/drawing_workspace/gdt.rs` (#26104) | `Controls` (Edge, Face outline, size Dimension), the pick, place and panel flow, searchable comboboxes, and findings instead of refusals |
 | Drawing dimensions from the model | `drawing/dimension.rs` `ModelDimension::Sketch { sketch, constraint }`, `drawing.dimension.from_model` | A drawing already shows a sketch's dimension by reference |
@@ -115,7 +115,7 @@ pub struct AnnotationPlane {
     pub up: Vec3,
     /// THE SAME sketch type every sketch uses. It holds links (projected model geometry) and
     /// driven dimensions, nothing drawn by hand in v1.
-    pub sketch: solidcraft_sketch::Sketch,
+    pub sketch: gensolid_sketch::Sketch,
     pub frames: Vec<ModelFrame>,
     pub datums: Vec<ModelDatum>,
     pub hidden: bool,
@@ -153,7 +153,7 @@ so on) as part of the same command, so the first datum on a new part needs no se
 
 ### 4.3 Dimensions are sketch dimensions
 
-- An annotation plane's `sketch` is a `solidcraft_sketch::Sketch` placed on the plane. Its curves are links that
+- An annotation plane's `sketch` is a `gensolid_sketch::Sketch` placed on the plane. Its curves are links that
   project the picked model edges and faces (`sketch.project`, resolved by `doc::project`, found again by persistent
   name). Its dimensions are `Constraint`s with `driven: true`. They measure and never drive.
 - **`Constraint` gains `tolerance: Option<DimensionTolerance>`.** `DimensionTolerance` (±, limits, fit) moves from
@@ -437,7 +437,7 @@ sketch dimension interaction.
 
 ### 8.1 Mapping
 
-| SolidCraft | AP242 (semantic) |
+| GenSolid | AP242 (semantic) |
 |---|---|
 | Driven sketch dimension measuring one feature (Ø, R, length of one feature of size, SØ, SR) | `DIMENSIONAL_SIZE` on the face's `SHAPE_ASPECT` (or `DIMENSIONAL_SIZE_WITH_DATUM_FEATURE` when that feature is also a datum), with `name` = diameter, radius and so on |
 | Driven sketch dimension between two features | `DIMENSIONAL_LOCATION` (or `DIRECTED_DIMENSIONAL_LOCATION` when it is measured from one side) between the two shape aspects |

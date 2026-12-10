@@ -22,7 +22,7 @@
 //! again, and the blend's rails then carry coincident control points where the chain crosses
 //! the surface's u knot lines. Those faces keep the refusal they have without the turn.
 //!
-//! A sphere, only for a round that ends on it across its seam (solidcraft#25576,
+//! A sphere, only for a round that ends on it across its seam (gensolid#25576,
 //! [`sphere_seam_turns_off_chain`]): a cut sphere's rim rounded on to a notch whose side lies
 //! beside the sphere's seam ends the notch's round on the sphere across the seam, where the
 //! round's end curve on the sphere (the fillet surface's intersection with it) has no one piece
@@ -126,7 +126,7 @@ pub fn seam_turns_off_chain(
     chain_seam_turns(k, b, chain, false, false)
 }
 
-/// (solidcraft#25576) The turns the spheres beside the chain `edges` take for a round that ends
+/// (gensolid#25576) The turns the spheres beside the chain `edges` take for a round that ends
 /// on one across its seam: each sphere whose seam meets no chain edge or vertex (its other edges
 /// may: the round ends on it), turned about its axis into the widest gap the chain's arcs on it
 /// leave (module docs). For a caller that has had that round fail, and keeps the pass only where

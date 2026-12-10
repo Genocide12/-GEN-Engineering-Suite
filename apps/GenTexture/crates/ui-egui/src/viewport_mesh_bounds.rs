@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
 
-use texturecraft_engine::geom::{Mesh, glam::Vec3};
+use gentexture_engine::geom::{Mesh, glam::Vec3};
 
 /// Axis-aligned bounds shared by projection controls for the current mesh
 #[derive(Default)]

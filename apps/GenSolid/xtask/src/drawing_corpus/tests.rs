@@ -21,7 +21,7 @@ fn repo_root() -> PathBuf {
 fn unique_temp_dir(tag: &str) -> PathBuf {
     let pid = std::process::id();
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("solidcraft-drawing-corpus-{tag}-{pid}-{nanos}"));
+    let dir = std::env::temp_dir().join(format!("gensolid-drawing-corpus-{tag}-{pid}-{nanos}"));
     std::fs::create_dir_all(&dir).expect("create temp dir");
     dir
 }
@@ -274,8 +274,8 @@ fn smoke_three_synthetic_files() {
     let root = repo_root();
     let Some(cli_bin) = find_prebuilt_cli(&root) else {
         eprintln!(
-            "SKIP drawing_corpus::tests::smoke_three_synthetic_files: solidcraft-cli binary is not built \
-             (run `cargo build --profile ci -p solidcraft-cli` or set SOLIDCRAFT_CLI to enable)"
+            "SKIP drawing_corpus::tests::smoke_three_synthetic_files: gensolid-cli binary is not built \
+             (run `cargo build --profile ci -p gensolid-cli` or set GENSOLID_CLI to enable)"
         );
         return;
     };

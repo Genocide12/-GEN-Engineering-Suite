@@ -3,13 +3,13 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, Source};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Channel, LayerId, LayerKind, Source};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::fill_support::{click_label, click_node};
 
 /// Opens the Roughness slot's source picker on the Material tab and types `search` into its search field, which has the focus
-fn open_roughness_source_menu(harness: &mut Harness<'_, TextureCraftApp>, search: &str) {
+fn open_roughness_source_menu(harness: &mut Harness<'_, GenTextureApp>, search: &str) {
     click_node(harness, egui::Role::Tab, "Material");
     harness.run_steps(3);
     click_node(harness, egui::Role::ComboBox, "Roughness");
@@ -20,16 +20,16 @@ fn open_roughness_source_menu(harness: &mut Harness<'_, TextureCraftApp>, search
 
 #[test]
 fn a_fill_channel_takes_an_image_from_its_source_picker() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut png_bytes = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([90, 90, 90, 255])).write_to(&mut std::io::Cursor::new(&mut png_bytes), image::ImageFormat::Png).unwrap();
     let name = session.import_resource_bytes("rough.png", png_bytes).unwrap();
-    let result = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
+    let result = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
     let layer = LayerId(result["layer"].as_u64().unwrap());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // Use English so first-run locale does not change queried labels
     harness.state_mut().ui.prefs.language = "en".into();
@@ -46,18 +46,18 @@ fn a_fill_channel_takes_an_image_from_its_source_picker() {
 /// A resource that did not decode is not offered, since the commands that take an image refuse it.
 #[test]
 fn the_source_picker_offers_only_images_that_were_decoded() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut png_bytes = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([90, 90, 90, 255])).write_to(&mut std::io::Cursor::new(&mut png_bytes), image::ImageFormat::Png).unwrap();
     let name = session.import_resource_bytes("rough.png", png_bytes).unwrap();
 
     // Bytes that are not an image never reach the decoded images
     session.doc.resources.insert("broken.png".into(), std::sync::Arc::new(vec![1, 2, 3]));
-    texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // Use English so first-run locale does not change queried labels
     harness.state_mut().ui.prefs.language = "en".into();
@@ -74,8 +74,8 @@ fn the_source_picker_offers_only_images_that_were_decoded() {
 fn switching_projects_releases_image_previews_with_equal_revisions() {
     use std::sync::Arc;
 
-    use texturecraft_engine::{Session, geom::primitives};
-    use texturecraft_ui_egui::thumbs::Thumbs;
+    use gentexture_engine::{Session, geom::primitives};
+    use gentexture_ui_egui::thumbs::Thumbs;
 
     let new_session = || Session::new_project("Image previews", primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let context = egui::Context::default();
@@ -118,20 +118,20 @@ fn switching_projects_releases_image_previews_with_equal_revisions() {
 
 #[test]
 fn a_mask_fill_selects_an_image_edits_projection_and_returns_to_uniform() {
-    use texturecraft_engine::core::{EffectKind, Projection};
+    use gentexture_engine::core::{EffectKind, Projection};
 
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut png_bytes = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([90, 90, 90, 255])).write_to(&mut std::io::Cursor::new(&mut png_bytes), image::ImageFormat::Png).unwrap();
     let image_name = session.import_resource_bytes("mask.png", png_bytes).unwrap();
-    texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
-    texturecraft_engine::execute(&mut session, "mask.add.black", &json!({})).unwrap();
-    let output = texturecraft_engine::execute(&mut session, "effect.add.fill", &json!({"target": "mask"})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap();
+    gentexture_engine::execute(&mut session, "mask.add.black", &json!({})).unwrap();
+    let output = gentexture_engine::execute(&mut session, "effect.add.fill", &json!({"target": "mask"})).unwrap();
     let effect_id = LayerId(output["effect"].as_u64().unwrap());
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
 
@@ -168,17 +168,17 @@ fn a_mask_fill_selects_an_image_edits_projection_and_returns_to_uniform() {
 /// An image on a fill's Normal channel offers OpenGL | DirectX in its Attributes; DirectX flips its green
 #[test]
 fn a_normal_image_can_be_marked_directx() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([128, 128, 255, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let name = session.import_resource_bytes("normal_dx.png", png).unwrap();
-    let out = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
+    let out = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
     let layer = LayerId(out["layer"].as_u64().unwrap());
-    texturecraft_engine::execute(&mut session, "layer.fill.set", &json!({"layer": layer.0, "channel": "normal", "image": name})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.fill.set", &json!({"layer": layer.0, "channel": "normal", "image": name})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -196,5 +196,5 @@ fn a_normal_image_can_be_marked_directx() {
     h.run_steps(3);
 
     let LayerKind::Fill(fill) = &h.state().session.doc.project.layers[&layer].kind else { panic!("a fill layer") };
-    assert_eq!(fill.source(Channel::Normal), Source::Image { name, normal_format: texturecraft_engine::core::NormalFormat::DirectX });
+    assert_eq!(fill.source(Channel::Normal), Source::Image { name, normal_format: gentexture_engine::core::NormalFormat::DirectX });
 }

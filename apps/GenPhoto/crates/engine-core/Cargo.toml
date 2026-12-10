@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine-core"
+name = "genphoto-engine-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,15 +15,15 @@ failpoints = []
 craft-tracked = { workspace = true }
 # `#[derive(PlainData)]` for the session areas held in `Tracked`.
 craft-ui-macros = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
+genphoto-geom = { workspace = true }
+genphoto-color = { workspace = true }
 craft-cms = { workspace = true }
 # PCTIP codec from craft-libs#1564; kept at the same shared revision as the workspace.
 craft-pcraft-tip = { package = "craft-pcraft-format", git = "https://github.com/storytold/craft-libs", rev = "1142f99ec98b43c0067007f5a4731df0a807076e" }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-ops = { workspace = true }
-photocraft-compose = { workspace = true }
+genphoto-raster = { workspace = true }
+genphoto-doc = { workspace = true }
+genphoto-ops = { workspace = true }
+genphoto-compose = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -31,19 +31,19 @@ rayon = { workspace = true }
 # New-document XMP dates use the actual local clock on native and web.
 chrono = { workspace = true, features = ["clock"] }
 web-time = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-vector = { workspace = true }
-photocraft-io = { workspace = true }
+genphoto-paint = { workspace = true }
+genphoto-algo = { workspace = true }
+genphoto-text = { workspace = true }
+genphoto-vector = { workspace = true }
+genphoto-io = { workspace = true }
 craft-xml = { workspace = true }
 craft-psd = { workspace = true }
-photocraft-format = { workspace = true }
-photocraft-plugins = { workspace = true }
+genphoto-format = { workspace = true }
+genphoto-plugins = { workspace = true }
 base64 = "0.22"
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
-photocraft-codecs = { workspace = true }
-photocraft-formats = { workspace = true }
+genphoto-codecs = { workspace = true }
+genphoto-formats = { workspace = true }
 flate2 = { workspace = true }
 craft-print = { workspace = true }
 # The framework through its facade: the actions model (`craft::automation`), the `.kys` model
@@ -75,15 +75,15 @@ winsafe = { version = "=0.0.29", default-features = false, features = ["kernel"]
 
 # Printing on Unix: an IPP client for CUPS (pure Rust); the web build cannot print.
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))'.dependencies]
-photocraft-ipp = { workspace = true }
+genphoto-ipp = { workspace = true }
 
 [dev-dependencies]
 craft-affinity = { workspace = true, features = ["synth"] }
 craft-develop-model = { workspace = true }
-photocraft-io = { workspace = true, features = ["testgen"] }
+genphoto-io = { workspace = true, features = ["testgen"] }
 # Synthetic camera raw files for the open tests.
-photocraft-raw = { workspace = true, features = ["testgen"] }
-photocraft-testkit = { workspace = true }
+genphoto-raw = { workspace = true, features = ["testgen"] }
+genphoto-testkit = { workspace = true }
 exr = { version = "1.73", default-features = false }
 # WebAssembly text -> binary for plug-in test modules (Apache-2.0 WITH LLVM-exception).
 wat = "1.228"

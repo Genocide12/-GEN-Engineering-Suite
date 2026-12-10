@@ -160,7 +160,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#28696"
+      "tangency-labs/gensolid#28696"
     ],
     "volume_mm3": 28161.276840144725,
     "what": "a spindle revolved from one degree-5 Bézier that leaves the axis square to it (a smooth nose) and comes back to it at a sharp tip, one face with a pole at each end, shelled closed 2 mm inside: the offset generator, which meets the axis at the nose's offset and again short of the tip, was not cut at the second crossing, and the shell was refused (status 1001)"
@@ -197,7 +197,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#28696"
+    "tangency-labs/gensolid#28696"
   ],
   "traced_ops": [
     "revolve",

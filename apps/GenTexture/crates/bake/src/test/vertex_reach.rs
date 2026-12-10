@@ -1,5 +1,5 @@
 use crate::{RayStart, VertexReach};
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// Cage distances in world units; every case's ray runs down the Y axis from 0.5 to -0.25
 const FRONTAL: f32 = 0.5;

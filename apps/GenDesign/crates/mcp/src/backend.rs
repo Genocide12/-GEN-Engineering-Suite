@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 /// Something that answers control-channel methods (`engine.execute`, `document.inspect`,
-/// `ui.pointer`, `ui.render`, …). See `designcraft_ui_egui::control` for the full list.
+/// `ui.pointer`, `ui.render`, …). See `gendesign_ui_egui::control` for the full list.
 pub trait Backend {
     /// Call one method. `Ok` carries the `result`, `Err` the error message.
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
@@ -22,7 +22,7 @@ pub trait Backend {
     /// `render_page`). A backend that confines file access (see [`crate::Headless`]) applies it
     /// here too.
     fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
-        designcraft_engine::io::write_file(path, bytes)
+        gendesign_engine::io::write_file(path, bytes)
     }
     /// Short human description ("headless", "connected to 127.0.0.1:7979").
     fn describe(&self) -> String;
@@ -33,7 +33,7 @@ pub trait Backend {
     }
 }
 
-/// A running DesignCraft app, reached through its loopback control port.
+/// A running GenDesign app, reached through its loopback control port.
 pub struct Remote {
     addr: String,
     conn: Option<(BufReader<TcpStream>, TcpStream)>,
@@ -75,11 +75,11 @@ impl Remote {
             return Err(std::io::Error::other(format!("{} answered the challenge without a proof; the agent token was not used", self.addr)));
         };
         if !security::proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-            return Err(std::io::Error::other(format!("{} could not prove it holds DesignCraft's agent token; nothing was sent to it", self.addr)));
+            return Err(std::io::Error::other(format!("{} could not prove it holds GenDesign's agent token; nothing was sent to it", self.addr)));
         }
         let proof = security::handshake_proof(token, ProofRole::Client, &client_nonce, &server_nonce).map_err(failed)?;
         self.handshake_step(security::AUTH_METHOD, json!({"proof": proof}))?
-            .map_err(|e| std::io::Error::other(format!("DesignCraft refused the agent token: {e}")))?;
+            .map_err(|e| std::io::Error::other(format!("GenDesign refused the agent token: {e}")))?;
         Ok(())
     }
 
@@ -166,18 +166,18 @@ impl Backend for Remote {
         let line = json!({"id": id, "method": method, "params": params}).to_string();
         if let Some(max) = self.max_request.filter(|max| line.len() > *max) {
             return Err(format!(
-                "the request is larger than the {max} bytes the DesignCraft window accepts from agents; nothing was sent: split it into smaller calls"
+                "the request is larger than the {max} bytes the GenDesign window accepts from agents; nothing was sent: split it into smaller calls"
             ));
         }
         if let Err(e) = self.prepare_connection() {
             self.conn = None;
-            return Err(format!("DesignCraft app at {} is not reachable: {e}; nothing was sent", self.addr));
+            return Err(format!("GenDesign app at {} is not reachable: {e}; nothing was sent", self.addr));
         }
         let reply = match self.roundtrip(&line) {
             Ok(r) => r,
             Err(e) => {
                 self.conn = None;
-                return Err(format!("DesignCraft app at {}: {e}; operation may have completed; inspect state before retrying", self.addr));
+                return Err(format!("GenDesign app at {}: {e}; operation may have completed; inspect state before retrying", self.addr));
             }
         };
         let v: Value = serde_json::from_str(reply.trim()).map_err(|e| format!("bad reply from app: {e}"))?;
@@ -196,20 +196,20 @@ impl Backend for Remote {
     /// folders the window gives agents, as the window's own commands do.
     fn write_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
         if self.token.is_none() {
-            return designcraft_engine::io::write_file(path, bytes);
+            return gendesign_engine::io::write_file(path, bytes);
         }
         let answer = self.call(crate::agents::FOLDERS_METHOD, json!({}))?;
         let folder = |key: &str| answer.get(key).and_then(Value::as_str).map(std::path::PathBuf::from);
         let mut folders = craft_control::agents::AgentFolders::default();
         folders.read = folder("read_folder");
         folders.write = folder("write_folder");
-        let roots = crate::agents::roots_for(&folders, designcraft_engine::profile::settings_dir().as_deref())?;
+        let roots = crate::agents::roots_for(&folders, gendesign_engine::profile::settings_dir().as_deref())?;
         // The command's own write roots (`--automation-write-root`) still apply: the window's
         // folders narrow what this process may write, they don't widen it.
-        if let Some(command) = designcraft_engine::file_access::current() {
-            command.check(path, designcraft_engine::file_access::Access::Write)?;
+        if let Some(command) = gendesign_engine::file_access::current() {
+            command.check(path, gendesign_engine::file_access::Access::Write)?;
         }
-        designcraft_engine::file_access::confine(Some(&roots), || designcraft_engine::io::write_file(path, bytes))
+        gendesign_engine::file_access::confine(Some(&roots), || gendesign_engine::io::write_file(path, bytes))
     }
 
     fn screenshot_inline(&mut self) -> Result<bool, String> {
@@ -218,9 +218,9 @@ impl Backend for Remote {
 
     fn describe(&self) -> String {
         if self.token.is_some() {
-            format!("the open DesignCraft window (agents channel at {})", self.addr)
+            format!("the open GenDesign window (agents channel at {})", self.addr)
         } else {
-            format!("connected to the DesignCraft app at {}", self.addr)
+            format!("connected to the GenDesign app at {}", self.addr)
         }
     }
 }

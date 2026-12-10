@@ -2,7 +2,7 @@
   "case": "14283-chamfer-tangent-bore-edges",
   "area": "fillets",
   "sources": [
-    "tangency-labs/solidcraft#14283"
+    "tangency-labs/gensolid#14283"
   ],
   "what": "Apply a 1 mm equal-distance chamfer to both curves where the cylindrical bore meets the revolved cut. The two rails share a point on the periodic seam and reach tangential ends. The pre-blend body is the only input record.",
   "calls": [

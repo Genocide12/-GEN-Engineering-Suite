@@ -427,7 +427,7 @@ impl IntersectionTopologyContext for LiveGeometryInsertion<'_> {
         // The edge's UV curve on the face is passed only where it is the face's: a side
         // edge cut by a surface other than the face's own (an extended copy, a plane
         // through the corner) has its UV curve in that surface's parameters, which put it
-        // off the face (tangency-labs/solidcraft#23831). The merge then makes the face's
+        // off the face (tangency-labs/gensolid#23831). The merge then makes the face's
         // own, as it does for a corner's curve.
         let uv = match pseudo.original_uv_curve(edge)? {
             Some(uv_curve) if uv_on_face(self.k, pseudo, edge, uv_curve, target, face, tol)? => {

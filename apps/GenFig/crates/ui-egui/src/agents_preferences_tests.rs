@@ -1,5 +1,5 @@
 //! Preferences › AI agents… (#2963): the shared Agents page in a window of its own, over the agent
-//! settings `figcraft-cli mcp` reads too. Without the suite's `AI-MCP` flag it holds the person's own
+//! settings `genfig-cli mcp` reads too. Without the suite's `AI-MCP` flag it holds the person's own
 //! consent (Let AI agents use this window) with Allow Agent Control and Control Port; with it, the launcher's switch decides and the page
 //! adds the rest.
 #![cfg(not(target_arch = "wasm32"))]
@@ -13,7 +13,7 @@ use crate::live_tests::{Harness, has_text, text_center, texts};
 /// The window's agents link with the suite's flag `mcp_flag`; the launcher lets no agents in, so no
 /// server starts.
 fn with_agents(h: &mut Harness, mcp_flag: bool) {
-    h.app.agents = Some(Agents::new(None, "FigCraft test".into(), AgentSwitch::fixed(mcp_flag, false), Box::new(|_, _| None)));
+    h.app.agents = Some(Agents::new(None, "GenFig test".into(), AgentSwitch::fixed(mcp_flag, false), Box::new(|_, _| None)));
 }
 
 /// Preferences, scrolled down to their end, then AI agents… from them.
@@ -34,7 +34,7 @@ fn agents_window(h: &mut Harness) -> Vec<Shape> {
     h.frames(3)
 }
 
-// Without the suite's flag Preferences offer the person's own consent, as PhotoCraft keeps it, with
+// Without the suite's flag Preferences offer the person's own consent, as GenPhoto keeps it, with
 // Allow Agent Control and Control Port, and none of what the flag adds. With the flag, all the agent
 // settings, on screen.
 #[test]
@@ -84,11 +84,11 @@ fn a_server_typed_on_the_agent_settings_is_allowed() {
     with_agents(&mut h, true);
     let shapes = agents_window(&mut h);
     h.click(text_center(&shapes, "One ws:// or wss:// address per line, without a key"));
-    h.frame(vec![Event::Text("wss://figcraft.example.com/".into())]);
+    h.frame(vec![Event::Text("wss://genfig.example.com/".into())]);
     // Clicking away commits the field.
     h.click(text_center(&shapes, "Servers agents can reach"));
     h.frames(2);
-    assert_eq!(h.app.session.prefs.agent_servers, ["wss://figcraft.example.com/"]);
+    assert_eq!(h.app.session.prefs.agent_servers, ["wss://genfig.example.com/"]);
     assert!(h.app.session.prefs.agents.write_root.is_empty(), "the folders stay as they were");
 }
 
@@ -107,7 +107,7 @@ fn a_refused_server_list_stays_in_the_field() {
 }
 
 // The consent is a checkbox a screen reader names by its label and a keyboard reaches, off by
-// default; turning it on keeps the choice where `figcraft-cli mcp` reads it and lets agents in.
+// default; turning it on keeps the choice where `genfig-cli mcp` reads it and lets agents in.
 #[test]
 fn the_consent_is_a_named_checkbox_that_keeps_the_choice() {
     use egui::accesskit::{Action, Role, Toggled};
@@ -127,7 +127,7 @@ fn the_consent_is_a_named_checkbox_that_keeps_the_choice() {
     let node = checkbox(&mut h);
     assert_eq!(node.toggled(), Some(Toggled::False), "off by default");
     assert!(node.supports_action(Action::Focus), "the keyboard reaches it");
-    let consent = |h: &Harness| figcraft_engine::agents_consent(h.app.session.prefs.connect_agents);
+    let consent = |h: &Harness| genfig_engine::agents_consent(h.app.session.prefs.connect_agents);
     assert!(!consent(&h));
     let b = node.bounds().expect("where it is drawn");
     h.click(egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));

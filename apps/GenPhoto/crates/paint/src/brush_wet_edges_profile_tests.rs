@@ -1,7 +1,7 @@
 //! #17316: own strokes; measured grey levels are acceptance samples, not a copied image.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_raster::Surface;
 
 use crate::{BrushContext, BrushSettings, GrayTile, StrokePoint, TipShape, render_stroke};
 

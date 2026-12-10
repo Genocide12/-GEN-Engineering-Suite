@@ -20,7 +20,7 @@ use egui::{Margin, Rect, Ui, Vec2, ViewportId, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::theme::Tokens;
 
@@ -150,7 +150,7 @@ impl Panel {
     }
 }
 
-/// The saved panel arrangement: craft-behavior's workspace over TextureCraft's panels.
+/// The saved panel arrangement: craft-behavior's workspace over GenTexture's panels.
 pub type Workspace = craft_behavior::dock::Workspace<Panel>;
 
 /// The viewport never moves, floats, closes or takes tabs; panels dock beside it.
@@ -445,7 +445,7 @@ struct DockSpecs {
 impl PanelSpecs<Panel> for DockSpecs {
     fn spec(&self, panel: &Panel) -> PanelSpec {
         let label = Panel::ALL.iter().position(|p| p == panel).and_then(|index| self.labels.get(index)).cloned().unwrap_or_default();
-        // Every panel body is TextureCraft's own egui code: the dock runs it with the window's style.
+        // Every panel body is GenTexture's own egui code: the dock runs it with the window's style.
         let spec = PanelSpec::new(label).limits(SizeLimits::at_least(min_size(*panel))).float_size(FLOATING_SIZE.max(min_size(*panel))).host_body();
         if *panel == Panel::Viewport { spec.canvas() } else { spec }
     }
@@ -456,7 +456,7 @@ impl PanelSpecs<Panel> for DockSpecs {
 }
 
 /// The tab name of `panel` in the interface language.
-fn label(app: &TextureCraftApp, panel: Panel) -> String {
+fn label(app: &GenTextureApp, panel: Panel) -> String {
     match panel {
         Panel::Properties => crate::dock::properties_title(app),
         p => tr(p.name()).to_string(),
@@ -464,7 +464,7 @@ fn label(app: &TextureCraftApp, panel: Panel) -> String {
 }
 
 /// Reads the tab names, moving the specs' revision only when one changed.
-fn refresh_specs(app: &mut TextureCraftApp) {
+fn refresh_specs(app: &mut GenTextureApp) {
     let labels: Vec<String> = Panel::ALL.iter().map(|panel| label(app, *panel)).collect();
     if app.docks.specs.labels != labels {
         app.docks.specs.labels = labels;
@@ -477,9 +477,9 @@ fn refresh_specs(app: &mut TextureCraftApp) {
 /// From a panel's left edge to its contents' text (an empty panel's note)
 pub(crate) const HEADER_TITLE_LEFT: f32 = 12.0;
 
-/// Whether one of TextureCraft's own modal layers or the update dialogs hold the input, so the
+/// Whether one of GenTexture's own modal layers or the update dialogs hold the input, so the
 /// panels floated into windows of their own do not take it (`FrameInput::app_modal`).
-pub(crate) fn input_blocked(app: &TextureCraftApp, context: &egui::Context) -> bool {
+pub(crate) fn input_blocked(app: &GenTextureApp, context: &egui::Context) -> bool {
     let modal = context.memory(|memory| memory.top_modal_layer()).is_some();
     #[cfg(not(target_arch = "wasm32"))]
     let modal = modal || crate::updates_ui::blocks_input(app);
@@ -489,7 +489,7 @@ pub(crate) fn input_blocked(app: &TextureCraftApp, context: &egui::Context) -> b
 }
 
 /// Draw the dock (viewport and panels) into `ui`
-pub fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     // Rendering keeps disabled panels visible because it shares the painting dock
     let dock_mode = if app.ui.mode == crate::state::Mode::Rendering { crate::state::Mode::Painting } else { app.ui.mode };
     for panel in Panel::ALL {
@@ -577,7 +577,7 @@ fn forwarded_events(context: &egui::Context, window: ViewportId, focused_windows
 
 /// The panels' contents for the dock area
 struct Panels<'a> {
-    app: &'a mut TextureCraftApp,
+    app: &'a mut GenTextureApp,
     tokens: Tokens,
     /// The arrangement the dock shows in this pass
     layout: Layout<Panel>,
@@ -613,7 +613,7 @@ fn min_size(panel: Panel) -> Vec2 {
 }
 
 /// The body of every panel except the viewport, in the dock or on the rail
-pub(crate) fn panel_body(app: &mut TextureCraftApp, ui: &mut Ui, panel: Panel) {
+pub(crate) fn panel_body(app: &mut GenTextureApp, ui: &mut Ui, panel: Panel) {
     // No project open: the library and the log work, the other panels about a project stay empty
     let works_empty =
         matches!(panel, Panel::Assets | Panel::AssetsSecond | Panel::Log | Panel::Layers | Panel::TextureSetList | Panel::Properties | Panel::Export);
@@ -835,11 +835,11 @@ mod tests {
 
     #[test]
     fn a_focused_panel_is_raised_for_one_frame() {
-        let session = texturecraft_engine::sample_session(128, 32).unwrap();
+        let session = gentexture_engine::sample_session(128, 32).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_size(vec2(1600.0, 1200.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| GenTextureApp::new(cc, session));
         let dock = &mut harness.state_mut().ui.dock;
         dock.focus(Panel::Display);
         assert_eq!(dock.raise, Some(Panel::Display));

@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use egui::{Align2, CornerRadius, Id, Rect, Sense, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::devcompare::{self, ChangeKind, Comparison};
+use genfig_doc::{Document, NodeId};
+use genfig_engine::devcompare::{self, ChangeKind, Comparison};
 
 use crate::FigApp;
 use crate::branch_ui::frame_of;
@@ -76,7 +76,7 @@ pub fn keys(app: &mut FigApp, ctx: &egui::Context) {
 /// What the images show for changed layer `id`: the whole page when it is a page, else the
 /// top-level layer it is in (in the newer document `b`, or else the older `a`).
 fn subject(a: &Document, b: &Document, id: NodeId) -> Option<NodeId> {
-    if [a, b].iter().any(|d| d.node(id).is_some_and(figcraft_doc::Node::is_page)) {
+    if [a, b].iter().any(|d| d.node(id).is_some_and(genfig_doc::Node::is_page)) {
         return Some(id);
     }
     frame_of(b, id).or_else(|| frame_of(a, id))

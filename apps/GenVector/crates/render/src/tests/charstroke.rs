@@ -2,9 +2,9 @@
 //! take every stroke option, as path strokes do.
 
 use craft_geom::{PathData, Point};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::{CharStyle, TextKind, TextObject};
-use vectorcraft_doc::{AppearanceItem, AreaFit, Dash, LineJoin, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::text::{CharStyle, TextKind, TextObject};
+use genvector_doc::{AppearanceItem, AreaFit, Dash, LineJoin, Node, NodeKind};
 
 use crate::tests_fontchange::fonts_steady;
 use crate::*;
@@ -52,7 +52,7 @@ fn stroked(join: LineJoin) -> CharStyle {
 
 #[test]
 fn character_and_object_strokes_follow_the_outside_of_overlapping_glyph_contours() {
-    use vectorcraft_text::{FileFontInfo, FileGlyph, FontDb, build_file_font};
+    use genvector_text::{FileFontInfo, FileGlyph, FontDb, build_file_font};
 
     let mut outline = BezPath::new();
     // An original H with a crossbar whose ends sit inside the two stems.
@@ -81,7 +81,7 @@ fn character_and_object_strokes_follow_the_outside_of_overlapping_glyph_contours
     assert_eq!(fill_bytes, geom.bytes());
 
     let character = render_text("H", CharStyle { stroke: Paint::solid(Color::BLACK), stroke_width: 3.0, ..fill }, vec![]);
-    doc.node_mut(id).unwrap().appearance.items.push(AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0)));
+    doc.node_mut(id).unwrap().appearance.items.push(AppearanceItem::Stroke(genvector_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0)));
     let object = renderer.render(&doc, SIZE, SIZE, Affine::IDENTITY, &opts);
     let reused = &renderer.texts.used_in(renderer.stamp).next().unwrap().1;
     assert!(Arc::ptr_eq(&geom, reused), "adding an object stroke keeps the glyph layout");
@@ -123,7 +123,7 @@ fn character_and_object_strokes_on_type_are_dashed() {
     assert!(transitions(&render_text("I", solid.clone(), vec![])) <= 2, "a solid stroke is continuous");
     let chars = CharStyle { stroke_dash: dash.clone(), ..solid };
     assert!(transitions(&render_text("I", chars, vec![])) >= 6, "character dashes");
-    let mut st = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
+    let mut st = genvector_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
     st.dash = dash;
     let object = render_text("I", none, vec![AppearanceItem::Stroke(st.clone())]);
     assert!(transitions(&object) >= 6, "object dashes");
@@ -140,7 +140,7 @@ fn character_and_object_strokes_on_type_are_dashed() {
 /// glyphs and leaves them unpainted, an inside one stays within them, as on paths.
 #[test]
 fn aligned_character_strokes_keep_to_their_side_of_the_glyphs() {
-    use vectorcraft_doc::StrokeAlign;
+    use genvector_doc::StrokeAlign;
     let glyph = ink(&render_text("I", CharStyle::default(), vec![]));
     let reach = |b: (u32, u32, u32, u32)| {
         let d = |a: u32, b: u32| a as i64 - b as i64;
@@ -256,7 +256,7 @@ fn scaling_fitted_area_type_rebuilds_its_glyph_geometry() {
         Some(NodeKind::Text(t)) => (**t).clone(),
         _ => panic!("the text object"),
     };
-    let fit = |d: &Document| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(d)).fit_scale;
+    let fit = |d: &Document| genvector_text::layout(genvector_text::FontDb::global(), &text(d)).fit_scale;
     let view = Affine::scale(20.0);
     let opts = RenderOptions::default();
     let mut r = Renderer::new();
@@ -276,7 +276,7 @@ fn scaling_fitted_area_type_rebuilds_its_glyph_geometry() {
     // The words set at the earlier fit, which reusing the earlier layout would draw, draw other pixels.
     let mut stale = d.clone();
     if let Some(Node { kind: NodeKind::Text(t), .. }) = stale.node_mut(id) {
-        **t = vectorcraft_text::scaled(t, before);
+        **t = genvector_text::scaled(t, before);
     }
     assert_eq!(fit(&stale), 1.0, "the earlier fit's words fit as they are");
     assert_ne!(scaled.pixels, Renderer::new().render(&stale, SIZE, SIZE, view, &opts).pixels, "the new fit changes the pixels");

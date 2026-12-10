@@ -1,6 +1,6 @@
 //! #17328: Frame from Layers changes the clipping frame's size, never its content's placement.
 use super::*;
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 
 fn fixture(depth: u32) -> (Session, LayerId, LayerId, LayerId) {
     let mut s = crate::session();
@@ -9,9 +9,9 @@ fn fixture(depth: u32) -> (Session, LayerId, LayerId, LayerId) {
         .edit("fixture", |doc, _| {
             let fmt = doc.pixel_format();
             let mut red = Layer::raster("Red", fmt);
-            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &photocraft_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
+            red.surface_mut().unwrap().fill_rect(Rect::new(50, 50, 150, 130), &genphoto_raster::from_rgba(&fmt, [1.0, 0.0, 0.0, 1.0]));
             let mut blue = Layer::raster("Blue", fmt);
-            blue.surface_mut().unwrap().fill_rect(Rect::new(300, 200, 420, 260), &photocraft_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
+            blue.surface_mut().unwrap().fill_rect(Rect::new(300, 200, 420, 260), &genphoto_raster::from_rgba(&fmt, [0.0, 0.0, 1.0, 1.0]));
             let empty = Layer::raster("Empty", fmt);
             let ids = (red.id, blue.id, empty.id);
             doc.layers.extend([red, blue, empty]);
@@ -27,7 +27,7 @@ fn frame<'a>(s: &'a Session, result: &Value) -> &'a Layer {
 }
 
 fn assert_pixel(s: &Session, x: i32, y: i32, expected: [f32; 4]) {
-    let rendered = photocraft_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1));
+    let rendered = genphoto_compose::render(&s.active().unwrap().doc, Rect::new(x, y, x + 1, y + 1));
     for (got, want) in rendered.px.first().unwrap().iter().zip(expected) {
         assert!((got - want).abs() < 1e-6, "pixel ({x},{y}): {:?}", rendered.px);
     }

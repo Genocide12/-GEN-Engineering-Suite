@@ -96,8 +96,8 @@
     "shells": 1,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3850",
-      "tangency-labs/solidcraft#3741"
+      "tangency-labs/gensolid#3850",
+      "tangency-labs/gensolid#3741"
     ],
     "volume_mm3": 32502.3067,
     "what": "the O10 through-all hole across the wall of the body from the cross-cut case (the report's failing step: 'lumps: cannot mesh a complete shell boundary')"
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3850",
-    "tangency-labs/solidcraft#3741"
+    "tangency-labs/gensolid#3850",
+    "tangency-labs/gensolid#3741"
   ],
   "traced_ops": [
     "extrude",

@@ -1,4 +1,4 @@
-//! The hub every host runs, for one file (a session the app hosts) or many (`figcraft-server`):
+//! The hub every host runs, for one file (a session the app hosts) or many (`genfig-server`):
 //! a WebSocket listener, a reader and a writer thread per connection, and one hub thread that owns
 //! a collaboration core [`Server`] per open file and routes its messages.
 //!
@@ -30,12 +30,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use figcraft_collab::message::{
+use genfig_collab::message::{
     self, Access, Admin, AdminReply, ClientMsg, Hello, HostInfo, LibraryReply, LibraryReq, Manage, OpenHosting, OpenLibrary, OpenPlugins, PROTOCOL,
     PluginReply, PluginReq, Presence, Resolve, ResolveTeam, ServerMsg, reads_hosting,
 };
-use figcraft_collab::{Outgoing, Server};
-use figcraft_engine::live::{Event, MAX_NAME, PEOPLE, sanitize};
+use genfig_collab::{Outgoing, Server};
+use genfig_engine::live::{Event, MAX_NAME, PEOPLE, sanitize};
 use tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tungstenite::protocol::frame::coding::CloseCode;
 use tungstenite::protocol::{CloseFrame, Role, WebSocket};
@@ -369,14 +369,14 @@ impl<B: Backend> Hub<B> {
             && let Some(room) = self.rooms.get(file)
             && let Err(reason) = self.backend.room(file, &room.server, n)
         {
-            let reject = ServerMsg::Branch(Box::new(figcraft_collab::BranchEvent::Rejected { id: req.id().to_string(), reason }));
+            let reject = ServerMsg::Branch(Box::new(genfig_collab::BranchEvent::Rejected { id: req.id().to_string(), reason }));
             return self.queue(file, vec![Outgoing::To(id, reject)]);
         }
         if let (ClientMsg::BranchVersion(req), Some(n)) = (&msg, bytes)
             && let Some(room) = self.rooms.get(file)
             && let Err(reason) = self.backend.room(file, &room.server, n)
         {
-            let ev = figcraft_collab::BranchVersionEvent::Rejected {
+            let ev = genfig_collab::BranchVersionEvent::Rejected {
                 branch: req.branch().to_string(),
                 id: req.version().to_string(),
                 reason,

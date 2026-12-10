@@ -1,4 +1,4 @@
-//! Plugins from a server's plugin directory (`figcraft-server`): listing it, installing and updating
+//! Plugins from a server's plugin directory (`genfig-server`): listing it, installing and updating
 //! plugins from it, checking the directories installed plugins came from for newer versions,
 //! rating installed plugins, and publishing and unpublishing them with the server's key. See
 //! `docs/plugins.md` and `docs/server.md`.
@@ -13,11 +13,11 @@
 
 use std::cmp::Ordering;
 
-use figcraft_collab::message::{NO_PLUGIN_HOSTS, NO_PLUGIN_RATINGS, NO_PLUGIN_TEAM_LIBRARIES, PluginReply, PluginReq};
-pub use figcraft_collab::message::{PluginEntry, PluginRating};
-pub use figcraft_plugin::bundle;
-pub use figcraft_plugin::bundle::newer as newer_version;
-use figcraft_plugin::bundle::{Asset, Bundle, MAX_ASSETS, check_asset_name, compare_versions, newer, sha256_hex};
+use genfig_collab::message::{NO_PLUGIN_HOSTS, NO_PLUGIN_RATINGS, NO_PLUGIN_TEAM_LIBRARIES, PluginReply, PluginReq};
+pub use genfig_collab::message::{PluginEntry, PluginRating};
+pub use genfig_plugin::bundle;
+pub use genfig_plugin::bundle::newer as newer_version;
+use genfig_plugin::bundle::{Asset, Bundle, MAX_ASSETS, check_asset_name, compare_versions, newer, sha256_hex};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -28,17 +28,17 @@ use crate::plugins::{InstalledPlugin, MANIFEST_FILE, Manifest, installed, regist
 use crate::{EngineError, Result, Session, bad, spec};
 
 /// Why there's no plugin directory here (the browser build, sessions without the network).
-pub const NO_DIRECTORY: &str = "plugin directories on a server need the desktop app, figcraft-cli or the MCP server";
+pub const NO_DIRECTORY: &str = "plugin directories on a server need the desktop app, genfig-cli or the MCP server";
 /// Why a plugin that asks for network access isn't published to or installed from a directory on
 /// an older server, whose entries can't carry the hosts it reads from the web (see
-/// `figcraft_collab::message::PLUGIN_HOSTS`).
+/// `genfig_collab::message::PLUGIN_HOSTS`).
 const NO_NETWORK: &str = "it asks for network access, which a plugin directory can't show yet: import it from its manifest instead";
 /// Why a plugin that sends data to the web (`POST`, `PUT`…) isn't published to or installed from a
 /// directory: its entries list hosts but not methods, so the install couldn't show that it sends.
 const NO_SENDING: &str = "it sends data to the web, which a plugin directory can't show yet: import it from its manifest instead";
 /// Why a plugin that enables team libraries isn't published to or installed from a directory on an
 /// older server, whose entries can't carry them (see
-/// `figcraft_collab::message::PLUGIN_TEAM_LIBRARIES`).
+/// `genfig_collab::message::PLUGIN_TEAM_LIBRARIES`).
 const NO_TEAM_LIBRARIES: &str = "it enables team libraries, which this server's plugin directory can't show: import it from its manifest instead";
 /// Largest bundle downloaded or published (a server's own cap is at most this).
 pub const MAX_BUNDLE: usize = 32 << 20;
@@ -86,7 +86,7 @@ pub struct Update {
 /// files, enabling its libraries), which counts as a change unless the installed plugin already
 /// has it, and the team libraries it enables.
 pub fn permissions_change(m: &Manifest, e: &PluginEntry) -> bool {
-    use figcraft_plugin::manifest::Access;
+    use genfig_plugin::manifest::Access;
     let write = e.access.trim().eq_ignore_ascii_case("write");
     let sorted = |list: &[String]| {
         let mut list = list.to_vec();
@@ -372,7 +372,7 @@ fn install(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // What was shown and approved is the entry's access and commands: a bundle whose manifest
     // asks for more is refused, since the manifest is what the plugin then runs under.
-    if manifest.permissions.access == figcraft_plugin::manifest::Access::Write && !entry.access.trim().eq_ignore_ascii_case("write") {
+    if manifest.permissions.access == genfig_plugin::manifest::Access::Write && !entry.access.trim().eq_ignore_ascii_case("write") {
         return Err(fail("its manifest asks to write the document, but the directory showed it as read-only"));
     }
     if !entry.commands.is_empty()
@@ -395,7 +395,7 @@ fn install(s: &mut Session, p: &Value) -> Result<Value> {
     if manifest.permissions.network.is_some() && entry.hosts.is_empty() {
         return Err(fail(NO_NETWORK));
     }
-    if manifest.permissions.network.as_ref().is_some_and(figcraft_plugin::Network::sends) {
+    if manifest.permissions.network.as_ref().is_some_and(genfig_plugin::Network::sends) {
         return Err(fail(NO_SENDING));
     }
     if !same_hosts(&manifest, &entry) {
@@ -540,7 +540,7 @@ fn bundle_from_disk(cmd: &str, path: &str) -> Result<Bundle> {
         file.push(MANIFEST_FILE);
     }
     let text =
-        String::from_utf8(read_file(&file, figcraft_plugin::manifest::MAX_MANIFEST_BYTES)?).map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
+        String::from_utf8(read_file(&file, genfig_plugin::manifest::MAX_MANIFEST_BYTES)?).map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
     let m = Manifest::parse(&text).map_err(|e| bad(cmd, e))?;
     let wasm = module_file(&file, &m)?;
     let mut assets = Vec::new();
@@ -582,7 +582,7 @@ fn bundle_from_disk(cmd: &str, _path: &str) -> Result<Bundle> {
 /// Publish a plugin folder (or an installed plugin) as a new version (needs the server's key).
 fn publish(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "plugin.directory.publish";
-    let server = string(p, "server").ok_or_else(|| bad(cmd, "`server` required: ws://host:port/?key=… (`figcraft-server key` prints it)"))?;
+    let server = string(p, "server").ok_or_else(|| bad(cmd, "`server` required: ws://host:port/?key=… (`genfig-server key` prints it)"))?;
     let bundle = match (string(p, "path"), string(p, "plugin")) {
         (Some(path), _) => bundle_from_disk(cmd, &path)?,
         (None, Some(id)) => {
@@ -596,18 +596,18 @@ fn publish(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
         }
-        (None, None) => return Err(bad(cmd, "pass `path` (a plugin folder or its figcraft-plugin.json) or `plugin` (an installed plugin's id)")),
+        (None, None) => return Err(bad(cmd, "pass `path` (a plugin folder or its genfig-plugin.json) or `plugin` (an installed plugin's id)")),
     };
     // Checked here too, for a clear message before anything is sent.
     let permissions = bundle.check().map_err(|e| bad(cmd, e))?.permissions;
     let network = permissions.network.is_some();
-    if permissions.network.as_ref().is_some_and(figcraft_plugin::Network::sends) {
+    if permissions.network.as_ref().is_some_and(genfig_plugin::Network::sends) {
         return Err(bad(cmd, NO_SENDING));
     }
     let teams = !permissions.team_libraries.is_empty();
     // A link's token would reach everyone who can fetch the bundle: the server refuses it too.
-    if let Some(i) = permissions.team_libraries.iter().position(|l| figcraft_collab::address::carries_credential(l)) {
-        return Err(bad(cmd, format!("entry {} of `permissions.teamLibraries` {}", i + 1, figcraft_collab::address::PUBLISHED_CREDENTIAL)));
+    if let Some(i) = permissions.team_libraries.iter().position(|l| genfig_collab::address::carries_credential(l)) {
+        return Err(bad(cmd, format!("entry {} of `permissions.teamLibraries` {}", i + 1, genfig_collab::address::PUBLISHED_CREDENTIAL)));
     }
     let bytes = bundle.encode();
     if bytes.len() > MAX_BUNDLE {
@@ -672,7 +672,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "plugin.directory.publish",
             "Publish plugin to directory",
-            "{path (a plugin folder or its figcraft-plugin.json) | plugin (an installed plugin's id), server (ws://host:port/?key=…)} → {published: entry, server}",
+            "{path (a plugin folder or its genfig-plugin.json) | plugin (an installed plugin's id), server (ws://host:port/?key=…)} → {published: entry, server}",
             false,
             publish
         ),

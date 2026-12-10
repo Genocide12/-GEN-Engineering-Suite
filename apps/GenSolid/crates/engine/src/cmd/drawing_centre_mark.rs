@@ -8,9 +8,9 @@ use crate::schema::drawing_centre_mark::{AddParams, ChangeResult, EditParams, Ma
 use crate::schema::{TypedContract, output_schema_for};
 use crate::{EngineError, Result, Session};
 use serde_json::Value;
-use solidcraft_doc::drawing::centre_mark::CentreMark;
-use solidcraft_doc::drawing::dimension::{Reference, Status};
-use solidcraft_doc::ids;
+use gensolid_doc::drawing::centre_mark::CentreMark;
+use gensolid_doc::drawing::dimension::{Reference, Status};
+use gensolid_doc::ids;
 use std::sync::Arc;
 
 const ADD: &str = "drawing.center_mark.add";

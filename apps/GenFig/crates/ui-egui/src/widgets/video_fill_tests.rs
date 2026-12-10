@@ -6,11 +6,11 @@ use std::sync::Arc;
 use base64::Engine as _;
 use egui::accesskit::Node;
 use egui::{Pos2, Rect, pos2};
-use figcraft_color::PaintKind;
-use figcraft_doc::anim::motion::{AnimProperty, AnimValue};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::Session;
-use figcraft_geom::Vec2;
+use genfig_color::PaintKind;
+use genfig_doc::anim::motion::{AnimProperty, AnimValue};
+use genfig_doc::{Document, NodeId};
+use genfig_engine::Session;
+use genfig_geom::Vec2;
 use serde_json::json;
 
 use super::{canvas_doc, clock_text};
@@ -27,7 +27,7 @@ fn video_layer() -> (Ui, NodeId) {
 
 fn video_session() -> (Session, NodeId) {
     let lumas: Vec<u8> = (0..30).map(|i| 16 + i * 7).collect();
-    let clip = figcraft_format::video::test_clip(&lumas).unwrap();
+    let clip = genfig_format::video::test_clip(&lumas).unwrap();
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 64, "height": 64})).unwrap();
     let id = crate::present_tests::id(&r);
@@ -100,7 +100,7 @@ fn on_canvas(u: &mut Ui, id: NodeId) -> (Arc<Document>, f64) {
 
 /// The mean brightness of layer `id` as `doc` draws it.
 fn brightness(doc: &Document, id: NodeId) -> f64 {
-    let pix = figcraft_render::render_node(doc, id, 1.0).unwrap();
+    let pix = genfig_render::render_node(doc, id, 1.0).unwrap();
     let px = pix.data();
     px.chunks(4).map(|c| f64::from(c[1])).sum::<f64>() / (px.len() / 4) as f64
 }

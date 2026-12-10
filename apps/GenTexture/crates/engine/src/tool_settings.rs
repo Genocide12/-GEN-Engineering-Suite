@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::session::{CloneFrom, StencilLook, ToolState};
-use texturecraft_paint::BrushSettings;
+use gentexture_paint::BrushSettings;
 
 /// Brush, symmetry, stencil placement, smudge strength, clone mode and alignment and path switches. Left out
 /// because they belong to one project: the clone source point, the stencil image, the points of

@@ -3,12 +3,12 @@ use craft::keymap::Mods;
 use craft::ui::runtime::windows::{Released, WindowHost};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn mixer_brush(varies_hardness: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn mixer_brush(varies_hardness: bool) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "background": "white"})).unwrap();
     app.ui.tool = Tool::MixerBrush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -20,7 +20,7 @@ fn mixer_brush(varies_hardness: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn readout(app: &mut PhotocraftApp, host: &WindowHost) -> Vec<(String, String)> {
+fn readout(app: &mut GenPhotoApp, host: &WindowHost) -> Vec<(String, String)> {
     for _ in 0..64 {
         testing::frame(app);
         if host.injected_idle() {

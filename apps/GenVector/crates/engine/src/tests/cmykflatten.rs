@@ -2,9 +2,9 @@
 
 use craft_geom::{Point, Rect, Shape};
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Color};
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind};
-use vectorcraft_render::Renderer;
+use genvector_color::{BlendMode, Color};
+use genvector_doc::{AppearanceItem, Node, NodeKind};
+use genvector_render::Renderer;
 
 use crate::*;
 
@@ -37,7 +37,7 @@ fn region_color(s: &Session, group: u64, p: Point) -> Color {
     f.paint.color().unwrap()
 }
 
-fn picture(s: &Session) -> vectorcraft_render::Rendered {
+fn picture(s: &Session) -> genvector_render::Rendered {
     Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true)
 }
 

@@ -14,10 +14,10 @@ use craft::ui::form::Field;
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::runtime::requests::ColorRequest;
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
+use genvector_color::Color;
 
 use super::layer_options::{check, rgb8, srgb};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::navigator::{VIEW_BOX_RED, resolve, view_box_colors};
 
 /// The key of the Navigator Panel Options dialog.
@@ -46,7 +46,7 @@ impl Default for NavigatorOptionsValue {
 }
 
 /// `ui.navigatorPanelOptions` without options: open the dialog on the panel's options.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let o = &app.ui.navigator_panel;
     let value = NavigatorOptionsValue { rgb: resolve(&o.color).unwrap_or(VIEW_BOX_RED), solid_dashes: o.solid_dashes };
     let dialogs = app.dialogs().ok_or("no window")?;
@@ -147,7 +147,7 @@ impl StackDialog for NavigatorOptionsDialog {
 }
 
 /// Applies the options OK confirmed; an error from the command goes to the status line.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(value)) = dialogs.with(|host| host.take::<NavigatorOptionsDialog>()) else { return };
     let params = json!({ "color": value.color_text(), "solidDashes": value.solid_dashes });
@@ -160,20 +160,20 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> GenVectorApp {
+        crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()))
     }
 
     /// The open dialog's id and fields.
-    fn open_dialog(app: &VectorcraftApp) -> (DialogId, Value) {
+    fn open_dialog(app: &GenVectorApp) -> (DialogId, Value) {
         let open = app.dialogs().unwrap().with(|host| host.open_dialogs().into_iter().find(|d| d.key.as_deref() == Some(KEY))).unwrap();
         (open.id, open.fields.unwrap())
     }
 
     /// Sets the dialog's `color` and `solidDashes`, presses OK and runs the host pump.
-    fn apply(app: &mut VectorcraftApp, color: &str, solid: bool) {
+    fn apply(app: &mut GenVectorApp, color: &str, solid: bool) {
         let ctx = app.ui_ctx.clone().unwrap();
         let (id, _) = open_dialog(app);
         let dialogs = app.dialogs().unwrap();

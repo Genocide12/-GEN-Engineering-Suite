@@ -1,7 +1,7 @@
 {
   "area": "shell",
   "case": "29696-offset-spline-top-beside-overhanging-boss",
-  "sources": ["tangency-labs/solidcraft#29696"],
+  "sources": ["tangency-labs/gensolid#29696"],
   "what": "Raise the top of a 25 mm periodic spline extrusion by 1.8 mm. The joined boss of radius 1.9 stands 3.8 mm high at y=-20.2 and overhangs the rim by 0.1 mm. Its underside stays at z=25 while the exposed top rises to 26.8.",
   "bodies": {"b0": {"keeping_splines": false, "trusted": true}},
   "records": "29696-offset-spline-top-beside-overhanging-boss.bodies.json.gz",

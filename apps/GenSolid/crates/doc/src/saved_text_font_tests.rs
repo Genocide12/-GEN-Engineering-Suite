@@ -3,7 +3,7 @@
 
 use crate::{Document, ModelState};
 use cad_values::{Plane, Vec2};
-use solidcraft_sketch::{LinkGeom, LinkSource, Sketch, find_profiles};
+use gensolid_sketch::{LinkGeom, LinkSource, Sketch, find_profiles};
 use std::collections::BTreeMap;
 
 /// A sketch as a design saves it: one text link and no curves yet (they are rebuilt on open).

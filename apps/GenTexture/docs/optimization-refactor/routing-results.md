@@ -1,6 +1,6 @@
 # CPU and GPU routing measurements
 
-TextureCraft already checks whether an operation is eligible for GPU execution, honors CPU selection and retries an eligible failed bake through the CPU oracle. A non-ray map uses the CPU before a bake device is requested. This follow-up adds an opt-in performance calibration and queryable results. Production still chooses the bake tracer through the existing capability and preference path. [Bake selection](../../crates/engine/src/bake/mesh_map_command.rs) · [GPU fallback and non-ray routing](../../crates/bake/src/lib.rs) · [Using a calibration](performance-routing.md)
+GenTexture already checks whether an operation is eligible for GPU execution, honors CPU selection and retries an eligible failed bake through the CPU oracle. A non-ray map uses the CPU before a bake device is requested. This follow-up adds an opt-in performance calibration and queryable results. Production still chooses the bake tracer through the existing capability and preference path. [Bake selection](../../crates/engine/src/bake/mesh_map_command.rs) · [GPU fallback and non-ray routing](../../crates/bake/src/lib.rs) · [Using a calibration](performance-routing.md)
 
 The [follow-through report](optimization-followthrough.md) records the bounded GPU transfers, lighting and interactive brush measurements on the updated branch.
 
@@ -74,7 +74,7 @@ The follow-through measured 4K and 8K brush strokes through first feedback, acti
 The release probe accepts the feature, workload, initial device state, work size and which route runs first. For example, the following invocation measures a CPU-first resident pair of 512 rays on the local adapter and checks the results. The historical sweep alternated both orders across nine pairs at each size, using one and eight CPU workers. [Native probe](../../crates/render/examples/route_probe/native.rs) · [Calibration method](performance-routing.md)
 
 ```sh
-cargo run --locked --release -p texturecraft-render --example route_probe -- bake.closest plane256-mixed-v1 resident 512 cpu
+cargo run --locked --release -p gentexture-render --example route_probe -- bake.closest plane256-mixed-v1 resident 512 cpu
 ```
 
 ## Verification and scope

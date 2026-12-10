@@ -7,8 +7,8 @@
 
 use std::f64::consts::TAU;
 
-use effectcraft_effects::EffectCtx;
-use effectcraft_effects::util::{self, Src, src_at};
+use geneffect_effects::EffectCtx;
+use geneffect_effects::util::{self, Src, src_at};
 
 use crate::context::{Enc, Params};
 use crate::effects::{GBuf, run_no_aux};
@@ -32,7 +32,7 @@ pub(crate) const KERNELS: &[&str] = &[
 ];
 
 /// Effect ids implemented here.
-pub(crate) const IDS: &[&str] = effectcraft_effects::gpu_ids::DISTORT;
+pub(crate) const IDS: &[&str] = geneffect_effects::gpu_ids::DISTORT;
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
@@ -164,7 +164,7 @@ fn turbulent(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
     if ctx.params.e("antialiasing") == 1 {
         return None;
     }
-    let Some(amount) = effectcraft_effects::turbulent_amount_px(ctx, b.scale) else {
+    let Some(amount) = geneffect_effects::turbulent_amount_px(ctx, b.scale) else {
         return Some(b);
     };
     let kind = ctx.params.e("displacement");
@@ -173,7 +173,7 @@ fn turbulent(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
         b.pad(e, amount.abs().ceil() as u32 + 1)?;
     } else {
         // Room for pixels displaced past the content, up to the layer's edge (#1205).
-        b.pad(e, effectcraft_effects::cover_pad(ctx, [b.img.width, b.img.height], b.offset, b.scale, amount.abs().ceil() as u32 + 1))?;
+        b.pad(e, geneffect_effects::cover_pad(ctx, [b.img.width, b.img.height], b.offset, b.scale, amount.abs().ceil() as u32 + 1))?;
     }
     let off = b.to_px(ctx.params.v2("offset"));
     let oct = ctx.params.f("complexity").clamp(1.0, 10.0);
@@ -252,7 +252,7 @@ fn displacement_map(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
         }
         None => None,
     };
-    let idx = |s: Src| effectcraft_effects::util::SRC_ORDER.iter().position(|x| *x == s).unwrap_or(10) as u32;
+    let idx = |s: Src| geneffect_effects::util::SRC_ORDER.iter().position(|x| *x == s).unwrap_or(10) as u32;
     let mut p = Params::default();
     p.u[0] = [idx(hs), idx(vs), mode, wrap as u32 | (center as u32) << 1];
     p.u[1] = [w as u32, h as u32, 0, 0];
@@ -265,7 +265,7 @@ fn displacement_map(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
 }
 
 fn mesh_warp(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
-    let Some((nx, ny, dest, srcp)) = effectcraft_effects::mesh_grid(ctx, b.offset, b.scale) else { return Some(b) };
+    let Some((nx, ny, dest, srcp)) = geneffect_effects::mesh_grid(ctx, b.offset, b.scale) else { return Some(b) };
     grid_warp(e, b, nx, ny, &dest, &srcp)
 }
 

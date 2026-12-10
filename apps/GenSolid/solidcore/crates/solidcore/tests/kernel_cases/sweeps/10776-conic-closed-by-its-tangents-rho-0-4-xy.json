@@ -87,16 +87,16 @@
   "case": "10776-conic-closed-by-its-tangents-rho-0-4-xy",
   "expected": {
     "body_count": 1,
-    "method": "Rational quadratic Bezier with control triangle T = 10*10/2 = 50 mm^2 and weight w = rho/(1-rho) = 2/3, rho being the conic's shoulder parameter (SolidCraft's sketch.conic). The area between the conic and the corner is A = T*(1 - g(w)) with g(w) = w/(1-w^2)*(acos(w)/sqrt(1-w^2) - w). V = 5*A = 111.47639019565159 mm^3. One body.",
+    "method": "Rational quadratic Bezier with control triangle T = 10*10/2 = 50 mm^2 and weight w = rho/(1-rho) = 2/3, rho being the conic's shoulder parameter (GenSolid's sketch.conic). The area between the conic and the corner is A = T*(1 - g(w)) with g(w) = w/(1-w^2)*(acos(w)/sqrt(1-w^2) - w). V = 5*A = 111.47639019565159 mm^3. One body.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#10776"
+      "tangency-labs/gensolid#10776"
     ],
     "tolerance": {
       "rel": 1e-6
     },
     "volume_mm3": 111.47639019565159,
-    "what": "a profile closed by a conic (rho 0.4, an ellipse arc) and its two tangent lines to the apex, (10,0)-(0,0)-(0,10), extruded 5 mm on the XY sketch plane: one valid solid. Under truck the extrusion was refused (#10776). The issue also showed the XZ plane; it is left out because SolidCraft extrudes in XY then rotates the body, with the same kernel call."
+    "what": "a profile closed by a conic (rho 0.4, an ellipse arc) and its two tangent lines to the apex, (10,0)-(0,0)-(0,10), extruded 5 mm on the XY sketch plane: one valid solid. Under truck the extrusion was refused (#10776). The issue also showed the XZ plane; it is left out because GenSolid extrudes in XY then rotates the body, with the same kernel call."
   },
   "expressible": true,
   "operation_expressible": true,
@@ -129,12 +129,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#10776"
+    "tangency-labs/gensolid#10776"
   ],
   "traced_ops": [
     "extrude"
   ],
   "ungraded": [],
-  "what": "a profile closed by a conic (rho 0.4, an ellipse arc) and its two tangent lines to the apex, (10,0)-(0,0)-(0,10), extruded 5 mm on the XY sketch plane: one valid solid. Under truck the extrusion was refused (#10776). The issue also showed the XZ plane; it is left out because SolidCraft extrudes in XY then rotates the body, with the same kernel call.",
+  "what": "a profile closed by a conic (rho 0.4, an ellipse arc) and its two tangent lines to the apex, (10,0)-(0,0)-(0,10), extruded 5 mm on the XY sketch plane: one valid solid. Under truck the extrusion was refused (#10776). The issue also showed the XZ plane; it is left out because GenSolid extrudes in XY then rotates the body, with the same kernel call.",
   "why_not": []
 }

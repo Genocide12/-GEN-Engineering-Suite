@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
-use texturecraft_engine::core::{LayerId, Projection};
+use gentexture_engine::core::{LayerId, Projection};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::frame_gizmo::selected_fill_projection;
 
 /// The selected fill with a warp projection that the tool bar edits: a fill layer, or a fill effect in its mask
@@ -15,7 +15,7 @@ pub(crate) struct WarpTarget {
 
 impl WarpTarget {
     /// The selected fill when it projects through a warp, in the modes where the frame gizmo shows
-    pub(crate) fn of(app: &TextureCraftApp) -> Option<WarpTarget> {
+    pub(crate) fn of(app: &GenTextureApp) -> Option<WarpTarget> {
         let (layer, effect, projection) = selected_fill_projection(app)?;
         let Projection::Warp { frame, .. } = projection else { return None };
 

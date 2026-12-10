@@ -63,7 +63,7 @@ pub(crate) fn ascii85_decode_within(text: &str, max: usize) -> Option<Vec<u8>> {
 }
 
 /// Run-length encoding (PackBits: what PostScript's `RunLengthDecode` reads), shared with TIFF.
-pub(crate) use vectorcraft_render::encode::tiff::packbits;
+pub(crate) use genvector_render::encode::tiff::packbits;
 
 #[cfg(test)]
 mod tests {

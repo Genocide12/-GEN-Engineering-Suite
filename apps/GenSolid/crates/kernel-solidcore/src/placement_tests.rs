@@ -586,7 +586,7 @@ fn a_reflection_of_other_geometry_is_not_reflected_in_the_record() {
 /// Times mirroring an open sheet of `n` × `n` spline patches by reflecting its record and, alternating,
 /// by SMLib's mirror, with a rotation for scale. Run by hand, without other builds running
 /// (`MIRROR_BENCH_N` lists the sizes):
-/// `cargo test -p solidcraft-kernel --profile profiling --lib benchmark_mirror_large_sheet -- --ignored --nocapture`.
+/// `cargo test -p gensolid-kernel --profile profiling --lib benchmark_mirror_large_sheet -- --ignored --nocapture`.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 #[ignore = "benchmark: run by hand"]
@@ -605,19 +605,19 @@ fn benchmark_mirror_large_sheet() {
             let order: [bool; 2] = if run % 2 == 0 { [true, false] } else { [false, true] };
             for fast in order {
                 let placed = transform_matrix(&sheet, rotate).unwrap();
-                solidcraft_profile::reset();
-                solidcraft_profile::set_enabled(!fast && run == 0);
+                gensolid_profile::reset();
+                gensolid_profile::set_enabled(!fast && run == 0);
                 let t = std::time::Instant::now();
                 let mirrored = if fast { transform_matrix(&placed, MIRROR_Y5) } else { transformed(&placed, &MIRROR_Y5) }.unwrap();
                 let mirror_ms = ms(t);
-                solidcraft_profile::set_enabled(false);
+                gensolid_profile::set_enabled(false);
                 println!(
                     "MIRROR_BENCH n={n} faces={} run={run} reflected_record={fast} move_ms={move_ms:.2} mirror_ms={mirror_ms:.1} faces_out={}",
                     sheet.face_count(),
                     mirrored.face_count()
                 );
                 if !fast && run == 0 {
-                    println!("{}", solidcraft_profile::report().table(20));
+                    println!("{}", gensolid_profile::report().table(20));
                 }
             }
         }

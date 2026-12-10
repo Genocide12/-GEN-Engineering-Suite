@@ -108,13 +108,13 @@ fn deep_nesting_is_dropped_with_a_warning_instead_of_overflowing_the_stack() {
 /// Nesting well past what layouts use comes in whole, and without a warning about it.
 #[test]
 fn ordinary_nesting_imports_whole() {
-    fn table_depth(story: &designcraft_doc::Story) -> usize {
+    fn table_depth(story: &gendesign_doc::Story) -> usize {
         story.tables.values().flat_map(|t| &t.cells).map(|c| 1 + table_depth(&c.text)).max().unwrap_or(0)
     }
-    fn has_text(story: &designcraft_doc::Story, text: &str) -> bool {
+    fn has_text(story: &gendesign_doc::Story, text: &str) -> bool {
         story.text.contains(text) || story.tables.values().flat_map(|t| &t.cells).any(|c| has_text(&c.text, text))
     }
-    fn group_depth(item: &designcraft_doc::Item) -> usize {
+    fn group_depth(item: &gendesign_doc::Item) -> usize {
         item.children().iter().map(|c| 1 + group_depth(c)).max().unwrap_or(0)
     }
     // Tables four deep inside twenty levels of XML tags.

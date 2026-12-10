@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use craft_asr::transcribe::{self as asr, Options, ProgressFn, SpeechError, Transcriber, sample_tick, seconds_tick};
-use filmcraft_engine::Session;
-use filmcraft_project::{ItemId, Transcript, Word};
-use filmcraft_time::{Tick, TimeRange};
+use genfilm_engine::Session;
+use genfilm_project::{ItemId, Transcript, Word};
+use genfilm_time::{Tick, TimeRange};
 use serde_json::{Value, json};
 
 /// Samples per word window (a quarter second at 16 kHz).
@@ -39,7 +39,7 @@ impl Transcriber for Ears {
 
 fn tmp_dir(name: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let d = std::env::temp_dir().join(format!("filmcraft-it-{name}-{}-{nanos}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("genfilm-it-{name}-{}-{nanos}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -55,7 +55,7 @@ fn write_two_channel_wav(path: &Path) -> String {
         interleaved.push(if first_second { tone } else { 0.0 });
         interleaved.push(if first_second { 0.0 } else { tone });
     }
-    std::fs::write(path, filmcraft_engine::previews::write_wav_f32(&interleaved, rate as u32)).unwrap();
+    std::fs::write(path, genfilm_engine::previews::write_wav_f32(&interleaved, rate as u32)).unwrap();
     path.to_string_lossy().into_owned()
 }
 
@@ -113,7 +113,7 @@ fn one_channel_comes_from_the_original_when_a_proxy_has_fewer_channels() {
     let (mut s, item) = session(&dir);
     // A silent mono proxy as long as the original stands in for it while proxies are on.
     let proxy = dir.join("proxy.wav");
-    std::fs::write(&proxy, filmcraft_engine::voiceover::write_wav_f32(&vec![0.0; 2 * 48_000], 48_000)).unwrap();
+    std::fs::write(&proxy, genfilm_engine::voiceover::write_wav_f32(&vec![0.0; 2 * 48_000], 48_000)).unwrap();
     s.execute("media.attachProxies", json!({"item": item.0, "path": proxy.to_string_lossy()})).unwrap();
     s.execute("media.toggleProxies", json!({"enabled": true})).unwrap();
 
@@ -129,7 +129,7 @@ fn one_channel_of_a_missing_original_is_refused_even_with_a_proxy() {
     let dir = tmp_dir("transcribe-channel-missing");
     let (mut s, item) = session(&dir);
     let proxy = dir.join("proxy.wav");
-    std::fs::write(&proxy, filmcraft_engine::voiceover::write_wav_f32(&vec![0.0; 2 * 48_000], 48_000)).unwrap();
+    std::fs::write(&proxy, genfilm_engine::voiceover::write_wav_f32(&vec![0.0; 2 * 48_000], 48_000)).unwrap();
     s.execute("media.attachProxies", json!({"item": item.0, "path": proxy.to_string_lossy()})).unwrap();
     s.execute("media.toggleProxies", json!({"enabled": true})).unwrap();
     generate(&mut s, json!({"items": [item.0], "channel": 1}));
@@ -158,24 +158,24 @@ fn one_channel_of_a_missing_original_is_refused_even_with_a_proxy() {
 /// Bytes that mark a test file whose picture never decodes; the WAV after them is its audio.
 const PICTURE_FAILS: &[u8] = b"PICTFAIL";
 
-/// A source whose picture is in a format FilmCraft can't decode yet, while its audio reads.
-struct PictureFails(filmcraft_media::SharedSource);
+/// A source whose picture is in a format GenFilm can't decode yet, while its audio reads.
+struct PictureFails(genfilm_media::SharedSource);
 
-impl filmcraft_media::MediaSource for PictureFails {
-    fn info(&self) -> &filmcraft_media::MediaInfo {
+impl genfilm_media::MediaSource for PictureFails {
+    fn info(&self) -> &genfilm_media::MediaInfo {
         self.0.info()
     }
-    fn video_frame(&self, _: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-        Err(filmcraft_media::MediaError::Unsupported("a picture format this test makes up".into()))
+    fn video_frame(&self, _: genfilm_media::FrameRequest) -> genfilm_media::Result<Arc<genfilm_frame::VideoFrame>> {
+        Err(genfilm_media::MediaError::Unsupported("a picture format this test makes up".into()))
     }
-    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> genfilm_media::Result<genfilm_frame::AudioBuffer> {
         self.0.audio(start, frames, sample_rate)
     }
 }
 
-fn open_picture_fails(_: &str, bytes: Arc<[u8]>) -> Option<filmcraft_media::Result<filmcraft_media::SharedSource>> {
+fn open_picture_fails(_: &str, bytes: Arc<[u8]>) -> Option<genfilm_media::Result<genfilm_media::SharedSource>> {
     let wav = bytes.strip_prefix(PICTURE_FAILS)?;
-    Some(filmcraft_media::open_bytes("audio.wav", wav.into(), &[]).map(|s| Arc::new(PictureFails(s)) as filmcraft_media::SharedSource))
+    Some(genfilm_media::open_bytes("audio.wav", wav.into(), &[]).map(|s| Arc::new(PictureFails(s)) as genfilm_media::SharedSource))
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn one_channel_is_read_when_only_the_picture_fails_to_decode() {
     s.transcriber = Some(Arc::new(Ears));
     // Showing the picture records the item as unreadable, as for a file with an unsupported codec.
     let src = s.media.full_res_source(&s.project, item, &*s.services).unwrap();
-    let _ = src.video_frame(filmcraft_media::FrameRequest::full(Tick::ZERO));
+    let _ = src.video_frame(genfilm_media::FrameRequest::full(Tick::ZERO));
     assert!(s.media.offline_status(item).is_some(), "the failed picture is recorded");
 
     generate(&mut s, json!({"items": [item.0], "channel": 1}));

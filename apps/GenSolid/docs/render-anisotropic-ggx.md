@@ -33,9 +33,9 @@ https://jcgt.org/published/0007/04/01/. No external implementation was adapted.
 ## Reproduce the focused checks
 
 ```sh
-cargo test --profile ci -p solidcraft-render --lib anisotropic_surface
-cargo clippy --profile ci -p solidcraft-render --all-targets -- -D warnings
-cargo check --target wasm32-unknown-unknown -p solidcraft-render
+cargo test --profile ci -p gensolid-render --lib anisotropic_surface
+cargo clippy --profile ci -p gensolid-render --all-targets -- -D warnings
+cargo check --target wasm32-unknown-unknown -p gensolid-render
 ```
 
 Analytic and deterministic quadrature tests cover hostile inputs, orthonormality,

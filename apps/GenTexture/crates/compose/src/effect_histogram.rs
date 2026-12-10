@@ -1,6 +1,6 @@
 //! The distribution of the values entering an effect, as the levels editor draws it
 
-use texturecraft_core::lum;
+use gentexture_core::lum;
 
 /// Bucket counts over 0..1 of the values entering an effect, pooled and per part of a colour
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

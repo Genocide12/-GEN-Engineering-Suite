@@ -53,7 +53,7 @@ fn line(a: Point3, b: Point3) -> Curve {
     spline(1, &[a, b], &[0.0, 0.0, 1.0, 1.0])
 }
 
-/// The natural cubic through `points` at chord-length parameters (SolidCraft's sketch
+/// The natural cubic through `points` at chord-length parameters (GenSolid's sketch
 /// spline, `fit_spans`), as its Bézier pieces: each piece's four control points.
 fn natural_pieces(points: &[Point3]) -> Vec<[Point3; 4]> {
     let n = points.len() - 1;
@@ -239,7 +239,7 @@ fn perpendicular_sections_with_a_guide_can_have_nonplanar_interior_wires() {
 }
 
 /// The hull side of #3140 (the case its first comment gives): keel and sheer sections, stem and transom rails, each a
-/// natural cubic through its points (mm). SolidCraft's even fill of 15 stations per span left
+/// natural cubic through its points (mm). GenSolid's even fill of 15 stations per span left
 /// the bow edge up to 2.65 mm off the stem in the forefoot's hook, against its own tolerance
 /// of 1e-4 of the diagonal (about 1 mm). Here every guided edge is certified within that
 /// tolerance, and sampled along each rail the skin is within it.
@@ -279,7 +279,7 @@ fn a_hull_side_follows_its_stem_and_transom_within_the_tolerance() {
             curves: sheer.iter().collect(),
         },
     ];
-    // SolidCraft's tolerance: 1e-4 of the sections' control points' diagonal
+    // GenSolid's tolerance: 1e-4 of the sections' control points' diagonal
     let mut lo = Point3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
     let mut hi = Point3::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
     for c in keel.iter().chain(&sheer) {
@@ -494,7 +494,7 @@ fn four_rails_bulge_the_sides_of_a_square_loft_through_their_bulges() {
     }
 }
 
-/// #25084: the fuselage of SolidCraft's engine test
+/// #25084: the fuselage of GenSolid's engine test
 /// `a_fuselage_lofted_along_four_rails_can_be_shelled` (#12188) with each ellipse given as one
 /// closed curve, as a sketch's ellipse is: a rational
 /// quadratic of four quarter arcs, starting at the end of its major axis. Four rails, each a
@@ -1028,7 +1028,7 @@ fn a_straight_column_with_a_line_within_the_tolerance_builds_under_three_rails()
     assert!(made.bounds.iter().all(|b| *b <= 1e-6), "{:?}", made.bounds);
 }
 
-/// The half nose of solidcraft#7746: six closed sections on the planes y = 0 ... 128, each a
+/// The half nose of gensolid#7746: six closed sections on the planes y = 0 ... 128, each a
 /// line along its flat bottom (z = 10), a cubic over its top and a line down its inner side on
 /// x = 0, guided by a rail over the top in x = 0 and a rail along the bottom corner in z = 10
 /// (natural cubics through the sections' corners, as sketch splines). The plain loft keeps both

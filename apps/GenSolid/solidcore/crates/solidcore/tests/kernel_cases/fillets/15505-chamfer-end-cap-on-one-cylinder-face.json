@@ -92,8 +92,8 @@
     "outcome": "solid",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#15505",
-      "tangency-labs/solidcraft#14558"
+      "tangency-labs/gensolid#15505",
+      "tangency-labs/gensolid#14558"
     ],
     "what": "the same 1 mm chamfer where the wall at its outer end is a single face of the cylinder r 20.4 about Z: the chamfer must end on that face"
   },
@@ -143,8 +143,8 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#15505",
-    "tangency-labs/solidcraft#14558"
+    "tangency-labs/gensolid#15505",
+    "tangency-labs/gensolid#14558"
   ],
   "ungraded": [],
   "what": "the same 1 mm chamfer where the wall at its outer end is a single face of the cylinder r 20.4 about Z: the chamfer must end on that face",

@@ -119,7 +119,7 @@ impl SolveApp {
             return;
         }
         // The dialog offers the files installed importer plugins read too.
-        solidcraft_engine::io::formats::set_plugin_open_filters(solidcraft_engine::plugin::open_filters(&self.session));
+        gensolid_engine::io::formats::set_plugin_open_filters(gensolid_engine::plugin::open_filters(&self.session));
         self.begin_picker(|services| services.pick_open.as_ref().map(|pick| pick(filters)), Box::new(complete));
     }
 
@@ -134,7 +134,7 @@ impl SolveApp {
         if self.file_picker_busy() {
             return;
         }
-        solidcraft_engine::io::formats::set_plugin_open_filters(solidcraft_engine::plugin::open_filters(&self.session));
+        gensolid_engine::io::formats::set_plugin_open_filters(gensolid_engine::plugin::open_filters(&self.session));
         let Some(future) = self.services.pick_open_many.as_ref().map(|pick| pick(&filters)) else {
             complete(self, Vec::new());
             return;
@@ -329,7 +329,7 @@ pub(crate) fn tick(app: &mut SolveApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_engine::geom::prelude::*;
+    use gensolid_engine::geom::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -388,7 +388,7 @@ mod tests {
                 count.set(count.get() + 1);
             };
             if save {
-                h.app.pick_save("part.solidcraft", &["solidcraft"], callback);
+                h.app.pick_save("part.gensolid", &["gensolid"], callback);
             } else {
                 h.app.pick_open(callback);
             }
@@ -447,7 +447,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.run("solid.box", json!({"length":10,"width":10,"height":10})).unwrap();
         let answer = picker(&mut h.app, true);
-        let path = h.dir.join("chosen.solidcraft");
+        let path = h.dir.join("chosen.gensolid");
         crate::toolbar::save(&mut h.app);
         h.frames(3);
         assert!(h.app.session.is_dirty() && !path.exists());
@@ -576,8 +576,8 @@ mod tests {
                 assert!(h.app.file_picker_busy() && !h.app.quit_requested);
                 assert_eq!(h.app.docs.closing, Some(0));
                 let path = match outcome {
-                    "save" => Some(h.dir.join("chosen.solidcraft")),
-                    "fail" => Some(h.dir.join("missing/chosen.solidcraft")),
+                    "save" => Some(h.dir.join("chosen.gensolid")),
+                    "fail" => Some(h.dir.join("missing/chosen.gensolid")),
                     _ => None,
                 };
                 finish(&mut h.app, &answer, path.map(|p| p.to_string_lossy().into_owned()));
@@ -611,7 +611,7 @@ mod tests {
             crate::documents::answer_prompt(&mut h.app, crate::documents::Answer::Save);
             h.frames(2);
             assert!(!h.app.quit_requested);
-            finish(&mut h.app, &answer, Some(h.dir.join(format!("tab{i}.solidcraft")).to_string_lossy().into_owned()));
+            finish(&mut h.app, &answer, Some(h.dir.join(format!("tab{i}.gensolid")).to_string_lossy().into_owned()));
             assert_eq!(h.app.quit_requested, i == 1);
         }
         assert!(!crate::documents::any_dirty(&h.app));
@@ -828,7 +828,7 @@ mod tests {
             h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         }
         let path = h.dir.join("image.png");
-        let png = solidcraft_viewport::png(1, 1, vec![255, 0, 0, 255]).unwrap();
+        let png = gensolid_viewport::png(1, 1, vec![255, 0, 0, 255]).unwrap();
         std::fs::write(&path, png).unwrap();
         let answer = picker(&mut h.app, false);
         h.app.start(command);
@@ -858,7 +858,7 @@ mod tests {
 
     #[test]
     fn a_many_picker_returns_every_chosen_file() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         app.services.pick_open_many = Some(Box::new(|_| Box::pin(std::future::ready(vec!["a.stl".into(), "b.stl".into()]))));
         let got = Rc::new(RefCell::new(Vec::new()));
         let slot = got.clone();

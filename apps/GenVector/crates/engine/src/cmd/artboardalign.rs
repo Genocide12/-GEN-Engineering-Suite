@@ -3,7 +3,7 @@
 
 use craft_geom::{Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::Scaling;
+use genvector_doc::Scaling;
 
 use super::object::choice;
 use super::panelcmds::{artboard_at, artboards_art, locked_and_hidden, named_or_selected, note_artboards, on_board};

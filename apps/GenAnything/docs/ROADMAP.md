@@ -139,10 +139,10 @@ nothing below should hold it up for long.
 - [x] A start that dies before its window (a native driver crash leaves no dialog or log, #74, #104,
       #33) is remembered: `starting` beside `desktop.log` is written before the window is asked for
       and removed once it's open, and a start that finds it draws with WARP that once
-- [x] List `craft-anything-cli` in AppStream metainfo `<provides>` so package managers and software
+- [x] List `genanything-cli` in AppStream metainfo `<provides>` so package managers and software
       centres know the CLI ships with the package (it is inside the AppImage and Flatpak but not on
       the host's PATH)
-      (`apps/craft-anything/src/start_guard.rs`)
+      (`apps/genanything/src/start_guard.rs`)
 - [x] Live-check the start fallback on Windows: make a start die before its window (kill the
       process at launch), start again, and see `desktop.log` say it drew without the graphics card
       and log `drawing with` an adapter of type `Cpu` (WARP), and that the window opens. Passed on
@@ -155,15 +155,15 @@ nothing below should hold it up for long.
       skip hardware adapters; needs a different route (another renderer, or a helper that starts
       the app with only WARP visible)
 - [x] #794: on some systems DX12 refuses egui's own pipeline (`egui_pipeline`, 0x80070057 from
-      `CreatePipelineState`) on AMD, Intel and NVIDIA cards and on WARP too (lightcraft#812,
-      pdfcraft#1046, wgpu#10771), so the software retry failed the same way every start, and the
+      `CreatePipelineState`) on AMD, Intel and NVIDIA cards and on WARP too (genlight#812,
+      genpdf#1046, wgpu#10771), so the software retry failed the same way every start, and the
       dialog only said to update the driver. Each failed start now moves on to the next renderer
-      (DX12 → WARP → Vulkan → GL, `apps/craft-anything/src/renderer.rs`), keeps the one that worked
+      (DX12 → WARP → Vulkan → GL, `apps/genanything/src/renderer.rs`), keeps the one that worked
       for this app version, and starts again by itself after a wgpu error. Checked with a build
       that failed every DX12 start; the real failure wasn't reproduced (STATUS.md)
       — claimed: 00xJS, branch bugfix/r5.1-renderer-fallback
 - [ ] Live-check #794's fallback on a machine where DX12 refuses `egui_pipeline` (the reporter's
-      780M, or lightcraft#812's)
+      780M, or genlight#812's)
 - [x] A window that fails after it was shown no longer says "The next start will draw with …": its
       start mark is already gone, so the next start draws as before (#909 review); the dialog says
       it only when the window was never shown (`next_start_note`) — claimed: 00xJS, branch bugfix/r5.1-retry-text-after-shown
@@ -190,7 +190,7 @@ Owner: maintainers · Status: in progress
       — claimed: Codex, branch bugfix/r5.2-watched-launch-tests
 - [x] Run PR #1030's shell-free parent/descendant fixture and startup-timeout cleanup test
       on Windows; the contributor reproduced startup failure and leaked processes on 07671fe.
-      Verified on Windows 11: `cargo test -p craft-anything-platform --lib process::launch_tests`
+      Verified on Windows 11: `cargo test -p genanything-platform --lib process::launch_tests`
       passed five runs (11 passed, 6 ignored, the six being the stand-ins),
       `stopping_a_watched_program_stops_its_descendant` and
       `a_descendant_startup_timeout_stops_the_watched_launch` among them; after the runs and a 35 s
@@ -314,7 +314,7 @@ only when it's green and a maintainer has fully reviewed it, code as well as wor
 - [x] `process::launch_tests::a_watched_program_can_be_stopped` leaves its `sleep 30` (Windows:
       `ping -n 30`) running, on `main` too: `stop` ends the shell but not what the shell started
       (#1027). Verified on Windows 11: after the test (5 runs) and after the whole
-      `craft-anything-platform` suite plus a 35 s wait, `tasklist` showed no `PING.EXE`. Not
+      `genanything-platform` suite plus a 35 s wait, `tasklist` showed no `PING.EXE`. Not
       checked: a panic before `stop`, dropping the handle without `stop`, Windows 10 or Server
       — claimed: yashpatadiya1724-cmyk, branch docs/r5.2-watched-stop-windows-check
 - [x] `a_helper_is_judged_by_whether_it_runs` (ai crate) sometimes failed when several crates'
@@ -357,7 +357,7 @@ only when it's green and a maintainer has fully reviewed it, code as well as wor
       it starts with the device, not the main thread. A bare eframe window does the same with every
       present mode and frame latency tried (AutoVsync, Fifo, Mailbox, Immediate; latency 1, 2, 3),
       so nothing in our frame pacing causes or avoids it; GL alone stays idle. Seen in the same way
-      with PdfCraft and PhotoCraft (pdfcraft#3255) — claimed: 00xJS, branch docs/r5.2-idle-cpu-amd
+      with GenPDF and GenPhoto (genpdf#3255) — claimed: 00xJS, branch docs/r5.2-idle-cpu-amd
 - [ ] **decision** On the one Radeon measured (RX 6900 XT, driver 32.0.21045.16010, Windows 11
       build 26300), AMD's idle driver thread costs a core on DX12 and Vulkan; other Radeons
       (integrated ones too), drivers and Windows builds haven't been checked. Say so in the
@@ -369,7 +369,7 @@ only when it's green and a maintainer has fully reviewed it, code as well as wor
 - [x] Let people choose how the window draws without an environment variable (owner's decision
       on the Radeon line above): Settings › General › "Draw the window with" on Windows
       (Automatic, DirectX 12, Windows' software renderer, Vulkan, OpenGL; `settings_set renderer
-      gl` without the app). `WGPU_BACKEND` and `CRAFT_ANYTHING_RENDERER` still win; a chosen
+      gl` without the app). `WGPU_BACKEND` and `GENANYTHING_RENDERER` still win; a chosen
       renderer whose start never opens the window is set aside for the Automatic chain until a
       start happens with another choice (or the app updates): choosing another and then the
       failed one again before restarting leaves it set aside. Each start writes what it draws with
@@ -387,7 +387,7 @@ only when it's green and a maintainer has fully reviewed it, code as well as wor
 - [ ] Report WARP's sampling cost upstream (egui-wgpu: leave the sampler out of the pipeline when it
       filters by hand; wgpu: why WARP samples slowly, the sampler heap being the suspect). Drop
       `vendor/egui-wgpu` only once an upstream fix ships and the before/after WARP measurement in
-      `vendor/egui-wgpu/CRAFT_ANYTHING.md` shows no regression
+      `vendor/egui-wgpu/GENANYTHING.md` shows no regression
 - [x] STATUS.md has rows twice, kept by squash merges of PRs that edited the same row: OpenCode
       models and thinking (three copies that disagree about SSH), Claude desktop app without Claude
       Code, Websites as targets, Desktop app and CLI; `docs/opencode.md` has a paragraph twice.
@@ -1424,7 +1424,7 @@ Owner: open · Status: in progress
       is a symlink to another (`/bin` -> `/usr/bin`, so both spell the same program, #1550):
       compare where the copies really are before counting them
       — claimed: muraa-p, branch bugfix/1550-doctor-symlink
-- [x] `doctor` looks a registration's bare command (`craft-anything-cli`, as a hand-made entry
+- [x] `doctor` looks a registration's bare command (`genanything-cli`, as a hand-made entry
       names it) up on PATH, as the app starting it does, instead of calling it missing.
       — claimed: Plastic-time, branch bugfix/r2.2-doctor-cli-on-path
 - [x] Follow `QODER_CONFIG_DIR` for Qoder's `skills` directory as well as `settings.json`, and expand leading `~\` backslash home prefixes in setup environment overrides on Windows.
@@ -1516,8 +1516,8 @@ Owner: open · Status: in progress
       explicit model/thinking execution: a config file in `OPENCODE_CONFIG` with `run --standalone`
       (verified live locally). — claimed: advokat11, branch bugfix/r2.2-opencode-native-mcp
 - [x] Hand native OpenCode runs over SSH the Craft Anything MCP server (the config file is local).
-      One `ssh` run checks `craft-anything-cli` is on the host's PATH and writes the config on the
-      host (`~/.cache/craft-anything/`, mode 600, atomic rename); the builder fails fast with the
+      One `ssh` run checks `genanything-cli` is on the host's PATH and writes the config on the
+      host (`~/.cache/genanything/`, mode 600, atomic rename); the builder fails fast with the
       fix if the helper is missing. Verified: POSIX-shell regression test (`the_remote_line_runs_on_a_posix_shell`)
       and an SSH round-trip to localhost (probe, byte-exact write, mode, cleanup). Not run with a live
       agent over SSH. — claimed: jelassiaymen94, branch feature/r2.2-opencode-remote-mcp
@@ -1545,11 +1545,11 @@ Owner: open · Status: in progress
       build isn't known to wait for the delete either), no turn is left to delete the OpenCode
       session, and the service still resumes it (#1115): each turn records its session under a
       lock the system drops when the process ends; the next agent turn and
-      `craft-anything-cli uninstall` delete the sessions of records nobody holds. Over SSH, the
+      `genanything-cli uninstall` delete the sessions of records nobody holds. Over SSH, the
       delete runs on the host too
       — claimed: justinjohn0306, branch bugfix/r2.2-opencode-leftover-sessions
 - [x] Sweep leftover agent sessions when the desktop app starts, not only at the next agent turn
-      or `craft-anything-cli uninstall` (#1115) — a background thread at start-up, so a delete
+      or `genanything-cli uninstall` (#1115) — a background thread at start-up, so a delete
       over SSH can't hold up the window
       — claimed: AlexJoaquimPereira, branch bugfix/r2.2-startup-session-sweep
 - [ ] A turn stopped before OpenCode's first event leaves no session id to delete: OpenCode names its
@@ -1565,7 +1565,7 @@ Owner: open · Status: in progress
       host still holds a session, rather than forgetting it
       — claimed: Plastic-time, branch bugfix/r2.2-keep-unreachable-ssh-session-record
 - [ ] Removing the app through the system's own uninstaller or a launcher runs none of our
-      clean-up, so recorded OpenCode sessions stay (#1115); only `craft-anything-cli uninstall`
+      clean-up, so recorded OpenCode sessions stay (#1115); only `genanything-cli uninstall`
       sweeps them. Say so in the uninstall docs, and sweep from each package's removal step
       where the package format has one
 - [x] OpenCode's model discovery (`api model.list`, run before every turn to check the chosen
@@ -1722,7 +1722,7 @@ Owner: open · Status: in progress
 - [x] A Hermes `config.yaml` that starts with a byte-order mark gets our entry in its own
       `mcp_servers` table, not in a second one that hides the person's servers from Hermes.
       — claimed: Plastic-time, branch bugfix/r2.2-yaml-config-bom
-- [x] Match YAML block mapping keys across optional whitespace before the colon and require a mapping-indicator boundary after it, so `mcp_servers :` is updated in place and plain keys containing colons (`craft-anything:dev`) are left untouched.
+- [x] Match YAML block mapping keys across optional whitespace before the colon and require a mapping-indicator boundary after it, so `mcp_servers :` is updated in place and plain keys containing colons (`genanything:dev`) are left untouched.
       — claimed: Plastic-time, branch bugfix/r2.2-yaml-mapping-key-boundaries
 - [x] Report dedicated `ActionKind::Invalid` uninstall diagnostics and remediations when a config blocks `setup::uninstall` (unremovable flow/escaped entries, malformed syntax, invalid UTF-8, or I/O errors), and distinguish invalid UTF-8 from permission errors across `plan`, `doctor`, and `uninstall`.
       — claimed: Plastic-time, branch bugfix/r2.2-uninstall-blocking-diagnostics
@@ -2088,26 +2088,26 @@ Owner: open · Status: in progress
 
 ### R2.8 Clean room means clean room
 Owner: maintainers · Status: in progress
-- [x] A remote (SSH) builder needs a craft-anything-cli that knows `--deep` and `--clean-room`.
+- [x] A remote (SSH) builder needs a genanything-cli that knows `--deep` and `--clean-room`.
       Every release from 0.1.0 declares both as global flags and applies them in `mcp`, and has
       `mcp --all-tools`, the only flags a remote tool server gets; a test fails when `mcp_for`
       gives it another. Claude Code and Codex builds over SSH now check the host has
-      `craft-anything-cli` before starting, as OpenCode's did — PR #1211; claimed: rmsff, branch
+      `genanything-cli` before starting, as OpenCode's did — PR #1211; claimed: rmsff, branch
       test/r2.8-remote-cli-flags
-- [ ] A remote builder's `craft-anything-cli` should know `CRAFT_ANYTHING_AGENT` (#1022), which no
+- [ ] A remote builder's `genanything-cli` should know `GENANYTHING_AGENT` (#1022), which no
       release up to 0.5.0 reads: there, a CLI the builder starts calls tools as the person. Today
       that loosens nothing of the build's (the remote tool server has no project or inbox). Check
       it before a build once a release has it: version numbers can't tell (`main` says 0.4.0), so
       ask the CLI itself
 - [x] Only the person gives what a build may do. An agent (an MCP client, or a CLI a builder
-      runs with the agent marker `CRAFT_ANYTHING_AGENT` set) can't answer an approval card,
+      runs with the agent marker `GENANYTHING_AGENT` set) can't answer an approval card,
       though it may still answer the builder's questions; it may read, lower or turn off an
       existing project's asset spending, never raise the budget or turn generation on; and the
       CLI ignores `--allow-run` while the marker is set, saying so on stderr. The person answers
       and loosens these in the app or with the CLI, as before; the idea came from PR #503. Not
       covered: a builder that clears the marker in its own shell (the open R2.9 item on
       "commands: allow"), and starting a new project with generation on (the next item)
-- [x] An agent's own CLI keeps its run's Clean room. The app sets `CRAFT_ANYTHING_AGENT` to the
+- [x] An agent's own CLI keeps its run's Clean room. The app sets `GENANYTHING_AGENT` to the
       run's mode (`deep` or `clean-room`), and a CLI an agent runs takes that mode: `--deep`
       (before or after the tool name, or to `mcp`) and saved Deep mode are ignored in a Clean
       room run, with a note on stderr; any other value (an older app's `1`) counts as Clean room.
@@ -2214,7 +2214,7 @@ Gaps found while using the app for real projects.
 - [ ] While "commands" are allowed (Auto mode's default), a builder can run any program. Commands
       that name `craft.json`, the inbox or the approvals tool count as system changes, and our CLI
       started inside an agent calls tools as an agent, but a script that builds the path, or
-      unsets `CRAFT_ANYTHING_AGENT`, isn't caught. Keep the person's choices where a builder's
+      unsets `GENANYTHING_AGENT`, isn't caught. Keep the person's choices where a builder's
       shell can't write them, or say plainly that "commands: allow" trusts the builder
 - [x] When project approvals refuse an action, show the kind and how to ask before trying it
       again in the build feed. Repeat refusals of the same kind share one notice.
@@ -2717,7 +2717,7 @@ Gaps found while using the app for real projects.
       came from the person's own browser. A restricted MCP server refuses it. Tested against a
       stand-in endpoint; not run with a real browser
       — PR #2242; claimed: rmsff, branch feature/r2.9-study-running-browser
-- [ ] Offer the person's own running browser in the app and in `craft-anything-cli rebuild`: only
+- [ ] Offer the person's own running browser in the app and in `genanything-cli rebuild`: only
       `web_site_open` takes `cdp_endpoint`, so Make's study still uses a private browser
 - [ ] A browser that serves only a `ws://` browser address and no `/json` list can't be used for
       a study yet: the tab is found through `/json/list`

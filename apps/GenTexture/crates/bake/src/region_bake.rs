@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use texturecraft_core::BakedMap;
+use gentexture_core::BakedMap;
 
 use crate::TexelBox;
 

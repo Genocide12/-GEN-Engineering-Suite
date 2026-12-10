@@ -3,10 +3,10 @@
 //! act on every selected layer in one undo step.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BlendMode, Channel, LayerId, LayerKind};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::layer_selection::stack_rows;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{BlendMode, Channel, LayerId, LayerKind};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::layer_selection::stack_rows;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap()
@@ -61,7 +61,7 @@ fn shift_click_selects_the_rows_from_the_last_clicked_layer() {
     click(&mut s, a, "shift");
     assert_eq!(selected(&s), ["B", "A"]);
     assert_eq!(s.selected_layer(), Some(a));
-    assert_eq!(texturecraft_engine::inspect::session(&s)["selectedLayers"], json!([b.0, a.0]));
+    assert_eq!(gentexture_engine::inspect::session(&s)["selectedLayers"], json!([b.0, a.0]));
 
     // A plain click selects one layer again
     click(&mut s, d, "plain");
@@ -510,7 +510,7 @@ fn bad_layer_lists_are_errors() {
 
 #[test]
 fn moving_layers_into_a_folder_in_another_set_preserves_the_document() {
-    let mut s = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(128, 64).unwrap();
     let source = s.doc.project.texture_sets[0].stack[0];
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
     let folder = id(execute(&mut s, "layer.add.group", &json!({})).unwrap(), "layer");

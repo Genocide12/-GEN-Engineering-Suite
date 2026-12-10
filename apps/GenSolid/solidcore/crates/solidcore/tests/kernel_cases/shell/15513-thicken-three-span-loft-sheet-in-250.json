@@ -61,7 +61,7 @@
     "method": "Steiner's formula over the record's patches with d = -250 (the side against the natural normals), less the overlap of the two slabs at each seam, the integral of d^2 tan(theta/2) along it (125692.69 mm^3). 14 faces, 28 edges, 16 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#15513"
+      "tangency-labs/gensolid#15513"
     ],
     "tolerance": {
       "rel": 1e-07
@@ -80,7 +80,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#15513"
+    "tangency-labs/gensolid#15513"
   ],
   "ungraded": [],
   "what": "the three-face loft sheet of 15513-thicken-three-span-loft-sheet-out-250 thickened 250 against its normals: refused as 'not a closed solid' too, at the other seam",

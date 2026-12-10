@@ -2,23 +2,23 @@
 //! video triggers (after video ends, video reaches a time) and video actions (play, pause, mute,
 //! skip). The player runs them on its own copy (`ui-egui`'s presenter).
 
-use figcraft_color::{PaintKind, VideoPlayback};
-use figcraft_doc::proto::{Action, MAX_VIDEO_SECS, Trigger};
-use figcraft_doc::{Document, NodeId};
+use genfig_color::{PaintKind, VideoPlayback};
+use genfig_doc::proto::{Action, MAX_VIDEO_SECS, Trigger};
+use genfig_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use super::CommandSpec;
 use crate::params::{bool_of, get, req_index, req_targets};
 use crate::{Result, Session, bad, spec};
 
-/// What every video answer says: FigCraft plays videos without sound (Mute is kept all the same).
-pub const NO_SOUND: &str = "FigCraft plays videos without sound: Mute is saved, but nothing is heard either way";
+/// What every video answer says: GenFig plays videos without sound (Mute is kept all the same).
+pub const NO_SOUND: &str = "GenFig plays videos without sound: Mute is saved, but nothing is heard either way";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "proto.videoPlayback",
         "Video playback options",
-        "{ids?, index? (a fill's position among the layer's fills, as fill.* counts it: only that video fill), autoplay? bool (plays from when its frame shows; default true), loop? bool (starts over at its end, else stops on its last frame; default true), mute? bool (saved only: FigCraft plays videos without sound; default true)}  sets the presented prototype's playback of every video fill of the layers (each needs one), or with index only of the fill there (it must be a video fill); without options reads the first layer's first video fill (or the one at index) → {autoplay, loop, mute, sound: false, note}",
+        "{ids?, index? (a fill's position among the layer's fills, as fill.* counts it: only that video fill), autoplay? bool (plays from when its frame shows; default true), loop? bool (starts over at its end, else stops on its last frame; default true), mute? bool (saved only: GenFig plays videos without sound; default true)}  sets the presented prototype's playback of every video fill of the layers (each needs one), or with index only of the fill there (it must be a video fill); without options reads the first layer's first video fill (or the one at index) → {autoplay, loop, mute, sound: false, note}",
         true,
         playback
     )]
@@ -30,7 +30,7 @@ pub fn video_fills(doc: &Document, id: NodeId) -> Vec<usize> {
     n.fills
         .iter()
         .enumerate()
-        .filter(|(_, p)| matches!(&p.kind, PaintKind::Image(img) if figcraft_render::images::is_video(&img.image, doc.images.get(&img.image))))
+        .filter(|(_, p)| matches!(&p.kind, PaintKind::Image(img) if genfig_render::images::is_video(&img.image, doc.images.get(&img.image))))
         .map(|(k, _)| k)
         .collect()
 }
@@ -130,8 +130,8 @@ fn answer(v: &VideoPlayback) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use figcraft_color::{Color, ImageScaleMode, Paint, PaintKind, VideoPlayback};
-    use figcraft_doc::NodeId;
+    use genfig_color::{Color, ImageScaleMode, Paint, PaintKind, VideoPlayback};
+    use genfig_doc::NodeId;
     use serde_json::{Value, json};
 
     use crate::Session;
@@ -146,7 +146,7 @@ mod tests {
         let mut s = Session::new();
         let id = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 32, "height": 32}))["id"]).unwrap();
         let doc = s.doc_mut().unwrap();
-        let mut clip = |lumas: &[u8]| figcraft_format::add_image(doc, figcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
+        let mut clip = |lumas: &[u8]| genfig_format::add_image(doc, genfig_format::video::test_clip(lumas).unwrap()).unwrap().0;
         let (a, b) = (clip(&[30, 220, 120]), clip(&[200, 40, 90]));
         doc.get_mut(id).unwrap().fills =
             vec![Paint::image(a, ImageScaleMode::Fill), Paint::solid(Color::DEFAULT_SHAPE), Paint::image(b, ImageScaleMode::Fill)];

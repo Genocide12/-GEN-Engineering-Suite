@@ -48,7 +48,7 @@ mod native {
             let thread = std::thread::Builder::new()
                 .name("pc-memory-residency".into())
                 .spawn(move || {
-                    let _maintenance = photocraft_raster::spill::background_maintenance();
+                    let _maintenance = genphoto_raster::spill::background_maintenance();
                     let mut measured = Instant::now();
                     loop {
                         let (lock, wake) = &*flag;
@@ -59,10 +59,10 @@ mod native {
                         }
                         drop(stopped);
                         if measured.elapsed() >= Duration::from_secs(2) {
-                            photocraft_raster::memory::refresh();
+                            genphoto_raster::memory::refresh();
                             measured = Instant::now();
                         }
-                        photocraft_raster::spill::maintain_budget();
+                        genphoto_raster::spill::maintain_budget();
                     }
                 })
                 .ok();
@@ -117,7 +117,7 @@ mod native {
 
         #[test]
         fn preferences_use_fixed_scratch_capacity_in_an_isolated_process() {
-            const CHILD: &str = "PHOTOCRAFT_SCRATCH_CAPACITY_TEST_CHILD";
+            const CHILD: &str = "GENPHOTO_SCRATCH_CAPACITY_TEST_CHILD";
             if std::env::var_os(CHILD).is_none() {
                 let status = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "scratch::native::tests::preferences_use_fixed_scratch_capacity_in_an_isolated_process"])
@@ -130,11 +130,11 @@ mod native {
 
             // If configure uses this query even once, it pauses for lack of room. This catches an
             // override that is missing or is installed after configuring the scratch directory.
-            photocraft_raster::spill::set_volume_space_for_tests(|_| Some((0, 64 << 30)));
+            genphoto_raster::spill::set_volume_space_for_tests(|_| Some((0, 64 << 30)));
             super::super::configure(&super::super::Settings::of(&crate::prefs::Preferences::default()));
-            assert!(!photocraft_raster::spill::paused());
+            assert!(!genphoto_raster::spill::paused());
             let room = (32_u64 << 30) - (64_u64 << 30) / 20;
-            assert_eq!(photocraft_raster::spill::scratch_capacity(), Some(room - room / 64));
+            assert_eq!(genphoto_raster::spill::scratch_capacity(), Some(room - room / 64));
         }
 
         /// A preference edit that changes neither Memory Usage nor the scratch disks configures
@@ -142,7 +142,7 @@ mod native {
         /// frame, and configuring took milliseconds each time.
         #[test]
         fn unrelated_preference_edits_leave_the_scratch_disk_alone() {
-            const CHILD: &str = "PHOTOCRAFT_SCRATCH_UNRELATED_EDIT_TEST_CHILD";
+            const CHILD: &str = "GENPHOTO_SCRATCH_UNRELATED_EDIT_TEST_CHILD";
             if std::env::var_os(CHILD).is_none() {
                 let status = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "scratch::native::tests::unrelated_preference_edits_leave_the_scratch_disk_alone"])
@@ -156,10 +156,10 @@ mod native {
             let mut session = crate::Session::new();
             // As at startup (`prefs_ui::startup`).
             session.apply_prefs();
-            let configured = photocraft_raster::memory::configuration_generation;
+            let configured = genphoto_raster::memory::configuration_generation;
             let before = configured();
             session.edit_prefs(|p| {
-                p.sections.insert("photocraft.test.window".into(), serde_json::json!({"x": 1}));
+                p.sections.insert("genphoto.test.window".into(), serde_json::json!({"x": 1}));
             });
             assert_eq!(configured(), before, "a section edit configured the scratch disk again");
             session.edit_prefs(|p| p.performance.memory_usage_percent = Some(p.performance.memory_usage_percent.unwrap_or(70) - 10));
@@ -168,7 +168,7 @@ mod native {
 
         #[test]
         fn preferences_restore_shared_scratch_after_another_session_reconfigures_it() {
-            const CHILD: &str = "PHOTOCRAFT_SCRATCH_SESSION_HANDOFF_TEST_CHILD";
+            const CHILD: &str = "GENPHOTO_SCRATCH_SESSION_HANDOFF_TEST_CHILD";
             if std::env::var_os(CHILD).is_none() {
                 let status = std::process::Command::new(std::env::current_exe().unwrap())
                     .args(["--exact", "scratch::native::tests::preferences_restore_shared_scratch_after_another_session_reconfigures_it"])
@@ -188,8 +188,8 @@ mod native {
                     p.scratch_disks.disks = vec![crate::prefs::ScratchDisk { path: dir.to_string_lossy().into_owned(), enabled: true }];
                 });
             };
-            let actual = || (photocraft_raster::memory::stats().1.process_ceiling_bytes >> 20, photocraft_raster::spill::stats().dir);
-            let configured = photocraft_raster::memory::configuration_generation;
+            let actual = || (genphoto_raster::memory::stats().1.process_ceiling_bytes >> 20, genphoto_raster::spill::stats().dir);
+            let configured = genphoto_raster::memory::configuration_generation;
             let mut primary = crate::Session::new();
             let mut temporary = crate::Session::new();
             let primary_settings = (2048, Some(primary_dir.path().to_path_buf()));
@@ -205,7 +205,7 @@ mod native {
             assert_eq!(actual(), temporary_settings);
             let replaced = configured();
             primary.edit_prefs(|p| {
-                p.sections.insert("photocraft.test.window".into(), serde_json::json!({"x": 1}));
+                p.sections.insert("genphoto.test.window".into(), serde_json::json!({"x": 1}));
             });
             assert_eq!(actual(), primary_settings, "the next main-session edit reapplies both process-wide settings");
             assert_eq!(configured(), replaced + 1);
@@ -230,7 +230,7 @@ pub(crate) struct Settings {
     dir: Option<std::path::PathBuf>,
     #[cfg(not(target_arch = "wasm32"))]
     size_limit_mb: u32,
-    /// The tile budget's override (`PHOTOCRAFT_TILE_BUDGET_MB`), when set.
+    /// The tile budget's override (`GENPHOTO_TILE_BUDGET_MB`), when set.
     #[cfg(not(target_arch = "wasm32"))]
     tile_override: Option<usize>,
 }
@@ -251,7 +251,7 @@ impl Settings {
             #[cfg(not(target_arch = "wasm32"))]
             size_limit_mb: prefs.scratch_disks.size_limit_mb,
             #[cfg(not(target_arch = "wasm32"))]
-            tile_override: std::env::var_os("PHOTOCRAFT_TILE_BUDGET_MB").is_some().then(|| prefs.performance.tile_budget_bytes()),
+            tile_override: std::env::var_os("GENPHOTO_TILE_BUDGET_MB").is_some().then(|| prefs.performance.tile_budget_bytes()),
         }
     }
 }
@@ -267,8 +267,8 @@ pub(crate) fn configure(settings: &Settings) {
     }
 
     #[cfg(all(test, not(target_arch = "wasm32")))]
-    photocraft_raster::spill::use_test_volume_space();
-    let budget = photocraft_raster::memory::configure(photocraft_raster::memory::Policy {
+    genphoto_raster::spill::use_test_volume_space();
+    let budget = genphoto_raster::memory::configure(genphoto_raster::memory::Policy {
         percent: settings.percent,
         absolute_bytes: u64::from(settings.absolute_mb).saturating_mul(1 << 20),
     });
@@ -279,8 +279,8 @@ pub(crate) fn configure(settings: &Settings) {
         // The reason is exposed in ui.inspect and the application's status bar.
         let tiles = settings.tile_override.unwrap_or_else(|| usize::try_from(budget.tile_bytes).unwrap_or(usize::MAX));
         let limit = settings.size_limit_mb;
-        photocraft_raster::spill::set_size_cap((limit > 0).then(|| u64::from(limit).saturating_mul(1 << 20)));
-        let _ = photocraft_raster::spill::configure(settings.dir.as_deref(), tiles);
+        genphoto_raster::spill::set_size_cap((limit > 0).then(|| u64::from(limit).saturating_mul(1 << 20)));
+        let _ = genphoto_raster::spill::configure(settings.dir.as_deref(), tiles);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = budget;
@@ -291,7 +291,7 @@ pub(crate) fn configure(settings: &Settings) {
 
 /// The folder the `(system temp)` scratch disk names: the system's temporary folder, except on
 /// Linux when that is kept in memory (a `tmpfs` /tmp), where spilling would free nothing. Then it
-/// is `/var/tmp` when that is writable and on disk, else `$XDG_CACHE_HOME/photocraft/scratch`
+/// is `/var/tmp` when that is writable and on disk, else `$XDG_CACHE_HOME/genphoto/scratch`
 /// when that is on disk; with neither, the system's temporary folder stays.
 /// Worked out once per process; the Linux lookups that take longer than [`linux::LOOKUP_WAIT`]
 /// (a stuck mount) leave the system's temporary folder as it is.
@@ -320,7 +320,7 @@ pub fn system_temp_dir() -> std::path::PathBuf {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use photocraft_raster::memory::system::memory_backed_in;
+    use genphoto_raster::memory::system::memory_backed_in;
     use std::path::{Component, Path, PathBuf};
     use std::time::Duration;
 
@@ -332,8 +332,8 @@ mod linux {
     pub(super) fn disk_backed_system_temp(temp: &Path) -> Option<PathBuf> {
         let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").ok()?;
         let cwd = std::env::current_dir().ok()?;
-        let writable = |dir: &Path| tempfile::Builder::new().prefix(".photocraft-").tempfile_in(dir).is_ok();
-        let cache_scratch = || cache_home().map(|cache| real(&cwd, &cache.join("photocraft").join("scratch")));
+        let writable = |dir: &Path| tempfile::Builder::new().prefix(".genphoto-").tempfile_in(dir).is_ok();
+        let cache_scratch = || cache_home().map(|cache| real(&cwd, &cache.join("genphoto").join("scratch")));
         disk_backed_temp(&real(&cwd, temp), || real(&cwd, Path::new("/var/tmp")), &mountinfo, writable, cache_scratch)
     }
 
@@ -410,7 +410,7 @@ mod linux {
                 || PathBuf::from("/var/tmp"),
                 mountinfo,
                 |_| writable,
-                || Some(PathBuf::from("/home/u/.cache/photocraft/scratch")),
+                || Some(PathBuf::from("/home/u/.cache/genphoto/scratch")),
             )
         }
 
@@ -424,7 +424,7 @@ mod linux {
 
         #[test]
         fn a_tmpfs_tmp_moves_to_a_disk_backed_folder() {
-            let cache = PathBuf::from("/home/u/.cache/photocraft/scratch");
+            let cache = PathBuf::from("/home/u/.cache/genphoto/scratch");
             assert_eq!(resolve(&table(&[("/tmp", "tmpfs")]), true), Some(PathBuf::from("/var/tmp")), "tmpfs /tmp, disk-backed /var/tmp");
             assert_eq!(resolve(&table(&[("/tmp", "ramfs")]), true), Some(PathBuf::from("/var/tmp")), "ramfs counts as memory too");
             assert_eq!(resolve(&table(&[("/tmp", "tmpfs")]), false), Some(cache.clone()), "a /var/tmp that can't be written is skipped");
@@ -450,7 +450,7 @@ mod linux {
             let real_root = std::fs::canonicalize(root.path()).unwrap();
             std::fs::create_dir(real_root.join("target")).unwrap();
             std::os::unix::fs::symlink(real_root.join("target"), real_root.join("link")).unwrap();
-            assert_eq!(real(Path::new("/"), &real_root.join("link/photocraft/scratch")), real_root.join("target/photocraft/scratch"));
+            assert_eq!(real(Path::new("/"), &real_root.join("link/genphoto/scratch")), real_root.join("target/genphoto/scratch"));
             assert_eq!(real(Path::new("/"), &real_root.join("link")), real_root.join("target"), "an existing folder");
         }
 
@@ -482,7 +482,7 @@ mod linux {
             // `/tmp`) stays on disk and only the cache mount can make the cache memory-backed.
             let cache = real_root.join("deep/target");
             let mountinfo = table(&[("/memory/tmp", "tmpfs"), ("/memory/var-tmp", "tmpfs"), (cache.to_str().unwrap(), "tmpfs")]);
-            let cache_scratch = || Some(real(Path::new("/"), &real_root.join("missing/../link/photocraft/scratch")));
+            let cache_scratch = || Some(real(Path::new("/"), &real_root.join("missing/../link/genphoto/scratch")));
             assert_eq!(
                 disk_backed_temp(Path::new("/memory/tmp"), || PathBuf::from("/memory/var-tmp"), &mountinfo, |_| true, cache_scratch),
                 None,

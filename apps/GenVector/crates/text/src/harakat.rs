@@ -22,7 +22,7 @@
 
 use skrifa::raw::TableProvider;
 use skrifa::raw::tables::layout::ClassDef;
-use vectorcraft_doc::CharStyle;
+use genvector_doc::CharStyle;
 
 use crate::fontdb::FontFace;
 

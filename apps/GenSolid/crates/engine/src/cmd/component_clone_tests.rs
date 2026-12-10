@@ -2,8 +2,8 @@
 use crate::Session;
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
 fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap()
 }
@@ -31,8 +31,8 @@ fn coincident_independent_primitives_keep_their_own_semantic_faces() {
     let state = s.model.state();
     let a = state.body("Cube").unwrap();
     let b = state.body("Other").unwrap();
-    let a_names = solidcraft_doc::naming::face_names(a);
-    let b_names = solidcraft_doc::naming::face_names(b);
+    let a_names = gensolid_doc::naming::face_names(a);
+    let b_names = gensolid_doc::naming::face_names(b);
     assert!(a_names.contains(&format!("F{first}:+z")));
     assert!(b_names.contains(&format!("F{second}:+z")));
     assert!(!b_names.contains(&format!("F{first}:+z")));
@@ -58,7 +58,7 @@ fn nested_definition_dag_and_histories_are_independent() {
     near(volume(&mut s, parent), 24.0);
     near(volume(&mut s, new), 16.0);
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(reopened.occurrences.iter().filter(|o| o.parent == new).count(), 2);
 }
 
@@ -85,7 +85,7 @@ fn deleting_an_independent_base_keeps_the_copied_component() {
     let part = component(&mut s, "Part");
     run(&mut s, "component.move_bodies", json!({"component":part,"bodies":["Cube"]}));
     let new = copy(&mut s, part)["component"].as_u64().unwrap();
-    let base = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Import { .. })).unwrap();
+    let base = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Import { .. })).unwrap();
     assert!(base.made_component.is_none() && !s.doc.feature_owns_component(base));
     let (base, others) = (base.id, s.doc.features.iter().filter(|f| f.component == new).count() - 1);
     let (components, occurrences, joints) = (s.doc.components.clone(), s.doc.occurrences.clone(), s.doc.assembly.joints.clone());
@@ -177,7 +177,7 @@ fn reassigned_plate_fillet_copy_keeps_editable_independent_geometry() {
 
     let source_radius = s.doc.feature(fillet).unwrap().param_names[0].clone();
     let copied_radius =
-        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Fillet { .. })).unwrap().param_names[0]
+        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Fillet { .. })).unwrap().param_names[0]
             .clone();
     assert_ne!(source_radius, copied_radius);
     run(&mut s, "parameters.change", json!({"name":copied_radius,"expression":"1 mm"}));
@@ -188,7 +188,7 @@ fn reassigned_plate_fillet_copy_keeps_editable_independent_geometry() {
     check(&mut s, part, 50.0, 2.0, 0.0);
     check(&mut s, new, 40.0, 1.0, -60.0);
 
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.doc.features.iter().all(|f| reopened.model.result(f.id).is_some_and(|r| r.error.is_none())));
     check(&mut reopened, part, 50.0, 2.0, 0.0);
     check(&mut reopened, new, 40.0, 1.0, -60.0);
@@ -220,13 +220,13 @@ fn reassigned_join_fillet_copy_preserves_external_and_owned_faces() {
         check(&mut s, new, 1.0);
         check(&mut s, part, 1.0);
         let radius =
-            s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Fillet { .. })).unwrap().param_names
+            s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Fillet { .. })).unwrap().param_names
                 [0]
             .clone();
         run(&mut s, "parameters.change", json!({"name":radius,"expression":"0.5 mm"}));
         check(&mut s, new, 0.5);
         check(&mut s, part, 1.0);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!(reopened.doc.features.iter().all(|f| reopened.model.result(f.id).is_some_and(|r| r.error.is_none())));
         check(&mut reopened, new, 0.5);
         check(&mut reopened, part, 1.0);
@@ -264,7 +264,7 @@ fn generated_feature_parameter_dependencies_are_independent() {
         .doc
         .features
         .iter()
-        .find(|f| f.component == clone && matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. }))
+        .find(|f| f.component == clone && matches!(f.kind, gensolid_doc::FeatureKind::Box { .. }))
         .unwrap()
         .param_names
         .clone();
@@ -315,12 +315,12 @@ fn copied_sheet_base_targets_its_own_sketch_history() {
     let copied = copy(&mut s, part);
     let new = copied["component"].as_u64().unwrap();
     near(volume(&mut s, new), source_volume);
-    let clone_sketch = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })).unwrap().id;
+    let clone_sketch = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Sketch { .. })).unwrap().id;
     assert_ne!(clone_sketch, sketch);
-    let base = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::SheetBase { .. })).unwrap();
+    let base = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::SheetBase { .. })).unwrap();
     assert_eq!(base.kind.input_sketches(), vec![clone_sketch]);
     // Mutate only source geometry, then verify the copied base remains unchanged.
-    if let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut s.doc_mut().feature_mut(sketch).unwrap().kind {
+    if let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut s.doc_mut().feature_mut(sketch).unwrap().kind {
         for p in &mut sketch.points {
             p.pos.x *= 2.0;
         }
@@ -343,8 +343,8 @@ fn renamed_pattern_outputs_and_later_body_operands_follow_clone() {
     near(volume(&mut s, new), 24.0);
     let state = s.model.state();
     let target = state.bodies.iter().find(|b| b.name == "Custom Output (2)").unwrap();
-    near(solidcraft_kernel::measure(&target.body).unwrap().centroid.y, 6.0);
-    assert_eq!(s.doc.features.iter().filter(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Move { .. })).count(), 1);
+    near(gensolid_kernel::measure(&target.body).unwrap().centroid.y, 6.0);
+    assert_eq!(s.doc.features.iter().filter(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Move { .. })).count(), 1);
 }
 
 #[test]
@@ -353,7 +353,7 @@ fn configuration_rows_follow_copied_parameters_material_and_strict_face_lineage(
     let part = component(&mut s, "Configured");
     let source = box2(&mut s);
     let length = s.doc.feature(source).unwrap().param_names[0].clone();
-    let target = solidcraft_doc::config::ConfigFaceTarget {
+    let target = gensolid_doc::config::ConfigFaceTarget {
         body: "Cube".into(),
         origin_feature: source,
         name: format!("F{source}:+z"),
@@ -361,7 +361,7 @@ fn configuration_rows_follow_copied_parameters_material_and_strict_face_lineage(
         certificate: None,
     };
     run(&mut s, "config.configure", json!({"params":[length],"materials":["Cube"],"component_appearances":[part],"face_appearances":[target]}));
-    let face_key = s.doc.config_key(&solidcraft_doc::config::Column::FaceAppearance(target.clone()));
+    let face_key = s.doc.config_key(&gensolid_doc::config::Column::FaceAppearance(target.clone()));
     run(
         &mut s,
         "config.row",
@@ -391,7 +391,7 @@ fn configured_extrude_cap_copy_keeps_independent_semantic_lineage() {
     run(&mut s, "sketch.finish", json!({}));
     let feature = run(&mut s, "solid.extrude", json!({"distance":2}))["feature"].as_u64().unwrap();
     let body_name = s.model.state().bodies.last().unwrap().name.clone();
-    let target = solidcraft_doc::config::ConfigFaceTarget {
+    let target = gensolid_doc::config::ConfigFaceTarget {
         body: body_name,
         origin_feature: feature,
         name: format!("F{feature}:top"),
@@ -399,18 +399,18 @@ fn configured_extrude_cap_copy_keeps_independent_semantic_lineage() {
         certificate: None,
     };
     run(&mut s, "config.configure", json!({"face_appearances":[target]}));
-    let key = s.doc.config_key(&solidcraft_doc::config::Column::FaceAppearance(target));
+    let key = s.doc.config_key(&gensolid_doc::config::Column::FaceAppearance(target));
     run(&mut s, "config.row", json!({"name":"Painted","values":{key:{"name":"Custom","color":[0,255,0],"opacity":1.0}}}));
     let copied = copy(&mut s, part)["component"].as_u64().unwrap();
     run(&mut s, "config.activate", json!({"row":"Painted"}));
     let state = s.model.state();
     let body = state.bodies.iter().find(|b| b.component == copied).unwrap();
-    assert!(solidcraft_doc::naming::face_names(body).contains(&format!("F{}:top", body.feature)));
+    assert!(gensolid_doc::naming::face_names(body).contains(&format!("F{}:top", body.feature)));
     assert!(s.doc.face_colors(body).iter().any(|(_, look)| look.color == [0, 255, 0]));
     assert!(s.doc.configuration_style_status(&state).is_ok());
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
-    let mut model = solidcraft_doc::Model::default();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
+    let mut model = gensolid_doc::Model::default();
     model.evaluate(&reopened);
     assert!(reopened.configuration_style_status(&model.state()).is_ok());
 }
@@ -430,8 +430,8 @@ fn selected_second_occurrence_emboss_copy_remaps_target_and_author_paths_and_reo
     let copied = run(&mut s, "component.paste_new", json!({"component":part,"occurrence":second,"path":[second],"translate":[20,0,0]}));
     let new = copied["component"].as_u64().unwrap();
     let placement = copied["occurrence"].as_u64().unwrap();
-    let emboss = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Emboss { .. })).unwrap();
-    let solidcraft_doc::FeatureKind::Emboss { face: Some(face), .. } = &emboss.kind else { panic!("missing selected face") };
+    let emboss = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Emboss { .. })).unwrap();
+    let gensolid_doc::FeatureKind::Emboss { face: Some(face), .. } = &emboss.kind else { panic!("missing selected face") };
     assert_eq!(face.body, "Sleeve (2)");
     assert_eq!(face.path, vec![placement]);
     assert_eq!(face.author_path, vec![placement]);
@@ -441,21 +441,21 @@ fn selected_second_occurrence_emboss_copy_remaps_target_and_author_paths_and_reo
     run(&mut s, "parameters.change", json!({"name":height,"expression":"30 mm"}));
     near(volume(&mut s, new), clone_volume);
     assert!(volume(&mut s, part) > original_volume);
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert!(reopened.doc.features.iter().all(|f| reopened.model.result(f.id).is_some_and(|r| r.error.is_none())));
     near(volume(&mut reopened, new), clone_volume);
 }
 
-fn construction_plane_anchor(s: &Session, feature: u64) -> &solidcraft_doc::FaceAnchor {
-    let solidcraft_doc::FeatureKind::ConstructionPlane { plane } = &s.doc.feature(feature).unwrap().kind else { panic!("construction plane") };
+fn construction_plane_anchor(s: &Session, feature: u64) -> &gensolid_doc::FaceAnchor {
+    let gensolid_doc::FeatureKind::ConstructionPlane { plane } = &s.doc.feature(feature).unwrap().kind else { panic!("construction plane") };
     super::super::sketch::face::anchor(plane).unwrap()
 }
 
 fn construction_plane_z(s: &Session, feature: u64) -> f64 {
     let state = s.model.state();
     let plane = state.construct.iter().find(|c| c.feature == feature).unwrap();
-    let solidcraft_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
+    let gensolid_doc::construct::ConstructGeom::Plane(plane) = &plane.geom else { panic!("construction plane") };
     plane.origin.z
 }
 
@@ -475,9 +475,9 @@ fn construction_plane_copy_from_second_occurrence_keeps_an_independent_face_atta
     let copied = run(&mut s, "component.paste_new", json!({"component":part,"occurrence":second,"path":[second],"translate":[20,0,0]}));
     let new = copied["component"].as_u64().unwrap();
     let placement = copied["occurrence"].as_u64().unwrap();
-    let copied_box = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. })).unwrap().id;
+    let copied_box = s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Box { .. })).unwrap().id;
     let copied_plane =
-        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
+        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
     let anchor = construction_plane_anchor(&s, copied_plane);
     assert_eq!(anchor.component, new);
     assert_eq!(anchor.path, vec![placement]);
@@ -498,7 +498,7 @@ fn construction_plane_copy_from_second_occurrence_keeps_an_independent_face_atta
     near(construction_plane_z(&s, source_plane), 5.0);
     near(construction_plane_z(&s, copied_plane), 6.0);
 
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(reopened.doc.features.iter().all(|f| reopened.model.result(f.id).is_some_and(|r| r.error.is_none())));
     near(construction_plane_z(&reopened, source_plane), 5.0);
     near(construction_plane_z(&reopened, copied_plane), 6.0);
@@ -518,7 +518,7 @@ fn construction_plane_move_copy_on_an_imported_face_survives_undo_and_reopen() {
     let before = s.doc.to_json();
     run(&mut s, "solid.move", json!({"copy":true,"bodies":[],"occurrences":[[occurrence]],"translate":[20,0,0]}));
     let copied_plane =
-        s.doc.features.iter().find(|f| f.component != part && matches!(f.kind, solidcraft_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
+        s.doc.features.iter().find(|f| f.component != part && matches!(f.kind, gensolid_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
     let copied_part = s.doc.feature(copied_plane).unwrap().component;
     let check = |s: &Session| {
         let anchor = construction_plane_anchor(s, copied_plane);
@@ -532,7 +532,7 @@ fn construction_plane_move_copy_on_an_imported_face_survives_undo_and_reopen() {
     };
     check(&s);
     near(volume(&mut s, copied_part), 3000.0);
-    check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()));
+    check(&Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap()));
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc.to_json(), before);
     run(&mut s, "edit.redo", json!({}));
@@ -550,7 +550,7 @@ fn construction_plane_copy_retains_and_reports_an_external_face_attachment() {
     let copied = copy(&mut s, part);
     let new = copied["component"].as_u64().unwrap();
     let copied_plane =
-        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
+        s.doc.features.iter().find(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::ConstructionPlane { .. })).unwrap().id;
     let anchor = construction_plane_anchor(&s, copied_plane);
     assert_eq!(anchor.target, original.target);
     assert_eq!(anchor.component, original.component);
@@ -562,7 +562,7 @@ fn construction_plane_copy_retains_and_reports_an_external_face_attachment() {
     );
     let height = s.doc.feature(source_box).unwrap().param_names[2].clone();
     run(&mut s, "parameters.change", json!({"name":height,"expression":"3 mm"}));
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     near(construction_plane_z(&reopened, source_plane), 5.0);
     near(construction_plane_z(&reopened, copied_plane), 5.0);
 }
@@ -598,7 +598,7 @@ fn reassigned_sample_plate_paste_new_preserves_complex_frozen_geometry() {
     }
     assert_eq!(mesh.contains(boss_probe), source_boss);
     assert_eq!(state.body(&body).unwrap().mesh().contains(boss_probe), source_boss);
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert!((volume(&mut reopened, new) - original_volume).abs() < 1e-5 * original_volume);
 }
@@ -615,7 +615,7 @@ fn generated_copy_parameters_cannot_heal_an_unrelated_missing_reference() {
     let missing = probe.new_model_param("2 mm", "mm").unwrap();
     let feature = s.doc_mut().feature_mut(broken).unwrap();
     feature.component = 0;
-    if let solidcraft_doc::FeatureKind::Box { width, .. } = &mut feature.kind {
+    if let gensolid_doc::FeatureKind::Box { width, .. } = &mut feature.kind {
         *width = missing.into();
     }
     s.refresh();
@@ -658,7 +658,7 @@ fn external_transfer_entry_and_internal_rotated_transfer_clone_once() {
     assert!(before.min.dist(after.min) < 1e-6);
     assert!(before.max.dist(after.max) < 1e-6);
     assert!(body.transferred);
-    let mut reopened = Session { doc: solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
+    let mut reopened = Session { doc: gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap().into(), ..Session::default() };
     reopened.refresh();
     assert!(reopened.model.state().body("Foreign (2)").unwrap().mesh().bounds().min.dist(before.min) < 1e-6);
 }
@@ -673,7 +673,7 @@ fn suppressed_external_entry_does_not_supply_clone_baseline() {
     let skipped = s
         .doc_mut()
         .add_feature(
-            solidcraft_doc::FeatureKind::BodyTransfer { bodies: vec!["Foreign".into()], from: 0, to: part, transform: solidcraft_doc::IDENTITY },
+            gensolid_doc::FeatureKind::BodyTransfer { bodies: vec!["Foreign".into()], from: 0, to: part, transform: gensolid_doc::IDENTITY },
             None,
         )
         .unwrap();
@@ -694,12 +694,12 @@ fn transferred_frozen_face_paint_ignores_consumed_legacy_offset() {
     run(&mut s, "appearance.assign", json!({"body":"Foreign","faces":[[1,1,2]],"color":"#00ff00"}));
     s.doc_mut()
         .body_offsets
-        .insert("Foreign".into(), solidcraft_doc::rigid(cad_values::Vec3::new(7.0, 0.0, 0.0), cad_values::Vec3::ZERO, cad_values::Vec3::Z, 0.0));
+        .insert("Foreign".into(), gensolid_doc::rigid(cad_values::Vec3::new(7.0, 0.0, 0.0), cad_values::Vec3::ZERO, cad_values::Vec3::Z, 0.0));
     s.refresh();
     let part = component(&mut s, "Part");
     run(&mut s, "component.move_bodies", json!({"component":part,"bodies":["Foreign"]}));
     let original = s.doc.appearances.faces.iter().find(|face| face.body == "Foreign").unwrap();
-    let expected = solidcraft_doc::naming::point_on_face(&s.model.state(), original.name.as_ref().unwrap(), original.point).unwrap();
+    let expected = gensolid_doc::naming::point_on_face(&s.model.state(), original.name.as_ref().unwrap(), original.point).unwrap();
     copy(&mut s, part);
     let paint = s.doc.appearances.faces.iter().find(|face| face.body == "Foreign (2)").unwrap();
     assert!(paint.point.dist(expected) < 1e-6, "{:?} versus {expected:?}", paint.point);
@@ -708,26 +708,26 @@ fn transferred_frozen_face_paint_ignores_consumed_legacy_offset() {
 #[test]
 fn boundary_material_proof_requires_resolvable_stock_and_void() {
     use cad_values::Vec3;
-    let a = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 10.)).unwrap().mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
-    let b = solidcraft_kernel::box_solid(Vec3::new(1e-5, 0., 0.), Vec3::new(10.00001, 10., 10.))
+    let a = gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 10.)).unwrap().mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
+    let b = gensolid_kernel::box_solid(Vec3::new(1e-5, 0., 0.), Vec3::new(10.00001, 10., 10.))
         .unwrap()
-        .mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3))
+        .mesh(&gensolid_kernel::MeshTolerance::chord(1e-3))
         .unwrap();
     let p = Vec3::new(5e-6, 5., 5.);
     assert_ne!(a.contains(p), b.contains(p));
     assert!((super::mesh_distance(&a, p) - 5e-6).abs() < 1e-12);
     assert!((super::mesh_distance(&b, p) - 5e-6).abs() < 1e-12);
     assert!(super::material_probe_matches(&a, &b, p, 1e-3, 1e-3));
-    let shifted = solidcraft_kernel::box_solid(Vec3::new(1., 0., 0.), Vec3::new(11., 10., 10.))
+    let shifted = gensolid_kernel::box_solid(Vec3::new(1., 0., 0.), Vec3::new(11., 10., 10.))
         .unwrap()
-        .mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3))
+        .mesh(&gensolid_kernel::MeshTolerance::chord(1e-3))
         .unwrap();
     assert!(!super::material_probe_matches(&a, &shifted, p, 1e-3, 1e-3));
     let thin =
-        solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 1e-4)).unwrap().mesh(&solidcraft_kernel::MeshTolerance::chord(1e-6)).unwrap();
-    let thin_shifted = solidcraft_kernel::box_solid(Vec3::new(0., 0., 1e-4), Vec3::new(10., 10., 2e-4))
+        gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 10., 1e-4)).unwrap().mesh(&gensolid_kernel::MeshTolerance::chord(1e-6)).unwrap();
+    let thin_shifted = gensolid_kernel::box_solid(Vec3::new(0., 0., 1e-4), Vec3::new(10., 10., 2e-4))
         .unwrap()
-        .mesh(&solidcraft_kernel::MeshTolerance::chord(1e-6))
+        .mesh(&gensolid_kernel::MeshTolerance::chord(1e-6))
         .unwrap();
     // Every resolvable replacement is void: thin ambiguous material is refused.
     assert!(!super::material_probe_matches(&thin, &thin_shifted, Vec3::new(5., 5., 5e-5), 1e-3, 1e-3));
@@ -744,13 +744,13 @@ fn frozen_bore_boundary_copy_preserves_stock_void_and_reopen() {
         s
     };
     let mut s = bore(10.);
-    let source = s.model.state().body("Drilled").unwrap().body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+    let source = s.model.state().body("Drilled").unwrap().body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
     // The exact R4 wall passes through x6; a chord may end either side of that
     // cardinal angle, so its distance is bounded by the requested sag tolerance.
     assert!(super::mesh_distance(&source, Vec3::new(6., 10., 5.)) <= 1e-3);
-    let shifted = bore(11.).model.state().body("Drilled").unwrap().body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+    let shifted = bore(11.).model.state().body("Drilled").unwrap().body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
     let lost =
-        solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(30., 20., 10.)).unwrap().mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+        gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(30., 20., 10.)).unwrap().mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
     assert!(!super::material_probe_matches(&source, &shifted, Vec3::new(6.5, 10., 5.), 1e-3, 1e-3));
     assert!(!super::material_probe_matches(&source, &lost, Vec3::new(10., 10., 5.), 1e-3, 1e-3));
     let created = run(&mut s, "component.from_bodies", json!({"bodies":["Drilled"]}));
@@ -759,7 +759,7 @@ fn frozen_bore_boundary_copy_preserves_stock_void_and_reopen() {
     let check = |session: &Session| {
         let state = session.model.state();
         let body = state.bodies.iter().find(|body| session.doc.model_body_component(body) == copied).unwrap();
-        let mesh = body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+        let mesh = body.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
         for (point, stock) in
             [(Vec3::new(5.5, 10., 5.), true), (Vec3::new(6.5, 10., 5.), false), (Vec3::new(10., 10., 5.), false), (Vec3::new(18., 10., 5.), true)]
         {
@@ -767,7 +767,7 @@ fn frozen_bore_boundary_copy_preserves_stock_void_and_reopen() {
         }
     };
     check(&s);
-    check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()));
+    check(&Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap()));
 }
 
 #[test]
@@ -777,7 +777,7 @@ fn frozen_r6_bore_copy_uses_current_geometry_despite_mesh_measure_bias() {
     run(&mut s, "solid.box", json!({"length":20,"width":20,"height":10,"body_name":"Drilled"}));
     run(&mut s, "solid.cylinder", json!({"base":[10,10,0],"radius":6,"height":10,"operation":"cut"}));
     let source = s.model.state().body("Drilled").unwrap().body.clone();
-    let original = solidcraft_kernel::step_export(&[&source], "source").unwrap();
+    let original = gensolid_kernel::step_export(&[&source], "source").unwrap();
     let created = run(&mut s, "component.from_bodies", json!({"bodies":["Drilled"]}));
     let part = created["components"][0]["component"].as_u64().unwrap();
     let before = s.doc.to_json();
@@ -785,18 +785,18 @@ fn frozen_r6_bore_copy_uses_current_geometry_despite_mesh_measure_bias() {
     let check = |session: &Session| {
         let state = session.model.state();
         let body = state.bodies.iter().find(|b| session.doc.model_body_component(b) == copied).unwrap();
-        assert_eq!(solidcraft_kernel::certified_prism_equivalent(&source, &body.body).unwrap(), Some(true));
-        let mesh = body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap();
+        assert_eq!(gensolid_kernel::certified_prism_equivalent(&source, &body.body).unwrap(), Some(true));
+        let mesh = body.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap();
         for (point, material) in
             [(Vec3::new(3., 10., 5.), true), (Vec3::new(5., 10., 5.), false), (Vec3::new(10., 10., 5.), false), (Vec3::new(18., 10., 5.), true)]
         {
             assert_eq!(mesh.contains(point), material, "{point:?}");
         }
         let original_body = state.body("Drilled").unwrap();
-        assert_eq!(solidcraft_kernel::step_export(&[&original_body.body], "source").unwrap(), original);
+        assert_eq!(gensolid_kernel::step_export(&[&original_body.body], "source").unwrap(), original);
     };
     check(&s);
-    check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()));
+    check(&Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap()));
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc.to_json(), before);
     run(&mut s, "edit.redo", json!({}));
@@ -806,7 +806,7 @@ fn frozen_r6_bore_copy_uses_current_geometry_despite_mesh_measure_bias() {
 /// A STEP file of three 10 mm boxes at x = 0, 30 and 60 (`Aa`, `Bb`, `Cc`). With `shared` the three
 /// solids carry one label (`X`), as the parts of many assembly files do.
 fn three_box_step(tag: &str, shared: bool) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-paste-new-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-paste-new-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::default();
     for (i, label) in ["Aa", "Bb", "Cc"].iter().enumerate() {
@@ -895,7 +895,7 @@ fn paste_new_of_an_import_with_one_label_on_all_solids_moves_the_copy_of_each_bo
     assert_eq!(corners(&s, copied), lifted(), "{:?}", body_names(&s));
     // The copy keeps its bodies and their places when the design is saved and opened again.
     let names = body_names(&s);
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(body_names(&reopened), names);
     assert_eq!(corners(&reopened, copied), lifted());
 }
@@ -904,9 +904,9 @@ fn paste_new_of_an_import_with_one_label_on_all_solids_moves_the_copy_of_each_bo
 /// from the names `Aa`, `Bb`, `Cc`, and the features made on those bodies name them so.
 #[test]
 fn paste_new_of_a_design_linked_twice_moves_the_copy_of_each_body() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-paste-new-linked-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-paste-new-linked-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let design = dir.join("Three.solidcraft");
+    let design = dir.join("Three.gensolid");
     let mut part = Session::default();
     for (i, label) in ["Aa", "Bb", "Cc"].iter().enumerate() {
         let corner = [30.0 * i as f64, 0.0, 0.0];
@@ -934,7 +934,7 @@ fn paste_new_of_a_design_linked_twice_moves_the_copy_of_each_body() {
 
 /// An OBJ file of three 10 mm cubes at x = 0, 30 and 60, every object called `X`.
 fn three_cube_obj(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-paste-new-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-paste-new-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let corners = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
     let faces = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]];
@@ -991,11 +991,11 @@ fn cloned_datum_references_follow_the_copy() {
     let new_parent_occ = r["occurrence"].as_u64().unwrap();
     let new_child_occ = s.doc.occurrences.iter().find(|o| o.parent == new_comp).unwrap().id;
     let axis =
-        s.doc.features.iter().find(|f| f.component == new_comp && matches!(f.kind, solidcraft_doc::FeatureKind::ConstructionAxis { .. })).unwrap();
-    let solidcraft_doc::FeatureKind::ConstructionAxis { def } = &axis.kind else { panic!("expected a construction axis: {:?}", axis.kind) };
-    let solidcraft_doc::construct::AxisDef::TwoPoints { a, .. } = def else { panic!("expected a two-points axis: {def:?}") };
+        s.doc.features.iter().find(|f| f.component == new_comp && matches!(f.kind, gensolid_doc::FeatureKind::ConstructionAxis { .. })).unwrap();
+    let gensolid_doc::FeatureKind::ConstructionAxis { def } = &axis.kind else { panic!("expected a construction axis: {:?}", axis.kind) };
+    let gensolid_doc::construct::AxisDef::TwoPoints { a, .. } = def else { panic!("expected a two-points axis: {def:?}") };
     match a {
-        solidcraft_doc::construct::GeoRef::Datum { datum } => {
+        gensolid_doc::construct::GeoRef::Datum { datum } => {
             assert_eq!(datum.path, vec![new_parent_occ, new_child_occ], "the datum names the copy's own nested placement");
         }
         other => panic!("expected a datum reference, got {other:?}"),
@@ -1008,8 +1008,8 @@ fn cloned_datum_references_follow_the_copy() {
     run(&mut s, "construct.axis.two_points", json!({"a": format!("o:{outside_occ}/origin/O"), "b": {"point": [12, 0, 0]}, "name": "OutsideAxis"}));
     run(&mut s, "construct.plane.offset", json!({"base": format!("o:{outside_occ}/origin/XY"), "offset": 2, "name": "OutsidePlane"}));
     let copied = run(&mut s, "component.paste_new", json!({"component": parent, "translate": [40, 0, 0]}))["component"].as_u64().unwrap();
-    use solidcraft_doc::construct::{AxisDef, DatumItem, GeoRef};
-    use solidcraft_doc::{FeatureKind, PlaneRef};
+    use gensolid_doc::construct::{AxisDef, DatumItem, GeoRef};
+    use gensolid_doc::{FeatureKind, PlaneRef};
     let features = || s.doc.features.iter().filter(|f| f.component == copied);
     assert!(
         features().any(|f| matches!(
@@ -1031,8 +1031,8 @@ fn cloned_datum_references_follow_the_copy() {
 
 #[test]
 fn pasted_coil_and_datum_keep_the_selected_ancestor_occurrences() {
-    use solidcraft_doc::construct::{AxisDef, GeoRef};
-    use solidcraft_doc::{AxisRef, FeatureKind};
+    use gensolid_doc::construct::{AxisDef, GeoRef};
+    use gensolid_doc::{AxisRef, FeatureKind};
 
     for (repeated, different_parent, second_assembly) in [(false, false, false), (true, false, false), (true, true, false), (true, false, true)] {
         let mut s = Session::default();
@@ -1099,8 +1099,8 @@ fn pasted_coil_and_datum_keep_the_selected_ancestor_occurrences() {
 /// not through the Parent's first placement.
 #[test]
 fn pasted_coil_and_datum_go_through_the_parents_second_placement() {
-    use solidcraft_doc::construct::{AxisDef, GeoRef};
-    use solidcraft_doc::{AxisRef, FeatureKind};
+    use gensolid_doc::construct::{AxisDef, GeoRef};
+    use gensolid_doc::{AxisRef, FeatureKind};
 
     let mut s = Session::default();
     let parent = component(&mut s, "Parent");
@@ -1137,8 +1137,8 @@ fn pasted_coil_and_datum_go_through_the_parents_second_placement() {
 
 #[test]
 fn pasted_move_keeps_its_placed_edge_in_another_component() {
-    use solidcraft_doc::FeatureKind;
-    use solidcraft_doc::construct::GeoRef;
+    use gensolid_doc::FeatureKind;
+    use gensolid_doc::construct::GeoRef;
 
     let mut s = Session::default();
     let external = component(&mut s, "External");
@@ -1241,7 +1241,7 @@ fn paste_new_copies_a_component_whose_sketch_sits_on_its_own_extruded_face() {
     assert_eq!(top["attachment"], json!("exact_face"), "{top}");
     let hole = top["sketch"].as_u64().unwrap();
     let plane = s.model.state().sketch(hole).unwrap().plane;
-    let centre = solidcraft_kernel::api::Vec3::new(0.0, 0.0, 3.0) - plane.origin;
+    let centre = gensolid_kernel::api::Vec3::new(0.0, 0.0, 3.0) - plane.origin;
     run(&mut s, "sketch.circle.center", json!({"center":[centre.dot(plane.x),centre.dot(plane.y)],"radius":3}));
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch":hole,"distance":-3,"operation":"cut"}));
@@ -1262,12 +1262,12 @@ fn paste_new_copies_a_component_whose_sketch_sits_on_its_own_extruded_face() {
             .doc
             .features
             .iter()
-            .filter(|f| f.component == new && matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. }))
+            .filter(|f| f.component == new && matches!(f.kind, gensolid_doc::FeatureKind::Sketch { .. }))
             .map(|f| f.id)
             .collect();
         assert_eq!(sketches.len(), 2, "{sketches:?}");
         let sketch = sketches[1];
-        assert!(matches!(s.placed_document().sketch_face_attachment(sketch, &s.model), solidcraft_doc::FaceAttachmentStatus::Healthy { .. }));
+        assert!(matches!(s.placed_document().sketch_face_attachment(sketch, &s.model), gensolid_doc::FaceAttachmentStatus::Healthy { .. }));
         near(volume(&mut s, new), disc);
     }
 }
@@ -1383,7 +1383,7 @@ fn paste_new_nested_capture_position_and_external_moves_apply_once() {
     near(moved_grand_pos[1], 65.0);
 
     // Round-trip save/load preserves the exact 1x transforms.
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let reopened_session = Session::new(reopened);
     let reopened_grand = occ_world_origin(&reopened_session, &[new_parent_occ, new_child_occ, new_grand_occ]);
     near(reopened_grand[0], 110.0);
@@ -1409,10 +1409,10 @@ fn paste_new_capture_position_keeps_the_input_names_of_the_moves_it_keeps() {
     run(&mut s, "occurrence.move", json!({"occurrence":ext_occ,"path":[ext_occ],"translate":[0,0,5],"capture":false}));
     run(&mut s, "occurrence.move", json!({"occurrence":child_occ,"path":[parent_occ,child_occ],"translate":[10,0,0],"capture":false}));
     run(&mut s, "component.capture_position", json!({}));
-    let is_capture = |f: &&solidcraft_doc::Feature| matches!(f.kind, solidcraft_doc::FeatureKind::CapturePosition { .. });
+    let is_capture = |f: &&gensolid_doc::Feature| matches!(f.kind, gensolid_doc::FeatureKind::CapturePosition { .. });
     let source = s.doc.features.iter().find(is_capture).unwrap().clone();
     let moved: Vec<u64> = match &source.kind {
-        solidcraft_doc::FeatureKind::CapturePosition { moves, .. } => moves.iter().map(|m| m.occurrence).collect(),
+        gensolid_doc::FeatureKind::CapturePosition { moves, .. } => moves.iter().map(|m| m.occurrence).collect(),
         _ => Vec::new(),
     };
     assert_eq!(moved, [ext_occ, child_occ]);
@@ -1426,11 +1426,11 @@ fn paste_new_capture_position_keeps_the_input_names_of_the_moves_it_keeps() {
     let new_parent = copied["component"].as_u64().unwrap();
     let copy = s.doc.features.iter().filter(is_capture).find(|f| f.component == new_parent).unwrap().clone();
     assert_eq!(copy.param_names.len(), copy.kind.inputs().len(), "{:?}", copy.param_names);
-    let plate = s.doc.features.iter().find(|f| f.component == new_parent && matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. })).unwrap();
+    let plate = s.doc.features.iter().find(|f| f.component == new_parent && matches!(f.kind, gensolid_doc::FeatureKind::Box { .. })).unwrap();
     let length = plate.kind.inputs()[0].1.clone();
     assert!(length.contains(copy.param_names[0].as_str()), "the plate's length {length} uses the copy's X distance {:?}", copy.param_names);
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(reopened.feature(copy.id).unwrap().param_names, copy.param_names);
     assert_eq!(reopened.to_json(), saved, "the pasted design opens as it was saved");
 }
@@ -1485,7 +1485,7 @@ fn paste_new_with_uncaptured_pending_move_and_world_capture_preserves_once() {
         .doc
         .features
         .iter()
-        .find(|f| f.component == new_parent && matches!(f.kind, solidcraft_doc::FeatureKind::CapturePosition { .. }))
+        .find(|f| f.component == new_parent && matches!(f.kind, gensolid_doc::FeatureKind::CapturePosition { .. }))
         .unwrap()
         .id;
     run(&mut s, "timeline.suppress", json!({"feature": cap_in_parent.to_string(), "suppressed": true}));
@@ -1494,7 +1494,7 @@ fn paste_new_with_uncaptured_pending_move_and_world_capture_preserves_once() {
     near(occ_world_origin(&s, &[new_parent_occ, new_child_occ])[0], 62.0);
 }
 
-fn mat_near(a: &solidcraft_doc::Mat, b: &solidcraft_doc::Mat) {
+fn mat_near(a: &gensolid_doc::Mat, b: &gensolid_doc::Mat) {
     for (col_a, col_b) in a.iter().zip(b.iter()) {
         for (x, y) in col_a.iter().zip(col_b.iter()) {
             near(*x, *y);
@@ -1531,7 +1531,7 @@ fn paste_new_captured_rotation_and_uncaptured_local_translation_preserves_full_m
     let copied_world = s.occurrence_placement(&[new_parent_occ, new_child_occ]).unwrap().world;
     mat_near(&copied_world, &expected_world);
 
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let reopened_world = reopened.occurrence_placement(&[new_parent_occ, new_child_occ]).unwrap().world;
     mat_near(&reopened_world, &expected_world);
 }

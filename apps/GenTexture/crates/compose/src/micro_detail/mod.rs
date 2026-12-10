@@ -21,7 +21,7 @@ use micro_cache::MicroCache;
 pub use micro_curvature::MicroCurvature;
 use rayon::prelude::*;
 use slot::Slot;
-use texturecraft_core::{BakedMap, MicroCurvatureType, MicroDetails};
+use gentexture_core::{BakedMap, MicroCurvatureType, MicroDetails};
 
 use crate::eval::{BLUR_BOX_PASSES, Inputs};
 use crate::working_field::REFERENCE_TILE_TEXELS;
@@ -320,7 +320,7 @@ fn occlusion_factor(micro: &MicroDetails, height: &Slot, size: (u32, u32)) -> Ve
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::GeneratorKind;
+    use gentexture_core::GeneratorKind;
 
     use super::*;
 

@@ -176,7 +176,7 @@
     "method": "20 cube split by z=10 into two 20x20x10 blocks: total V = 8000, two bodies",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#13"
+      "tangency-labs/gensolid#13"
     ],
     "volume_mm3": 8000.0,
     "what": "split a body by a plane (the split-by-a-face path tripped a debug assertion, 'Two same vertices cannot construct an edge')"
@@ -217,7 +217,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#13"
+    "tangency-labs/gensolid#13"
   ],
   "traced_ops": [
     "extrude",

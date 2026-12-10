@@ -874,7 +874,7 @@
     "method": "block 10 * 40 * 8 = 3200, less two slots 2 * 40 * 4 = 320 each, less two strips 0.1 * 40 * 2 = 8 each: 2544. Each of the four chamfers takes a right triangle with legs 1 and 1 along 40: 1/2 * 40 = 20. V = 2544 - 80 = 2464. Faces: before the chamfer 14 (top, bottom, the two ends, two pieces of each x side and three faces of each slot); four chamfer faces, and the two rail end faces are used up: 16. Tolerance: the cuts' coordinates are within 1e-14 of the designed ones, which moves the volume by less than 1e-10 mm3; 1e-9 of the volume, 2.5e-6 mm3, is above that and far below a chamfer 1e-6 mm off, which moves it by 1.6e-4 mm3",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#20450"
+      "tangency-labs/gensolid#20450"
     ],
     "tolerance": {
       "rel": 1e-09
@@ -914,7 +914,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#20450"
+    "tangency-labs/gensolid#20450"
   ],
   "traced_ops": [
     "extrude",

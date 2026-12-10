@@ -71,7 +71,7 @@
     "method": "Pappus: the circle's area pi r^2 = 25 pi times the path of its centre, 2 pi R (170/360) with R = 30: V = 2 pi^2 R r^2 (170/360) = 6990.969784104961. Faces: the torus sector and two caps = 3; edges: the two cap circles and the seam = 3; vertices: 2.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#20499"
+      "tangency-labs/gensolid#20499"
     ],
     "tolerance": {
       "rel": 1e-09
@@ -113,7 +113,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#20499"
+    "tangency-labs/gensolid#20499"
   ],
   "traced_ops": [
     "revolve",

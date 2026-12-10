@@ -1,6 +1,6 @@
 //! Selection cases for the tool availability tests
 
-use texturecraft_engine::Tool;
+use gentexture_engine::Tool;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Selection {

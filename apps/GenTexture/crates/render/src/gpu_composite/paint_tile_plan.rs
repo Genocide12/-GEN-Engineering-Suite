@@ -1,4 +1,4 @@
-use texturecraft_texel::TileData;
+use gentexture_texel::TileData;
 
 /// One window's upload: offsets, tile tables and tiles that the cache does not hold yet.
 pub(super) struct PaintTilePlan {

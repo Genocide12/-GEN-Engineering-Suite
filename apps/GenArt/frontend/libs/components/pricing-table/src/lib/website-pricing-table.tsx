@@ -24,9 +24,9 @@ const PLAN_STYLE: Record<
   string,
   { tagline: string; highlight?: keyof typeof HIGHLIGHT_ICONS }
 > = {
-  artcraft_basic: { tagline: "For getting started" },
-  artcraft_pro: { tagline: "For serious creators", highlight: "Most popular" },
-  artcraft_max: {
+  genart_basic: { tagline: "For getting started" },
+  genart_pro: { tagline: "For serious creators", highlight: "Most popular" },
+  genart_max: {
     tagline: "For studios and power users",
     highlight: "Best value",
   },

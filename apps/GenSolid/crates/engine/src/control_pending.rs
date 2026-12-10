@@ -1,9 +1,9 @@
-//! What SolidCraft's requests do when they outlast their wait (docs/control-protocol.md, #1618), as
-//! a [`solidcraft_control::Effect`]: nothing (it only reads), write a file (an export or a save),
+//! What GenSolid's requests do when they outlast their wait (docs/control-protocol.md, #1618), as
+//! a [`gensolid_control::Effect`]: nothing (it only reads), write a file (an export or a save),
 //! or change the design. The app's control server and the bridged MCP server both say it.
 
 use serde_json::Value;
-use solidcraft_control::Effect;
+use gensolid_control::Effect;
 
 /// Control methods that only read: a timed-out one changes nothing when it finishes.
 /// (`ui.screenshot` with a `path`, and `ui.render`, write a file: see [`effect`].)
@@ -183,7 +183,7 @@ mod tests {
         for (m, p) in [
             ("engine.execute", json!({"command": "file.export", "params": {"path": "/tmp/a.step"}})),
             ("engine.execute", json!({"command": "file.save", "params": {}})),
-            ("engine.execute", json!({"command": "file.save_as", "params": {"path": "/tmp/a.solidcraft"}})),
+            ("engine.execute", json!({"command": "file.save_as", "params": {"path": "/tmp/a.gensolid"}})),
             ("engine.execute", json!({"command": "file.save_mesh", "params": {"path": "/tmp/a.stl"}})),
             ("engine.execute", json!({"command": "sketch.export_dxf", "params": {"path": "/tmp/a.dxf"}})),
             ("engine.execute", json!({"command": "motion.simulate", "params": {"duration": 1, "output_path": "/tmp/run.json"}})),

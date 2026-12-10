@@ -3,10 +3,10 @@
 //! of a transparent stop counts: red fading into transparent black darkens as it fades.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, Document};
-use vectorcraft_testkit::fixtures::DocBuilder;
-use vectorcraft_testkit::raster::{Image, render_view};
+use genvector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, Document};
+use genvector_testkit::fixtures::DocBuilder;
+use genvector_testkit::raster::{Image, render_view};
 
 /// A 100 pt square filled with `gradient` on `geom`.
 fn filled(gradient: &Gradient, geom: GradientGeom) -> Document {

@@ -1,7 +1,7 @@
 //! Points of loft sections: a point in space as a point of a section, a curve drawn as pieces of
 //! equal share read at a fraction and back, and the points the loft's skin pairs with a point.
 //!
-//! Upstream: none (not in SMLib). SolidCraft's loft handle geometry (`crates/kernel`), moved into
+//! Upstream: none (not in SMLib). GenSolid's loft handle geometry (`crates/kernel`), moved into
 //! the kernel so no application evaluates sections itself.
 //!
 //! | Rust                      | Upstream |

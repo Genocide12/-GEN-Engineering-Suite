@@ -6,7 +6,7 @@ use craft_geom::corners::cut_corners;
 use craft_geom::shapes::{self, CornerKind};
 use craft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Shape};
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::{BlendMode, Color, Paint};
+use genvector_color::{BlendMode, Color, Paint};
 
 use crate::appearance::Appearance;
 use crate::live::{BlendSpec, EnvelopeKind, GradientMesh, Outliner};

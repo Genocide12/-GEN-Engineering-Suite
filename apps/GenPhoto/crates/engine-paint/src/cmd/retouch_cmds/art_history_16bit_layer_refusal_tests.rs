@@ -106,7 +106,7 @@ fn unmeasured_cases_keep_their_own_alerts() {
     let (mut s, _) = layered(16);
     let text = s.execute("type.create", json!({"text": "Hi", "x": 2, "y": 12})).unwrap()["layer"].as_u64().unwrap();
     s.execute("layer.setProps", json!({"layer": text, "visible": false})).unwrap();
-    assert!(!art_history_bits16_first(&s.active().unwrap().doc, photocraft_doc::LayerId(text)));
+    assert!(!art_history_bits16_first(&s.active().unwrap().doc, genphoto_doc::LayerId(text)));
 
     // A hidden pixel layer with Lock Image Pixels.
     let (mut s, id) = layered(16);

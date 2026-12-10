@@ -12,8 +12,8 @@ pub(super) mod ink;
 
 use cad_values::{Vec2, Vec3};
 use serde_json::{Value, json};
-use solidcraft_geom::prelude::*;
-use solidcraft_sketch::{
+use gensolid_geom::prelude::*;
+use gensolid_sketch::{
     Axis, CurveKind, OriginPlane, PointExprs3, WireConstraintKind, WireEnd, WireFrame, WirePick, WirePoint, WireSpace, WireTrimOutcome,
 };
 
@@ -128,8 +128,8 @@ fn reply(cmd: &str, reply: impl serde::Serialize) -> Result<Value> {
 /// [`expr_point3`]), each with the message for something that is no point.
 fn point_values<'a>(cmd: &str, p: &'a Value, min: usize) -> Result<Vec<(&'a Value, String)>> {
     let a = p.get("points").and_then(Value::as_array).ok_or_else(|| bad(cmd, "`points` must list [x,y,z] points"))?;
-    if a.len() < min || a.len() > solidcraft_sketch::MAX_FIT_POINTS {
-        return Err(bad(cmd, format!("`points` needs {min} to {} points", solidcraft_sketch::MAX_FIT_POINTS)));
+    if a.len() < min || a.len() > gensolid_sketch::MAX_FIT_POINTS {
+        return Err(bad(cmd, format!("`points` needs {min} to {} points", gensolid_sketch::MAX_FIT_POINTS)));
     }
     Ok(a.iter().map(|v| (v, "a point must be [x, y, z]".to_string())).collect())
 }
@@ -155,20 +155,20 @@ fn expr_point3(s: &Session, v: &Value, cmd: &str, shape: &str) -> Result<(Vec3, 
 /// point with the message for something that is no point). Expressions are in the sketch's own
 /// coordinates, so they are only taken where those are the world's (the sketch's component is not
 /// moved), as a plain number would be.
-fn points3(s: &Session, cmd: &str, values: &[(&Value, String)], inverse: &solidcraft_doc::Mat) -> Result<Vec<(Vec3, Option<PointExprs3>)>> {
+fn points3(s: &Session, cmd: &str, values: &[(&Value, String)], inverse: &gensolid_doc::Mat) -> Result<Vec<(Vec3, Option<PointExprs3>)>> {
     let pts: Vec<(Vec3, Option<PointExprs3>)> = values.iter().map(|(v, shape)| expr_point3(s, v, cmd, shape)).collect::<Result<_>>()?;
     let placed = pts.iter().any(|(_, e)| e.is_some());
-    if placed && !solidcraft_doc::is_identity(inverse) {
+    if placed && !gensolid_doc::is_identity(inverse) {
         return Err(bad(
             cmd,
             "expressions in 3D point coordinates need a sketch whose component is not moved (give numbers, or edit the sketch at the component's own placement)",
         ));
     }
-    Ok(pts.into_iter().map(|(at, e)| (solidcraft_doc::apply_point(inverse, at), e)).collect())
+    Ok(pts.into_iter().map(|(at, e)| (gensolid_doc::apply_point(inverse, at), e)).collect())
 }
 
 /// Hold each point that came with expressions where they place it: a Fix that follows them.
-fn place_points(sk: &mut solidcraft_sketch::Sketch, cmd: &str, placed: &[(WirePoint, Option<PointExprs3>)]) -> Result<Vec<String>> {
+fn place_points(sk: &mut gensolid_sketch::Sketch, cmd: &str, placed: &[(WirePoint, Option<PointExprs3>)]) -> Result<Vec<String>> {
     let mut out = Vec::new();
     for (point, exprs) in placed {
         let Some(exprs) = exprs else { continue };
@@ -178,7 +178,7 @@ fn place_points(sk: &mut solidcraft_sketch::Sketch, cmd: &str, placed: &[(WirePo
     Ok(out)
 }
 
-fn needs_3d(sk: &solidcraft_sketch::Sketch, cmd: &str) -> Result<()> {
+fn needs_3d(sk: &gensolid_sketch::Sketch, cmd: &str) -> Result<()> {
     if sk.view.three_d { Ok(()) } else { Err(bad(cmd, "turn on 3D Sketch (sketch.options sketch_3d: true) to draw off the sketch plane")) }
 }
 
@@ -195,16 +195,16 @@ fn in_sketch_3d(s: &Session) -> std::result::Result<(), String> {
 
 /// `sketch.break` on a drawn 3D line or arc (#23110): each place in `at`, on the sketch plane,
 /// picks the point of the curve that lies over it (the nearest, seen along the plane's normal),
-/// and [`solidcraft_sketch::Sketch::break_drawn_wire_over`] splits the curve there. The pieces are
+/// and [`gensolid_sketch::Sketch::break_drawn_wire_over`] splits the curve there. The pieces are
 /// joined end to end, as curves drawn that way are. Returns the pieces' ids in order.
 pub(super) fn break_drawn(s: &mut Session, p: &Value, cmd: &str, wire: &str, at: &[Vec2]) -> Result<(Vec<String>, Value)> {
     let id = sketch_store::target(s, p, cmd)?;
     let world = s.world_state()?.sketch(id).map(|ss| ss.plane).ok_or_else(|| bad(cmd, "the sketch has no plane"))?;
     let inverse = inverse_owner_frame(s, p, cmd)?;
-    let component = solidcraft_kernel::api::record::Plane {
-        origin: solidcraft_doc::apply_point(&inverse, world.origin),
-        x: solidcraft_doc::apply_vector(&inverse, world.x),
-        y: solidcraft_doc::apply_vector(&inverse, world.y),
+    let component = gensolid_kernel::api::record::Plane {
+        origin: gensolid_doc::apply_point(&inverse, world.origin),
+        x: gensolid_doc::apply_vector(&inverse, world.x),
+        y: gensolid_doc::apply_vector(&inverse, world.y),
     };
     edit(s, p, cmd, false, |sk, doc| {
         off_traces(doc, id, std::iter::once(wire), cmd)?;
@@ -221,11 +221,11 @@ fn wire_frame_for(s: &Session, id: u64, cmd: &str) -> Result<WireFrame> {
     let world_plane = s.world_state()?.sketch(id).map(|ss| ss.plane).ok_or_else(|| bad(cmd, "the sketch has no plane"))?;
     let component_to_world = owner_frame(s, id, cmd)?;
     let world_to_component =
-        solidcraft_doc::mat_inverse(&component_to_world).ok_or_else(|| bad(cmd, "the sketch owner placement is not invertible"))?;
-    let component_plane = solidcraft_kernel::api::record::Plane {
-        origin: solidcraft_doc::apply_point(&world_to_component, world_plane.origin),
-        x: solidcraft_doc::apply_vector(&world_to_component, world_plane.x),
-        y: solidcraft_doc::apply_vector(&world_to_component, world_plane.y),
+        gensolid_doc::mat_inverse(&component_to_world).ok_or_else(|| bad(cmd, "the sketch owner placement is not invertible"))?;
+    let component_plane = gensolid_kernel::api::record::Plane {
+        origin: gensolid_doc::apply_point(&world_to_component, world_plane.origin),
+        x: gensolid_doc::apply_vector(&world_to_component, world_plane.x),
+        y: gensolid_doc::apply_vector(&world_to_component, world_plane.y),
     };
     Ok(WireFrame { world_plane, component_plane, component_to_world, world_to_component })
 }
@@ -302,20 +302,20 @@ pub fn extend_wire_preview(s: &Session, sketch_id: u64, wire: &str, pick: WirePi
 
 /// World command inputs belong to the target sketch's owner, which may differ from the
 /// active component when a script supplies an explicit sketch.
-fn inverse_owner_frame(s: &Session, p: &Value, cmd: &str) -> Result<solidcraft_doc::Mat> {
+fn inverse_owner_frame(s: &Session, p: &Value, cmd: &str) -> Result<gensolid_doc::Mat> {
     let id = sketch_store::target(s, p, cmd)?;
     let frame = owner_frame(s, id, cmd)?;
-    solidcraft_doc::mat_inverse(&frame).ok_or_else(|| bad(cmd, "the sketch owner placement is not invertible"))
+    gensolid_doc::mat_inverse(&frame).ok_or_else(|| bad(cmd, "the sketch owner placement is not invertible"))
 }
 
 /// The world placement the command uses for a sketch's component coordinates.
-fn owner_frame(s: &Session, id: u64, cmd: &str) -> Result<solidcraft_doc::Mat> {
+fn owner_frame(s: &Session, id: u64, cmd: &str) -> Result<gensolid_doc::Mat> {
     let owner = s.doc.feature(id).map(|f| f.component).ok_or_else(|| bad(cmd, "target sketch is missing"))?;
     if owner != 0 && owner != s.active_component {
         if s.doc.occurrences.len() > 100_000 {
             return Err(bad(cmd, "sketch owner placement expansion exceeds supported bounds"));
         }
-        let mut children: std::collections::BTreeMap<u64, Vec<&solidcraft_doc::Occurrence>> = std::collections::BTreeMap::new();
+        let mut children: std::collections::BTreeMap<u64, Vec<&gensolid_doc::Occurrence>> = std::collections::BTreeMap::new();
         for occurrence in &s.doc.occurrences {
             children.entry(occurrence.parent).or_default().push(occurrence);
         }
@@ -355,7 +355,7 @@ fn create3d(s: &mut Session, p: &Value) -> Result<Value> {
             keys.insert(key.into(), value.clone());
         }
     }
-    let made = super::sketch::sketch_on_plane(s, &Value::Object(keys), solidcraft_doc::PlaneRef::Origin { name: "XY".into() }, None)?;
+    let made = super::sketch::sketch_on_plane(s, &Value::Object(keys), gensolid_doc::PlaneRef::Origin { name: "XY".into() }, None)?;
     sketch_store::update(s, made.sketch, |_, _, sk| {
         sk.view.three_d = true;
         Ok(())
@@ -398,7 +398,7 @@ fn spline3d(s: &mut Session, p: &Value) -> Result<Value> {
 const CONTROL_DEGREE: u8 = 3;
 
 fn control_spline3d(s: &mut Session, p: &Value) -> Result<Value> {
-    drawn_spline(s, p, "sketch.spline3d.control_point", solidcraft_sketch::MIN_CONTROL_POINTS, |sk, at| {
+    drawn_spline(s, p, "sketch.spline3d.control_point", gensolid_sketch::MIN_CONTROL_POINTS, |sk, at| {
         sk.add_drawn_control_in(at, CONTROL_DEGREE, WireSpace::Component)
     })
 }
@@ -410,7 +410,7 @@ fn drawn_spline(
     p: &Value,
     cmd: &'static str,
     min: usize,
-    add: impl FnOnce(&mut solidcraft_sketch::Sketch, &[Vec3]) -> std::result::Result<String, solidcraft_sketch::SketchError>,
+    add: impl FnOnce(&mut gensolid_sketch::Sketch, &[Vec3]) -> std::result::Result<String, gensolid_sketch::SketchError>,
 ) -> Result<Value> {
     let inverse = inverse_owner_frame(s, p, cmd)?;
     let target = sketch_store::target(s, p, cmd)?;
@@ -455,7 +455,7 @@ fn arc3d(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `sketch.blend_curve3d` (#7831): one curve from end `a` of a 3D curve to end `b` of another,
-/// tangent to both ([`solidcraft_sketch::Sketch::blend_wire_ends`] has the construction). Its
+/// tangent to both ([`gensolid_sketch::Sketch::blend_wire_ends`] has the construction). Its
 /// ends are joined to the ends it was made on: to drawn curves as any drawn curve is, and to a
 /// model edge included in the sketch with a Coincident to that edge's end, so the blend stays on
 /// both when the sketch is solved.
@@ -524,7 +524,7 @@ fn move3d(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => v
             .as_u64()
             .and_then(|v| usize::try_from(v).ok())
-            .filter(|v| *v < solidcraft_sketch::MAX_FIT_POINTS)
+            .filter(|v| *v < gensolid_sketch::MAX_FIT_POINTS)
             .ok_or_else(|| bad(cmd, "`index` must be a fit point index below 500"))?,
     };
     let parse = |name| p.get(name).map(|v| vec3(v).ok_or_else(|| bad(cmd, format!("`{name}` must be [x,y,z]")))).transpose();
@@ -541,12 +541,12 @@ fn move3d(s: &mut Session, p: &Value) -> Result<Value> {
         let to = match (to, by) {
             (Some(t), _) => {
                 if drawn.space == WireSpace::Component {
-                    solidcraft_doc::apply_point(&inverse, t)
+                    gensolid_doc::apply_point(&inverse, t)
                 } else {
                     t
                 }
             }
-            (None, Some(d)) => from + if drawn.space == WireSpace::Component { solidcraft_doc::apply_vector(&inverse, d) } else { d },
+            (None, Some(d)) => from + if drawn.space == WireSpace::Component { gensolid_doc::apply_vector(&inverse, d) } else { d },
             _ => return Err(bad(cmd, "give `to` or `by`")),
         };
         move_held(sk, &wire, index, to, cmd)
@@ -557,7 +557,7 @@ fn move3d(s: &mut Session, p: &Value) -> Result<Value> {
 /// Move fit point `index` of drawn 3D curve `wire` to `to` (the curve's own coordinates), the
 /// points joined to it with it, then solve the sketch's 3D constraints with the moved point held
 /// where it was put. Returns how many points moved.
-fn move_held(sk: &mut solidcraft_sketch::Sketch, wire: &str, index: usize, to: Vec3, cmd: &str) -> Result<usize> {
+fn move_held(sk: &mut gensolid_sketch::Sketch, wire: &str, index: usize, to: Vec3, cmd: &str) -> Result<usize> {
     let point = WirePoint { wire: wire.to_string(), index };
     if sk.wire_point_fixed(&point) {
         return Err(bad(cmd, format!("`{wire}` point {index} is fixed, or joined to a fixed point (unfix it to move it)")));
@@ -595,7 +595,7 @@ struct Lifted {
 
 impl Lifted {
     /// The drawn 3D curve through `fit` (the fit points placed in 3D).
-    fn add(&self, sk: &mut solidcraft_sketch::Sketch, fit: &[Vec3]) -> Result<String> {
+    fn add(&self, sk: &mut gensolid_sketch::Sketch, fit: &[Vec3]) -> Result<String> {
         Ok(if self.arc { sk.add_drawn_arc_in(fit, WireSpace::Component)? } else { sk.add_drawn_wire_in(fit, WireSpace::Component)? })
     }
 
@@ -607,7 +607,7 @@ impl Lifted {
 
 /// What a plane curve is as a drawn 3D curve: lines and open fit-point splines through their
 /// points, arcs as exact arcs through their ends and middle. Others are refused.
-fn liftable(sk: &solidcraft_sketch::Sketch, c: &solidcraft_sketch::Curve, cmd: &str) -> Result<Lifted> {
+fn liftable(sk: &gensolid_sketch::Sketch, c: &gensolid_sketch::Curve, cmd: &str) -> Result<Lifted> {
     if c.link.is_some() {
         return Err(bad(cmd, format!("`{}` is projected geometry; it stays where it was projected", c.id)));
     }
@@ -620,7 +620,7 @@ fn liftable(sk: &solidcraft_sketch::Sketch, c: &solidcraft_sketch::Curve, cmd: &
         CurveKind::Spline { pts, control: false, periodic: false, .. } => return through(pts),
         CurveKind::Arc { c: centre, a, b } => {
             let (o, start, end) = (at(*centre)?, at(*a)?, at(*b)?);
-            let mid = solidcraft_sketch::arc_middle(o, start, end).ok_or_else(|| bad(cmd, format!("`{}` has no length to lift", c.id)))?;
+            let mid = gensolid_sketch::arc_middle(o, start, end).ok_or_else(|| bad(cmd, format!("`{}` has no length to lift", c.id)))?;
             return Ok(Lifted { ids: vec![Some(*a), None, Some(*b)], fit: vec![start, mid, end], arc: true });
         }
         CurveKind::Spline { .. } => "a control-point or closed spline",
@@ -656,8 +656,8 @@ fn lift_point(s: &mut Session, p: &Value, cmd: &str, point: &str) -> Result<Valu
         }
         let from = place(at.pos);
         let goal = match (to, by) {
-            (Some(t), _) => solidcraft_doc::apply_point(&inverse, t),
-            (None, Some(d)) => from + solidcraft_doc::apply_vector(&inverse, d),
+            (Some(t), _) => gensolid_doc::apply_point(&inverse, t),
+            (None, Some(d)) => from + gensolid_doc::apply_vector(&inverse, d),
             (None, None) => return Err(bad(cmd, "give `to` or `by`")),
         };
         // The points joined to `pi` by coincident constraints are one place: the curves through any
@@ -763,7 +763,7 @@ pub(super) fn coincident_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opt
 
 /// Whether a ref names 3D sketch geometry: a 3D point, a drawn or included 3D curve, or an
 /// included curve's end.
-fn is_3d(sk: &solidcraft_sketch::Sketch, r: &str) -> bool {
+fn is_3d(sk: &gensolid_sketch::Sketch, r: &str) -> bool {
     sk.wire_point(r).is_some() || sk.wire_index(r).is_some() || r.rsplit_once('.').is_some_and(|(id, _)| sk.wire_index(id).is_some())
 }
 
@@ -772,15 +772,15 @@ fn is_3d(sk: &solidcraft_sketch::Sketch, r: &str) -> bool {
 /// name, or `{face: [x,y,z], body?}`, the planar model face through that point (picked exactly,
 /// kept by its face name). A model plane comes resolved, so the edit's own solve can use it.
 /// `None` when the value names none of these.
-fn plane_target(s: &Session, id: u64, v: &Value, cmd: &str) -> Result<Option<solidcraft_sketch::PlaneOf>> {
-    use solidcraft_sketch::{LinkSource, ModelPlane, PlaneOf};
+fn plane_target(s: &Session, id: u64, v: &Value, cmd: &str) -> Result<Option<gensolid_sketch::PlaneOf>> {
+    use gensolid_sketch::{LinkSource, ModelPlane, PlaneOf};
     if let Some(origin) = v.as_str().and_then(OriginPlane::from_name) {
         return Ok(Some(PlaneOf::Origin(origin)));
     }
     // A construction plane, by its id or name, kept by its id (#28953).
     let construction = match v {
         Value::String(name) => super::construct::construction_feature(s, name, "construction plane", cmd)?
-            .filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::ConstructionPlane { .. }))
+            .filter(|f| matches!(f.kind, gensolid_doc::FeatureKind::ConstructionPlane { .. }))
             .map(|f| f.id),
         _ => None,
     };
@@ -791,7 +791,7 @@ fn plane_target(s: &Session, id: u64, v: &Value, cmd: &str) -> Result<Option<sol
             let body = o.get("body").and_then(Value::as_str);
             let (_, st, _, _) = super::sketch_project::wire_context(s, id, &body.into_iter().collect::<Vec<_>>())
                 .ok_or_else(|| bad(cmd, "the sketch is not evaluated"))?;
-            let (body, face, _) = solidcraft_doc::project::pick_planar_face(&st, body, at).map_err(|why| bad(cmd, why))?;
+            let (body, face, _) = gensolid_doc::project::pick_planar_face(&st, body, at).map_err(|why| bad(cmd, why))?;
             (LinkSource::Face { body, at }, Some(face))
         }
         _ => return Ok(None),
@@ -799,7 +799,7 @@ fn plane_target(s: &Session, id: u64, v: &Value, cmd: &str) -> Result<Option<sol
     let mut m = ModelPlane { source: source.0, face_name: source.1, resolved: None, resolved_face: None };
     let (vals, st, _, frame) =
         super::sketch_project::wire_context(s, id, &m.source.bodies()).ok_or_else(|| bad(cmd, "the sketch is not evaluated"))?;
-    solidcraft_doc::project::resolve_model_plane(&s.design_document(), &vals, &st, &mut m, Some(&frame)).map_err(|why| bad(cmd, why))?;
+    gensolid_doc::project::resolve_model_plane(&s.design_document(), &vals, &st, &mut m, Some(&frame)).map_err(|why| bad(cmd, why))?;
     Ok(Some(PlaneOf::Model(Box::new(m))))
 }
 
@@ -829,7 +829,7 @@ pub(super) fn fix_3d(s: &mut Session, p: &Value, cmd: &str, refs: &[String], wan
             }
         }
     }
-    let fixed = |sk: &solidcraft_sketch::Sketch, q: &WirePoint| {
+    let fixed = |sk: &gensolid_sketch::Sketch, q: &WirePoint| {
         sk.wire_constraints.iter().any(|c| matches!(&c.kind, WireConstraintKind::Fix { p, .. } if p == q))
     };
     let fix = want.unwrap_or(!points.iter().all(|q| fixed(sk, q)));
@@ -898,7 +898,7 @@ fn add_3d(s: &mut Session, p: &Value, cmd: &str, kinds: Vec<WireConstraintKind>)
 /// Once per sketch (`Sketch::wires_joined`), every pair of drawn 3D curve ends that meet is
 /// joined: curves drawn before 3D constraints were joined by nothing. After that only new curves
 /// are joined, as they are drawn, so a joint deleted stays deleted.
-fn join_all(sk: &mut solidcraft_sketch::Sketch, doc: &solidcraft_doc::Document, id: u64) -> Result<Vec<String>> {
+fn join_all(sk: &mut gensolid_sketch::Sketch, doc: &gensolid_doc::Document, id: u64) -> Result<Vec<String>> {
     if sk.wires_joined {
         return Ok(Vec::new());
     }
@@ -909,12 +909,12 @@ fn join_all(sk: &mut solidcraft_sketch::Sketch, doc: &solidcraft_doc::Document, 
 
 /// The drawn 3D curves of sketch `id` that motion traces generate: the motion rewrites their
 /// points, so they take no 3D constraints.
-fn trace_wires(doc: &solidcraft_doc::Document, id: u64) -> std::collections::HashSet<&str> {
+fn trace_wires(doc: &gensolid_doc::Document, id: u64) -> std::collections::HashSet<&str> {
     doc.assembly.traces.iter().filter(|t| t.sketch == id).map(|t| t.wire.as_str()).collect()
 }
 
 /// Refused when any of `wires` is a motion trace's curve.
-fn off_traces<'a>(doc: &solidcraft_doc::Document, id: u64, mut wires: impl Iterator<Item = &'a str>, cmd: &str) -> Result<()> {
+fn off_traces<'a>(doc: &gensolid_doc::Document, id: u64, mut wires: impl Iterator<Item = &'a str>, cmd: &str) -> Result<()> {
     let traces = trace_wires(doc, id);
     match wires.find(|w| traces.contains(w)) {
         Some(w) => Err(bad(cmd, format!("`{w}` is a motion trace's curve, which the motion places: draw a curve on it and constrain that"))),
@@ -922,9 +922,9 @@ fn off_traces<'a>(doc: &solidcraft_doc::Document, id: u64, mut wires: impl Itera
     }
 }
 
-/// [`solidcraft_sketch::Sketch::join_drawn_ends`] for curves `ids`, leaving out the joins to a
+/// [`gensolid_sketch::Sketch::join_drawn_ends`] for curves `ids`, leaving out the joins to a
 /// motion trace's curve (a solve would move it, and the motion would put it back).
-pub(super) fn join_in(sk: &mut solidcraft_sketch::Sketch, doc: &solidcraft_doc::Document, id: u64, ids: &[String]) -> Result<Vec<String>> {
+pub(super) fn join_in(sk: &mut gensolid_sketch::Sketch, doc: &gensolid_doc::Document, id: u64, ids: &[String]) -> Result<Vec<String>> {
     // A sketch's curves drawn before 3D constraints are joined with the first one drawn after.
     let mut joints = join_all(sk, doc, id)?;
     joints.extend(sk.join_drawn_ends(ids)?);
@@ -944,7 +944,7 @@ pub(super) fn join_in(sk: &mut solidcraft_sketch::Sketch, doc: &solidcraft_doc::
 
 /// `sketch.fillet` on corners of drawn 3D lines (#21319), for the bends of a tube path: each
 /// corner `{a, b}` of two drawn 3D lines that share an end point is rounded with a 3D arc in
-/// the plane of the two lines ([`solidcraft_sketch::Sketch::fillet_drawn_lines`]). The first
+/// the plane of the two lines ([`gensolid_sketch::Sketch::fillet_drawn_lines`]). The first
 /// arc carries the radius dimension, with a parameter of its own, and the others are equal to
 /// it. `None` when no corner names two drawn 3D lines, for the planar command (which refuses
 /// every other 3D curve).
@@ -979,12 +979,12 @@ pub(super) fn fillet_3d(s: &mut Session, p: &Value, cmd: &str, radius: &str, cor
         ));
     }
     let pairs: Vec<(String, String)> = pairs.into_iter().flatten().collect();
-    let said = |e: solidcraft_sketch::SketchError| match e {
-        solidcraft_sketch::SketchError::Invalid(why) => bad(cmd, why),
+    let said = |e: gensolid_sketch::SketchError| match e {
+        gensolid_sketch::SketchError::Invalid(why) => bad(cmd, why),
         e => e.into(),
     };
     let ((curves, constraints, param, virtual_corners, moved), info) = edit(s, p, cmd, true, |sk, doc| {
-        let r = doc.eval(radius, solidcraft_doc::expr::Kind::Length).map_err(|e| bad(cmd, format!("radius: {e}")))?;
+        let r = doc.eval(radius, gensolid_doc::expr::Kind::Length).map_err(|e| bad(cmd, format!("radius: {e}")))?;
         if !(r > 1e-9 && r < 1e8) {
             return Err(bad(cmd, "radius must be positive"));
         }
@@ -1180,10 +1180,10 @@ pub(super) fn dimension_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opti
     let (vals, st, plane, frame) = super::sketch_project::wire_context(s, id, &[]).ok_or_else(|| bad(cmd, "the sketch is not evaluated"))?;
     let doc = s.design_document();
     let attachment = doc.feature(id).and_then(|feature| match &feature.kind {
-        solidcraft_doc::FeatureKind::Sketch { plane, .. } => super::sketch::face::anchor(plane),
+        gensolid_doc::FeatureKind::Sketch { plane, .. } => super::sketch::face::anchor(plane),
         _ => None,
     });
-    solidcraft_doc::project::refresh_links_at(&doc, &vals, &st, &plane, &mut solved, attachment, Some(&frame))
+    gensolid_doc::project::refresh_links_at(&doc, &vals, &st, &plane, &mut solved, attachment, Some(&frame))
         .map_err(|e| bad(cmd, e.to_string()))?;
     if solved.links.iter().any(|link| link.lost) {
         return Err(bad(cmd, "a linked reference is lost; repair it before measuring a new 3D dimension"));
@@ -1252,7 +1252,7 @@ pub(super) fn dimension_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opti
     let driven = p.get("driven").and_then(Value::as_bool).unwrap_or(false);
     let driven_name = p.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).map(str::to_string);
     let value = crate::params::expr(p, "value");
-    let defines = match value.as_ref().and_then(|v| solidcraft_doc::expr::definition(v.as_str())) {
+    let defines = match value.as_ref().and_then(|v| gensolid_doc::expr::definition(v.as_str())) {
         Some((name, rhs)) => {
             if rhs.is_empty() {
                 return Err(bad(cmd, format!("value: `{name} =` needs a value after the `=`")));
@@ -1270,7 +1270,7 @@ pub(super) fn dimension_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opti
     let ((cid, param), info) = edit(s, p, cmd, true, |sk, doc| {
         if driven {
             let dname = if let Some(n) = driven_name.as_deref() {
-                if let Some(why) = solidcraft_doc::Document::param_name_problem(n) {
+                if let Some(why) = gensolid_doc::Document::param_name_problem(n) {
                     return Err(bad(cmd, format!("name: {why}")));
                 }
                 if doc.param(n).is_some()
@@ -1290,12 +1290,12 @@ pub(super) fn dimension_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opti
             }
             return Ok((cid, dname));
         }
-        let unit_kind = if is_angle { solidcraft_doc::expr::Kind::Angle } else { solidcraft_doc::expr::Kind::Length };
+        let unit_kind = if is_angle { gensolid_doc::expr::Kind::Angle } else { gensolid_doc::expr::Kind::Length };
         // At full precision: a rounded angle is off by more than an angle on long lines holds to.
         let (unit, default_expr) = if is_angle { ("deg".to_string(), format!("{} deg", cur.to_degrees())) } else { doc.design_length(cur) };
         let expression = match &defines {
             Some((name, rhs)) => {
-                if let Some(problem) = solidcraft_doc::Document::param_name_problem(name) {
+                if let Some(problem) = gensolid_doc::Document::param_name_problem(name) {
                     return Err(bad(cmd, format!("value: {problem}")));
                 }
                 if doc.param(name).is_some() {
@@ -1305,7 +1305,7 @@ pub(super) fn dimension_3d(s: &mut Session, p: &Value, cmd: &str) -> Result<Opti
                     ));
                 }
                 let rhs = doc.with_design_unit(rhs, unit_kind);
-                let unit = if is_angle { "deg".to_string() } else { solidcraft_doc::expr::length_unit_or_mm(&doc.units).to_string() };
+                let unit = if is_angle { "deg".to_string() } else { gensolid_doc::expr::length_unit_or_mm(&doc.units).to_string() };
                 doc.add_user_param(name, &rhs, Some(&unit), None).map_err(|e| bad(cmd, format!("value: {e}")))?;
                 name.clone()
             }
@@ -1429,7 +1429,7 @@ pub(super) fn toggle_driven_3d(
                     }
                     return Ok(Some(dname.to_string()));
                 }
-                if let Some(why) = solidcraft_doc::Document::param_name_problem(dname) {
+                if let Some(why) = gensolid_doc::Document::param_name_problem(dname) {
                     return Err(bad(cmd, format!("name: {why}")));
                 }
                 if doc.param(dname).is_some()
@@ -1455,7 +1455,7 @@ pub(super) fn toggle_driven_3d(
         if driven {
             slot.param = None;
             if let Some(dname) = driven_name {
-                if let Some(why) = solidcraft_doc::Document::param_name_problem(dname) {
+                if let Some(why) = gensolid_doc::Document::param_name_problem(dname) {
                     return Err(bad(cmd, format!("name: {why}")));
                 }
                 let reusing_own = old_param_name.as_deref() == Some(dname) && doc.param(dname).is_some_and(|p| p.model);
@@ -1480,7 +1480,7 @@ pub(super) fn toggle_driven_3d(
         let old_driven = slot.driven_param.take();
         slot.param = Some(match old_driven {
             Some(old_name) => {
-                doc.params.push(solidcraft_doc::Param { name: old_name.clone(), expr: e, unit, comment: String::new(), model: true });
+                doc.params.push(gensolid_doc::Param { name: old_name.clone(), expr: e, unit, comment: String::new(), model: true });
                 old_name
             }
             None => doc.new_model_param(&e, &unit)?,
@@ -1512,8 +1512,8 @@ pub(super) fn lift(s: &mut Session, p: &Value, cmd: &str, curves: &[String], poi
     let st = s.world_state()?;
     let plane = st.sketch(id).map(|ss| ss.plane).ok_or_else(|| bad(cmd, "the sketch has no plane"))?;
     let inverse = inverse_owner_frame(s, p, cmd)?;
-    let comp = move |q: Vec2| solidcraft_doc::apply_point(&inverse, plane.to_world(q));
-    let shift = solidcraft_doc::apply_vector(&inverse, offset);
+    let comp = move |q: Vec2| gensolid_doc::apply_point(&inverse, plane.to_world(q));
+    let shift = gensolid_doc::apply_vector(&inverse, offset);
     edit(s, p, cmd, false, |sk, doc| {
         needs_3d(sk, cmd)?;
         let mut which = Vec::new();
@@ -1608,9 +1608,9 @@ pub(super) fn move_drawn(
     let world = s.world_state()?.sketch(id).map(|ss| ss.plane).ok_or_else(|| bad(cmd, "the sketch has no plane"))?;
     let inverse = inverse_owner_frame(s, p, cmd)?;
     let component = cad_values::Plane {
-        origin: solidcraft_doc::apply_point(&inverse, world.origin),
-        x: solidcraft_doc::apply_vector(&inverse, world.x),
-        y: solidcraft_doc::apply_vector(&inverse, world.y),
+        origin: gensolid_doc::apply_point(&inverse, world.origin),
+        x: gensolid_doc::apply_vector(&inverse, world.x),
+        y: gensolid_doc::apply_vector(&inverse, world.y),
     };
     edit_drawn(s, p, cmd, picks, 1.0, |space, q| {
         let plane = if space == WireSpace::Component { component } else { world };

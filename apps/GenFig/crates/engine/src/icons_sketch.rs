@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use figcraft_color::Color;
+use genfig_color::Color;
 use serde_json::{Value, json};
 
 use super::{LIBRARIES, Library, installed, lib_param, names, preview, search};
@@ -266,7 +266,7 @@ fn icon_shape(lib: &Library, variant: &str, name: &str) -> Option<Shape> {
     if side <= 0.0 {
         return None;
     }
-    let pix = figcraft_render::render_node(&doc, id, RENDER / side)?;
+    let pix = genfig_render::render_node(&doc, id, RENDER / side)?;
     let ink: Vec<bool> = pix.pixels().iter().map(|p| p.alpha() >= 128).collect();
     mask_shape(pix.width() as usize, pix.height() as usize, &ink)
 }
@@ -338,7 +338,7 @@ pub fn shapes_ready(lib: &'static Library, variant: &str) -> Option<Arc<[(String
     building.push(key.clone());
     drop(building);
     let guard = Built(key.clone());
-    let spawned = std::thread::Builder::new().name("figcraft-icon-shapes".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("genfig-icon-shapes".into()).spawn(move || {
         let guard = guard;
         let _ = shapes(lib, &guard.0.1);
     });

@@ -17,7 +17,7 @@ use craft_geom::{Rect, Size};
 use egui::Ui;
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::doc_windows::{self, Win};
 use crate::state::ViewMove;
 
@@ -73,12 +73,12 @@ pub(crate) enum BodyKind {
 }
 
 /// Performance › Animated Zoom, which needs GPU Performance.
-pub(crate) fn animated_zoom(p: &vectorcraft_engine::Prefs) -> bool {
+pub(crate) fn animated_zoom(p: &genvector_engine::Prefs) -> bool {
     p.animated_zoom && p.gpu_performance
 }
 
 /// Whether a 3D effect is edited in its dialog: the selection's marks and widgets give way to the dialog's gizmo.
-pub(crate) fn revolve_editing(app: &VectorcraftApp) -> bool {
+pub(crate) fn revolve_editing(app: &GenVectorApp) -> bool {
     crate::dialogs::three_d::editing_current_drawing(app)
 }
 
@@ -101,7 +101,7 @@ pub(crate) fn canvas_id(win: Win) -> egui::Id {
 }
 
 /// Paint the current window's document canvas, or the Home screen, or an empty window.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     // A press in the frame that ends a stale pick is the pick's, not the restored tool's, whichever of the frame's
     // passes the tool host gives it in.
     let ended = crate::panels::image_trace::refresh_ignore_sampler(app);
@@ -156,7 +156,7 @@ struct Body {
 
 /// Window `win`'s document in the framework canvas, filling the rest of `ui`. True when the canvas
 /// background got a press this pass, which asks for a pane's window to become the current one.
-pub(crate) fn show_document(app: &mut VectorcraftApp, ui: &mut Ui, win: Win, kind: BodyKind) -> bool {
+pub(crate) fn show_document(app: &mut GenVectorApp, ui: &mut Ui, win: Win, kind: BodyKind) -> bool {
     let area = ui.available_rect_before_wrap();
     let presenting = app.ui.screen_mode == 3;
     let scaling = app.ui_scaling();
@@ -435,7 +435,7 @@ fn settled_on_device_pixels(rest: Option<PanRest>, view: CanvasView, carry: bool
 /// The body of the canvas in order: controls that take presses first, the tool host, the selection's marks and the
 /// display-only widgets over it, the picture last.
 fn show_body(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     ui: &mut Ui,
     space: &CanvasSpace,
     pass: Option<&ToolPass>,
@@ -518,21 +518,21 @@ fn paint_into(ui: &mut Ui, slot: PaintSlot, draw: impl FnOnce(&mut Ui)) {
 }
 
 /// The keys held now, as the engine's tools read them, with `space` set while Space is down.
-pub(crate) fn held_mods(ctx: &egui::Context) -> vectorcraft_tools::Mods {
+pub(crate) fn held_mods(ctx: &egui::Context) -> genvector_tools::Mods {
     let (m, space) = ctx.input(|i| (i.modifiers, i.key_down(egui::Key::Space)));
     mods(m, space)
 }
 
 /// The tool whose marks and widgets the canvas draws with the keys held now: while Cmd is held, the selection tool
 /// a press at the pointer borrows ([`find_shown_tool`]), else the active tool.
-pub(crate) fn shown_tool(app: &VectorcraftApp, ctx: &egui::Context) -> &'static str {
+pub(crate) fn shown_tool(app: &GenVectorApp, ctx: &egui::Context) -> &'static str {
     app.session.hover_tool_id(&held_mods(ctx))
 }
 
 /// Finds the tool whose marks and widgets the canvas draws this frame for the pointer where it is now
-/// ([`vectorcraft_engine::Session::hover_tool_at`]), which [`shown_tool`] then answers. While the view moves, the art
+/// ([`genvector_engine::Session::hover_tool_at`]), which [`shown_tool`] then answers. While the view moves, the art
 /// under the pointer is not hit-tested again (#2452), and the last answer stays.
-fn find_shown_tool(app: &mut VectorcraftApp, ctx: &egui::Context, space: &CanvasSpace) {
+fn find_shown_tool(app: &mut GenVectorApp, ctx: &egui::Context, space: &CanvasSpace) {
     let wait = cursor::hover_wait(&mut app.canvas.view_moved, ViewKey::of(&space.view), craft::ui::runtime::frame::clock(ctx));
     if wait.is_some() {
         return;
@@ -551,7 +551,7 @@ fn find_shown_tool(app: &mut VectorcraftApp, ctx: &egui::Context, space: &Canvas
 
 /// The document grid, in the picture slot under the art when Grids In Back is on and over it
 /// otherwise, and the pixel grid over the art.
-fn grids(app: &VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, win: Win) {
+fn grids(app: &GenVectorApp, ui: &mut Ui, space: &CanvasSpace, win: Win) {
     if let Some((grid, in_back)) = app.session.documents().get(win.0).and_then(|st| grid::document_grid(app, st)) {
         let _ = if in_back { grid.picture() } else { grid }.show_at(ui, space.view.rect);
     }
@@ -561,7 +561,7 @@ fn grids(app: &VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, win: Win) {
 }
 
 /// The Rotate View compass while the view is turned: the view with the angle the user set.
-fn compass(app: &VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Option<CanvasView> {
+fn compass(app: &GenVectorApp, ui: &mut Ui, space: &CanvasSpace) -> Option<CanvasView> {
     if app.ui.screen_mode >= 3 || !RotateView::visible(space.view.rotation) {
         return None;
     }
@@ -576,7 +576,7 @@ fn compass(app: &VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Option<Can
 }
 
 /// `rect` without the strips the scroll bars take, in the screen modes that show them ([`scroll_bars`]).
-fn clear_of_scroll_bars(app: &VectorcraftApp, ui: &Ui, rect: egui::Rect) -> egui::Rect {
+fn clear_of_scroll_bars(app: &GenVectorApp, ui: &Ui, rect: egui::Rect) -> egui::Rect {
     if app.ui.screen_mode >= 2 {
         return rect;
     }
@@ -585,7 +585,7 @@ fn clear_of_scroll_bars(app: &VectorcraftApp, ui: &Ui, rect: egui::Rect) -> egui
 
 /// The scroll bars along the right and bottom edges (Normal and Full Screen with Menu Bar): the view
 /// a thumb drag or page press moved.
-fn scroll_bars(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Option<CanvasView> {
+fn scroll_bars(app: &mut GenVectorApp, ui: &mut Ui, space: &CanvasSpace) -> Option<CanvasView> {
     if app.ui.screen_mode >= 2 {
         return None;
     }
@@ -597,9 +597,9 @@ fn scroll_bars(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Op
 }
 
 /// The size of the art and the artboards together, and the artboard Fit Artboard shows (the view's,
-/// the first when it has gone). The size is measured once per document revision ([`VectorcraftApp::content_bounds_of`]).
+/// the first when it has gone). The size is measured once per document revision ([`GenVectorApp::content_bounds_of`]).
 /// Fit All in Window zooms up to the greatest zoom of `scheme`, as Fit Artboard does.
-pub(crate) fn view_target(app: &mut VectorcraftApp, win: Win, scheme: &ZoomScheme) -> ViewTarget {
+pub(crate) fn view_target(app: &mut GenVectorApp, win: Win, scheme: &ZoomScheme) -> ViewTarget {
     let all = app.content_bounds_of(win.0);
     let (Some(st), Some(view)) = (app.session.documents().get(win.0), doc_windows::view(app, win)) else {
         return ViewTarget::new(Size::new(1.0, 1.0));

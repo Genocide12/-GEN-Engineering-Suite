@@ -8,9 +8,9 @@ use std::sync::mpsc::channel;
 use crate::support::{Drive, builder, driver, save_snapshot, start, with_snapshots};
 use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use genfilm_engine::Session;
+use genfilm_ui_egui::{
+    GenFilmApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -24,7 +24,7 @@ impl Driver {
         let (tx, rx) = channel();
         let files = Arc::new(ScriptedFiles::held());
         let host_files = files.clone();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = GenFilmApp::new(session, &egui::Context::default()).with_control(rx);
         let harness = with_snapshots(builder()).build_eframe(move |cc| {
             framework::install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), HostServices { files: host_files, ..HostServices::headless() });
             app

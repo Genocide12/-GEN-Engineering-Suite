@@ -16,12 +16,12 @@ use std::fmt::Write;
 
 use craft_geom::{Affine, Rect};
 use kurbo::{PathSeg, Point};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::{
+use genvector_color::{BlendMode, Paint};
+use genvector_doc::{
     Appearance, AppearanceItem, DEFAULT_FILLED_LINE_WIDTH, FILLED_LINE_OUTLINE_WIDTH, GraphKind, GraphSpec, LabelStyles, MAX_GRAPH_CATEGORIES,
     MAX_GRAPH_SERIES, MIN_FILLED_LINE_WIDTH, Node, NodeId, NodeKind, PiePosition, PieSort, TickLength, ValueAxisSide,
 };
-use vectorcraft_effects::stroke;
+use genvector_effects::stroke;
 
 use crate::ps;
 
@@ -59,7 +59,7 @@ pub(crate) struct Records {
 /// The line that ends a graph's records, after its group.
 pub(crate) const END: &str = "%_GS";
 
-/// The records of graph `n` (a group holding [`vectorcraft_doc::NodeExtras::graph`]), its art written
+/// The records of graph `n` (a group holding [`genvector_doc::NodeExtras::graph`]), its art written
 /// through `to_art`; `None` when the reader would not read them back as the same graph.
 pub(crate) fn records(n: &Node, to_art: Affine) -> Option<Records> {
     let g = n.extras().graph.as_deref()?;
@@ -439,8 +439,8 @@ pub(crate) mod sample {
     use std::sync::Arc;
 
     use craft_geom::{PathData, Point, Rect, shapes};
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Document, GraphKind, GraphSpec, Node, PieSort, TickLength, ValueAxisSide};
+    use genvector_color::{Color, Paint};
+    use genvector_doc::{Document, GraphKind, GraphSpec, Node, PieSort, TickLength, ValueAxisSide};
 
     use super::Appearance;
 
@@ -609,7 +609,7 @@ pub(crate) mod sample {
                 "filled lines with series stroked as their outline",
                 with(&|g| {
                     (g.kind, g.filled_lines) = (GraphKind::Line, true);
-                    g.series_paints = vec![vectorcraft_doc::SeriesPaint {
+                    g.series_paints = vec![genvector_doc::SeriesPaint {
                         stroke: Some(Paint::solid(Color::BLACK)),
                         stroke_width: Some(super::FILLED_LINE_OUTLINE_WIDTH),
                         ..Default::default()
@@ -659,14 +659,14 @@ pub(crate) mod sample {
             }),
             drawn("a series drawn half opaque", &|c| Arc::make_mut(&mut c[1]).opacity = 0.5),
             drawn("a series mark with a gradient", &|c| {
-                let g = vectorcraft_color::Gradient::new(
-                    vectorcraft_color::GradientKind::Linear,
-                    vec![vectorcraft_color::GradientStop::new(0.0, Color::BLACK), vectorcraft_color::GradientStop::new(1.0, Color::WHITE)],
+                let g = genvector_color::Gradient::new(
+                    genvector_color::GradientKind::Linear,
+                    vec![genvector_color::GradientStop::new(0.0, Color::BLACK), genvector_color::GradientStop::new(1.0, Color::WHITE)],
                 );
                 let series = Arc::make_mut(&mut c[1]);
                 if let Some(marks) = series.children_mut() {
                     let mark = Arc::make_mut(&mut marks[0]);
-                    mark.appearance = Appearance::basic(Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(g))), Paint::None, 0.0).into();
+                    mark.appearance = Appearance::basic(Paint::Gradient(Box::new(genvector_color::GradientPaint::new(g))), Paint::None, 0.0).into();
                 }
             }),
         ]);
@@ -719,7 +719,7 @@ mod tests {
         let mut g = sample::spec(GraphKind::Column);
         (g.series, g.categories) = (vec![], vec![]);
         g.set_cells(vec![vec![Some(1.0); series]; categories]);
-        sample::graph(&mut vectorcraft_doc::Document::new(400.0, 300.0), g)
+        sample::graph(&mut genvector_doc::Document::new(400.0, 300.0), g)
     }
 
     /// The table the reader holds: up to 10,000 categories and 256 series; past them, the graph is
@@ -738,7 +738,7 @@ mod tests {
     fn tick_mark_counts_of_0_are_written_as_1() {
         let mut g = sample::spec(GraphKind::Column);
         (g.tick_marks, g.right_tick_marks, g.category_tick_marks) = (0, 0, 0);
-        let n = sample::graph(&mut vectorcraft_doc::Document::new(400.0, 300.0), g);
+        let n = sample::graph(&mut genvector_doc::Document::new(400.0, 300.0), g);
         let head = records(&n, Affine::IDENTITY).map(|r| r.head).unwrap_or_default();
         let marks: Vec<&str> = head.lines().filter(|l| l.ends_with(" GA")).map(|l| l.split(' ').nth(5).unwrap_or("")).collect();
         assert_eq!(marks, ["1", "1", "1"], "{head}");

@@ -1,8 +1,8 @@
 //! The pages list keeps its scroll position when the open page is deleted (#3022).
 
 use egui::{Event, Modifiers, Pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

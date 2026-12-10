@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use filmcraft_project::{ItemId, ItemKind, Label, ParamValue};
-use filmcraft_time::{FrameRate, Tick};
+use genfilm_project::{ItemId, ItemKind, Label, ParamValue};
+use genfilm_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -158,7 +158,7 @@ fn categories_follow_premiere_order() {
             "plugins",
             "timeline",
             "trim",
-            // FilmCraft's own: the agent settings, after the reference categories
+            // GenFilm's own: the agent settings, after the reference categories
             "integrations"
         ]
     );
@@ -358,14 +358,14 @@ fn still_image_default_duration_and_indeterminate_timebase() {
     set(&mut s, "timeline.stillImageDuration", json!(3));
     let end = s.active_sequence().unwrap().duration();
     let r = s.execute("timeline.place", json!({"item": still.0, "track": "V1", "time": end.0})).unwrap();
-    let clip = filmcraft_project::ClipId(r["clips"][0].as_u64().unwrap());
+    let clip = genfilm_project::ClipId(r["clips"][0].as_u64().unwrap());
     let dur = s.active_sequence().unwrap().find_item(clip).unwrap().1.duration;
     assert_eq!(dur, rate.snap_nearest(Tick::from_seconds_f64(3.0)));
     // in frames
     s.execute("prefs.set", json!({"values": {"timeline.stillImageUnit": "frames", "timeline.stillImageDuration": 10}})).unwrap();
     let end = s.active_sequence().unwrap().duration();
     let r = s.execute("timeline.place", json!({"item": still.0, "track": "V1", "time": end.0})).unwrap();
-    let clip = filmcraft_project::ClipId(r["clips"][0].as_u64().unwrap());
+    let clip = genfilm_project::ClipId(r["clips"][0].as_u64().unwrap());
     assert_eq!(s.active_sequence().unwrap().find_item(clip).unwrap().1.duration, rate.tick_of(10));
     // Source monitor insert of a still uses it too
     s.execute("source.open", json!({"item": still.0})).unwrap();
@@ -432,7 +432,7 @@ fn label_defaults_names_and_colours() {
     assert_eq!(s.project.item(seq).unwrap().label, Label::Teal);
     // movie / video-only / audio-only media
     let l = &s.prefs.labels;
-    use filmcraft_media::MediaKind as K;
+    use genfilm_media::MediaKind as K;
     assert_eq!(l.for_media(K::Movie, true, true), Label::Iris);
     assert_eq!(l.for_media(K::Movie, true, false), Label::Violet);
     assert_eq!(l.for_media(K::AudioOnly, false, true), Label::Caribbean);
@@ -453,7 +453,7 @@ fn default_media_scaling() {
     let place = |s: &mut Session| {
         let end = s.active_sequence().unwrap().duration();
         let r = s.execute("timeline.place", json!({"item": big.0, "track": "V1", "time": end.0})).unwrap();
-        let c = filmcraft_project::ClipId(r["clips"][0].as_u64().unwrap());
+        let c = genfilm_project::ClipId(r["clips"][0].as_u64().unwrap());
         s.active_sequence().unwrap().find_item(c).unwrap().1.clone()
     };
     let none = place(&mut s);
@@ -469,7 +469,7 @@ fn default_media_scaling() {
     let fit = import_png(&mut s, &dir, "fit.png", w, h);
     let end = s.active_sequence().unwrap().duration();
     let r = s.execute("timeline.place", json!({"item": fit.0, "track": "V1", "time": end.0})).unwrap();
-    let c = filmcraft_project::ClipId(r["clips"][0].as_u64().unwrap());
+    let c = genfilm_project::ClipId(r["clips"][0].as_u64().unwrap());
     let it = s.active_sequence().unwrap().find_item(c).unwrap().1.clone();
     assert_eq!(it.effect("motion").unwrap().params["scale"].value, ParamValue::Float(100.0));
     let _ = std::fs::remove_dir_all(&dir);
@@ -497,7 +497,7 @@ fn media_cache_location_policy_and_clean() {
     assert_eq!(cache, dir.join("data").join("Media Cache"));
     // unsaved projects keep their previews in the media cache
     assert!(s.previews.dir().unwrap().starts_with(cache.join("Previews")), "{:?}", s.previews.dir());
-    // a custom location moves them, into a folder of FilmCraft's own inside it
+    // a custom location moves them, into a folder of GenFilm's own inside it
     let location = dir.join("cache2");
     set(&mut s, "mediaCache.location", json!(location.to_string_lossy()));
     let custom = location.join(settings::CUSTOM_CACHE_FOLDER);
@@ -537,7 +537,7 @@ fn media_cache_location_policy_and_clean() {
 }
 
 /// #2772: a custom media cache location is a folder the user picked (the home folder, a footage
-/// folder), so the policy and "Delete…" work in a folder of FilmCraft's own inside it and leave
+/// folder), so the policy and "Delete…" work in a folder of GenFilm's own inside it and leave
 /// everything else alone; neither a symlink inside the cache nor one in place of it is followed.
 #[test]
 fn media_cache_cleaning_keeps_the_files_of_the_chosen_folder() {
@@ -627,10 +627,10 @@ fn graphics_text_uses_the_text_settings() {
 
 #[test]
 fn auto_transcribe_on_import_and_transcription_defaults() {
-    use filmcraft_project::{Transcript, Word};
+    use genfilm_project::{Transcript, Word};
     let dir = tmp_dir("prefs-transcribe");
     let mov = dir.join("talk.mov");
-    crate::media_test_util::make_movie(&mov, filmcraft_media::DemoScene::OceanSunset, 64, 36, 24);
+    crate::media_test_util::make_movie(&mov, genfilm_media::DemoScene::OceanSunset, 64, 36, 24);
     let mut s = Session::default();
     let mut t = Transcript { language: "en".into(), ..Default::default() };
     t.words.push(Word::new("hello", Tick::ZERO, Tick::from_seconds_f64(0.4)));
@@ -656,10 +656,10 @@ fn auto_transcribe_on_import_and_transcription_defaults() {
 
 #[test]
 fn auto_transcribe_sequence_clips_after_insertion() {
-    use filmcraft_project::{Transcript, Word};
+    use genfilm_project::{Transcript, Word};
     let dir = tmp_dir("prefs-sequence-transcribe");
     let mov = dir.join("talk.mov");
-    crate::media_test_util::make_movie(&mov, filmcraft_media::DemoScene::OceanSunset, 64, 36, 24);
+    crate::media_test_util::make_movie(&mov, genfilm_media::DemoScene::OceanSunset, 64, 36, 24);
     let mut missing = Vec::new();
     for (command, audio) in [("source.insert", true), ("source.overwrite", true), ("timeline.place", true), ("timeline.place", false)] {
         let mut s = Session::default();
@@ -711,8 +711,8 @@ impl craft_asr::transcribe::Transcriber for SequenceRecognizer {
         match self.outcome {
             "error" => Err(craft_asr::transcribe::SpeechError::Io("test recognizer failed".into())),
             "panic" => panic!("test recognizer panicked"),
-            _ => Ok(crate::transcript::to_asr(filmcraft_project::Transcript {
-                words: vec![filmcraft_project::Word::new("hello", Tick::ZERO, Tick::from_seconds_f64(0.4))],
+            _ => Ok(crate::transcript::to_asr(genfilm_project::Transcript {
+                words: vec![genfilm_project::Word::new("hello", Tick::ZERO, Tick::from_seconds_f64(0.4))],
                 source: self.id(),
                 ..Default::default()
             })),
@@ -777,7 +777,7 @@ fn auto_transcribe_sequence_clips_share_undo_and_preserve_existing_transcripts()
         s.execute("source.insert", json!({})).unwrap();
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
         let after = s.project.to_json();
-        assert_eq!(filmcraft_project::Project::from_json(&after).unwrap().to_json(), after);
+        assert_eq!(genfilm_project::Project::from_json(&after).unwrap().to_json(), after);
         assert_eq!(s.history.undo.len(), (undo.len() + 1).min(limit));
         if limit > 0 {
             if limit > 1 {
@@ -887,7 +887,7 @@ fn transcription_without_speech_to_text_says_so() {
     }
     let dir = tmp_dir("prefs-no-speech");
     let mov = dir.join("talk.mov");
-    crate::media_test_util::make_movie(&mov, filmcraft_media::DemoScene::OceanSunset, 64, 36, 24);
+    crate::media_test_util::make_movie(&mov, genfilm_media::DemoScene::OceanSunset, 64, 36, 24);
     // off: an import reports nothing
     let r = s.execute("file.import", json!({"paths": [mov.to_string_lossy()]})).unwrap();
     assert_eq!(r["errors"], json!([]));
@@ -909,10 +909,10 @@ fn hardware_decoding_setting_drives_the_decoder_switch() {
     let mut s = Session::default();
     assert_eq!(s.prefs.playback.hardware_decoding, "auto", "Auto by default");
     set(&mut s, "playback.hardwareDecoding", json!("off"));
-    assert!(!filmcraft_codecs::hw::hardware_decoding(), "Off reaches the decoder registry");
+    assert!(!genfilm_codecs::hw::hardware_decoding(), "Off reaches the decoder registry");
     assert!(s.execute("prefs.set", json!({"key": "playback.hardwareDecoding", "value": "gpu"})).is_err());
     set(&mut s, "playback.hardwareDecoding", json!("auto"));
-    assert!(filmcraft_codecs::hw::hardware_decoding());
+    assert!(genfilm_codecs::hw::hardware_decoding());
     assert!(settings::field("playback.hardwareDecoding").is_some_and(|f| f.wired && matches!(f.kind, Kind::Choice(_))));
     // External Video Output has nothing behind it yet: it stays in the schema and round-trips, and
     // the dialog greys it out with the "not available yet" hint instead of pretending it works.

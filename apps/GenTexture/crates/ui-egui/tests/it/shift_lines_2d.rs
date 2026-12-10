@@ -3,11 +3,11 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::{StackTarget, core::LayerId};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::{StackTarget, core::LayerId};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 /// The first click, on the sample's texture in the 2D view
 const FIRST_CLICK: Pos2 = pos2(700.0, 420.0);
@@ -28,19 +28,19 @@ const PAINTED_ALPHA: f32 = 0.05;
 const BESIDE_LINE_IN_RADII: f32 = 3.0;
 
 /// The sample project with only the 2D view, at 1600 x 960
-fn uv_view_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn uv_view_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.layout = ViewLayout::Only2D;
     harness.run_steps(4);
     harness
 }
 
 /// A primary click at `pos`, with Shift held when `shift` is set
-fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2, shift: bool) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, pos: Pos2, shift: bool) {
     let modifiers = if shift { Modifiers::SHIFT } else { Modifiers::NONE };
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(pos);
@@ -54,7 +54,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2, shift: bool) {
 }
 
 /// Press at `from`, drag to `to`, press Escape and release: the stroke is cancelled
-fn cancelled_drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+fn cancelled_drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -69,7 +69,7 @@ fn cancelled_drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Po
 }
 
 /// The selected layer's base color alpha, row by row, with the texture width
-fn alpha(harness: &Harness<'_, TextureCraftApp>) -> (Vec<f32>, u32) {
+fn alpha(harness: &Harness<'_, GenTextureApp>) -> (Vec<f32>, u32) {
     let session = &harness.state().session;
     let (width, height) = session.doc.project.texture_sets[session.ts()].size();
     let layer = session.selected_layer().expect("a selected layer");
@@ -100,12 +100,12 @@ fn painted_at(paint: &[f32], width: u32, texel: Vec2) -> bool {
 }
 
 /// The brush radius in texels: a 2D view stamp's radius is twice the brush size in UV units
-fn brush_radius_in_texels(harness: &Harness<'_, TextureCraftApp>, width: u32) -> f32 {
+fn brush_radius_in_texels(harness: &Harness<'_, GenTextureApp>, width: u32) -> f32 {
     harness.state().session.tool.brush.size * 2.0 * width as f32
 }
 
 /// Click, run `between` (zoom or pan), Shift+click; assert one straight stroke joins both dabs
-fn assert_shift_click_draws_a_line(between: impl FnOnce(&mut Harness<'_, TextureCraftApp>)) {
+fn assert_shift_click_draws_a_line(between: impl FnOnce(&mut Harness<'_, GenTextureApp>)) {
     let mut harness = uv_view_app();
     let (blank, width) = alpha(&harness);
     click(&mut harness, FIRST_CLICK, false);
@@ -147,7 +147,7 @@ fn the_line_joins_the_same_texture_points_after_zoom_and_pan() {
 }
 
 /// Shift+click at the second point; assert it painted the same dot a plain click there paints
-fn assert_shift_click_paints_only_a_dot(harness: &mut Harness<'_, TextureCraftApp>) {
+fn assert_shift_click_paints_only_a_dot(harness: &mut Harness<'_, GenTextureApp>) {
     let (before, _) = alpha(harness);
     click(harness, SECOND_CLICK, true);
     let (after_shift_click, _) = alpha(harness);
@@ -234,7 +234,7 @@ fn a_project_opened_through_control_does_not_reuse_the_line_start() {
     let mut harness = uv_view_app();
     click(&mut harness, FIRST_CLICK, false);
     let context = harness.ctx.clone();
-    let result = texturecraft_ui_egui::control::handle(
+    let result = gentexture_ui_egui::control::handle(
         harness.state_mut(),
         &context,
         "command.run",
@@ -251,22 +251,22 @@ fn a_project_opened_through_control_does_not_reuse_the_line_start() {
 fn shift_line_snapshots() {
     let output_dir = std::path::PathBuf::from(std::env::var_os("TC_UI_SNAPSHOTS").expect("set TC_UI_SNAPSHOTS to the output directory"));
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
         .build_eframe(|context| {
             let adapter = &context.wgpu_render_state.as_ref().expect("wgpu render state").adapter;
             eprintln!("Shift-line snapshot adapter: {:?}", adapter.get_info());
-            TextureCraftApp::new(context, session)
+            GenTextureApp::new(context, session)
         });
     harness.state_mut().ui.layout = ViewLayout::Only2D;
     harness.run_steps(4);
     click(&mut harness, FIRST_CLICK, false);
 
-    let save = |harness: &mut Harness<'_, TextureCraftApp>, name: &str| {
+    let save = |harness: &mut Harness<'_, GenTextureApp>, name: &str| {
         harness.run_steps(4);
         let path = output_dir.join(format!("{name}.png"));
         harness.render().unwrap().save(&path).unwrap();

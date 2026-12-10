@@ -426,7 +426,7 @@ pub enum SolidError {
     /// A round refused for the room it leaves or takes, with what the refusal found
     /// ([`crate::blend::round_room::RoundRefusal`]): rounds whose result crosses a face's
     /// boundary over itself, or a variable round along a straight edge between planes whose
-    /// band does not fit its faces. Not upstream (SolidCraft's checks, made the kernel's).
+    /// band does not fit its faces. Not upstream (GenSolid's checks, made the kernel's).
     /// `code` is the status (`SM_ERR`) so [`SolidError::sm_status`] reads as an ordinary
     /// failure.
     #[error("{operation}: upstream status {code}: refused ({refusal:?})")]
@@ -1060,12 +1060,12 @@ pub enum Reason {
     Blend(blend::BlendFailure),
     /// A channel fill cannot be built as asked (`prism::fill`; not upstream, #18500).
     Fill(fill::FillFailure),
-    /// A tooth outline, fit or shaft-spline plan refused (`solidcraft_feature_shaft_spline`).
+    /// A tooth outline, fit or shaft-spline plan refused (`gensolid_feature_shaft_spline`).
     Teeth(teeth::TeethFailure),
     /// A screw thread, its size, class or tap drill refused (`crate::threads`).
     Threads(threads::ThreadFailure),
     /// A blend certificate's feet box runs past a support's net in a direction the
-    /// support's kind does not continue (not upstream, tangency-labs/solidcraft#14284):
+    /// support's kind does not continue (not upstream, tangency-labs/gensolid#14284):
     /// support `support` (0 or 1) over the leader's piece `s`, the box `uv` against the net's
     /// `domain` (each `[[u_lo, u_hi], [v_lo, v_hi]]`). Nothing past the net is the face
     /// there, so the piece is refused, never assumed.
@@ -3004,7 +3004,7 @@ mod tests {
 
     /// A B-spline method whose NLib call fails keeps that failure as its cause, with the
     /// status `SM_ERR` it returned before; the answers no upstream status stands for pass
-    /// through unwrapped, so callers (and SolidCraft through solidcore-ops) still see
+    /// through unwrapped, so callers (and GenSolid through solidcore-ops) still see
     /// them at the top.
     #[test]
     fn a_failed_nurbs_routine_is_kept_as_the_cause_and_port_answers_pass_through() {

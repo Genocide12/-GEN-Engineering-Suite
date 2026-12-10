@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build and package SoundCraft for FreeBSD:
+# Build and package GenSound for FreeBSD:
 #
-#   $DIST/soundcraft-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree (<arch> is x86_64, or
+#   $DIST/gensound-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree (<arch> is x86_64, or
 #       aarch64 when CARGO_BUILD_TARGET=aarch64-unknown-freebsd):
-#       soundcraft-<version>-freebsd-<arch>/{bin, man/man1, share/applications, share/icons,
-#       share/mime, share/metainfo, share/doc/soundcraft, share/{bash-completion,zsh,fish}}
+#       gensound-<version>-freebsd-<arch>/{bin, man/man1, share/applications, share/icons,
+#       share/mime, share/metainfo, share/doc/gensound, share/{bash-completion,zsh,fish}}
 #
 # Install by copying the tree's contents into /usr/local, e.g.
-#   tar -xzf soundcraft-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf gensound-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build]
 #
@@ -18,7 +18,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.soundcraft
+APP_ID=ai.storyteller.gensound
 
 SKIP_BUILD=0
 while [[ $# -gt 0 ]]; do
@@ -52,18 +52,18 @@ HOST_ARCH="$(release_arch "$(uname -m)" 2>/dev/null)" || HOST_ARCH="$(uname -m)"
 if [[ -n "${CARGO_BUILD_TARGET:-}" ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   HOST_ARCH="$(uname -s) $HOST_ARCH"
 fi
-BASENAME="soundcraft-$VERSION-freebsd-$ARCH"
+BASENAME="gensound-$VERSION-freebsd-$ARCH"
 
-echo "==> SoundCraft $VERSION for FreeBSD $ARCH"
+echo "==> GenSound $VERSION for FreeBSD $ARCH"
 
-# The man-and-completions example is built with the binaries: it writes soundcraft-cli's man pages
+# The man-and-completions example is built with the binaries: it writes gensound-cli's man pages
 # and shell completions below. A cross build's example cannot run here, so it is built again for
 # this machine (the pages and completions do not depend on the target).
 if [[ "$SKIP_BUILD" = 0 ]]; then
-  (cd "$ROOT" && cargo build --release --locked -p soundcraft -p soundcraft-cli \
+  (cd "$ROOT" && cargo build --release --locked -p gensound -p gensound-cli \
     --bins --example man-and-completions)
   if [[ -n "${CARGO_BUILD_TARGET:-}" ]]; then
-    (cd "$ROOT" && env -u CARGO_BUILD_TARGET cargo build --release --locked -p soundcraft-cli \
+    (cd "$ROOT" && env -u CARGO_BUILD_TARGET cargo build --release --locked -p gensound-cli \
       --example man-and-completions)
   fi
 fi
@@ -75,17 +75,17 @@ rm -rf "$WORK"
 
 # ---- stage a /usr/local-style tree ---------------------------------------------------------------
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" "$STAGE/share/metainfo" \
-  "$STAGE/share/icons" "$STAGE/share/doc/soundcraft"
-install -m 755 "$BIN/soundcraft" "$BIN/soundcraft-cli" "$STAGE/bin/"
-strip "$STAGE/bin/soundcraft" "$STAGE/bin/soundcraft-cli" 2>/dev/null || true
+  "$STAGE/share/icons" "$STAGE/share/doc/gensound"
+install -m 755 "$BIN/gensound" "$BIN/gensound-cli" "$STAGE/bin/"
+strip "$STAGE/bin/gensound" "$STAGE/bin/gensound-cli" 2>/dev/null || true
 # The desktop entry, MIME type and metainfo are the freedesktop files the Linux packages use.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.mime.xml" "$STAGE/share/mime/packages/$APP_ID.xml"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SOUNDCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$GENSOUND_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/soundcraft"
-# soundcraft-cli's man pages and shell completions, from its clap definition, written by the
+copy_docs "$STAGE/share/doc/gensound"
+# gensound-cli's man pages and shell completions, from its clap definition, written by the
 # example built above.
 CLI_DOCS="$CARGO_TARGET_DIR/release/examples/man-and-completions"
 if [[ ! -x "$CLI_DOCS" ]]; then
@@ -96,16 +96,16 @@ fi
 mkdir -p "$STAGE/man/man1" "$STAGE/share/bash-completion/completions" \
   "$STAGE/share/zsh/site-functions" "$STAGE/share/fish/vendor_completions.d"
 install -m 644 "$WORK"/cli-docs/*.1 "$STAGE/man/man1/"
-install -m 644 "$WORK/cli-docs/soundcraft-cli.bash" "$STAGE/share/bash-completion/completions/soundcraft-cli"
-install -m 644 "$WORK/cli-docs/_soundcraft-cli" "$STAGE/share/zsh/site-functions/_soundcraft-cli"
-install -m 644 "$WORK/cli-docs/soundcraft-cli.fish" "$STAGE/share/fish/vendor_completions.d/soundcraft-cli.fish"
+install -m 644 "$WORK/cli-docs/gensound-cli.bash" "$STAGE/share/bash-completion/completions/gensound-cli"
+install -m 644 "$WORK/cli-docs/_gensound-cli" "$STAGE/share/zsh/site-functions/_gensound-cli"
+install -m 644 "$WORK/cli-docs/gensound-cli.fish" "$STAGE/share/fish/vendor_completions.d/gensound-cli.fish"
 
 # ---- .tar.gz -------------------------------------------------------------------------------------
 tar -C "$WORK" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
 echo "wrote $DIST/$BASENAME.tar.gz"
 
 if [[ "$ARCH" = "$HOST_ARCH" ]]; then
-  "$STAGE/bin/soundcraft-cli" --version
+  "$STAGE/bin/gensound-cli" --version
 else
   # They cannot run here, so check what they are instead: executables, not libraries or objects.
   # An older file(1) calls a PIE a shared object; its interpreter still marks it as a program.

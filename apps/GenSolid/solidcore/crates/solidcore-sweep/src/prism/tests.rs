@@ -1435,7 +1435,7 @@ fn sheet(k: &mut Kernel, region: &Region2, tol: f64) -> Brep {
 /// The outline of a 20 x 10 plate at (1, 1) with a half-disc notch of radius 2 in its bottom
 /// edge, and a cubic `d` long (bulging `d / 10` into the plate) between the notch's end and a
 /// vertex of the bottom edge: the shape of a notch whose wall passes `d` from the seam of a
-/// spline outline (SolidCraft #19690). Its area is 200 - 2 pi, less the bulge's `d^2 / 20`.
+/// spline outline (GenSolid #19690). Its area is 200 - 2 pi, less the bulge's `d^2 / 20`.
 fn notch_beside_a_vertex(d: f64) -> Region2 {
     let line = |a: Point2, b: Point2| Seg2::Line { a, b };
     let (x, y) = (12.0, 1.0);

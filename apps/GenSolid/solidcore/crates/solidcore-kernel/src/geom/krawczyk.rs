@@ -1,7 +1,7 @@
 //! One Krawczyk step for a system of `N` equations in `N` unknowns, in rounded intervals, and
 //! the Newton root it is centred on (not upstream; moved from
 //! `offset::offset_executive::reach::net`, #15009, so that the blend code's copies can share
-//! it, tangency-labs/solidcraft#15140).
+//! it, tangency-labs/gensolid#15140).
 //!
 //! Krawczyk's operator (definitions-and-certificates.md §4.3): a box `Y` about a point `ỹ`
 //! with `K(Y) = ỹ − C F(ỹ) + (I − C F′(Y)) (Y − ỹ)` strictly inside it holds a root of `F`,
@@ -166,7 +166,7 @@ pub fn krawczyk_region<const N: usize>(
 /// box `jac` (rows: `jac[k][j]` the `k`th equation's partial in the `j`th unknown):
 /// `C = I − Y F′`, each `C_ij` formed from `δ_ij` by subtracting `y_ik F′_kj` in `k`'s
 /// order, and `q = max_i Σ_j |C_ij|`, each row's sum rounded up as it grows. The fork's
-/// order (`sm_GnEncloseOver`), shared with [`k_operator`] (tangency-labs/solidcraft#15140).
+/// order (`sm_GnEncloseOver`), shared with [`k_operator`] (tangency-labs/gensolid#15140).
 /// Over Taylor models, `q` is taken over their ranges ([`KNumber::hull`]).
 pub fn contraction<T: KNumber, const N: usize>(
     y: &[[f64; N]; N],
@@ -193,7 +193,7 @@ pub fn contraction<T: KNumber, const N: usize>(
 
 /// The column scales of a Jacobian `jm` (rows: equations, columns: unknowns): `d_j = 1 /
 /// max_k |jm_kj|`, the step in unknown `j` that moves the system by about one unit
-/// (tangency-labs/solidcraft#13692). `None` where an entry is not finite, or a scale is not
+/// (tangency-labs/gensolid#13692). `None` where an entry is not finite, or a scale is not
 /// a positive normal number (a zero column).
 pub(crate) fn column_scales<const N: usize>(jm: &[[f64; N]; N]) -> Option<[f64; N]> {
     let mut d = [0.0_f64; N];
@@ -217,7 +217,7 @@ pub(crate) fn column_scales<const N: usize>(jm: &[[f64; N]; N]) -> Option<[f64; 
 
 /// An upper bound on the norm of `C` induced by the scaled maximum norm `|x|_d = max_i
 /// |x_i| / d_i` (every `d_i` positive): `max_i sum_j |C_ij| d_j / d_i`, each ratio, product
-/// and sum rounded up (tangency-labs/solidcraft#13692). Krawczyk's theorem holds in any
+/// and sum rounded up (tangency-labs/gensolid#13692). Krawczyk's theorem holds in any
 /// norm [Moore 1977; Neumaier 1990]: with this bound below 1, `I - C` is invertible,
 /// the root in a box that `K` maps inside itself is unique, and `x = b + C x` has `|x|_d
 /// <= |b|_d / (1 - q)`.
@@ -233,7 +233,7 @@ pub(crate) fn scaled_contraction<T: KNumber, const N: usize>(c: &[[T; N]; N], d:
     q
 }
 
-/// [`contraction`], with the norm its `q` is taken in (tangency-labs/solidcraft#13692):
+/// [`contraction`], with the norm its `q` is taken in (tangency-labs/gensolid#13692):
 /// the maximum norm (`None`, bit for bit [`contraction`]'s) where that is below 1; else
 /// the maximum norm scaled by the columns of `jm` (the Jacobian the preconditioner `y`
 /// inverts; [`column_scales`], `Some(d)`) where that is smaller. The unknowns of one system
@@ -331,7 +331,7 @@ pub fn plus_c_times<T: Ring, const N: usize>(
 /// fork's `sm_GnEncloseOver`), `g` the system at the point `mid`, `c` the [`contraction`] for
 /// `y`. A box `x` with `K` strictly inside it holds a root of the system (module docs); each
 /// caller keeps its own centre, first box, preconditioner and widening, and a caller whose
-/// proof needs `q < 1` tests it itself (tangency-labs/solidcraft#15140). It is
+/// proof needs `q < 1` tests it itself (tangency-labs/gensolid#15140). It is
 /// [`plus_c_times`] after [`start_minus_y`] from `mid`, with `delta = x − mid`.
 pub fn k_operator<const N: usize>(
     mid: &[f64; N],

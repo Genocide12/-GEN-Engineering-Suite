@@ -1,11 +1,11 @@
-# SolidCraft roadmap
+# GenSolid roadmap
 
-The short version, for people who use SolidCraft. The detailed developer status (milestone
+The short version, for people who use GenSolid. The detailed developer status (milestone
 tables, limitations, measurements) is in [docs/roadmap-detail.md](docs/roadmap-detail.md).
 
-## What SolidCraft is
+## What GenSolid is
 
-SolidCraft is open-source parametric 3D CAD written in Rust. You sketch, constrain, extrude, and
+GenSolid is open-source parametric 3D CAD written in Rust. You sketch, constrain, extrude, and
 change a parameter to watch the timeline rebuild. It runs as a desktop app and in the browser
 ([try it](https://solidcraft.io/app)), and it has a command-line tool and an MCP server so that
 scripts and AI agents can drive the same commands you use.
@@ -47,7 +47,7 @@ reaches the app only when that branch merges. They are rough, not a promise.
 ## Next
 
 - **[Surfacing](https://github.com/tangency-labs/solidcraft/milestone/16)**: next, 6 of 14 pieces done. Patch, trim, blend and match exist; the rest of the surface toolset is planned.
-- **[Manufacturing / CAM](https://github.com/tangency-labs/solidcraft/milestone/9)**: next, 1 pieces tracked, none done. There is no CAM in SolidCraft yet. Send to Slicer and a first toolpath slice are in review; proposals are [#1153](https://github.com/tangency-labs/solidcraft/issues/1153) and [#1621](https://github.com/tangency-labs/solidcraft/issues/1621).
+- **[Manufacturing / CAM](https://github.com/tangency-labs/solidcraft/milestone/9)**: next, 1 pieces tracked, none done. There is no CAM in GenSolid yet. Send to Slicer and a first toolpath slice are in review; proposals are [#1153](https://github.com/tangency-labs/solidcraft/issues/1153) and [#1621](https://github.com/tangency-labs/solidcraft/issues/1621).
 
 Features are not tied to a release or a date. Work lands in the daily releases as it is finished.
 Anything without a milestone, such as bug fixes, is not a feature and is not listed here.
@@ -56,7 +56,7 @@ Anything without a milestone, such as bug fixes, is not a feature and is not lis
 
 - Releases ship daily, as numbered versions (v0.22.0, v0.22.1) with nightly pre-releases in
   between. They are delivered through the in-app updater.
-- SolidCraft tells you when a newer stable release exists and never updates without asking.
+- GenSolid tells you when a newer stable release exists and never updates without asking.
   Where it can replace itself safely (AppImage, Windows installer and portable builds) there is
   an **Update now** button; downloads are checked against the release's SHA-256 list. See
   [updates and privacy](docs/book/src/guide/updates.md).
@@ -67,7 +67,7 @@ Anything without a milestone, such as bug fixes, is not a feature and is not lis
 
 ## Licence
 
-SolidCraft is licensed MIT OR Apache-2.0, at your option; see [LICENSE-MIT](LICENSE-MIT) and
+GenSolid is licensed MIT OR Apache-2.0, at your option; see [LICENSE-MIT](LICENSE-MIT) and
 [LICENSE-APACHE](LICENSE-APACHE). Versions already released stay available under those licences
 permanently.
 

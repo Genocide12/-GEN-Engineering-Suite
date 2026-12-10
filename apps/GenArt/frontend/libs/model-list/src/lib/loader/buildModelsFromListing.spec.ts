@@ -80,15 +80,15 @@ describe("desktop catalog", () => {
     expect(models.every((model) => model.tags?.includes(ModelTag.InstructiveEdit))).toBe(true);
   });
 
-  it("routes the generic Grok overlays through ArtCraft", () => {
+  it("routes the generic Grok overlays through GenArt", () => {
     for (const model of [...IMAGE_MODELS, ...VIDEO_MODELS].filter((model) =>
       model.tauriId.startsWith("grok_"),
     )) {
-      expect(model.getProviders()).toEqual([GenerationProvider.Artcraft]);
+      expect(model.getProviders()).toEqual([GenerationProvider.GenArt]);
     }
   });
 
-  it("keeps Sora and Marble models available through ArtCraft after hydration", () => {
+  it("keeps Sora and Marble models available through GenArt after hydration", () => {
     const images = buildImageModelsFromListing(IMAGE_MODELS, [
       { model: "gpt_image_1", image_refs_supported: true },
     ]);
@@ -96,9 +96,9 @@ describe("desktop catalog", () => {
       { model: "sora_2", duration_seconds_options: [4, 8, 12] },
     ]);
     expect(images.find((model) => model.tauriId === "gpt_image_1")?.getProviders())
-      .toEqual([GenerationProvider.Artcraft]);
+      .toEqual([GenerationProvider.GenArt]);
     expect(videos.find((model) => model.tauriId === "sora_2")?.getProviders())
-      .toEqual([GenerationProvider.Artcraft]);
+      .toEqual([GenerationProvider.GenArt]);
     expect(SPLAT_MODELS.map((model) => model.tauriId)).toEqual([
       "marble_0p1_mini", "marble_0p1_plus",
     ]);
@@ -107,7 +107,7 @@ describe("desktop catalog", () => {
       expect(model.getProviders()).not.toContain(GenerationProvider.WorldLabs);
     }
     for (const model of SPLAT_MODELS) {
-      expect(model.getProviders()).toEqual([GenerationProvider.Artcraft]);
+      expect(model.getProviders()).toEqual([GenerationProvider.GenArt]);
     }
   });
 });
@@ -136,7 +136,7 @@ describe("API video options", () => {
       batch_size_options: [1],
       batch_size_default: 1,
     }]);
-    expect(model.getProviders()).toEqual([GenerationProvider.Artcraft]);
+    expect(model.getProviders()).toEqual([GenerationProvider.GenArt]);
     expect(model).toMatchObject({
       startFrame: true, endFrame: true, textToVideoSupported: true,
       supportsReferenceMode: true, maxReferenceImages: 10,
@@ -236,13 +236,13 @@ it("uses the new model's default when a saved quality tier is unsupported", () =
   expect(model.resolveQuality(CommonQuality.Low)).toBe("low");
 });
 
-it("offers ArtCraft and direct Midjourney only for supported Midjourney models", () => {
+it("offers GenArt and direct Midjourney only for supported Midjourney models", () => {
   const models = buildImageModelsFromListing([], [
     { model: "midjourney_7" }, { model: "midjourney_7_niji" },
     { model: "midjourney_8" }, { model: "future_image" },
   ]);
   for (const model of models.slice(0, 3)) {
-    expect(model.getProviders()).toEqual([GenerationProvider.Artcraft, GenerationProvider.Midjourney]);
+    expect(model.getProviders()).toEqual([GenerationProvider.GenArt, GenerationProvider.Midjourney]);
   }
-  expect(models[3].getProviders()).toEqual([GenerationProvider.Artcraft]);
+  expect(models[3].getProviders()).toEqual([GenerationProvider.GenArt]);
 });

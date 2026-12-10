@@ -60,13 +60,13 @@ mod tests {
 
     #[test]
     fn only_through_all_extrudes_saved_before_format_52_take_the_side_from_direction() {
-        let mut old = design("solidcraft/51");
+        let mut old = design("gensolid/51");
         super::step(&mut old).unwrap();
         assert_eq!(marked(&old), [true, false, false, false, false]);
         assert_eq!(old["features"][0]["extent"]["distance"], json!("-44 mm"));
-        let mut new = design("solidcraft/52");
+        let mut new = design("gensolid/52");
         super::step(&mut new).unwrap();
-        assert_eq!(new, design("solidcraft/52"));
+        assert_eq!(new, design("gensolid/52"));
         let mut empty = json!({"name": "Untitled"});
         super::step(&mut empty).unwrap();
         assert_eq!(empty, json!({"name": "Untitled"}));

@@ -6,19 +6,19 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{LayerId, LayerKind};
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{LayerId, LayerKind};
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Paint layers "Row A" (bottom) to "Row D" (top) in the active texture set, "Row D" selected.
-fn harness() -> (Harness<'static, TextureCraftApp>, [LayerId; 4]) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> (Harness<'static, GenTextureApp>, [LayerId; 4]) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let rows = ["Row A", "Row B", "Row C", "Row D"]
         .map(|name| LayerId(execute(&mut session, "layer.add.paint", &json!({ "name": name })).unwrap()["layer"].as_u64().unwrap()));
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     (h, rows)
 }
@@ -27,13 +27,13 @@ fn harness() -> (Harness<'static, TextureCraftApp>, [LayerId; 4]) {
 const SCROLL_FRAMES: usize = 25;
 
 /// Scrolls the row `name` into view: six rows overflow the Layers panel
-fn show_row(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn show_row(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     harness.get_by_label(name).scroll_to_me();
     harness.run_steps(SCROLL_FRAMES);
 }
 
 /// Click the row `name` while `modifiers` are held (pressed before and released after the click).
-fn click(harness: &mut Harness<'_, TextureCraftApp>, name: &str, modifiers: Modifiers) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, name: &str, modifiers: Modifiers) {
     show_row(harness, name);
     let at: Pos2 = harness.get_by_label(name).rect().center();
 
@@ -48,7 +48,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, name: &str, modifiers: Modi
     harness.run_steps(2);
 }
 
-fn highlighted(h: &Harness<'_, TextureCraftApp>, name: &str) -> bool {
+fn highlighted(h: &Harness<'_, GenTextureApp>, name: &str) -> bool {
     // egui reports a selected list item as toggled on
     h.get_by_label(name).accesskit_node().toggled() == Some(Toggled::True)
 }
@@ -89,7 +89,7 @@ fn ctrl_click_adds_and_takes_out_a_row() {
 }
 
 /// Click the eye of the row `name` (it sits at the left of a top-level row, after the 7-point edge).
-fn click_eye(h: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn click_eye(h: &mut Harness<'_, GenTextureApp>, name: &str) {
     let row = h.get_by_label(name).rect();
     let eye = egui::pos2(row.left() + 7.0 + 8.0, row.center().y);
     h.drag_at(eye);
@@ -97,7 +97,7 @@ fn click_eye(h: &mut Harness<'_, TextureCraftApp>, name: &str) {
     h.run_steps(3);
 }
 
-fn visible(h: &Harness<'_, TextureCraftApp>, layer: LayerId) -> bool {
+fn visible(h: &Harness<'_, GenTextureApp>, layer: LayerId) -> bool {
     h.state().session.doc.project.layer(layer).unwrap().visible
 }
 
@@ -142,7 +142,7 @@ fn ctrl_a_over_the_layers_panel_selects_every_shown_row_but_not_the_layers_in_a_
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
     h.run_steps(3);
     let session = &h.state().session;
-    let every_row = texturecraft_engine::layer_selection::stack_rows(&session.doc.project, 0, true);
+    let every_row = gentexture_engine::layer_selection::stack_rows(&session.doc.project, 0, true);
     for layer in [c, d, folder] {
         assert!(session.is_layer_selected(layer), "layer {} is selected", layer.0);
     }
@@ -174,7 +174,7 @@ fn ctrl_a_leaves_text_fields_and_other_panels_alone() {
 }
 
 /// Right-click the row `name` and choose the menu item whose label starts with `item`.
-fn row_menu(harness: &mut Harness<'_, TextureCraftApp>, name: &str, item: &str) {
+fn row_menu(harness: &mut Harness<'_, GenTextureApp>, name: &str, item: &str) {
     show_row(harness, name);
 
     harness.get_by_label(name).click_secondary();

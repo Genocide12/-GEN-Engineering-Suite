@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4149"
+      "tangency-labs/gensolid#4149"
     ],
     "timeout_s": 600,
     "tolerance": {
@@ -149,7 +149,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4149"
+    "tangency-labs/gensolid#4149"
   ],
   "traced_ops": [
     "extrude",

@@ -4,7 +4,7 @@
 
 use solidcore_ops::prism;
 use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-use solidcraft_kernel_api::{BoolOp, PlanarFaceOn, PlaneDirection, RegionPlace, Regions};
+use gensolid_kernel_api::{BoolOp, PlanarFaceOn, PlaneDirection, RegionPlace, Regions};
 
 use super::Solidcore;
 use crate::{Body, Result};
@@ -46,7 +46,7 @@ impl Regions for Solidcore {
 #[cfg(test)]
 mod tests {
     use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-    use solidcraft_kernel_api::{BoolOp, PlaneDirection, RegionPlace, Regions};
+    use gensolid_kernel_api::{BoolOp, PlaneDirection, RegionPlace, Regions};
 
     use crate::backend::Solidcore;
 

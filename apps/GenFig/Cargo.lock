@@ -2988,7 +2988,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
-name = "figcraft"
+name = "genfig"
 version = "0.20.0"
 dependencies = [
  "arboard",
@@ -3006,11 +3006,11 @@ dependencies = [
  "eframe",
  "egui",
  "env_logger",
- "figcraft-collab-net",
- "figcraft-engine",
- "figcraft-format",
- "figcraft-text",
- "figcraft-ui-egui",
+ "genfig-collab-net",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-text",
+ "genfig-ui-egui",
  "fmv-macos-events",
  "image",
  "log",
@@ -3034,14 +3034,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-agent"
+name = "genfig-agent"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-engine",
- "figcraft-mcp",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-mcp",
  "getrandom 0.4.3",
  "log",
  "proptest",
@@ -3054,7 +3054,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-cli"
+name = "genfig-cli"
 version = "0.20.0"
 dependencies = [
  "clap",
@@ -3063,27 +3063,27 @@ dependencies = [
  "craft-automation",
  "craft-control",
  "craft-settings",
- "figcraft-collab-net",
- "figcraft-doc",
- "figcraft-engine",
- "figcraft-format",
- "figcraft-mcp",
- "figcraft-render",
- "figcraft-svg",
- "figcraft-text",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-mcp",
+ "genfig-render",
+ "genfig-svg",
+ "genfig-text",
  "serde_json",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "figcraft-collab"
+name = "genfig-collab"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-geom",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
  "flate2",
  "imbl",
  "postcard",
@@ -3094,13 +3094,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-collab-net"
+name = "genfig-collab-net"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
- "figcraft-collab",
- "figcraft-doc",
- "figcraft-engine",
+ "genfig-collab",
+ "genfig-doc",
+ "genfig-engine",
  "getrandom 0.4.3",
  "js-sys",
  "log",
@@ -3120,7 +3120,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-color"
+name = "genfig-color"
 version = "0.20.0"
 dependencies = [
  "kurbo",
@@ -3130,11 +3130,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-doc"
+name = "genfig-doc"
 version = "0.20.0"
 dependencies = [
- "figcraft-color",
- "figcraft-geom",
+ "genfig-color",
+ "genfig-geom",
  "imbl",
  "serde",
  "serde_json",
@@ -3143,7 +3143,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-engine"
+name = "genfig-engine"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
@@ -3155,19 +3155,19 @@ dependencies = [
  "craft-heif",
  "craft-raw",
  "deunicode",
- "figcraft-collab",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-format",
- "figcraft-geom",
- "figcraft-layout",
- "figcraft-pathops",
- "figcraft-pdf",
- "figcraft-plugin",
- "figcraft-render",
- "figcraft-svg",
- "figcraft-text",
- "figcraft-vectordrawable",
+ "genfig-collab",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-layout",
+ "genfig-pathops",
+ "genfig-pdf",
+ "genfig-plugin",
+ "genfig-render",
+ "genfig-svg",
+ "genfig-text",
+ "genfig-vectordrawable",
  "flate2",
  "image",
  "log",
@@ -3186,7 +3186,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-format"
+name = "genfig-format"
 version = "0.20.0"
 dependencies = [
  "craft-color",
@@ -3205,9 +3205,9 @@ dependencies = [
  "craft-sketch",
  "craft-video",
  "craft-zip",
- "figcraft-doc",
- "figcraft-layout",
- "figcraft-pathops",
+ "genfig-doc",
+ "genfig-layout",
+ "genfig-pathops",
  "flate2",
  "image",
  "ruzstd",
@@ -3219,7 +3219,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-geom"
+name = "genfig-geom"
 version = "0.20.0"
 dependencies = [
  "kurbo",
@@ -3227,25 +3227,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-layout"
+name = "genfig-layout"
 version = "0.20.0"
 dependencies = [
- "figcraft-doc",
- "figcraft-geom",
+ "genfig-doc",
+ "genfig-geom",
 ]
 
 [[package]]
-name = "figcraft-mcp"
+name = "genfig-mcp"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
  "craft-automation",
  "craft-control",
- "figcraft-collab-net",
- "figcraft-doc",
- "figcraft-engine",
- "figcraft-geom",
- "figcraft-render",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-geom",
+ "genfig-render",
  "image",
  "log",
  "proptest",
@@ -3253,25 +3253,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-pathops"
+name = "genfig-pathops"
 version = "0.20.0"
 dependencies = [
- "figcraft-doc",
- "figcraft-geom",
+ "genfig-doc",
+ "genfig-geom",
  "linesweeper",
 ]
 
 [[package]]
-name = "figcraft-pdf"
+name = "genfig-pdf"
 version = "0.20.0"
 dependencies = [
  "craft-pdf",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-geom",
- "figcraft-pathops",
- "figcraft-render",
- "figcraft-text",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
  "flate2",
  "krilla",
  "log",
@@ -3280,10 +3280,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-plugin"
+name = "genfig-plugin"
 version = "0.20.0"
 dependencies = [
- "figcraft-color",
+ "genfig-color",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3293,18 +3293,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-render"
+name = "genfig-render"
 version = "0.20.0"
 dependencies = [
  "craft-gif",
  "craft-image-codecs",
  "crc32fast",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-format",
- "figcraft-geom",
- "figcraft-pathops",
- "figcraft-text",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-text",
  "image",
  "log",
  "moxcms",
@@ -3314,19 +3314,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-server"
+name = "genfig-server"
 version = "0.20.0"
 dependencies = [
  "chrono",
  "crc32fast",
  "ctrlc",
  "env_logger",
- "figcraft-collab",
- "figcraft-collab-net",
- "figcraft-doc",
- "figcraft-engine",
- "figcraft-format",
- "figcraft-plugin",
+ "genfig-collab",
+ "genfig-collab-net",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-plugin",
  "log",
  "rustix 1.1.6",
  "serde",
@@ -3339,31 +3339,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-svg"
+name = "genfig-svg"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
  "craft-svg",
  "craft-xml",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-geom",
- "figcraft-pathops",
- "figcraft-render",
- "figcraft-text",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
  "flate2",
  "thiserror 2.0.21",
  "usvg",
 ]
 
 [[package]]
-name = "figcraft-text"
+name = "genfig-text"
 version = "0.20.0"
 dependencies = [
  "core-text",
  "craft-font-catalog",
- "figcraft-doc",
- "figcraft-geom",
+ "genfig-doc",
+ "genfig-geom",
  "flate2",
  "harfrust 0.13.3",
  "icu_segmenter",
@@ -3376,7 +3376,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-ui-egui"
+name = "genfig-ui-egui"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
@@ -3394,16 +3394,16 @@ dependencies = [
  "craft-window",
  "egui",
  "egui_extras",
- "figcraft-agent",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-engine",
- "figcraft-format",
- "figcraft-geom",
- "figcraft-layout",
- "figcraft-pathops",
- "figcraft-render",
- "figcraft-text",
+ "genfig-agent",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-geom",
+ "genfig-layout",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
  "image",
  "log",
  "serde",
@@ -3414,22 +3414,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "figcraft-vectordrawable"
+name = "genfig-vectordrawable"
 version = "0.20.0"
 dependencies = [
  "craft-vectordrawable",
- "figcraft-color",
- "figcraft-doc",
- "figcraft-geom",
- "figcraft-pathops",
- "figcraft-render",
- "figcraft-text",
+ "genfig-color",
+ "genfig-doc",
+ "genfig-geom",
+ "genfig-pathops",
+ "genfig-render",
+ "genfig-text",
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "figcraft-web"
+name = "genfig-web"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
@@ -3437,11 +3437,11 @@ dependencies = [
  "craft-web-host",
  "eframe",
  "egui",
- "figcraft-collab-net",
- "figcraft-engine",
- "figcraft-format",
- "figcraft-text",
- "figcraft-ui-egui",
+ "genfig-collab-net",
+ "genfig-engine",
+ "genfig-format",
+ "genfig-text",
+ "genfig-ui-egui",
  "js-sys",
  "log",
  "serde_json",
@@ -9218,7 +9218,7 @@ name = "xtask"
 version = "0.20.0"
 dependencies = [
  "base64 0.22.1",
- "figcraft-engine",
+ "genfig-engine",
  "serde_json",
 ]
 

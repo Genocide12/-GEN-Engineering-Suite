@@ -2,7 +2,7 @@
 //! through a boundary point, the size at which rails stay on their faces, where two bands
 //! on a face meet, and the size that leaves some of a face the blends take whole.
 //!
-//! Upstream: not in SMLib at the pinned commit. SolidCraft's fork (tangency-labs/smlib#79,
+//! Upstream: not in SMLib at the pinned commit. GenSolid's fork (tangency-labs/smlib#79,
 //! merged at 5e8c9c1) adds `sm_BallThrough`, `SmFilletSolver::BallThrough`,
 //! `LargestSizeOnItsFaces` and `BandsMeetAt` (`SmFilletSolver.cpp`, `SmFilletSolver.h`) and
 //! the executive's `NoteFitOfPolygonsTakenWhole` and the circle-top fit of
@@ -843,7 +843,7 @@ fn sizing_of(solver: &SolverObject) -> Result<Option<Sizing>> {
     }))
 }
 
-/// Not the fork's (SolidCraft #27668): the size at which `solver`'s rail on its face `face`
+/// Not the fork's (GenSolid #27668): the size at which `solver`'s rail on its face `face`
 /// passes through `q`, a point of that face's surface that may lie past an end of the
 /// filleted edge (a rail runs on past the edge's ends to the faces that end the blend):
 /// sized as [`largest_size_on_its_faces`] sizes a point of the face's boundary, without
@@ -1780,7 +1780,7 @@ pub fn circle_top_fit(
     Ok(out)
 }
 
-/// Not upstream (solidcraft#25137): the largest radius that keeps a length of the rail of
+/// Not upstream (gensolid#25137): the largest radius that keeps a length of the rail of
 /// `solver`, whose ends its corners cut back past each other by `overlap` at its radius, with
 /// the edge it blends. Each corner cuts the rail back by a length in proportion to the radius
 /// where every face about the corner is a plane and the ball is one radius (a figure of planes
@@ -1935,7 +1935,7 @@ pub fn corner_takes_per_radius(
     Ok(smos_max(0.0, u.dot(along)))
 }
 
-/// Not the fork's (tangency-labs/solidcraft#3462): the size past which `corner`, an End on its
+/// Not the fork's (tangency-labs/gensolid#3462): the size past which `corner`, an End on its
 /// end face G that the global merge was left to cut (its end rib deleted, no edges left), ends
 /// a rail short of its face. G runs on smoothly past its side edge's far end P into a face H
 /// that also bounds the rail's face F

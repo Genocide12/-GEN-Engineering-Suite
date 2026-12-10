@@ -1,6 +1,6 @@
 //! ICC v2.1 export policy; byte serialization is shared with craft-cms.
 use craft_cms_icc_v2::write_v2::{MatrixProfile, ToneCurve, matrix_profile};
-use texturecraft_texel::{ColorSpace, srgb_to_linear};
+use gentexture_texel::{ColorSpace, srgb_to_linear};
 const CURVE_POINTS: usize = 1024;
 
 fn description(space: ColorSpace) -> &'static str {

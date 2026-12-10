@@ -1,9 +1,9 @@
 //! Compare generated-palette and edited fixed-palette GIF exports on a 24 MP image.
-//! cargo run --release -p photocraft-engine --example bench_web_palette
+//! cargo run --release -p genphoto-engine --example bench_web_palette
 use std::time::Instant;
 
-use photocraft_engine::web_cmds::{WebSettings, optimize};
-use photocraft_geom::Rect;
+use genphoto_engine::web_cmds::{WebSettings, optimize};
+use genphoto_geom::Rect;
 use serde_json::json;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

@@ -4,29 +4,29 @@
 use egui::{ViewportCommand, ViewportEvent, ViewportId};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::Unsaved;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::Unsaved;
 
-fn harness(modified: bool) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(modified: bool) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.modified = modified;
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
 
 /// The window's close button, for one frame.
-fn request_close(h: &mut Harness<'_, TextureCraftApp>) {
+fn request_close(h: &mut Harness<'_, GenTextureApp>) {
     h.input_mut().viewports.entry(ViewportId::ROOT).or_default().events.push(ViewportEvent::Close);
     h.step();
     h.input_mut().viewports.entry(ViewportId::ROOT).or_default().events.clear();
 }
 
 /// The viewport commands of the last frame.
-fn sent(h: &Harness<'_, TextureCraftApp>, cmd: &ViewportCommand) -> bool {
+fn sent(h: &Harness<'_, GenTextureApp>, cmd: &ViewportCommand) -> bool {
     h.output().viewport_output.get(&ViewportId::ROOT).is_some_and(|v| v.commands.contains(cmd))
 }
 
@@ -82,8 +82,8 @@ fn closing_a_minimized_window_with_changes_brings_it_back_to_ask() {
 #[test]
 fn a_dropped_project_waits_on_the_dialog() {
     let mut h = harness(true);
-    let dropped = texturecraft_engine::Session::new_project("Dropped", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
-    texturecraft_ui_egui::web_files::load(h.state_mut(), "dropped.tcraft", dropped.to_project_bytes().unwrap());
+    let dropped = gentexture_engine::Session::new_project("Dropped", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+    gentexture_ui_egui::web_files::load(h.state_mut(), "dropped.tcraft", dropped.to_project_bytes().unwrap());
     h.run_steps(4);
     assert!(matches!(h.state().ui.windows.unsaved, Some(Unsaved::Load(ref name, _)) if name == "dropped.tcraft"), "the dialog is open");
     assert_ne!(h.state().session.doc.project.name, "Dropped", "the project stays until answered");
@@ -97,9 +97,9 @@ fn a_dropped_project_waits_on_the_dialog() {
 fn closing_the_project_with_changes_asks_first() {
     let mut h = harness(true);
     h.state_mut().session.doc.project.name = "Edited".into();
-    let name = |h: &Harness<'_, TextureCraftApp>| h.state().session.doc.project.name.clone();
+    let name = |h: &Harness<'_, GenTextureApp>| h.state().session.doc.project.name.clone();
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.close");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "file.close");
     h.run_steps(4);
     assert_eq!(h.state().ui.windows.unsaved, Some(Unsaved::Command("file.close".into())), "the dialog is open");
     assert_eq!(name(&h), "Edited", "the project stays until answered");

@@ -382,8 +382,8 @@ fn remap_occurrence_path(path: &mut Vec<u64>, placements: Option<&ClonePlacement
     Ok(())
 }
 
-pub(crate) fn remap_link(source: &mut solidcraft_sketch::LinkSource, ids: &BTreeMap<u64, u64>, bodies: &BTreeMap<String, String>, depth: usize) {
-    use solidcraft_sketch::LinkSource;
+pub(crate) fn remap_link(source: &mut gensolid_sketch::LinkSource, ids: &BTreeMap<u64, u64>, bodies: &BTreeMap<String, String>, depth: usize) {
+    use gensolid_sketch::LinkSource;
     if depth > 64 {
         return;
     }
@@ -583,7 +583,7 @@ impl crate::Feature {
                 // A 3D constraint held to a construction plane holds the copy's (#28953); one held
                 // to a face, the copy's face, by its body and its face's name together.
                 for constraint in &mut sketch.wire_constraints {
-                    if let Some(solidcraft_sketch::PlaneOf::Model(plane)) = constraint.kind.plane_mut() {
+                    if let Some(gensolid_sketch::PlaneOf::Model(plane)) = constraint.kind.plane_mut() {
                         remap_link(&mut plane.source, ids, bodies, 0);
                         if let Some(n) = plane.face_name.as_mut() {
                             *n = remap_topology(n, ids, bodies);
@@ -773,16 +773,16 @@ fn checked_plane(p: &PlaneRef, depth: usize) -> crate::Result<()> {
     }
     Ok(())
 }
-fn checked_link(source: &solidcraft_sketch::LinkSource, depth: usize) -> crate::Result<()> {
+fn checked_link(source: &gensolid_sketch::LinkSource, depth: usize) -> crate::Result<()> {
     if depth > 64 {
         return Err(crate::DocError::Invalid("copy link nesting exceeds 64".into()));
     }
     match source {
-        solidcraft_sketch::LinkSource::Intersection { a, b } => {
+        gensolid_sketch::LinkSource::Intersection { a, b } => {
             checked_link(a, depth + 1)?;
             checked_link(b, depth + 1)?;
         }
-        solidcraft_sketch::LinkSource::FaceOffset { from, .. } => checked_link(from, depth + 1)?,
+        gensolid_sketch::LinkSource::FaceOffset { from, .. } => checked_link(from, depth + 1)?,
         _ => {}
     }
     Ok(())

@@ -183,7 +183,7 @@ fn off_segment(k: &Kernel, c: &Curve, p: Point3) -> f64 {
     p.distance(a + d * t)
 }
 
-/// Sections whose knots differ (tangency-labs/solidcraft#13632): a square of four sides
+/// Sections whose knots differ (tangency-labs/gensolid#13632): a square of four sides
 /// against one whose top side is two lines, five curves. The skin rescales both sections'
 /// knots to [0, 1] and gives each the other's, so the trace runs through each section's
 /// knot map. Where the loops start and how they are parametrised are the planar faces' and
@@ -360,7 +360,7 @@ fn a_holed_square_s_inner_walls_are_the_hole_s_sides() {
     assert_eq!(seen, (0..8).collect::<Vec<_>>());
 }
 
-/// Open profiles (tangency-labs/solidcraft#13632): each is lofted as one composite, which
+/// Open profiles (tangency-labs/gensolid#13632): each is lofted as one composite, which
 /// the builder chains end to end, here taking the second section's curves out of order and
 /// one reversed. The builder says which curve each segment is, so each wall holds one curve
 /// of each section: the ones whose segments share its span. Each wall is checked by closed

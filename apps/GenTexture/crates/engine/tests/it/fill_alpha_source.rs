@@ -1,11 +1,11 @@
 //! A library alpha as a fill channel's source through `layer.fill.set {alpha}`: its picture becomes one image resource the channel reads
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, Source};
-use texturecraft_engine::fill_alpha::{library_alpha_of, resource_name};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::paint::alphas;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, LayerId, LayerKind, Source};
+use gentexture_engine::fill_alpha::{library_alpha_of, resource_name};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::paint::alphas;
+use gentexture_engine::{Session, execute};
 
 fn fill() -> (Session, LayerId) {
     let mut session = Session::new_project("t", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
@@ -72,7 +72,7 @@ fn an_unknown_alpha_changes_nothing() {
 fn an_import_and_a_legacy_resource_keep_their_own_pixels_when_picking_an_alpha() {
     let alpha = alphas::find("round_soft").unwrap();
     let reserved = resource_name(alpha);
-    let image_bytes = texturecraft_engine::formats::mcmat::mesh_map_png(2, 1, &[0.25; 4]).unwrap();
+    let image_bytes = gentexture_engine::formats::mcmat::mesh_map_png(2, 1, &[0.25; 4]).unwrap();
 
     for legacy in [true, false] {
         let (mut session, layer) = fill();

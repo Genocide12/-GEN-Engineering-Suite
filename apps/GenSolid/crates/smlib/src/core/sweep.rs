@@ -57,7 +57,7 @@ use crate::sweeps::{Affine, Curve as Profile, DraftCorner, Ends, MAX_CURVES, MAX
 use crate::sweeps::{CURVE_MAX_DEGREE, CURVE_MAX_POINTS};
 use crate::{Error, Result};
 
-/// The capi's statuses as SolidCraft errors: an operation's own result.
+/// The capi's statuses as GenSolid errors: an operation's own result.
 type Out<T> = std::result::Result<T, Error>;
 
 /// A coordinate no larger than this (mm, 1000 km), so that SMLib's tolerances stay meaningful.
@@ -738,7 +738,7 @@ pub(crate) fn sweep_placed(profile: &[Profile], path: &[Profile], frame: SweepFr
 /// `smlib_loft`: a skin through `sections` (`SmApiCreateSkinPrimitive`), `degree` across them.
 /// Two sections of lines whose sides are all flat are built as planar faces instead
 /// ([`planar_loft`]): the skin would make each side a B-spline surface, which nothing downstream
-/// takes for the plane it is (solidcraft#13331).
+/// takes for the plane it is (gensolid#13331).
 pub(crate) fn loft(sections: &[Vec<Profile>], degree: u32, cap: bool) -> Result<Body> {
     if sections.len() < 2 || sections.len() > MAX_CURVES || !(1..=3).contains(&degree) {
         return Err(Error::Argument);

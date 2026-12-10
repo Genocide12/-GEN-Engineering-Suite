@@ -1,9 +1,9 @@
 //! A large corner radius beside a small one is drawn whole while the two fit along their side
 //! (#3144): a 253 × 37.16 pill with radii 32, 32, 32, 4 keeps its top-left 32, past half its height.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeId, NodeKind};
-use figcraft_geom::{Affine, Point, kurbo};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, NodeId, NodeKind};
+use genfig_geom::{Affine, Point, kurbo};
 
 use crate::draw::{clip_covers, in_box, ring};
 use crate::{Options, Pixmap, View, render_view_single};
@@ -64,8 +64,8 @@ fn zoomed_out_large_opposite_cuts_keep_their_ink() {
     // Notches 80 → 50 each: half the box is left. Concave 80 → the diagonal's half each.
     let half_diagonal = 100.0 * std::f64::consts::SQRT_2 / 2.0;
     for (style, share) in [
-        (figcraft_geom::CornerStyle::Notch, 0.5),
-        (figcraft_geom::CornerStyle::Concave, 1.0 - FRAC_PI_4 * 2.0 * half_diagonal * half_diagonal / 10_000.0),
+        (genfig_geom::CornerStyle::Notch, 0.5),
+        (genfig_geom::CornerStyle::Concave, 1.0 - FRAC_PI_4 * 2.0 * half_diagonal * half_diagonal / 10_000.0),
     ] {
         let mut d = Document::new("cuts");
         let page = d.first_page().unwrap();
@@ -121,7 +121,7 @@ fn an_inside_stroke_keeps_its_width_round_a_corner_that_fills_its_side() {
     let n = d.get_mut(r).unwrap();
     n.corners.radii = [40.0, 0.0, 0.0, 0.0];
     n.strokes = vec![Paint::solid(Color::BLACK)];
-    (n.stroke.weight, n.stroke.align) = (10.0, figcraft_doc::StrokeAlign::Inside);
+    (n.stroke.weight, n.stroke.align) = (10.0, genfig_doc::StrokeAlign::Inside);
     let v = View { origin: (-10.0, -10.0), scale: 4.0, width: 480, height: 240 };
     let p = render_view_single(&d, page, &v, &Options { background: Some(Color::WHITE), ..Default::default() }).unwrap();
     let dark = |x: f64, y: f64| {
@@ -144,7 +144,7 @@ fn a_stroke_follows_the_full_corner() {
     n.fills.clear();
     n.strokes = vec![Paint::solid(Color::from_hex("FF9993").unwrap())];
     n.stroke.weight = 1.0;
-    n.stroke.align = figcraft_doc::StrokeAlign::Inside;
+    n.stroke.align = genfig_doc::StrokeAlign::Inside;
     let v = View { origin: (0.0, 0.0), scale: 4.0, width: 1012, height: 149 };
     let p = render_view_single(&d, page, &v, &Options { background: Some(Color::WHITE), ..Default::default() }).unwrap();
     let top = first_filled(&p, 0).unwrap();

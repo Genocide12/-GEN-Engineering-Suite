@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 
 fn id(v: &Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -25,7 +25,7 @@ fn copy_icon_then_select_frame(s: &mut Session, size: f64) -> NodeId {
     b
 }
 
-fn pasted_box(s: &mut Session) -> figcraft_geom::Rect {
+fn pasted_box(s: &mut Session) -> genfig_geom::Rect {
     let r = s.execute("edit.paste", &json!({})).unwrap();
     s.doc().unwrap().world_bounds(id_of(&r["ids"][0]).unwrap()).unwrap()
 }

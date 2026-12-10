@@ -35,37 +35,37 @@ craft-vectorcraft-format = { version = "0.1.0", git = "https://github.com/storyt
 craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", features = ["ui"] }
 craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24" }
 # internal
-effectcraft-time = { path = "crates/time" }
-effectcraft-geom = { path = "crates/geom" }
-effectcraft-color = { path = "crates/color" }
-effectcraft-raster = { path = "crates/raster" }
-effectcraft-path = { path = "crates/path" }
-effectcraft-keyframe = { path = "crates/keyframe" }
-effectcraft-project = { path = "crates/project" }
-effectcraft-text = { path = "crates/text" }
-effectcraft-effects = { path = "crates/effects" }
-effectcraft-track = { path = "crates/track" }
-effectcraft-segment = { path = "crates/segment" }
-effectcraft-sam2 = { path = "crates/sam2" }
-effectcraft-model = { path = "crates/model" }
-effectcraft-render = { path = "crates/render" }
-effectcraft-gpu = { path = "crates/gpu" }
-effectcraft-media = { path = "crates/media" }
-effectcraft-export = { path = "crates/export" }
-effectcraft-expr = { path = "crates/expr" }
-effectcraft-lottie = { path = "crates/lottie" }
-effectcraft-interchange = { path = "crates/interchange" }
-effectcraft-pdf = { path = "crates/pdf" }
-effectcraft-psd = { path = "crates/psd" }
-effectcraft-aep = { path = "crates/aep" }
-effectcraft-svg = { path = "crates/svg" }
-effectcraft-engine = { path = "crates/engine" }
-effectcraft-host = { path = "crates/host" }
-effectcraft-ui-egui = { path = "crates/ui-egui" }
-effectcraft-automation = { path = "crates/automation" }
-effectcraft-script = { path = "crates/script" }
-effectcraft-plugin = { path = "crates/plugin" }
-effectcraft-helper-host = { path = "crates/helper-host" }
+geneffect-time = { path = "crates/time" }
+geneffect-geom = { path = "crates/geom" }
+geneffect-color = { path = "crates/color" }
+geneffect-raster = { path = "crates/raster" }
+geneffect-path = { path = "crates/path" }
+geneffect-keyframe = { path = "crates/keyframe" }
+geneffect-project = { path = "crates/project" }
+geneffect-text = { path = "crates/text" }
+geneffect-effects = { path = "crates/effects" }
+geneffect-track = { path = "crates/track" }
+geneffect-segment = { path = "crates/segment" }
+geneffect-sam2 = { path = "crates/sam2" }
+geneffect-model = { path = "crates/model" }
+geneffect-render = { path = "crates/render" }
+geneffect-gpu = { path = "crates/gpu" }
+geneffect-media = { path = "crates/media" }
+geneffect-export = { path = "crates/export" }
+geneffect-expr = { path = "crates/expr" }
+geneffect-lottie = { path = "crates/lottie" }
+geneffect-interchange = { path = "crates/interchange" }
+geneffect-pdf = { path = "crates/pdf" }
+geneffect-psd = { path = "crates/psd" }
+geneffect-aep = { path = "crates/aep" }
+geneffect-svg = { path = "crates/svg" }
+geneffect-engine = { path = "crates/engine" }
+geneffect-host = { path = "crates/host" }
+geneffect-ui-egui = { path = "crates/ui-egui" }
+geneffect-automation = { path = "crates/automation" }
+geneffect-script = { path = "crates/script" }
+geneffect-plugin = { path = "crates/plugin" }
+geneffect-helper-host = { path = "crates/helper-host" }
 
 # foundation
 thiserror = "2"
@@ -99,7 +99,7 @@ same-file = "1.0"
 tempfile = "3.27"
 
 # codecs + containers shared by the Craft apps (crates/media, crates/export); keep all in sync, with
-# filmcraft-media's craft-libs rev: their types cross between the two.
+# genfilm-media's craft-libs rev: their types cross between the two.
 craft-media = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", default-features = false, features = ["isobmff", "matroska"] }
 craft-media-source = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
 craft-frame = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
@@ -107,21 +107,21 @@ craft-color = { version = "0.1.0", git = "https://github.com/storytold/craft-lib
 craft-time = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
 craft-audio = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", default-features = false, features = ["aac-decode", "aac-encode", "alac-decode", "opus-decode", "opus-encode", "ac3-decode", "mp3-decode", "mpa-decode"] }
 craft-video = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", features = ["h264-decode", "h264-encode", "prores", "hevc-encode", "vp9-encode", "av1", "threads"] }
-# FilmCraft builds these too, at its rev: one build each (33be3562..8fa4db64 changed only their docs and tests).
+# GenFilm builds these too, at its rev: one build each (33be3562..8fa4db64 changed only their docs and tests).
 craft-dpx = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
 craft-psd = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
 
-# footage decoding: FilmCraft's pure-Rust crates, pinned to a revision (plan/adr/0001).
+# footage decoding: GenFilm's pure-Rust crates, pinned to a revision (plan/adr/0001).
 # Only `crates/media`, `crates/export` and `crates/interchange` may depend on these.
-filmcraft-codecs = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-media = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-frame = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-color = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-time = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-codecs = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-media = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-frame = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-color = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-time = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
 # timeline interchange (EDL, FCP7 XML, FCPXML, OTIO) for Premiere Pro interop (crates/interchange only)
-filmcraft-interchange = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-project = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-geom = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-interchange = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-project = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+genfilm-geom = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
 
 # gpu (the same wgpu eframe / egui-wgpu use)
 wgpu = { version = "30.0.1", features = ["fragile-send-sync-non-atomic-wasm"] }
@@ -138,7 +138,7 @@ craft-host = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a
 craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
 craft-theme = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
 craft-window = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
+# Agents in the open window through the GenArt Launcher's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
 craft-automation = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
@@ -154,13 +154,13 @@ cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e
 # The operating system's interface language (MIT/Apache-2.0, no dependencies on desktop).
 sys-locale = "0.3"
 
-# Local co-development against a FilmCraft checkout next to this repo: uncomment.
+# Local co-development against a GenFilm checkout next to this repo: uncomment.
 # [patch."https://github.com/storytold/filmcraft"]
-# filmcraft-codecs = { path = "../filmcraft/crates/codecs" }
-# filmcraft-media = { path = "../filmcraft/crates/media" }
-# filmcraft-frame = { path = "../filmcraft/crates/frame" }
-# filmcraft-color = { path = "../filmcraft/crates/color" }
-# filmcraft-time = { path = "../filmcraft/crates/time" }
+# genfilm-codecs = { path = "../genfilm/crates/codecs" }
+# genfilm-media = { path = "../genfilm/crates/media" }
+# genfilm-frame = { path = "../genfilm/crates/frame" }
+# genfilm-color = { path = "../genfilm/crates/color" }
+# genfilm-time = { path = "../genfilm/crates/time" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -187,10 +187,10 @@ debug = "line-tables-only"
 # variables, parameters and column breakpoints work. Use `--profile dev-full` when debugging;
 # everything else stays on the fast default. See CONTRIBUTING.md, "Setup".
 # Keep recursion-guarded expression/script crates at opt-level = 1 to prevent stack overflow.
-[profile.dev.package.effectcraft-expr]
+[profile.dev.package.geneffect-expr]
 opt-level = 1
 
-[profile.dev.package.effectcraft-script]
+[profile.dev.package.geneffect-script]
 opt-level = 1
 
 [profile.dev-full]
@@ -198,28 +198,28 @@ inherits = "dev"
 debug = true
 
 # Pixel hot loops: keep debug builds interactive.
-[profile.dev.package.effectcraft-raster]
+[profile.dev.package.geneffect-raster]
 opt-level = 3
 
-[profile.dev.package.effectcraft-render]
+[profile.dev.package.geneffect-render]
 opt-level = 3
 
-[profile.dev.package.effectcraft-gpu]
+[profile.dev.package.geneffect-gpu]
 opt-level = 3
 
-[profile.dev.package.effectcraft-effects]
+[profile.dev.package.geneffect-effects]
 opt-level = 3
 
-[profile.dev.package.effectcraft-track]
+[profile.dev.package.geneffect-track]
 opt-level = 3
 
-[profile.dev.package.effectcraft-path]
+[profile.dev.package.geneffect-path]
 opt-level = 3
 
-[profile.dev.package.effectcraft-media]
+[profile.dev.package.geneffect-media]
 opt-level = 3
 
-[profile.dev.package.effectcraft-export]
+[profile.dev.package.geneffect-export]
 opt-level = 3
 
 # craft-libs codec hot loops.
@@ -232,20 +232,20 @@ opt-level = 3
 [profile.dev.package.craft-media]
 opt-level = 3
 
-# FilmCraft codec hot loops (same settings as FilmCraft's own workspace).
-[profile.dev.package.filmcraft-h264]
+# GenFilm codec hot loops (same settings as GenFilm's own workspace).
+[profile.dev.package.genfilm-h264]
 opt-level = 3
 
-[profile.dev.package.filmcraft-hevc]
+[profile.dev.package.genfilm-hevc]
 opt-level = 3
 
-[profile.dev.package.filmcraft-vp9]
+[profile.dev.package.genfilm-vp9]
 opt-level = 3
 
-[profile.dev.package.filmcraft-dnx]
+[profile.dev.package.genfilm-dnx]
 opt-level = 3
 
-[profile.dev.package.filmcraft-av1]
+[profile.dev.package.genfilm-av1]
 opt-level = 3
 
 [profile.release]

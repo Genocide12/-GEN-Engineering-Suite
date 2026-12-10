@@ -4,7 +4,7 @@
 use crate::effects;
 use crate::kurbo::{Affine, CubicBez, Line, ParamCurve, ParamCurveDeriv, PathEl, PathSeg, Point, QuadBez, Vec2};
 use craft_geom::BezPath;
-use vectorcraft_doc::StrokeLayer;
+use genvector_doc::StrokeLayer;
 
 /// Vello flattens the two sides of a filled stroke independently at 0.25 device pixels.
 /// For strokes narrower than four times the raster tolerance, fit and preflatten the
@@ -156,7 +156,7 @@ fn thin_band(lines: &BezPath, corners: &[Vec<Point>], st: &StrokeLayer, width: f
 /// points of a round join or cap. A sharp turn takes the stroke's join at one of this subpath's
 /// `corners` (sorted by [`point_order`]) and a round join elsewhere.
 fn band_sub(out: &mut BezPath, pts: &[Point], corners: &[Point], closed: bool, st: &StrokeLayer, h: f64, step: f64) {
-    use vectorcraft_doc::{LineCap, LineJoin};
+    use genvector_doc::{LineCap, LineJoin};
     let n = pts.len();
     let chords = if closed { n } else { n - 1 };
     // The direction of line `i` (from point `i` to the next) as a unit vector, and its normal.

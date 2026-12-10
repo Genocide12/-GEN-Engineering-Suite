@@ -19,7 +19,7 @@ pub mod web;
 use std::sync::Arc;
 
 use craft_geom::Rect;
-use vectorcraft_doc::{Document, Node, NodeKind, SymbolBoxes};
+use genvector_doc::{Document, Node, NodeKind, SymbolBoxes};
 
 use crate::{AntiAlias, RenderOptions, Rendered, Renderer, fx};
 
@@ -195,7 +195,7 @@ pub fn on_white(p: &[u8; 4]) -> [u8; 3] {
 /// extended (`VP8X`) and holds the sRGB profile in an `ICCP` chunk.
 pub(crate) fn webp(img: &Rendered, lossy_quality: Option<u8>, embed_icc: bool) -> Result<Vec<u8>, String> {
     let icc = if embed_icc {
-        Some(vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::SRGB).map_err(|e| format!("WebP colour profile: {e}"))?.to_vec())
+        Some(genvector_color::cms::icc_bytes(genvector_color::cms::SRGB).map_err(|e| format!("WebP colour profile: {e}"))?.to_vec())
     } else {
         None
     };
@@ -256,7 +256,7 @@ pub fn art_bounds(doc: &Document) -> Option<Rect> {
 
 /// The first artboard (else the art, [`art_bounds`]) rendered with a transparent background, its
 /// longer side `max_side` pixels: the picture of a native file's embedded preview, and of the
-/// thumbnail `vectorcraft-cli thumbnail` writes for file managers. `None` when the document has
+/// thumbnail `genvector-cli thumbnail` writes for file managers. `None` when the document has
 /// no artboard and no art, or the region can't be rendered at that size ([`crate::raster_size`]).
 pub fn first_artboard(doc: &Document, max_side: u32) -> Option<Rendered> {
     let r = doc.artboards.first().map(|a| a.rect).or_else(|| art_bounds(doc))?;

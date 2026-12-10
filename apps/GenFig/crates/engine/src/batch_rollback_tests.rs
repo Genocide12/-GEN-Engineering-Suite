@@ -62,9 +62,9 @@ fn failed_group_reopens_documents_closed_inside_it() {
 /// A closed tab reopened inside a group that then fails is closed again and can still be reopened.
 #[test]
 fn failed_group_keeps_the_closed_tab_it_reopened() {
-    let dir = std::env::temp_dir().join(format!("figcraft-batch-reopen-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-batch-reopen-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("closed.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("closed.genfig").to_string_lossy().into_owned();
     let mut s = Session::new();
     s.execute("file.new", &json!({"name": "Closed"})).unwrap();
     s.execute("file.save", &json!({"path": path})).unwrap();

@@ -6,8 +6,8 @@
 //! lands beside the row it is dropped above (`board.mindMapMove`).
 
 use egui::{Event, Id, Key, Modifiers, Rect, Sense, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::board::{OutlineRow, OutlineStep, mind_outline, outline_drop, outline_step, owner_of_text, pasted_topics, text_of};
+use genfig_doc::{Document, NodeId};
+use genfig_engine::board::{OutlineRow, OutlineStep, mind_outline, outline_drop, outline_step, owner_of_text, pasted_topics, text_of};
 use serde_json::json;
 
 use crate::FigApp;

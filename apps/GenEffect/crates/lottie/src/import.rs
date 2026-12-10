@@ -1,18 +1,18 @@
-//! Lottie document → EffectCraft compositions (the inverse of [`crate::export`]).
+//! Lottie document → GenEffect compositions (the inverse of [`crate::export`]).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use craft_lottie::model::{Asset, Effect, Layer as LottieLayer, LayerContent, Mask, Transform};
 use craft_lottie::{Animated, Animation, Json};
-use effectcraft_color::Label;
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{
+use geneffect_color::Label;
+use geneffect_keyframe::{ShapePath, Value};
+use geneffect_project::build::{self, Ids};
+use geneffect_project::{
     AlphaMode, AutoOrient, Comp, Footage, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerId, LayerSource, Marker, MatteKind, Node, ParamUi, Project,
     PropGroup, Property, Solid, TrackMatte,
 };
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_time::{FrameRate, Tick};
 
 use crate::anim::{self, Im, import_animated, import_prop};
 use crate::export::{fx_by_id, fx_by_type, fx_params, mask_mode_from};
@@ -337,8 +337,8 @@ fn effects(im: &mut Im, ids: &mut Ids, list: &[Effect], g: &mut PropGroup, size:
             im.warn(format!("effect `{nm}` (type {ty}) is not supported (skipped)"));
             continue;
         };
-        let Some(spec) = effectcraft_effects::find(map.id) else { continue };
-        let mut fg = effectcraft_effects::instantiate(spec, ids, nm, size);
+        let Some(spec) = geneffect_effects::find(map.id) else { continue };
+        let mut fg = geneffect_effects::instantiate(spec, ids, nm, size);
         if e.enabled == Some(0) {
             fg.enabled = false;
         }
@@ -438,7 +438,7 @@ fn build_layers(cx: &mut Ctx, project: &mut Project, comp: &mut Comp, layers: &[
         let sr = j.stretch.unwrap_or(1.0);
         l.stretch = if sr.is_finite() && sr.abs() >= 0.01 {
             // Past ±9900 % too (#3247): the largest stretch a layer supports, sign kept.
-            let pct = effectcraft_project::limits::stretch(sr * 100.0);
+            let pct = geneffect_project::limits::stretch(sr * 100.0);
             if pct.to_bits() != (sr * 100.0).to_bits() {
                 cx.im.warn(format!("{name}: a time stretch of {} % is not supported ({pct} % used)", sr * 100.0));
             }

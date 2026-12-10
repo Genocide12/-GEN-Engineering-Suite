@@ -1,4 +1,4 @@
-//! `.vectorcraft` v3: compression, pruning unused images, keys from newer versions, colour
+//! `.genvector` v3: compression, pruning unused images, keys from newer versions, colour
 //! profiles as a document field, saving for older versions and the embedded preview.
 
 use std::io::Write as _;
@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use craft_geom::Affine;
 use serde_json::{Value, json};
-use vectorcraft_doc::{ColorProfiles, Composer, Document, ImageBlob, ImageObject, Node, NodeKind, OpacityMask, Symbol};
-use vectorcraft_format::{FormatError, SaveOptions, VERSION, is_compressed, load, preview, save, save_with, sniff};
-use vectorcraft_testkit::fixtures;
-use vectorcraft_testkit::invariants::{check_native_roundtrip, doc_json, json_approx_eq};
+use genvector_doc::{ColorProfiles, Composer, Document, ImageBlob, ImageObject, Node, NodeKind, OpacityMask, Symbol};
+use genvector_format::{FormatError, SaveOptions, VERSION, is_compressed, load, preview, save, save_with, sniff};
+use genvector_testkit::fixtures;
+use genvector_testkit::invariants::{check_native_roundtrip, doc_json, json_approx_eq};
 
 fn rich_doc() -> Document {
     (*fixtures::rich_session().doc().unwrap().doc).clone()
@@ -75,7 +75,7 @@ fn area_type_vertical_alignment_round_trips() {
         d.walk(|n| {
             // The fixture's centred area type, by its text (the fixture has other area type).
             if let NodeKind::Text(t) = &n.kind
-                && matches!(t.kind, vectorcraft_doc::TextKind::Area { .. })
+                && matches!(t.kind, genvector_doc::TextKind::Area { .. })
                 && t.runs.iter().map(|r| r.text.as_str()).collect::<String>() == "Centred area type"
             {
                 found = Some(t.area.vertical_align);
@@ -83,7 +83,7 @@ fn area_type_vertical_alignment_round_trips() {
         });
         found.unwrap()
     };
-    assert_eq!(area(&back), vectorcraft_doc::VerticalAlign::Center);
+    assert_eq!(area(&back), genvector_doc::VerticalAlign::Center);
     // Files from before the option open top-aligned.
     // (Every area type the fixture has writes its options, so the key goes from all of them.)
     fn strip(v: &mut Value) {
@@ -100,7 +100,7 @@ fn area_type_vertical_alignment_round_trips() {
     strip(&mut v);
     let old = serde_json::to_string(&v).unwrap();
     assert!(!old.contains("verticalAlign"));
-    assert_eq!(area(&load(old.as_bytes()).unwrap()), vectorcraft_doc::VerticalAlign::Top);
+    assert_eq!(area(&load(old.as_bytes()).unwrap()), genvector_doc::VerticalAlign::Top);
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn compressed_files_load() {
     assert!(!flate2_unpack(&packed).contains(&b'\n'));
     // A legacy (v2, pre-rename) file compressed by hand opens too.
     let text = String::from_utf8(plain.clone()).unwrap();
-    let legacy = text.replacen(&format!("\"format\":\"vectorcraft\",\"version\":{VERSION}"), "\"format\":\"drawcraft\",\"version\":2", 1);
+    let legacy = text.replacen(&format!("\"format\":\"genvector\",\"version\":{VERSION}"), "\"format\":\"drawcraft\",\"version\":2", 1);
     assert_ne!(legacy, text);
     let legacy = gzip(legacy.as_bytes());
     assert!(sniff(&legacy));
@@ -231,7 +231,7 @@ fn text_composer_round_trips() {
 /// `singleLine` keeps its spelling, so a document that never picks a Standard composer is unchanged.
 #[test]
 fn all_four_composers_round_trip() {
-    use vectorcraft_doc::{TextKind, TextObject};
+    use genvector_doc::{TextKind, TextObject};
     let one = |c: Composer| {
         let mut d = Document::new(200.0, 200.0);
         let mut t = TextObject::point(craft_geom::Point::ZERO, "ક\u{ACD}ક", Default::default());
@@ -306,7 +306,7 @@ fn saves_down_to_older_versions() {
         assert_eq!(text.contains("\"p\":["), version == 2);
     }
     let v3 = json_of(&save(&d, false));
-    assert_eq!((v3["format"].as_str(), v3["version"].as_u64()), (Some("vectorcraft"), Some(VERSION as u64)));
+    assert_eq!((v3["format"].as_str(), v3["version"].as_u64()), (Some("genvector"), Some(VERSION as u64)));
     assert_eq!(v3["document"]["color_profiles"], json!({"cmyk": "Coated"}));
     assert!(v3["document"]["unknown"].get("colorProfiles").is_none());
     // Out of range, and compression older apps can't read.
@@ -320,7 +320,7 @@ fn saves_down_to_older_versions() {
 #[test]
 fn older_versions_get_a_live_star_as_its_path() {
     let mut d = Document::new(100.0, 100.0);
-    let star = vectorcraft_doc::LiveShape::Star {
+    let star = genvector_doc::LiveShape::Star {
         r1: 40.0,
         r2: 20.0,
         points: 5,
@@ -374,7 +374,7 @@ fn pretty_files_are_indented_like_serde_json() {
     let d = rich_doc();
     let bytes = save(&d, true);
     let text = String::from_utf8(bytes.clone()).unwrap();
-    assert!(text.starts_with("{\n  \"format\": \"vectorcraft\",\n  \"version\": "));
+    assert!(text.starts_with("{\n  \"format\": \"genvector\",\n  \"version\": "));
     assert!(text.contains("\n  \"document\": {\n    \""));
     assert!(text.ends_with("\n}"));
     // The same JSON as the compact file.
@@ -385,7 +385,7 @@ fn pretty_files_are_indented_like_serde_json() {
 /// did, and a file without it (an older version's) opens with canvas guides.
 #[test]
 fn artboard_guides_round_trip_and_canvas_guides_save_as_before() {
-    use vectorcraft_doc::Guide;
+    use genvector_doc::Guide;
     let mut d = Document::new(100.0, 100.0);
     let id = d.artboards[0].id;
     d.add_ruler_guide(&Guide::new(true, 10.0));

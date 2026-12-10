@@ -1,7 +1,7 @@
 use super::{ANY, Hemisphere, Query, Ray, RayScene, TraceMesh};
 use crate::BakeError;
 use rayon::prelude::*;
-use texturecraft_geom::Hit;
+use gentexture_geom::Hit;
 
 pub(super) struct CpuScene<'a>(pub(super) Vec<TraceMesh<'a>>);
 

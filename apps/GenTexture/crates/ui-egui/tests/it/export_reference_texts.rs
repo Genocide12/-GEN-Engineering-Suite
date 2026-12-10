@@ -1,9 +1,9 @@
-//! Export textures window (texturecraft #789): the reference's size, and the tooltips of the bottom
+//! Export textures window (gentexture #789): the reference's size, and the tooltips of the bottom
 //! bar's buttons and of the settings' checkboxes.
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The reference window's content size in points
 const REFERENCE_WINDOW_WIDTH_POINTS: f32 = 1100.0;
@@ -16,12 +16,12 @@ const SIZE_TOLERANCE_POINTS: f32 = 40.0;
 const RAIL_WIDTH_POINTS: f32 = 38.0;
 
 /// The Export textures window open on SETTINGS in a screen of `screen_size`
-fn harness(screen_size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(screen_size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(screen_size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().ui.windows.export = true;
@@ -30,7 +30,7 @@ fn harness(screen_size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
 }
 
 /// The rectangle of the window's button named `label`; the rail has an Export icon of its own
-fn window_button_rect(h: &Harness<'_, TextureCraftApp>, label: &str, screen_width: f32) -> egui::Rect {
+fn window_button_rect(h: &Harness<'_, GenTextureApp>, label: &str, screen_width: f32) -> egui::Rect {
     h.get_all_by_role(egui::Role::Button)
         .filter(|button| button.rect().max.x < screen_width - RAIL_WIDTH_POINTS && button.accesskit_node().label().as_deref() == Some(label))
         .map(|button| button.rect())
@@ -39,7 +39,7 @@ fn window_button_rect(h: &Harness<'_, TextureCraftApp>, label: &str, screen_widt
 }
 
 /// Hover the window's button `label` and check that its tooltip says `tooltip`
-fn tooltip_is(h: &mut Harness<'_, TextureCraftApp>, label: &str, tooltip: &str) {
+fn tooltip_is(h: &mut Harness<'_, GenTextureApp>, label: &str, tooltip: &str) {
     let screen_width = h.ctx.content_rect().width();
     h.hover_at(window_button_rect(h, label, screen_width).center());
     h.run_steps(30);
@@ -84,7 +84,7 @@ fn the_buttons_carry_tooltips_saying_what_they_do() {
 }
 
 /// Hover the checkbox `label` and check that its tooltip says `tooltip`
-fn checkbox_tooltip_is(h: &mut Harness<'_, TextureCraftApp>, label: &str, tooltip: &str) {
+fn checkbox_tooltip_is(h: &mut Harness<'_, GenTextureApp>, label: &str, tooltip: &str) {
     let center = h.get_by_role_and_label(egui::Role::CheckBox, label).rect().center();
     h.hover_at(center);
     h.run_steps(30);
@@ -113,7 +113,7 @@ fn the_bottom_bar_buttons_share_one_width() {
 }
 
 /// The Size list of the Global settings page
-fn size_list<'a>(h: &'a Harness<'_, TextureCraftApp>) -> egui_kittest::Node<'a> {
+fn size_list<'a>(h: &'a Harness<'_, GenTextureApp>) -> egui_kittest::Node<'a> {
     h.get_all_by_role(egui::Role::ComboBox)
         .find(|list| list.accesskit_node().value().as_deref() == Some("Based on each Texture Set's size"))
         .expect("the Size list")

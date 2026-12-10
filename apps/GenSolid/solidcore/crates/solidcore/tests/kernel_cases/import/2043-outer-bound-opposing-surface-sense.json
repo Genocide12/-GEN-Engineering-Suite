@@ -11,8 +11,8 @@
     "method": "box 30x20x10: V = 6000; A = 2200; 6 faces, 12 edges, 8 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1974",
-      "tangency-labs/solidcraft#2043"
+      "tangency-labs/gensolid#1974",
+      "tangency-labs/gensolid#2043"
     ],
     "vertices": 8,
     "volume_mm3": 6000.0,
@@ -44,13 +44,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1974",
-    "tangency-labs/solidcraft#2043"
+    "tangency-labs/gensolid#1974",
+    "tangency-labs/gensolid#2043"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a block whose every plane's axis points into the part and whose faces say same_sense .F. while their FACE_OUTER_BOUND loops run counter-clockwise about the outward normal: the loops are outer bounds, not holes",
   "why_not": [
-    "body \"block\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"block\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

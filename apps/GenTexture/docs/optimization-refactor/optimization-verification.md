@@ -1,4 +1,4 @@
-# TextureCraft performance baselines and verification
+# GenTexture performance baselines and verification
 
 Use two comparisons. Measure each change against its immediate predecessor to isolate its cost. Compare the integrated branch with the fixed post-merge SHA to measure the cumulative result and detect behavior drift. Use the same release workload and check its output, execution route and resource ownership on both sides. Record defects reproduced on the base separately and identify any the change depends on. [Targeted verification proposed in #991](https://github.com/storytold/texturecraft/pull/991/files) · [Craft testing standard](https://github.com/storytold/craft-contrib/blob/main/standards/testing.md)
 
@@ -43,24 +43,24 @@ cargo test --locked -p "$crate" --release
 cargo clippy --locked -p "$crate" --all-targets -- -D warnings
 cargo xtask layers
 cargo xtask wasm
-cargo test --locked -p texturecraft-engine --test session panic_hunt
+cargo test --locked -p gentexture-engine --test session panic_hunt
 
 # Focused GPU correctness on Linux with Lavapipe or Windows with Basic Render Driver
 bash .github/scripts/gpu-parity.sh
 bash .github/scripts/gpu-parity.sh --dx12-fxc
 
 # Release measurements and an ownership soak
-cargo test --locked -p texturecraft-paint --release --lib -- --ignored --exact raster::tests::benchmark_silhouette_stamps --nocapture
-cargo test --locked -p texturecraft-render --release --lib bench_gather_filters -- --ignored --nocapture --test-threads=1
-cargo test --locked -p texturecraft-engine --release --test it perf::bench_8k_stroke_end -- --ignored --nocapture
-cargo test --locked -p texturecraft-engine --release --test it -- --ignored --exact path_perf::path_preview_memory_soak --nocapture
-TC_PERF_BUDGETS=off TC_PERF_OUT="$report_dir" cargo test --locked -p texturecraft-automation --release --test perf -- --ignored --nocapture --test-threads=1
+cargo test --locked -p gentexture-paint --release --lib -- --ignored --exact raster::tests::benchmark_silhouette_stamps --nocapture
+cargo test --locked -p gentexture-render --release --lib bench_gather_filters -- --ignored --nocapture --test-threads=1
+cargo test --locked -p gentexture-engine --release --test it perf::bench_8k_stroke_end -- --ignored --nocapture
+cargo test --locked -p gentexture-engine --release --test it -- --ignored --exact path_perf::path_preview_memory_soak --nocapture
+TC_PERF_BUDGETS=off TC_PERF_OUT="$report_dir" cargo test --locked -p gentexture-automation --release --test perf -- --ignored --nocapture --test-threads=1
 ```
 
 - Set `crate` to an affected Cargo package and `report_dir` to a fresh scratch directory. The Linux GPU script runs the Lavapipe parity groups. Windows `--dx12-fxc` exercises the transformed nested-folder case on the Microsoft Basic Render Driver. Confirm the adapter, case counts and executed GPU assertions. The path-preview soak is Linux-specific. [GPU parity script](../../.github/scripts/gpu-parity.sh) · [Paint benchmark](../../crates/paint/src/raster.rs) · [Path preview soak](../../crates/engine/tests/it/path_perf.rs)
 - Check the gather benchmark's `BENCH` output. It reports the fastest of three warm host measurements from the compositor call through device completion. Use timestamp queries or a GPU profiler for kernel duration. `bench_8k_stroke_end` and the headless `display_all` stages exercise CPU preparation of display tiles. Use the actual viewport or headless render path to measure queue transfers and completed rendering. [Gather timer](../../crates/render/src/gpu_neighbourhood_gather.rs) · [Engine performance harness](../../crates/engine/tests/it/perf.rs) · [Headless GPU parity on public main](https://github.com/storytold/texturecraft/blob/40f898b2438bb3560edc77484cedc5c46c346d3f/crates/automation/src/render.rs#L446)
 - The automation benchmark override puts its budgets in report-only mode. For bake comparisons verify the tracer reported by the output. The aggregate stage note identifies the last set's tracer, so obtain per-set evidence for a mixed bake. For desktop compositor comparisons use the per-set performance log. The overall `Layers: GPU + CPU` status can describe a cached CPU underlay within a set or different routes across sets. [Headless stage reports](../../crates/automation/tests/perf.rs) · [Viewport route reporting](../../crates/ui-egui/src/gpu.rs)
-- For an affected UI path, set `TC_UI_SNAPSHOTS` to a scratch directory and run `cargo test -p texturecraft-ui-egui --release --test ui_snapshots -- --ignored`. Set `CRAFT_FONTS_DIR` for release-font checks. Read the accessibility tree with each `ui.screenshot`, and verify keyboard focus, roles and translated labels, state and navigation when the change touches them. Read the accessibility standard before UI changes. Recheck the headless parity catalog if entry-point reach is affected. [UI task checks](../ui-parity.md) · [Accessibility standard](https://github.com/storytold/craft-contrib/blob/main/standards/accessibility.md)
+- For an affected UI path, set `TC_UI_SNAPSHOTS` to a scratch directory and run `cargo test -p gentexture-ui-egui --release --test ui_snapshots -- --ignored`. Set `CRAFT_FONTS_DIR` for release-font checks. Read the accessibility tree with each `ui.screenshot`, and verify keyboard focus, roles and translated labels, state and navigation when the change touches them. Read the accessibility standard before UI changes. Recheck the headless parity catalog if entry-point reach is affected. [UI task checks](../ui-parity.md) · [Accessibility standard](https://github.com/storytold/craft-contrib/blob/main/standards/accessibility.md)
 - For integration, run the full existing gate with `cargo xtask ci`, and affected release tests on available Windows, Linux, macOS and FreeBSD targets. For GPU-specific changes include the affected physical backend, using Vulkan, DX12 and Metal coverage as applicable. For browser changes run `cargo xtask wasm`, the browser workload with WebGPU and `?webgl`, and a local release package build to verify the existing 24 MiB wasm gate. The `verify` profile is useful for fast optimized correctness iterations. Use release artifacts for performance and packaging comparisons. [CI and profiles](../testing-ci.md) · [Web runner options](../../packaging/web/README.md) · [Wasm size gate](../../packaging/web/package.sh)
 
 ## Retrospective test audit

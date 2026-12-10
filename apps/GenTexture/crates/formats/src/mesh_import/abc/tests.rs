@@ -1,6 +1,6 @@
 //! Alembic Ogawa files built by a small writer (the layout the reader expects), then imported.
 
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 use super::*;
 use crate::mesh_import::finish;
@@ -293,7 +293,7 @@ fn strip_alone_keeps_uvs_flipped_to_v_down() {
     assert!(!imported.report.uvs_generated);
     let m = &imported.mesh;
     for (p, uv) in m.positions.iter().zip(&m.uvs) {
-        assert_eq!(*uv, texturecraft_geom::glam::Vec2::new(p.x, 1.0 - p.y));
+        assert_eq!(*uv, gentexture_geom::glam::Vec2::new(p.x, 1.0 - p.y));
     }
 }
 
@@ -311,7 +311,7 @@ fn half_float_uvs_import_without_losing_values() {
     let imported = crate::import_mesh_bytes("m.abc", &a.archive(top, &["schema=AbcGeom_PolyMesh_v1"])).unwrap();
     assert!(!imported.report.uvs_generated);
     for (p, uv) in imported.mesh.positions.iter().zip(&imported.mesh.uvs) {
-        assert_eq!(*uv, texturecraft_geom::glam::Vec2::new(p.x, 1.0 - p.y));
+        assert_eq!(*uv, gentexture_geom::glam::Vec2::new(p.x, 1.0 - p.y));
     }
 }
 

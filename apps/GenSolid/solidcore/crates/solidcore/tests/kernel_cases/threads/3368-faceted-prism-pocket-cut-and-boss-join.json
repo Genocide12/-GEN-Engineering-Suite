@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3368"
+      "tangency-labs/gensolid#3368"
     ],
     "volume_mm3": 27994.2047,
     "what": "booleans of a finely faceted body (a 1200-sided prism, 1202 flat faces, the kind of body a modelled thread leaves) with box tools: they must finish in bounded time with the exact result, not run for minutes"
@@ -145,7 +145,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3368"
+    "tangency-labs/gensolid#3368"
   ],
   "traced_ops": [
     "extrude",

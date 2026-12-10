@@ -1,6 +1,6 @@
 //! solidcore's integration tests of booleans, imprints, defeaturing and gluing, as one test binary: the files
 //! in `tests/` are modules here, so the kernel is linked once per area, not once per file
-//! (tangency-labs/solidcraft#14926).
+//! (tangency-labs/gensolid#14926).
 //!
 //! The files stay where they are and come in by `#[path]`, so their `#[path]` support
 //! modules, their `include_str!`/`include_bytes!` paths and their data files read as before.

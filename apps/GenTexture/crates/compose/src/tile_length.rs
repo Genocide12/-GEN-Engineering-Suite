@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use texturecraft_core::{FULL_TURN_DEGREES, Projection};
+use gentexture_core::{FULL_TURN_DEGREES, Projection};
 
 use crate::pattern::{MIN_CYLINDER_ANGLE, cylinder_axis_index, projector_stretch};
 
@@ -80,8 +80,8 @@ pub fn tiling_for_length(projection: &Projection, size: MeshSize, length: [f32; 
 mod tests {
     use super::*;
     use crate::pattern::{Coords, image_samples};
-    use texturecraft_core::{Projector, UvTransform};
-    use texturecraft_geom::glam::{Vec2, Vec3};
+    use gentexture_core::{Projector, UvTransform};
+    use gentexture_geom::glam::{Vec2, Vec3};
 
     const SIZE: MeshSize = MeshSize { radius: 2.0, uv_density: 3.0 };
 

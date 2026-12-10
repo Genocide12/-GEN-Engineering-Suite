@@ -1,4 +1,4 @@
-//! export tests of effectcraft-aep.
+//! export tests of geneffect-aep.
 
 #[macro_use]
 mod helpers;

@@ -124,7 +124,7 @@ mod tests {
   #[tokio::test]
   #[ignore]
   async fn test_veo_3_text_to_video() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let args = Veo3TextToVideoArgs {

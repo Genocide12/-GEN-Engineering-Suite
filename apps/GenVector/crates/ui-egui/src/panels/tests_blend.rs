@@ -5,17 +5,17 @@
 //! `object.blend.options`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::live::{BlendOrientation, BlendSpacing};
-use vectorcraft_doc::{BlendSpec, NodeId, NodeKind};
-use vectorcraft_engine::Session;
+use genvector_doc::live::{BlendOrientation, BlendSpacing};
+use genvector_doc::{BlendSpec, NodeId, NodeKind};
+use genvector_engine::Session;
 
 use super::blend::show;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::tests::panel_harness::Panel;
 
 /// A document with two 20 pt squares 200 pt apart, both selected.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("shape.rectangle", json!({"x": 200, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -24,21 +24,21 @@ fn app() -> VectorcraftApp {
 }
 
 /// [`app`] with the squares blended at Smooth Color; the blend is selected.
-fn blended() -> (VectorcraftApp, NodeId) {
+fn blended() -> (GenVectorApp, NodeId) {
     let mut app = app();
     let id = app.run("object.blend.make", json!({"smooth": true})).unwrap()["id"].as_u64().unwrap();
     (app, NodeId(id))
 }
 
 /// [`app`] with an Align to Path blend, which has a spine for Type and Ramp.
-fn pathed() -> (VectorcraftApp, NodeId) {
+fn pathed() -> (GenVectorApp, NodeId) {
     let mut app = app();
     let id = app.run("object.blend.make", json!({"smooth": true, "orientation": "path"})).unwrap()["id"].as_u64().unwrap();
     (app, NodeId(id))
 }
 
 /// Blends `a` (with a spine, Align to Path) and `b` (with `b_params`), both selected.
-fn two_blends(b_params: Value) -> (VectorcraftApp, NodeId, NodeId) {
+fn two_blends(b_params: Value) -> (GenVectorApp, NodeId, NodeId) {
     let mut app = app();
     let a = NodeId(app.run("object.blend.make", json!({"smooth": true, "orientation": "path"})).unwrap()["id"].as_u64().unwrap());
     let ids: Vec<Value> =
@@ -49,19 +49,19 @@ fn two_blends(b_params: Value) -> (VectorcraftApp, NodeId, NodeId) {
     (app, a, b)
 }
 
-fn spec(app: &VectorcraftApp, id: NodeId) -> BlendSpec {
+fn spec(app: &GenVectorApp, id: NodeId) -> BlendSpec {
     match &app.session.active().unwrap().doc.node(id).unwrap().kind {
         NodeKind::Blend { spec, .. } => (**spec).clone(),
         k => panic!("not a blend: {k:?}"),
     }
 }
 
-fn undo_depth(app: &VectorcraftApp) -> usize {
+fn undo_depth(app: &GenVectorApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// The top-level objects of the first layer.
-fn top(app: &VectorcraftApp) -> Vec<(NodeId, bool)> {
+fn top(app: &GenVectorApp) -> Vec<(NodeId, bool)> {
     let doc = &app.session.active().unwrap().doc;
     doc.layers[0].children().unwrap().iter().map(|n| (n.id, matches!(n.kind, NodeKind::Blend { .. }))).collect()
 }
@@ -73,13 +73,13 @@ fn info(p: &Panel) -> Value {
 #[test]
 fn the_edit_target_is_reused_until_the_document_or_selection_changes() {
     use std::sync::Arc;
-    use vectorcraft_doc::SymbolPart;
+    use genvector_doc::SymbolPart;
 
     use super::blend::edit_target;
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     let ctx = egui::Context::default();
-    let art = |app: &mut VectorcraftApp| {
+    let art = |app: &mut GenVectorApp| {
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let ids: Vec<NodeId> = (0..3)
             .map(|i| {
@@ -92,7 +92,7 @@ fn the_edit_target_is_reused_until_the_document_or_selection_changes() {
         app.run("select.set", json!({"ids": [ids[0].0, blend.0, ids[1].0]})).unwrap();
         (ids, blend)
     };
-    let resolved = |app: &VectorcraftApp| edit_target(app, &ctx).unwrap().1;
+    let resolved = |app: &GenVectorApp| edit_target(app, &ctx).unwrap().1;
     let (ids, blend) = art(&mut app);
     let first = resolved(&app);
     assert_eq!(*first, vec![(ids[0], Some(blend)), (blend, Some(blend)), (ids[1], Some(blend))]);
@@ -263,7 +263,7 @@ fn panel_easing_type_ramp_and_shift_edit_the_blend_and_undo() {
     let mut p = Panel::new(app, show);
     p.click("Type:");
     p.click("Ease Out In");
-    assert_eq!(spec(&p.app(), id).ease.kind, vectorcraft_doc::BlendEaseType::OutIn);
+    assert_eq!(spec(&p.app(), id).ease.kind, genvector_doc::BlendEaseType::OutIn);
     for (name, key) in [("Ramp:", "ramp"), ("Shift:", "colorShift")] {
         let (before, depth) = (info(&p)[key].clone(), undo_depth(&p.app()));
         p.type_into(name, "30");
@@ -347,7 +347,7 @@ fn ramp_and_reverse_spine_are_dimmed_while_a_selected_key_belongs_to_a_blend_wit
     // A key of each blend is selected, as Direct Selection does: the commands act on the keys'
     // blends, and the second has no spine, so Ramp and Reverse Spine are dimmed.
     let (mut app, a, b) = two_blends(json!({"smooth": true, "createSpine": "never"}));
-    let key = |app: &VectorcraftApp, blend: NodeId| match &app.session.active().unwrap().doc.node(blend).unwrap().kind {
+    let key = |app: &GenVectorApp, blend: NodeId| match &app.session.active().unwrap().doc.node(blend).unwrap().kind {
         NodeKind::Blend { children, .. } => children[0].id,
         k => panic!("not a blend: {k:?}"),
     };
@@ -726,9 +726,9 @@ fn an_unfinished_steps_value_is_dropped_when_a_targeted_layer_loses_a_blend() {
     use craft::ui::contract::Role;
     use egui::{Key, Modifiers};
     // Blend `a` on the first artboard and `b` on the second, both at 5 steps, with their layer targeted.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300, "artboards": 2})).unwrap();
-    let blend_at = |app: &mut VectorcraftApp, board: usize| {
+    let blend_at = |app: &mut GenVectorApp, board: usize| {
         let at = app.session.active().unwrap().doc.artboards[board].rect;
         let ids: Vec<Value> = [0.0, 200.0]
             .map(|x| app.run("shape.rectangle", json!({"x": at.x0 + x, "y": at.y0, "width": 20, "height": 20})).unwrap()["id"].clone())
@@ -789,10 +789,10 @@ fn an_unfinished_steps_value_is_dropped_by_file_revert() {
     use egui::{Key, Modifiers};
     let (mut app, id) = blended();
     app.run("object.blend.options", json!({"spacing": "steps", "steps": 5})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("blend-revert");
+    let dir = genvector_testkit::TempDir::new("blend-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Blend.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Blend.genvector")})).unwrap();
     // An unsaved change for Revert to undo, leaving the blend as saved.
     app.run("shape.rectangle", json!({"x": 100, "y": 200, "width": 20, "height": 20})).unwrap();
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
@@ -814,7 +814,7 @@ fn an_unfinished_steps_value_is_dropped_by_file_revert() {
 fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_groups_blend_id() {
     use craft::ui::contract::Role;
     use egui::{Key, Modifiers};
-    let blend = |app: &mut VectorcraftApp| {
+    let blend = |app: &mut GenVectorApp| {
         let ids: Vec<Value> =
             [0, 200].map(|x| app.run("shape.rectangle", json!({"x": x, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone()).into();
         app.run("select.set", json!({"ids": ids})).unwrap();
@@ -822,7 +822,7 @@ fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_groups
         app.run("select.set", json!({"ids": [id]})).unwrap();
         NodeId(id.as_u64().unwrap())
     };
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("edit.undoGroup.begin", json!({})).unwrap();
     let first = blend(&mut app);

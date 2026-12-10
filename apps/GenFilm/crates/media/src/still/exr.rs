@@ -2,7 +2,7 @@
 //! tiled parts, single- or multi-part files, with every compression it reads (none, RLE, ZIPS, ZIP,
 //! PIZ, PXR24, B44, B44A, DWAA and DWAB) and half, float or uint channels.
 //!
-//! What FilmCraft shows, and how, is decided here:
+//! What GenFilm shows, and how, is decided here:
 //!
 //! - The picture is the file's main picture by the OpenEXR convention
 //!   ([`craft_exr::channels::main_picture`]): the unprefixed R, G, B (and A) of the first part
@@ -26,9 +26,9 @@ use std::sync::Arc;
 
 use craft_exr::channels::{ColorLayout, main_picture, part_channel_name};
 use craft_exr::decode::{self as cx, Limits, PartInfo, SampleType, Window};
-use filmcraft_color::{ColorInfo, Transfer};
-use filmcraft_frame::VideoFrame;
-use filmcraft_time::FrameRate;
+use genfilm_color::{ColorInfo, Transfer};
+use genfilm_frame::VideoFrame;
+use genfilm_time::FrameRate;
 use image::metadata::Orientation;
 use rayon::prelude::*;
 
@@ -163,7 +163,7 @@ impl Picture {
     }
 }
 
-/// The part and channels FilmCraft shows (see the module docs).
+/// The part and channels GenFilm shows (see the module docs).
 fn picture(name: &str, parts: Vec<PartInfo>) -> Result<Picture> {
     let main = main_picture(parts.iter().map(|p| p.channels.iter().map(|c| c.name.as_str())));
     let partial = || parts.iter().position(|p| p.channels.iter().any(|c| matches!(c.name.as_str(), "R" | "G" | "B")));

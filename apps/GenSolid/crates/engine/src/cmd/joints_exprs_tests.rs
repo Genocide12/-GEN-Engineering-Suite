@@ -1,8 +1,8 @@
 //! Joints whose offset, angle or values are typed as expressions follow the parameters they name.
 
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Vec3;
 
 use super::tests::{occ, place, run};
 use crate::Session;

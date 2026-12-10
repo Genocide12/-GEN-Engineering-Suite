@@ -9,7 +9,7 @@ use egui::Modifiers;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 #[test]
 fn an_empty_paste_event_is_the_paste_shortcut() {
@@ -24,8 +24,8 @@ fn an_empty_paste_event_is_the_paste_shortcut() {
             })),
             ..Default::default()
         };
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), services)
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), services)
     });
     h.state_mut().run("file.new", json!({"width": 32, "height": 24})).unwrap();
     h.run_steps(4);

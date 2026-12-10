@@ -1,6 +1,6 @@
 //! The wear generators' value at a texel (Metal Edge Wear, Fiber Glass Edge Wear, Dirt), fitted to the reference app's observed results
 
-use texturecraft_core::{GeneratorKind, Procedural, Projection, WearParameters};
+use gentexture_core::{GeneratorKind, Procedural, Projection, WearParameters};
 
 use crate::curvature_sizes::LEVEL_RADII;
 use crate::grunge_pattern::grunge_pattern;
@@ -156,7 +156,7 @@ fn dirt_signal(wear: &WearParameters, inputs: &WearInputs) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_geom::glam::{Vec2, Vec3};
+    use gentexture_geom::glam::{Vec2, Vec3};
 
     use super::*;
     use crate::grunge_pattern::{DIRT_GRUNGE, EDGE_WEAR_GRUNGE, FIBER_GLASS_GRUNGE};

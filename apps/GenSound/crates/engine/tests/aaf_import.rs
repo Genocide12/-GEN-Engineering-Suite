@@ -1,8 +1,8 @@
 use craft_audio::{AudioBuffer, BitDepth, EncodeOptions};
 use serde_json::{Value, json};
-use soundcraft_engine::{Engine, file_access};
-use soundcraft_model::{ChannelFormat, Session, TrackKind};
-use soundcraft_time::SampleRate;
+use gensound_engine::{Engine, file_access};
+use gensound_model::{ChannelFormat, Session, TrackKind};
+use gensound_time::SampleRate;
 use std::{
     io::{Cursor, Read},
     path::PathBuf,
@@ -16,7 +16,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = std::env::temp_dir().join(format!("soundcraft-aaf-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("gensound-aaf-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&dir).unwrap();
         let path = dir.join("Source á with spaces.wav");
         let mut ch = vec![0.0; 480000];
@@ -82,7 +82,7 @@ fn empty_session_adopts_source_clock_and_save_collects_the_whole_source() {
     assert_eq!(e.session().timecode_start, 172800000);
     assert_eq!(e.session().tracks[0].clips()[0].start, 48000);
     let dest = f.dir.join("Saved/session.scraft");
-    soundcraft_engine::io::save_session(&mut e, &dest.to_string_lossy()).unwrap();
+    gensound_engine::io::save_session(&mut e, &dest.to_string_lossy()).unwrap();
     let file = f.dir.join("Saved").join(&e.session().sources[0].path);
     let info = craft_audio::probe(&std::fs::read(file).unwrap(), Some("wav")).unwrap();
     assert_eq!(info.frames, 480000);
@@ -186,7 +186,7 @@ impl AafFolder {
         }
         Self { dir }
     }
-    fn preview(&self) -> soundcraft_engine::Result<Value> {
+    fn preview(&self) -> gensound_engine::Result<Value> {
         let aaf = self.dir.join("Montaje sintético.aaf");
         Engine::default().execute("file.preview_aaf", &json!({"path": aaf, "media_dir": self.dir}))
     }
@@ -253,7 +253,7 @@ fn media_that_is_present_but_not_a_wav_still_fails() {
 
 /// The fixture with its first WAV locator (`Di%C3%A1logo%20%C3%A1%20%231.wav`, 32 UTF-16 units)
 /// replaced by `url`, padded to the same length so the property stream stays well formed.
-fn with_locator(f: &AafFolder, url: &str) -> soundcraft_engine::Result<Value> {
+fn with_locator(f: &AafFolder, url: &str) -> gensound_engine::Result<Value> {
     let original = "Di%C3%A1logo%20%C3%A1%20%231.wav";
     assert_eq!(url.encode_utf16().count(), original.encode_utf16().count(), "{url}");
     let aaf = f.dir.join("Montaje sintético.aaf");
@@ -438,7 +438,7 @@ fn repeated_local_mob_references_fail_before_property_expansion() {
     assert!(err.contains("duplicate local reference in mobs"), "{err}");
 }
 
-/// A FilmCraft-style AAF that references one external mono PCM WAV per channel, written by the
+/// A GenFilm-style AAF that references one external mono PCM WAV per channel, written by the
 /// shared `craft-aaf` writer around WAVs generated here.
 struct MonoWavAaf {
     dir: PathBuf,
@@ -451,7 +451,7 @@ impl MonoWavAaf {
         use craft_aaf::model::{CClip, CItem, CKind, CTrack, Composition, Document, Source};
         use craft_aaf::time::{FrameRate, Tick};
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = std::env::temp_dir().join(format!("soundcraft-aaf-mono-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("gensound-aaf-mono-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&dir).unwrap();
         let frames = 96_000;
         let options = EncodeOptions::new(craft_audio::EncodeFormat::Wav).with_bit_depth(BitDepth::Int16);
@@ -519,13 +519,13 @@ impl MonoWavAaf {
         };
         let doc = Document { compositions: vec![composition], sources, ..Document::default() };
         let identity =
-            craft_aaf::Identity { company: "Craft", product: "soundcraft tests", version: "1", platform: "test", product_id: *b"soundcraft-test." };
+            craft_aaf::Identity { company: "Craft", product: "gensound tests", version: "1", platform: "test", product_id: *b"gensound-test." };
         let bytes =
             craft_aaf::aaf::write(&doc, &craft_aaf::aaf::WriteOptions { identity, small_sectors: false }, &mut craft_aaf::Report::default()).unwrap();
         std::fs::write(dir.join("Separate mono.aaf"), bytes).unwrap();
         Self { dir }
     }
-    fn preview(&self) -> soundcraft_engine::Result<Value> {
+    fn preview(&self) -> gensound_engine::Result<Value> {
         Engine::default().execute("file.preview_aaf", &json!({"path": self.dir.join("Separate mono.aaf"), "media_dir": self.dir}))
     }
 }
@@ -593,7 +593,7 @@ struct DocAaf {
 impl DocAaf {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = std::env::temp_dir().join(format!("soundcraft-aaf-doc-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("gensound-aaf-doc-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir(&dir).unwrap();
         Self { dir }
     }
@@ -633,7 +633,7 @@ impl DocAaf {
     }
     fn write(&self, doc: &craft_aaf::model::Document) {
         let identity =
-            craft_aaf::Identity { company: "Craft", product: "soundcraft tests", version: "1", platform: "test", product_id: *b"soundcraft-test." };
+            craft_aaf::Identity { company: "Craft", product: "gensound tests", version: "1", platform: "test", product_id: *b"gensound-test." };
         let bytes =
             craft_aaf::aaf::write(doc, &craft_aaf::aaf::WriteOptions { identity, small_sectors: false }, &mut craft_aaf::Report::default()).unwrap();
         std::fs::write(self.path(), bytes).unwrap();
@@ -978,7 +978,7 @@ fn a_composition_is_chosen_by_its_hex_or_smpte_mob_id_in_either_reader() {
         let bytes = std::fs::read(dir.join("Separate mono.aaf")).unwrap();
         let doc = craft_aaf::aaf::read(&bytes, &mut craft_aaf::Report::default()).unwrap();
         let hex = doc.compositions[0].aaf_mob_id.clone().unwrap();
-        (soundcraft_interchange::aaf::mob_urn_from_hex(&hex).unwrap(), hex)
+        (gensound_interchange::aaf::mob_urn_from_hex(&hex).unwrap(), hex)
     };
     let preview = |dir: &PathBuf, id: &str| {
         Engine::default().execute("file.preview_aaf", &json!({"path": dir.join("Separate mono.aaf"), "media_dir": dir, "composition": id}))

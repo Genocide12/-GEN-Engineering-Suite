@@ -4,7 +4,7 @@
 //! surface as its definition, the wall its certified net (#2572,
 //! [`crate::surface::procedural_sweep::ProceduralSweep`]).
 //!
-//! Source: the SolidCraft fork's C API, `capi/src/smlib_sweeps.cpp` of
+//! Source: the GenSolid fork's C API, `capi/src/smlib_sweeps.cpp` of
 //! tangency-labs/smlib at `83748ba` (Apache-2.0), commits `d6d44b4` (the screw sweep),
 //! `9ddb350` (walls within the tolerance asked, end spans included, #1162), `a19e7bf`
 //! (a profile line along the axis sweeps an exact cylinder, #1163), `9354003`
@@ -27,7 +27,7 @@
 //! | `cylinder_piece` (private)   | `cylinder_piece`                    |
 //! | `screw_wall` (private)       | `screw_wall`                        |
 //! | `sweep` (private)            | `screw_sweep`                       |
-//! | [`screw_sweep_with`], [`screw_sweep_with_body`], [`Walls`] | none (SolidCraft's screw sweep's joined walls) |
+//! | [`screw_sweep_with`], [`screw_sweep_with_body`], [`Walls`] | none (GenSolid's screw sweep's joined walls) |
 //!
 //! Deviations:
 //! - **Inputs.** The profile is a slice of [`Curve`]s (the fork parses a flat curve
@@ -51,7 +51,7 @@
 //!   them, as the kernel's own primitives are; the result's cached topology is
 //!   refreshed ([`Brep::refresh_cached_topology`]).
 //! - **Joined walls (not the fork's).** With [`Walls::Joined`] a B-spline wall is one
-//!   face across the half turns the cylinders break at (SolidCraft's screw sweep's
+//!   face across the half turns the cylinders break at (GenSolid's screw sweep's
 //!   `join_spline_walls`, which made a thread's flanks continuous): the pieces' nets
 //!   joined at their shared stations, each span keeping its piece's width, and its
 //!   definition one half angle per span. The fork's layout is [`Walls::Pieces`].

@@ -18,9 +18,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use figcraft_doc::BoolOp;
-use figcraft_geom::BezPath;
-use figcraft_pathops::{FoldBudget, PathOpsError};
+use genfig_doc::BoolOp;
+use genfig_geom::BezPath;
+use genfig_pathops::{FoldBudget, PathOpsError};
 
 use crate::draw::hash_path;
 
@@ -106,7 +106,7 @@ pub(crate) fn fold_try(operands: &[(BezPath, BoolOp)]) -> Result<BezPath, PathOp
         return Err(PathOpsError::TooComplex);
     }
     let folded =
-        if operands.len() < 2 { figcraft_pathops::boolean_ops(operands.iter().map(|(p, op)| (p, *op))) } else { fold_from_cache(operands, &keys) };
+        if operands.len() < 2 { genfig_pathops::boolean_ops(operands.iter().map(|(p, op)| (p, *op))) } else { fold_from_cache(operands, &keys) };
     match folded {
         Err(PathOpsError::TooComplex) => {
             locked(refused()).insert(last, Arc::default());
@@ -175,7 +175,7 @@ pub(crate) fn solid_operand(path: BezPath, even_odd: bool) -> Result<BezPath, Pa
         }
     }
     CLEANUPS.with(|c| c.set(c.get() + 1));
-    let out = figcraft_pathops::normalize_with_rule(&path, even_odd);
+    let out = genfig_pathops::normalize_with_rule(&path, even_odd);
     match &out {
         Ok(p) => locked(operands()).insert(key, Arc::new(p.clone())),
         Err(e) => locked(refused_operands(e)).insert(key, Arc::default()),
@@ -207,7 +207,7 @@ pub(crate) fn result_try(operands: &[(BezPath, BoolOp)], radius: f64, smoothing:
     if let Some(p) = locked(rounded()).get(key) {
         return Ok((*p).clone());
     }
-    let out = figcraft_pathops::round_corners(&folded, radius, smoothing);
+    let out = genfig_pathops::round_corners(&folded, radius, smoothing);
     locked(rounded()).insert(key, Arc::new(out.clone()));
     Ok(out)
 }
@@ -249,7 +249,7 @@ fn fold_from_cache(operands: &[(BezPath, BoolOp)], keys: &[u64]) -> Result<BezPa
     for ((p, op), key) in operands.iter().zip(keys).skip(start + 1) {
         STEPS.with(|s| s.set(s.get() + 1));
         budget.spend(&acc, p)?;
-        acc = figcraft_pathops::boolean_step(&acc, p, *op)?;
+        acc = genfig_pathops::boolean_step(&acc, p, *op)?;
         fresh.push((*key, Arc::new(acc.clone())));
     }
     let mut c = locked(cache());

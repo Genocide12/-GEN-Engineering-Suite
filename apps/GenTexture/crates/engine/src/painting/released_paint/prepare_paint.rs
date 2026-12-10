@@ -5,7 +5,7 @@ pub struct PreparePaint {
     pub(super) tiles: BrushTiles,
     pub(super) id: u64,
     pub(super) target: PaintTarget,
-    pub(super) pixels: texturecraft_compose::PixelStore,
+    pub(super) pixels: gentexture_compose::PixelStore,
     pub(super) values: BTreeMap<Channel, [f32; 3]>,
     pub(super) gray: MaskGray,
     pub(super) opacity: f32,

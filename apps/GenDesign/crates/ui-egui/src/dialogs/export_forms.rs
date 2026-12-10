@@ -129,7 +129,7 @@ fn epub_export(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool>
         .session
         .active()
         .map(|st| {
-            st.doc.styles.paragraph.iter().map(|s| s.name.clone()).filter(|n| n != designcraft_doc::NO_PARA_STYLE).map(|n| (n.clone(), n)).collect()
+            st.doc.styles.paragraph.iter().map(|s| s.name.clone()).filter(|n| n != gendesign_doc::NO_PARA_STYLE).map(|n| (n.clone(), n)).collect()
         })
         .unwrap_or_default();
     let mut choose = false;
@@ -286,7 +286,7 @@ mod tests {
     /// field does, and OK writes the PDF with the settings kept for next time.
     #[test]
     fn pdf_export_preset_fills_fields_then_an_edit_makes_it_custom_and_ok_writes_the_file() {
-        let (mut app, writes) = app_with_files("/tmp/designcraft-form.pdf");
+        let (mut app, writes) = app_with_files("/tmp/gendesign-form.pdf");
         crate::dialogs::open_pdf_export(&mut app);
         let mut h = kit::harness(app);
         let _ = h.get_by_role_and_label(Role::Dialog, "Export PDF");
@@ -310,7 +310,7 @@ mod tests {
     /// into Cover Image, and OK stores the split as one undo step.
     #[test]
     fn epub_export_split_and_cover_picker() {
-        let (mut app, _writes) = app_with_files("/tmp/designcraft-cover.png");
+        let (mut app, _writes) = app_with_files("/tmp/gendesign-cover.png");
         app.session.execute("style.paragraph.create", &json!({"name": "Chapter"})).unwrap();
         crate::menus::activate(&mut app, "app.exportEpub", &Value::Null);
         let mut h = kit::harness(app);
@@ -322,7 +322,7 @@ mod tests {
         assert_eq!(kit::draft(&h).s("mode"), "exportTags");
         kit::click(&mut h, BUTTON, "Choose\u{2026}", 0);
         h.state_mut().settle_dialogs();
-        assert_eq!(kit::draft(&h).s("coverImage"), "/tmp/designcraft-cover.png", "the picked file is the cover");
+        assert_eq!(kit::draft(&h).s("coverImage"), "/tmp/gendesign-cover.png", "the picked file is the cover");
         kit::type_and_commit(&mut h, "Cover Image:", 0, "cover.png");
         assert_eq!(kit::draft(&h).s("coverImage"), "cover.png", "the field can be typed over");
     }

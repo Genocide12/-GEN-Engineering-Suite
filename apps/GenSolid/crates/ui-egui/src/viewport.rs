@@ -6,14 +6,14 @@ use cad_geom::det::DetMath;
 use cad_values::{Plane, Vec2, Vec3};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
 use serde_json::json;
-use solidcraft_engine::doc::Mat;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::CurveKind;
-use solidcraft_engine::view::{
+use gensolid_engine::doc::Mat;
+use gensolid_engine::geom::prelude::*;
+use gensolid_engine::sketch::CurveKind;
+use gensolid_engine::view::{
     GridFade, GridPlane, colors, grid_ext, grid_lines, grid_plane, grid_step, sketch_lines_in_own_color, sketch_lines_with_sampler,
 };
-use solidcraft_engine::{SectionPlane, Sel};
-use solidcraft_viewport::{Camera, Mat4, Rgb};
+use gensolid_engine::{SectionPlane, Sel};
+use gensolid_viewport::{Camera, Mat4, Rgb};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -21,8 +21,8 @@ use crate::gpu::{Frame, GpuScene, GpuTarget, SceneSlot};
 use crate::navigation::{CameraInput, NavCaps, orbit_drag};
 use crate::selection::{BoxSel, origin_quads, origin_size, ray_quad};
 use crate::{SolveApp, icons};
-use solidcraft_theme::Tokens;
-use solidcraft_viewport_egui::ViewportCallback;
+use gensolid_theme::Tokens;
+use gensolid_viewport_egui::ViewportCallback;
 
 #[cfg(test)]
 #[path = "viewport_appearance_tests.rs"]
@@ -102,7 +102,7 @@ pub(crate) struct ViewScenes {
     lod_rest: CameraRest,
     thin_edges: std::sync::Mutex<ThinEdges>,
     last_scene: std::sync::Mutex<Option<GpuScene>>,
-    lod_waiting: std::sync::Mutex<Vec<(usize, std::sync::Arc<solidcraft_engine::geom::Mesh>)>>,
+    lod_waiting: std::sync::Mutex<Vec<(usize, std::sync::Arc<gensolid_engine::geom::Mesh>)>>,
     lods_seen: u64,
     patches: u64,
     sketch_slot: SceneSlot,
@@ -120,7 +120,7 @@ pub(crate) struct ViewScenes {
     body_tris: std::sync::Mutex<std::collections::HashMap<String, crate::gpu::BlockTris>>,
     body_lines: std::sync::Mutex<std::collections::HashMap<String, (u64, std::ops::Range<u32>)>>,
     edge_placements:
-        std::sync::Mutex<std::collections::HashMap<String, (std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat)>>,
+        std::sync::Mutex<std::collections::HashMap<String, (std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat)>>,
     instanced_at: std::sync::Mutex<std::sync::Arc<std::collections::HashMap<String, (u32, u32)>>>,
     origin_hidden: std::sync::Mutex<Option<OriginHiddenCache>>,
     origin_hidden_postponed: std::sync::atomic::AtomicBool,
@@ -243,16 +243,16 @@ pub struct ViewportState {
     body_tree: std::sync::Mutex<Option<(BodyBoxes, std::sync::Arc<BodyTree>)>>,
     /// What the refinement reads of each body of one world state that does not change with the
     /// view ([`lod_bodies`]), held with the state as `pick_bounds` is.
-    lod_bodies: std::sync::Mutex<Option<(std::sync::Arc<solidcraft_engine::doc::ModelState>, std::sync::Arc<LodBodies>)>>,
+    lod_bodies: std::sync::Mutex<Option<(std::sync::Arc<gensolid_engine::doc::ModelState>, std::sync::Arc<LodBodies>)>>,
     /// The sketches' box in the world of one world state (held, as `pick_bounds` is). Every
     /// `projection` reads it, several times a frame, and each sketch's box samples its curves.
-    sketch_bounds: std::sync::Mutex<Option<(std::sync::Arc<solidcraft_engine::doc::ModelState>, solidcraft_engine::geom::Aabb3)>>,
+    sketch_bounds: std::sync::Mutex<Option<(std::sync::Arc<gensolid_engine::doc::ModelState>, gensolid_engine::geom::Aabb3)>>,
     /// Where each construction plane made from a face is drawn, for one world state (held, as
     /// `pick_bounds` is): [`plane_face_covers`].
     plane_faces: std::sync::Mutex<Option<PlaneFaces>>,
     /// Feature ids and lower-cased names of one document, cached so `points_2d` and highlight
     /// passes do not rebuild two sets over every feature on every frame.
-    feature_names: std::sync::Mutex<Option<(std::sync::Arc<solidcraft_engine::doc::Document>, std::sync::Arc<FeatureNames>)>>,
+    feature_names: std::sync::Mutex<Option<(std::sync::Arc<gensolid_engine::doc::Document>, std::sync::Arc<FeatureNames>)>>,
     /// Cached origin-point occlusion for the current view and model state, reused on still frames
     /// and while navigating so orbiting does not raycast bodies along the origin ray every frame.
     origin_hidden: std::sync::Mutex<Option<OriginHiddenCache>>,
@@ -279,7 +279,7 @@ pub struct ViewportState {
     instanced_edges: SharedEdgesCache,
     /// The definitions placed more than once in one world state (held, as `pick_bounds` is):
     /// their copies are drawn as instances ([`repeated_copy`]).
-    repeated: std::sync::Mutex<Option<(std::sync::Arc<solidcraft_engine::doc::ModelState>, std::sync::Arc<std::collections::HashSet<usize>>)>>,
+    repeated: std::sync::Mutex<Option<(std::sync::Arc<gensolid_engine::doc::ModelState>, std::sync::Arc<std::collections::HashSet<usize>>)>>,
     /// The member end faces of one world state ([`member_ends`]), held with the state and the
     /// design they were read from, as `pick_bounds` is.
     member_ends: std::sync::Mutex<Option<MemberEnds>>,
@@ -300,7 +300,7 @@ pub struct ViewportState {
     /// Each shown body mesh's section index (the mesh held, so its address stays its own): a
     /// Section Analysis dragged or tilted cuts through it.
     section_index: std::sync::Mutex<
-        std::collections::HashMap<usize, (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<solidcraft_engine::view::SectionIndex>)>,
+        std::collections::HashMap<usize, (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<gensolid_engine::view::SectionIndex>)>,
     >,
     /// The feature that made the face under the pointer (body, face, design revision), for the
     /// Features selection mode, which asks every frame (`selection_mode::feature_of`).
@@ -367,7 +367,7 @@ pub struct ViewportState {
     /// without waiting for them): the view says so, quietly, where the model will be (#1210).
     pub gpu_preparing: bool,
     /// The GPU plan evaluation still compiling: `gpu.tess` once it is ready (#4860).
-    pub(crate) tess_ready: Option<solidcraft_viewport_egui::TessReady>,
+    pub(crate) tess_ready: Option<gensolid_viewport_egui::TessReady>,
     /// What the GPU drew last frame, shared with the renderer (the frame-rate details, #2548).
     pub(crate) draw_stats: Option<crate::gpu::DrawStatsHandle>,
     /// The status line has said the view is drawn at a lower quality ([`DrawStats::lowered`]).
@@ -396,7 +396,7 @@ pub struct ViewportState {
     last_scene: std::sync::Mutex<Option<GpuScene>>,
     /// The instanced meshes of that scene still waiting for their levels: each one's place in
     /// its `instanced` and its mesh.
-    lod_waiting: std::sync::Mutex<Vec<(usize, std::sync::Arc<solidcraft_engine::geom::Mesh>)>>,
+    lod_waiting: std::sync::Mutex<Vec<(usize, std::sync::Arc<gensolid_engine::geom::Mesh>)>>,
     /// The levels-of-detail generation the published scene has (`MeshLods::generation`).
     lods_seen: u64,
     /// Scenes published since the last one built, each with more levels filled in: the renderer
@@ -438,7 +438,7 @@ pub struct ViewportState {
     /// The bodies whose edges the model draws from their meshes' shared edges, with the mesh
     /// and the placement: a whole lit body's edges are drawn again from them ([`EdgeHighlights`]).
     edge_placements:
-        std::sync::Mutex<std::collections::HashMap<String, (std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat)>>,
+        std::sync::Mutex<std::collections::HashMap<String, (std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat)>>,
     /// The stable palette slots of the model scene (body faces, edges, placements).
     pub(crate) palette: std::sync::Mutex<crate::scene_palette::PaletteArena>,
     /// Where the last whole model scene draws a body as one opaque placement: its mesh's index
@@ -515,7 +515,7 @@ pub struct ViewportState {
     pub woken: crate::snap_wake::Woken,
     /// Every point woken while this dialog is open, with the item that woke it, so a pick can
     /// be saved as the snap point it is after other points have woken (`snap_wake::snapped`).
-    pub snapped: Vec<(Sel, solidcraft_engine::snap::SnapPoint)>,
+    pub snapped: Vec<(Sel, gensolid_engine::snap::SnapPoint)>,
     pub mouse: Option<Pos2>,
     /// The live pointer while a camera drag is captured, including outside the viewport. Unlike
     /// `mouse` (cleared when the pointer leaves), this stays valid for arcball projection, where
@@ -675,7 +675,7 @@ pub enum Hit {
         at: Vec2,
     },
     /// A point of a component sketch on another copy of its part than the one the sketch is
-    /// edited at (`path`, [`solidcraft_engine::doc::SketchCopy`]); `at` is where it is there.
+    /// edited at (`path`, [`gensolid_engine::doc::SketchCopy`]); `at` is where it is there.
     PlacedSketchPoint {
         sketch: u64,
         id: String,
@@ -798,7 +798,7 @@ pub struct Proj {
     pub vp: Mat4,
     pub rect: Rect,
     /// The scene's box, when known: an orthographic pick ray starts in front of it (see [`Proj::ray`]).
-    pub bounds: Option<solidcraft_engine::geom::Aabb3>,
+    pub bounds: Option<gensolid_engine::geom::Aabb3>,
 }
 
 impl Proj {
@@ -868,13 +868,13 @@ impl ViewTurn {
             return None;
         }
         let view_point = |p: Pos2| Vec2::new(f64::from(p.x), -f64::from(p.y));
-        let sweep = solidcraft_kernel::affine::counterclockwise_sweep(view_point(self.screen), view_point(self.start), view_point(pos))?;
+        let sweep = gensolid_kernel::affine::counterclockwise_sweep(view_point(self.screen), view_point(self.start), view_point(pos))?;
         use std::f64::consts::{PI, TAU};
         Some(if sweep < PI { sweep } else { sweep - TAU })
     }
 
     pub(crate) fn matrix(self, angle: f64) -> Option<Mat> {
-        solidcraft_kernel::affine::rotation(self.center.into(), self.axis.into(), angle).ok()
+        gensolid_kernel::affine::rotation(self.center.into(), self.axis.into(), angle).ok()
     }
 }
 
@@ -936,7 +936,7 @@ pub(crate) fn scene_bounds_walks() -> usize {
     SCENE_BOUNDS_WALKS.with(std::cell::Cell::get)
 }
 
-pub(crate) fn scene_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
+pub(crate) fn scene_bounds(app: &SolveApp) -> gensolid_engine::geom::Aabb3 {
     #[cfg(test)]
     {
         SCENE_BOUNDS_WALKS.with(|walks| walks.set(walks.get() + 1));
@@ -951,7 +951,7 @@ pub(crate) fn scene_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
 /// The scene without the route lines: the box picking tolerances and the zoom floor come
 /// from, at the scale of the drawn geometry. A route reaching far past the bodies must not
 /// loosen picking or keep the camera from closing in on them.
-pub(crate) fn body_scene_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
+pub(crate) fn body_scene_bounds(app: &SolveApp) -> gensolid_engine::geom::Aabb3 {
     let mut b = model_bounds(app);
     if !app.preview.bounds.is_empty() {
         b = b.union(&app.preview.bounds);
@@ -965,8 +965,8 @@ pub(crate) fn body_scene_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb
 }
 
 /// The box of the route lines the frame draws. Empty in product views, which draw none.
-fn route_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
-    let mut b = solidcraft_engine::geom::Aabb3::EMPTY;
+fn route_bounds(app: &SolveApp) -> gensolid_engine::geom::Aabb3 {
+    let mut b = gensolid_engine::geom::Aabb3::EMPTY;
     for (_, points) in shown_route_lines(app).iter() {
         for p in points {
             b.add(*p);
@@ -1003,9 +1003,9 @@ pub fn scene_radius(app: &SolveApp) -> f64 {
 /// camera does. One cut from the scene or the camera instead reached through a small part in a
 /// large assembly, and reached further with every step of zoom out.
 ///
-/// [`DisplayQuality::chord`]: solidcraft_engine::doc::display_quality::DisplayQuality::chord
+/// [`DisplayQuality::chord`]: gensolid_engine::doc::display_quality::DisplayQuality::chord
 pub(crate) fn pick_slack(size: f64) -> f64 {
-    use solidcraft_engine::doc::display_quality::DisplayQuality;
+    use gensolid_engine::doc::display_quality::DisplayQuality;
     // The coarsest level, so the slack covers the mesh at any display quality.
     DisplayQuality::Coarse.chord(size) * 4.0
 }
@@ -1039,44 +1039,44 @@ pub fn projection(app: &SolveApp, rect: Rect) -> Proj {
     let cam = drawn_camera(app);
     let aspect = rect.width() as f64 / rect.height().max(1.0) as f64;
     let bounds = scene_bounds(app);
-    Proj { cam, vp: cam.view_proj_bounds(aspect, &solidcraft_engine::render::view_bounds(&bounds)), rect, bounds: Some(bounds) }
+    Proj { cam, vp: cam.view_proj_bounds(aspect, &gensolid_engine::render::view_bounds(&bounds)), rect, bounds: Some(bounds) }
 }
 
 /// The far plane the picture's projection uses: the grid's fade ends before that plane cuts the
 /// ground (#4214). The scene's radius is not the radius the picture frames, so the planes of the
 /// projection itself are the ones that count.
 fn picture_far(app: &SolveApp, cam: &Camera) -> f64 {
-    cam.clip_bounds(&solidcraft_engine::render::view_bounds(&scene_bounds(app))).1
+    cam.clip_bounds(&gensolid_engine::render::view_bounds(&scene_bounds(app))).1
 }
 
 /// Sketches drawn in the viewport: the active one, and finished ones not yet used by a feature.
 pub(crate) fn visible_sketches(app: &SolveApp) -> Vec<u64> {
     let st = crate::open_meshing::shown_world(app);
-    st.sketches.iter().filter(|s| solidcraft_engine::view::sketch_shown(&app.session, s.feature)).map(|s| s.feature).collect()
+    st.sketches.iter().filter(|s| gensolid_engine::view::sketch_shown(&app.session, s.feature)).map(|s| s.feature).collect()
 }
 
 /// The other placements of a component sketch it is drawn at: each copy of its part that is
-/// shown, with its own eye and Sketches folder ([`solidcraft_engine::view::sketch_shown_at`]).
+/// shown, with its own eye and Sketches folder ([`gensolid_engine::view::sketch_shown_at`]).
 /// Joint origins can pick points there ([`placed_sketch_hits`]), and ink picks use the displayed
 /// copy while still selecting the source stroke.
-pub(crate) fn sketch_copies_shown(app: &SolveApp, st: &solidcraft_engine::doc::ModelState, sid: u64) -> Vec<solidcraft_engine::doc::SketchCopy> {
+pub(crate) fn sketch_copies_shown(app: &SolveApp, st: &gensolid_engine::doc::ModelState, sid: u64) -> Vec<gensolid_engine::doc::SketchCopy> {
     st.sketch_copies.get(&sid).map_or_else(Vec::new, |copies| {
-        copies.iter().filter(|c| solidcraft_engine::view::sketch_shown_at(&app.session, sid, &c.path)).cloned().collect()
+        copies.iter().filter(|c| gensolid_engine::view::sketch_shown_at(&app.session, sid, &c.path)).cloned().collect()
     })
 }
 
 /// Each place a sketch is drawn at, as a move from where it is edited: there (the identity) when
 /// `own` (it is shown there, [`visible_sketches`]), and each copy [`sketch_copies_shown`] gives.
-pub(crate) fn sketch_frames(app: &SolveApp, st: &solidcraft_engine::doc::ModelState, sid: u64, own: bool) -> Vec<solidcraft_engine::doc::Mat> {
-    own.then_some(solidcraft_engine::doc::IDENTITY).into_iter().chain(sketch_copies_shown(app, st, sid).into_iter().map(|c| c.delta)).collect()
+pub(crate) fn sketch_frames(app: &SolveApp, st: &gensolid_engine::doc::ModelState, sid: u64, own: bool) -> Vec<gensolid_engine::doc::Mat> {
+    own.then_some(gensolid_engine::doc::IDENTITY).into_iter().chain(sketch_copies_shown(app, st, sid).into_iter().map(|c| c.delta)).collect()
 }
 
 /// The frames ink is drawn at, with their paths for remembering which occurrence was selected.
-pub(crate) fn ink_placements(app: &SolveApp, st: &solidcraft_engine::doc::ModelState, sketch: u64, selected: bool) -> Vec<InkPlacement> {
+pub(crate) fn ink_placements(app: &SolveApp, st: &gensolid_engine::doc::ModelState, sketch: u64, selected: bool) -> Vec<InkPlacement> {
     let copies = sketch_copies_shown(app, st, sketch);
-    let own = solidcraft_engine::view::sketch_shown(&app.session, sketch) || (selected && copies.is_empty());
+    let own = gensolid_engine::view::sketch_shown(&app.session, sketch) || (selected && copies.is_empty());
     own.then(|| InkPlacement {
-        frame: solidcraft_engine::doc::IDENTITY,
+        frame: gensolid_engine::doc::IDENTITY,
         path: app.session.doc.feature(sketch).map_or_else(Vec::new, |feature| app.session.feature_path(feature.component)),
     })
     .into_iter()
@@ -1089,11 +1089,11 @@ pub(crate) fn ink_placements(app: &SolveApp, st: &solidcraft_engine::doc::ModelS
 #[derive(Default)]
 struct FailedSketches {
     built: std::collections::BTreeMap<u64, BuiltFailed>,
-    list: std::sync::Arc<Vec<std::sync::Arc<solidcraft_engine::doc::SolvedSketch>>>,
-    world: std::sync::Weak<solidcraft_engine::doc::ModelState>,
+    list: std::sync::Arc<Vec<std::sync::Arc<gensolid_engine::doc::SolvedSketch>>>,
+    world: std::sync::Weak<gensolid_engine::doc::ModelState>,
     ids: Vec<u64>,
-    placed: std::sync::Arc<Vec<std::sync::Arc<solidcraft_engine::doc::SolvedSketch>>>,
-    bounds: solidcraft_engine::geom::Aabb3,
+    placed: std::sync::Arc<Vec<std::sync::Arc<gensolid_engine::doc::SolvedSketch>>>,
+    bounds: gensolid_engine::geom::Aabb3,
     /// Results looked up among the model's sketches, to tell whether they failed and are shown.
     #[cfg(test)]
     asked: usize,
@@ -1106,20 +1106,20 @@ struct FailedSketches {
 /// One failed sketch as built, and what it was built from: its result's lost projections and
 /// the state before it. Neither changes while a later sketch is edited or dragged.
 struct BuiltFailed {
-    lost: std::sync::Weak<Vec<solidcraft_engine::doc::LostProjection>>,
-    before: std::sync::Weak<solidcraft_engine::doc::ModelState>,
-    sketch: Option<std::sync::Arc<solidcraft_engine::doc::SolvedSketch>>,
+    lost: std::sync::Weak<Vec<gensolid_engine::doc::LostProjection>>,
+    before: std::sync::Weak<gensolid_engine::doc::ModelState>,
+    sketch: Option<std::sync::Arc<gensolid_engine::doc::SolvedSketch>>,
 }
 
 /// Every shown sketch (as [`visible_sketches`] decides) that failed because projections lost
-/// their face or edge, as [`solidcraft_engine::doc::Model::failed_sketch_shown`] builds it (a
+/// their face or edge, as [`gensolid_engine::doc::Model::failed_sketch_shown`] builds it (a
 /// sketch held for its editor is in the model already). A sketch is built again only when its
 /// own result or the model before it changed.
-fn failed_sketches_built(app: &SolveApp) -> std::sync::Arc<Vec<std::sync::Arc<solidcraft_engine::doc::SolvedSketch>>> {
+fn failed_sketches_built(app: &SolveApp) -> std::sync::Arc<Vec<std::sync::Arc<gensolid_engine::doc::SolvedSketch>>> {
     let s = &app.session;
     let model = s.model.state();
     let Ok(mut cache) = app.viewport.failed_sketches.lock() else { return std::sync::Arc::default() };
-    let failed: Vec<(u64, &std::sync::Arc<Vec<solidcraft_engine::doc::LostProjection>>)> = s
+    let failed: Vec<(u64, &std::sync::Arc<Vec<gensolid_engine::doc::LostProjection>>)> = s
         .model
         .results
         .iter()
@@ -1131,7 +1131,7 @@ fn failed_sketches_built(app: &SolveApp) -> std::sync::Arc<Vec<std::sync::Arc<so
             {
                 cache.asked += 1;
             }
-            !r.skipped && !r.stale && model.sketch(r.id).is_none() && solidcraft_engine::view::sketch_shown(s, r.id)
+            !r.skipped && !r.stale && model.sketch(r.id).is_none() && gensolid_engine::view::sketch_shown(s, r.id)
         })
         .map(|(r, lost)| (r.id, lost))
         .collect();
@@ -1176,10 +1176,10 @@ pub(crate) fn failed_sketches_asked(app: &SolveApp) -> usize {
 /// Nothing while the model can't be placed.
 pub(crate) fn failed_sketches(
     app: &SolveApp,
-) -> (std::sync::Arc<Vec<std::sync::Arc<solidcraft_engine::doc::SolvedSketch>>>, solidcraft_engine::geom::Aabb3) {
+) -> (std::sync::Arc<Vec<std::sync::Arc<gensolid_engine::doc::SolvedSketch>>>, gensolid_engine::geom::Aabb3) {
     let s = &app.session;
     let shown: Vec<_> = failed_sketches_built(app).iter().cloned().collect();
-    let none = (std::sync::Arc::default(), solidcraft_engine::geom::Aabb3::EMPTY);
+    let none = (std::sync::Arc::default(), gensolid_engine::geom::Aabb3::EMPTY);
     // While a joint drag is drawn by moving its bodies, where the world it began on has them:
     // asking the session would place the drag's frame at every frame.
     let world = if shown.is_empty() { None } else { joint_motions::world(app).or_else(|| s.world_state().ok()) };
@@ -1195,7 +1195,7 @@ pub(crate) fn failed_sketches(
             cache.placements += 1;
         }
         let placed = s.sketches_placed(shown).unwrap_or_default();
-        let mut bounds = solidcraft_engine::geom::Aabb3::EMPTY;
+        let mut bounds = gensolid_engine::geom::Aabb3::EMPTY;
         for ss in &placed {
             if let Some((lo, hi)) = ss.sketch.bounds() {
                 for p in [lo, hi, cad_values::Vec2::new(lo.x, hi.y), cad_values::Vec2::new(hi.x, lo.y)] {
@@ -1221,8 +1221,8 @@ pub(crate) struct LostSource {
 /// sketch where the world shows it) places its plane. A pick point is kept where the sketch was
 /// evaluated, as its plane was, so it is read against that plane and set down against the placed
 /// one: a component's placement moves both alike.
-fn lost_sources_of(unplaced: &solidcraft_engine::doc::SolvedSketch, placed: &solidcraft_engine::doc::SolvedSketch, out: &mut Vec<LostSource>) {
-    use solidcraft_engine::sketch::LinkSource;
+fn lost_sources_of(unplaced: &gensolid_engine::doc::SolvedSketch, placed: &gensolid_engine::doc::SolvedSketch, out: &mut Vec<LostSource>) {
+    use gensolid_engine::sketch::LinkSource;
     for link in unplaced.sketch.links.iter().filter(|l| l.lost) {
         let (LinkSource::Edge { at, .. } | LinkSource::Face { at, .. } | LinkSource::Vertex { at, .. }) = &link.source else { continue };
         if !at.is_finite() {
@@ -1278,14 +1278,14 @@ fn paint_lost_sources(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
 pub(crate) const LOST_SOURCE_RING: f32 = 7.0;
 
 /// What Home, Fit and the orbit pivot frame: the bodies and sketches shown now, where they are
-/// now (see [`solidcraft_engine::view::bounds`]).
-pub fn view_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
+/// now (see [`gensolid_engine::view::bounds`]).
+pub fn view_bounds(app: &SolveApp) -> gensolid_engine::geom::Aabb3 {
     // Bodies still being meshed after an open frame the view by their outlines.
     // A model that cannot be placed shows no placed bodies (see `open_meshing::session_world`).
     if crate::open_meshing::framing(app) {
-        return solidcraft_engine::view::unmeshed_bounds(&app.session).unwrap_or(solidcraft_engine::geom::Aabb3::EMPTY);
+        return gensolid_engine::view::unmeshed_bounds(&app.session).unwrap_or(gensolid_engine::geom::Aabb3::EMPTY);
     }
-    let own = solidcraft_engine::view::bounds(&app.session).unwrap_or(solidcraft_engine::geom::Aabb3::EMPTY);
+    let own = gensolid_engine::view::bounds(&app.session).unwrap_or(gensolid_engine::geom::Aabb3::EMPTY);
     crate::edit_in_place::bounds(app).map_or(own, |context| if own.is_empty() { context } else { own.union(&context) })
 }
 
@@ -1298,12 +1298,12 @@ pub(crate) fn in_view_centre(app: &SolveApp, proj: &Proj) -> Option<Vec3> {
     let b = body_bounds(app, &st)
         .iter()
         .filter(|(name, b)| !b.is_empty() && app.session.body_visible(name) && app.display_opacity(name) > 0.0 && in_view(proj, b))
-        .fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, (_, b)| a.union(b));
+        .fold(gensolid_engine::geom::Aabb3::EMPTY, |a, (_, b)| a.union(b));
     (!b.is_empty()).then(|| b.center())
 }
 
 /// Does the view show part of box `b`? A box partly behind the eye counts.
-fn in_view(proj: &Proj, b: &solidcraft_engine::geom::Aabb3) -> bool {
+fn in_view(proj: &Proj, b: &gensolid_engine::geom::Aabb3) -> bool {
     let mut seen = Rect::NOTHING;
     let mut behind = 0;
     for i in 0..8 {
@@ -1361,13 +1361,13 @@ fn scene_key_for(app: &SolveApp, doc: usize, world: usize, view: u64) -> u64 {
 }
 
 /// The view's inputs to the model scene, including the edge mask for the supplied world.
-fn base_scene_key(app: &SolveApp, world: &std::sync::Arc<solidcraft_engine::doc::ModelState>) -> u64 {
+fn base_scene_key(app: &SolveApp, world: &std::sync::Arc<gensolid_engine::doc::ModelState>) -> u64 {
     base_scene_key_with_names(app, world, None)
 }
 
 fn base_scene_key_with_names(
     app: &SolveApp,
-    world: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    world: &std::sync::Arc<gensolid_engine::doc::ModelState>,
     previous_names: Option<&std::collections::BTreeMap<&str, &str>>,
 ) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -1420,8 +1420,8 @@ fn base_scene_key_with_names(
     frame_ghosting(app).hash(&mut h);
     app.preferences.cosmetic_threads.hash(&mut h);
     app.preferences.section_hatch.hash(&mut h);
-    solidcraft_theme::is_dark().hash(&mut h);
-    solidcraft_theme::vision().hash(&mut h);
+    gensolid_theme::is_dark().hash(&mut h);
+    gensolid_theme::vision().hash(&mut h);
     // Two themes may share a light/dark base while drawing different geometry colours.
     crate::theme_files::color_key(&Tokens::base()).hash(&mut h);
     (app.session.sketching_view, crate::sketch_view::active_sketch(app)).hash(&mut h);
@@ -1439,7 +1439,7 @@ fn base_scene_key_with_names(
     }
     // A Thickness analysis draws bodies from their triangles with a value at each corner
     // ([`thickness_of`]); its limits only change the colours, not the scene.
-    let thickness = matches!(app.session.analysis, Some(solidcraft_engine::SurfaceAnalysis::Thickness { .. }));
+    let thickness = matches!(app.session.analysis, Some(gensolid_engine::SurfaceAnalysis::Thickness { .. }));
     thickness.hash(&mut h);
     // Measured beside the window ([`crate::thickness_job`]): each body measured draws the scene again.
     if thickness {
@@ -1488,7 +1488,7 @@ fn ground_grid_key(app: &SolveApp, proj: &Proj) -> (u8, [u64; 3], u64, u64, u64)
         GridPlane::Yz => (centre.y, centre.z),
     };
     let c = u * ((cu / major).round() * major) + v * ((cv / major).round() * major);
-    let far_reach = solidcraft_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), app.cam.from_frame(c), app.cam.from_frame(n));
+    let far_reach = gensolid_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), app.cam.from_frame(c), app.cam.from_frame(n));
     let fade = GridFade::new(half_height, slant, ext, far_reach);
     let plane_tag = match plane {
         GridPlane::Ground => 0,
@@ -1504,14 +1504,14 @@ fn ground_grid_key(app: &SolveApp, proj: &Proj) -> (u8, [u64; 3], u64, u64, u64)
     )
 }
 
-fn selected_ink<'a>(app: &'a SolveApp, world: &'a solidcraft_engine::doc::ModelState) -> impl Iterator<Item = (u64, &'a str)> {
+fn selected_ink<'a>(app: &'a SolveApp, world: &'a gensolid_engine::doc::ModelState) -> impl Iterator<Item = (u64, &'a str)> {
     app.session.selection.iter().filter_map(move |sel| {
         let (Sel::ExternalSketchCurve { sketch, id } | Sel::SketchCurve { sketch: Some(sketch), id }) = sel else { return None };
         crate::brush_3d::ink_wire(world, *sketch, id).map(|_| (*sketch, id.as_str()))
     })
 }
 
-pub(crate) fn selected_ink_sketches<'a>(app: &'a SolveApp, world: &'a solidcraft_engine::doc::ModelState) -> impl Iterator<Item = u64> + 'a {
+pub(crate) fn selected_ink_sketches<'a>(app: &'a SolveApp, world: &'a gensolid_engine::doc::ModelState) -> impl Iterator<Item = u64> + 'a {
     app.session.selection.iter().filter_map(move |item| {
         let Sel::Feature { id } = *item else { return None };
         world.sketch(id)?.sketch.wires.iter().any(|wire| wire.ink_diameter.is_some()).then_some(id)
@@ -1519,7 +1519,7 @@ pub(crate) fn selected_ink_sketches<'a>(app: &'a SolveApp, world: &'a solidcraft
 }
 
 pub(crate) fn ink_frames(frames: &[Mat], selected: bool) -> &[Mat] {
-    if frames.is_empty() && selected { std::slice::from_ref(&solidcraft_engine::doc::IDENTITY) } else { frames }
+    if frames.is_empty() && selected { std::slice::from_ref(&gensolid_engine::doc::IDENTITY) } else { frames }
 }
 
 fn hovered_ink(app: &SolveApp) -> Option<(u64, &str, &Mat)> {
@@ -1672,7 +1672,7 @@ fn sketch_color(t: &Tokens, c: Rgb) -> [u8; 4] {
 /// Whether a sketch curve in `ink` is too close to the colour `body` behind it to read (#28149).
 fn blends_into(ink: [u8; 4], body: Color32) -> bool {
     let luminance = |[r, g, b]: [u8; 3]| {
-        let linear = solidcraft_color::srgb::decode8;
+        let linear = gensolid_color::srgb::decode8;
         0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
     };
     let (a, b) = (luminance([ink[0], ink[1], ink[2]]), luminance([body.r(), body.g(), body.b()]));
@@ -1684,14 +1684,14 @@ fn blends_into(ink: [u8; 4], body: Color32) -> bool {
 /// a sketch on a plane, and for a host that is hidden.
 fn sketch_host_colour<'a>(
     app: &'a SolveApp,
-    st: &'a solidcraft_engine::doc::ModelState,
-    names: &std::cell::OnceCell<solidcraft_engine::doc::WorldNames<'a>>,
+    st: &'a gensolid_engine::doc::ModelState,
+    names: &std::cell::OnceCell<gensolid_engine::doc::WorldNames<'a>>,
     sid: u64,
 ) -> Option<Color32> {
     let doc = &app.session.doc;
-    let solidcraft_engine::doc::FeatureKind::Sketch { plane, .. } = &doc.feature(sid)?.kind else { return None };
-    let anchor = solidcraft_engine::doc::face_anchor::plane_face_anchor(plane)?;
-    let name = names.get_or_init(|| solidcraft_engine::doc::WorldNames::new(doc, st)).name(&anchor.target.body, anchor.component, &anchor.path);
+    let gensolid_engine::doc::FeatureKind::Sketch { plane, .. } = &doc.feature(sid)?.kind else { return None };
+    let anchor = gensolid_engine::doc::face_anchor::plane_face_anchor(plane)?;
+    let name = names.get_or_init(|| gensolid_engine::doc::WorldNames::new(doc, st)).name(&anchor.target.body, anchor.component, &anchor.path);
     if !body_shown(app, &name) {
         return None;
     }
@@ -1703,7 +1703,7 @@ pub(crate) enum WorkItem<'a> {
     /// A component (0: the design itself) as a Browser row shows it.
     Component(u64),
     /// A body, with the active placement's bodies when one is active ([`active_body_names`]).
-    Body(&'a solidcraft_engine::doc::ModelBody, &'a Option<ActiveBodyNames>),
+    Body(&'a gensolid_engine::doc::ModelBody, &'a Option<ActiveBodyNames>),
     /// A placement of a component, by its path, as a Browser row shows it.
     Placement(&'a [u64]),
     /// A sketch, by its feature id.
@@ -1743,8 +1743,8 @@ pub(crate) fn outside_work(app: &SolveApp, item: WorkItem) -> bool {
 /// Held with the design and the model they were read from, so a later design cannot reuse
 /// their addresses and bring the old names back.
 struct SketchHosts {
-    doc: std::sync::Arc<solidcraft_engine::doc::Document>,
-    state: std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    doc: std::sync::Arc<gensolid_engine::doc::Document>,
+    state: std::sync::Arc<gensolid_engine::doc::ModelState>,
     doc_revision: u64,
     model_revision: u64,
     active_component: u64,
@@ -1763,12 +1763,12 @@ struct SketchHosts {
 /// That is the sketch being edited, or a finished sketch of the active component that is still
 /// drawn. Only the placement the sketch sits on counts, not the other placements of the same
 /// body. A sketch on a plane has no such body.
-fn work_sketch_host(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> bool {
+fn work_sketch_host(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> bool {
     sketch_host_names(app).contains(b.name.as_str())
 }
 
 /// The world names [`work_sketch_host`] keeps lit. Naming every such body walks the design once
-/// ([`solidcraft_engine::doc::WorldNames`]); later bodies of the same view reuse that set until
+/// ([`gensolid_engine::doc::WorldNames`]); later bodies of the same view reuse that set until
 /// the design, the model, or what is shown changes.
 fn sketch_host_names(app: &SolveApp) -> std::sync::Arc<std::collections::HashSet<String>> {
     let s = &app.session;
@@ -1805,12 +1805,12 @@ fn sketch_host_names(app: &SolveApp) -> std::sync::Arc<std::collections::HashSet
             if f.suppressed {
                 return None;
             }
-            let solidcraft_engine::doc::FeatureKind::Sketch { plane, .. } = &f.kind else { return None };
-            let anchor = solidcraft_engine::doc::face_anchor::plane_face_anchor(plane)?;
+            let gensolid_engine::doc::FeatureKind::Sketch { plane, .. } = &f.kind else { return None };
+            let anchor = gensolid_engine::doc::face_anchor::plane_face_anchor(plane)?;
             Some((index, f.id, f.component, anchor.target.body.clone(), anchor.component, anchor.path.clone()))
         })
         .collect();
-    let named = solidcraft_engine::doc::WorldNames::new(&s.doc, &state);
+    let named = gensolid_engine::doc::WorldNames::new(&s.doc, &state);
     let mut names = std::collections::HashSet::new();
     for (index, id, component, body, anchor_component, path) in attached {
         let open = editing == Some(id);
@@ -1818,7 +1818,7 @@ fn sketch_host_names(app: &SolveApp) -> std::sync::Arc<std::collections::HashSet
         // that body solid with nothing on it. Moving the marker forward builds the sketch again.
         let before_marker = s.doc.marker.is_none_or(|marker| index < marker);
         let shown_in_work =
-            s.active_component != 0 && s.doc.component_within(component, s.active_component) && solidcraft_engine::view::sketch_shown(s, id);
+            s.active_component != 0 && s.doc.component_within(component, s.active_component) && gensolid_engine::view::sketch_shown(s, id);
         if !open && (!before_marker || !shown_in_work) {
             continue;
         }
@@ -1859,8 +1859,8 @@ pub(crate) fn faded_colour(c: [u8; 4]) -> [u8; 4] {
 pub(crate) type ActiveBodyNames = std::sync::Arc<std::collections::HashSet<String>>;
 
 struct ActiveBodies {
-    doc: std::sync::Arc<solidcraft_engine::doc::Document>,
-    state: std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    doc: std::sync::Arc<gensolid_engine::doc::Document>,
+    state: std::sync::Arc<gensolid_engine::doc::ModelState>,
     path: Vec<u64>,
     names: ActiveBodyNames,
 }
@@ -1904,7 +1904,7 @@ pub(crate) fn frame_ghost_alpha() -> u8 {
 /// A see-through face's alpha for an appearance's opacity, of which the view shows `display`
 /// ([`SolveApp::display_opacity`]).
 fn glass_alpha(opacity: f64, display: f64) -> u8 {
-    (solidcraft_viewport::glass_alpha(opacity, display) * 255.0).round() as u8
+    (gensolid_viewport::glass_alpha(opacity, display) * 255.0).round() as u8
 }
 
 /// A colour at `display` ([`SolveApp::display_opacity`]) of its own alpha.
@@ -1925,7 +1925,7 @@ fn at_display_key(key: u64, display: f64) -> u64 {
 }
 
 /// What a body's display opacity changes in the scenes and picks ([`SolveApp::display_opacity`]).
-fn display_opacity_key(app: &SolveApp) -> Option<&solidcraft_engine::doc::display_opacity::DisplayOpacity> {
+fn display_opacity_key(app: &SolveApp) -> Option<&gensolid_engine::doc::display_opacity::DisplayOpacity> {
     Some(&*app.session.visibility.opacity).filter(|set| !set.is_empty() && !crate::render_workspace::active(app))
 }
 
@@ -1938,8 +1938,8 @@ pub(crate) fn frame_ghosting(app: &SolveApp) -> bool {
 /// see-through in the body colour, and picked only by its vertices and centreline ends, so a
 /// click on its faces reaches what is behind. Its own state, not [`body_faded`] (outside the active component), which also
 /// decides component fading, marquee scoping and `view.pick`'s `include_ghosted`.
-pub(crate) fn frame_ghosted(app: &SolveApp, body: &solidcraft_engine::doc::ModelBody) -> bool {
-    use solidcraft_engine::doc::FeatureKind;
+pub(crate) fn frame_ghosted(app: &SolveApp, body: &gensolid_engine::doc::ModelBody) -> bool {
+    use gensolid_engine::doc::FeatureKind;
     frame_ghosting(app)
         && app
             .session
@@ -1949,10 +1949,10 @@ pub(crate) fn frame_ghosted(app: &SolveApp, body: &solidcraft_engine::doc::Model
 }
 
 /// How the view can show what an Isolate hid, with each choice's id and label (#8120).
-pub(crate) const ISOLATE_SHOWS: [(solidcraft_engine::schema::view_navigation::IsolateShow, &str, &str); 3] = [
-    (solidcraft_engine::schema::view_navigation::IsolateShow::Hidden, "hidden", "ui.isolate_show_hidden"),
-    (solidcraft_engine::schema::view_navigation::IsolateShow::Transparent, "transparent", "ui.isolate_show_transparent"),
-    (solidcraft_engine::schema::view_navigation::IsolateShow::Wireframe, "wireframe", "ui.isolate_show_wireframe"),
+pub(crate) const ISOLATE_SHOWS: [(gensolid_engine::schema::view_navigation::IsolateShow, &str, &str); 3] = [
+    (gensolid_engine::schema::view_navigation::IsolateShow::Hidden, "hidden", "ui.isolate_show_hidden"),
+    (gensolid_engine::schema::view_navigation::IsolateShow::Transparent, "transparent", "ui.isolate_show_transparent"),
+    (gensolid_engine::schema::view_navigation::IsolateShow::Wireframe, "wireframe", "ui.isolate_show_wireframe"),
 ];
 
 /// How body `name` is drawn because an Isolate hid it: see-through or as its edges, when the
@@ -1960,8 +1960,8 @@ pub(crate) const ISOLATE_SHOWS: [(solidcraft_engine::schema::view_navigation::Is
 /// shown, hidden by the user before the Isolate, at 0% ([`SolveApp::display_opacity`]), or with
 /// the setting at Hidden. Such a body stays hidden in the design, but is drawn and can be picked
 /// ([`body_shown`]).
-pub(crate) fn isolate_ghost(app: &SolveApp, name: &str) -> Option<solidcraft_engine::schema::view_navigation::IsolateShow> {
-    use solidcraft_engine::schema::view_navigation::IsolateShow;
+pub(crate) fn isolate_ghost(app: &SolveApp, name: &str) -> Option<gensolid_engine::schema::view_navigation::IsolateShow> {
+    use gensolid_engine::schema::view_navigation::IsolateShow;
     let show = app.preferences.isolate_others;
     if show == IsolateShow::Hidden {
         return None;
@@ -1973,8 +1973,8 @@ pub(crate) fn isolate_ghost(app: &SolveApp, name: &str) -> Option<solidcraft_eng
 /// Body `b` is drawn as its edges alone because an Isolate hid it and the view shows that as
 /// wireframe. A body with no edges to draw (a mesh imported without them) is drawn see-through
 /// instead, so it never vanishes. Its faces are not drawn, so they are not picked either.
-pub(crate) fn wire_ghost(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> bool {
-    isolate_ghost(app, &b.name) == Some(solidcraft_engine::schema::view_navigation::IsolateShow::Wireframe) && !b.mesh_in_place().0.edges.is_empty()
+pub(crate) fn wire_ghost(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> bool {
+    isolate_ghost(app, &b.name) == Some(gensolid_engine::schema::view_navigation::IsolateShow::Wireframe) && !b.mesh_in_place().0.edges.is_empty()
 }
 
 /// Body `name` can be picked: shown, or drawn see-through or as edges because an Isolate hid it
@@ -1985,7 +1985,7 @@ pub(crate) fn body_shown(app: &SolveApp, name: &str) -> bool {
 
 /// Whether `b` lies outside the component or placement you are working in, before the lighting
 /// exception for a sketch drawn on it ([`work_sketch_host`]).
-fn body_outside_work(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
+fn body_outside_work(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
     match active_bodies {
         Some(names) => !names.contains(&b.name),
         None => app.session.active_component != 0 && !app.session.doc.component_within(b.component, app.session.active_component),
@@ -1994,13 +1994,13 @@ fn body_outside_work(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, acti
 
 /// With a component active, bodies outside it are drawn faded. A body a shown sketch sits on
 /// stays lit ([`outside_work`]).
-pub(crate) fn body_faded(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
+pub(crate) fn body_faded(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
     outside_work(app, WorkItem::Body(b, active_bodies))
 }
 
 /// Whether a click or a drag-box treats `b` as outside the part you are working in. Keeping that
 /// body lit so a sketch on it stays clear does not bring it into the selection.
-pub(crate) fn body_out_of_scope(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
+pub(crate) fn body_out_of_scope(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
     body_outside_work(app, b, active_bodies)
 }
 
@@ -2023,34 +2023,34 @@ fn supersampling(app: &mut SolveApp, ctx: &egui::Context, view_proj: [[f32; 4]; 
 /// The shader's sky: the world's up direction, then its switches (Preferences › Graphics): 1 to
 /// shade dark parts in linear light with a sky fill (#7974), plus 2 to give opaque faces their
 /// material finish in a studio around that up direction.
-pub(crate) fn sky_uniform(dark_parts: bool, finish: bool, up: solidcraft_viewport::UpAxis) -> [f32; 4] {
+pub(crate) fn sky_uniform(dark_parts: bool, finish: bool, up: gensolid_viewport::UpAxis) -> [f32; 4] {
     let w = f32::from(u8::from(dark_parts) + 2 * u8::from(finish));
     match up {
-        solidcraft_viewport::UpAxis::Z => [0.0, 0.0, 1.0, w],
-        solidcraft_viewport::UpAxis::Y => [0.0, 1.0, 0.0, w],
+        gensolid_viewport::UpAxis::Z => [0.0, 0.0, 1.0, w],
+        gensolid_viewport::UpAxis::Y => [0.0, 1.0, 0.0, w],
     }
 }
 
 fn ao_samples(app: &mut SolveApp, ctx: &egui::Context, view_proj: [[f32; 4]; 4], size_px: [f32; 2]) -> u32 {
     // Without AO (off, or wireframe) the count is unused: no repaint is asked for it.
     if !crate::safe_graphics::ambient_occlusion(app) || app.ui.visual_style == 2 || view_settled(app, ctx, view_proj, size_px) {
-        solidcraft_viewport_gpu::view::AO_SAMPLES
+        gensolid_viewport_gpu::view::AO_SAMPLES
     } else {
-        solidcraft_viewport_gpu::view::AO_SAMPLES_MOVING
+        gensolid_viewport_gpu::view::AO_SAMPLES_MOVING
     }
 }
 
 /// How far (pixels) an instanced part's edges may stray where drawn this frame: the fine
-/// [`EDGE_PX`](solidcraft_viewport_gpu::view::EDGE_PX) once the view has held still for a moment,
-/// the coarser [`EDGE_PX_MOVING`](solidcraft_viewport_gpu::view::EDGE_PX_MOVING) while it moves,
+/// [`EDGE_PX`](gensolid_viewport_gpu::view::EDGE_PX) once the view has held still for a moment,
+/// the coarser [`EDGE_PX_MOVING`](gensolid_viewport_gpu::view::EDGE_PX_MOVING) while it moves,
 /// so orbiting a large assembly draws far fewer edge segments; the fine edges follow by
 /// themselves once it stops ([`view_settled`]). A style without instanced edges ([`draws_instanced_edges`])
 /// keeps the fine value: no repaint is asked for it, and the cached picture stays valid.
 fn edge_px(app: &mut SolveApp, ctx: &egui::Context, view_proj: [[f32; 4]; 4], size_px: [f32; 2]) -> f32 {
     if !draws_instanced_edges(app) || view_settled(app, ctx, view_proj, size_px) {
-        solidcraft_viewport_gpu::view::EDGE_PX
+        gensolid_viewport_gpu::view::EDGE_PX
     } else {
-        solidcraft_viewport_gpu::view::EDGE_PX_MOVING
+        gensolid_viewport_gpu::view::EDGE_PX_MOVING
     }
 }
 
@@ -2109,25 +2109,25 @@ const DRAW_DRAG_MIN: f32 = 24.0;
 /// ran out of memory.
 fn drawn_plan(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
+    b: &gensolid_engine::doc::ModelBody,
     opaque: bool,
-) -> Option<std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>> {
+) -> Option<std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>> {
     let shaded = app.ui.visual_style != 2;
     (shaded && opaque && app.viewport.gpu.is_some_and(|g| g.tess))
         .then(|| match refined(app, b) {
-            Some((plan, _)) => Some(plan as std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>),
+            Some((plan, _)) => Some(plan as std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>),
             None if repeated_copy(app, b) => None,
             None => b.gpu_plan_at(crate::prefs::drawn_quality(app)),
         })
         .flatten()
-        .filter(|plan| plan.vertex_count() <= solidcraft_viewport_gpu::MAX_BATCH && solidcraft_viewport_gpu::validate_plan(&**plan).is_ok())
+        .filter(|plan| plan.vertex_count() <= gensolid_viewport_gpu::MAX_BATCH && gensolid_viewport_gpu::validate_plan(&**plan).is_ok())
 }
 
 /// The faces an end can be, by body (its place in the world state) ([`member_ends`]), with the
 /// state and the design they were read from.
 type MemberEnds = (
-    std::sync::Arc<solidcraft_engine::doc::ModelState>,
-    std::sync::Arc<solidcraft_engine::doc::Document>,
+    std::sync::Arc<gensolid_engine::doc::ModelState>,
+    std::sync::Arc<gensolid_engine::doc::Document>,
     std::sync::Arc<std::collections::HashMap<usize, std::collections::HashSet<usize>>>,
 );
 
@@ -2141,7 +2141,7 @@ pub(crate) fn picking_member_ends(app: &SolveApp) -> bool {
     app.dialog.as_ref().is_some_and(|d| d.active == 0 && d.wants_picks() && matches!(d.kind, crate::dialogs::Kind::EndPlate(_)))
 }
 
-/// The faces of `st`'s bodies an end can be ([`solidcraft_engine::cmd::member_end_faces`]), by the
+/// The faces of `st`'s bodies an end can be ([`gensolid_engine::cmd::member_end_faces`]), by the
 /// body's place in `st`, read once per state and design. None when no body has one: picking then
 /// goes on as usual rather than picking nothing.
 // ponytail: read with the session's design, so a world an assembly placed (bodies renamed by their
@@ -2149,7 +2149,7 @@ pub(crate) fn picking_member_ends(app: &SolveApp) -> bool {
 // components need it.
 fn member_ends(
     app: &SolveApp,
-    st: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    st: &std::sync::Arc<gensolid_engine::doc::ModelState>,
 ) -> Option<std::sync::Arc<std::collections::HashMap<usize, std::collections::HashSet<usize>>>> {
     let doc = &app.session.doc;
     let mut cached = app.viewport.member_ends.lock().ok()?;
@@ -2157,7 +2157,7 @@ fn member_ends(
         Some((_, _, ends)) => ends.clone(),
         None => {
             let mut ends = std::collections::HashMap::<usize, std::collections::HashSet<usize>>::new();
-            for e in solidcraft_engine::cmd::member_end_faces(doc, st).take(MAX_PICKED_ENDS) {
+            for e in gensolid_engine::cmd::member_end_faces(doc, st).take(MAX_PICKED_ENDS) {
                 ends.entry(e.body).or_default().insert(e.index);
             }
             let ends = std::sync::Arc::new(ends);
@@ -2174,7 +2174,7 @@ fn member_ends(
 /// counts it ([`crate::open_meshing::warm`]): while a design opens the shown world holds only the
 /// copies meshed so far, and a copy shown before its part's other copies was planned here, on the
 /// window's thread.
-fn repeated_copy(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> bool {
+fn repeated_copy(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> bool {
     let Some(definition) = b.placed_definition() else { return false };
     let world = crate::open_meshing::session_world(&app.session);
     let Ok(mut cached) = app.viewport.repeated.lock() else { return false };
@@ -2191,7 +2191,7 @@ fn repeated_copy(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> bool 
 
 /// The refined plan and mesh `b` is drawn from, when the view has it drawn finer than the chosen
 /// display quality (#1320).
-fn refined(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> crate::display_lod::Refined {
+fn refined(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> crate::display_lod::Refined {
     app.viewport.lod.lock().ok()?.refined(b, crate::prefs::drawn_quality(app))
 }
 
@@ -2206,9 +2206,9 @@ fn lod_generation(app: &SolveApp) -> u64 {
 /// and shimmers.
 fn shown_mesh(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
+    b: &gensolid_engine::doc::ModelBody,
     active_bodies: &Option<ActiveBodyNames>,
-) -> std::sync::Arc<solidcraft_engine::geom::Mesh> {
+) -> std::sync::Arc<gensolid_engine::geom::Mesh> {
     // A body a Thickness analysis colours is drawn from the mesh it measured ([`thickness_of`]):
     // its face fills and outlines follow the same triangles.
     if let Some(map) = thickness_of(app, b) {
@@ -2232,7 +2232,7 @@ fn shown_mesh(
 /// (#1320), the reference mesh at Normal display quality, else the plan's mesh at the chosen
 /// quality (finer or coarser faces and edges alike), falling back to the reference mesh when the
 /// body has no plan.
-fn drawn_mesh(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> std::sync::Arc<solidcraft_engine::geom::Mesh> {
+fn drawn_mesh(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> std::sync::Arc<gensolid_engine::geom::Mesh> {
     if crate::render_workspace::active(app) {
         return b.mesh();
     }
@@ -2244,7 +2244,7 @@ fn drawn_mesh(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> std::syn
         return mesh;
     }
     match crate::prefs::drawn_quality(app) {
-        solidcraft_engine::doc::display_quality::DisplayQuality::Normal => b.mesh(),
+        gensolid_engine::doc::display_quality::DisplayQuality::Normal => b.mesh(),
         q => b.plan_mesh_at(q).unwrap_or_else(|| b.mesh()),
     }
 }
@@ -2253,16 +2253,16 @@ fn drawn_mesh(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> std::syn
 #[cfg(test)]
 pub(crate) fn thickness_of_for_tests(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
-) -> Option<std::sync::Arc<solidcraft_engine::ThicknessMap>> {
+    b: &gensolid_engine::doc::ModelBody,
+) -> Option<std::sync::Arc<gensolid_engine::ThicknessMap>> {
     thickness_of(app, b)
 }
 
 /// What a Thickness analysis measured on body `b`, while one is on and the body has thicknesses
-/// to colour by ([`solidcraft_engine::Session::thickness_map`]): the mesh measured and its
+/// to colour by ([`gensolid_engine::Session::thickness_map`]): the mesh measured and its
 /// values. A body with none measured (a surface body, a mesh body) is drawn as it is.
-fn thickness_of(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> Option<std::sync::Arc<solidcraft_engine::ThicknessMap>> {
-    if !matches!(app.session.analysis, Some(solidcraft_engine::SurfaceAnalysis::Thickness { .. })) || !b.is_closed() {
+fn thickness_of(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> Option<std::sync::Arc<gensolid_engine::ThicknessMap>> {
+    if !matches!(app.session.analysis, Some(gensolid_engine::SurfaceAnalysis::Thickness { .. })) || !b.is_closed() {
         return None;
     }
     // Measured beside the window ([`crate::thickness_job`]): only what is done is shown.
@@ -2272,20 +2272,20 @@ fn thickness_of(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> Option
 
 /// The move a Move dialog's earlier types made to body `name`, if it is one they moved
 /// (`dialogs_move::chained`): its edges, faces and centres are shown where that move puts them.
-fn chain_of(chain: Option<&(Vec<String>, solidcraft_engine::doc::Mat)>, name: &str) -> Option<solidcraft_engine::doc::Mat> {
+fn chain_of(chain: Option<&(Vec<String>, gensolid_engine::doc::Mat)>, name: &str) -> Option<gensolid_engine::doc::Mat> {
     chain.filter(|(names, _)| names.iter().any(|n| n == name)).map(|(_, c)| *c)
 }
 
 /// `mesh` moved by `chain`, or as it is without one.
 fn carried_mesh(
-    chain: Option<solidcraft_engine::doc::Mat>,
-    mesh: std::sync::Arc<solidcraft_engine::geom::Mesh>,
-) -> std::sync::Arc<solidcraft_engine::geom::Mesh> {
+    chain: Option<gensolid_engine::doc::Mat>,
+    mesh: std::sync::Arc<gensolid_engine::geom::Mesh>,
+) -> std::sync::Arc<gensolid_engine::geom::Mesh> {
     let Some(c) = chain else { return mesh };
     let mut m = (*mesh).clone();
-    m.positions.iter_mut().for_each(|p| *p = solidcraft_engine::doc::apply_point(&c, *p));
-    m.normals.iter_mut().for_each(|n| *n = solidcraft_engine::doc::apply_vector(&c, *n));
-    m.edges.iter_mut().flatten().for_each(|p| *p = solidcraft_engine::doc::apply_point(&c, *p));
+    m.positions.iter_mut().for_each(|p| *p = gensolid_engine::doc::apply_point(&c, *p));
+    m.normals.iter_mut().for_each(|n| *n = gensolid_engine::doc::apply_vector(&c, *n));
+    m.edges.iter_mut().flatten().for_each(|p| *p = gensolid_engine::doc::apply_point(&c, *p));
     std::sync::Arc::new(m)
 }
 
@@ -2408,8 +2408,8 @@ pub(crate) struct LodBodies {
 /// has tens of thousands of bodies, and the refinement chooses again each time the view rests.
 pub(crate) fn lod_bodies(
     app: &SolveApp,
-    st: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
-    bounds: &[(String, solidcraft_engine::geom::Aabb3)],
+    st: &std::sync::Arc<gensolid_engine::doc::ModelState>,
+    bounds: &[(String, gensolid_engine::geom::Aabb3)],
 ) -> std::sync::Arc<LodBodies> {
     let make = || {
         let bodies: Vec<(usize, bool)> = st
@@ -2444,9 +2444,9 @@ struct ResolvedAppearance {
     opacity: f64,
     /// How much of its looks' opacity the view shows ([`SolveApp::display_opacity`]).
     display: f64,
-    face_looks: std::collections::HashMap<usize, solidcraft_engine::doc::appearance::Look>,
+    face_looks: std::collections::HashMap<usize, gensolid_engine::doc::appearance::Look>,
     /// The body look's PBR finish (metallic, roughness), if it has one.
-    pbr: Option<solidcraft_engine::doc::pbr_appearance::PbrParameters>,
+    pbr: Option<gensolid_engine::doc::pbr_appearance::PbrParameters>,
 }
 
 /// [`ViewportState::appearance`]: resolved bodies by name, with their geometry key and the
@@ -2468,7 +2468,7 @@ struct AppearanceCache {
 
 /// A hash per body of the face appearances that name it, in design order (a later assignment
 /// wins). Rebuilt when the document changes.
-fn face_appearance_hashes(doc: &solidcraft_engine::doc::Document) -> std::collections::HashMap<String, u64> {
+fn face_appearance_hashes(doc: &gensolid_engine::doc::Document) -> std::collections::HashMap<String, u64> {
     use std::hash::Hasher as _;
     let mut out: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
     for f in &doc.appearances.faces {
@@ -2480,7 +2480,7 @@ fn face_appearance_hashes(doc: &solidcraft_engine::doc::Document) -> std::collec
     out
 }
 
-fn hash_look(look: Option<&solidcraft_engine::doc::appearance::Look>, h: &mut impl std::hash::Hasher) {
+fn hash_look(look: Option<&gensolid_engine::doc::appearance::Look>, h: &mut impl std::hash::Hasher) {
     use std::hash::Hash as _;
     match look {
         Some(l) => {
@@ -2513,14 +2513,14 @@ struct Colouring {
 }
 
 impl Colouring {
-    fn of(s: &solidcraft_engine::Session) -> Colouring {
+    fn of(s: &gensolid_engine::Session) -> Colouring {
         Colouring { components: s.colored_components.is_some(), kernel: s.surface_types }
     }
 }
 
 fn body_appearance_key(
-    doc: &solidcraft_engine::doc::Document,
-    b: &solidcraft_engine::doc::ModelBody,
+    doc: &gensolid_engine::doc::Document,
+    b: &gensolid_engine::doc::ModelBody,
     faces: &std::collections::HashMap<String, u64>,
     colored: Colouring,
 ) -> u64 {
@@ -2535,8 +2535,8 @@ fn body_appearance_key(
 /// its component's, its faces' looks and the component colouring. Every placement of a part
 /// that looks the same has the same key (its geometry key differs with where it is placed).
 fn look_key(
-    doc: &solidcraft_engine::doc::Document,
-    b: &solidcraft_engine::doc::ModelBody,
+    doc: &gensolid_engine::doc::Document,
+    b: &gensolid_engine::doc::ModelBody,
     faces: &std::collections::HashMap<String, u64>,
     colored: Colouring,
 ) -> u64 {
@@ -2559,7 +2559,7 @@ fn look_key(
 /// A body's own colour (its look, or its component's identification colour, else the theme's)
 /// and each face's (a face with a look of its own takes that), opaque: how a Move's preview draws
 /// the bodies it moves, so they keep their look while they move.
-pub(crate) fn body_face_rgba(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> ([u8; 4], Vec<[u8; 4]>) {
+pub(crate) fn body_face_rgba(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> ([u8; 4], Vec<[u8; 4]>) {
     let preview_doc = crate::dialogs_motion::preview_doc(app);
     let doc = preview_doc.as_deref().unwrap_or(&app.session.doc);
     let resolved = resolve_appearance(app, doc, b);
@@ -2570,7 +2570,7 @@ pub(crate) fn body_face_rgba(app: &SolveApp, b: &solidcraft_engine::doc::ModelBo
     (c4(base), faces)
 }
 
-fn resolve_appearance(app: &SolveApp, doc: &solidcraft_engine::doc::Document, b: &solidcraft_engine::doc::ModelBody) -> ResolvedAppearance {
+fn resolve_appearance(app: &SolveApp, doc: &gensolid_engine::doc::Document, b: &gensolid_engine::doc::ModelBody) -> ResolvedAppearance {
     let s = &app.session;
     if s.surface_types {
         // Surface Types: every face in its kind's colour, drawn solid; a plane keeps the theme's
@@ -2585,7 +2585,7 @@ fn resolve_appearance(app: &SolveApp, doc: &solidcraft_engine::doc::Document, b:
         };
     }
     ResolvedAppearance {
-        component: solidcraft_engine::view::component_color(s, b.component).map(|[r, g, b]| Color32::from_rgb(r, g, b)),
+        component: gensolid_engine::view::component_color(s, b.component).map(|[r, g, b]| Color32::from_rgb(r, g, b)),
         body: body_color(doc, b),
         opacity: doc.model_body_opacity(b),
         display: app.display_opacity(&b.name),
@@ -2595,17 +2595,17 @@ fn resolve_appearance(app: &SolveApp, doc: &solidcraft_engine::doc::Document, b:
 }
 
 /// The Surface Types view's look of each face of `body` drawn in a colour of its own: its kind's
-/// ([`solidcraft_kernel::face_kinds`]). A face of a kind drawn in the body's colour (a plane) has
+/// ([`gensolid_kernel::face_kinds`]). A face of a kind drawn in the body's colour (a plane) has
 /// none.
-fn surface_types_looks(body: &solidcraft_kernel::Body) -> std::collections::HashMap<usize, solidcraft_engine::doc::appearance::Look> {
+fn surface_types_looks(body: &gensolid_kernel::Body) -> std::collections::HashMap<usize, gensolid_engine::doc::appearance::Look> {
     let colors = Tokens::get().kernel_kinds;
-    solidcraft_kernel::face_kinds(body)
+    gensolid_kernel::face_kinds(body)
         .into_iter()
         .enumerate()
         .filter_map(|(f, kind)| {
-            let at = solidcraft_kernel::FaceKind::ALL.iter().position(|k| *k == kind)?;
+            let at = gensolid_kernel::FaceKind::ALL.iter().position(|k| *k == kind)?;
             let color = colors.of(at)?;
-            Some((f, solidcraft_engine::doc::appearance::Look { name: kind.id().to_string(), color, opacity: 1.0, pbr: None }))
+            Some((f, gensolid_engine::doc::appearance::Look { name: kind.id().to_string(), color, opacity: 1.0, pbr: None }))
         })
         .collect()
 }
@@ -2624,7 +2624,7 @@ fn plan_class(app: &SolveApp, faces: &[crate::gpu::TriClass]) -> Option<crate::g
 
 /// The classes [`build_scene`] gives `b`'s faces: faded outside the active component, else
 /// see-through below full opacity (the body's, or a face's own look).
-fn face_classes(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> Vec<crate::gpu::TriClass> {
+fn face_classes(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> Vec<crate::gpu::TriClass> {
     // A disabled placement's bodies are drawn faded too ([`build_scene`]).
     if body_faded(app, b, active_bodies) || app.session.body_disabled(&b.name) {
         return vec![crate::gpu::TriClass::Faded; b.body.face_count()];
@@ -2645,7 +2645,7 @@ fn face_classes(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bo
 
 /// Whether the model scene draws `b` from its plan's GPU-evaluated triangles (and with which
 /// class), as [`build_scene`] decides: a live preview stands in for none.
-fn model_plan_class(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> Option<crate::gpu::TriClass> {
+fn model_plan_class(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> Option<crate::gpu::TriClass> {
     if app.preview.effective_replaced().contains(&b.name) {
         return None;
     }
@@ -2657,7 +2657,7 @@ fn model_plan_class(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, activ
 #[derive(Clone)]
 pub(crate) struct CachedBlock {
     bytes: std::sync::Arc<crate::gpu::BlockBytes>,
-    meshes: Vec<std::sync::Arc<solidcraft_engine::geom::Mesh>>,
+    meshes: Vec<std::sync::Arc<gensolid_engine::geom::Mesh>>,
     /// Each body's share of the block: its vertices, its opaque runs of them (whole-body
     /// highlights draw those again), and the face classes the runs were built from.
     ranges: Vec<BodyRange>,
@@ -2689,23 +2689,23 @@ struct BodyRange {
 /// [`ViewportState::mesh_bounds`]: each box by the shared mesh it was measured on (held, so its
 /// address stays its own) and the placement that moved it ([`ModelBody::mesh_in_place`]).
 ///
-/// [`ModelBody::mesh_in_place`]: solidcraft_engine::doc::ModelBody::mesh_in_place
-type MeshBounds = std::collections::HashMap<(usize, [u64; 16]), (std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::geom::Aabb3)>;
+/// [`ModelBody::mesh_in_place`]: gensolid_engine::doc::ModelBody::mesh_in_place
+type MeshBounds = std::collections::HashMap<(usize, [u64; 16]), (std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::geom::Aabb3)>;
 
 /// [`ViewportState::instanced_tris`].
-type InstancedTris = std::collections::HashMap<usize, (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>)>;
+type InstancedTris = std::collections::HashMap<usize, (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>)>;
 
 /// The meshes of a mesh's looks ([`ViewportState::look_parts`]): by the mesh's address and a digest
 /// of which faces share a look, the mesh (held, so its address stays its own) and one part per look.
 type LookParts = std::collections::HashMap<
     (usize, u64),
-    (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<Vec<std::sync::Arc<solidcraft_engine::geom::Mesh>>>),
+    (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<Vec<std::sync::Arc<gensolid_engine::geom::Mesh>>>),
 >;
 
 /// The part of `mesh` made of the triangles whose face is in look `look` (`group`: each face's
 /// look): the same vertices, the other triangles left out.
-fn look_part(mesh: &solidcraft_engine::geom::Mesh, group: &[u32], look: u32) -> solidcraft_engine::geom::Mesh {
-    let mut part = solidcraft_engine::geom::Mesh { positions: mesh.positions.clone(), normals: mesh.normals.clone(), ..Default::default() };
+fn look_part(mesh: &gensolid_engine::geom::Mesh, group: &[u32], look: u32) -> gensolid_engine::geom::Mesh {
+    let mut part = gensolid_engine::geom::Mesh { positions: mesh.positions.clone(), normals: mesh.normals.clone(), ..Default::default() };
     for (t, f) in mesh.triangles.iter().zip(&mesh.tri_face) {
         if group.get(*f as usize) == Some(&look) {
             part.triangles.push(*t);
@@ -2722,11 +2722,11 @@ pub(crate) const INSTANCE_ALONE: usize = 50_000;
 /// Pack a complete imported mesh from its indexed geometry when the facets supply their own
 /// normals. B-reps, authored normals and subsets for individual looks use the shared vertex weld.
 pub(crate) fn build_shared_tris(
-    mesh: &solidcraft_engine::geom::Mesh,
-    body: Option<&solidcraft_engine::doc::ModelBody>,
+    mesh: &gensolid_engine::geom::Mesh,
+    body: Option<&gensolid_engine::doc::ModelBody>,
 ) -> std::sync::Arc<crate::gpu::SharedTris> {
     let tris = body
-        .and_then(solidcraft_engine::doc::ModelBody::flat_mesh_in_place)
+        .and_then(gensolid_engine::doc::ModelBody::flat_mesh_in_place)
         .filter(|(_, triangles)| triangles.len() == mesh.triangles.len())
         .and_then(|(positions, triangles)| crate::gpu::SharedTris::from_flat_indexed(positions, triangles))
         .unwrap_or_else(|| crate::gpu::SharedTris::new(mesh));
@@ -2735,7 +2735,7 @@ pub(crate) fn build_shared_tris(
 
 /// Shared vertices made ahead, off the window thread ([`warm_shared_tris`]), by mesh address
 /// (the mesh held, so its address stays its own), until a scene takes them.
-static WARMED: std::sync::Mutex<Vec<(std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>)>> =
+static WARMED: std::sync::Mutex<Vec<(std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>)>> =
     std::sync::Mutex::new(Vec::new());
 /// Most meshes kept warmed and not taken yet (a design opened and closed before it was drawn).
 const MAX_WARMED: usize = 8;
@@ -2743,7 +2743,7 @@ const MAX_WARMED: usize = 8;
 /// Make a large mesh's shared vertices ahead of its first scene, on the caller's thread (the
 /// background mesher, after a file is opened or inserted), to keep packing geometry off the
 /// first frame that shows it.
-pub(crate) fn warm_shared_tris(mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>, body: &solidcraft_engine::doc::ModelBody) {
+pub(crate) fn warm_shared_tris(mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>, body: &gensolid_engine::doc::ModelBody) {
     if mesh.triangles.len() < INSTANCE_ALONE || WARMED.lock().map_or(true, |w| w.iter().any(|(m, _)| std::sync::Arc::ptr_eq(m, mesh))) {
         return;
     }
@@ -2769,7 +2769,7 @@ pub(crate) struct WarmedParts(std::sync::Arc<std::sync::Mutex<std::collections::
 /// One part's slot in [`WarmedParts`]: its mesh, and what is made of it (`None`: taken by a
 /// scene). The first placement to reach the part makes it; the others wait for that one.
 struct WarmSlot {
-    mesh: std::sync::Arc<solidcraft_engine::geom::Mesh>,
+    mesh: std::sync::Arc<gensolid_engine::geom::Mesh>,
     made: Option<std::sync::Arc<std::sync::OnceLock<WarmMade>>>,
 }
 
@@ -2778,7 +2778,7 @@ type WarmMade = (std::sync::Arc<crate::gpu::SharedTris>, Option<std::sync::Arc<c
 
 /// One part made ahead: its mesh, shared vertices and shared edges (`None`: not wanted).
 pub(crate) type WarmedPart =
-    (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>, Option<std::sync::Arc<crate::gpu::SharedEdges>>);
+    (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedTris>, Option<std::sync::Arc<crate::gpu::SharedEdges>>);
 
 impl WarmedParts {
     /// The parts made and not taken yet.
@@ -2795,9 +2795,9 @@ impl WarmedParts {
 /// a part is made.
 pub(crate) fn warm_part(
     parts: &WarmedParts,
-    mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>,
+    mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>,
     edges: bool,
-    body: Option<&solidcraft_engine::doc::ModelBody>,
+    body: Option<&gensolid_engine::doc::ModelBody>,
 ) {
     let key = std::sync::Arc::as_ptr(mesh) as usize;
     let once = {
@@ -2820,7 +2820,7 @@ pub(crate) fn warm_part(
 /// `mesh`'s part made ahead, if the design being opened has it made, taken: the scenes keep it
 /// from then on, so the parts made ahead hold nothing once all are shown (the slot stays, so the
 /// part is not made again).
-fn taken_part(parts: Option<&WarmedParts>, mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>) -> Option<WarmedPart> {
+fn taken_part(parts: Option<&WarmedParts>, mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>) -> Option<WarmedPart> {
     let mut p = parts?.0.lock().ok()?;
     let slot = p.get_mut(&(std::sync::Arc::as_ptr(mesh) as usize)).filter(|s| std::sync::Arc::ptr_eq(&s.mesh, mesh))?;
     let (tris, edges) = slot.made.as_ref()?.get()?.clone();
@@ -2829,7 +2829,7 @@ fn taken_part(parts: Option<&WarmedParts>, mesh: &std::sync::Arc<solidcraft_engi
 }
 
 /// The shared vertices made ahead for `mesh`, taken from the warmed ones.
-fn taken_shared_tris(mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>) -> Option<std::sync::Arc<crate::gpu::SharedTris>> {
+fn taken_shared_tris(mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>) -> Option<std::sync::Arc<crate::gpu::SharedTris>> {
     let mut warmed = WARMED.lock().ok()?;
     let at = warmed.iter().position(|(m, _)| std::sync::Arc::ptr_eq(m, mesh))?;
     Some(warmed.remove(at).1)
@@ -2844,11 +2844,11 @@ fn taken_shared_tris(mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>) -> Op
 #[derive(Clone, Default)]
 struct SimplifiedEdges(std::sync::Arc<std::sync::Mutex<SimplifiedMap>>);
 
-type SimplifiedMap = std::collections::HashMap<(usize, u64), (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<Vec<Vec<Vec3>>>)>;
+type SimplifiedMap = std::collections::HashMap<(usize, u64), (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<Vec<Vec<Vec3>>>)>;
 
 impl SimplifiedEdges {
     /// `mesh`'s edges simplified to `tol`, made the first time.
-    fn of(&self, mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>, tol: f64) -> std::sync::Arc<Vec<Vec<Vec3>>> {
+    fn of(&self, mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>, tol: f64) -> std::sync::Arc<Vec<Vec<Vec3>>> {
         let key = (std::sync::Arc::as_ptr(mesh) as usize, tol.to_bits());
         if let Ok(map) = self.0.lock()
             && let Some((_, edges)) = map.get(&key).filter(|(held, _)| std::sync::Arc::ptr_eq(held, mesh))
@@ -2874,7 +2874,7 @@ impl SimplifiedEdges {
 
 /// Whether a placement keeps distances (its turn orthonormal, as a rigid move or a mirror is): its
 /// edges simplified before it moves them are the same as simplified after.
-fn keeps_distances(m: &solidcraft_engine::doc::Mat) -> bool {
+fn keeps_distances(m: &gensolid_engine::doc::Mat) -> bool {
     let column = |c: usize| Vec3::new(m[c][0], m[c][1], m[c][2]);
     let (x, y, z) = (column(0), column(1), column(2));
     [x.dot(x), y.dot(y), z.dot(z)].iter().all(|l| (l - 1.0).abs() < 1e-9) && x.dot(y).abs() < 1e-9 && x.dot(z).abs() < 1e-9 && y.dot(z).abs() < 1e-9
@@ -2900,9 +2900,9 @@ struct BodyDraw {
     /// changed edge step finds its block ([`PublishedBlocks::block_of`]).
     id: usize,
     /// Its mesh where it stands, or (with `place`) the shared mesh `place` moves there.
-    mesh: std::sync::Arc<solidcraft_engine::geom::Mesh>,
+    mesh: std::sync::Arc<gensolid_engine::geom::Mesh>,
     /// The move from `mesh` to where the body stands, for a body drawn as an instance.
-    place: Option<solidcraft_engine::doc::Mat>,
+    place: Option<gensolid_engine::doc::Mat>,
     /// The palette index of each face's colour, and the body's fallback (shared by the copies
     /// of a part that look the same, [`CopyLook`]).
     face_colors: std::sync::Arc<[crate::gpu::PaletteIndex]>,
@@ -2938,15 +2938,15 @@ struct BodyDraw {
     no_edges: bool,
     /// Ordinary edges would cover this body's shaded faces at the current zoom.
     thin: bool,
-    /// The edge ends that are no vertex ([`solidcraft_engine::doc::ModelBody::running_on`]),
+    /// The edge ends that are no vertex ([`gensolid_engine::doc::ModelBody::running_on`]),
     /// which its vertex markers leave out; none unless markers are drawn.
-    running_on: std::sync::Arc<solidcraft_engine::kernel::RunningOn>,
+    running_on: std::sync::Arc<gensolid_engine::kernel::RunningOn>,
     /// A value at each of `mesh`'s positions that a surface analysis colours the faces by (a
     /// Thickness analysis's, [`thickness_of`]); NaN where it has none.
     values: Option<std::sync::Arc<Vec<f32>>>,
     /// The slot for a mesh body's triangle edges (`body.triangle_edges`): its triangles' sides
     /// drawn as faint, thin lines in every visual style, its edge lines shown or not
-    /// ([`Mesh::triangle_sides`](solidcraft_engine::geom::Mesh::triangle_sides)), so its
+    /// ([`Mesh::triangle_sides`](gensolid_engine::geom::Mesh::triangle_sides)), so its
     /// triangles show on the model. `None` for a body not set to show them and any other body.
     triangle_edge: Option<crate::gpu::PaletteIndex>,
 }
@@ -3020,7 +3020,7 @@ impl BodyDraw {
                 }
             }
         }
-        let placed = |p: Vec3| self.place.as_ref().map_or(p, |m| solidcraft_engine::doc::apply_point(m, p));
+        let placed = |p: Vec3| self.place.as_ref().map_or(p, |m| gensolid_engine::doc::apply_point(m, p));
         let at = |p: Vec3| placed(p).to_f32();
         // A placed copy's edges: its part's simplified once for every copy that keeps distances
         // (most do). A body drawn from its own mesh simplifies its own: nothing would share them.
@@ -3091,7 +3091,7 @@ const VERTEX_MARKER_PX: f32 = 4.0;
 /// but not where one piece of an edge runs on into the next (`running_on`), as a pick finds no
 /// vertex there. A mesh body's outlines (no B-rep edges) have none; ends of tangent edges the
 /// shaded view leaves out are kept, as they can still be picked.
-fn vertex_markers(mesh: &solidcraft_engine::geom::Mesh, running_on: &solidcraft_engine::kernel::RunningOn) -> Vec<Vec3> {
+fn vertex_markers(mesh: &gensolid_engine::geom::Mesh, running_on: &gensolid_engine::kernel::RunningOn) -> Vec<Vec3> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for (ei, e) in mesh.edges.iter().enumerate() {
@@ -3110,7 +3110,7 @@ fn vertex_markers(mesh: &solidcraft_engine::geom::Mesh, running_on: &solidcraft_
 /// The ends of display edge `ei` (polyline `e`) that are vertices: not one where it runs on into
 /// another piece of one edge (`running_on`). Picks, `view.pick` and the vertex markers all take
 /// a body's vertices from here.
-pub(crate) fn vertex_ends<'a>(e: &'a [Vec3], ei: usize, running_on: &solidcraft_engine::kernel::RunningOn) -> impl Iterator<Item = &'a Vec3> {
+pub(crate) fn vertex_ends<'a>(e: &'a [Vec3], ei: usize, running_on: &gensolid_engine::kernel::RunningOn) -> impl Iterator<Item = &'a Vec3> {
     [e.first(), e.last()].into_iter().enumerate().filter(move |(end, _)| !running_on.at(ei, *end)).filter_map(|(_, p)| p)
 }
 
@@ -3256,9 +3256,9 @@ fn reindex_block(block: CachedBlock, draws: &[BodyDraw]) -> CachedBlock {
 /// than once, and large bodies ([`INSTANCE_ALONE`]), with each body's placement.
 struct Instances {
     /// Each candidate body's shared mesh, placement and eligibility for existing LODs, by name.
-    candidates: std::collections::HashMap<String, (std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat, bool)>,
+    candidates: std::collections::HashMap<String, (std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat, bool)>,
     /// The meshes drawn as instances, in the order their first placement came, by address.
-    meshes: Vec<(std::sync::Arc<solidcraft_engine::geom::Mesh>, crate::gpu::InstancedMesh)>,
+    meshes: Vec<(std::sync::Arc<gensolid_engine::geom::Mesh>, crate::gpu::InstancedMesh)>,
     /// Where a mesh's look already is in `meshes`, so placing a body is a lookup, not a scan.
     by_mesh: std::collections::HashMap<(usize, crate::gpu::InstanceLook), usize>,
     /// Each body placed whole and opaque as an instance, and where: its mesh's index in `meshes`
@@ -3269,7 +3269,7 @@ struct Instances {
     /// The parts of meshes drawn a look at a time, from the last scene and made in this one.
     parts: LookParts,
     /// The meshes placed whose levels of detail are not made yet: each one's place in `meshes`.
-    waiting: Vec<(usize, std::sync::Arc<solidcraft_engine::geom::Mesh>)>,
+    waiting: Vec<(usize, std::sync::Arc<gensolid_engine::geom::Mesh>)>,
     /// The parts this scene used (the others are dropped when it holds every shown body).
     parts_used: std::collections::HashSet<(usize, u64)>,
     /// Where the instances' edges are drawn from each mesh's shared edges (`None`: from the
@@ -3285,7 +3285,7 @@ impl Instances {
     ///
     /// A scene of only some of the bodies (`whole` false: a drag's layer and the model beside
     /// it) leaves the kept triangles of the others where they are.
-    fn new(app: &SolveApp, shown: &[&solidcraft_engine::doc::ModelBody], shaded: bool, whole: bool, edges: bool) -> Instances {
+    fn new(app: &SolveApp, shown: &[&gensolid_engine::doc::ModelBody], shaded: bool, whole: bool, edges: bool) -> Instances {
         let kept = app.viewport.instanced_tris.lock().map(|mut k| if whole { std::mem::take(&mut *k) } else { k.clone() }).unwrap_or_default();
         let mut candidates = std::collections::HashMap::new();
         if shaded {
@@ -3329,13 +3329,13 @@ impl Instances {
     /// `motion`: its shared mesh and placement.
     fn place(
         &mut self,
-        b: &solidcraft_engine::doc::ModelBody,
+        b: &gensolid_engine::doc::ModelBody,
         col: crate::gpu::PaletteIndex,
         edge: (crate::gpu::PaletteIndex, crate::gpu::PaletteIndex),
         look: crate::gpu::InstanceLook,
         oit: bool,
         motion: u32,
-    ) -> Option<(std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat)> {
+    ) -> Option<(std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat)> {
         let (mesh, m, lod_eligible) = self.candidates.get(&b.name)?.clone();
         // A smaller single reference mesh formerly used the sorted CPU glass stream.
         if !lod_eligible && matches!(look, crate::gpu::InstanceLook::Glass | crate::gpu::InstanceLook::Faded) && !oit {
@@ -3353,13 +3353,13 @@ impl Instances {
     /// a look could not be drawn as an instance.
     fn place_looks(
         &mut self,
-        b: &solidcraft_engine::doc::ModelBody,
+        b: &gensolid_engine::doc::ModelBody,
         looks: &[(crate::gpu::PaletteIndex, crate::gpu::InstanceLook)],
         group: &[u32],
         edge: (crate::gpu::PaletteIndex, crate::gpu::PaletteIndex),
         oit: bool,
         motion: u32,
-    ) -> Option<(std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat)> {
+    ) -> Option<(std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat)> {
         let (mesh, m, _) = self.candidates.get(&b.name)?.clone();
         // Glass parts sort on the CPU without order-independent blending: as the body itself.
         if !oit && looks.iter().any(|(_, l)| matches!(l, crate::gpu::InstanceLook::Glass | crate::gpu::InstanceLook::Faded)) {
@@ -3401,15 +3401,15 @@ impl Instances {
     #[allow(clippy::too_many_arguments)]
     fn add_placement(
         &mut self,
-        mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>,
-        m: &solidcraft_engine::doc::Mat,
+        mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>,
+        m: &gensolid_engine::doc::Mat,
         levels: bool,
         closed: bool,
         col: crate::gpu::PaletteIndex,
         edge: (crate::gpu::PaletteIndex, crate::gpu::PaletteIndex),
         look: crate::gpu::InstanceLook,
         shared_edges_too: bool,
-        body: Option<&solidcraft_engine::doc::ModelBody>,
+        body: Option<&gensolid_engine::doc::ModelBody>,
         motion: u32,
     ) -> Option<()> {
         let mesh = mesh.clone();
@@ -3450,7 +3450,7 @@ impl Instances {
             }
         };
         let (_, inst) = self.meshes.get_mut(at)?;
-        let row = u32::try_from(inst.instances.len() / solidcraft_viewport_gpu::view::INSTANCE_SIZE).unwrap_or(0);
+        let row = u32::try_from(inst.instances.len() / gensolid_viewport_gpu::view::INSTANCE_SIZE).unwrap_or(0);
         inst.place_moved(rows, col, edge.0, edge.1, motion);
         if let Some(b) = body
             && look == crate::gpu::InstanceLook::Opaque
@@ -3509,13 +3509,13 @@ impl Instances {
 
 /// Each instanced mesh's shared edges by its address, the mesh held ([`shared_edges`]).
 type SharedEdgesCache = std::sync::Arc<
-    std::sync::Mutex<std::collections::HashMap<usize, (std::sync::Arc<solidcraft_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedEdges>)>>,
+    std::sync::Mutex<std::collections::HashMap<usize, (std::sync::Arc<gensolid_engine::geom::Mesh>, std::sync::Arc<crate::gpu::SharedEdges>)>>,
 >;
 
 /// `mesh`'s model edges as the shaded view draws them, for the renderer to draw at each of its
 /// placements, and coarser copies for placements small on screen, simplified as a block's edges
 /// are ([`crate::edge_detail`]). Made once per mesh.
-fn shared_edges(cache: &SharedEdgesCache, mesh: &std::sync::Arc<solidcraft_engine::geom::Mesh>) -> std::sync::Arc<crate::gpu::SharedEdges> {
+fn shared_edges(cache: &SharedEdgesCache, mesh: &std::sync::Arc<gensolid_engine::geom::Mesh>) -> std::sync::Arc<crate::gpu::SharedEdges> {
     let key = std::sync::Arc::as_ptr(mesh) as usize;
     if let Ok(c) = cache.lock()
         && let Some((m, e)) = c.get(&key)
@@ -3532,7 +3532,7 @@ fn shared_edges(cache: &SharedEdgesCache, mesh: &std::sync::Arc<solidcraft_engin
 
 /// `mesh`'s shown edges at one level: each simplified to `tolerance` (mm), and those whose whole
 /// extent is under it left out ([`make_shared_edges`]).
-fn level_polylines(mesh: &solidcraft_engine::geom::Mesh, shown: &impl Fn(usize) -> bool, tolerance: f64) -> Vec<Vec<[f32; 3]>> {
+fn level_polylines(mesh: &gensolid_engine::geom::Mesh, shown: &impl Fn(usize) -> bool, tolerance: f64) -> Vec<Vec<[f32; 3]>> {
     mesh.edges
         .iter()
         .enumerate()
@@ -3543,7 +3543,7 @@ fn level_polylines(mesh: &solidcraft_engine::geom::Mesh, shown: &impl Fn(usize) 
 
 /// The diagonal of the box around an edge's points (mm).
 fn edge_extent(points: &[Vec3]) -> f64 {
-    let mut b = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut b = gensolid_engine::geom::Aabb3::EMPTY;
     for p in points {
         b.add(*p);
     }
@@ -3551,7 +3551,7 @@ fn edge_extent(points: &[Vec3]) -> f64 {
 }
 
 /// `mesh`'s shared edges, made ([`shared_edges`]).
-fn make_shared_edges(mesh: &solidcraft_engine::geom::Mesh) -> std::sync::Arc<crate::gpu::SharedEdges> {
+fn make_shared_edges(mesh: &gensolid_engine::geom::Mesh) -> std::sync::Arc<crate::gpu::SharedEdges> {
     let shown = |i: usize| mesh.edge_visible(i) && mesh.shaded_edge_visible(i);
     let bounds = mesh.bounds();
     let size = (bounds.max - bounds.min).len();
@@ -3587,9 +3587,9 @@ fn make_shared_edges(mesh: &solidcraft_engine::geom::Mesh) -> std::sync::Arc<cra
 /// without making the moved copy); `None` for a body drawn finer than its display quality.
 fn shared_mesh(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
-) -> Option<(std::sync::Arc<solidcraft_engine::geom::Mesh>, solidcraft_engine::doc::Mat)> {
-    use solidcraft_engine::doc::display_quality::DisplayQuality;
+    b: &gensolid_engine::doc::ModelBody,
+) -> Option<(std::sync::Arc<gensolid_engine::geom::Mesh>, gensolid_engine::doc::Mat)> {
+    use gensolid_engine::doc::display_quality::DisplayQuality;
     if refined(app, b).is_some() {
         return None;
     }
@@ -3916,7 +3916,7 @@ fn build_scene_published(app: &SolveApp) -> (GpuScene, PublishedBlocks) {
 /// Section: the outline of each body where each plane cuts what the section keeps, and where two
 /// planes' cuts meet, in the view's text colour (#4146), and the cut solid bodies' hatches by
 /// part on their palette entries.
-fn section_outlines(sc: &mut GpuScene, app: &SolveApp, st: &solidcraft_engine::doc::ModelState) {
+fn section_outlines(sc: &mut GpuScene, app: &SolveApp, st: &gensolid_engine::doc::ModelState) {
     let planes = section_planes(app);
     if planes.is_empty() {
         return;
@@ -3936,13 +3936,13 @@ fn section_outlines(sc: &mut GpuScene, app: &SolveApp, st: &solidcraft_engine::d
         let key = std::sync::Arc::as_ptr(&mesh) as usize;
         let index = match kept.remove(&key).filter(|(m, _)| std::sync::Arc::ptr_eq(m, &mesh)) {
             Some((_, index)) => index,
-            None => std::sync::Arc::new(solidcraft_engine::view::SectionIndex::new(&mesh)),
+            None => std::sync::Arc::new(gensolid_engine::view::SectionIndex::new(&mesh)),
         };
         let mut segments = Vec::new();
         for (i, cut) in planes.iter().enumerate() {
             let own = index.segments(&mesh, cut.origin, cut.normal);
-            let creases = solidcraft_engine::view::section_creases(&own, &planes, i, index.nudge());
-            for (a, c) in own.into_iter().filter_map(|(a, c)| solidcraft_engine::view::outline_part(a, c, &planes, i)).chain(creases) {
+            let creases = gensolid_engine::view::section_creases(&own, &planes, i, index.nudge());
+            for (a, c) in own.into_iter().filter_map(|(a, c)| gensolid_engine::view::outline_part(a, c, &planes, i)).chain(creases) {
                 sc.line(a.to_f32(), c.to_f32(), col, 1.8, false);
                 segments.push((a, c));
             }
@@ -3955,9 +3955,9 @@ fn section_outlines(sc: &mut GpuScene, app: &SolveApp, st: &solidcraft_engine::d
     }
     // Each cut body's hatch on all its palette entries (its colour, faces and placements), the
     // parts told apart on the first plane.
-    let parts: Vec<solidcraft_viewport::hatch::CutPart> =
-        cuts.iter().map(|(name, segments)| solidcraft_viewport::hatch::CutPart { seed: solidcraft_viewport::hatch::seed(name), segments }).collect();
-    let hatches = planes.first().map(|c| solidcraft_viewport::hatch::hatches(&parts, c.normal)).unwrap_or_default();
+    let parts: Vec<gensolid_viewport::hatch::CutPart> =
+        cuts.iter().map(|(name, segments)| gensolid_viewport::hatch::CutPart { seed: gensolid_viewport::hatch::seed(name), segments }).collect();
+    let hatches = planes.first().map(|c| gensolid_viewport::hatch::hatches(&parts, c.normal)).unwrap_or_default();
     let arena = app.viewport.palette.lock().unwrap_or_else(|e| e.into_inner());
     let palette = std::sync::Arc::make_mut(&mut sc.palette);
     for ((name, _), hatch) in cuts.iter().zip(hatches) {
@@ -4060,8 +4060,8 @@ const THIN_BODY_PX: f32 = 2.0;
 
 #[derive(Default)]
 struct ThinEdges {
-    world: Option<std::sync::Arc<solidcraft_engine::doc::ModelState>>,
-    bounds: Vec<(String, solidcraft_viewport::vec::Bounds, Mat4)>,
+    world: Option<std::sync::Arc<gensolid_engine::doc::ModelState>>,
+    bounds: Vec<(String, gensolid_viewport::vec::Bounds, Mat4)>,
     view: Option<u64>,
     mask_key: u64,
     bodies: std::sync::Arc<std::collections::BTreeSet<String>>,
@@ -4080,7 +4080,7 @@ fn thin_mask_key<T: Hash>(bodies: &std::collections::BTreeSet<T>) -> u64 {
 /// change. The scene key changes only when a body crosses the display threshold.
 fn thin_edges(
     app: &SolveApp,
-    world: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    world: &std::sync::Arc<gensolid_engine::doc::ModelState>,
 ) -> (u64, std::sync::Arc<std::collections::BTreeSet<String>>) {
     let Some(rect) = app.viewport.rect.filter(|rect| rect.is_positive() && app.ui.visual_style == 0 && !crate::render_workspace::active(app)) else {
         return (0, Default::default());
@@ -4098,23 +4098,23 @@ fn thin_edges(
             .iter()
             .map(|body| {
                 let support_frame = body.support_frame();
-                if support_frame == solidcraft_engine::doc::IDENTITY && body.placed_definition().is_none() {
-                    return (body.name.clone(), solidcraft_engine::render::view_bounds(&body.mesh_bounds()), Mat4::IDENTITY);
+                if support_frame == gensolid_engine::doc::IDENTITY && body.placed_definition().is_none() {
+                    return (body.name.clone(), gensolid_engine::render::view_bounds(&body.mesh_bounds()), Mat4::IDENTITY);
                 }
                 let (mesh, placement) = body.mesh_in_place();
                 let (bounds, frame) = if placement == support_frame {
-                    (solidcraft_engine::render::view_bounds(&mesh.bounds()), placement)
-                } else if let Some(inverse) = solidcraft_engine::doc::mat_inverse(&support_frame) {
+                    (gensolid_engine::render::view_bounds(&mesh.bounds()), placement)
+                } else if let Some(inverse) = gensolid_engine::doc::mat_inverse(&support_frame) {
                     // A solid Move can bake its turn into the mesh. Bound that mesh in the body's
                     // moved support frame, before a world-axis box widens a diagonal stroke.
-                    let to_support = solidcraft_engine::doc::mat_mul(&inverse, &placement);
-                    let mut bounds = solidcraft_viewport::vec::Bounds::EMPTY;
+                    let to_support = gensolid_engine::doc::mat_mul(&inverse, &placement);
+                    let mut bounds = gensolid_viewport::vec::Bounds::EMPTY;
                     for &point in &mesh.positions {
-                        bounds.add(solidcraft_engine::doc::apply_point(&to_support, point));
+                        bounds.add(gensolid_engine::doc::apply_point(&to_support, point));
                     }
                     (bounds, support_frame)
                 } else {
-                    (solidcraft_engine::render::view_bounds(&mesh.bounds()), placement)
+                    (gensolid_engine::render::view_bounds(&mesh.bounds()), placement)
                 };
                 (body.name.clone(), bounds, Mat4(frame))
             })
@@ -4148,7 +4148,7 @@ fn thin_edges(
 /// it holds by key. `whole`: all of the shown bodies (see [`Instances::new`]).
 fn body_scene(
     app: &SolveApp,
-    st: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    st: &std::sync::Arc<gensolid_engine::doc::ModelState>,
     takes: impl Fn(usize) -> bool,
     whole: bool,
     kept: &mut std::collections::HashMap<u64, CachedBlock>,
@@ -4173,11 +4173,11 @@ fn body_scene(
     // Every shown body, and the ones this scene takes. The arena and the appearance cache
     // keep every shown body, so a scene of some of them (a drag drawn as a layer) leaves the
     // others' slots and looks as they were.
-    let visible = |b: &&solidcraft_engine::doc::ModelBody| {
+    let visible = |b: &&gensolid_engine::doc::ModelBody| {
         (app.body_drawn(&b.name) || isolate_ghost(app, &b.name).is_some()) && !app.preview.effective_replaced().contains(&b.name)
     };
     let shown_names: Vec<&str> = st.bodies.iter().filter(visible).map(|b| b.name.as_str()).collect();
-    let shown: Vec<&solidcraft_engine::doc::ModelBody> =
+    let shown: Vec<&gensolid_engine::doc::ModelBody> =
         st.bodies.iter().enumerate().filter(|(i, b)| takes(*i) && visible(b)).map(|(_, b)| b).collect();
     let mut arena = app.viewport.palette.lock().unwrap_or_else(|e| e.into_inner());
     arena.sync(shown_names.iter().copied());
@@ -4253,7 +4253,7 @@ fn body_scene(
     let mut instances = Instances::new(app, &shown, shaded, whole, edges);
     let mut edge_placements = std::collections::HashMap::new();
     sc.instanced_hidden_edges = hidden_edges && instances.edges.is_some();
-    let mut thread_budget = solidcraft_engine::cosmetic_threads::Budget::default();
+    let mut thread_budget = gensolid_engine::cosmetic_threads::Budget::default();
     for (b, (faded, identity, slots, copy, triangle_edge)) in shown.into_iter().zip(keyed) {
         // What an Isolate hid, shown as its edges: faint edges, no faces, never from a plan or an
         // instance (whose faces those draw).
@@ -4289,7 +4289,7 @@ fn body_scene(
             && resolved.face_looks.values().all(|l| l.opacity >= 0.999)
         {
             let mesh = shown_mesh(app, b, &active_bodies);
-            for (a, c) in solidcraft_engine::cosmetic_threads::segments_with_budget(b, &mesh, &st.threads, &mut thread_budget) {
+            for (a, c) in gensolid_engine::cosmetic_threads::segments_with_budget(b, &mesh, &st.threads, &mut thread_budget) {
                 sc.line(a.to_f32(), c.to_f32(), slots.edge, 0.85, false);
             }
         }
@@ -4533,9 +4533,9 @@ fn body_scene(
 
 /// A palette slot's PBR finish in colour `color` (sRGB): the look's metallic, roughness and IOR,
 /// or none.
-fn finish(color: Color32, pbr: Option<solidcraft_engine::doc::pbr_appearance::PbrParameters>) -> crate::gpu::Material {
+fn finish(color: Color32, pbr: Option<gensolid_engine::doc::pbr_appearance::PbrParameters>) -> crate::gpu::Material {
     pbr.map_or_else(crate::gpu::Material::default, |p| crate::gpu::Material {
-        base: [color.r(), color.g(), color.b()].map(|c| solidcraft_color::srgb::decode8(c) as f32),
+        base: [color.r(), color.g(), color.b()].map(|c| gensolid_color::srgb::decode8(c) as f32),
         metallic: p.metallic() as f32,
         roughness: p.roughness() as f32,
         ior: p.dielectric_ior() as f32,
@@ -4554,9 +4554,9 @@ fn brushed(m: &crate::gpu::Material) -> bool {
 /// The axis face `face` of `body` was turned about, as `Material::turn` takes it: its cylinder's,
 /// cone's or torus's, or for a flat face bounded only by circles about one centre (a lug's end, a
 /// boss's top) the normal through that centre. `None` for other faces.
-fn turn_axis(body: &solidcraft_engine::kernel::Body, face: usize) -> Option<[[f32; 3]; 2]> {
-    use solidcraft_engine::geom::Vec3Geom;
-    use solidcraft_engine::kernel::{FaceSurface, edge_circle, face_edge_indices, face_surface};
+fn turn_axis(body: &gensolid_engine::kernel::Body, face: usize) -> Option<[[f32; 3]; 2]> {
+    use gensolid_engine::geom::Vec3Geom;
+    use gensolid_engine::kernel::{FaceSurface, edge_circle, face_edge_indices, face_surface};
     let (at, along) = match face_surface(body, face)? {
         FaceSurface::Cylinder { origin, axis, .. } => (origin, axis),
         FaceSurface::Cone { apex, axis, .. } => (apex, axis),
@@ -4586,9 +4586,9 @@ fn turn_axis(body: &solidcraft_engine::kernel::Body, face: usize) -> Option<[[f3
 /// `continuity` tokens by its verdict ([`SeamVerdict::of`]): curvature continuous (G2 and up),
 /// tangent with a curvature jump (G1), a crease (G0), and faces that do not meet.
 ///
-/// [`SeamVerdict::of`]: solidcraft_engine::kernel::SeamVerdict::of
-pub(crate) fn continuity_color(t: &Tokens, order: Option<solidcraft_engine::kernel::Continuity>) -> Color32 {
-    use solidcraft_engine::kernel::SeamVerdict as V;
+/// [`SeamVerdict::of`]: gensolid_engine::kernel::SeamVerdict::of
+pub(crate) fn continuity_color(t: &Tokens, order: Option<gensolid_engine::kernel::Continuity>) -> Color32 {
+    use gensolid_engine::kernel::SeamVerdict as V;
     let [smooth, jump, sharp, gap] = t.continuity;
     match V::of(order) {
         V::Smooth => smooth,
@@ -4600,7 +4600,7 @@ pub(crate) fn continuity_color(t: &Tokens, order: Option<solidcraft_engine::kern
 
 /// The stroke width of a measured seam: 2.6 px, and one more for each order past G2 the
 /// curvature-continuous seams meet (G3, G4), which share G2's colour.
-pub(crate) fn seam_width(order: Option<solidcraft_engine::kernel::Continuity>) -> f32 {
+pub(crate) fn seam_width(order: Option<gensolid_engine::kernel::Continuity>) -> f32 {
     let past_g2 = order.map_or(0, |g| g.order().saturating_sub(2));
     2.6 + past_g2 as f32
 }
@@ -4680,7 +4680,7 @@ fn refresh_wireframe(app: &mut SolveApp, proj: &Proj, model_key: u64) {
             }
             // The model scene already requested these display meshes. Reuse placements'
             // shared triangles instead of materializing a moved copy during each drag.
-            let (mesh, placement) = shared_mesh(app, body).unwrap_or_else(|| (drawn_mesh(app, body), solidcraft_engine::doc::IDENTITY));
+            let (mesh, placement) = shared_mesh(app, body).unwrap_or_else(|| (drawn_mesh(app, body), gensolid_engine::doc::IDENTITY));
             Some(crate::wireframe_silhouettes::Source::new(mesh, placement)?.shown(app.display_opacity(&body.name)))
         });
     }
@@ -4731,14 +4731,14 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
         // camera's Z-up frame), or the upright origin plane facing the view when the ground is
         // seen edge-on.
         let (c, u, v, slant, ext, far_reach, w3): (Vec3, Vec3, Vec3, f64, f64, f64, Box<dyn Fn(Vec3) -> [f32; 3]>) = if let Some(pl) = &sketch_plane {
-            let (c, u, v) = solidcraft_engine::view::sketch_grid_frame(pl, app.cam.target, major);
+            let (c, u, v) = gensolid_engine::view::sketch_grid_frame(pl, app.cam.target, major);
             // How steeply the sketch's plane is seen: the grid reaches as far on it as the view
             // is wide, so the fade with the distance does too (#4214). The sketch's plane is in
             // the world, as the camera's direction is.
             let n = u.cross(v);
             let slant = app.cam.back().dot(n);
             let ext = grid_ext(app.cam.half_height(), major, slant);
-            let far_reach = solidcraft_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), c, n);
+            let far_reach = gensolid_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), c, n);
             (c, u, v, slant, ext, far_reach, Box::new(|p| p.to_f32()))
         } else {
             let tf = app.cam.to_frame(app.cam.target);
@@ -4766,7 +4766,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
             let c = snap(u) + snap(v);
             // The far plane cuts the ground, and the grid's plane is the camera's frame's.
             let far_reach =
-                solidcraft_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), app.cam.from_frame(c), app.cam.from_frame(n));
+                gensolid_engine::view::grid_far_reach(&proj.cam, picture_far(app, &proj.cam), app.cam.from_frame(c), app.cam.from_frame(n));
             (c, u, v, slant, ext, far_reach, Box::new(|p| app.cam.from_frame(p).to_f32()))
         };
         // The grid fades out with the distance from the middle of the view (#4214): it used to
@@ -4821,7 +4821,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
     // its part that are shown.
     let own: std::collections::HashSet<u64> = visible_sketches(app).into_iter().collect();
     let ink_sketches: std::collections::BTreeSet<_> = selected_ink_sketches(app, &st).collect();
-    let shown: Vec<(u64, &solidcraft_engine::doc::SolvedSketch, bool, Vec<solidcraft_engine::doc::Mat>)> = st
+    let shown: Vec<(u64, &gensolid_engine::doc::SolvedSketch, bool, Vec<gensolid_engine::doc::Mat>)> = st
         .sketches
         .iter()
         .filter_map(|ss| {
@@ -4832,7 +4832,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
                 (sid, ss, false, frames)
             })
         })
-        .chain(failing.iter().map(|ss| (ss.feature, &**ss, true, vec![solidcraft_engine::doc::IDENTITY])))
+        .chain(failing.iter().map(|ss| (ss.feature, &**ss, true, vec![gensolid_engine::doc::IDENTITY])))
         .collect();
     let selected_ink: std::collections::BTreeSet<_> = selected_ink(app, &st).collect();
     let hovered_ink = hovered_ink(app);
@@ -4841,7 +4841,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
     let host_names = std::cell::OnceCell::new();
     let ink_edit = crate::brush_3d::stroke_edit(app);
     for (sid, ss, failed, frames) in shown {
-        let at = |m: &solidcraft_engine::doc::Mat, p: Vec3| solidcraft_engine::doc::apply_point(m, p).to_f32();
+        let at = |m: &gensolid_engine::doc::Mat, p: Vec3| gensolid_engine::doc::apply_point(m, p).to_f32();
         let active = crate::sketch_view::active_sketch(app) == Some(sid);
         // Selecting a browser row reveals its ink even if the sketch's eye is off.
         let sketch_selected = ink_sketches.contains(&sid);
@@ -4895,7 +4895,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
         // Its curves are sampled before its profiles, which share their budget: past it a fill
         // goes missing rather than a curve.
         let mut typed_curves: std::collections::HashMap<usize, Vec<Vec<Vec3>>> = if here {
-            let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+            let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
             (0..ss.sketch.curves.len())
                 .filter(|i| shown.get(*i).copied().unwrap_or(false))
                 .map(|i| (i, uncached.curve(&ss.sketch, i, &ss.plane, proj, ppp)))
@@ -4995,7 +4995,7 @@ pub(crate) fn build_sketch_scene(app: &SolveApp, proj: &Proj) -> GpuScene {
 }
 
 fn spline_handle_point_indices(
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     splines: &std::collections::HashSet<String>,
 ) -> std::collections::HashSet<usize> {
     splines
@@ -5009,7 +5009,7 @@ fn spline_handle_point_indices(
 }
 
 fn selected_spline_handles(
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     selection: &[Sel],
 ) -> (std::collections::HashSet<String>, std::collections::HashSet<usize>) {
     let is_fit_spline = |id: &str| {
@@ -5051,7 +5051,7 @@ fn selected_spline_handles(
 }
 
 /// Fit-point splines whose tangent handles are currently shown for `selection` (#25717).
-pub(crate) fn selected_spline_handle_parents(sk: &solidcraft_engine::sketch::Sketch, selection: &[Sel]) -> Vec<String> {
+pub(crate) fn selected_spline_handle_parents(sk: &gensolid_engine::sketch::Sketch, selection: &[Sel]) -> Vec<String> {
     selected_spline_handles(sk, selection).0.into_iter().collect()
 }
 
@@ -5061,7 +5061,7 @@ pub(crate) fn selected_spline_handle_parents(sk: &solidcraft_engine::sketch::Ske
 /// when the tool started (#25717).
 fn shown_spline_handles(
     tool: Option<&crate::tools::Tool>,
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     selection: &[Sel],
 ) -> (std::collections::HashSet<String>, std::collections::HashSet<usize>) {
     let (mut selected, _) = selected_spline_handles(sk, selection);
@@ -5085,7 +5085,7 @@ fn shown_spline_handles(
     (selected, handles)
 }
 
-fn spline_handle_mirrors(sk: &solidcraft_engine::sketch::Sketch, splines: &std::collections::HashSet<String>) -> Vec<(usize, Vec2)> {
+fn spline_handle_mirrors(sk: &gensolid_engine::sketch::Sketch, splines: &std::collections::HashSet<String>) -> Vec<(usize, Vec2)> {
     let mut mirrors = Vec::new();
     for id in splines {
         let Some(index) = sk.curve_index(id) else { continue };
@@ -5099,12 +5099,12 @@ fn spline_handle_mirrors(sk: &solidcraft_engine::sketch::Sketch, splines: &std::
     mirrors
 }
 
-fn selected_spline_handle_mirrors(sk: &solidcraft_engine::sketch::Sketch, selection: &[Sel]) -> Vec<(usize, Vec2)> {
+fn selected_spline_handle_mirrors(sk: &gensolid_engine::sketch::Sketch, selection: &[Sel]) -> Vec<(usize, Vec2)> {
     let (selected, _) = selected_spline_handles(sk, selection);
     spline_handle_mirrors(sk, &selected)
 }
 
-fn point_drag_mapping(sk: &solidcraft_engine::sketch::Sketch, id: &str, hit_at: Vec2, pointer_at: Vec2, selection: &[Sel]) -> (Vec2, bool) {
+fn point_drag_mapping(sk: &gensolid_engine::sketch::Sketch, id: &str, hit_at: Vec2, pointer_at: Vec2, selection: &[Sel]) -> (Vec2, bool) {
     let Some(index) = sk.resolve_point(id) else { return (Vec2::ZERO, false) };
     let Some(point) = sk.point(index) else { return (Vec2::ZERO, false) };
     let mirrored = selected_spline_handle_mirrors(sk, selection)
@@ -5124,7 +5124,7 @@ fn preview_handle_at(app: &SolveApp, proj: &Proj, at: Pos2) -> Option<(String, u
     let mut best: Option<(f32, String, usize, bool)> = None;
     for id in selected {
         let Some(curve) = ss.sketch.curve_index(&id) else { continue };
-        for (k, guide) in solidcraft_engine::view::spline_tangent_guides(&ss.sketch, curve).into_iter().enumerate() {
+        for (k, guide) in gensolid_engine::view::spline_tangent_guides(&ss.sketch, curve).into_iter().enumerate() {
             if guide.point.is_some() {
                 continue;
             }
@@ -5149,7 +5149,7 @@ fn store_preview_handle(app: &mut SolveApp, curve: &str, k: usize, mirrored: boo
     let id = reply.get("handles")?.get(k)?.as_str()?.to_string();
     let st = crate::open_meshing::shown_world(app);
     let sk = &st.sketch(sketch)?.sketch;
-    let guide = solidcraft_engine::view::spline_tangent_guides(sk, sk.curve_index(curve)?).into_iter().nth(k)?;
+    let guide = gensolid_engine::view::spline_tangent_guides(sk, sk.curve_index(curve)?).into_iter().nth(k)?;
     Some(Hit::SketchPoint { sketch, id, at: if mirrored { guide.mirror } else { guide.handle } })
 }
 
@@ -5168,7 +5168,7 @@ pub(crate) fn preview_handle_line_at(
     let mut best: Option<(f32, String, usize, Vec2, Vec2)> = None;
     for id in shown {
         let Some(curve) = ss.sketch.curve_index(&id) else { continue };
-        for (k, guide) in solidcraft_engine::view::spline_tangent_guides(&ss.sketch, curve).into_iter().enumerate() {
+        for (k, guide) in gensolid_engine::view::spline_tangent_guides(&ss.sketch, curve).into_iter().enumerate() {
             if guide.point.is_some() {
                 continue;
             }
@@ -5205,15 +5205,15 @@ pub(crate) fn store_preview_handle_line(app: &mut SolveApp, curve: &str, k: usiz
 #[derive(Clone)]
 struct ShadowGeometry {
     key: u64,
-    state: std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    state: std::sync::Arc<gensolid_engine::doc::ModelState>,
     bytes: std::sync::Arc<Vec<u8>>,
     palette: std::sync::Arc<crate::gpu::Palette>,
-    projection: Option<std::sync::Arc<solidcraft_viewport_gpu::view::ground_shadow::Projection>>,
+    projection: Option<std::sync::Arc<gensolid_viewport_gpu::view::ground_shadow::Projection>>,
 }
 
 /// Changing sides of the ground only changes whether this small shadow is drawn; it never
 /// rebuilds the model's bodies or uploads their plans and colours again.
-fn shadow_geometry(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::ModelState>) -> ShadowGeometry {
+fn shadow_geometry(app: &SolveApp, st: &std::sync::Arc<gensolid_engine::doc::ModelState>) -> ShadowGeometry {
     // With where a joint drag draws its moving bodies: the shadow lies under them there.
     let key = {
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -5248,19 +5248,19 @@ fn ground_shadow_shown(app: &SolveApp) -> bool {
 }
 
 /// Each shown body's box in the camera's Z-up frame (the ground is its XY plane).
-fn ground_boxes(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::ModelState>) -> Vec<solidcraft_engine::geom::Aabb3> {
+fn ground_boxes(app: &SolveApp, st: &std::sync::Arc<gensolid_engine::doc::ModelState>) -> Vec<gensolid_engine::geom::Aabb3> {
     let boxes = body_bounds(app, st);
     let shown = st.bodies.iter().zip(boxes.iter()).filter(|(x, (_, bb))| !bb.is_empty() && app.body_drawn(&x.name));
     shown.map(|(_, (_, bb))| frame_bounds(app, box_corners(bb).into_iter())).collect()
 }
 
 /// The box around all shown bodies in the camera's Z-up frame.
-fn ground_bounds(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::ModelState>) -> solidcraft_engine::geom::Aabb3 {
-    ground_boxes(app, st).iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, b| a.union(b))
+fn ground_bounds(app: &SolveApp, st: &std::sync::Arc<gensolid_engine::doc::ModelState>) -> gensolid_engine::geom::Aabb3 {
+    ground_boxes(app, st).iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |a, b| a.union(b))
 }
 
 /// The corners of a box.
-fn box_corners(bb: &solidcraft_engine::geom::Aabb3) -> [Vec3; 8] {
+fn box_corners(bb: &gensolid_engine::geom::Aabb3) -> [Vec3; 8] {
     std::array::from_fn(|i| {
         Vec3::new(
             if i & 1 == 0 { bb.min.x } else { bb.max.x },
@@ -5272,18 +5272,18 @@ fn box_corners(bb: &solidcraft_engine::geom::Aabb3) -> [Vec3; 8] {
 
 /// The ground the model's ambient occlusion darkens (#3413) under the bodies whose box in the
 /// camera's frame is `bounds`; none in Wireframe.
-fn ground_ao(app: &SolveApp, bounds: solidcraft_engine::geom::Aabb3) -> Option<solidcraft_viewport_gpu::view::GroundAo> {
+fn ground_ao(app: &SolveApp, bounds: gensolid_engine::geom::Aabb3) -> Option<gensolid_viewport_gpu::view::GroundAo> {
     if app.ui.visual_style == 2 {
         return None;
     }
     let radius = (bounds.diagonal() * 0.04).clamp(1e-4, 1e6) as f32;
-    solidcraft_viewport_gpu::view::GroundAo::new(solidcraft_engine::render::view_bounds(&bounds), ground_height(app, bounds), app.cam.up, radius)
+    gensolid_viewport_gpu::view::GroundAo::new(gensolid_engine::render::view_bounds(&bounds), ground_height(app, bounds), app.cam.up, radius)
 }
 
 /// The box around `corners` in the camera's Z-up frame.
-fn frame_bounds(app: &SolveApp, corners: impl Iterator<Item = Vec3>) -> solidcraft_engine::geom::Aabb3 {
+fn frame_bounds(app: &SolveApp, corners: impl Iterator<Item = Vec3>) -> gensolid_engine::geom::Aabb3 {
     // The bodies' box in the camera's Z-up frame (the ground is its XY plane).
-    let mut b = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut b = gensolid_engine::geom::Aabb3::EMPTY;
     for p in corners {
         b.add(app.cam.to_frame(p));
     }
@@ -5291,7 +5291,7 @@ fn frame_bounds(app: &SolveApp, corners: impl Iterator<Item = Vec3>) -> solidcra
 }
 
 /// Both ground effects share the selected plane, independent of the origin grid.
-fn ground_height(app: &SolveApp, bounds: solidcraft_engine::geom::Aabb3) -> f64 {
+fn ground_height(app: &SolveApp, bounds: gensolid_engine::geom::Aabb3) -> f64 {
     // Raised bodies cast onto the origin. Keep the plane below lower bodies, and
     // retain the former floating ground when requested.
     let ground = if app.preferences.ground_shadow_follows_model { bounds.min.z } else { bounds.min.z.min(0.0) };
@@ -5299,15 +5299,15 @@ fn ground_height(app: &SolveApp, bounds: solidcraft_engine::geom::Aabb3) -> f64 
 }
 
 /// A soft dark ellipse on the ground under each group of shown bodies (darkest in the middle).
-fn ground_shadow(sc: &mut GpuScene, app: &SolveApp, framed: Vec<solidcraft_engine::geom::Aabb3>) {
+fn ground_shadow(sc: &mut GpuScene, app: &SolveApp, framed: Vec<gensolid_engine::geom::Aabb3>) {
     let first = sc.shadow.len();
-    let all = framed.iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, b| a.union(b));
+    let all = framed.iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |a, b| a.union(b));
     if all.is_empty() {
         return;
     }
     // Every ellipse lies on the lowest body's ground, so none floats beside a lower body.
     let z = ground_height(app, all);
-    let dark = if solidcraft_theme::viewport_dark() { 150 } else { 80 };
+    let dark = if gensolid_theme::viewport_dark() { 150 } else { 80 };
     for b in shadow_groups(framed) {
         let (c, (rx, ry)) = (b.center(), shadow_radii(&b));
         if !(rx > 0.0 && ry > 0.0) {
@@ -5317,8 +5317,8 @@ fn ground_shadow(sc: &mut GpuScene, app: &SolveApp, framed: Vec<solidcraft_engin
         shadow_ellipse(sc, dark, at);
     }
     if app.preferences.ground_shadow_style == crate::prefs::GroundShadowStyle::Projected
-        && let Some(mut projection) = solidcraft_viewport_gpu::view::ground_shadow::Projection::new(
-            solidcraft_engine::render::view_bounds(&all),
+        && let Some(mut projection) = gensolid_viewport_gpu::view::ground_shadow::Projection::new(
+            gensolid_engine::render::view_bounds(&all),
             z,
             &app.cam,
             dark as f32 / 255.0 * 0.8,
@@ -5331,7 +5331,7 @@ fn ground_shadow(sc: &mut GpuScene, app: &SolveApp, framed: Vec<solidcraft_engin
 }
 
 /// The half-axes of the ground shadow's ellipse under a box (in the camera's Z-up frame).
-fn shadow_radii(b: &solidcraft_engine::geom::Aabb3) -> (f64, f64) {
+fn shadow_radii(b: &gensolid_engine::geom::Aabb3) -> (f64, f64) {
     let size = b.size();
     (size.x * 0.62 + size.z * 0.15, size.y * 0.62 + size.z * 0.15)
 }
@@ -5339,18 +5339,18 @@ fn shadow_radii(b: &solidcraft_engine::geom::Aabb3) -> (f64, f64) {
 /// The boxes the ground shadow draws one ellipse under each (#10442): bodies whose boxes meet on
 /// the ground share one, and bodies apart get one each. One ellipse over all of them was darkest
 /// in its middle, which for two bodies side by side is the empty gap between them.
-fn shadow_groups(mut boxes: Vec<solidcraft_engine::geom::Aabb3>) -> Vec<solidcraft_engine::geom::Aabb3> {
+fn shadow_groups(mut boxes: Vec<gensolid_engine::geom::Aabb3>) -> Vec<gensolid_engine::geom::Aabb3> {
     // More groups than this is a crowd (an array, an assembly): one ellipse under it all, as
     // before, keeps the scene small.
     const MOST: usize = 64;
-    let meet = |a: &solidcraft_engine::geom::Aabb3, b: &solidcraft_engine::geom::Aabb3| {
+    let meet = |a: &gensolid_engine::geom::Aabb3, b: &gensolid_engine::geom::Aabb3| {
         a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y
     };
     // Merge until no two groups meet: a merged box can reach a group it missed before.
     let mut merged = true;
     while merged && boxes.len() > 1 {
         merged = false;
-        let mut out: Vec<solidcraft_engine::geom::Aabb3> = Vec::with_capacity(boxes.len());
+        let mut out: Vec<gensolid_engine::geom::Aabb3> = Vec::with_capacity(boxes.len());
         for b in boxes {
             match out.iter_mut().find(|o| meet(o, &b)) {
                 Some(o) => {
@@ -5360,7 +5360,7 @@ fn shadow_groups(mut boxes: Vec<solidcraft_engine::geom::Aabb3>) -> Vec<solidcra
                 None => out.push(b),
             }
             if out.len() > MOST {
-                return vec![out.iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, b| a.union(b))];
+                return vec![out.iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |a, b| a.union(b))];
             }
         }
         boxes = out;
@@ -5505,7 +5505,7 @@ fn component_origin_item_with<'a>(features: &FeatureNames, name: &'a str) -> Opt
     if features.holds(name) {
         return None;
     }
-    solidcraft_engine::origins::item(name).map(|(_, item)| item)
+    gensolid_engine::origins::item(name).map(|(_, item)| item)
 }
 
 /// One-shot [`component_origin_item_with`] for the tests: it builds the pass's [`FeatureNames`]
@@ -5523,11 +5523,11 @@ fn browser_hovered_origin(app: &SolveApp) -> Option<(&str, &'static str)> {
         return None;
     }
     let name = app.viewport.hover_origin.as_deref()?;
-    let item = solidcraft_engine::origins::ITEMS
+    let item = gensolid_engine::origins::ITEMS
         .iter()
         .copied()
         .find(|item| *item == name)
-        .or_else(|| solidcraft_engine::origins::item(name).map(|(_, item)| item))?;
+        .or_else(|| gensolid_engine::origins::item(name).map(|(_, item)| item))?;
     Some((name, item))
 }
 
@@ -5546,9 +5546,9 @@ pub(crate) enum HoveredOrigin {
 /// its Origin, or a part's Origin left off (the default). The view adds it for the hover only; it
 /// is not in the pick lists, and its eye and saved visibility stay as they are (#15658).
 pub(crate) fn hovered_hidden_origin(app: &SolveApp) -> Option<(String, HoveredOrigin)> {
-    use solidcraft_engine::doc::construct::ConstructGeom;
+    use gensolid_engine::doc::construct::ConstructGeom;
     let (name, item) = browser_hovered_origin(app)?;
-    let hidden = if solidcraft_engine::origins::item(name).is_some() {
+    let hidden = if gensolid_engine::origins::item(name).is_some() {
         let geom = app.session.origin_geometry(name)?;
         if app.session.shown_component_origins().iter().any(|(n, _)| n == name) {
             return None;
@@ -5583,7 +5583,7 @@ pub(crate) fn hovered_hidden_origin(app: &SolveApp) -> Option<(String, HoveredOr
 /// sketch plane `XZ` spans -Z (normal +Y). A placement's XZ draws like the design's square, so its
 /// in-plane y is read the widget's way; XY and YZ already span as it does: (normal, quad).
 fn component_origin_quad(name: &str, p: &Plane, size: f64) -> (Vec3, [Vec3; 4]) {
-    let flip = solidcraft_engine::origins::item(name).is_some_and(|(_, item)| item == "XZ");
+    let flip = gensolid_engine::origins::item(name).is_some_and(|(_, item)| item == "XZ");
     let (o, x, y) = (p.origin, p.x * size, p.y * size);
     let (y, n) = if flip { (-y, -p.normal()) } else { (y, p.normal()) };
     (n, [o, o + x, o + x + y, o + y])
@@ -5669,10 +5669,10 @@ fn selected_plane(app: &SolveApp) -> Option<Plane> {
 /// resolves a Browser pick even when its origin is hidden - the saved references need that; the
 /// view does not).
 fn named_plane(app: &SolveApp, name: &str) -> Option<Plane> {
-    if let Some(p) = solidcraft_engine::view::construction_planes(&app.session).into_iter().find(|(_, n, _)| n == name).map(|(_, _, p)| p) {
+    if let Some(p) = gensolid_engine::view::construction_planes(&app.session).into_iter().find(|(_, n, _)| n == name).map(|(_, _, p)| p) {
         return Some(p);
     }
-    if solidcraft_engine::origins::item(name).is_some() && (app.session.doc.find_feature(name).is_some() || !app.session.construction_visible(name)) {
+    if gensolid_engine::origins::item(name).is_some() && (app.session.doc.find_feature(name).is_some() || !app.session.construction_visible(name)) {
         return None;
     }
     app.session.origin_plane(name).or_else(|| origin_planes(app).into_iter().find(|(n, _, _)| *n == name).and_then(|(n, _, _)| Plane::named(n)))
@@ -5767,7 +5767,7 @@ fn construction_axis_segments_in(shown: &ShownSession<'_>) -> Vec<(String, Optio
         .shown_component_origins()
         .into_iter()
         .filter_map(|(name, g)| match g {
-            solidcraft_engine::doc::construct::ConstructGeom::Axis { origin, dir } => {
+            gensolid_engine::doc::construct::ConstructGeom::Axis { origin, dir } => {
                 let (name, a, b) = component_axis_segment(name, origin, dir, origin_axis_size_at(app, origin));
                 Some((name, None, a, b))
             }
@@ -5775,7 +5775,7 @@ fn construction_axis_segments_in(shown: &ShownSession<'_>) -> Vec<(String, Optio
         })
         .collect();
     let axes: Vec<_> =
-        solidcraft_engine::view::construction_axes(shown.get()).into_iter().filter(|(_, n, _, _)| app.session.construction_visible(n)).collect();
+        gensolid_engine::view::construction_axes(shown.get()).into_iter().filter(|(_, n, _, _)| app.session.construction_visible(n)).collect();
     if axes.is_empty() {
         return out;
     }
@@ -5789,7 +5789,7 @@ fn construction_axis_segments_in(shown: &ShownSession<'_>) -> Vec<(String, Optio
 
 /// How far an axis through `o` along `d` is drawn: across the model's box `bb` where it passes
 /// it (a little past it either side), at least the origin axes' length around `o`.
-fn axis_span(app: &SolveApp, bb: &solidcraft_engine::geom::Aabb3, o: Vec3, d: Vec3) -> (Vec3, Vec3) {
+fn axis_span(app: &SolveApp, bb: &gensolid_engine::geom::Aabb3, o: Vec3, d: Vec3) -> (Vec3, Vec3) {
     let h = origin_size(app.cam.half_height()) * AXIS_LEN;
     let (mut lo, mut hi) = (-h, h);
     if !bb.is_empty() {
@@ -5819,7 +5819,7 @@ pub(crate) fn round_pick_feedback(app: &SolveApp) -> (Vec<(Vec3, Vec3)>, Vec<Vec
     let hovered = app.viewport.hover.as_ref().and_then(|h| d.candidate(s, h));
     let chained = crate::dialogs_move::chained(app);
     let carry = |body: &str, p: Vec3, dir: Vec3| match chain_of(chained.as_ref(), body) {
-        Some(c) => (solidcraft_engine::doc::apply_point(&c, p), solidcraft_engine::doc::apply_vector(&c, dir)),
+        Some(c) => (gensolid_engine::doc::apply_point(&c, p), gensolid_engine::doc::apply_vector(&c, dir)),
         None => (p, dir),
     };
     if inp.accept == crate::selection::AXIS_PICKS {
@@ -5861,12 +5861,12 @@ pub fn construction_points(app: &SolveApp) -> Vec<(String, Vec3)> {
 /// construction point's feature id (none for a component's origin point), which a pick carries.
 fn construction_points_in(shown: &ShownSession<'_>) -> Vec<(String, Option<u64>, Vec3)> {
     let app = shown.app;
-    solidcraft_engine::view::construction_points(shown.get())
+    gensolid_engine::view::construction_points(shown.get())
         .into_iter()
         .filter(|(_, n, _)| app.session.construction_visible(n))
         .map(|(id, n, p)| (n, Some(id), p))
         .chain(app.session.shown_component_origins().into_iter().filter_map(|(name, g)| match g {
-            solidcraft_engine::doc::construct::ConstructGeom::Point(p) => Some((name, None, p)),
+            gensolid_engine::doc::construct::ConstructGeom::Point(p) => Some((name, None, p)),
             _ => None,
         }))
         .collect()
@@ -5894,7 +5894,7 @@ fn construction_quads_in(shown: &ShownSession<'_>) -> Vec<(String, Option<u64>, 
     let st = crate::open_meshing::shown_world(app);
     let bodies = body_bounds(app, &st);
     let faces = plane_face_covers(app, &st);
-    solidcraft_engine::view::construction_planes(shown.get())
+    gensolid_engine::view::construction_planes(shown.get())
         .into_iter()
         .filter(|(_, n, _)| app.session.construction_visible(n))
         .map(|(id, name, pl)| {
@@ -5904,7 +5904,7 @@ fn construction_quads_in(shown: &ShownSession<'_>) -> Vec<(String, Option<u64>, 
             (name, Some(id), pl.normal(), q.map(|p| pl.to_world(p)))
         })
         .chain(app.session.shown_component_origins().into_iter().filter_map(|(name, g)| match g {
-            solidcraft_engine::doc::construct::ConstructGeom::Plane(p) => {
+            gensolid_engine::doc::construct::ConstructGeom::Plane(p) => {
                 let (n, q) = component_origin_quad(&name, &p, origin_plane_size_at(app, p.origin));
                 Some((name, None, n, q))
             }
@@ -5917,16 +5917,16 @@ fn construction_quads_in(shown: &ShownSession<'_>) -> Vec<(String, Option<u64>, 
 fn auto_plane_extent(
     pl: &Plane,
     h: f64,
-    bodies: &[(String, solidcraft_engine::geom::Aabb3)],
-    face: Option<&solidcraft_engine::geom::Aabb2>,
+    bodies: &[(String, gensolid_engine::geom::Aabb3)],
+    face: Option<&gensolid_engine::geom::Aabb2>,
 ) -> [f64; 4] {
     let mut r = match face {
         // The face's size, and never smaller than a quarter of the square (zoomed out).
         Some(face) => {
             let (c, m) = (face.center(), Vec2::new(0.25 * h, 0.25 * h));
-            solidcraft_engine::geom::Aabb2 { min: c - m, max: c + m }.union(face)
+            gensolid_engine::geom::Aabb2 { min: c - m, max: c + m }.union(face)
         }
-        None => solidcraft_engine::geom::Aabb2 { min: Vec2::new(-h, -h), max: Vec2::new(h, h) },
+        None => gensolid_engine::geom::Aabb2 { min: Vec2::new(-h, -h), max: Vec2::new(h, h) },
     };
     for (_, b) in bodies.iter() {
         r = r.union(&plane_cover(pl, b));
@@ -5943,16 +5943,16 @@ pub(crate) fn plane_auto_extent(app: &SolveApp, name: &str, pl: &Plane) -> [f64;
 }
 
 type PlaneFaces =
-    (std::sync::Arc<solidcraft_engine::doc::ModelState>, std::sync::Arc<std::collections::HashMap<String, solidcraft_engine::geom::Aabb2>>);
+    (std::sync::Arc<gensolid_engine::doc::ModelState>, std::sync::Arc<std::collections::HashMap<String, gensolid_engine::geom::Aabb2>>);
 
 /// For each construction plane made from a face
-/// ([`solidcraft_engine::view::construction_plane_faces`]), the rectangle in the plane's own
+/// ([`gensolid_engine::view::construction_plane_faces`]), the rectangle in the plane's own
 /// coordinates that covers the face's display triangles seen along the plane's normal, with a
 /// tenth of its size to spare round it (cached until the model changes).
 fn plane_face_covers(
     app: &SolveApp,
-    st: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
-) -> std::sync::Arc<std::collections::HashMap<String, solidcraft_engine::geom::Aabb2>> {
+    st: &std::sync::Arc<gensolid_engine::doc::ModelState>,
+) -> std::sync::Arc<std::collections::HashMap<String, gensolid_engine::geom::Aabb2>> {
     if let Ok(g) = app.viewport.plane_faces.lock()
         && let Some((k, covers)) = g.as_ref()
         && std::sync::Arc::ptr_eq(k, st)
@@ -5960,12 +5960,12 @@ fn plane_face_covers(
         return covers.clone();
     }
     let planes: std::collections::HashMap<String, Plane> =
-        solidcraft_engine::view::construction_planes(&app.session).into_iter().map(|(_, name, pl)| (name, pl)).collect();
+        gensolid_engine::view::construction_planes(&app.session).into_iter().map(|(_, name, pl)| (name, pl)).collect();
     let mut covers = std::collections::HashMap::new();
-    for (name, body, faces) in solidcraft_engine::view::construction_plane_faces(&app.session) {
+    for (name, body, faces) in gensolid_engine::view::construction_plane_faces(&app.session) {
         let (Some(pl), Some(b)) = (planes.get(&name), st.body(&body)) else { continue };
         let mesh = b.mesh();
-        let mut r = solidcraft_engine::geom::Aabb2::EMPTY;
+        let mut r = gensolid_engine::geom::Aabb2::EMPTY;
         for (t, f) in mesh.triangles.iter().zip(&mesh.tri_face) {
             if faces.contains(&(*f as usize))
                 && let Some(tri) = mesh.tri(t)
@@ -5989,8 +5989,8 @@ fn plane_face_covers(
 
 /// The rectangle in `pl` that covers box `b` seen along the plane's normal, with a tenth of its
 /// size to spare round it, where the plane passes through the box; empty where it misses it.
-fn plane_cover(pl: &Plane, b: &solidcraft_engine::geom::Aabb3) -> solidcraft_engine::geom::Aabb2 {
-    let mut r = solidcraft_engine::geom::Aabb2::EMPTY;
+fn plane_cover(pl: &Plane, b: &gensolid_engine::geom::Aabb3) -> gensolid_engine::geom::Aabb2 {
+    let mut r = gensolid_engine::geom::Aabb2::EMPTY;
     if b.is_empty() {
         return r;
     }
@@ -6006,7 +6006,7 @@ fn plane_cover(pl: &Plane, b: &solidcraft_engine::geom::Aabb3) -> solidcraft_eng
         r.add(pl.to_local(c));
     }
     if !(below && above) || r.is_empty() {
-        return solidcraft_engine::geom::Aabb2::EMPTY;
+        return gensolid_engine::geom::Aabb2::EMPTY;
     }
     let size = r.size();
     r.inflated(size.x.max(size.y) * 0.1)
@@ -6017,8 +6017,8 @@ fn plane_cover(pl: &Plane, b: &solidcraft_engine::geom::Aabb3) -> solidcraft_eng
 /// Bounding boxes of the shown model's bodies (cached until the model changes).
 pub(crate) fn body_bounds(
     app: &SolveApp,
-    st: &std::sync::Arc<solidcraft_engine::doc::ModelState>,
-) -> std::sync::Arc<Vec<(String, solidcraft_engine::geom::Aabb3)>> {
+    st: &std::sync::Arc<gensolid_engine::doc::ModelState>,
+) -> std::sync::Arc<Vec<(String, gensolid_engine::geom::Aabb3)>> {
     if let Ok(mut g) = app.viewport.pick_bounds.lock() {
         if let Some((k, b)) = g.as_ref()
             && std::sync::Arc::ptr_eq(k, st)
@@ -6061,15 +6061,15 @@ pub(crate) fn body_bounds(
 }
 
 /// `boxes` are the boxes of `st`'s bodies (worked out without its meshes).
-fn known_body_bounds(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::ModelState>, boxes: Vec<(String, solidcraft_engine::geom::Aabb3)>) {
+fn known_body_bounds(app: &SolveApp, st: &std::sync::Arc<gensolid_engine::doc::ModelState>, boxes: Vec<(String, gensolid_engine::geom::Aabb3)>) {
     if let Ok(mut g) = app.viewport.pick_bounds.lock() {
         *g = Some((st.clone(), std::sync::Arc::new(boxes)));
     }
 }
 
-type BodyBounds = (std::sync::Arc<solidcraft_engine::doc::ModelState>, BodyBoxes);
+type BodyBounds = (std::sync::Arc<gensolid_engine::doc::ModelState>, BodyBoxes);
 
-type BodyBoxes = std::sync::Arc<Vec<(String, solidcraft_engine::geom::Aabb3)>>;
+type BodyBoxes = std::sync::Arc<Vec<(String, gensolid_engine::geom::Aabb3)>>;
 
 /// The bodies' boxes of one world state taken together: the box around them all, and a
 /// hierarchy over them for rays. Every frame asks for the model's extent several times and casts
@@ -6077,19 +6077,19 @@ type BodyBoxes = std::sync::Arc<Vec<(String, solidcraft_engine::geom::Aabb3)>>;
 /// each time was a quarter of the window thread.
 pub(crate) struct BodyTree {
     /// The box around every body's box.
-    pub(crate) union: solidcraft_engine::geom::Aabb3,
+    pub(crate) union: gensolid_engine::geom::Aabb3,
     /// Built the first time a ray asks: the extent alone needs no hierarchy.
-    tree: std::sync::OnceLock<solidcraft_engine::geom::Bvh>,
+    tree: std::sync::OnceLock<gensolid_engine::geom::Bvh>,
     /// Bodies whose box the hierarchy leaves out (empty, or a coordinate is not finite): a ray is
     /// tested against them one by one, as against every box before there was a hierarchy.
     loose: Vec<usize>,
 }
 
 impl BodyTree {
-    fn new(boxes: &[(String, solidcraft_engine::geom::Aabb3)]) -> BodyTree {
-        let finite = |b: &solidcraft_engine::geom::Aabb3| [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].iter().all(|v| v.is_finite());
+    fn new(boxes: &[(String, gensolid_engine::geom::Aabb3)]) -> BodyTree {
+        let finite = |b: &gensolid_engine::geom::Aabb3| [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].iter().all(|v| v.is_finite());
         BodyTree {
-            union: boxes.iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, (_, x)| a.union(x)),
+            union: boxes.iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |a, (_, x)| a.union(x)),
             tree: std::sync::OnceLock::new(),
             loose: boxes.iter().enumerate().filter(|(_, (_, b))| b.is_empty() || !finite(b)).map(|(i, _)| i).collect(),
         }
@@ -6100,10 +6100,10 @@ impl BodyTree {
     /// around any box it accepts.
     pub(crate) fn candidates(
         &self,
-        boxes: &[(String, solidcraft_engine::geom::Aabb3)],
-        mut hits: impl FnMut(&solidcraft_engine::geom::Aabb3) -> bool,
+        boxes: &[(String, gensolid_engine::geom::Aabb3)],
+        mut hits: impl FnMut(&gensolid_engine::geom::Aabb3) -> bool,
     ) -> Vec<usize> {
-        let tree = self.tree.get_or_init(|| solidcraft_engine::geom::Bvh::new(&boxes.iter().map(|(_, b)| *b).collect::<Vec<_>>()));
+        let tree = self.tree.get_or_init(|| gensolid_engine::geom::Bvh::new(&boxes.iter().map(|(_, b)| *b).collect::<Vec<_>>()));
         let mut out = self.loose.clone();
         tree.visit(&mut hits, |i| out.push(i as usize));
         out.sort_unstable();
@@ -6127,12 +6127,12 @@ pub(crate) fn body_tree(app: &SolveApp, boxes: &BodyBoxes) -> std::sync::Arc<Bod
 }
 
 /// The model's extent: bodies (from the cached boxes) and sketches.
-pub fn model_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
+pub fn model_bounds(app: &SolveApp) -> gensolid_engine::geom::Aabb3 {
     let st = crate::open_meshing::shown_world(app);
     // A joint drag drawn by moving its bodies: its moving parts where the frame draws them.
     let bodies = joint_motions::bodies_bounds(app).unwrap_or_else(|| body_tree(app, &body_bounds(app, &st)).union);
     let mut b = bodies.union(&sketch_bounds(app, &st));
-    for c in solidcraft_engine::view::shown_point_clouds(&app.session) {
+    for c in gensolid_engine::view::shown_point_clouds(&app.session) {
         for p in c.world_corners().into_iter().flatten() {
             b.add(p);
         }
@@ -6145,14 +6145,14 @@ pub fn model_bounds(app: &SolveApp) -> solidcraft_engine::geom::Aabb3 {
 
 /// The box of every sketch of `st` in the world, kept for that state: a design with hundreds of
 /// sketches spent most of each frame sampling their splines again for `projection`.
-fn sketch_bounds(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::ModelState>) -> solidcraft_engine::geom::Aabb3 {
+fn sketch_bounds(app: &SolveApp, st: &std::sync::Arc<gensolid_engine::doc::ModelState>) -> gensolid_engine::geom::Aabb3 {
     if let Ok(g) = app.viewport.sketch_bounds.lock()
         && let Some((k, b)) = g.as_ref()
         && std::sync::Arc::ptr_eq(k, st)
     {
         return *b;
     }
-    let mut b = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut b = gensolid_engine::geom::Aabb3::EMPTY;
     for ss in &st.sketches {
         if let Some((lo, hi)) = ss.sketch.bounds() {
             for p in [lo, hi] {
@@ -6167,7 +6167,7 @@ fn sketch_bounds(app: &SolveApp, st: &std::sync::Arc<solidcraft_engine::doc::Mod
 }
 
 /// Where a ray enters and leaves a box (None: it misses).
-pub(crate) fn ray_box_span(o: Vec3, d: Vec3, b: &solidcraft_engine::geom::Aabb3, pad: f64) -> Option<(f64, f64)> {
+pub(crate) fn ray_box_span(o: Vec3, d: Vec3, b: &gensolid_engine::geom::Aabb3, pad: f64) -> Option<(f64, f64)> {
     let (mut t0, mut t1) = (f64::NEG_INFINITY, f64::INFINITY);
     for (oo, dd, lo, hi) in [(o.x, d.x, b.min.x, b.max.x), (o.y, d.y, b.min.y, b.max.y), (o.z, d.z, b.min.z, b.max.z)] {
         let (lo, hi) = (lo - pad, hi + pad);
@@ -6185,7 +6185,7 @@ pub(crate) fn ray_box_span(o: Vec3, d: Vec3, b: &solidcraft_engine::geom::Aabb3,
 }
 
 /// Where a ray enters a box (None: it misses).
-pub(crate) fn ray_box(o: Vec3, d: Vec3, b: &solidcraft_engine::geom::Aabb3, pad: f64) -> Option<f64> {
+pub(crate) fn ray_box(o: Vec3, d: Vec3, b: &gensolid_engine::geom::Aabb3, pad: f64) -> Option<f64> {
     ray_box_span(o, d, b, pad).map(|(t0, _)| t0)
 }
 
@@ -6207,7 +6207,7 @@ pub(crate) fn ray_segment_closest(o: Vec3, d: Vec3, a: Vec3, b: Vec3) -> Vec3 {
 }
 
 /// A box's outline on screen, grown by `px` (None: behind the eye).
-pub(crate) fn screen_box(proj: &Proj, b: &solidcraft_engine::geom::Aabb3, px: f32) -> Option<Rect> {
+pub(crate) fn screen_box(proj: &Proj, b: &gensolid_engine::geom::Aabb3, px: f32) -> Option<Rect> {
     let mut r = Rect::NOTHING;
     for i in 0..8 {
         let p = Vec3::new(
@@ -6239,7 +6239,7 @@ fn picking_3d_curve_points(app: &SolveApp) -> bool {
     app.preferences.select_3d_curve_points && dialog_accepts_3d_curve_points(app)
 }
 
-fn edge_pickable(app: &SolveApp, mesh: &solidcraft_engine::geom::Mesh, index: usize) -> bool {
+fn edge_pickable(app: &SolveApp, mesh: &gensolid_engine::geom::Mesh, index: usize) -> bool {
     mesh.edge_pickable(index) || (measuring_mesh_edges(app) && mesh.display_only_edges && mesh.edge_visible(index))
 }
 
@@ -6308,7 +6308,7 @@ fn pick_cached_with(app: &mut SolveApp, proj: &Proj, pos: Pos2, feedback: Option
     app.session.visibility.hidden_folders.hash(&mut h);
     display_opacity_key(app).hash(&mut h);
     app.session.visibility.disabled_occurrences.hash(&mut h);
-    for c in solidcraft_engine::view::shown_point_clouds(&app.session) {
+    for c in gensolid_engine::view::shown_point_clouds(&app.session) {
         c.id.hash(&mut h);
         (std::sync::Arc::as_ptr(c.points.values()).cast::<f32>() as usize).hash(&mut h);
         [c.origin.x, c.origin.y, c.origin.z].map(f64::to_bits).hash(&mut h);
@@ -6325,8 +6325,8 @@ fn pick_cached_with(app: &mut SolveApp, proj: &Proj, pos: Pos2, feedback: Option
                 range.map(f64::to_bits).hash(&mut h);
             } else {
                 match &f.keep {
-                    solidcraft_engine::doc::point_cloud::Keep::Range { range } => range.map(f64::to_bits).hash(&mut h),
-                    solidcraft_engine::doc::point_cloud::Keep::Values { values } => values.hash(&mut h),
+                    gensolid_engine::doc::point_cloud::Keep::Range { range } => range.map(f64::to_bits).hash(&mut h),
+                    gensolid_engine::doc::point_cloud::Keep::Values { values } => values.hash(&mut h),
                 }
             }
         }
@@ -6498,7 +6498,7 @@ impl<'a, T: PartialOrd + Copy> Near<'a, T> {
     }
 }
 
-fn interaction_state(app: &SolveApp) -> std::sync::Arc<solidcraft_engine::doc::ModelState> {
+fn interaction_state(app: &SolveApp) -> std::sync::Arc<gensolid_engine::doc::ModelState> {
     if app.preview.active
         && !app.preview.rolled_back
         && let Some(interaction) = &app.preview.interaction
@@ -6508,7 +6508,7 @@ fn interaction_state(app: &SolveApp) -> std::sync::Arc<solidcraft_engine::doc::M
     crate::open_meshing::shown_world(app)
 }
 
-pub(crate) fn interaction_session(app: &SolveApp) -> Option<solidcraft_engine::Session> {
+pub(crate) fn interaction_session(app: &SolveApp) -> Option<gensolid_engine::Session> {
     if !(app.preview.active && !app.preview.rolled_back) {
         return None;
     }
@@ -6542,7 +6542,7 @@ mod interaction_session_tests;
 /// makes no copy.
 struct ShownSession<'a> {
     app: &'a SolveApp,
-    scratch: std::cell::OnceCell<Option<solidcraft_engine::Session>>,
+    scratch: std::cell::OnceCell<Option<gensolid_engine::Session>>,
 }
 
 impl<'a> ShownSession<'a> {
@@ -6550,7 +6550,7 @@ impl<'a> ShownSession<'a> {
         ShownSession { app, scratch: std::cell::OnceCell::new() }
     }
 
-    fn get(&self) -> &solidcraft_engine::Session {
+    fn get(&self) -> &gensolid_engine::Session {
         self.scratch.get_or_init(|| interaction_session(self.app)).as_ref().unwrap_or(&self.app.session)
     }
 }
@@ -6635,22 +6635,22 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
     // Bodies a Move dialog's earlier types moved are picked where they stand, as the preview
     // draws them: their mesh placed, and their box, moved on by that move.
     let chained = crate::dialogs_move::chained(app);
-    let carry = |b: &solidcraft_engine::doc::ModelBody| chain_of(chained.as_ref(), &b.name);
-    let placed = |b: &solidcraft_engine::doc::ModelBody| {
+    let carry = |b: &gensolid_engine::doc::ModelBody| chain_of(chained.as_ref(), &b.name);
+    let placed = |b: &gensolid_engine::doc::ModelBody| {
         let (m, place) = b.mesh_in_place();
-        (m, carry(b).map_or(place, |c| solidcraft_engine::doc::mat_mul(&c, &place)))
+        (m, carry(b).map_or(place, |c| gensolid_engine::doc::mat_mul(&c, &place)))
     };
-    let body_box = |i: usize, b: &solidcraft_engine::doc::ModelBody| {
+    let body_box = |i: usize, b: &gensolid_engine::doc::ModelBody| {
         let (_, bb) = bounds.get(i)?;
         let Some(c) = carry(b) else { return Some(*bb) };
-        let mut moved = solidcraft_engine::geom::Aabb3::EMPTY;
+        let mut moved = gensolid_engine::geom::Aabb3::EMPTY;
         for k in 0..8 {
             let corner = Vec3::new(
                 if k & 1 == 0 { bb.min.x } else { bb.max.x },
                 if k & 2 == 0 { bb.min.y } else { bb.max.y },
                 if k & 4 == 0 { bb.min.z } else { bb.max.z },
             );
-            moved.add(solidcraft_engine::doc::apply_point(&c, corner));
+            moved.add(gensolid_engine::doc::apply_point(&c, corner));
         }
         Some(moved)
     };
@@ -6665,7 +6665,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
         && let Some(ss) = crate::sketch_view::active_sketch(app).and_then(|sid| st.sketch(sid))
     {
         let mut mids = Near::new(all).keeping(scope);
-        let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+        let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
         for (i, curve) in ss.sketch.curves.iter().enumerate() {
             if !shown.get(i).copied().unwrap_or(false) {
                 continue;
@@ -6730,7 +6730,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
         }
         let sid = ss.feature;
         let shown = snapping.then(|| crate::dialogs::SnapPoints::of(&ss.sketch));
-        let visible = solidcraft_engine::view::SketchPointVisibility::new(&ss.sketch);
+        let visible = gensolid_engine::view::SketchPointVisibility::new(&ss.sketch);
         if dialog_accepts_3d_curve_points(app) && !ss.sketch.view.hide_points {
             for wire in ss.sketch.wires.iter().filter(|w| w.ink_diameter.is_none()) {
                 if wire_nodes || (move_points && wire.fit.len() == 1) {
@@ -6808,11 +6808,11 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
             if copies.is_empty() {
                 continue;
             }
-            let visible = solidcraft_engine::view::SketchPointVisibility::new(&ss.sketch);
+            let visible = gensolid_engine::view::SketchPointVisibility::new(&ss.sketch);
             for p in ss.sketch.points.iter().filter(|p| visible.takes(p)) {
                 let world = ss.plane.to_world(p.pos);
                 for copy in &copies {
-                    let at = solidcraft_engine::doc::apply_point(&copy.delta, world);
+                    let at = gensolid_engine::doc::apply_point(&copy.delta, world);
                     let Some(sp) = proj.to_screen(at) else { continue };
                     let dd = sp.distance(pos);
                     let rank = (dd, false);
@@ -6871,7 +6871,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
         });
         let (selected_splines, _) =
             if active { shown_spline_handles(active_tool, &ss.sketch, &s.selection) } else { selected_spline_handles(&ss.sketch, &s.selection) };
-        let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+        let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
         for (i, c) in ss.sketch.curves.iter().enumerate() {
             let selected_handle = c.spline_handle_of.as_ref().is_some_and(|parent| selected_splines.contains(parent));
             if !shown.get(i).copied().unwrap_or(false) && !selected_handle {
@@ -6885,7 +6885,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
             let helper = if c.construction || c.centerline { 0.5 } else { 0.0 };
             let linked_penalty = if trim_prefers_free && !own { 3.5 } else { 0.0 };
             let parts = if selected_handle {
-                solidcraft_engine::view::spline_handle_display_line(&ss.sketch, i)
+                gensolid_engine::view::spline_handle_display_line(&ss.sketch, i)
                     .map(|(a, b)| vec![vec![ss.plane.to_world(a), ss.plane.to_world(b)]])
                     .unwrap_or_default()
             } else {
@@ -7012,7 +7012,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
             {
                 for crossing in crossings {
                     let t = crossing.distance;
-                    let point = motion.as_ref().map_or(crossing.point, |m| solidcraft_kernel::affine::apply_point(m, crossing.point)).into();
+                    let point = motion.as_ref().map_or(crossing.point, |m| gensolid_kernel::affine::apply_point(m, crossing.point)).into();
                     if kept(point) && wanted(crossing.face) {
                         let hit = Hit::Face { body: b.name.clone(), index: crossing.face, point };
                         if best.as_ref().is_none_or(|(depth, _)| t < *depth) {
@@ -7130,8 +7130,8 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
             continue;
         }
         let Some((lo, ld)) = local_ray(&place, o, d) else { continue };
-        let moved = !solidcraft_engine::doc::is_identity(&place);
-        let at = |p: Vec3| if moved { solidcraft_engine::doc::apply_point(&place, p) } else { p };
+        let moved = !gensolid_engine::doc::is_identity(&place);
+        let at = |p: Vec3| if moved { gensolid_engine::doc::apply_point(&place, p) } else { p };
         // Only the segments that can come near the cursor, from the index, in the order a scan
         // of every edge would meet them, so ties go the same way.
         let near = crate::pick_index::segments_near(app.viewport.pick_index.for_edges(&m).as_deref(), &m, lo, ld, reach);
@@ -7211,7 +7211,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
             *dd < other_vertex
                 && (*dd < crate::snap_wake::ON || *dd < edge_near)
                 && matches!(h, Hit::Vertex { body, point } if visible(*point, point_slack(body))
-                    || (kept(*point) && own_face_in_front && *kind == solidcraft_engine::snap::SnapKind::Centre))
+                    || (kept(*point) && own_face_in_front && *kind == gensolid_engine::snap::SnapKind::Centre))
         })
         // A sketch or construction point as near (within a point) comes first: a sketch point
         // on a line's middle stays the sketch point.
@@ -7252,7 +7252,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
     // defer hover scans and repaint once ready.
     let mut best_cloud = Near::new(all);
     let cloud_max = if through || wireframe { None } else { hidden_from.map(|t| t + slack) };
-    for raw_cloud in solidcraft_engine::view::shown_point_clouds(s) {
+    for raw_cloud in gensolid_engine::view::shown_point_clouds(s) {
         if raw_cloud.is_empty() {
             continue;
         }
@@ -7271,7 +7271,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
         let px = ((cloud.point_size as f32) * 0.5 + 2.0).max(6.0);
         let (a, b) = crate::pick_index::reach(proj, pos, px);
         if let Some((hit, dd)) =
-            solidcraft_engine::point_cloud_pick::pick_cloud_screen(&cloud, index.as_deref(), o, d, a, b, cloud_max, &section, |w| {
+            gensolid_engine::point_cloud_pick::pick_cloud_screen(&cloud, index.as_deref(), o, d, a, b, cloud_max, &section, |w| {
                 proj.to_screen(w).map(|sp| sp.distance(pos)).filter(|d| *d <= px)
             })
         {
@@ -7375,7 +7375,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
         let t = (point - o).dot(d);
         let front_depth = cover.body.planar_face(*index).and_then(|p| p.intersect_ray(o, d)).map_or(*depth, |p| (p - o).dot(d));
         if t > front_depth + cover.body.tolerance() && kept(point) && cap.is_none_or(|c| t <= c) {
-            let contains = |bb: &solidcraft_engine::geom::Aabb3| bb.inflated(bb.diagonal() * 1e-6 + 1e-9).contains(point);
+            let contains = |bb: &gensolid_engine::geom::Aabb3| bb.inflated(bb.diagonal() * 1e-6 + 1e-9).contains(point);
             for i in body_tree(app, &bounds).candidates(&bounds, contains) {
                 let Some(b) = st.bodies.get(i) else { continue };
                 if bounds.get(i).is_some_and(|(_, bb)| !bb.is_empty() && !contains(bb))
@@ -7387,7 +7387,7 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
                     continue;
                 }
                 if let Ok(Some(index)) = b.body.face_at_point(point)
-                    && b.body.planar_face(index).is_some_and(|face| solidcraft_kernel::planar::same_plane(&plane, &face))
+                    && b.body.planar_face(index).is_some_and(|face| gensolid_kernel::planar::same_plane(&plane, &face))
                 {
                     surf.push((t, Hit::Face { body: b.name.clone(), index, point }));
                     break;
@@ -7433,18 +7433,18 @@ fn pick_hits(app: &SolveApp, proj: &Proj, pos: Pos2, options: PickOptions<'_>) -
 }
 
 /// The active sketch's display options (defaults when not sketching).
-pub fn active_view(app: &SolveApp) -> solidcraft_engine::sketch::SketchView {
+pub fn active_view(app: &SolveApp) -> gensolid_engine::sketch::SketchView {
     let st = crate::open_meshing::shown_world(app);
     crate::sketch_view::active_sketch(app).and_then(|s| st.sketch(s)).map(|ss| ss.sketch.view.clone()).unwrap_or_default()
 }
 
 /// The section cut shown now, the half-spaces it hides (a slice is two,
-/// [`solidcraft_engine::section_cuts`]): the open Section Analysis dialog's preview, else the
+/// [`gensolid_engine::section_cuts`]): the open Section Analysis dialog's preview, else the
 /// session's (or a sketch's Slice).
 pub fn section_planes(app: &SolveApp) -> Vec<SectionPlane> {
     if let Some(d) = app.dialog.as_ref().filter(|d| matches!(d.kind, crate::dialogs::Kind::Section { .. })) {
         let state = section_preview_state(app, d);
-        return solidcraft_engine::section_cuts(&state.planes, &state.slices);
+        return gensolid_engine::section_cuts(&state.planes, &state.slices);
     }
     match slice_plane(app) {
         Some((origin, normal)) => vec![SectionPlane { id: 0, origin, normal }],
@@ -7458,7 +7458,7 @@ pub fn section_preview(app: &SolveApp, d: &crate::dialogs::Dialog) -> Vec<Sectio
 }
 
 /// The section a Section Analysis dialog `d` would leave if OK were pressed now.
-fn section_preview_state(app: &SolveApp, d: &crate::dialogs::Dialog) -> solidcraft_engine::SectionState {
+fn section_preview_state(app: &SolveApp, d: &crate::dialogs::Dialog) -> gensolid_engine::SectionState {
     // A section joins those on show, or moves the one opened: until its plane is picked (or
     // while it cannot be made) the planes on show stay as they are.
     let Some((_, p)) = crate::dialogs::apply_commands(app, d).ok().and_then(|cmds| cmds.into_iter().next()) else {
@@ -7512,9 +7512,9 @@ fn feature_parts(app: &SolveApp, id: u64, shown_only: bool) -> Vec<Sel> {
         if shown_only && (!app.body_visible(&b.name) || app.preview.effective_replaced().contains(&b.name)) {
             continue;
         }
-        let names = solidcraft_engine::doc::naming::face_names(b);
+        let names = gensolid_engine::doc::naming::face_names(b);
         let target_indices: std::collections::HashSet<usize> =
-            names.iter().enumerate().filter(|(_, n)| solidcraft_engine::doc::persistent_name::made_by(n) == Some(id)).map(|(i, _)| i).collect();
+            names.iter().enumerate().filter(|(_, n)| gensolid_engine::doc::persistent_name::made_by(n) == Some(id)).map(|(i, _)| i).collect();
         let mut found_face = false;
         if !target_indices.is_empty() {
             let m = b.mesh();
@@ -7553,7 +7553,7 @@ fn feature_parts(app: &SolveApp, id: u64, shown_only: bool) -> Vec<Sel> {
 
 /// The first triangle midpoint for each face index in `targets` of `m`, in a single pass.
 fn first_triangle_point(
-    m: &solidcraft_engine::geom::Mesh,
+    m: &gensolid_engine::geom::Mesh,
     targets: &std::collections::HashSet<usize>,
 ) -> std::collections::HashMap<usize, cad_values::Vec3> {
     let mut points = std::collections::HashMap::with_capacity(targets.len());
@@ -7582,14 +7582,14 @@ struct MoveRigid<'a> {
     origin: Vec3,
     axis: Vec3,
     angle: f64,
-    matrix: solidcraft_engine::doc::Mat,
-    bodies: &'a [solidcraft_engine::doc::BodyName],
+    matrix: gensolid_engine::doc::Mat,
+    bodies: &'a [gensolid_engine::doc::BodyName],
 }
 
 /// Evaluates the rigid transform of a non-copy `Move` feature whose axis is explicit (no
 /// `rotate_about` reference).
-fn move_feature_rigid<'a>(doc: &'a solidcraft_engine::doc::Document, kind: &'a solidcraft_engine::doc::FeatureKind) -> Option<MoveRigid<'a>> {
-    use solidcraft_engine::doc::{FeatureKind, expr::Kind};
+fn move_feature_rigid<'a>(doc: &'a gensolid_engine::doc::Document, kind: &'a gensolid_engine::doc::FeatureKind) -> Option<MoveRigid<'a>> {
+    use gensolid_engine::doc::{FeatureKind, expr::Kind};
     let FeatureKind::Move { bodies, translate, rotate_axis, rotate_about: None, origin, angle, copy: false, .. } = kind else {
         return None;
     };
@@ -7610,7 +7610,7 @@ fn move_feature_rigid<'a>(doc: &'a solidcraft_engine::doc::Document, kind: &'a s
     if !(translate.is_finite() && angle.is_finite() && axis.is_finite() && origin.is_finite()) {
         return None;
     }
-    let matrix = solidcraft_engine::doc::rigid(translate, origin, axis, angle);
+    let matrix = gensolid_engine::doc::rigid(translate, origin, axis, angle);
     Some(MoveRigid { translate, origin, axis, angle, matrix, bodies: bodies.as_slice() })
 }
 
@@ -7619,7 +7619,7 @@ fn move_feature_rigid<'a>(doc: &'a solidcraft_engine::doc::Document, kind: &'a s
 /// - `Some(false)`: the motion is sub-tolerance (no rotation and `|t| <= tol`), so no face moved.
 /// - `Some(true)`: every point in `bounds` moves strictly more than `tol`, so every face moved.
 /// - `None`: the rotation axis passes through or within `tol` of `bounds`; fall back per face.
-fn rigid_moves_all_points(rigid: &MoveRigid<'_>, bounds: &solidcraft_engine::geom::Aabb3, tol: f64) -> Option<bool> {
+fn rigid_moves_all_points(rigid: &MoveRigid<'_>, bounds: &gensolid_engine::geom::Aabb3, tol: f64) -> Option<bool> {
     let (t, origin, axis, angle) = (rigid.translate, rigid.origin, rigid.axis, rigid.angle);
     let tau = std::f64::consts::TAU;
     let mut ang = angle.rem_euclid(tau);
@@ -7687,7 +7687,7 @@ fn rigid_moves_all_points(rigid: &MoveRigid<'_>, bounds: &solidcraft_engine::geo
 /// renamed is found again by its plane and nearest centre, in the body's own coordinates. Each
 /// face is lit on every copy of the body `now` shows: a component placed twice or turned shows
 /// its body once per placement, and the copies share the body's face names.
-fn changed_faces(app: &SolveApp, id: u64, now: &solidcraft_engine::doc::ModelState, shown_only: bool) -> Vec<Sel> {
+fn changed_faces(app: &SolveApp, id: u64, now: &gensolid_engine::doc::ModelState, shown_only: bool) -> Vec<Sel> {
     let Some(index) = app.session.doc.features.iter().position(|f| f.id == id) else { return Vec::new() };
     let feature = &app.session.doc.features[index];
     let move_rigid = move_feature_rigid(&app.session.doc, &feature.kind);
@@ -7710,14 +7710,14 @@ fn changed_faces(app: &SolveApp, id: u64, now: &solidcraft_engine::doc::ModelSta
             .iter()
             .copied()
             .filter(|c| !shown_only || (app.body_visible(&c.name) && !replaced.contains(c.name.as_str())))
-            .map(|c| (c, solidcraft_engine::doc::naming::face_names(c)))
+            .map(|c| (c, gensolid_engine::doc::naming::face_names(c)))
             .collect();
         if copies.is_empty() {
             continue;
         }
         let (Some(now_body), Some(old)) = (current.body(&b.name), before.body(&b.name)) else { continue };
-        let names = solidcraft_engine::doc::naming::face_names(b);
-        let old_names = solidcraft_engine::doc::naming::face_names(old);
+        let names = gensolid_engine::doc::naming::face_names(b);
+        let old_names = gensolid_engine::doc::naming::face_names(old);
         // A body the feature left as it was (same record, same face names) has no face it
         // changed. Skip it before its faces are measured, which meshes the body: a picked sketch
         // comes here on every highlight rebuild, and with hundreds of bodies that took seconds.
@@ -7725,7 +7725,7 @@ fn changed_faces(app: &SolveApp, id: u64, now: &solidcraft_engine::doc::ModelSta
             continue;
         }
         let tol = (b.body.size() * 1e-3).max(1e-4);
-        let now_names = solidcraft_engine::doc::naming::face_names(now_body);
+        let now_names = gensolid_engine::doc::naming::face_names(now_body);
         let now_index: std::collections::HashMap<&str, usize> = now_names.iter().enumerate().map(|(i, n)| (n.as_str(), i)).collect();
         let mut current_names: Vec<&str> = Vec::new();
         // Fast path for a non-copy rigid Move: avoid meshing `b` and `old` with `Body::faces`
@@ -7738,7 +7738,7 @@ fn changed_faces(app: &SolveApp, id: u64, now: &solidcraft_engine::doc::ModelSta
             match rigid_moves_all_points(&rigid, &old.outline_bounds(), tol) {
                 Some(false) => true,
                 Some(true) => {
-                    let mut lazy_faces: Option<Option<std::sync::Arc<[solidcraft_engine::kernel::FaceInfo]>>> = None;
+                    let mut lazy_faces: Option<Option<std::sync::Arc<[gensolid_engine::kernel::FaceInfo]>>> = None;
                     for (i, name) in names.iter().enumerate() {
                         if let Some(&k) = now_index.get(name.as_str()) {
                             current_names.push(now_names[k].as_str());
@@ -7755,13 +7755,13 @@ fn changed_faces(app: &SolveApp, id: u64, now: &solidcraft_engine::doc::ModelSta
                 None => {
                     // The rotation axis passes through or near this body: measure `b` alone and
                     // recover each pre-move face by applying `matrix^-1` instead of also meshing `old`.
-                    if let Some(inv) = solidcraft_engine::doc::mat_inverse(&rigid.matrix)
+                    if let Some(inv) = gensolid_engine::doc::mat_inverse(&rigid.matrix)
                         && let Ok(new_faces) = b.faces_at(tol)
                     {
                         for (i, name) in names.iter().enumerate() {
                             let Some(new) = new_faces.get(i) else { continue };
-                            let was_centroid = solidcraft_engine::doc::apply_point(&inv, new.centroid);
-                            let was_normal = new.plane_normal.map(|n| solidcraft_engine::doc::apply_vector(&inv, n));
+                            let was_centroid = gensolid_engine::doc::apply_point(&inv, new.centroid);
+                            let was_normal = new.plane_normal.map(|n| gensolid_engine::doc::apply_vector(&inv, n));
                             let moved = new.centroid.dist(was_centroid) > tol
                                 || matches!((new.plane_normal, was_normal), (Some(a), Some(b)) if a.dot(b) < 1.0 - 1e-7);
                             if !moved {
@@ -7856,10 +7856,10 @@ fn group_by_key<'a, T>(items: &'a [T], key: impl Fn(&'a T) -> &'a str) -> std::c
 /// Face `name` of `now`, whose faces are `names`, or the nearest face on its plane when a later
 /// feature renamed it.
 fn current_face(
-    now: &solidcraft_engine::doc::ModelBody,
+    now: &gensolid_engine::doc::ModelBody,
     names: &[String],
     name: &str,
-    sample: &solidcraft_engine::kernel::FaceInfo,
+    sample: &gensolid_engine::kernel::FaceInfo,
     tol: f64,
 ) -> Option<usize> {
     if let Some(index) = names.iter().position(|n| n == name) {
@@ -7919,9 +7919,9 @@ pub(crate) fn displayed_selection(app: &SolveApp, item: &Sel) -> Vec<Sel> {
 
 /// The box around what is selected (bodies, faces, edges, vertices, sketch curves and the
 /// bodies of selected features), where it is shown.
-pub fn selection_bounds(app: &SolveApp) -> Option<solidcraft_engine::geom::Aabb3> {
+pub fn selection_bounds(app: &SolveApp) -> Option<gensolid_engine::geom::Aabb3> {
     let mut b =
-        bounds_of(app, app.session.selection.iter().flat_map(|item| displayed_selection(app, item))).unwrap_or(solidcraft_engine::geom::Aabb3::EMPTY);
+        bounds_of(app, app.session.selection.iter().flat_map(|item| displayed_selection(app, item))).unwrap_or(gensolid_engine::geom::Aabb3::EMPTY);
     let st = crate::open_meshing::shown_world(app);
     let (origin, construction) = (origin_planes(app), construction_quads(app));
     for item in &app.session.selection {
@@ -7954,13 +7954,13 @@ pub fn selection_bounds(app: &SolveApp) -> Option<solidcraft_engine::geom::Aabb3
 /// The box around the geometry a feature made (its bodies, or its faces on bodies later features
 /// changed), also where a dialog's preview stands in for it: a pattern of the feature previews
 /// the body the feature is on. None when the feature made nothing.
-pub(crate) fn feature_bounds(app: &SolveApp, id: u64) -> Option<solidcraft_engine::geom::Aabb3> {
+pub(crate) fn feature_bounds(app: &SolveApp, id: u64) -> Option<gensolid_engine::geom::Aabb3> {
     bounds_of(app, feature_parts(app, id, false).into_iter())
 }
 
-fn bounds_of(app: &SolveApp, items: impl Iterator<Item = Sel>) -> Option<solidcraft_engine::geom::Aabb3> {
+fn bounds_of(app: &SolveApp, items: impl Iterator<Item = Sel>) -> Option<gensolid_engine::geom::Aabb3> {
     let st = crate::open_meshing::shown_world(app);
-    let mut b = solidcraft_engine::geom::Aabb3::EMPTY;
+    let mut b = gensolid_engine::geom::Aabb3::EMPTY;
     for s in items {
         match &s {
             Sel::Body { name } => {
@@ -8030,7 +8030,7 @@ fn bounds_of(app: &SolveApp, items: impl Iterator<Item = Sel>) -> Option<solidcr
 /// The section as the shader's clip plane (normal, d), zero when there is none.
 /// The surface analysis for the shader (see `gpu::Frame::analysis`).
 fn analysis_uniform(app: &SolveApp) -> [f32; 8] {
-    solidcraft_viewport_gpu::view::analysis_uniform(app.session.analysis_mode(), crate::access::map(app).as_ref())
+    gensolid_viewport_gpu::view::analysis_uniform(app.session.analysis_mode(), crate::access::map(app).as_ref())
 }
 
 /// Why the model cannot be placed, across the bottom of the viewport, while it cannot: the
@@ -8053,9 +8053,9 @@ fn placement_note(app: &SolveApp, painter: &egui::Painter, rect: Rect) {
 pub(crate) type AnalysisLegend = (&'static str, Option<String>, Vec<(Color32, String, bool)>);
 
 pub(crate) fn analysis_legend_data(app: &SolveApp) -> Option<AnalysisLegend> {
-    use solidcraft_viewport::AnalysisMode as A;
+    use gensolid_viewport::AnalysisMode as A;
     let t = Tokens::get();
-    let tr = solidcraft_ui_text::tr_label;
+    let tr = gensolid_ui_text::tr_label;
     let col = |c: [f32; 3]| {
         let u = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
         Color32::from_rgb(u(c[0]), u(c[1]), u(c[2]))
@@ -8065,11 +8065,11 @@ pub(crate) fn analysis_legend_data(app: &SolveApp) -> Option<AnalysisLegend> {
     // Thickness is read from the engine's analysis: its view mode carries the thickness negated
     // (`SurfaceAnalysis::mode`), the thinnest at the curvature ramp's tight end, the thickest at
     // its flat end.
-    if let Some(solidcraft_engine::SurfaceAnalysis::Thickness { min, max }) = app.session.analysis {
-        let far = solidcraft_engine::thickness_far(min, max);
+    if let Some(gensolid_engine::SurfaceAnalysis::Thickness { min, max }) = app.session.analysis {
+        let far = gensolid_engine::thickness_far(min, max);
         let mm = |v: f64| crate::prefs::show_mm(app, v, 1);
         return Some((
-            solidcraft_ui_text::tr_command("inspect.thickness", "Thickness Analysis"),
+            gensolid_ui_text::tr_command("inspect.thickness", "Thickness Analysis"),
             None,
             vec![
                 (col(a.curvature[2]), format!("≤ {}", mm(min)), false),
@@ -8079,7 +8079,7 @@ pub(crate) fn analysis_legend_data(app: &SolveApp) -> Option<AnalysisLegend> {
         ));
     }
     // (title, the direction it measures along, rows of colour, text, hatched).
-    let (title, along, rows) = match app.session.analysis.map(solidcraft_engine::SurfaceAnalysis::mode) {
+    let (title, along, rows) = match app.session.analysis.map(gensolid_engine::SurfaceAnalysis::mode) {
         Some(A::Draft { pull, angle }) => (
             tr("Draft Analysis"),
             Some(format!("{} {}", tr("Pull direction"), dir(pull))),
@@ -8117,11 +8117,11 @@ pub(crate) fn analysis_legend_data(app: &SolveApp) -> Option<AnalysisLegend> {
 /// The section's planes on show for the shader, and each one's hatch, kept by its id.
 pub(crate) fn section_clip(
     app: &SolveApp,
-) -> ([[f32; 4]; solidcraft_viewport_gpu::view::MAX_SECTION_PLANES], [usize; solidcraft_viewport_gpu::view::MAX_SECTION_PLANES]) {
+) -> ([[f32; 4]; gensolid_viewport_gpu::view::MAX_SECTION_PLANES], [usize; gensolid_viewport_gpu::view::MAX_SECTION_PLANES]) {
     let planes = section_planes(app);
     let clip: Vec<(Vec3, f64)> = planes.iter().map(SectionPlane::clip).collect();
     let hatch: Vec<usize> = planes.iter().map(SectionPlane::hatch).collect();
-    (solidcraft_viewport_gpu::view::clip_planes(&clip), solidcraft_viewport_gpu::view::clip_hatches(&hatch))
+    (gensolid_viewport_gpu::view::clip_planes(&clip), gensolid_viewport_gpu::view::clip_hatches(&hatch))
 }
 
 /// Space kept free at the top right of the viewport for the axis view (docked dialogs start below).
@@ -8319,11 +8319,11 @@ fn face_profile_plane(app: &SolveApp) -> Option<Plane> {
             !ss.profiles.is_empty()
                 && !ss.sketch.view.hide_profile
                 && !app.session.visibility.hidden_profiles.contains(&ss.feature)
-                && solidcraft_engine::view::sketch_shown(&app.session, ss.feature)
+                && gensolid_engine::view::sketch_shown(&app.session, ss.feature)
         })
         .map(|ss| ss.plane);
     let plane = planes.next()?;
-    planes.all(|p| solidcraft_kernel::planar::same_plane(&plane, &p)).then_some(plane)
+    planes.all(|p| gensolid_kernel::planar::same_plane(&plane, &p)).then_some(plane)
 }
 
 /// Also report when the dialog's profile pick is behind a face under the pointer.
@@ -8362,7 +8362,7 @@ fn candidate_with_profile_behind(app: &SolveApp, hits: &[Hit]) -> (Option<(Hit, 
             let st = interaction_state(app);
             let on_plane = hits.iter().find(|h| {
                 matches!(h, Hit::Face { body, index, .. }
-                if st.body(body).and_then(|b| b.body.planar_face(*index)).is_some_and(|p| solidcraft_kernel::planar::same_plane(&plane, &p)))
+                if st.body(body).and_then(|b| b.body.planar_face(*index)).is_some_and(|p| gensolid_kernel::planar::same_plane(&plane, &p)))
             });
             if let Some(pick) = on_plane.and_then(take)
                 && !same_target(front, &pick.0)
@@ -8531,11 +8531,11 @@ pub(crate) fn dialog_pick(app: &mut SolveApp, hit: &Hit, sel: Sel) {
         match &mut sel {
             Sel::Face { body, point, .. } | Sel::Edge { body, point, .. } | Sel::Vertex { body, point } => {
                 if let Some(frame) = interaction.to_document.get(body) {
-                    *point = solidcraft_engine::doc::apply_point(frame, *point);
+                    *point = gensolid_engine::doc::apply_point(frame, *point);
                     if let Some((_, source)) = &mut from_face {
-                        source.face = source.face.map(|p| solidcraft_engine::doc::apply_point(frame, p));
-                        source.edge = source.edge.map(|p| solidcraft_engine::doc::apply_point(frame, p));
-                        source.normal = source.normal.map(|n| solidcraft_engine::doc::apply_vector(frame, n));
+                        source.face = source.face.map(|p| gensolid_engine::doc::apply_point(frame, p));
+                        source.edge = source.edge.map(|p| gensolid_engine::doc::apply_point(frame, p));
+                        source.normal = source.normal.map(|n| gensolid_engine::doc::apply_vector(frame, n));
                     }
                 }
             }
@@ -8607,7 +8607,7 @@ pub(crate) fn dialog_pick(app: &mut SolveApp, hit: &Hit, sel: Sel) {
 
 /// The edge a selection refers to now: by index if it still passes through the stored point,
 /// otherwise the edge nearest the point.
-fn edge_of(m: &solidcraft_engine::geom::Mesh, index: usize, point: Vec3) -> Option<&Vec<Vec3>> {
+fn edge_of(m: &gensolid_engine::geom::Mesh, index: usize, point: Vec3) -> Option<&Vec<Vec3>> {
     let tol = m.bounds().diagonal().max(1.0) * 1e-6;
     let near = |e: &Vec<Vec3>| e.windows(2).map(|w| point.dist_to_segment(w[0], w[1])).fold(f64::INFINITY, f64::min);
     if let Some(e) = m.edges.get(index)
@@ -8618,19 +8618,19 @@ fn edge_of(m: &solidcraft_engine::geom::Mesh, index: usize, point: Vec3) -> Opti
     m.edges.iter().min_by(|a, b| near(a).total_cmp(&near(b))).filter(|e| near(e) < tol * 1e3)
 }
 
-fn face_tris(sc: &mut GpuScene, m: &solidcraft_engine::geom::Mesh, face: usize, col: [u8; 4], lit: bool) {
+fn face_tris(sc: &mut GpuScene, m: &gensolid_engine::geom::Mesh, face: usize, col: [u8; 4], lit: bool) {
     mesh_tris(sc, m, col, lit, |f| f as usize == face);
 }
 
 /// Emit a set of faces in one mesh pass. Whole-body feedback must not scan every triangle
 /// again for each face of a detailed imported part.
-fn mesh_tris(sc: &mut GpuScene, m: &solidcraft_engine::geom::Mesh, col: [u8; 4], lit: bool, takes: impl Fn(u32) -> bool) {
+fn mesh_tris(sc: &mut GpuScene, m: &gensolid_engine::geom::Mesh, col: [u8; 4], lit: bool, takes: impl Fn(u32) -> bool) {
     let col = sc.color(col);
     mesh_faces(m, takes, |p, n| sc.tri(p, if lit { n } else { [0.0; 3] }, col));
 }
 
 /// Each vertex (position, normal) of the triangles of `m` whose face `takes` accepts.
-pub(crate) fn mesh_faces(m: &solidcraft_engine::geom::Mesh, takes: impl Fn(u32) -> bool, mut vertex: impl FnMut([f32; 3], [f32; 3])) {
+pub(crate) fn mesh_faces(m: &gensolid_engine::geom::Mesh, takes: impl Fn(u32) -> bool, mut vertex: impl FnMut([f32; 3], [f32; 3])) {
     for (t, f) in m.triangles.iter().zip(&m.tri_face) {
         if !takes(*f) {
             continue;
@@ -8654,7 +8654,7 @@ fn light_preview_faces(
     app: &SolveApp,
     t: &Tokens,
     body: &str,
-    mesh: &solidcraft_engine::geom::Mesh,
+    mesh: &gensolid_engine::geom::Mesh,
     edge: EdgeColours,
     lit: impl Fn(usize) -> bool,
 ) {
@@ -8698,11 +8698,11 @@ impl EdgeColours {
 /// hidden edges of selected bodies, as a selected body's). The view draws it so where the body
 /// stands, and the move's preview draws it so where the body goes, the same way all through the
 /// move.
-pub(crate) fn moved_body_outline(sc: &mut GpuScene, mesh: &solidcraft_engine::geom::Mesh, m: &solidcraft_engine::doc::Mat, hidden: bool) {
+pub(crate) fn moved_body_outline(sc: &mut GpuScene, mesh: &gensolid_engine::geom::Mesh, m: &gensolid_engine::doc::Mat, hidden: bool) {
     let t = Tokens::get();
     let cols = EdgeColours::new(sc, t.sel_edge, t.sel_edge_rim);
     for (_, e) in mesh.edges.iter().enumerate().filter(|(ei, _)| mesh.edge_pickable(*ei)) {
-        let moved: Vec<Vec3> = e.iter().map(|p| solidcraft_engine::doc::apply_point(m, *p)).collect();
+        let moved: Vec<Vec3> = e.iter().map(|p| gensolid_engine::doc::apply_point(m, *p)).collect();
         if hidden {
             edge_lines(sc, &moved, cols, 2.0, &[]);
         } else {
@@ -8750,11 +8750,11 @@ fn seen_edge_lines(sc: &mut GpuScene, e: &[Vec3], cols: EdgeColours, w: f32, nor
 /// ones found at the segment's ends; zero where none is found), so its highlight can be lifted
 /// over a face seen at a grazing angle (`GpuScene::lifted_line`). One pass over the mesh's
 /// vertices: the tessellation shares the edge's points with the faces on either side.
-fn edge_normals(m: &solidcraft_engine::geom::Mesh, e: &[Vec3]) -> Vec<[[f32; 3]; 2]> {
+fn edge_normals(m: &gensolid_engine::geom::Mesh, e: &[Vec3]) -> Vec<[[f32; 3]; 2]> {
     edge_normal_lookup(m, [e])(e)
 }
 
-fn edge_normal_lookup<'a>(m: &solidcraft_engine::geom::Mesh, edges: impl IntoIterator<Item = &'a [Vec3]>) -> impl Fn(&[Vec3]) -> Vec<[[f32; 3]; 2]> {
+fn edge_normal_lookup<'a>(m: &gensolid_engine::geom::Mesh, edges: impl IntoIterator<Item = &'a [Vec3]>) -> impl Fn(&[Vec3]) -> Vec<[[f32; 3]; 2]> {
     let tol = m.bounds().diagonal().max(1.0) * 1e-7;
     let key = move |p: Vec3| ((p.x / tol).round() as i64, (p.y / tol).round() as i64, (p.z / tol).round() as i64);
     let mut at: std::collections::HashMap<(i64, i64, i64), Vec<Vec3>> = edges.into_iter().flatten().map(|p| (key(*p), Vec::new())).collect();
@@ -8781,7 +8781,7 @@ fn edge_normal_lookup<'a>(m: &solidcraft_engine::geom::Mesh, edges: impl IntoIte
 }
 
 /// The outline of a highlighted face where the model hides it (dimmed).
-fn hidden_face_outline(sc: &mut GpuScene, m: &solidcraft_engine::geom::Mesh, face: usize, col: Color32) {
+fn hidden_face_outline(sc: &mut GpuScene, m: &gensolid_engine::geom::Mesh, face: usize, col: Color32) {
     let col = sc.color(c4(col.gamma_multiply(0.45)));
     for (ei, e) in m.edges.iter().enumerate() {
         let on = m.edge_faces.get(ei).is_some_and(|f| f.iter().any(|x| *x as usize == face));
@@ -9136,8 +9136,8 @@ fn highlight_geometry_key_with(app: &SolveApp, model_key: u64, selected: &[Sel])
     app.dialog.as_ref().and_then(|d| d.active_input()).map(|i| i.accept).hash(&mut h);
     // And whether Measure is open, which lights one piece of an edge a seam splits.
     measuring_mesh_edges(app).hash(&mut h);
-    solidcraft_theme::is_dark().hash(&mut h);
-    solidcraft_theme::vision().hash(&mut h);
+    gensolid_theme::is_dark().hash(&mut h);
+    gensolid_theme::vision().hash(&mut h);
     // Two themes may share a light/dark base while drawing different geometry colours.
     crate::theme_files::color_key(&Tokens::base()).hash(&mut h);
     app.preview.effective_replaced().hash(&mut h);
@@ -9184,7 +9184,7 @@ fn image_target_outlines(app: &SolveApp) -> bool {
 
 /// Display-only triangle-mesh polylines are not modeling edges. Targets without
 /// drawable pickable boundaries keep their existing face/body fill feedback.
-fn has_pickable_outline(mesh: &solidcraft_engine::geom::Mesh) -> bool {
+fn has_pickable_outline(mesh: &gensolid_engine::geom::Mesh) -> bool {
     mesh.edges.iter().enumerate().any(|(index, edge)| edge.len() >= 2 && mesh.edge_pickable(index))
 }
 
@@ -9202,7 +9202,7 @@ pub(crate) fn highlight_key(app: &SolveApp) -> u64 {
 /// Only while something depth-sized is drawn: with the origin hidden (or in a product view) no
 /// widget is in the block, and a camera move must keep the heavy world-space feedback resident.
 fn origin_sizes_key(app: &SolveApp, h: &mut std::collections::hash_map::DefaultHasher) {
-    use solidcraft_engine::doc::construct::ConstructGeom;
+    use gensolid_engine::doc::construct::ConstructGeom;
     if drawn_camera(app).fov <= 0.0 || crate::render_workspace::active(app) {
         return;
     }
@@ -9297,15 +9297,15 @@ struct HoverBlock {
     /// The whole hovered body the model's own draw lights ([`GpuScene::hover_body`]): kept with
     /// the cached scene so a scene built from the cache still names it.
     hover_body: Option<String>,
-    state: std::sync::Arc<solidcraft_engine::doc::ModelState>,
-    doc: std::sync::Arc<solidcraft_engine::doc::Document>,
+    state: std::sync::Arc<gensolid_engine::doc::ModelState>,
+    doc: std::sync::Arc<gensolid_engine::doc::Document>,
     /// The colours the block's palette indices refer to.
     palette: std::sync::Arc<crate::gpu::Palette>,
     block: crate::gpu::SceneBlock,
     /// Whole bodies the model draws from their plans: reused like the block when the camera
     /// moves (they are the model's own evaluated triangles, not a copy of them).
-    hover_planned: Vec<std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>>,
-    selected_planned: Vec<std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>>,
+    hover_planned: Vec<std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>>,
+    selected_planned: Vec<std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>>,
     /// CPU-built bodies: their triangles in the model scene's blocks, reused the same way.
     hover_blocks: Vec<crate::gpu::BlockTris>,
     selected_blocks: Vec<crate::gpu::BlockTris>,
@@ -9335,9 +9335,9 @@ struct HoverBlock {
 /// (every triangle of every body, again), while the model already had them all on the GPU.
 fn highlight_plan(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
+    b: &gensolid_engine::doc::ModelBody,
     active_bodies: &Option<ActiveBodyNames>,
-) -> Option<std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>> {
+) -> Option<std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>> {
     if crate::render_workspace::active(app) {
         return None;
     }
@@ -9351,8 +9351,8 @@ fn highlight_plan(
 /// when it shades.
 fn wireframe_highlight_plan(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
-) -> Option<std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>> {
+    b: &gensolid_engine::doc::ModelBody,
+) -> Option<std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>> {
     if app.ui.visual_style != 2 || crate::render_workspace::active(app) || app.preview.effective_replaced().contains(&b.name) {
         return None;
     }
@@ -9361,17 +9361,17 @@ fn wireframe_highlight_plan(
         .is_some_and(|g| g.tess)
         .then(|| {
             refined(app, b)
-                .map(|(plan, _)| plan as std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>)
+                .map(|(plan, _)| plan as std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>)
                 .or_else(|| b.gpu_plan_at(crate::prefs::drawn_quality(app)))
         })
         .flatten()
-        .filter(|plan| plan.vertex_count() <= solidcraft_viewport_gpu::MAX_BATCH && solidcraft_viewport_gpu::validate_plan(&**plan).is_ok())
+        .filter(|plan| plan.vertex_count() <= gensolid_viewport_gpu::MAX_BATCH && gensolid_viewport_gpu::validate_plan(&**plan).is_ok())
 }
 
 /// Whether the model draws a whole body opaque on the GPU, rather than building it on the CPU:
 /// a live preview stands in for none, faded and see-through bodies stay on the CPU, and face
 /// opacities matter only where faces are shaded.
-fn highlight_opaque(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
+fn highlight_opaque(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, active_bodies: &Option<ActiveBodyNames>) -> bool {
     if crate::render_workspace::active(app) || app.preview.effective_replaced().contains(&b.name) {
         return false;
     }
@@ -9397,7 +9397,7 @@ struct HighlightInstances {
 impl HighlightInstances {
     /// Add the body at `color`, when the model draws it as an instanced placement of an opaque
     /// shared mesh; `false` when it does not (the caller builds its feedback on the CPU).
-    fn add(&mut self, app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, color: crate::gpu::PaletteIndex) -> bool {
+    fn add(&mut self, app: &SolveApp, b: &gensolid_engine::doc::ModelBody, color: crate::gpu::PaletteIndex) -> bool {
         // A live preview stands in for the body; a body with face appearances of its own is built
         // on the CPU, never as an instance. A faded or see-through placement is lit like an opaque
         // one: the highlight colour is the placement's own here, not the model's.
@@ -9460,7 +9460,7 @@ struct EdgeHighlights {
 impl EdgeHighlights {
     /// Add `b`'s edges in styles `a` and `b2` ([`crate::gpu::lit_line_style`]); `false` when the
     /// model does not draw its edges from shared edges (the caller copies them).
-    fn add(&mut self, app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, a: u32, b2: u32) -> bool {
+    fn add(&mut self, app: &SolveApp, b: &gensolid_engine::doc::ModelBody, a: u32, b2: u32) -> bool {
         if crate::render_workspace::active(app) || app.preview.effective_replaced().contains(&b.name) {
             return false;
         }
@@ -9494,7 +9494,7 @@ impl EdgeHighlights {
 /// costs no CPU work, where copying every triangle did (a whole assembly hovered at once stalled
 /// the window). See-through and faded bodies have no range here: they are not in the block's
 /// opaque triangles, and the CPU feedback colours them.
-fn highlight_block_tris(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> Option<crate::gpu::BlockTris> {
+fn highlight_block_tris(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> Option<crate::gpu::BlockTris> {
     if crate::render_workspace::active(app) || app.preview.effective_replaced().contains(&b.name) {
         return None;
     }
@@ -9508,7 +9508,7 @@ fn highlight_block_tris(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -
 /// a whole assembly that way built and uploaded every edge of every body again (tens of
 /// megabytes) at each change of the hovered row. `None` where the model draws none of the
 /// body's edges (a view without edges): the caller copies them.
-fn highlight_edges(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, colours: EdgeColours, width: f32) -> Option<crate::gpu::LitEdges> {
+fn highlight_edges(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, colours: EdgeColours, width: f32) -> Option<crate::gpu::LitEdges> {
     let (block, lines) = body_edge_lines(app, b)?;
     Some(crate::gpu::LitEdges {
         block,
@@ -9523,7 +9523,7 @@ fn highlight_edges(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, colour
 /// model's own edge lines (Preferences › Graphics › Show hidden edges of selected bodies, off by
 /// default). Where the edge is seen nothing is drawn: the selection tints the body. `None` where
 /// the model draws none of the body's edges: the caller copies them.
-fn selected_hidden_edges(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, colours: EdgeColours, width: f32) -> Option<crate::gpu::LitEdges> {
+fn selected_hidden_edges(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, colours: EdgeColours, width: f32) -> Option<crate::gpu::LitEdges> {
     let (block, lines) = body_edge_lines(app, b)?;
     Some(crate::gpu::LitEdges {
         block,
@@ -9535,7 +9535,7 @@ fn selected_hidden_edges(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, 
 }
 
 /// Where the model draws `b`'s edges: the block and the range of its lines there.
-fn body_edge_lines(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> Option<(u64, std::ops::Range<u32>)> {
+fn body_edge_lines(app: &SolveApp, b: &gensolid_engine::doc::ModelBody) -> Option<(u64, std::ops::Range<u32>)> {
     if crate::render_workspace::active(app) || app.preview.effective_replaced().contains(&b.name) {
         return None;
     }
@@ -9546,18 +9546,18 @@ fn body_edge_lines(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody) -> Opt
 /// every body, so a highlight with thousands of bodies selected looked up each of them that way.
 /// A name held by more than one body finds the first, as `ModelState::body` does.
 ///
-/// [`ModelState::body`]: solidcraft_engine::doc::ModelState::body
+/// [`ModelState::body`]: gensolid_engine::doc::ModelState::body
 struct BodiesByName<'a> {
-    state: &'a solidcraft_engine::doc::ModelState,
-    map: Option<std::collections::HashMap<&'a str, &'a solidcraft_engine::doc::ModelBody>>,
+    state: &'a gensolid_engine::doc::ModelState,
+    map: Option<std::collections::HashMap<&'a str, &'a gensolid_engine::doc::ModelBody>>,
 }
 
 impl<'a> BodiesByName<'a> {
-    fn new(state: &'a solidcraft_engine::doc::ModelState) -> Self {
+    fn new(state: &'a gensolid_engine::doc::ModelState) -> Self {
         Self { state, map: None }
     }
 
-    fn get(&mut self, name: &str) -> Option<&'a solidcraft_engine::doc::ModelBody> {
+    fn get(&mut self, name: &str) -> Option<&'a gensolid_engine::doc::ModelBody> {
         let state = self.state;
         // Last inserted wins: the bodies go in from the last, so the first of a name is kept.
         let map = self.map.get_or_insert_with(|| state.bodies.iter().rev().map(|b| (b.name.as_str(), b)).collect());
@@ -9582,7 +9582,7 @@ struct WholeBody {
 /// would need a placement of its own), nor in Wireframe (no faces drawn), under a surface
 /// analysis (which colours faces itself), for a live preview standing in for it, or for a body
 /// with face colours of its own.
-fn hovered_in_model(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, lit: WholeBody) -> bool {
+fn hovered_in_model(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, lit: WholeBody) -> bool {
     !lit.selected
         && lit.alone
         && app.ui.visual_style != 2
@@ -9606,7 +9606,7 @@ fn refined_weld_dialog(app: &SolveApp) -> bool {
 /// it.
 fn light_whole_body(
     app: &SolveApp,
-    b: &solidcraft_engine::doc::ModelBody,
+    b: &gensolid_engine::doc::ModelBody,
     active_bodies: &Option<ActiveBodyNames>,
     lit: WholeBody,
     body_slots: &crate::scene_palette::PaletteArena,
@@ -9691,7 +9691,7 @@ fn lights_hovered_edge(app: &SolveApp) -> bool {
 /// body under the pointer that the feature which made the hovered face made, found by their
 /// persistent names as `feature_parts` finds them (#10912). Off unless Preferences › Graphics
 /// turns it on.
-fn hovered_feature_faces(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, index: usize) -> Option<std::collections::HashSet<usize>> {
+fn hovered_feature_faces(app: &SolveApp, b: &gensolid_engine::doc::ModelBody, index: usize) -> Option<std::collections::HashSet<usize>> {
     if !app.preferences.hover_feature_outline
         || app.dialog.is_some()
         || app.tool.is_some()
@@ -9700,15 +9700,15 @@ fn hovered_feature_faces(app: &SolveApp, b: &solidcraft_engine::doc::ModelBody, 
     {
         return None;
     }
-    let names = solidcraft_engine::doc::naming::face_names(b);
-    let made_by = |n: &String| solidcraft_engine::doc::persistent_name::made_by(n);
+    let names = gensolid_engine::doc::naming::face_names(b);
+    let made_by = |n: &String| gensolid_engine::doc::persistent_name::made_by(n);
     let id = made_by(names.get(index)?)?;
     Some(names.iter().enumerate().filter(|(_, n)| made_by(n) == Some(id)).map(|(i, _)| i).collect())
 }
 
 /// The pickable edges round a surface patch (`MeshGeom::surface_patch`): those a hover on one of
 /// its faces draws.
-fn patch_edges<'a>(m: &'a solidcraft_engine::geom::Mesh, patch: &'a [usize]) -> impl Iterator<Item = usize> + 'a {
+fn patch_edges<'a>(m: &'a gensolid_engine::geom::Mesh, patch: &'a [usize]) -> impl Iterator<Item = usize> + 'a {
     m.edge_faces.iter().enumerate().filter(|(e, fs)| m.edge_pickable(*e) && fs.iter().any(|f| patch.contains(&(*f as usize)))).map(|(e, _)| e)
 }
 
@@ -9736,7 +9736,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
     // moves its bodies' triangles on the GPU from where the drag found them: those are built
     // where they stand.
     let dragged = drag_layer::dragged_names(app);
-    let gpu_lit = |b: &solidcraft_engine::doc::ModelBody| !dragged.contains(b.name.as_str());
+    let gpu_lit = |b: &gensolid_engine::doc::ModelBody| !dragged.contains(b.name.as_str());
     // Faces lit over the model use the triangles the model shows them with.
     let product = crate::render_workspace::active(app);
     let outlines = image_target_outlines(app);
@@ -9752,7 +9752,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
     let effective_replaced: std::collections::HashSet<&str> = app.preview.effective_replaced().iter().map(String::as_str).collect();
     let moving = |name: &str| dragging && live_set.contains(name);
     let carry_name = |name: &str| if !dragging && live_set.contains(name) { live_mat } else { None };
-    let carry = |b: &solidcraft_engine::doc::ModelBody| carry_name(&b.name);
+    let carry = |b: &gensolid_engine::doc::ModelBody| carry_name(&b.name);
     let previewing_joint = app.preview.active && !app.preview.rolled_back && app.preview.interaction.is_some();
     let replaced = |name: &str| moving(name) || (!previewing_joint && effective_replaced.contains(name) && carry_name(name).is_none());
     // A moved body the preview draws as a layer moved on the GPU is drawn by that layer, in its
@@ -9760,9 +9760,9 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
     // again at each change of the move, seconds a keystroke on a large assembly (#17804).
     let as_layer = crate::dialogs_move::drawn_as_layer(app);
     let lit_by_layer = |name: &str| as_layer && carry_name(name).is_some();
-    let base_shown = |b: &solidcraft_engine::doc::ModelBody| if product || previewing_joint { b.mesh() } else { shown_mesh(app, b, &active_bodies) };
-    let shown = |b: &solidcraft_engine::doc::ModelBody| carried_mesh(carry(b), base_shown(b));
-    let drawn = |b: &solidcraft_engine::doc::ModelBody| carried_mesh(carry(b), if previewing_joint { b.mesh() } else { drawn_mesh(app, b) });
+    let base_shown = |b: &gensolid_engine::doc::ModelBody| if product || previewing_joint { b.mesh() } else { shown_mesh(app, b, &active_bodies) };
+    let shown = |b: &gensolid_engine::doc::ModelBody| carried_mesh(carry(b), base_shown(b));
+    let drawn = |b: &gensolid_engine::doc::ModelBody| carried_mesh(carry(b), if previewing_joint { b.mesh() } else { drawn_mesh(app, b) });
     let items = app.highlighted();
     let sketches = selected_sketches(app, &items);
     let mut sel = Vec::new();
@@ -9837,7 +9837,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
         match hidden_lit {
             Some((_, HoveredOrigin::Plane(q))) => quad(&mut sc, &q, t.origin_plane_hover, t.origin_plane_edge, through),
             Some((name, HoveredOrigin::Axis { item, origin, dir })) => {
-                if solidcraft_engine::origins::item(&name).is_some() {
+                if gensolid_engine::origins::item(&name).is_some() {
                     hidden_part_axis = Some(component_axis_segment(name, origin, dir, origin_axis_size_at(app, origin)));
                 } else {
                     hidden_axis = Some((item, dir));
@@ -9985,8 +9985,8 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
     // The face itself tinted (a face whose edges are two small circles still reads as one),
     // `fill` the mesh the body is shaded with, `m` the one its edges are drawn from.
     let ring = |sc: &mut GpuScene,
-                fill: &solidcraft_engine::geom::Mesh,
-                m: &solidcraft_engine::geom::Mesh,
+                fill: &gensolid_engine::geom::Mesh,
+                m: &gensolid_engine::geom::Mesh,
                 face: usize,
                 ink: Color32,
                 k: f32,
@@ -10014,7 +10014,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
             (0..b.body.face_count()).find(|i| {
                 b.body
                     .planar_face(*i)
-                    .is_some_and(|pl| solidcraft_kernel::affine::distance_along(pl.origin.into(), pl.normal().into(), at).abs() < 1e-6)
+                    .is_some_and(|pl| gensolid_kernel::affine::distance_along(pl.origin.into(), pl.normal().into(), at).abs() < 1e-6)
             })
         } else {
             Some(face)
@@ -10249,7 +10249,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
                     if moved {
                         let base = base_shown(b);
                         if has_pickable_outline(&base) {
-                            let m = carry(b).unwrap_or(solidcraft_engine::doc::IDENTITY);
+                            let m = carry(b).unwrap_or(gensolid_engine::doc::IDENTITY);
                             moved_body_outline(&mut feedback, &base, &m, app.preferences.show_selected_hidden_edges);
                             continue;
                         }
@@ -10307,7 +10307,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
             // they are. Not a hidden sketch's either, as a hidden body's edge isn't drawn: hiding
             // the sketch leaves nothing of it on screen (#13026).
             Sel::Profile { sketch, index }
-                if crate::dim_view::previewed_sketch(app) != Some(*sketch) && solidcraft_engine::view::sketch_shown(&app.session, *sketch) =>
+                if crate::dim_view::previewed_sketch(app) != Some(*sketch) && gensolid_engine::view::sketch_shown(&app.session, *sketch) =>
             {
                 let profile = (*sketch, *index);
                 let through = profiles_can_be_covered && profile_fill_shown(app, *sketch);
@@ -10356,7 +10356,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
                     && let Some(ci) = ss.sketch.curve_index(id)
                 {
                     let sel_edge = feedback.color(c4(t.sel_edge));
-                    if let Some((a, b)) = solidcraft_engine::view::spline_handle_display_line(&ss.sketch, ci) {
+                    if let Some((a, b)) = gensolid_engine::view::spline_handle_display_line(&ss.sketch, ci) {
                         let pts = [ss.plane.to_world(a), ss.plane.to_world(b)];
                         let (mode, phase) = crate::sketch_display::stroke_pattern(&ss.sketch, ci, &ss.plane, &pts);
                         for (p, q) in sketch_segments(&pts, mode, grid_step(app.cam.half_height()).0, phase) {
@@ -10379,7 +10379,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
         .iter()
         .filter_map(|x| match x {
             Sel::Profile { sketch, index }
-                if crate::dim_view::previewed_sketch(app) != Some(*sketch) && solidcraft_engine::view::sketch_shown(&app.session, *sketch) =>
+                if crate::dim_view::previewed_sketch(app) != Some(*sketch) && gensolid_engine::view::sketch_shown(&app.session, *sketch) =>
             {
                 Some((*sketch, *index))
             }
@@ -10392,14 +10392,14 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
         let color = feedback.color(c4(ink_highlight(&t)));
         let ppp = app.viewport.pixels_per_point();
         for (&sketch, ids) in &drag.strokes {
-            let frames = sketch_frames(app, &st, sketch, solidcraft_engine::view::sketch_shown(s, sketch));
+            let frames = sketch_frames(app, &st, sketch, gensolid_engine::view::sketch_shown(s, sketch));
             for &frame in ink_frames(&frames, true) {
-                let transform = solidcraft_engine::doc::mat_mul(&frame, &drag.transform);
+                let transform = gensolid_engine::doc::mat_mul(&frame, &drag.transform);
                 for id in ids {
                     let Some(wire) = crate::brush_3d::ink_wire(&st, sketch, id) else { continue };
                     let Some(diameter) = wire.ink_diameter else { continue };
                     let width = crate::brush_3d::render_width(&proj, diameter, 0.0) * ppp;
-                    feedback.ink_path(wire.pts.iter().map(|&point| solidcraft_engine::doc::apply_point(&transform, point).to_f32()), color, width);
+                    feedback.ink_path(wire.pts.iter().map(|&point| gensolid_engine::doc::apply_point(&transform, point).to_f32()), color, width);
                 }
             }
         }
@@ -10488,7 +10488,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
         // but outlined by what the preview draws for it where it says (a combine's result, or a
         // tool it ghosts).
         let stood_in = !previewing_joint && effective_replaced.contains(b.name.as_str());
-        let stand_ins: Vec<&std::sync::Arc<solidcraft_engine::geom::Mesh>> =
+        let stand_ins: Vec<&std::sync::Arc<gensolid_engine::geom::Mesh>> =
             if stood_in { app.preview.outlines.iter().filter(|(name, _)| *name == b.name).map(|(_, m)| m).collect() } else { Vec::new() };
         if stood_in && stand_ins.is_empty() {
             continue;
@@ -10692,7 +10692,7 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
             let through = (app.viewport.hover_profile_behind && app.dialog.is_some() || picked_row)
                 && app.ui.visual_style != 2
                 && profile_fill_shown(app, *sketch)
-                && solidcraft_engine::view::sketch_shown(&app.session, *sketch);
+                && gensolid_engine::view::sketch_shown(&app.session, *sketch);
             profile_fill_through(&mut feedback, app, *sketch, *index, t.hover_profile, t.hover_profile_edge, through);
         }
         _ => {}
@@ -10814,13 +10814,13 @@ fn build_highlight_with_projection(app: &SolveApp, routes: &[(String, Vec<Vec3>)
         sc.planned = planned;
     }
 
-    if solidcraft_engine::geom::env::var_os("PROFILE_FRAMES").is_some() {
+    if gensolid_engine::geom::env::var_os("PROFILE_FRAMES").is_some() {
         let in_blocks = |f: fn(&crate::gpu::SceneBlock) -> usize| sc.blocks.iter().map(f).sum::<usize>();
         let tris = sc.tris.len() + in_blocks(|b| b.bytes.vertices.len());
         let lines = sc.lines.len() + in_blocks(|b| b.bytes.lines.len());
         let hidden = sc.hidden.len() + in_blocks(|b| b.bytes.hidden.len());
-        solidcraft_engine::note!(
-            "SolidCraft highlight: {:.0} ms, hovered {} bodies, planned {} hover + {} selected, blocks {} hover + {} selected, instanced {} hover + {} selected, CPU triangles {tris} B, lines {lines} B, hidden {hidden} B",
+        gensolid_engine::note!(
+            "GenSolid highlight: {:.0} ms, hovered {} bodies, planned {} hover + {} selected, blocks {} hover + {} selected, instanced {} hover + {} selected, CPU triangles {tris} B, lines {lines} B, hidden {hidden} B",
             crate::now_ms() - began,
             hovered.len(),
             sc.hover_planned.len(),
@@ -10841,7 +10841,7 @@ pub(crate) fn preview_layer_free(app: &SolveApp) -> bool {
 }
 
 /// A body's display colour (appearance, material or imported colour), if it has one.
-fn body_color(doc: &solidcraft_engine::doc::Document, b: &solidcraft_engine::doc::ModelBody) -> Option<Color32> {
+fn body_color(doc: &gensolid_engine::doc::Document, b: &gensolid_engine::doc::ModelBody) -> Option<Color32> {
     let to8 = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
     doc.body_color(b).map(|[r, g, b]| Color32::from_rgb(to8(r), to8(g), to8(b)))
 }
@@ -10855,12 +10855,12 @@ fn body_rgb(app: &SolveApp, name: &str) -> (u8, u8, u8) {
 
 /// The ray `o` + t `d` in the frame of a mesh that `place` (a rigid move) puts in the world, with
 /// the same t along it; `None` for a move with no inverse.
-pub(crate) fn local_ray(place: &solidcraft_engine::doc::Mat, o: Vec3, d: Vec3) -> Option<(Vec3, Vec3)> {
-    if solidcraft_engine::doc::is_identity(place) {
+pub(crate) fn local_ray(place: &gensolid_engine::doc::Mat, o: Vec3, d: Vec3) -> Option<(Vec3, Vec3)> {
+    if gensolid_engine::doc::is_identity(place) {
         return Some((o, d));
     }
-    let back = solidcraft_engine::doc::mat_inverse(place)?;
-    Some((solidcraft_engine::doc::apply_point(&back, o), solidcraft_engine::doc::apply_vector(&back, d)))
+    let back = gensolid_engine::doc::mat_inverse(place)?;
+    Some((gensolid_engine::doc::apply_point(&back, o), gensolid_engine::doc::apply_vector(&back, d)))
 }
 
 pub(crate) fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
@@ -10901,7 +10901,7 @@ pub fn sketch_point_at(app: &SolveApp, proj: &Proj, pos: Pos2) -> Option<(Vec2, 
     if crate::drag_snap::suppressed() {
         return Some((lp, None));
     }
-    let (minor, fine) = solidcraft_engine::view::sketch_grid_step(app.cam.half_height());
+    let (minor, fine) = gensolid_engine::view::sketch_grid_step(app.cam.half_height());
     if let Some(p) = crate::sketch_tools::refine_snap(app, proj, &ss.sketch, &ss.plane, lp) {
         return Some(p);
     }
@@ -10914,9 +10914,9 @@ pub fn sketch_point_at(app: &SolveApp, proj: &Proj, pos: Pos2) -> Option<(Vec2, 
     // The crossing of the drawn grid's lines takes the pointer when the pointer means one; with
     // the preference off the point lands on the finer lattice only, as before (#7114).
     if app.preferences.sketch_snap_to_visible_grid {
-        Some((solidcraft_engine::view::sketch_grid_point(lp, minor, fine), None))
+        Some((gensolid_engine::view::sketch_grid_point(lp, minor, fine), None))
     } else {
-        Some((solidcraft_engine::view::sketch_grid_lattice(lp, fine), None))
+        Some((gensolid_engine::view::sketch_grid_lattice(lp, fine), None))
     }
 }
 
@@ -11274,7 +11274,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
     let dragging_layer = drag_layer::holds_pointer(app, layered, manipulator_dragging);
     // An appearance swatch uses this frame's hover as its drop target.
     let swatch_released =
-        ui.input(|i| i.pointer.any_released()) && egui::DragAndDrop::has_payload_of_type::<solidcraft_engine::doc::appearance::Look>(ui.ctx());
+        ui.input(|i| i.pointer.any_released()) && egui::DragAndDrop::has_payload_of_type::<gensolid_engine::doc::appearance::Look>(ui.ctx());
     let freehand = crate::brush_3d::active(app);
     let ink_color_pick = crate::brush_3d::edit_picking(app);
     let brush_pointer = freehand || ink_color_pick;
@@ -11414,7 +11414,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
     let layer = ui.layer_id();
     let backdrop_from = ui.ctx().graphics_mut(|g| g.entry(layer).next_idx().0);
     let painter = ui.painter_at(paint);
-    solidcraft_viewport_egui::paint_background(&painter, paint, t.viewport_top, t.viewport_middle, t.viewport_bottom);
+    gensolid_viewport_egui::paint_background(&painter, paint, t.viewport_top, t.viewport_middle, t.viewport_bottom);
     crate::gpu::paint_background_picture(app, &painter, paint);
     // A plugin's background effect (`shaders@0.1`), when one is chosen.
     #[cfg(not(target_arch = "wasm32"))]
@@ -11502,7 +11502,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
             pv_key: app.preview.key,
             pv_slot: app.preview.slot.clone(),
             pv_hide: app.preview.rolled_back,
-            preview_bounds: (app.preview.active && !app.preview.rolled_back).then_some(solidcraft_engine::render::view_bounds(&app.preview.bounds)),
+            preview_bounds: (app.preview.active && !app.preview.rolled_back).then_some(gensolid_engine::render::view_bounds(&app.preview.bounds)),
             clip,
             clip_hatch,
             cap: {
@@ -11545,7 +11545,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
         match app.viewport.scene_slot() {
             // A tile is its own paint callback: it does not go through the blur's source.
             Some(slot) => {
-                painter.add(egui_wgpu::Callback::new_paint_callback(paint, solidcraft_viewport_egui::TileCallback(slot, frame)));
+                painter.add(egui_wgpu::Callback::new_paint_callback(paint, gensolid_viewport_egui::TileCallback(slot, frame)));
             }
             None => {
                 painter.add(egui_wgpu::Callback::new_paint_callback(rect, ViewportCallback(frame)));
@@ -12179,7 +12179,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
         {
             let m = b.mesh();
             let items: Vec<Sel> = m
-                .tangent_chain(index, solidcraft_engine::geom::TANGENT_CHAIN)
+                .tangent_chain(index, gensolid_engine::geom::TANGENT_CHAIN)
                 .into_iter()
                 .filter_map(|i| m.edges.get(i).map(|e| Sel::Edge { body: body.clone(), index: i, point: polyline_mid(e) }))
                 .collect();
@@ -12396,7 +12396,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
                         .and_then(|i| sk.curves.get(i))
                         .and_then(|c| c.link.as_deref())
                         .or_else(|| sk.resolve_point(id).and_then(|i| sk.points.get(i)).and_then(|p| p.link.as_deref()))?;
-                    sk.link(link).filter(|l| l.kind == solidcraft_engine::sketch::LinkKind::Text).map(|l| l.id.clone())
+                    sk.link(link).filter(|l| l.kind == gensolid_engine::sketch::LinkKind::Text).map(|l| l.id.clone())
                 });
                 if let Some(link) = link
                     && let Some(q) = on_plane(app, a)
@@ -12458,7 +12458,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
                         if r.get("retry").and_then(serde_json::Value::as_bool) == Some(true) && !resp.drag_stopped() {
                             ui.ctx().request_repaint();
                         }
-                        r.get("at").and_then(solidcraft_engine::params::vec2).unwrap_or(target)
+                        r.get("at").and_then(gensolid_engine::params::vec2).unwrap_or(target)
                     }
                     Err(_) => drag_from,
                 }
@@ -12928,9 +12928,9 @@ fn agent_chip(app: &mut SolveApp, ui: &egui::Ui, view: Rect, taken: &[Rect]) -> 
         let pos = r.min;
         crate::scenario::publish_rect("agent:chip", r);
         painter.rect_filled(r, t.radius_sm, t.overlay);
-        painter.rect_stroke(r, t.radius_sm, Stroke::new(1.0, solidcraft_look::pointer::agent()), egui::StrokeKind::Inside);
+        painter.rect_stroke(r, t.radius_sm, Stroke::new(1.0, gensolid_look::pointer::agent()), egui::StrokeKind::Inside);
         egui::Spinner::new()
-            .color(solidcraft_look::pointer::agent())
+            .color(gensolid_look::pointer::agent())
             .size(t.space_12)
             .paint_at(ui, Rect::from_center_size(pos2(r.left() + 13.0, r.center().y), vec2(12.0, 12.0)));
         painter.galley(pos + vec2(26.0, 4.0), galley.clone(), t.text);
@@ -13089,9 +13089,9 @@ pub(crate) fn transient_messages(app: &mut SolveApp, ui: &egui::Ui, viewport: Re
     }
     // The 3D mouse calibration offer: text and actions from its module, drawn by the shared toast.
     if let Some(offer) = crate::space_mouse_offer::due(app, ui.ctx()) {
-        let labels: Vec<String> = offer.actions.iter().map(|action| solidcraft_ui_text::tr_by_id(action.label()).to_string()).collect();
+        let labels: Vec<String> = offer.actions.iter().map(|action| gensolid_ui_text::tr_by_id(action.label()).to_string()).collect();
         let labels: Vec<(&str, ToastKind)> = labels.iter().map(String::as_str).zip(offer.actions.iter().map(|action| action.kind())).collect();
-        let tips: Vec<&str> = offer.actions.iter().map(|action| action.tip().map_or("", solidcraft_ui_text::tr_by_id)).collect();
+        let tips: Vec<&str> = offer.actions.iter().map(|action| action.tip().map_or("", gensolid_ui_text::tr_by_id)).collect();
         let extras = ToastExtras {
             close: Some("toast:space_mouse_offer:close"),
             countdown: Some((crate::space_mouse_offer::left(app, ui.ctx()), crate::space_mouse_offer::SHOW_SECONDS)),
@@ -13120,7 +13120,7 @@ pub(crate) fn transient_messages(app: &mut SolveApp, ui: &egui::Ui, viewport: Re
     // The first-pen offer of Pencil mode: drawn like the 3D mouse offer above.
     if crate::pen_offer::due(app, ui.ctx()) {
         use crate::pen_offer::Action;
-        let label = solidcraft_ui_text::tr_by_id(Action::TurnOn.label()).to_string();
+        let label = gensolid_ui_text::tr_by_id(Action::TurnOn.label()).to_string();
         let extras = ToastExtras {
             close: Some("toast:pen_offer:close"),
             countdown: Some((crate::pen_offer::left(app, ui.ctx()), crate::space_mouse_offer::SHOW_SECONDS)),
@@ -13154,7 +13154,7 @@ pub(crate) fn transient_messages(app: &mut SolveApp, ui: &egui::Ui, viewport: Re
     if let Some(text) = crate::wheel_hint::due(app, ui.ctx()) {
         use crate::wheel_hint::Action;
         let actions = [Action::Zoom, Action::Dismiss];
-        let labels: Vec<String> = actions.iter().map(|action| solidcraft_ui_text::tr_by_id(action.label()).to_string()).collect();
+        let labels: Vec<String> = actions.iter().map(|action| gensolid_ui_text::tr_by_id(action.label()).to_string()).collect();
         let labels: Vec<(&str, ToastKind)> = labels.iter().map(String::as_str).zip(actions.iter().map(|action| action.kind())).collect();
         let extras = ToastExtras {
             close: Some("toast:wheel_hint:close"),
@@ -13200,7 +13200,7 @@ pub(crate) fn transient_messages(app: &mut SolveApp, ui: &egui::Ui, viewport: Re
             // and the organization's policy allows problem reports).
             let report = error && !undo && !save_sc && crate::issue_report::toast_offers_report(app);
             let actions = if undo {
-                vec![(solidcraft_ui_text::tr_label("Undo"), ToastKind::Secondary)]
+                vec![(gensolid_ui_text::tr_label("Undo"), ToastKind::Secondary)]
             } else if save_sc {
                 vec![(tr!("document.save_as_sc"), ToastKind::Primary)]
             } else if report {
@@ -13227,7 +13227,7 @@ pub(crate) fn transient_messages(app: &mut SolveApp, ui: &egui::Ui, viewport: Re
                     app.status = None;
                     app.status_save_sc = false;
                     let name = app.session.save_as_name();
-                    crate::toolbar::save_as_named(app, &name, solidcraft_engine::io::DESIGN_EXT);
+                    crate::toolbar::save_as_named(app, &name, gensolid_engine::io::DESIGN_EXT);
                 }
                 if report && toast.clicked == Some(0) {
                     app.status = None;
@@ -13468,7 +13468,7 @@ fn point_at_midpoint(app: &SolveApp, hit: Hit) -> Hit {
         let sk = &ss.sketch;
         let line = sk.curve_index(id)?;
         sk.constraints.iter().filter(|c| !c.driven).find_map(|c| match c.kind {
-            solidcraft_engine::sketch::ConstraintKind::Midpoint { p, l } if l == line => sk.points.get(p).map(|q| (q.id.clone(), q.pos)),
+            gensolid_engine::sketch::ConstraintKind::Midpoint { p, l } if l == line => sk.points.get(p).map(|q| (q.id.clone(), q.pos)),
             _ => None,
         })
     });
@@ -13509,7 +13509,7 @@ fn dragged_with(app: &SolveApp, id: &str) -> Vec<String> {
 
 /// What a click on `sel` picks: its pieces ([`grouped_selection`]), and for a letter of a sketch
 /// text the whole text, unless Shift is held (Shift picks the one letter).
-pub(crate) fn picked_selection(s: &solidcraft_engine::Session, sel: &Sel) -> Vec<Sel> {
+pub(crate) fn picked_selection(s: &gensolid_engine::Session, sel: &Sel) -> Vec<Sel> {
     if let Sel::Profile { sketch, index } = sel
         && !crate::sketch_text::one_letter()
         && let Some(letters) = crate::sketch_text::text_profiles(s, *sketch, *index)
@@ -13519,12 +13519,12 @@ pub(crate) fn picked_selection(s: &solidcraft_engine::Session, sel: &Sel) -> Vec
     grouped_selection(s, sel)
 }
 
-pub(crate) use solidcraft_engine::pick_pieces::{edge_pieces, grouped_selection, grouped_selection_in, polyline_mid};
+pub(crate) use gensolid_engine::pick_pieces::{edge_pieces, grouped_selection, grouped_selection_in, polyline_mid};
 
 /// Measure keeps one entry per visible item, rather than using its two slots for kernel halves.
 /// A whole circle's pieces are one entry; a piece of an open edge a seam splits stays itself, as
 /// Measure measures that piece (the dialog keeps one piece of such an edge selected whole).
-pub(crate) fn measurement_selection(s: &solidcraft_engine::Session, sel: &Sel) -> Sel {
+pub(crate) fn measurement_selection(s: &gensolid_engine::Session, sel: &Sel) -> Sel {
     let mut representative = sel.clone();
     match &mut representative {
         Sel::Edge { body, index, .. } => {
@@ -13583,7 +13583,7 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
         // What the selection filter lets through (window: wholly inside; crossing: touching).
         let off = |k: &str| app.ui.pick_off.iter().any(|x| x == k);
         let (selected_splines, _) = selected_spline_handles(&ss.sketch, &app.session.selection);
-        let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+        let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
         for (i, c) in ss.sketch.curves.iter().enumerate().filter(|_| !off("sketch") && !off("sketch_curves")) {
             if accepts
                 .is_some_and(|a| a & crate::selection::CURVES == 0 && (a & crate::selection::AXES == 0 || !matches!(c.kind, CurveKind::Line { .. })))
@@ -13609,7 +13609,7 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
                 }
             }
         }
-        let visible = solidcraft_engine::view::SketchPointVisibility::new(&ss.sketch);
+        let visible = gensolid_engine::view::SketchPointVisibility::new(&ss.sketch);
         for (i, p) in ss.sketch.points.iter().enumerate().filter(|_| !off("sketch") && !off("sketch_points")) {
             if accepts.is_none_or(|a| a & crate::selection::SKETCH_POINTS != 0)
                 && i != 0
@@ -13799,7 +13799,7 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
                     let points: Vec<_> = wire
                         .pts
                         .iter()
-                        .filter_map(|&point| proj.to_screen(solidcraft_kernel::affine::apply_point(&placement.frame, point.into()).into()))
+                        .filter_map(|&point| proj.to_screen(gensolid_kernel::affine::apply_point(&placement.frame, point.into()).into()))
                         .collect();
                     (bx.crossing || points.len() == wire.pts.len()) && bx.takes(&points)
                 });
@@ -13821,7 +13821,7 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
         let active = crate::sketch_view::active_sketch(app);
         for sid in visible_sketches(app) {
             let Some(ss) = st.sketch(sid) else { continue };
-            let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+            let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
             for (i, c) in ss.sketch.curves.iter().enumerate() {
                 if shown.get(i).copied().unwrap_or(false) && box_takes_curve(app, ss, i, proj, &bx, false) {
                     out.push(crate::selection::curve_pick(&c.id, sid, active));
@@ -13848,17 +13848,17 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
             }
             let Some(ss) = st.sketch(sid) else { continue };
             if pick_curves {
-                let shown = solidcraft_engine::view::sketch_curves_visible(&ss.sketch);
+                let shown = gensolid_engine::view::sketch_curves_visible(&ss.sketch);
                 for (i, c) in ss.sketch.curves.iter().enumerate() {
                     // Frame Member's Lines take only the lines a member is laid on.
-                    let takes = !frame || solidcraft_engine::doc::frame::is_member_line(&ss.sketch, i);
+                    let takes = !frame || gensolid_engine::doc::frame::is_member_line(&ss.sketch, i);
                     if takes && shown.get(i).copied().unwrap_or(false) && box_takes_curve(app, ss, i, proj, &bx, false) {
                         out.push(Sel::ExternalSketchCurve { sketch: sid, id: c.id.clone() });
                     }
                 }
                 // And its 3D lines, as a click takes them (window: wholly on screen and inside).
                 for (_, w) in
-                    ss.sketch.wires.iter().enumerate().filter(|(i, _)| frame && solidcraft_engine::doc::frame::is_member_wire(&ss.sketch, *i))
+                    ss.sketch.wires.iter().enumerate().filter(|(i, _)| frame && gensolid_engine::doc::frame::is_member_wire(&ss.sketch, *i))
                 {
                     let pts = to2(&w.pts);
                     if (bx.crossing || pts.len() == w.pts.len()) && bx.takes(&pts) {
@@ -13867,7 +13867,7 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
                 }
             }
             if pick_points {
-                let visible = solidcraft_engine::view::SketchPointVisibility::new(&ss.sketch);
+                let visible = gensolid_engine::view::SketchPointVisibility::new(&ss.sketch);
                 for (i, p) in ss.sketch.points.iter().enumerate() {
                     if i != 0 && visible.takes(p) && bx.takes(&to2(&[ss.plane.to_world(p.pos)])) {
                         out.push(Sel::ExternalSketchPoint { sketch: sid, id: p.id.clone() });
@@ -13905,11 +13905,11 @@ fn box_select(app: &mut SolveApp, proj: &Proj, bx: BoxSel, add: bool, allow_togg
 /// Whether a marquee takes curve `i` of a sketch: a window takes it when it lies wholly inside,
 /// a crossing box when it touches it. A spline's selected tangent handle is the line it is drawn
 /// as (`selected_handle`).
-fn box_takes_curve(app: &SolveApp, ss: &solidcraft_engine::doc::SolvedSketch, i: usize, proj: &Proj, bx: &BoxSel, selected_handle: bool) -> bool {
+fn box_takes_curve(app: &SolveApp, ss: &gensolid_engine::doc::SolvedSketch, i: usize, proj: &Proj, bx: &BoxSel, selected_handle: bool) -> bool {
     let to2 = |pts: &[Vec3]| -> Vec<Pos2> { pts.iter().filter_map(|p| proj.to_screen(*p)).collect() };
     let (parts, complete): (Vec<Vec<Pos2>>, bool) = if selected_handle {
         (
-            solidcraft_engine::view::spline_handle_display_line(&ss.sketch, i)
+            gensolid_engine::view::spline_handle_display_line(&ss.sketch, i)
                 .map(|(a, b)| vec![to2(&[ss.plane.to_world(a), ss.plane.to_world(b)])])
                 .unwrap_or_default(),
             true,
@@ -13920,14 +13920,14 @@ fn box_takes_curve(app: &SolveApp, ss: &solidcraft_engine::doc::SolvedSketch, i:
         } else {
             std::sync::Arc::new(crate::sketch_display::curve_unclipped(&ss.sketch, i, &ss.plane, proj, app.viewport.pixels_per_point()))
         };
-        (sampled.parts.iter().map(|part| to2(part)).collect(), sampled.quality == solidcraft_engine::render::SamplingQuality::Complete)
+        (sampled.parts.iter().map(|part| to2(part)).collect(), sampled.quality == gensolid_engine::render::SamplingQuality::Complete)
     };
     if bx.crossing { parts.iter().any(|part| bx.takes(part)) } else { complete && !parts.is_empty() && parts.iter().all(|part| bx.takes(part)) }
 }
 
 /// A point inside profile `p` for asking whether a body hides it: its centroid, or the middle of
 /// its first outer edge where the centroid of a concave region falls outside it.
-fn profile_centre(p: &solidcraft_engine::sketch::Profile) -> Vec2 {
+fn profile_centre(p: &gensolid_engine::sketch::Profile) -> Vec2 {
     if p.contains(p.centroid) {
         return p.centroid;
     }
@@ -13941,8 +13941,8 @@ fn profile_centre(p: &solidcraft_engine::sketch::Profile) -> Vec2 {
 /// works it out from the scene (so the geometry stays in one place).
 fn profile_shows(
     proj: &Proj,
-    ss: &solidcraft_engine::doc::SolvedSketch,
-    p: &solidcraft_engine::sketch::Profile,
+    ss: &gensolid_engine::doc::SolvedSketch,
+    p: &gensolid_engine::sketch::Profile,
     bx: &BoxSel,
     boundary: &[Vec3],
     hidden: &dyn Fn(Vec3) -> bool,
@@ -14000,7 +14000,7 @@ pub(crate) fn postpone_triangle_scan(feedback: Option<&egui::Context>, triangles
 
 #[derive(Clone)]
 struct OriginHiddenCache {
-    state: std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    state: std::sync::Arc<gensolid_engine::doc::ModelState>,
     key: u64,
     hidden: bool,
 }
@@ -14091,7 +14091,7 @@ fn origin_hidden_by_body(app: &SolveApp, proj: &Proj, feedback: Option<&egui::Co
     // Bodies whose box the ray misses, or that lie completely behind the camera or behind the
     // origin along the ray, cannot cover the origin: prune them at the BVH level and test the
     // remaining candidates nearest-first so an occluder returns immediately.
-    let hit_before_origin = |bb: &solidcraft_engine::geom::Aabb3| {
+    let hit_before_origin = |bb: &gensolid_engine::geom::Aabb3| {
         ray_box_span(o, d, bb, bb.diagonal() * 1e-6 + 1e-9).filter(|&(t0, t1)| t1 >= 0.0 && t0 < t_origin - slack).map(|(t0, _)| t0)
     };
     let mut near = body_tree(app, &bounds).candidates(&bounds, |bb| hit_before_origin(bb).is_some());
@@ -14126,7 +14126,7 @@ fn origin_hidden_by_body(app: &SolveApp, proj: &Proj, feedback: Option<&egui::Co
             continue;
         }
         let (m, place) = b.mesh_in_place();
-        let place = moved.map_or(place, |delta| solidcraft_engine::doc::mat_mul(&delta, &place));
+        let place = moved.map_or(place, |delta| gensolid_engine::doc::mat_mul(&delta, &place));
         let index = app.viewport.pick_index.of(&m);
         if postpone_triangle_scan(feedback, m.triangles.len(), index.is_some()) {
             // Wait to paint the dot until its occlusion is known.
@@ -14174,7 +14174,7 @@ fn points_2d(app: &SolveApp, painter: &egui::Painter, proj: &Proj, navigating: b
         painter.circle(o, 4.5, fill, stroke);
     }
     if let Some((name, HoveredOrigin::Point(p))) = hovered_hidden_origin(app)
-        && solidcraft_engine::origins::item(&name).is_some()
+        && gensolid_engine::origins::item(&name).is_some()
         && let Some(sp) = proj.to_screen(p)
     {
         painter.circle(sp, 4.5, lit_dot.0, lit_dot.1);
@@ -14317,7 +14317,7 @@ fn hover_highlight(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
             if let Some(ss) = st.sketch(*sketch)
                 && let Some(ci) = ss.sketch.curve_index(id)
             {
-                if let Some((a, b)) = solidcraft_engine::view::spline_handle_display_line(&ss.sketch, ci) {
+                if let Some((a, b)) = gensolid_engine::view::spline_handle_display_line(&ss.sketch, ci) {
                     let part = [ss.plane.to_world(a), ss.plane.to_world(b)];
                     let (mode, phase) = crate::sketch_display::stroke_pattern(&ss.sketch, ci, &ss.plane, &part);
                     crate::tools::paint_sketch_path(&part, mode, phase, painter, proj, Stroke::new(3.0, col));
@@ -14542,7 +14542,7 @@ fn took_the_woken_centre(app: &SolveApp, cand: Option<&(Hit, Option<Sel>)>) -> b
 }
 
 /// Where the pointer meets the plane of the sketch `sketch`, in the sketch's own X and Y.
-fn pointer_in_sketch(st: &solidcraft_engine::doc::ModelState, sketch: u64, proj: &Proj, pointer: Option<Pos2>) -> Option<Vec2> {
+fn pointer_in_sketch(st: &gensolid_engine::doc::ModelState, sketch: u64, proj: &Proj, pointer: Option<Pos2>) -> Option<Vec2> {
     let at = pointer?;
     let ss = st.sketch(sketch)?;
     let (origin, direction) = proj.ray(at);
@@ -14552,7 +14552,7 @@ fn pointer_in_sketch(st: &solidcraft_engine::doc::ModelState, sketch: u64, proj:
 /// Is the pointer at `at` in the sketch farther from the woken centre `id` than the circle or
 /// arc that owns it? Its own radius is the measure: a fifth more than it is far enough for the
 /// pointer to have left the circle (#16346).
-fn past_the_centre(st: &solidcraft_engine::doc::ModelState, sketch: u64, id: &str, at: Vec2) -> bool {
+fn past_the_centre(st: &gensolid_engine::doc::ModelState, sketch: u64, id: &str, at: Vec2) -> bool {
     let Some(ss) = st.sketch(sketch) else { return false };
     let sk = &ss.sketch;
     let Some(centre) = sk.resolve_point(id).and_then(|i| sk.point(i)) else { return false };
@@ -14632,13 +14632,13 @@ pub(crate) fn standalone_sketch_points(app: &SolveApp) -> Vec<(u64, Vec3)> {
             );
         }
         let used: std::collections::HashSet<usize> = sk.curves.iter().flat_map(|c| c.kind.point_ids()).collect();
-        let visible = solidcraft_engine::view::SketchPointVisibility::new(sk);
+        let visible = gensolid_engine::view::SketchPointVisibility::new(sk);
         for (i, p) in sk.points.iter().enumerate().skip(1) {
             if !used.contains(&i) && !(p.link.is_some() && sk.view.hide_projected) && visible.takes(p) {
                 points.push(ss.plane.to_world(p.pos));
             }
         }
-        out.extend(frames.iter().flat_map(|m| points.iter().map(|p| (sid, solidcraft_engine::doc::apply_point(m, *p)))));
+        out.extend(frames.iter().flat_map(|m| points.iter().map(|p| (sid, gensolid_engine::doc::apply_point(m, *p)))));
     }
     out
 }
@@ -14675,7 +14675,7 @@ fn overlays(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
             && let Ok(sketch) = sketch.parse::<u64>()
             // Only a drawn wire's node: a planar point's ring is drawn with the sketch's own points.
             && st.sketch(sketch).is_some_and(|ss| ss.sketch.point_index(point).is_none())
-            && let Some(at) = solidcraft_engine::doc::construct::sketch_point_position(&st, sketch, point)
+            && let Some(at) = gensolid_engine::doc::construct::sketch_point_position(&st, sketch, point)
             && let Some(pos) = proj.to_screen(at)
         {
             painter.circle_stroke(pos, 6.0, Stroke::new(2.0, t.sel_edge));
@@ -14713,7 +14713,7 @@ fn overlays(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     let locked = sk.locked_points();
     let conflict = Conflict::of(app, sk, &ss.report);
     let virtual_corners: Vec<usize> = sk.virtual_corners().into_iter().map(|(i, _)| i).collect();
-    let visible = solidcraft_engine::view::SketchPointVisibility::new(sk);
+    let visible = gensolid_engine::view::SketchPointVisibility::new(sk);
     let selected: std::collections::HashSet<_> = app
         .highlighted()
         .iter()
@@ -14739,7 +14739,7 @@ fn overlays(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     // stores them), under the points (#6502).
     let mut preview_ends = Vec::new();
     for curve in selected_splines.iter().filter_map(|id| sk.curve_index(id)) {
-        for guide in solidcraft_engine::view::spline_tangent_guides(sk, curve) {
+        for guide in gensolid_engine::view::spline_tangent_guides(sk, curve) {
             let (Some(a), Some(b)) = (proj.to_screen(ss.plane.to_world(guide.mirror)), proj.to_screen(ss.plane.to_world(guide.handle))) else {
                 continue;
             };
@@ -14838,7 +14838,7 @@ pub(crate) struct Conflict {
 }
 
 impl Conflict {
-    pub(crate) fn of(app: &SolveApp, sk: &solidcraft_engine::sketch::Sketch, report: &solidcraft_engine::sketch::SolveReport) -> Conflict {
+    pub(crate) fn of(app: &SolveApp, sk: &gensolid_engine::sketch::Sketch, report: &gensolid_engine::sketch::SolveReport) -> Conflict {
         let mut out = Conflict::default();
         if !app.preferences.sketch_conflict_colour || report.failing.is_empty() {
             return out;
@@ -14950,8 +14950,8 @@ pub(crate) fn draw_notes(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
 /// diamond round each untied one (it touches another curve only by position), told apart by
 /// shape. Both are warnings, not errors: an open sketch (a sweep path, an axis) is valid.
 fn loose_end_markers(
-    sk: &solidcraft_engine::sketch::Sketch,
-    ends: &solidcraft_engine::sketch::EndReport,
+    sk: &gensolid_engine::sketch::Sketch,
+    ends: &gensolid_engine::sketch::EndReport,
     plane: &Plane,
     painter: &egui::Painter,
     proj: &Proj,
@@ -14972,10 +14972,10 @@ fn loose_end_markers(
 /// dark or the light theme and a colour vision mode, from the tokens the window draws with, so the
 /// picture matches the window. The light theme's tokens (Off) are the engine's own colours, so a light
 /// render is unchanged.
-pub(crate) fn scene_palette(dark: bool, mode: solidcraft_theme::ColorVision) -> solidcraft_engine::view::Palette {
-    let t = if dark == solidcraft_theme::viewport_dark() && mode == solidcraft_theme::vision() { Tokens::view() } else { Tokens::themed(dark, mode) };
+pub(crate) fn scene_palette(dark: bool, mode: gensolid_theme::ColorVision) -> gensolid_engine::view::Palette {
+    let t = if dark == gensolid_theme::viewport_dark() && mode == gensolid_theme::vision() { Tokens::view() } else { Tokens::themed(dark, mode) };
     let rgb = |c: Color32| Rgb(c.r(), c.g(), c.b());
-    solidcraft_engine::view::Palette {
+    gensolid_engine::view::Palette {
         background: (rgb(t.viewport_top), rgb(t.viewport_bottom)),
         background_middle: t.viewport_middle.map(rgb),
         grid: rgb(t.grid),
@@ -15069,8 +15069,8 @@ pub(crate) fn axis_home(
     app: &SolveApp,
     ctx: &egui::Context,
     domain: Rect,
-    chrome: &[solidcraft_engine::panels::LogicalRect],
-) -> Option<(solidcraft_engine::panels::LogicalRect, solidcraft_engine::panels::LogicalRect)> {
+    chrome: &[gensolid_engine::panels::LogicalRect],
+) -> Option<(gensolid_engine::panels::LogicalRect, gensolid_engine::panels::LogicalRect)> {
     // The render workspace keeps its approved fixed layout: the stage's inspector
     // stays level with its browser.
     if !compass_enabled(app)
@@ -15092,7 +15092,7 @@ pub(crate) fn axis_home(
         .collect();
     let alone = *places.first()?;
     let union = places.iter().fold(alone, |all, place| all.union(*place));
-    Some((crate::panel_runtime::logical_rect(union.expand(solidcraft_theme::Tokens::get().space_4)), crate::panel_runtime::logical_rect(alone)))
+    Some((crate::panel_runtime::logical_rect(union.expand(gensolid_theme::Tokens::get().space_4)), crate::panel_runtime::logical_rect(alone)))
 }
 
 /// The axis navigator glides to a new place when a panel moves it, instead of
@@ -15108,7 +15108,7 @@ fn ease_axis_view(app: &mut SolveApp, ctx: &egui::Context) {
         revised: f64,
     }
     let id = egui::Id::unique("viewport.axis_view.glide");
-    let revision = app.panel_runtime().map(|runtime| solidcraft_engine::panels::ActionSink::inspect(runtime.layout()).revision);
+    let revision = app.panel_runtime().map(|runtime| gensolid_engine::panels::ActionSink::inspect(runtime.layout()).revision);
     app.viewport.axis_glide = None;
     let reduced = app.panel_runtime().is_some_and(|runtime| runtime.environment().motion == crate::panel_runtime::Motion::Reduced);
     let Some(layout) = app.viewport.layout.as_ref() else { return };
@@ -15118,10 +15118,10 @@ fn ease_axis_view(app: &mut SolveApp, ctx: &egui::Context) {
         return;
     }
     let now = ctx.input(|input| input.time);
-    let duration = solidcraft_theme::panel_motion_duration(ctx, reduced);
+    let duration = gensolid_theme::panel_motion_duration(ctx, reduced);
     let at = |glide: &Glide| {
         let time = if duration > 0.0 { ((now - glide.started) as f32 / duration).clamp(0.0, 1.0) } else { 1.0 };
-        let progress = solidcraft_theme::panel_motion_ease(time);
+        let progress = gensolid_theme::panel_motion_ease(time);
         (Rect::from_min_max(glide.from.min.lerp(glide.to.min, progress), glide.from.max.lerp(glide.to.max, progress)), time < 1.0)
     };
     let glide = match ctx.data(|data| data.get_temp::<Glide>(id)) {
@@ -15149,12 +15149,12 @@ fn ease_axis_view(app: &mut SolveApp, ctx: &egui::Context) {
 
 /// The free space for the controls of one view, bounded by its frame when tiled. Floating
 /// dialogs are left out: they cover the controls instead of moving them (#24928).
-pub(crate) fn control_region(app: &SolveApp, rect: Rect) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+pub(crate) fn control_region(app: &SolveApp, rect: Rect) -> gensolid_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     crate::shell::host_usable_under_windows(app, crate::view_tiles::shown(app).then_some(rect))
 }
 
 /// The free space of one view with the floating dialogs counted, for fitting and room.
-fn window_region(app: &SolveApp, rect: Rect) -> solidcraft_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
+fn window_region(app: &SolveApp, rect: Rect) -> gensolid_engine::panels::PanelResult<crate::panel_runtime::HostUsableRegion> {
     crate::shell::host_usable_in(app, crate::view_tiles::shown(app).then_some(rect))
 }
 
@@ -15350,7 +15350,7 @@ fn signed_axis_view(app: &mut SolveApp, ui: &mut egui::Ui, rect: Rect, focused_v
             .filter(|p| ui.is_enabled() && ui.rect_contains_pointer(rect) && !crate::shell::covered(app, *p)),
         orbiting,
         snap_hint: !app.preferences.free_orbit,
-        home_label: solidcraft_ui_text::tr_label("Home view").to_owned(),
+        home_label: gensolid_ui_text::tr_label("Home view").to_owned(),
         turn_around_label: (focused_view && app.preferences.navigator_turn_around).then(|| tr!(app, "ui.navigator_turn_around").to_owned()),
     };
     // The compass returns a view action; its drag came from `axis_view_orbit` above.
@@ -15408,7 +15408,7 @@ pub fn show_hidden_under_cursor(app: &mut SolveApp) {
 }
 
 pub fn look_at_selection(app: &mut SolveApp) {
-    if solidcraft_engine::find_command("view.normal_to").is_some_and(|command| command.info(&app.session).disabled_reason.is_none()) {
+    if gensolid_engine::find_command("view.normal_to").is_some_and(|command| command.info(&app.session).disabled_reason.is_none()) {
         app.start("view.normal_to");
     } else {
         crate::dialogs::look_at_sketch_again(app);
@@ -15486,7 +15486,7 @@ mod tests {
         h.frames(3);
         let bounds = scene_bounds(&h.app);
         assert!(bounds.min.z <= -10000.0, "the scene's depth range reaches the route: {bounds:?}");
-        let (_, far) = h.app.cam.clip_bounds(&solidcraft_engine::render::view_bounds(&bounds));
+        let (_, far) = h.app.cam.clip_bounds(&gensolid_engine::render::view_bounds(&bounds));
         assert!(far > 10200.0, "the far plane lies beyond the route: {far}");
         assert!(scene_radius(&h.app) < 500.0, "the pick radius stays at the bodies' scale: {}", scene_radius(&h.app));
         assert!(min_zoom_distance(&h.app) < 1.0, "the zoom floor stays at the bodies' scale: {}", min_zoom_distance(&h.app));
@@ -15513,8 +15513,8 @@ mod tests {
         assert_ne!(hover_drawn(&own_hover), hover_drawn(&copy_hover), "switching copies repaints the highlighted placement");
 
         h.app.session.visibility.hidden_occurrences.push(vec![own]);
-        assert!(!solidcraft_engine::view::sketch_shown(&h.app.session, sketch));
-        assert!(solidcraft_engine::view::sketch_shown_at(&h.app.session, sketch, &[copy]));
+        assert!(!gensolid_engine::view::sketch_shown(&h.app.session, sketch));
+        assert!(gensolid_engine::view::sketch_shown_at(&h.app.session, sketch, &[copy]));
         box_select(&mut h.app, &proj, BoxSel::from_drag(screen(-3.0, 3.0), screen(13.0, -3.0)), false, true);
         assert!(h.app.session.selection.is_empty(), "a marquee cannot take the hidden source");
         box_select(&mut h.app, &proj, BoxSel::from_drag(screen(97.0, 3.0), screen(113.0, -3.0)), false, true);
@@ -15577,7 +15577,7 @@ mod tests {
         let (sketch, id, frame) = hovered_ink(&h.app).expect("ordinary hover keeps the picked stroke placement");
         assert_eq!(Some(sketch), h.app.session.active_sketch);
         assert_eq!(id, "w1");
-        assert_eq!(*frame, solidcraft_engine::doc::IDENTITY);
+        assert_eq!(*frame, gensolid_engine::doc::IDENTITY);
 
         h.step(&json!({"click":at})).unwrap();
         let [x, y] = h.at(&at).unwrap();
@@ -15671,7 +15671,7 @@ mod tests {
         finger_tap(&mut h, side, 1);
         // Each finger lift now replays its own click; extra fixture clicks would make a triple-click.
         assert!(h.ctx.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary)));
-        assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { .. }]));
+        assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { .. }]));
         h.frame_with_taps(
             vec![egui::Event::PointerMoved(side), button(true)],
             crate::pencil::PlatformTaps { finger_down: Some(side), ..Default::default() },
@@ -15712,7 +15712,7 @@ mod tests {
         h.frames(8);
         assert!(h.app.pending_feature_edit.is_none(), "the finger's zoom must not also start a feature edit");
         assert!(h.app.dialog.is_none(), "the zoom leaves the feature editor closed");
-        assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { .. }]));
+        assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { .. }]));
         assert!(h.app.cam.target.x > before.x + 20.0);
     }
 
@@ -15776,12 +15776,12 @@ mod tests {
         use crate::input_sources::{Phase, PointerEvent, PointerFrame, Source};
         for (card, queued) in [(false, false), (true, false), (false, true), (true, true)] {
             let mut h = pencil_box();
-            crate::documents::view_layout(&mut h.app, solidcraft_views::Preset::SideBySide);
+            crate::documents::view_layout(&mut h.app, gensolid_views::Preset::SideBySide);
             h.settle();
             let ground = h.app.docs.views.active().id;
             let view = if card { h.app.docs.views.views().iter().find(|v| v.id != ground).unwrap().id } else { ground };
             crate::documents::with_view_look(&mut h.app, view, |app| {
-                app.cam.set_view(solidcraft_viewport::StandardView::Top);
+                app.cam.set_view(gensolid_viewport::StandardView::Top);
                 app.cam.target = Vec3::new(5.0, 5.0, 5.0);
                 app.cam.distance = 40.0;
             });
@@ -15841,7 +15841,7 @@ mod tests {
         use crate::input_sources::{Phase, PointerFrame};
         for native in [false, true] {
             let mut h = pencil_box();
-            crate::documents::view_layout(&mut h.app, solidcraft_views::Preset::SideBySide);
+            crate::documents::view_layout(&mut h.app, gensolid_views::Preset::SideBySide);
             h.settle();
             let from = screen(&mut h, [3.0, 4.0, 10.0]);
             let to = screen(&mut h, [7.0, 4.0, 10.0]);
@@ -15872,7 +15872,7 @@ mod tests {
             for close in [false, true] {
                 let mut h = pencil_box();
                 h.call("ui.set", json!({"showOrigin":false}));
-                crate::documents::view_layout(&mut h.app, solidcraft_views::Preset::SideBySide);
+                crate::documents::view_layout(&mut h.app, gensolid_views::Preset::SideBySide);
                 h.settle();
                 let owner = h.app.docs.views.active().id;
                 let other = h.app.docs.views.views().iter().find(|view| view.id != owner).unwrap().id;
@@ -15891,7 +15891,7 @@ mod tests {
                 }
                 assert!(crate::documents::focus_view(&mut h.app, other));
                 crate::documents::with_view_look(&mut h.app, other, |app| {
-                    app.cam.set_view(solidcraft_viewport::StandardView::Front);
+                    app.cam.set_view(gensolid_viewport::StandardView::Front);
                     app.cam.target = Vec3::new(5.0, 5.0, 5.0);
                     app.cam.distance = 40.0;
                 });
@@ -16286,7 +16286,7 @@ mod tests {
             assert_eq!(curves(&h), 1);
             let state = h.app.session.world_state().unwrap();
             let sketch = state.sketches.iter().find(|s| Some(s.feature) == h.app.session.active_sketch).unwrap();
-            let selection = vec![solidcraft_engine::Sel::SketchCurve { id: sketch.sketch.curves[0].id.clone(), sketch: None }];
+            let selection = vec![gensolid_engine::Sel::SketchCurve { id: sketch.sketch.curves[0].id.clone(), sketch: None }];
             h.app.session.selection = selection.clone();
             pen_tap(&mut h, c);
             h.frames(2);
@@ -16317,7 +16317,7 @@ mod tests {
 
     #[test]
     fn a_pen_tap_on_model_snaps_without_sketch_ids_keeps_the_chain() {
-        use solidcraft_engine::snap::SnapKind;
+        use gensolid_engine::snap::SnapKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.preferences.pencil_mode = true;
@@ -16337,7 +16337,7 @@ mod tests {
         let face = crate::dialogs::face_sel_on(&h.app.session, Some("Box"), Vec3::new(10.0, 10.0, 10.0)).unwrap();
         let rim = crate::dialogs::edge_sel_on(&h.app.session, Some("Round"), Vec3::new(43.0, 4.0, 10.0)).unwrap();
         for (item, kind) in [(middle, SnapKind::Middle), (face, SnapKind::FaceCentre), (rim, SnapKind::Centre)] {
-            let point = solidcraft_engine::snap::snap_points(&h.app.session, &item).into_iter().find(|p| p.kind == kind).unwrap();
+            let point = gensolid_engine::snap::snap_points(&h.app.session, &item).into_iter().find(|p| p.kind == kind).unwrap();
             let at = point.at;
             h.app.viewport.woken =
                 crate::snap_wake::Woken { item: Some(item), points: vec![point], revision: h.app.session.revision, ..Default::default() };
@@ -16357,14 +16357,14 @@ mod tests {
         let top = screen(&mut h, [5.0, 5.0, 10.0]);
         finger_tap(&mut h, top, 1);
         h.frames(30);
-        assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
+        assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
         assert!(h.app.session.active_sketch.is_none());
 
         h.app.session.selection.clear();
         h.app.preferences.pencil_mode = false;
         finger_tap(&mut h, top, 2);
         h.frames(30);
-        assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
+        assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
     }
 
     /// A finger double-tap on a flat face starts a sketch. Empty space and slow taps start none.
@@ -16405,7 +16405,7 @@ mod tests {
         finger_tap(&mut h, side, 2);
         h.frames(30);
         assert!(h.app.session.active_sketch.is_none(), "no sketch on a curved face");
-        assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
+        assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { .. }]), "{:?}", h.app.session.selection);
         assert!(h.app.cam.target.x > target.x + 20.0, "the view framed the cylinder: {:?} from {:?}", h.app.cam.target, target);
     }
 
@@ -16426,7 +16426,7 @@ mod tests {
             pen_tap(&mut h, side);
             h.frames(30);
             let mut want = top_face.clone();
-            want.push(solidcraft_engine::Sel::Body { name: "Body1".into() });
+            want.push(gensolid_engine::Sel::Body { name: "Body1".into() });
             assert_eq!(h.app.session.selection, want);
             let empty = h.app.viewport.rect.map(|r| r.left_top() + egui::vec2(r.width() * 0.85, r.height() * 0.8)).unwrap();
             pen_tap(&mut h, empty);
@@ -16447,7 +16447,7 @@ mod tests {
             pen_tap(&mut h, line);
             h.frames(30);
             assert_eq!(h.app.session.selection.len(), 2, "both lines: {:?}", h.app.session.selection);
-            assert!(h.app.session.selection.iter().all(|s| matches!(s, solidcraft_engine::Sel::SketchCurve { .. })));
+            assert!(h.app.session.selection.iter().all(|s| matches!(s, gensolid_engine::Sel::SketchCurve { .. })));
         }
     }
 
@@ -16921,7 +16921,7 @@ mod tests {
     #[test]
     fn a_dragged_component_is_drawn_as_a_layer_built_once() {
         for wire in [false, true] {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5, "body_name": "Stays"})).unwrap();
             let first = s.execute("component.create", &json!({"name": "Part"})).unwrap()["occurrence"].as_u64().unwrap();
             s.execute("solid.box", &json!({"length": 2, "width": 3, "height": 4, "body_name": "Block", "operation": "new"})).unwrap();
@@ -17016,7 +17016,7 @@ mod tests {
     /// again) and take them once more at the next step.
     #[test]
     fn a_drag_back_where_it_began_keeps_its_layer() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5, "body_name": "Stays"})).unwrap();
         let first = s.execute("component.create", &json!({"name": "Part"})).unwrap()["occurrence"].as_u64().unwrap();
         s.execute("solid.box", &json!({"length": 2, "width": 3, "height": 4, "body_name": "Block", "operation": "new"})).unwrap();
@@ -17065,16 +17065,16 @@ mod tests {
         h.frames(2);
         assert!(matches!(h.app.viewport.hover, Some(Hit::Face { .. })), "the pointer is on a face");
         let faces = highlight_geometry_key(&h.app);
-        crate::selection_mode::set(&mut h.app, solidcraft_engine::PickMode::Bodies);
+        crate::selection_mode::set(&mut h.app, gensolid_engine::PickMode::Bodies);
         h.frames(2);
         assert_ne!(highlight_geometry_key(&h.app), faces);
     }
 
     #[test]
     fn raised_bodies_cast_ground_shadows_at_the_origin() -> Result<(), Box<dyn std::error::Error>> {
-        use solidcraft_viewport::UpAxis;
+        use gensolid_viewport::UpAxis;
         for (up, translate, coordinate) in [(UpAxis::Z, [0, 0, 13], 2), (UpAxis::Y, [0, 13, 0], 1)] {
-            let mut session = solidcraft_engine_app::session();
+            let mut session = gensolid_engine_app::session();
             session.execute("solid.box", &json!({"length": 12, "width": 12, "height": 30, "body_name": "Raised"}))?;
             session.execute("solid.move", &json!({"bodies": ["Raised"], "translate": translate}))?;
             let mut app = SolveApp::new(session, crate::Services::default());
@@ -17092,10 +17092,10 @@ mod tests {
 
     #[test]
     fn ground_shadow_keeps_legacy_placement_and_stays_below_low_bodies() -> Result<(), Box<dyn std::error::Error>> {
-        use solidcraft_viewport::UpAxis;
+        use gensolid_viewport::UpAxis;
         for (up, coordinate) in [(UpAxis::Z, 2), (UpAxis::Y, 1)] {
             for (height, follows_model, expected) in [(13, true, 13.0), (-7, false, -7.0), (-7, true, -7.0), (0, false, 0.0)] {
-                let mut session = solidcraft_engine_app::session();
+                let mut session = gensolid_engine_app::session();
                 session.execute("solid.box", &json!({"length": 12, "width": 12, "height": 30, "body_name": "Box"}))?;
                 let mut translate = [0; 3];
                 translate[coordinate] = height;
@@ -17135,7 +17135,7 @@ mod tests {
 
     #[test]
     fn tangent_guides_and_handle_points_follow_spline_selection() {
-        let mut sketch = solidcraft_engine::sketch::Sketch::new();
+        let mut sketch = gensolid_engine::sketch::Sketch::new();
         let points =
             [Vec2::new(0., 0.), Vec2::new(8., 6.), Vec2::new(17., 2.)].into_iter().map(|point| sketch.add_point(point, None).unwrap()).collect();
         let spline = sketch
@@ -17197,7 +17197,7 @@ mod tests {
 
     #[test]
     fn ground_shadow_does_not_enter_see_through_geometry() -> Result<(), Box<dyn std::error::Error>> {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         session.execute("solid.box", &json!({"length": 30, "width": 30, "height": 10}))?;
         let app = SolveApp::new(session, crate::Services::default());
         let mut scene = GpuScene::default();
@@ -17216,7 +17216,7 @@ mod tests {
     /// middle (#10442); bodies that meet keep sharing one.
     #[test]
     fn ground_shadow_leaves_the_gap_between_bodies_apart() -> Result<(), Box<dyn std::error::Error>> {
-        use solidcraft_engine::geom::Aabb3;
+        use gensolid_engine::geom::Aabb3;
         let block = |x0: f64| Aabb3 { min: Vec3::new(x0, -30.0, 0.0), max: Vec3::new(x0 + 40.0, 30.0, 20.0) };
         let (left, right) = (block(-60.0), block(20.0));
         let groups = shadow_groups(vec![left, right]);
@@ -17235,7 +17235,7 @@ mod tests {
         let crowd: Vec<_> = (0..100).map(|i| block(f64::from(i) * 100.0)).collect();
         assert_eq!(shadow_groups(crowd).len(), 1);
 
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         for x in [-60, 20] {
             session.execute("solid.box", &json!({"length": 40, "width": 60, "height": 20, "corner": [x, -30, 0], "operation": "new"}))?;
         }
@@ -17251,7 +17251,7 @@ mod tests {
     /// cast through a hierarchy of the bodies' boxes, kept with them, not against each box.
     #[test]
     fn among_many_bodies_the_one_around_the_origin_hides_its_point() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for k in 0..40 {
             let at = [40 + 15 * (k % 8), -60 + 15 * (k / 8), 0];
             s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "corner": at, "operation": "new"})).unwrap();
@@ -17265,7 +17265,7 @@ mod tests {
         let around = st.bodies.last().unwrap().name.clone();
         let proj = projection(&app, rect);
         assert!(origin_hidden_by_body(&app, &proj, None), "the box around the origin hides the point");
-        let every = body_bounds(&app, &st).iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |a, (_, b)| a.union(b));
+        let every = body_bounds(&app, &st).iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |a, (_, b)| a.union(b));
         assert_eq!(model_bounds(&app), every.union(&sketch_bounds(&app, &st)), "the extent is every body's box");
         app.session.execute("browser.visibility", &json!({"items": [around], "visible": false})).unwrap();
         assert!(!origin_hidden_by_body(&app, &projection(&app, rect), None), "hidden, the box no longer hides the point");
@@ -17281,20 +17281,20 @@ mod tests {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             ((seed >> 11) as f64 / (1u64 << 53) as f64) * 200.0 - 100.0
         };
-        let mut boxes: Vec<(String, solidcraft_engine::geom::Aabb3)> = (0..500)
+        let mut boxes: Vec<(String, gensolid_engine::geom::Aabb3)> = (0..500)
             .map(|i| {
                 let lo = Vec3::new(rnd(), rnd(), rnd());
                 let size = Vec3::new(rnd().abs() * 0.1, rnd().abs() * 0.1, rnd().abs() * 0.1);
-                (format!("B{i}"), solidcraft_engine::geom::Aabb3 { min: lo, max: lo + size })
+                (format!("B{i}"), gensolid_engine::geom::Aabb3 { min: lo, max: lo + size })
             })
             .collect();
-        boxes.push(("Empty".into(), solidcraft_engine::geom::Aabb3::EMPTY));
-        boxes.push(("Odd".into(), solidcraft_engine::geom::Aabb3 { min: Vec3::new(f64::NAN, 0.0, 0.0), max: Vec3::new(1.0, 1.0, 1.0) }));
+        boxes.push(("Empty".into(), gensolid_engine::geom::Aabb3::EMPTY));
+        boxes.push(("Odd".into(), gensolid_engine::geom::Aabb3 { min: Vec3::new(f64::NAN, 0.0, 0.0), max: Vec3::new(1.0, 1.0, 1.0) }));
         let tree = BodyTree::new(&boxes);
         for _ in 0..200 {
             let o = Vec3::new(rnd(), rnd(), rnd());
             let d = Vec3::new(rnd(), rnd(), rnd()).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
-            let meets = |b: &solidcraft_engine::geom::Aabb3| ray_box(o, d, b, b.diagonal() * 1e-6 + 1e-9).is_some();
+            let meets = |b: &gensolid_engine::geom::Aabb3| ray_box(o, d, b, b.diagonal() * 1e-6 + 1e-9).is_some();
             let near = tree.candidates(&boxes, meets);
             assert!(near.windows(2).all(|w| w[0] < w[1]), "ascending, each once");
             for (i, (_, b)) in boxes.iter().enumerate() {
@@ -17316,19 +17316,19 @@ mod tests {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             ((seed >> 11) as f64 / (1u64 << 53) as f64) * 200.0 - 100.0
         };
-        let mut boxes: Vec<(String, solidcraft_engine::geom::Aabb3)> = (0..300)
+        let mut boxes: Vec<(String, gensolid_engine::geom::Aabb3)> = (0..300)
             .map(|i| {
                 let lo = Vec3::new(rnd(), rnd(), rnd());
                 let size = Vec3::new(rnd().abs() * 0.15 + 0.5, rnd().abs() * 0.15 + 0.5, rnd().abs() * 0.15 + 0.5);
-                (format!("B{i}"), solidcraft_engine::geom::Aabb3 { min: lo, max: lo + size })
+                (format!("B{i}"), gensolid_engine::geom::Aabb3 { min: lo, max: lo + size })
             })
             .collect();
-        boxes.push(("Empty".into(), solidcraft_engine::geom::Aabb3::EMPTY));
-        boxes.push(("Odd".into(), solidcraft_engine::geom::Aabb3 { min: Vec3::new(f64::NAN, 0.0, 0.0), max: Vec3::new(1.0, 1.0, 1.0) }));
+        boxes.push(("Empty".into(), gensolid_engine::geom::Aabb3::EMPTY));
+        boxes.push(("Odd".into(), gensolid_engine::geom::Aabb3 { min: Vec3::new(f64::NAN, 0.0, 0.0), max: Vec3::new(1.0, 1.0, 1.0) }));
         let tree = BodyTree::new(&boxes);
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(800., 600.));
         for perspective in [true, false] {
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.ui.perspective = perspective;
             if perspective {
                 app.preferences.perspective_fov = 45_f64.to_radians();
@@ -17364,7 +17364,7 @@ mod tests {
     /// bodies, bodies behind the camera eye, and both perspective and orthographic views.
     #[test]
     fn pick_hits_with_body_tree_matches_linear_scan() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         // A 3x3x3 grid of boxes plus overlapping duplicates (tie-breaking) and boxes near/behind
         // the camera eye.
         let mut centers = Vec::new();
@@ -17456,7 +17456,7 @@ mod tests {
     /// dialog waits for a plane.
     #[test]
     fn origin_point_hides_behind_bodies_like_the_axes_and_planes() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius": 20, "height": 40})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
@@ -17480,7 +17480,7 @@ mod tests {
         assert!(!origin_hidden_by_body(&app, &proj, None), "wireframe hides nothing");
         app.ui.visual_style = 0;
         // A body away from the origin leaves the point drawn.
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 20, "center": [200.0, 200.0, 200.0]})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
@@ -17495,7 +17495,7 @@ mod tests {
             ("sketch.spline3d", json!([[10, 20, 30], [20, 25, 40], [30, 20, 30]]), false),
             ("sketch.spline3d", json!([[10, 20, 30], [20, 20, 30], [30, 20, 30]]), false),
         ] {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             s.execute("sketch.create", &json!({"plane":"XZ", "offset":7})).unwrap();
             s.execute("sketch.options", &json!({"sketch_3d":true})).unwrap();
             let id = s.execute(command, &json!({"points":points})).unwrap()["curves"][0].as_str().unwrap().to_string();
@@ -17517,7 +17517,7 @@ mod tests {
 
     #[test]
     fn plane_at_angle_uses_3d_wire_endpoints_in_model_space() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane":"XZ", "offset":7})).unwrap();
         s.execute("sketch.options", &json!({"sketch_3d":true})).unwrap();
         let id = s.execute("sketch.line3d", &json!({"points":[[10,20,30],[30,20,30]]})).unwrap()["curves"][0].as_str().unwrap().to_string();
@@ -17537,7 +17537,7 @@ mod tests {
         for (command, params) in crate::dialogs::apply_commands(&app, &dialog).unwrap() {
             app.run(&command, params).unwrap();
         }
-        let planes = solidcraft_engine::view::construction_planes(&app.session);
+        let planes = gensolid_engine::view::construction_planes(&app.session);
         let plane = &planes.last().unwrap().2;
         assert!(plane.normal().dist(-Vec3::Y) < 1e-9);
         assert!(plane.origin.dist(Vec3::new(0., 50., 10.)) < 1e-9, "{plane:?}");
@@ -17545,7 +17545,7 @@ mod tests {
 
     #[test]
     fn point_pick_tie_at_origin_prefers_the_drawn_point_after_deleting_coincident() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         let drawn = s.execute("sketch.point", &json!({"point": [0, 0], "id": "drawn"})).unwrap();
         let constraint = drawn["constraints"][0].as_str().unwrap();
@@ -17585,13 +17585,13 @@ mod tests {
     /// against the sides and four against the top face. The tool lit the face under the pointer,
     /// though its click takes only edges, and the face's outline covered the colours of its
     /// edges. Rendered offscreen with bodies built on the CPU and evaluated on the GPU (skipped
-    /// without a GPU adapter); with `SOLIDCRAFT_CONTINUITY_TOP_SHOT` set, the pictures are
+    /// without a GPU adapter); with `GENSOLID_CONTINUITY_TOP_SHOT` set, the pictures are
     /// written there (`-cpu.png`, `-gpu.png`).
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn continuity_colours_stay_on_the_edges_of_the_face_under_the_pointer() {
-        use solidcraft_engine::kernel::SeamVerdict;
-        let mut s = solidcraft_engine_app::session();
+        use gensolid_engine::kernel::SeamVerdict;
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 60, "width": 40, "height": 20, "body_name": "B"})).unwrap();
         s.execute("solid.fillet", &json!({"edges": [[30, 0, 20], [30, 40, 20], [0, 20, 20], [60, 20, 20]], "radius": 6})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
@@ -17639,14 +17639,14 @@ mod tests {
                 proj.cam.back().to_f32(),
                 eye,
                 SIZE,
-                tess.then_some(solidcraft_viewport_gpu::SHADER),
+                tess.then_some(gensolid_viewport_gpu::SHADER),
                 [0.0; 8],
                 crate::gpu::analysis_colors(&t.analysis),
             ) else {
                 eprintln!("skipping: no GPU adapter");
                 return;
             };
-            if let Ok(path) = std::env::var("SOLIDCRAFT_CONTINUITY_TOP_SHOT")
+            if let Ok(path) = std::env::var("GENSOLID_CONTINUITY_TOP_SHOT")
                 && let Some(png) = image::RgbaImage::from_raw(SIZE, SIZE, img.clone())
             {
                 png.save(path.replace(".png", if tess { "-gpu.png" } else { "-cpu.png" })).unwrap();
@@ -17687,7 +17687,7 @@ mod tests {
     /// nothing in the smooth or gap colours.
     #[test]
     fn continuity_seams_take_their_colours_from_the_theme() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 20})).unwrap();
         s.execute("solid.fillet", &json!({"edges": [[20, 20, 10]], "radius": 4})).unwrap();
         s.execute("inspect.continuity", &json!({})).unwrap();
@@ -17739,7 +17739,7 @@ mod tests {
         let segments: usize = h
             .app
             .session
-            .isocurve_lines(solidcraft_engine::doc::display_quality::current())
+            .isocurve_lines(gensolid_engine::doc::display_quality::current())
             .iter()
             .flat_map(|l| l.iter())
             .map(|l| l.points.len() - 1)
@@ -17802,10 +17802,10 @@ mod tests {
         h.app.run("solid.cylinder", json!({"radius": 12, "height": 50, "base": [6, -20, 0], "operation": "join"})).unwrap();
         h.settle();
         h.app.run("inspect.isocurve", json!({"faces": [[-18, -20, 15], [24, -20, 15]]})).unwrap();
-        let faces = h.app.session.isocurve_lines(solidcraft_engine::doc::display_quality::current());
+        let faces = h.app.session.isocurve_lines(gensolid_engine::doc::display_quality::current());
         assert_eq!(faces.len(), 2, "{:?}", h.app.status);
         // Each piece's lines up the face (x held) and across it (z held), by where they are held.
-        let held = |lines: &[solidcraft_engine::kernel::IsoLine], k: usize| {
+        let held = |lines: &[gensolid_engine::kernel::IsoLine], k: usize| {
             let mut at: Vec<f64> = lines
                 .iter()
                 .filter_map(|l| {
@@ -17829,7 +17829,7 @@ mod tests {
     }
 
     fn pole_revolve_app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"name": "Profile", "plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}})).unwrap();
         s.execute("sketch.arc.center_point", &json!({"center": [1, 1], "start": [0, 1], "end": [1, 0]})).unwrap();
         s.execute("sketch.line", &json!({"points": [[1, 0], [2, 0], [2, 4], [0, 4], [0, 1]]})).unwrap();
@@ -17854,7 +17854,7 @@ mod tests {
         let st = app.session.world_state().unwrap();
         let rounded = st.body("Rounded").unwrap().clone();
         let bx = st.body("Box").unwrap().clone();
-        let q = solidcraft_engine::doc::display_quality::current();
+        let q = gensolid_engine::doc::display_quality::current();
         let box_plan = bx.gpu_plan_at(q).unwrap();
         assert!(rounded.gpu_plan_at(q).unwrap().faces().iter().any(|f| !f.poles.is_empty()), "the round reaches a higher-order pole");
         for refined in [false, true] {
@@ -17912,11 +17912,11 @@ mod tests {
                     proj.cam.back().to_f32(),
                     eye,
                     SIZE,
-                    tess.then_some(solidcraft_viewport_gpu::SHADER),
+                    tess.then_some(gensolid_viewport_gpu::SHADER),
                     [0.0; 8],
                     crate::gpu::analysis_colors(&Tokens::get().analysis),
                 )?;
-                if let Some(dir) = std::env::var_os("SOLIDCRAFT_POLE_EVIDENCE") {
+                if let Some(dir) = std::env::var_os("GENSOLID_POLE_EVIDENCE") {
                     let image = image::RgbaImage::from_raw(SIZE, SIZE, pixels.clone()).unwrap();
                     image.save(std::path::PathBuf::from(dir).join(format!("style-{style}-tess-{tess}.png"))).unwrap();
                 }
@@ -17945,8 +17945,8 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn bodies_evaluated_on_the_gpu_look_like_bodies_built_on_the_cpu() {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
         const SIZE: u32 = 256;
@@ -17958,7 +17958,7 @@ mod tests {
             let proj = projection(&app, rect);
             let e = proj.cam.eye().to_f32();
             let eye = [e[0], e[1], e[2], if proj.cam.fov > 0.0 { 1.0 } else { 0.0 }];
-            let (planned, shader) = (scene.planned.len(), tess.then_some(solidcraft_viewport_gpu::SHADER));
+            let (planned, shader) = (scene.planned.len(), tess.then_some(gensolid_viewport_gpu::SHADER));
             (
                 planned,
                 scene.tris.len(),
@@ -18008,8 +18008,8 @@ mod tests {
             return;
         };
         assert!(!tess, "the rejected shader built a pipeline");
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
         app.viewport.gpu =
@@ -18044,8 +18044,8 @@ mod tests {
     /// count once it has held still for `SS_SETTLE`, and the full count whenever AO is off.
     #[test]
     fn ambient_occlusion_takes_fewer_samples_while_the_view_moves() {
-        use solidcraft_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        use gensolid_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         let ctx = egui::Context::default();
         let size = [800.0, 600.0];
         let view = |x: f32| {
@@ -18083,8 +18083,8 @@ mod tests {
     /// still frame even without ambient occlusion, as long as the style draws edges.
     #[test]
     fn edges_are_drawn_coarser_while_the_view_moves_and_screenshots_wait_for_the_fine_ones() {
-        use solidcraft_viewport_gpu::view::{EDGE_PX, EDGE_PX_MOVING};
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        use gensolid_viewport_gpu::view::{EDGE_PX, EDGE_PX_MOVING};
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.preferences.ambient_occlusion = false;
         let ctx = egui::Context::default();
         let size = [800.0, 600.0];
@@ -18121,8 +18121,8 @@ mod tests {
 
     #[test]
     fn neighbouring_views_settle_their_ambient_occlusion_independently() {
-        use solidcraft_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        use gensolid_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.preferences.ambient_occlusion = true;
         let ctx = egui::Context::default();
         let sample = |app: &mut SolveApp, time: f64, x: f32| {
@@ -18158,8 +18158,8 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn supersampling_draws_the_same_model_with_smooth_edges() {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
         app.viewport.gpu =
@@ -18215,8 +18215,8 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn ambient_occlusion_draws_no_copies_of_a_part() {
-        use solidcraft_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
-        let mut s = solidcraft_engine_app::session();
+        use gensolid_viewport_gpu::view::{AO_SAMPLES, AO_SAMPLES_MOVING};
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 300, "width": 300, "height": 4, "corner": [-150, -150, -4], "body_name": "plate"})).unwrap();
         s.execute("solid.box", &json!({"length": 30, "width": 160, "height": 16, "corner": [0, -80, 0], "operation": "new", "body_name": "block"}))
             .unwrap();
@@ -18224,7 +18224,7 @@ mod tests {
         s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 16, "corner": [-110, 60, 0], "operation": "new", "body_name": "marker"}))
             .unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
-        let (yaw, pitch) = solidcraft_viewport::StandardView::Top.angles();
+        let (yaw, pitch) = gensolid_viewport::StandardView::Top.angles();
         app.cam = Camera { target: Vec3::new(-30.0, 0.0, 0.0), yaw, pitch, roll: 0.0, distance: 200.0, fov: 0.0, ..Default::default() };
         app.ui.perspective = false;
         app.ui.show_grid = false;
@@ -18319,7 +18319,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn faded_and_see_through_bodies_are_drawn_from_their_plans_with_oit() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let part = s.execute("component.create", &json!({"name": "Part"})).unwrap()["component"].as_u64().unwrap();
         s.execute("solid.box", &json!({"length": 30, "width": 30, "height": 30, "corner": [0, 0, 0], "operation": "new", "body_name": "Glass"}))
             .unwrap();
@@ -18368,7 +18368,7 @@ mod tests {
                 proj.cam.back().to_f32(),
                 eye,
                 SIZE,
-                tess.then_some(solidcraft_viewport_gpu::SHADER),
+                tess.then_some(gensolid_viewport_gpu::SHADER),
                 [0.0; 8],
                 crate::gpu::analysis_colors(&Tokens::get().analysis),
             )
@@ -18387,7 +18387,7 @@ mod tests {
     /// lit in the model's slot for that face, its own colour and finish, not in the body's paint.
     #[test]
     fn a_hovered_face_keeps_its_own_appearance() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 20, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.run(
@@ -18402,7 +18402,7 @@ mod tests {
         app.viewport.hover = Some(Hit::Face { body: "Block".into(), index: face, point: Vec3::ZERO });
         let highlight = build_highlight(&app);
         let slot = app.viewport.palette.lock().unwrap().slots("Block").expect("the block has slots").face(face);
-        let at = solidcraft_viewport_gpu::view::TRI_COLOR_AT;
+        let at = gensolid_viewport_gpu::view::TRI_COLOR_AT;
         let colours: Vec<u32> =
             highlight.hover_faces.chunks(crate::gpu::TRI_SIZE).map(|v| u32::from_le_bytes(v[at..at + 4].try_into().unwrap())).collect();
         assert!(!colours.is_empty() && colours.iter().all(|c| *c == slot.0), "the face is lit in its own slot: {colours:?}");
@@ -18415,7 +18415,7 @@ mod tests {
     /// faces take their kinds' colours at once and not at the next model or theme change.
     #[test]
     fn surface_types_rebuild_the_scene() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius": 5, "height": 12, "body_name": "Rod"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         let off = scene_key_base(&app);
@@ -18430,7 +18430,7 @@ mod tests {
     /// colouring by component, the component's colour, not the face's own look.
     #[test]
     fn a_hovered_see_through_face_follows_component_colouring() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 20, "width": 20, "height": 20, "corner": [0, 0, 0], "body_name": "Block"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.run("appearance.assign", json!({"bodies": ["Block"], "color": "#0e9aa0", "opacity": 0.4})).unwrap();
@@ -18439,12 +18439,12 @@ mod tests {
         build_scene(&app);
         let b = app_body(&app, "Block");
         let face = app.session.doc.face_colors(&b).into_iter().next().expect("the top face has its own look").0;
-        let [r, g, bl] = solidcraft_engine::view::component_color(&app.session, b.component).expect("colouring by component");
+        let [r, g, bl] = gensolid_engine::view::component_color(&app.session, b.component).expect("colouring by component");
         app.viewport.hover = Some(Hit::Face { body: "Block".into(), index: face, point: Vec3::ZERO });
         let highlight = build_highlight(&app).merged();
         let k = Tokens::get().hover_face_lift;
         let expected = [r.saturating_add(k), g.saturating_add(k), bl.saturating_add(k), 255];
-        let at = solidcraft_viewport_gpu::view::TRI_COLOR_AT;
+        let at = gensolid_viewport_gpu::view::TRI_COLOR_AT;
         let colours: Vec<_> = highlight
             .tris
             .chunks(crate::gpu::TRI_SIZE)
@@ -18461,7 +18461,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_hovered_face_lights_whole_over_a_body_drawn_from_its_plan() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 40, "height": 40, "corner": [0, 0, 0], "operation": "new"})).unwrap();
         s.execute("solid.box", &json!({"length": 16, "width": 16, "height": 20, "corner": [12, 12, 20], "operation": "cut"})).unwrap();
         s.execute("solid.cylinder", &json!({"base": [33, 33, 40], "diameter": 10, "height": 10, "operation": "join"})).unwrap();
@@ -18480,7 +18480,7 @@ mod tests {
             let proj = projection(&app, rect);
             let e = proj.cam.eye().to_f32();
             let eye = [e[0], e[1], e[2], if proj.cam.fov > 0.0 { 1.0 } else { 0.0 }];
-            let shader = tess.then_some(solidcraft_viewport_gpu::SHADER);
+            let shader = tess.then_some(gensolid_viewport_gpu::SHADER);
             crate::gpu::render_offscreen(
                 scene,
                 Some(highlight),
@@ -18543,7 +18543,7 @@ mod tests {
     /// of their own under the temporary folder, and says where.
     #[cfg(not(target_arch = "wasm32"))]
     fn keep_failed_pictures(name: &str, pictures: &[(&str, &Vec<u8>)], size: u32) -> String {
-        let dir = std::env::temp_dir().join(format!("solidcraft-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-{name}-{}", std::process::id()));
         let saved = std::fs::create_dir_all(&dir).is_ok()
             && pictures.iter().all(|(file, rgba)| {
                 image::RgbaImage::from_raw(size, size, rgba.to_vec()).is_some_and(|img| img.save(dir.join(format!("{file}.png"))).is_ok())
@@ -18558,7 +18558,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_highlight_scenes_own_block_is_drawn() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20, "corner": [0, 0, 0], "operation": "new"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
@@ -18608,7 +18608,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn an_origin_plane_on_a_face_is_tinted_evenly() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 10, "corner": [0, 0, 0]})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.cam = Camera {
@@ -18805,8 +18805,8 @@ mod tests {
     /// mode's axis colours, so the two can't drift apart.
     #[test]
     fn pictures_are_drawn_in_the_windows_theme() {
-        use solidcraft_engine::view::Palette;
-        use solidcraft_theme::ColorVision;
+        use gensolid_engine::view::Palette;
+        use gensolid_theme::ColorVision;
         assert_eq!(scene_palette(false, ColorVision::Off), Palette::DEFAULT, "the light theme is the engine's colours");
         let rgb = |c: Color32| Rgb(c.r(), c.g(), c.b());
         let (p, t) = (scene_palette(true, ColorVision::Off), Tokens::dark());
@@ -18846,7 +18846,7 @@ mod tests {
         }
         let mut h = crate::scenario::Harness::new();
         h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 20})).unwrap();
-        h.app.cam = solidcraft_engine::view::home_camera(&h.app.session).unwrap();
+        h.app.cam = gensolid_engine::view::home_camera(&h.app.session).unwrap();
         for dark in [false, true, false] {
             h.app.ui.dark = dark;
             let img = crate::control::view_rgba(&h.app, 160, 120).unwrap();
@@ -18942,7 +18942,7 @@ mod tests {
         }
         let mut h = crate::scenario::Harness::new();
         h.app.run("solid.box", json!({"length":40,"width":30,"height":20})).unwrap();
-        let cam = solidcraft_engine::view::home_camera(&h.app.session).unwrap();
+        let cam = gensolid_engine::view::home_camera(&h.app.session).unwrap();
         let whole = pixels(&mut h, cam);
         let before = h.app.session.doc.clone();
         let undo = h.app.session.undo.len();
@@ -19092,7 +19092,7 @@ mod tests {
         let id = h.app.session.doc.find_feature("Outline").unwrap().id;
         h.app.session.selection = vec![Sel::Feature { id }];
         h.frames(2);
-        let ((), work) = solidcraft_engine::kernel::profile::capture(|| {
+        let ((), work) = gensolid_engine::kernel::profile::capture(|| {
             for _ in 0..3 {
                 build_highlight(&h.app);
             }
@@ -19126,7 +19126,7 @@ mod tests {
         let faces_of = |name: &str| state.body(name).unwrap().body.face_count();
         assert_eq!((faces_lit(block), faces_lit(pin), faces_lit(stays)), (faces_of(block), faces_of(pin), 0), "{lit:?}");
         assert_eq!(lit.len(), faces_of(block) + faces_of(pin), "only faces, each once: {lit:?}");
-        let ((), work) = solidcraft_engine::kernel::profile::capture(|| {
+        let ((), work) = gensolid_engine::kernel::profile::capture(|| {
             for _ in 0..3 {
                 build_highlight(&h.app);
             }
@@ -19148,14 +19148,14 @@ mod tests {
     /// axis passes through the body's bounds.
     #[test]
     fn rigid_moves_all_points_classifies_translations_and_rotations() {
-        let bounds = solidcraft_engine::geom::Aabb3 { min: Vec3::new(10.0, 10.0, 0.0), max: Vec3::new(20.0, 20.0, 10.0) };
+        let bounds = gensolid_engine::geom::Aabb3 { min: Vec3::new(10.0, 10.0, 0.0), max: Vec3::new(20.0, 20.0, 10.0) };
         let tol = 0.01;
         let rigid = |translate: Vec3, origin: Vec3, axis: Vec3, angle: f64| MoveRigid {
             translate,
             origin,
             axis,
             angle,
-            matrix: solidcraft_engine::doc::rigid(translate, origin, axis, angle),
+            matrix: gensolid_engine::doc::rigid(translate, origin, axis, angle),
             bodies: &[],
         };
         assert_eq!(rigid_moves_all_points(&rigid(Vec3::ZERO, Vec3::ZERO, Vec3::Z, 0.0), &bounds, tol), Some(false));
@@ -19188,7 +19188,7 @@ mod tests {
         for b in &h.app.session.model.state().bodies {
             let _ = b.mesh();
         }
-        let (lit, work) = solidcraft_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
+        let (lit, work) = gensolid_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
         assert_eq!(work.tessellate_ms, 0.0, "first hover of Move must not run Body::faces tessellation: {work:?}");
         let state = h.app.session.model.state();
         let faces_of = |name: &str| state.body(name).unwrap().body.face_count();
@@ -19206,14 +19206,14 @@ mod tests {
         for b in &h.app.session.model.state().bodies {
             let _ = b.mesh();
         }
-        let (rot_lit, rot_work) = solidcraft_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
+        let (rot_lit, rot_work) = gensolid_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
         assert_eq!(rot_work.tessellate_ms, 0.0, "first hover after Move rotation edit must not tessellate: {rot_work:?}");
         assert_eq!(rot_lit.len(), faces_of(pin));
         assert!(rot_lit.iter().all(|x| matches!(x, Sel::Face { body, .. } if body == pin)));
 
         // After an edit to a zero move, cold first hover returns empty with zero tessellation.
         h.app.run("timeline.redefine", json!({"feature":id,"command":"solid.move","params":{"bodies":[block, pin],"translate":[0,0,0]}})).unwrap();
-        let (zero_lit, zero_work) = solidcraft_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
+        let (zero_lit, zero_work) = gensolid_engine::kernel::profile::capture(|| feature_geometry(&h.app, id));
         assert_eq!(zero_work.tessellate_ms, 0.0, "zero Move must not tessellate: {zero_work:?}");
         assert!(zero_lit.is_empty());
     }
@@ -19237,7 +19237,7 @@ mod tests {
             doc.components.clear();
             doc.features.clear();
             for c in 1..=60u64 {
-                doc.components.push(solidcraft_engine::doc::Component {
+                doc.components.push(gensolid_engine::doc::Component {
                     id: c,
                     name: format!("SubAsm{c}"),
                     parent: if c <= 10 { 0 } else { ((c - 1) % 10) + 1 },
@@ -19264,7 +19264,7 @@ mod tests {
             marker: 3_324,
             from_view: [None, None],
             floating: true,
-            accent: crate::workspace::tab_accent(&solidcraft_theme::Tokens::get(), &h.app.ui.tab),
+            accent: crate::workspace::tab_accent(&gensolid_theme::Tokens::get(), &h.app.ui.tab),
         };
         let iters = 200usize;
         let t0 = std::time::Instant::now();
@@ -19311,7 +19311,7 @@ mod tests {
             let _ = b.mesh();
         }
         let t_fast = std::time::Instant::now();
-        let (lit, fast_work) = solidcraft_engine::kernel::profile::capture(|| feature_geometry(&mv.app, move_id));
+        let (lit, fast_work) = gensolid_engine::kernel::profile::capture(|| feature_geometry(&mv.app, move_id));
         let fast_ms = t_fast.elapsed().as_secs_f64() * 1000.0;
         assert_eq!(fast_work.tessellate_ms, 0.0, "Move first hover must not run Body::faces");
         assert_eq!(lit.len(), body_count * 3);
@@ -19365,7 +19365,7 @@ mod tests {
     #[test]
     fn history_marker_shows_only_its_sketch_without_changing_visibility() -> Result<(), Box<dyn std::error::Error>> {
         for explicitly_hidden in [false, true] {
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.ui.show_grid = false;
             let mut sketches = Vec::new();
             for (name, x) in [("First", 0), ("Second", 30)] {
@@ -19396,7 +19396,7 @@ mod tests {
 
     #[test]
     fn timeline_modifier_highlight_follows_edits_and_rollback() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":20,"width":20,"height":20})).unwrap();
         let id = app.run("solid.fillet", json!({"edges":[[0,0,10]],"radius":2})).unwrap()["feature"].as_u64().unwrap();
         // A later chamfer changes the same body without consuming the fillet.
@@ -19417,7 +19417,7 @@ mod tests {
 
     #[test]
     fn timeline_modifier_highlight_follows_component_instances() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("component.create", json!({"name":"Part","grounded":false})).unwrap();
         app.run("solid.box", json!({"length":20,"width":20,"height":20})).unwrap();
         let id = app.run("solid.fillet", json!({"edges":[[0,0,10]],"radius":2})).unwrap()["feature"].as_u64().unwrap();
@@ -19438,7 +19438,7 @@ mod tests {
     /// A design with a part (`command` with `params`, see [`PARTS`]) placed three times (one
     /// placement turned), drawn on a device that builds bodies on the CPU.
     fn three_placed_parts((command, params): (&str, &str)) -> SolveApp {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -19460,12 +19460,12 @@ mod tests {
     #[test]
     fn a_parts_edges_are_simplified_once_for_every_copy_that_keeps_distances() {
         let part =
-            solidcraft_engine::doc::ModelBody::new("Part".into(), solidcraft_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
+            gensolid_engine::doc::ModelBody::new("Part".into(), gensolid_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
         let mesh = part.mesh();
         assert!(mesh.edges.iter().any(|e| e.len() > 8), "round edges to simplify");
         let simplified = SimplifiedEdges::default();
         let tol = 0.05;
-        let draw = |place: solidcraft_engine::doc::Mat| BodyDraw {
+        let draw = |place: gensolid_engine::doc::Mat| BodyDraw {
             name: "Copy".into(),
             id: 0,
             mesh: mesh.clone(),
@@ -19503,13 +19503,13 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         // Simplified where each copy stands, as before.
-        let expected = |m: &solidcraft_engine::doc::Mat| {
+        let expected = |m: &gensolid_engine::doc::Mat| {
             let mut out = Vec::new();
             for (ei, e) in mesh.edges.iter().enumerate() {
                 if !mesh.edge_visible(ei) || !mesh.shaded_edge_visible(ei) {
                     continue;
                 }
-                let moved: Vec<Vec3> = e.iter().map(|p| solidcraft_engine::doc::apply_point(m, *p)).collect();
+                let moved: Vec<Vec3> = e.iter().map(|p| gensolid_engine::doc::apply_point(m, *p)).collect();
                 let kept = if moved.len() > 2 { crate::edge_detail::simplify(&moved, tol) } else { moved };
                 for w in kept.windows(2) {
                     let (a, b) = (w[0].to_f32(), w[1].to_f32());
@@ -19518,8 +19518,8 @@ mod tests {
             }
             out
         };
-        let turned = solidcraft_engine::doc::rigid(Vec3::new(40.0, -5.0, 3.0), Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 0.6);
-        let moved = solidcraft_engine::doc::rigid(Vec3::new(-70.0, 12.0, 0.0), Vec3::ZERO, Vec3::Z, 2.1);
+        let turned = gensolid_engine::doc::rigid(Vec3::new(40.0, -5.0, 3.0), Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 0.6);
+        let moved = gensolid_engine::doc::rigid(Vec3::new(-70.0, 12.0, 0.0), Vec3::ZERO, Vec3::Z, 2.1);
         for m in [turned, moved] {
             let (got, want) = (lines(&draw(m)), expected(&m));
             assert_eq!(got.len(), want.len());
@@ -19554,7 +19554,7 @@ mod tests {
     fn a_class_only_edit_of_a_cached_block_keeps_a_see_through_body_in_the_section_count() {
         use crate::gpu::TriClass;
         let part =
-            solidcraft_engine::doc::ModelBody::new("Part".into(), solidcraft_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
+            gensolid_engine::doc::ModelBody::new("Part".into(), gensolid_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
         let mesh = part.mesh();
         let faces = mesh.tri_face.iter().copied().max().map_or(0, |f| f as usize + 1);
         let draw = |class: TriClass| BodyDraw {
@@ -19602,7 +19602,7 @@ mod tests {
     /// placement keeps four slots of its own and its own motion, so a joint drag moves one copy.
     #[test]
     fn placements_of_a_part_are_instances_of_its_triangles_and_share_its_colours() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -19634,7 +19634,7 @@ mod tests {
             .iter()
             .flat_map(|m| m.instances.as_chunks::<{ crate::gpu::INSTANCE_SIZE }>().0.iter())
             .filter_map(|p| {
-                p.get(solidcraft_viewport_gpu::view::INSTANCE_MOTION_AT..solidcraft_viewport_gpu::view::INSTANCE_MOTION_AT + 4)?
+                p.get(gensolid_viewport_gpu::view::INSTANCE_MOTION_AT..gensolid_viewport_gpu::view::INSTANCE_MOTION_AT + 4)?
                     .try_into()
                     .ok()
                     .map(u32::from_le_bytes)
@@ -19652,7 +19652,7 @@ mod tests {
     /// colours).
     #[test]
     fn placements_of_a_part_with_a_face_in_its_own_colour_are_instances_of_each_look() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -19691,7 +19691,7 @@ mod tests {
                 .as_chunks::<{ crate::gpu::INSTANCE_SIZE }>()
                 .0
                 .iter()
-                .filter_map(|p| p.get(solidcraft_viewport_gpu::view::INSTANCE_MOTION_AT..)?.get(..4)?.try_into().ok().map(u32::from_le_bytes))
+                .filter_map(|p| p.get(gensolid_viewport_gpu::view::INSTANCE_MOTION_AT..)?.get(..4)?.try_into().ok().map(u32::from_le_bytes))
                 .collect()
         };
         let (a, b) = (motions(&again.instanced[0]), motions(&again.instanced[1]));
@@ -19704,7 +19704,7 @@ mod tests {
     /// copy is still drawn in the part's looks.
     #[test]
     fn copies_of_a_part_that_look_the_same_share_their_faces() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -19796,7 +19796,7 @@ mod tests {
     fn imported_mesh_edges_draw_in_each_style_without_brep_picks() {
         let h = crate::scenario::Harness::new();
         let path = h.dir.join("box.3mf");
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":20,"width":20,"height":10})).unwrap();
         app.run("file.save_mesh", json!({"path":path})).unwrap();
         app.run("file.new", json!({})).unwrap();
@@ -19868,7 +19868,7 @@ mod tests {
     fn mesh_outline_hover_cache_follows_measure_and_preserves_modeling_picks() {
         let h = crate::scenario::Harness::new();
         let path = h.dir.join("box.stl");
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":20,"width":30,"height":10})).unwrap();
         app.run("file.save_mesh", json!({"path":path})).unwrap();
         app.run("file.new", json!({})).unwrap();
@@ -19895,17 +19895,17 @@ mod tests {
         assert!(crate::open_meshing::session_world(&app.session).bodies[0].mesh().display_only_edges);
     }
 
-    /// Manual GPU benchmark: 25 placements of the mesh `SOLIDCRAFT_BENCH_MESH` (an STL, OBJ or
-    /// 3MF) drawn offscreen at 3600 × 2190 px (divided by `SOLIDCRAFT_BENCH_DIV`) with 4× MSAA
+    /// Manual GPU benchmark: 25 placements of the mesh `GENSOLID_BENCH_MESH` (an STL, OBJ or
+    /// 3MF) drawn offscreen at 3600 × 2190 px (divided by `GENSOLID_BENCH_DIV`) with 4× MSAA
     /// while the camera turns, each frame waited for: the placements' own triangles (`merged`, as
     /// before instancing) and as instances. Prints the median frame time of each.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
-    #[ignore = "manual: SOLIDCRAFT_BENCH_MESH=part.stl cargo test --release -p solidcraft-ui-egui --lib -- --ignored instanced_scene_gpu_benchmark --nocapture"]
+    #[ignore = "manual: GENSOLID_BENCH_MESH=part.stl cargo test --release -p gensolid-ui-egui --lib -- --ignored instanced_scene_gpu_benchmark --nocapture"]
     fn instanced_scene_gpu_benchmark() {
         use egui_wgpu::wgpu;
-        let Some(path) = std::env::var_os("SOLIDCRAFT_BENCH_MESH") else { return };
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let Some(path) = std::env::var_os("GENSOLID_BENCH_MESH") else { return };
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         let component = app.run("file.insert_mesh", json!({"path": path.to_string_lossy()})).unwrap()["component"].clone();
@@ -19915,17 +19915,17 @@ mod tests {
         for k in 1..25 {
             app.run("occurrence.copy", json!({"component":component,"translate":[f64::from(k % 5) * step, f64::from(k / 5) * step, 0.0]})).unwrap();
         }
-        // `SOLIDCRAFT_BENCH_OPACITY=0.5`: every placement see-through.
-        if let Some(opacity) = std::env::var("SOLIDCRAFT_BENCH_OPACITY").ok().and_then(|v| v.parse::<f64>().ok()) {
+        // `GENSOLID_BENCH_OPACITY=0.5`: every placement see-through.
+        if let Some(opacity) = std::env::var("GENSOLID_BENCH_OPACITY").ok().and_then(|v| v.parse::<f64>().ok()) {
             app.run("appearance.assign", json!({"components": [component.to_string()], "color": "#b4b8bc", "opacity": opacity})).unwrap();
         }
         let Some((_, device, queue)) = crate::gpu::offscreen_device() else {
             eprintln!("skipping: no GPU adapter");
             return;
         };
-        let scale: u32 = std::env::var("SOLIDCRAFT_BENCH_DIV").ok().and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
+        let scale: u32 = std::env::var("GENSOLID_BENCH_DIV").ok().and_then(|v| v.parse().ok()).unwrap_or(1).max(1);
         let (w, h, samples) = (3600u32 / scale, 2190u32 / scale, 4u32);
-        let depth = solidcraft_viewport_gpu::depth_format(&device, true);
+        let depth = gensolid_viewport_gpu::depth_format(&device, true);
         let format = wgpu::TextureFormat::Rgba8Unorm;
         app.viewport.gpu = Some(GpuTarget { format, depth: Some(depth), samples, tess: false, oit: false, edges: false });
         app.fit_view();
@@ -19954,8 +19954,8 @@ mod tests {
         let st = crate::open_meshing::session_world(&app.session);
         let seen = st.bodies.iter().filter(|b| proj.to_screen(b.mesh_bounds().center()).is_some_and(|p| rect.contains(p))).count();
         eprintln!("{w} x {h} px: {seen} of {} placements in view", st.bodies.len());
-        // `SOLIDCRAFT_BENCH_CLOSE=1`: close up on the middle placement, most of the others out of view.
-        if std::env::var("SOLIDCRAFT_BENCH_CLOSE").is_ok_and(|v| v == "1") {
+        // `GENSOLID_BENCH_CLOSE=1`: close up on the middle placement, most of the others out of view.
+        if std::env::var("GENSOLID_BENCH_CLOSE").is_ok_and(|v| v == "1") {
             let middle = st.bodies.iter().map(|b| b.mesh_bounds()).nth(12).unwrap_or_default();
             app.cam.target = middle.center();
             app.cam.distance = middle.diagonal() * 1.5;
@@ -19975,9 +19975,9 @@ mod tests {
             t.elapsed().as_secs_f64(),
             lod.instanced.iter().map(|m| m.levels.iter().map(|(t, e)| (t.indices.len() / 3, *e)).collect::<Vec<_>>()).collect::<Vec<_>>()
         );
-        // `SOLIDCRAFT_BENCH_PNG=dir`: the view drawn from each placement's own triangles, in full
-        // as instances, and from the levels (`SOLIDCRAFT_BENCH_PNG_ONLY=1`: then stop).
-        if let Some(dir) = std::env::var_os("SOLIDCRAFT_BENCH_PNG") {
+        // `GENSOLID_BENCH_PNG=dir`: the view drawn from each placement's own triangles, in full
+        // as instances, and from the levels (`GENSOLID_BENCH_PNG_ONLY=1`: then stop).
+        if let Some(dir) = std::env::var_os("GENSOLID_BENCH_PNG") {
             const SIDE: u32 = 1024;
             let rect = Rect::from_min_size(Pos2::ZERO, vec2(SIDE as f32, SIDE as f32));
             let proj = projection(&app, rect);
@@ -19994,13 +19994,13 @@ mod tests {
                     None,
                     [0.0; 8],
                     crate::gpu::analysis_colors(&Tokens::get().analysis),
-                ) && let Some(png) = solidcraft_viewport::png(SIDE as usize, SIDE as usize, rgba)
+                ) && let Some(png) = gensolid_viewport::png(SIDE as usize, SIDE as usize, rgba)
                 {
                     let _ = std::fs::write(std::path::Path::new(&dir).join(format!("{name}.png")), png);
                 }
             }
         }
-        if std::env::var_os("SOLIDCRAFT_BENCH_PNG_ONLY").is_some() {
+        if std::env::var_os("GENSOLID_BENCH_PNG_ONLY").is_some() {
             return;
         }
         for (label, scene) in [("own triangles", scene.clone().merged()), ("instanced", scene), ("instanced, levels of detail", lod)] {
@@ -20033,8 +20033,8 @@ mod tests {
                     turned_depth: Some(proj.vp.turned_depth_f32()),
                     back: proj.cam.back().to_f32(),
                     size_px: [w as f32, h as f32],
-                    clip: [[0.0; 4]; solidcraft_viewport_gpu::view::MAX_SECTION_PLANES],
-                    clip_hatch: [0; solidcraft_viewport_gpu::view::MAX_SECTION_PLANES],
+                    clip: [[0.0; 4]; gensolid_viewport_gpu::view::MAX_SECTION_PLANES],
+                    clip_hatch: [0; gensolid_viewport_gpu::view::MAX_SECTION_PLANES],
                     cap: [0.0; 4],
                     images: Vec::new(),
                     clouds: Vec::new(),
@@ -20044,9 +20044,9 @@ mod tests {
                     outline: true,
                     eye: [e[0], e[1], e[2], if proj.cam.fov > 0.0 { 1.0 } else { 0.0 }],
                     ao_radius: 0.0,
-                    ao_samples: solidcraft_viewport_gpu::view::AO_SAMPLES,
+                    ao_samples: gensolid_viewport_gpu::view::AO_SAMPLES,
                     occlusion: false,
-                    edge_px: solidcraft_viewport_gpu::view::EDGE_PX,
+                    edge_px: gensolid_viewport_gpu::view::EDGE_PX,
                     sky: [0.0; 4],
                     ssaa: 1.0,
                     hover_tint: [0.0; 3],
@@ -20075,8 +20075,8 @@ mod tests {
                             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                                 view: &depth_view,
                                 depth_ops: Some(wgpu::Operations {
-                                    load: wgpu::LoadOp::Clear(solidcraft_viewport_gpu::view::far_depth(
-                                        solidcraft_viewport_gpu::view::reversed_depth(Some(depth)),
+                                    load: wgpu::LoadOp::Clear(gensolid_viewport_gpu::view::far_depth(
+                                        gensolid_viewport_gpu::view::reversed_depth(Some(depth)),
                                     )),
                                     store: wgpu::StoreOp::Discard,
                                 }),
@@ -20109,7 +20109,7 @@ mod tests {
 
     #[test]
     fn small_reference_meshes_reuse_display_triangles_when_their_occurrence_moves() {
-        use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
+        use gensolid_engine::doc::{Document, FeatureKind, MeshData};
         let mut doc = Document::default();
         let component = doc.add_component(Some("Part"), 0).unwrap();
         let occurrence = doc.occurrences.iter_mut().find(|o| o.component == component).unwrap();
@@ -20125,7 +20125,7 @@ mod tests {
         }];
         let id = doc.add_feature(FeatureKind::MeshImport { file: "small.stl".into(), meshes }, Some("Mesh")).unwrap();
         doc.feature_mut(id).unwrap().component = component;
-        let mut app = SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::new(doc), crate::Services::default());
         app.ui.ground_shadow = false;
         app.ui.visual_style = 1;
         app.viewport.gpu =
@@ -20171,7 +20171,7 @@ mod tests {
     /// not straight above, one side of a crease faces away and the crease is a silhouette. A flat
     /// grid has none: its boundary already has authored display edges.
     fn folded_reference_grids(n: u32, grids: &[(&str, Option<Vec3>)], folded: bool) -> SolveApp {
-        use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
+        use gensolid_engine::doc::{Document, FeatureKind, MeshData};
         let mut doc = Document::default();
         let height = |x: u32, y: u32| {
             if folded { 10.0 * ((f64::from(x) - f64::from(n) / 2.0).abs() + (f64::from(y) - f64::from(n) / 2.0).abs()) } else { 0.0 }
@@ -20197,7 +20197,7 @@ mod tests {
             })
             .collect();
         doc.add_feature(FeatureKind::MeshImport { file: "grid.obj".into(), meshes }, Some("Grid")).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::new(doc), crate::Services::default());
         app.ui.ground_shadow = false;
         app.ui.visual_style = 1;
         app.viewport.gpu =
@@ -20393,7 +20393,7 @@ mod tests {
     /// opened or inserted) are the ones its first scene draws: that frame welds nothing.
     #[test]
     fn a_large_meshs_shared_vertices_are_made_ahead_of_its_first_scene() {
-        use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
+        use gensolid_engine::doc::{Document, FeatureKind, MeshData};
         // A flat grid of 160 × 160 squares: 51 200 triangles, each corner its own vertex.
         let n = 160u32;
         let corners: Vec<[u32; 2]> =
@@ -20408,7 +20408,7 @@ mod tests {
             fan_diagonals: Default::default(),
         }];
         doc.add_feature(FeatureKind::MeshImport { file: "grid.stl".into(), meshes }, Some("Grid")).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::new(doc), crate::Services::default());
         app.viewport.gpu =
             Some(GpuTarget { format: egui_wgpu::wgpu::TextureFormat::Rgba8Unorm, depth: None, samples: 1, tess: false, oit: false, edges: false });
         let world = crate::open_meshing::session_world(&app.session);
@@ -20489,7 +20489,7 @@ mod tests {
     #[test]
     fn a_parts_shared_edges_go_as_fine_as_a_part_seen_large() {
         let part =
-            solidcraft_engine::doc::ModelBody::new("Part".into(), solidcraft_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
+            gensolid_engine::doc::ModelBody::new("Part".into(), gensolid_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
         let mut mesh = (*part.mesh()).clone();
         let size = (mesh.bounds().max - mesh.bounds().min).len();
         // A straight edge meshed as twenty segments wandering a hundred-thousandth of the part's
@@ -20512,7 +20512,7 @@ mod tests {
     #[test]
     fn edges_smaller_than_a_levels_tolerance_are_left_out_of_it() {
         let part =
-            solidcraft_engine::doc::ModelBody::new("Part".into(), solidcraft_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
+            gensolid_engine::doc::ModelBody::new("Part".into(), gensolid_engine::kernel::cylinder(Vec3::ZERO, Vec3::Z, 10.0, 20.0).unwrap(), 1);
         let mut mesh = (*part.mesh()).clone();
         let size = (mesh.bounds().max - mesh.bounds().min).len();
         let shown = |i: usize| mesh.edge_visible(i) && mesh.shaded_edge_visible(i);
@@ -20539,7 +20539,7 @@ mod tests {
     /// A design with one imported mesh of about 100 000 triangles (a sphere of radius 50, each
     /// corner its own point, as an STL is read), drawn on a device that builds bodies on the CPU.
     fn large_scan() -> SolveApp {
-        use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
+        use gensolid_engine::doc::{Document, FeatureKind, MeshData};
         let n = 160u32;
         let at = |i: u32, j: u32| {
             let (t, p) = (std::f64::consts::PI * f64::from(i) / f64::from(n), std::f64::consts::TAU * f64::from(j) / f64::from(2 * n));
@@ -20563,7 +20563,7 @@ mod tests {
             fan_diagonals: Default::default(),
         }];
         doc.add_feature(FeatureKind::MeshImport { file: "scan.stl".into(), meshes }, Some("Scan")).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::new(doc), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -20643,7 +20643,7 @@ mod tests {
     /// appearance's opacity, and leaves its colour; 100% draws it as before. 0% draws nothing.
     #[test]
     fn display_opacity_fades_faces_and_edges_and_100_is_as_before() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.run("solid.box", json!({"length": 20, "width": 20, "height": 20, "body_name": "Block"})).unwrap();
         app.run("solid.box", json!({"length": 5, "width": 5, "height": 5, "corner": [50, 0, 0], "body_name": "Other"})).unwrap();
@@ -20803,7 +20803,7 @@ mod tests {
         assert!(glass.glass.is_empty(), "no triangle sorted one by one");
         assert!(!glass.clone().merged().glass.is_empty());
         // One placement active (as right after the part is made): the others faded.
-        let mut context = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut context = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         context.viewport.gpu = app.viewport.gpu;
         context.ui.ground_shadow = false;
         context.set_origin_shown(false);
@@ -20853,7 +20853,7 @@ mod tests {
     /// (a box) and smooth (a cylinder) meshes, in their own colours.
     #[test]
     fn many_placements_of_several_parts_draw_indirectly_as_their_own_triangles() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.ground_shadow = false;
         app.set_origin_shown(false);
         app.viewport.gpu =
@@ -20910,7 +20910,7 @@ mod tests {
             eprintln!("skipping: no GPU adapter");
             return;
         };
-        let edges = solidcraft_viewport_gpu::view::Renderer::new(&device, app.viewport.gpu.unwrap(), None).target().edges;
+        let edges = gensolid_viewport_gpu::view::Renderer::new(&device, app.viewport.gpu.unwrap(), None).target().edges;
         app.viewport.gpu = app.viewport.gpu.map(|g| GpuTarget { edges, ..g });
         if !edges {
             eprintln!("skipping: the device draws no instanced edges");
@@ -20969,7 +20969,7 @@ mod tests {
                 let local = mesh.bounds();
                 (
                     b.name.clone(),
-                    solidcraft_engine::doc::apply_point(
+                    gensolid_engine::doc::apply_point(
                         &m,
                         Vec3::new((local.min.x + local.max.x) / 2.0, (local.min.y + local.max.y) / 2.0, local.max.z),
                     ),
@@ -20988,7 +20988,7 @@ mod tests {
             assert!(point.dist(*top) < 0.05, "{point:?} vs {top:?}");
         }
         assert!(
-            st.bodies.iter().all(|b| b.cached_mesh().is_none() || b.mesh_in_place().1 == solidcraft_engine::doc::IDENTITY),
+            st.bodies.iter().all(|b| b.cached_mesh().is_none() || b.mesh_in_place().1 == gensolid_engine::doc::IDENTITY),
             "a moved copy was made to pick"
         );
     }
@@ -21086,7 +21086,7 @@ mod tests {
     fn edge_between_two_faces_picks_along_its_whole_length() {
         for style in [0u8, 2] {
             let ctx = crate::fonts::test_context();
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.run("solid.box", json!({"length":200,"width":120,"height":160})).unwrap();
             app.set_origin_shown(false);
             app.ui.visual_style = style;
@@ -21137,7 +21137,7 @@ mod tests {
     }
 
     fn hover_app(gpu: bool) -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         s.execute("sketch.point", &json!({"point": [0, 0]})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
@@ -21522,7 +21522,7 @@ mod tests {
     #[test]
     fn touchpad_motion_does_not_move_the_camera_under_a_canvas_triad() {
         let ctx = crate::fonts::test_context();
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length":20,"width":20,"height":20})).unwrap();
         s.selection = vec![Sel::Body { name: "Body1".into() }];
         let mut app = SolveApp::new(s, crate::Services::default());
@@ -21719,7 +21719,7 @@ mod tests {
 
     fn device_face_app(gpu: bool) -> SolveApp {
         let mut app = hover_app(gpu);
-        app.session = solidcraft_engine_app::session();
+        app.session = gensolid_engine_app::session();
         app.session.execute("solid.box", &json!({"length":40,"width":40,"height":40,"corner":[-20,-20,-20]})).unwrap();
         app.set_origin_shown(false);
         app.cam.target = Vec3::ZERO;
@@ -21846,7 +21846,7 @@ mod tests {
         use crate::space_mouse::{DeviceMotion, Motion};
         for gpu in [false, true] {
             let ctx = crate::fonts::test_context();
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
             let mut app = SolveApp::new(s, crate::Services::default());
             app.set_origin_shown(false);
@@ -21905,7 +21905,7 @@ mod tests {
         app.viewport.spin = false;
         hover_frame(&mut app, &ctx, vec![]);
         assert!(app.viewport.hover.is_some());
-        app.cam_anim = Some(solidcraft_viewport::CameraAnim::new(app.cam, app.cam, 0.0));
+        app.cam_anim = Some(gensolid_viewport::CameraAnim::new(app.cam, app.cam, 0.0));
         for _ in 0..3 {
             hover_frame(&mut app, &ctx, vec![]);
             assert!(app.viewport.hover.is_none());
@@ -22214,7 +22214,7 @@ mod tests {
     /// exactly triangles the model draws, never another triangulation (#1064).
     #[test]
     fn a_refined_body_highlights_on_its_drawn_triangles() {
-        use solidcraft_engine::doc::display_quality::current;
+        use gensolid_engine::doc::display_quality::current;
         let tris_of = |bytes: &[u8]| -> Vec<[u32; 9]> {
             bytes
                 .chunks(3 * crate::gpu::TRI_SIZE)
@@ -22228,7 +22228,7 @@ mod tests {
                 })
                 .collect()
         };
-        let mesh_tris = |m: &solidcraft_engine::geom::Mesh| -> std::collections::HashSet<[u32; 9]> {
+        let mesh_tris = |m: &gensolid_engine::geom::Mesh| -> std::collections::HashSet<[u32; 9]> {
             let mut sc = GpuScene::default();
             for f in 0..m.tri_face.iter().map(|f| *f as usize + 1).max().unwrap_or(0) {
                 face_tris(&mut sc, m, f, [0; 4], true);
@@ -22249,7 +22249,7 @@ mod tests {
             let scene = build_scene(&app).merged();
             if tess {
                 assert!(
-                    std::sync::Arc::ptr_eq(&scene.planned[0].plan, &(plan as std::sync::Arc<dyn solidcraft_kernel::api::DisplayPlan>)),
+                    std::sync::Arc::ptr_eq(&scene.planned[0].plan, &(plan as std::sync::Arc<dyn gensolid_kernel::api::DisplayPlan>)),
                     "faces drawn from the refined plan"
                 );
             } else {
@@ -22276,7 +22276,7 @@ mod tests {
     /// without the step the edges are drawn as meshed again.
     #[test]
     fn a_body_small_on_screen_draws_its_edges_with_fewer_segments_from_its_own_points() {
-        use solidcraft_engine::doc::display_quality::current;
+        use gensolid_engine::doc::display_quality::current;
         let points = |lines: &[u8]| -> std::collections::HashSet<[u32; 3]> {
             lines
                 .chunks(crate::gpu::LINE_SIZE)
@@ -22305,7 +22305,7 @@ mod tests {
     /// the rebuilt one is the block a build makes.
     #[test]
     fn a_refinement_alone_patches_the_blocks_whose_edges_changed() {
-        use solidcraft_engine::doc::display_quality::current;
+        use gensolid_engine::doc::display_quality::current;
         let mut app = row_of_cylinders(80);
         let key = scene_key(&app);
         publish_model_scene(&mut app, key);
@@ -22357,17 +22357,17 @@ mod tests {
     }
 
     /// Measurement (manual): a whole model scene's build against patching it, on the design in
-    /// `SOLIDCRAFT_SCALE_DESIGN`: what a camera move costs the window thread either way. On
+    /// `GENSOLID_SCALE_DESIGN`: what a camera move costs the window thread either way. On
     /// grid100 (56,100 bodies, ~3,600 blocks) it printed a cold build of 2,784 ms, a warm one of
     /// 136 ms (the one a camera move did before the patch), 1.1 ms for a patch of one body in one
     /// block and 658 ms when all 56,099 bodies' steps changed at once. Run with
-    /// `SOLIDCRAFT_SCALE_DESIGN=... cargo nextest run -p solidcraft-ui-egui --cargo-profile ci
+    /// `GENSOLID_SCALE_DESIGN=... cargo nextest run -p gensolid-ui-egui --cargo-profile ci
     /// --profile ci scene_rebuild_cost --run-ignored ignored-only --no-capture`.
     #[test]
     #[ignore = "manual timing on a design file"]
     fn scene_rebuild_cost() {
-        use solidcraft_engine::doc::display_quality::current;
-        let Some(path) = std::env::var_os("SOLIDCRAFT_SCALE_DESIGN") else { return };
+        use gensolid_engine::doc::display_quality::current;
+        let Some(path) = std::env::var_os("GENSOLID_SCALE_DESIGN") else { return };
         let mut h = crate::scenario::Harness::new();
         h.app.run("doc.open", json!({"path": path.to_string_lossy()})).unwrap();
         let st = h.app.session.world_state().unwrap();
@@ -22420,7 +22420,7 @@ mod tests {
 
     /// `n` separate cylinders in a row: each its own mesh, and blocks cut every 64 bodies.
     fn row_of_cylinders(n: usize) -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for i in 0..n {
             s.execute("solid.cylinder", &json!({"radius": 5, "height": 10, "base": [30.0 * i as f64, 0.0, 0.0], "operation": "new"})).unwrap();
         }
@@ -22432,7 +22432,7 @@ mod tests {
     }
 
     fn cylinder_app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius": 10, "height": 20})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
@@ -22443,7 +22443,7 @@ mod tests {
     /// circle sweep one full-turn wall with its seam edge, and each rim is one closed edge, as
     /// SMLib's own cylinder has (a rim or wall in pieces now comes only from an import).
     fn arcs_cylinder_app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         s.execute("sketch.arc.three_point", &json!({"start": [10, 0], "end": [-10, 0], "through": [0, 10]})).unwrap();
         s.execute("sketch.arc.three_point", &json!({"start": [-10, 0], "end": [10, 0], "through": [0, -10]})).unwrap();
@@ -22601,7 +22601,7 @@ mod tests {
         app.session.selection = vec![Sel::Profile { sketch, index: 0 }];
         assert!(!build_highlight(&app).merged().trans.is_empty(), "a shown sketch's picked profile is filled");
         crate::browser::set_sketch_visible(&mut app, sketch, false);
-        assert!(!solidcraft_engine::view::sketch_shown(&app.session, sketch));
+        assert!(!gensolid_engine::view::sketch_shown(&app.session, sketch));
         assert!(build_highlight(&app).merged().trans.is_empty(), "a hidden sketch leaves no filled profile behind");
     }
 
@@ -22759,7 +22759,7 @@ mod tests {
     /// the CPU or drawn from the body's plan; a solid does.
     #[test]
     fn a_surface_bodys_triangles_are_left_out_of_the_section_count() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for (c, p) in [
             ("sketch.create", json!({"plane": "XY", "name": "L"})),
             ("sketch.line", json!({"points": [[-30, -5], [-12, -5]], "ids": ["w"]})),
@@ -22794,7 +22794,7 @@ mod tests {
         app.viewport.gpu =
             Some(GpuTarget { format: egui_wgpu::wgpu::TextureFormat::Rgba8Unorm, depth: None, samples: 1, tess: true, oit: false, edges: false });
         let body = crate::open_meshing::session_world(&app.session).bodies[0].clone();
-        let plan = body.gpu_plan_at(solidcraft_engine::doc::display_quality::current()).expect("the test body is drawn from a plan");
+        let plan = body.gpu_plan_at(gensolid_engine::doc::display_quality::current()).expect("the test body is drawn from a plan");
         app.viewport.hover_bodies = vec![body.name.clone()];
         let hovered = build_highlight(&app);
         assert_eq!(hovered.hover_planned.len(), 1, "the whole hovered body is lit from its plan");
@@ -22821,7 +22821,7 @@ mod tests {
         assert!(built.blocks.iter().all(|b| b.bytes.vertices.is_empty()), "no copy of the body's triangles");
         // Two occurrences of one component are drawn as placements of its shared triangles: the
         // highlight draws those placements again, in its colour.
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius": 10, "height": 20, "body_name": "Sleeve"})).unwrap();
         let made = s.execute("component.from_bodies", &json!({"bodies": ["Sleeve"]})).unwrap();
         let part = made["components"][0]["component"].as_u64().unwrap();
@@ -22887,7 +22887,7 @@ mod tests {
         app.viewport.gpu =
             Some(GpuTarget { format: egui_wgpu::wgpu::TextureFormat::Rgba8Unorm, depth: None, samples: 1, tess: true, oit: false, edges: false });
         let body = crate::open_meshing::session_world(&app.session).bodies[0].clone();
-        let plan = body.gpu_plan_at(solidcraft_engine::doc::display_quality::current()).expect("the test body has a plan");
+        let plan = body.gpu_plan_at(gensolid_engine::doc::display_quality::current()).expect("the test body has a plan");
         build_scene(&app);
         for selected in [false, true] {
             app.viewport.hover_bodies = if selected { Vec::new() } else { vec![body.name.clone()] };
@@ -22934,7 +22934,7 @@ mod tests {
                 proj.cam.back().to_f32(),
                 eye,
                 SIZE,
-                tess.then_some(solidcraft_viewport_gpu::SHADER),
+                tess.then_some(gensolid_viewport_gpu::SHADER),
                 [0.0; 8],
                 crate::gpu::analysis_colors(&Tokens::get().analysis),
             );
@@ -22963,7 +22963,7 @@ mod tests {
     #[test]
     fn faded_and_see_through_bodies_light_as_their_copies_did() {
         const SIZE: u32 = 128;
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"})).unwrap();
         s.execute("solid.cylinder", &json!({"base": [45, 10, 0], "diameter": 12, "height": 25, "body_name": "Post"})).unwrap();
         s.execute("component.from_bodies", &json!({"bodies": ["Post"]})).unwrap();
@@ -23031,7 +23031,7 @@ mod tests {
     /// without edges has no lines to draw again: the highlight copies the edges then.
     #[test]
     fn whole_body_hover_edges_reuse_the_models_own_lines() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"})).unwrap();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "corner": [40, 0, 0], "body_name": "Cube"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
@@ -23089,7 +23089,7 @@ mod tests {
     /// others, and only those are copied.
     #[test]
     fn whole_body_hover_still_lights_smooth_edges_the_view_hides() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let sketch = s.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].as_u64().unwrap();
         // A circle r10 as eight G2 cubic splines: the wall's eight seams are smooth edges.
         let step = std::f64::consts::TAU / 8.;
@@ -23127,7 +23127,7 @@ mod tests {
     #[test]
     fn whole_body_hover_edges_look_as_their_copies_did() {
         const SIZE: u32 = 192;
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
@@ -23182,7 +23182,7 @@ mod tests {
     /// single hovered edge still shows dimmed where the model hides it.
     #[test]
     fn hovered_body_shows_none_of_its_hidden_edges() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
@@ -23212,7 +23212,7 @@ mod tests {
     /// the view draws no edges.
     #[test]
     fn selected_body_hidden_edges_follow_their_preference() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 30, "width": 20, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
@@ -23235,7 +23235,7 @@ mod tests {
         app.preferences.show_selected_hidden_edges = false;
     }
 
-    fn app_body(app: &SolveApp, name: &str) -> solidcraft_engine::doc::ModelBody {
+    fn app_body(app: &SolveApp, name: &str) -> gensolid_engine::doc::ModelBody {
         app.session.world_state().unwrap().body(name).cloned().unwrap()
     }
 
@@ -23269,7 +23269,7 @@ mod tests {
 
     #[test]
     fn smooth_wall_display_preserves_wireframe_and_edge_selection() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let sketch = s.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].as_u64().unwrap();
         // A circle r10 drawn as eight cubic sketch splines, each the same eighth-arc turned by 45
         // degrees, so every two neighbours meet with one tangent and one curvature (G2).
@@ -23316,22 +23316,22 @@ mod tests {
         let mut without_display_mask = (*mesh).clone();
         without_display_mask.smooth_edges.clear();
         assert_eq!(mesh.surface_patch(mesh.edge_faces[smooth][0] as usize), without_display_mask.surface_patch(mesh.edge_faces[smooth][0] as usize));
-        let cam = solidcraft_engine::view::home_camera(&app.session).unwrap();
-        let cpu = solidcraft_engine::view::scene(&app.session, &cam).unwrap();
-        let actual_edges = cpu.lines.iter().filter(|line| line.color == solidcraft_engine::view::colors::EDGE).count();
+        let cam = gensolid_engine::view::home_camera(&app.session).unwrap();
+        let cpu = gensolid_engine::view::scene(&app.session, &cam).unwrap();
+        let actual_edges = cpu.lines.iter().filter(|line| line.color == gensolid_engine::view::colors::EDGE).count();
         assert_eq!(actual_edges, mesh.edges.iter().enumerate().filter(|(i, _)| mesh.shaded_edge_visible(*i)).count());
-        if let Ok(directory) = solidcraft_engine::geom::env::var("SMOOTH_SCREENSHOTS").ok_or(()) {
+        if let Ok(directory) = gensolid_engine::geom::env::var("SMOOTH_SCREENSHOTS").ok_or(()) {
             std::fs::create_dir_all(&directory).unwrap();
             for (name, old_edges, wireframe) in [("after", false, false), ("before", true, false), ("wireframe", true, true)] {
-                let mut scene = solidcraft_engine::view::scene(&app.session, &cam).unwrap();
-                scene.lines.retain(|line| line.color == solidcraft_engine::view::colors::EDGE);
+                let mut scene = gensolid_engine::view::scene(&app.session, &cam).unwrap();
+                scene.lines.retain(|line| line.color == gensolid_engine::view::colors::EDGE);
                 if old_edges {
                     scene.lines.clear();
                     for (i, edge) in mesh.edges.iter().enumerate() {
                         if mesh.edge_pickable(i) {
-                            scene.lines.push(solidcraft_viewport::SceneLine {
+                            scene.lines.push(gensolid_viewport::SceneLine {
                                 points: edge.clone(),
-                                color: solidcraft_engine::view::colors::EDGE,
+                                color: gensolid_engine::view::colors::EDGE,
                                 alpha: 1.0,
                                 width: 1.2,
                                 on_top: false,
@@ -23344,7 +23344,7 @@ mod tests {
                     scene.meshes.clear();
                 }
                 assert!(crate::gpu::test_picture_renderer(), "SMOOTH_SCREENSHOTS needs a GPU");
-                let png = solidcraft_engine::capture::png(&scene, &cam, 1200, 800).unwrap();
+                let png = gensolid_engine::capture::png(&scene, &cam, 1200, 800).unwrap();
                 std::fs::write(std::path::Path::new(&directory).join(format!("smooth-walls-{name}.png")), png.bytes).unwrap();
             }
         }
@@ -23352,7 +23352,7 @@ mod tests {
 
     #[test]
     fn certified_small_crease_overrides_old_seam_fit_for_picking_and_patches() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let sketch = s.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].as_u64().unwrap();
         let step = std::f64::consts::TAU / 8.;
         let k = 4. / 3. * (step / 4.).det_tan() * 10.;
@@ -23410,7 +23410,7 @@ mod tests {
     /// boundary, with the thread's edges just below it, takes that boundary.
     #[test]
     fn a_g2_rounds_boundaries_above_a_thread_are_drawn_and_picked() {
-        let mut s = solidcraft_engine::Session::default();
+        let mut s = gensolid_engine::Session::default();
         s.execute("solid.cylinder", &json!({"diameter": 20, "height": 12, "base": [0, 0, 0], "body_name": "Fitting"})).unwrap();
         s.execute("solid.cylinder", &json!({"diameter": 14, "height": 14, "base": [0, 0, -1], "operation": "cut", "targets": ["Fitting"]})).unwrap();
         s.execute("solid.thread", &json!({"face": [10, 0, 6], "designation": "M20", "length": 8, "from": [10, 0, 0], "modeled": true})).unwrap();
@@ -23700,16 +23700,16 @@ mod tests {
     /// default, and with a command running only the face lights up, as before.
     #[test]
     fn hovering_a_face_outlines_the_feature_that_made_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius": 10, "height": 20})).unwrap();
         s.execute("solid.fillet", &json!({"edges": [[10, 0, 20]], "radius": 2})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
         let st = app.session.world_state().unwrap();
         let b = &st.bodies[0];
-        let names = solidcraft_engine::doc::naming::face_names(b);
+        let names = gensolid_engine::doc::naming::face_names(b);
         let fillet = app.session.doc.features.last().map(|f| f.id).unwrap();
-        let made_by = |i: usize| solidcraft_engine::doc::persistent_name::made_by(&names[i]);
+        let made_by = |i: usize| gensolid_engine::doc::persistent_name::made_by(&names[i]);
         let blend = (0..names.len()).find(|&i| made_by(i) == Some(fillet)).expect("a face the fillet made");
         let other = (0..names.len()).find(|&i| made_by(i).is_some_and(|f| f != fillet)).expect("a face the cylinder made");
         let t = Tokens::get();
@@ -23749,8 +23749,8 @@ mod tests {
     /// three pieces joined at seams; face 3 meets it at a crease.
     #[test]
     fn fillet_lights_the_edges_of_the_whole_surface_patch() {
-        use solidcraft_engine::geom::MeshGeom;
-        let m = solidcraft_engine::geom::Mesh {
+        use gensolid_engine::geom::MeshGeom;
+        let m = gensolid_engine::geom::Mesh {
             edges: vec![vec![Vec3::ZERO, Vec3::Z]; 4],
             edge_faces: vec![vec![0, 1], vec![1, 2], vec![2, 3], vec![3]],
             seams: vec![true, true, false, false],
@@ -23815,7 +23815,7 @@ mod tests {
     /// x = ±5). The ball's seam ends on the top of the x = +5 wall's arc, so that arc is two edges
     /// and its mirror one.
     fn slotted_ball_app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"name": "Sketch1", "plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [0, 25]]})).unwrap();
         s.execute("sketch.arc.three_point", &json!({"start": [0, 0], "through": [12.5, 12.5], "end": [0, 25]})).unwrap();
@@ -23831,7 +23831,7 @@ mod tests {
     }
 
     /// The edges of `m` whose every point passes `on`, in index order.
-    fn mesh_edges_where(m: &solidcraft_engine::geom::Mesh, on: impl Fn(&[Vec3]) -> bool) -> Vec<usize> {
+    fn mesh_edges_where(m: &gensolid_engine::geom::Mesh, on: impl Fn(&[Vec3]) -> bool) -> Vec<usize> {
         m.edges.iter().enumerate().filter(|(_, p)| on(p)).map(|(i, _)| i).collect()
     }
 
@@ -24002,7 +24002,7 @@ mod tests {
     /// either drag direction, as a click on one does (#17075).
     #[test]
     fn a_box_in_a_curves_input_takes_the_sketch_lines_under_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"name": "Sketch1", "plane": "XY"})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [10, 0]]})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 5], [10, 5]]})).unwrap();
@@ -24030,7 +24030,7 @@ mod tests {
     /// through it at (6, 0.5). The ball's seam (on y = 0) crosses the hole off its middle, so each
     /// of the hole's rims is cut into pieces of different lengths, which are one edge to the user.
     fn drilled_ball_app() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"name": "Sketch1", "plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [0, 25]]})).unwrap();
         s.execute("sketch.arc.three_point", &json!({"start": [0, 0], "through": [12.5, 12.5], "end": [0, 25]})).unwrap();
@@ -24078,7 +24078,7 @@ mod tests {
     /// hover and click: nothing joins edges across a corner or an authored split.
     #[test]
     fn corners_and_authored_splits_stay_single_to_hover_and_click() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "body_name": "B"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.set_origin_shown(false);
@@ -24114,7 +24114,7 @@ mod tests {
         // A post with a slot cut across its top, its side split through its axis 30 degrees round
         // from x (clear of its own seam): each arc left of its top is cut in two at the split
         // line. Its pieces stay apart there, though the side's pieces are one surface.
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"name": "Sketch1", "plane": "XY"})).unwrap();
         s.execute("sketch.circle.center", &json!({"center": [0, 0], "radius": 10})).unwrap();
         s.execute("sketch.finish", &json!({})).unwrap();
@@ -24932,7 +24932,7 @@ mod tests {
         h.app.preferences.trackpad_twist_turns = true;
         h.app.preferences.orbit_around = crate::prefs::OrbitAround::Origin;
         // A view looking along neither axis: the roll must not depend on which way Z points.
-        h.app.cam = solidcraft_viewport::Camera { target: Vec3::new(30.0, -20.0, 5.0), yaw: 0.7, pitch: 0.4, ..h.app.cam };
+        h.app.cam = gensolid_viewport::Camera { target: Vec3::new(30.0, -20.0, 5.0), yaw: 0.7, pitch: 0.4, ..h.app.cam };
         let before = h.app.cam;
         let origin = before.frame_coords(Vec3::ZERO);
         // egui counts clockwise: -0.3 is a counter-clockwise twist, which turns the picture
@@ -25141,7 +25141,7 @@ mod tests {
     #[test]
     fn trackpad_gestures_over_dialogs_do_not_move_the_view() {
         let ctx = crate::fonts::test_context();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         assert!(app.preferences.trackpad_pan);
         crate::help::run(&mut app, &ctx, "shortcuts");
         let mut time = 0.0;
@@ -25209,7 +25209,7 @@ mod tests {
     fn shortcuts_window_wheel_does_not_zoom_the_viewport() {
         for smooth in [true, false] {
             let ctx = crate::fonts::test_context();
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.preferences.smooth_wheel_zoom = smooth;
             app.preferences.trackpad_pan = false;
             crate::help::run(&mut app, &ctx, "shortcuts");
@@ -25392,7 +25392,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 40, "width": 30, "height": 20}}));
         h.call("ui.view", json!({"view": "fit"}));
-        h.app.ui.pick_mode = solidcraft_engine::PickMode::Bodies;
+        h.app.ui.pick_mode = gensolid_engine::PickMode::Bodies;
         let p = h.app.viewport.rect.unwrap().center();
         h.call("ui.move", json!({"x": p.x, "y": p.y}));
         let wheel = |phase, unit, y| egui::Event::MouseWheel {
@@ -25424,7 +25424,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.call("engine.execute", json!({"command": "solid.box", "params": {"length": 40, "width": 30, "height": 20}}));
         h.call("ui.view", json!({"view": "fit"}));
-        h.app.ui.pick_mode = solidcraft_engine::PickMode::Bodies;
+        h.app.ui.pick_mode = gensolid_engine::PickMode::Bodies;
         let p = h.app.viewport.rect.unwrap().center();
         h.call("ui.move", json!({"x": p.x, "y": p.y}));
         assert!(h.app.viewport.hover.is_some(), "the test point must hover over the model");
@@ -25450,7 +25450,7 @@ mod tests {
 
     #[test]
     fn compass_stays_below_pop_out_caption_buttons() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         let view = Rect::from_min_size(Pos2::ZERO, vec2(380.0, 325.0));
         let original = axis_rect(&app, view);
         let captions = Rect::from_min_max(pos2(240.0, 0.0), pos2(380.0, 34.0));
@@ -25661,7 +25661,7 @@ mod tests {
 
     #[test]
     fn cosmetic_threads_use_depth_tested_lines_and_keep_selection_and_wireframe() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.cylinder", &json!({"radius":3,"height":10})).unwrap();
         // A pick in the middle of a face free at both ends names the end the thread starts from.
         s.execute("solid.thread", &json!({"face":[3,0,5],"designation":"M6","length":5,"from":[3,0,0]})).unwrap();
@@ -25696,7 +25696,7 @@ mod tests {
         app.session.visibility.hidden_bodies.push("Body1".into());
         assert_eq!(count(build_scene(&app)), 0);
         app.session.visibility.hidden_bodies.clear();
-        app.session.doc_mut().appearances.bodies.insert("Body1".into(), solidcraft_engine::doc::appearance::Look::custom([150, 150, 150], 0.5));
+        app.session.doc_mut().appearances.bodies.insert("Body1".into(), gensolid_engine::doc::appearance::Look::custom([150, 150, 150], 0.5));
         assert_eq!(count(build_scene(&app)), 0, "transparent bodies omit cosmetic strokes");
         app.session.doc_mut().appearances.bodies.clear();
         app.session.execute("component.create", &json!({"name":"Other active component"})).unwrap();
@@ -25706,7 +25706,7 @@ mod tests {
     #[test]
     fn cosmetic_threads_preference_controls_internal_and_external_markings_without_editing_the_design() {
         for internal in [false, true] {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             let face = if internal {
                 s.execute("solid.box", &json!({"length":20,"width":20,"height":10})).unwrap();
                 s.execute("solid.hole", &json!({"position":[10,10,10],"direction":[0,0,-1],"diameter":5})).unwrap();
@@ -25745,7 +25745,7 @@ mod tests {
 
     #[test]
     fn cosmetic_thread_scene_is_bounded_for_many_occurrences_and_cached_across_camera_moves() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let c = s.execute("component.create", &json!({"name":"Threaded pegs"})).unwrap();
         s.execute("solid.cylinder", &json!({"radius":3,"height":20})).unwrap();
         s.execute("solid.thread", &json!({"face":[3,0,10],"designation":"M6"})).unwrap();
@@ -25765,7 +25765,7 @@ mod tests {
             .filter(|line| line.get(28..32) == Some(0.85f32.to_le_bytes().as_slice()))
             .count();
         eprintln!("96 occurrence viewport scene: {strokes} cosmetic strokes, {:?}", started.elapsed());
-        assert!(strokes > 1000 && strokes <= solidcraft_engine::cosmetic_threads::MAX_SCENE_SEGMENTS);
+        assert!(strokes > 1000 && strokes <= gensolid_engine::cosmetic_threads::MAX_SCENE_SEGMENTS);
         let marked_occurrences: std::collections::HashSet<i32> = scene
             .lines
             .as_chunks::<{ crate::gpu::LINE_SIZE }>()
@@ -25784,12 +25784,12 @@ mod tests {
 
     #[test]
     fn section_outlines_follow_the_cut() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let st = s.model.state();
         let m = st.bodies[0].mesh();
         let (o, n) = (Vec3::new(0.0, 15.0, 0.0), Vec3::new(0.0, -1.0, 0.0));
-        let segs = solidcraft_engine::view::section_segments(&m, o, n);
+        let segs = gensolid_engine::view::section_segments(&m, o, n);
         assert!(segs.len() >= 4, "{segs:?}");
         // On the plane (a hair to the kept side) and around the 40 x 20 cut.
         let mut len = 0.0;
@@ -25799,14 +25799,14 @@ mod tests {
         }
         assert!((len - 120.0).abs() < 0.5, "outline length {len}");
         // A plane that misses the body cuts nothing.
-        assert!(solidcraft_engine::view::section_segments(&m, Vec3::new(0.0, 99.0, 0.0), n).is_empty());
+        assert!(gensolid_engine::view::section_segments(&m, Vec3::new(0.0, 99.0, 0.0), n).is_empty());
     }
 
     /// Tilting a section keeps each body's section index: one serves every normal, so a tilt
     /// drag does not rebuild it every frame (#10373).
     #[test]
     fn tilting_the_section_keeps_its_index() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let o = Vec3::new(0.0, 15.0, 0.0);
         s.section = vec![SectionPlane { id: 1, origin: o, normal: Vec3::new(0.0, -1.0, 0.0) }];
@@ -25826,7 +25826,7 @@ mod tests {
 
     #[test]
     fn selection_shows_where_the_model_hides_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         assert!(build_highlight(&app).merged().hidden.is_empty());
@@ -25882,7 +25882,7 @@ mod tests {
     #[test]
     fn axis_snap_selects_all_directions_in_both_up_frames() {
         assert_eq!(snap_directions().count(), 26);
-        for up in [solidcraft_viewport::UpAxis::Z, solidcraft_viewport::UpAxis::Y] {
+        for up in [gensolid_viewport::UpAxis::Z, gensolid_viewport::UpAxis::Y] {
             for d in snap_directions() {
                 let mut cam = Camera { up, ..Camera::default() };
                 cam = cam.looking_from(cam.from_frame(d + Vec3::new(0.05, 0.03, 0.02)));
@@ -25905,7 +25905,7 @@ mod tests {
             assert!(h.app.viewport.orbit_free.is_some());
             match reset {
                 0 => h.app.fit_view(),
-                1 => h.app.set_up_axis(solidcraft_viewport::UpAxis::Y),
+                1 => h.app.set_up_axis(gensolid_viewport::UpAxis::Y),
                 _ => crate::documents::new_design(&mut h.app),
             }
             assert!(h.app.viewport.orbit_free.is_none());
@@ -26238,7 +26238,7 @@ mod tests {
 
     #[test]
     fn construction_point_is_pickable_only_while_visible() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let point = s.execute("construct.point.vertex", &json!({"point":{"point":[20,15,10]},"name":"Point1"})).unwrap()["feature"].clone();
         let axis_id =
             s.execute("construct.axis.two_points", &json!({"a":{"point":[-20,0,10]},"b":{"point":[-20,0,30]},"name":"Axis1"})).unwrap()["feature"]
@@ -26269,7 +26269,7 @@ mod tests {
 
     #[test]
     fn construction_axes_span_the_model_and_points_show() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         s.execute("construct.axis.two_points", &json!({"a": {"vertex": [0, 0, 20]}, "b": {"vertex": [40, 30, 20]}})).unwrap();
         s.execute("construct.point.vertex", &json!({"point": {"vertex": [40, 0, 20]}})).unwrap();
@@ -26297,9 +26297,9 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn draft_analysis_on_the_gpu_draws_the_modes_colours_and_stripes() {
-        use solidcraft_theme::ColorVision;
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        use gensolid_theme::ColorVision;
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.fit_view();
         app.run("inspect.draft", json!({"pull": [-1, -1, 0]})).unwrap();
@@ -26309,7 +26309,7 @@ mod tests {
         let proj = projection(&app, Rect::from_min_size(Pos2::ZERO, vec2(SIZE as f32, SIZE as f32)));
         let e = proj.cam.eye().to_f32();
         let eye = [e[0], e[1], e[2], if proj.cam.fov > 0.0 { 1.0 } else { 0.0 }];
-        let render = |c: &solidcraft_color::AnalysisColors| {
+        let render = |c: &gensolid_color::AnalysisColors| {
             crate::gpu::render_offscreen(
                 build_scene(&app),
                 None,
@@ -26324,7 +26324,7 @@ mod tests {
         };
         let off = Tokens::themed(false, ColorVision::Off).analysis;
         let protan = Tokens::themed(false, ColorVision::Protan).analysis;
-        let flat = solidcraft_color::AnalysisColors { hatch: false, ..protan };
+        let flat = gensolid_color::AnalysisColors { hatch: false, ..protan };
         let (Some(a), Some(b), Some(c)) = (render(&off), render(&protan), render(&flat)) else {
             eprintln!("skipping: no GPU adapter");
             return;
@@ -26358,7 +26358,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_view_picture_draws_in_the_colour_vision_mode() {
-        use solidcraft_theme::ColorVision;
+        use gensolid_theme::ColorVision;
         if !crate::gpu::test_picture_renderer() {
             return;
         }
@@ -26367,8 +26367,8 @@ mod tests {
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         let made = h.app.run("sketch.line", json!({"points": [[-30, -20], [30, 20]]})).unwrap();
         h.app.run("sketch.constraint.fix", json!({"entity": made["created"]["curves"][0]})).unwrap();
-        let mut cam = solidcraft_engine::view::home_camera(&h.app.session).unwrap();
-        cam.set_view(solidcraft_viewport::StandardView::Top);
+        let mut cam = gensolid_engine::view::home_camera(&h.app.session).unwrap();
+        cam.set_view(gensolid_viewport::StandardView::Top);
         h.app.cam = cam;
         let count = |h: &crate::scenario::Harness, c: Color32| {
             let img = crate::control::view_rgba(&h.app, 320, 240).unwrap();
@@ -26386,7 +26386,7 @@ mod tests {
     /// changes, and nothing else (the light theme in Off is the engine's own colours).
     #[test]
     fn picture_palette_follows_the_colour_vision_mode() {
-        use solidcraft_theme::ColorVision;
+        use gensolid_theme::ColorVision;
         let rgb = |c: Color32| Rgb(c.r(), c.g(), c.b());
         let off = scene_palette(false, ColorVision::Off);
         let rg = scene_palette(false, ColorVision::Protan);
@@ -26406,7 +26406,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn colour_vision_mode_reaches_the_frame_and_the_view_caches() {
-        use solidcraft_theme::ColorVision;
+        use gensolid_theme::ColorVision;
         let mut h = crate::scenario::Harness::new();
         h.app.preferences.language = "en".into();
         h.app.home.open = false;
@@ -26417,13 +26417,13 @@ mod tests {
         let before = keys(&h.app);
         h.step(&json!({"click":{"handle":"dialog:Mode:Deutan"}})).unwrap();
         h.frame();
-        assert_eq!(solidcraft_theme::vision(), ColorVision::Deutan);
-        assert_eq!(Tokens::get(), Tokens::themed(solidcraft_theme::is_dark(), ColorVision::Deutan));
+        assert_eq!(gensolid_theme::vision(), ColorVision::Deutan);
+        assert_eq!(Tokens::get(), Tokens::themed(gensolid_theme::is_dark(), ColorVision::Deutan));
         let after = keys(&h.app);
         assert!(before.0 != after.0 && before.1 != after.1, "both caches are keyed on the mode");
         h.call("ui.prefs", json!({"button": "cancel"}));
         h.frame();
-        assert_eq!((h.app.preferences.color_vision, solidcraft_theme::vision()), (ColorVision::Off, ColorVision::Off));
+        assert_eq!((h.app.preferences.color_vision, gensolid_theme::vision()), (ColorVision::Off, ColorVision::Off));
         assert_eq!(keys(&h.app), before);
         // `ui.render` shows the mode too: a fixed sketch line in Deutan's value (in the light
         // theme, where the red-green table changes it; the render follows the theme).
@@ -26828,7 +26828,7 @@ mod nav_mode_tests;
 mod grid_plane_tests {
     use super::*;
     use cad_geom::det::DetMath;
-    use solidcraft_viewport::{StandardView, UpAxis};
+    use gensolid_viewport::{StandardView, UpAxis};
 
     fn plane(view: StandardView, up: UpAxis) -> (Vec3, Vec3) {
         let (yaw, pitch) = view.angles();
@@ -26908,7 +26908,7 @@ mod grid_plane_tests {
     #[test]
     fn the_viewport_keeps_the_grid_plane_between_frames() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.preferences.grid_follows_view = true;
         app.cam.yaw = 0.0;
         app.cam.pitch = 0.0;
@@ -26929,7 +26929,7 @@ mod grid_plane_tests {
     #[test]
     fn create_sketch_previews_the_plane_under_the_pointer_on_the_grid() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.preferences.grid_follows_view = false;
         let grid = |app: &SolveApp| -> Vec<[f32; 3]> {
@@ -26971,7 +26971,7 @@ mod grid_plane_tests {
     #[test]
     fn a_selected_plane_previews_on_the_grid_before_create_sketch() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.preferences.grid_follows_view = false;
         let on = |app: &SolveApp, axis: usize| {
@@ -27068,7 +27068,7 @@ mod grid_plane_tests {
     #[test]
     fn the_grid_covers_the_middle_of_the_view_when_the_target_is_off_the_ground() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 720.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.ui.perspective = false;
         // The camera of the report.
@@ -27101,7 +27101,7 @@ mod grid_plane_tests {
     #[test]
     fn the_grid_fades_out_with_the_distance_from_the_middle_of_the_view() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.ui.perspective = false;
         // A top view: the ground is the XY plane, and the grid is centred on the target.
@@ -27157,7 +27157,7 @@ mod grid_plane_tests {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
         // The strongest alpha a line across X at `x` is drawn with, at a half height of `hh`.
         let alpha_at = |hh: f64, x: f32| {
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.ui.show_grid = true;
             app.ui.perspective = false;
             app.cam.pitch = std::f64::consts::FRAC_PI_2;
@@ -27202,7 +27202,7 @@ mod grid_plane_tests {
     #[test]
     fn the_picture_and_the_window_draw_the_same_grid_on_a_sketch_plane() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.ui.perspective = false;
         app.cam.fov = 0.0;
@@ -27211,11 +27211,11 @@ mod grid_plane_tests {
         app.cam.target = Vec3::ZERO;
         app.cam.distance = 100.0;
         // The grid's centre, as both draw it: the sketch plane's, round the view's target.
-        let plane = solidcraft_engine::view::open_sketch_plane(&app.session).unwrap().unwrap();
+        let plane = gensolid_engine::view::open_sketch_plane(&app.session).unwrap().unwrap();
         let (_, major) = grid_step(app.cam.half_height());
-        let (centre, _, _) = solidcraft_engine::view::sketch_grid_frame(&plane, app.cam.target, major);
+        let (centre, _, _) = gensolid_engine::view::sketch_grid_frame(&plane, app.cam.target, major);
         // How far the picture's grid reaches from that centre.
-        let scene = solidcraft_engine::view::scene(&app.session, &app.cam).unwrap();
+        let scene = gensolid_engine::view::scene(&app.session, &app.cam).unwrap();
         let picture = scene.grid.iter().flat_map(|l| l.points.iter()).map(|p| (*p - centre).len()).fold(0.0_f64, f64::max);
         // How far the window's grid reaches: the same points, as bytes.
         let under = build_sketch_scene(&app, &projection(&app, rect)).under;
@@ -27245,7 +27245,7 @@ mod grid_plane_tests {
     fn the_grid_fades_out_in_the_picture_instead_of_ending_in_a_cut() {
         const SIZE: u32 = 512;
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(SIZE as f32, SIZE as f32));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.ui.perspective = true;
         // A low view of the ground: the far ground is in the picture, where the grid used to end
@@ -27326,7 +27326,7 @@ mod grid_plane_tests {
     #[test]
     fn an_open_sketch_always_shows_a_grid_on_its_plane() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = false;
         let grid = |app: &SolveApp| build_sketch_scene(app, &projection(app, rect)).under;
         assert!(grid(&app).is_empty(), "no grid outside a sketch with the switch off");
@@ -27352,7 +27352,7 @@ mod grid_plane_tests {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
         let grid = |app: &SolveApp| !build_sketch_scene(app, &projection(app, rect)).under.is_empty();
         for switch in [false, true] {
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.ui.show_grid = switch;
             app.run("sketch.create", json!({"plane": "XY"})).unwrap();
             assert!(grid(&app) && crate::control::window_guides(&app).grid, "switch {switch}: the sketch's grid shows");
@@ -27374,7 +27374,7 @@ mod grid_plane_tests {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
         let grid = |app: &SolveApp| !build_sketch_scene(app, &projection(app, rect)).under.is_empty();
         for switch in [false, true] {
-            let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             app.ui.show_grid = switch;
             app.run("sketch.create", json!({"plane": "XY"})).unwrap();
             assert!(grid(&app) && app.grid_shown() && crate::control::window_guides(&app).grid, "switch {switch}: the sketch's grid shows");
@@ -27403,7 +27403,7 @@ mod grid_plane_tests {
 
     #[test]
     fn imported_scene_projection_toggle_keeps_front_components_in_clip_range() {
-        use solidcraft_engine::doc::{Document, FeatureKind, MeshData};
+        use gensolid_engine::doc::{Document, FeatureKind, MeshData};
         let mut doc = Document::default();
         let meshes = [-10_000.0, 10_000.0]
             .into_iter()
@@ -27418,7 +27418,7 @@ mod grid_plane_tests {
             })
             .collect();
         doc.add_feature(FeatureKind::MeshImport { file: "synthetic.stl".into(), meshes }, Some("Panels")).unwrap();
-        let mut app = SolveApp::new(solidcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::new(doc), crate::Services::default());
         app.cam.yaw = 0.0;
         app.cam.pitch = 0.0;
         app.fit_view();
@@ -27456,7 +27456,7 @@ mod grid_plane_tests {
     #[test]
     fn an_open_sketch_is_drawn_orthographic() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.perspective = true;
         assert!(projection(&app, rect).cam.fov > 0.0);
         app.run("sketch.create", json!({"plane": "XZ"})).unwrap();
@@ -27472,7 +27472,7 @@ mod grid_plane_tests {
     #[test]
     fn auto_ortho_faces_follows_camera_alignment() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         assert!(!app.ui.auto_ortho_faces, "the option is off by default");
         app.ui.auto_ortho_faces = true;
         for view in [StandardView::Front, StandardView::Top, StandardView::Left] {
@@ -27488,7 +27488,7 @@ mod grid_plane_tests {
         assert_eq!(projection(&app, rect).cam.fov, 0.0);
         // The preference round-trips through the saved prefs.
         let saved = app.prefs();
-        let mut fresh = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut fresh = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         fresh.load_prefs(&saved);
         assert!(fresh.ui.auto_ortho_faces, "the option is kept between runs");
         // With the mode off, the manual preference rules again (default orthographic).
@@ -27507,7 +27507,7 @@ mod grid_plane_tests {
         h.app.home.open = false;
         h.app.ui.perspective = true;
         h.app.ui.auto_ortho_faces = false;
-        crate::documents::view_layout(&mut h.app, solidcraft_views::Preset::SideBySide);
+        crate::documents::view_layout(&mut h.app, gensolid_views::Preset::SideBySide);
         h.app.run("sketch.create", json!({"plane":"XY"})).unwrap();
         let owner = h.app.session.sketching_view.unwrap();
         let sketch = h.app.session.active_sketch;
@@ -27559,7 +27559,7 @@ mod grid_plane_tests {
     #[test]
     fn the_field_of_view_preference_drives_the_projection() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length": 40, "width": 30, "height": 20})).unwrap();
         assert_eq!(projection(&app, rect).cam.fov, 0.0, "Perspective view off: parallel");
         app.ui.perspective = true;
@@ -27584,7 +27584,7 @@ mod grid_plane_tests {
     /// tool while remaining off by default.
     #[test]
     fn create_sketch_shows_the_origin_planes_through_the_model() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":40,"width":40,"height":40})).unwrap();
         app.set_origin_shown(false);
         assert!(origin_planes(&app).is_empty());
@@ -27611,7 +27611,7 @@ mod grid_plane_tests {
     /// plane's browser row under the pointer lights it the same way.
     #[test]
     fn create_sketch_lights_the_plane_under_the_pointer_or_its_browser_row() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.start("sketch.create");
         let plain = build_highlight(&app).xray;
         app.viewport.hover = Some(Hit::Plane { name: "XZ".into(), point: Vec3::ZERO, feature: None });
@@ -27630,7 +27630,7 @@ mod grid_plane_tests {
     /// item's name does not stand in the way: the hover names the Origin row, not a name.
     #[test]
     fn a_browser_origin_row_hover_shows_its_item_also_when_hidden() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         assert!(app.preferences.browser_hover_shows_origin, "on by default");
         // What the highlight scene draws, as one fingerprint of its geometry lists.
         let drawn = |app: &SolveApp| {
@@ -27705,7 +27705,7 @@ mod grid_plane_tests {
     #[test]
     fn the_sketch_scene_is_not_built_again_while_nothing_changed() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.run("sketch.rectangle.two_point", json!({"p0": [-10, -10], "p1": [10, 10]})).unwrap();
         app.run("sketch.finish", json!({})).unwrap();
@@ -27741,7 +27741,7 @@ mod grid_plane_tests {
     #[test]
     fn a_slow_sketch_scene_is_kept_while_only_the_camera_moves() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.run("sketch.rectangle.two_point", json!({"p0": [-10, -10], "p1": [10, 10]})).unwrap();
         app.run("sketch.finish", json!({})).unwrap();
@@ -27798,7 +27798,7 @@ mod grid_plane_tests {
     #[test]
     fn a_capacity_hint_leaves_the_sketch_scene_unchanged() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.ui.show_grid = true;
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.run("sketch.circle.center", json!({"center": [0, 0], "radius": 12.0})).unwrap();
@@ -27818,7 +27818,7 @@ mod grid_plane_tests {
     #[test]
     fn the_preference_draws_finished_sketches_through_bodies() {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.run("sketch.rectangle.two_point", json!({"p0": [-10, -10], "p1": [10, 10]})).unwrap();
         app.run("sketch.finish", json!({})).unwrap();
@@ -27837,7 +27837,7 @@ mod grid_plane_tests {
     /// objects it doesn't.
     #[test]
     fn a_dialog_picking_a_plane_shows_the_origin_planes() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":40,"width":40,"height":40})).unwrap();
         app.set_origin_shown(false);
         app.start("solid.mirror");
@@ -27857,7 +27857,7 @@ mod grid_plane_tests {
     /// as today; other dialogs that pick a plane keep the reveal (#2581).
     #[test]
     fn project_leaves_hidden_origin_planes_hidden() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":40,"width":40,"height":40})).unwrap();
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.set_origin_shown(false);
@@ -27880,7 +27880,7 @@ mod grid_plane_tests {
     /// origin planes as they were; closing it leaves the user in the sketch.
     #[test]
     fn measure_in_a_sketch_keeps_the_tab_the_sketch_and_hidden_origin_planes() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("solid.box", json!({"length":40,"width":40,"height":40})).unwrap();
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.set_origin_shown(false);
@@ -27936,7 +27936,7 @@ mod grid_plane_tests {
 
     #[test]
     fn origin_axes_are_drawn_across_the_view_after_a_far_pan() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.set_origin_shown(true);
         app.session.visibility.hidden_origin = ["XY", "XZ", "YZ", "Y", "Z"].map(str::to_owned).to_vec();
         app.preferences.origin_axes_across_view = true;
@@ -27972,7 +27972,7 @@ mod grid_plane_tests {
     /// it comes after the face.
     #[test]
     fn origin_axes_across_the_view_are_picked_last_where_they_show() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 40, "height": 40, "corner": [180, -20, -20], "operation": "new"})).unwrap();
         let mut app = SolveApp::new(s, crate::Services::default());
         app.ui.perspective = false;
@@ -28012,7 +28012,7 @@ mod grid_plane_tests {
 
     #[test]
     fn origin_axes_across_the_view_refresh_without_rebuilding_body_feedback() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         session.execute("solid.cylinder", &json!({"radius": 10, "height": 20})).unwrap();
         let mut app = SolveApp::new(session, crate::Services::default());
         app.set_origin_shown(true);
@@ -28040,7 +28040,7 @@ mod grid_plane_tests {
     /// (same gate [`show`] uses via [`preview_should_roll_back`]).
     #[test]
     fn preview_rollback_stays_off_while_manipulator_dragging() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane": "xy"})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [20, 0]]})).unwrap();
         s.execute("sketch.finish", &json!({})).unwrap();
@@ -28096,7 +28096,7 @@ mod standalone_point_tests {
     /// sketch draws none.
     #[test]
     fn a_finished_sketch_shows_its_standalone_points() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY"})).unwrap();
         app.run("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [20, 10]})).unwrap();
         app.run("sketch.point", json!({"point": [5, 4]})).unwrap();
@@ -28112,7 +28112,7 @@ mod standalone_point_tests {
     /// #15796: Intersect's points stay drawn after Finish Sketch, as they stay pickable.
     #[test]
     fn a_finished_sketch_shows_its_intersect_points() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.run("sketch.create", json!({"plane": "XY", "name": "Source"})).unwrap();
         let arc = app.run("sketch.arc.three_point", json!({"start": [-10, 0], "end": [10, 0], "through": [0, 10]})).unwrap();
         let curve = arc["curves"][0].as_str().unwrap().to_string();
@@ -28138,7 +28138,7 @@ mod feature_highlight_tests {
     /// the feature still lights the faces it changed.
     #[test]
     fn a_feature_whose_face_was_renamed_later_still_lights_it() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20, "body_name": "Base"})).unwrap();
         let first =
             s.execute("solid.offset_face", &json!({"faces": [[20, 15, 20]], "distance": 5, "name": "Raise"})).unwrap()["feature"].as_u64().unwrap();
@@ -28152,7 +28152,7 @@ mod feature_highlight_tests {
     /// 12 mm away: the join reports no history, and the bigger body meshes those walls differently.
     #[test]
     fn a_joined_tab_does_not_light_round_walls_it_never_touched() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let reach = 57.0_f64.sqrt(); // Where a circle of radius 11 meets y = ±8.
         s.execute("sketch.create", &json!({"plane": "XY"})).unwrap();
         s.execute("sketch.rectangle.two_point", &json!({"p0": [-20, -8], "p1": [20, 8]})).unwrap();
@@ -28179,7 +28179,7 @@ mod feature_highlight_tests {
     /// Face renamed lights the faces it changed on both placements, where each is shown.
     #[test]
     fn a_renamed_face_lights_on_every_placement_of_its_component() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20, "body_name": "Base"})).unwrap();
         let first =
@@ -28209,7 +28209,7 @@ mod feature_highlight_tests {
     /// leaving subsequent features (e.g. joined boss, fillets) unlit.
     #[test]
     fn a_base_creator_feature_lights_only_its_constituent_faces_leaving_subsequent_features_unlit() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         let base = s.execute("solid.box", &json!({"length": 40, "width": 40, "height": 10, "name": "Base"})).unwrap()["feature"].as_u64().unwrap();
         let fillet = s.execute("solid.fillet", &json!({"edges": [[0, 0, 5]], "radius": 2, "name": "Round"})).unwrap()["feature"].as_u64().unwrap();
         let app = SolveApp::new(s, crate::Services::default());

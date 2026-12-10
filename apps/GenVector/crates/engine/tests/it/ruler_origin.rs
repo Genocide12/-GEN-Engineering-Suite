@@ -1,9 +1,9 @@
 //! #1212: ruler coordinates are saved metadata, independent of the artwork's coordinates.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::RulerMode;
-use vectorcraft_engine::Session;
-use vectorcraft_format::{SaveOptions, load, save, save_with};
+use genvector_doc::RulerMode;
+use genvector_engine::Session;
+use genvector_format::{SaveOptions, load, save, save_with};
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -67,7 +67,7 @@ fn reset_uses_the_requested_artboards_top_left_and_ignores_noops() {
 #[test]
 fn native_versions_and_compression_keep_the_origin_and_old_files_default_to_zero() {
     let mut s = session();
-    let legacy = String::from_utf8(save(&s.doc().unwrap().doc, false)).unwrap().replacen("\"format\":\"vectorcraft\"", "\"format\":\"drawcraft\"", 1);
+    let legacy = String::from_utf8(save(&s.doc().unwrap().doc, false)).unwrap().replacen("\"format\":\"genvector\"", "\"format\":\"drawcraft\"", 1);
     assert!(serde_json::to_value(load(legacy.as_bytes()).unwrap()).unwrap().get("ruler_origin").is_none());
     let p = json!({"x": -12.5, "y": 27.75});
     s.execute("document.setRulerOrigin", &p).unwrap();
@@ -192,7 +192,7 @@ fn the_ruler_mode_is_saved_and_files_from_before_it_measure_globally() {
     // A file written before the choice existed has no `rulers` key: its rulers measured globally.
     let mut old = serde_json::to_value(&*doc).unwrap();
     old.as_object_mut().unwrap().remove("rulers");
-    let old: vectorcraft_doc::Document = serde_json::from_value(old).unwrap();
+    let old: genvector_doc::Document = serde_json::from_value(old).unwrap();
     assert_eq!(old.rulers, RulerMode::Global);
     assert_eq!(old.ruler_origin_for(1), old.ruler_origin_or_zero());
 }

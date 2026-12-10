@@ -12,7 +12,7 @@ fn main() {
     if let Some(m) = params.as_object_mut() {
         m.insert("path".into(), json!(out));
     }
-    let mut e = soundcraft_engine::demo::demo_engine();
+    let mut e = gensound_engine::demo::demo_engine();
     let mut times = Vec::new();
     let mut last = Value::Null;
     for _ in 0..reps {

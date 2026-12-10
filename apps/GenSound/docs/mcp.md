@@ -1,30 +1,30 @@
 # MCP server
 
-SoundCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
+GenSound speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
 agents can make music with it. The server is the `mcp` subcommand of
-`soundcraft-cli`, which [docs/cli.md](cli.md) describes.
+`gensound-cli`, which [docs/cli.md](cli.md) describes.
 
 ## Setting it up
 
-Install the CLI, so `soundcraft-cli` is on your `PATH` (Cargo puts it in `~/.cargo/bin`):
+Install the CLI, so `gensound-cli` is on your `PATH` (Cargo puts it in `~/.cargo/bin`):
 
 ```sh
-cargo install --path apps/soundcraft-cli --locked
+cargo install --path apps/gensound-cli --locked
 ```
 
-Or build it with `cargo build --release -p soundcraft-cli` and use the absolute path of
-`target/release/soundcraft-cli` as the command below; a client can't find a bare name that isn't
+Or build it with `cargo build --release -p gensound-cli` and use the absolute path of
+`target/release/gensound-cli` as the command below; a client can't find a bare name that isn't
 on its `PATH`.
 
 You don't run the server in a terminal: your agent tool's MCP client starts it and talks to it
 over stdio. There are two setups.
 
-### In the open SoundCraft window
+### In the open GenSound window
 
-The agent works in the SoundCraft window you have open: it sees and changes the session you are
+The agent works in the GenSound window you have open: it sees and changes the session you are
 working on, and the window's tools (`screenshot`, `click`, `key`, ...) work.
 
-1. Let agents in: in SoundCraft, open *Preferences › AI Agents*, turn on *Let AI agents use this window* (off by
+1. Let agents in: in GenSound, open *Preferences › AI Agents*, turn on *Let AI agents use this window* (off by
    default) and leave *Allow Agent Control* on. The window starts serving agents at once, on a
    loopback port only (the *Control Port*; 0, the default, picks a free one), with a token readable
    only by your user account (on Linux and macOS a file of mode `0600`; on Windows a file whose
@@ -33,72 +33,72 @@ working on, and the window's tools (`screenshot`, `click`, `key`, ...) work.
    Turning *Let AI agents use this window* or *Allow Agent Control* off stops serving at once. The
    choice is saved as `connectAgents` in `agents.json`; a file without it (also one saved before
    the setting existed, whatever Control Port it names) leaves it off. Where the suite's `AI-MCP`
-   flag is on, the ArtCraft Launcher's *Settings › AI agents* switch lets agents in instead, and
+   flag is on, the GenArt Launcher's *Settings › AI agents* switch lets agents in instead, and
    *Let AI agents use this window* isn't shown: a Control Port alone lets nothing in.
-2. Register plain `soundcraft-cli mcp`, by absolute path, with no other arguments:
+2. Register plain `gensound-cli mcp`, by absolute path, with no other arguments:
 
    ```json
-   {"mcpServers": {"soundcraft": {"command": "/absolute/path/to/soundcraft-cli", "args": ["mcp"]}}}
+   {"mcpServers": {"gensound": {"command": "/absolute/path/to/gensound-cli", "args": ["mcp"]}}}
    ```
 
-   For Claude Code: `claude mcp add soundcraft -- /absolute/path/to/soundcraft-cli mcp`.
+   For Claude Code: `claude mcp add gensound -- /absolute/path/to/gensound-cli mcp`.
 
 The server looks for the window before every tool call: it reads `agent-connection.json` and signs
-in with the token, so the client configuration holds no port and no token, and SoundCraft may be
+in with the token, so the client configuration holds no port and no token, and GenSound may be
 restarted while the client stays connected. A session that started headless (its first call came
-while agents weren't let in, or SoundCraft was set to work headless while closed) stays headless,
+while agents weren't let in, or GenSound was set to work headless while closed) stays headless,
 so the documents don't move under the agent: restart the MCP session in your client to reach the
 window after letting agents in.
 
 In the window an agent's files stay inside the agent folders: the folders saved in `agents.json`
 (`readRoot`, `writeRoot`; shown on *Preferences › AI Agents* where the suite's `AI-MCP` flag is
-on), or `Documents/ArtCraft/Agents/SoundCraft` for one left empty. Every file a command reads or
+on), or `Documents/GenArt/Agents/GenSound` for one left empty. Every file a command reads or
 writes, what its queued input runs and a screenshot path go through the same checks as the
-automation roots [below](#confining-file-access), and nothing is written in SoundCraft's settings
+automation roots [below](#confining-file-access), and nothing is written in GenSound's settings
 folder. An agent can't change the agent settings. Unlike the separate read and write roots, the
 write folder is readable too: an agent may open files already in it even when they lie outside the
 read folder.
 
-While SoundCraft is closed and agents are let in, a call follows the saved *When SoundCraft is
-closed* choice (`whenAppClosed`, start SoundCraft by default) unless `--when-closed` overrides it:
-`launch` starts SoundCraft and waits for it, `headless` works without a window in the agent
-folders, and `error` answers that SoundCraft isn't running. A call can start SoundCraft only when
-the `soundcraft` app sits beside `soundcraft-cli`; the CLI install above doesn't put it there, so
-install both (`cargo install --path apps/soundcraft --locked` as well, or build both with
-`cargo build --release -p soundcraft -p soundcraft-cli`), or open SoundCraft yourself, or the call
-answers that SoundCraft isn't running and this install can't start it.
+While GenSound is closed and agents are let in, a call follows the saved *When GenSound is
+closed* choice (`whenAppClosed`, start GenSound by default) unless `--when-closed` overrides it:
+`launch` starts GenSound and waits for it, `headless` works without a window in the agent
+folders, and `error` answers that GenSound isn't running. A call can start GenSound only when
+the `gensound` app sits beside `gensound-cli`; the CLI install above doesn't put it there, so
+install both (`cargo install --path apps/gensound --locked` as well, or build both with
+`cargo build --release -p gensound -p gensound-cli`), or open GenSound yourself, or the call
+answers that GenSound isn't running and this install can't start it.
 
 With agents not let in (the setting or *Allow Agent Control* off, or turned off while a session
 runs), the window stops serving and plain `mcp` works headless with no file confinement, as it
 always did: a running MCP session keeps going there. To stop agents entirely, remove or disable
-the `soundcraft` server in your MCP client.
+the `gensound` server in your MCP client.
 
 ### Headless, confined to folders
 
-The server runs the SoundCraft engine in its own process (no window, no audio device). Add it to
+The server runs the GenSound engine in its own process (no window, no audio device). Add it to
 the client's config with a folder it may read and a folder it may write:
 
 ```json
-{"mcpServers": {"soundcraft": {"command": "soundcraft-cli",
+{"mcpServers": {"gensound": {"command": "gensound-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
 The client then starts
-`soundcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out`,
+`gensound-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out`,
 which keeps the agent's files to those folders: every file a command opens or imports must lie
 inside a read root, every file it saves or bounces inside a write root
-([below](#confining-file-access)). The root flags always mean headless, even while a SoundCraft
+([below](#confining-file-access)). The root flags always mean headless, even while a GenSound
 window lets agents in. Add `--demo` to start from the demo session.
 
 Other forms the client can start:
 
 ```sh
-soundcraft-cli mcp --headless         # the headless engine, files not confined
-soundcraft-cli mcp --demo             # headless, starting from the demo session, files not confined
+gensound-cli mcp --headless         # the headless engine, files not confined
+gensound-cli mcp --demo             # headless, starting from the demo session, files not confined
 ```
 
 `mcp --connect PORT` still works for one release and prints that it is deprecated: it talks to a
-`soundcraft --control` channel, which has no token and isn't confined. Use the open-window setup
+`gensound --control` channel, which has no token and isn't confined. Use the open-window setup
 above instead.
 
 ## Confining file access
@@ -106,11 +106,11 @@ above instead.
 For example, with several roots (the arguments the client starts the server with):
 
 ```sh
-soundcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-samples \
+gensound-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-samples \
   --automation-write-root /work/project/out --automation-write-root /tmp/scratch
 ```
 
-The two flags (VectorCraft and the other Craft apps take the same ones, so one client config
+The two flags (GenVector and the other Craft apps take the same ones, so one client config
 works across the suite) keep the agent to the folders you give it:
 
 - Every file a command reads must lie inside a **read root**: `open_session`, `session.open`,
@@ -151,10 +151,10 @@ works across the suite) keep the agent to the folders you give it:
 
 The flags confine the in-process server (and make plain `mcp` headless), so
 `--connect` together with them is an error: the server would otherwise talk to an app that isn't
-confined. A running app started with `soundcraft --control` is not confined. `--demo` is the
+confined. A running app started with `gensound --control` is not confined. `--demo` is the
 operator's own choice and is built before the roots apply.
 
-Playback and bounce need no check of their own. SoundCraft decodes audio into the session when it
+Playback and bounce need no check of their own. GenSound decodes audio into the session when it
 enters it (import, open, sampler load), so rendering reads nothing from disk afterwards. Movies are
 the exception: a session only references them by path and the desktop app decodes pictures from
 that file, but the headless server never does, and the movie's path is checked when it is imported
@@ -184,9 +184,9 @@ files it was given rather than guarding against other software on the computer.
 | `bounce_mix` | Render to WAV/AIFF/FLAC; returns peak dBFS and integrated LUFS. |
 | `parity` | Feature-parity report. |
 | `agent_folders` | The folders this session may open and save files in (`read_folder`, `write_folder`), or that it isn't confined. |
-| `screenshot`, `ui_inspect`, `ui_set`, `menu_invoke`, `click`, `drag`, `key` | The open window only (plain `mcp` while SoundCraft lets agents in); the headless server has none. A screenshot without `path` comes back in the reply. |
+| `screenshot`, `ui_inspect`, `ui_set`, `menu_invoke`, `click`, `drag`, `key` | The open window only (plain `mcp` while GenSound lets agents in); the headless server has none. A screenshot without `path` comes back in the reply. |
 
-Resources: `soundcraft://session` (full session JSON), `soundcraft://commands`.
+Resources: `gensound://session` (full session JSON), `gensound://commands`.
 
 ## Conventions
 

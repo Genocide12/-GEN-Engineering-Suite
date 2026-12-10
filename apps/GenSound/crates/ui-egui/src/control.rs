@@ -15,7 +15,7 @@
 //!
 //! An agent's request (through the shared agent link, `crate::agents`) runs inside its
 //! agent folders: every file its commands read or write goes through the engine's folder checks
-//! (`soundcraft_engine::file_access`), and so does what the input it queues runs until a UI pass
+//! (`gensound_engine::file_access`), and so does what the input it queues runs until a UI pass
 //! has applied it. A screenshot path is checked before the capture, which writes it later.
 //!
 //! Scripted-input methods reply only after a UI pass applied their events, and later requests wait
@@ -26,7 +26,7 @@ use crate::SoundApp;
 use crate::capture::CaptureSlot;
 use craft_ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use soundcraft_engine::file_access::{self, AutomationRoots};
+use gensound_engine::file_access::{self, AutomationRoots};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use web_time::Instant;
@@ -49,7 +49,7 @@ pub struct AgentScope {
     pub folders: Value,
 }
 
-/// The control method `soundcraft-cli mcp`'s `agent_folders` tool calls.
+/// The control method `gensound-cli mcp`'s `agent_folders` tool calls.
 pub const AGENT_FOLDERS_METHOD: &str = "agent.folders";
 
 /// The UI commands an agent's request may not run: the agent settings choose the agent folders.
@@ -591,7 +591,7 @@ fn handle(app: &mut SoundApp, ctx: &egui::Context, req: &ControlRequest) -> Opti
         "engine.commands" => command_list(app, p),
         "engine.parity" => ok(crate::menus::parity()),
         "session.inspect" | "document.inspect" => {
-            ok(soundcraft_engine::inspect::session(&app.engine, p.get("detail").and_then(Value::as_str) == Some("full")))
+            ok(gensound_engine::inspect::session(&app.engine, p.get("detail").and_then(Value::as_str) == Some("full")))
         }
         "audio.health" => match &app.player {
             Some(player) => {
@@ -614,9 +614,9 @@ fn handle(app: &mut SoundApp, ctx: &egui::Context, req: &ControlRequest) -> Opti
             ok(v)
         }
         "ui.menu.list" => ok(json!(
-            soundcraft_engine::catalog::catalog()
+            gensound_engine::catalog::catalog()
                 .iter()
-                .map(|e| json!({"path": e, "command": soundcraft_engine::catalog::implemented_by(e, &crate::menus::ui_aliases())}))
+                .map(|e| json!({"path": e, "command": gensound_engine::catalog::implemented_by(e, &crate::menus::ui_aliases())}))
                 .collect::<Vec<_>>()
         )),
         "ui.menu.invoke" => {
@@ -625,7 +625,7 @@ fn handle(app: &mut SoundApp, ctx: &egui::Context, req: &ControlRequest) -> Opti
                 .get("id")
                 .and_then(Value::as_str)
                 .map(str::to_string)
-                .or_else(|| soundcraft_engine::catalog::implemented_by(path, &crate::menus::ui_aliases()));
+                .or_else(|| gensound_engine::catalog::implemented_by(path, &crate::menus::ui_aliases()));
             match id {
                 Some(id) => {
                     crate::menus::invoke_menu(app, &id, path);

@@ -5,14 +5,14 @@ use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Props as _, Show as _};
 use egui::epaint::{Mesh, Vertex};
 use egui::{Align2, Color32, Pos2, Rect, RichText, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{ControlSpec, DevelopSettings, Section, Track, WbMode, controls};
-use lightcraft_geom::Point;
-use lightcraft_pipeline::{PARAM_AMOUNTS, ParametricCurve};
-use lightcraft_raster::Histogram;
+use genlight_catalog::PhotoId;
+use genlight_develop::{ControlSpec, DevelopSettings, Section, Track, WbMode, controls};
+use genlight_geom::Point;
+use genlight_pipeline::{PARAM_AMOUNTS, ParametricCurve};
+use genlight_raster::Histogram;
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::GenLightApp;
 use crate::icons::{Icon, paint};
 use crate::render::Slot;
 use crate::state::RightPanel;
@@ -84,7 +84,7 @@ fn optics_checkbox(ui: &mut egui::Ui, key: &str, label: &str, value: bool) -> Op
     shown.events.committed().copied().filter(|on| ui.is_enabled() && *on != value)
 }
 
-fn optics_checkboxes(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) -> bool {
+fn optics_checkboxes(app: &mut GenLightApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) -> bool {
     if let Some(ca) = optics_checkbox(ui, "check:optics.removeCA", "Remove Chromatic Aberration", d.optics.remove_ca) {
         let _ = app.run("develop.merge", json!({"settings": {"optics": {"remove_ca": ca}}, "label": "Remove CA"}));
     }
@@ -103,15 +103,15 @@ fn optics_checkboxes(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d:
 
 /// One real radio arena owns the complete localized style labels; the engine still owns every edit.
 fn vignette_style(
-    app: &LightcraftApp,
+    app: &GenLightApp,
     ui: &mut egui::Ui,
     owner: PhotoId,
-    current: lightcraft_develop::VignetteStyle,
-) -> Option<lightcraft_develop::VignetteStyle> {
+    current: genlight_develop::VignetteStyle,
+) -> Option<genlight_develop::VignetteStyle> {
     use craft::behavior::{NavShape, Proposal};
     use craft::ui::choice::{Radio, RadioGroup};
     use craft::ui::contract::ShowContainer as _;
-    use lightcraft_develop::VignetteStyle as V;
+    use genlight_develop::VignetteStyle as V;
 
     let styles = [
         (V::HighlightPriority, "Highlight", "highlightPriority"),
@@ -182,11 +182,11 @@ fn vignette_style(
     if interactive && app.session.active() == Some(owner) { picked.and_then(|index| styles.get(index).map(|(style, _, _)| *style)) } else { None }
 }
 
-/// The camera photo `id` was taken with, maker and model ([`lightcraft_catalog::Meta::camera_name`]), on its own line
+/// The camera photo `id` was taken with, maker and model ([`genlight_catalog::Meta::camera_name`]), on its own line
 /// above the Edit header (widget `edit:camera`). A label, so screen readers read it; a long name is cut short with …
 /// and shown whole on hover. The line keeps its height for a photo that names no camera, so the controls below stay
 /// in place from one photo to the next.
-fn camera_line(app: &LightcraftApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) {
+fn camera_line(app: &GenLightApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) {
     let font = t.font(12.5);
     let height = ui.ctx().fonts_mut(|f| f.row_height(&font));
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 12, bottom: 0 }).show(ui, |ui| {
@@ -198,7 +198,7 @@ fn camera_line(app: &LightcraftApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) 
     });
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub fn show(app: &mut GenLightApp, ui: &mut egui::Ui, id: PhotoId) {
     light_controls::apply_pending(app, ui);
     color_controls::apply_pending(app, ui.ctx());
     let t = Tokens::get(ui.ctx());
@@ -215,7 +215,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         // numbers can predate a decoder update, or the camera's matrices giving the file its Kelvin scale), a
         // preset its Kelvin value, and a value written on the old relative scale the Kelvin it renders as
         let info = app.session.source_info(id);
-        let (temp, tint) = lightcraft_engine::pipeline::local::effective_wb(&info, &d);
+        let (temp, tint) = genlight_engine::pipeline::local::effective_wb(&info, &d);
         let wb = &mut std::sync::Arc::make_mut(&mut d).wb;
         wb.temp = temp;
         wb.tint = tint;
@@ -426,7 +426,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         // AI Denoise is its own tool, apart from the manual noise reduction sliders below it
         sub_title(ui, crate::i18n::tr("AI Denoise"));
         // AI Denoise: how much of the photo's cleaned picture to mix in (raw files only), and what that picture is doing
-        let applicable = !matches!(app.session.denoise_photo_state(id), lightcraft_engine::denoise::PhotoState::NotApplicable);
+        let applicable = !matches!(app.session.denoise_photo_state(id), genlight_engine::denoise::PhotoState::NotApplicable);
         let on = d.enhance.denoise_enabled();
         super::denoise::detail_toggle(app, ui, id, on, applicable);
         let method_available = applicable && super::denoise::detail_model(app, ui, id);

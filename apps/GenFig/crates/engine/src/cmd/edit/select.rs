@@ -9,10 +9,10 @@ pub(super) fn layers_at(s: &mut Session, p: &Value) -> Result<Value> {
     let zoom = s.ds()?.view.zoom.max(1e-6);
     let sel = s.selection();
     let result = crate::booleans::result_outline(doc, &sel);
-    let image = |paint: &figcraft_color::ImagePaint, n: &Node, lp: figcraft_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
-    let opts = figcraft_doc::geometry::HitOpts { locked: true, ..Default::default() };
+    let image = |paint: &genfig_color::ImagePaint, n: &Node, lp: genfig_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
+    let opts = genfig_doc::geometry::HitOpts { locked: true, ..Default::default() };
     let layers: Vec<Value> =
-        figcraft_doc::geometry::layers_at_opts(doc, s.page()?, figcraft_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
+        genfig_doc::geometry::layers_at_opts(doc, s.page()?, genfig_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
             .into_iter()
             .filter_map(|(id, depth)| {
                 doc.node(id).map(
@@ -57,8 +57,8 @@ pub(super) fn select_area(s: &mut Session, p: &Value) -> Result<Value> {
     if ![x, y, w, h].iter().all(|v| v.is_finite() && v.abs() < 1e9) {
         return Err(bad(cmd, "the box is out of range"));
     }
-    let start = figcraft_geom::Point::new(x, y);
-    let r = figcraft_geom::Rect::from_points(start, figcraft_geom::Point::new(x + w, y + h));
+    let start = genfig_geom::Point::new(x, y);
+    let r = genfig_geom::Rect::from_points(start, genfig_geom::Point::new(x + w, y + h));
     let add = boolean(p, "add") == Some(true);
     let base = if add { s.selection() } else { Vec::new() };
     let within = s.marquee_within(start)?;
@@ -199,8 +199,8 @@ pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
             let (lx, ly) = match doc.node(*i).and_then(|n| n.parent) {
                 Some(par) => {
                     let inv = doc.world_transform(par).inverse();
-                    let o = inv * figcraft_geom::Point::new(0.0, 0.0);
-                    let q = inv * figcraft_geom::Point::new(dx, dy);
+                    let o = inv * genfig_geom::Point::new(0.0, 0.0);
+                    let q = inv * genfig_geom::Point::new(dx, dy);
                     let (lx, ly) = (q.x - o.x, q.y - o.y);
                     if lx.is_finite() && ly.is_finite() { (lx, ly) } else { (dx, dy) }
                 }

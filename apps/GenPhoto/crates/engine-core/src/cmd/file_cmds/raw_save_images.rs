@@ -3,7 +3,7 @@
 //!
 //! Each raw is developed as RAW Develop's Open develops it (the raw-stage settings in the develop, the rest as one
 //! Camera Raw step), then converted to the chosen colour space and depth, fitted to the chosen size, given the chosen
-//! resolution and written with PhotoCraft's writer for the format. Output Sharpening is the develop's sharpening for the
+//! resolution and written with GenPhoto's writer for the format. Output Sharpening is the develop's sharpening for the
 //! medium, as Preferences › Raw Defaults applies it on open. A file is never written over: a name that is taken is a
 //! per-file error and the other files are still written. The command runs as a background job where the session has
 //! workers; Stop Saving (a cancel) ends it after the file being written, and the reply still lists what was written.
@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use craft::imaging::save_images::{NameInput, SaveDepth, SaveDestination, SaveFormat, SaveImagesOptions, SaveMetadata, SharpenAmount, SharpenFor};
-use photocraft_algo::camera_raw::CameraRaw;
-use photocraft_io::raw::{Demosaic, RawTuning};
+use genphoto_algo::camera_raw::CameraRaw;
+use genphoto_io::raw::{Demosaic, RawTuning};
 
 use super::{EngineError, Result, Session, Value, json};
 use crate::jobs::JobCtx;
@@ -36,7 +36,7 @@ pub struct RawSaveInput {
     /// Its demosaic.
     pub demosaic: Demosaic,
     /// Its sidecar's crop, which the develop applies as Open does.
-    pub crop: Option<photocraft_io::camera_raw_xmp::Crop>,
+    pub crop: Option<genphoto_io::camera_raw_xmp::Crop>,
 }
 
 impl RawSaveInput {
@@ -54,7 +54,7 @@ impl RawSaveInput {
 
     /// The sidecar's crop.
     #[must_use]
-    pub fn crop(mut self, crop: Option<photocraft_io::camera_raw_xmp::Crop>) -> Self {
+    pub fn crop(mut self, crop: Option<genphoto_io::camera_raw_xmp::Crop>) -> Self {
         self.crop = crop;
         self
     }
@@ -65,9 +65,9 @@ fn writes(format: SaveFormat) -> bool {
     if cfg!(target_arch = "wasm32") {
         return false;
     }
-    // The layered formats are written by `photocraft_io` itself, beside the codec registry.
+    // The layered formats are written by `genphoto_io` itself, beside the codec registry.
     format == SaveFormat::Psd
-        || photocraft_formats::from_extension(format.extension()).is_some_and(|known| known.capabilities().write == photocraft_formats::Availability::Available)
+        || genphoto_formats::from_extension(format.extension()).is_some_and(|known| known.capabilities().write == genphoto_formats::Availability::Available)
 }
 
 /// The formats Save Images writes in this build, in the Format list's order. None on the web, which has no folders.
@@ -81,19 +81,19 @@ pub fn raw_save_problem(options: &SaveImagesOptions) -> Option<String> {
         return Some(problem);
     }
     if !writes(options.format) {
-        return Some(format!("PhotoCraft can't write {} files yet", options.format.id()));
+        return Some(format!("GenPhoto can't write {} files yet", options.format.id()));
     }
     // The window shows these disabled; a request that sets them is told so instead of being answered as done.
     if options.metadata != SaveMetadata::All || options.remove_location {
-        return Some("choosing which metadata to keep is not in PhotoCraft yet: leave metadata at all and removeLocation off".into());
+        return Some("choosing which metadata to keep is not in GenPhoto yet: leave metadata at all and removeLocation off".into());
     }
     None
 }
 
 /// The capture date of a developed raw, as ISO 8601 for the name parts; empty when the file has none.
-fn capture_date(doc: &photocraft_doc::Document) -> String {
+fn capture_date(doc: &genphoto_doc::Document) -> String {
     let Some(exif) = doc.metadata.exif.as_deref() else { return String::new() };
-    let Some(taken) = photocraft_algo::exif::read(exif).date_taken else { return String::new() };
+    let Some(taken) = genphoto_algo::exif::read(exif).date_taken else { return String::new() };
     // EXIF writes `YYYY:MM:DD HH:MM:SS`.
     let (date, time) = taken.split_once(' ').unwrap_or((taken.as_str(), ""));
     let date = date.replacen(':', "-", 2);
@@ -200,7 +200,7 @@ fn develop(prefs: &Preferences, input: &RawSaveInput, bytes: &[u8], options: &Sa
         crop: input.crop,
     };
     let (developed, white_balance) =
-        photocraft_io::raw::import_raw_tuned(&input.name, bytes, &tuning).map_err(|error| EngineError::Other(error.to_string()))?;
+        genphoto_io::raw::import_raw_tuned(&input.name, bytes, &tuning).map_err(|error| EngineError::Other(error.to_string()))?;
     ctx.check()?;
     let mut scratch = Session::new();
     scratch.add_document(developed.document, None);
@@ -257,7 +257,7 @@ fn publish(path: &str, bytes: &[u8]) -> Result<Option<String>> {
     if let Some(dir) = target.parent().filter(|dir| !dir.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|error| EngineError::Other(format!("{}: {error}", dir.display())))?;
     }
-    match photocraft_format::write_noreplace(target, bytes) {
+    match genphoto_format::write_noreplace(target, bytes) {
         Ok(()) => Ok(None),
         Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {
             Err(EngineError::Other(format!("{path} already exists; Save Images never replaces a file")))
@@ -287,7 +287,7 @@ fn save_one(prefs: &Preferences, input: &RawSaveInput, index: usize, options: &S
     };
     ctx.check()?;
     // Each file's scratch pixels are checked on their own: an unreadable read fails this file, not the save.
-    let generation = photocraft_raster::spill::read_error_generation();
+    let generation = genphoto_raster::spill::read_error_generation();
     let scratch = develop(prefs, input, &bytes, options, ctx)?;
     let mut naming = NameInput::new(input.name.clone());
     naming.folder = folder_name;
@@ -296,7 +296,7 @@ fn save_one(prefs: &Preferences, input: &RawSaveInput, index: usize, options: &S
     // The host's join: a folder whose name ends in a backslash on Unix stays that folder.
     let out = if folder.is_empty() { name } else { std::path::Path::new(&folder).join(&name).to_string_lossy().into_owned() };
     let (bytes, note) = encode(&scratch, options)?;
-    photocraft_raster::spill::check_since(generation).map_err(EngineError::Other)?;
+    genphoto_raster::spill::check_since(generation).map_err(EngineError::Other)?;
     // Past this point the file is written whole, or not at all.
     ctx.check()?;
     let unconfirmed = publish(&out, &bytes)?;

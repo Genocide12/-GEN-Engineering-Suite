@@ -175,7 +175,7 @@ fn assert_touching_holes_mesh(shift: f64) {
 /// the face's (u, v), leaves it), by 1e-12 and by 1e-9, and up by 1e-12. Either way the holes
 /// still touch, well within the edges' 1e-5, and the face is the same within its tolerance: it
 /// meshes as that test's does, the two circles' nodes there one point of the face
-/// (tangency-labs/solidcraft#27250).
+/// (tangency-labs/gensolid#27250).
 #[test]
 fn circle_holes_touching_a_hair_off_the_same_point_mesh() {
     for shift in [0.75 * f64::EPSILON, 1e-12, 1e-9, -1e-12] {
@@ -605,7 +605,7 @@ fn a_box_is_two_triangles_a_face() {
     }
 }
 
-/// SolidCraft's coil from SMLib, its lower half (`793-coil-split-by-a-plane-across-its-axis`), at
+/// GenSolid's coil from SMLib, its lower half (`793-coil-split-by-a-plane-across-its-axis`), at
 /// the display and export tolerances: the triangle counts pin the planner, and no face is named
 /// over its tolerance. Its longest side is a fifth of its extent over its vertices and its edges' points
 /// (57.3 mm); its two vertices alone, the coil's ends, lie 20.4 mm apart.
@@ -807,7 +807,7 @@ mod refusals {
     /// naming the loop, and the rest of the body is meshed. The loop was left out, and the face
     /// meshed without it.
     #[test]
-    #[ignore = "SolidCraft's mesher fills a face past a loop with no nodes; refusing it, as solidcore-tess did, is still to come"]
+    #[ignore = "GenSolid's mesher fills a face past a loop with no nodes; refusing it, as solidcore-tess did, is still to come"]
     fn a_face_with_a_loop_of_fewer_than_two_nodes_is_refused_naming_the_loop() {
         let mut b = fixture("box_10x6x4");
         b.faces[4].loops.push(Loop::Edges { edges: Vec::new() });
@@ -1079,7 +1079,7 @@ fn chords_ending_on_one_vertex_never_cross() {
 /// flat face (the stress corpus's S0437): every vertex lies within about a millimetre of the cube.
 /// The longest side was a fifth of an extent taken from the vertices alone, a fifth of a
 /// millimetre for the flat face's two circles 3142 mm long: at 1/10000 of the body they took
-/// 19352 and 19840 segments, a few hundred short of [`edges::MAX_EDGE_NODES`], which SolidCraft's
+/// 19352 and 19840 segments, a few hundred short of [`edges::MAX_EDGE_NODES`], which GenSolid's
 /// join of this body passed. The extent counts the edges' points: at that tolerance and at the
 /// display's the body is planned whole, and the tolerance alone splits each circle, into at most
 /// twice the segments a chord sagging the tolerance needs (bisection halves a chord at most once
@@ -1098,7 +1098,7 @@ fn a_thin_half_torus_is_sized_by_its_edges_not_its_vertices() {
     // The torus face, the flat face and the cube's five other faces; the flat face's two circles
     // and the torus's seam, the cube's twelve edges; two seam vertices and the cube's eight.
     assert_eq!((b.faces.len(), b.edges.len(), b.vertices.len()), (7, 15, 10));
-    // SolidCraft's size of the body: the box diagonal of its vertices and its edges' points.
+    // GenSolid's size of the body: the box diagonal of its vertices and its edges' points.
     let size = 2f64.sqrt() * 1001.0;
     for t in [crate::MeshTolerance::chord(size * 1e-4), crate::MeshTolerance::display_of(size)] {
         let (p, stats) = plan(&b, &t, size).expect("planned");

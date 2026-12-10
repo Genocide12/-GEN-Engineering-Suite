@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use base64::Engine as _;
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -94,7 +94,7 @@ fn import_reads_the_picked_contents_in_the_browser() {
 
 #[test]
 fn import_reads_the_picked_path_on_the_desktop() {
-    let dir = std::env::temp_dir().join(format!("figcraft-variables-import-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-variables-import-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("Theme.variables.json");
     std::fs::write(&path, exported()).unwrap();

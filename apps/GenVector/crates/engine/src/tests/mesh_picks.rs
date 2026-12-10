@@ -3,9 +3,9 @@
 //! for a Cmd-click, so a fill color then recolors just them.
 
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_color::Color;
+use genvector_doc::NodeKind;
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 

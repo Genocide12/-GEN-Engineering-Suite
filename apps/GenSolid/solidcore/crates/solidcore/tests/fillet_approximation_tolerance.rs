@@ -37,7 +37,7 @@ const L: f64 = 40.0;
 const W: f64 = 20.0;
 const H: f64 = 10.0;
 
-/// Every flag on, as SolidCraft's backend runs blends.
+/// Every flag on, as GenSolid's backend runs blends.
 fn kernel() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),

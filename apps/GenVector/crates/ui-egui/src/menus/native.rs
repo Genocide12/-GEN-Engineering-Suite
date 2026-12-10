@@ -5,11 +5,11 @@ use craft::keymap::{Chord, CommandRef};
 use craft::menu::{Gate, ItemKind, LayoutOptions, MenuBar, NativeMenu, Node, mac, mac_layout};
 use craft::ui::runtime::commands::{FirePhase, FireSource, Fired, holder};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::menus::model::{APP_NAME, item_title, last_press, recording_shortcut, refresh, state_key, translate_label};
 use crate::menus::{command_shortcuts, item_shortcut_in, unbound};
 
-/// The layout options every Mac layout of VectorCraft's menus uses: the app's name and its
+/// The layout options every Mac layout of GenVector's menus uses: the app's name and its
 /// translation of the labels the layout writes itself.
 pub(crate) fn options() -> LayoutOptions<'static> {
     LayoutOptions::new(APP_NAME).label(&translate_label)
@@ -17,13 +17,13 @@ pub(crate) fn options() -> LayoutOptions<'static> {
 
 /// Install the native menu bar from the app's menus; `None` off macOS or when AppKit refuses it.
 /// The model is built first so the bar exists before the first frame.
-pub fn install(ctx: &egui::Context, app: &mut VectorcraftApp) -> Option<NativeMenu> {
+pub fn install(ctx: &egui::Context, app: &mut GenVectorApp) -> Option<NativeMenu> {
     refresh(app, ctx);
     mac::install(ctx, &mac_layout(&stated(app), &options()).bar)
 }
 
 /// Once per frame, before the UI: take what the native menu reported and run the clicks.
-pub(crate) fn run(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn run(app: &mut GenVectorApp, ctx: &egui::Context) {
     let gate = gate(app, ctx);
     let Some(menu) = app.services.native_menu.as_mut() else { return };
     menu.set_gate(gate);
@@ -40,7 +40,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// What the native menu may run this frame. File dialogs and app dialogs that take the keyboard block menu commands.
 /// A text field or the Type tool can take the keyboard. A focused document tab or button leaves it to the window.
-pub(crate) fn gate(app: &VectorcraftApp, ctx: &egui::Context) -> Gate {
+pub(crate) fn gate(app: &GenVectorApp, ctx: &egui::Context) -> Gate {
     Gate::default()
         .modal(app.file_dialog_open() || app.dialog_has_keys())
         .recording_shortcut(recording_shortcut(app))
@@ -50,7 +50,7 @@ pub(crate) fn gate(app: &VectorcraftApp, ctx: &egui::Context) -> Gate {
 /// Once per frame, after the UI: bring the native menu up to date. A frame with a click away from
 /// the canvas or a key a field or a dialog took reads the menus again, as that input may change
 /// state the key doesn't list ([`last_press`]).
-pub(crate) fn sync(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut GenVectorApp, ctx: &egui::Context) {
     if app.services.native_menu.is_none() {
         return;
     }
@@ -61,7 +61,7 @@ pub(crate) fn sync(app: &mut VectorcraftApp, ctx: &egui::Context) {
     // Out of the app while the layout reads it.
     let Some(mut menu) = app.services.native_menu.take() else { return };
     for c in menu.sync_with(&state, || mac_layout(&stated(app), &options)) {
-        log::info!("menu: {} is {} on macOS and {} in VectorCraft, which keeps it", c.shortcut.portable(), c.system, c.command.id);
+        log::info!("menu: {} is {} on macOS and {} in GenVector, which keeps it", c.shortcut.portable(), c.system, c.command.id);
     }
     app.services.native_menu = Some(menu);
 }
@@ -72,8 +72,8 @@ pub(crate) fn sync(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// the one the menus show for it ([`crate::menus::item_shortcut`]), else its command's chord in the keymap, the user's
 /// set included, as the in-window bar's rows show it. It is also the item's key equivalent. The model's own shortcuts
 /// (Window rows, Settings' first page) are read again here: the model built before the window's first keymap has none.
-fn stated(app: &VectorcraftApp) -> MenuBar {
-    fn walk(app: &VectorcraftApp, lang: crate::i18n::Lang, chord: &dyn Fn(&CommandRef) -> Option<Chord>, nodes: &mut [Node]) {
+fn stated(app: &GenVectorApp) -> MenuBar {
+    fn walk(app: &GenVectorApp, lang: crate::i18n::Lang, chord: &dyn Fn(&CommandRef) -> Option<Chord>, nodes: &mut [Node]) {
         for node in nodes {
             match node {
                 Node::Item(it) if unbound(&it.command.id) => it.enabled = false,

@@ -6,28 +6,28 @@ use crate::app::file_dialogs::{Bound, with_path};
 pub(super) fn download_document(app: &mut DesignApp, after: super::run::After) -> Result<Value, String> {
     use super::run::LossyAnswer;
     let format = app.session.prefs.save_format;
-    super::run::guard_idml_loss(app, format == designcraft_engine::SaveFormat::Idml, move |app, answer| match answer {
+    super::run::guard_idml_loss(app, format == gendesign_engine::SaveFormat::Idml, move |app, answer| match answer {
         LossyAnswer::SaveAnyway => {
             download_as(app, format)?;
             after(app)
         }
-        LossyAnswer::SaveAsDesigncraft => {
-            download_as(app, designcraft_engine::SaveFormat::Designcraft)?;
+        LossyAnswer::SaveAsGenDesign => {
+            download_as(app, gendesign_engine::SaveFormat::GenDesign)?;
             after(app)
         }
         LossyAnswer::Cancel => after(app),
     })
 }
 
-/// Download the document as `format`: an IDML package (images embedded), or DesignCraft's own
+/// Download the document as `format`: an IDML package (images embedded), or GenDesign's own
 /// format.
-fn download_as(app: &mut DesignApp, format: designcraft_engine::SaveFormat) -> Result<Value, String> {
+fn download_as(app: &mut DesignApp, format: gendesign_engine::SaveFormat) -> Result<Value, String> {
     let name = app.session.active().map(|d| format!("{}.{}", d.doc.title, format.extension())).ok_or("no document")?;
     let ser = match format {
-        designcraft_engine::SaveFormat::Idml => app.run("file.exportIdml", json!({}))?,
-        designcraft_engine::SaveFormat::Designcraft => app.run("file.serialize", json!({}))?,
+        gendesign_engine::SaveFormat::Idml => app.run("file.exportIdml", json!({}))?,
+        gendesign_engine::SaveFormat::GenDesign => app.run("file.serialize", json!({}))?,
     };
-    let bytes = designcraft_engine::cmd::base64_decode(ser["base64"].as_str().unwrap_or_default());
+    let bytes = gendesign_engine::cmd::base64_decode(ser["base64"].as_str().unwrap_or_default());
     let download = app.services.download.as_mut().ok_or("no download service")?;
     download(&name, &bytes).map_err(|e| format!("could not download {name}: {e}"))?;
     // Marks the document saved; on the web the engine doesn't touch a file system. The question
@@ -57,7 +57,7 @@ pub(super) fn export_png(app: &mut DesignApp, p: &Value) -> Result<Value, String
         return ask_then_export(app, &name, q, export_png);
     };
     let scale = p.get("scale").and_then(Value::as_f64).unwrap_or(2.0);
-    let mut r = designcraft_render::Renderer::new();
+    let mut r = gendesign_render::Renderer::new();
     let img = r
         .render_page(
             &st.doc,
@@ -65,7 +65,7 @@ pub(super) fn export_png(app: &mut DesignApp, p: &Value) -> Result<Value, String
             page,
             scale,
             false,
-            &designcraft_render::RenderOptions { printing_only: true, rich_black: app.session.prefs.rich_black_output, ..Default::default() },
+            &gendesign_render::RenderOptions { printing_only: true, rich_black: app.session.prefs.rich_black_output, ..Default::default() },
         )
         .ok_or("no such page")?;
     let png = img.to_png();
@@ -90,7 +90,7 @@ pub(super) fn export_idml(app: &mut DesignApp, p: &Value) -> Result<Value, Strin
     #[cfg(target_arch = "wasm32")]
     {
         let r = app.run("file.exportIdml", json!({}))?;
-        let bytes = designcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
+        let bytes = gendesign_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
         match app.services.write.as_mut() {
             Some(w) => w(&path, &bytes).map(|_| json!({"path": path, "bytes": bytes.len()})),
             None => Err("no writer".into()),
@@ -129,7 +129,7 @@ pub(super) fn export_bytes(app: &mut DesignApp, p: &Value, ext: &str, cmd: &str)
     let r = app.run(cmd, params)?;
     let bytes = match r["text"].as_str() {
         Some(t) => t.as_bytes().to_vec(),
-        None => designcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default()),
+        None => gendesign_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default()),
     };
     let w = app.services.write.as_mut().ok_or("no writer")?;
     w(&path, &bytes)?;
@@ -235,7 +235,7 @@ pub(super) fn export_pdf_named(app: &mut DesignApp, p: &Value, remember_name: bo
         }
     }
     let r = app.run("file.exportPdf", params)?;
-    let bytes = designcraft_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
+    let bytes = gendesign_engine::cmd::base64_decode(r["base64"].as_str().unwrap_or_default());
     let w = app.services.write.as_mut().ok_or("no writer")?;
     w(&path, &bytes)?;
     // The name this export wrote under is the one the document's next export proposes (#2712); a

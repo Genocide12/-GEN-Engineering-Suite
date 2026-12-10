@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use texturecraft_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
-use texturecraft_core::{
+use gentexture_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
+use gentexture_core::{
     BakedMap, BlendMode, Channel, ContentsOffset, Effect, EffectKind, Fill, Generator, GeneratorKind, Layer, LayerId, LayerKind, Mask, MaskBackground,
     MicroCurvatureType, MicroDetails, NormalFormat, Procedural, ProceduralKind, Project, Projection, Sampling, Source, TextureLayer, TextureSet,
 };
-use texturecraft_geom::primitives;
-use texturecraft_texel::TILE;
+use gentexture_geom::primitives;
+use gentexture_texel::TILE;
 
 use super::super::{LOOKUP_WORDS, ProceduralInputs};
 use super::{bind_sources, block_groups, grunge_record, texture_record};
@@ -244,11 +244,11 @@ fn a_failed_brush_start_drops_the_micro_maps() {
     let mesh = Arc::new(primitives::plane(1.0, 1));
     let input = crate::gpu_brush::BrushInput {
         mesh: mesh.clone(),
-        bvh: Arc::new(texturecraft_geom::Bvh::new(&mesh)),
-        uv: Arc::new(texturecraft_geom::UvGBuffer::new(&mesh, 0, 64, 64)),
+        bvh: Arc::new(gentexture_geom::Bvh::new(&mesh)),
+        uv: Arc::new(gentexture_geom::UvGBuffer::new(&mesh, 0, 64, 64)),
         material: 0,
         depth: None,
-        settings: texturecraft_paint::BrushSettings::default(),
+        settings: gentexture_paint::BrushSettings::default(),
         alpha_image: None,
         stencil: None,
         limit: None,
@@ -466,7 +466,7 @@ fn warm_micro_anchor_readers_with_different_bake_inputs_finish_their_page() {
         project.insert_layer(0, height, None, false).unwrap();
         let mut reader = anchor_reader(&mut project, anchor);
         if first {
-            let selection = texturecraft_core::ColorSelection::new(vec![[1.0; 3]], 0.1);
+            let selection = gentexture_core::ColorSelection::new(vec![[1.0; 3]], 0.1);
             reader.mask.as_mut().unwrap().effects.push(Effect::new(project.alloc_id(), EffectKind::ColorSelection(selection)));
         }
         project.insert_layer(0, reader, None, false).unwrap();
@@ -476,7 +476,7 @@ fn warm_micro_anchor_readers_with_different_bake_inputs_finish_their_page() {
 
     let mut program = super::CompositeProgram::try_compile_region(&project, &PixelStore::default(), 0, None).unwrap();
     let mesh = Arc::new(primitives::plane(1.0, 1));
-    let gbuf = Arc::new(texturecraft_geom::UvGBuffer::new(&mesh, 0, TILE, TILE));
+    let gbuf = Arc::new(gentexture_geom::UvGBuffer::new(&mesh, 0, TILE, TILE));
     let baked = BakedMaps {
         resolution: TILE,
         maps: BTreeMap::from([
@@ -519,7 +519,7 @@ fn a_micro_anchor_stack_keeps_stroke_tiles_and_resumes_its_warm_pre_pass() {
     project.insert_layer(0, reader, None, false).unwrap();
     let blur = project.alloc_id();
     let mut layer = Layer::new(blur, "Blur", LayerKind::Paint, &[color]);
-    layer.content_effects.push(Effect::new(project.alloc_id(), EffectKind::Filter(texturecraft_core::Filter::Blur { radius: 48.0, wrap: false })));
+    layer.content_effects.push(Effect::new(project.alloc_id(), EffectKind::Filter(gentexture_core::Filter::Blur { radius: 48.0, wrap: false })));
     project.insert_layer(0, layer, None, false).unwrap();
     let active = project.alloc_id();
     project.insert_layer(0, Layer::new(active, "Active", LayerKind::Paint, &[color]), None, false).unwrap();
@@ -531,7 +531,7 @@ fn a_micro_anchor_stack_keeps_stroke_tiles_and_resumes_its_warm_pre_pass() {
     }
     pixels.layer_mut(active, color, (size, size)).set(10, 10, &[40_000, 0, 0, u16::MAX]);
     let mesh = Arc::new(primitives::plane(1.0, 1));
-    let gbuf = Arc::new(texturecraft_geom::UvGBuffer::new(&mesh, 0, size, size));
+    let gbuf = Arc::new(gentexture_geom::UvGBuffer::new(&mesh, 0, size, size));
     let baked = BakedMaps { resolution: size, maps: BTreeMap::from([(BakedMap::Curvature, Arc::new(vec![0.5; (size * size) as usize]))]) };
     let images = ImageStore::from([("height".into(), noise((size, size), 3))]);
     let compile = |region| {

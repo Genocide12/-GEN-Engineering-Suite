@@ -29,7 +29,7 @@ use craft_ui_widgets::style::{SurfaceKind, TypeRole, UiTokens};
 use craft_ui_widgets::tabs::{Tab, TabKind, TabStrip};
 use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
 use craft_ui_widgets::tile_grid::{CardText, GridZoom, Tile, TileGrid};
-use designcraft_geom::Unit;
+use gendesign_geom::Unit;
 use egui::{Color32, Rect, Ui};
 use serde_json::{Value, json};
 use std::borrow::Cow;
@@ -360,7 +360,7 @@ fn measure_text(ui: &mut Ui, d: &mut Dialog, key: &str, label: String) -> bool {
     });
     if let Some(by) = stepped {
         let value = measure(d, key).unwrap_or(0.0) + by;
-        d.fields.insert(key.into(), Value::String(designcraft_geom::units::format_measure(value.max(0.0), unit)));
+        d.fields.insert(key.into(), Value::String(gendesign_geom::units::format_measure(value.max(0.0), unit)));
         return true;
     }
     changed
@@ -588,7 +588,7 @@ mod tests {
 
     /// New Document open over an installed framework, in English, shown by the app's dialog router every frame.
     fn harness() -> Harness<'static, DesignApp> {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("app.newDocumentDialog", json!({})).unwrap();
         let ctx = egui::Context::default();

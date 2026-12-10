@@ -8,11 +8,11 @@
 //! each side it passes
 
 use egui::{Color32, ColorImage, Painter, Pos2, Rect, Shape, Stroke, TextureOptions, pos2, vec2};
-use texturecraft_engine::compose::frame_placement::{folded, upright_turn};
-use texturecraft_engine::compose::pattern::{Coords, decal_axes, image_samples, place_frame_uv};
-use texturecraft_engine::compose::projector_cover::{placed_cover, projector_cover};
-use texturecraft_engine::core::{Projection, Projector};
-use texturecraft_engine::geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_engine::compose::frame_placement::{folded, upright_turn};
+use gentexture_engine::compose::pattern::{Coords, decal_axes, image_samples, place_frame_uv};
+use gentexture_engine::compose::projector_cover::{placed_cover, projector_cover};
+use gentexture_engine::core::{Projection, Projector};
+use gentexture_engine::geom::glam::{Vec2, Vec3, Vec4};
 
 use rayon::prelude::*;
 
@@ -251,7 +251,7 @@ fn shown_projection(projection: &Projection, bounds: (Vec3, Vec3)) -> Option<Pro
             // A single reflection reverses the turn around the image centre
             let [flip_u, flip_v] = frame.flip.map(|flip| if flip { -1.0 } else { 1.0 });
             let image_origin = Vec2::new(f32::from(u8::from(frame.flip[0])), f32::from(u8::from(frame.flip[1])));
-            let uv = texturecraft_engine::core::UvTransform {
+            let uv = gentexture_engine::core::UvTransform {
                 tiling: [uv.tiling[0] * flip_u, uv.tiling[1] * flip_v],
                 rotation: uv.rotation * flip_u * flip_v,
                 offset: place_frame_uv(image_origin, uv).to_array(),
@@ -587,7 +587,7 @@ fn from_linear(color: Vec3) -> Color32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::{Projector, ShapeCrop, UvTransform};
+    use gentexture_engine::core::{Projector, ShapeCrop, UvTransform};
 
     fn tokens() -> Tokens {
         Tokens::for_brightness(crate::theme::Brightness::MediumDark)
@@ -628,7 +628,7 @@ mod tests {
         );
 
         let culled =
-            Projector { backface: texturecraft_engine::core::Backface { on: true, ..Default::default() }, crop: ShapeCrop::Cropped, ..Projector::default() };
+            Projector { backface: gentexture_engine::core::Backface { on: true, ..Default::default() }, crop: ShapeCrop::Cropped, ..Projector::default() };
         assert_ne!(
             render(&cylindrical(Projector::default()), 32, VIEW_HALF, SUPERSAMPLE, &tokens).pixels,
             render(&cylindrical(culled), 32, VIEW_HALF, SUPERSAMPLE, &tokens).pixels,
@@ -658,7 +658,7 @@ mod tests {
 
     #[test]
     fn placed_preview_preserves_crop_and_the_frames_image_coordinates() {
-        let frame = texturecraft_engine::core::Decal {
+        let frame = gentexture_engine::core::Decal {
             center: [0.0; 3],
             normal: [0.0, 0.0, 1.0],
             up: [0.0, 1.0, 0.0],
@@ -675,14 +675,14 @@ mod tests {
 
         for crop in [ShapeCrop::ExtendsOutside, ShapeCrop::Cropped] {
             for flip in [[false, false], [true, false], [false, true], [true, true]] {
-                let frame = texturecraft_engine::core::Decal { flip, ..frame };
+                let frame = gentexture_engine::core::Decal { flip, ..frame };
                 let projector = Projector { crop, ..projector };
                 let source = Projection::Planar { scale: 1.0, axis: 2, offset: [0.0; 3], uv, projector, placed: Some(frame) };
                 let shown = shown_projection(&source, BOUNDS).unwrap();
 
                 assert_eq!(projector_cover(&shown, &outside), f32::from(u8::from(crop == ShapeCrop::ExtendsOutside)));
                 for point in [Vec3::ZERO, Vec3::new(0.2, 0.1, 0.0), Vec3::new(-0.15, 0.21, 0.0)] {
-                    let (frame_uv, _) = texturecraft_engine::compose::projector_cover::placed_cover(&frame, &projector, point, Vec3::Z).unwrap();
+                    let (frame_uv, _) = gentexture_engine::compose::projector_cover::placed_cover(&frame, &projector, point, Vec3::Z).unwrap();
                     let expected = image_samples(&source, &Coords { uv: frame_uv, pos: point, nrm: Vec3::Z })[0].0;
                     let actual = image_samples(&shown, &Coords { uv: Vec2::ZERO, pos: point * SPHERE_RADIUS, nrm: Vec3::Z })[0].0;
 
@@ -695,7 +695,7 @@ mod tests {
     #[test]
     fn an_uneven_placed_projector_keeps_its_backface_culling_in_the_preview() {
         let center = Vec3::new(2.0, 3.0, 4.0);
-        let frame = texturecraft_engine::core::Decal {
+        let frame = gentexture_engine::core::Decal {
             center: center.to_array(),
             normal: Vec3::Z.to_array(),
             up: Vec3::Y.to_array(),
@@ -708,7 +708,7 @@ mod tests {
         };
         let projector = Projector {
             scale: [2.0, 1.0, 1.0],
-            backface: texturecraft_engine::core::Backface { on: true, angle: 90.0, hardness: 1.0 },
+            backface: gentexture_engine::core::Backface { on: true, angle: 90.0, hardness: 1.0 },
             crop: ShapeCrop::Cropped,
             ..Default::default()
         };
@@ -749,7 +749,7 @@ mod tests {
             "a wider cylinder"
         );
 
-        let frame = texturecraft_engine::core::Decal {
+        let frame = gentexture_engine::core::Decal {
             center: [0.0, 0.0, 1.0],
             normal: [0.0, 0.0, 1.0],
             up: [0.0, 1.0, 0.0],
@@ -762,10 +762,10 @@ mod tests {
         };
         let placed = |frame| Projection::decal(frame);
         let square = shown(&placed(frame));
-        assert_ne!(shown(&placed(texturecraft_engine::core::Decal { size: [0.5, 0.5], ..frame })), square, "a smaller frame");
-        assert_ne!(shown(&placed(texturecraft_engine::core::Decal { size: [1.5, 1.0], ..frame })), square, "a stretched frame");
-        assert_ne!(shown(&placed(texturecraft_engine::core::Decal { rotation: 30.0, ..frame })), square, "a turned frame");
-        assert_ne!(shown(&placed(texturecraft_engine::core::Decal { offset: [0.3, 0.0], ..frame })), square, "a slid frame");
+        assert_ne!(shown(&placed(gentexture_engine::core::Decal { size: [0.5, 0.5], ..frame })), square, "a smaller frame");
+        assert_ne!(shown(&placed(gentexture_engine::core::Decal { size: [1.5, 1.0], ..frame })), square, "a stretched frame");
+        assert_ne!(shown(&placed(gentexture_engine::core::Decal { rotation: 30.0, ..frame })), square, "a turned frame");
+        assert_ne!(shown(&placed(gentexture_engine::core::Decal { offset: [0.3, 0.0], ..frame })), square, "a slid frame");
     }
 
     fn fitted_half(projection: &Projection) -> f32 {

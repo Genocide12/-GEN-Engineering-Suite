@@ -11,7 +11,7 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::{Document, Node, NodeKind};
+use genvector_doc::{Document, Node, NodeKind};
 
 use super::widget::PlaneTargets;
 use super::{Axis, DOC_KEY, PerspectiveGrid, Plane, attachment};
@@ -226,7 +226,7 @@ mod tests {
     use crate::testutil::*;
     use crate::{Mods, PointerEvent, PointerKind, Tool, ToolKey};
     use craft_geom::Rect;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     fn grid() -> PerspectiveGrid {
         PerspectiveGrid::preset(2, Rect::new(0.0, 0.0, 800.0, 600.0))

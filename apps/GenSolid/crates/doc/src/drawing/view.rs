@@ -41,14 +41,14 @@ use std::sync::Arc;
 
 use cad_values::{Plane, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::cell::{Projection, check_label};
-use solidcraft_geom::drawing_break::{Band, BreakMap, MAX_BREAKS};
-use solidcraft_geom::drawing_detail::Boundary;
-use solidcraft_geom::drawing_sheet::view_letter;
-use solidcraft_geom::drawing_view::{NamedView, ProjectedSide, Scale, is_paper_coordinate, projected_basis};
-use solidcraft_geom::paper::MAX_SIDE_MM;
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_render::VisualStyle;
+use gensolid_geom::cell::{Projection, check_label};
+use gensolid_geom::drawing_break::{Band, BreakMap, MAX_BREAKS};
+use gensolid_geom::drawing_detail::Boundary;
+use gensolid_geom::drawing_sheet::view_letter;
+use gensolid_geom::drawing_view::{NamedView, ProjectedSide, Scale, is_paper_coordinate, projected_basis};
+use gensolid_geom::paper::MAX_SIDE_MM;
+use gensolid_geom::paper::line::LineGroup;
+use gensolid_render::VisualStyle;
 
 use super::cutting_line::CuttingLine;
 use super::dimension::{DimensionKind, ModelEdge, check_edge};

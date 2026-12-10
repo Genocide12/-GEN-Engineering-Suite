@@ -117,7 +117,7 @@ const CONVERT_SHAPES: [(&str, &str); 9] = [
 ];
 
 /// The reference point's position on the selection's bounds `r`, in page coordinates.
-fn reference_position(r: designcraft_geom::Rect, rp: u8) -> (f64, f64) {
+fn reference_position(r: gendesign_geom::Rect, rp: u8) -> (f64, f64) {
     let (fx, fy) = ((rp % 3) as f64 / 2.0, (rp / 3) as f64 / 2.0);
     (r.x0 + r.width() * fx, r.y0 + r.height() * fy)
 }
@@ -154,7 +154,7 @@ pub(crate) fn transform_anchors(app: &mut DesignApp, set: &Value) -> Result<Valu
     let r = i.page_rect;
     let (fx, fy) = ((rp % 3) as f64 / 2.0, (rp / 3) as f64 / 2.0);
     // Page coordinates and spread coordinates differ by the ruler origin only.
-    let b = points.iter().skip(1).fold(designcraft_geom::Rect::from_points(points[0].1, points[0].1), |b, (_, p)| b.union_pt(*p));
+    let b = points.iter().skip(1).fold(gendesign_geom::Rect::from_points(points[0].1, points[0].1), |b, (_, p)| b.union_pt(*p));
     let origin = (b.x0 - r.x0, b.y0 - r.y0);
     let reference = (r.x0 + r.width() * fx + origin.0, r.y0 + r.height() * fy + origin.1);
     let num = |k: &str| set.get(k).and_then(Value::as_f64).filter(|v| v.is_finite());
@@ -300,7 +300,7 @@ fn all_text_frames(app: &DesignApp, i: &SelInfo) -> bool {
 
 /// The Color Picker for a Fill or Stroke chip (a double-click on it, as in InDesign), with the
 /// chip's colour: the objects', or with `text` the selected text's.
-pub(super) fn open_color_picker(app: &mut DesignApp, doc: &designcraft_doc::Document, swatch: &str, stroke: bool, text: bool) {
+pub(super) fn open_color_picker(app: &mut DesignApp, doc: &gendesign_doc::Document, swatch: &str, stroke: bool, text: bool) {
     let mut fields = crate::panels::swatches::picker_fields(doc.resolve_color(swatch, 1.0), stroke);
     fields["text"] = json!(text);
     app.ui.dialog = Some(crate::dialogs::Dialog::new("colorPicker", fields));
@@ -360,7 +360,7 @@ pub(super) fn align_to_icon(to: &str) -> &'static str {
 
 /// What Align To shows: the key object (a key object switches it to Key Object while several objects are selected),
 /// else the panel's target; the key object, if any; and the button's tooltip.
-fn align_target(app: &DesignApp) -> (String, Option<designcraft_doc::ItemId>, String) {
+fn align_target(app: &DesignApp) -> (String, Option<gendesign_doc::ItemId>, String) {
     let key = app.session.active().and_then(|st| st.selection.key.filter(|_| st.selection.items.len() > 1));
     let to = if key.is_some() { "keyObject".to_string() } else { app.ui.align_to.clone() };
     let to_label = match to.as_str() {
@@ -376,7 +376,7 @@ fn align_target(app: &DesignApp) -> (String, Option<designcraft_doc::ItemId>, St
 }
 
 /// Picks the Align To target `id`: choosing another target than Key Object drops the key object.
-fn pick_align_to(app: &mut DesignApp, key: Option<designcraft_doc::ItemId>, id: &str) {
+fn pick_align_to(app: &mut DesignApp, key: Option<gendesign_doc::ItemId>, id: &str) {
     if let Some(k) = key.filter(|_| id != "keyObject") {
         let _ = app.run("selection.key", json!({"id": k.0}));
     }
@@ -803,7 +803,7 @@ pub(super) mod framework {
         app: &mut DesignApp,
         ui: &mut Ui,
         at: Rect,
-        doc: &designcraft_doc::Document,
+        doc: &gendesign_doc::Document,
         swatch: &str,
         stroke: bool,
         target: SwatchFor,
@@ -862,7 +862,7 @@ pub(super) mod framework {
         app: &mut DesignApp,
         ui: &mut Ui,
         opener: &ButtonOutput,
-        doc: &designcraft_doc::Document,
+        doc: &gendesign_doc::Document,
         cur: &str,
         stroke: bool,
         target: SwatchFor,

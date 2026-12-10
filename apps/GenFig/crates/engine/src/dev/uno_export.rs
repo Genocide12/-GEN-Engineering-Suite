@@ -7,7 +7,7 @@
 //! all of which the code applies.
 
 use base64::Engine as _;
-use figcraft_doc::{Document, ExportFormat, ExportSetting, NodeId};
+use genfig_doc::{Document, ExportFormat, ExportSetting, NodeId};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -95,13 +95,13 @@ fn without_own_transform(doc: &Document, assets: &[UnoAsset]) -> Document {
         let Some(n) = tmp.node_mut(a.id) else { continue };
         n.visible = true;
         n.opacity = 1.0;
-        let rot = figcraft_geom::rotation_degrees(own);
+        let rot = genfig_geom::rotation_degrees(own);
         n.transform = if rot.abs() > 0.01 && rot.is_finite() {
-            figcraft_geom::Affine::IDENTITY
+            genfig_geom::Affine::IDENTITY
         } else {
             // A flip stays: the code doesn't write one.
             let [a, b, c, d, _, _] = own.as_coeffs();
-            figcraft_geom::Affine::new([a, b, c, d, 0.0, 0.0])
+            genfig_geom::Affine::new([a, b, c, d, 0.0, 0.0])
         };
     }
     tmp
@@ -113,8 +113,8 @@ fn image_png(doc: &Document, key: &str) -> std::result::Result<(Vec<u8>, &'stati
     if handed.ext == "png" {
         return Ok((handed.bytes.as_ref().clone(), "original"));
     }
-    let pixels = figcraft_render::images::decode(&handed.bytes).ok_or_else(|| "the image can't be decoded".to_string())?;
-    figcraft_render::encode_png(&pixels).map(|b| (b, "converted"))
+    let pixels = genfig_render::images::decode(&handed.bytes).ok_or_else(|| "the image can't be decoded".to_string())?;
+    genfig_render::encode_png(&pixels).map(|b| (b, "converted"))
 }
 
 /// Layer `id` drawn by itself as a PNG at [`RENDER_SCALE`].
@@ -164,7 +164,7 @@ fn export_uno(s: &mut Session, p: &Value) -> Result<Value> {
     }
     if zip {
         let archive =
-            figcraft_format::zip_files(files.iter().map(|f| (f.path.as_str(), f.bytes.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
+            genfig_format::zip_files(files.iter().map(|f| (f.path.as_str(), f.bytes.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
         out["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&archive));
     }
     Ok(out)

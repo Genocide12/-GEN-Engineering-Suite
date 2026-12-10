@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use solidcraft_doc::ModelBody;
+use gensolid_doc::ModelBody;
 
 use super::{SHARED_BODIES, ThicknessBudget, thickness_shares};
 use crate::{Session, ThicknessMap};
@@ -274,7 +274,7 @@ fn asking_for_kept_maps_reads_no_share() {
 }
 
 /// Bodies whose share is read (faces counted, mesh read) as a view asks for every shown body's
-/// map: `cargo test -p solidcraft-engine --lib thickness_tests -- --ignored --nocapture`.
+/// map: `cargo test -p gensolid-engine --lib thickness_tests -- --ignored --nocapture`.
 #[test]
 #[ignore = "bench: prints counts"]
 fn bench_thickness_map_share_reads() {

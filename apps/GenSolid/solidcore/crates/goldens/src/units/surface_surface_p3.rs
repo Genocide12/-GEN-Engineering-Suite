@@ -831,7 +831,7 @@ impl UnitDiff for Runner {
     }
 }
 
-/// WR-407's fold rule is the default (tangency-labs/solidcraft#17215): the six generated
+/// WR-407's fold rule is the default (tangency-labs/gensolid#17215): the six generated
 /// covers it now refuses, replayed with their witnesses, and gen2303, which the fork's
 /// rule refused and which keeps its cover.
 #[cfg(test)]
@@ -911,7 +911,7 @@ mod fold_witness_tests {
 
     /// The six covers that now refuse: the continuation's normals at two neighbouring
     /// samples of the rule's grid turn back. `(case, uv, neighbour)` as replayed in
-    /// tangency-labs/solidcraft#17101 (rounded to 3 decimals there).
+    /// tangency-labs/gensolid#17101 (rounded to 3 decimals there).
     const FOLDS: [(usize, [f64; 2], [f64; 2]); 6] = [
         (41, [-1.878, -0.236], [-2.028, -0.236]),
         (1448, [0.657, 0.344], [0.657, 0.292]),

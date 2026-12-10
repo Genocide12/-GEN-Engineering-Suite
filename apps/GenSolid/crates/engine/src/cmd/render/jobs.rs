@@ -6,9 +6,9 @@ use crate::schema::render_start::{Checked, Denoising, GpuChecked, IndirectClamp,
 use crate::{Result, Session, params::bad, render_jobs::job_error};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use solidcraft_doc::render_resources::{CpuHdrEnvironment, GpuHdrEnvironment};
-use solidcraft_doc::render_settings::{RenderJob, RenderSetup};
-use solidcraft_render::{
+use gensolid_doc::render_resources::{CpuHdrEnvironment, GpuHdrEnvironment};
+use gensolid_doc::render_settings::{RenderJob, RenderSetup};
+use gensolid_render::{
     RenderOperation, RenderRequest,
     job::{ErrorCode, ImageRequest, Integrator, JobError, JobId, Phase, RaytraceOptions},
 };
@@ -54,26 +54,26 @@ struct SceneSourceKey {
     doc_stamp: [u64; 6],
     marker: Option<usize>,
     next_component_color_index: u64,
-    appearances: solidcraft_doc::appearance::Appearances,
+    appearances: gensolid_doc::appearance::Appearances,
     materials: std::collections::BTreeMap<String, String>,
-    user_materials: Vec<solidcraft_doc::UserMaterial>,
-    plugin_screens: std::collections::BTreeMap<String, solidcraft_doc::config::ConfigFaceTarget>,
+    user_materials: Vec<gensolid_doc::UserMaterial>,
+    plugin_screens: std::collections::BTreeMap<String, gensolid_doc::config::ConfigFaceTarget>,
     body_components: std::collections::BTreeMap<String, u64>,
-    body_offsets: std::collections::BTreeMap<String, solidcraft_doc::Mat>,
+    body_offsets: std::collections::BTreeMap<String, gensolid_doc::Mat>,
     model_ptr: usize,
     model_bodies: usize,
     world_ptr: usize,
     world_bodies: usize,
-    pending_moves: std::collections::BTreeMap<u64, solidcraft_doc::Mat>,
-    pending_poses: Option<Vec<solidcraft_doc::joints::PlacedPose>>,
-    drag_moves: std::collections::BTreeMap<u64, solidcraft_doc::Mat>,
+    pending_moves: std::collections::BTreeMap<u64, gensolid_doc::Mat>,
+    pending_poses: Option<Vec<gensolid_doc::joints::PlacedPose>>,
+    drag_moves: std::collections::BTreeMap<u64, gensolid_doc::Mat>,
     active_component: u64,
     active_occurrence_path: Option<Vec<u64>>,
     active_sketch: Option<u64>,
     hidden_bodies: Vec<String>,
     hidden_occurrences: Vec<Vec<u64>>,
     hidden_folders: Vec<String>,
-    browser_groups: Option<Vec<solidcraft_doc::BrowserGroup>>,
+    browser_groups: Option<Vec<gensolid_doc::BrowserGroup>>,
 }
 
 impl SceneSourceKey {
@@ -116,7 +116,7 @@ impl SceneSourceKey {
 
 struct BaseSceneEntry {
     key: SceneSourceKey,
-    scene: solidcraft_render::ProductScene,
+    scene: gensolid_render::ProductScene,
 }
 
 fn base_scene_cache() -> &'static Mutex<VecDeque<BaseSceneEntry>> {
@@ -124,7 +124,7 @@ fn base_scene_cache() -> &'static Mutex<VecDeque<BaseSceneEntry>> {
     CACHE.get_or_init(|| Mutex::new(VecDeque::new()))
 }
 
-fn cached_base_scene(s: &Session) -> Result<solidcraft_render::ProductScene> {
+fn cached_base_scene(s: &Session) -> Result<gensolid_render::ProductScene> {
     let key = SceneSourceKey::capture(s)?;
     if let Ok(mut cache) = base_scene_cache().lock()
         && let Some(pos) = cache.iter().position(|entry| entry.key == key)
@@ -157,14 +157,14 @@ struct ProgressiveSceneKey {
     base: SceneSourceKey,
     progressive: bool,
     texture_filtering: bool,
-    saved_surfaces: Option<solidcraft_doc::render_surface::SurfaceBindings>,
-    saved_optics: Option<solidcraft_doc::render_optics::OpticalBindings>,
-    coats: solidcraft_doc::render_coat::CoatBindings,
-    saved_aging: solidcraft_doc::render_aging::SavedAgingStack,
-    stage: solidcraft_render::stage::Stage,
+    saved_surfaces: Option<gensolid_doc::render_surface::SurfaceBindings>,
+    saved_optics: Option<gensolid_doc::render_optics::OpticalBindings>,
+    coats: gensolid_doc::render_coat::CoatBindings,
+    saved_aging: gensolid_doc::render_aging::SavedAgingStack,
+    stage: gensolid_render::stage::Stage,
     raytrace_json: Option<Value>,
     render_ptr: usize,
-    texture_resources: solidcraft_doc::render_texture_resources::TextureResources,
+    texture_resources: gensolid_doc::render_texture_resources::TextureResources,
     screen_pictures: Vec<crate::render_screens::ScreenPicture>,
 }
 
@@ -186,10 +186,10 @@ impl ProgressiveSceneKey {
 
 struct ProgressiveCaptureEntry {
     key: ProgressiveSceneKey,
-    pre_stage_bounds: solidcraft_geom::Aabb3,
-    scene: solidcraft_render::ProductScene,
-    aging: solidcraft_render::job::aging::AgingStack,
-    textures: Option<Arc<solidcraft_render::job::textures::RuntimeTextures>>,
+    pre_stage_bounds: gensolid_geom::Aabb3,
+    scene: gensolid_render::ProductScene,
+    aging: gensolid_render::job::aging::AgingStack,
+    textures: Option<Arc<gensolid_render::job::textures::RuntimeTextures>>,
     texture_bytes: u64,
     external_texture_stamps: Vec<(String, SystemTime, u64)>,
 }
@@ -240,10 +240,10 @@ impl ProgressiveCaptureCache {
 }
 
 struct ProgressiveHit {
-    pre_stage_bounds: solidcraft_geom::Aabb3,
-    scene: solidcraft_render::ProductScene,
-    aging: solidcraft_render::job::aging::AgingStack,
-    textures: Option<Arc<solidcraft_render::job::textures::RuntimeTextures>>,
+    pre_stage_bounds: gensolid_geom::Aabb3,
+    scene: gensolid_render::ProductScene,
+    aging: gensolid_render::job::aging::AgingStack,
+    textures: Option<Arc<gensolid_render::job::textures::RuntimeTextures>>,
 }
 
 fn progressive_capture_cache() -> &'static Mutex<ProgressiveCaptureCache> {
@@ -274,7 +274,7 @@ fn external_texture_paths(raytrace: Option<&Value>) -> Vec<String> {
 fn stamp_external_paths(paths: &[String]) -> Option<Vec<(String, SystemTime, u64)>> {
     let mut stamps = Vec::with_capacity(paths.len());
     for path in paths {
-        let (mtime, len) = solidcraft_io::vfs::stamp(path)?;
+        let (mtime, len) = gensolid_io::vfs::stamp(path)?;
         stamps.push((path.clone(), mtime, len));
     }
     Some(stamps)
@@ -285,7 +285,7 @@ struct HdrFileEntry {
     mtime: SystemTime,
     len: u64,
     bytes: u64,
-    source: solidcraft_render::lighting::HdrSource,
+    source: gensolid_render::lighting::HdrSource,
 }
 
 #[derive(Default)]
@@ -295,7 +295,7 @@ struct HdrFileCache {
 }
 
 impl HdrFileCache {
-    fn get(&mut self, path: &str, mtime: SystemTime, len: u64) -> Option<solidcraft_render::lighting::HdrSource> {
+    fn get(&mut self, path: &str, mtime: SystemTime, len: u64) -> Option<gensolid_render::lighting::HdrSource> {
         let pos = self.entries.iter().position(|entry| entry.path == path && entry.mtime == mtime && entry.len == len)?;
         let entry = self.entries.remove(pos)?;
         let source = entry.source.clone();
@@ -303,7 +303,7 @@ impl HdrFileCache {
         Some(source)
     }
 
-    fn insert(&mut self, path: String, mtime: SystemTime, len: u64, source: solidcraft_render::lighting::HdrSource) {
+    fn insert(&mut self, path: String, mtime: SystemTime, len: u64, source: gensolid_render::lighting::HdrSource) {
         let bytes = source.retained_encoded_bytes();
         if bytes > MAX_HDR_FILE_CACHE_BYTES {
             return;
@@ -329,14 +329,14 @@ fn hdr_file_cache() -> &'static Mutex<HdrFileCache> {
     CACHE.get_or_init(|| Mutex::new(HdrFileCache::default()))
 }
 
-fn hdr_file_cache_get(path: &str, mtime: SystemTime, len: u64) -> Option<solidcraft_render::lighting::HdrSource> {
+fn hdr_file_cache_get(path: &str, mtime: SystemTime, len: u64) -> Option<gensolid_render::lighting::HdrSource> {
     let Ok(mut cache) = hdr_file_cache().lock() else {
         return None;
     };
     cache.get(path, mtime, len)
 }
 
-fn hdr_file_cache_insert(path: String, mtime: SystemTime, len: u64, source: solidcraft_render::lighting::HdrSource) {
+fn hdr_file_cache_insert(path: String, mtime: SystemTime, len: u64, source: gensolid_render::lighting::HdrSource) {
     if let Ok(mut cache) = hdr_file_cache().lock() {
         cache.insert(path, mtime, len, source);
     }
@@ -344,19 +344,19 @@ fn hdr_file_cache_insert(path: String, mtime: SystemTime, len: u64, source: soli
 
 fn capture_environment_cached(
     source: &super::environment::Input,
-    resources: &solidcraft_doc::render_resources::HdrResources,
+    resources: &gensolid_doc::render_resources::HdrResources,
     command: &str,
-) -> Result<solidcraft_render::lighting::environment::EnvironmentResource> {
+) -> Result<gensolid_render::lighting::environment::EnvironmentResource> {
     if let super::environment::Input::Hdr { path, expected_sha256: None, rotation_rad, intensity, assume_linear_srgb } = source
         && !path.is_empty()
         && path.len() <= 4096
         && !path.chars().any(char::is_control)
-        && let Some((mtime, len)) = solidcraft_io::vfs::stamp(path)
+        && let Some((mtime, len)) = gensolid_io::vfs::stamp(path)
     {
         if let Some(cached) = hdr_file_cache_get(path, mtime, len) {
             #[cfg(test)]
             capture_cache_counters().hdr_file_hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let env = solidcraft_render::lighting::environment::EnvironmentSource::from_hdr(cached, *rotation_rad, *intensity, *assume_linear_srgb)
+            let env = gensolid_render::lighting::environment::EnvironmentSource::from_hdr(cached, *rotation_rad, *intensity, *assume_linear_srgb)
                 .map_err(|e| bad(command, e.to_string()))?;
             return Ok(Arc::new(env));
         }
@@ -374,7 +374,7 @@ fn capture_environment_cached(
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Start {
-    aging: solidcraft_doc::render_aging::SavedAgingStack,
+    aging: gensolid_doc::render_aging::SavedAgingStack,
     studio_weights: Option<[f64; 3]>,
     progressive: bool,
     denoise: bool,
@@ -385,7 +385,7 @@ struct Start {
     integrator: Integrator,
     environment: Option<EnvironmentRequest>,
     raytrace: Option<RaytraceOptions>,
-    led_strip: Option<solidcraft_render::job::led_strip::LedStripOptions>,
+    led_strip: Option<gensolid_render::job::led_strip::LedStripOptions>,
     led_samples: Option<u32>,
     setup: Option<String>,
     settings: Option<RenderSetup>,
@@ -397,8 +397,8 @@ struct Start {
 #[serde(default, deny_unknown_fields)]
 struct EnvironmentRequest {
     path: String,
-    resource: Option<solidcraft_doc::render_resources::HdrId>,
-    expected_sha256: Option<solidcraft_doc::render_resources::HdrId>,
+    resource: Option<gensolid_doc::render_resources::HdrId>,
+    expected_sha256: Option<gensolid_doc::render_resources::HdrId>,
     rotation_radians: f64,
     intensity: f64,
     samples: u32,
@@ -420,20 +420,20 @@ enum ExperimentalExecutor {
 struct ProgressiveStart {
     experimental_executor: Option<ExperimentalExecutor>,
     supersampling: Option<u32>,
-    denoise_settings: solidcraft_render::job::DenoiseSettings,
+    denoise_settings: gensolid_render::job::DenoiseSettings,
     denoise_diagnostics: bool,
-    caustics: Option<solidcraft_render::job::CausticOptions>,
+    caustics: Option<gensolid_render::job::CausticOptions>,
     studio_weights: Option<[f64; 3]>,
-    aging: solidcraft_doc::render_aging::SavedAgingStack,
+    aging: gensolid_doc::render_aging::SavedAgingStack,
     #[serde(default)]
     nested_media: bool,
     texture_filtering: bool,
     metal_energy_compensation: bool,
-    volume: Option<solidcraft_render::job::volume::HomogeneousVolume>,
-    adaptive: Option<solidcraft_render::job::adaptive::AdaptiveSampling>,
+    volume: Option<gensolid_render::job::volume::HomogeneousVolume>,
+    adaptive: Option<gensolid_render::job::adaptive::AdaptiveSampling>,
     transmission_samples: Option<u32>,
-    finishing: solidcraft_render::job::finishing::Finishing,
-    backdrop: Option<solidcraft_render::job::finishing::Backdrop>,
+    finishing: gensolid_render::job::finishing::Finishing,
+    backdrop: Option<gensolid_render::job::finishing::Backdrop>,
     linear_exr: bool,
     integrator: Integrator,
     setup: Option<String>,
@@ -445,9 +445,9 @@ struct ProgressiveStart {
     max_depth: Option<u32>,
     seed: Option<u32>,
     raytrace: super::transmission::Raytrace,
-    lens: Option<solidcraft_render::job::ThinLens>,
-    lighting: Option<solidcraft_render::job::StudioLighting>,
-    tone_map: Option<solidcraft_render::job::ToneMap>,
+    lens: Option<gensolid_render::job::ThinLens>,
+    lighting: Option<gensolid_render::job::StudioLighting>,
+    tone_map: Option<gensolid_render::job::ToneMap>,
     environment: Option<super::environment::Input>,
     denoise: bool,
     clamp_indirect: Option<f64>,
@@ -455,7 +455,7 @@ struct ProgressiveStart {
 
 pub(crate) struct Prepared {
     pub(crate) replace: bool,
-    pub(crate) submission: Option<solidcraft_render::job::PreparedSubmission>,
+    pub(crate) submission: Option<gensolid_render::job::PreparedSubmission>,
     pub(crate) reply: RenderChecked,
 }
 
@@ -510,8 +510,8 @@ enum SavedHdr {
 struct Normalized {
     params: Value,
     hdr: Option<SavedHdr>,
-    surfaces: solidcraft_doc::render_surface::SurfaceBindings,
-    optics: solidcraft_doc::render_optics::OpticalBindings,
+    surfaces: gensolid_doc::render_surface::SurfaceBindings,
+    optics: gensolid_doc::render_optics::OpticalBindings,
 }
 
 /// The saved job owns all of its options. The only optional engine selector
@@ -653,15 +653,15 @@ fn normalize_saved_job(s: &Session, params: &Value, command: &str) -> Result<Opt
     Ok(Some(Normalized { params: lowered, hdr, surfaces, optics }))
 }
 
-pub(crate) fn prepare(s: &Session, params: &Value, command: &str, cancel: &solidcraft_render::job::CancelToken) -> Result<Prepared> {
+pub(crate) fn prepare(s: &Session, params: &Value, command: &str, cancel: &gensolid_render::job::CancelToken) -> Result<Prepared> {
     prepare_with_metadata(s, params, command, cancel, None)
 }
 pub(crate) fn prepare_with_metadata(
     s: &Session,
     params: &Value,
     command: &str,
-    cancel: &solidcraft_render::job::CancelToken,
-    retained: Option<&solidcraft_render::job::RetainedMetadata>,
+    cancel: &gensolid_render::job::CancelToken,
+    retained: Option<&gensolid_render::job::RetainedMetadata>,
 ) -> Result<Prepared> {
     cancel.check().map_err(job_error)?;
     let normalized = normalize_saved_job(s, params, command)?;
@@ -761,7 +761,7 @@ pub(crate) fn prepare_with_metadata(
         if input.integrator != Integrator::Raytrace {
             return Err(bad(command, "saved opaque surfaces require CPU or GPU ray tracing"));
         }
-        solidcraft_render::job::textures::validate_cpu_options(input.raytrace.as_ref().unwrap_or(&RaytraceOptions::default())).map_err(job_error)?;
+        gensolid_render::job::textures::validate_cpu_options(input.raytrace.as_ref().unwrap_or(&RaytraceOptions::default())).map_err(job_error)?;
         if normalized.as_ref().is_some_and(|n| !n.optics.is_empty()) && input.raytrace.as_ref().is_none_or(|options| options.path.is_none()) {
             return Err(bad(command, "CPU maps with Glass require Indirect lighting and separate targets"));
         }
@@ -793,11 +793,11 @@ pub(crate) fn prepare_with_metadata(
         let trace_dimensions = if options.supersampling == 1 && !options.denoise && !options.denoise_diagnostics {
             dimensions
         } else {
-            solidcraft_render::job::supersampled_dimensions(dimensions.0, dimensions.1, options.supersampling).map_err(job_error)?
+            gensolid_render::job::supersampled_dimensions(dimensions.0, dimensions.1, options.supersampling).map_err(job_error)?
         };
         options.budget.validate_image(trace_dimensions.0, trace_dimensions.1, options.camera_sampling().map_err(job_error)?).map_err(job_error)?;
         if options.denoise || options.denoise_diagnostics {
-            solidcraft_render::job::validate_cpu_denoise_image(trace_dimensions.0, trace_dimensions.1).map_err(job_error)?;
+            gensolid_render::job::validate_cpu_denoise_image(trace_dimensions.0, trace_dimensions.1).map_err(job_error)?;
         }
         if let Some(lens) = options.lens {
             let camera = input
@@ -832,7 +832,7 @@ pub(crate) fn prepare_with_metadata(
         }
         let resource = s.doc.render.resources.required(&hdr.resource).map_err(|e| bad(command, e.to_string()))?;
         Some(
-            solidcraft_render::lighting::environment_input::EnvironmentInput::new(resource.source(), hdr.rotation_rad, hdr.intensity, hdr.samples)
+            gensolid_render::lighting::environment_input::EnvironmentInput::new(resource.source(), hdr.rotation_rad, hdr.intensity, hdr.samples)
                 .map_err(|e| bad(command, e.to_string()))?,
         )
     } else if let Some(environment) = &input.environment {
@@ -853,7 +853,7 @@ pub(crate) fn prepare_with_metadata(
                 return Err(bad(command, "environment requires a bounded HDR input path"));
             }
             if environment.expected_sha256.is_none()
-                && let Some((mtime, len)) = solidcraft_io::vfs::stamp(&environment.path)
+                && let Some((mtime, len)) = gensolid_io::vfs::stamp(&environment.path)
                 && let Some(cached) = hdr_file_cache_get(&environment.path, mtime, len)
             {
                 #[cfg(test)]
@@ -864,14 +864,14 @@ pub(crate) fn prepare_with_metadata(
                 if environment.expected_sha256.is_none() {
                     capture_cache_counters().hdr_file_misses.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 }
-                let bytes = solidcraft_io::vfs::read(&environment.path, solidcraft_render::lighting::MAX_HDR_BYTES)
+                let bytes = gensolid_io::vfs::read(&environment.path, gensolid_render::lighting::MAX_HDR_BYTES)
                     .map_err(|e| bad(command, e.to_string()))?;
-                if environment.expected_sha256.is_some_and(|id| id != solidcraft_doc::render_resources::HdrId::of(&bytes)) {
+                if environment.expected_sha256.is_some_and(|id| id != gensolid_doc::render_resources::HdrId::of(&bytes)) {
                     return Err(bad(command, "HDR file changed since selection; inspect and select it again"));
                 }
-                let hdr = solidcraft_render::lighting::HdrSource::new(bytes).map_err(|e| bad(command, e.to_string()))?;
+                let hdr = gensolid_render::lighting::HdrSource::new(bytes).map_err(|e| bad(command, e.to_string()))?;
                 if environment.expected_sha256.is_none()
-                    && let Some((mtime, len)) = solidcraft_io::vfs::stamp(&environment.path)
+                    && let Some((mtime, len)) = gensolid_io::vfs::stamp(&environment.path)
                 {
                     hdr_file_cache_insert(environment.path.clone(), mtime, len, hdr.clone());
                 }
@@ -879,7 +879,7 @@ pub(crate) fn prepare_with_metadata(
             }
         };
         Some(
-            solidcraft_render::lighting::environment_input::EnvironmentInput::new(
+            gensolid_render::lighting::environment_input::EnvironmentInput::new(
                 source,
                 environment.rotation_radians,
                 environment.intensity,
@@ -937,7 +937,7 @@ pub(crate) fn prepare_with_metadata(
         if let Some(camera) = s.effective_render_camera() {
             settings.camera = camera;
         } else {
-            settings.camera.fit(&solidcraft_render::view_bounds(&scene.bounds));
+            settings.camera.fit(&gensolid_render::view_bounds(&scene.bounds));
         }
         settings
     };
@@ -945,7 +945,7 @@ pub(crate) fn prepare_with_metadata(
         return Err(bad(command, "passive stages require a raytrace executor"));
     }
     super::staging::apply(&mut scene, &settings, command)?;
-    let budget = input.raytrace.as_ref().map_or(solidcraft_render::job::CpuBudget::Compact, |o| o.budget);
+    let budget = input.raytrace.as_ref().map_or(gensolid_render::job::CpuBudget::Compact, |o| o.budget);
     if input.integrator == Integrator::Raytrace {
         settings.validate_for_cpu(budget).map_err(|e| bad(command, e.to_string()))?;
         budget.validate_execution().map_err(job_error)?;
@@ -978,14 +978,14 @@ pub(crate) fn prepare_with_metadata(
     backend.executors = vec![descriptor];
     let mut features = scene.required_features();
     if environment.is_some() {
-        features.push(solidcraft_render::RenderFeature::Hdri);
+        features.push(gensolid_render::RenderFeature::Hdri);
     }
     let refraction = input.raytrace.as_ref().is_some_and(|options| !options.dielectrics.is_empty());
-    if refraction && !features.contains(&solidcraft_render::RenderFeature::Refraction) {
-        features.push(solidcraft_render::RenderFeature::Refraction);
+    if refraction && !features.contains(&gensolid_render::RenderFeature::Refraction) {
+        features.push(gensolid_render::RenderFeature::Refraction);
     }
     let environment_info = environment.as_ref().map(|e| e.metadata());
-    let resolved = solidcraft_render::resolve_request(
+    let resolved = gensolid_render::resolve_request(
         &[backend],
         &RenderRequest {
             backend: Some(settings.backend.clone()),
@@ -1061,7 +1061,7 @@ pub(crate) fn prepare_with_metadata(
         let defaults = RaytraceOptions::default();
         let raytrace = request.raytrace.as_ref().unwrap_or(&defaults);
         let (trace_w, trace_h) = if raytrace.supersampling == 2 {
-            solidcraft_render::job::supersampled_dimensions(request.width, request.height, raytrace.supersampling).map_err(job_error)?
+            gensolid_render::job::supersampled_dimensions(request.width, request.height, raytrace.supersampling).map_err(job_error)?
         } else {
             (request.width, request.height)
         };
@@ -1073,7 +1073,7 @@ pub(crate) fn prepare_with_metadata(
     }
     let retained_lights = request.raytrace.as_ref().map_or(Ok(0), |o| o.retained_bytes()).map_err(job_error)?;
     let retained_environment =
-        if environment_info.is_some() { std::mem::size_of::<solidcraft_render::lighting::environment_input::EnvironmentInfo>() as u64 } else { 0 };
+        if environment_info.is_some() { std::mem::size_of::<gensolid_render::lighting::environment_input::EnvironmentInfo>() as u64 } else { 0 };
     let retained_request_bytes = retained_lights
         .checked_add(retained_environment)
         .and_then(|bytes| bytes.checked_add(request.retained_resource_metadata_bytes()))
@@ -1141,10 +1141,10 @@ pub(crate) fn prepare_with_metadata(
 // still require their previously advertised progressive feature.
 fn requests_progressive_frames(
     explicit_penumbra: bool,
-    mode: solidcraft_render::RenderMode,
-    executors: &[solidcraft_render::ExecutorDescriptor],
+    mode: gensolid_render::RenderMode,
+    executors: &[gensolid_render::ExecutorDescriptor],
 ) -> bool {
-    use solidcraft_render::{EXPERIMENTAL_WAVEFRONT_V2_ID, RenderMode, RenderOperation};
+    use gensolid_render::{EXPERIMENTAL_WAVEFRONT_V2_ID, RenderMode, RenderOperation};
     !(explicit_penumbra
         && mode == RenderMode::Final
         && executors.iter().any(|e| {
@@ -1160,10 +1160,10 @@ fn prepare_progressive(
     command: &str,
     require_gpu_path: bool,
     saved_hdr: Option<GpuHdrEnvironment>,
-    saved_surfaces: Option<&solidcraft_doc::render_surface::SurfaceBindings>,
-    saved_optics: Option<&solidcraft_doc::render_optics::OpticalBindings>,
-    cancel: &solidcraft_render::job::CancelToken,
-    retained: Option<&solidcraft_render::job::RetainedMetadata>,
+    saved_surfaces: Option<&gensolid_doc::render_surface::SurfaceBindings>,
+    saved_optics: Option<&gensolid_doc::render_optics::OpticalBindings>,
+    cancel: &gensolid_render::job::CancelToken,
+    retained: Option<&gensolid_render::job::RetainedMetadata>,
 ) -> Result<Prepared> {
     if let Some(message) = form_refusal(params, true) {
         return Err(bad(command, message));
@@ -1172,7 +1172,7 @@ fn prepare_progressive(
     let explicit_settings_camera = has_explicit_settings_camera(params);
     let explicit_v2 = matches!(input.experimental_executor, Some(ExperimentalExecutor::WavefrontV2));
     let require_gpu_path = require_gpu_path && !explicit_v2;
-    let v2 = solidcraft_render::EXPERIMENTAL_WAVEFRONT_V2_ID;
+    let v2 = gensolid_render::EXPERIMENTAL_WAVEFRONT_V2_ID;
     let mut backend = s.render_backend();
     if explicit_v2 {
         backend.executors.retain(|executor| executor.id.as_str() == v2);
@@ -1280,7 +1280,7 @@ fn prepare_progressive(
         #[cfg(test)]
         capture_cache_counters().progressive_hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if needs_camera_fit {
-            settings.camera.fit(&solidcraft_render::view_bounds(&hit.pre_stage_bounds));
+            settings.camera.fit(&gensolid_render::view_bounds(&hit.pre_stage_bounds));
         }
         settings.validate_for_gpu().map_err(|e| bad(command, e.to_string()))?;
         if settings.environment_rotation != 0.0 || settings.environment_intensity != 1.0 {
@@ -1304,7 +1304,7 @@ fn prepare_progressive(
         super::coat_bindings::apply(s, &mut scene, &coats, None, command)?;
         super::clear_coat::apply(&mut scene, &input.raytrace.clear_coats, command)?;
         if needs_camera_fit {
-            settings.camera.fit(&solidcraft_render::view_bounds(&scene.bounds));
+            settings.camera.fit(&gensolid_render::view_bounds(&scene.bounds));
         }
         settings.validate_for_gpu().map_err(|e| bad(command, e.to_string()))?;
         if settings.environment_rotation != 0.0 || settings.environment_intensity != 1.0 {
@@ -1317,7 +1317,7 @@ fn prepare_progressive(
         let aging = super::effects::resolve_aging(s, &scene, &input.aging, command)?;
         (scene, None, aging)
     };
-    let mut options = solidcraft_render::job::JobOptions::default();
+    let mut options = gensolid_render::job::JobOptions::default();
     if let Some(samples) = input.samples {
         options.samples = samples;
     }
@@ -1348,7 +1348,7 @@ fn prepare_progressive(
     options.adaptive = input.adaptive;
     options.transmission_samples = input.transmission_samples.unwrap_or(1);
     options.validate().map_err(job_error)?;
-    solidcraft_render::job::supersampled_dimensions(settings.width, settings.height, options.supersampling).map_err(job_error)?;
+    gensolid_render::job::supersampled_dimensions(settings.width, settings.height, options.supersampling).map_err(job_error)?;
     if let Some(super::environment::Input::BuiltinHdr { id, .. }) = &input.environment
         && options.lighting.as_ref().is_some_and(|lighting| lighting.sun.is_some())
         && super::library::owns_sun(id, command)?
@@ -1361,7 +1361,7 @@ fn prepare_progressive(
         }
         let resource = s.doc.render.resources.required(&hdr.resource).map_err(|e| bad(command, e.to_string()))?;
         Some(std::sync::Arc::new(
-            solidcraft_render::lighting::environment::EnvironmentSource::from_hdr(
+            gensolid_render::lighting::environment::EnvironmentSource::from_hdr(
                 resource.source(),
                 hdr.rotation_rad,
                 hdr.intensity,
@@ -1374,14 +1374,14 @@ fn prepare_progressive(
     };
     let mut features = scene.required_features();
     if environment.is_some() {
-        features.push(solidcraft_render::RenderFeature::Hdri);
+        features.push(gensolid_render::RenderFeature::Hdri);
     }
     if input.progressive {
         if requests_progressive_frames(explicit_v2, settings.mode, &backend.executors) {
-            features.push(solidcraft_render::RenderFeature::Progressive);
+            features.push(gensolid_render::RenderFeature::Progressive);
         }
         if scene.has_transmission() {
-            features.push(solidcraft_render::RenderFeature::Refraction);
+            features.push(gensolid_render::RenderFeature::Refraction);
         }
     }
     if require_gpu_path {
@@ -1390,7 +1390,7 @@ fn prepare_progressive(
             return Err(bad(command, "saved gpu_path method requires an installed gpu-path executor"));
         }
     }
-    let resolved = solidcraft_render::resolve_request(
+    let resolved = gensolid_render::resolve_request(
         &[backend],
         &RenderRequest {
             backend: Some(settings.backend.clone()),
@@ -1528,7 +1528,7 @@ fn ignored_controls(settings: &RenderSetup) -> Vec<&'static str> {
 }
 
 /// How the denoising filter of a CPU ray tracing or GPU request works, for its preflight reply.
-fn denoising_reply(command: &str, settings: &solidcraft_render::job::DenoiseSettings, diagnostics: bool, cpu: bool) -> Result<Denoising> {
+fn denoising_reply(command: &str, settings: &gensolid_render::job::DenoiseSettings, diagnostics: bool, cpu: bool) -> Result<Denoising> {
     Ok(Denoising {
         method: "edge_aware_atrous",
         backend: cpu.then_some("native_cpu"),
@@ -1563,11 +1563,11 @@ fn denoising_reply(command: &str, settings: &solidcraft_render::job::DenoiseSett
 
 pub(super) fn preflight(s: &mut Session, params: &Value) -> Result<Value> {
     let cmd = "render.preflight";
-    super::typed_reply(cmd, prepare(s, params, cmd, &solidcraft_render::job::CancelToken::default())?.reply)
+    super::typed_reply(cmd, prepare(s, params, cmd, &gensolid_render::job::CancelToken::default())?.reply)
 }
 
 pub(super) fn start(s: &mut Session, params: &Value) -> Result<Value> {
-    let p = prepare(s, params, "render.start", &solidcraft_render::job::CancelToken::default())?;
+    let p = prepare(s, params, "render.start", &gensolid_render::job::CancelToken::default())?;
     let (status, replaced) = s
         .render_jobs
         .start_prepared(
@@ -1583,7 +1583,7 @@ pub(super) fn start(s: &mut Session, params: &Value) -> Result<Value> {
 /// What Render Image returns once its job is queued: the job's `status`, and for a runtime
 /// request the ignored controls of its preflight reply `checked`. The window's own preparation
 /// (`render_preparation`) returns it too.
-pub(crate) fn started(command: &str, status: &solidcraft_render::job::JobStatus, checked: &RenderChecked, replaced: &[JobId]) -> Value {
+pub(crate) fn started(command: &str, status: &gensolid_render::job::JobStatus, checked: &RenderChecked, replaced: &[JobId]) -> Value {
     let ignored_controls = match checked {
         RenderChecked::Runtime(runtime) => Some(runtime.ignored_controls.clone()),
         RenderChecked::Gpu(_) => None,
@@ -1614,7 +1614,7 @@ pub(crate) fn started(command: &str, status: &solidcraft_render::job::JobStatus,
 #[serde(deny_unknown_fields)]
 struct Regrade {
     job: Option<JobId>,
-    presentation: solidcraft_render::job::presentation::Presentation,
+    presentation: gensolid_render::job::presentation::Presentation,
 }
 pub(super) fn regrade(s: &mut Session, params: &Value) -> Result<Value> {
     let cmd = "render.result.regrade";
@@ -1709,7 +1709,7 @@ pub(super) fn copy(s: &mut Session, params: &Value) -> Result<Value> {
         .map_err(job_error)?
         .ok_or_else(|| bad("render.result.copy", "render has no completed image"))?;
     let size = (u64::from(frame.info.width), u64::from(frame.info.height));
-    if solidcraft_render::RenderLimits::default().fit(size.0, size.1, None) != Some(size) {
+    if gensolid_render::RenderLimits::default().fit(size.0, size.1, None) != Some(size) {
         return Err(bad("render.result.copy", "clipboard image exceeds 4096 per side or 4194304 pixels; export the PNG instead"));
     }
     super::typed_reply("render.result.copy", ImageCopied { frame: retyped("render.result.copy", &frame.info)?, param_warnings: Vec::new() })
@@ -1757,7 +1757,7 @@ pub(super) fn export(s: &mut Session, params: &Value) -> Result<Value> {
     }
     // Atomic native writers are also used for the app's own files and do not
     // apply a request's path scope. Check the caller's destination explicitly.
-    solidcraft_io::vfs::check(&input.path).map_err(|e| bad("render.export", e.to_string()))?;
+    gensolid_io::vfs::check(&input.path).map_err(|e| bad("render.export", e.to_string()))?;
     // A named job says which image the caller wants: one that ended without an image answers with
     // its own failure, which `RenderJobs::frame` already reports (#23754's step 5). With no job
     // named, the selected result can be a picture from before the newest render: refused there.
@@ -1783,7 +1783,7 @@ pub(super) fn export(s: &mut Session, params: &Value) -> Result<Value> {
     // Replace atomically without reading an arbitrarily large previous target into memory.
     // Design saves retain their independent backup policy.
     let result =
-        if input.overwrite { solidcraft_io::write_atomic(path, bytes, false) } else { solidcraft_io::safe_write::create_atomic(path, bytes) };
+        if input.overwrite { gensolid_io::write_atomic(path, bytes, false) } else { gensolid_io::safe_write::create_atomic(path, bytes) };
     result.map_err(|e| bad("render.export", format!("could not export completed {}: {e}", input.format.extension())))?;
     let reply = ImageExported {
         job: Job(job),
@@ -1831,7 +1831,7 @@ pub(crate) fn read_request(params: Value, progressive: bool) -> serde_json::Resu
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod capture_cache_tests {
     use super::*;
-    use solidcraft_render::job::{Admission, CancelToken, CpuHost, ImageExecutor, ImageHost, ImageWork};
+    use gensolid_render::job::{Admission, CancelToken, CpuHost, ImageExecutor, ImageHost, ImageWork};
 
     #[derive(Clone)]
     struct Observation {
@@ -1851,14 +1851,14 @@ mod capture_cache_tests {
     }
 
     impl ImageExecutor for RecordingGpu {
-        fn descriptor(&self) -> solidcraft_render::job::Result<solidcraft_render::ExecutorDescriptor> {
+        fn descriptor(&self) -> gensolid_render::job::Result<gensolid_render::ExecutorDescriptor> {
             let mut descriptor = CpuHost::cooperative().descriptor()?;
-            descriptor.id = solidcraft_render::ExecutorId::new("gpu-path").unwrap();
+            descriptor.id = gensolid_render::ExecutorId::new("gpu-path").unwrap();
             for feature in [
-                solidcraft_render::RenderFeature::Progressive,
-                solidcraft_render::RenderFeature::Hdri,
-                solidcraft_render::RenderFeature::Pbr,
-                solidcraft_render::RenderFeature::Refraction,
+                gensolid_render::RenderFeature::Progressive,
+                gensolid_render::RenderFeature::Hdri,
+                gensolid_render::RenderFeature::Pbr,
+                gensolid_render::RenderFeature::Refraction,
             ] {
                 if !descriptor.profiles[0].features.contains(&feature) {
                     descriptor.profiles[0].features.push(feature);
@@ -1869,10 +1869,10 @@ mod capture_cache_tests {
 
         fn admit(
             &self,
-            scene: &solidcraft_render::ProductScene,
+            scene: &gensolid_render::ProductScene,
             request: &ImageRequest,
-            options: solidcraft_render::job::JobOptions,
-        ) -> solidcraft_render::job::Result<Admission> {
+            options: gensolid_render::job::JobOptions,
+        ) -> gensolid_render::job::Result<Admission> {
             let obs = Observation {
                 textures_ptr: request.textures.as_ref().map(|t| Arc::as_ptr(t) as usize),
                 textures_digest: request.textures.as_ref().map(|t| t.content_digest()),
@@ -1884,16 +1884,16 @@ mod capture_cache_tests {
                 has_transmission: scene.has_transmission(),
             };
             *self.last.lock().unwrap() = Some(obs);
-            solidcraft_render::job::admit(scene, &ImageRequest { environment: None, textures: None, ..request.clone() })
+            gensolid_render::job::admit(scene, &ImageRequest { environment: None, textures: None, ..request.clone() })
         }
 
         fn begin(
             &self,
-            _: solidcraft_render::ProductScene,
+            _: gensolid_render::ProductScene,
             _: ImageRequest,
-            _: solidcraft_render::job::JobOptions,
+            _: gensolid_render::job::JobOptions,
             _: CancelToken,
-        ) -> solidcraft_render::job::Result<Box<dyn ImageWork>> {
+        ) -> gensolid_render::job::Result<Box<dyn ImageWork>> {
             Err(JobError::new(ErrorCode::Internal, "recording executor only tests preflight capture"))
         }
     }
@@ -1935,8 +1935,8 @@ mod capture_cache_tests {
         s.execute("solid.box", &json!({"length":10,"width":10,"height":10,"body_name":"Part"})).unwrap();
 
         let nonce = SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let tex_path = TempFile(std::env::temp_dir().join(format!("solidcraft-cache-tex-{}-{nonce}.png", std::process::id())));
-        let hdr_path = TempFile(std::env::temp_dir().join(format!("solidcraft-cache-hdr-{}-{nonce}.hdr", std::process::id())));
+        let tex_path = TempFile(std::env::temp_dir().join(format!("gensolid-cache-tex-{}-{nonce}.png", std::process::id())));
+        let hdr_path = TempFile(std::env::temp_dir().join(format!("gensolid-cache-hdr-{}-{nonce}.hdr", std::process::id())));
         std::fs::write(&tex_path.0, encode_rgb_png(1, 1, &[200, 50, 25])).unwrap();
         std::fs::write(&hdr_path.0, make_hdr(4, 2, [128, 64, 32, 130])).unwrap();
 
@@ -1951,7 +1951,7 @@ mod capture_cache_tests {
                     "width": 16,
                     "height": 16,
                     "exposure_ev": exposure,
-                    "camera": solidcraft_viewport::Camera { yaw, pitch: 0.4, distance: 40.0, ..Default::default() }
+                    "camera": gensolid_viewport::Camera { yaw, pitch: 0.4, distance: 40.0, ..Default::default() }
                 },
                 "environment": {
                     "kind": "hdr",
@@ -2065,7 +2065,7 @@ mod capture_cache_tests {
         let mut hdr_cache = HdrFileCache::default();
         let now = SystemTime::now();
         for idx in 0..8usize {
-            let hdr = solidcraft_render::lighting::HdrSource::new(make_hdr(4, 2, [idx as u8, 64, 32, 130])).unwrap();
+            let hdr = gensolid_render::lighting::HdrSource::new(make_hdr(4, 2, [idx as u8, 64, 32, 130])).unwrap();
             hdr_cache.insert(format!("env-{idx}.hdr"), now, 100 + idx as u64, hdr);
         }
         assert_eq!(hdr_cache.entries.len(), MAX_HDR_FILE_CACHE_ENTRIES);
@@ -2123,11 +2123,11 @@ mod capture_cache_tests {
 #[cfg(test)]
 mod tiled_final_profile_tests {
     use super::requests_progressive_frames;
-    use solidcraft_render::{EXPERIMENTAL_WAVEFRONT_V2_ID, ExecutorId, RenderMode};
+    use gensolid_render::{EXPERIMENTAL_WAVEFRONT_V2_ID, ExecutorId, RenderMode};
 
     #[test]
     fn only_explicit_penumbra_final_can_use_a_final_only_profile() {
-        let mut executor = solidcraft_render::builtin_backend().executors.remove(0);
+        let mut executor = gensolid_render::builtin_backend().executors.remove(0);
         executor.id = ExecutorId::new(EXPERIMENTAL_WAVEFRONT_V2_ID).unwrap();
         let mut profile = executor.profiles[0].clone();
         profile.mode = RenderMode::Final;

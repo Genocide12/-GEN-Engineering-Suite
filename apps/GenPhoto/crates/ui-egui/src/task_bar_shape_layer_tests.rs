@@ -3,19 +3,19 @@
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::vector::LiveShape;
-use photocraft_doc::{LayerContent, LayerId};
+use genphoto_doc::vector::LiveShape;
+use genphoto_doc::{LayerContent, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<GenPhotoApp>>;
 
 /// A 400 x 300 document with a red 120 x 80 rectangle shape layer "Shape" at 100,100, selected, with `tool`.
 fn harness(tool: Tool) -> (AppHarness, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.create", json!({"kind": "rect", "rect": [100, 100, 120, 80], "fill": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
     app.run("layer.renameLayer", json!({"layer": id, "name": "Shape"})).unwrap();
@@ -23,7 +23,7 @@ fn harness(tool: Tool) -> (AppHarness, LayerId) {
     app.ui.extras.rulers = false;
     app.ui.tool = tool;
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1000.0, 700.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut GenPhotoApp| {
             egui::CentralPanel::default().show(ui, |ui| crate::canvas::testing::document_area(app, ui));
         },
         app,
@@ -226,8 +226,8 @@ fn fill_and_stroke_edit_the_layer_as_the_options_bar_does() {
     };
     let t = super::target(h.state()).unwrap();
     let gradients = [
-        photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
-        photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        genphoto_doc::Fill::Solid(genphoto_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
+        genphoto_doc::Fill::Solid(genphoto_doc::Color::rgba(0.0, 0.0, 0.0, 1.0)),
     ];
     let blue = craft::color_ui::ui::Paint::Solid(craft::theme::Srgba::new(0.0, 0.0, 1.0, 1.0));
     let set = |paint: craft::color_ui::ui::Paint| {
@@ -252,7 +252,7 @@ fn stroke_width_cell_edits_the_layer() {
     use craft::draw::ui::shape::ShapeChange;
     let (mut h, id) = harness(Tool::Move);
     let ctx = h.ctx.clone();
-    let black = photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(0.0, 0.0, 0.0, 1.0));
+    let black = genphoto_doc::Fill::Solid(genphoto_doc::Color::rgba(0.0, 0.0, 0.0, 1.0));
     let gradients = [black.clone(), black];
     let stroke = |h: &AppHarness| match &h.state().session.active().unwrap().doc.layer(id).unwrap().content {
         LayerContent::Shape(sh) => sh.stroke.clone(),

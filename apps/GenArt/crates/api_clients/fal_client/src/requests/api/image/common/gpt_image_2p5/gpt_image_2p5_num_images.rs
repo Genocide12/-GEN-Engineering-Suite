@@ -1,7 +1,7 @@
 /// Number of images to generate per request.
 ///
 /// Fal accepts 1 to 10; we expose the same 1 to 4 range as the other image bindings, which
-/// is what the ArtCraft batch UI offers. Add variants here if a larger batch is ever needed.
+/// is what the GenArt batch UI offers. Add variants here if a larger batch is ever needed.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum GptImage2p5NumImages {
   One,

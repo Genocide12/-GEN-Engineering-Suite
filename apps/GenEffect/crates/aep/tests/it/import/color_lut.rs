@@ -1,4 +1,4 @@
-//! Apply Color LUT (`ADBE Apply Color LUT2`, #3314) arrives as EffectCraft's Apply Color LUT with
+//! Apply Color LUT (`ADBE Apply Color LUT2`, #3314) arrives as GenEffect's Apply Color LUT with
 //! the LUT the file embeds: an ICC device link profile in the instance's `sdat`, built here into
 //! `synthetic.aep` in place of its Glow (the values are made up; the layout is the one the issue
 //! reads from a project of After Effects 2026: a 28-byte header ending in the profile's size, then
@@ -6,9 +6,9 @@
 
 use crate::import::fx_inject::{Default, Fx, bytes_with_effect, import_bytes, losses, other, sspc, v};
 use craft_cms::lutfile::parse_cube;
-use effectcraft_aep::import::LossCategory;
-use effectcraft_aep::{Body, Chunk, ParamKind as K};
-use effectcraft_keyframe::Value;
+use geneffect_aep::import::LossCategory;
+use geneffect_aep::{Body, Chunk, ParamKind as K};
+use geneffect_keyframe::Value;
 
 const MATCH_NAME: &str = "ADBE Apply Color LUT2";
 
@@ -122,7 +122,7 @@ fn device_link_sdat(grid: usize, node: impl Fn([usize; 3]) -> [f64; 3], a_gamma:
 }
 
 /// The `lut` text of the imported Apply Color LUT.
-fn imported_cube(bytes: &[u8]) -> (String, effectcraft_aep::import::ImportResult) {
+fn imported_cube(bytes: &[u8]) -> (String, geneffect_aep::import::ImportResult) {
     let (g, r) = import_bytes(bytes, "ec.utility.applylut");
     let Value::Str(cube) = v(&g.expect("Apply Color LUT"), "lut") else { panic!("the LUT is text") };
     (cube, r)
@@ -152,7 +152,7 @@ fn apply_color_lut_arrives_with_the_lut_the_file_embeds() {
         }
     }
     // Through the effect's own reader: red 1, green 0 and blue 0.5 is node [2, 0, 1].
-    let out = effectcraft_effects::load_lut(&cube).expect("the effect reads the text").apply([1.0, 0.0, 0.5]);
+    let out = geneffect_effects::load_lut(&cube).expect("the effect reads the text").apply([1.0, 0.0, 0.5]);
     assert!(out.iter().zip([0.5, 1.0, 0.0]).all(|(a, w)| (a - w).abs() < 1e-3), "{out:?}");
     // Nothing is lost and nothing is a placeholder.
     assert!(losses(&r, LossCategory::Effects, MATCH_NAME).is_empty(), "{:?}", losses(&r, LossCategory::Effects, MATCH_NAME));
@@ -183,7 +183,7 @@ fn apply_color_lut_keeps_outputs_beyond_one_from_a_matrix() {
     let middle = &lut.data[3 * (1 + 3 + 9)..][..3];
     assert!(middle.iter().all(|v| (v - 1.0).abs() < 1e-3), "{middle:?}");
     // Through the effect's own reader, between nodes: input 0.75 is halfway from 1 to 2 (per channel).
-    let out = effectcraft_effects::load_lut(&cube).expect("the effect reads the text").apply([0.75, 0.75, 0.75]);
+    let out = geneffect_effects::load_lut(&cube).expect("the effect reads the text").apply([0.75, 0.75, 0.75]);
     assert!(out.iter().all(|v| (v - 1.5).abs() < 1e-3), "{out:?}");
     // The identity curves make the cube exact: nothing is reported.
     assert!(losses(&r, LossCategory::Effects, MATCH_NAME).is_empty());

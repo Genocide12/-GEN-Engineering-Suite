@@ -17,8 +17,8 @@ fn ink_color(ink: &Ink) -> egui::Color32 {
         Ink::Process(Process::Black) => egui::Color32::from_rgb(35, 31, 32),
         Ink::Spot(s) => {
             let rgb = match s.alternate {
-                Alternate::Lab([l, a, b]) => designcraft_color::cms::lab::lab_to_srgb(designcraft_color::cms::Lab { l, a, b }),
-                Alternate::Cmyk([c, m, y, k]) => designcraft_color::Color::Cmyk { c, m, y, k }.to_rgb(),
+                Alternate::Lab([l, a, b]) => gendesign_color::cms::lab::lab_to_srgb(gendesign_color::cms::Lab { l, a, b }),
+                Alternate::Cmyk([c, m, y, k]) => gendesign_color::Color::Cmyk { c, m, y, k }.to_rgb(),
             };
             let [r, g, b] = rgb.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
             egui::Color32::from_rgb(r, g, b)
@@ -60,7 +60,7 @@ fn mode_actions(ui: &mut egui::Ui, lang: &str, on: bool, limit: Option<f32>) -> 
 fn ink_plate_button(
     app: &DesignApp,
     ui: &mut egui::Ui,
-    sheet: &std::sync::Arc<designcraft_engine::separations::Sheet>,
+    sheet: &std::sync::Arc<gendesign_engine::separations::Sheet>,
     spread: usize,
     plate: Option<usize>,
     name: &str,
@@ -134,7 +134,7 @@ fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
             .show(ui, |ui, _| note(ui, tr(&lang, "Shows the plates the exported PDF prints.").to_owned()));
         return;
     };
-    let Some(designcraft_doc::SpreadRef::Doc(si)) = crate::canvas::current_spread(app) else { return };
+    let Some(gendesign_doc::SpreadRef::Doc(si)) = crate::canvas::current_spread(app) else { return };
     let sheet = match app.canvas.separations.sheet(si) {
         None => {
             Stack::new().id_salt("separations_wait").fill_width().show(ui, |ui, _| note(ui, tr(&lang, "Separating…").to_owned()));
@@ -214,7 +214,7 @@ mod tests {
     }
 
     fn harness(language: &str) -> Harness<'static, State> {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.ui.language = language.to_owned();
         let ctx = egui::Context::default();
@@ -353,7 +353,7 @@ mod tests {
 mod plate_action_tests {
     use super::*;
     use crate::theme::Tokens;
-    use designcraft_doc::{Document, Selection};
+    use gendesign_doc::{Document, Selection};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -378,7 +378,7 @@ mod plate_action_tests {
     }
     fn quiet(app: &DesignApp) -> Quiet {
         let st = app.session.active().unwrap();
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+        let history = |entries: &[gendesign_engine::HistoryEntry]| -> History {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         Quiet {
@@ -507,7 +507,7 @@ mod plate_action_tests {
 
     const SPOT: &str = "Gold — complete second spot";
     fn fixture() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 2, "facing": false})).unwrap();
         for (name, rect) in [("Gold", [72, 72, 172, 172]), (SPOT, [220, 72, 320, 172]), ("All Inks", [370, 72, 470, 172])] {
             app.run("swatch.create", json!({"name": name, "spot": true, "color": {"c": 0, "m": 20, "y": 80, "k": 10}})).unwrap();
@@ -542,18 +542,18 @@ mod plate_action_tests {
         app.view_mut().unwrap().zoom = 0.125;
         crate::canvas::go_to_page(app, 0);
     }
-    fn real_sheet(app: &DesignApp) -> Arc<designcraft_engine::separations::Sheet> {
+    fn real_sheet(app: &DesignApp) -> Arc<gendesign_engine::separations::Sheet> {
         app.canvas
             .separations
             .sheet(
-                crate::canvas::current_spread(app).and_then(|s| if let designcraft_doc::SpreadRef::Doc(si) = s { Some(si) } else { None }).unwrap(),
+                crate::canvas::current_spread(app).and_then(|s| if let gendesign_doc::SpreadRef::Doc(si) = s { Some(si) } else { None }).unwrap(),
             )
             .unwrap()
             .as_ref()
             .unwrap()
             .clone()
     }
-    fn tint(sheet: &designcraft_engine::separations::Sheet, ink: &str, x: f64, y: f64) -> u8 {
+    fn tint(sheet: &gendesign_engine::separations::Sheet, ink: &str, x: f64, y: f64) -> u8 {
         let scale = f64::from(sheet.plates.dpi) / 72.0;
         sheet.plates.tint(sheet.ink(ink).unwrap(), ((x - sheet.area.x0) * scale) as u32, ((y - sheet.area.y0) * scale) as u32).unwrap()
     }
@@ -577,7 +577,7 @@ mod plate_action_tests {
                 let old = app.session.active().unwrap();
                 let uid = old.uid;
                 let epoch = old.identity_epoch;
-                let mut replacement = designcraft_engine::DocState::new(old.doc.as_ref().clone(), None);
+                let mut replacement = gendesign_engine::DocState::new(old.doc.as_ref().clone(), None);
                 replacement.uid = uid;
                 assert_ne!(replacement.identity_epoch, epoch);
                 *app.session.active_mut().unwrap() = replacement;
@@ -585,7 +585,7 @@ mod plate_action_tests {
             }
             "page" => {
                 app.run("view.nextPage", json!({})).unwrap();
-                assert_eq!(crate::canvas::current_spread(app), Some(designcraft_doc::SpreadRef::Doc(1)));
+                assert_eq!(crate::canvas::current_spread(app), Some(gendesign_doc::SpreadRef::Doc(1)));
             }
             "sheet" => {
                 app.ui.pdf_export.compress_images = !app.ui.pdf_export.compress_images;
@@ -722,7 +722,7 @@ mod plate_action_tests {
     }
     #[test]
     fn ui_separations_plate_off_and_no_document_remain_real_and_nonediting() {
-        let empty = harness(DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()));
+        let empty = harness(DesignApp::new(gendesign_engine::Session::new(), crate::Services::default()));
         assert!(empty.state().session.active().is_none());
         assert_eq!(empty.query_all_by(|node| node.role() == egui::accesskit::Role::Button && node.label().as_deref() == Some("All Inks")).count(), 0);
         let mut app = fixture();
@@ -784,7 +784,7 @@ mod plate_action_tests {
         let mut last = None;
         for _ in 0..3000 {
             let now = match crate::canvas::current_spread(&h.state().app) {
-                Some(designcraft_doc::SpreadRef::Doc(si)) => match h.state().app.canvas.separations.sheet(si) {
+                Some(gendesign_doc::SpreadRef::Doc(si)) => match h.state().app.canvas.separations.sheet(si) {
                     Some(Ok(sheet)) => Some(std::sync::Arc::as_ptr(sheet) as usize),
                     _ => None,
                 },

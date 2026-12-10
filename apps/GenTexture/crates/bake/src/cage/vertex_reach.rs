@@ -1,5 +1,5 @@
 use super::RayStart;
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// One high-poly vertex seen from the transfer ray through its nearest low-poly point
 #[derive(Clone, Copy, Debug, PartialEq)]

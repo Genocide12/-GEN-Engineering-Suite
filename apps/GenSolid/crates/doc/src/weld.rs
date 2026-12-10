@@ -1,7 +1,7 @@
 //! Saved weld graphics: manufacturing settings and optional symbols, never features or bodies.
 use crate::weld_tolerance::{Band, Deviation, Family, Joint, Level, Sizes, tolerance};
 use serde::{Deserialize, Serialize};
-use solidcraft_feature_weld::symbol_drawing::{MAX_DIMENSION_MM, MIN_DIMENSION_MM, Weld};
+use gensolid_feature_weld::symbol_drawing::{MAX_DIMENSION_MM, MIN_DIMENSION_MM, Weld};
 use std::collections::{BTreeMap, BTreeSet};
 pub const MAX_WELDS: usize = 1000;
 /// The longest id or system name a point's [`PickSource`] holds, in bytes.
@@ -375,8 +375,8 @@ impl Default for WeldSettings {
 impl WeldSettings {
     /// Build the supported annotation subset from evaluated settings, also used by the form.
     /// The caller retains unsupported choices in this settings record; no symbol is invented.
-    pub fn symbol(&self) -> solidcraft_feature_weld::symbol_drawing::Result<Weld> {
-        use solidcraft_feature_weld::symbol_drawing::{Contour, Intermittent, Invalid, Kind, Size, WeldSide};
+    pub fn symbol(&self) -> gensolid_feature_weld::symbol_drawing::Result<Weld> {
+        use gensolid_feature_weld::symbol_drawing::{Contour, Intermittent, Invalid, Kind, Size, WeldSide};
         if self.weld_type == "tack" {
             // ISO 2553:2019 4.2: the basic welding symbol (no elementary symbol) marks tack welds;
             // "tack" goes in the tail after the process
@@ -603,7 +603,7 @@ pub fn process_valid(p: &str) -> bool {
         })
 }
 fn plain(name: &str, text: Option<&str>, max: usize) -> Result<(), String> {
-    if text.is_some_and(|t| t.trim().is_empty() || t.len() > max || !solidcraft_geom::plain_text::is_plain_line(t)) {
+    if text.is_some_and(|t| t.trim().is_empty() || t.len() > max || !gensolid_geom::plain_text::is_plain_line(t)) {
         return Err(format!("{name} must be one plain line of at most {max} bytes"));
     }
     Ok(())

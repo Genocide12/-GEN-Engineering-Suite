@@ -1,10 +1,10 @@
 //! The engine's commands and the helpers they share. Ids follow Photoshop's menu structure (see
 //! the parity checklist).
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Adjustment, Document, Fill, Layer, LayerContent, LayerId, LayerMask, Size};
-use photocraft_geom::{Rect, TILE_SIZE};
-use photocraft_raster::Surface;
+use genphoto_color::{Color, ColorMode, SampleType};
+use genphoto_doc::{Adjustment, Document, Fill, Layer, LayerContent, LayerId, LayerMask, Size};
+use genphoto_geom::{Rect, TILE_SIZE};
+use genphoto_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session, inspect, pixels};
@@ -203,7 +203,7 @@ pub use params::u32_id;
 pub use params::u32_id_param;
 use params::{bad, set_clipped};
 pub(crate) use params::{check_f32_values, int, int_i32};
-pub use photocraft_color::blend::parse_blend;
+pub use genphoto_color::blend::parse_blend;
 
 pub use crate::registry::{CommandSpec, list_entry, list_entry_matches, search_keywords};
 pub use crate::registry::{command_specs, find};

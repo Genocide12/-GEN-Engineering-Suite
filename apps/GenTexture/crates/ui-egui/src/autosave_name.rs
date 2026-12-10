@@ -5,10 +5,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use texturecraft_engine::core::PROJECT_EXT;
-use texturecraft_engine::formats::export::sanitize_library_stem;
+use gentexture_engine::core::PROJECT_EXT;
+use gentexture_engine::formats::export::sanitize_library_stem;
 
-use crate::{TextureCraftApp, user_dir};
+use crate::{GenTextureApp, user_dir};
 
 /// Name of the data subfolder holding autosave copies
 pub(super) const AUTOSAVE_DIR: &str = "autosave";
@@ -22,7 +22,7 @@ const COPY_MARK: &str = "copy";
 /// The longest stem kept, so the suffix and the temporary files of a save still fit a file name
 const MAX_STEM_CHARS: usize = 170;
 
-impl TextureCraftApp {
+impl GenTextureApp {
     /// Detach a recovered project because the original can overwrite its autosave copy.
     pub(crate) fn detach_autosave_copy(&mut self) -> bool {
         let Some(path) = self.session.path.as_deref() else {
@@ -171,8 +171,8 @@ fn hash(bytes: &[u8]) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::Session;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::Session;
+    use gentexture_engine::geom::primitives;
 
     use super::*;
 
@@ -180,8 +180,8 @@ mod tests {
         Session::new_project(name, primitives::cube(1.0), "builtin:cube", None, 128).unwrap()
     }
 
-    fn app(session: Session) -> TextureCraftApp {
-        TextureCraftApp::new(&eframe::CreationContext::_new_kittest(egui::Context::default()), session)
+    fn app(session: Session) -> GenTextureApp {
+        GenTextureApp::new(&eframe::CreationContext::_new_kittest(egui::Context::default()), session)
     }
 
     fn name_of(path: &Path) -> &str {
@@ -212,7 +212,7 @@ mod tests {
         let copy = app.autosave_path(folder);
 
         for name in ["Knight", "Knight final"] {
-            texturecraft_engine::execute(&mut app.session, "project.rename", &serde_json::json!({"name": name})).unwrap();
+            gentexture_engine::execute(&mut app.session, "project.rename", &serde_json::json!({"name": name})).unwrap();
 
             assert_eq!(app.autosave_path(folder), copy);
         }

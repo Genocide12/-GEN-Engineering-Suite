@@ -1,25 +1,25 @@
 //! Count trials: the command catalog and the keymap overrides are built only when what they read changes.
 
 use craft::automation::actions::ActionStep;
-use photocraft_engine::actions_cmds::ActionsExt;
+use genphoto_engine::actions_cmds::ActionsExt;
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::GenPhotoApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     testing::frame(&mut app);
     app
 }
 
 /// How many times the rows and the overrides were built.
-fn builds(app: &PhotocraftApp) -> (usize, usize) {
+fn builds(app: &GenPhotoApp) -> (usize, usize) {
     (app.framework.catalog_builds, app.framework.overrides_builds)
 }
 
-fn frames(app: &mut PhotocraftApp, n: usize) {
+fn frames(app: &mut GenPhotoApp, n: usize) {
     for _ in 0..n {
         testing::frame(app);
     }

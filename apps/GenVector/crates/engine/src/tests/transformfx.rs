@@ -3,7 +3,7 @@
 //! before the options existed looking the same.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Node;
+use genvector_doc::Node;
 
 use crate::*;
 
@@ -30,10 +30,10 @@ fn stroked_square(s: &mut Session) -> NodeId {
     id
 }
 
-fn render(s: &Session) -> vectorcraft_render::Rendered {
+fn render(s: &Session) -> genvector_render::Rendered {
     let doc = s.doc().unwrap().doc.clone();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&doc, 200, 200, craft_geom::Affine::IDENTITY, &opts)
+    let opts = genvector_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    genvector_render::Renderer::new().render(&doc, 200, 200, craft_geom::Affine::IDENTITY, &opts)
 }
 
 fn dark(px: [u8; 4]) -> bool {
@@ -161,7 +161,7 @@ fn live_copies_and_their_expanded_art_paint_alike() {
     // them.
     fn pieces(n: &Node) -> usize {
         match n.children() {
-            Some(c) if !matches!(n.kind, vectorcraft_doc::NodeKind::Compound { .. }) => c.iter().map(|c| pieces(c)).sum(),
+            Some(c) if !matches!(n.kind, genvector_doc::NodeKind::Compound { .. }) => c.iter().map(|c| pieces(c)).sum(),
             _ => 1,
         }
     }

@@ -2,7 +2,7 @@
 //! changed, and evaluated again; the weld saved and read back between.
 
 use serde_json::{Value, json};
-use solidcraft_geom::Vec3Geom;
+use gensolid_geom::Vec3Geom;
 
 use super::{WeldStatus, follow_document, follow_picks, follow_weld, size_that_fits};
 use crate::weld::{WeldPick, WeldRecord, WeldSettings};
@@ -72,7 +72,7 @@ fn fillet(st: &ModelState, web: f64) -> WeldSettings {
 }
 
 /// The weld followed onto `st`, built: its settings and bodies.
-fn built(s: &WeldSettings, st: &ModelState) -> (WeldSettings, Vec<solidcraft_kernel::Body>) {
+fn built(s: &WeldSettings, st: &ModelState) -> (WeldSettings, Vec<gensolid_kernel::Body>) {
     let f = follow_weld(s, &parts(st));
     assert_eq!(f.status, WeldStatus::Built);
     (f.settings, f.built.map(|b| b.bodies).unwrap_or_default())
@@ -448,7 +448,7 @@ fn a_face_or_layer_refused_names_the_height_or_thickness_that_fits() {
     use crate::weld_groove_bent::BentRefusal;
     use crate::weld_groove_revolved::RevolvedRefusal;
     use crate::weld_surfacing::SurfacingRefusal;
-    use solidcraft_kernel::{FillFailure, FillSide};
+    use gensolid_kernel::{FillFailure, FillSide};
 
     // a groove's or a fillet's convex face too high to build: the height that builds is `h`'s
     let high = FillFailure::ConvexFaceTooHigh { side: FillSide::Face, height: 9.0 };
@@ -740,7 +740,7 @@ fn a_built_weld_s_beads_are_bodies_of_the_final_state() {
     assert_eq!(bead.body.color(), Some(crate::weld_beads::BEAD_COLOR));
     // the bead is the weld's own body: the builder's, as weld.status builds it
     let (_, built) = built(&weld, &st);
-    let volume = |b: &solidcraft_kernel::Body| b.volume_at(1e-6).unwrap();
+    let volume = |b: &gensolid_kernel::Body| b.volume_at(1e-6).unwrap();
     assert!((volume(&bead.body) - volume(&built[0])).abs() < 1e-6 * volume(&built[0]));
     // the timeline's own state is left as it was: no feature reads a bead
     assert_eq!(model.results.last().unwrap().state.bodies.len(), 2);

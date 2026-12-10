@@ -1,7 +1,7 @@
 //! The development's cases, graded against closed forms: bend deductions, neutral lengths,
-//! sectors, folds and their inverses (moved with the module from SolidCraft's `crates/feature-sheet-metal`).
+//! sectors, folds and their inverses (moved with the module from GenSolid's `crates/feature-sheet-metal`).
 
-// The cases are kept as they were written in SolidCraft.
+// The cases are kept as they were written in GenSolid.
 #![allow(clippy::cast_lossless, clippy::doc_markdown)]
 use cad_geom::det::DetMath;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
@@ -15,8 +15,8 @@ use super::{
 use cad_values::Vec2;
 use cad_values::Vec3;
 use cad_values::{Loop2, Region2, Seg2};
-use solidcraft_math::Box2;
-use solidcraft_math::prelude::*;
+use gensolid_math::Box2;
+use gensolid_math::prelude::*;
 
 const T: f64 = 2.0;
 const R: f64 = 2.0;
@@ -422,7 +422,7 @@ fn a_hole_in_a_roll_flattens_to_an_exact_ellipse() {
     let on_surface = |p: Vec2| Vec2::new(p.x, p.y / r);
     let at = |h: [f64; 3]| on_surface(Vec2::new(h[0] / h[2], h[1] / h[2]));
     let quarters: Vec<Seg2> =
-        solidcraft_kernel::profiles::seg_spans(&Seg2::Arc { center: c, radius: hole, start: 0.0, sweep: std::f64::consts::TAU })
+        gensolid_kernel::profiles::seg_spans(&Seg2::Arc { center: c, radius: hole, start: 0.0, sweep: std::f64::consts::TAU })
             .unwrap_or_default()
             .into_iter()
             .map(|s| match s.as_slice() {

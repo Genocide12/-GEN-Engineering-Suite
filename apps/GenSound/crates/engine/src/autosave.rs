@@ -4,7 +4,7 @@
 use crate::io::{Recording, open_session_linked, sanitize_name, take_part};
 use crate::{Engine, EngineError, Result};
 use craft_audio::{BitDepth, EncodeOptions};
-use soundcraft_model::{Session, SourceAudio, SourceId};
+use gensound_model::{Session, SourceAudio, SourceId};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ impl Autosaver {
         let (tx, rx) = channel();
         let failure = Arc::new(Mutex::new(None));
         let writer = Writer { root, failure: Arc::clone(&failure), folder: None, pending: None, last: None, written: Ok(()) };
-        let thread = std::thread::Builder::new().name("soundcraft-autosave".into()).spawn(move || writer.run(&rx));
+        let thread = std::thread::Builder::new().name("gensound-autosave".into()).spawn(move || writer.run(&rx));
         if let Err(e) = &thread {
             report(&failure, format!("{STOPPED}: {e}"));
         }
@@ -362,9 +362,9 @@ pub fn recover(e: &mut Engine, left: &Leftover) -> Result<Vec<String>> {
 /// The takes of the recording `left` holds the plan of, repaired, minus those already in `s`.
 /// A take that filled its first file goes on in the next ones ([`take_part`]): all of them are
 /// taken, in order, up to the first that holds nothing. A take file the plan names that isn't a
-/// take SoundCraft recorded, in a folder it records into, is left untouched and added to
+/// take GenSound recorded, in a folder it records into, is left untouched and added to
 /// `skipped`, and ends its take there.
-fn unfinished_takes(left: &Leftover, s: &Session, skipped: &mut Vec<String>) -> Option<(Recording, Vec<(soundcraft_model::TrackId, PathBuf)>)> {
+fn unfinished_takes(left: &Leftover, s: &Session, skipped: &mut Vec<String>) -> Option<(Recording, Vec<(gensound_model::TrackId, PathBuf)>)> {
     let plan: Recording = serde_json::from_str(&std::fs::read_to_string(left.dir.join(RECORDING)).ok()?).ok()?;
     let known: Vec<PathBuf> =
         s.sources.iter().filter(|src| s.pool.get(src.id).is_some()).filter_map(|src| std::fs::canonicalize(&src.path).ok()).collect();
@@ -408,14 +408,14 @@ fn repair_take(path: &Path, folders: &[PathBuf], channels: usize, rate: u32) -> 
     }
     let folder = path.parent().and_then(|d| std::fs::canonicalize(d).ok());
     if !folder.is_some_and(|d| folders.contains(&d)) {
-        return Err(refuse("not in a folder SoundCraft records into"));
+        return Err(refuse("not in a folder GenSound records into"));
     }
     let header = |frames| take_header(channels, rate, frames);
     let expected = header(0)?;
     let mut f = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
     let mut head = vec![0u8; expected.len()];
     if std::io::Read::read_exact(&mut f, &mut head).is_err() || !is_take_header(&head, channels, rate) {
-        return Err(refuse("not a take SoundCraft recorded"));
+        return Err(refuse("not a take GenSound recorded"));
     }
     let audio = f.metadata()?.len().saturating_sub(expected.len() as u64);
     let frames = audio / (channels.max(1) as u64 * 4);
@@ -518,7 +518,7 @@ mod tests {
 
     #[test]
     fn unique_folders_are_new_and_owner_only() {
-        let parent = std::env::temp_dir().join(format!("soundcraft-unique-{}", std::process::id()));
+        let parent = std::env::temp_dir().join(format!("gensound-unique-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&parent);
         std::fs::create_dir_all(&parent).unwrap();
         let (a, b) = (create_unique_folder(&parent, "T").unwrap(), create_unique_folder(&parent, "T").unwrap());
@@ -535,7 +535,7 @@ mod tests {
     }
 
     use serde_json::json;
-    use soundcraft_model::{ChannelFormat, Clip, FileFormat, TrackKind};
+    use gensound_model::{ChannelFormat, Clip, FileFormat, TrackKind};
 
     /// Recovery loads document edits without re-enabling live inputs from an autosave.
     #[test]
@@ -559,7 +559,7 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("soundcraft-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
@@ -624,7 +624,7 @@ mod tests {
         let (src, audio) = (s.sources[0].clone(), s.pool.get(s.sources[0].id).cloned().unwrap());
         for _ in 0..9 {
             let id = SourceId(s.alloc());
-            s.sources.push(soundcraft_model::Source { id, ..src.clone() });
+            s.sources.push(gensound_model::Source { id, ..src.clone() });
             s.pool.insert(id, audio.clone());
         }
         let mut a = Autosave::create(&dir.join("Autosave"), "Song").unwrap();
@@ -727,7 +727,7 @@ mod tests {
         let root = dir.join("Autosave");
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            gensound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let take = root.join(sanitize_name(&e.session().name)).join("Audio Files/Vox_01.wav");
         std::fs::create_dir_all(take.parent().unwrap()).unwrap();
         let audio: Vec<u8> = (0..480).flat_map(|i| (i as f32 / 1000.0).to_le_bytes()).collect();
@@ -761,7 +761,7 @@ mod tests {
         let root = dir.join("Autosave");
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            gensound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let take = root.join(sanitize_name(&e.session().name)).join("Audio Files/Vox_01.wav");
         std::fs::create_dir_all(take.parent().unwrap()).unwrap();
         let audio = |n: usize| (0..n).flat_map(|i| (i as f32 / 1000.0).to_le_bytes()).collect::<Vec<u8>>();
@@ -789,7 +789,7 @@ mod tests {
             let root = dir.join("Autosave");
             let mut e = Engine::default();
             let track =
-                soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+                gensound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
             let take = root.join(sanitize_name(&e.session().name)).join("Audio Files/Vox_01.wav");
             std::fs::create_dir_all(take.parent().unwrap()).unwrap();
             let audio = |n: usize| (0..n).flat_map(|i| (i as f32 / 1000.0).to_le_bytes()).collect::<Vec<u8>>();
@@ -815,7 +815,7 @@ mod tests {
         let root = dir.join("Autosave");
         let mut e = Engine::default();
         let track =
-            soundcraft_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
+            gensound_model::TrackId(e.execute("track.new", &json!({"name": "Vox", "format": "mono"})).unwrap()["tracks"][0].as_u64().unwrap());
         let takes = root.join(sanitize_name(&e.session().name)).join("Audio Files");
         std::fs::create_dir_all(&takes).unwrap();
         let wav = [craft_audio::wav_float_header(48_000, 1, 0).unwrap(), vec![0; 4_000]].concat();

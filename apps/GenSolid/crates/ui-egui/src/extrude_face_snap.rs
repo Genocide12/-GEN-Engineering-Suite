@@ -14,14 +14,14 @@ use std::sync::{Arc, Weak};
 
 use cad_values::{Plane, Vec2, Vec3};
 use egui::{Pos2, Stroke};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::ModelState;
-use solidcraft_engine::geom::{Aabb3, Mesh, prelude::*};
+use gensolid_engine::Sel;
+use gensolid_engine::doc::ModelState;
+use gensolid_engine::geom::{Aabb3, Mesh, prelude::*};
 
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
 use crate::viewport::Proj;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// How near (screen points) the arrow's tip must come to a face's plane to stop there.
 pub const SNAP_PX: f32 = 8.0;

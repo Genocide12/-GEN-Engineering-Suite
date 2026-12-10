@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::{BakedMap, Generator, KindControls, MicroDetails};
+use gentexture_core::{BakedMap, Generator, KindControls, MicroDetails};
 
 use crate::curvature_sizes::CurvatureSizes;
 use crate::dripping_rust::rust_field;

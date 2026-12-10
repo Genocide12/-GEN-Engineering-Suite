@@ -2,14 +2,14 @@
 //! open the same document, with the same warnings, as importing the file's bytes.
 
 use craft_psd::testgen;
-use photocraft_io::{ImportResult, import, import_file};
-use photocraft_raster::Interrupt;
+use genphoto_io::{ImportResult, import, import_file};
+use genphoto_raster::Interrupt;
 
 struct TempDir(std::path::PathBuf);
 
 impl TempDir {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("photocraft-import-file-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genphoto-import-file-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
     }
@@ -28,7 +28,7 @@ impl Drop for TempDir {
 }
 
 /// The document's debug form with every `…Id(n)` number blanked.
-fn without_ids(doc: &photocraft_doc::Document) -> String {
+fn without_ids(doc: &genphoto_doc::Document) -> String {
     let s = format!("{doc:?}");
     let mut out = String::with_capacity(s.len());
     let mut rest = s.as_str();
@@ -40,8 +40,8 @@ fn without_ids(doc: &photocraft_doc::Document) -> String {
     out
 }
 
-fn open(name: &str, path: &std::path::Path) -> Result<ImportResult, photocraft_io::IoError> {
-    import_file(name, path, &photocraft_io::ImportOptions::default(), &Interrupt::NONE)
+fn open(name: &str, path: &std::path::Path) -> Result<ImportResult, genphoto_io::IoError> {
+    import_file(name, path, &genphoto_io::ImportOptions::default(), &Interrupt::NONE)
 }
 
 // Every generated case still runs once, with the same document and warning comparisons.
@@ -96,8 +96,8 @@ fn import_file_opens_what_importing_the_bytes_opens_part_3() {
 #[test]
 fn import_file_reads_other_formats_whole() {
     let dir = TempDir::new("other");
-    let doc = photocraft_doc::Document::new("x", photocraft_geom::Size::new(3, 2), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
-    let png = photocraft_io::export(&doc, "x.png", &Default::default()).unwrap().bytes;
+    let doc = genphoto_doc::Document::new("x", genphoto_geom::Size::new(3, 2), genphoto_color::ColorMode::Rgb, genphoto_color::SampleType::U8);
+    let png = genphoto_io::export(&doc, "x.png", &Default::default()).unwrap().bytes;
     let path = dir.write("x.png", &png);
     let r = open("x.png", &path).unwrap();
     assert_eq!(r.document.size, doc.size);
@@ -129,7 +129,7 @@ fn a_cancelled_import_file_reports_cancelled() {
     let path = dir.write("c.psd", &bytes);
     let cancel = || true;
     let ctl = Interrupt::cancel_only(&cancel);
-    assert!(matches!(import_file("c.psd", &path, &photocraft_io::ImportOptions::default(), &ctl), Err(photocraft_io::IoError::Cancelled)));
+    assert!(matches!(import_file("c.psd", &path, &genphoto_io::ImportOptions::default(), &ctl), Err(genphoto_io::IoError::Cancelled)));
 }
 
 /// A read that fails while the layers are decoded from the file (it is truncated or rewritten,
@@ -170,9 +170,9 @@ fn a_read_failing_while_layers_decode_fails_the_open() {
         assert!(!data.is_empty());
         // Opening the same file whole succeeds: only the failed reads fail the open.
         assert!(import("x.psd", &bytes).is_ok());
-        let r = photocraft_io::import_source_for_open_with("x.psd", craft_psd::Source::new(Failing { bytes, data }), &Interrupt::NONE);
+        let r = genphoto_io::import_source_for_open_with("x.psd", craft_psd::Source::new(Failing { bytes, data }), &Interrupt::NONE);
         match r {
-            Err(photocraft_io::IoError::Read(msg)) => assert!(msg.contains("the drive went away"), "{c:?}: {msg}"),
+            Err(genphoto_io::IoError::Read(msg)) => assert!(msg.contains("the drive went away"), "{c:?}: {msg}"),
             r => panic!("{c:?}: the open didn't fail: {:?}", r.map(|(r, damaged)| (r.warnings, damaged))),
         }
     }
@@ -188,12 +188,12 @@ enum NativeTextFixture {
 /// Writes a real native PSD containing flat or nested raster content, or nested
 /// editable type whose cache is rendered before the observed import takes place.
 fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::PathBuf {
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
-    use photocraft_doc::{
+    use genphoto_color::{ColorMode, PixelFormat, SampleType};
+    use genphoto_doc::{
         Document, Layer, LayerContent, TextLayer,
         text::{CharStyle, TextRun},
     };
-    use photocraft_geom::{Affine, Rect, Size};
+    use genphoto_geom::{Affine, Rect, Size};
 
     let mut doc = Document::new("native text dependency", Size::new(96, 40), ColorMode::Rgb, SampleType::U8);
     let leaf = match kind {
@@ -209,7 +209,7 @@ fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::Pat
             };
             text.sync_summary();
             // Prepare the cached appearance unlocked, before the observed import.
-            photocraft_text::TextEngine::new().render_layer(&mut text, doc.resolution_dpi, doc.pixel_format());
+            genphoto_text::TextEngine::new().render_layer(&mut text, doc.resolution_dpi, doc.pixel_format());
             assert!(!text.cache.as_ref().unwrap().content_bounds().is_empty());
             Layer::new("type", LayerContent::Text(text))
         }
@@ -223,15 +223,15 @@ fn native_text_fixture(dir: &TempDir, kind: NativeTextFixture) -> std::path::Pat
         NativeTextFixture::FlatRaster => leaf,
         _ => Layer::group("outer", vec![Layer::group("inner", vec![leaf])]),
     });
-    let bytes = photocraft_io::export(&doc, "native.psd", &Default::default()).unwrap().bytes;
+    let bytes = genphoto_io::export(&doc, "native.psd", &Default::default()).unwrap().bytes;
     assert!(bytes.starts_with(b"8BPS"));
     dir.write("native.psd", &bytes)
 }
 
 /// Checks imported nesting and editable text/font metadata or exact raster pixels,
 /// so an early-return dependency check cannot pass by dropping the fixture's data.
-fn check_native_text_fixture(doc: &photocraft_doc::Document, kind: NativeTextFixture) {
-    use photocraft_doc::LayerContent;
+fn check_native_text_fixture(doc: &genphoto_doc::Document, kind: NativeTextFixture) {
+    use genphoto_doc::LayerContent;
     assert_eq!((doc.size.width, doc.size.height), (96, 40));
     let layers = doc.walk();
     let types: Vec<_> = layers
@@ -282,14 +282,14 @@ fn native_text_dependency_case(tag: &str, kind: NativeTextFixture) {
     let dir = TempDir::new(tag);
     let path = native_text_fixture(&dir, kind);
     // Normal unlocked import establishes the same file's successful model and appearance.
-    let expected = photocraft_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE).unwrap();
+    let expected = genphoto_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE).unwrap();
     check_native_text_fixture(&expected.0.document, kind);
-    let held = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let held = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let (started_tx, started_rx) = mpsc::channel();
     let (done_tx, done_rx) = mpsc::channel();
     let worker = std::thread::spawn(move || {
         let _ = started_tx.send(());
-        let imported = photocraft_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE);
+        let imported = genphoto_io::import_file_for_open_with("native.psd", &path, &Default::default(), &Interrupt::NONE);
         let _ = done_tx.send(());
         imported
     });

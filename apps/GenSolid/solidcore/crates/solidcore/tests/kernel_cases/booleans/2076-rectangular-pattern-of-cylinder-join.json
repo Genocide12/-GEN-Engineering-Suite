@@ -944,7 +944,7 @@
     "method": "plate 52x52x3 = 8112 plus 25 pins O1.4x3.5 standing on it, 2.6 apart (none touch): 8112 + 25*pi*0.49*3.5 = 8246.696. Result must also come in a reasonable time (the case has the runner's time limit)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2076"
+      "tangency-labs/gensolid#2076"
     ],
     "volume_mm3": 8246.695785022663,
     "what": "a rectangular pattern of a cylinder join (pin-fin plate) scales quadratically in time"
@@ -981,7 +981,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2076"
+    "tangency-labs/gensolid#2076"
   ],
   "traced_ops": [
     "extrude",

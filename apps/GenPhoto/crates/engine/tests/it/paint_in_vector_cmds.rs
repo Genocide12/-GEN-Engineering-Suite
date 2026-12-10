@@ -1,7 +1,7 @@
 //! Tests that run paint commands, moved from the engine-core `vector_cmds` tests: 2 test(s).
 
-use photocraft_doc::Document;
-use photocraft_engine::Session;
+use genphoto_doc::Document;
+use genphoto_engine::Session;
 use serde_json::json;
 
 fn session(w: u32, h: u32, depth: u32) -> Session {

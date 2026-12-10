@@ -2,10 +2,10 @@
 //! top layer inside it (the file name, extension included), and its contents `<name>.pcraft`,
 //! with and without align.
 
-use photocraft_doc::{Layer, LayerContent};
-use photocraft_engine::file_cmds::save_doc;
-use photocraft_engine::{EngineError, Session};
-use photocraft_geom::Rect;
+use genphoto_doc::{Layer, LayerContent};
+use genphoto_engine::file_cmds::save_doc;
+use genphoto_engine::{EngineError, Session};
+use genphoto_geom::Rect;
 use serde_json::json;
 
 /// 96 x 72 textured PNG and TIFF files (texture, so Auto-Align finds features).
@@ -37,8 +37,8 @@ fn smart(s: &Session) -> (String, String, String) {
     assert_eq!(doc.layers.len(), 1);
     let layer = &doc.layers[0];
     let LayerContent::Smart(so) = &layer.content else { panic!("not a smart object") };
-    let photocraft_doc::SmartSource::Embedded { file_name, bytes } = &so.source else { panic!("not embedded") };
-    let contents = photocraft_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
+    let genphoto_doc::SmartSource::Embedded { file_name, bytes } = &so.source else { panic!("not embedded") };
+    let contents = genphoto_engine::smart_cmds::decode_source(file_name, bytes).unwrap();
     (layer.name.clone(), file_name.clone(), contents.layers.last().unwrap().name.clone())
 }
 

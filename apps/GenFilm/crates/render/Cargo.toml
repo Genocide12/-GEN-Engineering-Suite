@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-render"
+name = "genfilm-render"
 description = "Sequence evaluation and CPU reference compositor (linear-light premultiplied f32)"
 version.workspace = true
 edition.workspace = true
@@ -10,15 +10,15 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-captions = { workspace = true }
-filmcraft-text = { workspace = true }
+genfilm-time = { workspace = true }
+genfilm-geom = { workspace = true }
+genfilm-color = { workspace = true }
+genfilm-frame = { workspace = true }
+genfilm-media = { workspace = true }
+genfilm-project = { workspace = true }
+genfilm-audio-dsp = { workspace = true }
+genfilm-captions = { workspace = true }
+genfilm-text = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

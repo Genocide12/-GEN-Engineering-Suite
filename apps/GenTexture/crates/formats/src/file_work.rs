@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 /// The file-work pool, rebuilt when the setting changes
-static POOL: FileWorkPool = FileWorkPool::new("texturecraft-file-work");
+static POOL: FileWorkPool = FileWorkPool::new("gentexture-file-work");
 
 mod file_work_pool;
 pub use file_work_pool::FileWorkPool;

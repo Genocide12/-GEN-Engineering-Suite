@@ -1,9 +1,9 @@
 [package]
-name = "vectorcraft-svg"
+name = "genvector-svg"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft SVG import and export"
+description = "GenVector SVG import and export"
 
 [lints]
 workspace = true
@@ -15,14 +15,14 @@ craft-mime = { workspace = true }
 # Which paths stored in documents may be opened.
 craft-docpath = { workspace = true }
 craft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-effects = { workspace = true }
-vectorcraft-brush = { workspace = true }
-vectorcraft-text = { workspace = true }
+genvector-color = { workspace = true }
+genvector-doc = { workspace = true }
+genvector-effects = { workspace = true }
+genvector-brush = { workspace = true }
+genvector-text = { workspace = true }
 craft-pathops = { workspace = true }
 # Installed memory (cgroup limits included), which sizes the element limit.
-vectorcraft-render = { workspace = true }
+genvector-render = { workspace = true }
 kurbo = { workspace = true }
 # Image elements still go through usvg's image href resolution (src/import/files.rs, src/import/budget.rs).
 usvg = { workspace = true }
@@ -39,16 +39,16 @@ data-url = "0.3.2"
 # Colour / transform / length parsing for the <text> fallback (MIT OR Apache-2.0; already used by usvg).
 svgtypes = "0.16"
 simplecss = "0.2.2"
-# Bidi classes for the first strong character of `unicode-bidi: plaintext` text (MIT OR Apache-2.0; already used by vectorcraft-text).
+# Bidi classes for the first strong character of `unicode-bidi: plaintext` text (MIT OR Apache-2.0; already used by genvector-text).
 unicode-bidi = "0.3.18"
 
 [dev-dependencies]
 # Reading embedded font subsets back.
 skrifa = { workspace = true }
 # A variable font built in code (no font file is committed).
-vectorcraft-text = { workspace = true, features = ["test-fonts"] }
+genvector-text = { workspace = true, features = ["test-fonts"] }
 craft-svg = { workspace = true, features = ["tree-render", "tree-text"] }
-vectorcraft-testkit = { workspace = true }
+genvector-testkit = { workspace = true }
 proptest = { workspace = true }
 # How many times the symbol list is read to find symbols by name.
-vectorcraft-doc = { workspace = true, features = ["symbol-read-count"] }
+genvector-doc = { workspace = true, features = ["symbol-read-count"] }

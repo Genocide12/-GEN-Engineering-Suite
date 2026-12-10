@@ -4,8 +4,8 @@ Run each measurement from the workspace root.
 
 | Measurement | Command |
 | --- | --- |
-| Frame timing with the system allocator | `cargo bench -p solidcraft-ui-egui --bench ui_modules --features bench-support` |
-| Allocations and bytes per frame with dhat | `cargo bench -p solidcraft-ui-egui --bench ui_modules --features bench-allocs` |
+| Frame timing with the system allocator | `cargo bench -p gensolid-ui-egui --bench ui_modules --features bench-support` |
+| Allocations and bytes per frame with dhat | `cargo bench -p gensolid-ui-egui --bench ui_modules --features bench-allocs` |
 
 Both modes draw the real Design workspace headlessly at 1600 × 1000 logical points with the full Model ribbon (the SOLID tab alias). Fixture commands create 90 empty sketches in one component and place it 50 times. The benchmark expands all folds and counts the Browser rows once before measurement.
 

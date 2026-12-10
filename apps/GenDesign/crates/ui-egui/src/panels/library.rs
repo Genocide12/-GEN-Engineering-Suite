@@ -476,7 +476,7 @@ fn scripts_body(app: &mut DesignApp, ui: &mut egui::Ui) {
 mod framework_action_tests {
     use super::*;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::ItemId;
+    use gendesign_doc::ItemId;
     use egui::{Event, Key, Modifiers, PointerButton, UiBuilder, vec2};
     use egui_kittest::Harness;
     use std::collections::HashSet;
@@ -584,7 +584,7 @@ mod framework_action_tests {
     }
 
     fn fixture() -> (Harness<'static, Window>, ItemId) {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("library.new", json!({})).unwrap();
         let mut first = None;
@@ -640,7 +640,7 @@ mod framework_action_tests {
     #[test]
     fn installed_add_selection_disabled_rules_and_natural_keyboard_actions_are_preserved() {
         for document in [false, true] {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
             app.run("library.new", json!({})).unwrap();
             if document {
                 app.run("file.new", json!({})).unwrap();
@@ -838,12 +838,12 @@ mod book_workflow_tests {
     }
     fn fixture(duplicate_path: bool) -> (Fixture, DesignApp) {
         let dir = tempfile::tempdir().unwrap();
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         let mut chapters = Vec::new();
         for (folder, pages, style) in [("one & α", 1, "Book source"), ("two", 2, "Other source")] {
             let parent = dir.path().join(folder);
             std::fs::create_dir(&parent).unwrap();
-            let path = parent.join("Chapter.designcraft").to_string_lossy().into_owned();
+            let path = parent.join("Chapter.gendesign").to_string_lossy().into_owned();
             session.execute("file.new", &json!({"pages":pages})).unwrap();
             session.execute("style.paragraph.create", &json!({"name":style,"chars":{"size":20}})).unwrap();
             session.execute("file.saveAs", &json!({"path":path})).unwrap();
@@ -864,7 +864,7 @@ mod book_workflow_tests {
             session.execute("frame.create", &json!({"rect":rect})).unwrap();
         }
         session.execute("edit.undo", &json!({})).unwrap();
-        session.execute("file.saveAs", &json!({"path":dir.path().join("Unrelated.designcraft")})).unwrap();
+        session.execute("file.saveAs", &json!({"path":dir.path().join("Unrelated.gendesign")})).unwrap();
         let active = session.active().unwrap();
         assert_eq!((active.history.undo.len(), active.history.redo.len()), (1, 1));
         let mut app = DesignApp::new_for_panel_tests(session, crate::Services::default());
@@ -874,7 +874,7 @@ mod book_workflow_tests {
     fn row(h: &Harness<'_, Rig>, action: &str, path: &str, index: usize) -> String {
         book_row_name(&h.state().app.ui.language, action, path, index)
     }
-    fn mark(h: &Harness<'_, Rig>) -> (Arc<designcraft_doc::Document>, String, (usize, usize)) {
+    fn mark(h: &Harness<'_, Rig>) -> (Arc<gendesign_doc::Document>, String, (usize, usize)) {
         let st = h.state().app.session.active().unwrap();
         (
             st.doc.clone(),
@@ -882,7 +882,7 @@ mod book_workflow_tests {
             (st.history.undo.len(), st.history.redo.len()),
         )
     }
-    fn unchanged(h: &Harness<'_, Rig>, before: &(Arc<designcraft_doc::Document>, String, (usize, usize))) {
+    fn unchanged(h: &Harness<'_, Rig>, before: &(Arc<gendesign_doc::Document>, String, (usize, usize))) {
         let now = mark(h);
         assert!(Arc::ptr_eq(&now.0, &before.0));
         assert_eq!((now.1, now.2), (before.1.clone(), before.2));
@@ -890,8 +890,8 @@ mod book_workflow_tests {
     fn disk_book(path: &str) -> serde_json::Value {
         serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
     }
-    fn chapter(path: &str) -> Arc<designcraft_doc::Document> {
-        let mut session = designcraft_engine::Session::new();
+    fn chapter(path: &str) -> Arc<gendesign_doc::Document> {
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.open", &json!({"path":path})).unwrap();
         session.active().unwrap().doc.clone()
     }
@@ -1047,7 +1047,7 @@ mod book_workflow_tests {
         h.state_mut().app.settle_dialogs();
         let bytes = std::fs::read(&pdf).unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
-        assert_eq!(designcraft_render::pdf_page_count(&bytes), Some(3));
+        assert_eq!(gendesign_render::pdf_page_count(&bytes), Some(3));
         assert_eq!(
             &h.state().app.session.journal[start..],
             &[("book.paginate".to_owned(), json!({})), ("book.syncStyles".to_owned(), json!({})), ("book.exportPdf".to_owned(), json!({"path":pdf})),]
@@ -1131,7 +1131,7 @@ mod book_workflow_tests {
     fn installed_book_held_remove_cannot_cross_books_with_identical_chapter_paths() {
         let (f, app) = fixture(false);
         let alternate = f._dir.path().join("Other.dcbook").to_string_lossy().into_owned();
-        let mut other = designcraft_engine::Session::new();
+        let mut other = gendesign_engine::Session::new();
         other.execute("book.new", &json!({"path":alternate})).unwrap();
         for path in &f.chapters {
             other.execute("book.add", &json!({"path":path})).unwrap();
@@ -1392,7 +1392,7 @@ mod scripts_shelf_workflow_tests {
             }
             OriginalScriptGlyphs::LocalizedNames => {
                 texts.push("नाम & وصف".into());
-                texts.push("Script & نص.designcraft".into());
+                texts.push("Script & نص.gendesign".into());
             }
         }
         texts
@@ -1411,7 +1411,7 @@ mod scripts_shelf_workflow_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the genuine existing {family} is required; no skipped Unicode or tofu");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family), "the actual fixture must resolve exactly to {family}, not {}", face.family);
@@ -1422,7 +1422,7 @@ mod scripts_shelf_workflow_tests {
             assert!(face.covers(c), "{family} requires the real U+{:04X} witness", u32::from(c));
         }
         for text in texts {
-            for c in text.chars().filter(|c| designcraft_fonts::is_rtl(*c)) {
+            for c in text.chars().filter(|c| gendesign_fonts::is_rtl(*c)) {
                 assert!(face.covers(c), "{family} lacks U+{:04X} in the complete original {text}", u32::from(c));
             }
         }
@@ -1444,7 +1444,7 @@ mod scripts_shelf_workflow_tests {
     /// the rest of the shelf test still runs. `CRAFT_FONTS_REQUIRED=1` (set where CI provides the fonts)
     /// turns the skip into a failure.
     fn script_glyph_fonts_embedded() -> bool {
-        if !designcraft_fonts::CRAFT_FONTS.is_empty() {
+        if !gendesign_fonts::CRAFT_FONTS.is_empty() {
             return true;
         }
         match std::env::var("CRAFT_FONTS_REQUIRED").as_deref() {
@@ -1568,7 +1568,7 @@ mod scripts_shelf_workflow_tests {
         h
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.ui.scripts = vec![("Duplicate".into(), one()), ("Duplicate".into(), two())];
         app
@@ -1579,7 +1579,7 @@ mod scripts_shelf_workflow_tests {
     fn two() -> String {
         format!("{}\nframe.create {{\"rect\":[60,10,90,40]}}", one())
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<gendesign_doc::Document>, String, (usize, usize));
     fn mark(h: &Harness<'_, Window>) -> Mark {
         let st = h.state().app.session.active().unwrap();
         (
@@ -1871,7 +1871,7 @@ mod scripts_shelf_workflow_tests {
         let doc = h.state().app.session.active().unwrap().doc.as_ref().clone();
         event(&mut h, Event::PointerMoved(e.rect.center()));
         pointer(&mut h, e.rect.center(), true);
-        let mut replacement = designcraft_engine::DocState::new(doc, None);
+        let mut replacement = gendesign_engine::DocState::new(doc, None);
         assert_ne!(replacement.identity_epoch, epoch);
         replacement.uid = uid;
         *h.state_mut().app.session.active_mut().unwrap() = replacement;
@@ -1905,7 +1905,7 @@ mod scripts_shelf_workflow_tests {
             key(&mut h, Key::Escape);
             let shelf = h.state().app.ui.scripts.clone();
             let dir = tempfile::tempdir().unwrap();
-            let path = dir.path().join("Script & نص.designcraft");
+            let path = dir.path().join("Script & نص.gendesign");
             let expected = mark(&h).0;
             h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
             h.state_mut().app.run("file.open", json!({"path":path})).unwrap();
@@ -1948,9 +1948,9 @@ mod book_update_tests {
         let (inside, elsewhere) = (root.join("book"), root.join("elsewhere"));
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&elsewhere).unwrap();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("book.new", json!({"path": inside.join("Guide.dcbook").to_string_lossy()})).unwrap();
-        let (beside, mine) = (inside.join("ch1.designcraft"), elsewhere.join("mine.designcraft"));
+        let (beside, mine) = (inside.join("ch1.gendesign"), elsewhere.join("mine.gendesign"));
         for path in [&beside, &mine] {
             app.run("file.new", json!({})).unwrap();
             app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
@@ -1977,7 +1977,7 @@ mod book_update_tests {
             assert_eq!((d.id.as_str(), d.s("command")), ("bookOutsideFolder", command.to_string()));
             let named: Vec<String> = d.fields["chapters"].as_array().unwrap().iter().filter_map(|c| c.as_str().map(str::to_owned)).collect();
             assert_eq!(named.len(), 1, "{named:?}");
-            assert!(named[0].ends_with("mine.designcraft"), "{named:?}");
+            assert!(named[0].ends_with("mine.gendesign"), "{named:?}");
             assert!(files(&beside, &mine) == before, "{command}: nothing is written while it asks");
 
             // Cancel: still nothing written.
@@ -2022,9 +2022,9 @@ mod book_update_tests {
         let root = tempfile::tempdir().unwrap();
         let inside = root.path().join("book");
         std::fs::create_dir_all(&inside).unwrap();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("book.new", json!({"path": inside.join("Tidy.dcbook").to_string_lossy()})).unwrap();
-        let only = inside.join("only.designcraft");
+        let only = inside.join("only.gendesign");
         app.run("file.new", json!({})).unwrap();
         app.run("file.saveAs", json!({"path": only.to_string_lossy()})).unwrap();
         app.run("book.add", json!({"path": only.to_string_lossy()})).unwrap();

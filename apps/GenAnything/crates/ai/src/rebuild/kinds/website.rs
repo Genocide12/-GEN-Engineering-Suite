@@ -2,7 +2,7 @@
 //! screenshots with the original's.
 
 use super::*;
-use craft_anything_engine::workspace::{Claim, PageLikeness};
+use genanything_engine::workspace::{Claim, PageLikeness};
 use serde::{Deserialize, Serialize};
 
 pub struct WebsiteKind;
@@ -85,7 +85,7 @@ fn inventory_error(path: &Path, mut error: ToolError) -> ToolError {
 }
 
 fn read_inventory<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, ToolError> {
-    let bytes = craft_anything_platform::fs::read_file_capped(path, MAX_INVENTORY_BYTES).map_err(|e| inventory_error(path, e))?;
+    let bytes = genanything_platform::fs::read_file_capped(path, MAX_INVENTORY_BYTES).map_err(|e| inventory_error(path, e))?;
     serde_json::from_slice(&bytes).map_err(|e| inventory_error(path, ToolError::invalid(e.to_string())))
 }
 
@@ -1009,8 +1009,8 @@ mod tests {
 
     #[test]
     fn a_routes_language_is_checked_without_reference_screenshots() {
-        use craft_anything_engine::tools::web_common::{Image, encode_png};
-        use craft_anything_engine::workspace::WebsiteLanguage;
+        use genanything_engine::tools::web_common::{Image, encode_png};
+        use genanything_engine::workspace::WebsiteLanguage;
         let d = tempfile::tempdir().unwrap();
         let mut ws = Workspace::create(d.path(), "Site", "Rebuild this website in French", TargetRef::None).unwrap();
         ws.set_person(|m| m.website_language = Some(WebsiteLanguage::Requested { tag: "fr".into() })).unwrap();

@@ -7,7 +7,7 @@ use craft::ui::primitives::{Checker, CheckerArea};
 use craft::ui::style::{DataColor, StyleCx};
 use egui::epaint::Shape;
 use egui::{Color32, CornerRadius, Pos2, Rect, TextureId, Vec2};
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, harness, thumb};

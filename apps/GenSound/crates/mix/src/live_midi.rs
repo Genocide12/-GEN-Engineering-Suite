@@ -54,8 +54,8 @@
 //! notes and the pedal that port holds are released there, since their note-off may be among
 //! what was lost. A key that is still down stays silent until it is played again.
 
-use soundcraft_dsp::Plugin;
-use soundcraft_model::{MidiInput, Track};
+use gensound_dsp::Plugin;
+use gensound_model::{MidiInput, Track};
 use std::sync::OnceLock;
 
 /// Most input ports one engine tells apart; later ones still reach tracks that listen to all.
@@ -726,7 +726,7 @@ impl LiveNotes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soundcraft_dsp::PluginInfo;
+    use gensound_dsp::PluginInfo;
 
     /// An instrument that writes down the notes it is sent, `(on, pitch)`, and the other messages.
     #[derive(Default)]
@@ -734,7 +734,7 @@ mod tests {
 
     impl Plugin for Log {
         fn info(&self) -> &'static PluginInfo {
-            soundcraft_dsp::create("gain").unwrap().info()
+            gensound_dsp::create("gain").unwrap().info()
         }
         fn prepare(&mut self, _: f32, _: usize, _: usize) {}
         fn reset(&mut self) {}
@@ -763,8 +763,8 @@ mod tests {
 
     /// Plays `events` on a track that listens to everything and returns what the instrument got.
     fn play(live: &mut LiveNotes, events: &[LiveMidi]) -> Vec<(bool, u8)> {
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         let mut log = Log::default();
         live.play(s.track(id).unwrap(), &mut log, events, None, 512);
         log.0
@@ -774,10 +774,10 @@ mod tests {
     fn changing_the_track_input_releases_the_owners_it_no_longer_takes() {
         let ports = MidiPorts::default();
         let (keys, pad) = (ports.assign("Keys"), ports.assign("Pad"));
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         let mut live = LiveNotes::default();
-        let mut step = |s: &soundcraft_model::Session, events: &[LiveMidi]| {
+        let mut step = |s: &gensound_model::Session, events: &[LiveMidi]| {
             let mut log = Log::default();
             live.reconcile(s.track(id).unwrap(), 0, Some(&ports), &mut log);
             live.play(s.track(id).unwrap(), &mut log, events, Some(&ports), 512);
@@ -833,8 +833,8 @@ mod tests {
     fn a_live_release_does_not_end_a_note_before_the_clips_held_back_note_off() {
         let at = |offset, status| LiveMidi { offset, ..ev(0, status, 60, 100) };
         let s = {
-            let mut s = soundcraft_model::Session::default();
-            s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+            let mut s = gensound_model::Session::default();
+            s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
             s
         };
         let t = &s.tracks[0];
@@ -1011,10 +1011,10 @@ mod tests {
     fn an_input_change_releases_the_shared_place_when_it_drops_any_owner_in_it() {
         let ports = MidiPorts::default();
         let (keys, pad, wind) = (ports.assign("Keys"), ports.assign("Pad"), ports.assign("Wind"));
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         let mut live = LiveNotes::default();
-        let mut step = |s: &soundcraft_model::Session, events: &[LiveMidi]| {
+        let mut step = |s: &gensound_model::Session, events: &[LiveMidi]| {
             let mut log = Log::default();
             live.reconcile(s.track(id).unwrap(), 0, Some(&ports), &mut log);
             live.play(s.track(id).unwrap(), &mut log, events, Some(&ports), 512);
@@ -1041,8 +1041,8 @@ mod tests {
     fn controllers_of_a_source_that_went_away_are_forgotten_and_the_others_kept() {
         let ports = MidiPorts::default();
         let (keys, pad) = (ports.assign("Keys"), ports.assign("Pad"));
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         let mut live = LiveNotes::default();
         let mut log = Log::default();
         // Keys bends and moves the mod wheel; Pad then takes the mod wheel over and sets the volume.
@@ -1080,8 +1080,8 @@ mod tests {
     fn more_controller_values_than_the_table_holds_forget_the_oldest() {
         let mut live = LiveNotes::default();
         let mut log = Log::default();
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         // One more controller than fits (64, the sustain pedal, is not one of them: the host
         // handles it), then one of them again: it is kept once.
         let mut events: Vec<LiveMidi> = (0..=MAX_LIVE_CTRLS + 1).map(|n| ev(0, 0xB0, n as u8, 1)).collect();
@@ -1099,8 +1099,8 @@ mod tests {
     fn a_source_whose_controller_value_was_forgotten_still_has_the_controllers_reset_when_it_goes() {
         let ports = MidiPorts::default();
         let (keys, pad) = (ports.assign("Keys"), ports.assign("Pad"));
-        let mut s = soundcraft_model::Session::default();
-        let id = s.add_track(soundcraft_model::TrackKind::Instrument, soundcraft_model::ChannelFormat::Stereo, None);
+        let mut s = gensound_model::Session::default();
+        let id = s.add_track(gensound_model::TrackKind::Instrument, gensound_model::ChannelFormat::Stereo, None);
         // Keys bends the pitch; Pad then sets enough controllers to push that value out.
         let filled = |live: &mut LiveNotes| {
             let mut events = vec![ev(keys, 0xE0, 0, 0x7F)];

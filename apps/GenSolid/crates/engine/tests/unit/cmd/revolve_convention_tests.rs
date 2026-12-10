@@ -4,9 +4,9 @@ use crate::Session;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Document, FeatureKind, RevolveConvention};
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_doc::{Document, FeatureKind, RevolveConvention};
+use gensolid_geom::prelude::*;
 use std::f64::consts::{FRAC_PI_2, PI, SQRT_2};
 
 fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
@@ -31,24 +31,24 @@ fn turn(s: &mut Session, sign: f64, settings: Value) {
 fn check_centered(s: &Session, opposed: bool) {
     let state = s.model.state();
     let expected = 30.0 * PI * if opposed { 2.0 } else { 1.0 };
-    let volume: f64 = state.bodies.iter().map(|mb| solidcraft_kernel::measure(&mb.body).unwrap().volume).sum();
+    let volume: f64 = state.bodies.iter().map(|mb| gensolid_kernel::measure(&mb.body).unwrap().volume).sum();
     assert!((volume - expected).abs() < 0.03, "{volume} vs {expected}");
     for sign in if opposed { vec![1.0, -1.0] } else { vec![1.0] } {
         let body = &state
             .bodies
             .iter()
-            .find(|mb| mb.body.classify_point(Vec3::new(sign * 3.0, 5.0, 0.0)).unwrap() == solidcraft_kernel::PointClass::Inside)
+            .find(|mb| mb.body.classify_point(Vec3::new(sign * 3.0, 5.0, 0.0)).unwrap() == gensolid_kernel::PointClass::Inside)
             .unwrap()
             .body;
-        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(sign * 3.0 * (PI / 6.0).det_cos(), 5.0, 1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(sign * 3.0 * (PI / 6.0).det_cos(), 5.0, -1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        let bounds = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
+        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(sign * 3.0 * (PI / 6.0).det_cos(), 5.0, 1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(sign * 3.0 * (PI / 6.0).det_cos(), 5.0, -1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        let bounds = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
         assert!((bounds.min.z + 2.0 * SQRT_2).abs() < 1e-6, "{bounds:?}");
         assert!((bounds.max.z - 2.0 * SQRT_2).abs() < 1e-6, "{bounds:?}");
         let inner_x = if sign > 0.0 { bounds.min.x } else { -bounds.max.x };
         assert!((inner_x - SQRT_2).abs() < 1e-6, "{bounds:?}");
-        let centroid = solidcraft_kernel::measure(body).unwrap().centroid;
+        let centroid = gensolid_kernel::measure(body).unwrap().centroid;
         let radial = (2.0 / 3.0) * (64.0 - 8.0) / (16.0 - 4.0);
         let want_x = radial * (PI / 4.0).det_sin() / (PI / 4.0);
         assert!((centroid.x - sign * want_x).abs() < 0.005, "{centroid:?}");
@@ -88,14 +88,14 @@ fn two_sided_revolves_use_the_canonical_negative_and_positive_limits() {
         turn(&mut s, sign, json!({"direction":"positive","angle":"60 deg","angle2":"30 deg"}));
         let state = s.model.state();
         let body = &state.bodies[0].body;
-        let bounds = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
+        let bounds = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
         assert!((bounds.min.x - 1.0).abs() < 1e-6, "{bounds:?}");
         assert!((bounds.max.x - 4.0).abs() < 1e-4);
         assert!((bounds.min.z + 2.0).abs() < 1e-6);
         assert!((bounds.max.z - 2.0 * 3.0f64.sqrt()).abs() < 1e-6);
-        assert_eq!(body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 30.0 * PI).abs() < 0.03);
+        assert_eq!(body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert!((gensolid_kernel::measure(body).unwrap().volume - 30.0 * PI).abs() < 0.03);
     }
 }
 
@@ -105,7 +105,7 @@ fn legacy_missing_convention_keeps_geometry_through_edit_redefine_undo_and_reope
     profile(&mut s, false);
     turn(&mut s, -1.0, json!({"convention":"legacy_axis_start"}));
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
-    saved["format"] = json!("solidcraft/10");
+    saved["format"] = json!("gensolid/10");
     for f in saved["features"].as_array_mut().unwrap() {
         f.as_object_mut().unwrap().remove("convention");
     }
@@ -115,9 +115,9 @@ fn legacy_missing_convention_keeps_geometry_through_edit_redefine_undo_and_reope
         assert_eq!(s.doc.find_feature("Turn").unwrap().kind, original);
         let state = s.model.state();
         let body = &state.bodies[0].body;
-        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        let bounds = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
+        assert_eq!(body.classify_point(Vec3::new(0.0, 5.0, 3.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), gensolid_kernel::PointClass::Outside);
+        let bounds = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
         assert!((bounds.min.x + 2.0 * SQRT_2).abs() < 1e-6);
         assert!((bounds.max.x - 2.0 * SQRT_2).abs() < 1e-6);
         assert!((bounds.min.z - SQRT_2).abs() < 1e-6);
@@ -126,8 +126,8 @@ fn legacy_missing_convention_keeps_geometry_through_edit_redefine_undo_and_reope
     let angle_input = s.doc.find_feature("Turn").unwrap().param_names[0].clone();
     run(&mut s, "parameters.change", json!({"name":angle_input,"expression":"60 deg"}));
     let changed = s.model.state();
-    assert_eq!(changed.bodies[0].body.classify_point(Vec3::new(1.5, 5.0, 3.0 * 3.0f64.sqrt() / 2.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert_eq!(changed.bodies[0].body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert_eq!(changed.bodies[0].body.classify_point(Vec3::new(1.5, 5.0, 3.0 * 3.0f64.sqrt() / 2.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+    assert_eq!(changed.bodies[0].body.classify_point(Vec3::new(3.0, 5.0, 0.0)).unwrap(), gensolid_kernel::PointClass::Outside);
     run(&mut s, "edit.undo", json!({}));
     check(&s);
     run(&mut s, "timeline.edit", json!({"feature":"Turn","set":{"angle":"90 deg"}}));
@@ -157,7 +157,7 @@ fn extent_handle_angles_match_new_and_legacy_material() {
     let ss = &state.sketches[0];
     let regions = vec![ss.profiles[0].region.clone()];
     for convention in [RevolveConvention::SketchNormal, RevolveConvention::LegacyAxisStart] {
-        let extent = solidcraft_doc::revolve_extent_with_convention(
+        let extent = gensolid_doc::revolve_extent_with_convention(
             &state,
             &ss.plane,
             &regions,
@@ -183,12 +183,12 @@ fn symmetric_revolve_preserves_a_translated_rotated_sketch_frame() {
     run(&mut s, "solid.revolve", json!({"sketch":"Profile","axis":{"origin":[10,20,30],"dir":[-1,0,0]},"angle":"90 deg","direction":"symmetric"}));
     let state = s.model.state();
     let body = &state.bodies[0].body;
-    let bounds = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
+    let bounds = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-4)).unwrap().bounds();
     assert!(bounds.min.dist(Vec3::new(10.0, 20.0 - 2.0 * SQRT_2, 30.0 + SQRT_2)) < 1e-6, "{bounds:?}");
     assert!(bounds.max.dist(Vec3::new(20.0, 20.0 + 2.0 * SQRT_2, 34.0)) < 1e-4, "{bounds:?}");
-    assert_eq!(body.classify_point(Vec3::new(15.0, 20.0, 33.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert_eq!(body.classify_point(Vec3::new(15.0, 23.0, 30.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
-    assert!((solidcraft_kernel::measure(body).unwrap().volume - 30.0 * PI).abs() < 0.03);
+    assert_eq!(body.classify_point(Vec3::new(15.0, 20.0, 33.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+    assert_eq!(body.classify_point(Vec3::new(15.0, 23.0, 30.0)).unwrap(), gensolid_kernel::PointClass::Outside);
+    assert!((gensolid_kernel::measure(body).unwrap().volume - 30.0 * PI).abs() < 0.03);
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn copied_revolves_keep_their_convention_and_angular_material() {
         run(&mut s, "timeline.paste", json!({"translate":[0,20,0]}));
         let state = s.model.state();
         let probe = if convention == "sketch_normal" { Vec3::new(3.0, 25.0, 0.0) } else { Vec3::new(0.0, 25.0, 3.0) };
-        assert!(state.bodies.iter().any(|mb| mb.body.classify_point(probe).unwrap() == solidcraft_kernel::PointClass::Inside));
+        assert!(state.bodies.iter().any(|mb| mb.body.classify_point(probe).unwrap() == gensolid_kernel::PointClass::Inside));
         let modes: Vec<_> = s
             .doc
             .features
@@ -211,7 +211,7 @@ fn copied_revolves_keep_their_convention_and_angular_material() {
         assert_eq!(modes.len(), 2);
         assert_eq!(modes[0], modes[1]);
         let reopened = crate::session_new(Document::from_json(&s.doc.to_json()).unwrap());
-        assert!(reopened.model.state().bodies.iter().any(|mb| mb.body.classify_point(probe).unwrap() == solidcraft_kernel::PointClass::Inside));
+        assert!(reopened.model.state().bodies.iter().any(|mb| mb.body.classify_point(probe).unwrap() == gensolid_kernel::PointClass::Inside));
     }
 }
 
@@ -225,12 +225,12 @@ fn centered_coplanar_cut_uses_the_actual_angular_interval() {
     // Removed sector clipped by x>=2: 10∫[-π/4,π/4](16−4sec²θ)/2 dθ.
     // The sector crosses the whole stock at z=0, leaving two disconnected solids.
     let expected = 200.0 - 40.0 * PI;
-    let volumes: Vec<_> = state.bodies.iter().map(|mb| solidcraft_kernel::measure(&mb.body).unwrap().volume).collect();
+    let volumes: Vec<_> = state.bodies.iter().map(|mb| gensolid_kernel::measure(&mb.body).unwrap().volume).collect();
     let total: f64 = volumes.iter().sum();
     assert!((total - expected).abs() < 0.05, "{volumes:?}: total{total}, expected{expected}");
     assert_eq!(state.bodies.len(), 2);
     assert!(volumes.iter().all(|v| (*v - expected / 2.0).abs() < 0.025));
-    let contains = |p| state.bodies.iter().any(|mb| mb.body.classify_point(p).unwrap() == solidcraft_kernel::PointClass::Inside);
+    let contains = |p| state.bodies.iter().any(|mb| mb.body.classify_point(p).unwrap() == gensolid_kernel::PointClass::Inside);
     assert!(!contains(Vec3::new(3.0, 5.0, 0.0)));
     assert!(contains(Vec3::new(3.0, 5.0, 3.5)));
     assert!(contains(Vec3::new(3.0, 5.0, -3.5)));
@@ -246,13 +246,13 @@ fn one_sided_and_full_revolves_keep_the_existing_material() {
                 turn(&mut s, sign, json!({"angle":angle,"direction":"positive","convention":convention}));
                 let state = s.model.state();
                 let body = &state.bodies[0].body;
-                assert_eq!(body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap(), solidcraft_kernel::PointClass::Inside);
+                assert_eq!(body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap(), gensolid_kernel::PointClass::Inside);
                 assert_eq!(
-                    body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == solidcraft_kernel::PointClass::Inside,
+                    body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == gensolid_kernel::PointClass::Inside,
                     angle == "360 deg"
                 );
                 let expected = if angle == "360 deg" { 120.0 * PI } else { 30.0 * PI };
-                assert!((solidcraft_kernel::measure(body).unwrap().volume - expected).abs() < 0.08);
+                assert!((gensolid_kernel::measure(body).unwrap().volume - expected).abs() < 0.08);
             }
         }
     }
@@ -267,32 +267,32 @@ fn point_targets_use_each_profiles_canonical_axis_for_both_axis_signs() {
             turn(&mut s, sign, json!({"to":[0,5,3]}));
             let state = s.model.state();
             let expected = 30.0 * PI * if opposed { 2.0 } else { 1.0 };
-            let volume: f64 = state.bodies.iter().map(|mb| solidcraft_kernel::measure(&mb.body).unwrap().volume).sum();
+            let volume: f64 = state.bodies.iter().map(|mb| gensolid_kernel::measure(&mb.body).unwrap().volume).sum();
             assert!((volume - expected).abs() < 0.05, "{volume}");
             assert!(
                 state
                     .bodies
                     .iter()
-                    .any(|mb| mb.body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap() == solidcraft_kernel::PointClass::Inside)
+                    .any(|mb| mb.body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap() == gensolid_kernel::PointClass::Inside)
             );
             assert!(
                 !state
                     .bodies
                     .iter()
-                    .any(|mb| mb.body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == solidcraft_kernel::PointClass::Inside)
+                    .any(|mb| mb.body.classify_point(Vec3::new(3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == gensolid_kernel::PointClass::Inside)
             );
             assert_eq!(
                 state
                     .bodies
                     .iter()
-                    .any(|mb| mb.body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap() == solidcraft_kernel::PointClass::Inside),
+                    .any(|mb| mb.body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, 3.0 / SQRT_2)).unwrap() == gensolid_kernel::PointClass::Inside),
                 opposed
             );
             assert!(
                 !state
                     .bodies
                     .iter()
-                    .any(|mb| mb.body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == solidcraft_kernel::PointClass::Inside)
+                    .any(|mb| mb.body.classify_point(Vec3::new(-3.0 / SQRT_2, 5.0, -3.0 / SQRT_2)).unwrap() == gensolid_kernel::PointClass::Inside)
             );
         }
     }
@@ -327,20 +327,20 @@ fn curved_targets_keep_only_the_material_before_the_post_for_both_axis_signs() {
             assert_eq!(arcs.len(), if opposed { 2 } else { 1 });
             for side in if opposed { vec![1.0, -1.0] } else { vec![1.0] } {
                 let probe = Vec3::new(side * 12.0 * (PI / 6.0).det_cos(), 6.0, -2.5);
-                let arc = &arcs.iter().find(|mb| mb.body.classify_point(probe).unwrap() == solidcraft_kernel::PointClass::Inside).unwrap().body;
+                let arc = &arcs.iter().find(|mb| mb.body.classify_point(probe).unwrap() == gensolid_kernel::PointClass::Inside).unwrap().body;
                 assert_eq!(
                     arc.classify_point(Vec3::new(-side * 12.0 * (PI / 6.0).det_cos(), 6.0, -2.5)).unwrap(),
-                    solidcraft_kernel::PointClass::Outside
+                    gensolid_kernel::PointClass::Outside
                 );
                 assert_eq!(
                     arc.classify_point(Vec3::new(side * 12.0 * (PI / 6.0).det_cos(), -6.0, -2.5)).unwrap(),
-                    solidcraft_kernel::PointClass::Outside
+                    gensolid_kernel::PointClass::Outside
                 );
                 let full = PI * (225.0 - 100.0) * 5.0;
-                let angle = solidcraft_kernel::measure(arc).unwrap().volume / full * 360.0;
+                let angle = gensolid_kernel::measure(arc).unwrap().volume / full * 360.0;
                 assert!(angle > 60.0 && angle < 90.0, "{angle}");
-                let overlap = solidcraft_kernel::boolean(arc, post, solidcraft_kernel::BoolOp::Intersect).unwrap();
-                assert!(overlap.is_none_or(|b| solidcraft_kernel::measure(&b).unwrap().volume < 1e-3));
+                let overlap = gensolid_kernel::boolean(arc, post, gensolid_kernel::BoolOp::Intersect).unwrap();
+                assert!(overlap.is_none_or(|b| gensolid_kernel::measure(&b).unwrap().volume < 1e-3));
             }
         }
     }
@@ -366,11 +366,11 @@ fn construction_axis_revolve_follows_the_axis() {
     run(&mut s, "solid.revolve", json!({"sketch":"Profile","axis":"Axis1","angle":"180 deg","operation":"new","profiles":[0],"name":"Turn"}));
     let turn = s.doc.find_feature("Turn").unwrap();
     assert!(
-        matches!(&turn.kind, FeatureKind::Revolve { axis: solidcraft_doc::AxisRef::Construction { feature }, .. } if *feature == s.doc.find_feature("Axis1").unwrap().id)
+        matches!(&turn.kind, FeatureKind::Revolve { axis: gensolid_doc::AxisRef::Construction { feature }, .. } if *feature == s.doc.find_feature("Axis1").unwrap().id)
     );
     let reopened = Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(reopened.find_feature("Turn").unwrap().kind, turn.kind);
-    let volume = |s: &Session| solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume;
+    let volume = |s: &Session| gensolid_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume;
     assert!((volume(&s) - 60.0 * PI).abs() < 0.05);
     assert!((volume(&crate::session_new(reopened)) - 60.0 * PI).abs() < 0.05);
     // Moving the axis 1 mm away from the profile widens the ring: radii 3 to 5 instead of 2 to 4.
@@ -402,7 +402,7 @@ fn construction_axis_moved_behind_its_revolve_and_back() {
     // Moved back, the revolve finds its axis again.
     run(&mut s, "timeline.reorder", json!({"feature":"Axis1","position":0}));
     assert_eq!(error(&s), None);
-    assert!((solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume - 60.0 * PI).abs() < 0.05);
+    assert!((gensolid_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume - 60.0 * PI).abs() < 0.05);
 }
 
 /// In the active component: a point `P` at `x`, an axis `Axis1` through it along y, and a half
@@ -421,7 +421,7 @@ fn turn_about_own_axis(s: &mut Session, x: f64) -> u64 {
 fn volumes(s: &Session) -> std::collections::BTreeMap<u64, f64> {
     let mut out = std::collections::BTreeMap::new();
     for b in &s.model.state().bodies {
-        *out.entry(b.component).or_insert(0.0) += solidcraft_kernel::measure(&b.body).unwrap().volume;
+        *out.entry(b.component).or_insert(0.0) += gensolid_kernel::measure(&b.body).unwrap().volume;
     }
     out
 }
@@ -462,7 +462,7 @@ fn renaming_one_components_axis_leaves_the_other_components_revolve_on_its_own()
     let turn_b = turn_about_own_axis(&mut s, 50.0);
     run(&mut s, "timeline.rename", json!({"feature":axis_a,"name":"AxisA"}));
     let axis_of = |s: &Session, id: u64| match &s.doc.feature(id).unwrap().kind {
-        FeatureKind::Revolve { axis: solidcraft_doc::AxisRef::Construction { feature }, .. } => s.doc.feature_label(feature.0),
+        FeatureKind::Revolve { axis: gensolid_doc::AxisRef::Construction { feature }, .. } => s.doc.feature_label(feature.0),
         other => panic!("{other:?}"),
     };
     assert_eq!(axis_of(&s, turn_a), "AxisA");
@@ -496,9 +496,9 @@ fn rectangle_revolve_about_its_right_edge_differs_from_its_left() {
         let body = &s.model.state().bodies[0].body;
         let on_edge = lift_xy(axis_x, sample_x);
         let on_other = lift_xy(if axis_x > 20.0 { 10.0 } else { 30.0 }, if sample_x < 20.0 { 29.5 } else { 10.5 });
-        assert!(body.classify_point(on_edge).unwrap() == solidcraft_kernel::PointClass::Inside, "axis x={axis_x} ({id}) should contain {on_edge:?}");
+        assert!(body.classify_point(on_edge).unwrap() == gensolid_kernel::PointClass::Inside, "axis x={axis_x} ({id}) should contain {on_edge:?}");
         assert!(
-            body.classify_point(on_other).unwrap() != solidcraft_kernel::PointClass::Inside,
+            body.classify_point(on_other).unwrap() != gensolid_kernel::PointClass::Inside,
             "axis x={axis_x} ({id}) should not contain the other edge's probe {on_other:?}"
         );
     }
@@ -509,7 +509,7 @@ fn vertical_line(s: &Session, x: f64) -> String {
     sk.curves
         .iter()
         .find_map(|c| {
-            let solidcraft_sketch::CurveKind::Line { a, b } = c.kind else { return None };
+            let gensolid_sketch::CurveKind::Line { a, b } = c.kind else { return None };
             let (pa, pb) = (sk.point(a)?, sk.point(b)?);
             ((pa.x - x).abs() < 1e-9 && (pb.x - x).abs() < 1e-9).then(|| c.id.clone())
         })
@@ -554,7 +554,7 @@ fn world_axis_from_timeline_inspect_round_trips() {
         let stored_axis = inspected["definition"]["axis"].clone();
         assert_eq!(stored_axis, json!({"type":"world","axis":axis}));
         let original = s.doc.find_feature("Turn").unwrap().kind.clone();
-        let original_measure = solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap();
+        let original_measure = gensolid_kernel::measure(&s.model.state().bodies[0].body).unwrap();
         run(&mut s, "edit.undo", json!({}));
         assert!(s.model.state().bodies.is_empty());
 
@@ -562,7 +562,7 @@ fn world_axis_from_timeline_inspect_round_trips() {
         assert_eq!(s.doc.find_feature("Turn").unwrap().kind, original);
         let state = s.model.state();
         assert_eq!(state.bodies.len(), 1);
-        let measure = solidcraft_kernel::measure(&state.bodies[0].body).unwrap();
+        let measure = gensolid_kernel::measure(&state.bodies[0].body).unwrap();
         // A quarter of an annular cylinder: pi * (4^2 - 2^2) * 10 / 4.
         assert!((measure.volume - 30.0 * PI).abs() < 0.03, "{axis}: {}", measure.volume);
         assert!((measure.volume - original_measure.volume).abs() < 1e-6);
@@ -601,12 +601,12 @@ fn explicit_axis_origin_takes_expressions_and_follows_parameters() {
     let mut s = crate::session();
     run(&mut s, "parameters.add", json!({"name": "W", "expression": "40 mm"}));
     profile(&mut s, false);
-    let volume = |s: &Session| solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume;
+    let volume = |s: &Session| gensolid_kernel::measure(&s.model.state().bodies[0].body).unwrap().volume;
     let axis = json!({"origin": ["W / 2 - 20", 0, 0], "dir": [0, 1, 0]});
     run(&mut s, "solid.revolve", json!({"sketch": "Profile", "axis": axis, "name": "Turn", "operation": "new"}));
     // W / 2 - 20 is 0 mm: radii 2 to 4 about x = 0.
     assert!((volume(&s) - 120.0 * PI).abs() < 0.2, "{}", volume(&s));
-    let FeatureKind::Revolve { axis: solidcraft_doc::AxisRef::Line { origin, .. }, .. } = &s.doc.find_feature("Turn").unwrap().kind else {
+    let FeatureKind::Revolve { axis: gensolid_doc::AxisRef::Line { origin, .. }, .. } = &s.doc.find_feature("Turn").unwrap().kind else {
         panic!("not a line axis");
     };
     assert_eq!(origin[0].as_str(), "W / 2 - 20");
@@ -643,7 +643,7 @@ fn surface_revolve_axis_origin_follows_a_parameter() {
     profile(&mut s, false);
     let axis = json!({"origin": ["W / 2 - 20", 0, 0], "dir": [0, 1, 0]});
     run(&mut s, "surface.revolve", json!({"sketch": "Profile", "axis": axis, "name": "Wall"}));
-    let min_x = |s: &Session| s.model.state().bodies[0].body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds().min.x;
+    let min_x = |s: &Session| s.model.state().bodies[0].body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds().min.x;
     // W / 2 - 20 is 0 mm: the profile (x from 2 to 4) sweeps out to x = -4.
     assert!((min_x(&s) + 4.0).abs() < 0.05, "{}", min_x(&s));
     run(&mut s, "parameters.change", json!({"name": "W", "expression": "42 mm"}));
@@ -660,7 +660,7 @@ fn a_parameter_driven_axis_origin_names_revolve_faces_as_the_numeric_origin_does
         run(&mut s, "parameters.add", json!({"name": "W", "expression": "40 mm"}));
         profile(&mut s, false);
         run(&mut s, "solid.revolve", json!({"sketch": "Profile", "axis": {"origin": origin, "dir": [0, 1, 0]}, "operation": "new"}));
-        solidcraft_doc::naming::face_names(&s.model.state().bodies[0]).to_vec()
+        gensolid_doc::naming::face_names(&s.model.state().bodies[0]).to_vec()
     };
     let numeric = names(json!([20, 0, 0]));
     assert!(numeric.iter().all(|n| !n.contains(":face:")), "index names: {numeric:?}");
@@ -714,7 +714,7 @@ fn a_translated_split_half_disc_revolves_to_a_sphere() {
 
 /// The volume of a body from its exact faces.
 fn exact_volume(s: &Session, body: &str) -> f64 {
-    solidcraft_kernel::measure(&s.model.state().body(body).unwrap_or_else(|| panic!("no body {body}")).body).unwrap().volume
+    gensolid_kernel::measure(&s.model.state().body(body).unwrap_or_else(|| panic!("no body {body}")).body).unwrap().volume
 }
 
 /// #10627: a rectangle revolved a full turn about one of its own edges came out with the flat

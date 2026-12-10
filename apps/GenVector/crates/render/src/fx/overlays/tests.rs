@@ -5,10 +5,10 @@
 
 use craft_geom::{Affine, PathData, Point, SubPath};
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, Node, NodeId, NodeKind};
-use vectorcraft_plugins::overlay::{FORMAT, Line, Overlay};
-use vectorcraft_plugins::wat as tpl;
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Document, Effect, Node, NodeId, NodeKind};
+use genvector_plugins::overlay::{FORMAT, Line, Overlay};
+use genvector_plugins::wat as tpl;
 
 use super::plugin_effect_objects;
 use crate::{RenderOptions, Renderer};
@@ -28,13 +28,13 @@ fn line_at(x: f32, color: [u8; 4]) -> Overlay {
 fn showing(id: &str, overlay: &Overlay) -> Effect {
     let output = json!({"overlay": {"format": FORMAT, "data": craft_vectorcraft_format::base64::encode(&overlay.encode())}});
     let module = wat::parse_str(tpl::returning(&tpl::showing_effect(id), &output.to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    genvector_plugins::registry::install_bytes(&module).unwrap();
     plugin_effect(id)
 }
 
 /// The effect record of live-effect plug-in `id`.
 fn plugin_effect(id: &str) -> Effect {
-    Effect { id: vectorcraft_plugins::effect::effect_id(id), params: json!({}), visible: true }
+    Effect { id: genvector_plugins::effect::effect_id(id), params: json!({}), visible: true }
 }
 
 /// A red 20 × 20 square at (10, 10) with no stroke.
@@ -84,7 +84,7 @@ fn overlays_come_in_the_order_drawing_runs_the_effects() {
     }
     assert_eq!(plugin_overlays(&guide), Some(vec![]));
     for id in ["test.render.overlay.a", "test.render.overlay.b", "test.render.overlay.c"] {
-        vectorcraft_plugins::registry::remove(id);
+        genvector_plugins::registry::remove(id);
     }
 }
 
@@ -98,7 +98,7 @@ fn overlays_come_from_drawing_only() {
     assert_eq!(plugin_overlays(&n), None, "not drawn yet");
     assert_eq!(plugin_overlays(&n), None, "looking ran nothing");
     assert_eq!(drawn_overlays(&n), Some(vec![a]));
-    vectorcraft_plugins::registry::remove("test.render.overlay.drawing");
+    genvector_plugins::registry::remove("test.render.overlay.drawing");
 }
 
 /// The renderer draws the geometry, which an overlay alone leaves as it was, and never the
@@ -119,7 +119,7 @@ fn the_renderer_draws_no_overlay() {
     assert_eq!(after.pixel(50, 50), [255, 255, 255, 255], "no line where the overlay is");
     assert_eq!(after.pixels, before.pixels, "the square as it was");
     assert_eq!(plugin_overlays(d.node(id).unwrap()).map(|o| o.len()), Some(1));
-    vectorcraft_plugins::registry::remove("test.render.overlay.drawn");
+    genvector_plugins::registry::remove("test.render.overlay.drawn");
 }
 
 /// The objects drawn with their plug-ins are those drawing draws with effects: not in a hidden

@@ -4,7 +4,7 @@
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, filter_of, topmost};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::Filter;
+use gentexture_engine::core::Filter;
 
 #[test]
 fn hsl_mode_switches_and_its_sliders_sit_at_the_middle() {

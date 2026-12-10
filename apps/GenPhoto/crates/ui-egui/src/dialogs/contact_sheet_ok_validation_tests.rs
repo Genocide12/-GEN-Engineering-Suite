@@ -3,11 +3,11 @@
 //! nothing. A chosen folder still makes the sheet.
 
 use craft::ui::dialog::{DialogId, HostedAlert, StackDialog};
-use photocraft_doc::{Color, ColorMode, Document, SampleType, Size};
+use genphoto_doc::{Color, ColorMode, Document, SampleType, Size};
 use serde_json::{Value, json};
 
 use super::contact_sheet_layout_tests::{H, field, harness, image_folder, opened, set};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// The open alerts: their ids and messages.
 fn alerts(h: &H) -> Vec<(DialogId, String)> {
@@ -47,14 +47,14 @@ fn values(h: &H, id: DialogId) -> Vec<Value> {
 fn a_fresh_dialog_has_no_folder_chosen() {
     let (h, id) = opened();
     assert_eq!(field(&h, id, "input"), json!(""), "not the working folder");
-    let rows = super::rows(&PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default()));
+    let rows = super::rows(&GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default()));
     let input = rows.iter().find(|p| p.key == "input").expect("an Input row");
     assert_eq!(input.kind.default_value().and_then(|v| serde_json::to_value(v).ok()), Some(json!("")));
 
     // Nor the folder of the saved document in front.
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.add_document(Document::with_background("a", Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::WHITE), Some("/tmp/photos/a.psd".into()));
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = GenPhotoApp::new(session, crate::Services::default());
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, super::COMMAND, json!({})).unwrap();
     let id = app.framework.dialogs.open_dialogs()[0].id;
@@ -131,7 +131,7 @@ fn the_command_still_errors_without_input() {
         if let Some(input) = input {
             params["input"] = input;
         }
-        let mut session = photocraft_engine::Session::new();
+        let mut session = genphoto_engine::Session::new();
         assert!(session.execute(super::COMMAND, params).is_err(), "{case}");
         assert!(session.documents().is_empty(), "{case}");
     }

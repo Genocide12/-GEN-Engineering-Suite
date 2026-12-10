@@ -85,8 +85,8 @@ include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 
 /// Effective Swedish catalog combining optional `craft-i18n` catalogs (`CRAFT_I18N_DIR`) with
 /// the app-local Swedish tables:
-/// 1. DesignCraft's canonical Swedish rows (`locales/sv/designcraft.tsv`),
-/// 2. App-local `sv::TABLE` / `sv::CONTEXT` (keeping DesignCraft-specific wording over generic
+/// 1. GenDesign's canonical Swedish rows (`locales/sv/gendesign.tsv`),
+/// 2. App-local `sv::TABLE` / `sv::CONTEXT` (keeping GenDesign-specific wording over generic
 ///    shared rows until full cutover),
 /// 3. Shared Craft Swedish rows (`locales/sv/common.tsv`).
 struct SwedishCatalog {
@@ -335,7 +335,7 @@ pub fn count_label(lang: &str, noun: &str, count: usize) -> String {
 /// Localize reserved built-in style names only; user-defined names are document data.
 pub fn style_name<'a>(lang: &str, name: &'a str) -> &'a str {
     match name {
-        designcraft_doc::NO_PARA_STYLE | designcraft_doc::BASIC_PARAGRAPH | designcraft_doc::NO_CHAR_STYLE => tr(lang, name),
+        gendesign_doc::NO_PARA_STYLE | gendesign_doc::BASIC_PARAGRAPH | gendesign_doc::NO_CHAR_STYLE => tr(lang, name),
         _ => name,
     }
 }
@@ -403,9 +403,9 @@ mod swedish_tests {
         // App-catalog-only row from craft-i18n is found by both lookup and `has`.
         assert_eq!(catalog.get("Adjust Layout…"), Some("Anpassa layout…"));
         assert!(catalog.has("Adjust Layout…"));
-        // DesignCraft's craft-i18n app row wins over the app-local table.
+        // GenDesign's craft-i18n app row wins over the app-local table.
         assert_eq!(catalog.get("File"), Some("Arkiv (app)"));
-        // App-local DesignCraft wording beats a conflicting generic shared `common.tsv` row.
+        // App-local GenDesign wording beats a conflicting generic shared `common.tsv` row.
         assert_eq!(catalog.get("Type"), Some("Text"));
         assert!(catalog.has("Type"));
         // Keys absent from both app catalog and local table fall back to shared `common.tsv`.

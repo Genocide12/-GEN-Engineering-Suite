@@ -1,6 +1,6 @@
 import type { MediaHandle, MediaKind } from "./types";
 
-// Optional slot for a host-provided asset picker (e.g. Artcraft's
+// Optional slot for a host-provided asset picker (e.g. GenArt's
 // existing gallery modal). When this adapter is null/absent, the
 // editor's "Browse gallery" button is hidden. When present, the button
 // is shown and clicking it calls `openPicker`. Each returned selection

@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use craft_geom::PathData;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveShape, LockedArtboards, Node, NodeId, NodeKind};
-use vectorcraft_tools::builder::is_live_paint;
+use genvector_doc::{Document, LiveShape, LockedArtboards, Node, NodeId, NodeKind};
+use genvector_tools::builder::is_live_paint;
 
 use super::checks::{MAX_OBJECTS, Scope};
 use super::{named, retain_targets, scope_of};

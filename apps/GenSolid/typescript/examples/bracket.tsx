@@ -1,6 +1,6 @@
 // An L bracket: a base and a wall, a fillet along the inside corner, and two counterbored M4
 // holes in each leg.
-import { defineParams, edges, type ParamValues } from "solidcraft";
+import { defineParams, edges, type ParamValues } from "gensolid";
 
 export const params = defineParams({
   width: { type: "number", default: 50, min: 30, max: 120, unit: "mm" },

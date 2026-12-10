@@ -1,6 +1,6 @@
 //! A body's section by a plane as closed regions of the plane's frame.
 //!
-//! Not upstream: SolidCraft's planar sections, the geometric steps moved into the kernel
+//! Not upstream: GenSolid's planar sections, the geometric steps moved into the kernel
 //! (docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion.

@@ -1,6 +1,6 @@
 // A pipe flange: a disc and a hub, a chamfer round the hub's top, the bore, and a bolt circle
 // of holes whose count is a parameter.
-import { defineParams, edges, type ParamValues } from "solidcraft";
+import { defineParams, edges, type ParamValues } from "gensolid";
 
 export const params = defineParams({
   od: { type: "number", default: 80, min: 50, max: 160, unit: "mm", label: "Outside diameter" },

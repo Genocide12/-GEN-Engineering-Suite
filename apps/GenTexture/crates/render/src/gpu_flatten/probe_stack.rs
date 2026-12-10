@@ -1,4 +1,4 @@
-use texturecraft_core::{BlendMode, Channel, LayerId, Project};
+use gentexture_core::{BlendMode, Channel, LayerId, Project};
 
 use super::flatten_probe::insert_copy;
 
@@ -17,15 +17,15 @@ impl ProbeStack<'_> {
     pub(super) fn list(&self, project: &mut Project, list: &[LayerId], depth: usize, open: &mut Vec<LayerId>) -> Vec<LayerId> {
         let mut kept = Vec::new();
         for &id in list {
-            if self.holding.contains(&id) && depth <= texturecraft_core::project::MAX_DEPTH {
+            if self.holding.contains(&id) && depth <= gentexture_core::project::MAX_DEPTH {
                 let Some(mut copy) = project.layers.get(&id).cloned() else { continue };
                 let children = self.list(project, copy.children(), depth + 1, open);
-                if let texturecraft_core::LayerKind::Group { children: listed, .. } = &mut copy.kind {
+                if let gentexture_core::LayerKind::Group { children: listed, .. } = &mut copy.kind {
                     *listed = children;
                 }
                 copy.visible = true;
                 for &channel in self.set_channels {
-                    copy.channels.insert(channel, texturecraft_core::ChannelBlend { mode: BlendMode::Normal, opacity: 1.0 });
+                    copy.channels.insert(channel, gentexture_core::ChannelBlend { mode: BlendMode::Normal, opacity: 1.0 });
                 }
                 let copy = insert_copy(project, copy);
                 open.push(copy);

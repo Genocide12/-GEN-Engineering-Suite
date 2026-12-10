@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_doc::{FeatureKind, ids};
+use gensolid_doc::{FeatureKind, ids};
 
 use super::{CommandSpec, sketch_store};
 use crate::params::{bad, bool_};
@@ -59,7 +59,7 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Deletes the views, annotations and placed symbols `items` name in the drawing open, as one change: the
-/// record's removal ([`solidcraft_doc::drawing::Drawing::remove_objects`]), with no model evaluated. A
+/// record's removal ([`gensolid_doc::drawing::Drawing::remove_objects`]), with no model evaluated. A
 /// view takes its sketches and their fills with it; the reply lists them too.
 fn delete_in_drawing(s: &mut Session, p: &Value, items: &[Sel]) -> Result<Value> {
     let cmd = "selection.delete";
@@ -199,7 +199,7 @@ fn delete_in_drawing(s: &mut Session, p: &Value, items: &[Sel]) -> Result<Value>
     gone.images.sort_unstable();
     gone.images.dedup();
     // A frame or datum on a deleted dimension goes with it.
-    let on_gone = |c: &solidcraft_doc::drawing::gdt::Controls| c.dimension().is_some_and(|d| gone.dimensions.binary_search(&d).is_ok());
+    let on_gone = |c: &gensolid_doc::drawing::gdt::Controls| c.dimension().is_some_and(|d| gone.dimensions.binary_search(&d).is_ok());
     frames.extend(open.feature_frames.iter().filter(|f| on_gone(&f.controls)).map(|f| f.id));
     datums.extend(open.datum_features.iter().filter(|x| on_gone(&x.controls)).map(|x| x.id));
     gone.feature_frames.extend(frames);
@@ -393,11 +393,11 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
                 let outer = ss
                     .profiles
                     .get(*index)
-                    .map(|pr| solidcraft_sketch::distinct_curves(&pr.outer_curves).into_iter().filter(|id| !shared(id)).collect::<Vec<_>>())
+                    .map(|pr| gensolid_sketch::distinct_curves(&pr.outer_curves).into_iter().filter(|id| !shared(id)).collect::<Vec<_>>())
                     .unwrap_or_default();
                 let before = entities.len();
                 for c in outer.iter().filter_map(|id| sk.curves.iter().find(|c| &c.id == id)) {
-                    let text = c.link.as_ref().filter(|l| sk.link(l).is_some_and(|l| l.kind == solidcraft_sketch::LinkKind::Text));
+                    let text = c.link.as_ref().filter(|l| sk.link(l).is_some_and(|l| l.kind == gensolid_sketch::LinkKind::Text));
                     let id = text.unwrap_or(&c.id);
                     if !entities.contains(id) {
                         entities.push(id.clone());
@@ -453,7 +453,7 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
         let _local = crate::frames::local_geometry();
         let made = sub(s, "face.delete", params)?;
         if let Some(id) = made.get("feature").and_then(Value::as_u64) {
-            warnings.extend(s.model.state().grown_faces(id).map(solidcraft_doc::GrownFaces::notice));
+            warnings.extend(s.model.state().grown_faces(id).map(gensolid_doc::GrownFaces::notice));
         }
         done = true;
     }
@@ -568,11 +568,11 @@ mod tests {
 
     use cad_values::Vec2;
     use serde_json::{Value, json};
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
-    use solidcraft_doc::drawing::view::{View, ViewKind, ViewPlace};
-    use solidcraft_doc::drawing_view::{ViewDirection, ViewOverrides};
-    use solidcraft_doc::ids;
-    use solidcraft_geom::drawing_view::NamedView;
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
+    use gensolid_doc::drawing::view::{View, ViewKind, ViewPlace};
+    use gensolid_doc::drawing_view::{ViewDirection, ViewOverrides};
+    use gensolid_doc::ids;
+    use gensolid_geom::drawing_view::NamedView;
 
     use crate::{Sel, Session};
 
@@ -697,7 +697,7 @@ mod tests {
             run(&mut s, "solid.cylinder", json!({"base": [12 + 3 * i, 8, -1], "radius": 1, "height": 10, "operation": "cut"}));
         }
         run(&mut s, "sketch.edit", json!({"sketch": sk}));
-        *s.model.cache.lock().unwrap() = solidcraft_doc::EvalCache::with_budget(1);
+        *s.model.cache.lock().unwrap() = gensolid_doc::EvalCache::with_budget(1);
         let doc = s.doc.clone();
         let dry = run(&mut s, "selection.delete", json!({"items": [{"type": "sketch_curve", "id": hole}], "dry_run": true}));
         assert_eq!(dry["would_fail"], json!([]), "{dry}");
@@ -751,7 +751,7 @@ mod tests {
         run(&mut s, "timeline.roll_to", json!({"position": 1}));
         run(&mut s, "sketch.edit", json!({"sketch": sk}));
         // A cache too small to keep a state, as on a large design: only what is kept carries over.
-        *s.model.cache.lock().unwrap() = solidcraft_doc::EvalCache::with_budget(1);
+        *s.model.cache.lock().unwrap() = gensolid_doc::EvalCache::with_budget(1);
         let items = json!([{"type": "sketch_curve", "id": hole}]);
         let ahead = s.ahead();
         let kept = ahead.kept();
@@ -783,7 +783,7 @@ mod tests {
         run(&mut s, "timeline.roll_to", json!({"position": 1}));
         run(&mut s, "sketch.edit", json!({"sketch": sk}));
         // A cache too small to keep a state, as on a large design: only what is kept carries over.
-        *s.model.cache.lock().unwrap() = solidcraft_doc::EvalCache::with_budget(1);
+        *s.model.cache.lock().unwrap() = gensolid_doc::EvalCache::with_budget(1);
         let profile = s.model.state().sketch(sk).unwrap().profiles.iter().position(|p| p.outer_curves.contains(&hole)).unwrap();
         let items = json!([{"type": "profile", "sketch": sk, "index": profile}]);
         let ahead = s.ahead();
@@ -1238,7 +1238,7 @@ mod tests {
             let _ = s.execute("selection.delete", &p);
             let d = s.drawing("test").unwrap();
             d.validate().unwrap();
-            assert_eq!(solidcraft_doc::drawing::Drawing::from_json(&d.to_json().unwrap()).unwrap(), **d, "seed {seed}");
+            assert_eq!(gensolid_doc::drawing::Drawing::from_json(&d.to_json().unwrap()).unwrap(), **d, "seed {seed}");
             assert!(d.dimensions.iter().all(|x| d.view(x.view).is_some()) && d.balloons.iter().all(|x| d.view(x.view).is_some()), "seed {seed}");
             if pick(seed, 4, 3) == 0 {
                 let _ = s.execute("edit.undo", &json!({}));
@@ -1379,7 +1379,7 @@ mod tests {
         run(&mut s, "sketch.circle.center", json!({"center": [10, 10], "radius": 3, "id": "hole"}));
         let index = {
             let st = s.model.state();
-            solidcraft_sketch::profile_at_point(&st.sketch(sk).unwrap().profiles, cad_values::Vec2::new(30.0, 10.0)).unwrap()
+            gensolid_sketch::profile_at_point(&st.sketch(sk).unwrap().profiles, cad_values::Vec2::new(30.0, 10.0)).unwrap()
         };
         let before = curves(&s, sk);
         assert_eq!(before.len(), 5, "four lines and a circle: {before:?}");
@@ -1404,7 +1404,7 @@ mod tests {
         run(&mut s, "sketch.rectangle.two_point", json!({"p0": [20, 10], "p1": [60, 30]}));
         let index = {
             let st = s.model.state();
-            solidcraft_sketch::profile_at_point(&st.sketch(sk).unwrap().profiles, cad_values::Vec2::new(5.0, 5.0)).unwrap()
+            gensolid_sketch::profile_at_point(&st.sketch(sk).unwrap().profiles, cad_values::Vec2::new(5.0, 5.0)).unwrap()
         };
         let count = |s: &Session| s.model.state().sketch(sk).unwrap().sketch.curves.len();
         assert_eq!(count(&s), 8);
@@ -1442,7 +1442,7 @@ mod tests {
     #[test]
     fn delete_on_a_mesh_face_removes_the_mesh_body() {
         let mut s = Session::default();
-        let dir = std::env::temp_dir().join(format!("solidcraft-delete-mesh-face-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-delete-mesh-face-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let stl = dir.join("cube.stl");
@@ -1471,7 +1471,7 @@ mod tests {
     /// when opening a legacy design saved with unpinned colliding `body_names`.
     #[test]
     fn deleting_an_occurrence_keeps_other_components_disambiguated_body_names_and_patterns() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-delete-occ-renumber-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-delete-occ-renumber-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let save_part = |name: &str| {
@@ -1501,7 +1501,7 @@ mod tests {
         run(&mut s, "solid.mirror", json!({"bodies": ["VIS (3)"], "plane": {"origin": [0, 0, 20], "normal": [0, 0, 1]}, "name": "MirrorVIS"}));
         let pat = s.doc.find_feature("PatternVIS").unwrap();
         assert!(
-            matches!(&pat.kind, solidcraft_doc::FeatureKind::Pattern { bodies, placements, .. } if bodies.len() == 1 && bodies[0] == "VIS (3)" && placements == &[vec![occ_s3]]),
+            matches!(&pat.kind, gensolid_doc::FeatureKind::Pattern { bodies, placements, .. } if bodies.len() == 1 && bodies[0] == "VIS (3)" && placements == &[vec![occ_s3]]),
             "{:?}",
             pat.kind
         );
@@ -1511,7 +1511,7 @@ mod tests {
         // Save a legacy-style copy where the three linked Import features kept unpinned `["VIS"]`.
         let mut legacy_doc = (*s.doc).clone();
         for f in &mut legacy_doc.features {
-            if matches!(f.kind, solidcraft_doc::FeatureKind::Import { .. }) {
+            if matches!(f.kind, gensolid_doc::FeatureKind::Import { .. }) {
                 f.body_names = vec!["VIS".into()];
             }
         }
@@ -1550,12 +1550,12 @@ mod tests {
         assert!(s.model.results.iter().all(|r| r.error.is_none()));
 
         // 2. Legacy design opened via `Session::opened_at` (the `doc.open` path).
-        let mut opened = Session::opened_at(solidcraft_doc::Document::from_json(&legacy_json).unwrap(), None, None);
+        let mut opened = Session::opened_at(gensolid_doc::Document::from_json(&legacy_json).unwrap(), None, None);
         assert!(!opened.is_dirty(), "pinning disambiguated names on open must not mark the design dirty");
         assert_clean_delete(&mut opened, "opened_at legacy");
 
         // 3. Legacy design constructed directly in memory via `Session::new`.
-        let mut raw = Session::new(solidcraft_doc::Document::from_json(&legacy_json).unwrap());
+        let mut raw = Session::new(gensolid_doc::Document::from_json(&legacy_json).unwrap());
         assert_clean_delete(&mut raw, "Session::new legacy");
 
         let _ = std::fs::remove_dir_all(&dir);

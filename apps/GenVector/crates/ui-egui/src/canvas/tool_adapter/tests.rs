@@ -1,10 +1,10 @@
 use craft::behavior::{CanvasView, PointerSample};
 use craft::ui::canvas::{CanvasSpace, ToolContext, ToolPointer};
-use vectorcraft_engine::Session;
-use vectorcraft_tools::PointerKind;
+use genvector_engine::Session;
+use genvector_tools::PointerKind;
 
 use super::*;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 fn context(view: CanvasView) -> ToolContext<'static> {
     ToolContext::new(view.rect, Some(CanvasSpace::new(view, 1.0)))
@@ -33,7 +33,7 @@ fn a_pointer_event_carries_the_document_point_and_pressure() {
 /// A pick that consumed a press is not a click of the run: pick, then a single, then a double.
 #[test]
 fn a_consumed_pick_does_not_count_toward_the_click_run() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.ui.trace_pick_clicks = 1;
     assert_eq!(run_clicks(&mut app, 2), 1);
     assert_eq!(run_clicks(&mut app, 3), 2);
@@ -41,7 +41,7 @@ fn a_consumed_pick_does_not_count_toward_the_click_run() {
     assert_eq!(app.ui.trace_pick_clicks, 0);
 }
 
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let raw =
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| crate::canvas::show(app, ui));
@@ -66,7 +66,7 @@ fn space_key(pressed: bool) -> egui::Event {
 #[test]
 fn space_let_go_while_the_canvas_is_away_ends_the_momentary_hand() {
     for tool in ["rectangle", "zoom"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
         app.select_tool(tool);
         let ctx = crate::testing::ui_context();
@@ -101,7 +101,7 @@ enum SpaceRepeat {
 /// held: a drag after that draws a rectangle and leaves the view where it was.
 fn space_repeat_then_release(repeat: SpaceRepeat, space_up_first: bool) {
     let case = format!("{repeat:?}, Space up before the release {space_up_first}");
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("rectangle");
     let ctx = crate::testing::ui_context();
@@ -148,7 +148,7 @@ fn space_repeat_then_release(repeat: SpaceRepeat, space_up_first: bool) {
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start)]);
     frame(&mut app, &ctx, vec![]);
     assert!(!view_tool_held(&app), "{case}: the Hand ends once Space and the button are up");
-    let paths = |app: &VectorcraftApp| {
+    let paths = |app: &GenVectorApp| {
         let mut n = 0;
         app.session.active().unwrap().doc.walk(|node| n += usize::from(node.path_data().is_some()));
         n
@@ -195,7 +195,7 @@ fn a_space_repeat_during_a_click_does_not_keep_the_momentary_hand() {
 /// layout) stays held across passes while that key is down, and ends once it goes up while the canvas is away.
 #[test]
 fn a_momentary_hand_from_another_layout_position_lasts_while_its_key_is_down() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("rectangle");
     let ctx = crate::testing::ui_context();
@@ -220,13 +220,13 @@ fn a_momentary_hand_from_another_layout_position_lasts_while_its_key_is_down() {
 /// With the Live Paint Bucket and the pointer still, an Alt-only pass changes the cursor and back.
 #[test]
 fn bucket_modifier_only_hover_updates_the_visible_cursor() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("livePaintBucket");
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     let at = app.canvas_view().unwrap().to_screen(Point::new(200.0, 150.0));
-    let shown = |app: &mut VectorcraftApp, mods: egui::Modifiers| {
+    let shown = |app: &mut GenVectorApp, mods: egui::Modifiers| {
         frame(app, &ctx, vec![egui::Event::ModifiersChanged(mods)]);
         craft::ui::runtime::cursor::current(&ctx)
     };
@@ -238,9 +238,9 @@ fn bucket_modifier_only_hover_updates_the_visible_cursor() {
 }
 
 /// The Blob Brush's or the Eraser's tip outline at the pointer, as the canvas draws it this pass.
-fn shows_tip(app: &mut VectorcraftApp) -> bool {
+fn shows_tip(app: &mut GenVectorApp) -> bool {
     let view = app.view_info();
-    app.session.overlays(view).iter().any(|o| matches!(o, vectorcraft_tools::Overlay::Path { .. }))
+    app.session.overlays(view).iter().any(|o| matches!(o, genvector_tools::Overlay::Path { .. }))
 }
 
 /// Use Precise Cursors or Caps Lock, or both, gives the Blob Brush and the Eraser only the crosshair: the tool draws no
@@ -248,9 +248,9 @@ fn shows_tip(app: &mut VectorcraftApp) -> bool {
 #[test]
 fn precise_cursors_hide_the_brush_tip_outline() {
     use craft::ui::runtime::windows::WindowHost;
-    let crosshair = Some(crate::cursors::tool_cursor(vectorcraft_tools::Cursor::Crosshair));
+    let crosshair = Some(crate::cursors::tool_cursor(genvector_tools::Cursor::Crosshair));
     for tool in ["blobBrush", "eraser"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
         app.select_tool(tool);
         let ctx = crate::testing::ui_context();
@@ -275,8 +275,8 @@ fn precise_cursors_hide_the_brush_tip_outline() {
 #[test]
 fn the_caps_lock_command_gives_the_brushes_the_crosshair() {
     use craft::ui::runtime::windows::WindowHost;
-    let crosshair = Some(crate::cursors::tool_cursor(vectorcraft_tools::Cursor::Crosshair));
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let crosshair = Some(crate::cursors::tool_cursor(genvector_tools::Cursor::Crosshair));
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("blobBrush");
     let ctx = crate::testing::ui_context();
@@ -310,7 +310,7 @@ fn the_caps_lock_command_gives_the_brushes_the_crosshair() {
 #[test]
 fn the_caps_lock_command_before_the_first_frame_stays_in_place() {
     use craft::ui::runtime::windows::WindowHost;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("blobBrush");
     app.run("view.capsLock", serde_json::json!({"on": true})).unwrap();
@@ -326,7 +326,7 @@ fn the_caps_lock_command_before_the_first_frame_stays_in_place() {
 /// runs from the press to the last move.
 #[test]
 fn a_pencil_pass_of_four_moves_previews_once() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("pencil");
     let ctx = crate::testing::ui_context();
@@ -340,7 +340,7 @@ fn a_pencil_pass_of_four_moves_previews_once() {
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(at(100.0)), button(100.0, true)]);
     frame(&mut app, &ctx, moves(100.0, 4));
     // Each preview the pass runs moves the revision by the same amount.
-    let revision = |app: &VectorcraftApp| app.session.active().unwrap().revision;
+    let revision = |app: &GenVectorApp| app.session.active().unwrap().revision;
     let before = revision(&app);
     frame(&mut app, &ctx, moves(124.0, 1));
     let one = revision(&app) - before;
@@ -365,7 +365,7 @@ fn a_pencil_pass_of_four_moves_previews_once() {
 fn a_pencil_release_with_moves_previews_once() {
     // The revision's change in the pass that releases after `last` moves, and the ends of the paths drawn.
     let stroke = |last: u32| {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
         app.select_tool("pencil");
         let ctx = crate::testing::ui_context();
@@ -404,7 +404,7 @@ fn a_pencil_release_with_moves_previews_once() {
 #[test]
 fn a_pencil_stroke_in_passes_of_four_keeps_every_bend() {
     let stroke = |grouped: bool| {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", serde_json::json!({"width": 400, "height": 300})).unwrap();
         app.select_tool("pencil");
         let ctx = crate::testing::ui_context();

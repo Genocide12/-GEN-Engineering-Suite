@@ -38,13 +38,13 @@ pub struct CoatNumbers {
 }
 impl Default for CoatNumbers {
     fn default() -> Self {
-        let coat = solidcraft_doc::render_coat::CoatMaterial::default();
+        let coat = gensolid_doc::render_coat::CoatMaterial::default();
         Self { weight: coat.weight, roughness: coat.roughness, ior: coat.ior, flakes: None }
     }
 }
 impl CoatNumbers {
-    pub fn material(self) -> solidcraft_doc::render_coat::CoatMaterial {
-        solidcraft_doc::render_coat::CoatMaterial {
+    pub fn material(self) -> gensolid_doc::render_coat::CoatMaterial {
+        gensolid_doc::render_coat::CoatMaterial {
             weight: self.weight,
             roughness: self.roughness,
             ior: self.ior,
@@ -72,7 +72,7 @@ pub struct FlakeNumbers {
 }
 impl Default for FlakeNumbers {
     fn default() -> Self {
-        let f = solidcraft_doc::render_coat::FlakeMaterial::default();
+        let f = gensolid_doc::render_coat::FlakeMaterial::default();
         Self {
             coverage: f.coverage,
             size_mm: f.size_mm,
@@ -85,9 +85,9 @@ impl Default for FlakeNumbers {
     }
 }
 impl FlakeNumbers {
-    pub fn material(self) -> solidcraft_doc::render_coat::FlakeMaterial {
+    pub fn material(self) -> gensolid_doc::render_coat::FlakeMaterial {
         let Self { coverage, size_mm, spread, depth, color, metallic, roughness } = self;
-        solidcraft_doc::render_coat::FlakeMaterial { coverage, size_mm, spread, depth, color, metallic, roughness }
+        gensolid_doc::render_coat::FlakeMaterial { coverage, size_mm, spread, depth, color, metallic, roughness }
     }
 }
 #[derive(Deserialize, JsonSchema)]

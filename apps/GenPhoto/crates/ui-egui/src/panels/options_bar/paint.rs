@@ -12,11 +12,11 @@ use craft::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
 use craft::ui::runtime::env::{Env, Label};
 use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::text::RangeAlert;
-use photocraft_doc::BlendMode;
-use photocraft_paint::BrushSettings;
+use genphoto_doc::BlendMode;
+use genphoto_paint::BrushSettings;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::brush_mode_menu;
 use crate::state::Tool;
 
@@ -48,12 +48,12 @@ impl PaintMode {
 }
 
 /// The Brush's Opacity field, which Enter on the canvas puts the keyboard in (#17611).
-const BRUSH_OPACITY: DocKey = DocKey::new("photocraft.brush-opacity");
+const BRUSH_OPACITY: DocKey = DocKey::new("genphoto.brush-opacity");
 
 /// Where the bar keeps the egui widget of the Brush's Opacity text once the Brush's Enter has put the
 /// keyboard there (#17611).
 fn brush_opacity_widget() -> egui::Id {
-    egui::Id::unique("photocraft.brush-opacity-widget")
+    egui::Id::unique("genphoto.brush-opacity-widget")
 }
 
 /// Whether Enter without a modifier went down in this pass, whether or not a field took it.
@@ -145,7 +145,7 @@ fn disabled_modes(modes: &brush_mode_menu::PaintModes, layer_mask: bool) -> Vec<
 /// are fractions 0..1 in the brush and in the bar.
 // The framework's value structs are `#[non_exhaustive]`, so they are built from their defaults.
 #[allow(clippy::field_reassign_with_default)]
-fn paint_values(app: &PhotocraftApp, tool: Tool, b: &BrushSettings) -> PaintValues<PaintMode> {
+fn paint_values(app: &GenPhotoApp, tool: Tool, b: &BrushSettings) -> PaintValues<PaintMode> {
     let o = &app.ui.tool_options;
     let clear_flag = match tool {
         Tool::Brush => o.brush_clear,
@@ -204,7 +204,7 @@ fn fraction(x: f32) -> f64 {
 
 /// What the Mixer Brush holds, as the Current Brush Load swatch shows it: the sampled tip image of an Alt-click while
 /// the foreground stays, else the loaded colour, else nothing (a clean brush).
-fn mixer_load(app: &PhotocraftApp) -> MixerLoad {
+fn mixer_load(app: &GenPhotoApp) -> MixerLoad {
     let mixer = &app.session.tools.mixer;
     let foreground = app.session.tools.foreground;
     match mixer.next_load(foreground) {
@@ -224,7 +224,7 @@ pub(crate) fn mixer_load_image(load: &[[f32; 4]]) -> egui::ColorImage {
 
 /// Writes the bar's `after` values onto `brush` and the tool options. Only what differs from
 /// `before` is written, so a Mode list that shows Clear because `~` is held does not store it.
-fn apply_values(app: &mut PhotocraftApp, tool: Tool, brush: &mut BrushSettings, before: &PaintValues<PaintMode>, after: &PaintValues<PaintMode>) {
+fn apply_values(app: &mut GenPhotoApp, tool: Tool, brush: &mut BrushSettings, before: &PaintValues<PaintMode>, after: &PaintValues<PaintMode>) {
     // The brush keeps at least 1 % opacity and flow (0 % paints nothing, #11812). PaintBar's Opacity and
     // Flow fields hold 1..=100 too, so a typed 0 is reported out of range (the alert) and arrives here as 1 %.
     const MIN_FRACTION: f32 = 0.01;
@@ -295,15 +295,15 @@ fn apply_values(app: &mut PhotocraftApp, tool: Tool, brush: &mut BrushSettings, 
 
 /// The Eraser's range alert for a value typed out of range. One alert at a time: a second typed
 /// value while one is open adds none.
-fn open_range_alert(app: &mut PhotocraftApp, ui: &egui::Ui, range: &RangeAlert) {
-    let alert = Alert::range(tl!("PhotoCraft").to_owned(), range, &Env::of(ui));
+fn open_range_alert(app: &mut GenPhotoApp, ui: &egui::Ui, range: &RangeAlert) {
+    let alert = Alert::range(tl!("GenPhoto").to_owned(), range, &Env::of(ui));
     // An `Err` is the alert that was not opened because one is already up.
     let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
 }
 
 /// The alert for text the Brush's Angle does not take (#17613): a fraction or no number. The
 /// field shows its last valid value again; the alert names its range as the range alert does.
-fn open_invalid_entry_alert(app: &mut PhotocraftApp, ui: &egui::Ui, range: &RangeAlert) {
+fn open_invalid_entry_alert(app: &mut GenPhotoApp, ui: &egui::Ui, range: &RangeAlert) {
     let env = Env::of(ui);
     let units = env.units();
     let end = |n: f64| match range.unit_kind {
@@ -314,7 +314,7 @@ fn open_invalid_entry_alert(app: &mut PhotocraftApp, ui: &egui::Ui, range: &Rang
         tl!("Invalid numeric entry. An integer between {low} and {high} is required. Restored last valid value."),
         &[("low", end(*range.range.start()).as_str()), ("high", end(*range.range.end()).as_str())],
     );
-    let alert = Alert::new(tl!("PhotoCraft").to_owned(), message);
+    let alert = Alert::new(tl!("GenPhoto").to_owned(), message);
     // An `Err` is the alert that was not opened because one is already up.
     let _ = app.framework.dialogs.open_unless_open(HostedAlert::new(alert));
 }
@@ -364,7 +364,7 @@ enum PaintEvent {
 /// A pass applies only its own edits: the values are read from the app at the start of each pass and `PaintBar`
 /// reports an edit only in the run that read the input, so a second pass in the same frame sees the stored result and
 /// writes nothing.
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub(super) fn members(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     let Some(paint) = paint_tool(tool) else { return false };
     // The picker and its settings toggle are the host's; a Block-mode Eraser has no brush behind them.
     let block = crate::eraser_ui::block_mode(app, tool);
@@ -477,7 +477,7 @@ fn paint_view(props: &mut PaintProps<'_>, ui: &mut egui::Ui) {
 }
 
 /// Puts a command's error on the status line.
-fn report(app: &mut PhotocraftApp, result: Result<serde_json::Value, String>) {
+fn report(app: &mut GenPhotoApp, result: Result<serde_json::Value, String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -527,7 +527,7 @@ mod pencil_angle_field_tests;
 #[cfg(test)]
 mod apply_values_tests {
     use super::{apply_values, paint_values};
-    use crate::PhotocraftApp;
+    use crate::GenPhotoApp;
     use crate::state::Tool;
 
     /// An edit of an unrelated control (Pressure for Size) leaves the brush's fractions exactly as
@@ -535,7 +535,7 @@ mod apply_values_tests {
     #[test]
     fn an_unrelated_edit_keeps_the_untouched_fractions_exact() {
         for tool in [Tool::Brush, Tool::MixerBrush] {
-            let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+            let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
             let mut brush = (*app.session.tools.brush).clone();
             let odd = 0.123_456_78_f32;
             brush.opacity = odd;

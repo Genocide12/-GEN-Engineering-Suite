@@ -1,7 +1,7 @@
 //! The MCP server (rmcp). Tool names are `snake_case`; each tool maps to one control-channel
 //! method (see [`crate::rpc`]), answered in process (headless), by the open window while the
-//! ArtCraft Launcher's switch lets agents use it ([`crate::live`]), or by an app started with
-//! `texturecraft --control` (bridge, deprecated).
+//! GenArt Launcher's switch lets agents use it ([`crate::live`]), or by an app started with
+//! `gentexture --control` (bridge, deprecated).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -37,7 +37,7 @@ pub enum Backend {
     Live(Arc<Live>),
 }
 
-/// Where one tool call runs, found once per call ([`TexturecraftMcp::on`]). A call made of several
+/// Where one tool call runs, found once per call ([`GenTextureMcp::on`]). A call made of several
 /// requests (a batch, a stroke's tool settings) keeps it, so a live session that finds the app gone
 /// halfway doesn't finish the call in another session.
 #[derive(Clone)]
@@ -51,7 +51,7 @@ enum On {
 }
 
 #[derive(Clone)]
-pub struct TexturecraftMcp {
+pub struct GenTextureMcp {
     backend: Arc<Backend>,
     tool_router: ToolRouter<Self>,
 }
@@ -330,7 +330,7 @@ fn params<T: Serialize>(p: &T) -> Value {
     serde_json::to_value(p).unwrap_or(Value::Null)
 }
 
-impl TexturecraftMcp {
+impl GenTextureMcp {
     pub fn headless(h: Headless) -> Self {
         let folders = h.folders_answer();
         Self::with_backend(Backend::Headless(Arc::new(Mutex::new(h)), folders))
@@ -347,7 +347,7 @@ impl TexturecraftMcp {
     }
 
     pub fn with_backend(backend: Backend) -> Self {
-        TexturecraftMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
+        GenTextureMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
     }
 
     /// Serve MCP on stdin/stdout until the client disconnects.
@@ -431,14 +431,14 @@ impl TexturecraftMcp {
     fn no_window(&self, method: &str) -> String {
         match &*self.backend {
             Backend::Live(_) => format!(
-                "`{method}` needs the open TextureCraft window, and this MCP session works without one: the ArtCraft Launcher's AI agents \
-                 switch doesn't let agents use TextureCraft, or TextureCraft was closed and Edit › Settings › AI Agents › When TextureCraft \
+                "`{method}` needs the open GenTexture window, and this MCP session works without one: the GenArt Launcher's AI agents \
+                 switch doesn't let agents use GenTexture, or GenTexture was closed and Edit › Settings › AI Agents › When GenTexture \
                  Is Closed is set to work without a window (or `--when-closed headless`). The session stays without a window; start a new \
-                 MCP session once TextureCraft is open (headless renders: viewport_render)"
+                 MCP session once GenTexture is open (headless renders: viewport_render)"
             ),
             _ => format!(
-                "`{method}` needs the open TextureCraft window: turn on ArtCraft Launcher › Settings › AI agents for TextureCraft and run plain \
-                 `texturecraft-cli mcp` (without --headless; headless renders: viewport_render)"
+                "`{method}` needs the open GenTexture window: turn on GenArt Launcher › Settings › AI agents for GenTexture and run plain \
+                 `gentexture-cli mcp` (without --headless; headless renders: viewport_render)"
             ),
         }
     }
@@ -478,7 +478,7 @@ impl TexturecraftMcp {
 // Tools
 
 #[tool_router]
-impl TexturecraftMcp {
+impl GenTextureMcp {
     #[tool(description = "The whole session as JSON: project, mesh, texture sets (resolution, channels, baked maps), the layer stack \
         top to bottom (fill sources, masks, effects, painted tile counts), tool, camera, display and history.")]
     async fn session_inspect(&self) -> Result<CallToolResult, McpError> {
@@ -636,10 +636,10 @@ impl TexturecraftMcp {
         to_result(self.bridge_only("ui.menu.invoke", params(&p)).await)
     }
 
-    #[tool(description = "Where TextureCraft opens and saves files for agents. Put files TextureCraft should open in read_folder (or \
+    #[tool(description = "Where GenTexture opens and saves files for agents. Put files GenTexture should open in read_folder (or \
         a folder below it) and find what it saves in write_folder; the file tools take forward-slash paths relative to them. Both are \
-        usually TextureCraft's agent folder in Documents/ArtCraft/Agents; the person may have set others in Edit > Settings > AI Agents. \
-        null means there is no such folder now. `confined` says that TextureCraft refuses paths outside them.")]
+        usually GenTexture's agent folder in Documents/GenArt/Agents; the person may have set others in Edit > Settings > AI Agents. \
+        null means there is no such folder now. `confined` says that GenTexture refuses paths outside them.")]
     async fn agent_folders(&self) -> Result<CallToolResult, McpError> {
         to_result(self.folders().await)
     }
@@ -647,15 +647,15 @@ impl TexturecraftMcp {
 
 #[tool_handler(
     router = self.tool_router,
-    name = "texturecraft",
-    instructions = "TextureCraft 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
+    name = "gentexture",
+    instructions = "GenTexture 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
         `command_run`/`command_batch` run them. Start with `project_new` (built-in mesh) or `project_open`/`mesh_import` (files \
         relative to the workspace root), check your work with `session_inspect` and `viewport_render`, paint with `paint_stroke`, \
         bake with `bake` (high polys and the cage: `bake_mesh_add`), then `project_save` (.tcraft), `textures_export` and \
-        `mesh_export`. Undo: command_run edit.undo. `agent_folders` tells where to put files for TextureCraft and where it saves; \
+        `mesh_export`. Undo: command_run edit.undo. `agent_folders` tells where to put files for GenTexture and where it saves; \
         with the open app the `ui_*` and `viewport_screenshot` tools show its window."
 )]
-impl ServerHandler for TexturecraftMcp {}
+impl ServerHandler for GenTextureMcp {}
 
 #[cfg(test)]
 mod tests {
@@ -664,8 +664,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_panic_does_not_wedge_the_session() {
-        let s = texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
-        let mcp = TexturecraftMcp::headless(Headless::new(s, Filesystem::Denied));
+        let s = gentexture_engine::Session::new_project("t", gentexture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        let mcp = GenTextureMcp::headless(Headless::new(s, Filesystem::Denied));
         let Backend::Headless(h, _) = &*mcp.backend else { panic!("headless") };
         let h2 = h.clone();
         let _ = tokio::task::spawn_blocking(move || {

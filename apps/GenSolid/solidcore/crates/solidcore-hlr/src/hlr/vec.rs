@@ -1,4 +1,4 @@
-//! The vector measures hidden lines work with, on the kernel's [`Vec3`]: as SolidCraft's geometry
+//! The vector measures hidden lines work with, on the kernel's [`Vec3`]: as GenSolid's geometry
 //! took them, where the code came from.
 
 use crate::math::Vec3;

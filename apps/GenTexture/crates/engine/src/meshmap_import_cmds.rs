@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use texturecraft_core::{BakedMap, MeshMapSlot, ResourceSource};
+use gentexture_core::{BakedMap, MeshMapSlot, ResourceSource};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::meshmap_cmds::{FIRST_TILE, image_map_size, tile_number, use_images};
@@ -30,12 +30,12 @@ pub fn specs() -> Vec<CommandSpec> {
 fn import(s: &mut Session, p: &Value) -> Result<Value> {
     // Charge retained files, decoded pixels and resampled maps to the same budget
     #[cfg(not(target_arch = "wasm32"))]
-    let budget_bytes = texturecraft_formats::configured_ram_budget();
+    let budget_bytes = gentexture_formats::configured_ram_budget();
     #[cfg(target_arch = "wasm32")]
     let budget_bytes = u64::MAX;
 
     // Decoding and resampling leave the cores kept for the UI free
-    texturecraft_formats::file_work::run_file_work(|| import_with_budget(s, p, budget_bytes))
+    gentexture_formats::file_work::run_file_work(|| import_with_budget(s, p, budget_bytes))
 }
 
 fn import_with_budget(s: &mut Session, p: &Value, max_bytes: u64) -> Result<Value> {
@@ -86,7 +86,7 @@ fn import_with_budget(s: &mut Session, p: &Value, max_bytes: u64) -> Result<Valu
                 let bytes = read_image_file(CMD, path, remaining_bytes)?;
                 reserve_bytes(&mut remaining_bytes, bytes.len() as u64)?;
 
-                let (retained, peak) = texturecraft_formats::image_pixel_bytes(&bytes, 0).map_err(|error| bad(CMD, format!("{path}: {error}")))?;
+                let (retained, peak) = gentexture_formats::image_pixel_bytes(&bytes, 0).map_err(|error| bad(CMD, format!("{path}: {error}")))?;
                 if peak > remaining_bytes {
                     return Err(bad(CMD, "the decoded image exceeds the import memory budget"));
                 }
@@ -139,11 +139,11 @@ fn slot_of(s: &Session, set_names: &[&str], path: &str, given_map: Option<BakedM
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::BakeResolution;
+    use gentexture_core::BakeResolution;
 
     #[test]
     fn import_budget_counts_decoded_images_and_resampled_maps() {
-        let dir = std::env::temp_dir().join(format!("texturecraft-import-budget-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gentexture-import-budget-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let paths = [dir.join("ao.png"), dir.join("height.png")];
         for path in &paths {
@@ -154,7 +154,7 @@ mod tests {
         let map_bytes = 2 * 16 * 16 * 4;
         let required_bytes = file_bytes + decoded_bytes + map_bytes;
         let params = json!({"files": paths.map(|path| json!({"path": path}))});
-        let mut session = Session::new_project("budget", texturecraft_geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        let mut session = Session::new_project("budget", gentexture_geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
         session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R16;
         let revision = session.revision;
 

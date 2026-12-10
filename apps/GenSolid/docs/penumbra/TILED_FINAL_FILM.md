@@ -5,7 +5,7 @@ streams a full-resolution, scene-linear RGBA32 master. It is not the Render
 Workspace's interactive job route and does not change saved presets, the default
 engine, or the legacy job's single-image limit.
 
-- Output dimensions use SolidCraft's existing 8192-side / 33,554,432-pixel
+- Output dimensions use GenSolid's existing 8192-side / 33,554,432-pixel
   envelope. This includes UHD 4K (3840×2160) and UHD 8K (7680×4320), not DCI 8K.
 - At 2×, UHD 8K actually traces a 15360×8640 grid. The four independently sampled
   subpixels are averaged in linear, coverage-premultiplied RGBA before any
@@ -31,11 +31,11 @@ engine, or the legacy job's single-image limit.
 ## Reproduce
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_high_resolution -- /tmp/penumbra-tiles
+cargo run -p gensolid-gpu --example penumbra_high_resolution -- /tmp/penumbra-tiles
 python tools/penumbra/checks/check_hires.py /tmp/penumbra-tiles
-cargo run -p solidcraft-gpu --example penumbra_high_resolution -- /tmp/penumbra-4k 4k
+cargo run -p gensolid-gpu --example penumbra_high_resolution -- /tmp/penumbra-4k 4k
 python tools/penumbra/checks/check_hires.py /tmp/penumbra-4k/native-2x.exr --large 4k
-cargo run -p solidcraft-gpu --example penumbra_high_resolution -- /tmp/penumbra-8k 8k
+cargo run -p gensolid-gpu --example penumbra_high_resolution -- /tmp/penumbra-8k 8k
 python tools/penumbra/checks/check_hires.py /tmp/penumbra-8k/native-2x.exr --large 8k
 ```
 
@@ -94,7 +94,7 @@ rendered that fallback fixture at 513×289. This is a geometry and film test,
 not an optical quality or performance claim.
 
 ```sh
-PENUMBRA_CAPACITY_8K=1 cargo run --release -p solidcraft-gpu --example penumbra_tiled_scene_capacity -- /path/to/new-results
+PENUMBRA_CAPACITY_8K=1 cargo run --release -p gensolid-gpu --example penumbra_tiled_scene_capacity -- /path/to/new-results
 ```
 
 With the same 603-body Opus V derivative, the 4K native check passed beyond
@@ -127,7 +127,7 @@ changed 1,014 linear RGB pixels. A wider out-of-envelope scene still refused.
 These tests do not admit nested or crossing media.
 
 ```sh
-cargo run --release -p solidcraft-gpu --example penumbra_tiled_optical_50 -- /path/to/outputs/radeon
+cargo run --release -p gensolid-gpu --example penumbra_tiled_optical_50 -- /path/to/outputs/radeon
 # Repeat on a software-Vulkan adapter into /path/to/outputs/software.
 python3 tools/penumbra/checks/check_distributed_optical.py /path/to/outputs
 ```

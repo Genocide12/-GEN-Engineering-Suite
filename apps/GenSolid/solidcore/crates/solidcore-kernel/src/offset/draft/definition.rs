@@ -528,7 +528,7 @@ fn cone_edit<T>(r: Result<T>) -> Result<std::result::Result<T, DraftRefusal>> {
 }
 
 impl Cone {
-    /// Not upstream (SolidCraft's `drafted_cone`, tangency-labs/smlib#27, #53): the cone a
+    /// Not upstream (GenSolid's `drafted_cone`, tangency-labs/smlib#27, #53): the cone a
     /// face on this cone or cylinder about the pull becomes drafted by `draft`, about its
     /// circle on the neutral plane, so that it leans in going along the pull; `outward`,
     /// whether the face's outer faceuse runs with the surface's normal, says whether the face

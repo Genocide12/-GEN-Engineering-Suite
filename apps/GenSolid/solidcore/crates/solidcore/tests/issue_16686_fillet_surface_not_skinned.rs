@@ -1,4 +1,4 @@
-//! tangency-labs/solidcraft#16686: when a round's trace cannot skin its fillet surface, the
+//! tangency-labs/gensolid#16686: when a round's trace cannot skin its fillet surface, the
 //! flush notes the solver's status (`SurfSkinningFailure`) and stops before the rails get
 //! their curves. Upstream's `CalcFilletGeom` then returns success with every trace point
 //! processed, and a later step fails on the rails it never made (a null pointer, 1006, was

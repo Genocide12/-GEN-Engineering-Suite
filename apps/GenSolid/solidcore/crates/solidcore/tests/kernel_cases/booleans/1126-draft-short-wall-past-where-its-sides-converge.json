@@ -170,7 +170,7 @@
     "method": "t = tan 30 deg; at depth d = 20 - z the wall stands at y = min(10 + d t, 15) = Y and the section is 30 Y - Y^2; V = (1/t) [15 Y^2 - Y^3/3] from 10 to 15 + (20 - 5/t) 225 = 4500 - 125/(3 t) = 4500 - 125 sqrt(3)/3; the sides now meet along a new edge on x = 0, y = 15 from z = 0 up to z = 20 - 5/t, so still 6 faces, 12 edges, 8 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1126"
+      "tangency-labs/gensolid#1126"
     ],
     "vertices": 8,
     "volume_mm3": 4427.8312163512965,
@@ -208,7 +208,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1126"
+    "tangency-labs/gensolid#1126"
   ],
   "traced_ops": [
     "extrude",

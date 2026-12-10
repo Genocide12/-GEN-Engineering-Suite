@@ -649,7 +649,7 @@ fn hostile_arguments_are_refused() {
     assert_eq!(face_section(&b, [0.5; 3], 0.01, [0.5; 3], [0.0; 3], 1e-6).err(), Some(Error::Argument), "no plane normal");
 }
 
-/// Parity: SolidCraft's sweep along a path none of its exact sweeps takes (a closed path, a
+/// Parity: GenSolid's sweep along a path none of its exact sweeps takes (a closed path, a
 /// corner, a curve) is solidcore-ops' `curve_sweep` under the capi's contract, bit for bit: the
 /// body's native bytes and the three placements, or a refusal from both. Round a closed path the
 /// profiles with holes are swept loop by loop there, the holes' tubes taken away.

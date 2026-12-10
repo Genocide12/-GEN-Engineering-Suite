@@ -1,12 +1,12 @@
 //! Native MediaPool decoding and native WAV export preserve selected sample positions.
 use crate::support::native_wav;
-use effectcraft_export::render_queue::{AudioFormat, OutputFormat, OutputModule, RenderSettings};
-use effectcraft_export::{Job, JobOptions, Sink, export};
-use effectcraft_media::{MediaPool, probe_bytes};
-use effectcraft_project::{Comp, Footage, ItemId, ItemKind, LayerSource, Project, build};
-use effectcraft_raster::Image;
-use effectcraft_render::FootageSource;
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use geneffect_export::render_queue::{AudioFormat, OutputFormat, OutputModule, RenderSettings};
+use geneffect_export::{Job, JobOptions, Sink, export};
+use geneffect_media::{MediaPool, probe_bytes};
+use geneffect_project::{Comp, Footage, ItemId, ItemKind, LayerSource, Project, build};
+use geneffect_raster::Image;
+use geneffect_render::FootageSource;
+use geneffect_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use std::sync::{Arc, Mutex};
 
 struct RecordingNative {

@@ -107,7 +107,7 @@ fn a_profile_holds_input_and_interface_settings_but_not_the_machine() {
 
 #[test]
 fn profile_panel_layout_is_checked_separately_from_ordinary_preferences() {
-    use solidcraft_engine::panels::{Layout, LayoutEnvelope, PanelRegistry, WorkspaceId, encode};
+    use gensolid_engine::panels::{Layout, LayoutEnvelope, PanelRegistry, WorkspaceId, encode};
 
     let h = Harness::new();
     let mut doc = capture(&h.app, "Layout");
@@ -212,7 +212,7 @@ fn profiles_and_the_active_one_are_kept_between_runs() {
     let mut h = Harness::new();
     h.app.preferences.ui_scale = 1.25;
     run(&mut h, "settings.profile.save", json!({"name": "Laptop"}));
-    let mut other = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+    let mut other = crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
     other.load_prefs(&h.app.prefs());
     assert_eq!(other.settings_profiles.names(), ["Laptop"]);
     assert_eq!(other.settings_profiles.active.as_deref(), Some("Laptop"));
@@ -241,7 +241,7 @@ fn gruvbox_legacy_profiles_keep_their_selected_contrast_with_empty_option_maps()
     // rather than being mistaken for a built-in contrast selection.
     let profile = json!({"format":FORMAT,"name":"Named theme","preferences":{"theme":"gruvbox-dark-hard",
         "theme_options":{"gruvbox-dark-hard":{"contrast":"personal"}}},
-        "themes":[{"id":"gruvbox-dark-hard","format":"solidcraft-theme/1","name":"Gruvbox Dark Hard","base":"light",
+        "themes":[{"id":"gruvbox-dark-hard","format":"gensolid-theme/1","name":"Gruvbox Dark Hard","base":"light",
             "options":[{"id":"contrast","type":"choice","default":"personal","values":[{"id":"personal","label":{"en":"Personal"}},{"id":"other","label":{"en":"Other"}}]}]}]});
     run(&mut h, "settings.profile.import", json!({"profile":profile}));
     let out = run(&mut h, "settings.profile.apply", json!({"name":"Named theme"}));
@@ -271,7 +271,7 @@ fn gruvbox_profile_migration_keeps_malformed_theme_fields_for_skipped_reporting(
 fn theme_options_profiles_restore_replace_and_preserve_stale_values() {
     let mut h = Harness::new();
     let file = json!({
-        "format":"solidcraft-theme/1", "name":"Profile Options", "base":"dark",
+        "format":"gensolid-theme/1", "name":"Profile Options", "base":"dark",
         "options":[{"id":"enabled","type":"bool","default":false}],
         "overlays":[{"when":{"opt":"enabled","eq":true},"colors":{"panel":"#abcdef"}}]
     });
@@ -290,7 +290,7 @@ fn theme_options_profiles_restore_replace_and_preserve_stale_values() {
     assert_eq!(out["skipped"], json!([]));
     assert_eq!(serde_json::to_value(&h.app.preferences.theme_options).unwrap(), options);
     h.frames(2);
-    assert_eq!(solidcraft_theme::Tokens::get().panel, egui::Color32::from_rgb(0xab, 0xcd, 0xef));
+    assert_eq!(gensolid_theme::Tokens::get().panel, egui::Color32::from_rgb(0xab, 0xcd, 0xef));
     run(&mut h, "settings.profile.apply", json!({"name":"Empty"}));
     assert!(h.app.preferences.theme_options.is_empty());
     run(&mut h, "settings.profile.apply", json!({"name":"Options"}));
@@ -299,7 +299,7 @@ fn theme_options_profiles_restore_replace_and_preserve_stale_values() {
 
 #[test]
 fn export_and_import_go_through_one_file_and_import_never_switches() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-profile-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-profile-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("laptop.json");
     let path = path.to_str().unwrap();
@@ -333,7 +333,7 @@ fn hostile_profiles_are_refused_or_cut_down_without_panicking() {
     let refused = [
         json!(null),
         json!("text"),
-        json!({"format": "solidcraft-shortcuts/1", "name": "A"}),
+        json!({"format": "gensolid-shortcuts/1", "name": "A"}),
         json!({"format": FORMAT}),
         json!({"format": FORMAT, "name": ""}),
         json!({"format": FORMAT, "name": "x".repeat(65)}),
@@ -352,7 +352,7 @@ fn hostile_profiles_are_refused_or_cut_down_without_panicking() {
         "preferences": {"ui_scale": "big", "msaa": 8, "nav": "solidworks", "space_mouse_speed": 9.0, "no_such": true, "zoom_reverse": true},
         "shortcuts": Value::Object(shortcuts),
         "favourites": (0..500).map(|i| json!(format!("f{i}"))).chain([json!(3), json!("x".repeat(300))]).collect::<Vec<_>>(),
-        "themes": [{"format": "solidcraft-theme/1", "name": "Bad", "base": "grey"}],
+        "themes": [{"format": "gensolid-theme/1", "name": "Bad", "base": "grey"}],
     }))
     .unwrap();
     assert!(doc.get("unknown").is_none());
@@ -397,7 +397,7 @@ fn a_command_with_several_keys_keeps_them_all_in_a_profile() {
 #[test]
 fn a_profile_brings_its_imported_theme_along() {
     let mut h = Harness::new();
-    let file = json!({"format": "solidcraft-theme/1", "name": "Paper", "base": "light", "colors": {"panel": "#fffdf0"}});
+    let file = json!({"format": "gensolid-theme/1", "name": "Paper", "base": "light", "colors": {"panel": "#fffdf0"}});
     h.call("ui.prefs", json!({"theme_import": file}));
     assert_eq!(h.app.preferences.theme, "paper");
     run(&mut h, "settings.profile.save", json!({"name": "Bright"}));
@@ -507,7 +507,7 @@ fn general_profile_rows_save_replace_apply_and_show_real_state_in_both_themes() 
                 .unwrap();
             let count = crate::scenario::rect_of("dialog:section:Profiles:count").unwrap();
             assert!((count.left() - title.right() - 12.0).abs() < 1.1, "{theme}: count follows the painted title");
-            let t = solidcraft_theme::Tokens::get();
+            let t = gensolid_theme::Tokens::get();
             let rule = h
                 .shapes
                 .iter()
@@ -625,7 +625,7 @@ fn general_profile_rows_save_replace_apply_and_show_real_state_in_both_themes() 
         let active = crate::scenario::rect_of("prefs:profile:Desk:active").unwrap();
         assert!(desk.contains_rect(active));
         assert!((active.height() - 18.0).abs() < 0.5);
-        let t = solidcraft_theme::Tokens::get();
+        let t = gensolid_theme::Tokens::get();
         assert!(h.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Rect(rect) if rect.rect == desk && rect.fill == t.selected_bg && rect.stroke.color == t.form_primary)));
         assert!(h.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(text) if desk.contains(text.pos) && text.galley.job.text == "Desk" && text.galley.job.sections.iter().all(|section| section.format.color == t.selected_ink && section.format.font_id == crate::ui_kit::type_face::semibold(t.font_label)))));
         let body = crate::scenario::rect_of("prefs:page_body").unwrap();
@@ -696,7 +696,7 @@ fn general_inactive_profile_rows_export_rename_import_and_delete_without_applyin
     );
     h.step(&json!({"click":{"handle":"prefs:profile:Laptop:export"}})).unwrap();
     h.frames(6);
-    let path = h.dir.join("Laptop.solidcraft-profile.json");
+    let path = h.dir.join("Laptop.gensolid-profile.json");
     let exported: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(exported["name"], "Laptop");
     assert_eq!(exported["preferences"]["zoom_reverse"], true);
@@ -726,7 +726,7 @@ fn general_inactive_profile_rows_export_rename_import_and_delete_without_applyin
         "the row rename editor does not fill the independent name entry"
     );
 
-    h.step(&json!({"choose_file":"Laptop.solidcraft-profile.json"})).unwrap();
+    h.step(&json!({"choose_file":"Laptop.gensolid-profile.json"})).unwrap();
     h.step(&json!({"click":{"handle":"prefs:profile:import"}})).unwrap();
     for _ in 0..600 {
         if h.app.settings_profiles.names() == ["Travel", "Desk", "Laptop"] {
@@ -1004,7 +1004,7 @@ fn moved_profile_settings_survive_saved_roundtrip_and_apply() {
     assert_eq!(sanitize(&doc).unwrap(), doc);
     h.app.settings_profiles.load(&serde_json::from_str::<Value>(&serde_json::to_string(&saved).unwrap()).unwrap());
     assert_eq!(h.app.settings_profiles.list[0], doc);
-    let path = h.dir.join("moved.solidcraft-profile.json");
+    let path = h.dir.join("moved.gensolid-profile.json");
     let exported = run(&mut h, "settings.profile.export", json!({"name":"Moved", "path":path}));
     assert_eq!(exported["profile"], doc);
     let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();

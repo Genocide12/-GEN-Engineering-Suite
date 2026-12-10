@@ -2,7 +2,7 @@
   "case": "12060-round-closed-shoulder-at-tangent-seam",
   "area": "fillets",
   "sources": [
-    "tangency-labs/solidcraft#12060"
+    "tangency-labs/gensolid#12060"
   ],
   "what": "A cylindrical boss of radius 3 mm and height 17 mm sits on a 12 × 12 × 9 mm plate spanning −9 ≤ x ≤ 3. The 2 mm round follows one closed edge whose seam is on the tangent plane x = 3. The round ends flush with that plane.",
   "calls": [

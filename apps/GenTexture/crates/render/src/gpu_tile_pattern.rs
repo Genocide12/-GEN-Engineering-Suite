@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
-use texturecraft_compose::{ImageRes, ImageStore, TileLayout, prepare_tile_layout};
-use texturecraft_core::{TileBlending, TileGenerator, TileShape};
+use gentexture_compose::{ImageRes, ImageStore, TileLayout, prepare_tile_layout};
+use gentexture_core::{TileBlending, TileGenerator, TileShape};
 
 pub(crate) const TILE_GENERATOR_OPCODE: u32 = 80;
 const NO_IMAGE: u32 = u32::MAX;

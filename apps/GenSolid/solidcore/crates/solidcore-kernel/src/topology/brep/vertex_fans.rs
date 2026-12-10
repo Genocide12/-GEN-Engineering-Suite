@@ -24,7 +24,7 @@
 //! by the vertex's use count, as the fork's. [`split_pinched_loops`] is solidcore's own (not in
 //! the fork): a face loop through one vertex twice cut there into two loops, so that the vertex
 //! comes apart into one per fan; the cuts on a face are bounded by its edge uses.
-//! [`split_moved_face_pinches`] is too (solidcraft#18301): the same for a local operation's
+//! [`split_moved_face_pinches`] is too (gensolid#18301): the same for a local operation's
 //! moved faces, the move read at each vertex, and also where two loops of one face share a
 //! vertex; each face's touches are bounded by its edge uses. [`split_kept_face_pinches`] does the
 //! same on the faces that keep their surfaces, where a moved face beside the touch takes one
@@ -370,7 +370,7 @@ fn cut_pinches_where(
     Ok(made)
 }
 
-/// (not upstream, solidcraft#18301) In a local operation, the vertices where the loops of a
+/// (not upstream, gensolid#18301) In a local operation, the vertices where the loops of a
 /// moved face touch, split into one vertex per fan of faces, all at the vertex's point; the
 /// new vertices are returned. `faces` are the moved faces, `moves` the distance from a vertex
 /// of one to its new surface.

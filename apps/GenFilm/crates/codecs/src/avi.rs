@@ -1,4 +1,4 @@
-//! AVI media source (`filmcraft-avi` demux, GOP-aware video via [`crate::gop`]).
+//! AVI media source (`genfilm-avi` demux, GOP-aware video via [`crate::gop`]).
 //!
 //! Video: Motion JPEG (frames without their own Huffman tables get the standard ones), H.264 and
 //! HEVC (Annex B byte streams, our decoders), and uncompressed RGB / YUV ([`RawFormat`]). A frame
@@ -15,10 +15,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use craft_media::avi::{AviFile, BitmapInfo, StreamKind, WaveFormat};
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_isobmff::{PcmConfig, SampleEntry};
-use filmcraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
-use filmcraft_time::{FrameRate, Tick};
+use genfilm_frame::{AudioBuffer, VideoFrame};
+use genfilm_isobmff::{PcmConfig, SampleEntry};
+use genfilm_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
+use genfilm_time::{FrameRate, Tick};
 
 use crate::audio::{PacketDecoder, decode_pcm};
 use crate::gop::{GopCache, VideoSamples};
@@ -75,7 +75,7 @@ type Chunk = ([u8; 4], u64, u64);
 /// The chunks of the RIFF list body `[from, to)`, read one 8-byte header at a time, as the demuxer
 /// walks them: a size is cut to the list's end, every step moves at least 8 bytes on, and a header
 /// that does not read ends the walk with its error.
-fn riff_chunks(r: &dyn filmcraft_media::reader::ByteReader, from: u64, to: u64) -> impl Iterator<Item = std::io::Result<Chunk>> + '_ {
+fn riff_chunks(r: &dyn genfilm_media::reader::ByteReader, from: u64, to: u64) -> impl Iterator<Item = std::io::Result<Chunk>> + '_ {
     let mut at = Some(from);
     std::iter::from_fn(move || {
         let here = at.take().filter(|a| a.checked_add(8).is_some_and(|e| e <= to))?;
@@ -94,7 +94,7 @@ fn riff_chunks(r: &dyn filmcraft_media::reader::ByteReader, from: u64, to: u64) 
 
 /// The first chunk of `[from, to)` that `f` turns into something.
 fn find_chunk<T>(
-    r: &dyn filmcraft_media::reader::ByteReader,
+    r: &dyn genfilm_media::reader::ByteReader,
     from: u64,
     to: u64,
     mut f: impl FnMut(Chunk) -> std::io::Result<Option<T>>,
@@ -108,7 +108,7 @@ fn find_chunk<T>(
 }
 
 /// The body `[from, to)` of chunk `c` when it is a `container` (`RIFF` or `LIST`) of type `kind`.
-fn body_of(r: &dyn filmcraft_media::reader::ByteReader, (id, data, size): Chunk, container: &[u8; 4], kind: &[u8; 4]) -> std::io::Result<Option<(u64, u64)>> {
+fn body_of(r: &dyn genfilm_media::reader::ByteReader, (id, data, size): Chunk, container: &[u8; 4], kind: &[u8; 4]) -> std::io::Result<Option<(u64, u64)>> {
     if id != *container || size < 4 {
         return Ok(None);
     }
@@ -124,7 +124,7 @@ fn body_of(r: &dyn filmcraft_media::reader::ByteReader, (id, data, size): Chunk,
 /// space writers reserve are skipped, not read. A read still being fetched (`WouldBlock`) is the
 /// error, so that the open is tried again once the bytes are there instead of keeping square
 /// pixels; any other failed read means there is no header.
-fn video_properties(r: &dyn filmcraft_media::reader::ByteReader, stream: usize) -> std::io::Result<Option<Vec<u8>>> {
+fn video_properties(r: &dyn genfilm_media::reader::ByteReader, stream: usize) -> std::io::Result<Option<Vec<u8>>> {
     let find = || -> std::io::Result<Option<Vec<u8>>> {
         let hdrl = find_chunk(r, 0, r.len(), |c| match body_of(r, c, b"RIFF", b"AVI ")? {
             Some((from, to)) => find_chunk(r, from, to, |c| body_of(r, c, b"LIST", b"hdrl")),
@@ -142,7 +142,7 @@ fn video_properties(r: &dyn filmcraft_media::reader::ByteReader, stream: usize) 
             if id != *b"vprp" {
                 return Ok(None);
             }
-            filmcraft_media::reader::read_range(r, data, usize::try_from(size.min(VPRP_BYTES)).unwrap_or(0)).map(Some)
+            genfilm_media::reader::read_range(r, data, usize::try_from(size.min(VPRP_BYTES)).unwrap_or(0)).map(Some)
         })
     };
     match find() {
@@ -254,7 +254,7 @@ pub struct AviSource {
 
 /// Whether an Annex B access unit holds an H.264 IDR or HEVC IRAP picture.
 fn random_access(data: &[u8], hevc: bool) -> bool {
-    filmcraft_bitstream::annexb_nals(data).iter().any(|n| match n.first() {
+    genfilm_bitstream::annexb_nals(data).iter().any(|n| match n.first() {
         Some(h) if hevc => (16..=23).contains(&((h >> 1) & 0x3F)),
         Some(h) => h & 0x1F == 5,
         None => false,
@@ -338,11 +338,11 @@ fn split_frames(
 
 impl AviSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(genfilm_media::reader::MemReader(bytes)))
     }
 
     /// Open from a random-access reader: the index now, frames and audio on demand.
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: genfilm_media::SharedReader) -> crate::Result<Self> {
         let bytes = crate::Src(reader);
         let file = craft_media::avi::open(&bytes).map_err(|e| CodecError::Container(e.to_string()))?;
         // A video stream that declares frames but whose chunks a damaged file lost is still the
@@ -357,7 +357,7 @@ impl AviSource {
             .enumerate()
             .filter(|(_, s)| s.kind == StreamKind::Audio && s.audio.is_some() && !s.chunks.is_empty())
             .map(|(i, _)| i)
-            .take(filmcraft_media::MAX_AUDIO_STREAMS)
+            .take(genfilm_media::MAX_AUDIO_STREAMS)
             .collect();
         if !pictures && astreams.is_empty() {
             return Err(CodecError::Unsupported("no playable streams".into()));
@@ -398,7 +398,7 @@ impl AviSource {
                         file.streams
                             .get(si)
                             .and_then(|s| s.chunks.get(f.chunk))
-                            .and_then(|c| filmcraft_media::reader::read_range(&*bytes.0, c.offset, (c.size as usize).min(8 << 10)).ok())
+                            .and_then(|c| genfilm_media::reader::read_range(&*bytes.0, c.offset, (c.size as usize).min(8 << 10)).ok())
                             .unwrap_or_default()
                     })
                 };
@@ -457,7 +457,7 @@ impl AviSource {
         for &s in &astreams {
             let Some(st) = file.streams.get(s) else { continue };
             let mut w = st.audio.clone().unwrap_or_default();
-            let Ok((sample_rate, channels)) = filmcraft_media::bounded_audio_dimensions(w.sample_rate, u32::from(w.channels)) else { continue };
+            let Ok((sample_rate, channels)) = genfilm_media::bounded_audio_dimensions(w.sample_rate, u32::from(w.channels)) else { continue };
             w.sample_rate = sample_rate;
             w.channels = u16::try_from(channels).unwrap_or(u16::MAX);
             let (codec, label) = audio_codec(&w);
@@ -645,7 +645,7 @@ impl MediaSource for AviSource {
         }
         let t = req.time.max(Tick::ZERO);
         let slot = |t: Tick| self.rate.frame_at(t);
-        let late = filmcraft_media::cancel::catch_up().map(|m| slot(t - m));
+        let late = genfilm_media::cancel::catch_up().map(|m| slot(t - m));
         Ok(self.video.frame_late(&AviVideo { src: self, stream: s }, slot(t), late)?)
     }
 
@@ -660,10 +660,10 @@ impl MediaSource for AviSource {
             return Err(MediaError::Unsupported(format!("{name} audio")));
         }
         let ch = ainfo.channels.max(1) as usize;
-        let source_frames = filmcraft_media::resample_source_frames(frames, ainfo.sample_rate, sample_rate)?;
+        let source_frames = genfilm_media::resample_source_frames(frames, ainfo.sample_rate, sample_rate)?;
         let need = source_frames.checked_add(2).ok_or_else(|| MediaError::Decode("audio source window overflows".into()))?;
-        filmcraft_media::validate_audio_buffer_shape(ch, need)?;
-        filmcraft_media::validate_audio_buffer_shape(ch, frames)?;
+        genfilm_media::validate_audio_buffer_shape(ch, need)?;
+        genfilm_media::validate_audio_buffer_shape(ch, frames)?;
         let ratio = f64::from(ainfo.sample_rate) / f64::from(sample_rate);
         let s0 = (start as f64 * ratio).floor() as i64;
         let need_i64 = i64::try_from(need).unwrap_or(i64::MAX);
@@ -688,7 +688,7 @@ impl MediaSource for AviSource {
         }
         drop(st);
         let mut out = AudioBuffer::silence(sample_rate, ch, frames);
-        filmcraft_media::resample_window_into(&src, s0, ainfo.sample_rate, start, sample_rate, &mut out.channels);
+        genfilm_media::resample_window_into(&src, s0, ainfo.sample_rate, start, sample_rate, &mut out.channels);
         Ok(out)
     }
 }
@@ -700,8 +700,8 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(AviSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-/// [`filmcraft_media::ReaderOpener`] for AVI.
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+/// [`genfilm_media::ReaderOpener`] for AVI.
+pub fn reader_opener(name: &str, head: &[u8], reader: &genfilm_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !sniff(head) {
         return None;
     }
@@ -771,10 +771,10 @@ mod cut_tests {
     /// Resampled audio must not depend on where a read starts (#4673).
     #[test]
     fn resampled_audio_does_not_depend_on_the_read_cuts() {
-        let bytes = float_avi(&filmcraft_testkit::cuts::signs(filmcraft_testkit::cuts::SOURCE_SAMPLES, 5));
+        let bytes = float_avi(&genfilm_testkit::cuts::signs(genfilm_testkit::cuts::SOURCE_SAMPLES, 5));
         let src = AviSource::open("cuts.avi", bytes.into()).unwrap();
-        filmcraft_testkit::cuts::assert_cut_independent("AVI float 48 kHz at 1999 Hz", 1_000, filmcraft_testkit::cuts::FRAMES, |s, n| {
-            src.audio(s, n, filmcraft_testkit::cuts::RATE).unwrap().channels
+        genfilm_testkit::cuts::assert_cut_independent("AVI float 48 kHz at 1999 Hz", 1_000, genfilm_testkit::cuts::FRAMES, |s, n| {
+            src.audio(s, n, genfilm_testkit::cuts::RATE).unwrap().channels
         });
     }
 }
@@ -869,15 +869,15 @@ mod aspect_tests {
         fetched: AtomicBool,
     }
 
-    impl filmcraft_media::reader::ByteReader for Fetching {
+    impl genfilm_media::reader::ByteReader for Fetching {
         fn len(&self) -> u64 {
             self.bytes.len() as u64
         }
         fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
             if (offset..offset + buf.len() as u64).contains(&self.at) && !self.fetched.swap(true, Ordering::Relaxed) {
-                return Err(filmcraft_media::pending::would_block());
+                return Err(genfilm_media::pending::would_block());
             }
-            filmcraft_media::reader::MemReader(self.bytes.clone()).read_at(offset, buf)
+            genfilm_media::reader::MemReader(self.bytes.clone()).read_at(offset, buf)
         }
     }
 
@@ -887,9 +887,9 @@ mod aspect_tests {
     fn pixel_aspect_waits_for_a_header_being_fetched() {
         let (avi, at) = avi_4x3(0, 0);
         let reader = Arc::new(Fetching { bytes: avi.into(), at, fetched: AtomicBool::new(false) });
-        let _ = filmcraft_media::pending::take();
+        let _ = genfilm_media::pending::take();
         assert!(AviSource::open_reader("aspect.avi", reader.clone()).is_err(), "opened while its video properties were being fetched");
-        assert!(filmcraft_media::pending::take(), "the deferred read is left for the caller to retry");
+        assert!(genfilm_media::pending::take(), "the deferred read is left for the caller to retry");
         let src = AviSource::open_reader("aspect.avi", reader).unwrap();
         assert_eq!(par(&src), (8, 9));
     }

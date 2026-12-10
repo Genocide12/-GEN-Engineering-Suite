@@ -2,14 +2,14 @@
 //! with the brush as its alpha or to place as a decal.
 
 use serde_json::{Value, json};
-use texturecraft_formats::sanitize_resource_name;
-use texturecraft_paint::text::{MAX_TEXELS_PER_EM, MIN_TEXELS_PER_EM, render_text};
+use gentexture_formats::sanitize_resource_name;
+use gentexture_paint::text::{MAX_TEXELS_PER_EM, MIN_TEXELS_PER_EM, render_text};
 
 use crate::commands::{CommandSpec, always, bad, color_param, f32p, strp};
 use crate::{Result, Session, cmd};
 
 // A text image is imported as a resource image, so it fits the largest one
-const _: () = assert!(texturecraft_paint::text::MAX_TEXT_SIDE == texturecraft_formats::MAX_IMAGE_SIZE);
+const _: () = assert!(gentexture_paint::text::MAX_TEXT_SIDE == gentexture_formats::MAX_IMAGE_SIZE);
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -67,9 +67,9 @@ const DEFAULT_FAMILIES: [&str; 6] = ["Arial", "Segoe UI", "Helvetica", "Liberati
 const MAX_FONT_BYTES: u64 = 128 << 20;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn installed() -> &'static [texturecraft_formats::fonts::FontFace] {
-    static FONTS: std::sync::OnceLock<Vec<texturecraft_formats::fonts::FontFace>> = std::sync::OnceLock::new();
-    FONTS.get_or_init(texturecraft_formats::fonts::system_fonts)
+fn installed() -> &'static [gentexture_formats::fonts::FontFace] {
+    static FONTS: std::sync::OnceLock<Vec<gentexture_formats::fonts::FontFace>> = std::sync::OnceLock::new();
+    FONTS.get_or_init(gentexture_formats::fonts::system_fonts)
 }
 
 fn fonts() -> Value {
@@ -146,9 +146,9 @@ fn add_text(session: &mut Session, params: &Value) -> Result<Value> {
 
     let srgb_bytes = color_param(command, params, "color")?
         .unwrap_or([1.0; 3])
-        .map(|channel| (texturecraft_texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0).round() as u8);
+        .map(|channel| (gentexture_texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0).round() as u8);
     let (width, height) = (image.width, image.height);
-    let png_bytes = texturecraft_formats::coverage_png(width, height, &image.coverage, srgb_bytes).map_err(|error| bad(command, error.to_string()))?;
+    let png_bytes = gentexture_formats::coverage_png(width, height, &image.coverage, srgb_bytes).map_err(|error| bad(command, error.to_string()))?;
     drop(image);
 
     let label: String = strp(params, "name").unwrap_or_else(|| text.lines().next().unwrap_or_default()).chars().take(MAX_LABEL_CHARS).collect();

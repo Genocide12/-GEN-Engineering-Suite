@@ -3822,7 +3822,7 @@ impl<O: ClassObject> ProtoTopologyManager<O> {
 
         if remove_owner_if_empty && o.num_edge_definitions() < 1 {
             self.remove_proto_edge(owner)?;
-            // SolidCraft fix 93efd6d (UB-239): drop the references to it first
+            // GenSolid fix 93efd6d (UB-239): drop the references to it first
             self.forget_proto_edge(owner);
             let _ = self.delete_proto_edge_object(owner);
         }
@@ -4925,7 +4925,7 @@ mod tests {
         assert!(m.vertex_def(a).is_none());
     }
 
-    /// solidcraft#27975: two vertex definitions on the same topology in both B-reps (with
+    /// gensolid#27975: two vertex definitions on the same topology in both B-reps (with
     /// at least one on a face and no self-loop proto edge at the proto vertex) that were
     /// combined into one proto vertex because their grazing crossing regions overlap
     /// combine during `resolve_proto_vertex` even when their point distance exceeds
@@ -5065,7 +5065,7 @@ mod tests {
         );
     }
 
-    /// solidcraft#29332: a self-loop proto edge at a proto vertex whose single vertex
+    /// gensolid#29332: a self-loop proto edge at a proto vertex whose single vertex
     /// definition lies on a face (at least one side) with at most one other incident proto
     /// edge and ends not proved apart by the vertex's grazing uncertainty regions is absorbed
     /// into that vertex definition instead of splitting into a dangling degree-1 spur; when

@@ -5,8 +5,8 @@ use egui::{Key, Modifiers, Rect, Shape, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::mix_window::strip_width;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_ui_egui::mix_window::strip_width;
+use gensound_ui_egui::{Services, SoundApp};
 
 /// The sections the Mix shows besides its defaults.
 #[derive(Clone, Copy)]
@@ -22,7 +22,7 @@ fn mix(views: Views) -> Harness<'static, SoundApp> {
 }
 
 fn mix_sized(views: Views, height: f32) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     for name in ["Kick", "Keys"] {
         app.run("track.new", json!({"name": name})).unwrap();
     }
@@ -38,7 +38,7 @@ fn mix_sized(views: Views, height: f32) -> Harness<'static, SoundApp> {
     }
     assert!(app.ui.mix_views.iter().any(|v| v == "color"), "the colour band is on");
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1400.0, height)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1400.0, height)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);

@@ -4,8 +4,8 @@ use crate::schema::render_stage::{BackdropKind, BackdropParams, ClearParams, Gro
 use crate::{Result, Session, params::bad};
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_doc::render_settings::{RenderJob, RenderSetup};
-use solidcraft_render::{
+use gensolid_doc::render_settings::{RenderJob, RenderSetup};
+use gensolid_render::{
     ProductScene,
     job::CancelToken,
     stage::{Stage, StagePanel},
@@ -124,8 +124,8 @@ pub(super) fn backdrop(s: &mut Session, params: &Value) -> Result<Value> {
     }
     // Camera back projects toward the camera; the stage depth points away.
     let yaw = setup.camera.yaw;
-    let depth = solidcraft_kernel::api::record::Vec3::new(yaw.det_sin(), yaw.det_cos(), 0.);
-    let horizontal = solidcraft_kernel::api::record::Vec3::new(yaw.det_cos(), -yaw.det_sin(), 0.);
+    let depth = gensolid_kernel::api::record::Vec3::new(yaw.det_sin(), yaw.det_cos(), 0.);
+    let horizontal = gensolid_kernel::api::record::Vec3::new(yaw.det_cos(), -yaw.det_sin(), 0.);
     let extent = extent.max(1.0); // minimum one-mm stage envelope, never scales the subject
     let radius = extent * 0.5;
     let near = -2.5 * extent;

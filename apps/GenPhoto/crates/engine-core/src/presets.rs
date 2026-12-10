@@ -103,7 +103,7 @@ pub struct PresetState {
     #[plain_data(assume = "craft-color-ui swatch groups: plain values and strings")]
     pub swatches: Vec<swatches::SwatchGroup>,
     /// The user contour library of the Layer Style dialog (`layer.layerStyle.contours.*`).
-    pub contours: Vec<photocraft_doc::Contour>,
+    pub contours: Vec<genphoto_doc::Contour>,
     /// The curve presets the Curves dialog saved or loaded (`curves.presets.*`, #14379).
     pub curves_presets: Vec<curves::CurvePreset>,
     /// The curve preset the Curves dialog has selected; `None` is the Default curve.

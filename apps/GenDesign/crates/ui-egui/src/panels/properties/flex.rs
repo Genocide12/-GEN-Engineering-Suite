@@ -16,11 +16,11 @@ const FLEX_JUSTIFY: [(&str, &str, &str); 6] = [
 ];
 
 /// The direction buttons: direction, icon and name.
-const FLEX_DIRECTIONS: [(designcraft_doc::FlexDirection, &str, &str); 4] = [
-    (designcraft_doc::FlexDirection::Row, "flex-right", "Row"),
-    (designcraft_doc::FlexDirection::RowReverse, "flex-left", "Reverse Row"),
-    (designcraft_doc::FlexDirection::Column, "flex-down", "Column"),
-    (designcraft_doc::FlexDirection::ColumnReverse, "flex-up", "Reverse Column"),
+const FLEX_DIRECTIONS: [(gendesign_doc::FlexDirection, &str, &str); 4] = [
+    (gendesign_doc::FlexDirection::Row, "flex-right", "Row"),
+    (gendesign_doc::FlexDirection::RowReverse, "flex-left", "Reverse Row"),
+    (gendesign_doc::FlexDirection::Column, "flex-down", "Column"),
+    (gendesign_doc::FlexDirection::ColumnReverse, "flex-up", "Reverse Column"),
 ];
 
 /// The padding fields: icon, name, and where the icon sits in the block; in the order of `FlexLayout::padding`.
@@ -35,17 +35,17 @@ const FLEX_PADDING: [(&str, &str, f32, f32); 4] = [
 const FLEX_GAPS: [(&str, &str, &str, f32); 2] = [("gap-h", "gapH", "Horizontal Spacing", 0.0), ("gap-v", "gapV", "Vertical Spacing", 112.0)];
 
 /// The icon of the alignment grid's chosen cell: the direction's arrow.
-fn flex_arrow(direction: Option<designcraft_doc::FlexDirection>) -> &'static str {
+fn flex_arrow(direction: Option<gendesign_doc::FlexDirection>) -> &'static str {
     match direction {
-        Some(designcraft_doc::FlexDirection::RowReverse) => "flex-left",
-        Some(designcraft_doc::FlexDirection::Column) => "flex-down",
-        Some(designcraft_doc::FlexDirection::ColumnReverse) => "flex-up",
+        Some(gendesign_doc::FlexDirection::RowReverse) => "flex-left",
+        Some(gendesign_doc::FlexDirection::Column) => "flex-down",
+        Some(gendesign_doc::FlexDirection::ColumnReverse) => "flex-up",
         _ => "flex-right",
     }
 }
 
 /// Whether the alignment grid shows the cell (`col`, `row`), and whether it is the chosen one.
-fn flex_cell(f: Option<&designcraft_doc::FlexLayout>, col: usize, row: usize) -> Option<bool> {
+fn flex_cell(f: Option<&gendesign_doc::FlexLayout>, col: usize, row: usize) -> Option<bool> {
     let (chosen, spread_row) = flex_grid_choice(f);
     match spread_row {
         Some(true) if col != 0 => None,
@@ -58,7 +58,7 @@ fn flex_cell(f: Option<&designcraft_doc::FlexLayout>, col: usize, row: usize) ->
 
 /// The `flex.set` an edit of the width or height `key` to `v` makes: with the proportions constrained, the other
 /// side follows.
-fn flex_size_set(key: &str, v: f64, linked: bool, rect: Option<designcraft_geom::Rect>, len: Option<f64>) -> Value {
+fn flex_size_set(key: &str, v: f64, linked: bool, rect: Option<gendesign_geom::Rect>, len: Option<f64>) -> Value {
     let mut p = json!({ key: v });
     if linked
         && let (Some(r), Some(len)) = (rect, len)
@@ -82,11 +82,11 @@ fn flex_padding_set(pad: [f64; 4], linked: bool, k: usize, v: f64) -> [f64; 4] {
 }
 
 /// The selected Flex Layout container (the first), with its objects' bounds.
-fn selected_container(app: &DesignApp) -> Option<(designcraft_doc::Item, Vec<designcraft_geom::Rect>)> {
+fn selected_container(app: &DesignApp) -> Option<(gendesign_doc::Item, Vec<gendesign_geom::Rect>)> {
     let st = app.session.active()?;
     let it = st.selection.items.iter().filter_map(|i| st.doc.item(*i)).find(|it| it.flex.is_some())?.clone();
     let kids = match &it.content {
-        designcraft_doc::Content::Group { items } => items.iter().map(|c| c.bounds()).collect(),
+        gendesign_doc::Content::Group { items } => items.iter().map(|c| c.bounds()).collect(),
         _ => Vec::new(),
     };
     Some((it, kids))
@@ -94,8 +94,8 @@ fn selected_container(app: &DesignApp) -> Option<(designcraft_doc::Item, Vec<des
 
 /// The chosen (column, row) of the Flex Layout alignment grid, and whether a space justification
 /// leaves only one axis (`Some(true)` for a row layout).
-fn flex_grid_choice(f: Option<&designcraft_doc::FlexLayout>) -> ((usize, usize), Option<bool>) {
-    use designcraft_doc::{FlexAlign, FlexJustify};
+fn flex_grid_choice(f: Option<&gendesign_doc::FlexLayout>) -> ((usize, usize), Option<bool>) {
+    use gendesign_doc::{FlexAlign, FlexJustify};
     let pos = |a: FlexAlign| match a {
         FlexAlign::Start => 0,
         FlexAlign::Center => 1,
@@ -216,7 +216,7 @@ mod framework {
 
     /// The alignment grid at `r`: 3 × 3 cell buttons (one column or row of three when a space justification spreads the
     /// objects along the main axis), the chosen cell showing the direction's arrow. The cell picked, `row * 3 + col`.
-    fn flex_grid(app: &DesignApp, ui: &mut Ui, r: Rect, f: Option<&designcraft_doc::FlexLayout>) -> Option<u8> {
+    fn flex_grid(app: &DesignApp, ui: &mut Ui, r: Rect, f: Option<&gendesign_doc::FlexLayout>) -> Option<u8> {
         let t = Tokens::get(ui.ctx());
         // The 48-point outline, as the native grid draws it.
         ui.painter().rect_stroke(r, 2.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
@@ -240,7 +240,7 @@ mod framework {
     }
 
     pub(super) fn flex_section(app: &mut DesignApp, ui: &mut Ui) {
-        use designcraft_doc::{FlexSize, flex};
+        use gendesign_doc::{FlexSize, flex};
         let lang = app.ui.language.clone();
         let tr = |s: &str| crate::i18n::tr(&lang, s).to_string();
         let u = units(app);
@@ -405,7 +405,7 @@ mod framework {
 #[cfg(test)]
 mod application_flex_create_direction_wrap {
     use super::*;
-    use designcraft_engine::{DocState, HistoryEntry};
+    use gendesign_engine::{DocState, HistoryEntry};
     use egui::{Event, Key, Modifiers, PointerButton, Pos2};
     use egui_kittest::{
         Harness,
@@ -439,7 +439,7 @@ mod application_flex_create_direction_wrap {
         app.run("selection.set", json!({"ids": ids})).unwrap();
     }
     fn fixture() -> (DesignApp, Made) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 800, "height": 600, "margins": 36})).unwrap();
         let mut ids = Vec::new();
         for x in [72, 112, 152] {
@@ -612,14 +612,14 @@ mod application_flex_create_direction_wrap {
     fn selected(app: &DesignApp) -> u64 {
         app.session.active().unwrap().selection.items[0].0
     }
-    fn item(app: &DesignApp, id: u64) -> &designcraft_doc::Item {
-        app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap()
+    fn item(app: &DesignApp, id: u64) -> &gendesign_doc::Item {
+        app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap()
     }
-    fn flex(app: &DesignApp, id: u64) -> &designcraft_doc::FlexLayout {
+    fn flex(app: &DesignApp, id: u64) -> &gendesign_doc::FlexLayout {
         item(app, id).flex.as_ref().unwrap()
     }
     fn child_ids(app: &DesignApp, id: u64) -> Vec<u64> {
-        let designcraft_doc::Content::Group { items } = &item(app, id).content else { panic!("real nested objects") };
+        let gendesign_doc::Content::Group { items } = &item(app, id).content else { panic!("real nested objects") };
         items.iter().map(|child| child.id.0).collect()
     }
     fn assert_geometry(app: &DesignApp, container: u64, ids: &[u64]) {
@@ -696,7 +696,7 @@ mod application_flex_create_direction_wrap {
         assert_eq!(&app.session.journal[..before.journal.len()], before.journal.as_slice());
         assert_eq!(&app.session.journal[before.journal.len()..], &[(command.to_owned(), payload.clone())]);
         let active = before.active.unwrap();
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = gendesign_engine::Session::new();
         oracle.add_document(before.docs[active].clone());
         oracle.execute(command, &payload).unwrap();
         let mut expected = oracle.active().unwrap().clone();
@@ -790,18 +790,18 @@ mod application_flex_create_direction_wrap {
             assert_eq!(
                 (detected.direction, detected.wrap, detected.width, detected.height, detected.justify),
                 (
-                    designcraft_doc::FlexDirection::Row,
+                    gendesign_doc::FlexDirection::Row,
                     false,
-                    designcraft_doc::FlexSize::Auto,
-                    designcraft_doc::FlexSize::Auto,
-                    designcraft_doc::FlexJustify::SpaceBetween
+                    gendesign_doc::FlexSize::Auto,
+                    gendesign_doc::FlexSize::Auto,
+                    gendesign_doc::FlexJustify::SpaceBetween
                 )
             );
             assert!((detected.gap_h - 10.0).abs() < 1e-9);
             for (id, x) in made.ids.iter().zip([72.0, 112.0, 152.0]) {
                 assert_eq!(
                     item(&h.state().app, *id).bounds(),
-                    designcraft_geom::Rect::new(x, 72.0, x + 30.0, 92.0),
+                    gendesign_geom::Rect::new(x, 72.0, x + 30.0, 92.0),
                     "native detection must preserve real object geometry"
                 );
             }
@@ -876,7 +876,7 @@ mod application_flex_create_direction_wrap {
                 assert!(after.is_group());
                 assert_eq!(child_ids(&h.state().app, original), made.ids);
             } else {
-                assert_eq!(after.shape, designcraft_doc::Shape::Rectangle);
+                assert_eq!(after.shape, gendesign_doc::Shape::Rectangle);
                 assert!(!after.fill.is_none());
             }
             undo_redo(&mut h, &before);
@@ -935,7 +935,7 @@ mod application_flex_create_direction_wrap {
         click_choice(&mut h, "Reverse Row");
         assert_command(&h.state().app, &before, "flex.set", json!({"direction":"rowReverse"}), true);
         for id in [first, second] {
-            assert_eq!(flex(&h.state().app, id).direction, designcraft_doc::FlexDirection::RowReverse);
+            assert_eq!(flex(&h.state().app, id).direction, gendesign_doc::FlexDirection::RowReverse);
         }
         assert_eq!(item(&h.state().app, plain), &protected);
         undo_redo(&mut h, &before);
@@ -1175,7 +1175,7 @@ mod application_flex_create_direction_wrap {
                 let at = grid.min + vec2((cell % 3) as f32 * 16.0 + 8.0, (cell / 3) as f32 * 16.0 + 8.0);
                 assert!(grid.contains(at));
                 let before = quiet(&h.state().app);
-                let mut oracle = designcraft_engine::Session::new();
+                let mut oracle = gendesign_engine::Session::new();
                 oracle.add_document(before.docs[before.active.unwrap()].clone());
                 oracle.execute("flex.set", &json!({"cell":cell})).unwrap();
                 let changed = oracle.active().unwrap().doc.as_ref() != before.docs[before.active.unwrap()].doc.as_ref();
@@ -1200,7 +1200,7 @@ mod application_flex_create_direction_wrap {
         select(&mut app, &[inner]);
         let mut h = harness(app, Parent::Flex, 300.0);
         let before = quiet(&h.state().app);
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = gendesign_engine::Session::new();
         oracle.add_document(before.docs[before.active.unwrap()].clone());
         assert!(
             oracle.execute("flex.remove", &json!({})).is_err(),

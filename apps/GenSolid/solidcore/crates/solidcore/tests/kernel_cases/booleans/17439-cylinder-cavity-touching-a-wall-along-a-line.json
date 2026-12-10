@@ -219,7 +219,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#17439"
+      "tangency-labs/gensolid#17439"
     ],
     "volume_mm3": 13303.650459,
     "what": "a box less a cylinder cavity whose side touches the box's y = 5 wall along a line from z 22.5 to 32.5 (fuzz seed 464): one solid with a void, the cavity's shell touching the outer one along the line"
@@ -256,7 +256,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#17439"
+    "tangency-labs/gensolid#17439"
   ],
   "traced_ops": [
     "extrude",

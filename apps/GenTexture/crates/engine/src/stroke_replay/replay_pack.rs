@@ -23,8 +23,8 @@ mod span;
 use std::f32::consts::TAU;
 use std::sync::Arc;
 
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_paint::{BrushSettings, Stamp};
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_paint::{BrushSettings, Stamp};
 
 use super::{ARCHIVE_VERSION, ArchivedTarget, PaintPlacement, RecordedPaint, RecordedUvDab, ReplayArchive, WorldPaint};
 use crate::stroke_view::StrokeView;

@@ -20,24 +20,24 @@ pub(super) const MAX_MIDI_TRACKS: usize = 512;
 /// leniently it would lose the rest without saying so. Something that is not a Standard MIDI File
 /// is refused.
 pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: bool) -> Result<Vec<TrackId>> {
-    let smf = match soundcraft_midi::read_smf(bytes) {
+    let smf = match gensound_midi::read_smf(bytes) {
         Ok(smf) => smf,
         Err(
-            err @ (soundcraft_midi::MidiError::TooManyEvents(_)
-            | soundcraft_midi::MidiError::TooManyTracks(_)
-            | soundcraft_midi::MidiError::SysExTooLarge(_)),
+            err @ (gensound_midi::MidiError::TooManyEvents(_)
+            | gensound_midi::MidiError::TooManyTracks(_)
+            | gensound_midi::MidiError::SysExTooLarge(_)),
         ) => {
             return Err(EngineError::Io(err.to_string()));
         }
         Err(_) => {
-            let read = soundcraft_midi::read_smf_lenient(bytes).map_err(|err| EngineError::Io(err.to_string()))?;
+            let read = gensound_midi::read_smf_lenient(bytes).map_err(|err| EngineError::Io(err.to_string()))?;
             // The strict reader stops at the first damage, so a limit further on shows only here.
             if read.over_limit {
                 return Err(EngineError::Io(format!(
                     "MIDI file exceeds a limit of {} events, {} tracks, or {} bytes of SysEx payload",
-                    soundcraft_midi::MAX_EVENTS,
-                    soundcraft_midi::MAX_TRACKS,
-                    soundcraft_midi::MAX_SYSEX_BYTES
+                    gensound_midi::MAX_EVENTS,
+                    gensound_midi::MAX_TRACKS,
+                    gensound_midi::MAX_SYSEX_BYTES
                 )));
             }
             for warning in &read.warnings {
@@ -99,11 +99,11 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
     let mut out = Vec::new();
     for (i, tr, len) in clips {
         let mut name = if tr.name.trim().is_empty() { format!("MIDI {}", i + 1) } else { tr.name.clone() };
-        soundcraft_model::truncate_chars(&mut name, soundcraft_model::MAX_NAME_CHARS);
+        gensound_model::truncate_chars(&mut name, gensound_model::MAX_NAME_CHARS);
         let id = s.add_track(TrackKind::Instrument, ChannelFormat::Stereo, Some(&name));
         let drums = !tr.sequence.notes.is_empty() && tr.sequence.notes.iter().all(|n| n.channel == 9);
         if let Some(t) = s.track_mut(id) {
-            t.instrument = Some(soundcraft_model::Insert::new(if drums { "drum_synth" } else { "subtractive_synth" }));
+            t.instrument = Some(gensound_model::Insert::new(if drums { "drum_synth" } else { "subtractive_synth" }));
         }
         let cid = s.new_clip_id();
         crate::edit::place_clip(s, id, Clip::midi(cid, name, at, len.max(1), tr.sequence.clone()));
@@ -115,7 +115,7 @@ pub fn import_midi_bytes(e: &mut Engine, bytes: &[u8], at: Samples, tempo_map: b
 /// Export MIDI clips as a format-1 SMF. `only` limits the file to those tracks.
 pub fn export_midi(e: &Engine, only: Option<&[TrackId]>) -> Result<Vec<u8>> {
     let s = e.session();
-    let mut smf = soundcraft_midi::Smf {
+    let mut smf = gensound_midi::Smf {
         format: 1,
         tracks: Vec::new(),
         tempos: s.tempo.tempos().iter().map(|t| (t.tick, t.bpm)).collect(),
@@ -128,7 +128,7 @@ pub fn export_midi(e: &Engine, only: Option<&[TrackId]>) -> Result<Vec<u8>> {
         return Err(EngineError::BadParams("file.export_midi".into(), "none of the requested tracks hold MIDI".into()));
     }
     for t in chosen {
-        let mut seq = soundcraft_midi::Sequence::default();
+        let mut seq = gensound_midi::Sequence::default();
         for c in t.clips() {
             if let ClipContent::Midi { sequence } = &c.content {
                 let base = s.tempo.samples_to_ticks(c.start, s.sample_rate);
@@ -146,16 +146,16 @@ pub fn export_midi(e: &Engine, only: Option<&[TrackId]>) -> Result<Vec<u8>> {
                     n.length = n.length.min(clip_end - n.start).max(1);
                     seq.notes.push(n);
                 }
-                let mut kept: Vec<soundcraft_midi::CtrlEvent> = Vec::new();
+                let mut kept: Vec<gensound_midi::CtrlEvent> = Vec::new();
                 for ev in sequence.ctrls.iter().filter(|ev| ev.tick.saturating_add(base) < clip_end) {
                     let mut ev = *ev;
                     ev.tick = ev.tick.saturating_add(base);
                     kept.push(ev);
                 }
                 // A sustain still held at the clip end is released there.
-                let mut release: Vec<soundcraft_midi::CtrlEvent> = Vec::new();
+                let mut release: Vec<gensound_midi::CtrlEvent> = Vec::new();
                 for ev in &kept {
-                    if ev.kind != soundcraft_midi::CtrlKind::Cc(64) {
+                    if ev.kind != gensound_midi::CtrlKind::Cc(64) {
                         continue;
                     }
                     match release.iter_mut().find(|r| r.channel == ev.channel) {
@@ -173,7 +173,7 @@ pub fn export_midi(e: &Engine, only: Option<&[TrackId]>) -> Result<Vec<u8>> {
             }
         }
         seq.sort();
-        smf.tracks.push(soundcraft_midi::SmfTrack { name: t.name.clone(), sequence: seq });
+        smf.tracks.push(gensound_midi::SmfTrack { name: t.name.clone(), sequence: seq });
     }
-    soundcraft_midi::write_smf(&smf).map_err(|err| EngineError::Io(err.to_string()))
+    gensound_midi::write_smf(&smf).map_err(|err| EngineError::Io(err.to_string()))
 }

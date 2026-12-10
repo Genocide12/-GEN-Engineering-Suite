@@ -1,6 +1,6 @@
 [package]
-name = "soundcraft-playback"
-description = "SoundCraft audio and MIDI device I/O: realtime playback and recording through the mix engine"
+name = "gensound-playback"
+description = "GenSound audio and MIDI device I/O: realtime playback and recording through the mix engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,11 @@ rust-version.workspace = true
 repository.workspace = true
 
 [dependencies]
-soundcraft-time.workspace = true
+gensound-time.workspace = true
 craft-audio.workspace = true
-soundcraft-model.workspace = true
-soundcraft-mix.workspace = true
-soundcraft-dsp.workspace = true
+gensound-model.workspace = true
+gensound-mix.workspace = true
+gensound-dsp.workspace = true
 log.workspace = true
 serde.workspace = true
 
@@ -28,7 +28,7 @@ midir.workspace = true
 
 [features]
 # ASIO on Windows (cpal's ASIO host). Off by default: building it downloads Steinberg's ASIO SDK
-# (its own licence) and needs LLVM (libclang) for the bindings. `cargo build -p soundcraft --features asio`.
+# (its own licence) and needs LLVM (libclang) for the bindings. `cargo build -p gensound --features asio`.
 asio = ["cpal/asio"]
 
 [dev-dependencies]

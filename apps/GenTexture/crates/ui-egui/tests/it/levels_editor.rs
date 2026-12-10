@@ -4,9 +4,9 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, Levels};
-use texturecraft_engine::{HistogramRequest, PanelHistogram, Session, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Channel, EffectKind, LayerId, Levels};
+use gentexture_engine::{HistogramRequest, PanelHistogram, Session, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, REDRAW_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -20,8 +20,8 @@ const HANDLE_LABELS: [&str; 5] = ["Input low", "Input high", "Gamma", "Output lo
 const HANDLE_POINTER_CORNERS: usize = 5;
 
 /// A clouds mask under a levels effect added by `command` with `params`, selected, and its id
-fn levels_harness(command: &str, params: Value) -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn levels_harness(command: &str, params: Value) -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     for (id, params) in [
         ("layer.add.fill", json!({"color": [0.8, 0.3, 0.1]})),
         ("mask.add.black", Value::Null),
@@ -34,7 +34,7 @@ fn levels_harness(command: &str, params: Value) -> (Harness<'static, TextureCraf
     open(session, effect)
 }
 
-fn open(mut session: Session, effect: LayerId) -> (Harness<'static, TextureCraftApp>, LayerId) {
+fn open(mut session: Session, effect: LayerId) -> (Harness<'static, GenTextureApp>, LayerId) {
     let (layer, _) = session.doc.project.effect(effect).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer.0, "target": effect.0})).unwrap();
 
@@ -42,8 +42,8 @@ fn open(mut session: Session, effect: LayerId) -> (Harness<'static, TextureCraft
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
     (harness, effect)
 }
@@ -55,28 +55,28 @@ fn levels_effect(session: &Session) -> LayerId {
     effects.filter(|effect| matches!(effect.kind, EffectKind::Levels(_))).map(|effect| effect.id).max_by_key(|id| id.0).unwrap()
 }
 
-fn levels(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Levels {
+fn levels(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Levels {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Levels(levels) => *levels,
         other => panic!("a levels effect, found {other:?}"),
     }
 }
 
-fn undo_steps(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn undo_steps(harness: &Harness<'_, GenTextureApp>) -> usize {
     harness.state().session.history_labels().len()
 }
 
-fn handle(harness: &Harness<'_, TextureCraftApp>, label: &str) -> egui::Pos2 {
+fn handle(harness: &Harness<'_, GenTextureApp>, label: &str) -> egui::Pos2 {
     harness.get_by_role_and_label(Role::Slider, label).rect().center()
 }
 
 /// The button labelled `label` (an effect in the stack can share its name)
-fn button<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn button<'a>(harness: &'a Harness<'_, GenTextureApp>, label: &'a str) -> egui_kittest::Node<'a> {
     harness.get_by_role_and_label(Role::Button, label)
 }
 
 /// Presses at `from`, moves in a few steps to `to` (one frame each, like a hand) and releases
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: egui::Pos2, to: egui::Pos2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: egui::Pos2, to: egui::Pos2) {
     harness.drag_at(from);
     harness.run_steps(2);
     for step in 1..=4 {
@@ -87,7 +87,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: egui::Pos2, to: egui::
     harness.run_steps(3);
 }
 
-fn set_levels(harness: &mut Harness<'_, TextureCraftApp>, effect: LayerId, mut params: Value) {
+fn set_levels(harness: &mut Harness<'_, GenTextureApp>, effect: LayerId, mut params: Value) {
     params["effect"] = json!(effect.0);
     execute(&mut harness.state_mut().session, "effect.set", &params).unwrap();
     harness.run_steps(3);
@@ -189,7 +189,7 @@ fn sampled_mask_range(session: &Session, effect: LayerId) -> (f32, f32) {
 }
 
 /// Click once and observe the first edit, including when a worker still has to publish the counts.
-fn apply_auto(harness: &mut Harness<'_, TextureCraftApp>, effect: LayerId) -> Levels {
+fn apply_auto(harness: &mut Harness<'_, GenTextureApp>, effect: LayerId) -> Levels {
     let before = levels(harness, effect);
     button(harness, "Auto").click();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
@@ -225,12 +225,12 @@ fn auto_fits_the_input_range_to_the_histogram() {
 }
 
 /// How many of the five exact-entry fields are shown
-fn open_fields(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn open_fields(harness: &Harness<'_, GenTextureApp>) -> usize {
     HANDLE_LABELS.iter().filter(|label| harness.query_by_role_and_label(Role::TextInput, label).is_some()).count()
 }
 
 /// Opens the number fields from `label`'s handle with the keyboard (focus, Enter)
-fn open_exact_entry(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn open_exact_entry(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     harness.get_by_role_and_label(Role::Slider, label).focus();
     harness.run_steps(SETTLE_FRAMES);
     harness.key_press(egui::Key::Enter);
@@ -238,7 +238,7 @@ fn open_exact_entry(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
 }
 
 /// Double-clicks `label`'s handle, then types `text` into its number field with the value selected
-fn type_value(harness: &mut Harness<'_, TextureCraftApp>, label: &str, text: &str) {
+fn type_value(harness: &mut Harness<'_, GenTextureApp>, label: &str, text: &str) {
     let at = handle(harness, label);
     harness.event(egui::Event::PointerMoved(at));
     for pressed in [true, false, true, false] {
@@ -268,7 +268,7 @@ fn a_value_typed_after_double_clicking_a_handle_applies() {
 #[test]
 fn exact_entry_opens_on_a_double_click_and_closes_with_typing() {
     let (mut harness, _) = levels_harness("effect.add.levels", json!({"target": "mask"}));
-    let buttons = |harness: &Harness<'_, TextureCraftApp>| ["Reset", "Auto", "Invert"].map(|label| button(harness, label).rect());
+    let buttons = |harness: &Harness<'_, GenTextureApp>| ["Reset", "Auto", "Invert"].map(|label| button(harness, label).rect());
     let before = buttons(&harness);
     assert_eq!(open_fields(&harness), 0, "no number fields until a handle asks for them");
 
@@ -309,7 +309,7 @@ fn a_typed_value_keeps_input_low_below_input_high() {
 }
 
 /// Bounds of the handle pointers in paint order, the last one drawn on top
-fn painted_handles(harness: &Harness<'_, TextureCraftApp>) -> Vec<egui::Rect> {
+fn painted_handles(harness: &Harness<'_, GenTextureApp>) -> Vec<egui::Rect> {
     let centres = HANDLE_LABELS.map(|label| handle(harness, label));
     let pointers = harness.output().shapes.iter().filter_map(|clipped| match &clipped.shape {
         egui::Shape::Path(path) if path.closed && path.points.len() == HANDLE_POINTER_CORNERS => Some(egui::Rect::from_points(&path.points)),
@@ -479,18 +479,18 @@ fn replacing_effects_discards_the_old_histogram() {
 }
 
 /// Whether `text` was painted this frame (section captions are painted, not widgets)
-pub(crate) fn painted_text(harness: &Harness<'_, TextureCraftApp>, text: &str) -> bool {
+pub(crate) fn painted_text(harness: &Harness<'_, GenTextureApp>, text: &str) -> bool {
     harness.output().shapes.iter().any(|clipped| matches!(&clipped.shape, egui::Shape::Text(painted) if painted.galley.text() == text))
 }
 
 /// The Affects list: the combo box its row describes as "Affects", not the Layers channel list
-pub(crate) fn affects_list<'a>(harness: &'a Harness<'_, TextureCraftApp>) -> Option<egui_kittest::Node<'a>> {
+pub(crate) fn affects_list<'a>(harness: &'a Harness<'_, GenTextureApp>) -> Option<egui_kittest::Node<'a>> {
     harness.query_by(|node| node.role() == Role::ComboBox && node.description().as_deref() == Some("Affects"))
 }
 
 /// A fill layer with a content levels, selected
-fn content_levels_harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn content_levels_harness() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap();
     execute(&mut session, "effect.add.levels", &json!({"target": "content"})).unwrap();
     let effect = levels_effect(&session);

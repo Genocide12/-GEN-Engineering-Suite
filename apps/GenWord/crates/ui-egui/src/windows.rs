@@ -37,8 +37,8 @@ use craft::ui::style::StyleCx;
 use craft::window::{Document, WindowId, WindowList, WindowMenu};
 use egui::ViewportId;
 use serde_json::{Value, json};
-use wordcraft_engine::WindowView;
-use wordcraft_engine::cmd::view::OtherWindow;
+use genword_engine::WindowView;
+use genword_engine::cmd::view::OtherWindow;
 
 use crate::{WordApp, documents, window_geometry::MIN_SIZE, window_ui::WindowUi};
 
@@ -60,16 +60,16 @@ fn channel_title(name: &str, dirty: bool, app: &str) -> String {
 mod channel_title_tests {
     #[test]
     fn the_channel_name_stays_in_every_document_title() {
-        assert_eq!(super::channel_title("Document1", false, "WordCraft"), "Document1 - WordCraft");
-        assert_eq!(super::channel_title("Document1", true, "WordCraft"), "Document1 • - WordCraft");
-        assert_eq!(super::channel_title("Letter", false, "WordCraft Nightly"), "Letter - WordCraft Nightly");
-        assert_eq!(super::channel_title("Letter", true, "WordCraft Nightly"), "Letter • - WordCraft Nightly");
+        assert_eq!(super::channel_title("Document1", false, "GenWord"), "Document1 - GenWord");
+        assert_eq!(super::channel_title("Document1", true, "GenWord"), "Document1 • - GenWord");
+        assert_eq!(super::channel_title("Letter", false, "GenWord Nightly"), "Letter - GenWord Nightly");
+        assert_eq!(super::channel_title("Letter", true, "GenWord Nightly"), "Letter • - GenWord Nightly");
     }
 }
 
 /// The id of the container that shows window `id`; the window host names its viewport by it.
 fn window_container_id(id: WindowId) -> egui::Id {
-    egui::Id::unique(("wordcraft.window", id.get()))
+    egui::Id::unique(("genword.window", id.get()))
 }
 
 /// An open window.
@@ -547,7 +547,7 @@ impl WordApp {
         title(&name, self.session.dirty)
     }
 
-    /// The title of window `id` as `menu` gives it; `WordCraft` for a window with no document.
+    /// The title of window `id` as `menu` gives it; `GenWord` for a window with no document.
     fn title_in(menu: &WindowMenu, id: WindowId) -> String {
         match menu.get(id).filter(|e| !e.title.is_empty()) {
             Some(e) => title(&e.title, e.dirty),
@@ -621,7 +621,7 @@ impl WordApp {
             let main = windowless && self.windows.main_window == Some(id);
             if main {
                 // Every frame, so the place is saved as the user moves or sizes the window.
-                window = window.remember(SaveKey::new("wordcraft.main_window"));
+                window = window.remember(SaveKey::new("genword.main_window"));
             }
             if place && let Some(rect) = self.cascade_from(ui, id, step) {
                 window = window.first_placed(rect);

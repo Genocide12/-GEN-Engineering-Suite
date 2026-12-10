@@ -206,7 +206,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request and incurs cost
   async fn test() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let args = EnqueueKling3p0StandardImageToVideoArgs {
@@ -233,7 +233,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request per variant (expensive)
   async fn test_all_aspect_ratios() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     for ar in EnqueueKling3p0StandardImageToVideoAspectRatio::iter() {
@@ -262,7 +262,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request per variant (expensive)
   async fn test_all_durations() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     for dur in EnqueueKling3p0StandardImageToVideoDuration::iter() {
@@ -291,7 +291,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request per variant (expensive)
   async fn test_all_shot_types() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     for st in EnqueueKling3p0StandardImageToVideoShotType::iter() {

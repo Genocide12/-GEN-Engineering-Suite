@@ -4,11 +4,11 @@
 //! published primaries and curves, optional output sharpening and a JPEG file-size limit. Pure (bytes in, bytes out) so the desktop
 //! app, CLI, MCP and the web build share it; writing the file is the caller's job.
 
-use lightcraft_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, JxlColour, JxlOptions, NamedSpace, Samples, encode, icc};
-pub use lightcraft_codecs::{JxlEffort, PngCompression, TiffCompression};
-use lightcraft_meta::{DateTime, Gps, Metadata};
-pub use lightcraft_pipeline::{DeepImage, DeepSamples, OutputDepth, OutputSpace};
-use lightcraft_raster::Rgba8;
+use genlight_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, JxlColour, JxlOptions, NamedSpace, Samples, encode, icc};
+pub use genlight_codecs::{JxlEffort, PngCompression, TiffCompression};
+use genlight_meta::{DateTime, Gps, Metadata};
+pub use genlight_pipeline::{DeepImage, DeepSamples, OutputDepth, OutputSpace};
+use genlight_raster::Rgba8;
 use serde::{Deserialize, Serialize};
 
 #[cfg(test)]

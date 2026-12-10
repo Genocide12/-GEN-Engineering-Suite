@@ -7,8 +7,8 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
-use solidcraft_doc::motion::StudyEasing;
-use solidcraft_geom::Vec3Geom as _;
+use gensolid_doc::motion::StudyEasing;
+use gensolid_geom::Vec3Geom as _;
 
 use super::check::{located, whole};
 
@@ -432,8 +432,8 @@ pub struct ContactSetInfo {
     pub suppressed: bool,
 }
 
-impl From<&solidcraft_doc::motion::ContactSet> for ContactSetInfo {
-    fn from(set: &solidcraft_doc::motion::ContactSet) -> Self {
+impl From<&gensolid_doc::motion::ContactSet> for ContactSetInfo {
+    fn from(set: &gensolid_doc::motion::ContactSet) -> Self {
         ContactSetInfo { id: set.id, name: set.name.clone(), occurrences: set.occurrences.clone(), suppressed: set.suppressed }
     }
 }
@@ -724,7 +724,7 @@ fn parse_timeline_step(v: Option<&Value>, label: &str) -> Result<u32, String> {
 }
 
 /// Parses raw JSON entries of `motion.study`'s `configs`, checking shape, bounds, and types.
-pub(crate) fn parse_study_configs(items: &[Value]) -> Result<Vec<solidcraft_doc::motion::StudyConfigKey>, String> {
+pub(crate) fn parse_study_configs(items: &[Value]) -> Result<Vec<gensolid_doc::motion::StudyConfigKey>, String> {
     if items.len() > MAX_STUDY_CONFIGS {
         return Err("too many configuration keys".into());
     }
@@ -737,14 +737,14 @@ pub(crate) fn parse_study_configs(items: &[Value]) -> Result<Vec<solidcraft_doc:
         let Some(config) = obj.get("config").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty() && s.len() <= 128) else {
             return Err("`configs` entry `config` must be a non-empty string up to 128 bytes".into());
         };
-        out.push(solidcraft_doc::motion::StudyConfigKey { step, config: config.to_string() });
+        out.push(gensolid_doc::motion::StudyConfigKey { step, config: config.to_string() });
     }
     out.sort_by_key(|k| k.step);
     Ok(out)
 }
 
 /// Parses raw JSON entries of `motion.study`'s `params`, checking shape, bounds, and types.
-pub(crate) fn parse_study_params(items: &[Value]) -> Result<Vec<solidcraft_doc::motion::StudyParamKey>, String> {
+pub(crate) fn parse_study_params(items: &[Value]) -> Result<Vec<gensolid_doc::motion::StudyParamKey>, String> {
     if items.len() > MAX_STUDY_PARAMS {
         return Err("too many parameter keys".into());
     }
@@ -762,7 +762,7 @@ pub(crate) fn parse_study_params(items: &[Value]) -> Result<Vec<solidcraft_doc::
             Some(Value::Number(n)) if n.as_f64().is_some_and(f64::is_finite) => n.to_string(),
             _ => return Err("`params` entry `value` must be a finite number or expression string".into()),
         };
-        out.push(solidcraft_doc::motion::StudyParamKey { step, name: name.to_string(), value });
+        out.push(gensolid_doc::motion::StudyParamKey { step, name: name.to_string(), value });
     }
     out.sort_by_key(|k| k.step);
     Ok(out)
@@ -1172,8 +1172,8 @@ pub struct ExplodedViewInfo {
     pub moves: Vec<(u64, [f64; 3])>,
 }
 
-impl From<&solidcraft_doc::motion::ExplodedView> for ExplodedViewInfo {
-    fn from(view: &solidcraft_doc::motion::ExplodedView) -> Self {
+impl From<&gensolid_doc::motion::ExplodedView> for ExplodedViewInfo {
+    fn from(view: &gensolid_doc::motion::ExplodedView) -> Self {
         let moves = view.moves.iter().map(|(o, t)| (*o, [t.x, t.y, t.z])).collect();
         ExplodedViewInfo { id: view.id, name: view.name.clone(), moves }
     }

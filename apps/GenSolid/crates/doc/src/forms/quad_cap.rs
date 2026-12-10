@@ -2,10 +2,10 @@
 use super::{Definition, FittedSource, Placement, convert_source, edge_curve};
 use crate::kernel::history::{EdgeOrigin, FaceOrigin};
 use crate::{DocError, Result, kernel};
-use solidcraft_feature_forms::hierarchy::QuadCapRim;
-use solidcraft_geom::bspline::NurbsSurface;
-use solidcraft_geom::fill_iso::{CapSupport, QuadCapPiece, quad_cap_support};
-use solidcraft_kernel::api::topology::TopoLoop;
+use gensolid_feature_forms::hierarchy::QuadCapRim;
+use gensolid_geom::bspline::NurbsSurface;
+use gensolid_geom::fill_iso::{CapSupport, QuadCapPiece, quad_cap_support};
+use gensolid_kernel::api::topology::TopoLoop;
 use std::collections::{BTreeMap, BTreeSet};
 
 const CORNERS: [[f64; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
@@ -102,7 +102,7 @@ impl FittedQuadCap {
             CapSupport::PlanarRim(surface) => {
                 let sheet = kernel::nurbs_region_sheet_with_planar_support(&surface, &boundaries)?;
                 if sheet.topology().face_count() != 1
-                    || !matches!(sheet.face_exact(0).map(|face| face.surface), Some(solidcraft_kernel::api::record::brep::Surface::Plane { .. }))
+                    || !matches!(sheet.face_exact(0).map(|face| face.surface), Some(gensolid_kernel::api::record::brep::Surface::Plane { .. }))
                 {
                     return Err(invalid("quad cap needs a plane bounded by its four source edges"));
                 }

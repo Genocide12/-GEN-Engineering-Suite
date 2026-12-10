@@ -3,10 +3,10 @@
 //! spot inks and page information.
 
 use craft_geom::Rect;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::marks::{MarkStyle, PrinterMarks, outset};
-use vectorcraft_doc::setup::{MAX_BLEED, bleed_in_range};
-use vectorcraft_doc::{Document, Node, NodeId};
+use genvector_color::Paint;
+use genvector_doc::marks::{MarkStyle, PrinterMarks, outset};
+use genvector_doc::setup::{MAX_BLEED, bleed_in_range};
+use genvector_doc::{Document, Node, NodeId};
 
 use crate::{BleedSettings, MarkKind, MarkSettings, PdfSettings};
 
@@ -74,7 +74,7 @@ pub(crate) fn page_info_of(doc: &Document, title: &str, artboard: Option<usize>,
         info.push_str(&format!("  ·  {name} ({} of {})", i + 1, doc.artboards.len()));
     }
     if let Some(t) = created {
-        let [y, mo, d, h, mi, _] = vectorcraft_doc::metadata::civil(t);
+        let [y, mo, d, h, mi, _] = genvector_doc::metadata::civil(t);
         info.push_str(&format!("  ·  {y:04}-{mo:02}-{d:02} {h:02}:{mi:02} UTC"));
     }
     info

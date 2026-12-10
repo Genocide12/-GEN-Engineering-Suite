@@ -3,8 +3,8 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{Filter, FlipMode, RepeatMode, TileTransform};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Filter, FlipMode, RepeatMode, TileTransform};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filter_of, undo, undo_depth};
 
@@ -12,13 +12,13 @@ use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filt
 #[test]
 fn transform_rows_set_the_transform() {
     let (mut harness, effect) = app_with("transform", "mask", WINDOW_HEIGHT);
-    let transform = |harness: &Harness<'_, TextureCraftApp>| match filter_of(harness, effect) {
+    let transform = |harness: &Harness<'_, GenTextureApp>| match filter_of(harness, effect) {
         Filter::Transform(transform) => transform,
         other => panic!("not a transform: {other:?}"),
     };
     assert_eq!(transform(&harness), TileTransform::LIBRARY);
 
-    let top = |harness: &Harness<'_, TextureCraftApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
+    let top = |harness: &Harness<'_, GenTextureApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
     let order = [
         top(&harness, Role::Slider, "Scaling"),
         top(&harness, Role::Slider, "Offset"),

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const pc = require('./pr-checks.js');
 
-const REPO = 'tangency-labs/solidcraft';
+const REPO = 'tangency-labs/gensolid';
 
 test('parseClosing finds closing keywords only', () => {
   assert.deepEqual(pc.parseClosing('Fixes #12', REPO), [12]);
@@ -156,7 +156,7 @@ test('checkDefaults: approved by the owner needs the owner-approved label', asyn
 
 test('isBot and isDocsOnly', () => {
   assert.ok(pc.isBot({ login: 'dependabot[bot]', type: 'Bot' }));
-  assert.ok(pc.isBot({ login: 'solidcraft-generated[bot]' }));
+  assert.ok(pc.isBot({ login: 'gensolid-generated[bot]' }));
   assert.ok(!pc.isBot({ login: 'alice', type: 'User' }));
   assert.ok(pc.isDocsOnly(['README.md', 'docs/a.png']));
   assert.ok(!pc.isDocsOnly(['README.md', 'crates/a.rs']));
@@ -198,7 +198,7 @@ function fakes(pull, { pulls = [], files = [] } = {}) {
   };
   const failures = [];
   const core = { setFailed: (m) => failures.push(m), info() {}, notice() {} };
-  const context = { repo: { owner: 'tangency-labs', repo: 'solidcraft' }, payload: { pull_request: pull } };
+  const context = { repo: { owner: 'tangency-labs', repo: 'gensolid' }, payload: { pull_request: pull } };
   return { github, core, context, calls, failures };
 }
 

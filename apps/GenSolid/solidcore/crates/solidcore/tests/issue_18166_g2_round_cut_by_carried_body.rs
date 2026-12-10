@@ -1,8 +1,8 @@
-//! #18166: a G2 round cut by the body it was carried on. SolidCraft's
+//! #18166: a G2 round cut by the body it was carried on. GenSolid's
 //! `concave_chord_and_g2_rounds_run_on_past_where_their_face_turns_into_a_round` (G2 r5) cuts the
 //! rounded body (`data/issue_18166_g2_round_rounded.smb`) by the carried body
-//! (`data/issue_18166_g2_round_carried.smb`), both written as SolidCraft's core hands them to
-//! the boolean, under SolidCraft's fixes. The carried body's cylinder is in G2 contact with the
+//! (`data/issue_18166_g2_round_carried.smb`), both written as GenSolid's core hands them to
+//! the boolean, under GenSolid's fixes. The carried body's cylinder is in G2 contact with the
 //! round's blend, so their intersection curve runs inside the contact band and cuts a sliver of
 //! the blend off along its tangent line (3.8e-5 wide at mid-height). Classifying the cylinder at
 //! that curve, the step off the sector's sliver face leaves it after 1.2e-4, while the cylinder
@@ -26,9 +26,9 @@ use solidcore::topology::topology::NotifyRecords;
 use solidcore::topology::Brep;
 use solidcore::Kernel;
 
-/// The fixes SolidCraft's core turns on at this case (`crates/smlib/src/core.rs` `fixes()`),
+/// The fixes GenSolid's core turns on at this case (`crates/smlib/src/core.rs` `fixes()`),
 /// less those retired since (their behaviour is now the default).
-const SOLIDCRAFT_FIXES: &[&str] = &[
+const GENSOLID_FIXES: &[&str] = &[
     "fillet_chamfer_cone_on_arc",
     "fillet_patch_keeps_fillet_edges",
     "fillet_knife_edge_rounds",
@@ -40,11 +40,11 @@ const SOLIDCRAFT_FIXES: &[&str] = &[
     "closed_smooth_pole_tangent_limit",
 ];
 
-/// SolidCraft's fixes.
+/// GenSolid's fixes.
 fn kernel() -> Kernel {
     let mut k = Kernel::default();
     let mut f = UpstreamFixes::default();
-    for &name in SOLIDCRAFT_FIXES {
+    for &name in GENSOLID_FIXES {
         *f.flag_mut(name).unwrap() = true;
     }
     k.fixes = f;

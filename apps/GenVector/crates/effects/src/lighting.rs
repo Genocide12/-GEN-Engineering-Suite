@@ -1,7 +1,7 @@
 //! Shared conversion and vector paint shading for the 3D effects' directional lights.
 use serde_json::Value;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, FillLayer};
+use genvector_doc::color::{Color, Paint};
+use genvector_doc::{AppearanceItem, FillLayer};
 
 fn parse(v: &Value) -> Option<Color> {
     let s = v.as_str()?;
@@ -23,12 +23,12 @@ pub(crate) fn validate(p: &Value) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn lights(p: &Value) -> Option<vectorcraft_three_d::Lights> {
+pub(crate) fn lights(p: &Value) -> Option<genvector_three_d::Lights> {
     p.get("lights").filter(|v| !v.is_null()).and_then(|v| parse_lights(v).ok())
 }
 
-fn parse_lights(v: &Value) -> Result<vectorcraft_three_d::Lights, String> {
-    use vectorcraft_three_d::{Light, Lights, MAX_LIGHTS};
+fn parse_lights(v: &Value) -> Result<genvector_three_d::Lights, String> {
+    use genvector_three_d::{Light, Lights, MAX_LIGHTS};
     let list = v.as_array().filter(|v| !v.is_empty() && v.len() <= MAX_LIGHTS).ok_or("lights must contain one to ten lights")?;
     let mut out = Vec::with_capacity(list.len());
     for item in list {
@@ -68,8 +68,8 @@ pub(crate) fn shade(c: Color, rgb: [f64; 3]) -> Color {
     Color::rgb(r * rgb[0] as f32, g * rgb[1] as f32, b * rgb[2] as f32)
 }
 
-pub(crate) fn smooth_paint(g: vectorcraft_three_d::LightGradient, color: Color) -> Paint {
-    use vectorcraft_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+pub(crate) fn smooth_paint(g: genvector_three_d::LightGradient, color: Color) -> Paint {
+    use genvector_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = g.stops().into_iter().map(|(at, rgb)| GradientStop::new(at, shade(color, rgb))).collect();
     let mut p = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     p.geom = Some(GradientGeom { start: g.diffuse.start, end: g.diffuse.end, aspect: 1.0, focal: None });
@@ -79,20 +79,20 @@ pub(crate) fn smooth_paint(g: vectorcraft_three_d::LightGradient, color: Color) 
 /// Multiply two independently placed vector gradients before applying the face's coverage
 /// once. Separately antialiasing the source and light along each triangle edge leaves seams.
 pub(crate) fn gradient_art(
-    id: vectorcraft_doc::NodeId,
+    id: genvector_doc::NodeId,
     path: &craft_geom::PathData,
     paint: &Paint,
-    light: vectorcraft_three_d::LightGradient,
-) -> vectorcraft_doc::Node {
+    light: genvector_three_d::LightGradient,
+) -> genvector_doc::Node {
     composed_art(id, path, paint, Ramp::Single(light), 0.75)
 }
 
 pub(crate) fn rgb_gradient_art(
-    id: vectorcraft_doc::NodeId,
+    id: genvector_doc::NodeId,
     path: &craft_geom::PathData,
     paint: &Paint,
-    light: vectorcraft_three_d::RgbGradient,
-) -> vectorcraft_doc::Node {
+    light: genvector_three_d::RgbGradient,
+) -> genvector_doc::Node {
     composed_art(id, path, paint, Ramp::Rgb(light), 0.75)
 }
 
@@ -102,30 +102,30 @@ pub(crate) fn rgb_gradient_art(
 /// round one reaches no more than half its width past the facet. Revolve's meets() counts on a
 /// stroked seam reaching no more than half its width; faces drawn as clipped groups (whose clip,
 /// in `composed_art`, already outlines the seam with round joins) are measured by their box.
-pub(crate) fn seam_stroke(paint: Paint, width: f64) -> vectorcraft_doc::StrokeLayer {
-    let mut edge = vectorcraft_doc::StrokeLayer::new(paint, width);
-    edge.join = vectorcraft_doc::LineJoin::Round;
+pub(crate) fn seam_stroke(paint: Paint, width: f64) -> genvector_doc::StrokeLayer {
+    let mut edge = genvector_doc::StrokeLayer::new(paint, width);
+    edge.join = genvector_doc::LineJoin::Round;
     edge
 }
 
 /// Smooth Inflate triangles keep the seam within their narrow projected footprint.
 pub(crate) fn facet_art(
-    id: vectorcraft_doc::NodeId,
+    id: genvector_doc::NodeId,
     path: &craft_geom::PathData,
     paint: &Paint,
-    light: vectorcraft_three_d::RgbGradient,
+    light: genvector_three_d::RgbGradient,
     seam: f64,
-) -> vectorcraft_doc::Node {
+) -> genvector_doc::Node {
     let [r, g, b] = light.channels;
     if r == g && g == b {
-        let light = vectorcraft_three_d::LightGradient { diffuse: r, ambient: 0.0, color: [1.0; 3] };
+        let light = genvector_three_d::LightGradient { diffuse: r, ambient: 0.0, color: [1.0; 3] };
         if let Some(color) = paint.color() {
             let paint = smooth_paint(light, color);
             let edge = seam_stroke(paint.clone(), seam);
-            return vectorcraft_doc::Node::path(
+            return genvector_doc::Node::path(
                 id,
                 path.clone(),
-                vectorcraft_doc::Appearance {
+                genvector_doc::Appearance {
                     items: vec![AppearanceItem::Fill(FillLayer::new(paint)), AppearanceItem::Stroke(edge)],
                     ..Default::default()
                 },
@@ -140,21 +140,21 @@ pub(crate) fn facet_art(
 /// paint: one gray ramp when its three channels match, else one ramp per channel in that channel's
 /// primary (Screen of disjoint primaries adds each channel on its own), or one flat color without
 /// a ramp. A channel with no light anywhere on the face takes no fill.
-fn highlight_fills(highlight: vectorcraft_three_d::Highlight) -> Vec<AppearanceItem> {
-    use vectorcraft_doc::color::BlendMode;
+fn highlight_fills(highlight: genvector_three_d::Highlight) -> Vec<AppearanceItem> {
+    use genvector_doc::color::BlendMode;
     let screen = |paint: Paint| {
         let mut fill = FillLayer::new(paint);
         fill.blend = BlendMode::Screen;
         AppearanceItem::Fill(fill)
     };
-    let lit = |g: &vectorcraft_three_d::ShadeGradient| g.brightness.iter().any(|b| *b > 0.0);
+    let lit = |g: &genvector_three_d::ShadeGradient| g.brightness.iter().any(|b| *b > 0.0);
     let Some(ramp) = highlight.ramp else {
         let [r, g, b] = highlight.flat.map(|v| v.clamp(0.0, 1.0) as f32);
         return if r > 0.0 || g > 0.0 || b > 0.0 { vec![screen(Paint::solid(Color::rgb(r, g, b)))] } else { vec![] };
     };
     let [r, g, b] = ramp.channels;
     if r == g && g == b {
-        let light = vectorcraft_three_d::LightGradient { diffuse: r, ambient: 0.0, color: [1.0; 3] };
+        let light = genvector_three_d::LightGradient { diffuse: r, ambient: 0.0, color: [1.0; 3] };
         return if lit(&r) { vec![screen(smooth_paint(light, Color::WHITE))] } else { vec![] };
     }
     ramp.channels
@@ -166,7 +166,7 @@ fn highlight_fills(highlight: vectorcraft_three_d::Highlight) -> Vec<AppearanceI
             if let Some(value) = color.get_mut(channel) {
                 *value = 1.0;
             }
-            screen(smooth_paint(vectorcraft_three_d::LightGradient { diffuse: *g, ambient: 0.0, color }, Color::WHITE))
+            screen(smooth_paint(genvector_three_d::LightGradient { diffuse: *g, ambient: 0.0, color }, Color::WHITE))
         })
         .collect()
 }
@@ -176,17 +176,17 @@ fn highlight_fills(highlight: vectorcraft_three_d::Highlight) -> Vec<AppearanceI
 /// curved face [`curved_seamed_fill`]; else the outline alone). Each fill covers the face and its
 /// seam once. `None` without a highlight or when it holds no light.
 pub(crate) fn highlight_over(
-    id: vectorcraft_doc::NodeId,
+    id: genvector_doc::NodeId,
     path: &craft_geom::PathData,
     seam: f64,
-    highlight: Option<vectorcraft_three_d::Highlight>,
-) -> Option<vectorcraft_doc::Node> {
+    highlight: Option<genvector_three_d::Highlight>,
+) -> Option<genvector_doc::Node> {
     let items = highlight.map(highlight_fills).unwrap_or_default();
     if items.is_empty() {
         return None;
     }
     let shape = seamed_fill(path, seam).or_else(|| curved_seamed_fill(path, seam)).unwrap_or_else(|| path.clone());
-    Some(vectorcraft_doc::Node::path(id, shape, vectorcraft_doc::Appearance { items, ..Default::default() }))
+    Some(genvector_doc::Node::path(id, shape, genvector_doc::Appearance { items, ..Default::default() }))
 }
 
 /// How far, in points, a curved face's flattened outline may stray from its curves when
@@ -313,16 +313,16 @@ fn curved_seamed_fill(path: &craft_geom::PathData, seam: f64) -> Option<craft_ge
 /// opaque: a transparent paint's coverage is a mask over the whole surface
 /// ([`opaque_surface_paint`]), so the highlight and the face take it once.
 pub(crate) fn highlighted(
-    id: vectorcraft_doc::NodeId,
-    mut face: vectorcraft_doc::Node,
+    id: genvector_doc::NodeId,
+    mut face: genvector_doc::Node,
     path: &craft_geom::PathData,
     seam: f64,
-    highlight: Option<vectorcraft_three_d::Highlight>,
-) -> vectorcraft_doc::Node {
+    highlight: Option<genvector_three_d::Highlight>,
+) -> genvector_doc::Node {
     use std::sync::Arc;
     let Some(over) = highlight_over(id, path, seam, highlight) else { return face };
     let mask = if face.extras().mask.is_some() { face.extras_mut().mask.take() } else { None };
-    let mut group = vectorcraft_doc::Node::group(id, vec![Arc::new(face), Arc::new(over)]);
+    let mut group = genvector_doc::Node::group(id, vec![Arc::new(face), Arc::new(over)]);
     if mask.is_some() {
         group.extras_mut().mask = mask;
     }
@@ -446,9 +446,9 @@ fn seamed_fill_with_clearance(path: &craft_geom::PathData, seam: f64, clearance:
 /// order with its parts, which are cut to the facet's outline, so the clip keeps them. So does a
 /// facet with a material's highlight screened over it ([`highlighted`]), which lies on the facet
 /// and its seam.
-pub(crate) fn sealed(id: vectorcraft_doc::NodeId, faces: &[std::sync::Arc<vectorcraft_doc::Node>]) -> Option<vectorcraft_doc::Node> {
+pub(crate) fn sealed(id: genvector_doc::NodeId, faces: &[std::sync::Arc<genvector_doc::Node>]) -> Option<genvector_doc::Node> {
     use std::sync::Arc;
-    use vectorcraft_doc::{Node, NodeKind};
+    use genvector_doc::{Node, NodeKind};
     let facet = |face: &Arc<Node>| {
         let mut facet = face.clone();
         while let NodeKind::Group { children, clip: false } = &facet.kind
@@ -468,11 +468,11 @@ pub(crate) fn sealed(id: vectorcraft_doc::NodeId, faces: &[std::sync::Arc<vector
 /// and the facets grown to seams [`UNDERLAY_SEAM`] wide, in the same order. `None` under the same
 /// conditions as [`sealed`].
 pub(crate) fn underlay(
-    id: vectorcraft_doc::NodeId,
-    faces: &[std::sync::Arc<vectorcraft_doc::Node>],
-) -> Option<(vectorcraft_doc::Node, Vec<std::sync::Arc<vectorcraft_doc::Node>>)> {
+    id: genvector_doc::NodeId,
+    faces: &[std::sync::Arc<genvector_doc::Node>],
+) -> Option<(genvector_doc::Node, Vec<std::sync::Arc<genvector_doc::Node>>)> {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeKind};
+    use genvector_doc::{Appearance, Node, NodeKind};
     let mut outline = craft_geom::BezPath::new();
     let mut underlay = Vec::with_capacity(faces.len());
     for face in faces {
@@ -512,12 +512,12 @@ pub(crate) fn underlay(
 /// the black backdrop shows only outside the surface, which the clip removes. Each facet over the
 /// underlay is one fill of the facet and its seam together ([`seamed_fill`]), or a fill and a seam
 /// stroke where that is `None`.
-pub(crate) fn solid_surface(id: vectorcraft_doc::NodeId, facets: &[vectorcraft_three_d::Facet], paint: &Paint) -> vectorcraft_doc::Node {
+pub(crate) fn solid_surface(id: genvector_doc::NodeId, facets: &[genvector_three_d::Facet], paint: &Paint) -> genvector_doc::Node {
     use craft_geom::{BezPath, PathData, Rect, shapes};
     use kurbo::Shape;
     use std::sync::Arc;
-    use vectorcraft_doc::color::BlendMode;
-    use vectorcraft_doc::{Appearance, Node, NodeKind};
+    use genvector_doc::color::BlendMode;
+    use genvector_doc::{Appearance, Node, NodeKind};
 
     let mut boundary = BezPath::new();
     let mut bounds = None;
@@ -535,7 +535,7 @@ pub(crate) fn solid_surface(id: vectorcraft_doc::NodeId, facets: &[vectorcraft_t
     let clip = Node::path(id, PathData::from_bezpath(&boundary), Appearance::default());
     let bounds = bounds.unwrap_or(Rect::ZERO).inflate(1.0, 1.0);
     let cover = |paint| Node::path(id, shapes::rectangle(bounds), Appearance::basic(paint, Paint::None, 0.0));
-    let seam = |face: &vectorcraft_three_d::Facet| (face.thickness() / 2.0).clamp(0.05, 0.75);
+    let seam = |face: &genvector_three_d::Facet| (face.thickness() / 2.0).clamp(0.05, 0.75);
     let exact: Vec<Option<PathData>> = facets.iter().map(|face| seamed_fill(&face.path(), seam(face))).collect();
     let channels = (0..3)
         .map(|channel| {
@@ -547,13 +547,13 @@ pub(crate) fn solid_surface(id: vectorcraft_doc::NodeId, facets: &[vectorcraft_t
                 .iter()
                 .map(|face| {
                     if let Some(ramp) = face.rgb_gradient {
-                        smooth_paint(vectorcraft_three_d::LightGradient { diffuse: ramp.channels[channel], ambient: 0.0, color }, Color::WHITE)
+                        smooth_paint(genvector_three_d::LightGradient { diffuse: ramp.channels[channel], ambient: 0.0, color }, Color::WHITE)
                     } else {
                         Paint::solid(shade(Color::WHITE, color.map(|c| c * face.illumination[channel])))
                     }
                 })
                 .collect();
-            let draw = |seam: fn(&vectorcraft_three_d::Facet) -> f64| -> Vec<Arc<Node>> {
+            let draw = |seam: fn(&genvector_three_d::Facet) -> f64| -> Vec<Arc<Node>> {
                 facets
                     .iter()
                     .zip(&paints)
@@ -598,8 +598,8 @@ pub(crate) fn solid_surface(id: vectorcraft_doc::NodeId, facets: &[vectorcraft_t
 }
 
 enum Ramp {
-    Single(vectorcraft_three_d::LightGradient),
-    Rgb(vectorcraft_three_d::RgbGradient),
+    Single(genvector_three_d::LightGradient),
+    Rgb(genvector_three_d::RgbGradient),
 }
 
 /// Separate a gradient's color and coverage so a tessellated surface can apply its opacity
@@ -645,11 +645,11 @@ pub(crate) fn opaque_surface_paint(paint: &Paint, bounds: impl FnOnce() -> craft
     opaque_paint(&pinned)
 }
 
-fn composed_art(id: vectorcraft_doc::NodeId, path: &craft_geom::PathData, paint: &Paint, light: Ramp, seam: f64) -> vectorcraft_doc::Node {
+fn composed_art(id: genvector_doc::NodeId, path: &craft_geom::PathData, paint: &Paint, light: Ramp, seam: f64) -> genvector_doc::Node {
     use craft_geom::{Rect, shapes};
     use std::sync::Arc;
-    use vectorcraft_doc::color::BlendMode;
-    use vectorcraft_doc::{Appearance, Node, NodeKind, OpacityMask};
+    use genvector_doc::color::BlendMode;
+    use genvector_doc::{Appearance, Node, NodeKind, OpacityMask};
     // An unplaced gradient (and a freeform gradient without points) stays fitted to the face's
     // bounds grown by 1 pt, not to the larger cover below.
     let mut paint = paint.clone();
@@ -678,7 +678,7 @@ fn composed_art(id: vectorcraft_doc::NodeId, path: &craft_geom::PathData, paint:
                     if let Some(value) = color.get_mut(channel) {
                         *value = 1.0;
                     }
-                    let mut layer = cover(smooth_paint(vectorcraft_three_d::LightGradient { diffuse: *gradient, ambient: 0.0, color }, Color::WHITE));
+                    let mut layer = cover(smooth_paint(genvector_three_d::LightGradient { diffuse: *gradient, ambient: 0.0, color }, Color::WHITE));
                     // Screen adds disjoint R, G and B channels exactly; no light is clamped
                     // separately. Each ramp already holds the sum of all directional lights.
                     layer.blend = BlendMode::Screen;
@@ -711,7 +711,7 @@ pub(crate) fn fills(paint: &Paint, rgb: [f64; 3], brightness: f64, colored: bool
     // shades the ramp itself, keeping placement, stops, midpoint and opacity as vector data.
     if matches!(paint, Paint::Gradient(_)) && colored {
         let mut shaded = paint.clone();
-        vectorcraft_doc::recolor::map_paint(&mut shaded, &shade);
+        genvector_doc::recolor::map_paint(&mut shaded, &shade);
         if let Paint::Gradient(g) = &mut shaded {
             g.swatch = None;
         }
@@ -729,7 +729,7 @@ mod tests {
     use super::*;
     use craft_geom::Point;
     use serde_json::json;
-    use vectorcraft_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use genvector_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
 
     #[test]
     fn command_contract_is_strict_and_loaded_invalid_colors_fall_back_to_white() {
@@ -753,7 +753,7 @@ mod tests {
         let p = json!({"lights":[{}, {"color":"#0000ff","intensity":40}], "lightColor":"#ff0000"});
         let list = lights(&p).unwrap();
         assert_eq!(list.iter().count(), 2);
-        assert_eq!(*list.iter().next().unwrap(), vectorcraft_three_d::Light::default());
+        assert_eq!(*list.iter().next().unwrap(), genvector_three_d::Light::default());
         assert_eq!(list.iter().nth(1).unwrap().color, [0.0, 0.0, 1.0]);
     }
 
@@ -787,8 +787,8 @@ mod tests {
         freeform.gradient.kind = GradientKind::Freeform;
         freeform.gradient.stops = vec![GradientStop::new(0.0, Color::BLACK)];
         freeform.swatch = Some("Original ramp".into());
-        freeform.freeform = Some(vectorcraft_doc::color::Freeform {
-            points: vec![vectorcraft_doc::color::FreeformPoint::new(Point::new(12.0, 18.0), Color::WHITE)],
+        freeform.freeform = Some(genvector_doc::color::Freeform {
+            points: vec![genvector_doc::color::FreeformPoint::new(Point::new(12.0, 18.0), Color::WHITE)],
             ..Default::default()
         });
         let original = Paint::Gradient(freeform);
@@ -805,8 +805,8 @@ mod tests {
     #[test]
     fn composed_faces_fit_unplaced_gradients_to_the_face_not_the_cover() {
         use craft_geom::{Rect, shapes};
-        use vectorcraft_doc::NodeKind;
-        use vectorcraft_three_d::{RgbGradient, ShadeGradient};
+        use genvector_doc::NodeKind;
+        use genvector_three_d::{RgbGradient, ShadeGradient};
         let face = shapes::rectangle(Rect::new(10.0, 20.0, 50.0, 40.0));
         let ramp = |b| ShadeGradient { start: Point::new(10.0, 20.0), end: Point::new(50.0, 20.0), brightness: [b, 1.0] };
         let light = RgbGradient { channels: [ramp(0.2), ramp(0.5), ramp(0.8)] };
@@ -817,7 +817,7 @@ mod tests {
         for (geom, expected) in [(None, fitted), (Some(placed), placed)] {
             let paint = Paint::Gradient(Box::new(GradientPaint { geom, ..unplaced.clone() }));
             for seam in [0.05, 0.75] {
-                let art = facet_art(vectorcraft_doc::NodeId(1), &face, &paint, light, seam);
+                let art = facet_art(genvector_doc::NodeId(1), &face, &paint, light, seam);
                 let NodeKind::Group { children, clip: true } = &art.kind else { panic!("a clipped composite") };
                 let base = &children[1].children().unwrap()[0];
                 let Paint::Gradient(g) = base.appearance.items[0].paint() else { panic!("the source gradient") };
@@ -833,9 +833,9 @@ mod tests {
     fn a_highlight_over_a_curved_face_covers_its_seam() {
         use kurbo::Shape;
         let circle = craft_geom::shapes::ellipse(craft_geom::Rect::new(0.0, 0.0, 10.0, 10.0));
-        let highlight = vectorcraft_three_d::Highlight { flat: [0.5; 3], ramp: None };
+        let highlight = genvector_three_d::Highlight { flat: [0.5; 3], ramp: None };
         for path in [circle.clone(), craft_geom::PathData::from_bezpath(&circle.to_bezpath().reverse_subpaths())] {
-            let Some(over) = highlight_over(vectorcraft_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
+            let Some(over) = highlight_over(genvector_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
             let Some(shape) = over.path_data() else { panic!("a path") };
             let bez = shape.to_bezpath();
             assert_ne!(bez.winding(Point::new(5.0, 10.4)), 0, "the seam past the bottom edge");
@@ -851,7 +851,7 @@ mod tests {
         folded.quad_to((5.0, 1.0), (0.0, 10.0));
         folded.close_path();
         let folded = craft_geom::PathData::from_bezpath(&folded);
-        let Some(over) = highlight_over(vectorcraft_doc::NodeId(1), &folded, 1.0, Some(highlight)) else { panic!("a highlight") };
+        let Some(over) = highlight_over(genvector_doc::NodeId(1), &folded, 1.0, Some(highlight)) else { panic!("a highlight") };
         assert_eq!(over.path_data(), Some(&folded));
     }
 
@@ -867,13 +867,13 @@ mod tests {
         folded.line_to((0.0, 0.01));
         folded.quad_to((5.0, -0.03), (9.0, 0.01));
         folded.close_path();
-        let highlight = vectorcraft_three_d::Highlight { flat: [0.5; 3], ramp: None };
+        let highlight = genvector_three_d::Highlight { flat: [0.5; 3], ramp: None };
         for bez in [folded.clone(), folded.reverse_subpaths()] {
             let mut flat = craft_geom::BezPath::new();
             craft_geom::flatten(bez.iter(), HIGHLIGHT_FLATNESS, |el| flat.push(el));
             assert!(seamed_fill(&craft_geom::PathData::from_bezpath(&flat), 1.0).is_some(), "flattening hides the fold");
             let path = craft_geom::PathData::from_bezpath(&bez);
-            let Some(over) = highlight_over(vectorcraft_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
+            let Some(over) = highlight_over(genvector_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
             assert_eq!(over.path_data(), Some(&path));
         }
     }
@@ -887,13 +887,13 @@ mod tests {
         folded.line_to((12.0, 10.0));
         folded.line_to((0.0, 10.0));
         folded.close_path();
-        let highlight = vectorcraft_three_d::Highlight { flat: [0.5; 3], ramp: None };
+        let highlight = genvector_three_d::Highlight { flat: [0.5; 3], ramp: None };
         for bez in [folded.clone(), folded.reverse_subpaths()] {
             let mut flat = craft_geom::BezPath::new();
             craft_geom::flatten(bez.iter(), HIGHLIGHT_FLATNESS, |el| flat.push(el));
             assert!(seamed_fill(&craft_geom::PathData::from_bezpath(&flat), 1.0).is_some(), "flattening hides the reversal");
             let path = craft_geom::PathData::from_bezpath(&bez);
-            let Some(over) = highlight_over(vectorcraft_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
+            let Some(over) = highlight_over(genvector_doc::NodeId(1), &path, 1.0, Some(highlight)) else { panic!("a highlight") };
             assert_eq!(over.path_data(), Some(&path));
         }
     }
@@ -907,13 +907,13 @@ mod tests {
         folded.line_to((-1000.0, 1000.0));
         folded.line_to((-1000.0, -1000.0));
         folded.close_path();
-        let highlight = vectorcraft_three_d::Highlight { flat: [0.5; 3], ramp: None };
+        let highlight = genvector_three_d::Highlight { flat: [0.5; 3], ramp: None };
         for bez in [folded.clone(), folded.reverse_subpaths()] {
             let mut flat = craft_geom::BezPath::new();
             craft_geom::flatten(bez.iter(), HIGHLIGHT_FLATNESS, |el| flat.push(el));
             assert!(seamed_fill_with_clearance(&craft_geom::PathData::from_bezpath(&flat), 1.0, 2.0 * HIGHLIGHT_FLATNESS).is_some());
             let path = craft_geom::PathData::from_bezpath(&bez);
-            let over = highlight_over(vectorcraft_doc::NodeId(1), &path, 1.0, Some(highlight)).unwrap();
+            let over = highlight_over(genvector_doc::NodeId(1), &path, 1.0, Some(highlight)).unwrap();
             assert_eq!(over.path_data(), Some(&path));
         }
     }

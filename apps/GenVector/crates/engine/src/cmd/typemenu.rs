@@ -6,7 +6,7 @@ use std::ops::ControlFlow;
 
 use craft_geom::{Affine, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::{AreaFit, CharStyle, Document, Justify, LockedArtboards, Node, NodeId, NodeKind, Quotes, TextKind, TextObject, TextRun};
+use genvector_doc::{AreaFit, CharStyle, Document, Justify, LockedArtboards, Node, NodeId, NodeKind, Quotes, TextKind, TextObject, TextRun};
 
 use super::object::choice;
 use super::threads::ThreadIndex;
@@ -491,7 +491,7 @@ fn smarten(text: &str, style: &CharStyle, next: [Option<char>; 2], o: &Punct, st
     let mut face = None;
     let mut covers = |c: char| {
         face.get_or_insert_with(|| {
-            vectorcraft_text::FontDb::global().face_version(&style.font_family, &style.font_style, style.font_version.as_deref())
+            genvector_text::FontDb::global().face_version(&style.font_family, &style.font_style, style.font_version.as_deref())
         })
         .as_ref()
         .is_some_and(|f| f.covers(c))
@@ -658,7 +658,7 @@ fn to_area(s: &mut Session, p: &Value) -> Result<Value> {
 /// Point type `t` turned into area type in a frame around its lines, with a little slack where its
 /// alignment leaves room, so the text stays where it is and does not rewrap.
 pub(super) fn point_to_area(t: &mut TextObject) {
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = genvector_text::layout(genvector_text::FontDb::global(), t);
     // The frame is worked out in line space, where the lines are; vertical type turns it
     // into text space with the lines.
     let text_bounds = if lay.bounds.area() > 0.0 { lay.bounds } else { t.estimate_bounds() };
@@ -703,19 +703,19 @@ fn slack_sides(justify: Justify, rtl: bool, slack: f64) -> (f64, f64) {
 /// more than the widest line's width, the frame is as wide as that line and placed so that the
 /// line keeps its aligned point. None when no line has a
 /// width (empty text, or only spaces and breaks), which Block leaves at its size.
-fn point_to_block(t: &TextObject, wrap: &[vectorcraft_doc::WrapShape]) -> Option<TextObject> {
-    let db = vectorcraft_text::FontDb::global();
+fn point_to_block(t: &TextObject, wrap: &[genvector_doc::WrapShape]) -> Option<TextObject> {
+    let db = genvector_text::FontDb::global();
     // Options point type kept from a frame it had before (columns, inset, alignment, first
     // baseline) do not carry over to the new frame.
     let mut t = t.clone();
     let (word_gap, line_gap) = (t.area.word_gap, t.area.line_gap);
-    t.area = vectorcraft_doc::AreaOptions { word_gap, line_gap, ..Default::default() };
+    t.area = genvector_doc::AreaOptions { word_gap, line_gap, ..Default::default() };
     t.wrap = wrap.to_vec();
     let t = &t;
     // The room is measured as Block sets the lines in a frame, with the word gap.
     let as_block = TextObject { dynamic_text: true, kind: TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)) }, ..t.clone() };
     let (room, widest, para_index) = needed_room(&as_block)?;
-    let lay = vectorcraft_text::layout(db, t);
+    let lay = genvector_text::layout(db, t);
     let first = lay.lines.first()?;
     let line = lay.lines.iter().find(|l| l.start == widest)?;
     // Across, the widest line as it is aligned, with its paragraph's indents, which the frame holds.
@@ -759,7 +759,7 @@ fn point_to_block(t: &TextObject, wrap: &[vectorcraft_doc::WrapShape]) -> Option
     if !wrap.is_empty() {
         refresh_bounds(&mut probe);
     }
-    let laid = vectorcraft_text::layout(db, &probe);
+    let laid = genvector_text::layout(db, &probe);
     if laid.overflow {
         return Some(out);
     }
@@ -809,7 +809,7 @@ fn to_point(s: &mut Session, p: &Value) -> Result<Value> {
             let fb = frame.bounds().unwrap_or_default();
             // Point type is in no thread: its first paragraph starts in it.
             t.first_para_continues = false;
-            let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+            let lay = genvector_text::layout(genvector_text::FontDb::global(), t);
             // The lines are in line space; the frame's bounds are taken there too.
             let fb = lay.line_xf.inverse().transform_rect_bbox(fb);
             let plain = t.plain_text();
@@ -861,7 +861,7 @@ fn to_point(s: &mut Session, p: &Value) -> Result<Value> {
             t.kind = TextKind::Point;
             // The origin is in the area type's line space; point type's line space puts its own
             // origin there (vertical point type turns its lines about a different point).
-            let point_xf = if lay.vertical { vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).line_xf } else { Affine::IDENTITY };
+            let point_xf = if lay.vertical { genvector_text::layout(genvector_text::FontDb::global(), t).line_xf } else { Affine::IDENTITY };
             t.xf *= lay.line_xf * Affine::translate((ox, baseline)) * point_xf.inverse();
             refresh_bounds(t);
         }
@@ -1004,7 +1004,7 @@ fn path_center(s: &mut Session, p: &Value, bottom: bool) -> Result<Value> {
 const PATH_OPTIONS: [&str; 6] = ["start", "end", "flip", "effect", "alignToPath", "spacing"];
 
 /// Type on a path's text, if `n` is type on a path.
-fn path_text(n: Option<&vectorcraft_doc::Node>) -> Option<&TextObject> {
+fn path_text(n: Option<&genvector_doc::Node>) -> Option<&TextObject> {
     match n.map(|n| &n.kind) {
         Some(NodeKind::Text(t)) if matches!(t.kind, TextKind::OnPath { .. }) => Some(t),
         _ => None,
@@ -1055,7 +1055,7 @@ fn path_options(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => Some(
             v.as_f64()
                 .filter(|x| x.is_finite())
-                .map(|x| x.clamp(-vectorcraft_doc::PATH_LEAD_MAX, 1.0))
+                .map(|x| x.clamp(-genvector_doc::PATH_LEAD_MAX, 1.0))
                 .ok_or_else(|| bad(C, "`start` is a number up to 1 (below 0: before an open path's start)"))?,
         ),
     };
@@ -1064,11 +1064,11 @@ fn path_options(s: &mut Session, p: &Value) -> Result<Value> {
     let end = p.get("end").map(|_| fraction("end")).transpose()?;
     let flip = switch_or(p, "flip", false, C)?;
     let effect = match text_param(p, "effect", C)? {
-        Some(e) => Some(vectorcraft_doc::PathEffect::parse(e).ok_or_else(|| bad(C, format!("unknown effect `{e}`")))?),
+        Some(e) => Some(genvector_doc::PathEffect::parse(e).ok_or_else(|| bad(C, format!("unknown effect `{e}`")))?),
         None => None,
     };
     let align = match text_param(p, "alignToPath", C)? {
-        Some(a) => Some(vectorcraft_doc::PathAlign::parse(a).ok_or_else(|| bad(C, format!("unknown alignToPath `{a}`")))?),
+        Some(a) => Some(genvector_doc::PathAlign::parse(a).ok_or_else(|| bad(C, format!("unknown alignToPath `{a}`")))?),
         None => None,
     };
     let spacing = match p.get("spacing") {
@@ -1242,7 +1242,7 @@ fn dynamic_text(s: &mut Session, p: &Value) -> Result<Value> {
             }
             // The new area type takes the Text Wrap shapes above it; one that has any is fitted
             // again around them, with the depth that holds every line.
-            for id in vectorcraft_doc::text::resolve_wrap(None, d) {
+            for id in genvector_doc::text::resolve_wrap(None, d) {
                 let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) else { continue };
                 let block = converted.iter().find(|(c, _)| *c == id).and_then(|(_, src)| point_to_block(src, &t.wrap));
                 match block {
@@ -1255,7 +1255,7 @@ fn dynamic_text(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let d = &s.doc()?.doc;
     let fit =
-        ids.first().and_then(|id| path_text(d.node(*id))).map_or(1.0, |t| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).fit_scale);
+        ids.first().and_then(|id| path_text(d.node(*id))).map_or(1.0, |t| genvector_text::layout(genvector_text::FontDb::global(), t).fit_scale);
     let mut reply = json!({"on": on, "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "fitScale": fit});
     if let Some(t) = ids.iter().find_map(|id| area_text(d.node(*id))) {
         let (w, l) = t.area.block_gaps();
@@ -1266,15 +1266,15 @@ fn dynamic_text(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Turn Dynamic Text off on `t`, keeping the sizes its layout draws it at: every run's size,
-/// leading and baseline shifts take the fit factor ([`vectorcraft_text::scaled`]). False when it
+/// leading and baseline shifts take the fit factor ([`genvector_text::scaled`]). False when it
 /// was already off.
 pub(crate) fn bake_dynamic_text(t: &mut TextObject) -> bool {
     if !t.dynamic_text {
         return false;
     }
-    let f = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).fit_scale;
+    let f = genvector_text::layout(genvector_text::FontDb::global(), t).fit_scale;
     if f.is_finite() && f != 1.0 {
-        *t = vectorcraft_text::scaled(t, f);
+        *t = genvector_text::scaled(t, f);
     }
     t.dynamic_text = false;
     refresh_bounds(t);
@@ -1346,7 +1346,7 @@ fn preset_path(preset: &str, c: craft_geom::Point, w: f64) -> (craft_geom::PathD
 /// path's bounds on the page, centered on them, so the same preset again gives the same path.
 /// When the object's transform can't be undone, or undoing it gives a path that isn't finite, the
 /// shape is made in the text's own space.
-fn with_preset(t: &TextObject, preset: &str, align: vectorcraft_doc::PathAlign, flip: bool) -> TextObject {
+fn with_preset(t: &TextObject, preset: &str, align: genvector_doc::PathAlign, flip: bool) -> TextObject {
     let invertible = t.xf.is_finite() && t.xf.determinant() != 0.0 && t.xf.inverse().is_finite();
     // The transform the shape was made upright through, with the shape.
     let ((path, start, w), xf) = invertible
@@ -1390,7 +1390,7 @@ fn preset_shape(t: &TextObject, preset: &str, xf: Affine) -> Option<(craft_geom:
             .filter(|b| b.is_finite())
             .map_or((xf * craft_geom::Point::ZERO, 0.0), |b| (b.center(), b.width().max(b.height()))),
         _ => {
-            let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds;
+            let lay = genvector_text::layout(genvector_text::FontDb::global(), t).bounds;
             match Some(lay).filter(|b| b.area() > 0.0 && b.is_finite()) {
                 Some(b) => (xf * b.center(), on_page(b.width(), 0.0).max(on_page(0.0, b.height()))),
                 None => (xf * Some(t.estimate_bounds()).filter(|b| b.is_finite()).map_or(craft_geom::Point::ZERO, |b| b.center()), 0.0),
@@ -1431,9 +1431,9 @@ fn dynamic_text_preset(s: &mut Session, p: &Value) -> Result<Value> {
     let key = "preset";
     let preset = choice(p, C, key, &PRESETS)?.ok_or_else(|| bad(C, format!("`{key}` must be one of {}", PRESETS.join(", "))))?;
     let align = match choice(p, C, "position", &["above", "center", "below"])? {
-        Some("center") => vectorcraft_doc::PathAlign::Center,
-        Some("below") => vectorcraft_doc::PathAlign::Ascender,
-        _ => vectorcraft_doc::PathAlign::Descender,
+        Some("center") => genvector_doc::PathAlign::Center,
+        Some("below") => genvector_doc::PathAlign::Ascender,
+        _ => genvector_doc::PathAlign::Descender,
     };
     let flip = switch_or(p, "flip", false, C)?;
     let (ids, changed) = {
@@ -1467,13 +1467,13 @@ fn dynamic_text_preset(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let d = &s.doc()?.doc;
     let fit =
-        ids.first().and_then(|id| path_text(d.node(*id))).map_or(1.0, |t| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).fit_scale);
+        ids.first().and_then(|id| path_text(d.node(*id))).map_or(1.0, |t| genvector_text::layout(genvector_text::FontDb::global(), t).fit_scale);
     Ok(json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "fitScale": fit}))
 }
 
 // ---------- placeholder / insert ----------
 
-/// VectorCraft's own placeholder copy (not the classical Latin text).
+/// GenVector's own placeholder copy (not the classical Latin text).
 pub(crate) const PLACEHOLDER: &str = "Sample copy flows here while the layout takes shape. Swap these words for real text once the \
 design is settled. Every line is only a stand-in that shows size, rhythm and colour. Headlines, captions and body text all \
 start as rough drafts like this one. Keep going until the frame is full and the page feels balanced.";
@@ -1649,7 +1649,7 @@ fn insert_at_type_caret(s: &mut Session, text: &str) -> Result<Option<Value>> {
     let Some(id) = tool.get("editing").and_then(Value::as_u64).map(NodeId) else { return Ok(None) };
     let d = &s.doc()?.doc;
     let Some(NodeKind::Text(t)) = d.node(id).map(|n| &n.kind) else { return Ok(None) };
-    let len = vectorcraft_text::edit::runs_len(&t.runs);
+    let len = genvector_text::edit::runs_len(&t.runs);
     let g = |k: &str| tool.get(k).and_then(Value::as_u64).map_or(len, |v| (v as usize).min(len));
     let (x, y) = (g("start"), g("end"));
     let (a, b) = (x.min(y), x.max(y));
@@ -1961,7 +1961,7 @@ fn replace_one(s: &mut Session, p: &Value) -> Result<Value> {
 
 // ---------- Paste without Formatting ----------
 
-fn strip_formatting(n: &mut vectorcraft_doc::Node) {
+fn strip_formatting(n: &mut genvector_doc::Node) {
     if let NodeKind::Text(t) = &mut n.kind {
         let text = t.plain_text();
         t.runs = vec![TextRun { text, style: CharStyle::default(), inline: None }];

@@ -2,10 +2,10 @@
 
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{NormalFormat, Source};
+use gentexture_engine::Session;
+use gentexture_engine::core::{NormalFormat, Source};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::{shown_color, source_line};
 use crate::i18n::{n_, tr};
 use crate::mask_source_choice::MaskSourceChoice;
@@ -19,7 +19,7 @@ use crate::theme::Tokens;
 use crate::tile_picture::TilePicture;
 
 /// The GRAYSCALE section: a slot card for one gray (with its ramp and invert) or an image whose gray is painted
-pub(crate) fn grayscale_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+pub(crate) fn grayscale_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let gray = app.session.tool.mask_value;
     let source = match &app.session.tool.mask_image {
         Some(name) => Source::Image { name: name.clone(), normal_format: NormalFormat::default() },

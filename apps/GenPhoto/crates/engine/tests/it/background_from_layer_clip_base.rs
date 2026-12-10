@@ -1,7 +1,7 @@
 //! Background from Layer keeps a single clipped layer on its original base (#17307).
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use genphoto_doc::LayerId;
+use genphoto_engine::Session;
 use serde_json::json;
 
 const CONVERT: &str = "layer.new.backgroundFromLayer";

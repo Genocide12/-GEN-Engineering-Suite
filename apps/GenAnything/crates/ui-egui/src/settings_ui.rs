@@ -6,8 +6,8 @@ use crate::model_pick::{self, Ask, Slot};
 use crate::state::SettingsTab;
 use crate::theme::{self, ThemeKind, Tokens};
 use crate::{CraftApp, Pick, ServerForm, icons, widgets};
-use craft_anything_ai::{BackendConfig, BackendKind, BackendOptions, Billing, Detected};
-use craft_anything_engine::Mode;
+use genanything_ai::{BackendConfig, BackendKind, BackendOptions, Billing, Detected};
+use genanything_engine::Mode;
 use egui::{RichText, Ui, Vec2};
 use std::path::PathBuf;
 
@@ -426,7 +426,7 @@ fn general(app: &mut CraftApp, ui: &mut Ui) {
 /// How the window draws (R5.2), read at the next start. A choice this start set aside (a start with
 /// it never opened the window, or its mark couldn't be saved) is said under it.
 fn renderer(app: &mut CraftApp, ui: &mut Ui) {
-    use craft_anything_engine::settings::RendererChoice;
+    use genanything_engine::settings::RendererChoice;
     let label = |choice: RendererChoice| if choice == RendererChoice::Automatic { tr("Automatic (recommended)") } else { tr(choice.title()) };
     let mut sub =
         tr("Takes effect the next time Craft Anything starts. Change this only if the window flickers, stays blank or keeps the processor busy while idle.");
@@ -556,7 +556,7 @@ fn engines(app: &mut CraftApp, ui: &mut Ui) {
     egui::Grid::new("tool-paths").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
         // Names and purposes come from the engine table; the override list matches it (tested).
         for (id, v) in app.settings.engines.tools.entries_mut() {
-            let (name, needed_for) = craft_anything_engines::engine(id).map(|e| (e.name, e.needed_for)).unwrap_or((id, ""));
+            let (name, needed_for) = genanything_engines::engine(id).map(|e| (e.name, e.needed_for)).unwrap_or((id, ""));
             ui.label(RichText::new(tr(name)).size(theme::CAPTION)).on_hover_text(format!("{}\n{id}", tr(needed_for)));
             changed |= path_field(ui, v, name, "managed");
             ui.end_row();
@@ -571,7 +571,7 @@ fn engines(app: &mut CraftApp, ui: &mut Ui) {
 /// a coding agent's own check named one, the account it's signed in to (#170). From memory only:
 /// the saved settings and the last check's result.
 fn billing_line(ui: &mut Ui, t: &Tokens, b: &BackendConfig, checked: Option<&(Billing, Option<String>)>) {
-    let billing = checked.map_or_else(|| craft_anything_ai::billing_of(b), |(billing, _)| *billing);
+    let billing = checked.map_or_else(|| genanything_ai::billing_of(b), |(billing, _)| *billing);
     let (label, explanation) = billing_words(billing, tr);
     let account = checked.and_then(|(_, account)| account.as_deref());
     let text = match account {
@@ -671,8 +671,8 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
             });
             {
                 {
-                    let model_in_use = craft_anything_ai::model_in_use(b, app.backend_options.get(&b.name));
-                    let live_catalog = b.kind == BackendKind::AgentCli && craft_anything_ai::cli_agents::adapter_for(&b.model).has_model_catalog();
+                    let model_in_use = genanything_ai::model_in_use(b, app.backend_options.get(&b.name));
+                    let live_catalog = b.kind == BackendKind::AgentCli && genanything_ai::cli_agents::adapter_for(&b.model).has_model_catalog();
                     // An API's model has its own line below; an agent app is named by its `model`.
                     let what = if model_in_use.is_some() && b.kind != BackendKind::AgentCli { String::new() } else { format!(" · {}", b.model) };
                     let ssh = b.ssh_host.as_ref().map(|h| format!(" · ssh {h}")).unwrap_or_default();
@@ -716,7 +716,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                     // The folder it keeps its sign-in in (Claude Code's CLAUDE_CONFIG_DIR), typed
                     // so `~/` and hidden folders work, here or over SSH: another folder is another
                     // account. Saved on Enter or when the field is left; empty is its usual one.
-                    if craft_anything_ai::folder_var(b).is_some() {
+                    if genanything_ai::folder_var(b).is_some() {
                         let saved = app.backend_options.get(&b.name).and_then(|o| o.config_dir.clone()).unwrap_or_default();
                         let id = egui::Id::unique(("agent-folder", &b.name));
                         // What was typed stays until it's saved (or refused, so it can be fixed).
@@ -741,8 +741,8 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                         ui.add_space(theme::space::XS);
                     }
                     // How hard it thinks: every Claude level for Claude, OpenAI's for the OpenAI-style APIs.
-                    let effort = craft_anything_ai::effort_in_use(b, app.backend_options.get(&b.name));
-                    let effort_levels = craft_anything_ai::effort_levels(b);
+                    let effort = genanything_ai::effort_in_use(b, app.backend_options.get(&b.name));
+                    let effort_levels = genanything_ai::effort_levels(b);
                     if b.kind == BackendKind::AgentCli && b.ssh_host.as_deref().is_some_and(|h| !h.trim().is_empty()) {
                         let id = egui::Id::unique(("remote-agent-program", &b.name));
                         let mut program = ui
@@ -770,7 +770,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                         if let Some(picker) = app.agent_model_picker.as_mut().filter(|p| p.context.backend.config.name == b.name) {
                             let previous = picker.model.clone();
                             let apply = crate::builders::agent_model_picker(ui, picker);
-                            if picker.model != previous && craft_anything_ai::cli_agents::adapter_for(&b.model).model_catalog_depends_on_selection() {
+                            if picker.model != previous && genanything_ai::cli_agents::adapter_for(&b.model).model_catalog_depends_on_selection() {
                                 pick_agent_model = Some(b.name.clone());
                             } else if apply {
                                 chosen_agent_model = Some((b.name.clone(), picker.model.clone(), picker.thinking));
@@ -807,12 +807,12 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                                     // uses the one its own settings name: `default` is what's shown. An
                                     // API backend's model is its saved `config.model`.
                                     let own_default =
-                                        b.kind == BackendKind::AgentCli && craft_anything_ai::cli_agents::adapter_for(&b.model).offers_own_default();
+                                        b.kind == BackendKind::AgentCli && genanything_ai::cli_agents::adapter_for(&b.model).offers_own_default();
                                     let picked = app.backend_options.get(&b.name).and_then(|o| o.cli_model.clone()).unwrap_or_else(|| {
-                                        if own_default { craft_anything_ai::anthropic::CLAUDE_CODE_DEFAULT.to_string() } else { b.model.clone() }
+                                        if own_default { genanything_ai::anthropic::CLAUDE_CODE_DEFAULT.to_string() } else { b.model.clone() }
                                     });
                                     let shown = |m: &str| {
-                                        if m == craft_anything_ai::anthropic::CLAUDE_CODE_DEFAULT {
+                                        if m == genanything_ai::anthropic::CLAUDE_CODE_DEFAULT {
                                             tr("Default (its own settings)").to_string()
                                         } else {
                                             m.to_string()
@@ -837,14 +837,14 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                             }
                             if !effort_levels.is_empty() {
                                 let label = ui.label(RichText::new(tr("Effort:")).color(t.text_faint).size(theme::CAPTION));
-                                let shown = effort.map_or("default", craft_anything_ai::Effort::as_str);
+                                let shown = effort.map_or("default", genanything_ai::Effort::as_str);
                                 widgets::dropdown(("effort", &b.name))
                                     .selected_text(shown)
                                     .show_ui(ui, |ui| {
                                         // Claude always has a level; an OpenAI-style API is sent none until one is chosen.
-                                        let unset = (effort_levels != craft_anything_ai::Effort::ALL).then_some(None);
+                                        let unset = (effort_levels != genanything_ai::Effort::ALL).then_some(None);
                                         for e in unset.into_iter().chain(effort_levels.iter().map(|&e| Some(e))) {
-                                            if widgets::menu_item(ui, e == effort, e.map_or("default", craft_anything_ai::Effort::as_str)).clicked()
+                                            if widgets::menu_item(ui, e == effort, e.map_or("default", genanything_ai::Effort::as_str)).clicked()
                                                 && e != effort
                                             {
                                                 chosen_effort = Some((b.name.clone(), e));
@@ -856,7 +856,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                             }
                         });
                     }
-                    if craft_anything_ai::model_options::supported(b) {
+                    if genanything_ai::model_options::supported(b) {
                         if let Some(draft) = app.model_tuning.get_mut(&b.name) {
                             if let Some(choices) = &draft.choices {
                                 let mut changed = false;
@@ -904,7 +904,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
             if b.kind != BackendKind::AgentCli {
                 let list = app.backend_options.get(&b.name).and_then(|o| o.tools).unwrap_or_default();
                 // What Auto works out to for this AI, beside the choice (R5.4).
-                let auto = if craft_anything_ai::runs_here(b) {
+                let auto = if genanything_ai::runs_here(b) {
                     tr("Auto: building tools only below a 64k window, every tool from there.")
                 } else {
                     tr("Auto: every tool, as this AI is a paid service.")
@@ -923,7 +923,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                         widgets::dropdown(("tool-list", &b.name))
                             .selected_text(list.as_str())
                             .show_ui(ui, |ui| {
-                                for l in craft_anything_ai::ToolList::ALL {
+                                for l in genanything_ai::ToolList::ALL {
                                     if widgets::menu_item(ui, l == list, l.as_str()).clicked() && l != list {
                                         chosen_tools = Some((b.name.clone(), l, job_id));
                                     }
@@ -1160,10 +1160,10 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
         app.choose_backend(Some(p));
     }
     if let Some(b) = builds {
-        app.set_role(craft_anything_ai::Role::Builder, b);
+        app.set_role(genanything_ai::Role::Builder, b);
     }
     if let Some(e) = extracts {
-        app.set_role(craft_anything_ai::Role::Extractor, e);
+        app.set_role(genanything_ai::Role::Extractor, e);
     }
     ui.add_space(theme::space::SM);
     let detected = app.detected.clone().unwrap_or_default();
@@ -1214,12 +1214,12 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
             if configured {
                 widgets::pill(&mut right_ui, "Added", t.success, t.raised);
                 // Claude Code once more, to give it another account's folder.
-                if craft_anything_ai::folder_var(&d.suggestion).is_some()
+                if genanything_ai::folder_var(&d.suggestion).is_some()
                     && widgets::link(&mut right_ui, "Add another").on_hover_text(tr("Add it again, to choose another account's folder for it.")).clicked()
                 {
                     let taken = |n: &String| app.backends.iter().any(|b| &b.name == n);
                     if let Some(name) = (2..100).map(|i| format!("{} {i}", d.suggestion.name)).find(|n| !taken(n)) {
-                        app.add_backend_with_options(craft_anything_ai::BackendConfig { name, ..d.suggestion.clone() }, options.clone(), None);
+                        app.add_backend_with_options(genanything_ai::BackendConfig { name, ..d.suggestion.clone() }, options.clone(), None);
                     }
                 }
             } else if !d.needs_key && widgets::primary(&mut right_ui, "Add").clicked() {
@@ -1241,7 +1241,7 @@ fn ai(app: &mut CraftApp, ui: &mut Ui) {
                 && d.suggestion.kind == BackendKind::AgentCli
             {
                 ui.add_space(theme::space::XS);
-                let usual = craft_anything_ai::cli_agents::program_for(&d.suggestion.model);
+                let usual = genanything_ai::cli_agents::program_for(&d.suggestion.model);
                 let saved = app.backend_options.get(&d.suggestion.name).and_then(|options| options.command.clone());
                 let command = app.state.remote_commands.entry(d.suggestion.name.clone()).or_insert_with(|| saved.unwrap_or_default());
                 ui.add(
@@ -1346,7 +1346,7 @@ pub(crate) fn key_controls(app: &mut CraftApp, ui: &mut Ui, d: &Detected, card: 
 
 /// The AI the form describes, and the key typed for it. `None` when its service is unknown.
 pub(crate) fn form_config(form: &ServerForm) -> Option<(BackendConfig, Option<String>)> {
-    let services = craft_anything_ai::providers::services();
+    let services = genanything_ai::providers::services();
     let s = services.get(form.service)?;
     let typed = form.name.trim();
     let name = if typed.is_empty() && !s.needs_address { s.name.to_string() } else { typed.to_string() };
@@ -1370,7 +1370,7 @@ fn form_address(address: &str) -> &str {
 }
 
 /// What the form asks the service for its models with, once there is enough to ask.
-fn form_ask(form: &ServerForm, service: &craft_anything_ai::providers::Service) -> Option<Ask> {
+fn form_ask(form: &ServerForm, service: &genanything_ai::providers::Service) -> Option<Ask> {
     let key = form.key.trim().to_string();
     if service.needs_address {
         let address = form_address(&form.address);
@@ -1409,7 +1409,7 @@ pub(crate) fn server_form(app: &mut CraftApp, ui: &mut Ui) {
 
 fn server_form_body(app: &mut CraftApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let services = craft_anything_ai::providers::services();
+    let services = genanything_ai::providers::services();
     ui.add_space(theme::space::SM);
     widgets::caption(ui, "Custom LLM endpoint");
     ui.label(
@@ -1549,7 +1549,7 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
         changed |= number(ui, &mut b.max_rounds, 0..=20, "", "");
     });
     row(ui, "Website pages", "Other pages of a website studied and compared besides the one you gave.", |ui| {
-        changed |= number(ui, &mut b.max_pages, 0..=craft_anything_ai::rebuild::kinds::website::MAX_ROUTES, "", "");
+        changed |= number(ui, &mut b.max_pages, 0..=genanything_ai::rebuild::kinds::website::MAX_ROUTES, "", "");
     });
     row(ui, "Match my pictures", "Apps and games: keep refining until they look this alike to your pictures. Off, the likeness is only reported.", |ui| {
         let mut on = b.picture_good_enough.is_some();
@@ -1578,7 +1578,7 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
         "A builder's command that asks for no time limit stops after 20 minutes, or this limit if it is lower; it may ask for up to this, at most 8 hours (480 minutes). New and existing projects use it unless the project sets its own.",
         |ui| {
             let minutes = format!(" {}", tr("min"));
-            changed |= number(ui, &mut b.command_limit_minutes, craft_anything_engine::settings::COMMAND_LIMIT_MINUTES, "", &minutes);
+            changed |= number(ui, &mut b.command_limit_minutes, genanything_engine::settings::COMMAND_LIMIT_MINUTES, "", &minutes);
         },
     );
     row(
@@ -1588,7 +1588,7 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
         |ui| {
             let mut on = b.spending_limit_usd.is_some();
             if widgets::toggle(ui, &mut on, "Stop at a limit").changed() {
-                b.spending_limit_usd = on.then_some(craft_anything_engine::workspace::BUILD_BUDGET_USD);
+                b.spending_limit_usd = on.then_some(genanything_engine::workspace::BUILD_BUDGET_USD);
                 changed = true;
             }
             match &mut b.spending_limit_usd {
@@ -1610,7 +1610,7 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
     ui.add_space(theme::space::SM);
     if let Some(bytes) = app.pinned_copy_bytes {
         row(ui, "Pinned builds", "Size", |ui| {
-            ui.label(craft_anything_engine::evidence::human_bytes(bytes));
+            ui.label(genanything_engine::evidence::human_bytes(bytes));
         });
     }
     widgets::caption(ui, "Generated art (games)");
@@ -1623,12 +1623,12 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
             changed |= number(ui, &mut a.budget_usd, 0.0..=10_000.0, "$", "");
         },
     );
-    let table = craft_anything_engines::assets::Catalogue::built_in();
+    let table = genanything_engines::assets::Catalogue::built_in();
     one_control(ui, "Picture model", "What pictures and textures are made with.", |ui| {
         let current = table.image_model(a.image_model.as_deref()).or_else(|_| table.image_model(None)).map(|m| m.name.clone()).unwrap_or_default();
         let r = widgets::dropdown("image-model").selected_text(current).show_ui(ui, |ui| {
             for m in table.images() {
-                let cost = m.cost(craft_anything_engines::assets::Shape::Square);
+                let cost = m.cost(genanything_engines::assets::Shape::Square);
                 let label = if cost > 0.0 {
                     format!("{} · {} {}", m.name, crate::usage::asset_cost_words(cost), tr("a picture"))
                 } else {
@@ -1643,7 +1643,7 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
         });
         label_from_row(r.response, ui);
     });
-    if table.image_model(app.settings.assets.image_model.as_deref()).is_ok_and(|m| m.id == craft_anything_engines::assets::comfyui::ID) {
+    if table.image_model(app.settings.assets.image_model.as_deref()).is_ok_and(|m| m.id == genanything_engines::assets::comfyui::ID) {
         changed |= comfy_rows(app, ui);
     }
     if changed {
@@ -1678,7 +1678,7 @@ fn comfy_rows(app: &mut CraftApp, ui: &mut Ui) -> bool {
         });
         let address = &app.settings.assets.comfyui.address;
         model_pick::bind_comfy_address(&mut app.comfy_form, address);
-        let can_test = craft_anything_engines::assets::comfyui::clean_address(address).is_ok();
+        let can_test = genanything_engines::assets::comfyui::clean_address(address).is_ok();
         // The saved checkpoint is what the picker starts on, before any list has come.
         let saved = app.settings.assets.comfyui.checkpoint.clone();
         let choice = &mut app.comfy_form.choice;
@@ -1872,7 +1872,7 @@ fn safety(app: &mut CraftApp, ui: &mut Ui) {
         "The builder's questions",
         "When the builder needs a choice made: show it to you and wait, or let it decide and say what it chose. Each project can choose for itself under its prompt box.",
         |ui| {
-            use craft_anything_engine::workspace::Questions;
+            use genanything_engine::workspace::Questions;
             let sel = usize::from(app.settings.questions() == Questions::Decide);
             if let Some(i) = widgets::segmented(ui, &["Ask me", "Decide yourself"], sel, theme::ControlSize::Medium) {
                 app.settings.questions = Some(if i == 0 { Questions::Ask } else { Questions::Decide });
@@ -1905,7 +1905,7 @@ fn safety(app: &mut CraftApp, ui: &mut Ui) {
 /// What to tell the person at startup when their settings couldn't be loaded: `why` names the
 /// file, and the rest says what that means until it's fixed. `None` when they loaded. English for
 /// now: the wording needs a native speaker's check before it joins the catalogs.
-pub(crate) fn not_loaded_warning(settings: &craft_anything_engine::Settings) -> Option<String> {
+pub(crate) fn not_loaded_warning(settings: &genanything_engine::Settings) -> Option<String> {
     let why = settings.not_loaded.as_deref()?;
     Some(format!("{why}. Until that's fixed, Craft Anything uses its default settings and won't save over it."))
 }
@@ -1913,7 +1913,7 @@ pub(crate) fn not_loaded_warning(settings: &craft_anything_engine::Settings) -> 
 /// What a settings save that failed says: a line in the person's language first, then what the
 /// engine said and what to do about it. The engine's message is English; its remediation is the
 /// part that tells the person how to get their settings saved again, so it is never left out.
-pub(crate) fn settings_not_saved(e: &craft_anything_engine::evidence::ToolError) -> String {
+pub(crate) fn settings_not_saved(e: &genanything_engine::evidence::ToolError) -> String {
     let mut said = format!("{} {}", tr("Couldn't save your settings."), e.message);
     if let Some(fix) = e.remediation.as_deref().filter(|f| !f.trim().is_empty()) {
         said.push(' ');
@@ -1925,7 +1925,7 @@ pub(crate) fn settings_not_saved(e: &craft_anything_engine::evidence::ToolError)
 /// The options a suggestion is added with. An SSH agent uses the command typed for it (else its
 /// usual program); another account of a configured one keeps that backend's saved options, and a
 /// command typed for it wins. Other suggestions have no options of their own.
-fn add_options(config: &craft_anything_ai::BackendConfig, configured: bool, saved: Option<&BackendOptions>, command: Option<&str>) -> BackendOptions {
+fn add_options(config: &genanything_ai::BackendConfig, configured: bool, saved: Option<&BackendOptions>, command: Option<&str>) -> BackendOptions {
     let command = command.map(str::trim).filter(|c| !c.is_empty()).map(str::to_string);
     if configured {
         let mut options = saved.cloned().unwrap_or_default();
@@ -1942,7 +1942,7 @@ fn add_options(config: &craft_anything_ai::BackendConfig, configured: bool, save
 mod tests {
     use super::*;
     use crate::{Done, builders::AgentModelPicker, demo, jobs::Finished};
-    use craft_anything_ai::{BackendConfig, BackendKind};
+    use genanything_ai::{BackendConfig, BackendKind};
 
     /// The command typed for an SSH agent is what gets added and checked; another account keeps the
     /// configured command, and a local agent has none.
@@ -1969,7 +1969,7 @@ mod tests {
     /// A hosted service's models are listed only once its key looks whole, never on part of one.
     #[test]
     fn a_hosted_service_is_never_asked_with_part_of_a_key() {
-        let services = craft_anything_ai::providers::services();
+        let services = genanything_ai::providers::services();
         let hosted = services.iter().find(|s| !s.needs_address).expect("a hosted service");
         let ask = |key: &str| form_ask(&ServerForm { key: key.into(), ..Default::default() }, hosted);
         assert!(ask("").is_none() && ask("sk-or").is_none(), "part of a key");
@@ -1980,7 +1980,7 @@ mod tests {
     /// or tested with: editing the address afterwards never sends it to the new host.
     #[test]
     fn an_own_servers_key_stays_with_its_address() {
-        let services = craft_anything_ai::providers::services();
+        let services = genanything_ai::providers::services();
         let own = services.iter().find(|s| s.needs_address).expect("your own server");
         let form = |address: &str, key_address: &str| ServerForm {
             address: address.into(),
@@ -1997,10 +1997,10 @@ mod tests {
     /// Settings that couldn't be loaded say so where the person is looking, with the file's name.
     #[test]
     fn settings_that_didnt_load_are_said_at_startup() {
-        let loaded = craft_anything_engine::Settings::default();
+        let loaded = genanything_engine::Settings::default();
         assert_eq!(not_loaded_warning(&loaded), None);
         let why = r"C:\Users\me\AppData\Roaming\Craft Anything\config.toml couldn't be read (access denied)";
-        let standing_in = craft_anything_engine::Settings { not_loaded: Some(why.into()), ..Default::default() };
+        let standing_in = genanything_engine::Settings { not_loaded: Some(why.into()), ..Default::default() };
         let said = not_loaded_warning(&standing_in).unwrap();
         assert!(said.contains("config.toml") && said.contains("access denied"), "{said}");
         assert!(said.contains("won't save over it"), "{said}");
@@ -2010,8 +2010,8 @@ mod tests {
     /// review): it mustn't put back the builder from before the save, which Make would then build with.
     #[test]
     fn a_list_read_before_a_role_save_does_not_undo_it() {
-        use craft_anything_ai::Role;
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, true));
+        use genanything_ai::Role;
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, true));
         let agent = BackendConfig {
             name: "Claude Code".into(),
             kind: BackendKind::AgentCli,
@@ -2044,8 +2044,8 @@ mod tests {
     /// first). Dropping that list mustn't drop the save's end too: the next choice still goes out.
     #[test]
     fn a_role_save_whose_list_is_older_than_the_one_shown_still_saves_the_next_choice() {
-        use craft_anything_ai::Role;
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, true));
+        use genanything_ai::Role;
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, true));
         app.set_role(Role::Builder, None);
         let save = app.roles_job.expect("a save runs");
         app.set_role(Role::Extractor, None);
@@ -2074,14 +2074,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
         std::fs::create_dir(&path).unwrap(); // Something in config.toml's place that can't be read.
-        let standing_in = craft_anything_engine::Settings::load_from(&path);
+        let standing_in = genanything_engine::Settings::load_from(&path);
         let e = standing_in.save_to(&path).unwrap_err();
         let fix = e.remediation.clone().unwrap();
         let said = settings_not_saved(&e);
         assert!(said.starts_with(&tr("Couldn't save your settings.")), "{said}");
         assert!(said.contains(&e.message) && said.ends_with(&fix), "{said}");
         // No remediation: the line and the message, with nothing dangling after them.
-        let bare = craft_anything_engine::evidence::ToolError::invalid("disk full");
+        let bare = genanything_engine::evidence::ToolError::invalid("disk full");
         assert_eq!(settings_not_saved(&bare), format!("{} disk full", tr("Couldn't save your settings.")));
         // Korean, the language this was found in, has the line.
         let ko = crate::i18n::LANGUAGES.iter().find(|l| l.code == "ko").unwrap();
@@ -2092,8 +2092,8 @@ mod tests {
     /// only while it is still the choice (another one is tried at the next start).
     #[test]
     fn renderer_choice_set_aside_is_said_only_while_it_is_the_choice() {
-        use craft_anything_engine::settings::RendererChoice;
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, true));
+        use genanything_engine::settings::RendererChoice;
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, true));
         let context = egui::Context::default();
         theme::install_fonts(&context);
         let text = |app: &mut CraftApp| {
@@ -2130,7 +2130,7 @@ mod tests {
     #[test]
     /// A non-Codex local agent gets the same Check action and result presentation.
     fn agent_connection_check_and_its_result_are_visible_in_settings() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.backends = vec![BackendConfig {
             name: "Agent test".into(),
             kind: BackendKind::AgentCli,
@@ -2161,7 +2161,7 @@ mod tests {
     /// a failed check stops showing the account it named before.
     #[test]
     fn each_ai_says_how_it_is_billed_and_a_checked_agent_names_its_account() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         let backend = |name: &str, kind, model: &str, base_url: Option<&str>| BackendConfig {
             name: name.into(),
             kind,
@@ -2214,12 +2214,12 @@ mod tests {
 
     #[test]
     fn settings_distinguishes_chat_from_the_open_projects_builder() {
-        use craft_anything_engine::workspace::{TargetRef, Workspace};
+        use genanything_engine::workspace::{TargetRef, Workspace};
 
         let dir = tempfile::tempdir().unwrap();
         let mut workspace = Workspace::create(dir.path(), "Notes", "Notes app", TargetRef::None).unwrap();
         workspace.manifest.builder = Some("Project builder".into());
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, true));
         app.workspace = Some(workspace);
         app.state.screen = crate::state::Screen::Project;
         app.state.backend = Some("Chat backend".into());
@@ -2262,7 +2262,7 @@ mod tests {
     fn a_saved_backend_key_can_be_replaced_or_forgotten() {
         use std::collections::BTreeMap;
 
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.backends = vec![BackendConfig {
             name: "OpenAI test".into(),
             kind: BackendKind::Openai,
@@ -2332,7 +2332,7 @@ mod tests {
     fn a_stale_backend_key_check_does_not_replace_a_newer_one() {
         use std::collections::BTreeMap;
 
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.backend_keys_request = 2;
         app.backend_keys = Some(BTreeMap::from([("OpenAI".to_string(), true)]));
         app.handle_done(Finished { job: 1, result: Ok(Done::BackendKeys { request: 1, keys: BTreeMap::from([("OpenAI".to_string(), false)]) }) });
@@ -2347,7 +2347,7 @@ mod tests {
     fn a_key_draft_survives_a_failed_save_and_a_newer_edit() {
         use std::collections::BTreeMap;
 
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.backend_keys_request = 1;
         app.backend_key_inputs.insert("OpenAI".into(), "sk-draft".into());
         app.handle_done(Finished {
@@ -2424,7 +2424,7 @@ mod tests {
     /// coding agent, Test on everything else.
     #[test]
     fn a_row_offers_check_or_test_never_both() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         let row = |name: &str, kind| BackendConfig { name: name.into(), kind, model: "m".into(), base_url: None, ssh_host: None, enabled: true };
         let labels = |app: &mut CraftApp| {
             let context = egui::Context::default();
@@ -2451,7 +2451,7 @@ mod tests {
     /// A failed worker frees only its own Check button; unrelated pending/results remain intact.
     #[test]
     fn failed_agent_check_workers_can_be_retried_without_clearing_other_checks() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.agent_connections.insert("Failed agent".into(), None);
         app.agent_connections.insert("Running agent".into(), None);
         app.agent_connections.insert("Finished agent".into(), Some(Ok("already checked".into())));
@@ -2486,7 +2486,7 @@ mod tests {
     /// dropped at once, and a check still running for the old setup doesn't bring it back.
     #[test]
     fn changing_an_agents_program_or_folder_forgets_its_account() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         let seen = || (Billing::Subscription, Some("someone@example.com".to_string()));
         let checked = |name: &str| Done::AgentConnection(name.into(), Ok("signed in".into()), Some(seen()));
         app.agent_sign_ins.insert("Claude Code".into(), seen());
@@ -2513,7 +2513,7 @@ mod tests {
 
     #[test]
     fn identical_model_names_are_shown_once_in_the_shared_picker() {
-        use craft_anything_ai::{AgentModel, BackendEntry, ModelContext};
+        use genanything_ai::{AgentModel, BackendEntry, ModelContext};
         use egui_kittest::{Harness, kittest::Queryable};
         let context = ModelContext {
             backend: BackendEntry {
@@ -2557,7 +2557,7 @@ mod tests {
 
     #[test]
     fn shared_picker_warnings_name_the_configured_agent() {
-        use craft_anything_ai::{BackendEntry, ModelContext};
+        use genanything_ai::{BackendEntry, ModelContext};
         use egui_kittest::{Harness, kittest::Queryable};
         for (agent, name) in [("copilot", "GitHub Copilot"), ("opencode", "OpenCode")] {
             let context = ModelContext {
@@ -2594,7 +2594,7 @@ mod tests {
     /// Busy frames retain matching catalogue results, ignore older requests and defer context invalidation until readable.
     #[test]
     fn a_busy_session_keeps_the_picker_and_its_matching_result() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         app.hub
             .add_backend(
                 BackendConfig { name: "OpenCode".into(), kind: BackendKind::AgentCli, model: "opencode".into(), base_url: None, ssh_host: None, enabled: true },
@@ -2630,7 +2630,7 @@ mod tests {
     /// made while it connected.
     #[test]
     fn a_late_add_does_not_undo_a_choice_made_meanwhile() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, false));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, false));
         let added = |choices| Ok(Done::BackendAdded { name: "Home server".into(), result: Ok(()), choices, address: String::new(), submitted_command: None });
         let started = app.backend_choices;
         app.choose_backend(None);
@@ -2650,7 +2650,7 @@ mod tests {
     /// only the exact draft it sent, and a failed check keeps whatever is there.
     #[test]
     fn a_command_edited_while_its_add_runs_is_kept() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Beginner, false));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Beginner, false));
         let name = "Claude on box";
         let answer = |result, submitted: Option<&str>, choices| crate::jobs::Finished {
             job: 0,
@@ -2665,7 +2665,7 @@ mod tests {
         assert_eq!(app.state.remote_commands.get(name).map(String::as_str), Some("/opt/claude --new"), "an edit made while the check ran stays");
 
         app.state.remote_commands.insert(name.into(), "/opt/claude".into());
-        app.handle_done(answer(Err(craft_anything_engine::evidence::ToolError::invalid("not found")), Some("/opt/claude"), app.backend_choices));
+        app.handle_done(answer(Err(genanything_engine::evidence::ToolError::invalid("not found")), Some("/opt/claude"), app.backend_choices));
         assert_eq!(app.state.remote_commands.get(name).map(String::as_str), Some("/opt/claude"), "a failed check keeps the draft");
 
         app.state.remote_commands.insert(name.into(), "/typed while checking".into());
@@ -2676,7 +2676,7 @@ mod tests {
     /// A chat started while an AI connects is a choice too: the add doesn't switch AI under it.
     #[test]
     fn a_late_add_does_not_stop_a_chat_started_meanwhile() {
-        let mut app = demo::app(demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = demo::app(demo::engine(genanything_engine::Mode::Experienced, true));
         // A closed local port: the chat starts, and its request fails without leaving this computer.
         let config = BackendConfig {
             name: "Box".into(),
@@ -2712,13 +2712,13 @@ mod tests {
 #[cfg(test)]
 mod model_options_tests {
     use super::*;
-    use craft_anything_ai::config::{CliContext, CliReasoningEffort};
-    use craft_anything_ai::model_options::{ModelOption, ModelTuning};
+    use genanything_ai::config::{CliContext, CliReasoningEffort};
+    use genanything_ai::model_options::{ModelOption, ModelTuning};
 
     fn app_with_backend() -> CraftApp {
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Beginner, false));
+        let mut app = crate::demo::app(crate::demo::engine(genanything_engine::Mode::Beginner, false));
         app.engine.session().settings.ai = Default::default();
-        app.backends = vec![craft_anything_ai::BackendConfig {
+        app.backends = vec![genanything_ai::BackendConfig {
             name: "Copilot test".into(),
             kind: BackendKind::AgentCli,
             model: "copilot".into(),
@@ -2772,7 +2772,7 @@ mod model_options_tests {
         app.server_form.name = "Npu".into();
         app.server_form.address = A.into();
         let refused = || {
-            craft_anything_engine::evidence::ToolError::invalid("lists 2 chat models")
+            genanything_engine::evidence::ToolError::invalid("lists 2 chat models")
                 .with_details(serde_json::json!({ "choose_model": ["deepseek-r1:8b", "qwen3:8b"] }))
         };
         // The form's request, as `add_server` records it, and its answer for the address asked.
@@ -2808,7 +2808,7 @@ mod model_options_tests {
         assert!(!app.server_form.choice.models.is_empty());
         app.server_form = crate::ServerForm { name: "Npu".into(), address: A.into(), ..Default::default() };
         ask(&mut app, 11);
-        app.handle_done(answer(11, A, Err(craft_anything_engine::evidence::ToolError::invalid("down"))));
+        app.handle_done(answer(11, A, Err(genanything_engine::evidence::ToolError::invalid("down"))));
         assert!(app.server_form.choice.models.is_empty(), "an unrelated failure leaves no list");
     }
 
@@ -2828,7 +2828,7 @@ mod model_options_tests {
         // A different job finishing leaves it alone; this one's failure clears it.
         app.handle_done(crate::jobs::Finished { job: job.wrapping_add(1000), result: Err("other".into()) });
         assert!(app.server_form.connecting.is_some());
-        let refused = craft_anything_engine::evidence::ToolError::invalid("refused");
+        let refused = genanything_engine::evidence::ToolError::invalid("refused");
         app.handle_done(crate::jobs::Finished {
             job,
             result: Ok(crate::Done::BackendAdded {
@@ -2863,7 +2863,7 @@ mod model_options_tests {
             job,
             result: Ok(crate::Done::BackendAdded {
                 name: "Home box".into(),
-                result: Err(craft_anything_engine::evidence::ToolError::cancelled()),
+                result: Err(genanything_engine::evidence::ToolError::cancelled()),
                 choices: app.backend_choices,
                 address: "http://127.0.0.1:0/v1".into(),
                 submitted_command: None,
@@ -2946,11 +2946,11 @@ mod model_options_tests {
         let mut app = app_with_backend();
         app.hub
             .add_backend_with(
-                craft_anything_ai::BackendEntry {
+                genanything_ai::BackendEntry {
                     config: app.backends[0].clone(),
-                    options: craft_anything_ai::BackendOptions {
+                    options: genanything_ai::BackendOptions {
                         cli_model: Some("old-model".into()),
-                        command: Some("craft-anything-no-such-test-agent".into()),
+                        command: Some("genanything-no-such-test-agent".into()),
                         ..Default::default()
                     },
                 },
@@ -2971,7 +2971,7 @@ mod model_options_tests {
         );
         let mut options = app.backend_options["Copilot test"].clone();
         options.cli_model = Some("new-model".into());
-        app.hub.add_backend_with(craft_anything_ai::BackendEntry { config: app.backends[0].clone(), options }, None).unwrap();
+        app.hub.add_backend_with(genanything_ai::BackendEntry { config: app.backends[0].clone(), options }, None).unwrap();
         let result = crate::backends(&app.hub);
         app.handle_done(crate::jobs::Finished { job: 0, result: Ok(result) });
         assert_eq!(app.backend_options["Copilot test"].cli_model.as_deref(), Some("new-model"));
@@ -2987,7 +2987,7 @@ mod model_options_tests {
     /// using the environment's, while local servers and harnesses do not show a key field.
     #[test]
     fn env_detected_providers_allow_pasting_a_custom_key_in_settings() {
-        use craft_anything_ai::{AiHub, BackendConfig, BackendKind, Detected, KeyStore};
+        use genanything_ai::{AiHub, BackendConfig, BackendKind, Detected, KeyStore};
         use egui_kittest::{
             Harness,
             kittest::{NodeT, Queryable},
@@ -2995,7 +2995,7 @@ mod model_options_tests {
 
         let tmp = tempfile::tempdir().unwrap();
         let keys_path = tmp.path().join("keys.toml");
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = crate::demo::app(crate::demo::engine(genanything_engine::Mode::Experienced, true));
         app.hub = std::sync::Arc::new(AiHub::with_stores(app.engine.clone(), tmp.path().join("settings.toml"), KeyStore::file_only(keys_path.clone())));
         app.backends.clear();
         app.detected = Some(vec![
@@ -3173,7 +3173,7 @@ mod model_options_tests {
     /// an env-detected provider and labels its key field in the accessibility tree.
     #[test]
     fn first_run_allows_pasting_a_custom_key_for_env_detected_provider() {
-        use craft_anything_ai::{AiHub, BackendConfig, BackendKind, Detected, KeyStore};
+        use genanything_ai::{AiHub, BackendConfig, BackendKind, Detected, KeyStore};
         use egui_kittest::{
             Harness,
             kittest::{NodeT, Queryable},
@@ -3181,7 +3181,7 @@ mod model_options_tests {
 
         let tmp = tempfile::tempdir().unwrap();
         let keys_path = tmp.path().join("keys.toml");
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Beginner, true));
+        let mut app = crate::demo::app(crate::demo::engine(genanything_engine::Mode::Beginner, true));
         app.hub = std::sync::Arc::new(AiHub::with_stores(app.engine.clone(), tmp.path().join("settings.toml"), KeyStore::file_only(keys_path.clone())));
         app.backends.clear();
         app.state.first_run = crate::state::FirstRunStep::Brain;

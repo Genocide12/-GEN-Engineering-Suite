@@ -17,7 +17,7 @@ use craft_geom::corners::{Corner, cut_corners};
 use craft_geom::shapes::CornerKind;
 use craft_geom::{Affine, BezPath, PathData, Point, Vec2};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, Selection};
+use genvector_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, Selection};
 
 use crate::{Action, Overlay, PointerEvent, ToolContext};
 

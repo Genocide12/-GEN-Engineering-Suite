@@ -1,4 +1,4 @@
-//! Not upstream (tangency-labs/solidcraft#29376): an edge E of one operand that lies along a
+//! Not upstream (tangency-labs/gensolid#29376): an edge E of one operand that lies along a
 //! face G of the other within the error of E's own construction takes every curve G cuts
 //! beside it: E's tolerance is raised to the certified distance of those curves from E, and
 //! their intervals are classified as on E before any edge or vertex definition is made of

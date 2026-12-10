@@ -208,7 +208,7 @@ fn a_local_check_passes_where_the_body_does() {
 
 /// A box's faces are planes whose u and v directions are square everywhere: none has a flat
 /// corner. A face past the record's is an argument error. (A surface with flat corners is
-/// SolidCraft's boundary surface over a loop of tangent arcs, tested where it is built.)
+/// GenSolid's boundary surface over a loop of tangent arcs, tested where it is built.)
 /// The shared check's gap measure: a box's record from the kernel holds its curves on its
 /// vertices and its pcurves on its curves to rounding, and a vertex moved off its corner by 1e-4
 /// is measured at that distance, past the tolerance the agreement check refuses it at.
@@ -258,7 +258,7 @@ fn a_box_has_no_flat_corners() {
 }
 
 /// A box's faces are rectangles: no loop crosses itself, and an index past the record's faces is
-/// an argument error. (A bow-tie loop is SolidCraft's Delete Face heal that grows a wall past a
+/// an argument error. (A bow-tie loop is GenSolid's Delete Face heal that grows a wall past a
 /// round, tested where the heal is built, T-3331.)
 #[test]
 fn a_box_has_no_crossing_loop() {

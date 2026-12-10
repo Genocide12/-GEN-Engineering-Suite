@@ -1906,7 +1906,7 @@ impl Surface {
             remove_uv_trim_curves_of: core::mem::take(&mut st.trims),
         };
 
-        // Not upstream (tangency-labs/solidcraft#23831): under `cover_spline_by_analytic`,
+        // Not upstream (tangency-labs/gensolid#23831): under `cover_spline_by_analytic`,
         // where only one of the two is analytic, only it covers (an extension of the other
         // is no surface of the part)
         let only = if k.caches.cover_spline_by_analytic.get() {

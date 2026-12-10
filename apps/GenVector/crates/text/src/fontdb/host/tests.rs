@@ -9,7 +9,7 @@ fn db() -> FontDb {
 
 /// Type set in `family` and `style` takes its face, as layout does ([`FontDb::style_face`]).
 fn draw(db: &FontDb, family: &str, style: &str) -> Option<Arc<FontFace>> {
-    db.style_face(&vectorcraft_doc::CharStyle { font_family: family.into(), font_style: style.into(), ..Default::default() })
+    db.style_face(&genvector_doc::CharStyle { font_family: family.into(), font_style: style.into(), ..Default::default() })
 }
 
 /// Every face type has asked for, taken.
@@ -370,7 +370,7 @@ fn a_composite_font_of_a_host_family_s_name_asks_for_nothing() {
     let db = db();
     let (shadow, ..) = two_styles("Comp Fam 0001");
     db.set_host_indexes(vec![("page".into(), shadow)]).unwrap();
-    assert!(db.set_composite_font(&vectorcraft_doc::CompositeFont::new("Comp Fam 0001", "Source Sans 3", "Regular")));
+    assert!(db.set_composite_font(&genvector_doc::CompositeFont::new("Comp Fam 0001", "Source Sans 3", "Regular")));
     draw(&db, "Comp Fam 0001", "Regular");
     assert!(take(&db).is_empty());
 }

@@ -5,9 +5,9 @@
 //! a dark page.
 
 use egui::{Event, Key, Modifiers};
-use figcraft_color::Color;
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::Session;
+use genfig_color::Color;
+use genfig_doc::{NodeId, NodeKind};
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

@@ -1,8 +1,8 @@
 //! Auto-rebake: a texture set's auto-rebake map is baked again in the background once what it is baked from has stopped changing
 
-use texturecraft_engine::core::{BakeSource, BakedMap};
+use gentexture_engine::core::{BakeSource, BakedMap};
 
-use crate::{BakeJob, TextureCraftApp, bake_report, state};
+use crate::{BakeJob, GenTextureApp, bake_report, state};
 
 /// How long what an out-of-date auto-rebake map is baked from must stay the same before the rebake starts
 const SETTLE_SECONDS: f64 = 0.5;
@@ -22,7 +22,7 @@ pub struct AutoRebake {
 }
 
 /// Start, or restart, the rebake of an out-of-date auto-rebake map; only in Bake mode, where its settings are changed
-pub(crate) fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut GenTextureApp, ctx: &egui::Context) {
     if app.auto_rebake.project != app.session.project_id {
         app.auto_rebake = AutoRebake { project: app.session.project_id, ..AutoRebake::default() };
     }
@@ -81,7 +81,7 @@ fn pointer_held(ctx: &egui::Context, windows: &[egui::ViewportId]) -> bool {
 }
 
 /// Rebake only the map of `rebake`'s texture set in the background, shown in the Baking Log like any bake
-fn start(app: &mut TextureCraftApp, rebake: Due) {
+fn start(app: &mut GenTextureApp, rebake: Due) {
     let (set, map, ..) = rebake;
 
     // Restore the previous view before the rebake takes it over

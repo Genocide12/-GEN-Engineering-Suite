@@ -1,5 +1,5 @@
-use texturecraft_formats::export::sanitize_library_stem;
-use texturecraft_paint::presets::find_preset;
+use gentexture_formats::export::sanitize_library_stem;
+use gentexture_paint::presets::find_preset;
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::BRUSH_EXT;
@@ -102,7 +102,7 @@ impl UserBrushes {
             std::fs::rename(old_path, &path).map_err(|error| format!("cannot rename {}: {error}", old_path.display()))?;
         }
 
-        if let Err(error) = texturecraft_formats::write_atomic(&path, &bytes) {
+        if let Err(error) = gentexture_formats::write_atomic(&path, &bytes) {
             if let Some(old_path) = old_file.filter(|_| case_only)
                 && let Err(restore) = std::fs::rename(&path, old_path)
             {

@@ -85,7 +85,7 @@ fn drawing_pointers_draw_in_black_and_white() {
     let looks = [(Scheme::Modern, Brightness::Dark), (Scheme::Classic, Brightness::MediumDark), (Scheme::Classic, Brightness::Light)];
     for (scheme, brightness) in looks {
         let ctx = crate::testing::ui_context();
-        let prefs = vectorcraft_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
+        let prefs = genvector_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
         set_input(&ctx, FrameInput::new(crate::app::root_env(&prefs, 1.0, None)));
         ctx.run_ui(Default::default(), |ui| {
             let env = Env::of(ui);
@@ -122,7 +122,7 @@ fn text_pointers_draw_a_black_beam() {
     let looks = [(Scheme::Modern, Brightness::Dark), (Scheme::Classic, Brightness::MediumDark), (Scheme::Classic, Brightness::Light)];
     for (scheme, brightness) in looks {
         let ctx = crate::testing::ui_context();
-        let prefs = vectorcraft_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
+        let prefs = genvector_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
         set_input(&ctx, FrameInput::new(crate::app::root_env(&prefs, 1.0, None)));
         ctx.run_ui(Default::default(), |ui| {
             let env = Env::of(ui);
@@ -224,7 +224,7 @@ fn width_cursors_map_to_their_marks_and_draw_distinct_badges() {
     register_app_icons(&crate::icons::APP_ICONS);
     register_app_icons(&CURSOR_ICONS);
     let ctx = crate::testing::ui_context();
-    let prefs = vectorcraft_engine::Prefs::default();
+    let prefs = genvector_engine::Prefs::default();
     set_input(&ctx, FrameInput::new(crate::app::root_env(&prefs, 1.0, None)));
     ctx.run_ui(Default::default(), |ui| {
         let env = Env::of(ui);
@@ -364,7 +364,7 @@ impl egui::Plugin for HandsAnImage {
 /// The app's first frame on its window hands the window the cut-down image.
 #[test]
 fn the_app_trims_its_windows_cursor_images() {
-    let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default()));
     let ctx = app.ui_ctx.clone().unwrap_or_else(|| panic!("the app has a window"));
     ctx.add_plugin(HandsAnImage);
     let output = crate::testing::app_frame(&mut app, &ctx, egui::RawInput::default());

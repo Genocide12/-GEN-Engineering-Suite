@@ -3,13 +3,13 @@
 //!
 //! Goldens live in `tests/golden/*.png` and are compared with a tolerance (antialiasing and blur
 //! rounding may differ by a few levels between SIMD levels). Regenerate them after an intended
-//! change with `DESIGNCRAFT_BLESS=1 cargo test -p designcraft-render --test it effects::`.
+//! change with `GENDESIGN_BLESS=1 cargo test -p gendesign-render --test it effects::`.
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, Fill, Item, ItemId, ParaFormat, Shape, SpreadRef};
-use designcraft_geom::{Affine, Rect, Vec2, shapes};
-use designcraft_render::{Placed, RenderOptions, Rendered, Renderer};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Document, Fill, Item, ItemId, ParaFormat, Shape, SpreadRef};
+use gendesign_geom::{Affine, Rect, Vec2, shapes};
+use gendesign_render::{Placed, RenderOptions, Rendered, Renderer};
 
 const SIZE: u32 = 160;
 
@@ -46,7 +46,7 @@ const WHITE: u32 = 765;
 /// Tolerant comparison with `tests/golden/{name}.png` (written when missing or when blessing).
 fn golden(name: &str, img: &Rendered) {
     let path = format!("{}/tests/golden/{name}.png", env!("CARGO_MANIFEST_DIR"));
-    let bless = std::env::var_os("DESIGNCRAFT_BLESS").is_some();
+    let bless = std::env::var_os("GENDESIGN_BLESS").is_some();
     let Ok(bytes) = std::fs::read(&path).map_err(|_| ()).and_then(|b| if bless { Err(()) } else { Ok(b) }) else {
         std::fs::create_dir_all(format!("{}/tests/golden", env!("CARGO_MANIFEST_DIR"))).unwrap();
         std::fs::write(&path, img.to_png()).unwrap();
@@ -68,7 +68,7 @@ fn golden(name: &str, img: &Rendered) {
     let n = (img.width * img.height) as usize;
     let mean = sum as f64 / n as f64;
     if bad * 200 > n || mean > 1.0 {
-        let out = std::env::temp_dir().join(format!("designcraft-golden-{name}.png"));
+        let out = std::env::temp_dir().join(format!("gendesign-golden-{name}.png"));
         let _ = std::fs::write(&out, img.to_png());
         panic!("{name}: {bad} pixels differ by > 8 (worst {worst}, mean {mean:.2}); got {}", out.display());
     }
@@ -142,7 +142,7 @@ fn outer_glow_surrounds_the_object() {
     g.color = "C=0 M=100 Y=0 K=0".into();
     g.opacity = 1.0;
     // Normal, so the glow shows on the white page (screened, magenta on white is white).
-    g.mode = designcraft_color::BlendMode::Normal;
+    g.mode = gendesign_color::BlendMode::Normal;
     let img = render(&d);
     golden("outer-glow", &img);
     for (x, y) in [(46, 80), (114, 80), (80, 46), (80, 114)] {
@@ -168,8 +168,8 @@ fn outer_glow_blends_with_its_mode() {
         g.mode = mode;
         render(&d)
     };
-    let screen = glow(designcraft_color::BlendMode::Screen);
-    let normal = glow(designcraft_color::BlendMode::Normal);
+    let screen = glow(gendesign_color::BlendMode::Screen);
+    let normal = glow(gendesign_color::BlendMode::Normal);
     let backdrop = screen.pixel(10, 10);
     let (s, n) = (screen.pixel(46, 80), normal.pixel(46, 80));
     // Screen only lightens: every channel at least the backdrop's, and the navy shows through
@@ -189,7 +189,7 @@ fn screened_outer_glow_shows_on_blank_paper() {
     g.size = 12.0;
     g.color = "C=0 M=0 Y=100 K=0".into();
     g.opacity = 1.0;
-    g.mode = designcraft_color::BlendMode::Screen;
+    g.mode = gendesign_color::BlendMode::Screen;
     let img = render(&d);
     let p = img.pixel(46, 80);
     assert!(p[2] < 200 && p[0] > p[2] + 40, "yellow glow beside the item: {p:?}");
@@ -264,7 +264,7 @@ fn a_wide_feather_keeps_the_object_sharp_at_high_zoom() {
         fill: Fill::swatch("[Black]"),
         ..Item::new(ItemId(d.alloc()), d.default_layer(), Shape::Rectangle, shapes::rectangle(Rect::new(78.0, 78.0, 82.0, 82.0)))
     };
-    d.item_mut(id).unwrap().content = designcraft_doc::Content::Group { items: vec![std::sync::Arc::new(kid)] };
+    d.item_mut(id).unwrap().content = gendesign_doc::Content::Group { items: vec![std::sync::Arc::new(kid)] };
     let plain = render_zoomed(&d);
     // 3σ of a 1,000 pt feather is 6,000 px here, so its mask is drawn at about 1/6 resolution.
     d.item_mut(id).unwrap().effects.feather = 1000.0;
@@ -338,7 +338,7 @@ fn pasted_into(d: &mut Document) -> ItemId {
         fill: Fill::swatch("[Black]"),
         ..Item::new(ItemId(d.alloc()), d.default_layer(), Shape::Rectangle, shapes::rectangle(Rect::new(0.0, 0.0, 160.0, 160.0)))
     };
-    d.item_mut(id).unwrap().content = designcraft_doc::Content::Group { items: vec![std::sync::Arc::new(kid)] };
+    d.item_mut(id).unwrap().content = gendesign_doc::Content::Group { items: vec![std::sync::Arc::new(kid)] };
     assert!(d.item(id).unwrap().has_nested_items());
     id
 }
@@ -391,11 +391,11 @@ fn inner_glow_mode_and_technique() {
     // Screen (the default) can't darken white paper; Multiply can.
     let screen = render(&d);
     assert!(lum(screen.pixel(32, 80)) > 740, "{:?}", screen.pixel(32, 80));
-    d.item_mut(id).unwrap().effects.inner_glow.mode = designcraft_color::BlendMode::Multiply;
+    d.item_mut(id).unwrap().effects.inner_glow.mode = gendesign_color::BlendMode::Multiply;
     let soft = render(&d);
     assert!(lum(soft.pixel(32, 80)) + 150 < lum(screen.pixel(32, 80)), "a dark edge: {:?}", soft.pixel(32, 80));
     // Precise keeps the glow nearer the edge than Softer.
-    d.item_mut(id).unwrap().effects.inner_glow.technique = designcraft_doc::GlowTechnique::Precise;
+    d.item_mut(id).unwrap().effects.inner_glow.technique = gendesign_doc::GlowTechnique::Precise;
     let precise = render(&d);
     assert!(lum(precise.pixel(42, 80)) > lum(soft.pixel(42, 80)) + 30, "{:?} vs {:?}", precise.pixel(42, 80), soft.pixel(42, 80));
 }
@@ -413,9 +413,9 @@ fn feather_choke_and_corners() {
     assert!(lum(choked.pixel(38, 80)) + 60 < lum(diffused.pixel(38, 80)), "{:?} vs {:?}", choked.pixel(38, 80), diffused.pixel(38, 80));
     assert!(lum(choked.pixel(30, 80)) > 500, "still transparent at the path");
     // Sharp corners keep more of the corner than Rounded ones (past the fade, near the corner).
-    d.item_mut(id).unwrap().effects.feather_options = designcraft_doc::FeatherOptions { choke: 0.0, corners: designcraft_doc::FeatherCorners::Sharp };
+    d.item_mut(id).unwrap().effects.feather_options = gendesign_doc::FeatherOptions { choke: 0.0, corners: gendesign_doc::FeatherCorners::Sharp };
     let sharp = render(&d);
-    d.item_mut(id).unwrap().effects.feather_options.corners = designcraft_doc::FeatherCorners::Rounded;
+    d.item_mut(id).unwrap().effects.feather_options.corners = gendesign_doc::FeatherCorners::Rounded;
     let rounded = render(&d);
     assert!(lum(sharp.pixel(41, 41)) + 20 < lum(rounded.pixel(41, 41)), "{:?} vs {:?}", sharp.pixel(41, 41), rounded.pixel(41, 41));
 }
@@ -428,22 +428,22 @@ fn transparent_image_frame(d: &mut Document) -> ItemId {
         (0..16 * 16).flat_map(|i| if (6..10).contains(&(i % 16)) && (6..10).contains(&(i / 16)) { [0, 0, 0, 255] } else { [0, 0, 0, 0] }).collect();
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(std::io::Cursor::new(&mut png)).write_image(&px, 16, 16, image::ExtendedColorType::Rgba8).unwrap();
-    let aid = designcraft_doc::AssetId(d.alloc());
+    let aid = gendesign_doc::AssetId(d.alloc());
     d.assets.insert(
         aid,
-        std::sync::Arc::new(designcraft_doc::Asset {
+        std::sync::Arc::new(gendesign_doc::Asset {
             page: 0,
             id: aid,
             name: "a".into(),
             mime: "image/png".into(),
             link: None,
-            data: designcraft_doc::AssetData::embedded(png),
+            data: gendesign_doc::AssetData::embedded(png),
             pixels: Some((16, 16)),
             ..Default::default()
         }),
     );
     let id = rect_item(d, Rect::new(0.0, 0.0, 160.0, 160.0), "[None]");
-    d.item_mut(id).unwrap().content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+    d.item_mut(id).unwrap().content = gendesign_doc::Content::Graphic(gendesign_doc::Graphic {
         layer_options: None,
         asset: aid,
         size: (160.0, 160.0),
@@ -494,7 +494,7 @@ fn a_groups_drop_shadow_is_cast_by_its_objects() {
     let items = vec![kid(&mut d, Rect::new(20.0, 20.0, 60.0, 60.0)), kid(&mut d, Rect::new(90.0, 20.0, 130.0, 60.0))];
     let gid = ItemId(d.alloc());
     let mut g = Item::new(gid, lid, Shape::Group, shapes::rectangle(Rect::new(20.0, 20.0, 130.0, 60.0)));
-    g.content = designcraft_doc::Content::Group { items };
+    g.content = gendesign_doc::Content::Group { items };
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
     let plain = render(&d);
     let ds = &mut d.item_mut(gid).unwrap().effects.drop_shadow;
@@ -515,7 +515,7 @@ fn a_groups_drop_shadow_is_cast_by_its_objects() {
     }
     let e = &mut d.item_mut(gid).unwrap().effects;
     e.drop_shadow.on = false;
-    e.outer_glow = designcraft_doc::OuterGlow { on: true, color: "[Black]".into(), opacity: 1.0, size: 10.0, spread: 100.0, ..Default::default() };
+    e.outer_glow = gendesign_doc::OuterGlow { on: true, color: "[Black]".into(), opacity: 1.0, size: 10.0, spread: 100.0, ..Default::default() };
     let img = render(&d);
     assert!(lum(img.pixel(65, 40)) < 120, "the glow surrounds the objects: {:?}", img.pixel(65, 40));
     assert_eq!(lum(img.pixel(75, 40)), WHITE, "and stops {} pt from them", 10);
@@ -538,7 +538,7 @@ fn a_knockout_groups_shadow_follows_what_it_paints() {
     let items = vec![kid(&mut d, 1.0), kid(&mut d, 0.0)];
     let gid = ItemId(d.alloc());
     let mut g = Item::new(gid, lid, Shape::Group, shapes::rectangle(r));
-    g.content = designcraft_doc::Content::Group { items };
+    g.content = gendesign_doc::Content::Group { items };
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
     let ds = &mut d.item_mut(gid).unwrap().effects.drop_shadow;
     ds.on = true;
@@ -579,7 +579,7 @@ fn a_knockout_groups_objects_leave_its_shadow_alone() {
     let items = vec![kid(&mut d, Rect::new(20.0, 20.0, 60.0, 60.0), 1.0), kid(&mut d, Rect::new(40.0, 70.0, 80.0, 110.0), 0.0)];
     let gid = ItemId(d.alloc());
     let mut g = Item::new(gid, lid, Shape::Group, shapes::rectangle(Rect::new(20.0, 20.0, 80.0, 110.0)));
-    g.content = designcraft_doc::Content::Group { items };
+    g.content = gendesign_doc::Content::Group { items };
     g.knockout = true;
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
     for (size, spread) in [(0.0, 0.0), (4.0, 100.0)] {
@@ -612,7 +612,7 @@ fn spread_keeps_the_shadow_of_glyphs_overhanging_their_frame() {
         let (fid, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(20.0, 20.0, 140.0, 40.0), lid, "gyp", ParaFormat::default()).unwrap();
         let it = d.item_mut(fid).unwrap();
         let tf = it.text_frame_mut().unwrap();
-        tf.options.first_baseline = designcraft_doc::FirstBaseline::Fixed;
+        tf.options.first_baseline = gendesign_doc::FirstBaseline::Fixed;
         tf.options.first_baseline_min = 20.0;
         if shadow {
             let ds = &mut it.effects.drop_shadow;
@@ -655,7 +655,7 @@ fn group_of(d: &mut Document, rects: &[Rect]) -> ItemId {
     let gid = ItemId(d.alloc());
     let bounds = rects.iter().fold(rects[0], |a, r| a.union(*r));
     let mut g = Item::new(gid, lid, Shape::Group, shapes::rectangle(bounds));
-    g.content = designcraft_doc::Content::Group { items };
+    g.content = gendesign_doc::Content::Group { items };
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
     gid
 }
@@ -690,7 +690,7 @@ fn an_isolated_groups_glow_blends_with_the_page() {
     rect_item(&mut d, Rect::new(0.0, 0.0, 160.0, 160.0), "C=100 M=0 Y=0 K=0");
     let gid = group_of(&mut d, &[Rect::new(60.0, 60.0, 100.0, 100.0)]);
     d.item_mut(gid).unwrap().effects.outer_glow =
-        designcraft_doc::OuterGlow { on: true, color: "C=0 M=0 Y=100 K=0".into(), opacity: 1.0, size: 20.0, spread: 100.0, ..Default::default() };
+        gendesign_doc::OuterGlow { on: true, color: "C=0 M=0 Y=100 K=0".into(), opacity: 1.0, size: 20.0, spread: 100.0, ..Default::default() };
     let open = render(&d).pixel(50, 80);
     let behind = render(&{
         let mut e = d.clone();
@@ -716,9 +716,9 @@ fn a_group_member_faded_out_casts_no_shadow() {
     let mut d = doc();
     let gid = group_of(&mut d, &[Rect::new(20.0, 20.0, 60.0, 60.0), Rect::new(90.0, 20.0, 130.0, 60.0)]);
     let g = d.item_mut(gid).unwrap();
-    let designcraft_doc::Content::Group { items } = &mut g.content else { unreachable!() };
+    let gendesign_doc::Content::Group { items } = &mut g.content else { unreachable!() };
     let faded = std::sync::Arc::make_mut(&mut items[1]);
-    faded.effects.gradient_feather = designcraft_doc::GradientFeather { on: true, start: 0.0, end: 0.0, ..Default::default() };
+    faded.effects.gradient_feather = gendesign_doc::GradientFeather { on: true, start: 0.0, end: 0.0, ..Default::default() };
     let ds = &mut g.effects.drop_shadow;
     ds.on = true;
     ds.color = "[Black]".into();
@@ -748,7 +748,7 @@ fn a_knockout_group_object_the_render_skips_clears_nothing() {
     ds.distance = 40.0;
     ds.size = 0.0;
     ds.opacity = 1.0;
-    let designcraft_doc::Content::Group { items } = &g.content else { unreachable!() };
+    let gendesign_doc::Content::Group { items } = &g.content else { unreachable!() };
     let skipped = items[1].id;
     let mut r = Renderer::new();
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), hidden: vec![skipped], ..Default::default() };

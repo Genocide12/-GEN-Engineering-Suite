@@ -6,8 +6,8 @@
 
 use skrifa::instance::{LocationRef, Size};
 use skrifa::{FontRef, MetadataProvider};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::NodeKind;
+use genvector_color::{Color, Paint};
+use genvector_doc::NodeKind;
 
 use super::tests::{all, bounds, fill, read};
 

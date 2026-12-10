@@ -2,7 +2,7 @@
 //! profiles (through the Selection tool and the commands that use visual bounds).
 
 use serde_json::json;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_tools::{PointerEvent, PointerKind};
 
 use crate::*;
 

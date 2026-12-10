@@ -20,7 +20,7 @@ mod fonts;
 
 /// [`print_settings_and_profile`] without the ICC bytes, kept for tests.
 #[cfg(test)]
-pub(crate) fn print_settings_with(cms: &designcraft_color::cms::Cms, intent: bool) -> crate::Result<(krilla::SerializeSettings, Option<String>)> {
+pub(crate) fn print_settings_with(cms: &gendesign_color::cms::Cms, intent: bool) -> crate::Result<(krilla::SerializeSettings, Option<String>)> {
     let (settings, _, warning) = print_settings_and_profile_with(cms, intent)?;
     Ok((settings, warning))
 }
@@ -31,12 +31,12 @@ pub(crate) fn print_settings_with(cms: &designcraft_color::cms::Cms, intent: boo
 /// the working space is also the `GTS_PDFX` output intent, with `/Trapped /False`. The third
 /// value is a warning when the working space's profile was replaced.
 pub(crate) fn print_settings_and_profile(intent: bool) -> crate::Result<(krilla::SerializeSettings, Vec<u8>, Option<String>)> {
-    print_settings_and_profile_with(&designcraft_color::cms::active(), intent)
+    print_settings_and_profile_with(&gendesign_color::cms::active(), intent)
 }
 
 /// [`print_settings_and_profile`] for the working spaces of `cms`.
 pub(crate) fn print_settings_and_profile_with(
-    cms: &designcraft_color::cms::Cms,
+    cms: &gendesign_color::cms::Cms,
     intent: bool,
 ) -> crate::Result<(krilla::SerializeSettings, Vec<u8>, Option<String>)> {
     let write = |color: PrintColor<'_>| if intent { print::settings(color) } else { print::cmyk_blending(color.profile) };
@@ -69,7 +69,7 @@ pub(crate) fn print_settings_and_profile_with(
 /// The CMYK profile [`print_settings_with`] writes as the output intent for `cms`: the working
 /// space's, else Coated FOGRA39 (also when `replaced`: its warning said the working space's
 /// profile couldn't be written).
-pub(crate) fn output_profile(cms: &designcraft_color::cms::Cms, replaced: bool) -> std::borrow::Cow<'static, [u8]> {
+pub(crate) fn output_profile(cms: &gendesign_color::cms::Cms, replaced: bool) -> std::borrow::Cow<'static, [u8]> {
     match cms.output_intent() {
         Ok(space) if !replaced => space.icc,
         _ => std::borrow::Cow::Borrowed(craft_cms::builtin::COATED_FOGRA39_ICC),

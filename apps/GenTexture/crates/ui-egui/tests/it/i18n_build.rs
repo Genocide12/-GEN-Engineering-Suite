@@ -17,7 +17,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!("texturecraft-i18n-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let path = std::env::temp_dir().join(format!("gentexture-i18n-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir_all(path.join("locales/es")).unwrap();
         Self(path)
     }
@@ -54,12 +54,12 @@ fn shared_only_locale_is_not_offered_and_required_needs_app_catalog() {
 #[test]
 fn app_catalog_is_embedded_with_optional_shared_catalog() {
     let fixture = Fixture::new();
-    let app = fixture.0.join("locales/es/texturecraft.tsv");
+    let app = fixture.0.join("locales/es/gentexture.tsv");
     std::fs::write(&app, "\tLayers\tCapas\n").unwrap();
 
     let source = generate(Some(&fixture.0), true).unwrap();
 
-    assert!(source.contains("texturecraft.tsv"));
+    assert!(source.contains("gentexture.tsv"));
     assert!(source.contains("(\"es\", \"\","));
 
     let common = fixture.0.join("locales/es/common.tsv");
@@ -71,7 +71,7 @@ fn app_catalog_is_embedded_with_optional_shared_catalog() {
 #[test]
 fn unreadable_catalog_fails_before_generating_rust_source() {
     let fixture = Fixture::new();
-    std::fs::write(fixture.0.join("locales/es/texturecraft.tsv"), [0xff, 0xfe]).unwrap();
+    std::fs::write(fixture.0.join("locales/es/gentexture.tsv"), [0xff, 0xfe]).unwrap();
 
     assert!(generate(Some(&fixture.0), true).is_err());
 }
@@ -80,7 +80,7 @@ fn unreadable_catalog_fails_before_generating_rust_source() {
 fn generated_catalogs_are_readable_through_the_runtime_accessor() {
     let fixture = Fixture::new();
     let app = "\tLayers\tCapas\n";
-    std::fs::write(fixture.0.join("locales/es/texturecraft.tsv"), app).unwrap();
+    std::fs::write(fixture.0.join("locales/es/gentexture.tsv"), app).unwrap();
 
     let populated = generate(Some(&fixture.0), true).unwrap();
     let empty = generate(None, false).unwrap();
@@ -108,7 +108,7 @@ fn main() {{
 
 #[test]
 fn malformed_utf8_catalogs_and_invalid_rows_fail_during_generation() {
-    for file in ["texturecraft.tsv", "common.tsv"] {
+    for file in ["gentexture.tsv", "common.tsv"] {
         for invalid in [
             "not a TSV row\n",
             "\tLayers\t\n",
@@ -119,7 +119,7 @@ fn malformed_utf8_catalogs_and_invalid_rows_fail_during_generation() {
             "@unknown\tSave\tGuardar\n",
         ] {
             let fixture = Fixture::new();
-            std::fs::write(fixture.0.join("locales/es/texturecraft.tsv"), "\tLayers\tCapas\n").unwrap();
+            std::fs::write(fixture.0.join("locales/es/gentexture.tsv"), "\tLayers\tCapas\n").unwrap();
             std::fs::write(fixture.0.join("locales/es").join(file), invalid).unwrap();
 
             for required in [false, true] {
@@ -132,10 +132,10 @@ fn malformed_utf8_catalogs_and_invalid_rows_fail_during_generation() {
 #[test]
 fn the_catalog_characters_are_the_ones_the_web_font_keeps() {
     let fixture = Fixture::new();
-    std::fs::write(fixture.0.join("locales/es/texturecraft.tsv"), "\tLayers\tCapas\n").unwrap();
+    std::fs::write(fixture.0.join("locales/es/gentexture.tsv"), "\tLayers\tCapas\n").unwrap();
     std::fs::write(fixture.0.join("locales/es/common.tsv"), "\tSave\tGuardar\n").unwrap();
     std::fs::create_dir_all(fixture.0.join("locales/ja")).unwrap();
-    std::fs::write(fixture.0.join("locales/ja/texturecraft.tsv"), "\tLayers\t\u{30ec}\u{30a4}\u{30e4}\u{30fc}\n").unwrap();
+    std::fs::write(fixture.0.join("locales/ja/gentexture.tsv"), "\tLayers\t\u{30ec}\u{30a4}\u{30e4}\u{30fc}\n").unwrap();
 
     // Shared-only locales have no embedded catalog
     std::fs::create_dir_all(fixture.0.join("locales/de")).unwrap();
@@ -143,7 +143,7 @@ fn the_catalog_characters_are_the_ones_the_web_font_keeps() {
 
     let (source, characters) = catalogs::collect(Some(&fixture.0), true).unwrap();
 
-    assert!(source.contains("texturecraft.tsv"));
+    assert!(source.contains("gentexture.tsv"));
     for used in ['L', 'a', 'y', 'e', 'r', 's', 'C', 'p', 'G', 'u', 'd', '\u{30ec}', '\u{30a4}', '\u{30e4}', '\u{30fc}'] {
         assert!(characters.contains(&used), "missing {used:?}");
     }

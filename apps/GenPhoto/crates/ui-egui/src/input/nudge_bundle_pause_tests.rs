@@ -2,27 +2,27 @@
 //! preferences, and a click on the canvas between two nudges starts a new one.
 
 use egui_kittest::Harness;
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::nudge_bundle_tests::harness;
 
-fn bounds(h: &Harness<'_, Box<PhotocraftApp>>) -> Rect {
+fn bounds(h: &Harness<'_, Box<GenPhotoApp>>) -> Rect {
     let st = h.state().session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().content_bounds()
 }
 
-fn nudges(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn nudges(h: &Harness<'_, Box<GenPhotoApp>>) -> usize {
     h.state().session.active().unwrap().history.entries().iter().filter(|e| *e == "Nudge").count()
 }
 
-fn nudge(h: &mut Harness<'_, Box<PhotocraftApp>>) {
+fn nudge(h: &mut Harness<'_, Box<GenPhotoApp>>) {
     h.key_press(egui::Key::ArrowRight);
     h.run_steps(1);
 }
 
 /// The test clock runs a quarter of a second per frame.
-fn wait_seconds(h: &mut Harness<'_, Box<PhotocraftApp>>, seconds: usize) {
+fn wait_seconds(h: &mut Harness<'_, Box<GenPhotoApp>>, seconds: usize) {
     h.run_steps(seconds * 4);
 }
 

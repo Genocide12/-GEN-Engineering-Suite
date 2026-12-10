@@ -25,8 +25,8 @@ use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::eval_surface::ExactSurface;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Loop, Shell, Surface};
-use solidcraft_geom::Mesh;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::Mesh;
+use gensolid_geom::prelude::*;
 
 use crate::body::Body;
 
@@ -40,8 +40,8 @@ const WORK: usize = 2_000_000;
 /// face, #13542). An end where the normal is undefined (a pole, an apex) or that does not
 /// evaluate says nothing and is skipped; the middles keep their rule. This is still sampling:
 /// a join that departs from G2 only between stations reads smooth. The certified decision is a
-/// whole-edge G2 enclosure (tangency-labs/solidcraft#13914); moving these stations onto
-/// solidcore's continuity measure is tangency-labs/solidcraft#14171.
+/// whole-edge G2 enclosure (tangency-labs/gensolid#13914); moving these stations onto
+/// solidcore's continuity measure is tangency-labs/gensolid#14171.
 const STATIONS: usize = 8;
 /// Largest angle between the faces' normals, in radians, that still counts as tangent: half a
 /// degree. Shading is the visible trace of a join: across a crease of angle θ the lit intensity
@@ -49,7 +49,7 @@ const STATIONS: usize = 8;
 /// 1–2% step the eye tells apart on a smooth gradient. So a join this close to tangent shows no
 /// line in the shading. Exact tangency (fillets, analytic seams) reads 1e-12 or so, far inside
 /// it; real creases a model means are degrees. Tangency alone does not hide an edge ([`BEND`]).
-/// It is SolidCraft's one angle for smooth: a blend finds nothing to round below it too.
+/// It is GenSolid's one angle for smooth: a blend finds nothing to round below it too.
 pub(crate) const ANGLE: f64 = 0.5 * std::f64::consts::PI / 180.0;
 /// Largest difference of the two faces' normal curvatures across an edge, relative to the
 /// larger one (or to 1 / the edge's length where both are flatter), that still counts as one

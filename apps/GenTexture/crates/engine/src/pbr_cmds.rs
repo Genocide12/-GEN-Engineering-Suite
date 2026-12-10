@@ -1,7 +1,7 @@
 //! `file.importPbrFolder` and `file.scanPbrFolder`: a folder (or selected files, or a `.zip`) of
 //! PBR texture maps becomes one fill layer, like `file.importMaterialX` does for a `.mtlx`.
 //!
-//! The maps are found by file name ([`texturecraft_formats::pbr_maps`]: albedo, roughness,
+//! The maps are found by file name ([`gentexture_formats::pbr_maps`]: albedo, roughness,
 //! metallic, normal with its OpenGL / DirectX convention, height, occlusion, emissive, opacity,
 //! packed ORM). A packed ORM image is split into three single-channel resources, a glossiness
 //! map is inverted into roughness, and every other map keeps its original bytes as the resource.
@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Source};
-use texturecraft_formats::pbr_maps::{self, MapKind, PbrSet};
+use gentexture_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Source};
+use gentexture_formats::pbr_maps::{self, MapKind, PbrSet};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::{EngineError, Result, Session, cmd};
@@ -30,7 +30,7 @@ const IMPORT_TEMP_BYTES_PER_TEXEL: u64 = 32;
 fn import_memory_budget() -> u64 {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        texturecraft_formats::configured_ram_budget()
+        gentexture_formats::configured_ram_budget()
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -74,7 +74,7 @@ pub type FileList = Vec<(String, u64)>;
 pub type Loader<'a> = &'a dyn Fn(&str, u64) -> std::result::Result<Vec<u8>, String>;
 /// The file on disk a file of the list is read from (None: an archive entry or bytes in memory),
 /// asked right before reading it.
-type Locator<'a> = &'a dyn Fn(&str) -> Option<texturecraft_core::ResourceSource>;
+type Locator<'a> = &'a dyn Fn(&str) -> Option<gentexture_core::ResourceSource>;
 
 mod pbr_options;
 mod take;
@@ -126,7 +126,7 @@ fn report(set: &PbrSet, forced: Option<NormalFormat>) -> Value {
 }
 
 /// A file's bytes and its decoded image.
-type Loaded = (Arc<Vec<u8>>, texturecraft_formats::DecodedImage);
+type Loaded = (Arc<Vec<u8>>, gentexture_formats::DecodedImage);
 
 impl Session {
     /// Import the maps found among `files` as one fill layer on the active texture set; `load`
@@ -197,8 +197,8 @@ impl Session {
         let mut decoded = Vec::new();
 
         // Disk files read by name, and the resources that hold one of them unchanged
-        let mut file_sources: BTreeMap<String, texturecraft_core::ResourceSource> = BTreeMap::new();
-        let mut resource_sources: Vec<(String, texturecraft_core::ResourceSource)> = Vec::new();
+        let mut file_sources: BTreeMap<String, gentexture_core::ResourceSource> = BTreeMap::new();
+        let mut resource_sources: Vec<(String, gentexture_core::ResourceSource)> = Vec::new();
         let mut channels: Vec<Channel> = Vec::new();
         let mut retained_bytes = 0u64;
 
@@ -244,7 +244,7 @@ impl Session {
                         load(&file, memory_budget.saturating_sub(retained_bytes)).and_then(|bytes| {
                             let with_file = retained_bytes.saturating_add(bytes.len() as u64);
                             let allowed_texels = allowed_source_texels(memory_budget, with_file, output_count);
-                            let image = texturecraft_formats::decode_image_within(&bytes, allowed_texels).map_err(|e| e.to_string())?;
+                            let image = gentexture_formats::decode_image_within(&bytes, allowed_texels).map_err(|e| e.to_string())?;
                             let texels = u64::from(image.width) * u64::from(image.height);
                             retained_bytes = with_file.saturating_add(texels.saturating_mul(RGBA_FLOAT_BYTES_PER_TEXEL * (1 + output_count as u64)));
                             Ok((Arc::new(bytes), image))
@@ -281,7 +281,7 @@ impl Session {
                             if invert { 1.0 - v } else { v }
                         });
                         let (png, generated_image) =
-                            texturecraft_formats::gray16_resource(image.width, image.height, values).map_err(|error| EngineError::Other(error.to_string()))?;
+                            gentexture_formats::gray16_resource(image.width, image.height, values).map_err(|error| EngineError::Other(error.to_string()))?;
 
                         if last_use {
                             sources.remove(&file);
@@ -290,7 +290,7 @@ impl Session {
                         (format!("{stem}_{suffix}.png"), Arc::new(png), generated_image)
                     }
                 };
-                let base = texturecraft_formats::sanitize_resource_name(&resource_name);
+                let base = gentexture_formats::sanitize_resource_name(&resource_name);
                 let unique = crate::resource_cmds::unique_resource_name(base, |name| {
                     self.doc.resources.contains_key(name) || added.iter().any(|(added_name, _)| added_name == name)
                 });
@@ -368,7 +368,7 @@ pub fn common_name(files: &[String]) -> Option<String> {
 // Parameters and sources (native)
 
 /// The import options in `p`; a warp projection is fitted to `mesh`
-fn options(cmd: &str, p: &Value, mesh: &texturecraft_geom::Mesh) -> Result<PbrOptions> {
+fn options(cmd: &str, p: &Value, mesh: &gentexture_geom::Mesh) -> Result<PbrOptions> {
     let normal_format = match strp(p, "normalFormat") {
         None | Some("auto") => None,
         Some("openGl" | "opengl") => Some(NormalFormat::OpenGl),
@@ -424,7 +424,7 @@ mod native;
 #[cfg(not(target_arch = "wasm32"))]
 fn import(s: &mut Session, p: &Value) -> Result<Value> {
     // Reading and decoding the maps leave the cores kept for the UI free
-    texturecraft_formats::file_work::run_file_work(|| import_folder(s, p))
+    gentexture_formats::file_work::run_file_work(|| import_folder(s, p))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn import_rejects_an_image_before_decoding_when_memory_is_insufficient() {
-        let bytes = texturecraft_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+        let bytes = gentexture_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
         let files = vec![("tile_albedo.png".to_string(), bytes.len() as u64)];
         let mut session = Session::new_project("test", crate::geom::primitives::builtin("plane").unwrap(), "builtin:plane", None, 128).unwrap();
         let load = |_: &str, _: u64| Ok(bytes.clone());
@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn each_read_gets_only_the_memory_earlier_files_left() {
-        let bytes = texturecraft_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+        let bytes = gentexture_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
         let files = vec![("tile_albedo.png".to_string(), bytes.len() as u64), ("tile_roughness.png".to_string(), bytes.len() as u64)];
         let mut session = Session::new_project("test", crate::geom::primitives::builtin("plane").unwrap(), "builtin:plane", None, 128).unwrap();
         let limits = std::cell::RefCell::new(Vec::new());

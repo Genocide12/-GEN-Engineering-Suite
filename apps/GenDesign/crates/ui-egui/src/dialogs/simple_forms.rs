@@ -31,9 +31,9 @@ pub(crate) const CLOSE_DOCUMENT: Form = Form::new(close_document).width(380.0).e
 pub(crate) const DELETE_PAGES: Form = Form::new(delete_pages).width(380.0);
 /// Book chapter writes outside the book folder need explicit consent.
 pub(crate) const BOOK_OUTSIDE_FOLDER: Form = Form::new(book_outside_folder).width(480.0);
-/// Save as IDML: what IDML would lose, with Save Anyway (accepting), Save as DesignCraft (the extra
-/// button sets `asDesigncraft`) and Don't ask again for this document.
-pub(crate) const IDML_LOSS: Form = Form::new(idml_loss).width(380.0).extra(&[("Save as DesignCraft…", "asDesigncraft")]);
+/// Save as IDML: what IDML would lose, with Save Anyway (accepting), Save as GenDesign (the extra
+/// button sets `asGenDesign`) and Don't ask again for this document.
+pub(crate) const IDML_LOSS: Form = Form::new(idml_loss).width(380.0).extra(&[("Save as GenDesign…", "asGenDesign")]);
 /// Update Link: the warning for a link edited in the layout.
 pub(crate) const UPDATE_LINK: Form = Form::new(update_link).width(380.0);
 /// New Workspace: a name and what the workspace captures.
@@ -180,7 +180,7 @@ fn idml_loss(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
     let count = |k: &str| d.fields.get(k).and_then(Value::as_u64).unwrap_or(0);
     let (lead, keeps, again) = (
         tr(app, "IDML can't keep all of this document. Saving it as IDML loses:"),
-        tr(app, "Saved as DesignCraft, the document keeps everything."),
+        tr(app, "Saved as GenDesign, the document keeps everything."),
         tr(app, "Don't ask again for this document"),
     );
     let (notes, endnotes, exceptions) = (count("editorialNotes"), count("endnotes"), count("hyphenationExceptions"));
@@ -454,7 +454,7 @@ fn apply_parent(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_geom::{Unit, format_measure};
+    use gendesign_geom::{Unit, format_measure};
     use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role, vec2};
     use egui_kittest::{
         Harness,
@@ -464,7 +464,7 @@ mod tests {
     type Window = Harness<'static, DesignApp>;
 
     fn app_of(pages: u32) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": pages, "facingPages": false})).unwrap();
         app
@@ -639,7 +639,7 @@ mod tests {
         assert!(shows(&h, "a table of 2 rows was read as 1"));
         click(&mut h, Role::Button, "Show");
         assert!(h.state().ui.dialog.is_none(), "Show closes the warnings");
-        assert_eq!(h.state().session.doc().unwrap().selection.items, vec![designcraft_doc::ItemId(f["id"].as_u64().unwrap())]);
+        assert_eq!(h.state().session.doc().unwrap().selection.items, vec![gendesign_doc::ItemId(f["id"].as_u64().unwrap())]);
     }
 
     fn unsaved() -> DesignApp {
@@ -699,8 +699,8 @@ mod tests {
         let outside = dir.path().join("outside");
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
-        let chapter = outside.join("chapter.designcraft");
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let chapter = outside.join("chapter.gendesign");
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("book.new", json!({"path": inside.join("Book.dcbook").to_string_lossy()})).unwrap();
         app.run("file.new", json!({})).unwrap();
@@ -753,7 +753,7 @@ mod tests {
     fn linked_text(dir: &std::path::Path) -> (DesignApp, std::path::PathBuf, u64) {
         let path = dir.join("note.txt");
         std::fs::write(&path, "One").unwrap();
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.session.execute("file.new", &json!({})).unwrap();
         let r = app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "link": true, "rect": [72, 72, 300, 200]})).unwrap();
@@ -769,7 +769,7 @@ mod tests {
     #[test]
     fn update_link_update_replaces_the_edits_and_cancel_keeps_them() {
         let dir = tempfile::tempdir().unwrap();
-        let text = |h: &Window, story: u64| h.state().session.doc().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text.clone();
+        let text = |h: &Window, story: u64| h.state().session.doc().unwrap().doc.story(gendesign_doc::StoryId(story)).unwrap().text.clone();
         let (app, _, story) = linked_text(dir.path());
         let mut h = open(app);
         assert!(shows(&h, "“note.txt” has been edited in this layout. Updating replaces those edits with the text from the file."));
@@ -823,7 +823,7 @@ mod tests {
     fn rectangle_reads_each_field_in_its_own_ruler_unit() {
         let mut app = app_of(1);
         app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "millimeters"})).unwrap();
-        app.session.ui_requests.push(designcraft_engine::UiRequest::Dialog {
+        app.session.ui_requests.push(gendesign_engine::UiRequest::Dialog {
             id: "frameSize".into(),
             params: json!({"spread": 0, "shape": "rectangle", "content": "graphic", "x": 36.0, "y": 36.0, "width": 72.0, "height": 72.0}),
         });
@@ -991,7 +991,7 @@ mod tests {
         assert!(h.state().ui.dialog.is_none());
     }
 
-    fn parent_dialog() -> (DesignApp, designcraft_doc::SpreadId, designcraft_doc::SpreadId) {
+    fn parent_dialog() -> (DesignApp, gendesign_doc::SpreadId, gendesign_doc::SpreadId) {
         let mut app = app_of(2);
         app.run("layout.parents.new", json!({"prefix": "B"})).unwrap();
         let doc = app.session.doc().unwrap().doc.clone();
@@ -1196,7 +1196,7 @@ mod tests {
     fn apply_parent_refuses_reverted_document_and_keeps_draft() {
         let mut app = app_of(3);
         let dir = tempfile::tempdir().unwrap();
-        app.run("file.saveAs", json!({"path": dir.path().join("revert.designcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.path().join("revert.gendesign")})).unwrap();
         let initial_a = app.session.doc().unwrap().doc.parents[0].id;
         app.run("layout.parents.new", json!({"prefix": "B"})).unwrap();
         crate::dialogs::open_apply_parent(&mut app, &[0]);

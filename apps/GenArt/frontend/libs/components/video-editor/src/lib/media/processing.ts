@@ -15,7 +15,7 @@ import { renderThumbnailDataUrl } from "./thumbnail";
 //
 // Each file goes through MediaSourceAdapter.uploadLocalFile to get a
 // stable handle (in the default impl, that's a blob URL keyed in an
-// in-memory map; for Artcraft hosts, an upload returns a media token).
+// in-memory map; for GenArt hosts, an upload returns a media token).
 // The asset's `id` is the handle's id so the editor can re-resolve the
 // URL via MediaSourceAdapter.resolveMedia on a subsequent session.
 

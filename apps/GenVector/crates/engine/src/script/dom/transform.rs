@@ -4,7 +4,7 @@
 //! step for the document; a call that changes nothing runs no command. `PathItem` uses these
 //! methods too.
 //!
-//! VectorCraft's own rules, which the help page does not state:
+//! GenVector's own rules, which the help page does not state:
 //! - Offsets, angles and matrices are taken with Y up, as `Matrix` records are, whatever
 //!   `app.coordinateSystem` is: `translate(0, 10)` moves the object up, and a positive angle turns
 //!   it counterclockwise.
@@ -35,7 +35,7 @@
 
 use craft_geom::{Affine, Point, Rect};
 use serde_json::json;
-use vectorcraft_js::{Data, HostError};
+use genvector_js::{Data, HostError};
 
 use super::matrix::{self, Matrix};
 use super::{Answer, Coords, Host, Item, arg, atomically, coordinate, edit_item, frame, number, paths, this_item, with_doc};
@@ -176,13 +176,13 @@ fn on_page(m: Matrix, o: Point) -> Affine {
 }
 
 /// Whether the object `id` of `d` stays within the canvas under `xf` (page coordinates), symbol
-/// instances measured by their art as [`vectorcraft_doc::Document::bounds_of`] measures them. The
+/// instances measured by their art as [`genvector_doc::Document::bounds_of`] measures them. The
 /// object is measured whole, and a group is looked into object by object, as the native file's
-/// canvas check does (`vectorcraft_doc::canvas_range`), since a clipping group's bounds are its
+/// canvas check does (`genvector_doc::canvas_range`), since a clipping group's bounds are its
 /// clipping path's and leave out the art it clips.
-fn fits(d: &vectorcraft_doc::Document, id: vectorcraft_doc::NodeId, xf: Affine) -> bool {
-    fn within(n: &vectorcraft_doc::Node, symbols: &vectorcraft_doc::SymbolBoxes<'_>) -> bool {
-        if matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. } | vectorcraft_doc::NodeKind::Layer { .. }) {
+fn fits(d: &genvector_doc::Document, id: genvector_doc::NodeId, xf: Affine) -> bool {
+    fn within(n: &genvector_doc::Node, symbols: &genvector_doc::SymbolBoxes<'_>) -> bool {
+        if matches!(n.kind, genvector_doc::NodeKind::Group { .. } | genvector_doc::NodeKind::Layer { .. }) {
             n.children().into_iter().flatten().all(|c| within(c, symbols))
         } else {
             n.geometric_bounds_with(symbols).is_none_or(crate::sanity::rect_in_range)
@@ -215,9 +215,9 @@ fn apply(h: &Host, item: Item, m: Matrix, about: Option<&Data>, opts: &Options, 
         if let Some(n) = d.node(item.id) {
             n.walk(&mut |c| {
                 locked |= c.locked;
-                uses |= vectorcraft_doc::pattern::uses_pattern(c, None);
+                uses |= genvector_doc::pattern::uses_pattern(c, None);
                 clipped |=
-                    matches!(c.kind, vectorcraft_doc::NodeKind::Group { clip: true, .. } | vectorcraft_doc::NodeKind::Layer { clip: true, .. });
+                    matches!(c.kind, genvector_doc::NodeKind::Group { clip: true, .. } | genvector_doc::NodeKind::Layer { clip: true, .. });
             });
         }
         (locked, hidden, d.on_locked_artboard(item.id), d.bounds_of(&[item.id], false), uses, clipped)
@@ -260,7 +260,7 @@ fn apply(h: &Host, item: Item, m: Matrix, about: Option<&Data>, opts: &Options, 
     let c = xf.as_coeffs();
     let identity = xf == Affine::IDENTITY;
     // Every stroke layer's weight is checked with the factor `object.transform` applies.
-    let factor = if opts.strokes { vectorcraft_doc::Scaling::factor(xf) } else { None };
+    let factor = if opts.strokes { genvector_doc::Scaling::factor(xf) } else { None };
     if let Some(k) = factor
         && paths::is_path(h, item)
         && (!k.is_finite() || {
@@ -304,7 +304,7 @@ pub(super) fn translate(h: &Host, a: &[Data]) -> Answer {
                 && with_doc(h, item.doc, |_, st| {
                     st.doc.node(item.id).is_some_and(|n| {
                         let mut uses = false;
-                        n.walk(&mut |c| uses |= vectorcraft_doc::pattern::uses_pattern(c, None));
+                        n.walk(&mut |c| uses |= genvector_doc::pattern::uses_pattern(c, None));
                         uses
                     })
                 });

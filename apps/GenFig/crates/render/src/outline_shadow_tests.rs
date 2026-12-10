@@ -1,8 +1,8 @@
 //! Drop shadows cast from a layer's outline ([`crate::shadow::outline_caster`]) look as the ones
 //! cast from its pixels do, in every piece a view is rendered in, and cost what shows of them.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{EffectKind, NodeId, Shadow};
+use genfig_color::{Color, Paint};
+use genfig_doc::{EffectKind, NodeId, Shadow};
 
 use crate::shadow::FROM_PIXELS;
 use crate::zoom_bench_tests::{Card, SCALE, card, close_up};
@@ -148,7 +148,7 @@ fn a_layer_with_only_an_outline_shadow_holds_no_layer() {
     assert!(held(&faded) >= held(&card(false)) + view_bytes, "a faded card has a layer");
     // So does one whose shadow blends by a mode of its own: such shadows are a group first.
     let mut blended = card(true);
-    shadow_of(&mut blended, |s| s.blend = figcraft_color::BlendMode::Multiply);
+    shadow_of(&mut blended, |s| s.blend = genfig_color::BlendMode::Multiply);
     assert!(held(&blended) >= held(&card(false)) + view_bytes, "a card with a blended shadow has a layer");
 }
 
@@ -156,14 +156,14 @@ fn a_layer_with_only_an_outline_shadow_holds_no_layer() {
 /// by the layer, and its shadow shows there.
 #[test]
 fn a_shadow_shows_in_a_corner_a_chamfer_cuts_off() {
-    let mut d = figcraft_doc::Document::new("chamfer");
+    let mut d = genfig_doc::Document::new("chamfer");
     let page = d.first_page().unwrap();
-    let id = d.create(page, figcraft_doc::NodeKind::Rectangle, "Plate", 0.0, 0.0, 1000.0, 1000.0).unwrap();
+    let id = d.create(page, genfig_doc::NodeKind::Rectangle, "Plate", 0.0, 0.0, 1000.0, 1000.0).unwrap();
     let n = d.get_mut(id).unwrap();
     n.fills = vec![Paint::solid(Color::WHITE)];
     n.corners.radii = [100.0; 4];
-    n.corners.style = figcraft_geom::CornerStyle::Chamfer;
-    n.effects.push(figcraft_doc::Effect {
+    n.corners.style = genfig_geom::CornerStyle::Chamfer;
+    n.effects.push(genfig_doc::Effect {
         kind: EffectKind::DropShadow(Shadow { color: Color::BLACK, offset: (-50.0, -50.0), radius: 0.0, ..Shadow::default() }),
         visible: true,
     });
@@ -201,7 +201,7 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     // Handles collapsed onto one line: the gradient draws nothing, so there's no outline to cast.
     assert!(!caster(|c| {
         let mut fills = fade(1.0);
-        if let figcraft_color::PaintKind::Gradient(g) = &mut fills[0].kind {
+        if let genfig_color::PaintKind::Gradient(g) = &mut fills[0].kind {
             g.width = g.to;
         }
         c.doc.get_mut(c.card).unwrap().fills = fills;
@@ -210,7 +210,7 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     // A child past the card's edge, or in the corner its rounding cuts off, casts a shadow too.
     assert!(!caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = figcraft_geom::Affine::translate((300.0, 12.0));
+        c.doc.get_mut(picture).unwrap().transform = genfig_geom::Affine::translate((300.0, 12.0));
         c.card
     }));
     // An unclipped frame ignores its shadows' spread (#2777): its outline still casts them.
@@ -220,12 +220,12 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     }));
     assert!(!caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = figcraft_geom::Affine::translate((1.0, 1.0));
+        c.doc.get_mut(picture).unwrap().transform = genfig_geom::Affine::translate((1.0, 1.0));
         c.card
     }));
     assert!(caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = figcraft_geom::Affine::translate((1.0, 1.0));
+        c.doc.get_mut(picture).unwrap().transform = genfig_geom::Affine::translate((1.0, 1.0));
         c.doc.get_mut(c.card).unwrap().clip = true;
         c.card
     }));
@@ -234,25 +234,25 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
             .get_mut(c.card)
             .unwrap()
             .effects
-            .push(figcraft_doc::Effect { kind: EffectKind::LayerBlur(figcraft_doc::Blur::uniform(2.0)), visible: true });
+            .push(genfig_doc::Effect { kind: EffectKind::LayerBlur(genfig_doc::Blur::uniform(2.0)), visible: true });
         c.card
     }));
 }
 
 /// A page with a 120 × 160 rectangle at (40, 30) filled with a `w` × `h` image (`hash`, mode
 /// `mode`) whose pixels have alpha `alpha`, under drop shadows blurred 12 and 80.
-fn picture(hash: &str, w: u32, h: u32, alpha: u8, mode: figcraft_color::ImageScaleMode) -> (figcraft_doc::Document, NodeId, NodeId) {
+fn picture(hash: &str, w: u32, h: u32, alpha: u8, mode: genfig_color::ImageScaleMode) -> (genfig_doc::Document, NodeId, NodeId) {
     let img = image::RgbaImage::from_fn(w, h, |x, y| image::Rgba([(x * 255 / w) as u8, (y * 255 / h) as u8, 120, alpha]));
     let mut png = Vec::new();
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let mut d = figcraft_doc::Document::new("picture");
-    d.images.insert(hash.into(), figcraft_doc::ImageData::new(std::sync::Arc::new(png), w, h));
+    let mut d = genfig_doc::Document::new("picture");
+    d.images.insert(hash.into(), genfig_doc::ImageData::new(std::sync::Arc::new(png), w, h));
     let page = d.first_page().unwrap();
-    let r = d.create(page, figcraft_doc::NodeKind::Rectangle, "Picture", 40.0, 30.0, 120.0, 160.0).unwrap();
+    let r = d.create(page, genfig_doc::NodeKind::Rectangle, "Picture", 40.0, 30.0, 120.0, 160.0).unwrap();
     let n = d.get_mut(r).unwrap();
     n.fills = vec![Paint::image(hash, mode)];
     for radius in [12.0, 80.0] {
-        n.effects.push(figcraft_doc::Effect {
+        n.effects.push(genfig_doc::Effect {
             kind: EffectKind::DropShadow(Shadow { radius, offset: (0.0, 6.0), color: Color { a: 0.6, ..Color::BLACK }, ..Shadow::default() }),
             visible: true,
         });
@@ -264,7 +264,7 @@ fn picture(hash: &str, w: u32, h: u32, alpha: u8, mode: figcraft_color::ImageSca
 /// shadows are cast from the outline and look as the ones cast from its pixels.
 #[test]
 fn an_opaque_image_casts_its_shadows_from_its_outline() {
-    use figcraft_color::ImageScaleMode;
+    use genfig_color::ImageScaleMode;
     let (d, page, r) = picture("outline-opaque-image", 60, 90, 255, ImageScaleMode::Fill);
     assert!(crate::shadow::outline_caster(&d, d.node(r).unwrap()).is_some(), "an opaque image casts from its outline");
     for scale in [1.0, 2.5] {
@@ -290,7 +290,7 @@ fn an_opaque_image_casts_its_shadows_from_its_outline() {
 /// their pixels: the shadows follow their alpha.
 #[test]
 fn an_image_with_transparency_casts_its_shadows_from_its_pixels() {
-    use figcraft_color::ImageScaleMode;
+    use genfig_color::ImageScaleMode;
     let (d, _, r) = picture("outline-see-through-image", 60, 90, 128, ImageScaleMode::Fill);
     assert!(crate::shadow::outline_caster(&d, d.node(r).unwrap()).is_none(), "a see-through image");
     // Fit leaves bands of the box bare (the image is narrower than the box).
@@ -325,11 +325,11 @@ fn an_animated_image_casts_its_shadows_from_its_pixels() {
         };
         enc.encode_frames([frame([255, 0, 0, 255]), frame([0, 255, 0, 0])]).unwrap();
     }
-    let (mut d, _, r) = picture("outline-animated-image", 60, 90, 255, figcraft_color::ImageScaleMode::Fill);
-    d.images.insert("outline-animated-image".into(), figcraft_doc::ImageData::new(std::sync::Arc::new(bytes), 8, 8));
+    let (mut d, _, r) = picture("outline-animated-image", 60, 90, 255, genfig_color::ImageScaleMode::Fill);
+    d.images.insert("outline-animated-image".into(), genfig_doc::ImageData::new(std::sync::Arc::new(bytes), 8, 8));
     assert!(
         matches!(&d.node(r).unwrap().fills[0].kind,
-            figcraft_color::PaintKind::Image(img) if crate::paint::fills_box_opaque(&d, img, 120.0, 160.0)),
+            genfig_color::PaintKind::Image(img) if crate::paint::fills_box_opaque(&d, img, 120.0, 160.0)),
         "the first frame is opaque"
     );
     assert!(crate::shadow::outline_caster(&d, d.node(r).unwrap()).is_none(), "a GIF casts from the frame drawn");
@@ -340,7 +340,7 @@ fn an_animated_image_casts_its_shadows_from_its_pixels() {
 #[test]
 fn an_image_without_shadows_is_not_scanned_for_transparency() {
     let hash = "outline-unshadowed-image";
-    let (mut d, page, r) = picture(hash, 60, 90, 255, figcraft_color::ImageScaleMode::Fill);
+    let (mut d, page, r) = picture(hash, 60, 90, 255, genfig_color::ImageScaleMode::Fill);
     let n = d.get_mut(r).unwrap();
     n.effects.clear();
     n.opacity = 0.5;
@@ -352,7 +352,7 @@ fn an_image_without_shadows_is_not_scanned_for_transparency() {
 
 /// A linear gradient from opaque black to black at alpha `to`.
 fn fade(to: f32) -> Vec<Paint> {
-    let mut g = figcraft_color::Gradient::default_for(figcraft_color::GradientKind::Linear, Color::BLACK);
+    let mut g = genfig_color::Gradient::default_for(genfig_color::GradientKind::Linear, Color::BLACK);
     for (s, a) in g.stops.iter_mut().zip([1.0, to]) {
         s.color.a = a;
     }
@@ -360,14 +360,14 @@ fn fade(to: f32) -> Vec<Paint> {
 }
 
 /// A rectangle with a dark shadow of `radius` and `spread`, drawn through `transform`.
-fn slab(transform: figcraft_geom::Affine, size: (f64, f64), radius: f64, spread: f64) -> (figcraft_doc::Document, NodeId) {
-    let mut d = figcraft_doc::Document::new("slab");
+fn slab(transform: genfig_geom::Affine, size: (f64, f64), radius: f64, spread: f64) -> (genfig_doc::Document, NodeId) {
+    let mut d = genfig_doc::Document::new("slab");
     let page = d.first_page().unwrap();
-    let r = d.create(page, figcraft_doc::NodeKind::Rectangle, "Slab", 0.0, 0.0, size.0, size.1).unwrap();
+    let r = d.create(page, genfig_doc::NodeKind::Rectangle, "Slab", 0.0, 0.0, size.0, size.1).unwrap();
     let n = d.get_mut(r).unwrap();
     n.transform = transform;
     n.fills = vec![Paint::solid(Color::WHITE)];
-    n.effects.push(figcraft_doc::Effect {
+    n.effects.push(genfig_doc::Effect {
         kind: EffectKind::DropShadow(Shadow { radius, spread, offset: (0.0, 0.0), color: Color::BLACK, ..Shadow::default() }),
         visible: true,
     });
@@ -379,7 +379,7 @@ fn slab(transform: figcraft_geom::Affine, size: (f64, f64), radius: f64, spread:
 /// (here 1) says.
 #[test]
 fn a_spread_reaches_as_far_as_the_layer_is_stretched() {
-    let stretched = figcraft_geom::Affine::translate((120.0, 60.0)) * figcraft_geom::Affine::scale_non_uniform(6.0, 1.0 / 6.0);
+    let stretched = genfig_geom::Affine::translate((120.0, 60.0)) * genfig_geom::Affine::scale_non_uniform(6.0, 1.0 / 6.0);
     let (d, page) = slab(stretched, (20.0, 240.0), 0.0, 10.0);
     let v = View { origin: (0.0, 0.0), scale: 1.0, width: 360, height: 160 };
     let new = render_view_single(&d, page, &v, &white()).unwrap();
@@ -397,7 +397,7 @@ fn a_spread_reaches_as_far_as_the_layer_is_stretched() {
 /// blur's reach wider still.
 #[test]
 fn a_shadow_shows_across_the_widest_view() {
-    let (d, page) = slab(figcraft_geom::Affine::translate((-100.0, 4.0)), (17_000.0, 10.0), 6.0, 0.0);
+    let (d, page) = slab(genfig_geom::Affine::translate((-100.0, 4.0)), (17_000.0, 10.0), 6.0, 0.0);
     let v = View { origin: (0.0, 0.0), scale: 1.0, width: 16_384, height: 30 };
     let pix = render_view_single(&d, page, &v, &white()).unwrap();
     // Two rows under the slab (white without a shadow), at both ends and in the middle.

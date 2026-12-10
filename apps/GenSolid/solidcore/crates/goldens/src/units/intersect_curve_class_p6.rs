@@ -890,7 +890,7 @@ mod tests {
         }
     }
 
-    /// WR-469 (tangency-labs/solidcraft#17985): `imprint_face_split_f0` and `_f2` place the
+    /// WR-469 (tangency-labs/gensolid#17985): `imprint_face_split_f0` and `_f2` place the
     /// line from the origin along (1, 2, 0)/sqrt 5, of length 1, and end its new edge at a
     /// new vertex 0.059 past the line's end. `MakeEdgeInFaceWithVU`'s step makes that
     /// vertex's tolerance exactly twice its gap (0.11804298874989479), so the end lies within

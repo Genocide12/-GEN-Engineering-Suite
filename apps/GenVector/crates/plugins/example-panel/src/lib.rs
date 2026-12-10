@@ -1,4 +1,4 @@
-//! CSV Rows: an example VectorCraft panel plug-in (plug-in ABI v1, see `docs/plugins.md`).
+//! CSV Rows: an example GenVector panel plug-in (plug-in ABI v1, see `docs/plugins.md`).
 //!
 //! Its panel reads a CSV file picked with its file field. Place Text makes a text variable and a
 //! text frame bound to it for each of the file's columns, and a data set for each of its rows
@@ -16,14 +16,14 @@
 use serde_json::{Map, Value, json};
 
 const MANIFEST: &str = r#"{
-  "id": "org.vectorcraft.example.csv-rows",
+  "id": "org.genvector.example.csv-rows",
   "name": "CSV Rows",
   "version": "1.1.0",
   "kind": "panel",
   "api": 2,
   "permissions": ["ui.panel", "commands"],
   "commandAllowlist": ["variable.define", "text.create", "variable.bind", "dataset.new", "dataset.select", "dataset.prev", "dataset.next"],
-  "author": "VectorCraft contributors",
+  "author": "GenVector contributors",
   "description": "Steps text bound to the columns of a CSV file through its rows; an example of a panel plug-in."
 }"#;
 

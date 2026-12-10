@@ -1,4 +1,4 @@
-use texturecraft_core::LayerId;
+use gentexture_core::LayerId;
 
 /// The layers selected in one texture set together with the active one.
 #[derive(Clone, Debug, PartialEq, Eq)]

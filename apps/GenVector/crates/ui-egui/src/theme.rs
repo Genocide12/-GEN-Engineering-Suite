@@ -4,7 +4,7 @@ use craft::theme::{AppSizes, ModeChoice, Rgba, ThemeId};
 use egui::{FontFamily, FontId};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
-use vectorcraft_engine::Prefs;
+use genvector_engine::Prefs;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Brightness {
@@ -125,7 +125,7 @@ pub fn root_theme(prefs: &Prefs) -> (ThemeId, ModeChoice, Option<Rgba>) {
     match scheme {
         Scheme::Classic => {
             let id = match brightness {
-                Brightness::MediumDark => "craft.artcraft",
+                Brightness::MediumDark => "craft.genart",
                 Brightness::MediumLight => "craft.pro-light-gray",
                 Brightness::Dark | Brightness::Light => "craft.pro",
             };
@@ -133,8 +133,8 @@ pub fn root_theme(prefs: &Prefs) -> (ThemeId, ModeChoice, Option<Rgba>) {
         }
         Scheme::Modern => {
             let id = match brightness {
-                Brightness::Dark | Brightness::Light => "craft.vectorcraft-modern",
-                Brightness::MediumDark | Brightness::MediumLight => "craft.vectorcraft-modern-medium",
+                Brightness::Dark | Brightness::Light => "craft.genvector-modern",
+                Brightness::MediumDark | Brightness::MediumLight => "craft.genvector-modern-medium",
             };
             let seed = (accent != Accent::Coral).then(|| {
                 let h = accent.seed_hex(dark);

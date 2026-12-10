@@ -17,9 +17,9 @@ use std::collections::VecDeque;
 
 use craft_geom::FillRule;
 use kurbo::{BezPath, Point, Shape, Vec2};
-use vectorcraft_doc::color::{Gradient, GradientGeom, GradientPaint, Paint};
-use vectorcraft_doc::live::{H_DOWN, H_LEFT, H_RIGHT, H_UP};
-use vectorcraft_doc::{GradientMesh, LineCap, LineJoin, MeshPoint, StrokeAlign, StrokeGradientMode, StrokeLayer};
+use genvector_doc::color::{Gradient, GradientGeom, GradientPaint, Paint};
+use genvector_doc::live::{H_DOWN, H_LEFT, H_RIGHT, H_UP};
+use genvector_doc::{GradientMesh, LineCap, LineJoin, MeshPoint, StrokeAlign, StrokeGradientMode, StrokeLayer};
 
 use super::width::{flatten, left, length, split_at};
 use super::{aligned_width, arrow, cap_extent, is_closed, segments, subpaths, unit};

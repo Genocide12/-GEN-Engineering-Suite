@@ -6,12 +6,12 @@
   use the `mysql_testing` crate (`crates/schema/database/mysql_testing`) for
   guarded pools, schema setup, and account/session/wallet fixtures
 - They RUN BY DEFAULT with `cargo test -p storyteller-web` and from the IDE
-  (requires a local MySQL with an `artcraft_test` database). Machines/CI
+  (requires a local MySQL with an `genart_test` database). Machines/CI
   without MySQL skip them via the off switch:
   `SQLX_OFFLINE=true cargo test -p storyteller-web --features skip_database_tests`
-- They connect ONLY via `ARTCRAFT_TEST_DATABASE_URL` (default
-  `mysql://root:@localhost:3306/artcraft_test`); the guard panics on any
-  database whose name lacks "test", on `storyteller`/`artcraft`, and on
+- They connect ONLY via `GENART_TEST_DATABASE_URL` (default
+  `mysql://root:@localhost:3306/genart_test`); the guard panics on any
+  database whose name lacks "test", on `storyteller`/`genart`, and on
   cloud hosts — see `mysql_testing/README.md`
 - Database tests run in PARALLEL: each test creates its own users, wallets,
   and rows; schema setup single-flights via a MySQL named lock. Only tests

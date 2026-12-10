@@ -2,10 +2,10 @@
 //! agents paint.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget, execute};
+use gentexture_engine::core::{Channel, LayerId};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, StackTarget, execute};
 
 const RES: f32 = 256.0;
 
@@ -112,7 +112,7 @@ fn switching_the_clone_mode_forgets_the_offset_of_earlier_strokes() {
 
 #[test]
 fn the_clone_source_is_forgotten_when_another_texture_set_becomes_active() {
-    let mut s = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut s, "tool.clone", &Value::Null).unwrap();
     execute(&mut s, "tool.cloneSource", &json!({"uv": [0.3, 0.6]})).unwrap();
 
@@ -444,7 +444,7 @@ fn strokes_are_named_by_tool_and_layer() {
 
 #[test]
 fn the_label_template_of_every_tool_is_listed_for_translation() {
-    use texturecraft_engine::{HISTORY_TEMPLATES, Tool, history_label, stroke_template};
+    use gentexture_engine::{HISTORY_TEMPLATES, Tool, history_label, stroke_template};
     for tool in Tool::ALL {
         for on_mask in [false, true] {
             let template = stroke_template(tool, on_mask);
@@ -486,7 +486,7 @@ fn brush_alpha_parameters_are_set_read_back_and_narrow_the_stamp() {
 
 #[test]
 fn brushes_saved_without_alpha_parameters_load_unchanged() {
-    use texturecraft_engine::paint::{AlphaParams, BrushSettings};
+    use gentexture_engine::paint::{AlphaParams, BrushSettings};
 
     let mut saved = serde_json::to_value(BrushSettings::default()).unwrap();
     assert!(saved.as_object_mut().unwrap().remove("alpha_params").is_some());
@@ -598,7 +598,7 @@ fn layer_coverage(session: &Session, layer: LayerId, channel: Channel) -> f32 {
         .flat_map(|tile| tile.chunks_exact(image.comps()).map(|texel| texel[coverage_component]))
         .max()
         .unwrap_or_default();
-    texturecraft_engine::texel::from_u16(max_coverage)
+    gentexture_engine::texel::from_u16(max_coverage)
 }
 
 #[test]

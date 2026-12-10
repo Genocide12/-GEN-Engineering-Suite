@@ -17,7 +17,7 @@ pub fn move_item<T>(v: &mut Vec<T>, i: usize, to: usize) -> Option<usize> {
 
 impl Session {
     /// A session on the process's command registry. It installs nothing itself: the process
-    /// installs the commands first (`photocraft_engine::Session::new()`, or an engine crate's
+    /// installs the commands first (`genphoto_engine::Session::new()`, or an engine crate's
     /// `install()` or `session()`), and scratch sessions inside commands use that install.
     pub fn new() -> Self {
         Self::default()
@@ -28,7 +28,7 @@ impl Session {
     }
 
     /// IDs of the documents still open, in the order they opened. Moving tabs does not change this order.
-    pub fn document_opening_order(&self) -> &[photocraft_doc::DocId] {
+    pub fn document_opening_order(&self) -> &[genphoto_doc::DocId] {
         &self.open_document_order
     }
 
@@ -57,12 +57,12 @@ impl Session {
     }
 
     /// The open document with this id as the session tracks it, active or not.
-    pub fn tracked(&self, id: photocraft_doc::DocId) -> Option<&craft_tracked::Tracked<DocState>> {
+    pub fn tracked(&self, id: genphoto_doc::DocId) -> Option<&craft_tracked::Tracked<DocState>> {
         self.docs.iter().find(|d| d.doc.id == id)
     }
 
     /// The native save cache of the open document `id`, which its save workers share.
-    pub fn pcraft_cache(&self, id: photocraft_doc::DocId) -> Option<&photocraft_io::PcraftExportCache> {
+    pub fn pcraft_cache(&self, id: genphoto_doc::DocId) -> Option<&genphoto_io::PcraftExportCache> {
         self.pcraft_caches.get(&id)
     }
 
@@ -77,7 +77,7 @@ impl Session {
     }
 
     /// The open document with this id, active or not.
-    pub fn document_mut(&mut self, id: photocraft_doc::DocId) -> Option<&mut DocState> {
+    pub fn document_mut(&mut self, id: genphoto_doc::DocId) -> Option<&mut DocState> {
         self.docs.iter_mut().find(|d| d.doc.id == id).map(|st| &mut **st)
     }
 
@@ -109,13 +109,13 @@ impl Session {
     }
 
     /// The active document and its active layer, for [`Self::note_layer_change`].
-    pub(crate) fn active_layer_stamp(&self) -> Option<(photocraft_doc::DocId, Option<LayerId>)> {
+    pub(crate) fn active_layer_stamp(&self) -> Option<(genphoto_doc::DocId, Option<LayerId>)> {
         self.active().map(|st| (st.doc.id, st.active_layer))
     }
 
     /// Count a change of the active document or layer since `before` (from
     /// [`Self::active_layer_stamp`]). Every path that can change either calls this after it.
-    pub(crate) fn note_layer_change(&mut self, before: Option<(photocraft_doc::DocId, Option<LayerId>)>) {
+    pub(crate) fn note_layer_change(&mut self, before: Option<(genphoto_doc::DocId, Option<LayerId>)>) {
         if self.active_layer_stamp() != before {
             self.active_layer_changes = self.active_layer_changes.wrapping_add(1);
         }
@@ -157,13 +157,13 @@ impl Session {
     /// Image Size, rotation), dropping the ones that land outside the new canvas. View state: the
     /// points stay pinned to their pixels, no history step. Cleared by the edit it is set for.
     /// The painting symmetry moves through `a` too.
-    pub(crate) fn set_sampler_map(&mut self, a: photocraft_geom::Affine) {
+    pub(crate) fn set_sampler_map(&mut self, a: genphoto_geom::Affine) {
         self.set_canvas_map(a, a);
     }
 
     /// [`set_sampler_map`](Self::set_sampler_map) for an edit whose sampler map differs from its
     /// geometry map (a flip or rotation maps pixel centres): `geometry` moves the painting symmetry.
-    pub(crate) fn set_canvas_map(&mut self, geometry: photocraft_geom::Affine, samplers: photocraft_geom::Affine) {
+    pub(crate) fn set_canvas_map(&mut self, geometry: genphoto_geom::Affine, samplers: genphoto_geom::Affine) {
         self.sampler_map = Some(samplers);
         self.symmetry_map = Some(geometry);
     }
@@ -224,7 +224,7 @@ impl Session {
     }
 
     /// Relative opening-order distance between two open documents, for portable action steps.
-    pub(crate) fn document_offset_between(&self, from: photocraft_doc::DocId, to: photocraft_doc::DocId) -> Option<i64> {
+    pub(crate) fn document_offset_between(&self, from: genphoto_doc::DocId, to: genphoto_doc::DocId) -> Option<i64> {
         let from = self.open_document_order.iter().position(|&id| id == from)?;
         let to = self.open_document_order.iter().position(|&id| id == to)?;
         i64::try_from(to).ok()?.checked_sub(i64::try_from(from).ok()?)
@@ -238,7 +238,7 @@ impl Session {
         // a closed clone source stays invalid until the user explicitly picks a new source.
         // Persisted IDs can overlap the allocator, so check every replacement too.
         while self.docs.iter().any(|st| st.doc.id == doc.id) || crate::registry::hooks().doc_id_reserved.iter().any(|reserved| reserved(self, doc.id)) {
-            doc.id = photocraft_doc::DocId::fresh();
+            doc.id = genphoto_doc::DocId::fresh();
         }
         self.open_document_order.push(doc.id);
         let mut st = DocState::new(doc, path);
@@ -442,14 +442,14 @@ fn release_elsewhere(closed: Box<dyn Send>) {
         None => item,
     };
     let (tx, rx) = std::sync::mpsc::channel::<Closed>();
-    let spawned = std::thread::Builder::new().name("photocraft-close".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("genphoto-close".into()).spawn(move || {
         for (closed, _releasing) in rx {
             #[cfg(test)]
             let _gate = RELEASE_GATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             drop(closed);
             // Its tiles went back to the scratch pool as they dropped, after the command's own
             // release: give that memory back too.
-            photocraft_raster::scratch::release();
+            genphoto_raster::scratch::release();
         }
     });
     if spawned.is_ok() {
@@ -470,7 +470,7 @@ fn release_elsewhere(closed: Box<dyn Send>) {
     *releaser = None;
     let (closed, releasing) = item;
     drop(closed);
-    photocraft_raster::scratch::release();
+    genphoto_raster::scratch::release();
     drop(releasing);
 }
 
@@ -557,9 +557,9 @@ mod close_tests {
 
 #[cfg(test)]
 mod document_generation_tests {
-    use photocraft_color::SampleType;
-    use photocraft_doc::{ColorMode, Document};
-    use photocraft_geom::Size;
+    use genphoto_color::SampleType;
+    use genphoto_doc::{ColorMode, Document};
+    use genphoto_geom::Size;
 
     #[test]
     fn document_generation_tracks_open_and_close_but_not_selection() {

@@ -70,10 +70,10 @@ impl Accent {
     }
 
     /// (accent, accent_strong) on dark panels and on light ones; the strong one fills buttons
-    /// with white lettering. The values other than Copper's are VectorCraft's.
+    /// with white lettering. The values other than Copper's are GenVector's.
     pub(crate) fn colors(self, dark: bool) -> (Color32, Color32) {
         let (a, strong) = match (self, dark) {
-            // The app icon's copper (#c2672b, assets/app-icon/texturecraft.svg).
+            // The app icon's copper (#c2672b, assets/app-icon/gentexture.svg).
             (Accent::Copper, true) => (0xe58a4e, 0xc2672b),
             (Accent::Copper, false) => (0xae5419, 0xb85c22),
             (Accent::Coral, true) => (0xf06a52, 0xe8573f),
@@ -152,7 +152,7 @@ impl Default for Tokens {
 }
 
 impl Tokens {
-    /// The greys of brightness `b` (VectorCraft's values, mapped onto these names); the accent
+    /// The greys of brightness `b` (GenVector's values, mapped onto these names); the accent
     /// colours are placeholders until [`Tokens::with_accent`].
     pub fn for_brightness(b: Brightness) -> Self {
         let base = Tokens {
@@ -303,7 +303,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
     use std::sync::Arc;
     let mut fonts = crate::fonts::egui_default_definitions();
     let face = |style: &str| crate::fonts::CRAFT_FONTS.iter().find(|f| f.family == "Inter" && f.style == style && !f.is_empty());
-    // Inter is drawn a little under its size, as in VectorCraft: its letters are wide.
+    // Inter is drawn a little under its size, as in GenVector: its letters are wide.
     let inter = |face: &crate::fonts::CraftFont| Arc::new(face.font_data().tweak(egui::FontTweak { scale: 0.92, ..Default::default() }));
     let mut semibold = None;
     if let (Some(regular), Some(bold)) = (face("Regular"), face("SemiBold")) {
@@ -326,7 +326,7 @@ pub fn font_definitions() -> egui::FontDefinitions {
 
 /// Gives the context `fonts` through the framework runtime, which keeps its layout memory in step with them. The
 /// framework's chrome (the dock, the update dialogs) also draws in the signature and semibold families: signature
-/// takes the proportional faces and semibold TextureCraft's own semibold list. A family left out draws missing-glyph
+/// takes the proportional faces and semibold GenTexture's own semibold list. A family left out draws missing-glyph
 /// boxes.
 pub fn load_fonts(ctx: &egui::Context, mut fonts: egui::FontDefinitions) {
     let proportional = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
@@ -347,7 +347,7 @@ pub fn apply(ctx: &egui::Context, b: Brightness, accent: Accent) {
     let t = Tokens::for_brightness(b).with_accent(accent);
     ctx.data_mut(|d| d.insert_temp(egui::Id::NULL, t));
     ctx.all_styles_mut(|s| {
-        // Match VectorCraft's type scale for print, body, headings and monospace values
+        // Match GenVector's type scale for print, body, headings and monospace values
         s.text_styles = [
             (TextStyle::Small, FontId::new(11.0, FontFamily::Proportional)),
             (TextStyle::Body, FontId::new(13.0, FontFamily::Proportional)),

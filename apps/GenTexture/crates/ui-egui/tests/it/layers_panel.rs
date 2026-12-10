@@ -4,10 +4,10 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
 use serde_json::{Value, json};
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, LayerKind, Source};
-use texturecraft_engine::{StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::compose::ThumbTarget;
+use gentexture_engine::core::{Channel, EffectKind, LayerId, LayerKind, Source};
+use gentexture_engine::{StackTarget, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::SETTLE_FRAMES;
 
@@ -16,8 +16,8 @@ fn id(v: Value, key: &str) -> u64 {
 }
 
 /// A session whose top layer, "Masked fill", has one content effect and a mask with one effect.
-fn harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &json!({"color": "#336699"})).unwrap(), "layer"));
     execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": "Masked fill"})).unwrap();
     execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap();
@@ -26,15 +26,15 @@ fn harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     (h, layer)
 }
 
 /// Centre of the content (`mask` false) or mask thumbnail of the top-level, non-folder row
 /// labelled `name`: after the 7-point edge, the 20-point eye column, then 36-point squares 4 apart.
-fn thumb(h: &Harness<'_, TextureCraftApp>, name: &str, mask: bool) -> egui::Pos2 {
+fn thumb(h: &Harness<'_, GenTextureApp>, name: &str, mask: bool) -> egui::Pos2 {
     let row = h.get_by_label(name).rect();
     let x = row.left() + 7.0 + 20.0 + 18.0 + if mask { 40.0 } else { 0.0 };
     egui::pos2(x, row.center().y)
@@ -44,14 +44,14 @@ fn thumb(h: &Harness<'_, TextureCraftApp>, name: &str, mask: bool) -> egui::Pos2
 const MASK_THUMBNAIL_NAME: &str = "Select the mask (Alt+click: show it in the viewport, Shift+click: switch it on or off) (Masked fill)";
 
 /// Toggle the effect rows through the selected layer's content thumbnail.
-pub(super) fn click_selected_content_thumbnail(h: &mut Harness<'_, TextureCraftApp>) {
+pub(super) fn click_selected_content_thumbnail(h: &mut Harness<'_, GenTextureApp>) {
     let layer = h.state().session.selected_layer().unwrap();
     let name = &h.state().session.doc.project.layers[&layer].name;
     h.get_by_label(&format!("Select the layer content ({name})")).click();
     h.run_steps(3);
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
+fn click(h: &mut Harness<'_, GenTextureApp>, at: egui::Pos2) {
     h.drag_at(at);
     h.drop_at(at);
     h.run_steps(3);
@@ -208,7 +208,7 @@ fn visible_rows_get_their_thumbnails() {
 fn deeply_nested_effect_visibility_is_reachable_in_a_narrow_panel() {
     use craft_behavior::dock::Node;
     use craft_behavior::dock::SplitSize;
-    use texturecraft_ui_egui::docking::Dock;
+    use gentexture_ui_egui::docking::Dock;
 
     let (mut harness, layer) = harness();
     for _ in 0..6 {
@@ -225,11 +225,11 @@ fn deeply_nested_effect_visibility_is_reachable_in_a_narrow_panel() {
     let Node::Split { second: below_sets, .. } = column.as_mut() else { panic!("texture sets and the rest") };
     let Node::Split { size: layers_share, .. } = below_sets.as_mut() else { panic!("layers and properties") };
     *layers_share = SplitSize::Ratio(0.9);
-    let workspace = texturecraft_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
+    let workspace = gentexture_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
     harness.state_mut().ui.dock = Dock::from_value(serde_json::to_value(workspace).unwrap());
 
     // Closing Properties lets the column shrink to the Layers minimum
-    harness.state_mut().ui.dock.close(texturecraft_ui_egui::docking::Panel::Properties);
+    harness.state_mut().ui.dock.close(gentexture_ui_egui::docking::Panel::Properties);
     harness.run_steps(4);
 
     harness.state_mut().run("layer.select", json!({"layer": layer.0})).unwrap();
@@ -247,7 +247,7 @@ fn deeply_nested_effect_visibility_is_reachable_in_a_narrow_panel() {
 }
 
 /// Every painted shape of the last frame, folded groups flattened.
-fn shapes(h: &Harness<'_, TextureCraftApp>) -> Vec<egui::Shape> {
+fn shapes(h: &Harness<'_, GenTextureApp>) -> Vec<egui::Shape> {
     fn flatten(shape: &egui::Shape, out: &mut Vec<egui::Shape>) {
         match shape {
             egui::Shape::Vec(inner) => inner.iter().for_each(|shape| flatten(shape, out)),
@@ -259,24 +259,24 @@ fn shapes(h: &Harness<'_, TextureCraftApp>) -> Vec<egui::Shape> {
     out
 }
 
-fn hidpi_harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn hidpi_harness() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &json!({"color": "#336699"})).unwrap(), "layer"));
     execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": "Active one"})).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 800.0))
         .with_pixels_per_point(2.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     (h, layer)
 }
 
 #[test]
 fn the_active_layer_row_has_its_own_strong_fill_and_a_wide_edge_at_scale_two() {
-    use texturecraft_ui_egui::dock::selected_layer_fill;
-    use texturecraft_ui_egui::theme::{Accent, Brightness, Tokens};
+    use gentexture_ui_egui::dock::selected_layer_fill;
+    use gentexture_ui_egui::theme::{Accent, Brightness, Tokens};
 
     let (h, _) = hidpi_harness();
     assert_eq!(h.ctx.pixels_per_point(), 2.0);
@@ -333,12 +333,12 @@ fn the_active_layer_row_has_its_own_strong_fill_and_a_wide_edge_at_scale_two() {
 #[test]
 fn the_layer_eye_looks_clearly_different_when_visible_and_hidden_at_scale_two() {
     let (mut h, layer) = hidpi_harness();
-    let tokens = texturecraft_ui_egui::theme::Tokens::get(&h.ctx);
+    let tokens = gentexture_ui_egui::theme::Tokens::get(&h.ctx);
     let row = h.get_by_label("Active one").rect();
     let eye_center = egui::pos2(row.left() + 7.0 + 8.0, row.center().y);
 
     // What is painted on the eye: (glyph, glyph colour, chip fill behind it)
-    let eye = |h: &Harness<'_, TextureCraftApp>| {
+    let eye = |h: &Harness<'_, GenTextureApp>| {
         let painted = shapes(h);
         let glyph = painted
             .iter()
@@ -370,14 +370,14 @@ fn the_layer_eye_looks_clearly_different_when_visible_and_hidden_at_scale_two() 
 const LONG_NAME: &str = "Weathered painted steel plate with scratched edges";
 
 /// The app in a 1280 x 800 window with one layer named `LONG_NAME`.
-fn narrow_harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn narrow_harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = id(execute(&mut session, "layer.add.fill", &json!({"color": "#336699"})).unwrap(), "layer");
     execute(&mut session, "layer.rename", &json!({"layer": layer, "name": LONG_NAME})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h
@@ -411,14 +411,14 @@ const LONG_EFFECT_NAME: &str = "Edge wear from curvature with dirt accumulation"
 
 #[test]
 fn an_effect_name_cut_short_shows_in_full_on_hover() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = id(execute(&mut session, "layer.add.fill", &json!({"color": "#336699"})).unwrap(), "layer");
     execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": LONG_EFFECT_NAME})).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -430,7 +430,7 @@ fn an_effect_name_cut_short_shows_in_full_on_hover() {
     assert_eq!(h.query_all_by_label_contains(LONG_EFFECT_NAME).count(), before + 1, "the tooltip carries the full effect name");
 }
 
-fn right_click(h: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
+fn right_click(h: &mut Harness<'_, GenTextureApp>, at: egui::Pos2) {
     h.hover_at(at);
     for pressed in [true, false] {
         h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: egui::Modifiers::NONE });
@@ -524,12 +524,12 @@ fn the_mask_thumbnail_menu_adds_effects_to_the_mask() {
     assert_eq!(mask.effects.len(), 2, "the mask menu adds a fill beside the existing mask effect");
     assert_eq!(layer.content_effects.len(), 1, "the content effects are untouched");
     let added = mask.effects.last().expect("the mask menu adds an effect");
-    assert!(matches!(added.kind, texturecraft_engine::core::EffectKind::Fill { .. }));
+    assert!(matches!(added.kind, gentexture_engine::core::EffectKind::Fill { .. }));
     assert_eq!(h.state().session.target, StackTarget::Effect(added.id), "the new mask effect is selected");
 }
 
 /// Click the eye of the top-level row `name` with `modifiers` held (the eye sits in the first 20 points after the 7-point edge).
-fn click_eye(h: &mut Harness<'_, TextureCraftApp>, name: &str, modifiers: egui::Modifiers) {
+fn click_eye(h: &mut Harness<'_, GenTextureApp>, name: &str, modifiers: egui::Modifiers) {
     let row = h.get_by_label(name).rect();
     h.event(egui::Event::ModifiersChanged(modifiers));
     click(h, egui::pos2(row.left() + 17.0, row.center().y));
@@ -547,7 +547,7 @@ fn the_row_menu_adds_a_height_combination_to_the_clicked_layers_mask() {
 
     let mask = h.state().session.doc.project.layers[&layer].mask.clone().unwrap();
     assert_eq!(mask.effects.len(), 2, "the compare lands in the existing mask");
-    assert!(mask.effects.iter().any(|effect| matches!(effect.kind, texturecraft_engine::core::EffectKind::Compare { .. })));
+    assert!(mask.effects.iter().any(|effect| matches!(effect.kind, gentexture_engine::core::EffectKind::Compare { .. })));
 }
 
 #[test]
@@ -558,7 +558,7 @@ fn the_context_menu_solos_a_layer_without_touching_the_document() {
     right_click(&mut h, row.center());
     h.get_by_label("Solo layer").click();
     h.run_steps(3);
-    assert_eq!(h.state().session.solo, Some(texturecraft_engine::Solo { layer, ignore_mask: false }));
+    assert_eq!(h.state().session.solo, Some(gentexture_engine::Solo { layer, ignore_mask: false }));
     assert_eq!(h.state().session.doc.project, project, "soloing is not an edit");
     assert_eq!((h.state().session.history_labels(), h.state().session.modified), (history.clone(), modified));
 
@@ -571,11 +571,11 @@ fn the_context_menu_solos_a_layer_without_touching_the_document() {
     right_click(&mut h, row.center());
     h.get_by_label("Solo layer without its mask").click();
     h.run_steps(3);
-    assert_eq!(h.state().session.solo, Some(texturecraft_engine::Solo { layer, ignore_mask: true }));
+    assert_eq!(h.state().session.solo, Some(gentexture_engine::Solo { layer, ignore_mask: true }));
     right_click(&mut h, row.center());
     h.get_by_label("Solo layer without its mask").click();
     h.run_steps(3);
-    assert_eq!(h.state().session.solo, Some(texturecraft_engine::Solo { layer, ignore_mask: false }), "the second entry only switches the mask back on");
+    assert_eq!(h.state().session.solo, Some(gentexture_engine::Solo { layer, ignore_mask: false }), "the second entry only switches the mask back on");
     assert_eq!((h.state().session.doc.project.clone(), h.state().session.history_labels()), (project, history));
 }
 
@@ -583,12 +583,12 @@ fn the_context_menu_solos_a_layer_without_touching_the_document() {
 fn alt_click_on_the_eye_solos_and_a_plain_click_still_hides() {
     let (mut h, layer) = harness();
     click_eye(&mut h, "Masked fill", egui::Modifiers::ALT);
-    assert_eq!(h.state().session.solo, Some(texturecraft_engine::Solo { layer, ignore_mask: false }));
+    assert_eq!(h.state().session.solo, Some(gentexture_engine::Solo { layer, ignore_mask: false }));
     assert!(h.state().session.doc.project.layers[&layer].visible, "Alt+click does not touch the layer's own eye");
     click_eye(&mut h, "Masked fill", egui::Modifiers::ALT);
     assert_eq!(h.state().session.solo, None, "Alt+click on the soloed layer ends the solo");
     click_eye(&mut h, "Masked fill", egui::Modifiers::ALT | egui::Modifiers::SHIFT);
-    assert_eq!(h.state().session.solo, Some(texturecraft_engine::Solo { layer, ignore_mask: true }), "Alt+Shift also ignores the mask");
+    assert_eq!(h.state().session.solo, Some(gentexture_engine::Solo { layer, ignore_mask: true }), "Alt+Shift also ignores the mask");
     click_eye(&mut h, "Masked fill", egui::Modifiers::ALT);
     assert_eq!(h.state().session.solo, None);
     click_eye(&mut h, "Masked fill", egui::Modifiers::NONE);
@@ -596,12 +596,12 @@ fn alt_click_on_the_eye_solos_and_a_plain_click_still_hides() {
     assert_eq!(h.state().session.solo, None);
 }
 
-fn alt_click(h: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
+fn alt_click(h: &mut Harness<'_, GenTextureApp>, at: egui::Pos2) {
     click_with(h, at, egui::Modifiers::ALT);
 }
 
 /// A primary click at `position` with `modifiers` held
-fn click_with(h: &mut Harness<'_, TextureCraftApp>, position: egui::Pos2, modifiers: egui::Modifiers) {
+fn click_with(h: &mut Harness<'_, GenTextureApp>, position: egui::Pos2, modifiers: egui::Modifiers) {
     h.event(egui::Event::ModifiersChanged(modifiers));
     h.hover_at(position);
     for pressed in [true, false] {
@@ -621,10 +621,10 @@ fn alt_click_on_a_mask_thumbnail_shows_that_mask_alone_without_changing_the_docu
 
     let at = thumb(&h, "Masked fill", true);
     click(&mut h, at);
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Material, "a plain click only selects");
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Material, "a plain click only selects");
 
     alt_click(&mut h, at);
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Mask(layer));
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Mask(layer));
     let gray = h.state().session.mask_view_rgba(layer, (64, 64)).unwrap();
     assert!(gray.chunks(4).all(|px| px[0] == px[1] && px[1] == px[2] && px[3] == 255), "the mask is shown in gray");
     assert!(gray.chunks(4).any(|px| px[0] != gray[0]), "the position generator shapes the mask");
@@ -633,7 +633,7 @@ fn alt_click_on_a_mask_thumbnail_shows_that_mask_alone_without_changing_the_docu
 
     execute(&mut h.state_mut().session, "viewport.displayMaterial", &Value::Null).unwrap();
     h.run_steps(2);
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Material, "Display material (M) returns");
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Material, "Display material (M) returns");
 }
 
 #[test]
@@ -644,22 +644,22 @@ fn alt_click_on_the_content_thumbnail_leaves_the_view_alone() {
 
     alt_click(&mut h, content_thumbnail);
 
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Material);
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Material);
 
     alt_click(&mut h, mask_thumbnail);
 
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Mask(layer));
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Mask(layer));
     assert_eq!(h.state().session.target, StackTarget::Mask);
 
     alt_click(&mut h, content_thumbnail);
 
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Mask(layer));
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Mask(layer));
     assert_eq!(h.state().session.target, StackTarget::Content);
 }
 
 /// Whether a bypassed mask's strike is painted across the thumbnail at `position`
-fn mask_strike_shown(h: &Harness<'_, TextureCraftApp>, position: egui::Pos2) -> bool {
-    let danger = texturecraft_ui_egui::theme::Tokens::get(&h.ctx).danger;
+fn mask_strike_shown(h: &Harness<'_, GenTextureApp>, position: egui::Pos2) -> bool {
+    let danger = gentexture_ui_egui::theme::Tokens::get(&h.ctx).danger;
     shapes(h).iter().any(|shape| matches!(shape, egui::Shape::LineSegment { points, stroke } if stroke.color == danger && egui::Rect::from_two_pos(points[0], points[1]).contains(position)))
 }
 
@@ -748,11 +748,11 @@ fn clicking_the_material_thumbnail_leaves_the_mask_view() {
 
     alt_click(&mut h, mask_thumbnail);
 
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Mask(layer));
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Mask(layer));
 
     click(&mut h, material_thumbnail);
 
-    assert_eq!(h.state().session.view, texturecraft_engine::ViewMode::Material);
+    assert_eq!(h.state().session.view, gentexture_engine::ViewMode::Material);
     assert_eq!(h.state().session.target, StackTarget::Content, "the layer content is selected");
 }
 
@@ -768,7 +768,7 @@ fn dragging_a_row_opacity_adds_one_undo_step() {
     let (mut h, layer) = harness();
     let row = h.get_by_label("Masked fill").rect();
     let cell = h.get_all_by_role(egui::accesskit::Role::SpinButton).map(|node| node.rect()).find(|cell| row.contains(cell.center())).unwrap();
-    let opacity = |h: &Harness<'_, TextureCraftApp>| h.state().session.doc.project.layers[&layer].blend(Channel::BaseColor).unwrap().opacity;
+    let opacity = |h: &Harness<'_, GenTextureApp>| h.state().session.doc.project.layers[&layer].blend(Channel::BaseColor).unwrap().opacity;
     let (before, steps) = (opacity(&h), h.state().session.history_labels().len());
 
     // A leftward drag lowers it from 100 %, a frame per move as a real drag arrives
@@ -815,7 +815,7 @@ fn a_newly_selected_layer_out_of_view_scrolls_into_view() {
 }
 
 /// The top of the Properties tab, which sits under the Layers panel
-fn properties_top(h: &Harness<'_, TextureCraftApp>) -> f32 {
+fn properties_top(h: &Harness<'_, GenTextureApp>) -> f32 {
     h.query_all(by().role(egui::Role::Tab).label_contains("Properties")).next().map(|tab| tab.rect().top()).unwrap_or(f32::MAX)
 }
 
@@ -830,8 +830,8 @@ fn r_and_a_click_on_the_model_list_the_layers_there_and_a_row_selects_one_withou
     h.run_steps(SETTLE_FRAMES);
     let steps = h.state().session.history_labels().len();
     let view = h.state().viewport_rect;
-    let in_list = |h: &Harness<'_, TextureCraftApp>, name: &str| h.get_all_by_label(name).map(|node| node.rect()).find(|rect| view.contains(rect.center()));
-    let open_list = |h: &mut Harness<'_, TextureCraftApp>| {
+    let in_list = |h: &Harness<'_, GenTextureApp>, name: &str| h.get_all_by_label(name).map(|node| node.rect()).find(|rect| view.contains(rect.center()));
+    let open_list = |h: &mut Harness<'_, GenTextureApp>| {
         let key = |pressed| egui::Event::Key { key: egui::Key::R, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
         h.event(key(true));
         h.hover_at(view.center());
@@ -872,7 +872,7 @@ fn r_and_a_click_on_the_model_list_the_layers_there_and_a_row_selects_one_withou
 }
 
 /// Two fills over the whole model, so R + click opens the list; returns the 3D view
-fn two_fills(h: &mut Harness<'_, TextureCraftApp>) -> egui::Rect {
+fn two_fills(h: &mut Harness<'_, GenTextureApp>) -> egui::Rect {
     for name in ["Lower fill", "Upper fill"] {
         execute(&mut h.state_mut().session, "layer.add.fill", &json!({"name": name, "color": "#aa3322"})).unwrap();
     }
@@ -881,7 +881,7 @@ fn two_fills(h: &mut Harness<'_, TextureCraftApp>) -> egui::Rect {
 }
 
 /// R + click at the middle of the 3D view
-fn open_pick_list(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_pick_list(h: &mut Harness<'_, GenTextureApp>) {
     let middle = h.state().viewport_rect.center();
     let key = |pressed| egui::Event::Key { key: egui::Key::R, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
     h.event(key(true));
@@ -901,9 +901,9 @@ fn the_layer_pick_list_takes_escape_and_its_closing_press_before_an_armed_point_
     execute(&mut h.state_mut().session, "mask.add.black", &Value::Null).unwrap();
     let effect = id(execute(&mut h.state_mut().session, "effect.add.generator", &json!({"generator": "3dDistance"})).unwrap(), "effect");
     h.run_steps(SETTLE_FRAMES);
-    let generator = |h: &Harness<'_, TextureCraftApp>| h.state().session.doc.project.effect(LayerId(effect)).unwrap().1.kind.clone();
+    let generator = |h: &Harness<'_, GenTextureApp>| h.state().session.doc.project.effect(LayerId(effect)).unwrap().1.kind.clone();
     let armed =
-        |h: &Harness<'_, TextureCraftApp>| h.get_by_label("Pick 3D Position on the mesh").accesskit_node().toggled() == Some(egui::accesskit::Toggled::True);
+        |h: &Harness<'_, GenTextureApp>| h.get_by_label("Pick 3D Position on the mesh").accesskit_node().toggled() == Some(egui::accesskit::Toggled::True);
     h.get_by_label("Pick 3D Position on the mesh").click();
     h.run_steps(SETTLE_FRAMES);
     assert!(armed(&h), "the pick is armed");
@@ -944,7 +944,7 @@ fn a_press_on_the_2d_view_that_closes_the_layer_pick_list_does_not_paint() {
     let (mut h, _) = harness();
     two_fills(&mut h);
     execute(&mut h.state_mut().session, "layer.add.paint", &Value::Null).unwrap();
-    h.state_mut().ui.layout = texturecraft_ui_egui::state::ViewLayout::Split;
+    h.state_mut().ui.layout = gentexture_ui_egui::state::ViewLayout::Split;
     h.run_steps(SETTLE_FRAMES);
     let view = h.state().viewport_rect;
     let over_2d = egui::pos2(view.right() + view.width() * 0.5, view.center().y);
@@ -1059,12 +1059,12 @@ fn the_row_menu_adds_a_bitmap_to_the_clicked_layers_mask() {
     let row = h.get_by_label("Masked fill").rect();
     right_click(&mut h, row.center());
     crate::click_widget(&mut h, egui::Role::Button, "Add bitmap mask");
-    let alpha = texturecraft_engine::paint::alphas::find("round_soft").unwrap();
+    let alpha = gentexture_engine::paint::alphas::find("round_soft").unwrap();
     let tile = h.get_by_label(&alpha.label).rect();
     crate::click_at(&mut h, tile.center());
 
     let mask = h.state().session.doc.project.layers[&layer].mask.clone().unwrap();
-    let name = texturecraft_engine::fill_alpha::resource_name(alpha);
+    let name = gentexture_engine::fill_alpha::resource_name(alpha);
     let reads = |kind: &EffectKind| matches!(kind, EffectKind::Fill { source: Source::Image { name: read, .. }, .. } if *read == name);
     assert_eq!(mask.effects.len(), 2, "the bitmap lands in the existing mask");
     assert!(mask.effects.iter().any(|effect| reads(&effect.kind)), "{:?}", mask.effects);

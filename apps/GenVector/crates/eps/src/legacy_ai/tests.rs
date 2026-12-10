@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, AnchorKind, FillRule, PathData, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, ImageBlob, ImageObject, Node, NodeKind};
+use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Document, ImageBlob, ImageObject, Node, NodeKind};
 
 use super::*;
 
@@ -124,7 +124,7 @@ fn write(doc: &Document) -> LegacyAiOutput {
 fn conic_gradients_are_written_as_wedges_clipped_to_the_shape() {
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let mut g = GradientPaint::new(Gradient::new(GradientKind::Conic, stops));
-    g.geom = Some(vectorcraft_color::GradientGeom {
+    g.geom = Some(genvector_color::GradientGeom {
         start: craft_geom::Point::new(100.0, 50.0),
         end: craft_geom::Point::new(140.0, 30.0),
         aspect: -0.7,
@@ -150,7 +150,7 @@ fn conic_gradients_are_written_as_wedges_clipped_to_the_shape() {
 /// draws them), with a warning.
 #[test]
 fn spread_gradients_are_written_with_their_stops_repeated() {
-    use vectorcraft_color::{GradientGeom, GradientSpread};
+    use genvector_color::{GradientGeom, GradientSpread};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let linear = |spread| {
         let mut g = GradientPaint::new(Gradient { spread, repeats: 3, ..Gradient::new(GradientKind::Linear, stops.clone()) });
@@ -192,7 +192,7 @@ fn spread_gradients_are_written_with_their_stops_repeated() {
 /// than it reads, with a warning, so it opens with every stop that was written.
 #[test]
 fn many_repeats_are_written_within_the_stops_the_reader_reads() {
-    use vectorcraft_color::{GradientGeom, GradientSpread};
+    use genvector_color::{GradientGeom, GradientSpread};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     // A run of 0.4 pt across a shape 160 pt wide: 400 runs.
     let mut g = GradientPaint::new(Gradient { spread: GradientSpread::Repeat, repeats: 100, ..Gradient::new(GradientKind::Linear, stops) });
@@ -222,7 +222,7 @@ fn many_repeats_are_written_within_the_stops_the_reader_reads() {
 /// reads, with a warning, and opens with the colors it had.
 #[test]
 fn hue_wheel_gradients_are_written_with_the_stops_on_their_curve() {
-    use vectorcraft_color::GradientMethod;
+    use genvector_color::GradientMethod;
     for (method, middle) in [(GradientMethod::HueCounterclockwise, [0.0, 1.0, 0.0]), (GradientMethod::HueClockwise, [1.0, 0.0, 1.0])] {
         let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
         let g = GradientPaint::new(Gradient { method, ..Gradient::new(GradientKind::Linear, stops) });
@@ -269,7 +269,7 @@ fn definition<'a>(text: &'a str, name: &str) -> (&'a str, usize) {
 /// had. A Classic gradient keeps its own stops and gives no warning.
 #[test]
 fn perceptual_gradients_are_written_with_the_stops_on_their_curve() {
-    use vectorcraft_color::{GradientMethod, Swatch};
+    use genvector_color::{GradientMethod, Swatch};
     let mut doc = Document::new(200.0, 100.0);
     for (name, color) in [("Night", Color::cmyk(1.0, 1.0, 0.0, 0.0)), ("Sun", Color::cmyk(0.0, 0.0, 1.0, 0.0))] {
         doc.swatches.push(Swatch { name: name.into(), paint: Paint::solid(color), global: true, spot: true });
@@ -336,7 +336,7 @@ fn perceptual_gradients_are_written_with_the_stops_on_their_curve() {
 /// (percent) to five decimals, so its runs keep their places hundreds of runs out.
 #[test]
 fn far_runs_keep_their_places() {
-    use vectorcraft_color::{GradientGeom, GradientSpread};
+    use genvector_color::{GradientGeom, GradientSpread};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let mut g = GradientPaint::new(Gradient { spread: GradientSpread::Repeat, ..Gradient::new(GradientKind::Radial, stops) });
     // Runs 0.25 pt apart, the shape 480 runs and more from the center.
@@ -364,7 +364,7 @@ fn far_runs_keep_their_places() {
 fn diamond_gradients_are_written_as_four_linear_gradients_clipped_to_the_shape() {
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let mut g = GradientPaint::new(Gradient::new(GradientKind::Diamond, stops));
-    g.geom = Some(vectorcraft_color::GradientGeom {
+    g.geom = Some(genvector_color::GradientGeom {
         start: craft_geom::Point::new(100.0, 50.0),
         end: craft_geom::Point::new(140.0, 30.0),
         aspect: 0.7,
@@ -390,10 +390,10 @@ fn diamond_gradients_are_written_as_four_linear_gradients_clipped_to_the_shape()
 /// with its stops repeated out to the shape's edge, with a warning.
 #[test]
 fn a_spread_diamond_repeats_in_each_quadrant() {
-    use vectorcraft_color::GradientSpread;
+    use genvector_color::GradientSpread;
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let mut g = GradientPaint::new(Gradient { spread: GradientSpread::Repeat, repeats: 3, ..Gradient::new(GradientKind::Diamond, stops) });
-    g.geom = Some(vectorcraft_color::GradientGeom {
+    g.geom = Some(genvector_color::GradientGeom {
         start: craft_geom::Point::new(100.0, 50.0),
         end: craft_geom::Point::new(140.0, 30.0),
         aspect: 0.7,
@@ -431,8 +431,8 @@ fn as_printed(doc: &Document, o: &LegacyAiOptions) -> Document {
     // A run's glyphs, laid out, with its ruby's, as one path with the run's fill (the renderer
     // draws no type), and its colour bitmap glyphs as images (their pixels added to `images`), its
     // COLR glyphs as their layers.
-    fn outlined(t: &vectorcraft_doc::TextObject, images: &mut std::collections::BTreeMap<String, ImageBlob>) -> Node {
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    fn outlined(t: &genvector_doc::TextObject, images: &mut std::collections::BTreeMap<String, ImageBlob>) -> Node {
+        let layout = genvector_text::layout(genvector_text::FontDb::global(), t);
         let mut nodes: Vec<Arc<Node>> = t
             .runs
             .iter()
@@ -443,7 +443,7 @@ fn as_printed(doc: &Document, o: &LegacyAiOptions) -> Document {
                     bp.extend(g.outline.iter());
                 }
                 let path = PathData::from_bezpath(&bp).transformed(t.xf);
-                Arc::new(Node::path(vectorcraft_doc::NodeId(0), path, Appearance::basic(run.style.fill.clone(), Paint::None, 0.0)))
+                Arc::new(Node::path(genvector_doc::NodeId(0), path, Appearance::basic(run.style.fill.clone(), Paint::None, 0.0)))
             })
             .collect();
         for g in &layout.glyphs {
@@ -459,11 +459,11 @@ fn as_printed(doc: &Document, o: &LegacyAiOptions) -> Document {
                 placement: Default::default(),
                 pixels: None,
             };
-            nodes.push(Arc::new(Node::new(vectorcraft_doc::NodeId(0), NodeKind::Image(Box::new(im)))));
+            nodes.push(Arc::new(Node::new(genvector_doc::NodeId(0), NodeKind::Image(Box::new(im)))));
         }
         // COLR glyphs: their layers.
         nodes.extend(layout.glyphs.iter().filter_map(|g| g.placed_colour(t.xf)).map(Arc::new));
-        Node::group(vectorcraft_doc::NodeId(0), nodes)
+        Node::group(genvector_doc::NodeId(0), nodes)
     }
     fn plain(doc: &Document, nodes: &mut Vec<Arc<Node>>, o: &LegacyAiOptions, images: &mut std::collections::BTreeMap<String, ImageBlob>) {
         nodes.retain(|n| match &n.kind {
@@ -503,7 +503,7 @@ fn as_printed(doc: &Document, o: &LegacyAiOptions) -> Document {
     d
 }
 
-/// The legacy `.ai` `bytes` run as a PostScript program (VectorCraft's PostScript reader, with the
+/// The legacy `.ai` `bytes` run as a PostScript program (GenVector's PostScript reader, with the
 /// file's prolog) draws as `doc`, written with options `o` (its first artboard the file's), prints
 /// ([`as_printed`]): the same art in the same places, in the same colours.
 fn prints_as(bytes: &[u8], doc: &Document, o: &LegacyAiOptions) {
@@ -518,15 +518,15 @@ fn prints_as(bytes: &[u8], doc: &Document, o: &LegacyAiOptions) {
     let board = doc.artboards[0].rect;
     let there = Rect::new(board.x0 + llx, board.y0 + top - ury, board.x0 + urx, board.y0 + top - lly);
     let scale = 300.0 / (urx - llx).max(ury - lly).max(1.0);
-    let want = vectorcraft_render::Renderer::new().render_region(&as_printed(doc, o), there, scale, true);
+    let want = genvector_render::Renderer::new().render_region(&as_printed(doc, o), there, scale, true);
     let drew = match crate::import_with(bytes, false) {
         Ok(page) => {
             assert!(!page.preview, "read as its program");
-            vectorcraft_render::Renderer::new().render_region(&page.document, Rect::new(0.0, 0.0, urx - llx, ury - lly), scale, true)
+            genvector_render::Renderer::new().render_region(&page.document, Rect::new(0.0, 0.0, urx - llx, ury - lly), scale, true)
         }
         // A page that marks nothing (type alone): blank.
         Err(e) if e.contains("draws nothing") => {
-            vectorcraft_render::Renderer::new().render_region(&Document::new(1.0, 1.0), Rect::new(0.0, 0.0, urx - llx, ury - lly), scale, true)
+            genvector_render::Renderer::new().render_region(&Document::new(1.0, 1.0), Rect::new(0.0, 0.0, urx - llx, ury - lly), scale, true)
         }
         Err(e) => panic!("the file doesn't run as PostScript: {e}"),
     };
@@ -697,7 +697,7 @@ fn a_distorted_image_nested_as_deep_as_the_limit_is_written_as_its_nearest_place
     art.set_image_corners([(40.0, 10.0), (60.0, 10.0), (90.0, 90.0), (10.0, 90.0)].map(|(x, y)| craft_geom::Point::new(x, y))).unwrap();
     for i in 0..8 {
         let name = format!("S{i}");
-        doc.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: name.clone(), art: Arc::new(art) });
+        doc.symbols.push(genvector_doc::Symbol { dynamic: false, name: name.clone(), art: Arc::new(art) });
         art = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: name, xf: Affine::IDENTITY });
     }
     doc.insert(doc.default_layer(), usize::MAX, art).unwrap();
@@ -925,7 +925,7 @@ fn the_pieces_of_a_warped_image_are_written_as_the_parts_they_show() {
     };
     let photo = Node::new(doc.alloc_id(), NodeKind::Image(Box::new(im.clone())));
     let bend = |p: craft_geom::Point| craft_geom::Point::new(p.x, p.y + 12.0 * ((p.x - 20.0) / 128.0 * std::f64::consts::PI).sin());
-    let warped = vectorcraft_doc::live::mesh_warp_image(&photo, &im, &bend, 10, false, false);
+    let warped = genvector_doc::live::mesh_warp_image(&photo, &im, &bend, 10, false, false);
     let layer = doc.layers[0].id;
     doc.insert(Some(layer), usize::MAX, warped).unwrap();
     let text = String::from_utf8(write(&doc).bytes).unwrap();
@@ -1122,7 +1122,7 @@ fn the_pieces_of_a_colorized_warped_image_work_out_its_coverage_once() {
         let photo = colorized_image(&mut doc, (16, 16), gray, &paint, (x, 10.0));
         let NodeKind::Image(im) = &photo.kind else { panic!("{:?}", photo.kind) };
         let bend = move |p: craft_geom::Point| craft_geom::Point::new(p.x, p.y + 8.0 * ((p.x - x) / 160.0 * std::f64::consts::PI).sin());
-        let warped = vectorcraft_doc::live::mesh_warp_image(&photo, im, &bend, 4, false, false);
+        let warped = genvector_doc::live::mesh_warp_image(&photo, im, &bend, 4, false, false);
         doc.insert(Some(layer), usize::MAX, warped).unwrap();
     }
     super::writer::COVERAGE_RUNS.with(|n| n.set(0));
@@ -1150,7 +1150,7 @@ fn image_masks_are_for_images_the_writer_draws_as_they_are() {
     let mut n = colorized_image(&mut doc, (2, 1), vec![0, 255], &paint, (10.0, 10.0));
     assert!(writes_image_mask(&doc, &n));
     let art = shape(&mut doc, shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Paint::solid(Color::gray(1.0)), Paint::None);
-    n.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, false)));
+    n.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(art, false)));
     assert!(!writes_image_mask(&doc, &n));
     if let Some(m) = n.extras_mut().mask.as_mut() {
         m.disabled = true;
@@ -1168,7 +1168,7 @@ fn a_gradient_fill_and_its_stroke_are_one_object() {
         vec![GradientStop::new(0.0, Color::rgb(1.0, 1.0, 1.0)), GradientStop::new(1.0, Color::cmyk(0.0, 0.0, 0.0, 1.0))],
     );
     let mut paint = GradientPaint::new(g);
-    paint.geom = Some(vectorcraft_color::GradientGeom {
+    paint.geom = Some(genvector_color::GradientGeom {
         start: craft_geom::Point::new(30.0, 30.0),
         end: craft_geom::Point::new(50.0, 30.0),
         aspect: 1.0,
@@ -1214,7 +1214,7 @@ fn rgb_stops_are_written_again_unchanged() {
 /// the colors they were written for.
 #[test]
 fn a_lab_fill_reads_back_as_the_same_color_in_a_wide_gamut_working_space() {
-    const CHILD: &str = "VECTORCRAFT_TEST_LEGACY_AI_WIDE_GAMUT_LAB";
+    const CHILD: &str = "GENVECTOR_TEST_LEGACY_AI_WIDE_GAMUT_LAB";
     if std::env::var_os(CHILD).is_none() {
         // Color settings are process-wide: exercise this profile in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -1230,7 +1230,7 @@ fn a_lab_fill_reads_back_as_the_same_color_in_a_wide_gamut_working_space() {
         );
         return;
     }
-    use vectorcraft_color::cms;
+    use genvector_color::cms;
     cms::set_active(&cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..Default::default() }).unwrap();
     assert!(!cms::active().rgb_is_srgb());
     let lab = Color::lab(60.0, 20.0, -30.0);
@@ -1268,7 +1268,7 @@ fn a_lab_fill_reads_back_as_the_same_color_in_a_wide_gamut_working_space() {
 
 /// A gradient from white to #1b2a6b, the colors of #2687's circle, placed at `geom` (None: fitted
 /// to the object).
-fn white_to_navy(kind: GradientKind, geom: Option<vectorcraft_color::GradientGeom>) -> Paint {
+fn white_to_navy(kind: GradientKind, geom: Option<genvector_color::GradientGeom>) -> Paint {
     let navy = Color::rgb(27.0 / 255.0, 42.0 / 255.0, 107.0 / 255.0);
     let g = Gradient::new(kind, vec![GradientStop::new(0.0, Color::rgb(1.0, 1.0, 1.0)), GradientStop::new(1.0, navy)]);
     Paint::Gradient(Box::new(GradientPaint { geom, ..GradientPaint::new(g) }))
@@ -1304,7 +1304,7 @@ fn radials() -> Document {
     let clipped = shape(&mut doc, shapes::rectangle(Rect::new(130.0, 210.0, 190.0, 270.0)), radial(), Paint::None);
     let window = Node::new(doc.alloc_id(), NodeKind::Group { children: vec![Arc::new(clip), Arc::new(clipped)], clip: true });
     let stroked = shape(&mut doc, shapes::rectangle(Rect::new(200.0, 220.0, 240.0, 260.0)), Paint::None, radial());
-    let geom = vectorcraft_color::GradientGeom {
+    let geom = genvector_color::GradientGeom {
         start: craft_geom::Point::new(300.0, 240.0),
         end: craft_geom::Point::new(320.0, 240.0),
         aspect: 2.0,
@@ -1320,7 +1320,7 @@ fn radials() -> Document {
 
 /// Every radial gradient instance has its highlight `Bh` (§3.5.5): `0 0 0 0 Bh` when it is at the
 /// center (§3.5.6), on fills, strokes, in groups, compound paths and clipping groups, and an
-/// off-center one within the gradient's circle. Linear instances have none. VectorCraft reads
+/// off-center one within the gradient's circle. Linear instances have none. GenVector reads
 /// back one linear and at least seven radial gradients, each with its stops, and the circle, the
 /// square and the off-center square in their place.
 #[test]
@@ -1507,7 +1507,7 @@ fn reads_back_with_layers_groups_and_paths() {
 #[test]
 fn spot_colours_are_custom_colours() {
     let mut doc = Document::new(100.0, 100.0);
-    doc.swatches.push(vectorcraft_color::Swatch {
+    doc.swatches.push(genvector_color::Swatch {
         name: "Spot Test".into(),
         paint: Paint::solid(Color::cmyk(0.0, 0.5, 1.0, 0.0)),
         global: true,
@@ -1537,7 +1537,7 @@ fn spots_and_gradient(spots: &[&str], gradient: &str) -> Document {
     let layer = doc.layers[0].id;
     for (i, name) in spots.iter().enumerate() {
         let c = i as f32 * 0.5;
-        doc.swatches.push(vectorcraft_color::Swatch {
+        doc.swatches.push(genvector_color::Swatch {
             name: (*name).into(),
             paint: Paint::solid(Color::cmyk(c, 0.5, 1.0, 0.0)),
             global: true,
@@ -1818,7 +1818,7 @@ fn legacy_gradient_definitions_are_found_without_comparing_each() {
 /// The time to write 5,000 rectangles with gradients of their own and 5,000 with 50 others, with
 /// the definitions found by comparing each in turn and through their index: the median of 7 runs
 /// of each, alternating, with the files compared. Run with
-/// `cargo test --release -p vectorcraft-eps --lib -- --ignored --nocapture legacy_gradient_definitions_timing`.
+/// `cargo test --release -p genvector-eps --lib -- --ignored --nocapture legacy_gradient_definitions_timing`.
 #[test]
 #[ignore = "timing"]
 fn legacy_gradient_definitions_timing() {
@@ -1861,7 +1861,7 @@ fn thread_time() -> (std::time::Duration, &'static str) {
 /// The time to write 1,500 objects that each have a gradient of their own and no swatch name,
 /// with a few named ones that collide, numbering names by counters and by searching the names
 /// given: the median of 7 runs of each, alternating, with the files compared. Run with
-/// `cargo test --release -p vectorcraft-eps --lib -- --ignored --nocapture many_unnamed_gradients`.
+/// `cargo test --release -p genvector-eps --lib -- --ignored --nocapture many_unnamed_gradients`.
 #[test]
 #[ignore = "timing"]
 fn many_unnamed_gradients_are_named_quickly() {
@@ -1917,12 +1917,12 @@ fn layer_presets_are_written_with_the_files_colour_index() {
     doc.layers.clear();
     for i in 3..8u8 {
         let id = doc.alloc_id();
-        doc.layers.push(Arc::new(Node::layer(id, &format!("P{i}"), vectorcraft_doc::LayerColor::Preset(i))));
+        doc.layers.push(Arc::new(Node::layer(id, &format!("P{i}"), genvector_doc::LayerColor::Preset(i))));
     }
     let out = write(&doc);
     let text = String::from_utf8_lossy(&out.bytes).replace("\r\n", "\n");
     for (i, index) in [(3, 3), (4, 6), (5, 4), (6, 5), (7, 7)] {
-        let [r, g, b] = vectorcraft_doc::LAYER_COLORS[i].1;
+        let [r, g, b] = genvector_doc::LAYER_COLORS[i].1;
         let want = format!(" 0 {index} {r} {g} {b} Lb\n(P{i}) Ln\n");
         assert!(text.contains(&want), "missing {want:?} in\n{text}");
     }
@@ -1935,7 +1935,7 @@ fn layer_presets_are_written_with_the_files_colour_index() {
             _ => None,
         })
         .collect();
-    assert_eq!(colors, (3..8u8).map(vectorcraft_doc::LayerColor::Preset).collect::<Vec<_>>());
+    assert_eq!(colors, (3..8u8).map(genvector_doc::LayerColor::Preset).collect::<Vec<_>>());
 }
 
 #[test]
@@ -1943,7 +1943,7 @@ fn losses_are_warned() {
     let mut doc = sample();
     // A sublayer, a hidden object, a named object, type and half opacity.
     let back = doc.layers[0].id;
-    let sub = Node::layer(doc.alloc_id(), "Sub", vectorcraft_doc::LayerColor::Preset(2));
+    let sub = Node::layer(doc.alloc_id(), "Sub", genvector_doc::LayerColor::Preset(2));
     let sub = doc.insert(Some(back), usize::MAX, sub).unwrap();
     let mut hidden = shape(&mut doc, shapes::rectangle(Rect::new(0.0, 0.0, 5.0, 5.0)), red(), Paint::None);
     hidden.visible = false;
@@ -2021,7 +2021,7 @@ fn several_fills_and_odd_strokes_become_objects() {
     let mut n = shape(&mut doc, shapes::rectangle(Rect::new(10.0, 10.0, 50.0, 50.0)), red(), Paint::solid(Color::gray(1.0)));
     let mut a = (*n.appearance).clone();
     if let Some(AppearanceItem::Stroke(s)) = a.items.iter_mut().find(|i| !i.is_fill()) {
-        s.align = vectorcraft_doc::StrokeAlign::Inside;
+        s.align = genvector_doc::StrokeAlign::Inside;
     }
     n.appearance = a.into();
     let layer = doc.layers[0].id;
@@ -2077,7 +2077,7 @@ fn needs_an_artboard() {
 }
 
 /// Every text object of `doc`'s layers, in paint order.
-fn texts(doc: &Document) -> Vec<(Node, vectorcraft_doc::TextObject)> {
+fn texts(doc: &Document) -> Vec<(Node, genvector_doc::TextObject)> {
     let mut out = vec![];
     doc.walk(|n| {
         if let NodeKind::Text(t) = &n.kind {
@@ -2087,14 +2087,14 @@ fn texts(doc: &Document) -> Vec<(Node, vectorcraft_doc::TextObject)> {
     out
 }
 
-fn style(size: f64, fill: Paint) -> vectorcraft_doc::CharStyle {
-    vectorcraft_doc::CharStyle { size, fill, ..vectorcraft_doc::CharStyle::default() }
+fn style(size: f64, fill: Paint) -> genvector_doc::CharStyle {
+    genvector_doc::CharStyle { size, fill, ..genvector_doc::CharStyle::default() }
 }
 
 /// A document of point type (two paragraphs, the second centred, accented letters and a euro
 /// sign), area type in a 100 × 50 frame and type on a path starting a quarter of the way along.
 fn typed() -> Document {
-    use vectorcraft_doc::{Justify, ParaStyle, TextKind, TextObject, TextRun};
+    use genvector_doc::{Justify, ParaStyle, TextKind, TextObject, TextRun};
     let mut doc = Document::new(300.0, 200.0);
     let layer = doc.layers[0].id;
     let mut point = TextObject::point(craft_geom::Point::new(20.0, 40.0), "Héllo €5\nWorld", style(18.0, red()));
@@ -2176,7 +2176,7 @@ fn insert_aki_is_warned_as_left_out_of_text() {
         let mut st = style(20.0, red());
         st.aki_left = aki;
         st.aki_right = aki;
-        let t = vectorcraft_doc::TextObject::point(craft_geom::Point::new(20.0, 40.0), "HH", st);
+        let t = genvector_doc::TextObject::point(craft_geom::Point::new(20.0, 40.0), "HH", st);
         let mut doc = Document::new(300.0, 200.0);
         let layer = doc.layers[0].id;
         let n = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t)));
@@ -2197,11 +2197,11 @@ fn insert_aki_is_warned_as_left_out_of_text() {
 /// mark has neither operator.
 #[test]
 fn vertical_roman_and_tate_chu_yoko_are_written_and_read_back() {
-    use vectorcraft_doc::{TextObject, TextRun};
+    use genvector_doc::{TextObject, TextRun};
     let plain = style(12.0, Paint::solid(Color::BLACK));
-    let roman = vectorcraft_doc::CharStyle { standard_vertical_roman: true, ..plain.clone() };
-    let tcy = vectorcraft_doc::CharStyle { tate_chu_yoko: true, ..plain.clone() };
-    let both = vectorcraft_doc::CharStyle { tate_chu_yoko: true, standard_vertical_roman: true, ..plain.clone() };
+    let roman = genvector_doc::CharStyle { standard_vertical_roman: true, ..plain.clone() };
+    let tcy = genvector_doc::CharStyle { tate_chu_yoko: true, ..plain.clone() };
+    let both = genvector_doc::CharStyle { tate_chu_yoko: true, standard_vertical_roman: true, ..plain.clone() };
     let mut doc = Document::new(300.0, 200.0);
     let layer = doc.layers[0].id;
     let mut marked = TextObject::point(craft_geom::Point::new(20.0, 40.0), "A", plain.clone());
@@ -2250,7 +2250,7 @@ fn vertical_roman_and_tate_chu_yoko_are_written_and_read_back() {
 /// path with a second subpath is written with its first one only, with the same warning.
 #[test]
 fn type_on_a_path_alignment_and_end_bracket_are_warned_as_left_out() {
-    use vectorcraft_doc::{PathAlign, TextKind, TextObject};
+    use genvector_doc::{PathAlign, TextKind, TextObject};
     let along = |closed: bool| {
         let pts = [(150.0, 150.0).into(), (250.0, 150.0).into(), (250.0, 190.0).into()];
         PathData::new(vec![craft_geom::SubPath::polyline(&pts, closed)])
@@ -2313,7 +2313,7 @@ fn type_on_a_path_alignment_and_end_bracket_are_warned_as_left_out() {
 /// (`Tk`), with no warning.
 #[test]
 fn optical_kerning_margins_widths_and_extra_frames_are_warned_as_left_out() {
-    use vectorcraft_doc::{TextKind, TextObject};
+    use genvector_doc::{TextKind, TextObject};
     let warned = |edit: &dyn Fn(&mut TextObject)| {
         let mut doc = typed();
         let id = texts(&doc)[0].0.id;
@@ -2345,7 +2345,7 @@ fn optical_kerning_margins_widths_and_extra_frames_are_warned_as_left_out() {
 /// (`T+`, §15.4.6.1 and §15.4.10.1); each reads back on the same characters.
 #[test]
 fn manual_kerning_and_soft_hyphens_are_written_and_read_back() {
-    use vectorcraft_doc::{CharStyle, TextObject, TextRun};
+    use genvector_doc::{CharStyle, TextObject, TextRun};
     let plain = style(12.0, Paint::solid(Color::BLACK));
     let kerned = CharStyle { kerning: Some(-80.0), ..plain.clone() };
     let before = CharStyle { kerning_before: 40.0, ..plain.clone() };
@@ -2384,7 +2384,7 @@ fn manual_kerning_and_soft_hyphens_are_written_and_read_back() {
 /// automatic kerning of a pair with no `Tk`.
 #[test]
 fn manual_kerning_of_zero_is_written_and_read_back() {
-    use vectorcraft_doc::{CharStyle, TextObject, TextRun};
+    use genvector_doc::{CharStyle, TextObject, TextRun};
     let plain = style(12.0, Paint::solid(Color::BLACK));
     let zero = CharStyle { kerning: Some(0.0), ..plain.clone() };
     let mut t = TextObject::point(craft_geom::Point::new(20.0, 40.0), "AV", zero);
@@ -2405,14 +2405,14 @@ fn manual_kerning_of_zero_is_written_and_read_back() {
 /// no warning: 14 pt measuring a 0.7 em cap height reads back as 20 pt type.
 #[test]
 fn a_font_height_reference_is_written_as_the_size_drawn() {
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
+    use genvector_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    genvector_text::FontDb::global().add_font(height_font(true).unwrap());
     let mut doc = typed();
     let id = texts(&doc)[0].0.id;
     if let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind) {
         let st = &mut t.runs[0].style;
         (st.font_family, st.size) = (HEIGHT_FAMILY.into(), 14.0);
-        st.font_height_reference = vectorcraft_doc::FontHeightReference::CapHeight;
+        st.font_height_reference = genvector_doc::FontHeightReference::CapHeight;
     }
     let out = write(&doc);
     assert!(!out.warnings.iter().any(|w| w == TYPE_ATTRIBUTES || w == TYPE), "{:?}", out.warnings);
@@ -2427,12 +2427,12 @@ fn a_font_height_reference_is_written_as_the_size_drawn() {
 fn dynamic_text_is_written_at_its_drawn_sizes_with_a_warning() {
     let mut doc = typed();
     assert!(!write(&doc).warnings.iter().any(|w| w == DYNAMIC_TEXT));
-    let id = texts(&doc).into_iter().find(|(_, t)| matches!(t.kind, vectorcraft_doc::TextKind::OnPath { .. })).unwrap().0.id;
+    let id = texts(&doc).into_iter().find(|(_, t)| matches!(t.kind, genvector_doc::TextKind::OnPath { .. })).unwrap().0.id;
     let mut drawn = 0.0;
     if let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind) {
         t.runs[0].style.size = 4.0;
         t.dynamic_text = true;
-        drawn = 4.0 * vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).fit_scale;
+        drawn = 4.0 * genvector_text::layout(genvector_text::FontDb::global(), t).fit_scale;
     }
     assert!(drawn > 4.0, "{drawn}");
     let out = write(&doc);
@@ -2456,20 +2456,20 @@ fn dynamic_text_is_written_at_its_drawn_sizes_with_a_warning() {
 /// written at the em size drawn there, as text and as outlines.
 #[test]
 fn dynamic_text_with_a_font_height_reference_is_written_at_its_drawn_size() {
-    use vectorcraft_doc::{TextKind, TextObject};
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
-    let db = vectorcraft_text::FontDb::global();
+    use genvector_doc::{TextKind, TextObject};
+    use genvector_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    let db = genvector_text::FontDb::global();
     db.add_font(height_font(true).unwrap());
     let mut t = TextObject::point(craft_geom::Point::ZERO, "HE", style(1000.0, red()));
     let st = &mut t.runs[0].style;
     st.font_family = HEIGHT_FAMILY.into();
-    st.font_height_reference = vectorcraft_doc::FontHeightReference::CapHeight;
+    st.font_height_reference = genvector_doc::FontHeightReference::CapHeight;
     let mut line = PathData::new(vec![]);
     line.subpaths.push(craft_geom::SubPath::polyline(&[(0.0, 2000.0).into(), (100_000.0, 2000.0).into()], false));
     t.kind = TextKind::OnPath { path: line, start: 0.0, end: None };
     t.xf = Affine::IDENTITY;
     t.dynamic_text = true;
-    let lay = vectorcraft_text::layout(db, &t);
+    let lay = genvector_text::layout(db, &t);
     assert!((lay.fit_scale - 1.296).abs() < 1e-9, "{}", lay.fit_scale);
     let em = 1296.0 / 0.7;
     let mut glyphs = kurbo::BezPath::new();
@@ -2506,7 +2506,7 @@ fn auto_leading_is_written_at_the_paragraphs_share() {
 /// text, with the warning that the bullets and numbers are left out.
 #[test]
 fn bulleted_and_numbered_lists_are_warned_as_left_out() {
-    use vectorcraft_doc::text::{Bullet, NumberStyle, ParaList};
+    use genvector_doc::text::{Bullet, NumberStyle, ParaList};
     for list in [ParaList::bulleted(Bullet::Square), ParaList::numbered(NumberStyle::UpperRoman)] {
         let mut doc = typed();
         let id = texts(&doc)[0].0.id;
@@ -2562,7 +2562,7 @@ fn anchor_kinds_read_back() {
 /// An area's frame and the path type runs along keep their anchors' kinds too.
 #[test]
 fn text_paths_keep_their_anchor_kinds() {
-    use vectorcraft_doc::{TextKind, TextObject};
+    use genvector_doc::{TextKind, TextObject};
     let mut doc = Document::new(300.0, 200.0);
     let layer = doc.layers[0].id;
     let mut area = TextObject::point(craft_geom::Point::ZERO, "Area", style(10.0, Paint::solid(Color::BLACK)));
@@ -2588,7 +2588,7 @@ fn text_paths_keep_their_anchor_kinds() {
 
 #[test]
 fn type_reads_back_as_text() {
-    use vectorcraft_doc::{Justify, TextKind};
+    use genvector_doc::{Justify, TextKind};
     let imported = crate::import(&write(&typed()).bytes).unwrap();
     let found = texts(&imported.document);
     assert_eq!(found.len(), 3, "{:?}", imported.warnings);
@@ -2626,16 +2626,16 @@ fn type_reads_back_as_text() {
 /// shifts it draws at, so it reads back fitting its frame.
 #[test]
 fn shrunk_area_type_is_written_at_the_size_it_draws_at() {
-    use vectorcraft_doc::{TextKind, TextObject, TextRun};
+    use genvector_doc::{TextKind, TextObject, TextRun};
     let mut doc = Document::new(300.0, 200.0);
     let layer = doc.layers[0].id;
     let mut area = TextObject::point(craft_geom::Point::ZERO, "Area type that is too long ", style(14.0, Paint::solid(Color::BLACK)));
-    let raised = vectorcraft_doc::CharStyle { baseline_shift: 3.0, leading: Some(20.0), ..style(14.0, red()) };
+    let raised = genvector_doc::CharStyle { baseline_shift: 3.0, leading: Some(20.0), ..style(14.0, red()) };
     area.runs.push(TextRun::new("for its frame shrinks", raised));
     area.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 40.0)) };
-    area.area.fit = vectorcraft_doc::AreaFit::ShrinkText { min_percent: 10.0 };
+    area.area.fit = genvector_doc::AreaFit::ShrinkText { min_percent: 10.0 };
     area.xf = Affine::translate((20.0, 80.0));
-    let fit = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &area).fit_scale;
+    let fit = genvector_text::layout(genvector_text::FontDb::global(), &area).fit_scale;
     assert!(fit < 0.9, "the text is shrunk to fit: {fit}");
     let n = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(area)));
     doc.insert(Some(layer), usize::MAX, n).unwrap();
@@ -2647,12 +2647,12 @@ fn shrunk_area_type_is_written_at_the_size_it_draws_at() {
     assert!((sizes[0].0 - 14.0 * fit).abs() < 1e-3 && (sizes[1].0 - 14.0 * fit).abs() < 1e-3, "{sizes:?} at {fit}");
     assert!((sizes[1].1 - 3.0 * fit).abs() < 1e-3, "{sizes:?} at {fit}");
     assert!(sizes[1].2.is_some_and(|l| (l - 20.0 * fit).abs() < 1e-3), "{sizes:?} at {fit}");
-    assert!(!vectorcraft_text::layout(vectorcraft_text::FontDb::global(), back).overflow, "it fits its frame as written");
+    assert!(!genvector_text::layout(genvector_text::FontDb::global(), back).overflow, "it fits its frame as written");
 }
 
 #[test]
 fn type_8_bit_text_cant_hold_and_type_asked_for_as_outlines_are_outlines() {
-    use vectorcraft_doc::TextObject;
+    use genvector_doc::TextObject;
     let mut doc = Document::new(200.0, 100.0);
     let layer = doc.layers[0].id;
     let t = TextObject::point(craft_geom::Point::new(10.0, 50.0), "Ωmega 日本", style(12.0, red()));
@@ -2674,7 +2674,7 @@ fn type_8_bit_text_cant_hold_and_type_asked_for_as_outlines_are_outlines() {
 /// are, the rotated character turned. A full turn writes text.
 #[test]
 fn type_with_rotated_characters_is_outlines_that_keep_the_rotation() {
-    use vectorcraft_doc::{CharStyle, TextKind, TextObject, TextRun};
+    use genvector_doc::{CharStyle, TextKind, TextObject, TextRun};
     let typed = |turn: f64, area: bool| {
         let mut t = TextObject::point(craft_geom::Point::new(20.0, 80.0), "HE", style(30.0, red()));
         let turned = CharStyle { rotation: turn, baseline_shift: 4.0, h_scale: 120.0, v_scale: 80.0, ..style(30.0, red()) };
@@ -2688,7 +2688,7 @@ fn type_with_rotated_characters_is_outlines_that_keep_the_rotation() {
     };
     // Each run's laid-out glyphs' box, in the document.
     let boxes = |t: &TextObject| -> Vec<kurbo::Rect> {
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), t);
         (0..t.runs.len())
             .map(|i| {
                 let mut bp = kurbo::BezPath::new();
@@ -2739,7 +2739,7 @@ fn type_with_rotated_characters_is_outlines_that_keep_the_rotation() {
 /// document draws).
 #[test]
 fn type_with_ruby_is_outlines_with_the_reading() {
-    use vectorcraft_doc::{RubySpan, TextObject};
+    use genvector_doc::{RubySpan, TextObject};
     let typed = |ruby: bool| {
         let mut doc = Document::new(200.0, 100.0);
         let layer = doc.layers[0].id;
@@ -2747,7 +2747,7 @@ fn type_with_ruby_is_outlines_with_the_reading() {
         if ruby {
             t.ruby = vec![RubySpan::new(0, 2, "xyz")];
         }
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), &t);
         let reading = lay.ruby.iter().flat_map(|g| g.outline.elements()).filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count();
         let n = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t)));
         doc.insert(Some(layer), usize::MAX, n).unwrap();
@@ -2848,9 +2848,9 @@ fn layer_names_outside_latin_1_are_replaced_and_warned() {
 /// Type written as outlines writes its colour bitmap glyphs (emoji) as images where they sit.
 #[test]
 fn colour_bitmap_glyphs_of_outlined_type_are_images() {
-    use vectorcraft_doc::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    use genvector_doc::{CharStyle, TextObject};
+    use genvector_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
+    genvector_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let mut doc = Document::new(200.0, 100.0);
     let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 32.0, ..CharStyle::default() };
     // Cyrillic, which 8-bit text can't hold: the type is written as outlines.
@@ -2866,9 +2866,9 @@ fn colour_bitmap_glyphs_of_outlined_type_are_images() {
 
 #[test]
 fn colr_glyphs_of_outlined_type_are_vector_art() {
-    use vectorcraft_doc::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
-    vectorcraft_text::FontDb::global().add_font(colr_font(false).unwrap());
+    use genvector_doc::{CharStyle, TextObject};
+    use genvector_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
+    genvector_text::FontDb::global().add_font(colr_font(false).unwrap());
     let mut doc = Document::new(200.0, 100.0);
     let st = CharStyle { font_family: colr_family(false).into(), size: 32.0, ..CharStyle::default() };
     // Cyrillic, which 8-bit text can't hold: the type is written as outlines.
@@ -2886,7 +2886,7 @@ fn colr_glyphs_of_outlined_type_are_vector_art() {
 fn a_stained_instance_is_written_in_its_stained_color() {
     let mut doc = Document::new(200.0, 100.0);
     let art = shape(&mut doc, shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), red(), Paint::None);
-    doc.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+    doc.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
     let mut n = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Mark".into(), xf: Affine::translate((50.0, 30.0)) });
     n.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0).into();
     let l = doc.layers[0].id;
@@ -2920,7 +2920,7 @@ fn graphs_are_written_with_their_records_and_open_live() {
 fn a_graph_in_a_group_is_written_with_its_records() {
     use crate::ai_graph::sample;
     let mut doc = Document::new(400.0, 300.0);
-    let graph = sample::graph(&mut doc, sample::spec(vectorcraft_doc::GraphKind::Column));
+    let graph = sample::graph(&mut doc, sample::spec(genvector_doc::GraphKind::Column));
     let frame = shape(&mut doc, shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), red(), Paint::None);
     let outer = Node::group(doc.alloc_id(), vec![Arc::new(frame), Arc::new(graph)]);
     let l = doc.layers[0].id;

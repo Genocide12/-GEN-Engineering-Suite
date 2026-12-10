@@ -25,7 +25,7 @@ if [[ ${1:-} == --dx12-fxc && $# == 1 ]]; then
     export WGPU_ADAPTER_NAME='Microsoft Basic Render Driver'
     export WGPU_DX12_COMPILER=Fxc
     export TC_CI_DX12_FXC=1
-    run_tests texturecraft-render gpu_composite::stack::tests::layer_comparisons_in_transformed_nested_folders_match_the_cpu_for_owner_and_instance
+    run_tests gentexture-render gpu_composite::stack::tests::layer_comparisons_in_transformed_nested_folders_match_the_cpu_for_owner_and_instance
     if ! grep -Eq 'DX12/FXC folder parity passed on .*Microsoft Basic Render Driver.*device_type: Cpu.*backend: Dx12' "$log"; then
         printf 'The folder comparisons did not report success on the DX12 software adapter with FXC\n' >&2
         exit 1
@@ -52,26 +52,26 @@ export WGPU_ADAPTER_NAME=llvmpipe
 export TC_CI_LAVAPIPE=1
 unset TC_CI_DX12_FXC
 
-run_tests texturecraft-render headless::tests::ci_uses_lavapipe
+run_tests gentexture-render headless::tests::ci_uses_lavapipe
 if ! grep -Eq 'CI renderer adapter: .*llvmpipe.*backend: Vulkan' "$log"; then
     printf 'The adapter check did not report Vulkan on llvmpipe\n' >&2
     exit 1
 fi
 
 # Use separate processes for groups of shaders. Lavapipe retains its compiled pipelines.
-run_tests texturecraft-render \
+run_tests gentexture-render \
     gpu_composite::brush::tests::a_live_erase_matches_the_cpu_on_layers_and_masks \
     gpu_composite::brush::tests::a_live_mask_image_stroke_matches_the_cpu
-run_tests texturecraft-render \
+run_tests gentexture-render \
     gpu_composite::udim::tests::a_live_layer_stroke_on_uv_tiles_matches_the_cpu \
     gpu_composite::udim::tests::a_live_mask_stroke_on_uv_tiles_matches_the_cpu
-run_tests texturecraft-render gpu_composite::point::tests::gradient_curve_presets_match_the_cpu
-run_tests texturecraft-render gpu_composite::stack::tests::layer_comparisons_in_transformed_nested_folders_match_the_cpu_for_owner_and_instance
-run_tests texturecraft-render gpu_composite::fill_projection::tests::nearest_image_fills_match_the_cpu
-run_tests texturecraft-render renderer::tests::a_regional_gpu_update_populates_the_whole_texture_when_replacing_an_overview
-run_tests texturecraft-render \
+run_tests gentexture-render gpu_composite::point::tests::gradient_curve_presets_match_the_cpu
+run_tests gentexture-render gpu_composite::stack::tests::layer_comparisons_in_transformed_nested_folders_match_the_cpu_for_owner_and_instance
+run_tests gentexture-render gpu_composite::fill_projection::tests::nearest_image_fills_match_the_cpu
+run_tests gentexture-render renderer::tests::a_regional_gpu_update_populates_the_whole_texture_when_replacing_an_overview
+run_tests gentexture-render \
     gpu_neighbourhood::box_family::tests::distance_maps_scale_bevel_smooth_and_directional_distance_like_the_cpu \
     gpu_neighbourhood::box_family::tests::wrapping_and_mixed_distance_filters_match_the_cpu
-run_tests texturecraft-ui-egui \
+run_tests gentexture-ui-egui \
     gpu::tests::a_smart_mask_preset_renders_its_mask_view_on_the_gpu \
     gpu::tests::an_earlier_model_dirt_generator_renders_its_mask_view_on_the_gpu

@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BakedMap, Channel};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{ResourceStatus, Session, execute};
+use gentexture_engine::core::{BakedMap, Channel};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{ResourceStatus, Session, execute};
 
 const RESOLUTION: u32 = 128;
 const SAMPLE_STRIDE: usize = 8;
@@ -116,7 +116,7 @@ fn outdated_resources_come_first_then_missing_up_to_date_unlinked_and_materials(
     }
 
     // The environment map and the brush alpha are image resources like any other
-    let environment = format!("{}b_fine.png", texturecraft_engine::core::project::ENV_RESOURCE_PREFIX);
+    let environment = format!("{}b_fine.png", gentexture_engine::core::project::ENV_RESOURCE_PREFIX);
     execute(&mut s, "display.set", &json!({"environment": environment})).unwrap();
     execute(&mut s, "tool.brush", &json!({"alpha": {"image": "d_changed.png"}})).unwrap();
 
@@ -124,7 +124,7 @@ fn outdated_resources_come_first_then_missing_up_to_date_unlinked_and_materials(
     s.doc.resources.insert("a_brick.mcmat".to_string(), Arc::new(b"package".to_vec()));
     let layer = execute(&mut s, "layer.add.fill", &Value::Null).unwrap()["layer"].as_u64().unwrap();
     let link = serde_json::from_value(json!({"name": "Brick", "package": "a_brick.mcmat", "graph": "Brick", "params": [], "size": 4})).unwrap();
-    if let texturecraft_engine::core::LayerKind::Fill(fill) = &mut s.doc.project.layers.get_mut(&texturecraft_engine::core::LayerId(layer)).unwrap().kind {
+    if let gentexture_engine::core::LayerKind::Fill(fill) = &mut s.doc.project.layers.get_mut(&gentexture_engine::core::LayerId(layer)).unwrap().kind {
         fill.link = Some(link);
     }
 
@@ -441,7 +441,7 @@ fn updating_duplicate_names_replaces_each_image_once_and_releases_old_pixels() {
 #[test]
 fn pbr_folder_and_materialx_imports_remember_their_image_files() {
     let dir = tempfile::tempdir().unwrap();
-    let long_name = |suffix: &str| format!("{}{suffix}", "m".repeat(texturecraft_formats::MAX_RESOURCE_NAME_LEN - suffix.len()));
+    let long_name = |suffix: &str| format!("{}{suffix}", "m".repeat(gentexture_formats::MAX_RESOURCE_NAME_LEN - suffix.len()));
     let color = dir.path().join(long_name("_col.png"));
     write_png(&color, 4, RED);
     std::fs::create_dir(dir.path().join("tex")).unwrap();
@@ -533,7 +533,7 @@ fn a_rejected_update_restores_all_previously_decoded_images() {
 
     // Make final document validation fail after both replacements have been processed
     let layer = session.doc.project.layers.values_mut().next().unwrap();
-    layer.kind = texturecraft_engine::core::LayerKind::Instance { source: layer.id };
+    layer.kind = gentexture_engine::core::LayerKind::Instance { source: layer.id };
     let steps = session.history_labels().len();
 
     let result = execute(&mut session, "resource.update", &json!({"names": names}));

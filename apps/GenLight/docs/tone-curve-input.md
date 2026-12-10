@@ -69,5 +69,5 @@ photos, channels and library resets. A GPU comparison checks each curve prefix a
 GPU renderer. Headless UI tests check channel selection, output separation, loading, failure
 (including an over-budget brush) and no-photo states.
 
-These tests establish LightCraft's stage contract. They do not establish Lightroom colour parity,
+These tests establish GenLight's stage contract. They do not establish Lightroom colour parity,
 real-camera accuracy or performance on every platform.

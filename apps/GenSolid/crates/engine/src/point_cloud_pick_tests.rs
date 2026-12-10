@@ -1,12 +1,12 @@
-use solidcraft_doc::IDENTITY;
-use solidcraft_doc::point_cloud::{ColorBy, Colors, PointCloud, Points, Up};
+use gensolid_doc::IDENTITY;
+use gensolid_doc::point_cloud::{ColorBy, Colors, PointCloud, Points, Up};
 
 use super::*;
 
 const EPS: f64 = 1e-9;
 
 /// A cloud with the given points (mm, from `origin`), placed by `transform`.
-fn cloud(points: &[[f32; 3]], origin: Vec3, transform: solidcraft_doc::Mat) -> PointCloud {
+fn cloud(points: &[[f32; 3]], origin: Vec3, transform: gensolid_doc::Mat) -> PointCloud {
     let flat: Vec<f32> = points.iter().flatten().copied().collect();
     PointCloud {
         id: 1,

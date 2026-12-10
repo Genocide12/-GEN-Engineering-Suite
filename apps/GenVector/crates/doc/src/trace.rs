@@ -254,7 +254,7 @@ mod tests {
                 &[Point::new(20.0, 30.0), Point::new(80.0, 30.0), Point::new(80.0, 90.0), Point::new(20.0, 90.0)],
                 true,
             )),
-            Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+            Appearance::basic(genvector_color::Paint::solid(genvector_color::Color::BLACK), genvector_color::Paint::None, 0.0),
         );
         let mut group = Node::group(NodeId(1), vec![Arc::new(source), Arc::new(art.clone())]);
         group.extras_mut().trace = Some(Box::new(serde_json::json!({})));

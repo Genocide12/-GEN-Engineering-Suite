@@ -55,7 +55,7 @@ impl NativeMenu {
         let mut counter = 0usize;
         let app_menu = Submenu::new("GenCAD", true);
         let about = MenuItem::with_id("cc-about", i18n::tr(language, "About GenCAD"), true, None);
-        let discord = MenuItem::with_id("cc-discord", i18n::tr(language, "Join the ArtCraft Discord…"), true, None);
+        let discord = MenuItem::with_id("cc-discord", i18n::tr(language, "Join the GenArt Discord…"), true, None);
         let predefined = vec![
             ("Services", PredefinedMenuItem::services(Some(i18n::tr(language, "Services")))),
             ("Hide GenCAD", PredefinedMenuItem::hide(Some(i18n::tr(language, "Hide GenCAD")))),
@@ -74,7 +74,7 @@ impl NativeMenu {
         let quit = MenuItem::with_id(craft_quit::QUIT_MENU_ID, i18n::tr(language, "Quit GenCAD"), true, accel("Cmd+Q"));
         let _ = app_menu.append(&quit);
         items.insert("cc-about".into(), ("ui.dialog.about".into(), "About GenCAD".into(), about));
-        items.insert("cc-discord".into(), ("ui.discord".into(), "Join the ArtCraft Discord…".into(), discord));
+        items.insert("cc-discord".into(), ("ui.discord".into(), "Join the GenArt Discord…".into(), discord));
         items.insert("cc-settings".into(), ("options".into(), "Settings...".into(), settings));
         let _ = menu.append(&app_menu);
         for (title, entries) in menus::tree(app) {

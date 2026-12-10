@@ -1,0 +1,8 @@
+asset:        geneffect.svg
+title:        GenEffect app icon, master vector
+author:       GenEffect contributors (drawing by the project owner in GenArt)
+source:       original work
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-10-02 by GenEffect contributors (Claude agent, app icon)
+notes:        The owner's GenArt drawing of an engraved unicorn bust, vectorised at 2048 px (potrace; three colours). Canonical artwork; the other icon files derive from it.

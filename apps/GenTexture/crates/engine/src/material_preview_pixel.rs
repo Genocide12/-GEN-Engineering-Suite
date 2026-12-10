@@ -1,6 +1,6 @@
 //! One pixel of a smart material preview (see [`crate::orb_preview::OrbPreview::material`])
 
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 use crate::preview::Sample;
 

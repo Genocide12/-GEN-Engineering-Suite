@@ -6,9 +6,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use effectcraft_color::Label;
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Project, build, limits};
-use effectcraft_time::Tick;
+use geneffect_color::Label;
+use geneffect_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Project, build, limits};
+use geneffect_time::Tick;
 
 use super::{setup, solid};
 use crate::{FootageSource, Image, audio::mix_comp, render_frame};

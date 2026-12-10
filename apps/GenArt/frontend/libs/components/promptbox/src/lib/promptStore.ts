@@ -314,7 +314,7 @@ export const usePromptEditStore = create<PromptEditStore>()((set) => ({
 //   false (default): Both Enter and Shift+Enter insert a newline; only the button submits.
 //   true:            Enter submits; Shift+Enter inserts a newline.
 // Persisted to localStorage so the choice survives reloads.
-const ENTER_TO_GENERATE_STORAGE_KEY = "artcraft_enter_to_generate";
+const ENTER_TO_GENERATE_STORAGE_KEY = "genart_enter_to_generate";
 
 const readEnterToGenerate = (): boolean => {
   if (typeof window === "undefined") return false;

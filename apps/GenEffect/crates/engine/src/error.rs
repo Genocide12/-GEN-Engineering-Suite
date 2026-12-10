@@ -16,7 +16,7 @@ pub enum EngineError {
     #[error("instance {0} no longer exists: its project was replaced, or an undo, a history jump or a delete removed it")]
     InstanceGone(String),
     #[error("{0}")]
-    Project(#[from] effectcraft_project::ProjectError),
+    Project(#[from] geneffect_project::ProjectError),
     #[error("{0}")]
     Other(String),
     /// Refused because parts would be lost in a conversion; nothing changed. `losses` names them,

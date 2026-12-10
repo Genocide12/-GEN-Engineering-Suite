@@ -46,7 +46,7 @@ fn builtin_menu_labels_do_not_reintroduce_vendor_feature_names() {
 fn top_level_order_matches_after_effects() {
     let mac: Vec<String> =
         parse(TREE, true).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
-    assert_eq!(mac, ["EffectCraft", "File", "Edit", "Composition", "Layer", "Effect", "Animation", "View", "Window", "Help"]);
+    assert_eq!(mac, ["GenEffect", "File", "Edit", "Composition", "Layer", "Effect", "Animation", "View", "Window", "Help"]);
     let other: Vec<String> =
         parse(TREE, false).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
     assert_eq!(other, ["File", "Edit", "Composition", "Layer", "Effect", "Animation", "View", "Window", "Help"]);
@@ -171,7 +171,7 @@ fn closed_menu_opens_and_recloses_a_manual_shape() {
                 "inTangents": [[0, -12], [-8, 0], [0, -6]], "outTangents": [[12, 0], [0, 8], [-6, 0]]}),
         )
         .unwrap();
-    let lid = effectcraft_project::LayerId(r["layer"].as_u64().unwrap());
+    let lid = geneffect_project::LayerId(r["layer"].as_u64().unwrap());
     let uid = r["path"].as_u64().unwrap();
     let path =
         |s: &crate::Session| s.active_comp().unwrap().layer(lid).unwrap().props.find_group(uid).unwrap().get("path").unwrap().value.as_path().unwrap().clone();
@@ -185,7 +185,7 @@ fn closed_menu_opens_and_recloses_a_manual_shape() {
         let mut opened = original.clone();
         opened.closed = false;
         assert_eq!(path(&s), opened);
-        assert!(!effectcraft_path::to_kurbo(&path(&s)).elements().contains(&effectcraft_path::PathEl::ClosePath));
+        assert!(!geneffect_path::to_kurbo(&path(&s)).elements().contains(&geneffect_path::PathEl::ClosePath));
         assert_eq!(checked(&s, &entry.command, &entry.params), Some(false));
         s.execute("edit.undo", json!({})).unwrap();
         assert_eq!(path(&s), original);
@@ -193,7 +193,7 @@ fn closed_menu_opens_and_recloses_a_manual_shape() {
         assert_eq!(path(&s), opened);
         s.execute(&entry.command, entry.params).unwrap();
         assert_eq!(path(&s), original);
-        assert!(effectcraft_path::to_kurbo(&path(&s)).elements().contains(&effectcraft_path::PathEl::ClosePath));
+        assert!(geneffect_path::to_kurbo(&path(&s)).elements().contains(&geneffect_path::PathEl::ClosePath));
     }
 }
 

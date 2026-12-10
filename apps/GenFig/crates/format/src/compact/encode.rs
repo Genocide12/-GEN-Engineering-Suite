@@ -1,13 +1,13 @@
-//! Compact `.figcraft` document serializer.
+//! Compact `.genfig` document serializer.
 //!
 //! Elides unchanged fields on cycle-free mirrored layers (`Node::source`) and deduplicates
 //! repeated non-empty `VectorNetwork`s into a top-level `"vectors"` table.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use figcraft_doc::color::BlendMode;
-use figcraft_doc::geom::Affine;
-use figcraft_doc::{Document, MaskType, Node, NodeId, NodeKind, VectorNetwork};
+use genfig_doc::color::BlendMode;
+use genfig_doc::geom::Affine;
+use genfig_doc::{Document, MaskType, Node, NodeId, NodeKind, VectorNetwork};
 use serde::ser::{SerializeMap, SerializeStruct};
 use serde::{Serialize, Serializer};
 
@@ -223,7 +223,7 @@ impl Serialize for CompactDocument<'_> {
         st.serialize_field("current_page", &d.current_page)?;
         st.serialize_field("document_colors", &d.document_colors)?;
         st.serialize_field("comments", &d.comments)?;
-        if !figcraft_doc::Libraries::is_unused(&d.libraries) {
+        if !genfig_doc::Libraries::is_unused(&d.libraries) {
             st.serialize_field("libraries", &d.libraries)?;
         }
         if !d.color_profile.is_srgb() {

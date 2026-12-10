@@ -18,7 +18,7 @@ export { consoleToast } from "./console-toast";
 export { emptySoundsAdapter } from "./empty-sounds-adapter";
 
 // Convenience: a fully-wired default bundle. Useful for tests and
-// for the standalone-lib smoke test in artcraft-webapp.
+// for the standalone-lib smoke test in genart-webapp.
 export function createDefaultAdapters(): VideoEditorAdapters {
   return {
     projectStorage: createIndexedDBProjectStorage(),

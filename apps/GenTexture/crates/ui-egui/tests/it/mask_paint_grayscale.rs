@@ -4,9 +4,9 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, DRAG_STEP_FRAMES, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, SLIDER_END_INSET, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -19,8 +19,8 @@ fn gray_png() -> Vec<u8> {
 }
 
 /// A folder with a white mask, the mask selected and the tool's Grayscale tab open: (harness, the imported image's name)
-fn folder_mask_harness() -> (Harness<'static, TextureCraftApp>, String) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn folder_mask_harness() -> (Harness<'static, GenTextureApp>, String) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let image = session.import_resource_bytes("scratches.png", gray_png()).unwrap();
     let folder = LayerId(execute(&mut session, "layer.add.group", &json!({})).unwrap()["layer"].as_u64().unwrap());
     execute(&mut session, "mask.add.white", &json!({"layer": folder.0})).unwrap();
@@ -28,8 +28,8 @@ fn folder_mask_harness() -> (Harness<'static, TextureCraftApp>, String) {
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     harness.get_by_role_and_label(Role::Tab, "Grayscale").click();
@@ -37,7 +37,7 @@ fn folder_mask_harness() -> (Harness<'static, TextureCraftApp>, String) {
     (harness, image)
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     harness.get_by_role_and_label(role, label).click();
     harness.run_steps(SETTLE_FRAMES);
 }

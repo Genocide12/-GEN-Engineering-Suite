@@ -70,10 +70,10 @@ mod tests {
     use super::super::oracle::headless;
     use super::super::*;
     use crate::{headless::Headless, readback::Readback};
-    use texturecraft_compose::{Composite, Inputs, MaskGray, PaintTarget, StrokePreview, composite_tiles, tile_bytes};
-    use texturecraft_core::{Layer, TextureSet};
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{to_u16, to_u16_signed};
+    use gentexture_compose::{Composite, Inputs, MaskGray, PaintTarget, StrokePreview, composite_tiles, tile_bytes};
+    use gentexture_core::{Layer, TextureSet};
+    use gentexture_geom::primitives;
+    use gentexture_texel::{to_u16, to_u16_signed};
 
     /// The live Eraser against the CPU's preview of the same erase, over the whole set and in a
     /// partial update: Base Color under a non-Normal blend and the signed Height of a paint
@@ -183,7 +183,7 @@ mod tests {
 
             let live_target = match target {
                 PaintTarget::Layer(layer) => {
-                    let erased = texturecraft_paint::commit::commit_channels(&pixels, layer, &values, true);
+                    let erased = gentexture_paint::commit::commit_channels(&pixels, layer, &values, true);
                     LiveBrushTarget::Layer { layer, values: erased.into_iter().map(|channel| (channel, [0.0; 3])).collect() }
                 }
                 PaintTarget::Mask(effect) => LiveBrushTarget::Mask { effect, value: 1.0, image: None },
@@ -205,7 +205,7 @@ mod tests {
             gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, &program).unwrap();
 
             for (kind, actual) in [DisplayKind::BaseColor, DisplayKind::Height].into_iter().zip(&full) {
-                let expected = tile_bytes(&cpu, &baked, texturecraft_core::AoMixing::Multiply, kind, 0, 0);
+                let expected = tile_bytes(&cpu, &baked, gentexture_core::AoMixing::Multiply, kind, 0, 0);
                 assert_eq!(actual.len(), expected.len());
                 if kind == DisplayKind::Height {
                     for (actual, expected) in actual.as_chunks::<2>().0.iter().zip(expected.as_chunks::<2>().0) {
@@ -227,7 +227,7 @@ mod tests {
     /// a smudge of the layer's own paint deposits each channel by its own alpha
     #[test]
     fn a_live_pickup_reads_its_carried_values_on_the_device() {
-        use texturecraft_paint::{BrushAlpha, BrushSettings, Pickup, PickupMode, UvStamp};
+        use gentexture_paint::{BrushAlpha, BrushSettings, Pickup, PickupMode, UvStamp};
 
         let Some(mut gpu) = headless() else { return };
         const SIZE: u32 = TILE;
@@ -269,7 +269,7 @@ mod tests {
         let settings = BrushSettings { alpha: BrushAlpha::Round, backface_culling: false, ..Default::default() };
         let stamps: Vec<UvStamp> = (0..14)
             .map(|i| UvStamp {
-                center: texturecraft_geom::glam::Vec2::new(0.15 + i as f32 * 0.05, 0.35 + i as f32 * 0.04),
+                center: gentexture_geom::glam::Vec2::new(0.15 + i as f32 * 0.05, 0.35 + i as f32 * 0.04),
                 radius: 0.1,
                 angle: 0.0,
                 flow: 0.9,
@@ -294,7 +294,7 @@ mod tests {
                 if own { Pickup::from_paint(mode, paint.clone(), gbuf.clone(), channels) } else { Pickup::new(mode, source.clone(), gbuf.clone(), channels) };
             let input = crate::gpu_brush::BrushInput {
                 mesh: mesh.clone(),
-                bvh: Arc::new(texturecraft_geom::Bvh::new(&mesh)),
+                bvh: Arc::new(gentexture_geom::Bvh::new(&mesh)),
                 uv: gbuf.clone(),
                 material: 0,
                 depth: None,
@@ -354,7 +354,7 @@ mod tests {
             program.set_tile_images(&images);
             gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, &program).unwrap();
             for kind in [DisplayKind::BaseColor, DisplayKind::Orm, DisplayKind::Height] {
-                let (actual, expected) = (read(&gpu, kind), tile_bytes(&cpu, &baked, texturecraft_core::AoMixing::Multiply, kind, 0, 0));
+                let (actual, expected) = (read(&gpu, kind), tile_bytes(&cpu, &baked, gentexture_core::AoMixing::Multiply, kind, 0, 0));
                 assert_eq!(actual.len(), expected.len());
                 if kind == DisplayKind::Height {
                     for (actual, expected) in actual.as_chunks::<2>().0.iter().zip(expected.as_chunks::<2>().0) {
@@ -405,7 +405,7 @@ mod tests {
             }
         }
         let name = "Mask gray".to_string();
-        let image = Arc::new(texturecraft_compose::ImageRes::new(
+        let image = Arc::new(gentexture_compose::ImageRes::new(
             3,
             2,
             vec![[0.1, 0.2, 0.3, 1.0], [0.9, 0.8, 0.7, 1.0], [0.4; 4], [0.6, 0.1, 0.9, 1.0], [0.05; 4], [1.0; 4]],
@@ -472,7 +472,7 @@ mod tests {
         program.region = Some(CompositeRegion { min: [16, 20], max: [40, 48] });
         gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, &program).unwrap();
 
-        let expected = tile_bytes(&cpu, &baked, texturecraft_core::AoMixing::Multiply, DisplayKind::BaseColor, 0, 0);
+        let expected = tile_bytes(&cpu, &baked, gentexture_core::AoMixing::Multiply, DisplayKind::BaseColor, 0, 0);
         assert_eq!(full.len(), expected.len());
         assert!(full.iter().zip(&expected).all(|(a, b)| a.abs_diff(*b) <= 1), "the GPU paints another gray than the CPU");
         assert_eq!(read(&gpu), full, "the partial update keeps the full result");

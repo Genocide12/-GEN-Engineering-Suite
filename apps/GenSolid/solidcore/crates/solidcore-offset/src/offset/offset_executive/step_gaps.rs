@@ -1,7 +1,7 @@
 //! The loop gaps an extended offset leaves and their closing edges (fork
 //! tangency-labs/smlib 5d428ae, 7ff0a94, 34318f4, ccbf77a; the only path since #2981).
 //!
-//! Upstream: the SolidCraft fork's `source/SMLib/src/SmOffsetExecutive.cpp` (not in the
+//! Upstream: the GenSolid fork's `source/SMLib/src/SmOffsetExecutive.cpp` (not in the
 //! pinned SMLib).
 //!
 //! | Rust                                               | Upstream (fork)                                    |
@@ -2250,7 +2250,7 @@ impl GapSegment {
 }
 
 impl OffsetExecutive {
-    /// Not in the fork (solidcraft#17469): the offset of an original vertex whose faces'
+    /// Not in the fork (gensolid#17469): the offset of an original vertex whose faces'
     /// offsets do not meet in one point. Where they stand apart, `close_loop_gaps` closes
     /// each face's loop at the vertex with its own straight segment, and where the two
     /// offsets of an edge at the vertex end at different points (faces tangent along the

@@ -18,8 +18,8 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_color::Paint;
+use genvector_doc::{NodeId, NodeKind};
 
 use crate::blendwidget::{self, BlendWidgetDrag};
 use crate::meshedit::{MeshEdit, grid_of, may_have_grid};
@@ -36,7 +36,7 @@ pub fn create(id: &str) -> Option<Box<dyn Tool>> {
 }
 
 fn hit_top(cx: &ToolContext, p: Point) -> Option<(NodeId, NodeId)> {
-    let h = vectorcraft_doc::hit::hit_test(cx.doc, p, cx.hit_options())?;
+    let h = genvector_doc::hit::hit_test(cx.doc, p, cx.hit_options())?;
     Some((h.top_object(cx.isolation), h.leaf))
 }
 
@@ -44,7 +44,7 @@ fn hit_top(cx: &ToolContext, p: Point) -> Option<(NodeId, NodeId)> {
 const BLEND_OPTIONS: &str = "blendOptions";
 
 /// What the Blend tool picks: an object and the anchor clicked, if any, counted through the
-/// object's paths and subpaths ([`vectorcraft_doc::blend::start_paths`]).
+/// object's paths and subpaths ([`genvector_doc::blend::start_paths`]).
 type Pick = (NodeId, Option<usize>);
 
 #[derive(Default)]
@@ -61,11 +61,11 @@ pub struct BlendTool {
 
 /// The anchor of object `id` nearest `p`, within the click tolerance: on any of its paths (a
 /// path, a compound path's members, the paths in a group) and any of their subpaths, counted as
-/// [`vectorcraft_doc::blend::start_paths`] counts them. Hidden paths are not picked.
+/// [`genvector_doc::blend::start_paths`] counts them. Hidden paths are not picked.
 fn anchor_at(cx: &ToolContext, id: NodeId, p: Point) -> Option<usize> {
     let n = cx.doc.node(id)?;
     let tol = cx.tol(5.0);
-    let anchors = vectorcraft_doc::blend::start_paths(n)
+    let anchors = genvector_doc::blend::start_paths(n)
         .into_iter()
         .flat_map(|(path, shown)| path.subpaths.iter().flat_map(|s| &s.anchors).map(move |a| (a.p, shown)));
     let (i, d) = anchors.enumerate().filter(|(_, (_, shown))| *shown).map(|(i, (a, _))| (i, a.distance(p))).min_by(|x, y| x.1.total_cmp(&y.1))?;
@@ -153,7 +153,7 @@ impl Tool for BlendTool {
         }
         let Some((id, start)) = self.first(cx) else { return vec![] };
         let Some(n) = cx.doc.node(id) else { return vec![] };
-        let at = start.and_then(|i| vectorcraft_doc::blend::start_point(n, i));
+        let at = start.and_then(|i| genvector_doc::blend::start_point(n, i));
         let Some(p) = at.or_else(|| n.geometric_bounds().map(|b| b.center())) else { return vec![] };
         vec![Overlay::Anchor { p, color: FEEDBACK, filled: true, size: 6.0 }]
     }
@@ -384,7 +384,7 @@ impl Tool for MeshTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     #[test]
     fn blend_tool_two_clicks_make_blend() {
@@ -392,7 +392,7 @@ mod tests {
         let l = d.layers[0].id;
         let b = d.alloc_id();
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 100.0, 350.0, 150.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(b, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(b, r, genvector_doc::Appearance::default_art())).unwrap();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
         let mut t = create("blend").unwrap();
@@ -409,13 +409,13 @@ mod tests {
         let l = d.layers[0].id;
         let (b, g) = (d.alloc_id(), d.alloc_id());
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 100.0, 350.0, 150.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(b, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(b, r, genvector_doc::Appearance::default_art())).unwrap();
         let (k1, k2) = (d.alloc_id(), d.alloc_id());
         let key = |id: NodeId, x: f64| {
             let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 300.0, x + 20.0, 320.0));
-            std::sync::Arc::new(vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art()))
+            std::sync::Arc::new(genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art()))
         };
-        let blend = vectorcraft_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
+        let blend = genvector_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
         d.insert(Some(l), 2, blend).unwrap();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
@@ -469,7 +469,7 @@ mod tests {
         let (b, e) = (d.alloc_id(), d.alloc_id());
         for (id, y) in [(b, 100.0), (e, 300.0)] {
             let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, y, 350.0, y + 50.0));
-            d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+            d.insert(Some(l), 1, genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art())).unwrap();
         }
         let (s, p) = (Selection::default(), paint());
         let mut t = BlendTool::default();
@@ -495,7 +495,7 @@ mod tests {
         let l = d.layers[0].id;
         let b = d.alloc_id();
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 100.0, 350.0, 150.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(b, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(b, r, genvector_doc::Appearance::default_art())).unwrap();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
         let mut t = create("blend").unwrap();
@@ -524,11 +524,11 @@ mod tests {
     fn blend_tool_anchor_clicks_reach_nested_paths() {
         use craft_geom::{PathData, Rect, shapes::rectangle};
         use std::sync::Arc;
-        use vectorcraft_doc::{Appearance, Node};
+        use genvector_doc::{Appearance, Node};
         let square = |x: f64| rectangle(Rect::new(x, 300.0, x + 50.0, 350.0));
         let leaf = |id: NodeId, x: f64| Arc::new(Node::path(id, square(x), Appearance::default_art()));
         let two = |x: f64| PathData::new(square(x).subpaths.into_iter().chain(square(x + 100.0).subpaths).collect());
-        type Make<'a> = &'a dyn Fn(&mut vectorcraft_doc::Document, NodeId) -> Node;
+        type Make<'a> = &'a dyn Fn(&mut genvector_doc::Document, NodeId) -> Node;
         let kinds: [Make; 3] = [
             &|d, id| Node::new(id, NodeKind::Group { children: vec![leaf(d.alloc_id(), 0.0), leaf(d.alloc_id(), 100.0)], clip: false }),
             &|d, id| {
@@ -572,10 +572,10 @@ mod tests {
         let g = d.alloc_id();
         let key = |id: NodeId, x: f64| {
             let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 300.0, x + 20.0, 320.0));
-            std::sync::Arc::new(vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art()))
+            std::sync::Arc::new(genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art()))
         };
         let (k1, k2) = (d.alloc_id(), d.alloc_id());
-        let blend = vectorcraft_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
+        let blend = genvector_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
         d.insert(Some(l), 1, blend).unwrap();
         let mut s = Selection::default();
         let p = paint();
@@ -597,13 +597,13 @@ mod tests {
         let l = d.layers[0].id;
         let (b, g) = (d.alloc_id(), d.alloc_id());
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 100.0, 350.0, 150.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(b, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(b, r, genvector_doc::Appearance::default_art())).unwrap();
         let (k1, k2) = (d.alloc_id(), d.alloc_id());
         let key = |id: NodeId, x: f64| {
             let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 300.0, x + 20.0, 320.0));
-            std::sync::Arc::new(vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art()))
+            std::sync::Arc::new(genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art()))
         };
-        let blend = vectorcraft_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
+        let blend = genvector_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
         d.insert(Some(l), 2, blend).unwrap();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
@@ -643,13 +643,13 @@ mod tests {
         let l = d.layers[0].id;
         let (b, g) = (d.alloc_id(), d.alloc_id());
         let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 100.0, 350.0, 150.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(b, r, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(b, r, genvector_doc::Appearance::default_art())).unwrap();
         let (k1, k2) = (d.alloc_id(), d.alloc_id());
         let key = |id: NodeId, x: f64| {
             let r = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 300.0, x + 20.0, 320.0));
-            std::sync::Arc::new(vectorcraft_doc::Node::path(id, r, vectorcraft_doc::Appearance::default_art()))
+            std::sync::Arc::new(genvector_doc::Node::path(id, r, genvector_doc::Appearance::default_art()))
         };
-        let blend = vectorcraft_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
+        let blend = genvector_doc::Node::new(g, NodeKind::Blend { children: vec![key(k1, 0.0), key(k2, 100.0)], spec: Default::default() });
         d.insert(Some(l), 2, blend).unwrap();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);

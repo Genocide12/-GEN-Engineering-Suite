@@ -10,7 +10,7 @@
 use craft_geom::{FillRule, PathData};
 use craft_pathops::BoolOp;
 use kurbo::{BezPath, Rect, Shape};
-use vectorcraft_doc::{LineCap, LineJoin, StrokeAlign, StrokeLayer};
+use genvector_doc::{LineCap, LineJoin, StrokeAlign, StrokeLayer};
 
 use super::{StrokePieces, aligned_width, is_closed, line_outline, stroke_pieces};
 

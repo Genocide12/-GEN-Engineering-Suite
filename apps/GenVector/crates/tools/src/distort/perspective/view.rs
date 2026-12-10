@@ -3,7 +3,7 @@
 //! where the planes meet, in Define Grid's real-world units).
 
 use craft_geom::{Point, Rect, Vec2};
-use vectorcraft_doc::Unit;
+use genvector_doc::Unit;
 
 use super::{PerspectiveGrid, Plane};
 use crate::Overlay;

@@ -1,9 +1,9 @@
 use craft::behavior::{CanvasView, ZoomScheme};
 use craft::ui::canvas::{NavigationOptions, ViewCommands, ViewRequest, WheelScheme};
 use serde_json::Value;
-use vectorcraft_engine::Prefs;
+use genvector_engine::Prefs;
 
-use super::{VectorcraftApp, View, ViewInfo, panels};
+use super::{GenVectorApp, View, ViewInfo, panels};
 use crate::state::ViewMove;
 
 /// The canvas's navigation options for `p`: the wheel, Animated Zoom, the trackpad and touch gestures.
@@ -39,7 +39,7 @@ pub(crate) fn fits_window(command: ViewCommands) -> Option<bool> {
     }
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// Keep `views` aligned with the session's documents (a new one starts at its saved view, and
     /// opens in a floating window while Open Documents As Tabs is cleared). The views Window › New
     /// Window opened go with their documents.
@@ -103,7 +103,7 @@ impl VectorcraftApp {
     }
 
     /// The active document's uid, how many times the tool has started afresh
-    /// ([`vectorcraft_engine::Session::tool_resets`]) and the artboards the Artboard tool has
+    /// ([`genvector_engine::Session::tool_resets`]) and the artboards the Artboard tool has
     /// selected (null with another tool), which [`Self::follow_artboard_tool`] compares before and
     /// after a command.
     pub(super) fn artboard_tool_state(&self) -> (Option<u64>, u64, Value) {
@@ -444,12 +444,12 @@ impl VectorcraftApp {
     }
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// The selection's bounding box, rotated with rotated objects ([`Session::transform_box`]); with
     /// anchors selected with Direct Selection, the box around them square to the page, which
     /// `object.setBounds` then edits (#1824). The canvas and the transform fields read it every
     /// frame: it is measured once per revision.
-    pub fn selection_box(&mut self) -> Option<vectorcraft_doc::OrientedBox> {
+    pub fn selection_box(&mut self) -> Option<genvector_doc::OrientedBox> {
         let st = self.session.active()?;
         let measure = self.session.bounds_measure();
         let key = (st.uid, st.revision, measure);
@@ -458,8 +458,8 @@ impl VectorcraftApp {
         {
             return b;
         }
-        let b = match vectorcraft_effects::preview::anchor_bounds_with(&st.selection, &st.doc, measure) {
-            Some(r) => Some(vectorcraft_doc::OrientedBox::aligned(r)),
+        let b = match genvector_effects::preview::anchor_bounds_with(&st.selection, &st.doc, measure) {
+            Some(r) => Some(genvector_doc::OrientedBox::aligned(r)),
             None => self.session.transform_box(&st.selection.objects),
         };
         self.canvas.selection_box = Some((key, b));
@@ -511,6 +511,6 @@ impl VectorcraftApp {
 
 #[cfg(test)]
 thread_local! {
-    /// How many times this thread measured a document's content bounds ([`VectorcraftApp::content_bounds_of`]).
+    /// How many times this thread measured a document's content bounds ([`GenVectorApp::content_bounds_of`]).
     pub(crate) static CONTENT_MEASURES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }

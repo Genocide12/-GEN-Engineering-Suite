@@ -3,9 +3,9 @@
 //! and the one it moves. `crates/cadmpeg` writes them as `UsdPhysics` joints, rigid bodies and
 //! mass.
 
-use solidcraft_cadmpeg::{ExportJoint, ExportPhysics, Side};
-use solidcraft_doc::joints::{self, Joint};
-use solidcraft_doc::{Document, Mat, ModelState, mat_inverse, mat_mul};
+use gensolid_cadmpeg::{ExportJoint, ExportPhysics, Side};
+use gensolid_doc::joints::{self, Joint};
+use gensolid_doc::{Document, Mat, ModelState, mat_inverse, mat_mul};
 
 /// The joints (with the rigid groups') and motion links of `doc`; `model` is the model before
 /// placing, holding each component's bodies in its frame.

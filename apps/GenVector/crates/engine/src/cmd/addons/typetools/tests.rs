@@ -2,7 +2,7 @@
 //! step, and bad params refused without a change. Release Type on a Path ([`release`]).
 
 use serde_json::json;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind, TextObject};
+use genvector_doc::{CharStyle, NodeId, NodeKind, TextObject};
 
 use super::amount;
 use crate::Session;
@@ -229,8 +229,8 @@ fn it_needs_a_selection() {
 mod release {
     use craft_geom::{PathData, Point};
     use serde_json::{Value, json};
-    use vectorcraft_color::Paint;
-    use vectorcraft_doc::{Appearance, Document, Justify, NodeId, NodeKind, TextKind, TextObject};
+    use genvector_color::Paint;
+    use genvector_doc::{Appearance, Document, Justify, NodeId, NodeKind, TextKind, TextObject};
 
     use crate::Session;
 
@@ -302,7 +302,7 @@ mod release {
     /// Each glyph's pen position in the document and its baseline angle, in text order.
     fn pens(t: &TextObject) -> Vec<(Point, f64)> {
         let mut g: Vec<_> =
-            vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).glyphs.into_iter().map(|g| (g.byte, t.xf * g.origin, g.angle)).collect();
+            genvector_text::layout(genvector_text::FontDb::global(), t).glyphs.into_iter().map(|g| (g.byte, t.xf * g.origin, g.angle)).collect();
         g.sort_by_key(|g| g.0);
         g.into_iter().map(|(_, p, a)| (p, a)).collect()
     }
@@ -491,7 +491,7 @@ mod release {
         let id = path_type(&mut s, "M100 300 L500 300", [100.0, 300.0], "Hidden start");
         s.execute("type.pathOptions", &json!({"start": -0.05})).unwrap();
         let before = text(&s, id);
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &before);
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), &before);
         let first = lay.glyphs.iter().filter(|g| !g.off_path).min_by_key(|g| g.byte).unwrap();
         let (byte, drawn) = (first.byte, before.xf * first.origin);
         assert!(byte > 0, "some characters are before the path");
@@ -499,7 +499,7 @@ mod release {
         let after = text(&s, id);
         assert_eq!(after.kind, TextKind::Point);
         assert_eq!(after.plain_text(), before.plain_text());
-        let back = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &after);
+        let back = genvector_text::layout(genvector_text::FontDb::global(), &after);
         let same = back.glyphs.iter().find(|g| g.byte == byte).unwrap();
         assert!(close(after.xf * same.origin, drawn), "{:?} vs {drawn:?}", after.xf * same.origin);
         let lead = back.glyphs.iter().find(|g| g.byte == 0).unwrap();
@@ -508,15 +508,15 @@ mod release {
         // where it was drawn.
         let id = path_type(&mut s, "M100 400 L500 400", [100.0, 400.0], "ße");
         s.execute("text.setRangeStyle", &json!({"id": id.0, "start": 0, "end": 4, "allCaps": true})).unwrap();
-        let adv = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(&s, id)).glyphs[0].advance;
+        let adv = genvector_text::layout(genvector_text::FontDb::global(), &text(&s, id)).glyphs[0].advance;
         s.execute("type.pathOptions", &json!({"start": -1.2 * adv / 400.0})).unwrap();
         let before = text(&s, id);
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &before);
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), &before);
         assert!(lay.glyphs[0].byte == 0 && lay.glyphs[1].byte == 0 && lay.glyphs[0].off_path && !lay.glyphs[1].off_path);
         let drawn = before.xf * lay.glyphs[1].origin;
         s.execute(C, &json!({"mode": "text"})).unwrap();
         let after = text(&s, id);
-        let back = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &after);
+        let back = genvector_text::layout(genvector_text::FontDb::global(), &after);
         let second = back.glyphs.iter().filter(|g| g.byte == 0).nth(1).unwrap();
         assert!(close(after.xf * second.origin, drawn), "{:?} vs {drawn:?}", after.xf * second.origin);
     }

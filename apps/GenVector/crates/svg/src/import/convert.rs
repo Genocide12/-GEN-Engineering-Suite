@@ -6,7 +6,7 @@ use craft_svg::tree::usvg;
 /// `n` with every object id (its descendants' and its mask art's too) zeroed, to compare art.
 pub(super) fn without_ids(n: &Node) -> Node {
     let mut n = n.clone();
-    n.id = vectorcraft_doc::NodeId(0);
+    n.id = genvector_doc::NodeId(0);
     if let Some(m) = n.extras_if_any().and_then(|e| e.mask.as_deref_mut()) {
         m.art = Arc::new(without_ids(&m.art));
     }
@@ -80,7 +80,7 @@ pub(super) fn mask_flags(xml: &roxmltree::Document) -> HashMap<String, (bool, bo
 }
 
 /// Prefix of the ids [`prepass`] gives the elements it has to find again that have none.
-pub(super) const MADE_UP_ID: &str = "vectorcraft-id-";
+pub(super) const MADE_UP_ID: &str = "genvector-id-";
 
 /// Is `id` one [`prepass`] made up (not a name)?
 pub(super) fn made_up(id: &str) -> bool {
@@ -144,7 +144,7 @@ pub(super) fn bezpath(p: &usvg::tiny_skia_path::Path, m: Affine) -> BezPath {
 }
 
 /// The path usvg makes of a `<circle>` or `<ellipse>` (`p`: one closed outline of arcs from the
-/// right end of the horizontal axis round through the bottom) as the ellipse VectorCraft draws: four
+/// right end of the horizontal axis round through the bottom) as the ellipse GenVector draws: four
 /// smooth anchors on the axes in the same order, each quarter a cubic with handles [`KAPPA`] of the
 /// radii long, the ellipse export writes as `<ellipse>`. `None` when `p` is not such an outline.
 pub(super) fn drawn_ellipse(p: &usvg::tiny_skia_path::Path) -> Option<PathData> {

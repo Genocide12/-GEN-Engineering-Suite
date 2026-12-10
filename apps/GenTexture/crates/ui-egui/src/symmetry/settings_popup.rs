@@ -1,10 +1,10 @@
 //! The symmetry settings popup: independent mirror and radial copies, their position and display
 
 use egui::{Align, Color32, Layout, Stroke, Ui, vec2};
-use texturecraft_engine::paint::{FULL_TURN_DEGREES, MAX_RADIAL_COPIES, Symmetry};
+use gentexture_engine::paint::{FULL_TURN_DEGREES, MAX_RADIAL_COPIES, Symmetry};
 
 use super::{DEFAULT_RADIAL_COUNT, movable_axes};
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::theme::AXIS_NAMES;
 use crate::widgets::{color_swatch, section, slider};
@@ -26,7 +26,7 @@ const MANIPULATOR_SIZES: std::ops::RangeInclusive<f32> = 0.1..=1.0;
 const PREVIEW_SIZE: f32 = 96.0;
 
 /// The popup's content, applying brush changes through the engine and display preferences in place
-pub(super) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(super) fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     ui.set_width(POPUP_WIDTH);
     let (minimum, maximum) = app.viewport_mesh_bounds.get(&app.session.mesh);
     let half_extent = (maximum - minimum) * 0.5;

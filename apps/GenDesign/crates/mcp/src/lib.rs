@@ -1,18 +1,18 @@
-//! DesignCraft's MCP server.
+//! GenDesign's MCP server.
 //!
 //! [Model Context Protocol](https://modelcontextprotocol.io) over stdio: newline-delimited
-//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes DesignCraft as a set of MCP
+//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes GenDesign as a set of MCP
 //! tools and resources and forwards everything to a [`Backend`]:
 //!
 //! - [`Remote`] talks to a running desktop app through its loopback JSON-lines control channel
-//!   (`designcraft --control 7979`): one `{"id","method","params"}` line in, one
+//!   (`gendesign --control 7979`): one `{"id","method","params"}` line in, one
 //!   `{"id","ok","result"|"error"}` line out (see `docs/control-protocol.md`).
-//! - [`Headless`] hosts an in-process [`designcraft_engine::Session`] and implements the
-//!   engine-level control-channel methods itself (rendering pages with `designcraft-render`), so
+//! - [`Headless`] hosts an in-process [`gendesign_engine::Session`] and implements the
+//!   engine-level control-channel methods itself (rendering pages with `gendesign-render`), so
 //!   agents can build layouts and look at them without a window.
 //!
-//! - [`agents::Live`] is plain `designcraft-cli mcp`: before every call it looks for the open
-//!   window the ArtCraft Launcher's switch lets agents into (a [`Remote`] on the window's agents
+//! - [`agents::Live`] is plain `gendesign-cli mcp`: before every call it looks for the open
+//!   window the GenArt Launcher's switch lets agents into (a [`Remote`] on the window's agents
 //!   channel, signed in with its token), and otherwise uses a [`Headless`] session.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).

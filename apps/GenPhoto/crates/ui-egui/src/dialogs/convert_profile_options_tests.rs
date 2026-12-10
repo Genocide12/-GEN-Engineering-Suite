@@ -6,18 +6,18 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use photocraft_engine::prefs::SavedPrefsExt;
+use genphoto_engine::prefs::SavedPrefsExt;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn harness() -> H {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     let h = Harness::builder()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -155,7 +155,7 @@ fn grayscale_duotone_and_multichannel_keep_their_previous_defaults_and_enabled_s
 
 #[test]
 fn masking_is_limited_to_the_disabled_convert_form_and_command_defaults_are_unchanged() {
-    let spec = photocraft_engine::commands::find(CONVERT_PROFILE).unwrap();
+    let spec = genphoto_engine::commands::find(CONVERT_PROFILE).unwrap();
     assert!(Param::parse_list(spec.params).iter().any(|p| p.key == "dither" && matches!(p.kind, ParamKind::Bool { default: false, .. })));
     let mut fields = DialogFields::new();
     fields.set("flatten", true);
@@ -206,8 +206,8 @@ fn one_layer_ok_keeps_a_previously_saved_true_in_the_engine_memory_object() {
 
 #[test]
 fn refused_and_same_profile_noop_conversions_leave_engine_memory_and_document_history_unchanged() {
-    fn refuse(_: &str, _: &Value) -> photocraft_engine::Result<()> {
-        Err(photocraft_engine::EngineError::Other("conversion refused for test".into()))
+    fn refuse(_: &str, _: &Value) -> genphoto_engine::Result<()> {
+        Err(genphoto_engine::EngineError::Other("conversion refused for test".into()))
     }
     for refused in [false, true] {
         let mut h = harness();

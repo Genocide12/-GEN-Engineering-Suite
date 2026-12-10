@@ -2,10 +2,10 @@
 //! Native geometry, no brand assets. The telemetry is a separate deterministic
 //! kinematic/ballistic benchmark, not a production vehicle dynamics solver.
 use serde_json::{Value, json};
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{ProductMesh, ProductScene, job::JobOptions};
-use solidcraft_viewport::{
+use gensolid_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{ProductMesh, ProductScene, job::JobOptions};
+use gensolid_viewport::{
     Camera,
     surface::{OpaqueSurface, srgb8_to_linear},
 };

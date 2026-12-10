@@ -1,31 +1,31 @@
 //! Trackpad gestures in the Composition viewer: a two-finger scroll pans, a pinch (and the mouse
 //! wheel, also one that scrolls in pixels) zooms around the pointer (egui_kittest, UI logic only).
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use geneffect_engine::Session;
+use geneffect_ui_egui::GenEffectApp;
+use geneffect_ui_egui::dock::PanelKind;
 use egui::{Event, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, GenEffectApp> {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "View", "width": 640, "height": 360, "duration": 4})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(|_| GenEffectApp::new(s));
     h.state_mut().show_panel(PanelKind::Composition);
     h.run_steps(4);
     h
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, GenEffectApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
-fn wheel(h: &mut Harness<'_, EffectcraftApp>, unit: egui::MouseWheelUnit, delta: egui::Vec2, modifiers: egui::Modifiers) {
+fn wheel(h: &mut Harness<'_, GenEffectApp>, unit: egui::MouseWheelUnit, delta: egui::Vec2, modifiers: egui::Modifiers) {
     h.input_mut().events.push(Event::MouseWheel { unit, delta, modifiers, phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Unknown });
     h.run_steps(30);
 }
@@ -136,7 +136,7 @@ fn the_wheel_source_decides_where_the_platform_reports_it() {
     let comp = rect(&h, "viewer.comp");
     let at = comp.min + comp.size() * 0.25;
     h.input_mut().events.push(Event::PointerMoved(at));
-    let scroll = |h: &mut Harness<'_, EffectcraftApp>, source, dy| {
+    let scroll = |h: &mut Harness<'_, GenEffectApp>, source, dy| {
         h.input_mut().events.push(Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: vec2(0.0, dy),

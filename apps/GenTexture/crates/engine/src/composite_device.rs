@@ -4,10 +4,10 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use texturecraft_compose::{BakedMaps, DisplayKind, ImageStore, PixelStore, ThumbImage, ThumbOutput};
-use texturecraft_core::Project;
-use texturecraft_geom::{Mesh, UvGBuffer};
-use texturecraft_texel::srgb_to_linear;
+use gentexture_compose::{BakedMaps, DisplayKind, ImageStore, PixelStore, ThumbImage, ThumbOutput};
+use gentexture_core::Project;
+use gentexture_geom::{Mesh, UvGBuffer};
+use gentexture_texel::srgb_to_linear;
 
 use crate::gpu_failure::GpuFailure;
 use crate::preview::Sample;
@@ -20,18 +20,18 @@ pub type DisplayMaps = ((u32, u32), Vec<Vec<u8>>);
 
 pub trait CompositeDevice: Send + Sync {
     /// Count a small effect-input preview into 64 bins, keeping the pixels on the device.
-    fn histogram(&self, _job: &CompositeJob, _output: ThumbOutput) -> Result<texturecraft_compose::EffectHistogram, GpuFailure> {
+    fn histogram(&self, _job: &CompositeJob, _output: ThumbOutput) -> Result<gentexture_compose::EffectHistogram, GpuFailure> {
         Err(GpuFailure::Refused("this device has no histogram pass".into()))
     }
 
     /// The display maps `kinds` of `job` and their size (the set's size halved by the job's
     /// shift, or more where the device's textures cannot hold it), row-major and packed as
-    /// [`texturecraft_compose::tile_bytes`] packs them. A refusal composites on the CPU; a
+    /// [`gentexture_compose::tile_bytes`] packs them. A refusal composites on the CPU; a
     /// device error is returned to the caller, not redone on the CPU.
     fn display_maps(&self, job: &CompositeJob, kinds: &[DisplayKind]) -> Result<DisplayMaps, GpuFailure>;
 
     /// The layer thumbnail `output` of `job` (whose project is cut to the layer,
-    /// [`texturecraft_compose::ThumbPlan`]) at the job's display size, encoded as the CPU
+    /// [`gentexture_compose::ThumbPlan`]) at the job's display size, encoded as the CPU
     /// thumbnails are ([`ThumbImage`]). Refusals and errors as in [`Self::display_maps`].
     fn thumbnail(&self, job: &CompositeJob, output: ThumbOutput) -> Result<ThumbImage, GpuFailure>;
 }
@@ -93,7 +93,7 @@ mod tests {
     /// returned without a CPU overview, a refusal composites on the CPU
     #[test]
     fn the_material_overview_composites_on_the_device() {
-        let session = crate::Session::new_project("overview", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 1024).unwrap();
+        let session = crate::Session::new_project("overview", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 1024).unwrap();
         let snapshot = session.overview_snapshot(0, 128).unwrap();
 
         let fake = device(None);

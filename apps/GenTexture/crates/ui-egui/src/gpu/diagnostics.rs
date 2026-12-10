@@ -1,5 +1,5 @@
-use texturecraft_engine::Session;
-use texturecraft_render::renderer::ViewDraw;
+use gentexture_engine::Session;
+use gentexture_render::renderer::ViewDraw;
 
 use super::material_warmup::MaterialWarmup;
 

@@ -1,6 +1,6 @@
 //! A finished stroke's endpoint in one mesh's UV layout
 
-use texturecraft_engine::{Session, geom::glam::Vec2};
+use gentexture_engine::{Session, geom::glam::Vec2};
 
 pub use crate::surface_paint_point::SurfacePaintPoint;
 

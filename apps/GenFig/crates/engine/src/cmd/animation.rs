@@ -1,6 +1,6 @@
 //! Animation commands: keyframes, clips, a layer's motion and its timeline settings.
 //!
-//! The playback itself lives in `figcraft_doc::anim`; these commands are the one way the editor, the
+//! The playback itself lives in `genfig_doc::anim`; these commands are the one way the editor, the
 //! control channel and MCP change a document's animation, so an edit is an undo step, a read-only
 //! document refuses it, and every change is normalized the same way.
 //!
@@ -11,7 +11,7 @@
 use super::CommandSpec;
 use crate::params::{boolean, num, opt_id, parse, req_id, req_num, req_string, req_targets, string};
 use crate::{EngineError, Result, Session, bad, spec};
-use figcraft_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
+use genfig_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
 use serde_json::{Value, json};
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
@@ -112,13 +112,13 @@ fn mode_of(name: &str) -> Option<ClipMode> {
 }
 
 /// The layer's motion, or an error naming the layer that isn't there.
-fn motion_mut(doc: &mut figcraft_doc::Document, node: figcraft_doc::NodeId) -> Result<&mut NodeMotion> {
+fn motion_mut(doc: &mut genfig_doc::Document, node: genfig_doc::NodeId) -> Result<&mut NodeMotion> {
     doc.node_mut(node).map(|n| &mut n.motion).ok_or(EngineError::NoNode(node))
 }
 
 /// A value only the text layout knows: an Auto line height, which the layer's font sets, in the
 /// unit the line height's keys take.
-pub fn layout_value(node: &figcraft_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
+pub fn layout_value(node: &genfig_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
     (prop == AnimProperty::LineHeight).then(|| motion::text_base_value(node, prop, &LaidOutText)).flatten().map(motion::AnimValue::Scalar)
 }
 
@@ -127,26 +127,26 @@ pub fn layout_value(node: &figcraft_doc::Node, prop: AnimProperty) -> Option<mot
 pub struct LaidOutText;
 
 impl motion::TextMeasure for LaidOutText {
-    fn size(&self, node: &figcraft_doc::Node) -> Option<(f64, f64)> {
-        figcraft_text::auto_size(node)
+    fn size(&self, node: &genfig_doc::Node) -> Option<(f64, f64)> {
+        genfig_text::auto_size(node)
     }
 
     /// One line of `style` laid out with an Auto line height.
-    fn auto_line_height(&self, style: &figcraft_doc::TextStyle) -> Option<f64> {
-        let mut line = figcraft_doc::TextData::new("X");
-        line.style = figcraft_doc::TextStyle { line_height: figcraft_doc::LineHeight::Auto, ..style.clone() };
-        line.auto_resize = figcraft_doc::TextAutoResize::WidthAndHeight;
-        let px = figcraft_text::layout_cached(&line, None, None).lines.first()?.height;
+    fn auto_line_height(&self, style: &genfig_doc::TextStyle) -> Option<f64> {
+        let mut line = genfig_doc::TextData::new("X");
+        line.style = genfig_doc::TextStyle { line_height: genfig_doc::LineHeight::Auto, ..style.clone() };
+        line.auto_resize = genfig_doc::TextAutoResize::WidthAndHeight;
+        let px = genfig_text::layout_cached(&line, None, None).lines.first()?.height;
         (px.is_finite() && px > 0.0).then_some(px)
     }
 }
 
 /// The line height an Auto line height lays a text layer out with, in % of its font size: the
 /// value, in the unit, a line height track made on it takes.
-pub fn auto_line_height_percent(node: &figcraft_doc::Node) -> Option<f64> {
+pub fn auto_line_height_percent(node: &genfig_doc::Node) -> Option<f64> {
     use motion::TextMeasure;
     let style = &node.kind.text()?.style;
-    if style.line_height != figcraft_doc::LineHeight::Auto || style.font_size.is_nan() || style.font_size <= 0.0 {
+    if style.line_height != genfig_doc::LineHeight::Auto || style.font_size.is_nan() || style.font_size <= 0.0 {
         return None;
     }
     LaidOutText.auto_line_height(style).map(|px| px / style.font_size * 100.0)
@@ -154,7 +154,7 @@ pub fn auto_line_height_percent(node: &figcraft_doc::Node) -> Option<f64> {
 
 /// Whether `node` has what `prop` animates: a gradient property needs the first gradient fill
 /// (and the stop); the other properties keep their earlier rules.
-fn can_take(node: &figcraft_doc::Node, prop: AnimProperty) -> bool {
+fn can_take(node: &genfig_doc::Node, prop: AnimProperty) -> bool {
     !prop.is_gradient() || motion::base_value(node, prop).is_some()
 }
 
@@ -516,7 +516,7 @@ mod tests {
     fn keyframes_clips_and_tracks_edit_through_their_commands() {
         let mut s = Session::new();
         let id = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).expect("rect")["id"].clone();
-        let node = figcraft_doc::NodeId(id.as_u64().expect("id"));
+        let node = genfig_doc::NodeId(id.as_u64().expect("id"));
         for t in [0, 500, 1000] {
             s.execute("motion.keyframe", &json!({"ids": [id], "property": "Opacity", "time": t, "value": {"Scalar": 0.5}})).expect("key");
         }
@@ -553,11 +553,11 @@ mod tests {
 
     #[test]
     fn text_properties_key_a_text_layer_and_are_refused_elsewhere() {
-        use figcraft_doc::anim::motion::{self, AnimProperty};
+        use genfig_doc::anim::motion::{self, AnimProperty};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let text = s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0, "props": {"fontSize": 12}})).expect("text")["id"].clone();
-        let node = figcraft_doc::NodeId(text.as_u64().expect("id"));
+        let node = genfig_doc::NodeId(text.as_u64().expect("id"));
         let rect = s.execute("shape.rectangle", &json!({"x": 0, "y": 40, "width": 10, "height": 10})).expect("rect")["id"].clone();
         s.execute("file.saveVersion", &json!({"name": "Before"})).expect("version");
 
@@ -589,7 +589,7 @@ mod tests {
         let mut m = motion::NodeMotion::default();
         m.ensure_track(AnimProperty::LineHeight).set_key(0, motion::AnimValue::Scalar(120.0), None);
         assert!(s.execute("motion.replace", &json!({"node": rect, "motion": m})).is_err());
-        let r = figcraft_doc::NodeId(rect.as_u64().expect("id"));
+        let r = genfig_doc::NodeId(rect.as_u64().expect("id"));
         assert!(s.doc().expect("doc").node(r).expect("rect").motion.is_empty());
 
         // A read-only document refuses the edit.
@@ -602,8 +602,8 @@ mod tests {
     /// inspector's diamonds key them.
     #[test]
     fn every_text_track_plays_through_the_text_layout() {
-        use figcraft_doc::anim::motion::{self, AnimProperty, AnimValue};
-        use figcraft_doc::{LetterSpacing, LineHeight, NodeId, TextAutoResize};
+        use genfig_doc::anim::motion::{self, AnimProperty, AnimValue};
+        use genfig_doc::{LetterSpacing, LineHeight, NodeId, TextAutoResize};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let words = "Motion lays this text out again at every frame of the timeline";
@@ -648,15 +648,15 @@ mod tests {
             assert_eq!(style.letter_spacing, LetterSpacing::Percent(5.0));
         }
         // Each frame's box is the one the layout gives its animated text.
-        let lines = |doc: &figcraft_doc::Document, id: NodeId| {
+        let lines = |doc: &genfig_doc::Document, id: NodeId| {
             let n = doc.node(id).expect("node");
-            figcraft_text::layout(n.kind.text().expect("text"), Some(120.0), None).lines.len()
+            genfig_text::layout(n.kind.text().expect("text"), Some(120.0), None).lines.len()
         };
         let mut last = (0.0, 0.0, 0.0);
         for out in [&start, &mid, &end] {
             let (h, w) = (out.node(hug).expect("hug"), out.node(wrap).expect("wrap"));
-            assert_eq!(Some((h.width, h.height)), figcraft_text::auto_size(h), "the auto-width box");
-            let wrapped = figcraft_text::layout(w.kind.text().expect("text"), Some(120.0), None).height.max(1.0);
+            assert_eq!(Some((h.width, h.height)), genfig_text::auto_size(h), "the auto-width box");
+            let wrapped = genfig_text::layout(w.kind.text().expect("text"), Some(120.0), None).height.max(1.0);
             assert_eq!((w.width, w.height), (120.0, wrapped), "the auto-height box keeps its width and wraps in it");
             assert!(h.width >= last.0 && h.height > last.1 && w.height > last.2, "the boxes grow with the text");
             last = (h.width, h.height, w.height);
@@ -669,30 +669,30 @@ mod tests {
     }
 
     /// A text layer with a fractional px line height, keyed there; the playhead stays on the key.
-    fn keyed_px_line_height() -> (Session, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+    fn keyed_px_line_height() -> (Session, genfig_doc::NodeId, genfig_doc::NodeId) {
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let r = s.execute("text.create", &json!({"text": "Two lines\nof text", "x": 0, "y": 0, "props": {"fontSize": 10, "lineHeight": 13.5}}));
-        let text = figcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
+        let text = genfig_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 0})).expect("key");
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 1000, "value": {"Scalar": 20.0}})).expect("key");
         (s, page, text)
     }
 
     /// The laid-out lines' height and the box of `text` at the first key.
-    fn laid_out(s: &Session, page: figcraft_doc::NodeId, text: figcraft_doc::NodeId) -> (Vec<f64>, f64) {
-        let out = figcraft_doc::anim::motion::evaluate_measured(s.doc().expect("doc"), page, 0.0, &super::LaidOutText);
+    fn laid_out(s: &Session, page: genfig_doc::NodeId, text: genfig_doc::NodeId) -> (Vec<f64>, f64) {
+        let out = genfig_doc::anim::motion::evaluate_measured(s.doc().expect("doc"), page, 0.0, &super::LaidOutText);
         let n = out.node(text).expect("text");
-        let lines = figcraft_text::layout(n.kind.text().expect("text"), None, None).lines.iter().map(|l| l.height).collect();
+        let lines = genfig_text::layout(n.kind.text().expect("text"), None, None).lines.iter().map(|l| l.height).collect();
         (lines, n.height)
     }
 
     #[test]
     fn a_px_line_height_key_lays_out_the_same_whatever_unit_the_layer_takes() {
-        use figcraft_doc::anim::motion::{AnimProperty, TextUnit};
+        use genfig_doc::anim::motion::{AnimProperty, TextUnit};
         let (mut s, page, text) = keyed_px_line_height();
         let track = s.doc().expect("doc").node(text).and_then(|n| n.motion.track(AnimProperty::LineHeight)).cloned().expect("track");
-        assert_eq!((track.unit, track.keys[0].value), (TextUnit::Pixels, figcraft_doc::anim::motion::AnimValue::Scalar(13.5)));
+        assert_eq!((track.unit, track.keys[0].value), (TextUnit::Pixels, genfig_doc::anim::motion::AnimValue::Scalar(13.5)));
         let keyed = laid_out(&s, page, text);
         assert!(!keyed.0.is_empty() && keyed.0.iter().all(|h| *h == 13.5), "13.5 px lines, the fraction kept: {:?}", keyed.0);
         // The layer goes to a percentage (laid out in whole pixels) and to Auto: the key, at the
@@ -705,12 +705,12 @@ mod tests {
 
     #[test]
     fn a_run_with_its_own_line_height_follows_an_auto_layers_animation() {
-        use figcraft_doc::LineHeight;
-        use figcraft_doc::anim::motion::{self, TextMeasure};
+        use genfig_doc::LineHeight;
+        use genfig_doc::anim::motion::{self, TextMeasure};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let r = s.execute("text.create", &json!({"text": "Auto and twenty", "x": 0, "y": 0, "props": {"fontSize": 10}}));
-        let text = figcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
+        let text = genfig_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
         s.execute("text.style", &json!({"id": text.0, "start": 0, "end": 4, "lineHeight": 20})).expect("run");
         // The layer's Auto line height keyed where the font lays it out, then 50% more.
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 0})).expect("key");
@@ -1067,8 +1067,8 @@ mod tests {
 
     #[test]
     fn every_cycle_of_a_repeating_clip_plays_to_its_end() {
-        use figcraft_doc::anim::motion::{Clip, ClipKind, ClipMode, ClipRepeat, Ease, NodeMotion};
-        use figcraft_geom::Vec2;
+        use genfig_doc::anim::motion::{Clip, ClipKind, ClipMode, ClipRepeat, Ease, NodeMotion};
+        use genfig_geom::Vec2;
         let fade = Clip::new(ClipKind::Opacity, ClipMode::Custom).custom(Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0)).dur(400).ease(Ease::Linear);
         for (repeat, stops) in [(ClipRepeat::Times(2), ["39.9999", "40"]), (ClipRepeat::Infinite, ["79.9999", "80"])] {
             let (mut s, id) = card();

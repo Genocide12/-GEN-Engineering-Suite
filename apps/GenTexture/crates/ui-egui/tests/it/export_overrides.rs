@@ -1,21 +1,21 @@
-//! Export textures › a texture set's page (texturecraft #669): each set can override the output
+//! Export textures › a texture set's page (gentexture #669): each set can override the output
 //! template, file type, size and padding of the global settings.
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{ConsoleLine, FileType, SetExport};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{ConsoleLine, FileType, SetExport};
 
 /// The Export textures window open on the first texture set's page
-fn harness() -> Harness<'static, TextureCraftApp> {
-    harness_with_session(texturecraft_engine::sample_session(256, 64).unwrap())
+fn harness() -> Harness<'static, GenTextureApp> {
+    harness_with_session(gentexture_engine::sample_session(256, 64).unwrap())
 }
 
-fn harness_with_session(session: texturecraft_engine::Session) -> Harness<'static, TextureCraftApp> {
+fn harness_with_session(session: gentexture_engine::Session) -> Harness<'static, GenTextureApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().ui.windows.export = true;
@@ -26,24 +26,24 @@ fn harness_with_session(session: texturecraft_engine::Session) -> Harness<'stati
     h
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();
     h.run_steps(4);
 }
 
 /// Open the General Export Parameters menu
-fn page_menu(h: &mut Harness<'_, TextureCraftApp>) {
+fn page_menu(h: &mut Harness<'_, GenTextureApp>) {
     h.get_by_label("General Export Parameters menu").click();
     h.run_steps(4);
 }
 
 /// The `row`th "Enable override" button (Output template, File type, Size, Padding)
-fn toggle(h: &mut Harness<'_, TextureCraftApp>, row: usize) {
+fn toggle(h: &mut Harness<'_, GenTextureApp>, row: usize) {
     h.get_all_by_label_contains("Enable override for ").nth(row).unwrap().click();
     h.run_steps(4);
 }
 
-fn overrides(h: &Harness<'_, TextureCraftApp>) -> SetExport {
+fn overrides(h: &Harness<'_, GenTextureApp>) -> SetExport {
     h.state().ui.export.sets.get(&0).cloned().unwrap_or_default()
 }
 
@@ -75,7 +75,7 @@ fn a_texture_set_page_shows_what_it_inherits() {
 
 #[test]
 fn rectangular_export_sizes_follow_the_plan_in_settings_and_the_file_list() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.doc.project.texture_sets[0].set_size(256, 128);
     let mut h = harness_with_session(session);
 
@@ -118,7 +118,7 @@ fn an_override_turns_the_row_into_a_list_and_marks_the_set() {
 
 #[test]
 fn enabling_size_override_preserves_mixed_udim_tile_sizes() {
-    use texturecraft_engine::{Session, execute, geom::primitives};
+    use gentexture_engine::{Session, execute, geom::primitives};
 
     let mut session = Session::new_project("Export", primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
     execute(&mut session, "textureSet.tile.resolution", &serde_json::json!({"tile": 1002, "resolution": 512})).unwrap();
@@ -221,7 +221,7 @@ fn overrides_stay_with_their_texture_set_and_their_project() {
 
     // The two texture sets trade names: the override and the tick follow the name
     for (ts, name) in [(0, "swap"), (1, names[0].as_str()), (0, names[1].as_str())] {
-        texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
+        gentexture_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
     }
     h.state_mut().ui.windows.export = true;
     h.run_steps(4);
@@ -230,7 +230,7 @@ fn overrides_stay_with_their_texture_set_and_their_project() {
     click(&mut h, "Save settings");
 
     // Another project starts without them
-    h.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+    h.state_mut().session = gentexture_engine::sample_session(256, 64).unwrap();
     h.state_mut().ui.windows.export = true;
     h.run_steps(4);
     assert!(h.state().ui.export.sets.is_empty() && h.state().ui.export.skip.is_empty());
@@ -263,7 +263,7 @@ fn cancel_keeps_each_tick_with_its_texture_set_after_they_trade_names() {
 
     // While the window is open the two texture sets trade names: the tick follows the name
     for (ts, name) in [(0, "swap"), (1, names[0].as_str()), (0, names[1].as_str())] {
-        texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
+        gentexture_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
     }
     h.run_steps(4);
     assert_eq!(h.state().ui.export.skip, vec![0]);
@@ -291,11 +291,11 @@ fn reset_all_then_cancel_restores_the_ticks_and_overrides() {
 
 #[test]
 fn ticks_saved_before_settings_named_their_project_are_kept() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 

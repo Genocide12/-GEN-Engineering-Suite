@@ -1,8 +1,8 @@
 //! Frame texture set (Shift+F) and Show entire mesh (F): a floor plane must not decide the camera
 
 use serde_json::{Value, json};
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::{Session, execute};
 
 /// A small "Hydrant" (set 0) near the origin and a huge "Floor" (set 1) below and around it
 const SCENE_OBJ: &str = "o Hydrant\nusemtl Hydrant\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n\

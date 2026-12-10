@@ -1,10 +1,10 @@
-# FigCraft control protocol
+# GenFig control protocol
 
-The desktop app can be driven by other programs (tests, scripts, `figcraft-cli mcp --attach`,
+The desktop app can be driven by other programs (tests, scripts, `genfig-cli mcp --attach`,
 sibling Crafting Apps) through a loopback socket:
 
 ```sh
-cargo run -p figcraft -- --control 7979 [file.figcraft|file.svg|image]
+cargo run -p genfig -- --control 7979 [file.genfig|file.svg|image]
 ```
 
 The app listens on `127.0.0.1:<port>` only. Each connection carries **newline-delimited JSON**:
@@ -17,20 +17,20 @@ reply:    {"id": 1, "ok": true, "result": ...}
 ```
 
 **The token.** Each launch makes a random token and writes it to a file only the user can read:
-`<settings folder>/control/<port>.token` for `--control PORT` (`FIGCRAFT_CONTROL_DIR` names another
-folder). `FIGCRAFT_CONTROL_TOKEN` (at least 32 characters) sets it instead, for harnesses and
+`<settings folder>/control/<port>.token` for `--control PORT` (`GENFIG_CONTROL_DIR` names another
+folder). `GENFIG_CONTROL_TOKEN` (at least 32 characters) sets it instead, for harnesses and
 sandboxes whose clients can't read the file. A connection's first request carries it as `"token"`;
 later ones may. A first request without it, or with another, gets an error and the connection ends
 before anything is queued; so does a connection that sends nothing for 5 s. The port is bound before
 the file is written, so a second launch on a taken port leaves the running app's token alone, and an
 app that can't write the file doesn't listen.
 
-**The agents channel.** While the person lets agents use FigCraft, the window also serves the same
+**The agents channel.** While the person lets agents use GenFig, the window also serves the same
 methods on a loopback port of the suite's agents channel (craft-libs
 `craft_automation::agents::AgentLink`, the same in every Craft app). The consent is the person's
 own: Preferences › AI agents… › Let AI agents use this window (`connectAgents` in the preferences,
-off by default, as PhotoCraft saves it; a saved Control Port alone is no consent). Allow Agent Control off refuses agents either way. With the Craft suite's `AI-MCP` flag, the
-ArtCraft Launcher's agents switch decides instead. Only the person changes these: `pref.agents`
+off by default, as GenPhoto saves it; a saved Control Port alone is no consent). Allow Agent Control off refuses agents either way. With the Craft suite's `AI-MCP` flag, the
+GenArt Launcher's agents switch decides instead. Only the person changes these: `pref.agents`
 refuses a change from any control-channel request (the agents channel, `--control`, the in-app
 agent) and from a frame applying `ui.input`, so an agent can't let itself in. The port is
 any free one unless Control Port names one. The port and the token file (`<settings
@@ -41,7 +41,7 @@ handshake (`auth.challenge {clientNonce}` answered with `{serverNonce, serverPro
 its own), or with `auth {token}`. Requests are the lines above without `"token"`, at most 1 MiB;
 replies at most 8 MiB. Each request runs confined to the agent folders (see *Confining file access*);
 `agent.folders {}` answers which. A window started with `--control` has no agents channel. Plain
-`figcraft-cli mcp` is its client (`docs/mcp.md`).
+`genfig-cli mcp` is its client (`docs/mcp.md`).
 
 Requests are queued and run on the UI thread at the start of the next frame, so replies reflect the
 real UI state. A request that the UI doesn't answer within 60 s gets a timeout error that says what
@@ -55,7 +55,7 @@ that knows it will take longer (a big `batch`, say) can set its own wait with `t
 stays 60 s, as it is in an app from before this. A screenshot keeps its own 60 s deadline. A line
 that is not JSON gets `{"id": null, "ok": false, "error": "bad JSON: …"}` and ends the connection (so an
 HTTP request a web page makes the browser send here never runs). The implementation is in
-`crates/ui-egui/src/control.rs` (methods) and `apps/figcraft/src/control_server.rs` (socket).
+`crates/ui-egui/src/control.rs` (methods) and `apps/genfig/src/control_server.rs` (socket).
 
 A request line is limited to **32 MiB before the newline**, including whitespace. The reader stops
 at the first excess byte, replies `{"id": null, "ok": false, "error": "message too large"}`, then
@@ -124,11 +124,11 @@ an error, and so is a `document` naming a file behind the tab in front on any ot
 ## Confining file access
 
 ```sh
-figcraft --control 7979 --automation-read-root /work/project --automation-write-root /work/project/out
+genfig --control 7979 --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 `--automation-read-root <dir>` and `--automation-write-root <dir>` (each repeatable, `--flag=<dir>`
-works too; the same flags as `figcraft-cli mcp`) confine the files the app reads and writes for
+works too; the same flags as `genfig-cli mcp`) confine the files the app reads and writes for
 whoever asks: every control request (`engine.execute`, `ui.render`, `ui.screenshot`, `window.new`,
 `ui.key`, `ui.menu.invoke`…) and every frame of every window, so input injected with `ui.input`
 and what a person does in the window are held to the same folders. Files are read only inside a
@@ -137,19 +137,19 @@ read or write root and written only inside a write root; anything else is an ord
 resolved as `docs/mcp.md` › Confining file access describes. A root that isn't an existing folder
 stops the app before its window opens, and so does any option the app doesn't know (a mistyped
 flag such as `--automation-write-roots` exits with `unknown option`, never starts unconfined).
-Confined work reaches no FigCraft or plugin server either: hosting, joining, publishing and
+Confined work reaches no GenFig or plugin server either: hosting, joining, publishing and
 sharing files, team libraries on a server and plugin directories are refused (`automation roots
 are set: commands don't reach the network …`). `--automation-allow-server <url>` (repeatable) lets joining, publishing,
 sharing and reconnecting through one named server back in: a `ws://` or `wss://` address without a query, matched
 by scheme, host, port and path prefix as `docs/mcp.md` › Confining file access describes. It only
 applies with a root, and a malformed one stops the app at startup. A root on a network share (a UNC path such as
 `\\server\share\…`, or a mounted network drive) is the exception: files read and written inside it,
-documents saved there included, go to that file server. Without the flags nothing changes. The flags arrived in FigCraft 0.7.0: 0.6.0 and earlier ignore
+documents saved there included, go to that file server. Without the flags nothing changes. The flags arrived in GenFig 0.7.0: 0.6.0 and earlier ignore
 them and confine nothing.
 
 Not confined: opening the files given on the command line when the app starts and the documents
 the system hands over (Finder, Open With; saving them later is confined like any write), and the
-app's own folders (preferences, recovery copies, plugins installed from a plugin directory). Run `figcraft-cli mcp --attach PORT` without the flags against
+app's own folders (preferences, recovery copies, plugins installed from a plugin directory). Run `genfig-cli mcp --attach PORT` without the flags against
 such an app (it refuses them: the app does the confining). `ui.screenshot` and `ui.render` without a
 `path` return the PNG as data, which is how the attached MCP server takes them, so it writes no
 temporary files.
@@ -281,7 +281,7 @@ returns one level of children.
 
 ### `ui.inspect {}`
 
-UI state: panels and tabs (`panels`: the `left` and `right` panels' widths as asked for and whether the left one is closed, `leftCollapsed`), the navigation bar (`navBar`: `autoHide`, whether it hides itself, `view.autoHideNavBar`; `out`, whether it shows over the layers panel now), the cursor the canvas shows (`cursor`: a CSS cursor name such as `default`, `crosshair`, `ew-resize`, `grab`, `copy`, `not-allowed`, `zoom-in`, or one FigCraft draws: `rotate <degrees>`, `pen`, `pen-close`, `pen-add`, `pen-bend`, `pen-delete`, `handle`, `handle-one`, `eyedropper`, `comment`; `null` while the pointer is elsewhere or over something with a cursor of its own, a ruler guide or a gradient handle; the engine's own hint is `tool.overlay.cursor`), current tool (`tool`: its id, overlay hints and, for a selected
+UI state: panels and tabs (`panels`: the `left` and `right` panels' widths as asked for and whether the left one is closed, `leftCollapsed`), the navigation bar (`navBar`: `autoHide`, whether it hides itself, `view.autoHideNavBar`; `out`, whether it shows over the layers panel now), the cursor the canvas shows (`cursor`: a CSS cursor name such as `default`, `crosshair`, `ew-resize`, `grab`, `copy`, `not-allowed`, `zoom-in`, or one GenFig draws: `rotate <degrees>`, `pen`, `pen-close`, `pen-add`, `pen-bend`, `pen-delete`, `handle`, `handle-one`, `eyedropper`, `comment`; `null` while the pointer is elsewhere or over something with a cursor of its own, a ruler guide or a gradient handle; the engine's own hint is `tool.overlay.cursor`), current tool (`tool`: its id, overlay hints and, for a selected
 ellipse, its arc handles `arcHandles`, for a selected rectangle, frame, polygon or star, its corner radius and ratio handles `shapeHandles` (for a selected text, its font size handle); see [mcp.md](mcp.md#measuring-the-scale-tool-arc-handles-and-selecting)), canvas rect, dialogs, view, timings (`frameMs`,
 `renderMs`), frames drawn since start or the last `ui.set {resetFrameStats: true}` (`framesDrawn`;
 an idle window draws none), how long building them took (`frameTimes`: `{frames, meanMs, maxMs}`, the
@@ -339,7 +339,7 @@ document can't be edited now (`readOnly`: the "View only", "Can comment" or "Pub
 session itself is `engine.execute {command: "collab.peers"}` (sharing with a join code, hosting,
 joining and publishing are `collab.share`, `collab.host`, `collab.join` and `collab.publish`, opening invite links `collab.registerLinks`,
 see [mcp.md](mcp.md#live-sessions)). The app also joins the invite link it
-was started with (`figcraft "figcraft://join?…"`). `online` is the home screen's Online section:
+was started with (`genfig "genfig://join?…"`). `online` is the home screen's Online section:
 whether it shows (`open`), your online files as its rows read (`files: [{file, name, detail,
 shared, state, hasOwnerToken}]`; never a token or a link of yours), whether the servers are being
 asked (`checking`), how many couldn't say (`problems`), and the file whose removal is being
@@ -523,16 +523,16 @@ The folders this connection's requests may open files from and save them to:
 or the app's own automation roots when it was started with any; on `--control` the app's own
 automation roots, or `confined: false` (and `null` folders and `roots`) for an app started without
 any. `roots` lists every folder that may be read (`read`) and written (`write`), as the app applies
-them now. `figcraft-cli mcp`'s `agent_folders` tool asks this.
+them now. `genfig-cli mcp`'s `agent_folders` tool asks this.
 
-On the agents channel, `figcraft-cli mcp` sends each request's parameters as
+On the agents channel, `genfig-cli mcp` sends each request's parameters as
 `{"automationWithin": {read, write}, "automationParams": params}`, `automationWithin` being the
 roots it was given. The window takes them apart, and runs the request with `automationParams` only
 while every folder the request is confined to lies inside `automationWithin` (checked with the
 roots it then runs under); otherwise it answers with an error and runs nothing. Right after
-signing in, before the first such request, `figcraft-cli mcp` sends `agent.within {}`, which the
+signing in, before the first such request, `genfig-cli mcp` sends `agent.within {}`, which the
 agents channel answers with `{"within": true}`. A window from before this check doesn't know the
-request, and `figcraft-cli mcp` sends it nothing else: the call fails and says to update FigCraft.
+request, and `genfig-cli mcp` sends it nothing else: the call fails and says to update GenFig.
 
 ### `app.quit {}`
 
@@ -544,7 +544,7 @@ on, a copy that can't be written refuses the quit with an error and leaves the f
 ### Session restore
 
 The desktop app keeps its windows and tabs with the preferences as they change and opens them
-again at the next start (see [ui-parity.md](ui-parity.md)); `figcraft --fresh`, or holding
+again at the next start (see [ui-parity.md](ui-parity.md)); `genfig --fresh`, or holding
 Shift as the app starts (Windows, macOS, X11), starts without them. `ui.inspect` reports it as `session`:
 
 - `saved`: the session kept now, `{windows: [{rect, scale, maximized, fullscreen, monitor, tabs: [{path}
@@ -583,48 +583,48 @@ files no longer recorded on this computer or removed from their server.
 
 ```sh
 port=7979
-figcraft --control $port &
+genfig --control $port &
 sleep 2
-token=$(cat "$HOME/.config/FigCraft/control/$port.token")   # macOS: ~/Library/Application Support/FigCraft
+token=$(cat "$HOME/.config/GenFig/control/$port.token")   # macOS: ~/Library/Application Support/GenFig
 exec 3<>/dev/tcp/127.0.0.1/$port
 echo '{"id":1,"method":"engine.execute","params":{"command":"frame.create","params":{"preset":"iPhone 16","x":0,"y":0}},"token":"'$token'"}' >&3
 read -r reply <&3; echo "$reply"
-echo '{"id":2,"method":"ui.screenshot","params":{"path":"/tmp/figcraft.png"}}' >&3
+echo '{"id":2,"method":"ui.screenshot","params":{"path":"/tmp/genfig.png"}}' >&3
 read -r reply <&3; echo "$reply"
 ```
 
-For agents, prefer the MCP server (`figcraft-cli mcp --automation-read-root DIR
---automation-write-root DIR` with agents turned on in FigCraft for the open window, or `figcraft-cli mcp --headless --automation-read-root DIR --automation-write-root
+For agents, prefer the MCP server (`genfig-cli mcp --automation-read-root DIR
+--automation-write-root DIR` with agents turned on in GenFig for the open window, or `genfig-cli mcp --headless --automation-read-root DIR --automation-write-root
 DIR` without one, see `docs/mcp.md`): it wraps these methods in documented tools and returns images inline.
 
-## In the browser: `window.figcraft`
+## In the browser: `window.genfig`
 
 The web build has no TCP server (a page can't listen on a socket), so it offers the same methods to the
-page itself, as promises on `window.figcraft` (`apps/figcraft-web/src/api.rs`). An agent driving FigCraft in a
+page itself, as promises on `window.genfig` (`apps/genfig-web/src/api.rs`). An agent driving GenFig in a
 browser tab, or a host app showing it in an `<iframe>`, uses the commands it would send to the desktop
-app. It is opt-in: the page installs `window.figcraft` only when its URL has a `control` query entry
+app. It is opt-in: the page installs `window.genfig` only when its URL has a `control` query entry
 (`index.html?control`, which can be combined with other flags: `?webgl&control`), or when the canvas has a
-`data-control` attribute (a page that runs FigCraft in its own document, `data-host="page"`, cannot always choose its URL).
+`data-control` attribute (a page that runs GenFig in its own document, `data-host="page"`, cannot always choose its URL).
 
 | Call | |
 |---|---|
-| `figcraft.request(method, params)` | any control method of this document → its `result` |
-| `figcraft.execute(command, params)` | `engine.execute` |
-| `figcraft.commands()` | `engine.commands` |
-| `figcraft.docInspect(params)` / `figcraft.uiInspect(params)` | `document.inspect` / `ui.inspect` |
-| `figcraft.inspect()` | `document.inspect` (the name before `docInspect`) |
-| `figcraft.screenshot(params)` | `ui.screenshot` (no `path`: the PNG comes back inline, also as `data`) |
-| `figcraft.openFile(name, bytes)` | runs `file.open` with the bytes as `data` and resolves with its result |
-| `figcraft.captureDownloads(on)` | while on, a save or export is kept in the page instead of downloaded |
-| `figcraft.files()` / `figcraft.readFile(name)` | the kept files (`{path, size}`) / one of them as a `Uint8Array` |
+| `genfig.request(method, params)` | any control method of this document → its `result` |
+| `genfig.execute(command, params)` | `engine.execute` |
+| `genfig.commands()` | `engine.commands` |
+| `genfig.docInspect(params)` / `genfig.uiInspect(params)` | `document.inspect` / `ui.inspect` |
+| `genfig.inspect()` | `document.inspect` (the name before `docInspect`) |
+| `genfig.screenshot(params)` | `ui.screenshot` (no `path`: the PNG comes back inline, also as `data`) |
+| `genfig.openFile(name, bytes)` | runs `file.open` with the bytes as `data` and resolves with its result |
+| `genfig.captureDownloads(on)` | while on, a save or export is kept in the page instead of downloaded |
+| `genfig.files()` / `genfig.readFile(name)` | the kept files (`{path, size}`) / one of them as a `Uint8Array` |
 
 A document a host page opened (`?host=parent` or `data-host="page"`, see `packaging/web/README.md`)
 has no path in the browser: `file.save` with no `path` then saves it as the user's Save does, handing
-it to the page as `figcraft:save` under the page's file name. It resolves with the save's `name` and
+it to the page as `genfig:save` under the page's file name. It resolves with the save's `name` and
 `saved` (`pending: true` while a confirmed save waits for the page), or rejects when it wasn't handed
 over.
 
 Errors reject with an `Error` carrying the method's message. Requests run on the UI's next frame, so a
 hidden tab (whose frames the browser pauses) answers when it is shown again.
 
-`request`, `execute`, `commands`, `docInspect`, `uiInspect` and `screenshot` come from [`craft-web-api`](https://github.com/storytold/craft-libs/tree/main/crates/web-api) (storytold/craft-libs#413), the same shape in every Craft app. A call the app does not answer within 30 seconds rejects, and the app drops it unrun if it had not started it. `openFile`, `captureDownloads`, `files`, `readFile` and `inspect` are FigCraft's own.
+`request`, `execute`, `commands`, `docInspect`, `uiInspect` and `screenshot` come from [`craft-web-api`](https://github.com/storytold/craft-libs/tree/main/crates/web-api) (storytold/craft-libs#413), the same shape in every Craft app. A call the app does not answer within 30 seconds rejects, and the app drops it unrun if it had not started it. `openFile`, `captureDownloads`, `files`, `readFile` and `inspect` are GenFig's own.

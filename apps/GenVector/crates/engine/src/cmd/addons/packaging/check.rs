@@ -1,10 +1,10 @@
 //! Check Fold Lines (`addon.packaging.check`): the blanks the fold lines make, their panels and
-//! hinges, and what is wrong with the lines, found by [`vectorcraft_three_d::fold::blanks`].
+//! hinges, and what is wrong with the lines, found by [`genvector_three_d::fold::blanks`].
 
 use craft_geom::PathData;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_three_d::fold::{Blank, FoldLine, Issue, IssueCode, LineKind, MAX_SEGMENTS, blanks};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
+use genvector_three_d::fold::{Blank, FoldLine, Issue, IssueCode, LineKind, MAX_SEGMENTS, blanks};
 
 use super::super::super::pathops::length_given;
 use super::super::super::{CommandSpec, bad, checked_ids_or_selection, cmd, has_doc, switch_or};

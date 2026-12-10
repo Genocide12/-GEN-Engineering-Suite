@@ -92,8 +92,8 @@
     "method": "disc R13 x 2: V0 = pi 169 * 2. R2 on the top circle: (1-pi/4) r^2 (2 pi R - 2 pi x r) with x r = r (5/6-pi/4)/(1-pi/4) = 0.4465 the spandrel centroid offset (Pappus) = 67.706 removed; the round is a quarter torus from the top face down to the bottom face, so the wall is used up. V = 994.152.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#190",
-      "tangency-labs/solidcraft#318"
+      "tangency-labs/gensolid#190",
+      "tangency-labs/gensolid#318"
     ],
     "volume_mm3": 994.1518798118414,
     "what": "an R2 round of the top edge of a disc 2 mm high (the round is as tall as the wall, so it meets the bottom face)"
@@ -130,8 +130,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#190",
-    "tangency-labs/solidcraft#318"
+    "tangency-labs/gensolid#190",
+    "tangency-labs/gensolid#318"
   ],
   "traced_ops": [
     "extrude",
@@ -141,7 +141,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an R2 round of the top edge of a disc 2 mm high (the round is as tall as the wall, so it meets the bottom face)",
   "why_not": []

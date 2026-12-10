@@ -1,5 +1,5 @@
 // Adapter interfaces — the seam between the lib and its host (apps,
-// artcraft, artcraft-webapp). Hosts implement these and pass them
+// genart, genart-webapp). Hosts implement these and pass them
 // into `EditorProvider`. Defaults live in `./default/`.
 
 export type {

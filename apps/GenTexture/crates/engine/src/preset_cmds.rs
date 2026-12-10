@@ -6,8 +6,8 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
-use texturecraft_formats::export::{MAX_PRESET_NAME, sanitize_library_stem};
-use texturecraft_formats::{ExportPreset, builtin_preset, builtin_preset_catalog, preset_from_json};
+use gentexture_formats::export::{MAX_PRESET_NAME, sanitize_library_stem};
+use gentexture_formats::{ExportPreset, builtin_preset, builtin_preset_catalog, preset_from_json};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::{Result, Session, cmd};
@@ -89,7 +89,7 @@ impl UserPresets {
     /// file keys of the presets restored so far, so each check is one lookup however large the library.
     fn restore(&mut self, preset: ExportPreset, taken: &mut TakenNames) -> std::result::Result<(), String> {
         preset.validate().map_err(|error| error.to_string())?;
-        let reserved = builtin_preset(&preset.name).is_some_and(|builtin| !texturecraft_formats::NEW_BUILTIN_PRESET_NAMES.contains(&builtin.name.as_str()));
+        let reserved = builtin_preset(&preset.name).is_some_and(|builtin| !gentexture_formats::NEW_BUILTIN_PRESET_NAMES.contains(&builtin.name.as_str()));
         let (name, key) = (preset.name.trim().to_ascii_lowercase(), file_key(&preset.name));
         if reserved || taken.names.contains(&name) || taken.keys.contains(&key) {
             return Err(format!("preset \"{}\" exists already or its name is reserved", preset.name));
@@ -133,9 +133,9 @@ impl UserPresets {
     #[cfg(not(target_arch = "wasm32"))]
     fn write(&self, preset: &ExportPreset, replaced: Option<&str>) -> std::result::Result<(), String> {
         let (Some(dir), Some(path)) = (&self.dir, self.file(&preset.name)) else { return Ok(()) };
-        let json = texturecraft_formats::preset_to_json(preset).map_err(|e| e.to_string())?;
+        let json = gentexture_formats::preset_to_json(preset).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-        texturecraft_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+        gentexture_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         if let Some(old) = replaced.filter(|old| file_key(old) != file_key(&preset.name)) {
             self.delete(old);
         }
@@ -191,7 +191,7 @@ impl Session {
         let mut lib = UserPresets { list: Vec::new(), dir: Some(dir) };
         let mut taken = TakenNames::default();
         for path in files {
-            if let Err(error) = texturecraft_formats::load_preset(&path).map_err(|error| error.to_string()).and_then(|preset| lib.restore(preset, &mut taken)) {
+            if let Err(error) = gentexture_formats::load_preset(&path).map_err(|error| error.to_string()).and_then(|preset| lib.restore(preset, &mut taken)) {
                 warnings.push(format!("{}: {error}", path.display()));
             }
         }
@@ -287,7 +287,7 @@ fn remove(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     fn session() -> Session {
         Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap()
@@ -400,7 +400,7 @@ mod tests {
     #[test]
     fn a_copy_of_a_built_in_preset_saves_into_an_empty_library() {
         let mut session = Session::closed().unwrap();
-        let built_in = texturecraft_formats::builtin_presets().remove(0);
+        let built_in = gentexture_formats::builtin_presets().remove(0);
         let copy = serde_json::to_value(&built_in).unwrap();
 
         let saved = run(&mut session, "export.preset.save", json!({"preset": copy, "unique": true})).unwrap();
@@ -446,7 +446,7 @@ mod tests {
         let res = s.doc.project.texture_sets[0].resolution;
         let (x, y) = (i % res, i / res);
         let comp = &s.caches[0].composite;
-        let (rough, metal) = (comp.value(texturecraft_core::Channel::Roughness, x, y)[0], comp.value(texturecraft_core::Channel::Metallic, x, y)[0]);
+        let (rough, metal) = (comp.value(gentexture_core::Channel::Roughness, x, y)[0], comp.value(gentexture_core::Channel::Metallic, x, y)[0]);
         assert!((rough - 0.3).abs() < 0.01);
         let set = s.doc.project.texture_sets[0].name.clone();
         let dir = std::env::temp_dir().join(format!("tc_user_preset_export_{}", std::process::id()));

@@ -204,7 +204,7 @@
     "method": "Strap: the wall's section is 2.5 thick along the arc (pi 40 long; the annulus half pi (41.25^2 - 38.75^2)/2 = 2.5 pi 40) and the leg (50 long, tangent to the arc's end), times 20: 2.5 (40 pi + 50) 20 = 8783.185307. The disc's half above z = 0 lies in the leg (|x| <= 10, y 38.75..41.25), its half below adds pi 10^2 / 2 * 2.5 = 392.699082. V = 9175.884389. Faces: the arc's outer and inner cylinders, the leg's two planes (each with the half disc's face in it), the arc's free end, the sides x = 10 and x = -10, and the half cylinder = 8.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#12117"
+      "tangency-labs/gensolid#12117"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -244,7 +244,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#12117"
+    "tangency-labs/gensolid#12117"
   ],
   "traced_ops": [
     "extrude",

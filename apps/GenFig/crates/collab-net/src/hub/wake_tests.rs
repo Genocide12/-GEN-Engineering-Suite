@@ -5,7 +5,7 @@ use std::net::TcpListener;
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
-use figcraft_collab::Server;
+use genfig_collab::Server;
 
 use super::{Admission, Backend, Closing, Hosting};
 use crate::net::NetLimits;

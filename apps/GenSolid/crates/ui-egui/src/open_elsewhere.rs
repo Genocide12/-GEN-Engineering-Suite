@@ -1,6 +1,6 @@
 //! Two writers on one design (#5467): the desktop app keeps a lock file next to every design it
-//! has open (`solidcraft_engine::io::design_lock`), says so when a design it opens is open in
-//! another SolidCraft (on another computer, or in another window here), and asks before a Save
+//! has open (`gensolid_engine::io::design_lock`), says so when a design it opens is open in
+//! another GenSolid (on another computer, or in another window here), and asks before a Save
 //! replaces a file that another program or computer changed since it was opened.
 //!
 //! Only interactive actions ask. A control-channel or script `doc.open` opens and reports
@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::json;
-use solidcraft_engine::io::design_lock::{self, Lock};
+use gensolid_engine::io::design_lock::{self, Lock};
 
 use crate::SolveApp;
 use crate::file_load::Request;
@@ -45,7 +45,7 @@ fn wanted(app: &SolveApp) -> BTreeSet<String> {
         .chain(app.docs.background())
         .filter(|s| !s.read_only)
         .filter_map(|s| s.path.clone())
-        .filter(|p| solidcraft_engine::io::is_design_path(p))
+        .filter(|p| gensolid_engine::io::is_design_path(p))
         .collect()
 }
 
@@ -95,16 +95,16 @@ pub fn close(app: &mut SolveApp) {
     }
 }
 
-/// Before an interactive Open of a design: when another SolidCraft has it open, hold the request
+/// Before an interactive Open of a design: when another GenSolid has it open, hold the request
 /// and ask (`None`); otherwise hand it back to be opened. Insert Design only reads the file, and a
-/// read-only open (`solidcraft --read-only`) never writes it, so neither asks.
+/// read-only open (`gensolid --read-only`) never writes it, so neither asks.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn check_open(app: &mut SolveApp, request: Request) -> Option<Request> {
     if app.locks.is_none()
         || request.reply.is_some()
         || request.kind == crate::file_load::Kind::InsertDesign
         || request.options.get("read_only").and_then(serde_json::Value::as_bool) == Some(true)
-        || !solidcraft_engine::io::is_design_path(&request.path)
+        || !gensolid_engine::io::is_design_path(&request.path)
     {
         return Some(request);
     }
@@ -124,7 +124,7 @@ fn file_name(path: &str) -> String {
 
 /// The "open elsewhere" and "changed on disk" questions, when one is waiting.
 pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     show_lock_prompt(app, ctx);
     show_disk_prompt(app, ctx);
 }

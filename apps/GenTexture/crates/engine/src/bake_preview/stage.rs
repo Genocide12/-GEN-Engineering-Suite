@@ -1,4 +1,4 @@
-use texturecraft_core::BakedMap;
+use gentexture_core::BakedMap;
 
 /// The map a bake is working on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

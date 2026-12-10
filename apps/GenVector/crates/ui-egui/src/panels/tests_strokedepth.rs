@@ -6,15 +6,15 @@
 use craft::ui::runtime::commands::CommandStates;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_doc::WidthProfile;
+use genvector_doc::WidthProfile;
 
 use crate::tests::panel_harness::Panel;
 // PLAN: assumed path of object-panels-w8's `Panel` harness (op.A15).
 use super::tests_appearance::run;
 use super::*;
 
-fn app_with_line() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app_with_line() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     run(&mut app, "file.new", json!({"width": 200, "height": 200}));
     run(&mut app, "shape.line", json!({"x1": 10, "y1": 100, "x2": 150, "y2": 100}));
     app
@@ -29,7 +29,7 @@ fn custom() -> WidthProfile {
 }
 
 /// Give the selected line `p` as its variable width.
-fn set_profile(app: &mut VectorcraftApp, p: WidthProfile) {
+fn set_profile(app: &mut GenVectorApp, p: WidthProfile) {
     app.session
         .edit("Width", |d, sel| {
             let id = sel.objects[0];
@@ -39,12 +39,12 @@ fn set_profile(app: &mut VectorcraftApp, p: WidthProfile) {
         .unwrap();
 }
 
-fn profile_points(app: &VectorcraftApp) -> Option<Vec<(f64, f64, f64)>> {
+fn profile_points(app: &GenVectorApp) -> Option<Vec<(f64, f64, f64)>> {
     current_stroke(app).and_then(|s| s.profile).map(|p| p.points)
 }
 
 /// Runs the ≡ menu row of command `id` the way the menu does: only when its state is enabled.
-fn menu_row(app: &mut VectorcraftApp, id: &str) {
+fn menu_row(app: &mut GenVectorApp, id: &str) {
     let mut states = CommandStates::new();
     stroke::menu_states(app, &mut states);
     let rows = stroke::menu_rows(app);
@@ -139,11 +139,11 @@ fn the_active_stroke_row_decides_whether_the_dropdown_is_dimmed() {
     let id = panel.app().session.active().unwrap().selection.objects[0].0;
     run(&mut panel.app(), "brush.apply", json!({"ids": [id], "name": "3 pt. Round"}));
     run(&mut panel.app(), "appearance.addStroke", json!({}));
-    let items = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.items.clone();
+    let items = panel.app().session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().appearance.items.clone();
     let rows: Vec<(usize, bool)> = items
         .iter()
         .enumerate()
-        .filter_map(|(i, it)| if let vectorcraft_doc::AppearanceItem::Stroke(s) = it { Some((i, s.brush.is_some())) } else { None })
+        .filter_map(|(i, it)| if let genvector_doc::AppearanceItem::Stroke(s) = it { Some((i, s.brush.is_some())) } else { None })
         .collect();
     let [(lower, true), (top, false)] = rows[..] else { panic!("{rows:?}") };
     assert!(!dimmed(&panel), "the top stroke has no brush");
@@ -168,7 +168,7 @@ fn a_groups_own_brushed_stroke_dims_the_dropdown() {
         .app()
         .session
         .edit("Brush", |d, _| {
-            d.node_mut(vectorcraft_doc::NodeId(g)).unwrap().appearance.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
+            d.node_mut(genvector_doc::NodeId(g)).unwrap().appearance.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
             Ok(())
         })
         .unwrap();
@@ -236,12 +236,12 @@ fn mixed_selection_dims_the_dropdown_only_when_every_stroke_has_a_brush() {
     assert_eq!(listed(&mut panel), Vec::<&str>::new());
 
     // The shown stroke is uniform and the other has a profile: Uniform still removes it.
-    let edit = |panel: &Panel, f: &dyn Fn(&mut vectorcraft_doc::Appearance)| {
+    let edit = |panel: &Panel, f: &dyn Fn(&mut genvector_doc::Appearance)| {
         panel
             .app()
             .session
             .edit("Edit", |d, _| {
-                f(&mut d.node_mut(vectorcraft_doc::NodeId(b)).unwrap().appearance);
+                f(&mut d.node_mut(genvector_doc::NodeId(b)).unwrap().appearance);
                 Ok(())
             })
             .unwrap();
@@ -251,14 +251,14 @@ fn mixed_selection_dims_the_dropdown_only_when_every_stroke_has_a_brush() {
     assert_eq!(listed(&mut panel), ["Uniform"]);
     panel.click("Profile");
     panel.click("Uniform");
-    let node = |panel: &Panel| panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(b)).unwrap().clone();
+    let node = |panel: &Panel| panel.app().session.active().unwrap().doc.node(genvector_doc::NodeId(b)).unwrap().clone();
     assert_eq!(node(&panel).appearance.stroke().unwrap().profile, None, "Uniform reset the other stroke");
 
     edit(&panel, &|ap| ap.stroke_mut().unwrap().brush = Some("No Such Brush".into()));
     assert!(!dimmed(&panel));
 
     // An object without a stroke item takes a plain stroke from a profile.
-    edit(&panel, &|ap| ap.items.retain(|i| !matches!(i, vectorcraft_doc::AppearanceItem::Stroke(_))));
+    edit(&panel, &|ap| ap.items.retain(|i| !matches!(i, genvector_doc::AppearanceItem::Stroke(_))));
     assert!(node(&panel).appearance.stroke().is_none());
     assert!(!dimmed(&panel));
     assert_eq!(listed(&mut panel).len(), WidthProfile::PRESETS.len());
@@ -266,11 +266,11 @@ fn mixed_selection_dims_the_dropdown_only_when_every_stroke_has_a_brush() {
 
 #[test]
 fn every_arrowhead_preview_draws_its_head() {
-    use vectorcraft_doc::Arrowhead;
+    use genvector_doc::Arrowhead;
     // Rendered on transparent: the head adds ink to its half of the preview.
     let ink = |a: Option<Arrowhead>, start: bool| {
         let d = stroke::arrow_doc(a, start, 56.0, 22.0).unwrap();
-        let img = vectorcraft_render::Renderer::new().render_region(&d, craft_geom::Rect::new(0.0, 0.0, 56.0, 22.0), 2.0, false);
+        let img = genvector_render::Renderer::new().render_region(&d, craft_geom::Rect::new(0.0, 0.0, 56.0, 22.0), 2.0, false);
         let xs = if start { 0..56 } else { 56..112 };
         xs.flat_map(|x| (0..44).map(move |y| (x, y))).filter(|&(x, y)| img.pixel(x, y)[3] > 64).count()
     };
@@ -282,25 +282,25 @@ fn every_arrowhead_preview_draws_its_head() {
     // So does a custom head: a 4 × 4 square behind its tip.
     let pts = [(0.0, -2.0), (4.0, -2.0), (4.0, 2.0), (0.0, 2.0)].map(|(x, y)| craft_geom::Point::new(x, y));
     let square = craft_geom::PathData::single(craft_geom::SubPath::polyline(&pts, true));
-    let custom = Arrowhead::Custom(std::sync::Arc::new(vectorcraft_doc::CustomArrowhead::new("Square".into(), square)));
+    let custom = Arrowhead::Custom(std::sync::Arc::new(genvector_doc::CustomArrowhead::new("Square".into(), square)));
     assert!(ink(Some(custom.clone()), false) > plain.0 + 20);
     assert!(ink(Some(custom), true) > plain.1 + 20);
 }
 
 #[test]
 fn a_long_custom_arrowhead_preview_fits_in_its_box() {
-    use vectorcraft_doc::Arrowhead;
+    use genvector_doc::Arrowhead;
     // 40 units long and 4 wide, reaching 4 units past its tip.
     let pts = [(-4.0, -2.0), (36.0, -2.0), (36.0, 2.0), (-4.0, 2.0)].map(|(x, y)| craft_geom::Point::new(x, y));
     let bar = craft_geom::PathData::single(craft_geom::SubPath::polyline(&pts, true));
     // 120 units across: smaller than the smallest head weight can draw it.
     let pts = [(0.0, -60.0), (4.0, -60.0), (4.0, 60.0), (0.0, 60.0)].map(|(x, y)| craft_geom::Point::new(x, y));
     let wall = craft_geom::PathData::single(craft_geom::SubPath::polyline(&pts, true));
-    let heads = [bar, wall].map(|p| Arrowhead::Custom(std::sync::Arc::new(vectorcraft_doc::CustomArrowhead::new("Bar".into(), p))));
+    let heads = [bar, wall].map(|p| Arrowhead::Custom(std::sync::Arc::new(genvector_doc::CustomArrowhead::new("Bar".into(), p))));
     for (head, start) in heads.iter().flat_map(|h| [(h, false), (h, true)]) {
         let d = stroke::arrow_doc(Some(head.clone()), start, 56.0, 22.0).unwrap();
         // Rendered well beyond the 56 × 22 pt box, at 1 pixel a point: all the ink is inside it.
-        let img = vectorcraft_render::Renderer::new().render_region(&d, craft_geom::Rect::new(-100.0, -50.0, 156.0, 72.0), 1.0, false);
+        let img = genvector_render::Renderer::new().render_region(&d, craft_geom::Rect::new(-100.0, -50.0, 156.0, 72.0), 1.0, false);
         let ink: Vec<(u32, u32)> = (0..256).flat_map(|x| (0..122).map(move |y| (x, y))).filter(|&(x, y)| img.pixel(x, y)[3] > 64).collect();
         assert!(ink.len() > 40, "start {start}: the line and head draw");
         let outside: Vec<&(u32, u32)> = ink.iter().filter(|&&(x, y)| !(100..156).contains(&x) || !(50..72).contains(&y)).collect();
@@ -318,7 +318,7 @@ fn arrowhead_select_lists_the_notched_arrow_after_arrow() {
     let (arrow, notched, open) = (panel.rect("Arrow"), panel.rect("Notched Arrow"), panel.rect("Arrow (open)"));
     assert!(arrow.center().y < notched.center().y && notched.center().y < open.center().y, "{arrow:?} {notched:?} {open:?}");
     panel.click("Notched Arrow");
-    assert_eq!(current_stroke(&panel.app()).and_then(|s| s.end_arrow), Some(vectorcraft_doc::Arrowhead::NotchedArrow));
+    assert_eq!(current_stroke(&panel.app()).and_then(|s| s.end_arrow), Some(genvector_doc::Arrowhead::NotchedArrow));
 }
 
 #[test]
@@ -326,12 +326,12 @@ fn dropdown_footer_manages_profiles_and_confirms_reset() {
     use craft::ui::contract::Role;
     use craft::ui::dialog::StackDialog as _;
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0, "profile": "taperStart"})).unwrap();
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
 
     assert!(panel.rect("Profile").width() <= 165.0, "closed dropdown shrinks to compact width: {:?}", panel.rect("Profile"));
@@ -418,14 +418,14 @@ fn dropdown_footer_manages_profiles_and_confirms_reset() {
 fn dropdown_row_menu_deletes_saved_profiles_only() {
     use craft::ui::contract::Role;
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0})).unwrap();
     session.execute("stroke.widthPoint.set", &serde_json::json!({"id": id, "t": 0.35, "left": 12.0, "right": 3.0})).unwrap();
     session.execute("stroke.widthProfile.add", &serde_json::json!({"name": "Mine"})).unwrap();
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
     panel.click_role("Profile", Role::COMBO_BOX);
 
@@ -449,7 +449,7 @@ fn dropdown_row_menu_deletes_saved_profiles_only() {
 fn dropdown_row_menu_renames_saved_profiles_only() {
     use craft::ui::contract::Role;
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0})).unwrap();
@@ -458,7 +458,7 @@ fn dropdown_row_menu_renames_saved_profiles_only() {
     session.execute("stroke.widthPoint.set", &serde_json::json!({"id": id, "t": 0.35, "left": 2.0, "right": 9.0})).unwrap();
     session.execute("stroke.widthProfile.add", &serde_json::json!({"name": "Mine"})).unwrap();
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
     let saved = |panel: &crate::tests::panel_harness::Panel| -> Vec<String> {
         panel.app().session.prefs.width_profiles.iter().map(|p| p.name.clone()).collect()
@@ -540,7 +540,7 @@ fn dropdown_rows_drag_to_a_new_place_below_uniform() {
     use craft::ui::contract::Role;
     use egui::{Modifiers, pos2};
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0})).unwrap();
@@ -548,7 +548,7 @@ fn dropdown_rows_drag_to_a_new_place_below_uniform() {
     session.execute("stroke.widthProfile.add", &serde_json::json!({"name": "Mine"})).unwrap();
     let order = |panel: &mut crate::tests::panel_harness::Panel| panel.app().session.profile_entries().map(|e| e.id.to_owned()).collect::<Vec<_>>();
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
     let open = |panel: &mut crate::tests::panel_harness::Panel| {
         if !panel.shows("Lens") {
@@ -585,7 +585,7 @@ fn dropdown_rows_drag_to_a_new_place_below_uniform() {
 fn dropdown_expands_into_available_vertical_space() {
     use craft::ui::contract::Role;
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0})).unwrap();
@@ -599,7 +599,7 @@ fn dropdown_expands_into_available_vertical_space() {
         session.execute("stroke.widthProfile.add", &serde_json::json!({"name": format!("Saved {i}")})).unwrap();
     }
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
 
     assert!(panel.rect("Profile").width() <= 165.0, "closed dropdown stays compact even with custom profiles: {:?}", panel.rect("Profile"));
@@ -619,7 +619,7 @@ fn dropdown_keeps_sentinel_named_profile_interactive_and_commits_tab_preview() {
     use craft::ui::contract::Role;
     use egui::{Key, Modifiers};
 
-    let mut session = vectorcraft_engine::Session::new();
+    let mut session = genvector_engine::Session::new();
     session.execute("file.new", &serde_json::json!({"width": 400, "height": 400})).unwrap();
     let id = session.execute("shape.rectangle", &serde_json::json!({"x": 20, "y": 20, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     session.execute("stroke.set", &serde_json::json!({"weight": 6.0})).unwrap();
@@ -627,7 +627,7 @@ fn dropdown_keeps_sentinel_named_profile_interactive_and_commits_tab_preview() {
     session.execute("stroke.widthProfile.add", &serde_json::json!({"name": "__profile_separator__"})).unwrap();
     session.execute("stroke.set", &serde_json::json!({"profile": "uniform"})).unwrap();
 
-    let app = crate::VectorcraftApp::new(session, Default::default());
+    let app = crate::GenVectorApp::new(session, Default::default());
     let mut panel = crate::tests::panel_harness::Panel::new(app, super::stroke::profile_select);
 
     // A saved profile literally named "__profile_separator__" stays selectable and applies.

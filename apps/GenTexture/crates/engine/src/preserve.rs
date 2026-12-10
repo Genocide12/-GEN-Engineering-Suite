@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 
 use rayon::prelude::*;
-use texturecraft_geom::surface_at;
-use texturecraft_texel::{TILE, TILE_AREA};
+use gentexture_geom::surface_at;
+use gentexture_texel::{TILE, TILE_AREA};
 
 use crate::Session;
 
@@ -78,8 +78,8 @@ pub(crate) fn preserve_strokes(old: &Session, next: &mut Session) -> usize {
 }
 
 /// Same index buffer, same UVs per vertex and the same material ranges.
-fn same_layout(a: &texturecraft_geom::Mesh, b: &texturecraft_geom::Mesh) -> bool {
-    let ranges = |m: &texturecraft_geom::Mesh| m.submeshes.iter().map(|s| (s.material, s.start, s.count)).collect::<Vec<_>>();
+fn same_layout(a: &gentexture_geom::Mesh, b: &gentexture_geom::Mesh) -> bool {
+    let ranges = |m: &gentexture_geom::Mesh| m.submeshes.iter().map(|s| (s.material, s.start, s.count)).collect::<Vec<_>>();
     a.indices == b.indices && a.uvs == b.uvs && ranges(a) == ranges(b)
 }
 
@@ -87,9 +87,9 @@ fn same_layout(a: &texturecraft_geom::Mesh, b: &texturecraft_geom::Mesh) -> bool
 mod tests {
     use super::*;
     use crate::session::Document;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::primitives;
+    use gentexture_core::Channel;
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::primitives;
 
     #[test]
     fn strokes_follow_the_surface_when_uvs_change() {

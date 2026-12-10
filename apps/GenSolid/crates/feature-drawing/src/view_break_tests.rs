@@ -1,8 +1,8 @@
 use super::*;
-use solidcraft_geom::drawing_break::Band;
-use solidcraft_geom::drawing_view::{NamedView, Scale};
-use solidcraft_math::ArcMap;
-use solidcraft_math::prelude::*;
+use gensolid_geom::drawing_break::Band;
+use gensolid_geom::drawing_view::{NamedView, Scale};
+use gensolid_math::ArcMap;
+use gensolid_math::prelude::*;
 
 fn frame() -> ViewFrame {
     ViewFrame::new(NamedView::Front.basis(), Scale::new(1.0, 1.0).unwrap(), Vec2::new(100.0, 10.0), Vec2::new(10.0, 20.0)).unwrap()

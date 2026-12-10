@@ -8,7 +8,7 @@ use super::{CommandSpec, bad, has_selection, str_param, tracks_required};
 
 use crate::{Engine, EngineError, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{Insert, TrackId, TrackKind};
+use gensound_model::{Insert, TrackId, TrackKind};
 use std::path::Path;
 
 const SAMPLER: &str = "sampler";
@@ -44,7 +44,7 @@ fn load(e: &mut Engine, p: &Value) -> Result<Value> {
     let id = "mix.sampler_load";
     let path = str_param(p, "path").ok_or_else(|| bad(id, "`path` required"))?.to_string();
     let t = instrument_track(e, id, p)?;
-    let info = soundcraft_dsp::plugin_info(SAMPLER).ok_or_else(|| bad(id, "the sampler is not available"))?;
+    let info = gensound_dsp::plugin_info(SAMPLER).ok_or_else(|| bad(id, "the sampler is not available"))?;
     // Validate the parameters before touching the session.
     let mut values = Vec::new();
     if let Some(v) = p.get("params") {
@@ -68,7 +68,7 @@ pub(crate) fn attach(e: &mut Engine, t: TrackId, name: &str, bytes: &[u8], path:
     if e.session().track(t).map(|tr| tr.kind) != Some(TrackKind::Instrument) {
         return Err(bad(id, "only instrument tracks have a sampler"));
     }
-    let info = soundcraft_dsp::plugin_info(SAMPLER).ok_or_else(|| bad(id, "the sampler is not available"))?;
+    let info = gensound_dsp::plugin_info(SAMPLER).ok_or_else(|| bad(id, "the sampler is not available"))?;
     let ext = Path::new(name).extension().and_then(std::ffi::OsStr::to_str).map(str::to_ascii_lowercase);
     let (file, buf) = craft_audio::decode(bytes, ext.as_deref()).map_err(|err| EngineError::Io(format!("{name}: {err}")))?;
     if buf.frames() == 0 || buf.num_channels() == 0 {
@@ -78,7 +78,7 @@ pub(crate) fn attach(e: &mut Engine, t: TrackId, name: &str, bytes: &[u8], path:
         .map_err(|r| EngineError::Io(format!("{name}: {}", r.message("too long for a sample (ten minutes of 192 kHz stereo at most)"))))?;
     let channels = buf.num_channels();
     let s = e.session_mut();
-    let src = crate::io::add_source(s, name, buf, path, soundcraft_model::FileFormat::of(&file));
+    let src = crate::io::add_source(s, name, buf, path, gensound_model::FileFormat::of(&file));
     let (frames, rate, stem) = s.source(src).map_or((0, 0, String::new()), |x| (x.frames, x.sample_rate, x.name.clone()));
     let tr = s.track_mut(t).ok_or_else(|| bad(id, "no track"))?;
     let keep = tr.instrument.as_ref().is_some_and(|i| i.plugin == SAMPLER);
@@ -112,9 +112,9 @@ mod tests {
     use crate::Engine;
     use craft_audio::{AudioBuffer, BitDepth, EncodeFormat, EncodeOptions};
     use serde_json::json;
-    use soundcraft_midi::{Note, Sequence};
-    use soundcraft_model::{Clip, TrackId};
-    use soundcraft_time::{Range, TICKS_PER_QUARTER};
+    use gensound_midi::{Note, Sequence};
+    use gensound_model::{Clip, TrackId};
+    use gensound_time::{Range, TICKS_PER_QUARTER};
     use std::path::PathBuf;
 
     /// A scratch folder for one test.
@@ -152,7 +152,7 @@ mod tests {
     }
 
     fn render(e: &Engine, secs: i64) -> Vec<Vec<f32>> {
-        soundcraft_mix::render_range(e.session(), Range::new(0, 48_000 * secs), 512)
+        gensound_mix::render_range(e.session(), Range::new(0, 48_000 * secs), 512)
     }
 
     fn peak(x: &[f32]) -> f32 {
@@ -352,7 +352,7 @@ mod tests {
         let t = instrument_track(&mut e);
         add_notes(&mut e, t, &[(60, 0, 1)]);
         let r = e.execute("mix.sampler_load", &json!({"track": t.0, "path": wav.to_string_lossy()})).unwrap();
-        let src = soundcraft_model::SourceId(r["source"].as_u64().unwrap());
+        let src = gensound_model::SourceId(r["source"].as_u64().unwrap());
         e.session_mut().pool.remove(src);
         assert_eq!(peak(&render(&e, 1)[0]), 0.0);
         let _ = std::fs::remove_dir_all(d);

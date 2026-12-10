@@ -2,7 +2,7 @@ use std::cell::RefCell;
 
 use egui::{Key, Modifiers, Pos2, pos2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::*;
 use crate::tests::panel_harness::Panel as Harness;
@@ -20,15 +20,15 @@ thread_local! {
 }
 
 /// An app with a 200 x 200 document.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 /// The panel under a one-row list whose row drags what [`CARRIED`] holds when the drag starts, through the drag
 /// session a real source starts. The row is always there, so the panel's rows stay where a test measured them.
-fn with_source(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn with_source(app: &mut GenVectorApp, ui: &mut Ui) {
     let rows = [SOURCE.to_string()];
     let _ = List::<String>::new("Source")
         .select(SelectMode::None)
@@ -60,22 +60,22 @@ fn bottom(panel: &Harness, name: &str) -> Pos2 {
 
 /// A 10-point-tall rectangle at `x`, added to the library as graphic `name` when there is one →
 /// its ids.
-fn art(app: &mut VectorcraftApp, x: f64, name: Option<&str>) -> Vec<vectorcraft_doc::NodeId> {
+fn art(app: &mut GenVectorApp, x: f64, name: Option<&str>) -> Vec<genvector_doc::NodeId> {
     let id = app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 10.0 + x, "height": 20})).unwrap()["id"].as_u64().unwrap();
     if let Some(name) = name {
         app.run("library.add", json!({"kind": "graphic", "ids": [id], "name": name})).unwrap();
     }
-    vec![vectorcraft_doc::NodeId(id)]
+    vec![genvector_doc::NodeId(id)]
 }
 
 /// New art at `x`, as the canvas drags it.
-fn art_drag(app: &mut VectorcraftApp, x: f64) -> PanelDrag {
+fn art_drag(app: &mut GenVectorApp, x: f64) -> PanelDrag {
     let ids = art(app, x, None);
     let state = app.session.active().unwrap();
     PanelDrag::Art { document: state.uid, reverts: state.reverts, ids }
 }
 
-fn graphics(app: &mut VectorcraftApp) -> Vec<String> {
+fn graphics(app: &mut GenVectorApp) -> Vec<String> {
     let got = app.run("library.get", json!({})).unwrap();
     got["graphics"].as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap().to_string()).collect()
 }
@@ -108,7 +108,7 @@ fn the_panel_searches_and_shows_groups() {
 
 /// A library imported from `styles` (character style names) and `groups` ([(name, its styles)])
 /// → its id.
-fn styled(app: &mut VectorcraftApp, styles: &[&str], groups: &[(&str, &[&str])]) -> String {
+fn styled(app: &mut GenVectorApp, styles: &[&str], groups: &[(&str, &[&str])]) -> String {
     let styles: Vec<Value> = styles.iter().enumerate().map(|(i, n)| json!({"name": n, "attrs": {"size": 8 + i}})).collect();
     let groups: Vec<Value> = groups
         .iter()
@@ -118,12 +118,12 @@ fn styled(app: &mut VectorcraftApp, styles: &[&str], groups: &[(&str, &[&str])])
     app.run("library.import", json!({"data": data})).unwrap()["id"].as_str().unwrap().to_string()
 }
 
-fn style_order(app: &mut VectorcraftApp) -> Vec<String> {
+fn style_order(app: &mut GenVectorApp) -> Vec<String> {
     let got = app.run("library.get", json!({})).unwrap();
     got["charStyles"].as_array().unwrap().iter().map(|s| s["name"].as_str().unwrap().to_string()).collect()
 }
 
-fn group_names(app: &mut VectorcraftApp) -> Vec<(String, Vec<String>)> {
+fn group_names(app: &mut GenVectorApp) -> Vec<(String, Vec<String>)> {
     let got = app.run("library.get", json!({})).unwrap();
     let items = |g: &Value| g["items"].as_array().unwrap().iter().map(|i| i["item"].as_str().unwrap().to_string()).collect();
     got["groups"].as_array().unwrap().iter().map(|g| (g["name"].as_str().unwrap().to_string(), items(g))).collect()
@@ -222,7 +222,7 @@ fn art_onto_a_grouped_graphics_bottom_half_is_added_after_it_in_its_group() {
 fn a_colour_onto_a_group_header_is_added_to_that_group() {
     let mut panel = logos();
     let at = panel.rect("Logos").center();
-    drop_at(&mut panel, PanelDrag::paint(Paint::solid(vectorcraft_color::Color::from_hex("#0044aa").unwrap())), at);
+    drop_at(&mut panel, PanelDrag::paint(Paint::solid(genvector_color::Color::from_hex("#0044aa").unwrap())), at);
     let got = panel.app().run("library.get", json!({})).unwrap();
     let color = got["colors"][0]["name"].as_str().unwrap().to_string();
     assert!(group_names(&mut panel.app())[0].1.contains(&color));
@@ -288,8 +288,8 @@ fn a_library_drop_of_a_swatch_row_held_across_file_revert_adds_nothing() {
     let name = "Sunset";
     let gradient = json!({"stops": [{"offset": 0, "color": "#ffcc00"}, {"offset": 1, "color": "#cc3300"}]});
     app.run("swatch.new", json!({"name": name, "gradient": gradient})).unwrap();
-    let folder = vectorcraft_testkit::TempDir::new("library-swatch-drop-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = genvector_testkit::TempDir::new("library-swatch-drop-revert");
+    let path = folder.join("drawing.genvector");
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     let gradient = json!({"stops": [{"offset": 0, "color": "#00ff00"}, {"offset": 1, "color": "#0000ff"}]});
     app.run("swatch.edit", json!({"name": name, "paint": {"gradient": gradient}})).unwrap();
@@ -347,7 +347,7 @@ fn gradients_and_patterns_come_from_swatches_and_paint_the_selection() {
     }
     let id = panel.app().run("shape.rectangle", json!({"x": 40, "y": 40, "width": 60, "height": 60})).unwrap()["id"].as_u64().unwrap();
     panel.app().run("select.set", json!({"ids": [id]})).unwrap();
-    let fill = |panel: &Harness| panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.fill_paint();
+    let fill = |panel: &Harness| panel.app().session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().appearance.fill_paint();
     panel.click("Sunset");
     assert!(matches!(fill(&panel), Paint::Gradient(_)), "{:?}", fill(&panel));
     panel.click("Checks");
@@ -476,7 +476,7 @@ fn a_spot_swatch_dropped_on_the_list_stays_spot() {
 }
 
 /// The open dialog opened last, and the value of its field `name`.
-fn last_dialog(app: &VectorcraftApp) -> (craft::ui::dialog::DialogId, Value) {
+fn last_dialog(app: &GenVectorApp) -> (craft::ui::dialog::DialogId, Value) {
     let open = open_dialogs(app);
     let last = open.last().expect("a dialog is open");
     (last.id, last.fields.as_ref().and_then(|f| f.get("name")).cloned().unwrap_or_default())
@@ -569,8 +569,8 @@ fn a_character_styles_menu_applies_adds_renames_and_deletes() {
     let t = panel.app().run("text.create", json!({"x": 10, "y": 80, "text": "Type", "size": 9})).unwrap()["id"].as_u64().unwrap();
     panel.app().run("select.set", json!({"ids": [t]})).unwrap();
     panel.frame();
-    let style_of = |panel: &Harness| match &panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(t)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(text) => (text.runs[0].style.size, text.runs[0].style.style_name.clone()),
+    let style_of = |panel: &Harness| match &panel.app().session.active().unwrap().doc.node(genvector_doc::NodeId(t)).unwrap().kind {
+        genvector_doc::NodeKind::Text(text) => (text.runs[0].style.size, text.runs[0].style.style_name.clone()),
         _ => panic!("not text"),
     };
     panel.secondary_click("Headline");
@@ -687,7 +687,7 @@ fn a_highlighted_library_becomes_current_only_once_it_is_chosen() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn libraries_are_exported_and_imported_from_the_panel_menu() {
-    let dir = vectorcraft_testkit::temp_dir("libraries-panel");
+    let dir = genvector_testkit::temp_dir("libraries-panel");
     let path = dir.join("Brand.vclibrary").to_string_lossy().to_string();
     let mut app = app();
     app.run("library.create", json!({"name": "Brand"})).unwrap();

@@ -2,8 +2,8 @@
 //! points, and the document's units follow the file's.
 
 use craft_geom::Rect;
-use vectorcraft_doc::{Document, Node, NodeKind, Unit};
-use vectorcraft_svg::{ExportOptions, SizeUnit, export, import};
+use genvector_doc::{Document, Node, NodeKind, Unit};
+use genvector_svg::{ExportOptions, SizeUnit, export, import};
 
 fn art(d: &Document) -> Vec<&Node> {
     let mut v = Vec::new();

@@ -2,8 +2,8 @@
 //! texture and progressive layer blur whole, background blur from what lies beneath; inner shadows
 //! over the fills and under the strokes. Every export stays valid SVG and is deterministic.
 
-use figcraft_color::{BlendMode, Color, Paint};
-use figcraft_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind, Noise, Shader, Shadow, StrokeAlign, Texture};
+use genfig_color::{BlendMode, Color, Paint};
+use genfig_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind, Noise, Shader, Shadow, StrokeAlign, Texture};
 
 use super::*;
 
@@ -78,8 +78,8 @@ fn a_shader_embeds_the_layer_whole_as_the_renderer_draws_it() {
     // The embedded image holds the renderer's pixels for the layer.
     let b64 = svg.split("data:image/png;base64,").nth(1).and_then(|s| s.split('"').next()).unwrap();
     let img = Pixmap::decode_png(&base64::engine::general_purpose::STANDARD.decode(b64).unwrap()).unwrap();
-    let view = figcraft_render::raster_bounds(&d, n).and_then(|b| raster_view(b, RASTER_SCALE)).unwrap();
-    let want = figcraft_render::render_alone(&d, n, &view, Alone::WithEffects, false).unwrap();
+    let view = genfig_render::raster_bounds(&d, n).and_then(|b| raster_view(b, RASTER_SCALE)).unwrap();
+    let want = genfig_render::render_alone(&d, n, &view, Alone::WithEffects, false).unwrap();
     assert_eq!((img.width(), img.height()), (want.width(), want.height()));
     let worst = img.data().iter().zip(want.data()).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
     assert!(worst <= 2, "{worst}");
@@ -91,8 +91,8 @@ fn a_shader_embeds_the_layer_whole_as_the_renderer_draws_it() {
     // The same pattern written as code embeds the same image; code that can't be drawn leaves
     // the layer as vectors.
     let code = |source: &str| {
-        let s = Shader { pattern: figcraft_doc::ShaderPattern::Code, source: source.into(), ..red_to_blue.clone() };
-        vec![figcraft_doc::Effect { kind: EffectKind::Shader(s), visible: true }]
+        let s = Shader { pattern: genfig_doc::ShaderPattern::Code, source: source.into(), ..red_to_blue.clone() };
+        vec![genfig_doc::Effect { kind: EffectKind::Shader(s), visible: true }]
     };
     d.get_mut(n).unwrap().effects = code("0.5 + 0.5 * sin(tau * x)");
     assert_eq!(export(&d, &[n]), svg);
@@ -103,7 +103,7 @@ fn a_shader_embeds_the_layer_whole_as_the_renderer_draws_it() {
 
 #[test]
 fn a_pattern_source_with_code_that_cant_be_drawn_stays_vector() {
-    use figcraft_color::{PaintKind, PatternPaint};
+    use genfig_color::{PaintKind, PatternPaint};
     let mut d = Document::new("svg pattern");
     let page = d.first_page().unwrap();
     let sources = d.add_page("Sources");
@@ -113,7 +113,7 @@ fn a_pattern_source_with_code_that_cant_be_drawn_stays_vector() {
     d.get_mut(r).unwrap().fills = vec![Paint { kind: PaintKind::Pattern(PatternPaint::new(src.0)), ..Paint::solid(Color::WHITE) }];
     let plain = export(&d, &[r]);
     assert!(plain.contains(FILL) && !plain.contains("<image"), "{plain}");
-    let broken = Shader { pattern: figcraft_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..Shader::default() };
+    let broken = Shader { pattern: genfig_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..Shader::default() };
     d.get_mut(src).unwrap().effects = vec![Effect { kind: EffectKind::Shader(broken), visible: true }];
     assert_eq!(export(&d, &[r]), plain);
 }
@@ -122,7 +122,7 @@ fn a_pattern_source_with_code_that_cant_be_drawn_stays_vector() {
 fn a_shader_over_a_backdrop_effect_is_one_image_with_the_backdrop_in_it() {
     // On the canvas the shader recolours the blur or glass in its layer: the export draws them
     // together, not the backdrop apart under a shaded layer.
-    for back in [EffectKind::BackgroundBlur(Blur::uniform(8.0)), EffectKind::Glass(figcraft_doc::Glass::default())] {
+    for back in [EffectKind::BackgroundBlur(Blur::uniform(8.0)), EffectKind::Glass(genfig_doc::Glass::default())] {
         let (mut d, under) = layer(vec![]);
         let p = d.first_page().unwrap();
         let pane = d.create(p, NodeKind::Rectangle, "Pane", 40.0, 30.0, 100.0, 60.0).unwrap();
@@ -133,7 +133,7 @@ fn a_shader_over_a_backdrop_effect_is_one_image_with_the_backdrop_in_it() {
         assert_eq!(svg.matches("<image").count(), 1, "{back:?}: {svg}");
         let b64 = svg.split("data:image/png;base64,").nth(1).and_then(|s| s.split('"').next()).unwrap();
         let img = Pixmap::decode_png(&base64::engine::general_purpose::STANDARD.decode(b64).unwrap()).unwrap();
-        let view = figcraft_render::raster_bounds(&d, pane).and_then(|b| raster_view(b, RASTER_SCALE)).unwrap();
+        let view = genfig_render::raster_bounds(&d, pane).and_then(|b| raster_view(b, RASTER_SCALE)).unwrap();
         let want = backdrop::render_with_backdrop(&d, &[under, pane], pane, &view, None, false).unwrap();
         assert_eq!((img.width(), img.height()), (want.width(), want.height()));
         let worst = img.data().iter().zip(want.data()).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);

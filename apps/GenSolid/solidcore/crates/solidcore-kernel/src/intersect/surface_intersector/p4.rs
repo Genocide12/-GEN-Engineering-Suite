@@ -13,7 +13,7 @@
 //! | [`SurfaceIntersector::find_interior_curves`], [`SurfaceIntersector::find_interior_curves_from_node_pairs`], [`InteriorNodePair`] | `FindInteriorCurves` |
 //! | [`SurfaceIntersector::do_point_intersection`], [`PointIntersectionOptions`] | `DoPointIntersection` |
 //! | [`SurfaceIntersector::do_law_intersection`], [`LawIntersectionOptions`] | `DoLawIntersection` |
-//! | `SurfaceIntersector::span_on_found_curve`, `SurfaceIntersector::reaches_found_curve_end`, `stop_at_found_curve_end` (crate/private) | the SolidCraft fork's `bSpanOnFoundCurve`, `bReachesFoundCurveEnd` lambdas of `TraceCurve` and its loop-top stop (WR-76) |
+//! | `SurfaceIntersector::span_on_found_curve`, `SurfaceIntersector::reaches_found_curve_end`, `stop_at_found_curve_end` (crate/private) | the GenSolid fork's `bSpanOnFoundCurve`, `bReachesFoundCurveEnd` lambdas of `TraceCurve` and its loop-top stop (WR-76) |
 //! | [`IntersectionCurve`]                                 | the curve, type and deviation out-params of both drivers |
 //! | [`IntersectorVirtuals`], [`do_point_intersection_with`], [`trace_curve_with`], [`do_law_intersection_with`] | the virtual calls of `DoPointIntersection` / `TraceCurve` / `DoLawIntersection` (`this->ComputePointValues(..)`, ..) on a derived intersector |
 //!
@@ -87,7 +87,7 @@
 //!   first step that `TestPoint` ended (`SurfaceIntersector::span_on_found_curve`), and
 //!   a near-tangent trace that passes a found curve's free end stops there, its last
 //!   span shortened to that end (`SurfaceIntersector::reaches_found_curve_end`); the
-//!   SolidCraft fork's tangency-labs/smlib@0ce09f2. Upstream runs the test after a
+//!   GenSolid fork's tangency-labs/smlib@0ce09f2. Upstream runs the test after a
 //!   regular step only and traces on over the found curve. Not in the fork: the
 //!   already-traced test needs each of the span's five points (both ends and three
 //!   Hermite samples) within the tolerance of a found curve (not necessarily the same
@@ -1863,7 +1863,7 @@ fn note_lone_start_on_found_curve(si: &mut SurfaceIntersector<'_>) {
 /// is within a few percent of the end on the spans it sees, so two or three suffice).
 const END_STEP_CORRECTIONS: usize = 4;
 
-/// The loop-top test of the fix WR-76 (#392) in `TraceCurve` (the SolidCraft
+/// The loop-top test of the fix WR-76 (#392) in `TraceCurve` (the GenSolid
 /// fork's tangency-labs/smlib@0ce09f2): when the curve's last span `prev -> last` of a
 /// near-tangent trace has gone past a free end of a found curve
 /// ([`SurfaceIntersector::reaches_found_curve_end`]), the last span is shortened to end
@@ -2391,7 +2391,7 @@ fn do_point_intersection_body<'s, V: IntersectorVirtuals<'s> + ?Sized>(
     let forward_closed = traced && v.intersector().extension_closed;
     if forward_closed {
         // the extension past the end came back to the start: half of its run from the
-        // traced curve's end (SolidCraft #19684: not `last_through_parameter`, which only
+        // traced curve's end (GenSolid #19684: not `last_through_parameter`, which only
         // an arc's clipped extension records; elsewhere it read 0, the start, and a closed
         // run round a spline kept half of the whole curve, dropping the end of the edge's
         // own span). A trace that never reached its last through point ends at its start.

@@ -32,12 +32,12 @@ pub enum Backend {
     /// A running desktop app reached over the control protocol.
     Bridge(Arc<BridgeClient>),
     /// The desktop app found through its connection file before each call, or the closed-app
-    /// choice (plain `photocraft-cli mcp`, see [`crate::live`]).
+    /// choice (plain `genphoto-cli mcp`, see [`crate::live`]).
     Live(Arc<Live>),
 }
 
 #[derive(Clone)]
-pub struct PhotocraftMcp {
+pub struct GenPhotoMcp {
     backend: Arc<Backend>,
     tool_router: ToolRouter<Self>,
     last_headless_catalog: Arc<AtomicBool>,
@@ -569,8 +569,8 @@ fn png_result(png: &[u8], note: String) -> CallToolResult {
 fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
     let Some(obj) = obj.as_object_mut() else { return };
     match err {
-        AutomationError::Import(photocraft_io::IoError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram })
-        | AutomationError::Engine(photocraft_engine::EngineError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram, .. }) => {
+        AutomationError::Import(genphoto_io::IoError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram })
+        | AutomationError::Engine(genphoto_engine::EngineError::PsdApprovalRequired { required, soft_limit, hard_limit, available_ram, .. }) => {
             obj.insert("required".into(), json!(required));
             obj.insert("soft".into(), json!(soft_limit));
             obj.insert("softLimit".into(), json!(soft_limit));
@@ -581,8 +581,8 @@ fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
                 obj.insert("availableRam".into(), json!(avail));
             }
         }
-        AutomationError::Import(photocraft_io::IoError::PsdImportBudget { required, limit, free_memory })
-        | AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget { required, limit, free_memory, .. }) => {
+        AutomationError::Import(genphoto_io::IoError::PsdImportBudget { required, limit, free_memory })
+        | AutomationError::Engine(genphoto_engine::EngineError::PsdHardBudget { required, limit, free_memory, .. }) => {
             obj.insert("required".into(), json!(required));
             obj.insert("hard".into(), json!(limit));
             obj.insert("hardLimit".into(), json!(limit));
@@ -625,7 +625,7 @@ fn place_options(p: &PlaceParams) -> Value {
     Value::Object(opts)
 }
 
-impl PhotocraftMcp {
+impl GenPhotoMcp {
     pub fn headless() -> Self {
         Self::with_backend(Backend::Headless(Arc::new(Mutex::new(Headless::new()))))
     }
@@ -643,7 +643,7 @@ impl PhotocraftMcp {
     }
 
     /// Serve the desktop app found through its connection file, or headless without consent
-    /// (plain `photocraft-cli mcp`).
+    /// (plain `genphoto-cli mcp`).
     pub fn live(config: LiveConfig) -> Self {
         Self::with_backend(Backend::Live(Arc::new(Live::new(config))))
     }
@@ -658,7 +658,7 @@ impl PhotocraftMcp {
             strict_schema(&mut schema);
             route.attr.input_schema = Arc::new(schema);
         }
-        PhotocraftMcp { backend: Arc::new(backend), tool_router, last_headless_catalog: Arc::default() }
+        GenPhotoMcp { backend: Arc::new(backend), tool_router, last_headless_catalog: Arc::default() }
     }
 
     /// Serve MCP over stdin/stdout until the client disconnects.
@@ -712,15 +712,15 @@ impl PhotocraftMcp {
     fn gui_unavailable(&self, name: &str) -> Result<CallToolResult, McpError> {
         let message = if matches!(&*self.backend, Backend::Live(_)) {
             format!(
-                "`{name}` needs the PhotoCraft desktop app, and this MCP session is running headless. \
+                "`{name}` needs the GenPhoto desktop app, and this MCP session is running headless. \
                  Save any headless work you want to keep before restarting. \
-                 Open PhotoCraft with agent connections allowed, then restart this MCP session."
+                 Open GenPhoto with agent connections allowed, then restart this MCP session."
             )
         } else {
             format!(
                 "`{name}` drives the live GUI and needs bridge mode: start the app with \
-                 `photocraft --control <port> --control-token-file <path>`, then run \
-                 `photocraft-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
+                 `genphoto --control <port> --control-token-file <path>`, then run \
+                 `genphoto-cli mcp --bridge 127.0.0.1:<port> --control-token-file <path>`"
             )
         };
         Ok(fail(message))
@@ -773,11 +773,11 @@ impl PhotocraftMcp {
 
 fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, AutomationError> {
     // A compressed reply's byte limit does not bound its decoded pixel allocation.
-    let opts = photocraft_codecs::DecodeOptions {
-        limits: photocraft_codecs::Limits { max_width: 8192, max_height: 8192, max_pixels: 16 << 20, max_alloc: 64 << 20 },
+    let opts = genphoto_codecs::DecodeOptions {
+        limits: genphoto_codecs::Limits { max_width: 8192, max_height: 8192, max_pixels: 16 << 20, max_alloc: 64 << 20 },
         ..Default::default()
     };
-    let img = photocraft_codecs::decode_as_with(photocraft_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
+    let img = genphoto_codecs::decode_as_with(genphoto_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
     let (w, h) = img.dimensions();
     if max_side == 0 || w.max(h) <= max_side {
         return Ok(None);
@@ -796,9 +796,9 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
         }
     }
     let small =
-        photocraft_codecs::Image::from_u8(nw, nh, photocraft_codecs::ChannelLayout::Rgba, out).map_err(|error| AutomationError::Other(error.to_string()))?;
+        genphoto_codecs::Image::from_u8(nw, nh, genphoto_codecs::ChannelLayout::Rgba, out).map_err(|error| AutomationError::Other(error.to_string()))?;
     let bytes =
-        photocraft_codecs::encode(&small, photocraft_codecs::Format::Png, &Default::default()).map_err(|error| AutomationError::Other(error.to_string()))?;
+        genphoto_codecs::encode(&small, genphoto_codecs::Format::Png, &Default::default()).map_err(|error| AutomationError::Other(error.to_string()))?;
     Ok(Some(bytes))
 }
 
@@ -807,7 +807,7 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
 // ---------------------------------------------------------------------------
 
 #[tool_router]
-impl PhotocraftMcp {
+impl GenPhotoMcp {
     #[tool(description = "List open documents (index, name, size, dirty) and the active index.")]
     async fn session_list(&self) -> Result<CallToolResult, McpError> {
         if let Some(r) = self.headless_op(|h| Ok(h.session_list())).await {
@@ -820,7 +820,7 @@ impl PhotocraftMcp {
     }
 
     #[tool(
-        description = "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually the app's agent folder in Documents/ArtCraft/Agents; the person may have set others. null means the app has no such folder now. Paths passed to other tools may be relative to these folders."
+        description = "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually the app's agent folder in Documents/GenArt/Agents; the person may have set others. null means the app has no such folder now. Paths passed to other tools may be relative to these folders."
     )]
     async fn agent_folders(&self) -> Result<CallToolResult, McpError> {
         if let Some(r) = self.headless_op(|h| Ok(session_folders_answer(&h.folders()))).await {
@@ -1074,7 +1074,7 @@ impl PhotocraftMcp {
                 };
                 allowed
                     && p.id.as_deref().is_none_or(|requested| id == requested)
-                    && needle.as_ref().is_none_or(|n| photocraft_engine::commands::list_entry_matches(c, n))
+                    && needle.as_ref().is_none_or(|n| genphoto_engine::commands::list_entry_matches(c, n))
                     && (!enabled_only || c.get("enabled").and_then(Value::as_bool).unwrap_or(true))
             })
             .map(|c| if compact { json!({"id": c["id"], "label": c["label"], "enabled": c["enabled"]}) } else { c })
@@ -1208,7 +1208,7 @@ fn bridge_only_headless(name: &str) -> Result<CallToolResult, McpError> {
     Ok(fail(format!("`{name}` is only available in headless mode (in the GUI use the window/tab UI or control_call)")))
 }
 
-impl PhotocraftMcp {
+impl GenPhotoMcp {
     async fn run_command(&self, id: String, params: Value, wait: bool) -> Result<CallToolResult, McpError> {
         to_result(self.step(id, params, wait, &mut Waiter::new(None), (0, 1)).await)
     }
@@ -1246,7 +1246,7 @@ impl PhotocraftMcp {
             }
             if !same_target(pinned.as_ref(), self.target().as_ref()) {
                 failed += 1;
-                results.push(json!({"ok": false, "error": "PhotoCraft restarted (or the session changed) during the batch; this step and the ones after it did not run"}));
+                results.push(json!({"ok": false, "error": "GenPhoto restarted (or the session changed) during the batch; this step and the ones after it did not run"}));
                 break;
             }
             let response = self.step(s.id, s.params.unwrap_or_else(|| json!({})), s.wait.unwrap_or(true), &mut waiter, (i, total)).await;
@@ -1289,24 +1289,24 @@ impl PhotocraftMcp {
     }
 
     async fn save_impl(&self, p: SaveParams) -> Result<CallToolResult, McpError> {
-        let tga_bits = match p.tga_bits.map(|b| (b, photocraft_io::TgaBits::from_bits(u64::from(b)))) {
+        let tga_bits = match p.tga_bits.map(|b| (b, genphoto_io::TgaBits::from_bits(u64::from(b)))) {
             None => None,
             Some((_, Some(bits))) => Some(bits),
             Some((b, None)) => return Ok(fail(format!("`tgaBits` must be 24 or 32, got {b}"))),
         };
-        let dpx_bits = match p.dpx_bits.map(|b| (b, photocraft_io::DpxBits::from_bits(u64::from(b)))) {
+        let dpx_bits = match p.dpx_bits.map(|b| (b, genphoto_io::DpxBits::from_bits(u64::from(b)))) {
             None => None,
             Some((_, Some(bits))) => Some(bits),
             Some((b, None)) => return Ok(fail(format!("`dpxBits` must be 8, 10, 12 or 16, got {b}"))),
         };
-        let tiff_compression = match photocraft_engine::file_cmds::tiff_compression_param(&json!({"tiffCompression": p.tiff_compression}), "save") {
+        let tiff_compression = match genphoto_engine::file_cmds::tiff_compression_param(&json!({"tiffCompression": p.tiff_compression}), "save") {
             Ok(c) => c,
             Err(e) => return Ok(fail(e.to_string())),
         };
         if let Some(q) = p.quality.filter(|q| !(1..=100).contains(q)) {
             return Ok(fail(format!("`quality` must be a whole number from 1 to 100, got {q}")));
         }
-        let dds_compression = match p.dds_compression.as_deref().map(|c| (c, photocraft_io::dds_compression(c))) {
+        let dds_compression = match p.dds_compression.as_deref().map(|c| (c, genphoto_io::dds_compression(c))) {
             None => None,
             Some((_, Some(c))) => Some(c),
             Some((c, None)) => return Ok(fail(format!("`ddsCompression` must be none, bc1, bc2 or bc3, got {c:?}"))),
@@ -1363,7 +1363,7 @@ impl PhotocraftMcp {
         }
         let Some(r) = self
             .headless_op(move |h| {
-                let mut opts = photocraft_io::ExportOptions {
+                let mut opts = genphoto_io::ExportOptions {
                     tiff_layers: p.tiff_layers,
                     tiff_transparency: p.tiff_transparency,
                     tga_bits,
@@ -1376,7 +1376,7 @@ impl PhotocraftMcp {
                     opts.encode.tiff_compression = c;
                 }
                 opts.encode.tiff_pyramid = p.tiff_pyramid;
-                opts.encode.dds = photocraft_io::DdsOptions { compression: dds_compression.unwrap_or_default(), mipmaps: p.dds_mipmaps };
+                opts.encode.dds = genphoto_io::DdsOptions { compression: dds_compression.unwrap_or_default(), mipmaps: p.dds_mipmaps };
                 if let Some(maximize) = p.maximize_compatibility {
                     opts.psd_maximize_compatibility = maximize;
                 }
@@ -1408,7 +1408,7 @@ mod transport;
 use progress::Waiter;
 
 /// Used by the render helper in tests and the CLI.
-pub fn render_document_png(doc: &photocraft_doc::Document, max_side: u32) -> Result<Vec<u8>, AutomationError> {
+pub fn render_document_png(doc: &genphoto_doc::Document, max_side: u32) -> Result<Vec<u8>, AutomationError> {
     files::render_png(doc, max_side)
 }
 
@@ -1476,8 +1476,8 @@ mod tests {
 
     #[test]
     fn bridge_screenshot_decode_limits_apply_even_without_downscaling() {
-        let image = photocraft_codecs::Image::from_u8(8193, 1, photocraft_codecs::ChannelLayout::Rgba, vec![0; 8193 * 4]).unwrap();
-        let png = photocraft_codecs::encode(&image, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let image = genphoto_codecs::Image::from_u8(8193, 1, genphoto_codecs::ChannelLayout::Rgba, vec![0; 8193 * 4]).unwrap();
+        let png = genphoto_codecs::encode(&image, genphoto_codecs::Format::Png, &Default::default()).unwrap();
         assert!(downscale_png(b"not a png", 32).is_err());
         assert!(downscale_png(&png, 0).is_err());
         assert!(downscale_png(&png, 1024).is_err());
@@ -1485,7 +1485,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_reports_invalid_filter_parameters_without_changing_history() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         mcp.headless_op(|h| h.command_run("file.new", json!({"width":8,"height":8}))).await.unwrap().unwrap();
         let before = mcp.headless_op(|h| h.inspect(None)).await.unwrap().unwrap();
         for (params, key) in
@@ -1503,7 +1503,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_panicking_command_does_not_wedge_the_session() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         let r = mcp.headless_op(|_| -> Result<(), AutomationError> { panic!("boom") }).await.unwrap();
         assert!(r.is_err());
         let r = mcp.headless_op(|h| h.command_run("file.new", json!({"width": 8, "height": 8}))).await.unwrap();
@@ -1515,7 +1515,7 @@ mod tests {
     /// client lost every step result.
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_command_batch_stopped_by_the_budget_keeps_its_step_results() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         let step = |id: &str, params: Value| RunParams { id: id.into(), params: Some(params), wait: None };
         let mut steps: Vec<RunParams> = (0..MAX_BATCH_STEPS - 1).map(|_| step("command.list", json!({}))).collect();
         steps.push(step("file.new", json!({"width": 8, "height": 8})));
@@ -1535,7 +1535,7 @@ mod tests {
     /// command would): the job that starts afterwards is cancelled too, not left running.
     #[tokio::test(flavor = "multi_thread")]
     async fn a_wait_dropped_before_its_job_starts_cancels_the_job() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         mcp.headless_op(|h| {
             h.command_run("file.new", json!({"width": 6000, "height": 6000}))?;
             h.command_run("filter.noise.addNoise", json!({"amount": 50}))
@@ -1576,7 +1576,7 @@ mod tests {
     async fn cancelled_queued_commands_never_start() {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         mcp.headless_op(|h| h.command_run("file.new", json!({"width": 8, "height": 8}))).await.unwrap().unwrap();
         let before = mcp.headless_op(|h| h.inspect(None)).await.unwrap().unwrap();
         let Backend::Headless(session) = &*mcp.backend else { panic!("headless") };
@@ -1702,7 +1702,7 @@ mod tests {
                 }
             }
         });
-        let mcp = PhotocraftMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap())));
+        let mcp = GenPhotoMcp::with_backend(Backend::Bridge(Arc::new(BridgeClient::new(addr, TOKEN).unwrap())));
         let mut waited = Box::pin(mcp.run_command("filter.blur.gaussianBlur".into(), json!({"radius": 4}), true));
         tokio::select! {
             result = &mut waited => panic!("the running job answered before its wait was dropped: {result:?}"),
@@ -1716,7 +1716,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_doc_open_schema_and_structured_error() {
-        let schema = &PhotocraftMcp::tool_router().map["doc_open"].attr.input_schema;
+        let schema = &GenPhotoMcp::tool_router().map["doc_open"].attr.input_schema;
         assert_eq!(schema["properties"]["approve_high_memory"]["type"], "boolean");
         let omitted: OpenParams = serde_json::from_value(json!({"path": "file.psd"})).unwrap();
         assert!(!omitted.approve_high_memory);
@@ -1726,7 +1726,7 @@ mod tests {
             assert!(serde_json::from_value::<OpenParams>(json!({"path": "file.psd", "approve_high_memory": invalid})).is_err());
         }
 
-        let err = AutomationError::Import(photocraft_io::IoError::PsdApprovalRequired {
+        let err = AutomationError::Import(genphoto_io::IoError::PsdApprovalRequired {
             required: 6000,
             soft_limit: 3000,
             hard_limit: 9000,
@@ -1747,7 +1747,7 @@ mod tests {
     /// typed `required`/`hardLimit` fields and claims nothing about a soft limit or capacity.
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_doc_place_schema_approval_and_structured_hard_error() {
-        let schema = &PhotocraftMcp::tool_router().map["doc_place"].attr.input_schema;
+        let schema = &GenPhotoMcp::tool_router().map["doc_place"].attr.input_schema;
         assert_eq!(schema["properties"]["approve_high_memory"]["type"], "boolean");
         let omitted: PlaceParams = serde_json::from_value(json!({"path": "file.psd"})).unwrap();
         assert!(!omitted.approve_high_memory);
@@ -1761,7 +1761,7 @@ mod tests {
             assert!(serde_json::from_value::<PlaceParams>(json!({"path": "file.psd", "approve_high_memory": invalid})).is_err(), "{invalid}");
         }
 
-        let err = AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget {
+        let err = AutomationError::Engine(genphoto_engine::EngineError::PsdHardBudget {
             name: "huge.psd".into(),
             required: 9_000,
             limit: 8_000,
@@ -1779,7 +1779,7 @@ mod tests {
         }
 
         // With measured free memory behind the limit, the refusal reports it too.
-        let err = AutomationError::Engine(photocraft_engine::EngineError::PsdHardBudget {
+        let err = AutomationError::Engine(genphoto_engine::EngineError::PsdHardBudget {
             name: "huge.psd".into(),
             required: 9_000,
             limit: 8_000,
@@ -1797,7 +1797,7 @@ mod tests {
     /// The MCP server applies finished jobs before every tool call too (#503).
     #[tokio::test(flavor = "multi_thread")]
     async fn mcp_tools_see_a_finished_background_job() {
-        let mcp = PhotocraftMcp::headless();
+        let mcp = GenPhotoMcp::headless();
         mcp.headless_op(|h| {
             h.command_run("file.new", json!({"width": 64, "height": 48}))?;
             h.command_run("filter.noise.addNoise", json!({"amount": 50}))?;

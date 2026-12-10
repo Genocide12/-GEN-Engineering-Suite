@@ -5,8 +5,8 @@ use crate::drawing::Source;
 use crate::drawing::view::{View, ViewKind, ViewPlace};
 use crate::drawing_view::{ViewDirection, ViewOverrides};
 use crate::ids::IdSource;
-use solidcraft_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
-use solidcraft_geom::drawing_view::NamedView;
+use gensolid_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
+use gensolid_geom::drawing_view::NamedView;
 
 fn marked() -> (Drawing, u64) {
     let mut ids = IdSource::seeded(9419);
@@ -42,7 +42,7 @@ fn with_symbols_and_centres() -> (Drawing, [u64; 3]) {
     use crate::drawing::dimension::{BodyPoint, ModelPoint};
     use crate::drawing::symbol::{Piece, Symbol};
     use cad_values::{Seg2, Vec2};
-    use solidcraft_geom::paper::line::LineKind;
+    use gensolid_geom::paper::line::LineKind;
 
     let (mut d, mark) = marked();
     let mut ids = IdSource::seeded(13064);

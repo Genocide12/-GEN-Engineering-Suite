@@ -230,7 +230,7 @@
   "shells": 2,
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#22783"
+   "tangency-labs/gensolid#22783"
   ],
   "volume_mm3": 20861.184,
   "what": "a 60x40x25 block with a 4.8 mm cube pad joined on its top, shelled closed with a 2.4 mm wall (exactly half the pad)"
@@ -266,7 +266,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#22783"
+  "tangency-labs/gensolid#22783"
  ],
  "traced_ops": [
   "extrude",

@@ -4,7 +4,7 @@
 
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, click, layer_id, menu_item, right_click};
@@ -66,5 +66,5 @@ fn a_colour_in_the_eye_menu_still_colours_the_layer() {
     pick_in_eye_menu(&mut h, "Middle", "Red");
     let id = layer_id(h.state(), "Middle");
     let label = h.state().session.active().unwrap().doc.layer(id).unwrap().label;
-    assert_eq!(label, photocraft_doc::LabelColor::Red, "the pick coloured the layer");
+    assert_eq!(label, genphoto_doc::LabelColor::Red, "the pick coloured the layer");
 }

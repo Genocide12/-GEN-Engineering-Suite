@@ -4,9 +4,9 @@
 //! stopped by it. With a limit set, a cost that can't be known never counts as money left.
 
 use crate::{AgentEvent, BackendConfig, Billing, billing_of};
-use craft_anything_engine::tools::project_tools::{BUILD_BUDGET_TOOL, USAGE_RESET_TOOL};
-use craft_anything_engine::workspace::{MANIFEST, USAGE_FILE, UsageRead};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use genanything_engine::tools::project_tools::{BUILD_BUDGET_TOOL, USAGE_RESET_TOOL};
+use genanything_engine::workspace::{MANIFEST, USAGE_FILE, UsageRead};
+use genanything_evidence::{ErrorCode, ToolError};
 use std::path::Path;
 
 /// What the run knows about its builder's spending beside `usage.json`.
@@ -176,11 +176,11 @@ impl Spend {
         let cli = BUILD_BUDGET_TOOL.replace('_', "-");
         let raise = |to: Option<f64>| match to {
             Some(to) => format!(
-                "To raise the limit: craft-anything-cli {cli} --project \"{}\" --budget-usd {to}, then press Try again. Builds on a subscription or a model on your own computer don't count against it.",
+                "To raise the limit: genanything-cli {cli} --project \"{}\" --budget-usd {to}, then press Try again. Builds on a subscription or a model on your own computer don't count against it.",
                 project.display()
             ),
             None => format!(
-                "The limit can't be raised further. To remove it: craft-anything-cli {cli} --project \"{}\" --no-limit, then press Try again. Builds on a subscription or a model on your own computer don't count against it.",
+                "The limit can't be raised further. To remove it: genanything-cli {cli} --project \"{}\" --no-limit, then press Try again. Builds on a subscription or a model on your own computer don't count against it.",
                 project.display()
             ),
         };
@@ -219,7 +219,7 @@ impl Spend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_engine::workspace::ProjectUsage;
+    use genanything_engine::workspace::ProjectUsage;
 
     fn billed(usd: f64) -> UsageRead {
         UsageRead::Known(ProjectUsage { api_billed_usd: usd, cost_usd: usd, priced: true, ..ProjectUsage::default() })

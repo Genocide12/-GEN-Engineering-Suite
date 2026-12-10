@@ -4,7 +4,7 @@
 //! (`fixtures/surface.surface_p2/ssi_tangential_contact.py`), rebuilt here: exact rational
 //! cylinders, spheres and tori and exact polynomial Bezier graphs, each touching the
 //! other surface along a known line, circle or point. Each pair runs through
-//! `GlobalSurfaceIntersect` at the ssi corpus tolerance (1e-6), with the SolidCraft
+//! `GlobalSurfaceIntersect` at the ssi corpus tolerance (1e-6), with the GenSolid
 //! fork's tangent curve tracer (#1663; the opt-in `ssi_tangent_curve_tracer` until
 //! #18930), and the result is measured against the closed form: the share of the
 //! contact that a returned curve covers, whether every returned curve lies on the

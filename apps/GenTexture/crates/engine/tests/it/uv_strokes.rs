@@ -1,10 +1,10 @@
 //! Stamping along 2D view strokes: long segments, the carry between samples and per-stamp seeds
 
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::texel::TILE;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::texel::TILE;
+use gentexture_engine::{Session, execute};
 
 /// Texture size: 1e-4 UV is 0.0256 texels
 const RESOLUTION: u32 = 256;
@@ -166,7 +166,7 @@ fn swapping_mask_gray_mid_stroke_keeps_the_stroke_gray_and_the_dab_priority() {
 
 #[test]
 fn filtered_stroke_refreshes_the_neighbour_on_preview_cancel_commit_and_history() {
-    use texturecraft_engine::compose::Composite;
+    use gentexture_engine::compose::Composite;
     fn compare_full(s: &mut Session, phase: &str) -> Composite {
         s.update();
         let incremental = s.caches[0].composite.clone();

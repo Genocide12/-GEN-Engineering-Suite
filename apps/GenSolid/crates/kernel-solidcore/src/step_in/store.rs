@@ -86,7 +86,7 @@ fn key(identity: &str, text: &str, body_index: Option<usize>, heal: bool, rigor:
 /// The import kept under `key`, `None` when there is none or it does not read back whole.
 pub(super) fn load(store: &dyn ImportStore, key: &str) -> Option<StepImport> {
     let bytes = store.read(key)?;
-    let _span = solidcraft_profile::span("import", "step.stored");
+    let _span = gensolid_profile::span("import", "step.stored");
     decode(&bytes).map_err(|e| log::info!("a kept STEP import is not used: {e}")).ok()
 }
 
@@ -282,7 +282,7 @@ impl KeptKnown {
             return;
         }
         let Some((failures, text)) = self.check else { return };
-        let check = solidcraft_smlib::CheckReport { failures, text };
+        let check = gensolid_smlib::CheckReport { failures, text };
         let heal = |k: Option<KeptUntaken>| k.map(|k| crate::validation::Heal { untaken: k.untaken(), on: None });
         crate::validation::know(body, |k| {
             k.check = Some(check);
@@ -392,7 +392,7 @@ fn warm_measures(bodies: &[&crate::Body]) {
 /// the native encoding of each body, of each healed part, and of each shared display's part (the
 /// model cache keeps placed copies the same way).
 fn encode_with(read: &StepImport, check: Option<(&[ImportIssue], &[HealedBody])>) -> Result<Vec<u8>> {
-    let _span = solidcraft_profile::span("import", "step.keep");
+    let _span = gensolid_profile::span("import", "step.keep");
     let mut all_bodies: Vec<&crate::Body> = read.bodies.iter().map(|b| &b.body).collect();
     if let Some((_, healed)) = check {
         all_bodies.extend(healed.iter().map(|h| &h.body));
@@ -603,7 +603,7 @@ fn decode_breps<'a>(breps: impl IntoIterator<Item = &'a Vec<u8>>) -> Vec<Result<
     let breps: Vec<&[u8]> = breps.into_iter().map(Vec::as_slice).collect();
     crate::par::map_on_threads(&breps, super::parallel::workers(), |brep| {
         #[cfg(test)]
-        if std::thread::current().name() == Some("solidcraft-each") {
+        if std::thread::current().name() == Some("gensolid-each") {
             DECODED_ON_HELPERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         crate::decode_native_body(brep)

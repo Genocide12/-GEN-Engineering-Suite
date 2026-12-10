@@ -20,9 +20,9 @@
 use crate::inbox::{next_counter, now_ms};
 use crate::project::write_atomic;
 use crate::versioned::{self, upgrade};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::fs::{open_regular_file, read_file_capped};
-use craft_anything_platform::sync::Mutex;
+use genanything_evidence::{ErrorCode, ToolError};
+use genanything_platform::fs::{open_regular_file, read_file_capped};
+use genanything_platform::sync::Mutex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -2029,7 +2029,7 @@ pub fn save_pasted_picture(dir: &Path, width: u32, height: u32, rgba: Vec<u8>, k
             Err(e) => return Err(ToolError::io(path.display(), e)),
         }
     };
-    craft_anything_platform::fs::write_atomic_private(&path, &png)?;
+    genanything_platform::fs::write_atomic_private(&path, &png)?;
     Ok(path)
 }
 
@@ -2859,7 +2859,7 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_with_names_craft_anything_uses_is_refused() {
+    fn a_folder_with_names_genanything_uses_is_refused() {
         let d = tempfile::tempdir().unwrap();
         let checks = d.path().join("checks-here");
         std::fs::create_dir_all(checks.join("checks")).unwrap();
@@ -3001,7 +3001,7 @@ mod tests {
 
     /// A project's own records are recognized even when the app is the folder.
     #[test]
-    fn craft_anythings_records_are_its_own_even_when_the_app_is_the_folder() {
+    fn genanythings_records_are_its_own_even_when_the_app_is_the_folder() {
         let d = tempfile::tempdir().unwrap();
         std::fs::write(d.path().join("index.html"), "<p>hi</p>").unwrap();
         let ws = Workspace::create_at(d.path(), "Site", "x", TargetRef::None, Some(ExistingFiles::Edit)).unwrap();

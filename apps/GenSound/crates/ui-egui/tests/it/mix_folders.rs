@@ -6,7 +6,7 @@ use egui::{Key, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_ui_egui::{Services, SoundApp};
 
 /// Keys and Bass at the top level; Drums (Kick, Snare) inside Rhythm with Bass.
 fn mix() -> Harness<'static, SoundApp> {
@@ -14,7 +14,7 @@ fn mix() -> Harness<'static, SoundApp> {
 }
 
 fn mix_sized(height: f32) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     for name in ["Kick", "Snare", "Bass", "Keys"] {
         app.run("track.new", json!({"name": name})).unwrap();
     }
@@ -22,7 +22,7 @@ fn mix_sized(height: f32) -> Harness<'static, SoundApp> {
     app.run("track.move_to_new_folder", json!({"tracks": ["Drums", "Bass"], "name": "Rhythm"})).unwrap();
     app.run("window.mix", json!({})).unwrap();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1400.0, height)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1400.0, height)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(ui.ctx());
                 app.ui(ui);

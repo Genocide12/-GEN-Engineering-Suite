@@ -4,8 +4,8 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -15,21 +15,21 @@ const WINDOW: egui::Vec2 = egui::vec2(1400.0, 800.0);
 /// A second at 60 frames: a jump scrolls with egui's scroll animation
 const SCROLL_FRAMES: usize = 60;
 
-fn paint_harness(tool: &str) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn paint_harness(tool: &str) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     execute(&mut session, "tool.select", &json!({"tool": tool})).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     harness
 }
 
 /// egui reports a tab's selection as its toggled state
-fn tab_selected(harness: &Harness<'_, TextureCraftApp>, tab: &str) -> bool {
+fn tab_selected(harness: &Harness<'_, GenTextureApp>, tab: &str) -> bool {
     harness.get_by_role_and_label(Role::Tab, tab).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
@@ -79,7 +79,7 @@ fn the_brush_preview_stays_under_the_tabs_while_the_sections_scroll() {
 #[test]
 fn the_brush_preview_keeps_its_picture_until_the_paint_colour_changes() {
     let mut harness = paint_harness("paint");
-    let pictures = |harness: &Harness<'_, TextureCraftApp>| -> Vec<egui::TextureId> {
+    let pictures = |harness: &Harness<'_, GenTextureApp>| -> Vec<egui::TextureId> {
         harness.ctx.tex_manager().read().allocated().filter(|(_, texture)| texture.name == "brush_stroke_preview").map(|(id, _)| *id).collect()
     };
     let first = pictures(&harness);
@@ -98,7 +98,7 @@ fn the_brush_preview_keeps_its_picture_until_the_paint_colour_changes() {
 #[test]
 fn the_brush_preview_ignores_values_of_disabled_channels() {
     let mut harness = paint_harness("paint");
-    let preview_meshes = |harness: &Harness<'_, TextureCraftApp>| {
+    let preview_meshes = |harness: &Harness<'_, GenTextureApp>| {
         let preview = harness.get_by_role_and_label(Role::Image, "Brush preview").rect();
         let mut meshes = harness.output().shapes.iter().filter_map(|clipped| match &clipped.shape {
             egui::Shape::Mesh(mesh) if preview.contains_rect(mesh.calc_bounds()) => Some(mesh),
@@ -137,7 +137,7 @@ fn the_brush_preview_ignores_values_of_disabled_channels() {
 #[test]
 fn the_brush_preview_uses_neutral_coverage_while_editing_the_quick_mask() {
     let mut harness = paint_harness("paint");
-    let stroke_texture = |harness: &Harness<'_, TextureCraftApp>| {
+    let stroke_texture = |harness: &Harness<'_, GenTextureApp>| {
         let preview = harness.get_by_role_and_label(Role::Image, "Brush preview").rect();
         harness
             .output()

@@ -7,7 +7,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
     let mut keep = Vec::new();
     for (tid, slot) in wins {
         // The instrument slot (an instrument track's instrument) or an insert slot.
-        let instrument = slot == soundcraft_mix::INSTRUMENT_SLOT;
+        let instrument = slot == gensound_mix::INSTRUMENT_SLOT;
         let Some((tname, ins)) = app.engine.session().track(tid).and_then(|t| {
             let ins = if instrument { t.instrument.clone() } else { t.mixer.inserts.get(slot).cloned().flatten() };
             ins.map(|i| (t.name.clone(), i))
@@ -33,7 +33,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                         }
                         ui.menu_button(crate::localization::text("Presets v"), |ui| preset_menu(app, ui, tid, slot, info, &ins));
                     }
-                    if soundcraft_mix::is_third_party(&ins.plugin) {
+                    if gensound_mix::is_third_party(&ins.plugin) {
                         let open = app.player.as_ref().is_some_and(|p| p.editor_open(tid, slot));
                         let available = app.player.as_ref().is_some_and(|p| p.has_editor(tid, slot));
                         let label = crate::localization::text(if open { "Close Plugin Editor" } else { "Open Plugin Editor" });
@@ -54,7 +54,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                         }
                     }
                 });
-                if instrument && soundcraft_mix::is_third_party(&ins.plugin) {
+                if instrument && gensound_mix::is_third_party(&ins.plugin) {
                     // A hosted instrument keeps its sounds and settings in its own editor.
                     ui.label(
                         egui::RichText::new(crate::localization::text("Load and edit sounds in the plugin's own editor."))
@@ -72,7 +72,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     egui::Grid::new(("pg", tid.0, slot)).num_columns(3).show(ui, |ui| {
                         // Built-in parameters are translated; a third-party plugin supplies its own names.
-                        let localize_params = !soundcraft_mix::is_third_party(&ins.plugin);
+                        let localize_params = !gensound_mix::is_third_party(&ins.plugin);
                         for p in info.params {
                             let v = ins.params.get(p.id).copied().unwrap_or(p.default);
                             let label_text = if localize_params { crate::localization::text(p.name) } else { p.name };
@@ -105,7 +105,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                                 if instrument && crate::sampler_window::whole_number(&ins.plugin, p.id) {
                                     sl = sl.integer();
                                 }
-                                if p.taper == soundcraft_dsp::Taper::Log && p.min > 0.0 {
+                                if p.taper == gensound_dsp::Taper::Log && p.min > 0.0 {
                                     sl = sl.logarithmic(true);
                                 }
                                 let r = sl.show(ui);
@@ -157,7 +157,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
     app.ui.plugin_windows = keep;
 }
 
-fn eq_curve(ui: &mut Ui, id: &str, ins: &soundcraft_model::Insert) {
+fn eq_curve(ui: &mut Ui, id: &str, ins: &gensound_model::Insert) {
     let t = Tokens::current();
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().max(300.0), 110.0), Sense::hover());
     ui.painter().rect_filled(r, 4.0, Color32::from_rgb(14, 18, 22));
@@ -165,9 +165,9 @@ fn eq_curve(ui: &mut Ui, id: &str, ins: &soundcraft_model::Insert) {
     let freqs: Vec<f32> = (0..n).map(|i| 20.0 * 1000f32.powf(i as f32 / (n - 1) as f32)).collect();
     let params: Vec<(&str, f32)> = ins.params.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     let resp = if id == "eq_7band" {
-        soundcraft_dsp::eq7_response(&params, &freqs, 48_000.0)
+        gensound_dsp::eq7_response(&params, &freqs, 48_000.0)
     } else {
-        soundcraft_dsp::eq1_response(&params, &freqs, 48_000.0)
+        gensound_dsp::eq1_response(&params, &freqs, 48_000.0)
     };
     for db in [-12.0f32, 0.0, 12.0] {
         let y = r.center().y - db / 18.0 * r.height() * 0.5;
@@ -216,10 +216,10 @@ fn save_preset(dir: &std::path::Path, name: &str, body: &serde_json::Value) -> s
 fn preset_menu(
     app: &mut SoundApp,
     ui: &mut Ui,
-    tid: soundcraft_model::TrackId,
+    tid: gensound_model::TrackId,
     slot: usize,
-    info: &soundcraft_dsp::PluginInfo,
-    ins: &soundcraft_model::Insert,
+    info: &gensound_dsp::PluginInfo,
+    ins: &gensound_model::Insert,
 ) {
     if ui.button(crate::localization::text("<factory default>")).clicked() {
         let defaults: serde_json::Map<String, serde_json::Value> = info.params.iter().map(|p| (p.id.to_string(), json!(p.default))).collect();
@@ -262,8 +262,8 @@ fn preset_menu(
             crate::localization::text("Preset name"),
         );
         if ui.button(crate::localization::text("Save")).clicked() {
-            let clean = soundcraft_engine::io::sanitize_name(&name);
-            let body = json!({"format": "soundcraft-plugin-preset", "plugin": info.id, "params": ins.params});
+            let clean = gensound_engine::io::sanitize_name(&name);
+            let body = json!({"format": "gensound-plugin-preset", "plugin": info.id, "params": ins.params});
             let ok = save_preset(&dir, &clean, &body).is_ok();
             app.ui.status = if ok {
                 crate::localized_format!("Saved preset {clean}", clean = clean)

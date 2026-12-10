@@ -47,7 +47,7 @@ fn origin_of(s: &Session, p: &Value, ids: &[NodeId]) -> Result<Point> {
 
 /// [`origin_of`] for `object.rotate`: with no `origin` given and `pivot` "shape" (the default), a
 /// single live rectangle, ellipse, polygon or star turns about the center it was drawn about
-/// ([`vectorcraft_doc::LiveShape::center`], where its center point is drawn), unless direct-selected
+/// ([`genvector_doc::LiveShape::center`], where its center point is drawn), unless direct-selected
 /// anchors or ruler guides turn with it. With no `origin` and that policy, the journal notes
 /// `pivot: "shape"` whatever is selected, so a recorded step played later on a single live shape
 /// turns it about its center. `pivot` "box", and a saved step without `pivot` (recorded before it),
@@ -62,7 +62,7 @@ fn rotate_origin(s: &mut Session, p: &Value, ids: &[NodeId]) -> Result<Point> {
         let st = s.doc()?;
         let anchors = !bool_or(p, "copy", false) && effects::preview::anchor_bounds_with(&st.selection, &st.doc, s.bounds_measure()).is_some();
         let guides = p.get("ids").is_none_or(Value::is_null) && transforms_objects(p) && !editable_guides(s)?.is_empty();
-        let center = st.doc.node(*id).and_then(Node::live_shape).and_then(vectorcraft_doc::LiveShape::center);
+        let center = st.doc.node(*id).and_then(Node::live_shape).and_then(genvector_doc::LiveShape::center);
         if !anchors
             && !guides
             && let Some(c) = center.filter(|c| c.x.is_finite() && c.y.is_finite())
@@ -74,7 +74,7 @@ fn rotate_origin(s: &mut Session, p: &Value, ids: &[NodeId]) -> Result<Point> {
 }
 
 /// The selected ruler guides that a transform changes: those that can be edited.
-fn editable_guides(s: &Session) -> Result<Vec<vectorcraft_doc::Guide>> {
+fn editable_guides(s: &Session) -> Result<Vec<genvector_doc::Guide>> {
     let st = s.doc()?;
     Ok(st.selection.guides.iter().filter_map(|id| st.doc.ruler_guide(*id)).filter(|g| st.doc.guide_editable(g)).collect())
 }
@@ -95,7 +95,7 @@ pub(super) fn scaling_options(s: &Session, p: &Value) -> Scaling {
     let corners = bool_or(p, "corners", s.prefs.scale_corners);
     Scaling {
         strokes,
-        effects: strokes.then_some(vectorcraft_render::effects::scale_effect),
+        effects: strokes.then_some(genvector_render::effects::scale_effect),
         keep_type_strokes: !strokes,
         keep_corners: !corners,
         ..Scaling::default()
@@ -126,10 +126,10 @@ fn transform_patterns_at(s: &mut Session, p: &Value, ids: &[NodeId], paths: &std
 
 /// Whether `n`, a descendant or the art of a linked opacity mask among them (and theirs) has a
 /// pattern fill or stroke: what Transform Patterns moves when `n` is transformed.
-fn uses_pattern_with_masks(n: &vectorcraft_doc::Node) -> bool {
+fn uses_pattern_with_masks(n: &genvector_doc::Node) -> bool {
     let mut uses = false;
     n.walk(&mut |c| {
-        uses |= vectorcraft_doc::pattern::uses_pattern(c, None)
+        uses |= genvector_doc::pattern::uses_pattern(c, None)
             || c.extras().mask.as_deref().is_some_and(|m| m.linked && uses_pattern_with_masks(&m.art));
     });
     uses
@@ -153,7 +153,7 @@ pub(crate) fn transform_node(n: &mut Node, xf: Affine, sc: Scaling, objects: boo
         n.transform(xf, sc);
         super::pixelgrid::keep_pixel_aligned(n, sc);
     } else if sc.patterns {
-        vectorcraft_doc::pattern::transform_patterns_only(n, xf);
+        genvector_doc::pattern::transform_patterns_only(n, xf);
     }
 }
 
@@ -210,8 +210,8 @@ fn apply_transform_moving_guides(
     // changes no guide; with a copy, the guides are copied all the same.
     let has_guides = with_guides && {
         let d = &s.doc()?.doc;
-        let same = |g: &vectorcraft_doc::Guide| {
-            d.transformed_guide(g, xf) == Some(vectorcraft_doc::GuideTransform::Ruler { vertical: g.vertical, pos: g.pos })
+        let same = |g: &genvector_doc::Guide| {
+            d.transformed_guide(g, xf) == Some(genvector_doc::GuideTransform::Ruler { vertical: g.vertical, pos: g.pos })
         };
         editable_guides(s)?.iter().any(|g| is_translation || copy || !same(g))
     };
@@ -478,7 +478,7 @@ pub(crate) fn along_constrain_angle(dx: f64, dy: f64, deg: f64) -> (f64, f64) {
     (v.x, v.y)
 }
 
-pub(crate) use vectorcraft_tools::nudge_step;
+pub(crate) use genvector_tools::nudge_step;
 
 /// `object.nudge`, the arrow keys: the selected anchors, else the selected objects (and the guides
 /// that move with them), else the selected ruler guides move by [`nudge_step`] in the arrow's
@@ -521,7 +521,7 @@ pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
         let paths = st.doc.index_paths(ids.iter().copied());
         let mut uses_patterns = false;
         for node in ids.iter().filter_map(|id| paths.get(id)).filter_map(|path| st.doc.node_at(path)) {
-            node.walk(&mut |n| uses_patterns |= vectorcraft_doc::pattern::uses_pattern(n, None));
+            node.walk(&mut |n| uses_patterns |= genvector_doc::pattern::uses_pattern(n, None));
         }
         if !uses_patterns {
             return ok();

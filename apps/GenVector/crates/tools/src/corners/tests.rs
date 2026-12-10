@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
 use crate::{Mods, PointerKind};
-use vectorcraft_doc::{Appearance, Node};
+use genvector_doc::{Appearance, Node};
 
 /// A live 100 × 100 rectangle at (100, 100) with corner radius `r`.
 fn live_rect(r: f64, xf: Affine) -> (Document, NodeId) {
@@ -873,7 +873,7 @@ fn a_square_corner_gives_no_cut_and_a_plain_paths_corner_gives_its_own() {
     for kind in [CornerKind::Round, CornerKind::InvertedRound, CornerKind::Chamfer] {
         let (mut d, id) = doc_with_rect();
         if let Some(NodeKind::Path { path, live, .. }) = d.node_mut(id).map(|n| &mut n.kind) {
-            vectorcraft_doc::corners::set_corners(path, live, &[2].into(), Some(30.0), Some(kind));
+            genvector_doc::corners::set_corners(path, live, &[2].into(), Some(30.0), Some(kind));
         }
         let w = CornerWidgets::of(&d, &selected(id), 1.0, true).unwrap();
         assert_eq!(w.corners(), [0, 1, 2, 3], "{kind:?}");
@@ -891,7 +891,7 @@ fn a_polygons_widget_gives_its_cut_and_a_hidden_widget_gives_none() {
         LiveShape::Polygon { radius: 80.0, sides: 6, xf: Affine::translate((200.0, 200.0)), radii: vec![], kinds: vec![], radii_relative: false };
     let (mut d, id) = doc_with(live.to_path(), Some(live));
     if let Some(NodeKind::Path { path, live, .. }) = d.node_mut(id).map(|n| &mut n.kind) {
-        vectorcraft_doc::corners::set_corners(path, live, &[0].into(), Some(10.0), None);
+        genvector_doc::corners::set_corners(path, live, &[0].into(), Some(10.0), None);
     }
     let w = CornerWidgets::of(&d, &selected(id), 1.0, false).unwrap();
     let at = pts(&w)[0];

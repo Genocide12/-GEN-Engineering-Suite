@@ -7,20 +7,20 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{AxisBlend, BakedMap, EffectKind, Generator, GeneratorKind, KindControls, LayerId, SectionParameters, Source, WearParameters};
-use texturecraft_engine::{ViewMode, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::theme::Brightness;
+use gentexture_engine::core::{AxisBlend, BakedMap, EffectKind, Generator, GeneratorKind, KindControls, LayerId, SectionParameters, Source, WearParameters};
+use gentexture_engine::{ViewMode, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::theme::Brightness;
 
 /// The sample session with a fill layer whose black mask holds a curvature generator, selected in the properties panel
-fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
+fn harness(render: bool) -> (Harness<'static, GenTextureApp>, LayerId) {
     harness_with(render, json!({"generator": "curvature"}))
 }
 
 /// The sample session with a fill layer whose black mask holds the generator `added` describes, selected in the properties panel
-fn harness_with(render: bool, added: serde_json::Value) -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(512, 256).unwrap();
+fn harness_with(render: bool, added: serde_json::Value) -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(512, 256).unwrap();
     session.active_set = 1;
     session.camera.pitch = 0.5;
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].as_u64().unwrap();
@@ -31,7 +31,7 @@ fn harness_with(render: bool, added: serde_json::Value) -> (Harness<'static, Tex
     let builder = Harness::builder().with_size(egui::vec2(1600.0, 2400.0));
     let builder = if render { builder.wgpu() } else { builder };
     let mut harness =
-        builder.with_context_setup(texturecraft_ui_egui::framework::install_headless).build_eframe(|context| TextureCraftApp::new(context, session));
+        builder.with_context_setup(gentexture_ui_egui::framework::install_headless).build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.dock.close(Panel::Layers);
     harness.state_mut().ui.dock.close(Panel::TextureSetSettings);
     harness.state_mut().ui.dock.focus(Panel::Properties);
@@ -39,7 +39,7 @@ fn harness_with(render: bool, added: serde_json::Value) -> (Harness<'static, Tex
     (harness, LayerId(effect))
 }
 
-fn generator(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Generator {
+fn generator(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Generator {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Generator(generator) => generator.clone(),
         _ => panic!("expected a generator"),
@@ -58,7 +58,7 @@ fn the_runoff_panel_exposes_and_applies_the_reworded_streak_control() {
 }
 
 /// Drags slider `label` from near its left end to the right
-fn drag_slider(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn drag_slider(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     harness.get_by_role_and_label(Role::Slider, label).scroll_to_me();
     harness.run_steps(3);
     let rect = harness.get_by_role_and_label(Role::Slider, label).rect();
@@ -75,7 +75,7 @@ fn drag_slider(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
 }
 
 /// A press and release at `at`
-fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
+fn click_at(harness: &mut Harness<'_, GenTextureApp>, at: egui::Pos2) {
     harness.drag_at(at);
     harness.run_steps(1);
     harness.drop_at(at);
@@ -83,8 +83,8 @@ fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
 }
 
 /// Clicks the one live control named `label` with `role` (the panel's Restore defaults and a slot's share a name)
-fn click_live(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
-    let live = |harness: &Harness<'_, TextureCraftApp>| {
+fn click_live(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
+    let live = |harness: &Harness<'_, GenTextureApp>| {
         harness.get_all_by_role_and_label(role, label).find(|node| !node.accesskit_node().is_disabled()).expect("a live control").rect()
     };
     let rect = live(harness);
@@ -156,7 +156,7 @@ fn restore_defaults_keeps_a_wear_generator_on_its_wear_controls() {
 }
 
 /// The slot reading `value`: an image input's card
-fn slot_reading<'a>(harness: &'a Harness<'_, TextureCraftApp>, value: &str) -> egui_kittest::Node<'a> {
+fn slot_reading<'a>(harness: &'a Harness<'_, GenTextureApp>, value: &str) -> egui_kittest::Node<'a> {
     harness.get_all_by_role(Role::ComboBox).find(|node| node.value().as_deref() == Some(value)).expect("a slot reading it")
 }
 
@@ -179,7 +179,7 @@ fn an_input_can_read_a_uniform_value_and_the_mesh_map_again() {
 }
 
 /// How many nodes carry `label`
-fn count(harness: &Harness<'_, TextureCraftApp>, label: &str) -> usize {
+fn count(harness: &Harness<'_, GenTextureApp>, label: &str) -> usize {
     harness.query_all_by_label(label).count()
 }
 
@@ -215,7 +215,7 @@ fn each_kind_shows_its_section_rows_and_no_earlier_ones() {
 #[test]
 fn each_axis_has_its_own_blending_mode_dropdown() {
     let (mut harness, effect) = harness_with(false, json!({"generator": "worldSpaceNormals"}));
-    let lowest = |harness: &Harness<'_, TextureCraftApp>| {
+    let lowest = |harness: &Harness<'_, GenTextureApp>| {
         let dropdowns = harness.get_all_by_role_and_label(Role::ComboBox, "Linear Dodge (Add)");
         dropdowns.max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap().rect()
     };
@@ -324,7 +324,7 @@ fn micro_details_show_their_settings_once_switched_on() {
 fn an_inherited_generators_micro_height_lists_only_anchors_below_its_owner() {
     const BELOW: &str = "Height below";
     const BETWEEN: &str = "Height between";
-    let mut session = texturecraft_engine::sample_session(512, 256).unwrap();
+    let mut session = gentexture_engine::sample_session(512, 256).unwrap();
     session.active_set = 1;
     let low = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "effect.add.anchor", &json!({"layer": low, "target": "content", "name": BELOW})).unwrap();
@@ -336,11 +336,11 @@ fn an_inherited_generators_micro_height_lists_only_anchors_below_its_owner() {
     execute(&mut session, "effect.add.anchor", &json!({"layer": between, "target": "content", "name": BETWEEN})).unwrap();
     let instance = execute(&mut session, "layer.instance", &json!({"layer": source})).unwrap()["layer"].clone();
     execute(&mut session, "layer.select", &json!({"layer": instance})).unwrap();
-    session.target = texturecraft_engine::StackTarget::Effect(effect);
+    session.target = gentexture_engine::StackTarget::Effect(effect);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 2400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.dock.close(Panel::Layers);
     harness.state_mut().ui.dock.focus(Panel::Properties);
     harness.run_steps(6);
@@ -424,7 +424,7 @@ fn full_set_panel_snapshots() {
 fn use_texture_shows_the_texture_rows_and_its_slot() {
     let (harness, _) = harness_with(false, json!({"generator": "position"}));
     assert_eq!(harness.get_all_by_role_and_label(Role::CheckBox, "Use Texture").count(), 1);
-    let dropdowns = |harness: &Harness<'_, TextureCraftApp>| harness.get_all_by_role(Role::ComboBox).count();
+    let dropdowns = |harness: &Harness<'_, GenTextureApp>| harness.get_all_by_role(Role::ComboBox).count();
     let closed = dropdowns(&harness);
     for label in ["Texture Opacity", "Texture"] {
         assert_eq!(count(&harness, label), 0, "{label} waits for Use Texture");
@@ -476,7 +476,7 @@ fn texture_panel_snapshots() {
 }
 
 /// Whether control `label` with `role` shows on
-fn is_on(harness: &Harness<'_, TextureCraftApp>, role: Role, label: &str) -> bool {
+fn is_on(harness: &Harness<'_, GenTextureApp>, role: Role, label: &str) -> bool {
     harness.get_by_role_and_label(role, label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
@@ -546,7 +546,7 @@ fn a_gradient_color_place_moves_its_stop_in_one_step() {
     let added =
         json!({"generator": "uvRandomColor", "colorSourceMode": "customGradient", "gradientColors": [[0.0, 0.0, 0.0], [0.8, 0.3, 0.1], [1.0, 1.0, 1.0]]});
     let (mut harness, effect) = harness_with(false, added);
-    let places = |harness: &Harness<'_, TextureCraftApp>| match generator(harness, effect).kind_controls() {
+    let places = |harness: &Harness<'_, GenTextureApp>| match generator(harness, effect).kind_controls() {
         Some(KindControls::UvRandomColor(random)) => random.used_positions(),
         other => panic!("not UV Random Color controls: {other:?}"),
     };
@@ -626,7 +626,7 @@ fn new_kind_panel_snapshots() {
 #[test]
 fn the_preview_opens_enlarged_in_its_own_window() {
     let (mut harness, effect) = harness_with(false, json!({"generator": "edgeWear"}));
-    let enlarged = |harness: &Harness<'_, TextureCraftApp>| harness.query_by_role_and_label(Role::Image, "Preview").is_some();
+    let enlarged = |harness: &Harness<'_, GenTextureApp>| harness.query_by_role_and_label(Role::Image, "Preview").is_some();
     assert!(!enlarged(&harness));
 
     click_live(&mut harness, Role::Button, "Enlarge preview");

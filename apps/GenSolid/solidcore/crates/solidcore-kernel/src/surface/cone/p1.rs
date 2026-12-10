@@ -88,7 +88,7 @@
 //!   value).
 //! - **`CreateIsoCircleFromPoint` (WR-704).** The circle's STEP height is the point's
 //!   projection onto the axis clamped to the height interval, with no inversion (the
-//!   SolidCraft fork's 1279539). Upstream inverts the point moved onto the cone at that
+//!   GenSolid fork's 1279539). Upstream inverts the point moved onto the cone at that
 //!   height, which past an apex end lands on the far nappe and fails.
 //! - **Unbounded cones (WR-713).** The unbounded constructor rotates the generator for
 //!   every cone that is no cylinder (upstream: for a semi-angle above `SM_EFF_ZERO`
@@ -1545,7 +1545,7 @@ impl Cone {
     /// The circle's STEP point is the sweep start and the point's projection onto the
     /// axis, clamped to the height interval (the cone's STEP v is its height along the
     /// axis), with no inversion, and a failed NURB conversion is returned (WR-704; the
-    /// SolidCraft fork's tangency-labs/smlib 1279539, with the `SER` of 672a437). A point
+    /// GenSolid fork's tangency-labs/smlib 1279539, with the `SER` of 672a437). A point
     /// within `tol_3d` past either end gives that end's circle. Upstream inverts the point
     /// moved onto the cone at that height; past the apex end of a cone with its apex at an
     /// end, that point is on the far nappe, the inversion mirrors it through the apex and

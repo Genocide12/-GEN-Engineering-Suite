@@ -24,7 +24,7 @@
 use craft_geom::shapes::CircularArc;
 use craft_geom::{PathData, Point, SubPath, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_COORD, NodeKind};
+use genvector_doc::{MAX_COORD, NodeKind};
 
 use crate::guides::{DrawSnap, Leave};
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

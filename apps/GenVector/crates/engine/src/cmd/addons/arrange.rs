@@ -23,9 +23,9 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::Rng;
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, OrientedBox};
-use vectorcraft_render::effects;
+use genvector_color::recolor::Rng;
+use genvector_doc::{Document, Node, NodeId, NodeKind, OrientedBox};
+use genvector_render::effects;
 
 use super::super::appearance::series_children_in_paint_order;
 use super::super::colorcmds::edit_if_changed;
@@ -484,7 +484,7 @@ fn match_source(s: &Session, p: &Value, roots: &[NodeId], cmd: &str) -> Result<N
 }
 
 /// Whether `targets` (in stacking order) are directly above `source` in its layer or group, in that order.
-fn stacked_above(d: &vectorcraft_doc::Document, source: NodeId, targets: &[NodeId]) -> bool {
+fn stacked_above(d: &genvector_doc::Document, source: NodeId, targets: &[NodeId]) -> bool {
     let paths = d.index_paths(targets.iter().copied().chain([source]));
     let Some((&at, up)) = paths.get(&source).and_then(|p| p.split_last()) else { return false };
     targets.iter().enumerate().all(|(i, id)| paths.get(id).and_then(|p| p.split_last()) == Some((&(at + 1 + i), up)))
@@ -607,7 +607,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // Live Paint art is rebuilt from its paths when they move: Match Objects leaves it in place.
         let in_live_paint =
-            |id: NodeId| d.ancestry(id).unwrap_or_default().iter().any(|a| d.node(*a).is_some_and(vectorcraft_tools::builder::is_live_paint));
+            |id: NodeId| d.ancestry(id).unwrap_or_default().iter().any(|a| d.node(*a).is_some_and(genvector_tools::builder::is_live_paint));
         if parent.is_some_and(in_live_paint) || targets.iter().any(|t| d.parent_of(*t).is_some_and(in_live_paint)) {
             return Err(bad(C, "Live Paint art can't be restacked here: use the Layers panel"));
         }
@@ -726,7 +726,7 @@ fn fit_turned(s: &mut Session, id: NodeId, (xf, turned): (Affine, Affine), fit: 
         n
     };
     // The angle the object's box ends at after `xf`, as `Node::transform` sets it (a layer keeps its own).
-    let angle_after = |xf: Affine| if n.is_layer() { n.bbox_angle } else { vectorcraft_doc::orient::transformed_angle(n.bbox_angle, xf) };
+    let angle_after = |xf: Affine| if n.is_layer() { n.bbox_angle } else { genvector_doc::orient::transformed_angle(n.bbox_angle, xf) };
     // The frame the turn gives; sizing can leave the art without a width or a height to show it.
     let frame = OrientedBox { angle: angle_after(turned), rect: Rect::ZERO };
     let to_local = frame.to_doc().inverse();
@@ -874,7 +874,7 @@ fn group_rows(s: &mut Session, p: &Value) -> Result<Value> {
                 && !n.is_compound_shape()
                 && n.extras().shaper.is_none()
                 && n.extras().objects_on_path.is_none()
-                && !vectorcraft_tools::builder::is_live_paint(n)
+                && !genvector_tools::builder::is_live_paint(n)
         });
         let in_graph = parent
             .and_then(|parent| d.ancestry(parent))
@@ -969,7 +969,7 @@ fn randomize_opacity(s: &mut Session, p: &Value) -> Result<Value> {
 /// directly in a graph series, with their blend mode, so that every path of the series has them when the graph is drawn
 /// again; the frontmost of them in a series sets them. A series group among `changed` has its own opacity stored for the
 /// group.
-fn keep_series_opacity(d: &mut vectorcraft_doc::Document, changed: &[NodeId]) {
+fn keep_series_opacity(d: &mut genvector_doc::Document, changed: &[NodeId]) {
     let mut marks = series_children_in_paint_order(d, changed);
     marks.extend(series_groups_among(d, changed));
     capture_series_object_opacity(d, &marks);

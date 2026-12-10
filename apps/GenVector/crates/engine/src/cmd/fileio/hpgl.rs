@@ -1,12 +1,12 @@
-//! HP-GL for every path that writes plot files (`vectorcraft_cad::hpgl`): `document.export {format:
+//! HP-GL for every path that writes plot files (`genvector_cad::hpgl`): `document.export {format:
 //! hpgl}` and Export As (one plot of an artboard, or one per artboard with Use Artboards), with the
 //! options parsed from the params.
 
 use craft_geom::Rect;
 use serde_json::Value;
-use vectorcraft_cad::hpgl::write::{DEFAULT_TOLERANCE, MAX_PENS, TOLERANCE_RANGE};
-use vectorcraft_cad::hpgl::{HpglOptions, Origin, Version};
-use vectorcraft_doc::Document;
+use genvector_cad::hpgl::write::{DEFAULT_TOLERANCE, MAX_PENS, TOLERANCE_RANGE};
+use genvector_cad::hpgl::{HpglOptions, Origin, Version};
+use genvector_doc::Document;
 
 use super::super::{Result, bad, number_or, switch_or, text_param};
 use super::{ArtboardPick, Encoded, FormatOption};
@@ -115,7 +115,7 @@ pub fn automatic_pens(doc: &Document, p: &Value) -> std::result::Result<Vec<Stri
         // The order the paths are drawn in doesn't change which pen a color gets.
         let opts = HpglOptions { sort: false, inside_first: false, ..parse(&q)? };
         with_plotted(doc, &q, |doc, regions| {
-            let plots = vectorcraft_cad::hpgl::export_regions(doc, &opts, &regions).map_err(|e| bad(C, e))?;
+            let plots = genvector_cad::hpgl::export_regions(doc, &opts, &regions).map_err(|e| bad(C, e))?;
             Ok(plots.first().map(|o| o.pens.clone()).unwrap_or_default())
         })
     };
@@ -133,7 +133,7 @@ fn with_plotted<T>(doc: &Document, p: &Value, f: impl FnOnce(&Document, Vec<Rect
     let doc = &*doc.without_edit_modes();
     let use_artboards = super::encode::use_artboards(C, p)?;
     if use_artboards == Some(false)
-        && let Some((art, q)) = super::encode::art_page(C, doc, p, |n| vectorcraft_cad::hpgl::write::plots_nothing(doc, n))?
+        && let Some((art, q)) = super::encode::art_page(C, doc, p, |n| genvector_cad::hpgl::write::plots_nothing(doc, n))?
     {
         let (_, regions) = boards(&art, &q, None)?;
         return f(&art, regions);
@@ -161,7 +161,7 @@ fn boards(doc: &Document, p: &Value, use_artboards: Option<bool>) -> Result<(Vec
         .collect::<Result<Vec<_>>>()?;
     // The writer's own region check, so a dialog's check refuses what the writer refuses.
     for r in &regions {
-        vectorcraft_cad::hpgl::write::check_region(*r).map_err(|e| bad(C, e))?;
+        genvector_cad::hpgl::write::check_region(*r).map_err(|e| bad(C, e))?;
     }
     Ok((boards, regions))
 }
@@ -171,7 +171,7 @@ fn boards(doc: &Document, p: &Value, use_artboards: Option<bool>) -> Result<(Vec
 pub(super) fn encode(doc: &Document, p: &Value, use_artboards: Option<bool>) -> Result<Encoded> {
     let opts = parse(p)?;
     let (boards, regions) = boards(doc, p, use_artboards)?;
-    let plots = vectorcraft_cad::hpgl::export_regions(doc, &opts, &regions).map_err(|e| bad(C, e))?;
+    let plots = genvector_cad::hpgl::export_regions(doc, &opts, &regions).map_err(|e| bad(C, e))?;
     let mut enc = Encoded::default();
     for (b, out) in boards.into_iter().zip(plots) {
         enc.files.push((Some(b), out.bytes));

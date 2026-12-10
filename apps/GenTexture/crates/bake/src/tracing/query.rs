@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Query {

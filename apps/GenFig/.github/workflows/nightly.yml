@@ -1,4 +1,4 @@
-name: FigCraft unsigned nightly
+name: GenFig unsigned nightly
 
 # Automated nightly schedule (02:30 UTC) plus supervised manual runs by the reviewed manual actors.
 on:
@@ -13,7 +13,7 @@ jobs:
   unsigned:
     # Actual context guards only; no inherited/platform secrets.
     if: >-
-      github.repository == 'storytold/figcraft' &&
+      github.repository == 'storytold/genfig' &&
       github.ref == 'refs/heads/main' && github.ref_type == 'branch' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     # Maximum for the reusable workflow. Its compiler narrows to contents/actions read;
@@ -26,7 +26,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main
     with:
       tooling-revision: main
-      app-name: figcraft
+      app-name: genfig
       manual-actors: '["bflatastic","dylanmtaylor","echelon","FredApps","skylartaylor"]'
       craft-fonts-ref: 24784f1552471dad877558495d2f3acfc50430c5
       # One producer run builds every listed platform for one all-or-nothing release. The pin is the

@@ -112,7 +112,7 @@ fn a_place_or_library_that_cannot_be_read_stays_listed_with_its_reason() {
     assert!(matches!(reason("bad-id"), Reason::Invalid(_)));
 
     let mut h = header(ID);
-    h["format"] = json!("solidcraft-library-folder/2");
+    h["format"] = json!("gensolid-library-folder/2");
     put_json(&dir.path().join("newer-version/N.sclibrary.json"), &h);
     assert_eq!(reason("newer-version"), Reason::NewerFormat);
 
@@ -122,18 +122,18 @@ fn a_place_or_library_that_cannot_be_read_stays_listed_with_its_reason() {
     assert_eq!(reason("newer-field"), Reason::NewerFormat);
 }
 
-/// A folder can't stand in for SolidCraft's own library, wherever it sits in the list.
+/// A folder can't stand in for GenSolid's own library, wherever it sits in the list.
 #[test]
-fn a_library_folder_cannot_take_solidcrafts_own_ids() {
+fn a_library_folder_cannot_take_gensolids_own_ids() {
     let dir = tempfile::tempdir().unwrap();
-    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "solidcraft.metals")] {
+    for (folder, id) in [("builtin", BUILT_IN_ID), ("other", "gensolid.metals")] {
         shop(&dir.path().join(folder), id);
         let why = unavailable(library_at(&dir.path().join(folder)).status());
-        assert!(matches!(&why, Reason::Invalid(why) if why.contains("solidcraft.")), "{id}: {why:?}");
+        assert!(matches!(&why, Reason::Invalid(why) if why.contains("gensolid.")), "{id}: {why:?}");
     }
     let set = Set::new(vec![scan(&Place::Library(path(&dir.path().join("builtin")))), scan(&Place::BuiltIn)]);
-    assert_eq!(set.get("solidcraft.builtin/s275"), None);
-    assert!(set.get("solidcraft.builtin/material-steel").is_some());
+    assert_eq!(set.get("gensolid.builtin/s275"), None);
+    assert!(set.get("gensolid.builtin/material-steel").is_some());
 }
 
 #[test]
@@ -166,13 +166,13 @@ fn a_bad_entry_stays_listed_as_refused_and_the_rest_of_the_library_reads() {
     assert_eq!(set.entries().filter(|(_, l)| l.entry().is_ok()).count(), 3);
 }
 
-/// A field a newer SolidCraft added deep inside an entry (here in a material card, whose reader
+/// A field a newer GenSolid added deep inside an entry (here in a material card, whose reader
 /// puts its own words before serde's) still reads as newer, not as damage.
 #[test]
 fn an_unknown_field_inside_a_material_card_reads_as_newer() {
     let dir = tempfile::tempdir().unwrap();
     shop(dir.path(), ID);
-    let card = solidcraft_doc::physical_material::ValidatedCard::from_value(
+    let card = gensolid_doc::physical_material::ValidatedCard::from_value(
         &json!({"schema_version":1,"designation":"Original synthetic card","family":"other",
         "sources":[{"id":"fixture","title":"Original invented constants","kind":"illustrative"}],
         "properties":[{"source_id":"fixture","data":{"kind":"elasticity","model":{
@@ -345,92 +345,92 @@ fn the_built_in_library_has_fixed_ids_and_todays_values() {
             from("crates/doc/embedded/assets/appearances/opaque_finishes.rs"),
             from("crates/doc/embedded/assets/appearances/starter_pack.rs")
         ],
-        [14, solidcraft_doc::appearance::LIBRARY.len(), solidcraft_doc::appearance::OPAQUE_FINISHES.len(), 34]
+        [14, gensolid_doc::appearance::LIBRARY.len(), gensolid_doc::appearance::OPAQUE_FINISHES.len(), 34]
     );
     // Written out, not read from the starter pack: renaming a preset there must fail here.
     assert_eq!(
         ids.get(40..).unwrap(),
         [
-            "solidcraft.builtin/starter.wood.oak-honey",
-            "solidcraft.builtin/starter.wood.oak-smoked",
-            "solidcraft.builtin/starter.wood.walnut-dark",
-            "solidcraft.builtin/starter.wood.maple-light",
-            "solidcraft.builtin/starter.wood.cherry-warm",
-            "solidcraft.builtin/starter.wood.ash-pale",
-            "solidcraft.builtin/starter.wood.birch-cream",
-            "solidcraft.builtin/starter.wood.teak-golden",
-            "solidcraft.builtin/starter.metal.carbon-steel-polished",
-            "solidcraft.builtin/starter.metal.stainless-soft-satin",
-            "solidcraft.builtin/starter.metal.aluminum-bead-blast",
-            "solidcraft.builtin/starter.metal.aluminum-silver-polish",
-            "solidcraft.builtin/starter.metal.copper-aged-warm",
-            "solidcraft.builtin/starter.metal.brass-champagne",
-            "solidcraft.builtin/starter.metal.bronze-dark-cast",
-            "solidcraft.builtin/starter.metal.titanium-matte",
-            "solidcraft.builtin/starter.metal.gold-warm",
-            "solidcraft.builtin/starter.metal.silver-cool",
-            "solidcraft.builtin/starter.plastic.abs-charcoal",
-            "solidcraft.builtin/starter.plastic.abs-warm-white",
-            "solidcraft.builtin/starter.plastic.pla-coral",
-            "solidcraft.builtin/starter.plastic.petg-cyan-opaque",
-            "solidcraft.builtin/starter.plastic.nylon-ivory",
-            "solidcraft.builtin/starter.plastic.pc-graphite-opaque",
-            "solidcraft.builtin/starter.plastic.hdpe-natural-opaque",
-            "solidcraft.builtin/starter.plastic.pom-black",
-            "solidcraft.builtin/starter.plastic.tpu-matte-black",
-            "solidcraft.builtin/starter.plastic.peek-amber-opaque",
-            "solidcraft.builtin/starter.solar.mono-blue",
-            "solidcraft.builtin/starter.solar.thin-film-dark",
-            "solidcraft.builtin/starter.regolith.mare-charcoal",
-            "solidcraft.builtin/starter.regolith.highland-pale",
-            "solidcraft.builtin/starter.regolith.dust-neutral",
-            "solidcraft.builtin/starter.regolith.agglutinate-dark",
+            "gensolid.builtin/starter.wood.oak-honey",
+            "gensolid.builtin/starter.wood.oak-smoked",
+            "gensolid.builtin/starter.wood.walnut-dark",
+            "gensolid.builtin/starter.wood.maple-light",
+            "gensolid.builtin/starter.wood.cherry-warm",
+            "gensolid.builtin/starter.wood.ash-pale",
+            "gensolid.builtin/starter.wood.birch-cream",
+            "gensolid.builtin/starter.wood.teak-golden",
+            "gensolid.builtin/starter.metal.carbon-steel-polished",
+            "gensolid.builtin/starter.metal.stainless-soft-satin",
+            "gensolid.builtin/starter.metal.aluminum-bead-blast",
+            "gensolid.builtin/starter.metal.aluminum-silver-polish",
+            "gensolid.builtin/starter.metal.copper-aged-warm",
+            "gensolid.builtin/starter.metal.brass-champagne",
+            "gensolid.builtin/starter.metal.bronze-dark-cast",
+            "gensolid.builtin/starter.metal.titanium-matte",
+            "gensolid.builtin/starter.metal.gold-warm",
+            "gensolid.builtin/starter.metal.silver-cool",
+            "gensolid.builtin/starter.plastic.abs-charcoal",
+            "gensolid.builtin/starter.plastic.abs-warm-white",
+            "gensolid.builtin/starter.plastic.pla-coral",
+            "gensolid.builtin/starter.plastic.petg-cyan-opaque",
+            "gensolid.builtin/starter.plastic.nylon-ivory",
+            "gensolid.builtin/starter.plastic.pc-graphite-opaque",
+            "gensolid.builtin/starter.plastic.hdpe-natural-opaque",
+            "gensolid.builtin/starter.plastic.pom-black",
+            "gensolid.builtin/starter.plastic.tpu-matte-black",
+            "gensolid.builtin/starter.plastic.peek-amber-opaque",
+            "gensolid.builtin/starter.solar.mono-blue",
+            "gensolid.builtin/starter.solar.thin-film-dark",
+            "gensolid.builtin/starter.regolith.mare-charcoal",
+            "gensolid.builtin/starter.regolith.highland-pale",
+            "gensolid.builtin/starter.regolith.dust-neutral",
+            "gensolid.builtin/starter.regolith.agglutinate-dark",
         ],
         "the starter presets keep their own ids"
     );
     assert_eq!(
         ids.get(..40).unwrap(),
         [
-            "solidcraft.builtin/material-default",
-            "solidcraft.builtin/material-steel",
-            "solidcraft.builtin/material-stainless-steel",
-            "solidcraft.builtin/material-aluminum",
-            "solidcraft.builtin/material-brass",
-            "solidcraft.builtin/material-copper",
-            "solidcraft.builtin/material-titanium",
-            "solidcraft.builtin/material-cast-iron",
-            "solidcraft.builtin/material-abs-plastic",
-            "solidcraft.builtin/material-pla",
-            "solidcraft.builtin/material-nylon",
-            "solidcraft.builtin/material-polycarbonate",
-            "solidcraft.builtin/material-oak",
-            "solidcraft.builtin/material-glass",
-            "solidcraft.builtin/appearance-aluminum-satin",
-            "solidcraft.builtin/appearance-aluminum-anodized-black",
-            "solidcraft.builtin/appearance-aluminum-anodized-blue",
-            "solidcraft.builtin/appearance-steel-satin",
-            "solidcraft.builtin/appearance-stainless-steel-brushed",
-            "solidcraft.builtin/appearance-cast-iron",
-            "solidcraft.builtin/appearance-brass-polished",
-            "solidcraft.builtin/appearance-copper",
-            "solidcraft.builtin/appearance-titanium",
-            "solidcraft.builtin/appearance-abs-white",
-            "solidcraft.builtin/appearance-abs-black",
-            "solidcraft.builtin/appearance-abs-red",
-            "solidcraft.builtin/appearance-abs-blue",
-            "solidcraft.builtin/appearance-abs-yellow",
-            "solidcraft.builtin/appearance-abs-green",
-            "solidcraft.builtin/appearance-rubber-black",
-            "solidcraft.builtin/appearance-glass-clear",
-            "solidcraft.builtin/appearance-glass-smoked",
-            "solidcraft.builtin/appearance-wood-oak",
-            "solidcraft.builtin/appearance-paint-gloss-white",
-            "solidcraft.builtin/appearance-steel-satin-pbr",
-            "solidcraft.builtin/appearance-aluminum-satin-pbr",
-            "solidcraft.builtin/appearance-copper-clean-pbr",
-            "solidcraft.builtin/appearance-abs-molded-pbr",
-            "solidcraft.builtin/appearance-pla-smooth-pbr",
-            "solidcraft.builtin/appearance-wood-oak-uniform-pbr-preview",
+            "gensolid.builtin/material-default",
+            "gensolid.builtin/material-steel",
+            "gensolid.builtin/material-stainless-steel",
+            "gensolid.builtin/material-aluminum",
+            "gensolid.builtin/material-brass",
+            "gensolid.builtin/material-copper",
+            "gensolid.builtin/material-titanium",
+            "gensolid.builtin/material-cast-iron",
+            "gensolid.builtin/material-abs-plastic",
+            "gensolid.builtin/material-pla",
+            "gensolid.builtin/material-nylon",
+            "gensolid.builtin/material-polycarbonate",
+            "gensolid.builtin/material-oak",
+            "gensolid.builtin/material-glass",
+            "gensolid.builtin/appearance-aluminum-satin",
+            "gensolid.builtin/appearance-aluminum-anodized-black",
+            "gensolid.builtin/appearance-aluminum-anodized-blue",
+            "gensolid.builtin/appearance-steel-satin",
+            "gensolid.builtin/appearance-stainless-steel-brushed",
+            "gensolid.builtin/appearance-cast-iron",
+            "gensolid.builtin/appearance-brass-polished",
+            "gensolid.builtin/appearance-copper",
+            "gensolid.builtin/appearance-titanium",
+            "gensolid.builtin/appearance-abs-white",
+            "gensolid.builtin/appearance-abs-black",
+            "gensolid.builtin/appearance-abs-red",
+            "gensolid.builtin/appearance-abs-blue",
+            "gensolid.builtin/appearance-abs-yellow",
+            "gensolid.builtin/appearance-abs-green",
+            "gensolid.builtin/appearance-rubber-black",
+            "gensolid.builtin/appearance-glass-clear",
+            "gensolid.builtin/appearance-glass-smoked",
+            "gensolid.builtin/appearance-wood-oak",
+            "gensolid.builtin/appearance-paint-gloss-white",
+            "gensolid.builtin/appearance-steel-satin-pbr",
+            "gensolid.builtin/appearance-aluminum-satin-pbr",
+            "gensolid.builtin/appearance-copper-clean-pbr",
+            "gensolid.builtin/appearance-abs-molded-pbr",
+            "gensolid.builtin/appearance-pla-smooth-pbr",
+            "gensolid.builtin/appearance-wood-oak-uniform-pbr-preview",
         ]
     );
     // The glass recipes need real refraction: listed, refused with the reason, never a see-through stand-in.

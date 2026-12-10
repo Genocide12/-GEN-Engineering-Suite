@@ -23,7 +23,7 @@
 //!   some bodies are hidden, the window names the shown ones as its `targets` ([`scope_targets`]).
 
 use serde_json::Value;
-use solidcraft_engine::Addition;
+use gensolid_engine::Addition;
 
 use crate::SolveApp;
 use crate::dialogs::{Dialog, Kind};
@@ -96,7 +96,7 @@ pub fn start_new_body(app: &SolveApp, d: &mut Dialog) {
 }
 
 /// What a check found, with the Join it evaluated when the material joins.
-type Found = (Option<Addition>, Option<solidcraft_engine::Evaluated>);
+type Found = (Option<Addition>, Option<gensolid_engine::Evaluated>);
 
 /// How long a window's inputs stand still before their check starts, when they changed while the
 /// check of the inputs before them still ran (T-4536): a value typed digit by digit costs one
@@ -111,7 +111,7 @@ const DETACHED: usize = 2;
 #[derive(Clone, Copy)]
 enum Check {
     /// The window chooses: what the material does, and the Join when it joins
-    /// ([`solidcraft_engine::Ahead::addition`]). `inside`: tell material inside a body.
+    /// ([`gensolid_engine::Ahead::addition`]). `inside`: tell material inside a body.
     Choose { inside: bool },
     /// A Join the window keeps: evaluated ahead for OK.
     Join,
@@ -123,11 +123,11 @@ pub struct OpCheck {
     /// The running check: its key, commands, the design revision it started on, its result.
     running: Option<(u64, Vec<(String, Value)>, u64, std::sync::mpsc::Receiver<Found>)>,
     /// What stops the running check's evaluation ([`OpCheck::abandon`]).
-    progress: Option<std::sync::Arc<solidcraft_engine::doc::progress::Progress>>,
+    progress: Option<std::sync::Arc<gensolid_engine::doc::progress::Progress>>,
     done: Option<(u64, Option<Addition>)>,
     /// The Join the last check evaluated, with its commands and the design revision: OK of the
     /// same commands takes it rather than computing it again.
-    joined: Option<(Vec<(String, Value)>, u64, solidcraft_engine::Evaluated)>,
+    joined: Option<(Vec<(String, Value)>, u64, gensolid_engine::Evaluated)>,
     /// Checks for inputs since changed, asked to stop: dropped once they end ([`DETACHED`]).
     detached: Vec<std::sync::mpsc::Receiver<Found>>,
     /// Inputs waiting to stand still and when they changed to them (ms), for [`QUIET_MS`].
@@ -193,7 +193,7 @@ impl OpCheck {
     }
 
     /// The Join a check evaluated for exactly `cmds` at `revision`, for OK.
-    pub(crate) fn joined_for(&self, cmds: &[(String, Value)], revision: u64) -> Option<solidcraft_engine::Evaluated> {
+    pub(crate) fn joined_for(&self, cmds: &[(String, Value)], revision: u64) -> Option<gensolid_engine::Evaluated> {
         self.joined.as_ref().filter(|(c, r, _)| c == cmds && *r == revision).map(|(_, _, e)| e.clone())
     }
 
@@ -204,7 +204,7 @@ impl OpCheck {
     fn result(
         &mut self,
         key: u64,
-        ahead: impl FnOnce() -> solidcraft_engine::Ahead,
+        ahead: impl FnOnce() -> gensolid_engine::Ahead,
         cmds: Vec<(String, Value)>,
         revision: u64,
         check: Check,
@@ -244,14 +244,14 @@ impl OpCheck {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn start(&mut self, key: u64, ahead: solidcraft_engine::Ahead, cmds: Vec<(String, Value)>, revision: u64, check: Check) {
+    fn start(&mut self, key: u64, ahead: gensolid_engine::Ahead, cmds: Vec<(String, Value)>, revision: u64, check: Check) {
         let (tx, rx) = std::sync::mpsc::channel();
         let job = cmds.clone();
-        let progress = std::sync::Arc::new(solidcraft_engine::doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(gensolid_engine::doc::progress::Progress::default());
         let watching = progress.clone();
         let spawned = std::thread::Builder::new().name("operation check".into()).spawn(move || {
             let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                solidcraft_engine::doc::progress::watch(watching, || run(ahead, &job, check))
+                gensolid_engine::doc::progress::watch(watching, || run(ahead, &job, check))
             }))
             .unwrap_or((None, None));
             let _ = tx.send(found);
@@ -267,7 +267,7 @@ impl OpCheck {
 
     /// No threads on the web: check right away.
     #[cfg(target_arch = "wasm32")]
-    fn start(&mut self, key: u64, ahead: solidcraft_engine::Ahead, cmds: Vec<(String, Value)>, revision: u64, check: Check) {
+    fn start(&mut self, key: u64, ahead: gensolid_engine::Ahead, cmds: Vec<(String, Value)>, revision: u64, check: Check) {
         let (result, evaluated) = run(ahead, &cmds, check);
         self.done = Some((key, result));
         self.joined = evaluated.map(|e| (cmds, revision, e));
@@ -275,7 +275,7 @@ impl OpCheck {
 }
 
 /// What `check` finds of `cmds`.
-fn run(ahead: solidcraft_engine::Ahead, cmds: &[(String, Value)], check: Check) -> Found {
+fn run(ahead: gensolid_engine::Ahead, cmds: &[(String, Value)], check: Check) -> Found {
     match check {
         Check::Choose { inside } => ahead.addition(cmds, inside),
         Check::Join => (None, ahead.evaluate(cmds).ok()),
@@ -366,7 +366,7 @@ pub fn update(app: &mut SolveApp, d: &mut Dialog) {
         return;
     }
     // No shown body to join: nothing to check.
-    if solidcraft_engine::shown_scope(&app.session).is_some_and(|shown| shown.is_empty()) {
+    if gensolid_engine::shown_scope(&app.session).is_some_and(|shown| shown.is_empty()) {
         if let Some(slot) = operation(&mut d.kind) {
             *slot = NEW;
         }
@@ -378,7 +378,7 @@ pub fn update(app: &mut SolveApp, d: &mut Dialog) {
         d.op_auto.set = Some(op);
         return;
     };
-    let (cmds, key) = check_commands(&cmds, app.session.revision, solidcraft_engine::shown_scope(&app.session));
+    let (cmds, key) = check_commands(&cmds, app.session.revision, gensolid_engine::shown_scope(&app.session));
     let session = &app.session;
     let found = app.op_check.result(key, || session.ahead(), cmds, session.revision, Check::Choose { inside: rule.cut });
     let chosen = match found {
@@ -485,7 +485,7 @@ pub fn scope_targets(app: &SolveApp, d: &Dialog, cmds: &mut [(String, Value)]) -
     if !matches!(d.kind, Kind::Emboss { .. }) || d.editing.is_some() {
         return Ok(());
     }
-    let Some(shown) = solidcraft_engine::shown_scope(&app.session) else { return Ok(()) };
+    let Some(shown) = gensolid_engine::shown_scope(&app.session) else { return Ok(()) };
     for (_, p) in cmds {
         // With a Target Face an Emboss names that face's body as its target, so it is left as it is.
         let named = ["targets", "participants"].iter().any(|k| p.get(*k).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
@@ -493,7 +493,7 @@ pub fn scope_targets(app: &SolveApp, d: &Dialog, cmds: &mut [(String, Value)]) -
             continue;
         }
         if shown.is_empty() {
-            return Err(solidcraft_ui_text::tr_by_id("dialog.no_shown_body_show_one").to_string());
+            return Err(gensolid_ui_text::tr_by_id("dialog.no_shown_body_show_one").to_string());
         }
         if let Some(map) = p.as_object_mut() {
             map.insert("targets".into(), Value::from(shown.clone()));

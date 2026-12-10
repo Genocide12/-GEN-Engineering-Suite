@@ -1,7 +1,7 @@
 //! Keep the device preview visible while a worker prepares a regular paint stroke for the document.
 
 use super::*;
-use texturecraft_texel::TileImage;
+use gentexture_texel::TileImage;
 
 mod prepare_paint;
 pub use prepare_paint::PreparePaint;
@@ -22,10 +22,10 @@ impl Session {
 
         let target = stroke.target?;
         let reader = stroke.device.as_ref()?.release_reader()?;
-        let mut pixels = texturecraft_compose::PixelStore::default();
+        let mut pixels = gentexture_compose::PixelStore::default();
         match target {
             PaintTarget::Layer(layer) => {
-                for channel in texturecraft_paint::commit::commit_channels(&self.doc.pixels, layer, &stroke.values, stroke.erase) {
+                for channel in gentexture_paint::commit::commit_channels(&self.doc.pixels, layer, &stroke.values, stroke.erase) {
                     if let Some(image) = self.doc.pixels.layer(layer, channel) {
                         pixels.layers.insert((layer, channel), image.clone());
                     }

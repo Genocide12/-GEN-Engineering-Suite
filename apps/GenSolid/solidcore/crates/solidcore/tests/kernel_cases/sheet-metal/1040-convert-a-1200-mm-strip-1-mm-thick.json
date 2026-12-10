@@ -9,7 +9,7 @@
     "method": "V = 1200*100*1 = 120000 mm3, area 2*1200*100 + 2*(1200+100)*1 = 242600 mm2",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1040"
+      "tangency-labs/gensolid#1040"
     ],
     "volume_mm3": 120000.0,
     "what": "a 1200 x 100 x 1 strip (diagonal over 1000 times its thickness) converted to sheet metal: refused with no outline on that face"
@@ -40,7 +40,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1040"
+    "tangency-labs/gensolid#1040"
   ],
   "traced_ops": [
     "extrude"
@@ -48,6 +48,6 @@
   "ungraded": [],
   "what": "a 1200 x 100 x 1 strip (diagonal over 1000 times its thickness) converted to sheet metal: refused with no outline on that face",
   "why_not": [
-    "body \"Plate\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Plate\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

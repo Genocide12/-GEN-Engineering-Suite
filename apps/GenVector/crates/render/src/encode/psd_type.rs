@@ -5,9 +5,9 @@
 //! The layer keeps its pixels for readers that show them.
 
 use craft_geom::{Affine, Point, Rect};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::text::TypeAntiAlias;
-use vectorcraft_doc::{CharStyle, Composer, Justify, Node, NodeKind, ParaStyle, TextKind, TextObject};
+use genvector_color::Paint;
+use genvector_doc::text::TypeAntiAlias;
+use genvector_doc::{CharStyle, Composer, Justify, Node, NodeKind, ParaStyle, TextKind, TextObject};
 
 /// Point type that a type layer draws as `n` draws: horizontal or vertical point type with text,
 /// whose characters use only the attributes a type layer carries ([`carried`]) in solid colours
@@ -28,7 +28,7 @@ pub(super) fn editable(n: &Node) -> Option<&TextObject> {
         && !t.stacks_warichu()
         && flat(&t.para)
         && t.paras.iter().all(flat)
-        && text.split('\n').enumerate().all(|(i, p)| !vectorcraft_text::paragraph_is_rtl(p, t.para_at(i).direction))
+        && text.split('\n').enumerate().all(|(i, p)| !genvector_text::paragraph_is_rtl(p, t.para_at(i).direction))
         && n.appearance.items.is_empty()
         && n.appearance.effects.is_empty()
         && n.extras().mask.is_none()
@@ -52,8 +52,8 @@ fn drawn(c: char) -> bool {
 }
 
 /// The face the text of style `s` is drawn with: its font version when that is installed.
-fn face(s: &CharStyle) -> Option<std::sync::Arc<vectorcraft_text::FontFace>> {
-    vectorcraft_text::FontDb::global().face_version(&s.font_family, &s.font_style, s.font_version.as_deref())
+fn face(s: &CharStyle) -> Option<std::sync::Arc<genvector_text::FontFace>> {
+    genvector_text::FontDb::global().face_version(&s.font_family, &s.font_style, s.font_version.as_deref())
 }
 
 /// Does paragraph `p` set only its alignment, the others being at their defaults (no indents,

@@ -4,15 +4,15 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{Channel, CompareOp, CompareSource, EffectKind, LayerId};
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Channel, CompareOp, CompareSource, EffectKind, LayerId};
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, REDRAW_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
 /// A fill over a fill, a compare mask on the top one, selected: (harness, compare effect)
-fn compare_harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn compare_harness() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"roughness": 0.2})).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"roughness": 0.6})).unwrap()["layer"].clone();
     let effect = LayerId(execute(&mut session, "effect.add.compare", &json!({"layer": layer})).unwrap()["effect"].as_u64().unwrap());
@@ -20,31 +20,31 @@ fn compare_harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     (harness, effect)
 }
 
 /// (left, op, right, channel, constant, tolerance, hardness) of compare mask `effect`
-fn compare(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> (CompareSource, CompareOp, CompareSource, Channel, f32, f32, f32) {
+fn compare(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> (CompareSource, CompareOp, CompareSource, Channel, f32, f32, f32) {
     match harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Compare { left, op, right, channel, value, tolerance, hardness } => (left, op, right, channel, value, tolerance, hardness),
         ref other => panic!("a compare mask, found {other:?}"),
     }
 }
 
-fn undo_steps(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn undo_steps(harness: &Harness<'_, GenTextureApp>) -> usize {
     harness.state().session.history_labels().len()
 }
 
-fn has_slider(harness: &Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn has_slider(harness: &Harness<'_, GenTextureApp>, label: &str) -> bool {
     harness.query_by_role_and_label(Role::Slider, label).is_some()
 }
 
 /// Opens the list of the source showing `name` and picks `option`
-fn pick_source(harness: &mut Harness<'_, TextureCraftApp>, name: &str, option: &str) {
+fn pick_source(harness: &mut Harness<'_, GenTextureApp>, name: &str, option: &str) {
     harness.get_by_role_and_label(Role::ComboBox, name).click();
     harness.run_steps(SETTLE_FRAMES);
     harness.get_by_role_and_label(Role::ListBoxOption, option).click();

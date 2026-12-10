@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::Channel;
-use texturecraft_core::project::DisplaySettings;
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_geom::{Bvh, Mesh, SubMesh};
+use gentexture_core::Channel;
+use gentexture_core::project::DisplaySettings;
+use gentexture_geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_geom::{Bvh, Mesh, SubMesh};
 
 use crate::subdivide::{self, Draw, Vertex};
 use crate::trace::TraceSet;
@@ -135,8 +135,8 @@ impl Heights {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_compose::Composite;
-    use texturecraft_geom::primitives;
+    use gentexture_compose::Composite;
+    use gentexture_geom::primitives;
 
     use super::*;
 
@@ -144,8 +144,8 @@ mod tests {
     fn set(height: f32, strength: f32) -> TraceSet {
         let mut composite = Composite::new(&[Channel::BaseColor, Channel::Height], 64);
         if let Some(img) = composite.channels.get_mut(&Channel::Height) {
-            for (x, y) in texturecraft_compose::all_tiles(64, 64) {
-                img.tile_mut(x, y, &[texturecraft_texel::to_u16_signed(height)]);
+            for (x, y) in gentexture_compose::all_tiles(64, 64) {
+                img.tile_mut(x, y, &[gentexture_texel::to_u16_signed(height)]);
             }
         }
         TraceSet {
@@ -154,7 +154,7 @@ mod tests {
             height_strength: strength,
             height_y_factor: 1.0,
             height_in_normal: true,
-            height_to_normal: texturecraft_core::HeightToNormalMethod::Smooth,
+            height_to_normal: gentexture_core::HeightToNormalMethod::Smooth,
         }
     }
 

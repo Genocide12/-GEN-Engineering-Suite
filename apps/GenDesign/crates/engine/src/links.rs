@@ -1,16 +1,16 @@
-//! ArtCraft community and project links (Help menu, About, start screen, CLI, MCP).
+//! GenArt community and project links (Help menu, About, start screen, CLI, MCP).
 
 use serde_json::{Value, json};
 
-/// The app's slug on getartcraft.com and GitHub.
-pub const APP: &str = "designcraft";
-/// The ArtCraft community Discord.
+/// The app's slug on getgenart.com and GitHub.
+pub const APP: &str = "gendesign";
+/// The GenArt community Discord.
 pub const DISCORD: &str = "https://discord.gg/artcraft";
-/// The ArtCraft website.
+/// The GenArt website.
 pub const WEBSITE: &str = "https://getartcraft.com";
-/// DesignCraft's page on the ArtCraft website.
+/// GenDesign's page on the GenArt website.
 pub const APP_PAGE: &str = "https://getartcraft.com/apps/designcraft";
-/// DesignCraft's source repository.
+/// GenDesign's source repository.
 pub const GITHUB: &str = "https://github.com/storytold/designcraft";
 /// Where to report bugs and request features.
 pub const ISSUES: &str = "https://github.com/storytold/designcraft/issues";

@@ -4,9 +4,9 @@
 use egui::os::OperatingSystem;
 use egui::{Event, Key, Modifiers, Pos2, RawInput, Rect, vec2};
 use serde_json::json;
-use soundcraft_engine::TransportRequest;
-use soundcraft_model::ClipContent;
-use soundcraft_ui_egui::{Services, SoundApp, shortcuts};
+use gensound_engine::TransportRequest;
+use gensound_model::ClipContent;
+use gensound_ui_egui::{Services, SoundApp, shortcuts};
 
 const MAC_CMD: Modifiers = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
 const PC_CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
@@ -26,7 +26,7 @@ fn press(ctx: &egui::Context, app: &mut SoundApp, key: Key, modifiers: Modifiers
 fn rig(os: OperatingSystem) -> (egui::Context, SoundApp) {
     let ctx = egui::Context::default();
     ctx.set_os(os);
-    (ctx, SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default()))
+    (ctx, SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default()))
 }
 
 fn start(app: &SoundApp) -> i64 {
@@ -198,11 +198,11 @@ fn window_keys_open_their_windows() {
 /// Modified arrow keys stay with the global shortcuts, while an unmodified arrow still moves the selected note.
 #[test]
 fn the_piano_roll_leaves_modified_arrows_to_the_shortcuts() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.ui.show_midi_editor = true;
     app.run("edit.select", json!({"tracks": ["Keys"]})).unwrap();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     let frame = |app: &mut SoundApp, events: Vec<Event>| {
         let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1000.0))), events, ..Default::default() };
         ctx.run_ui(raw, |ui| {
@@ -215,11 +215,11 @@ fn the_piano_roll_leaves_modified_arrows_to_the_shortcuts() {
     for _ in 0..6 {
         frame(&mut app, vec![]);
     }
-    let body = ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("soundcraft-midi-body"))).unwrap();
+    let body = ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("gensound-midi-body"))).unwrap();
     frame(&mut app, vec![Event::PointerMoved(body.center())]);
     app.midi.selected = vec![0];
     let pitch = |app: &SoundApp| {
-        let clip = soundcraft_ui_egui::midi_editor::target_clip(app).unwrap();
+        let clip = gensound_ui_egui::midi_editor::target_clip(app).unwrap();
         match &app.engine.session().find_clip(clip).unwrap().1.content {
             ClipContent::Midi { sequence } => sequence.notes[0].pitch,
             _ => panic!("not a MIDI clip"),
@@ -238,11 +238,11 @@ fn the_piano_roll_leaves_modified_arrows_to_the_shortcuts() {
 /// Shift+Up moves the selection to the same note an octave above, past intervening notes in the chord.
 #[test]
 fn the_piano_roll_selection_follows_notes_the_arrows_move_past_others() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.ui.show_midi_editor = true;
     app.run("edit.select", json!({"tracks": ["Keys"]})).unwrap();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     let frame = |app: &mut SoundApp, events: Vec<Event>| {
         let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1000.0))), events, ..Default::default() };
         ctx.run_ui(raw, |ui| {
@@ -255,10 +255,10 @@ fn the_piano_roll_selection_follows_notes_the_arrows_move_past_others() {
     for _ in 0..6 {
         frame(&mut app, vec![]);
     }
-    let body = ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("soundcraft-midi-body"))).unwrap();
+    let body = ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("gensound-midi-body"))).unwrap();
     frame(&mut app, vec![Event::PointerMoved(body.center())]);
     let notes = |app: &SoundApp| {
-        let clip = soundcraft_ui_egui::midi_editor::target_clip(app).unwrap();
+        let clip = gensound_ui_egui::midi_editor::target_clip(app).unwrap();
         match &app.engine.session().find_clip(clip).unwrap().1.content {
             ClipContent::Midi { sequence } => sequence.notes.clone(),
             _ => panic!("not a MIDI clip"),

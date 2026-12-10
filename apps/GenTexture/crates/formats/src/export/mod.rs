@@ -19,10 +19,10 @@ use craft_image_codecs::{ChannelLayout, EncodeOptions, Format as CodecFormat, Im
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use texturecraft_compose::{BakedMaps, Composite, SeamPaddingInput};
-use texturecraft_core::{AoMixing, BakedMap, BlockScales, Channel, ChannelKind, NormalFormat, Project, TextureSet};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_texel::{ColorSpace, linear_to_srgb};
+use gentexture_compose::{BakedMaps, Composite, SeamPaddingInput};
+use gentexture_core::{AoMixing, BakedMap, BlockScales, Channel, ChannelKind, NormalFormat, Project, TextureSet};
+use gentexture_geom::glam::Vec3;
+use gentexture_texel::{ColorSpace, linear_to_srgb};
 
 use crate::{FormatError, MAX_IMAGE_SIZE, Result};
 
@@ -1507,11 +1507,11 @@ fn diffuse_blocks(
     data: &mut Vec<f32>,
     (width, height): (usize, usize),
     channels: usize,
-    dilation: &texturecraft_texel::DilationMap,
+    dilation: &gentexture_texel::DilationMap,
     (origin_x, origin_y): (usize, usize),
     (step_x, step_y): (usize, usize),
 ) {
-    use texturecraft_texel::dilate::NONE;
+    use gentexture_texel::dilate::NONE;
 
     for block_y in (0..height).step_by(step_y) {
         for block_x in (0..width).step_by(step_x) {

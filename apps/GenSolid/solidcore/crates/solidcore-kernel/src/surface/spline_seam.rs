@@ -1,7 +1,7 @@
 //! (not upstream) A closed B-spline surface's seam moved to another of its u isolines: the
 //! same point set, its parameter starting at that isoline and running once round.
 //!
-//! Upstream: none (SolidCraft #19691). A seam is the surface's parameterisation, not a
+//! Upstream: none (GenSolid #19691). A seam is the surface's parameterisation, not a
 //! feature of the body (#2864); [`crate::surface::step_seam::seam_into_widest_gap`] turns the
 //! analytic closed kinds about their axes, and this does the same for a B-spline surface closed
 //! in u, for [`crate::topology::brep::seam_turn::turn_seam`].

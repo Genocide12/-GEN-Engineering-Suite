@@ -9,13 +9,13 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use figcraft_doc::{BoardTimer, Document};
+use genfig_doc::{BoardTimer, Document};
 
 use crate::cmd::CommandSpec;
 use crate::params::{boolean, fraction_of, get};
 use crate::{Result, Session, bad, spec};
 
-/// A loop the timer can play. Each is made by FigCraft itself from a few notes (no recordings).
+/// A loop the timer can play. Each is made by GenFig itself from a few notes (no recordings).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Track {

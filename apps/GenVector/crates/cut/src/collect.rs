@@ -3,7 +3,7 @@
 use craft_geom::BezPath;
 use kurbo::common::solve_quadratic;
 use kurbo::{CubicBez, ParamCurve, PathEl, Point, QuadBez};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_doc::{Node, NodeKind};
 
 use crate::Error;
 

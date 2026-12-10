@@ -5,14 +5,14 @@
 use craft_media::mxf::{
     CodedKind, ColorSpace, FrameInfo, MxfWriter, PackageIds, Pattern, PictureCoding, PictureDesc, Rational, SoundDesc, StartTimecode, Timestamp, WriterConfig,
 };
-use filmcraft_time::FrameRate;
+use genfilm_time::FrameRate;
 
 use crate::{ColorSignal, EncodedPacket, ExportError, ExportSettings, Format, H264Profile, Out, Result};
 
-/// The identification set FilmCraft's MXF files carry (company, product, version).
+/// The identification set GenFilm's MXF files carry (company, product, version).
 fn named(cfg: &mut WriterConfig) {
-    cfg.company = "FilmCraft".into();
-    cfg.product = "FilmCraft".into();
+    cfg.company = "GenFilm".into();
+    cfg.product = "GenFilm".into();
     cfg.version = env!("CARGO_PKG_VERSION").into();
 }
 

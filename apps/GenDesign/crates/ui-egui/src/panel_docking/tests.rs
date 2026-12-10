@@ -9,7 +9,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::NodeT as _, kittest::Queryable};
 
 fn app() -> DesignApp {
-    DesignApp::new(designcraft_engine::Session::new(), Default::default())
+    DesignApp::new(gendesign_engine::Session::new(), Default::default())
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn capture_custom_panel_docking_visual_fixtures() {
                 harness
                     .render()
                     .unwrap()
-                    .save(directory.join(format!("designcraft-shared-docking-{}-{language}-{width}-{scale}x.png", theme.id())))
+                    .save(directory.join(format!("gendesign-shared-docking-{}-{language}-{width}-{scale}x.png", theme.id())))
                     .unwrap();
                 if language == "ar" {
                     let at = tab_rect(&harness, "swatches").center();
@@ -265,7 +265,7 @@ fn capture_custom_panel_docking_visual_fixtures() {
                     for action in ["Float", "Move Panel To", "Close"] {
                         assert!(harness.query_all_by_label(crate::i18n::tr("ar", action)).count() >= 1, "the menu lists {action}");
                     }
-                    harness.render().unwrap().save(directory.join(format!("designcraft-dock-context-{}-ar.png", theme.id()))).unwrap();
+                    harness.render().unwrap().save(directory.join(format!("gendesign-dock-context-{}-ar.png", theme.id()))).unwrap();
                 }
             }
         }
@@ -415,18 +415,18 @@ fn populated_canvas_keeps_a_real_stroke_edit_after_floating_and_redocking() {
         h.run_steps(1);
     }
     h.run_steps(2);
-    assert_eq!(h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().stroke.join, designcraft_doc::Join::Bevel);
+    assert_eq!(h.state().session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().stroke.join, gendesign_doc::Join::Bevel);
     if let Some(directory) = &directory {
         std::fs::create_dir_all(directory).unwrap();
-        h.render().unwrap().save(directory.join("designcraft-populated-stroke-floating.png")).unwrap();
+        h.render().unwrap().save(directory.join("gendesign-populated-stroke-floating.png")).unwrap();
     }
     let from = tab_rect(&h, "stroke").center();
     let to = tab_rect(&h, "properties").center();
     drag(&mut h, from, to);
     assert!(h.state().ui.docking.as_ref().unwrap().floating.is_empty());
-    assert_eq!(h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().stroke.join, designcraft_doc::Join::Bevel);
+    assert_eq!(h.state().session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().stroke.join, gendesign_doc::Join::Bevel);
     if let Some(directory) = &directory {
-        h.render().unwrap().save(directory.join("designcraft-populated-stroke-redocked.png")).unwrap();
+        h.render().unwrap().save(directory.join("gendesign-populated-stroke-redocked.png")).unwrap();
     }
 }
 
@@ -801,7 +801,7 @@ fn a_tabs_context_menu_lists_indesigns_tab_commands_and_close_works() {
     let at = tab_rect(&h, "layers").center();
     click(&mut h, at, PointerButton::Secondary);
     // The group's menu is the framework's: Float, Move Panel To, Close and Close Tab Group (and Float Tab Group) in place
-    // of the old Float Panel, Group with, Close and Close Tab Group, with Minimize (DesignCraft's dock turns on
+    // of the old Float Panel, Group with, Close and Close Tab Group, with Minimize (GenDesign's dock turns on
     // `DockConfig::group_order_items`). Collapse to Icons is the column bar's menu (next test).
     for item in ["Close", "Close Tab Group", "Float", "Float Tab Group", "Move Panel To", "Minimize"] {
         assert!(shown(&h, item), "{item}");
@@ -1233,7 +1233,7 @@ fn arrow_after_dragging_a_dock_divider_nudges_the_selection_not_the_dock() {
         .expect("the main dock column's divider");
     drag(&mut h, divider.center(), divider.center() - vec2(40.0, 0.0));
     let resized = h.state().ui.docking.clone().expect("the drag customizes the layout");
-    let bounds = |h: &Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().bounds();
+    let bounds = |h: &Harness<'static, DesignApp>| h.state().session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().bounds();
     let before = bounds(&h);
     h.event(Event::Key { key: egui::Key::ArrowRight, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.run_steps(1);
@@ -1243,7 +1243,7 @@ fn arrow_after_dragging_a_dock_divider_nudges_the_selection_not_the_dock() {
     assert_eq!(h.state().ui.docking.as_ref(), Some(&resized), "the arrow doesn't resize the dock");
 }
 
-/// `window.panel.*` ids and DesignCraft's aliases go through the app's `DockCommand` layer over the framework's dock model.
+/// `window.panel.*` ids and GenDesign's aliases go through the app's `DockCommand` layer over the framework's dock model.
 #[test]
 fn shared_panel_commands_float_dock_and_reject_atomically() {
     let mut app = app();
@@ -1399,7 +1399,7 @@ fn a_canvas_click_leaves_an_open_flyout_open() {
     assert!(!saved.dock_auto_collapse, "the older key is not read");
 }
 
-/// Iconic columns paint DesignCraft's own panel icons: the dock reads each panel's artwork from its spec (the legacy
+/// Iconic columns paint GenDesign's own panel icons: the dock reads each panel's artwork from its spec (the legacy
 /// `DockContent::paint_icon`), and the artwork draws shapes in the colour it is given; a panel without an icon, the
 /// canvas, paints nothing.
 #[test]
@@ -1425,7 +1425,7 @@ fn panel_icons_are_painted_in_code() {
     assert_eq!(paint(CANVAS), (false, 0));
 }
 
-/// Every docking label in DesignCraft's wording is translated in the shared catalog's languages.
+/// Every docking label in GenDesign's wording is translated in the shared catalog's languages.
 #[test]
 fn docking_labels_are_translated() {
     for language in ["de", "fr", "es", "ja", "zh"] {
@@ -1435,7 +1435,7 @@ fn docking_labels_are_translated() {
     }
 }
 
-/// With DesignCraft's title bar under macOS's transparent one, a floating window saved in the
+/// With GenDesign's title bar under macOS's transparent one, a floating window saved in the
 /// title-bar strip is drawn below it, where its title bar can't move the app window.
 ///
 /// The dock area starts below the app bar in the whole window and the framework keeps a window inside its area, so this
@@ -1550,7 +1550,7 @@ fn dialogs_about_and_quick_apply_block_native_floating_windows() {
 #[allow(clippy::field_reassign_with_default, reason = "OsFile is non-exhaustive: it has no struct expression outside its crate")]
 fn a_document_dropped_on_a_floating_panel_window_opens() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("dropped.designcraft");
+    let path = dir.path().join("dropped.gendesign");
     let mut saved = app();
     saved.run("file.new", json!({})).unwrap();
     saved.run("file.save", json!({"path": path})).unwrap();
@@ -1559,7 +1559,7 @@ fn a_document_dropped_on_a_floating_panel_window_opens() {
     assert!(app.session.documents().is_empty());
     // The files the floating panel window's OS window reports dropped: the framework's `OsFile`, by path.
     let mut file = craft_ui::runtime::drag::OsFile::default();
-    file.name = "dropped.designcraft".to_owned();
+    file.name = "dropped.gendesign".to_owned();
     file.path = Some(path.clone());
     open_window_drops(&mut app, &[file]);
     assert_eq!(app.session.documents().len(), 1, "the dropped document opens");

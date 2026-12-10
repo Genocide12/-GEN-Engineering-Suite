@@ -4,9 +4,9 @@
 //! The reference application, Vibrance +100 at Temperature 0 / Tint 0: a click on "hazy"
 //! (160,170,185) gives Temperature +14 and Tint 0, and the point then composites to grey.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
-use photocraft_geom::Size;
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
+use genphoto_geom::Size;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -24,8 +24,8 @@ fn document(mode: ColorMode, depth: SampleType) -> (Document, LayerId) {
     let mut doc = Document::new("White balance", Size::new(8, 4), mode, depth);
     let mut base = Layer::raster("Base", PixelFormat::RGBA8);
     let surface = base.surface_mut().unwrap();
-    surface.fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &unit(HAZY));
-    surface.fill_rect(photocraft_geom::Rect::new(4, 0, 8, 4), &unit(MUTED));
+    surface.fill_rect(genphoto_geom::Rect::new(0, 0, 4, 4), &unit(HAZY));
+    surface.fill_rect(genphoto_geom::Rect::new(4, 0, 8, 4), &unit(MUTED));
     let vibrance = Layer::new(
         "Vibrance",
         LayerContent::Adjustment(Adjustment::Vibrance { vibrance: 100.0, saturation: 0.0, temperature: 0.0, tint: 0.0, use_legacy: true }),
@@ -72,7 +72,7 @@ fn entries(s: &Session) -> Vec<String> {
 
 /// How far from grey `c` (0..255) comes out of `adj`, in levels.
 fn chroma_after(adj: &Adjustment, c: [f32; 3]) -> f32 {
-    let o = photocraft_compose::adjust::adjust_color(adj, unit(c)).map(|v| v * 255.0);
+    let o = genphoto_compose::adjust::adjust_color(adj, unit(c)).map(|v| v * 255.0);
     o[0].max(o[1]).max(o[2]) - o[0].min(o[1]).min(o[2])
 }
 
@@ -174,7 +174,7 @@ fn layers_above_the_vibrance_layer_do_not_change_the_sample() {
     let (mut doc, id2) = document(ColorMode::Rgb, SampleType::U8);
     // An opaque grey layer over everything: the composite at the click is grey, the layer's input is not.
     let mut cover = Layer::raster("Cover", PixelFormat::RGBA8);
-    cover.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &[0.5, 0.5, 0.5, 1.0]);
+    cover.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &[0.5, 0.5, 0.5, 1.0]);
     doc.layers.push(cover);
     let mut t = session_of(doc);
     t.execute("layer.select", json!({"layer": id2.0})).unwrap();
@@ -189,12 +189,12 @@ fn a_group_around_the_vibrance_layer_does_not_mix_into_the_sample() {
     let plain = adjustment(&s, id);
     // Muted below; inside a half-opaque masked group, hazy and the Vibrance layer: the layer receives
     // hazy, while the composite at the click mixes in muted.
-    for blend in [photocraft_color::BlendMode::PassThrough, photocraft_color::BlendMode::Normal] {
+    for blend in [genphoto_color::BlendMode::PassThrough, genphoto_color::BlendMode::Normal] {
         let mut doc = Document::new("Grouped", Size::new(8, 4), ColorMode::Rgb, SampleType::U8);
         let mut outside = Layer::raster("Outside", PixelFormat::RGBA8);
-        outside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
+        outside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
         let mut inside = Layer::raster("Inside", PixelFormat::RGBA8);
-        inside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
+        inside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
         let vibrance = Layer::new(
             "Vibrance",
             LayerContent::Adjustment(Adjustment::Vibrance { vibrance: 100.0, saturation: 0.0, temperature: 0.0, tint: 0.0, use_legacy: true }),
@@ -233,17 +233,17 @@ fn a_pass_through_group_the_compositor_isolates_stays_isolated_in_the_sample() {
     // Vibrance layer receives hazy, not hazy multiplied into the muted layer outside the group.
     let mut doc = Document::new("Isolated", Size::new(8, 4), ColorMode::Rgb, SampleType::U8);
     let mut outside = Layer::raster("Outside", PixelFormat::RGBA8);
-    outside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
+    outside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
     let mut inside = Layer::raster("Inside", PixelFormat::RGBA8);
-    inside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
-    inside.blend = photocraft_color::BlendMode::Multiply;
+    inside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
+    inside.blend = genphoto_color::BlendMode::Multiply;
     let vibrance = Layer::new(
         "Vibrance",
         LayerContent::Adjustment(Adjustment::Vibrance { vibrance: 100.0, saturation: 0.0, temperature: 0.0, tint: 0.0, use_legacy: true }),
     );
     let id2 = vibrance.id;
     let mut group = Layer::group("Group", vec![inside, vibrance]);
-    group.blend = photocraft_color::BlendMode::PassThrough;
+    group.blend = genphoto_color::BlendMode::PassThrough;
     group.fill_opacity = 0.5;
     doc.layers = vec![outside, group].into();
     let mut t = session_of(doc);
@@ -261,17 +261,17 @@ fn half_transparent_pixels_in_an_isolated_group_are_sampled_without_the_layers_o
     // receives, while the composite mixes it with the opaque muted layer outside.
     let mut doc = Document::new("Half", Size::new(8, 4), ColorMode::Rgb, SampleType::U8);
     let mut outside = Layer::raster("Outside", PixelFormat::RGBA8);
-    outside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
+    outside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
     let mut inside = Layer::raster("Inside", PixelFormat::RGBA8);
     let [r, g, b, _] = unit(HAZY);
-    inside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &[r, g, b, 0.5]);
+    inside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &[r, g, b, 0.5]);
     let vibrance = Layer::new(
         "Vibrance",
         LayerContent::Adjustment(Adjustment::Vibrance { vibrance: 100.0, saturation: 0.0, temperature: 0.0, tint: 0.0, use_legacy: true }),
     );
     let id2 = vibrance.id;
     let mut group = Layer::group("Group", vec![inside, vibrance]);
-    group.blend = photocraft_color::BlendMode::Normal;
+    group.blend = genphoto_color::BlendMode::Normal;
     doc.layers = vec![outside, group].into();
     let mut t = session_of(doc);
     t.execute("layer.select", json!({"layer": id2.0})).unwrap();
@@ -287,16 +287,16 @@ fn an_isolated_group_clipped_to_a_base_below_is_still_sampled() {
     // A Normal group holding hazy and the Vibrance layer, clipped to an opaque muted base.
     let mut doc = Document::new("Clipped", Size::new(8, 4), ColorMode::Rgb, SampleType::U8);
     let mut base = Layer::raster("Base", PixelFormat::RGBA8);
-    base.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
+    base.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(MUTED));
     let mut inside = Layer::raster("Inside", PixelFormat::RGBA8);
-    inside.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
+    inside.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 4), &unit(HAZY));
     let vibrance = Layer::new(
         "Vibrance",
         LayerContent::Adjustment(Adjustment::Vibrance { vibrance: 100.0, saturation: 0.0, temperature: 0.0, tint: 0.0, use_legacy: true }),
     );
     let id2 = vibrance.id;
     let mut group = Layer::group("Group", vec![inside, vibrance]);
-    group.blend = photocraft_color::BlendMode::Normal;
+    group.blend = genphoto_color::BlendMode::Normal;
     group.clipped = true;
     doc.layers = vec![base, group].into();
     let mut t = session_of(doc);
@@ -322,9 +322,9 @@ fn a_16_bit_layer_with_use_legacy_off_is_balanced_for_the_legacy_method_it_rende
     assert!(!use_legacy, "the click keeps Use Legacy off");
     let legacy = balanced(true);
     assert!(matches!(legacy, Adjustment::Vibrance { temperature: t, tint: n, .. } if (t, n) == (temperature, tint)), "{current:?} vs {legacy:?}");
-    let rect = photocraft_geom::Rect::new(0, 0, 1, 1);
-    let mut buf = photocraft_compose::Buffer::filled(rect, unit(HAZY));
-    photocraft_compose::adjust::apply_in(&current, &mut buf, photocraft_compose::adjust::Transfer::Srgb, Some(SampleType::U16), ColorMode::Rgb);
+    let rect = genphoto_geom::Rect::new(0, 0, 1, 1);
+    let mut buf = genphoto_compose::Buffer::filled(rect, unit(HAZY));
+    genphoto_compose::adjust::apply_in(&current, &mut buf, genphoto_compose::adjust::Transfer::Srgb, Some(SampleType::U16), ColorMode::Rgb);
     let o = buf.px[0].map(|v| v * 255.0);
     assert!(o[0].max(o[1]).max(o[2]) - o[0].min(o[1]).min(o[2]) < 2.0, "the clicked colour renders grey at 16 bits: {current:?}");
 }

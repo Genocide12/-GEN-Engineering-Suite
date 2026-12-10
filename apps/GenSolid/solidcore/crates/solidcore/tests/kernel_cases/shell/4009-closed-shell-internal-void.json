@@ -72,7 +72,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4009"
+      "tangency-labs/gensolid#4009"
     ],
     "volume_mm3": 8437.5,
     "what": "shell with no face removed: a closed hollow body with a sealed internal void"
@@ -109,7 +109,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4009"
+    "tangency-labs/gensolid#4009"
   ],
   "traced_ops": [
     "extrude",

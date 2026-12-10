@@ -222,7 +222,7 @@
   "method": "Drafted, the side is R(z) = 25 - k z, k = tan(atan(0.3) + 3 deg) = 0.35803696, so its top radius is R(50) = 7.0981522 and the drafted frustum is pi 50/3 (25^2 + 25 R(50) + R(50)^2) = 44654.4707451. The notch, the disc R1.2 about (0, 10) from z 40 to 50, takes from each section the lens where it overlaps the circle of radius R(z) (two circular segments), which is empty once R(z) < 8.8, above z = 16.2 / k = 45.2467259: the integral over z 40..45.2467259 in 30-digit quadrature is 8.7978399. V = 44645.6729051.",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#18252"
+   "tangency-labs/gensolid#18252"
   ],
   "volume_mm3": 44645.67290512704,
   "what": "a cone frustum (R25 at z 0, R10 at z 50) with a R1.2 notch 10 deep through its top rim (its axis 10 from the cone's, stress corpus S0034), its side drafted 3 degrees about z = 0, leaning in: the drafted side passes inside the notch above z = 45.25, so the notch survives only as a bite in the side"
@@ -237,7 +237,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#18252"
+  "tangency-labs/gensolid#18252"
  ],
  "ungraded": [],
  "what": "a cone frustum (R25 at z 0, R10 at z 50) with a R1.2 notch 10 deep through its top rim (its axis 10 from the cone's, stress corpus S0034), its side drafted 3 degrees about z = 0, leaning in: the drafted side passes inside the notch above z = 45.25, so the notch survives only as a bite in the side",

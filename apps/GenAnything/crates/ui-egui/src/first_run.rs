@@ -5,8 +5,8 @@ use crate::i18n::tr;
 use crate::state::FirstRunStep;
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, icons, widgets};
-use craft_anything_ai::{BackendKind, Detected};
-use craft_anything_engine::Mode;
+use genanything_ai::{BackendKind, Detected};
+use genanything_engine::Mode;
 use egui::{Align2, RichText, Ui, Vec2};
 
 pub fn show(app: &mut CraftApp, ui: &mut Ui) {
@@ -265,10 +265,10 @@ fn limits(app: &mut CraftApp, ui: &mut Ui) {
                 "The longest one of the builder's commands may run. A command that asks for no limit stops after 20 minutes, or at this limit if it is lower; it may ask for up to this.",
                 |ui| {
                     let minutes = format!(" {}", tr("min"));
-                    changed |= crate::settings_ui::number(ui, &mut b.command_limit_minutes, craft_anything_engine::settings::COMMAND_LIMIT_MINUTES, "", &minutes);
+                    changed |= crate::settings_ui::number(ui, &mut b.command_limit_minutes, genanything_engine::settings::COMMAND_LIMIT_MINUTES, "", &minutes);
                 },
             );
-            if let Some(name) = builder.as_ref().filter(|c| !craft_anything_ai::cli_agents::grants::shell_limit(c).by_us()).map(|c| &c.name) {
+            if let Some(name) = builder.as_ref().filter(|c| !genanything_ai::cli_agents::grants::shell_limit(c).by_us()).map(|c| &c.name) {
                 limit_note(
                     ui,
                     crate::i18n::trf(
@@ -278,7 +278,7 @@ fn limits(app: &mut CraftApp, ui: &mut Ui) {
                 );
             }
             match builder.as_ref() {
-                Some(c) if craft_anything_ai::billing_of(c) == craft_anything_ai::Billing::ApiKey => {
+                Some(c) if genanything_ai::billing_of(c) == genanything_ai::Billing::ApiKey => {
                     crate::settings_ui::row(
                         ui,
                         "Spending limit for new projects",
@@ -286,7 +286,7 @@ fn limits(app: &mut CraftApp, ui: &mut Ui) {
                         |ui| {
                             let mut on = b.spending_limit_usd.is_some();
                             if widgets::toggle(ui, &mut on, "Stop at a limit").changed() {
-                                b.spending_limit_usd = on.then_some(craft_anything_engine::workspace::BUILD_BUDGET_USD);
+                                b.spending_limit_usd = on.then_some(genanything_engine::workspace::BUILD_BUDGET_USD);
                                 changed = true;
                             }
                             match &mut b.spending_limit_usd {
@@ -450,8 +450,8 @@ fn purpose(app: &mut CraftApp, ui: &mut Ui, width: f32) {
     });
 }
 
-fn purpose_icon(p: craft_anything_engine::project::Purpose) -> &'static str {
-    use craft_anything_engine::project::Purpose::*;
+fn purpose_icon(p: genanything_engine::project::Purpose) -> &'static str {
+    use genanything_engine::project::Purpose::*;
     match p {
         OwnOrAuthorized => "user",
         Education => "graduation-cap",
@@ -492,7 +492,7 @@ fn done(app: &mut CraftApp, ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_ai::BackendConfig;
+    use genanything_ai::BackendConfig;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
@@ -610,7 +610,7 @@ mod tests {
         let effective_scale = 1.5 * 1.5;
         let size = egui::vec2(760.0, 520.0) / effective_scale;
         let mut h = guide(FirstRunStep::Brain, size, effective_scale);
-        let service = craft_anything_ai::providers::services().iter().enumerate().find(|(i, s)| *i != 0 && !s.needs_address).unwrap().0;
+        let service = genanything_ai::providers::services().iter().enumerate().find(|(i, s)| *i != 0 && !s.needs_address).unwrap().0;
         let app = h.state_mut();
         app.state.detect_tab = Some(crate::detect_tabs::DetectTab::Providers);
         app.server_form.service = service;

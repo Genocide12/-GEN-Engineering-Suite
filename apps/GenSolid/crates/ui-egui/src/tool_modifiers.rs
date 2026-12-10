@@ -149,7 +149,7 @@ impl ModifierCombo {
             return tr!("ui.modifiers_either", first = ctrl_name_for(platform), second = alt_name_for(platform));
         }
         if self == Self::NONE {
-            return solidcraft_ui_text::tr_label("None").to_string();
+            return gensolid_ui_text::tr_label("None").to_string();
         }
         self.label_for(platform)
     }
@@ -439,7 +439,7 @@ const SELECTION_BINDINGS: &[Binding] = &[
 const SKETCH_SNAP_BINDINGS: &[Binding] = &[
     Binding {
         action: ModAction::SuppressSnap,
-        // Classic SolidCraft: Ctrl/Cmd or Alt/Option each suppress snap.
+        // Classic GenSolid: Ctrl/Cmd or Alt/Option each suppress snap.
         defaults: &[ModifierCombo::CTRL, ModifierCombo::ALT],
         matching: Match::AtLeast,
         trigger: Trigger::Live,

@@ -2,11 +2,11 @@
 
 use egui::{CornerRadius, CursorIcon, Painter, Rect, Role, Sense, Stroke, StrokeKind, TextureHandle, WidgetInfo};
 use serde_json::json;
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     CookResolution, Generator, GeneratorKind, KindControls, LayerId, LightParameters, ResolutionMode, SectionParameters, WearParameters,
 };
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::{band_size, texture_set_size};
 use crate::generator_input_card::input_card;
 use crate::generator_input_slot::GeneratorInputSlot;
@@ -33,7 +33,7 @@ const FALLBACK_TEXTURE_SET_SIZE: u32 = 2048;
 const PICTURE_POLL: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// The settings of generator effect `id` on `layer`
-pub(crate) fn generator_properties(app: &mut TextureCraftApp, ui: &mut egui::Ui, layer: LayerId, id: u64, generator: &Generator) {
+pub(crate) fn generator_properties(app: &mut GenTextureApp, ui: &mut egui::Ui, layer: LayerId, id: u64, generator: &Generator) {
     PropertySheet::show(ui, ("generator_sheet", id), |sheet| {
         sheet.section(tr("Generator"), false);
         slot_card(app, sheet, id, generator);
@@ -75,7 +75,7 @@ pub(crate) fn generator_properties(app: &mut TextureCraftApp, ui: &mut egui::Ui,
 }
 
 /// The card naming the generator: its orb and name; a click opens the generator picker
-fn slot_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator) {
+fn slot_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator) {
     let ctx = sheet.ui.ctx().clone();
     let thumbnail = app.thumbs.generator(&ctx, generator.kind);
     let tokens = Tokens::get(&ctx);
@@ -99,7 +99,7 @@ fn orb(painter: &Painter, rect: Rect, texture: Option<&TextureHandle>, tokens: &
 }
 
 /// The Parameters band's rows: the kind's own controls, else the global block and the earlier model's ramp
-fn parameters(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, (layer, id): (LayerId, u64), generator: &Generator) {
+fn parameters(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, (layer, id): (LayerId, u64), generator: &Generator) {
     let ctx = sheet.ui.ctx().clone();
     let tokens = Tokens::get(&ctx);
     let kind = generator.kind;
@@ -132,7 +132,7 @@ fn parameters(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, (layer, 
 }
 
 /// The preview opens enlarged in its own window on a click: a grey outline shows it can while the pointer is on it, and that it is open
-fn enlarge_on_click(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, rect: Rect) {
+fn enlarge_on_click(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, rect: Rect) {
     let response = sheet.ui.interact(rect, sheet.ui.make_persistent_id(("generator_preview_enlarge", id)), Sense::click()).on_hover_cursor(CursorIcon::ZoomIn);
     let open = app.ui.windows.generator_preview == Some(id);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, open, tr("Enlarge preview")));
@@ -150,7 +150,7 @@ fn enlarge_on_click(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id
 
 /// The kind's rows, `picture` drawing the preview; `solo_id` keeps the Curvature size under the pointer for the next frame's preview
 fn rows(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     (layer, id): (LayerId, u64),
     generator: &Generator,

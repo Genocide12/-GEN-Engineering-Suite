@@ -8,28 +8,28 @@ KERNEL `solidcore` or a kernel the router builds in (`loopback`). This is the br
 of the kernel layer's comparison table (docs/design/kernel-layer.md section 8, "One comparison
 table"; section 12 step 13).
 
-The bench's own SolidCraft runner (BENCH/kernels/solidcraft) builds each case through the
-`solidcraft-kernel` crate (and, for some cases, through solidcore-ops beneath it) and writes the
+The bench's own GenSolid runner (BENCH/kernels/gensolid) builds each case through the
+`gensolid-kernel` crate (and, for some cases, through solidcore-ops beneath it) and writes the
 solid as STEP with solidcore's writer; the bench measures the file against its closed-form
-answers. The runner pins a SolidCraft release; this script copies the bench to
-target/brep-bench/KERNEL/, points the runner's SolidCraft dependencies at this checkout (with
+answers. The runner pins a GenSolid release; this script copies the bench to
+target/brep-bench/KERNEL/, points the runner's GenSolid dependencies at this checkout (with
 `backend-loopback` on for the loopback), builds it without LTO, and runs the bench's harness on
-it with SOLIDCRAFT_KERNEL=KERNEL, so every case built through the kernel crate goes through the
+it with GENSOLID_KERNEL=KERNEL, so every case built through the kernel crate goes through the
 router and the kernel it asks first, conversions included. Results:
-target/brep-bench/KERNEL/results/solidcraft.json, as the bench writes them.
+target/brep-bench/KERNEL/results/gensolid.json, as the bench writes them.
 
 A case the runner builds on solidcore-ops goes around the router: it is solidcore's whatever
 KERNEL is. Compare two runs case by case (`--compare A.json B.json`) to see what the kernel
 changed.
 
 --loopback-operations (loopback only) also registers the loopback's operations as the kernel the
-router asks first (SOLIDCRAFT_LOOPBACK_OPERATIONS=1), so the cases take a registered kernel's
+router asks first (GENSOLID_LOOPBACK_OPERATIONS=1), so the cases take a registered kernel's
 whole path, as the naming corpus's `cargo xtask naming-corpus --loopback-operations` does.
 
 --check only checks that the runner builds against this checkout.
 
 --skip CASE (`fill/coons-patch-of-four-lines`, repeatable) leaves that case's implementation out
-of the runner: for a case written to an older SolidCraft API that no longer builds here (the
+of the runner: for a case written to an older GenSolid API that no longer builds here (the
 runner pins a release). The bench then reports it as not run.
 """
 
@@ -42,10 +42,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# The runner's SolidCraft dependencies, by this workspace's path for each.
+# The runner's GenSolid dependencies, by this workspace's path for each.
 PATHS = {
-    "solidcraft-kernel": "crates/kernel",
-    "solidcraft-geom": "crates/geom",
+    "gensolid-kernel": "crates/kernel",
+    "gensolid-geom": "crates/geom",
     "solidcore": "solidcore/crates/solidcore",
     "solidcore-record": "solidcore/crates/solidcore-record",
     "solidcore-ops": "solidcore/crates/solidcore-ops",
@@ -68,10 +68,10 @@ def usage(why):
 
 
 def rewrite_manifest(path, kernel):
-    """The runner's Cargo.toml with its SolidCraft dependencies on this checkout."""
+    """The runner's Cargo.toml with its GenSolid dependencies on this checkout."""
     text = open(path, encoding="utf-8").read()
     for name, rel in PATHS.items():
-        features = FEATURES[kernel] if name == "solidcraft-kernel" else []
+        features = FEATURES[kernel] if name == "gensolid-kernel" else []
         dep = f'{name} = {{ path = "{os.path.join(ROOT, rel)}"'
         dep += f", features = {json.dumps(features)} }}" if features else " }"
         text, n = re.subn(rf"^{re.escape(name)}\s*=\s*\{{[^}}\n]*\}}", dep, text, flags=re.M)
@@ -85,7 +85,7 @@ def rewrite_manifest(path, kernel):
 
 
 def prepare(bench, kernel, skip=()):
-    """A copy of the bench whose SolidCraft runner builds against this checkout."""
+    """A copy of the bench whose GenSolid runner builds against this checkout."""
     out = os.path.join(ROOT, "target", "brep-bench", kernel)
     if os.path.isdir(out):
         # Keep the runner's build (its target dir) between runs; refresh everything else.
@@ -100,7 +100,7 @@ def prepare(bench, kernel, skip=()):
         src, dst = os.path.join(bench, entry), os.path.join(out, entry)
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns("target")) if os.path.isdir(src) else shutil.copy2(src, dst)
     os.makedirs(os.path.join(out, "results"), exist_ok=True)
-    runner = os.path.join(out, "kernels", "solidcraft")
+    runner = os.path.join(out, "kernels", "gensolid")
     rewrite_manifest(os.path.join(runner, "Cargo.toml"), kernel)
     for case in skip:
         category, _, name = case.partition("/")
@@ -112,13 +112,13 @@ def prepare(bench, kernel, skip=()):
     lock = os.path.join(runner, "Cargo.lock")
     if os.path.exists(lock):
         os.remove(lock)
-    binary = os.path.join(out, "runner-target", PROFILE, "brep-bench-solidcraft")
+    binary = os.path.join(out, "runner-target", PROFILE, "brep-bench-gensolid")
     # The harness runs the binary we build, and builds nothing itself.
     kernels_json = os.path.join(out, "kernels.json")
     registry = json.load(open(kernels_json, encoding="utf-8"))
-    entry = next((k for k in registry["kernels"] if k["name"] == "solidcraft"), None)
+    entry = next((k for k in registry["kernels"] if k["name"] == "gensolid"), None)
     if entry is None:
-        sys.exit("brep-bench: the bench lists no solidcraft kernel")
+        sys.exit("brep-bench: the bench lists no gensolid kernel")
     entry["command"] = [binary]
     entry["version"] = [binary, "--version"]
     entry["binary"] = [binary]
@@ -136,13 +136,13 @@ def build(runner, out):
 
 
 def run(out, kernel, case, timeout, operations):
-    env = dict(os.environ, SOLIDCRAFT_KERNEL=kernel)
+    env = dict(os.environ, GENSOLID_KERNEL=kernel)
     if operations:
-        env["SOLIDCRAFT_LOOPBACK_OPERATIONS"] = "1"
-    cmd = [sys.executable, "-I", os.path.join("harness", "run.py"), "--kernel", "solidcraft", "--timeout", str(timeout)]
+        env["GENSOLID_LOOPBACK_OPERATIONS"] = "1"
+    cmd = [sys.executable, "-I", os.path.join("harness", "run.py"), "--kernel", "gensolid", "--timeout", str(timeout)]
     if case:
         cmd += ["--case", case]
-    print(f"brep-bench: SOLIDCRAFT_KERNEL={kernel}", " ".join(cmd), flush=True)
+    print(f"brep-bench: GENSOLID_KERNEL={kernel}", " ".join(cmd), flush=True)
     return subprocess.run(cmd, cwd=out, env=env).returncode
 
 
@@ -179,8 +179,8 @@ def main(argv):
     bench, kernel, opts = os.path.abspath(argv[0]), argv[1], argv[2:]
     if kernel not in FEATURES:
         usage(f"no kernel {kernel!r} built into the router (have {', '.join(FEATURES)})")
-    if not os.path.isfile(os.path.join(bench, "kernels", "solidcraft", "Cargo.toml")):
-        usage(f"{bench} is not a brep-bench checkout with a SolidCraft runner")
+    if not os.path.isfile(os.path.join(bench, "kernels", "gensolid", "Cargo.toml")):
+        usage(f"{bench} is not a brep-bench checkout with a GenSolid runner")
     case, timeout, check, skip, operations = "", 60.0, False, [], False
     it = iter(opts)
     for o in it:
@@ -204,7 +204,7 @@ def main(argv):
         print("brep-bench: the runner builds against this checkout")
         return 0
     status = run(out, kernel, case, timeout, operations)
-    print(f"brep-bench: results in {os.path.join(out, 'results', 'solidcraft.json')}")
+    print(f"brep-bench: results in {os.path.join(out, 'results', 'gensolid.json')}")
     return status
 
 

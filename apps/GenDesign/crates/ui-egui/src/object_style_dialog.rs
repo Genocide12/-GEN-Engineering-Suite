@@ -28,7 +28,7 @@ const ATTRIBUTES: [(&str, &str); 6] = [
 /// The fields of the Paragraph Styles and Text Frame General Options pages: the style's paragraph
 /// style (`""`: none), Apply Next Style, and text frame options `tf` as the Text Frame Options
 /// dialog shows them (`tfBase` keeps the options as they are, `tfShown` the fields as first shown).
-fn text_fields(app: &DesignApp, fields: &mut Value, paragraph: Option<&str>, next: bool, tf: &designcraft_doc::TextFrameOptions) {
+fn text_fields(app: &DesignApp, fields: &mut Value, paragraph: Option<&str>, next: bool, tf: &gendesign_doc::TextFrameOptions) {
     fields["paragraphStyle"] = json!(paragraph.unwrap_or(""));
     fields["applyNext"] = json!(next);
     fields["tfBase"] = serde_json::to_value(tf).unwrap_or_default();
@@ -41,8 +41,8 @@ fn text_fields(app: &DesignApp, fields: &mut Value, paragraph: Option<&str>, nex
 }
 
 /// The active document's ruler unit, which a bare number in a measurement field is in.
-fn doc_units(app: &DesignApp) -> designcraft_geom::Unit {
-    app.session.active().map_or(designcraft_geom::Unit::Picas, |s| s.doc.settings.horizontal_units)
+fn doc_units(app: &DesignApp) -> gendesign_geom::Unit {
+    app.session.active().map_or(gendesign_geom::Unit::Picas, |s| s.doc.settings.horizontal_units)
 }
 
 /// The dialog with `fields`, reading bare numbers in the document's ruler unit.
@@ -83,7 +83,7 @@ pub fn open_new(app: &mut DesignApp) {
         "doc": doc,
         "targets": targets,
         "name": name,
-        "basedOn": designcraft_doc::NO_OBJECT_STYLE,
+        "basedOn": gendesign_doc::NO_OBJECT_STYLE,
         "fill": it.as_ref().map(|i| i.fill.clone()).unwrap_or_default(),
         "stroke": it.as_ref().map(|i| i.stroke.clone()).unwrap_or_default(),
         // A style holds named corners (top left, top right, …), the item its path's.
@@ -104,7 +104,7 @@ pub fn open_edit(app: &mut DesignApp, name: &str) -> Result<(), String> {
     let Some(os) = app.session.active().and_then(|st| st.doc.styles.object_style(name).cloned()) else {
         return Err(format!("no object style `{name}`"));
     };
-    if name == designcraft_doc::NO_OBJECT_STYLE {
+    if name == gendesign_doc::NO_OBJECT_STYLE {
         return Err(format!("`{name}` has no options"));
     }
     let mut fields = json!({
@@ -112,7 +112,7 @@ pub fn open_edit(app: &mut DesignApp, name: &str) -> Result<(), String> {
         "doc": document_key(app),
         "orig": name,
         "name": name,
-        "basedOn": os.based_on.as_deref().unwrap_or(designcraft_doc::NO_OBJECT_STYLE),
+        "basedOn": os.based_on.as_deref().unwrap_or(gendesign_doc::NO_OBJECT_STYLE),
         "fill": os.fill.clone().unwrap_or_default(),
         "stroke": os.stroke.clone().unwrap_or_default(),
         "corners": os.corners.unwrap_or_default(),
@@ -161,11 +161,11 @@ fn attrs(d: &Dialog) -> serde_json::Map<String, Value> {
 
 /// The Text Frame General Options page as the style's text frame options (the options it doesn't
 /// show as they were), or `None` when the style doesn't set them.
-fn frame_options(d: &Dialog) -> Result<Option<designcraft_doc::TextFrameOptions>, String> {
+fn frame_options(d: &Dialog) -> Result<Option<gendesign_doc::TextFrameOptions>, String> {
     if !included(d, "textFrame") {
         return Ok(None);
     }
-    let mut o: designcraft_doc::TextFrameOptions = d.fields.get("tfBase").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
+    let mut o: gendesign_doc::TextFrameOptions = d.fields.get("tfBase").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
     let bad = |what: &str| format!("Text Frame General Options: {what}");
     // A field still as first shown keeps the option's value, which the field shows rounded.
     let shown = d.fields.get("tfShown").cloned().unwrap_or(Value::Null);
@@ -181,7 +181,7 @@ fn frame_options(d: &Dialog) -> Result<Option<designcraft_doc::TextFrameOptions>
         .ok_or_else(|| bad("the number of columns is a whole number from 1 to 40"))? as u32;
     o.gutter = measure("gutter", o.gutter).ok_or_else(|| bad("the gutter is not a measure"))?;
     o.columns_kind = serde_json::from_value(json!(d.s("columnsKind"))).unwrap_or(o.columns_kind);
-    if o.columns_kind == designcraft_doc::ColumnsKind::FixedWidth {
+    if o.columns_kind == gendesign_doc::ColumnsKind::FixedWidth {
         o.column_width = measure("columnWidth", o.column_width).ok_or_else(|| bad("the column width is not a measure"))?;
     }
     o.balance_columns = d.b("balanceColumns");
@@ -189,7 +189,7 @@ fn frame_options(d: &Dialog) -> Result<Option<designcraft_doc::TextFrameOptions>
         *side = measure(key, *side).ok_or_else(|| bad("an inset is not a measure"))?;
     }
     o.vertical_justification = serde_json::from_value(json!(d.s("verticalJustification"))).unwrap_or(o.vertical_justification);
-    if o.vertical_justification == designcraft_doc::VerticalJustification::Justify {
+    if o.vertical_justification == gendesign_doc::VerticalJustification::Justify {
         o.vj_paragraph_spacing_limit =
             measure("paragraphSpacingLimit", o.vj_paragraph_spacing_limit).ok_or_else(|| bad("the paragraph spacing limit is not a measure"))?;
     }
@@ -198,10 +198,10 @@ fn frame_options(d: &Dialog) -> Result<Option<designcraft_doc::TextFrameOptions>
 }
 
 /// The General options of `o` as the `textFrame` parameter of `style.object.create` and `edit`.
-fn general_json(o: &designcraft_doc::TextFrameOptions) -> Value {
+fn general_json(o: &gendesign_doc::TextFrameOptions) -> Value {
     let mut v = serde_json::to_value(o).unwrap_or_default();
     if let Value::Object(m) = &mut v {
-        m.retain(|k, _| designcraft_doc::TextFrameOptions::GENERAL_KEYS.contains(&k.as_str()));
+        m.retain(|k, _| gendesign_doc::TextFrameOptions::GENERAL_KEYS.contains(&k.as_str()));
     }
     v
 }
@@ -234,7 +234,7 @@ pub fn confirm(app: &mut DesignApp, d: &Dialog) -> Result<Value, String> {
                 .into_iter()
                 .flatten()
                 .filter_map(Value::as_u64)
-                .filter(|id| st.doc.item(designcraft_doc::ItemId(*id)).is_some())
+                .filter(|id| st.doc.item(gendesign_doc::ItemId(*id)).is_some())
                 .collect()
         });
         if d.b("apply")
@@ -297,7 +297,7 @@ fn settings(app: &DesignApp, d: &Dialog) -> Vec<String> {
     }
     if included(d, "corners") {
         let c = &get(d, &["corners"])["corners"][0];
-        let shape: designcraft_geom::corners::CornerShape = serde_json::from_value(c["shape"].clone()).unwrap_or_default();
+        let shape: gendesign_geom::corners::CornerShape = serde_json::from_value(c["shape"].clone()).unwrap_or_default();
         out.push(format!("{}: {} {} pt", tr("Corner Options"), tr(shape.label()), c["size"].as_f64().unwrap_or(0.0)));
     }
     let paragraph = d.s("paragraphStyle");
@@ -583,10 +583,10 @@ mod framework {
                             }
                         });
                         Field::new(tr("Shape:")).id_salt("os_corner_shape_field").show(ui, |ui, _| {
-                            let cur: designcraft_geom::corners::CornerShape =
+                            let cur: gendesign_geom::corners::CornerShape =
                                 serde_json::from_value(get(d, &["corners", "corners"])[0]["shape"].clone()).unwrap_or_default();
-                            let entries: Vec<Entry<designcraft_geom::corners::CornerShape>> =
-                                designcraft_geom::corners::CornerShape::ALL.iter().map(|s| Entry::new(*s, tr(s.label()))).collect();
+                            let entries: Vec<Entry<gendesign_geom::corners::CornerShape>> =
+                                gendesign_geom::corners::CornerShape::ALL.iter().map(|s| Entry::new(*s, tr(s.label()))).collect();
                             if let Some(s) = choose(ui, "os_corner_shape", &tr("Shape:"), cur, &entries) {
                                 every_corner(d, "shape", json!(s));
                             }
@@ -720,7 +720,7 @@ mod tests {
     }
 
     fn app_with_frame() -> (DesignApp, u64) {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("frame.create", json!({"rect": [72, 72, 172, 172], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
         app.run("selection.set", json!({"ids": [id]})).unwrap();
@@ -731,7 +731,7 @@ mod tests {
     /// sets both on the style and its frame, and the frame keeps its auto-size setting.
     #[test]
     fn the_general_options_page_sets_the_paragraph_spacing_limit() {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 336], "content": "text", "caret": false})).unwrap();
         let id = r["id"].as_u64().unwrap();
@@ -746,10 +746,10 @@ mod tests {
         crate::dialogs::confirm(&mut app).unwrap();
         let doc = app.session.active().unwrap().doc.clone();
         let tf = doc.styles.object_style("Justified").and_then(|s| s.text_frame.clone()).unwrap();
-        assert_eq!((tf.vertical_justification, tf.vj_paragraph_spacing_limit), (designcraft_doc::VerticalJustification::Justify, 6.0));
+        assert_eq!((tf.vertical_justification, tf.vj_paragraph_spacing_limit), (gendesign_doc::VerticalJustification::Justify, 6.0));
         app.run("style.object.apply", json!({"name": "Justified", "ids": [id]})).unwrap();
-        let o = app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().options.clone();
-        assert_eq!((o.vj_paragraph_spacing_limit, o.auto_size), (6.0, designcraft_doc::AutoSize::HeightOnly));
+        let o = app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().text_frame().unwrap().options.clone();
+        assert_eq!((o.vj_paragraph_spacing_limit, o.auto_size), (6.0, gendesign_doc::AutoSize::HeightOnly));
     }
 
     /// `objectStyle.dialog` with a style the document lacks, or `[None]`, is an error and opens
@@ -757,7 +757,7 @@ mod tests {
     #[test]
     fn the_dialog_command_refuses_a_style_with_no_options() {
         let (mut app, _) = app_with_frame();
-        for name in ["Nope", designcraft_doc::NO_OBJECT_STYLE] {
+        for name in ["Nope", gendesign_doc::NO_OBJECT_STYLE] {
             assert!(app.run("objectStyle.dialog", json!({"name": name})).is_err(), "{name}");
             assert!(app.ui.dialog.is_none(), "{name}");
         }
@@ -766,7 +766,7 @@ mod tests {
     }
 
     fn app_with_text_frame(units: &str) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("document.preferences", json!({"horizontalUnits": units, "verticalUnits": units})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 336], "content": "text", "caret": false})).unwrap();
@@ -796,7 +796,7 @@ mod tests {
     /// the dialog open with the reason and changes no style.
     #[test]
     fn the_dialog_acts_only_on_the_document_it_opened_for() {
-        let name = designcraft_doc::BASIC_GRAPHICS_FRAME;
+        let name = gendesign_doc::BASIC_GRAPHICS_FRAME;
         let weights = |app: &DesignApp| -> Vec<f64> {
             app.session
                 .documents()
@@ -810,7 +810,7 @@ mod tests {
                 set(d, &["stroke", "weight"], json!(9.0));
             }
         };
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "A"})).unwrap();
         app.run("file.new", json!({"title": "B"})).unwrap();
         app.session.set_active(0);
@@ -847,7 +847,7 @@ mod tests {
         // Options opened on B, B reverted: the reverted document keeps its style.
         {
             let dir = tempfile::tempdir().unwrap();
-            app.run("file.saveAs", json!({"path": dir.path().join("revert.designcraft")})).unwrap();
+            app.run("file.saveAs", json!({"path": dir.path().join("revert.gendesign")})).unwrap();
             app.run("frame.create", json!({"rect": [72, 72, 144, 144], "content": "graphic"})).unwrap();
             edit(&mut app);
             app.run("file.revert", json!({})).unwrap();
@@ -869,7 +869,7 @@ mod tests {
         }
         app.run("selection.set", json!({"ids": [b]})).unwrap();
         crate::dialogs::confirm(&mut app).unwrap();
-        let style = |id: u64| app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().object_style.clone();
+        let style = |id: u64| app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().object_style.clone();
         assert_eq!(style(a), "Picked");
         assert_ne!(style(b), "Picked");
     }
@@ -883,15 +883,15 @@ mod tests {
         use egui::{Event, Key, Modifiers, PointerButton};
         use std::sync::Arc;
 
-        type History = Vec<(String, Arc<designcraft_doc::Document>, designcraft_doc::Selection)>;
+        type History = Vec<(String, Arc<gendesign_doc::Document>, gendesign_doc::Selection)>;
         #[derive(Clone, Debug, PartialEq)]
         struct DocumentState {
             uid: u64,
             epoch: u64,
             revision: u64,
-            doc: Arc<designcraft_doc::Document>,
-            saved: Arc<designcraft_doc::Document>,
-            selected: designcraft_doc::Selection,
+            doc: Arc<gendesign_doc::Document>,
+            saved: Arc<gendesign_doc::Document>,
+            selected: gendesign_doc::Selection,
             undo: History,
             redo: History,
         }
@@ -902,7 +902,7 @@ mod tests {
             journal: Vec<(String, Value)>,
         }
         fn effects(app: &DesignApp) -> Effects {
-            let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+            let history = |entries: &[gendesign_engine::HistoryEntry]| -> History {
                 entries.iter().map(|e| (e.label.clone(), e.doc.clone(), e.selection.clone())).collect()
             };
             Effects {
@@ -1120,11 +1120,11 @@ mod tests {
                 assert_eq!(&effects(&self.app), before, "no deferred command or document/history change on ordinary idle");
             }
         }
-        fn object_style(app: &DesignApp, name: &str) -> designcraft_doc::ObjectStyle {
+        fn object_style(app: &DesignApp, name: &str) -> gendesign_doc::ObjectStyle {
             app.session.active().unwrap().doc.styles.object_style(name).unwrap().clone()
         }
         fn item_style(app: &DesignApp, id: u64) -> String {
-            app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().object_style.clone()
+            app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().object_style.clone()
         }
 
         #[test]
@@ -1185,9 +1185,9 @@ mod tests {
             w: &mut Workflow,
             (a, b): (u64, u64),
             (undo, journal): (usize, usize),
-            old_saved: &std::sync::Arc<designcraft_doc::Document>,
+            old_saved: &std::sync::Arc<gendesign_doc::Document>,
             applying: &Effects,
-        ) -> std::sync::Arc<designcraft_doc::Document> {
+        ) -> std::sync::Arc<gendesign_doc::Document> {
             w.footer("OK");
             assert!(w.app.ui.dialog.is_none());
             let os = object_style(&w.app, "Workflow");
@@ -1212,12 +1212,12 @@ mod tests {
         fn two_undos_and_redos_restore(
             w: &mut Workflow,
             a: u64,
-            base: &std::sync::Arc<designcraft_doc::Document>,
-            made: &std::sync::Arc<designcraft_doc::Document>,
+            base: &std::sync::Arc<gendesign_doc::Document>,
+            made: &std::sync::Arc<gendesign_doc::Document>,
         ) {
             w.app.run("edit.undo", json!({})).unwrap();
             assert!(w.app.session.active().unwrap().doc.styles.object_style("Workflow").is_some());
-            assert_eq!(item_style(&w.app, a), base.item(designcraft_doc::ItemId(a)).unwrap().object_style);
+            assert_eq!(item_style(&w.app, a), base.item(gendesign_doc::ItemId(a)).unwrap().object_style);
             assert_eq!(w.app.session.active().unwrap().history.redo.len(), 1);
             w.app.run("edit.undo", json!({})).unwrap();
             assert_eq!(w.app.session.active().unwrap().doc.as_ref(), base.as_ref());
@@ -1233,8 +1233,8 @@ mod tests {
         fn rename_undo_and_redo(
             w: &mut Workflow,
             a: u64,
-            made: &std::sync::Arc<designcraft_doc::Document>,
-            old_saved: &std::sync::Arc<designcraft_doc::Document>,
+            made: &std::sync::Arc<gendesign_doc::Document>,
+            old_saved: &std::sync::Arc<gendesign_doc::Document>,
         ) {
             w.open(Some("Workflow"));
             let edit_before = effects(&w.app);
@@ -1328,7 +1328,7 @@ mod tests {
             w.footer("Cancel");
             w.app.session.set_active(0);
             let dir = tempfile::tempdir().unwrap();
-            w.app.run("file.saveAs", json!({"path": dir.path().join("object-style-identity.designcraft")})).unwrap();
+            w.app.run("file.saveAs", json!({"path": dir.path().join("object-style-identity.gendesign")})).unwrap();
             // Real Revert requires a saved dirty document; dialog drafts do not dirty it.
             w.app.run("frame.create", json!({"rect": [500, 72, 600, 172], "content": "graphic"})).unwrap();
             assert!(w.app.session.active().unwrap().is_dirty());
@@ -1359,10 +1359,10 @@ mod tests {
             assert!(w.app.ui.dialog.is_none());
             assert_eq!(item_style(&w.app, a), "Surviving targets");
             assert_ne!(item_style(&w.app, c), "Surviving targets");
-            assert!(w.app.session.active().unwrap().doc.item(designcraft_doc::ItemId(b)).is_none());
+            assert!(w.app.session.active().unwrap().doc.item(gendesign_doc::ItemId(b)).is_none());
             assert_eq!(w.app.session.journal.last().unwrap().1["ids"], json!([a]));
             assert_eq!(w.app.session.active().unwrap().history.undo.len(), undo + 2);
-            assert_eq!(w.app.session.active().unwrap().selection.items, vec![designcraft_doc::ItemId(c)]);
+            assert_eq!(w.app.session.active().unwrap().selection.items, vec![gendesign_doc::ItemId(c)]);
             for _ in 0..2 {
                 w.app.run("edit.undo", json!({})).unwrap();
             }
@@ -1380,7 +1380,7 @@ mod tests {
             w.open(None);
             w.name("Locked target characterization");
             w.app.run("object.lock", json!({"ids": [a]})).unwrap();
-            assert!(w.app.session.active().unwrap().doc.item(designcraft_doc::ItemId(a)).unwrap().locked);
+            assert!(w.app.session.active().unwrap().doc.item(gendesign_doc::ItemId(a)).unwrap().locked);
             let undo = w.app.session.active().unwrap().history.undo.len();
             let journal = w.app.session.journal.len();
             w.idle();
@@ -1390,7 +1390,7 @@ mod tests {
             // targets and Session::edit has no lock rejection. The historical dialog comment is
             // not evidence of a refusal. This scenario still needs actual native execution.
             assert_eq!(item_style(&w.app, a), "Locked target characterization");
-            assert!(w.app.session.active().unwrap().doc.item(designcraft_doc::ItemId(a)).unwrap().locked);
+            assert!(w.app.session.active().unwrap().doc.item(gendesign_doc::ItemId(a)).unwrap().locked);
             assert_eq!(w.app.session.active().unwrap().history.undo.len(), undo + 2);
             assert_eq!(
                 w.app.session.journal[journal..].iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),

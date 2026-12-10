@@ -364,7 +364,7 @@
     "outcome": "refused",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#17346"
+      "tangency-labs/gensolid#17346"
     ],
     "what": "near-miss of #17346: open pocket with 5-degree drafted walls whose inside corners are rounded r=2, then floor chain attempted at R=5, which must be refused rather than misclassified as a TightCorner"
   },
@@ -373,7 +373,7 @@
   "operation_expressible": true,
   "result": [],
   "sources": [
-    "tangency-labs/solidcraft#17346"
+    "tangency-labs/gensolid#17346"
   ],
   "ungraded": [],
   "what": "near-miss of #17346: open pocket with 5-degree drafted walls whose inside corners are rounded r=2, then floor chain attempted at R=5, which must be refused rather than misclassified as a TightCorner",

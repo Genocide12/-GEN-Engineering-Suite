@@ -1,14 +1,14 @@
 # Control protocol, MCP and CLI
 
-Everything TextureCraft does is an engine command with a stable id (`layer.add.fill`,
+Everything GenTexture does is an engine command with a stable id (`layer.add.fill`,
 `bake.run`, `edit.undo`, …). Agents and scripts reach the same commands four ways:
 
 | Surface | Start it with | Use it for |
 |---|---|---|
-| Control channel | `texturecraft --control <port>` | Drive the running desktop app: commands, inspect, menus, screenshots |
-| MCP server | `texturecraft-cli mcp` | AI agents (Claude Code, Claude Desktop, any MCP client): plain `mcp` in the open window while agents may use TextureCraft, or `--headless` with both roots ([setup](#setting-up-an-mcp-client)) |
-| JSON-lines server | `texturecraft-cli serve [--port <port>]` | Scripts that keep one headless session open |
-| CLI subcommands | `texturecraft-cli info/run/batch/bake/export/render/new` | One-shot jobs in shells and pipelines |
+| Control channel | `gentexture --control <port>` | Drive the running desktop app: commands, inspect, menus, screenshots |
+| MCP server | `gentexture-cli mcp` | AI agents (Claude Code, Claude Desktop, any MCP client): plain `mcp` in the open window while agents may use GenTexture, or `--headless` with both roots ([setup](#setting-up-an-mcp-client)) |
+| JSON-lines server | `gentexture-cli serve [--port <port>]` | Scripts that keep one headless session open |
+| CLI subcommands | `gentexture-cli info/run/batch/bake/export/render/new` | One-shot jobs in shells and pipelines |
 
 Programmatic calls never open dialogs: a command runs with its defaults. Only `ui.menu.invoke`
 behaves like a menu click. `session.inspect` shows every layer, mask, effect, fill source and
@@ -283,8 +283,8 @@ data. Float format selections currently store 16-bit precision.
 ## Control channel (desktop app)
 
 ```sh
-texturecraft --control 7878
-# stderr: texturecraft: control token written to <temp>/texturecraft-control-7878.token
+gentexture --control 7878
+# stderr: gentexture: control token written to <temp>/gentexture-control-7878.token
 ```
 
 Loopback TCP (`127.0.0.1` only), one JSON object per line each way. Requests are
@@ -297,18 +297,18 @@ Loopback TCP (`127.0.0.1` only), one JSON object per line each way. Requests are
 {"id": 0, "method": "auth", "params": {"token": "<token>"}}
 ```
 
-The token is `TEXTURECRAFT_CONTROL_TOKEN` when that is set (16 to 1024 printable ASCII
+The token is `GENTEXTURE_CONTROL_TOKEN` when that is set (16 to 1024 printable ASCII
 characters; surrounding whitespace is ignored), otherwise a fresh random 256-bit token the app
-writes to `<temp>/texturecraft-control-<port>.token` (`<temp>` is `%TEMP%` on Windows, `$TMPDIR`
+writes to `<temp>/gentexture-control-<port>.token` (`<temp>` is `%TEMP%` on Windows, `$TMPDIR`
 or `/tmp` elsewhere). On Unix the file is created new and readable by its owner only; when an
 existing file there cannot be replaced (another user's, in a shared `/tmp`), the control server
-stays off: set `TEXTURECRAFT_CONTROL_TOKEN` instead. Clients (`texturecraft-cli mcp --bridge`)
+stays off: set `GENTEXTURE_CONTROL_TOKEN` instead. Clients (`gentexture-cli mcp --bridge`)
 only read a token file that is a regular file owned by them with no group or other permissions.
 
 A connection must authenticate within 10 seconds. Any other first request, or a wrong token, is
 refused and the connection closed. At most 16 connections are served at once.
 
-Scripted runs (agents, recordings, tests) can set `TEXTURECRAFT_NO_PREFS` (any value) so the app
+Scripted runs (agents, recordings, tests) can set `GENTEXTURE_NO_PREFS` (any value) so the app
 neither reads nor overwrites the user's saved layout and settings: it starts from the defaults and
 keeps its state in a throwaway file.
 
@@ -323,7 +323,7 @@ keeps its state in a throwaway file.
 | `ui.menu.invoke` | `{id}` | behaves like a menu click (may open a window; `ui.resetUi` opens its question; `file.exportMesh` opens the Mesh Export Options prompt, whose Export asks for the file; `ui.view.export` opens the right bar's Export panel). `{"id": "ui.layout.apply", "name": "<layout>"}` switches to a legacy named panel layout (still accessible through assigned shortcuts) (panels only; mode, zoom and wireframes stay) and errors when no layout has that name. `ui.layout.save` still saves the active mode; `ui.layout.save.painting`, `ui.layout.save.rendering` and `ui.layout.save.baking` ask where to save only that mode's panels and view arrangement as a JSON file (without preferences or recent projects); loading preserves the other modes, `ui.layout.load` asks for one to load ("Load UI Layout"); `ui.toolbar.docks` and `ui.toolbar.tools` show or hide the right bar and the painting tools; the disabled Snooze Autosave button and the Resources Updater button (enabled while a project is open) stay visible when Tools is off; `ui.view.renderer` toggles the Renderer Settings panel (Rendering Mode only). `{"id": "ui.layout.swap"}` swaps the 3D and 2D views of the split layout (F4) |
 | `ui.menu.invoke` id `project.sample` | `{id}` | File > Open Sample Project opens a picker for a `.tcraft` file. On desktop, it copies any missing bundled samples (currently `Material Ball.tcraft`) into `Samples` under the data folder and opens the picker there. If preparation fails, it shows an error and opens the picker without a start folder. In the browser, the picker uses local files. The direct `project.sample` engine command generates a sample for automation. |
 | `ui.menu.invoke` id `ui.saveAsTemplate` | `{id}` | File > More Save Options > Save As Template opens a save dialog in the user templates folder. The choice supplies the file path and template name to `project.template.save`. `ui.saveReduced` (Save and Reduce File Size) is listed as not implemented and not enabled |
-| `ui.menu.invoke` ids `ui.help.releaseNotes`, `ui.help.showLog`, `ui.help.exportLog` | `{id}` | Help > Release Notes opens the releases page in the browser; Help > Show Log opens the current desktop run's rolling `log.txt` in the system text-file handler; Help > Export Log exports the session log with each entry’s recorded UTC time, severity and source (a save dialog on desktop with a `Log_TextureCraft_<version>_<date>_<os>_<gpuMode>.txt` name, a download on the web) |
+| `ui.menu.invoke` ids `ui.help.releaseNotes`, `ui.help.showLog`, `ui.help.exportLog` | `{id}` | Help > Release Notes opens the releases page in the browser; Help > Show Log opens the current desktop run's rolling `log.txt` in the system text-file handler; Help > Export Log exports the session log with each entry’s recorded UTC time, severity and source (a save dialog on desktop with a `Log_GenTexture_<version>_<date>_<os>_<gpuMode>.txt` name, a download on the web) |
 | `ui.menu.invoke` id `ui.wireframe` | `{id}` | Show mesh wireframe: shows or hides the mesh wireframe in the 3D and 2D views (the Display Settings check box). It has no menu entry and no default key; bind it in Settings > Shortcuts. The key bindings `camera.next` and `camera.previous` (Select next camera `>`, Select previous camera `<`) and `ui.mode.bake` (F8) run the same commands as before |
 | `ui.reset` | | resets the panels, view settings and interface language without asking for confirmation. Other preferences and shortcuts stay |
 | `ui.bake.start` | `{ts?: index \| [indices]}` (default: the sets ticked in Bake mode) | Opens Bake mode and bakes in the background like the Bake button: the 3D view shows the maps landing on the model as they finish (see *Live bake preview*). → the `bake.preview` state. Errors when a bake is already running |
@@ -435,8 +435,8 @@ A minimal client (Python, for illustration):
 ```python
 import json, os, socket, tempfile
 port = 7878
-token = os.environ.get("TEXTURECRAFT_CONTROL_TOKEN") or open(
-    os.path.join(tempfile.gettempdir(), f"texturecraft-control-{port}.token")).read().strip()
+token = os.environ.get("GENTEXTURE_CONTROL_TOKEN") or open(
+    os.path.join(tempfile.gettempdir(), f"gentexture-control-{port}.token")).read().strip()
 s = socket.create_connection(("127.0.0.1", port)); f = s.makefile("rw")
 def call(method, params=None, _id=[0]):
     _id[0] += 1
@@ -478,40 +478,40 @@ are stored preferences for future use. Cooked material maps and packages for Mat
 the `work` folder of `local_cache_directory`; an empty or relative path selects the app's per-user
 cache directory, or the profile cache for Nightly.
 For example, the `libraries` field can contain `[{"name": "Studio", "path": "/assets/studio"}]`.
-Use an absolute path on the host running TextureCraft. To change one preference, read `state.prefs`
+Use an absolute path on the host running GenTexture. To change one preference, read `state.prefs`
 with `ui.inspect`, update that field and send the full `prefs` object to `ui.set`.
 A `prefs` object without `language` sets the system language (`""`), the default.
 
 ## MCP server
 
-`texturecraft-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages).
+`gentexture-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages).
 
-- **Open window** (plain `mcp`): while agents may use TextureCraft (Edit › Settings › AI Agents ›
-  *Let AI agents use this window*; with the suite's `AI-MCP` flag, ArtCraft Launcher › Settings ›
-  AI agents › *Let AI agents use Craft apps* naming TextureCraft instead), each tool call goes to the
+- **Open window** (plain `mcp`): while agents may use GenTexture (Edit › Settings › AI Agents ›
+  *Let AI agents use this window*; with the suite's `AI-MCP` flag, GenArt Launcher › Settings ›
+  AI agents › *Let AI agents use Craft apps* naming GenTexture instead), each tool call goes to the
   open window, which `mcp` finds by itself before every call: no port or token in the MCP client's
   configuration. See [Agents in the open window](#agents-in-the-open-window). While agents are off,
-  the session works without a window (headless, below). While agents may use TextureCraft but it is
+  the session works without a window (headless, below). While agents may use GenTexture but it is
   closed, `--when-closed launch|headless|error` decides (with the `AI-MCP` flag also Edit › Settings ›
-  AI Agents › *When TextureCraft is closed*, which `--when-closed` overrides): open TextureCraft and wait for
+  AI Agents › *When GenTexture is closed*, which `--when-closed` overrides): open GenTexture and wait for
   it, work without a window in the agent folders (a `--read-root` or `--write-root` given to `mcp`
   replaces the agent folder for its direction), or answer with an error asking to open it. A
-  session that went without a window (TextureCraft closed, or agents off) stays so until the MCP
+  session that went without a window (GenTexture closed, or agents off) stays so until the MCP
   client restarts it, so the project doesn't move under the agent: restart the client after opening
-  TextureCraft or turning agents on.
+  GenTexture or turning agents on.
 - **Headless** (`--headless`, or agents off): an in-process session that starts on the material ball (1024).
   Files are reachable only below the roots given at launch, as forward-slash paths relative to
   them: `--read-root <dir>` for `project_open` / `mesh_import` / `mesh_reimport` / `bake_mesh_add`,
   `--write-root <dir>` for `project_save` / `material_save` / `textures_export` / `mesh_export`
   (`--automation-read-root` / `--automation-write-root`, as in the other crafting apps, are the
-  same flags). `--headless`, and plain `mcp` started while TextureCraft's own consent is off (or
+  same flags). `--headless`, and plain `mcp` started while GenTexture's own consent is off (or
   Allow Agent Control is off) without the `AI-MCP` flag, refuse to start unless both roots are set.
   With the flag plain `mcp` starts without them; while the launcher's switch keeps agents out it
   then has file access only below roots given to it, none without them. `..`, absolute
   paths, drive letters, device names and symlink or junction escapes are refused.
 - **Bridge** (still works for now, but deprecated and going away in the next release; it says so on stderr): `--bridge <port>`
-  forwards to a running `texturecraft --control <port>` (token from `--token`,
-  `TEXTURECRAFT_CONTROL_TOKEN` or the app's token file). The path tools are unavailable there;
+  forwards to a running `gentexture --control <port>` (token from `--token`,
+  `GENTEXTURE_CONTROL_TOKEN` or the app's token file). The path tools are unavailable there;
   `project_save` without a path invokes File › Save. It takes neither `--headless` nor
   `--when-closed`.
 
@@ -521,7 +521,7 @@ the files a project names) and any command given a `path` or `dir`, at the top l
 a `files` entry (`resource.import`, `material.save`, `material.load`, `textureSet.meshMap.import`, …), in both modes: use the workspace tools below. `resource.text`
 takes a font family, not a path: it reads only the system's font folders.
 
-`file.close` leaves no project open: `session.inspect` then reports `projectOpen: false`, `command.list` marks every command but the project-independent ones as not enabled: the ones that open or create a project (`file.open`, `file.new`, `project.new`, `project.sample`), `project.inspect`, `viewport.frame`, `project.templates`, the `export.preset*` commands (`export.presets`, `export.preset.get`, `export.preset.save`, `export.preset.remove`) and the library and preset listings (`brush.preset.list`, `alpha.list`, `filter.list`, `material.list`, `mask.smart.list`, `text.fonts`), each still subject to its own enabled check. The rest are refused with "no project is open" until a project is opened or created. A `texturecraft --control` run starts with the sample project (an empty material ball with `--empty`); the app without `--control` starts with no project.
+`file.close` leaves no project open: `session.inspect` then reports `projectOpen: false`, `command.list` marks every command but the project-independent ones as not enabled: the ones that open or create a project (`file.open`, `file.new`, `project.new`, `project.sample`), `project.inspect`, `viewport.frame`, `project.templates`, the `export.preset*` commands (`export.presets`, `export.preset.get`, `export.preset.save`, `export.preset.remove`) and the library and preset listings (`brush.preset.list`, `alpha.list`, `filter.list`, `material.list`, `mask.smart.list`, `text.fonts`), each still subject to its own enabled check. The rest are refused with "no project is open" until a project is opened or created. A `gentexture --control` run starts with the sample project (an empty material ball with `--empty`); the app without `--control` starts with no project.
 
 The desktop control channel accepts `rebuildUvs: true` on `file.new` to generate a new UV layout.
 The default keeps a complete authored layout and unwraps meshes that need UVs, including on reopen.
@@ -566,28 +566,28 @@ mask.add.black` → `command_run effect.add.generator {"generator": "edgeWear"}`
 
 ### Agents in the open window
 
-Without the suite's `AI-MCP` flag, TextureCraft's own consent decides whether agents may use the
+Without the suite's `AI-MCP` flag, GenTexture's own consent decides whether agents may use the
 open window: Edit › Settings › AI Agents › *Let AI agents use this window* (`connectAgents` in the
 settings folder's `agents.json`, off by default) lets them in, and *Allow Agent Control* off refuses
 them either way. A file without `connectAgents`, also one an earlier version saved with a Control
 Port, reads as off; only a saved `true` lets agents in. The page then shows where the link
 stands. Only the person changes this: the Settings window's OK saves it, agent requests can't reach
-the settings folder's files, refuse `ui.set` of preferences and have no clicks or keys to press OK. With the flag, the ArtCraft Launcher's *Settings › AI agents*
+the settings folder's files, refuse `ui.set` of preferences and have no clicks or keys to press OK. With the flag, the GenArt Launcher's *Settings › AI agents*
 switch decides instead (the page then also sets the agent folders and what happens while
-TextureCraft is closed). While agents are allowed, the window serves its control channel on loopback (`127.0.0.1`, Edit › Settings
+GenTexture is closed). While agents are allowed, the window serves its control channel on loopback (`127.0.0.1`, Edit › Settings
 › AI Agents › *Control Port*, 0 picks a free port) and publishes where in its settings folder
 (`agent-connection.json`, beside `ui.json`: the port, its process id and the token file
-`agent-control.token`, owner-only). Plain `texturecraft-cli mcp` reads that file before every tool call,
+`agent-control.token`, owner-only). Plain `gentexture-cli mcp` reads that file before every tool call,
 checks that the process is still running, and signs in with the challenge handshake: the window
 first proves it holds the token, and the token itself never crosses the wire. When agents are turned
 off, the server stops and the file goes, without a restart; a file a crashed run left behind is
-removed at the next start. A Nightly profile and a run with `TEXTURECRAFT_NO_PREFS` take no agents;
+removed at the next start. A Nightly profile and a run with `GENTEXTURE_NO_PREFS` take no agents;
 with `--control` the launch options manage the control channel for the whole run. The consent and
-*Allow Agent Control* govern this agent link only: `texturecraft --control <port>` starts its own
+*Allow Agent Control* govern this agent link only: `gentexture --control <port>` starts its own
 control server whatever they say, which the deprecated `mcp --bridge <port>` can use.
 
 Agents open and save files only in the agent folders of Edit › Settings › AI Agents (*Folder agents
-can open from*, *Folder agents can save to*, set there with the `AI-MCP` flag), or `Documents/ArtCraft/Agents/TextureCraft` for an
+can open from*, *Folder agents can save to*, set there with the `AI-MCP` flag), or `Documents/GenArt/Agents/GenTexture` for an
 empty one; `agent_folders` names them. In the window:
 
 - The path tools (`project_open`, `project_save`, `mesh_import`, `mesh_reimport`, `mesh_export`,
@@ -603,15 +603,15 @@ empty one; `agent_folders` names them. In the window:
   `file.close`, `project.new`, `project.sample`): it saves first, or asks the person.
 - Screenshots are downscaled to 2048 px a side, so a reply stays within the agent server's 8 MiB.
 
-TextureCraft writes no MCP client configuration: register `texturecraft-cli mcp` as below. The
-ArtCraft Launcher, where it is used, adds one `ArtCraft` entry for every Craft app instead.
+GenTexture writes no MCP client configuration: register `gentexture-cli mcp` as below. The
+GenArt Launcher, where it is used, adds one `GenArt` entry for every Craft app instead.
 
 ### Setting up an MCP client
 
-An MCP client starts `texturecraft-cli mcp` itself and speaks MCP with it on stdin/stdout; you
+An MCP client starts `gentexture-cli mcp` itself and speaks MCP with it on stdin/stdout; you
 register the command. Install the CLI from the root of a checkout with
-`cargo install --path apps/texturecraft-cli --locked` (it lands in Cargo's `bin` folder), or build
-it with `cargo build --release -p texturecraft-cli` and use `target/release/texturecraft-cli`
+`cargo install --path apps/gentexture-cli --locked` (it lands in Cargo's `bin` folder), or build
+it with `cargo build --release -p gentexture-cli` and use `target/release/gentexture-cli`
 (`.exe` on Windows) from there. Register it by its absolute path, so the client finds it whatever
 folder it starts in.
 
@@ -619,21 +619,21 @@ folder it starts in.
 `mcp` refuses to start without both roots and reaches no file outside them.
 
 ```sh
-claude mcp add texturecraft -- /abs/path/to/texturecraft-cli mcp --headless --read-root /work/project --write-root /work/project
+claude mcp add gentexture -- /abs/path/to/gentexture-cli mcp --headless --read-root /work/project --write-root /work/project
 ```
 
-**In the open window**: turn agents on in TextureCraft (Edit › Settings › AI Agents › *Let AI
-agents use this window*; with the suite's `AI-MCP` flag the ArtCraft Launcher's switch instead, see
-[Agents in the open window](#agents-in-the-open-window)), then register plain `texturecraft-cli mcp`,
+**In the open window**: turn agents on in GenTexture (Edit › Settings › AI Agents › *Let AI
+agents use this window*; with the suite's `AI-MCP` flag the GenArt Launcher's switch instead, see
+[Agents in the open window](#agents-in-the-open-window)), then register plain `gentexture-cli mcp`,
 no `--headless` and no roots. Tool calls go to the open window, found through
 `agent-connection.json`; the agent folders hold its files. A session that went without a window
-(TextureCraft closed, or agents off) stays so until the MCP client restarts it, so restart the client
-after opening TextureCraft or turning agents on. While agents are off when it starts, plain `mcp`
+(GenTexture closed, or agents off) stays so until the MCP client restarts it, so restart the client
+after opening GenTexture or turning agents on. While agents are off when it starts, plain `mcp`
 works without a window and needs both roots; with the `AI-MCP` flag it starts without them (see
 [MCP server](#mcp-server)).
 
 ```sh
-claude mcp add texturecraft -- /abs/path/to/texturecraft-cli mcp
+claude mcp add gentexture -- /abs/path/to/gentexture-cli mcp
 ```
 
 The same as a JSON entry (a project `.mcp.json`, or the client's own configuration file), here on
@@ -642,8 +642,8 @@ Windows, headless:
 ```json
 {
   "mcpServers": {
-    "texturecraft": {
-      "command": "C:\\Users\\me\\.cargo\\bin\\texturecraft-cli.exe",
+    "gentexture": {
+      "command": "C:\\Users\\me\\.cargo\\bin\\gentexture-cli.exe",
       "args": ["mcp", "--headless", "--read-root", "C:\\Users\\me\\Texturing", "--write-root", "C:\\Users\\me\\Texturing"]
     }
   }
@@ -654,10 +654,10 @@ For the open window, `args` is `["mcp"]`.
 
 ## Headless JSON-lines server
 
-`texturecraft-cli serve` keeps one headless session open and answers the control channel's
+`gentexture-cli serve` keeps one headless session open and answers the control channel's
 envelope on stdin/stdout (no authentication: the caller started the process). With
 `--port <port>` it listens on `127.0.0.1:<port>` instead, with the same `auth` handshake and
-token rules as the app (a generated token goes to `<temp>/texturecraft-control-<port>.token`).
+token rules as the app (a generated token goes to `<temp>/gentexture-control-<port>.token`).
 File access follows `--read-root` / `--write-root` as for MCP.
 
 | Method | Params |
@@ -692,7 +692,7 @@ Brush preset operations are engine commands. Send each through `command.run` wit
 
 ```sh
 printf '%s\n' '{"id":1,"method":"command.run","params":{"id":"project.new","params":{"mesh":"torus"}}}' \
-              '{"id":2,"method":"render","params":{"width":512,"height":512}}' | texturecraft-cli serve
+              '{"id":2,"method":"render","params":{"width":512,"height":512}}' | gentexture-cli serve
 ```
 
 ## Resources Updater
@@ -930,7 +930,7 @@ with `material.apply` instead. The command rejects linked MaterialCraft fills. T
 
 ## MaterialCraft materials
 
-A v3 `.mcmat` holds a published SBS graph and its source assets. TextureCraft uses the shared `craft-mcmat` reader and cooks the archive through `materialcraft-cli`. The resulting fill stores its channel textures and the original archive in the project. Linked cooks use the Settings percentage of available RAM. A cook that exceeds the estimated budget reports the required and configured byte counts without replacing the current fill. Its exposed values, presets and mesh-map inputs appear in `project.inspect`. Republish older MCMAT files from their original authoring project. Procedural imports and re-cooks require the desktop CLI. Saved projects retain their baked maps for use in the browser.
+A v3 `.mcmat` holds a published SBS graph and its source assets. GenTexture uses the shared `craft-mcmat` reader and cooks the archive through `materialcraft-cli`. The resulting fill stores its channel textures and the original archive in the project. Linked cooks use the Settings percentage of available RAM. A cook that exceeds the estimated budget reports the required and configured byte counts without replacing the current fill. Its exposed values, presets and mesh-map inputs appear in `project.inspect`. Republish older MCMAT files from their original authoring project. Procedural imports and re-cooks require the desktop CLI. Saved projects retain their baked maps for use in the browser.
 
 Saving and linked cooks share one reservation for the configured RAM allowance. Autosave waits
 until a cook releases the reservation. An explicit save or cook that conflicts with the other
@@ -946,8 +946,8 @@ operation returns a busy error and can be retried.
 | `material.link.cook` | `{layer?}`: re-cook at its picked resolution (default: the texture set's) with its baked mesh maps (after a bake or a resize) |
 | `material.link.saveSource` | `{layer?, path}`: the original linked source with its `.mcmat`, `.mcraft` or `.sbs` extension |
 
-For a 1024-pixel texture set, TextureCraft requests `materialcraft-cli export source.mcmat maps --profile maps --size 1024x1024` with repeated `--set` and `--input` arguments. It discovers the published image inputs through `info` when the texture set supplies mesh maps. The desktop worker decodes the returned maps before installing the fill at its original drop target. The executable is resolved from
-`$MATERIALCRAFT_CLI`, else `materialcraft-cli` next to the TextureCraft executable, else in a `MaterialCraft` folder beside TextureCraft's own folder (the launcher's layout), else on `PATH`
+For a 1024-pixel texture set, GenTexture requests `materialcraft-cli export source.mcmat maps --profile maps --size 1024x1024` with repeated `--set` and `--input` arguments. It discovers the published image inputs through `info` when the texture set supplies mesh maps. The desktop worker decodes the returned maps before installing the fill at its original drop target. The executable is resolved from
+`$MATERIALCRAFT_CLI`, else `materialcraft-cli` next to the GenTexture executable, else in a `MaterialCraft` folder beside GenTexture's own folder (the launcher's layout), else on `PATH`
 (the app is `$MATERIALCRAFT` / `materialcraft`). Baked maps feed graph input nodes whose identifier
 matches the map's shared id (`ambientOcclusion`, `curvature`, `thickness`, `position`,
 `worldNormal`, `normal`, `height`, `id`, `bentNormal`, `opacity`, `colorMap`, `worldDirection`;
@@ -959,18 +959,18 @@ set.
 ## CLI
 
 ```sh
-texturecraft-cli --version                                   # texturecraft-cli 0.1.0 (abc1234 2026-10-14)
-texturecraft-cli info model.glb                              # triangles, materials, UV report
-texturecraft-cli info project.tcraft                         # texture sets, layers, baked maps
-texturecraft-cli commands --filter mask --json
-texturecraft-cli new builtin:material_ball ball.tcraft --resolution 1024 --sample   # mesh maps baked at ≤ 1024 px
-texturecraft-cli new model.glb model.tcraft --resolution 2048
-texturecraft-cli run ball.tcraft layer.add.fill '{"color":"#c08040","metallic":1}' -o ball.tcraft --in-place
-texturecraft-cli batch script.json
-texturecraft-cli bake model.tcraft --resolution 2048 --maps ambientOcclusion,curvature,thickness --in-place
-texturecraft-cli export model.tcraft out/ --preset "Unreal Engine (Packed)" --format png --size 2048
-texturecraft-cli render ball.tcraft ball.png --size 1280x800 --view 3d --yaw 30 --pitch 15
-texturecraft-cli render scene.tcraft hero.png --size 1200x900 --camera Hero --samples 2048   # a saved camera (camera.add), path traced
+gentexture-cli --version                                   # gentexture-cli 0.1.0 (abc1234 2026-10-14)
+gentexture-cli info model.glb                              # triangles, materials, UV report
+gentexture-cli info project.tcraft                         # texture sets, layers, baked maps
+gentexture-cli commands --filter mask --json
+gentexture-cli new builtin:material_ball ball.tcraft --resolution 1024 --sample   # mesh maps baked at ≤ 1024 px
+gentexture-cli new model.glb model.tcraft --resolution 2048
+gentexture-cli run ball.tcraft layer.add.fill '{"color":"#c08040","metallic":1}' -o ball.tcraft --in-place
+gentexture-cli batch script.json
+gentexture-cli bake model.tcraft --resolution 2048 --maps ambientOcclusion,curvature,thickness --in-place
+gentexture-cli export model.tcraft out/ --preset "Unreal Engine (Packed)" --format png --size 2048
+gentexture-cli render ball.tcraft ball.png --size 1280x800 --view 3d --yaw 30 --pitch 15
+gentexture-cli render scene.tcraft hero.png --size 1200x900 --camera Hero --samples 2048   # a saved camera (camera.add), path traced
 ```
 
 `<input>` is a `.tcraft` project, a mesh file or `builtin:<id>`. A batch script is a list of
@@ -989,7 +989,7 @@ steps or an object with an optional input and output (paths relative to the curr
 ```
 
 Every subcommand, `mcp` and `serve` work with the desktop app's saved settings (`ui.json` in the
-app's settings folder, or `TEXTURECRAFT_DATA_DIR`): the project open limit, worker threads, the
+app's settings folder, or `GENTEXTURE_DATA_DIR`): the project open limit, worker threads, the
 cores and RAM share kept for file work, GPU raytracing for bakes, undo history steps, the cache
 budget, the background color of renders and the local cache directory. A local run also loads the
 brushes, project templates and export templates of the data folder (`mcp` and `serve` with roots
@@ -1002,22 +1002,22 @@ traces (`--samples`). Like the desktop app, it takes the high-performance GPU; `
 (part of the adapter's name or backend) or `WGPU_POWER_PREF` (`high`, `low` or `none`) picks another.
 `WGPU_BACKEND` narrows the list first, so a name on a backend it leaves out matches nothing.
 
-`texturecraft-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
-(command-line conventions); `texturecraft-cli --help` and `<subcommand> --help` are the reference for every flag.
+`gentexture-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
+(command-line conventions); `gentexture-cli --help` and `<subcommand> --help` are the reference for every flag.
 Exit status: 0 success, 1 a command failed, 2 a usage error (an unknown or repeated flag, a bad value, flags that
 conflict or that the subcommand doesn't use, all checked before any file is touched), and 128 plus the signal number
 when a signal ends the process. Errors are `error: <message>` on stderr. `--version`/`-V` work on every subcommand
-(`texturecraft-cli 0.6.1 (<commit> <date>)`, with no `version` subcommand), and no arguments print the help on
+(`gentexture-cli 0.6.1 (<commit> <date>)`, with no `version` subcommand), and no arguments print the help on
 stderr and exit 2. `info`, `run`, `batch` and `bake` print JSON because agents read it; `commands --json` prints the
 list as JSON where it prints a table without it.
 
-- **Environment.** `TEXTURECRAFT_CONTROL_TOKEN` is the one variable the CLI reads for a flag (`mcp --bridge`'s
+- **Environment.** `GENTEXTURE_CONTROL_TOKEN` is the one variable the CLI reads for a flag (`mcp --bridge`'s
   `--token`; `serve --port` reads it for its own token). The flag wins, an empty or blank variable counts as unset,
   and `--help` never shows its value. No variable grants file access (roots come from `--read-root`/`--write-root`)
-  or replaces a file. The app's own `TEXTURECRAFT_NO_PREFS` is a setting of the app, not a flag fallback.
+  or replaces a file. The app's own `GENTEXTURE_NO_PREFS` is a setting of the app, not a flag fallback.
 - **Replacing files.** `run -o` and `bake -o` onto the project they opened, and `bake` of a project without `-o`,
   need `--in-place`; `render` and `new` never replace their input, and `bake` of a mesh needs `-o`.
-- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `texturecraft-cli`'s man pages
+- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `gentexture-cli`'s man pages
   and its bash, zsh and fish completions. Nightly packages ship no CLI, so none; macOS and Windows are outside
   RFC-0018's scope.
 - **Not yet.** The ast-grep scan of RFC-0018 section 3 is not switched on.

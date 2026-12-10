@@ -1,7 +1,7 @@
 //! A plate whose sides are split into n segments each, classified at n x n points inside it
 //! and at one point on its first side (`face_classify_uv`), n = 4 and 8: the work of the loop
 //! containment test (`query::loop::contains_uv_point`) the classification makes for each
-//! point (SolidCraft's sheet metal flat patterns, faces of many edges, spent most of each 2D
+//! point (GenSolid's sheet metal flat patterns, faces of many edges, spent most of each 2D
 //! boolean there: the boolean classifies each new edge's midpoint on the face it splits).
 //!
 //! Upstream's containment test drops the point onto every edge of the loop to see whether it

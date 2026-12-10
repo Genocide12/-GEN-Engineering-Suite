@@ -75,7 +75,7 @@ refusal below does not apply to it.
 ## Tools, MCP and Clean room
 
 Builds attach Craft Anything's MCP server on `session/new` as a stdio server named
-`craft-anything`, with `"type": "stdio"` because Grok's server list rejects an object that
+`genanything`, with `"type": "stdio"` because Grok's server list rejects an object that
 has no type. That field is sent only for Grok. Grok also keeps the MCP servers from your own
 Grok config. Craft Anything does not edit that config and cannot turn those servers off for
 one run.
@@ -99,7 +99,7 @@ argument order, the `type: stdio` server payload, and the config queue are cover
 tests with a scripted agent.
 
 A live deep build was run on 2026-11-06 with Grok Build 1.0.77. The turn finished in about
-30 seconds. A tool call named the `craft-anything` server or `core_session_show`, and one
+30 seconds. A tool call named the `genanything` server or `core_session_show`, and one
 permission request was answered with allow. That run used a temporary `GROK_HOME` whose
 `ui.permission_mode` was `ask`, and a symlink to the existing auth file. The file was not
 read, and the person's own Grok config was not changed. A config that approves every tool

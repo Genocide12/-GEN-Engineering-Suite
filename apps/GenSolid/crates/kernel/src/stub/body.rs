@@ -8,20 +8,20 @@
 use std::sync::{Arc, OnceLock};
 
 use cad_geom::det::DetMath;
-use solidcraft_kernel_api::points::{ClassifiedPoint, UnitNormal};
-use solidcraft_kernel_api::record::{Plane, Region2, Vec2, Vec3};
-use solidcraft_kernel_api::topology::{BodyTopology, Numbering, Topology, canonical};
-use solidcraft_kernel_api::{FaceHit, HeldBody, HeldCurve, MembersClosest, PlanarFaceOn, PlaneDirection, SquareFaceLevel};
+use gensolid_kernel_api::points::{ClassifiedPoint, UnitNormal};
+use gensolid_kernel_api::record::{Plane, Region2, Vec2, Vec3};
+use gensolid_kernel_api::topology::{BodyTopology, Numbering, Topology, canonical};
+use gensolid_kernel_api::{FaceHit, HeldBody, HeldCurve, MembersClosest, PlanarFaceOn, PlaneDirection, SquareFaceLevel};
 
-pub use solidcraft_kernel_api::BoolOp;
-pub use solidcraft_kernel_api::body_values::{
+pub use gensolid_kernel_api::BoolOp;
+pub use gensolid_kernel_api::body_values::{
     BodyDistance, EdgeCurveKind, EdgeInfo, FaceInfo, FaceLabel, MaterialSides, Members, PointClass, UsePcurve,
 };
-pub use solidcraft_kernel_api::face_debug::{BlendKind, CurveKind, FaceDebug, FaceKind, SplineNet};
-pub use solidcraft_kernel_api::face_surface::FaceSurface;
-use solidcraft_kernel_api::history::History;
-pub use solidcraft_kernel_api::look::{COLOUR_NAME_MAX, FacePaint, Paint, colour_name};
-pub use solidcraft_kernel_api::{Mesh, MeshTolerance};
+pub use gensolid_kernel_api::face_debug::{BlendKind, CurveKind, FaceDebug, FaceKind, SplineNet};
+pub use gensolid_kernel_api::face_surface::FaceSurface;
+use gensolid_kernel_api::history::History;
+pub use gensolid_kernel_api::look::{COLOUR_NAME_MAX, FacePaint, Paint, colour_name};
+pub use gensolid_kernel_api::{Mesh, MeshTolerance};
 
 use super::{NO_KERNEL, unanswered};
 use crate::{KernelError, Result};
@@ -33,11 +33,11 @@ fn refused<T>(what: &str) -> Result<T> {
 
 /// What splits a body (a plane, a face, a sheet, curves swept), over the stub's body: kernel-api's
 /// split tool, as the solidcore build names it over solidcore's.
-pub type SplitTool<'a> = solidcraft_kernel_api::SplitTool<'a, Body>;
+pub type SplitTool<'a> = gensolid_kernel_api::SplitTool<'a, Body>;
 
 /// A body another kernel holds. The stub makes none itself. Its faces, edges and vertices are
 /// numbered once, in the record's canonical order, from the topology its kernel gives
-/// ([`solidcraft_kernel_api::topology::canonical`], the solidcore build's walk), so an index means
+/// ([`gensolid_kernel_api::topology::canonical`], the solidcore build's walk), so an index means
 /// the same item in both builds.
 #[derive(Clone, Debug)]
 pub struct Body {
@@ -312,7 +312,7 @@ impl Body {
     ///
     /// # Errors
     /// Always, in the stub build: it reads no face.
-    pub fn with_trimmed_face<R>(&self, _face: usize, _measure: impl FnOnce(&mut dyn solidcraft_kernel_api::TrimmedFace) -> R) -> Result<Option<R>> {
+    pub fn with_trimmed_face<R>(&self, _face: usize, _measure: impl FnOnce(&mut dyn gensolid_kernel_api::TrimmedFace) -> R) -> Result<Option<R>> {
         refused("a face's surface and trims")
     }
 
@@ -351,7 +351,7 @@ impl Body {
     ///
     /// # Errors
     /// Always, in the stub build: it makes no body of its own.
-    pub fn from_record(_record: solidcraft_kernel_api::record::brep::Brep) -> Result<Body> {
+    pub fn from_record(_record: gensolid_kernel_api::record::brep::Brep) -> Result<Body> {
         refused("a body from its record")
     }
 
@@ -359,7 +359,7 @@ impl Body {
     ///
     /// # Errors
     /// Always, in the stub build: it numbers no body's record.
-    pub fn try_record(&self) -> Result<&solidcraft_kernel_api::record::brep::Brep> {
+    pub fn try_record(&self) -> Result<&gensolid_kernel_api::record::brep::Brep> {
         refused("the body's record")
     }
 
@@ -580,7 +580,7 @@ impl Body {
     /// Where each face came from, for its name. No operation runs in the stub build, so no body
     /// has them.
     #[must_use]
-    pub fn face_sources(&self) -> Option<&[Option<solidcraft_kernel_api::face_sources::FaceSource>]> {
+    pub fn face_sources(&self) -> Option<&[Option<gensolid_kernel_api::face_sources::FaceSource>]> {
         None
     }
 
@@ -621,7 +621,7 @@ impl Body {
     /// Face `face`'s surface exactly (canonical index), as its kernel gives it; `None` past the
     /// faces, or (counted) where its kernel gives none.
     #[must_use]
-    pub fn face_exact(&self, face: usize) -> Option<solidcraft_kernel_api::FaceExact> {
+    pub fn face_exact(&self, face: usize) -> Option<gensolid_kernel_api::FaceExact> {
         let id = self.numbered()?.1.face_id(face)?;
         match self.held.face_exact(id) {
             Some(Ok(exact)) => Some(exact),
@@ -636,7 +636,7 @@ impl Body {
     /// Edge `edge`'s curve exactly (canonical index), as its kernel gives it; `None` past the
     /// edges, or (counted) where its kernel gives none.
     #[must_use]
-    pub fn edge_exact(&self, edge: usize) -> Option<solidcraft_kernel_api::EdgeExact> {
+    pub fn edge_exact(&self, edge: usize) -> Option<gensolid_kernel_api::EdgeExact> {
         let id = self.numbered()?.1.edge_id(edge)?;
         match self.held.edge_curve(id) {
             Some(Ok(curve)) => curve.exact().or_else(|| unanswered("Body::edge_exact", None)),
@@ -953,7 +953,7 @@ pub fn guard<T>(what: &str, f: impl FnOnce() -> Result<T>) -> Result<T> {
     })
 }
 
-/// The stub build's face offsets, as `solidcraft_kernel::surfaces` in the solidcore build.
+/// The stub build's face offsets, as `gensolid_kernel::surfaces` in the solidcore build.
 pub mod surfaces {
     use super::{Body, Result, refused};
 
@@ -966,7 +966,7 @@ pub mod surfaces {
     }
 }
 
-/// The stub build's joining of pieces, as `solidcraft_kernel::ops` in the solidcore build.
+/// The stub build's joining of pieces, as `gensolid_kernel::ops` in the solidcore build.
 pub mod ops {
     use super::{Body, Result, refused};
 
@@ -987,7 +987,7 @@ pub mod ops {
     }
 }
 
-/// The stub build's cap test, as `solidcraft_kernel::splitface` in the solidcore build.
+/// The stub build's cap test, as `gensolid_kernel::splitface` in the solidcore build.
 pub mod splitface {
     use super::{Body, Plane, unanswered};
 
@@ -1003,7 +1003,7 @@ pub mod splitface {
 ///
 /// # Errors
 /// Always, in the stub build: it numbers no body's faces and edges.
-pub fn brep_record(_body: &Body) -> Result<solidcraft_kernel_api::record::brep::Brep> {
+pub fn brep_record(_body: &Body) -> Result<gensolid_kernel_api::record::brep::Brep> {
     refused("the body's record")
 }
 
@@ -1011,7 +1011,7 @@ pub fn brep_record(_body: &Body) -> Result<solidcraft_kernel_api::record::brep::
 ///
 /// # Errors
 /// As [`brep_record`].
-pub fn shared_brep_record(_body: &Body) -> Result<Arc<solidcraft_kernel_api::record::brep::Brep>> {
+pub fn shared_brep_record(_body: &Body) -> Result<Arc<gensolid_kernel_api::record::brep::Brep>> {
     refused("the body's record")
 }
 
@@ -1037,8 +1037,8 @@ pub fn face_label(_b: &Body, _face: usize) -> FaceLabel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_kernel_api::record::brep::{Curve, Surface};
-    use solidcraft_kernel_api::{BackendError, BackendId, Exported, HeldEdge, HeldFace, HeldLoop, HeldRegion, HeldShell, HeldTopology};
+    use gensolid_kernel_api::record::brep::{Curve, Surface};
+    use gensolid_kernel_api::{BackendError, BackendId, Exported, HeldEdge, HeldFace, HeldLoop, HeldRegion, HeldShell, HeldTopology};
 
     /// A body another kernel holds that gives its counts, box and kind and classifies points.
     #[derive(Debug)]
@@ -1132,15 +1132,15 @@ mod tests {
         fn tangent(&self, _t: f64) -> Option<[f64; 3]> {
             None
         }
-        fn exact(&self) -> Option<solidcraft_kernel_api::EdgeExact> {
-            Some(solidcraft_kernel_api::EdgeExact { curve: Curve::Line { start: self.0, end: self.1 }, form: None, interval: [0.0, 1.0] })
+        fn exact(&self) -> Option<gensolid_kernel_api::EdgeExact> {
+            Some(gensolid_kernel_api::EdgeExact { curve: Curve::Line { start: self.0, end: self.1 }, form: None, interval: [0.0, 1.0] })
         }
     }
 
     /// The plane z = `z`.
-    fn flat(z: f64) -> solidcraft_kernel_api::FaceExact {
+    fn flat(z: f64) -> gensolid_kernel_api::FaceExact {
         let surface = Surface::Plane { origin: [0.0, 0.0, z], u_axis: [1.0, 0.0, 0.0], v_axis: [0.0, 1.0, 0.0] };
-        solidcraft_kernel_api::FaceExact { surface, form: None }
+        gensolid_kernel_api::FaceExact { surface, form: None }
     }
 
     impl HeldBody for Triangle {
@@ -1166,7 +1166,7 @@ mod tests {
         fn edge_curve(&self, edge: u64) -> Option<std::result::Result<Box<dyn HeldCurve>, BackendError>> {
             Some(Ok(Box::new(Line([0.0; 3], [edge as f64, 0.0, 0.0]))))
         }
-        fn face_exact(&self, face: u64) -> Option<std::result::Result<solidcraft_kernel_api::FaceExact, BackendError>> {
+        fn face_exact(&self, face: u64) -> Option<std::result::Result<gensolid_kernel_api::FaceExact, BackendError>> {
             Some(Ok(flat(face as f64)))
         }
         fn face_sense(&self, _face: u64) -> Option<std::result::Result<bool, BackendError>> {

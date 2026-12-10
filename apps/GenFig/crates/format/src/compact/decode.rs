@@ -1,4 +1,4 @@
-//! Streaming compact `.figcraft` document deserializer and mirror/vector resolver.
+//! Streaming compact `.genfig` document deserializer and mirror/vector resolver.
 //!
 //! Reads legacy v1 `document.json` and compact mirror/vector-table `document.json` in a single
 //! streaming pass, resolving mirror chains iteratively with cycle detection and a materialized
@@ -10,10 +10,10 @@ use std::fmt;
 use std::sync::Arc;
 
 use craft_figcraft_format::{Header, MAX_DOCUMENT};
-use figcraft_doc::anim::motion::TimelineSettings;
-use figcraft_doc::color::{BlendMode, Color, ColorProfile};
-use figcraft_doc::geom::Affine;
-use figcraft_doc::{
+use genfig_doc::anim::motion::TimelineSettings;
+use genfig_doc::color::{BlendMode, Color, ColorProfile};
+use genfig_doc::geom::Affine;
+use genfig_doc::{
     AnnotationCategory, Ballots, BoardTimer, Comment, DesignReview, DevSnapshot, Document, FileKind, FontRecord, ImagePreset, Libraries, Node,
     NodeId, NodeKind, Shared, Style, Variables, VectorNetwork, Vote, VoteRecord,
 };
@@ -99,7 +99,7 @@ struct CompactDocWire {
     vote_history: Vec<VoteRecord>,
     timelines: BTreeMap<NodeId, TimelineSettings>,
     fonts: Vec<FontRecord>,
-    plugin_data: figcraft_doc::PluginStore,
+    plugin_data: genfig_doc::PluginStore,
 }
 
 enum CompactNodeEntry {
@@ -137,7 +137,7 @@ impl<'de> Visitor<'de> for CompactDocVisitor {
     type Value = CompactDocWire;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("a FigCraft document object")
+        f.write_str("a GenFig document object")
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
@@ -174,7 +174,7 @@ struct DocParseState {
     vote_history: Option<Vec<VoteRecord>>,
     timelines: Option<BTreeMap<NodeId, TimelineSettings>>,
     fonts: Option<Vec<FontRecord>>,
-    plugin_data: Option<figcraft_doc::PluginStore>,
+    plugin_data: Option<genfig_doc::PluginStore>,
 }
 
 impl DocParseState {
@@ -490,7 +490,7 @@ fn materialize(wire: CompactDocWire, budget: usize) -> Result<Document, FormatEr
     doc.fonts = wire.fonts;
     doc.plugin_data = wire.plugin_data;
     // A file edited by hand keeps only the plugins' data that is within the limits.
-    figcraft_doc::plugin_store::clamp_store(&mut doc.plugin_data);
+    genfig_doc::plugin_store::clamp_store(&mut doc.plugin_data);
     doc.set_raw_nodes(resolved, wire.next_id);
     Ok(doc)
 }

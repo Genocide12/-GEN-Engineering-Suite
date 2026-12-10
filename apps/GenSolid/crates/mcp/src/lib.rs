@@ -1,7 +1,7 @@
-//! SolidCraft MCP server.
+//! GenSolid MCP server.
 //!
-//! SolidCraft's tools, instructions and resources, served over JSON-RPC 2.0 on stdio by the
-//! shared MCP server (`solidcraft-mcp-server`: the lifecycle, tool schemas and argument checks).
+//! GenSolid's tools, instructions and resources, served over JSON-RPC 2.0 on stdio by the
+//! shared MCP server (`gensolid-mcp-server`: the lifecycle, tool schemas and argument checks).
 //! Tools map onto the control-channel methods (`engine.execute`, `document.inspect`,
 //! `ui.render`…, see `docs/control-protocol.md`), served either by an in-process headless
 //! [`Headless`] session or by a running app through its loopback control port ([`Remote`]), so a
@@ -51,8 +51,8 @@ pub use server::NotificationSink;
 pub use server::Server;
 pub use skill_reference::skill_file;
 pub use skill_reference::skills;
-pub use solidcraft_mcp_server::PROTOCOL_VERSION;
-pub use solidcraft_mcp_server::SUPPORTED_VERSIONS;
+pub use gensolid_mcp_server::PROTOCOL_VERSION;
+pub use gensolid_mcp_server::SUPPORTED_VERSIONS;
 pub use tools::ASSISTANT_TOOLS;
 pub use tools::CORE_TOOLS;
 pub use tools::CallContext;
@@ -64,9 +64,9 @@ pub use tools::tool_definitions_with;
 
 use std::path::PathBuf;
 
-use solidcraft_engine::io::vfs::{self, PathScope};
+use gensolid_engine::io::vfs::{self, PathScope};
 
-/// The folders `solidcraft-cli mcp` lets its agent read, write and delete in by default: the
+/// The folders `gensolid-cli mcp` lets its agent read, write and delete in by default: the
 /// app's own recovery folder, this server's private scratch folder (screenshots), and each
 /// `allowed` folder (`--allow-path`). The open design's folder joins on every call when it is a
 /// safe one (`vfs::design_folder_refusal`; the server adds it), and stays for the rest of the run
@@ -74,7 +74,7 @@ use solidcraft_engine::io::vfs::{self, PathScope};
 /// folder and anything above it never count by themselves, so `~/.ssh`, `~/.bashrc` and other
 /// dotfiles are out of reach unless a folder holding them is allowed on purpose.
 pub fn agent_scope(allowed: impl IntoIterator<Item = PathBuf>) -> PathScope {
-    agent_scope_with(solidcraft_engine::recovery::default_dir(), allowed)
+    agent_scope_with(gensolid_engine::recovery::default_dir(), allowed)
 }
 
 /// [`agent_scope`] with the recovery folder given (tests).
@@ -99,7 +99,7 @@ pub fn agent_scope_with(recovery: Option<PathBuf>, allowed: impl IntoIterator<It
 static SCRATCH_DIR: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
 
 /// This server's own folder for screenshots it reads back and deletes (`screenshot` without a
-/// `path`): a new `<temp>/solidcraft-mcp-<pid>-<n>` made when the path scope is built, or on the
+/// `path`): a new `<temp>/gensolid-mcp-<pid>-<n>` made when the path scope is built, or on the
 /// first screenshot without a scope. Never reuse an existing folder, which could be someone
 /// else's. It is private to the user on Unix. `<temp>` is spelled with long names (`vfs::temp_dir`),
 /// since the scope refuses short (8.3) ones.
@@ -113,7 +113,7 @@ pub fn scratch_dir() -> Option<PathBuf> {
             std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
             let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
             (0..16u32).find_map(|i| {
-                let d = vfs::temp_dir().join(format!("solidcraft-mcp-{}-{:x}", std::process::id(), seed.wrapping_add(i)));
+                let d = vfs::temp_dir().join(format!("gensolid-mcp-{}-{:x}", std::process::id(), seed.wrapping_add(i)));
                 b.create(&d).ok().map(|()| d)
             })
         })

@@ -31,13 +31,13 @@ struct Command {
 /// The engine commands, then the UI commands; an id listed twice keeps its first row.
 fn commands() -> Vec<Command> {
     let mut seen = std::collections::HashSet::new();
-    let engine = soundcraft_engine::command_specs().iter().map(|c| Command { id: c.id, label: c.label, path: c.menu.to_vec(), shortcut: c.shortcut });
+    let engine = gensound_engine::command_specs().iter().map(|c| Command { id: c.id, label: c.label, path: c.menu.to_vec(), shortcut: c.shortcut });
     let ui = crate::menus::UI_COMMANDS.iter().map(|&(id, label, path, shortcut)| Command { id, label, path: path.split(" > ").collect(), shortcut });
     engine.chain(ui).filter(|c| seen.insert(c.id)).collect()
 }
 
 /// Every command as the runtime's app catalog, so the palette shows each one's chord and runs it when picked. The
-/// keys stay SoundCraft's own (`Dispatch::App`): the runtime's key stage runs none of them. A chord SoundCraft shows
+/// keys stay GenSound's own (`Dispatch::App`): the runtime's key stage runs none of them. A chord GenSound shows
 /// nothing for on this system (a Mac-only Control chord) is left out. `None` if the runtime refuses the catalog (an id
 /// listed twice); the palette then lists the commands but cannot run them. `mac` is the platform egui reports at run
 /// time (`ctx.os()`), so a Mac browser gets the Mac chords like `shortcuts.rs` does; one catalog is kept per platform.

@@ -4,8 +4,8 @@ use crate::SoundApp;
 use crate::theme::{Tokens, bold, regular};
 use egui::{Align2, Color32, CursorIcon, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
-use soundcraft_model::{ClipContent, ClipId, Tool};
-use soundcraft_time::TICKS_PER_QUARTER;
+use gensound_model::{ClipContent, ClipId, Tool};
+use gensound_time::TICKS_PER_QUARTER;
 
 const KEY_W: f32 = 48.0;
 const ROW_H: f32 = 9.0;
@@ -99,7 +99,7 @@ fn trimmed(start: i64, length: i64, end: NoteEnd, dx: i64, grid_ticks: i64, room
 
 /// The span note `i` may grow into by trimming: up to its neighbours of the same pitch and
 /// channel, so a trim never makes two notes overlap. Notes that already overlap keep doing so.
-fn trim_room(notes: &[soundcraft_midi::Note], i: usize) -> (i64, i64) {
+fn trim_room(notes: &[gensound_midi::Note], i: usize) -> (i64, i64) {
     let Some(n) = notes.get(i) else { return (0, i64::MAX) };
     let same = notes.iter().enumerate().filter(|(j, m)| *j != i && m.pitch == n.pitch && m.channel == n.channel).map(|(_, m)| m);
     let (mut lo, mut hi) = (0, i64::MAX);
@@ -119,7 +119,7 @@ fn trim_room(notes: &[soundcraft_midi::Note], i: usize) -> (i64, i64) {
 
 /// The selection after the engine re-sorted the notes: the edited one at `edited`, and each of
 /// `others` wherever it is now.
-fn reselected(notes: &[soundcraft_midi::Note], others: &[soundcraft_midi::Note], edited: usize) -> Vec<usize> {
+fn reselected(notes: &[gensound_midi::Note], others: &[gensound_midi::Note], edited: usize) -> Vec<usize> {
     let mut selected = vec![edited];
     for other in others {
         if let Some(i) = notes.iter().enumerate().position(|(i, n)| n == other && !selected.contains(&i)) {
@@ -134,7 +134,7 @@ fn reselected(notes: &[soundcraft_midi::Note], others: &[soundcraft_midi::Note],
 /// The piano roll's geometry: where it is drawn and how ticks and pitches map onto it.
 #[derive(Clone, Copy)]
 struct Roll<'a> {
-    sequence: &'a soundcraft_midi::Sequence,
+    sequence: &'a gensound_midi::Sequence,
     roll: Rect,
     keys: Rect,
     vel: Rect,
@@ -281,7 +281,7 @@ fn empty_state(app: &mut SoundApp, ui: &mut Ui, full: Rect, header: Rect) {
 /// The grid step in ticks, from the Edit window's grid value.
 fn grid_ticks_of(app: &SoundApp) -> i64 {
     match app.engine.session().edit.grid {
-        soundcraft_time::GridValue::Note { value, dotted, triplet } => {
+        gensound_time::GridValue::Note { value, dotted, triplet } => {
             let mut g = value.ticks();
             if dotted {
                 g = g * 3 / 2;
@@ -336,7 +336,7 @@ fn draw_roll_background(painter: &egui::Painter, g: &Roll<'_>) {
             painter.text(
                 pos2(key.max.x - 3.0, key.center().y),
                 Align2::RIGHT_CENTER,
-                soundcraft_midi::note_name(pitch as u8),
+                gensound_midi::note_name(pitch as u8),
                 regular(8.0),
                 Color32::from_rgb(40, 40, 40),
             );
@@ -661,7 +661,7 @@ mod tests {
 
     #[test]
     fn a_trim_stops_at_the_next_note_of_the_same_pitch() {
-        let note = |pitch, start, length| soundcraft_midi::Note { pitch, velocity: 100, release_velocity: 64, channel: 0, start, length };
+        let note = |pitch, start, length| gensound_midi::Note { pitch, velocity: 100, release_velocity: 64, channel: 0, start, length };
         // C at 0–480, C at 960–1440, and a D across both that must not limit them.
         let notes = [note(60, 0, 480), note(60, 960, 480), note(62, 0, 2000)];
         let (s, l) = trimmed(0, 480, NoteEnd::End, 5000, 120, trim_room(&notes, 0));
@@ -681,7 +681,7 @@ mod tests {
 
     #[test]
     fn the_other_selected_notes_stay_selected_after_a_re_sort() {
-        let note = |start| soundcraft_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 10 };
+        let note = |start| gensound_midi::Note { pitch: 60, velocity: 100, release_velocity: 64, channel: 0, start, length: 10 };
         // The note trimmed from 300 now sorts first; the selected note at 100 moved up a place.
         let notes = [note(50), note(100), note(200)];
         assert_eq!(reselected(&notes, &[note(200)], 0), [0, 2]);

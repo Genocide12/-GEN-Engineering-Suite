@@ -1,11 +1,11 @@
 //! The layer toolbar's Add mask items that add a mask with an effect in it, and Add effect's colour selection: one undo step each, the new effect selected
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BlendMode, Channel, CompareSource, EffectKind, LayerId, MaskBackground, Source};
-use texturecraft_engine::fill_alpha::resource_name;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::paint::alphas;
-use texturecraft_engine::{Session, StackTarget, execute};
+use gentexture_engine::core::{BlendMode, Channel, CompareSource, EffectKind, LayerId, MaskBackground, Source};
+use gentexture_engine::fill_alpha::resource_name;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::paint::alphas;
+use gentexture_engine::{Session, StackTarget, execute};
 
 fn fill() -> (Session, LayerId) {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();

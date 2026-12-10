@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use rayon::prelude::*;
 
-use effectcraft_color::Label;
-use effectcraft_keyframe::{Interp, Keyframe, Value};
-use effectcraft_project::build;
-use effectcraft_project::{AlphaMode, BitDepth, Comp, Footage, FootageKind, FrameBlend, ItemId, ItemKind, LayerSource, Project, Solid};
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_color::Label;
+use geneffect_keyframe::{Interp, Keyframe, Value};
+use geneffect_project::build;
+use geneffect_project::{AlphaMode, BitDepth, Comp, Footage, FootageKind, FrameBlend, ItemId, ItemKind, LayerSource, Project, Solid};
+use geneffect_time::{FrameRate, Tick};
 
 use crate::frames::MAX_MIX_FRAMES;
 use crate::{FootageSource, Image, RenderOpts, Renderer, frame_position, mix_window};
@@ -219,7 +219,7 @@ fn remap(p: &mut Project, cid: ItemId, keys: Vec<Keyframe>) {
     let mut tr = build::Ids(&mut next).prop("timeRemap", "Time Remap", Value::Scalar(0.0));
     p.next_id = next;
     tr.keys = keys;
-    p.comp_mut(cid).unwrap().layers[0].props.children.push(effectcraft_project::Node::Prop(tr));
+    p.comp_mut(cid).unwrap().layers[0].props.children.push(geneffect_project::Node::Prop(tr));
 }
 
 /// Time remap holds and cuts do not smear: a still frame stays a single source frame.

@@ -4,11 +4,11 @@ use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filt
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     BevelBlur, BevelCorner, BevelDirection, EffectKind, Filter, MirrorCorner, MirrorMode, OutlinePosition, SlopeBlending, ThresholdMode, WarpBlending,
     WarpMode, WarpSourceMode,
 };
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Threshold's slider is named Threshold and its ≤ segment sets Lower or equal
 #[test]
@@ -197,7 +197,7 @@ fn slope_blur_rows_set_the_smear() {
     let (mut harness, effect) = app_with("blurSlope", "mask", WINDOW_HEIGHT);
     assert!(harness.query_by_label("Slope scale").is_none());
 
-    let top = |harness: &Harness<'_, TextureCraftApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
+    let top = |harness: &Harness<'_, GenTextureApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
     let order = [
         top(&harness, Role::Slider, "Intensity"),
         top(&harness, Role::ComboBox, "Blur"),

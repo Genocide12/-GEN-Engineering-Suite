@@ -2,9 +2,9 @@
 //! which of overlapping sketch curves a click picks.
 
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::CurveKind;
+use gensolid_engine::Sel;
+use gensolid_engine::geom::prelude::*;
+use gensolid_engine::sketch::CurveKind;
 
 use crate::scenario::Harness;
 
@@ -12,7 +12,7 @@ use crate::scenario::Harness;
 fn select_other_feedback_is_local_when_the_browser_hover_expires() {
     let mut h = Harness::new();
     h.app.run("solid.box", json!({"length":10,"width":10,"height":10,"body_name":"Body1"})).unwrap();
-    let view = crate::documents::view_beside(&mut h.app, None, solidcraft_views::Edge::Right).unwrap();
+    let view = crate::documents::view_beside(&mut h.app, None, gensolid_views::Edge::Right).unwrap();
     h.frames(4);
     let body_row = crate::browser::drawn_rows().into_iter().find(|(label, ..)| label == "Body1").unwrap().1.center();
     h.step(&json!({"move":[body_row.x,body_row.y]})).unwrap();
@@ -782,7 +782,7 @@ fn a_small_body_on_a_large_one_is_not_picked_through() {
 
 #[test]
 fn a_curve_from_intersect_is_labelled_intersected_and_one_from_project_projected() {
-    use solidcraft_engine::sketch::LinkKind;
+    use gensolid_engine::sketch::LinkKind;
     let mut h = Harness::new();
     h.app.run("solid.box", json!({"length":40,"width":10,"height":10,"body_name":"Block"})).unwrap();
     let label = |h: &Harness, kind: LinkKind| {
@@ -975,7 +975,7 @@ fn hold_inside_extrude_reaches_both_ends_of_an_enclosed_cavity() {
     let disk = &world.bodies.iter().find(|b| b.name != "Housing").unwrap().body;
     let bounds = disk.exact_bounds().unwrap();
     assert!((bounds.min.z - 3.0).abs() < 1e-6 && (bounds.max.z - 4.0).abs() < 1e-6);
-    let volume = solidcraft_engine::kernel::measure(disk).unwrap().volume;
+    let volume = gensolid_engine::kernel::measure(disk).unwrap().volume;
     assert!((volume - 25.0 * std::f64::consts::PI).abs() < 1e-5);
 }
 
@@ -1005,7 +1005,7 @@ fn a_long_click_on_stacked_profiles_shows_all_eight_rows_and_none_beside_them() 
     h.step(&json!({"hold":[pos.x,pos.y]})).unwrap();
     assert_eq!(h.app.viewport.select_other.popup.as_ref().unwrap().rows.len(), 8);
     h.frames(3);
-    if let Ok(dir) = std::env::var("SOLIDCRAFT_SELECT_OTHER_EVIDENCE") {
+    if let Ok(dir) = std::env::var("GENSOLID_SELECT_OTHER_EVIDENCE") {
         let ctx = crate::fonts::test_context();
         let mut textures = std::collections::HashMap::new();
         let mut last = None;
@@ -1026,7 +1026,7 @@ fn a_long_click_on_stacked_profiles_shows_all_eight_rows_and_none_beside_them() 
         h.frames(4);
     }
     let rect = crate::scenario::rect_of("select_other").unwrap();
-    let tokens = solidcraft_theme::Tokens::get();
+    let tokens = gensolid_theme::Tokens::get();
     assert!(rect.height() > 8.0 * (tokens.control_height + tokens.space_2), "all eight shared rows plus header: {rect:?}");
     for i in 0..8 {
         assert!(rect.contains(crate::scenario::handle_at(&format!("select_other:{i}")).unwrap()), "row {i}: {rect:?}");
@@ -1170,7 +1170,7 @@ fn hidden_edge_mode_is_scoped_and_invalidates_hover_without_pointer_motion() {
     h.app.session.visibility.hidden_bodies.clear();
     // The section removes the target entirely: even hidden-edge mode must exclude it.
     h.app.session.section =
-        vec![solidcraft_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, -5.0), normal: cad_values::Vec3::Z }];
+        vec![gensolid_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, -5.0), normal: cad_values::Vec3::Z }];
     assert!(!pick_all(&h.app, &proj, pos).iter().any(target));
     h.app.session.section = Vec::new();
     h.call("ui.prefs", json!({"select_hidden_edges":false}));
@@ -1204,12 +1204,12 @@ fn hidden_edge_mode_keeps_section_caps_as_occluders() {
     assert!(pick_all(&h.app, &proj, pos).iter().any(target), "an ordinary face permits hidden edges");
     // The target remains below the cut, but the section cap through the cover hides it.
     h.app.session.section =
-        vec![solidcraft_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 25.0), normal: cad_values::Vec3::Z }];
+        vec![gensolid_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 25.0), normal: cad_values::Vec3::Z }];
     assert!(!pick(&h.app, &proj, pos).iter().any(target), "ordinary picking must respect the cap");
     assert!(!pick_all(&h.app, &proj, pos).iter().any(target), "Select Other must respect the cap");
     // A plane between the bodies removes the cover without making a cap over the target.
     h.app.session.section =
-        vec![solidcraft_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 15.0), normal: cad_values::Vec3::Z }];
+        vec![gensolid_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 15.0), normal: cad_values::Vec3::Z }];
     assert!(pick_all(&h.app, &proj, pos).iter().any(target));
 }
 
@@ -1230,7 +1230,7 @@ fn hidden_edge_mode_keeps_caps_behind_a_nearer_kept_face() {
     let target = |hit: &Hit| matches!(hit, Hit::Edge { body, .. } if body == "Target");
     assert!(pick_all(&h.app, &proj, pos).iter().any(target), "ordinary faces permit hidden edges");
     h.app.session.section =
-        vec![solidcraft_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 25.0), normal: cad_values::Vec3::Z }];
+        vec![gensolid_engine::SectionPlane { id: 1, origin: cad_values::Vec3::new(0.0, 0.0, 25.0), normal: cad_values::Vec3::Z }];
     for enabled in [false, true] {
         h.app.preferences.select_hidden_edges = enabled;
         for hits in [pick(&h.app, &proj, pos), pick_all(&h.app, &proj, pos)] {
@@ -1342,7 +1342,7 @@ fn hidden_edge_clicks_feed_fillet_before_and_after_opening_the_dialog() {
         assert_eq!(h.app.session.doc.features.len(), before + 1);
         assert!(h.app.session.model.results.iter().all(|r| r.error.is_none()));
         let state = h.app.session.world_state().unwrap();
-        let volume = |name| solidcraft_engine::kernel::measure(&state.body(name).unwrap().body).unwrap().volume;
+        let volume = |name| gensolid_engine::kernel::measure(&state.body(name).unwrap().body).unwrap().volume;
         let expected = 1000.0 - 10.0 * (1.0 - std::f64::consts::FRAC_PI_4);
         assert!((volume("Target") - expected).abs() < 0.02, "radius-1 fillet on a length-10 edge: {}", volume("Target"));
         assert!((volume("Cover") - 9000.0).abs() < 1e-6, "the cover must stay intact");
@@ -1357,7 +1357,7 @@ fn hidden_edge_clicks_feed_fillet_before_and_after_opening_the_dialog() {
 /// Optional real viewport captures for local review, using the same GPU pipeline as the app.
 #[cfg(not(target_arch = "wasm32"))]
 fn save_hidden_edge_evidence(h: &Harness, name: &str) {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_HIDDEN_EDGE_EVIDENCE") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_HIDDEN_EDGE_EVIDENCE") else { return };
     let size = 768;
     let proj = crate::viewport::projection(&h.app, egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size as f32, size as f32)));
     let eye = proj.cam.eye().to_f32();
@@ -1370,7 +1370,7 @@ fn save_hidden_edge_evidence(h: &Harness, name: &str) {
         size,
         None,
         [0.0; 8],
-        crate::gpu::analysis_colors(&solidcraft_theme::Tokens::get().analysis),
+        crate::gpu::analysis_colors(&gensolid_theme::Tokens::get().analysis),
     )
     .expect("a GPU is required when evidence capture is requested");
     std::fs::create_dir_all(&dir).unwrap();
@@ -1713,7 +1713,7 @@ fn spline_holds_leave_other_curves_and_empty_space_alone() {
         let state = crate::open_meshing::session_world(&h.app.session);
         let sk = &state.sketch(sid).unwrap().sketch;
         let point = if command == "sketch.line" {
-            solidcraft_kernel::api::Vec2::new(4.0, 3.2)
+            gensolid_kernel::api::Vec2::new(4.0, 3.2)
         } else {
             sk.exact_segs(sk.curve_index(&curve).unwrap()).unwrap()[0].point_at(0.4)
         };

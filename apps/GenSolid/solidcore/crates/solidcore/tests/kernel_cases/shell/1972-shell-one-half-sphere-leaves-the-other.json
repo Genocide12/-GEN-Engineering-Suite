@@ -160,7 +160,7 @@
     "method": "two hemispheres r10, flat faces coincident at z=0. The pick (3,2,0) lies on both flat faces, so the body is named. The named half becomes a hollow hemisphere with cavity r8 open at the flat face: V=2/3*pi*(10^3-8^3); the other half is untouched: 2/3*pi*10^3. Total of two bodies",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1972"
+      "tangency-labs/gensolid#1972"
     ],
     "volume_mm3": 3116.4599123610747,
     "what": "a sphere split into two hemispheres; shelling the flat face of one must hollow that half only, the other half stays solid"
@@ -201,7 +201,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1972"
+    "tangency-labs/gensolid#1972"
   ],
   "traced_ops": [
     "make_sphere",

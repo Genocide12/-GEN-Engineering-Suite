@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use texturecraft_core::{BakedMap, GeneratorKind, MicroDetails};
+use gentexture_core::{BakedMap, GeneratorKind, MicroDetails};
 
 use super::cache_key::CacheKey;
 use super::cached_bytes::CachedBytes;

@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use photocraft_color::{Color, PixelFormat, SampleType};
-use photocraft_compose::shape_split;
-use photocraft_doc::Fill;
-use photocraft_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
-use photocraft_geom::{Rect, TileCoord};
-use photocraft_raster::Surface;
+use genphoto_color::{Color, PixelFormat, SampleType};
+use genphoto_compose::shape_split;
+use genphoto_doc::Fill;
+use genphoto_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
+use genphoto_geom::{Rect, TileCoord};
+use genphoto_raster::Surface;
 
 /// Source pixels retained to identify a split must count toward its cache budget too.
 #[test]

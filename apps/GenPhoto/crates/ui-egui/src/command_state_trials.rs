@@ -9,11 +9,11 @@ use craft::ui::runtime::measure::last_frame_derived_builds;
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::app::framework::{sources, states_id};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// The sources whose states follow the enable rules, which read the document, the session and the tool.
 pub(crate) const RULES: [&str; 5] = ["align", "selection", "history", "layers", "channels"];
@@ -27,12 +27,12 @@ fn harness() -> H {
 }
 
 /// The app with the session `open` makes, the Brush tool picked, settled.
-fn harness_of(open: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> H {
+fn harness_of(open: impl FnOnce(&mut genphoto_engine::Session) + 'static) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut s = photocraft_engine::Session::new();
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut s = genphoto_engine::Session::new();
         open(&mut s);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.ui.tool = Tool::Brush;
         app
     });
@@ -47,7 +47,7 @@ fn built(h: &H) -> Vec<&'static str> {
 }
 
 /// Runs one frame after `change` and checks which sources it built.
-fn builds_only(h: &mut H, what: &str, change: impl FnOnce(&mut PhotocraftApp), expected: &[&str]) {
+fn builds_only(h: &mut H, what: &str, change: impl FnOnce(&mut GenPhotoApp), expected: &[&str]) {
     h.run_steps(2);
     change(h.state_mut());
     h.run_steps(1);
@@ -111,7 +111,7 @@ fn held_is_fresh(h: &mut H, step: &str) {
     h.run_steps(2);
     let app = h.state_mut();
     let fresh = egui::Context::default();
-    PhotocraftApp::setup_context(&fresh, Default::default());
+    GenPhotoApp::setup_context(&fresh, Default::default());
     let own = std::mem::replace(&mut app.ctx, fresh);
     let built: Vec<_> = sources().map(|(name, states)| (name, states(app, name))).collect();
     app.ctx = own;
@@ -167,7 +167,7 @@ fn merge_channels_follows_a_change_to_a_background_document() {
         let s = &mut h.state_mut().session;
         let Some(id) = s.documents().get(2).map(|st| st.doc.id) else { panic!("three documents are open") };
         let Some(st) = s.document_mut(id) else { panic!("the third document is open") };
-        std::sync::Arc::make_mut(st.doc_mut()).size = photocraft_geom::Size::new(side, side);
+        std::sync::Arc::make_mut(st.doc_mut()).size = genphoto_geom::Size::new(side, side);
     };
     resize(&mut h, 32);
     assert!(!merge(&mut h), "a background document of another size leaves two to merge");

@@ -48,7 +48,7 @@ def assert_nightly_serialization(source):
         if row is None or row[1] in values:
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
-    if values != {"group": "craft-anything-nightly-release", "cancel-in-progress": "false"}:
+    if values != {"group": "genanything-nightly-release", "cancel-in-progress": "false"}:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
 
 
@@ -234,10 +234,10 @@ class TrustedSourcePreparation(unittest.TestCase):
         self.assertEqual(indicator, ">-")
         self.assertEqual(" ".join(guard.split()), NightlyEnabledCallers.GUARDS["nightly-dispatch.yml"])
         for required in (
-            "require(os.environ.get('GITHUB_REPOSITORY') == 'storytold/craft-anything'",
+            "require(os.environ.get('GITHUB_REPOSITORY') == 'storytold/genanything'",
             "require(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_run'",
             "require(event.get('action') == 'completed'",
-            "require(producer.get('head_repository', {}).get('full_name') == 'storytold/craft-anything'",
+            "require(producer.get('head_repository', {}).get('full_name') == 'storytold/genanything'",
             "require(producer.get('path') == '.github/workflows/nightly.yml'",
             "require(producer.get('head_branch') == 'main'",
             "require(producer.get('status') == 'completed' and producer.get('conclusion') == 'success'",
@@ -259,8 +259,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
             ("cancel-in-progress: false", "cancel-in-progress: false\n  queue: max"),
-            ("group: craft-anything-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: craft-anything-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: genanything-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: genanything-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -361,11 +361,11 @@ class NightlyEnabledCallers(unittest.TestCase):
     """Producer and signer run only in their exact context, for the reviewed manual actor."""
 
     GUARDS = {
-        "nightly.yml": "github.repository == 'storytold/craft-anything' && github.ref == 'refs/heads/main' && "
+        "nightly.yml": "github.repository == 'storytold/genanything' && github.ref == 'refs/heads/main' && "
                        "github.ref_type == 'branch' && (github.event_name == 'schedule' || "
                        "github.event_name == 'workflow_dispatch')",
-        "nightly-dispatch.yml": "github.repository == 'storytold/craft-anything' && github.event_name == 'workflow_run'",
-        "nightly-sign.yml": "github.repository == 'storytold/craft-anything' && github.event_name == 'workflow_dispatch' && "
+        "nightly-dispatch.yml": "github.repository == 'storytold/genanything' && github.event_name == 'workflow_run'",
+        "nightly-sign.yml": "github.repository == 'storytold/genanything' && github.event_name == 'workflow_dispatch' && "
                             "github.ref == 'refs/heads/" + SIGNER_BRANCH + "' && github.ref_type == 'branch'",
     }
 
@@ -440,7 +440,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
                     "max_artifact_bytes", "platforms"}
         self.assertEqual(set(self.policy), expected)
         self.assertEqual(self.policy["schema"], "craft-nightly-release-policy/v3")
-        self.assertEqual(self.policy["repository"], "storytold/craft-anything")
+        self.assertEqual(self.policy["repository"], "storytold/genanything")
         self.assertEqual(self.policy["release_branch"], SIGNER_BRANCH, "the signer runs on its dedicated branch")
         # Both read from the GitHub API (the repository and nightly.yml's registration on main).
         for key in ("repository_id", "producer_workflow_id"):
@@ -476,7 +476,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         candidate = self.policy["candidate_policy"]
         self.assertEqual(set(candidate), {"schema", "epoch", "repository", "branch", "required_workflows", "sonar"})
         self.assertEqual(candidate["schema"], "craft-nightly-candidate-policy/v3")
-        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/craft-anything", "main"))
+        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/genanything", "main"))
         self.assertTrue(isinstance(candidate["epoch"], str) and 0 < len(candidate["epoch"]) <= 128)
         rows = candidate["required_workflows"]
         self.assertTrue(rows)

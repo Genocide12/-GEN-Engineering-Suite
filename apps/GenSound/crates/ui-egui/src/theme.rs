@@ -1,7 +1,7 @@
 //! Design tokens. Colours were chosen by eye to give a dark, studio-style look; they are ours.
 
 use egui::{Color32, FontFamily, FontId};
-use soundcraft_model::EditMode;
+use gensound_model::EditMode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Whether the Light palette is active. Dark is the default (the incumbent is dark-only).
@@ -507,7 +507,7 @@ pub fn apply(ctx: &egui::Context, light: bool) {
     // pinning egui's theme also pins the window appearance and hides later OS changes.
     ctx.set_theme(egui::ThemePreference::System);
     // Both egui style branches must use our resolved palette: egui can select either branch
-    // as the OS changes, including while SoundCraft's manual Light/Dark choice stays fixed.
+    // as the OS changes, including while GenSound's manual Light/Dark choice stays fixed.
     ctx.all_styles_mut(|s| {
         s.visuals = v.clone();
         s.spacing.item_spacing = egui::vec2(6.0, 4.0);
@@ -529,7 +529,7 @@ mod tests {
         // exclusive against other threads (so a frame cannot flip it mid-test).
         let outer = lock_test_palette();
         let inner = lock_test_palette();
-        let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let _held = lock_test_palette();
@@ -575,7 +575,7 @@ mod tests {
 
     #[test]
     fn theme_command_sets_and_reports_the_mode() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         assert_eq!(app.run("ui.theme", json!({})), Ok(json!({"mode": "dark"})));
         assert_eq!(app.run("ui.theme", json!({"mode": "light"})), Ok(json!({"mode": "light"})));
         assert_eq!(app.ui.theme, ThemeMode::Light);
@@ -587,7 +587,7 @@ mod tests {
 
     #[test]
     fn language_command_sets_reports_and_validates_the_language() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         assert_eq!(app.run("ui.language", json!({})), Ok(json!({"language": "en"})));
         assert_eq!(app.run("ui.language", json!({"language": "pt-BR"})), Ok(json!({"language": "pt-BR"})));
         assert_eq!(app.ui.language, crate::localization::Language::PortugueseBrazil);
@@ -600,7 +600,7 @@ mod tests {
 
     #[test]
     fn language_survives_state_round_trip_and_configuration_recall() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let _ = app.run("ui.language", json!({"language": "pt-BR"}));
         let saved = serde_json::to_value(&app.ui).unwrap_or_default();
         assert_eq!(saved["language"], "pt-BR");
@@ -659,14 +659,14 @@ mod tests {
         for initial in [Some(egui::Theme::Light), Some(egui::Theme::Dark), None] {
             let ctx = egui::Context::default();
             crate::framework::install_headless(&ctx);
-            let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+            let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
             app.ui = serde_json::from_value(json!({"theme": "system"})).unwrap();
             frame(&mut app, &ctx, initial, initial == Some(egui::Theme::Light));
         }
 
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut engine = soundcraft_engine::demo::demo_engine();
+        let mut engine = gensound_engine::demo::demo_engine();
         let track = engine.session_mut().tracks.first_mut().unwrap();
         track.color = [19, 83, 147];
         track.playlists.iter_mut().flat_map(|playlist| &mut playlist.clips).next().unwrap().color = Some([211, 57, 99]);

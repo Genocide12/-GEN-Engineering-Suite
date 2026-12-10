@@ -32,8 +32,8 @@
 //!
 //! On other systems (FreeBSD, the web) there is no MIDI input: the port list stays empty.
 
-use soundcraft_mix::{LiveMidi, MidiPorts, midi_port_bit};
-use soundcraft_time::Samples;
+use gensound_mix::{LiveMidi, MidiPorts, midi_port_bit};
+use gensound_time::Samples;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 #[cfg(not(target_arch = "wasm32"))]
@@ -809,7 +809,7 @@ mod backend {
     use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
 
-    const CLIENT: &str = "SoundCraft";
+    const CLIENT: &str = "GenSound";
 
     #[derive(Default)]
     pub(super) struct Backend {
@@ -1019,8 +1019,8 @@ mod tests {
     fn a_virtual_device_is_found_heard_and_followed_when_it_goes_away() {
         use midir::os::unix::VirtualOutput;
         use std::time::{Duration, Instant};
-        let name = format!("soundcraft-test-{}", std::process::id());
-        let device = midir::MidiOutput::new("SoundCraft test device").ok().and_then(|o| o.create_virtual(&name).ok());
+        let name = format!("gensound-test-{}", std::process::id());
+        let device = midir::MidiOutput::new("GenSound test device").ok().and_then(|o| o.create_virtual(&name).ok());
         let Some(mut device) = device else {
             eprintln!("skipped: this machine has no MIDI service to make a virtual device with");
             return;

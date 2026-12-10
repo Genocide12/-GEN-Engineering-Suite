@@ -7,14 +7,14 @@
 
 use cad_values::{Seg2, Vec2};
 use serde_json::Value;
-use solidcraft_doc::drawing::view::{FlatOf, QuarterTurn, turn_sin_cos};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::paper::text::Font;
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_geom::prelude::*;
-use solidcraft_sketch::{PaperFonts, TextStyle};
+use gensolid_doc::drawing::view::{FlatOf, QuarterTurn, turn_sin_cos};
+use gensolid_geom::Aabb2;
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::paper::line::{LineGroup, LineKind};
+use gensolid_geom::paper::text::Font;
+use gensolid_geom::paper::{Group, Item, ObjectKind};
+use gensolid_geom::prelude::*;
+use gensolid_sketch::{PaperFonts, TextStyle};
 
 use super::lines::{chain_dashes_mm, chain_line, drawable};
 use crate::params::bad;

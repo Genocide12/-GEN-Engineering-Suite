@@ -3,7 +3,7 @@ use super::{Arc, AtomicBool, Ordering, Session};
 /// A material overview the composite device makes on a worker thread
 pub(super) struct OverviewJob {
     pub(super) ts: usize,
-    pub(super) result: std::sync::mpsc::Receiver<Result<texturecraft_engine::MaterialOverview, String>>,
+    pub(super) result: std::sync::mpsc::Receiver<Result<gentexture_engine::MaterialOverview, String>>,
     /// Set when the job is dropped (reset, shift change, preview off, the set's composite
     /// arrived): the worker stops before its next composite
     pub(super) cancel: Arc<AtomicBool>,
@@ -19,8 +19,8 @@ impl OverviewJob {
     /// Render `snapshot` of set `ts` on `device` on a new worker thread
     pub(super) fn start(
         ts: usize,
-        snapshot: texturecraft_engine::OverviewSnapshot,
-        device: Arc<dyn texturecraft_engine::composite_device::CompositeDevice>,
+        snapshot: gentexture_engine::OverviewSnapshot,
+        device: Arc<dyn gentexture_engine::composite_device::CompositeDevice>,
     ) -> Option<OverviewJob> {
         let (sender, result) = std::sync::mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -40,7 +40,7 @@ impl OverviewJob {
 
     /// The finished overview of `job` and its set, while the set still waits for its material;
     /// a GPU error is shown to the user (no CPU overview stands in for it)
-    pub(super) fn take(job: &mut Option<OverviewJob>, session: &Session) -> Option<(usize, texturecraft_engine::MaterialOverview)> {
+    pub(super) fn take(job: &mut Option<OverviewJob>, session: &Session) -> Option<(usize, gentexture_engine::MaterialOverview)> {
         let ts = job.as_ref()?.ts;
         let result = match job.as_ref()?.result.try_recv() {
             Ok(result) => result,

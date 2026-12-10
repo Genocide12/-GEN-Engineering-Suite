@@ -12,7 +12,7 @@ use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 pub(crate) mod clone_offsets;
 pub(crate) mod clone_source;
@@ -30,7 +30,7 @@ pub use tool_presets::select as select_tool_preset;
 pub struct PresetUi {
     /// Last clone preview position in its destination document; never restored into another session.
     #[serde(skip)]
-    pub clone_cursor: Option<(photocraft_doc::DocId, [f64; 2])>,
+    pub clone_cursor: Option<(genphoto_doc::DocId, [f64; 2])>,
     /// Selected preset per panel (by name / pattern id).
     pub selected: BTreeMap<String, String>,
     /// Custom Shape tool: the shape it draws.
@@ -38,7 +38,7 @@ pub struct PresetUi {
     /// Custom Shape tool: the layer its last drag placed, in that document; with that tool active the
     /// canvas box and its eight handles go on that layer alone (#13472). Never restored into another session.
     #[serde(skip)]
-    pub placed_custom_shape: Option<(photocraft_doc::DocId, u64)>,
+    pub placed_custom_shape: Option<(genphoto_doc::DocId, u64)>,
     /// Folder/group order per panel, by name (#3658), like the dock's `tabOrder` (#2272). A panel
     /// with no entry keeps the library's order; unknown names are ignored and groups missing from
     /// a list follow it in library order. Saved with the UI state.
@@ -115,15 +115,15 @@ impl PresetUi {
     }
 }
 
-const TOOL_PRESETS_SECTION: &str = "photocraft.tool-presets";
+const TOOL_PRESETS_SECTION: &str = "genphoto.tool-presets";
 
 /// Tool Presets starts filtered unless the user has explicitly changed it.
-pub(super) fn current_tool_only(app: &PhotocraftApp) -> bool {
+pub(super) fn current_tool_only(app: &GenPhotoApp) -> bool {
     app.session.prefs().sections.get(TOOL_PRESETS_SECTION).and_then(|section| section.get("currentToolOnly")).and_then(Value::as_bool).unwrap_or(true)
 }
 
 /// Save a changed filter and invalidate the dock body that reads it.
-pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
+pub(super) fn remember_current_tool_only(app: &mut GenPhotoApp, on: bool) {
     if current_tool_only(app) != on {
         app.session.prefs.edit(|prefs| {
             prefs.sections.insert(TOOL_PRESETS_SECTION.into(), serde_json::json!({"currentToolOnly": on}));
@@ -132,7 +132,7 @@ pub(super) fn remember_current_tool_only(app: &mut PhotocraftApp, on: bool) {
 }
 
 /// Runs the engine command `id`; a failure goes to the status line.
-pub(crate) fn run(app: &mut PhotocraftApp, id: &str, p: Value) -> Option<Value> {
+pub(crate) fn run(app: &mut GenPhotoApp, id: &str, p: Value) -> Option<Value> {
     match app.run(id, p) {
         Ok(v) => Some(v),
         Err(e) => {

@@ -16,7 +16,7 @@
 //! variable radius solver with its own tolerances, which `FilletSession` does not make
 //! public, and is left out.
 //!
-//! tangency-labs/solidcraft#17169: the keep followed the target's faces by id, but the trim
+//! tangency-labs/gensolid#17169: the keep followed the target's faces by id, but the trim
 //! of a split face leaves whichever piece the cut's direction gives, and the piece left
 //! may be the one with the new id. `Fillet/sphere_diff_3cylinders.smb` (a sphere less
 //! three cylinders, in two sphere patches) rounded r 0.1 on edge 1 or on edge 4, mirror

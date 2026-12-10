@@ -21,7 +21,7 @@
     "method": "the bore runs from the wall (x = sqrt(400 - y^2)) in to its flat end at x = 10: removed = Int_-4^4 2 sqrt(16-y^2) (sqrt(400-y^2) - 10) dy (python quadrature) = 497.6028. V = pi*20^2*60 - removed. Faces: top, bottom, side, bore wall, bore end = 5. Moved 100 in x: bbox x 80..120",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4598"
+      "tangency-labs/gensolid#4598"
     ],
     "volume_mm3": 74900.6209,
     "what": "an O40 x 60 rod with a blind O8 cross bore from its side (x 10..25 at mid height), moved 100 mm, exported to STEP and read back: the body came in empty with no warning (truck's exported edges had 1399 control points)"
@@ -52,7 +52,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4598"
+    "tangency-labs/gensolid#4598"
   ],
   "traced_ops": [
     "extrude",
@@ -68,6 +68,6 @@
   "ungraded": [],
   "what": "an O40 x 60 rod with a blind O8 cross bore from its side (x 10..25 at mid height), moved 100 mm, exported to STEP and read back: the body came in empty with no warning (truck's exported edges had 1399 control points)",
   "why_not": [
-    "body \"Rod\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Rod\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

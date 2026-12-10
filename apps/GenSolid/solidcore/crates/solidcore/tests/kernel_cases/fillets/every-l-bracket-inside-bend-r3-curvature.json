@@ -156,7 +156,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an L-bracket's inside bend rounded curvature-continuous (Type: Curvature) size 3",
   "why_not": []

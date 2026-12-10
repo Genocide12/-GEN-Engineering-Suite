@@ -27,12 +27,12 @@ use egui::load::SizedTexture;
 use egui::{Ui, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_engine::cmd::FlattenOptions;
-use vectorcraft_engine::cmd::flatten::{FlattenReport, Highlight, Overprints};
-use vectorcraft_render::RenderOptions;
+use genvector_doc::Document;
+use genvector_engine::cmd::FlattenOptions;
+use genvector_engine::cmd::flatten::{FlattenReport, Highlight, Overprints};
+use genvector_render::RenderOptions;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::dialogs::{flatten, form};
 
 /// The panel id (Window → Flattener Preview).
@@ -93,7 +93,7 @@ pub(crate) struct FlattenerPreviewModel {
     shot: Option<Shot>,
     /// Counts snapshots, so the texture cache tells them apart.
     generation: u64,
-    renderer: Option<vectorcraft_render::Renderer>,
+    renderer: Option<genvector_render::Renderer>,
     view: PreviewView,
     drawn: crate::graphics::TexCache<Drawn>,
 }
@@ -117,7 +117,7 @@ struct Drawn {
 
 /// Take a new snapshot of the active document and work out what flattening it would do →
 /// `flattener.preview`'s answer for the panel's highlight.
-pub fn refresh(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn refresh(app: &mut GenVectorApp) -> Result<Value, String> {
     let set = &app.ui.flattener_preview;
     let (o, report) = app.session.flattener_report(&set.params()).map_err(|e| e.to_string())?;
     let (options, overprints) = (set.options.clone(), set.overprints);
@@ -140,7 +140,7 @@ pub fn refresh(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// `ui.flattenerPreview {highlight?, overprints?, preset?, options?, showOptions?}`: set the panel's
 /// settings (a preset loads its options, then `options` adjust them), show the panel and refresh.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut GenVectorApp, p: &Value) -> Result<Value, String> {
     let mut set = app.ui.flattener_preview.clone();
     if let Some(h) = p.get("highlight").and_then(Value::as_str) {
         set.highlight = Highlight::parse(h).ok_or_else(|| format!("unknown highlight `{h}`"))?;
@@ -174,20 +174,20 @@ fn merged(base: &FlattenOptions, over: &Value) -> Value {
 }
 
 /// Whether the snapshot is behind the document or the settings.
-fn stale(app: &VectorcraftApp) -> bool {
+fn stale(app: &GenVectorApp) -> bool {
     let (Some(st), Some(s)) = (app.session.active(), app.flattener_preview.shot.as_ref()) else { return false };
     let set = &app.ui.flattener_preview;
     s.doc_uid != st.uid || s.revision != st.revision || s.options != set.options || s.overprints != set.overprints
 }
 
 /// Whether the options are no preset's: the preset field then reads `[Custom]`.
-fn custom(app: &VectorcraftApp) -> bool {
+fn custom(app: &GenVectorApp) -> bool {
     let set = &app.ui.flattener_preview;
     !app.session.flattener_presets().iter().any(|p| p.name == set.preset && p.options == set.options)
 }
 
 /// The panel body.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         super::empty_state(ui, "eye", tl!("No document"), tl!("Open a document to preview its flattening."));
         return;
@@ -275,7 +275,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The preview: the whole snapshot rendered once per [`Key`], grey under a highlight with the
 /// highlighted art in the theme's error colour, in a pane that zooms and pans it.
 /// A click zooms in 2× about the point clicked and an Alt-click zooms out 2×, within [`fitting_view`]'s range.
-fn preview_area(app: &mut VectorcraftApp, ui: &mut Ui, highlight: egui::Color32, h: Highlight, overprints: Overprints) {
+fn preview_area(app: &mut GenVectorApp, ui: &mut Ui, highlight: egui::Color32, h: Highlight, overprints: Overprints) {
     let FlattenerPreviewModel { shot, renderer, view, drawn, .. } = &mut app.flattener_preview;
     let Some(shot) = shot.as_ref() else { return };
     let w = ui.available_width();
@@ -287,7 +287,7 @@ fn preview_area(app: &mut VectorcraftApp, ui: &mut Ui, highlight: egui::Color32,
     let Drawn { key, tex } = &mut *drawn;
     let k = (shot.generation, h, overprints == Overprints::Simulate, px);
     if *key != Some(k) || tex.is_none() {
-        let r = renderer.get_or_insert_with(vectorcraft_render::Renderer::new);
+        let r = renderer.get_or_insert_with(genvector_render::Renderer::new);
         let img = render(r, shot, shot.fit, [px, px], h, overprints, highlight);
         match tex {
             Some(tx) => tx.set(img, egui::TextureOptions::LINEAR),
@@ -347,7 +347,7 @@ fn zoomed_about(shown: &PreviewView, at: egui::Pos2, picture: egui::Vec2, well: 
 /// `visible` of the snapshot at most `px` pixels: in colour without a highlight, else in grey with
 /// the highlighted art in `color`.
 fn render(
-    r: &mut vectorcraft_render::Renderer,
+    r: &mut genvector_render::Renderer,
     shot: &Shot,
     visible: DRect,
     px: [u32; 2],
@@ -391,13 +391,13 @@ const FIT_IN_WINDOW: &str = "ui.flattenerPreview.fitInWindow";
 const SAVE_PRESET: &str = "ui.flattenerPreview.savePreset";
 
 /// The rows of the panel menu.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &GenVectorApp) -> Vec<PanelRow> {
     // PLAN: owner hub-w2 registers these four commands in `menus/ui_commands.rs`.
     [REFRESH, SHOW_OPTIONS, FIT_IN_WINDOW, SAVE_PRESET].into_iter().map(|id| PanelRow::Command(CommandRef::new(id))).collect()
 }
 
 /// The states of the menu's rows: Refresh needs a document, Show Options is checked while the options show.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &GenVectorApp, states: &mut CommandStates) {
     states.set(CommandRef::new(REFRESH), CommandState::new().enabled(app.session.active().is_some()).title(tl!("Refresh")));
     states.set(CommandRef::new(SHOW_OPTIONS), CommandState::new().checked(app.ui.flattener_preview.show_options).title(tl!("Show Options")));
     states.set(CommandRef::new(FIT_IN_WINDOW), CommandState::new().title(tl!("Fit in Window")));
@@ -405,7 +405,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs a menu row; `None` for an id that is not this panel's.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut GenVectorApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let r = match id {
         REFRESH => refresh(app),
         SHOW_OPTIONS => {
@@ -435,11 +435,11 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 mod tests {
     use super::*;
     use craft_geom::Point;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     /// A half-transparent blue rectangle over type, and a green square apart.
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn app() -> GenVectorApp {
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         app.run("text.create", json!({"x": 20, "y": 80, "text": "Under", "size": 48})).unwrap();
         let top = app.run("shape.rectangle", json!({"x": 10, "y": 30, "width": 200, "height": 80})).unwrap()["id"].clone();
@@ -450,7 +450,7 @@ mod tests {
     }
 
     /// Two headless frames of the panel (the texture uploads in the first).
-    fn frame(app: &mut VectorcraftApp) -> egui::Context {
+    fn frame(app: &mut GenVectorApp) -> egui::Context {
         let ctx = crate::testing::ui_context();
         for _ in 0..2 {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(app, ui));
@@ -461,8 +461,8 @@ mod tests {
 
     #[test]
     fn another_drawing_at_the_same_index_and_revision_gets_its_own_preview() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
-        let make_drawing = |app: &mut VectorcraftApp, x| {
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
+        let make_drawing = |app: &mut GenVectorApp, x| {
             app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
             app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 10, "height": 10})).unwrap();
         };
@@ -501,7 +501,7 @@ mod tests {
         assert_eq!(app.ui.open_panel.as_deref(), Some(ID));
         let FlattenerPreviewModel { shot, renderer, .. } = &mut app.flattener_preview;
         let shot = shot.as_ref().unwrap();
-        let r = renderer.get_or_insert_with(vectorcraft_render::Renderer::new);
+        let r = renderer.get_or_insert_with(genvector_render::Renderer::new);
         let fit = DRect::new(0.0, 0.0, 300.0, 200.0);
         assert!(shot.fit.contains(Point::new(300.0, 200.0)));
         // The highlight is red where the art is affected and grey elsewhere.
@@ -597,7 +597,7 @@ mod tests {
     }
 
     /// The panel in a fixture, and the preview pane's bounds.
-    fn shown_pane() -> (std::rc::Rc<std::cell::RefCell<VectorcraftApp>>, craft::ui::testing::Fixture, egui::Rect) {
+    fn shown_pane() -> (std::rc::Rc<std::cell::RefCell<GenVectorApp>>, craft::ui::testing::Fixture, egui::Rect) {
         let app = std::rc::Rc::new(std::cell::RefCell::new(app()));
         let drawn = std::rc::Rc::clone(&app);
         let mut fixture = craft::ui::testing::Fixture::new(move |ui| show(&mut drawn.borrow_mut(), ui));
@@ -611,7 +611,7 @@ mod tests {
         fixture.advance(2.0).hold(modifiers).click_at(at).hold(egui::Modifiers::NONE).idle(1);
     }
 
-    fn view(app: &std::rc::Rc<std::cell::RefCell<VectorcraftApp>>) -> PreviewView {
+    fn view(app: &std::rc::Rc<std::cell::RefCell<GenVectorApp>>) -> PreviewView {
         app.borrow().flattener_preview.view.clone()
     }
 
@@ -659,7 +659,7 @@ mod tests {
         let at = well.center();
         let primary =
             |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
-        let click = |frames: &mut craft::ui::testing::Frames, app: &mut VectorcraftApp| {
+        let click = |frames: &mut craft::ui::testing::Frames, app: &mut GenVectorApp| {
             frames.advance(2.0);
             frames.frame(vec![egui::Event::PointerMoved(at), primary(true)], |ui| show(app, ui));
             frames.frame(vec![primary(false)], |ui| show(app, ui));

@@ -107,7 +107,7 @@ def generated() -> tuple[str, dict]:
         if relative in INPUT_OWNERS:
             owner = "doc" if "SURF-027" in relative else "render"
             accessor = "SURF_" + relative.split("SURF-")[1].split("/")[0] + "_" + Path(relative).stem.upper()
-            operand = f"solidcraft_{owner}::{accessor}"
+            operand = f"gensolid_{owner}::{accessor}"
         else:
             operand = f'include_bytes!(concat!(env!("OUT_DIR"), "/package-inputs/{relative}"))'
         text.append(f'        {q(key)} => Some(({operand}, {q(digest)})),')

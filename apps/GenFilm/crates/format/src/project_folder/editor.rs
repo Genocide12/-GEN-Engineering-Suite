@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{FORMAT_ID, Loaded, MAX_PROJECT_BYTES, SCHEMA_VERSION};
 use craft_fcproj_format::{EnvelopeOut, records::ProjectRecords};
-use filmcraft_project::{Bin, BinEntry, BinId, ItemId, ItemKind, Project, ProjectItem, ProjectView, SavedMediaPaths};
+use genfilm_project::{Bin, BinEntry, BinId, ItemId, ItemKind, Project, ProjectItem, ProjectView, SavedMediaPaths};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;

@@ -1,10 +1,10 @@
 //! Pick mode of a color selection: the next click in the 3D or 2D view adds the ID color under it
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BakedMap, LayerId};
-use texturecraft_engine::{StackTarget, ViewMode};
+use gentexture_engine::core::{BakedMap, LayerId};
+use gentexture_engine::{StackTarget, ViewMode};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::state::Mode;
 
 /// A color selection waiting for a click, and the view to return to once it comes
@@ -18,7 +18,7 @@ pub struct IdColorPick {
 
 impl IdColorPick {
     /// Waits for a click that picks into `effect`, showing the ID map meanwhile
-    pub fn start(app: &mut TextureCraftApp, effect: LayerId, index: Option<usize>) {
+    pub fn start(app: &mut GenTextureApp, effect: LayerId, index: Option<usize>) {
         let previous_view = match app.picking_id_color.take() {
             Some(running) => running.previous_view,
             None => app.session.view,
@@ -30,7 +30,7 @@ impl IdColorPick {
     }
 
     /// Leaves pick mode, returning to the earlier view unless the user chose another meanwhile
-    pub fn end(app: &mut TextureCraftApp) {
+    pub fn end(app: &mut GenTextureApp) {
         let Some(pick) = app.picking_id_color.take() else { return };
 
         if app.session.view == ViewMode::MeshMap(BakedMap::Id) {
@@ -40,7 +40,7 @@ impl IdColorPick {
     }
 
     /// Picks at `point` (`x`/`y`/`viewport` or `uv` params) and leaves pick mode
-    pub fn pick_at(app: &mut TextureCraftApp, point: Value) {
+    pub fn pick_at(app: &mut GenTextureApp, point: Value) {
         let Some(pick) = app.picking_id_color else { return };
 
         let mut params = json!({"effect": pick.effect.0, "index": pick.index});
@@ -58,7 +58,7 @@ impl IdColorPick {
     }
 
     /// Ends pick mode once its effect is no longer selected or painting mode is left
-    pub fn end_when_stale(app: &mut TextureCraftApp) {
+    pub fn end_when_stale(app: &mut GenTextureApp) {
         let Some(pick) = app.picking_id_color else { return };
 
         if app.session.target != StackTarget::Effect(pick.effect) || app.ui.mode != Mode::Painting {

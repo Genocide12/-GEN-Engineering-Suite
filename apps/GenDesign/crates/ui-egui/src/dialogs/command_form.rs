@@ -26,7 +26,7 @@ fn command_form(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool
     let lang = app.ui.language.clone();
     let lang = lang.as_str();
     let command = d.id.strip_prefix("cmd:").unwrap_or_default().to_owned();
-    let fields = dialog_command_fields(&command, d, designcraft_engine::find_command(&command).map_or("", |c| c.params));
+    let fields = dialog_command_fields(&command, d, gendesign_engine::find_command(&command).map_or("", |c| c.params));
     let none = Value::Null;
     let a = Attrs::new("", &none);
     // The document's layouts, for a parameter that names one: it is picked from them, not typed.
@@ -116,7 +116,7 @@ mod tests {
     /// type, so it is a text field the command reads as JSON, as in the native form.
     #[test]
     fn command_form_edits_the_documented_parameters_and_ok_runs_the_command() {
-        let fields = super::super::command_fields(designcraft_engine::find_command("file.new").unwrap().params);
+        let fields = super::super::command_fields(gendesign_engine::find_command("file.new").unwrap().params);
         assert!(fields.iter().any(|f| f.key == "title") && fields.iter().any(|f| f.key == "primaryTextFrame" && f.boolean), "{fields:?}");
         let mut app = kit::app(1, false);
         app.ui.dialog = Some(Dialog::new("cmd:file.new", json!({})));
@@ -164,7 +164,7 @@ mod tests {
     /// render `Pages`/`Before`/`After`/`To` and move the group together in one undo step.
     #[test]
     fn move_pages_group_form_renders_and_moves_selected_pages() {
-        let params = designcraft_engine::find_command("layout.pages.move").unwrap().params;
+        let params = gendesign_engine::find_command("layout.pages.move").unwrap().params;
         let single_keys: Vec<_> =
             dialog_command_fields("layout.pages.move", &Dialog::new("cmd:layout.pages.move", json!({"from": 0, "to": 0})), params)
                 .into_iter()

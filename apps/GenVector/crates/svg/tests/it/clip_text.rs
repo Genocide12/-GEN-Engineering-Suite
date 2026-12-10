@@ -4,9 +4,9 @@
 
 use craft_geom::kurbo::Shape;
 use craft_geom::{Point, Rect};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Document, Node, NodeKind, TextKind};
-use vectorcraft_svg::{ExportOptions, export, import, import_with_report};
+use genvector_color::Paint;
+use genvector_doc::{Document, Node, NodeKind, TextKind};
+use genvector_svg::{ExportOptions, export, import, import_with_report};
 
 fn svg(body: &str) -> String {
     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="300">{body}</svg>"#)
@@ -30,7 +30,7 @@ fn clip_group(n: &Node) -> (&Node, &[std::sync::Arc<Node>]) {
 
 /// The bounds of the region a clipping path clips to.
 fn clip_bounds(clip: &Node) -> Rect {
-    let (bp, _) = vectorcraft_effects::clip_outline(clip).expect("the clipping path clips to something");
+    let (bp, _) = genvector_effects::clip_outline(clip).expect("the clipping path clips to something");
     bp.bounding_box()
 }
 
@@ -250,7 +250,7 @@ fn a_use_and_the_text_it_shows_in_a_clip_path_both_clip() {
     assert!(b.x0 >= 200.0 - 1e-6 && near(b.x1, 250.0, 1e-6), "{b:?}");
     assert!(near(b.y1, 130.0, 1e-6) && b.y0 > 50.0, "{b:?}");
     // It clips by the glyphs, not their box: nothing between the stems of the H.
-    let (bp, _) = vectorcraft_effects::clip_outline(clip).unwrap();
+    let (bp, _) = genvector_effects::clip_outline(clip).unwrap();
     assert!(bp.contains(Point::new(b.x0 + 2.0, 110.0)), "on a stem");
     assert!(!bp.contains(Point::new(225.0, 100.0)), "between the stems");
     assert!(!warnings.iter().any(|w| w.contains("ignored")), "{warnings:?}");

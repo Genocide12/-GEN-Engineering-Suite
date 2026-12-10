@@ -3,8 +3,8 @@
 //! comes round. Videos play from when their screen shows, or their overlay opens; the player's
 //! clock for them is [`Presenter::media_clock`]. No sound is played: mute is state only.
 
-use figcraft_color::{ImagePaint, PaintKind, Playhead};
-use figcraft_doc::proto::{MAX_VIDEO_SECS, VideoOp};
+use genfig_color::{ImagePaint, PaintKind, Playhead};
+use genfig_doc::proto::{MAX_VIDEO_SECS, VideoOp};
 
 use super::{Document, NodeId, OverlayState, Presenter, Trigger, Value, json};
 
@@ -27,7 +27,7 @@ fn video(doc: &Document, id: NodeId) -> Option<(&ImagePaint, f64, f64)> {
 fn videos(doc: &Document, id: NodeId) -> impl Iterator<Item = (usize, &ImagePaint, f64, f64)> {
     doc.node(id).into_iter().flat_map(|n| n.fills.iter().enumerate()).filter_map(|(k, p)| match &p.kind {
         PaintKind::Image(img) => {
-            figcraft_render::images::video_timing(&img.image, doc.images.get(&img.image)).map(|(total, frame)| (k, img, total, frame))
+            genfig_render::images::video_timing(&img.image, doc.images.get(&img.image)).map(|(total, frame)| (k, img, total, frame))
         }
         _ => None,
     })
@@ -102,7 +102,7 @@ impl Presenter {
         let ended = !img.video.looping && playhead.time(t) >= total;
         let mut shown = img.clone();
         shown.video.playhead = Some(playhead);
-        let Some((at, playing)) = figcraft_render::images::video_at(&shown, doc.images.get(&img.image), t) else { return false };
+        let Some((at, playing)) = genfig_render::images::video_at(&shown, doc.images.get(&img.image), t) else { return false };
         let at = at.rem_euclid(total);
         let n = secs(n);
         let seek = |to: f64| to.clamp(0.0, total);
@@ -211,7 +211,7 @@ impl Presenter {
                     let (playhead, muted) = self.media_of(img, id);
                     let mut shown = img.clone();
                     shown.video.playhead = Some(playhead);
-                    let (at, playing) = figcraft_render::images::video_at(&shown, doc.images.get(&img.image), t)?;
+                    let (at, playing) = genfig_render::images::video_at(&shown, doc.images.get(&img.image), t)?;
                     Some(json!({"id": id, "fill": k, "time": at, "playing": playing, "muted": muted, "sound": false}))
                 })
             })

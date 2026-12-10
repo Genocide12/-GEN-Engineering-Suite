@@ -1,7 +1,7 @@
-//! What installing SolidCraft's look gives the kit.
+//! What installing GenSolid's look gives the kit.
 use super::*;
-use solidcraft_theme::{AccentRamp, TabStyle, TabTable};
-use solidcraft_ui_kit::{icons as kit_icons, theme_files, type_face};
+use gensolid_theme::{AccentRamp, TabStyle, TabTable};
+use gensolid_ui_kit::{icons as kit_icons, theme_files, type_face};
 
 /// The host's tab table, which is not the look's: it has none of the tabs the built-in themes
 /// key per-tab surfaces by (Onyx's `tabs`), and every built-in loads under it.
@@ -12,16 +12,16 @@ const TABS: TabTable = TabTable::new(&[
 ]);
 
 #[test]
-fn install_gives_the_kit_solidcrafts_icons_glyphs_fonts_and_themes() {
-    solidcraft_theme::install_tabs(TABS);
+fn install_gives_the_kit_gensolids_icons_glyphs_fonts_and_themes() {
+    gensolid_theme::install_tabs(TABS);
     let ctx = egui::Context::default();
     install(&ctx);
     install(&ctx);
-    // The icon set is SolidCraft's, the same static set, and draws its artwork.
+    // The icon set is GenSolid's, the same static set, and draws its artwork.
     assert!(std::ptr::eq(kit_icons::installed(), &icons::SET));
     assert!(!kit_icons::resolve("extrude").placeholder);
     assert_eq!(kit_icons::installed().master_ids(), icons::SET.master_ids());
-    // The glyphs are SolidCraft's: the compass ends have its pointer target.
+    // The glyphs are GenSolid's: the compass ends have its pointer target.
     assert_eq!(kit_icons::glyphs::axis_radius(), compass::AXIS_RADIUS);
     // The built-in themes are every shipped file, each read.
     assert!(!themes::BUILTIN.is_empty());
@@ -40,11 +40,11 @@ fn install_gives_the_kit_solidcrafts_icons_glyphs_fonts_and_themes() {
     assert_eq!(heading, type_face::semibold(1.0).family);
 }
 
-/// Under a host whose tab table has none of SolidCraft's tabs, every built-in theme loads, Onyx
-/// without the per-tab surfaces it keys by SolidCraft's tab names.
+/// Under a host whose tab table has none of GenSolid's tabs, every built-in theme loads, Onyx
+/// without the per-tab surfaces it keys by GenSolid's tab names.
 #[test]
 fn every_builtin_theme_loads_under_a_host_with_other_tabs() {
-    solidcraft_theme::install_tabs(TABS);
+    gensolid_theme::install_tabs(TABS);
     // The look's icon set, which the built-ins' icon palettes are read against.
     install_tables();
     let read = theme_files::read_builtin(themes::BUILTIN).unwrap_or_else(|e| panic!("the built-in themes read: {e}"));
@@ -60,11 +60,11 @@ fn every_builtin_theme_loads_under_a_host_with_other_tabs() {
 fn every_builtin_theme_keeps_text_and_icons_readable_on_their_surfaces() {
     install_tables();
     let read = theme_files::read_builtin(themes::BUILTIN).unwrap_or_else(|e| panic!("the built-in themes read: {e}"));
-    let mut themes = vec![("dark".to_string(), solidcraft_theme::Tokens::dark()), ("light".to_string(), solidcraft_theme::Tokens::light())];
+    let mut themes = vec![("dark".to_string(), gensolid_theme::Tokens::dark()), ("light".to_string(), gensolid_theme::Tokens::light())];
     themes.extend(read.iter().map(|t| (t.id.clone(), theme_files::resolve(t))));
-    let c = solidcraft_theme::contrast_ratio;
-    let over = solidcraft_theme::composite;
-    let ink_on = solidcraft_ui_kit::ink_on;
+    let c = gensolid_theme::contrast_ratio;
+    let over = gensolid_theme::composite;
+    let ink_on = gensolid_ui_kit::ink_on;
     let mut failures = Vec::new();
     for (id, t) in &themes {
         let selected = over(t.selected_bg, t.dialog_body);
@@ -104,9 +104,9 @@ fn app_bar_edit_palette_reads_on_onyx() {
     let color = |name: &str| {
         onyx_file.colors.get(name).and_then(|v| v.as_str()).and_then(theme_files::parse_color).unwrap_or_else(|| panic!("Onyx's {name}"))
     };
-    let t = solidcraft_theme::Tokens { app_bar: color("app_bar"), app_bar_text: color("app_bar_text"), ..solidcraft_theme::Tokens::dark() };
-    let c = solidcraft_theme::contrast_ratio;
-    let p = solidcraft_ui_kit::app_bar::edit_palette(t);
+    let t = gensolid_theme::Tokens { app_bar: color("app_bar"), app_bar_text: color("app_bar_text"), ..gensolid_theme::Tokens::dark() };
+    let c = gensolid_theme::contrast_ratio;
+    let p = gensolid_ui_kit::app_bar::edit_palette(t);
     let (a, b, foreground) = (c(p.card, p.item), c(p.item, p.hover), c(t.app_bar_text, p.hover));
     assert!(a >= 1.25 && b >= 1.25, "Onyx: separate levels {a}/{b}");
     assert!(foreground >= 4.5, "Onyx: hovered text remains legible {foreground}");

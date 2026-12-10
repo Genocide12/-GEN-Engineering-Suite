@@ -1,5 +1,5 @@
 //! The strips of two parallel cylinder walls that overlap past touching by a hair, merged by
-//! their proved distance (not upstream, SolidCraft #18235).
+//! their proved distance (not upstream, GenSolid #18235).
 //!
 //! Two parallel cylinders whose walls overlap past touching by `δ = r₁ + r₂ − d` (`d` the
 //! distance between their axes) cross in two lines `2√(2δ r₁ r₂ / (r₁ + r₂))` apart, and

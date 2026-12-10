@@ -106,7 +106,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3753"
+      "tangency-labs/gensolid#3753"
     ],
     "volume_mm3": 27476.3693,
     "what": "a circular pattern (6 copies about Y) of a through hole and the 1 mm chamfer on its rim (the report: the pattern is refused because the copied chamfer 'would grow the part'); rebuilt as a hole in a disc, the original design is not in the report"
@@ -143,7 +143,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3753"
+    "tangency-labs/gensolid#3753"
   ],
   "traced_ops": [
     "extrude",
@@ -256,7 +256,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a circular pattern (6 copies about Y) of a through hole and the 1 mm chamfer on its rim (the report: the pattern is refused because the copied chamfer 'would grow the part'); rebuilt as a hole in a disc, the original design is not in the report",
   "why_not": []

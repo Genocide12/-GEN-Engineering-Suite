@@ -147,7 +147,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "the concave edge where a pipe dips into a plate chamfered 2: the chord between the lines 2 in a straight line from the edge on the plane and on the pipe",
   "why_not": []

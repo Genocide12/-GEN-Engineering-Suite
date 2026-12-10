@@ -1,5 +1,5 @@
 # Release pipeline: every push to `release` builds signed installers for every platform and
-# creates or updates the draft GitHub Release "VectorCraft v<version>". See docs/releasing.md.
+# creates or updates the draft GitHub Release "GenVector v<version>". See docs/releasing.md.
 name: Release
 
 on:
@@ -40,8 +40,8 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/release.yml@main
     with:
       dry-run: ${{ github.event_name == 'schedule' }}
-      app-name: vectorcraft
-      app-title: VectorCraft
+      app-name: genvector
+      app-title: GenVector
       macos-runner: macos-15
       macos-split-build: true
       craft-fonts-ref: 16bbfc3d451fad51971ca3f2a28c1e69e279b67c
@@ -59,7 +59,7 @@ jobs:
       WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
       AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
       LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
-      ARTCRAFT_SERVICES_DISPATCH_TOKEN: ${{ secrets.ARTCRAFT_SERVICES_DISPATCH_TOKEN }}
+      GENART_SERVICES_DISPATCH_TOKEN: ${{ secrets.GENART_SERVICES_DISPATCH_TOKEN }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
       AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}

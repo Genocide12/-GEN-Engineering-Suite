@@ -1,11 +1,11 @@
 //! An editor's open project folder: saving what changed, and one side of a sequence move.
 use super::project_folder::{current, fixture, write_doc};
-use filmcraft_format::project_folder::{
+use genfilm_format::project_folder::{
     BinCopy, Departure, DepartureCut, FolderSnapshot, ROOT, SaveResult, TransferSave, checkout, move_backups, pack, publish, rescue, restore_copy, save, unpack,
 };
-use filmcraft_format::{Loaded, SCHEMA_VERSION};
-use filmcraft_project::{BinEntry, BinId, ItemId, ItemKind, Label, MediaRef, Project, ProjectView, TrackKind};
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use genfilm_format::{Loaded, SCHEMA_VERSION};
+use genfilm_project::{BinEntry, BinId, ItemId, ItemKind, Label, MediaRef, Project, ProjectView, TrackKind};
+use genfilm_time::{FrameRate, Tick, TimeRange};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -352,7 +352,7 @@ fn the_cut_a_move_keeps_has_its_media_fallbacks() {
         let snapshot = session.save_transfers(&before, &view, &after, &view, &transfers).unwrap().move_backups.remove(0).snapshot;
         let out = tmp.path().join(format!("rescued-{n}.fcproj"));
         rescue(&folder, &snapshot, cut.0, &out).unwrap();
-        let rescued = filmcraft_format::decode(&fs::read(out).unwrap()).unwrap().project;
+        let rescued = genfilm_format::decode(&fs::read(out).unwrap()).unwrap().project;
         assert_eq!((frame(&rescued, cut), fallbacks(&rescued)), (7, vec![(5, !relink, true)]), "of the media it plays");
         assert_eq!(fallbacks(&opened(&folder)), [(5, true, true), (74, true, true)]);
         before = after;
@@ -380,7 +380,7 @@ fn a_cut_whose_media_was_found_elsewhere_is_kept_with_the_new_fallback() {
         assert_eq!(snapshot != live, plays);
         let out = tmp.path().join(format!("rescued-{n}.fcproj"));
         rescue(&folder, &snapshot, cut.0, &out).unwrap();
-        let rescued = filmcraft_format::decode(&fs::read(out).unwrap()).unwrap().project;
+        let rescued = genfilm_format::decode(&fs::read(out).unwrap()).unwrap().project;
         let saved = &rescued.saved_media_paths[&ItemId(5)];
         let media = if plays { "/new/media/5.mov" } else { "/old/media/5.mov" };
         assert_eq!((saved.media.as_deref(), saved.proxy.as_deref()), (Some(media), Some("/old/proxy/5.mov")));
@@ -395,7 +395,7 @@ fn an_edit_that_replaces_a_legacy_field_keeps_the_media_path_as_stored() {
     let (tmp, folder) = packed(&doc);
     let (mut session, Loaded { mut project, view, .. }) = open(&folder);
     let view = view.unwrap_or_default();
-    let media = |project: &mut Project, change: &dyn Fn(&mut filmcraft_project::MediaClip)| {
+    let media = |project: &mut Project, change: &dyn Fn(&mut genfilm_project::MediaClip)| {
         change(project.item_mut(ItemId(5)).unwrap().as_media_mut().unwrap());
     };
     media(&mut project, &|m| set_file(&mut m.media, &tmp.path().join("media/5.mov")));
@@ -440,7 +440,7 @@ impl Feature {
         let rate = FrameRate::FPS_24;
         let clip = p.make_track_item(cut, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, rate.tick_of(48)), rate).unwrap();
         p.sequence_mut(master).unwrap().video_tracks[0].items = vec![clip];
-        let (tmp, folder) = packed(&serde_json::from_slice(&filmcraft_format::encode(&p, false)).unwrap());
+        let (tmp, folder) = packed(&serde_json::from_slice(&genfilm_format::encode(&p, false)).unwrap());
         let (session, loaded) = open(&folder);
         assert_eq!(loaded.project, p);
         Self { _tmp: tmp, folder, session, saved: p, cuts, selects, cut, master }
@@ -528,11 +528,11 @@ fn saving_a_moves_destination_alone_keeps_the_source_bin_as_stored() {
     // A standard project made of the folder has both, and is nothing new to it.
     let out = f.folder.with_file_name("out.fcproj");
     let revision = checkout(&f.folder, &out).unwrap();
-    assert_eq!(filmcraft_format::decode(&fs::read(&out).unwrap()).unwrap().project, disk);
+    assert_eq!(genfilm_format::decode(&fs::read(&out).unwrap()).unwrap().project, disk);
     assert_eq!(save(&f.folder, &revision, &out).unwrap(), revision);
     let rescued = f.folder.with_file_name("rescued.fcproj");
     rescue(&f.folder, &revision, kept.0, &rescued).unwrap();
-    assert_eq!(frame(&filmcraft_format::decode(&fs::read(rescued).unwrap()).unwrap().project, kept), 0);
+    assert_eq!(frame(&genfilm_format::decode(&fs::read(rescued).unwrap()).unwrap().project, kept), 0);
 
     // Another edit leaves it so, one to the copy included.
     let mut edited = f.saved.clone();
@@ -713,7 +713,7 @@ fn saving_a_moves_source_alone_keeps_the_cut_that_left() {
     for (n, (revision, expected)) in [(&snapshot, 2), (&original, 0)].into_iter().enumerate() {
         let out = folder.with_file_name(format!("rescued-{n}.fcproj"));
         rescue(&folder, revision, cut.0, &out).unwrap();
-        assert_eq!(frame(&filmcraft_format::decode(&fs::read(out).unwrap()).unwrap().project, cut), expected);
+        assert_eq!(frame(&genfilm_format::decode(&fs::read(out).unwrap()).unwrap().project, cut), expected);
     }
 
     // A save of something else keeps nothing more, and one with nothing to save reports nothing.
@@ -776,7 +776,7 @@ fn a_cut_that_left_as_it_was_saved_is_the_revision_that_has_it() {
         assert_ne!(snapshot, revision);
         let out = f.folder.with_file_name("rescued.fcproj");
         rescue(&f.folder, &snapshot, f.master.0, &out).unwrap();
-        let rescued = filmcraft_format::decode(&fs::read(out).unwrap()).unwrap().project;
+        let rescued = genfilm_format::decode(&fs::read(out).unwrap()).unwrap().project;
         assert_eq!((frame(&rescued, f.master), rescued.item(f.cut).is_some()), (7, !dangling));
     }
 }

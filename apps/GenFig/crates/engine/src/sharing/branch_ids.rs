@@ -2,7 +2,7 @@
 //!
 //! A branch made outside the session (offline, or in an earlier session) makes its layers, styles,
 //! variables, collections and comments in an id space of its own, which the session server doesn't
-//! take from the person merging it (see [`figcraft_collab::Server`]); even when that space happens
+//! take from the person merging it (see [`genfig_collab::Server`]); even when that space happens
 //! to be the merging person's, its ids may be ones main already used or deleted. So before
 //! merging, everything such a branch adds gets a new id in the merging person's own client space,
 //! starting where a branch made in the session would start (far above the main file's ids there),
@@ -28,10 +28,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use figcraft_color::PaintKind;
-use figcraft_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_number, mode_number, space_of};
-use figcraft_doc::proto::{self, Action};
-use figcraft_doc::{BoardItem, Document, Node, NodeId, NodeKind, PropDef};
+use genfig_color::PaintKind;
+use genfig_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_number, mode_number, space_of};
+use genfig_doc::proto::{self, Action};
+use genfig_doc::{BoardItem, Document, Node, NodeId, NodeKind, PropDef};
 use serde_json::Value;
 
 use super::branches::WINDOW;
@@ -107,8 +107,8 @@ pub(crate) fn versions(
     client: u32,
     start: Option<NodeId>,
     above: NodeId,
-    versions: &[figcraft_format::Version],
-) -> Result<(Vec<figcraft_format::Version>, Option<NodeId>), String> {
+    versions: &[genfig_format::Version],
+) -> Result<(Vec<genfig_format::Version>, Option<NodeId>), String> {
     let docs: Vec<Option<Arc<Document>>> = versions.iter().map(|v| v.document().ok()).collect();
     let mut ids = Ids::new(main, client, start);
     // The head first, as [`added`] numbers it.
@@ -125,7 +125,7 @@ pub(crate) fn versions(
             let mut doc = ids.applied(&doc);
             doc.set_client_id(client);
             doc.reserve_ids(top);
-            let mut out = figcraft_format::Version::new(v.id.clone(), &v.name, &v.description, v.time, Arc::new(doc));
+            let mut out = genfig_format::Version::new(v.id.clone(), &v.name, &v.description, v.time, Arc::new(doc));
             out.auto = v.auto;
             out
         })
@@ -323,7 +323,7 @@ fn rename_layers(doc: &mut Document, map: &BTreeMap<NodeId, NodeId>) {
                     Arc::new(c)
                 })
                 .collect();
-            (k, Arc::new(figcraft_doc::DevSnapshot { nodes }))
+            (k, Arc::new(genfig_doc::DevSnapshot { nodes }))
         })
         .collect();
     doc.timelines = std::mem::take(&mut doc.timelines)
@@ -333,9 +333,9 @@ fn rename_layers(doc: &mut Document, map: &BTreeMap<NodeId, NodeId>) {
             (k, v)
         })
         .collect();
-    let rename_votes = |ballots: &mut figcraft_doc::Ballots, scope: &mut figcraft_doc::VoteScope| {
+    let rename_votes = |ballots: &mut genfig_doc::Ballots, scope: &mut genfig_doc::VoteScope| {
         ballots.values_mut().flatten().for_each(to);
-        if let figcraft_doc::VoteScope::Only { ids } = scope {
+        if let genfig_doc::VoteScope::Only { ids } = scope {
             ids.iter_mut().for_each(to);
         }
     };
@@ -358,8 +358,8 @@ fn rename_layers(doc: &mut Document, map: &BTreeMap<NodeId, NodeId>) {
     // Paint and text styles keep paints of their own: a pattern in one tiles a layer too.
     for st in &mut doc.styles {
         match &mut st.kind {
-            figcraft_doc::StyleKind::Paint { paints } => paints.iter_mut().for_each(|p| rename_pattern(&mut p.kind, map)),
-            figcraft_doc::StyleKind::Text { style, .. } => rename_text_paints(style, map),
+            genfig_doc::StyleKind::Paint { paints } => paints.iter_mut().for_each(|p| rename_pattern(&mut p.kind, map)),
+            genfig_doc::StyleKind::Text { style, .. } => rename_text_paints(style, map),
             _ => {}
         }
     }
@@ -414,7 +414,7 @@ fn rename_in_node(n: &mut Node, map: &BTreeMap<NodeId, NodeId>, swaps: &[String]
             }
         }
         NodeKind::Vector { network } => {
-            let named = |p: &figcraft_color::Paint| matches!(&p.kind, PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source)));
+            let named = |p: &genfig_color::Paint| matches!(&p.kind, PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source)));
             if network.regions.iter().filter_map(|r| r.fills.as_deref()).flatten().any(named) {
                 for p in network.regions.iter_mut().filter_map(|r| r.fills.as_mut()).flatten() {
                     rename_pattern(&mut p.kind, map);
@@ -447,7 +447,7 @@ fn rename_in_node(n: &mut Node, map: &BTreeMap<NodeId, NodeId>, swaps: &[String]
     match n.board.as_mut() {
         Some(BoardItem::Connector(c)) => {
             for end in [&mut c.from, &mut c.to] {
-                if let figcraft_doc::End::Node { node, .. } = end {
+                if let genfig_doc::End::Node { node, .. } = end {
                     to(node);
                 }
             }
@@ -477,7 +477,7 @@ fn names_pattern(kind: &PaintKind, map: &BTreeMap<NodeId, NodeId>) -> bool {
 }
 
 /// Rename the pattern sources among the fills of characters styled `style`.
-fn rename_text_paints(style: &mut figcraft_doc::TextStyle, map: &BTreeMap<NodeId, NodeId>) {
+fn rename_text_paints(style: &mut genfig_doc::TextStyle, map: &BTreeMap<NodeId, NodeId>) {
     style.fills.iter_mut().flatten().for_each(|p| rename_pattern(&mut p.kind, map));
 }
 

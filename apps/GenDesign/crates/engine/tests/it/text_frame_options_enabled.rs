@@ -1,7 +1,7 @@
 //! #3662: Text Frame Options is enabled for a text caret only when the caret's story gives a
 //! frame to act on, so what the menu shows and what the command does agree.
-use designcraft_doc::{ParaFormat, Story, StoryId};
-use designcraft_engine::Session;
+use gendesign_doc::{ParaFormat, Story, StoryId};
+use gendesign_engine::Session;
 use serde_json::json;
 use std::sync::Arc;
 

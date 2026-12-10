@@ -4,7 +4,7 @@ A design exports as a Gazebo model: a folder holding `model.config`, `model.sdf`
 the files they name. Put the folder in a folder on `GZ_SIM_RESOURCE_PATH` (or a ROS package's
 `models` folder) and Gazebo Sim lists it, or include it in a world with
 `<include><uri>model://<name></uri></include>`. Images on the model (**Insert → Canvas** or
-**Insert → Decal**, PNG, JPEG or SVG) are written as textured visuals, so an ArUco marker, a label or a logo shows in the simulation where SolidCraft
+**Insert → Decal**, PNG, JPEG or SVG) are written as textured visuals, so an ArUco marker, a label or a logo shows in the simulation where GenSolid
 shows it.
 
 - **Desktop:** **File → Export SDF Model…** asks whether gravity pulls on the links (**Gravity on
@@ -15,7 +15,7 @@ shows it.
 - **Commands:** `file.export_sdf {"path": "models/Panel"}`, or `file.export {"path":
   "models/Panel.sdf"}` (or `"format": "sdf"`)
 - **MCP:** the `export` tool with a `.sdf` path or `format: "sdf"`
-- **CLI:** `solidcraft-cli run script.json --out models/Panel.sdf`
+- **CLI:** `gensolid-cli run script.json --out models/Panel.sdf`
 
 ## The folder
 
@@ -93,7 +93,7 @@ Each shown image, canvas or decal, becomes one more `<visual>` of the link:
 </visual>
 ```
 
-- The quad is the decal's rectangle as SolidCraft shows it, mirrored when the decal is, and
+- The quad is the decal's rectangle as GenSolid shows it, mirrored when the decal is, and
   where its sketch puts it when it is anchored (`canvas.frame_sketch`). Its texture
   coordinates put the image's bottom-left corner on the rectangle's bottom-left, so a marker
   keeps its turn and handedness, and with them its id.
@@ -106,7 +106,7 @@ Each shown image, canvas or decal, becomes one more `<visual>` of the link:
 - Every shown image is written, whether it was placed with **Insert → Canvas** or **Insert →
   Decal**: hide an image you traced from (`canvas.edit {visible: false}`, or Show/Hide on it)
   to keep it out. One whose image is damaged, or neither PNG nor JPEG, is left out with a
-  warning. An image made partly transparent in SolidCraft (`opacity` below 1) is written
+  warning. An image made partly transparent in GenSolid (`opacity` below 1) is written
   opaque, with a warning.
 
 ## Kinematics
@@ -122,10 +122,10 @@ elements by the occurrence path, sanitized (`Arm:1/Shoulder` is `Arm_1_Shoulder`
 written relative to the pose. `static` then defaults to false. The reply carries `links`, `joints`
 and a `report`. `bodies` cannot be combined with it.
 
-How each SolidCraft joint is written: chains of the joints every Gazebo physics engine runs and
+How each GenSolid joint is written: chains of the joints every Gazebo physics engine runs and
 a joint position controller can drive, with a limit per axis where the design gives one.
 
-| SolidCraft joint | In `model.sdf` |
+| GenSolid joint | In `model.sdf` |
 |---|---|
 | Rigid | `fixed` |
 | Revolute | `revolute`, with its limits; without limits, with no `<limit>`, so it turns freely (Gazebo Sim's DART physics builds a `continuous` joint as a fixed one) |
@@ -141,7 +141,7 @@ A joint of several steps has a link without a body between each step and the nex
 mass. Gears, racks and other motion links are not written (SDFormat 1.9 has no mimic), with a
 warning. A joint that would close a loop is left out with a warning, as the model is a tree.
 
-**Copies of a sub-assembly.** In SolidCraft the copies of a sub-assembly share the joints inside
+**Copies of a sub-assembly.** In GenSolid the copies of a sub-assembly share the joints inside
 it, and move together. In the model, each copy has its own copies of those joints, with the same
 type and limits, named after the copy (`Switch_2_Turn` for joint `Turn` in `Switch:2`), so the
 simulation moves each copy on its own. A linked subassembly placed more than once keeps each

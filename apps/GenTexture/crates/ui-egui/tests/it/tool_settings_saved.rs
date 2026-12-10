@@ -1,7 +1,7 @@
 //! The app saves the brush and other tool settings with the UI state
 
 use egui_kittest::Harness;
-use texturecraft_ui_egui::{TextureCraftApp, UiState};
+use gentexture_ui_egui::{GenTextureApp, UiState};
 
 mod memory_storage;
 
@@ -9,11 +9,11 @@ use memory_storage::MemoryStorage;
 
 #[test]
 fn saving_the_app_stores_the_current_brush_and_tool_settings() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.run_steps(2);
     let tool = &mut harness.state_mut().session.tool;
     tool.brush.size = 0.37;

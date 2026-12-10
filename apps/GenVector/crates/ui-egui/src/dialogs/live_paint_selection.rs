@@ -9,10 +9,10 @@
 
 use craft::ui::runtime::env::UnitKind;
 use serde_json::Value;
-use vectorcraft_tools::builder::LP_SELECT_WIDTH_RANGE;
+use genvector_tools::builder::LP_SELECT_WIDTH_RANGE;
 
 use super::option_form::{self, OptionSpec, Rows};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of the Live Paint Selection Tool Options.
 pub const KIND: &str = "livePaintSelectionOptions";
@@ -37,7 +37,7 @@ pub(super) static SPEC: OptionSpec = OptionSpec {
 };
 
 /// Open the Live Paint Selection Tool Options with the tool's current values.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     option_form::open_tool(app, &SPEC, TOOL)
 }
 

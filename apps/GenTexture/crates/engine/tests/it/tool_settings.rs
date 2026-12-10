@@ -1,9 +1,9 @@
 //! Brush, symmetry and other tool settings outlive the project; what belongs to a project does not
 
 use serde_json::json;
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::paint::BrushAlpha;
-use texturecraft_engine::{CloneFrom, CloneSource, Session, ToolSettings, execute, sample_session};
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::paint::BrushAlpha;
+use gentexture_engine::{CloneFrom, CloneSource, Session, ToolSettings, execute, sample_session};
 
 fn another_project() -> Session {
     sample_session(128, 64).unwrap()

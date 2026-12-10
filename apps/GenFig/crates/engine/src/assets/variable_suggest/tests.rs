@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -118,9 +118,9 @@ fn unstyled_text_lists_the_text_style_it_matches() {
 
 #[test]
 fn enabled_libraries_offer_their_variables_until_copied_in() {
-    let d = std::env::temp_dir().join(format!("figcraft-suggest-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("genfig-suggest-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
-    let path = d.join("tokens.figcraft").to_string_lossy().into_owned();
+    let path = d.join("tokens.genfig").to_string_lossy().into_owned();
     let mut lib = Session::new();
     ex(&mut lib, "variable.createCollection", json!({"name": "Tokens"}));
     var(&mut lib, "Tokens", "accent", "color", json!("#3366FF"));
@@ -225,7 +225,7 @@ fn paint_styles_must_paint_like_the_layer_but_for_the_colour() {
         .styles
         .iter()
         .map(|st| match &st.kind {
-            figcraft_doc::StyleKind::Paint { paints } => paints[0].clone(),
+            genfig_doc::StyleKind::Paint { paints } => paints[0].clone(),
             k => panic!("{k:?}"),
         })
         .collect();
@@ -266,9 +266,9 @@ fn text_styles_are_not_offered_over_bindings_or_other_paragraph_formatting() {
 
 #[test]
 fn library_styles_bound_to_variables_are_read_in_the_layers_mode() {
-    let d = std::env::temp_dir().join(format!("figcraft-suggest-style-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("genfig-suggest-style-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
-    let path = d.join("theme.figcraft").to_string_lossy().into_owned();
+    let path = d.join("theme.genfig").to_string_lossy().into_owned();
     let mut lib = Session::new();
     ex(&mut lib, "variable.createCollection", json!({"name": "Theme"}));
     ex(&mut lib, "variable.addMode", json!({"collection": "Theme", "name": "Dark"}));

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::ops::{Add, Mul};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Mesh, Surface};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Mesh, Surface};
 
 /// `values` (one per vertex) at `barycentric` in triangle `triangle`
 pub(crate) fn interpolate<T: Copy + Mul<f32, Output = T> + Add<Output = T>>(mesh: &Mesh, values: &[T], triangle: u32, barycentric: [f32; 2]) -> Option<T> {

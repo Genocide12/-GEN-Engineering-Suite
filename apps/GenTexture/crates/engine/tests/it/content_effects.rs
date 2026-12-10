@@ -1,13 +1,13 @@
 //! Content effects, HSL and anchor points through engine commands.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, Projection, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget, execute};
+use gentexture_engine::core::{Channel, EffectKind, LayerId, Projection, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, StackTarget, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
     s.camera.yaw = 0.0;
     s.camera.pitch = 0.0;
     s.update();
@@ -17,7 +17,7 @@ fn session() -> Session {
 /// Composited value of `c` under the viewport center.
 fn center(s: &mut Session, c: Channel) -> [f32; 3] {
     s.update();
-    let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let hit = s.pick(gentexture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     s.caches[0].composite.value(c, (hit.uv.x * 256.0) as u32, (hit.uv.y * 256.0) as u32)
 }
 
@@ -163,7 +163,7 @@ fn largest_change(a: &[[f32; 3]], b: &[[f32; 3]]) -> f32 {
 
 #[test]
 fn generators_read_an_anchor_height_as_their_micro_height() {
-    let mut session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 64).unwrap();
 
     // A checker of raised height below, recorded by an anchor point
     let low = id(execute(&mut session, "layer.add.fill", &json!({"height": 1.0})).unwrap(), "layer");
@@ -474,7 +474,7 @@ fn effects_copy_and_paste_between_layers_and_stacks() {
 
 #[test]
 fn pasting_an_effect_into_another_texture_set_keeps_the_active_target() {
-    let mut s = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut s, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut s, "effect.add.filter", &json!({"target": "content", "filter": "invert"})).unwrap();
     execute(&mut s, "effect.copy", &Value::Null).unwrap();

@@ -32,7 +32,7 @@
 //!   face it is on).
 //!
 //! Conditions and labels are worked out before the walk starts. The generated code names
-//! `crate::walk`, so the derive is for `solidcraft-doc`.
+//! `crate::walk`, so the derive is for `gensolid-doc`.
 //!
 //! `json!`: a test `serde_json::json!` that compiles to far less code (`json.rs`).
 

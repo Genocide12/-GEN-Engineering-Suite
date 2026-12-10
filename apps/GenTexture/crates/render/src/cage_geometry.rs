@@ -1,6 +1,6 @@
 //! A texture set's cage as the renderer takes it
 
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// A cage for [`crate::Renderer::set_bake_cage`]: three corners per low-poly triangle, and lines as corner pairs
 #[derive(Clone, Copy, Debug)]

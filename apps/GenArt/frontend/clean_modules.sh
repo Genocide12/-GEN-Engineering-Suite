@@ -3,7 +3,7 @@
 set -euxo pipefail
 
 echo "Removing Build directories..."
-rm -rf ./apps/artcraft/dist/
+rm -rf ./apps/genart/dist/
 rm -rf ./libs/api/dist/
 rm -rf ./libs/common/dist/
 rm -rf ./libs/components/action-reminder-modal/dist/
@@ -57,5 +57,5 @@ rm -rf ./.nx/
 
 echo "Removing Node Modules directories..."
 rm -rf ./node_modules/
-rm -rf ./apps/artcraft/node_modules/
+rm -rf ./apps/genart/node_modules/
 

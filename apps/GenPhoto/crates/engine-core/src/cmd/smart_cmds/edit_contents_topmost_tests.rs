@@ -2,8 +2,8 @@
 //! active, as in the reference application. A given `layer` still opens that layer. A selected group that holds a
 //! smart object was not measured: the active layer decides there, as before.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use genphoto_doc::LayerId;
+use genphoto_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;

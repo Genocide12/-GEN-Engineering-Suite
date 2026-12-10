@@ -1,11 +1,11 @@
 //! A layer's mask saved as a user smart mask (`.tcmask`) and applied to other layers and projects.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Effect, EffectKind, LayerId, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::smart_masks::SMART_MASK_EXT;
-use texturecraft_engine::{Session, execute};
-use texturecraft_texel::TileImage;
+use gentexture_engine::core::{Effect, EffectKind, LayerId, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::smart_masks::SMART_MASK_EXT;
+use gentexture_engine::{Session, execute};
+use gentexture_texel::TileImage;
 
 fn session(resolution: u32) -> Session {
     Session::new_project("t", primitives::sphere(1.0, 24, 12), "builtin:sphere", None, resolution).unwrap()
@@ -167,7 +167,7 @@ fn effects_reading_an_anchor_of_the_mask_follow_it() {
     for effect in &mut mask.effects {
         if effect.id.0 == fill {
             effect.kind = EffectKind::Fill {
-                source: Source::Anchor { anchor: LayerId(anchor), channel: texturecraft_engine::core::Channel::Height, ramp: Vec::new() },
+                source: Source::Anchor { anchor: LayerId(anchor), channel: gentexture_engine::core::Channel::Height, ramp: Vec::new() },
                 projection: Default::default(),
                 sampling: Default::default(),
             };
@@ -193,8 +193,8 @@ fn an_external_anchor_cannot_be_saved_or_rebound_in_another_project() {
     let (source, _) = multi_effect_mask(&mut s);
     let external = layer(&mut s);
     let anchor = execute(&mut s, "effect.add.anchor", &json!({"layer": external.0, "target": "mask"})).unwrap()["effect"].as_u64().unwrap();
-    let source_ref = Source::Anchor { anchor: LayerId(anchor), channel: texturecraft_engine::core::Channel::Height, ramp: Vec::new() };
-    let mut file = texturecraft_engine::formats::load_project_bytes(&s.smart_mask_bytes(source, "Preset").unwrap()).unwrap();
+    let source_ref = Source::Anchor { anchor: LayerId(anchor), channel: gentexture_engine::core::Channel::Height, ramp: Vec::new() };
+    let mut file = gentexture_engine::formats::load_project_bytes(&s.smart_mask_bytes(source, "Preset").unwrap()).unwrap();
     let holder = file.project.texture_sets[0].stack[0];
     for (project, id) in [(&mut file.project, holder), (&mut s.doc.project, source)] {
         let mask = project.layer_mut(id).unwrap().mask.as_mut().unwrap();
@@ -204,7 +204,7 @@ fn an_external_anchor_cannot_be_saved_or_rebound_in_another_project() {
 
     assert!(s.smart_mask_bytes(source, "Preset").unwrap_err().to_string().contains("outside this mask"));
 
-    let bytes = texturecraft_engine::formats::save_project_bytes(&file).unwrap();
+    let bytes = gentexture_engine::formats::save_project_bytes(&file).unwrap();
     let before = s.doc.project.clone();
     let history = s.history_labels();
     assert!(s.apply_smart_mask_bytes(external, &bytes).unwrap_err().to_string().contains("outside this mask"));

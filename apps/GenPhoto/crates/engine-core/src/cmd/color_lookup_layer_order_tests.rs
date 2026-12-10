@@ -18,7 +18,7 @@ fn swap2() -> String {
 
 /// The layer's table and the orders its kept file was read in.
 fn held(s: &Session, layer: u64) -> (Vec<f32>, Option<(bool, bool)>) {
-    match &s.active().unwrap().doc.layer(photocraft_doc::LayerId(layer)).unwrap().content {
+    match &s.active().unwrap().doc.layer(genphoto_doc::LayerId(layer)).unwrap().content {
         LayerContent::Adjustment(Adjustment::ColorLookup { lut, source, .. }) => {
             (lut.as_deref().cloned().unwrap_or_default(), source.as_ref().map(|s| (s.data_order_bgr, s.table_order_rgb)))
         }

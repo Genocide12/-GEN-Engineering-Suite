@@ -1,7 +1,7 @@
 //! The PDF export warnings for raster effects whose images the 64 million pixel cap rendered below
 //! the document's raster effects resolution, one per object of the document.
 
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use super::Which;
 
@@ -82,7 +82,7 @@ impl FlattenReport {
 mod tests {
     use super::*;
     use craft_geom::Affine;
-    use vectorcraft_doc::ImageObject;
+    use genvector_doc::ImageObject;
 
     fn image(ppi: f64) -> Node {
         Node::new(

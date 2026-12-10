@@ -4,7 +4,7 @@
 //! set of target bodies they meet, so a cell joins only the bodies it touches.
 
 use super::*;
-use solidcraft_feature_cell_grid::data::CellGridSpec;
+use gensolid_feature_cell_grid::data::CellGridSpec;
 
 /// The most cells one grid cuts. The cut still takes time that grows faster than the cell count
 /// (release, i7-8809G, square cells through a 3 mm plate: 256 cells 6 s, 506 cells 22 s, 992 cells
@@ -14,16 +14,16 @@ use solidcraft_feature_cell_grid::data::CellGridSpec;
 /// kernel (#23997), so the time is the reason here; the cap stays under the old limit, so the
 /// refusal still names the count and the cap.
 pub const MAX_CUT_CELLS: usize = 1000;
-const _: () = assert!(MAX_CUT_CELLS < solidcraft_kernel::api::record::brep::MAX_SHELLS, "one shell per cell, and under the count the refusal names");
+const _: () = assert!(MAX_CUT_CELLS < gensolid_kernel::api::record::brep::MAX_SHELLS, "one shell per cell, and under the count the refusal names");
 
 /// Past this many cells the cut takes noticeable time, and the feature says so.
 pub const SLOW_CUT_CELLS: usize = 100;
 
 /// The kernel's refusal of a cell grid, in its own words (as the kernel's error carried them
 /// before the router).
-fn refused(e: solidcraft_kernel::KernelError) -> DocError {
+fn refused(e: gensolid_kernel::KernelError) -> DocError {
     match e {
-        solidcraft_kernel::KernelError::Invalid(why) => DocError::Invalid(why),
+        gensolid_kernel::KernelError::Invalid(why) => DocError::Invalid(why),
         e => DocError::Invalid(e.to_string()),
     }
 }
@@ -86,8 +86,8 @@ pub(crate) fn tools(
         return Err(DocError::Invalid("a raised cell grid stands `depth` high: give `depth`, not `through_all`".into()));
     }
     let ss = constructor_profile_in_frame(doc, crate::eval::require_sketch(doc, st, sketch.0, "sketch")?, f)?;
-    let regions = solidcraft_sketch::merge_regions(&select_profiles(&ss, profiles)?);
-    let defaults = solidcraft_feature_cell_grid::route::default_cell_grid();
+    let regions = gensolid_sketch::merge_regions(&select_profiles(&ss, profiles)?);
+    let defaults = gensolid_feature_cell_grid::route::default_cell_grid();
     let sides = match sides {
         Some(e) => {
             let n = val(vals, e, Kind::Unitless)?;
@@ -159,7 +159,7 @@ pub(crate) fn tools(
     };
     let loops: Vec<cad_values::Loop2> = regions.iter().flat_map(|r| r.loops().cloned()).collect();
     let plan = match cell_sketch {
-        None => solidcraft_feature_cell_grid::route::plan_cell_grid(&loops, &spec),
+        None => gensolid_feature_cell_grid::route::plan_cell_grid(&loops, &spec),
         Some(id) => {
             let origin = match (cell_origin_x, cell_origin_y) {
                 (Some(x), Some(y)) => Some(Vec2::new(val(vals, x, Kind::Length)?, val(vals, y, Kind::Length)?)),
@@ -170,7 +170,7 @@ pub(crate) fn tools(
                 Some(e) => val(vals, e, Kind::Length),
                 None => Err(DocError::Invalid(format!("a sketched cell needs `{what}`"))),
             };
-            let cell = solidcraft_feature_cell_grid::data::SketchCell {
+            let cell = gensolid_feature_cell_grid::data::SketchCell {
                 profile: cell_profile(crate::eval::require_sketch(doc, st, id.0, "cell sketch")?)?,
                 origin,
                 pitch_x: need(pitch_x, "pitch_x")?,
@@ -185,7 +185,7 @@ pub(crate) fn tools(
                 },
                 flip: *flip,
             };
-            solidcraft_feature_cell_grid::route::plan_sketch_cell_grid(&loops, &cell, &spec)
+            gensolid_feature_cell_grid::route::plan_sketch_cell_grid(&loops, &cell, &spec)
         }
     }
     .map_err(refused)?;
@@ -226,7 +226,7 @@ pub(crate) fn tools(
     extrude_within_reach([lo, hi])?;
     let mut tools: Vec<Traced> = Vec::new();
     for cell in &plan.cells {
-        let pieces = solidcraft_feature_cell_grid::route::cell_regions(cell).map_err(refused)?;
+        let pieces = gensolid_feature_cell_grid::route::cell_regions(cell).map_err(refused)?;
         for region in &pieces {
             tools.extend(centered_extrude(&ss.plane, region, lo, hi, None, None, CapRoles::ByHeight, None)?);
         }
@@ -313,7 +313,7 @@ pub fn cell_profile(ss: &SolvedSketch) -> Result<cad_values::Loop2> {
     let chosen = select_profiles(ss, &ProfileSel::All)
         .map_err(|e| DocError::Invalid(format!("the cell sketch `{}` holds no closed profile: {e}", ss.name)))?;
     refuse_free_form_cell(ss)?;
-    let regions = solidcraft_sketch::merge_regions(&chosen);
+    let regions = gensolid_sketch::merge_regions(&chosen);
     match regions.as_slice() {
         [one] if one.holes.is_empty() => Ok(one.outer.clone()),
         [one] => Err(DocError::Invalid(format!(
@@ -333,16 +333,16 @@ pub fn cell_profile(ss: &SolvedSketch) -> Result<cad_values::Loop2> {
 /// decide, not the polyline the sketch turns them into. The profiles are the ones "all" selects,
 /// so reference and construction curves, which bound none of them, do not count.
 fn refuse_free_form_cell(ss: &SolvedSketch) -> Result<()> {
-    let drawn = solidcraft_sketch::find_drawn_profiles(&ss.sketch);
+    let drawn = gensolid_sketch::find_drawn_profiles(&ss.sketch);
     let chosen = if drawn.is_empty() { ss.profiles.clone() } else { drawn };
-    let chosen = solidcraft_sketch::without_text_counters(&ss.sketch, chosen);
+    let chosen = gensolid_sketch::without_text_counters(&ss.sketch, chosen);
     let bounding = chosen.iter().flat_map(|p| p.outer_curves.iter().chain(p.hole_curves.iter().flatten()));
     for id in bounding {
         let Some(curve) = ss.sketch.curves.iter().find(|c| &c.id == id) else { continue };
         let kind = match curve.kind {
-            solidcraft_sketch::CurveKind::Ellipse { .. } => "an ellipse",
-            solidcraft_sketch::CurveKind::Spline { .. } => "a spline",
-            solidcraft_sketch::CurveKind::Conic { .. } => "a conic",
+            gensolid_sketch::CurveKind::Ellipse { .. } => "an ellipse",
+            gensolid_sketch::CurveKind::Spline { .. } => "a spline",
+            gensolid_sketch::CurveKind::Conic { .. } => "a conic",
             _ => continue,
         };
         return Err(DocError::Invalid(format!(

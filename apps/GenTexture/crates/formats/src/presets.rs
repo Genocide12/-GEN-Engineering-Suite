@@ -1,7 +1,7 @@
 //! Built-in export presets and user preset JSON. Preset names are ours; their contents follow
 //! each engine's public material conventions.
 
-use texturecraft_core::{BakedMap, Channel, ChannelKind};
+use gentexture_core::{BakedMap, Channel, ChannelKind};
 
 use crate::export::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef, VirtualMap};
 use crate::{FormatError, Result};

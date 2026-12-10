@@ -4,15 +4,15 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::json;
-use texturecraft_engine::core::{EffectKind, LayerId, Procedural, ProceduralKind, Source, TileGenerator};
-use texturecraft_engine::{ViewMode, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::theme::Brightness;
+use gentexture_engine::core::{EffectKind, LayerId, Procedural, ProceduralKind, Source, TileGenerator};
+use gentexture_engine::{ViewMode, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::theme::Brightness;
 
 /// The sample session with an anchor point on a fill layer, and above it a fill layer whose black mask holds a uniform mask fill, selected
-fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(512, 256).unwrap();
+fn harness(render: bool) -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(512, 256).unwrap();
     session.active_set = 1;
     session.camera.pitch = 0.5;
     execute(&mut session, "layer.add.fill", &json!({"height": 0.6})).unwrap();
@@ -25,7 +25,7 @@ fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
     let builder = Harness::builder().with_size(egui::vec2(1600.0, 2400.0));
     let builder = if render { builder.wgpu() } else { builder };
     let mut harness =
-        builder.with_context_setup(texturecraft_ui_egui::framework::install_headless).build_eframe(|context| TextureCraftApp::new(context, session));
+        builder.with_context_setup(gentexture_ui_egui::framework::install_headless).build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.dock.close(Panel::Layers);
     harness.state_mut().ui.dock.close(Panel::TextureSetSettings);
@@ -34,14 +34,14 @@ fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
     (harness, LayerId(effect))
 }
 
-fn source(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Source {
+fn source(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Source {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Fill { source, .. } => source.clone(),
         _ => panic!("expected a mask fill"),
     }
 }
 
-fn pattern(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Procedural {
+fn pattern(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Procedural {
     match source(harness, effect) {
         Source::Procedural { pattern, .. } => pattern,
         other => panic!("expected a pattern, the fill reads {other:?}"),
@@ -52,7 +52,7 @@ fn pattern(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Procedura
 const SCROLL_FRAMES: usize = 25;
 
 /// Opens the mask fill's source picker from its Grayscale slot and clicks the tile labelled `tile`, scrolled into view first
-fn pick(harness: &mut Harness<'_, TextureCraftApp>, tile: &str) {
+fn pick(harness: &mut Harness<'_, GenTextureApp>, tile: &str) {
     harness.get_by_role_and_label(Role::ComboBox, "Grayscale").click();
     harness.run_steps(3);
     harness.get_by_role_and_label(Role::ListBoxOption, tile).scroll_to_me();
@@ -62,7 +62,7 @@ fn pick(harness: &mut Harness<'_, TextureCraftApp>, tile: &str) {
 }
 
 /// The lowest control labelled `label`: the slot's rows show a pattern's Scale, Contrast and ⟲ above the Tile Generator's own
-fn lowest<'h>(harness: &'h Harness<'_, TextureCraftApp>, label: &'h str) -> egui_kittest::Node<'h> {
+fn lowest<'h>(harness: &'h Harness<'_, GenTextureApp>, label: &'h str) -> egui_kittest::Node<'h> {
     harness.get_all_by_label(label).max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap()
 }
 
@@ -77,7 +77,7 @@ const SETTLE_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
 const FRAMES_PER_ROUND: usize = 3;
 
 /// Runs frames until the thumbnails rendered off the UI thread arrive
-fn settle(harness: &mut Harness<'_, TextureCraftApp>) {
+fn settle(harness: &mut Harness<'_, GenTextureApp>) {
     for _ in 0..SETTLE_ROUNDS {
         harness.run_steps(FRAMES_PER_ROUND);
         std::thread::sleep(SETTLE_WAIT);
@@ -85,7 +85,7 @@ fn settle(harness: &mut Harness<'_, TextureCraftApp>) {
 }
 
 /// Drags the track under slider `label` to the right
-fn drag_slider(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn drag_slider(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     harness.get_by_label(label).scroll_to_me();
     harness.run_steps(3);
 
@@ -129,7 +129,7 @@ fn the_anchor_points_tab_picks_an_anchor() {
 /// An anchor in a mask records the mask's gray whatever the channel, so the slot names the anchor and no channel
 #[test]
 fn the_slot_names_the_anchor_in_a_mask_it_reads() {
-    let mut session = texturecraft_engine::sample_session(512, 256).unwrap();
+    let mut session = gentexture_engine::sample_session(512, 256).unwrap();
     session.active_set = 1;
     let lower = execute(&mut session, "layer.add.fill", &json!({"name": "Lower"})).unwrap()["layer"].as_u64().unwrap();
     execute(&mut session, "mask.add.white", &json!({})).unwrap();
@@ -140,8 +140,8 @@ fn the_slot_names_the_anchor_in_a_mask_it_reads() {
     session.update();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 2400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.dock.focus(Panel::Properties);
     harness.run_steps(6);
@@ -186,7 +186,7 @@ fn a_gray_value_typed_in_its_field_applies() {
     harness.run_steps(6);
     harness.get_by_label("Background").scroll_to_me();
     harness.run_steps(12);
-    let field = |harness: &Harness<'_, TextureCraftApp>| {
+    let field = |harness: &Harness<'_, GenTextureApp>| {
         let row = harness.get_by_label("Background").rect().center().y;
         harness.get_all(by().role(Role::TextInput)).find(|node| (node.rect().center().y - row).abs() < 4.0).unwrap().rect().center()
     };

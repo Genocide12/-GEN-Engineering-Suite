@@ -9,8 +9,8 @@
 use super::interaction_tools::{CommandShell, approve, approve_in, command_deletes_outside, inbox, inside, really_inside, resolve, workspace_of};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
 use crate::workspace::Workspace;
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::process::Process;
+use genanything_evidence::{ErrorCode, ToolError};
+use genanything_platform::process::Process;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -373,7 +373,7 @@ fn build_files_search(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
             continue;
         }
         // Too big for a builder to read, or binary: not text it can edit.
-        let Ok(bytes) = craft_anything_platform::fs::read_file_capped(&path, MAX_READ_FILE) else { continue };
+        let Ok(bytes) = genanything_platform::fs::read_file_capped(&path, MAX_READ_FILE) else { continue };
         if bytes.iter().take(8000).any(|b| *b == 0) {
             continue;
         }
@@ -432,7 +432,7 @@ fn read_text_for_edit(path: &Path, shown: &str) -> Result<String, ToolError> {
 
 /// Read a whole project file with the builder's memory cap, so no path loads an oversized file.
 fn capped_for_builder(path: &Path, shown: &str, action: &str, remedy: &str) -> Result<Vec<u8>, ToolError> {
-    craft_anything_platform::fs::read_file_capped(path, MAX_READ_FILE).map_err(|e| {
+    genanything_platform::fs::read_file_capped(path, MAX_READ_FILE).map_err(|e| {
         if e.code == ErrorCode::OverLimit {
             ToolError::new(ErrorCode::OverLimit, format!("{shown} is larger than the {} MB a builder can {action} at once.", MAX_READ_FILE / (1024 * 1024)))
                 .with_remediation(remedy)

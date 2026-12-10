@@ -1,13 +1,13 @@
 //! Inspection: measure bodies, describe the document, sketches and model topology.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_kernel::{FaceSurface, FaceSurfaceKind};
-use solidcraft_sketch::CurveKind;
+use gensolid_kernel::{FaceSurface, FaceSurfaceKind};
+use gensolid_sketch::CurveKind;
 
 use super::CommandSpec;
 use crate::params::{bad, bool_, str_, string_list, vec3};
@@ -257,18 +257,18 @@ pub static COMMANDS: &[CommandSpec] = &[
 /// triangles. Only that is asked: other findings of a full validity check (faces that don't
 /// mesh, tolerance gaps of an imported solid) don't take a closed body's volume away, and the
 /// check stays cheap for designs with many bodies.
-pub(crate) fn encloses_volume(body: &solidcraft_kernel::Body) -> bool {
+pub(crate) fn encloses_volume(body: &gensolid_kernel::Body) -> bool {
     if body.is_mesh() { body.is_closed_mesh() } else { !body.is_surface() }
 }
 
-pub fn measure_json(b: &solidcraft_doc::ModelBody) -> Value {
+pub fn measure_json(b: &gensolid_doc::ModelBody) -> Value {
     serde_json::to_value(measure_sheet(b, None)).unwrap_or_default()
 }
 
 pub(super) fn measure_body(
-    b: &solidcraft_doc::ModelBody,
-    definitions: Option<&solidcraft_doc::ModelState>,
-) -> Result<solidcraft_kernel::BodyMeasure> {
+    b: &gensolid_doc::ModelBody,
+    definitions: Option<&gensolid_doc::ModelState>,
+) -> Result<gensolid_kernel::BodyMeasure> {
     let mut measured = b.measure()?;
     // A sheet's perforation fields (#732): their holes, which the body does not have, come off
     // what it measures.
@@ -278,15 +278,15 @@ pub(super) fn measure_body(
         let definition = state.body(b.definition_name()).ok_or_else(|| EngineError::Other(format!("missing sheet body `{}`", sheet.body)))?;
         // A body transfer moves the geometry and sheet metadata together. Apply only
         // the placement relative to the current definition, so holes move once.
-        let inverse = solidcraft_doc::mat_inverse(&definition.source_transform)
+        let inverse = gensolid_doc::mat_inverse(&definition.source_transform)
             .ok_or_else(|| EngineError::Other(format!("invalid sheet placement for `{}`", sheet.body)))?;
-        let placement = solidcraft_doc::mat_mul(&b.source_transform, &inverse);
+        let placement = gensolid_doc::mat_mul(&b.source_transform, &inverse);
         sheet.correct_perforation_properties(&mut measured, &placement)?;
     }
     Ok(measured)
 }
 
-pub(crate) fn measure_sheet(b: &solidcraft_doc::ModelBody, definitions: Option<&solidcraft_doc::ModelState>) -> BodyMeasurement {
+pub(crate) fn measure_sheet(b: &gensolid_doc::ModelBody, definitions: Option<&gensolid_doc::ModelState>) -> BodyMeasurement {
     let name = b.name.clone();
     match measure_body(b, definitions) {
         Ok(m) => {
@@ -337,7 +337,7 @@ impl BodyMeasurement {
 }
 
 /// Parse the region before any measurement; a malformed box must never become an unfiltered query.
-fn measure_region(p: &Value, cmd: &str) -> Result<Option<(solidcraft_geom::Aabb3, bool)>> {
+fn measure_region(p: &Value, cmd: &str) -> Result<Option<(gensolid_geom::Aabb3, bool)>> {
     let Some(region) = p.get("within") else {
         if p.get("mode").is_some() {
             return Err(bad(cmd, "`mode` requires `within`"));
@@ -346,7 +346,7 @@ fn measure_region(p: &Value, cmd: &str) -> Result<Option<(solidcraft_geom::Aabb3
     };
     let min = region.get("min").and_then(vec3).ok_or_else(|| bad(cmd, "`within.min` must be a point [x, y, z]"))?;
     let max = region.get("max").and_then(vec3).ok_or_else(|| bad(cmd, "`within.max` must be a point [x, y, z]"))?;
-    let bounds = solidcraft_geom::Aabb3 { min, max };
+    let bounds = gensolid_geom::Aabb3 { min, max };
     if bounds.is_empty() {
         return Err(bad(cmd, "`within.min` must not exceed `within.max`"));
     }
@@ -376,10 +376,10 @@ fn measure(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(cmd, "unknown body name"));
     }
     if let Some((region, inside)) = region {
-        let bounds_list: Vec<solidcraft_kernel::Result<solidcraft_geom::Aabb3>> = if selected.len() > 1 {
-            solidcraft_kernel::map_on_threads(&selected, 16, |b| b.body.exact_bounds())
+        let bounds_list: Vec<gensolid_kernel::Result<gensolid_geom::Aabb3>> = if selected.len() > 1 {
+            gensolid_kernel::map_on_threads(&selected, 16, |b| b.body.exact_bounds())
                 .into_iter()
-                .map(|r| r.unwrap_or_else(|| Err(solidcraft_kernel::KernelError::Internal("bounding this body failed".into()))))
+                .map(|r| r.unwrap_or_else(|| Err(gensolid_kernel::KernelError::Internal("bounding this body failed".into()))))
                 .collect()
         } else {
             selected.iter().map(|b| b.body.exact_bounds()).collect()
@@ -400,7 +400,7 @@ fn measure(s: &mut Session, p: &Value) -> Result<Value> {
         return typed_reply(cmd, MeasureResult { measured, param_warnings: Vec::new() });
     }
     // Each body is measured on its own: on all cores, in body order.
-    let measurements: Vec<BodyMeasurement> = solidcraft_kernel::map_on_threads(&selected, 16, |b| measure_sheet(b, Some(&definitions)))
+    let measurements: Vec<BodyMeasurement> = gensolid_kernel::map_on_threads(&selected, 16, |b| measure_sheet(b, Some(&definitions)))
         .into_iter()
         .zip(&selected)
         .map(|(m, b)| m.unwrap_or_else(|| measure_failed(b.name.clone(), "measuring this body failed".into())))
@@ -489,7 +489,7 @@ fn at2(p: cad_values::Vec2) -> [f64; 2] {
 }
 
 /// Sketch `id`, placed where the placed model `world` has it (its component's placement).
-fn sketch_json(s: &Session, world: &solidcraft_doc::ModelState, id: u64) -> Option<SketchInspected> {
+fn sketch_json(s: &Session, world: &gensolid_doc::ModelState, id: u64) -> Option<SketchInspected> {
     let state = s.model.state();
     let ss = state.sketch(id)?;
     let plane = world.sketch(id).map(|w| w.plane).unwrap_or(ss.plane);
@@ -603,8 +603,8 @@ fn sketch_json(s: &Session, world: &solidcraft_doc::ModelState, id: u64) -> Opti
             index: i,
             area_mm2: p.area,
             centroid_sketch: at2(p.centroid),
-            curves: solidcraft_sketch::distinct_curves(&p.outer_curves),
-            holes: p.hole_curves.iter().map(|h| solidcraft_sketch::distinct_curves(h)).collect(),
+            curves: gensolid_sketch::distinct_curves(&p.outer_curves),
+            holes: p.hole_curves.iter().map(|h| gensolid_sketch::distinct_curves(h)).collect(),
         })
         .collect();
     // Planar loops the 3D sketch curves close in planes of their own (#741): the plane is given
@@ -640,7 +640,7 @@ fn sketch_json(s: &Session, world: &solidcraft_doc::ModelState, id: u64) -> Opti
                 radius: a.radius,
                 start: a.start.into(),
                 end: a.end.into(),
-                sweep_deg: solidcraft_sketch::arc_sweep(&a).to_degrees(),
+                sweep_deg: gensolid_sketch::arc_sweep(&a).to_degrees(),
             }),
             control: w.control.map(|c| WireControlInfo { degree: c.degree, points: w.fit.iter().map(|&p| p.into()).collect() }),
         })
@@ -700,9 +700,9 @@ fn sketch_inspect(s: &mut Session, p: &Value) -> Result<Value> {
 pub(crate) struct Followed {
     /// Held weakly: a design something holds weakly is never changed in place (`Arc::make_mut`
     /// moves it), and its address can't go to another design meanwhile.
-    doc: Weak<solidcraft_doc::Document>,
+    doc: Weak<gensolid_doc::Document>,
     visibility: crate::Visibility,
-    pending_moves: BTreeMap<u64, solidcraft_doc::Mat>,
+    pending_moves: BTreeMap<u64, gensolid_doc::Mat>,
     revision: u64,
 }
 
@@ -717,7 +717,7 @@ impl Session {
         match self.followed.as_ref().filter(|f| seen(f)) {
             Some(f) => f.revision,
             None => {
-                let revision = solidcraft_doc::ids::next_design_revision();
+                let revision = gensolid_doc::ids::next_design_revision();
                 let (doc, visibility, pending_moves) = (Arc::downgrade(&self.doc), self.visibility.clone(), self.pending_moves.clone());
                 self.followed = Some(Followed { doc, visibility, pending_moves, revision });
                 revision
@@ -733,11 +733,11 @@ fn revision(s: &mut Session, _p: &Value) -> Result<Value> {
 }
 
 /// What imports and partial repairs found wrong with the bodies and components they made
-/// (`solidcraft_doc::import_defects`): each body's notes, then each component's parts that were
+/// (`gensolid_doc::import_defects`): each body's notes, then each component's parts that were
 /// not imported.
 fn geometry_defects(s: &Session) -> Vec<GeometryDefect> {
-    use solidcraft_doc::import_defects;
-    let kind = |k: solidcraft_doc::kernel::IssueKind| serde_json::to_value(k).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
+    use gensolid_doc::import_defects;
+    let kind = |k: gensolid_doc::kernel::IssueKind| serde_json::to_value(k).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
     let st = s.model.state();
     let mut out: Vec<GeometryDefect> = st
         .bodies
@@ -813,7 +813,7 @@ fn inspect(s: &mut Session, p: &Value) -> Result<Value> {
                 let r = s.model.result(f.id);
                 let (error, warning) = (r.and_then(|r| r.error.clone()), r.and_then(|r| r.warning.clone()));
                 let error_code = r.and_then(|r| r.error_code.as_ref()).map(Into::into);
-                let note = r.and_then(solidcraft_doc::FeatureResult::info_note);
+                let note = r.and_then(gensolid_doc::FeatureResult::info_note);
                 if timeline_detail == TimelineDetail::Summary {
                     return TimelineRow::Summary(TimelineSummary {
                         id: f.id,
@@ -867,7 +867,7 @@ fn inspect(s: &mut Session, p: &Value) -> Result<Value> {
         // Only bodies given in full are measured; names alone never need their geometry measured.
         let with_measure = bool_(p, "measure").unwrap_or(false) && bodies_detail == BodiesDetail::Full;
         let mut measured =
-            if with_measure { solidcraft_kernel::map_on_threads(&world.bodies, 16, |b| measure_sheet(b, Some(&definitions))) } else { Vec::new() }
+            if with_measure { gensolid_kernel::map_on_threads(&world.bodies, 16, |b| measure_sheet(b, Some(&definitions))) } else { Vec::new() }
                 .into_iter();
         let bodies: Vec<DocumentBody> = world
             .bodies
@@ -941,7 +941,7 @@ fn inspect(s: &mut Session, p: &Value) -> Result<Value> {
     )
 }
 
-fn body_of<'a>(st: &'a solidcraft_doc::ModelState, p: &Value, cmd: &str) -> Result<&'a solidcraft_doc::ModelBody> {
+fn body_of<'a>(st: &'a gensolid_doc::ModelState, p: &Value, cmd: &str) -> Result<&'a gensolid_doc::ModelBody> {
     let n = str_(p, "body").ok_or_else(|| bad(cmd, "`body` is required"))?;
     st.body(n).ok_or_else(|| bad(cmd, format!("no body `{n}`")))
 }
@@ -950,7 +950,7 @@ fn model_edges(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.world_state()?;
     let b = body_of(&st, p, "model.edges")?;
     let tol = (b.body.size() * 2e-3).max(1e-3);
-    let names = solidcraft_doc::naming::edge_names(b);
+    let names = gensolid_doc::naming::edge_names(b);
     let edges = b
         .body
         .edges(tol)?
@@ -971,19 +971,19 @@ fn model_edges(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Edge `index`'s length and the point halfway along it, measured on its exact curve rather than
-/// on the polyline [`solidcraft_kernel::Body::edges`] samples: a small arc on a large part can be
+/// on the polyline [`gensolid_kernel::Body::edges`] samples: a small arc on a large part can be
 /// one chord there, and then its length is the chord and its `mid` sits on it (#25739). `None`
 /// where the kernel gives no exact curve or no measure, and the caller keeps the polyline's.
-fn edge_mid_and_length(body: &solidcraft_kernel::Body, index: usize) -> Option<(Vec3, f64)> {
+fn edge_mid_and_length(body: &gensolid_kernel::Body, index: usize) -> Option<(Vec3, f64)> {
     let exact = body.edge_exact(index)?;
     // The interval is on the NURBS form when the edge has one, as every point of the edge is.
     let interval = Some(exact.interval);
     let curve = exact.form.unwrap_or(exact.curve);
-    let length = solidcraft_kernel::curves::arc_length(&curve, interval).ok()?;
+    let length = gensolid_kernel::curves::arc_length(&curve, interval).ok()?;
     if !(length.is_finite() && length > 0.0) {
         return None;
     }
-    let mid = solidcraft_kernel::curves::point_at_arc_length(&curve, interval, false, length * 0.5).ok()?.point;
+    let mid = gensolid_kernel::curves::point_at_arc_length(&curve, interval, false, length * 0.5).ok()?.point;
     let mid = Vec3::from(mid);
     mid.is_finite().then_some((mid, length))
 }
@@ -995,7 +995,7 @@ fn reply(cmd: &str, reply: impl serde::Serialize) -> Result<Value> {
 /// Read the existing exact classifier; face choice and normal evaluation also stay in the kernel.
 fn classify_points(s: &mut Session, p: &Value) -> Result<Value> {
     use crate::schema::FaceRef;
-    use solidcraft_kernel::points::{ClassifiedPoint as KernelPoint, PointNormalFace};
+    use gensolid_kernel::points::{ClassifiedPoint as KernelPoint, PointNormalFace};
 
     let cmd = "inspect.classify_points";
     let args: ClassifyPointsParams = serde_json::from_value(p.clone()).map_err(|e| bad(cmd, e.to_string()))?;
@@ -1007,7 +1007,7 @@ fn classify_points(s: &mut Session, p: &Value) -> Result<Value> {
     if b.body.is_mesh() {
         return Err(bad(cmd, "point classification requires an exact body; mesh bodies are not supported"));
     }
-    let names = solidcraft_doc::naming::face_names(b);
+    let names = gensolid_doc::naming::face_names(b);
     let selected = match args.face {
         Some(FaceRef::Name(name)) => {
             let index = names.iter().position(|n| *n == name).ok_or_else(|| bad(cmd, format!("no face `{name}` on `{}`", b.name)))?;
@@ -1018,7 +1018,7 @@ fn classify_points(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let points: Vec<Vec3> = args.points.iter().map(|p| p.0).collect();
     let classes = b.body.classify_points_with_normals(&points, selected).map_err(|e| match e {
-        solidcraft_kernel::KernelError::Invalid(message) => bad(cmd, message),
+        gensolid_kernel::KernelError::Invalid(message) => bad(cmd, message),
         e => e.into(),
     })?;
     let results = classes
@@ -1038,9 +1038,9 @@ fn classify_points(s: &mut Session, p: &Value) -> Result<Value> {
 fn model_faces(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.world_state()?;
     let b = body_of(&st, p, "model.faces")?;
-    let names = solidcraft_doc::naming::face_names(b);
+    let names = gensolid_doc::naming::face_names(b);
     let tol = (b.body.size() * 2e-3).max(1e-3);
-    let spots = solidcraft_doc::naming::face_spots(b);
+    let spots = gensolid_doc::naming::face_spots(b);
     let faces = b
         .body
         .faces(tol)?
@@ -1051,13 +1051,13 @@ fn model_faces(s: &mut Session, p: &Value) -> Result<Value> {
             // spot (no triangles) asks it here.
             let found = match spot {
                 Some(x) => x.surface,
-                None => solidcraft_kernel::face_surface(&b.body, f.index),
+                None => gensolid_kernel::face_surface(&b.body, f.index),
             };
             let SurfaceFields { surface_type, cylinder, cone, sphere, torus } = surface_fields(FaceSurfaceKind::of_found(&b.body, f.index, found));
             ModelFace {
                 index: f.index,
                 name: names.get(f.index).cloned(),
-                exact: solidcraft_doc::naming::face_name_exact(b, f.index),
+                exact: gensolid_doc::naming::face_name_exact(b, f.index),
                 area: super::measure_exact::face_area(&b.body, f.index).unwrap_or(f.area),
                 centroid: f.centroid.into(),
                 plane_normal: f.plane_normal.map(Into::into),
@@ -1182,7 +1182,7 @@ fn physical_material(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let doc = s.doc_mut();
     for b in &bodies {
-        if canonical == solidcraft_doc::DEFAULT_MATERIAL && !doc.has_copy_material_lineage(b) {
+        if canonical == gensolid_doc::DEFAULT_MATERIAL && !doc.has_copy_material_lineage(b) {
             doc.materials.remove(b);
         } else {
             doc.materials.insert(b.clone(), canonical.clone());
@@ -1229,7 +1229,7 @@ fn appearance_reply(cmd: &str, r: impl serde::Serialize) -> Result<Value> {
 }
 
 pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
-    use solidcraft_doc::appearance::FaceLook;
+    use gensolid_doc::appearance::FaceLook;
     let cmd = "appearance.assign";
     let look = appearance_look_kept(cmd, p, s.appearance_library.as_deref())?;
     let bodies = string_list(cmd, p, "bodies")?;
@@ -1240,7 +1240,7 @@ pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
     // Faces: a point on each, on the named body or the nearest one, or a face's name (#22984).
     let mut faces: Vec<(String, cad_values::Vec3)> = Vec::new();
     // Each body's pick reach, worked out once for the call when a point names no body.
-    let mut reach: Option<Vec<Option<solidcraft_geom::Aabb3>>> = None;
+    let mut reach: Option<Vec<Option<gensolid_geom::Aabb3>>> = None;
     if let Some(list) = p.get("faces") {
         let wrong = || bad(cmd, "`faces` must list points [x, y, z] or face names");
         let list = list.as_array().filter(|a| a.len() <= 10_000).ok_or_else(wrong)?;
@@ -1248,9 +1248,9 @@ pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
             if let Some(name) = v.as_str() {
                 crate::cmd::face_ref_form(v).map_err(|why| bad(cmd, why))?;
                 let body = str_(p, "body");
-                let hit = solidcraft_doc::naming::locate_one(&st, body, name).map_err(|why| bad(cmd, why))?;
+                let hit = gensolid_doc::naming::locate_one(&st, body, name).map_err(|why| bad(cmd, why))?;
                 let on = st.bodies.get(hit.body).ok_or_else(wrong)?.name.clone();
-                let pt = solidcraft_doc::naming::named_face_point(&st, Some(&on), name).map_err(|why| bad(cmd, why))?;
+                let pt = gensolid_doc::naming::named_face_point(&st, Some(&on), name).map_err(|why| bad(cmd, why))?;
                 faces.push((on, pt));
                 continue;
             }
@@ -1283,7 +1283,7 @@ pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
         .iter()
         .map(|(b, pt)| {
             let n = st.body(b).and_then(|mb| {
-                solidcraft_doc::appearance::face_index_at(mb, *pt).and_then(|i| solidcraft_doc::naming::face_names(mb).get(i).cloned())
+                gensolid_doc::appearance::face_index_at(mb, *pt).and_then(|i| gensolid_doc::naming::face_names(mb).get(i).cloned())
             });
             (b.clone(), *pt, n)
         })
@@ -1326,20 +1326,20 @@ pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
             .map(|(b, pt)| {
                 (
                     b.clone(),
-                    st.body(b).and_then(|mb| solidcraft_doc::appearance::face_index_at(mb, *pt)),
+                    st.body(b).and_then(|mb| gensolid_doc::appearance::face_index_at(mb, *pt)),
                     st_names.iter().find(|(name, p, _)| name == b && p.dist(*pt) < 1e-12).and_then(|(_, _, name)| name.clone()),
                 )
             })
             .collect();
         doc.appearances.faces.retain(|f| {
-            let idx = st.body(&f.body).and_then(|mb| solidcraft_doc::appearance::face_index_at(mb, f.point));
+            let idx = st.body(&f.body).and_then(|mb| gensolid_doc::appearance::face_index_at(mb, f.point));
             !picked.iter().any(|(b, i, name)| {
                 *b == f.body
                     && (f
                         .name
                         .as_ref()
                         .zip(name.as_ref())
-                        .is_some_and(|(a, b)| solidcraft_doc::naming::strip_piece(a) == solidcraft_doc::naming::strip_piece(b))
+                        .is_some_and(|(a, b)| gensolid_doc::naming::strip_piece(a) == gensolid_doc::naming::strip_piece(b))
                         || (!f.strict_name && i.is_some() && *i == idx))
             })
         });
@@ -1350,15 +1350,15 @@ pub(super) fn appearance(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Shared look parser for assignment and atomic replacement.
-pub(super) fn appearance_look(cmd: &str, p: &Value) -> Result<Option<solidcraft_doc::appearance::Look>> {
+pub(super) fn appearance_look(cmd: &str, p: &Value) -> Result<Option<gensolid_doc::appearance::Look>> {
     appearance_look_kept(cmd, p, None)
 }
 
 /// The look an `appearance` name gives in the local library at `path` (#23643): the one
 /// appearance entry with that name, or with that qualified entry ID. A name several of its
 /// looks share is refused rather than guessed. `Ok(None)`: the library has no such look.
-fn kept_library_look(cmd: &str, path: &str, name: &str) -> Result<Option<solidcraft_doc::appearance::Look>> {
-    use solidcraft_io::catalog::{Catalog, Definition};
+fn kept_library_look(cmd: &str, path: &str, name: &str) -> Result<Option<gensolid_doc::appearance::Look>> {
+    use gensolid_io::catalog::{Catalog, Definition};
     let catalog = Catalog::read(path)
         .map_err(|e| bad(cmd, format!("no appearance `{name}` in the library, and the kept local library could not be read: {e}")))?;
     let looks = || {
@@ -1383,8 +1383,8 @@ fn kept_library_look(cmd: &str, path: &str, name: &str) -> Result<Option<solidcr
 
 /// [`appearance_look`], also finding a name in the local library at `kept`
 /// ([`crate::Session::appearance_library`]) when the built-in library has none.
-fn appearance_look_kept(cmd: &str, p: &Value, kept: Option<&str>) -> Result<Option<solidcraft_doc::appearance::Look>> {
-    use solidcraft_doc::appearance::{Look, library};
+fn appearance_look_kept(cmd: &str, p: &Value, kept: Option<&str>) -> Result<Option<gensolid_doc::appearance::Look>> {
+    use gensolid_doc::appearance::{Look, library};
     // A saved label is data, not a request to resolve a recipe. Keep the explicit
     // appearance selector separate so an owned look may have any recipe's ID as its name.
     let copied_name = match p.get("name") {
@@ -1397,7 +1397,7 @@ fn appearance_look_kept(cmd: &str, p: &Value, kept: Option<&str>) -> Result<Opti
     }
     // Both the stable ID and a registered display name explicitly select a recipe.
     // Copied labels use `name`, so color overrides cannot bypass unsupported optics.
-    let preset = str_(p, "appearance").and_then(solidcraft_doc::appearance_pack::find);
+    let preset = str_(p, "appearance").and_then(gensolid_doc::appearance_pack::find);
     let mut look: Option<Look> = if let Some(preset) = preset {
         // Refuse unsupported optics before any color/PBR/opacity override.
         let mut look = preset.opaque_look().map_err(|e| bad(cmd, e.to_string()))?;
@@ -1419,7 +1419,7 @@ fn appearance_look_kept(cmd: &str, p: &Value, kept: Option<&str>) -> Result<Opti
                 Some(l)
             }
             (Some(n), _) => {
-                let mut l = if let Some(preset) = solidcraft_doc::appearance_pack::find(n) {
+                let mut l = if let Some(preset) = gensolid_doc::appearance_pack::find(n) {
                     preset.opaque_look().map_err(|e| bad(cmd, e.to_string()))?
                 } else if let Some(l) = library(n) {
                     l
@@ -1461,20 +1461,20 @@ fn appearance_look_kept(cmd: &str, p: &Value, kept: Option<&str>) -> Result<Opti
 thread_local!(static FACE_TESTS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
 
 /// Whether `b` has a face at `p`, as a pick takes it.
-fn face_at(b: &solidcraft_doc::ModelBody, p: cad_values::Vec3) -> bool {
+fn face_at(b: &gensolid_doc::ModelBody, p: cad_values::Vec3) -> bool {
     #[cfg(test)]
     FACE_TESTS.with(|n| n.set(n.get() + 1));
-    solidcraft_doc::appearance::face_index_at(b, p).is_some()
+    gensolid_doc::appearance::face_index_at(b, p).is_some()
 }
 
 /// Each body's exact box grown by twice its pick tolerance; `None` when the box is not known. The
 /// reference mesh a pick reads lies on the body's faces, inside that box, so a point outside the
 /// grown box is farther than the tolerance from every triangle (the second tolerance is margin).
-fn pick_reach(bodies: &[solidcraft_doc::ModelBody]) -> Vec<Option<solidcraft_geom::Aabb3>> {
+fn pick_reach(bodies: &[gensolid_doc::ModelBody]) -> Vec<Option<gensolid_geom::Aabb3>> {
     bodies
         .iter()
         .map(|b| {
-            let by = 2.0 * solidcraft_doc::appearance::pick_tolerance(b);
+            let by = 2.0 * gensolid_doc::appearance::pick_tolerance(b);
             let bb = b.body.exact_bounds().ok().filter(|bb| !bb.is_empty() && bb.min.is_finite() && bb.max.is_finite() && by.is_finite())?;
             Some(bb.inflated(by))
         })
@@ -1483,7 +1483,7 @@ fn pick_reach(bodies: &[solidcraft_doc::ModelBody]) -> Vec<Option<solidcraft_geo
 
 /// The body with a face at `p` nearest to it, the first of them on a tie. Only a body whose
 /// `reach` (from [`pick_reach`]) does not hold a finite `p` is left untested.
-fn body_at(bodies: &[solidcraft_doc::ModelBody], reach: &[Option<solidcraft_geom::Aabb3>], p: cad_values::Vec3) -> Option<String> {
+fn body_at(bodies: &[gensolid_doc::ModelBody], reach: &[Option<gensolid_geom::Aabb3>], p: cad_values::Vec3) -> Option<String> {
     let near = |i: usize| !p.is_finite() || reach.get(i).copied().flatten().is_none_or(|bb| bb.contains(p));
     bodies
         .iter()
@@ -1494,7 +1494,7 @@ fn body_at(bodies: &[solidcraft_doc::ModelBody], reach: &[Option<solidcraft_geom
         .map(|b| b.name.clone())
 }
 
-fn dist_to(b: &solidcraft_doc::ModelBody, p: cad_values::Vec3) -> f64 {
+fn dist_to(b: &gensolid_doc::ModelBody, p: cad_values::Vec3) -> f64 {
     let bb = b.body.exact_bounds().unwrap_or_else(|_| b.outline_bounds());
     let c = cad_values::Vec3::new(p.x.clamp(bb.min.x, bb.max.x), p.y.clamp(bb.min.y, bb.max.y), p.z.clamp(bb.min.z, bb.max.z));
     c.dist(p)
@@ -1519,7 +1519,7 @@ pub(super) fn held_look_params(mut look: Value) -> Value {
     look
 }
 
-pub(super) fn look_json(l: &solidcraft_doc::appearance::Look) -> Value {
+pub(super) fn look_json(l: &gensolid_doc::appearance::Look) -> Value {
     let mut value = json!({"name": l.name, "color": l.hex(), "opacity": l.opacity});
     if let Some(pbr) = l.pbr {
         value["pbr"] = json!(pbr);
@@ -1527,7 +1527,7 @@ pub(super) fn look_json(l: &solidcraft_doc::appearance::Look) -> Value {
     value
 }
 
-pub(super) fn attach_pbr(cmd: &str, params: &Value, look: &mut solidcraft_doc::appearance::Look) -> Result<()> {
+pub(super) fn attach_pbr(cmd: &str, params: &Value, look: &mut gensolid_doc::appearance::Look) -> Result<()> {
     if let Some(value) = params.get("pbr") {
         look.pbr = if value.is_null() {
             None
@@ -1538,7 +1538,7 @@ pub(super) fn attach_pbr(cmd: &str, params: &Value, look: &mut solidcraft_doc::a
                 .ok_or_else(|| bad(cmd, "`pbr` requires exactly metallic, roughness and dielectric_ior"))?;
             let number = |key: &str| object.get(key).and_then(Value::as_f64).ok_or_else(|| bad(cmd, format!("`pbr.{key}` must be a finite number")));
             Some(
-                solidcraft_doc::pbr_appearance::PbrParameters::new(number("metallic")?, number("roughness")?, number("dielectric_ior")?)
+                gensolid_doc::pbr_appearance::PbrParameters::new(number("metallic")?, number("roughness")?, number("dielectric_ior")?)
                     .map_err(|e| bad(cmd, e.to_string()))?,
             )
         };
@@ -1560,18 +1560,18 @@ pub(super) fn attach_pbr(cmd: &str, params: &Value, look: &mut solidcraft_doc::a
 
 fn appearance_library(_s: &mut Session, _p: &Value) -> Result<Value> {
     let category = |name: &str| name.split(" - ").next().unwrap_or(name).to_string();
-    let mut list: Vec<LibraryAppearance> = solidcraft_doc::appearance::LIBRARY
+    let mut list: Vec<LibraryAppearance> = gensolid_doc::appearance::LIBRARY
         .iter()
         .map(|(n, c, o)| {
             let look = LookReply { name: n.to_string(), color: format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]), opacity: *o, pbr: None };
             LibraryAppearance::Plain(PlainAppearance { look, category: category(n) })
         })
         .collect();
-    list.extend(solidcraft_doc::appearance::OPAQUE_FINISHES.iter().filter_map(|(name, ..)| {
-        let look = solidcraft_doc::appearance::library(name)?;
+    list.extend(gensolid_doc::appearance::OPAQUE_FINISHES.iter().filter_map(|(name, ..)| {
+        let look = gensolid_doc::appearance::library(name)?;
         Some(LibraryAppearance::Plain(PlainAppearance { look: LookReply::from(&look), category: category(name) }))
     }));
-    for preset in solidcraft_doc::appearance_pack::STARTER_PACK {
+    for preset in gensolid_doc::appearance_pack::STARTER_PACK {
         let c = preset.preview_color();
         list.push(LibraryAppearance::Starter(StarterAppearance {
             id: preset.id.to_string(),
@@ -1617,12 +1617,12 @@ fn appearance_list(s: &mut Session, p: &Value) -> Result<Value> {
     // for this list as it draws.
     #[derive(Default)]
     struct Used {
-        looks: Vec<solidcraft_doc::appearance::Look>,
+        looks: Vec<gensolid_doc::appearance::Look>,
         entries: Vec<LookInDesign>,
         by_color: std::collections::HashMap<[u8; 3], Vec<usize>>,
     }
     impl Used {
-        fn slot(&mut self, l: &solidcraft_doc::appearance::Look, source: LookSourceReply) -> Option<&mut LookInDesign> {
+        fn slot(&mut self, l: &gensolid_doc::appearance::Look, source: LookSourceReply) -> Option<&mut LookInDesign> {
             let same = self.by_color.entry(l.color).or_default();
             let i = match same.iter().copied().find(|&i| self.looks.get(i) == Some(l)) {
                 Some(i) => i,
@@ -1667,7 +1667,7 @@ fn appearance_list(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     for shown in s.doc.shown_unassigned_looks(&st) {
-        use solidcraft_doc::appearance::LookSource;
+        use gensolid_doc::appearance::LookSource;
         let source = match shown.source {
             LookSource::Material => LookSourceReply::Material,
             LookSource::Imported => LookSourceReply::Imported,
@@ -1715,7 +1715,7 @@ fn appearance_list(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn material_list(s: &mut Session, _p: &Value) -> Result<Value> {
-    let built_in = solidcraft_doc::MATERIALS.iter().map(|(n, d)| ListedMaterial::BuiltIn { name: n.to_string(), density_g_cm3: *d });
+    let built_in = gensolid_doc::MATERIALS.iter().map(|(n, d)| ListedMaterial::BuiltIn { name: n.to_string(), density_g_cm3: *d });
     let user = s
         .doc
         .user_materials
@@ -1756,10 +1756,10 @@ fn face_kernel_info(s: &mut Session, p: &Value) -> Result<Value> {
     let face = p.get("face").and_then(Value::as_u64).and_then(|f| usize::try_from(f).ok()).ok_or_else(|| bad(CMD, "`face` must be a face index"))?;
     let st = s.world_state()?;
     let b = body_of(&st, p, CMD)?;
-    let d = solidcraft_kernel::face_debug(&b.body, face)
+    let d = gensolid_kernel::face_debug(&b.body, face)
         .ok_or_else(|| bad(CMD, format!("`{}` has {} faces; there is no face {face}", b.name, b.body.face_count())))?;
-    let name = solidcraft_doc::naming::face_names(b).get(face).cloned().filter(|n| !n.is_empty());
-    let found = if b.body.is_mesh() { None } else { solidcraft_kernel::face_surface(&b.body, face) };
+    let name = gensolid_doc::naming::face_names(b).get(face).cloned().filter(|n| !n.is_empty());
+    let found = if b.body.is_mesh() { None } else { gensolid_kernel::face_surface(&b.body, face) };
     let SurfaceFields { cylinder, cone, sphere, torus, .. } = surface_fields(FaceSurfaceKind::of_found(&b.body, face, found));
     let feature_time = |id: u64| {
         let name = s.doc.feature(id)?.name.clone();
@@ -1770,7 +1770,7 @@ fn face_kernel_info(s: &mut Session, p: &Value) -> Result<Value> {
     let info = FaceKernelInfo {
         body: b.name.clone(),
         face,
-        exact: solidcraft_doc::naming::face_name_exact(b, face),
+        exact: gensolid_doc::naming::face_name_exact(b, face),
         name,
         kind: kernel_face_kind(d.kind),
         blend: d.blend.map(kernel_blend_kind),
@@ -1807,8 +1807,8 @@ fn made_by_feature(name: &str) -> Option<u64> {
     digits.parse().ok()
 }
 
-fn kernel_face_kind(k: solidcraft_kernel::FaceKind) -> KernelFaceKind {
-    use solidcraft_kernel::FaceKind as K;
+fn kernel_face_kind(k: gensolid_kernel::FaceKind) -> KernelFaceKind {
+    use gensolid_kernel::FaceKind as K;
     match k {
         K::Plane => KernelFaceKind::Plane,
         K::PlaneThrough => KernelFaceKind::PlaneThrough,
@@ -1827,8 +1827,8 @@ fn kernel_face_kind(k: solidcraft_kernel::FaceKind) -> KernelFaceKind {
     }
 }
 
-fn kernel_blend_kind(k: solidcraft_kernel::BlendKind) -> KernelBlendKind {
-    use solidcraft_kernel::BlendKind as K;
+fn kernel_blend_kind(k: gensolid_kernel::BlendKind) -> KernelBlendKind {
+    use gensolid_kernel::BlendKind as K;
     match k {
         K::Procedural => KernelBlendKind::Procedural,
         K::ExactRound => KernelBlendKind::ExactRound,
@@ -1837,8 +1837,8 @@ fn kernel_blend_kind(k: solidcraft_kernel::BlendKind) -> KernelBlendKind {
     }
 }
 
-fn kernel_curve_kind(k: solidcraft_kernel::CurveKind) -> KernelCurveKind {
-    use solidcraft_kernel::CurveKind as K;
+fn kernel_curve_kind(k: gensolid_kernel::CurveKind) -> KernelCurveKind {
+    use gensolid_kernel::CurveKind as K;
     match k {
         K::Line => KernelCurveKind::Line,
         K::Circle => KernelCurveKind::Circle,
@@ -1893,10 +1893,10 @@ mod appearance_pick_tests {
     }
 
     /// The search before #29370: every body is tested for a face at the point.
-    fn every_body(bodies: &[solidcraft_doc::ModelBody], p: Vec3) -> Option<String> {
+    fn every_body(bodies: &[gensolid_doc::ModelBody], p: Vec3) -> Option<String> {
         bodies
             .iter()
-            .filter(|b| solidcraft_doc::appearance::face_index_at(b, p).is_some())
+            .filter(|b| gensolid_doc::appearance::face_index_at(b, p).is_some())
             .min_by(|a, b| dist_to(a, p).total_cmp(&dist_to(b, p)))
             .map(|b| b.name.clone())
     }

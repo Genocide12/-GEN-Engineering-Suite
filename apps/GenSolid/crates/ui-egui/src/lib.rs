@@ -1,6 +1,6 @@
-//! The SolidCraft egui front end.
+//! The GenSolid egui front end.
 //!
-//! A thin shell over [`solidcraft_engine::Session`]: panels read engine state and act through
+//! A thin shell over [`gensolid_engine::Session`]: panels read engine state and act through
 //! commands ([`SolveApp::run`]). Nothing here owns design data. The layout follows the familiar
 //! parametric-CAD desktop: application bar, a toolbar of workspace tabs and panels, the browser
 //! on the left, the 3D viewport with an axis view and navigation bar, the command dialog on the
@@ -10,12 +10,12 @@
 // `msg!`: a message named by its id, checked against the English catalog when this crate
 // compiles and turned into its number, in every module.
 #[macro_use]
-extern crate solidcraft_ui_text_macros;
+extern crate gensolid_ui_text_macros;
 
 /// The message macros, for the apps: a crate that reads messages with them depends on this one,
 /// so it is compiled again when this crate's build script sees the catalogs change, and its
 /// numbers are counted in the list of ids the tables here were made for.
-pub use solidcraft_ui_text_macros::{msg, template, tr};
+pub use gensolid_ui_text_macros::{msg, template, tr};
 
 use crate::ui_kit::recent_colors;
 
@@ -24,12 +24,12 @@ pub mod agent_chat;
 pub mod agent_cursor;
 pub mod agent_label;
 pub mod ai_connect;
-pub use solidcraft_ui_kit::app_bar;
+pub use gensolid_ui_kit::app_bar;
 pub(crate) mod assemble_snap;
 #[cfg(feature = "bench-support")]
 #[doc(hidden)]
 pub mod bench_support;
-pub use solidcraft_ui_kit::blur;
+pub use gensolid_ui_kit::blur;
 pub mod bom_panel;
 mod boundary_curves;
 pub mod broken_view_preview;
@@ -133,12 +133,12 @@ mod finish_field;
 mod font_literals_tests;
 pub mod fonts;
 pub mod forms_prototype;
-pub use solidcraft_ui_kit::frame;
+pub use gensolid_ui_kit::frame;
 pub mod frame_rate;
 pub mod gizmo;
 pub mod gpu;
 pub mod help;
-pub use solidcraft_ui_kit::history_bar;
+pub use gensolid_ui_kit::history_bar;
 mod history_folds;
 pub(crate) mod history_rows;
 #[cfg(test)]
@@ -241,7 +241,7 @@ mod status_tests {
         assert_eq!(super::friendly_error("edit.undo", "nothing to undo"), "Undo: nothing to undo");
         {
             // The label follows the interface language; the engine's words stay English.
-            let _polish = solidcraft_ui_text::scope("pl");
+            let _polish = gensolid_ui_text::scope("pl");
             assert_eq!(super::friendly_error("edit.undo", "nothing to undo"), "Cofnij: nothing to undo");
             assert_eq!(
                 super::friendly_error("sketch.dimension", "invalid parameters for `sketch.dimension`: value: `mm` is a unit name"),
@@ -252,13 +252,13 @@ mod status_tests {
         {
             // The label is the command's own: "Export" is also the caption of the settings
             // profile's button, "Exportar perfil" in Spanish (#20610).
-            let _spanish = solidcraft_ui_text::scope("es");
+            let _spanish = gensolid_ui_text::scope("es");
             assert_eq!(
                 super::friendly_error("file.export", "nothing to export: the design has no bodies"),
                 "Exportar: nothing to export: the design has no bodies"
             );
         }
-        let mut app = super::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = super::SolveApp::new(gensolid_engine::Session::default(), Default::default());
         app.run("solid.box", serde_json::json!({"length": 5, "width": 5, "height": 5})).unwrap();
         assert_eq!(app.session.log.last().map(String::as_str), Some("Box done"));
         let _ = app.run("edit.redo", serde_json::json!({}));
@@ -308,9 +308,9 @@ pub(crate) mod import_report;
 mod module_host;
 mod modules;
 pub mod mouse_gesture;
-use solidcraft_ui_kit::nav_bar;
+use gensolid_ui_kit::nav_bar;
 pub(crate) mod navigation;
-pub use solidcraft_ui_kit::navigation_bar;
+pub use gensolid_ui_kit::navigation_bar;
 #[cfg(test)]
 mod navigation_bar_tests;
 mod navigation_bar_view;
@@ -364,7 +364,7 @@ pub mod prefs;
 pub mod prefs_notice;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod ui_surfaces;
-pub use solidcraft_ui_kit::prefs_window;
+pub use gensolid_ui_kit::prefs_window;
 #[cfg(test)]
 mod preselect_tests;
 pub mod preview;
@@ -389,7 +389,7 @@ mod review_pins;
 mod revolve_edit_tests;
 #[cfg(test)]
 mod revolve_manipulator_tests;
-pub use solidcraft_ui_kit::ribbon;
+pub use gensolid_ui_kit::ribbon;
 #[cfg(test)]
 mod round_pick_tests;
 mod row_rename;
@@ -469,7 +469,7 @@ pub mod space_mouse_offer;
 pub mod stand_up;
 pub(crate) mod thickness_job;
 pub(crate) mod verify_job;
-pub use solidcraft_ui_kit::start_page;
+pub use gensolid_ui_kit::start_page;
 pub mod starting;
 mod status_bar;
 pub(crate) mod surface_types_view;
@@ -477,11 +477,11 @@ pub(crate) mod surface_types_view;
 mod sweep_dialog_tests;
 pub(crate) mod test_boat;
 pub mod theme;
-pub use solidcraft_ui_kit::theme_accent;
-pub use solidcraft_ui_kit::theme_files;
+pub use gensolid_ui_kit::theme_accent;
+pub use gensolid_ui_kit::theme_files;
 #[cfg(test)]
 mod theme_files_tests;
-use solidcraft_ui_kit::theme_options;
+use gensolid_ui_kit::theme_options;
 #[cfg(test)]
 mod test_pictures;
 #[cfg(test)]
@@ -501,8 +501,8 @@ pub mod toolbar;
 pub mod toolbar_custom;
 pub mod tools;
 mod touch_keyboard;
-use solidcraft_ui_intent as ui_intent;
-pub use solidcraft_ui_kit as ui_kit;
+use gensolid_ui_intent as ui_intent;
+pub use gensolid_ui_kit as ui_kit;
 #[cfg(test)]
 mod ui_kit_guard_tests;
 pub mod update;
@@ -510,7 +510,7 @@ pub mod update;
 pub mod usage_stats;
 mod value_step;
 pub(crate) mod view_angles;
-pub use solidcraft_ui_kit::view_compass;
+pub use gensolid_ui_kit::view_compass;
 mod view_confirm;
 pub mod view_gizmo;
 mod view_memory;
@@ -533,7 +533,7 @@ mod weld_figures;
 pub mod weld_panel;
 pub mod weld_symbol_paint;
 pub mod wheel_hint;
-pub use solidcraft_ui_kit::window_chrome;
+pub use gensolid_ui_kit::window_chrome;
 mod wireframe_silhouettes;
 pub mod worker;
 pub mod workshop;
@@ -543,8 +543,8 @@ use std::sync::mpsc::Receiver;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_viewport::{Camera, CameraAnim, StandardView};
+use gensolid_engine::Session;
+use gensolid_viewport::{Camera, CameraAnim, StandardView};
 
 pub(crate) use control::ControlRequest;
 
@@ -621,13 +621,13 @@ pub struct UiState {
     /// wholly inside it, instead of the window/crossing rectangle. Off by default.
     pub lasso_select: bool,
     /// What a click on the model picks (#4255, `select.mode`).
-    pub pick_mode: solidcraft_engine::PickMode,
+    pub pick_mode: gensolid_engine::PickMode,
     /// 0: shaded with edges, 1: shaded, 2: wireframe, 3: shaded with hidden edges.
     pub visual_style: u8,
     /// A soft shadow on the ground under the model (seen from above).
     pub ground_shadow: bool,
     /// The world's up axis (Z or Y; #3): the camera, axis view, home view and ground follow it.
-    pub up_axis: solidcraft_viewport::UpAxis,
+    pub up_axis: gensolid_viewport::UpAxis,
     /// The agent cursor: shown, speed, follow camera (#35).
     pub agent_cursor: agent_cursor::Settings,
     /// The running tool's icon rides beside the pointer in the viewport (View settings; off by
@@ -805,7 +805,7 @@ pub struct Services {
     pub usage_http: Option<tickets::Http>,
     /// Linux: the window system this run uses, `wayland` or `x11` (Preferences shows it, #3083).
     pub window_system: Option<&'static str>,
-    /// HTTPS GET to workshop.solidcraft.io with the signature headers, for Workshop links
+    /// HTTPS GET to workshop.gensolid.io with the signature headers, for Workshop links
     /// (`workshop`); None: links are not opened (browser, tests).
     pub workshop_get: Option<workshop::HttpGet>,
 }
@@ -897,7 +897,7 @@ pub(crate) enum EscapeOwner {
 /// The viewport's pipelines, compiled off the window's thread ([`SolveApp::build_wgpu_split`]) and
 /// waiting for [`SolveApp::adopt_wgpu`].
 pub struct WgpuBuilt {
-    built: solidcraft_viewport_egui::Built,
+    built: gensolid_viewport_egui::Built,
     /// Whether the scene is drawn offscreen (the view's blur reads it then).
     blur: bool,
     /// The anti-aliasing check failed at the asked samples and passed at 1x.
@@ -1141,7 +1141,7 @@ pub struct SolveApp {
     pub last_command: Option<(String, String)>,
     /// Bodies copied with Copy (by name), pasted into the active component by Paste.
     pub copied_bodies: Vec<String>,
-    pub(crate) copied_ink: Vec<solidcraft_engine::schema::sketch_3d::CopiedInk>,
+    pub(crate) copied_ink: Vec<gensolid_engine::schema::sketch_3d::CopiedInk>,
     /// Text a copy left for the system clipboard, written on the next frame (so a paste event
     /// follows: the window system sends one only while the clipboard holds text).
     pub(crate) clipboard_text: Option<String>,
@@ -1158,10 +1158,10 @@ pub struct SolveApp {
     pub own_clipboard_stamp: u64,
     /// The bodies (or components) the last copy or cut took, with the design they were in, to
     /// paste into another design (`component.paste_from_design`).
-    pub foreign_copy: Option<std::sync::Arc<solidcraft_engine::ForeignCopy>>,
+    pub foreign_copy: Option<std::sync::Arc<gensolid_engine::ForeignCopy>>,
     /// The sketch geometry the last copy or cut took, when it was sketch geometry: a sketch of
     /// another design pastes it (#9258).
-    pub foreign_sketch_clip: Option<solidcraft_engine::cmd::sketch_clipboard::SketchClip>,
+    pub foreign_sketch_clip: Option<gensolid_engine::cmd::sketch_clipboard::SketchClip>,
     /// Esc was already acted on this frame (by the shortcuts), so later handlers skip it.
     pub esc_handled: bool,
     pub(crate) escape_owner: Option<EscapeOwner>,
@@ -1198,11 +1198,11 @@ pub struct SolveApp {
     /// Designs just opened whose out-of-date links are in other folders, asking whether to load
     /// them: one question per design, shown while its tab is.
     pub link_folders_prompt: Vec<link_folders_prompt::LinkFoldersPrompt>,
-    /// Links held back by Not now, by design ([`solidcraft_engine::Session::uid`]) and component:
+    /// Links held back by Not now, by design ([`gensolid_engine::Session::uid`]) and component:
     /// not read by themselves, nor asked about again, until their folder is allowed.
     pub link_folders_held: Vec<(u64, u64)>,
     /// Designs left by crashed apps, offered for recovery.
-    pub recoverable: Vec<solidcraft_engine::recovery::Entry>,
+    pub recoverable: Vec<gensolid_engine::recovery::Entry>,
     /// The recovery folder holding this launch's reopen-guard marker (#5064); `None` when
     /// there is no recovery folder. A reopened design that finishes opening is taken off it.
     pub reopen_guard_dir: Option<std::path::PathBuf>,
@@ -1260,7 +1260,7 @@ pub struct SolveApp {
     pub msaa_compatibility: bool,
     /// Startup fallback diagnostic, also shown in Graphics preferences.
     pub graphics_fallback: Option<String>,
-    /// Settings put back at start because they kept SolidCraft from starting, one line each,
+    /// Settings put back at start because they kept GenSolid from starting, one line each,
     /// shown until dismissed (`prefs::show_reset_notice`).
     pub settings_reset: Vec<prefs::SettingReset>,
     /// The last command was a big operation: autosave after it.
@@ -1370,19 +1370,19 @@ pub struct SolveApp {
     pub agent: agent_cursor::AgentCursor,
     /// The agent chat panel (docs/design/in-app-agent-chat.md).
     pub agent_chat: agent_chat::AgentChat,
-    /// Making SolidCraft available to the AI apps installed here ([`ai_connect`]).
+    /// Making GenSolid available to the AI apps installed here ([`ai_connect`]).
     pub ai_connect: ai_connect::State,
     /// The window's screenshots in flight: control requests' and the issue report's.
-    shots: solidcraft_control_egui::screenshot::Shots,
+    shots: gensolid_control_egui::screenshot::Shots,
     /// Per-token `(authorized_document_id, caller_scope)` for confined `ui.screenshot` requests so
     /// switching tabs or saving the active design outside the caller's folders before capture or
     /// collection refuses the screenshot rather than capturing another design (#26031).
-    shot_guards: std::collections::HashMap<u64, (String, solidcraft_engine::io::vfs::PathScope)>,
+    shot_guards: std::collections::HashMap<u64, (String, gensolid_engine::io::vfs::PathScope)>,
     styled: bool,
     fitted: bool,
     /// A framing to settle once the viewport's layout is known: the camera to frame from, the
     /// bounds, whether to glide there, and whether it is the navigators' shared-zoom framing.
-    pending_fit: Option<(Camera, solidcraft_engine::geom::Aabb3, bool, bool)>,
+    pending_fit: Option<(Camera, gensolid_engine::geom::Aabb3, bool, bool)>,
     /// Frames a pending fit has waited for a layout that can frame it (`resolve_fit`).
     fit_waits: u32,
     /// The sheet metal flat pattern's own pan and zoom.
@@ -1405,7 +1405,7 @@ pub struct SolveApp {
     /// How long each frame takes on the window thread, by phase.
     pub(crate) frame_watch: frame_watch::Watch,
     /// Materials created here, persisted by the host alongside other app-wide data.
-    pub(crate) personal_materials: Vec<solidcraft_engine::doc::UserMaterial>,
+    pub(crate) personal_materials: Vec<gensolid_engine::doc::UserMaterial>,
     /// The panel layout the last portable preferences were built from, and that result: the
     /// host's auto-save (eframe's 30 s `App::save`) otherwise decodes every retained command
     /// record again on the window thread, which took ~0.9 s on a large design.
@@ -1451,7 +1451,7 @@ impl SolveApp {
         let start = std::time::Instant::now();
         home::finish_pictures(&mut self.home, within);
         if let Some(rs) = self.plugin_shaders.render_state()
-            && !solidcraft_viewport_egui::finish_tessellation(rs, within.saturating_sub(start.elapsed()))
+            && !gensolid_viewport_egui::finish_tessellation(rs, within.saturating_sub(start.elapsed()))
         {
             log::warn!("the GPU tessellation was still compiling as the app closed");
         }
@@ -1481,31 +1481,31 @@ impl SolveApp {
     pub fn new(mut session: Session, services: Services) -> Self {
         // The command families that live in crates of their own, before the first command lookup (every program and
         // test that opens a window comes through here; a second call does nothing).
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         session.model_focus = true;
         // Long work asked for on this thread is left to workers ([`thickness_job`]).
-        solidcraft_engine::mark_window_thread();
+        gensolid_engine::mark_window_thread();
         // The app's catalogs, once per process; later calls find them installed.
         i18n::install();
         // The app's look (icons, glyphs and built-in theme files), likewise, before the first frame.
-        solidcraft_look::install_tables();
+        gensolid_look::install_tables();
         // The tab table theme files are read against, likewise.
         workspace::install_tabs();
         // The navigation slots stored bars are read against, likewise.
         navigation_slots::install();
         #[cfg(test)]
-        solidcraft_engine::use_import_cache_dir(std::env::temp_dir().join(format!("solidcraft-ui-test-imports-{}", std::process::id())));
+        gensolid_engine::use_import_cache_dir(std::env::temp_dir().join(format!("gensolid-ui-test-imports-{}", std::process::id())));
         #[cfg(test)]
-        let image_host = Some(solidcraft_engine::render::job::CpuHost::cooperative());
+        let image_host = Some(gensolid_engine::render::job::CpuHost::cooperative());
         #[cfg(not(test))]
-        let image_host = solidcraft_engine::render::job::CpuHost::for_platform().map_err(|e| log::error!("render image host: {e}")).ok();
+        let image_host = gensolid_engine::render::job::CpuHost::for_platform().map_err(|e| log::error!("render image host: {e}")).ok();
         if let Err(e) = session.set_render_job_host(image_host.clone()) {
             log::error!("render image host: {e}");
         }
         let mut render_workspace = render_workspace::State::default();
         render_workspace.image_host = image_host;
         #[cfg(not(target_arch = "wasm32"))]
-        solidcraft_engine::slicer_files::clean_old();
+        gensolid_engine::slicer_files::clean_old();
         let tree = browser::TreeState::for_session(session.uid);
         let mut app = SolveApp {
             panel_runtime: None,
@@ -1565,7 +1565,7 @@ impl SolveApp {
             drawing_workspace: Default::default(),
             tool: None,
             ink_color: None,
-            ink_diameter: solidcraft_engine::sketch::DEFAULT_INK_DIAMETER,
+            ink_diameter: gensolid_engine::sketch::DEFAULT_INK_DIAMETER,
             ink_sketches: Default::default(),
             dialog: None,
             snaps: Default::default(),
@@ -1733,7 +1733,7 @@ impl SolveApp {
             plugin_slots: Default::default(),
             plugin_workspaces: Default::default(),
             agent: Default::default(),
-            shots: solidcraft_control_egui::screenshot::Shots::new("no frame was presented (window hidden?); use ui.render"),
+            shots: gensolid_control_egui::screenshot::Shots::new("no frame was presented (window hidden?); use ui.render"),
             shot_guards: std::collections::HashMap::new(),
             styled: false,
             fitted: false,
@@ -1768,32 +1768,32 @@ impl SolveApp {
 
     /// Translate text using the active language preference: a checked message, `tr!(app, "id")`.
     /// A string id (`app.tr("ui.x")`, from before `tr!`) still reads as [`Self::tr_by_id`] does,
-    /// so older branches keep compiling; new code writes `tr!` (see `solidcraft_ui_text::Key`).
-    pub fn tr<'a>(&self, msg: impl solidcraft_ui_text::Key<'a>) -> &'a str {
-        msg.read(solidcraft_ui_text::Locale::for_language(&self.preferences.language))
+    /// so older branches keep compiling; new code writes `tr!` (see `gensolid_ui_text::Key`).
+    pub fn tr<'a>(&self, msg: impl gensolid_ui_text::Key<'a>) -> &'a str {
+        msg.read(gensolid_ui_text::Locale::for_language(&self.preferences.language))
     }
 
     /// The message with the id `id` in the active language, for an id built at run time. An id
     /// written in the code is `tr!(app, "id")`, which checks it against the English catalog.
     pub fn tr_by_id<'a>(&self, id: &'a str) -> &'a str {
-        solidcraft_ui_text::Locale::for_language(&self.preferences.language).text(id)
+        gensolid_ui_text::Locale::for_language(&self.preferences.language).text(id)
     }
 
     /// A message with its placeholders' values (`msg!("id", name = value)`), in the active language.
-    pub fn fill<const N: usize>(&self, filled: solidcraft_ui_text::Filled<'_, N>) -> String {
-        solidcraft_ui_text::Locale::for_language(&self.preferences.language).fill(filled)
+    pub fn fill<const N: usize>(&self, filled: gensolid_ui_text::Filled<'_, N>) -> String {
+        gensolid_ui_text::Locale::for_language(&self.preferences.language).fill(filled)
     }
 
     /// Translate a display label supplied by the engine, without changing its identifier.
     pub fn tr_label<'a>(&self, text: &'a str) -> &'a str {
-        solidcraft_ui_text::Locale::for_language(&self.preferences.language).label(text)
+        gensolid_ui_text::Locale::for_language(&self.preferences.language).label(text)
     }
 
     /// The label of the command `id`, from the command's own catalog entry
-    /// (`solidcraft_ui_text::Locale::command`): `label` is its English label, or what it
+    /// (`gensolid_ui_text::Locale::command`): `label` is its English label, or what it
     /// shows in its place.
     pub fn tr_command<'a>(&self, id: &str, label: &'a str) -> &'a str {
-        solidcraft_ui_text::Locale::for_language(&self.preferences.language).command(id, label)
+        gensolid_ui_text::Locale::for_language(&self.preferences.language).command(id, label)
     }
 
     /// Draw the viewport on the GPU (eframe's wgpu render state, with the app's depth and
@@ -1843,29 +1843,29 @@ impl SolveApp {
     /// anti-aliasing check that falls back to 1x where multisampling draws nothing.
     fn build_wgpu(rs: &egui_wgpu::RenderState, scene: crate::gpu::GpuTarget, window: crate::gpu::GpuTarget, gpu_meshing: bool) -> WgpuBuilt {
         #[cfg(not(target_arch = "wasm32"))]
-        let force_cpu = solidcraft_gpu::env::force_cpu_tessellation();
+        let force_cpu = gensolid_gpu::env::force_cpu_tessellation();
         #[cfg(target_arch = "wasm32")]
         let force_cpu = false;
         #[allow(unused_mut)] // Only native hosts can wait for the startup readback.
-        let mut built = solidcraft_viewport_egui::build(rs, scene, window, gpu_meshing, force_cpu, gpu::report_gpu_error);
+        let mut built = gensolid_viewport_egui::build(rs, scene, window, gpu_meshing, force_cpu, gpu::report_gpu_error);
         #[allow(unused_mut)]
         let mut msaa_fallback = false;
         #[cfg(not(target_arch = "wasm32"))]
         if scene.depth.is_some() && window.depth.is_none() && window.samples == 1 {
             match built.renderer.check_msaa(&rs.device, &rs.queue) {
-                Ok(solidcraft_viewport_gpu::view::MsaaCheck::Passed) => {}
-                Ok(solidcraft_viewport_gpu::view::MsaaCheck::Fallback) => {
+                Ok(gensolid_viewport_gpu::view::MsaaCheck::Passed) => {}
+                Ok(gensolid_viewport_gpu::view::MsaaCheck::Fallback) => {
                     built.target.samples = 1;
                     msaa_fallback = true;
-                    solidcraft_engine::note!(
-                        "SolidCraft graphics: anti-aliasing check failed at {}x and passed at 1x; using 1x for this session",
+                    gensolid_engine::note!(
+                        "GenSolid graphics: anti-aliasing check failed at {}x and passed at 1x; using 1x for this session",
                         scene.samples
                     );
                 }
-                Ok(solidcraft_viewport_gpu::view::MsaaCheck::FailedAtOne) => {
-                    solidcraft_engine::note!("SolidCraft graphics: anti-aliasing check also failed at 1x; keeping {}x", scene.samples);
+                Ok(gensolid_viewport_gpu::view::MsaaCheck::FailedAtOne) => {
+                    gensolid_engine::note!("GenSolid graphics: anti-aliasing check also failed at 1x; keeping {}x", scene.samples);
                 }
-                Err(error) => solidcraft_engine::note!("SolidCraft graphics: anti-aliasing check error; keeping {}x: {error}", scene.samples),
+                Err(error) => gensolid_engine::note!("GenSolid graphics: anti-aliasing check error; keeping {}x: {error}", scene.samples),
             }
         }
         WgpuBuilt { built, blur: scene.depth.is_some() && window.depth.is_none() && window.samples == 1, msaa_fallback }
@@ -1904,7 +1904,7 @@ impl SolveApp {
         if built.msaa_fallback {
             self.msaa_compatibility = true;
         }
-        let (installed, stats, tess_ready) = solidcraft_viewport_egui::adopt(rs, built.built);
+        let (installed, stats, tess_ready) = gensolid_viewport_egui::adopt(rs, built.built);
         self.viewport.gpu = Some(installed);
         self.viewport.gpu_preparing = false;
         self.viewport.tess_ready = tess_ready;
@@ -1930,7 +1930,7 @@ impl SolveApp {
             self.render_workspace.watch_setup(marker);
             // Safe graphics mode never sets up the GPU path tracer.
             if safe_graphics::path_tracer(self) {
-                self.render_workspace.defer_path_host(key, move || solidcraft_gpu::path::host_on_adapter(&adapter).map_err(|e| e.to_string()));
+                self.render_workspace.defer_path_host(key, move || gensolid_gpu::path::host_on_adapter(&adapter).map_err(|e| e.to_string()));
             }
         }
         render_workspace::sync_backend(self);
@@ -1976,7 +1976,7 @@ impl SolveApp {
             Some(c) => c.portable.clone(),
             None => {
                 let portable =
-                    panel_runtime::portable_preferences_value(self, layout.clone()).map_err(solidcraft_engine::panels::commands::error_text)?;
+                    panel_runtime::portable_preferences_value(self, layout.clone()).map_err(gensolid_engine::panels::commands::error_text)?;
                 let builds = cache.as_ref().map_or(0, |c| c.builds) + 1;
                 *cache = Some(PortablePrefs { layout, inputs, portable: portable.clone(), builds });
                 portable
@@ -2059,9 +2059,9 @@ impl SolveApp {
         if let Some(materials) = v.get("personal_materials").and_then(Value::as_array) {
             self.personal_materials = materials
                 .iter()
-                .take(solidcraft_engine::doc::MAX_USER_MATERIALS)
-                .filter_map(|value| serde_json::from_value::<solidcraft_engine::doc::UserMaterial>(value.clone()).ok())
-                .filter(|m| !m.name.trim().is_empty() && m.name.chars().count() <= 128 && solidcraft_engine::doc::valid_density(m.density))
+                .take(gensolid_engine::doc::MAX_USER_MATERIALS)
+                .filter_map(|value| serde_json::from_value::<gensolid_engine::doc::UserMaterial>(value.clone()).ok())
+                .filter(|m| !m.name.trim().is_empty() && m.name.chars().count() <= 128 && gensolid_engine::doc::valid_density(m.density))
                 .collect();
         }
         let flag = |k: &str| v.get(k).and_then(Value::as_bool);
@@ -2120,7 +2120,7 @@ impl SolveApp {
                 // shown once (#23033), also when it is spelt two ways (#27583).
                 let mut recent: Vec<String> = Vec::new();
                 for p in a.iter().filter_map(Value::as_str) {
-                    if recent.len() < home::MAX_RECENT && !recent.iter().any(|r| solidcraft_engine::io::vfs::same_path_text(r, p)) {
+                    if recent.len() < home::MAX_RECENT && !recent.iter().any(|r| gensolid_engine::io::vfs::same_path_text(r, p)) {
                         recent.push(p.to_string());
                     }
                 }
@@ -2131,7 +2131,7 @@ impl SolveApp {
         // The Mac App Store build starts access to the recent files through their bookmarks
         // before anything reads them (thumbnails, Open Recent, reopening). A no-op elsewhere.
         for path in &self.home.recent {
-            solidcraft_bookmarks::restore(std::path::Path::new(path));
+            gensolid_bookmarks::restore(std::path::Path::new(path));
         }
         if let Some(s) = v.get("shortcut_box") {
             self.sbox.load(s);
@@ -2231,12 +2231,12 @@ impl SolveApp {
     }
 
     /// Copy `materials` into `session` without replacing existing definitions or dirtying a clean design.
-    pub(crate) fn seed_personal_materials_on(materials: &[solidcraft_engine::doc::UserMaterial], session: &mut solidcraft_engine::Session) {
+    pub(crate) fn seed_personal_materials_on(materials: &[gensolid_engine::doc::UserMaterial], session: &mut gensolid_engine::Session) {
         // Copy definitions into the design: moving it to another computer must retain them.
         // Never replace a definition already owned by this design.
         let saved = !session.is_dirty();
         for material in materials {
-            if session.doc.user_materials.len() >= solidcraft_engine::doc::MAX_USER_MATERIALS {
+            if session.doc.user_materials.len() >= gensolid_engine::doc::MAX_USER_MATERIALS {
                 break;
             }
             if session.doc.material_name(&material.name).is_none() {
@@ -2252,7 +2252,7 @@ impl SolveApp {
     pub fn run(&mut self, id: &str, mut params: Value) -> Result<Value, String> {
         // The rules below name registered ids; a command spelled in another case is the same
         // command (the engine runs it), so it meets the same rules.
-        let id = solidcraft_engine_app::find_command(id).map_or(id, |spec| spec.id);
+        let id = gensolid_engine_app::find_command(id).map_or(id, |spec| spec.id);
         crate::sketch_view::sync(self)?;
         self.sketch_view_named = params.get("view").is_some_and(|view| !view.is_null());
         let finished_sketch = crate::sketch_view::prepare_edit(self, id, &params)?;
@@ -2276,13 +2276,13 @@ impl SolveApp {
             return Err(plugins::busy_message(self));
         }
         if id.eq_ignore_ascii_case("plugin.run")
-            || solidcraft_engine::plugin::resolve_call(&self.session, id, &params).map_err(|e| e.to_string())?.is_some()
+            || gensolid_engine::plugin::resolve_call(&self.session, id, &params).map_err(|e| e.to_string())?.is_some()
         {
             let key = if cfg!(target_arch = "wasm32") { "ui.plugins_desktop" } else { "ui.plugin_standalone" };
             return Err(self.tr_by_id(key).into());
         }
-        if solidcraft_engine::panels::commands::is_command(id) {
-            return self.run_panel_command(id, &params).map_err(solidcraft_engine::panels::commands::error_text);
+        if gensolid_engine::panels::commands::is_command(id) {
+            return self.run_panel_command(id, &params).map_err(gensolid_engine::panels::commands::error_text);
         }
         // Reading which designs are open is no file operation: it answers while one runs.
         if id == "document.list" {
@@ -2317,7 +2317,7 @@ impl SolveApp {
         }
         // A tab showing its saved model while this build rebuilds the design: what would act on
         // it waits for the rebuild and runs then, in the order asked, instead of being refused.
-        if self.session.provisional && solidcraft_engine::waits_for_rebuild(id) {
+        if self.session.provisional && gensolid_engine::waits_for_rebuild(id) {
             return file_load::wait_for_rebuild(self, id, params);
         }
         if matches!(id, "view.next_tab" | "view.previous_tab")
@@ -2341,11 +2341,11 @@ impl SolveApp {
         }
         // Commands may start only detected slicers and the programs the user added under Custom….
         if matches!(id, "file.save_mesh" | "file.send_to_slicer") {
-            solidcraft_engine::slicers::set_chosen_programs(&self.preferences.custom_slicers);
+            gensolid_engine::slicers::set_chosen_programs(&self.preferences.custom_slicers);
         }
         // Commands may start only the apps the user added in Send to App.
         // Every command, so a question asked before an agent's send can show what would start.
-        solidcraft_engine::apps::set_targets(&self.preferences.app_targets);
+        gensolid_engine::apps::set_targets(&self.preferences.app_targets);
         self.session.set_validation(self.preferences.validation);
         workspace::command_receiver(self, id, &params)?;
         print_face_ui::sync(&mut self.session, &self.preferences);
@@ -2374,7 +2374,7 @@ impl SolveApp {
             Err("Close designs using this file before renaming, moving, or trashing it".into())
         } else {
             self.session.execute(id, &params).map_err(|e| e.to_string()).and_then(|reply| {
-                panel_runtime::apply_placement_command(self, id, &reply).map_err(solidcraft_engine::panels::commands::error_text)?;
+                panel_runtime::apply_placement_command(self, id, &reply).map_err(gensolid_engine::panels::commands::error_text)?;
                 render_workspace::apply_command(self, id, &reply)?;
                 Ok(reply)
             })
@@ -2417,7 +2417,7 @@ impl SolveApp {
         id: &str,
         params: &Value,
         revision: u64,
-        selected_before: Vec<solidcraft_engine::Sel>,
+        selected_before: Vec<gensolid_engine::Sel>,
         r: Result<Value, String>,
     ) -> Result<Value, String> {
         // An Undo offered by the last toast is stale once another command changed the design.
@@ -2434,7 +2434,7 @@ impl SolveApp {
         {
             // The custom navigator turns about the model's middle, not about the camera's target:
             // the animation keeps that point where it is on screen all the way round (#27674).
-            let pivot = params.get("pivot").and_then(solidcraft_engine::params::vec3);
+            let pivot = params.get("pivot").and_then(gensolid_engine::params::vec3);
             self.cam_anim = self.cam_anim.map(|animation| Self::screen_up_turn(animation).about(pivot));
         }
         issue_report::ticket::step_params(self, id, params);
@@ -2482,10 +2482,10 @@ impl SolveApp {
         {
             if let Some(saved) = self.personal_materials.iter_mut().find(|m| m.name.eq_ignore_ascii_case(&material.name)) {
                 *saved = material;
-            } else if self.personal_materials.len() < solidcraft_engine::doc::MAX_USER_MATERIALS {
+            } else if self.personal_materials.len() < gensolid_engine::doc::MAX_USER_MATERIALS {
                 self.personal_materials.push(material);
             } else {
-                self.set_status(tr!(self, "ui.material_saved_design_only", limit = &solidcraft_engine::doc::MAX_USER_MATERIALS.to_string()), false);
+                self.set_status(tr!(self, "ui.material_saved_design_only", limit = &gensolid_engine::doc::MAX_USER_MATERIALS.to_string()), false);
             }
         }
         if self.dialog.as_ref().is_some_and(|dialog| dialog.command() == Some(id)) {
@@ -2493,7 +2493,7 @@ impl SolveApp {
         }
         crate::sketch_view::consume_finishes(self);
         // The engine has no edit in place to start or finish; the window does, and says when it can't.
-        let r = match solidcraft_engine_app::find_command(id).map(|spec| spec.id) {
+        let r = match gensolid_engine_app::find_command(id).map(|spec| spec.id) {
             // `queued`: it waits for the end of the agent's turn.
             Some("component.edit_in_place") => r.and_then(|v| edit_in_place::command_ran(self, &v).map(|queued| with_queued(v, queued))),
             Some("component.finish_edit") => r.and_then(|v| edit_in_place::finish_command(self).map(|queued| with_queued(v, queued))),
@@ -2560,7 +2560,7 @@ impl SolveApp {
                 forms_prototype::opened(self);
             }
             if v.get("form_restored").and_then(Value::as_bool) == Some(true)
-                && solidcraft_engine_app::find_command(id).is_some_and(|spec| spec.id == "edit.restore_checkpoint")
+                && gensolid_engine_app::find_command(id).is_some_and(|spec| spec.id == "edit.restore_checkpoint")
             {
                 *self.forms_prototype = Default::default();
                 self.viewport.invalidate_view_uploads();
@@ -2593,7 +2593,7 @@ impl SolveApp {
                 "sketch.insert_svg" | "sketch.insert_dxf" => {
                     if let Some(w) = v.get("warnings").and_then(Value::as_array).filter(|w| !w.is_empty()) {
                         use i18n::LocaleNames as _;
-                        let language = solidcraft_ui_text::Locale::for_language(&self.preferences.language);
+                        let language = gensolid_ui_text::Locale::for_language(&self.preferences.language);
                         let status = tr!(
                             language,
                             "ui.import_warning_status",
@@ -2617,7 +2617,7 @@ impl SolveApp {
                     ) {
                         let key = if achieved > target { "ui.mesh_reduce_shortfall" } else { "ui.mesh_reduce_result" };
                         self.set_status(
-                            solidcraft_ui_text::Locale::for_language(&self.preferences.language).format(
+                            gensolid_ui_text::Locale::for_language(&self.preferences.language).format(
                                 key,
                                 &[("original", &original.to_string()), ("target", &target.to_string()), ("achieved", &achieved.to_string())],
                             ),
@@ -2891,7 +2891,7 @@ impl SolveApp {
             Ok(v) if id == "view.timeline" => {
                 let visible = v.get("visible").and_then(Value::as_bool).unwrap_or(!timeline::panel_open(self));
                 if visible {
-                    panel_runtime::reopen_history_panel(self).map(|()| v).map_err(solidcraft_engine::panels::commands::error_text)
+                    panel_runtime::reopen_history_panel(self).map(|()| v).map_err(gensolid_engine::panels::commands::error_text)
                 } else {
                     self.ui.show_timeline = false;
                     browser::close_shared_panel(self, "history");
@@ -2944,7 +2944,7 @@ impl SolveApp {
     }
 
     fn finish_command_inner(&mut self, id: &str, r: &Result<Value, String>, notify_live_save: bool) {
-        let id = solidcraft_engine_app::find_command(id).map_or(id, |spec| spec.id);
+        let id = gensolid_engine_app::find_command(id).map_or(id, |spec| spec.id);
         issue_report::ticket::record_step(self, id, r);
         match r {
             Ok(v) => {
@@ -2952,7 +2952,7 @@ impl SolveApp {
                 // language scope, so resolve the echo from the saved preference instead of the
                 // thread-local scope. The command's own label is translated too, so the echo
                 // reads the same way the toolbar button it came from does.
-                let language = solidcraft_ui_text::Locale::for_language(&self.preferences.language);
+                let language = gensolid_ui_text::Locale::for_language(&self.preferences.language);
                 let label = &crate::agent_label::name_in(language, id);
                 // Frames of a gesture (a continuous view move, a part dragged by its joints) are
                 // not echoed one by one.
@@ -2989,7 +2989,7 @@ impl SolveApp {
                     // whoever replaced it, when that is a model that reaches files only through the
                     // app; none for the user, an MCP client or an agent program, and never those
                     // of who opened the last one.
-                    self.docs.link_scope = solidcraft_engine::io::vfs::current_scope().filter(|_| self.docs.app_only_caller);
+                    self.docs.link_scope = gensolid_engine::io::vfs::current_scope().filter(|_| self.docs.app_only_caller);
                     self.edit_in_place.active = None;
                     render_workspace::reset_document(self);
                     drawing_workspace::reset_document(self);
@@ -3063,7 +3063,7 @@ impl SolveApp {
             Err(e) => {
                 // The native menu runs Undo and Redo before `logic` installs the frame scope, so
                 // the error would be translated with the thread default.
-                let _language = solidcraft_ui_text::scope(&self.preferences.language);
+                let _language = gensolid_ui_text::scope(&self.preferences.language);
                 let msg = friendly_error(id, e);
                 self.session.echo(msg.clone());
                 self.set_status(msg, true);
@@ -3097,14 +3097,14 @@ impl SolveApp {
     /// edited, and starting it would not open one first.
     pub(crate) fn repeat_refusal(&self) -> Option<String> {
         let (id, label) = self.last_command.as_ref()?;
-        let spec = solidcraft_engine_app::find_command(id)?;
+        let spec = gensolid_engine_app::find_command(id)?;
         // On the ANNOTATE tab, Dimension dimensions the model: it needs no sketch.
         if workspace::starts_a_sketch(self, id) || (id == "sketch.dimension" && model_gdt::dimensions_on_a_plane(self)) {
             return None;
         }
         // The refusal is compared, not the predicate: the 3D sketch tools give the same one.
         let why = (spec.enabled)(&self.session).err()?;
-        if solidcraft_engine::cmd::in_sketch(&self.session).err().as_ref() != Some(&why) {
+        if gensolid_engine::cmd::in_sketch(&self.session).err().as_ref() != Some(&why) {
             return None;
         }
         Some(format!("{}: {}", self.tr_command(id, label), self.tr_label(&why)))
@@ -3132,10 +3132,10 @@ impl SolveApp {
     pub(crate) fn pick_design_to_insert(&mut self) {
         self.pick_open(|app, path| {
             let Some(path) = path else { return };
-            if solidcraft_engine::io::is_design_path(&path) {
+            if gensolid_engine::io::is_design_path(&path) {
                 dialogs_insert_design::open(app, &path, None);
-            } else if matches!(solidcraft_engine::plugin::importer_for(&app.session, &path, None), Ok(Some(_)))
-                && !solidcraft_engine::io::is_step_path(&path)
+            } else if matches!(gensolid_engine::plugin::importer_for(&app.session, &path, None), Ok(Some(_)))
+                && !gensolid_engine::io::is_step_path(&path)
             {
                 app.insert_design_async(&path, None, &[]);
             } else {
@@ -3151,7 +3151,7 @@ impl SolveApp {
     /// ([`linked_source::insert_design_options`]).
     pub(crate) fn insert_design_async(&mut self, path: &str, note: Option<String>, options: &[(&str, bool)]) {
         let mut request = file_load::Request::new(path, file_load::Kind::InsertDesign);
-        request.allow_hosts = solidcraft_engine::io::vfs::network_host(path).into_iter().collect();
+        request.allow_hosts = gensolid_engine::io::vfs::network_host(path).into_iter().collect();
         request.note = note;
         request.choose_configuration = true;
         request.tab = Some(self.docs.active_tab());
@@ -3194,7 +3194,7 @@ impl SolveApp {
         let frames = self.session.doc.body_frames(&self.session.model.state());
         let mut components: Vec<u64> = Vec::new();
         for sel in &self.session.selection {
-            use solidcraft_engine::Sel;
+            use gensolid_engine::Sel;
             let path = match sel {
                 Sel::Occurrence { path } => Some(path.clone()),
                 Sel::Body { name: body } | Sel::Face { body, .. } | Sel::Edge { body, .. } | Sel::Vertex { body, .. } => {
@@ -3231,7 +3231,7 @@ impl SolveApp {
         let mut targets: Vec<(u64, bool)> = Vec::new();
         // Select All grounds the placements of every shown body.
         for sel in &self.session.selected_items().unwrap_or_default() {
-            use solidcraft_engine::Sel;
+            use gensolid_engine::Sel;
             // A body, face, edge or vertex picked in the view stands for the placement that owns
             // it, the one a drag on it would move (the outermost inside the active component).
             let path = match sel {
@@ -3284,7 +3284,7 @@ impl SolveApp {
     fn start_with_variant_memory(&mut self, id: &str, remember_variant: bool, opener: Option<egui::Rect>, section_edit: bool) {
         // A tool can be started outside the frame's scope (a direct `start`, a shortcut in
         // `logic`): build its hint in the user's language, not the thread default.
-        let _language = solidcraft_ui_text::scope(&self.preferences.language);
+        let _language = gensolid_ui_text::scope(&self.preferences.language);
         if id == brush_3d::ERASE {
             brush_3d::select_mode(self, brush_3d::Mode::Erase);
             return;
@@ -3294,7 +3294,7 @@ impl SolveApp {
         }
         self.viewport.edit_dimensions = None;
         let id = if id == "solid.scale" && brush_3d::has_stroke_selection(self) { brush_3d::SCALE } else { id };
-        if solidcraft_engine::panels::commands::is_command(id) {
+        if gensolid_engine::panels::commands::is_command(id) {
             if let Err(why) = self.run(id, json!({})) {
                 self.set_status(why, true);
             }
@@ -3329,9 +3329,9 @@ impl SolveApp {
         // A tool or dialog started, for usage statistics (`usage_stats`), even if it is cancelled.
         #[cfg(feature = "usage-stats")]
         if self.session.count_usage
-            && let Some(spec) = solidcraft_engine_app::find_command(id)
+            && let Some(spec) = gensolid_engine_app::find_command(id)
         {
-            solidcraft_engine::usage::note(solidcraft_engine::usage::Bucket::Tools, spec.id);
+            gensolid_engine::usage::note(gensolid_engine::usage::Bucket::Tools, spec.id);
             // Timed from here until it is applied or cancelled (`usage_stats::tick`).
             self.usage.started_tool = Some(spec.id);
         }
@@ -3392,7 +3392,7 @@ impl SolveApp {
             return;
         }
         if matches!(id, "drawing.sheet_sketch" | "drawing.sketch.create")
-            || (id == "sketch.create" && self.docs.views.active().kind == solidcraft_views::ViewKind::Sheet)
+            || (id == "sketch.create" && self.docs.views.active().kind == gensolid_views::ViewKind::Sheet)
         {
             if let Err(error) = crate::sketch_view::start_sheet(self) {
                 self.set_status(error, true);
@@ -3468,12 +3468,12 @@ impl SolveApp {
                 .selection
                 .iter()
                 .filter_map(|s| match s {
-                    solidcraft_engine::Sel::SketchConstraint { id } => Some(id.clone()),
+                    gensolid_engine::Sel::SketchConstraint { id } => Some(id.clone()),
                     _ => None,
                 })
                 .collect();
             if id == "sketch.toggle_diameter" && dimensions.is_empty() {
-                if let [solidcraft_engine::Sel::SketchCurve { id: curve_id, sketch }] = self.session.selection.as_slice()
+                if let [gensolid_engine::Sel::SketchCurve { id: curve_id, sketch }] = self.session.selection.as_slice()
                     && sketch.is_none_or(|s| Some(s) == self.session.active_sketch)
                     && let Some(sid) = self.session.active_sketch
                 {
@@ -3498,7 +3498,7 @@ impl SolveApp {
         }
         // Front … Isometric (Ctrl+1…7 by default) turn the view as the navigator's faces do. The
         // flat pattern is a 2D page: it has no other side to turn to.
-        if solidcraft_engine::standard_view(id).is_some() {
+        if gensolid_engine::standard_view(id).is_some() {
             if !dialogs_sheet::flat_active(self) {
                 // `view.isometric` → "isometric", which `StandardView::parse` reads as Iso.
                 self.animate_view(id.trim_start_matches("view."));
@@ -3549,7 +3549,7 @@ impl SolveApp {
         // Sketch, on the selected plane or planar face or else on the plane picked next, and then
         // the tool, as the tool's shortcut does outside a sketch (`keymap::press`).
         if workspace::starts_a_sketch(self, id)
-            && let Some(then) = solidcraft_engine_app::find_command(id).map(|c| c.id)
+            && let Some(then) = gensolid_engine_app::find_command(id).map(|c| c.id)
         {
             self.start("sketch.create");
             if let Some(d) = self.dialog.as_mut().filter(|d| matches!(d.kind, dialogs::Kind::Sketch)) {
@@ -3566,7 +3566,7 @@ impl SolveApp {
         // A disabled command starts nothing, however it was reached. The toolbar greys its
         // button, but a shortcut, the command palette and the control channel all land here.
         // Its reason goes to the status line, so the refusal is never silent.
-        if let Some(info) = solidcraft_engine_app::find_command(id).map(|c| c.info(&self.session))
+        if let Some(info) = gensolid_engine_app::find_command(id).map(|c| c.info(&self.session))
             && let Some(why) = info.disabled_reason
         {
             let label = self.tr_command(id, info.label).to_string();
@@ -3666,7 +3666,7 @@ impl SolveApp {
         // rigid-group restrictions, and asking nothing about its pending move first. Selected
         // bodies, or a component picked in the tree, open Move/Copy on those.
         if id == "solid.move"
-            && let [solidcraft_engine::Sel::Occurrence { path }] = self.session.selection.as_slice()
+            && let [gensolid_engine::Sel::Occurrence { path }] = self.session.selection.as_slice()
         {
             let target = context_menu::Target::Occurrence { path: path.clone() };
             if let Some(item) = context_menu::items(self, &target).into_iter().find(|item| item.id == "ui.moveOccurrence") {
@@ -3806,10 +3806,10 @@ impl SolveApp {
             // file's layer found from what it says). The picker offers them all first, as any board
             // file does, then each kind on its own for someone narrowing it down (#26309). On the web
             // only the chosen file is uploaded, not its folder.
-            let fabrication: &[&str] = if cfg!(target_arch = "wasm32") { &["zip"] } else { &solidcraft_engine::io::BOARD_EXTENSIONS };
+            let fabrication: &[&str] = if cfg!(target_arch = "wasm32") { &["zip"] } else { &gensolid_engine::io::BOARD_EXTENSIONS };
             // On the web the picked file is the only one uploaded, and a project file stands for a
             // board beside it: there a board is the board itself.
-            let kicad: Vec<&str> = solidcraft_engine::io::formats::find("kicad")
+            let kicad: Vec<&str> = gensolid_engine::io::formats::find("kicad")
                 .map(|format| format.extensions)
                 .unwrap_or_default()
                 .iter()
@@ -3894,7 +3894,7 @@ impl SolveApp {
         if !section_edit && !sketch_tools::start_hook(self, id) {
             return;
         }
-        if remember_variant && solidcraft_engine_app::find_command(id).is_some_and(|c| c.info(&self.session).enabled) {
+        if remember_variant && gensolid_engine_app::find_command(id).is_some_and(|c| c.info(&self.session).enabled) {
             self.preferences.sketch_variants.remember(id);
         }
         if id == "document.units" {
@@ -3963,12 +3963,12 @@ impl SolveApp {
                 pending.then_start(id);
                 return;
             }
-            if self.session.selection.iter().any(|s| matches!(s, solidcraft_engine::Sel::Edge { .. })) {
+            if self.session.selection.iter().any(|s| matches!(s, gensolid_engine::Sel::Edge { .. })) {
                 return self.start("solid.fillet");
             }
             let sel = &self.session.selection;
             let blend = sel.iter().find_map(|s| match s {
-                solidcraft_engine::Sel::Face { body, index, point } => dialogs::blend_feature(&self.session, body, *index).map(|id| (id, *point)),
+                gensolid_engine::Sel::Face { body, index, point } => dialogs::blend_feature(&self.session, body, *index).map(|id| (id, *point)),
                 _ => None,
             });
             // Its arrow sits on the edge of the face clicked.
@@ -3976,7 +3976,7 @@ impl SolveApp {
                 return self.edit_feature_at(blend, Some(point));
             }
             let curved = sel.iter().any(
-                |s| matches!(s, solidcraft_engine::Sel::Face { body, index, .. } if dialogs::planar_face(&self.session, body, *index).is_none()),
+                |s| matches!(s, gensolid_engine::Sel::Face { body, index, .. } if dialogs::planar_face(&self.session, body, *index).is_none()),
             );
             if curved {
                 return self.start("solid.offset_face");
@@ -3994,7 +3994,7 @@ impl SolveApp {
             }
             // The panel is the Extrude one, but Press Pull is the command that runs: the ribbon
             // shows Press Pull as the running command, and Repeat repeats it (#14359).
-            if press_pull_panel && let Some(spec) = solidcraft_engine_app::find_command("solid.press_pull") {
+            if press_pull_panel && let Some(spec) = gensolid_engine_app::find_command("solid.press_pull") {
                 self.last_command = Some((spec.id.to_string(), spec.label.to_string()));
             }
             return;
@@ -4011,13 +4011,13 @@ impl SolveApp {
         // The Annotate tab's tools enter Annotate mode first, as a sketch tool opens its sketch;
         // after an open editor is cancelled, so it puts its timeline back first.
         model_gdt::enter_mode_for(self, id);
-        let starts_edit = solidcraft_engine_app::find_command(id).is_some_and(|spec| self.session.command_starts_edit(spec, &Value::Null));
+        let starts_edit = gensolid_engine_app::find_command(id).is_some_and(|spec| self.session.command_starts_edit(spec, &Value::Null));
         let previous_sketch = self.session.active_sketch.filter(|_| starts_edit);
         self.pre_command_cam = previous_sketch.is_some().then(|| self.settled_cam());
         if let (Some(sketch), "solid.box" | "solid.sphere" | "solid.torus" | "solid.wedge") = (previous_sketch, id) {
             for sel in &mut self.session.selection {
-                if let solidcraft_engine::Sel::SketchPoint { id } = sel {
-                    *sel = solidcraft_engine::Sel::ExternalSketchPoint { sketch, id: id.clone() };
+                if let gensolid_engine::Sel::SketchPoint { id } = sel {
+                    *sel = gensolid_engine::Sel::ExternalSketchPoint { sketch, id: id.clone() };
                 }
             }
         }
@@ -4025,7 +4025,7 @@ impl SolveApp {
         // sketch's curve can have the same id, so a construction command gets it with its sketch.
         if let Some(sketch) = previous_sketch.filter(|_| id.starts_with("construct.")) {
             for sel in &mut self.session.selection {
-                if let solidcraft_engine::Sel::SketchCurve { sketch: owner @ None, .. } = sel {
+                if let gensolid_engine::Sel::SketchCurve { sketch: owner @ None, .. } = sel {
                     *owner = Some(sketch);
                 }
             }
@@ -4040,14 +4040,14 @@ impl SolveApp {
                 .session
                 .selection
                 .iter()
-                .filter(|sel| matches!(sel, solidcraft_engine::Sel::Profile { sketch: owner, .. } if *owner == sketch))
+                .filter(|sel| matches!(sel, gensolid_engine::Sel::Profile { sketch: owner, .. } if *owner == sketch))
                 .cloned()
                 .collect(),
             (Some(sketch), "solid.box" | "solid.sphere" | "solid.torus" | "solid.wedge") => self
                 .session
                 .selection
                 .iter()
-                .filter(|sel| matches!(sel, solidcraft_engine::Sel::ExternalSketchPoint { sketch: owner, .. } if *owner == sketch))
+                .filter(|sel| matches!(sel, gensolid_engine::Sel::ExternalSketchPoint { sketch: owner, .. } if *owner == sketch))
                 .cloned()
                 .collect(),
             _ => Vec::new(),
@@ -4064,7 +4064,7 @@ impl SolveApp {
                 self.session.selection.push(sel);
             }
         }
-        let finished_sketch = finished.filter(|event| matches!(event.domain, solidcraft_engine::SketchDomain::Model)).map(|event| event.sketch);
+        let finished_sketch = finished.filter(|event| matches!(event.domain, gensolid_engine::SketchDomain::Model)).map(|event| event.sketch);
         if starts_edit {
             self.prepared_edit_starts.insert(self.session.uid, id.into());
         }
@@ -4079,7 +4079,7 @@ impl SolveApp {
 
     /// The rest of [`SolveApp::start`], once any sketch `id` ends is finished.
     pub(crate) fn start_interactive(&mut self, id: &str, finished_sketch: Option<u64>) {
-        if let Some(spec) = solidcraft_engine_app::find_command(id)
+        if let Some(spec) = gensolid_engine_app::find_command(id)
             && self.interactive(id)
             && id != "sketch.create"
         {
@@ -4145,12 +4145,12 @@ impl SolveApp {
             }
             t.classic = self.preferences.construction_line_classic;
             t.arc_modes = self.preferences.sketch_arc_tangent_snap;
-            if t.classic && solidcraft_engine::cmd::construction_line_mode(id).is_some() {
+            if t.classic && gensolid_engine::cmd::construction_line_mode(id).is_some() {
                 // The classic switch starts at Construction, whatever the palette chose last.
                 t.line_type = 3;
             }
             // A selection the constraint takes whole runs it at once (`CommandSpec::for_selection`).
-            if let Some(params) = solidcraft_engine_app::find_command(id).and_then(|c| c.for_selection(&self.session)) {
+            if let Some(params) = gensolid_engine_app::find_command(id).and_then(|c| c.for_selection(&self.session)) {
                 if self.run(id, params).is_ok() {
                     let _ = self.session.execute("select.clear", &json!({}));
                     self.set_status("Constraint applied", false);
@@ -4173,8 +4173,8 @@ impl SolveApp {
             if tools::takes_axis_curve(id)
                 && let [first, second] = self.session.selection.as_slice()
                 && let Some((curve, s, axis, curve_first)) = match (first, second) {
-                    (solidcraft_engine::Sel::SketchCurve { id: c, sketch: s }, solidcraft_engine::Sel::Axis { name, .. }) => Some((c, s, name, true)),
-                    (solidcraft_engine::Sel::Axis { name, .. }, solidcraft_engine::Sel::SketchCurve { id: c, sketch: s }) => {
+                    (gensolid_engine::Sel::SketchCurve { id: c, sketch: s }, gensolid_engine::Sel::Axis { name, .. }) => Some((c, s, name, true)),
+                    (gensolid_engine::Sel::Axis { name, .. }, gensolid_engine::Sel::SketchCurve { id: c, sketch: s }) => {
                         Some((c, s, name, false))
                     }
                     _ => None,
@@ -4325,7 +4325,7 @@ impl SolveApp {
 
     /// The ribbon has no sketch argument: use one unambiguous sketch pick, otherwise ask.
     fn start_sketch_edit(&mut self, opener: Option<egui::Rect>) {
-        use solidcraft_engine::{Sel, doc::FeatureKind};
+        use gensolid_engine::{Sel, doc::FeatureKind};
         let mut sketches: Vec<u64> = self
             .session
             .selection
@@ -4406,7 +4406,7 @@ impl SolveApp {
     /// [`Self::edit_feature`] opened from a click at `at` on what the feature made: the dialog's
     /// arrow sits by that point (a fillet's or chamfer's edge nearest it).
     pub(crate) fn edit_feature_at(&mut self, id: u64, at: Option<cad_values::Vec3>) {
-        use solidcraft_engine::doc::FeatureKind;
+        use gensolid_engine::doc::FeatureKind;
         // A non-finite point (over the control channel) keeps the first edge.
         self.edit_anchor_hint = at.filter(|p| p.is_finite()).map(|p| (id, p));
         dialogs::cancel(self);
@@ -4480,8 +4480,8 @@ impl SolveApp {
             None => {
                 dialogs::restore_editing(self, marker);
                 if let Some(f) = self.session.doc.feature(id) {
-                    use solidcraft_engine::doc::FeatureKind;
-                    let language = solidcraft_ui_text::Locale::for_language(&self.preferences.language);
+                    use gensolid_engine::doc::FeatureKind;
+                    let language = gensolid_ui_text::Locale::for_language(&self.preferences.language);
                     let kind = match &f.kind {
                         FeatureKind::Import { .. } => language.text("ui.feature_kind.import"),
                         FeatureKind::MeshImport { .. } => language.text("ui.feature_kind.mesh_import"),
@@ -4526,7 +4526,7 @@ impl SolveApp {
                 let _ = app.run("component.activate", json!({"component": component, "occurrence": path.last(), "path": path}));
             }
         };
-        if let solidcraft_engine::doc::FaceAttachmentStatus::Lost { message, .. } =
+        if let gensolid_engine::doc::FaceAttachmentStatus::Lost { message, .. } =
             self.session.placed_document().sketch_face_attachment(id, &self.session.model)
         {
             activate(self);
@@ -4719,14 +4719,14 @@ impl SolveApp {
         // A dialog whose command works only in a sketch (Offset, Mirror, Project...) has nothing
         // left to work on: it closes instead of staying open with a refused OK (#7424). Its picks
         // are in the sketch that closed, so it closes too when a plugin run opened another one.
-        let sketch_only = |spec: &solidcraft_engine::cmd::CommandSpec| {
-            std::ptr::fn_addr_eq(spec.enabled, solidcraft_engine::cmd::in_sketch as solidcraft_engine::cmd::Enabled)
+        let sketch_only = |spec: &gensolid_engine::cmd::CommandSpec| {
+            std::ptr::fn_addr_eq(spec.enabled, gensolid_engine::cmd::in_sketch as gensolid_engine::cmd::Enabled)
         };
         if self
             .dialog
             .as_ref()
             .and_then(|d| d.command())
-            .and_then(solidcraft_engine::find_command)
+            .and_then(gensolid_engine::find_command)
             .is_some_and(|spec| spec.disabled_refusal(&self.session).is_some() || (sketch_only(spec) && self.session.active_sketch != open))
         {
             dialogs::cancel(self);
@@ -4779,7 +4779,7 @@ impl SolveApp {
     }
 
     /// Everything shown as selected, including the Assistant's temporary highlights.
-    pub fn highlighted(&self) -> Vec<solidcraft_engine::Sel> {
+    pub fn highlighted(&self) -> Vec<gensolid_engine::Sel> {
         // A colour previewed on the picked objects shows as it is, not under the selection's blue.
         if matches!(self.dialog.as_ref().map(|d| &d.kind), Some(dialogs::Kind::Appearance(k)) if k.live) {
             return Vec::new();
@@ -4790,11 +4790,11 @@ impl SolveApp {
             // (face/edge/vertex) would stay at the pre-drag pose and force a CPU world rebuild;
             // highlight their whole body instead so it moves with the GPU motion table.
             for item in &mut v {
-                if let solidcraft_engine::Sel::Face { body, .. }
-                | solidcraft_engine::Sel::Edge { body, .. }
-                | solidcraft_engine::Sel::Vertex { body, .. } = item
+                if let gensolid_engine::Sel::Face { body, .. }
+                | gensolid_engine::Sel::Edge { body, .. }
+                | gensolid_engine::Sel::Vertex { body, .. } = item
                 {
-                    *item = solidcraft_engine::Sel::Body { name: std::mem::take(body) };
+                    *item = gensolid_engine::Sel::Body { name: std::mem::take(body) };
                 }
             }
         }
@@ -4949,7 +4949,7 @@ impl SolveApp {
         self.status_is_tool_hint = true;
     }
 
-    /// Tell the user when a newer SolidCraft saved the design or one of its drawings.
+    /// Tell the user when a newer GenSolid saved the design or one of its drawings.
     /// The status line carries the first notice, and the messages name what could not be read.
     pub(crate) fn say_newer_file(&mut self) {
         let notice = |format: u32, reads: u32, changes: &[String], drawing: Option<&str>| {
@@ -5007,7 +5007,7 @@ impl SolveApp {
                     ("older", _) => "plugin_data.older",
                     _ => continue,
                 };
-                let message = solidcraft_ui_text::format(key, &[("name", text("name")), ("version", text("plugin_version"))]);
+                let message = gensolid_ui_text::format(key, &[("name", text("name")), ("version", text("plugin_version"))]);
                 self.messages.push(&message, false, now_ms());
                 self.set_status(message, false);
             }
@@ -5022,7 +5022,7 @@ impl SolveApp {
     /// opened or newly saved design stopped at its limit.
     pub(crate) fn say_link_open_warning(&mut self, result: &Value) {
         if let Some(warning) = result.get("link_warning").and_then(Value::as_str) {
-            let language = solidcraft_ui_text::Locale::for_language(&self.preferences.language);
+            let language = gensolid_ui_text::Locale::for_language(&self.preferences.language);
             self.set_status(language.format("document.link_warning", &[("warning", warning)]), false);
         }
     }
@@ -5161,16 +5161,16 @@ impl SolveApp {
         self.open_path_async(path);
     }
 
-    /// Open a chosen file read-only (`solidcraft --read-only`): a design's Save then asks for a new
+    /// Open a chosen file read-only (`gensolid --read-only`): a design's Save then asks for a new
     /// file. A file the format registry imports (STEP, mesh, KiCad, DXF, ...) opens as
     /// [`Self::open_chosen_file`] opens it: it becomes a new, unsaved design, with no file of its own
     /// to protect, and so does a file an installed importer plugin claims (it takes the same route as
     /// File > Open, including a `file_first` importer's form). Any other file is read as a design,
     /// whatever its name (`part.sc.bak`), so it opens read-only too.
     pub fn open_chosen_file_read_only(&mut self, path: &str) {
-        use solidcraft_engine::io::formats::{ImportTarget, import_for_path};
+        use gensolid_engine::io::formats::{ImportTarget, import_for_path};
         let import = import_for_path(path).and_then(|f| f.import.as_ref()).map(|i| i.target);
-        let plugin = solidcraft_engine::cmd::runs_plugin_importer(&self.session, "doc.open", &json!({"path": path}));
+        let plugin = gensolid_engine::cmd::runs_plugin_importer(&self.session, "doc.open", &json!({"path": path}));
         if !plugin && import.is_none_or(|target| target == ImportTarget::Design) {
             self.open_path_async_with_options(path, json!({"read_only": true}));
         } else {
@@ -5191,7 +5191,7 @@ impl SolveApp {
             params.entry(k).or_insert(v);
         }
         file_load::step_folder_option(self, path, &mut params);
-        if self.preferences.verify_opened_designs && solidcraft_engine::io::is_design_path(path) {
+        if self.preferences.verify_opened_designs && gensolid_engine::io::is_design_path(path) {
             params.insert("verify".into(), json!(true));
         }
         Value::Object(params)
@@ -5208,7 +5208,7 @@ impl SolveApp {
     pub fn insert_path_with(&mut self, path: &str, options: &serde_json::Map<String, Value>, mesh: bool) -> Result<(), String> {
         let cmd = if mesh {
             "file.insert_mesh"
-        } else if solidcraft_engine::io::is_point_cloud_path(path) {
+        } else if gensolid_engine::io::is_point_cloud_path(path) {
             "pointcloud.insert"
         } else {
             file_load::insert_command(path)
@@ -5244,12 +5244,12 @@ impl SolveApp {
             sketch_tools::start_image_placement(self, "canvas.insert", path.to_string());
             return;
         }
-        let import = solidcraft_engine::io::is_step_path(path)
-            || solidcraft_engine::io::is_mesh_path(path)
-            || solidcraft_engine::io::is_point_cloud_path(path)
-            || solidcraft_engine::cmd::drawing_import_command(path).is_some();
+        let import = gensolid_engine::io::is_step_path(path)
+            || gensolid_engine::io::is_mesh_path(path)
+            || gensolid_engine::io::is_point_cloud_path(path)
+            || gensolid_engine::cmd::drawing_import_command(path).is_some();
         let joins = !self.session.doc.features.is_empty() || !self.session.doc.point_clouds.is_empty();
-        let mesh = solidcraft_engine::io::is_mesh_path(path);
+        let mesh = gensolid_engine::io::is_mesh_path(path);
         if import && (joins || (mesh && !self.home.open)) {
             self.insert_path_async(path);
         } else {
@@ -5271,7 +5271,7 @@ impl SolveApp {
     /// Frame the model at once (programmatic use; the toolbar animates).
     /// Make `up` the world's up axis: the camera turns to the same standard view in that world
     /// (home) and frames the model.
-    pub fn set_up_axis(&mut self, up: solidcraft_viewport::UpAxis) {
+    pub fn set_up_axis(&mut self, up: gensolid_viewport::UpAxis) {
         self.ui.up_axis = up;
         self.cam_anim = None;
         self.cam.up = up;
@@ -5302,7 +5302,7 @@ impl SolveApp {
         }
         if render_workspace::active(self) {
             self.cancel_view_animation();
-            match solidcraft_engine::product_scene::extract(&self.session) {
+            match gensolid_engine::product_scene::extract(&self.session) {
                 Ok(scene) if !scene.bounds.is_empty() => self.fit_bounds(scene.bounds),
                 Err(e) => self.set_status(e.to_string(), true),
                 _ => {}
@@ -5323,7 +5323,7 @@ impl SolveApp {
     }
 
     /// Frame `bounds` at once, keeping the view direction (programmatic use).
-    pub fn fit_bounds(&mut self, bounds: solidcraft_engine::geom::Aabb3) {
+    pub fn fit_bounds(&mut self, bounds: gensolid_engine::geom::Aabb3) {
         self.cancel_view_animation();
         self.viewport.orbit_free = None;
         navigation::set_centred_pivot(self, None);
@@ -5347,7 +5347,7 @@ impl SolveApp {
     /// `cam` framing `bounds` in the viewport as it is laid out now, or `None` when this layout
     /// can't frame it: the viewport has not been drawn since the fit was asked for, so the
     /// rectangle to frame into is the one from before the Home screen or a dialog covered it.
-    fn try_fitted_bounds(&self, cam: Camera, bounds: &solidcraft_engine::geom::Aabb3) -> Option<Camera> {
+    fn try_fitted_bounds(&self, cam: Camera, bounds: &gensolid_engine::geom::Aabb3) -> Option<Camera> {
         let layout = self.viewport.layout.as_ref()?;
         if self.universal_panel_frame().is_some() {
             let usable = shell::host_usable(self).ok()?;
@@ -5373,8 +5373,8 @@ impl SolveApp {
     }
 
     /// [`Self::navigator_fitted`] for `bounds`, or `None` when the layout can't frame it yet.
-    fn navigator_fitted_bounds(&self, mut cam: Camera, bounds: &solidcraft_engine::geom::Aabb3) -> Option<Camera> {
-        use solidcraft_engine::geom::Vec3Geom as _;
+    fn navigator_fitted_bounds(&self, mut cam: Camera, bounds: &gensolid_engine::geom::Aabb3) -> Option<Camera> {
+        use gensolid_engine::geom::Vec3Geom as _;
 
         if bounds.is_empty() || !bounds.min.is_finite() || !bounds.max.is_finite() {
             return None;
@@ -5384,7 +5384,7 @@ impl SolveApp {
         // A cube around the sphere, seen square-on from any axis, projects to the sphere's own
         // square, so the layout fit of that cube is the sphere's.
         let offset = cad_values::Vec3::new(radius, radius, radius);
-        let sphere = solidcraft_engine::geom::Aabb3 { min: centre - offset, max: centre + offset };
+        let sphere = gensolid_engine::geom::Aabb3 { min: centre - offset, max: centre + offset };
         let mut probe = cam;
         probe.set_view(StandardView::Front);
         let framed = self.try_fitted_bounds(probe, &sphere)?;
@@ -5401,14 +5401,14 @@ impl SolveApp {
         cam.is_valid().then_some(cam)
     }
 
-    fn fitted_bounds(&self, mut cam: Camera, bounds: &solidcraft_engine::geom::Aabb3) -> Camera {
+    fn fitted_bounds(&self, mut cam: Camera, bounds: &gensolid_engine::geom::Aabb3) -> Camera {
         if self.viewport.layout.is_some() {
             return self.try_fitted_bounds(cam, bounds).unwrap_or(cam);
         }
         // Framed at the angle the view draws with, keeping the camera's own.
         let previous = cam;
         cam.fov = self.view_fov();
-        cam.fit(&solidcraft_engine::render::view_bounds(bounds));
+        cam.fit(&gensolid_engine::render::view_bounds(bounds));
         cam.fov = previous.fov;
         if cam.is_valid() { cam } else { previous }
     }
@@ -5478,10 +5478,10 @@ impl SolveApp {
         }
         let (_, up, back) = animation.from.basis();
         let (_, to_up, to_back) = animation.to.basis();
-        if !matches!(solidcraft_kernel::points::points_meet(up.into(), to_up.into(), 1e-9), Ok(true)) {
+        if !matches!(gensolid_kernel::points::points_meet(up.into(), to_up.into(), 1e-9), Ok(true)) {
             return animation.around_screen_up(None);
         }
-        let angle = solidcraft_kernel::affine::signed_unit_angle(up.into(), back.into(), to_back.into()).ok();
+        let angle = gensolid_kernel::affine::signed_unit_angle(up.into(), back.into(), to_back.into()).ok();
         animation.around_screen_up(angle)
     }
 
@@ -5533,7 +5533,7 @@ impl SolveApp {
     /// Move to `to` and frame the whole model from there at Home's zoom (animated): the
     /// navigators' Home, faces, corners, arrows and axes (`navigator_fitted`).
     pub fn animate_to_fitted(&mut self, to: Camera) {
-        let Ok(bounds) = solidcraft_engine::view::bounds(&self.session) else { return };
+        let Ok(bounds) = gensolid_engine::view::bounds(&self.session) else { return };
         let shared = self.preferences.navigator_fit;
         let framed = if shared { self.navigator_fitted(to) } else { self.fitted(to) };
         self.animate_to(framed);
@@ -5565,7 +5565,7 @@ impl SolveApp {
     }
 
     /// Frame a preview's result through the same path, using its bounds before it is committed.
-    fn frame_view_bounds(&mut self, home: bool, preview_bounds: Option<solidcraft_engine::geom::Aabb3>) {
+    fn frame_view_bounds(&mut self, home: bool, preview_bounds: Option<gensolid_engine::geom::Aabb3>) {
         if render_workspace::result_active(self) {
             render_workspace::fit_result(self);
             return;
@@ -5581,7 +5581,7 @@ impl SolveApp {
             return;
         }
         // The design's own Home view: its camera as it was set, not fitted again (#19972).
-        if home && let Some(to) = solidcraft_engine::view::home_view(&self.session) {
+        if home && let Some(to) = gensolid_engine::view::home_view(&self.session) {
             self.pending_fit = None;
             self.animate_to(to);
             return;
@@ -5631,7 +5631,7 @@ impl SolveApp {
     }
 
     /// Frame `bounds` as Fit frames the selection, leaving the selection as it is.
-    pub(crate) fn frame_bounds(&mut self, bounds: solidcraft_engine::geom::Aabb3) {
+    pub(crate) fn frame_bounds(&mut self, bounds: gensolid_engine::geom::Aabb3) {
         let from = self.cam;
         let to = self.fitted_bounds(from, &bounds);
         self.pending_fit = None;
@@ -5704,7 +5704,7 @@ impl SolveApp {
         policy::enforce(self);
         // Shortcuts run here, before `ui` installs the language scope: a tool started by its
         // key must build its translated hint in the user's language, not in English.
-        let _language = solidcraft_ui_text::scope(&self.preferences.language);
+        let _language = gensolid_ui_text::scope(&self.preferences.language);
         panel_runtime::tick_app(self, ctx);
         // A plugin screen with the keys takes them before any shortcut sees them.
         plugin_screens::tick(self, ctx, fresh_input);
@@ -5858,7 +5858,7 @@ impl SolveApp {
     /// Input for another viewport of the same app. Shared jobs are serviced by the root window.
     pub(crate) fn view_window_logic(&mut self, ctx: &egui::Context) {
         let fresh_input = take_fresh_pass_input(ctx);
-        let _language = solidcraft_ui_text::scope(&self.preferences.language);
+        let _language = gensolid_ui_text::scope(&self.preferences.language);
         self.now = ctx.input(|i| i.time);
         if fresh_input {
             self.escape_owner = None;
@@ -6100,7 +6100,7 @@ impl SolveApp {
     /// when they change, and again once the system's CJK, Hangul and Thai faces (read on a thread)
     /// are there. Returns the frame's language; text drawn while it lives is in that language.
     /// The starting page uses it too, before the app's own frames (#1210).
-    pub fn prepare_text(&mut self, ctx: &egui::Context) -> solidcraft_ui_text::LanguageScope {
+    pub fn prepare_text(&mut self, ctx: &egui::Context) -> gensolid_ui_text::LanguageScope {
         // The first frames draw with the bundled faces while the system's CJK, Hangul and Thai
         // faces are read on a thread; the fonts are installed again once they are there.
         crate::fonts::load_system_fonts_in_background(ctx);
@@ -6114,23 +6114,23 @@ impl SolveApp {
             self.applied_system_fonts = system_fonts;
             crate::fonts::setup_fonts_without_waiting(
                 ctx,
-                solidcraft_ui_text::effective_language(&self.preferences.language),
+                gensolid_ui_text::effective_language(&self.preferences.language),
                 &self.preferences.ui_font,
             );
         }
-        solidcraft_ui_text::scope(&self.preferences.language)
+        gensolid_ui_text::scope(&self.preferences.language)
     }
 
     /// The light or dark theme, colour-vision mode and view background the preferences ask for,
     /// once they change.
     fn apply_look(&mut self, ctx: &egui::Context) {
         // The view's own dark or light only changes tokens, not egui's visuals: no restyle.
-        solidcraft_theme::set_viewport_dark(self.preferences.viewport_theme.dark());
-        solidcraft_theme::set_viewport_background(self.preferences.viewport_background_colours());
-        if !self.styled || solidcraft_theme::is_dark() != self.ui.dark || solidcraft_theme::vision() != self.preferences.color_vision {
-            solidcraft_theme::set_dark(self.ui.dark);
-            solidcraft_theme::set_vision(self.preferences.color_vision);
-            solidcraft_theme::apply(ctx);
+        gensolid_theme::set_viewport_dark(self.preferences.viewport_theme.dark());
+        gensolid_theme::set_viewport_background(self.preferences.viewport_background_colours());
+        if !self.styled || gensolid_theme::is_dark() != self.ui.dark || gensolid_theme::vision() != self.preferences.color_vision {
+            gensolid_theme::set_dark(self.ui.dark);
+            gensolid_theme::set_vision(self.preferences.color_vision);
+            gensolid_theme::apply(ctx);
             self.styled = true;
         }
     }
@@ -6157,7 +6157,7 @@ impl SolveApp {
             slots.clear();
         }
         if let Some(state) = state
-            && let Some(renderer) = state.renderer.write().callback_resources.get_mut::<solidcraft_viewport_gpu::view::Renderer>()
+            && let Some(renderer) = state.renderer.write().callback_resources.get_mut::<gensolid_viewport_gpu::view::Renderer>()
         {
             renderer.retain_views(&slots);
         }
@@ -6418,7 +6418,7 @@ impl SolveApp {
     fn show_workspace(&mut self, ui: &mut egui::Ui) {
         if view_tiles::shown(self) && (self.preferences.workspace_follows_view || !drawing_workspace::active(self)) {
             view_tiles::show(self, ui);
-        } else if self.docs.views.active().kind == solidcraft_views::ViewKind::Sheet && !dialogs_sheet::flat_active(self) {
+        } else if self.docs.views.active().kind == gensolid_views::ViewKind::Sheet && !dialogs_sheet::flat_active(self) {
             dim_view::set_model_drawn(Vec::new());
             let id = self.docs.views.active().id;
             drawing_sheet_page::show_view(self, ui, id);
@@ -6431,8 +6431,8 @@ impl SolveApp {
             }
         } else if view_window_drag::unanchored(self, ui.ctx(), self.docs.views.active().id) {
             self.viewport.rect = Some(ui.max_rect());
-            let t = solidcraft_theme::Tokens::get();
-            solidcraft_viewport_egui::paint_background(ui.painter(), ui.max_rect(), t.viewport_top, t.viewport_middle, t.viewport_bottom);
+            let t = gensolid_theme::Tokens::get();
+            gensolid_viewport_egui::paint_background(ui.painter(), ui.max_rect(), t.viewport_top, t.viewport_middle, t.viewport_bottom);
         } else if render_workspace::active(self) {
             // The model view is not drawn, so no shown dimension can be double-clicked.
             dim_view::set_model_drawn(Vec::new());
@@ -6463,7 +6463,7 @@ impl SolveApp {
     /// left running, on the window thread (`control::handle` reads and answers with every
     /// feature checked): in the desktop app (which works off the window thread,
     /// [`SolveApp::apply_off_thread`]), unless agents leave the checks running
-    /// (`SOLIDCRAFT_AGENT_BACKGROUND_CHECKS=1`), it waits held instead (`control_held`), and runs
+    /// (`GENSOLID_AGENT_BACKGROUND_CHECKS=1`), it waits held instead (`control_held`), and runs
     /// on the frame that settles them (`timeline::tick_feature_checks`), with the same answer
     /// (#29136). Headless use and tests wait in `control::handle`, as before.
     fn control_checks_wait(&self) -> bool {
@@ -6524,7 +6524,7 @@ impl SolveApp {
         }
         if matches!(req.method.as_str(), "engine.execute" | "command")
             && let Some(cmd) = req.params.get("command").or_else(|| req.params.get("id")).and_then(Value::as_str)
-            && let Some(id) = solidcraft_engine_app::find_command(cmd).map(|s| s.id)
+            && let Some(id) = gensolid_engine_app::find_command(cmd).map(|s| s.id)
             && matches!(id, "document.list" | "document.activate" | "doc.open" | "file.new" | "view.next_tab" | "view.previous_tab")
         {
             return false;
@@ -6598,7 +6598,7 @@ impl SolveApp {
                     .get("command")
                     .or_else(|| req.params.get("id"))
                     .and_then(Value::as_str)
-                    .and_then(solidcraft_engine::find_command)
+                    .and_then(gensolid_engine::find_command)
                     .is_some_and(|spec| spec.id == "document.close"));
         if is_doc_close {
             let reply = match control::request_scope(self, &req.params) {
@@ -6611,7 +6611,7 @@ impl SolveApp {
                         o.remove("allow_open_design");
                         o.remove("param_check");
                     }
-                    solidcraft_engine::io::vfs::scoped(scope, || match documents::close_clean_tab(self, tab_id, &params) {
+                    gensolid_engine::io::vfs::scoped(scope, || match documents::close_clean_tab(self, tab_id, &params) {
                         Ok(result) => json!({"ok": true, "result": result}),
                         Err(error) => json!({"ok": false, "error": error}),
                     })
@@ -6911,7 +6911,7 @@ fn finite_input(raw: &mut egui::RawInput) {
 
 /// After a sketch Move that let go of constraints tying the moved geometry to what stays (a
 /// corner on the origin; #2980): the status line names them, and its Undo button undoes the move.
-fn released_status(app: &mut SolveApp, language: solidcraft_ui_text::Locale, v: &Value) {
+fn released_status(app: &mut SolveApp, language: gensolid_ui_text::Locale, v: &Value) {
     let Some(released) = v.get("released").and_then(Value::as_array).filter(|r| !r.is_empty()) else { return };
     let mut names: Vec<&str> = Vec::new();
     for kind in released.iter().filter_map(|c| c.get("kind").and_then(Value::as_str)).take(64) {
@@ -6929,7 +6929,7 @@ fn released_status(app: &mut SolveApp, language: solidcraft_ui_text::Locale, v: 
 
 /// Grounding succeeds even when a joint has lost its origin or conflicts with another joint.
 /// Keep every reported issue in Messages without treating an unchanged placement as a failure.
-fn unground_joint_status(app: &mut SolveApp, language: solidcraft_ui_text::Locale, v: &Value) {
+fn unground_joint_status(app: &mut SolveApp, language: gensolid_ui_text::Locale, v: &Value) {
     use i18n::LocaleNames;
 
     if v.get("grounded").and_then(Value::as_bool) != Some(false) {
@@ -6957,7 +6957,7 @@ fn unground_joint_status(app: &mut SolveApp, language: solidcraft_ui_text::Local
 /// A joint just made or changed that doesn't hold says why in Messages, as an error: the joint
 /// is kept, but nothing moved (#12867). Between two grounded parts, or a grounded part and the
 /// root, it says so, and how to let it place one; any other conflict gives the solver's reason.
-fn joint_conflict_status(app: &mut SolveApp, language: solidcraft_ui_text::Locale, v: &Value) {
+fn joint_conflict_status(app: &mut SolveApp, language: gensolid_ui_text::Locale, v: &Value) {
     use i18n::LocaleNames;
 
     let Some(id) = v.get("joint").and_then(Value::as_u64) else { return };
@@ -6993,7 +6993,7 @@ fn with_queued(mut result: Value, queued: bool) -> Value {
 
 /// A command's name as people see it (its label), for the status bar.
 pub fn command_label(id: &str) -> &str {
-    solidcraft_engine_app::find_command(id).map_or(id, |c| c.label)
+    gensolid_engine_app::find_command(id).map_or(id, |c| c.label)
 }
 
 /// Format a file path for user-facing notices and labels.
@@ -7024,10 +7024,10 @@ pub fn display_user_path(path: &str) -> &str {
 /// An engine error with the command's label instead of its id: "Shell: offset must be …".
 /// The command label and catalogued engine messages follow the interface language.
 pub fn friendly_error(id: &str, e: &str) -> String {
-    let label = solidcraft_ui_text::tr_command(id, command_label(id));
+    let label = gensolid_ui_text::tr_command(id, command_label(id));
     let msg = e.replace(&format!("invalid parameters for `{id}`: "), "").replace(&format!("{id}: "), "").replace(&format!("`{id}`"), label);
     let msg = i18n::tr_engine_error(&msg);
-    let msg = solidcraft_ui_text::tr_label(&msg);
+    let msg = gensolid_ui_text::tr_label(&msg);
     if msg.starts_with(label) { msg.to_string() } else { format!("{label}: {msg}") }
 }
 
@@ -7053,7 +7053,7 @@ struct LogicPassInput {
 
 impl egui::Plugin for LogicPassInput {
     fn debug_name(&self) -> &'static str {
-        "solidcraft_logic_pass_input"
+        "gensolid_logic_pass_input"
     }
 
     fn input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {

@@ -4,7 +4,7 @@
 
 use std::sync::{Mutex, PoisonError, TryLockError};
 
-use texturecraft_render::wgpu;
+use gentexture_render::wgpu;
 
 /// Most distinct uncaptured GPU errors a crash report lists
 const MAX_ERRORS: usize = 4;

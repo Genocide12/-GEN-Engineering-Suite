@@ -1,6 +1,6 @@
 # The in-app agent (harness)
 
-FigCraft can run an AI agent **inside the app**: the Agent tab of the left sidebar, which edits the
+GenFig can run an AI agent **inside the app**: the Agent tab of the left sidebar, which edits the
 open document through the same commands and tools an external MCP client uses. This document is
 the module's contract: what it is made of, which lines it adds to the upstream tree, how to keep
 those lines rebasing cleanly, and what it deliberately does not do.
@@ -75,7 +75,7 @@ offers a few example requests, or the connection choices when nothing is connect
   icon set by name with style, stroke and size; tone, imagery, contrast, notes), makes or updates
   it: the page, moved first; through `command.batch` in one undo step the Primitives collection
   (ten-step OKLCH ramps), Theme (roles aliasing them, Light and Dark), Sizes (space, radius,
-  border, icon), ten text styles, three shadow styles and FigCraft's design review settings
+  border, icon), ten text styles, three shadow styles and GenFig's design review settings
   (`design.configure`: grid, radii, brand colours, AA/AAA preset); and a *Design guidelines* text
   on the page with the choices tokens can't hold. Running it again updates them instead of making
   copies. Icons are never downloaded: the agent draws them in the named set's manner or the person
@@ -104,7 +104,7 @@ offers a few example requests, or the connection choices when nothing is connect
   becomes a chip and its instructions go with the request (the bubble shows `/Name`). The model
   is told the list (names and descriptions, once per conversation and again when it changed) and
   loads one with the `load_skill` tool: the API-key loop answers it itself, and the loopback MCP
-  endpoint adds it to FigCraft's tools for Claude Code, Codex and OpenCode.
+  endpoint adds it to GenFig's tools for Claude Code, Codex and OpenCode.
 - **Ask agent.** The canvas's context menu, for a selection, starts with *Ask agent…* (open the tab
   with the selection attached and the composer focused) and *Agent quick actions* (tidy up, make a
   component with variants, three variations, a contrast check), which send at once. ⌘⇧M
@@ -127,14 +127,14 @@ offers a few example requests, or the connection choices when nothing is connect
 
 | Piece | Crate | Layer |
 |---|---|---|
-| Provider adapters, the tool-call loop, the bridge | `crates/agent` (`figcraft-agent`) | L6 |
+| Provider adapters, the tool-call loop, the bridge | `crates/agent` (`genfig-agent`) | L6 |
 | The panel (composer, conversation, setup) | `crates/ui-egui/src/chat.rs` (ours) | L6 |
-| Tool surface | `figcraft-mcp`'s `tool_definitions` / `call_tool` (unchanged) | L6 |
-| Command execution | `figcraft-ui-egui`'s control queue (unchanged) | L6 |
+| Tool surface | `genfig-mcp`'s `tool_definitions` / `call_tool` (unchanged) | L6 |
+| Command execution | `genfig-ui-egui`'s control queue (unchanged) | L6 |
 
 The agent is **not** a second implementation of the tool set. It implements
-[`figcraft_mcp::Backend`] over a channel to the UI thread, so every tool call becomes the same
-control request `figcraft-cli mcp --attach` sends. Window routing, screenshot admission, automation
+[`genfig_mcp::Backend`] over a channel to the UI thread, so every tool call becomes the same
+control request `genfig-cli mcp --attach` sends. Window routing, screenshot admission, automation
 roots and command behaviour are therefore identical for both.
 
 ```
@@ -148,7 +148,7 @@ Remote (Backend) ── Call ──► Chat::take_bridge_calls ──► app.con
                                                               │
                                               control::handle │ (UI thread)
                                                               ▼
-                                                        FigCraft session
+                                                        GenFig session
 ```
 
 ## Connecting a model
@@ -157,7 +157,7 @@ The **Connections** screen (the `…` button in the header, or the empty tab) ha
 neither asks for an endpoint, a model id or token limits.
 
 **Use a subscription** runs a command-line agent the person already installed and signed in to,
-so their own plan pays for it and FigCraft never holds that login:
+so their own plan pays for it and GenFig never holds that login:
 
 | Card | Program | Plan |
 |---|---|---|
@@ -178,9 +178,9 @@ Code with `-p --output-format stream-json --include-partial-messages`, Codex wit
 OpenCode with `run --format json`. The program keeps the conversation and the next turn resumes it
 by the session id it reported (kept in `<slug>.context.json`). Its built-in tools are left out
 (Claude Code: `--tools "" --strict-mcp-config`; OpenCode: an agent whose only tools are
-`figcraft_*`; Codex: a read-only sandbox) and FigCraft's tools are attached over MCP:
+`genfig_*`; Codex: a read-only sandbox) and GenFig's tools are attached over MCP:
 
-`mcp_http.rs` serves `figcraft_mcp::Server` on `127.0.0.1:<random port>/mcp` for the length of the
+`mcp_http.rs` serves `genfig_mcp::Server` on `127.0.0.1:<random port>/mcp` for the length of the
 conversation (Streamable HTTP, JSON answers only). It needs the bearer token handed to the child,
 and refuses a request with an `Origin` header or a non-loopback `Host`. Its tool calls go through
 the same Ask/Auto gate and the same bridge as the in-app loop, and their cards reach the panel from
@@ -191,10 +191,10 @@ with **Default model** leaving the choice to the program.
 OpenCode takes its agent and the MCP server from `OPENCODE_CONFIG_CONTENT`. OpenCode 2's `run`
 joins a background service when one is running (the OpenCode desktop app keeps one up), and that
 service never sees the variable: the turn would fail with "Agent not found". So the turn runs as
-`run --standalone`, on a server of its own that is started with FigCraft's config. Conversations
+`run --standalone`, on a server of its own that is started with GenFig's config. Conversations
 still resume, because OpenCode keeps its sessions in a data folder that all its servers share.
-Before the first turn FigCraft asks `opencode run --help` whether the option exists, because an
-older OpenCode refuses an argument it doesn't know. An answer is kept per program until FigCraft
+Before the first turn GenFig asks `opencode run --help` whether the option exists, because an
+older OpenCode refuses an argument it doesn't know. An answer is kept per program until GenFig
 quits; a question that fails or is stopped is asked again on the next turn, and Stop pressed while
 it runs ends it and starts no turn.
 
@@ -218,19 +218,19 @@ environment variable is honoured by `ureq` as usual.
 
 An `https` endpoint's certificate is always verified, against the authorities live sessions trust
 ([server.md](server.md#behind-a-reverse-proxy-tls)): Mozilla's roots, the operating system's
-certificate store (unless `FIGCRAFT_NO_SYSTEM_ROOTS` is set) and the PEM file `FIGCRAFT_CA_FILE`
+certificate store (unless `GENFIG_NO_SYSTEM_ROOTS` is set) and the PEM file `GENFIG_CA_FILE`
 names. A model server behind a private or company authority works once that authority is added to
 the computer's trusted certificates or named in the variable. An unknown authority's error names
-both ways; an unreadable `FIGCRAFT_CA_FILE`, or one with no certificate the app can use, fails
+both ways; an unreadable `GENFIG_CA_FILE`, or one with no certificate the app can use, fails
 every request rather than trusting less. The authorities (or that error) are read once, the first
-time the agent needs them, and kept until FigCraft quits: after adding an authority to the
-computer or setting or fixing `FIGCRAFT_CA_FILE`, restart FigCraft.
+time the agent needs them, and kept until GenFig quits: after adding an authority to the
+computer or setting or fixing `GENFIG_CA_FILE`, restart GenFig.
 
 ## Step limit
 
 Through an API-key connection, one request may take up to 60 model steps (each step may run
 tools); a turn that reaches the limit ends with *the agent stopped after N steps without
-finishing; ask it to continue*. Set `FIGCRAFT_AGENT_MAX_STEPS` before starting the app to change
+finishing; ask it to continue*. Set `GENFIG_AGENT_MAX_STEPS` before starting the app to change
 it: a whole number from 1 up, capped at 10,000. Anything else (empty, `0`, not a number) keeps 60.
 The value is read when the panel starts its agent, so restart the app after changing it.
 Command-line agents (Claude Code, Codex, OpenCode) run their own loop and are not affected.
@@ -247,7 +247,7 @@ empty model means the program's default).
 
 ## Tools and permissions
 
-The tool set is `figcraft_mcp::tool_definitions()` — `run_command`, `batch`, `create_node`,
+The tool set is `genfig_mcp::tool_definitions()` — `run_command`, `batch`, `create_node`,
 `set_properties`, `inspect_document`, `design_context`, `screenshot`, `export`, `undo`, and the
 rest. Tool results are translated to each dialect (OpenAI: `tool` messages plus a user message for
 images; Anthropic: `tool_result` blocks, images inside them).
@@ -262,7 +262,7 @@ Two permission modes, toggled in the composer:
 A denial is returned to the model as a tool error, so it can continue with what it may do. Even in
 Auto, a confined app (`--automation-read-root`) confines the agent's writes.
 
-Every command runs with `agent: "FigCraft Agent"`, so the app shows the agent's avatar and outline
+Every command runs with `agent: "GenFig Agent"`, so the app shows the agent's avatar and outline
 while it works and signs the comments it makes.
 
 ## Self-review
@@ -346,9 +346,9 @@ frame that only holds it, pages and library copies are left out.
 
 | File | Change |
 |---|---|
-| `Cargo.toml` | `figcraft-agent` workspace member and `ureq` |
+| `Cargo.toml` | `genfig-agent` workspace member and `ureq` |
 | `crates/agent/**` | new crate (ours entirely) |
-| `crates/ui-egui/Cargo.toml` | depends on `figcraft-agent` |
+| `crates/ui-egui/Cargo.toml` | depends on `genfig-agent` |
 | `crates/ui-egui/src/lib.rs` | `pub mod chat;` and `FigApp.chat` |
 | `crates/ui-egui/src/state.rs` | `LeftTab::Agent` |
 | `crates/ui-egui/src/app.rs` | initialise `chat`; read `agents.json` on the first frame and open on the Agent tab; ⌘⇧M (`chat::shortcut`); the panel's accessible name for the tab |
@@ -357,7 +357,7 @@ frame that only holds it, pages and library copies are left out.
 | `crates/ui-egui/src/control.rs` | drain bridge calls, pump replies (two call sites); `ui.set {leftTab: "agent"}` |
 | `crates/ui-egui/src/menus.rs` | the canvas context menu's Agent entries (one call, for a selection) |
 | `crates/ui-egui/src/services.rs` | `agent_config_path` (defaulted method, no breakage) |
-| `apps/figcraft/src/services.rs` | the desktop path for `agents.json` |
+| `apps/genfig/src/services.rs` | the desktop path for `agents.json` |
 | `xtask/src/layers.rs` | table entry and two same-layer pairs |
 
 Everything else lives in files upstream does not touch. Keep the table above current: it is the

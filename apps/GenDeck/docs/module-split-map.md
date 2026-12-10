@@ -35,7 +35,7 @@ only the tests.
 
 | Old file | New modules |
 |---|---|
-| `apps/deckcraft/src/control_server.rs` | `control_server/tests.rs` (its tests) |
+| `apps/gendeck/src/control_server.rs` | `control_server/tests.rs` (its tests) |
 | `engine/src/cmd/design.rs` | `design/{colors, master_view, slide_background, slide_setup, browse_theme_tests, tests}.rs` |
 | `engine/src/cmd/format.rs` | `format/{font, paragraph, painter, ruler, text_effects}.rs` |
 | `engine/src/cmd/insert.rs` | `insert/{album, chart, links, picture, text_fields, icon_and_picture_tests}.rs` |

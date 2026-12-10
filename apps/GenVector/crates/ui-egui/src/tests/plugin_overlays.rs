@@ -5,18 +5,18 @@
 
 use egui::{Pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::overlay::{FORMAT, Line, Overlay};
-use vectorcraft_plugins::wat as tpl;
+use genvector_engine::Session;
+use genvector_plugins::overlay::{FORMAT, Line, Overlay};
+use genvector_plugins::wat as tpl;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The colour of the line [`install_showing`]'s plug-ins show.
 const BLUE: [u8; 4] = [10, 20, 250, 255];
 
 /// An app with a new 400 × 300 pt document, whose canvas renders on this thread.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     // A worker's frame would land later than the tests look.
     app.canvas.worker_started = true;
@@ -25,15 +25,15 @@ fn app() -> VectorcraftApp {
 
 /// Installs live-effect plug-in `id`, which keeps the geometry it is given and shows one
 /// [`BLUE`] line a pixel wide through (50, 50), (150, 50) and (150, 120).
-fn install_showing(app: &mut VectorcraftApp, id: &str) {
+fn install_showing(app: &mut GenVectorApp, id: &str) {
     let overlay = Overlay { lines: vec![Line { color: BLUE, width: 0.0, points: vec![[50.0, 50.0], [150.0, 50.0], [150.0, 120.0]] }] };
-    let output = json!({"overlay": {"format": FORMAT, "data": vectorcraft_format::base64_encode(&overlay.encode())}});
+    let output = json!({"overlay": {"format": FORMAT, "data": genvector_format::base64_encode(&overlay.encode())}});
     let module = wat::parse_str(tpl::returning(&tpl::showing_effect(id), &output.to_string())).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&module)})).unwrap();
 }
 
 /// The points of each [`BLUE`] line the art marks draw after one canvas frame.
-fn drawn(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<Vec<[f32; 2]>> {
+fn drawn(app: &mut GenVectorApp, ctx: &egui::Context) -> Vec<Vec<[f32; 2]>> {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
     ctx.run_ui(raw, |ui| crate::canvas::show(app, ui)).textures_delta.clear();
     let Some(view) = app.canvas_view() else { return vec![] };
@@ -59,7 +59,7 @@ fn the_canvas_draws_what_a_live_effect_shows() {
     assert_eq!(drawn(&mut app, &ctx).len(), 1);
     app.run("object.hide", json!({"ids": [id]})).unwrap();
     assert!(drawn(&mut app, &ctx).is_empty(), "hidden");
-    vectorcraft_plugins::registry::remove("test.ui.overlay");
+    genvector_plugins::registry::remove("test.ui.overlay");
 }
 
 /// Overlays show where the canvas draws effects, which Layer Options decide as drawing does: not
@@ -85,7 +85,7 @@ fn overlays_show_where_the_canvas_draws_effects() {
     assert_eq!(drawn(&mut app, &ctx).len(), 1, "a template layer in Outline view");
     app.run("layer.setProps", json!({"id": layer, "template": false})).unwrap();
     assert_eq!(drawn(&mut app, &ctx).len(), 0, "an ordinary layer in Outline view");
-    vectorcraft_plugins::registry::remove("test.ui.overlay.layers");
+    genvector_plugins::registry::remove("test.ui.overlay.layers");
 }
 
 /// A heavy document renders on the worker, and the overlays come with the worker's frame, from
@@ -108,8 +108,8 @@ fn a_heavy_documents_overlays_come_with_the_workers_frame() {
     app.run("effect.apply", fx).unwrap();
     assert_eq!(drawn(&mut app, &ctx).len(), 1, "the frame shown is from before the second rectangle");
     let job = jobs.try_iter().last().expect("the new frame went to the worker");
-    let frame = crate::render_worker::render(&mut vectorcraft_render::Renderer::new(), &mut None, job);
+    let frame = crate::render_worker::render(&mut genvector_render::Renderer::new(), &mut None, job);
     done.send(crate::render_worker::Done { ms: 50.0, ..frame }).unwrap();
     assert_eq!(drawn(&mut app, &ctx).len(), 2, "the worker's frame, with both");
-    vectorcraft_plugins::registry::remove("test.ui.overlay.worker");
+    genvector_plugins::registry::remove("test.ui.overlay.worker");
 }

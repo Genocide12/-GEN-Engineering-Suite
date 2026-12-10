@@ -4,10 +4,10 @@
 use solidcore_ops::axial_section as ops;
 use solidcore_record::brep::Surface;
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel_api::FaceExact;
-use solidcraft_kernel_api::axes::{AxialPiece, AxisSpread, CommonAxis, SurfaceAxes};
-use solidcraft_kernel_api::face_surface::FaceSurface;
+use gensolid_geom::Aabb3;
+use gensolid_kernel_api::FaceExact;
+use gensolid_kernel_api::axes::{AxialPiece, AxisSpread, CommonAxis, SurfaceAxes};
+use gensolid_kernel_api::face_surface::FaceSurface;
 
 use super::Solidcore;
 use crate::Result;

@@ -1,8 +1,8 @@
 use craft_geom::{BezPath, Point};
 use egui::Color32;
-use vectorcraft_doc::{Node, NodeKind, SymbolBoxes};
+use genvector_doc::{Node, NodeKind, SymbolBoxes};
 
-use super::VectorcraftApp;
+use super::GenVectorApp;
 
 pub(super) fn c32(rgb: [u8; 3]) -> Color32 {
     Color32::from_rgb(rgb[0], rgb[1], rgb[2])
@@ -19,7 +19,7 @@ pub(super) struct ViewHides {
 
 impl ViewHides {
     /// What `app`'s view hides.
-    pub(super) fn of(app: &VectorcraftApp) -> Self {
+    pub(super) fn of(app: &GenVectorApp) -> Self {
         Self { templates: !app.ui.view.templates, guides: !app.ui.view.guides_shown() }
     }
 
@@ -45,7 +45,7 @@ pub(super) fn node_outline(n: &Node, symbols: &SymbolBoxes, hides: ViewHides) ->
             if c.extras().perspective.is_none() {
                 if let Some(path) = t.area_frame().or_else(|| t.type_path()) {
                     bp.extend(path.to_bezpath());
-                } else if matches!(t.kind, vectorcraft_doc::TextKind::Point) {
+                } else if matches!(t.kind, genvector_doc::TextKind::Point) {
                     for (a, b) in t.baselines() {
                         bp.move_to(t.xf * a);
                         bp.line_to(t.xf * b);
@@ -78,7 +78,7 @@ pub(super) fn node_outline(n: &Node, symbols: &SymbolBoxes, hides: ViewHides) ->
         NodeKind::Mesh(m) => bp.extend(m.lines().to_bezpath()),
         // An envelope shows its mesh (or top object), not its content.
         NodeKind::Envelope { .. } => {
-            if let Some((lines, _)) = vectorcraft_doc::live::envelope_overlay(c) {
+            if let Some((lines, _)) = genvector_doc::live::envelope_overlay(c) {
                 bp.extend(lines.to_bezpath());
             }
         }
@@ -188,15 +188,15 @@ fn overlay_points(n: &Node) -> usize {
     match &n.kind {
         NodeKind::Path { path, .. } => path.anchor_count(),
         NodeKind::Text(t) => match &t.kind {
-            vectorcraft_doc::TextKind::Point => 6,
+            genvector_doc::TextKind::Point => 6,
             _ if n.extras().perspective.is_some() => 4,
-            vectorcraft_doc::TextKind::Area { frame } => frame.anchor_count(),
-            vectorcraft_doc::TextKind::OnPath { path, .. } => path.anchor_count(),
+            genvector_doc::TextKind::Area { frame } => frame.anchor_count(),
+            genvector_doc::TextKind::OnPath { path, .. } => path.anchor_count(),
         },
         NodeKind::Image(_) | NodeKind::SymbolInstance { .. } | NodeKind::PlacedDocument(_) => 4,
         NodeKind::Mesh(m) => m.lines().anchor_count() + m.points.len(),
         NodeKind::Envelope { .. } => {
-            vectorcraft_doc::live::envelope_overlay(n).map_or(0, |(lines, grid)| lines.anchor_count() + grid.map_or(0, |g| g.points.len()))
+            genvector_doc::live::envelope_overlay(n).map_or(0, |(lines, grid)| lines.anchor_count() + grid.map_or(0, |g| g.points.len()))
         }
         _ => 0,
     }
@@ -224,20 +224,20 @@ pub(super) fn walk_drawn<'a>(n: &'a Node, hides: ViewHides, f: &mut impl FnMut(&
 
 /// The topmost editable object under document point `p` at `zoom`, as what is drawn there
 /// ([`hit_with`]): a swatch or a symbol dropped on art.
-pub(super) fn hit_at(app: &VectorcraftApp, p: Point, zoom: f64) -> Option<vectorcraft_doc::hit::Hit> {
-    hit_with(app, p, zoom, vectorcraft_doc::hit::hit_test)
+pub(super) fn hit_at(app: &GenVectorApp, p: Point, zoom: f64) -> Option<genvector_doc::hit::Hit> {
+    hit_with(app, p, zoom, genvector_doc::hit::hit_test)
 }
 
 /// The topmost editable object under document point `p` at `zoom`, as the selection tools pick
 /// it: [`hit_at`], and a clipping path on its outline before the art it clips
-/// ([`vectorcraft_doc::hit::HitOptions::clip_outlines`]), and with Select Inside Unfilled Shapes on,
+/// ([`genvector_doc::hit::HitOptions::clip_outlines`]), and with Select Inside Unfilled Shapes on,
 /// an unfilled closed path inside where nothing else is hit
-/// ([`vectorcraft_doc::hit::HitOptions::unfilled_interiors`]). Object Highlighting and a
+/// ([`genvector_doc::hit::HitOptions::unfilled_interiors`]). Object Highlighting and a
 /// right-click's selection show and take what a click of those tools would.
-pub(super) fn selection_hit_at(app: &VectorcraftApp, p: Point, zoom: f64) -> Option<vectorcraft_doc::hit::Hit> {
+pub(super) fn selection_hit_at(app: &GenVectorApp, p: Point, zoom: f64) -> Option<genvector_doc::hit::Hit> {
     let unfilled_interiors = app.session.prefs.select_inside_unfilled_shapes;
     hit_with(app, p, zoom, |doc, p, opt| {
-        vectorcraft_doc::hit::hit_test(doc, p, vectorcraft_doc::hit::HitOptions { clip_outlines: true, unfilled_interiors, ..opt })
+        genvector_doc::hit::hit_test(doc, p, genvector_doc::hit::HitOptions { clip_outlines: true, unfilled_interiors, ..opt })
     })
 }
 
@@ -245,13 +245,13 @@ pub(super) fn selection_hit_at(app: &VectorcraftApp, p: Point, zoom: f64) -> Opt
 /// objects with at `zoom` (Selection & Anchor Display › Tolerance and Object Selection by Path Only,
 /// Type › Type Object Selection by Path Only, isolation mode).
 pub(super) fn hit_with<T>(
-    app: &VectorcraftApp,
+    app: &GenVectorApp,
     p: Point,
     zoom: f64,
-    test: impl FnOnce(&vectorcraft_doc::Document, Point, vectorcraft_doc::hit::HitOptions) -> Option<T>,
+    test: impl FnOnce(&genvector_doc::Document, Point, genvector_doc::hit::HitOptions) -> Option<T>,
 ) -> Option<T> {
     let prefs = &app.session.prefs;
-    let opt = vectorcraft_doc::hit::HitOptions {
+    let opt = genvector_doc::hit::HitOptions {
         tol: prefs.selection_tolerance / zoom,
         outline: app.outline_view(),
         path_only: prefs.object_selection_by_path_only,

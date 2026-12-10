@@ -1,8 +1,8 @@
 //! Sticky stacks: stickies dropped on one another stack up, the stack moves as one and counts its
 //! stickies, fans out or piles up, spreads into a grid, and all of it undoes, saves and syncs.
 
-use figcraft_doc::{BoardItem, NodeId, NodeKind, StackLayout};
-use figcraft_geom::Rect;
+use genfig_doc::{BoardItem, NodeId, NodeKind, StackLayout};
+use genfig_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -112,7 +112,7 @@ fn a_stack_moves_as_one_and_is_picked_whole() {
     // A click on the top sticky picks the stack.
     let page = s.page().unwrap();
     let hit = s.doc().unwrap().hit_test(page, bx(&s, out[2]).center(), 0.5, None);
-    let picked = hit.map(|h| figcraft_doc::geometry::select_target(s.doc().unwrap(), h, &[], false));
+    let picked = hit.map(|h| genfig_doc::geometry::select_target(s.doc().unwrap(), h, &[], false));
     assert_eq!(picked, Some(k));
     second_pass_is_a_no_op(&s);
 }
@@ -223,7 +223,7 @@ fn a_stack_saves_and_syncs() {
     let ids = (0..2).map(|i| sticky(&mut s, f64::from(i) * 400.0, 0.0)).collect::<Vec<_>>();
     let k = id(&s.execute("board.stack", &json!({"ids": ids})).unwrap(), "id");
     s.execute("board.stackLayout", &json!({"layout": "fan"})).unwrap();
-    let (back, _) = figcraft_format::from_json(&figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
+    let (back, _) = genfig_format::from_json(&genfig_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
     assert_eq!(back.node(k).unwrap().board, Some(BoardItem::Stack { layout: StackLayout::Fan }));
     assert_eq!(stack_stickies(&back, k), ids);
 
@@ -414,7 +414,7 @@ fn characters(s: &Session, t: NodeId) -> String {
 fn text_in(s: &mut Session, badge: NodeId, text: &str) -> NodeId {
     let doc = s.doc_mut().unwrap();
     // A fixed size, so its box is all its own (an auto-width text would be sized to its words).
-    let td = figcraft_doc::TextData { characters: text.into(), auto_resize: figcraft_doc::TextAutoResize::None, ..figcraft_doc::TextData::default() };
+    let td = genfig_doc::TextData { characters: text.into(), auto_resize: genfig_doc::TextAutoResize::None, ..genfig_doc::TextData::default() };
     let t = doc.create(badge, NodeKind::Text(td.into()), "Count", 2.0, 3.0, 40.0, 14.0).unwrap();
     doc.reorder(t, 0).unwrap();
     doc.take_dirty();

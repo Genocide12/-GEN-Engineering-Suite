@@ -1,13 +1,13 @@
 //! Agents in the open window: the shared agent link lets agents into this window.
 //!
-//! Who lets them in: with the suite's `AI-MCP` flag the ArtCraft Launcher's switch; without it
-//! SoundCraft's own consent, *Let AI agents use this window* on the AI Agents page of Preferences (saved as
+//! Who lets them in: with the suite's `AI-MCP` flag the GenArt Launcher's switch; without it
+//! GenSound's own consent, *Let AI agents use this window* on the AI Agents page of Preferences (saved as
 //! `connectAgents` beside the agent settings, off by default). The switch, the control
-//! server, its token and the connection file `soundcraft-cli mcp` finds the window by are the
-//! framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`). SoundCraft supplies its
+//! server, its token and the connection file `gensound-cli mcp` finds the window by are the
+//! framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`). GenSound supplies its
 //! agent settings (saved by the desktop app, [`SETTINGS_COMMAND`]), runs the requests that arrive
 //! through its own control methods ([`crate::control`]), and keeps them inside the agent folders:
-//! the folders set on the AI Agents page of Preferences, or `Documents/ArtCraft/Agents/SoundCraft`
+//! the folders set on the AI Agents page of Preferences, or `Documents/GenArt/Agents/GenSound`
 //! for an empty one ([`AgentScope`], made by the desktop app with the same folder checks a
 //! headless agent session runs under).
 
@@ -19,14 +19,14 @@ use craft_automation::control::ControlChannel;
 use craft_control::agents::AgentFolders;
 use craft_ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use soundcraft_engine::file_access::RootError;
+use gensound_engine::file_access::RootError;
 
 use crate::control::{AgentScope, ControlRequest};
 
 /// The UI command the AI Agents page runs to change the agent settings.
 pub const SETTINGS_COMMAND: &str = "ui.agent_settings";
 
-/// Saves the agent settings and the consent (`connectAgents`) where `soundcraft-cli mcp` reads
+/// Saves the agent settings and the consent (`connectAgents`) where `gensound-cli mcp` reads
 /// them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings, bool) -> Result<(), String>>;
 /// The scope agent requests run in for these folders; `Err` when they can't be used.
@@ -39,7 +39,7 @@ pub struct Agents {
     /// The status shown while the launch options manage the control channel.
     launch: AgentLinkStatus,
     switch: AgentSwitch,
-    /// SoundCraft's own consent (`connectAgents`), which counts only without the `AI-MCP` flag.
+    /// GenSound's own consent (`connectAgents`), which counts only without the `AI-MCP` flag.
     connect_agents: bool,
     settings: AgentSettings,
     save: SaveFn,
@@ -53,7 +53,7 @@ pub struct Agents {
 impl Agents {
     /// The link for the window, keeping its token and connection file in `settings_dir`, naming
     /// `app` (the version string) in the connection file, following `switch` (with the `AI-MCP`
-    /// flag) or SoundCraft's own saved consent `connect_agents` (without it) with the saved
+    /// flag) or GenSound's own saved consent `connect_agents` (without it) with the saved
     /// `settings`; `save` stores them when the AI Agents page changes them, `scope_for` makes what
     /// agent requests may do with the agent folders.
     pub fn new(
@@ -75,7 +75,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("SoundCraft"),
+            default_folder: craft_control::agents::default_folder("GenSound"),
         }
     }
 
@@ -99,7 +99,7 @@ impl Agents {
         &self.settings
     }
 
-    /// SoundCraft's own saved consent (*Let AI agents use this window*), which counts only without the `AI-MCP`
+    /// GenSound's own saved consent (*Let AI agents use this window*), which counts only without the `AI-MCP`
     /// flag.
     pub fn connect_agents(&self) -> bool {
         self.connect_agents
@@ -115,8 +115,8 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether agents may use SoundCraft now: with the `AI-MCP` flag the launcher's switch,
-    /// without it SoundCraft's own consent (*Let AI agents use this window*).
+    /// Whether agents may use GenSound now: with the `AI-MCP` flag the launcher's switch,
+    /// without it GenSound's own consent (*Let AI agents use this window*).
     pub fn allowed(&self) -> bool {
         self.switch.allows(self.connect_agents)
     }
@@ -206,7 +206,7 @@ impl Agents {
 mod tests {
     use super::*;
     use craft_control::agents::CONNECTION_FILE;
-    use soundcraft_engine::file_access::AutomationRoots;
+    use gensound_engine::file_access::AutomationRoots;
     use std::path::Path;
 
     /// A fresh, empty folder for one test.
@@ -230,12 +230,12 @@ mod tests {
     fn agents(dir: &Path, switch: AgentSwitch, scope_for: ScopeFn) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "SoundCraft test".into(), switch, false, settings, Box::new(|_, _| Ok(())), scope_for)
+        Agents::new(Some(dir.to_path_buf()), "GenSound test".into(), switch, false, settings, Box::new(|_, _| Ok(())), scope_for)
             .with_default_folder(Some(dir.join("Agents")))
     }
 
     fn app() -> crate::SoundApp {
-        crate::SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default())
+        crate::SoundApp::new(gensound_engine::Engine::default(), None, crate::Services::default())
     }
 
     /// One logic tick, as the host runs it.
@@ -354,7 +354,7 @@ mod tests {
         let change = json!({"writeRoot": dir});
         // Under an agent's folders (its request, or a click it queued on Preferences) the change is refused.
         let none = AutomationRoots::none();
-        assert!(soundcraft_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
+        assert!(gensound_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
         assert!(app.agents().unwrap().settings().write_root.is_empty());
         app.run(SETTINGS_COMMAND, change).unwrap();
         assert!(!app.agents().unwrap().settings().write_root.is_empty(), "the person's change was not saved");

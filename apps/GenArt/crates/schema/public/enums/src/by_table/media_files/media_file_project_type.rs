@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 /// Used in the `media_files` table in the nullable `maybe_project_type`
 /// VARCHAR(32) field.
 ///
-/// Identifies which kind of internal Artcraft project document a media file is.
+/// Identifies which kind of internal GenArt project document a media file is.
 /// Only set when `media_class = 'project'`. The file format lives in
 /// `media_type` (`json` / legacy `scene_json`); the JSON payload carries its
 /// own schema version.

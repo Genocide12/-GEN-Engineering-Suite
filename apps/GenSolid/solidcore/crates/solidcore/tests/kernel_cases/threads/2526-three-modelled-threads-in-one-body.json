@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2526"
+      "tangency-labs/gensolid#2526"
     ],
     "tolerance": {
       "rel": 0.01
@@ -148,7 +148,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2526"
+    "tangency-labs/gensolid#2526"
   ],
   "traced_ops": [
     "extrude",

@@ -4,18 +4,18 @@
 use craft::host::queue::Cancel;
 use craft::imaging::raw::RawDevelopSettings as CameraRaw;
 use craft::ui::canvas::PixelRect as RasterRect;
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use super::convert::open_pixels;
 use super::open::Coverage;
 use super::*;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::dialogs::camera_raw_detail_ui::{Coverage as DetailCoverage, DetailPreview};
 
 /// A 600 × 400 layer with some structure, and the dialog open on it.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -30,7 +30,7 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn source(app: &PhotocraftApp) -> Arc<PcRawSource> {
+fn source(app: &GenPhotoApp) -> Arc<PcRawSource> {
     app.raw.as_ref().expect("RAW Develop is open").source.clone()
 }
 
@@ -125,10 +125,10 @@ fn a_job_cancelled_while_its_frame_is_converted_publishes_nothing() {
 #[test]
 fn new_settings_replace_the_running_refinement_at_once() {
     let area = Rect::new(0, 0, 600, 400);
-    let surface = photocraft_raster::Surface::with_default(photocraft_color::PixelFormat::RGBA8, &[0.3, 0.4, 0.5, 1.0]);
+    let surface = genphoto_raster::Surface::with_default(genphoto_color::PixelFormat::RGBA8, &[0.3, 0.4, 0.5, 1.0]);
     let mut preview = DetailPreview::new(surface, area, DetailCoverage::None);
     let ctx = egui::Context::default();
-    let inputs = photocraft_algo::camera_raw::DevelopInputs::default();
+    let inputs = genphoto_algo::camera_raw::DevelopInputs::default();
     preview.want(&ctx, 1, &step(0.1), &inputs, area);
     assert_eq!(preview.developing_order(), Some(1), "the first settings' refinement runs");
     preview.want(&ctx, 2, &step(0.2), &inputs, area);

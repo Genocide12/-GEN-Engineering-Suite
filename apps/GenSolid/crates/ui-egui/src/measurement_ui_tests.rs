@@ -3,8 +3,8 @@ use crate::dialogs::Kind;
 use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::Sel;
+use gensolid_engine::geom::prelude::*;
 
 fn result(h: &Harness) -> &Value {
     match &h.app.dialog.as_ref().unwrap().kind {
@@ -67,7 +67,7 @@ fn measure_starts_with_selected_vertices_edges_and_faces() {
             }
             if kind == "vertex"
                 && count == 2
-                && let Ok(dir) = std::env::var("SOLIDCRAFT_MEASURE_EVIDENCE")
+                && let Ok(dir) = std::env::var("GENSOLID_MEASURE_EVIDENCE")
             {
                 h.ctx = egui::Context::default();
                 crate::fonts::setup_bundled_fonts(&h.ctx);
@@ -155,7 +155,7 @@ fn point_coordinates_are_not_truncated_in_the_measure_panel() {
                 last = Some(output);
             }
             let output = last.unwrap();
-            if let Ok(dir) = std::env::var("SOLIDCRAFT_MEASURE_EVIDENCE") {
+            if let Ok(dir) = std::env::var("GENSOLID_MEASURE_EVIDENCE") {
                 let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0));
                 let image = crate::ui_kit::test_raster(&h.ctx, output.shapes.clone(), output.pixels_per_point, bounds, &textures);
                 std::fs::create_dir_all(&dir).unwrap();
@@ -683,7 +683,7 @@ fn dual_measure_toggle_updates_panel_and_viewport_and_can_be_turned_off() {
 
 /// Optional full-size UI evidence from the same rendered controls exercised by the test.
 fn dual_measure_evidence(h: &mut Harness, name: &str) {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_DUAL_MEASURE_EVIDENCE") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_DUAL_MEASURE_EVIDENCE") else { return };
     h.ctx = egui::Context::default();
     crate::fonts::setup_bundled_fonts(&h.ctx);
     let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 720.));
@@ -850,7 +850,7 @@ fn measure_spacing_option_lists_the_gaps_of_a_row_of_holes() {
 
 /// Optional full-size evidence of the spacing measurement's panel and view labels.
 fn spacing_evidence(h: &mut Harness, name: &str) {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_MEASURE_SPACING_EVIDENCE") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_MEASURE_SPACING_EVIDENCE") else { return };
     let ctx = egui::Context::default();
     crate::fonts::setup_bundled_fonts(&ctx);
     let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600., 1000.));

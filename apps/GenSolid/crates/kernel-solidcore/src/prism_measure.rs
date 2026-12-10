@@ -5,8 +5,8 @@ use cad_geom::det::DetMath;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::brep::{Brep, Curve, Loop, Shell, Surface};
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::Ring;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::Ring;
+use gensolid_geom::prelude::*;
 
 fn v3(p: [f64; 3]) -> Vec3 {
     Vec3::new(p[0], p[1], p[2])

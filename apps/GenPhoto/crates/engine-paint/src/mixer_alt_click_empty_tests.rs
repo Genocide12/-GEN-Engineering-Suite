@@ -81,7 +81,7 @@ fn opaque_alt_click_still_loads_the_sampled_colour() {
     let mut s = session();
     s.edit("red", |doc, id| {
         let (surface, _) = crate::channel_cmds::target_surface(doc, *id, &json!({}))?;
-        surface.fill_rect(photocraft_geom::Rect::new(0, 0, 48, 64), &RED);
+        surface.fill_rect(genphoto_geom::Rect::new(0, 0, 48, 64), &RED);
         Ok(())
     })
     .unwrap();

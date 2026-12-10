@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn panic_rolls_back_edits_but_retains_the_version_of_bytes_already_saved() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("guarded.designcraft");
+        let path = dir.path().join("guarded.gendesign");
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         s.execute("file.saveAs", &json!({"path":path})).unwrap();

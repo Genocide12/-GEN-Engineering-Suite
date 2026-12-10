@@ -1,5 +1,5 @@
 //! Tokens and bounded framing for the loopback JSON-lines transports (the app's control channel
-//! and `texturecraft-cli serve` share the token conventions).
+//! and `gentexture-cli serve` share the token conventions).
 
 use std::io::{BufRead, Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -12,7 +12,7 @@ use std::time::Duration;
 use crate::{AutomationError, bad};
 
 /// Environment variable holding the control token (both sides).
-pub const TOKEN_ENV: &str = "TEXTURECRAFT_CONTROL_TOKEN";
+pub const TOKEN_ENV: &str = "GENTEXTURE_CONTROL_TOKEN";
 /// Largest JSON request line, newline included (the app's limit too).
 pub const MAX_REQUEST_BYTES: usize = 8 << 20;
 /// Simultaneous TCP connections served by `serve --port`.
@@ -26,7 +26,7 @@ pub const MAX_BATCH_STEPS: usize = 256;
 
 /// The token file the app (and `serve --port`) writes when the environment gives no token.
 pub fn token_file(port: u16) -> PathBuf {
-    std::env::temp_dir().join(format!("texturecraft-control-{port}.token"))
+    std::env::temp_dir().join(format!("gentexture-control-{port}.token"))
 }
 
 /// The app accepts any environment token of at least 16 characters; generated ones are 64 hex.
@@ -45,13 +45,13 @@ pub fn generate_token() -> Result<String, AutomationError> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// `TEXTURECRAFT_CONTROL_TOKEN`; an empty (or blank) variable counts as unset, as for every other
+/// `GENTEXTURE_CONTROL_TOKEN`; an empty (or blank) variable counts as unset, as for every other
 /// variable of the command line (RFC-0018 rule 1.7).
 fn env_token() -> Option<String> {
     std::env::var(TOKEN_ENV).ok().filter(|t| !t.trim().is_empty())
 }
 
-/// Token for a client of `port`: explicit, else `TEXTURECRAFT_CONTROL_TOKEN`, else the token file.
+/// Token for a client of `port`: explicit, else `GENTEXTURE_CONTROL_TOKEN`, else the token file.
 /// A blank value counts as not given.
 pub fn client_token(port: u16, supplied: Option<String>) -> Result<String, AutomationError> {
     let token = match supplied.filter(|t| !t.trim().is_empty()).or_else(env_token) {
@@ -67,7 +67,7 @@ pub fn client_token(port: u16, supplied: Option<String>) -> Result<String, Autom
     Ok(token)
 }
 
-/// Token for a server on `port`: `TEXTURECRAFT_CONTROL_TOKEN`, else a fresh one written to
+/// Token for a server on `port`: `GENTEXTURE_CONTROL_TOKEN`, else a fresh one written to
 /// [`token_file`] (owner-only on Unix). Returns the token and where it was written. Call it
 /// once the port is bound, so a server that cannot listen never replaces another's token.
 pub fn server_token(port: u16) -> Result<(String, Option<PathBuf>), AutomationError> {

@@ -5,12 +5,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{
+use genfig_color::{Color, Paint};
+use genfig_doc::{
     AutoLayout, BoardItem, Connector, Document, End, LetterSpacing, LineHeight, MIND_GAP_X, MIND_GAP_Y, MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox,
     NodeId, NodeKind, Routing, Side, Sizing, StrokeCap, TextAlignH, TextAutoResize, mind_layout, mind_layout_down,
 };
-use figcraft_geom::{Affine, Point, Rect};
+use genfig_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
 
 use super::connectors::make;
@@ -473,7 +473,7 @@ pub(super) fn mind_map_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     // non-finite centre, which `coord` refuses).
     let (vx, vy) = {
         let ds = s.ds()?;
-        let c = ds.doc.world_transform(parent).inverse() * figcraft_geom::Point::new(ds.view.cx, ds.view.cy);
+        let c = ds.doc.world_transform(parent).inverse() * genfig_geom::Point::new(ds.view.cx, ds.view.cy);
         (c.x, c.y)
     };
     let (x, y) = (coord(cmd, p, "x", vx)?, coord(cmd, p, "y", vy)?);
@@ -794,7 +794,7 @@ pub(crate) fn settle_imported_maps(doc: &mut Document, nodes: &BTreeSet<NodeId>)
     for &id in nodes {
         let Some(label) = doc.node(id).and_then(|n| n.children.first().copied()) else { continue };
         let Some(n) = doc.node(label).filter(|n| matches!(n.kind, NodeKind::Text(_))) else { continue };
-        let Some((w, h)) = figcraft_text::auto_size(n).filter(|(w, h)| w.is_finite() && h.is_finite()) else { continue };
+        let Some((w, h)) = genfig_text::auto_size(n).filter(|(w, h)| w.is_finite() && h.is_finite()) else { continue };
         if let Some(n) = doc.node_mut(label) {
             (n.width, n.height) = (w, h);
         }

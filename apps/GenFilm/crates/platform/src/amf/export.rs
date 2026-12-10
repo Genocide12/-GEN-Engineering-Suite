@@ -1,11 +1,11 @@
-//! AMD AMF integration with FilmCraft export pipeline.
+//! AMD AMF integration with GenFilm export pipeline.
 
-use filmcraft_export::{
+use genfilm_export::{
     BitrateMode, ColorSignal, EncodedPacket, EncoderFrame, ExportError, ExportSettings, FieldOrder, Format, H264Pass, H264Profile, HardwareEncoding, Result,
     VideoEncoder,
 };
-use filmcraft_isobmff::{Av1Config, AvcConfig, HevcConfig, SampleEntry};
-use filmcraft_time::FrameRate;
+use genfilm_isobmff::{Av1Config, AvcConfig, HevcConfig, SampleEntry};
+use genfilm_time::FrameRate;
 
 use super::{Codec, Config, Profile, Session};
 
@@ -51,7 +51,7 @@ fn factory_with(
         }
     };
 
-    filmcraft_export::note_hw_encode_session();
+    genfilm_export::note_hw_encode_session();
     Some(Ok(Box::new(AmfEncoder {
         session,
         w,
@@ -171,7 +171,7 @@ impl AmfEncoder {
         let mut out = Vec::new();
 
         for p in packets {
-            filmcraft_export::note_hw_encode_frame();
+            genfilm_export::note_hw_encode_frame();
             let codec = self.session.codec();
             let is_av1 = codec == Codec::Av1;
 
@@ -246,12 +246,12 @@ impl VideoEncoder for AmfEncoder {
         let raw = match (self.session.is_ten_bit(), f.hdr) {
             (true, Some(rgb)) => {
                 let (kr, kb) = self.signal.kr_kb();
-                filmcraft_export::timed(filmcraft_export::Stage::Convert, || {
-                    filmcraft_export::rgbf_to_yuv420_10(
+                genfilm_export::timed(genfilm_export::Stage::Convert, || {
+                    genfilm_export::rgbf_to_yuv420_10(
                         rgb,
                         self.w as usize,
                         self.h as usize,
-                        filmcraft_export::Matrix::new(kr, kb),
+                        genfilm_export::Matrix::new(kr, kb),
                         &mut self.y16,
                         &mut self.u16,
                         &mut self.v16,
@@ -262,8 +262,8 @@ impl VideoEncoder for AmfEncoder {
             (true, None) => return Err(ExportError::Unsupported("AMD AMF Main 10 needs the HDR picture (EncoderFrame::hdr)".into())),
             (false, Some(_)) => return Err(ExportError::Unsupported("AMD AMF Main (8-bit) does not take HDR pictures".into())),
             (false, None) => {
-                filmcraft_export::timed(filmcraft_export::Stage::Convert, || {
-                    filmcraft_export::rgba_to_yuv420_8(f.rgba, self.w as usize, self.h as usize, &mut self.y, &mut self.u, &mut self.v)
+                genfilm_export::timed(genfilm_export::Stage::Convert, || {
+                    genfilm_export::rgba_to_yuv420_8(f.rgba, self.w as usize, self.h as usize, &mut self.y, &mut self.u, &mut self.v)
                 });
                 self.session.encode_8bit(&self.y, &self.u, &self.v, pts, duration)
             }

@@ -1,6 +1,6 @@
-# SolidCraft and AI agents (MCP)
+# GenSolid and AI agents (MCP)
 
-SolidCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio
+GenSolid speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio
 (JSON-RPC 2.0, one message per line; protocol revisions 2025-06-18, 2025-03-26 and 2024-11-05).
 An agent models exactly like a person does: every tool runs engine commands, the same ones the
 toolbar, palette, scripts and control channel use, and never opens a dialog.
@@ -20,75 +20,75 @@ If you only want an interactive chat docked inside the desktop window—with vie
 per-message undo, and built-in **Ask / Edits / All** approvals—use the in-app
 [Agent chat](agent-chat.md) panel instead of configuring an external MCP client.
 
-Use `solidcraft-cli mcp` (or `uvx solidcraft mcp`) directly when you want an external coding agent
+Use `gensolid-cli mcp` (or `uvx gensolid mcp`) directly when you want an external coding agent
 (Claude Code, Codex, Cursor, Claude Desktop, OpenCode, VS Code, Zed, etc.) or your own program to
-drive SolidCraft:
+drive GenSolid:
 
 | Mode | Command | When to use |
 |---|---|---|
-| **Auto (default)** | `uvx solidcraft mcp` or `solidcraft-cli mcp` | Everyday use with an external coding agent. Bridges to the running desktop app if **Preferences → Assistant → Agents through MCP → Let AI agents connect** is on; otherwise starts a headless session and upgrades to the app on the next call as long as no design work has happened yet. |
-| **Bridged (explicit)** | `solidcraft-cli mcp --connect 127.0.0.1:7878` | Watch an agent model live in a specific desktop window (`solidcraft --control 7878`), or start the MCP server before launching SolidCraft without falling back to headless. Supports window screenshots, selection context, and desktop app management tools. |
-| **Headless** | `solidcraft-cli mcp --headless` (or `--in part.sc`) | Deterministic automation, CI, multi-part batch generation, or machines without a desktop window. Runs in-process with no GUI; add `--structured` for programmatic clients and `--render-gpu` when headless GPU render jobs are needed. |
+| **Auto (default)** | `uvx gensolid mcp` or `gensolid-cli mcp` | Everyday use with an external coding agent. Bridges to the running desktop app if **Preferences → Assistant → Agents through MCP → Let AI agents connect** is on; otherwise starts a headless session and upgrades to the app on the next call as long as no design work has happened yet. |
+| **Bridged (explicit)** | `gensolid-cli mcp --connect 127.0.0.1:7878` | Watch an agent model live in a specific desktop window (`gensolid --control 7878`), or start the MCP server before launching GenSolid without falling back to headless. Supports window screenshots, selection context, and desktop app management tools. |
+| **Headless** | `gensolid-cli mcp --headless` (or `--in part.sc`) | Deterministic automation, CI, multi-part batch generation, or machines without a desktop window. Runs in-process with no GUI; add `--structured` for programmatic clients and `--render-gpu` when headless GPU render jobs are needed. |
 
 ## Start it
 
-With [uv](https://docs.astral.sh/uv/) there is nothing to install first: `uvx solidcraft mcp` runs
-the MCP server over stdio from the `solidcraft` package on PyPI, whose wheel carries
-`solidcraft-cli` on Linux (x86_64, aarch64), macOS and Windows (elsewhere the package finds an
-installed `solidcraft-cli` on `PATH` or through `SOLIDCRAFT_CLI`) (`pip install solidcraft` installs the same `solidcraft`
-command). Any MCP client takes it as command `uvx`, args `["solidcraft", "mcp"]`:
+With [uv](https://docs.astral.sh/uv/) there is nothing to install first: `uvx gensolid mcp` runs
+the MCP server over stdio from the `gensolid` package on PyPI, whose wheel carries
+`gensolid-cli` on Linux (x86_64, aarch64), macOS and Windows (elsewhere the package finds an
+installed `gensolid-cli` on `PATH` or through `GENSOLID_CLI`) (`pip install gensolid` installs the same `gensolid`
+command). Any MCP client takes it as command `uvx`, args `["gensolid", "mcp"]`:
 
 ```json
 {
   "mcpServers": {
-    "solidcraft": { "command": "uvx", "args": ["solidcraft", "mcp"] }
+    "gensolid": { "command": "uvx", "args": ["gensolid", "mcp"] }
   }
 }
 ```
 
-`uvx solidcraft <args>` is `solidcraft-cli <args>`, so every flag below works the same way.
-Claude Code: `claude mcp add solidcraft -- uvx solidcraft mcp`.
+`uvx gensolid <args>` is `gensolid-cli <args>`, so every flag below works the same way.
+Claude Code: `claude mcp add gensolid -- uvx gensolid mcp`.
 
 ```sh
 # Headless: an in-process design session, no window (screenshots are drawn on the GPU).
-solidcraft-cli mcp
+gensolid-cli mcp
 
 # Headless, starting from a design file or a command script.
-solidcraft-cli mcp --in part.sc
+gensolid-cli mcp --in part.sc
 
 # Bridged to the running app, so you can watch the agent model. Turn on the app's control
 # channel first (see below); then no flag is needed on either side:
-solidcraft &
-solidcraft-cli mcp          # finds the running app; headless when none runs (--headless forces that)
+gensolid &
+gensolid-cli mcp          # finds the running app; headless when none runs (--headless forces that)
 
 # A fixed port, or a second app: name it.
-solidcraft --control 7878 &
-solidcraft-cli mcp --connect 127.0.0.1:7878
+gensolid --control 7878 &
+gensolid-cli mcp --connect 127.0.0.1:7878
 
 # Local Streamable HTTP server: multiple local clients share one warm headless session
 # (for example a large .sc assembly kept hot in RAM, optionally with --render-gpu).
-solidcraft-cli mcp --http 127.0.0.1:8765 --http-info-file ~/.cache/solidcraft-mcp.json --in assembly.sc --render-gpu
+gensolid-cli mcp --http 127.0.0.1:8765 --http-info-file ~/.cache/gensolid-mcp.json --in assembly.sc --render-gpu
 ```
 
 ### Streamable HTTP (`--http`)
 
-`solidcraft-cli mcp --http <addr>` serves the standard MCP Streamable HTTP transport on `/mcp` so
+`gensolid-cli mcp --http <addr>` serves the standard MCP Streamable HTTP transport on `/mcp` so
 multiple local MCP clients (Claude Code sessions, Codex, Python scripts) can share **one**
-persistent warm SolidCraft session in RAM without reloading a large `.sc` assembly per client:
+persistent warm GenSolid session in RAM without reloading a large `.sc` assembly per client:
 
 ```sh
 # Fixed loopback port + generated bearer token written to an info file
 # (stderr logs the ready URL and info-file path; generated tokens are never printed to stderr).
-solidcraft-cli mcp --http 127.0.0.1:8765 --http-info-file ~/.cache/solidcraft-mcp.json --in assembly.sc --render-gpu
+gensolid-cli mcp --http 127.0.0.1:8765 --http-info-file ~/.cache/gensolid-mcp.json --in assembly.sc --render-gpu
 
 # Ephemeral loopback port + connection metadata file:
 # writes {"url": "http://127.0.0.1:<port>/mcp", "token": "...", "pid": ...}.
-solidcraft-cli mcp --http 127.0.0.1:0 --http-info-file ~/.cache/solidcraft-mcp.json --in assembly.sc
+gensolid-cli mcp --http 127.0.0.1:0 --http-info-file ~/.cache/gensolid-mcp.json --in assembly.sc
 
 # Explicit bearer token from a file or environment variable (no --http-info-file required;
 # preferred over command-line arguments).
-solidcraft-cli mcp --http 127.0.0.1:8765 --http-token-file ~/.config/solidcraft/mcp.token --in assembly.sc
-SOLIDCRAFT_MCP_TOKEN="..." solidcraft-cli mcp --http 127.0.0.1:8765 --in assembly.sc
+gensolid-cli mcp --http 127.0.0.1:8765 --http-token-file ~/.config/gensolid/mcp.token --in assembly.sc
+GENSOLID_MCP_TOKEN="..." gensolid-cli mcp --http 127.0.0.1:8765 --in assembly.sc
 ```
 
 Security model:
@@ -98,7 +98,7 @@ Security model:
   LAN IPs) are refused at startup.
 - **Mandatory Bearer authentication:** every HTTP request must carry `Authorization: Bearer <token>`
   (verified in constant time; missing or wrong tokens receive `401 Unauthorized`). Pass
-  `--http-token-file` or `SOLIDCRAFT_MCP_TOKEN` to supply a token explicitly; otherwise the server
+  `--http-token-file` or `GENSOLID_MCP_TOKEN` to supply a token explicitly; otherwise the server
   generates a random 32-byte hex token from OS entropy and requires `--http-info-file` to write
   `url`, `token` and `pid`. Generated tokens are never printed to stderr (MCP clients often record a
   server's stderr in log files); stderr prints only the ready URL and the info-file path. On Unix
@@ -122,7 +122,7 @@ Endpoints and multi-client serialization:
   Requests return `200 OK` (`application/json`, or `text/event-stream` when
   `Accept` requests SSE only); notifications return `202 Accepted`.
 - `DELETE /mcp` with `Mcp-Session-Id` closes that client's MCP session (`204 No Content`) without
-  shutting down the shared SolidCraft server or disrupting other connected clients.
+  shutting down the shared GenSolid server or disrupting other connected clients.
 - `GET /mcp` returns `405 Method Not Allowed` (`Allow: POST, DELETE`) because this server does not
   push unsolicited server-initiated SSE streams.
 - **Serialized shared session & atomic `batch` guidance:** all connected clients share the same
@@ -139,13 +139,13 @@ nothing; `all: true` lists every body it meets, nearest first). With `--headless
 automatic discovery starts a headless session, the engine answers; connected, the app does.
 `bodies: [names]` picks among those bodies only, headless and connected alike (a name that is no
 body is refused; `[]` meets none).
-Picking screenshot `pixels` requires a connection to the running SolidCraft app; `frame:
+Picking screenshot `pixels` requires a connection to the running GenSolid app; `frame:
 "model"` chooses the pixels of a rendered model image and does not enable headless pixel picks.
 See `ui.pick` in the [control protocol](control-protocol.md) for pixel and ray parameters.
 
 ### Reuse a headless session from another program
 
-For a program that makes many parts, keep one `solidcraft-cli mcp --headless`
+For a program that makes many parts, keep one `gensolid-cli mcp --headless`
 process running and use its stdio connection for successive tool calls. The
 server holds one active design, including its parameters and history, until
 the process exits. Use `new_design` or `open` between independent jobs,
@@ -170,14 +170,14 @@ async def main():
     output = Path("headless-parts").resolve()
     output.mkdir()  # A fresh directory: do not overwrite an earlier job.
     server = StdioServerParameters(
-        command="solidcraft-cli",
+        command="gensolid-cli",
         args=["mcp", "--headless", "--allow-path", str(output),
               "--require-allow-path"],
     )
     async with stdio_client(server) as (read, write):
         async with ClientSession(read, write) as session:
             info = await session.initialize()
-            print("SolidCraft version:", info.server_info.version)
+            print("GenSolid version:", info.server_info.version)
 
             async def call(name, arguments):
                 result = await session.call_tool(name, arguments)
@@ -208,11 +208,11 @@ For sheet-metal jobs, call the flat-pattern and bend-table commands through
 `execute`, using `describe_command` to discover their inputs.
 
 The MCP protocol revision is negotiated at initialization. For production
-integrations, record the server version, pin the SolidCraft release used for
+integrations, record the server version, pin the GenSolid release used for
 your jobs, and test your command inputs and result handling before upgrading.
 Use `tools/list`, `list_commands` and `describe_command` to discover the
 available tools and command contracts. Check tool errors before proceeding.
-A negotiated MCP revision does not pin SolidCraft's command schemas or CAD
+A negotiated MCP revision does not pin GenSolid's command schemas or CAD
 results across releases. This example uses the process interface; it does not
 require Python bindings to the Rust engine.
 
@@ -223,20 +223,20 @@ one is taken) when Preferences > Assistant > Agents through MCP > "Let AI agents
 off for a new install; the setting and its port take effect at once. It is reachable from this
 computer only, and every connection must show the token made fresh for that launch, readable only
 by your user account ([control-protocol.md](control-protocol.md#token)). The app writes the port to
-`control/current.port` in the same folder as its token file; `solidcraft-cli mcp` with no
-arguments reads it. `--control PORT` and `SOLIDCRAFT_CONTROL_PORT` still choose the port and apply
+`control/current.port` in the same folder as its token file; `gensolid-cli mcp` with no
+arguments reads it. `--control PORT` and `GENSOLID_CONTROL_PORT` still choose the port and apply
 even when the setting is off. With the setting off and no flag, the app listens on nothing.
 
 Bridged, the server finds the app's control token in the token file the app wrote for that port
-([control-protocol.md](control-protocol.md#token)); `--token T` or `SOLIDCRAFT_CONTROL_TOKEN` give
+([control-protocol.md](control-protocol.md#token)); `--token T` or `GENSOLID_CONTROL_TOKEN` give
 it explicitly when the app runs in a sandbox whose data folder the server can't see (prefer the
 variable: command-line arguments are visible to other users in the process list).
 
 A bridged server starts even when no app listens on that port yet, so an MCP client that
 launches it before the app (or after the app was closed) keeps its tools. The server's
 instructions then say the app was not running, and every tool call answers with an error that
-starts `no SolidCraft app is listening at HOST:PORT` and says how to start it
-(`solidcraft --control PORT`). The first call after the app starts connects to it, reading that
+starts `no GenSolid app is listening at HOST:PORT` and says how to start it
+(`gensolid --control PORT`). The first call after the app starts connects to it, reading that
 launch's token. When the app quits or crashes mid-session, the next call says the same; a call
 that was running when it went away says the app did not answer and may have quit or crashed,
 after running the call or not, so inspect the design before sending a change again.
@@ -290,9 +290,9 @@ Tool calls read, write and delete files only inside the server's folders:
   save-as elsewhere, the agent can still save beside the design it worked on. Such a call
   succeeded only because its folder was already one of the agent's, so no folder joins just
   because the agent names it;
-- SolidCraft's own recovery folder, so `doc.recovery_list`, `doc.recover` and
+- GenSolid's own recovery folder, so `doc.recovery_list`, `doc.recover` and
   `doc.recovery_discard` work out of the box (discarding deletes only real recovery entries);
-- the server's own scratch folder (a new private `solidcraft-mcp-*` folder in the temporary
+- the server's own scratch folder (a new private `gensolid-mcp-*` folder in the temporary
   folder), where `screenshot` without a `path` goes;
 - every `--allow-path DIR` (repeat it for more). A folder named here is reached in full,
   hidden files included. A folder that does not exist (or can't be resolved) is left out and
@@ -340,13 +340,13 @@ A hard link inside an allowed folder can't be told apart from an ordinary file, 
 to a file elsewhere is reachable through it; don't keep such links in a folder you allow.
 
 ```sh
-solidcraft-cli mcp --allow-path ~/designs --allow-path ~/exports
-solidcraft-cli mcp --allow-any-path   # no limit (the behaviour before this option existed)
+gensolid-cli mcp --allow-path ~/designs --allow-path ~/exports
+gensolid-cli mcp --allow-any-path   # no limit (the behaviour before this option existed)
 ```
 
 When a `save` (or any other call) is refused with `… outside the folders this agent may use …`,
 add the folder to the server's `args` in your MCP client's configuration (the `mcpServers`
-entries below, or what `solidcraft-cli mcp setup` wrote), for example
+entries below, or what `gensolid-cli mcp setup` wrote), for example
 `"args": ["mcp", "--allow-path", "/Users/NAME/Documents/Designs"]`, and restart the client.
 An agent should ask you to do that rather than save through the app's control port, which
 knows nothing of these folders.
@@ -368,8 +368,8 @@ behaves as described below. Any one of these turns it on:
   the [control channel](control-protocol.md)) when the agent first lists or calls a tool, and
   keeps the answer for the session, so the tools it listed keep their shape: a change applies to
   agent sessions started after it. An app that is not running yet is asked again on the next call.
-- `solidcraft-cli mcp --compact`.
-- The environment variable `SOLIDCRAFT_MCP_COMPACT=1` (`true`, `yes` and `on` work too; `0`,
+- `gensolid-cli mcp --compact`.
+- The environment variable `GENSOLID_MCP_COMPACT=1` (`true`, `yes` and `on` work too; `0`,
   `false`, `no`, `off` or empty leave it off; any other value is an error at start-up).
 
 The command line can only turn it on: with the preference on, a server started without
@@ -385,13 +385,13 @@ The command line can only turn it on: with the preference on, a server started w
 - Tool results that are JSON are compact, not pretty-printed.
 
 ```sh
-solidcraft-cli mcp --connect 127.0.0.1:7878 --compact
-SOLIDCRAFT_MCP_COMPACT=1 solidcraft-cli mcp --connect 127.0.0.1:7878
+gensolid-cli mcp --connect 127.0.0.1:7878 --compact
+GENSOLID_MCP_COMPACT=1 gensolid-cli mcp --connect 127.0.0.1:7878
 ```
 
 ### Core tools
 
-`solidcraft-cli mcp` lists nine tools: `find_commands` and `call_command`, which reach every
+`gensolid-cli mcp` lists nine tools: `find_commands` and `call_command`, which reach every
 command, and `batch`, `measure`, `inspect_design`, `body_topology`, `screenshot`, `skill_reference`
 and `pending` (when connected to the running desktop app for an external client, the six `assistant_*`
 tools are listed alongside them as well; headless sessions and the in-app Assistant omit them).
@@ -400,13 +400,13 @@ tool: with it left out, agents that also had another server listing a `screensho
 called that one instead. A `find_commands` search for a picture (`screenshot`, `image`, `render`,
 `picture`...) also names it in its reply's `screenshot`.
 Every other tool (`execute`, `list_commands`, `save`, `export`, ...) still answers
-when a client calls it by name, and `--all-tools` (or `SOLIDCRAFT_MCP_ALL_TOOLS=1`) lists them all,
+when a client calls it by name, and `--all-tools` (or `GENSOLID_MCP_ALL_TOOLS=1`) lists them all,
 with the instructions that speak of them. An agent pays for the tool list and the instructions on
 every request, and most of the tools it never calls. Measured with Claude Sonnet 5.5 in Claude Code,
 the core listing and its instructions cost about 6,800 tokens against 18,900 for the full one.
 
 ```sh
-solidcraft-cli mcp --all-tools
+gensolid-cli mcp --all-tools
 ```
 
 - `find_commands {query, limit?, detail?}` ranks the commands by the query's words (in the id
@@ -425,7 +425,7 @@ solidcraft-cli mcp --all-tools
 
 ### Step mode
 
-`--step-mode` (or `SOLIDCRAFT_MCP_STEP_MODE=1`) makes `delta` the default on `execute`,
+`--step-mode` (or `GENSOLID_MCP_STEP_MODE=1`) makes `delta` the default on `execute`,
 `call_command` and `batch`: every command that keeps an undo step comes back with what it did to
 the design (see **`delta`** under [Tools](#tools)), and a batch gives one per step. A call still
 turns it off with `delta: false`. It is for local models and the in-app assistant, where checking
@@ -434,12 +434,12 @@ every step costs a little time and no tokens; a model paying per token leaves it
 answering `step_mode: true` in its `mcp.options` reply. Off by default.
 
 ```sh
-solidcraft-cli mcp --step-mode
+gensolid-cli mcp --step-mode
 ```
 
 ### Structured results
 
-`solidcraft-cli mcp --structured` is for programs that call the tools, such as a Python client,
+`gensolid-cli mcp --structured` is for programs that call the tools, such as a Python client,
 rather than for chat clients. Every tool result then also carries its reply as data, in MCP's
 `structuredContent`:
 
@@ -466,7 +466,7 @@ External MCP clients connected to the desktop app can also use:
 - `preferences {}` reads the display and unit preferences: `default_units`, `theme`, `language`, `up_axis`, `ui_scale`, `zoom_to_cursor`, `smooth_wheel_zoom` and `show_frame_rate`. Named keys set them and return the updated values.
 - `agent_cursor {}` reads cursor settings; `show`, `speed` (1–5 or `"instant"`), and `follow_camera` change them.
 
-Several clients can share one window, each through its own `solidcraft-cli mcp` process. After a
+Several clients can share one window, each through its own `gensolid-cli mcp` process. After a
 client makes a design with `new_design` and `new_tab: true` (or `file.new` with `new_tab: true`
 through `execute` or `call_command`), or shows one with `document.activate`, that tab is its own.
 A call to a tool that takes `document` and names none (`execute`, `batch`, `save`, `export`,
@@ -560,57 +560,57 @@ not read-only, `destructiveHint` and `openWorldHint` are true.
 
 ### Client configuration
 
-`solidcraft-cli` is on `PATH` after every package install: the Windows installer adds its folder, the deb, rpm and FreeBSD packages install it in `/usr/bin`, the Homebrew cask links it, the AppImage writes a small `solidcraft-cli` launcher into `~/.local/bin` on its first run (also the command SolidCraft and `mcp setup` put into your AI apps when they run from the AppImage; without that launcher they change nothing there), and the macOS app links it into `/opt/homebrew/bin` or `/usr/local/bin` when it starts (Help > Install solidcraft-cli command does it with an administrator prompt when those are not writable). Two packages keep it out of `PATH` by design: Snap exposes it as `solidcraft.cli`, and Flatpak runs it as `flatpak run --command=solidcraft-cli io.tangencylabs.solidcraft`; use those as the client's `command` (with `mcp` as the arguments).
+`gensolid-cli` is on `PATH` after every package install: the Windows installer adds its folder, the deb, rpm and FreeBSD packages install it in `/usr/bin`, the Homebrew cask links it, the AppImage writes a small `gensolid-cli` launcher into `~/.local/bin` on its first run (also the command GenSolid and `mcp setup` put into your AI apps when they run from the AppImage; without that launcher they change nothing there), and the macOS app links it into `/opt/homebrew/bin` or `/usr/local/bin` when it starts (Help > Install gensolid-cli command does it with an administrator prompt when those are not writable). Two packages keep it out of `PATH` by design: Snap exposes it as `gensolid.cli`, and Flatpak runs it as `flatpak run --command=gensolid-cli io.tangencylabs.gensolid`; use those as the client's `command` (with `mcp` as the arguments).
 
 #### The CLI in each package
 
-There is one program. The SolidCraft app is also the command-line tool: started with `--cli`
-first (`solidcraft --cli mcp`, `SolidCraft --cli run …` on macOS) it runs the CLI with no window and no
-graphics. Each package ships `solidcraft-cli` beside the app as a small launcher that starts the app
-that way, with the same arguments, input, output and exit code, so `solidcraft-cli mcp` and every
+There is one program. The GenSolid app is also the command-line tool: started with `--cli`
+first (`gensolid --cli mcp`, `GenSolid --cli run …` on macOS) it runs the CLI with no window and no
+graphics. Each package ships `gensolid-cli` beside the app as a small launcher that starts the app
+that way, with the same arguments, input, output and exit code, so `gensolid-cli mcp` and every
 existing setup keep working:
 
-| Package | `solidcraft-cli` |
+| Package | `gensolid-cli` |
 | --- | --- |
-| macOS dmg | `SolidCraft.app/Contents/MacOS/solidcraft-cli` |
-| Windows MSI and portable zip | `solidcraft-cli.exe` beside `solidcraft.exe` (the MSI also puts the folder on `PATH`) |
-| deb, rpm, Arch | `/usr/bin/solidcraft-cli` |
-| AppImage | `usr/bin/solidcraft-cli` inside it, and the `~/.local/bin/solidcraft-cli` wrapper it writes |
-| Linux and FreeBSD tar.gz | `bin/solidcraft-cli` |
-| Flatpak | `/app/bin/solidcraft-cli` (`flatpak run --command=solidcraft-cli io.tangencylabs.solidcraft`) |
-| Snap | `$SNAP/usr/bin/solidcraft-cli` (`solidcraft.cli`) |
-| Nix | `$out/bin/solidcraft-cli` (the standalone CLI, built beside the app) |
+| macOS dmg | `GenSolid.app/Contents/MacOS/gensolid-cli` |
+| Windows MSI and portable zip | `gensolid-cli.exe` beside `gensolid.exe` (the MSI also puts the folder on `PATH`) |
+| deb, rpm, Arch | `/usr/bin/gensolid-cli` |
+| AppImage | `usr/bin/gensolid-cli` inside it, and the `~/.local/bin/gensolid-cli` wrapper it writes |
+| Linux and FreeBSD tar.gz | `bin/gensolid-cli` |
+| Flatpak | `/app/bin/gensolid-cli` (`flatpak run --command=gensolid-cli io.tangencylabs.gensolid`) |
+| Snap | `$SNAP/usr/bin/gensolid-cli` (`gensolid.cli`) |
+| Nix | `$out/bin/gensolid-cli` (the standalone CLI, built beside the app) |
 
-On Windows `solidcraft.exe` is a window program; started with `--cli` from `solidcraft-cli.exe`
+On Windows `gensolid.exe` is a window program; started with `--cli` from `gensolid-cli.exe`
 it attaches to that console, Ctrl+C ends it, and it loads none of the window's graphics libraries,
-so it also runs on Windows Server Core. The CLI-only downloads (`solidcraft-cli-<version>-<platform>`)
+so it also runs on Windows Server Core. The CLI-only downloads (`gensolid-cli-<version>-<platform>`)
 hold the standalone CLI with no app, for servers and CI.
 
 Who starts what:
 
 - **The in-app agent chat** starts the app's own program with `--cli` as its agent's MCP server, so
-  it never looks for a `solidcraft-cli` file. `SOLIDCRAFT_CLI` overrides it.
-- **Help > Connect AI assistants…** and `solidcraft-cli mcp setup` write the `solidcraft-cli`
+  it never looks for a `gensolid-cli` file. `GENSOLID_CLI` overrides it.
+- **Help > Connect AI assistants…** and `gensolid-cli mcp setup` write the `gensolid-cli`
   launcher's full path into each assistant's settings, since an assistant starts it later, without
   the window (from the AppImage, the `~/.local/bin` wrapper, as the AppImage's own folder goes away
   when it closes).
-- **The Python client** (`uvx solidcraft`) takes `SOLIDCRAFT_CLI`, then its own download, then a
-  `solidcraft-cli` on `PATH` or the installed app's launcher of the same minor version or newer,
+- **The Python client** (`uvx gensolid`) takes `GENSOLID_CLI`, then its own download, then a
+  `gensolid-cli` on `PATH` or the installed app's launcher of the same minor version or newer,
   and downloads the CLI only without one (see [Python API](python-api.md)).
 
 The quickest way: **Help > Connect AI assistants…** in the app. It looks for the assistants
-below each time it opens, shows whether each one has the `solidcraft` server, and has a Connect
+below each time it opens, shows whether each one has the `gensolid` server, and has a Connect
 button for each one that does not. For an assistant not in the list it shows the server entry to
 copy into that assistant's MCP settings. From a terminal:
 
 ```sh
-solidcraft-cli mcp setup            # every client found on this computer
-solidcraft-cli mcp setup --dry-run  # show what it would write, change nothing
-solidcraft-cli mcp setup --client opencode --live
+gensolid-cli mcp setup            # every client found on this computer
+gensolid-cli mcp setup --dry-run  # show what it would write, change nothing
+gensolid-cli mcp setup --client opencode --live
 ```
 
-(`mcp install` is the same.) It adds a `solidcraft` server, using the full path of the
-`solidcraft-cli` that runs it, so nothing has to be on `PATH`. A client counts as installed when its
+(`mcp install` is the same.) It adds a `gensolid` server, using the full path of the
+`gensolid-cli` that runs it, so nothing has to be on `PATH`. A client counts as installed when its
 configuration folder exists, and no client program is started. Supported:
 
 | `--client` | Configuration file |
@@ -627,83 +627,83 @@ configuration folder exists, and no client program is started. Supported:
 | `vscode` | VS Code's user `mcp.json` |
 | `muse` | `$XDG_CONFIG_HOME/muse/settings.json` or `~/.config/muse/settings.json` (Muse Code; a new file gets `"schema_version": 1`) |
 
-Only the `solidcraft` entries change; everything else in the file (other servers, comments, order)
+Only the `gensolid` entries change; everything else in the file (other servers, comments, order)
 stays as it was. Updates replace the file atomically and keep the previous version as `<name>.bak`.
 A failed write leaves the configuration intact. A file that does not parse is left alone.
 Setup also checks for changes since it read the file and refuses a stale edit. This check narrows
 the race with another program writing its settings; it cannot exclude a write after the check.
 After an update moves the program, running setup again only refreshes the path of an entry it wrote.
-An entry you changed (extra arguments, another program) is left as you have it. `--live` also adds `solidcraft-live`, which bridges to the open app (port
+An entry you changed (extra arguments, another program) is left as you have it. `--live` also adds `gensolid-live`, which bridges to the open app (port
 7878, see below). Restart the client afterwards.
 
-SolidCraft also does this by itself: when the app starts it adds the `solidcraft` entry to each
+GenSolid also does this by itself: when the app starts it adds the `gensolid` entry to each
 installed client (and refreshes its path after an update), and says once which clients it
 connected. It leaves alone an entry whose program or arguments you changed. Unticking
-**Preferences > Assistant > Add SolidCraft to AI apps** turns it off, which removes the entries
-that run `solidcraft-cli mcp`. Runs
-with `--control` or `SOLIDCRAFT_CONTROL_PORT` (automation) leave your clients alone.
+**Preferences > Assistant > Add GenSolid to AI apps** turns it off, which removes the entries
+that run `gensolid-cli mcp`. Runs
+with `--control` or `GENSOLID_CONTROL_PORT` (automation) leave your clients alone.
 
 To configure a client by hand instead, these are the entries. OpenCode (`opencode.json`):
 
 ```json
 {
   "mcp": {
-    "solidcraft": { "type": "local", "command": ["/path/to/solidcraft-cli", "mcp"], "enabled": true }
+    "gensolid": { "type": "local", "command": ["/path/to/gensolid-cli", "mcp"], "enabled": true }
   }
 }
 ```
 
-Claude Code (project `.mcp.json`, or `claude mcp add solidcraft -- solidcraft-cli mcp`; a setup
+Claude Code (project `.mcp.json`, or `claude mcp add gensolid -- gensolid-cli mcp`; a setup
 added under the previous name keeps working, see the [compatibility notes](https://github.com/bherbruck/solidcraft/blob/main/docs/compatibility.md#mcp)):
 
 ```json
 {
   "mcpServers": {
-    "solidcraft": { "command": "solidcraft-cli", "args": ["mcp"] }
+    "gensolid": { "command": "gensolid-cli", "args": ["mcp"] }
   }
 }
 ```
 
-If a terminal doesn't find `solidcraft-cli` (older Windows installers don't put its folder on
+If a terminal doesn't find `gensolid-cli` (older Windows installers don't put its folder on
 `PATH`; see below for where it is), give its full path (by default
-`C:\Program Files\SolidCraft\solidcraft-cli.exe`):
-`claude mcp add solidcraft -- "C:\Program Files\SolidCraft\solidcraft-cli.exe" mcp`.
+`C:\Program Files\GenSolid\gensolid-cli.exe`):
+`claude mcp add gensolid -- "C:\Program Files\GenSolid\gensolid-cli.exe" mcp`.
 
 Claude Desktop (`claude_desktop_config.json`), bridged to a running app:
 
 ```json
 {
   "mcpServers": {
-    "solidcraft": { "command": "/path/to/solidcraft-cli", "args": ["mcp", "--connect", "127.0.0.1:7878"] }
+    "gensolid": { "command": "/path/to/gensolid-cli", "args": ["mcp", "--connect", "127.0.0.1:7878"] }
   }
 }
 ```
 
-On Windows the installer puts `solidcraft-cli.exe` next to `solidcraft.exe` in
-`C:\Program Files\SolidCraft` (the portable zip has both too). Give the full path, with each
-backslash doubled in JSON. This configuration declares two servers: `solidcraft` models
-headless (no window; steadier for timings), `solidcraft-live` drives the app you have open, so
+On Windows the installer puts `gensolid-cli.exe` next to `gensolid.exe` in
+`C:\Program Files\GenSolid` (the portable zip has both too). Give the full path, with each
+backslash doubled in JSON. This configuration declares two servers: `gensolid` models
+headless (no window; steadier for timings), `gensolid-live` drives the app you have open, so
 you can watch the agent model. `--allow-path` names a folder where the agent may save and
 export; it must already exist.
 
 ```json
 {
   "mcpServers": {
-    "solidcraft": {
-      "command": "C:\\Program Files\\SolidCraft\\solidcraft-cli.exe",
-      "args": ["mcp", "--allow-path", "C:\\Users\\NAME\\SolidCraft-Agent"]
+    "gensolid": {
+      "command": "C:\\Program Files\\GenSolid\\gensolid-cli.exe",
+      "args": ["mcp", "--allow-path", "C:\\Users\\NAME\\GenSolid-Agent"]
     },
-    "solidcraft-live": {
-      "command": "C:\\Program Files\\SolidCraft\\solidcraft-cli.exe",
-      "args": ["mcp", "--connect", "127.0.0.1:7878", "--allow-path", "C:\\Users\\NAME\\SolidCraft-Agent"]
+    "gensolid-live": {
+      "command": "C:\\Program Files\\GenSolid\\gensolid-cli.exe",
+      "args": ["mcp", "--connect", "127.0.0.1:7878", "--allow-path", "C:\\Users\\NAME\\GenSolid-Agent"]
     }
   }
 }
 ```
 
-Start the app with its control channel for `solidcraft-live`, from PowerShell:
-`& "C:\Program Files\SolidCraft\solidcraft.exe" --control 7878`, or once for every launch:
-`setx SOLIDCRAFT_CONTROL_PORT 7878`.
+Start the app with its control channel for `gensolid-live`, from PowerShell:
+`& "C:\Program Files\GenSolid\gensolid.exe" --control 7878`, or once for every launch:
+`setx GENSOLID_CONTROL_PORT 7878`.
 
 Open `claude_desktop_config.json` with Claude Desktop's **Settings > Developer > Edit Config**
 rather than by its path: the Microsoft Store (MSIX) build of Claude Desktop can keep its data in
@@ -715,22 +715,22 @@ Quit Claude Desktop completely (from the notification area) and start it again t
 ### Agent skills
 
 [`skills/`](https://github.com/bherbruck/solidcraft/tree/main/skills) holds six [Agent Skills](https://agentskills.io) for agents that model through this server:
-- `solidcraft-modeling` covers building a new part.
-- `solidcraft-sheetmetal` covers sheet-metal parts: base, edge and contour flanges, segments, hems, fold/unfold, flat patterns, DXF export, and bend tables.
-- `solidcraft-editing` covers changing an existing design.
-- `solidcraft-checking` adds checks for errors SolidCraft does not report, regression tests and porting, next to the other two.
-- `solidcraft-mechanisms` covers assemblies: joints placed by world coordinates, motion links, closed loops such as actuators, contact sets and motion studies, checked against analytic values.
-- `solidcraft-reporting` turns a problem the user hit into a bug report: it reproduces it in a fresh design, shrinks it to a minimal command script, checks the numbers with `measure` and a screenshot, and searches existing issues first.
+- `gensolid-modeling` covers building a new part.
+- `gensolid-sheetmetal` covers sheet-metal parts: base, edge and contour flanges, segments, hems, fold/unfold, flat patterns, DXF export, and bend tables.
+- `gensolid-editing` covers changing an existing design.
+- `gensolid-checking` adds checks for errors GenSolid does not report, regression tests and porting, next to the other two.
+- `gensolid-mechanisms` covers assemblies: joints placed by world coordinates, motion links, closed loops such as actuators, contact sets and motion studies, checked against analytic values.
+- `gensolid-reporting` turns a problem the user hit into a bug report: it reproduces it in a fresh design, shrinks it to a minimal command script, checks the numbers with `measure` and a screenshot, and searches existing issues first.
 
 They cover the workflow, the command shapes, how to verify with `measure`, and the known traps. With them an agent builds a part in a few `batch` calls and reads far less output. To install them for Claude Code, copy the folders into `~/.claude/skills/`; [skills/README.md](https://github.com/bherbruck/solidcraft/blob/main/skills/README.md) has the details.
 
-The `skill_reference` tool returns all six skills from the copies built into SolidCraft, so an agent without file access can follow them: `{"skill": "solidcraft-modeling"}` returns its `reference.md` (or `SKILL.md` for skills without `reference.md`). `solidcraft-modeling`, `solidcraft-mechanisms`, and `solidcraft-sheetmetal` include `reference.md`, `solidcraft-checking` includes `reference/porting.md`, `solidcraft-reporting` includes `reference/report-template.md`, and every skill includes `SKILL.md` (editing uses modeling's reference). It never reads a path from disk, and an unknown skill or file is refused with the available choices. An agent that drives `solidcraft-cli` from a shell, with no MCP session, reads the same copies with `solidcraft-cli skill`: alone it lists the skills, and `solidcraft-cli skill solidcraft-modeling reference.md` prints one file. SolidCraft's own chat turns the agent's file tools off, so this is how its agent reads the skills there. The instructions the server sends at `initialize` point agents at `skill_reference` first, then say how to plan the numbers, build in a few `batch` calls and verify each stage with `measure`; the same pointer is in the system note SolidCraft's own chat gives its agent.
+The `skill_reference` tool returns all six skills from the copies built into GenSolid, so an agent without file access can follow them: `{"skill": "gensolid-modeling"}` returns its `reference.md` (or `SKILL.md` for skills without `reference.md`). `gensolid-modeling`, `gensolid-mechanisms`, and `gensolid-sheetmetal` include `reference.md`, `gensolid-checking` includes `reference/porting.md`, `gensolid-reporting` includes `reference/report-template.md`, and every skill includes `SKILL.md` (editing uses modeling's reference). It never reads a path from disk, and an unknown skill or file is refused with the available choices. An agent that drives `gensolid-cli` from a shell, with no MCP session, reads the same copies with `gensolid-cli skill`: alone it lists the skills, and `gensolid-cli skill gensolid-modeling reference.md` prints one file. GenSolid's own chat turns the agent's file tools off, so this is how its agent reads the skills there. The instructions the server sends at `initialize` point agents at `skill_reference` first, then say how to plan the numbers, build in a few `batch` calls and verify each stage with `measure`; the same pointer is in the system note GenSolid's own chat gives its agent.
 
 ## Tools
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `version` | none | The SolidCraft build answering the call: `{version, commit, mode}`. Connected sessions report the app's version and commit with `mode: "app"`; headless sessions report their own build with `mode: "headless"`. `commit` is `"unknown"` when unavailable, including builds without Git. This reads metadata without opening Help or returning diagnostics. Call it on its own, outside a batch. |
+| `version` | none | The GenSolid build answering the call: `{version, commit, mode}`. Connected sessions report the app's version and commit with `mode: "app"`; headless sessions report their own build with `mode: "headless"`. `commit` is `"unknown"` when unavailable, including builds without Git. This reads metadata without opening Help or returning diagnostics. Call it on its own, outside a batch. |
 | `list_commands` | `filter?`, `prefix?`, `panel?`, `compact?`, `fields?`, `limit?`, `offset?` | The command catalog: id, label, tab/panel, shortcut, parameter docs, enabled now. `filter` matches id, label, tab and panel. `prefix` keeps the ids that start with it (`"sketch."`) and `panel` the commands of one whole toolbar panel or tab (`"Modify"`), both ignoring case. `compact: true` keeps only `id` and `label` of each entry, about an eighth of the size; `fields` keeps the keys it lists instead. `limit` and `offset` page the matches, and the reply becomes `{commands, total, offset, next_offset}` (`next_offset` is null on the last page). With none of these the reply is the whole catalog, about 350 KB. |
 | `describe_command` | `id` | One command's parameter docs (`params`) and, for commands with a typed contract (every new command, and more of the older ones as they are converted), the JSON Schemas (2020-12) of its parameters (`input`) and of a successful result (`output`); `null` for the others. The same as `execute` `engine.describe {command}`. |
 | `find_commands` | `query`, `limit?` (default 5, at most 25), `detail?` | The commands that best match the query's words, each with its parameters as a short signature (see [Core tools](#core-tools)). |
@@ -754,7 +754,7 @@ Ordinary tool calls do not query plugin tools. A bridge queries `plugin.tools` o
 app advertises `plugin_tools: true` in `control.capabilities`; older apps keep their built-in
 tools without a plugin query. Plugin listings and plugin calls read the entries afresh.
 
-**The selection** goes with every tool reply (but `running` and `pending`, which only report on an earlier request, and a reply that says a request is still running): when the user has something selected, the reply ends with one more text block, `[Selected in SolidCraft right now: N item(s). ...]`, in the format the chat's Attach selection sends (faces and edges with the names and indices the tools take, features and bodies by name, at most 64 items and the rest counted). Nothing is added when nothing is selected. The server reads it with the app's `document.selection`; an app from before it adds nothing.
+**The selection** goes with every tool reply (but `running` and `pending`, which only report on an earlier request, and a reply that says a request is still running): when the user has something selected, the reply ends with one more text block, `[Selected in GenSolid right now: N item(s). ...]`, in the format the chat's Attach selection sends (faces and edges with the names and indices the tools take, features and bodies by name, at most 64 items and the rest counted). Nothing is added when nothing is selected. The server reads it with the app's `document.selection`; an app from before it adds nothing.
 
 **`expect`** on `batch` and `execute` turns the verify step into part of the build. An agent
 computes the volume, body count or bounding box a stage should produce before building it;
@@ -808,17 +808,17 @@ rollback still goes as one request and gets no per-step delta, which `delta_note
 | `body_topology` | `body`, `faces?` (`all`, `cylinders`; default `all`), `face_normal?`: [x,y,z], `edges?`: {min_length?, max_length?} | Edges (index, midpoint, length, ends) and faces (index, name, area, centroid, normal, `point`, and for a cylindrical face its `cylinder`: `origin`, `axis`, `radius`; `surface_type`: `plane`, `cylinder`, `cone`, `sphere`, `torus`, `spline` or `other`, as the kernel recognises the face; for a cone, sphere or torus face its `cone`: `apex`, `axis`, `half_angle_deg`, its `sphere`: `center`, `radius`, or its `torus`: `center`, `axis`, `major`, `minor`). An edge midpoint is the `[x,y,z]` that picks that edge for fillet and chamfer. A face's `point` lies on it and picks it (its centroid may not: that of a face with a hole is in the hole); a face's `name` picks it for the commands that take faces (`face.delete`, `solid.shell`, `solid.draft`, `solid.offset_face`, `solid.split_face`, `solid.replace_face`, and `face` of `sheet.convert`). `faces: "cylinders"` replies `cylinders` instead of `edges` and `faces`: one entry per cylinder, `{radius, origin, axis, extent, names}`, the halves the kernel splits a cylinder into merged (same radius, same axis line; `origin` and `axis` as the first half's `cylinder` gives them), `extent` the `[min, max]` distance along `axis` from `origin` that the body's points on the cylinder span (the faces' `point`s and the ends of the edges lying on it; left out when none were found), and `names` the merged faces' names, any of which picks the face. Enough to check where every hole and boss is, in a few lines instead of the whole topology. `face_normal` returns only planar faces with the given outward direction (instead of `faces`). The edge filter returns only edges in the inclusive length range (mm). Use both filters together, or either alone to omit the other kind of geometry. |
 | `set_parameter` | `name`, `value` or `expression` (number or expression), `unit?`, `comment?` | Create or change a user parameter and recompute. `expression` is another name for `value` (the one `parameters.change` uses): give one of them, or both only when they agree; neither, or two that differ, is an error. Reports `recomputed` (features rebuilt), `restored` (features whose earlier result for the same inputs was reused, e.g. a value set back) and features that now fail. An expression `new_name = expression` renames the parameter as it sets it; in any other tool's expression parameter it adds the user parameter `new_name` and the input uses it (`defined`, `definitions` in the reply). |
 | `check_parameters` | `set: {name: value}` (a number or an expression each, as `set_parameter`'s `value`), `report?` (`measure`, `cylinders`, `errors`; default all three), `bodies?` (a list of body names: only those are measured and their cylinders listed; default all), `summary?` (`measure` as the `measure` tool's `summary: true`; default false) | Try parameter values without keeping them: one `edit.checkpoint`, every value set in one `parameters.change {changes}` (one rebuild; an app without `changes` gets one change per name), the reports read, then `edit.restore_checkpoint`, so the design, its parameters and its undo history are exactly as before. The reply has `values` (each parameter's value with the tried expressions in), `recomputed`, `measure` (volume, bbox, bodies and faces per body, as the `measure` tool reports them), `errors` and `warnings` (the features that fail or warn: `{feature, name, error}`) with `parameter_errors` (the parameters that don't evaluate), `cylinders` (every cylindrical face of every body as `{body, radius, origin, axis, faces, name, area}`; the halves a kernel splits one cylinder into are one entry, `origin` is the axis point closest to the world origin and `axis` points so that its first non-zero component is positive) and `restored: true`. On a large design, `bodies` with the bodies a change touches and `summary: true` keep the reply small. A name the design has no parameter of, a value that is not a number or a string, an expression that does not evaluate, an unknown report item or a `bodies` that is not a list of names is an error, and nothing changes; a body name the design does not have after the change is an error after the design is put back. If the checkpoint cannot be restored the call is an error with `restored: false`, `restore_error` and a note that the tried values are still in the design: set them back before saving. Replaces the loop `set_parameter`, `measure`, `body_topology`, `set_parameter` back, which cost every agent session three to five calls and up to 16 s of rebuilds. Not a `batch` step. |
-| `screenshot` | `view?` (iso, top, front, back, bottom, left, right, home, fit, or a named view saved with `view.save`), `camera?` (`{target, yaw, pitch, distance, fov?}`, as `view.apply`), `path?`, `width?`, `height?`, `source?` (window, model), `grid?`, `axes?` | A PNG image content block. Headless: a render with the viewport's pipelines on a headless GPU device (see `solidcraft-cli gpu`; with no adapter, the CPU rasterizer, without analysis colours), fitted to the model, or from the named view or camera; the reply's `renderer` says which (`gpu`, `gpu-software`, `cpu`, with a `warning` for `cpu`). Bridged: the app window (default) or a model render with the app's camera; a named view or camera moves the app's viewport there first (`execute` `view.apply` does the same without a screenshot). `grid: false` and `axes: false` leave the ground grid (it lies on Z 0 and cuts through a part that straddles it) and the origin's axes out of a model render; axes hidden with `browser.visibility` stay out whatever `axes` says. Bridged, a screenshot that gives `grid` or `axes` is a model render, which follows the app's Grid and Origin switches for what it does not give; `source: "window"` with either is an error. A window that is minimised or on another macOS Space presents no frame: with no `source` the reply is a model render and says so (`fallback`); `source: "window"` is an error saying why, at once. Agents that don't need the app's chrome can ask for `source: "model"`. |
+| `screenshot` | `view?` (iso, top, front, back, bottom, left, right, home, fit, or a named view saved with `view.save`), `camera?` (`{target, yaw, pitch, distance, fov?}`, as `view.apply`), `path?`, `width?`, `height?`, `source?` (window, model), `grid?`, `axes?` | A PNG image content block. Headless: a render with the viewport's pipelines on a headless GPU device (see `gensolid-cli gpu`; with no adapter, the CPU rasterizer, without analysis colours), fitted to the model, or from the named view or camera; the reply's `renderer` says which (`gpu`, `gpu-software`, `cpu`, with a `warning` for `cpu`). Bridged: the app window (default) or a model render with the app's camera; a named view or camera moves the app's viewport there first (`execute` `view.apply` does the same without a screenshot). `grid: false` and `axes: false` leave the ground grid (it lies on Z 0 and cuts through a part that straddles it) and the origin's axes out of a model render; axes hidden with `browser.visibility` stay out whatever `axes` says. Bridged, a screenshot that gives `grid` or `axes` is a model render, which follows the app's Grid and Origin switches for what it does not give; `source: "window"` with either is an error. A window that is minimised or on another macOS Space presents no frame: with no `source` the reply is a model render and says so (`fallback`); `source: "window"` is an error saying why, at once. Agents that don't need the app's chrome can ask for `source: "model"`. |
 | `compare_picture` | `reference`, `view?`, `camera?`, `bodies?`, `crop_px?`, `crop_fraction?`, `part_fills_crop?`, `fit?` (width, height, both; default width), `rows?` | Compare the model's outline with the part in a reference picture (a PNG or JPEG inside the server's folders, read through the same path rules as `screenshot`). A JPEG's EXIF orientation is applied, so a phone photo is measured as every viewer shows it (#19138). The compare is outline only: holes are not compared — both the picture's and the model's holes are filled. The model's outline is `inspect.silhouette` seen from `view` (default front) or `camera`; the picture's part is found by growing the background in from the border through small colour steps, filling holes and keeping the largest piece, so a backdrop's shading stays background and labels on a board drop out; a part touching the border, a white part on a light grey backdrop, and a part on a transparent background all separate. `crop_px` (`[x, y, w, h]` in pixels) or `crop_fraction` (the same as fractions 0..1) takes one view off a board; with `part_fills_crop: true` the crop box is the part itself and no background search runs, for a crop that tightly frames the part; `fit` names the dimension the one uniform scale comes from, never stretched per axis (`both` scales by width and reports `aspect_mismatch`). Returns an image content block (the overlay PNG: model red, picture blue) and text: `overlap` (0..1) and the model's top, bottom, left and right edges against the picture's in mm at nine stations, positive where the model reaches past the picture, null where a station misses one of the two. As a `batch` step it runs `inspect.compare_picture` without the overlay. |
-| `export` | `path`, `format?` (step, stp, iges, igs, 3mf, 3mf-tagged, stl, stla, obj, glb, usd, usda, usdc, usdz, 3dm, urdf, mjcf, sdf), `bodies?`, `quality?` (standard, fine, finest; default standard), `chord?` (mm, 0.001–1000; instead of quality), `writer?` (STEP and IGES: solidcraft, the default, or cadmpeg), `lay_on_print_faces?` (STL, ASCII STL and 3MF, default false), `mesh_prefix?`, `place_meshes?`, `effort?`, `velocity?`, `hierarchy?`, `mimic?`, `physics?` (OpenUSD, default false), `render_setup?` (OpenUSD, default none), `images?` (URDF and OpenUSD, default false), `purpose?` (OpenUSD: interchange, the default, or distribution), `exact_brep?` (OpenUSD, default from `purpose`) | STEP, IGES, 3MF or mesh export; GLB writes binary glTF in metres with Y up, with each body's colours, metallic, roughness and opacity (alpha blended when not opaque) and the Glass a render setup gives it (glTF transmission, IOR and volume), and each occurrence a named node holding its part's bodies (`hierarchy: false`: every body flat in world coordinates, as 0.40 did); URDF writes the whole assembly with its meshes next to it, or where `mesh_prefix` points with `place_meshes` (`docs/urdf.md`), and MJCF (`format: mjcf`) the same assembly as a MuJoCo model (`docs/mjcf.md`); OpenUSD writes each body's exact shape beside its mesh, the assembly as prims; Rhino (`3dm`, Rhino 8) writes each body where the design shows it, as its exact shape when every face is planar and every edge straight, else as its mesh, with warnings for what the file leaves out. OpenUSD's `physics: true` also writes the joints, grounded parts and each component's mass as physics, for a simulator. `render_setup` names the saved render setup whose image textures a `.usdz` package holds. `images: true` also writes the pictures shown on the model (OpenUSD: in a `.usdz` package only). OpenUSD's `purpose: distribution` writes meshes only, with the pictures shown on the model (`images` then defaults to true and `exact_brep` to false); a given `images` or `exact_brep` overrides the purpose. `writer: cadmpeg` writes STEP and IGES through cadmpeg instead of SolidCraft's own writers. `lay_on_print_faces: true` writes each body that has a print face (`body.print_face`) laid on it, as a slicer export lays it, and the reply's `print_faces` names the bodies laid; other formats refuse it. |
+| `export` | `path`, `format?` (step, stp, iges, igs, 3mf, 3mf-tagged, stl, stla, obj, glb, usd, usda, usdc, usdz, 3dm, urdf, mjcf, sdf), `bodies?`, `quality?` (standard, fine, finest; default standard), `chord?` (mm, 0.001–1000; instead of quality), `writer?` (STEP and IGES: gensolid, the default, or cadmpeg), `lay_on_print_faces?` (STL, ASCII STL and 3MF, default false), `mesh_prefix?`, `place_meshes?`, `effort?`, `velocity?`, `hierarchy?`, `mimic?`, `physics?` (OpenUSD, default false), `render_setup?` (OpenUSD, default none), `images?` (URDF and OpenUSD, default false), `purpose?` (OpenUSD: interchange, the default, or distribution), `exact_brep?` (OpenUSD, default from `purpose`) | STEP, IGES, 3MF or mesh export; GLB writes binary glTF in metres with Y up, with each body's colours, metallic, roughness and opacity (alpha blended when not opaque) and the Glass a render setup gives it (glTF transmission, IOR and volume), and each occurrence a named node holding its part's bodies (`hierarchy: false`: every body flat in world coordinates, as 0.40 did); URDF writes the whole assembly with its meshes next to it, or where `mesh_prefix` points with `place_meshes` (`docs/urdf.md`), and MJCF (`format: mjcf`) the same assembly as a MuJoCo model (`docs/mjcf.md`); OpenUSD writes each body's exact shape beside its mesh, the assembly as prims; Rhino (`3dm`, Rhino 8) writes each body where the design shows it, as its exact shape when every face is planar and every edge straight, else as its mesh, with warnings for what the file leaves out. OpenUSD's `physics: true` also writes the joints, grounded parts and each component's mass as physics, for a simulator. `render_setup` names the saved render setup whose image textures a `.usdz` package holds. `images: true` also writes the pictures shown on the model (OpenUSD: in a `.usdz` package only). OpenUSD's `purpose: distribution` writes meshes only, with the pictures shown on the model (`images` then defaults to true and `exact_brep` to false); a given `images` or `exact_brep` overrides the purpose. `writer: cadmpeg` writes STEP and IGES through cadmpeg instead of GenSolid's own writers. `lay_on_print_faces: true` writes each body that has a print face (`body.print_face`) laid on it, as a slicer export lays it, and the reply's `print_faces` names the bodies laid; other formats refuse it. |
 | `undo`, `redo` | — | Undo / redo one change. |
 | `pending` | — | Bridged: the result of a request that was still running when its call returned (an error starting `still running:`), waiting up to 60 s for it; `done: false` while it runs (call again), `pending: null` when nothing runs. See [Long-running requests](#long-running-requests). |
 | `crash_reports` | `id?`, `limit?` | The crash reports on this computer, newest first; with `id`, the whole report (backtrace, command, recent commands, `design_path`/`replay_path`). See [crash-reports.md](crash-reports.md). |
-| `skill_reference` | `skill`, `file?` (default `reference.md`, or `SKILL.md` if absent) | Read a bundled skill document. Skills: `solidcraft-modeling`, `solidcraft-sheetmetal`, `solidcraft-mechanisms`, `solidcraft-editing`, `solidcraft-checking`, `solidcraft-reporting`. |
+| `skill_reference` | `skill`, `file?` (default `reference.md`, or `SKILL.md` if absent) | Read a bundled skill document. Skills: `gensolid-modeling`, `gensolid-sheetmetal`, `gensolid-mechanisms`, `gensolid-editing`, `gensolid-checking`, `gensolid-reporting`. |
 | `running` | - | What the app is running or has queued, for every client (`control.running`, see [control-protocol.md](control-protocol.md#limits)): each request's connection and id, method, command id or a batch's step count, `running_s` and `queued`, never its parameters. Answers at once while the app is busy, also while another call from this client, such as a long `batch`, is still waiting for its reply: bridged, it is then asked on a connection of its own (its `self` marks no request) and its reply comes before that call's. Ask it when a call timed out before sending a change again. Headless: always `{"running": []}`. |
 | `new_design` | `name?`, `new_tab?` | Start an empty design. With `new_tab: true` in the desktop app it opens in a tab of its own and becomes the active design, and the design that was open stays open; the reply names it (`document_id`). This client's later calls that name no `document` act on that design, even when another client or the person shows another tab, until the client turns to another tab ([several clients](#desktop-app-management)); without `new_tab`, every later call acts on the active design. `execute` `document.list` lists the open designs and which is active, and `execute` `document.activate {document_id}` shows one ([design tabs](control-protocol.md#design-tabs-and-the-active-design)). When `document.list` says `start_page: true`, the File / Start page covers the design: `document.activate` with the active design's id brings it into view before you tell the user it is on screen. |
 | `cancel` | — | Bridged: cancel this server's request that was still running in the app when its call returned (`control.cancel`, see [Cancelling a request](#cancelling-a-request)). Headless: an error, as nothing is ever left running. Not a `batch` step. |
-| `open` | `path`, `new_tab?`, `up?`, `names?`, `geometry?`, and for a KiCad board `thickness?`, `components?`, `copper?`, `silkscreen?`, `holes?`, `color?`, `representation?` | Open a `.sc` design (or a `.solidcraft` one from an earlier release), a STEP file (`.step`/`.stp`) as a new design holding its bodies (an Import base feature), a 3MF/STL file as mesh bodies, or a KiCad board (`.kicad_pcb`, or the project's `.kicad_pro`) with its copper, silkscreen and component models; the KiCad options are `doc.open`'s own, the same as `execute` with `doc.open` takes, and the reply's `warnings` name each component model that could not be read, and why. With `new_tab: true` in the desktop app the file opens in a tab of its own and the design that was open stays open. Unlike `new_design`, its reply does not name the design: `execute` `document.revision` gives the id of the design that is active, `document.list` shows which design is active (a person busy in a dialog or tool at the window gets the new tab behind the active one), and `execute` `document.activate {document_id}` shows it before you edit (and makes it this client's own tab, see [several clients](#desktop-app-management)). |
+| `open` | `path`, `new_tab?`, `up?`, `names?`, `geometry?`, and for a KiCad board `thickness?`, `components?`, `copper?`, `silkscreen?`, `holes?`, `color?`, `representation?` | Open a `.sc` design (or a `.gensolid` one from an earlier release), a STEP file (`.step`/`.stp`) as a new design holding its bodies (an Import base feature), a 3MF/STL file as mesh bodies, or a KiCad board (`.kicad_pcb`, or the project's `.kicad_pro`) with its copper, silkscreen and component models; the KiCad options are `doc.open`'s own, the same as `execute` with `doc.open` takes, and the reply's `warnings` name each component model that could not be read, and why. With `new_tab: true` in the desktop app the file opens in a tab of its own and the design that was open stays open. Unlike `new_design`, its reply does not name the design: `execute` `document.revision` gives the id of the design that is active, `document.list` shows which design is active (a person busy in a dialog or tool at the window gets the new tab behind the active one), and `execute` `document.activate {document_id}` shows it before you edit (and makes it this client's own tab, see [several clients](#desktop-app-management)). |
 | `save` | `path?`, `format?` (container, json), `overwrite?` (default false) | Save the design (to its current file without `path`). A save over a design file that another program or computer changed since it was opened or saved is refused; `overwrite: true` replaces it. |
 
 The `export` tool and an `export` step in `batch` take the same mesh options:
@@ -916,14 +916,14 @@ edit the design. Use `describe_command` for the input and output schemas.
 In addition to tools, the MCP server exposes read-only resources, resource templates, subscriptions, workflow prompts, and argument completions:
 
 - **Static resources** (`resources/list`):
-  - `solidcraft://design` (`application/json`) — full `document.inspect` JSON with measurements.
-  - `solidcraft://commands` (`application/json`) — the complete engine command catalog as JSON.
+  - `gensolid://design` (`application/json`) — full `document.inspect` JSON with measurements.
+  - `gensolid://commands` (`application/json`) — the complete engine command catalog as JSON.
 - **Resource templates** (`resources/templates/list`) for targeted reads without dumping the whole design:
-  - `solidcraft://body/{name}` — geometry, physical properties, and component of one body.
-  - `solidcraft://sketch/{name}` — plane, DOF, curves, points, constraints, and profiles of one sketch (by name or feature id).
-  - `solidcraft://feature/{id}` — definition, inputs, and error/warning state of one timeline feature (by numeric id or name).
-  - `solidcraft://command/{id}` — parameter docs and input/output JSON Schemas for one command.
-  - `solidcraft://skill/{skill}/{file}` — any bundled skill Markdown document (for example `solidcraft://skill/solidcraft-modeling/reference.md`).
+  - `gensolid://body/{name}` — geometry, physical properties, and component of one body.
+  - `gensolid://sketch/{name}` — plane, DOF, curves, points, constraints, and profiles of one sketch (by name or feature id).
+  - `gensolid://feature/{id}` — definition, inputs, and error/warning state of one timeline feature (by numeric id or name).
+  - `gensolid://command/{id}` — parameter docs and input/output JSON Schemas for one command.
+  - `gensolid://skill/{skill}/{file}` — any bundled skill Markdown document (for example `gensolid://skill/gensolid-modeling/reference.md`).
 - **Workflow prompts** (`prompts/list`, `prompts/get`) grounded in the bundled skills:
   - `model-part` (`part?`, `material?`) — plan, build in staged batches, and verify a new parametric part.
   - `edit-design` (`goal?`, `target?`) — map an open design and apply parametric in-place edits.
@@ -936,39 +936,39 @@ In addition to tools, the MCP server exposes read-only resources, resource templ
 
 The server advertises `"resources": {"subscribe": true, "listChanged": true}` in its `initialize` capabilities so clients can follow changes with `resources/subscribe` and `resources/unsubscribe`:
 
-- **`resources/subscribe`** (`{"uri": "solidcraft://design"}`) registers the URI for the current
+- **`resources/subscribe`** (`{"uri": "gensolid://design"}`) registers the URI for the current
   session and returns `{}`. Re-subscribing an already subscribed URI is idempotent. Missing or
   non-string/empty `uri` values fail with JSON-RPC `-32602` (`Invalid params`); unknown URIs fail
   with `-32002` (`Resource not found`). Each session allows at most 256 concurrent subscriptions
   (exceeding the limit returns `-32602`).
-- **`resources/unsubscribe`** (`{"uri": "solidcraft://design"}`) removes the URI from the session's
+- **`resources/unsubscribe`** (`{"uri": "gensolid://design"}`) removes the URI from the session's
   subscriptions and returns `{}` (idempotent for known URIs that are not currently subscribed;
   `-32602` for missing/invalid `uri`, `-32002` for unknown URIs).
 - **`notifications/resources/list_changed`** (`{"jsonrpc":"2.0","method":"notifications/resources/list_changed"}`)
   is emitted when the active design identity changes (`new_design`, `open`, or switching tabs) or
   when the set of bodies, sketches, or features changes (for example after `execute`, `batch`,
   `undo`, or `redo`).
-- **`notifications/resources/updated`** (`{"jsonrpc":"2.0","method":"notifications/resources/updated","params":{"uri":"solidcraft://design"}}`)
+- **`notifications/resources/updated`** (`{"jsonrpc":"2.0","method":"notifications/resources/updated","params":{"uri":"gensolid://design"}}`)
   is emitted for each subscribed design resource affected by a revision change (including parameter
   edits that keep the same bodies and features). Static resources unaffected by design edits, such
-  as `solidcraft://commands`, do not receive spurious `updated` notifications on design edits.
+  as `gensolid://commands`, do not receive spurious `updated` notifications on design edits.
 - **No spurious notifications:** read-only calls (`inspect_design`, `measure`, `body_topology`,
   `list_commands`, `describe_command`, `version`, `running`, `pending`, `skill_reference`,
   `crash_reports`), failed edits, rolled-back batches, and `check_parameters` leave the design
   revision unchanged and emit neither notification.
-- **Live desktop changes (`--connect`):** once initialized or subscribed, `solidcraft-cli mcp`
+- **Live desktop changes (`--connect`):** once initialized or subscribed, `gensolid-cli mcp`
   also observes `document.revision` on the connected desktop app while idle, so edits made directly
-  in the SolidCraft window or by the built-in Assistant emit `notifications/resources/list_changed`
+  in the GenSolid window or by the built-in Assistant emit `notifications/resources/list_changed`
   and `notifications/resources/updated` without waiting for the next MCP tool call.
 
 ```text
-→ {"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"solidcraft://design"}}
+→ {"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"gensolid://design"}}
 ← {"jsonrpc":"2.0","id":1,"result":{}}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"execute","arguments":{"command":"solid.box","params":{"length":10,"width":10,"height":10}}}}
 ← {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"..."}]}}
 ← {"jsonrpc":"2.0","method":"notifications/resources/list_changed"}
-← {"jsonrpc":"2.0","method":"notifications/resources/updated","params":{"uri":"solidcraft://design"}}
-→ {"jsonrpc":"2.0","id":3,"method":"resources/unsubscribe","params":{"uri":"solidcraft://design"}}
+← {"jsonrpc":"2.0","method":"notifications/resources/updated","params":{"uri":"gensolid://design"}}
+→ {"jsonrpc":"2.0","id":3,"method":"resources/unsubscribe","params":{"uri":"gensolid://design"}}
 ← {"jsonrpc":"2.0","id":3,"result":{}}
 ```
 
@@ -1025,7 +1025,7 @@ A checkpoint restores the design data across `file.new` in the same tab or a hea
 
 A long batch, such as a polyline of hundreds of points, can be written to a JSON file and run with
 `path` instead of `commands`, so the steps don't have to go through the chat. The file holds an array
-of steps or `{"commands": [...]}`, the format `solidcraft-cli run` takes and `solidcraft-cli script`
+of steps or `{"commands": [...]}`, the format `gensolid-cli run` takes and `gensolid-cli script`
 writes. The server reads it (at most 32 MB), within the folders the agent may use, and runs the steps
 as if they had been sent inline: the same tool steps, rollback and reply. `path` and `commands` can't
 both be given, and a file that can't be read, isn't JSON or has no steps fails before anything is sent.
@@ -1062,7 +1062,7 @@ whose `requestId` does not match an active or queued request are ignored.
 Before committing a multi-step edit—such as fillets, shelling, or boolean cuts—test it in a single
 `batch` call with `dry_run: true`, `verbose: false`, and an `expect` check. Every step runs
 normally so `measure`, `inspect.clearance`, `inspect.interference`, and `expect` evaluate the
-simulated model, and SolidCraft then unconditionally restores its checkpoint, leaving the design
+simulated model, and GenSolid then unconditionally restores its checkpoint, leaving the design
 and undo history untouched:
 
 ```json
@@ -1120,7 +1120,7 @@ still succeeds. Combine numeric and visual checks after each stage:
 
 ### Reusing a persistent headless session
 
-For automated pipelines that generate or inspect many parts, start one `solidcraft-cli mcp --headless`
+For automated pipelines that generate or inspect many parts, start one `gensolid-cli mcp --headless`
 process and reuse its stdio connection across jobs with `new_design` or `open` between parts—see
 [Reuse a headless session from another program](#reuse-a-headless-session-from-another-program).
 Add `--structured` when your host program prefers parsed `structuredContent`, and
@@ -1128,11 +1128,11 @@ Add `--structured` when your host program prefers parsed `structuredContent`, an
 
 ## Camera and close-up recipe
 
-The `camera` of `screenshot` (the object `view.apply`, `view.save` and `solidcraft-cli snapshot --camera` take too) is an orbit camera, `{target, yaw, pitch, distance, fov?}`, in millimetres and **radians**. Unlike the `angle` of `solid.move`, a bare number is not degrees here. The eye is at `target + distance * (-sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch))`, looking at `target` with Z up on the screen. So `yaw: 0, pitch: 0` is the front view: the eye at -Y, looking along +Y, with +X to the right. A yaw of π/2 looks from -X, π from +Y and -π/2 from +X. The pitch is the elevation angle up from the XY plane, and π/2 looks straight down with +X to the right and +Y up; `view.apply` refuses a pitch past ±π/2. A positive `roll` turns the picture clockwise. The app's View angles readout (`view.angle_readout`) shows the same yaw, pitch and roll in degrees. `fov` is the vertical field of view in radians. `0`, or no `fov`, is an orthographic view whose visible half-height is 0.4 × `distance`; with a perspective `fov` the half-height at the target is `distance * tan(fov / 2)`. `inspect.section` removes what lies on the side its normal points to: it keeps the points `p` with `n · p < d`, where `d = n · origin` (`flip: true` keeps the other side, the plane staying put). `offset` moves the cut against the normal you give, so a positive offset cuts more away: from a face's outward normal it goes into the part. To look into the cut, put the eye on the removed side. With `add: true` the plane joins the section's others (up to six): each plane removes what lies beyond it, so the section keeps only what every plane keeps (a quarter for two planes square to each other), and a plane added on a face at offset 0 changes nothing; `replace: <id>` moves that plane to the new `plane` and keeps the others, `remove: <id>` takes one plane out, `hide` and `show` (an id or a list) keep a plane in the section without cutting, `folder: false` hides the browser's Analysis folder (the planes on show stop cutting until `folder: true`; meanwhile `hide` and `show` change only which come back), and the reply's `planes` lists every plane with its id and `hidden`, and `folder` the ids that come back with the hidden folder (null while it is shown). Each change is an undo step (`edit.undo` brings the section back), and none is saved with the design.
+The `camera` of `screenshot` (the object `view.apply`, `view.save` and `gensolid-cli snapshot --camera` take too) is an orbit camera, `{target, yaw, pitch, distance, fov?}`, in millimetres and **radians**. Unlike the `angle` of `solid.move`, a bare number is not degrees here. The eye is at `target + distance * (-sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch))`, looking at `target` with Z up on the screen. So `yaw: 0, pitch: 0` is the front view: the eye at -Y, looking along +Y, with +X to the right. A yaw of π/2 looks from -X, π from +Y and -π/2 from +X. The pitch is the elevation angle up from the XY plane, and π/2 looks straight down with +X to the right and +Y up; `view.apply` refuses a pitch past ±π/2. A positive `roll` turns the picture clockwise. The app's View angles readout (`view.angle_readout`) shows the same yaw, pitch and roll in degrees. `fov` is the vertical field of view in radians. `0`, or no `fov`, is an orthographic view whose visible half-height is 0.4 × `distance`; with a perspective `fov` the half-height at the target is `distance * tan(fov / 2)`. `inspect.section` removes what lies on the side its normal points to: it keeps the points `p` with `n · p < d`, where `d = n · origin` (`flip: true` keeps the other side, the plane staying put). `offset` moves the cut against the normal you give, so a positive offset cuts more away: from a face's outward normal it goes into the part. To look into the cut, put the eye on the removed side. With `add: true` the plane joins the section's others (up to six): each plane removes what lies beyond it, so the section keeps only what every plane keeps (a quarter for two planes square to each other), and a plane added on a face at offset 0 changes nothing; `replace: <id>` moves that plane to the new `plane` and keeps the others, `remove: <id>` takes one plane out, `hide` and `show` (an id or a list) keep a plane in the section without cutting, `folder: false` hides the browser's Analysis folder (the planes on show stop cutting until `folder: true`; meanwhile `hide` and `show` change only which come back), and the reply's `planes` lists every plane with its id and `hidden`, and `folder` the ids that come back with the hidden folder (null while it is shown). Each change is an undo step (`edit.undo` brings the section back), and none is saved with the design.
 
 To look closely at one part of a large model, such as a STEP assembly, work in a headless session. These steps change only the open design in memory:
 
-1. Open the model with `solidcraft-cli mcp --in assembly.step` (or the `open` tool, which also takes `up` and `names`, see step 4 and [STEP import](step-import.md)). `inspect_design` lists the bodies with their names and bounding boxes.
+1. Open the model with `gensolid-cli mcp --in assembly.step` (or the `open` tool, which also takes `up` and `names`, see step 4 and [STEP import](step-import.md)). `inspect_design` lists the bodies with their names and bounding boxes.
 2. Remove what is in the way with `solid.remove`, e.g. `{"bodies": ["Cover"]}`.
 3. Cut the region out of the rest with `solid.box`, e.g. `{"corner": [40, 0, -45], "length": 20, "width": 50, "height": 45, "operation": "intersect", "targets": ["Housing", "Plate"]}`. Each listed body is trimmed to the box, and one that lies wholly outside the box is removed. The box itself is not kept.
 4. If the model lies on its back (many STEP files have +Y up), open it with `up: "y"` (the `open` tool, `doc.open`, `file.insert_step`), which turns the file's bodies a quarter turn about X (Y becomes Z). One already open is stood Z up with `solid.move`, listing every body you keep, e.g. `{"bodies": ["Housing", "Plate"], "axis": [1, 0, 0], "angle": 90}`. It turns the bodies about the world origin, and a bare angle is in degrees. A turn of +90° about X takes +Y to +Z.
@@ -1192,23 +1192,23 @@ engine's reply directly, without an additional design-inspection request.
 
 ## Troubleshooting
 
-- **`solidcraft-cli` is running although SolidCraft is closed.** Usually an AI app started it: each one
-  with a `solidcraft` MCP server runs `solidcraft-cli mcp` itself, so the process can appear as
-  soon as that app starts, and closing SolidCraft doesn't end it. SolidCraft adds that entry to
+- **`gensolid-cli` is running although GenSolid is closed.** Usually an AI app started it: each one
+  with a `gensolid` MCP server runs `gensolid-cli mcp` itself, so the process can appear as
+  soon as that app starts, and closing GenSolid doesn't end it. GenSolid adds that entry to
   the AI apps it finds ([client configuration](#client-configuration)). To end the process now,
   for example before an update, quit those AI apps completely. To stop it coming back, untick
-  **Preferences > Assistant > Add SolidCraft to AI apps**, then restart the AI apps. This removes
-  each `solidcraft` entry that runs `solidcraft-cli mcp`, including any other settings in it, such as
+  **Preferences > Assistant > Add GenSolid to AI apps**, then restart the AI apps. This removes
+  each `gensolid` entry that runs `gensolid-cli mcp`, including any other settings in it, such as
   `env`. An entry with another program or other arguments stays. If the process still starts (the
   configuration file could not be written, for instance), delete the entry in that app's
   configuration. A server you started yourself with [`mcp --http`](#streamable-http---http) doesn't
   depend on an AI app: stop it where you started it.
 - **Check whether you are connected to the live app or headless (`version`).** Call `version {}`:
   it returns `{version, commit, mode}` where `mode` is `"app"` when bridged to the desktop window
-  and `"headless"` when running in-process. Remember that `solidcraft-cli mcp` without `--connect`
+  and `"headless"` when running in-process. Remember that `gensolid-cli mcp` without `--connect`
   or `--headless` automatically bridges only while the headless session has no design work yet—if
-  you started creating features before opening SolidCraft (or before turning on **Preferences →
-  Assistant → Agents through MCP → Let AI agents connect**), it stays headless. Start SolidCraft
+  you started creating features before opening GenSolid (or before turning on **Preferences →
+  Assistant → Agents through MCP → Let AI agents connect**), it stays headless. Start GenSolid
   first with the setting enabled, or configure explicit `--connect 127.0.0.1:PORT`.
 - **Stale, busy, or timed-out sessions (`running`, `pending`, `cancel`).** Never blindly resend a
   mutating tool call after a client timeout or a `still running:` error:
@@ -1230,7 +1230,7 @@ engine's reply directly, without an additional design-inspection request.
     return an error in headless mode.
   - `screenshot` with `source: "window"` and `execute` `view.pick` with `pixels` require a
     connected desktop app (`view.pick` with world `rays` works headless too; headless screenshots
-    render offscreen on the GPU or fall back to CPU with `renderer: "cpu"`—run `solidcraft-cli gpu`
+    render offscreen on the GPU or fall back to CPU with `renderer: "cpu"`—run `gensolid-cli gpu`
     to check available adapters).
   - In bridged desktop mode, a rollback `batch` is confined to one design tab (tab switches,
     `open`, `file.import`, and `new_tab: true` are refused unless `rollback: false`), and relative
@@ -1245,8 +1245,8 @@ engine's reply directly, without an additional design-inspection request.
 
 ## Demo: an enclosure built over MCP
 
-`examples/demo/enclosure_mcp.py` is a small MCP client. It drives a running app (`solidcraft
---control PORT`) through `solidcraft-cli mcp --connect` and builds an electronics enclosure one
+`examples/demo/enclosure_mcp.py` is a small MCP client. It drives a running app (`gensolid
+--control PORT`) through `gensolid-cli mcp --connect` and builds an electronics enclosure one
 `execute` call at a time (`enclosure_steps.json`): a rounded box, shelled open at the top, a
 USB port cut through a side wall, four screw bosses, and then a change of the `width`
 parameter that the timeline rebuilds. `examples/demo/record.sh` records the run with ffmpeg,

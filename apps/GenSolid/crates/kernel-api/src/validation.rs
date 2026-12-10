@@ -1,6 +1,6 @@
 //! How often a kernel's full check of a result runs while a model is evaluated: the mode's value
 //! and its words, moved verbatim from solidcore's adapter, which runs the checks
-//! (`solidcraft_kernel_solidcore::validation`). A value only: it checks nothing. And what one
+//! (`gensolid_kernel_solidcore::validation`). A value only: it checks nothing. And what one
 //! body's validity checks found ([`Validity`]), which a kernel's [`BodyChecks`] answer with.
 
 use serde::{Deserialize, Serialize};

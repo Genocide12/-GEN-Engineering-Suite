@@ -26,7 +26,7 @@ use craft_geom::{Anchor, BezPath, Point, Rect, SubPath, Vec2, constrain_angle_fr
 use craft_pathops::addons::pathtools::SMOOTH_RATIO;
 use craft_pathops::addons::pen::{leave_handle, straighten_segment};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_doc::{NodeId, NodeKind};
 
 use crate::direct::hit_handle_over;
 use crate::draw2::{anchor_in, hit_segment, segment_in, shown_paths};

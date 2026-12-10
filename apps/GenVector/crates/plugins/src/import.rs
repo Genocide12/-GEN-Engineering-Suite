@@ -24,7 +24,7 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Rect};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
+use genvector_color::Paint;
 
 use crate::objects::{MAX_COORD, MAX_OBJECTS, OutObject, declined, out_err, printable};
 use crate::{Error, Kind, Limits, OutputKind, Plugin, Result, registry};

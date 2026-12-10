@@ -4,13 +4,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
-use texturecraft_compose::FlattenFolderError;
-use texturecraft_compose::eval::FlatTile;
-use texturecraft_core::{
+use gentexture_compose::FlattenFolderError;
+use gentexture_compose::eval::FlatTile;
+use gentexture_core::{
     Channel, ChannelKind, ContentsOffset, Effect, EffectKind, Fill, Filtering, Layer, LayerId, LayerKind, Mask, MaskBackground, Project, Sampling, Source,
 };
-use texturecraft_formats::DecodedImage;
-use texturecraft_texel::{TILE, TileImage, from_u16, from_u16_signed, linear_to_srgb, to_u16};
+use gentexture_formats::DecodedImage;
+use gentexture_texel::{TILE, TileImage, from_u16, from_u16_signed, linear_to_srgb, to_u16};
 
 use crate::commands::{CommandSpec, boolp, has_layer, layer_param};
 use crate::flatten_device::DeviceError;
@@ -69,7 +69,7 @@ fn has_instances(s: &Session) -> std::result::Result<(), String> {
 
 /// Encoded "nothing painted" texel for a channel image (value 0, coverage 0).
 pub(crate) fn empty_texel(c: Channel) -> Vec<u16> {
-    let zero = if c.kind() == ChannelKind::Signed { texturecraft_texel::to_u16_signed(0.0) } else { 0 };
+    let zero = if c.kind() == ChannelKind::Signed { gentexture_texel::to_u16_signed(0.0) } else { 0 };
     let mut v = vec![zero; c.components()];
     v.push(0);
     v
@@ -83,7 +83,7 @@ pub(crate) fn fit(img: &TileImage, (w, h): (u32, u32), empty: &[u16]) -> TileIma
 /// `ts`, above `above` (or inside it when `inside`). Pixels are resampled to the target set's
 /// resolution. Returns the new id.
 pub(crate) fn copy_tree(src: &Document, id: LayerId, s: &mut Document, ts: usize, above: Option<LayerId>, inside: bool, depth: usize) -> Result<LayerId> {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return Err(EngineError::Other("layer groups nested too deeply".into()));
     }
 
@@ -138,7 +138,7 @@ pub(crate) fn copy_tree(src: &Document, id: LayerId, s: &mut Document, ts: usize
 }
 
 /// Retarget saved seed resets to the layers and effects of the new folder.
-fn remap_seed_records(source: &texturecraft_core::Project, destination: &mut texturecraft_core::Project, original: LayerId, copy: LayerId) -> Result<()> {
+fn remap_seed_records(source: &gentexture_core::Project, destination: &mut gentexture_core::Project, original: LayerId, copy: LayerId) -> Result<()> {
     let mut pairs = vec![(original, copy)];
     let mut ids = std::collections::HashMap::new();
     while let Some((original, copy)) = pairs.pop() {
@@ -147,7 +147,7 @@ fn remap_seed_records(source: &texturecraft_core::Project, destination: &mut tex
         ids.insert(original, copy);
         pairs.extend(old.children().iter().copied().zip(new.children().iter().copied()));
 
-        fn effect_ids(layer: &texturecraft_core::Layer) -> impl Iterator<Item = LayerId> {
+        fn effect_ids(layer: &gentexture_core::Layer) -> impl Iterator<Item = LayerId> {
             layer.content_effects.iter().chain(layer.mask.iter().flat_map(|mask| &mask.effects)).map(|effect| effect.id)
         }
 
@@ -312,7 +312,7 @@ fn flattened_name(folder: &str) -> String {
 }
 
 /// Image resources a flatten added, decoded, by resource name
-type DecodedImages = Vec<(String, std::sync::Arc<texturecraft_compose::ImageRes>)>;
+type DecodedImages = Vec<(String, std::sync::Arc<gentexture_compose::ImageRes>)>;
 
 /// What flattening layer `id` makes, worked out without changing the document, from caches [`Session::update`] made ready
 fn plan_flatten(s: &Session, id: LayerId) -> Result<FlattenPlan> {
@@ -409,7 +409,7 @@ fn apply_folder(
     drawn: &Layer,
     size: (u32, u32),
     images: Vec<(Channel, Vec<u8>, DecodedImage)>,
-    mask: Vec<texturecraft_compose::eval::FlatMaskTile>,
+    mask: Vec<gentexture_compose::eval::FlatMaskTile>,
 ) -> Result<(LayerId, DecodedImages)> {
     let mut decoded_images = Vec::with_capacity(images.len());
     let mut fill = Fill { sampling: Sampling { filtering: Filtering::Nearest, alpha_coverage: true, ..Sampling::default() }, ..Fill::default() };
@@ -454,8 +454,8 @@ fn cpu_folder(
     ts: usize,
     folder: LayerId,
     tiles: &[(u32, u32)],
-) -> Result<std::result::Result<texturecraft_compose::eval::FlattenedFolder, FlattenFolderError>> {
-    s.with_inputs(ts, |inputs| Some(texturecraft_compose::flatten_folder(inputs, folder, tiles)))
+) -> Result<std::result::Result<gentexture_compose::eval::FlattenedFolder, FlattenFolderError>> {
+    s.with_inputs(ts, |inputs| Some(gentexture_compose::flatten_folder(inputs, folder, tiles)))
         .ok_or_else(|| EngineError::Other("texture set not ready".into()))
 }
 
@@ -564,7 +564,7 @@ fn channel_images(tiles: Vec<FlatTile>, size: (u32, u32)) -> Result<Vec<(Channel
                     }
                 }
             }
-            let (png, image) = texturecraft_formats::rgba16_resource(width, height, &rgba)
+            let (png, image) = gentexture_formats::rgba16_resource(width, height, &rgba)
                 .map_err(|error| EngineError::Other(format!("flattened {}: {error}", channel.id())))?;
             Ok((channel, png, image))
         })
@@ -575,7 +575,7 @@ impl Session {
     /// Layer `id` of texture set `ts` alone (content times mask) as premultiplied tiles per
     /// channel over the set's covered tiles. None for folders or a set not ready.
     /// The GPU flattens when a flatten device is set, and its failure is an error; the CPU flattens without a usable GPU.
-    pub(crate) fn flatten(&self, ts: usize, id: LayerId) -> Result<Option<Vec<texturecraft_compose::eval::FlatTile>>> {
+    pub(crate) fn flatten(&self, ts: usize, id: LayerId) -> Result<Option<Vec<gentexture_compose::eval::FlatTile>>> {
         let Some(cache) = self.caches.get(ts) else { return Ok(None) };
         if self.doc.project.content_layer(id).is_none_or(Layer::is_group) {
             return Ok(None);
@@ -589,7 +589,7 @@ impl Session {
             None => {}
         }
 
-        Ok(self.with_inputs(ts, |inp| texturecraft_compose::flatten_layer(inp, id, tiles)))
+        Ok(self.with_inputs(ts, |inp| gentexture_compose::flatten_layer(inp, id, tiles)))
     }
 
     /// `run` on the flatten device with texture set `ts`'s inputs over `tiles`; None without a device or a ready set
@@ -601,7 +601,7 @@ impl Session {
     ) -> Option<R> {
         let device = self.flatten_device.as_deref()?;
         let cache = self.caches.get(ts)?;
-        let empty = texturecraft_compose::BakedMaps::default();
+        let empty = gentexture_compose::BakedMaps::default();
         let request = crate::flatten_device::FlattenRequest {
             project: &self.doc.project,
             pixels: &self.doc.pixels,

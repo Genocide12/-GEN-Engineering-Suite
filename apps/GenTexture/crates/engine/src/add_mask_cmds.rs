@@ -1,8 +1,8 @@
 //! The layer toolbar's Add mask items that add a mask with an effect in it (a bitmap, a height combination) and Add effect's colour selection
 
 use serde_json::Value;
-use texturecraft_core::{BlendMode, Channel, EffectKind, Sampling, Source};
-use texturecraft_paint::alphas;
+use gentexture_core::{BlendMode, Channel, EffectKind, Sampling, Source};
+use gentexture_paint::alphas;
 
 use crate::commands::{CommandSpec, bad, content_param, has_layer, strp};
 use crate::mask_cmds::{color_selection, mask_target, new_compare, push_effect_as, push_own_mask_effect};

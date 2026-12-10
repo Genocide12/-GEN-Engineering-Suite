@@ -4,7 +4,7 @@
 //! Wipe's polygon are computed on the CPU in f64 as the CPU effect does; the kernels work
 //! relative to the shape's centre.
 
-use effectcraft_effects::EffectCtx;
+use geneffect_effects::EffectCtx;
 
 use crate::context::{Enc, Params};
 use crate::effects::{GBuf, f4, gaussian_blur, run};
@@ -13,7 +13,7 @@ use crate::effects::{GBuf, f4, gaussian_blur, run};
 pub(crate) const KERNELS: &[&str] = &["fxe_circle", "fxe_ellipse", "fxe_iris", "fxe_alpha", "fxe_bevel_alpha", "fxe_bevel_edges"];
 
 /// Effect ids implemented here.
-pub(crate) const IDS: &[&str] = effectcraft_effects::gpu_ids::EXTRA;
+pub(crate) const IDS: &[&str] = geneffect_effects::gpu_ids::EXTRA;
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
@@ -170,7 +170,7 @@ fn gaussian_legacy(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
         _ => (1.0, 1.0),
     };
     // Small sigmas use the CPU's sampled kernel (#1939).
-    if effectcraft_raster::gaussian_is_exact(s * kx, s * ky) {
+    if geneffect_raster::gaussian_is_exact(s * kx, s * ky) {
         return None;
     }
     if !ctx.adjustment {

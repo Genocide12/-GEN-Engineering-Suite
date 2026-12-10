@@ -1,16 +1,16 @@
-//! The router's control nets ([`solidcraft_kernel_api::ControlNets`]), as
-//! `solidcraft_kernel::nets`: the control net of the B-spline surface a face lies on, for a client
+//! The router's control nets ([`gensolid_kernel_api::ControlNets`]), as
+//! `gensolid_kernel::nets`: the control net of the B-spline surface a face lies on, for a client
 //! to show, and the findings on it for a client's hints.
 
-use solidcraft_kernel_api::{ControlNets, OpKind};
+use gensolid_kernel_api::{ControlNets, OpKind};
 
-pub use solidcraft_kernel_api::nets::{
+pub use gensolid_kernel_api::nets::{
     CreaseRun, FaceNet, GapLaw, GapOutlier, GapTrend, KnotCheck, KnotSkip, MAX_NET_POINTS, NearPair, NetCheck, NetDirection, NetRefused, RemovedKnot,
     RunGap,
 };
 
 use crate::{Which, which};
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The control net of the B-spline surface face `face` of `body` lies on (its index in the body's
 /// record), at most `max_points` points ([`MAX_NET_POINTS`] for a client to draw).

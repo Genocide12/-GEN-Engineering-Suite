@@ -1,4 +1,4 @@
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::keymap::Keymap;
 use crate::state::Prefs;
 
@@ -29,7 +29,7 @@ pub struct SettingsDraft {
 pub const AGENTS: &str = "agents";
 
 impl SettingsDraft {
-    pub(super) fn of(app: &TextureCraftApp) -> SettingsDraft {
+    pub(super) fn of(app: &GenTextureApp) -> SettingsDraft {
         #[cfg(not(target_arch = "wasm32"))]
         static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
@@ -61,10 +61,10 @@ impl SettingsDraft {
         self.agents.get(AGENTS)
     }
 
-    /// TextureCraft's own agents consent the AI Agents page shows now (`connectAgents`).
+    /// GenTexture's own agents consent the AI Agents page shows now (`connectAgents`).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn connect_agents(&self) -> Option<bool> {
-        self.agents.get(&format!("{AGENTS}.{}", texturecraft_automation::agents::CONNECT_AGENTS))
+        self.agents.get(&format!("{AGENTS}.{}", gentexture_automation::agents::CONNECT_AGENTS))
     }
 
     /// Whether the Name and Path fields make a new location: both filled, a name not taken yet.
@@ -77,12 +77,12 @@ impl SettingsDraft {
     }
 }
 
-/// The agent settings as the AI Agents page edits them: the framework's, and TextureCraft's own consent.
+/// The agent settings as the AI Agents page edits them: the framework's, and GenTexture's own consent.
 #[cfg(not(target_arch = "wasm32"))]
 fn shown_agent_settings(agents: &crate::agents::Agents) -> serde_json::Value {
     let mut shown = serde_json::to_value(agents.settings()).unwrap_or_default();
     if let Some(fields) = shown.as_object_mut() {
-        fields.insert(texturecraft_automation::agents::CONNECT_AGENTS.into(), serde_json::Value::Bool(agents.connect_agents()));
+        fields.insert(gentexture_automation::agents::CONNECT_AGENTS.into(), serde_json::Value::Bool(agents.connect_agents()));
     }
     shown
 }

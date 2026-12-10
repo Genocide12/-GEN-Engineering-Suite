@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use texturecraft_compose::ImageRes;
-use texturecraft_core::{BakedMap, NormalFormat, TileGrid, udim_at};
+use gentexture_compose::ImageRes;
+use gentexture_core::{BakedMap, NormalFormat, TileGrid, udim_at};
 
 use crate::commands::bad;
 use crate::{Result, Session};
@@ -67,7 +67,7 @@ impl<'a> MeshMapSampler<'a> {
 
     pub(crate) fn render(&self, cmd: &str) -> Result<(u32, Vec<f32>)> {
         let row_len = self.width as usize * self.components;
-        let mut pixels = texturecraft_bake::texel_buffer(self.width, self.height, self.components, 0.0f32).map_err(|error| bad(cmd, error.to_string()))?;
+        let mut pixels = gentexture_bake::texel_buffer(self.width, self.height, self.components, 0.0f32).map_err(|error| bad(cmd, error.to_string()))?;
         pixels.par_chunks_exact_mut(row_len).enumerate().for_each(|(y, row)| {
             for (output, sampled) in row.chunks_exact_mut(self.components).zip(self.row(y)) {
                 output.copy_from_slice(&sampled[..self.components]);

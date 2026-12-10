@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use craft_geom::Affine;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::cmyk::{Inks, jpeg_components};
-use vectorcraft_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
+use genvector_color::{Color, Paint};
+use genvector_doc::cmyk::{Inks, jpeg_components};
+use genvector_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
 
 use super::graphics::{Space, process};
 use super::interp::{Interp, matrix_of};

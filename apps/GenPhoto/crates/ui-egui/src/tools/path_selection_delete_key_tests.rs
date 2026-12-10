@@ -4,15 +4,15 @@
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::direct_select::PathRef;
 use crate::state::Tool;
 
 const SQUARE: [[i32; 2]; 4] = [[100, 300], [300, 300], [300, 500], [100, 500]];
 const TRIANGLE: [[i32; 2]; 3] = [[400, 300], [600, 300], [500, 500]];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app
 }
@@ -21,20 +21,20 @@ fn two_components() -> serde_json::Value {
     json!({"subpaths": [{"closed": true, "knots": SQUARE}, {"closed": true, "knots": TRIANGLE}]})
 }
 
-fn path_selection(app: &mut PhotocraftApp) {
+fn path_selection(app: &mut GenPhotoApp) {
     app.sync_views();
     app.ui.tool = Tool::PathSelection;
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
-fn subpaths(path: &photocraft_doc::Path) -> usize {
+fn subpaths(path: &genphoto_doc::Path) -> usize {
     path.subpaths.len()
 }
 
-fn press_delete(app: &mut PhotocraftApp) {
+fn press_delete(app: &mut GenPhotoApp) {
     crate::canvas::testing::key(app, Key::Delete, Modifiers::NONE);
 }
 
@@ -70,7 +70,7 @@ fn delete_removes_the_selected_component_of_a_shape_layer() {
     press_delete(&mut app);
     assert_eq!(layers(&app), n, "the layer stays");
     let st = app.session.active().unwrap();
-    let photocraft_doc::LayerContent::Shape(sh) = &st.doc.layer(photocraft_doc::LayerId(id)).unwrap().content else { panic!("shape") };
+    let genphoto_doc::LayerContent::Shape(sh) = &st.doc.layer(genphoto_doc::LayerId(id)).unwrap().content else { panic!("shape") };
     assert_eq!(subpaths(&sh.path), 1, "only the ellipse went");
 }
 
@@ -87,6 +87,6 @@ fn delete_removes_the_selected_component_of_a_vector_mask() {
     press_delete(&mut app);
     assert_eq!(layers(&app), n, "the layer stays");
     let st = app.session.active().unwrap();
-    let mask = st.doc.layer(photocraft_doc::LayerId(id)).unwrap().vector_mask.as_ref().expect("the mask stays");
+    let mask = st.doc.layer(genphoto_doc::LayerId(id)).unwrap().vector_mask.as_ref().expect("the mask stays");
     assert_eq!(subpaths(&mask.path), 1, "the triangle stays");
 }

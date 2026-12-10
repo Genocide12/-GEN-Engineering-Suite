@@ -96,7 +96,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2896"
+      "tangency-labs/gensolid#2896"
     ],
     "volume_mm3": 8442.875567597792,
     "what": "a join of a ring and an arm whose R5 convex tip stops 0.01 mm short of the ring's outer wall: nothing overlaps, so nothing fuses"
@@ -133,7 +133,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2896"
+    "tangency-labs/gensolid#2896"
   ],
   "traced_ops": [
     "extrude",

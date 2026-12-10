@@ -3,11 +3,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::json;
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::core::{BakeChange, BakedMap, CageType, IdColorSource, MeshMatchMode};
-use texturecraft_engine::formats::MeshFile;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::bake::Progress;
+use gentexture_engine::core::{BakeChange, BakedMap, CageType, IdColorSource, MeshMatchMode};
+use gentexture_engine::formats::MeshFile;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 /// A plane with its position map baked by `bake.run`
 fn baked_plane() -> Session {
@@ -78,8 +78,8 @@ fn a_background_high_poly_load_belongs_to_the_project_that_requested_it() {
     let mut session = baked_plane();
     let file = || MeshFile { name: "detail.obj".into(), bytes: b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".to_vec(), warnings: Vec::new() };
     let inputs = session.doc.bake_meshes.high_poly_inputs();
-    let local = texturecraft_engine::HighPolyLoad::prepare(&inputs, file()).unwrap();
-    let late = texturecraft_engine::HighPolyLoad::prepare(&inputs, file()).unwrap();
+    let local = gentexture_engine::HighPolyLoad::prepare(&inputs, file()).unwrap();
+    let late = gentexture_engine::HighPolyLoad::prepare(&inputs, file()).unwrap();
 
     execute(&mut session, "project.rename", &json!({ "name": "Edited during the import" })).unwrap();
     session.apply_high_poly_load(local).unwrap();

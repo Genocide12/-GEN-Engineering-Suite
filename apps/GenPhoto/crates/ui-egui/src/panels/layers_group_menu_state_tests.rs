@@ -5,11 +5,11 @@
 use craft::layers::ui::panel::MenuTarget;
 use craft::layers::ui::tree::LayerRowKey;
 use craft::ui::contract::Entry;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use genphoto_doc::LayerId;
+use genphoto_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const SEP: &str = "―";
@@ -50,17 +50,17 @@ const PLAIN: &[&str] = &[
     "layer.copyCSS",
 ];
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &GenPhotoApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
-fn select(app: &mut PhotocraftApp, id: LayerId) {
+fn select(app: &mut GenPhotoApp, id: LayerId) {
     app.run("layer.select", json!({"layer": id.0, "mode": "replace"})).unwrap();
 }
 
 /// A document with a pixel layer below, and a group "G" holding a painted pixel layer, the group active.
-fn with_group() -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn with_group() -> (Box<GenPhotoApp>, LayerId) {
+    let mut app = GenPhotoApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 120, "height": 80, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Below"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Inner"})).unwrap();
@@ -74,7 +74,7 @@ fn with_group() -> (Box<PhotocraftApp>, LayerId) {
     (app, group)
 }
 
-fn menu_of(app: &mut PhotocraftApp, id: LayerId) -> Vec<Entry<String>> {
+fn menu_of(app: &mut GenPhotoApp, id: LayerId) -> Vec<Entry<String>> {
     select(app, id);
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);

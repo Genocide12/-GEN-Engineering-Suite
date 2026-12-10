@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError, Weak};
 
 use rayon::prelude::*;
-use texturecraft_core::{BakedMap, BlockScales};
-use texturecraft_texel::dilate::{DilationMap, NONE};
+use gentexture_core::{BakedMap, BlockScales};
+use gentexture_texel::dilate::{DilationMap, NONE};
 
 use crate::cache_budget::{CacheLedger, Evict};
 use crate::curvature_size_level::{CurvatureSizeLevel, DEVIATION_SCALE};
@@ -15,7 +15,7 @@ mod curvature_cache_entry;
 
 use curvature_cache_entry::CurvatureCacheEntry;
 
-/// The blur radius of each level in texels at 2K: the detail sizes of [`texturecraft_core::CurvatureDetail::SIZES`] after the first, then wider ones the wear generators' edges smoothness reaches
+/// The blur radius of each level in texels at 2K: the detail sizes of [`gentexture_core::CurvatureDetail::SIZES`] after the first, then wider ones the wear generators' edges smoothness reaches
 pub const LEVEL_RADII: [f32; 8] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0];
 
 /// The curvature map padded past its UV islands and blurred at each radius of [`LEVEL_RADII`]
@@ -255,7 +255,7 @@ fn coarsen(data: &[f32], (width, height): (u32, u32), step: u32, block: (u32, u3
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::CurvatureDetail;
+    use gentexture_core::CurvatureDetail;
 
     use super::*;
 
@@ -277,8 +277,8 @@ mod tests {
 
     #[test]
     fn coverage_preserves_bake_texels_above_the_working_resolution() {
-        use texturecraft_core::{Project, TextureSet};
-        use texturecraft_geom::{UvGBuffer, primitives};
+        use gentexture_core::{Project, TextureSet};
+        use gentexture_geom::{UvGBuffer, primitives};
 
         let mesh = primitives::plane(2.0, 1);
         let mut project = Project::new("Coverage", "builtin:plane");
@@ -308,8 +308,8 @@ mod tests {
 
     #[test]
     fn coverage_expands_scaled_tiles_without_crossing_block_borders() {
-        use texturecraft_core::{Project, TextureSet};
-        use texturecraft_geom::{NO_TRI, UvGBuffer, primitives};
+        use gentexture_core::{Project, TextureSet};
+        use gentexture_geom::{NO_TRI, UvGBuffer, primitives};
 
         let mesh = primitives::plane(2.0, 1);
         let mut project = Project::new("Tile coverage", "builtin:plane");
@@ -444,7 +444,7 @@ mod tests {
 
         assert!(Arc::ptr_eq(&cached(&curvature, viewport_key, &scales).unwrap(), &viewport), "a thumbnail must not evict the viewport layout");
         assert!(Arc::ptr_eq(&cached(&curvature, thumbnail_key, &scales).unwrap(), &thumbnail), "both layouts stay reusable");
-        let mut set = texturecraft_core::TextureSet::new("Tiles", 0, 4);
+        let mut set = gentexture_core::TextureSet::new("Tiles", 0, 4);
         set.uv_tiles = vec![1001, 1002];
         set.tile_resolutions.insert(1002, 2);
         let scaled = set.block_scales();

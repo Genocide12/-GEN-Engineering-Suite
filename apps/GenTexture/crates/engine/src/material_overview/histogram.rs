@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use texturecraft_compose::{EffectHistogram, StackKey, ThumbOutput, ThumbPlan, ThumbTarget};
-use texturecraft_core::{Channel, ChannelKind, CompareSource, ContentsOffset, EffectKind, LayerId, LayerKind, Project};
+use gentexture_compose::{EffectHistogram, StackKey, ThumbOutput, ThumbPlan, ThumbTarget};
+use gentexture_core::{Channel, ChannelKind, CompareSource, ContentsOffset, EffectKind, LayerId, LayerKind, Project};
 
 use super::{CompositeDevice, CompositeJob, GpuFailure, OverviewSnapshot, Session};
 
@@ -17,7 +17,7 @@ pub use panel_histogram::PanelHistogram;
 mod tests {
     use super::*;
     use serde_json::json;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     #[test]
     fn only_a_visible_levels_input_changes_the_panel_histogram() {

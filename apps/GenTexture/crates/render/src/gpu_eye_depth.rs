@@ -4,10 +4,10 @@
 
 use crate::buffer_init::BufferInit as _;
 use crate::cached_pipelines::CachedPipelines as _;
-use texturecraft_geom::glam::Vec2;
-use texturecraft_geom::{Mesh, OrbitCamera};
-use texturecraft_paint::visibility::MIN_SCREEN_AREA;
-use texturecraft_paint::{DepthRaster, EyeDepth};
+use gentexture_geom::glam::Vec2;
+use gentexture_geom::{Mesh, OrbitCamera};
+use gentexture_paint::visibility::MIN_SCREEN_AREA;
+use gentexture_paint::{DepthRaster, EyeDepth};
 
 /// Invocations per workgroup (`@workgroup_size` in eye_depth.wgsl)
 const WORKGROUP: u32 = 64;
@@ -245,8 +245,8 @@ fn raster_jobs(mesh: &Mesh, raster: &DepthRaster, include: impl Fn(usize) -> boo
 mod tests {
     use super::*;
     use crate::headless::Headless;
-    use texturecraft_geom::glam::Vec3;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::glam::Vec3;
+    use gentexture_geom::primitives;
 
     #[test]
     fn broad_coplanar_faces_keep_their_visible_pixels_and_first_triangle() {

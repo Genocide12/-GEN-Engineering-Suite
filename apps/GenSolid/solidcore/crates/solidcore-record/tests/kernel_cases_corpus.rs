@@ -1,4 +1,4 @@
-//! The kernel rig's corpus (`crates/solidcore/tests/kernel_cases/`, exported from SolidCraft's
+//! The kernel rig's corpus (`crates/solidcore/tests/kernel_cases/`, exported from GenSolid's
 //! rig): every operand record an entry carries (in its `<case>.bodies.json.gz`) is this crate's
 //! B-rep record, reads with its serde form (unknown fields refused) and passes its structural
 //! validation, and every operation an entry lists takes records it gives or bodies an earlier
@@ -137,8 +137,8 @@ fn replay_identity_uses_arguments_and_records_not_case_metadata() {
     );
 }
 
-/// The manifest is the export's record: the SolidCraft and solidcore commits it was made at
-/// (`solidcraft`, `solidcore`) and every case that isn't expressible with its reasons
+/// The manifest is the export's record: the GenSolid and solidcore commits it was made at
+/// (`gensolid`, `solidcore`) and every case that isn't expressible with its reasons
 /// (`not_expressible`). It stores no per-area totals: those are counts of the case files, and a
 /// stored copy only made every pull request that adds a case edit the same lines. Every case it
 /// names must be a case file of the corpus, and one the kernel alone does not account for.
@@ -146,12 +146,12 @@ fn validate_manifest(root: &Path, files: &[PathBuf], manifest: &Value) {
     let m = manifest.as_object().expect("manifest.json: an object");
     for k in m.keys() {
         assert!(
-            ["solidcraft", "solidcore", "not_expressible"].contains(&k.as_str()),
+            ["gensolid", "solidcore", "not_expressible"].contains(&k.as_str()),
             "manifest.json: `{k}` is not a manifest field (per-area totals are counted from the \
              case files, never stored)"
         );
     }
-    for k in ["solidcraft", "solidcore"] {
+    for k in ["gensolid", "solidcore"] {
         assert!(
             m.get(k).is_some_and(|v| v.is_string() || v.is_null()),
             "manifest.json: `{k}` must be the commit the cases were exported at"
@@ -517,7 +517,7 @@ fn regression_manifest_names_only_case_files() {
         .iter()
         .map(|p| root.join(p))
         .collect();
-    let pins = |not: Value| serde_json::json!({"solidcraft": "c1", "solidcore": "c2", "not_expressible": not});
+    let pins = |not: Value| serde_json::json!({"gensolid": "c1", "solidcore": "c2", "not_expressible": not});
     let valid = pins(
         serde_json::json!([{"case": "a/two", "why": ["x"]}, {"case": "ladder/tier/one", "why": []}]),
     );

@@ -1,6 +1,6 @@
 //! How a wear generator's level and contrast turn its signal into the mask (constants fitted to the reference app's sweeps)
 
-use texturecraft_core::WearParameters;
+use gentexture_core::WearParameters;
 
 /// Where a kind's level slides its edge and how wide the edge is
 pub(crate) struct WearScan {

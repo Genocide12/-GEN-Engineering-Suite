@@ -44,7 +44,7 @@
 //! geometry by a fixed scheme (`Notify`, `Arena`): a plain entry point's kernel keys
 //! would otherwise leave the curve owned by no edge `ValidateGeometry` knows. Under a
 //! caller's naming (`Caller`, `Unknown`) the environment's key owns it, recorded on `b`.
-//! Not upstream (WR-607; SolidCraft change, tangency-labs/smlib 661f79c): [`glue_vertices`]
+//! Not upstream (WR-607; GenSolid change, tangency-labs/smlib 661f79c): [`glue_vertices`]
 //! joins the pair of shells of every
 //! region both vertices are in, not only the last pair its search finds.
 //! `SmBrep::Notify` is owned by `topology.brep_p2`, not this unit. Owning-list
@@ -1813,7 +1813,7 @@ fn glue_with_notification_identity(
     }
     let distance = b.vertex(survivor)?.point.distance(b.vertex(deleted)?.point);
     let mut pair = None;
-    // Not upstream (WR-607; SolidCraft change,
+    // Not upstream (WR-607; GenSolid change,
     // tangency-labs/smlib 661f79c): every region both vertices are in has its pair of
     // shells, all of which the glue joins (a solid's vertex is in a shell of the solid's
     // region and one of the infinite region's); one pair is kept apart below for the
@@ -2759,7 +2759,7 @@ pub fn remove_splits_of_one_sweep(
     r
 }
 
-/// Not upstream (tangency-labs/solidcraft#23831): [`remove_splits_of_one_sweep`] where also a
+/// Not upstream (tangency-labs/gensolid#23831): [`remove_splits_of_one_sweep`] where also a
 /// face whose surface is not analytic (a piece of a cove a blend refitted as a B-spline) comes
 /// out into an analytic face it lies on, the analytic surface covering it
 /// (`Caches::cover_spline_by_analytic`). For a caller that knows the edges it lets go are

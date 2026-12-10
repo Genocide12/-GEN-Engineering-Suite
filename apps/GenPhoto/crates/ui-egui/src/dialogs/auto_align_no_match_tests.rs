@@ -5,11 +5,11 @@
 use serde_json::json;
 
 use super::filter_dialog::AUTO_ALIGN_NO_MATCH;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// Two layers with nothing to match: a full red layer and a small blue rectangle, both selected.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "transparent"})).unwrap();
     app.run("edit.fill", json!({"color": "#ff0000"})).unwrap();
     let red = app.session.active().unwrap().active_layer.unwrap();
@@ -22,7 +22,7 @@ fn app() -> Box<PhotocraftApp> {
 }
 
 /// Edit › Auto-Align Layers… and OK in its dialog.
-fn auto_align_from_the_menu(app: &mut PhotocraftApp) {
+fn auto_align_from_the_menu(app: &mut GenPhotoApp) {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, "edit.autoAlignLayers", json!({})).unwrap();
     let want = reply["dialog"].as_str().unwrap().to_owned();
@@ -31,7 +31,7 @@ fn auto_align_from_the_menu(app: &mut PhotocraftApp) {
     let _ = crate::dialogs::confirm(app, &ctx, id);
 }
 
-fn history(app: &PhotocraftApp) -> usize {
+fn history(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -42,7 +42,7 @@ fn no_match_from_the_menu_opens_an_alert_and_changes_nothing() {
     auto_align_from_the_menu(&mut app);
     assert_eq!(super::alerts::alerts(&app).len(), 1, "an alert opens");
     assert_eq!(history(&app), before, "the document is unchanged");
-    assert!(!crate::notices::shown_titled(&app, photocraft_engine::photo_cmds::NO_DETAIL), "the alert replaces the notice");
+    assert!(!crate::notices::shown_titled(&app, genphoto_engine::photo_cmds::NO_DETAIL), "the alert replaces the notice");
 }
 
 #[test]
@@ -51,12 +51,12 @@ fn after_dont_show_again_the_status_bar_says_it_alone() {
     super::alerts::remember_skip(&mut app, AUTO_ALIGN_NO_MATCH);
     auto_align_from_the_menu(&mut app);
     assert!(super::alerts::alerts(&app).is_empty(), "no alert once ticked");
-    assert_eq!(app.ui.status, photocraft_engine::photo_cmds::NO_DETAIL);
-    assert!(!crate::notices::shown_titled(&app, photocraft_engine::photo_cmds::NO_DETAIL), "the status bar only, no notice");
+    assert_eq!(app.ui.status, genphoto_engine::photo_cmds::NO_DETAIL);
+    assert!(!crate::notices::shown_titled(&app, genphoto_engine::photo_cmds::NO_DETAIL), "the status bar only, no notice");
 }
 
 #[test]
 fn engine_callers_still_get_the_error() {
     let mut app = app();
-    assert_eq!(app.run("edit.autoAlignLayers", json!({})).unwrap_err(), photocraft_engine::photo_cmds::NO_DETAIL);
+    assert_eq!(app.run("edit.autoAlignLayers", json!({})).unwrap_err(), genphoto_engine::photo_cmds::NO_DETAIL);
 }

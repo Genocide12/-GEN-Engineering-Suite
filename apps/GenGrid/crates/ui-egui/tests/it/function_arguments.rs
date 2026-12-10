@@ -4,9 +4,9 @@
 use egui::os::OperatingSystem;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::kittest::Queryable as _;
-use gridcraft_engine::Session;
-use gridcraft_engine::core::CellRef;
-use gridcraft_ui_egui::{SheetApp, grid::Geo};
+use gengrid_engine::Session;
+use gengrid_engine::core::CellRef;
+use gengrid_ui_egui::{SheetApp, grid::Geo};
 use serde_json::{Value as Json, json};
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;

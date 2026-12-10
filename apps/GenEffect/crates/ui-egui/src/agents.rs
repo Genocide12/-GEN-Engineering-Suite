@@ -1,11 +1,11 @@
-//! Agents in the open window: the ArtCraft Launcher's switch lets agents into this window.
+//! Agents in the open window: the GenArt Launcher's switch lets agents into this window.
 //!
-//! The switch, the control server, its token and the connection file `effectcraft-cli mcp` finds
+//! The switch, the control server, its token and the connection file `geneffect-cli mcp` finds
 //! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
-//! EffectCraft supplies its agent settings (saved by the desktop app, `agents.settings`), runs the
+//! GenEffect supplies its agent settings (saved by the desktop app, `agents.settings`), runs the
 //! requests that arrive through its own control methods ([`crate::control::handle`]), and keeps
 //! them inside the agent folders: the folders set on the Agents page of Settings, or
-//! `Documents/ArtCraft/Agents/EffectCraft` for an empty one ([`AgentScope`], made by the desktop
+//! `Documents/GenArt/Agents/GenEffect` for an empty one ([`AgentScope`], made by the desktop
 //! app from the same folder checks a headless agent session runs under).
 
 use std::path::PathBuf;
@@ -22,7 +22,7 @@ use crate::control::{AgentScope, ControlRequest};
 /// The UI command the Agents page runs to change the agent settings.
 pub const SETTINGS_COMMAND: &str = "agents.settings";
 
-/// Saves the agent settings where `effectcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `geneffect-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings) -> Result<(), String>>;
 /// The scope agent requests run in for these folders; `Err` when they can't be used (the scope
 /// for no folder grants no file access).
@@ -59,7 +59,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("EffectCraft"),
+            default_folder: craft_control::agents::default_folder("GenEffect"),
         }
     }
 
@@ -93,9 +93,9 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether the launcher's switch lets agents use EffectCraft now.
+    /// Whether the launcher's switch lets agents use GenEffect now.
     pub fn allowed(&self) -> bool {
-        // EffectCraft had no agent consent of its own before the switch.
+        // GenEffect had no agent consent of its own before the switch.
         self.switch.allows(false)
     }
 
@@ -137,7 +137,7 @@ impl Agents {
         }
     }
 
-    /// Whether a request with `scope` may still run: agents may use EffectCraft, and the folders
+    /// Whether a request with `scope` may still run: agents may use GenEffect, and the folders
     /// it was given are still the agent folders. A request queued before the switch turned off,
     /// or before the folders changed, doesn't run.
     pub fn still_allows(&self, scope: &Arc<AgentScope>) -> bool {
@@ -181,14 +181,14 @@ mod tests {
     }
 
     fn scope(_: &AgentFolders) -> Result<AgentScope, String> {
-        let gate: effectcraft_engine::CommandGate = Arc::new(|_: &mut effectcraft_engine::Session, _: &str, _: &Value| Ok(()));
+        let gate: geneffect_engine::CommandGate = Arc::new(|_: &mut geneffect_engine::Session, _: &str, _: &Value| Ok(()));
         Ok(AgentScope { gate, check_write: Box::new(|_| Ok(())), folders: json!({}), footage: Arc::new(|f| f) })
     }
 
     fn agents(dir: &std::path::Path, switch: AgentSwitch) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "EffectCraft test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
+        Agents::new(Some(dir.to_path_buf()), "GenEffect test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
             .with_default_folder(Some(dir.join("Agents")))
     }
 

@@ -1,6 +1,6 @@
 //! What the whole-map generator fields (UV Border Distance, Dripping Rust, UV Random Color, UV Checker) are built from, for an evaluator outside this crate (the GPU compositor) to build them as these modules do
 
-use texturecraft_core::{GeneratorKind, ProceduralKind, WearParameters};
+use gentexture_core::{GeneratorKind, ProceduralKind, WearParameters};
 
 use crate::grunge_pattern::grunge_pattern;
 

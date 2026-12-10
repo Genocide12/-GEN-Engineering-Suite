@@ -4,11 +4,11 @@
 use egui::{Event, Modifiers, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::file_dialogs::Answer;
-use texturecraft_ui_egui::state::UiState;
-use texturecraft_ui_egui::unavailable::NOT_AVAILABLE;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::file_dialogs::Answer;
+use gentexture_ui_egui::state::UiState;
+use gentexture_ui_egui::unavailable::NOT_AVAILABLE;
 
 const WINDOW_SIZE: egui::Vec2 = egui::vec2(1600.0, 960.0);
 
@@ -22,44 +22,44 @@ const SETTLE_FRAMES: usize = 3;
 /// Frames for a tooltip to appear under a resting pointer
 const TOOLTIP_FRAMES: usize = 30;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     harness
 }
 
 /// The rail icon of the panel named `name`
-fn rail_icon<'h>(harness: &'h Harness<'_, TextureCraftApp>, name: &str) -> Option<egui_kittest::Node<'h>> {
+fn rail_icon<'h>(harness: &'h Harness<'_, GenTextureApp>, name: &str) -> Option<egui_kittest::Node<'h>> {
     let is_panel = |label: &str| label == name || label.starts_with(&format!("{name} ("));
     harness
         .get_all_by_role(Role::Button)
         .find(|button| button.rect().min.x >= RAIL_LEFT_EDGE && button.accesskit_node().label().is_some_and(|label| is_panel(&label)))
 }
 
-fn click_rail(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn click_rail(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     rail_icon(harness, name).expect("the panel's icon on the rail").click();
     harness.run_steps(SETTLE_FRAMES);
 }
 
 /// The button labelled `label` left of the rail (the rail has its own Export icon)
-fn button_left_of_rail<'h>(harness: &'h Harness<'_, TextureCraftApp>, label: &str) -> egui_kittest::Node<'h> {
+fn button_left_of_rail<'h>(harness: &'h Harness<'_, GenTextureApp>, label: &str) -> egui_kittest::Node<'h> {
     harness
         .get_all_by_role(Role::Button)
         .find(|button| button.rect().max.x < RAIL_LEFT_EDGE && button.accesskit_node().label().as_deref() == Some(label))
         .unwrap_or_else(|| panic!("the {label} button"))
 }
 
-fn is_floating(harness: &Harness<'_, TextureCraftApp>, panel: Panel) -> bool {
+fn is_floating(harness: &Harness<'_, GenTextureApp>, panel: Panel) -> bool {
     harness.state().ui.dock.workspace().layout().floating.iter().any(|window| window.contains(&panel))
 }
 
 /// Hover the control labelled `label` until its tooltip shows, and tell whether that says it is not available yet
-fn says_not_available(harness: &mut Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn says_not_available(harness: &mut Harness<'_, GenTextureApp>, label: &str) -> bool {
     let at = harness.get_all_by_label(label).next().unwrap_or_else(|| panic!("{label}")).rect().center();
     harness.hover_at(at);
     harness.run_steps(TOOLTIP_FRAMES);
@@ -142,7 +142,7 @@ fn the_export_panel_leads_to_export_textures_and_the_mesh_options() {
 fn mesh_export_options_close_on_project_replacement() {
     let mut harness = app();
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "file.exportMesh");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "file.exportMesh");
     harness.run_steps(SETTLE_FRAMES);
     assert!(harness.query_by_label("Mesh Export Options").is_some());
 
@@ -155,7 +155,7 @@ fn mesh_export_options_close_on_project_replacement() {
 #[test]
 fn export_mesh_asks_the_options_then_the_file() {
     let mut harness = app();
-    let dir = std::env::temp_dir().join(format!("texturecraft-side-panels-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-side-panels-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("mesh.obj");
     let _ = std::fs::remove_file(&file);
@@ -163,7 +163,7 @@ fn export_mesh_asks_the_options_then_the_file() {
     harness.state_mut().file_dialogs.set_override(Some(Box::new(move |_| Answer::Paths(vec![answer.clone()]))));
 
     let ctx = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &ctx, "file.exportMesh");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &ctx, "file.exportMesh");
     harness.run_steps(SETTLE_FRAMES);
 
     assert!(harness.query_by_label("Mesh Export Options").is_some());
@@ -185,7 +185,7 @@ fn export_mesh_asks_the_options_then_the_file() {
 fn recompute_normals_is_an_enabled_keyboard_operable_checkbox() {
     let mut harness = app();
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "file.exportMesh");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "file.exportMesh");
     harness.run_steps(SETTLE_FRAMES);
     let checkbox = harness.get_by_role_and_label(Role::CheckBox, "Recompute vertex normals");
     assert!(!checkbox.accesskit_node().is_disabled(), "the option is really available");
@@ -207,7 +207,7 @@ fn recompute_normals_is_an_enabled_keyboard_operable_checkbox() {
 }
 
 /// Whether the Log lists `line` (the status bar under it repeats the last message)
-fn log_lists(harness: &Harness<'_, TextureCraftApp>, line: &str) -> bool {
+fn log_lists(harness: &Harness<'_, GenTextureApp>, line: &str) -> bool {
     harness.query_all_by_label(line).any(|node| node.rect().bottom() < STATUS_BAR_TOP)
 }
 
@@ -260,7 +260,7 @@ fn display_settings_show_the_reference_rows() {
         assert!(harness.query_all_by_label(label).next().is_some(), "{label}");
     }
 
-    let combo_value = |harness: &Harness<'_, TextureCraftApp>, value: &str| {
+    let combo_value = |harness: &Harness<'_, GenTextureApp>, value: &str| {
         harness.get_all_by_role(Role::ComboBox).any(|combo| combo.accesskit_node().value().as_deref() == Some(value))
     };
     for value in ["Auto", "World", "Lightweight", "Default camera"] {
@@ -304,14 +304,14 @@ fn shader_settings_show_the_reference_rows_and_the_shader_choice() {
     harness.run_steps(SETTLE_FRAMES);
 
     let tiles: Vec<String> =
-        texturecraft_ui_egui::shader_settings::SHADER_TYPES.iter().map(|name| format!("{}\n{name}", egui_phosphor::regular::SPHERE)).collect();
+        gentexture_ui_egui::shader_settings::SHADER_TYPES.iter().map(|name| format!("{}\n{name}", egui_phosphor::regular::SPHERE)).collect();
     for name in &tiles {
         assert!(harness.query_all_by_label(name).next().is_some(), "{name:?} is listed");
     }
     assert_eq!(harness.query_all_by_label(&tiles[7]).count(), 6, "six entries read pbr-m...");
     let query = harness
         .get_all_by_role(Role::TextInput)
-        .any(|field| field.accesskit_node().value().as_deref() == Some(texturecraft_ui_egui::shader_settings::SHADER_QUERY));
+        .any(|field| field.accesskit_node().value().as_deref() == Some(gentexture_ui_egui::shader_settings::SHADER_QUERY));
     assert!(query, "the search starts at shaders");
     let open_pbr = harness.get_by_label(&tiles[4]);
     assert!(!open_pbr.accesskit_node().is_disabled() && is_on(&open_pbr), "open-pbr is the current shader");
@@ -321,7 +321,7 @@ fn shader_settings_show_the_reference_rows_and_the_shader_choice() {
 #[test]
 fn the_unchecked_ior_control_is_visible_at_each_brightness() {
     use craft_theme::{Contrast, Rgba, contrast_ratio, non_text_contrast_min};
-    use texturecraft_ui_egui::theme::{Brightness, Tokens};
+    use gentexture_ui_egui::theme::{Brightness, Tokens};
 
     let mut harness = app();
     click_rail(&mut harness, "Shader Settings");
@@ -402,7 +402,7 @@ fn a_shader_edit_marks_the_project_modified() {
 fn scrolling_highlights_the_section_tab_and_a_tab_jumps_to_its_section() {
     let mut harness = app();
     click_rail(&mut harness, "Display Settings");
-    let tab = |harness: &Harness<'_, TextureCraftApp>, name: &str| is_on(&harness.get_by_role_and_label(Role::Button, name));
+    let tab = |harness: &Harness<'_, GenTextureApp>, name: &str| is_on(&harness.get_by_role_and_label(Role::Button, name));
 
     assert!(tab(&harness, "Environment settings"), "the first section is highlighted at the top");
 

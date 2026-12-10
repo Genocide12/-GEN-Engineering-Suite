@@ -9,7 +9,7 @@
 use serde_json::Value;
 #[cfg(not(target_arch = "wasm32"))]
 use serde_json::json;
-use texturecraft_core::LayerId;
+use gentexture_core::LayerId;
 
 use crate::commands::{CommandSpec, bad, has_layer};
 #[cfg(not(target_arch = "wasm32"))]
@@ -37,7 +37,7 @@ impl Session {
         let (ts, _, _) = self.doc.project.locate(id).ok_or_else(|| EngineError::Other(format!("no layer {}", id.0)))?;
         self.update();
         let atlas = self
-            .with_inputs(ts, |inputs| texturecraft_compose::mask_texels(inputs, id).map(|values| (inputs.gbuf.width, inputs.gbuf.height, values)))
+            .with_inputs(ts, |inputs| gentexture_compose::mask_texels(inputs, id).map(|values| (inputs.gbuf.width, inputs.gbuf.height, values)))
             .ok_or_else(|| EngineError::Other("the layer has no enabled mask".into()))?;
         let (width, height, values) = atlas;
         let set = self.doc.project.texture_set(ts).map_err(|e| EngineError::Other(e.to_string()))?;
@@ -85,7 +85,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let mut files = Vec::new();
     for bitmap in &bitmaps {
         let file = file_path(path, bitmap.tile);
-        texturecraft_formats::write_atomic(&file, &bitmap.to_png16()?).map_err(|e| bad("mask.export", format!("cannot write {}: {e}", file.display())))?;
+        gentexture_formats::write_atomic(&file, &bitmap.to_png16()?).map_err(|e| bad("mask.export", format!("cannot write {}: {e}", file.display())))?;
         files.push(file.display().to_string());
     }
     s.log.info("MapExporter", format!("Exported the mask to {}", files.join(", ")));

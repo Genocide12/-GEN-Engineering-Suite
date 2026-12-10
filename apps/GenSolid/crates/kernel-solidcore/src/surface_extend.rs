@@ -38,14 +38,14 @@
 //! surface's bounds: a strip that leaves the surface has no point of them to stop at. See [`ExtendMode::Law`] and the
 //! notes at [`law_strip`].
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_ops::ruled_strip::{Reach, far_tolerance, ruling_angle};
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self};
-use solidcraft_smlib::trim::Continuation;
+use gensolid_smlib::trim::Continuation;
 
 use crate::body::Body;
 use crate::history::{Change, FaceOrigin};
@@ -435,13 +435,13 @@ fn one_face(body: &Body, at: &[Vec3], distance: f64, mode: ExtendMode) -> Result
     let mut sheet = sb.tagged(0).map_err(|e| failed("tag", e))?;
     for p in at {
         sheet = sheet.extend_sheet([p.x, p.y, p.z], reach, distance, how).map_err(|e| match e {
-            solidcraft_smlib::Error::Unsupported => KernelError::Invalid(
+            gensolid_smlib::Error::Unsupported => KernelError::Invalid(
                 "not supported yet: extending an edge that is not a whole side of its surface's parameter box (a trimmed edge)".into(),
             ),
-            solidcraft_smlib::Error::NotExact => KernelError::Invalid(format!(
+            gensolid_smlib::Error::NotExact => KernelError::Invalid(format!(
                 "the surface cannot be extended exactly {distance} mm there: the extension would run past a pole of its surface, wrap round it, or not reach that length"
             )),
-            solidcraft_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("no edge at {p}")),
+            gensolid_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("no edge at {p}")),
             e => failed("extend", e),
         })?;
     }

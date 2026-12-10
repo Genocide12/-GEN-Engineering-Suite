@@ -32,7 +32,7 @@ jobs:
       craft-fonts-ref: 16bbfc3d451fad51971ca3f2a28c1e69e279b67c
       run-package-check: true
       # Cargo runs four compiles at a time (the shared workflow's build-jobs). The wrapper runs
-      # each compile of vectorcraft-engine and vectorcraft-ui-egui alone: one of their unit-test
+      # each compile of genvector-engine and genvector-ui-egui alone: one of their unit-test
       # compiles takes up to 14 GB of the VM's 20 GB. Such a compile builds its codegen units on
       # all four job slots. With "-j 1" for every compile, a build without a cache took 250
       # minutes and the step's limit of 260 ended the run in the tests.

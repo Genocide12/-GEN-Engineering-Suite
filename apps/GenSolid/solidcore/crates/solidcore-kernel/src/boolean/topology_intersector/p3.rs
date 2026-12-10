@@ -68,7 +68,7 @@
 //! - `static int cbiTol = 0` in `MergeCoincidentSurfaces` is a compile-time constant
 //!   upstream; only its `0` branch is ported. The `SM_DEBUG_CODE` and
 //!   `SM_VALIDATE_TOPOLOGY` blocks are compiled out upstream and not ported.
-//! - SolidCraft: unreferenced split children matched by the nearest-edge repair are
+//! - GenSolid: unreferenced split children matched by the nearest-edge repair are
 //!   related together with their endpoints; the classification's own edge pairs keep
 //!   upstream's plain `Relate` and its repair. An unambiguous endpoint pairing must fit
 //!   the stored intersection tolerances; existing vertex mates survive coalescing, and

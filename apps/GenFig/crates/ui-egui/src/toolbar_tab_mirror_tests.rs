@@ -6,7 +6,7 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Pos2, RawInput, Rect, ViewportId, ViewportInfo, pos2};
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

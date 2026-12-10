@@ -5,7 +5,7 @@
 //! one copy. The port builds a line's and a conic's NURB lazily. The split took a copy of
 //! the bare B-spline base, which had none, `make_nurb` refused it (1001), and the dropped
 //! status left no pieces, so the line was left out of the profile: a profile of lines made
-//! "no composite curve" (tangency-labs/solidcraft#15938). The fork returns that status
+//! "no composite curve" (tangency-labs/gensolid#15938). The fork returns that status
 //! (c8f6a31, WR-662), the only path since #14246 batch S5.
 //!
 //! Each draft below builds to the frustum's closed-form volume
@@ -179,7 +179,7 @@ fn a_circle_drafts_to_a_cone_frustum() {
     }
 }
 
-/// tangency-labs/solidcraft#26829: the ellipse of SolidCraft's sketch, centre (85.5, 0),
+/// tangency-labs/gensolid#26829: the ellipse of GenSolid's sketch, centre (85.5, 0),
 /// semi-axes 4.875 along x and 18 along y, as the sketch hands it over: four rational
 /// quadratic quarters, one span each.
 const ELLIPSE: [f64; 3] = [85.5, 4.875, 18.0];
@@ -222,8 +222,8 @@ fn ellipse_quarters() -> Vec<Curve> {
         .collect()
 }
 
-/// tangency-labs/solidcraft#26829: the issue's ellipse drafted inward by 5 degrees over 18
-/// (both caps), as SolidCraft's drafted extrude asks for it (the curvature corner rule): a
+/// tangency-labs/gensolid#26829: the issue's ellipse drafted inward by 5 degrees over 18
+/// (both caps), as GenSolid's drafted extrude asks for it (the curvature corner rule): a
 /// closed manifold solid with 4 walls and 2 caps that passes the whole-body check, each wall's
 /// edge on the profile plane its quarter of the ellipse as the profile has it, one rational
 /// quadratic span, not that quarter refined onto the knots of the wall's far rail (120
@@ -231,7 +231,7 @@ fn ellipse_quarters() -> Vec<Curve> {
 /// extruding it took about 0.2 s). With the kernel's defaults and with every upstream fix on.
 #[test]
 fn a_drafted_ellipse_keeps_its_quarters_on_the_profile_plane() {
-    // the kernel's defaults, and every upstream fix on as SolidCraft runs it (exact pcurves
+    // the kernel's defaults, and every upstream fix on as GenSolid runs it (exact pcurves
     // kept among them)
     for (label, fixes) in [
         ("default", UpstreamFixes::default()),

@@ -10,7 +10,7 @@
 //! `rotation`): the sweep is sampled densely and each sample takes the nib for the pen there.
 
 use craft_geom::{BezPath, PathData, Point, SubPath, Vec2};
-use vectorcraft_doc::{Node, StrokeLayer};
+use genvector_doc::{Node, StrokeLayer};
 
 use crate::track::{Rng, Track, normal, seed_of, tracks};
 use crate::{Bristle, BristleShape, Calligraphic, PenAt, Variation, filled, tolerance};

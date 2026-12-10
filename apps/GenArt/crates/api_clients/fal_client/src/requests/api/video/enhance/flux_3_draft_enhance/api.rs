@@ -49,7 +49,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — needs a fresh draft_cache URL from a prior draft run, and incurs cost
   async fn test_draft_enhance_queue() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     // Paste a `draft_cache` URL from a recent Flux 3 Draft generation here.

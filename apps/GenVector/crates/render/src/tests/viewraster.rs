@@ -5,8 +5,8 @@
 
 use craft_geom::{Affine, Rect, shapes};
 use serde_json::json;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, ImageBlob, ImageObject, Node, NodeId, NodeKind};
+use genvector_doc::color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Effect, ImageBlob, ImageObject, Node, NodeId, NodeKind};
 
 use crate::{RenderOptions, Renderer};
 
@@ -225,7 +225,7 @@ fn a_frame_counts_the_art_it_draws_by_its_size() {
     let effect = |id: &str, params: serde_json::Value| backdrop(&[(id, params)]).0;
     let mesh = |side: f64| {
         let mut d = Document::new(595.0, 842.0);
-        let m = vectorcraft_doc::GradientMesh::from_surface(2, 2, &|u, v| craft_geom::Point::new(u * side, v * side), &|u, v| {
+        let m = genvector_doc::GradientMesh::from_surface(2, 2, &|u, v| craft_geom::Point::new(u * side, v * side), &|u, v| {
             Color::rgb(u as f32, v as f32, 0.5)
         });
         let layer = d.layers[0].id;
@@ -244,7 +244,7 @@ fn a_frame_counts_the_art_it_draws_by_its_size() {
         let wide = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, 0.0, 595.0, 842.0)), basic(Color::rgb(0.9, 0.8, 0.3)));
         let mut child = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(200.0, 200.0, 330.0, 500.0)), basic(Color::rgb(0.1, 0.3, 0.9)));
         child.appearance.effects = vec![Effect { id: "stylize.innerGlow".into(), params: json!({"blur": 40}), visible: true }];
-        child.blend = vectorcraft_doc::color::BlendMode::Multiply;
+        child.blend = genvector_doc::color::BlendMode::Multiply;
         let mut group = Node::group(d.alloc_id(), vec![std::sync::Arc::new(wide), std::sync::Arc::new(child)]);
         group.isolate = true;
         let layer = d.layers[0].id;
@@ -421,7 +421,7 @@ fn a_shadow_over_a_cropped_shadow_keeps_to_the_earlier_ones_margin() {
 /// Time a drag of the square over each backdrop in a 2560 × 1440 view: the first frame renders as
 /// before a drag, the next eight as a drag's frames (`interacting` and `dragging`, as the canvas
 /// renders them), then the frame after the drag, which draws what a fresh renderer draws.
-/// Run with `cargo test --release -p vectorcraft-render backdrop_drag_perf -- --ignored --nocapture`.
+/// Run with `cargo test --release -p genvector-render backdrop_drag_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn backdrop_drag_perf() {
@@ -466,7 +466,7 @@ fn backdrop_drag_perf() {
 fn a_mesh_past_any_buffer_draws_without_flattening_its_outline() {
     let side = 1e30;
     let mut d = Document::new(595.0, 842.0);
-    let m = vectorcraft_doc::GradientMesh::from_surface(2, 2, &|u, v| craft_geom::Point::new(u * side, v * side + u * u * side), &|u, v| {
+    let m = genvector_doc::GradientMesh::from_surface(2, 2, &|u, v| craft_geom::Point::new(u * side, v * side + u * u * side), &|u, v| {
         Color::rgb(u as f32, v as f32, 0.5)
     });
     let layer = d.layers[0].id;

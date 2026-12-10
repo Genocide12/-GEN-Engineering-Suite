@@ -1,4 +1,4 @@
-# lightcraft-geocode (L1)
+# genlight-geocode (L1)
 
 Offline reverse geocoding: a GPS position becomes Sublocation / City / State / Country.
 

@@ -31,11 +31,11 @@ mod set_picker_row;
 use egui::{Ui, vec2};
 use egui_phosphor::regular as icon;
 use serde_json::{Value, json};
-use texturecraft_engine::Session;
-use texturecraft_engine::bake::settings_patch;
-use texturecraft_engine::core::{BakeSettings, BakeSyncGroup, BakedMap, CageType};
+use gentexture_engine::Session;
+use gentexture_engine::bake::settings_patch;
+use gentexture_engine::core::{BakeSettings, BakeSyncGroup, BakedMap, CageType};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::property_sheet::PropertySheet;
 use crate::state::Mode;
@@ -46,7 +46,7 @@ pub(crate) fn matching_error_applies(session: &Session) -> bool {
     session.doc.project.texture_sets.get(session.ts()).is_none_or(|set| set.bake.cage.kind != CageType::Automatic)
 }
 
-pub fn texture_sets(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn texture_sets(app: &mut GenTextureApp, ui: &mut Ui) {
     egui::ScrollArea::vertical().id_salt("bake_texture_sets").auto_shrink([false; 2]).show(ui, |ui| {
         for set_index in 0..app.session.set_count() {
             let Some(texture_set) = app.session.doc.project.texture_sets.get(set_index) else { continue };
@@ -167,7 +167,7 @@ fn resolution_menu(ui: &mut Ui, label: &str, text: String, resolution: u32, inhe
 }
 
 /// The Mesh Map Bakers panel: which maps bake and which one Mesh Map Settings shows
-pub fn mesh_map_bakers_panel(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn mesh_map_bakers_panel(app: &mut GenTextureApp, ui: &mut Ui) {
     let texture_set = json!(app.session.ts());
     edit_settings(app, ui, "mesh_map_bakers", texture_set, |app, ui, settings| {
         mesh_map_bakers::show(app, ui, settings);
@@ -176,7 +176,7 @@ pub fn mesh_map_bakers_panel(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The Mesh Map Settings panel: the breadcrumb, then the selected map's parameters
-pub fn mesh_map_settings_panel(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn mesh_map_settings_panel(app: &mut GenTextureApp, ui: &mut Ui) {
     let Some(texture_set) = app.session.doc.project.texture_sets.get(app.session.ts()) else { return };
 
     let selected = selected_map(app.ui.selected_baked_map, &texture_set.bake);
@@ -201,12 +201,12 @@ pub fn mesh_map_settings_panel(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Once a frame: the map preview follows the selected map and takes its finished bakes
-pub(crate) fn poll_live_preview(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_live_preview(app: &mut GenTextureApp, ctx: &egui::Context) {
     live_preview::poll(app, ctx);
 }
 
 /// The Common Settings panel: output, high poly, cage and skew settings
-pub fn common_settings_panel(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn common_settings_panel(app: &mut GenTextureApp, ui: &mut Ui) {
     let texture_sets = json!(app.session.doc.project.bake_synced_sets(app.session.ts(), BakeSyncGroup::Common));
     edit_settings(app, ui, "bake_common_settings", texture_sets, |app, ui, settings| {
         PropertySheet::show(ui, "bake_common_sheet", |sheet| common_settings::show(app, sheet, settings))
@@ -220,11 +220,11 @@ pub(super) fn selected_map(selection: Option<BakedMap>, settings: &BakeSettings)
 
 /// Send changed fields and explicitly reset sections through the same undoable command
 fn edit_settings(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &mut Ui,
     scroll_id: &str,
     texture_sets: Value,
-    contents: impl FnOnce(&mut TextureCraftApp, &mut Ui, &mut BakeSettings) -> Option<Value>,
+    contents: impl FnOnce(&mut GenTextureApp, &mut Ui, &mut BakeSettings) -> Option<Value>,
 ) -> bool {
     let set_index = app.session.ts();
     let Some(before) = app.session.doc.project.texture_sets.get(set_index).map(|texture_set| texture_set.bake.clone()) else { return false };
@@ -245,8 +245,8 @@ fn edit_settings(
 }
 
 /// What the 3D view shows while a bake runs: the newest finished map, one finished map or the material
-fn preview_control(app: &mut TextureCraftApp, ui: &mut Ui) {
-    use texturecraft_engine::PreviewShow;
+fn preview_control(app: &mut GenTextureApp, ui: &mut Ui) {
+    use gentexture_engine::PreviewShow;
 
     let Some(preview) = app.session.bake_preview.as_ref() else { return };
 
@@ -289,7 +289,7 @@ fn preview_control(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// How many maps baking `texture_sets` makes, counted as the reference's Bake button counts them: checked maps × included UV tiles, per set
-fn maps_to_bake(app: &TextureCraftApp, texture_sets: &[usize]) -> usize {
+fn maps_to_bake(app: &GenTextureApp, texture_sets: &[usize]) -> usize {
     texture_sets
         .iter()
         .filter_map(|index| app.session.doc.project.texture_sets.get(*index))
@@ -303,7 +303,7 @@ fn maps_to_bake(app: &TextureCraftApp, texture_sets: &[usize]) -> usize {
 /// The bake bar's gap from the bottom of the 3D view, in points (the pre-bake warnings sit above it)
 pub(super) const BAKE_BAR_MARGIN: f32 = 16.0;
 
-pub(crate) fn bake_bar(app: &mut TextureCraftApp, ctx: &egui::Context, viewport: egui::Rect) {
+pub(crate) fn bake_bar(app: &mut GenTextureApp, ctx: &egui::Context, viewport: egui::Rect) {
     egui::Area::new(egui::Id::unique("bake_bar"))
         .constrain_to(viewport)
         .anchor(egui::Align2::CENTER_BOTTOM, vec2(0.0, -BAKE_BAR_MARGIN))

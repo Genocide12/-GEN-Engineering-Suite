@@ -9,7 +9,7 @@
 //! - **Live results.** Moving, resizing or editing the points of an operand changes the document
 //!   on every pointer move, so the group's result is redrawn during the drag (one undo step per
 //!   gesture); a dragged operand stays in its group. The renderer caches every prefix of the group's fold, so only the operands from the
-//!   edited one up are recombined ([`figcraft_render::boolean`]). While an operand is selected or
+//!   edited one up are recombined ([`genfig_render::boolean`]). While an operand is selected or
 //!   edited, the canvas outlines every operand of its group ([`outlined_operands`]).
 //! - **Per-operand operations.** Each operand above the bottom one combines with the result of the
 //!   operands below it by its own operation (`Node::bool_op`), or by the group's. Choosing an
@@ -20,8 +20,8 @@
 //!   selected layer (each layer of a plain group) a boolean group of its own with the topmost one
 //!   (a copy of it for all but one), in that layer's place and painted like it ([`apply_each`]).
 
-use figcraft_doc::{BoolOp, Constraints, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use figcraft_geom::{Affine, BezPath};
+use genfig_doc::{BoolOp, Constraints, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use genfig_geom::{Affine, BezPath};
 use serde_json::{Value, json};
 
 use crate::cmd::edit::{roots, z_sorted};
@@ -70,14 +70,14 @@ pub fn shown_op(doc: &Document, ids: &[NodeId]) -> Option<BoolOp> {
     ops.all(|o| o == Some(first)).then_some(first)
 }
 
-/// Boolean group results for hit testing ([`figcraft_doc::geometry::BoolResult`]): none for a
+/// Boolean group results for hit testing ([`genfig_doc::geometry::BoolResult`]): none for a
 /// group that is selected or holds a selected layer, whose operands are hit instead.
 pub fn result_outline<'a>(doc: &'a Document, selection: &'a [NodeId]) -> impl Fn(NodeId, &Node) -> Option<BezPath> + 'a {
     move |id, n| {
         if selection.iter().any(|s| doc.is_ancestor(id, *s)) {
             return None;
         }
-        figcraft_render::node_outline(doc, n).map(|(p, _)| p)
+        genfig_render::node_outline(doc, n).map(|(p, _)| p)
     }
 }
 
@@ -226,7 +226,7 @@ fn layers_to_cut(doc: &Document, id: NodeId, out: &mut Vec<NodeId>) {
 /// group. It scales with the frame, as it would in a group, so a resize of the group by the layout
 /// scales the cut with the layer.
 fn frame_cutter(doc: &mut Document, g: NodeId, item: NodeId, tool: NodeId) -> Result<()> {
-    let box_of = |doc: &Document, id: NodeId| doc.node(id).map(|n| figcraft_geom::transform_rect_bbox(n.transform, n.local_rect()));
+    let box_of = |doc: &Document, id: NodeId| doc.node(id).map(|n| genfig_geom::transform_rect_bbox(n.transform, n.local_rect()));
     let (Some(item_box), Some(tool_box)) = (box_of(doc, item), box_of(doc, tool)) else { return Ok(()) };
     if item_box.union(tool_box) == item_box {
         return Ok(());

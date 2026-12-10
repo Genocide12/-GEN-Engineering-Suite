@@ -6,9 +6,9 @@ use std::sync::{Arc, OnceLock};
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel::profile::KernelTimes;
+use gensolid_derive::json;
+use gensolid_geom::Aabb3;
+use gensolid_kernel::profile::KernelTimes;
 
 use super::{
     Answer, DEFAULT_BUDGET_S, Job, MAX_BUDGET_S, MAX_CACHED, MAX_INTERFERENCE_PAIRS, MESH_NOT_CHECKED, MassSlot, OPEN_BODY_NOT_CHECKED, Outcome,
@@ -126,7 +126,7 @@ fn pairs_left_when_the_budget_runs_out_are_listed_not_checked() {
 
 /// Two STL copies of a cube inserted into a design. Returns the names of the two mesh bodies.
 pub(super) fn insert_two_mesh_cubes(s: &mut Session, tag: &str) -> Vec<String> {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mesh-unchecked-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-mesh-unchecked-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cube.stl");
@@ -344,8 +344,8 @@ fn a_sliver_shared_by_two_large_envelopes_is_listed_not_cleared() {
 /// in it, whose intersection came back as the whole plate. A real overlap inside the pin passes.
 #[test]
 fn a_shared_part_bigger_than_the_smaller_body_is_not_an_overlap() {
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::api::record::Vec3;
+    use gensolid_geom::Aabb3;
+    use gensolid_kernel::api::record::Vec3;
     let bounds = |min: [f64; 3], max: [f64; 3]| Aabb3 { min: Vec3::new(min[0], min[1], min[2]), max: Vec3::new(max[0], max[1], max[2]) };
     let plate_box = bounds([0.0, 0.0, 0.0], [200.0, 100.0, 30.0]);
     let pin_box = bounds([96.0, 46.0, 10.0], [104.0, 54.0, 30.0]);
@@ -366,9 +366,9 @@ fn a_shared_part_bigger_than_the_smaller_body_is_not_an_overlap() {
 fn cached_impossible_overlap_matches_uncached_and_reuses_body_mass() {
     use std::sync::OnceLock;
 
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::MassMeasure;
-    use solidcraft_kernel::api::record::Vec3;
+    use gensolid_geom::Aabb3;
+    use gensolid_kernel::MassMeasure;
+    use gensolid_kernel::api::record::Vec3;
 
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 100, "width": 50, "height": 10, "corner": [0, 0, 0], "body_name": "Plate"}));
@@ -410,9 +410,9 @@ fn cached_impossible_overlap_matches_uncached_and_reuses_body_mass() {
 /// bounding box, and centroid inside their own bounding box).
 #[test]
 fn unchecked_overlap_sanity_accepts_bounded_overlap_and_rejects_corrupted_results() {
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::MassMeasure;
-    use solidcraft_kernel::api::record::Vec3;
+    use gensolid_geom::Aabb3;
+    use gensolid_kernel::MassMeasure;
+    use gensolid_kernel::api::record::Vec3;
 
     let bounds = |min: [f64; 3], max: [f64; 3]| Aabb3 { min: Vec3::new(min[0], min[1], min[2]), max: Vec3::new(max[0], max[1], max[2]) };
     let meas = |volume: f64, area: f64, centroid: [f64; 3], bbox: Aabb3| MassMeasure {
@@ -485,9 +485,9 @@ fn unchecked_overlap_sanity_accepts_bounded_overlap_and_rejects_corrupted_result
 fn result_only_check_refusal_falls_back_when_sane_and_stays_unchecked_otherwise() {
     use std::cell::Cell;
 
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::api::record::Vec3;
-    use solidcraft_kernel::{KernelError, MassMeasure};
+    use gensolid_geom::Aabb3;
+    use gensolid_kernel::api::record::Vec3;
+    use gensolid_kernel::{KernelError, MassMeasure};
 
     let result_only_err = || KernelError::Failed("SMLib boolean: SMLib's check refuses the result: 9 failed tests:\nSmFace::Test #33".into());
     let operand_bad_err =
@@ -684,10 +684,10 @@ fn result_only_check_refusal_falls_back_when_sane_and_stays_unchecked_otherwise(
 fn measure_overlap_stops_when_deadline_expires() {
     use std::cell::Cell;
 
-    use solidcraft_kernel::api::record::Vec3;
+    use gensolid_kernel::api::record::Vec3;
 
-    let a = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
-    let b = solidcraft_kernel::box_solid(Vec3::new(5.0, 0.0, 0.0), Vec3::new(15.0, 10.0, 10.0)).unwrap();
+    let a = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
+    let b = gensolid_kernel::box_solid(Vec3::new(5.0, 0.0, 0.0), Vec3::new(15.0, 10.0, 10.0)).unwrap();
     let expired = web_time::Instant::now();
     let measure_calls = Cell::new(0usize);
     let got = super::measure_overlap(
@@ -695,7 +695,7 @@ fn measure_overlap_stops_when_deadline_expires() {
         &b,
         |body| {
             measure_calls.set(measure_calls.get() + 1);
-            solidcraft_kernel::measure_mass(body)
+            gensolid_kernel::measure_mass(body)
         },
         |_| None,
         |v| v > 0.0,
@@ -768,7 +768,7 @@ fn whole_body_overlap_contradicted_rejects_pocket_seated_disk_and_accepts_embedd
     let housing = &st.body("Housing").unwrap().body;
     let solid_block = &st.body("SolidBlock").unwrap().body;
     let disk = &st.body("Disk").unwrap().body;
-    let disk_mass = solidcraft_kernel::measure_mass(disk).unwrap();
+    let disk_mass = gensolid_kernel::measure_mass(disk).unwrap();
 
     let rejected_checked = super::impossible_overlap(&disk_mass, disk, housing);
     assert!(rejected_checked.as_deref().is_some_and(|r| r.contains("interior points classify outside")), "{rejected_checked:?}");
@@ -923,7 +923,7 @@ fn whole_body_overlap_contradicted_rejects_partial_overlap_claiming_entire_body(
     let st = s.world_state().unwrap();
     let plate = &st.body("Plate").unwrap().body;
     let screw = &st.body("Screw").unwrap().body;
-    let screw_mass = solidcraft_kernel::measure_mass(screw).unwrap();
+    let screw_mass = gensolid_kernel::measure_mass(screw).unwrap();
 
     // Fabricated 100% whole-screw overlap is caught by interior-point verification (bbox fits inside Plate).
     let rejected = super::impossible_overlap(&screw_mass, screw, plate);
@@ -967,7 +967,7 @@ fn a_surface_body_through_a_solid_is_unchecked_not_clear() {
 // test or boolean. The handler as it was before the cache is kept here as the reference, and
 // every reply is compared with its reply, timings aside.
 //
-// Bench: `cargo test -p solidcraft-engine --lib cmd::interference::tests::pair_cache_bench -- --ignored --nocapture`.
+// Bench: `cargo test -p gensolid-engine --lib cmd::interference::tests::pair_cache_bench -- --ignored --nocapture`.
 
 /// `inspect.interference` as it was before [`super::PairCache`] (the reference): every pair's
 /// contact test and boolean on every call.
@@ -1009,16 +1009,16 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
         if want.is_empty() { envelopes.by_default(name, use_envelopes) && !in_against(name) } else { want.contains(name) }
     };
     let taken = |name: &String| is_subject(name) || in_against(name);
-    let (meshes_left, bodies): (Vec<&solidcraft_doc::ModelBody>, Vec<&solidcraft_doc::ModelBody>) =
+    let (meshes_left, bodies): (Vec<&gensolid_doc::ModelBody>, Vec<&gensolid_doc::ModelBody>) =
         st.bodies.iter().filter(|b| taken(&b.name)).partition(|b| b.body.is_mesh());
     // Each body's roles, for `against`.
     let roles: Vec<(bool, bool)> = bodies.iter().map(|b| (is_subject(&b.name), in_against(&b.name))).collect();
 
     // Prune by bounding boxes first (sort and sweep), so the cost follows the pairs that can
     // touch rather than the square of the body count.
-    let body_box = |b: &&solidcraft_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
+    let body_box = |b: &&gensolid_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
     let boxes: Vec<Aabb3> = if bodies.len() > 1 {
-        solidcraft_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
+        gensolid_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
     } else {
         bodies.iter().map(body_box).collect()
     };
@@ -1059,11 +1059,11 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
 
     // Then prune by contact: pairs whose boundaries stay apart and neither encloses the other
     // are clear without a boolean.
-    let need_exact = solidcraft_kernel::map_with_local_pools(&pairs, usize::MAX, |&(i, j)| {
+    let need_exact = gensolid_kernel::map_with_local_pools(&pairs, usize::MAX, |&(i, j)| {
         let (Some(a), Some(b)) = (bodies.get(i), bodies.get(j)) else {
             return Ok(true);
         };
-        if solidcraft_kernel::apart(&a.body, &b.body).unwrap_or(false) {
+        if gensolid_kernel::apart(&a.body, &b.body).unwrap_or(false) {
             return Ok(false);
         }
         a.body.meets(&b.body)
@@ -1154,7 +1154,7 @@ fn old_interference(s: &mut Session, p: &Value) -> Result<Value> {
     // already).
     if threads > 0 && boolean_ms + tessellate_ms > 0.0 {
         let share = (waited_ms / (boolean_ms + tessellate_ms)).min(1.0);
-        solidcraft_kernel::profile::credit(KernelTimes { boolean_ms: boolean_ms * share, tessellate_ms: tessellate_ms * share });
+        gensolid_kernel::profile::credit(KernelTimes { boolean_ms: boolean_ms * share, tessellate_ms: tessellate_ms * share });
     }
     timed.sort_by(|x, y| y.0.total_cmp(&x.0));
     let slowest: Vec<PairTime> = timed.into_iter().take(SLOWEST).map(|t| t.1).collect();
@@ -1380,7 +1380,7 @@ fn pairs_the_budget_left_are_checked_next_time() {
 #[test]
 fn a_cancelled_call_keeps_nothing() {
     struct Cancelled;
-    impl solidcraft_kernel::watch::Watch for Cancelled {
+    impl gensolid_kernel::watch::Watch for Cancelled {
         fn cancelled(&self) -> bool {
             true
         }
@@ -1389,11 +1389,11 @@ fn a_cancelled_call_keeps_nothing() {
     let mut s = three_cubes_and_two_cylinders();
     // The old handler first, so what the bodies keep of their own is worked out unstopped.
     old(&mut s, &json!({}));
-    let stop = solidcraft_kernel::Stop::new();
+    let stop = gensolid_kernel::Stop::new();
     stop.stop();
     let _ = stop.within(|| super::interference(&mut s, &json!({})));
     assert_eq!(kept(&s), 0);
-    let _ = solidcraft_kernel::watch::watching(Arc::new(Cancelled), || super::interference(&mut s, &json!({})));
+    let _ = gensolid_kernel::watch::watching(Arc::new(Cancelled), || super::interference(&mut s, &json!({})));
     assert_eq!(kept(&s), 0);
     let (cold, warm) = same_twice(&mut s, &json!({}));
     assert_eq!((cold, warm), ((3, 2), (0, 0)));

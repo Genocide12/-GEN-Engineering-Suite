@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/vectorcraft", "apps/vectorcraft-cli", "xtask"]
+default-members = ["crates/*", "apps/genvector", "apps/genvector-cli", "xtask"]
 
 [workspace.package]
 version = "0.25.3"
@@ -17,7 +17,7 @@ craft-proof = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a
 # Language packs: the Craft apps' shared font store installs them (#4936).
 craft-font-store = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
 craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
-# The `.vectorcraft` envelope: its members, version, embedded images and the data after the JSON.
+# The `.genvector` envelope: its members, version, embedded images and the data after the JSON.
 craft-vectorcraft-format = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
 craft-gzip = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
 # `.pcraft` documents: their manifest, full-size composite, preview, layer pixels and ICC profile.
@@ -29,7 +29,7 @@ craft-cdr = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48
 # SVG parsing, limits, SVGZ and writer (craft-libs#778).
 craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815", features = ["tree"] }
 craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
-# Digits typed in any script in numeric fields (`vectorcraft_doc::units`).
+# Digits typed in any script in numeric fields (`genvector_doc::units`).
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
 # EPS container, previews, ASCII85 and DSC comments (craft-libs#778).
 craft-eps = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
@@ -73,38 +73,38 @@ craft-fonts-build = { git = "https://github.com/storytold/craft-libs", rev = "18
 # Nightly profile isolation, launch protocol, and security fence.
 craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "183b5e2a48ea64c87d5f146ce637cf9cfc07a815" }
 # internal
-vectorcraft-color = { path = "crates/color" }
-vectorcraft-doc = { path = "crates/doc" }
-vectorcraft-brush = { path = "crates/brush" }
-vectorcraft-trace = { path = "crates/trace" }
+genvector-color = { path = "crates/color" }
+genvector-doc = { path = "crates/doc" }
+genvector-brush = { path = "crates/brush" }
+genvector-trace = { path = "crates/trace" }
 # Without its default `bundled-fonts`: a crate that wants the fonts asks for them (the apps and
-# vectorcraft-testkit through the engine's `bundled-fonts`), so a library crate never forces them on
+# genvector-testkit through the engine's `bundled-fonts`), so a library crate never forces them on
 # an embedder that supplies its fonts at run time.
-vectorcraft-text = { path = "crates/text", default-features = false }
-vectorcraft-effects = { path = "crates/effects" }
-vectorcraft-three-d = { path = "crates/three-d" }
-vectorcraft-render = { path = "crates/render" }
-vectorcraft-svg = { path = "crates/svg" }
-vectorcraft-pdf = { path = "crates/pdf" }
-vectorcraft-format = { path = "crates/format" }
-vectorcraft-tools = { path = "crates/tools" }
-# Without its default `bundled-fonts`, as vectorcraft-text: each crate that wants the fonts asks for
+genvector-text = { path = "crates/text", default-features = false }
+genvector-effects = { path = "crates/effects" }
+genvector-three-d = { path = "crates/three-d" }
+genvector-render = { path = "crates/render" }
+genvector-svg = { path = "crates/svg" }
+genvector-pdf = { path = "crates/pdf" }
+genvector-format = { path = "crates/format" }
+genvector-tools = { path = "crates/tools" }
+# Without its default `bundled-fonts`, as genvector-text: each crate that wants the fonts asks for
 # them, so an embedder can build without them (docs/development.md › Leaving out the bundled fonts).
-vectorcraft-engine = { path = "crates/engine", default-features = false }
-vectorcraft-ui-egui = { path = "crates/ui-egui" }
-vectorcraft-mcp = { path = "crates/mcp" }
-vectorcraft-testkit = { path = "crates/testkit" }
-vectorcraft-cad = { path = "crates/cad" }
-vectorcraft-cut = { path = "crates/cut" }
-vectorcraft-eps = { path = "crates/eps" }
-vectorcraft-metafile = { path = "crates/metafile" }
-vectorcraft-plugins = { path = "crates/plugins" }
-vectorcraft-affinity = { path = "crates/affinity" }
-vectorcraft-scriptcheck = { path = "crates/scriptcheck" }
-vectorcraft-js = { path = "crates/js" }
-vectorcraft-apischema = { path = "crates/apischema" }
+genvector-engine = { path = "crates/engine", default-features = false }
+genvector-ui-egui = { path = "crates/ui-egui" }
+genvector-mcp = { path = "crates/mcp" }
+genvector-testkit = { path = "crates/testkit" }
+genvector-cad = { path = "crates/cad" }
+genvector-cut = { path = "crates/cut" }
+genvector-eps = { path = "crates/eps" }
+genvector-metafile = { path = "crates/metafile" }
+genvector-plugins = { path = "crates/plugins" }
+genvector-affinity = { path = "crates/affinity" }
+genvector-scriptcheck = { path = "crates/scriptcheck" }
+genvector-js = { path = "crates/js" }
+genvector-apischema = { path = "crates/apischema" }
 # The bounded reader of a native file's embedded preview.
-vectorcraft-quicklook = { path = "crates/quicklook" }
+genvector-quicklook = { path = "crates/quicklook" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
@@ -130,7 +130,7 @@ wat = "1.228"
 
 # rendering / formats
 # Without `text` (glyph runs, through glifo and a second skrifa): the renderer draws the outlines
-# vectorcraft-text gives it. The other default features stay.
+# genvector-text gives it. The other default features stay.
 vello_cpu = { version = "0.2", default-features = false, features = ["std", "png", "u8_pipeline", "f32_pipeline"] }
 # The image crate still decodes and encodes for the readers not yet moved to craft-image-codecs
 # (File › Open's raster path, PDF and SVG images, the renderer's image paint, DIBs). Its format
@@ -148,9 +148,9 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 rustix = { version = "1.1", default-features = false }
 # Zstandard decoder (pure Rust, builds for wasm32 too): the editing copy an EPS carries of its art.
 ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
-# vectorcraft-doc's CMYK TIFF reader and writer (src/cmyk.rs) still use `tiff`. `zune-jpeg` and
+# genvector-doc's CMYK TIFF reader and writer (src/cmyk.rs) still use `tiff`. `zune-jpeg` and
 # `hayro-ccitt` are only the references tests compare craft-image-codecs' CMYK JPEG inks and
-# craft-stream-codecs' Group 3 rows with (vectorcraft-doc's and vectorcraft-engine's dev-dependencies).
+# craft-stream-codecs' Group 3 rows with (genvector-doc's and genvector-engine's dev-dependencies).
 tiff = "0.11"
 zune-jpeg = "0.5"
 # JPEG XL decoder (pure Rust, MIT OR Apache-2.0): File › Open and Place read `.jxl` images. It is
@@ -187,7 +187,7 @@ cognitive_complexity = "deny"
 too_many_arguments = "deny"
 wildcard_imports = "deny"
 dbg_macro = "warn"
-# VectorCraft never crashes: shipped code returns `Result`/`Option` instead of panicking (see
+# GenVector never crashes: shipped code returns `Result`/`Option` instead of panicking (see
 # AGENTS.md › Robustness). Tests may unwrap (clippy.toml).
 unwrap_used = "deny"
 expect_used = "deny"

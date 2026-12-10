@@ -24,7 +24,7 @@ fn corners() -> ([f64; 2], [f64; 2]) {
 }
 
 /// A pie slice of height `H` whose arc is the circle about (0, `c`) through its corners
-/// (SolidCraft draws the arc through its rounded end points, so its centre can miss the
+/// (GenSolid draws the arc through its rounded end points, so its centre can miss the
 /// apex), turned by `turn` about z.
 #[allow(clippy::disallowed_methods)] // the test's operand geometry, not ops computing it
 fn sector(c: f64, turn: f64) -> Body {

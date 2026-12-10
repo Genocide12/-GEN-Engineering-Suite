@@ -44,7 +44,7 @@ pub(crate) fn validate_raw_streaming(s: &str) -> Result<()> {
     impl<'de> Visitor<'de> for Root<'_> {
         type Value = ();
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("a SolidCraft design JSON object")
+            f.write_str("a GenSolid design JSON object")
         }
         fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> std::result::Result<(), A::Error> {
             let mut total_offset_roles = 0usize;
@@ -98,7 +98,7 @@ pub(crate) fn validate_raw_streaming(s: &str) -> Result<()> {
     if let Some(err) = error {
         return Err(err);
     }
-    res.map_err(|e| DocError::Invalid(format!("not a SolidCraft design: {e}")))
+    res.map_err(|e| DocError::Invalid(format!("not a GenSolid design: {e}")))
 }
 
 fn fail<E: de::Error>(slot: &mut Option<DocError>, err: DocError) -> E {
@@ -1254,7 +1254,7 @@ fn validate_freeform_offsets_from_summary(records: &Value, curves_periodic: &[(S
         if !(1..=256).contains(&divisions)
             || !divisions.is_power_of_two()
             || !(1..=256).contains(&pieces)
-            || pieces * divisions >= solidcraft_sketch::MAX_SPLINE_POINTS as u64
+            || pieces * divisions >= gensolid_sketch::MAX_SPLINE_POINTS as u64
             || !distance.is_finite()
             || !(1e-9..=MAX_REAL).contains(&distance.abs())
             || !tolerance.is_finite()
@@ -1336,14 +1336,14 @@ impl<'de> Visitor<'de> for SketchSeed<'_> {
                     if is_arr {
                         summary.has_points = true;
                         summary.points_len = len;
-                        if len > solidcraft_sketch::CEILING_POINTS && summary.size_err.is_none() {
+                        if len > gensolid_sketch::CEILING_POINTS && summary.size_err.is_none() {
                             summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
                         }
                     }
                 }
                 "constraints" | "wire_constraints" => {
                     let (is_arr, len) = map.next_value_seed(CountArraySeed { depth: 4, error: self.error })?;
-                    if is_arr && len > solidcraft_sketch::CEILING_CONSTRAINTS && summary.size_err.is_none() {
+                    if is_arr && len > gensolid_sketch::CEILING_CONSTRAINTS && summary.size_err.is_none() {
                         summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
                     }
                 }
@@ -1488,13 +1488,13 @@ impl<'de> Visitor<'de> for SketchCurvesSeed<'_, 'de> {
                 summary: self.summary,
                 point_references: &mut point_references,
                 periodic_work: &mut periodic_work,
-                record_id: curve_count <= solidcraft_sketch::CEILING_CURVES,
+                record_id: curve_count <= gensolid_sketch::CEILING_CURVES,
                 error: self.error,
             })?
             .is_some()
         {
             curve_count += 1;
-            if curve_count > solidcraft_sketch::CEILING_CURVES && self.summary.size_err.is_none() {
+            if curve_count > gensolid_sketch::CEILING_CURVES && self.summary.size_err.is_none() {
                 self.summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
             }
         }
@@ -1601,7 +1601,7 @@ impl<'de> Visitor<'de> for CurveItemSeed<'_, 'de> {
                         }
                     } else {
                         *self.point_references = self.point_references.saturating_add(info.1);
-                        if (info.1 > solidcraft_sketch::MAX_SPLINE_POINTS || *self.point_references > 1_000_000) && self.summary.size_err.is_none() {
+                        if (info.1 > gensolid_sketch::MAX_SPLINE_POINTS || *self.point_references > 1_000_000) && self.summary.size_err.is_none() {
                             self.summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
                         }
                     }
@@ -1615,7 +1615,7 @@ impl<'de> Visitor<'de> for CurveItemSeed<'_, 'de> {
                         }
                     } else {
                         *self.point_references = self.point_references.saturating_add(len);
-                        if (len > solidcraft_sketch::MAX_SPLINE_POINTS || *self.point_references > 1_000_000) && self.summary.size_err.is_none() {
+                        if (len > gensolid_sketch::MAX_SPLINE_POINTS || *self.point_references > 1_000_000) && self.summary.size_err.is_none() {
                             self.summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
                         }
                     }
@@ -1670,8 +1670,8 @@ impl<'de> Visitor<'de> for CurveItemSeed<'_, 'de> {
                             return Err(invalid());
                         }
                         if is_control {
-                            solidcraft_sketch::validate_closed_control(count, deg).map_err(|_| invalid())?;
-                        } else if !(4..=solidcraft_sketch::MAX_SPLINE_POINTS).contains(&count) || deg != 3 {
+                            gensolid_sketch::validate_closed_control(count, deg).map_err(|_| invalid())?;
+                        } else if !(4..=gensolid_sketch::MAX_SPLINE_POINTS).contains(&count) || deg != 3 {
                             return Err(invalid());
                         }
                         Ok(PeriodicSplineInfo { max_index, bad_index })
@@ -1864,7 +1864,7 @@ impl<'de> Visitor<'de> for SketchPatternsSeed<'_, 'de> {
             .is_some()
         {
             count += 1;
-            if count > solidcraft_sketch::CEILING_CONSTRAINTS && self.summary.size_err.is_none() {
+            if count > gensolid_sketch::CEILING_CONSTRAINTS && self.summary.size_err.is_none() {
                 self.summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
             }
         }
@@ -1950,7 +1950,7 @@ impl<'de> Visitor<'de> for PatternItemSeed<'_, 'de> {
                 }
             }
         }
-        let ok = matches!(entities, Some((true, e)) if e <= solidcraft_sketch::CEILING_CURVES + solidcraft_sketch::CEILING_POINTS)
+        let ok = matches!(entities, Some((true, e)) if e <= gensolid_sketch::CEILING_CURVES + gensolid_sketch::CEILING_POINTS)
             && matches!(instances, Some((true, i)) if i < 500);
         if !ok {
             self.mark_too_large();
@@ -2106,9 +2106,9 @@ impl<'de> Visitor<'de> for PatternInstanceItemSeed<'_, 'de> {
                 }
             }
         }
-        if (*self.points > solidcraft_sketch::CEILING_POINTS
-            || *self.curves > solidcraft_sketch::CEILING_CURVES
-            || *self.constraints > solidcraft_sketch::CEILING_CONSTRAINTS)
+        if (*self.points > gensolid_sketch::CEILING_POINTS
+            || *self.curves > gensolid_sketch::CEILING_CURVES
+            || *self.constraints > gensolid_sketch::CEILING_CONSTRAINTS)
             && self.summary.size_err.is_none()
         {
             self.summary.size_err = Some(DocError::Invalid("damaged design: sketch too large".into()));
@@ -2190,7 +2190,7 @@ impl<'de> Visitor<'de> for SketchLinksSeed<'_, 'de> {
                             self.summary.versioned_err = Some(invalid());
                             continue;
                         }
-                        match serde_json::from_str::<solidcraft_sketch::Link>(raw.get()) {
+                        match serde_json::from_str::<gensolid_sketch::Link>(raw.get()) {
                             Ok(link) => {
                                 if let Err(err) = crate::project::validate_link_sketch_placements(&link) {
                                     self.summary.versioned_err = Some(err);
@@ -3904,7 +3904,7 @@ pub(crate) fn deserialize_features<'de, D: Deserializer<'de>>(deserializer: D) -
         #[serde(default)]
         profile_frame: Option<crate::Mat>,
         plane: crate::PlaneRef,
-        sketch: solidcraft_sketch::Sketch,
+        sketch: gensolid_sketch::Sketch,
     }
     impl From<SketchWire> for crate::Feature {
         fn from(w: SketchWire) -> Self {
@@ -3990,7 +3990,7 @@ pub(crate) fn deserialize_features<'de, D: Deserializer<'de>>(deserializer: D) -
         file: String,
         step: std::sync::Arc<str>,
         #[serde(default)]
-        components: Vec<solidcraft_kernel::StepNode>,
+        components: Vec<gensolid_kernel::StepNode>,
         #[serde(default)]
         skip: Vec<u64>,
         #[serde(default)]

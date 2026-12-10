@@ -1,4 +1,4 @@
-use texturecraft_core::BlockScales;
+use gentexture_core::BlockScales;
 
 use crate::sampled_map::SampledMap;
 

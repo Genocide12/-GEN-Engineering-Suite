@@ -5,8 +5,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::task::Poll;
 
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, Services, TextFuture};
@@ -29,7 +29,7 @@ const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height=
 fn asked() -> (FigApp, Answer, NodeId, NodeId) {
     let mut s = Session::new();
     let id = |s: &mut Session, cmd: &str, x: i32| {
-        figcraft_engine::params::id_of(&s.execute(cmd, &json!({"x": x, "y": 0, "width": 40, "height": 40})).unwrap()["id"]).unwrap()
+        genfig_engine::params::id_of(&s.execute(cmd, &json!({"x": x, "y": 0, "width": 40, "height": 40})).unwrap()["id"]).unwrap()
     };
     let ours = id(&mut s, "shape.ellipse", 0);
     s.execute("edit.copy", &json!({"ids": [ours]})).unwrap();

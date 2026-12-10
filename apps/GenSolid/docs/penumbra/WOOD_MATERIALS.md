@@ -1,8 +1,8 @@
 # Scanned wood: face grain and end grain
 
-This preparation tool puts three separate PBR maps on each of two planar SolidCraft bodies: sRGB base color, OpenGL tangent-space normal, and linear roughness. It does not generate an end cut by rotating a side-grain map. A real face grain follows the fibers in the plane; a real end cut has its normal along the fibers. The tool derives a right-handed world frame for each and asks for physical U and V repeat lengths in millimeters. SolidCraft stores the imported frame in the part definition, rather than as an absolute world alignment.
+This preparation tool puts three separate PBR maps on each of two planar GenSolid bodies: sRGB base color, OpenGL tangent-space normal, and linear roughness. It does not generate an end cut by rotating a side-grain map. A real face grain follows the fibers in the plane; a real end cut has its normal along the fibers. The tool derives a right-handed world frame for each and asks for physical U and V repeat lengths in millimeters. GenSolid stores the imported frame in the part definition, rather than as an absolute world alignment.
 
-Use the current rendering path only on **distinct opaque dielectric bodies without face overrides**. SolidCraft currently imports these maps by CAD body, not by face; do not use this tool to claim multiple independent cut appearances on one connected body. The normal map shades the pores; it does not displace a silhouette. This is not a coating authoring tool: do not infer a physically measured oil, lacquer, or spectral model from the images.
+Use the current rendering path only on **distinct opaque dielectric bodies without face overrides**. GenSolid currently imports these maps by CAD body, not by face; do not use this tool to claim multiple independent cut appearances on one connected body. The normal map shades the pores; it does not displace a silhouette. This is not a coating authoring tool: do not infer a physically measured oil, lacquer, or spectral model from the images.
 
 ## Sources and license
 
@@ -15,7 +15,7 @@ The original source maps and authored CAD are not bundled. The gallery includes 
 
 Create two opaque CAD coupons and assign each an opaque PBR base with metallic 0 and a non-index-matched dielectric IOR before running the native renderer. Capture current body IDs with:
 
-    solidcraft-cli exec --in coupons.sc render.scene '{}' > inventory.json
+    gensolid-cli exec --in coupons.sc render.scene '{}' > inventory.json
 
 Build a JSON manifest with version 1, setup name, a three-vector fiber_axis, and both keys side and end under cuts. Each cut requires:
 
@@ -29,16 +29,16 @@ Build a JSON manifest with version 1, setup name, a three-vector fiber_axis, and
 Run:
 
     python3 tools/penumbra/wood_materials.py ASSET_DIR wood-plan.json inventory.json PREPARED
-    solidcraft-cli exec --in coupons.sc --save side.sc render.surface.import "$(cat PREPARED/side-import.json)"
-    solidcraft-cli exec --in side.sc --save wood.sc render.surface.import "$(cat PREPARED/end-import.json)"
-    solidcraft-cli exec --in wood.sc render.settings.get '{"name":"Wood Cut Study"}'
+    gensolid-cli exec --in coupons.sc --save side.sc render.surface.import "$(cat PREPARED/side-import.json)"
+    gensolid-cli exec --in side.sc --save wood.sc render.surface.import "$(cat PREPARED/end-import.json)"
+    gensolid-cli exec --in wood.sc render.settings.get '{"name":"Wood Cut Study"}'
     python3 tools/penumbra/checks/check_wood_materials.py -v
 
 Use new paths and the actual setup name when following these commands. The tool does not launch a renderer, fetch external files, or change the default. It records both source and prepared SHA-256 values, bounds resources, and rejects swapped roles, stale or ambiguous targets, mismatched sizes, same source maps reused for side and end, and a crop with partial alpha.
 
 ## Validation to date
 
-Eight CPU contract tests passed. The two official reference packs above were exercised with local downloads. Six uniquely pinned prepared textures imported into one normal SolidCraft design. Moving the original prepared directory out of the way and reopening reproduced both saved bindings; all six embedded resource blobs matched their prepared SHA-256 values. This proves content-addressed asset preparation and CAD persistence, not native Penumbra render quality or the realism of a material library yet.
+Eight CPU contract tests passed. The two official reference packs above were exercised with local downloads. Six uniquely pinned prepared textures imported into one normal GenSolid design. Moving the original prepared directory out of the way and reopening reproduced both saved bindings; all six embedded resource blobs matched their prepared SHA-256 values. This proves content-addressed asset preparation and CAD persistence, not native Penumbra render quality or the realism of a material library yet.
 
 
 ## Native photographed oak fixture

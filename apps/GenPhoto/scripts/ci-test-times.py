@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refresh .config/ci-test-times.tsv from the gate's test shards of one CI run.
 
-    python3 scripts/ci-test-times.py <run-id> [--repo storytold/photocraft] [--force]
+    python3 scripts/ci-test-times.py <run-id> [--repo storytold/genphoto] [--force]
 
 The gate's build job balances its per-shard archives by these times (xtask/src/shards.rs). Take a
 completed main run, which runs every test; refresh after large test changes. The script refuses other
@@ -40,7 +40,7 @@ JOBS_PER_PAGE = 100
 # The gate's shard jobs of each set of rows.
 JOBS = {
     'linux': re.compile(r'^gate / test (\d+)/(\d+) \(ubuntu-[^)]+\)$'),
-    'linux-cluster': re.compile(r'^gate / test (\d+)/(\d+) \(artcraft-k8s-main\)$'),
+    'linux-cluster': re.compile(r'^gate / test (\d+)/(\d+) \(genart-k8s-main\)$'),
     'windows': re.compile(r'^windows / test (\d+)/(\d+) \(windows'),
 }
 # Colour codes; the API's logs carry the escape character, which `gh run view --log` prints as the two characters `^[`.
@@ -202,7 +202,7 @@ def api_get(token, path):
     request = urllib.request.Request(API + path, headers={
         'Accept': 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'photocraft-ci-test-times',
+        'User-Agent': 'genphoto-ci-test-times',
     })
     # Not an ordinary header: urllib would send that one on to a redirect's host. The job log answers
     # 302 with a plain-text URL on another host, which takes no GitHub token.
@@ -274,7 +274,7 @@ def timing_jobs(os_name, jobs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('run', type=run_id)
-    parser.add_argument('--repo', type=repository, default='storytold/photocraft')
+    parser.add_argument('--repo', type=repository, default='storytold/genphoto')
     parser.add_argument('--force', action='store_true', help='allow an incomplete run or one other than a main push or nightly run')
     args = parser.parse_args()
     token = github_token()

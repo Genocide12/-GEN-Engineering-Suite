@@ -2206,8 +2206,8 @@ dependencies = [
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
  "usvg 0.48.1",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -6184,7 +6184,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft"
+name = "genpdf"
 version = "0.23.1"
 dependencies = [
  "craft",
@@ -6195,10 +6195,10 @@ dependencies = [
  "egui_kittest",
  "fmv-macos-events",
  "log",
- "pdfcraft-automation",
- "pdfcraft-engine",
- "pdfcraft-platform",
- "pdfcraft-ui-egui",
+ "genpdf-automation",
+ "genpdf-engine",
+ "genpdf-platform",
+ "genpdf-ui-egui",
  "pollster 1.0.1",
  "raw-window-handle",
  "rfd",
@@ -6212,42 +6212,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-a11y"
+name = "genpdf-a11y"
 version = "0.23.1"
 dependencies = [
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-model",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-model",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-annot"
+name = "genpdf-annot"
 version = "0.23.1"
 dependencies = [
  "hayro-syntax",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-geom",
- "pdfcraft-model",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-geom",
+ "genpdf-model",
  "proptest",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-audit"
+name = "genpdf-audit"
 version = "0.23.1"
 dependencies = [
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-edit",
- "pdfcraft-model",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-edit",
+ "genpdf-model",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-automation"
+name = "genpdf-automation"
 version = "0.23.1"
 dependencies = [
  "base64 0.23.1",
@@ -6260,15 +6260,15 @@ dependencies = [
  "craft-prc",
  "craft-wordmodel",
  "flate2",
- "pdfcraft-cos",
- "pdfcraft-engine",
- "pdfcraft-fonts",
- "pdfcraft-model",
- "pdfcraft-organize",
- "pdfcraft-platform",
- "pdfcraft-prc-render",
- "pdfcraft-render",
- "pdfcraft-xfa",
+ "genpdf-cos",
+ "genpdf-engine",
+ "genpdf-fonts",
+ "genpdf-model",
+ "genpdf-organize",
+ "genpdf-platform",
+ "genpdf-prc-render",
+ "genpdf-render",
+ "genpdf-xfa",
  "rustix 1.1.6",
  "serde_json",
  "sha2 0.11.1",
@@ -6276,29 +6276,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-cli"
+name = "genpdf-cli"
 version = "0.23.1"
 dependencies = [
  "base64 0.23.1",
  "craft",
  "craft-image-codecs",
- "pdfcraft-audit",
- "pdfcraft-automation",
- "pdfcraft-cos",
- "pdfcraft-engine",
- "pdfcraft-platform",
- "pdfcraft-preflight",
- "pdfcraft-render",
+ "genpdf-audit",
+ "genpdf-automation",
+ "genpdf-cos",
+ "genpdf-engine",
+ "genpdf-platform",
+ "genpdf-preflight",
+ "genpdf-render",
  "serde_json",
  "winresource",
 ]
 
 [[package]]
-name = "pdfcraft-compare"
+name = "genpdf-compare"
 version = "0.23.1"
 
 [[package]]
-name = "pdfcraft-content"
+name = "genpdf-content"
 version = "0.23.1"
 dependencies = [
  "craft-pdf",
@@ -6306,21 +6306,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-cos"
+name = "genpdf-cos"
 version = "0.23.1"
 dependencies = [
  "craft-pdf",
  "hayro-syntax",
- "pdfcraft-crypt",
- "pdfcraft-filters",
- "pdfcraft-oracle",
- "pdfcraft-testkit",
+ "genpdf-crypt",
+ "genpdf-filters",
+ "genpdf-oracle",
+ "genpdf-testkit",
  "proptest",
  "serde_json",
 ]
 
 [[package]]
-name = "pdfcraft-create"
+name = "genpdf-create"
 version = "0.23.1"
 dependencies = [
  "craft-image-codecs",
@@ -6330,17 +6330,17 @@ dependencies = [
  "hayro-ccitt",
  "hayro-syntax",
  "image",
- "pdfcraft-cos",
- "pdfcraft-filters",
- "pdfcraft-fonts",
- "pdfcraft-model",
- "pdfcraft-xfa",
+ "genpdf-cos",
+ "genpdf-filters",
+ "genpdf-fonts",
+ "genpdf-model",
+ "genpdf-xfa",
  "rustix 1.1.6",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-crypt"
+name = "genpdf-crypt"
 version = "0.23.1"
 dependencies = [
  "craft-pdf",
@@ -6348,18 +6348,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-edit"
+name = "genpdf-edit"
 version = "0.23.1"
 dependencies = [
  "hayro-syntax",
  "icu_segmenter",
  "kurbo 0.13.1",
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-model",
- "pdfcraft-render",
+ "genpdf-annot",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-model",
+ "genpdf-render",
  "proptest",
  "sha2 0.11.1",
  "thiserror 2.0.21",
@@ -6367,7 +6367,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-engine"
+name = "genpdf-engine"
 version = "0.23.1"
 dependencies = [
  "chrono",
@@ -6380,33 +6380,33 @@ dependencies = [
  "icu_properties",
  "idna",
  "image",
- "pdfcraft-a11y",
- "pdfcraft-annot",
- "pdfcraft-audit",
- "pdfcraft-compare",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-create",
- "pdfcraft-edit",
- "pdfcraft-export",
- "pdfcraft-filters",
- "pdfcraft-fonts",
- "pdfcraft-forms",
- "pdfcraft-geom",
- "pdfcraft-js",
- "pdfcraft-measure",
- "pdfcraft-model",
- "pdfcraft-ocr",
- "pdfcraft-optimize",
- "pdfcraft-organize",
- "pdfcraft-preflight",
- "pdfcraft-print",
- "pdfcraft-redact",
- "pdfcraft-render",
- "pdfcraft-sign",
- "pdfcraft-testkit",
- "pdfcraft-xfa",
- "pdfcraft-xfdf",
+ "genpdf-a11y",
+ "genpdf-annot",
+ "genpdf-audit",
+ "genpdf-compare",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-create",
+ "genpdf-edit",
+ "genpdf-export",
+ "genpdf-filters",
+ "genpdf-fonts",
+ "genpdf-forms",
+ "genpdf-geom",
+ "genpdf-js",
+ "genpdf-measure",
+ "genpdf-model",
+ "genpdf-ocr",
+ "genpdf-optimize",
+ "genpdf-organize",
+ "genpdf-preflight",
+ "genpdf-print",
+ "genpdf-redact",
+ "genpdf-render",
+ "genpdf-sign",
+ "genpdf-testkit",
+ "genpdf-xfa",
+ "genpdf-xfdf",
  "rustix 1.1.6",
  "thiserror 2.0.21",
  "unicode-segmentation",
@@ -6414,7 +6414,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-export"
+name = "genpdf-export"
 version = "0.23.1"
 dependencies = [
  "craft-docx",
@@ -6431,7 +6431,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-filters"
+name = "genpdf-filters"
 version = "0.23.1"
 dependencies = [
  "craft-pdf",
@@ -6440,36 +6440,36 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-fonts"
+name = "genpdf-fonts"
 version = "0.23.1"
 dependencies = [
  "craft-fonts-build",
  "craft-pdf",
  "harfrust 0.12.0",
- "pdfcraft-cos",
+ "genpdf-cos",
  "skrifa 0.44.0",
  "unicode-bidi",
 ]
 
 [[package]]
-name = "pdfcraft-forms"
+name = "genpdf-forms"
 version = "0.23.1"
 dependencies = [
  "hayro-syntax",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-model",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-model",
  "proptest",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-geom"
+name = "genpdf-geom"
 version = "0.23.1"
 
 [[package]]
-name = "pdfcraft-js"
+name = "genpdf-js"
 version = "0.23.1"
 dependencies = [
  "boa_engine",
@@ -6477,32 +6477,32 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-measure"
+name = "genpdf-measure"
 version = "0.23.1"
 dependencies = [
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-model",
- "pdfcraft-testkit",
+ "genpdf-annot",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-model",
+ "genpdf-testkit",
  "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-model"
+name = "genpdf-model"
 version = "0.23.1"
 dependencies = [
- "pdfcraft-cos",
+ "genpdf-cos",
 ]
 
 [[package]]
-name = "pdfcraft-ocr"
+name = "genpdf-ocr"
 version = "0.23.1"
 dependencies = [
  "craft-image-codecs",
  "ocrs",
- "pdfcraft-fonts",
+ "genpdf-fonts",
  "rten",
  "rten-imageproc",
  "serde_json",
@@ -6512,51 +6512,51 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-ocr-worker"
+name = "genpdf-ocr-worker"
 version = "0.23.1"
 dependencies = [
  "js-sys",
- "pdfcraft-ocr",
+ "genpdf-ocr",
  "wasm-bindgen",
  "web-sys",
 ]
 
 [[package]]
-name = "pdfcraft-optimize"
+name = "genpdf-optimize"
 version = "0.23.1"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
  "image",
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-filters",
- "pdfcraft-model",
- "pdfcraft-render",
+ "genpdf-annot",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-filters",
+ "genpdf-model",
+ "genpdf-render",
  "proptest",
  "thiserror 2.0.21",
  "thread-priority",
 ]
 
 [[package]]
-name = "pdfcraft-oracle"
+name = "genpdf-oracle"
 version = "0.23.1"
 
 [[package]]
-name = "pdfcraft-organize"
+name = "genpdf-organize"
 version = "0.23.1"
 dependencies = [
  "hayro-syntax",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-model",
- "pdfcraft-oracle",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-model",
+ "genpdf-oracle",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-platform"
+name = "genpdf-platform"
 version = "0.23.1"
 dependencies = [
  "async-channel",
@@ -6567,7 +6567,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-prc-render"
+name = "genpdf-prc-render"
 version = "0.23.1"
 dependencies = [
  "craft-prc",
@@ -6576,51 +6576,51 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-preflight"
+name = "genpdf-preflight"
 version = "0.23.1"
 dependencies = [
  "craft-cms",
  "craft-xml",
  "flate2",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-model",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-model",
 ]
 
 [[package]]
-name = "pdfcraft-print"
+name = "genpdf-print"
 version = "0.23.1"
 dependencies = [
  "craft-cms",
  "craft-print",
  "log",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-model",
- "pdfcraft-render",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-model",
+ "genpdf-render",
  "skrifa 0.44.0",
  "thiserror 2.0.21",
  "winprint 0.2.1 (git+https://github.com/storytold/winprint.rs?rev=5f80b9baf6b58937c401656634e42d33f00ddf49)",
 ]
 
 [[package]]
-name = "pdfcraft-redact"
+name = "genpdf-redact"
 version = "0.23.1"
 dependencies = [
  "aho-corasick",
  "craft-xml",
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-edit",
- "pdfcraft-filters",
- "pdfcraft-fonts",
- "pdfcraft-forms",
- "pdfcraft-geom",
- "pdfcraft-model",
- "pdfcraft-render",
- "pdfcraft-testkit",
- "pdfcraft-xfa",
+ "genpdf-annot",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-edit",
+ "genpdf-filters",
+ "genpdf-fonts",
+ "genpdf-forms",
+ "genpdf-geom",
+ "genpdf-model",
+ "genpdf-render",
+ "genpdf-testkit",
+ "genpdf-xfa",
  "regex",
  "sha2 0.11.1",
  "thiserror 2.0.21",
@@ -6628,7 +6628,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-render"
+name = "genpdf-render"
 version = "0.23.1"
 dependencies = [
  "bytemuck",
@@ -6640,11 +6640,11 @@ dependencies = [
  "kurbo 0.13.1",
  "log",
  "lopdf",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-geom",
- "pdfcraft-testkit",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-geom",
+ "genpdf-testkit",
  "serde",
  "skrifa 0.44.0",
  "thiserror 2.0.21",
@@ -6653,7 +6653,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-sign"
+name = "genpdf-sign"
 version = "0.23.1"
 dependencies = [
  "aes",
@@ -6674,12 +6674,12 @@ dependencies = [
  "p384",
  "p521",
  "pbkdf2",
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-model",
- "pdfcraft-testkit",
+ "genpdf-annot",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-model",
+ "genpdf-testkit",
  "rc2",
  "ripemd",
  "rsa",
@@ -6693,11 +6693,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-testkit"
+name = "genpdf-testkit"
 version = "0.23.1"
 
 [[package]]
-name = "pdfcraft-ui-egui"
+name = "genpdf-ui-egui"
 version = "0.23.1"
 dependencies = [
  "arboard",
@@ -6726,16 +6726,16 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-engine",
- "pdfcraft-fonts",
- "pdfcraft-model",
- "pdfcraft-ocr",
- "pdfcraft-platform",
- "pdfcraft-render",
- "pdfcraft-testkit",
- "pdfcraft-xfa",
+ "genpdf-content",
+ "genpdf-cos",
+ "genpdf-engine",
+ "genpdf-fonts",
+ "genpdf-model",
+ "genpdf-ocr",
+ "genpdf-platform",
+ "genpdf-render",
+ "genpdf-testkit",
+ "genpdf-xfa",
  "plist",
  "proptest",
  "rfd",
@@ -6757,7 +6757,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfcraft-web"
+name = "genpdf-web"
 version = "0.23.1"
 dependencies = [
  "craft",
@@ -6766,39 +6766,39 @@ dependencies = [
  "eframe",
  "egui",
  "js-sys",
- "pdfcraft-ui-egui",
+ "genpdf-ui-egui",
  "serde_json",
  "wasm-bindgen-futures",
  "web-sys",
 ]
 
 [[package]]
-name = "pdfcraft-xfa"
+name = "genpdf-xfa"
 version = "0.23.1"
 dependencies = [
  "base64 0.23.1",
  "craft-image-codecs",
  "craft-xfa",
  "craft-xml",
- "pdfcraft-cos",
- "pdfcraft-fonts",
- "pdfcraft-model",
+ "genpdf-cos",
+ "genpdf-fonts",
+ "genpdf-model",
  "sha2 0.11.1",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "pdfcraft-xfdf"
+name = "genpdf-xfdf"
 version = "0.23.1"
 dependencies = [
  "base64 0.23.1",
  "craft-csv",
  "craft-xfdf",
  "craft-xml",
- "pdfcraft-annot",
- "pdfcraft-cos",
- "pdfcraft-forms",
- "pdfcraft-model",
+ "genpdf-annot",
+ "genpdf-cos",
+ "genpdf-forms",
+ "genpdf-model",
  "proptest",
  "thiserror 2.0.21",
 ]
@@ -9608,7 +9608,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -9618,14 +9618,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo 0.13.1",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]
@@ -10794,8 +10794,8 @@ dependencies = [
  "chrono",
  "craft-image-codecs",
  "lopdf",
- "pdfcraft-cos",
- "pdfcraft-oracle",
+ "genpdf-cos",
+ "genpdf-oracle",
  "serde",
  "serde_json",
  "sha2 0.11.1",

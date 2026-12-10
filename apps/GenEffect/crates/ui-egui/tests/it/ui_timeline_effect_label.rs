@@ -1,26 +1,26 @@
 //! An effect's colour label (26.5) shows on its Timeline row as well as in Effect Controls.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use geneffect_engine::Session;
+use geneffect_engine::project::LayerId;
+use geneffect_ui_egui::GenEffectApp;
+use geneffect_ui_egui::dock::PanelKind;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
-fn harness() -> (Harness<'static, EffectcraftApp>, u64, u64) {
+fn harness() -> (Harness<'static, GenEffectApp>, u64, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "frameRate": 30, "duration": 4})).unwrap();
     let layer = s.execute("layer.newSolid", json!({"name": "A", "color": "#406080"})).unwrap()["layer"].as_u64().unwrap();
     let fx = s.execute("effect.apply", json!({"layers": [layer], "effect": "ec.blur.gaussian"})).unwrap()["effects"][0].as_u64().unwrap();
     s.state.selected_layers = vec![LayerId(layer)];
     s.state.selected_props = vec![(LayerId(layer), fx)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = GenEffectApp::new(s);
     app.show_panel(PanelKind::Timeline);
     app.ui.timeline.open_layers.insert(layer);
     let effects = app.session.active_comp().and_then(|c| c.layer(LayerId(layer))).and_then(|l| l.props.sub("effects")).map(|g| g.uid);
     app.ui.timeline.open_groups.extend(effects);
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(geneffect_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     (h, layer, fx)
 }
@@ -33,7 +33,7 @@ fn the_timeline_effect_reset_restores_the_named_effect() {
     let (mut h, layer, _) = harness();
     let path = "effects/#1/blurriness";
     let amount =
-        |h: &Harness<'_, EffectcraftApp>| h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.prop(path).unwrap().value.as_f64();
+        |h: &Harness<'_, GenEffectApp>| h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.prop(path).unwrap().value.as_f64();
     let default = amount(&h);
     h.state_mut().session.prefs.general.language = "en".into();
     h.state_mut().session.execute("prop.set", json!({"layer": layer, "path": path, "value": default + 21.0})).unwrap();
@@ -56,7 +56,7 @@ fn the_effect_row_wears_its_colour_label() {
 
     h.state_mut().session.execute("effect.setLabel", json!({"layer": layer, "effect": fx, "label": "Blue"})).unwrap();
     h.run_steps(3);
-    let blue = h.state().session.prefs.label_name(effectcraft_engine::color::Label::Blue);
+    let blue = h.state().session.prefs.label_name(geneffect_engine::color::Label::Blue);
     assert_eq!(h.state().auto.find(&id).map(|e| e.label.clone()), Some(blue));
 
     h.state_mut().session.execute("effect.setLabel", json!({"layer": layer, "effect": fx, "label": 0})).unwrap();
@@ -66,7 +66,7 @@ fn the_effect_row_wears_its_colour_label() {
 
 #[test]
 fn unavailable_effect_is_marked_in_timeline_and_effect_controls() {
-    use effectcraft_engine::project::GroupKind;
+    use geneffect_engine::project::GroupKind;
 
     let (mut h, layer, fx) = harness();
     let timeline = format!("timeline.group.{fx}.missing");
@@ -79,7 +79,7 @@ fn unavailable_effect_is_marked_in_timeline_and_effect_controls() {
     group.name = "Unavailable effect fixture".into();
     group.kind = GroupKind::Effect { effect: "missing.fixture".into() };
     h.run_steps(3);
-    let assert_warning = |h: &Harness<'_, EffectcraftApp>, id: &str| {
+    let assert_warning = |h: &Harness<'_, GenEffectApp>, id: &str| {
         let warning = h.state().auto.find(id).expect("the warning is drawn");
         assert_eq!(warning.label, "Effect not installed");
         let [x, y, w, height] = warning.rect;

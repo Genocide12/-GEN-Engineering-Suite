@@ -3,12 +3,12 @@
 use craft::layers::ui::panel::MenuTarget;
 use craft::layers::ui::tree::{LayerPart, LayerRowKey, LayerTree};
 use craft::ui::contract::Entry;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use genphoto_doc::LayerId;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use super::{PhotoLayers, row_menu};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 const BLENDING: &str = "layer.layerStyle.blendingOptions";
 const SELECT_LINKED: &str = "layer.selectLinkedLayers";
@@ -16,8 +16,8 @@ const FLATTEN: &str = "layer.flattenImage";
 const MERGE_VISIBLE: &str = "layer.mergeVisible";
 const FRAME: &str = "layer.new.frameFromLayers";
 
-fn fixture() -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(Session::new(), Default::default());
+fn fixture() -> (Box<GenPhotoApp>, LayerId, LayerId) {
+    let mut app = GenPhotoApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     let background = active_layer(&app);
     app.run("layer.new.layer", json!({"name": "Red"})).unwrap();
@@ -26,7 +26,7 @@ fn fixture() -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, pixel, background)
 }
 
-fn active_layer(app: &PhotocraftApp) -> LayerId {
+fn active_layer(app: &GenPhotoApp) -> LayerId {
     app.session.active().unwrap().active_layer.unwrap()
 }
 
@@ -34,7 +34,7 @@ fn target(layer: LayerId) -> MenuTarget<LayerId> {
     MenuTarget::new(Some(LayerRowKey::Layer(layer)))
 }
 
-fn menu(app: &PhotocraftApp, target: &MenuTarget<LayerId>) -> (Vec<Entry<String>>, bool) {
+fn menu(app: &GenPhotoApp, target: &MenuTarget<LayerId>) -> (Vec<Entry<String>>, bool) {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     (row_menu(app, &tree, target), tree.label_colors_in_menu(target))

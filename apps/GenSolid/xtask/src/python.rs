@@ -1,20 +1,20 @@
 //! `cargo xtask python [--cli PATH] [--out DIR] [--release VERSION]`: the Python client's generated
-//! bindings (`python/src/solidcraft/_generated/`, not committed; docs/python-api.md). `--release`
+//! bindings (`python/src/gensolid/_generated/`, not committed; docs/python-api.md). `--release`
 //! names the release whose files the package downloads its CLI from, when that is not the CLI's own
 //! version: a nightly's CLI says `0.53.0`, but its files are `0.53.0-nightly.<date>.<run>.<attempt>`.
 //!
 //! `cargo xtask python wheel --platform TAG --version VERSION [--cli PATH] [--out DIR]`: a wheel of
-//! the package as it stands (generate the bindings first), with `solidcraft-cli` from `--cli` under
-//! `solidcraft/bin/` for a platform wheel, or none for `--platform any`. The release workflow runs
+//! the package as it stands (generate the bindings first), with `gensolid-cli` from `--cli` under
+//! `gensolid/bin/` for a platform wheel, or none for `--platform any`. The release workflow runs
 //! it on each platform's own released binary (`packaging/python/wheels.sh`), so a wheel carries
 //! the bytes `SHA256SUMS.txt` lists, signed where the release is.
 //!
 //! Two listings, both from the build, are the only input, so the bindings cannot drift from what
 //! the program does:
 //!
-//! - `solidcraft-cli commands --schemas`: every engine command becomes a method under
+//! - `gensolid-cli commands --schemas`: every engine command becomes a method under
 //!   `Session.cmd` (`d.cmd.solid.box(...)`), which sends MCP's `execute`;
-//! - `tools/list` from `solidcraft-cli mcp --headless`: every MCP tool becomes a method of the
+//! - `tools/list` from `gensolid-cli mcp --headless`: every MCP tool becomes a method of the
 //!   session (`d.measure(...)`), so a tool added to the server appears with the next build.
 //!
 //! Names: ids split on `.`; a segment or parameter that is a Python keyword gets a trailing `_`
@@ -55,7 +55,7 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
         return wheel(root, &args[1..]);
     }
     let mut cli: Option<PathBuf> = None;
-    let mut out = root.join("python/src/solidcraft/_generated");
+    let mut out = root.join("python/src/gensolid/_generated");
     let mut release: Option<String> = None;
     let mut i = 0;
     while let Some(a) = args.get(i) {
@@ -84,21 +84,21 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-/// Builds `solidcraft-cli` with the `ci` profile, as the fast gate does, and returns its path.
+/// Builds `gensolid-cli` with the `ci` profile, as the fast gate does, and returns its path.
 pub(crate) fn build_cli(root: &Path) -> Result<PathBuf, String> {
     let mut build = crate::cargo();
-    build.args(["build", "-q", "--profile", "ci", "-p", "solidcraft-cli"]);
-    crate::run(build, "cargo build --profile ci -p solidcraft-cli")?;
+    build.args(["build", "-q", "--profile", "ci", "-p", "gensolid-cli"]);
+    crate::run(build, "cargo build --profile ci -p gensolid-cli")?;
     let target = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| root.join("target"));
-    Ok(target.join("ci").join(if cfg!(windows) { "solidcraft-cli.exe" } else { "solidcraft-cli" }))
+    Ok(target.join("ci").join(if cfg!(windows) { "gensolid-cli.exe" } else { "gensolid-cli" }))
 }
 
 pub(crate) fn cli_json(cli: &Path, args: &[&str]) -> Result<Value, String> {
     let out = Command::new(cli).args(args).output().map_err(|e| format!("python: {}: {e}", cli.display()))?;
     if !out.status.success() {
-        return Err(format!("python: solidcraft-cli {} failed:\n{}", args.join(" "), String::from_utf8_lossy(&out.stderr)));
+        return Err(format!("python: gensolid-cli {} failed:\n{}", args.join(" "), String::from_utf8_lossy(&out.stderr)));
     }
-    serde_json::from_slice(&out.stdout).map_err(|e| format!("python: solidcraft-cli {}: {e}", args.join(" ")))
+    serde_json::from_slice(&out.stdout).map_err(|e| format!("python: gensolid-cli {}: {e}", args.join(" ")))
 }
 
 /// The server's version and its `tools/list`, from a headless MCP server.
@@ -349,7 +349,7 @@ fn emit_node(node: &Node, path: &mut Vec<String>, out: &mut Vec<String>) -> Resu
     let mut text = format!(
         "class {name}(_Node):\n    \"\"\"{}\"\"\"\n\n    def __init__(self, send: Any) -> None:\n        self._send = send\n",
         if dotted.is_empty() {
-            "Every SolidCraft command, by id: `d.cmd.solid.box(...)` runs `solid.box`.".to_string()
+            "Every GenSolid command, by id: `d.cmd.solid.box(...)` runs `solid.box`.".to_string()
         } else {
             format!("The `{dotted}.*` commands.")
         },
@@ -408,7 +408,7 @@ pub fn generate(commands: &[Value], tools: &[Value], version: &str, release: &st
     let mut classes = Vec::new();
     emit_node(&root, &mut Vec::new(), &mut classes)?;
     let commands_py = format!(
-        "{HEADER}from __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom .._types import Angle, Length, Names, Point2, Point3, Vec3, _Node\n\n\n{}\n\n# (id, label, parameters) of every command, for `solidcraft.find`.\nINDEX: list[tuple[str, str, str]] = [\n{}\n]\n",
+        "{HEADER}from __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom .._types import Angle, Length, Names, Point2, Point3, Vec3, _Node\n\n\n{}\n\n# (id, label, parameters) of every command, for `gensolid.find`.\nINDEX: list[tuple[str, str, str]] = [\n{}\n]\n",
         classes.join("\n\n"),
         index.join("\n"),
     );
@@ -426,7 +426,7 @@ pub fn generate(commands: &[Value], tools: &[Value], version: &str, release: &st
         tool_methods.push(method(&id, name, &format!("MCP tool `{name}`: {title}"), rest, &t["inputSchema"], &Value::Null, "self.tool_call")?);
     }
     let tools_py = format!(
-        "{HEADER}from __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom .._types import Angle, Length, Names, Point2, Point3, Vec3\n\n\nclass Tools:\n    \"\"\"Every tool of SolidCraft's MCP server, as a method of the session.\"\"\"\n\n    def tool_call(self, name: str, args: dict[str, Any], extra: dict[str, Any]) -> Any:\n        raise NotImplementedError\n\n{}\n\nTOOL_NAMES: list[str] = [{}]\n",
+        "{HEADER}from __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom .._types import Angle, Length, Names, Point2, Point3, Vec3\n\n\nclass Tools:\n    \"\"\"Every tool of GenSolid's MCP server, as a method of the session.\"\"\"\n\n    def tool_call(self, name: str, args: dict[str, Any], extra: dict[str, Any]) -> Any:\n        raise NotImplementedError\n\n{}\n\nTOOL_NAMES: list[str] = [{}]\n",
         tool_methods.join("\n"),
         tools.iter().filter_map(|t| t["name"].as_str()).map(lit).collect::<Vec<_>>().join(", "),
     );
@@ -490,7 +490,7 @@ type Entries = Vec<(String, Vec<u8>, bool)>;
 
 /// The wheel's files: the package, the binary, and the `.dist-info` metadata (RECORD last).
 pub fn wheel_entries(root: &Path, version: &str, platform: &str, cli: Option<(&str, Vec<u8>)>) -> Result<Entries, String> {
-    let pkg = root.join("python/src/solidcraft");
+    let pkg = root.join("python/src/gensolid");
     if !pkg.join("_generated/commands.py").exists() {
         return Err("python wheel: the bindings are missing: run `cargo xtask python` first".into());
     }
@@ -515,16 +515,16 @@ pub fn wheel_entries(root: &Path, version: &str, platform: &str, cli: Option<(&s
     files.sort_by(|a, b| a.0.cmp(&b.0));
     let binary = cli.is_some();
     if let Some((name, bytes)) = cli {
-        files.push((format!("solidcraft/bin/{name}"), bytes, true));
+        files.push((format!("gensolid/bin/{name}"), bytes, true));
     }
-    let info = format!("solidcraft-{version}.dist-info");
+    let info = format!("gensolid-{version}.dist-info");
     let mut licences = vec!["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"];
     if binary {
         licences.push("THIRD-PARTY-LICENSES.txt"); // the binary carries third-party code
     }
     let readme = std::fs::read_to_string(root.join("python/README.md")).map_err(|e| format!("python wheel: python/README.md: {e}"))?;
     let mut metadata = format!(
-        "Metadata-Version: 2.4\nName: solidcraft\nVersion: {version}\nSummary: Drive SolidCraft, the parametric CAD app, from Python: every command and MCP tool, typed.\n\
+        "Metadata-Version: 2.4\nName: gensolid\nVersion: {version}\nSummary: Drive GenSolid, the parametric CAD app, from Python: every command and MCP tool, typed.\n\
          License-Expression: MIT OR Apache-2.0\nRequires-Python: >=3.10\nProject-URL: Source, https://github.com/tangency-labs/solidcraft\n"
     );
     for l in &licences {
@@ -541,7 +541,7 @@ pub fn wheel_entries(root: &Path, version: &str, platform: &str, cli: Option<(&s
     files.push((format!("{info}/WHEEL"), wheel_meta.into_bytes(), false));
     files.push((
         format!("{info}/entry_points.txt"),
-        b"[console_scripts]\nsolidcraft = solidcraft._cli:main\nsolidcraft-session = solidcraft.__main__:main\n".to_vec(),
+        b"[console_scripts]\ngensolid = gensolid._cli:main\ngensolid-session = gensolid.__main__:main\n".to_vec(),
         false,
     ));
     let mut record = String::new();
@@ -579,16 +579,16 @@ fn wheel(root: &Path, args: &[&str]) -> Result<(), String> {
     }
     let binary = match (&cli, platform.as_str()) {
         (Some(_), "any") => return Err("python wheel: a wheel for any platform carries no binary; leave out --cli".into()),
-        (None, p) if p != "any" => return Err(format!("python wheel: a {p} wheel needs --cli, the release's solidcraft-cli for it")),
+        (None, p) if p != "any" => return Err(format!("python wheel: a {p} wheel needs --cli, the release's gensolid-cli for it")),
         (Some(path), _) => {
-            let name = if platform.starts_with("win") { "solidcraft-cli.exe" } else { "solidcraft-cli" };
+            let name = if platform.starts_with("win") { "gensolid-cli.exe" } else { "gensolid-cli" };
             Some((name, std::fs::read(path).map_err(|e| format!("python wheel: {}: {e}", path.display()))?))
         }
         (None, _) => None,
     };
     let files = wheel_entries(root, &version, &platform, binary)?;
     std::fs::create_dir_all(&out).map_err(|e| format!("python wheel: {}: {e}", out.display()))?;
-    let path = out.join(format!("solidcraft-{version}-py3-none-{platform}.whl"));
+    let path = out.join(format!("gensolid-{version}-py3-none-{platform}.whl"));
     let file = std::fs::File::create(&path).map_err(|e| format!("python wheel: {}: {e}", path.display()))?;
     let mut zip = zip::ZipWriter::new(file);
     for (name, bytes, exec) in &files {

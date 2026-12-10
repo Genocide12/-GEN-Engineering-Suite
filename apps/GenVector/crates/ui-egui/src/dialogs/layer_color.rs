@@ -8,8 +8,8 @@ use craft::ui::runtime::env::Label;
 use craft::ui::runtime::requests::{ColorRequest, HostAnswer};
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::LAYER_COLORS;
+use genvector_color::Color;
+use genvector_doc::LAYER_COLORS;
 
 use super::tile_edge_color::resolve;
 

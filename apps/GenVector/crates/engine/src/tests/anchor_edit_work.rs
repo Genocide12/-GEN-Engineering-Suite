@@ -9,7 +9,7 @@ use std::sync::Arc;
 use craft_geom::path::measured_segments;
 use craft_geom::{Anchor, AnchorKind, PathData, Point, SubPath, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId};
+use genvector_doc::{Appearance, Document, Node, NodeId};
 
 use crate::*;
 

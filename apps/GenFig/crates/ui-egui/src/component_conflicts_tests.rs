@@ -3,8 +3,8 @@
 //! and one click selects every variant in the conflicting groups.
 
 use egui::accesskit::Node;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};

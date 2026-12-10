@@ -590,7 +590,7 @@
     "method": "the four walls are ruled, R(l, v) = (1 - l) L(v) + l C(v) with L on the rectangle (x = 0) and C on the circle (x = 60), so x = 60 l, and their offsets are R - n, n the unit normal outwards. The edges from the rectangle's corners are convex (90 deg at the rectangle, tangent at the circle), so about the axis the cavity's section at x has the least of the radii of the walls' offset sections; the circle is a concave edge (the walls close in on the cylinder at 4.8 to 14 deg), where the walls' offsets run on along their rulings to the cylinder's offset r = 9, so the section's radius is the greater of that and 9, and from x = 60 on it is the circle r 9. V = body - cavity, each the integral over x of its section's area (the body's from the walls' own sections, plus pi 10^2 20; the cavity's plus pi 9^2 20): Gauss-Legendre over x, each section from 1601 points per wall read on 96000 directions about the axis, gives body 56607.104, cavity 48946.119, V = 7660.984 (7660.985 at half as many points and directions). The thin-wall estimate, the wall times half the sum of the outer and inner walls' areas, is within 2e-4 of it. Faces: the 4 walls and the cylinder, outside and inside, the frame at the rectangle and the ring at the cylinder's end: 12",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16806"
+      "tangency-labs/gensolid#16806"
     ],
     "tolerance": {
       "rel": 1e-05
@@ -630,7 +630,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#16806"
+    "tangency-labs/gensolid#16806"
   ],
   "traced_ops": [
     "loft",

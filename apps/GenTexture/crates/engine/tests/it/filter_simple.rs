@@ -1,8 +1,8 @@
 //! The simple adjustment filters, the blurs, Highpass and Grayscale Conversion
 
 use serde_json::json;
-use texturecraft_engine::core::{Channel, ConversionMode, EffectKind, Filter, GrayscaleConversion, HighpassSpace, lum};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, ConversionMode, EffectKind, Filter, GrayscaleConversion, HighpassSpace, lum};
+use gentexture_engine::{Session, execute};
 
 use crate::filter_support::{SIZE, add_filter, filter_of, roughness, session, set};
 

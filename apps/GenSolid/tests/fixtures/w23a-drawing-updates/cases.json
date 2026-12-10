@@ -1,6 +1,6 @@
 {
   "schema": "w23a-drawing-update-acceptance/1",
-  "purpose": "Reviewable source-edit-to-Drawing acceptance contract; not an executable SolidCraft application document",
+  "purpose": "Reviewable source-edit-to-Drawing acceptance contract; not an executable GenSolid application document",
   "coordinates": "Model: millimetres in XY; labels: paper millimetres in an A3 1:2 view.",
   "status": "DRAFT_CONTRACT_ONLY",
   "ui_workflow_policy": {

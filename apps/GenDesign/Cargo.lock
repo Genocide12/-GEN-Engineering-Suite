@@ -1864,8 +1864,8 @@ dependencies = [
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
  "usvg 0.48.1",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -2332,16 +2332,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 
 [[package]]
-name = "designcraft"
+name = "gendesign"
 version = "0.22.0"
 dependencies = [
  "arboard",
  "craft-control",
  "craft-nightly",
  "craft-update",
- "designcraft-engine",
- "designcraft-mcp",
- "designcraft-ui-egui",
+ "gendesign-engine",
+ "gendesign-mcp",
+ "gendesign-ui-egui",
  "eframe",
  "egui",
  "fmv-macos-events",
@@ -2360,27 +2360,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-cli"
+name = "gendesign-cli"
 version = "0.22.0"
 dependencies = [
  "craft-control",
  "craft-file-formats",
  "craft-image-codecs",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-engine",
- "designcraft-format",
- "designcraft-geom",
- "designcraft-mcp",
- "designcraft-pdf",
- "designcraft-render",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-engine",
+ "gendesign-format",
+ "gendesign-geom",
+ "gendesign-mcp",
+ "gendesign-pdf",
+ "gendesign-render",
  "image",
  "serde_json",
 ]
 
 [[package]]
-name = "designcraft-color"
+name = "gendesign-color"
 version = "0.22.0"
 dependencies = [
  "craft-cms",
@@ -2393,13 +2393,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-compose"
+name = "gendesign-compose"
 version = "0.22.0"
 dependencies = [
- "designcraft-color",
- "designcraft-doc",
- "designcraft-fonts",
- "designcraft-geom",
+ "gendesign-color",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
  "fancy-regex",
  "hypher",
  "log",
@@ -2414,12 +2414,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-doc"
+name = "gendesign-doc"
 version = "0.22.0"
 dependencies = [
  "chrono",
- "designcraft-color",
- "designcraft-geom",
+ "gendesign-color",
+ "gendesign-geom",
  "proptest",
  "serde",
  "serde_json",
@@ -2427,7 +2427,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-engine"
+name = "gendesign-engine"
 version = "0.22.0"
 dependencies = [
  "caseless",
@@ -2441,20 +2441,20 @@ dependencies = [
  "craft-print",
  "craft-svg",
  "craft-xml",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-epub",
- "designcraft-fonts",
- "designcraft-format",
- "designcraft-geom",
- "designcraft-idml",
- "designcraft-images",
- "designcraft-pdf",
- "designcraft-pptx",
- "designcraft-render",
- "designcraft-textimport",
- "designcraft-tools",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-epub",
+ "gendesign-fonts",
+ "gendesign-format",
+ "gendesign-geom",
+ "gendesign-idml",
+ "gendesign-images",
+ "gendesign-pdf",
+ "gendesign-pptx",
+ "gendesign-render",
+ "gendesign-textimport",
+ "gendesign-tools",
  "hayro-cmap",
  "hayro-interpret",
  "hayro-syntax",
@@ -2472,18 +2472,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-epub"
+name = "gendesign-epub"
 version = "0.22.0"
 dependencies = [
  "craft-epub",
  "craft-mime",
- "designcraft-color",
- "designcraft-doc",
+ "gendesign-color",
+ "gendesign-doc",
  "zip",
 ]
 
 [[package]]
-name = "designcraft-fonts"
+name = "gendesign-fonts"
 version = "0.22.0"
 dependencies = [
  "core-text",
@@ -2496,17 +2496,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-format"
+name = "gendesign-format"
 version = "0.22.0"
 dependencies = [
  "craft-designcraft-format",
- "designcraft-doc",
+ "gendesign-doc",
  "serde_json",
  "zip",
 ]
 
 [[package]]
-name = "designcraft-geom"
+name = "gendesign-geom"
 version = "0.22.0"
 dependencies = [
  "flo_curves",
@@ -2519,17 +2519,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-idml"
+name = "gendesign-idml"
 version = "0.22.0"
 dependencies = [
  "craft-file-formats",
  "craft-idml",
  "craft-xml",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-geom",
- "designcraft-images",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-geom",
+ "gendesign-images",
  "log",
  "serde_json",
  "thiserror 2.0.21",
@@ -2537,7 +2537,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-images"
+name = "gendesign-images"
 version = "0.22.0"
 dependencies = [
  "craft-cms",
@@ -2548,8 +2548,8 @@ dependencies = [
  "craft-ps",
  "craft-psd",
  "craft-svg",
- "designcraft-color",
- "designcraft-fonts",
+ "gendesign-color",
+ "gendesign-fonts",
  "flate2",
  "image",
  "log",
@@ -2559,24 +2559,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-mcp"
+name = "gendesign-mcp"
 version = "0.22.0"
 dependencies = [
  "craft-automation",
  "craft-control",
  "craft-file-formats",
  "craft-mcp-server",
- "designcraft-engine",
- "designcraft-geom",
- "designcraft-render",
- "designcraft-tools",
+ "gendesign-engine",
+ "gendesign-geom",
+ "gendesign-render",
+ "gendesign-tools",
  "image",
  "log",
  "serde_json",
 ]
 
 [[package]]
-name = "designcraft-pdf"
+name = "gendesign-pdf"
 version = "0.22.0"
 dependencies = [
  "chrono",
@@ -2585,12 +2585,12 @@ dependencies = [
  "craft-pdf",
  "craft-prepress",
  "craft-xml",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-fonts",
- "designcraft-geom",
- "designcraft-images",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
  "flate2",
  "hayro-cmap",
  "hayro-interpret",
@@ -2603,19 +2603,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-pptx"
+name = "gendesign-pptx"
 version = "0.22.0"
 dependencies = [
  "chrono",
  "craft-image-codecs",
  "craft-opc",
  "craft-pptx",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-fonts",
- "designcraft-geom",
- "designcraft-images",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
  "image",
  "quick-xml 0.41.0",
  "skrifa 0.47.0",
@@ -2624,18 +2624,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-render"
+name = "gendesign-render"
 version = "0.22.0"
 dependencies = [
  "bytemuck",
  "craft-image-codecs",
  "craft-pdf",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-fonts",
- "designcraft-geom",
- "designcraft-images",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
  "image",
  "log",
  "serde",
@@ -2645,7 +2645,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-textimport"
+name = "gendesign-textimport"
 version = "0.22.0"
 dependencies = [
  "craft-docx",
@@ -2654,24 +2654,24 @@ dependencies = [
  "craft-rtf",
  "craft-wordmodel",
  "craft-xlsx",
- "designcraft-doc",
+ "gendesign-doc",
  "zip",
 ]
 
 [[package]]
-name = "designcraft-tools"
+name = "gendesign-tools"
 version = "0.22.0"
 dependencies = [
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-geom",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-geom",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "designcraft-ui-egui"
+name = "gendesign-ui-egui"
 version = "0.22.0"
 dependencies = [
  "craft-automation",
@@ -2692,16 +2692,16 @@ dependencies = [
  "craft-ui-widgets",
  "craft-update",
  "craft-window",
- "designcraft-color",
- "designcraft-compose",
- "designcraft-doc",
- "designcraft-engine",
- "designcraft-fonts",
- "designcraft-geom",
- "designcraft-idml",
- "designcraft-render",
- "designcraft-textimport",
- "designcraft-tools",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-engine",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-idml",
+ "gendesign-render",
+ "gendesign-textimport",
+ "gendesign-tools",
  "egui",
  "egui-wgpu",
  "egui_extras",
@@ -2719,12 +2719,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "designcraft-web"
+name = "gendesign-web"
 version = "0.22.0"
 dependencies = [
- "designcraft-engine",
- "designcraft-format",
- "designcraft-ui-egui",
+ "gendesign-engine",
+ "gendesign-format",
+ "gendesign-ui-egui",
  "eframe",
  "egui",
  "form_urlencoded",
@@ -8457,7 +8457,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8467,14 +8467,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]

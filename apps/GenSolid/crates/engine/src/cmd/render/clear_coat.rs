@@ -1,9 +1,9 @@
 //! Request-only coat overrides on immutable captured geometry; no saved appearance changes.
 use crate::{Result, params::bad};
 use serde::Deserialize;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_render::ProductScene;
-use solidcraft_viewport::{
+use gensolid_kernel::api::record::Vec3;
+use gensolid_render::ProductScene;
+use gensolid_viewport::{
     clear_coat::ClearCoat,
     flakes::FlakeLayer,
     surface::{OpaqueSurface, srgb8_to_linear},
@@ -19,7 +19,7 @@ pub(super) struct Override {
     ior: f64,
 }
 pub(super) fn apply(scene: &mut ProductScene, overrides: &[Override], command: &str) -> Result<()> {
-    if overrides.len() > solidcraft_doc::render_coat::MAX_COAT_BINDINGS {
+    if overrides.len() > gensolid_doc::render_coat::MAX_COAT_BINDINGS {
         return Err(bad(command, "at most 64 runtime clear-coat overrides are supported"));
     }
     let mut ordinals = std::collections::BTreeSet::new();
@@ -105,7 +105,7 @@ mod stable_tests {
     use super::*;
     use crate::Session;
     use serde_json::json;
-    use solidcraft_doc::render_coat::{CoatBindings, CoatMaterial, SavedCoat};
+    use gensolid_doc::render_coat::{CoatBindings, CoatMaterial, SavedCoat};
     use std::sync::Arc;
 
     #[test]
@@ -130,12 +130,12 @@ mod stable_tests {
             assert_eq!(s.doc.materials, before.materials);
             assert_eq!(physical, s.execute("component.properties", &json!({})).unwrap());
             let saved = s.doc.clone();
-            let loaded = solidcraft_io::read_design(&solidcraft_io::write_design_container(&saved).unwrap()).unwrap();
+            let loaded = gensolid_io::read_design(&gensolid_io::write_design_container(&saved).unwrap()).unwrap();
             assert_eq!(loaded.render, saved.render);
             let original = crate::product_scene::extract(&s).unwrap();
             let mut scene = original.clone();
             let faces_capacity = scene.meshes[0].faces.capacity();
-            let cpu = solidcraft_render::job::RaytraceOptions::default();
+            let cpu = gensolid_render::job::RaytraceOptions::default();
             super::super::coat_bindings::apply(
                 &s,
                 &mut scene,
@@ -187,7 +187,7 @@ mod stable_tests {
             let saved = s.doc.render.setups["Paint"].coats.iter().next().unwrap().coat;
             assert_eq!(saved.flakes.map(|f| (f.coverage, f.size_mm, f.color)), Some((0.5, 0.1, [230, 230, 230])));
             let mut scene = crate::product_scene::extract(&s).unwrap();
-            let cpu = solidcraft_render::job::RaytraceOptions::default();
+            let cpu = gensolid_render::job::RaytraceOptions::default();
             super::super::coat_bindings::apply(
                 &s,
                 &mut scene,
@@ -240,7 +240,7 @@ mod stable_tests {
             );
             assert_eq!(s.doc, before, "zero weight is authored opaque intent, not permission to silently drop it on Glass");
             let mut glass = original;
-            glass.meshes[0].transmission = Some(solidcraft_render::transmission::Transmission::new(Vec3::ZERO, None).unwrap());
+            glass.meshes[0].transmission = Some(gensolid_render::transmission::Transmission::new(Vec3::ZERO, None).unwrap());
             assert!(super::super::coat_bindings::apply(&s, &mut glass, &saved, None, "check").unwrap_err().to_string().contains("opaque"));
             s.execute("browser.visibility", &json!({"items":["Housing"],"visible":false})).unwrap();
             let mut hidden = crate::product_scene::extract(&s).unwrap();
@@ -264,13 +264,13 @@ mod stable_tests {
         let mut bindings = CoatBindings::default();
         bindings.set(SavedCoat { target, coat: CoatMaterial::default() }, false).unwrap();
         let scene = crate::product_scene::extract(&s).unwrap();
-        let options = solidcraft_render::job::RaytraceOptions {
-            reflections: Some(solidcraft_render::job::ReflectionOptions {
+        let options = gensolid_render::job::RaytraceOptions {
+            reflections: Some(gensolid_render::job::ReflectionOptions {
                 samples: 1,
                 max_bounces: 1,
-                bodies: vec![solidcraft_render::job::ReflectionBody {
+                bodies: vec![gensolid_render::job::ReflectionBody {
                     body: "Housing".into(),
-                    mode: solidcraft_render::job::ReflectionMode::RoughSpecular,
+                    mode: gensolid_render::job::ReflectionMode::RoughSpecular,
                 }],
             }),
             ..Default::default()

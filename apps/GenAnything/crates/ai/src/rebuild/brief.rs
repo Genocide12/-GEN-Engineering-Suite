@@ -2,14 +2,14 @@
 //! refinements.
 
 use super::*;
-use craft_anything_engines::assets::{Catalogue, Shape, about_usd};
+use genanything_engines::assets::{Catalogue, Shape, about_usd};
 
 pub(super) const RULES: &str = "\
 Rules:
 - Their request comes first. When it says how to build (a language, framework, engine, library or platform), build with exactly that, even where these instructions name something else: the stack given here is only the default for what the request leaves open. Don't switch away from what they asked for to get past a failing build or check; fix the build instead.
 - Change files only inside app/. Everything else in the workspace is read-only evidence, and Craft Anything's own records there (craft.json, feed.json, everything in inbox/) stop the build if anything else writes them: keep track of your progress in your checklist, never in a file of your own there.
 - Rebuild the layout, styling and behaviour yourself from the evidence. Don't copy logos, photos, brand names or long passages of text unless the person confirms they own the original or have permission (ask once with core_person_ask if it matters); otherwise use neutral placeholders: simple shapes or gradients for images, short sample copy for text.
-- Use the core_person_ask tool (craft-anything MCP server) only for choices that really change the result. Give 2-4 short choices. Never ask about technical details you can decide yourself.
+- Use the core_person_ask tool (genanything MCP server) only for choices that really change the result. Give 2-4 short choices. Never ask about technical details you can decide yourself.
 - Build what the person asked for. If part of it won't fit this version (for example online co-op, a whole game mode or another platform), ask with core_person_ask before leaving it out, with the smaller version as one of the choices; never drop it silently.
 - Never start dev servers, watchers or anything that doesn't exit (npm run dev, npm start, vite, cargo watch). Craft Anything serves and checks the build itself.
 - Finish with 3-5 plain sentences for the person: what you built, what differs from the original or is still unknown, and one idea for what to ask next. No code and no file paths in that summary.";
@@ -25,8 +25,8 @@ pub(super) fn steps(deep: bool) -> String {
         "capture another width or an opened state of a website into a new folder under checks/, or ask the person with core_person_ask. Clean room: nothing inside the original is looked at, so never open, read, list, fetch, run or decompile its files, its folder, its pages' code or its program, with any tool."
     };
     format!(
-        "How to work: you lead the investigation and the craft-anything tools answer your questions with evidence.
-1) Study the evidence, overview first (the README and summaries before the details). Where it leaves a gap that matters to the result, ask a focused follow-up with the craft-anything tools instead of guessing: {follow_up} Don't repeat a call that already answered. Record each question the evidence doesn't answer yet with core_unknown_add (the question, what would settle it as probes, and how much it matters as severity), and when a later look answers it, close it with core_unknown_edit (status resolved, the resolution and the evidence ids that settle it); until then say in it what you did instead (an estimate, a placeholder or a question for the person). Missing evidence is never proof, so mark what you estimated.
+        "How to work: you lead the investigation and the genanything tools answer your questions with evidence.
+1) Study the evidence, overview first (the README and summaries before the details). Where it leaves a gap that matters to the result, ask a focused follow-up with the genanything tools instead of guessing: {follow_up} Don't repeat a call that already answered. Record each question the evidence doesn't answer yet with core_unknown_add (the question, what would settle it as probes, and how much it matters as severity), and when a later look answers it, close it with core_unknown_edit (status resolved, the resolution and the evidence ids that settle it); until then say in it what you did instead (an estimate, a placeholder or a question for the person). Missing evidence is never proof, so mark what you estimated.
 2) Make a short checklist with your native checklist or plan tool (TodoWrite when available). If you have no native checklist tool, use Craft Anything's build_checklist tool. Use 3-7 steps in plain words the person can follow (no file names or jargon). If the tool supports activeForm, use a short phrase such as \"Drawing the map\"; the person watches the checklist live, so keep it updated as you go.
 3) Build it in app/ and fix errors until the build succeeds.
 4) Test it against the original with rebuild_check: it runs the same checks Craft Anything runs after your turn and lists what differs and what couldn't be compared. Fix the results it says another builder turn can resolve, then build and check again. When it says another builder turn cannot resolve a comparison, stop retrying that comparison, keep it unverified and state the limit in your reply.
@@ -42,7 +42,7 @@ pub(super) fn stack_steps(stack: &str, editor: Option<&Path>) -> String {
 /// The stack's steps, then those of each library the request asks for that works with it
 /// ("use nextjs and shadcn" adds shadcn/ui's). A stack's steps make a new project (Unity's say to
 /// write a build script into it), so a person's own project keeps to what it has.
-fn stack_and_library_steps(m: &craft_anything_engine::workspace::Manifest, editor: Option<&Path>) -> String {
+fn stack_and_library_steps(m: &genanything_engine::workspace::Manifest, editor: Option<&Path>) -> String {
     let mut s = if m.own_project() {
         let editor = editor.map(|e| format!(" The editor is {}.", e.display())).unwrap_or_default();
         format!("keep to what the project already uses.{editor}")
@@ -135,14 +135,14 @@ pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) ->
             "capture/ holds what we recorded from the live site: README.md (start here: its colours, fonts, spacing, breakpoints and the layout at each width), capture.json (design tokens with colours in hex, spacing and content widths, the widths its CSS switches layout at (`breakpoints`), the layout measured at each width (`layouts`: page width, heading and text sizes, each section's padding, gap, content column and items per row), a layout outline with positions in CSS pixels, headings, links, form shapes, asset lists with its font files, and the visible text), screenshot-<width>.png for each width (desktop, tablet and phone; {shots}), noise-<width>.png where parts of the page change by themselves (white squares: carousels, videos, animations; {noise}), and page.html (the rendered HTML).\n\n\
              Match it exactly, not roughly: take colours, fonts, text sizes, padding, gaps, corner radii and content widths from capture.json as exact values (make them the project's theme tokens rather than a library's defaults), load the same font families, change the layout at the same breakpoints {matches} (sections stack, columns per row and the navigation switch where the original's do), and never let the page scroll sideways on a phone. Craft Anything measures your build the same way at every width and tells you each difference.
 
-             Deep mode: every craft-anything tool is yours, so learn how it works, not only how it looks, before you build. capture/how-it-works.md already has what its JavaScript is made of (modules, routes, the requests it makes, the libraries it uses) and ten seconds of what the start page did (requests, console, WebSocket messages). The original is open in Craft Anything's private browser (web_site_open opens another page of it); ask web_page_show (its structure, scripts, network requests and console), web_listeners_list on a control (what clicking it runs, and where that code is), web_coverage_measure while you use it (which code runs and which requests it makes) and web_walkthrough_record to click or type through a flow and record every step; web_scripts_save, js_app_map and js_sources_restore read its code as an app. Rebuild the behaviour you learn in your own code; never paste the original's code into app/.{standin}",
+             Deep mode: every genanything tool is yours, so learn how it works, not only how it looks, before you build. capture/how-it-works.md already has what its JavaScript is made of (modules, routes, the requests it makes, the libraries it uses) and ten seconds of what the start page did (requests, console, WebSocket messages). The original is open in Craft Anything's private browser (web_site_open opens another page of it); ask web_page_show (its structure, scripts, network requests and console), web_listeners_list on a control (what clicking it runs, and where that code is), web_coverage_measure while you use it (which code runs and which requests it makes) and web_walkthrough_record to click or type through a flow and record every step; web_scripts_save, js_app_map and js_sources_restore read its code as an app. Rebuild the behaviour you learn in your own code; never paste the original's code into app/.{standin}",
             shots = sight(sees, SHOTS_SIGHTED, SHOTS_BLIND),
             noise = sight(sees, NOISE_SIGHTED, NOISE_BLIND),
             matches = sight(sees, "so each width matches its screenshot and `layouts` entry", "so each width matches its `layouts` entry"),
             standin = standin_words(ws),
         ),
         TargetRef::Local { .. } => format!(
-            "capture/README.md holds a first static look at the program (nothing was run) and, for a game, a list of its own files: maps, textures, models, sounds and settings. Read its settings and scripts for the real numbers (speeds, health, weapons, modes, controls){style}; never change anything in that folder. Deep mode: every craft-anything tool is yours, so learn how the parts the person cares about work before you build: core_target_open and core_target_triage first, then native_functions_list, native_strings_find and native_function_pseudocode for a program's code, managed_assembly_show and managed_members_list for .NET, java_* and android_* for Java and Android apps, js_app_map, js_sources_restore and js_electron_* for an Electron app, and game_archives_list and the other game_* tools for a game's files.",
+            "capture/README.md holds a first static look at the program (nothing was run) and, for a game, a list of its own files: maps, textures, models, sounds and settings. Read its settings and scripts for the real numbers (speeds, health, weapons, modes, controls){style}; never change anything in that folder. Deep mode: every genanything tool is yours, so learn how the parts the person cares about work before you build: core_target_open and core_target_triage first, then native_functions_list, native_strings_find and native_function_pseudocode for a program's code, managed_assembly_show and managed_members_list for .NET, java_* and android_* for Java and Android apps, js_app_map, js_sources_restore and js_electron_* for an Electron app, and game_archives_list and the other game_* tools for a game's files.",
             style = sight(sees, " and open a few of its pictures with the Read tool to learn the style", ""),
         ),
         TargetRef::None => "There is no target to study.".into(),
@@ -182,12 +182,12 @@ pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) ->
 
 /// The person's own files, when the project started in a folder that had them: the app to edit
 /// in place, or material to start from.
-pub(super) fn start_files_note(m: &craft_anything_engine::workspace::Manifest) -> Option<String> {
+pub(super) fn start_files_note(m: &genanything_engine::workspace::Manifest) -> Option<String> {
     if m.start_files.is_empty() && !m.app_in_root {
         return None;
     }
     let names = m.start_files.join(", ");
-    let own = craft_anything_engine::workspace::OWN_NAMES.join(", ");
+    let own = genanything_engine::workspace::OWN_NAMES.join(", ");
     Some(if m.app_in_root {
         let checked = if m.own_project() { " It's checked by running its own build and tests: add nothing to it for Craft Anything's sake." } else { "" };
         format!(
@@ -215,7 +215,7 @@ pub(super) fn assets_note(ws: &Workspace, image_model: Option<&str>) -> String {
     let table = Catalogue::built_in();
     // An unknown picture model is reported by the tool itself; the note quotes the default's price.
     let picture = table.image_model(image_model).or_else(|_| table.image_model(None));
-    let local = picture.as_ref().is_ok_and(|m| m.provider == craft_anything_engines::assets::comfyui::ID);
+    let local = picture.as_ref().is_ok_and(|m| m.provider == genanything_engines::assets::comfyui::ID);
     let picture = picture.map(|m| m.cost(Shape::Square));
     let (model_cost, picture_cost) = match (table.model_3d(None).map(|m| m.cost(true)), picture) {
         (Ok(model), Ok(picture)) => (format!(" ({} each)", about_usd(model + picture)), format!(" ({})", about_usd(picture))),
@@ -443,7 +443,7 @@ fn clipped(text: &str, max: usize) -> String {
 /// What goes before the person's message so the builder knows what they talked about in "Just ask";
 /// nothing when they asked nothing. An answer may suggest things or quote what it read, so it's
 /// offered as background: only the person's message asks for a change.
-pub(super) fn just_asked(asked: &[craft_anything_engine::questions::AskedQuestion]) -> String {
+pub(super) fn just_asked(asked: &[genanything_engine::questions::AskedQuestion]) -> String {
     if asked.is_empty() {
         return String::new();
     }

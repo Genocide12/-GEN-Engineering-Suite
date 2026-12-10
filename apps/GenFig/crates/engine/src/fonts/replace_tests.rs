@@ -1,22 +1,22 @@
 //! `font.replace`: a missing family swapped for an installed one on text layers, styled ranges,
 //! text styles and instance overrides, in one undo step.
 
-use figcraft_doc::{NodeId, NodeKind, StyleKind, TextStyle, VariableValue};
+use genfig_doc::{NodeId, NodeKind, StyleKind, TextStyle, VariableValue};
 use serde_json::{Value, json};
 
 use super::replace::closest_style;
 use crate::params::id_of;
 use crate::{EngineError, Session};
 
-const MISSING: &str = "FigCraft Missing Replaced";
-const OTHER: &str = "FigCraft Missing Kept";
+const MISSING: &str = "GenFig Missing Replaced";
+const OTHER: &str = "GenFig Missing Kept";
 
 /// An installed family (a synthetic font loaded into the font database), the same on every machine.
 fn installed() -> &'static str {
-    const FAMILY: &str = "FigCraft Replace Mono";
+    const FAMILY: &str = "GenFig Replace Mono";
     static LOADED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     LOADED.get_or_init(|| {
-        assert_eq!(figcraft_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(FAMILY)), [FAMILY]);
+        assert_eq!(genfig_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(FAMILY)), [FAMILY]);
     });
     FAMILY
 }
@@ -128,7 +128,7 @@ fn refused_without_an_installed_target_or_anything_to_replace() {
     let layer = text(&mut s, "Text", MISSING, None);
     let refused = |s: &mut Session, p: Value| matches!(s.execute("font.replace", &p), Err(EngineError::BadParams { .. }));
     assert!(refused(&mut s, json!({"from": MISSING, "to": OTHER})), "the target isn't installed");
-    assert!(refused(&mut s, json!({"from": "FigCraft Missing Unused", "to": to})), "nothing is set in it");
+    assert!(refused(&mut s, json!({"from": "GenFig Missing Unused", "to": to})), "nothing is set in it");
     assert!(refused(&mut s, json!({"from": MISSING, "to": {"family": to, "style": "Ultra Wide"}})), "no such style");
     assert!(refused(&mut s, json!({"from": MISSING})));
     assert!(refused(&mut s, json!({"from": {"name": MISSING}, "to": to})));
@@ -209,14 +209,14 @@ fn a_family_only_a_variable_names_is_replaced_but_not_for_one_style() {
 #[test]
 fn library_copies_keep_the_font_while_this_files_layers_and_instances_change() {
     let to = installed();
-    let dir = std::env::temp_dir().join(format!("figcraft-font-replace-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-font-replace-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // A library whose Card component's text is set in the missing family.
     let mut kit = Session::new();
     let card = id(ok(&mut kit, "node.create", json!({"type": "component", "width": 200, "height": 60, "name": "Card"})));
     text(&mut kit, "Card", MISSING, Some(card));
     let lib = ok(&mut kit, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
-    let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("kit.genfig").to_string_lossy().into_owned();
     ok(&mut kit, "file.saveAs", json!({"path": path}));
 
     let mut s = Session::new();

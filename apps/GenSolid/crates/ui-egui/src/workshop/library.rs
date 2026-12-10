@@ -1,5 +1,5 @@
-//! Installing a parts library from the Workshop: its release `.zip` (solidcraft-parts
-//! docs/library-format.md, `folder` version 1) unpacks into SolidCraft's data folder, one folder
+//! Installing a parts library from the Workshop: its release `.zip` (gensolid-parts
+//! docs/library-format.md, `folder` version 1) unpacks into GenSolid's data folder, one folder
 //! per library and version, and the Parts Library panel shows it.
 //!
 //! The zip is untrusted. It is refused whole, before anything is written, when an entry is a
@@ -24,7 +24,7 @@ const REFUSED: &[&str] = &[
 
 /// Where libraries are installed: `<data>/parts-libraries`.
 pub fn root() -> Option<PathBuf> {
-    solidcraft_engine::recovery::data_dir().map(|d| d.join("parts-libraries"))
+    gensolid_engine::recovery::data_dir().map(|d| d.join("parts-libraries"))
 }
 
 /// Unpack `zip` as library `id` at `version` under `root`, and give the folder the panel shows:

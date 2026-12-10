@@ -177,7 +177,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "both rims of a hole through a plate rounded r1 in one fillet",
   "why_not": []

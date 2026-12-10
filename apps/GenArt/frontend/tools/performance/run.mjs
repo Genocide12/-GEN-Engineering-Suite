@@ -11,9 +11,9 @@ import { installBrowserFixture, seedDrawingScene, measureTabChange } from "./bro
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { values } = parseArgs({ options: {
-  output: { type: "string", default: process.env.ARTCRAFT_PERF_DIR || "/tmp/artcraft-performance" },
-  runs: { type: "string", default: process.env.ARTCRAFT_PERF_RUNS || "7" },
-  "skip-build": { type: "boolean", default: !!process.env.ARTCRAFT_PERF_SKIP_BUILD },
+  output: { type: "string", default: process.env.GENART_PERF_DIR || "/tmp/genart-performance" },
+  runs: { type: "string", default: process.env.GENART_PERF_RUNS || "7" },
+  "skip-build": { type: "boolean", default: !!process.env.GENART_PERF_SKIP_BUILD },
   "build-only": { type: "boolean", default: false },
   channel: { type: "string", default: "chrome" },
   "baseline-ref": { type: "string" },
@@ -22,7 +22,7 @@ const { values } = parseArgs({ options: {
 const output = resolve(values.output);
 const runs = Number(values.runs);
 if (!Number.isInteger(runs) || runs < 1) throw new Error("--runs must be a positive integer");
-const configFile = resolve(frontend, "apps/artcraft/vite.config.ts");
+const configFile = resolve(frontend, "apps/genart/vite.config.ts");
 // Match `npm run build` in the app: Tailwind resolves its config/content from cwd.
 process.chdir(dirname(configFile));
 await mkdir(output, { recursive: true });
@@ -66,8 +66,8 @@ try {
       return {
         readyMs: performance.now(),
         jsBytes: performance.getEntriesByType("resource").filter((r) => r.name.endsWith(".js")).reduce((sum, r) => sum + r.decodedBodySize, 0),
-        longTaskMs: window.__ARTCRAFT_COUNTERS__.longTasks.reduce((sum, t) => sum + t.duration, 0),
-        webglContexts: window.__ARTCRAFT_COUNTERS__.webglContexts,
+        longTaskMs: window.__GENART_COUNTERS__.longTasks.reduce((sum, t) => sum + t.duration, 0),
+        webglContexts: window.__GENART_COUNTERS__.webglContexts,
       };
     });
     const startup = await collectStartup();
@@ -83,10 +83,10 @@ try {
     const returnDraw = await page.evaluate(measureTabChange, "2D");
     await page.waitForTimeout(1000);
     const afterReturn = await page.evaluate(() => ({
-      nodeCount: window.__ARTCRAFT_BENCH__.scene.getState().drawNodes.length,
-      selectedCount: window.__ARTCRAFT_BENCH__.scene.getState().selectedNodeIds.length,
-      historyLength: window.__ARTCRAFT_BENCH__.scene.getState().history.length,
-      commands: window.__ARTCRAFT_COUNTERS__.commands,
+      nodeCount: window.__GENART_BENCH__.scene.getState().drawNodes.length,
+      selectedCount: window.__GENART_BENCH__.scene.getState().selectedNodeIds.length,
+      historyLength: window.__GENART_BENCH__.scene.getState().history.length,
+      commands: window.__GENART_COUNTERS__.commands,
     }));
     if (run === 0) await page.screenshot({ path: resolve(output, "drawing.png") });
     samples.push({ startup, refresh, firstDraw, leaveDraw, returnDraw, fixture, afterReturn });

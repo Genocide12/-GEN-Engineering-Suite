@@ -79,7 +79,7 @@ $Source = Get-NightlySourceState $Root
 Assert-NightlySource $Version $env:GENCAD_BUILD_SHA $env:GENCAD_BUILD_DATE $Source.Head $Source.Status
 $oldChannel = $env:GENCAD_BUILD_CHANNEL
 try {
-  # `build.rs` reads GENCAD_VERSION (already required above), not a PhotoCraft-style override.
+  # `build.rs` reads GENCAD_VERSION (already required above), not a GenPhoto-style override.
   $env:GENCAD_BUILD_CHANNEL = 'nightly-v1'
   $env:GENCAD_REQUIRE_WINRES = '1'
   $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'

@@ -13,9 +13,9 @@ use craft::ui::style::DataColor;
 use craft::ui::text::TextField;
 use egui::{Color32, Response, Ui};
 use serde_json::Value;
-use vectorcraft_color::Color;
-use vectorcraft_effects::addons::duotone::tone_curve_points;
-use vectorcraft_effects::{curve_at, curve_points, default_params};
+use genvector_color::Color;
+use genvector_effects::addons::duotone::tone_curve_points;
+use genvector_effects::{curve_at, curve_points, default_params};
 
 // PLAN: assumed `EffectCx` is declared in `effect_params.rs` (ef.C3, effects-w4).
 use super::effect_params::{EffectCx, own_choices};
@@ -234,16 +234,16 @@ mod tests {
         use crate::tests::panel_harness::Panel;
         use craft::ui::contract::Role;
         use serde_json::json;
-        use vectorcraft_doc::NodeId;
+        use genvector_doc::NodeId;
 
-        fn draw(app: &mut crate::VectorcraftApp, ui: &mut Ui) {
+        fn draw(app: &mut crate::GenVectorApp, ui: &mut Ui) {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
             }
             super::super::host::pump(app, ui.ctx());
         }
 
-        fn brightness(app: &crate::VectorcraftApp, id: NodeId) -> f64 {
+        fn brightness(app: &crate::GenVectorApp, id: NodeId) -> f64 {
             app.session
                 .active()
                 .unwrap()
@@ -260,7 +260,7 @@ mod tests {
                 .unwrap()
         }
 
-        let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let original = app.session.active().unwrap().doc.clone();

@@ -2,7 +2,7 @@
  "case": "21687-insert-intersect-chamfered-block-corner",
  "area": "booleans",
  "sources": [
-  "tangency-labs/solidcraft#21687"
+  "tangency-labs/gensolid#21687"
  ],
  "what": "intersect of a 0.8 mm insert with a block chamfered 0.3 mm x 45 deg along its bottom edges; one side of the insert lies on a chamfered facet and its corner 0.00015 mm past the block's corner, so its next side leaves the next facet by 5.6e-6 rad (1.1e-5 mm at most): the chamfer wedge along both facets is removed, not lost",
  "calls": [

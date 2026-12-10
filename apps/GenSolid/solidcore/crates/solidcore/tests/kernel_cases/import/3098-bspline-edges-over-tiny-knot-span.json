@@ -11,7 +11,7 @@
     "method": "box 30x20x10: V = 6000; A = 2(600+300+200) = 2200; 6 faces, 12 edges, 8 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3098"
+      "tangency-labs/gensolid#3098"
     ],
     "vertices": 8,
     "volume_mm3": 6000.0,
@@ -43,12 +43,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3098"
+    "tangency-labs/gensolid#3098"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a block whose 12 straight edges are degree-1 B-spline curves over a knot span of 1e-7 (as NX writes short edges); the faces must be kept",
   "why_not": [
-    "body \"block\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"block\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

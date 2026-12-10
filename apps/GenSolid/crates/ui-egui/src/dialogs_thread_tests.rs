@@ -1,12 +1,12 @@
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::geom::MeshGeom as _;
+use gensolid_engine::geom::MeshGeom as _;
 
 use super::*;
 use crate::dialogs::{Kind, apply_commands, edge_sel};
 use crate::preselect_tests::thread_face;
 use crate::scenario::{self, Harness};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// A thread dialog on an 8 mm shaft 10 mm long, the face picked, in a window tall enough for
 /// every row without scrolling the fields.
@@ -356,14 +356,14 @@ fn the_command_error_is_what_the_dialog_shows() {
 #[test]
 fn the_series_lists_are_the_catalogues_under_its_groups() {
     crate::i18n::install();
-    let catalogue = solidcraft_kernel::threads::items();
+    let catalogue = gensolid_kernel::threads::items();
     assert_eq!(catalogue.len(), 31);
     assert_eq!(catalogue.last().map(|c| (c.item, c.group)), Some((ThreadItem::Custom, ThreadGroup::Custom)));
     for c in &catalogue {
         let label = series_label(c.item);
         assert_eq!(label, format!("thread.series.{}", threads::series_key(c.item)));
-        assert_ne!(solidcraft_ui_text::tr_by_id(label), label, "{label}: a message of its own");
-        assert_ne!(solidcraft_ui_text::tr_by_id(group_label(c.group)), group_label(c.group), "{}", c.group_name);
+        assert_ne!(gensolid_ui_text::tr_by_id(label), label, "{label}: a message of its own");
+        assert_ne!(gensolid_ui_text::tr_by_id(group_label(c.group)), group_label(c.group), "{}", c.group_name);
         assert_eq!(group_of(c.item), Some(c.group));
     }
     let mut h = shaft();
@@ -513,7 +513,7 @@ fn an_older_designs_thread_reopens_in_the_series_its_designation_comes_to() {
     let id = h.app.run("solid.thread", json!({"face":[10,0,15],"designation":"Size"})).unwrap()["feature"].as_u64().unwrap();
     // What the last release, format 75, wrote: no pending changes, and no series.
     let mut old: serde_json::Value = serde_json::from_str(&h.app.session.doc.to_json()).unwrap();
-    old["format"] = json!("solidcraft/75");
+    old["format"] = json!("gensolid/75");
     old.as_object_mut().unwrap().remove("format_pending");
     for f in old["features"].as_array_mut().unwrap().iter_mut().filter(|f| f["type"] == "thread") {
         f.as_object_mut().unwrap().remove("series");
@@ -550,7 +550,7 @@ fn an_older_designs_tapped_hole_keeps_its_drill_through_ok() {
     let driven = h.app.run("solid.hole", driven).unwrap()["feature"].as_u64().unwrap();
     // What 0.52.0, format 75, wrote: no pending changes, and its own table's drill for 1/4-28 UNF.
     let mut old: serde_json::Value = serde_json::from_str(&h.app.session.doc.to_json()).unwrap();
-    old["format"] = json!("solidcraft/75");
+    old["format"] = json!("gensolid/75");
     old.as_object_mut().unwrap().remove("format_pending");
     for f in old["features"].as_array_mut().unwrap().iter_mut().filter(|f| f["type"] == "hole") {
         f["diameter"] = json!("5.45 mm");
@@ -570,7 +570,7 @@ fn an_older_designs_tapped_hole_keeps_its_drill_through_ok() {
         // Measured: the bore's wall is the cylinder 5.45 mm across.
         let state = crate::open_meshing::session_world(&h.app.session);
         let drilled = &state.bodies.iter().find(|b| b.name == body).unwrap().body;
-        let wall = solidcraft_engine::kernel::cylinder_face_at(drilled, Vec3::new(x + 5.45 / 2.0, 10.0, 5.0)).unwrap();
+        let wall = gensolid_engine::kernel::cylinder_face_at(drilled, Vec3::new(x + 5.45 / 2.0, 10.0, 5.0)).unwrap();
         assert!(wall.internal && (2.0 * wall.radius - 5.45).abs() < 1e-8, "{body}: {} mm across", 2.0 * wall.radius);
     }
 }
@@ -1356,7 +1356,7 @@ fn the_hole_dialog_offers_a_pg_size() {
     assert_eq!(world.threads.len(), 1);
     assert_eq!(world.threads[0].designation, "Pg 9");
     let body = &world.bodies[0].body;
-    let face = solidcraft_engine::kernel::cylinder_face_at(body, Vec3::new(10.0 + drill / 2.0, 10.0, 5.0)).expect("the drilled wall");
+    let face = gensolid_engine::kernel::cylinder_face_at(body, Vec3::new(10.0 + drill / 2.0, 10.0, 5.0)).expect("the drilled wall");
     assert!(face.internal && (2.0 * face.radius - drill).abs() < 1e-8, "{face:?}");
 }
 
@@ -1446,7 +1446,7 @@ fn tapped_hole() -> Harness {
 /// external threads alone.
 #[test]
 fn the_hole_dialog_offers_exactly_the_series_with_internal_threads() {
-    let catalogue = solidcraft_kernel::threads::items();
+    let catalogue = gensolid_kernel::threads::items();
     let internal: Vec<ThreadItem> = catalogue.iter().filter(|c| c.sides.internal).map(|c| c.item).collect();
     assert_eq!(hole_series().to_vec(), internal);
     assert!(internal.contains(&ThreadItem::Custom), "a custom thread has an internal side too");
@@ -1488,7 +1488,7 @@ fn a_custom_tapped_hole_is_made_from_its_rows_and_drilled_to_its_minor_diameter(
     let world = crate::open_meshing::session_world(&h.app.session);
     assert_eq!(world.threads.len(), 1);
     assert_eq!(world.threads[0].designation, "Custom Tr12x3");
-    let face = solidcraft_engine::kernel::cylinder_face_at(&world.bodies[0].body, Vec3::new(14.5, 10.0, 5.0)).expect("the drilled wall");
+    let face = gensolid_engine::kernel::cylinder_face_at(&world.bodies[0].body, Vec3::new(14.5, 10.0, 5.0)).expect("the drilled wall");
     assert!(face.internal && (2.0 * face.radius - 9.0).abs() < 1e-8, "{face:?}");
 
     // Edited, the hole is a Custom series' again, with its rows.
@@ -1690,7 +1690,7 @@ fn custom_tapped_hole_keeps_diameter_parameter_expression_through_apply_change_a
         assert_eq!(parsed.designation, want_desig);
         let world = crate::open_meshing::session_world(&h.app.session);
         assert!(world.threads.is_empty(), "modeled tapped hole cuts helical geometry instead of a cosmetic marking");
-        solidcraft_engine::kernel::measure(&world.bodies[0].body).unwrap().volume
+        gensolid_engine::kernel::measure(&world.bodies[0].body).unwrap().volume
     };
     let vol_15 = check_hole(&h, "Custom 15x2x60", "ScrewDiameter");
 
@@ -1707,7 +1707,7 @@ fn custom_tapped_hole_keeps_diameter_parameter_expression_through_apply_change_a
     drill_p["thread"] = json!("Custom 20x2x60");
     control.app.run(&hole_cmd, drill_p).unwrap();
     let control_world = crate::open_meshing::session_world(&control.app.session);
-    let vol_20_drill_only = solidcraft_engine::kernel::measure(&control_world.bodies[0].body).unwrap().volume;
+    let vol_20_drill_only = gensolid_engine::kernel::measure(&control_world.bodies[0].body).unwrap().volume;
     assert!(
         vol_20 < vol_20_drill_only - 10.0,
         "modeled thread groove must remove more material than a drill-only control: modeled={vol_20}, drill_only={vol_20_drill_only}"
@@ -1826,7 +1826,7 @@ fn custom_thread_rows_preserve_expressions_across_units_profiles_and_thread_dial
 #[test]
 fn the_thread_and_hole_dialogs_offer_camera_filter() {
     crate::i18n::install();
-    assert_eq!(solidcraft_ui_text::tr_by_id(series_label(ThreadItem::CameraFilter)), "Camera filter (ISO 1948)");
+    assert_eq!(gensolid_ui_text::tr_by_id(series_label(ThreadItem::CameraFilter)), "Camera filter (ISO 1948)");
     let listed = sizes(ThreadItem::CameraFilter, false);
     assert_eq!(listed.len(), 28);
     assert_eq!(listed.first().map(String::as_str), Some("M13.5x0.5"));

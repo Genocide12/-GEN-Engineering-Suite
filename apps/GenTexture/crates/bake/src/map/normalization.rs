@@ -1,6 +1,6 @@
 use rayon::prelude::*;
 use std::collections::BTreeMap;
-use texturecraft_core::{BakeSettings, BakedMap, CurvatureMethod, HeightNormalization, ThicknessNormalization};
+use gentexture_core::{BakeSettings, BakedMap, CurvatureMethod, HeightNormalization, ThicknessNormalization};
 
 pub(crate) fn normalize(
     maps: &mut BTreeMap<BakedMap, Vec<f32>>,

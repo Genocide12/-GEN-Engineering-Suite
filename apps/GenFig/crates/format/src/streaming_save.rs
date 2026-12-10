@@ -1,4 +1,4 @@
-//! Streaming atomic `.figcraft` file writer with pass-through lazy image copying (#1313).
+//! Streaming atomic `.genfig` file writer with pass-through lazy image copying (#1313).
 //!
 //! Writes the archive straight to a uniquely named sibling staging file through a buffered
 //! `craft_zip::Writer<BufWriter<File>>`, streaming each lazy image member chunk-by-chunk from its
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use figcraft_doc::{Document, ImageData, ImageLoader};
+use genfig_doc::{Document, ImageData, ImageLoader};
 
 use crate::{Branch, FormatError, Version, io_err, version_store};
 
@@ -94,7 +94,7 @@ fn is_same_dest(a: &Path, b: &Path) -> bool {
 fn create_staging(path: &Path) -> std::io::Result<(PathBuf, File)> {
     let dir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
     for _ in 0..8 {
-        let name = format!(".figcraft-tmp-{}-{}", std::process::id(), STREAM_STAGING.fetch_add(1, Ordering::Relaxed));
+        let name = format!(".genfig-tmp-{}-{}", std::process::id(), STREAM_STAGING.fetch_add(1, Ordering::Relaxed));
         let tmp = dir.join(name);
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
             Ok(file) => {
@@ -110,7 +110,7 @@ fn create_staging(path: &Path) -> std::io::Result<(PathBuf, File)> {
     Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free staging name next to the file"))
 }
 
-/// Write a `.figcraft` archive with history and branches directly to `path` via a sibling
+/// Write a `.genfig` archive with history and branches directly to `path` via a sibling
 /// staging file and atomic rename, streaming image members without buffering the archive in
 /// memory. `before_replace` runs once the archive is written, right before it replaces `path`: an
 /// error leaves `path` alone, and what it returns (a lock) is held until `path` was replaced.

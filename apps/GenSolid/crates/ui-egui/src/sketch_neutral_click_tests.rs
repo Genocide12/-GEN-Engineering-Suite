@@ -1,7 +1,7 @@
 use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 
 /// #16994: the point a click places lands where the pointer is. The horizontal or vertical
 /// inference turns the line to the axis, and the end of the line moves with it: on a long line
@@ -62,7 +62,7 @@ fn a_line_end_within_the_pointer_reach_still_turns_to_the_axis() {
     let placed = sk.points.iter().map(|p| p.pos).find(|p| p.dist(Vec2::ZERO) > 1.0).expect("the line's end is in the sketch");
     assert!(placed.y.abs() < 1e-9, "the line is horizontal: {placed:?}");
     assert!(
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Horizontal { .. })),
+        sk.constraints.iter().any(|c| matches!(c.kind, gensolid_engine::sketch::ConstraintKind::Horizontal { .. })),
         "the line is constrained: {:?}",
         sk.constraints
     );
@@ -72,7 +72,7 @@ fn a_line_end_within_the_pointer_reach_still_turns_to_the_axis() {
 /// the line's end goes (the band). The evidence for the pull request.
 #[test]
 fn evidence_the_line_end_lands_away_from_the_pointer() {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_16994_EVIDENCE") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_16994_EVIDENCE") else { return };
     let mut h = Harness::new();
     h.app.home.open = false;
     h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -248,8 +248,8 @@ fn a_line_click_near_a_tangent_point_takes_the_tangent_point() {
 /// Circle r 10 at (20, 10) and a small circle r 2 at (-40, 25), copied with Cmd+C. Returns the
 /// harness, the tangent point on the big circle seen from (-20, -10), and a point on its rim 0.53
 /// mm along from it (#29526).
-fn copied_circle_near_a_tangent_point(align_points: bool) -> (Harness, solidcraft_kernel::api::record::Vec2, solidcraft_kernel::api::record::Vec2) {
-    use solidcraft_kernel::api::record::Vec2;
+fn copied_circle_near_a_tangent_point(align_points: bool) -> (Harness, gensolid_kernel::api::record::Vec2, gensolid_kernel::api::record::Vec2) {
+    use gensolid_kernel::api::record::Vec2;
     let (o, r, end) = (Vec2::new(20.0, 10.0), 10.0, Vec2::new(-20.0, -10.0));
     let to_end = end - o;
     let along = to_end.y.det_atan2(to_end.x) + (r / to_end.length()).det_acos();
@@ -298,7 +298,7 @@ fn end_the_tool_off_the_view(h: &mut Harness) {
 }
 
 /// The centre of the circle Cmd+V pastes with the pointer at `at`.
-fn paste_at(h: &mut Harness, at: solidcraft_kernel::api::record::Vec2) -> solidcraft_kernel::api::record::Vec2 {
+fn paste_at(h: &mut Harness, at: gensolid_kernel::api::record::Vec2) -> gensolid_kernel::api::record::Vec2 {
     let curves = |h: &mut Harness| h.app.run("sketch.inspect", json!({})).unwrap()["curves"].as_array().cloned().unwrap_or_default();
     let before: Vec<serde_json::Value> = curves(h).iter().map(|c| c["id"].clone()).collect();
     h.step(&json!({"move": {"sketch": [at.x, at.y]}})).unwrap();
@@ -308,7 +308,7 @@ fn paste_at(h: &mut Harness, at: solidcraft_kernel::api::record::Vec2) -> solidc
     let new: Vec<serde_json::Value> = curves(h).into_iter().filter(|c| !before.contains(&c["id"])).collect();
     assert_eq!(new.len(), 1, "one circle pasted: {:?}", h.app.status);
     let c = &new[0]["center_at"];
-    solidcraft_kernel::api::record::Vec2::new(c[0].as_f64().unwrap(), c[1].as_f64().unwrap())
+    gensolid_kernel::api::record::Vec2::new(c[0].as_f64().unwrap(), c[1].as_f64().unwrap())
 }
 
 /// #29526: a Line that ends with its chain waiting and no hover in between (the pointer on the
@@ -349,7 +349,7 @@ fn a_dimension_text_after_the_line_ended_lands_under_the_pointer_29526() {
     let sid = h.app.session.active_sketch.unwrap();
     let sk = h.app.session.model.state().sketch(sid).unwrap().sketch.clone();
     // A radius dimension keeps its text relative to the circle's centre.
-    let centre = solidcraft_kernel::api::record::Vec2::new(20.0, 10.0);
+    let centre = gensolid_kernel::api::record::Vec2::new(20.0, 10.0);
     let text = centre + sk.constraints.iter().find_map(|c| c.text).unwrap_or_else(|| panic!("a dimension with its text: {:?}", h.app.status));
     assert!(text.dist(tangent) > 0.4, "the text went to the ended Line's tangent point {tangent:?}: {text:?}");
     assert!(text.dist(pointer) < 0.05, "the text is under the pointer {pointer:?}: {text:?}");

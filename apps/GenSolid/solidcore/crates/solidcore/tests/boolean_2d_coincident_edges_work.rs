@@ -1,6 +1,6 @@
 //! A plate whose sides are split into n segments each, less n x n square holes cut in 2D
 //! (`boolean_2d`, the holes united in balanced rounds first), n = 4 and 8: the work of
-//! `FaceIntersect` on the coincident faces it pairs (SolidCraft's sheet metal flat patterns,
+//! `FaceIntersect` on the coincident faces it pairs (GenSolid's sheet metal flat patterns,
 //! a panel of many edges less its bends' trims, spent most of each 2D boolean there).
 //!
 //! `Boolean2D` pairs the plate's face with each hole's (their boxes overlap). Upstream's

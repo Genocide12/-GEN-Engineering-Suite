@@ -29,9 +29,9 @@ use std::ops::RangeInclusive;
 
 use cad_values::{Plane, Vec3};
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::cell::{Content, HAlign, Part, Source};
-use solidcraft_geom::drawing_view::is_paper_coordinate;
-use solidcraft_geom::paper::MAX_SIDE_MM;
+use gensolid_geom::cell::{Content, HAlign, Part, Source};
+use gensolid_geom::drawing_view::is_paper_coordinate;
+use gensolid_geom::paper::MAX_SIDE_MM;
 
 use super::by_id::Record;
 use super::dimension::{Lookup, ModelEdge, ModelPoint, Reference, Status, check_edge, check_point};

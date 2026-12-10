@@ -234,7 +234,7 @@
     "method": "A and B are the same solid, so A n B = A. Pappus: the rectangle (area 2, centroid x = 11) gives 2 * 11 * pi/2 = 11 pi; the fillet removes the spandrel r^2 (1 - pi/4) = 0.000193 whose centroid lies r (10 - 3 pi)/(12 - 3 pi) = 0.2234 r inside the corner, at x = 12 - 0.2234 r: V = 11 pi - r^2 (1 - pi/4)(12 - 0.2234 r) pi/2 = 34.553880588. Faces: the cylinders x = 10 and 12, the torus, the planes y = 0 and 1 and the two end planes = 7.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#14417"
+      "tangency-labs/gensolid#14417"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -274,7 +274,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#14417"
+    "tangency-labs/gensolid#14417"
   ],
   "traced_ops": [
     "revolve",

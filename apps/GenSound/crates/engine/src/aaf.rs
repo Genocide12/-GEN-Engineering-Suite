@@ -4,9 +4,9 @@
 mod embedded;
 use crate::{EngineError, Result};
 use serde_json::{Value, json};
-use soundcraft_interchange::{Imported, Plan, build_session};
-use soundcraft_model::{ClipContent, ClipId, Session, SourceAudio, SourceId, TrackId};
-use soundcraft_time::MAX_POSITION;
+use gensound_interchange::{Imported, Plan, build_session};
+use gensound_model::{ClipContent, ClipId, Session, SourceAudio, SourceId, TrackId};
+use gensound_time::MAX_POSITION;
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -36,7 +36,7 @@ pub fn preview(path: &str, media_dir: &str, composition: Option<&str>) -> Result
         .map(|(index, t)| json!({"index": index, "name": t.name, "channels": t.channels(), "clips": t.clips().len()}))
         .collect();
     Ok(json!({"plan": plan, "name": s.name, "sample_rate": s.sample_rate.hz(), "frame_rate": s.frame_rate.label(),
-        "timecode_start": s.timecode_start, "start_timecode": s.format_position(0, soundcraft_time::TimeFormat::Timecode),
+        "timecode_start": s.timecode_start, "start_timecode": s.format_position(0, gensound_time::TimeFormat::Timecode),
         "sources": s.sources.len(), "tracks": tracks, "warnings": built.report.warnings}))
 }
 
@@ -189,7 +189,7 @@ fn external(plan_value: &Value, params: &Value) -> Result<(Imported, Decode)> {
             let bytes = crate::io::read_interchange_file(Path::new(&src.path), 512 * 1024 * 1024)?;
             let info = craft_audio::probe(&bytes, Some("wav")).map_err(|e| bad(e.to_string()))?;
             if (info.sample_rate, info.channels, info.frames) != (src.sample_rate, src.channels, src.frames)
-                || soundcraft_model::FileFormat::of(&info) != soundcraft_model::FileFormat::Wav
+                || gensound_model::FileFormat::of(&info) != gensound_model::FileFormat::Wav
             {
                 return Err(bad(format!("media changed since analysis: {}", src.path)));
             }

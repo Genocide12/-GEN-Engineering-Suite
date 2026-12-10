@@ -163,7 +163,7 @@ fn malformed_lofts_are_refused() {
 }
 
 /// The rims of two coaxial cylinders of radius 5 (one up to z = 10, the other from z = 20) read
-/// as frames leaving along their walls (SolidCraft's 0.2 rule), up from the lower and down,
+/// as frames leaving along their walls (GenSolid's 0.2 rule), up from the lower and down,
 /// back into the blend, from the upper: blended at G1 the sheet leaves each rim along the axis,
 /// and is the cylinder's wall between them to its stations' interpolation.
 #[test]

@@ -1,9 +1,9 @@
 //! Radial gradients' focal points as `fx`/`fy`, out and back in.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{Appearance, Document, Node};
-use vectorcraft_svg::{ExportOptions, export, import};
+use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use genvector_doc::{Appearance, Document, Node};
+use genvector_svg::{ExportOptions, export, import};
 
 /// One square filled with a radial on `start`→`end` at `aspect`, its focal point at `focal`.
 fn doc(start: Point, end: Point, aspect: f64, focal: Point) -> Document {

@@ -1,4 +1,4 @@
-//! SolidCraft native, versioned binary geometry. No STEP conversion or display meshes.
+//! GenSolid native, versioned binary geometry. No STEP conversion or display meshes.
 //! Exact: a decoded body is the encoded one, number for number, for the same producer.
 use crate::{Body, KernelError, Result, guard};
 use cad_geom::det::DetMath;
@@ -20,7 +20,7 @@ fn refused(e: file::Error) -> KernelError {
 /// body's own record and what it carries. Failure is a cache miss at the IO boundary, never a
 /// failed document save.
 pub fn encode_native_body(body: &Body) -> Result<Vec<u8>> {
-    let _span = solidcraft_profile::span("kernel", "encode_native_body");
+    let _span = gensolid_profile::span("kernel", "encode_native_body");
     guard("encode native B-rep", || {
         for source in body.face_sources.iter().flat_map(|s| s.iter()).flatten() {
             let mut at = source;
@@ -54,10 +54,10 @@ pub fn encode_native_body(body: &Body) -> Result<Vec<u8>> {
 /// ([`encode_held`]).
 pub(crate) const HELD_MAGIC: &[u8; 8] = b"SCHELD01";
 
-/// What the kernel holding `body` stores it as ([`solidcraft_kernel_api::HeldBody::store`]),
+/// What the kernel holding `body` stores it as ([`gensolid_kernel_api::HeldBody::store`]),
 /// with its name; `None` for a body solidcore holds, or a kernel that stores none (the record
 /// is stored then). A kernel's failure to store is logged and the record stored.
-fn held_store(body: &Body) -> Option<(&'static str, solidcraft_kernel_api::StoredBody)> {
+fn held_store(body: &Body) -> Option<(&'static str, gensolid_kernel_api::StoredBody)> {
     let held = body.held_body()?;
     match held.store()? {
         Ok(stored) => Some((held.backend().0, stored)),
@@ -71,7 +71,7 @@ fn held_store(body: &Body) -> Option<(&'static str, solidcraft_kernel_api::Store
 /// A body another kernel holds as the model cache keeps it: [`HELD_MAGIC`], then one tagged value
 /// (the kernel's name and version, the body's measured size and its metadata, as a solidcore
 /// body's file holds them), then the kernel's own bytes to the end. No record is made.
-fn encode_held(body: &Body, (kernel, stored): &(&'static str, solidcraft_kernel_api::StoredBody)) -> Result<Vec<u8>> {
+fn encode_held(body: &Body, (kernel, stored): &(&'static str, gensolid_kernel_api::StoredBody)) -> Result<Vec<u8>> {
     let header = serde_json::json!({
         "kernel": kernel,
         "version": stored.version,
@@ -103,7 +103,7 @@ fn decode_held(bytes: &[u8], restore: &RestoreHeld<'_>) -> Result<Body> {
         header.get("size").and_then(serde_json::Value::as_f64).filter(|s| s.is_finite() && *s >= 0.0).ok_or_else(|| invalid("runtime values"))?;
     let saved: solidcore_record::brep::envelope::Metadata =
         serde_json::from_value(header.get("metadata").cloned().ok_or_else(|| invalid("held body metadata"))?).map_err(invalid)?;
-    let stored = solidcraft_kernel_api::StoredBody { version: version.to_owned(), bytes: input.to_vec() };
+    let stored = gensolid_kernel_api::StoredBody { version: version.to_owned(), bytes: input.to_vec() };
     let mut body = restored(kernel, &stored, restore)?;
     check_held_metadata(&saved, body.face_count(), body.edge_count())?;
     if size > 0.0 {
@@ -115,7 +115,7 @@ fn decode_held(bytes: &[u8], restore: &RestoreHeld<'_>) -> Result<Body> {
 
 /// The body `kernel` stored as `stored`, held by that kernel again: `Err` when this build has
 /// no such kernel or the kernel refuses it (another version of it wrote it, say).
-fn restored(kernel: &str, stored: &solidcraft_kernel_api::StoredBody, restore: &RestoreHeld<'_>) -> Result<Body> {
+fn restored(kernel: &str, stored: &gensolid_kernel_api::StoredBody, restore: &RestoreHeld<'_>) -> Result<Body> {
     #[cfg(feature = "backend-loopback")]
     if kernel == crate::loopback::NAME {
         return crate::loopback::restore(stored);
@@ -154,7 +154,7 @@ fn check_held_metadata(saved: &solidcore_record::brep::envelope::Metadata, faces
 /// asked from).
 #[track_caller]
 pub fn brep_record(body: &Body) -> Result<solidcore_record::brep::Brep> {
-    let _span = solidcraft_profile::span("kernel", "brep_record");
+    let _span = gensolid_profile::span("kernel", "brep_record");
     if body.mesh.is_some() {
         return Err(invalid("mesh bodies are source blobs, not B-rep"));
     }
@@ -163,7 +163,7 @@ pub fn brep_record(body: &Body) -> Result<solidcore_record::brep::Brep> {
 
 /// [`brep_record`] shared with the body rather than copied: the record the body holds.
 pub fn shared_brep_record(body: &Body) -> Result<std::sync::Arc<solidcore_record::brep::Brep>> {
-    let _span = solidcraft_profile::span("kernel", "brep_record");
+    let _span = gensolid_profile::span("kernel", "brep_record");
     if body.mesh.is_some() {
         return Err(invalid("mesh bodies are source blobs, not B-rep"));
     }
@@ -171,8 +171,8 @@ pub fn shared_brep_record(body: &Body) -> Result<std::sync::Arc<solidcore_record
 }
 
 /// The body in SMLib (see [`Body::smlib`]), as an owned copy.
-pub fn smlib_body(body: &Body) -> Result<solidcraft_smlib::Brep> {
-    let _span = solidcraft_profile::span("kernel", "smlib_body");
+pub fn smlib_body(body: &Body) -> Result<gensolid_smlib::Brep> {
+    let _span = gensolid_profile::span("kernel", "smlib_body");
     body.smlib()?.try_clone().map_err(|e| crate::smlib_error("SMLib", e))
 }
 
@@ -186,11 +186,11 @@ pub fn decode_native_body(bytes: &[u8]) -> Result<Body> {
 
 /// How a body another kernel stored is read back: the kernel named, given what it stored, holds
 /// it again, or `None` when this build has no such kernel or it refuses the bytes.
-pub type RestoreHeld<'a> = dyn Fn(&str, &solidcraft_kernel_api::StoredBody) -> Option<std::sync::Arc<dyn solidcraft_kernel_api::HeldBody>> + 'a;
+pub type RestoreHeld<'a> = dyn Fn(&str, &gensolid_kernel_api::StoredBody) -> Option<std::sync::Arc<dyn gensolid_kernel_api::HeldBody>> + 'a;
 
 /// [`decode_native_body`] with a body another kernel stored read back by `restore`.
 pub fn decode_native_body_with(bytes: &[u8], restore: &RestoreHeld<'_>) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "decode_native_body");
+    let _span = gensolid_profile::span("kernel", "decode_native_body");
     if bytes.starts_with(HELD_MAGIC) {
         return guard("decode native B-rep", || decode_held(bytes, restore));
     }
@@ -214,17 +214,17 @@ pub(crate) fn decode_record_body(bytes: &[u8], make: fn(solidcore_record::brep::
     })
 }
 
-/// An SMLib body as a kernel body: SMLib's export mapped by `solidcraft_smlib` (canonical order,
+/// An SMLib body as a kernel body: SMLib's export mapped by `gensolid_smlib` (canonical order,
 /// radians, pcurves) is the body's record ([`Body::from_smlib_record`]).
-pub fn body_from_smlib(brep: &solidcraft_smlib::Brep) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "body_from_smlib");
+pub fn body_from_smlib(brep: &gensolid_smlib::Brep) -> Result<Body> {
+    let _span = gensolid_profile::span("kernel", "body_from_smlib");
     body_from_smlib_ordered(brep).map(|(body, _)| body)
 }
 
 /// [`body_from_smlib`], with where each of SMLib's faces and edges is in the body's face and
 /// edge order ([`crate::history`]).
-pub(crate) fn body_from_smlib_ordered(brep: &solidcraft_smlib::Brep) -> Result<(Body, Option<solidcraft_smlib::history::Order>)> {
-    let _span = solidcraft_profile::span("kernel", "body_from_smlib_ordered");
+pub(crate) fn body_from_smlib_ordered(brep: &gensolid_smlib::Brep) -> Result<(Body, Option<gensolid_smlib::history::Order>)> {
+    let _span = gensolid_profile::span("kernel", "body_from_smlib_ordered");
     let (record, order) = brep.to_native_ordered().map_err(|e| KernelError::Failed(e.to_string()))?;
     // The faces built fast, or carried from an operand built fast, as the kernel reports them.
     let fast =
@@ -234,7 +234,7 @@ pub(crate) fn body_from_smlib_ordered(brep: &solidcraft_smlib::Brep) -> Result<(
 
 /// With healing off, a complete trusted import (or its copy) keeps the record's
 /// face and edge order. A form that re-shares touching edges is numbered separately.
-fn complete_record_import(record: &solidcore_record::brep::Brep, brep: &solidcraft_smlib::Brep) -> bool {
+fn complete_record_import(record: &solidcore_record::brep::Brep, brep: &gensolid_smlib::Brep) -> bool {
     brep.counts().ok() == Some([record.faces.len(), record.edges.len(), record.vertices.len()])
 }
 
@@ -243,11 +243,11 @@ fn complete_record_import(record: &solidcore_record::brep::Brep, brep: &solidcra
 /// that order with the healer off, and SmApiBrepCopy walks and appends those same lists.
 /// A complete copy therefore has identity numbering, including when a canonical *export*
 /// would visit edges in another order. Exporting just to number it builds missing UV trims.
-pub(crate) fn smlib_body_ordered(body: &Body) -> Result<(solidcraft_smlib::Brep, Option<solidcraft_smlib::history::Order>)> {
+pub(crate) fn smlib_body_ordered(body: &Body) -> Result<(gensolid_smlib::Brep, Option<gensolid_smlib::history::Order>)> {
     let brep = smlib_body(body)?;
     let record = body.kernel_record();
     if complete_record_import(record, &brep) {
-        return Ok((brep, Some(solidcraft_smlib::history::Order::default())));
+        return Ok((brep, Some(gensolid_smlib::history::Order::default())));
     }
     // Keep the operand separate from the export that checks an unexpected copy's numbering:
     // filling in its trims can raise local tolerances.
@@ -255,28 +255,28 @@ pub(crate) fn smlib_body_ordered(body: &Body) -> Result<(solidcraft_smlib::Brep,
 }
 
 /// The shared trusted import for an ordinary boolean, with its record numbering.
-/// [`solidcraft_smlib::Brep::boolean_tagged`] reads the operand to make the tagged copy it
+/// [`gensolid_smlib::Brep::boolean_tagged`] reads the operand to make the tagged copy it
 /// consumes (solidcore#3359). An export or a failed-boolean check can edit its argument:
 /// run either on a disposable copy, including the numbering fallback for an incomplete import.
-pub(crate) fn smlib_operand_ordered(body: &Body) -> Result<(std::sync::Arc<solidcraft_smlib::Brep>, Option<solidcraft_smlib::history::Order>)> {
+pub(crate) fn smlib_operand_ordered(body: &Body) -> Result<(std::sync::Arc<gensolid_smlib::Brep>, Option<gensolid_smlib::history::Order>)> {
     operand_ordered(body, body.smlib()?)
 }
 
 /// [`smlib_operand_ordered`] for a boolean that consumes its operands: where the body keeps no
 /// SMLib form yet, the one made for the operation is not kept, so the boolean takes it over
 /// rather than copying it ([`Body::smlib_to_consume`]).
-pub(crate) fn smlib_operand_to_consume(body: &Body) -> Result<(std::sync::Arc<solidcraft_smlib::Brep>, Option<solidcraft_smlib::history::Order>)> {
+pub(crate) fn smlib_operand_to_consume(body: &Body) -> Result<(std::sync::Arc<gensolid_smlib::Brep>, Option<gensolid_smlib::history::Order>)> {
     operand_ordered(body, body.smlib_to_consume()?)
 }
 
 fn operand_ordered(
     body: &Body,
-    brep: std::sync::Arc<solidcraft_smlib::Brep>,
-) -> Result<(std::sync::Arc<solidcraft_smlib::Brep>, Option<solidcraft_smlib::history::Order>)> {
-    let _span = solidcraft_profile::span("kernel", "smlib_body");
+    brep: std::sync::Arc<gensolid_smlib::Brep>,
+) -> Result<(std::sync::Arc<gensolid_smlib::Brep>, Option<gensolid_smlib::history::Order>)> {
+    let _span = gensolid_profile::span("kernel", "smlib_body");
     let record = body.kernel_record();
     if complete_record_import(record, &brep) {
-        return Ok((brep, Some(solidcraft_smlib::history::Order::default())));
+        return Ok((brep, Some(gensolid_smlib::history::Order::default())));
     }
     let probe = brep.try_clone().map_err(|e| crate::smlib_error("SMLib", e))?;
     let order = numbering(record, &probe);
@@ -286,13 +286,13 @@ fn operand_ordered(
 /// `body` in SMLib as a boolean's operand with the solids it keeps apart where they touch along
 /// an edge sharing that edge again. Its numbering comes from the export, which maps each shared
 /// edge to its record pieces. The record keeps one copy of such an edge and its vertices per
-/// solid; SMLib gets them shared, as its own boolean made them (`solidcraft_smlib::Brep::from_record_touching`). As copies, a third
+/// solid; SMLib gets them shared, as its own boolean made them (`gensolid_smlib::Brep::from_record_touching`). As copies, a third
 /// body's one edge or vertex there could not be related to both, and the boolean failed
 /// (#14419). `None` where the record has no such copies, or SMLib refuses them shared (logged):
 /// [`smlib_body_ordered`] is then the operand.
-pub(crate) fn smlib_shared_operand_ordered(body: &Body) -> Result<Option<(solidcraft_smlib::Brep, Option<solidcraft_smlib::history::Order>)>> {
+pub(crate) fn smlib_shared_operand_ordered(body: &Body) -> Result<Option<(gensolid_smlib::Brep, Option<gensolid_smlib::history::Order>)>> {
     body.require_brep("a boolean")?;
-    match solidcraft_smlib::Brep::from_record_touching(body.kernel_record(), true) {
+    match gensolid_smlib::Brep::from_record_touching(body.kernel_record(), true) {
         Ok(Some(brep)) => {
             let order = numbering(body.kernel_record(), &brep);
             Ok(Some((brep, order)))
@@ -309,21 +309,21 @@ pub(crate) fn smlib_shared_operand_ordered(body: &Body) -> Result<Option<(solidc
 /// names why), with where each of SMLib's faces and edges is in the record's order.
 pub(crate) fn smlib_record_ordered(
     record: &solidcore_record::brep::Brep,
-) -> Result<(solidcraft_smlib::Brep, Option<solidcraft_smlib::history::Order>)> {
+) -> Result<(gensolid_smlib::Brep, Option<gensolid_smlib::history::Order>)> {
     smlib_record_ordered_with(record, false)
 }
 
 /// [`smlib_record_ordered`], keeping the record's shell order as proven where `enclosing_first`
-/// ([`solidcraft_smlib::Brep::from_record_enclosing_first`]).
+/// ([`gensolid_smlib::Brep::from_record_enclosing_first`]).
 pub(crate) fn smlib_record_ordered_with(
     record: &solidcore_record::brep::Brep,
     enclosing_first: bool,
-) -> Result<(solidcraft_smlib::Brep, Option<solidcraft_smlib::history::Order>)> {
-    let _span = solidcraft_profile::span("kernel", "smlib_record_ordered");
+) -> Result<(gensolid_smlib::Brep, Option<gensolid_smlib::history::Order>)> {
+    let _span = gensolid_profile::span("kernel", "smlib_record_ordered");
     let brep = if enclosing_first {
-        solidcraft_smlib::Brep::from_record_enclosing_first(record, true)
+        gensolid_smlib::Brep::from_record_enclosing_first(record, true)
     } else {
-        solidcraft_smlib::Brep::from_record(record, true)
+        gensolid_smlib::Brep::from_record(record, true)
     }
     .map_err(|e| crate::smlib_error("SMLib", e))?;
     let order = numbering(record, &brep);
@@ -339,14 +339,14 @@ pub(crate) fn smlib_record_ordered_with(
 /// SMLib's faces and edges in the record's order, and canonical order can list them otherwise,
 /// a tube's seam edges among them): the export put back in SMLib's order then numbers them as
 /// `record` does, and SMLib's face and edge `i` are the record's `i`.
-fn numbering(record: &solidcore_record::brep::Brep, brep: &solidcraft_smlib::Brep) -> Option<solidcraft_smlib::history::Order> {
+fn numbering(record: &solidcore_record::brep::Brep, brep: &gensolid_smlib::Brep) -> Option<gensolid_smlib::history::Order> {
     match brep.to_native_ordered() {
         Ok((back, order)) => {
             if same_numbering(record, &back) {
                 return Some(order);
             }
             let in_smlib_order = in_smlib_order(&back, &order)?;
-            same_numbering(record, &in_smlib_order).then(solidcraft_smlib::history::Order::default)
+            same_numbering(record, &in_smlib_order).then(gensolid_smlib::history::Order::default)
         }
         Err(e) => {
             log::debug!(target: "smlib", "no order for an operand: {e}");
@@ -359,7 +359,7 @@ fn numbering(record: &solidcore_record::brep::Brep, brep: &solidcraft_smlib::Bre
 /// SMLib's face and edge `i` are in `back`), each loop naming its edges by SMLib's numbers.
 /// `None` where `order` is not a renumbering of `back`'s faces and edges (an edge split into
 /// pieces where solids touch along it is more than one record edge).
-fn in_smlib_order(back: &solidcore_record::brep::Brep, order: &solidcraft_smlib::history::Order) -> Option<solidcore_record::brep::Brep> {
+fn in_smlib_order(back: &solidcore_record::brep::Brep, order: &gensolid_smlib::history::Order) -> Option<solidcore_record::brep::Brep> {
     use solidcore_record::brep::Loop;
     let permutation = |to: &[usize], n: usize| -> Option<Vec<usize>> {
         if to.is_empty() {
@@ -482,7 +482,7 @@ mod tests {
     use super::*;
     use serde_json::Value;
     use solidcore_record::Vec3;
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
     use std::sync::Arc;
 
     #[test]

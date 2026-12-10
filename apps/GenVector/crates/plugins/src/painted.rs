@@ -20,8 +20,8 @@
 
 use craft_geom::{FillRule, PathData};
 use serde_json::{Map, Value};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, LineCap, LineJoin};
+use genvector_color::{BlendMode, Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Document, Effect, LineCap, LineJoin};
 
 use crate::objects::{MAX_COORD, MAX_ITEMS, MAX_OBJECTS, MAX_STROKE_WIDTH, MITER_LIMIT, OutStroke, check_point, out_err};
 use crate::{Error, Result};
@@ -674,7 +674,7 @@ pub fn items(item: &AppearanceItem, p: &Piece) -> Vec<AppearanceItem> {
                 .iter()
                 .enumerate()
                 .map(|(k, paint)| {
-                    dressed(AppearanceItem::Fill(vectorcraft_doc::FillLayer { paint: paint.clone(), ..f.clone() }), p.fill_looks.get(k))
+                    dressed(AppearanceItem::Fill(genvector_doc::FillLayer { paint: paint.clone(), ..f.clone() }), p.fill_looks.get(k))
                 })
                 .collect(),
         },

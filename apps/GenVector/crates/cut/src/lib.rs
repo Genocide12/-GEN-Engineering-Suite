@@ -60,7 +60,7 @@ use std::ops::RangeInclusive;
 pub use craft_plotter::Program;
 use craft_plotter::gpgl::silhouette;
 use kurbo::Affine;
-use vectorcraft_doc::Node;
+use genvector_doc::Node;
 
 /// Millimeters per point.
 pub const MM_PER_PT: f64 = 25.4 / 72.0;

@@ -17,6 +17,6 @@ assets/samples/exports/4.png
 assets/samples/exports/5.png
 assets/samples/exports/scripts.json
 packaging/linux/policies/policy.json
-packaging/macos/policies/solidcraft.mobileconfig
-packaging/windows/policies/en-US/solidcraft.adml
-packaging/windows/policies/solidcraft.admx
+packaging/macos/policies/gensolid.mobileconfig
+packaging/windows/policies/en-US/gensolid.adml
+packaging/windows/policies/gensolid.admx

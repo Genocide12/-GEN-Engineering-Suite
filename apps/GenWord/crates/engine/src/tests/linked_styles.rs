@@ -1,8 +1,8 @@
 use super::{para_style, run};
 use serde_json::json;
 use std::sync::Arc;
-use wordcraft_doc::styles::{Style, StyleKind};
-use wordcraft_doc::{Document, Pos};
+use genword_doc::styles::{Style, StyleKind};
+use genword_doc::{Document, Pos};
 
 use crate::Session;
 

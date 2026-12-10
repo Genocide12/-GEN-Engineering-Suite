@@ -3,31 +3,31 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{BlendMode, Channel, ChannelBlend, LayerId};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{BlendMode, Channel, ChannelBlend, LayerId};
+use gentexture_ui_egui::GenTextureApp;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
 
-fn blending(h: &Harness<'_, TextureCraftApp>, layer: LayerId) -> Vec<(Channel, ChannelBlend)> {
+fn blending(h: &Harness<'_, GenTextureApp>, layer: LayerId) -> Vec<(Channel, ChannelBlend)> {
     h.state().session.doc.project.layers[&layer].channels.iter().map(|(c, b)| (*c, *b)).collect()
 }
 
 /// Gives `layer` a distinct blending on base color and, when it has it, roughness.
-fn set_distinct(h: &mut Harness<'_, TextureCraftApp>, layer: LayerId) {
+fn set_distinct(h: &mut Harness<'_, GenTextureApp>, layer: LayerId) {
     let s = &mut h.state_mut().session;
-    texturecraft_engine::execute(s, "layer.blend", &json!({"layer": layer.0, "channel": "baseColor", "mode": "Multiply", "opacity": 0.4})).unwrap();
-    texturecraft_engine::execute(s, "layer.blend", &json!({"layer": layer.0, "channel": "roughness", "mode": "Overlay", "opacity": 0.7})).unwrap();
+    gentexture_engine::execute(s, "layer.blend", &json!({"layer": layer.0, "channel": "baseColor", "mode": "Multiply", "opacity": 0.4})).unwrap();
+    gentexture_engine::execute(s, "layer.blend", &json!({"layer": layer.0, "channel": "roughness", "mode": "Overlay", "opacity": 0.7})).unwrap();
 }
 
-fn menu_item(h: &mut Harness<'_, TextureCraftApp>, layer: LayerId, item: &str) {
+fn menu_item(h: &mut Harness<'_, GenTextureApp>, layer: LayerId, item: &str) {
     let name = h.state().session.doc.project.layers[&layer].name.clone();
     h.get_by_label(&name).click_secondary();
     h.run_steps(3);
@@ -37,7 +37,7 @@ fn menu_item(h: &mut Harness<'_, TextureCraftApp>, layer: LayerId, item: &str) {
     h.run_steps(3);
 }
 
-fn first_layer(h: &Harness<'_, TextureCraftApp>) -> LayerId {
+fn first_layer(h: &Harness<'_, GenTextureApp>) -> LayerId {
     h.state().session.selected_layer().unwrap()
 }
 
@@ -52,7 +52,7 @@ fn apply_both_copies_mode_and_opacity_to_every_channel_in_one_undo_step() {
     for (c, b) in blending(&h, layer) {
         assert_eq!((b.mode, b.opacity), (BlendMode::Multiply, 0.4), "{c:?}");
     }
-    texturecraft_engine::execute(&mut h.state_mut().session, "edit.undo", &json!({})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "edit.undo", &json!({})).unwrap();
     assert_eq!(blending(&h, layer), before, "one undo restores every channel");
 }
 
@@ -77,13 +77,13 @@ fn copy_from_one_layer_and_paste_into_another() {
     let mut h = harness();
     let a = first_layer(&h);
     set_distinct(&mut h, a);
-    let b = LayerId(texturecraft_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({"name": "Other"})).unwrap()["layer"].as_u64().unwrap());
+    let b = LayerId(gentexture_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({"name": "Other"})).unwrap()["layer"].as_u64().unwrap());
     h.run_steps(3);
     assert_ne!(blending(&h, a), blending(&h, b));
     menu_item(&mut h, a, "Copy channel blending settings");
     menu_item(&mut h, b, "Paste channel blending settings");
     assert_eq!(blending(&h, b), blending(&h, a), "B has A's blending on every channel");
-    texturecraft_engine::execute(&mut h.state_mut().session, "edit.undo", &json!({})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "edit.undo", &json!({})).unwrap();
     assert_ne!(blending(&h, b), blending(&h, a), "pasting was one undo step");
 }
 
@@ -105,8 +105,8 @@ fn paste_keeps_a_disabled_channel_disabled() {
     let mut h = harness();
     let a = first_layer(&h);
     set_distinct(&mut h, a);
-    let b = LayerId(texturecraft_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({"name": "Other"})).unwrap()["layer"].as_u64().unwrap());
-    texturecraft_engine::execute(&mut h.state_mut().session, "layer.blend", &json!({"layer": b.0, "channel": "roughness", "enabled": false})).unwrap();
+    let b = LayerId(gentexture_engine::execute(&mut h.state_mut().session, "layer.add.paint", &json!({"name": "Other"})).unwrap()["layer"].as_u64().unwrap());
+    gentexture_engine::execute(&mut h.state_mut().session, "layer.blend", &json!({"layer": b.0, "channel": "roughness", "enabled": false})).unwrap();
     h.run_steps(3);
     menu_item(&mut h, a, "Copy channel blending settings");
     menu_item(&mut h, b, "Paste channel blending settings");

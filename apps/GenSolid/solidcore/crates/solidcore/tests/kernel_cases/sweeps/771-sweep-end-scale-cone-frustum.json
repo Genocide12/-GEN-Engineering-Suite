@@ -466,8 +466,8 @@
     "method": "the section scales linearly with the path, so the solid is a cone frustum from r 5 to r 10 over 30 mm: V = h/3 (A1 + A2 + sqrt(A1 A2)) = 10 pi (25 + 100 + 50) = 5497.8; faces: cone and two disc caps.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#771",
-      "tangency-labs/solidcraft#1269"
+      "tangency-labs/gensolid#771",
+      "tangency-labs/gensolid#1269"
     ],
     "volume_mm3": 5497.787143782138,
     "what": "a circle of radius 5 swept 30 mm along a straight path with end scale 2"
@@ -503,8 +503,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#771",
-    "tangency-labs/solidcraft#1269"
+    "tangency-labs/gensolid#771",
+    "tangency-labs/gensolid#1269"
   ],
   "traced_ops": [
     "sweep_stations"

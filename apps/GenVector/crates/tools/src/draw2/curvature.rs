@@ -22,7 +22,7 @@
 
 use craft_geom::{Anchor, AnchorKind, BezPath, Point, SubPath, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, Selection};
+use genvector_doc::{NodeId, Selection};
 
 use super::{FEEDBACK, anchor_in, curvature_spline, editable_paths, end_handle, segment_in, smooth_handles};
 use crate::guides::{DrawSnap, Leave, Targets};

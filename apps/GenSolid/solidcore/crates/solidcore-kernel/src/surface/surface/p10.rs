@@ -2947,7 +2947,7 @@ mod tests {
     /// A ray that enters and leaves a torus near its crown, 2.5° and 2° off the surface
     /// and 2.75 apart, as the search for the infinite region of a two-sided revolve of
     /// 130° / 40° fires it: every crossing is found, the entry before the exit (the
-    /// guesses alone gave the exit as the first hit, tangency-labs/solidcraft#20499).
+    /// guesses alone gave the exit as the first hit, tangency-labs/gensolid#20499).
     #[test]
     fn a_line_through_a_torus_near_its_crown_gets_every_crossing() {
         let k = Kernel::default();

@@ -1,6 +1,6 @@
 //! A button on a toast that acts on what the toast says
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// What a toast's button does
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,7 +27,7 @@ impl ToastAction {
         }
     }
 
-    pub(crate) fn run(self, app: &mut TextureCraftApp) {
+    pub(crate) fn run(self, app: &mut GenTextureApp) {
         match self {
             // Another project's notice is stale
             ToastAction::UpdateResources { project } if project != app.session.project_id => {}

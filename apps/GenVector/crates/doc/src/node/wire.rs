@@ -253,7 +253,7 @@ pub(super) struct NodeWire {
     #[serde(default)]
     objects_on_path: Option<Box<crate::objects_on_path::ObjectsOnPath>>,
     #[serde(default)]
-    colorize: Option<Box<vectorcraft_color::Paint>>,
+    colorize: Option<Box<genvector_color::Paint>>,
     #[serde(default)]
     colorize_overprint: bool,
     #[serde(default)]

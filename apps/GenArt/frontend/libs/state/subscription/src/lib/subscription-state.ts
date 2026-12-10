@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ArtcraftGetSubscription } from "@storyteller/tauri-api";
+import { GenArtGetSubscription } from "@storyteller/tauri-api";
 
 export interface SubscriptionState {
   /// If the user doesn't have a subscription, this will be undefined.
@@ -14,7 +14,7 @@ interface SubscriptionInfo {
   /// The internal identifier of the subscription
   productSlug: string,
   
-  /// The namespace for the subscription ("artcraft" or "fakeyou")
+  /// The namespace for the subscription ("genart" or "fakeyou")
   namespace: string,
 
   /// The next billing date for the subscription (if it's active and not set to expire/cancel)
@@ -60,7 +60,7 @@ export const useSubscriptionState = create<SubscriptionState & SubscriptionActio
   fetchFromServer: async () => {
     let data;
     try {
-      data = await ArtcraftGetSubscription(); 
+      data = await GenArtGetSubscription(); 
     } catch (error) {
       console.error("Error fetching subscription", error);
       return;

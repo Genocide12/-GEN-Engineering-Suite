@@ -66,7 +66,7 @@ fn dialog_open(app: &SoundApp) -> bool {
 
 /// Whether Tab has something to do in the focused session view: the shortcuts run and `edit.tab` has a stop ahead.
 pub(crate) fn tab_has_work(app: &SoundApp) -> bool {
-    !dialog_open(app) && soundcraft_engine::cmd::tab_stop_ahead(app.engine.session())
+    !dialog_open(app) && gensound_engine::cmd::tab_stop_ahead(app.engine.session())
 }
 
 /// Dispatch global keyboard shortcuts once no text field or dialog wants input, ignoring non-scripted auto-repeats
@@ -167,7 +167,7 @@ fn repeating_command(key: Key, mods: Modifiers, mac: bool) -> Option<(&'static s
 }
 
 fn command_for(key: Key, mods: Modifiers, mac: bool) -> Option<&'static str> {
-    soundcraft_engine::command_specs()
+    gensound_engine::command_specs()
         .iter()
         .find(|c| c.shortcut.and_then(parse).is_some_and(|(m, k)| k == key && mods_match(m, mods, mac)))
         .map(|c| c.id)
@@ -355,7 +355,7 @@ fn edit_mode_key(app: &mut SoundApp, pressed: Key) {
     // F4 pressed first in an F4+F1–F3 chord switched the Grid mode on its own; put that back.
     let flipped = egui::Id::unique("edit_mode_key_grid_before_f4");
     let before =
-        (ed.edit_mode.is_grid() && !keep_grid).then(|| if ed.flag(soundcraft_engine::edit::RELATIVE_GRID) { "relative_grid" } else { "grid" });
+        (ed.edit_mode.is_grid() && !keep_grid).then(|| if ed.flag(gensound_engine::edit::RELATIVE_GRID) { "relative_grid" } else { "grid" });
     let restore = match &ctx {
         Some(c) if pressed == Key::F4 => {
             c.data_mut(|d| d.insert_temp(flipped, before));
@@ -395,34 +395,34 @@ fn tool_key(app: &SoundApp, pressed: Key) -> &'static str {
 
 /// The key shown after an Edit tool's name: its function key, or Cmd+6 for Pencil, which has none (F10 is the
 /// menu bar's, #2164).
-pub fn tool_shortcut(tool: soundcraft_model::Tool) -> Option<&'static str> {
+pub fn tool_shortcut(tool: gensound_model::Tool) -> Option<&'static str> {
     match tool {
-        soundcraft_model::Tool::Pencil => Some("Cmd+6"),
+        gensound_model::Tool::Pencil => Some("Cmd+6"),
         _ => tool.fkey(),
     }
 }
 
 /// What choosing Grid picks: in Grid the other Grid mode, from another mode the one used last.
 pub(crate) fn grid_mode(app: &SoundApp) -> &'static str {
-    use soundcraft_model::EditMode;
+    use gensound_model::EditMode;
     let ed = &app.engine.session().edit;
     match ed.edit_mode {
         EditMode::Grid => "relative_grid",
         EditMode::GridRelative => "grid",
-        _ if ed.flag(soundcraft_engine::edit::RELATIVE_GRID) => "relative_grid",
+        _ if ed.flag(gensound_engine::edit::RELATIVE_GRID) => "relative_grid",
         _ => "grid",
     }
 }
 
 /// ` steps through the Edit modes in F-key order, past a locked Shuffle.
 fn cycle_edit_mode(app: &mut SoundApp) {
-    use soundcraft_model::EditMode;
+    use gensound_model::EditMode;
     let ed = &app.engine.session().edit;
     let mode = match ed.edit_mode {
         EditMode::Shuffle => "slip",
         EditMode::Slip => "spot",
         EditMode::Spot => grid_mode(app),
-        _ if ed.flag(soundcraft_engine::edit::SHUFFLE_LOCK) => "slip",
+        _ if ed.flag(gensound_engine::edit::SHUFFLE_LOCK) => "slip",
         _ => "shuffle",
     };
     let _ = app.run("edit.mode", json!({"mode": mode}));
@@ -518,7 +518,7 @@ fn centre_on_selection(app: &mut SoundApp, end: bool) -> bool {
     let [x0, _, x1, _] = app.edit_layout.timeline;
     let half = f64::from((x1 - x0).max(0.0)) / 2.0 * s.edit.zoom.samples_per_px.max(0.01);
     let at = if end { sel.end } else { sel.start };
-    let _ = app.run("view.scroll", json!({"to": at.saturating_sub(soundcraft_time::to_samples(half)).max(0)}));
+    let _ = app.run("view.scroll", json!({"to": at.saturating_sub(gensound_time::to_samples(half)).max(0)}));
     true
 }
 
@@ -530,14 +530,14 @@ fn centre_on_selection(app: &mut SoundApp, end: bool) -> bool {
 fn midi_editor_drawn(app: &SoundApp) -> bool {
     app.ui.show_midi_editor
         && app.ui.docking.layout().panel_state(&crate::docking::Panel::Midi) == craft_behavior::dock::PanelState::Front
-        && app.docking_context.as_ref().is_some_and(|c| c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("soundcraft-midi-body"))).is_some())
+        && app.docking_context.as_ref().is_some_and(|c| c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("gensound-midi-body"))).is_some())
 }
 
 /// Whether the pointer is over the MIDI editor, whose piano roll moves the selected notes with the arrow keys.
 fn piano_roll_has_pointer(app: &SoundApp) -> bool {
     app.ui.show_midi_editor
         && app.docking_context.as_ref().is_some_and(|c| {
-            let body = c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("soundcraft-midi-body")));
+            let body = c.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("gensound-midi-body")));
             c.pointer_hover_pos().zip(body).is_some_and(|(p, r)| r.contains(p))
         })
 }
@@ -645,7 +645,7 @@ mod tests {
     }
 
     fn app_with_selection() -> crate::SoundApp {
-        let mut app = crate::SoundApp::new(soundcraft_engine::demo::demo_engine(), None, crate::Services::default());
+        let mut app = crate::SoundApp::new(gensound_engine::demo::demo_engine(), None, crate::Services::default());
         app.ui.window = crate::MainWindow::Edit;
         app.edit_layout.timeline = [0.0, 0.0, 100.0, 100.0];
         app.run("view.zoom_set", serde_json::json!({"samples_per_px": 10.0})).unwrap();
@@ -690,7 +690,7 @@ mod tests {
         app.ui.show_midi_editor = true;
         app.docking_context = Some(ctx.clone());
         let body = egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(100.0, 100.0));
-        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("soundcraft-midi-body"), body));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("gensound-midi-body"), body));
         for (pointer, handled) in [(body.center(), false), (egui::pos2(200.0, 200.0), true)] {
             let mut output = ctx.run_ui(egui::RawInput { events: vec![egui::Event::PointerMoved(pointer)], ..Default::default() }, |_| {
                 for key in [Key::ArrowLeft, Key::ArrowRight] {

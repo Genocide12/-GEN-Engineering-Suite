@@ -7,7 +7,7 @@ use crate::{
     job::{CancelToken, ErrorCode, JobError, RaytraceOptions, Result},
     surface_patterns::ShadingSurface,
 };
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::sync::Arc;
 fn invalid_owned(message: String) -> JobError {
     JobError::new(ErrorCode::InvalidRequest, message)

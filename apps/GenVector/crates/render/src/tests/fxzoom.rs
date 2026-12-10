@@ -2,9 +2,9 @@
 
 use craft_geom::{Point, shapes};
 use serde_json::json;
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::text::{CharStyle, TextObject};
-use vectorcraft_doc::{Appearance, Effect, Node, NodeKind};
+use genvector_color::{BlendMode, Color, Paint};
+use genvector_doc::text::{CharStyle, TextObject};
+use genvector_doc::{Appearance, Effect, Node, NodeKind};
 
 use crate::*;
 

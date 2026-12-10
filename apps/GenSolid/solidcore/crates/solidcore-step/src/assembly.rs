@@ -1555,7 +1555,7 @@ impl<'t> Assembly<'t> {
             // consistently: an inside-out solid (#21738) is turned outward. A void's faces face
             // into the cavity, out of the material: it encloses volume of the opposite sign to
             // the outer shell's. The ORIENTED_CLOSED_SHELL flag alone doesn't say so: some
-            // exporters write .F. over a shell already facing into the cavity (#3730), SolidCraft
+            // exporters write .F. over a shell already facing into the cavity (#3730), GenSolid
             // .T.; read by the flag, such a void added its cavity's volume to the solid's.
             // Certify each shell's volume sign via the kernel's translation-invariant interval
             // enclosure instead of world-origin `face_flux` quadrature (#23913). A shell whose

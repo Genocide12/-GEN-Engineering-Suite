@@ -1,13 +1,13 @@
-# Where SoundCraft falls short of Pro Tools
+# Where GenSound falls short of Pro Tools
 
 > **Last reviewed:** 2026-11-14 · **Last updated:** 2026-12-09 · **Change:** minor (G-19: the shared craft-libs UI layer is listed, with its phases; previously minor: G-09: the zh-Hans catalog now covers the fixed UI strings, with a Han fallback and a web subset; previously minor: G-05: the signed macOS app and CLI carry the plugin-loading entitlements; previously minor: G-01: the Playback Engine shows the current device choice after a command changes it, and a buffer size the driver does not take is reported; previously trivial: G-04: Number of Loops accepts up to 1,000; crossfade remains open; previously minor: G-06: recording to disk is done (#84, long takes #888); streaming sources remain; previously minor: G-02 shrunk: MIDI input devices work; G-03: strict external-WAV AAF import; previously minor: G-05: plugin editors on Linux/X11; previously trivial: G-09: the pt-BR catalog now covers helper-passed tooltips, the status bar, the remove-session prompt and engine error text; G-08: Frequency Shifter, 28 processors; G-04: volume automation read at every sample, #1354; G-01: `setup.playback_engine` applies the device buffer in the desktop app; G-04: Clip Looping crossfade and loop count) · **Target:** Avid Pro Tools Ultimate 2026.4.1
 
 Every known shortfall, one entry each, ranked by how much it stops a Pro Tools user from doing
-real work in SoundCraft. This is the work list: pick from the top. Rows marked **alpha blocker**
-fail the core-workflow gate in [`roadmap.md`](roadmap.md#alpha-gate) and keep SoundCraft pre-alpha. Numbers and weights live in
+real work in GenSound. This is the work list: pick from the top. Rows marked **alpha blocker**
+fail the core-workflow gate in [`roadmap.md`](roadmap.md#alpha-gate) and keep GenSound pre-alpha. Numbers and weights live in
 [`target-app-parity.md`](target-app-parity.md); the plan that orders these into milestones is
 [`roadmap.md`](roadmap.md). Hours are Opus 5.5 agent-hours (calibration in target-app-parity.md).
-Estimates marked "≈" are judgements; issue numbers are `storytold/soundcraft` GitHub issues.
+Estimates marked "≈" are judgements; issue numbers are `storytold/gensound` GitHub issues.
 
 When you close a gap, delete its entry (or shrink it) in the same PR, and bump the timestamp.
 
@@ -110,7 +110,7 @@ When you close a gap, delete its entry (or shrink it) in the same PR, and bump t
   transition curves, plugin and pan automation, mixed-rate AAF import, AAF export; OMF import and export; opening or saving `.ptx`/`.ptf`; Media
   Composer–compatible sessions (#40). Our session format is `.scraft` JSON.
 - **Impact:** a main-format requirement for beta. AAF support depends on media and edit types. Exporting a session back to editorial remains open.
-- **Estimate:** AAF/OMF import + export ≈ 50–90 h (FilmCraft already writes AAF/OMF; we can learn
+- **Estimate:** AAF/OMF import + export ≈ 50–90 h (GenFilm already writes AAF/OMF; we can learn
   from it but not share code). `.ptx` is proprietary and undocumented: owner decision on whether
   black-box format study is in the clean-room rules; not included in the estimate.
 
@@ -156,7 +156,7 @@ launch #142; Linux #45, #107.
 - **Fixed (pending release):** the `com.apple.security.cs.disable-library-validation` and
   `com.apple.security.cs.allow-unsigned-executable-memory` entitlements are now in
   `entitlements.plist` and applied to the app and the CLI (#153, #149); verify on a signed build
-  with `codesign -d --entitlements - SoundCraft.app` and a third-party VST3.
+  with `codesign -d --entitlements - GenSound.app` and a third-party VST3.
 - **Missing:** AU editor views
   (`crates/au-host/src/lib.rs` header: "Not hosted yet: Audio Unit editor views"). Embedded CLAP
   GUIs on macOS (#485). VST3 and embedded CLAP editors are hosted on Windows and Linux/X11.
@@ -259,7 +259,7 @@ See [`ui-parity.md`](ui-parity.md). ≈ 60–100 h.
   (`framework.rs`: commands, focus, keys, overlays, window embedding), panel docking through
   `DockArea` (`docking.rs`), the framework dialog host, font loading, the Preferences draft, and
   from `craft-keymap` and `craft-theme` the chord types, shortcut overrides and the light or dark
-  mode. Still SoundCraft's own: the menu bar (`menus.rs`; `craft-menu` is not a dependency yet),
+  mode. Still GenSound's own: the menu bar (`menus.rs`; `craft-menu` is not a dependency yet),
   the shortcut table (`shortcuts.rs`), the app's dialog windows, the `Tokens` colours
   (`theme.rs`), the toolbar and the generic widgets (`widgets.rs`). Moving those onto
   `craft-menu`, `craft-keymap`, `craft-ui-panels`/`-patterns` and `craft-theme` takes six

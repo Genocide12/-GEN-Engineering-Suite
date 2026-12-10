@@ -1,7 +1,7 @@
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Node, NodeId, NodeKind};
+use genvector_color::Paint;
+use genvector_doc::{Node, NodeId, NodeKind};
 
 use super::{COMMAND, LAYER_NAME};
 use crate::Session;
@@ -35,7 +35,7 @@ fn targets(g: &Node) -> Vec<Vec<Node>> {
 }
 
 /// The type lines of group `g`, top to bottom as stored.
-fn lines(g: &Node) -> Vec<vectorcraft_doc::TextObject> {
+fn lines(g: &Node) -> Vec<genvector_doc::TextObject> {
     g.children()
         .unwrap()
         .iter()

@@ -53,7 +53,7 @@
   "shells": 2,
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#24961"
+   "tangency-labs/gensolid#24961"
   ],
   "tolerance": {
    "rel": 1e-05
@@ -93,7 +93,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#24961"
+  "tangency-labs/gensolid#24961"
  ],
  "traced_ops": [
   "copy",

@@ -1,16 +1,16 @@
-//! Agents in the open window: TextureCraft's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: GenTexture's side of the GenArt Launcher's switch.
 //!
-//! While agents may use TextureCraft ([`allowed_now`]: with the suite's `AI-MCP` flag the
+//! While agents may use GenTexture ([`allowed_now`]: with the suite's `AI-MCP` flag the
 //! launcher's *Settings › AI agents* switch names it, without the flag Edit › Settings › AI Agents ›
 //! *Let AI agents use this window* is on), the desktop app serves agents on loopback and publishes
-//! where in its settings folder (`craft_automation::agents::AgentLink`, in `texturecraft-ui-egui`). Plain
-//! `texturecraft-cli mcp` reads that file before every tool call ([`crate::live`], over the shared
+//! where in its settings folder (`craft_automation::agents::AgentLink`, in `gentexture-ui-egui`). Plain
+//! `gentexture-cli mcp` reads that file before every tool call ([`crate::live`], over the shared
 //! `craft_control::agents::Live`), so an MCP client's configuration holds no port and no token, and
 //! the app may start, quit or move to another port while the client stays connected. Adding
-//! TextureCraft to MCP clients is the launcher's job (one entry for every Craft app); TextureCraft
+//! GenTexture to MCP clients is the launcher's job (one entry for every Craft app); GenTexture
 //! writes no client configuration.
 //!
-//! What is TextureCraft's here: its launcher id, its settings folder as the CLI finds it
+//! What is GenTexture's here: its launcher id, its settings folder as the CLI finds it
 //! ([`settings_dir`]), its agent settings file ([`SETTINGS_FILE`], which Edit › Settings › AI Agents
 //! writes and the CLI reads), the folders an agent session is held to ([`workspace`]) and the
 //! `agent_folders` answer ([`folders_answer`]).
@@ -24,30 +24,30 @@ use serde_json::{Value, json};
 
 use crate::{AuthorizedWorkspace, AutomationError};
 
-/// The id the ArtCraft Launcher's app list names TextureCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "texturecraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/TextureCraft`).
-pub const APP_NAME: &str = "TextureCraft";
+/// The id the GenArt Launcher's app list names GenTexture by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "gentexture";
+/// The app's name in messages and its default agent folder (`Documents/GenArt/Agents/GenTexture`).
+pub const APP_NAME: &str = "GenTexture";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "texturecraft";
+pub const APP_EXE: &str = "gentexture";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
 /// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`) and
-/// `"connectAgents"` (TextureCraft's own consent, [`read_connect_agents`]). The app writes it
-/// when they change, so `texturecraft-cli mcp` reads the current choice before every tool call.
+/// `"connectAgents"` (GenTexture's own consent, [`read_connect_agents`]). The app writes it
+/// when they change, so `gentexture-cli mcp` reads the current choice before every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls in the window.
 pub const FOLDERS_METHOD: &str = "agent.folders";
 /// The settings folder a Stable package wrapper sets (the desktop app reads the same variable).
-pub const DATA_DIR_ENV: &str = "TEXTURECRAFT_DATA_DIR";
+pub const DATA_DIR_ENV: &str = "GENTEXTURE_DATA_DIR";
 /// Scripted runs: the app keeps no settings, so it takes no agents and the CLI finds no window.
-pub const NO_PREFS_ENV: &str = "TEXTURECRAFT_NO_PREFS";
+pub const NO_PREFS_ENV: &str = "GENTEXTURE_NO_PREFS";
 
 /// The largest settings file read; the settings are a few short strings.
 const MAX_SETTINGS_FILE: u64 = 64 * 1024;
 
 /// The desktop app's settings folder, where it publishes its agent connection: `None` for a
 /// scripted run ([`NO_PREFS_ENV`]), else a non-empty [`DATA_DIR_ENV`], else the folder eframe keeps
-/// TextureCraft's settings in ([`stable_settings_dir`]). A Nightly profile takes no agents, so its
+/// GenTexture's settings in ([`stable_settings_dir`]). A Nightly profile takes no agents, so its
 /// folder is never looked for.
 pub fn settings_dir() -> Option<PathBuf> {
     if std::env::var_os(NO_PREFS_ENV).is_some() {
@@ -57,9 +57,9 @@ pub fn settings_dir() -> Option<PathBuf> {
     std::env::var_os(DATA_DIR_ENV).filter(|v| !v.is_empty()).map(PathBuf::from).or_else(stable_settings_dir)
 }
 
-/// The folder eframe's `storage_dir("TextureCraft")` names, found without eframe: the roaming
-/// application data folder's `TextureCraft\data` on Windows, `Library/Application Support/TextureCraft`
-/// on macOS and the XDG data folder's `texturecraft` elsewhere.
+/// The folder eframe's `storage_dir("GenTexture")` names, found without eframe: the roaming
+/// application data folder's `GenTexture\data` on Windows, `Library/Application Support/GenTexture`
+/// on macOS and the XDG data folder's `gentexture` elsewhere.
 pub fn stable_settings_dir() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
     Some(if cfg!(windows) {
@@ -77,7 +77,7 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
     read_agents_file(dir).0
 }
 
-/// The agent settings and TextureCraft's own consent ([`read_connect_agents`]) from one read of
+/// The agent settings and GenTexture's own consent ([`read_connect_agents`]) from one read of
 /// the settings file in `dir`, so the two always come from the same saved revision.
 pub fn read_agents_file(dir: &Path) -> (AgentSettings, bool) {
     match saved_object(dir) {
@@ -121,11 +121,11 @@ fn saved_object(dir: &Path) -> Option<serde_json::Map<String, Value>> {
     }
 }
 
-/// The key of TextureCraft's own consent in the settings file.
+/// The key of GenTexture's own consent in the settings file.
 pub const CONNECT_AGENTS: &str = "connectAgents";
 
-/// TextureCraft's own consent saved in `dir`, which decides without the suite's `AI-MCP` flag
-/// (Edit › Settings › AI Agents › *Let AI agents use this window*), as PhotoCraft's
+/// GenTexture's own consent saved in `dir`, which decides without the suite's `AI-MCP` flag
+/// (Edit › Settings › AI Agents › *Let AI agents use this window*), as GenPhoto's
 /// `connectAgents`: off by default, when the key is missing and when it can't be read; only a saved
 /// `true` turns it on. Allow Agent Control off still refuses agents
 /// ([`AgentSettings::allow_agent_control`], which the agent link and the CLI check either way).
@@ -145,7 +145,7 @@ pub fn own_consent_allows(dir: &Path) -> bool {
 }
 
 /// Saves `settings` and the consent `connect_agents` in `dir` (created when missing), replacing the
-/// file in one step so a `texturecraft-cli mcp` reading it at the same time sees the old or the new
+/// file in one step so a `gentexture-cli mcp` reading it at the same time sees the old or the new
 /// settings, never half.
 pub fn write_settings(dir: &Path, settings: &AgentSettings, connect_agents: bool) -> Result<(), String> {
     let mut value = serde_json::to_value(settings).map_err(|e| e.to_string())?;
@@ -165,7 +165,7 @@ pub fn write_settings(dir: &Path, settings: &AgentSettings, connect_agents: bool
     Ok(())
 }
 
-/// Whether the person lets agents use TextureCraft now ([`shared::agents_allowed`]): with the
+/// Whether the person lets agents use GenTexture now ([`shared::agents_allowed`]): with the
 /// suite's `AI-MCP` flag, the launcher's switch; without it, the app's own consent
 /// `connect_agents`, as saved in the settings folder ([`read_agents_file`], read together with the
 /// settings it is checked with).
@@ -188,7 +188,7 @@ pub fn workspace(folders: &AgentFolders, settings: Option<&Path>) -> Result<Auth
 }
 
 /// The `agent_folders` answer for a session held to `workspace`'s folders: `read_folder` and
-/// `write_folder` (each a path or `null`), and that TextureCraft holds agents to them.
+/// `write_folder` (each a path or `null`), and that GenTexture holds agents to them.
 pub fn folders_answer(workspace: &AuthorizedWorkspace) -> Value {
     let mut folders = AgentFolders::default();
     folders.read = workspace.read_folder().map(Path::to_path_buf);
@@ -199,7 +199,7 @@ pub fn folders_answer(workspace: &AuthorizedWorkspace) -> Value {
     answer
 }
 
-/// Starts the desktop app beside the CLI at `cli` (`texturecraft-cli` and `texturecraft` ship
+/// Starts the desktop app beside the CLI at `cli` (`gentexture-cli` and `gentexture` ship
 /// together); `None` when this install has none.
 pub fn launcher(cli: &Path) -> Option<shared::LaunchFn> {
     shared::launcher(cli, APP_EXE)

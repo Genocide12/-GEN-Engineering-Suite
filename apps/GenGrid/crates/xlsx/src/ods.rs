@@ -4,8 +4,8 @@
 use std::io::{Cursor, Read};
 use std::sync::Arc;
 
-use gridcraft_core::{CellError, CellRef, RangeRef, Value};
-use gridcraft_model::{Cell, NumFmt, Sheet, StyleId, Workbook};
+use gengrid_core::{CellError, CellRef, RangeRef, Value};
+use gengrid_model::{Cell, NumFmt, Sheet, StyleId, Workbook};
 
 use crate::package::MAX_ENTRIES;
 use crate::read::SheetNames;

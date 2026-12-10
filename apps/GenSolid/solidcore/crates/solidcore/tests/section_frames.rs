@@ -1,5 +1,5 @@
 //! tangency-labs/solidcore#3140 step 5: a body's edge chain read as a blend's frames, against
-//! closed forms, and against SolidCraft's five-point stencils; a chain of points read as frames,
+//! closed forms, and against GenSolid's five-point stencils; a chain of points read as frames,
 //! and the turns that make open sections run one way (#15367).
 #![allow(
     clippy::unwrap_used,
@@ -19,7 +19,7 @@ use solidcore::sweep::section_blend::{
 use solidcore::topology::{Brep, EdgeId};
 use solidcore::{Kernel, SolidError};
 
-/// SolidCraft's rules: 0.2 of `leave` in the face's plane, even arc-length stations.
+/// GenSolid's rules: 0.2 of `leave` in the face's plane, even arc-length stations.
 fn opts(stations: usize) -> FrameOptions {
     FrameOptions {
         stations,
@@ -202,13 +202,13 @@ fn a_box_edge_left_into_its_top_is_flat() {
     }
 }
 
-/// SolidCraft's frames against these: at every station of the askew-left rim, SolidCraft's five
+/// GenSolid's frames against these: at every station of the askew-left rim, GenSolid's five
 /// samples of the surface's parameter line (step a thousandth of the chain; central, or one-sided
 /// into the face where the line leaves its parameters, as at the rim's seam) read the bend within
 /// the stencils' truncation of the closed-form one. The measured difference is
 /// printed (the PR states it).
 #[test]
-fn solidcraft_s_stencils_read_the_bend_within_their_truncation() {
+fn gensolid_s_stencils_read_the_bend_within_their_truncation() {
     let mut k = Kernel::default();
     let b = create_cylinder(&mut k, Point3::ZERO, 5.0, 10.0).unwrap();
     let rim = pick(&k, &b, [0.0, 5.0, 10.0]);
@@ -233,7 +233,7 @@ fn solidcraft_s_stencils_read_the_bend_within_their_truncation() {
     };
     let length = 2.0 * std::f64::consts::PI * 5.0;
     let h = (length * 1e-3).clamp(1e-6, 0.5);
-    // SolidCraft's choice of samples (bridge::Support::station): central where the five fit in
+    // GenSolid's choice of samples (bridge::Support::station): central where the five fit in
     // the face's parameters, else forward, else backward, the step quartered up to eight times
     let range = b.face(wall).unwrap().uv_domain;
     let (lo, hi) = (range.min(), range.max());
@@ -268,7 +268,7 @@ fn solidcraft_s_stencils_read_the_bend_within_their_truncation() {
             step *= 0.25;
             chosen = pick_offsets(step);
         }
-        let offsets = chosen.expect("SolidCraft's samples fit at some step");
+        let offsets = chosen.expect("GenSolid's samples fit at some step");
         let q: Vec<Vec3> = offsets
             .iter()
             .map(|t| {
@@ -304,7 +304,7 @@ fn solidcraft_s_stencils_read_the_bend_within_their_truncation() {
         worst = worst.max(bend.distance(f.bend));
     }
     println!(
-        "RES stencil: SolidCraft's bend differs from the closed form by at most {worst:e} (h {h})"
+        "RES stencil: GenSolid's bend differs from the closed form by at most {worst:e} (h {h})"
     );
     // the one-sided second-derivative stencil's truncation, O(h^3), is about 1e-9 here
     assert!(worst <= 1e-8, "{worst}");

@@ -5,10 +5,10 @@
 use serde_json::json;
 
 use super::chip_colors;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-fn app_with(fg: [f32; 3], bg: [f32; 3]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app_with(fg: [f32; 3], bg: [f32; 3]) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 8, "height": 8, "mode": "rgb"})).unwrap();
     app.session.tools.foreground = [fg[0], fg[1], fg[2], 1.0];
     app.session.tools.background = [bg[0], bg[1], bg[2], 1.0];

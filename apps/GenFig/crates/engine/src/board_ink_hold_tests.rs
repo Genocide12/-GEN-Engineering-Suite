@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use figcraft_doc::{BoardItem, NodeId};
+use genfig_doc::{BoardItem, NodeId};
 use serde_json::json;
 
 use crate::Session;

@@ -7,16 +7,16 @@ use craft::ui::runtime::env::WindowKey;
 use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::shell::{AppShell, ScreenMode};
 
-use super::{FilmcraftApp, Tick, header, panels, state, updates_ui};
+use super::{GenFilmApp, Tick, header, panels, state, updates_ui};
 use crate::i18n::{I18N, lang};
 
-impl FilmcraftApp {
+impl GenFilmApp {
     // ---------------------------------------------------------------- frame
 
     /// Settings ▸ Media ▸ Automatically refresh growing files: every *Refresh growing files every*
     /// seconds, and as soon as the window comes back to the front (after a render in another app),
     /// stamp the project's media files on a worker thread and read the changed ones again
-    /// ([`filmcraft_engine::media_watch`]).
+    /// ([`genfilm_engine::media_watch`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn tick_media_refresh(&mut self, ctx: &egui::Context, now: f64) {
         if let Some(r) = self.session.poll_media_scan() {
@@ -35,7 +35,7 @@ impl FilmcraftApp {
         let focused = self.native_window_focused.unwrap_or(false);
         let was_focused: bool = ctx.data(|d| d.get_temp(focus_key)).unwrap_or(focused);
         ctx.data_mut(|d| d.insert_temp(focus_key, focused));
-        if !on || !filmcraft_engine::media_watch::has_media_files(&self.session.project) {
+        if !on || !genfilm_engine::media_watch::has_media_files(&self.session.project) {
             return;
         }
         let last: f64 = ctx.data(|d| d.get_temp(last_key)).unwrap_or(f64::NEG_INFINITY);
@@ -53,7 +53,7 @@ impl FilmcraftApp {
         if let Some(title) = &self.holds.title_override {
             return title.clone();
         }
-        // With no project open the window is the app's (FilmCraft Nightly in the nightly build).
+        // With no project open the window is the app's (GenFilm Nightly in the nightly build).
         if !self.project_open() {
             return crate::os_window::name().into();
         }
@@ -94,18 +94,18 @@ impl FilmcraftApp {
         let shown = AppShell::new(WindowKey::main())
             .screen_mode(Bind::given(screen))
             .window_title(title)
-            .title_bar_if(show_header, |_: &FilmcraftApp| None, |ui, cx: &mut BodyCx<'_>, app: &mut FilmcraftApp| header::show(app, ui, cx))
+            .title_bar_if(show_header, |_: &GenFilmApp| None, |ui, cx: &mut BodyCx<'_>, app: &mut GenFilmApp| header::show(app, ui, cx))
             .status(
                 show_status_bar,
-                |_: &FilmcraftApp| None,
-                |ui, _, _: &mut FilmcraftApp| {
+                |_: &GenFilmApp| None,
+                |ui, _, _: &mut GenFilmApp| {
                     // A click on the bar beside the message dismisses it, as production did.
                     let bar = Bar::new("", BarKind::Status)
                         .background_press(BarBackgroundPress::Click)
                         .trailing(|ui, _| {
                             let Some(job) = &job else { return };
                             let fraction = job.progress.fraction().clamp(0.0, 1.0);
-                            let verb = if matches!(job.kind, filmcraft_engine::JobKind::Preview | filmcraft_engine::JobKind::AudioPreview) {
+                            let verb = if matches!(job.kind, genfilm_engine::JobKind::Preview | genfilm_engine::JobKind::AudioPreview) {
                                 I18N.t(lang(), &job.label).to_string()
                             } else if job.label.starts_with("Downloading ") {
                                 // a speech model download (G19): it is not an export
@@ -125,7 +125,7 @@ impl FilmcraftApp {
                     surface_clicked |= bar.output.surface_clicked;
                 },
             )
-            .body(|ui, _, app: &mut FilmcraftApp| {
+            .body(|ui, _, app: &mut GenFilmApp| {
                 panels::dialogs::windows(app, ui);
                 if app.ui.fullscreen_program {
                     // The backdrop and the hidden pointer of `ScreenMode::FullScreen` belong to the framework shell's full-screen mode; the body draws the monitor only.
@@ -192,7 +192,7 @@ impl FilmcraftApp {
             match notice {
                 crate::ControlNotice::Token => {
                     self.ui.status =
-                        tl!("The control server is disabled: FILMCRAFT_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)")
+                        tl!("The control server is disabled: GENFILM_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)")
                             .into()
                 }
                 crate::ControlNotice::Bind { port, error } => {
@@ -205,7 +205,7 @@ impl FilmcraftApp {
 
     /// The running job (export / render previews), if any; plays the rendered range when a preview
     /// render completes. Runs every frame, with or without the status bar.
-    pub(super) fn poll_jobs(&mut self, ctx: &egui::Context) -> Option<filmcraft_engine::Job> {
+    pub(super) fn poll_jobs(&mut self, ctx: &egui::Context) -> Option<genfilm_engine::Job> {
         use std::sync::atomic::Ordering;
         let running = self.session.jobs.iter().rev().find(|j| !j.progress.finished.load(Ordering::Relaxed)).cloned();
         // Play after rendering previews.
@@ -221,7 +221,7 @@ impl FilmcraftApp {
             }
         }
         let job = running?;
-        if job.kind == filmcraft_engine::JobKind::Preview && self.watched_render.is_none_or(|w| w.0 != job.id) {
+        if job.kind == genfilm_engine::JobKind::Preview && self.watched_render.is_none_or(|w| w.0 != job.id) {
             let from = self.session.active_sequence().and_then(|q| q.mark_in).unwrap_or(Tick::ZERO);
             self.watched_render = Some((job.id, from));
         }
@@ -230,7 +230,7 @@ impl FilmcraftApp {
     }
 
     /// The running job for drawing only; polling/play-after-render stays in logic.
-    fn running_job(&self) -> Option<filmcraft_engine::Job> {
+    fn running_job(&self) -> Option<genfilm_engine::Job> {
         use std::sync::atomic::Ordering;
         self.session.jobs.iter().rev().find(|j| !j.progress.finished.load(Ordering::Relaxed)).cloned()
     }
@@ -265,8 +265,8 @@ impl FilmcraftApp {
     }
 }
 
-impl FilmcraftApp {
-    /// The "FilmCraft hit an error" prompt after a caught UI panic, drawn every pass while the
+impl GenFilmApp {
+    /// The "GenFilm hit an error" prompt after a caught UI panic, drawn every pass while the
     /// error is open. Save Project runs `file.save` and leaves the prompt open; Continue, Escape
     /// and the close action clear the error.
     ///
@@ -274,7 +274,7 @@ impl FilmcraftApp {
     pub(super) fn error_window(&mut self, ui: &mut egui::Ui) {
         let Some(msg) = self.ui_error.clone() else { return };
         let mut prompt = Prompt::new(
-            tl!("FilmCraft hit an error").to_string(),
+            tl!("GenFilm hit an error").to_string(),
             tl!("Something went wrong while drawing the window. Your project is still open; save it to be safe.").to_string(),
         )
         .paragraph(msg)

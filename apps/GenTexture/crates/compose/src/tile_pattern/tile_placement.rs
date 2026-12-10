@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec2;
+use gentexture_geom::glam::Vec2;
 
 /// The part of a tile's evaluation that is constant across every image texel.
 #[derive(Clone, Copy, Debug)]

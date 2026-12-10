@@ -1,6 +1,6 @@
 //! Original public-command wood fixture and cold offline CPU render acceptance.
 use serde_json::json;
-use solidcraft_engine::{
+use gensolid_engine::{
     Session,
     doc::Document,
     render::job::{CpuHost, Phase},
@@ -26,11 +26,11 @@ fn render(document: Document, output: &Path) -> Result<(), Box<dyn Error>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.len() == 3 && args.first().is_some_and(|value| value == "--reopen") {
         let bytes = fs::read(Path::new(&args[1]))?;
-        return render(solidcraft_io::read_design(&bytes)?, Path::new(&args[2]));
+        return render(gensolid_io::read_design(&bytes)?, Path::new(&args[2]));
     }
     let output = args.first().map(Path::new).ok_or("usage: wood_texture_workflow NEW_OUTPUT_DIRECTORY [TEXTURE_DIRECTORY] | --reopen DESIGN PNG")?;
     let source = args.get(1).map(Path::new);
@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let read = |name: &str, fallback: &[u8]| -> Result<Vec<u8>, Box<dyn Error>> {
         Ok(if let Some(source) = source { fs::read(source.join(name))? } else { fallback.to_vec() })
     };
-    fs::write(&map, read("base_color.png", solidcraft_doc::SURF_027_BASE_COLOR)?)?;
+    fs::write(&map, read("base_color.png", gensolid_doc::SURF_027_BASE_COLOR)?)?;
     let normal = output.join("normal-only-before-save.png");
     fs::write(
         &normal,
@@ -85,7 +85,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let json = session.doc.to_json();
     fs::write(output.join("wood.json"), &json)?;
-    fs::write(output.join("wood.sc"), solidcraft_io::write_design_container(&session.doc)?)?;
+    fs::write(output.join("wood.sc"), gensolid_io::write_design_container(&session.doc)?)?;
     fs::remove_file(map)?;
     fs::remove_file(normal)?;
     fs::remove_file(roughness)?;

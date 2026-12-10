@@ -6,11 +6,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::json;
-use texturecraft_engine::brush_device::BrushBackend;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_engine::geom::{Mesh, primitives};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::brush_device::BrushBackend;
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_engine::geom::{Mesh, primitives};
+use gentexture_engine::{Session, execute};
 
 mod brush_start_counter;
 

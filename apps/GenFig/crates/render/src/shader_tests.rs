@@ -1,8 +1,8 @@
 //! Shader effect: a generated pattern between two colours over the layer's pixels, in the layer's
 //! own coordinates (stable under pans, moving with the layer), turned by its angle.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shader, ShaderPattern};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shader, ShaderPattern};
 
 use super::*;
 
@@ -61,7 +61,7 @@ fn the_pattern_moves_with_the_layer_and_stays_put_when_panning() {
         assert_eq!(px(&a, x, y), px(&b, x - 7, y - 3), "pan at ({x}, {y})");
     }
     // Moving the layer by a part of a period takes its pattern along.
-    d.get_mut(r).unwrap().transform = figcraft_geom::Affine::translate((61.0, 55.0));
+    d.get_mut(r).unwrap().transform = genfig_geom::Affine::translate((61.0, 55.0));
     let moved = render_at(&d, r, (0.0, 0.0));
     for (x, y) in [(60, 60), (90, 75), (130, 131)] {
         assert_eq!(px(&a, x, y), px(&moved, x + 11, y + 5), "move at ({x}, {y})");
@@ -163,13 +163,13 @@ fn over_a_backdrop_effect_the_layer_drawn_alone_matches_the_canvas() {
     // On the canvas a shader recolours the background blur or glass in its layer too. Drawn alone
     // with its backdrop (as exports draw it) and laid over what lies beneath, it looks the same.
     let view = View { origin: (0.0, 0.0), scale: 1.0, width: 200, height: 160 };
-    for back in [EffectKind::BackgroundBlur(figcraft_doc::Blur::uniform(8.0)), EffectKind::Glass(figcraft_doc::Glass::default())] {
+    for back in [EffectKind::BackgroundBlur(genfig_doc::Blur::uniform(8.0)), EffectKind::Glass(genfig_doc::Glass::default())] {
         let (d, f, pane) = pane_over_stripes(vec![back.clone(), EffectKind::Shader(Shader::default())]);
         let mut canvas = Pixmap::new(200, 160).unwrap();
         render_nodes_into(&d, &[f], &view, &mut canvas);
         let mut composed = backdrop::render_beneath(&d, &[f], pane, &view).unwrap();
         let layer = backdrop::render_with_backdrop(&d, &[f], pane, &view, None, false).unwrap();
-        crate::paint::composite(&mut composed, (0, 0), &layer, 1.0, figcraft_color::BlendMode::Normal);
+        crate::paint::composite(&mut composed, (0, 0), &layer, 1.0, genfig_color::BlendMode::Normal);
         let worst = canvas.data().iter().zip(composed.data()).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
         assert!(worst <= 3, "{back:?}: {worst}");
         // The shader shows over the backdrop: the pane differs from the same pane without it.
@@ -188,7 +188,7 @@ fn the_shader_works_within_the_layer_budget() {
     let p = d.first_page().unwrap();
     let r = d.create(p, NodeKind::Rectangle, "R", 10.0, 10.0, 280.0, 1250.0).unwrap();
     // Noise that draws no grains: the layer is isolated with or without the shader.
-    let none = Effect { kind: EffectKind::Noise(figcraft_doc::Noise { density: 0.0, ..Default::default() }), visible: true };
+    let none = Effect { kind: EffectKind::Noise(genfig_doc::Noise { density: 0.0, ..Default::default() }), visible: true };
     let n = d.get_mut(r).unwrap();
     n.fills = vec![Paint::solid(Color::from_hex("808080").unwrap())];
     n.effects = vec![none.clone()];
@@ -274,7 +274,7 @@ fn code_that_cant_be_drawn_draws_nothing() {
 fn code_that_cant_be_drawn_leaves_a_pass_through_frame_blending_with_its_backdrop() {
     // A multiply layer in a pass-through frame darkens what lies under the frame; an effect would
     // isolate the frame, so it multiplied over nothing. A shader that draws nothing must not.
-    use figcraft_color::BlendMode;
+    use genfig_color::BlendMode;
     let mut d = Document::new("pass through");
     let p = d.first_page().unwrap();
     let under = d.create(p, NodeKind::Rectangle, "Under", 50.0, 50.0, 100.0, 100.0).unwrap();
@@ -311,12 +311,12 @@ fn code_that_cant_be_drawn_leaves_a_drop_shadow_cast_from_the_outline() {
 
 #[test]
 fn parameters_time_and_pointer_change_the_value() {
-    let s = Shader { params: vec![figcraft_doc::ShaderParam { name: "k".into(), value: 0.25 }], ..code("fract(k * x + time)") };
+    let s = Shader { params: vec![genfig_doc::ShaderParam { name: "k".into(), value: 0.25 }], ..code("fract(k * x + time)") };
     let Some(Ok(p)) = s.code() else { panic!("{:?}", s.code()) };
     let still = shader::Code::new(&p, 0.0, (0.0, 0.0)).value(1.0, 0.0);
     let later = shader::Code::new(&p, 0.5, (0.0, 0.0)).value(1.0, 0.0);
     assert!((still - 0.25).abs() < 1e-9 && (later - 0.75).abs() < 1e-9, "{still} {later}");
-    let Ok(p) = figcraft_doc::ShaderProgram::compile("pointer.x - x", &[]) else { panic!() };
+    let Ok(p) = genfig_doc::ShaderProgram::compile("pointer.x - x", &[]) else { panic!() };
     let near = shader::Code::new(&p, 0.0, (0.75, 0.0)).value(0.25, 0.0);
     assert!((near - 0.5).abs() < 1e-9, "{near}");
 }
@@ -324,7 +324,7 @@ fn parameters_time_and_pointer_change_the_value() {
 #[test]
 fn hostile_code_draws_without_crashing() {
     for source in ["x / 0 + n", "ln(-1) + sqrt(-x)", "pow(1e300, 1e300)", "clamp(x, 1, 0) + smoothstep(1, 1, x)", "x % 0"] {
-        let s = Shader { params: vec![figcraft_doc::ShaderParam { name: "n".into(), value: f64::NAN }], ..code(source) };
+        let s = Shader { params: vec![genfig_doc::ShaderParam { name: "n".into(), value: f64::NAN }], ..code(source) };
         let (d, r) = square(s);
         assert_eq!(px(&render_at(&d, r, (0.0, 0.0)), 100, 100)[3], 255, "{source}");
     }
@@ -347,7 +347,7 @@ fn the_pointer_reaches_the_shader_in_its_layers_own_coordinates() {
     // Blue within a quarter period (8 units) of the pointer, red elsewhere.
     let (mut d, r) = square(code("1 - step(0.25, length(x - pointer.x, y - pointer.y))"));
     let blue = |p: &Pixmap, x: u32, y: u32| px(p, x, y)[2] > 200;
-    let at = |d: &Document, x: f64, y: f64| render_node_at(d, r, 1.0, Live { time: 0.0, pointer: Some(figcraft_geom::Point::new(x, y)) }).unwrap();
+    let at = |d: &Document, x: f64, y: f64| render_node_at(d, r, 1.0, Live { time: 0.0, pointer: Some(genfig_geom::Point::new(x, y)) }).unwrap();
     // The square's top-left is page (50, 50): the pointer at page (70, 130) is (20, 80) in it.
     let followed = at(&d, 70.0, 130.0);
     assert!(blue(&followed, 20, 80) && !blue(&followed, 80, 20), "the shader follows the pointer");
@@ -355,7 +355,7 @@ fn the_pointer_reaches_the_shader_in_its_layers_own_coordinates() {
     let p = render_node(&d, r, 1.0).unwrap();
     assert!(blue(&p, 50, 50) && !blue(&p, 20, 80));
     // Moved with the layer, the pointer at the same place in it draws the same.
-    d.get_mut(r).unwrap().transform = figcraft_geom::Affine::translate((300.0, -40.0));
+    d.get_mut(r).unwrap().transform = genfig_geom::Affine::translate((300.0, -40.0));
     assert!(at(&d, 320.0, 40.0).data() == followed.data());
 }
 

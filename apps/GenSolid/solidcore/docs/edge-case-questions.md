@@ -24,7 +24,7 @@ Contents:
 
 ## 1. Why this page exists
 
-We reviewed the kernel's edge-case fixes from the port and from SolidCraft use, about 1,600 of them
+We reviewed the kernel's edge-case fixes from the port and from GenSolid use, about 1,600 of them
 over seven weeks. A fix counts as an edge-case fix when it makes one specific input situation behave
 correctly: a hole a hair off a seam, a pole on a rim, faces flush within tolerance.
 

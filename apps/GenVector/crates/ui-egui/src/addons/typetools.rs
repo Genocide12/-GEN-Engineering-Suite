@@ -10,7 +10,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::menus::{c, cp};
 
@@ -90,7 +90,7 @@ fn choice(list: &[(&str, &'static str)]) -> ParamKind {
 
 /// Opens Text Tweaker's dialog on Font Size from 12 to 36 pt in a straight ramp, and a new seed each time the
 /// document has changed, so running it again varies a random result.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let seed = app.session.active().map_or(0, |st| st.revision % SEEDS);
     let fields = DialogFields::from_pairs([
         ("attribute", FieldValue::Text("size".into())),

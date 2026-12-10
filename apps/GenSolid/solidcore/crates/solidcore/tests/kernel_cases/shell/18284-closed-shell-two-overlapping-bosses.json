@@ -348,7 +348,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#18284"
+      "tangency-labs/gensolid#18284"
     ],
     "volume_mm3": 185189.874333259,
     "what": "a closed shell (no face removed, 5 mm wall) of a 100x100x50 block with two r 10 h 20 bosses on top whose centres stand 18 mm apart, so their sides cross: refused as not a manifold solid, because the extended insets of the reflex edges where the boss sides cross (cylinders r 5 with axes 18 apart) do not meet"
@@ -370,7 +370,7 @@
     "status": "fail"
   },
   "sources": [
-    "tangency-labs/solidcraft#18284"
+    "tangency-labs/gensolid#18284"
   ],
   "traced_ops": [
     "extrude",

@@ -1,9 +1,9 @@
 //! The `effect.set` keys of a generator's controls, as its panel sends them
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Generator, GeneratorKind, KindControls, LightParameters, MicroDetails, SectionParameters, TextureLayer, WearParameters};
-use texturecraft_engine::mask_cmds::{section_key_applies, wear_key_applies};
-use texturecraft_engine::micro_params::micro_key_applies;
+use gentexture_engine::core::{Generator, GeneratorKind, KindControls, LightParameters, MicroDetails, SectionParameters, TextureLayer, WearParameters};
+use gentexture_engine::mask_cmds::{section_key_applies, wear_key_applies};
+use gentexture_engine::micro_params::micro_key_applies;
 
 /// The keys of `extra` added to the object `params`
 pub(crate) fn merged(mut params: Value, extra: Value) -> Value {
@@ -234,7 +234,7 @@ pub(crate) fn differs_from_defaults(generator: &Generator) -> bool {
     restored.controls = match (restored.controls.as_deref(), generator.controls.as_deref()) {
         (_, None) => None,
         (Some(KindControls::Grayscale(defaults)), Some(KindControls::Grayscale(saved))) => {
-            Some(Box::new(KindControls::Grayscale(texturecraft_engine::core::GrayscaleConversionParameters {
+            Some(Box::new(KindControls::Grayscale(gentexture_engine::core::GrayscaleConversionParameters {
                 source: saved.source.clone(),
                 ..defaults.clone()
             })))

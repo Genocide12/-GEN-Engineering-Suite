@@ -6,16 +6,16 @@
 
 use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
 use serde_json::Value;
-use vectorcraft_color::palette_io::PaletteFormat;
+use genvector_color::palette_io::PaletteFormat;
 
 use super::save_library::{self, Library};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of Save Swatch Library.
 pub const KIND: &str = "saveSwatchLibrary";
 
 /// Open Save Swatch Library for the document's swatches (`names`: the ones selected in the panel).
-pub fn open(app: &mut VectorcraftApp, names: Vec<String>) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp, names: Vec<String>) -> Result<Value, String> {
     let formats = PaletteFormat::ALL.map(|f| (f.id().to_string(), f.label().into())).to_vec();
     let rows = vec![
         Param::new("format", tl!("Format:"), ParamKind::choice(formats, Some(PaletteFormat::Native.id().into()))),

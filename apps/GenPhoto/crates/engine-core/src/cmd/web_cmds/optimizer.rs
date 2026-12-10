@@ -11,7 +11,7 @@ pub fn web_document(doc: &Document, p: &Value, st: &WebSettings) -> Result<(Docu
     let mut tmp = Session::new();
     tmp.add_document(doc.clone(), None);
     let mode = doc.mode;
-    if mode != photocraft_color::ColorMode::Rgb {
+    if mode != genphoto_color::ColorMode::Rgb {
         tmp.execute("image.mode.rgb", json!({}))?;
     }
     let (w0, h0) = (f64::from(doc.size.width), f64::from(doc.size.height));
@@ -33,7 +33,7 @@ pub fn web_document(doc: &Document, p: &Value, st: &WebSettings) -> Result<(Docu
             tmp.edit("Flatten for export", |d, active| {
                 let format = d.pixel_format();
                 let surface = crate::file_cmds::flattened_checked(d, format, "file.export.saveForWebLegacy")?;
-                let mut flat = photocraft_doc::Layer::raster("Background", format);
+                let mut flat = genphoto_doc::Layer::raster("Background", format);
                 *crate::pixels_mut(&mut flat)? = surface;
                 *active = Some(flat.id);
                 d.layers = vec![flat].into();
@@ -57,7 +57,7 @@ pub fn web_document(doc: &Document, p: &Value, st: &WebSettings) -> Result<(Docu
 /// visible layers are plain (see [`plain_layers`]). Documents without a profile are sRGB already;
 /// every other document keeps the per-layer conversion until it is measured too.
 pub(super) fn flattens_before_srgb(doc: &Document) -> bool {
-    if doc.mode != photocraft_color::ColorMode::Rgb || doc.depth != photocraft_color::SampleType::U8 {
+    if doc.mode != genphoto_color::ColorMode::Rgb || doc.depth != genphoto_color::SampleType::U8 {
         return false;
     }
     // The layer check first: it is cheap, and the profile comparison samples a colour grid.
@@ -76,9 +76,9 @@ pub(super) fn flattens_before_srgb(doc: &Document) -> bool {
 /// text, shape and smart object layers (with their smart filters), artboards, frames (Frame Tool
 /// frames and imported frames with a frame stroke) and video layers were not measured, so they
 /// keep the per-layer conversion.
-fn plain_layers(layers: &[photocraft_doc::Layer], depth: usize) -> bool {
-    use photocraft_doc::{BlendMode, LayerContent};
-    if depth > photocraft_doc::MAX_GROUP_DEPTH {
+fn plain_layers(layers: &[genphoto_doc::Layer], depth: usize) -> bool {
+    use genphoto_doc::{BlendMode, LayerContent};
+    if depth > genphoto_doc::MAX_GROUP_DEPTH {
         return false;
     }
     layers.iter().filter(|l| l.visible).all(|l| {
@@ -95,8 +95,8 @@ fn plain_layers(layers: &[photocraft_doc::Layer], depth: usize) -> bool {
             }
             && l.frame.is_none()
             && l.video.is_none()
-            && !photocraft_compose::effects::has_effects(l)
-            && !photocraft_compose::blend_if_active(l, photocraft_color::ColorMode::Rgb)
+            && !genphoto_compose::effects::has_effects(l)
+            && !genphoto_compose::blend_if_active(l, genphoto_color::ColorMode::Rgb)
             && l.excluded_channels == 0
             && l.advanced.is_default()
             && l.children().is_none_or(|kids| plain_layers(kids, depth + 1))
@@ -155,8 +155,8 @@ pub fn web_exif(doc: &Document, m: WebMetadata) -> Option<&[u8]> {
 
 /// The response's warnings: EXIF that a JPEG couldn't hold (one segment, about 64 KB).
 pub(super) fn web_warnings(st: &WebSettings, exif: Option<&[u8]>, dpi: f32) -> Vec<String> {
-    exif.filter(|x| st.format == WebFormat::Jpeg && !photocraft_codecs::web::jpeg_exif_fits(x, Some(dpi)))
-        .map(|x| photocraft_codecs::FidelityWarning::MetadataTooLarge { what: "EXIF", bytes: x.len() }.to_string())
+    exif.filter(|x| st.format == WebFormat::Jpeg && !genphoto_codecs::web::jpeg_exif_fits(x, Some(dpi)))
+        .map(|x| genphoto_codecs::FidelityWarning::MetadataTooLarge { what: "EXIF", bytes: x.len() }.to_string())
         .into_iter()
         .collect()
 }
@@ -211,7 +211,7 @@ pub(super) fn optimize_for_output(
         [p[0] * p[3] + matte[0] * (1.0 - p[3]), p[1] * p[3] + matte[1] * (1.0 - p[3]), p[2] * p[3] + matte[2] * (1.0 - p[3]), 1.0]
     };
     let (ww, hh) = (w as u32, h as u32);
-    let e = |e: photocraft_codecs::CodecError| other(e);
+    let e = |e: genphoto_codecs::CodecError| other(e);
     let mut look: Vec<u8> = Vec::new();
     let mut color_table = Vec::new();
     let mut transparent_index = None;
@@ -226,17 +226,17 @@ pub(super) fn optimize_for_output(
             let q = if alpha { *p } else { over(p) };
             data.extend_from_slice(&[to8(q[0]), to8(q[1]), to8(q[2]), to8(q[3])][..k]);
         }
-        let layout = if alpha { photocraft_codecs::ChannelLayout::Rgba } else { photocraft_codecs::ChannelLayout::Rgb };
+        let layout = if alpha { genphoto_codecs::ChannelLayout::Rgba } else { genphoto_codecs::ChannelLayout::Rgb };
         (data, layout)
     };
-    let rgba = |data: &[u8], layout: photocraft_codecs::ChannelLayout| -> Vec<u8> {
-        if layout == photocraft_codecs::ChannelLayout::Rgba {
+    let rgba = |data: &[u8], layout: genphoto_codecs::ChannelLayout| -> Vec<u8> {
+        if layout == genphoto_codecs::ChannelLayout::Rgba {
             data.to_vec()
         } else {
             data.as_chunks::<3>().0.iter().flat_map(|c| [c[0], c[1], c[2], 255]).collect()
         }
     };
-    let meta = || photocraft_codecs::Metadata { dpi: Some((dpi, dpi)), xmp: xmp.map(str::to_string), ..Default::default() };
+    let meta = || genphoto_codecs::Metadata { dpi: Some((dpi, dpi)), xmp: xmp.map(str::to_string), ..Default::default() };
     let (bytes, colors) = match st.format {
         WebFormat::Png24 => {
             let (data, layout) = true_color();
@@ -246,8 +246,8 @@ pub(super) fn optimize_for_output(
             // The profile only with Embed Color Profile on, as the WebP and JPEG branches do: Quick
             // Export, which never sets it, writes no iCCP chunk (#13798).
             let icc = icc.filter(|_| st.embed_icc);
-            let img = photocraft_codecs::Image::from_u8(ww, hh, layout, data).map_err(e)?.with_icc(icc.map(<[u8]>::to_vec)).with_meta(meta());
-            let opts = photocraft_codecs::EncodeOptions {
+            let img = genphoto_codecs::Image::from_u8(ww, hh, layout, data).map_err(e)?.with_icc(icc.map(<[u8]>::to_vec)).with_meta(meta());
+            let opts = genphoto_codecs::EncodeOptions {
                 png_interlaced: st.interlaced,
                 embed_icc: icc.is_some(),
                 // Quick Export keeps the document's resolution. The metadata choice has
@@ -255,26 +255,26 @@ pub(super) fn optimize_for_output(
                 embed_metadata: matches!(output, WebOutput::QuickExport { .. }) || xmp.is_some(),
                 ..Default::default()
             };
-            (photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &opts).map_err(e)?, None)
+            (genphoto_codecs::encode(&img, genphoto_codecs::Format::Png, &opts).map_err(e)?, None)
         }
         WebFormat::Webp => {
             let (data, layout) = true_color();
             let icc = icc.filter(|_| st.embed_icc);
             // WebP holds EXIF (the metadata choice's "All" passes it in), so it rides along with the XMP.
-            let webp_meta = photocraft_codecs::Metadata { exif: exif.map(<[u8]>::to_vec), ..meta() };
-            let img = photocraft_codecs::Image::from_u8(ww, hh, layout, data).map_err(e)?.with_icc(icc.map(<[u8]>::to_vec)).with_meta(webp_meta);
-            let opts = photocraft_codecs::EncodeOptions {
+            let webp_meta = genphoto_codecs::Metadata { exif: exif.map(<[u8]>::to_vec), ..meta() };
+            let img = genphoto_codecs::Image::from_u8(ww, hh, layout, data).map_err(e)?.with_icc(icc.map(<[u8]>::to_vec)).with_meta(webp_meta);
+            let opts = genphoto_codecs::EncodeOptions {
                 webp_lossless: st.lossless,
                 webp_quality: st.quality.min(100),
                 embed_icc: icc.is_some(),
                 embed_metadata: exif.is_some() || xmp.is_some(),
                 ..Default::default()
             };
-            let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::WebP, &opts).map_err(e)?;
+            let bytes = genphoto_codecs::encode(&img, genphoto_codecs::Format::WebP, &opts).map_err(e)?;
             if preview {
                 // Lossless shows the source; lossy shows the compression artefacts.
-                look = match (!st.lossless).then(|| photocraft_codecs::decode(&bytes).ok()).flatten() {
-                    Some(img) => img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8).data().to_vec(),
+                look = match (!st.lossless).then(|| genphoto_codecs::decode(&bytes).ok()).flatten() {
+                    Some(img) => img.convert(genphoto_codecs::ChannelLayout::Rgba, genphoto_codecs::SampleType::U8).data().to_vec(),
                     None => rgba(img.data(), layout),
                 };
             }
@@ -286,19 +286,19 @@ pub(super) fn optimize_for_output(
                 let [r, g, b, _] = over(p);
                 let mut channels = [r, g, b];
                 if matches!(output, WebOutput::QuickExport { linear_jpeg_input: true }) {
-                    channels = channels.map(photocraft_color::convert::linear_to_srgb);
+                    channels = channels.map(genphoto_color::convert::linear_to_srgb);
                 }
                 rgb.extend_from_slice(&channels.map(to8));
             }
             // Save for Web's 0–100 quality → encoder 1–100.
             let q = st.quality.max(1);
             let bytes =
-                photocraft_codecs::web::encode_jpeg_rgb8(ww, hh, &rgb, q, st.progressive, st.optimized, icc.filter(|_| st.embed_icc), Some(dpi), exif, xmp)
+                genphoto_codecs::web::encode_jpeg_rgb8(ww, hh, &rgb, q, st.progressive, st.optimized, icc.filter(|_| st.embed_icc), Some(dpi), exif, xmp)
                     .map_err(e)?;
             if preview {
                 // The preview shows the compression artefacts.
-                look = match photocraft_codecs::decode(&bytes) {
-                    Ok(img) => img.convert(photocraft_codecs::ChannelLayout::Rgba, photocraft_codecs::SampleType::U8).data().to_vec(),
+                look = match genphoto_codecs::decode(&bytes) {
+                    Ok(img) => img.convert(genphoto_codecs::ChannelLayout::Rgba, genphoto_codecs::SampleType::U8).data().to_vec(),
                     Err(_) => rgb.as_chunks::<3>().0.iter().flat_map(|c| [c[0], c[1], c[2], 255]).collect(),
                 };
             }
@@ -321,7 +321,7 @@ pub(super) fn optimize_for_output(
             if preview {
                 look = white.iter().flat_map(|b| if *b { [255, 255, 255, 255] } else { [0, 0, 0, 255] }).collect();
             }
-            (photocraft_codecs::web::encode_wbmp(ww, hh, &white).map_err(e)?, Some(2))
+            (genphoto_codecs::web::encode_wbmp(ww, hh, &white).map_err(e)?, Some(2))
         }
         WebFormat::Gif | WebFormat::Png8 => {
             let transparent = st.transparency && region().any(|p| p[3] < 0.5);
@@ -388,9 +388,9 @@ pub(super) fn optimize_for_output(
             }
             let tt = t.map(|v| v as u8);
             let bytes = if st.format == WebFormat::Gif {
-                photocraft_codecs::web::encode_gif_indexed(ww, hh, &idx, &pal, tt, st.interlaced).map_err(e)?
+                genphoto_codecs::web::encode_gif_indexed(ww, hh, &idx, &pal, tt, st.interlaced).map_err(e)?
             } else {
-                photocraft_codecs::encode_png_indexed(ww, hh, &idx, &pal, tt, None, None).map_err(e)?
+                genphoto_codecs::encode_png_indexed(ww, hh, &idx, &pal, tt, None, None).map_err(e)?
             };
             if preview {
                 indices = idx;

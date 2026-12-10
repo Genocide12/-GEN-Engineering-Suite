@@ -2,14 +2,14 @@
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::dialogs::Dialog;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_ui_egui::dialogs::Dialog;
+use gensound_ui_egui::{Services, SoundApp};
 use std::path::{Path, PathBuf};
 
 fn harness() -> Harness<'static, SoundApp> {
-    let app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     let mut h = Harness::builder()
-        .with_context_setup(soundcraft_ui_egui::framework::install_headless)
+        .with_context_setup(gensound_ui_egui::framework::install_headless)
         .with_size(vec2(1400.0, 900.0))
         .with_max_steps(1_000)
         .build_ui_state(
@@ -39,7 +39,7 @@ fn finish_bounce(h: &mut Harness<'_, SoundApp>) {
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("soundcraft-ui-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensound-ui-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

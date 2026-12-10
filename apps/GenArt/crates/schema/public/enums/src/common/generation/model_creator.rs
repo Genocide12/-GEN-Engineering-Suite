@@ -12,8 +12,8 @@ use strum::EnumIter;
 pub enum ModelCreator {
   #[serde(rename = "alibaba")]
   Alibaba,
-  #[serde(rename = "artcraft")]
-  ArtCraft,
+  #[serde(rename = "genart")]
+  GenArt,
   #[serde(rename = "black_forest_labs")]
   BlackForestLabs,
   #[serde(rename = "bytedance")]
@@ -69,7 +69,7 @@ impl ModelCreator {
   pub fn get_name(&self) -> &'static str {
     match self {
       Self::Alibaba => "Alibaba",
-      Self::ArtCraft => "ArtCraft",
+      Self::GenArt => "GenArt",
       Self::BlackForestLabs => "Black Forest Labs",
       Self::Bytedance => "ByteDance",
       Self::Deemos => "Deemos",
@@ -100,7 +100,7 @@ impl ModelCreator {
   pub fn to_str(&self) -> &'static str {
     match self {
       Self::Alibaba => "alibaba",
-      Self::ArtCraft => "artcraft",
+      Self::GenArt => "genart",
       Self::BlackForestLabs => "black_forest_labs",
       Self::Bytedance => "bytedance",
       Self::Deemos => "deemos",
@@ -131,7 +131,7 @@ impl ModelCreator {
   pub fn from_str(value: &str) -> Result<Self, String> {
     match value {
       "alibaba" => Ok(Self::Alibaba),
-      "artcraft" => Ok(Self::ArtCraft),
+      "genart" => Ok(Self::GenArt),
       "black_forest_labs" => Ok(Self::BlackForestLabs),
       "bytedance" => Ok(Self::Bytedance),
       "deemos" => Ok(Self::Deemos),
@@ -163,7 +163,7 @@ impl ModelCreator {
   pub fn all_variants() -> BTreeSet<Self> {
     BTreeSet::from([
       Self::Alibaba,
-      Self::ArtCraft,
+      Self::GenArt,
       Self::BlackForestLabs,
       Self::Bytedance,
       Self::Deemos,
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn test_serialization() {
       assert_serialization(ModelCreator::Alibaba, "alibaba");
-      assert_serialization(ModelCreator::ArtCraft, "artcraft");
+      assert_serialization(ModelCreator::GenArt, "genart");
       assert_serialization(ModelCreator::BlackForestLabs, "black_forest_labs");
       assert_serialization(ModelCreator::Bytedance, "bytedance");
       assert_serialization(ModelCreator::Fal, "fal");
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn to_str() {
       assert_eq!(ModelCreator::Alibaba.to_str(), "alibaba");
-      assert_eq!(ModelCreator::ArtCraft.to_str(), "artcraft");
+      assert_eq!(ModelCreator::GenArt.to_str(), "genart");
       assert_eq!(ModelCreator::BlackForestLabs.to_str(), "black_forest_labs");
       assert_eq!(ModelCreator::OpenAi.to_str(), "open_ai");
       assert_eq!(ModelCreator::Suno.to_str(), "suno");
@@ -242,7 +242,7 @@ mod tests {
     #[test]
     fn from_str() {
       assert_eq!(ModelCreator::from_str("alibaba").unwrap(), ModelCreator::Alibaba);
-      assert_eq!(ModelCreator::from_str("artcraft").unwrap(), ModelCreator::ArtCraft);
+      assert_eq!(ModelCreator::from_str("genart").unwrap(), ModelCreator::GenArt);
       assert_eq!(ModelCreator::from_str("black_forest_labs").unwrap(), ModelCreator::BlackForestLabs);
       assert_eq!(ModelCreator::from_str("open_ai").unwrap(), ModelCreator::OpenAi);
       assert_eq!(ModelCreator::from_str("suno").unwrap(), ModelCreator::Suno);
@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn get_name() {
       assert_eq!(ModelCreator::Alibaba.get_name(), "Alibaba");
-      assert_eq!(ModelCreator::ArtCraft.get_name(), "ArtCraft");
+      assert_eq!(ModelCreator::GenArt.get_name(), "GenArt");
       assert_eq!(ModelCreator::BlackForestLabs.get_name(), "Black Forest Labs");
       assert_eq!(ModelCreator::Bytedance.get_name(), "ByteDance");
       assert_eq!(ModelCreator::Fal.get_name(), "fal");

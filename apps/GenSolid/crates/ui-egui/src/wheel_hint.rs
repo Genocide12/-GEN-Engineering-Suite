@@ -14,7 +14,7 @@
 use crate::SolveApp;
 use crate::prefs::BrowserScrollWheel;
 
-/// One bare-or-modified `wheel` event as the page saw it (`apps/solidcraft-web`).
+/// One bare-or-modified `wheel` event as the page saw it (`apps/gensolid-web`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WheelSample {
     /// `deltaMode` is lines or pages: a notched wheel, which zooms already.
@@ -335,7 +335,7 @@ mod tests {
 
     fn new_app() -> (SolveApp, egui::Context) {
         let ctx = egui::Context::default();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         app.viewport.rect = Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0)));
         (app, ctx)
     }

@@ -1,9 +1,9 @@
 use std::sync::OnceLock;
 
-use texturecraft_engine::depth_device::DepthDevice;
-use texturecraft_engine::geom::{Mesh, OrbitCamera};
-use texturecraft_engine::paint::EyeDepth;
-use texturecraft_render::gpu_eye_depth::GpuEyeDepth;
+use gentexture_engine::depth_device::DepthDevice;
+use gentexture_engine::geom::{Mesh, OrbitCamera};
+use gentexture_engine::paint::EyeDepth;
+use gentexture_render::gpu_eye_depth::GpuEyeDepth;
 
 use super::{GpuState, egui_wgpu};
 
@@ -26,7 +26,7 @@ impl DepthDevice for ViewportDepthDevice {
         let passes = self.passes.get_or_init(|| GpuEyeDepth::new(device)).as_ref().map_err(Clone::clone)?;
         match passes.render((device, queue), mesh, camera, size, record_triangles, include) {
             // Out of GPU memory: free the compositor's cached inputs and try once more
-            Err(error) if texturecraft_render::gpu_memory::is_out_of_memory(&error) => {
+            Err(error) if gentexture_render::gpu_memory::is_out_of_memory(&error) => {
                 if let Some(gpu) = self.render_state.renderer.write().callback_resources.get_mut::<GpuState>() {
                     gpu.renderer.release_all_composite_inputs();
                 }

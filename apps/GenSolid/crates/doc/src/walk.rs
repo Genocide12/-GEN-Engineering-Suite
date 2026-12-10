@@ -1,6 +1,6 @@
 //! The walks over a feature: its expressions (`params`), its references to the rest of the design
 //! (`feature_refs`) and its geometry (`feature_geometry`). `#[derive(Walk)]`
-//! (`solidcraft-derive`) generates them from `#[walk(...)]` roles on the fields of `FeatureKind`
+//! (`gensolid-derive`) generates them from `#[walk(...)]` roles on the fields of `FeatureKind`
 //! and the types inside it, so what a field is, is written once, where it is declared. The
 //! traits here carry the walks through the types the fields have: options, lists, arrays, planes
 //! and construction definitions.
@@ -120,15 +120,15 @@ impl Walk for crate::frame::CornerType {}
 impl Walk for crate::frame::Side {}
 impl Walk for crate::frame::TrimEnd {}
 impl Walk for crate::frame_cope::End {}
-impl Walk for solidcraft_sketch::Sketch {}
-impl Walk for solidcraft_sketch::PatternAlignment {}
-impl Walk for solidcraft_kernel::StepNode {}
+impl Walk for gensolid_sketch::Sketch {}
+impl Walk for gensolid_sketch::PatternAlignment {}
+impl Walk for gensolid_kernel::StepNode {}
 // An import kept as records holds no expressions, references or names to walk.
-impl Walk for Option<solidcraft_kernel::SharedRecords> {}
+impl Walk for Option<gensolid_kernel::SharedRecords> {}
 impl Walk for crate::document::Operation {}
 impl Walk for crate::hardware_catalog::HardwareKind {}
-impl Walk for solidcraft_kernel::Continuity {}
-impl Walk for solidcraft_kernel::DraftCorner {}
+impl Walk for gensolid_kernel::Continuity {}
+impl Walk for gensolid_kernel::DraftCorner {}
 impl Walk for crate::MorphMapMode {}
 impl Walk for crate::document::Direction {}
 impl Walk for crate::document::HoleMeasure {}
@@ -136,9 +136,9 @@ impl Walk for crate::document::PatternDistance {}
 // A sheet pick names a sheet metal joint, not a body, sketch or feature, and holds no expression.
 impl Walk for crate::document::SheetPick {}
 impl Walk for crate::document::CellGridMode {}
-impl Walk for solidcraft_feature_cell_grid::data::CellShape {}
-impl Walk for solidcraft_feature_cell_grid::data::DotGrid {}
-impl Walk for solidcraft_feature_cell_grid::data::Clip {}
+impl Walk for gensolid_feature_cell_grid::data::CellShape {}
+impl Walk for gensolid_feature_cell_grid::data::DotGrid {}
+impl Walk for gensolid_feature_cell_grid::data::Clip {}
 impl Walk for crate::document::FilletFit {}
 impl Walk for crate::document::FilletCorner {}
 impl Walk for crate::document::FilletTurn {}

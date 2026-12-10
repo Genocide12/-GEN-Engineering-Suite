@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use vectorcraft_color::Swatch;
-use vectorcraft_doc::ImageObject;
+use genvector_color::Swatch;
+use genvector_doc::ImageObject;
 
 use super::{
     Appearance, AppearanceItem, Arc, Beside, Color, Document, EngineError, LineCap, LineJoin, LiveShape, Node, NodeId, NodeKind, Paint, Point, Rect,
@@ -284,10 +284,10 @@ fn trace_preset_file(c: &str, p: &Value) -> Result<Vec<u8>> {
             text.as_bytes().to_vec()
         }
         (None, None, Some(b64)) => {
-            if vectorcraft_format::base64_decoded_len(b64) > TRACE_PRESET_MAX_BYTES as u64 {
+            if genvector_format::base64_decoded_len(b64) > TRACE_PRESET_MAX_BYTES as u64 {
                 return Err(too_big());
             }
-            vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(c, "bad dataBase64"))?
+            genvector_format::base64_decode(b64).ok_or_else(|| bad(c, "bad dataBase64"))?
         }
         _ => return Err(bad(c, "give `path`, `data` or `dataBase64`")),
     };
@@ -308,7 +308,7 @@ pub(super) fn trace_presets_import(s: &mut Session, p: &Value) -> Result<Value> 
     }
     match file["version"].as_u64() {
         Some(v) if (1..=TRACE_PRESET_VERSION).contains(&v) => {}
-        Some(v) => return Err(bad(C, format!("the file's version {v} is newer than this version of VectorCraft reads ({TRACE_PRESET_VERSION})"))),
+        Some(v) => return Err(bad(C, format!("the file's version {v} is newer than this version of GenVector reads ({TRACE_PRESET_VERSION})"))),
         None => return Err(not_file("no `version`".into())),
     }
     let rows = file["presets"].as_array().ok_or_else(|| not_file("no `presets` list".into()))?;
@@ -525,7 +525,7 @@ fn traced_shape(shape: tr::TracedShape, xf: craft_geom::Affine) -> LiveShape {
 /// The gradient fill for a linear gradient the tracer found (in the image's pixels), placed in the
 /// document by `xf`.
 fn traced_gradient(g: &tr::TracedGradient, xf: craft_geom::Affine) -> Paint {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = g.stops.iter().map(|&(at, c)| GradientStop::new(at as f32, Color::rgb8(c[0], c[1], c[2]))).collect();
     let mut paint = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     paint.geom = Some(GradientGeom { start: xf * g.start, end: xf * g.end, aspect: 1.0, focal: None });
@@ -597,7 +597,7 @@ fn by_color_param(cmd: &str, p: &Value) -> Result<bool> {
 fn color_groups(cmd: &str, d: &mut Document, items: Vec<Arc<Node>>) -> Result<Vec<Arc<Node>>> {
     use std::collections::{BTreeMap, HashMap};
     use std::ops::Bound::{Excluded, Unbounded};
-    use vectorcraft_color::tint_percent;
+    use genvector_color::tint_percent;
     // The seam fills come first, under every path: kept there, they move under nothing.
     let mut items = items;
     let seams: Vec<Arc<Node>> = if items.first().is_some_and(|n| is_seam_fills(n)) { items.drain(..1).collect() } else { vec![] };
@@ -623,7 +623,7 @@ fn color_groups(cmd: &str, d: &mut Document, items: Vec<Arc<Node>>) -> Result<Ve
     let items: Vec<_> = items
         .into_iter()
         .map(|item| {
-            let bounds = vectorcraft_render::painted_bounds(d, &item);
+            let bounds = genvector_render::painted_bounds(d, &item);
             (item, bounds)
         })
         .collect();
@@ -831,7 +831,7 @@ fn prepare(s: &Session, c: &str, p: &Value) -> Result<Prepared> {
     if distorted {
         return Err(crate::cmd::xform::distorted_image_error(c, target));
     }
-    if by_color && s.doc()?.doc.node(target).is_some_and(vectorcraft_render::effects::has_pathfinder) {
+    if by_color && s.doc()?.doc.node(target).is_some_and(genvector_render::effects::has_pathfinder) {
         return Err(bad(c, LIVE_PATHFINDER_BY_COLOR));
     }
     let blob = s.doc()?.doc.images.get(&image.key).ok_or_else(|| EngineError::Other(format!("image data `{}` is missing", image.key)))?;
@@ -1255,7 +1255,7 @@ pub(super) fn trace_make(s: &mut Session, p: &Value, expand: bool) -> Result<Val
             // Records the objects this trace made: every object in the tracing.
             let mut made = vec![];
             g.walk(&mut |n| made.push(n.id));
-            g.set_trace_made(&vectorcraft_doc::TraceMade::of(made.into_iter().filter(|i| *i != gid)));
+            g.set_trace_made(&genvector_doc::TraceMade::of(made.into_iter().filter(|i| *i != gid)));
         }
         let (par, idx, _) = d.position(target).ok_or(EngineError::NoNode(target))?;
         d.remove(target)?;
@@ -1357,7 +1357,7 @@ pub(super) fn trace_set_view(s: &mut Session, p: &Value) -> Result<Value> {
     let split = split_param(C, p)?;
     let targets = trace_targets(s, p)?;
     let d = &s.doc()?.doc;
-    let result = |d: &vectorcraft_doc::Document| {
+    let result = |d: &genvector_doc::Document| {
         let mut r = json!({ "ids": ids_json(&targets), "view": view.id() });
         if view == TraceView::Split
             && let Some(n) = targets.first().and_then(|g| d.node(*g))
@@ -1417,7 +1417,7 @@ pub(super) fn trace_expand(s: &mut Session, p: &Value) -> Result<Value> {
         if targets.iter().any(|g| d.node(*g).is_some_and(grouped)) {
             return Err(bad(C, "byColor can't split Auto Grouping groups: trace without Auto Grouping"));
         }
-        if targets.iter().any(|g| d.node(*g).is_some_and(vectorcraft_render::effects::has_pathfinder)) {
+        if targets.iter().any(|g| d.node(*g).is_some_and(genvector_render::effects::has_pathfinder)) {
             return Err(bad(C, LIVE_PATHFINDER_BY_COLOR));
         }
     }
@@ -1559,7 +1559,7 @@ mod color_group_tests {
             let mut expected: Vec<(String, Vec<(NodeId, Rect)>)> = vec![];
             for item in &items {
                 let key = item.appearance.fill_paint().color().unwrap().to_hex();
-                let bounds = vectorcraft_render::painted_bounds(&d, item).unwrap();
+                let bounds = genvector_render::painted_bounds(&d, item).unwrap();
                 let previous = expected.iter().rposition(|(k, _)| *k == key);
                 let can_join = previous.filter(|&at| {
                     !expected.iter().skip(at + 1).any(|(_, boxes)| {
@@ -1583,7 +1583,7 @@ mod color_group_tests {
 
     #[test]
     fn an_abutting_gradient_stays_above_the_solid_area_it_borders() {
-        use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use genvector_color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
         let ramp = || Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops.clone()))));
         let mut d = Document::new(100.0, 100.0);
@@ -1603,7 +1603,7 @@ mod color_group_tests {
 #[cfg(test)]
 mod trace_limit_tests {
     use super::{MAX_TRACE_ANCHORS, SEAM_CLIP_ANCHORS, SEAM_OUTLINE_ANCHORS, keep_warnings, outline_seams, seams_within, trace_warnings};
-    use vectorcraft_trace as tr;
+    use genvector_trace as tr;
 
     #[test]
     fn seam_fills_count_against_the_anchor_limit() {

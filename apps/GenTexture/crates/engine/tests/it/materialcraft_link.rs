@@ -6,13 +6,13 @@ use std::io::Write;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use texturecraft_engine::compose::BakedMaps;
-use texturecraft_engine::core::{BakedMap, Channel, CookResolution, LayerId, LayerKind, NormalFormat, Source};
-use texturecraft_engine::formats::mcmat::mesh_map_png;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::link_cmds::{CookedMap, CookedMaterial, LinkMemoryBudget};
-use texturecraft_engine::materials::Place;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::compose::BakedMaps;
+use gentexture_engine::core::{BakedMap, Channel, CookResolution, LayerId, LayerKind, NormalFormat, Source};
+use gentexture_engine::formats::mcmat::mesh_map_png;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::link_cmds::{CookedMap, CookedMaterial, LinkMemoryBudget};
+use gentexture_engine::materials::Place;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 32, 16), "builtin:sphere", None, 128).unwrap();
@@ -56,7 +56,7 @@ fn roughness(s: &mut Session) -> f32 {
     s.caches[0].composite.value(Channel::Roughness, 64, 64)[0]
 }
 
-fn link(s: &Session, id: LayerId) -> texturecraft_engine::core::MaterialLink {
+fn link(s: &Session, id: LayerId) -> gentexture_engine::core::MaterialLink {
     match &s.doc.project.layer(id).unwrap().kind {
         LayerKind::Fill(f) => f.link.as_deref().unwrap().clone(),
         _ => panic!("not a fill"),
@@ -355,7 +355,7 @@ fn projects_save_the_link_and_its_package() {
     let owned = s.project_file();
     let saved = s.to_project_bytes().unwrap();
 
-    assert_eq!(saved, texturecraft_engine::formats::save_project_bytes(&owned).unwrap());
+    assert_eq!(saved, gentexture_engine::formats::save_project_bytes(&owned).unwrap());
     let back = Session::from_project_bytes(&saved).unwrap();
     assert_eq!(link(&back, id), link(&s, id));
     assert!(back.doc.resources.contains_key(&link(&s, id).package));
@@ -496,8 +496,8 @@ fn installing_a_bake_reuses_its_encoded_map_buffers() {
 #[test]
 #[ignore = "requires MaterialCraft CLI and at least 8 GiB of available memory"]
 fn three_8k_maps_respect_budget_and_survive_reopen() {
-    use texturecraft_engine::formats::save_ram_budget;
-    use texturecraft_engine::link_cmds::cook_link_file;
+    use gentexture_engine::formats::save_ram_budget;
+    use gentexture_engine::link_cmds::cook_link_file;
 
     const RESOLUTION: u32 = 8192;
     const FIXTURE_AVAILABLE_BYTES: u64 = 16 << 30;
@@ -524,7 +524,7 @@ fn three_8k_maps_respect_budget_and_survive_reopen() {
     let mut session = Session::new_project("Budget", primitives::cube(1.0), "builtin:cube", None, RESOLUTION).unwrap();
     let original = session.to_project_bytes().unwrap();
 
-    let save = texturecraft_engine::formats::RamReservation::for_save().unwrap();
+    let save = gentexture_engine::formats::RamReservation::for_save().unwrap();
     let blocked = cook_link_file(&path, RESOLUTION, None, LinkMemoryBudget::new(FIXTURE_AVAILABLE_BYTES), Arc::default()).unwrap_err();
     assert!(blocked.to_string().contains("a project save is using the RAM allowance"));
     drop(save);

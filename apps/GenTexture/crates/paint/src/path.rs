@@ -4,7 +4,7 @@
 
 use std::ops::{Add, Mul, Sub};
 
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_geom::glam::{Vec2, Vec3};
 
 /// Most samples per curve segment.
 const MAX_SEGMENT_SAMPLES: f32 = 1024.0;

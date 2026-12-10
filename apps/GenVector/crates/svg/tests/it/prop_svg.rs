@@ -3,13 +3,13 @@
 
 use craft_geom::{PathData, Rect, shapes};
 use proptest::prelude::*;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::Appearance;
-use vectorcraft_svg::{ExportOptions, ObjectIds, Styling, export, import};
-use vectorcraft_testkit::fixtures::{self, DocBuilder, art_nodes};
-use vectorcraft_testkit::invariants::check_document;
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
-use vectorcraft_testkit::strategies::{arb_closed_shape, arb_ops, arb_path_data};
+use genvector_color::{Color, Paint};
+use genvector_doc::Appearance;
+use genvector_svg::{ExportOptions, ObjectIds, Styling, export, import};
+use genvector_testkit::fixtures::{self, DocBuilder, art_nodes};
+use genvector_testkit::invariants::check_document;
+use genvector_testkit::raster::{assert_similar, render_artboard};
+use genvector_testkit::strategies::{arb_closed_shape, arb_ops, arb_path_data};
 
 fn all_options() -> Vec<ExportOptions> {
     let mut v = vec![];

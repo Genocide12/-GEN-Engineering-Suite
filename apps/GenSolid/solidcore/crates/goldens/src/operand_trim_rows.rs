@@ -882,7 +882,7 @@ mod local_operation {
     /// `gen0002` moves no value; the first two trimmed uses of its first edge with two swap
     /// their trims (each now in the other face's parameters), so neither lies on its edge.
     /// (`box_face0_in` served until WR-495's exact mate left its result with no trimmed edge
-    /// use, tangency-labs/solidcraft#21301.)
+    /// use, tangency-labs/gensolid#21301.)
     #[test]
     #[should_panic(expected = "a trim off its edge's tolerance on an untouched edge")]
     fn an_off_trim_on_an_untouched_edge_fails() {
@@ -985,7 +985,7 @@ mod local_operation {
     /// over the tolerance, by the mean-value certifier
     /// ([`crate::trims_on_edges::certify_edgeuse`]), each such trim counted. A trim proved by
     /// neither is accepted only where its edge is a `not-enclosed` entry of
-    /// `certify/trim_tolerance_open.tsv` (tangency-labs/solidcraft#21987), and every such
+    /// `certify/trim_tolerance_open.tsv` (tangency-labs/gensolid#21987), and every such
     /// entry of these cases must be reached. The body then passes [`super::certify_body`]
     /// with no moved value: every trim's certificate holds, and its `check_brep` level 2
     /// reports no line but the input model's own, figures and all, before the edit
@@ -1097,7 +1097,7 @@ mod local_operation {
     ///
     /// Ten more were counted here until the kernel's bound took a piece whose box crosses a
     /// knot line of a plain net below `C^1` by a sliver to the second order as well
-    /// (tangency-labs/solidcraft#25065): each is within its tolerance by the kernel's own
+    /// (tangency-labs/gensolid#25065): each is within its tolerance by the kernel's own
     /// bound since, as the mean-value certifier had proved it (at most 2.6e-6). Their
     /// bounds before and now, and their tolerances: `gen0000` edge 27 (2.8e-3, 7.4e-7,
     /// 2e-5) and edge 39 (4.3e-3, 7.4e-7, 2e-5); `gen0031` edge 27 (2.5e-3, 7.4e-7, 2e-5)

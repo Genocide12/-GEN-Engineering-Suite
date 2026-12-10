@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use craft_geom::{Point, Rect, shapes};
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::{Color, Paint};
+use genvector_color::{Color, Paint};
 
 use crate::{Appearance, CharStyle, Node, NodeId, NodeKind, TextObject};
 

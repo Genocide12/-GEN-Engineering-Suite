@@ -1,6 +1,6 @@
 [package]
-name = "solidcraft-smlib"
-description = "SolidCraft: the B-rep kernel, solidcore (tangency-labs/solidcore, the Rust port of NVIDIA's SMLib, Apache-2.0), behind a safe wrapper"
+name = "gensolid-smlib"
+description = "GenSolid: the B-rep kernel, solidcore (tangency-labs/solidcore, the Rust port of NVIDIA's SMLib, Apache-2.0), behind a safe wrapper"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,9 +16,9 @@ solidcore-record = { workspace = true }
 solidcore-ops = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }
-solidcraft-geom = { workspace = true }
-solidcraft-kernel-services = { workspace = true }
-solidcraft-profile = { workspace = true }
+gensolid-geom = { workspace = true }
+gensolid-kernel-services = { workspace = true }
+gensolid-profile = { workspace = true }
 solidcore = { workspace = true }
 
 [features]
@@ -28,5 +28,5 @@ solidcore = { workspace = true }
 solidcore-profile = ["solidcore/profile", "solidcore-ops/profile"]
 
 [dev-dependencies]
-solidcraft-profile = { workspace = true, features = ["enabled"] }
+gensolid-profile = { workspace = true, features = ["enabled"] }
 flate2 = "1.1"

@@ -6,7 +6,7 @@
 //! Widgets read [`Tokens::get`] instead of hard-coding colours, so a theme switch applies everywhere.
 //! Confidence has its own fixed palette so "how sure are we" reads the same in both themes.
 
-use craft_anything_engine::evidence::Confidence;
+use genanything_engine::evidence::Confidence;
 use craft_ui::fonts::{EmbeddedFace, Family, FontRef, I18nScripts, SEMIBOLD, Stack, UiFonts};
 use egui::epaint::text::VariationCoords;
 use egui::{Color32, CornerRadius, FontData, FontFamily, FontId, FontTweak, Stroke, TextStyle, Visuals};
@@ -106,7 +106,7 @@ pub struct Tokens {
     pub radius_lg: f32,
 }
 
-/// The app colour: getartcraft.com's deep accent (#1659c4). White on it passes WCAG AA; on its
+/// The app colour: getgenart.com's deep accent (#1659c4). White on it passes WCAG AA; on its
 /// bright accent (#2d81ff, used for hover) it doesn't.
 pub const BRAND: Color32 = Color32::from_rgb(0x16, 0x59, 0xc4);
 
@@ -132,7 +132,7 @@ pub fn confidence_label(c: Option<Confidence>) -> &'static str {
 impl Tokens {
     pub fn for_kind(kind: ThemeKind) -> Self {
         match kind {
-            // getartcraft.com's dark: warm near-black (#121316), its #101014 for the sidebar, cards
+            // getgenart.com's dark: warm near-black (#121316), its #101014 for the sidebar, cards
             // and controls its warm ink (#f2f1ee) laid over the background at 4-15%.
             ThemeKind::Studio => Tokens {
                 kind,
@@ -164,7 +164,7 @@ impl Tokens {
                 radius: RADIUS,
                 radius_lg: RADIUS_LG,
             },
-            // getartcraft.com's light: warm paper (#f2f1ee), its sunken #e9e8e4 for the sidebar,
+            // getgenart.com's light: warm paper (#f2f1ee), its sunken #e9e8e4 for the sidebar,
             // raised #faf9f7 for cards, ink #101014.
             ThemeKind::StudioLight => Tokens {
                 kind,
@@ -225,7 +225,7 @@ const RADIUS: f32 = 6.0;
 const RADIUS_LG: f32 = 8.0;
 
 fn tokens_id() -> egui::Id {
-    egui::Id::unique("craft-anything-theme")
+    egui::Id::unique("genanything-theme")
 }
 
 // ---- fonts -------------------------------------------------------------------------------------

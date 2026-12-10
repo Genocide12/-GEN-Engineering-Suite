@@ -1,4 +1,4 @@
-//! The fonts a file records (#1025, [`figcraft_doc::font_record`]): saving writes, for each family
+//! The fonts a file records (#1025, [`genfig_doc::font_record`]): saving writes, for each family
 //! and style the text is set in, the face this computer draws it in (PostScript name and version)
 //! and the font store source it downloads from. A font this computer doesn't have keeps what the
 //! file recorded, so saving on a computer without it doesn't lose that. [`used`] compares the file's
@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_doc::{Document, FontRecord};
-use figcraft_text::FaceIdentity;
+use genfig_doc::{Document, FontRecord};
+use genfig_text::FaceIdentity;
 use serde_json::{Value, json};
 
 use super::{each_font, source};
@@ -91,7 +91,7 @@ fn used_all(doc: &Document) -> (Vec<UsedFont>, bool) {
         .into_values()
         .map(|(family, style)| {
             let before = doc.fonts.iter().find(|r| r.is(&family, &style)).cloned().unwrap_or_default();
-            let here = figcraft_text::face_identity(&family, &style);
+            let here = genfig_text::face_identity(&family, &style);
             UsedFont { recorded: FontRecord { family, style, ..before }, here }
         })
         .collect();

@@ -14,7 +14,7 @@ import {
   ViewMode,
 } from "./boardTypes";
 
-const STORAGE_KEY = "artcraft_moodboard_library";
+const STORAGE_KEY = "genart_moodboard_library";
 const STORAGE_VERSION = 1;
 
 // Persisted slice of the library (excludes transient UI: selection, search,

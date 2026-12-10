@@ -1,4 +1,4 @@
-//! `sweep::screw` (the SolidCraft fork's `smlib_screw_sweep`, #1162, #1163): a profile in
+//! `sweep::screw` (the GenSolid fork's `smlib_screw_sweep`, #1162, #1163): a profile in
 //! the half-plane `y = 0, x > 0` carried about `+z` through the origin.
 //!
 //! - Every B-spline wall, sampled five points across each knot span both ways, lies within
@@ -197,7 +197,7 @@ fn volume(k: &Kernel, b: &mut Brep) -> f64 {
     brep_volume(k, b, 1e-6, &attrs).unwrap()
 }
 
-/// SolidCraft's coil of case 2552: a 0.9 square from r 4.1 to 5, pitch 1.5, 10 high.
+/// GenSolid's coil of case 2552: a 0.9 square from r 4.1 to 5, pitch 1.5, 10 high.
 fn coil() -> Meridian {
     Meridian::Polygon(vec![(4.1, 0.0), (5.0, 0.0), (5.0, 0.9), (4.1, 0.9)])
 }
@@ -359,7 +359,7 @@ fn a_section_with_an_edge_on_the_axis_builds_its_coil() {
 }
 
 /// #23808: a section on a plane through the axis that crosses it is refused with the reason,
-/// by the sweep and by `holds_axis` (the test SolidCraft routes a coil by). Each side of the axis
+/// by the sweep and by `holds_axis` (the test GenSolid routes a coil by). Each side of the axis
 /// sweeps a coil reaching the axis, the two half a turn apart. A point of the axis inside the
 /// section at the start has been carried only a little way round when the motion lifts the
 /// section past it, so square to the axis there the two coils are two thin wedges on opposite
@@ -431,7 +431,7 @@ fn a_section_across_the_axis_is_refused_with_the_reason() {
         .unwrap();
         Curve::from(c)
     };
-    // A dip past the axis between any points one might sample (solidcraft#24481's review): the
+    // A dip past the axis between any points one might sample (gensolid#24481's review): the
     // quadratic from (0.75, 1) through the control point (-63.25, 0) to (3968.75, -1) lies
     // (64 t - 1)^2 - 0.25 from the axis, past it only for t within 1/128 of 1/64; lines through
     // (4000, -1) and (4000, 1) close it. Refused too.
@@ -549,7 +549,7 @@ fn rod_thread() -> Meridian {
 fn issue_22577_a_thread_of_202_turns_builds() {
     let mut k = Kernel::default();
     let (p, turns) = (1.25, 202.0);
-    // SolidCraft's tolerance: a ten-thousandth of the pitch
+    // GenSolid's tolerance: a ten-thousandth of the pitch
     let tol = p * 1e-4;
     let m = rod_thread();
     let mut b = screw_sweep(&mut k, &m.curves(), O, Z, p, turns, tol).unwrap();
@@ -1371,7 +1371,7 @@ fn issue_22930_a_cylinder_pieces_path_trims_are_proved_at_once() {
     assert!(proved >= 24, "{proved} cylinder piece trims");
 }
 
-/// tangency-labs/solidcore#3446: the coil of SolidCraft's helical groove cut from a shaft's
+/// tangency-labs/solidcore#3446: the coil of GenSolid's helical groove cut from a shaft's
 /// end face, a circle of radius 1 about (10, 0, 30) in the plane z = 30, carried 6 turns at
 /// pitch 3 down the axis (-z through (0, 0, 30)). Every point of the circle lies on the
 /// wall: the wall's first station is the profile itself (`sweep::screw`, "a point at turn 0

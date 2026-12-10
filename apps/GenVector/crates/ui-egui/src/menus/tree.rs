@@ -13,7 +13,7 @@ fn within_group(label: &'static str, id: &'static str) -> Node {
     Node::Item(Item::new(CommandRef::with_params(id, serde_json::Value::Null), label).alternate(group))
 }
 
-/// The in-window and native menu tree. The in-window bar skips the VectorCraft menu (see
+/// The in-window and native menu tree. The in-window bar skips the GenVector menu (see
 /// `menu_bar`); the native Mac bar is composed from the whole tree (see `native_menu`).
 /// `english_names` is Preferences › Type › Show Font Names in English (the Type → Font labels
 /// follow it; tests use the default `true`).
@@ -35,7 +35,7 @@ pub struct Listed {
 
 impl Listed {
     /// The names `app` holds now.
-    pub fn of(app: &crate::VectorcraftApp) -> Listed {
+    pub fn of(app: &crate::GenVectorApp) -> Listed {
         Listed {
             workspaces: app.ui.workspaces.set.saved.iter().map(|w| w.name.clone()).collect(),
             toolbars: app.ui.custom_toolbars.iter().map(|b| b.name.clone()).collect(),
@@ -58,7 +58,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
         (
             // The application menu, shown on macOS only: the layout merges it with the items the
             // other menus tag with a role (Settings, Quit). It stays first.
-            "VectorCraft",
+            "GenVector",
             app_menu(),
         ),
         (
@@ -115,7 +115,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                 // stroke and font.
                 sub(
                     "Use Profile Defaults",
-                    vectorcraft_engine::cmd::newdoc::profile_names()
+                    genvector_engine::cmd::newdoc::profile_names()
                         .map(|name| cp(name, "file.newProfiles.applyDefaults", json!({ "name": name })))
                         .collect(),
                 ),
@@ -317,7 +317,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                                 "unpaintedObjects": true,
                                 "emptyTextPaths": true,
                                 "hairlineSlivers": false,
-                                "sliverWidth": vectorcraft_engine::HAIRLINE_SLIVER_WIDTH
+                                "sliverWidth": genvector_engine::HAIRLINE_SLIVER_WIDTH
                             }),
                         ),
                     ],
@@ -602,7 +602,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                         c("Clipping Masks", "select.object.clippingMasks"),
                         c("Slices", "select.object.slices"),
                         c("Stray Points", "select.object.strayPoints"),
-                        cp("Hairline Slivers…", "select.object.hairlineSlivers", json!({"width": vectorcraft_engine::HAIRLINE_SLIVER_WIDTH})),
+                        cp("Hairline Slivers…", "select.object.hairlineSlivers", json!({"width": genvector_engine::HAIRLINE_SLIVER_WIDTH})),
                         c("Open Paths", "select.object.openPaths"),
                         c("Not Aligned to Pixel Grid", "select.object.notAlignedToPixelGrid"),
                         Sep,
@@ -849,16 +849,16 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                 c("Search Commands…", "help.commandPalette"),
                 Sep,
                 c("Join Our Discord", "help.discord"),
-                c("ArtCraft Website", "help.website"),
-                c("VectorCraft on getartcraft.com", "help.appPage"),
-                c("VectorCraft on GitHub", "help.github"),
+                c("GenArt Website", "help.website"),
+                c("GenVector on getgenart.com", "help.appPage"),
+                c("GenVector on GitHub", "help.github"),
                 Sep,
-                c("VectorCraft Help…", "help.discover"),
+                c("GenVector Help…", "help.discover"),
                 c("Safe Mode…", "help.safeMode"),
                 c("Copy Troubleshooting Info", "help.copyTroubleshootingInfo"),
                 Sep,
                 c("Check for Updates…", "help.checkForUpdates"),
-                c("About VectorCraft", "help.about").role(ItemRole::About).platforms(not_mac()),
+                c("About GenVector", "help.about").role(ItemRole::About).platforms(not_mac()),
             ],
         ),
     ]
@@ -930,7 +930,7 @@ fn not_mac() -> Platforms {
 /// The application menu, shown on macOS only: About and Discord, and the Settings pages, Language
 /// and Appearance the Mac layout places by their roles.
 fn app_menu() -> Vec<Node> {
-    let settings: Vec<Node> = vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES
+    let settings: Vec<Node> = genvector_engine::cmd::prefscmds::PREF_CATEGORIES
         .iter()
         // Only the first page carries Preferences' shortcut, which the menus' model gives it from the keymap.
         .map(|page| {
@@ -945,7 +945,7 @@ fn app_menu() -> Vec<Node> {
         crate::theme::Brightness::ALL.iter().map(|b| cp(b.label(), "window.brightness", json!({ "brightness": b.id() }))).collect();
     let mac = Platforms::MAC;
     vec![
-        c("About VectorCraft", "help.about").role(ItemRole::About).platforms(mac),
+        c("About GenVector", "help.about").role(ItemRole::About).platforms(mac),
         c("Join Our Discord", "help.discord").platforms(mac),
         sub("Settings", settings).role(ItemRole::Settings).platforms(mac),
         sub("Language", language).role(ItemRole::Language).platforms(mac),

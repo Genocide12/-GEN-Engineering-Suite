@@ -367,7 +367,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // requires real API key
   async fn poll_completed_image_job() {
-    let secret = std::fs::read_to_string("/Users/bt/Artcraft/credentials/fal.api_key.txt")
+    let secret = std::fs::read_to_string("/Users/bt/GenArt/credentials/fal.api_key.txt")
       .expect("Failed to read fal.api_key.txt");
     let api_key = FalApiKey::from_str(secret.trim());
 
@@ -397,7 +397,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // requires real API key
   async fn poll_completed_mesh_job() {
-    let secret = std::fs::read_to_string("/Users/bt/Artcraft/credentials/fal.api_key.txt")
+    let secret = std::fs::read_to_string("/Users/bt/GenArt/credentials/fal.api_key.txt")
       .expect("Failed to read fal.api_key.txt");
     let api_key = FalApiKey::from_str(secret.trim());
 

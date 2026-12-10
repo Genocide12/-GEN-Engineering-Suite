@@ -1,17 +1,17 @@
 //! CMYK regressions through the framework's tool and hosted picker paths.
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services, color_picker_ui};
+use crate::{GenPhotoApp, Services, color_picker_ui};
 use serde_json::json;
 
-fn chart(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn chart(depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width":16,"height":8,"mode":"cmyk","depth":depth,"background":"white"})).unwrap();
     app.session
         .edit("CMYK chart", |doc, _| {
             let surface = doc.layers[0].surface_mut().unwrap();
-            surface.fill_rect(photocraft_geom::Rect::new(0, 0, 8, 8), &[0.95, 0.1, 0., 0., 1.]);
-            surface.fill_rect(photocraft_geom::Rect::new(8, 0, 16, 8), &[0.95, 0.2, 0., 0., 1.]);
+            surface.fill_rect(genphoto_geom::Rect::new(0, 0, 8, 8), &[0.95, 0.1, 0., 0., 1.]);
+            surface.fill_rect(genphoto_geom::Rect::new(8, 0, 16, 8), &[0.95, 0.2, 0., 0., 1.]);
             Ok(())
         })
         .unwrap();

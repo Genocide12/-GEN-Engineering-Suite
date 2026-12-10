@@ -2,8 +2,8 @@
 
 use crate::model::{Delta, Stop, TurnResult};
 use crate::requests::{Call, Count, Reported};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::retry;
+use genanything_evidence::{ErrorCode, ToolError};
+use genanything_platform::retry;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read};
 use std::time::{Duration, Instant};

@@ -65,7 +65,7 @@ pub fn check_pdf_input_size(size: usize) -> Result<(), PdfRasterError> {
 }
 
 /// PDF page `page` as PNG, its longer side about `max_side` pixels, with the `hidden` layers off.
-/// Only the `shown` part ([`designcraft_doc::Asset::shown_box`]) is kept when given.
+/// Only the `shown` part ([`gendesign_doc::Asset::shown_box`]) is kept when given.
 /// Returns `None` on the same failures as [`pdf_page_png_checked`].
 pub fn pdf_page_png(bytes: &[u8], page: usize, max_side: u32, hidden: &[String], shown: Option<[f64; 4]>) -> Option<Vec<u8>> {
     pdf_page_png_checked(bytes, page, max_side, hidden, shown).ok()
@@ -178,22 +178,22 @@ pub fn pdf_page_box(bytes: &[u8], page: usize, kind: &str) -> Option<(f64, f64, 
 /// in points. A box the page doesn't define is its crop box, as PDF readers do. The content boxes
 /// are the bounds of what the page draws, found from its drawing operations without rendering it
 /// (the whole page when it draws nothing).
-pub fn pdf_crop_box(bytes: &[u8], page: usize, crop: designcraft_doc::PdfCrop) -> Option<([f64; 4], (f64, f64))> {
+pub fn pdf_crop_box(bytes: &[u8], page: usize, crop: gendesign_doc::PdfCrop) -> Option<([f64; 4], (f64, f64))> {
     pdf_crop_box_recorded(bytes, page, crop, None)
 }
 
 /// [`pdf_crop_box`], with a Bounding Box crop's box as the document placing the PDF recorded it
-/// ([`designcraft_doc::Asset::pdf_recorded_box`]). That box is the crop when it lies on the page
+/// ([`gendesign_doc::Asset::pdf_recorded_box`]). That box is the crop when it lies on the page
 /// and holds all the page draws; else (the file changed since, or no box was recorded) the box is
 /// measured.
 pub fn pdf_crop_box_recorded(
     bytes: &[u8],
     page: usize,
-    crop: designcraft_doc::PdfCrop,
+    crop: gendesign_doc::PdfCrop,
     recorded: Option<[f64; 4]>,
 ) -> Option<([f64; 4], (f64, f64))> {
     use craft_pdf::syntax::object::{Rect as PRect, dict::keys};
-    use designcraft_doc::PdfCrop;
+    use gendesign_doc::PdfCrop;
     const WHOLE: [f64; 4] = [0.0, 0.0, 1.0, 1.0];
     let pdf = craft_pdf::open_slice(bytes, None).ok()?;
     let p = pdf.pages().get(page)?;
@@ -266,7 +266,7 @@ fn recorded_crop(media: Rect, to_page: Affine, (w, h): (f64, f64), b: [f64; 4], 
 
 /// `frac`, a box as fractions of PDF page `page` as rendered ([`pdf_crop_box`]), in the page's
 /// user space: x0, y0, x1, y1 in points, y up. IDML records a Bounding Box crop's
-/// `GraphicBounds` this way ([`designcraft_doc::Asset::pdf_recorded_box`]).
+/// `GraphicBounds` this way ([`gendesign_doc::Asset::pdf_recorded_box`]).
 pub fn pdf_user_box(bytes: &[u8], page: usize, frac: [f64; 4]) -> Option<[f64; 4]> {
     let pdf = craft_pdf::open_slice(bytes, None).ok()?;
     let p = pdf.pages().get(page)?;
@@ -280,10 +280,10 @@ pub fn pdf_user_box(bytes: &[u8], page: usize, frac: [f64; 4]) -> Option<[f64; 4
     (r.is_finite() && r.width() > 0.0 && r.height() > 0.0).then_some([r.x0, r.y0, r.x1, r.y1])
 }
 
-/// The part of the page a placed PDF shows ([`designcraft_doc::Asset::shown_box`]). A Bounding
+/// The part of the page a placed PDF shows ([`gendesign_doc::Asset::shown_box`]). A Bounding
 /// Box crop that import left unmeasured is measured here, once per file, page, crop and recorded
 /// box: that interprets the page's drawing, which only drawing or exporting the graphic needs.
-pub fn shown_box(asset: &designcraft_doc::Asset) -> Option<[f64; 4]> {
+pub fn shown_box(asset: &gendesign_doc::Asset) -> Option<[f64; 4]> {
     match shown_box_now(asset, true) {
         Prepared::Ready(b) => b,
         Prepared::Pending | Prepared::Failed => None,
@@ -292,7 +292,7 @@ pub fn shown_box(asset: &designcraft_doc::Asset) -> Option<[f64; 4]> {
 
 /// [`shown_box`]; without `wait`, a crop still to measure is measured in the background
 /// ([`Prepared::Pending`]).
-pub(crate) fn shown_box_now(asset: &designcraft_doc::Asset, wait: bool) -> Prepared<Option<[f64; 4]>> {
+pub(crate) fn shown_box_now(asset: &gendesign_doc::Asset, wait: bool) -> Prepared<Option<[f64; 4]>> {
     if !asset.content_box_pending() {
         return Prepared::Ready(asset.shown_box());
     }
@@ -304,7 +304,7 @@ pub(crate) fn shown_box_now(asset: &designcraft_doc::Asset, wait: bool) -> Prepa
 }
 
 /// A box measured: the file, page and crop, and the box recorded for it (its bits).
-type BoxKey = (designcraft_doc::SourceKey, u32, designcraft_doc::PdfCrop, Option<[u64; 4]>);
+type BoxKey = (gendesign_doc::SourceKey, u32, gendesign_doc::PdfCrop, Option<[u64; 4]>);
 type ContentBoxes = HashMap<BoxKey, Option<[f64; 4]>>;
 
 /// Boxes remembered; all are forgotten beyond this (measuring one again costs a render).
@@ -331,9 +331,9 @@ fn measure_content_box(key: BoxKey, bytes: &[u8]) -> Option<[f64; 4]> {
 /// (reading a linked file); without, in the background. A linked file that can't be had isn't
 /// asked for again until the links change ([`crate::images::unavailable`]).
 fn content_box(
-    data: &designcraft_doc::AssetData,
+    data: &gendesign_doc::AssetData,
     page: u32,
-    crop: designcraft_doc::PdfCrop,
+    crop: gendesign_doc::PdfCrop,
     recorded: Option<[f64; 4]>,
     wait: bool,
 ) -> Prepared<[f64; 4]> {
@@ -415,8 +415,8 @@ mod crop_tests {
     #[test]
     fn a_linked_crop_is_measured_off_the_drawing_thread_and_a_missing_file_is_read_once() {
         use crate::images::tests::linked;
-        use designcraft_doc::PdfCrop;
-        let generation = designcraft_doc::asset_data::link_generation();
+        use gendesign_doc::PdfCrop;
+        let generation = gendesign_doc::asset_data::link_generation();
         let missing = linked::file("mem:/missing-crop.pdf", None, 100);
         let mut failed = false;
         for _ in 0..500 {
@@ -434,7 +434,7 @@ mod crop_tests {
             assert!(matches!(content_box(&missing, 0, PdfCrop::ContentVisible, None, true), Prepared::Failed));
             assert!(matches!(content_box(&missing, 0, PdfCrop::ContentVisible, None, false), Prepared::Failed));
         }
-        if designcraft_doc::asset_data::link_generation() == generation {
+        if gendesign_doc::asset_data::link_generation() == generation {
             assert_eq!(linked::reads("mem:/missing-crop.pdf"), 1);
         }
         let pdf = crate::pdf_layers::tests::two_layer_pdf();

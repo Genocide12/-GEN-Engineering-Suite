@@ -107,7 +107,7 @@ fn grouping_cuts_the_comparisons_on_a_large_assembly() {
     assert!(old >= new * 100, "{old} against {new}");
 }
 
-/// `cargo test -p solidcraft-ui-egui --lib changed_faces_tests::bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-ui-egui --lib changed_faces_tests::bench -- --ignored --nocapture`
 #[test]
 #[ignore = "prints the counts"]
 fn bench_comparison_counts() {

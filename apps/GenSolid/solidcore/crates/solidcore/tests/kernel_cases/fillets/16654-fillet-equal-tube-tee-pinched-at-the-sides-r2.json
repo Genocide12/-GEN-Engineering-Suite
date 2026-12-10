@@ -335,7 +335,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16654"
+      "tangency-labs/gensolid#16654"
     ],
     "volume_mm3": [
       75823.0,
@@ -375,7 +375,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#16654"
+    "tangency-labs/gensolid#16654"
   ],
   "traced_ops": [
     "extrude",

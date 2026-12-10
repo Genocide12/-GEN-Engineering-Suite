@@ -341,7 +341,7 @@ def selftest(only: list[str] | None = None, out_dir: str | None = None) -> int:
     """Each reference build passes every check; each wrong build fails at least one."""
     import tempfile
 
-    import solidcraft as sc
+    import gensolid as sc
     from checker import check_step
 
     folder = Path(out_dir or tempfile.mkdtemp(prefix="realworld-"))

@@ -5,7 +5,7 @@
 //! browser never sends to the web host. The browser build opened there joins with the link,
 //! refuses any link but a view link, and shows no editing UI.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 
 use super::host::hosting_request;
 use super::types::Via;

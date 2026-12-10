@@ -1,5 +1,5 @@
 //! The world directions a joint's lateral offsets are shown along, and how offsets along them
-//! become offsets along a joint frame's own x and y: SolidCraft's Joint dialog shows Offset X
+//! become offsets along a joint frame's own x and y: GenSolid's Joint dialog shows Offset X
 //! and Offset Y along world axes, while a joint keeps them along its first attachment's frame
 //! (#23822).
 //!
@@ -61,7 +61,7 @@ pub fn offset_axes(normal: Vec3) -> Result<[Vec3; 2]> {
 /// How Offset X and Offset Y (where side A's origin sits from side B's, along [`offset_axes`] of
 /// A's normal) become the joint's own offsets along A's frame x and y: `frame = m · shown`.
 /// `a_frame` is A's frame in the world as rows (x, y, z, origin), the convention of
-/// SolidCraft's joint matrices; only its axes are read. `sign` is -1 when side A is the
+/// GenSolid's joint matrices; only its axes are read. `sign` is -1 when side A is the
 /// dialog's Component 2 (the offsets then go the other way), else 1.
 ///
 /// A's picked point sits at B's origin less A's offsets, `P_A - P_B = -(ox x + oy y)`, so each

@@ -8,7 +8,7 @@
 //! texture scale may exceed 1, like Photoshop's 1000 % scatter).
 
 use craft_tracked::Tracked;
-use photocraft_color::BlendMode;
+use genphoto_color::BlendMode;
 use serde::{Deserialize, Serialize};
 
 use crate::curve::ResponseCurve;
@@ -828,7 +828,7 @@ pub struct BrushPreset {
     pub name: String,
     #[serde(deserialize_with = "deserialize_preset_brush")]
     pub brush: BrushSettings,
-    /// Shipped with PhotoCraft (built-ins can be deleted from a session but are regenerated on reset).
+    /// Shipped with GenPhoto (built-ins can be deleted from a session but are regenerated on reset).
     #[serde(default)]
     pub builtin: bool,
     /// Preset group (folder) in the Brushes panel, e.g. "General" or an imported file's name.

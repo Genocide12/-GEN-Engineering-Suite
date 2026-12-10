@@ -1,6 +1,6 @@
 use egui::{Event, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp, edit_window, widgets};
+use gensound_ui_egui::{Services, SoundApp, edit_window, widgets};
 
 fn frame(ctx: &egui::Context, app: &mut SoundApp, events: Vec<Event>) {
     let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1000.0))), events, ..Default::default() };
@@ -20,9 +20,9 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 /// chunk of a split take can be set straight away; View > Clip > Clip Gain Info still hides it.
 #[test]
 fn a_new_session_has_the_clip_gain_fader_on_a_clip_without_gain() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     frame(&ctx, &mut app, vec![]);
     frame(&ctx, &mut app, vec![]);
     let kick = app.engine.session().track_by_name("Kick").unwrap().clone();
@@ -52,10 +52,10 @@ fn a_new_session_has_the_clip_gain_fader_on_a_clip_without_gain() {
 
 #[test]
 fn the_clip_gain_icon_drags_with_the_pointer_in_one_undo_step() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.engine.execute("view.clip_gain_info", &json!({"value": true})).unwrap();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     frame(&ctx, &mut app, vec![]);
     frame(&ctx, &mut app, vec![]);
     let s = app.engine.session().clone();

@@ -1,9 +1,9 @@
 //! Table fragments as native PowerPoint tables: the grid from the cells' edges, merged cells as
 //! spans, fills, edges as cell borders, and each cell's composed text.
 
-use designcraft_compose::{FrameText, PlacedCell, StrokeSeg, TableFrag};
-use designcraft_doc::StrokeType;
-use designcraft_geom::{Affine, Rect};
+use gendesign_compose::{FrameText, PlacedCell, StrokeSeg, TableFrag};
+use gendesign_doc::StrokeType;
+use gendesign_geom::{Affine, Rect};
 
 use crate::slide::{Exporter, box_of};
 
@@ -90,7 +90,7 @@ fn model_border(ex: &Exporter, s: Option<&StrokeSeg>, k: f64, opacity: f32) -> c
     // The pattern items use, not the fixed `dash` preset, so a dashed edge matches the PDF.
     let st = &stroke.stroke;
     let kind = ex.doc.stroke_kind(&st.kind);
-    line.dash = if let Some(mut pattern) = kind.dashes(st.weight).filter(|p| st.weight > 0.0 && p.len() <= designcraft_doc::MAX_DASH_ENTRIES) {
+    line.dash = if let Some(mut pattern) = kind.dashes(st.weight).filter(|p| st.weight > 0.0 && p.len() <= gendesign_doc::MAX_DASH_ENTRIES) {
         if pattern.len() % 2 == 1 {
             pattern.extend(pattern.clone());
         }

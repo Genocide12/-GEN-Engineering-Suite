@@ -250,7 +250,7 @@ fn curved_shell_tangent_quarter_torus_seam_tracks_boundary() -> solidcore::Resul
     // path before `do_extended_offset` merges the shell (WR-578, the split flags are the
     // only path since #2981).
     // 1. Default surface representations (the revolved wall's `SmCone`, the only path
-    //    since tangency-labs/solidcraft#14425, and `SmOffsetSurface` over the B-spline
+    //    since tangency-labs/gensolid#14425, and `SmOffsetSurface` over the B-spline
     //    top-rim round).
     let k_default = Kernel::default();
     check_quarter_torus_seam_case(k_default)?;

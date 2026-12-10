@@ -174,7 +174,7 @@ fn near_straight_spline_extrudes_to_the_prism_its_profile_describes() {
     );
 }
 
-/// The span where SolidCraft's sketch of it lies (tangency-labs/solidcraft#11394): the same
+/// The span where GenSolid's sketch of it lies (tangency-labs/gensolid#11394): the same
 /// four control points in the plane z = 0, the profile closed by three segments down to
 /// y = -5, extruded 10 along +Z.
 const Q: [[f64; 3]; 4] = [
@@ -191,14 +191,14 @@ const Q5: [f64; 3] = [-69.446366, -5.0, 0.0];
 /// `5581067920105950431 / 800000000000000000` mm², recomputed in exact rationals.
 const DERIVED_VOLUME_IN_Z0_MM3: f64 = 69.763_349_001_324_39;
 
-/// tangency-labs/solidcraft#11394: with arcs swept as cylinders
-/// (`linear_sweep_arc_is_cylinder`, which SolidCraft runs with) the sweep took this span for
+/// tangency-labs/gensolid#11394: with arcs swept as cylinders
+/// (`linear_sweep_arc_is_cylinder`, which GenSolid runs with) the sweep took this span for
 /// an arc and made its wall a cylinder of radius 216985.56, the circle through the span's
 /// points at 0, 0.45 and 0.9 of its parameter. The span is 4.7e-8 off that circle, inside
 /// the arc zero here (`1e-9 * (1 + 70.34)`, 7.1e-8), and drawn the other way round it fits a
 /// circle of radius 252422.80 as well; in the plane x = -22 of the test above the same span
 /// was no arc (the zero there is 2.7e-8). The body was the cylinder's, 3.9e-10 of its volume
-/// off the profile's and another one each way round, and SolidCraft could not read it back.
+/// off the profile's and another one each way round, and GenSolid could not read it back.
 ///
 /// A polynomial curve lies on no circle, so the span is swept as itself wherever it lies and
 /// whichever way round its loop is drawn: one surface of extrusion and five planes on the
@@ -301,15 +301,15 @@ fn swept_net() -> BSplineSurface {
     BSplineSurface::from_nurb(nurb, false)
 }
 
-/// SolidCraft's own fix profile: every flag on, as
+/// GenSolid's own fix profile: every flag on, as
 /// `issue_2370_keep_features_band_clear_of_boss` names that profile. The issue measured
-/// through SolidCraft, so this is the set its refusal came from.
-fn solidcraft_fixes() -> UpstreamFixes {
+/// through GenSolid, so this is the set its refusal came from.
+fn gensolid_fixes() -> UpstreamFixes {
     UpstreamFixes::all()
 }
 
 /// The fix sets this test runs, each with the name it is reported under: the pinned C++
-/// behaviour, SolidCraft's profile, every flag on, and each flag alone on top of the
+/// behaviour, GenSolid's profile, every flag on, and each flag alone on top of the
 /// default.
 ///
 /// That is `3 + UpstreamFixes::NAMES.len()` of the `2 ^ NAMES.len()` sets the type can
@@ -318,7 +318,7 @@ fn solidcraft_fixes() -> UpstreamFixes {
 fn measured_fix_sets() -> Vec<(&'static str, UpstreamFixes)> {
     let mut sets = vec![
         ("default", UpstreamFixes::default()),
-        ("solidcraft", solidcraft_fixes()),
+        ("gensolid", gensolid_fixes()),
         ("all", UpstreamFixes::all()),
     ];
     for &name in UpstreamFixes::NAMES {

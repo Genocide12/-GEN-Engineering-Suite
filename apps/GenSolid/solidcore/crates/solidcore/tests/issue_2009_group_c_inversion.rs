@@ -1,5 +1,5 @@
 //! #2009 group C: the analytic `STEPInversion` answers told apart from its failures
-//! (WR-662; the SolidCraft fork's tangency-labs/smlib dfc7cb6). The fork's own test: the statuses and locations for
+//! (WR-662; the GenSolid fork's tangency-labs/smlib dfc7cb6). The fork's own test: the statuses and locations for
 //! points on, off and outside a quarter cylinder and a sphere.
 
 #![allow(clippy::expect_used, clippy::indexing_slicing, clippy::panic)] // test helpers

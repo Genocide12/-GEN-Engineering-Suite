@@ -92,7 +92,7 @@
     "refusal": "continues tangentially",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#1207"
+      "tangency-labs/gensolid#1207"
     ],
     "what": "after the boss's partial base arc is rounded r2, the bar's top edge that runs into the round rounded r2 without its tangent chain"
   },
@@ -113,7 +113,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1207"
+    "tangency-labs/gensolid#1207"
   ],
   "traced_ops": [
     "extrude",
@@ -135,8 +135,8 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it",
-    "refusal \"continues tangentially\": SolidCraft's wording of the kernel's error"
+    "continuity: GenSolid computes it",
+    "refusal \"continues tangentially\": GenSolid's wording of the kernel's error"
   ],
   "what": "after the boss's partial base arc is rounded r2, the bar's top edge that runs into the round rounded r2 without its tangent chain",
   "why_not": []

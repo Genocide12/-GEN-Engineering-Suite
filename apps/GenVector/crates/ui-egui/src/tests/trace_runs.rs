@@ -5,18 +5,18 @@
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use vectorcraft_engine::{EngineError, Session};
+use genvector_engine::{EngineError, Session};
 
 use crate::export_progress::{self, DELAY};
-use crate::{VectorcraftApp, trace_runs};
+use crate::{GenVectorApp, trace_runs};
 
 /// How long a test waits for a trace to end.
 const WAIT: Duration = Duration::from_secs(60);
 
 /// An app with a 100 × 100 pt document and a 40 × 40 px image placed in it, selected; traces run
 /// off the UI thread.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let img = image::RgbaImage::from_fn(40, 40, |x, y| image::Rgba(if x < 20 && y < 30 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
@@ -55,14 +55,14 @@ fn app() -> VectorcraftApp {
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = genvector_format::base64_encode(&png);
     app.run("file.place", json!({"name": "half.png", "dataBase64": data, "link": false})).unwrap();
     app.trace_runs.off_the_ui_thread = true;
     app
 }
 
 /// Applies the traces' results as the frames would, until none is left (at most 30 s).
-fn wait(app: &mut VectorcraftApp) {
+fn wait(app: &mut GenVectorApp) {
     let t0 = Instant::now();
     while !app.trace_runs.running.is_empty() && t0.elapsed() < Duration::from_secs(30) {
         trace_runs::poll(app);
@@ -72,12 +72,12 @@ fn wait(app: &mut VectorcraftApp) {
 }
 
 /// Undo steps of the active document.
-fn undos(app: &VectorcraftApp) -> usize {
+fn undos(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
 /// Draws the progress window at `time` seconds → the texts it drew.
-fn progress(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> String {
+fn progress(app: &mut GenVectorApp, ctx: &egui::Context, time: f64) -> String {
     let mut out = ctx.run_ui(egui::RawInput { time: Some(time), ..Default::default() }, |ui| export_progress::show(app, ui));
     out.textures_delta.clear();
     crate::tests_labels::shapes_text(&out)
@@ -109,11 +109,11 @@ fn make_traces_off_the_ui_thread_as_one_undo_step() {
 
 /// The app with the Image Trace panel docked with the Gradient panel in the icon column and open in its flyout, drawn in
 /// a window: the frames it takes run it.
-fn in_flyout() -> (VectorcraftApp, impl FnMut(&mut VectorcraftApp)) {
+fn in_flyout() -> (GenVectorApp, impl FnMut(&mut GenVectorApp)) {
     let mut app = crate::testing::windowed(app());
     let ctx = app.ui_ctx.clone().expect("a window");
     let mut time = 0.0;
-    let mut frame = move |app: &mut VectorcraftApp| {
+    let mut frame = move |app: &mut GenVectorApp| {
         time += 0.05;
         crate::testing::app_frame(app, &ctx, egui::RawInput { time: Some(time), ..Default::default() });
     };
@@ -182,7 +182,7 @@ fn starting_a_trace_asks_for_a_frame() {
     wait(&mut app);
 }
 
-/// Without threads (the web, `VECTORCRAFT_SYNC_OPEN`, unit tests that don't ask), Make traces at once.
+/// Without threads (the web, `GENVECTOR_SYNC_OPEN`, unit tests that don't ask), Make traces at once.
 #[test]
 fn without_threads_make_traces_at_once() {
     let mut app = app();
@@ -203,7 +203,7 @@ fn a_trace_shows_how_many_notes_it_has() {
     let img = image::RgbaImage::from_fn(1501, 20, |x, _| image::Rgba(if x < 700 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = genvector_format::base64_encode(&png);
     let slow = "The image is 1501 × 20 pixels, more than 1500 on a side: it is traced, but more slowly. A lower-fidelity preset or a smaller copy of the image traces faster.";
     let some = ("#000000", "keepColors: none of the colors the trace found matches #00ffff, so nothing of it is traced.");
     let none = ("#ff00ff", "Nothing was traced: none of the colors the trace found matches keepColors (#ff00ff, #00ffff).");
@@ -323,7 +323,7 @@ fn a_trace_started_before_a_revert_does_not_apply() {
     wait(&mut app);
     assert_eq!(undos(&app), 0, "nothing changes");
     let st = app.session.doc().unwrap();
-    assert!(matches!(st.doc.node(img).unwrap().kind, vectorcraft_doc::NodeKind::Image(_)), "the image is not traced");
+    assert!(matches!(st.doc.node(img).unwrap().kind, genvector_doc::NodeKind::Image(_)), "the image is not traced");
     assert_eq!(app.ui.status, "Image Trace finished, but its document was reverted: trace it again");
 }
 

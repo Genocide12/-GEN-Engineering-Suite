@@ -3,7 +3,7 @@ use crate::*;
 use kurbo::{Affine, BezPath, Point, Rect, Shape};
 use std::ops::Range;
 use std::sync::Arc;
-use vectorcraft_doc::{CharStyle, ParaDirection, TextKind, TextRun};
+use genvector_doc::{CharStyle, ParaDirection, TextKind, TextRun};
 
 fn text_layout(s: &str) -> TextLayout {
     layout(FontDb::global(), &TextObject::point(Point::ZERO, s, CharStyle::default()))
@@ -430,7 +430,7 @@ fn bidi_isolates_numbers_and_brackets_keep_valid_clusters() {
 fn right_aligned_wrapped_rtl_keeps_trailing_spaces_outside_content() {
     let mut t = TextObject::point(Point::ZERO, "שלום עולם שלום עולם שלום עולם", CharStyle::default());
     t.kind = TextKind::Area { frame: craft_geom::PathData::from_bezpath(&Rect::new(0.0, 0.0, 80.0, 400.0).to_path(0.1)) };
-    t.para.justify = vectorcraft_doc::Justify::Right;
+    t.para.justify = genvector_doc::Justify::Right;
     let l = layout(FontDb::global(), &t);
     assert!(l.lines.len() > 1);
     for line in &l.lines {
@@ -452,20 +452,20 @@ fn automatic_alignment_follows_each_paragraph_and_explicit_choices_win() {
     let db = FontDb::global();
     for s in ["שלום", "مرحبا", "123 שלום"] {
         let mut t = TextObject::point(Point::ZERO, s, CharStyle::default());
-        t.para.justify = vectorcraft_doc::Justify::Auto;
+        t.para.justify = genvector_doc::Justify::Auto;
         let l = layout(db, &t);
         assert!((l.lines[0].x1).abs() < 1e-6, "RTL point type grows left from its anchor: {s}");
         t.kind = TextKind::Area { frame: craft_geom::PathData::from_bezpath(&Rect::new(0.0, 0.0, 200.0, 200.0).to_path(0.1)) };
         let l = layout(db, &t);
         assert!((l.lines[0].x1 - 200.0).abs() < 1e-6);
-        t.para.justify = vectorcraft_doc::Justify::Left;
+        t.para.justify = genvector_doc::Justify::Left;
         assert_eq!(layout(db, &t).lines[0].x0, 0.0, "explicit left alignment is preserved");
-        t.para.justify = vectorcraft_doc::Justify::Center;
+        t.para.justify = genvector_doc::Justify::Center;
         let l = layout(db, &t);
         assert!((l.lines[0].x0 + l.lines[0].x1 - 200.0).abs() < 1e-6);
     }
     let mut t = TextObject::point(Point::ZERO, "English\nשלום\nمرحبا\nEnglish again", CharStyle::default());
-    t.para.justify = vectorcraft_doc::Justify::Auto;
+    t.para.justify = genvector_doc::Justify::Auto;
     let l = layout(db, &t);
     assert_eq!(l.lines[0].x0, 0.0);
     assert!(l.lines[1].x0 < 0.0 && l.lines[1].x1.abs() < 1e-6);
@@ -478,7 +478,7 @@ fn automatic_alignment_follows_each_paragraph_and_explicit_choices_win() {
 /// stop on the left; Hebrew set left to right starts on the left.
 #[test]
 fn paragraph_direction_overrides_the_first_strong_character() {
-    use vectorcraft_doc::{Justify, ParaDirection};
+    use genvector_doc::{Justify, ParaDirection};
     let db = FontDb::global();
     let order = |s: &str, direction| {
         let mut t = TextObject::point(Point::ZERO, s, CharStyle::default());
@@ -525,7 +525,7 @@ fn visual_text_comes_back_in_logical_order() {
     for visual in ["123 םולש", "abc םולש"] {
         let (text, rtl) = logical(visual).unwrap();
         let mut t = TextObject::point(Point::ZERO, &text, CharStyle::default());
-        t.para.direction = Some(if rtl { vectorcraft_doc::ParaDirection::RightToLeft } else { vectorcraft_doc::ParaDirection::LeftToRight });
+        t.para.direction = Some(if rtl { genvector_doc::ParaDirection::RightToLeft } else { genvector_doc::ParaDirection::LeftToRight });
         let l = layout(FontDb::global(), &t);
         let shown: String = l.glyphs.iter().filter_map(|g| text.get(g.byte..)?.chars().next()).collect();
         assert_eq!(shown, visual);
@@ -536,7 +536,7 @@ fn visual_text_comes_back_in_logical_order() {
 /// reads and aligns (Auto) right to left while the next, left to right, starts on the left.
 #[test]
 fn paragraph_direction_is_per_paragraph() {
-    use vectorcraft_doc::{Justify, ParaDirection, ParaStyle};
+    use genvector_doc::{Justify, ParaDirection, ParaStyle};
     let s = "Hello.\nHello.";
     let mut t = TextObject::point(Point::ZERO, s, CharStyle::default());
     let dir = |direction| ParaStyle { justify: Justify::Auto, direction, ..ParaStyle::default() };
@@ -579,7 +579,7 @@ fn craft_arabic_fonts_load_and_noto_sans_arabic_is_the_arabic_fallback() {
 /// Arabic-Indic digits.
 #[test]
 fn digits_draw_every_digit_in_the_styles_numeral_system() {
-    use vectorcraft_doc::Digits;
+    use genvector_doc::Digits;
     let db = FontDb::global();
     let Some(face) = ["Arial", "Noto Sans Arabic", "Geeza Pro", "Segoe UI", "DejaVu Sans"]
         .into_iter()
@@ -616,7 +616,7 @@ fn digits_draw_every_digit_in_the_styles_numeral_system() {
 /// needs an installed font with its digits; one without is skipped.
 #[test]
 fn indic_digits_draw_the_scripts_own_digits() {
-    use vectorcraft_doc::Digits;
+    use genvector_doc::Digits;
     let indic = [
         (Digits::Devanagari, '३'),
         (Digits::Bengali, '৩'),
@@ -746,7 +746,7 @@ fn stepped_hebrew(db: &FontDb, n: usize, steps: &[f64], path: &BezPath, (start, 
 /// step) lets a longer start fit than the one before it.
 #[test]
 fn overflowing_rtl_type_on_a_path_shows_the_longest_start_that_fits() {
-    use vectorcraft_doc::Justify;
+    use genvector_doc::Justify;
     let db = FontDb::with_font_dirs(vec![]);
     // The span runs from x = 0 to x = 10, with path on both sides of it.
     let line = kurbo::Line::new((-100.0, 0.0), (100.0, 0.0)).to_path(0.1);
@@ -772,7 +772,7 @@ fn overflowing_rtl_type_on_a_path_shows_the_longest_start_that_fits() {
 /// (UAX #9 L1), isolates, embeddings, several paragraphs and either base direction.
 #[test]
 fn the_longest_rtl_start_on_a_path_is_the_one_each_start_gives() {
-    use vectorcraft_doc::Justify;
+    use genvector_doc::Justify;
     let db = FontDb::with_font_dirs(vec![]);
     let texts = [
         "abc אבג de  שלום  ",
@@ -816,7 +816,7 @@ fn the_longest_rtl_start_on_a_path_is_the_one_each_start_gives() {
 /// back does not arrange the glyphs again for every start, nor for a search over them.
 #[test]
 fn the_longest_rtl_start_on_a_path_is_found_without_arranging_each_start() {
-    use vectorcraft_doc::Justify;
+    use genvector_doc::Justify;
     let db = FontDb::with_font_dirs(vec![]);
     // Every 4 letters take 15 points, but 2 letters into a group the line is 3 points longer than
     // after 3: with 940 points, 251 letters (939 points) fit and 250 (942) don't.
@@ -851,7 +851,7 @@ fn the_longest_rtl_start_on_a_path_is_found_without_arranging_each_start() {
 /// and the start it shows fits.
 #[test]
 fn rtl_type_on_a_curve_whose_letters_take_the_line_back_is_arranged_a_bounded_number_of_times() {
-    use vectorcraft_doc::Justify;
+    use genvector_doc::Justify;
     let db = FontDb::with_font_dirs(vec![]);
     let n = 600;
     let circle = kurbo::Circle::new((0.0, 0.0), 200.0).to_path(0.1);

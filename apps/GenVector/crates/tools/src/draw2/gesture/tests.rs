@@ -1,6 +1,6 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
+use genvector_doc::Selection;
 
 fn drag(t: &mut GestureTool, cx: &ToolContext, pts: &[(f64, f64)], m: Mods) -> Vec<Vec<Action>> {
     let mut v = vec![t.pointer(cx, &PointerEvent::new(PointerKind::Down, pts[0].0, pts[0].1))];
@@ -872,7 +872,7 @@ fn pencil_previews_a_redraw_as_the_stroke_drawn_and_redraws_at_the_release() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -911,7 +911,7 @@ fn pencil_shows_the_star_before_a_press_that_draws_a_new_path() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -962,7 +962,7 @@ fn pencil_shift_line_continues_a_selected_path_from_its_end() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -989,7 +989,7 @@ fn pencil_shows_the_continuation_cursor_over_an_end_a_line_continues() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -1041,12 +1041,12 @@ fn pencil_shows_the_continuation_cursor_over_an_end_a_line_continues() {
 fn a_continued_stroke_shows_where_it_connects_or_closes() {
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
-    let add = |d: &mut vectorcraft_doc::Document, pts: &[(f64, f64)]| {
+    let add = |d: &mut genvector_doc::Document, pts: &[(f64, f64)]| {
         let id = d.alloc_id();
         let mut els = vec![craft_geom::PathEl::MoveTo(Point::new(pts[0].0, pts[0].1))];
         els.extend(pts[1..].iter().map(|&(x, y)| craft_geom::PathEl::LineTo(Point::new(x, y))));
         let pd = craft_geom::PathData::from_bezpath(&craft_geom::BezPath::from_vec(els));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, pd, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(id, pd, genvector_doc::Appearance::default_art())).unwrap();
         id
     };
     let a = add(&mut d, &[(300.0, 300.0), (400.0, 300.0), (400.0, 400.0)]);
@@ -1105,11 +1105,11 @@ fn a_continued_stroke_shows_where_it_connects_or_closes() {
 fn the_continuation_cursor_follows_the_snapped_release() {
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
-    let add = |d: &mut vectorcraft_doc::Document, a: (f64, f64), b: (f64, f64)| {
+    let add = |d: &mut genvector_doc::Document, a: (f64, f64), b: (f64, f64)| {
         let id = d.alloc_id();
         let els = vec![craft_geom::PathEl::MoveTo(Point::new(a.0, a.1)), craft_geom::PathEl::LineTo(Point::new(b.0, b.1))];
         let pd = craft_geom::PathData::from_bezpath(&craft_geom::BezPath::from_vec(els));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, pd, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(id, pd, genvector_doc::Appearance::default_art())).unwrap();
         id
     };
     // On the 9 pt grid.
@@ -1746,7 +1746,7 @@ fn smoothing_drag_shows_no_band_without_a_path_it_smooths() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -1931,7 +1931,7 @@ fn paintbrush_alt_with_only_two_anchor_line_selected_draws_a_closed_stroke() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(layer), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(layer), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut selected = Selection::default();
     selected.set([id]);
     let p = paint();
@@ -1960,7 +1960,7 @@ fn paintbrush_alt_with_a_two_anchor_curve_selected_smooths() {
             craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
             craft_geom::PathEl::CurveTo(Point::new(h1.0, h1.1), Point::new(h2.0, h2.1), Point::new(400.0, 300.0)),
         ]));
-        d.insert(Some(layer), 1, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(layer), 1, genvector_doc::Node::path(id, path, genvector_doc::Appearance::default_art())).unwrap();
         let mut selected = Selection::default();
         selected.set([id]);
         let cx = cx(&d, &selected, &p);
@@ -1995,7 +1995,7 @@ fn pencil_alt_line_follows_the_hand_and_continues_a_selected_path() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let mut cx = cx(&d, &s, &p);
@@ -2035,7 +2035,7 @@ fn edit_selected_paths_within_0_draws_a_new_path_from_an_end() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
     let mut s = Selection::default();
     s.set([id]);
     let p = paint();
@@ -2064,13 +2064,13 @@ fn edit_selected_paths_within_0_draws_a_new_path_from_an_end() {
 fn pencil_connects_a_stroke_from_one_selected_path_to_an_end_of_another() {
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
-    let add = |d: &mut vectorcraft_doc::Document, a: (f64, f64), b: (f64, f64)| {
+    let add = |d: &mut genvector_doc::Document, a: (f64, f64), b: (f64, f64)| {
         let id = d.alloc_id();
         let line = craft_geom::PathData::from_bezpath(&craft_geom::BezPath::from_vec(vec![
             craft_geom::PathEl::MoveTo(Point::new(a.0, a.1)),
             craft_geom::PathEl::LineTo(Point::new(b.0, b.1)),
         ]));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(id, line, genvector_doc::Appearance::default_art())).unwrap();
         id
     };
     let a = add(&mut d, (300.0, 300.0), (400.0, 300.0));
@@ -3211,7 +3211,7 @@ fn the_blob_brush_and_the_eraser_show_their_tip_at_the_pointer() {
 #[test]
 fn bristle_tip_annotator_follows_a_rotation_capable_pen() {
     let (mut d, id) = doc_with_rect();
-    d.unknown.insert(vectorcraft_brush::CURRENT_KEY.into(), json!("Bristle Flat Fan"));
+    d.unknown.insert(genvector_brush::CURRENT_KEY.into(), json!("Bristle Flat Fan"));
     let s = Selection::default();
     let p = paint();
     let view = cx(&d, &s, &p);
@@ -3299,7 +3299,7 @@ fn bristle_tip_annotator_follows_a_rotation_capable_pen() {
     assert!(bounds(&tool, &view).is_none(), "leaving the canvas");
 
     let (mut d, _) = doc_with_rect();
-    d.unknown.insert(vectorcraft_brush::CURRENT_KEY.into(), json!("3 pt. Round"));
+    d.unknown.insert(genvector_brush::CURRENT_KEY.into(), json!("3 pt. Round"));
     let calligraphic = cx(&d, &s, &p);
     tool.pointer(&calligraphic, &at(Some(0.0)));
     assert!(bounds(&tool, &calligraphic).is_none(), "other brush types keep their cursor");
@@ -3992,10 +3992,10 @@ fn smooth_shows_not_allowed_without_a_selected_path_to_smooth() {
         craft_geom::PathEl::MoveTo(Point::new(300.0, 300.0)),
         craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
     ]));
-    d.insert(Some(layer), 1, vectorcraft_doc::Node::path(line_id, line, vectorcraft_doc::Appearance::default_art())).unwrap();
+    d.insert(Some(layer), 1, genvector_doc::Node::path(line_id, line, genvector_doc::Appearance::default_art())).unwrap();
     let square = craft_geom::shapes::rectangle(craft_geom::Rect::new(300.0, 350.0, 350.0, 400.0));
-    let inner = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::default_art());
-    let group = vectorcraft_doc::Node::group(d.alloc_id(), vec![Arc::new(inner)]);
+    let inner = genvector_doc::Node::path(d.alloc_id(), square, genvector_doc::Appearance::default_art());
+    let group = genvector_doc::Node::group(d.alloc_id(), vec![Arc::new(inner)]);
     let group_id = group.id;
     d.insert(Some(layer), 2, group).unwrap();
     let (text_doc, text) = doc_with_area_type();
@@ -4009,7 +4009,7 @@ fn smooth_shows_not_allowed_without_a_selected_path_to_smooth() {
     };
     let t = GestureTool::new("smooth");
     let far = Point::new(480.0, 20.0);
-    let cases: [(&vectorcraft_doc::Document, Selection, Cursor, &str); 7] = [
+    let cases: [(&genvector_doc::Document, Selection, Cursor, &str); 7] = [
         (&d, Selection::default(), Cursor::NotAllowed, "nothing selected"),
         (&text_doc, sel(&[text]), Cursor::NotAllowed, "type"),
         (&d, sel(&[line_id]), Cursor::NotAllowed, "a two-anchor path"),

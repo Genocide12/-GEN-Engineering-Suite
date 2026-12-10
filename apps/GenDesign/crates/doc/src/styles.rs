@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use designcraft_geom::corners::CornerOptions;
+use gendesign_geom::corners::CornerOptions;
 use serde::{Deserialize, Serialize};
 
 use crate::attrs::{CharAttrs, CharProps, ParaAttrs, ParaProps};
@@ -44,7 +44,7 @@ pub struct CharacterStyle {
 }
 
 /// Anchored-object options kept on an object style. Attribute strings preserve the settings that
-/// DesignCraft does not interpret for layout, while `enabled` retains the category's inheritance
+/// GenDesign does not interpret for layout, while `enabled` retains the category's inheritance
 /// boundary (`None` means the flag was absent).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

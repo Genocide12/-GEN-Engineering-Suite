@@ -82,7 +82,7 @@ pub(super) fn find(cmd: &str, p: &Value) -> Result<Found> {
     if metadata.is_file() && path.to_ascii_lowercase().ends_with(".zip") {
         let bytes = found::read_regular(Path::new(path), import_memory_budget()).map_err(|error| bad(cmd, format!("cannot read {path}: {error}")))?;
         let held_bytes = bytes.len() as u64;
-        let mut zip = texturecraft_formats::zip_read::ZipFiles::open(bytes).map_err(|e| bad(cmd, format!("{path} is not a readable zip: {e}")))?;
+        let mut zip = gentexture_formats::zip_read::ZipFiles::open(bytes).map_err(|e| bad(cmd, format!("{path} is not a readable zip: {e}")))?;
         let files = zip.list(usize::MAX);
         let group = pick_group(cmd, &files)?;
         let files: FileList = files.into_iter().filter(|(n, _)| n.strip_prefix(group.as_str()).is_some_and(|rest| !rest.contains('/'))).collect();

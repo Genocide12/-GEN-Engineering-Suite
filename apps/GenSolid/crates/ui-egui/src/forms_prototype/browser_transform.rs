@@ -1,5 +1,5 @@
 //! Captured target edits sent to the shell's single Form CAD worker.
-use solidcraft_engine::forms_prototype::{FormTransformJob, PreparedFormTransform};
+use gensolid_engine::forms_prototype::{FormTransformJob, PreparedFormTransform};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};

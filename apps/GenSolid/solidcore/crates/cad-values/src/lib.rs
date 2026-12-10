@@ -13,7 +13,7 @@
 
 pub mod accuracy;
 pub mod plane;
-// Profiles are SolidCraft's sketch wire format, carried over as it is: each variant says what it
+// Profiles are GenSolid's sketch wire format, carried over as it is: each variant says what it
 // is and its fields are the names in its formula.
 #[allow(missing_docs)]
 pub mod profile;

@@ -5,20 +5,20 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use egui::{Context, TextureHandle, TextureId, TextureOptions};
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::compose::cache_budget::LedgerShare;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::thumbs::ThumbService;
+use gentexture_engine::Session;
+use gentexture_engine::compose::ThumbTarget;
+use gentexture_engine::compose::cache_budget::LedgerShare;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::thumbs::ThumbService;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// Edge (points) of a layer's content and mask thumbnails. The Layers "Preview size" setting
 /// plugs in by changing [`layer_preview_size`]; every row measure below derives from it.
 pub(crate) const LAYER_PREVIEW_SIZE: f32 = 36.0;
 
 /// The thumbnail edge in points, read once per row.
-pub(crate) fn layer_preview_size(_app: &TextureCraftApp) -> f32 {
+pub(crate) fn layer_preview_size(_app: &GenTextureApp) -> f32 {
     LAYER_PREVIEW_SIZE
 }
 
@@ -170,8 +170,8 @@ impl LayerPanel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::Channel;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::core::Channel;
+    use gentexture_engine::geom::primitives;
 
     #[test]
     fn deleted_layers_close_their_effect_stack() {
@@ -182,7 +182,7 @@ mod tests {
         panel.begin(&session, 0.0);
         assert_eq!(panel.expanded_effects, Some((layer, false)), "existing layers keep their view settings");
 
-        texturecraft_engine::execute(&mut session, "layer.remove", &serde_json::json!({"layer": layer.0})).unwrap();
+        gentexture_engine::execute(&mut session, "layer.remove", &serde_json::json!({"layer": layer.0})).unwrap();
         panel.begin(&session, 1.0);
 
         assert_eq!(panel.expanded_effects, None, "the deleted layer leaves no open stack");
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn textures_count_in_the_cache_ledger_and_go_when_it_evicts_them() {
-        use texturecraft_engine::compose::cache_budget::{CacheLedger, Memory};
+        use gentexture_engine::compose::cache_budget::{CacheLedger, Memory};
 
         let session = Session::new_project("thumb", primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         let context = Context::default();

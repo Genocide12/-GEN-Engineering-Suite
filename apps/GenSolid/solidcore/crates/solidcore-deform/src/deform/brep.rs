@@ -2325,7 +2325,7 @@ mod tests {
         assert!((vol - 4.0 * root2).abs() < 1e-6, "volume {vol}");
     }
 
-    /// tangency-labs/solidcraft#27930: along `+Z` onto a sheet folded over `x`, `map_point`
+    /// tangency-labs/gensolid#27930: along `+Z` onto a sheet folded over `x`, `map_point`
     /// takes the root Newton reaches from the nearest node of its 10 × 10 grid, and at
     /// `v = 4/9` the nodes `u = 2/9` and `u = 7/9` nearly tie: just above the tie in `x` it
     /// takes `u ≈ 0.222`, just below it `u ≈ 0.778`. A box over the tie was enclosed around

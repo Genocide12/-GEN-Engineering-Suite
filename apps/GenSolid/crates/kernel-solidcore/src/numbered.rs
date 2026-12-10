@@ -1,4 +1,4 @@
-//! Profile loops numbered by the profile segments they come from: solidcraft-math's
-//! ([`solidcraft_math::numbered`]), here under the path the builders always used.
+//! Profile loops numbered by the profile segments they come from: gensolid-math's
+//! ([`gensolid_math::numbered`]), here under the path the builders always used.
 
-pub use solidcraft_math::numbered::*;
+pub use gensolid_math::numbered::*;

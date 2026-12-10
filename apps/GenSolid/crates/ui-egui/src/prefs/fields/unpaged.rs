@@ -29,7 +29,7 @@ macro_rules! unpaged_preferences {
             /// The programs the user added to Send to App (RFC 0018): a name, a program, an argument
             /// template and the formats it takes. Added and removed in the Send to App window; no
             /// command adds one, so a script can start only what the user chose.
-            app_targets: Vec<solidcraft_engine::apps::AppTarget> = Vec::new();
+            app_targets: Vec<gensolid_engine::apps::AppTarget> = Vec::new();
             /// The local appearance library the Appearance panel loads whenever it opens (#20361); empty:
             /// none, the panel opens with no library, as it always has. Set by the panel's own checkbox.
             appearance_library: String = String::new();
@@ -89,7 +89,7 @@ macro_rules! unpaged_preferences {
             /// (#9346). No page reset discards this user-authored library.
             personal_sheet_rules: crate::personal_sheet_rules::Library = crate::personal_sheet_rules::Library::default();
             /// Approved install permissions survive page resets and Cancel, like installed files.
-            plugin_grants: std::collections::BTreeMap<String, solidcraft_engine::plugin::Grants> = std::collections::BTreeMap::new();
+            plugin_grants: std::collections::BTreeMap<String, gensolid_engine::plugin::Grants> = std::collections::BTreeMap::new();
             /// Importer options, by plugin id and entry name: each entry's own "Remember these options"
             /// choice and its last-run values. Bookkeeping, never design data.
             plugin_importer_options: std::collections::BTreeMap<String, std::collections::BTreeMap<String, crate::plugin_menu::ImporterMemory>> = std::collections::BTreeMap::new();
@@ -165,7 +165,7 @@ macro_rules! unpaged_preferences {
             /// Per 3D mouse (`space_mouse::Input::device`), the calibration that puts its axes on
             /// 3Dconnexion's. A device without one is read as it reports. Page resets keep calibrations.
             #[serde(deserialize_with = "calibrations_that_read")]
-            space_mouse_calibrations: std::collections::BTreeMap<String, solidcraft_space_mouse::Calibration> = Default::default();
+            space_mouse_calibrations: std::collections::BTreeMap<String, gensolid_space_mouse::Calibration> = Default::default();
             /// Per 3D mouse, what each button does when held past the device's long-press threshold, once the
             /// user has changed any; until then the measured defaults (`space_mouse::default_long_button_jobs`).
             /// A button without one does its short job. Only devices read through a driver that reports long

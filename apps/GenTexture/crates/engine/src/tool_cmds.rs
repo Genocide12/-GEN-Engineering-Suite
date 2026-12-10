@@ -3,9 +3,9 @@
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use texturecraft_core::Channel;
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{Alignment, BrushAlpha, MAX_RADIAL_COPIES, StampBlending, alphas};
+use gentexture_core::Channel;
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::{Alignment, BrushAlpha, MAX_RADIAL_COPIES, StampBlending, alphas};
 
 use crate::commands::{CommandSpec, always, bad, boolp, channel_param, color_of, color_param, f32p, strp, vec3};
 use crate::fill_hit_test::FillHitTest;
@@ -325,7 +325,7 @@ fn brush(session: &mut Session, params: &Value) -> Result<Value> {
     Ok(brush_json(session))
 }
 
-fn set_library_alpha_parameters(settings: &mut texturecraft_paint::BrushSettings, changes: &Value) -> Result<()> {
+fn set_library_alpha_parameters(settings: &mut gentexture_paint::BrushSettings, changes: &Value) -> Result<()> {
     let alpha = settings
         .library_alpha()
         .filter(|_| settings.alpha_image.is_none())
@@ -404,7 +404,7 @@ fn material(s: &mut Session, p: &Value) -> Result<Value> {
         // Reset omitted channels so values from the previous brush material do not persist
         // Normal maps remain flat
         for channel in Channel::ALL {
-            if channel.kind() == texturecraft_core::ChannelKind::NormalMap {
+            if channel.kind() == gentexture_core::ChannelKind::NormalMap {
                 continue;
             }
 

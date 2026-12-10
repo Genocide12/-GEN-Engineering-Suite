@@ -1,0 +1,14 @@
+use enums::common::generation::common_splat_model::CommonSplatModel as CommonSplatModelEnum;
+
+use crate::errors::genart_router_error::GenArtRouterError;
+use crate::generate::generate_splat::generate_splat_request_builder::GenerateSplatRequestBuilder;
+use crate::generate::generate_splat::providers::genart::build_common::build_genart_omni_splat_request;
+use crate::generate::generate_splat::providers::genart::marble_1p0::request::GenArtMarble1p0RequestState;
+use crate::generate::generate_splat::splat_generation_draft_or_request::SplatGenerationDraftOrRequest;
+use crate::generate::generate_splat::splat_generation_request::SplatGenerationRequest;
+
+pub fn build_genart_marble_1p0(builder: GenerateSplatRequestBuilder) -> Result<SplatGenerationDraftOrRequest, GenArtRouterError> {
+  let request = build_genart_omni_splat_request(builder, CommonSplatModelEnum::Marble1p0)?;
+  let state = GenArtMarble1p0RequestState { request };
+  Ok(SplatGenerationDraftOrRequest::Request(SplatGenerationRequest::GenArtMarble1p0(state)))
+}

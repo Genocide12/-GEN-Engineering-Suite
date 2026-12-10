@@ -3,7 +3,7 @@
 //! the issue's, measured on an 800 × 600 RGB document, black for x 0..399 and white for
 //! x 400..799, one click with a 40 px hard tip at Strength 100 %, read as 8-bit sRGB.
 
-use photocraft_color::convert::linear_to_srgb;
+use genphoto_color::convert::linear_to_srgb;
 use serde_json::json;
 
 use crate::Session;
@@ -19,7 +19,7 @@ fn edge(depth: u64) -> Session {
         for _ in b.y0..b.y1 {
             for x in b.x0..b.x1 {
                 let v = if x < 400 { 0.0 } else { 1.0 };
-                data.extend(photocraft_raster::from_rgba(&fmt, [v, v, v, 1.0]));
+                data.extend(genphoto_raster::from_rgba(&fmt, [v, v, v, 1.0]));
             }
         }
         surf.write_region(b, &data);

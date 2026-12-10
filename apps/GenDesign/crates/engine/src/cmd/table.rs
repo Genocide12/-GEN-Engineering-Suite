@@ -6,9 +6,9 @@
 //! `col`) narrow the cell range (default: the selected cells, else the caret's cell, else the
 //! whole table).
 
-use designcraft_compose as compose;
-use designcraft_doc::story::floor_char_boundary;
-use designcraft_doc::{
+use gendesign_compose as compose;
+use gendesign_doc::story::floor_char_boundary;
+use gendesign_doc::{
     AltFills, CellAddr, CellRange, CellStroke, DiagonalLines, Document, RowHeightMode, RowKind, Selection, StoryId, StrokeType, Table, TableSel,
     TextSel, VerticalJustification,
 };

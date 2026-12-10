@@ -1,11 +1,11 @@
 use super::*;
-use figcraft_doc::NodeKind;
+use genfig_doc::NodeKind;
 
 use crate::present_tests::{Ui, id};
 
 #[test]
 fn device_picker_reflows_without_resizing_the_saved_frame_and_can_revert() {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 894, "height": 844})).unwrap());
     let right =
         id(&session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 804, "y": 20, "width": 80, "height": 40})).unwrap());
@@ -46,7 +46,7 @@ fn device_picker_reflows_without_resizing_the_saved_frame_and_can_revert() {
 
 #[test]
 fn device_presets_show_their_screen_at_the_real_resolution_in_their_body() {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 894, "height": 844})).unwrap());
     let mut ui = Ui::new(session);
     ui.run("proto.present", json!({"start": frame}));
@@ -74,7 +74,7 @@ fn device_presets_show_their_screen_at_the_real_resolution_in_their_body() {
 #[test]
 fn a_phone_scrolls_only_what_the_frames_overflow_allows() {
     let on_phone = |overflow: &str| {
-        let mut session = figcraft_engine::Session::new();
+        let mut session = genfig_engine::Session::new();
         let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 894, "height": 844})).unwrap());
         session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 650, "y": 1050, "width": 80, "height": 80})).unwrap();
         session.execute("node.set", &json!({"id": frame, "props": {"overflow": overflow}})).unwrap();
@@ -259,8 +259,8 @@ struct Played {
 /// last is done, after the time `cost` gives for rendering it at a resolution (a fraction of the
 /// device's).
 fn play_heavy_bouncy(cost: fn(f64) -> f64) -> Played {
-    let mut s = figcraft_engine::Session::new();
-    let frame = |s: &mut figcraft_engine::Session, x: f64, name: &str| {
+    let mut s = genfig_engine::Session::new();
+    let frame = |s: &mut genfig_engine::Session, x: f64, name: &str| {
         id(&s.execute("frame.create", &json!({"x": x, "y": 0, "width": 200, "height": 400, "name": name})).unwrap())
     };
     let (a, b) = (frame(&mut s, 0.0, "A"), frame(&mut s, 300.0, "B"));
@@ -538,7 +538,7 @@ fn smart_animate_frame_cost() {
     let n = 10;
     for k in 0..n {
         let tmp = smart_interpolate(&d, a, &d, b, f64::from(k) / f64::from(n));
-        assert!(figcraft_render::render_node(&tmp, b, 2.0).is_some());
+        assert!(genfig_render::render_node(&tmp, b, 2.0).is_some());
     }
     let per = t0.elapsed().as_secs_f64() * 1000.0 / f64::from(n);
     eprintln!("smart animate: {per:.2} ms per frame (80 layers, 400x800 px)");
@@ -546,7 +546,7 @@ fn smart_animate_frame_cost() {
 
 #[test]
 fn tall_frame_detail_plan_renders_the_view_at_device_scale() {
-    use figcraft_geom::Rect as PageRect;
+    use genfig_geom::Rect as PageRect;
     let bounds = PageRect::new(0.0, 0.0, 1440.0, 9701.0);
     let visible = PageRect::new(0.0, 0.0, 1440.0, 860.0);
     let side = 16382.0;
@@ -562,7 +562,7 @@ fn tall_frame_detail_plan_renders_the_view_at_device_scale() {
 
 #[test]
 fn presenting_a_tall_frame_on_a_hidpi_display_draws_the_view_at_device_scale() {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 1440, "height": 9701})).unwrap());
     session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
     let mut ui = Ui::new(session);
@@ -585,7 +585,7 @@ fn presenting_a_tall_frame_on_a_hidpi_display_draws_the_view_at_device_scale() {
 
 /// A tall frame on a 2x display, presented, and the page area its detail texture shows.
 fn tall_hidpi(side: usize) -> Ui {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 1440, "height": 9701})).unwrap());
     session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
     let mut ui = Ui::new(session);
@@ -604,7 +604,7 @@ fn settle_detail(ui: &mut Ui) {
     ui.frame(vec![]);
 }
 
-fn detail_bounds(ui: &Ui) -> Option<figcraft_geom::Rect> {
+fn detail_bounds(ui: &Ui) -> Option<genfig_geom::Rect> {
     ui.app.ui.present.as_ref().and_then(|p| p.detail.as_ref().map(|(_, d)| d.bounds))
 }
 
@@ -618,8 +618,8 @@ fn detail_now(
     p: &mut Presenter,
     ctx: &egui::Context,
     doc: &Document,
-    whole: figcraft_geom::Rect,
-    view: figcraft_geom::Rect,
+    whole: genfig_geom::Rect,
+    view: genfig_geom::Rect,
     now: f64,
 ) -> Option<FrameTex> {
     let id = p.current;
@@ -658,9 +658,9 @@ fn a_view_a_rounding_error_past_the_frame_keeps_its_detail() {
     let now = ui.time;
     let p = ui.app.ui.present.as_mut().unwrap();
     let id = p.current;
-    let whole = figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0);
+    let whole = genfig_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0);
     // The screen-to-page round trip can put the view a hair outside the frame.
-    let view = figcraft_geom::Rect::new(-1e-9, 0.0, 1440.0 + 1e-9, 860.0);
+    let view = genfig_geom::Rect::new(-1e-9, 0.0, 1440.0 + 1e-9, 860.0);
     let first = detail_now(p, &ctx, &doc, whole, view, now).expect("a detail").tex.id();
     let asked = p.detail_asked.map(|a| a.seq);
     let again = p.detail_texture(&ctx, &doc, id, 2.0, whole, view, false, now).expect("a detail").tex.id();
@@ -678,9 +678,9 @@ fn a_frame_that_no_longer_needs_a_detail_drops_its_last_one() {
     let now = ui.time;
     let p = ui.app.ui.present.as_mut().unwrap();
     let id = p.current;
-    let view = figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 860.0);
-    detail_now(p, &ctx, &doc, figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0), view, now).expect("a detail");
-    let short = figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 900.0);
+    let view = genfig_geom::Rect::new(0.0, 0.0, 1440.0, 860.0);
+    detail_now(p, &ctx, &doc, genfig_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0), view, now).expect("a detail");
+    let short = genfig_geom::Rect::new(0.0, 0.0, 1440.0, 900.0);
     assert!(p.detail_texture(&ctx, &doc, id, 2.0, short, view, false, now).is_none());
 }
 
@@ -704,7 +704,7 @@ fn a_change_of_scale_renders_the_detail_once_the_view_is_still() {
 /// once the view settles a detail for it is rendered.
 #[test]
 fn a_moving_view_past_its_detail_shows_the_capped_frame_alone_until_it_settles() {
-    use figcraft_geom::Rect as R;
+    use genfig_geom::Rect as R;
     let mut ui = tall_hidpi(16_384);
     let ctx = ui.ctx.clone();
     let doc = ui.app.session.doc().unwrap().clone();
@@ -734,7 +734,7 @@ fn a_moving_view_past_its_detail_shows_the_capped_frame_alone_until_it_settles()
 /// rendered again at that frame (#2187).
 #[test]
 fn an_animated_gif_in_a_tall_frame_gets_a_new_detail_at_its_next_frame() {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 1440, "height": 9701})).unwrap());
     session
         .execute("image.place", &json!({"data": crate::idle_tests::animated_gif(), "parent": frame, "x": 10, "y": 10, "width": 400, "height": 400}))
@@ -762,7 +762,7 @@ fn a_still_view_keeps_its_detail_at_fractional_scales() {
     // from the screen with rounding, a hair past the frame's edge.
     let mut with_detail = 0;
     for w in [1001.3, 1111.1, 1234.5, 1337.7, 1440.9, 1555.5, 1666.6, 1777.7, 1888.8, 1999.9, 2345.6] {
-        let mut session = figcraft_engine::Session::new();
+        let mut session = genfig_engine::Session::new();
         let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": w, "height": 9701})).unwrap());
         session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
         let mut ui = Ui::new(session);
@@ -784,7 +784,7 @@ fn a_still_view_keeps_its_detail_at_fractional_scales() {
 
 #[test]
 fn detail_plan_edge_cases() {
-    use figcraft_geom::Rect as R;
+    use genfig_geom::Rect as R;
     let bounds = R::new(0.0, 0.0, 1440.0, 9701.0);
     let side = 16382.0;
     // Nothing in view, an empty or invalid view, a bad scale: no detail.
@@ -819,7 +819,7 @@ fn the_detail_replaces_the_whole_frame_texture_instead_of_drawing_over_it() {
     // A frame with no fill holding a 50% rectangle: both textures start from a transparent pixmap,
     // so drawn over each other the rectangle would count twice (75%, not 50%). Wider than the
     // window, it is shown at a fractional zoom.
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 1500, "height": 9701, "props": {"fills": []}})).unwrap());
     let r =
         id(&session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 0, "y": 0, "width": 1500, "height": 9701})).unwrap());
@@ -836,9 +836,9 @@ fn the_detail_replaces_the_whole_frame_texture_instead_of_drawing_over_it() {
 
     // The pixel's alpha is the rectangle's 0.5 in the whole-frame render and in the detail render.
     let doc = ui.app.session.doc().unwrap();
-    let alpha = |pix: &figcraft_render::Pixmap| pix.data()[3];
-    let whole = figcraft_render::render_node(doc, frame, 0.5).unwrap();
-    let detail = figcraft_render::render_area(doc, &[frame], figcraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0), 2.0).unwrap();
+    let alpha = |pix: &genfig_render::Pixmap| pix.data()[3];
+    let whole = genfig_render::render_node(doc, frame, 0.5).unwrap();
+    let detail = genfig_render::render_area(doc, &[frame], genfig_geom::Rect::new(0.0, 0.0, 100.0, 100.0), 2.0).unwrap();
     assert!((i32::from(alpha(&whole)) - 128).abs() <= 1 && (i32::from(alpha(&detail)) - 128).abs() <= 1);
 
     // On screen, no whole-frame texture is drawn under the detail: one texture covers its centre.
@@ -908,7 +908,7 @@ fn on_device_pixels(p: egui::Pos2, ppp: f32) -> bool {
 /// texture's own size, not stretched half a pixel over (#3049).
 #[test]
 fn a_frame_at_100_percent_draws_its_texture_on_device_pixels() {
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame = id(&session.execute("node.create", &json!({"type": "frame", "x": 0.3, "y": 0.6, "width": 375.3, "height": 200.7})).unwrap());
     session.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 10, "y": 10, "width": 100, "height": 50})).unwrap();
     let mut ui = Ui::new(session);
@@ -929,7 +929,7 @@ fn a_frame_at_100_percent_draws_its_texture_on_device_pixels() {
 #[test]
 fn a_frame_on_a_device_covers_its_screen_on_device_pixels() {
     for ppp in [1.1, 1.25, 1.5, 1.75] {
-        let mut session = figcraft_engine::Session::new();
+        let mut session = genfig_engine::Session::new();
         let frame = id(&session.execute("node.create", &json!({"type": "frame", "width": 393, "height": 852})).unwrap());
         session.execute("proto.settings", &json!({"device": "iPhone 16"})).unwrap();
         let mut ui = Ui::new(session);
@@ -983,7 +983,7 @@ fn pane_bar_buttons_paint_16pt() {
 fn without_a_device_fixed_and_sticky_layers_keep_to_the_window_to_the_end_of_the_page() {
     // Fixed (#2430): without a device, a frame taller than the window scrolled its content, then
     // panned whole through the window, taking a fixed header and a sticky bar off its top.
-    let mut session = figcraft_engine::Session::new();
+    let mut session = genfig_engine::Session::new();
     let frame =
         id(&session.execute("node.create", &json!({"type": "frame", "width": 1440, "height": 1200, "props": {"overflow": "vertical"}})).unwrap());
     let mut layer = |y: f64, height: f64, position: &str| {
@@ -1042,7 +1042,7 @@ fn the_presenter_keeps_a_bounded_number_of_frame_textures() {
 
 #[test]
 fn a_frames_texture_is_kept_across_an_unrelated_edit_and_replaced_by_a_related_one() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let a = NodeId(s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
     let b = NodeId(s.execute("frame.create", &json!({"x": 200, "y": 0, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
     let mut p = player_on(s.doc().unwrap().clone(), a);
@@ -1067,7 +1067,7 @@ fn a_frames_texture_is_kept_across_an_unrelated_edit_and_replaced_by_a_related_o
 /// Frame `A` (100 × 100 at the page's origin) filled by a rectangle whose shader runs `source`,
 /// red to blue.
 fn shaded(source: &str) -> (Document, NodeId) {
-    use figcraft_doc::{Effect, EffectKind, Shader, ShaderPattern};
+    use genfig_doc::{Effect, EffectKind, Shader, ShaderPattern};
     let mut d = Document::new("shaders");
     let page = d.first_page().unwrap();
     let a = d.create(page, NodeKind::Frame, "A", 0.0, 0.0, 100.0, 100.0).unwrap();
@@ -1122,8 +1122,8 @@ fn a_shader_reading_the_pointer_follows_it_in_the_presenter() {
 
 /// Screens `A` and `B` (200 × 200), each filled by a rectangle named `Bg` whose shader reads
 /// `time`, alike in everything else: a Smart Animate between them changes nothing but the shader.
-fn shaded_pair() -> (figcraft_engine::Session, NodeId, NodeId) {
-    let mut s = figcraft_engine::Session::new();
+fn shaded_pair() -> (genfig_engine::Session, NodeId, NodeId) {
+    let mut s = genfig_engine::Session::new();
     let mut screen = |x: f64, name: &str| {
         let f = id(&s.execute("frame.create", &json!({"x": x, "y": 0, "width": 200, "height": 200, "name": name})).unwrap());
         let props = json!({"name": "Bg", "fills": [{"type": "solid", "color": "#808080"}]});
@@ -1171,7 +1171,7 @@ fn a_detail_rendering_slower_than_the_display_is_waited_for_while_a_shader_plays
         let _ = go.lock().map(|rx| rx.recv());
         Some(egui::ColorImage::filled([1, 1], egui::Color32::WHITE))
     }));
-    let (whole, view) = (figcraft_geom::Rect::new(0.0, 0.0, 200.0, 9701.0), figcraft_geom::Rect::new(0.0, 0.0, 200.0, 860.0));
+    let (whole, view) = (genfig_geom::Rect::new(0.0, 0.0, 200.0, 9701.0), genfig_geom::Rect::new(0.0, 0.0, 200.0, 860.0));
     let ask = |p: &mut Presenter, now: f64| {
         p.detail_texture(&ctx, &doc, a, 2.0, whole, view, false, now);
         p.detail_asked.map(|asked| asked.seq)

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use texturecraft_compose::{BakedMaps, ImageStore, Inputs, PaintTarget, PixelStore};
-use texturecraft_core::Project;
-use texturecraft_geom::{Mesh, UvGBuffer};
+use gentexture_compose::{BakedMaps, ImageStore, Inputs, PaintTarget, PixelStore};
+use gentexture_core::Project;
+use gentexture_geom::{Mesh, UvGBuffer};
 
 /// Compositor inputs frozen at stroke start. A mask target identifies the layer that owns it;
 /// no target reads the document's composite.
@@ -12,7 +12,7 @@ pub struct PickupSnapshot {
     pub ts: usize,
     pub target: Option<PaintTarget>,
     pub mesh: Arc<Mesh>,
-    pub bounds: (texturecraft_geom::glam::Vec3, texturecraft_geom::glam::Vec3),
+    pub bounds: (gentexture_geom::glam::Vec3, gentexture_geom::glam::Vec3),
     pub pixels: PixelStore,
     pub baked: BakedMaps,
     pub images: ImageStore,

@@ -1752,7 +1752,7 @@ impl UnitDiff for Runner {
 
 
 /// Certificates of the `DropAndTrimCurve` rows that WR-455's contact move changed
-/// (tangency-labs/solidcraft#17404: `Curve::global_curve_intersect` now always moves a point
+/// (tangency-labs/gensolid#17404: `Curve::global_curve_intersect` now always moves a point
 /// contact to a curve's end when the curves are certified to stay within tolerance of each
 /// other over the stretch between). The drop intersects the curve with the domain's
 /// boundary curves (`boundary_start_points`), breaks the curve at every contact except one

@@ -2,7 +2,7 @@
 
 use egui::{PointerButton, Pos2, Rect, Ui};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::property_sheet::SectionScope;
 use crate::state::Mode;
 use crate::theme::Tokens;
@@ -31,7 +31,7 @@ pub fn area_id() -> egui::Id {
 }
 
 /// Opens the popup on a plain right click in a view; right drags and modified clicks keep their gestures
-pub(crate) fn open_on_right_click(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response, view: Rect, gesture_key_held: bool) {
+pub(crate) fn open_on_right_click(app: &mut GenTextureApp, ui: &Ui, response: &egui::Response, view: Rect, gesture_key_held: bool) {
     let free = app.ui.mode == Mode::Painting
         && app.properties_popup.is_none()
         && !app.session.stroke_active()
@@ -51,7 +51,7 @@ pub(crate) fn open_on_right_click(app: &mut TextureCraftApp, ui: &Ui, response: 
 }
 
 /// Draws the open popup and closes it on a press outside it (but not an eyedropper pick's) or when the app leaves Painting
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     let (any_down, pressed_at) = ctx.input(|input| (input.pointer.any_down(), input.pointer.press_origin().filter(|_| input.pointer.any_pressed())));
 
     match app.properties_popup {

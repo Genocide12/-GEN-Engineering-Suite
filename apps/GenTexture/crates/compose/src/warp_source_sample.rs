@@ -1,6 +1,6 @@
 //! A warp's or slope blur's source as read around one texel
 
-use texturecraft_core::{WarpSource, WarpSourceMode, lum};
+use gentexture_core::{WarpSource, WarpSourceMode, lum};
 
 use crate::eval::{MIN_ALPHA, texel_noise};
 use crate::warp_texel::{Input, MIN_READ_WEIGHT, Sample};

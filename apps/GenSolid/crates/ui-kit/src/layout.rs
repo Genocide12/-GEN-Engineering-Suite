@@ -5,7 +5,7 @@ use super::{
 };
 use crate::BackingTooltipExt as _;
 use egui::{Response, RichText, Ui, vec2};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 pub(super) const FORM: &str = "sc_dense_form";
 
@@ -69,20 +69,20 @@ fn scope_inner<R>(ui: &mut Ui, grow: Option<egui::Id>, add: impl FnOnce(&mut Ui)
 
 /// The colour egui draws selected text, a selected button's label and a focused field's outline
 /// in, on a form: the form's primary colour, unless it all but vanishes on `selected_bg` (below
-/// 1.5:1), as in SolidCraft 95 and CGA where they are the same colour; then the theme's ink for
+/// 1.5:1), as in GenSolid 95 and CGA where they are the same colour; then the theme's ink for
 /// selected elements (#11804). Every other theme keeps its look. Tokens: `form_primary,
 /// selected_bg, selected_ink`.
 pub fn selection_ink(t: &Tokens) -> egui::Color32 {
-    if solidcraft_theme::contrast_ratio(t.form_primary, t.selected_bg) >= SELECTION_INK_MIN_CONTRAST { t.form_primary } else { t.selected_ink }
+    if gensolid_theme::contrast_ratio(t.form_primary, t.selected_bg) >= SELECTION_INK_MIN_CONTRAST { t.form_primary } else { t.selected_ink }
 }
 
 /// The ink to draw on `fill`: `preferred` where it reads there (at least `floor`:1, 3 for icons,
 /// bold labels and marks, 4.5 for body text), else whichever of the theme's selected and body
-/// inks reads better. Themes whose own ink reads keep it; SolidCraft 95, CGA and the 1-bit pair,
+/// inks reads better. Themes whose own ink reads keep it; GenSolid 95, CGA and the 1-bit pair,
 /// whose primary colour is their selection colour, and themes whose primary sits too close to
 /// it get an ink that reads. Tokens: `selected_ink, form_ink`.
 pub fn ink_on(t: &Tokens, fill: egui::Color32, preferred: egui::Color32, floor: f64) -> egui::Color32 {
-    use solidcraft_theme::contrast_ratio;
+    use gensolid_theme::contrast_ratio;
     if contrast_ratio(preferred, fill) >= floor {
         return preferred;
     }
@@ -128,7 +128,7 @@ pub fn catalog_footer(ui: &mut Ui, text: &str) -> Response {
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(rect.left_top() + vec2(t.space_24, t.space_8), galley, t.form_dim);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), text));
-    solidcraft_ui_registry::publish_rect("catalog:footer", rect);
+    gensolid_ui_registry::publish_rect("catalog:footer", rect);
     response
 }
 
@@ -171,7 +171,7 @@ impl CatalogLayout {
             .min_scrolled_height(0.0)
             .auto_shrink([false, false])
             .show(ui, add);
-        solidcraft_ui_registry::publish_rect(&format!("{}:body", self.key), scroll.inner_rect);
+        gensolid_ui_registry::publish_rect(&format!("{}:body", self.key), scroll.inner_rect);
         scroll.inner
     }
 
@@ -187,8 +187,8 @@ impl CatalogLayout {
         if (height - self.footer_height).abs() > 0.5 {
             ui.ctx().request_discard("catalog footer measurement changed");
         }
-        solidcraft_ui_registry::publish_rect(&format!("{}:content", self.key), self.bounds);
-        solidcraft_ui_registry::publish_rect(&format!("{}:footer", self.key), scroll.inner_rect);
+        gensolid_ui_registry::publish_rect(&format!("{}:content", self.key), self.bounds);
+        gensolid_ui_registry::publish_rect(&format!("{}:footer", self.key), scroll.inner_rect);
     }
 }
 
@@ -215,7 +215,7 @@ pub(super) fn publish(ui: &Ui, response: &Response, kind: egui::Role) {
         _ => {}
     }
     let label = label(ui);
-    response.widget_info(|| egui::WidgetInfo::labeled(kind, ui.is_enabled(), solidcraft_ui_text::tr_label(label)));
+    response.widget_info(|| egui::WidgetInfo::labeled(kind, ui.is_enabled(), gensolid_ui_text::tr_label(label)));
     publish_geometry(ui, response);
 }
 
@@ -262,8 +262,8 @@ pub fn status_line(ui: &mut Ui, text: &str, tone: StatusTone) -> Response {
         StatusTone::Warning => t.warning,
         StatusTone::Error => t.error,
     };
-    let response = ui.add(egui::Label::new(RichText::new(solidcraft_ui_text::tr_label(text)).size(t.font_label).color(ink)).wrap());
-    solidcraft_ui_registry::publish_rect(&format!("dialog:status:{text}"), response.rect);
+    let response = ui.add(egui::Label::new(RichText::new(gensolid_ui_text::tr_label(text)).size(t.font_label).color(ink)).wrap());
+    gensolid_ui_registry::publish_rect(&format!("dialog:status:{text}"), response.rect);
     response
 }
 
@@ -375,8 +375,8 @@ pub fn choice_row(ui: &mut Ui, label: &str, id: &str, selected: &mut usize, opti
 pub fn action_row(ui: &mut Ui, key: &str, label: &str) -> bool {
     row(ui, "", |ui| {
         let rect = ui.max_rect();
-        let response = super::button_at(ui, &format!("action_row:{key}"), rect, solidcraft_ui_text::tr_label(label), super::Button::Normal);
-        solidcraft_ui_registry::publish_target(&format!("dialog:action:{key}"), response.rect);
+        let response = super::button_at(ui, &format!("action_row:{key}"), rect, gensolid_ui_text::tr_label(label), super::Button::Normal);
+        gensolid_ui_registry::publish_target(&format!("dialog:action:{key}"), response.rect);
         response.clicked()
     })
 }
@@ -460,8 +460,8 @@ fn sized_row_body<R>(ui: &mut Ui, text: &str, height: f32, scrub: bool, control:
                     )
                     .inner;
                 let help = super::help_icon(ui, help);
-                solidcraft_ui_registry::publish_rect(&format!("dialog:row_label:{text}"), label.rect);
-                solidcraft_ui_registry::publish_rect(&format!("dialog:row_help:{text}"), help.rect);
+                gensolid_ui_registry::publish_rect(&format!("dialog:row_label:{text}"), label.rect);
+                gensolid_ui_registry::publish_rect(&format!("dialog:row_help:{text}"), help.rect);
             } else {
                 add_label(ui);
             }
@@ -490,10 +490,10 @@ fn sized_row_body<R>(ui: &mut Ui, text: &str, height: f32, scrub: bool, control:
         )
         .inner;
     let handle_key = handle_tag(ui).unwrap_or(text);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:row:{handle_key}"), rect);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:label:{handle_key}"), label_rect);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:control:{handle_key}"), control_rect);
-    solidcraft_ui_registry::publish_handle(&format!("dialog:row:{handle_key}"), rect.center());
+    gensolid_ui_registry::publish_rect(&format!("dialog:row:{handle_key}"), rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:label:{handle_key}"), label_rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:control:{handle_key}"), control_rect);
+    gensolid_ui_registry::publish_handle(&format!("dialog:row:{handle_key}"), rect.center());
     result
 }
 
@@ -523,7 +523,7 @@ fn caption_in(ui: &mut Ui, aligned_to: &str, text: &str, color: egui::Color32) {
     if paint_text_elided(ui, text_rect, text, egui::FontId::proportional(t.font_small), color, false) {
         response.backing_on_hover_text(text);
     }
-    solidcraft_ui_registry::publish_rect(&format!("dialog:caption:{aligned_to}"), text_rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:caption:{aligned_to}"), text_rect);
 }
 
 /// Natural-height content aligned beneath an indexed row's control, bounded independently of the form.
@@ -565,7 +565,7 @@ pub fn figure_rows(ui: &mut Ui, id: &str, fields: &mut [(&str, &mut String)], pa
     let mut slots = Vec::with_capacity(fields.len());
     for (label, value) in fields.iter_mut() {
         let caption = egui::Rect::from_min_max(egui::pos2(left, top), egui::pos2(rect.right(), top + t.font_small));
-        paint_text(ui, caption, solidcraft_ui_text::tr_label(label), egui::FontId::proportional(t.font_small), t.form_dim, false);
+        paint_text(ui, caption, gensolid_ui_text::tr_label(label), egui::FontId::proportional(t.font_small), t.form_dim, false);
         let field = egui::Rect::from_min_max(egui::pos2(left, caption.bottom() + t.space_2), egui::pos2(rect.right(), top + slot));
         enter |= ui
             .scope_builder(
@@ -585,8 +585,8 @@ pub fn figure_rows(ui: &mut Ui, id: &str, fields: &mut [(&str, &mut String)], pa
         top += slot + t.space_4;
     }
     paint(ui.painter(), figure, &slots);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:figure:{id}"), rect);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:figure_picture:{id}"), figure);
+    gensolid_ui_registry::publish_rect(&format!("dialog:figure:{id}"), rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:figure_picture:{id}"), figure);
     enter
 }
 
@@ -604,7 +604,7 @@ pub fn removable_heading(ui: &mut Ui, title: &str, action_name: &str, tooltip: &
     let t = Tokens::get();
     let size = t.control_height.min(dimension(ui.available_width()));
     let (rect, _) = ui.allocate_exact_size(vec2(dimension(ui.available_width()), t.control_height), egui::Sense::hover());
-    let rtl = solidcraft_ui_text::bidi::has_rtl(solidcraft_ui_text::tr_label(title));
+    let rtl = gensolid_ui_text::bidi::has_rtl(gensolid_ui_text::tr_label(title));
     let mut caption = rect;
     let mut action = rect;
     if rtl {
@@ -624,8 +624,8 @@ pub fn removable_heading(ui: &mut Ui, title: &str, action_name: &str, tooltip: &
 
 fn paint_section_heading(ui: &Ui, title: &str, rect: egui::Rect) {
     let t = Tokens::get();
-    paint_text(ui, rect, &solidcraft_ui_text::tr_label(title).to_uppercase(), crate::type_face::semibold(t.font_caption), t.form_dim, true);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:heading:{title}"), rect);
+    paint_text(ui, rect, &gensolid_ui_text::tr_label(title).to_uppercase(), crate::type_face::semibold(t.font_caption), t.form_dim, true);
+    gensolid_ui_registry::publish_rect(&format!("dialog:heading:{title}"), rect);
 }
 
 pub fn section<R>(ui: &mut Ui, id: impl egui::AsIdSalt, title: &str, default_open: bool, add: impl FnOnce(&mut Ui) -> R) -> Option<R> {
@@ -683,7 +683,7 @@ pub fn card_section_with_trailing<R>(
         .stroke(tokens.control_border_stroke(tokens.dialog_rule))
         .show(ui, |ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(dimension(ui.available_width()), tokens.control_height), egui::Sense::hover());
-            let rtl = solidcraft_ui_text::bidi::has_rtl(title) || ui.layout().main_dir() == egui::Direction::RightToLeft;
+            let rtl = gensolid_ui_text::bidi::has_rtl(title) || ui.layout().main_dir() == egui::Direction::RightToLeft;
             let leading = tokens.form_section_icon_size.min(rect.width());
             let action_width = tokens.control_height.min((rect.width() - leading).max(0.0));
             let (mut heading_rect, mut action_rect) = (rect, rect);
@@ -731,18 +731,18 @@ pub fn card_section_with_trailing<R>(
                 let button = super::icon_button_colored(ui, action_rect, "delete", action.tooltip, Some(tokens.form_error));
                 *action.clicked = button.clicked();
                 let visible = button.rect.intersect(ui.clip_rect());
-                solidcraft_ui_registry::publish_rect(action.target, button.rect);
+                gensolid_ui_registry::publish_rect(action.target, button.rect);
                 if visible.is_positive() {
-                    solidcraft_ui_registry::publish_handle(action.target, visible.center());
+                    gensolid_ui_registry::publish_handle(action.target, visible.center());
                 }
             }
             header.widget_info(|| egui::WidgetInfo::selected(egui::Role::DisclosureTriangle, ui.is_enabled(), open, title));
             ui.ctx().accesskit_node_builder(header.id, |node| node.set_expanded(open));
-            solidcraft_ui_registry::publish_target(&format!("dialog:card_header:{title}"), heading_rect);
+            gensolid_ui_registry::publish_target(&format!("dialog:card_header:{title}"), heading_rect);
             hover(ui.rect_contains_pointer(rect));
             open.then(|| add(ui))
         });
-    solidcraft_ui_registry::publish_rect(&format!("dialog:card:{title}"), card.response.rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:card:{title}"), card.response.rect);
     card.inner
 }
 
@@ -859,7 +859,7 @@ fn section_with_key_and_badge<R>(
     );
     super::disclosure(ui.painter(), icon_rect.center(), open, t.form_dim);
     let text_rect = egui::Rect::from_min_max(egui::pos2((icon_rect.right() + t.form_gap_y).min(rect.right()), rect.top()), rect.max);
-    let caption = solidcraft_ui_text::tr_label(title).to_uppercase();
+    let caption = gensolid_ui_text::tr_label(title).to_uppercase();
     let badge_value = count;
     let badge_width = badge_value.as_ref().map_or(0.0, |value| label_width(ui, value) + t.space_12);
     let reserved = if badge_value.is_some() { badge_width + t.space_12 } else { 0.0 };
@@ -887,7 +887,7 @@ fn section_with_key_and_badge<R>(
             egui::FontId::proportional(t.font_small),
             t.form_dim,
         );
-        solidcraft_ui_registry::publish_rect(&format!("dialog:section:{title}:count"), badge);
+        gensolid_ui_registry::publish_rect(&format!("dialog:section:{title}:count"), badge);
         if pending {
             rule_right = badge.left() - t.space_12;
         } else {
@@ -897,11 +897,11 @@ fn section_with_key_and_badge<R>(
     if rule_left < rule_right {
         t.secondary_hline(ui.painter(), rule_left..=rule_right, rect.center().y, t.dialog_rule);
     }
-    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::DisclosureTriangle, ui.is_enabled(), open, solidcraft_ui_text::tr_label(title)));
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::DisclosureTriangle, ui.is_enabled(), open, gensolid_ui_text::tr_label(title)));
     // A disclosure says whether it is open as expanded, as egui's own collapsing header does.
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_expanded(open));
-    solidcraft_ui_registry::publish_handle(&format!("dialog:section:{title}"), response.rect.center());
-    solidcraft_ui_registry::publish_rect(&format!("dialog:section:{title}"), rect);
+    gensolid_ui_registry::publish_handle(&format!("dialog:section:{title}"), response.rect.center());
+    gensolid_ui_registry::publish_rect(&format!("dialog:section:{title}"), rect);
     if response.clicked() && !pending && !searching {
         open = !open;
     }
@@ -975,8 +975,8 @@ pub fn search_fold<R>(ui: &mut Ui, title: &str, count: usize, add: impl FnOnce(&
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::DisclosureTriangle, ui.is_enabled(), open, &accessible));
     // A disclosure says whether it is open as expanded, as egui's own collapsing header does.
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_expanded(open));
-    solidcraft_ui_registry::publish_rect("prefs:search:shortcuts", rect);
-    solidcraft_ui_registry::publish_handle("prefs:search:shortcuts", response.rect.center());
+    gensolid_ui_registry::publish_rect("prefs:search:shortcuts", rect);
+    gensolid_ui_registry::publish_handle("prefs:search:shortcuts", response.rect.center());
     if response.clicked() {
         open = !open;
     }
@@ -1010,8 +1010,8 @@ pub fn list_row_inked(ui: &mut Ui, key: &str, text: &str, ink: egui::Color32) ->
     let elided = crate::text::paint_text_elided(ui, label, text, egui::FontId::proportional(t.font_label), ink, false);
     let row = if elided { row.backing_on_hover_text(text) } else { row };
     let response = ui.push_id(key, |ui| super::icon_button_at(ui, remove, "close", "Remove")).inner;
-    solidcraft_ui_registry::publish_rect(&format!("dialog:list:{key}"), rect);
-    solidcraft_ui_registry::publish_handle(&format!("dialog:list:{key}:remove"), remove.center());
+    gensolid_ui_registry::publish_rect(&format!("dialog:list:{key}"), rect);
+    gensolid_ui_registry::publish_handle(&format!("dialog:list:{key}:remove"), remove.center());
     response.union(row)
 }
 
@@ -1043,10 +1043,10 @@ pub fn list_row_turned(ui: &mut Ui, key: &str, text: &str, ink: egui::Color32, t
         .inner;
     let more = ui.push_id((key, "turn_more"), |ui| quarter_turn_button_at(ui, spin, "Turn another 90°")).inner;
     let response = ui.push_id(key, |ui| super::icon_button_at(ui, remove, "close", "Remove")).inner;
-    solidcraft_ui_registry::publish_rect(&format!("dialog:list:{key}"), rect);
-    solidcraft_ui_registry::publish_handle(&format!("dialog:list:{key}:remove"), remove.center());
-    solidcraft_ui_registry::publish_handle(&format!("dialog:list:{key}:turn"), spin.center());
-    solidcraft_ui_registry::publish_handle(&format!("dialog:list:{key}:turn_box"), field.center());
+    gensolid_ui_registry::publish_rect(&format!("dialog:list:{key}"), rect);
+    gensolid_ui_registry::publish_handle(&format!("dialog:list:{key}:remove"), remove.center());
+    gensolid_ui_registry::publish_handle(&format!("dialog:list:{key}:turn"), spin.center());
+    gensolid_ui_registry::publish_handle(&format!("dialog:list:{key}:turn_box"), field.center());
     let turned = if more.clicked() { Some((value + 90.0).rem_euclid(360.0)) } else { (typed && value.is_finite()).then_some(value) };
     (response.union(row), turned)
 }
@@ -1071,8 +1071,8 @@ fn quarter_turn_button_at(ui: &mut Ui, rect: egui::Rect, label: &str) -> Respons
     let (end, along, out) = (at(to), egui::vec2(-to.sin(), to.cos()), egui::vec2(to.cos(), to.sin()));
     let head = r * 0.45;
     ui.painter().add(egui::Shape::convex_polygon(vec![end + along * head, end + out * head * 0.6, end - out * head * 0.6], ink, egui::Stroke::NONE));
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), solidcraft_ui_text::tr_label(label)));
-    response.on_hover_cursor(egui::CursorIcon::PointingHand).backing_on_hover_text(solidcraft_ui_text::tr_label(label))
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), gensolid_ui_text::tr_label(label)));
+    response.on_hover_cursor(egui::CursorIcon::PointingHand).backing_on_hover_text(gensolid_ui_text::tr_label(label))
 }
 
 /// Full-width rule; Tokens: dialog_rule. Use between groups without extra padding.
@@ -1083,7 +1083,7 @@ pub fn divider(ui: &mut Ui, key: &str) {
     }
     let (rect, _) = ui.allocate_exact_size(vec2(dimension(ui.available_width()), 1.0), egui::Sense::hover());
     Tokens::get().secondary_hline(ui.painter(), rect.x_range(), rect.top(), Tokens::get().dialog_rule);
-    solidcraft_ui_registry::publish_rect(&format!("dialog:divider:{key}"), rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:divider:{key}"), rect);
 }
 
 /// Give a compound row's subfield its accessible name without allocating layout space.
@@ -1096,12 +1096,12 @@ pub fn named_control<R>(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui) -> R
 /// Publish geometry without replacing native accessibility. Tokens: `none`.
 pub(super) fn publish_geometry(ui: &Ui, response: &Response) {
     let handle = handle_tag(ui).unwrap_or_else(|| label(ui));
-    solidcraft_ui_registry::publish_rect(&format!("dialog:widget:{handle}"), response.rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:widget:{handle}"), response.rect);
     // A click lands where the field shows: a field scrolled out of a dialog's field area, under
     // its footer, has no handle (a click at its centre would press the button over it).
     let shown = response.rect.intersect(ui.clip_rect());
     if shown.is_positive() {
-        solidcraft_ui_registry::publish_handle(&format!("dialog:{handle}"), shown.center());
+        gensolid_ui_registry::publish_handle(&format!("dialog:{handle}"), shown.center());
     }
 }
 
@@ -1122,7 +1122,7 @@ pub fn text_lines(ui: &mut Ui, id: &str, text: &str) {
             ui.add(egui::Label::new(RichText::new(*line).font(font.clone()).color(t.form_ink)).truncate()).backing_on_hover_text(*line);
         }
     });
-    solidcraft_ui_registry::publish_rect(&format!("dialog:lines:{id}"), response.inner_rect);
+    gensolid_ui_registry::publish_rect(&format!("dialog:lines:{id}"), response.inner_rect);
 }
 
 /// Read-only text variants retain their original wrapping, allocation and scenario identities.
@@ -1310,13 +1310,13 @@ fn text_impl(ui: &mut Ui, text: &str, style: Text<'_>, hover_tooltip: CellToolti
         Text::Cell | Text::MonoCell | Text::NameCell(_) | Text::SelectedNameCell => ("cell", text),
     };
     let id = format!("dialog:{kind}:{key}");
-    solidcraft_ui_registry::publish_rect(&id, response.rect);
+    gensolid_ui_registry::publish_rect(&id, response.rect);
     if matches!(style, Text::Heading(_)) {
         super::settings_search::remember(ui, text, response.rect);
         super::settings_search::follow(ui, text, response.rect);
     }
     if !matches!(style, Text::Note(_) | Text::MonoNote(_)) {
-        solidcraft_ui_registry::publish_handle(&id, response.rect.center());
+        gensolid_ui_registry::publish_handle(&id, response.rect.center());
     }
     response
 }

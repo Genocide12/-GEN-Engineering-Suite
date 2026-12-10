@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=genvector-cli
+Exec=genvector-cli thumbnail --size %s %i %o
+MimeType=application/x-genvector;application/x-genvector-template;

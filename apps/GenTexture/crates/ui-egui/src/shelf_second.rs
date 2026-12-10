@@ -2,7 +2,7 @@
 
 use egui::Ui;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::shelf_query::ShelfQuery;
 
 /// Swap `query` with the first Assets panel's query in `ui`
@@ -14,7 +14,7 @@ fn swap_query(ui: &mut crate::state::UiState, query: &mut ShelfQuery) {
 }
 
 /// The second Assets panel's body: the Assets panel drawn with its own query
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut GenTextureApp, ui: &mut Ui) {
     let mut query = std::mem::take(&mut app.ui.shelf_second);
     swap_query(&mut app.ui, &mut query);
     ui.push_id("assets_second", |ui| crate::shelf::body(app, ui));

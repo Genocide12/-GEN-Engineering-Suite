@@ -41,10 +41,10 @@
 
 use craft_geom::{Affine, Point, Shape, Vec2, constrain_angle_from};
 use serde_json::{Value, json};
-use vectorcraft_color::gradient::{duplicate_stop, insert_stop, midpoint_from_pos, midpoint_pos, move_stop, remove_stop, set_midpoint};
-use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientStop};
-use vectorcraft_doc::NodeId;
-use vectorcraft_doc::hit::hit_test;
+use genvector_color::gradient::{duplicate_stop, insert_stop, midpoint_from_pos, midpoint_pos, move_stop, remove_stop, set_midpoint};
+use genvector_color::{Gradient, GradientGeom, GradientKind, GradientStop};
+use genvector_doc::NodeId;
+use genvector_doc::hit::hit_test;
 
 use super::freeform::{self, Annotator as FreeformAnnotator};
 use super::paint_owner;

@@ -10,18 +10,18 @@ use craft::ui::patterns::form_dialogs::{DialogFields, Param};
 use craft::ui::pickers::{ReferencePoint, ReferencePointLook};
 use craft::ui::runtime::env::{Label, WordRows, WordsOverride, with_env};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Unit;
+use genvector_doc::Unit;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The title of `tool`'s options dialog: "{tool} Options".
 pub(crate) fn title(tool: &str) -> String {
-    let label = vectorcraft_tools::tool_info(tool).map_or("", |t| t.label);
+    let label = genvector_tools::tool_info(tool).map_or("", |t| t.label);
     crate::i18n::fmt(tl!("{tool} Options"), &[("tool", tl!(label))])
 }
 
 /// Sets `tool`'s options to `values` (`tool.setOption`), the options its next drag and click use.
-pub(crate) fn set_options(app: &mut VectorcraftApp, tool: &str, values: Map<String, Value>) -> Result<(), String> {
+pub(crate) fn set_options(app: &mut GenVectorApp, tool: &str, values: Map<String, Value>) -> Result<(), String> {
     app.run("tool.setOption", json!({"tool": tool, "values": values})).map(|_| ())
 }
 

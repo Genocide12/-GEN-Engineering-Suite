@@ -103,7 +103,7 @@ mod save_tests {
 
     impl Scratch {
         fn new(tag: &str) -> Scratch {
-            let dir = std::env::temp_dir().join(format!("soundcraft-{tag}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensound-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Scratch(dir)
@@ -133,7 +133,7 @@ mod save_tests {
 
     #[test]
     fn a_session_too_large_to_open_is_not_saved_and_leaves_nothing_behind() {
-        // #892: what SoundCraft saves, it opens again. A refused save writes no audio and no
+        // #892: what GenSound saves, it opens again. A refused save writes no audio and no
         // session; the limit is lowered for this test so a small session reaches it.
         let dir = Scratch::new("refused-save");
         let path = |p: &str| dir.0.join(p).to_string_lossy().into_owned();
@@ -144,7 +144,7 @@ mod save_tests {
             let _limit = crate::io::SessionLimit::set(saved - 1);
             let mut e = with_take(0.5);
             let err = save_session(&mut e, &path("B/Song.scraft")).unwrap_err().to_string();
-            assert_eq!(err, format!("{} is too large to save: over {} bytes, more than SoundCraft opens", path("B/Song.scraft"), saved - 1));
+            assert_eq!(err, format!("{} is too large to save: over {} bytes, more than GenSound opens", path("B/Song.scraft"), saved - 1));
             assert!(e.is_dirty() && e.path.is_none());
             let err = e.execute("session.save_copy", &json!({"path": path("C/Song.scraft")})).unwrap_err().to_string();
             assert!(err.contains("too large to save"), "{err}");
@@ -192,7 +192,7 @@ mod save_tests {
     fn autosave_copy_leaves_document_untouched_and_reuses_audio() {
         let mut e = crate::demo::demo_engine();
         e.execute("mix.volume", &serde_json::json!({"track": "Kick", "db": -7.0})).unwrap();
-        let dir = std::env::temp_dir().join(format!("soundcraft-autosave-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-autosave-{}", std::process::id()));
         let path = dir.join("Midnight Groove.scraft");
         let p = path.to_string_lossy().into_owned();
         let n1 = save_copy(&e, &p).unwrap();
@@ -224,7 +224,7 @@ mod save_tests {
 
     #[test]
     fn saving_never_replaces_audio_of_another_session() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-no-replace-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-no-replace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |p: &str| dir.join(p).to_string_lossy().into_owned();
         save_session(&mut with_take(0.5), &path("A/A.scraft")).unwrap();
@@ -241,13 +241,13 @@ mod save_tests {
 
     #[test]
     fn consolidating_twice_keeps_both_renders() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-consolidate-twice-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-consolidate-twice-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut e = crate::demo::demo_engine();
         let kick = e.session().track_by_name("Kick").unwrap().id;
         let end = e.session().content_end();
-        let render = |e: &Engine| soundcraft_mix::render_clips(e.session(), kick, Range::new(0, end));
+        let render = |e: &Engine| gensound_mix::render_clips(e.session(), kick, Range::new(0, end));
         e.execute("edit.consolidate", &json!({"tracks": [kick.0], "start": 500_000, "end": 560_000})).unwrap();
         save_session(&mut e, &path).unwrap();
         e.execute("edit.consolidate", &json!({"tracks": [kick.0], "start": 1_400_000, "end": 1_500_000})).unwrap();
@@ -258,7 +258,7 @@ mod save_tests {
 
     #[test]
     fn saving_after_undo_reuses_the_saved_audio() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-undo-resave-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-undo-resave-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut e = with_take(0.5);
@@ -272,7 +272,7 @@ mod save_tests {
 
     #[test]
     fn saved_audio_is_trusted_only_in_the_folder_it_was_saved_in() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-own-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-own-folder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = |p: &str| dir.join(p).to_string_lossy().into_owned();
         let level = |r: &Engine| r.session().pool.get(r.session().sources[0].id).unwrap().buffer.channels[0][0];
@@ -301,7 +301,7 @@ mod save_tests {
 
     #[test]
     fn saving_over_another_session_needs_replace() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-replace-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-replace-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("Song.scraft").to_string_lossy().into_owned();
         let mut first = with_take(0.5);
@@ -329,7 +329,7 @@ mod save_tests {
 
     #[test]
     fn saving_keeps_the_last_ten_versions_as_backups() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-backups-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Song.scraft");
@@ -349,7 +349,7 @@ mod save_tests {
 
     #[test]
     fn backup_never_overwrites_an_existing_entry_when_numbers_run_out() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-full-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-backups-full-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Backups")).unwrap();
         let path = dir.join("Song.scraft");
@@ -368,7 +368,7 @@ mod save_tests {
     #[cfg(unix)]
     #[test]
     fn backup_never_writes_through_a_link_to_an_outside_file() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-backups-link-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-backups-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Project/Backups")).unwrap();
         let outside = dir.join("outside.txt");
@@ -392,7 +392,7 @@ mod save_tests {
         add_source(&mut s, "tone", loud, Some("Audio Files/tone.wav"), FileFormat::Wav);
         add_source(&mut s, "tone", quiet, Some("Audio Files/tone.wav"), FileFormat::Wav);
         let mut e = Engine::new(s);
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-path-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-shared-path-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Shared.scraft");
@@ -415,7 +415,7 @@ mod open_tests {
 
     #[test]
     fn a_file_named_by_many_sources_is_decoded_once() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-shared-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -436,7 +436,7 @@ mod open_tests {
 
     #[test]
     fn sources_playing_one_file_share_it_when_saved() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-shared-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-shared-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Audio Files")).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -468,7 +468,7 @@ mod open_tests {
 
     #[test]
     fn stored_media_paths_are_followed_only_on_this_computer() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-stored-paths-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-stored-paths-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let audio = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.25; 480]] };
@@ -491,7 +491,7 @@ mod open_tests {
             let mut s = saved.clone();
             s.sources[0].path.clone_from(&p);
             let id = SourceId(s.alloc());
-            s.videos.push(soundcraft_model::VideoSource {
+            s.videos.push(gensound_model::VideoSource {
                 id,
                 name: "x".into(),
                 path: p.clone(),
@@ -526,7 +526,7 @@ mod open_tests {
     /// no copy (offline, path kept); its stored path is refused, with or without such a copy.
     #[test]
     fn each_movie_is_kept_relinked_or_offline() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-relink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-relink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Movies")).unwrap();
         std::fs::create_dir_all(dir.join("Video Files")).unwrap();
@@ -545,7 +545,7 @@ mod open_tests {
         ];
         for path in stored {
             let id = SourceId(s.alloc());
-            s.videos.push(soundcraft_model::VideoSource {
+            s.videos.push(gensound_model::VideoSource {
                 id,
                 name: path.into(),
                 path: path.into(),
@@ -579,14 +579,14 @@ mod open_tests {
         // the Video track never opens the stored string (the working directory would resolve
         // it), and the string is kept: saved into another folder, the session finds the movie
         // once it is back there under the same relative path.
-        let dir = std::env::temp_dir().join(format!("soundcraft-missing-movie-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-missing-movie-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (first, moved) = (dir.join("a"), dir.join("b"));
         std::fs::create_dir_all(&first).unwrap();
         std::fs::create_dir_all(moved.join("Movies")).unwrap();
         let mut s = Session::default();
         let id = SourceId(s.alloc());
-        s.videos.push(soundcraft_model::VideoSource {
+        s.videos.push(gensound_model::VideoSource {
             id,
             name: "gone".into(),
             path: "Movies/gone.mov".into(),
@@ -625,7 +625,7 @@ mod pipe_tests {
 
     #[test]
     fn a_pipe_named_as_media_is_refused_not_waited_on() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-pipe-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-pipe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let fifo = dir.join("pipe.wav");

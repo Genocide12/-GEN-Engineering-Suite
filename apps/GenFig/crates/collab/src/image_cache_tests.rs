@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use figcraft_doc::{Document, ImageData, ImageLoader};
+use genfig_doc::{Document, ImageData, ImageLoader};
 
 use crate::delta_snapshot::DEFAULT_MAX_MATERIALIZED_BYTES;
 use crate::image_tests::sha256_hex;

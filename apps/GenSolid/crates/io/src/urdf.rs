@@ -1,27 +1,27 @@
 //! URDF robot description of a design's components and joints (#719, docs/urdf.md): a link per
 //! placement of a component (plus `base_link` for the root and what is grounded), a joint chain
-//! per SolidCraft joint, meshes in metres next to the `.urdf`, and each link's mass, centre of
+//! per GenSolid joint, meshes in metres next to the `.urdf`, and each link's mass, centre of
 //! mass and inertia from its bodies and their materials.
 //!
 //! Frames follow the joint kinematics `T_B · F_b = T_A · F_a · M(q) · Flip` (`doc::joints`).
 //! Every constant is taken from world transforms at the current state, so `Flip` never appears:
 //! with the child on B its link frame is `L = T_A · F_a · M(q)`; with the child on A it is
 //! `L = T_A · F_a` and the parent-side joint frame `L · M(q)`, the chain inverted (reversed, axes
-//! negated, so each URDF value still equals SolidCraft's).
+//! negated, so each URDF value still equals GenSolid's).
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use cad_values::Vec3;
-use solidcraft_doc::joints::{self, Assembly, Joint, JointDynamics, JointKind, JointOrigin};
-use solidcraft_doc::{
+use gensolid_doc::joints::{self, Assembly, Joint, JointDynamics, JointKind, JointOrigin};
+use gensolid_doc::{
     CollisionShape, DesignLink, Document, FeatureKind, IDENTITY, MAX_PLACEMENT_DEPTH, MAX_PLACEMENTS, Mat, ModelState, Occurrence, PhysicalOverride,
     apply_point, mat_inverse, mat_mul,
 };
-use solidcraft_geom::Mesh;
-use solidcraft_geom::inertia::principal;
+use gensolid_geom::Mesh;
+use gensolid_geom::inertia::principal;
 
 use crate::{IoError, Result, export_mesh_noted, stl_binary, weld, weld_eps};
 
@@ -276,7 +276,7 @@ impl CollisionGeom {
     }
 }
 
-pub use solidcraft_geom::inertia::Inertial;
+pub use gensolid_geom::inertia::Inertial;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
@@ -296,7 +296,7 @@ pub struct UrdfJoint {
     pub axis: Vec3,
     /// (lower, upper): radians or mm; `None` for a revolute without limit (`continuous`).
     pub limit: Option<(f64, f64)>,
-    /// The SolidCraft joint and the index of its value this step follows.
+    /// The GenSolid joint and the index of its value this step follows.
     pub source: Option<(u64, usize)>,
     /// What the design saves for that value, without what a hand-edited file could hold.
     pub dynamics: JointDynamics,
@@ -560,11 +560,11 @@ impl Names {
 }
 
 /// One body's mass properties in its component's frame: (mass kg, centre mm, inertia kg mm²).
-pub(crate) type BodyMass = solidcraft_geom::inertia::BodyMass;
+pub(crate) type BodyMass = gensolid_geom::inertia::BodyMass;
 
 /// Use the same mass properties as the assembly report. Export tessellation only affects
 /// visual and collision geometry.
-pub(crate) fn measured_body_mass(doc: &Document, state: &ModelState, b: &solidcraft_doc::ModelBody) -> Result<Option<BodyMass>> {
+pub(crate) fn measured_body_mass(doc: &Document, state: &ModelState, b: &gensolid_doc::ModelBody) -> Result<Option<BodyMass>> {
     if !b.is_closed() {
         return Ok(None);
     }
@@ -578,7 +578,7 @@ pub(crate) fn measured_body_mass(doc: &Document, state: &ModelState, b: &solidcr
             sheet.correct_perforation_mass_properties(&mut moments, &IDENTITY)?;
             (measured.volume, measured.centroid)
         } else {
-            let measured = solidcraft_kernel::measure_mass(&b.body)?;
+            let measured = gensolid_kernel::measure_mass(&b.body)?;
             (measured.volume, measured.centroid)
         };
     let gyration = moments.gyration().ok_or_else(|| IoError::Invalid("invalid body gyration".into()))?;
@@ -588,7 +588,7 @@ pub(crate) fn measured_body_mass(doc: &Document, state: &ModelState, b: &solidcr
         + l[0][2] * (l[1][0] * l[2][1] - l[1][1] * l[2][0]);
     let mass = volume * det.abs() * doc.density(&b.name) * 1e-6;
     let center = apply_point(at, centroid);
-    let tensor = solidcraft_geom::inertia::from_gyration(&solidcraft_geom::inertia::transformed(&gyration, &l), mass);
+    let tensor = gensolid_geom::inertia::from_gyration(&gensolid_geom::inertia::transformed(&gyration, &l), mass);
     if !(mass > 0.0 && mass.is_finite() && center.is_finite() && tensor.iter().flatten().all(|x| x.is_finite())) {
         return Err(IoError::Invalid("non-finite or non-positive body mass properties".into()));
     }
@@ -2060,7 +2060,7 @@ fn walk_scope(run: &mut Run<'_>, doc: &Document, st: &ModelState, stem: &str, ct
         visual: root_parts.and_then(|p| p.visual.clone()),
         collision: root_parts.map(|p| p.collision.clone()).unwrap_or_default(),
         color: root_parts.and_then(|p| p.color),
-        inertial: root_parts.and_then(|p| solidcraft_geom::inertia::combine(&p.masses, &IDENTITY)),
+        inertial: root_parts.and_then(|p| gensolid_geom::inertia::combine(&p.masses, &IDENTITY)),
         decals: root_decals,
     };
     tree.model.links.push(root_link);
@@ -2411,7 +2411,7 @@ fn in_link(part: Option<&Part>, mesh_origin: &Mat) -> (Vec<CollisionGeom>, Optio
 
 /// What a part's link weighs: its bodies' values, or the override in their place.
 fn link_inertial(part: &Part, to_link: &Mat) -> Option<Inertial> {
-    let computed = solidcraft_geom::inertia::combine(&part.masses, to_link);
+    let computed = gensolid_geom::inertia::combine(&part.masses, to_link);
     let Some(o) = part.physical_override else { return computed };
     let com = match (o.com, computed) {
         (Some([x, y, z]), _) => apply_point(to_link, Vec3::new(x, y, z)),
@@ -2507,7 +2507,7 @@ pub(crate) fn metres(m: &Mesh) -> Mesh {
 /// altogether.
 pub(crate) fn decal_dae(name: &str, corners: &[Vec3; 4], image: &str) -> Option<String> {
     // The quad lifted clear of the face on both sides, from the kernel.
-    let (normal, front, back) = solidcraft_kernel::affine::offset_quad(corners.map(|p| [p.x, p.y, p.z]), DECAL_LIFT_MM)?;
+    let (normal, front, back) = gensolid_kernel::affine::offset_quad(corners.map(|p| [p.x, p.y, p.z]), DECAL_LIFT_MM)?;
     let normal = Vec3::new(normal[0], normal[1], normal[2]);
     let metres = |[x, y, z]: [f64; 3]| Vec3::new(x, y, z) * 1e-3;
     let positions = front.into_iter().chain(back).map(|p| triple(metres(p))).collect::<Vec<_>>().join(" ");
@@ -2521,7 +2521,7 @@ pub(crate) fn decal_dae(name: &str, corners: &[Vec3; 4], image: &str) -> Option<
         r##"<?xml version="1.0" encoding="utf-8"?>
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
   <asset>
-    <contributor><authoring_tool>SolidCraft</authoring_tool></contributor>
+    <contributor><authoring_tool>GenSolid</authoring_tool></contributor>
     <created>1970-01-01T00:00:00Z</created>
     <modified>1970-01-01T00:00:00Z</modified>
     <unit name="meter" meter="1"/>
@@ -2647,7 +2647,7 @@ fn write_xml(model: &UrdfModel, name: &str, options: &UrdfOptions) -> String {
     let fallback_effort = options.effort.filter(|x| x.is_finite() && *x > 0.0).unwrap_or(DEFAULT_EFFORT);
     let fallback_velocity = options.velocity.filter(|x| x.is_finite() && *x > 0.0).unwrap_or(DEFAULT_VELOCITY);
     let prefix = attr(&options.mesh_prefix);
-    let mut s = String::from("<?xml version=\"1.0\"?>\n<!-- Exported by SolidCraft; units: m, kg, rad -->\n");
+    let mut s = String::from("<?xml version=\"1.0\"?>\n<!-- Exported by GenSolid; units: m, kg, rad -->\n");
     s += &format!("<robot name=\"{}\">\n", attr(name));
     for l in &model.links {
         s += &format!("  <link name=\"{}\">\n", attr(&l.name));

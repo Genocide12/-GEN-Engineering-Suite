@@ -1,11 +1,11 @@
 //! Swapping a generator effect's kind in place with `effect.set {generator}`
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BlendMode, EffectKind, Generator, GeneratorKind, LayerId};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{BlendMode, EffectKind, Generator, GeneratorKind, LayerId};
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
-    texturecraft_engine::sample_session(128, 64).unwrap()
+    gentexture_engine::sample_session(128, 64).unwrap()
 }
 
 /// A fill layer whose black mask holds a filter, then a Dirt generator at half opacity, multiplied: (filter, generator)

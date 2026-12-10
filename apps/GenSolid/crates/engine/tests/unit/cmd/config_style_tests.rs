@@ -1,8 +1,8 @@
 use crate::Session;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::config::{Column, ConfigFaceTarget};
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_doc::config::{Column, ConfigFaceTarget};
+use gensolid_geom::prelude::*;
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap_or_else(|error| panic!("{command} {params}: {error}"))
 }
@@ -65,7 +65,7 @@ fn strict_face_rows_resize_rename_preview_suppress_and_roundtrip() {
     let mb = state.body(&body).unwrap();
     let colors = s.doc.face_colors(mb);
     assert_eq!(colors.len(), 1);
-    let names = solidcraft_doc::naming::face_names(mb);
+    let names = gensolid_doc::naming::face_names(mb);
     assert!(names[colors[0].0].ends_with(":+z"));
     assert!(s.doc.appearances.faces[0].strict_name);
     run(&mut s, "appearance.assign", json!({"faces":[{"body":body,"point":[5,5,20]}]}));
@@ -78,7 +78,7 @@ fn strict_face_rows_resize_rename_preview_suppress_and_roundtrip() {
     let hidden = run(&mut s, "config.activate", json!({"row":"Hidden"}));
     assert_eq!(hidden["styles"][0]["dormant"], true);
     assert!(s.model.state().bodies.is_empty());
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     assert_eq!(reopened, *s.doc);
     run(&mut s, "config.activate", json!({"row":"Tall"}));
     assert_eq!(s.doc.face_colors(s.model.state().body("Housing").unwrap())[0].1.name, "ABS - Red");
@@ -105,9 +105,9 @@ fn strict_face_split_pieces_share_lineage_without_index_targets() {
     let state = s.model.state();
     let body = state.body(&body).unwrap();
     let colors = s.doc.face_colors(body);
-    let names = solidcraft_doc::naming::face_names(body);
+    let names = gensolid_doc::naming::face_names(body);
     assert!(colors.len() >= 2, "split should create multiple painted pieces: {names:?}");
-    assert!(colors.iter().all(|(index, look)| solidcraft_doc::naming::strip_piece(&names[*index]).ends_with(":+z") && look.name == "ABS - Red"));
+    assert!(colors.iter().all(|(index, look)| gensolid_doc::naming::strip_piece(&names[*index]).ends_with(":+z") && look.name == "ABS - Red"));
 }
 
 #[test]
@@ -129,8 +129,8 @@ fn strict_face_missing_lineage_never_retargets_and_rolls_back() {
     assert_eq!(s.doc, before);
     assert_eq!(s.revision, revision);
     assert_eq!(s.undo.len(), history);
-    let look = solidcraft_doc::appearance::library("ABS - Red").unwrap();
-    s.doc_mut().appearances.faces.push(solidcraft_doc::appearance::FaceLook {
+    let look = gensolid_doc::appearance::library("ABS - Red").unwrap();
+    s.doc_mut().appearances.faces.push(gensolid_doc::appearance::FaceLook {
         body: body.clone(),
         point: cad_values::Vec3::new(5., 5., 10.),
         name: Some(format!("F{other}:+z")),
@@ -152,7 +152,7 @@ fn face_occurrence_pick_uses_definition_identity_and_coordinates() {
     let world = s.world_state().unwrap();
     let placed = world.bodies.iter().find(|body| body.name != body.definition_name()).unwrap();
     let placed_name = placed.name.clone();
-    let point = solidcraft_doc::apply_point(&placed.source_transform, cad_values::Vec3::new(5., 5., 10.));
+    let point = gensolid_doc::apply_point(&placed.source_transform, cad_values::Vec3::new(5., 5., 10.));
     let key = face_column(&mut s, &placed_name, json!(point));
     let Column::FaceAppearance(target) = &s.doc.configs.columns[0] else { panic!() };
     assert_eq!(target.body, body);
@@ -173,10 +173,10 @@ fn extrude_cap_certification_follows_actual_positive_negative_and_symmetric_name
         let state = s.model.state();
         let body = state.body("Pad").unwrap();
         let faces = body.body.faces(0.01).unwrap();
-        let names = solidcraft_doc::naming::face_names(body);
+        let names = gensolid_doc::naming::face_names(body);
         let mut caps = 0;
         for face in faces {
-            let name = solidcraft_doc::naming::strip_piece(&names[face.index]);
+            let name = gensolid_doc::naming::strip_piece(&names[face.index]);
             let origin = name.strip_prefix('F').unwrap().split_once(':').unwrap().0.parse().unwrap();
             let target = ConfigFaceTarget { body: "Pad".into(), origin_feature: origin, name: name.into(), point: face.centroid, certificate: None };
             if name.ends_with(":start") || name.ends_with(":top") || name.ends_with(":bottom") {
@@ -222,7 +222,7 @@ fn hostile_and_uncertified_face_targets_are_rejected() {
         json!({"body":body,"origin_feature":id,"name":format!("F{id}:+z"),"point":[0,0,1e20]}),
         json!({"body":body,"origin_feature":id,"name":format!("F{id}:+z"),"point":[0,0,0],"extra":[[]]}),
     ] {
-        assert!(solidcraft_doc::config::validate_styles_json(&json!({"configs":{"columns":[{"face_appearance":value}]}})).is_err());
+        assert!(gensolid_doc::config::validate_styles_json(&json!({"configs":{"columns":[{"face_appearance":value}]}})).is_err());
     }
     assert!(s.execute("config.column", &json!({"component_appearance":0})).is_err());
     assert!(s.execute("config.column", &json!({"face_appearance":{"body":body,"point":[0,0,1e20]}})).is_err());
@@ -276,7 +276,7 @@ fn a_row_can_pick_between_alternative_features_and_a_later_feature_still_finds_t
 /// insertion; the table holds at most `MAX_ROWS` (2000) rows and says so when a row would pass it.
 #[test]
 fn a_catalogue_of_hundreds_of_rows_inserts_any_row_and_the_limit_is_stated() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-config-rows-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-config-rows-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("bar.sc");
     let mut part = crate::session();
@@ -292,7 +292,7 @@ fn a_catalogue_of_hundreds_of_rows_inserts_any_row_and_the_limit_is_stated() {
     let volume = run(&mut s, "inspect.measure", json!({}))["total"]["volume_mm3"].as_f64().unwrap();
     assert!((volume - 10.0 * 489.0 * 5.0).abs() < 1e-6, "{volume}");
     let mut full = crate::session();
-    for i in 0..solidcraft_doc::config::MAX_ROWS {
+    for i in 0..gensolid_doc::config::MAX_ROWS {
         full.doc_mut().add_configuration_row(format!("R{i}"), Vec::new()).unwrap();
     }
     assert!(full.doc_mut().add_configuration_row("one too many".into(), Vec::new()).is_err());
@@ -318,7 +318,7 @@ fn a_rule_names_a_feature_and_a_limit_needs_no_column() {
         json!({"rule": {"id": "range", "name": "Width range", "condition": {"type": "always"},
             "effect": {"type": "parameter_range", "parameter": "w", "minimum": "2 mm", "maximum": "9 mm"}}}),
     );
-    assert!(matches!(s.doc.configs.rules[0].effect, solidcraft_doc::config::RuleEffect::DriveSuppression { feature, value: true } if feature == id));
+    assert!(matches!(s.doc.configs.rules[0].effect, gensolid_doc::config::RuleEffect::DriveSuppression { feature, value: true } if feature == id));
     assert!(
         s.execute(
             "config.rule",

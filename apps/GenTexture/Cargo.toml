@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/texel", "crates/geom", "crates/compose", "crates/bake", "crates/formats", "crates/paint", "crates/engine", "crates/render", "crates/automation", "crates/ui-egui", "apps/texturecraft", "apps/texturecraft-cli", "apps/texturecraft-web", "xtask"]
+members = ["crates/core", "crates/texel", "crates/geom", "crates/compose", "crates/bake", "crates/formats", "crates/paint", "crates/engine", "crates/render", "crates/automation", "crates/ui-egui", "apps/gentexture", "apps/gentexture-cli", "apps/gentexture-web", "xtask"]
 exclude = ["vendor"]
-default-members = ["crates/core", "crates/texel", "crates/geom", "crates/compose", "crates/bake", "crates/formats", "crates/paint", "crates/engine", "crates/render", "crates/automation", "crates/ui-egui", "apps/texturecraft", "apps/texturecraft-cli", "xtask"]
+default-members = ["crates/core", "crates/texel", "crates/geom", "crates/compose", "crates/bake", "crates/formats", "crates/paint", "crates/engine", "crates/render", "crates/automation", "crates/ui-egui", "apps/gentexture", "apps/gentexture-cli", "xtask"]
 
 [workspace.package]
 version = "0.7.3"
@@ -12,21 +12,21 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 craft-usd = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # internal
-texturecraft-core = { path = "crates/core" }
-texturecraft-texel = { path = "crates/texel" }
-texturecraft-geom = { path = "crates/geom" }
-texturecraft-bake = { path = "crates/bake" }
-texturecraft-paint = { path = "crates/paint" }
-texturecraft-formats = { path = "crates/formats" }
-texturecraft-compose = { path = "crates/compose" }
-texturecraft-engine = { path = "crates/engine" }
-texturecraft-render = { path = "crates/render" }
-texturecraft-automation = { path = "crates/automation" }
-texturecraft-ui-egui = { path = "crates/ui-egui" }
+gentexture-core = { path = "crates/core" }
+gentexture-texel = { path = "crates/texel" }
+gentexture-geom = { path = "crates/geom" }
+gentexture-bake = { path = "crates/bake" }
+gentexture-paint = { path = "crates/paint" }
+gentexture-formats = { path = "crates/formats" }
+gentexture-compose = { path = "crates/compose" }
+gentexture-engine = { path = "crates/engine" }
+gentexture-render = { path = "crates/render" }
+gentexture-automation = { path = "crates/automation" }
+gentexture-ui-egui = { path = "crates/ui-egui" }
 
 # external
 thiserror = "2"
-# The command line of texturecraft-cli (RFC-0018); the generators are dev-dependencies, for the man pages and completions.
+# The command line of gentexture-cli (RFC-0018); the generators are dev-dependencies, for the man pages and completions.
 clap = { version = "4", features = ["derive", "string", "env"] }
 clap_complete = "4"
 clap_mangen = "0.2"
@@ -85,20 +85,20 @@ craft-update = { git = "https://github.com/storytold/craft-libs", rev = "31eba2a
 craft-dialogs = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # Shortcut chords, lookup and dispatch (crates/ui-egui/src/keymap.rs).
 craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["egui"] }
-# The macOS app menu whose Quit asks about unsaved changes (apps/texturecraft/src/main.rs).
+# The macOS app menu whose Quit asks about unsaved changes (apps/gentexture/src/main.rs).
 craft-menu = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # The UI runtime's host: who the app is to the framework's dialogs (crates/ui-egui/src/framework.rs).
 craft-host = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # The theme mode the app hands the runtime (crates/ui-egui/src/framework.rs).
 craft-theme = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host (control server, token,
+# Agents in the open window through the GenArt Launcher's switch: the link host (control server, token,
 # connection file) and the Agents page of Settings (`craft-automation`), the switch, the agent settings and
 # the CLI's live client (`craft-control`).
 craft-automation = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
-# Nightly profile isolation, launch protocol, and security fence (apps/texturecraft).
+# Nightly profile isolation, launch protocol, and security fence (apps/gentexture).
 craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
-# Pen tablet input on every desktop, as the frame's pen force (`craft_tablet::egui::pen_force`, read in crates/ui-egui; apps/texturecraft starts the adapter):
+# Pen tablet input on every desktop, as the frame's pen force (`craft_tablet::egui::pen_force`, read in crates/ui-egui; apps/gentexture starts the adapter):
 # XInput2 on X11 and Xwayland, tablet v2 on native Wayland, AppKit on macOS, Windows Ink on Windows.
 craft-tablet = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["egui", "wayland"] }
 
@@ -120,7 +120,7 @@ egui-phosphor = { path = "vendor/egui-phosphor" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
-# cargo-llvm-cov always sets `cfg(coverage)`: a coverage build bakes on the CPU (texturecraft-engine
+# cargo-llvm-cov always sets `cfg(coverage)`: a coverage build bakes on the CPU (gentexture-engine
 # picks no GPU tracer there) and the cfg would otherwise trip unexpected_cfgs under -D warnings.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)'] }
 
@@ -171,21 +171,21 @@ opt-level = "s"
 opt-level = "s"
 [profile.wasm-release.package.craft-image-codecs]
 opt-level = "s"
-[profile.wasm-release.package.texturecraft-core]
+[profile.wasm-release.package.gentexture-core]
 opt-level = "s"
 
-[profile.wasm-release.package.texturecraft-texel]
+[profile.wasm-release.package.gentexture-texel]
 opt-level = 3
-[profile.wasm-release.package.texturecraft-compose]
+[profile.wasm-release.package.gentexture-compose]
 opt-level = 3
-[profile.wasm-release.package.texturecraft-paint]
+[profile.wasm-release.package.gentexture-paint]
 opt-level = 3
-[profile.wasm-release.package.texturecraft-geom]
+[profile.wasm-release.package.gentexture-geom]
 opt-level = 3
-[profile.wasm-release.package.texturecraft-bake]
+[profile.wasm-release.package.gentexture-bake]
 opt-level = 3
 # Path tracing and the vector math under it run per pixel.
-[profile.wasm-release.package.texturecraft-render]
+[profile.wasm-release.package.gentexture-render]
 opt-level = 3
 [profile.wasm-release.package.glam]
 opt-level = 3

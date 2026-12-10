@@ -2,7 +2,7 @@
 //! rules for its design (voice, spacing, which component to use when). A request carries them
 //! with the design system, so the agent follows them without being asked to read them.
 
-use figcraft_doc::{Document, Node};
+use genfig_doc::{Document, Node};
 
 /// The most characters one request carries for the documents, names, ids and notes included, even
 /// when the rest of the request leaves more room.
@@ -59,13 +59,13 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn document(s: &mut figcraft_engine::Session, markdown: &str) -> u64 {
+    fn document(s: &mut genfig_engine::Session, markdown: &str) -> u64 {
         s.execute("node.create", &json!({"type": "document", "markdown": markdown})).expect("created")["id"].as_u64().expect("id")
     }
 
     #[test]
     fn every_document_goes_whole_when_it_fits() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         assert!(context(s.doc().unwrap(), usize::MAX).is_none(), "an empty file has none to tell");
         let voice = document(&mut s, "# Voice\n\nShort sentences. No exclamation marks.");
         let spacing = document(&mut s, "# Spacing\n\n- 8 px steps\n- Cards: 16 px padding");
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn long_documents_stay_inside_the_budget() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let long = format!("# Rules\n\n{}\n\nThe last rule.", "Use the Button component for every action. ".repeat(2_000));
         assert!(long.len() > BUDGET);
         document(&mut s, &long);
@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn many_documents_with_long_names_stay_inside_the_budget() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let name = "A very long document name ".repeat(40);
         for i in 0..200 {
             let id = document(&mut s, &format!("Rule {i}"));

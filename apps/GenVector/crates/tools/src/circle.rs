@@ -38,7 +38,7 @@
 
 use craft_geom::{Point, Rect, Vec2, shapes};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::MAX_COORD;
+use genvector_doc::MAX_COORD;
 
 use crate::guides::{DrawSnap, Leave};
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

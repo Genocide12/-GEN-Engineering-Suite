@@ -70,7 +70,7 @@ pub(super) fn draw(p: &mut Presenter, painter: &egui::Painter, ctx: &egui::Conte
         let mut detail = None;
         if shown.is_positive() {
             let (a, b) = (l.place.page(shown.min), l.place.page(shown.max));
-            let visible = figcraft_geom::Rect::new(a.x, a.y, b.x, b.y);
+            let visible = genfig_geom::Rect::new(a.x, a.y, b.x, b.y);
             // A zoom, a resize or any other change of the view moves it too: the detail is rendered
             // once it is still (a frame is asked for then, as nothing else may draw one).
             let changed = p.last_view.replace((visible, px)).is_some_and(|(v, s)| !same_view(v, visible) || s != px);
@@ -149,7 +149,7 @@ fn smart_frame(p: &mut Presenter, painter: &egui::Painter, ctx: &egui::Context, 
     #[cfg(not(target_arch = "wasm32"))]
     let t0 = std::time::Instant::now();
     let tmp = smart_interpolate(&a.from_doc, a.from_frame, &l.disp, p.current, e);
-    let bounds = figcraft_render::export_bounds(&tmp, p.current);
+    let bounds = genfig_render::export_bounds(&tmp, p.current);
     // Both screens' layers are rendered every frame: at the full device resolution a heavy pair
     // takes long enough that a quick motion (a spring settles most of its travel in a fraction of a
     // second) would show only a frame or two of it. The in-between frames come at the resolution
@@ -159,7 +159,7 @@ fn smart_frame(p: &mut Presenter, painter: &egui::Painter, ctx: &egui::Context, 
     let (live, _) = p.frame_clock(ctx, &tmp, p.current, now);
     let mut drawn = false;
     if let Some(b) = bounds
-        && let Some(pix) = figcraft_render::render_node_at(&tmp, p.current, texture_scale(ctx, b, px) * detail, live)
+        && let Some(pix) = genfig_render::render_node_at(&tmp, p.current, texture_scale(ctx, b, px) * detail, live)
     {
         let img = crate::render_worker::screen_image(&pix, tmp.color_profile);
         #[cfg(test)]
@@ -266,7 +266,7 @@ pub(super) fn base_parts(clip: Rect, hole: Option<Rect>) -> Vec<Rect> {
 
 /// Whether two views of the page are the same up to the rounding of converting them back from the
 /// screen.
-fn same_view(a: figcraft_geom::Rect, b: figcraft_geom::Rect) -> bool {
+fn same_view(a: genfig_geom::Rect, b: genfig_geom::Rect) -> bool {
     const EPS: f64 = 1e-3;
     (a.x0 - b.x0).abs() < EPS && (a.y0 - b.y0).abs() < EPS && (a.x1 - b.x1).abs() < EPS && (a.y1 - b.y1).abs() < EPS
 }

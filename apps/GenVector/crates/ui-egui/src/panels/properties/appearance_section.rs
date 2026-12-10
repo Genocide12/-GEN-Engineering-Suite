@@ -15,16 +15,16 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::{NumberField, TextField};
 use egui::{Response, Ui};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId, WidthProfile};
-use vectorcraft_engine::cmd::globaledit;
+use genvector_doc::{Node, NodeId, WidthProfile};
+use genvector_engine::cmd::globaledit;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::edits::{EditPath, apply_edits};
 use crate::panels::{self, appearance, first_selected, stroke};
 
 /// The Appearance section for the first selected object: its Fill and Stroke, the stroke's width
 /// profile, Opacity and the effect controls.
-pub(super) fn appearance_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn appearance_section(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(n) = first_selected(app) else { return };
     super::section(tl!("Appearance")).show(ui, |ui, _| {
         fill_stroke_rows(app, ui);
@@ -40,7 +40,7 @@ fn panel_button<'a>(icon: &'static str, panel: &str, label: &'static str) -> Ico
 }
 
 /// The Opacity field, and the icon that shows the Transparency panel.
-fn opacity_row(app: &mut VectorcraftApp, ui: &mut Ui, n: &Node) {
+fn opacity_row(app: &mut GenVectorApp, ui: &mut Ui, n: &Node) {
     Row::new().labels(LabelScheme::Inspector).show(ui, |ui, _| {
         let shown = Some(n.opacity as f64 * 100.0);
         let target = panels::selection_target(app);
@@ -63,7 +63,7 @@ fn opacity_row(app: &mut VectorcraftApp, ui: &mut Ui, n: &Node) {
 
 /// The fx button that opens the effect menu, as the Appearance panel's does, the Delete icon and
 /// the icon that shows the Appearance panel.
-fn effects_row(app: &mut VectorcraftApp, ui: &mut Ui, n: &Node) {
+fn effects_row(app: &mut GenVectorApp, ui: &mut Ui, n: &Node) {
     let editable = app.session.active().is_some_and(|st| st.selection.symbol_part.is_none());
     // The effects of one selected object: the fill's and stroke's as well as its own.
     let effects: Vec<(Option<usize>, usize, &str)> = if panels::selection_len(app) == 1 {
@@ -88,7 +88,7 @@ fn effects_row(app: &mut VectorcraftApp, ui: &mut Ui, n: &Node) {
 /// (<https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/properties-panel-overview.html>):
 /// with one effect applied, its name and an icon that removes it (`effect.remove`); with several,
 /// the icon shows the Appearance panel to remove them there. Nothing without effects.
-fn effect_delete(app: &mut VectorcraftApp, ui: &mut Ui, id: NodeId, effects: &[(Option<usize>, usize, &str)], editable: bool) {
+fn effect_delete(app: &mut GenVectorApp, ui: &mut Ui, id: NodeId, effects: &[(Option<usize>, usize, &str)], editable: bool) {
     match effects {
         [] => {}
         [(item, k, effect)] => {
@@ -104,10 +104,10 @@ fn effect_delete(app: &mut VectorcraftApp, ui: &mut Ui, id: NodeId, effects: &[(
 }
 
 /// Whether a stroke that `stroke.set` edits has a width profile
-/// ([`vectorcraft_engine::Session::edited_strokes_profiled`]), cached per document revision and
+/// ([`genvector_engine::Session::edited_strokes_profiled`]), cached per document revision and
 /// active Appearance row in `PropertiesUi::edited_profiled`. False while the Type tool edits text or
-/// a tool paints the stroke ([`vectorcraft_engine::Session::tool_paints`]), when the list edits the stroke the panel shows.
-fn edited_strokes_profiled(app: &mut VectorcraftApp) -> bool {
+/// a tool paints the stroke ([`genvector_engine::Session::tool_paints`]), when the list edits the stroke the panel shows.
+fn edited_strokes_profiled(app: &mut GenVectorApp) -> bool {
     if panels::character::text_editing(app).is_some() || app.session.tool_paints(true) {
         return false;
     }
@@ -128,7 +128,7 @@ fn edited_strokes_profiled(app: &mut VectorcraftApp) -> bool {
 /// (<https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/properties-panel-overview.html>).
 /// The row also shows when the shown stroke is uniform and another stroke the list edits has a
 /// variable width ([`edited_strokes_profiled`]), so that Uniform can remove it.
-fn width_profile_row(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn width_profile_row(app: &mut GenVectorApp, ui: &mut Ui) {
     let stroke = panels::current_stroke(app);
     let profile = stroke.as_ref().and_then(|s| s.profile.as_ref());
     if app.session.tool_id() != "width" && WidthProfile::id_of(profile) == "uniform" && !edited_strokes_profiled(app) {
@@ -140,7 +140,7 @@ fn width_profile_row(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The Fill and Stroke rows, with the Control bar's widgets: the chips (a click opens the
 /// swatches, Shift-click the mixer), the Stroke link that opens the Stroke panel as a popover
 /// and the weight field with its presets. With nothing selected they set up the next object.
-pub(super) fn fill_stroke_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn fill_stroke_rows(app: &mut GenVectorApp, ui: &mut Ui) {
     let weight = stroke::shown_weight(app, panels::current_stroke(app).as_ref(), &panels::stroke_mixed(app, ui.ctx()));
     Row::new().show(ui, |ui, _| {
         panels::paint_chip(app, ui, false);
@@ -155,7 +155,7 @@ pub(super) fn fill_stroke_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// Start Global Edit (Stop Global Edit while it is on) with the Global Edit Options beside it, in
 /// Quick Actions as the help page places them
 /// (<https://helpx.adobe.com/illustrator/desktop/manage-objects/edit-objects/edit-similar-objects.html>).
-pub(super) fn global_edit_row(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn global_edit_row(app: &mut GenVectorApp, ui: &mut Ui) {
     if !crate::menus::enabled(app, "select.globalEdit") {
         return;
     }
@@ -174,7 +174,7 @@ pub(super) fn global_edit_row(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The Global Edit Options popover hanging from `opener`, a click on which toggles `open`. It is
 /// closed while Global Edit is on, including when Global Edit starts with it open. The Control bar
 /// shows the same popover with its own flag.
-pub(crate) fn global_edit_popover(app: &mut VectorcraftApp, ui: &mut Ui, opener: &Response, open: &mut bool) {
+pub(crate) fn global_edit_popover(app: &mut GenVectorApp, ui: &mut Ui, opener: &Response, open: &mut bool) {
     if app.session.active().is_some_and(|d| d.global_edit.is_some()) {
         *open = false;
     } else if clicked(opener) {
@@ -191,9 +191,9 @@ fn option_check(ui: &mut Ui, label: &'static str, on: bool) -> Option<bool> {
 /// The Global Edit Options: what else similar objects must share (Match), where they may lie (On
 /// Artboards) and how many objects that takes now. The Control bar's Global Edit Options dropdown
 /// shows them too.
-pub(crate) fn global_edit_options(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn global_edit_options(app: &mut GenVectorApp, ui: &mut Ui) {
     let o = app.session.global_edit_options.clone();
-    let set = |app: &mut VectorcraftApp, p: Value| crate::menus::invoke(app, "select.globalEditOptions", p);
+    let set = |app: &mut GenVectorApp, p: Value| crate::menus::invoke(app, "select.globalEditOptions", p);
     let caption = |ui: &mut Ui, text: &'static str| {
         Text::new(text).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
     };
@@ -244,7 +244,7 @@ pub(crate) type GlobalEditKey = (u64, u64, globaledit::Options, Option<u64>);
 
 /// How many objects Start Global Edit would take now (the options' Results line), kept in
 /// `app.canvas.global_edit_count` per [`GlobalEditKey`], as finding them walks the whole document.
-pub(crate) fn global_edit_count(app: &mut VectorcraftApp) -> usize {
+pub(crate) fn global_edit_count(app: &mut GenVectorApp) -> usize {
     let Some(st) = app.session.active() else { return 0 };
     let selected = match st.selection.objects.as_slice() {
         [id] => Some(id.0),

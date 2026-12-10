@@ -3,11 +3,11 @@
 use egui::{Align2, CornerRadius, FontId, Popup, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AoMixing, BakedMap, Channel, ChannelFormat, HeightToNormalMethod, MAX_RESOLUTION, MIN_RESOLUTION, NormalFormat, NormalMixing, TextureSet, UvPaddingMode,
 };
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{baked_map_label, tr, trf};
 use crate::layer_toolbar::menu_frame;
 use crate::picker_group::PickerGroup;
@@ -42,7 +42,7 @@ const HEIGHT_STRENGTH_RANGE: std::ops::RangeInclusive<f32> = 0.0..=10.0;
 const EMPTY_MAP_OUTLINE: f32 = 1.0;
 const MAP_ROUNDING: u8 = 2;
 
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     crate::channel_manager::ChannelManager::show(app, &ui.ctx().clone());
     let set_index = app.session.ts();
     let Some(set) = app.session.doc.project.texture_sets.get(set_index).cloned() else { return };
@@ -58,7 +58,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Name, description, size (of the UV tile picked in the list, else of the set), UV tiles and shader
-fn general(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet, tile: Option<u32>) {
+fn general(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet, tile: Option<u32>) {
     sheet.section(tr("General Properties"), false);
     sheet.attribute(tr("Name"), &set.name);
 
@@ -110,7 +110,7 @@ fn general(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, ts: usize, 
 }
 
 /// Add or remove channels, a row per channel (name, format and its list, ×), then how they mix
-fn channels(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet) {
+fn channels(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet) {
     sheet.section(tr("Channels"), false);
     let manage = sheet.button(ic::LIST_PLUS, tr("Add or remove channels"));
     if manage.clicked() {
@@ -219,7 +219,7 @@ fn channel_row(sheet: &mut PropertySheet<'_>, channel: Channel, format: ChannelF
 }
 
 /// The Bake Mesh Maps button (the bake mode's own icon), then a slot per map: a click lists the images, × clears it
-fn mesh_maps(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet) {
+fn mesh_maps(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, ts: usize, set: &TextureSet) {
     sheet.section(tr("Mesh Maps"), false);
     if sheet.button(ic::ATOM, tr("Bake Mesh Maps")).clicked() {
         crate::menus::invoke(app, &sheet.ui.ctx().clone(), "ui.mode.bake");
@@ -301,15 +301,15 @@ mod tests {
 
     use super::*;
 
-    fn harness(mesh: &str) -> Harness<'static, TextureCraftApp> {
+    fn harness(mesh: &str) -> Harness<'static, GenTextureApp> {
         let mesh_ref = format!("builtin:{mesh}");
-        let geometry = texturecraft_engine::geom::primitives::builtin(mesh).unwrap();
-        let session = texturecraft_engine::Session::new_project("Texture set settings", geometry, &mesh_ref, None, 128).unwrap();
+        let geometry = gentexture_engine::geom::primitives::builtin(mesh).unwrap();
+        let session = gentexture_engine::Session::new_project("Texture set settings", geometry, &mesh_ref, None, 128).unwrap();
         let mut harness = Harness::builder()
             // Tall enough that the list's rows and the settings' channels show without scrolling
             .with_size(vec2(1600.0, 2400.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         harness.run_steps(4);
         let ctx = harness.ctx.clone();
         crate::menus::invoke(harness.state_mut(), &ctx, "ui.view.textureSetSettings");
@@ -318,7 +318,7 @@ mod tests {
     }
 
     /// Presses and lets go at `at` through the real pointer path, as a person's click lands on a control drawn over a row
-    fn click_at(harness: &mut Harness<'static, TextureCraftApp>, at: egui::Pos2) {
+    fn click_at(harness: &mut Harness<'static, GenTextureApp>, at: egui::Pos2) {
         let modifiers = egui::Modifiers::NONE;
         harness.event(egui::Event::PointerMoved(at));
         harness.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers });
@@ -327,7 +327,7 @@ mod tests {
         harness.run_steps(2);
     }
 
-    fn click(harness: &mut Harness<'static, TextureCraftApp>, role: egui::Role, label: &str) {
+    fn click(harness: &mut Harness<'static, GenTextureApp>, role: egui::Role, label: &str) {
         let rect = harness.get_by_role_and_label(role, label).rect();
 
         // A row's middle is under its size dropdown in a narrow panel: aim at its name
@@ -336,7 +336,7 @@ mod tests {
     }
 
     /// Steps until the resize worker has handed its result back
-    fn finish_resize(harness: &mut Harness<'static, TextureCraftApp>) {
+    fn finish_resize(harness: &mut Harness<'static, GenTextureApp>) {
         for _ in 0..200 {
             harness.run_steps(1);
             if harness.state().resize.is_none() {
@@ -351,8 +351,8 @@ mod tests {
     #[test]
     fn typing_in_the_description_again_after_leaving_it_is_its_own_undo_step() {
         let mut harness = harness("material_ball");
-        let description = |harness: &Harness<'static, TextureCraftApp>| harness.state().session.doc.project.texture_sets[0].description.clone();
-        let type_into_description = |harness: &mut Harness<'static, TextureCraftApp>, text: &str| {
+        let description = |harness: &Harness<'static, GenTextureApp>| harness.state().session.doc.project.texture_sets[0].description.clone();
+        let type_into_description = |harness: &mut Harness<'static, GenTextureApp>, text: &str| {
             click(harness, egui::Role::TextInput, "Description");
             for character in text.chars() {
                 harness.event(egui::Event::Text(character.to_string()));
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn a_channel_gear_lists_the_formats_and_stores_the_one_picked() {
         let mut harness = harness("material_ball");
-        let format = |harness: &Harness<'static, TextureCraftApp>| {
+        let format = |harness: &Harness<'static, GenTextureApp>| {
             let formats = harness.state().session.doc.project.texture_sets[0].formats();
             formats.into_iter().find(|(channel, _)| *channel == Channel::BaseColor).map(|(_, format)| format)
         };

@@ -1,7 +1,7 @@
 //! Text-based editing commands (`transcript.*`): the Text panel ▸ Transcript tab.
 //!
 //! Transcripts belong to media items (`Project::transcripts`, media time); the sequence transcript
-//! is derived from them ([`filmcraft_edit::transcript::sequence_words`]). Words of the sequence
+//! is derived from them ([`genfilm_edit::transcript::sequence_words`]). Words of the sequence
 //! transcript are addressed by index (`from`, `to`, inclusive), as `transcript.inspect` lists them.
 //!
 //! Speech recognition goes through a [`Transcriber`]: [`Session::transcriber`] when a host or a
@@ -20,10 +20,10 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use craft_asr::transcribe::{self as asr, Options, SpeechError, Transcriber};
-use filmcraft_edit as edit;
-use filmcraft_edit::transcript::{self as tx, CaptionRules, SeqWord};
-use filmcraft_project::{CaptionFormat, CaptionTrack, ClipId, ItemId, ItemKind, Project, TrackId, Transcript};
-use filmcraft_time::{TICKS_PER_SECOND, Tick, TimeRange};
+use genfilm_edit as edit;
+use genfilm_edit::transcript::{self as tx, CaptionRules, SeqWord};
+use genfilm_project::{CaptionFormat, CaptionTrack, ClipId, ItemId, ItemKind, Project, TrackId, Transcript};
+use genfilm_time::{TICKS_PER_SECOND, Tick, TimeRange};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, f64_p, has_seq, str_p, u64_p};
 use crate::{EngineError, Result, Session};
@@ -45,11 +45,11 @@ pub fn speech_available() -> bool {
     asr::available()
 }
 
-/// A recogniser's transcript as FilmCraft saves it. craft-asr's [`asr::Transcript`] has the same
-/// fields and serialized form as [`Transcript`]; FilmCraft keeps its own type for the project file
-/// and its FilmCraft-only lookups, and converts here, where a [`Transcriber`] hands one over.
+/// A recogniser's transcript as GenFilm saves it. craft-asr's [`asr::Transcript`] has the same
+/// fields and serialized form as [`Transcript`]; GenFilm keeps its own type for the project file
+/// and its GenFilm-only lookups, and converts here, where a [`Transcriber`] hands one over.
 pub fn from_asr(t: asr::Transcript) -> Transcript {
-    use filmcraft_project::transcript::{Speaker, Word};
+    use genfilm_project::transcript::{Speaker, Word};
     Transcript {
         language: t.language,
         source: t.source,
@@ -155,7 +155,7 @@ fn audio_chunk_frames(rate: i64, source_rate: u32, channels: u32) -> Option<i64>
 }
 
 fn audio_chunk_frames_with_usize_limit(rate: i64, source_rate: u32, channels: u32, usize_limit: u64) -> Option<i64> {
-    if channels > filmcraft_media::MAX_AUDIO_CHANNELS {
+    if channels > genfilm_media::MAX_AUDIO_CHANNELS {
         return None;
     }
     let channels = channels.max(1);
@@ -164,7 +164,7 @@ fn audio_chunk_frames_with_usize_limit(rate: i64, source_rate: u32, channels: u3
     // Decoders may add two interpolation samples to the source window.
     let source_frame_budget = max_frames.checked_sub(2)?;
     let source_rate =
-        if source_rate == 0 || source_rate > filmcraft_media::MAX_AUDIO_SAMPLE_RATE { filmcraft_media::MAX_AUDIO_SAMPLE_RATE } else { source_rate };
+        if source_rate == 0 || source_rate > genfilm_media::MAX_AUDIO_SAMPLE_RATE { genfilm_media::MAX_AUDIO_SAMPLE_RATE } else { source_rate };
     let rate = u32::try_from(rate).ok()?;
     if rate == 0 {
         return None;
@@ -175,7 +175,7 @@ fn audio_chunk_frames_with_usize_limit(rate: i64, source_rate: u32, channels: u3
     let arithmetic_limited = (u128::from(usize_limit).saturating_sub(u128::from(rate - 1)) / u128::from(source_rate)).min(i64::MAX as u128) as i64;
     let mut frames = AUDIO_CHUNK_SECONDS.saturating_mul(i64::from(rate)).min(output_limited).min(source_limited).min(arithmetic_limited);
     while frames > 0 {
-        let source_frames = filmcraft_media::resample_source_frames(frames as usize, source_rate, rate).ok()?.saturating_add(2);
+        let source_frames = genfilm_media::resample_source_frames(frames as usize, source_rate, rate).ok()?.saturating_add(2);
         if u64::try_from(source_frames).ok()?.saturating_mul(bytes_per_frame) <= MAX_AUDIO_CHUNK_BYTES {
             return Some(frames);
         }
@@ -247,7 +247,7 @@ fn span_p(s: &Session, p: &Value) -> Result<Span> {
 
 /// The active sequence's clips that `transcript.generate` reads through In to Out: enabled audio
 /// clips that play forward, as (media item, the clip's sequence range inside In to Out, the clip).
-fn in_out_clips(s: &Session, seq: TimeRange) -> Vec<(ItemId, TimeRange, &filmcraft_project::TrackItem)> {
+fn in_out_clips(s: &Session, seq: TimeRange) -> Vec<(ItemId, TimeRange, &genfilm_project::TrackItem)> {
     let Some(q) = s.active_sequence() else { return Vec::new() };
     q.audio_tracks
         .iter()
@@ -314,7 +314,7 @@ fn pick_channel(channels: &[Vec<f32>], channel: Channel) -> Option<Vec<f32>> {
 /// An item's audio source, checked before the recogniser is loaded: what [`read_audio`] reads.
 struct AudioSource {
     name: String,
-    src: filmcraft_media::SharedSource,
+    src: genfilm_media::SharedSource,
     /// Output frames per read.
     chunk: i64,
     /// Identity of the file that supplies this source's audio (proxy when selected).
@@ -328,7 +328,7 @@ struct KeepEarlierDeferral(bool);
 impl Drop for KeepEarlierDeferral {
     fn drop(&mut self) {
         if self.0 {
-            filmcraft_media::pending::mark();
+            genfilm_media::pending::mark();
         }
     }
 }
@@ -336,9 +336,9 @@ impl Drop for KeepEarlierDeferral {
 /// Whether a media request since the last check was deferred while the host was still fetching
 /// the file's bytes (the web build). The flag stays set, so the caller still retries.
 fn still_loading() -> bool {
-    let deferred = filmcraft_media::pending::take();
+    let deferred = genfilm_media::pending::take();
     if deferred {
-        filmcraft_media::pending::mark();
+        genfilm_media::pending::mark();
     }
     deferred
 }
@@ -362,7 +362,7 @@ fn audio_source(s: &Session, item: ItemId, channel: Channel, ranges: &[TimeRange
             Channel::One(_) => original_unreadable(),
         });
     }
-    let _earlier = KeepEarlierDeferral(filmcraft_media::pending::take());
+    let _earlier = KeepEarlierDeferral(genfilm_media::pending::take());
     let src = match channel {
         Channel::Mix => s.source(item),
         Channel::One(_) => {
@@ -372,8 +372,8 @@ fn audio_source(s: &Session, item: ItemId, channel: Channel, ranges: &[TimeRange
                 // "Unreadable" is also recorded when only the picture fails to decode, and the
                 // pool's source still reads the file's audio then. So open the original again:
                 // if it opens, read its audio; if not, the pool's source is the silent slate.
-                Some(st) if st.reason == filmcraft_render::offline::OfflineReason::Unreadable => {
-                    let filmcraft_project::MediaRef::File { path } = &m.media else { return Err(original_unreadable()) };
+                Some(st) if st.reason == genfilm_render::offline::OfflineReason::Unreadable => {
+                    let genfilm_project::MediaRef::File { path } = &m.media else { return Err(original_unreadable()) };
                     let fresh = s.media.follow(path).ok().and_then(|file| s.media.open_file(&file, &*s.services).ok());
                     Some(fresh.ok_or_else(original_unreadable)?)
                 }
@@ -406,7 +406,7 @@ fn audio_source(s: &Session, item: ItemId, channel: Channel, ranges: &[TimeRange
     {
         return Err(no_such_channel(&name, channels as usize));
     }
-    let source_rate = audio_info.map_or(filmcraft_media::MAX_AUDIO_SAMPLE_RATE, |audio| audio.sample_rate);
+    let source_rate = audio_info.map_or(genfilm_media::MAX_AUDIO_SAMPLE_RATE, |audio| audio.sample_rate);
     let chunk =
         audio_chunk_frames(rate, source_rate, channels).ok_or_else(|| format!("{name}: invalid audio format ({source_rate} Hz, {channels} channels)"))?;
     // The source can be a proxy, and its audio may itself come from the original when the proxy
@@ -444,7 +444,7 @@ fn read_audio(a: &AudioSource, range: TimeRange, channel: Channel) -> std::resul
     let rate = i64::from(sr);
     let first = range.start.to_units_floor(rate).max(0);
     let end = range.end().to_units_floor(rate).max(first);
-    let _earlier = KeepEarlierDeferral(filmcraft_media::pending::take());
+    let _earlier = KeepEarlierDeferral(genfilm_media::pending::take());
     let mut out: Vec<f32> = Vec::new();
     out.try_reserve_exact(usize::try_from(end - first).unwrap_or(0)).map_err(|e| format!("{name}: not enough memory for its audio ({e})"))?;
     let mut start = first;
@@ -559,9 +559,9 @@ fn transcript_cache(s: &Session) -> Option<std::path::PathBuf> {
 /// media pool opens the source the audio is decoded from; a file that changed since then would be
 /// transcribed from the source of the old file. None also for items without a readable file
 /// (generators, offline or missing media) and items from older projects, which have no record.
-fn current_identity(s: &Session, item: ItemId) -> Option<filmcraft_project::MediaIdentity> {
+fn current_identity(s: &Session, item: ItemId) -> Option<genfilm_project::MediaIdentity> {
     let ItemKind::Media(m) = &s.project.item(item)?.kind else { return None };
-    let filmcraft_project::MediaRef::File { path } = &m.media else { return None };
+    let genfilm_project::MediaRef::File { path } = &m.media else { return None };
     if m.offline {
         return None;
     }
@@ -1334,7 +1334,7 @@ fn download_model(s: &mut Session, p: &Value) -> Result<Value> {
     let job = crate::narration::new_job(s, format!("Downloading {}", m.name));
     let (prog, res) = (job.progress.clone(), job.result.clone());
     let target = asr::models::model_dir(&dir, m).to_string_lossy().to_string();
-    let job_id = crate::narration::spawn(s, job, wait, "filmcraft-speech-download", move || {
+    let job_id = crate::narration::spawn(s, job, wait, "genfilm-speech-download", move || {
         let _in_flight = in_flight;
         let t0 = web_time::Instant::now();
         let r = fetch_model(&dir, m, &prog);
@@ -1373,12 +1373,12 @@ fn remove_model(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 #[cfg(feature = "speech-download")]
-fn fetch_model(dir: &std::path::Path, m: &'static asr::models::ModelInfo, prog: &filmcraft_export::Progress) -> std::result::Result<(), String> {
+fn fetch_model(dir: &std::path::Path, m: &'static asr::models::ModelInfo, prog: &genfilm_export::Progress) -> std::result::Result<(), String> {
     crate::speech_models::fetch(dir, m, prog)
 }
 
 #[cfg(not(feature = "speech-download"))]
-fn fetch_model(_: &std::path::Path, _: &'static asr::models::ModelInfo, _: &filmcraft_export::Progress) -> std::result::Result<(), String> {
+fn fetch_model(_: &std::path::Path, _: &'static asr::models::ModelInfo, _: &genfilm_export::Progress) -> std::result::Result<(), String> {
     Err("model downloads are not available in this build (built without the `speech-download` feature)".into())
 }
 
@@ -1454,11 +1454,11 @@ pub fn commands() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::{MAX_AUDIO_CHUNK_BYTES, audio_chunk_frames, audio_chunk_frames_with_usize_limit};
-    use filmcraft_media::MediaSource as _;
+    use genfilm_media::MediaSource as _;
 
     #[test]
     fn audio_chunks_fit_the_buffer_budget_for_wide_sources() {
-        for channels in [0, 32, filmcraft_media::MAX_AUDIO_CHANNELS] {
+        for channels in [0, 32, genfilm_media::MAX_AUDIO_CHANNELS] {
             let frames = audio_chunk_frames(16_000, 16_000, channels).unwrap();
             let bytes_per_frame = u64::from(channels.max(1)) * std::mem::size_of::<f32>() as u64;
             let bytes = u64::try_from(frames).unwrap().saturating_mul(bytes_per_frame);
@@ -1470,11 +1470,11 @@ mod tests {
 
     #[test]
     fn high_sample_rate_audio_chunks_fit_the_source_buffer_budget() {
-        for (source_rate, channels) in [(384_000, 32), (384_000, filmcraft_media::MAX_AUDIO_CHANNELS), (0, 2), (384_001, 2)] {
+        for (source_rate, channels) in [(384_000, 32), (384_000, genfilm_media::MAX_AUDIO_CHANNELS), (0, 2), (384_001, 2)] {
             let output_frames = audio_chunk_frames(16_000, source_rate, channels).unwrap() as usize;
             let effective_source_rate =
-                if source_rate == 0 || source_rate > filmcraft_media::MAX_AUDIO_SAMPLE_RATE { filmcraft_media::MAX_AUDIO_SAMPLE_RATE } else { source_rate };
-            let source_frames = filmcraft_media::resample_source_frames(output_frames, effective_source_rate, 16_000).unwrap() + 2;
+                if source_rate == 0 || source_rate > genfilm_media::MAX_AUDIO_SAMPLE_RATE { genfilm_media::MAX_AUDIO_SAMPLE_RATE } else { source_rate };
+            let source_frames = genfilm_media::resample_source_frames(output_frames, effective_source_rate, 16_000).unwrap() + 2;
             let source_bytes = source_frames * channels.max(1) as usize * std::mem::size_of::<f32>();
             assert!(source_bytes <= MAX_AUDIO_CHUNK_BYTES as usize, "rate={source_rate}, channels={channels}, source window uses {source_bytes} bytes");
         }
@@ -1488,39 +1488,39 @@ mod tests {
     }
 
     struct MismatchedAudioSource {
-        original: filmcraft_media::MediaInfo,
-        proxy: filmcraft_media::MediaInfo,
+        original: genfilm_media::MediaInfo,
+        proxy: genfilm_media::MediaInfo,
     }
 
-    impl filmcraft_media::MediaSource for MismatchedAudioSource {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl genfilm_media::MediaSource for MismatchedAudioSource {
+        fn info(&self) -> &genfilm_media::MediaInfo {
             &self.original
         }
 
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<std::sync::Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: genfilm_media::FrameRequest) -> genfilm_media::Result<std::sync::Arc<genfilm_frame::VideoFrame>> {
+            Err(genfilm_media::MediaError::NoStream("video"))
         }
 
-        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
-            let actual = self.proxy.audio().ok_or(filmcraft_media::MediaError::NoStream("audio"))?;
-            let source_frames = filmcraft_media::resample_source_frames(frames, actual.sample_rate, sample_rate)?.saturating_add(2);
-            filmcraft_media::validate_audio_buffer_shape(actual.channels as usize, source_frames)?;
-            filmcraft_media::validate_audio_buffer_shape(actual.channels as usize, frames)?;
-            Ok(filmcraft_frame::AudioBuffer::silence(sample_rate, actual.channels as usize, frames))
+        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> genfilm_media::Result<genfilm_frame::AudioBuffer> {
+            let actual = self.proxy.audio().ok_or(genfilm_media::MediaError::NoStream("audio"))?;
+            let source_frames = genfilm_media::resample_source_frames(frames, actual.sample_rate, sample_rate)?.saturating_add(2);
+            genfilm_media::validate_audio_buffer_shape(actual.channels as usize, source_frames)?;
+            genfilm_media::validate_audio_buffer_shape(actual.channels as usize, frames)?;
+            Ok(genfilm_frame::AudioBuffer::silence(sample_rate, actual.channels as usize, frames))
         }
 
-        fn audio_info(&self) -> Option<&filmcraft_media::AudioStreamInfo> {
+        fn audio_info(&self) -> Option<&genfilm_media::AudioStreamInfo> {
             self.proxy.audio()
         }
     }
 
-    fn audio_info(sample_rate: u32, channels: u32) -> filmcraft_media::MediaInfo {
-        filmcraft_media::MediaInfo {
+    fn audio_info(sample_rate: u32, channels: u32) -> genfilm_media::MediaInfo {
+        genfilm_media::MediaInfo {
             name: "test".into(),
-            kind: filmcraft_media::MediaKind::AudioOnly,
-            duration: filmcraft_time::Tick::ZERO,
+            kind: genfilm_media::MediaKind::AudioOnly,
+            duration: genfilm_time::Tick::ZERO,
             video: None,
-            audio_streams: vec![filmcraft_media::AudioStreamInfo { sample_rate, channels, codec: "pcm".into(), bits_per_sample: Some(32) }],
+            audio_streams: vec![genfilm_media::AudioStreamInfo { sample_rate, channels, codec: "pcm".into(), bits_per_sample: Some(32) }],
             container: "test".into(),
             start_timecode: None,
             file_size: None,

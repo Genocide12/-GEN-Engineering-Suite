@@ -1,15 +1,15 @@
-use photocraft_doc::LayerContent;
-use photocraft_engine::EngineError;
-use photocraft_geom::Rect;
+use genphoto_doc::LayerContent;
+use genphoto_engine::EngineError;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::Tool;
 
 use super as crop;
 
-fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<PhotocraftApp>, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<GenPhotoApp>, String> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.background_jobs = false;
     if bitmap {
         app.run("file.new", json!({"width": 48, "height": 32, "mode": "grayscale", "background": "white"}))?;
@@ -24,7 +24,7 @@ fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<PhotocraftApp>, String
             let Some(LayerContent::Raster(surface)) = content else {
                 return Err(EngineError::Other("missing test raster layer".into()));
             };
-            let pixel = photocraft_raster::from_rgba(&surface.format(), [0.0, 0.0, 0.0, 1.0]);
+            let pixel = genphoto_raster::from_rgba(&surface.format(), [0.0, 0.0, 0.0, 1.0]);
             surface.fill_rect(Rect::new(-4, 4, 12, 16), &pixel);
             Ok(())
         })
@@ -38,7 +38,7 @@ fn scene(delete_pixels: bool, bitmap: bool) -> Result<Box<PhotocraftApp>, String
     Ok(app)
 }
 
-fn pixels_and_history(app: &PhotocraftApp) -> Result<(Rect, usize), String> {
+fn pixels_and_history(app: &GenPhotoApp) -> Result<(Rect, usize), String> {
     let st = app.session.active().ok_or("missing test document")?;
     let layer = st.active_layer.and_then(|id| st.doc.layer(id)).ok_or("missing test layer")?;
     let surface = layer.surface().ok_or("missing test raster")?;
@@ -113,7 +113,7 @@ fn a_default_frame_cannot_be_applied_to_another_document() -> Result<(), String>
     let doc = app.session.active().ok_or("missing test document")?.doc.id;
     let session = app.canvas_tools.crop.tool.session();
     assert!(crop::frame_on_document(session, doc).is_some());
-    assert!(crop::frame_on_document(session, photocraft_doc::DocId(doc.0 + 1)).is_none());
+    assert!(crop::frame_on_document(session, genphoto_doc::DocId(doc.0 + 1)).is_none());
     assert!(session.frame().is_some());
     Ok(())
 }

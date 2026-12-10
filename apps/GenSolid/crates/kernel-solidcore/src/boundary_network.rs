@@ -17,8 +17,8 @@ use solidcore_ops::network::{
 };
 use solidcore_record::brep::Brep;
 use solidcore_record::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_geom::bspline::NurbsSurface;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::bspline::NurbsSurface;
+use gensolid_geom::prelude::*;
 
 use crate::body::Body;
 use crate::continuity_order::{Construction, Continuity};
@@ -438,7 +438,7 @@ fn sketch_pieces(label: &str, plane: &Plane, segs: &[Seg2]) -> Result<Vec<solidc
 /// The curves the 3D sketch path `path` is made of, each on its interval, in the path's order: a
 /// drawn spline's spans (cubics), an arc as its circle, any other exact curve as itself, and a
 /// polyline's lines. A span is one curve however many points [`PointPath::points`] gives it
-/// ([`solidcraft_geom::catmull_rom::SPAN_SAMPLES`] for a drawn spline's): the proof of a side
+/// ([`gensolid_geom::catmull_rom::SPAN_SAMPLES`] for a drawn spline's): the proof of a side
 /// runs once a curve ([`input_gap`]), and a proof costs the same for a short line as for a whole
 /// span (#26358). A curve of no length is left out: it bounds nothing, as a line between two
 /// equal points bounds nothing.
@@ -580,7 +580,7 @@ fn free_ends(label: &str, curves: &[(solidcore_record::brep::Curve, [f64; 2])]) 
 /// (`SmSurface::Test #1 Bad Surf FlatCorner`), and Stitch runs that check: the surface is refused
 /// here, naming the two `boundary` curves that meet there, rather than left for the next
 /// operation to fail on. Whether a corner is flat is the kernel's own test of the built face
-/// ([`solidcraft_smlib::Brep::face_flat_corners`]); the curves named are the sides with an end
+/// ([`gensolid_smlib::Brep::face_flat_corners`]); the curves named are the sides with an end
 /// at the corner, within [`CROSS_TOLERANCE`] ([`meet`]).
 fn flat_corner_refusal(corner: Vec3, boundary: &[&BoundaryCurve]) -> Result<KernelError> {
     // the sides with an end at the corner
@@ -976,7 +976,7 @@ mod tests {
     /// lines. Each arc meets its lines at 180°, so the patch is singular at its corners, and a
     /// boundary walk can run from such a corner onto the surface's extrapolation past its domain
     /// (a planar spline passes through every point of its plane there): the face measured
-    /// 289 mm² for its 158.5. The mesher is SolidCraft's own (`crate::tess::plan`), which keeps
+    /// 289 mm² for its 158.5. The mesher is GenSolid's own (`crate::tess::plan`), which keeps
     /// the walk on the domain. Its area is the stadium's, 80 + 25π, by the faces, the measuring
     /// mesh and the display mesh.
     #[test]
@@ -1017,7 +1017,7 @@ mod tests {
     fn flat(u: &[BoundaryCurve], v: &[BoundaryCurve]) -> (Body, f64) {
         let body = boundary_surface(u, v).unwrap();
         assert!(body.is_surface() && body.face_count() == 1);
-        let check = body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+        let check = body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
         assert!(check.is_valid(), "{check}");
         let area = body.faces(0.01).unwrap().iter().map(|f| f.area).sum();
         (body, area)
@@ -1734,7 +1734,7 @@ mod tests {
         let (near, far) = (arch(0.0), arch(40.0));
         let pieces = |c: &BoundaryCurve| input_curves(c).unwrap().unwrap().len();
         assert_eq!(pieces(&on_path("U1", &near)), 4, "one curve a span");
-        assert_eq!(pieces(&on_points("U1", &near)), 4 * solidcraft_geom::catmull_rom::SPAN_SAMPLES, "points alone: a line between each two");
+        assert_eq!(pieces(&on_points("U1", &near)), 4 * gensolid_geom::catmull_rom::SPAN_SAMPLES, "points alone: a line between each two");
 
         let by_path = boundary_surface(&[on_path("U1", &near), on_path("U2", &far)], &[]).unwrap();
         let by_points = boundary_surface(&[on_points("U1", &near), on_points("U2", &far)], &[]).unwrap();
@@ -1834,7 +1834,7 @@ mod tests {
     /// `NETWORK_BENCH` lists the networks as `NUxNV` (default `5x4,13x7`): NU splines across and NV
     /// along a canopy 1.1 m by 1.78 m, every fit point a crossing. Run by hand, without other
     /// builds running:
-    /// `cargo test -p solidcraft-kernel --profile profiling --lib benchmark_network_of_drawn_splines -- --ignored --nocapture`.
+    /// `cargo test -p gensolid-kernel --profile profiling --lib benchmark_network_of_drawn_splines -- --ignored --nocapture`.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore = "benchmark: run by hand"]
@@ -1858,14 +1858,14 @@ mod tests {
                 let order: [bool; 2] = if run % 2 == 0 { [true, false] } else { [false, true] };
                 for spans in order {
                     let (u, v) = (curves(&across, "U", spans), curves(&along, "V", spans));
-                    solidcraft_profile::reset();
-                    solidcraft_profile::set_enabled(true);
+                    gensolid_profile::reset();
+                    gensolid_profile::set_enabled(true);
                     let t = std::time::Instant::now();
                     let body = boundary_surface(&u, &v).unwrap();
                     let ms = t.elapsed().as_secs_f64() * 1e3;
-                    solidcraft_profile::set_enabled(false);
+                    gensolid_profile::set_enabled(false);
                     // the span is entered twice a proof (the curve's form, then the proof)
-                    let proofs = solidcraft_profile::report().rows.iter().find(|r| r.name == "curve_face_gap_bound").map_or(0, |r| r.count / 2);
+                    let proofs = gensolid_profile::report().rows.iter().find(|r| r.name == "curve_face_gap_bound").map_or(0, |r| r.count / 2);
                     println!(
                         "NETWORK_BENCH {nu}x{nv} run={run} sides_proved_on={} ms={ms:.0} proofs={proofs} faces={} widest_tolerance={:.2e}",
                         if spans { "spans" } else { "lines" },

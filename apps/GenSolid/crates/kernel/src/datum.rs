@@ -1,26 +1,26 @@
-//! The router's datum constructions ([`solidcraft_kernel_api::Datums`]), as
-//! `solidcraft_kernel::datum`: the planes, axes and points a model is laid out on, from planes,
+//! The router's datum constructions ([`gensolid_kernel_api::Datums`]), as
+//! `gensolid_kernel::datum`: the planes, axes and points a model is laid out on, from planes,
 //! lines, points, analytic surfaces, edges and record curves. A construction's refusal reaches the
 //! application typed ([`crate::KernelError::Datum`]).
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::Datums;
-use solidcraft_kernel_api::OpKind;
-use solidcraft_kernel_api::face_surface::FaceSurface;
-use solidcraft_kernel_api::record::brep::Curve;
-use solidcraft_kernel_api::record::{Plane, Vec3};
+use gensolid_kernel_api::Datums;
+use gensolid_kernel_api::OpKind;
+use gensolid_kernel_api::face_surface::FaceSurface;
+use gensolid_kernel_api::record::brep::Curve;
+use gensolid_kernel_api::record::{Plane, Vec3};
 
-pub use solidcraft_kernel_api::datum::{DatumRefusal, DatumRefused, Line};
+pub use gensolid_kernel_api::datum::{DatumRefusal, DatumRefused, Line};
 #[cfg(feature = "solidcore")]
-pub use solidcraft_kernel_solidcore::point_path::record_curves;
+pub use gensolid_kernel_solidcore::point_path::record_curves;
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::NO_KERNEL;
 use crate::{Body, KernelError, Result, Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The stub build's answer: no kernel constructs a datum.
 #[cfg(not(feature = "solidcore"))]
@@ -30,7 +30,7 @@ fn unbuilt(what: &str) -> KernelError {
 
 /// The record of an exact body: a mesh body has no exact edges.
 #[cfg(feature = "solidcore")]
-fn exact_record(b: &Body) -> Result<&solidcraft_kernel_api::record::brep::Brep> {
+fn exact_record(b: &Body) -> Result<&gensolid_kernel_api::record::brep::Brep> {
     if b.is_mesh() {
         return Err(KernelError::Invalid("a mesh body has no exact edges".into()));
     }

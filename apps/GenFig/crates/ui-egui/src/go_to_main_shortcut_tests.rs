@@ -4,8 +4,8 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Event, PointerButton, Pos2, Rect, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

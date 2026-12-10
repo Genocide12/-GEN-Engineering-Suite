@@ -1,5 +1,5 @@
 use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
-use texturecraft_engine::formats::{Dest, MapPreview};
+use gentexture_engine::formats::{Dest, MapPreview};
 
 /// An output map's file, small, then each of its channels in grey, as textures to draw
 pub(super) struct MapPreviewPictures {

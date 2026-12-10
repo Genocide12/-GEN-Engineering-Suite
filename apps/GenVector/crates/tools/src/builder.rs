@@ -18,8 +18,8 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use craft_geom::{BezPath, FillRule, PathData, Point, Rect, Shape as _, SubPath};
 use craft_pathops as po;
 use serde_json::{Value, json};
-use vectorcraft_color::{Paint, Swatch};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_color::{Paint, Swatch};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey, json_ids};
 
@@ -268,7 +268,7 @@ fn spawn_merge(map: Arc<BuilderMap>, touched: Touched, gap: f64, inputs: Vec<Mer
     let gate = testing::take();
     #[cfg(test)]
     let tell = background_finished().tell();
-    let spawned = std::thread::Builder::new().name("vectorcraft-shape-builder-merge".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("genvector-shape-builder-merge".into()).spawn(move || {
         // The sender goes first, so the count comes after the result or the merge's failure.
         #[cfg(test)]
         let (_tell, tx) = (tell, tx);
@@ -551,7 +551,7 @@ impl ShapeBuilderTool {
         if self.cache.get(cx, self.opts.open_filled_as_closed).shapes.is_empty() {
             return Action::Status(SELECT_PATHS.into());
         }
-        let unselected = vectorcraft_doc::hit::hit_test(cx.doc, p, cx.hit_options()).is_some_and(|h| {
+        let unselected = genvector_doc::hit::hit_test(cx.doc, p, cx.hit_options()).is_some_and(|h| {
             let chain: Vec<NodeId> = h.ancestry.iter().copied().chain([h.leaf]).collect();
             let path = chain
                 .iter()

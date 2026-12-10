@@ -8,8 +8,8 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::shaper::SOURCES;
-use vectorcraft_doc::{Document, NodeId, Selection};
+use genvector_doc::shaper::SOURCES;
+use genvector_doc::{Document, NodeId, Selection};
 
 use crate::{Action, ToolContext};
 
@@ -151,11 +151,11 @@ mod tests {
         let mut s = Selection::default();
         s.add(g);
         assert!(ShaperWidget::of(&d, &s, None, 1.0).is_some());
-        d.mask_edit = Some(vectorcraft_doc::MaskEdit { object: rect, layer });
+        d.mask_edit = Some(genvector_doc::MaskEdit { object: rect, layer });
         assert!(ShaperWidget::of(&d, &s, Some(layer), 1.0).is_none(), "mask editing");
         assert!(ShaperWidget::of(&d, &Selection::default(), Some(sources), 1.0).is_none(), "mask editing, sources isolated");
         d.mask_edit = None;
-        d.pattern_edit = Some(vectorcraft_doc::pattern::PatternEdit { pattern: "P".into(), layer, original: None });
+        d.pattern_edit = Some(genvector_doc::pattern::PatternEdit { pattern: "P".into(), layer, original: None });
         assert!(ShaperWidget::of(&d, &s, Some(layer), 1.0).is_none(), "pattern editing");
         assert!(ShaperWidget::of(&d, &Selection::default(), Some(sources), 1.0).is_none(), "pattern editing, sources isolated");
     }

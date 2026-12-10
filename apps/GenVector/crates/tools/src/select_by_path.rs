@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use craft_geom::kurbo::Shape;
 use craft_geom::{BezPath, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::{PathTouchOptions, leaves_at, touched_by_path};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, SymbolBoxes};
+use genvector_doc::hit::{PathTouchOptions, leaves_at, touched_by_path};
+use genvector_doc::{Document, Node, NodeId, NodeKind, SymbolBoxes};
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
 
@@ -343,7 +343,7 @@ mod tests {
     use crate::PaintDefaults;
     use crate::testutil::{cx, doc_with_rect};
     use craft_geom::{Rect, shapes};
-    use vectorcraft_doc::{Appearance, Node, Selection};
+    use genvector_doc::{Appearance, Node, Selection};
 
     fn ev(kind: PointerKind, x: f64, y: f64, mods: Mods) -> PointerEvent {
         PointerEvent { kind, pos: Point::new(x, y), mods, backquote: false, pressure: 1.0, pen: None }

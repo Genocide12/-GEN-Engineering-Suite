@@ -2,8 +2,8 @@
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Node, NodeKind};
 
 use crate::*;
 

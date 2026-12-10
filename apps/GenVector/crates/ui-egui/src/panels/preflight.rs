@@ -21,7 +21,7 @@ use craft::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 pub const ID: &str = "preflight";
 const RECHECK: f64 = 2.0;
@@ -60,7 +60,7 @@ pub(crate) struct Cache {
     error: Option<String>,
 }
 
-fn cached(app: &mut VectorcraftApp, ui: &Ui, force: bool) -> Cache {
+fn cached(app: &mut GenVectorApp, ui: &Ui, force: bool) -> Cache {
     let o = app.ui.preflight_panel.options.clone();
     let Some(st) = app.session.active() else { return Cache::default() };
     let (uid, revision) = (st.uid, st.revision);
@@ -105,7 +105,7 @@ fn reason(code: &str) -> &str {
 }
 
 /// All locating actions go through commands. Resource findings name a visible canvas owner.
-fn locate(app: &mut VectorcraftApp, finding: &Value) {
+fn locate(app: &mut GenVectorApp, finding: &Value) {
     let ids = finding["ids"].as_array().cloned().unwrap_or_default();
     if ids.is_empty() {
         return;
@@ -252,7 +252,7 @@ fn output_names(lang: crate::i18n::Lang) -> [&'static str; 3] {
 }
 
 /// The Output, Minimum PPI, Active Artboard Only and Recheck controls; true when Recheck was pressed.
-fn options(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+fn options(app: &mut GenVectorApp, ui: &mut Ui) -> bool {
     let current = app.ui.preflight_panel.options.clone();
     let outputs: Vec<Entry<usize>> =
         output_names(crate::i18n::current()).into_iter().enumerate().map(|(i, name)| Entry::new(i, name.to_owned())).collect();
@@ -293,7 +293,7 @@ fn options(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
     force
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(document) = app.session.active().map(|st| st.uid) else {
         app.ui.preflight_panel.menu = None;
         Notice::new(Tone::Neutral, tl!("Open a document to check it before delivery.").to_owned())
@@ -318,7 +318,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     results(app, ui, document, &cache.report);
 }
 
-fn results(app: &mut VectorcraftApp, ui: &mut Ui, document: u64, report: &Value) {
+fn results(app: &mut GenVectorApp, ui: &mut Ui, document: u64, report: &Value) {
     let rows = PreflightRows::new(report);
     let pending = Pending::default();
     let list = FindingsList::new(tl!("Findings")).id(ui.scope_id().with(("preflight-findings", document)));

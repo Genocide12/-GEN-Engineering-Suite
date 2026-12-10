@@ -4,7 +4,7 @@ use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 
@@ -61,7 +61,7 @@ fn extrude_to_a_planar_face_boundary_follows_it_after_reload() {
         run(&mut s, "solid.extrude", json!({"to": to, "to_offset": 2, "operation": "new", "body_name": "Post"}));
         let b = body(&mut s, "Post");
         assert!((b["bbox"]["min"][2].as_f64().unwrap() - 18.0).abs() < 1e-6, "{b}");
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         let mut cold = Session::new(doc);
         for current in [&mut s, &mut cold] {
             run(current, "parameters.change", json!({"name": "step_height", "expression": "15 mm"}));
@@ -145,13 +145,13 @@ fn revolve_to_a_cylinder_follows_it() {
         }
         let st = s.model.state();
         let (arc, post) = (st.body("Arc").unwrap(), st.body("Post").unwrap());
-        let overlap = solidcraft_kernel::boolean(&arc.body, &post.body, solidcraft_kernel::BoolOp::Intersect)
+        let overlap = gensolid_kernel::boolean(&arc.body, &post.body, gensolid_kernel::BoolOp::Intersect)
             .ok()
             .flatten()
-            .map(|b| solidcraft_kernel::measure(&b).map(|m| m.volume).unwrap_or(0.0))
+            .map(|b| gensolid_kernel::measure(&b).map(|m| m.volume).unwrap_or(0.0))
             .unwrap_or(0.0);
         assert!(overlap < 1e-3, "no overlap: {overlap}");
-        let v = solidcraft_kernel::measure(&arc.body).unwrap().volume;
+        let v = gensolid_kernel::measure(&arc.body).unwrap().volume;
         let full = PI * (225.0 - 100.0) * 5.0;
         // The post is at a quarter turn one way (three quarters the other): the ring stops
         // short of the post's centre line, within its half-width of it.
@@ -928,11 +928,11 @@ fn a_to_vertex_saved_with_the_walls_name_still_ends_at_its_height() {
     for p in kind.face_points_mut() {
         *p = cad_values::Vec3::new(100.0, 35.0, 630.0);
     }
-    let wall = solidcraft_doc::face_point_names(&s.doc, &s.model.state(), &kind, f.component).unwrap();
+    let wall = gensolid_doc::face_point_names(&s.doc, &s.model.state(), &kind, f.component).unwrap();
     assert_eq!(wall, ["F1:+x"]);
-    let mut doc: solidcraft_doc::Document = (*s.doc).clone();
+    let mut doc: gensolid_doc::Document = (*s.doc).clone();
     doc.features.last_mut().unwrap().face_names = wall;
-    let mut cold = Session::new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+    let mut cold = Session::new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
     let b = body(&mut cold, "T");
     let z = |k: &str| b["bbox"][k][2].as_f64().unwrap_or(f64::NAN);
     assert!((z("min") - 640.0).abs() < 1e-6 && (z("max") - 650.0).abs() < 1e-6, "{b}");
@@ -943,8 +943,8 @@ fn a_to_vertex_saved_with_the_walls_name_still_ends_at_its_height() {
 /// sketch plane or from a From Object face, take a sketch that follows the offset.
 #[test]
 fn the_faces_of_an_extrude_with_a_taper_of_zero_and_a_start_offset_take_a_sketch() {
-    use solidcraft_doc::config::FaceCertificate;
-    use solidcraft_geom::PlaneGeom;
+    use gensolid_doc::config::FaceCertificate;
+    use gensolid_geom::PlaneGeom;
     for from in [None, Some(json!([20, 15, 10]))] {
         let mut s = Session::default();
         run(&mut s, "parameters.add", json!({"name": "lift", "expression": "20 mm"}));
@@ -967,7 +967,7 @@ fn the_faces_of_an_extrude_with_a_taper_of_zero_and_a_start_offset_take_a_sketch
             let p = json!({"plane": {"face": [x, 15.0, level + 20.0 + rise]}, "name": name});
             let id = s.execute("sketch.create", &p).unwrap_or_else(|e| panic!("from {from:?}, {name}: {e}"))["sketch"].as_u64().unwrap();
             run(&mut s, "sketch.finish", json!({}));
-            let solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor: Some(anchor), .. }, .. } =
+            let gensolid_doc::FeatureKind::Sketch { plane: gensolid_doc::PlaneRef::Face { anchor: Some(anchor), .. }, .. } =
                 &s.doc.feature(id).unwrap().kind
             else {
                 panic!("from {from:?}, {name}: the sketch is not attached to the face");
@@ -983,7 +983,7 @@ fn the_faces_of_an_extrude_with_a_taper_of_zero_and_a_start_offset_take_a_sketch
         }
         // A bigger lift moves the pad up 5 mm: each sketch goes with its face, also in the reopened design.
         run(&mut s, "parameters.change", json!({"name": "lift", "expression": "25 mm"}));
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         reopened.refresh();
         for current in [&s, &reopened] {
             assert!(current.model.results.iter().all(|r| r.error.is_none()), "from {from:?}: {:?}", current.model.results);
@@ -1140,7 +1140,7 @@ fn far_end_through_all_join_keeps_the_old_reach_for_an_old_design() {
     assert!((volume - 4000.0).abs() < 1e-3 && (z_max - 10.0).abs() < 1e-6, "new: volume {volume}, z max {z_max}");
     let mut json: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     assert_eq!(strip_key(&mut json, "through_all_to_corner"), 1, "the new join saves its marker once");
-    let doc = solidcraft_doc::Document::from_json(&json.to_string()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&json.to_string()).unwrap();
     let mut old = Session::new(doc);
     let (volume, z_max) = block_volume_and_z_max(&mut old);
     assert!((volume - 4307.2).abs() < 1e-3 && (z_max - 11.2).abs() < 1e-6, "old: volume {volume}, z max {z_max}");
@@ -1263,7 +1263,7 @@ fn two_sided_extrude_to_a_cone_survives_undo_redo_and_reload() {
     run(&mut s, "edit.redo", json!({}));
     let (z_redone, v_redone) = z_max_and_volume(&mut s);
     assert!((z_redone - 5.0).abs() < 1e-6 && (v_redone - v).abs() < 1e-6, "redone: z {z_redone}, volume {v_redone} against {v}");
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let mut cold = Session::new(doc);
     let (z_cold, v_cold) = z_max_and_volume(&mut cold);
     assert!((z_cold - 5.0).abs() < 1e-6 && (v_cold - v).abs() < 1e-6, "reloaded: z {z_cold}, volume {v_cold} against {v}");
@@ -1510,7 +1510,7 @@ fn extrude_to_a_construction_plane_follows_it() {
         run(&mut s, "construct.plane.offset", json!({"base": "XY", "offset": "H", "name": "Target"}));
         run(&mut s, "solid.extrude", json!({"sketch": "Base", "to": to, "body_name": "Post"}));
         assert_block(&mut s, "Post", (20.0 * 10.0 * 25.0, 0.0, 25.0));
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         let mut cold = Session::new(doc);
         for current in [&mut s, &mut cold] {
             run(current, "parameters.change", json!({"name": "H", "expression": "40 mm"}));
@@ -1734,7 +1734,7 @@ fn the_second_side_to_a_construction_plane_follows_it() {
         run(&mut s, "construct.plane.offset", json!({"base": "XY", "offset": "B", "name": "Below"}));
         run(&mut s, "solid.extrude", json!({"sketch": "Base", "distance": 10, "to2": to2, "body_name": "Post"}));
         assert_block(&mut s, "Post", (20.0 * 10.0 * 25.0, -15.0, 10.0));
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         let mut cold = Session::new(doc);
         for current in [&mut s, &mut cold] {
             run(current, "parameters.change", json!({"name": "B", "expression": "-30 mm"}));
@@ -1870,7 +1870,7 @@ fn extend_the_to_face_survives_undo_redo_and_reload() {
     run(&mut s, "edit.redo", json!({}));
     let v = volume_of(&mut s, "Post");
     assert!((v - WIDE_POST).abs() < 1e-4 * WIDE_POST, "redone: {v}");
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert!(s.doc.to_json().contains("extend_to_face"), "the option is saved");
     let mut cold = Session::new(doc);
     let v = volume_of(&mut cold, "Post");
@@ -2330,7 +2330,7 @@ fn to_on_a_wall_near_its_edge_ends_at_the_pick() {
                 n + 1
             });
             assert_eq!(marked, 1);
-            let mut old = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).expect("reads"));
+            let mut old = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).expect("reads"));
             near(volume(&mut old, "Post"), 4.0 * (10.0 + 4e-3 * 1200f64.sqrt()), "the old reading");
         }
     }
@@ -2415,12 +2415,12 @@ fn a_design_saved_before_exact_picks_marks_its_to2_extrude_too() {
             extent.remove("pick_clamped");
         }
     }
-    let old = solidcraft_doc::Document::from_json(&saved.to_string()).expect("reads");
+    let old = gensolid_doc::Document::from_json(&saved.to_string()).expect("reads");
     let marks: Vec<(String, bool)> = old
         .features
         .iter()
         .filter_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Extrude { extent, .. } => Some((f.name.clone(), extent.pick_clamped)),
+            gensolid_doc::FeatureKind::Extrude { extent, .. } => Some((f.name.clone(), extent.pick_clamped)),
             _ => None,
         })
         .collect();
@@ -2443,10 +2443,10 @@ fn a_redefine_with_the_same_parameters_keeps_an_old_designs_pick() {
     for f in saved["features"].as_array_mut().into_iter().flatten().filter(|f| f["type"] == "extrude") {
         f["extent"]["pick_clamped"] = json!(true);
     }
-    let mut old = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).expect("reads"));
+    let mut old = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).expect("reads"));
     let want = 4.0 * (10.0 + 4e-3 * 1200f64.sqrt());
     near(volume(&mut old, "Post"), want, "the old reading");
-    let post = old.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Extrude { .. })).map(|f| f.id).expect("the post");
+    let post = old.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::Extrude { .. })).map(|f| f.id).expect("the post");
     run(&mut old, "timeline.redefine", json!({"feature": post, "command": "solid.extrude", "params": params}));
     near(volume(&mut old, "Post"), want, "after the redefine");
     run(&mut old, "timeline.edit", json!({"feature": post, "set": {"extent.to_offset": "0"}}));
@@ -2473,7 +2473,7 @@ fn extend_to_face_on_an_edge_keeps_the_snapped_face_in_an_old_design() {
             f["face_names"] = json!([]);
         }
     }
-    let doc = solidcraft_doc::Document::from_json(&json.to_string()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&json.to_string()).unwrap();
     let mut old = Session::new(doc);
     near(volume(&mut old, "Tool"), 2.0 * 1.0 * (10.0 - to[2]), "old design");
 }

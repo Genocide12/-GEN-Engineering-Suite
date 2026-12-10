@@ -11,7 +11,7 @@
 
 use std::cell::Cell;
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 
 /// A family of modelling operations whose results are numbered together.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -3,7 +3,7 @@
 //! on (the spine) from their kinds and placement, and the dispatch of a classified round to
 //! its exact builder.
 //!
-//! Not in the pinned upstream: the SolidCraft fork's `source/SMLib/src/SmFilletExact.cpp`
+//! Not in the pinned upstream: the GenSolid fork's `source/SMLib/src/SmFilletExact.cpp`
 //! and `source/SMLib/inc/SmFilletExact.h` (tangency-labs/smlib@b5f2867, in its final form at
 //! tangency-labs/smlib@7ac037e), behind
 //! [`UpstreamFixes::fillet_exact_round_classes`](crate::kernel::UpstreamFixes::fillet_exact_round_classes)
@@ -418,7 +418,7 @@ pub fn classify_exact_blend(
         let q = slot.surface.surface.evaluate_point_extending(k, uv)?;
         // A station past the face's edge is read where its offset was: on the extension
         // just made, which a base surface does not reach (its point there clamps to the
-        // edge, and `q - p` is no offset). Not the fork (SolidCraft #19679): and at the
+        // edge, and `q - p` is no offset). Not the fork (GenSolid #19679): and at the
         // point the offset read, which past a periodic seam (a sphere's or cone's section
         // beside its seam) is `uv` wrapped across it; read at `uv` itself the base clamps
         // to the seam, and `q - p` was the offset only to 1.7e-8 (a 0.22 round 0.0036 of a

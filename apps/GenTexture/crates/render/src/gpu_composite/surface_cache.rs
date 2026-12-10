@@ -23,7 +23,7 @@ impl SurfaceCache {
                     .par_iter()
                     .zip(&grid.bary[indices])
                     .map(|(&tri, &[u, v])| {
-                        let pack = |v| u32::from(texturecraft_texel::to_u16(v));
+                        let pack = |v| u32::from(gentexture_texel::to_u16(v));
                         [tri, pack(u) | (pack(v) << 16)]
                     })
                     .collect_into_vec(&mut pixels);

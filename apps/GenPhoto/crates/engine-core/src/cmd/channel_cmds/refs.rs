@@ -108,7 +108,7 @@ pub(super) fn native_pixels(doc: &Document, layer: Option<LayerId>) -> Result<(V
                 Some(s) => s,
                 None => {
                     if let LayerContent::Shape(shape) = &l.content {
-                        return Ok((photocraft_vector::render_shape(shape, fmt, r).read_region(r), n));
+                        return Ok((genphoto_vector::render_shape(shape, fmt, r).read_region(r), n));
                     }
                     return Err(EngineError::Other(format!("layer \"{}\" has no pixels", l.name)));
                 }
@@ -124,7 +124,7 @@ pub(super) fn native_pixels(doc: &Document, layer: Option<LayerId>) -> Result<(V
         None => {
             // The composite is straight RGBA f32.
             crate::allocation::check_dense(r, 16u64.saturating_add(out), "reading this channel source")?;
-            let buf = photocraft_compose::render(doc, r);
+            let buf = genphoto_compose::render(doc, r);
             Ok((buf.px.iter().flat_map(|p| from_rgba(&fmt, *p)).collect(), n))
         }
     }
@@ -201,7 +201,7 @@ fn ref_planes(doc: &Document, layer: Option<LayerId>, active: Option<LayerId>, r
                 // Use its existing renderer rather than treating it as a canvas-wide fill.
                 None => match &l.content {
                     LayerContent::Shape(shape) => vec![
-                        photocraft_vector::CompiledShape::new(shape, photocraft_vector::DEFAULT_TOLERANCE, area)
+                        genphoto_vector::CompiledShape::new(shape, genphoto_vector::DEFAULT_TOLERANCE, area)
                             .render_rgba(area)
                             .into_iter()
                             .map(|p| p[3])
@@ -223,8 +223,8 @@ fn ref_planes(doc: &Document, layer: Option<LayerId>, active: Option<LayerId>, r
             let l = doc.layer(id).ok_or(EngineError::NoLayer(id))?;
             let m = l.vector_mask.as_ref().ok_or_else(|| EngineError::Other(format!("layer \"{}\" has no vector mask", l.name)))?;
             // The path's shape, whether or not the mask is enabled (as Photoshop loads it).
-            let shape = photocraft_doc::VectorMask { enabled: true, density: 1.0, feather: 0.0, ..m.clone() };
-            vec![photocraft_vector::vector_mask_values(&shape, area)]
+            let shape = genphoto_doc::VectorMask { enabled: true, density: 1.0, feather: 0.0, ..m.clone() };
+            vec![genphoto_vector::vector_mask_values(&shape, area)]
         }
     })
 }
@@ -240,8 +240,8 @@ pub(super) fn gray_plane(doc: &Document, layer: Option<LayerId>, active: Option<
     let fmt = doc.pixel_format();
     // This CMS transform matches the measured default sRGB/RGB8 Gray values (#14512).
     // Other profiles, depths and modes are unmeasured and must keep their existing conversion.
-    if fmt.mode == photocraft_color::ColorMode::Rgb
-        && fmt.sample == photocraft_color::SampleType::U8
+    if fmt.mode == genphoto_color::ColorMode::Rgb
+        && fmt.sample == genphoto_color::SampleType::U8
         && let [red, green, blue] = planes.as_slice()
     {
         use craft_cms::{Builtin, TransformOptions};
@@ -358,7 +358,7 @@ impl ResolvedSource {
     /// the layer's tiles, in parallel rows.
     /// `canceled` is asked between batches of rows: once it says so the rest are left unread
     /// (the caller then drops the result).
-    pub(super) fn transparency_band(&self, canceled: &dyn Fn() -> bool) -> Option<(photocraft_geom::Rect, Vec<f32>)> {
+    pub(super) fn transparency_band(&self, canceled: &dyn Fn() -> bool) -> Option<(genphoto_geom::Rect, Vec<f32>)> {
         if self.r != ChanRef::Transparency || self.merged_transparency || self.invert {
             return None;
         }
@@ -375,7 +375,7 @@ impl ResolvedSource {
         }
         let band = s.tile_bounds().intersect(&doc.bounds());
         if band.is_empty() {
-            return Some((photocraft_geom::Rect::EMPTY, Vec::new()));
+            return Some((genphoto_geom::Rect::EMPTY, Vec::new()));
         }
         let w = band.width() as usize;
         let mut plane = vec![0.0f32; w * band.height() as usize];
@@ -401,7 +401,7 @@ impl ResolvedSource {
     pub(super) fn planes(&self, cmd: &str) -> Result<Vec<Vec<f32>>> {
         let doc = &*self.doc;
         let mut planes = if self.merged_transparency {
-            vec![photocraft_compose::render(doc, doc.bounds()).px.iter().map(|p| p[3]).collect()]
+            vec![genphoto_compose::render(doc, doc.bounds()).px.iter().map(|p| p[3]).collect()]
         } else if self.gray {
             vec![gray_plane(doc, self.layer, self.active, self.r)?]
         } else {

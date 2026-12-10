@@ -453,7 +453,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#23831"
+      "tangency-labs/gensolid#23831"
     ],
     "volume_mm3": 33218.6226954,
     "what": "a 1 mm chamfer on a chain of four edges along a part's side: a slanted edge and an R5 cove on the x=14 side face, then, past a 135 degree fold onto a 4 mm step chamfer, the cove again and the wall above it. The fold lands on the cove, so the corner's bevel ends on a curved face (before: 'Fillet Corner Error: Vertex Computation Failure')"
@@ -490,7 +490,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#23831"
+    "tangency-labs/gensolid#23831"
   ],
   "traced_ops": [
     "extrude",

@@ -3,7 +3,7 @@ pub(super) struct PipelineLog;
 
 impl log::Log for PipelineLog {
     fn enabled(&self, metadata: &log::Metadata) -> bool {
-        metadata.level() <= log::Level::Debug && metadata.target().starts_with("texturecraft_render")
+        metadata.level() <= log::Level::Debug && metadata.target().starts_with("gentexture_render")
     }
 
     fn log(&self, record: &log::Record) {

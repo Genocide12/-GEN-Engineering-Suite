@@ -1,6 +1,6 @@
 use super::{Group, Page};
-use solidcraft_ui_intent::{Act, Described, HostInstance, Intent, IntentQueue, Node, NodeId, NodeKind, Phase, Row, SelectMode};
-use solidcraft_ui_kit::{self as kit, PresentationState};
+use gensolid_ui_intent::{Act, Described, HostInstance, Intent, IntentQueue, Node, NodeId, NodeKind, Phase, Row, SelectMode};
+use gensolid_ui_kit::{self as kit, PresentationState};
 use std::collections::VecDeque;
 
 pub const PAGE: Page = Page {
@@ -69,7 +69,7 @@ impl Example {
             }
             ui.ctx().request_repaint();
         }
-        kit::section_heading(ui, solidcraft_ui_text::tr_by_id("gallery.described.log"));
+        kit::section_heading(ui, gensolid_ui_text::tr_by_id("gallery.described.log"));
         let lines = self.log.iter().map(String::as_str).collect::<Vec<_>>().join("\n");
         kit::text_lines(ui, "described-intents", &lines);
     }

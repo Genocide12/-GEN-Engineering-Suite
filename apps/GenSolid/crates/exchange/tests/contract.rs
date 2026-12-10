@@ -10,8 +10,8 @@ use std::f64::consts::PI;
 
 use cad_values::Vec3;
 use common::*;
-use solidcraft_doc::{Document, FeatureKind, Model, Operation, UserMaterial, dir_expr, point_expr};
-use solidcraft_exchange::{
+use gensolid_doc::{Document, FeatureKind, Model, Operation, UserMaterial, dir_expr, point_expr};
+use gensolid_exchange::{
     BodyName, Elasticity, Error, FaceName, Grams, MaterialAxes, Mm, Mm2, Mm3, Options, Override, ParameterValue, Point, Property, Quantity, Radians,
     Snapshot, Surface, Tolerance, from_json, open, to_json,
 };
@@ -52,7 +52,7 @@ fn a_box_is_six_named_outward_planes_closed_with_its_volume() {
 fn a_hole_is_a_cylinder_face_with_its_axis_and_radius() {
     let doc = holed_doc();
     // A design container (`.sc`) opens as the JSON does.
-    let container = solidcraft_io::write_design_container(&doc).unwrap();
+    let container = gensolid_io::write_design_container(&doc).unwrap();
     let s = open(&container).unwrap().snapshot(&Options::default()).unwrap();
     assert_eq!(to_json(&s).unwrap(), to_json(&snap(&doc)).unwrap());
     let [b] = s.bodies.as_slice() else { panic!("one body") };
@@ -162,7 +162,7 @@ fn materials_carry_density_and_card_properties() {
         name: "Alloy X".into(),
         density: 7.5,
         appearance: None,
-        physical_card: Some(solidcraft_doc::physical_material::ValidatedCard::from_value(&card).unwrap()),
+        physical_card: Some(gensolid_doc::physical_material::ValidatedCard::from_value(&card).unwrap()),
     });
     doc.materials.insert("Body1".into(), "steel".into());
     doc.materials.insert("Body2".into(), "Alloy X".into());
@@ -282,9 +282,9 @@ fn the_tagged_3mf_export_and_the_snapshot_agree_on_faces() {
         let s = snap(&doc);
         let mut model = Model::new();
         model.evaluate(&doc);
-        let world = solidcraft_doc::world_state(&doc, &model.state()).unwrap();
-        let bytes = solidcraft_io::export(&world, &[], solidcraft_io::Format::ThreeMfTagged, "x").unwrap();
-        let (objects, _) = solidcraft_io::read_3mf(&bytes).unwrap();
+        let world = gensolid_doc::world_state(&doc, &model.state()).unwrap();
+        let bytes = gensolid_io::export(&world, &[], gensolid_io::Format::ThreeMfTagged, "x").unwrap();
+        let (objects, _) = gensolid_io::read_3mf(&bytes).unwrap();
         let tagged = face_tags(&bytes);
         assert_eq!(objects.len(), s.bodies.len());
         for ((o, b), tags) in objects.iter().zip(&s.bodies).zip(&tagged) {
@@ -317,9 +317,9 @@ fn json_reads_back_and_tolerates_what_it_does_not_know() {
     v["bodies"][0].as_object_mut().unwrap().remove("attributes");
     let read = from_json(&v.to_string()).unwrap();
     assert_eq!(read.bodies[0].faces[0].surface, Surface::Other);
-    assert_eq!(read.bodies[0].edges[0].curve, solidcraft_exchange::Curve::Other);
-    assert_eq!(read.features[0].kind, solidcraft_exchange::FeatureKind::Other);
-    assert_eq!(read.parameters[0].source, solidcraft_exchange::ParameterSource::Other);
+    assert_eq!(read.bodies[0].edges[0].curve, gensolid_exchange::Curve::Other);
+    assert_eq!(read.features[0].kind, gensolid_exchange::FeatureKind::Other);
+    assert_eq!(read.parameters[0].source, gensolid_exchange::ParameterSource::Other);
     assert!(read.bodies[0].attributes.is_empty());
     // A direction must be one.
     v["bodies"][0]["faces"][1]["surface"] = serde_json::json!({"type": "plane", "point": [0, 0, 0], "normal": [0, 0, 0]});
@@ -339,7 +339,7 @@ fn hostile_input_is_refused_without_panicking() {
     assert!(matches!(open(b"not a design"), Err(Error::Read(_))));
     assert!(matches!(open(&[0xff, 0xfe, 0x00]), Err(Error::Read(_))));
     let mut doc = box_doc("20 mm");
-    doc.text_params.push(solidcraft_doc::text_params::TextParam { name: "label".into(), text: "A".into(), comment: String::new(), built: false });
+    doc.text_params.push(gensolid_doc::text_params::TextParam { name: "label".into(), text: "A".into(), comment: String::new(), built: false });
     let design = open(&bytes(&doc)).unwrap();
     let with = |name: &str, value: Override| design.snapshot(&Options::default().with_override(name, value));
     let length = |v: f64| Override::Value(Quantity::Length(Mm(v)));
@@ -517,8 +517,8 @@ fn one_call_forms_and_helpers_match_the_long_forms() {
     let bytes = bytes(&box_doc("20 mm"));
     let options = Options::default().with_overrides([("L", "30 mm")]);
     let long = open(&bytes).unwrap().snapshot(&options).unwrap();
-    assert_eq!(solidcraft_exchange::snapshot(&bytes, &options).unwrap(), long);
-    assert_eq!(solidcraft_exchange::parameters(&bytes).unwrap(), open(&bytes).unwrap().parameters());
+    assert_eq!(gensolid_exchange::snapshot(&bytes, &options).unwrap(), long);
+    assert_eq!(gensolid_exchange::parameters(&bytes).unwrap(), open(&bytes).unwrap().parameters());
     assert_eq!(options, Options::default().with_override("L", "30 mm"));
     assert_eq!(Options::default().with_override("L", String::from("30 mm")), options);
 
@@ -535,9 +535,9 @@ fn one_call_forms_and_helpers_match_the_long_forms() {
     }
     assert_eq!(Point([1000.0, -2.0, 0.5]).to_metres(), [1.0, -0.002, 0.0005]);
     assert_eq!(Mm(250.0).to_metres(), 0.25);
-    for p in solidcraft_exchange::parameters(&bytes).unwrap() {
+    for p in gensolid_exchange::parameters(&bytes).unwrap() {
         match &p.value {
-            solidcraft_exchange::ParameterValue::Quantity(q) => assert_eq!(p.quantity(), Some(*q)),
+            gensolid_exchange::ParameterValue::Quantity(q) => assert_eq!(p.quantity(), Some(*q)),
             _ => assert_eq!(p.quantity(), None),
         }
     }

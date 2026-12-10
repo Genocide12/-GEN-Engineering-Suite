@@ -498,22 +498,22 @@ fn saved_055_holes_still_evaluate_without_error() {
     let mut doc = (*s.doc).clone();
     for f in &mut doc.features {
         match (f.name.as_str(), &mut f.kind) {
-            ("ZeroTip", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Drilled { tip_angle }, .. }) => {
+            ("ZeroTip", gensolid_doc::FeatureKind::Hole { hole: gensolid_doc::HoleKind::Drilled { tip_angle }, .. }) => {
                 *tip_angle = "0 deg".into();
             }
-            ("LargeTip", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Drilled { tip_angle }, .. }) => {
+            ("LargeTip", gensolid_doc::FeatureKind::Hole { hole: gensolid_doc::HoleKind::Drilled { tip_angle }, .. }) => {
                 *tip_angle = "720 deg".into();
             }
-            ("DeepCB", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Counterbore { cb_depth, .. }, .. }) => {
+            ("DeepCB", gensolid_doc::FeatureKind::Hole { hole: gensolid_doc::HoleKind::Counterbore { cb_depth, .. }, .. }) => {
                 *cb_depth = "10".into();
             }
-            ("DeepCS", solidcraft_doc::FeatureKind::Hole { hole: solidcraft_doc::HoleKind::Countersink { head_clearance, .. }, .. }) => {
+            ("DeepCS", gensolid_doc::FeatureKind::Hole { hole: gensolid_doc::HoleKind::Countersink { head_clearance, .. }, .. }) => {
                 *head_clearance = Some("10".into());
             }
             _ => {}
         }
     }
-    let mut model = solidcraft_doc::Model::default();
+    let mut model = gensolid_doc::Model::default();
     model.evaluate(&doc);
     let errors: Vec<_> = model.results.iter().filter_map(|r| r.error.as_ref().map(|e| (r.id, e.as_str()))).collect();
     assert!(errors.is_empty(), "saved 0.55 holes must keep evaluating without error: {errors:?}");

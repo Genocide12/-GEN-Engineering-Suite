@@ -382,7 +382,7 @@ fn win_ansi_char(code: u32) -> Option<char> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    use genvector_testkit::pdf::{PdfPage, first_extra, pdf_with};
 
     /// A simple font named `name`, in `encoding`, whose widths from code `first` on are `widths`.
     fn simple(subtype: &str, name: &str, encoding: &str, first: u32, widths: &str) -> String {

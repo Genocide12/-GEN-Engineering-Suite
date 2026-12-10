@@ -32,7 +32,7 @@ pub(super) fn recent_file_stat_at(ctx: &egui::Context, path: &str, now: f64) -> 
     {
         return st;
     }
-    let meta = designcraft_engine::io::metadata(path).ok().filter(designcraft_engine::io::Metadata::is_file);
+    let meta = gendesign_engine::io::metadata(path).ok().filter(gendesign_engine::io::Metadata::is_file);
     let st = RecentStat { exists: meta.is_some(), modified: meta.and_then(|m| m.modified().ok()), checked: now };
     ctx.data_mut(|d| d.insert_temp(key, st.clone()));
     st
@@ -47,7 +47,7 @@ fn recent_preview_texture(ctx: &egui::Context, path: &str, modified: Option<std:
     {
         return tex;
     }
-    let tex = designcraft_engine::cmd::recent_preview(path).and_then(|p| {
+    let tex = gendesign_engine::cmd::recent_preview(path).and_then(|p| {
         let size = [usize::try_from(p.width).ok()?, usize::try_from(p.height).ok()?];
         (size[0].checked_mul(size[1])?.checked_mul(4)? == p.rgba.len()).then(|| {
             ctx.load_texture(format!("recent_preview:{path}"), egui::ColorImage::from_rgba_unmultiplied(size, &p.rgba), egui::TextureOptions::LINEAR)
@@ -196,7 +196,7 @@ mod framework {
         let room = (r.height() - 96.0).max(120.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(48.0)), |ui| {
             Stack::new().id_salt("start_screen").fill_width().scroll(Scroll::vertical()).room_height(room).show(ui, |ui, _| {
-                Text::new(tr("Welcome to DesignCraft")).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
+                Text::new(tr("Welcome to GenDesign")).role(TypeRole::Title).sizing(Sizing::FillWidth).show(ui);
                 Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
                 Row::new().id_salt("start_actions").wrap(true).show(ui, |ui, _| {
                     if Button::new(padded(&lang, "  New file  ")).id_salt("start_new").variant(Variant::PRIMARY).show(ui).clicked() {
@@ -209,7 +209,7 @@ mod framework {
                         asks.push(Ask::Run("file.newSample", json!({})));
                     }
                 });
-                GroupBox::new(tr("Join the ArtCraft community"), None).id_salt("start_community").show(ui, |ui, _| {
+                GroupBox::new(tr("Join the GenArt community"), None).id_salt("start_community").show(ui, |ui, _| {
                     Row::new().id_salt("start_community_row").fill_width().show(ui, |ui, _| {
                         Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| {
                             crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect, crate::about::BRAND);
@@ -224,9 +224,9 @@ mod framework {
                                 .show(ui);
                             Row::new().id_salt("start_links").wrap(true).show(ui, |ui, _| {
                                 for (text, id) in
-                                    [("DesignCraft page", "help.appPage"), ("GitHub", "help.github"), ("getartcraft.com", "help.website")]
+                                    [("GenDesign page", "help.appPage"), ("GitHub", "help.github"), ("getgenart.com", "help.website")]
                                 {
-                                    let url = designcraft_engine::links::get(&id[5..]).unwrap_or_default();
+                                    let url = gendesign_engine::links::get(&id[5..]).unwrap_or_default();
                                     if Link::new(text).url(url.to_string()).id_salt(id).show(ui).clicked() {
                                         asks.push(Ask::Run(id, json!({})));
                                     }
@@ -246,9 +246,9 @@ mod framework {
                             let modified = stat.exists.then_some(stat.modified).flatten();
                             let tex = modified.and_then(|m| recent_preview_texture(&ctx, path, Some(m)));
                             let there = stat.exists;
-                            // The name without `.designcraft`.
+                            // The name without `.gendesign`.
                             let label = crate::menus::recent_label(path);
-                            let name = label.strip_suffix(".designcraft").unwrap_or(&label).to_string();
+                            let name = label.strip_suffix(".gendesign").unwrap_or(&label).to_string();
                             let face = |painter: &egui::Painter, cr: egui::Rect| {
                                 let page = egui::Rect::from_center_size(cr.center() - egui::vec2(0.0, 14.0), egui::vec2(80.0, 100.0));
                                 if let Some(tex) = &tex {
@@ -276,7 +276,7 @@ mod framework {
                 TileRow::new().id_salt("start_presets").show(ui, |ui, _| {
                     // A page tile: the panel colour behind a white page, the preset's name and size under it, and no
                     // control chrome (as main draws them).
-                    for p in designcraft_doc::build::PRESETS.iter().filter(|p| p.intent == designcraft_doc::Intent::Print) {
+                    for p in gendesign_doc::build::PRESETS.iter().filter(|p| p.intent == gendesign_doc::Intent::Print) {
                         let face = |painter: &egui::Painter, cr: egui::Rect| {
                             let k = (80.0 / p.width.max(p.height)) as f32;
                             let page = egui::Rect::from_center_size(
@@ -293,8 +293,8 @@ mod framework {
                             );
                             let size = format!(
                                 "{} × {}",
-                                designcraft_geom::format_measure(p.width, p.units),
-                                designcraft_geom::format_measure(p.height, p.units)
+                                gendesign_geom::format_measure(p.width, p.units),
+                                gendesign_geom::format_measure(p.height, p.units)
                             );
                             painter.text(
                                 egui::pos2(cr.center().x, cr.max.y - 11.0),
@@ -336,9 +336,9 @@ mod tests {
     #[test]
     fn start_screen_tiles_are_reachable_and_activatable_from_the_keyboard() {
         for activate in [Key::Space, Key::Enter] {
-            let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
             for file in ["last-recent", "missing-preview", "first-recent"] {
-                app.session.prefs.note_recent_file(&format!("/nonexistent/designcraft-start-test/{file}.designcraft"));
+                app.session.prefs.note_recent_file(&format!("/nonexistent/gendesign-start-test/{file}.gendesign"));
             }
             let ctx = crate::test_window::context();
             crate::theme::install_fonts(&ctx, "");
@@ -391,7 +391,7 @@ mod tests {
                 assert!(focused(&h, "missing-preview"), "Right focuses the next recent file");
                 key(&mut h, activate);
                 let dialog = h.state().ui.dialog.as_ref().expect("Space opens the recent-file error");
-                assert_eq!(dialog.fields["file"], "missing-preview.designcraft");
+                assert_eq!(dialog.fields["file"], "missing-preview.gendesign");
             } else {
                 key(&mut h, Key::Tab);
                 assert!(focused(&h, "Letter"), "Tab leaves the recent group and enters the presets");
@@ -418,7 +418,7 @@ mod tests {
                 }
                 key(&mut h, activate);
                 let doc = &h.state().session.active().expect("Enter opens a preset document").doc;
-                let p = designcraft_doc::build::PRESETS.iter().find(|p| p.name == "A6").unwrap();
+                let p = gendesign_doc::build::PRESETS.iter().find(|p| p.name == "A6").unwrap();
                 assert!((doc.settings.page_width - p.width).abs() < 0.01, "Enter opens the named preset");
             }
         }

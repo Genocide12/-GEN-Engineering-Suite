@@ -4,7 +4,7 @@ use crate::filter_support::{WINDOW_HEIGHT, app_with, click_at, filter_of};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{Channel, Filter, SourceWarp};
+use gentexture_engine::core::{Channel, Filter, SourceWarp};
 
 #[test]
 fn a_pill_switches_its_channel_and_the_chip_picks_the_divider() {

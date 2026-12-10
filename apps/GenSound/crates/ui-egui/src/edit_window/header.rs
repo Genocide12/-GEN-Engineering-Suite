@@ -235,7 +235,7 @@ fn toggle_keys(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect) {
     let is_master = track.kind == TrackKind::Master;
     if h >= 37.0 && !is_master {
         let (records, mixes) = (track.kind.has_playlist(), true);
-        let implied = soundcraft_mix::solo_mutes(app.engine.session(), track);
+        let implied = gensound_mix::solo_mutes(app.engine.session(), track);
         let keys = [
             (HeaderKey::Rec, m.record_arm, false, "mix.record_arm", records),
             (HeaderKey::Input, m.input_monitor, false, "mix.input_monitor", records),
@@ -288,10 +288,10 @@ fn view_selector(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, ins
     if is_master && h >= 58.0 {
         let mode = track.mixer.automation_mode;
         let col = match mode {
-            soundcraft_model::AutomationMode::Read => t.auto_read,
-            soundcraft_model::AutomationMode::Write => t.auto_write,
-            soundcraft_model::AutomationMode::Touch | soundcraft_model::AutomationMode::TouchLatch => t.auto_touch,
-            soundcraft_model::AutomationMode::Latch => t.auto_latch,
+            gensound_model::AutomationMode::Read => t.auto_read,
+            gensound_model::AutomationMode::Write => t.auto_write,
+            gensound_model::AutomationMode::Touch | gensound_model::AutomationMode::TouchLatch => t.auto_touch,
+            gensound_model::AutomationMode::Latch => t.auto_latch,
             _ => t.text_dim,
         };
         let mode_name = crate::localized_format!("Automation mode for {}", track.name);
@@ -305,7 +305,7 @@ fn view_selector(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, ins
             &mode_name,
         );
         egui::Popup::menu(&aresp).show(|ui| {
-            for m in soundcraft_model::AutomationMode::ALL {
+            for m in gensound_model::AutomationMode::ALL {
                 if ui.selectable_label(m == mode, crate::localization::text(m.label())).clicked() {
                     let _ = app.run("mix.automation_mode", json!({"track": id.0, "mode": m.label()}));
                 }
@@ -359,10 +359,10 @@ fn voice_row(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, inset: 
         }
         let mode = m.automation_mode;
         let col = match mode {
-            soundcraft_model::AutomationMode::Read => t.auto_read,
-            soundcraft_model::AutomationMode::Write => t.auto_write,
-            soundcraft_model::AutomationMode::Touch | soundcraft_model::AutomationMode::TouchLatch => t.auto_touch,
-            soundcraft_model::AutomationMode::Latch => t.auto_latch,
+            gensound_model::AutomationMode::Read => t.auto_read,
+            gensound_model::AutomationMode::Write => t.auto_write,
+            gensound_model::AutomationMode::Touch | gensound_model::AutomationMode::TouchLatch => t.auto_touch,
+            gensound_model::AutomationMode::Latch => t.auto_latch,
             _ => t.text_dim,
         };
         let mode_name = crate::localized_format!("Automation mode for {}", track.name);
@@ -376,7 +376,7 @@ fn voice_row(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, inset: 
             &mode_name,
         );
         egui::Popup::menu(&aresp).show(|ui| {
-            for m in soundcraft_model::AutomationMode::ALL {
+            for m in gensound_model::AutomationMode::ALL {
                 if ui.selectable_label(m == mode, crate::localization::text(m.label())).clicked() {
                     let _ = app.run("mix.automation_mode", json!({"track": id.0, "mode": m.label()}));
                 }
@@ -441,7 +441,7 @@ fn field_row(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, head_bg
                     ui.painter().with_clip_rect(field).text(
                         pos2(field.min.x + 14.0, field.center().y),
                         Align2::LEFT_CENTER,
-                        soundcraft_engine::feature_names::display_label(alg),
+                        gensound_engine::feature_names::display_label(alg),
                         bold(10.0),
                         t.text,
                     );
@@ -449,7 +449,7 @@ fn field_row(app: &mut SoundApp, ui: &mut Ui, track: &Track, head: Rect, head_bg
                 egui::Popup::menu(&resp.on_hover_text(crate::localization::text("Elastic Audio"))).show(|ui| {
                     for alg in ["none", "polyphonic", "rhythmic", "monophonic", "varispeed", "x-form"] {
                         let current = track.elastic.as_deref().unwrap_or("none") == alg;
-                        if ui.selectable_label(current, soundcraft_engine::feature_names::display_label(alg)).clicked() {
+                        if ui.selectable_label(current, gensound_engine::feature_names::display_label(alg)).clicked() {
                             let _ = app.run("track.elastic", json!({"tracks": [id.0], "algorithm": alg}));
                         }
                     }
@@ -723,7 +723,7 @@ fn readout_popup(resp: &egui::Response, toggle: bool) -> egui::Popup<'static> {
 
 /// What a panner returns to: centre on a mono track, hard left or right on a stereo one, as on a new track.
 fn default_pan(track: &Track, index: usize) -> f32 {
-    soundcraft_model::Mixer::new(track.format).pan.get(index).copied().unwrap_or(0.0)
+    gensound_model::Mixer::new(track.format).pan.get(index).copied().unwrap_or(0.0)
 }
 
 /// Put every panner of the track (L and R on a stereo one) back to its default, as one undo step. The merge ends by itself on the next frame.

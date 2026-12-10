@@ -1,5 +1,5 @@
-use texturecraft_core::FillSymmetry;
-use texturecraft_geom::{Mesh, glam::Vec3};
+use gentexture_core::FillSymmetry;
+use gentexture_geom::{Mesh, glam::Vec3};
 
 use crate::projector_depth::ProjectorDepth;
 use crate::projector_view::ProjectorView;

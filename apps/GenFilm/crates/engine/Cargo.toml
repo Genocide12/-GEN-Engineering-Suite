@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-engine"
-description = "FilmCraft engine façade: session, command registry, history, media pool"
+name = "genfilm-engine"
+description = "GenFilm engine façade: session, command registry, history, media pool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,30 +16,30 @@ whisper = ["craft-asr/candle"]
 # Speech-model downloads over HTTPS.
 speech-download = ["craft-asr/download"]
 # Natural voices for Text to Speech: Kokoro-82M on candle (CPU) and their download.
-neural-voices = ["filmcraft-tts/kokoro", "filmcraft-tts/download", "speech-download"]
+neural-voices = ["genfilm-tts/kokoro", "genfilm-tts/download", "speech-download"]
 
 [dependencies]
 # `control`: the agent settings saved in the preferences (`integrations`); no UI and no network, every target.
 craft = { workspace = true, features = ["keymap", "control"] }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
+genfilm-time = { workspace = true }
+genfilm-geom = { workspace = true }
+genfilm-color = { workspace = true }
+genfilm-frame = { workspace = true }
+genfilm-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf"] }
-filmcraft-codecs = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-edit = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-scopes = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-export = { workspace = true }
-filmcraft-format = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-captions = { workspace = true }
+genfilm-codecs = { workspace = true }
+genfilm-project = { workspace = true }
+genfilm-edit = { workspace = true }
+genfilm-render = { workspace = true }
+genfilm-scopes = { workspace = true }
+genfilm-text = { workspace = true }
+genfilm-audio-dsp = { workspace = true }
+genfilm-export = { workspace = true }
+genfilm-format = { workspace = true }
+genfilm-interchange = { workspace = true }
+genfilm-captions = { workspace = true }
 craft-asr = { workspace = true }
-filmcraft-tts = { workspace = true }
+genfilm-tts = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -51,9 +51,9 @@ web-time = "1"
 image = { version = "0.25", default-features = false, features = ["png", "gif"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+genfilm-testkit = { workspace = true }
 tempfile = "3"
-filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
+genfilm-audio-dsp = { workspace = true, features = ["test-util"] }
 rayon = { workspace = true }
-filmcraft-dng = { workspace = true, features = ["writer"] }
-filmcraft-isobmff = { workspace = true }
+genfilm-dng = { workspace = true, features = ["writer"] }
+genfilm-isobmff = { workspace = true }

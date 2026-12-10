@@ -67,7 +67,7 @@ impl SoundApp {
             updates_rt: updates_ui::Runtime::default(),
             meters: HashMap::new(),
             main_meter: MeterDisplay::default(),
-            meter_snapshot: soundcraft_playback::MeterSnapshot::default(),
+            meter_snapshot: gensound_playback::MeterSnapshot::default(),
             gesture: None,
             edit_layout: edit_window::EditLayout::default(),
             midi: midi_editor::MidiEditorState::default(),
@@ -296,7 +296,7 @@ impl SoundApp {
     /// (shortcuts, clicks on menus and dialogs) stay inside the agent's folders.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let roots = self.agent_input_roots.clone();
-        soundcraft_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
+        gensound_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
         self.release_agent_input();
     }
 

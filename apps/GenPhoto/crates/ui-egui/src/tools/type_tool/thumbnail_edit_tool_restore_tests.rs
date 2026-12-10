@@ -9,20 +9,20 @@ use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{click, layer_id, name_point, thumb};
-use crate::{PhotocraftApp, state::Tool};
+use crate::{GenPhotoApp, state::Tool};
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<GenPhotoApp>>;
 const TEXT: &str = "Caption";
 const OTHER: &str = "Other layer";
 
 fn harness(start: Tool, orientation: &str) -> AppHarness {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 200, "height": 150})).unwrap();
     s.execute("type.create", json!({"name": TEXT, "text": "Test caption", "x": 25, "y": 60, "orientation": orientation})).unwrap();
     s.execute("layer.new.layer", json!({"name": OTHER})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.run("prefs.set", json!({"path": "interface.language", "value": "en"})).unwrap();
         app.ui.tool = start;
         app

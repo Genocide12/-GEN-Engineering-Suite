@@ -1336,7 +1336,7 @@ fn live_corner_vert_geom(
     }
 }
 
-/// Not the fork's (SolidCraft #19454): the vertices, the edges or a face of the blend of
+/// Not the fork's (GenSolid #19454): the vertices, the edges or a face of the blend of
 /// corner `failed` failed with `error`. Where that corner is an End on its end face whose
 /// contact line passes over that face
 /// ([`crate::blend::blend_corner::end::largest_ball_ending_on_end_face`]: the largest ball
@@ -2506,7 +2506,7 @@ impl<'target> FilletSession<'target> {
 
     /// The per-edge `SetFilletParameters` overload (`SmFilletExecutive.cpp:865`) with a
     /// solver type per edge (`radius_types`, one per edge or one for all): what the
-    /// SolidCraft fork's `SmOffsetFacesExecutive` calls on a bare `SmFilletExecutive`
+    /// GenSolid fork's `SmOffsetFacesExecutive` calls on a bare `SmFilletExecutive`
     /// (not upstream's API wrappers: no `SetDoGlobalMerge`), default tolerances and no
     /// laws.
     ///
@@ -3819,7 +3819,7 @@ impl<'target> FilletSession<'target> {
     /// its vertex's fill. The setback is not known when [`Self::create_corners`] classifies the
     /// corners: it is set on a made corner, by its identity (the fork's `SetSetBackDist`), and
     /// every caller sets it after the corners are made: `solidcore-ops`' `blend::pass` makes
-    /// them and `blend::corners` sets it, SolidCraft's `smlib::core::blend` likewise
+    /// them and `blend::corners` sets it, GenSolid's `smlib::core::blend` likewise
     /// (`blend_edges_stopping`, then `corners`), and the goldens runner's
     /// `setback_fillet_edges`. Where the corner is the Setback it takes the N x N
     /// corner's place, with its fill asked as [`Self::set_set_back_fill`] asks one; elsewhere
@@ -7138,7 +7138,7 @@ impl RailTrimAccess<FilletObject> for SessionObjects<'_> {
         let trimmed = object.base().trim_rails_with(|geometry, actual_solver| {
             pseudo.trim_rail_curves_with_solver(k, geometry, id, actual_solver, target)
         });
-        // (not upstream, solidcraft#25137) the corners cut the rail back past each other:
+        // (not upstream, gensolid#25137) the corners cut the rail back past each other:
         // the largest radius that keeps some of it, where it follows from the corners
         if let Err(e) = &trimmed {
             if let Some(&crate::error::blend::BlendFailure::RailEndsCross { overlap }) =
@@ -10884,7 +10884,7 @@ impl SessionObjects<'_> {
     }
 }
 
-/// The Nx1 corner refused at a cusp (solidcraft#13156).
+/// The Nx1 corner refused at a cusp (gensolid#13156).
 const NX1_CUSP_SIDE_EDGE: &str = "Fillet Error: the blend's band runs off its face, which comes to a point at the vertex (a side edge leaves it along the blended edge)";
 
 impl CornerVertexAccess<FilletObject> for SessionObjects<'_> {
@@ -12489,7 +12489,7 @@ mod attribute_seed_tests {
 
 #[cfg(test)]
 mod rails_fit_seam_tests {
-    //! tangency-labs/solidcraft#17646: the rails check on the #2175 chamfer, through the
+    //! tangency-labs/gensolid#17646: the rails check on the #2175 chamfer, through the
     //! session's own steps.
     use super::*;
     use crate::blend::fillet_solver::p1::FilletSurfaceGeneratorType;
@@ -12505,8 +12505,8 @@ mod rails_fit_seam_tests {
     use crate::sweep::api_brep::create_linear_sweep;
     use std::f64::consts::PI;
 
-    /// SolidCraft's fixes: every `UpstreamFixes` field on.
-    fn solidcraft_kernel() -> Kernel {
+    /// GenSolid's fixes: every `UpstreamFixes` field on.
+    fn gensolid_kernel() -> Kernel {
         let mut k = Kernel::new(&KernelOptions::default());
         let mut f = UpstreamFixes::default();
         for &name in UpstreamFixes::NAMES {
@@ -12727,28 +12727,28 @@ mod rails_fit_seam_tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17646: the #2175 chamfer's back-face rail started inside its
-    /// run off the face round the far side (where it starts on SolidCraft's kernel) and on
+    /// tangency-labs/gensolid#17646: the #2175 chamfer's back-face rail started inside its
+    /// run off the face round the far side (where it starts on GenSolid's kernel) and on
     /// the face: the rails check finds the same of the rails either way. Before, that run
     /// was two pieces at the first start, each passed over as past an end, and one run at
     /// the second, judged off its face (`left_across` and `return_across` one entry longer).
     #[test]
     fn the_back_face_rail_is_judged_the_same_wherever_it_starts() {
-        let mut k = solidcraft_kernel();
+        let mut k = gensolid_kernel();
         let (inside_run, _, _) = chamfer_judged(&mut k, 0.0);
-        let mut k = solidcraft_kernel();
+        let mut k = gensolid_kernel();
         let (on_face, _, _) = chamfer_judged(&mut k, 0.68);
         assert_eq!(inside_run, on_face);
     }
 
-    /// tangency-labs/solidcraft#17646: the one crossing the #2175 chamfer's rails check
+    /// tangency-labs/gensolid#17646: the one crossing the #2175 chamfer's rails check
     /// passes is the back-face rail's crossing of the bottom face's edge, at
     /// (4.736, 22.5, 0), passed to the bottom end of the rim, (2.5, 22.5, 0). The End there
     /// is at a smooth vertex: it judges the rail on to its end on the cap plane, and refuses
     /// the chamfer (`tests/issue_2175_chamfer_rail_past_tangent_rim_end.rs`), on both kernels.
     #[test]
     fn the_chamfer_s_crossing_is_passed_to_the_bottom_end() {
-        for kernel in [solidcraft_kernel, Kernel::default] {
+        for kernel in [gensolid_kernel, Kernel::default] {
             let mut k = kernel();
             let (fit, crossings, _) = chamfer_judged(&mut k, 0.0);
             assert!(fit.fit && !fit.wraps_past_both_ends, "{fit:?}");
@@ -12826,7 +12826,7 @@ mod rails_fit_seam_tests {
         k
     }
 
-    /// tangency-labs/solidcraft#17646: the peg's front round (2) ends at a tangent end
+    /// tangency-labs/gensolid#17646: the peg's front round (2) ends at a tangent end
     /// (`generic-blend.md` §3.1): the front face runs tangent into the end cylinder across the
     /// seam T at x = 40. The rails check passes the front-face rail's crossing of T at
     /// (40, 0, 8), in span, heading out past the edge's end (40, 0, 10). The End builds its

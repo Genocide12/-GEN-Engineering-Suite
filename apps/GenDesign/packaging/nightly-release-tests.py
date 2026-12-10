@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local nightly workflow and signing-policy contract tests for DesignCraft."""
+"""Local nightly workflow and signing-policy contract tests for GenDesign."""
 import copy
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ INSTALLED_POLICY = ROOT / ".github/nightly-signing-policy.json"
 SIGNER_BRANCH = "nightly-signer"
 
 NIGHTLY_PLATFORMS = ("windows-x86_64", "linux-x86_64", "macos-aarch64")
-# The pinned shared registry enables Windows, Linux and macOS for DesignCraft.
+# The pinned shared registry enables Windows, Linux and macOS for GenDesign.
 SIGNER_SECRETS = {
     "AZURE_CERT_PROFILE", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ACCOUNT",
     "AZURE_SIGNING_ENDPOINT", "AZURE_TENANT_ID", "LINUX_SIGNING_KEY", "APPLE_CERTIFICATE",
@@ -50,7 +50,7 @@ def assert_nightly_serialization(source):
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
     if values != {
-        "group": "designcraft-nightly-release",
+        "group": "gendesign-nightly-release",
         "cancel-in-progress": "false",
     }:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
@@ -228,7 +228,7 @@ class TrustedSourcePreparation(unittest.TestCase):
         nightly = (ROOT / ".github/workflows/nightly.yml").read_text()
         self.assertIn("    - cron: '30 1 * * *'\n", nightly)
         dispatch = (ROOT / ".github/workflows/nightly-dispatch.yml").read_text()
-        self.assertIn("    workflows: [DesignCraft unsigned nightly]\n", dispatch)
+        self.assertIn("    workflows: [GenDesign unsigned nightly]\n", dispatch)
         self.assertIn("    types: [completed]\n", dispatch)
         self.assertIn("    branches: [main]\n", dispatch)
 
@@ -258,8 +258,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: true"),
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
-            ("group: designcraft-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: designcraft-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: gendesign-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: gendesign-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -367,16 +367,16 @@ class NightlyEnabledCallers(unittest.TestCase):
 
     GUARDS = {
         "nightly.yml": (
-            "github.repository == 'storytold/designcraft' && github.ref == 'refs/heads/main' && "
+            "github.repository == 'storytold/gendesign' && github.ref == 'refs/heads/main' && "
             "github.ref_type == 'branch' && (github.event_name == 'schedule' || "
             "github.event_name == 'workflow_dispatch')"
         ),
         "nightly-sign.yml": (
-            "github.repository == 'storytold/designcraft' && github.event_name == 'workflow_dispatch' && "
+            "github.repository == 'storytold/gendesign' && github.event_name == 'workflow_dispatch' && "
             "github.ref == 'refs/heads/" + SIGNER_BRANCH + "' && github.ref_type == 'branch'"
         ),
         "nightly-dispatch.yml": (
-            "github.repository == 'storytold/designcraft' && github.event_name == 'workflow_run'"
+            "github.repository == 'storytold/gendesign' && github.event_name == 'workflow_run'"
         ),
     }
 
@@ -447,7 +447,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         }
         self.assertEqual(set(self.policy), expected)
         self.assertEqual(self.policy["schema"], "craft-nightly-release-policy/v3")
-        self.assertEqual(self.policy["repository"], "storytold/designcraft")
+        self.assertEqual(self.policy["repository"], "storytold/gendesign")
         self.assertEqual(self.policy["release_branch"], SIGNER_BRANCH, "the signer runs on its dedicated branch")
         # Both read from the GitHub API (the repository and nightly.yml's registration on main).
         for key in ("repository_id", "producer_workflow_id"):
@@ -488,7 +488,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
             {"schema", "epoch", "repository", "branch", "required_workflows", "sonar"},
         )
         self.assertEqual(candidate["schema"], "craft-nightly-candidate-policy/v3")
-        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/designcraft", "main"))
+        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/gendesign", "main"))
         self.assertTrue(isinstance(candidate["epoch"], str) and 0 < len(candidate["epoch"]) <= 128)
         rows = candidate["required_workflows"]
         self.assertTrue(rows)

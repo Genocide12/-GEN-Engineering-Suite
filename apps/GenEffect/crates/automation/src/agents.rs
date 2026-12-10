@@ -1,14 +1,14 @@
-//! Agents in the open window: EffectCraft's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: GenEffect's side of the GenArt Launcher's switch.
 //!
-//! While the launcher's *Settings › AI agents* switch names EffectCraft (behind the suite's
+//! While the launcher's *Settings › AI agents* switch names GenEffect (behind the suite's
 //! `AI-MCP` flag), the desktop app serves agents on loopback and publishes where in its settings
-//! folder (`craft_automation::agents::AgentLink`). Plain `effectcraft-cli mcp` reads that file on
+//! folder (`craft_automation::agents::AgentLink`). Plain `geneffect-cli mcp` reads that file on
 //! every tool call ([`live`], over the shared `craft_control::agents::Live`), so an MCP client's
 //! configuration holds no port and no token, and the app may start, quit or move to another port
-//! while the client stays connected. Adding EffectCraft to MCP clients is the launcher's job (one
-//! entry for every Craft app); EffectCraft writes no client configuration.
+//! while the client stays connected. Adding GenEffect to MCP clients is the launcher's job (one
+//! entry for every Craft app); GenEffect writes no client configuration.
 //!
-//! What is EffectCraft's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
+//! What is GenEffect's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
 //! the app writes and the CLI reads), the folders a session confines to ([`confinement_for`]) and
 //! the `agent_folders` answer ([`folders_answer`]).
 
@@ -23,15 +23,15 @@ use serde_json::{Value, json};
 use crate::confine::Confinement;
 use crate::{Backend, BridgeClient, Error, Result};
 
-/// The id the ArtCraft Launcher's app list names EffectCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "effectcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/EffectCraft`).
-pub const APP_NAME: &str = "EffectCraft";
+/// The id the GenArt Launcher's app list names GenEffect by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "geneffect";
+/// The app's name in messages and its default agent folder (`Documents/GenArt/Agents/GenEffect`).
+pub const APP_NAME: &str = "GenEffect";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "effectcraft";
+pub const APP_EXE: &str = "geneffect";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
 /// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
-/// when they change, so `effectcraft-cli mcp` reads the current choice on every tool call.
+/// when they change, so `geneffect-cli mcp` reads the current choice on every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls in the open window.
 pub const FOLDERS_METHOD: &str = "agent.folders";
@@ -64,7 +64,7 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
 }
 
 /// Saves `settings` in `dir` (created when missing), replacing the file in one step so an
-/// `effectcraft-cli mcp` reading it at the same time sees the old or the new settings, never half.
+/// `geneffect-cli mcp` reading it at the same time sees the old or the new settings, never half.
 pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let text = serde_json::to_vec_pretty(settings).map_err(std::io::Error::other)?;
@@ -75,8 +75,8 @@ pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<(
     })
 }
 
-/// Whether the person lets agents use EffectCraft now: with the suite's `AI-MCP` flag, the
-/// launcher's switch. EffectCraft had no agent consent of its own before the switch, so without the
+/// Whether the person lets agents use GenEffect now: with the suite's `AI-MCP` flag, the
+/// launcher's switch. GenEffect had no agent consent of its own before the switch, so without the
 /// flag agents get a session without a window, as `mcp` always gave them.
 pub fn allowed_now() -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), false)
@@ -112,7 +112,7 @@ pub fn folders_answer(confinement: Option<&Confinement>) -> Value {
 /// Makes a fresh headless session (the CLI's own project options are applied to it).
 pub type HeadlessFn = Box<dyn Fn() -> Result<Backend> + Send + Sync>;
 
-/// What plain `effectcraft-cli mcp` needs to find the window.
+/// What plain `geneffect-cli mcp` needs to find the window.
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token file and agent settings.
     pub config_dir: PathBuf,
@@ -152,7 +152,7 @@ impl LiveConfig {
 /// Where a live session's calls go: the shared lookup, with a window client or a headless session.
 pub(crate) type Live = shared::Live<Arc<Mutex<Backend>>, Arc<Mutex<Backend>>>;
 
-/// Plain `effectcraft-cli mcp`: every call goes to the open window while the person lets agents
+/// Plain `geneffect-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
 /// is the shared `craft_control::agents::Live`; a session that went headless stays headless.
 pub fn live(cfg: LiveConfig) -> Result<Backend> {

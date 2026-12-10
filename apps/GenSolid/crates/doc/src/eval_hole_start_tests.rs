@@ -147,7 +147,7 @@ fn a_start_in_the_air_over_the_bore_starts_where_it_is() {
 pub(super) mod spots_once {
     use super::*;
     use serde_json::json;
-    use solidcraft_sketch::Sketch;
+    use gensolid_sketch::Sketch;
 
     thread_local! {
         static SPOTS: Cell<usize> = const { Cell::new(0) };

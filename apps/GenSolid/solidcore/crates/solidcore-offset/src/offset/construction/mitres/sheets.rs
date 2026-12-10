@@ -1,6 +1,6 @@
 //! Stage S1 face-sheet preparation for the Stage S2 mitre construction.
 //!
-//! Upstream: none (solidcore-native, tangency-labs/solidcraft#13827 §1.1 and §6 step 1).
+//! Upstream: none (solidcore-native, tangency-labs/gensolid#13827 §1.1 and §6 step 1).
 //!
 //! | Rust                        | Upstream                                                       |
 //! |-----------------------------|----------------------------------------------------------------|

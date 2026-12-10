@@ -5,7 +5,7 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::{ConversionMode, Filter, HighpassSpace};
+use gentexture_engine::core::{ConversionMode, Filter, HighpassSpace};
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filter_of, lowest, pick, undo, undo_depth};
 

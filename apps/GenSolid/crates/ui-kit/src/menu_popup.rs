@@ -2,7 +2,7 @@
 use super::{Item, Menu, MenuItem};
 use crate::{BackingTooltipExt as _, Container, Surface};
 use egui::{Context, FontId, Id, Pos2, Rect, Response, Sense, Vec2, pos2, vec2};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MenuAnchor {
@@ -159,7 +159,7 @@ fn width(ctx: &Context, items: &[Item], screen: Rect) -> f32 {
             .filter(|item| !item.is_sep() && item.detail.is_none())
             .map(|item| {
                 let label =
-                    fonts.layout_no_wrap(solidcraft_ui_text::tr_label(&item.label).to_string(), FontId::proportional(t.font_label), t.form_ink);
+                    fonts.layout_no_wrap(gensolid_ui_text::tr_label(&item.label).to_string(), FontId::proportional(t.font_label), t.form_ink);
                 let key = fonts.layout_no_wrap(
                     if item.shortcut == "current" { "".into() } else { item.shortcut.clone() },
                     FontId::monospace(t.font_small),
@@ -306,7 +306,7 @@ fn draw_level(
             .chain(first_pair.then(|| format!("menu:{}:{}", item.id, item.label)))
             .chain(item.aliases.iter().filter(|_| item.number.is_none()).cloned())
         {
-            solidcraft_ui_registry::publish_target(&handle, primary);
+            gensolid_ui_registry::publish_target(&handle, primary);
         }
         if scroll_cursor && cursor == Some(index) && ui.is_enabled() {
             Menu::focus_row(&response);
@@ -333,7 +333,7 @@ fn draw_level(
             control.submenu = false;
             control.paint(ui, rect, &response, 0.0);
             for handle in std::iter::once(format!("menu:{}", secondary.id)).chain(secondary.aliases.iter().cloned()) {
-                solidcraft_ui_registry::publish_target(&handle, rect);
+                gensolid_ui_registry::publish_target(&handle, rect);
             }
             if let Some(tip) = &secondary.tip {
                 response.clone().backing_on_hover_text(tip);
@@ -391,9 +391,9 @@ fn draw_level(
                 .inner;
             seen.auxiliary.push(response.id);
             output.rows.push((item.clone(), response.clone()));
-            solidcraft_ui_registry::publish_target(&format!("menu:{}:value", item.id), response.rect);
+            gensolid_ui_registry::publish_target(&format!("menu:{}:value", item.id), response.rect);
             for handle in &item.aliases {
-                solidcraft_ui_registry::publish_target(handle, response.rect);
+                gensolid_ui_registry::publish_target(handle, response.rect);
             }
             *editing |= response.has_focus() || response.is_pointer_button_down_on();
             if response.changed() {

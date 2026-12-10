@@ -2,8 +2,8 @@
 //! (#3259), at any depth, unless a layer above hides them.
 
 use egui::Shape;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
@@ -33,7 +33,7 @@ fn drawn_columns(u: &mut Ui) -> usize {
     for _ in 0..3 {
         out = Some(u.frame_output(vec![]));
     }
-    let green = crate::theme::doc_c32(&u.ctx, figcraft_color::Color::new(0.0, 1.0, 0.0, 0.5));
+    let green = crate::theme::doc_c32(&u.ctx, genfig_color::Color::new(0.0, 1.0, 0.0, 0.5));
     flat(&out.unwrap().shapes).iter().filter(|s| matches!(s, Shape::Rect(r) if r.fill == green)).count()
 }
 

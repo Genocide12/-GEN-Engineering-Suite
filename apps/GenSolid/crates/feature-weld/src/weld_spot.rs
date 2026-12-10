@@ -2,7 +2,7 @@
 //! sheets ([`spot_weld`]), where a spot picked on a sheet's outer face sits ([`spot_site`]), and
 //! the named looks a weld tool offers ([`SpotLook`]).
 //!
-//! SolidCraft's own: solidcore and solidcore-ops hold no weld (jyviko and bherbruck on #18409,
+//! GenSolid's own: solidcore and solidcore-ops hold no weld (jyviko and bherbruck on #18409,
 //! #21393). Every measurement and every body here is a kernel call; what this module adds is the
 //! weld's rules and sizes. The `weld.spot` command and its storage come with #15131.
 //!
@@ -94,11 +94,11 @@
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use solidcraft_kernel::api::FaceHit;
-use solidcraft_kernel::api::record::brep::Curve as RecordCurve;
-use solidcraft_kernel::curves as curve;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{
+use gensolid_kernel::api::FaceHit;
+use gensolid_kernel::api::record::brep::Curve as RecordCurve;
+use gensolid_kernel::curves as curve;
+use gensolid_kernel::profiles::{self, ProfileCurve as Curve};
+use gensolid_kernel::{
     Body, BoolOp, KernelError, Members, PointClass, affine, boolean, cylinder, offset_surface, point_closest, segment_closest,
     split_body_by_sheet_where_it_cuts, thicken,
 };
@@ -1425,7 +1425,7 @@ fn flat_normal(b: &Body, sheet: usize, face: usize) -> Result<[f64; 3]> {
     }
 }
 
-fn v3(p: [f64; 3]) -> solidcraft_kernel::api::record::Vec3 {
+fn v3(p: [f64; 3]) -> gensolid_kernel::api::record::Vec3 {
     p.into()
 }
 

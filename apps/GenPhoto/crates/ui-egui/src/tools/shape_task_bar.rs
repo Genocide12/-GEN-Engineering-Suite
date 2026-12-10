@@ -26,12 +26,12 @@ use craft::ui::layout_components::Row;
 use craft::ui::popover::Popover;
 use craft::ui::runtime::env::{Env, Label, UnitKind};
 use craft::ui::text::{NumberField, RangeAlert};
-use photocraft_doc::vector::LiveShape;
-use photocraft_doc::{LayerContent, LayerId, ShapeLayer};
-use photocraft_engine::presets::PresetsExt as _;
+use genphoto_doc::vector::LiveShape;
+use genphoto_doc::{LayerContent, LayerId, ShapeLayer};
+use genphoto_engine::presets::PresetsExt as _;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::shape_paint_ui::{ChipLibrary, decorate_chip, fill_param, solid_rgb, srgba};
 use crate::shape_stroke_ui::StrokeOptions;
 use crate::state::{TaskBarContext, Tool};
@@ -67,7 +67,7 @@ struct Target {
     locked: bool,
 }
 
-fn target(app: &PhotocraftApp) -> Option<Target> {
+fn target(app: &GenPhotoApp) -> Option<Target> {
     if !app.ui.panels.context_task_bar
         || app.ui.tool == Tool::Crop
         || app.ui.transform.is_some()
@@ -101,12 +101,12 @@ fn target(app: &PhotocraftApp) -> Option<Target> {
 }
 
 /// Whether the bar can show now.
-pub fn eligible(app: &PhotocraftApp) -> bool {
+pub fn eligible(app: &GenPhotoApp) -> bool {
     target(app).is_some()
 }
 
 /// The bar's rect on screen as last shown, while it can still show for the same layer.
-pub(crate) fn shown_rect(app: &PhotocraftApp, ctx: &egui::Context) -> Option<[f32; 4]> {
+pub(crate) fn shown_rect(app: &GenPhotoApp, ctx: &egui::Context) -> Option<[f32; 4]> {
     let layer = target(app)?.layer.0;
     let shown = ctx.data(|data| data.get_temp::<ShownRect>(shown_id()))?;
     (shown.layer == layer).then_some(shown.rect)
@@ -151,7 +151,7 @@ impl Run {
 }
 
 /// Shows the bar under the selected shape layer, inside `area` (the canvas body's rect).
-pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
+pub fn show(app: &mut GenPhotoApp, ui: &mut egui::Ui, area: egui::Rect) -> bool {
     let ctx = ui.ctx().clone();
     let Some(t) = target(app) else {
         ctx.data_mut(|data| data.remove::<ShownRect>(shown_id()));
@@ -272,7 +272,7 @@ fn corner_radius(ui: &mut egui::Ui, words: &ShapeWords, radii: [f64; 4], open: &
 }
 
 /// Runs each change the bar asked for on the target layer, one history step per change.
-fn apply(app: &mut PhotocraftApp, ctx: &egui::Context, t: &Target, radii: [f64; 4], gradients: &[photocraft_doc::Fill; 2], changes: Vec<Change>) {
+fn apply(app: &mut GenPhotoApp, ctx: &egui::Context, t: &Target, radii: [f64; 4], gradients: &[genphoto_doc::Fill; 2], changes: Vec<Change>) {
     let mut recent = None;
     let mut remembered = Vec::new();
     for change in changes {
@@ -357,7 +357,7 @@ fn coalesce<T>(t: &Target, field: &str, event: &EditEvent<T>) -> Option<String> 
 }
 
 /// The gradient a chip's `paint` stands for over `base`; `None` for a paint that is no gradient.
-fn picked_gradient(paint: &Paint, base: &photocraft_doc::Fill) -> Option<photocraft_doc::Fill> {
+fn picked_gradient(paint: &Paint, base: &genphoto_doc::Fill) -> Option<genphoto_doc::Fill> {
     match paint {
         Paint::Gradient(preview) => Some(crate::shape_paint_ui::gradient_fill(preview, base)),
         _ => None,
@@ -381,7 +381,7 @@ fn cell_patch(change: &ShapeChange, shape: &ShapeLayer) -> Option<Value> {
     }
 }
 
-fn report(app: &mut PhotocraftApp, result: Result<(), String>) {
+fn report(app: &mut GenPhotoApp, result: Result<(), String>) {
     if let Err(e) = result {
         app.ui.status = e;
         app.ui.status_error = true;

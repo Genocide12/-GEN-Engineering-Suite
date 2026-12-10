@@ -13,16 +13,16 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio::progress::Progress;
-use vectorcraft_engine::file_access::ScopeHandle;
+use genvector_engine::cmd::fileio::progress::Progress;
+use genvector_engine::file_access::ScopeHandle;
 
-use crate::{VectorcraftApp, export_progress};
+use crate::{GenVectorApp, export_progress};
 
 /// Writes a file; callable from any thread.
 pub type SharedWriteFn = std::sync::Arc<dyn Fn(&str, &[u8]) -> Result<(), String> + Send + Sync>;
 
 /// Writes the file at a path with what the filler it is given writes into it (atomically, as
-/// `vectorcraft_format::write_atomic_with`); callable from any thread.
+/// `genvector_format::write_atomic_with`); callable from any thread.
 pub type SharedStreamFn =
     std::sync::Arc<dyn Fn(&str, &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>) -> Result<(), String> + Send + Sync>;
 
@@ -34,7 +34,7 @@ pub type Writer<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Result<(), String>;
 type Work = Box<dyn FnOnce(Writer) -> Result<Value, String> + Send>;
 
 /// Applies a result on the UI thread (document state, status, recent files) → the command result.
-type Then = Box<dyn FnOnce(&mut VectorcraftApp, Result<Value, String>) -> Result<Value, String>>;
+type Then = Box<dyn FnOnce(&mut GenVectorApp, Result<Value, String>) -> Result<Value, String>>;
 
 /// A job's id and the work's result, back from the worker.
 type Done = (u64, Result<Value, String>);
@@ -154,7 +154,7 @@ pub struct Job {
     id: u64,
     /// What the job does, for the progress window and its commands.
     pub kind: Kind,
-    /// What the status bar and `ui.inspect` show ("Saving Poster.vectorcraft"); empty for work they
+    /// What the status bar and `ui.inspect` show ("Saving Poster.genvector"); empty for work they
     /// don't show.
     pub label: String,
     /// The document the job reads (`DocState::uid`), if any.
@@ -259,12 +259,12 @@ impl Background {
 /// work runs (the status bar shows `label`). With an empty `label` neither the status bar nor
 /// `ui.inspect` shows the work, and the reply has no `status`.
 pub fn run(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     enabled: bool,
     label: String,
     doc: Option<u64>,
     work: impl FnOnce(Writer) -> Result<Value, String> + Send + 'static,
-    then: impl FnOnce(&mut VectorcraftApp, Result<Value, String>) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut GenVectorApp, Result<Value, String>) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     run_with_progress(app, enabled, label, doc, None, work, then)
 }
@@ -272,13 +272,13 @@ pub fn run(
 /// [`run`] for work that reports to `progress` (an export): the progress dialog shows it while it
 /// runs in the background, with Cancel.
 pub fn run_with_progress(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     enabled: bool,
     label: String,
     doc: Option<u64>,
     progress: Option<Arc<Progress>>,
     work: impl FnOnce(Writer) -> Result<Value, String> + Send + 'static,
-    then: impl FnOnce(&mut VectorcraftApp, Result<Value, String>) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut GenVectorApp, Result<Value, String>) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     start(app, enabled, label, doc, progress, Kind::Export, work, then)
 }
@@ -286,27 +286,27 @@ pub fn run_with_progress(
 /// [`run_with_progress`] for a save of document `doc`: the progress window shows it as a save, and
 /// its Cancel is `file.cancelSave`.
 pub fn run_saving(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     enabled: bool,
     label: String,
     doc: u64,
     progress: Arc<Progress>,
     work: impl FnOnce(Writer) -> Result<Value, String> + Send + 'static,
-    then: impl FnOnce(&mut VectorcraftApp, Result<Value, String>) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut GenVectorApp, Result<Value, String>) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     start(app, enabled, label, Some(doc), Some(progress), Kind::Save, work, then)
 }
 
 #[allow(clippy::too_many_arguments)]
 fn start(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     enabled: bool,
     label: String,
     doc: Option<u64>,
     progress: Option<Arc<Progress>>,
     kind: Kind,
     work: impl FnOnce(Writer) -> Result<Value, String> + Send + 'static,
-    then: impl FnOnce(&mut VectorcraftApp, Result<Value, String>) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut GenVectorApp, Result<Value, String>) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     let work: Work = Box::new(work);
     let shared = app.services.write_shared.clone().filter(|_| enabled && !app.background.foreground && app.services.download.is_none());
@@ -322,10 +322,10 @@ fn start(
         let scope = ScopeHandle::capture();
         bg.lane.push(
             &*jobs,
-            "vectorcraft-save",
+            "genvector-save",
             Box::new(move || {
                 let r = scope
-                    .run(|| vectorcraft_engine::guard::catch_panic(|| work(&mut |p: &str, b: &[u8]| write(p, b))))
+                    .run(|| genvector_engine::guard::catch_panic(|| work(&mut |p: &str, b: &[u8]| write(p, b))))
                     .unwrap_or_else(|msg| Err(format!("internal error: {msg} (please report this bug)")));
                 // The app may have quit meanwhile: nothing to hand it to.
                 let _ = tx.send((id, r));
@@ -359,7 +359,7 @@ fn start(
 /// Run `f` on the UI thread once job `id` has finished, right after the job's own result is
 /// applied, with that applied result (an error when the work failed). Nothing runs when no job
 /// `id` is in progress.
-pub fn after(app: &mut VectorcraftApp, id: u64, f: impl FnOnce(&mut VectorcraftApp, &Result<Value, String>) + 'static) {
+pub fn after(app: &mut GenVectorApp, id: u64, f: impl FnOnce(&mut GenVectorApp, &Result<Value, String>) + 'static) {
     let Some(job) = app.background.jobs.iter_mut().find(|j| j.id == id) else { return };
     let then = std::mem::replace(&mut job.then, Box::new(|_, r| r));
     job.then = Box::new(move |app, r| {
@@ -372,7 +372,7 @@ pub fn after(app: &mut VectorcraftApp, id: u64, f: impl FnOnce(&mut VectorcraftA
 /// Run `f` with every save and export it starts written at once, as with the preferences off, so
 /// its result is the written file or the error (a control client's `wait: true`). The jobs already
 /// running finish first, so none of them writes over its files afterwards.
-pub fn in_foreground<T>(app: &mut VectorcraftApp, f: impl FnOnce(&mut VectorcraftApp) -> T) -> T {
+pub fn in_foreground<T>(app: &mut GenVectorApp, f: impl FnOnce(&mut GenVectorApp) -> T) -> T {
     wait_all(app);
     let was = std::mem::replace(&mut app.background.foreground, true);
     // A panic caught further up (a control request's guard) still turns the setting back.
@@ -382,7 +382,7 @@ pub fn in_foreground<T>(app: &mut VectorcraftApp, f: impl FnOnce(&mut Vectorcraf
 }
 
 /// Apply the results that arrived (each frame).
-pub fn poll(app: &mut VectorcraftApp) {
+pub fn poll(app: &mut GenVectorApp) {
     while let Some(done) = app.background.results.as_ref().and_then(|(_, rx)| rx.try_recv().ok()) {
         finish(app, done);
     }
@@ -390,7 +390,7 @@ pub fn poll(app: &mut VectorcraftApp) {
 
 /// Wait for every job and apply its result (before quitting, closing a document, or another save
 /// of a document a job is reading).
-pub fn wait_all(app: &mut VectorcraftApp) {
+pub fn wait_all(app: &mut GenVectorApp) {
     wait_until(app, |_| false);
 }
 
@@ -403,7 +403,7 @@ thread_local! {
 
 /// Apply the jobs' results as they arrive (in the order the jobs were started) until `ready` holds
 /// or no job is left.
-pub fn wait_until(app: &mut VectorcraftApp, ready: impl Fn(&VectorcraftApp) -> bool) {
+pub fn wait_until(app: &mut GenVectorApp, ready: impl Fn(&GenVectorApp) -> bool) {
     while !ready(app) && !app.background.jobs.is_empty() {
         #[cfg(test)]
         if let Some(waiting) = ON_WAIT.with_borrow_mut(Option::take) {
@@ -421,7 +421,7 @@ pub fn wait_until(app: &mut VectorcraftApp, ready: impl Fn(&VectorcraftApp) -> b
     }
 }
 
-fn finish(app: &mut VectorcraftApp, (id, r): Done) {
+fn finish(app: &mut GenVectorApp, (id, r): Done) {
     let Some(i) = app.background.jobs.iter().position(|j| j.id == id) else { return };
     let job = app.background.jobs.remove(i);
     apply(app, job, r);
@@ -433,7 +433,7 @@ fn finish(app: &mut VectorcraftApp, (id, r): Done) {
 /// result goes to the status bar only then: a line set since (by another command or another job)
 /// stays, also when it has the same text as an earlier one.
 /// A print refusal stands in for the pending line it replaced during that job's completion.
-pub(crate) fn status_unchanged(app: &VectorcraftApp, sets: u64, line: &str) -> bool {
+pub(crate) fn status_unchanged(app: &GenVectorApp, sets: u64, line: &str) -> bool {
     let now = app.ui.status_sets;
     now == sets
         || (!line.is_empty() && now == sets.wrapping_add(1) && app.ui.status == line)
@@ -441,7 +441,7 @@ pub(crate) fn status_unchanged(app: &VectorcraftApp, sets: u64, line: &str) -> b
 }
 
 /// Show a print refusal and record which pending line it replaced.
-pub(crate) fn show_print_failure(app: &mut VectorcraftApp, show: impl FnOnce(&mut VectorcraftApp)) {
+pub(crate) fn show_print_failure(app: &mut GenVectorApp, show: impl FnOnce(&mut GenVectorApp)) {
     let id = app
         .background
         .jobs
@@ -464,7 +464,7 @@ pub(crate) fn show_print_failure(app: &mut VectorcraftApp, show: impl FnOnce(&mu
 /// callback set no line of its own. If a print refusal is still shown in place of the pending line,
 /// the callback can report a new line with the refusal in its notes. A failure without a new line
 /// goes in the refusal's notes.
-fn apply(app: &mut VectorcraftApp, job: Job, r: Result<Value, String>) {
+fn apply(app: &mut GenVectorApp, job: Job, r: Result<Value, String>) {
     let Job { label, sets, line, failure_note_at, then, .. } = job;
     let shown = status_unchanged(app, sets, &line);
     let before = app.ui.status_sets;
@@ -510,7 +510,7 @@ fn apply(app: &mut VectorcraftApp, job: Job, r: Result<Value, String>) {
 }
 
 /// The progress window's entry for the first export or save it shows.
-pub(crate) fn shown(app: &VectorcraftApp) -> Option<export_progress::Shown> {
+pub(crate) fn shown(app: &GenVectorApp) -> Option<export_progress::Shown> {
     let live: Vec<&Job> = app.background.jobs.iter().filter(|j| !j.hidden && !j.cancelled() && j.progress.is_some()).collect();
     let first = *live.first()?;
     let progress = first.progress.as_ref()?;

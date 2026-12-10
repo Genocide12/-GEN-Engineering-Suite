@@ -3,19 +3,19 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::brush_preset_cmds::UserBrush;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::brush_preset_cmds::UserBrush;
+use gentexture_ui_egui::GenTextureApp;
 
 /// A little more than the shortest update interval, in seconds
 const PAST_A_MINUTE: f64 = 61.0;
 
 /// The sample project with the Assets panel open and its refresh popup shown
-fn refresh_popup() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn refresh_popup() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1920.0, 1032.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(2);
     harness.get_all_by_label("Refresh").next().unwrap().click();
     harness.run_steps(2);
@@ -23,7 +23,7 @@ fn refresh_popup() -> Harness<'static, TextureCraftApp> {
 }
 
 /// Moves the app's clock on by more than a minute in one frame, then lets the frames after it settle
-fn pass_a_minute(harness: &mut Harness<'_, TextureCraftApp>) {
+fn pass_a_minute(harness: &mut Harness<'_, GenTextureApp>) {
     let now = harness.ctx.input(|input| input.time);
     harness.input_mut().time = Some(now + PAST_A_MINUTE);
     harness.run_steps(2);
@@ -38,13 +38,13 @@ fn rewrite(path: &std::path::Path, bytes: &[u8]) {
 
 /// A grey one-pixel PNG of `value`
 fn grey_png(value: f32) -> Vec<u8> {
-    texturecraft_engine::formats::gray16_png(1, 1, [value].into_iter()).unwrap()
+    gentexture_engine::formats::gray16_png(1, 1, [value].into_iter()).unwrap()
 }
 
 #[test]
 fn turning_on_project_resources_reads_a_changed_image_file_again_every_minute() {
     let mut harness = refresh_popup();
-    let path = std::env::temp_dir().join(format!("texturecraft-auto-update-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gentexture-auto-update-{}.png", std::process::id()));
     std::fs::write(&path, grey_png(0.2)).unwrap();
     let name = harness.state_mut().run("resource.import", json!({"path": path.to_str().unwrap()})).unwrap()["name"].as_str().unwrap().to_string();
     let before = harness.state().session.images[&name].rgba.clone();
@@ -79,7 +79,7 @@ fn turning_on_the_assets_panel_reads_the_saved_brushes_again_every_minute() {
 #[test]
 fn an_automatic_update_waits_for_the_stroke_under_way_to_end() {
     let mut harness = refresh_popup();
-    let path = std::env::temp_dir().join(format!("texturecraft-auto-update-stroke-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gentexture-auto-update-stroke-{}.png", std::process::id()));
     std::fs::write(&path, grey_png(0.2)).unwrap();
     let name = harness.state_mut().run("resource.import", json!({"path": path.to_str().unwrap()})).unwrap()["name"].as_str().unwrap().to_string();
     let before = harness.state().session.images[&name].rgba.clone();
@@ -88,7 +88,7 @@ fn an_automatic_update_waits_for_the_stroke_under_way_to_end() {
     rewrite(&path, &grey_png(0.8));
 
     let steps_before_stroke = harness.state().session.history_labels().len();
-    harness.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+    harness.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
     pass_a_minute(&mut harness);
     let during_stroke = harness.state().session.images[&name].rgba.clone();
     harness.state_mut().session.end_stroke().unwrap();
@@ -116,9 +116,9 @@ fn a_file_that_fails_to_read_is_reported_again_in_the_next_project() {
     let mut retained = Vec::new();
     for project in ["first", "second", "third"] {
         if project != "first" {
-            harness.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+            harness.state_mut().session = gentexture_engine::sample_session(256, 64).unwrap();
         }
-        let folder = std::env::temp_dir().join(format!("texturecraft-failed-read-{project}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gentexture-failed-read-{project}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("missing-update-photo.png");
         std::fs::write(&path, grey_png(0.2)).unwrap();

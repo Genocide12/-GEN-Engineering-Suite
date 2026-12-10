@@ -2,7 +2,7 @@
 //! an `SmCylinder` only of a whole circle swept along its axis. A circular arc short of a
 //! whole turn becomes an `SmSurfOfExtrusion`, which exports as a NURBS, so a sheet-metal
 //! convert finds no cylinder at a modelled bend. The opt-in
-//! `Kernel::fixes.linear_sweep_arc_is_cylinder` (SolidCraft change, tangency-labs/smlib
+//! `Kernel::fixes.linear_sweep_arc_is_cylinder` (GenSolid change, tangency-labs/smlib
 //! 12918e9) makes that arc's wall a cylinder: its frame turned to the arc's start (for a
 //! sweep against the arc's normal, to its end and then flipped), bounded 0..sweep angle by
 //! 0..distance. A sweep that is not square to the arc's plane stays a surface of
@@ -544,7 +544,7 @@ fn assert_sliver(
     assert!(holds, "{case}: want {want:e} not enclosed by {e:?}");
 }
 
-/// Review r2 of SolidCraft #17462: a short arc that really lies in a plane tilted by `tilt`
+/// Review r2 of GenSolid #17462: a short arc that really lies in a plane tilted by `tilt`
 /// about its chord stays within the arc zero of the plane square to the sweep, but the
 /// circle squared to the sweep keeps the fit's radius about the projected centre and so
 /// misses it by about `r tilt² / 2` across: 4.4e-5 for r 88, 4.4e-3 (and no manifold
@@ -630,7 +630,7 @@ const SHORT_ARC_START: f64 = -1.4235;
 
 /// The cubic Bezier of a 0.005 degree arc of radius 88.3 about (-8.19, 145.98) at z = -53,
 /// its two inner control points an ulp or two off that plane, as a profile placed there by
-/// a transform holds them (SolidCraft #17462: 0.008 mm of a spline).
+/// a transform holds them (GenSolid #17462: 0.008 mm of a spline).
 fn short_arc() -> Curve {
     let (cx, cy, r) = (-8.185_840_780_2, 145.979_194_294, 88.295_980_686);
     let (a0, sweep) = (SHORT_ARC_START, 0.005_f64.to_radians());
@@ -674,10 +674,10 @@ fn short_rational_arc() -> Curve {
     Curve::from(BSplineCurve::from_nurb(nurb, 3, false))
 }
 
-/// SolidCraft #17462: 0.008 mm of a spline, a cubic within rounding of a 0.005 degree arc of
+/// GenSolid #17462: 0.008 mm of a spline, a cubic within rounding of a 0.005 degree arc of
 /// radius 88.3. The sweep took it for that arc and built its cylinder on the arc fit's
 /// normal, 5e-8 rad off the plane's, so the wall leaned across the sweep, its far edge
-/// 2.6e-6 mm off the swept curve. A polynomial curve is no arc (SolidCraft #11394): the
+/// 2.6e-6 mm off the swept curve. A polynomial curve is no arc (GenSolid #11394): the
 /// cubic is swept as itself, a surface of extrusion along the sweep direction, which cannot
 /// lean whatever a circle fitted to the curve says. The profile is its base edge and the
 /// profile moved along the sweep its far edge.
@@ -736,7 +736,7 @@ fn issue_17462_a_very_short_cubic_is_swept_as_itself() {
     assert_sliver(&mut k, b, r, theta, chord_normal, want, "short cubic");
 }
 
-/// SolidCraft #17462: a very short arc fitted from a planar curve has an ill-conditioned
+/// GenSolid #17462: a very short arc fitted from a planar curve has an ill-conditioned
 /// frame, its normal 5e-8 rad off the plane's. The sweep accepted it (53 mm times that is
 /// under the B-rep tolerance) and built the cylinder on that normal, so the wall leaned
 /// across the sweep, its far edge 2.6e-6 mm off the swept curve. A profile whose control
@@ -802,7 +802,7 @@ fn issue_17462_a_very_short_arc_swept_square_is_a_cylinder_about_the_sweep_direc
     assert_sliver(&mut k, b, r, theta, chord_normal, want, "short arc");
 }
 
-/// Review of SolidCraft #17462: a profile that really leans across the sweep, by more than
+/// Review of GenSolid #17462: a profile that really leans across the sweep, by more than
 /// the arc zero over the curve (up to `2 r` times the tilt), keeps the fit's frame: squaring
 /// it moved the cylinder off its own profile, 1e-2 mm off for a whole circle of radius 50
 /// swept 0.01 at a tilt of 1e-4, and the body was not manifold. The circle lies in z = 0

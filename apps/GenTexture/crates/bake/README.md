@@ -1,6 +1,6 @@
-# texturecraft-bake
+# gentexture-bake
 
-Clean-room mesh-map baking from low-poly UVs and optional high-poly meshes. Persisted settings live in `texturecraft-core`; localized controls live in `texturecraft-ui-egui`. Types have individual files, with singular module folders.
+Clean-room mesh-map baking from low-poly UVs and optional high-poly meshes. Persisted settings live in `gentexture-core`; localized controls live in `gentexture-ui-egui`. Types have individual files, with singular module folders.
 
 `bake(&BakeRequest, &Progress)` runs the CPU oracle. `bake_on` accepts a `tracing::Tracer` such as the render crate's GPU baker, and retries on the CPU if that tracer fails. Both receive identical transfer rays and secondary-ray samples. Output is deterministic, floating point, and stored in rows from top to bottom. Cancellation is checked between bounded batches and before returning the result.
 
@@ -37,5 +37,5 @@ All dropdowns use enums. `BakedMap::id()` and `BakedMap::parse()` provide the sh
 
 Regression tests cover projection, matching, ray filters, normalization, rectangular maps, painting, persistence, and CPU/GPU agreement. The supplied 2048² high-to-low reference is evaluated separately, outside the repository, on UV-covered pixels. Numerical differences remain, especially in curvature and occlusion; exact Painter parity is not claimed. Painted cage control currently uses the 2D UV brush; it does not provide a 3D cage-editing overlay.
 
-CPU benchmark: `cargo test -p texturecraft-bake --release -- --ignored --nocapture bench`.
-GPU comparison: `cargo test -p texturecraft-render --release --lib -- --ignored --nocapture gpu_bake_speed`.
+CPU benchmark: `cargo test -p gentexture-bake --release -- --ignored --nocapture bench`.
+GPU comparison: `cargo test -p gentexture-render --release --lib -- --ignored --nocapture gpu_bake_speed`.

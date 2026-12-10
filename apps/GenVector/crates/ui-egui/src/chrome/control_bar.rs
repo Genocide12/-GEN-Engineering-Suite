@@ -12,9 +12,9 @@ use craft::ui::style::SurfaceKind;
 use craft::ui::text::NumberField;
 use egui::{Ui, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::stroke as stroke_panel;
 
 /// The ranks of the Control bar's members. A narrow bar drops the lowest rank first and, within a rank, the
@@ -57,7 +57,7 @@ pub enum AnchorControls {
 }
 
 /// Which anchor controls show for the selection and the active tool.
-pub fn anchor_controls(app: &VectorcraftApp) -> AnchorControls {
+pub fn anchor_controls(app: &GenVectorApp) -> AnchorControls {
     let Some(st) = app.session.active() else {
         return AnchorControls::None;
     };
@@ -66,7 +66,7 @@ pub fn anchor_controls(app: &VectorcraftApp) -> AnchorControls {
     }
     let paths =
         st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Path { .. } | NodeKind::Blend { .. })));
-    if paths && vectorcraft_tools::catalog::edits_anchors(app.session.tool_id()) { AnchorControls::Convert } else { AnchorControls::None }
+    if paths && genvector_tools::catalog::edits_anchors(app.session.tool_id()) { AnchorControls::Convert } else { AnchorControls::None }
 }
 
 /// A row of the bar that leaves it whole when the bar is too narrow, by `rank`.
@@ -85,7 +85,7 @@ fn group(ui: &mut Ui, rank: u8, mut members: impl FnMut(&mut Ui)) {
 /// What the Control bar's and the Properties panel's anchor buttons offer for selected anchors
 /// ([`anchor_controls`]): "Convert:" corner or smooth, then "Anchors:" remove, connect (Join) and cut.
 /// Each group is a row of its own: side by side in the Control bar's row, one under the other in a panel.
-pub fn anchor_buttons(app: &mut VectorcraftApp, ui: &mut Ui, controls: AnchorControls) {
+pub fn anchor_buttons(app: &mut GenVectorApp, ui: &mut Ui, controls: AnchorControls) {
     let mut run = None;
     let groups: [(&str, &[AnchorButton]); 2] = [
         (
@@ -127,7 +127,7 @@ pub fn anchor_buttons(app: &mut VectorcraftApp, ui: &mut Ui, controls: AnchorCon
 /// The Corners link and the radius of the selected paths' picked corners
 /// ([`crate::panels::picked_corners`]), beside the anchor controls. The link opens the Corners
 /// pop-up for those corners; a narrow bar leaves out the link and the field together.
-fn corner_radius(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn corner_radius(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(picked) = crate::panels::picked_corners(app) else { return };
     let label = tl!("Corner Radius:");
     let lengths = crate::canvas::general_lengths(app);
@@ -169,7 +169,7 @@ fn command_rows(ui: &mut Ui, rows: &[CommandRow]) -> Option<(&'static str, Value
 
 /// The Control bar's snapping quick access; every change uses its existing command, and Pixel
 /// Snapping Options… opens the dialog of `view.snapToPixel.options`.
-fn snapping_menu(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn snapping_menu(app: &mut GenVectorApp, ui: &mut Ui) {
     let label = tl!("Snapping");
     let mut ran = None;
     ranked(ui, rank::SNAPPING, |ui| {
@@ -184,7 +184,7 @@ fn snapping_menu(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The same live command menu in the Control and Status bars.
-pub(super) fn snapping_menu_contents(app: &VectorcraftApp, ui: &mut Ui) -> Option<(&'static str, Value)> {
+pub(super) fn snapping_menu_contents(app: &GenVectorApp, ui: &mut Ui) -> Option<(&'static str, Value)> {
     let toggle = |label, id, on| CommandRow { label, check: Some(on), id, params: json!({}) };
     let preference =
         |label, key: &'static str, on: bool| CommandRow { label, check: Some(on), id: "prefs.set", params: json!({"key": key, "value": !on}) };
@@ -218,10 +218,10 @@ pub(super) fn snapping_menu_contents(app: &VectorcraftApp, ui: &mut Ui) -> Optio
 /// The Control bar's isolation action: icon, name and command. In isolation mode it is Exit Isolation Mode,
 /// except while a pattern is edited (the isolation bar's Done and Cancel end that), and Exit Symbol Editing Mode
 /// while a symbol's art is the isolated layer. Otherwise, with one object selected that
-/// [`vectorcraft_tools::select::isolates`], it is Isolate Selected Object, which also isolates a
+/// [`genvector_tools::select::isolates`], it is Isolate Selected Object, which also isolates a
 /// path inside a group that Direct Selection selected. An envelope's contents get no button: the
 /// envelope's Edit Envelope and Edit Contents buttons show instead.
-fn isolation_action(app: &VectorcraftApp) -> Option<(&'static str, &'static str, &'static str)> {
+fn isolation_action(app: &GenVectorApp) -> Option<(&'static str, &'static str, &'static str)> {
     let st = app.session.active()?;
     if st.isolation.is_some() {
         if st.doc.pattern_edit.is_some() {
@@ -235,12 +235,12 @@ fn isolation_action(app: &VectorcraftApp) -> Option<(&'static str, &'static str,
     }
     let [one] = st.selection.objects[..] else { return None };
     let isolates =
-        st.doc.node(one).is_some_and(|n| vectorcraft_tools::select::isolates(&n.kind)) && vectorcraft_doc::live::envelope_of(&st.doc, one).is_none();
+        st.doc.node(one).is_some_and(|n| genvector_tools::select::isolates(&n.kind)) && genvector_doc::live::envelope_of(&st.doc, one).is_none();
     isolates.then_some(("square-dashed", tl!("Isolate Selected Object"), "object.isolate"))
 }
 
 /// The Control bar's isolation button ([`isolation_action`]).
-fn isolation_button(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn isolation_button(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some((icon, name, id)) = isolation_action(app) else { return };
     let mut clicked = false;
     group(ui, rank::GROUP, |ui| clicked |= IconButton::new(IconId::new(icon)).label(name).show(ui).clicked());
@@ -254,7 +254,7 @@ fn isolation_button(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// (<https://helpx.adobe.com/illustrator/desktop/manage-objects/edit-objects/edit-similar-objects.html>).
 /// It opens the Properties panel's Global Edit Options, which set the same session options, and is
 /// off and closed while Global Edit is on, as that panel's dropdown is.
-fn global_edit_options(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn global_edit_options(app: &mut GenVectorApp, ui: &mut Ui) {
     if !crate::menus::enabled(app, "select.globalEdit") {
         return;
     }
@@ -273,7 +273,7 @@ fn global_edit_options(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The Control bar's Fill and Stroke group: the fill and stroke chips, the Stroke link with the weight, and
 /// the width profile. A narrow bar leaves out the width profile first, then the Stroke link with the weight,
 /// then the two chips.
-fn fill_and_stroke(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn fill_and_stroke(app: &mut GenVectorApp, ui: &mut Ui) {
     let shown_stroke = crate::panels::current_stroke(app);
     let mixed = crate::panels::stroke_mixed(app, ui.ctx());
     let weight = stroke_panel::shown_weight(app, shown_stroke.as_ref(), &mixed);
@@ -290,7 +290,7 @@ const PANEL_POPOVER_MIN_TALL: f32 = 200.0;
 
 /// The Control bar's Opacity group: its link, which opens the Transparency panel in a popover anchored to it
 /// and scrubs the field, and the field, showing `opacity`. Only a selection takes the edit.
-fn opacity_field(app: &mut VectorcraftApp, ui: &mut Ui, opacity: f32, selected: bool) {
+fn opacity_field(app: &mut GenVectorApp, ui: &mut Ui, opacity: f32, selected: bool) {
     let label = tl!("Opacity:");
     let (mut link, mut typed) = (false, None);
     let target = crate::panels::transparency_target(app);
@@ -326,7 +326,7 @@ fn opacity_field(app: &mut VectorcraftApp, ui: &mut Ui, opacity: f32, selected: 
 /// The Control bar's Graphic Style group for a selection: the Style link and picker, then Recolor Artwork and
 /// Global Edit Options. A narrow bar leaves out Global Edit Options first, then Recolor Artwork, then the Style
 /// link with its picker.
-fn style_group(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn style_group(app: &mut GenVectorApp, ui: &mut Ui) {
     ranked(ui, rank::GROUP, |ui| {
         let link = crate::panels::option_link(tl!("Style:")).show(ui);
         let tall = (ui.ctx().content_rect().height() * 0.6).max(PANEL_POPOVER_MIN_TALL);
@@ -350,7 +350,7 @@ fn style_group(app: &mut VectorcraftApp, ui: &mut Ui) {
     global_edit_options(app, ui);
 }
 
-/// The label of each attribute of [`vectorcraft_engine::cmd::SIMILAR`] in the Select Similar Options
+/// The label of each attribute of [`genvector_engine::cmd::SIMILAR`] in the Select Similar Options
 /// menu, translated.
 fn similar_label(by: &str) -> &'static str {
     match by {
@@ -375,13 +375,13 @@ fn similar_label(by: &str) -> &'static str {
 /// then on, and the kept one is checked. Both are off while `select.similar` cannot run. They show
 /// together at the right end of the bar while something is selected and the panel menu has Object
 /// Options on, and are the first members a narrow bar leaves out.
-fn trailing_select_similar(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn trailing_select_similar(app: &mut GenVectorApp, ui: &mut Ui) {
     let selected = app.session.active().is_some_and(|st| !st.selection.objects.is_empty());
     if !selected || !group_on(app, "objectOptions") {
         return;
     }
     let enabled = crate::menus::enabled(app, "select.similar");
-    let kept: Vec<(&str, bool)> = vectorcraft_engine::cmd::SIMILAR.iter().map(|entry| (entry.0, app.session.select_similar == entry.0)).collect();
+    let kept: Vec<(&str, bool)> = genvector_engine::cmd::SIMILAR.iter().map(|entry| (entry.0, app.session.select_similar == entry.0)).collect();
     let mut params = None;
     group(ui, rank::SELECT_SIMILAR, |ui| {
         if IconButton::new(IconId::new("copy")).label(tl!("Select Similar Objects")).enabled(enabled).show(ui).clicked() {
@@ -469,7 +469,7 @@ fn group_label(group: &str) -> &'static str {
 }
 
 /// Whether group `group` of [`CONTROL_BAR_GROUPS`] is on, so its controls may show in the bar.
-pub(crate) fn group_on(app: &VectorcraftApp, group: &str) -> bool {
+pub(crate) fn group_on(app: &GenVectorApp, group: &str) -> bool {
     !app.ui.control_bar_hidden_groups.contains(group)
 }
 
@@ -484,7 +484,7 @@ pub fn read_hidden_groups<'de, D: serde::Deserializer<'de>>(d: D) -> Result<std:
 
 /// The rows of the panel menu: an item for each group of [`CONTROL_BAR_GROUPS`], checked while the group is
 /// on, then Dock to Top and Dock to Bottom, the edge the bar is docked to checked, and neither while it floats.
-fn panel_menu_rows(app: &VectorcraftApp) -> [Vec<CommandRow>; 2] {
+fn panel_menu_rows(app: &GenVectorApp) -> [Vec<CommandRow>; 2] {
     let groups = CONTROL_BAR_GROUPS
         .iter()
         .map(|&group| CommandRow {
@@ -520,7 +520,7 @@ fn panel_menu(ui: &mut Ui, rows: &[Vec<CommandRow>; 2], picked: &mut Option<(&'s
 
 /// The Control bar's name for the selection when it is not the appearance summary's: the Artboard tool's, the
 /// anchor point's, an image's (the flag is true: its label is a link) or an Image Trace object's.
-fn object_name(app: &VectorcraftApp, anchors: AnchorControls) -> Option<(&'static str, bool)> {
+fn object_name(app: &GenVectorApp, anchors: AnchorControls) -> Option<(&'static str, bool)> {
     if app.session.tool_id() == "artboard" {
         return Some((tl!("Artboard"), false));
     }
@@ -539,7 +539,7 @@ fn object_name(app: &VectorcraftApp, anchors: AnchorControls) -> Option<(&'stati
 
 /// The Control bar's object label, `label`. For one selected image (`image`: Linked File or Embedded) it is a
 /// link, and a click opens the Links panel on the image with its Link Info.
-fn object_label(app: &mut VectorcraftApp, ui: &mut Ui, label: &'static str, image: bool) {
+fn object_label(app: &mut GenVectorApp, ui: &mut Ui, label: &'static str, image: bool) {
     if !image {
         Text::new(label).elide(Elide::End).show(ui);
     } else if crate::panels::option_link(label).show(ui).clicked() {
@@ -548,7 +548,7 @@ fn object_label(app: &mut VectorcraftApp, ui: &mut Ui, label: &'static str, imag
 }
 
 /// The Control bar's members, after its grip, in the order of the bar.
-fn members(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn members(app: &mut GenVectorApp, ui: &mut Ui) {
     BarGrip::new().show(ui);
     let Some(st) = app.session.active() else {
         Text::new(tl!("No Document")).shade(Shade::Muted).show(ui);
@@ -653,7 +653,7 @@ fn members(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The Document Setup and Preferences buttons, shown with nothing selected: a narrow bar leaves Document
 /// Setup out first.
-fn document_buttons(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn document_buttons(app: &mut GenVectorApp, ui: &mut Ui) {
     let (mut setup, mut preferences) = (false, false);
     group(ui, rank::DETAIL, |ui| setup |= Button::new(tl!("Document Setup")).show(ui).clicked());
     ranked(ui, rank::GROUP, |ui| preferences |= Button::new(tl!("Preferences")).show(ui).clicked());
@@ -668,7 +668,7 @@ fn document_buttons(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The Control bar (Window → Control), context-sensitive: the shell's options slot shows it docked to the top
 /// or the bottom of the window, or floating over the body ([`control_bar_place`]). It starts with the grip that
 /// moves it and ends with the panel menu; a bar too narrow for its members leaves them out by their [`rank`].
-pub fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn control_bar(app: &mut GenVectorApp, ui: &mut Ui) {
     let floating = control_bar_place(&app.ui).floating;
     let menu_rows = panel_menu_rows(app);
     let mut picked = None;

@@ -18,6 +18,6 @@ export const useModelPickerStyleStore = create<ModelPickerStyleState>()(
       style: "grouped",
       setStyle: (style) => set({ style }),
     }),
-    { name: "artcraft-model-picker-style" },
+    { name: "genart-model-picker-style" },
   ),
 );

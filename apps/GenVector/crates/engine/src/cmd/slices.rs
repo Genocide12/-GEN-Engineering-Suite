@@ -1,6 +1,6 @@
 //! Object → Slice, View → Hide/Lock Slices and Select → Object → Slices.
 //!
-//! The model is in [`vectorcraft_doc::slices`]: user slices live in [`Document::slices`], object
+//! The model is in [`genvector_doc::slices`]: user slices live in [`Document::slices`], object
 //! slices are objects with slice options, auto slices are laid out around them. The Object → Slice
 //! commands act on the selected slices: those the Slice Selection tool (or `object.slice.select`)
 //! selected and the selected objects that are object slices. Commands that take slice ids take
@@ -8,9 +8,9 @@
 
 use craft_geom::{Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::slices::valid_rect;
-use vectorcraft_doc::{Appearance, CellAlign, CellVAlign, Document, Node, NodeKind, Slice, SliceKind, SliceOptions};
+use genvector_color::Paint;
+use genvector_doc::slices::valid_rect;
+use genvector_doc::{Appearance, CellAlign, CellVAlign, Document, Node, NodeKind, Slice, SliceKind, SliceOptions};
 
 use super::{
     CommandSpec, EngineError, NodeId, Result, Session, bad, cmd, f64_req, has_doc, has_selection, ids_param, index, number_or, object_param,
@@ -225,7 +225,7 @@ fn selected(s: &Session) -> Result<Vec<NodeId>> {
     Ok(selected_slices(&st.doc, &st.selection))
 }
 
-pub(crate) fn selected_slices(d: &Document, sel: &vectorcraft_doc::Selection) -> Vec<NodeId> {
+pub(crate) fn selected_slices(d: &Document, sel: &genvector_doc::Selection) -> Vec<NodeId> {
     let objects = sel.objects.iter().filter(|id| d.node(**id).is_some_and(|n| n.extras().slice.is_some()));
     dedup(sel.slices.iter().chain(objects).copied().collect())
 }
@@ -519,7 +519,7 @@ impl Edits {
             .map(|b| match b.to_ascii_lowercase().as_str() {
                 "" | "none" => Ok(String::new()),
                 "matte" => Ok("matte".to_string()),
-                _ => vectorcraft_color::Color::from_hex(&b)
+                _ => genvector_color::Color::from_hex(&b)
                     .filter(|_| !super::hex_with_alpha(&b))
                     .map(|c| c.to_hex())
                     .ok_or_else(|| bad(C, "`background` must be \"\", \"matte\" or #rrggbb")),
@@ -714,10 +714,10 @@ fn move_slices(s: &mut Session, p: &Value) -> Result<Value> {
                 Some(_) => return Err(bad(C, "the slice would leave the canvas")),
                 None => {
                     if let Some(n) = d.node_mut(*id) {
-                        n.transform(craft_geom::Affine::translate(v), vectorcraft_doc::Scaling::default());
-                        super::object::keep_pixel_aligned(n, vectorcraft_doc::Scaling::default());
+                        n.transform(craft_geom::Affine::translate(v), genvector_doc::Scaling::default());
+                        super::object::keep_pixel_aligned(n, genvector_doc::Scaling::default());
                     }
-                    super::object::keep_compound_aligned(d, *id, vectorcraft_doc::Scaling::default());
+                    super::object::keep_compound_aligned(d, *id, genvector_doc::Scaling::default());
                 }
             }
         }

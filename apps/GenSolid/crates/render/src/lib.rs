@@ -1,4 +1,4 @@
-//! SolidCraft's product rendering on top of the shared viewport renderer (`solidcraft-viewport`):
+//! GenSolid's product rendering on top of the shared viewport renderer (`gensolid-viewport`):
 //! render jobs and their backends, the path tracer's materials, lighting, studio, film and
 //! textures, and the model's bounds as the viewport's.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -36,7 +36,7 @@ pub mod transmission;
 mod visual_style;
 
 /// A picture file's header and EXIF orientation, which a drawing's image reads too.
-pub use solidcraft_image_orientation as image_orientation;
+pub use gensolid_image_orientation as image_orientation;
 
 pub use apng::ApngEncoder;
 pub use apng::apng;

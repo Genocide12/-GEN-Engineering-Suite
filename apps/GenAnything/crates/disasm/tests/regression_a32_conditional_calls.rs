@@ -1,6 +1,6 @@
-use craft_anything_disasm::dataflow::{DefUse, def_use};
-use craft_anything_disasm::{Cond, Flow, Image, Limits, Mode, NoControl, Program, decode};
-use craft_anything_formats::{Arch, Binary, Symbol, SymbolKind};
+use genanything_disasm::dataflow::{DefUse, def_use};
+use genanything_disasm::{Cond, Flow, Image, Limits, Mode, NoControl, Program, decode};
+use genanything_formats::{Arch, Binary, Symbol, SymbolKind};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 

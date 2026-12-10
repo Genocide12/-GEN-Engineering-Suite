@@ -590,7 +590,7 @@ fn quadratic_on_five_spans(control: &[(f64, f64); 7]) -> Curve {
 }
 
 /// Three crossings in one stretch within the tolerance (the r2 review's probe of
-/// tangency-labs/solidcraft#18392): the quadratic B-spline with control points (-2, 0.5),
+/// tangency-labs/gensolid#18392): the quadratic B-spline with control points (-2, 0.5),
 /// (-1.25, h), (-0.6, -h), (0, h), (0.6, -h), (1.25, -h), (2, -0.5), h = 4e-3, against the
 /// line from (-3, 0) to (3, 0), at tolerance 1e-2. Closed form: on the knots 1, 2 and 3
 /// the curve is the midpoint of two control points, (-0.925, 0), (-0.3, 0) and (0.3, 0);

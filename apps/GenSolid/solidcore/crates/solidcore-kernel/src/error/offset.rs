@@ -518,7 +518,7 @@ pub enum OffsetFailure {
     /// More than one surface-surface intersection branch claims the same periodic
     /// boundary event, so the branch through that event is ambiguous.
     PeriodicBranchAmbiguous,
-    /// Not upstream (solidcraft#22792): the offset of `face` loses its periodic chart seam
+    /// Not upstream (gensolid#22792): the offset of `face` loses its periodic chart seam
     /// (`seam`, an edge of the operation's input), and the seam meets the face's boundary at
     /// `ends` boundary ends on `rims` rims. The boundary is rebuilt only where the seam meets
     /// one closed rim (an edge or a closed chain of edges) at two ends
@@ -616,7 +616,7 @@ pub enum OffsetFailure {
     },
     /// A closed inset shell of a body with a dome (a sphere's cap standing on a plane) at a
     /// wall of exactly half the dome's radius: the dome's inset ball, kept as its own void
-    /// above that wall (solidcraft#22788), touches the main cavity at one point, so the two
+    /// above that wall (gensolid#22788), touches the main cavity at one point, so the two
     /// voids would meet there and the body would be no manifold solid. Not built.
     ShellVoidsTouch {
         /// The dome's face.
@@ -655,7 +655,7 @@ pub enum OffsetFailure {
     /// `clear` of the vertex: their meeting turns back short of the edge's end, so no
     /// extension of `side` meets the moved face there, and the edge has nowhere to go. The
     /// right body cuts `side` back to a new boundary (a notch passed by a drafted side), a
-    /// change of topology the local operation does not make (solidcraft#18252). Proved for a
+    /// change of topology the local operation does not make (gensolid#18252). Proved for a
     /// cone or cylinder beside a cone or cylinder, their axes parallel up to rounding, by their
     /// sections square to the axes, and for a plane beside a cone or cylinder at a corner of
     /// three faces whose two planes' line misses the quadric, by the plane's function over the

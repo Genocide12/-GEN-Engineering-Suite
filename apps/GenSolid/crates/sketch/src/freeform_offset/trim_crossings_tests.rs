@@ -309,7 +309,7 @@ fn the_sweep_tests_far_fewer_box_pairs_on_a_long_outline() {
     assert!(new * 20 < old, "{old} box pairs tested before, {new} after");
 }
 
-/// `cargo test -p solidcraft-sketch --lib --profile profiling -- --ignored --nocapture crossings_bench`
+/// `cargo test -p gensolid-sketch --lib --profile profiling -- --ignored --nocapture crossings_bench`
 #[test]
 #[ignore]
 fn crossings_bench() {

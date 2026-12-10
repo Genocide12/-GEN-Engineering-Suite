@@ -1,6 +1,6 @@
 //! A Paint Bucket step's explicit colour survives an .atn round trip (#7199).
-use photocraft_engine::actions_cmds::{Action, ActionList, ActionStep, ActionsExt, ActionsFile};
-use photocraft_engine::{Session, atn_cmds};
+use genphoto_engine::actions_cmds::{Action, ActionList, ActionStep, ActionsExt, ActionsFile};
+use genphoto_engine::{Session, atn_cmds};
 use serde_json::{Value, json};
 
 fn fill(actions: Vec<Action>, run_action: bool, params: &Value) -> Vec<f32> {

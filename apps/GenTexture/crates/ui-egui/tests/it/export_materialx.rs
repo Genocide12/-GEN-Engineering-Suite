@@ -1,20 +1,20 @@
-//! Export textures › SETTINGS: the Export MaterialX option (texturecraft #760). It passes
+//! Export textures › SETTINGS: the Export MaterialX option (gentexture #760). It passes
 //! `materialX: true` to `file.exportTextures`, which writes an OpenPBR material per texture set.
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ConsoleLine;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ConsoleLine;
 
 const OPENPBR: &str = "OpenPBR (separate maps)";
 
 /// The Export textures window writing into a scratch folder of its own for `name`
-fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, std::path::PathBuf) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(name: &str) -> (Harness<'static, GenTextureApp>, std::path::PathBuf) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut app_harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     app_harness.state_mut().ui.prefs.language = "en".into();
     app_harness.run_steps(4);
 
@@ -27,12 +27,12 @@ fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, std::path::PathBuf
     (app_harness, dir)
 }
 
-fn checkbox<'a>(app_harness: &'a Harness<'static, TextureCraftApp>) -> egui_kittest::Node<'a> {
+fn checkbox<'a>(app_harness: &'a Harness<'static, GenTextureApp>) -> egui_kittest::Node<'a> {
     app_harness.get_by_role_and_label(egui::Role::CheckBox, "Export MaterialX")
 }
 
 /// Click Export and run frames until the export ends
-fn export(app_harness: &mut Harness<'static, TextureCraftApp>) {
+fn export(app_harness: &mut Harness<'static, GenTextureApp>) {
     app_harness.get_all_by_label("Export").last().unwrap().click();
     for _ in 0..64 {
         app_harness.run_steps(1);
@@ -92,7 +92,7 @@ fn ticking_export_materialx_writes_one_mtlx_per_texture_set() {
 #[test]
 fn ticking_export_materialx_with_any_template_writes_the_openpbr_maps_beside_its_files() {
     let (mut app_harness, dir) = harness("any-template");
-    assert_eq!(app_harness.state().ui.export.preset, texturecraft_engine::formats::DEFAULT_PRESET);
+    assert_eq!(app_harness.state().ui.export.preset, gentexture_engine::formats::DEFAULT_PRESET);
 
     checkbox(&app_harness).click();
     app_harness.run_steps(3);
@@ -118,7 +118,7 @@ fn ticking_export_materialx_with_any_template_writes_the_openpbr_maps_beside_its
 
 #[test]
 fn materialx_uses_the_selected_sets_effective_file_type_and_size() {
-    use texturecraft_ui_egui::state::{FileType, SetExport};
+    use gentexture_ui_egui::state::{FileType, SetExport};
 
     let (mut harness, directory) = harness("set-overrides");
     harness.state_mut().ui.export.skip = vec![0];
@@ -137,7 +137,7 @@ fn materialx_uses_the_selected_sets_effective_file_type_and_size() {
     let materials = mtlx_files(&directory);
     assert_eq!(materials.len(), 1);
     let selected_set = &harness.state().session.doc.project.texture_sets[1];
-    let expected_stem = texturecraft_engine::formats::export::sanitize_file_stem(&format!("material_ball_{}", selected_set.name));
+    let expected_stem = gentexture_engine::formats::export::sanitize_file_stem(&format!("material_ball_{}", selected_set.name));
     assert_eq!(materials[0].file_stem().unwrap(), expected_stem.as_str());
 
     let document = std::fs::read_to_string(&materials[0]).unwrap();
@@ -213,7 +213,7 @@ fn a_warning_every_texture_set_raises_shows_once_in_the_console_and_the_log() {
 
 #[test]
 fn an_export_with_no_enabled_maps_reports_that_no_files_were_written() {
-    use texturecraft_ui_egui::state::{MapExport, SetExport};
+    use gentexture_ui_egui::state::{MapExport, SetExport};
 
     let (mut app_harness, directory) = harness("empty");
     let map_count = app_harness.state().session.export_preset(OPENPBR).unwrap().maps.len();
@@ -236,10 +236,10 @@ fn an_export_with_no_enabled_maps_reports_that_no_files_were_written() {
 }
 
 /// A template with one map, the base colour, named `$mesh_$textureSet` (no input suffix)
-fn base_colour_template() -> texturecraft_engine::formats::ExportPreset {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+fn base_colour_template() -> gentexture_engine::formats::ExportPreset {
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
 
-    let source = |component| SourceRef::Channel { channel: texturecraft_engine::core::Channel::BaseColor, component };
+    let source = |component| SourceRef::Channel { channel: gentexture_engine::core::Channel::BaseColor, component };
     ExportPreset {
         name: "base colour only".into(),
         maps: vec![MapSpec {
@@ -253,12 +253,12 @@ fn base_colour_template() -> texturecraft_engine::formats::ExportPreset {
 }
 
 /// The base colour of texture set `ts` as the template writes it, from a plain export
-fn expected(app_harness: &mut Harness<'static, TextureCraftApp>, ts: usize, preset: &str, file: &str, tag: &str) -> Vec<u8> {
+fn expected(app_harness: &mut Harness<'static, GenTextureApp>, ts: usize, preset: &str, file: &str, tag: &str) -> Vec<u8> {
     let dir = std::env::temp_dir().join(format!("tc-export-materialx-expected-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let params = serde_json::json!({"dir": dir.display().to_string(), "preset": preset, "ts": ts});
 
-    texturecraft_engine::execute(&mut app_harness.state_mut().session, "file.exportTextures", &params).unwrap();
+    gentexture_engine::execute(&mut app_harness.state_mut().session, "file.exportTextures", &params).unwrap();
     let bytes = std::fs::read(dir.join(file)).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     bytes

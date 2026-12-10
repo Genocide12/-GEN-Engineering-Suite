@@ -261,7 +261,7 @@ fn swatch(
     ui: &mut Ui,
     d: &mut Dialog,
     cf: &CharFields,
-    doc: &designcraft_doc::Document,
+    doc: &gendesign_doc::Document,
     (key, label): (&str, &str),
     text_color: Option<String>,
 ) {
@@ -386,7 +386,7 @@ pub(crate) fn advanced(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFi
 }
 
 /// Character Color: the fill or stroke swatch, its tint and the stroke weight.
-pub(crate) fn color(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designcraft_doc::Document) {
+pub(crate) fn color(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &gendesign_doc::Document) {
     let lang = app.ui.language.as_str();
     let targets = [Entry::new("fill".to_owned(), tr(lang, "Fill")), Entry::new("stroke".to_owned(), tr(lang, "Stroke"))];
     Stack::new().id_salt("char_color").fill_width().show(ui, |ui, _| {
@@ -411,7 +411,7 @@ pub(crate) fn color(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharField
 /// OpenType Features: the feature switches, figure style and stylistic sets (one `otfFeatures` list: changing any feature
 /// sets the whole list).
 pub(crate) fn open_type(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields) {
-    use designcraft_doc::otf;
+    use gendesign_doc::otf;
     let lang = app.ui.language.as_str();
     let mut list: Vec<String> =
         cf.get(d, "otfFeatures").as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
@@ -454,7 +454,7 @@ pub(crate) fn open_type(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharF
 }
 
 /// Underline Options / Strikethrough Options (`key` is `underline` or `strikethrough`).
-pub(crate) fn line(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &designcraft_doc::Document, key: &str) {
+pub(crate) fn line(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, cf: &CharFields, doc: &gendesign_doc::Document, key: &str) {
     let lang = app.ui.language.as_str();
     Stack::new().id_salt(("char_line", key.to_owned())).fill_width().show(ui, |ui, _| {
         toggle(ui, d, cf, key, &tr(lang, if key == "underline" { "Underline On" } else { "Strikethrough On" }));

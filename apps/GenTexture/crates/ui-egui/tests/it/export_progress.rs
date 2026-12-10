@@ -1,20 +1,20 @@
-//! Export textures › exporting (texturecraft #673): LIST OF EXPORTS as a tree, the console, the
+//! Export textures › exporting (gentexture #673): LIST OF EXPORTS as a tree, the console, the
 //! progress bar with Cancel Export, and the window staying open.
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{ConsoleLine, ExportJob};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{ConsoleLine, ExportJob};
 
 /// The Export textures window writing into a scratch folder of its own for `name`
-fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, std::path::PathBuf) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(name: &str) -> (Harness<'static, GenTextureApp>, std::path::PathBuf) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     let dir = std::env::temp_dir().join(format!("tc-export-progress-{name}-{}", std::process::id()));
@@ -25,12 +25,12 @@ fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, std::path::PathBuf
     (h, dir)
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();
     h.run_steps(1);
 }
 
-fn console(h: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn console(h: &Harness<'_, GenTextureApp>) -> Vec<String> {
     h.state()
         .ui
         .export
@@ -82,7 +82,7 @@ fn export_shows_progress_logs_the_steps_and_keeps_the_window_open() {
 }
 
 /// A long export: the texture sets several times over, into `dir`
-fn long_export(h: &mut Harness<'_, TextureCraftApp>, dir: &std::path::Path) {
+fn long_export(h: &mut Harness<'_, GenTextureApp>, dir: &std::path::Path) {
     let sets: Vec<usize> = (0..h.state().session.set_count()).collect();
     let params = json!({"dir": dir.display().to_string()});
     let pending: Vec<(usize, serde_json::Value)> = sets.iter().copied().cycle().take(sets.len() * 8).map(|ts| (ts, params.clone())).collect();
@@ -92,12 +92,12 @@ fn long_export(h: &mut Harness<'_, TextureCraftApp>, dir: &std::path::Path) {
 }
 
 /// How many texture sets the session wrote so far
-fn exports(h: &Harness<'_, TextureCraftApp>) -> usize {
+fn exports(h: &Harness<'_, GenTextureApp>) -> usize {
     h.state().session.log.iter().filter(|l| l.starts_with("Exported ")).count()
 }
 
 /// Run frames until the export ends (or a bound)
-fn finish(h: &mut Harness<'_, TextureCraftApp>) {
+fn finish(h: &mut Harness<'_, GenTextureApp>) {
     for _ in 0..64 {
         if h.state().ui.export.job.is_none() {
             break;
@@ -142,7 +142,7 @@ fn the_list_is_a_tree_per_texture_set_with_the_console_beside_it() {
 
     // A row's tooltip is the full path
     let preset = h.state().ui.export.preset.clone();
-    let plan = texturecraft_engine::execute(&mut h.state_mut().session, "export.plan", &serde_json::json!({"preset": preset, "ts": 0})).unwrap();
+    let plan = gentexture_engine::execute(&mut h.state_mut().session, "export.plan", &serde_json::json!({"preset": preset, "ts": 0})).unwrap();
     let file = plan[0]["file"].as_str().unwrap().to_string();
     let at = h.get_by_label(&file).rect().center();
     h.hover_at(at);
@@ -169,7 +169,7 @@ fn long_filenames_leave_the_export_details_reachable_by_scrolling() {
     h.state_mut().ui.export.tab = 2;
     h.run_steps(4);
     let bits_label = "16 bits";
-    let bits_fit = |h: &Harness<'_, TextureCraftApp>| {
+    let bits_fit = |h: &Harness<'_, GenTextureApp>| {
         h.output().shapes.iter().any(|clipped| match &clipped.shape {
             egui::Shape::Text(text) if text.galley.text() == bits_label => clipped.clip_rect.contains_rect(text.visual_bounding_rect()),
             _ => false,
@@ -275,7 +275,7 @@ fn texture_sets_writing_the_same_file_name_do_not_start_an_export() {
 
 #[test]
 fn a_texture_set_cannot_export_into_another_sets_psd_file() {
-    use texturecraft_ui_egui::state::SetExport;
+    use gentexture_ui_egui::state::SetExport;
 
     let (mut h, _) = harness("psd-folder-clash");
     let scratch = tempfile::tempdir().unwrap();
@@ -315,7 +315,7 @@ fn opening_another_project_stops_the_export() {
     let before = exports(&h);
     assert!(before > 0 && h.state().ui.export.job.is_some());
 
-    h.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+    h.state_mut().session = gentexture_engine::sample_session(256, 64).unwrap();
     h.run_steps(4);
     assert!(h.state().ui.export.job.is_none());
     assert_eq!(exports(&h), 0, "the new project exported nothing");
@@ -376,7 +376,7 @@ fn the_template_at_export_is_kept_while_it_runs() {
     h.state_mut().run("export.preset.save", json!({"preset": {"name": "Two", "maps": [map("$textureSet_metal", "Metallic")]}})).unwrap();
     finish(&mut h);
     for set in h.state().session.doc.project.texture_sets.iter().map(|t| t.name.clone()).collect::<Vec<_>>() {
-        let stem = texturecraft_engine::formats::export::sanitize_file_stem(&format!("{set}_rough"));
+        let stem = gentexture_engine::formats::export::sanitize_file_stem(&format!("{set}_rough"));
         assert!(dir.join(format!("{stem}.png")).exists(), "{stem}.png");
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -390,7 +390,7 @@ fn a_texture_set_that_leaves_the_export_leaves_its_count() {
     h.run_steps(2);
 
     // A rename the export cannot follow drops the set's queued writes
-    texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.rename", &json!({"ts": 1, "name": "renamed"})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "textureSet.rename", &json!({"ts": 1, "name": "renamed"})).unwrap();
     h.run_steps(1);
     let job = h.state().ui.export.job.clone().expect("the other sets are still queued");
     assert!(job.pending.iter().all(|(ts, _)| *ts != 1));
@@ -408,7 +408,7 @@ fn a_folded_set_stays_folded_while_a_selection_is_exported() {
     harness.run_steps(3);
     let set = harness.state().session.doc.project.texture_sets[1].name.clone();
     let preset = harness.state().ui.export.preset.clone();
-    let plan = texturecraft_engine::execute(&mut harness.state_mut().session, "export.plan", &json!({"preset": preset, "ts": 1})).unwrap();
+    let plan = gentexture_engine::execute(&mut harness.state_mut().session, "export.plan", &json!({"preset": preset, "ts": 1})).unwrap();
     let file = plan[0]["file"].as_str().unwrap();
     assert!(harness.query_by_label(file).is_some());
 

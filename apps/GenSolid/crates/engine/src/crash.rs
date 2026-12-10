@@ -2,9 +2,9 @@
 //! filling the disk (docs/crash-reports.md).
 //!
 //! - **Panics** are caught by a hook. One inside a command becomes a report with the design as
-//!   it was before the command and the command itself, so `solidcraft-cli run replay.json --in
+//!   it was before the command and the command itself, so `gensolid-cli run replay.json --in
 //!   design.sc` reproduces it. Panics the vendored kernel raises (and
-//!   `solidcraft_kernel::guard` turns into errors) are reported the same way, marked recovered.
+//!   `gensolid_kernel::guard` turns into errors) are reported the same way, marked recovered.
 //!   A panic on a Rayon worker does not see this thread's command scope. While a command is
 //!   running it is held and reported with that command when the command ends. It is marked
 //!   recovered when that worker was inside `guard`, or when the command failed with a kernel
@@ -34,7 +34,7 @@
 //!   the run that lost its device writes a `device_lost` report first, so the next start offers it.
 //!
 //! Reports are folders `crashes/<time>-<signature>/` holding `report.json`, and when known
-//! `design.sc` (`design.solidcraft` in reports from earlier releases), `replay.json` and `minidump.dmp`. Nothing is ever sent anywhere.
+//! `design.sc` (`design.gensolid` in reports from earlier releases), `replay.json` and `minidump.dmp`. Nothing is ever sent anywhere.
 
 use std::backtrace::Backtrace;
 use std::cell::{Cell, RefCell};
@@ -46,7 +46,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use serde_json::{Value, json};
-use solidcraft_doc::{Document, drawing};
+use gensolid_doc::{Document, drawing};
 
 use crate::Session;
 use crate::io::civil;
@@ -70,7 +70,7 @@ const RECENT: usize = 32;
 const MAX_FRAMES: usize = 60;
 const MAX_MESSAGE: usize = 2000;
 /// The report format.
-pub const FORMAT: &str = "solidcraft-crash/1";
+pub const FORMAT: &str = "gensolid-crash/1";
 
 /// What the app is (shown in every report).
 #[derive(Clone, Debug, Default)]
@@ -97,7 +97,7 @@ pub struct Summary {
     pub command: Option<String>,
     /// Times it happened.
     pub count: u64,
-    /// The version of SolidCraft it happened in.
+    /// The version of GenSolid it happened in.
     pub version: String,
     /// The report's folder.
     pub path: String,
@@ -182,16 +182,16 @@ pub fn enabled() -> bool {
     STATE.get().is_some()
 }
 
-/// The crash folder, next to the recovery folder. `SOLIDCRAFT_CRASH_DIR` overrides it.
+/// The crash folder, next to the recovery folder. `GENSOLID_CRASH_DIR` overrides it.
 pub fn default_dir() -> Option<PathBuf> {
     if let Some(s) = STATE.get() {
         return Some(s.dir.clone());
     }
     // Tests never touch the user's real crash folder.
     if cfg!(test) {
-        return Some(std::env::temp_dir().join(format!("solidcraft-test-crashes-{}", std::process::id())));
+        return Some(std::env::temp_dir().join(format!("gensolid-test-crashes-{}", std::process::id())));
     }
-    if let Some(d) = solidcraft_geom::env::var_os("CRASH_DIR").filter(|d| !d.is_empty()) {
+    if let Some(d) = gensolid_geom::env::var_os("CRASH_DIR").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(d));
     }
     crate::recovery::default_dir().and_then(|d| d.parent().map(|p| p.join("crashes")))
@@ -288,7 +288,7 @@ struct Panic {
     thread: String,
     backtrace: Vec<String>,
     recovered: bool,
-    /// The panic ran on a Rayon worker. That thread is not inside [`solidcraft_kernel::guard`],
+    /// The panic ran on a Rayon worker. That thread is not inside [`gensolid_kernel::guard`],
     /// so `recovered` is decided when the command ends.
     on_pool: bool,
     signature: u64,
@@ -534,7 +534,7 @@ fn device_lost_report(reason: &str, recovered: bool) -> Option<String> {
     let said = if reason.is_empty() { "no reason given".to_string() } else { reason.clone() };
     let (message, location, kind) = if recovered {
         (
-            format!("The graphics device was lost and SolidCraft made a new one; the session went on: {said}"),
+            format!("The graphics device was lost and GenSolid made a new one; the session went on: {said}"),
             "graphics device lost, replaced",
             "device_lost_recovered",
         )
@@ -571,9 +571,9 @@ fn device_lost_report(reason: &str, recovered: bool) -> Option<String> {
     }
     if let Some(id) = &written {
         if recovered {
-            solidcraft_geom::note!("SolidCraft graphics: device lost and replaced; recorded in {}", state.dir.join(id).display());
+            gensolid_geom::note!("GenSolid graphics: device lost and replaced; recorded in {}", state.dir.join(id).display());
         } else {
-            solidcraft_geom::note!("SolidCraft graphics: device lost; crash report {}", state.dir.join(id).display());
+            gensolid_geom::note!("GenSolid graphics: device lost; crash report {}", state.dir.join(id).display());
         }
     }
     written
@@ -738,15 +738,15 @@ fn hook(info: &std::panic::PanicHookInfo<'_>) -> bool {
     if graphics_device_lost(&message, &location, std::thread::current().name()) {
         // What met the loss survives it (the window's painter, a command), and the app starts
         // again as for any lost device: not a crash to report.
-        solidcraft_geom::note!("SolidCraft graphics: the device was lost during GPU work ({location}); starting again");
+        gensolid_geom::note!("GenSolid graphics: the device was lost during GPU work ({location}); starting again");
         IN_HOOK.store(false, Ordering::SeqCst);
         return true;
     }
     let sig = signature(&location, &message);
-    let recovered = solidcraft_kernel::guarded();
+    let recovered = gensolid_kernel::guarded();
     let in_command = IN_COMMAND.with(Cell::get) > 0;
     // A pool worker does not inherit this thread's command scope or guard flag.
-    let on_pool = !in_command && solidcraft_kernel::on_pool_thread();
+    let on_pool = !in_command && gensolid_kernel::on_pool_thread();
     let command_open = on_pool && with_pool_panics(|g| g.commands > 0);
     let quiet = recovered || in_command || command_open;
     // Already reported (this run or before): count it, nothing else. A panic outside commands
@@ -788,12 +788,12 @@ fn hook(info: &std::panic::PanicHookInfo<'_>) -> bool {
                 q.push(p);
             }
         });
-        solidcraft_geom::note!("SolidCraft: internal error caught in a command; a crash report will be written");
+        gensolid_geom::note!("GenSolid: internal error caught in a command; a crash report will be written");
         true
     } else if on_pool {
         match hold_pool_panic(p) {
             PoolHold::Kept => {
-                solidcraft_geom::note!("SolidCraft: internal error caught in a command; a crash report will be written");
+                gensolid_geom::note!("GenSolid: internal error caught in a command; a crash report will be written");
                 true
             }
             PoolHold::Now(p) => {
@@ -837,7 +837,7 @@ enum PoolHold {
 fn write_panic_now(state: &State, p: &Panic) {
     let kind = if p.recovered { "kernel_panic_recovered" } else { "panic" };
     if let Some(id) = write_from_journal(state, kind, Some(p)) {
-        solidcraft_geom::note!("SolidCraft: internal error; crash report {}", state.dir.join(&id).display());
+        gensolid_geom::note!("GenSolid: internal error; crash report {}", state.dir.join(&id).display());
         if !p.recovered
             && let Ok(mut j) = state.journal.try_lock()
         {
@@ -848,7 +848,7 @@ fn write_panic_now(state: &State, p: &Panic) {
 
 /// A panic inside wgpu that unwraps the driver's `Lost`: a graphics device reset (Windows' TDR)
 /// met first by a queue write or a present, which wgpu-core unwraps instead of losing the device
-/// (`PendingWrites::activate`, #10240). It is the device loss, not a SolidCraft bug.
+/// (`PendingWrites::activate`, #10240). It is the device loss, not a GenSolid bug.
 fn graphics_device_lost(message: &str, location: &str, thread: Option<&str>) -> bool {
     let unwrapped = location.contains("wgpu-core") && message.ends_with(": Lost");
     // wgpu's own panic for a poll error it can't return, whose cause is the lost device, on the
@@ -985,7 +985,7 @@ pub(crate) fn command_done(
         let (openable, left_out) = drawing::openable(before);
         // A container, as the design's own file is: it carries binary data a JSON design can't.
         // Kept even when it would not open again: that may be the fault.
-        let design = solidcraft_io::write_design_container_as_is(&openable).ok();
+        let design = gensolid_io::write_design_container_as_is(&openable).ok();
         let replay = json!({ "commands": [{ "command": id, "params": params }], "ids": ids });
         let recent = if journaled { read_live_journal(state).recent } else { Vec::new() };
         let extra = Extra {
@@ -1177,7 +1177,7 @@ impl Journal {
             "pid": std::process::id(),
             "version": build.version,
             "commit": build.commit,
-            "kernel": solidcraft_kernel::kernel_route(),
+            "kernel": gensolid_kernel::kernel_route(),
         })
         .to_string();
         let mut j = Journal {
@@ -1446,7 +1446,7 @@ fn read_journal_prefix(mut file: File, bytes: u64) -> JournalRead {
 const MAX_NATIVE_BYTES: u64 = 256 << 10;
 
 /// What a run that died left in its journal, read before [`install`] turns it into a report: what
-/// a restart after the crash tells the user (`apps/solidcraft/src/watchdog.rs`).
+/// a restart after the crash tells the user (`apps/gensolid/src/watchdog.rs`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeadSession {
     /// Changes made after the last recovery copy (autosave) or save: what the copy lacks. Counted
@@ -1544,7 +1544,7 @@ pub fn record_exit(dir: &Path, run: &crate::recovery::Run, status: std::process:
         && let Some(path) = journal_for_run(dir, run)
         && let Ok(bytes) = serde_json::to_vec(&exit)
     {
-        let _ = solidcraft_io::write_atomic(&path.with_extension("exit.json"), &bytes, false);
+        let _ = gensolid_io::write_atomic(&path.with_extension("exit.json"), &bytes, false);
     }
 }
 
@@ -1610,8 +1610,8 @@ fn unclean_exit(dir: &Path, build: &Build, journal: &Path) {
     // stopped recording (it may have been in a command), is still reported.
     let up = j.phase.as_ref().is_some_and(|(p, _)| p == RUNNING);
     if up && j.complete && native.is_none() && doing.is_none() && j.stuck.is_none() && was != "?" && was != build.version {
-        solidcraft_geom::note!(
-            "SolidCraft: {was} (started {when}) ended without a clean exit between commands; not reported, as this is {}",
+        gensolid_geom::note!(
+            "GenSolid: {was} (started {when}) ended without a clean exit between commands; not reported, as this is {}",
             build.version
         );
         return;
@@ -1638,14 +1638,14 @@ fn unclean_exit(dir: &Path, build: &Build, journal: &Path) {
                 frames.extend(walk.iter().filter_map(Value::as_str).take(MAX_FRAMES).map(|f| limited(f, 300)));
             }
             (
-                format!("SolidCraft {was} (started {when}) crashed with {name} ({code}) in {at} {during}"),
+                format!("GenSolid {was} (started {when}) crashed with {name} ({code}) in {at} {during}"),
                 format!("native exception in {at}"),
                 format!("{code} {short} {}", startup_signature.map_or(signature_command.as_deref().unwrap_or("idle"), |(p, _)| p.as_str())),
                 frames,
             )
         }
         None => (
-            format!("SolidCraft {was} (started {when}) ended without a clean exit {during}"),
+            format!("GenSolid {was} (started {when}) ended without a clean exit {during}"),
             match (&starting, doing) {
                 (Some((p, _)), _) => format!("unclean exit during startup: {p}"),
                 (None, c) => format!("unclean exit in {}", c.unwrap_or("(between commands)")),
@@ -1829,13 +1829,13 @@ fn write_report(state: &State, kind: &str, p: Option<&Panic>, extra: Extra) -> O
         fs::create_dir_all(&folder).ok()?;
         let mut files = serde_json::Map::new();
         let mut notes = extra.notes;
-        if let Some(call) = solidcraft_kernel::native_call_in_flight() {
+        if let Some(call) = gensolid_kernel::native_call_in_flight() {
             notes.push(format!("native kernel call in flight: {call}"));
         }
         if let Some(d) = &extra.design {
             if d.len() <= MAX_DESIGN_BYTES {
-                let name = format!("design.{}", solidcraft_io::DESIGN_EXT);
-                if solidcraft_io::write_atomic(&folder.join(&name), d, false).is_ok() {
+                let name = format!("design.{}", gensolid_io::DESIGN_EXT);
+                if gensolid_io::write_atomic(&folder.join(&name), d, false).is_ok() {
                     files.insert("design".into(), json!(name));
                 }
             } else {
@@ -1844,7 +1844,7 @@ fn write_report(state: &State, kind: &str, p: Option<&Panic>, extra: Extra) -> O
         }
         if let Some(r) = &extra.replay
             && let Ok(b) = serde_json::to_vec_pretty(r)
-            && solidcraft_io::write_atomic(&folder.join("replay.json"), &b, false).is_ok()
+            && gensolid_io::write_atomic(&folder.join("replay.json"), &b, false).is_ok()
         {
             files.insert("replay".into(), json!("replay.json"));
         }
@@ -1855,8 +1855,8 @@ fn write_report(state: &State, kind: &str, p: Option<&Panic>, extra: Extra) -> O
             }
         }
         let reproduce = match (files.contains_key("replay"), files.contains_key("design")) {
-            (true, true) => Some(format!("solidcraft-cli crashes replay {id}")),
-            (true, false) => Some(format!("solidcraft-cli crashes replay {id}  (starts from a new design)")),
+            (true, true) => Some(format!("gensolid-cli crashes replay {id}")),
+            (true, false) => Some(format!("gensolid-cli crashes replay {id}  (starts from a new design)")),
             _ => None,
         };
         let environment = state.environment.lock().map(|e| e.clone()).unwrap_or_default();
@@ -1888,10 +1888,10 @@ fn write_report(state: &State, kind: &str, p: Option<&Panic>, extra: Extra) -> O
             }
             // Which kernel made the bodies (the crashed run's, from its journal, when it was an
             // earlier run), so triage replays on the route the report names.
-            r.entry("kernel").or_insert_with(|| serde_json::to_value(solidcraft_kernel::kernel_route()).unwrap_or(Value::Null));
+            r.entry("kernel").or_insert_with(|| serde_json::to_value(gensolid_kernel::kernel_route()).unwrap_or(Value::Null));
         }
         let bytes = serde_json::to_vec_pretty(&report).ok()?;
-        solidcraft_io::write_atomic(&folder.join("report.json"), &bytes, false).ok()?;
+        gensolid_io::write_atomic(&folder.join("report.json"), &bytes, false).ok()?;
         prune(&state.dir, t);
         return Some(id);
     }
@@ -1909,7 +1909,7 @@ fn bump(dir: &Path, id: &str, n: u64) {
     v["count"] = json!(count);
     v["last_seen"] = json!(utc(now()));
     if let Ok(b) = serde_json::to_vec_pretty(&v) {
-        let _ = solidcraft_io::write_atomic(&path, &b, false);
+        let _ = gensolid_io::write_atomic(&path, &b, false);
     }
 }
 
@@ -2021,8 +2021,8 @@ pub fn read(dir: &Path, id: &str) -> std::result::Result<Value, String> {
     let folder = dir.join(id);
     let mut v = read_report_file(&folder.join("report.json")).ok_or_else(|| format!("no crash report `{id}`"))?;
     v["path"] = json!(folder.to_string_lossy());
-    // Reports from earlier releases hold `design.solidcraft`.
-    if let Some(design) = solidcraft_io::DESIGN_EXTS.iter().map(|ext| folder.join(format!("design.{ext}"))).find(|p| p.is_file()) {
+    // Reports from earlier releases hold `design.gensolid`.
+    if let Some(design) = gensolid_io::DESIGN_EXTS.iter().map(|ext| folder.join(format!("design.{ext}"))).find(|p| p.is_file()) {
         v["design_path"] = json!(design.to_string_lossy());
     }
     for (k, f) in [("replay_path", "replay.json"), ("minidump_path", "minidump.dmp")] {

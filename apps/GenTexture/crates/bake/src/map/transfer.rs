@@ -1,4 +1,4 @@
-use texturecraft_geom::Surface;
+use gentexture_geom::Surface;
 
 pub(crate) struct Transfer {
     pub(super) surface: Surface,

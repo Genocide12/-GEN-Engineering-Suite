@@ -3,17 +3,17 @@
 use egui::Key;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::{Mode, ViewLayout};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::{Mode, ViewLayout};
 
 /// An app with the Assets panel closed, a changed view split, zoom, wireframe and mode.
-fn changed_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn changed_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -27,13 +27,13 @@ fn changed_app() -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn invoke(h: &mut Harness<'_, TextureCraftApp>, id: &str) {
+fn invoke(h: &mut Harness<'_, GenTextureApp>, id: &str) {
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, id);
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, id);
     h.run_steps(2);
 }
 
-fn view_kept(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn view_kept(h: &Harness<'_, GenTextureApp>) -> bool {
     let ui = &h.state().ui;
     ui.layout == ViewLayout::Only3D && ui.uv_zoom == 2.5 && ui.mesh_wireframe && ui.mode == Mode::Rendering
 }
@@ -73,7 +73,7 @@ fn reset_ui_ok_resets_everything_as_before() {
     assert!(!ui.windows.confirm_reset_ui);
     assert!(ui.dock.is_open(Panel::Assets));
     assert_eq!((ui.layout, ui.uv_zoom, ui.mesh_wireframe, ui.mode), (ViewLayout::Split, 1.0, false, Mode::Painting));
-    assert_eq!(ui.prefs.language, texturecraft_ui_egui::i18n::SYSTEM_LANGUAGE);
+    assert_eq!(ui.prefs.language, gentexture_ui_egui::i18n::SYSTEM_LANGUAGE);
 }
 
 #[test]
@@ -94,14 +94,14 @@ fn reset_ui_escape_keeps_everything_and_enter_resets() {
     assert!(!h.state().ui.windows.confirm_reset_ui);
     assert!(h.state().ui.dock.is_open(Panel::Assets));
     assert_eq!(h.state().ui.layout, ViewLayout::Split);
-    assert_eq!(h.state().ui.prefs.language, texturecraft_ui_egui::i18n::SYSTEM_LANGUAGE);
+    assert_eq!(h.state().ui.prefs.language, gentexture_ui_egui::i18n::SYSTEM_LANGUAGE);
 }
 
 #[test]
 fn the_menu_invoke_command_asks_first_like_a_click() {
     let mut h = changed_app();
     let ctx = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &ctx, "ui.menu.invoke", &serde_json::json!({"id": "ui.resetUi"}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &ctx, "ui.menu.invoke", &serde_json::json!({"id": "ui.resetUi"}));
     h.run_steps(2);
     assert!(reply.get("error").is_none(), "{reply}");
     assert!(h.state().ui.windows.confirm_reset_ui, "the question is open");
@@ -114,7 +114,7 @@ fn the_ui_reset_control_command_resets_without_asking() {
     let mut h = changed_app();
     let ctx = h.ctx.clone();
 
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &ctx, "ui.reset", &serde_json::Value::Null);
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &ctx, "ui.reset", &serde_json::Value::Null);
     h.run_steps(2);
 
     assert!(reply.get("error").is_none(), "{reply}");
@@ -122,7 +122,7 @@ fn the_ui_reset_control_command_resets_without_asking() {
     assert!(!ui.windows.confirm_reset_ui, "no question for a script");
     assert!(ui.dock.is_open(Panel::Assets));
     assert_eq!((ui.layout, ui.uv_zoom, ui.mesh_wireframe, ui.mode), (ViewLayout::Split, 1.0, false, Mode::Painting));
-    assert_eq!(ui.prefs.language, texturecraft_ui_egui::i18n::SYSTEM_LANGUAGE);
+    assert_eq!(ui.prefs.language, gentexture_ui_egui::i18n::SYSTEM_LANGUAGE);
 }
 
 #[test]

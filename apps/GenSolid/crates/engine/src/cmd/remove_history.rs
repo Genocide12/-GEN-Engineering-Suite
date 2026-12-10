@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde_json::Value;
-use solidcraft_doc::{BodyName, Document, FeatureKind, Model, ModelBody};
+use gensolid_doc::{BodyName, Document, FeatureKind, Model, ModelBody};
 
 use super::CommandSpec;
 use crate::params::{bad, str_};
@@ -44,7 +44,7 @@ pub static COMMANDS: &[CommandSpec] = &[CommandSpec::new("body.remove_history", 
     )];
 
 pub(super) enum FrozenPayload {
-    Records(solidcraft_kernel::SharedRecords),
+    Records(gensolid_kernel::SharedRecords),
     Step(std::sync::Arc<str>),
 }
 
@@ -62,25 +62,25 @@ fn try_freeze_native(body: &ModelBody) -> Option<FrozenPayload> {
     if body.body.smlib_refusal().is_some() {
         return None;
     }
-    if !matches!(solidcraft_kernel::failing_check(&body.body), Ok(None)) {
+    if !matches!(gensolid_kernel::failing_check(&body.body), Ok(None)) {
         return None;
     }
-    let entry = solidcraft_kernel::NativeRecordBody { name: body.name.clone(), body: &body.body, issues: Vec::new() };
-    let (records, _) = solidcraft_kernel::records_from_bodies(&body.name, &[entry]).ok()?;
-    let imp = solidcraft_kernel::records_import(&records).ok()?;
+    let entry = gensolid_kernel::NativeRecordBody { name: body.name.clone(), body: &body.body, issues: Vec::new() };
+    let (records, _) = gensolid_kernel::records_from_bodies(&body.name, &[entry]).ok()?;
+    let imp = gensolid_kernel::records_import(&records).ok()?;
     (imp.bodies.len() == 1 && imp.warnings.is_empty()).then_some(FrozenPayload::Records(records))
 }
 
 pub(super) fn freeze(s: &Session, body: &ModelBody) -> Result<Frozen> {
-    let names = solidcraft_doc::naming::face_names(body);
+    let names = gensolid_doc::naming::face_names(body);
     let component = s.doc.model_body_component(body);
     if let Some(payload) = try_freeze_native(body) {
         let faces = (0..body.body.face_count()).map(Some).collect();
         return Ok(Frozen { payload, faces, names, component });
     }
-    let exported = solidcraft_kernel::step_export_with_face_ids(&[&body.body], "SolidCraft base body")?;
+    let exported = gensolid_kernel::step_export_with_face_ids(&[&body.body], "GenSolid base body")?;
     let step: std::sync::Arc<str> = exported.text.into();
-    let imported = solidcraft_kernel::step_import_shared(&step)?;
+    let imported = gensolid_kernel::step_import_shared(&step)?;
     let [read] = imported.bodies.as_slice() else {
         return Err(bad(CMD, format!("{} did not read back as one body from its B-rep ({} bodies)", body.name, imported.bodies.len())));
     };
@@ -122,7 +122,7 @@ pub(super) struct Shape {
 }
 
 pub(super) fn shape(body: &ModelBody) -> Result<Shape> {
-    let m = solidcraft_kernel::measure(&body.body)?;
+    let m = gensolid_kernel::measure(&body.body)?;
     Ok(Shape {
         faces: body.body.face_count(),
         edges: body.body.edge_count(),
@@ -200,7 +200,7 @@ fn value_mentions_import(v: &Value, fid_prefix: &str, body_prefix: &str, body_na
     }
 }
 
-fn feature_reads_import_topology(f: &solidcraft_doc::Feature, import_id: u64, body_name: &str) -> bool {
+fn feature_reads_import_topology(f: &gensolid_doc::Feature, import_id: u64, body_name: &str) -> bool {
     if matches!(&f.kind, FeatureKind::Import { .. } | FeatureKind::MeshImport { .. }) {
         return false;
     }
@@ -386,7 +386,7 @@ fn trial(
     };
     let taken = |doc: &Document, n: &str| doc.features.iter().any(|f| f.name == n);
     // The name itself while it is free, else the first numbered one that is.
-    let free = |doc: &Document, n: String| if taken(doc, &n) { solidcraft_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
+    let free = |doc: &Document, n: String| if taken(doc, &n) { gensolid_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
     let (base, remove) = if let Some(orig_id) = in_place {
         let f = doc.feature_mut(orig_id).ok_or_else(|| bad(CMD, format!("import feature {orig_id} is gone")))?;
         let file = match &f.kind {
@@ -439,7 +439,7 @@ fn trial(
         .bodies
         .iter()
         .filter(|b| b.name != name && !b.body.is_mesh())
-        .flat_map(|b| solidcraft_doc::naming::face_names(b).iter().cloned().collect::<Vec<_>>())
+        .flat_map(|b| gensolid_doc::naming::face_names(b).iter().cloned().collect::<Vec<_>>())
         .collect();
     let mut map: BTreeMap<String, Option<String>> = BTreeMap::new();
     for (k, old) in frozen.names.iter().enumerate() {
@@ -469,8 +469,8 @@ fn trial(
         }
         // Only a name the map moves: an order-only canonicalization from `remap_topology` must
         // neither rewrite untouched strings nor block rewriting an unsorted legacy edge name.
-        let baseline = solidcraft_doc::remap_topology(text, &none, &none_bodies);
-        let mapped = solidcraft_doc::remap_topology_faces(text, &none, &none_bodies, &map).ok()?;
+        let baseline = gensolid_doc::remap_topology(text, &none, &none_bodies);
+        let mapped = gensolid_doc::remap_topology_faces(text, &none, &none_bodies, &map).ok()?;
         (mapped != baseline).then_some(mapped)
     };
     // Features before the base still find the faces the features kept before them made.

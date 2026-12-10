@@ -1,6 +1,6 @@
 //! One test per UI scenario file (`tests/scenarios/*.json`), so adding a scenario needs no Rust
 //! edit, the merged locale catalogs and the built-in keyboard profiles (`keyboard-profiles/*.json`).
-//! The commit and build date Help › About shows are stamped by each program (apps/solidcraft-cli/
+//! The commit and build date Help › About shows are stamped by each program (apps/gensolid-cli/
 //! build_stamp.rs) and handed to `help::set_build`, so a new commit does not rebuild this crate.
 // A build script reports to cargo on stderr; nothing else reads it (see print_stderr in Cargo.toml).
 #![allow(clippy::print_stderr)]
@@ -37,7 +37,7 @@ fn keyboard_profiles() -> Result<(), String> {
         .filter(|path| path.extension().is_some_and(|x| x == "json"))
         .collect();
     files.sort();
-    let mut out = String::from("/// The keyboard profiles shipped with SolidCraft.\npub const BUILTIN: &[(&str, &str)] = &[\n");
+    let mut out = String::from("/// The keyboard profiles shipped with GenSolid.\npub const BUILTIN: &[(&str, &str)] = &[\n");
     for path in files {
         let id = path.file_stem().and_then(|s| s.to_str()).ok_or("profile file name is not UTF-8")?;
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -226,14 +226,14 @@ fn scenario_tests() {
 }
 
 /// `$OUT_DIR/locales/<id>.tbl.z`: each catalog as a table of its texts in the order of the English
-/// catalog's sorted ids (`solidcraft_ui_text::numbered`), for messages named by their place
+/// catalog's sorted ids (`gensolid_ui_text::numbered`), for messages named by their place
 /// (`msg!`) and for the catalogs that are embedded without their JSON. A text is stored as it is
 /// shown: a right-to-left catalog's in display order, as `Catalog::shown` gives them.
 fn numbered_tables(
     catalogs: &std::collections::BTreeMap<String, serde_json::Map<String, serde_json::Value>>,
     out: &std::path::Path,
 ) -> Result<(), String> {
-    use solidcraft_ui_text::{bidi, numbered};
+    use gensolid_ui_text::{bidi, numbered};
     let english = catalogs.get("en").ok_or("no English catalog")?;
     // In the order of their bytes, as `msg!` counts them.
     let ids: std::collections::BTreeSet<&str> = english.keys().map(String::as_str).collect();

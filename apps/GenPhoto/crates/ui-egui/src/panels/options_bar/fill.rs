@@ -4,11 +4,11 @@ use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, bind_tracked};
 use craft::ui::patterns::blend_keys::{BlendKeyEntry, blend_entries};
 use craft::ui::pickers::Select;
-use photocraft_doc::BlendMode;
+use genphoto_doc::BlendMode;
 
 use super::labelled;
 use super::paint::PaintMode;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::Tool;
 use crate::tools::option_cells::number;
 
@@ -81,13 +81,13 @@ pub(crate) fn mode_entries(tool: Tool, behind_enabled: bool, threshold: bool) ->
 
 /// In Indexed and Bitmap documents the History Brush has the same rows as the Pattern Stamp
 /// (Threshold, Dissolve, Behind, then the blend groups) with its own enabled modes.
-pub(super) fn history_brush_mode_entries(doc_mode: Option<photocraft_doc::ColorMode>) -> Vec<Entry<PaintMode>> {
+pub(super) fn history_brush_mode_entries(doc_mode: Option<genphoto_doc::ColorMode>) -> Vec<Entry<PaintMode>> {
     let Some(mode) = doc_mode else { return mode_entries(Tool::HistoryBrush, false, false) };
-    let greyed = photocraft_engine::retouch_cmds::history_brush_greyed_modes(mode);
+    let greyed = genphoto_engine::retouch_cmds::history_brush_greyed_modes(mode);
     if greyed.is_empty() {
         return mode_entries(Tool::HistoryBrush, false, false);
     }
-    static CACHE: crate::i18n::LangCache<photocraft_doc::ColorMode, Vec<Entry<PaintMode>>> = crate::i18n::LangCache::new();
+    static CACHE: crate::i18n::LangCache<genphoto_doc::ColorMode, Vec<Entry<PaintMode>>> = crate::i18n::LangCache::new();
     CACHE.get_or_build(mode, || {
         mode_entries(Tool::PatternStamp, false, true)
             .into_iter()
@@ -114,16 +114,16 @@ pub(crate) const PAINT_BUCKET_TOLERANCE_ALERT: &str = "An integer between 0 and 
 
 /// A stored Clear or Behind is shown and applied as Normal on the measured RGB/8 Background.
 /// Other modes, depths and painting targets keep their previous behavior (#17738).
-pub(crate) fn bucket_background_normal(app: &PhotocraftApp) -> bool {
+pub(crate) fn bucket_background_normal(app: &GenPhotoApp) -> bool {
     app.session.active().is_some_and(|st| bucket_background_normal_for_document(app, st))
 }
 
 /// A resumed close qualifies its live origin, even if a prompt activated another document.
-pub(crate) fn bucket_background_normal_for_document(app: &PhotocraftApp, st: &photocraft_engine::DocState) -> bool {
+pub(crate) fn bucket_background_normal_for_document(app: &GenPhotoApp, st: &genphoto_engine::DocState) -> bool {
     (app.ui.tool_options.bucket_clear || app.ui.tool_options.bucket_behind)
         && crate::canvas::paint_target_for_document(app, st) == serde_json::json!("pixels")
-        && st.doc.mode == photocraft_doc::ColorMode::Rgb
-        && st.doc.depth == photocraft_doc::SampleType::U8
+        && st.doc.mode == genphoto_doc::ColorMode::Rgb
+        && st.doc.depth == genphoto_doc::SampleType::U8
         && st.active_layer.is_some_and(|id| {
             let locks = st.doc.effective_locks(id);
             st.doc.background().is_some_and(|layer| layer.id == id && layer.visible) && !locks.pixels && !locks.all
@@ -131,7 +131,7 @@ pub(crate) fn bucket_background_normal_for_document(app: &PhotocraftApp, st: &ph
 }
 
 /// Commit the shown mode only when leaving the selected bucket tool, not while viewing a layer.
-pub(crate) fn commit_bucket_mode(app: &mut PhotocraftApp) {
+pub(crate) fn commit_bucket_mode(app: &mut GenPhotoApp) {
     if app.ui.tool == Tool::PaintBucket && bucket_background_normal(app) {
         app.ui.tool_options.set_bucket_normal();
     }
@@ -139,14 +139,14 @@ pub(crate) fn commit_bucket_mode(app: &mut PhotocraftApp) {
 
 /// Whether the active document is in Indexed Color mode, where the Paint Bucket's bar reads Threshold and greys
 /// Anti-alias (#17748).
-fn bucket_indexed(app: &PhotocraftApp) -> bool {
-    app.session.active().is_some_and(|st| st.doc.mode == photocraft_doc::ColorMode::Indexed)
+fn bucket_indexed(app: &GenPhotoApp) -> bool {
+    app.session.active().is_some_and(|st| st.doc.mode == genphoto_doc::ColorMode::Indexed)
 }
 
 /// The Paint Bucket's Mode list. In an Indexed Color document Normal reads "Threshold" and only Threshold and
 /// Dissolve are enabled, Behind and Clear greyed too, as the reference shows it; the stored mode is unchanged
 /// (#17748). Other modes keep the list as it was.
-pub(crate) fn bucket_mode_entries(app: &PhotocraftApp) -> Vec<Entry<PaintMode>> {
+pub(crate) fn bucket_mode_entries(app: &GenPhotoApp) -> Vec<Entry<PaintMode>> {
     let indexed = bucket_indexed(app);
     let entries = mode_entries(Tool::PaintBucket, crate::brush_mode_menu::enabled(app, crate::brush_mode_menu::Item::Behind), indexed);
     if !indexed {
@@ -165,7 +165,7 @@ pub(crate) fn bucket_mode_entries(app: &PhotocraftApp) -> Vec<Entry<PaintMode>> 
 /// takes whole percents 1..100 and Tolerance whole numbers 0..255; a value typed past either range becomes the
 /// closest one with the reference's alert, as does a fraction typed in Tolerance; a fraction typed in Opacity rounds
 /// without one (#12533).
-pub(super) fn members(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn members(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     if app.ui.tool != Tool::PaintBucket {
         return;
     }

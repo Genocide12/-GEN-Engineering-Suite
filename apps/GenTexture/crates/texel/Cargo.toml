@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-texel"
-description = "TextureCraft texel storage: sparse copy-on-write tiles, UV padding, noise"
+name = "gentexture-texel"
+description = "GenTexture texel storage: sparse copy-on-write tiles, UV padding, noise"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

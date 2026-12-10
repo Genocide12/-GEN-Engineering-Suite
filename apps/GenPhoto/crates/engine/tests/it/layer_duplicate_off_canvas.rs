@@ -2,11 +2,11 @@
 //! copy whose bounds meet the destination's canvas and centres one that would land wholly off it; several layers move
 //! by one offset. Without `centerOutside` (dragging layers between documents) the copies keep their place as before.
 
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use genphoto_doc::LayerId;
+use genphoto_geom::Rect;
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 
 /// Document 0: 400×300 with pixel layers `(name, x, y, w, h)` above the Background. Document 1: 200×100. Document 0
 /// is active.
@@ -34,7 +34,7 @@ fn copy(s: &mut Session, ids: &[LayerId], centre_outside: bool) -> Value {
 fn landed(s: &Session, r: &Value, k: usize) -> (i32, i32) {
     let id = LayerId(r["layers"][k].as_u64().unwrap());
     let doc = &s.documents()[1].doc;
-    let b: Rect = photocraft_engine::layer_multi_cmds::layer_bounds(doc.layer(id).unwrap()).unwrap();
+    let b: Rect = genphoto_engine::layer_multi_cmds::layer_bounds(doc.layer(id).unwrap()).unwrap();
     (b.x0, b.y0)
 }
 

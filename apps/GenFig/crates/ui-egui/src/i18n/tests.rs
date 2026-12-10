@@ -12,7 +12,7 @@ use super::{
 /// Keys looked up from data rather than written as `tr("…")` in the code: the main menu's
 /// submenu names (the engine's menu catalog) and labels of engine and document enums.
 fn dynamic_keys() -> BTreeSet<String> {
-    let mut keys: BTreeSet<String> = figcraft_engine::catalog::MENU.iter().flat_map(|m| m.menu.split('/')).map(str::to_string).collect();
+    let mut keys: BTreeSet<String> = genfig_engine::catalog::MENU.iter().flat_map(|m| m.menu.split('/')).map(str::to_string).collect();
     keys.extend(dynamic_labels().into_iter().map(str::to_string));
     keys
 }
@@ -137,32 +137,32 @@ const DATA_LABELS: &[&str] = &[
 
 /// Labels of engine enums the UI shows through `tr(x.label())`, read from the engine, plus [`DATA_LABELS`].
 fn dynamic_labels() -> Vec<&'static str> {
-    use figcraft_engine::keymap::{GESTURES, Group};
-    let mut v: Vec<&'static str> = figcraft_engine::ToolId::ALL.iter().map(|t| t.label()).collect();
-    v.extend(figcraft_engine::vectoredit::VTool::ALL.iter().map(|t| t.label()));
+    use genfig_engine::keymap::{GESTURES, Group};
+    let mut v: Vec<&'static str> = genfig_engine::ToolId::ALL.iter().map(|t| t.label()).collect();
+    v.extend(genfig_engine::vectoredit::VTool::ALL.iter().map(|t| t.label()));
     // Board shapes, stamps and code languages (the board tools' flyouts and the contextual bar).
-    v.extend(figcraft_doc::BoardShape::ALL.iter().map(|b| b.label()));
-    v.extend(figcraft_doc::Stamp::ALL.iter().map(|b| b.label()));
-    v.extend(figcraft_doc::Sticker::ALL.iter().map(|k| k.label()));
-    v.extend(figcraft_doc::TapePattern::ALL.iter().chain([&figcraft_doc::TapePattern::Image]).map(|t| t.label()));
-    v.extend(figcraft_doc::CodeLanguage::ALL.iter().map(|l| l.label()));
-    v.extend(figcraft_engine::board::MindSides::ALL.iter().map(|m| m.label()));
-    v.extend(figcraft_engine::board_templates::TEMPLATES.iter().map(|t| t.name));
+    v.extend(genfig_doc::BoardShape::ALL.iter().map(|b| b.label()));
+    v.extend(genfig_doc::Stamp::ALL.iter().map(|b| b.label()));
+    v.extend(genfig_doc::Sticker::ALL.iter().map(|k| k.label()));
+    v.extend(genfig_doc::TapePattern::ALL.iter().chain([&genfig_doc::TapePattern::Image]).map(|t| t.label()));
+    v.extend(genfig_doc::CodeLanguage::ALL.iter().map(|l| l.label()));
+    v.extend(genfig_engine::board::MindSides::ALL.iter().map(|m| m.label()));
+    v.extend(genfig_engine::board_templates::TEMPLATES.iter().map(|t| t.name));
     v.extend(Group::ALL.iter().map(|g| g.label()));
     v.extend(GESTURES.iter().flat_map(|(_, label, mac, other)| [*label, *mac, *other]));
     v.extend(DATA_LABELS);
-    v.push(figcraft_engine::live::TOO_LARGE_TO_JOIN);
+    v.push(genfig_engine::live::TOO_LARGE_TO_JOIN);
     // The starter templates' names, descriptions and kinds.
-    v.extend(figcraft_engine::templates::TEMPLATES.iter().flat_map(|t| [t.name, t.description, t.kind.label()]));
+    v.extend(genfig_engine::templates::TEMPLATES.iter().flat_map(|t| [t.name, t.description, t.kind.label()]));
     v
 }
 
 /// Ids of main-menu items whose label isn't the command's (besides a closing "…").
 fn menu_worded_differently() -> BTreeSet<&'static str> {
     let bare = |s: &'static str| s.trim_end_matches('…');
-    figcraft_engine::catalog::MENU
+    genfig_engine::catalog::MENU
         .iter()
-        .filter(|m| figcraft_engine::find_command(m.id).is_some_and(|c| bare(c.label) != bare(m.label)))
+        .filter(|m| genfig_engine::find_command(m.id).is_some_and(|c| bare(c.label) != bare(m.label)))
         .map(|m| m.id)
         .collect()
 }
@@ -228,7 +228,7 @@ fn importer_notes() -> BTreeSet<String> {
     keys
 }
 
-/// Why shader code can't be drawn: the templates `figcraft_doc::ShaderError` carries, each given to
+/// Why shader code can't be drawn: the templates `genfig_doc::ShaderError` carries, each given to
 /// `fail(` in the shader language's source. The Design panel shows them translated.
 fn shader_errors() -> BTreeSet<String> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../doc/src/shader_code.rs");
@@ -351,10 +351,10 @@ fn english_text_is_its_key_except_plurals() {
 
 /// The ids `[commands]` entries translate: every command and every main-menu item.
 fn command_ids() -> BTreeSet<&'static str> {
-    figcraft_engine::all_commands()
+    genfig_engine::all_commands()
         .iter()
         .map(|c| c.id)
-        .chain(figcraft_engine::catalog::MENU.iter().map(|m| m.id).filter(|id| !id.is_empty()))
+        .chain(genfig_engine::catalog::MENU.iter().map(|m| m.id).filter(|id| !id.is_empty()))
         .collect()
 }
 
@@ -426,7 +426,7 @@ fn lookups_fall_back_to_english_and_fill_placeholders() {
 
 #[test]
 fn a_live_failure_the_ui_knows_is_read_back_for_translation() {
-    use figcraft_engine::live::TOO_LARGE_TO_JOIN;
+    use genfig_engine::live::TOO_LARGE_TO_JOIN;
     let reason = TOO_LARGE_TO_JOIN.replace("{mb}", "1024");
     assert!(matches!(crate::live::failure_text(&reason), std::borrow::Cow::Owned(t) if t == reason));
     assert!(matches!(crate::live::failure_text("Couldn't reach the server"), std::borrow::Cow::Borrowed(_)));
@@ -642,11 +642,11 @@ fn hebrew_tags_and_plurals() {
 
 #[test]
 fn the_built_in_hebrew_face_draws_the_hebrew_catalog() {
-    if !figcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew" && f.style == "Regular") {
+    if !genfig_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew" && f.style == "Regular") {
         eprintln!("built without craft-fonts' Noto Sans Hebrew; skipping");
         return;
     }
-    let Some(face) = figcraft_text::face_with_char('א', &["Noto Sans Hebrew"]) else {
+    let Some(face) = genfig_text::face_with_char('א', &["Noto Sans Hebrew"]) else {
         panic!("the supplied Noto Sans Hebrew face must draw Hebrew");
     };
     let he = &LANGS[LANGS.iter().position(|l| l.code == "he").unwrap()];
@@ -666,11 +666,11 @@ fn the_built_in_hebrew_face_draws_the_hebrew_catalog() {
 
 #[test]
 fn the_built_in_arabic_face_draws_the_arabic_catalog() {
-    if !figcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
+    if !genfig_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
         eprintln!("built without craft-fonts' Noto Sans Arabic; skipping");
         return;
     }
-    let Some(face) = figcraft_text::face_with_char('ع', &["Noto Sans Arabic"]) else {
+    let Some(face) = genfig_text::face_with_char('ع', &["Noto Sans Arabic"]) else {
         panic!("the supplied Noto Sans Arabic face must draw Arabic");
     };
     let ar = &LANGS[LANGS.iter().position(|l| l.code == "ar").unwrap()];
@@ -692,7 +692,7 @@ fn the_built_in_arabic_face_draws_the_arabic_catalog() {
 /// since Inter and egui's fonts have no Georgian: it draws every Georgian letter the catalog uses.
 #[test]
 fn the_built_in_georgian_face_draws_the_georgian_catalog() {
-    let Some(face) = figcraft_text::find_face("Noto Sans Georgian", "Regular").filter(|f| f.family == "Noto Sans Georgian") else {
+    let Some(face) = genfig_text::find_face("Noto Sans Georgian", "Regular").filter(|f| f.family == "Noto Sans Georgian") else {
         eprintln!("built without craft-fonts' Noto Sans Georgian; skipping");
         return;
     };
@@ -746,12 +746,12 @@ fn traditional_chinese_is_a_draft_in_the_taiwan_design_terms() {
 /// the same catalog after the preferences are saved and loaded (a restart).
 #[test]
 fn traditional_chinese_switches_and_the_preference_persists() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     s.execute("pref.language", &serde_json::json!({"language": "zh-TW"})).unwrap();
     assert_eq!(s.prefs.language, "zh-TW");
     assert_eq!(LANGS[resolve(&s.prefs.language, None)].code, "zh-Hant");
     let saved = serde_json::to_string(&s.prefs).unwrap();
-    let loaded: figcraft_engine::Prefs = serde_json::from_str(&saved).unwrap();
+    let loaded: genfig_engine::Prefs = serde_json::from_str(&saved).unwrap();
     assert_eq!(loaded.language, "zh-TW");
     assert_eq!(LANGS[resolve(&loaded.language, None)].code, "zh-Hant");
     s.execute("pref.language", &serde_json::json!({"language": "zh-Hans"})).unwrap();
@@ -946,7 +946,7 @@ fn decimal_counts_without_a_fraction_keep_the_integer_rule() {
 
 #[test]
 fn decimal_counts_pick_the_catalog_form() {
-    let key = "the page hosting FigCraft didn't confirm it within {n} seconds";
+    let key = "the page hosting GenFig didn't confirm it within {n} seconds";
     let at = |code: &str| LANGS.iter().position(|l| l.code == code).unwrap();
     let pick = |code: &str, n: f64| counted_by(at(code), key, |c| Decimal::new(n, 1).plural(c));
     assert!(pick("en", 1.5).ends_with("{n} seconds"));
@@ -961,10 +961,10 @@ fn decimal_counts_pick_the_catalog_form() {
 
 #[test]
 fn decimal_counts_are_filled_in_the_languages_separator() {
-    let key = "the page hosting FigCraft didn't confirm it within {n} seconds";
+    let key = "the page hosting GenFig didn't confirm it within {n} seconds";
     let at = |code: &str| LANGS.iter().position(|l| l.code == code).unwrap();
-    assert_eq!(decimal_in(at("en"), key, 1.5, 1, &[]), "the page hosting FigCraft didn't confirm it within 1.5 seconds");
-    assert_eq!(decimal_in(at("en"), key, 30.0, 1, &[]), "the page hosting FigCraft didn't confirm it within 30 seconds");
+    assert_eq!(decimal_in(at("en"), key, 1.5, 1, &[]), "the page hosting GenFig didn't confirm it within 1.5 seconds");
+    assert_eq!(decimal_in(at("en"), key, 30.0, 1, &[]), "the page hosting GenFig didn't confirm it within 30 seconds");
     assert!(decimal_in(at("fr"), key, 1.5, 1, &[]).ends_with(" 1,5 seconde"));
     assert!(decimal_in(at("cs"), key, 2.25, 2, &[]).ends_with(" 2,25 sekundy"));
     assert_eq!(decimal_in(at("en"), "{n} of {total}", 0.5, 1, &[("total", &2)]), "0.5 of 2");
@@ -975,7 +975,7 @@ fn decimal_counts_are_filled_in_the_languages_separator() {
 
 #[test]
 fn the_language_preference_takes_language_codes() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     assert_eq!(s.prefs.language, "system");
     s.execute("pref.language", &serde_json::json!({"language": "es-419"})).unwrap();
     assert_eq!(s.prefs.language, "es-419");

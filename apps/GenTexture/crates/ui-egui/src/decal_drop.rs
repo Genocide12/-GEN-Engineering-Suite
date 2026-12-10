@@ -2,9 +2,9 @@
 
 use egui::{Id, Pos2, Ui, Vec2};
 use serde_json::json;
-use texturecraft_engine::geom::OrbitCamera;
+use gentexture_engine::geom::OrbitCamera;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 
 /// What the menu offers besides the texture set's channels: a new fill layer masked by the image
@@ -72,7 +72,7 @@ impl DecalDrop {
     }
 
     /// Show the waiting drop's menu over the 3D view `response`; a pick places the decal, a click or a drag elsewhere drops nothing
-    pub fn show_menu(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response) {
+    pub fn show_menu(app: &mut GenTextureApp, ui: &Ui, response: &egui::Response) {
         let id = Self::menu_id();
         let Some(drop) = Self::current(ui.ctx()) else { return };
 

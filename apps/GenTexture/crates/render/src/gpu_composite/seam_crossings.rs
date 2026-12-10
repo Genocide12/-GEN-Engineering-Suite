@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use texturecraft_compose::{DisplayKind, PaddingMaps};
-use texturecraft_core::Channel;
+use gentexture_compose::{DisplayKind, PaddingMaps};
+use gentexture_core::Channel;
 
 /// The display's padding texels that continue across UV seams, each copied from its source
 /// texel after the composite, in the components that pad across seams (`compose::pad_tiles`)

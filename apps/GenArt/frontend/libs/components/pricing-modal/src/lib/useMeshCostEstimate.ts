@@ -26,7 +26,7 @@ export function useMeshCostEstimate(
     EstimateMeshCost({
       model: selectedModel.tauriId,
       provider:
-        (selectedProvider as GenerationProvider) ?? GenerationProvider.Artcraft,
+        (selectedProvider as GenerationProvider) ?? GenerationProvider.GenArt,
       reference_image_media_tokens: ["mf_estimate_reference"],
     })
       .then((result) => {

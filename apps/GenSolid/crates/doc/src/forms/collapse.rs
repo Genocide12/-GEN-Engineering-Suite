@@ -1,9 +1,9 @@
 //! Qualify one refined free-edge collapse against the original native charts.
 use super::{Definition, FittedSource, convert_source, stitched_roots};
 use crate::{DocError, Result, kernel};
-use solidcraft_feature_forms::hierarchy::BoundaryCollapse;
-use solidcraft_geom::Vec3Geom;
-use solidcraft_kernel::api::{Vec3, record::brep::Surface};
+use gensolid_feature_forms::hierarchy::BoundaryCollapse;
+use gensolid_geom::Vec3Geom;
+use gensolid_kernel::api::{Vec3, record::brep::Surface};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Exact native preview and stable target/neighbor identities.

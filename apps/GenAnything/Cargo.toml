@@ -16,19 +16,19 @@ craft-android-res = { git = "https://github.com/storytold/craft-libs", rev = "32
 craft-har = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
 craft-pcap = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
 # internal
-craft-anything-evidence = { path = "crates/evidence" }
-craft-anything-formats = { path = "crates/formats" }
-craft-anything-disasm = { path = "crates/disasm" }
-craft-anything-js = { path = "crates/js" }
-craft-anything-analysis = { path = "crates/analysis" }
-craft-anything-platform = { path = "crates/platform" }
-craft-anything-engines = { path = "crates/engines" }
-craft-anything-engine = { path = "crates/engine" }
-craft-anything-ai = { path = "crates/ai" }
-craft-anything-mcp = { path = "crates/mcp" }
-craft-anything-setup = { path = "crates/setup" }
-craft-anything-ui-egui = { path = "crates/ui-egui" }
-craft-anything-testkit = { path = "crates/testkit" }
+genanything-evidence = { path = "crates/evidence" }
+genanything-formats = { path = "crates/formats" }
+genanything-disasm = { path = "crates/disasm" }
+genanything-js = { path = "crates/js" }
+genanything-analysis = { path = "crates/analysis" }
+genanything-platform = { path = "crates/platform" }
+genanything-engines = { path = "crates/engines" }
+genanything-engine = { path = "crates/engine" }
+genanything-ai = { path = "crates/ai" }
+genanything-mcp = { path = "crates/mcp" }
+genanything-setup = { path = "crates/setup" }
+genanything-ui-egui = { path = "crates/ui-egui" }
+genanything-testkit = { path = "crates/testkit" }
 
 # external
 # Shared unwrapped standard Base64 encoding; decoding keeps format-specific validation.
@@ -119,7 +119,7 @@ debug = "line-tables-only"
 lto = "thin"
 codegen-units = 1
 
-# The browser build (apps/craft-anything-web, `trunk build --release`): small and fast to load.
+# The browser build (apps/genanything-web, `trunk build --release`): small and fast to load.
 [profile.web-release]
 inherits = "release"
 opt-level = "s"
@@ -130,7 +130,7 @@ strip = true
 panic = "abort"
 
 # wgpu-hal with a Metal shader-language probe (Craft Anything #742; upstream wgpu #10687).
-# Remove this once the upstream wgpu release picks a Metal version the compiler accepts. See vendor/wgpu-hal/CRAFT_ANYTHING.md.
+# Remove this once the upstream wgpu release picks a Metal version the compiler accepts. See vendor/wgpu-hal/GENANYTHING.md.
 [patch.crates-io]
 wgpu-hal = { path = "vendor/wgpu-hal" }
 # storytold/winit (matching storytold/egui and craft-libs).

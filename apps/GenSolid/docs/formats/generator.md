@@ -1,12 +1,12 @@
 # Generators: interface (version 2)
 
 A generator turns a manufacturer's ordering code (`MGN15CH2R600`) into a **parametric part** and
-back. It is a parametric `.sc` modelled once in SolidCraft, a configuration table of catalogue
+back. It is a parametric `.sc` modelled once in GenSolid, a configuration table of catalogue
 rows, and a short ordering-code template. Inserted parts stay parametric. No third-party program
 runs; logic is sandboxed Rhai. Part of #22331 (RFC 0017). This replaces the version 1 JSON
 package (`generator-package.md`), which is removed when the new backend lands.
 
-This page is the interface the parts session models against. Section 1 states what SolidCraft
+This page is the interface the parts session models against. Section 1 states what GenSolid
 has today and what this work adds; sections 2 to 8 define the new pieces.
 
 ## 1. What exists today, and what is missing
@@ -44,7 +44,7 @@ mgn-rail/
   suppression. Nothing generator-specific is stored in the `.sc`, so the format does not change
   for the model itself.
 - Limits: `generator.toml` <= 256 KiB, the script <= 32 KiB, each table <= 256 KiB, <= 32 tables,
-  <= 32 templates, <= 512 examples; unknown keys in `generator.toml` are refused except `x-` keys; `format = "solidcraft-generator/2"`; `min_solidcraft = "0.52.0"` (an older build
+  <= 32 templates, <= 512 examples; unknown keys in `generator.toml` are refused except `x-` keys; `format = "gensolid-generator/2"`; `min_gensolid = "0.52.0"` (an older build
   says which version it needs).
 - No file is read outside the folder (a path with `..`, an absolute path or a link out of the
   folder is refused). No network, no other program. A zipped form (`.scgen`) is not read yet; use the folder.
@@ -52,7 +52,7 @@ mgn-rail/
 `generator.toml`:
 
 ```toml
-format = "solidcraft-generator/2"
+format = "gensolid-generator/2"
 id = "mgn-rail"
 name = "HIWIN MGN linear guide set"
 license = "CC0-1.0"

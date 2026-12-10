@@ -13,7 +13,7 @@ macro_rules! appearance_preferences {
             /// A picture behind the model in place of the view's background; empty for none.
             background_image: String = String::new(), PAGE_APPEARANCE;
             /// Colour vision mode (#778): `off`, `protan`, `deutan` or `tritan`.
-            color_vision: solidcraft_theme::ColorVision = solidcraft_theme::ColorVision::Off, PAGE_APPEARANCE;
+            color_vision: gensolid_theme::ColorVision = gensolid_theme::ColorVision::Off, PAGE_APPEARANCE;
             /// How wide the edge under the pointer is drawn, in points (#22042): 2, the default, as
             /// before; up to 6 to make it easier to see.
             hover_edge_width: f32 = 2.0, PAGE_APPEARANCE, accept(HOVER_EDGE_WIDTH) => slider("prefs.hover_edge_width", HOVER_EDGE_WIDTH, 0.5, |v| format!("{v:.1} pt"), "prefs:hover_edge_width");
@@ -24,7 +24,7 @@ macro_rules! appearance_preferences {
             theme: String = "dark".into(), PAGE_APPEARANCE;
             /// Theme used when the operating system is light; unknown ids resolve to Light.
             theme_day: String = "light".into(), PAGE_APPEARANCE;
-            /// Desktop: a `solidcraft-theme/1` file another tool writes, followed as the theme and
+            /// Desktop: a `gensolid-theme/1` file another tool writes, followed as the theme and
             /// reloaded when it changes (#7573). Empty (the default): no file is followed.
             theme_follow: String = String::new(), PAGE_APPEARANCE;
             /// Theme used when the operating system is dark; unknown ids resolve to Dark.

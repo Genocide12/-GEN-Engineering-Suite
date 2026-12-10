@@ -1,15 +1,15 @@
-//! Export textures › OUTPUT TEMPLATES (texturecraft #674): the reference's layout, names and the
+//! Export textures › OUTPUT TEMPLATES (gentexture #674): the reference's layout, names and the
 //! preset list's right-click menu and F2.
 
 use egui::{Event, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::formats::{Dest, SourceRef};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::Answer;
-use texturecraft_ui_egui::state::{MapExport, SetExport};
+use gentexture_engine::core::Channel;
+use gentexture_engine::formats::{Dest, SourceRef};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::Answer;
+use gentexture_ui_egui::state::{MapExport, SetExport};
 
 #[path = "output_template/template_library.rs"]
 mod template_library;
@@ -17,21 +17,21 @@ mod template_library;
 use template_library::TemplateLibrary;
 
 /// OUTPUT TEMPLATES with the user template "Mine" selected
-fn harness(library: &TemplateLibrary) -> Harness<'static, TextureCraftApp> {
+fn harness(library: &TemplateLibrary) -> Harness<'static, GenTextureApp> {
     harness_at(library, egui::vec2(1600.0, 960.0))
 }
 
-fn harness_at(library: &TemplateLibrary, size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness_at(library: &TemplateLibrary, size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().session.load_export_presets(library.0.clone());
-    let base = texturecraft_engine::formats::builtin_preset("Unreal Engine (Packed)").unwrap();
-    let mine = texturecraft_engine::formats::ExportPreset { name: "Mine".into(), ..base };
+    let base = gentexture_engine::formats::builtin_preset("Unreal Engine (Packed)").unwrap();
+    let mine = gentexture_engine::formats::ExportPreset { name: "Mine".into(), ..base };
     h.state_mut().run("export.preset.save", json!({ "preset": mine })).unwrap();
     let ui = &mut h.state_mut().ui;
     ui.windows.export = true;
@@ -44,13 +44,13 @@ fn harness_at(library: &TemplateLibrary, size: egui::Vec2) -> Harness<'static, T
 /// Left edge of the right rail in the 1600 point wide harness
 const RAIL_LEFT_EDGE: f32 = 1560.0;
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();
     h.run_steps(4);
 }
 
 /// Right-click the grip of output map `index` and pick `item` ("Move up" or "Move down")
-fn move_map(h: &mut Harness<'_, TextureCraftApp>, index: usize, item: &str) {
+fn move_map(h: &mut Harness<'_, GenTextureApp>, index: usize, item: &str) {
     h.get_all_by_label("Reorder").nth(index).unwrap_or_else(|| panic!("no grip {index}")).click_secondary();
     h.run_steps(4);
     h.get_by_label(item).click();
@@ -58,7 +58,7 @@ fn move_map(h: &mut Harness<'_, TextureCraftApp>, index: usize, item: &str) {
 }
 
 /// The file name field of output map `index`: the text field on its grip's row
-fn name_field(h: &Harness<'_, TextureCraftApp>, index: usize) -> egui::Rect {
+fn name_field(h: &Harness<'_, GenTextureApp>, index: usize) -> egui::Rect {
     let grip = h.get_all_by_label("Reorder").nth(index).unwrap_or_else(|| panic!("no grip {index}")).rect();
     h.get_all_by_role(egui::Role::TextInput)
         .map(|field| field.rect())
@@ -67,21 +67,21 @@ fn name_field(h: &Harness<'_, TextureCraftApp>, index: usize) -> egui::Rect {
 }
 
 /// Hover the file name field of output map `index` until its tooltip shows
-fn hover_name_field(h: &mut Harness<'_, TextureCraftApp>, index: usize) {
+fn hover_name_field(h: &mut Harness<'_, GenTextureApp>, index: usize) {
     let field = name_field(h, index);
     h.hover_at(field.center());
     h.run_steps(30);
 }
 
 /// The last button labelled `label` in the window (the newest output map's swatch)
-fn last_window_button<'h>(h: &'h Harness<'_, TextureCraftApp>, label: &str) -> egui_kittest::Node<'h> {
+fn last_window_button<'h>(h: &'h Harness<'_, GenTextureApp>, label: &str) -> egui_kittest::Node<'h> {
     h.get_all_by_role(egui::Role::Button)
         .rfind(|button| button.rect().max.x < RAIL_LEFT_EDGE && button.accesskit_node().label().as_deref() == Some(label))
         .unwrap_or_else(|| panic!("no {label} button"))
 }
 
 /// Drop `source` on the point `at`, as a drag from the map lists ends there
-fn drop_on(h: &mut Harness<'_, TextureCraftApp>, source: SourceRef, at: egui::Pos2) {
+fn drop_on(h: &mut Harness<'_, GenTextureApp>, source: SourceRef, at: egui::Pos2) {
     egui::DragAndDrop::set_payload(&h.ctx, source);
     h.hover_at(at);
     h.run_steps(2);
@@ -90,7 +90,7 @@ fn drop_on(h: &mut Harness<'_, TextureCraftApp>, source: SourceRef, at: egui::Po
 }
 
 /// Right-click the Presets list's `label` (listed before the selected one's name in the middle)
-fn right_click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn right_click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     // The list holds more templates than it shows
     h.get_all_by_label(label).next().unwrap_or_else(|| panic!("no {label}")).scroll_to_me();
     h.run_steps(4);
@@ -181,7 +181,7 @@ fn the_right_click_menu_renames_and_removes_user_templates_only() {
     right_click(&mut h, "Mine");
     click(&mut h, "Remove");
 
-    assert!(matches!(&h.state().ui.export.ask, Some(texturecraft_ui_egui::export_templates::Ask::Delete(n)) if n == "Mine"));
+    assert!(matches!(&h.state().ui.export.ask, Some(gentexture_ui_egui::export_templates::Ask::Delete(n)) if n == "Mine"));
     h.state_mut().ui.export.ask = None;
     h.run_steps(2);
 
@@ -213,8 +213,8 @@ fn the_preview_ignores_a_texture_sets_output_map_settings() {
     two.maps.truncate(2);
     h.state_mut().run("export.preset.save", json!({ "preset": two })).unwrap();
     let own = "Unreal Engine (Packed)".to_string();
-    let mut overrides = texturecraft_ui_egui::state::SetExport { preset: Some(own.clone()), maps_template: own, ..Default::default() };
-    overrides.maps.insert(2, texturecraft_ui_egui::state::MapExport { enabled: false, file_type: None, size: None });
+    let mut overrides = gentexture_ui_egui::state::SetExport { preset: Some(own.clone()), maps_template: own, ..Default::default() };
+    overrides.maps.insert(2, gentexture_ui_egui::state::MapExport { enabled: false, file_type: None, size: None });
     let ts = h.state().session.ts();
     h.state_mut().ui.export.sets.insert(ts, overrides);
     h.state_mut().ui.export.preset = "Two".into();
@@ -235,8 +235,8 @@ fn the_preview_ignores_a_texture_sets_output_map_settings() {
 fn texture_set_overrides_follow_a_renamed_template_and_drop_a_removed_one() {
     let library = TemplateLibrary::new("follow");
     let mut h = harness(&library);
-    let mut overrides = texturecraft_ui_egui::state::SetExport { preset: Some("Mine".into()), maps_template: "Mine".into(), ..Default::default() };
-    overrides.maps.insert(1, texturecraft_ui_egui::state::MapExport { enabled: false, file_type: None, size: None });
+    let mut overrides = gentexture_ui_egui::state::SetExport { preset: Some("Mine".into()), maps_template: "Mine".into(), ..Default::default() };
+    overrides.maps.insert(1, gentexture_ui_egui::state::MapExport { enabled: false, file_type: None, size: None });
 
     // The override is there when the window opens
     h.state_mut().ui.windows.export = false;
@@ -417,7 +417,7 @@ fn the_presets_row_holds_copy_minus_and_plus_without_tooltips() {
 }
 
 /// Press `key` with no pointer event
-fn press(h: &mut Harness<'_, TextureCraftApp>, key: egui::Key) {
+fn press(h: &mut Harness<'_, GenTextureApp>, key: egui::Key) {
     h.key_press(key);
     h.run_steps(4);
 }
@@ -594,7 +594,7 @@ fn escape_closes_the_from_popup_without_assigning() {
 fn dragging_a_grip_onto_another_row_moves_that_map_there() {
     let library = TemplateLibrary::new("grip-drag");
     let mut h = harness(&library);
-    let files = |h: &Harness<'_, TextureCraftApp>| h.state().session.export_preset("Mine").unwrap().maps.iter().map(|m| m.file.clone()).collect::<Vec<_>>();
+    let files = |h: &Harness<'_, GenTextureApp>| h.state().session.export_preset("Mine").unwrap().maps.iter().map(|m| m.file.clone()).collect::<Vec<_>>();
     let before = files(&h);
 
     let from = h.get_all_by_label("Reorder").last().unwrap().rect().center();
@@ -647,17 +647,17 @@ fn a_click_on_a_channel_offers_clear_and_split_or_collapse_and_a_right_click_inv
 
 #[test]
 fn on_a_small_screen_an_rgba_row_keeps_its_controls_in_the_window() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let library = TemplateLibrary::new("small-screen");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1000.0, 700.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().session.load_export_presets(library.0.clone());
-    let base = texturecraft_engine::formats::builtin_preset("Unreal Engine (Packed)").unwrap();
-    h.state_mut().run("export.preset.save", json!({ "preset": texturecraft_engine::formats::ExportPreset { name: "Mine".into(), ..base } })).unwrap();
+    let base = gentexture_engine::formats::builtin_preset("Unreal Engine (Packed)").unwrap();
+    h.state_mut().run("export.preset.save", json!({ "preset": gentexture_engine::formats::ExportPreset { name: "Mine".into(), ..base } })).unwrap();
     let ui = &mut h.state_mut().ui;
     ui.windows.export = true;
     ui.export.tab = 1;
@@ -740,10 +740,10 @@ fn hovering_a_channel_swatch_shows_the_file_its_output_writes() {
 fn leaving_output_templates_releases_pictures_from_each_hovered_map() {
     let library = TemplateLibrary::new("preview-lifetime");
     let mut h = harness(&library);
-    let previews = |h: &Harness<'_, TextureCraftApp>| {
+    let previews = |h: &Harness<'_, GenTextureApp>| {
         h.ctx.tex_manager().read().allocated().filter(|(_, texture)| texture.name.starts_with("export_map_preview_")).count()
     };
-    let hover_map = |h: &mut Harness<'_, TextureCraftApp>, name: &str| {
+    let hover_map = |h: &mut Harness<'_, GenTextureApp>, name: &str| {
         let swatch = h
             .get_all_by_role(egui::Role::Button)
             .find(|button| button.accesskit_node().label().is_some_and(|label| label.starts_with(name)))

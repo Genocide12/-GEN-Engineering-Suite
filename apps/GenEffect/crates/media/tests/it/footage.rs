@@ -9,11 +9,11 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Instant;
 
-use effectcraft_media::{MediaPool, probe, probe_bytes};
-use effectcraft_project::{AlphaMode, Footage, FootageKind, ItemId};
-use effectcraft_raster::Image;
-use effectcraft_render::FootageSource;
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use geneffect_media::{MediaPool, probe, probe_bytes};
+use geneffect_project::{AlphaMode, Footage, FootageKind, ItemId};
+use geneffect_raster::Image;
+use geneffect_render::FootageSource;
+use geneffect_time::{FrameRate, TICKS_PER_SECOND, Tick};
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fixtures/media")
@@ -307,7 +307,7 @@ fn h264_frames_at_reduced_sizes() {
         let sized = pool.frame_at_size(ItemId(1), &f, t, w, h).expect("frame");
         let full = pool.frame(ItemId(1), &f, t).expect("frame");
         assert_eq!((sized.width, sized.height), (w, h));
-        let db = psnr(&sized, &effectcraft_raster::resample(&full, w, h));
+        let db = psnr(&sized, &geneffect_raster::resample(&full, w, h));
         eprintln!("h264 frame {n} at {w}×{h}: {db:.2} dB against the resampled full frame");
         // Converting at half size averages before the YUV→RGB clip, so saturated pixels differ
         // slightly; how much depends on the encoder that made the fixture (50 dB with x264 from
@@ -451,7 +451,7 @@ fn rotated_mp4_imports_upright() {
         let (hw, hh) = (f.width / 2, f.height / 2);
         let sized = pool.frame_at_size(ItemId(2), &f, t, hw, hh).expect("frame");
         assert_eq!((sized.width, sized.height), (hw, hh), "{name}°: reduced size");
-        let db = psnr(&sized, &effectcraft_raster::resample(&img, hw, hh));
+        let db = psnr(&sized, &geneffect_raster::resample(&img, hw, hh));
         assert!(db > 45.0, "{name}° at half size: {db:.2} dB");
     }
 }
@@ -695,9 +695,9 @@ fn dnxhd_mxf() -> Option<PathBuf> {
 /// whatever its case.
 #[test]
 fn vector_documents_are_importable() {
-    for ext in effectcraft_pdf::EXTENSIONS {
+    for ext in geneffect_pdf::EXTENSIONS {
         for name in [format!("art.{ext}"), format!("ART.{}", ext.to_uppercase())] {
-            assert!(effectcraft_media::is_importable(&Path::new("/media").join(&name)), "{name}");
+            assert!(geneffect_media::is_importable(&Path::new("/media").join(&name)), "{name}");
         }
     }
 }
@@ -793,7 +793,7 @@ fn avi_mjpeg_with_pcm_audio() {
     assert!((rms - 0.0625).abs() < 0.01, "rms {rms}");
 }
 
-/// An AVI whose video FilmCraft can't decode imports, and says why it shows no picture (as an
+/// An AVI whose video GenFilm can't decode imports, and says why it shows no picture (as an
 /// unsupported stream in any other container does), rather than failing as a broken file.
 #[test]
 fn avi_with_an_unsupported_codec_says_so() {
@@ -805,7 +805,7 @@ fn avi_with_an_unsupported_codec_says_so() {
     assert_eq!((f.kind, f.width, f.height), (FootageKind::Video, 320, 180));
     let pool = MediaPool::new();
     if pool.frame(ItemId(1), &f, Tick::ZERO).is_some() {
-        // FilmCraft decodes MPEG-4 Part 2 now: nothing to report
+        // GenFilm decodes MPEG-4 Part 2 now: nothing to report
         assert_eq!(pool.problem(&f), None);
         return;
     }
@@ -940,7 +940,7 @@ fn stills_at_reduced_sizes_are_resampled_once() {
     assert_eq!(pool.stats().misses, misses);
     for (w, h) in [(306, 48), (153, 24), (77, 12)] {
         let sized = pool.frame_at_size(ItemId(1), &f, Tick::ZERO, w, h).expect("frame");
-        assert_eq!(*sized, effectcraft_raster::resample(&full, w, h), "{w}×{h}: the renderer's resample");
+        assert_eq!(*sized, geneffect_raster::resample(&full, w, h), "{w}×{h}: the renderer's resample");
         let misses = pool.stats().misses;
         let again = pool.frame_at_size(ItemId(1), &f, Tick(3 * TICKS_PER_SECOND), w, h).expect("frame");
         assert!(Arc::ptr_eq(&sized, &again), "{w}×{h}: kept at that size");
@@ -952,7 +952,7 @@ fn stills_at_reduced_sizes_are_resampled_once() {
     let larger = Footage { width: 306, height: 48, ..f.clone() };
     let smaller = Footage { width: 1226, height: 194, ..f.clone() };
     let sized = pool.frame_at_size(ItemId(2), &larger, Tick::ZERO, 153, 24).expect("frame");
-    assert_eq!(*sized, effectcraft_raster::resample(&full, 153, 24));
+    assert_eq!(*sized, geneffect_raster::resample(&full, 153, 24));
     let kept = pool.frame_at_size(ItemId(3), &smaller, Tick::ZERO, 153, 24).expect("frame");
     assert_eq!(*kept, *full);
     let _ = std::fs::remove_dir_all(&dir);
@@ -979,9 +979,9 @@ fn png_with_alpha() {
 /// File ▸ Import of an FBX scene: importable by extension and probed as a 3D model item.
 #[test]
 fn fbx_imports_as_a_model() {
-    assert!(effectcraft_media::is_importable(Path::new("scene.fbx")));
+    assert!(geneffect_media::is_importable(Path::new("scene.fbx")));
     let fbx = "FBXHeaderExtension: {\n FBXVersion: 7400\n}\nObjects: {\n Geometry: 1, \"Geometry::Tri\", \"Mesh\" {\n  Vertices: *9 {\n   a: 0,0,0,1,0,0,0,1,0\n  }\n  PolygonVertexIndex: *3 {\n   a: 0,1,-3\n  }\n }\n Model: 2, \"Model::Tri\", \"Mesh\" {\n }\n}\nConnections: {\n C: \"OO\",2,0\n C: \"OO\",1,2\n}\n";
-    let f = effectcraft_media::probe_bytes("scene.fbx", Arc::from(fbx.as_bytes())).expect("probe");
+    let f = geneffect_media::probe_bytes("scene.fbx", Arc::from(fbx.as_bytes())).expect("probe");
     assert_eq!(f.kind, FootageKind::Model);
     assert_eq!(f.codec, "FBX (1 meshes, 1 triangles)");
 }
@@ -1083,7 +1083,7 @@ fn targa_still_matches_ffmpeg() {
     let Some(png) = alpha_png() else { return };
     // ffmpeg's Targa encoder (run-length compressed)
     let Some(tga) = ffmpeg_fixture("alpha.tga", &["-i", png.to_str().expect("utf8")]) else { return };
-    assert!(effectcraft_media::is_importable(&tga));
+    assert!(geneffect_media::is_importable(&tga));
     let f = probe(&tga).expect("probe");
     assert_eq!(f.kind, FootageKind::Still);
     assert_eq!((f.width, f.height), (256, 128));
@@ -1095,7 +1095,7 @@ fn targa_still_matches_ffmpeg() {
     let bytes = std::fs::read(&tga).expect("read");
     for n in [0, 5, 18, 40, bytes.len() / 2] {
         let cut: Arc<[u8]> = bytes.get(..n).expect("cut").into();
-        if let Ok(f) = effectcraft_media::probe_bytes("cut.tga", cut.clone()) {
+        if let Ok(f) = geneffect_media::probe_bytes("cut.tga", cut.clone()) {
             let pool = MediaPool::new();
             pool.add_bytes("cut.tga", cut);
             let _ = pool.frame_at(&f, Tick::ZERO);
@@ -1113,7 +1113,7 @@ fn radiance_hdr_still_is_linear_float() {
     let p = dir.join(format!("float-{}.hdr", std::process::id()));
     let px = vec![0.214f32, 0.214, 0.214, 4.0, 4.0, 4.0];
     image::DynamicImage::ImageRgb32F(image::ImageBuffer::from_raw(2, 1, px).expect("buf")).save(&p).expect("write hdr");
-    assert!(effectcraft_media::is_importable(&p));
+    assert!(geneffect_media::is_importable(&p));
     let f = probe(&p).expect("probe");
     assert_eq!(f.kind, FootageKind::Still);
     assert_eq!((f.width, f.height), (2, 1));
@@ -1187,7 +1187,7 @@ fn flac_audio_of_any_shape_reads_in_device_blocks() {
         // ffmpeg's sine source has an amplitude of 1/8 (mono is duplicated). The fixture carries
         // channels 0 and 1 at full level and the others at half, so a multichannel file sounds as
         // its stereo downmix (tests/it/downmix.rs checks that matrix channel by channel).
-        let gains = effectcraft_media::downmix::stereo_gains(channels as usize);
+        let gains = geneffect_media::downmix::stereo_gains(channels as usize);
         let side = |s: usize| gains.iter().enumerate().map(|(c, g)| f64::from(g[s]) * if c < 2 { 1.0 } else { 0.5 }).sum::<f64>();
         let want = 0.125 * ((side(0).powi(2) + side(1).powi(2)) / 2.0).sqrt() / 2f64.sqrt();
         let rms = (sum / n.max(1) as f64).sqrt();
@@ -1252,9 +1252,9 @@ fn conformed_flac_audio_reads_back_like_the_decoder() {
 /// File ▸ Import of an STL part: importable by extension and probed as a 3D model item.
 #[test]
 fn stl_imports_as_a_model() {
-    assert!(effectcraft_media::is_importable(Path::new("part.stl")));
+    assert!(geneffect_media::is_importable(Path::new("part.stl")));
     let ascii = "solid part\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid part\n";
-    let f = effectcraft_media::probe_bytes("part.stl", Arc::from(ascii.as_bytes())).expect("probe");
+    let f = geneffect_media::probe_bytes("part.stl", Arc::from(ascii.as_bytes())).expect("probe");
     assert_eq!(f.kind, FootageKind::Model);
     assert_eq!(f.codec, "STL (1 meshes, 1 triangles)");
 }
@@ -1298,7 +1298,7 @@ fn dpx_stills_match_ffmpeg() {
     for (pf, codec, alpha) in formats {
         // 250 px wide: 8-bit and 10-bit lines need padding to a 32-bit word.
         let Some(p) = ffmpeg_fixture(&format!("dpx-{pf}.dpx"), &["-i", src, "-vf", "scale=250:100", "-pix_fmt", pf]) else { return };
-        assert!(effectcraft_media::is_importable(&p));
+        assert!(geneffect_media::is_importable(&p));
         let f = probe(&p).expect(pf);
         assert_eq!(f.kind, FootageKind::Still);
         assert_eq!((f.width, f.height), (250, 100), "{pf}");
@@ -1362,9 +1362,9 @@ fn cineon_still_shows_code_values() {
         }
     }
     let bytes: Arc<[u8]> = b.clone().into();
-    let f = effectcraft_media::probe_bytes("scan.cin", bytes.clone()).expect("probe");
+    let f = geneffect_media::probe_bytes("scan.cin", bytes.clone()).expect("probe");
     assert_eq!((f.kind, f.width, f.height, f.codec.as_str(), f.alpha), (FootageKind::Still, 5, 3, "Cineon 10-bit RGB, log", AlphaMode::Ignore));
-    assert!(effectcraft_media::is_importable(Path::new("scan.cin")));
+    assert!(geneffect_media::is_importable(Path::new("scan.cin")));
     let pool = MediaPool::new();
     pool.add_bytes("scan.cin", bytes);
     let img = pool.frame_at(&f, Tick::ZERO).expect("frame");
@@ -1377,7 +1377,7 @@ fn cineon_still_shows_code_values() {
     }
     for n in [3, 100, 700, 1024, b.len() - 1] {
         let cut: Arc<[u8]> = b.get(..n).expect("cut").into();
-        assert!(effectcraft_media::probe_bytes("cut.cin", cut).is_err(), "{n}");
+        assert!(geneffect_media::probe_bytes("cut.cin", cut).is_err(), "{n}");
     }
 }
 
@@ -1417,7 +1417,7 @@ fn an_unsupported_stream_reports_why_it_shows_no_picture() {
     let pool = MediaPool::new();
     assert_eq!(pool.problem(&f), None, "nothing is wrong before a frame was asked for");
     if pool.frame(ItemId(1), &f, Tick::ZERO).is_some() {
-        // a decoder that handles 4:2:2 (FilmCraft's, or a hardware one): no notice
+        // a decoder that handles 4:2:2 (GenFilm's, or a hardware one): no notice
         assert_eq!(pool.problem(&f), None);
         return;
     }
@@ -1472,7 +1472,7 @@ fn h264_bframe_route_backward_seek_cancel_color_and_draft() {
     };
     let f = probe(&p).expect("probe");
     assert_eq!((f.width, f.height), (320, 180));
-    assert_eq!(f.color_profile, Some(effectcraft_project::ColorSpace::Rec709));
+    assert_eq!(f.color_profile, Some(geneffect_project::ColorSpace::Rec709));
 
     let pool = MediaPool::new();
     // Forward decode into second GOP, then backward seek across GOP boundary and within GOP.
@@ -1491,7 +1491,7 @@ fn h264_bframe_route_backward_seek_cancel_color_and_draft() {
     let draft = pool.frame_at_size(ItemId(1), &f, t_of(f.frame_rate, 5), 160, 90).expect("draft frame");
     let full = pool.frame(ItemId(1), &f, t_of(f.frame_rate, 5)).expect("full frame");
     assert_eq!((draft.width, draft.height), (160, 90));
-    assert!(psnr(&draft, &effectcraft_raster::resample(&full, 160, 90)) > 40.0, "draft frame matches resampled full frame");
+    assert!(psnr(&draft, &geneffect_raster::resample(&full, 160, 90)) > 40.0, "draft frame matches resampled full frame");
 
     // Cooperative cancellation.
     let off = Arc::new(AtomicBool::new(true));
@@ -1504,7 +1504,7 @@ fn h264_bframe_route_backward_seek_cancel_color_and_draft() {
     assert_eq!(resumed.map(|i| (i.width, i.height)), Some((320, 180)));
 }
 
-fn assert_seek_draft_cancel_parity(p: &Path, expected_size: (u32, u32), expected_color: Option<effectcraft_project::ColorSpace>) {
+fn assert_seek_draft_cancel_parity(p: &Path, expected_size: (u32, u32), expected_color: Option<geneffect_project::ColorSpace>) {
     use std::sync::atomic::AtomicBool;
     let f = probe(p).expect("probe");
     assert_eq!((f.width, f.height), expected_size);
@@ -1527,7 +1527,7 @@ fn assert_seek_draft_cancel_parity(p: &Path, expected_size: (u32, u32), expected
     let draft = pool.frame_at_size(ItemId(1), &f, t_of(f.frame_rate, 5), dw, dh).expect("draft frame");
     let full = pool.frame(ItemId(1), &f, t_of(f.frame_rate, 5)).expect("full frame");
     assert_eq!((draft.width, draft.height), (dw, dh));
-    assert!(psnr(&draft, &effectcraft_raster::resample(&full, dw, dh)) > 40.0, "draft frame matches resampled full frame");
+    assert!(psnr(&draft, &geneffect_raster::resample(&full, dw, dh)) > 40.0, "draft frame matches resampled full frame");
 
     let off = Arc::new(AtomicBool::new(true));
     let mut cancelled = Some(Arc::clone(&f0));
@@ -1568,7 +1568,7 @@ fn hevc_bframe_route_backward_seek_cancel_color_and_draft() {
     ) else {
         return;
     };
-    assert_seek_draft_cancel_parity(&p, (320, 180), Some(effectcraft_project::ColorSpace::Rec709));
+    assert_seek_draft_cancel_parity(&p, (320, 180), Some(geneffect_project::ColorSpace::Rec709));
 }
 
 #[test]
@@ -1638,7 +1638,7 @@ fn rotated_mp4_matches_reference_orientation() {
 }
 
 #[test]
-fn webm_alpha_falls_back_to_filmcraft_preserving_alpha() {
+fn webm_alpha_falls_back_to_genfilm_preserving_alpha() {
     let Some(p) = try_ffmpeg_fixture(
         "vp9_alpha_fallback_color.webm",
         &[

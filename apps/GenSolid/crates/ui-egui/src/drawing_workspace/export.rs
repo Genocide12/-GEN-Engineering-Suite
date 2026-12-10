@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use solidcraft_engine::doc::ids;
-use solidcraft_theme::Tokens;
+use gensolid_engine::doc::ids;
+use gensolid_theme::Tokens;
 
 use crate::SolveApp;
 use crate::drawing_sheet_page::active_sheet;
@@ -45,7 +45,7 @@ impl ExportForm {
 }
 
 fn tr(id: &'static str) -> &'static str {
-    solidcraft_ui_text::tr_by_id(id)
+    gensolid_ui_text::tr_by_id(id)
 }
 
 /// The `drawing.export` parameters for `form` on the sheet `sheet`, without the path.
@@ -451,7 +451,7 @@ pub(super) mod tests {
         assert!(std::fs::read(&path).unwrap().starts_with(b"%PDF-"), "the file is still written");
         let key = if count == 1 { "ui.drawing_export.saved_outside_one" } else { "ui.drawing_export.saved_outside_other" };
         let said = h.app.status.as_ref().map(|s| s.0.clone()).unwrap_or_default();
-        assert_eq!(said, solidcraft_ui_text::format(key, &[("path", &path), ("count", &count.to_string())]));
+        assert_eq!(said, gensolid_ui_text::format(key, &[("path", &path), ("count", &count.to_string())]));
         assert!(said.contains(&path) && said.contains(&count.to_string()), "{said}");
     }
 

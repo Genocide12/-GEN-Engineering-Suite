@@ -1,6 +1,6 @@
 //! Automation roots (#715): the folders the files an agent's commands read and write must lie in.
 //!
-//! `figcraft-cli mcp --automation-read-root DIR --automation-write-root DIR` and the desktop app
+//! `genfig-cli mcp --automation-read-root DIR --automation-write-root DIR` and the desktop app
 //! started with the same flags run their work [`confined`] to [`Roots`]: while a scope is active on
 //! the thread, every file the engine reads must lie inside a read or a write root and every file it
 //! writes inside a write root; anything else is an ordinary error. The engine reaches the file
@@ -141,13 +141,13 @@ pub fn folders_answer(roots: Option<&Roots>) -> serde_json::Value {
     answer
 }
 
-/// The key under which `figcraft-cli mcp` sends the open window the roots it was given, with the
+/// The key under which `genfig-cli mcp` sends the open window the roots it was given, with the
 /// request's own parameters under [`WITHIN_PARAMS`]: only `method` and `params` reach the window's
 /// agents forwarder, which takes them apart again ([`unwrap_within`]).
 pub const WITHIN: &str = "automationWithin";
 /// The request's own parameters beside [`WITHIN`].
 pub const WITHIN_PARAMS: &str = "automationParams";
-/// What `figcraft-cli mcp` asks the open window right after signing in, before it sends a call
+/// What `genfig-cli mcp` asks the open window right after signing in, before it sends a call
 /// with its roots ([`wrap_within`]): only a window whose agents forwarder checks them
 /// ([`lies_within`]) answers `{"within": true}`. An older one doesn't know the request, and gets no
 /// call, as it would run the wrapped parameters as they are and confine nothing to the roots.
@@ -178,7 +178,7 @@ pub fn unwrap_within(params: serde_json::Value) -> (serde_json::Value, Option<se
 /// (a lookup of a network path would contact that computer, #1094): each must be absolute, without
 /// `.` or `..`, as the sender's own resolved roots are, and anything else is refused.
 pub fn lies_within(roots: Option<&Roots>, within: &serde_json::Value) -> std::result::Result<(), String> {
-    let refuse = |why: String| Err(format!("this request may reach files outside the folders `figcraft-cli mcp` was given: {why}"));
+    let refuse = |why: String| Err(format!("this request may reach files outside the folders `genfig-cli mcp` was given: {why}"));
     let Some(roots) = roots else {
         return refuse("the window doesn't confine it to any folder".into());
     };
@@ -207,7 +207,7 @@ pub fn lies_within(roots: Option<&Roots>, within: &serde_json::Value) -> std::re
         return Ok(());
     }
     refuse(format!(
-        "the window's folders are {}, those it was given {within}; give it automation roots that hold FigCraft's agent folders (Preferences › AI agents), or the roots FigCraft was started with",
+        "the window's folders are {}, those it was given {within}; give it automation roots that hold GenFig's agent folders (Preferences › AI agents), or the roots GenFig was started with",
         roots.to_json()
     ))
 }
@@ -750,33 +750,33 @@ pub fn open_capped(path: impl AsRef<Path>, max: u64) -> Result<(PathBuf, std::fs
     Ok((p, f, meta.len()))
 }
 
-/// If `path` is a native `.figcraft` ZIP archive on disk, open it directly through the seekable
+/// If `path` is a native `.genfig` ZIP archive on disk, open it directly through the seekable
 /// lazy-image reader without copying the whole file into memory (#1313). Returns `Ok(None)` if
-/// the file is not a native `.figcraft` ZIP (e.g. bare JSON, `.fig`, `.sketch`), leaving the
+/// the file is not a native `.genfig` ZIP (e.g. bare JSON, `.fig`, `.sketch`), leaving the
 /// caller to fall back to the byte-buffer loader.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn load_native_file(path: impl AsRef<Path>, max: u64) -> Result<Option<figcraft_format::Loaded>> {
+pub fn load_native_file(path: impl AsRef<Path>, max: u64) -> Result<Option<genfig_format::Loaded>> {
     let (resolved, mut file, len) = open_capped(path, max)?;
-    if !figcraft_format::is_native_archive_file(&mut file).map_err(|e| EngineError::Other(e.to_string()))? {
+    if !genfig_format::is_native_archive_file(&mut file).map_err(|e| EngineError::Other(e.to_string()))? {
         return Ok(None);
     }
-    figcraft_format::load_file_from(&resolved, file, len, figcraft_format::DEFAULT_ENCODED_CACHE_BYTES)
+    genfig_format::load_file_from(&resolved, file, len, genfig_format::DEFAULT_ENCODED_CACHE_BYTES)
         .map(Some)
         .map_err(|e| EngineError::Other(e.to_string()))
 }
 
-/// Stream a `.figcraft` archive with history and branches directly to `path` through a sibling
+/// Stream a `.genfig` archive with history and branches directly to `path` through a sibling
 /// staging file and atomic rename, enforcing automation write roots (#1313). `before_replace` runs
 /// right before the rename and can still refuse it; what it returns is held until the rename is
 /// done. Returns bytes written.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn save_native_file<Held>(
     path: impl AsRef<Path>,
-    doc: &figcraft_doc::Document,
+    doc: &genfig_doc::Document,
     thumbnail_png: Option<&[u8]>,
-    versions: &[figcraft_format::Version],
-    branches: &[figcraft_format::Branch],
-    extra_stores: &[Arc<dyn figcraft_doc::ImageLoader>],
+    versions: &[genfig_format::Version],
+    branches: &[genfig_format::Branch],
+    extra_stores: &[Arc<dyn genfig_doc::ImageLoader>],
     before_replace: impl FnOnce() -> Result<Held>,
 ) -> Result<u64> {
     let path = path.as_ref();
@@ -784,18 +784,18 @@ pub fn save_native_file<Held>(
     let mut refused = None;
     let check = || {
         before_replace().map_err(|e| {
-            let format_error = figcraft_format::FormatError::Io(e.to_string());
+            let format_error = genfig_format::FormatError::Io(e.to_string());
             refused = Some(e);
             format_error
         })
     };
-    let written = figcraft_format::save_file_with_history(doc, &dest, thumbnail_png, versions, branches, extra_stores, check);
+    let written = genfig_format::save_file_with_history(doc, &dest, thumbnail_png, versions, branches, extra_stores, check);
     // The refusal keeps its own error, not the format crate's wording of it.
     refused.map_or_else(|| written.map_err(|e| EngineError::Other(e.to_string())), Err)
 }
 
 /// Write `bytes` to `path` through a uniquely named staging file and one atomic rename (see
-/// [`figcraft_format::write_file_atomic`]).
+/// [`genfig_format::write_file_atomic`]).
 pub fn write(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
     let path = path.as_ref();
     write_atomic(&allow(path, Access::Write)?, bytes).map_err(io(path))
@@ -803,7 +803,7 @@ pub fn write(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    figcraft_format::write_file_atomic(path, bytes)
+    genfig_format::write_file_atomic(path, bytes)
 }
 
 #[cfg(target_arch = "wasm32")]

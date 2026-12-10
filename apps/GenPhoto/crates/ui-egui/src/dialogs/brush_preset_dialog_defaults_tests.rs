@@ -8,19 +8,19 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use crate::state::Tool;
-use crate::{PhotocraftApp, dialogs::brush_preset_dialog};
+use crate::{GenPhotoApp, dialogs::brush_preset_dialog};
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<GenPhotoApp>> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default())
+        GenPhotoApp::setup_context(&cc.egui_ctx, crate::theme::AppTheme::pro());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), Default::default())
     });
     h.run_steps(6);
     h
 }
 
 /// The Brush tool with its Hard Round tip resized to 40 px (the issue's reset Brush), settled.
-fn hard_round(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn hard_round(h: &mut Harness<'static, Box<GenPhotoApp>>) {
     {
         let app = h.state_mut();
         // `tools.select.brush` is a UI alias, not a session command: the Brush tool is picked directly.
@@ -35,24 +35,24 @@ fn hard_round(h: &mut Harness<'static, Box<PhotocraftApp>>) {
 }
 
 /// The New Brush dialog for the tool's brush, settled.
-fn open(h: &mut Harness<'static, Box<PhotocraftApp>>) {
+fn open(h: &mut Harness<'static, Box<GenPhotoApp>>) {
     hard_round(h);
     open_for(h, None);
 }
 
 /// The New Brush dialog for `brush` when it is `Some`: the Brush Settings panel opens it with its
 /// own working copy. Settled.
-fn open_for(h: &mut Harness<'static, Box<PhotocraftApp>>, brush: Option<&photocraft_paint::BrushSettings>) {
+fn open_for(h: &mut Harness<'static, Box<GenPhotoApp>>, brush: Option<&genphoto_paint::BrushSettings>) {
     brush_preset_dialog::open(h.state_mut(), brush);
     h.run_steps(6);
 }
 
 /// The name the open dialog's Name field shows, its suggestion until the user types.
-fn name_field(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn name_field(h: &Harness<'_, Box<GenPhotoApp>>) -> String {
     h.get_by_role_and_label(Role::TextInput, "Name").accesskit_node().value().expect("a name is suggested").to_string()
 }
 
-fn checkbox(h: &Harness<'_, Box<PhotocraftApp>>, name: &str) -> Toggled {
+fn checkbox(h: &Harness<'_, Box<GenPhotoApp>>, name: &str) -> Toggled {
     let node = h.get_by_role_and_label(Role::CheckBox, name);
     node.accesskit_node().toggled().expect("a checkbox has a toggle state")
 }
@@ -92,8 +92,8 @@ fn the_size_in_the_name_is_the_shown_brush_s() {
     let mut h = harness();
     hard_round(&mut h);
     let (tool_size, ahead) = {
-        let tool_brush: &photocraft_paint::BrushSettings = &h.state().session.tools.brush;
-        (tool_brush.size, photocraft_paint::BrushSettings { size: 20.0, ..tool_brush.clone() })
+        let tool_brush: &genphoto_paint::BrushSettings = &h.state().session.tools.brush;
+        (tool_brush.size, genphoto_paint::BrushSettings { size: 20.0, ..tool_brush.clone() })
     };
     assert!(ahead.size < tool_size, "the panel's copy is ahead of the tool's brush");
     open_for(&mut h, Some(&ahead));
@@ -138,7 +138,7 @@ fn ok_saves_with_the_boxes_as_shown() {
 fn the_automation_command_keeps_its_own_defaults() {
     // `brush.presets.save` has no dialog: its defaults are its own (size and tool settings on,
     // colour off), whatever the dialog starts with.
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("brush.presets.save", json!({"name": "From automation"})).unwrap();
     let saved = s.tools.presets.iter().find(|p| p.name == "From automation").expect("saved").clone();
     assert!(saved.captures.size, "the command captures the size by default");

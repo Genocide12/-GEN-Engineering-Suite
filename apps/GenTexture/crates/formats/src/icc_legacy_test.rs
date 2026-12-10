@@ -6,7 +6,7 @@
 //! spaces carry a gamma of 1. Written from the ICC.1:2001-04 specification; nothing is copied
 //! from a colour-management library or from another profile.
 
-use texturecraft_texel::{ColorSpace, srgb_to_linear};
+use gentexture_texel::{ColorSpace, srgb_to_linear};
 
 /// Samples of the sRGB curve table.
 const CURVE_POINTS: usize = 1024;

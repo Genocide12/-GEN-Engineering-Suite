@@ -58,11 +58,11 @@
     "outcome": "solid",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#12342",
+      "tangency-labs/gensolid#12342",
       "tangency-labs/solidcore#2845"
     ],
     "volume_mm3": 9296.076593955504,
-    "what": "an L body: a 4 mm wall (x 16..20, y -20..20, z -40..2) on a 7 mm base (x 16..23, z -50..-40), so the base stands 3 mm proud of the wall as a ledge at z = -40; the wall's outer vertical edge at x = 20, y = 20 and the ledge's at x = 23, y = 20, both convex edges between the back face y = 20 and the faces x = 20 and x = 23. The wall's edge alone rounded R5, past the wall's 4 mm: the round overflows onto the wall's inner face and is trimmed at its crease there (solidcraft#12342; it failed with status 1001 at a corner whose extended edge ran off the back face's bounded plane)"
+    "what": "an L body: a 4 mm wall (x 16..20, y -20..20, z -40..2) on a 7 mm base (x 16..23, z -50..-40), so the base stands 3 mm proud of the wall as a ledge at z = -40; the wall's outer vertical edge at x = 20, y = 20 and the ledge's at x = 23, y = 20, both convex edges between the back face y = 20 and the faces x = 20 and x = 23. The wall's edge alone rounded R5, past the wall's 4 mm: the round overflows onto the wall's inner face and is trimmed at its crease there (gensolid#12342; it failed with status 1001 at a corner whose extended edge ran off the back face's bounded plane)"
   },
   "expressible": true,
   "gallery_note": "the wall's round R5 (highlighted) overflows the 4 mm wall: left, along the back face, its section ends on a crease with the wall's inner face x = 16; right, the whole part",
@@ -74,10 +74,10 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#12342",
+    "tangency-labs/gensolid#12342",
     "tangency-labs/solidcore#2845"
   ],
   "ungraded": [],
-  "what": "an L body: a 4 mm wall (x 16..20, y -20..20, z -40..2) on a 7 mm base (x 16..23, z -50..-40), so the base stands 3 mm proud of the wall as a ledge at z = -40; the wall's outer vertical edge at x = 20, y = 20 and the ledge's at x = 23, y = 20, both convex edges between the back face y = 20 and the faces x = 20 and x = 23. The wall's edge alone rounded R5, past the wall's 4 mm: the round overflows onto the wall's inner face and is trimmed at its crease there (solidcraft#12342; it failed with status 1001 at a corner whose extended edge ran off the back face's bounded plane)",
+  "what": "an L body: a 4 mm wall (x 16..20, y -20..20, z -40..2) on a 7 mm base (x 16..23, z -50..-40), so the base stands 3 mm proud of the wall as a ledge at z = -40; the wall's outer vertical edge at x = 20, y = 20 and the ledge's at x = 23, y = 20, both convex edges between the back face y = 20 and the faces x = 20 and x = 23. The wall's edge alone rounded R5, past the wall's 4 mm: the round overflows onto the wall's inner face and is trimmed at its crease there (gensolid#12342; it failed with status 1001 at a corner whose extended edge ran off the back face's bounded plane)",
   "why_not": []
 }

@@ -1,12 +1,12 @@
 //! The display pass on a real device (any wgpu adapter; CI runs lavapipe), held to its CPU
 //! reference `DisplayPass::pixel`. Skips without an adapter or device, unless
-//! `EFFECTCRAFT_REQUIRE_GPU=1` (set on CI): then it fails (`crate::gpu_test::require_gpu`).
+//! `GENEFFECT_REQUIRE_GPU=1` (set on CI): then it fails (`crate::gpu_test::require_gpu`).
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_engine::project::HdrMode;
-use effectcraft_engine::render::Image;
-use effectcraft_engine::viewer::{Channel, DisplayColor, DisplayPass, FrameEncoding, PassCurve, SimProfile, Simulation};
+use geneffect_engine::project::HdrMode;
+use geneffect_engine::render::Image;
+use geneffect_engine::viewer::{Channel, DisplayColor, DisplayPass, FrameEncoding, PassCurve, SimProfile, Simulation};
 use eframe::egui_wgpu;
 use eframe::wgpu;
 
@@ -26,7 +26,7 @@ struct Dev {
     cpu: bool,
 }
 
-/// The test device, or `None` (the test skips) without a GPU, unless `EFFECTCRAFT_REQUIRE_GPU=1`.
+/// The test device, or `None` (the test skips) without a GPU, unless `GENEFFECT_REQUIRE_GPU=1`.
 fn device() -> Option<Dev> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle().with_env());
     let made = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()));
@@ -60,8 +60,8 @@ fn render_state(d: &Dev) -> egui_wgpu::RenderState {
 }
 
 /// A 17³ LUT that mixes channels and bends the curve (as an ICC profile's device does).
-fn test_lut(k: f64) -> Arc<effectcraft_engine::color::icc::Lut3d> {
-    Arc::new(effectcraft_engine::color::icc::Lut3d::bake(17, |c| {
+fn test_lut(k: f64) -> Arc<geneffect_engine::color::icc::Lut3d> {
+    Arc::new(geneffect_engine::color::icc::Lut3d::bake(17, |c| {
         [c[0].powf(1.3) * 0.9 + c[1] * 0.1, c[1] * 0.8 + c[2] * 0.2, (c[2] * 0.7 + c[0] * 0.3).sqrt() * k]
     }))
 }
@@ -99,7 +99,7 @@ fn bake(d: &Dev, gpu: &DisplayGpu, src: &Source, pass: &DisplayPass) -> (Vec<[u8
     let input = gpu.upload(&d.device, &d.queue, src, k, None);
     let out = DisplayGpu::output(&d.device, input.width(), input.height());
     let lut = match &pass.color {
-        Some(effectcraft_engine::viewer::PassColor::Lut(l)) => Some(gpu.lut(&d.device, &d.queue, l)),
+        Some(geneffect_engine::viewer::PassColor::Lut(l)) => Some(gpu.lut(&d.device, &d.queue, l)),
         _ => None,
     };
     gpu.run(&d.device, &d.queue, &input, &out, &super::uniform(pass), lut.as_ref());
@@ -211,29 +211,29 @@ fn the_shader_is_the_reference() {
     let dcs = [
         None,
         DisplayColor::new(
-            Some(effectcraft_engine::project::ColorSpace::Srgb),
+            Some(geneffect_engine::project::ColorSpace::Srgb),
             false,
-            effectcraft_engine::project::ColorSpace::Srgb,
+            geneffect_engine::project::ColorSpace::Srgb,
             true,
-            effectcraft_engine::project::ColorSpace::DisplayP3,
+            geneffect_engine::project::ColorSpace::DisplayP3,
             Simulation::default(),
             &Default::default(),
         ),
         DisplayColor::new(
-            Some(effectcraft_engine::project::ColorSpace::Srgb),
+            Some(geneffect_engine::project::ColorSpace::Srgb),
             false,
-            effectcraft_engine::project::ColorSpace::Srgb,
+            geneffect_engine::project::ColorSpace::Srgb,
             true,
-            effectcraft_engine::project::ColorSpace::Srgb,
+            geneffect_engine::project::ColorSpace::Srgb,
             Simulation { profile: SimProfile::Rec709, preserve_rgb: false },
             &Default::default(),
         ),
         DisplayColor::new(
-            Some(effectcraft_engine::project::ColorSpace::Srgb),
+            Some(geneffect_engine::project::ColorSpace::Srgb),
             false,
-            effectcraft_engine::project::ColorSpace::Srgb,
+            geneffect_engine::project::ColorSpace::Srgb,
             true,
-            effectcraft_engine::project::ColorSpace::DisplayP3,
+            geneffect_engine::project::ColorSpace::DisplayP3,
             Simulation { profile: SimProfile::Mac18, preserve_rgb: true },
             &Default::default(),
         ),
@@ -291,11 +291,11 @@ fn rgba8_frames_match_the_cpu_pass() {
         .collect();
     let img = Arc::new(egui::ColorImage::new([256, 16], px));
     let dc = DisplayColor::new(
-        Some(effectcraft_engine::project::ColorSpace::Srgb),
+        Some(geneffect_engine::project::ColorSpace::Srgb),
         false,
-        effectcraft_engine::project::ColorSpace::Srgb,
+        geneffect_engine::project::ColorSpace::Srgb,
         true,
-        effectcraft_engine::project::ColorSpace::DisplayP3,
+        geneffect_engine::project::ColorSpace::DisplayP3,
         Simulation::default(),
         &Default::default(),
     );

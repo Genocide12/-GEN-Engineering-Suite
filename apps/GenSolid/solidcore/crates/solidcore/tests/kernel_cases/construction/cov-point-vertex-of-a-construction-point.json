@@ -46,7 +46,7 @@
   "sources": [],
   "traced_ops": [],
   "ungraded": [
-    "construction: SolidCraft computes it"
+    "construction: GenSolid computes it"
   ],
   "what": "a point on another construction point",
   "why_not": [

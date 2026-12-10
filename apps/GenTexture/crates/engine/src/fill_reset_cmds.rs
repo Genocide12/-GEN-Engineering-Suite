@@ -1,7 +1,7 @@
 //! Reset of a fill's Fill section: its projection's settings and its sampling back to a new fill's, its projection kind, symmetry and material kept
 
 use serde_json::Value;
-use texturecraft_core::{Projection, Sampling};
+use gentexture_core::{Projection, Sampling};
 
 use crate::commands::{CommandSpec, has_layer};
 use crate::layer_cmds::{UNFRAMED_PROJECTION_IDS, fill_target, new_unframed_projection, placement_mut};
@@ -71,7 +71,7 @@ fn reset_projection(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::{Decal, Projector};
+    use gentexture_core::{Decal, Projector};
 
     use super::*;
 

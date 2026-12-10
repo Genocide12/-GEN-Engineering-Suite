@@ -3,8 +3,8 @@
 //! The normal renderer is unchanged. A small, separate render shares its spatial stages and
 //! per-pixel code, stopping before the selected curve and everything that follows it.
 
-use lightcraft_develop::{DevelopSettings, ToneCurve};
-use lightcraft_raster::{Histogram, Rgb32f, Rgba8};
+use genlight_develop::{DevelopSettings, ToneCurve};
+use genlight_raster::{Histogram, Rgb32f, Rgba8};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

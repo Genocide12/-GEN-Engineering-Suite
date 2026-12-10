@@ -2,8 +2,8 @@
 //! point, larger than a stamp, stuck to the object there; it follows that object, is resized and
 //! turned with its picture, saves, syncs in live sessions, is one undo step, and refuses bad input.
 
-use figcraft_doc::{BoardItem, NodeId, STAMP_SIZE, Sticker};
-use figcraft_geom::Point;
+use genfig_doc::{BoardItem, NodeId, STAMP_SIZE, Sticker};
+use genfig_geom::Point;
 use serde_json::json;
 
 use crate::Session;
@@ -43,7 +43,7 @@ fn a_sticker_lands_at_the_point_larger_than_a_stamp_and_stuck_to_the_object_ther
     assert_eq!(centre(&s, k), Point::new(60.0, 80.0));
     assert!(n.width > STAMP_SIZE && n.height > STAMP_SIZE, "larger than a stamp");
     assert!(n.children.len() > 1, "its picture's parts");
-    let px = figcraft_render::render_node(s.doc().unwrap(), k, 1.0).unwrap();
+    let px = genfig_render::render_node(s.doc().unwrap(), k, 1.0).unwrap();
     assert!(px.data().chunks(4).any(|p| p[3] == 255), "it draws");
     // On the empty board it sits on nothing; with no point it goes in the middle of the view.
     let free = id(&s.execute("board.sticker", &json!({"name": "Sun sticker", "x": 900, "y": 900})).unwrap(), "id");
@@ -146,7 +146,7 @@ fn a_sticker_survives_saving_and_reloading() {
     let a = id(&s.execute("board.sticky", &json!({"x": 0, "y": 0})).unwrap(), "id");
     let k = id(&s.execute("board.sticker", &json!({"name": "idea", "x": 100, "y": 100})).unwrap(), "id");
     s.execute("transform.rotate", &json!({"ids": [k], "degrees": 15})).unwrap();
-    let (doc, _) = figcraft_format::from_json(&figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
+    let (doc, _) = genfig_format::from_json(&genfig_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
     let (back, was) = (doc.node(k).unwrap(), node(&s, k));
     assert_eq!((&back.board, back.transform, back.children.len()), (&was.board, was.transform, was.children.len()));
     assert!(matches!(back.board, Some(BoardItem::Sticker { sticker: Sticker::Idea, on: Some(o), .. }) if o == a));

@@ -1,9 +1,9 @@
 [package]
-name = "figcraft-ui-egui"
+name = "genfig-ui-egui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "FigCraft egui frontend (the Figma-style UI: canvas, toolbar, layers, design and prototype panels, menus); swappable: nothing below depends on it"
+description = "GenFig egui frontend (the Figma-style UI: canvas, toolbar, layers, design and prototype panels, menus); swappable: nothing below depends on it"
 
 [lints]
 workspace = true
@@ -17,15 +17,15 @@ craft-i18n = { workspace = true }
 craft-keymap = { workspace = true }
 craft-theme = { workspace = true }
 craft-window = { workspace = true }
-figcraft-geom = { workspace = true }
-figcraft-color = { workspace = true }
-figcraft-doc = { workspace = true }
-figcraft-text = { workspace = true }
-figcraft-layout = { workspace = true }
-figcraft-render = { workspace = true }
-figcraft-pathops = { workspace = true }
-figcraft-engine = { workspace = true }
-figcraft-format = { workspace = true }
+genfig-geom = { workspace = true }
+genfig-color = { workspace = true }
+genfig-doc = { workspace = true }
+genfig-text = { workspace = true }
+genfig-layout = { workspace = true }
+genfig-render = { workspace = true }
+genfig-pathops = { workspace = true }
+genfig-engine = { workspace = true }
+genfig-format = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -44,7 +44,7 @@ brotli = { workspace = true }
 toml = "1"
 
 [dev-dependencies]
-figcraft-format = { workspace = true, features = ["test-support"] }
+genfig-format = { workspace = true, features = ["test-support"] }
 brotli = { workspace = true }
 wat = { workspace = true }
 # Keep the test font features explicit; production uses the same bundled fallback faces.
@@ -55,8 +55,8 @@ egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"
 craft-update = { workspace = true }
 # The in-app agent: HTTP providers and a worker thread, so desktop only (the browser build shows
 # the panel's setup card through the stub in `panels/layers.rs`).
-figcraft-agent = { workspace = true }
-# Agents in the open window (`src/agents.rs`): the control server the ArtCraft Launcher's switch turns
+genfig-agent = { workspace = true }
+# Agents in the open window (`src/agents.rs`): the control server the GenArt Launcher's switch turns
 # on and off, and the Agents page of Preferences (desktop only).
 craft-automation = { workspace = true, features = ["agents", "ui"] }
 craft-control = { workspace = true }

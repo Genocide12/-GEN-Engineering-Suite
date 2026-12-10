@@ -1,8 +1,8 @@
-//! Stickers on boards: small pictures drawn for FigCraft as filled vector outlines, larger than a
+//! Stickers on boards: small pictures drawn for GenFig as filled vector outlines, larger than a
 //! stamp, each on a white die-cut backing. Like a stamp, a sticker sticks to the object it lands on
 //! ([`crate::BoardItem::Sticker`]).
 
-use figcraft_color::Color;
+use genfig_color::Color;
 use serde::{Deserialize, Serialize};
 
 /// A new sticker's side, on the page (it resizes and turns like any layer).
@@ -74,7 +74,7 @@ impl Sticker {
         }
     }
 
-    /// Its parts, bottom first: the white backing, then the picture, drawn for FigCraft from
+    /// Its parts, bottom first: the white backing, then the picture, drawn for GenFig from
     /// circles, arcs and simple outlines.
     pub fn parts(self) -> &'static [StickerPart] {
         match self {

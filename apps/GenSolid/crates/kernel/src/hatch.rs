@@ -1,21 +1,21 @@
-//! The router's hatching ([`solidcraft_kernel_api::hatch::Hatching`]), as
-//! `solidcraft_kernel::hatch`: line families clipped to a region into marks, and a pen dot.
+//! The router's hatching ([`gensolid_kernel_api::hatch::Hatching`]), as
+//! `gensolid_kernel::hatch`: line families clipped to a region into marks, and a pen dot.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::hatch::Hatching;
-use solidcraft_kernel_api::record::profile::line_family::{Invalid, LineFamily};
-use solidcraft_kernel_api::record::{Region2, Vec2};
+use gensolid_kernel_api::hatch::Hatching;
+use gensolid_kernel_api::record::profile::line_family::{Invalid, LineFamily};
+use gensolid_kernel_api::record::{Region2, Vec2};
 
-pub use solidcraft_kernel_api::record::profile::line_family::Mark;
+pub use gensolid_kernel_api::record::profile::line_family::Mark;
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::NO_KERNEL;
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The most line families one clip takes: the kernel's.
 #[cfg(feature = "solidcore")]

@@ -1,8 +1,8 @@
 //! `project.rename`: the name `$project` stands for in export file names.
 
 use serde_json::json;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 #[test]
 fn a_renamed_project_exports_under_its_new_name_until_undone() {
@@ -29,7 +29,7 @@ fn a_renamed_project_exports_under_its_new_name_until_undone() {
 
 #[test]
 fn an_unusable_or_unchanged_project_name_edits_nothing() {
-    use texturecraft_engine::project_cmds::MAX_PROJECT_NAME_CHARS;
+    use gentexture_engine::project_cmds::MAX_PROJECT_NAME_CHARS;
 
     let mut session = Session::new_project("hero", primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
 

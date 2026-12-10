@@ -2522,7 +2522,7 @@ fn clear_torus_tube_seams(
     Ok(())
 }
 
-/// (not upstream, solidcraft#26100) Turns the periodic seam of a closed cone or cylinder face
+/// (not upstream, gensolid#26100) Turns the periodic seam of a closed cone or cylinder face
 /// clear of features before the local operation runs, keeping any coaxial replacement cone in
 /// `given` aligned to the same seam azimuth:
 ///

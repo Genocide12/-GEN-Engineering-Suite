@@ -2329,7 +2329,7 @@ mod tests {
         assert!((placement.origin() - cyl_origin).length() < 1e-9);
         assert!((radius - 28.5).abs() < 1e-9);
 
-        // SolidCraft #26082: a cylinder whose sweep starts 90° from its placement's x-axis
+        // GenSolid #26082: a cylinder whose sweep starts 90° from its placement's x-axis
         // must round-trip with consistent STEP points and NURBS normals (not 90° out of phase).
         let rot_origin = Point3::new(18.8, 5.55, 1.75);
         let rot_x = Point3::new(0.0, 0.0, 1.0);
@@ -2375,7 +2375,7 @@ mod tests {
         }
     }
 
-    /// SolidCraft #24772: a wide planar patch (such as a ±2000 or asymmetric [1000, 5000] sheet
+    /// GenSolid #24772: a wide planar patch (such as a ±2000 or asymmetric [1000, 5000] sheet
     /// tilted at 60°) keeps the exact placement and parameter scales it was built with when
     /// round-tripped through a support record, and refuses a forged placement that disagrees
     /// with its NURBS form.

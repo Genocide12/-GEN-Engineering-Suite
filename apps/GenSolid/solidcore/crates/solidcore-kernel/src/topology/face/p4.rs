@@ -95,7 +95,7 @@
 //!   `SetProps_Stage2` keeps in the face properties hold the handles only: a later
 //!   caller that resolves their curves needs the curves of the `SeamCheck`.
 //!   `SplitAtSeam`'s merges (`merge_seam_intervals`) rebuild them from the face's
-//!   surface as this function builds them. Not upstream (tangency-labs/solidcraft#11574):
+//!   surface as this function builds them. Not upstream (tangency-labs/gensolid#11574):
 //!   a native cone's seam meets the face's edges as its ruling ([`Surface::seam_ruling`],
 //!   the seam parameter for parameter), which the classification intersects in the seam's
 //!   place ([`ClassGeometry::intersect_curve`]); everything else reads the seam itself.
@@ -119,7 +119,7 @@
 //! - **`GetLoopCrossings`** (`intersect.curve_class_p4`) returns its touch lists, which
 //!   `HasSeamProblem` stores in the face properties' U or V lists; its status is ignored
 //!   as upstream (an ignored error leaves both lists empty, as its own initialisation
-//!   does). Not upstream (tangency-labs/solidcraft#11574): it runs only when something
+//!   does). Not upstream (tangency-labs/gensolid#11574): it runs only when something
 //!   reads the lists. Properties `HasSeamProblem` makes for itself and drops
 //!   (`FaceProps::touch_lists_read` false) are read only by its doubly periodic cases, so
 //!   on a surface periodic in one direction the classification leaves them empty. The

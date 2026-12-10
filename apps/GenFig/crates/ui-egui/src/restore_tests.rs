@@ -9,10 +9,10 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Pos2, RawInput, Rect, ViewportCommand, ViewportId, ViewportInfo, pos2, vec2};
-use figcraft_engine::Session;
-use figcraft_engine::figcraft_collab::message::{Admin, AdminReply, ClientMsg};
-use figcraft_engine::live::{Access, Event as LiveEvent, HostInfo, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared};
-use figcraft_engine::restore::{SavedSession, SavedTab, SavedWindow};
+use genfig_engine::Session;
+use genfig_engine::genfig_collab::message::{Admin, AdminReply, ClientMsg};
+use genfig_engine::live::{Access, Event as LiveEvent, HostInfo, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared};
+use genfig_engine::restore::{SavedSession, SavedTab, SavedWindow};
 use serde_json::{Value, json};
 
 use crate::restore::{SETTLE_EVERY, SETTLE_MOVES, SETTLE_WAIT, monitor_of, place};
@@ -78,7 +78,7 @@ struct Asked {
 
 struct Keeps(Arc<Mutex<Asked>>);
 impl Services for Keeps {
-    fn save_prefs(&mut self, prefs: &figcraft_engine::Prefs) {
+    fn save_prefs(&mut self, prefs: &genfig_engine::Prefs) {
         self.0.lock().unwrap().kept.push(prefs.session.clone());
     }
     fn restoring(&mut self, on: bool) {
@@ -153,13 +153,13 @@ impl Run {
 
 /// A folder of saved files named `names`, and a session with them open.
 fn open_files(test: &str, names: &[&str]) -> (std::path::PathBuf, Session, Vec<String>) {
-    let dir = std::env::temp_dir().join(format!("figcraft-ui-restore-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-ui-restore-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     let mut paths = Vec::new();
     for n in names {
-        let path = dir.join(format!("{n}.figcraft")).to_string_lossy().into_owned();
+        let path = dir.join(format!("{n}.genfig")).to_string_lossy().into_owned();
         s.execute("file.new", &json!({"name": n})).unwrap();
         s.execute("file.saveAs", &json!({"path": path})).unwrap();
         paths.push(path);
@@ -168,7 +168,7 @@ fn open_files(test: &str, names: &[&str]) -> (std::path::PathBuf, Session, Vec<S
 }
 
 /// The next run: nothing open, the preferences as they were kept.
-fn next_run(prefs: &figcraft_engine::Prefs) -> Run {
+fn next_run(prefs: &genfig_engine::Prefs) -> Run {
     let mut s = Session::empty();
     s.prefs = serde_json::from_value(serde_json::to_value(prefs).unwrap()).unwrap();
     Run::new(s)
@@ -568,7 +568,7 @@ struct Desk {
 
 impl Desk {
     /// `prefs`' session restored from a main window at `main` on the 1x screen.
-    fn new(prefs: &figcraft_engine::Prefs, main: Place) -> Self {
+    fn new(prefs: &genfig_engine::Prefs, main: Place) -> Self {
         let mut r = next_run(prefs);
         two_scales(&mut r.app, 1.0);
         r.app.run("session.restore", json!({}));
@@ -663,7 +663,7 @@ fn with_app<R>(f: impl FnOnce(&mut FigApp) -> R) -> R {
 
 /// Both files' windows left on the 2x screen, maximized or full screen: the main one at (2400,
 /// 200) pixels, 2000 × 1400 of them; the other at (3000, 600), 1800 × 1200.
-fn left_on_2x(prefs: &mut figcraft_engine::Prefs, paths: &[String], maximized: bool, fullscreen: bool) {
+fn left_on_2x(prefs: &mut genfig_engine::Prefs, paths: &[String], maximized: bool, fullscreen: bool) {
     let on_2x = |rect: [f32; 4], path: &str| SavedWindow {
         rect: Some(rect),
         monitor: Some([960.0, 0.0, 1920.0, 1080.0]),
@@ -863,12 +863,12 @@ fn online(file: &str) -> SavedTab {
 
 /// A run with `saved` on offer or kept, the records of online files `files` and the scripted server.
 fn online_run(saved: SavedSession, files: &[&str]) -> (Run, Arc<Mutex<Script>>) {
-    let link = |f: &str| format!("figcraft://join?server={SERVER}&file={f}&token=EditSecretEditSecret00");
+    let link = |f: &str| format!("genfig://join?server={SERVER}&file={f}&token=EditSecretEditSecret00");
     let records: Vec<Value> = files
         .iter()
         .map(|f| json!({"server": SERVER, "file": f, "name": format!("Online {f}"), "owner": "OwnerSecretOwnerSecret", "edit": link(f), "view": "", "created": 1, "opened": 1}))
         .collect();
-    let mut prefs: figcraft_engine::Prefs = serde_json::from_value(json!({"online_files": records})).unwrap();
+    let mut prefs: genfig_engine::Prefs = serde_json::from_value(json!({"online_files": records})).unwrap();
     prefs.session = saved;
     let mut r = next_run(&prefs);
     let script = Arc::new(Mutex::new(Script::default()));
@@ -878,8 +878,8 @@ fn online_run(saved: SavedSession, files: &[&str]) -> (Run, Arc<Mutex<Script>>) 
 
 /// The file the scripted server was asked for `n`th arrives (its owner's welcome and the document).
 fn arrive(r: &mut Run, script: &Arc<Mutex<Script>>, n: usize) {
-    use figcraft_engine::figcraft_collab::message::ServerMsg;
-    use figcraft_engine::figcraft_collab::{Client, Limits, Outgoing, Server};
+    use genfig_engine::genfig_collab::message::ServerMsg;
+    use genfig_engine::genfig_collab::{Client, Limits, Outgoing, Server};
     let (session, link) = script.lock().unwrap().joined[n].clone();
     let mut server = Server::new(Session::new().doc().unwrap().clone(), "", Limits::default());
     let ClientMsg::Hello(me) = Client::hello("f", "", "Ada", "") else { panic!("no hello") };
@@ -946,7 +946,7 @@ fn an_online_file_that_was_in_front_comes_to_the_front_unless_another_tab_was_pi
 
 /// The `n`th join the scripted server was asked for fails: the server refuses the connection.
 fn refuse(r: &mut Run, script: &Arc<Mutex<Script>>, n: usize) {
-    use figcraft_engine::live::Status;
+    use genfig_engine::live::Status;
     let session = script.lock().unwrap().joined[n].0;
     script.lock().unwrap().events.push((session, LiveEvent::Status(Status::Failed { reason: "the server refused the connection".into() })));
     for _ in 0..3 {
@@ -1036,7 +1036,7 @@ fn the_online_tab_left_in_front_comes_to_the_front_whichever_server_answers_firs
         r = r.up();
         if together {
             let sessions: Vec<u64> = script.lock().unwrap().joined.iter().map(|j| j.0).collect();
-            let failed = || LiveEvent::Status(figcraft_engine::live::Status::Failed { reason: "the server refused the connection".into() });
+            let failed = || LiveEvent::Status(genfig_engine::live::Status::Failed { reason: "the server refused the connection".into() });
             script.lock().unwrap().events.extend(sessions.into_iter().map(|s| (s, failed())));
             r.frame(0.01);
             r.frame(0.01);

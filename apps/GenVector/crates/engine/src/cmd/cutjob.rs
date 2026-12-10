@@ -1,5 +1,5 @@
 //! Cutter output: `cut.preview`, `cut.dryRun` and `cut.export` lay the selected paths out on a
-//! cutter's media ([`vectorcraft_cut`]), and give the toolpaths with their length and time, the
+//! cutter's media ([`genvector_cut`]), and give the toolpaths with their length and time, the
 //! program as text, or the program in a cutter language; `cut.machines` lists the machines a job
 //! can be set up for. None of them changes the document or talks to a device. [`program`] gives the
 //! Cut dialog the program it sends.
@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use craft_geom::{Anchor, AnchorKind, PathData, Point, Rect, SubPath, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_cut::marks::{self, Mark};
-use vectorcraft_cut::{
+use genvector_color::{BlendMode, Paint};
+use genvector_cut::marks::{self, Mark};
+use genvector_cut::{
     Generation, Language, Layout, Limits, MACHINES, MM_PER_PT, Machine, MarkSystem, Marks, Options, Origin, Plan, PrintAndCut, Program, Tool, Tooling,
 };
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, LineCap, Node, NodeId, NodeKind, StrokeAlign};
+use genvector_doc::{Appearance, AppearanceItem, Document, LineCap, Node, NodeId, NodeKind, StrokeAlign};
 
 use super::panelcmds::artboard_at;
 use super::{
@@ -147,10 +147,10 @@ fn machines(_: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({"machines": MACHINES.iter().map(machine_json).collect::<Vec<_>>(), "tools": tools, "languages": languages}))
 }
 
-/// The data key ([`vectorcraft_doc::ObjectAttributes::data`]) that marks the layer `cut.marks`
+/// The data key ([`genvector_doc::ObjectAttributes::data`]) that marks the layer `cut.marks`
 /// made, its value the id of the artboard the marks were put around. A layer the user named
 /// [`MARKS_LAYER`] without it is ordinary art.
-pub(crate) const MARKS_KEY: &str = "vectorcraft-registration-marks";
+pub(crate) const MARKS_KEY: &str = "genvector-registration-marks";
 
 /// The value of [`MARKS_KEY`] on `node`, when it is a layer that carries the key.
 fn marks_value(node: &Node) -> Option<&str> {
@@ -576,7 +576,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
 fn dry_run(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "cut.dryRun";
     let (mut plan, speed) = planned(s, p, C)?;
-    let (program, warnings) = vectorcraft_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
+    let (program, warnings) = genvector_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
     add_warnings(&mut plan, warnings);
     let mut transcript = program.transcript();
     // A CAMM-GL III command carries the CR of its CR LF line ending.
@@ -610,7 +610,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         super::fileio::check_not_lossy_overwrite(s.doc()?, path, p, C)?;
     }
     let (mut plan, speed) = planned(s, p, C)?;
-    let (program, warnings) = vectorcraft_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
+    let (program, warnings) = genvector_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
     add_warnings(&mut plan, warnings);
     let bytes = program.to_stream();
     let mut out = json!({
@@ -621,7 +621,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         "seconds": round(plan.estimated_seconds(speed, plan.language)),
         "warnings": plan.warnings,
     });
-    if let Some(at) = vectorcraft_cut::wait_at_byte(&program) {
+    if let Some(at) = genvector_cut::wait_at_byte(&program) {
         out["waitAtByte"] = json!(at);
     }
     match path {
@@ -629,7 +629,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
             super::fileio::write_file_with(path, &mut |w| w.write_all(&bytes))?;
             out["path"] = json!(path);
         }
-        None => out["dataBase64"] = json!(vectorcraft_format::base64_encode(&bytes)),
+        None => out["dataBase64"] = json!(genvector_format::base64_encode(&bytes)),
     }
     Ok(out)
 }
@@ -650,7 +650,7 @@ pub fn program(s: &Session, p: &Value, file: Option<&str>) -> Result<(Plan, Prog
         ));
     }
     let (mut plan, _) = planned(s, p, C)?;
-    let (program, warnings) = vectorcraft_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
+    let (program, warnings) = genvector_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
     add_warnings(&mut plan, warnings);
     Ok((plan, program))
 }
@@ -689,12 +689,12 @@ fn planned(s: &Session, p: &Value, cmd: &str) -> Result<(Plan, f64)> {
     }
     // An object inside a hidden group or layer is hidden too.
     let nodes: Vec<&Node> = ids.iter().filter(|&&id| doc.is_visible(id)).filter_map(|&id| doc.node(id)).collect();
-    let mut plan = vectorcraft_cut::plan(&nodes, &options).map_err(|e| bad(cmd, e.to_string()))?;
+    let mut plan = genvector_cut::plan(&nodes, &options).map_err(|e| bad(cmd, e.to_string()))?;
     for node in &nodes {
         // Ancestry includes the layers and the object itself, which collect already checks.
         for id in doc.ancestry(node.id).into_iter().flatten().filter(|&id| id != node.id) {
             if let Some(container) = doc.node(id) {
-                for warning in vectorcraft_cut::ignored_appearance(container) {
+                for warning in genvector_cut::ignored_appearance(container) {
                     if !plan.warnings.iter().any(|w| w == warning) {
                         plan.warnings.push(warning.to_string());
                     }
@@ -729,7 +729,7 @@ fn options(p: &Value, cmd: &str) -> Result<Options> {
     let l = Layout::default();
     let machine = match text_param(p, "machine", cmd)? {
         None => None,
-        Some(id) => Some(vectorcraft_cut::machine(id).ok_or_else(|| bad(cmd, format!("`machine` must be a cut.machines id, not {id:?}")))?),
+        Some(id) => Some(genvector_cut::machine(id).ok_or_else(|| bad(cmd, format!("`machine` must be a cut.machines id, not {id:?}")))?),
     };
     let language = match text_param(p, "language", cmd)? {
         None => machine.map_or(d.language, Machine::default_language),

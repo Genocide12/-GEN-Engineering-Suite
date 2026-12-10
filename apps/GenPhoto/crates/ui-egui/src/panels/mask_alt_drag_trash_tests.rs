@@ -6,7 +6,7 @@ use craft::layers::ui::tree::LayerPart;
 use egui::Modifiers;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::dialogs::alerts;
@@ -28,7 +28,7 @@ fn masked() -> Session {
     s
 }
 
-fn layer(h: &H) -> photocraft_doc::Layer {
+fn layer(h: &H) -> genphoto_doc::Layer {
     h.state().session.active().unwrap().doc.layer(layer_id(h.state(), "Masked")).unwrap().clone()
 }
 

@@ -3,7 +3,7 @@
 //! document. Every shortcut's command is fired into the dispatcher directly; one shortcut of each kind
 //! of key and route is pressed from the places focus usually is (#15678).
 
-use photocraft_engine::actions_cmds::ActionsExt;
+use genphoto_engine::actions_cmds::ActionsExt;
 use std::collections::HashSet;
 
 use craft::behavior::{geometry::CropBox, kurbo::Rect};
@@ -15,18 +15,18 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::LayerContent;
+use genphoto_doc::LayerContent;
 use serde_json::json;
 
 use super::{Outcome, command_rows, set_dry_run, take_log};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::shortcuts::parse;
 use crate::state::Tool;
 
 /// Background, a filled pixel layer "paint" (active, with a selection), a type layer and a group
 /// holding a layer: what a real layout PSD looks like.
-fn realistic() -> photocraft_engine::Session {
-    let mut s = photocraft_engine::Session::new();
+fn realistic() -> genphoto_engine::Session {
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 240, "height": 160})).unwrap();
     s.execute("layer.new.layer", json!({"name": "in-group"})).unwrap();
     s.execute("layer.groupLayers", json!({"name": "group"})).unwrap();
@@ -50,15 +50,15 @@ fn services() -> crate::Services {
 
 /// The whole app around `app`, run until it has settled. The runtime takes a frame's keys and the app runs the
 /// commands they fired in the next frame, so a key needs two frames ([`press`], [`tap`]).
-pub(crate) fn app_harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+pub(crate) fn app_harness(app: Box<GenPhotoApp>) -> Harness<'static, Box<GenPhotoApp>> {
     let ctx = app.ctx().clone();
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_context(ctx).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(move |_cc| app);
     h.run_steps(8);
     h
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
-    app_harness(PhotocraftApp::new(realistic(), services()))
+fn harness() -> Harness<'static, Box<GenPhotoApp>> {
+    app_harness(GenPhotoApp::new(realistic(), services()))
 }
 
 /// The platform's modifiers for a shortcut's: `Cmd` is ⌘ on the Mac and Ctrl elsewhere, as
@@ -77,7 +77,7 @@ fn platform(m: Modifiers) -> Modifiers {
 }
 
 /// A press and release of `key` with `mods` held, then the frames that take it and run its command.
-pub(crate) fn tap(h: &mut Harness<'_, Box<PhotocraftApp>>, key: Key, mods: Modifiers) {
+pub(crate) fn tap(h: &mut Harness<'_, Box<GenPhotoApp>>, key: Key, mods: Modifiers) {
     let m = platform(mods);
     h.event(egui::Event::ModifiersChanged(m));
     h.event(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: m });
@@ -90,7 +90,7 @@ pub(crate) fn tap(h: &mut Harness<'_, Box<PhotocraftApp>>, key: Key, mods: Modif
 /// [`tap`]'s three - the runtime takes the key in the first and the app runs the command it fired in the second
 /// (`quick_shift_press` in `tool_shift_cycle_order_tests` measures the same for the tool letters). The third frame
 /// only drew the app again (#15941).
-fn press(h: &mut Harness<'_, Box<PhotocraftApp>>, sc: &str) {
+fn press(h: &mut Harness<'_, Box<GenPhotoApp>>, sc: &str) {
     let sc = parse(sc).unwrap_or_else(|| panic!("unparsable shortcut {sc}"));
     let m = platform(sc.modifiers);
     h.input_mut().events.extend([
@@ -108,17 +108,17 @@ fn brush_bracket_repeats_step_size_and_hardness() {
     h.state_mut().ui.tool = Tool::Brush;
     h.run_steps(2);
     h.state_mut().run("tools.setBrush", json!({"size": 13.0, "hardness": 0.5})).unwrap();
-    let tip = |h: &Harness<'_, Box<PhotocraftApp>>| {
+    let tip = |h: &Harness<'_, Box<GenPhotoApp>>| {
         let brush = &h.state().session.tools.brush;
         (brush.size, brush.hardness)
     };
-    let send = |h: &mut Harness<'_, Box<PhotocraftApp>>, key, modifiers, pressed, repeat| {
+    let send = |h: &mut Harness<'_, Box<GenPhotoApp>>, key, modifiers, pressed, repeat| {
         h.event(egui::Event::ModifiersChanged(modifiers));
         h.event(egui::Event::Key { key, physical_key: None, pressed, repeat, modifiers });
         h.run_steps(2);
     };
     // Each step moves the size or the hardness in its direction, on the press and again on every repeat.
-    let stepped = |h: &mut Harness<'_, Box<PhotocraftApp>>, key, modifiers, repeat, hardness: bool, up: bool, what: &str| {
+    let stepped = |h: &mut Harness<'_, Box<GenPhotoApp>>, key, modifiers, repeat, hardness: bool, up: bool, what: &str| {
         let pick = |tip: (f32, f32)| if hardness { tip.1 } else { tip.0 };
         let before = pick(tip(h));
         send(h, key, modifiers, true, repeat);
@@ -126,7 +126,7 @@ fn brush_bracket_repeats_step_size_and_hardness() {
         assert!(if up { after > before } else { after < before }, "{key:?}: {what} (from {before} to {after})");
     };
     // A repeat steps the tip exactly as far as a fresh press from the same tip does: not twice, not by another amount.
-    let cycle = |h: &mut Harness<'_, Box<PhotocraftApp>>, key, modifiers, hardness: bool, up: bool| {
+    let cycle = |h: &mut Harness<'_, Box<GenPhotoApp>>, key, modifiers, hardness: bool, up: bool| {
         stepped(h, key, modifiers, false, hardness, up, "initial press");
         let pressed = tip(h);
         stepped(h, key, modifiers, true, hardness, up, "repeat while held");
@@ -169,7 +169,7 @@ fn brush_bracket_repeats_step_size_and_hardness() {
     assert_eq!(h.state().ui.tool_options.magnetic.width, width);
 }
 
-fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
+fn click(h: &mut Harness<'_, Box<GenPhotoApp>>, at: Pos2) {
     h.hover_at(at);
     h.run_steps(1);
     h.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -178,22 +178,22 @@ fn click(h: &mut Harness<'_, Box<PhotocraftApp>>, at: Pos2) {
     h.run_steps(3);
 }
 
-fn active_name(h: &Harness<'_, Box<PhotocraftApp>>) -> String {
+fn active_name(h: &Harness<'_, Box<GenPhotoApp>>) -> String {
     let st = h.state().session.active().unwrap();
     st.active_layer.and_then(|id| st.doc.layer(id)).map(|l| l.name.clone()).unwrap_or_default()
 }
 
 /// Adds the action `name` with `steps` to the action list.
-fn add_action(h: &mut Harness<'_, Box<PhotocraftApp>>, name: &str, steps: &[(&str, serde_json::Value)]) {
-    let steps = steps.iter().map(|(command, params)| photocraft_engine::actions_cmds::ActionStep::new(*command, params.clone())).collect();
-    h.state_mut().session.actions_mut().list.push(photocraft_engine::actions_cmds::Action::new(name, steps)).unwrap();
+fn add_action(h: &mut Harness<'_, Box<GenPhotoApp>>, name: &str, steps: &[(&str, serde_json::Value)]) {
+    let steps = steps.iter().map(|(command, params)| genphoto_engine::actions_cmds::ActionStep::new(*command, params.clone())).collect();
+    h.state_mut().session.actions_mut().list.push(genphoto_engine::actions_cmds::Action::new(name, steps)).unwrap();
 }
 
-fn logged(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn logged(h: &Harness<'_, Box<GenPhotoApp>>) -> Vec<String> {
     take_log(&h.ctx).into_iter().map(|(id, _)| id).collect()
 }
 
-fn names(h: &Harness<'_, Box<PhotocraftApp>>) -> Vec<String> {
+fn names(h: &Harness<'_, Box<GenPhotoApp>>) -> Vec<String> {
     h.state().session.active().unwrap().doc.walk().into_iter().map(|(_, _, l)| l.name.clone()).collect()
 }
 
@@ -211,7 +211,7 @@ enum Place {
     FocusedWidget,
 }
 
-fn put_focus(h: &mut Harness<'_, Box<PhotocraftApp>>, place: Place) {
+fn put_focus(h: &mut Harness<'_, Box<GenPhotoApp>>, place: Place) {
     match place {
         Place::Canvas => {
             let c = h.state().last_canvas_rect.center();
@@ -260,7 +260,7 @@ fn same(shown: &str, bound: &str) -> bool {
 }
 
 /// Every shortcut shown in the menus (and the shell's unlisted ones), with whether it is live.
-fn displayed(app: &PhotocraftApp) -> Vec<(String, String, bool)> {
+fn displayed(app: &GenPhotoApp) -> Vec<(String, String, bool)> {
     let mut v: Vec<(String, String, bool)> = crate::menus::menu_rows(app)
         .into_iter()
         .filter(|i| i.command.id != "---")
@@ -313,7 +313,7 @@ fn key_kind(chord: &Chord) -> String {
 }
 
 /// Every live displayed shortcut (id, text) and its chord.
-fn live_chords(app: &PhotocraftApp) -> Vec<(String, String, Chord)> {
+fn live_chords(app: &GenPhotoApp) -> Vec<(String, String, Chord)> {
     displayed(app)
         .into_iter()
         .filter(|(_, _, live)| *live)
@@ -325,7 +325,7 @@ fn live_chords(app: &PhotocraftApp) -> Vec<(String, String, Chord)> {
 }
 
 /// One displayed shortcut per (route, kind of key, modifiers): the shortcuts whose press goes the same way.
-fn representatives(app: &PhotocraftApp) -> Vec<(String, String, Chord)> {
+fn representatives(app: &GenPhotoApp) -> Vec<(String, String, Chord)> {
     let mut seen = HashSet::new();
     live_chords(app).into_iter().filter(|(id, _, chord)| seen.insert((route(id), key_kind(chord)))).collect()
 }
@@ -357,7 +357,7 @@ fn every_displayed_shortcut_runs_its_menu_item() {
     let items = crate::menus::menu_rows(h.state());
     let chords = live_chords(h.state());
     assert!(chords.len() > 100, "the menus show their shortcuts: {}", chords.len());
-    let fire = |h: &mut Harness<'_, Box<PhotocraftApp>>, command| {
+    let fire = |h: &mut Harness<'_, Box<GenPhotoApp>>, command| {
         super::run_fired(h.state_mut(), &ctx, &[Fired::new(command, FireSource::Key, FirePhase::Press, 0.0)]);
         take_log(&ctx)
     };
@@ -468,9 +468,9 @@ fn every_kind_of_shortcut_dispatches_from_where_focus_usually_is() {
 #[test]
 fn content_aware_scale_explains_background_recovery_options() {
     for use_selection in [false, true] {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = genphoto_engine::Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = GenPhotoApp::new(session, Default::default());
         let ctx = egui::Context::default();
         let id = "edit.contentAwareScale";
         assert!(app.session.is_enabled(id), "the engine can scale the pixels");
@@ -494,13 +494,13 @@ fn content_aware_scale_explains_background_recovery_options() {
 
 #[test]
 fn content_aware_scale_names_the_multiple_layer_restriction_on_background() {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
     let background = session.active().unwrap().active_layer.unwrap();
     session.execute("layer.new.layer", json!({"name": "Foreground"})).unwrap();
     let foreground = session.active().unwrap().active_layer.unwrap();
     session.execute("layer.select", json!({"layers": [foreground.0, background.0]})).unwrap();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = GenPhotoApp::new(session, Default::default());
     let ctx = egui::Context::default();
     let id = crate::cas_transform::COMMAND;
     let st = app.session.active().unwrap();
@@ -526,12 +526,12 @@ fn content_aware_scale_names_the_multiple_layer_restriction_on_background() {
 #[test]
 fn content_aware_scale_explains_background_and_pending_crop_in_order() {
     for has_selection in [false, true] {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = genphoto_engine::Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
         if has_selection {
             session.execute("select.all", json!({})).unwrap();
         }
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = GenPhotoApp::new(session, Default::default());
         let ctx = egui::Context::default();
         let id = "edit.contentAwareScale";
         let conversion = "layer.new.layerFromBackground";
@@ -568,7 +568,7 @@ fn content_aware_scale_explains_background_and_pending_crop_in_order() {
     }
 }
 
-fn set_pending_crop(app: &mut PhotocraftApp) -> Rect {
+fn set_pending_crop(app: &mut GenPhotoApp) -> Rect {
     app.ui.tool = Tool::Crop;
     crate::canvas::testing::frame(app);
     let rect = Rect::new(2.0, 2.0, 20.0, 16.0);
@@ -580,12 +580,12 @@ fn set_pending_crop(app: &mut PhotocraftApp) -> Rect {
 #[test]
 fn content_aware_scale_explains_transform_on_background() {
     for has_selection in [false, true] {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = genphoto_engine::Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
         if has_selection {
             session.execute("select.all", json!({})).unwrap();
         }
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = GenPhotoApp::new(session, Default::default());
         let ctx = egui::Context::default();
         app.sync_views();
         crate::transform_tool::begin(&mut app, &ctx).unwrap();
@@ -616,7 +616,7 @@ fn content_aware_scale_explains_transform_on_background() {
 #[test]
 fn content_aware_scale_keeps_locked_background_reason() {
     for (pixels, all) in [(true, false), (false, true)] {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = genphoto_engine::Session::new();
         session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
         session
             .edit("Lock Background", |doc, active| {
@@ -631,7 +631,7 @@ fn content_aware_scale_keeps_locked_background_reason() {
         let expected = session.disabled_reason(id).expect("the engine refuses a locked Background");
         assert!(expected.contains("locked"), "{expected}");
         let revision = session.active().unwrap().revision;
-        let mut app = PhotocraftApp::new(session, Default::default());
+        let mut app = GenPhotoApp::new(session, Default::default());
         let ctx = egui::Context::default();
         super::dispatch(&mut app, &ctx, id);
         assert!(app.ui.status_error);
@@ -650,10 +650,10 @@ fn content_aware_scale_keeps_locked_background_reason() {
 
 #[test]
 fn content_aware_scale_explains_pending_transform_and_crop() {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width": 32, "height": 24})).unwrap();
     session.execute("layer.new.layerFromBackground", json!({})).unwrap();
-    let mut app = PhotocraftApp::new(session, Default::default());
+    let mut app = GenPhotoApp::new(session, Default::default());
     let ctx = egui::Context::default();
     app.sync_views();
     crate::transform_tool::begin(&mut app, &ctx).unwrap();
@@ -673,7 +673,7 @@ fn content_aware_scale_explains_pending_transform_and_crop() {
 
 #[test]
 fn content_aware_scale_keeps_engine_disabled_reasons() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     let ctx = egui::Context::default();
     super::dispatch(&mut app, &ctx, "edit.contentAwareScale");
     assert!(app.ui.status.contains("no document open"), "{}", app.ui.status);
@@ -703,7 +703,7 @@ fn a_disabled_shortcut_says_why() {
     assert!(!h.state().ui.status.is_empty() && h.state().ui.status_error, "the status bar says why");
 }
 
-/// The catalog's chords reach PhotoCraft's commands through `run_fired`, whichever of a command's keys is pressed.
+/// The catalog's chords reach GenPhoto's commands through `run_fired`, whichever of a command's keys is pressed.
 /// A dry run logs the command a key fired; the second part runs the keys whose effect is the point.
 #[test]
 fn keys_run_their_commands() {
@@ -772,7 +772,7 @@ fn keys_run_their_commands() {
     let mut h = harness();
     put_focus(&mut h, Place::Canvas);
     let paint = h.state().session.active().unwrap().active_layer.unwrap();
-    let clipped = |h: &Harness<'_, Box<PhotocraftApp>>| h.state().session.active().unwrap().doc.layer(paint).unwrap().clipped;
+    let clipped = |h: &Harness<'_, Box<GenPhotoApp>>| h.state().session.active().unwrap().doc.layer(paint).unwrap().clipped;
     press(&mut h, "Cmd+Alt+G");
     assert_eq!(logged(&h), ["layer.createClippingMask"]);
     assert!(clipped(&h));
@@ -785,13 +785,13 @@ fn keys_run_their_commands() {
     // With several layers selected the key clips every one above the lowest, and releases them once they all are.
     let s = &mut h.state_mut().session;
     let base = s.active().unwrap().doc.walk().into_iter().find(|(_, _, l)| l.name == "Hello").unwrap().2.id;
-    let top = photocraft_doc::LayerId(s.execute("layer.new.layer", json!({"name": "top"})).unwrap()["layer"].as_u64().unwrap());
+    let top = genphoto_doc::LayerId(s.execute("layer.new.layer", json!({"name": "top"})).unwrap()["layer"].as_u64().unwrap());
     s.execute("layer.select", json!({"layer": base.0, "mode": "replace"})).unwrap();
     for id in [paint, top] {
         s.execute("layer.select", json!({"layer": id.0, "mode": "add"})).unwrap();
     }
     h.run_steps(2);
-    let is_clipped = |h: &Harness<'_, Box<PhotocraftApp>>, id: photocraft_doc::LayerId| h.state().session.active().unwrap().doc.layer(id).unwrap().clipped;
+    let is_clipped = |h: &Harness<'_, Box<GenPhotoApp>>, id: genphoto_doc::LayerId| h.state().session.active().unwrap().doc.layer(id).unwrap().clipped;
     press(&mut h, "Cmd+Alt+G");
     assert_eq!(logged(&h), ["layer.createClippingMask"], "the top layer isn't clipped yet");
     assert!(is_clipped(&h, paint) && is_clipped(&h, top) && !is_clipped(&h, base));
@@ -815,7 +815,7 @@ fn delete_key_targets() {
             let s = &mut h.state_mut().session;
             // The first case of the app deselects the harness's own selection; the ones after it start without one.
             s.execute("select.deselect", json!({})).ok();
-            let adj = photocraft_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
+            let adj = genphoto_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
             h.run_steps(2);
             let before = names(&h);
             press(&mut h, key);
@@ -844,10 +844,10 @@ fn delete_key_targets() {
         let (x, y) = ((sel.x0 + sel.x1) / 2, (sel.y0 + sel.y1) / 2);
         h.state_mut().ui.mask_target = true;
         h.run_steps(2);
-        let layer_pixels = |h: &Harness<'_, Box<PhotocraftApp>>| {
+        let layer_pixels = |h: &Harness<'_, Box<GenPhotoApp>>| {
             h.state().session.active().unwrap().doc.layer(layer).and_then(|l| l.surface().cloned()).map(|s| s.read_region(sel))
         };
-        let mask_at = |h: &Harness<'_, Box<PhotocraftApp>>| {
+        let mask_at = |h: &Harness<'_, Box<GenPhotoApp>>| {
             h.state().session.active().unwrap().doc.layer(layer).and_then(|l| l.mask.as_ref()).map(|m| m.surface.sample_channel(x, y, 0))
         };
         let before = layer_pixels(&h);
@@ -880,8 +880,8 @@ fn delete_key_targets_a_smart_objects_filter_mask() {
     h.state_mut().select_filter_mask_target(Some(layer.0));
     assert!(h.state().filter_mask_targeted());
     h.run_steps(2);
-    let smart = |h: &Harness<'_, Box<PhotocraftApp>>| match h.state().session.active().unwrap().doc.layer(layer).map(|l| &l.content) {
-        Some(photocraft_doc::LayerContent::Smart(sm)) => Some(sm.clone()),
+    let smart = |h: &Harness<'_, Box<GenPhotoApp>>| match h.state().session.active().unwrap().doc.layer(layer).map(|l| &l.content) {
+        Some(genphoto_doc::LayerContent::Smart(sm)) => Some(sm.clone()),
         _ => None,
     };
     let filters = smart(&h).unwrap().smart_filters.len();
@@ -907,7 +907,7 @@ fn delete_key_with_several_layers_selected() {
     let s = &mut h.state_mut().session;
     s.execute("select.deselect", json!({})).unwrap();
     let paint = s.active().unwrap().active_layer.unwrap();
-    let adj = photocraft_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
+    let adj = genphoto_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
     s.execute("layer.select", json!({"layer": paint.0})).unwrap();
     s.execute("layer.select", json!({"layer": adj.0, "mode": "add"})).unwrap();
     h.run_steps(2);
@@ -921,8 +921,8 @@ fn delete_key_with_several_layers_selected() {
     let mut h = harness();
     put_focus(&mut h, Place::Canvas);
     let s = &mut h.state_mut().session;
-    let first = photocraft_doc::LayerId(s.execute("layer.newAdjustmentLayer.curves", json!({})).unwrap()["layer"].as_u64().unwrap());
-    let second = photocraft_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
+    let first = genphoto_doc::LayerId(s.execute("layer.newAdjustmentLayer.curves", json!({})).unwrap()["layer"].as_u64().unwrap());
+    let second = genphoto_doc::LayerId(s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap());
     s.execute("layer.select", json!({"layer": first.0, "mode": "add"})).unwrap();
     // The new layers took the harness's selection as their masks (#8801): select again.
     s.execute("select.all", json!({})).unwrap();
@@ -1077,7 +1077,7 @@ fn type_size_keys_follow_the_typed_selection() {
     let st = h.state().session.active().unwrap();
     let id = st.doc.walk().into_iter().find(|(_, _, l)| matches!(l.content, LayerContent::Text(_))).unwrap().2.id.0;
     h.state_mut().session.execute("layer.select", json!({"layer": id})).unwrap();
-    let sizes = |h: &Harness<'_, Box<PhotocraftApp>>| match &h.state().session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().content {
+    let sizes = |h: &Harness<'_, Box<GenPhotoApp>>| match &h.state().session.active().unwrap().doc.layer(genphoto_doc::LayerId(id)).unwrap().content {
         LayerContent::Text(t) => t.char_runs().iter().map(|r| (r.len, r.style.size_pt)).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
@@ -1097,7 +1097,7 @@ fn type_size_keys_follow_the_typed_selection() {
     assert_eq!(sizes(&h), [(2, base), (3, base + 2.0)], "only the selected \"He\" shrinks");
 }
 
-fn zoom(h: &Harness<'static, Box<PhotocraftApp>>) -> f32 {
+fn zoom(h: &Harness<'static, Box<GenPhotoApp>>) -> f32 {
     h.state().current_zoom()
 }
 
@@ -1153,10 +1153,10 @@ fn keyboard_zoom_works_with_a_dialog_open() {
 /// same frame runs only what its own input fired: ⌘J duplicates the layer once.
 #[test]
 fn a_second_pass_in_one_frame_runs_no_command_twice() {
-    let mut app = PhotocraftApp::new(realistic(), services());
+    let mut app = GenPhotoApp::new(realistic(), services());
     let ctx = app.ctx().clone();
-    PhotocraftApp::setup_context(&ctx, Default::default());
-    let count = |app: &PhotocraftApp| app.session.active().unwrap().doc.walk().len();
+    GenPhotoApp::setup_context(&ctx, Default::default());
+    let count = |app: &GenPhotoApp| app.session.active().unwrap().doc.walk().len();
     let n = count(&app);
     let press = egui::RawInput {
         events: vec![egui::Event::Key { key: Key::J, physical_key: Some(Key::J), pressed: true, repeat: false, modifiers: Modifiers::COMMAND }],
@@ -1178,7 +1178,7 @@ fn bridge_of_finds_the_row_a_fresh_scan_finds() {
         assert_eq!(bridge_of(&command), scan(&command), "{command:?}");
         assert!(bridge_of(&command).is_some(), "{command:?} is bridged");
     }
-    let unknown = CommandRef::new("photocraft.noSuchCommand");
+    let unknown = CommandRef::new("genphoto.noSuchCommand");
     assert_eq!(bridge_of(&unknown), None);
 }
 
@@ -1191,7 +1191,7 @@ fn a_legacy_undo_run_binds_the_legacy_undo_keys() {
         let mut session = realistic();
         session.prefs.edit(|p| p.use_legacy_undo_shortcuts = legacy_at_launch);
         session.prefs.launch();
-        let mut h = app_harness(PhotocraftApp::new(session, services()));
+        let mut h = app_harness(GenPhotoApp::new(session, services()));
         // Ticked during the run: read only at the next launch.
         h.state_mut().session.prefs.edit(|p| p.use_legacy_undo_shortcuts = true);
         h.run_steps(2);
@@ -1217,12 +1217,12 @@ fn a_legacy_undo_run_binds_the_legacy_undo_keys() {
 /// #14325: what each of `keys` fires with Use Legacy Channel Shortcuts `on`, in a new document of `mode` with the
 /// keys of `set` assigned.
 fn legacy_channel_fired(on: bool, mode: &str, set: serde_json::Value, keys: &[&str]) -> Vec<Vec<String>> {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width": 64, "height": 48, "mode": mode})).unwrap();
     session.execute("channel.new", json!({})).unwrap();
     session.execute("edit.keyboardShortcuts", json!({"set": set, "allowUnknown": true, "removeConflicts": false})).unwrap();
     session.prefs.edit(|p| p.use_legacy_channel_shortcuts = on);
-    let mut h = app_harness(PhotocraftApp::new(session, services()));
+    let mut h = app_harness(GenPhotoApp::new(session, services()));
     put_focus(&mut h, Place::Canvas);
     set_dry_run(&h.ctx, true);
     keys.iter()
@@ -1245,10 +1245,10 @@ fn legacy_channel_keys_target_the_channels_one_key_lower_in_rgb() {
     let today = legacy_channel_fired(false, "rgb", json!({}), &["Cmd+3"]);
     assert_eq!(today[0], ["channel.target.slot3"], "⌘3 is Red with the box off");
 
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     session.prefs.edit(|p| p.use_legacy_channel_shortcuts = true);
-    let h = app_harness(PhotocraftApp::new(session, services()));
+    let h = app_harness(GenPhotoApp::new(session, services()));
     let item = crate::menus::menu_rows(h.state()).into_iter().find(|i| i.command.id == "view.actualPixels").unwrap();
     assert_eq!(item.shortcut.as_ref().map(|c| c.portable()).as_deref(), Some("Cmd+1"), "View › 100% still shows ⌘1");
 }

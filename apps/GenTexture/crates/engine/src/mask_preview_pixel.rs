@@ -1,6 +1,6 @@
 //! One pixel of a smart mask preview (see [`crate::orb_preview::OrbPreview::mask`])
 
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// The smart mask value seen at a preview pixel, with what a display needs to shade the shape.
 #[derive(Clone, Copy, Debug, PartialEq)]

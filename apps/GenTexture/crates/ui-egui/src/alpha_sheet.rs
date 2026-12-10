@@ -5,12 +5,12 @@ use std::ops::RangeInclusive;
 use egui::{Color32, CornerRadius, Painter, Rect, Stroke, Ui, pos2};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::Session;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::paint::alpha_params::MAX_ALPHA_CONTRAST;
-use texturecraft_engine::paint::{BrushAlpha, BrushSettings, alphas};
+use gentexture_engine::Session;
+use gentexture_engine::core::Channel;
+use gentexture_engine::paint::alpha_params::MAX_ALPHA_CONTRAST;
+use gentexture_engine::paint::{BrushAlpha, BrushSettings, alphas};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::alpha_choice::AlphaChoice;
 use crate::brush_pictures::alpha_image;
 use crate::brush_stroke_preview::BrushStrokePreview;
@@ -44,7 +44,7 @@ const TEXT_BOX_ROUNDING: u8 = 3;
 const TEXT_BOX_OUTLINE_WIDTH: f32 = 1.0;
 
 /// The Alpha section: the alpha's slot, its Parameters band and the Text band
-pub(crate) fn alpha_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+pub(crate) fn alpha_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     alpha_slot(app, sheet);
     parameters_band(app, sheet);
 
@@ -54,7 +54,7 @@ pub(crate) fn alpha_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet
 }
 
 /// The slot showing the alpha in use; a click opens the picker of shapes, library alphas and images, × goes back to the Round shape
-fn alpha_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+fn alpha_slot(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let ctx = sheet.ui.ctx().clone();
     let current = current_choice(&app.session);
     let brush = &app.session.tool.brush;
@@ -159,7 +159,7 @@ fn alpha_tabs(session: &Session, hardness: f32) -> Vec<PickerTab<AlphaChoice>> {
 }
 
 /// Hardness and the parameters every alpha shares beside the shape they make; the band's reset puts them all back
-fn parameters_band(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+fn parameters_band(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let brush = &app.session.tool.brush;
     let defaults = BrushSettings::default();
@@ -270,7 +270,7 @@ fn parameters_band(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
 }
 
 /// Text drawn in a font, as the brush alpha or a decal (`resource.text`)
-fn text_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+fn text_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     if app.ui.text.fonts.is_empty()
         && let Some(fonts) = app.run("text.fonts", Value::Null)
     {

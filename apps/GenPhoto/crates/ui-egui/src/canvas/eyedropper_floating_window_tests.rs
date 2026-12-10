@@ -2,7 +2,7 @@
 //! Original synthetic color layers; an OS-viewport stand-in feeds the normal window/tool path.
 
 use crate::canvas::document_display::CanvasHost;
-use crate::{PhotocraftApp, state::Tool};
+use crate::{GenPhotoApp, state::Tool};
 use craft::behavior::kurbo::Point;
 use craft::color_ui::ui::{SampleSize, SampleSource};
 use craft::ui::canvas::ToolHost;
@@ -67,7 +67,7 @@ impl Host {
     }
 }
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 struct Desktop {
     h: H,
     host: Rc<RefCell<Host>>,
@@ -85,9 +85,9 @@ impl Desktop {
             use craft::window::policy::{CaptionFamily, Captions, Decision, Desktop, DesktopKind, Frame};
             let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout: craft::window::Layout::default() });
             let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
-            PhotocraftApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
+            GenPhotoApp::setup_window(&cc.egui_ctx, crate::theme::AppTheme::pro(), Decision { frame, overridden: None, desktop }, None);
             cc.egui_ctx.set_embed_viewports(false);
-            let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+            let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), Default::default());
             app.background_jobs = false;
             app.run("file.new", json!({"name":"Source A","width":800,"height":600,"background":"white"})).unwrap();
             app.run("layer.new.layer", json!({"name":"Red"})).unwrap();
@@ -97,7 +97,7 @@ impl Desktop {
                         .unwrap()
                         .surface_mut()
                         .unwrap()
-                        .fill_rect(photocraft_geom::Rect::new(100, 100, 300, 250), &[220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]);
+                        .fill_rect(genphoto_geom::Rect::new(100, 100, 300, 250), &[220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]);
                     Ok(())
                 })
                 .unwrap();
@@ -110,7 +110,7 @@ impl Desktop {
                         .unwrap()
                         .surface_mut()
                         .unwrap()
-                        .fill_rect(photocraft_geom::Rect::new(100, 0, 200, 300), &[20.0 / 255.0, 180.0 / 255.0, 200.0 / 255.0, 1.0]);
+                        .fill_rect(genphoto_geom::Rect::new(100, 0, 200, 300), &[20.0 / 255.0, 180.0 / 255.0, 200.0 / 255.0, 1.0]);
                     Ok(())
                 })
                 .unwrap();
@@ -121,7 +121,7 @@ impl Desktop {
                         .unwrap()
                         .surface_mut()
                         .unwrap()
-                        .fill_rect(photocraft_geom::Rect::new(100, 0, 300, 300), &[250.0 / 255.0, 120.0 / 255.0, 0.0, 1.0]);
+                        .fill_rect(genphoto_geom::Rect::new(100, 0, 300, 300), &[250.0 / 255.0, 120.0 / 255.0, 0.0, 1.0]);
                     Ok(())
                 })
                 .unwrap();
@@ -186,7 +186,7 @@ fn near(actual: [f32; 4], expected: [f32; 3]) {
         assert!((a - e).abs() <= 1.0 / 255.0, "actual {actual:?}, expected {expected:?}");
     }
 }
-fn saved(app: &PhotocraftApp) -> Vec<(photocraft_doc::DocId, Option<photocraft_doc::LayerId>, usize, u64)> {
+fn saved(app: &GenPhotoApp) -> Vec<(genphoto_doc::DocId, Option<genphoto_doc::LayerId>, usize, u64)> {
     app.session.documents().iter().map(|state| (state.doc.id, state.active_layer, state.history.past_len(), state.revision)).collect()
 }
 
@@ -203,14 +203,14 @@ fn inactive_floating_click_uses_its_own_document_layer_and_zoom_for_all_options(
                 app.run("tools.setColors", json!({"foreground":"#112233","background":"#334455"})).unwrap();
                 let untouched = if alt { app.session.tools.foreground } else { app.session.tools.background };
                 let state = &app.session.documents()[1];
-                let expected = photocraft_engine::sample_cmds::sample_color_at(
+                let expected = genphoto_engine::sample_cmds::sample_color_at(
                     &state.doc,
                     state.active_layer,
                     150.0,
                     150.0,
                     size.pixels(),
                     Some(0.5),
-                    photocraft_engine::sample_cmds::SampleLayers::parse(source.id()).unwrap(),
+                    genphoto_engine::sample_cmds::SampleLayers::parse(source.id()).unwrap(),
                 );
                 assert!(expected[3] > 0.0);
                 desktop.click(true, [150.0, 150.0], if alt { Modifiers::ALT } else { Modifiers::NONE });

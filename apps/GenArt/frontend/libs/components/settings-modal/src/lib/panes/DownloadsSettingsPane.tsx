@@ -20,7 +20,7 @@ import { FolderIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
 
 const DEFAULT_CUSTOM_FORMAT = "{model}_{date}";
 const FILENAME_OPTIONS = [
-  { value: "artcraft_convention", label: "ArtCraft convention" },
+  { value: "genart_convention", label: "GenArt convention" },
   { value: "custom", label: "Custom format" },
 ];
 
@@ -28,7 +28,7 @@ export const DownloadsSettingsPane = () => {
   const [preferences, setPreferences] = useState<
     AppPreferencesPayload | undefined
   >(undefined);
-  const [filenameMode, setFilenameMode] = useState("artcraft_convention");
+  const [filenameMode, setFilenameMode] = useState("genart_convention");
   const [customFormat, setCustomFormat] = useState(DEFAULT_CUSTOM_FORMAT);
   const [formatError, setFormatError] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -209,7 +209,7 @@ export const DownloadsSettingsPane = () => {
       <fieldset disabled={!preferences || saving} className="flex flex-col gap-2 border-0 p-0">
         <Label htmlFor="download-filename-mode">Preferred download naming scheme</Label>
         <p className="text-xs opacity-70">
-          {"The ArtCraft convention is {model}_{date}.{ext}, with a batch number when a generation produces several files."}
+          {"The GenArt convention is {model}_{date}.{ext}, with a batch number when a generation produces several files."}
         </p>
         <div className="max-w-xs">
           <Select
@@ -221,7 +221,7 @@ export const DownloadsSettingsPane = () => {
               if (value === "custom") {
                 setFilenameMode("custom");
               } else {
-                void saveFilenamePreference("artcraft_convention");
+                void saveFilenamePreference("genart_convention");
               }
             }}
           />

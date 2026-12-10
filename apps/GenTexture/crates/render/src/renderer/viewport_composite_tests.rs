@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use texturecraft_compose::{DisplayKind, PixelStore};
-use texturecraft_core::{
+use gentexture_compose::{DisplayKind, PixelStore};
+use gentexture_core::{
     Channel, Effect, EffectKind, Fill, Layer, LayerKind, Mask, MaskBackground, Procedural, ProceduralKind, Project, Projection, Sampling, Source, TextureSet,
 };
-use texturecraft_geom::{UvGBuffer, primitives};
-use texturecraft_texel::TILE;
+use gentexture_geom::{UvGBuffer, primitives};
+use gentexture_texel::TILE;
 
 use crate::gpu_composite::{CompositeProgram, GPU_SURFACE_PENDING};
 use crate::gpu_memory::{GpuMemoryBudget, StagingBudget};

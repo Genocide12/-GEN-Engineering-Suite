@@ -1,11 +1,11 @@
 kind = "app"
 categories = ["Office"]
-icon = "assets/app-icon/hicolor/256x256/apps/ai.storyteller.deckcraft.png"
+icon = "assets/app-icon/hicolor/256x256/apps/ai.storyteller.gendeck.png"
 
 [linux.x86_64]
-asset = "deckcraft-{version}-linux-x86_64.tar.gz"
-exec = "deckcraft-{version}-linux-x86_64/bin/deckcraft"
+asset = "gendeck-{version}-linux-x86_64.tar.gz"
+exec = "gendeck-{version}-linux-x86_64/bin/gendeck"
 
 [linux.aarch64]
-asset = "deckcraft-{version}-linux-aarch64.tar.gz"
-exec = "deckcraft-{version}-linux-aarch64/bin/deckcraft"
+asset = "gendeck-{version}-linux-aarch64.tar.gz"
+exec = "gendeck-{version}-linux-aarch64/bin/gendeck"

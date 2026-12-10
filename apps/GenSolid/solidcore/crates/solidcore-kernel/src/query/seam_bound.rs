@@ -1,5 +1,5 @@
 //! A proved enclosure of the largest normal angle along a seam, over the whole seam and not
-//! only at stations (not upstream; WR-613, tangency-labs/solidcraft#18640).
+//! only at stations (not upstream; WR-613, tangency-labs/gensolid#18640).
 //!
 //! [`super::continuity::seam_normal_angle`] reads a seam at stations: the acute angle
 //! (`min(θ, π − θ)`) between two surfaces' unit normals at their nearest points to points of

@@ -4,7 +4,7 @@ use super::{
     Affine, AppearanceItem, Arc, BezPath, Document, Effect, FillRule, GeomContext, Node, NodeKind, PathEl, Rect, Renderer, Shape, SymbolBoxes,
     effects,
 };
-use vectorcraft_doc::symbol_overrides::dynamic_art;
+use genvector_doc::symbol_overrides::dynamic_art;
 
 pub(super) fn node_bezpath(n: &Node) -> Option<BezPath> {
     match &n.kind {
@@ -206,7 +206,7 @@ fn each_brushed_piece(art: &Node, f: &mut impl FnMut(&Node)) {
     }
     match &art.kind {
         NodeKind::Group { children, .. } => children.iter().for_each(|c| each_brushed_piece(c, f)),
-        _ if vectorcraft_brush::has_brush(art) => f(art),
+        _ if genvector_brush::has_brush(art) => f(art),
         _ => {}
     }
 }
@@ -318,7 +318,7 @@ fn item_bounds(doc: &Document, n: &Node, item: &AppearanceItem) -> Option<Rect> 
         || effects::has_revolve(n)
         || effects::has_solid(n)
         || effects::has_painted_effects(n)
-        || (stroke && vectorcraft_brush::has_brush(n))
+        || (stroke && genvector_brush::has_brush(n))
     {
         return None;
     }
@@ -329,7 +329,7 @@ fn item_bounds(doc: &Document, n: &Node, item: &AppearanceItem) -> Option<Rect> 
         let o = if let AppearanceItem::Stroke(s) = item { s.reach() } else { 0.0 };
         return drawn_box(&ig, item_dots(item)).map(|b| b.inflate(o, o));
     }
-    let one = vectorcraft_doc::Appearance { items: vec![item.clone()], ..Default::default() };
+    let one = genvector_doc::Appearance { items: vec![item.clone()], ..Default::default() };
     drawn_box(&g, item_dots(item)).map(|b| one.stroked_bounds(b, || g.clone()))
 }
 
@@ -343,8 +343,8 @@ pub(super) fn drawn_box(g: &BezPath, dots: bool) -> Option<Rect> {
 
 /// Does `s`, a painted stroke, draw a lone anchor of a closed subpath as a dot (a round or
 /// projecting cap)?
-pub(super) fn dotted(s: &vectorcraft_doc::StrokeLayer) -> bool {
-    matches!(s.cap, vectorcraft_doc::LineCap::Round | vectorcraft_doc::LineCap::Square)
+pub(super) fn dotted(s: &genvector_doc::StrokeLayer) -> bool {
+    matches!(s.cap, genvector_doc::LineCap::Round | genvector_doc::LineCap::Square)
 }
 
 /// Does `item` draw lone anchors as dots: a painted stroke with a round or projecting cap?
@@ -367,14 +367,14 @@ fn art_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     if let Some(art) = painted_art(symbols, n) {
         let mut b = art.visual_bounds_with(symbols);
         each_brushed_piece(&art, &mut |p| {
-            let brushed = vectorcraft_brush::expand(symbols.document(), p).and_then(|a| a.visual_bounds_with(symbols));
+            let brushed = genvector_brush::expand(symbols.document(), p).and_then(|a| a.visual_bounds_with(symbols));
             b = craft_geom::union_opt(b, brushed);
         });
         return b;
     }
     let b = shape_bounds(symbols, n);
-    let brushed = vectorcraft_brush::has_brush(n)
-        .then(|| vectorcraft_brush::expand(symbols.document(), n))
+    let brushed = genvector_brush::has_brush(n)
+        .then(|| genvector_brush::expand(symbols.document(), n))
         .flatten()
         .and_then(|art| art.visual_bounds_with(symbols));
     let b = craft_geom::union_opt(b, brushed)?;
@@ -461,7 +461,7 @@ fn has_instance_row_effects(n: &Node) -> bool {
 /// took those effects by their own reshaped art in turn, its groups and layers with their own fills
 /// and strokes by the art those paint ([`effects::evaluate_container`]), its clip groups by their
 /// clipping paths and other objects as [`Node::visual_bounds_with`] measures them. Hidden objects are left out.
-/// An instance more than [`vectorcraft_doc::depth::MAX_DEPTH`] instances deep, or whose art would
+/// An instance more than [`genvector_doc::depth::MAX_DEPTH`] instances deep, or whose art would
 /// take the objects measured so far past [`effects::SYMBOL_ART_MAX_NODES`], is measured as
 /// [`Node::visual_bounds_with`] measures it.
 fn instance_piece_bounds(symbols: &SymbolBoxes, art: &Node) -> Option<Rect> {
@@ -485,7 +485,7 @@ fn pieces_within(symbols: &SymbolBoxes, art: &Node, depth: usize, budget: &mut u
             g.children().into_iter().flatten().fold(None, |acc, c| craft_geom::union_opt(acc, pieces_within(symbols, c, depth, budget)))
         }
         NodeKind::Path { .. } | NodeKind::Compound { .. } if has_fx(art) => visual_bounds(symbols, art),
-        NodeKind::SymbolInstance { symbol, .. } if depth < vectorcraft_doc::depth::MAX_DEPTH && has_instance_row_effects(art) => {
+        NodeKind::SymbolInstance { symbol, .. } if depth < genvector_doc::depth::MAX_DEPTH && has_instance_row_effects(art) => {
             let doc = symbols.document();
             let reshaped = symbols.symbol(symbol).and_then(|s| {
                 let count = s.art.count() as u64;
@@ -821,8 +821,8 @@ pub(crate) fn three_d_art_bounds(symbols: &SymbolBoxes, art: &Node) -> Option<Re
             }
             // The art its brushed strokes draw, not the room culling leaves for it.
             _ => {
-                let brushed = vectorcraft_brush::has_brush(n)
-                    .then(|| vectorcraft_brush::expand(symbols.document(), n))
+                let brushed = genvector_brush::has_brush(n)
+                    .then(|| genvector_brush::expand(symbols.document(), n))
                     .flatten()
                     .and_then(|art| art.visual_bounds_with(symbols));
                 craft_geom::union_opt(cull_bounds(symbols, n), brushed)
@@ -865,8 +865,8 @@ fn own_box(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
 /// steps; `n`'s own effects run on the placed whole and are measured by the caller.
 fn placed_live_effect_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     match &n.kind {
-        NodeKind::Blend { spec, .. } if spec.orientation == vectorcraft_doc::BlendOrientation::AlignToPath => {}
-        NodeKind::Repeat(r) if matches!(r.kind, vectorcraft_doc::RepeatKind::Radial { .. } | vectorcraft_doc::RepeatKind::Mirror { .. }) => {}
+        NodeKind::Blend { spec, .. } if spec.orientation == genvector_doc::BlendOrientation::AlignToPath => {}
+        NodeKind::Repeat(r) if matches!(r.kind, genvector_doc::RepeatKind::Radial { .. } | genvector_doc::RepeatKind::Mirror { .. }) => {}
         _ => return None,
     }
     let mut has_effects = false;
@@ -889,8 +889,8 @@ fn placed_live_effect_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
 /// characters' strokes, miter spikes included, and by `outset`: on a path they stand above it and
 /// run past its ends, in an area they can hang past its frame, where its own box
 /// ([`Node::visual_bounds_with`]) doesn't.
-fn glyphs_box(t: &vectorcraft_doc::TextObject, outset: f64) -> Option<Rect> {
-    let b = t.cached_bounds.unwrap_or_else(|| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds);
+fn glyphs_box(t: &genvector_doc::TextObject, outset: f64) -> Option<Rect> {
+    let b = t.cached_bounds.unwrap_or_else(|| genvector_text::layout(genvector_text::FontDb::global(), t).bounds);
     let o = outset.max(t.char_stroke_reach());
     (b.width() > 0.0 || b.height() > 0.0).then(|| t.xf.transform_rect_bbox(b).inflate(o, o))
 }
@@ -902,7 +902,7 @@ fn glyphs_box(t: &vectorcraft_doc::TextObject, outset: f64) -> Option<Rect> {
 /// whose live-effect plug-ins paint their pieces, how far its pieces and their brush art reach past
 /// it ([`painted_cull_bounds`]). 0 for any other kind of object.
 fn live_content_reach(symbols: &SymbolBoxes, n: &Node) -> f64 {
-    if !vectorcraft_doc::live::is_live(n) {
+    if !genvector_doc::live::is_live(n) {
         return 0.0;
     }
     let mut reach = 0.0f64;

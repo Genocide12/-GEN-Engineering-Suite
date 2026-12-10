@@ -3,9 +3,9 @@
 //! index) and a turned crop takes the nearest pixel instead of interpolating; RGB keeps its
 //! background colour and its bicubic turn.
 
-use photocraft_color::ColorMode;
-use photocraft_doc::ColorTable;
-use photocraft_geom::Rect;
+use genphoto_color::ColorMode;
+use genphoto_doc::ColorTable;
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

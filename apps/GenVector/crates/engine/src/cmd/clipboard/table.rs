@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, BezPath, PathData, Point, Rect};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Node, NodeId, NodeKind, TextObject};
+use genvector_doc::color::{Color, Paint};
+use genvector_doc::{Appearance, CharStyle, Node, NodeId, NodeKind, TextObject};
 
 /// Most rows a pasted table takes; more pastes as plain text.
 pub(crate) const MAX_ROWS: usize = 1000;

@@ -63,7 +63,7 @@ impl EyedropperPointer {
         let parent = std::process::id();
 
         // The pick's stop event, and the event the keeper sets once it has kept the user's pointers
-        let stop_name = format!("Local\\texturecraft-eyedropper-{parent}-{}", NEXT_PICK.fetch_add(1, Ordering::Relaxed));
+        let stop_name = format!("Local\\gentexture-eyedropper-{parent}-{}", NEXT_PICK.fetch_add(1, Ordering::Relaxed));
         let stop = HEVENT::CreateEvent(None, true, false, Some(&stop_name)).ok()?;
         let args = KeeperArgs { parent, stop: stop_name, dpi };
         let shown_event = args.shown_event();
@@ -107,7 +107,7 @@ pub fn keep_pointer() -> i32 {
     }
 
     // The keeper owns this lock through restoration, even if the app times out waiting for it
-    let lock_path = std::env::temp_dir().join("texturecraft-system-cursors.lock");
+    let lock_path = std::env::temp_dir().join("gentexture-system-cursors.lock");
     let Ok(owner) = std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(lock_path) else { return EXIT_UNAVAILABLE };
     if owner.try_lock().is_err() {
         return EXIT_UNAVAILABLE;
@@ -176,7 +176,7 @@ fn current(pointer: co::OCR) -> Option<DestroyCursorGuard> {
 
 /// `image` as a Windows pointer (loaded from a `.cur` file, the one safe way to make a coloured pointer)
 fn load(image: &CursorImage) -> Option<DestroyCursorGuard> {
-    let file = std::env::temp_dir().join(format!("texturecraft-eyedropper-{}.cur", std::process::id()));
+    let file = std::env::temp_dir().join(format!("gentexture-eyedropper-{}.cur", std::process::id()));
     std::fs::write(&file, image.cur_file()).ok()?;
     let loaded = HINSTANCE::NULL.LoadImageCursor(IdOcrStr::from_str(&file.to_string_lossy()), SIZE::default(), co::LR::LOADFROMFILE);
     let _ = std::fs::remove_file(&file);

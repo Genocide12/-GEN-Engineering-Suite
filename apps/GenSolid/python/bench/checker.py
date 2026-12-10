@@ -1,4 +1,4 @@
-"""Scores a design against a real-world task's checks (realworld.py), on SolidCraft itself.
+"""Scores a design against a real-world task's checks (realworld.py), on GenSolid itself.
 
 The design arrives as a STEP file (exported from the run's final state), is inserted into a fresh
 headless session, and each check runs there: holes from `body_topology`'s cylindrical faces,
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import solidcraft as sc
+import gensolid as sc
 
 sys.path.insert(0, str(Path(__file__).parent))
 import realworld  # noqa: E402
@@ -177,7 +177,7 @@ def run_checks(d: sc.Session, checks: list) -> list[dict]:
         except Unverified as e:
             out.append({"check": json.dumps(c, default=str)[:160], "ok": False, "unverified": True, "detail": str(e)})
             continue
-        except sc.SolidCraftError as e:
+        except sc.GenSolidError as e:
             ok, det = False, f"check failed to run: {str(e)[:200]}"
         out.append({"check": json.dumps(c, default=str)[:160], "ok": ok, "detail": det})
     return out
@@ -188,7 +188,7 @@ def check_step(task: str, step: str, allow: list[str] | None = None) -> dict:
     with sc.headless(allow_paths=[str(Path(step).parent), *(allow or [])]) as d:
         try:
             d.cmd.file.insert_step(path=step)
-        except sc.SolidCraftError as e:
+        except sc.GenSolidError as e:
             return {"pass": False, "score": 0.0, "results": [], "error": str(e)[:300]}
         results = run_checks(d, t["checks"]())
     passed = sum(r["ok"] for r in results)

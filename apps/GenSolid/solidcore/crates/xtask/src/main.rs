@@ -9,7 +9,7 @@
 //! Deletion is confined to the worktree root (`$SOLIDCORE_WT`, default
 //! `~/github/solidcore-wt`), this checkout's `bin/` and `reports/`, this
 //! workspace's build output (`bin/` beside its `.cargo/config.toml`, which inside
-//! SolidCraft is `solidcore/bin`), and the system temp dir. A root itself, the main
+//! GenSolid is `solidcore/bin`), and the system temp dir. A root itself, the main
 //! checkout, and anything inside a `.git` directory are refused.
 
 use std::env;
@@ -142,7 +142,7 @@ fn main_checkout() -> io::Result<PathBuf> {
 }
 
 /// The directory this workspace builds into: `target-dir = "bin"` in its
-/// `.cargo/config.toml`, at the workspace root two levels above this crate. Inside SolidCraft
+/// `.cargo/config.toml`, at the workspace root two levels above this crate. Inside GenSolid
 /// the workspace is `solidcore/`, so this is `solidcore/bin`, not the checkout root's `bin/`.
 const WORKSPACE_TARGET_DIR: &str = "bin";
 

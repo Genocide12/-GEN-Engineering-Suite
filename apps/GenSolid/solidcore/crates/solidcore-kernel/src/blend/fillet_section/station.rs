@@ -11,7 +11,7 @@
 //!
 //! Deviations: an enclosure (an interval or a Taylor model) takes each face's offset point
 //! `S + r N` as one Taylor expansion in the foot's parameters ([`offset_taylor`],
-//! tangency-labs/solidcraft#16652), where the fork sums the expansions of `S` and `r N`: the
+//! tangency-labs/gensolid#16652), where the fork sums the expansions of `S` and `r N`: the
 //! same algebra, but only the first keeps their cancellation near the face's focal
 //! distance. It does so only where the offset is not proved short of that distance
 //! (`offset_near_focal`, #19306); elsewhere, and in the floating-point jets, it keeps the

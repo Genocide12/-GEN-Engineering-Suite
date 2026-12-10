@@ -102,7 +102,7 @@ pub(super) struct Shadow {
     pub(super) showed_still: bool,
     /// Raster to view pixels.
     pub(super) at: Affine,
-    pub(super) mode: vectorcraft_doc::color::BlendMode,
+    pub(super) mode: genvector_doc::color::BlendMode,
     /// Made before its object moved ([`ShadowEntry::moved`]).
     pub(super) moved: bool,
     /// For a raster cropped to the view, or made over a raster that is ([`ShadowEntry::view`]), the
@@ -314,7 +314,7 @@ impl Reads {
     /// whatever their visibility. Symbols mapped by 3D effects count only on drawn nodes and
     /// visible appearance items.
     fn add(&mut self, n: &Node, drawn: bool, blend_step: bool) {
-        let pattern = |p: &vectorcraft_color::Paint| matches!(p, vectorcraft_color::Paint::Pattern { .. });
+        let pattern = |p: &genvector_color::Paint| matches!(p, genvector_color::Paint::Pattern { .. });
         self.plugins |= effects::has_plugin_effect(n);
         // A plug-in's painted pieces can name a pattern whose art holds 3D effects.
         self.three_d |= effects::has_revolve(n) || effects::has_solid(n) || effects::has_plugin_effect(n);

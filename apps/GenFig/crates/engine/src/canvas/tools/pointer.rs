@@ -77,11 +77,11 @@ impl Session {
         let open = |f: NodeId| std::iter::once(f).chain(doc.ancestors(f)).filter_map(|a| doc.node(a)).all(|n| n.visible && !n.locked);
         let mut hits = match (deep, focused) {
             (true, Some(f)) if !open(f) => Vec::new(),
-            (true, _) => figcraft_doc::geometry::marquee_deep(doc, focused.unwrap_or(page), r),
-            (false, Some(f)) => figcraft_doc::geometry::marquee(doc, page, r, Some(f)),
+            (true, _) => genfig_doc::geometry::marquee_deep(doc, focused.unwrap_or(page), r),
+            (false, Some(f)) => genfig_doc::geometry::marquee(doc, page, r, Some(f)),
             (false, None) => {
                 let (root, start_inside) = self.marquee_root(within)?;
-                figcraft_doc::geometry::marquee_select(doc, root, r, start_inside)
+                genfig_doc::geometry::marquee_select(doc, root, r, start_inside)
             }
         };
         if let Some(f) = focused {
@@ -284,7 +284,7 @@ impl Session {
 
     /// The Comment tool's release: a click asks the UI for a comment on the point pressed, a drag
     /// for one on the region it marked out (from its top-left corner).
-    pub(super) fn comment_area_up(&mut self, ev: &PointerEvent, start: figcraft_geom::Point) {
+    pub(super) fn comment_area_up(&mut self, ev: &PointerEvent, start: genfig_geom::Point) {
         self.tool.overlay.comment_area = None;
         match super::comment_area(ev, start) {
             Some([x0, y0, x1, y1]) => self.request_ui("comment.new", json!({"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})),

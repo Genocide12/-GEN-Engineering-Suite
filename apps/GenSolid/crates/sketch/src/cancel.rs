@@ -9,7 +9,7 @@
 
 use std::cell::RefCell;
 
-pub use solidcraft_kernel::runtime::CancelToken;
+pub use gensolid_kernel::runtime::CancelToken;
 
 thread_local! {
     static CURRENT: RefCell<Option<CancelToken>> = const { RefCell::new(None) };

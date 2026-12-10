@@ -3,9 +3,9 @@
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::MeshGeom;
-use solidcraft_sketch::{CurveKind, Sketch};
+use gensolid_derive::json;
+use gensolid_geom::MeshGeom;
+use gensolid_sketch::{CurveKind, Sketch};
 
 use crate::Session;
 
@@ -33,7 +33,7 @@ fn bodies(s: &Session) -> Vec<(String, f64)> {
         .state()
         .bodies
         .iter()
-        .map(|b| (b.name.clone(), b.body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume))
+        .map(|b| (b.name.clone(), b.body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap().measure().volume))
         .collect()
 }
 

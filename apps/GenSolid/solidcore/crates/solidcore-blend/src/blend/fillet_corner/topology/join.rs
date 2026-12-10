@@ -656,7 +656,7 @@ fn rolled_sides(
     Ok(out)
 }
 
-/// Not the fork's (tangency-labs/solidcraft#21940): on the closed blend's side whose one edge
+/// Not the fork's (tangency-labs/gensolid#21940): on the closed blend's side whose one edge
 /// between its ends is a seam of a sphere face F there (both its edge uses on F) that runs
 /// from the corner's `vertex` into F and ends at a vertex no other edge reaches (the sphere's
 /// pole, as on a sphere turned so that its pole lies near the rim), where the blend's other
@@ -764,7 +764,7 @@ fn seams_short_of_rails(
     Ok(None)
 }
 
-/// Not the fork's (tangency-labs/solidcraft#21940): the point of the arc of the great circle of
+/// Not the fork's (tangency-labs/gensolid#21940): the point of the arc of the great circle of
 /// the sphere about `centre` of radius `radius` from its point `from` to its point `to` (less
 /// than half a turn: a seam from a rim's vertex to a pole) farthest from the plane through
 /// `plane_origin` square to `plane_normal`. On the arc `p(t) = c + r (cos t e1 + sin t e2)`,

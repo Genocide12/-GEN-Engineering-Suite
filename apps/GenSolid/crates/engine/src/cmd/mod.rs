@@ -1,4 +1,4 @@
-//! The command registry. Ids are SolidCraft's own dotted ids (`solid.extrude`,
+//! The command registry. Ids are GenSolid's own dotted ids (`solid.extrude`,
 //! `sketch.rectangle.two_point`); the toolbar placement (`tab`, `panel`) follows the familiar
 //! Design workspace layout.
 
@@ -792,7 +792,7 @@ fn all_command_specs() -> &'static [&'static CommandSpec] {
     ALL.get_or_init(gather_command_specs)
 }
 
-/// The command families that live in crates of their own (crates/engine-*), as `solidcraft_engine_app::install`
+/// The command families that live in crates of their own (crates/engine-*), as `gensolid_engine_app::install`
 /// hands them over: each family's key and its commands. Set once, before the first lookup.
 static FAMILIES: std::sync::OnceLock<Vec<(&'static str, &'static [CommandSpec])>> = std::sync::OnceLock::new();
 
@@ -801,7 +801,7 @@ static FAMILIES: std::sync::OnceLock<Vec<(&'static str, &'static [CommandSpec])>
 const FAMILY_KEYS: &[&str] = &["cam"];
 
 /// Hands the engine the commands of the families that live in crates of their own. Call it
-/// through `solidcraft_engine_app::install()`, first thing in every program: the engine can't
+/// through `gensolid_engine_app::install()`, first thing in every program: the engine can't
 /// name those crates. Test binaries get the call when they load, from engine-app's `test-support`
 /// feature (dev-dependencies only). A second call with the same families does nothing.
 ///
@@ -834,8 +834,8 @@ fn family(key: &str) -> &'static [CommandSpec] {
         Some(families) => families.iter().find(|(k, _)| *k == key).map(|(_, c)| *c).unwrap_or(&[]),
         None if cfg!(test) => &[],
         None => panic!(
-            "solidcraft_engine_app::install() was not called before the first command lookup \
-             (a test binary gets it by listing solidcraft-engine-app under [dev-dependencies] with the `test-support` feature)"
+            "gensolid_engine_app::install() was not called before the first command lookup \
+             (a test binary gets it by listing gensolid-engine-app under [dev-dependencies] with the `test-support` feature)"
         ),
     }
 }
@@ -1107,20 +1107,20 @@ pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-pub(super) fn alignment_param(p: &Value, key: &str, cmd: &str) -> Result<solidcraft_sketch::PatternAlignment> {
-    p.get(key).map_or(Ok(solidcraft_sketch::PatternAlignment::default()), |value| {
+pub(super) fn alignment_param(p: &Value, key: &str, cmd: &str) -> Result<gensolid_sketch::PatternAlignment> {
+    p.get(key).map_or(Ok(gensolid_sketch::PatternAlignment::default()), |value| {
         serde_json::from_value(value.clone()).map_err(|_| crate::params::bad(cmd, format!("`{key}` must be left, center or right")))
     })
 }
 
 /// A rectangular sketch pattern direction's distance type under `key` (#23878), the words a solid
 /// Rectangular Pattern takes. Left out or `null`: count and spacing.
-pub(super) fn pattern_distance_param(p: &Value, key: &str, cmd: &str) -> Result<solidcraft_sketch::PatternDistance> {
+pub(super) fn pattern_distance_param(p: &Value, key: &str, cmd: &str) -> Result<gensolid_sketch::PatternDistance> {
     match p.get(key) {
-        None | Some(Value::Null) => Ok(solidcraft_sketch::PatternDistance::default()),
+        None | Some(Value::Null) => Ok(gensolid_sketch::PatternDistance::default()),
         Some(value) => value
             .as_str()
-            .and_then(solidcraft_sketch::PatternDistance::from_word)
+            .and_then(gensolid_sketch::PatternDistance::from_word)
             .ok_or_else(|| crate::params::bad(cmd, format!("`{key}` must be count_spacing, count_extent, spacing_extent or count_list"))),
     }
 }

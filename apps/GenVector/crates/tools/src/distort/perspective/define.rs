@@ -12,7 +12,7 @@
 use craft_geom::Rect;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use vectorcraft_doc::{Document, Unit};
+use genvector_doc::{Document, Unit};
 
 use super::{PerspectiveGrid, Plane};
 

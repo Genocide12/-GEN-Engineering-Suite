@@ -1,22 +1,22 @@
-//! The router's developable surfaces ([`solidcraft_kernel_api::Developables`]): a surface's
+//! The router's developable surfaces ([`gensolid_kernel_api::Developables`]): a surface's
 //! chart at a depth, curves of its parameters carried through it, and the cubic pieces that
 //! follow a curve carried into the flat.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::Developables;
-use solidcraft_kernel_api::OpKind;
-use solidcraft_kernel_api::record::brep::{Curve, Curve2, Surface};
-use solidcraft_kernel_api::record::{Seg2, Vec2, Vec3};
+use gensolid_kernel_api::Developables;
+use gensolid_kernel_api::OpKind;
+use gensolid_kernel_api::record::brep::{Curve, Curve2, Surface};
+use gensolid_kernel_api::record::{Seg2, Vec2, Vec3};
 
-pub use solidcraft_kernel_api::developables::{DevelopRefused, FlatEdge};
+pub use gensolid_kernel_api::developables::{DevelopRefused, FlatEdge};
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::{Never, unanswered};
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The relative rounding a cubic piece's control points carry ([`cubic`]): the kernel's. This
 /// build holds solidcore only, so it is solidcore's, known when it is compiled.

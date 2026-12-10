@@ -43,7 +43,7 @@ fn the_small_test_documents_keep_the_production_block_geometry() {
     assert_eq!(BLOCK, 1024, "the production block side");
     assert_eq!(blocks(Rect::new(0, 0, SMALL_W as i32, SMALL_H as i32), SMALL_BLOCK).len(), 12, "the small document keeps a 4x3 grid of blocks");
     assert_eq!(blocks(Rect::new(0, 0, 4096, 3072), BLOCK).len(), 12, "like the 4096x3072 documents had at BLOCK");
-    assert_eq!(SMALL_BLOCK, photocraft_geom::TILE_SIZE, "the test block is a whole render tile");
+    assert_eq!(SMALL_BLOCK, genphoto_geom::TILE_SIZE, "the test block is a whole render tile");
     assert!((SMALL_BLOCK as u32).is_power_of_two() && BLOCK % SMALL_BLOCK == 0, "and divides the production block, as BLOCK's own docs ask");
     assert!(SMALL_W as u64 * SMALL_H as u64 >= SMALL_DEFER_PX, "a full refresh of the small document still reaches the deferred branch");
     assert!((SMALL_BLOCK as u64) * (SMALL_BLOCK as u64) < SMALL_DEFER_PX, "and one block-sized corner edit is still drawn at once");
@@ -68,9 +68,9 @@ fn kept(doc: &Arc<Document>, bytes: usize) -> Kept {
 #[test]
 fn kept_composites_come_back_only_for_the_exact_state_and_stay_bounded() {
     use eframe::wgpu::TextureFormat::{Rgba8Unorm, Rgba16Float};
-    let mut a = Document::new("kept", photocraft_geom::Size::new(2000, 1500), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-    let mut layer = photocraft_doc::Layer::raster("one", a.pixel_format());
-    if let photocraft_doc::LayerContent::Raster(s) = &mut layer.content {
+    let mut a = Document::new("kept", genphoto_geom::Size::new(2000, 1500), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
+    let mut layer = genphoto_doc::Layer::raster("one", a.pixel_format());
+    if let genphoto_doc::LayerContent::Raster(s) = &mut layer.content {
         s.fill_rect(Rect::new(0, 0, 300, 300), &[0.2, 0.4, 0.6, 1.0]);
     }
     a.layers.push(layer);
@@ -89,9 +89,9 @@ fn kept_composites_come_back_only_for_the_exact_state_and_stay_bounded() {
     // Any change to what the composite depends on misses.
     let hidden = changed(&|d| d.layers[0].visible = false);
     let faded = changed(&|d| d.layers[0].opacity = 0.5);
-    let multiplied = changed(&|d| d.layers[0].blend = photocraft_color::BlendMode::Multiply);
+    let multiplied = changed(&|d| d.layers[0].blend = genphoto_color::BlendMode::Multiply);
     let painted = changed(&|d| {
-        if let photocraft_doc::LayerContent::Raster(s) = &mut d.layers[0].content {
+        if let genphoto_doc::LayerContent::Raster(s) = &mut d.layers[0].content {
             s.fill_rect(Rect::new(10, 10, 11, 11), &[1.0, 0.0, 0.0, 1.0]);
         }
     });
@@ -171,9 +171,9 @@ fn the_reduced_picture_covers_only_blocks_still_to_draw_in_view() {
 
 #[test]
 fn the_reduced_document_scales_what_is_measured_in_document_pixels() {
-    use photocraft_doc::vector::{Path, Subpath, VectorMask};
-    use photocraft_doc::{Effect, LayerMask};
-    let mut s = photocraft_engine::Session::new();
+    use genphoto_doc::vector::{Path, Subpath, VectorMask};
+    use genphoto_doc::{Effect, LayerMask};
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 800, "height": 600})).expect("new");
     s.execute("layer.new.layer", json!({})).expect("layer");
     s.execute("edit.fill", json!({"color": "#cc8844"})).expect("fill");
@@ -184,7 +184,7 @@ fn the_reduced_document_scales_what_is_measured_in_document_pixels() {
     l.vector_mask = Some(VectorMask { feather: 4.0, ..VectorMask::new(Path::new(vec![Subpath::polygon(&[(40.0, 40.0), (400.0, 40.0), (400.0, 320.0)])])) });
     // In a group too.
     let inner = l.clone();
-    doc.layers.push(photocraft_doc::Layer::group("group", vec![inner]));
+    doc.layers.push(genphoto_doc::Layer::group("group", vec![inner]));
     let p = preview_document(&doc, 4);
     assert_eq!((p.size.width, p.size.height), (200, 150));
     for l in [&p.layers[1], &p.layers[2].children().expect("group")[0]] {
@@ -206,7 +206,7 @@ fn the_reduced_document_scales_what_is_measured_in_document_pixels() {
 fn the_reduced_document_keeps_a_frame_s_mask_on_its_reduced_outline() {
     // A frame's vector mask is its outline, which the proxy already redraws at the reduced
     // size; scaled once more, the frame's picture was cut to a quarter of it.
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 800, "height": 600})).expect("new");
     s.execute("layer.new.frame", json!({"x": 80, "y": 40, "width": 400, "height": 320})).expect("frame");
     let doc = s.active().expect("doc").doc.clone();
@@ -224,10 +224,10 @@ fn the_reduced_document_keeps_a_frame_s_mask_on_its_reduced_outline() {
 fn the_reduced_picture_of_a_stroked_styled_shape_matches_the_full_one() {
     // A stroked shape with an effect composites from its path (#5561 review): left at full
     // size, the reduced picture showed it four times too large.
-    use photocraft_color::{Color, ColorMode, SampleType};
-    use photocraft_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
-    use photocraft_doc::{Effect, Fill};
-    use photocraft_geom::Size;
+    use genphoto_color::{Color, ColorMode, SampleType};
+    use genphoto_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
+    use genphoto_doc::{Effect, Fill};
+    use genphoto_geom::Size;
     let mut doc = Document::with_background("shape", Size::new(256, 256), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     let mut sh = ShapeLayer {
         path: Path::new(vec![Subpath::polygon(&[(16.0, 16.0), (144.0, 16.0), (144.0, 144.0), (16.0, 144.0)])]),
@@ -237,13 +237,13 @@ fn the_reduced_picture_of_a_stroked_styled_shape_matches_the_full_one() {
         feather: 8.0,
         ..Default::default()
     };
-    sh.cache = Some(photocraft_vector::render_shape(&sh, doc.pixel_format(), doc.bounds()));
+    sh.cache = Some(genphoto_vector::render_shape(&sh, doc.pixel_format(), doc.bounds()));
     let mut layer = Layer::new("shape", LayerContent::Shape(sh));
     layer.effects.items = vec![Effect::default_drop_shadow()];
     doc.layers.push(layer);
-    let full = photocraft_compose::render(&doc, doc.bounds());
+    let full = genphoto_compose::render(&doc, doc.bounds());
     let p = preview_document(&doc, 4);
-    let reduced = photocraft_compose::render(&p, p.bounds());
+    let reduced = genphoto_compose::render(&p, p.bounds());
     // Every 4th pixel of the full picture, as the reduced one samples; only the anti-aliased
     // and blurred edges may differ.
     let differing = (0..64)
@@ -259,8 +259,8 @@ fn the_reduced_picture_of_a_stroked_styled_shape_matches_the_full_one() {
 fn the_reduced_document_scales_the_pattern_tiles_of_effects() {
     // Glow pattern paint, bevel textures and pattern overlay phases are laid out in document
     // pixels too (#5561 review).
-    use photocraft_doc::effects::{BevelTexture, FxCommon};
-    let mut s = photocraft_engine::Session::new();
+    use genphoto_doc::effects::{BevelTexture, FxCommon};
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 800, "height": 600})).expect("new");
     s.execute("layer.new.layer", json!({})).expect("layer");
     s.execute("edit.fill", json!({"color": "#cc8844"})).expect("fill");
@@ -278,7 +278,7 @@ fn the_reduced_document_scales_the_pattern_tiles_of_effects() {
         }
     }
     l.effects.items.push(Effect::PatternOverlay {
-        common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        common: FxCommon::new(genphoto_color::BlendMode::Normal, 1.0),
         name: "p".into(),
         id: String::new(),
         scale: 2.0,
@@ -306,21 +306,21 @@ fn the_reduced_document_scales_the_pattern_tiles_of_effects() {
 fn the_reduced_picture_of_a_pattern_fill_matches_the_full_one() {
     // A pattern fill renders from its full-size tile (#5561 review): left at full scale, the
     // reduced picture's tiles were four times too large.
-    use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-    use photocraft_doc::pattern::Pattern;
-    use photocraft_geom::Size;
+    use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+    use genphoto_doc::pattern::Pattern;
+    use genphoto_geom::Size;
     let mut doc = Document::with_background("pattern", Size::new(256, 256), ColorMode::Rgb, SampleType::U8, Color::WHITE);
     // 16 × 16 tile, red left half, blue right, drawn at half size from x = 12.
-    let mut tile = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut tile = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     tile.fill_rect(Rect::new(0, 0, 8, 16), &[1.0, 0.0, 0.0, 1.0]);
     tile.fill_rect(Rect::new(8, 0, 16, 16), &[0.0, 0.0, 1.0, 1.0]);
     let pat = Pattern::new("rb", tile, 16, 16);
     let fill = Fill::Pattern { name: "rb".into(), scale: 2.0, id: pat.id.clone(), angle: 0.0, link: false, phase: (12.0, 0.0) };
     doc.patterns.push(pat);
     doc.layers.push(Layer::new("pattern", LayerContent::Fill(fill)));
-    let full = photocraft_compose::render(&doc, doc.bounds());
+    let full = genphoto_compose::render(&doc, doc.bounds());
     let p = preview_document(&doc, 4);
-    let reduced = photocraft_compose::render(&p, p.bounds());
+    let reduced = genphoto_compose::render(&p, p.bounds());
     for x in 0..64 {
         let (a, b) = (reduced.px[10 * 64 + x], full.px[(10 * 4 + 2) * 256 + x * 4 + 2]);
         assert!(a.iter().zip(&b).all(|(a, b)| (a - b).abs() < 0.01), "x = {x}: {a:?} vs {b:?}");
@@ -329,13 +329,13 @@ fn the_reduced_picture_of_a_pattern_fill_matches_the_full_one() {
 
 #[test]
 fn a_cached_pattern_fill_keeps_its_cache_in_the_reduced_picture() {
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::FillCache;
-    use photocraft_geom::Size;
+    use genphoto_color::{ColorMode, SampleType};
+    use genphoto_doc::FillCache;
+    use genphoto_geom::Size;
     let mut doc = Document::new("cached", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
     let fill = Fill::Pattern { name: "gone".into(), scale: 1.0, id: String::new(), angle: 0.0, link: true, phase: (8.0, 4.0) };
     let mut l = Layer::new("pattern", LayerContent::Fill(fill.clone()));
-    l.fill_cache = Some(FillCache { fill, surface: photocraft_raster::Surface::with_default(doc.pixel_format(), &[0.0, 1.0, 0.0, 1.0]) });
+    l.fill_cache = Some(FillCache { fill, surface: genphoto_raster::Surface::with_default(doc.pixel_format(), &[0.0, 1.0, 0.0, 1.0]) });
     doc.layers.push(l);
     let p = preview_document(&doc, 4);
     let l = &p.layers[0];

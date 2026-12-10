@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use egui::{Key, Modifiers};
 use serde_json::json;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{tr, trf};
 use crate::state::{ImportResources, ImportRow, ResourceUsage};
@@ -33,7 +33,7 @@ const CONTROL_GAP_POINTS: f32 = 4.0;
 const SECTION_GAP_POINTS: f32 = 8.0;
 
 /// Opens the window with an empty list (an open window stays as it is)
-pub(crate) fn open(app: &mut TextureCraftApp) {
+pub(crate) fn open(app: &mut GenTextureApp) {
     static NEXT_OPENING_ID: AtomicU64 = AtomicU64::new(1);
 
     app.ui.windows.project_config = None;
@@ -48,7 +48,7 @@ pub(crate) fn open(app: &mut TextureCraftApp) {
 
 /// The keys of the open window: Escape closes it, Enter imports unless a text field or button had
 /// the keyboard. An open dropdown takes both first.
-pub(crate) fn keys_in(app: &mut TextureCraftApp, input: &mut egui::InputState, nothing_focused: bool, popup_open: bool) {
+pub(crate) fn keys_in(app: &mut GenTextureApp, input: &mut egui::InputState, nothing_focused: bool, popup_open: bool) {
     if popup_open {
         return;
     }
@@ -111,7 +111,7 @@ fn click_row(window: &mut ImportResources, visible: &[u64], id: u64, modifiers: 
     }
 }
 
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(mut window) = app.ui.windows.import_resources.take() else { return };
 
     // Files chosen for another project cannot be imported here
@@ -316,7 +316,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Returns true once the resource has been imported or a linked material cook has been queued.
-fn import_row(app: &mut TextureCraftApp, row: &ImportRow) -> bool {
+fn import_row(app: &mut GenTextureApp, row: &ImportRow) -> bool {
     let Some(path) = row.path.to_str() else {
         app.toast(trf("Could not import a path that is not UTF-8: {path}", &[("path", &row.path.display())]), true);
         return false;

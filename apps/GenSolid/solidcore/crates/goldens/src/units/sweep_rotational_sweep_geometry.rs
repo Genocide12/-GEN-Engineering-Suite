@@ -1241,7 +1241,7 @@ impl UnitDiff for Runner {
 }
 
 
-/// Proof of the rows `revolve_analytic_profile_faces` moved (tangency-labs/solidcraft#14425):
+/// Proof of the rows `revolve_analytic_profile_faces` moved (tangency-labs/gensolid#14425):
 /// a line or circle coplanar with the axis now sweeps a cylinder, cone, sphere or torus
 /// parameterised by angle and meridian instead of a B-spline surface of revolution, so the
 /// samples at fixed fractions of the domain sit elsewhere on the same surface. Each row is

@@ -7,7 +7,7 @@ manual actors dispatches them. There is no schedule yet. The installed policy
 structure; `producer_workflow_id` is the registered `nightly.yml` workflow id, read with:
 
 ```bash
-gh api repos/storytold/effectcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/geneffect/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
@@ -75,14 +75,14 @@ Read on 2026-11-24; re-read anything that may have moved  before `nightly-signer
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1400136506` | `gh api repos/storytold/effectcraft --jq .id` |
-| `producer_workflow_id` | `429759943` | `gh api repos/storytold/effectcraft/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
+| `repository_id` | `1400136506` | `gh api repos/storytold/geneffect --jq .id` |
+| `producer_workflow_id` | `429759943` | `gh api repos/storytold/geneffect/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (craft-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`Learning Machines Inc` Windows Authenticode, Linux OpenPGP `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`, Apple Team `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135792`), `gate / gate (ubuntu-24.04)`, `gate / lint (ubuntu-24.04)` | Workflow list API and recent main push run |
-| `candidate_policy.sonar` | `storytold` / `storytold_effectcraft`, app `12526` | `sonar-project.properties`; SonarCloud check on main commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_geneffect`, app `12526` | `sonar-project.properties`; SonarCloud check on main commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard Storytold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` | Refresh from `api/issues/search` on main before promoting to `release` |
 
@@ -93,7 +93,7 @@ those values in the same reviewed change that promotes the policy to `release`.
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `EffectCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `GenEffect unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch
   on `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual branch,
@@ -116,7 +116,7 @@ contacting GitHub:
   `.github/nightly-signing-policy.json`, and `automatic_signer_actors` is empty.
 - No nightly schedule is registered.
 - No cache actions, cache setup options, `environment:`, or `secrets` appear in the callers.
-- Root serialization in `nightly-sign.yml` keeps the fixed `effectcraft-nightly-release` group,
+- Root serialization in `nightly-sign.yml` keeps the fixed `geneffect-nightly-release` group,
   `queue: max`, and `cancel-in-progress: false`.
 - Both callers share one full 40-hex commit pin in `uses` and `tooling-revision`, matching the
   installed policy.

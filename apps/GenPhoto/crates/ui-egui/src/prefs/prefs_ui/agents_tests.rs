@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 //! Agents in the open window (`agents.rs`): the agent link follows the preferences and the
-//! ArtCraft Launcher's switch, and agent requests get the app's policy while it runs. The link, the
+//! GenArt Launcher's switch, and agent requests get the app's policy while it runs. The link, the
 //! switch and the Agents page have their own trials in craft-automation (`tests/it/agents.rs`).
 
 use super::tests::app_with_store;
@@ -10,14 +10,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// One upkeep pass.
-fn tick(app: &mut PhotocraftApp, ctx: &egui::Context) {
+fn tick(app: &mut GenPhotoApp, ctx: &egui::Context) {
     super::save::tick(app, ctx, Instant::now());
 }
 
 /// An app whose agent link keeps its files in a fresh folder, with `switch` as the launcher's
 /// switch. The policy it installs refuses commands, names a folder `/missing` as not used, and
 /// records the settings it was asked for.
-fn linked_app(switch: AgentSwitch) -> (Box<PhotocraftApp>, tempfile::TempDir, Arc<Mutex<Vec<AgentSettings>>>) {
+fn linked_app(switch: AgentSwitch) -> (Box<GenPhotoApp>, tempfile::TempDir, Arc<Mutex<Vec<AgentSettings>>>) {
     let (mut app, _) = app_with_store();
     let dir = tempfile::tempdir().unwrap();
     app.services.agent_link = Some(link_over(dir.path()));
@@ -33,7 +33,7 @@ fn linked_app(switch: AgentSwitch) -> (Box<PhotocraftApp>, tempfile::TempDir, Ar
 }
 
 fn link_over(dir: &std::path::Path) -> AgentLink {
-    AgentLink::new(Some(dir.to_path_buf()), "PhotoCraft test")
+    AgentLink::new(Some(dir.to_path_buf()), "GenPhoto test")
 }
 
 /// How many starts a check that expects the link to listen allows.
@@ -44,7 +44,7 @@ const STARTS: usize = 4;
 /// busy runner took that long, and the link then waits for a settings change before it tries again
 /// (#21400, storytold/craft-libs#5388). A fresh link over the same folder is that change. A link
 /// that fails every start still fails the check, which names its status.
-fn tick_to_start(app: &mut PhotocraftApp, ctx: &egui::Context, dir: &std::path::Path) {
+fn tick_to_start(app: &mut GenPhotoApp, ctx: &egui::Context, dir: &std::path::Path) {
     tick(app, ctx);
     for _ in 1..STARTS {
         let failed = app.services.agent_link.as_ref().is_some_and(|link| link.status().port.is_none() && link.status().problem.is_some());
@@ -56,13 +56,13 @@ fn tick_to_start(app: &mut PhotocraftApp, ctx: &egui::Context, dir: &std::path::
     }
 }
 
-fn port(app: &PhotocraftApp) -> Option<u16> {
+fn port(app: &GenPhotoApp) -> Option<u16> {
     app.services.agent_link.as_ref().and_then(|link| link.status().port)
 }
 
 /// The link's status, for a failed check to name why it has no port (#20447: on a busy Windows
 /// runner the token file's PowerShell run can be ended, and the link reports the token file).
-fn link_status(app: &PhotocraftApp) -> Option<AgentLinkStatus> {
+fn link_status(app: &GenPhotoApp) -> Option<AgentLinkStatus> {
     app.services.agent_link.as_ref().map(|link| link.status().clone())
 }
 
@@ -103,7 +103,7 @@ fn preferences_start_and_stop_the_agent_link_and_the_policy_follows() {
     assert!(app.control.is_none() && port(&app).is_none() && app.services.automation_command.is_none());
 }
 
-/// With the AI-MCP flag the ArtCraft Launcher's switch is the one consent: it starts the link,
+/// With the AI-MCP flag the GenArt Launcher's switch is the one consent: it starts the link,
 /// turning it off there stops it again, and a Control Port saved before doesn't keep it on.
 #[test]
 fn with_the_flag_the_launcher_switch_alone_turns_the_agent_link_on_and_off() {

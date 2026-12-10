@@ -12,12 +12,12 @@
 use cad_values::Vec2;
 use egui::{Pos2, Stroke};
 use serde_json::json;
-use solidcraft_engine::doc::drawing::view::{DetailBoundary, ViewKind};
-use solidcraft_engine::doc::ids;
-use solidcraft_engine::drawing_scene::SheetObject;
-use solidcraft_engine::geom::paper::ObjectKind;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_theme::Tokens;
+use gensolid_engine::doc::drawing::view::{DetailBoundary, ViewKind};
+use gensolid_engine::doc::ids;
+use gensolid_engine::drawing_scene::SheetObject;
+use gensolid_engine::geom::paper::ObjectKind;
+use gensolid_engine::geom::prelude::*;
+use gensolid_theme::Tokens;
 
 use super::panels::Tool;
 use crate::SolveApp;
@@ -318,7 +318,7 @@ mod tests {
         assert_eq!(h.app.drawing_workspace.options, Some(Tool::Detail(None)));
         let d = h.app.session.drawing("drawing.inspect").unwrap().clone();
         let sheet = d.sheets[0].id;
-        let objects = solidcraft_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
+        let objects = gensolid_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
         let painter = egui::Painter::new(egui::Context::default(), egui::LayerId::background(), egui::Rect::EVERYTHING);
         let at = OnScreen::for_test();
         let centre = Vec2::new(150.0, 150.0);
@@ -328,7 +328,7 @@ mod tests {
         on_sheet(&mut h.app, &painter, at, &objects, sheet, Vec2::new(300.0, 100.0), true);
         let d = h.app.session.drawing("drawing.inspect").unwrap().clone();
         let detail =
-            d.views.iter().find(|v| matches!(v.kind, solidcraft_engine::doc::drawing::view::ViewKind::Detail { parent, .. } if parent == front));
+            d.views.iter().find(|v| matches!(v.kind, gensolid_engine::doc::drawing::view::ViewKind::Detail { parent, .. } if parent == front));
         let detail = detail.map(|view| view.id);
         assert!(detail.is_some(), "a detail of the front view");
         assert_eq!(h.app.drawing_workspace.options, detail.map(|view| Tool::Detail(Some(view))), "the tool gives way to the new view's card");
@@ -365,7 +365,7 @@ mod tests {
         h.frames(2);
         let d = h.app.session.drawing("drawing.inspect").unwrap().clone();
         let sheet = d.sheets[0].id;
-        let objects = solidcraft_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
+        let objects = gensolid_engine::drawing_scene::build(&h.app.session, &d, sheet).unwrap().objects;
         let painter = egui::Painter::new(egui::Context::default(), egui::LayerId::background(), egui::Rect::EVERYTHING);
         on_sheet(&mut h.app, &painter, OnScreen::for_test(), &objects, sheet, Vec2::new(150.0, 150.0), true);
         assert!(h.app.drawing_workspace.detail.and_then(|d| d.centre).is_some(), "the click inside the view picks a centre");

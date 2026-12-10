@@ -4,14 +4,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use texturecraft_compose::{MaskGray, PaintTarget};
-use texturecraft_core::{BlendMode, Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, Source};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{
+use gentexture_compose::{MaskGray, PaintTarget};
+use gentexture_core::{BlendMode, Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, Source};
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::{
     CommitSource, PickCtx, Pickup, PickupMode, RasterCtx, Shape, Staging, Stamp, Stroke, StrokeCanvas, SurfaceHit, commit_layer, commit_mask, pick,
     pick_filtered,
 };
-use texturecraft_texel::{TILE, TILE_AREA};
+use gentexture_texel::{TILE, TILE_AREA};
 
 use crate::brush_device::{BrushTiles, DeviceStroke, DeviceStrokePreview, ProjectedTiles};
 use crate::path_tool::SurfaceSample;
@@ -176,7 +176,7 @@ impl Session {
         let layer_id = project.alloc_id();
         let scale = BRUSH_PATTERN_SIZE / self.tool.brush.size.max(MIN_PATTERN_BRUSH_SIZE);
         project.insert_layer(0, crate::materials::brush_fill(layer_id, sources, scale), None, false).ok()?;
-        let snapshot = texturecraft_paint::pickup::PickupSnapshot {
+        let snapshot = gentexture_paint::pickup::PickupSnapshot {
             project,
             ts: 0,
             target: Some(PaintTarget::Layer(layer_id)),
@@ -317,7 +317,7 @@ impl Session {
                 }
                 other_mode => other_mode,
             };
-            let snapshot = |target| texturecraft_paint::pickup::PickupSnapshot {
+            let snapshot = |target| gentexture_paint::pickup::PickupSnapshot {
                 project: self.doc.project.clone(),
                 ts,
                 target,
@@ -432,7 +432,7 @@ impl Session {
             // The GPU brush can still paint when the CPU supplies an unsupported pickup source
             if composited
                 && let Err(crate::gpu_failure::GpuFailure::Refused(reason)) = &started
-                && reason.starts_with(texturecraft_paint::PICKUP_SOURCE_REFUSED)
+                && reason.starts_with(gentexture_paint::PICKUP_SOURCE_REFUSED)
                 && let Some(pickup) = canvas.pickup.as_mut()
             {
                 self.log.performance(format!("GPU clone or smudge source composited on the CPU: {reason}"));
@@ -572,14 +572,14 @@ impl Session {
     }
 
     /// The stencil placed for the current camera and viewport
-    fn capture_stencil(&self, viewport: Vec2) -> Option<texturecraft_compose::Stencil> {
+    fn capture_stencil(&self, viewport: Vec2) -> Option<gentexture_compose::Stencil> {
         let stencil_state = self.tool.stencil.as_ref()?;
         let image = self.images.get(&stencil_state.image)?.clone();
         let aspect = viewport.x.max(1.0) / viewport.y.max(1.0);
         let (center, half, rotation) = stencil_state.placement(image.width as f32 / image.height.max(1) as f32, aspect);
         let colors = self.tool.tool == Tool::Projection;
 
-        Some(texturecraft_compose::Stencil {
+        Some(gentexture_compose::Stencil {
             image,
             view_proj: self.camera.view_proj(aspect),
             center,
@@ -684,7 +684,7 @@ impl Session {
                     }
                 }
             } else {
-                texturecraft_paint::rasterize_uv(&mut active.canvas, &cache.gbuf, shape, batch);
+                gentexture_paint::rasterize_uv(&mut active.canvas, &cache.gbuf, shape, batch);
             }
 
             Ok(())
@@ -747,7 +747,7 @@ impl Session {
         } else if active.device_error.is_some() {
             return hit;
         } else {
-            texturecraft_paint::raster::rasterize_with_stencil(&mut active.canvas, &raster_context, &stamps, active.stencil.as_mut());
+            gentexture_paint::raster::rasterize_with_stencil(&mut active.canvas, &raster_context, &stamps, active.stencil.as_mut());
         }
 
         self.stroke_painted();
@@ -910,7 +910,7 @@ impl Session {
 
     /// Copy-on-write material pixels for display. The staged blends are the same tiles the
     /// completed stroke will install. The live viewport does not change the document or Undo.
-    pub fn display_stroke_pixels(&self, ts: usize, texel_bounds: Option<([u32; 2], [u32; 2])>) -> Option<texturecraft_compose::PixelStore> {
+    pub fn display_stroke_pixels(&self, ts: usize, texel_bounds: Option<([u32; 2], [u32; 2])>) -> Option<gentexture_compose::PixelStore> {
         self.pending_display_stroke(ts)?;
         let stroke = self.stroke.as_ref()?;
         if stroke.device.is_some() {
@@ -1176,7 +1176,7 @@ impl Session {
         }
     }
 
-    fn remove_cancelled_mask_effect(&mut self, effect: LayerId, before: &texturecraft_core::Project) {
+    fn remove_cancelled_mask_effect(&mut self, effect: LayerId, before: &gentexture_core::Project) {
         let owner = remove_stroke_mask_effect(&mut self.doc.project, before, effect);
 
         // Intervening edits may have captured the provisional effect in undo history
@@ -1266,7 +1266,7 @@ impl Session {
 
     /// The G-buffer of texture set `ts` and an empty canvas for a one-shot fill, limited by the
     /// quick mask unless the fill edits it.
-    pub(crate) fn fill_canvas(&self, ts: usize) -> Result<(std::sync::Arc<texturecraft_geom::UvGBuffer>, StrokeCanvas)> {
+    pub(crate) fn fill_canvas(&self, ts: usize) -> Result<(std::sync::Arc<gentexture_geom::UvGBuffer>, StrokeCanvas)> {
         let gbuf = self.caches.get(ts).map(|c| c.gbuf.clone()).ok_or_else(|| EngineError::Other("texture set not ready".into()))?;
         let mut canvas = StrokeCanvas::new(gbuf.width, gbuf.height);
         if !self.quick_mask.editing {
@@ -1369,7 +1369,7 @@ impl Session {
 
     /// Where the Clone tool reads for destination `at` (texture coordinates) as a surface
     /// point: the source itself until the first stroke fixes the offset, or when `at` is None.
-    pub fn clone_source_point(&self, at: Option<Vec2>) -> Option<texturecraft_geom::glam::Vec3> {
+    pub fn clone_source_point(&self, at: Option<Vec2>) -> Option<gentexture_geom::glam::Vec3> {
         let uv = self.clone_source_uv(at)?;
         let g = &self.caches.get(self.ts())?.gbuf;
         let (x, y) = ((uv.x * g.width as f32) as usize, (uv.y * g.height as f32) as usize);
@@ -1383,7 +1383,7 @@ impl Session {
 
 /// Check that some rasterized paint survives the stencil before writing tiles or history.
 fn stencil_allows_stroke(source: CommitSource) -> bool {
-    use texturecraft_texel::{TILE, from_u16};
+    use gentexture_texel::{TILE, from_u16};
 
     let Some(sample_stencil) = source.per_texel else { return true };
     let opacity = source.opacity.clamp(0.0, 1.0);
@@ -1406,8 +1406,8 @@ fn stencil_allows_stroke(source: CommitSource) -> bool {
 /// Run `f` with `stroke` as a commit source over `tiles` (the stencil's alpha and, on the Projection tool, its colors come from the surface under each texel)
 fn with_commit_source<R>(
     stroke: &ActiveStroke,
-    gbuffer: Option<&texturecraft_geom::UvGBuffer>,
-    mesh: &texturecraft_geom::Mesh,
+    gbuffer: Option<&gentexture_geom::UvGBuffer>,
+    mesh: &gentexture_geom::Mesh,
     tiles: &BTreeSet<(u32, u32)>,
     projection: Option<&ProjectedTiles>,
     f: impl FnOnce(CommitSource) -> R,
@@ -1428,7 +1428,7 @@ fn with_commit_source<R>(
             Some(gbuffer.surface(mesh, (y * gbuffer.width + x) as usize)?.pos)
         })
     };
-    let per_texel: Option<texturecraft_paint::TexelFn> = if stroke.stencil.is_some() { Some(&stencil_fn) } else { None };
+    let per_texel: Option<gentexture_paint::TexelFn> = if stroke.stencil.is_some() { Some(&stencil_fn) } else { None };
 
     let carried = stroke.canvas.pickup.as_ref().map(|pickup| &pickup.values);
     let carried_mask = stroke.canvas.pickup.as_ref().and_then(|pickup| pickup.mask_values());
@@ -1445,7 +1445,7 @@ fn with_commit_source<R>(
     })
 }
 
-fn remove_stroke_mask_effect(project: &mut texturecraft_core::Project, before: &texturecraft_core::Project, effect: LayerId) -> Option<LayerId> {
+fn remove_stroke_mask_effect(project: &mut gentexture_core::Project, before: &gentexture_core::Project, effect: LayerId) -> Option<LayerId> {
     let (owner, _) = project.effect(effect)?;
     let layer = project.layers.get_mut(&owner)?;
     let mask = layer.mask.as_mut()?;
@@ -1474,15 +1474,15 @@ mod tests {
     use counting_brush::CountingBrush;
 
     use serde_json::{Value, json};
-    use texturecraft_core::{Channel, LayerId};
-    use texturecraft_geom::glam::Vec2;
+    use gentexture_core::{Channel, LayerId};
+    use gentexture_geom::glam::Vec2;
 
     use crate::{Session, StackTarget, execute};
 
     fn released_stroke_with_finished_bake(release_ink: bool) -> (Session, super::PreparePaint) {
-        use texturecraft_core::{BakeResolution, BakedMap};
+        use gentexture_core::{BakeResolution, BakedMap};
 
-        let mut session = Session::new_project("Paint and bake", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+        let mut session = Session::new_project("Paint and bake", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
         session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R16;
         let task = session.bake_task_only(0, BakedMap::Normal).unwrap();
         let baked = task.run_streaming(&crate::bake::Progress::new(), &mut |_| {}).unwrap();
@@ -1501,7 +1501,7 @@ mod tests {
     fn a_released_stroke_does_not_retain_unrelated_paint_after_closing() {
         use std::sync::Arc;
 
-        let mut session = Session::new_project("Release after close", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+        let mut session = Session::new_project("Release after close", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
         let other_layer = session.selected_layer().unwrap();
         let image = session.doc.pixels.layer_mut(other_layer, Channel::BaseColor, (256, 256));
         image.set(1, 1, &[0, 0, 0, u16::MAX]);
@@ -1521,7 +1521,7 @@ mod tests {
 
     #[test]
     fn an_empty_released_stroke_preserves_a_finished_bake() {
-        use texturecraft_core::BakedMap;
+        use gentexture_core::BakedMap;
 
         let (mut session, release) = released_stroke_with_finished_bake(false);
 
@@ -1533,7 +1533,7 @@ mod tests {
 
     #[test]
     fn a_stale_released_stroke_leaves_the_edit_and_its_undo_step_intact() {
-        use texturecraft_core::BakedMap;
+        use gentexture_core::BakedMap;
 
         let (mut session, release) = released_stroke_with_finished_bake(true);
         let bake_step = session.undo_label().unwrap().to_owned();
@@ -1565,7 +1565,7 @@ mod tests {
     #[test]
     fn a_gpu_pickup_leaves_its_source_to_the_gpu_compositor() {
         for kind in ["smudge", "mask smudge", "clone", "pattern", "own paint smudge"] {
-            let mut s = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+            let mut s = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
             if kind == "mask smudge" {
                 execute(&mut s, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
                 execute(&mut s, "mask.add.black", &json!({})).unwrap();
@@ -1597,7 +1597,7 @@ mod tests {
                 if kind == "own paint smudge" {
                     // The device drags the layer's own paint with its per-channel coverage
                     assert_eq!(*recorder.composited.lock().unwrap(), vec![false], "the device starts for a smudge of the layer's own paint");
-                    let source = s.stroke.as_ref().and_then(|stroke| stroke.canvas.pickup.as_ref()).and_then(texturecraft_paint::Pickup::smudge_source);
+                    let source = s.stroke.as_ref().and_then(|stroke| stroke.canvas.pickup.as_ref()).and_then(gentexture_paint::Pickup::smudge_source);
                     assert!(source.is_some_and(|source| source.coverage.is_some()), "with its per-channel coverage");
                     assert!(s.stroke.as_ref().is_some_and(|stroke| stroke.device.is_some()));
                     assert!(!s.log.entries().iter().any(|entry| entry.message.starts_with("Brush: CPU")));
@@ -1619,7 +1619,7 @@ mod tests {
     #[test]
     fn a_device_pickup_reads_its_values_back_only_at_the_commit() {
         for tool in ["tool.smudge", "tool.clone"] {
-            let mut s = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+            let mut s = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
             execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
 
             // A Pass through layer's smudge smears the stack, which the device carries
@@ -1646,9 +1646,9 @@ mod tests {
     /// A GPU stroke with a library alpha leaves the tip to the device; a CPU stroke renders it
     #[test]
     fn only_a_cpu_stroke_renders_the_library_alpha_image() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
         execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
-        s.tool.brush.alpha_library = texturecraft_paint::alphas::library().first().map(|alpha| alpha.id.clone());
+        s.tool.brush.alpha_library = gentexture_paint::alphas::library().first().map(|alpha| alpha.id.clone());
         s.update();
 
         for device in [true, false] {
@@ -1670,7 +1670,7 @@ mod tests {
     /// for that effect must go too, since the ID is handed out again on another layer
     #[test]
     fn a_stencil_rejected_mask_stroke_does_not_reuse_its_paint_margin() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
         execute(&mut s, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
         let plain = s.selected_layer().unwrap();
         execute(&mut s, "mask.add.black", &Value::Null).unwrap();

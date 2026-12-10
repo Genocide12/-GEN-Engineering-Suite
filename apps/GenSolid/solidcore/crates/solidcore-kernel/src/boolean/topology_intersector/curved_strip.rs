@@ -1,4 +1,4 @@
-//! Not upstream (tangency-labs/solidcraft#18166, generalising #15718's
+//! Not upstream (tangency-labs/gensolid#18166, generalising #15718's
 //! [`super::coincident_strip`] to a curved face): a surface/surface curve of a face pair
 //! that runs, inside a face A, from an end of an edge E of A to A's boundary next to E's
 //! other end, over a strip of A that lies within the intersection tolerance of the other

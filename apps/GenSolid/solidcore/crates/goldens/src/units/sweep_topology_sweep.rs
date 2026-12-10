@@ -1580,7 +1580,7 @@ mod tests {
     }
 }
 
-/// tangency-labs/solidcraft#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
+/// tangency-labs/gensolid#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
 /// rotational rows whose vertex points moved. A rotational sweep moves no vertex but to the
 /// image of an input vertex: each output vertex is one of the input vertices or
 /// their images turned through the sweep's angle about its axis (`R(theta) v = c + cos theta

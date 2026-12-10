@@ -5,7 +5,7 @@ use craft_update::pins::{Choice, Pins};
 use craft_update::{App, Http, Paths, Platform, Release, Stop, self_update};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-pub const APP: App = App::new("craft-anything", "Craft Anything", "Build and investigate apps", "storytold/craft-anything");
+pub const APP: App = App::new("genanything", "Craft Anything", "Build and investigate apps", "storytold/genanything");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A pinned, nightly, or unknown launcher choice must never be replaced by a stable update.
@@ -13,7 +13,7 @@ fn stable_choice() -> Result<(), String> {
     if Pins::load_default().choice(APP.id) == Choice::Stable {
         Ok(())
     } else {
-        Err(tr("ArtCraft Launcher manages this app's version. Change its version there."))
+        Err(tr("GenArt Launcher manages this app's version. Change its version there."))
     }
 }
 
@@ -265,7 +265,7 @@ mod tests {
             tx.send(reply).expect("receiver");
             updates.worker = Some(rx);
             draw(&mut updates, true, false);
-            assert!(updates.message.contains("ArtCraft Launcher"));
+            assert!(updates.message.contains("GenArt Launcher"));
             assert!(updates.release.is_none());
             assert!(!updates.installable);
             assert!(finish_helper().is_none());

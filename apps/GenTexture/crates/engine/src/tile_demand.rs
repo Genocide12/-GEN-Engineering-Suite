@@ -1,8 +1,8 @@
 //! Which pending display tiles can help the current stroke or zoomed UV view.
 use std::collections::BTreeSet;
 
-use texturecraft_geom::glam::Vec2;
-use texturecraft_texel::TILE;
+use gentexture_geom::glam::Vec2;
+use gentexture_texel::TILE;
 
 use crate::Session;
 

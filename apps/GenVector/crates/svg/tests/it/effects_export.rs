@@ -3,9 +3,9 @@
 
 use craft_geom::{Point, Rect, shapes};
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Document, Effect, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_svg::{ExportOptions, export};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, CharStyle, Document, Effect, Node, NodeId, NodeKind, TextObject};
+use genvector_svg::{ExportOptions, export};
 
 fn doc_with(mut n: Node) -> Document {
     let mut d = Document::new(200.0, 200.0);
@@ -31,8 +31,8 @@ fn revolve_caps_export_as_additional_vector_faces_and_leave_source_editable() {
     let before = d.clone();
     let capped = export(&d, &ExportOptions::default());
     assert_eq!(
-        vectorcraft_testkit::svg_shapes(&capped),
-        vectorcraft_testkit::svg_shapes(&open) + 2,
+        genvector_testkit::svg_shapes(&capped),
+        genvector_testkit::svg_shapes(&open) + 2,
         "two continuous caps, each with a fill and rim stroke"
     );
     assert!(!capped.contains("<image"));
@@ -48,7 +48,7 @@ fn revolve_exports_shaded_vector_faces_and_keeps_the_source_live() {
     let d = doc_with(n);
     let before = d.clone();
     let svg = export(&d, &ExportOptions::default());
-    assert!(vectorcraft_testkit::svg_shapes(&svg) > 50, "Revolve should export vector surfaces");
+    assert!(genvector_testkit::svg_shapes(&svg) > 50, "Revolve should export vector surfaces");
     assert!(!svg.contains("<image"), "no raster fallback");
     assert_eq!(d, before, "export leaves source editable");
 }
@@ -64,7 +64,7 @@ fn smooth_revolve_exports_vector_gradients_without_rasterizing_or_editing_the_so
     let svg = export(&d, &ExportOptions::default());
     assert!(svg.matches("<linearGradient").count() > 50);
     assert!(svg.contains("gradientUnits=\"userSpaceOnUse\""));
-    assert!(vectorcraft_testkit::svg_shapes(&svg) > 100);
+    assert!(genvector_testkit::svg_shapes(&svg) > 100);
     assert!(svg.matches("stroke-linejoin=\"round\"").count() > 100, "seam strokes keep bounded joins in SVG");
     assert!(!svg.contains("stroke-miterlimit"));
     assert!(!svg.contains("<image") && !svg.contains("<filter"));
@@ -144,7 +144,7 @@ fn geometry_effects_on_type_export_as_its_reshaped_outlines() {
 /// red fill and 'g' for a green stroke, each with whether a clip group clips it. Clipping paths
 /// themselves are left out.
 fn painted_order(n: &Node, clipped: bool, out: &mut Vec<(char, bool)>) {
-    use vectorcraft_doc::AppearanceItem;
+    use genvector_doc::AppearanceItem;
     let solid = |p: &Paint, r: f32, g: f32, b: f32| matches!(p, Paint::Solid { color, .. } if *color == Color::rgb(r, g, b));
     for i in &n.appearance.items {
         let mark = match i {
@@ -181,7 +181,7 @@ fn painted_clipping_type_exports_with_group_effect() {
     let l = d.layers[0].id;
     d.insert(Some(l), 0, outer).unwrap();
     let svg = export(&d, &ExportOptions::default());
-    let back = vectorcraft_svg::import(&svg).unwrap_or_else(|e| panic!("{e}: {svg}"));
+    let back = genvector_svg::import(&svg).unwrap_or_else(|e| panic!("{e}: {svg}"));
     let mut order = vec![];
     for layer in &back.layers {
         painted_order(layer, false, &mut order);

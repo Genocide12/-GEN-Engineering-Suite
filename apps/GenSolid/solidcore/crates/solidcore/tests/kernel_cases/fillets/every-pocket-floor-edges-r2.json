@@ -219,7 +219,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "the four floor edges of a rectangular pocket rounded r2 (concave), the pocket's vertical corners left sharp",
   "why_not": []

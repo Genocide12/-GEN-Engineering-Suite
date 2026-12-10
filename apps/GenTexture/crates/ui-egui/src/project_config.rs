@@ -8,10 +8,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
-use texturecraft_engine::core::NormalFormat;
-use texturecraft_engine::project_cmds::{MAX_PROJECT_NAME_CHARS, validate_project_name};
+use gentexture_engine::core::NormalFormat;
+use gentexture_engine::project_cmds::{MAX_PROJECT_NAME_CHARS, validate_project_name};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::dock::info_icon;
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{tr, trf};
@@ -38,7 +38,7 @@ const DIALOG_VIEWPORT_MARGIN_POINTS: f32 = 32.0;
 const PROJECT_NAME_FIELD_ID: &str = "project_config_name";
 
 /// Opens the window on the current project, with nothing chosen yet.
-pub(crate) fn open(app: &mut TextureCraftApp) {
+pub(crate) fn open(app: &mut GenTextureApp) {
     // Layout resets must not reuse an identity held by a pending file picker
     static NEXT_OPENING_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -84,7 +84,7 @@ fn elide_start(text: &str, fits: impl Fn(&str) -> bool) -> String {
 /// it (and goes no further, so it doesn't cancel a stroke), Enter confirms it unless a text field
 /// or button had the keyboard (`nothing_focused`), whose Enter belongs to it. An open dropdown
 /// (`popup_open`) takes both keys first: Escape closes only it, Enter doesn't press OK behind it.
-pub(crate) fn keys_in(app: &mut TextureCraftApp, input: &mut egui::InputState, nothing_focused: bool, popup_open: bool) {
+pub(crate) fn keys_in(app: &mut GenTextureApp, input: &mut egui::InputState, nothing_focused: bool, popup_open: bool) {
     if popup_open {
         return;
     }
@@ -119,7 +119,7 @@ fn format_name(format: NormalFormat) -> &'static str {
     }
 }
 
-fn sync_name_editor(app: &mut TextureCraftApp, ctx: &egui::Context, opening: Option<u64>) {
+fn sync_name_editor(app: &mut GenTextureApp, ctx: &egui::Context, opening: Option<u64>) {
     if app.project_name_editor_opening == opening {
         return;
     }
@@ -129,7 +129,7 @@ fn sync_name_editor(app: &mut TextureCraftApp, ctx: &egui::Context, opening: Opt
     ctx.data_mut(|data| data.remove::<egui::text_edit::TextEditState>(egui::Id::unique(PROJECT_NAME_FIELD_ID)));
 }
 
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     // Choices for another project cannot be applied here
     let config = app.ui.windows.project_config.take().filter(|config| config.project == app.session.project_id);
     sync_name_editor(app, ctx, config.as_ref().map(|config| config.opening_id));
@@ -316,7 +316,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
     });
 
     if select {
-        let dialog = FileDialog::open().filter(tr("3D meshes"), &texturecraft_engine::formats::mesh_import::MESH_EXTENSIONS);
+        let dialog = FileDialog::open().filter(tr("3D meshes"), &gentexture_engine::formats::mesh_import::MESH_EXTENSIONS);
         let opening_id = config.opening_id;
         app.ask_file(dialog, Bound::Project, move |app, paths| {
             let Some(path) = paths.first().map(|p| p.display().to_string()) else { return };

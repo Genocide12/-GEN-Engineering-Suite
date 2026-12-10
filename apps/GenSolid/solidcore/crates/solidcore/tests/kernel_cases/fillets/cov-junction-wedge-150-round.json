@@ -138,7 +138,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "prism over a 150 degree triangle, apex edge round 2",
   "why_not": []

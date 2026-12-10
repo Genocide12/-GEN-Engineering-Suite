@@ -1,8 +1,8 @@
 //! `file.exportTextures` with `materialX: true`: a `.mtlx` OpenPBR material next to the textures.
 
 use serde_json::{Value, json};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 const OPENPBR: &str = "OpenPBR (separate maps)";
 const DEFAULT: &str = "Document channels + Normal + AO (No Alpha)";
@@ -79,7 +79,7 @@ fn off_by_default() {
 
 #[test]
 fn warns_when_a_template_with_openpbr_names_has_no_channels_to_write() {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
 
     let mut session = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
     for set in &mut session.doc.project.texture_sets {
@@ -92,7 +92,7 @@ fn warns_when_a_template_with_openpbr_names_has_no_channels_to_write() {
             file: "$mesh_$textureSet_coat_weight".into(),
             format: FileFormat::Png,
             bit_depth: 8,
-            channels: vec![(Dest::L, SourceRef::Channel { channel: texturecraft_engine::core::Channel::CoatWeight, component: 0 })],
+            channels: vec![(Dest::L, SourceRef::Channel { channel: gentexture_engine::core::Channel::CoatWeight, component: 0 })],
             inverted: Vec::new(),
         }],
     };
@@ -264,14 +264,14 @@ fn the_openpbr_maps_follow_the_size_and_colour_space_of_the_export() {
 
 #[test]
 fn a_file_of_the_template_is_never_replaced_by_an_openpbr_map() {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
 
     let mut session = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
     execute(&mut session, "textureSet.rename", &json!({"ts": 0, "name": "a"})).unwrap();
 
     // Set 1's file from the template has the name set 0's OpenPBR base colour would get
     execute(&mut session, "textureSet.rename", &json!({"ts": 1, "name": "a_base_color"})).unwrap();
-    let source = |component| SourceRef::Channel { channel: texturecraft_engine::core::Channel::BaseColor, component };
+    let source = |component| SourceRef::Channel { channel: gentexture_engine::core::Channel::BaseColor, component };
     let preset = ExportPreset {
         name: "base colour only".into(),
         maps: vec![MapSpec {
@@ -299,10 +299,10 @@ fn a_file_of_the_template_is_never_replaced_by_an_openpbr_map() {
 }
 
 /// A template with one map, the base colour, named `$mesh_$textureSet` (no input suffix)
-fn base_colour_template() -> texturecraft_engine::formats::ExportPreset {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+fn base_colour_template() -> gentexture_engine::formats::ExportPreset {
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
 
-    let source = |component| SourceRef::Channel { channel: texturecraft_engine::core::Channel::BaseColor, component };
+    let source = |component| SourceRef::Channel { channel: gentexture_engine::core::Channel::BaseColor, component };
     ExportPreset {
         name: "base colour only".into(),
         maps: vec![MapSpec {
@@ -459,8 +459,8 @@ fn materialx_uses_rgb_fallbacks_beside_selected_pgm_colour_maps() {
 
 #[test]
 fn explicit_srgb_float_tiff_tags_match_gray_and_rgb_samples() {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
-    use texturecraft_engine::{core::Channel, texel::linear_to_srgb};
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+    use gentexture_engine::{core::Channel, texel::linear_to_srgb};
 
     let mut session = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
     execute(&mut session, "layer.add.fill", &json!({})).unwrap();
@@ -528,7 +528,7 @@ fn a_material_never_points_at_a_texture_kept_for_another_set() {
     let directory = temp("shared-map");
 
     // Give the first set a map with the same filename as the second set's canonical base colour
-    let mut preset = texturecraft_engine::formats::builtin_preset(OPENPBR).unwrap();
+    let mut preset = gentexture_engine::formats::builtin_preset(OPENPBR).unwrap();
     let mut conflicting_map = preset.maps.iter().find(|map| map.file.ends_with("_base_color")).unwrap().clone();
     let conflicting_stem = "material_ball_trim_base_color";
     conflicting_map.file = conflicting_stem.into();
@@ -692,7 +692,7 @@ fn openpbr_template_preserves_directx_export_and_references_an_opengl_normal() {
 
 #[test]
 fn an_openpbr_filename_does_not_turn_a_data_map_into_base_color() {
-    use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+    use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
 
     let mut session = Session::new_project("material", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
     let template = ExportPreset {
@@ -701,7 +701,7 @@ fn an_openpbr_filename_does_not_turn_a_data_map_into_base_color() {
             file: "$mesh_$textureSet_base_color".into(),
             format: FileFormat::Png,
             bit_depth: 8,
-            channels: vec![(Dest::L, SourceRef::Channel { channel: texturecraft_engine::core::Channel::Roughness, component: 0 })],
+            channels: vec![(Dest::L, SourceRef::Channel { channel: gentexture_engine::core::Channel::Roughness, component: 0 })],
             inverted: Vec::new(),
         }],
     };
@@ -743,7 +743,7 @@ fn a_material_udim_pattern_never_captures_a_tile_written_by_another_command() {
     assert!(warned(&result, "also matches another texture set's files"), "{result}");
 
     std::fs::remove_file(&earlier_tile).unwrap();
-    let mut conflicting_preset = texturecraft_engine::formats::builtin_preset(OPENPBR).unwrap();
+    let mut conflicting_preset = gentexture_engine::formats::builtin_preset(OPENPBR).unwrap();
     conflicting_preset.maps.truncate(1);
     conflicting_preset.maps[0].file = other_tile.trim_end_matches(".png").into();
 

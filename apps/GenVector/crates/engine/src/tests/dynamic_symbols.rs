@@ -5,9 +5,9 @@
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Node, NodeKind};
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::tooling::{UiRequest, ViewInfo};
 use crate::*;
@@ -45,7 +45,7 @@ fn overrides(s: &Session, id: NodeId) -> usize {
 }
 
 fn pixel(s: &Session, x: u32, y: u32) -> [u8; 4] {
-    vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0, true).pixel(x, y)
+    genvector_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0, true).pixel(x, y)
 }
 
 const RED: [u8; 4] = [255, 0, 0, 255];
@@ -79,7 +79,7 @@ fn a_dynamic_instance_paints_one_object_its_own_way_and_stays_linked() {
     assert!(o.opacity.is_none() && o.fill.is_some());
     // SVG export draws it too.
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(genvector_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(svg.to_ascii_lowercase().contains("#ff0000") || svg.contains("rgb(255,0,0)"), "{svg}");
 }
 
@@ -121,7 +121,7 @@ fn top(s: &Session) -> NodeId {
 
 /// Every pixel of the page.
 fn page(s: &Session) -> Vec<[u8; 4]> {
-    let r = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0, true);
+    let r = genvector_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0, true);
     (0..r.height).flat_map(|y| (0..r.width).map(move |x| (x, y))).map(|(x, y)| r.pixel(x, y)).collect()
 }
 
@@ -135,7 +135,7 @@ fn art_of_top(s: &mut Session) -> NodeId {
 fn paint_root_red(s: &mut Session, inst: NodeId) {
     let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     s.edit("paint", |d, _| {
-        let o = vectorcraft_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(red.clone()), stroke: Some(red), ..Default::default() };
+        let o = genvector_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(red.clone()), stroke: Some(red), ..Default::default() };
         d.node_mut(inst).ok_or(EngineError::NoNode(inst))?.extras_mut().symbol_overrides.push(o);
         Ok(())
     })
@@ -145,7 +145,7 @@ fn paint_root_red(s: &mut Session, inst: NodeId) {
 /// A 30×30 red image placed with its frame from (50, 20) to (80, 50).
 fn place_image(s: &mut Session) {
     let png = crate::tests_links::png(30, 30, [255, 0, 0]);
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = genvector_format::base64_encode(&png);
     s.execute("file.place", &json!({"name": "red.png", "dataBase64": data, "at": [65, 35], "link": false})).unwrap();
 }
 
@@ -159,13 +159,13 @@ fn select_top(s: &mut Session, n: usize) {
 #[test]
 fn objects_that_draw_no_fill_or_stroke_of_their_own_refuse_one() {
     let folder = crate::tests_links::Folder::new("dynamic-symbol-kinds");
-    let source = folder.file("placed.vectorcraft");
-    let mut doc = vectorcraft_doc::Document::new(40.0, 40.0);
+    let source = folder.file("placed.genvector");
+    let mut doc = genvector_doc::Document::new(40.0, 40.0);
     let layer = doc.layers[0].id;
-    let look = vectorcraft_doc::Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0);
-    let rect = vectorcraft_doc::Node::path(doc.alloc_id(), craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), look);
+    let look = genvector_doc::Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0);
+    let rect = genvector_doc::Node::path(doc.alloc_id(), craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), look);
     doc.insert(Some(layer), 0, rect).unwrap();
-    crate::tests_links::write(&source, &vectorcraft_format::save_file(&doc));
+    crate::tests_links::write(&source, &genvector_format::save_file(&doc));
     type Make = Box<dyn Fn(&mut Session)>;
     let cases: Vec<(&str, &str, Make)> = vec![
         (
@@ -293,7 +293,7 @@ fn a_symbol_instance_in_the_art_takes_a_fill_that_stains_it_and_no_stroke() {
     let before = page(&s);
     let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     s.edit("paint", |d, _| {
-        let o = vectorcraft_doc::symbol_overrides::SymbolOverride { path: vec![], stroke: Some(red), ..Default::default() };
+        let o = genvector_doc::symbol_overrides::SymbolOverride { path: vec![], stroke: Some(red), ..Default::default() };
         d.node_mut(inst).ok_or(EngineError::NoNode(inst))?.extras_mut().symbol_overrides.push(o);
         Ok(())
     })
@@ -317,9 +317,9 @@ fn a_symbol_instance_in_the_art_refuses_a_gradient_fill() {
     assert_eq!((overrides(&s, inst), undo_len(&s)), (0, undo), "nothing changes and no undo step");
     // A gradient fill stored past the command draws nothing.
     let before = page(&s);
-    let paint = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let paint = Paint::Gradient(Box::new(genvector_color::GradientPaint::new(genvector_color::Gradient::default())));
     s.edit("paint", |d, _| {
-        let o = vectorcraft_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(paint), ..Default::default() };
+        let o = genvector_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(paint), ..Default::default() };
         d.node_mut(inst).ok_or(EngineError::NoNode(inst))?.extras_mut().symbol_overrides.push(o);
         Ok(())
     })
@@ -353,7 +353,7 @@ fn a_symbol_instance_in_the_art_refuses_a_pattern_fill() {
     let paint = s.doc().unwrap().doc.swatch("Dots").unwrap().paint.clone();
     assert!(matches!(paint, Paint::Pattern { .. }), "{paint:?}");
     s.edit("paint", |d, _| {
-        let o = vectorcraft_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(paint), ..Default::default() };
+        let o = genvector_doc::symbol_overrides::SymbolOverride { path: vec![], fill: Some(paint), ..Default::default() };
         d.node_mut(inst).ok_or(EngineError::NoNode(inst))?.extras_mut().symbol_overrides.push(o);
         Ok(())
     })
@@ -553,7 +553,7 @@ fn direct_selection_paints_one_object_of_one_dynamic_instance() {
     direct(&mut s, (80.0, 30.0), (80.0, 30.0), Mods::default());
     let sel = s.doc().unwrap().selection.clone();
     assert_eq!(sel.objects, [inst]);
-    assert_eq!(sel.symbol_part, Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![1] }));
+    assert_eq!(sel.symbol_part, Some(genvector_doc::SymbolPart { instance: inst, path: vec![1] }));
     let undo = undo_steps(&s);
     // The Swatches panel, the Color panel and the Control bar set the fill with paint.setFill.
     assert_eq!(s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap()["objects"], 1);
@@ -597,16 +597,16 @@ fn row_effect(s: &mut Session, inst: NodeId, fill: bool, effect: &str, params: V
 }
 
 /// The object of `inst`'s art that Direct Selection picks at (`x`, `y`) with `opt`.
-fn part_at(s: &Session, inst: NodeId, (x, y): (f64, f64), opt: vectorcraft_doc::hit::HitOptions) -> Option<Vec<u32>> {
+fn part_at(s: &Session, inst: NodeId, (x, y): (f64, f64), opt: genvector_doc::hit::HitOptions) -> Option<Vec<u32>> {
     let doc = &s.doc().unwrap().doc;
-    vectorcraft_doc::hit::symbol_part_at(doc, doc.node(inst).unwrap(), craft_geom::Point::new(x, y), opt)
+    genvector_doc::hit::symbol_part_at(doc, doc.node(inst).unwrap(), craft_geom::Point::new(x, y), opt)
 }
 
 /// The box of the outline of the object at `path` in `inst`'s art, as Direct Selection draws it.
 fn part_outline_box(s: &Session, inst: NodeId, path: &[u32]) -> Rect {
     use craft_geom::kurbo::Shape;
     let doc = &s.doc().unwrap().doc;
-    let outline = vectorcraft_doc::hit::symbol_part_outline_in_view(doc, doc.node(inst).unwrap(), path, Default::default()).unwrap();
+    let outline = genvector_doc::hit::symbol_part_outline_in_view(doc, doc.node(inst).unwrap(), path, Default::default()).unwrap();
     outline.bounding_box()
 }
 
@@ -615,7 +615,7 @@ fn part_outline_box(s: &Session, inst: NodeId, path: &[u32]) -> Rect {
 /// paints, and outlines it there; Outline view still takes the plain shapes.
 #[test]
 fn direct_selection_picks_a_part_where_the_instance_fill_and_stroke_effects_draw_it() {
-    use vectorcraft_doc::hit::HitOptions;
+    use genvector_doc::hit::HitOptions;
     let opt = HitOptions { tol: 1.0, ..Default::default() };
     let mut s = session();
     let inst = pair(&mut s, "dynamic");
@@ -631,7 +631,7 @@ fn direct_selection_picks_a_part_where_the_instance_fill_and_stroke_effects_draw
     direct(&mut s, (130.0, 30.0), (130.0, 30.0), Mods::default());
     let sel = s.doc().unwrap().selection.clone();
     assert_eq!(sel.objects, [inst]);
-    assert_eq!(sel.symbol_part, Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![0] }), "a press on the drawn square picks it");
+    assert_eq!(sel.symbol_part, Some(genvector_doc::SymbolPart { instance: inst, path: vec![0] }), "a press on the drawn square picks it");
 
     // A stroke effect: Offset Path moves the first square's stroke out to x = 0.
     let mut s = session();
@@ -746,7 +746,7 @@ fn a_picked_clipping_path_is_outlined_by_its_own_geometry() {
 /// where its member is drawn, not where the member's own shape is, and outlines it there.
 #[test]
 fn a_nested_instance_of_a_clip_group_is_picked_where_the_fill_effect_draws_its_art() {
-    use vectorcraft_doc::hit::HitOptions;
+    use genvector_doc::hit::HitOptions;
     let opt = HitOptions { tol: 1.0, ..Default::default() };
     let mut s = session();
     let content = square(&mut s, 10.0);
@@ -828,7 +828,7 @@ fn commands_on_the_selection_leave_a_picked_objects_instance_alone() {
         let inst = pair(&mut s, "dynamic");
         let other = square(&mut s, 150.0);
         let desaturate = include_bytes!("../../../plugins/tests/fixtures/desaturate.wasm");
-        let plugin = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(desaturate)})).unwrap();
+        let plugin = s.execute("plugin.install", &json!({"dataBase64": genvector_format::base64_encode(desaturate)})).unwrap();
         let mask = square(&mut s, 20.0);
         s.execute("transparency.makeOpacityMask", &json!({"ids": [inst.0, mask.0]})).unwrap();
         assert!(node(&s, inst).extras().mask.is_some());
@@ -874,7 +874,7 @@ fn commands_on_the_selection_leave_a_picked_objects_instance_alone() {
         ("path.moveAnchors", json!({"dx": 5, "dy": 5})),
         (
             "file.place",
-            json!({"name": "a.svg", "dataBase64": vectorcraft_format::base64_encode(b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"), "replace": true}),
+            json!({"name": "a.svg", "dataBase64": genvector_format::base64_encode(b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"), "replace": true}),
         ),
         ("object.intertwine.arrange", json!({"at": [80, 30]})),
         ("transparency.editOpacityMask", json!({"id": null})),
@@ -1015,9 +1015,9 @@ fn image_symbol(s: &mut Session) -> (NodeId, Value) {
     .unwrap();
     let im = s
         .edit("Place", |d, _| {
-            d.images.insert("gray".into(), vectorcraft_doc::ImageBlob::png(png));
+            d.images.insert("gray".into(), genvector_doc::ImageBlob::png(png));
             let id = d.alloc_id();
-            let im = vectorcraft_doc::ImageObject {
+            let im = genvector_doc::ImageObject {
                 key: "gray".into(),
                 width: 40,
                 height: 40,
@@ -1156,10 +1156,10 @@ fn picking_a_part_leaves_no_gradient_stop_selected() {
     s.select_tool("gradient", view).unwrap();
     s.execute("gradient.selectStop", &json!({"index": 1})).unwrap();
     assert_eq!(s.selected_stop(), Some(1));
-    assert!(s.tool_claims_key(vectorcraft_tools::ToolKey::Delete, view));
+    assert!(s.tool_claims_key(genvector_tools::ToolKey::Delete, view));
     s.execute("symbol.instance.selectPart", &json!({"id": inst.0, "path": [1]})).unwrap();
     assert_eq!(s.selected_stop(), None);
-    assert!(!s.tool_claims_key(vectorcraft_tools::ToolKey::Delete, view));
+    assert!(!s.tool_claims_key(genvector_tools::ToolKey::Delete, view));
     s.execute("select.set", &json!({"ids": [inst.0]})).unwrap();
     assert_eq!(s.selected_stop(), Some(1));
 }
@@ -1174,7 +1174,7 @@ fn opacity_and_blend_on_a_picked_object_go_through_transparency_set() {
     s.execute("transparency.set", &json!({"blend": "multiply"})).unwrap();
     let o = node(&s, inst).extras().symbol_overrides[0].clone();
     assert_eq!(o.opacity, Some(0.5));
-    assert_eq!(o.blend, Some(vectorcraft_color::BlendMode::Multiply));
+    assert_eq!(o.blend, Some(genvector_color::BlendMode::Multiply));
     // A static symbol's instance refuses selectPart, so transparency.set acts on the instance whole.
     let mut t = session();
     let static_inst = pair(&mut t, "static");
@@ -1196,7 +1196,7 @@ fn transparency_info_reports_the_picked_object_that_transparency_set_edits() {
     let info = s.execute("transparency.info", &json!({})).unwrap();
     assert_eq!(shown(&info), (json!([inst.0]), Some(50.0), json!("Multiply"), json!(true), json!("on")));
     let panel = s.transparency_info();
-    assert_eq!((panel.opacity, panel.blend.map(vectorcraft_color::BlendMode::label)), (Some(50.0), Some("Multiply")));
+    assert_eq!((panel.opacity, panel.blend.map(genvector_color::BlendMode::label)), (Some(50.0), Some("Multiply")));
     // The other object of the art draws as the symbol does.
     s.execute("symbol.instance.selectPart", &json!({"id": inst.0, "path": [0]})).unwrap();
     let info = s.execute("transparency.info", &json!({})).unwrap();
@@ -1219,7 +1219,7 @@ fn attributes_of_a_picked_object_are_the_instances_note_url_and_image_map() {
     let panel = s.attributes_info();
     assert_eq!(
         (panel.ids.clone(), panel.note.as_deref(), panel.url.as_deref(), panel.image_map, panel.symbol_part),
-        (vec![inst], Some("instance note"), Some("https://example.com/i"), Some(vectorcraft_doc::ImageMap::Rectangle), true),
+        (vec![inst], Some("instance note"), Some("https://example.com/i"), Some(genvector_doc::ImageMap::Rectangle), true),
         "the panel reads the instance's note, URL and image map"
     );
     assert_eq!(
@@ -1379,7 +1379,7 @@ fn invert_and_complement_are_refused_for_picked_type_whose_characters_differ() {
     let mut art = (*s.doc().unwrap().doc.symbols[0].art).clone();
     let NodeKind::Text(tx) = &mut art.kind else { panic!("type: {art:?}") };
     let mut second = tx.runs[0].clone();
-    second.style.fill = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    second.style.fill = genvector_color::Paint::solid(genvector_color::Color::rgb(0.0, 0.0, 1.0));
     tx.runs.push(second);
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).symbols[0].art = std::sync::Arc::new(art);
     s.execute("symbol.instance.selectPart", &json!({"id": inst.0, "path": []})).unwrap();
@@ -1411,7 +1411,7 @@ fn a_stroke_on_a_picked_type_object_without_a_weight_draws() {
     let part = s.doc().unwrap().selected_symbol_part().unwrap();
     let NodeKind::Text(tx) = &part.kind else { panic!("type: {part:?}") };
     assert_eq!(tx.plain_text(), "Hi");
-    let red = Paint::solid(vectorcraft_color::Color::from_hex("#ff0000").unwrap());
+    let red = Paint::solid(genvector_color::Color::from_hex("#ff0000").unwrap());
     assert!(!tx.runs.is_empty() && tx.runs.iter().all(|r| r.style.stroke_width == 1.0 && r.style.stroke == red), "{:?}", tx.runs);
 }
 
@@ -1485,7 +1485,7 @@ fn selecting_a_guide_too_lets_go_of_the_picked_object() {
     assert_eq!(overrides(&s, inst), 0);
     // Pruning a selection with a guide in it lets go of the object as well.
     let mut sel = s.doc().unwrap().selection.clone();
-    sel.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![1] });
+    sel.symbol_part = Some(genvector_doc::SymbolPart { instance: inst, path: vec![1] });
     sel.prune(&s.doc().unwrap().doc);
     assert_eq!(sel.symbol_part, None);
 }
@@ -1508,7 +1508,7 @@ fn direct_selection_picks_and_outlines_the_object_where_a_9_slice_instance_draws
     let (mut s, inst) = sliced_panel();
     let part_box = |s: &Session, path: &[u32]| {
         let d = &s.doc().unwrap().doc;
-        let o = vectorcraft_doc::hit::symbol_part_outline(d, d.node(inst).unwrap(), path).unwrap();
+        let o = genvector_doc::hit::symbol_part_outline(d, d.node(inst).unwrap(), path).unwrap();
         craft_geom::kurbo::Shape::bounding_box(&o)
     };
     let close = |a: Rect, b: Rect| [(a.x0, b.x0), (a.y0, b.y0), (a.x1, b.x1), (a.y1, b.y1)].iter().all(|(x, y)| (x - y).abs() < 1e-6);
@@ -1517,7 +1517,7 @@ fn direct_selection_picks_and_outlines_the_object_where_a_9_slice_instance_draws
     assert!(close(part_box(&s, &[2]), Rect::new(175.0, 95.0, 225.0, 105.0)), "{:?}", part_box(&s, &[2]));
     assert!(close(part_box(&s, &[1]), Rect::new(50.0, 50.0, 60.0, 60.0)), "the corner keeps its size: {:?}", part_box(&s, &[1]));
     direct(&mut s, (177.0, 100.0), (177.0, 100.0), Mods::default());
-    assert_eq!(s.doc().unwrap().selection.symbol_part, Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![2] }));
+    assert_eq!(s.doc().unwrap().selection.symbol_part, Some(genvector_doc::SymbolPart { instance: inst, path: vec![2] }));
     direct(&mut s, (165.0, 100.0), (165.0, 100.0), Mods::default());
     let picked = s.doc().unwrap().selection.symbol_part.clone().map(|p| p.path);
     assert_ne!(picked, Some(vec![2]), "where the square is not drawn");
@@ -1536,7 +1536,7 @@ fn the_outline_of_an_object_drawn_in_each_9_slice_cell_matches_what_is_drawn() {
     let inst = id(&s.execute("symbol.new", &json!({"name": "Bar", "ids": ids, "type": "dynamic", "nineSlice": true})).unwrap());
     s.execute("object.setBounds", &json!({"x": 50, "y": 50, "width": 300, "height": 100, "reference": 0})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let o = vectorcraft_doc::hit::symbol_part_outline(d, d.node(inst).unwrap(), &[1]).unwrap();
+    let o = genvector_doc::hit::symbol_part_outline(d, d.node(inst).unwrap(), &[1]).unwrap();
     let b = craft_geom::kurbo::Shape::bounding_box(&o);
     // The left copy is drawn at 60..75, the center one (placed whole it reaches 0..400) at 75..325
     // and the right one at 325..340.
@@ -1574,7 +1574,7 @@ fn dynamic_symbols_and_their_changes_round_trip_and_old_documents_save_as_before
     let inst = pair(&mut s, "dynamic");
     s.execute("symbol.instance.setAppearance", &json!({"id": inst.0, "path": [1], "fill": "#ff0000", "opacity": 25})).unwrap();
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = genvector_format::load(&genvector_format::save(doc, false)).unwrap();
     assert!(back.symbols[0].dynamic);
     assert_eq!(back.node(inst).unwrap().extras().symbol_overrides, doc.node(inst).unwrap().extras().symbol_overrides);
     assert_eq!(back.symbols, doc.symbols);
@@ -1769,7 +1769,7 @@ fn a_replace_that_finishes_after_an_object_was_picked_selects_the_instance_again
     let inst = pair(&mut s, "dynamic");
     s.execute("select.set", &json!({"ids": [inst.0]})).unwrap();
     let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>";
-    let p = json!({"name": "a.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes()), "replace": true});
+    let p = json!({"name": "a.svg", "dataBase64": genvector_format::base64_encode(svg.as_bytes()), "replace": true});
     let read = s.prepare_place(&p).unwrap().read().unwrap();
     s.execute("symbol.instance.selectPart", &json!({"id": inst.0, "path": [1]})).unwrap();
     s.place_read(read).unwrap();

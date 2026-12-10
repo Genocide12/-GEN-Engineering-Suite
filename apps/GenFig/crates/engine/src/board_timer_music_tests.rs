@@ -1,7 +1,7 @@
 //! Timer music: the play/stop state machine following the shared timer, and the settings kept
 //! with each person's preferences.
 
-use figcraft_doc::BoardTimer;
+use genfig_doc::BoardTimer;
 use serde_json::json;
 
 use crate::board_tests::board;

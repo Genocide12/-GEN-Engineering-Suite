@@ -687,8 +687,8 @@ fn actual_box_shared_constructor_builds_and_stitches_native_intermediate_body() 
     assert!(!k.context.doing_boolean());
 }
 
-/// tangency-labs/solidcraft#18294: the closed spline outline of the issue's script as
-/// SolidCraft stores it (four cubic Bézier spans through (100, 0), (0, 60), (-100, 0) and
+/// tangency-labs/gensolid#18294: the closed spline outline of the issue's script as
+/// GenSolid stores it (four cubic Bézier spans through (100, 0), (0, 60), (-100, 0) and
 /// (0, -60)), extruded 50 along z, its top edge rounded r 3 by one session, either through
 /// `do_fillet` or step by step (`create_corners`, then `do_filleting`, as solidcore-ops
 /// runs a pass). The rounded body's face, edge and vertex counts, and the kernel's blend
@@ -788,7 +788,7 @@ fn spline_outline_top_rounded(step_by_step: bool) -> ((usize, usize, usize), Ble
     )
 }
 
-/// tangency-labs/solidcraft#18294: a session run step by step builds its round to the
+/// tangency-labs/gensolid#18294: a session run step by step builds its round to the
 /// target's approximation tolerance as `do_fillet` does, so a round kept as its definition
 /// is read through its certified net wherever the net's bound is within that tolerance
 /// (tangency-labs/solidcore#2510). Before, the steps ran outside that scope: merging the

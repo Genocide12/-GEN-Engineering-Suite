@@ -35,7 +35,7 @@ use solidcore::topology::face::p2 as face2;
 use solidcore::topology::{edge, vertex, Brep, EdgeId, FaceId};
 use solidcore::Kernel;
 
-/// The kernel SolidCraft runs (every fix on).
+/// The kernel GenSolid runs (every fix on).
 fn kernel() -> Kernel {
     Kernel {
         fixes: solidcore::kernel::UpstreamFixes::all(),

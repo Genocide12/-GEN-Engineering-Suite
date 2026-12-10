@@ -16,10 +16,10 @@ use craft::ui::runtime::env::Env;
 use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::sections::{DialogRole, FooterButton};
 use egui::{Id, Pos2, Rect, Ui};
-use photocraft_engine::prefs::save_formats::{COMMAND, SaveFormats, name, required};
+use genphoto_engine::prefs::save_formats::{COMMAND, SaveFormats, name, required};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Side {
@@ -201,7 +201,7 @@ impl StackDialog for Customize {
     type Result = SaveFormats;
 
     fn id(&self) -> DialogId {
-        dialog_id("photocraft.customizeSaveFormats")
+        dialog_id("genphoto.customizeSaveFormats")
     }
 
     fn show(&mut self, ui: &mut Ui, _stack: &DialogStack) -> Option<DialogResult<SaveFormats>> {
@@ -362,11 +362,11 @@ fn keyboard_move(
     movement
 }
 
-pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
+pub(crate) fn open(app: &mut GenPhotoApp) -> DialogId {
     app.framework.dialogs.open(Customize::new(app.session.prefs().save_formats.clone()))
 }
 
-pub(super) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn take(app: &mut GenPhotoApp, ctx: &egui::Context) {
     if let Some(DialogResult::Ok(orders)) = app.framework.dialogs.take::<Customize>()
         && let Err(error) = crate::menus::invoke(app, ctx, COMMAND, json!(orders))
     {

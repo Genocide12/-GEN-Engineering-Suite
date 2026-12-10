@@ -5,27 +5,27 @@ use craft::keymap::Mods;
 use craft::ui::contract::{DropAt, ReorderMove};
 use craft::ui::dialog::DialogId;
 use egui::Pos2;
-use vectorcraft_color::Color;
-use vectorcraft_engine::Session;
+use genvector_color::Color;
+use genvector_engine::Session;
 
 mod context_menu;
 mod lookups;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 /// One frame of the panel at `time` on the app's window context.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) {
+fn frame(app: &mut GenVectorApp, ctx: &egui::Context, time: f64) {
     let screen_rect = Some(Rect::from_min_size(Pos2::ZERO, vec2(280.0, 700.0)));
     let mut out = ctx.run_ui(egui::RawInput { time: Some(time), screen_rect, ..Default::default() }, |ui| show(app, ui));
     out.textures_delta.clear();
 }
 
 /// The app's window context, which its dialog host lives on.
-fn context(app: &VectorcraftApp) -> egui::Context {
+fn context(app: &GenVectorApp) -> egui::Context {
     app.ui_ctx.clone().expect("a window context")
 }
 
@@ -45,58 +45,58 @@ fn cmd_alt() -> Mods {
     Mods { alt: true, cmd: true, ..Default::default() }
 }
 
-fn doc(app: &VectorcraftApp) -> Document {
+fn doc(app: &GenVectorApp) -> Document {
     app.session.doc().unwrap().doc.as_ref().clone()
 }
 
 /// The row `name` is: a colour group or a swatch.
-fn key_of(app: &VectorcraftApp, name: &str) -> SwatchKey {
+fn key_of(app: &GenVectorApp, name: &str) -> SwatchKey {
     if doc(app).swatch_groups.iter().any(|g| g.name == name) { SwatchKey::Group(name.into()) } else { SwatchKey::Swatch(name.into()) }
 }
 
 /// The rows in panel order, as the browser shows every swatch.
-fn shown_rows(app: &VectorcraftApp) -> Vec<SwatchKey> {
+fn shown_rows(app: &GenVectorApp) -> Vec<SwatchKey> {
     shown_keys(&groups(app, &index_of(app), Kind::All, ""))
 }
 
 /// Feeds the browser event `event` to the panel's handler.
-fn feed(app: &mut VectorcraftApp, event: PresetEvent<SwatchKey>) {
+fn feed(app: &mut GenVectorApp, event: PresetEvent<SwatchKey>) {
     let shown = shown_rows(app);
     on_event(app, &shown, event);
 }
 
 /// The panel's rows `names` selected, as the browser selects them.
-fn select_rows(app: &mut VectorcraftApp, names: &[&str]) {
+fn select_rows(app: &mut GenVectorApp, names: &[&str]) {
     let keys: Vec<SwatchKey> = names.iter().map(|n| key_of(app, n)).collect();
     app.ui.swatches_panel.state.selection = Selection::new(keys.clone(), keys.last().cloned(), keys.first().cloned());
 }
 
 /// A click on swatch `name` with `mods` held, as the panel reports it (`used`, for the background with Alt).
-fn clicked(app: &mut VectorcraftApp, name: &str, mods: Mods) {
+fn clicked(app: &mut GenVectorApp, name: &str, mods: Mods) {
     super::apply(app, name, mods.alt);
 }
 
 /// A double click on swatch `name`.
-fn activated(app: &mut VectorcraftApp, name: &str) {
+fn activated(app: &mut GenVectorApp, name: &str) {
     let key = key_of(app, name);
     feed(app, PresetEvent::activate(key, none()));
 }
 
 /// `drag` released onto row `name` with `mods` held.
-fn dropped(app: &mut VectorcraftApp, drag: PanelDrag, name: &str, mods: Mods) {
+fn dropped(app: &mut GenVectorApp, drag: PanelDrag, name: &str, mods: Mods) {
     let (shown, at) = (shown_rows(app), DropAt::Onto(key_of(app, name)));
     dnd::on_dropped(app, &shown, &at, &drag, mods);
 }
 
 /// `drag` released on the list below its last row with `mods` held.
-fn dropped_below(app: &mut VectorcraftApp, drag: PanelDrag, mods: Mods) {
+fn dropped_below(app: &mut GenVectorApp, drag: PanelDrag, mods: Mods) {
     let shown = shown_rows(app);
     let at = DropAt::gap(None, shown.len());
     dnd::on_dropped(app, &shown, &at, &drag, mods);
 }
 
 /// The drag the row `name` starts in the active document, carrying rows `names`.
-fn rows_drag(app: &VectorcraftApp, name: &str, names: &[&str]) -> PanelDrag {
+fn rows_drag(app: &GenVectorApp, name: &str, names: &[&str]) -> PanelDrag {
     let start = dnd::DragStart::of(app.session.active().expect("a document"), index_of(app));
     dnd::drag_of(&start, &key_of(app, name), names.iter().map(|n| n.to_string()).collect())
 }
@@ -169,8 +169,8 @@ fn a_swatch_row_drag_held_across_file_revert_moves_nothing() {
     let mut app = app();
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    let folder = vectorcraft_testkit::TempDir::new("swatch-rows-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = genvector_testkit::TempDir::new("swatch-rows-revert");
+    let path = folder.join("drawing.genvector");
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     app.run("shape.ellipse", json!({"x": 20, "y": 20, "width": 20, "height": 20})).unwrap();
     let stale = rows_drag(&app, "Red", &["Red"]);
@@ -290,13 +290,13 @@ fn the_footer_acts_on_the_panels_selection() {
 }
 
 /// Art `ids` dragged off the canvas.
-fn art_drag(app: &VectorcraftApp, ids: Vec<vectorcraft_doc::NodeId>) -> PanelDrag {
+fn art_drag(app: &GenVectorApp, ids: Vec<genvector_doc::NodeId>) -> PanelDrag {
     let (document, reverts) = app.session.active().map_or((0, 0), |st| (st.uid, st.reverts));
     PanelDrag::Art { document, reverts, ids }
 }
 
 /// The browser's reorder committing `names` before row `before` (a colour group: into it).
-fn reorder_before(app: &mut VectorcraftApp, names: &[&str], before: &str) {
+fn reorder_before(app: &mut GenVectorApp, names: &[&str], before: &str) {
     let shown = shown_rows(app);
     let to = shown.iter().filter(|k| !names.contains(&name_of(k))).position(|k| name_of(k) == before).expect("the row is shown");
     let keys: Vec<SwatchKey> = names.iter().map(|n| key_of(app, n)).collect();
@@ -305,35 +305,35 @@ fn reorder_before(app: &mut VectorcraftApp, names: &[&str], before: &str) {
 }
 
 /// The open dialog with `key`, the top one when several are.
-fn dialog_id(app: &VectorcraftApp, key: &str) -> Option<DialogId> {
+fn dialog_id(app: &GenVectorApp, key: &str) -> Option<DialogId> {
     open_dialogs(app).into_iter().rev().find(|d| d.key.as_deref() == Some(key)).map(|d| d.id)
 }
 
-fn dialog_open(app: &VectorcraftApp, key: &str) -> bool {
+fn dialog_open(app: &GenVectorApp, key: &str) -> bool {
     dialog_id(app, key).is_some()
 }
 
-fn dialog_field(app: &VectorcraftApp, key: &str, field: &str) -> Value {
+fn dialog_field(app: &GenVectorApp, key: &str, field: &str) -> Value {
     open_dialogs(app).into_iter().rev().find(|d| d.key.as_deref() == Some(key)).and_then(|d| d.fields?.get(field).cloned()).unwrap_or(Value::Null)
 }
 
-fn set_field(app: &mut VectorcraftApp, key: &str, field: &str, value: Value) {
+fn set_field(app: &mut GenVectorApp, key: &str, field: &str, value: Value) {
     let id = dialog_id(app, key).expect("the dialog is open");
     answer_dialog(app, id, &[(field, value)], false);
 }
 
-fn confirm(app: &mut VectorcraftApp, key: &str) {
+fn confirm(app: &mut GenVectorApp, key: &str) {
     let id = dialog_id(app, key).expect("the dialog is open");
     answer_dialog(app, id, &[], true);
 }
 
-fn cancel(app: &mut VectorcraftApp, key: &str) {
+fn cancel(app: &mut GenVectorApp, key: &str) {
     let id = dialog_id(app, key).expect("the dialog is open");
     cancel_dialog(app, id);
 }
 
 /// One frame of the hosted dialogs, which preview live edits.
-fn dialog_frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn dialog_frame(app: &mut GenVectorApp, ctx: &egui::Context) {
     draw_dialogs(app, ctx);
 }
 
@@ -356,7 +356,7 @@ fn double_click_opens_swatch_options_and_ok_edits_linked_art() {
     assert!(!dialog_open(&app, KIND) && !app.session.in_interaction());
     let d = doc(&app);
     assert_eq!(d.swatch("Signal").and_then(|w| w.paint.color()).map(|c| c.to_hex()), Some("#00ff00".into()));
-    let fill = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = d.node(genvector_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     assert_eq!(fill, Paint::Solid { color: Color::from_hex("#00ff00").unwrap(), swatch: Some("Signal".into()), tint: 1.0 });
     assert_eq!(undo_steps(&app), undo + 1);
 }
@@ -405,7 +405,7 @@ fn a_clicked_spot_color_swatch_becomes_a_linked_color_guide_base() {
     let mut app = app();
     app.run("swatch.new", json!({"name": "Ink", "color": "#0066cc", "spot": true})).unwrap();
     app.run("swatch.new", json!({"swatch": "Ink", "tint": 40})).unwrap();
-    let spot = |app: &VectorcraftApp| app.ui.color_guide_spot.as_ref().map(|s| (s.swatch.clone(), (s.tint * 100.0).round()));
+    let spot = |app: &GenVectorApp| app.ui.color_guide_spot.as_ref().map(|s| (s.swatch.clone(), (s.tint * 100.0).round()));
     clicked(&mut app, "Ink", none());
     assert_eq!(spot(&app), Some(("Ink".to_string(), 100.0)));
     clicked(&mut app, "Ink 40%", none());
@@ -415,7 +415,7 @@ fn a_clicked_spot_color_swatch_becomes_a_linked_color_guide_base() {
 }
 
 /// The hex colors of the stops of the selection's gradient fill, and its stroke's color.
-fn stops_and_stroke(app: &VectorcraftApp) -> (Vec<String>, String) {
+fn stops_and_stroke(app: &GenVectorApp) -> (Vec<String>, String) {
     let (fill, stroke) = crate::panels::current_paints(app);
     let Paint::Gradient(g) = fill else { panic!("the fill is still a gradient: {fill:?}") };
     (g.gradient.stops.iter().map(|s| s.color.to_hex()).collect(), stroke.color().map(|c| c.to_hex()).unwrap_or_default())
@@ -486,7 +486,7 @@ fn delete_asks_then_removes_the_selection_and_unlinks_art() {
     assert!(!dialog_open(&app, confirm_key));
     let d = doc(&app);
     assert!(d.swatch("Red").is_none() && d.swatch("Bright Red").is_none() && d.swatch_groups.iter().all(|g| g.name != "Brights"));
-    let fill = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = d.node(genvector_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     assert_eq!(fill, Paint::solid(Color::from_hex("#ed1c24").unwrap()), "the art keeps its colour, unlinked");
     // Cancel keeps the swatch; Alt-click (now) deletes without asking.
     delete(&mut app, vec!["Orange".into()], false);
@@ -522,7 +522,7 @@ fn delete_confirmation_keeps_matching_swatches_in_another_drawing() {
 fn delete_confirmation_keeps_the_swatch_restored_by_revert() {
     let mut app = app();
     let key = crate::dialogs::confirm::KIND;
-    let file = std::env::temp_dir().join(format!("vectorcraft-swatch-delete-revert-{}.vectorcraft", std::process::id()));
+    let file = std::env::temp_dir().join(format!("genvector-swatch-delete-revert-{}.genvector", std::process::id()));
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
     app.run("file.saveAs", json!({"path": file.to_string_lossy()})).unwrap();
@@ -626,7 +626,7 @@ fn swatches_made_from_an_rgb_fill_stay_rgb_in_a_cmyk_document() {
     let ctx = context(&app);
     let key = crate::dialogs::new_swatch::KIND;
     app.run("file.documentColorMode", json!({"mode": "cmyk"})).unwrap();
-    let newest = |app: &VectorcraftApp| app.session.doc().unwrap().doc.swatches.last().map(|w| w.paint.clone()).expect("a swatch");
+    let newest = |app: &GenVectorApp| app.session.doc().unwrap().doc.swatches.last().map(|w| w.paint.clone()).expect("a swatch");
     let stop_colors = |p: &Paint| match p {
         Paint::Gradient(g) => g.gradient.stops.iter().map(|s| s.color).collect::<Vec<_>>(),
         other => panic!("a gradient: {other:?}"),
@@ -668,7 +668,7 @@ fn swatches_made_from_an_rgb_fill_stay_rgb_in_a_cmyk_document() {
 #[test]
 fn a_linked_paint_dropped_from_another_document_keeps_its_colors() {
     let mut app = app();
-    let ink = |app: &mut VectorcraftApp, hex: &str| app.run("swatch.new", json!({"name": "Ink", "color": hex, "global": true})).unwrap();
+    let ink = |app: &mut GenVectorApp, hex: &str| app.run("swatch.new", json!({"name": "Ink", "color": hex, "global": true})).unwrap();
     let red = Color::from_hex("#ff0000").unwrap();
     ink(&mut app, "#ff0000");
     let stops = json!([{"offset": 0, "color": "#ff0000", "swatch": "Ink"}, {"offset": 1, "color": "#ffffff"}]);
@@ -734,11 +734,11 @@ fn new_color_group_dialog_makes_a_group_from_swatches_or_artwork() {
     let d = doc(&app);
     let g = d.swatch_groups.iter().find(|g| g.name == "Color Group 2").expect("group made");
     assert_eq!(g.swatches.iter().map(|w| (w.name.as_str(), w.global)).collect::<Vec<_>>(), [("R=18 G=52 B=86", true)]);
-    let fill = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = d.node(genvector_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     assert_eq!(fill, Paint::Solid { color: Color::from_hex("#123456").unwrap(), swatch: Some("R=18 G=52 B=86".into()), tint: 1.0 });
 }
 
-fn names_of(app: &VectorcraftApp, group: Option<&str>) -> Vec<String> {
+fn names_of(app: &GenVectorApp, group: Option<&str>) -> Vec<String> {
     let d = &app.session.active().unwrap().doc;
     let list = match group {
         Some(g) => &d.swatch_groups.iter().find(|x| x.name == g).unwrap().swatches,
@@ -762,7 +762,7 @@ fn double_clicking_a_pattern_edits_it_without_painting_its_tile() {
     let d = doc(&app);
     let pe = d.pattern_edit.as_ref().expect("the double-click opens pattern editing");
     assert_eq!(pe.pattern, "Dots");
-    let fill = d.node(vectorcraft_doc::NodeId(art)).unwrap().appearance.fill_paint();
+    let fill = d.node(genvector_doc::NodeId(art)).unwrap().appearance.fill_paint();
     assert!(!matches!(fill, Paint::Pattern { .. }), "the art is not painted: {}", app.ui.status);
     for n in d.node(pe.layer).unwrap().children().unwrap() {
         assert!(!matches!(n.appearance.fill_paint(), Paint::Pattern { .. }), "the tile keeps its own fill: {}", app.ui.status);
@@ -851,7 +851,7 @@ fn footer_drops_ignore_rows_from_another_document() {
 }
 
 /// The document and its undo step count.
-fn doc_and_steps(app: &VectorcraftApp) -> (Document, usize) {
+fn doc_and_steps(app: &GenVectorApp) -> (Document, usize) {
     (doc(app), undo_steps(app))
 }
 
@@ -1071,12 +1071,12 @@ fn art_dropped_on_the_panel_becomes_a_pattern_swatch() {
     let mut app = app();
     let id = app.run("shape.star", json!({"cx": 50, "cy": 50, "radius1": 20, "radius2": 9, "points": 5})).unwrap()["id"].as_u64().unwrap();
     let before = doc(&app);
-    let drag = art_drag(&app, vec![vectorcraft_doc::NodeId(id)]);
+    let drag = art_drag(&app, vec![genvector_doc::NodeId(id)]);
     dropped_below(&mut app, drag, none());
     let patterns = app.run("pattern.list", json!({})).unwrap();
     assert_eq!(patterns["patterns"].as_array().map(Vec::len), Some(1), "{patterns}");
     assert_eq!(patterns["editing"], Value::Null, "no pattern editing mode");
-    assert_eq!(doc(&app).node(vectorcraft_doc::NodeId(id)), before.node(vectorcraft_doc::NodeId(id)), "the art stays as it was");
+    assert_eq!(doc(&app).node(genvector_doc::NodeId(id)), before.node(genvector_doc::NodeId(id)), "the art stays as it was");
 }
 
 #[test]
@@ -1084,7 +1084,7 @@ fn swatches_ignore_artwork_from_another_document_with_the_same_object_id() {
     let mut app = app();
     let shape = json!({"x": 10, "y": 10, "width": 20, "height": 20});
     let source = app.run("shape.rectangle", shape.clone()).unwrap()["id"].as_u64().unwrap();
-    let drag = art_drag(&app, vec![vectorcraft_doc::NodeId(source)]);
+    let drag = art_drag(&app, vec![genvector_doc::NodeId(source)]);
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let local = app.run("shape.rectangle", shape).unwrap()["id"].as_u64().unwrap();
     assert_eq!(source, local);
@@ -1093,7 +1093,7 @@ fn swatches_ignore_artwork_from_another_document_with_the_same_object_id() {
     assert!(doc(&app).patterns.is_empty(), "foreign artwork cannot create a pattern");
 
     let star = app.run("shape.star", json!({"cx": 50, "cy": 50, "radius1": 20, "radius2": 9, "points": 5})).unwrap()["id"].as_u64().unwrap();
-    let local_drag = art_drag(&app, vec![vectorcraft_doc::NodeId(star)]);
+    let local_drag = art_drag(&app, vec![genvector_doc::NodeId(star)]);
     dropped_below(&mut app, local_drag, none());
     assert_eq!(doc(&app).patterns.len(), 1, "the same document's artwork can create a pattern");
     let before = doc(&app).patterns[0].clone();
@@ -1111,9 +1111,9 @@ fn art_alt_dropped_on_a_pattern_swatch_replaces_its_tile_art() {
     let square = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     app.run("object.pattern.make", json!({"ids": [square], "name": "Dots", "edit": false})).unwrap();
     let id = app.run("shape.star", json!({"cx": 50, "cy": 50, "radius1": 20, "radius2": 9, "points": 5})).unwrap()["id"].as_u64().unwrap();
-    let star = vectorcraft_doc::NodeId(id);
-    let count = |app: &mut VectorcraftApp| app.run("pattern.list", json!({})).unwrap()["patterns"].as_array().map(Vec::len);
-    let tile_art = |app: &VectorcraftApp| app.session.doc().unwrap().doc.pattern("Dots").map(|p| p.art.clone());
+    let star = genvector_doc::NodeId(id);
+    let count = |app: &mut GenVectorApp| app.run("pattern.list", json!({})).unwrap()["patterns"].as_array().map(Vec::len);
+    let tile_art = |app: &GenVectorApp| app.session.doc().unwrap().doc.pattern("Dots").map(|p| p.art.clone());
     let (before, undo, star_before) = (tile_art(&app), undo_steps(&app), doc(&app).node(star).cloned());
     let drag = art_drag(&app, vec![star]);
     dropped(&mut app, drag.clone(), "Dots", alt());
@@ -1184,7 +1184,7 @@ fn a_recent_color_chip_paints_its_own_color_when_another_chip_draws_the_same() {
     app.run("select.set", json!({"ids": [id]})).unwrap();
     let mut panel = Panel::new(app, show);
     panel.click_role_nth(&hex, Role::LIST_BOX_OPTION, 1);
-    assert_eq!(fill_of(&panel.app(), vectorcraft_doc::NodeId(id)), Some(Paint::solid(cmyk)), "the second chip's CMYK color");
+    assert_eq!(fill_of(&panel.app(), genvector_doc::NodeId(id)), Some(Paint::solid(cmyk)), "the second chip's CMYK color");
 }
 
 /// A secondary click on a Recent Colors chip paints the selection with its color, as a click does.
@@ -1251,7 +1251,7 @@ fn recent_colors_wrap_at_the_grid_width_in_the_popover() {
 
 /// The app with a filled rectangle whose fill changed more times than Recent Colors keeps; → it and the recent
 /// colors' hex names, newest first.
-fn app_with_full_recent_colors() -> (VectorcraftApp, Vec<String>) {
+fn app_with_full_recent_colors() -> (GenVectorApp, Vec<String>) {
     let mut app = app();
     let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
     for i in 0..40u32 {
@@ -1264,31 +1264,31 @@ fn app_with_full_recent_colors() -> (VectorcraftApp, Vec<String>) {
 
 /// A rectangle filled with a CMYK color and then an RGB one, so Recent Colors holds the RGB color
 /// first and the CMYK one second; → its id and the CMYK color.
-fn art_with_two_recent_colors(app: &mut VectorcraftApp) -> (vectorcraft_doc::NodeId, Color) {
+fn art_with_two_recent_colors(app: &mut GenVectorApp) -> (genvector_doc::NodeId, Color) {
     let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
     app.run("paint.setFill", json!({"ids": [id], "color": {"c": 10, "m": 60, "y": 20, "k": 5}, "keepModel": true})).unwrap();
     app.run("paint.setFill", json!({"ids": [id], "color": "#2050a0"})).unwrap();
     let cmyk = app.session.recent_colors[1];
     assert!(matches!(cmyk, Color::Cmyk { .. }), "the second recent color is CMYK: {cmyk:?}");
-    (vectorcraft_doc::NodeId(id), cmyk)
+    (genvector_doc::NodeId(id), cmyk)
 }
 
 /// The fill of art `id`.
-fn fill_of(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> Option<Paint> {
+fn fill_of(app: &GenVectorApp, id: genvector_doc::NodeId) -> Option<Paint> {
     app.session.doc().unwrap().doc.node(id).map(|n| n.appearance.fill_paint())
 }
 
 /// The newest ungrouped swatch.
-fn newest_swatch(app: &VectorcraftApp) -> Swatch {
+fn newest_swatch(app: &GenVectorApp) -> Swatch {
     app.session.doc().unwrap().doc.swatches.last().cloned().expect("a swatch")
 }
 
 /// How many swatches are spot colors.
-fn spot_count(app: &VectorcraftApp) -> usize {
+fn spot_count(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().doc.swatches_iter().filter(|w| w.spot).count()
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -1322,7 +1322,7 @@ fn a_color_cmd_dropped_on_the_panel_becomes_a_spot_swatch() {
     dropped(&mut app, PanelDrag::paint(Paint::solid(rgb)), "Red", cmd());
     let newest = newest_swatch(&app);
     assert_eq!((newest.paint, newest.spot), (Paint::solid(rgb), true), "{}", app.ui.status);
-    assert_eq!(doc(&app).color_mode, vectorcraft_doc::ColorMode::Cmyk);
+    assert_eq!(doc(&app).color_mode, genvector_doc::ColorMode::Cmyk);
     let count = doc(&app).swatches_iter().count();
     app.run("edit.undo", json!({})).unwrap();
     assert_eq!(doc(&app).swatches_iter().count(), count - 1);
@@ -1348,8 +1348,8 @@ fn a_cmd_drop_of_other_paints_or_rows_makes_no_spot_color() {
     let spots = spot_count(&app);
     let count = doc(&app).swatches_iter().count();
     let stops =
-        vec![vectorcraft_color::GradientStop::new(0.0, Color::from_hex("#ff0000").unwrap()), vectorcraft_color::GradientStop::new(1.0, Color::WHITE)];
-    let grad = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::new(GradientKind::Radial, stops))));
+        vec![genvector_color::GradientStop::new(0.0, Color::from_hex("#ff0000").unwrap()), genvector_color::GradientStop::new(1.0, Color::WHITE)];
+    let grad = Paint::Gradient(Box::new(genvector_color::GradientPaint::new(genvector_color::Gradient::new(GradientKind::Radial, stops))));
     dropped(&mut app, PanelDrag::paint(grad), "Red", cmd());
     assert!(matches!(newest_swatch(&app).paint, Paint::Gradient(_)), "a gradient swatch: {}", app.ui.status);
     assert_eq!((doc(&app).swatches_iter().count(), spot_count(&app)), (count + 1, spots));
@@ -1421,8 +1421,8 @@ fn alt_dropping_a_gradient_on_a_gradient_swatch_replaces_it() {
     let mut app = app();
     let grad = |c: &str| {
         let stops =
-            vec![vectorcraft_color::GradientStop::new(0.0, Color::from_hex(c).unwrap()), vectorcraft_color::GradientStop::new(1.0, Color::WHITE)];
-        Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::new(GradientKind::Radial, stops))))
+            vec![genvector_color::GradientStop::new(0.0, Color::from_hex(c).unwrap()), genvector_color::GradientStop::new(1.0, Color::WHITE)];
+        Paint::Gradient(Box::new(genvector_color::GradientPaint::new(genvector_color::Gradient::new(GradientKind::Radial, stops))))
     };
     let count = doc(&app).swatches_iter().count();
     dropped(&mut app, PanelDrag::paint(grad("#ff0000")), "Ocean", alt());
@@ -1458,7 +1458,7 @@ fn alt_dragging_a_swatch_onto_another_of_its_kind_replaces_its_color() {
     assert_eq!((orange.paint.color(), orange.global), (Some(red), true), "Orange takes Red's color");
     assert_eq!(names_of(&app, None), before, "Red stays and Orange keeps its place");
     assert_eq!(undo_steps(&app), undo + 1);
-    let fill = d.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.fill_paint();
+    let fill = d.node(genvector_doc::NodeId(id)).unwrap().appearance.fill_paint();
     assert_eq!(fill.color(), Some(red), "art linked to Orange takes the new color");
     // A gradient dropped on a color, and a swatch dropped without Alt, move as before.
     let drag = rows_drag(&app, "Sunset", &["Sunset"]);
@@ -1491,7 +1491,7 @@ fn menu_targets_follow_the_panel_selection() {
 #[test]
 fn kind_filter() {
     let solid = Paint::solid(Color::BLACK);
-    let grad = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(Default::default())));
+    let grad = Paint::Gradient(Box::new(genvector_color::GradientPaint::new(Default::default())));
     assert!(Kind::All.accepts(&grad, false));
     assert!(Kind::Color.accepts(&solid, false));
     assert!(!Kind::Color.accepts(&grad, false));
@@ -1554,7 +1554,7 @@ fn deselecting_keeps_the_arts_swatch_highlighted() {
     // New art's paints back to the defaults, as for art that came in with a file.
     app.run("paint.default", json!({})).unwrap();
     // The swatch the panel lights for the active paint, as a pass asks for it.
-    let shown = |app: &mut VectorcraftApp| {
+    let shown = |app: &mut GenVectorApp| {
         let mut model = std::mem::take(&mut app.ui.swatches_panel);
         let kept = model.kept(app, active_swatch(app));
         app.ui.swatches_panel = model;
@@ -1619,7 +1619,7 @@ fn images_and_unswatched_text_highlight_no_swatch() {
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = genvector_format::base64_encode(&png);
     app.run("file.place", json!({"name": "a.png", "dataBase64": data, "link": false})).unwrap();
     assert_eq!(active_swatch(&app), None, "an image: no swatch");
     let text = app.run("text.create", json!({"x": 10, "y": 50, "text": "Hi"})).unwrap()["id"].clone();
@@ -1635,7 +1635,7 @@ fn lab_spot_tiles_show_the_colour_the_spot_colors_options_pick() {
     let mut app = app();
     let lab = Color::lab(60.0, 50.0, 20.0);
     app.run("swatch.new", json!({"name": "Ink", "color": lab, "spot": true})).unwrap();
-    let tile = |app: &VectorcraftApp| {
+    let tile = |app: &GenVectorApp| {
         let d = doc(app);
         shown(&d, &index_of(app), d.swatch("Ink").expect("the Ink swatch")).0.color().unwrap()
     };
@@ -1779,7 +1779,7 @@ fn the_swatch_libraries_menu_fits_its_rows_like_a_library_panels_menu() {
     use craft::ui::contract::Role;
     use egui::{Key, Modifiers};
 
-    fn library(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn library(app: &mut GenVectorApp, ui: &mut Ui) {
         let panel = library_panel::last_open(&app.ui).expect("a library panel is open").panel();
         library_panel::show(app, ui, &panel);
     }

@@ -21,7 +21,7 @@ use craft::ui::tile_grid::{Tile, TileGrid};
 use craft::ui::value_drag::SliderScale;
 use egui::{Response, Ui};
 use serde_json::{Value, json};
-use vectorcraft_effects::{GRAPHICS, INFLATE, MATERIAL, MappedGraphic, PlanarFace, REVOLVE, ROTATE};
+use genvector_effects::{GRAPHICS, INFLATE, MATERIAL, MappedGraphic, PlanarFace, REVOLVE, ROTATE};
 
 use super::three_d::Data;
 use crate::panel_drag::PanelDrag;
@@ -97,7 +97,7 @@ fn draw(ui: &mut Ui, fields: &mut DialogFields, cx: &mut CustomContext, data: &R
 
 fn body(ui: &mut Ui, fields: &mut DialogFields, cx: &mut CustomContext, data: &Data) {
     let effect = data.effect.as_deref();
-    let takes = effect.is_some_and(vectorcraft_effects::takes_graphics);
+    let takes = effect.is_some_and(genvector_effects::takes_graphics);
     if let Some(action) = library(ui, data, takes) {
         fields.set(ACTION, FieldValue::Json(action.to_value()));
     }
@@ -111,7 +111,7 @@ fn body(ui: &mut Ui, fields: &mut DialogFields, cx: &mut CustomContext, data: &D
         return;
     }
     let raw = json_of(fields, GRAPHICS).unwrap_or(Value::Null);
-    let mut list: Vec<MappedGraphic> = vectorcraft_effects::mapped_graphics(&json!({ GRAPHICS: raw }));
+    let mut list: Vec<MappedGraphic> = genvector_effects::mapped_graphics(&json!({ GRAPHICS: raw }));
     Text::new(tl!("Mapped graphics")).show(ui);
     if list.is_empty() {
         Text::new(tl!("Pick a graphic above to map it onto the object.")).shade(Shade::Faint).show(ui);
@@ -139,8 +139,8 @@ fn body(ui: &mut Ui, fields: &mut DialogFields, cx: &mut CustomContext, data: &D
         }
     }
     // The ranges the effect takes, so every stored value shows as it is.
-    let max = vectorcraft_effects::GRAPHIC_MAX_OFFSET;
-    let (scale_lo, scale_hi) = vectorcraft_effects::GRAPHIC_SCALE_RANGE;
+    let max = genvector_effects::GRAPHIC_MAX_OFFSET;
+    let (scale_lo, scale_hi) = genvector_effects::GRAPHIC_SCALE_RANGE;
     let params = [
         Param::number("graphicX", "X", 0.0, 1.0, 1).bounds(Some(-max), Some(max)).resettable(),
         Param::number("graphicY", "Y", 0.0, 1.0, 1).bounds(Some(-max), Some(max)).resettable(),
@@ -255,13 +255,13 @@ fn library(ui: &mut Ui, data: &Data, apply: bool) -> Option<Action> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::VectorcraftApp;
+    use crate::GenVectorApp;
     use crate::tests::panel_harness::Panel;
     use craft::ui::contract::{ListDrag, Role};
     use craft::ui::list::{List, ListRow};
     use craft::ui::runtime::drag;
 
-    fn draw_graphics(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn draw_graphics(app: &mut GenVectorApp, ui: &mut Ui) {
         let st = app.session.active().unwrap();
         let payload = PanelDrag::Art { document: st.uid, reverts: st.reverts, ids: st.selection.objects.clone() };
         ui.allocate_ui(egui::vec2(ui.available_width(), 80.0), |ui| {
@@ -278,14 +278,14 @@ mod tests {
 
     #[test]
     fn held_graphics_drag_is_refused_after_the_opening_drawing_reverts() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-        let dir = vectorcraft_testkit::TempDir::new("three-d-graphics-revert");
+        let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
+        let dir = genvector_testkit::TempDir::new("three-d-graphics-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let shape = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 50, "height": 50})).unwrap()["id"].clone();
         app.run("threeD.addGraphic", json!({"name": "Opening Graphic"})).unwrap();
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.genvector")})).unwrap();
         app.run("shape.rectangle", json!({"x": 120, "y": 90, "width": 45, "height": 40})).unwrap();
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         assert!(app.session.set_active(0));

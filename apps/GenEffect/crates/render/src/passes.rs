@@ -12,9 +12,9 @@
 use std::future::Future;
 use std::task::{Context, Poll, Waker};
 
-use effectcraft_project::ItemId;
-use effectcraft_raster::Image;
-use effectcraft_time::Tick;
+use geneffect_project::ItemId;
+use geneffect_raster::Image;
+use geneffect_time::Tick;
 
 use crate::{Accelerator, AutoKey, Backend, Renderer};
 

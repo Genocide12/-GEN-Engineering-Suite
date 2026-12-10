@@ -8352,7 +8352,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
-name = "vectorcraft"
+name = "genvector"
 version = "0.25.3"
 dependencies = [
  "arboard",
@@ -8377,10 +8377,10 @@ dependencies = [
  "rustix 1.1.6",
  "serde_json",
  "tempfile",
- "vectorcraft-engine",
- "vectorcraft-render",
- "vectorcraft-text",
- "vectorcraft-ui-egui",
+ "genvector-engine",
+ "genvector-render",
+ "genvector-text",
+ "genvector-ui-egui",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -8397,36 +8397,36 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-affinity"
+name = "genvector-affinity"
 version = "0.25.3"
 dependencies = [
  "craft-affinity",
  "craft-image-codecs",
  "proptest",
- "vectorcraft-affinity",
+ "genvector-affinity",
 ]
 
 [[package]]
-name = "vectorcraft-apischema"
+name = "genvector-apischema"
 version = "0.25.3"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
-name = "vectorcraft-brush"
+name = "genvector-brush"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
  "kurbo 0.13.1",
  "serde",
  "serde_json",
- "vectorcraft-color",
- "vectorcraft-doc",
+ "genvector-color",
+ "genvector-doc",
 ]
 
 [[package]]
-name = "vectorcraft-cad"
+name = "genvector-cad"
 version = "0.25.3"
 dependencies = [
  "acadrust",
@@ -8440,16 +8440,16 @@ dependencies = [
  "image",
  "kurbo 0.13.1",
  "serde_json",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-text",
  "web-time",
 ]
 
 [[package]]
-name = "vectorcraft-cli"
+name = "genvector-cli"
 version = "0.25.3"
 dependencies = [
  "craft",
@@ -8460,22 +8460,22 @@ dependencies = [
  "objc2-core-text",
  "serde_json",
  "tempfile",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-engine",
- "vectorcraft-format",
- "vectorcraft-mcp",
- "vectorcraft-quicklook",
- "vectorcraft-render",
- "vectorcraft-svg",
- "vectorcraft-testkit",
- "vectorcraft-text",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-engine",
+ "genvector-format",
+ "genvector-mcp",
+ "genvector-quicklook",
+ "genvector-render",
+ "genvector-svg",
+ "genvector-testkit",
+ "genvector-text",
  "windows",
  "winsafe",
 ]
 
 [[package]]
-name = "vectorcraft-color"
+name = "genvector-color"
 version = "0.25.3"
 dependencies = [
  "craft-cms",
@@ -8491,7 +8491,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-cut"
+name = "genvector-cut"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8502,13 +8502,13 @@ dependencies = [
  "serde_json",
  "serialport",
  "thiserror 2.0.21",
- "vectorcraft-cut",
- "vectorcraft-doc",
+ "genvector-cut",
+ "genvector-doc",
  "winapi-util",
 ]
 
 [[package]]
-name = "vectorcraft-doc"
+name = "genvector-doc"
 version = "0.25.3"
 dependencies = [
  "chrono",
@@ -8526,13 +8526,13 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "tiff",
- "vectorcraft-color",
- "vectorcraft-doc",
+ "genvector-color",
+ "genvector-doc",
  "zune-jpeg",
 ]
 
 [[package]]
-name = "vectorcraft-effects"
+name = "genvector-effects"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8544,17 +8544,17 @@ dependencies = [
  "kurbo 0.13.1",
  "serde_json",
  "svgtypes 0.16.1",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-plugins",
- "vectorcraft-text",
- "vectorcraft-three-d",
- "vectorcraft-trace",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-plugins",
+ "genvector-text",
+ "genvector-three-d",
+ "genvector-trace",
  "wat",
 ]
 
 [[package]]
-name = "vectorcraft-engine"
+name = "genvector-engine"
 version = "0.25.3"
 dependencies = [
  "apple-native-keyring-store",
@@ -8600,28 +8600,28 @@ dependencies = [
  "thiserror 2.0.21",
  "tiff",
  "unicode-normalization",
- "vectorcraft-affinity",
- "vectorcraft-apischema",
- "vectorcraft-brush",
- "vectorcraft-cad",
- "vectorcraft-color",
- "vectorcraft-cut",
- "vectorcraft-doc",
- "vectorcraft-eps",
- "vectorcraft-format",
- "vectorcraft-js",
- "vectorcraft-metafile",
- "vectorcraft-pdf",
- "vectorcraft-plugins",
- "vectorcraft-quicklook",
- "vectorcraft-render",
- "vectorcraft-scriptcheck",
- "vectorcraft-svg",
- "vectorcraft-testkit",
- "vectorcraft-text",
- "vectorcraft-three-d",
- "vectorcraft-tools",
- "vectorcraft-trace",
+ "genvector-affinity",
+ "genvector-apischema",
+ "genvector-brush",
+ "genvector-cad",
+ "genvector-color",
+ "genvector-cut",
+ "genvector-doc",
+ "genvector-eps",
+ "genvector-format",
+ "genvector-js",
+ "genvector-metafile",
+ "genvector-pdf",
+ "genvector-plugins",
+ "genvector-quicklook",
+ "genvector-render",
+ "genvector-scriptcheck",
+ "genvector-svg",
+ "genvector-testkit",
+ "genvector-text",
+ "genvector-three-d",
+ "genvector-tools",
+ "genvector-trace",
  "wat",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",
@@ -8630,7 +8630,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-eps"
+name = "genvector-eps"
 version = "0.25.3"
 dependencies = [
  "craft-eps",
@@ -8649,20 +8649,20 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "skrifa 0.47.0",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-eps",
- "vectorcraft-metafile",
- "vectorcraft-pdf",
- "vectorcraft-render",
- "vectorcraft-testkit",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-eps",
+ "genvector-metafile",
+ "genvector-pdf",
+ "genvector-render",
+ "genvector-testkit",
+ "genvector-text",
 ]
 
 [[package]]
-name = "vectorcraft-format"
+name = "genvector-format"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8674,13 +8674,13 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "vectorcraft-brush",
- "vectorcraft-doc",
- "vectorcraft-testkit",
+ "genvector-brush",
+ "genvector-doc",
+ "genvector-testkit",
 ]
 
 [[package]]
-name = "vectorcraft-js"
+name = "genvector-js"
 version = "0.25.3"
 dependencies = [
  "chrono",
@@ -8691,7 +8691,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-mcp"
+name = "genvector-mcp"
 version = "0.25.3"
 dependencies = [
  "craft",
@@ -8702,17 +8702,17 @@ dependencies = [
  "proptest",
  "serde_json",
  "socket2",
- "vectorcraft-doc",
- "vectorcraft-engine",
- "vectorcraft-format",
- "vectorcraft-render",
- "vectorcraft-svg",
- "vectorcraft-testkit",
- "vectorcraft-tools",
+ "genvector-doc",
+ "genvector-engine",
+ "genvector-format",
+ "genvector-render",
+ "genvector-svg",
+ "genvector-testkit",
+ "genvector-tools",
 ]
 
 [[package]]
-name = "vectorcraft-metafile"
+name = "genvector-metafile"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8721,15 +8721,15 @@ dependencies = [
  "craft-pathops",
  "image",
  "kurbo 0.13.1",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-text",
 ]
 
 [[package]]
-name = "vectorcraft-pdf"
+name = "genvector-pdf"
 version = "0.25.3"
 dependencies = [
  "aes 0.8.4",
@@ -8756,27 +8756,27 @@ dependencies = [
  "skrifa 0.47.0",
  "smallvec",
  "thiserror 2.0.21",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-pdf",
- "vectorcraft-testkit",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-pdf",
+ "genvector-testkit",
+ "genvector-text",
 ]
 
 [[package]]
-name = "vectorcraft-plugin-worker"
+name = "genvector-plugin-worker"
 version = "0.25.3"
 dependencies = [
  "js-sys",
- "vectorcraft-plugins",
+ "genvector-plugins",
  "wasm-bindgen",
  "web-sys",
 ]
 
 [[package]]
-name = "vectorcraft-plugins"
+name = "genvector-plugins"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8788,10 +8788,10 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-js",
- "vectorcraft-plugins",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-js",
+ "genvector-plugins",
  "wasmi",
  "wasmparser 0.228.0",
  "wat",
@@ -8799,19 +8799,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-quicklook"
+name = "genvector-quicklook"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
  "image",
  "rustix 1.1.6",
  "thiserror 2.0.21",
- "vectorcraft-doc",
- "vectorcraft-format",
+ "genvector-doc",
+ "genvector-format",
 ]
 
 [[package]]
-name = "vectorcraft-render"
+name = "genvector-render"
 version = "0.25.3"
 dependencies = [
  "bytemuck",
@@ -8830,13 +8830,13 @@ dependencies = [
  "proptest",
  "serde_json",
  "unicode-general-category",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-plugins",
- "vectorcraft-testkit",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-plugins",
+ "genvector-testkit",
+ "genvector-text",
  "vello_common",
  "vello_cpu",
  "wat",
@@ -8845,7 +8845,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-scriptcheck"
+name = "genvector-scriptcheck"
 version = "0.25.3"
 dependencies = [
  "proptest",
@@ -8853,7 +8853,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-svg"
+name = "genvector-svg"
 version = "0.25.3"
 dependencies = [
  "craft-docpath",
@@ -8876,17 +8876,17 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-bidi",
  "usvg 0.48.1",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-render",
- "vectorcraft-testkit",
- "vectorcraft-text",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-render",
+ "genvector-testkit",
+ "genvector-text",
 ]
 
 [[package]]
-name = "vectorcraft-testkit"
+name = "genvector-testkit"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8896,16 +8896,16 @@ dependencies = [
  "kurbo 0.13.1",
  "proptest",
  "serde_json",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-engine",
- "vectorcraft-format",
- "vectorcraft-render",
- "vectorcraft-svg",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-engine",
+ "genvector-format",
+ "genvector-render",
+ "genvector-svg",
 ]
 
 [[package]]
-name = "vectorcraft-text"
+name = "genvector-text"
 version = "0.25.3"
 dependencies = [
  "craft",
@@ -8926,13 +8926,13 @@ dependencies = [
  "unicode-normalization",
  "unicode-script",
  "unicode-segmentation",
- "vectorcraft-doc",
+ "genvector-doc",
  "vello_cpu",
  "write-fonts",
 ]
 
 [[package]]
-name = "vectorcraft-three-d"
+name = "genvector-three-d"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8942,7 +8942,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-thumbnail-handler"
+name = "genvector-thumbnail-handler"
 version = "0.25.3"
 dependencies = [
  "png 0.18.1",
@@ -8951,7 +8951,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-tools"
+name = "genvector-tools"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8960,16 +8960,16 @@ dependencies = [
  "kurbo 0.13.1",
  "serde",
  "serde_json",
- "vectorcraft-brush",
- "vectorcraft-color",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-text",
- "vectorcraft-tools",
+ "genvector-brush",
+ "genvector-color",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-text",
+ "genvector-tools",
 ]
 
 [[package]]
-name = "vectorcraft-trace"
+name = "genvector-trace"
 version = "0.25.3"
 dependencies = [
  "craft-geom",
@@ -8982,7 +8982,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-ui-egui"
+name = "genvector-ui-egui"
 version = "0.25.3"
 dependencies = [
  "brotli 9.1.3",
@@ -9004,30 +9004,30 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "toml",
- "vectorcraft-apischema",
- "vectorcraft-brush",
- "vectorcraft-cad",
- "vectorcraft-color",
- "vectorcraft-cut",
- "vectorcraft-doc",
- "vectorcraft-effects",
- "vectorcraft-engine",
- "vectorcraft-eps",
- "vectorcraft-format",
- "vectorcraft-pdf",
- "vectorcraft-plugins",
- "vectorcraft-render",
- "vectorcraft-svg",
- "vectorcraft-testkit",
- "vectorcraft-text",
- "vectorcraft-three-d",
- "vectorcraft-tools",
+ "genvector-apischema",
+ "genvector-brush",
+ "genvector-cad",
+ "genvector-color",
+ "genvector-cut",
+ "genvector-doc",
+ "genvector-effects",
+ "genvector-engine",
+ "genvector-eps",
+ "genvector-format",
+ "genvector-pdf",
+ "genvector-plugins",
+ "genvector-render",
+ "genvector-svg",
+ "genvector-testkit",
+ "genvector-text",
+ "genvector-three-d",
+ "genvector-tools",
  "wat",
  "web-time",
 ]
 
 [[package]]
-name = "vectorcraft-web"
+name = "genvector-web"
 version = "0.25.3"
 dependencies = [
  "craft",
@@ -9039,10 +9039,10 @@ dependencies = [
  "js-sys",
  "log",
  "serde_json",
- "vectorcraft-engine",
- "vectorcraft-format",
- "vectorcraft-text",
- "vectorcraft-ui-egui",
+ "genvector-engine",
+ "genvector-format",
+ "genvector-text",
+ "genvector-ui-egui",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

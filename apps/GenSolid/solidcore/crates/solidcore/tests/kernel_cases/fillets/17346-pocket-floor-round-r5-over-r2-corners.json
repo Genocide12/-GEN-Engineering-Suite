@@ -484,7 +484,7 @@
     ],
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#17346"
+      "tangency-labs/gensolid#17346"
     ],
     "tolerance": {
       "rel": 1e-09
@@ -501,7 +501,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#17346"
+    "tangency-labs/gensolid#17346"
   ],
   "ungraded": [],
   "what": "40x20x20 block with 20x10x10 open pocket whose vertical corners are rounded r=2, then the entire floor tangent chain rounded R=5 (> r)",

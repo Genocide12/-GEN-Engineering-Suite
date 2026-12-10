@@ -77,7 +77,7 @@ pub(super) fn read_regular(path: &Path, max_bytes: u64) -> std::result::Result<V
     }
 
     // The whole file is reserved up front, and one that grows or shrinks during the read is an error
-    texturecraft_formats::read_whole(file, metadata.len(), path).map_err(|error| error.to_string())
+    gentexture_formats::read_whole(file, metadata.len(), path).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

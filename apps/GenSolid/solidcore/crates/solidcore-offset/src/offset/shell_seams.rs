@@ -1000,7 +1000,7 @@ mod tests {
         assert!(on_cone(&b, side, &input));
     }
 
-    /// SolidCraft #14376: a 270° corner cylinder lobe at `(-15, +15)` has no seam edge, yet its
+    /// GenSolid #14376: a 270° corner cylinder lobe at `(-15, +15)` has no seam edge, yet its
     /// concave box-wall boundary sits right on `u = 0°/360°`. `Clearance::Holes` leaves it alone,
     /// while `Clearance::Features` turns its seam into the middle of the unused 90° quadrant
     /// (315°), after which it reports `AlreadyClear` and `seams_back` restores the original chart.

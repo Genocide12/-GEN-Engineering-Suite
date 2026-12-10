@@ -121,8 +121,8 @@ fn render_tiled_with_alloc<A: BufferAlloc + Sync>(
     let tile = tile.max(1);
     // Lab documents mix Normal blending in CIELAB, as Photoshop does (psblend::LAB_MIX); 32-bit
     // documents don't clip Add / Divide or Hue / Saturation / Color / Luminosity at 1 (psblend::HDR).
-    let lab = doc.mode == photocraft_color::ColorMode::Lab;
-    let hdr = doc.depth == photocraft_color::SampleType::F32;
+    let lab = doc.mode == genphoto_color::ColorMode::Lab;
+    let hdr = doc.depth == genphoto_color::SampleType::F32;
     // CMYK layers are read through the document's own CMYK profile (thread-local scope).
     let cmyk = cmyk_space(doc);
     let cmyk = cmyk.as_ref();
@@ -143,14 +143,14 @@ fn render_tiled_with_alloc<A: BufferAlloc + Sync>(
     }
     cx.set_fx_clip(rect);
     let prefix = cache.and_then(|c| c.prepare(doc).map(|p| (c, p)));
-    let run = |t: Rect| photocraft_color::convert::with_cmyk_space(cmyk, || in_blend_space(lab, hdr, || render_tile(doc, t, cx, prefix, alloc)));
+    let run = |t: Rect| genphoto_color::convert::with_cmyk_space(cmyk, || in_blend_space(lab, hdr, || render_tile(doc, t, cx, prefix, alloc)));
     if i64::from(rect.width()) <= i64::from(tile) && i64::from(rect.height()) <= i64::from(tile) {
         return run(rect);
     }
     // Effect maps are built once, here, before any tile needs them (#276): only those of the
     // layers above the cached composite when it covers every tile.
     let skip = prefix.filter(|&(c, p)| c.covers(tile_rects(rect, tile), p)).map_or(0, |(_, p)| p.at);
-    prepare_effects_with(&doc.layers[skip..], rect, cx, alloc, |f| photocraft_color::convert::with_cmyk_space(cmyk, || in_blend_space(lab, hdr, f)))?;
+    prepare_effects_with(&doc.layers[skip..], rect, cx, alloc, |f| genphoto_color::convert::with_cmyk_space(cmyk, || in_blend_space(lab, hdr, f)))?;
     // Tiles are written straight into the output, one row of tiles (a band) at a time, so the
     // peak is the output plus the tiles in flight, not a second full-size copy.
     let w = rect.width() as usize;
@@ -223,13 +223,13 @@ pub(crate) fn in_blend_space<R>(lab: bool, hdr: bool, f: impl FnOnce() -> R) -> 
 }
 
 /// The document's own CMYK profile for reading its CMYK pixels (`None`: not a CMYK document,
-/// untagged, or the built-in coated CMYK). Enter it with `photocraft_color::convert::with_cmyk_space`
+/// untagged, or the built-in coated CMYK). Enter it with `genphoto_color::convert::with_cmyk_space`
 /// around code that converts the document's CMYK pixels or colours to RGB.
-pub fn cmyk_space(doc: &Document) -> Option<std::sync::Arc<photocraft_color::convert::CmykSpace>> {
-    if doc.mode != photocraft_color::ColorMode::Cmyk {
+pub fn cmyk_space(doc: &Document) -> Option<std::sync::Arc<genphoto_color::convert::CmykSpace>> {
+    if doc.mode != genphoto_color::ColorMode::Cmyk {
         return None;
     }
-    photocraft_color::convert::CmykSpace::for_profile(doc.icc_profile.as_ref())
+    genphoto_color::convert::CmykSpace::for_profile(doc.icc_profile.as_ref())
 }
 
 /// Pixels per band of [`render_bands`] (a 14000 px wide band is ~600 rows, ~130 MB of f32).
@@ -242,7 +242,7 @@ pub const BAND_PIXELS: u64 = 8 << 20;
 pub enum RenderBandsError<E> {
     /// The compositor could not reserve or size one of its RGBA buffers. Earlier complete bands
     /// may already have been delivered to the sink.
-    Allocation(photocraft_raster::AllocationError),
+    Allocation(genphoto_raster::AllocationError),
     /// The caller's sink rejected a completed band.
     Sink(E),
 }
@@ -329,12 +329,12 @@ pub fn band_rows_for(width: u32, requested: i32) -> i32 {
 /// where its layers mix on their inks (#2220). Otherwise the composite goes back to CMYK through
 /// the document's own profile, the one its layers were read through. A Lab document of plain
 /// layers is composited in its L, a and b ([`native_lab::flatten_lab`]).
-pub fn flatten_to_surface(doc: &Document, fmt: photocraft_color::PixelFormat, background: Option<[f32; 3]>) -> Surface {
+pub fn flatten_to_surface(doc: &Document, fmt: genphoto_color::PixelFormat, background: Option<[f32; 3]>) -> Surface {
     composite_to_surface(doc, doc.bounds(), fmt, background)
 }
 
 /// [`flatten_to_surface`] over `rect` only (the rest of the surface stays empty).
-pub fn composite_to_surface(doc: &Document, rect: Rect, fmt: photocraft_color::PixelFormat, background: Option<[f32; 3]>) -> Surface {
+pub fn composite_to_surface(doc: &Document, rect: Rect, fmt: genphoto_color::PixelFormat, background: Option<[f32; 3]>) -> Surface {
     let paper = background.is_some_and(|bg| bg == [1.0; 3]);
     if (background.is_none() || paper)
         && let Some(s) = native::flatten_cmyk(doc, rect, fmt, paper)
@@ -347,7 +347,7 @@ pub fn composite_to_surface(doc: &Document, rect: Rect, fmt: photocraft_color::P
         return s;
     }
     let space = cmyk_space(doc);
-    let to_cmyk = fmt.mode == photocraft_color::ColorMode::Cmyk && doc.mode == photocraft_color::ColorMode::Cmyk;
+    let to_cmyk = fmt.mode == genphoto_color::ColorMode::Cmyk && doc.mode == genphoto_color::ColorMode::Cmyk;
     if to_cmyk && cmyk::renders_inks(doc) {
         return composite_inks_to_surface(doc, rect, fmt, background, space.as_ref());
     }
@@ -361,18 +361,18 @@ pub fn composite_to_surface(doc: &Document, rect: Rect, fmt: photocraft_color::P
             Some(bg) => band.over_background(bg),
             None => band,
         };
-        let mut data = photocraft_raster::scratch::take(band.px.len() * n, 0.0f32);
-        photocraft_color::convert::with_cmyk_space(space.as_ref(), || {
+        let mut data = genphoto_raster::scratch::take(band.px.len() * n, 0.0f32);
+        genphoto_color::convert::with_cmyk_space(space.as_ref(), || {
             for (p, out) in band.px.iter().zip(data.chunks_exact_mut(n)) {
                 if fmt.alpha && (p[3] <= 0.0 || p[3].is_nan()) && empty.len() == n {
                     out.copy_from_slice(&empty);
                 } else {
-                    photocraft_raster::from_rgba_into(&fmt, *p, out);
+                    genphoto_raster::from_rgba_into(&fmt, *p, out);
                 }
             }
         });
         s.write_region(band.rect, &data);
-        photocraft_raster::scratch::give(data);
+        genphoto_raster::scratch::give(data);
         Ok(())
     });
     s.prune();
@@ -380,7 +380,7 @@ pub fn composite_to_surface(doc: &Document, rect: Rect, fmt: photocraft_color::P
 }
 
 /// One CMYK pixel's output channels into `data`: its inks (over `paper` when given) and alpha.
-fn push_ink_pixel(data: &mut Vec<f32>, p: &[f32; 5], paper: Option<[f32; 4]>, fmt: photocraft_color::PixelFormat, empty: &[f32]) {
+fn push_ink_pixel(data: &mut Vec<f32>, p: &[f32; 5], paper: Option<[f32; 4]>, fmt: genphoto_color::PixelFormat, empty: &[f32]) {
     if paper.is_none() && fmt.alpha && (p[4] <= 0.0 || p[4].is_nan()) && empty.len() == fmt.channels() {
         data.extend_from_slice(empty);
         return;
@@ -400,9 +400,9 @@ fn push_ink_pixel(data: &mut Vec<f32>, p: &[f32; 5], paper: Option<[f32; 4]>, fm
 fn composite_inks_to_surface(
     doc: &Document,
     rect: Rect,
-    fmt: photocraft_color::PixelFormat,
+    fmt: genphoto_color::PixelFormat,
     background: Option<[f32; 3]>,
-    space: Option<&std::sync::Arc<photocraft_color::convert::CmykSpace>>,
+    space: Option<&std::sync::Arc<genphoto_color::convert::CmykSpace>>,
 ) -> Surface {
     let mut s = Surface::new(fmt);
     let n = fmt.channels();
@@ -410,7 +410,7 @@ fn composite_inks_to_surface(
     let mut data = Vec::new();
     // White paper is no ink; another background colour goes through the profile.
     let paper = background
-        .map(|bg| if bg == [1.0; 3] { [0.0; 4] } else { photocraft_color::convert::with_cmyk_space(space, || photocraft_color::convert::rgb_to_cmyk(bg)) });
+        .map(|bg| if bg == [1.0; 3] { [0.0; 4] } else { genphoto_color::convert::with_cmyk_space(space, || genphoto_color::convert::rgb_to_cmyk(bg)) });
     let _ = cmyk::render_cmyk_bands(doc, rect, 0, |band| -> Result<(), ()> {
         data.clear();
         data.reserve(band.px.len() * n);
@@ -443,10 +443,10 @@ pub fn render_layer(layer: &Layer, rect: Rect) -> Buffer {
         &Ctx {
             canvas: rect,
             transfer: adjust::Transfer::Srgb,
-            light: photocraft_doc::GlobalLight::default(),
+            light: genphoto_doc::GlobalLight::default(),
             patterns: &patterns,
-            mode: photocraft_color::ColorMode::Rgb,
-            depth: photocraft_color::SampleType::F32,
+            mode: genphoto_color::ColorMode::Rgb,
+            depth: genphoto_color::SampleType::F32,
             vector_masks: RenderVectorMasks::default(),
             cmyk_shapes: Default::default(),
             fx_maps: Default::default(),
@@ -477,10 +477,10 @@ pub fn render_layer_in(doc: &Document, layer: &Layer, rect: Rect) -> Buffer {
     let patterns = pattern::PreparedPatterns::new(&doc.patterns, pattern::PREPARED_PATTERN_BYTES).in_doc(doc);
     // A lone layer: a deep knockout reveals transparency, not the document's Background.
     let cx = Ctx { doc: None, ..Ctx::for_doc(doc, &patterns) };
-    let lab = doc.mode == photocraft_color::ColorMode::Lab;
-    let hdr = doc.depth == photocraft_color::SampleType::F32;
+    let lab = doc.mode == genphoto_color::ColorMode::Lab;
+    let hdr = doc.depth == genphoto_color::SampleType::F32;
     let cmyk = cmyk_space(doc);
-    photocraft_color::convert::with_cmyk_space(cmyk.as_ref(), || {
+    genphoto_color::convert::with_cmyk_space(cmyk.as_ref(), || {
         let mut buf = Buffer::transparent(rect);
         in_blend_space(lab, hdr, || composite_stack_at(std::slice::from_ref(layer), &mut buf, &cx, advanced::Scope::ROOT));
         buf
@@ -491,10 +491,10 @@ pub fn render_layer_in(doc: &Document, layer: &Layer, rect: Rect) -> Buffer {
 pub fn composite_to_surface_with_interrupt(
     doc: &Document,
     rect: Rect,
-    fmt: photocraft_color::PixelFormat,
+    fmt: genphoto_color::PixelFormat,
     background: Option<[f32; 3]>,
-    ctl: &photocraft_raster::Interrupt,
-) -> Result<Surface, photocraft_raster::Cancelled> {
+    ctl: &genphoto_raster::Interrupt,
+) -> Result<Surface, genphoto_raster::Cancelled> {
     ctl.check()?;
     let mut out = Surface::new(fmt);
     let rows = band_rows_for(rect.width(), 64);
@@ -517,9 +517,9 @@ pub fn composite_to_surface_with_interrupt(
 #[cfg(test)]
 mod fallible_bands_tests {
     use super::*;
-    use photocraft_color::{Color, ColorMode, SampleType};
-    use photocraft_doc::{Document, Fill, Knockout, Layer, LayerContent};
-    use photocraft_geom::Size;
+    use genphoto_color::{Color, ColorMode, SampleType};
+    use genphoto_doc::{Document, Fill, Knockout, Layer, LayerContent};
+    use genphoto_geom::Size;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct FailBufferAt {
@@ -550,7 +550,7 @@ mod fallible_bands_tests {
         fn scalar_filled(&self, rect: Rect, value: f32) -> Result<Vec<f32>, Self::Error> {
             self.attempt()?;
             let len = (rect.width() as usize).checked_mul(rect.height() as usize).ok_or(usize::MAX)?;
-            photocraft_raster::scratch::try_take(len, value).ok_or(usize::MAX)
+            genphoto_raster::scratch::try_take(len, value).ok_or(usize::MAX)
         }
     }
 
@@ -564,15 +564,15 @@ mod fallible_bands_tests {
 
     fn outlined_effect_document() -> Document {
         let mut doc = Document::new("fallible outlined effect", Size::new(512, 256), ColorMode::Rgb, SampleType::U8);
-        let path = photocraft_doc::vector::Path {
-            subpaths: vec![photocraft_doc::vector::Subpath::polygon(&[(12.0, 12.0), (60.0, 12.0), (60.0, 60.0), (12.0, 60.0)])],
+        let path = genphoto_doc::vector::Path {
+            subpaths: vec![genphoto_doc::vector::Subpath::polygon(&[(12.0, 12.0), (60.0, 12.0), (60.0, 60.0), (12.0, 60.0)])],
             ..Default::default()
         };
-        let mut cache = photocraft_doc::Surface::new(photocraft_color::PixelFormat::RGBA8);
+        let mut cache = genphoto_doc::Surface::new(genphoto_color::PixelFormat::RGBA8);
         cache.fill_rect(Rect::new(12, 12, 60, 60), &[0.0, 0.0, 0.0, 1.0]);
-        let shape = photocraft_doc::vector::ShapeLayer { path, fill: Some(Fill::Solid(Color::BLACK)), cache: Some(cache), ..Default::default() };
+        let shape = genphoto_doc::vector::ShapeLayer { path, fill: Some(Fill::Solid(Color::BLACK)), cache: Some(cache), ..Default::default() };
         let mut layer = Layer::new("outlined shape", LayerContent::Shape(shape));
-        layer.effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        layer.effects.items.push(genphoto_doc::Effect::default_drop_shadow());
         doc.layers.push(layer);
         doc
     }
@@ -629,7 +629,7 @@ mod fallible_bands_tests {
         let mut doc = Document::new("fallible effect shape", Size::new(512, 256), ColorMode::Rgb, SampleType::U8);
         let fill = Layer::new("group fill", LayerContent::Fill(Fill::Solid(Color::BLACK)));
         let mut layer = Layer::group("styled group", vec![fill]);
-        layer.effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        layer.effects.items.push(genphoto_doc::Effect::default_drop_shadow());
         doc.layers.push(layer);
         let patterns = pattern::PreparedPatterns::new(&doc.patterns, pattern::PREPARED_PATTERN_BYTES).in_doc(&doc);
         let cx = Ctx::for_doc(&doc, &patterns);

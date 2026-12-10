@@ -5,8 +5,8 @@
 //! delays), so uneven timing is kept exactly; [`Anim::frame_at`] looks the frame up by time.
 //! Animated WebP ([`crate::webp_anim`]) shares [`Anim`] and this decode path.
 
-use effectcraft_project::{AlphaMode, Footage, FootageKind};
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_project::{AlphaMode, Footage, FootageKind};
+use geneffect_time::{FrameRate, Tick};
 use image::DynamicImage;
 
 use crate::{MediaError, Result};
@@ -151,8 +151,8 @@ impl Anim {
 mod tests {
     use std::io::Cursor;
 
-    use effectcraft_project::{Footage, FootageKind};
-    use effectcraft_time::{FrameRate, Tick};
+    use geneffect_project::{Footage, FootageKind};
+    use geneffect_time::{FrameRate, Tick};
     use image::AnimationDecoder;
 
     use super::MAX_FRAMES;

@@ -2,7 +2,7 @@
 //! reference surface onto a target reference surface.
 
 use serde_json::Value;
-use solidcraft_doc::{BodyName, Expr, FacePick, FeatureKind, MorphMapMode, MorphProjection, Position};
+use gensolid_doc::{BodyName, Expr, FacePick, FeatureKind, MorphMapMode, MorphProjection, Position};
 
 use super::CommandSpec;
 use super::features::add_feature;
@@ -68,7 +68,7 @@ fn morph_surface(s: &mut Session, p: &Value) -> Result<Value> {
                 .get("direction")
                 .and_then(direction3)
                 .ok_or_else(|| bad(cmd, "`direction` [dx, dy, dz] is required when `projection` is \"direction\""))?;
-            if !solidcraft_kernel::morph::direction_valid([d.x, d.y, d.z])? {
+            if !gensolid_kernel::morph::direction_valid([d.x, d.y, d.z])? {
                 return Err(bad(cmd, "`direction` must be a non-zero finite vector"));
             }
             MorphProjection::Direction { dir: d.into() }
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn surface_morph_deforms_solid_box_and_supports_undo() {
-        let mut s = Session::new(solidcraft_doc::Document::new("test"));
+        let mut s = Session::new(gensolid_doc::Document::new("test"));
         // Target solid box: 10 x 10 x 2
         run(&mut s, "solid.box", json!({"corner": [0, 0, 0], "length": 10, "width": 10, "height": 2, "body_name": "Block"}));
 
@@ -140,14 +140,14 @@ mod tests {
         run(&mut s, "sketch.finish", json!({}));
         run(&mut s, "surface.patch", json!({"sketch": "CtrlSk", "body_name": "CtrlSrf"}));
 
-        let vol_before = solidcraft_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
+        let vol_before = gensolid_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap().volume;
         run(
             &mut s,
             "surface.morph",
             json!({"body": "Block", "base": "BaseSrf", "control": "CtrlSrf", "scale": 1.0, "tolerance": 0.05, "name": "Morph1"}),
         );
         let morphed = s.model.state().body("Block").unwrap().body.clone();
-        let m = solidcraft_kernel::measure(&morphed).unwrap();
+        let m = gensolid_kernel::measure(&morphed).unwrap();
         assert!((m.volume - vol_before).abs() < 1.0, "volume drifted: {} vs {}", m.volume, vol_before);
         assert!(m.bbox.min.z > 4.5 && m.bbox.max.z > 6.5, "expected block raised by +5 mm: {:?}", m.bbox);
 
@@ -161,19 +161,19 @@ mod tests {
                 "params": {"body": "Block", "base": "BaseSrf", "control": "CtrlSrf", "scale": 0.5, "tolerance": 0.05}
             }),
         );
-        let edited = solidcraft_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap();
+        let edited = gensolid_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap();
         assert!(edited.bbox.min.z > 2.0 && edited.bbox.min.z < 3.0, "expected block raised by +2.5 mm: {:?}", edited.bbox);
 
         // Undo redefine, then undo morph restores original position
         run(&mut s, "edit.undo", json!({}));
         run(&mut s, "edit.undo", json!({}));
-        let restored = solidcraft_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap();
+        let restored = gensolid_kernel::measure(&s.model.state().body("Block").unwrap().body).unwrap();
         assert!(restored.bbox.min.z.abs() < 0.1);
     }
 
     #[test]
     fn surface_morph_rejects_bad_params() {
-        let mut s = Session::new(solidcraft_doc::Document::new("test"));
+        let mut s = Session::new(gensolid_doc::Document::new("test"));
         run(&mut s, "solid.box", json!({"corner": [0, 0, 0], "length": 10, "width": 10, "height": 2, "body_name": "Block"}));
         assert!(s.execute("surface.morph", &json!({"body": "Nope", "base": "Block", "control": "Block"})).is_err());
         assert!(s.execute("surface.morph", &json!({"body": "Block", "base": "Nope", "control": "Block"})).is_err());
@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn surface_morph_respects_body_offsets_and_keep_original_placement() {
-        let mut s = Session::new(solidcraft_doc::Document::new("test"));
+        let mut s = Session::new(gensolid_doc::Document::new("test"));
         run(&mut s, "solid.box", json!({"corner": [0, 0, 0], "length": 10, "width": 10, "height": 2, "body_name": "Block"}));
         run(&mut s, "sketch.create", json!({"plane": "XY", "name": "BaseSk"}));
         run(&mut s, "sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [10, 10]}));
@@ -207,7 +207,7 @@ mod tests {
         run(&mut s, "surface.patch", json!({"sketch": "BaseSk", "body_name": "CtrlSrf"}));
 
         // Offset Block, BaseSrf, and CtrlSrf via document body_offsets (world placement).
-        let mut block_off = solidcraft_doc::IDENTITY;
+        let mut block_off = gensolid_doc::IDENTITY;
         block_off[3][0] = 100.0;
         let mut ctrl_world = block_off;
         ctrl_world[3][2] = 6.0;
@@ -225,7 +225,7 @@ mod tests {
         // The newly created copy must sit at X ∈ [100, 110] and Z ∈ [6, 8].
         let st = s.model.state();
         let copy = st.bodies.iter().find(|b| b.name != "Block" && b.name != "BaseSrf" && b.name != "CtrlSrf").unwrap();
-        let m = solidcraft_kernel::measure(&copy.body).unwrap();
+        let m = gensolid_kernel::measure(&copy.body).unwrap();
         assert!(m.bbox.min.x > 99.5 && m.bbox.max.x < 110.5, "Keep Original lost X offset: {:?}", m.bbox);
         assert!(m.bbox.min.z > 5.5 && m.bbox.max.z < 8.5, "Morph ignored CtrlSrf Z offset: {:?}", m.bbox);
     }

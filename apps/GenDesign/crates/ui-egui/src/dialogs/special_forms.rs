@@ -17,7 +17,7 @@ use craft_ui_widgets::list::ThumbAspect;
 use craft_ui_widgets::menu::{Menu, MenuItem};
 use craft_ui_widgets::primitives::IconSpec;
 use craft_ui_widgets::text::TextField;
-use designcraft_geom::corners::CornerShape;
+use gendesign_geom::corners::CornerShape;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -43,13 +43,13 @@ fn step_and_repeat(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<b
     let (hu, vu) = app
         .session
         .active()
-        .map_or((designcraft_geom::Unit::Picas, designcraft_geom::Unit::Picas), |s| (s.doc.settings.horizontal_units, s.doc.settings.vertical_units));
+        .map_or((gendesign_geom::Unit::Picas, gendesign_geom::Unit::Picas), |s| (s.doc.settings.horizontal_units, s.doc.settings.vertical_units));
     for (k, v) in [
         ("count", json!("1")),
         ("rows", json!("1")),
         ("columns", json!("1")),
-        ("vertical", json!(designcraft_geom::format_measure(12.0, vu))),
-        ("horizontal", json!(designcraft_geom::format_measure(12.0, hu))),
+        ("vertical", json!(gendesign_geom::format_measure(12.0, vu))),
+        ("horizontal", json!(gendesign_geom::format_measure(12.0, hu))),
     ] {
         d.fields.entry(k).or_insert(v);
     }
@@ -176,7 +176,7 @@ fn toc(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
     let mut sel = d.n("selected").map_or(0, |n| n.max(0.0) as usize);
     let mut other = d.s("other");
     let mut title_style = d.s("titleStyle");
-    let none = designcraft_doc::NO_CHAR_STYLE;
+    let none = gendesign_doc::NO_CHAR_STYLE;
     let choices = [("after", "After Entry"), ("before", "Before Entry"), ("none", "No Page Number")];
     let page_numbers: Vec<(String, String)> = choices.iter().map(|(v, l)| ((*v).to_owned(), tr(l))).collect();
     let levels: Vec<(String, String)> = (1..=9u8).map(|l| (l.to_string(), l.to_string())).collect();

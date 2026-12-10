@@ -1,5 +1,5 @@
-use craft_anything_formats::{authenticode, der, pe, pkcs7, verify};
-use craft_anything_testkit::{android, crypto, program_facts};
+use genanything_formats::{authenticode, der, pe, pkcs7, verify};
+use genanything_testkit::{android, crypto, program_facts};
 
 const CONTENT: &[u8] = b"retained signed content";
 

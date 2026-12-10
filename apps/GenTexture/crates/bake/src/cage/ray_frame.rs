@@ -3,9 +3,9 @@ use crate::MeshExtent;
 use crate::map::{interpolate, welded};
 use crate::skew::PreparedSkew;
 use crate::{BakeError, BakePaintMap, BakeRequest};
-use texturecraft_core::CageType;
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Mesh, Surface};
+use gentexture_core::CageType;
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Mesh, Surface};
 
 /// What decides where transfer rays start: the cage mesh, the automatic cage's fitted distances, or the averaged normals, skew and painted cage amount
 pub(crate) struct RayFrame<'a> {

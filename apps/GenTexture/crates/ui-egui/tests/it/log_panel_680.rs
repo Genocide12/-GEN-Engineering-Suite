@@ -4,18 +4,18 @@
 use egui::{Event, Modifiers, OutputCommand};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
 
 /// Enough lines that the Log cannot show them all at once
 const LINES_PAST_THE_PANEL: usize = 100;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     {
         let log = &mut h.state_mut().session.log;
@@ -31,12 +31,12 @@ fn app() -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn line<'h>(h: &'h Harness<'_, TextureCraftApp>, text: &'h str) -> egui_kittest::Node<'h> {
+fn line<'h>(h: &'h Harness<'_, GenTextureApp>, text: &'h str) -> egui_kittest::Node<'h> {
     // The status bar repeats the last message; the panel's line is the topmost one
     h.get_all_by_label(text).min_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{text}"))
 }
 
-fn key_click(h: &mut Harness<'_, TextureCraftApp>, text: &str, modifiers: Modifiers) {
+fn key_click(h: &mut Harness<'_, GenTextureApp>, text: &str, modifiers: Modifiers) {
     let at = line(h, text).rect().center();
     h.hover_at(at);
     h.step();
@@ -148,7 +148,7 @@ fn assets_has_a_greyed_filter_button_with_the_hint() {
     harness.run_steps(2);
     harness.hover_at(at);
     harness.run_steps(30);
-    assert!(harness.query_by_label(texturecraft_ui_egui::unavailable::NOT_AVAILABLE).is_some());
+    assert!(harness.query_by_label(gentexture_ui_egui::unavailable::NOT_AVAILABLE).is_some());
 }
 
 /// The two tabs share the panel's width equally, side by side
@@ -174,7 +174,7 @@ fn the_log_scroll_bar_stands_clear_of_the_list_frame() {
 }
 
 /// How many rows each painted text containing `part` has
-fn painted_rows(harness: &Harness<'_, TextureCraftApp>, part: &str) -> Vec<usize> {
+fn painted_rows(harness: &Harness<'_, GenTextureApp>, part: &str) -> Vec<usize> {
     harness
         .output()
         .shapes
@@ -187,7 +187,7 @@ fn painted_rows(harness: &Harness<'_, TextureCraftApp>, part: &str) -> Vec<usize
 }
 
 /// Log `message` and show it painted: the status bar repeats the newest message, so another follows it
-fn log_behind_a_newer_line(harness: &mut Harness<'_, TextureCraftApp>, message: &str) {
+fn log_behind_a_newer_line(harness: &mut Harness<'_, GenTextureApp>, message: &str) {
     harness.state_mut().session.log.info("Exporter", message.to_owned());
     harness.state_mut().session.log.info("Exporter", "newest");
     harness.run_steps(3);
@@ -209,7 +209,7 @@ fn a_multiline_message_scrolls_on_one_row_and_copies_verbatim() {
     log_behind_a_newer_line(&mut harness, &message);
     let label = format!("[Exporter] {message}");
 
-    let painted_left = |harness: &Harness<'_, TextureCraftApp>| {
+    let painted_left = |harness: &Harness<'_, GenTextureApp>| {
         harness.output().shapes.iter().find_map(|clipped| match &clipped.shape {
             egui::Shape::Text(text) if text.galley.text().starts_with("[Exporter] broken") => Some(text.pos.x),
             _ => None,
@@ -238,10 +238,10 @@ fn a_multiline_message_scrolls_on_one_row_and_copies_verbatim() {
 #[test]
 fn renderer_settings_stays_open_when_opened_in_rendering_mode() {
     let mut h = app();
-    h.state_mut().ui.mode = texturecraft_ui_egui::state::Mode::Rendering;
+    h.state_mut().ui.mode = gentexture_ui_egui::state::Mode::Rendering;
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.view.renderer");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.view.renderer");
     h.run_steps(5);
     assert!(h.state().ui.dock.is_open(Panel::Renderer));
     assert!(h.query_by_label("Tracer").is_some());
@@ -311,7 +311,7 @@ fn the_keyboard_reaches_lines_scrolled_out_of_view() {
     line(&harness, &format!("[Exporter] line {}", LINES_PAST_THE_PANEL - 1)).focus();
     harness.run_steps(2);
 
-    let first_line_focused = |harness: &Harness<'_, TextureCraftApp>| {
+    let first_line_focused = |harness: &Harness<'_, GenTextureApp>| {
         let screen = harness.ctx.content_rect();
         harness.query_all_by_label("[Exporter] first").any(|row| row.accesskit_node().is_focused() && screen.y_range().contains(row.rect().top()))
     };

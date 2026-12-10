@@ -1,4 +1,4 @@
-//! The home screen's project library ([`figcraft_engine::projects`]): All projects, All folders,
+//! The home screen's project library ([`genfig_engine::projects`]): All projects, All folders,
 //! Favorites and each folder's own page (its files as cards or a table), the sidebar's Favorites,
 //! the dialogs that name, rename and delete folders, the library in the home search, and dragging
 //! files onto folders. Folders sit side by side, one level deep. Everything acts through the
@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use egui::{Align2, CornerRadius, Id, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::file_access::{Access, allowed};
-use figcraft_engine::projects::{Favorite, Folder, ProjectFile, Projects};
+use genfig_engine::file_access::{Access, allowed};
+use genfig_engine::projects::{Favorite, Folder, ProjectFile, Projects};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -24,7 +24,7 @@ use crate::widgets;
 /// The preferences' key for the library pages' grid or list (one for all of them).
 const VIEW: &str = "projects";
 /// The design files Locate and Add file pick.
-const PROJECT_EXTENSIONS: &[&str] = &["figcraft", "fig", "sketch"];
+const PROJECT_EXTENSIONS: &[&str] = &["genfig", "fig", "sketch"];
 /// How long a failed save waits before it is tried again (seconds).
 const RETRY_SECS: f64 = 10.0;
 
@@ -136,7 +136,7 @@ impl ProjectsNotSaved {
     pub fn why(&self) -> String {
         match self {
             ProjectsNotSaved::Failed(why) => why.clone(),
-            ProjectsNotSaved::Changed => tr("another FigCraft window changed them after this one read them").to_string(),
+            ProjectsNotSaved::Changed => tr("another GenFig window changed them after this one read them").to_string(),
         }
     }
 }
@@ -616,12 +616,12 @@ fn sort_folders(p: &Projects, mut folders: Vec<String>, sort: Sort) -> Vec<Strin
 }
 
 /// Whether a file of kind `kind` (`None`: not known yet, read as a design file) shows under `filter`.
-fn kind_matches(filter: KindFilter, kind: figcraft_doc::FileKind) -> bool {
+fn kind_matches(filter: KindFilter, kind: genfig_doc::FileKind) -> bool {
     match filter {
         KindFilter::All => true,
         KindFilter::Folders => false,
-        KindFilter::Design => kind == figcraft_doc::FileKind::Design,
-        KindFilter::Board => kind == figcraft_doc::FileKind::Board,
+        KindFilter::Design => kind == genfig_doc::FileKind::Design,
+        KindFilter::Board => kind == genfig_doc::FileKind::Board,
     }
 }
 
@@ -636,7 +636,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     }
     let mut folder_act = header(app, ui, t, &page);
     let time = ui.input(|i| i.time);
-    let now = figcraft_engine::cmd::comment::now_secs();
+    let now = genfig_engine::cmd::comment::now_secs();
     let reduce_motion = app.reduce_motion();
     let (view, sort) = (View::of_section(&app.session.prefs, VIEW), Sort::of(&app.session.prefs));
     let kind = app.ui.home_view.projects.kind;
@@ -649,7 +649,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     // be drawn under Boards, so never read as one.
     // Indexed once a frame: up to 50,000 files, looked up for each one shown.
     let by_path: HashMap<&str, &ProjectFile> = lib.files.iter().map(|f| (f.path.as_str(), f)).collect();
-    let mut learned: Vec<(String, figcraft_doc::FileKind)> = Vec::new();
+    let mut learned: Vec<(String, genfig_doc::FileKind)> = Vec::new();
     for path in &paths {
         let known = by_path.get(path.as_str()).and_then(|x| x.kind);
         match state.known_kind(path) {
@@ -1095,7 +1095,7 @@ pub fn dialogs(app: &mut FigApp, ctx: &egui::Context) {
             }
             Dialog::Rename { id, name } => {
                 go = name_field(ui, name, focus);
-                if figcraft_engine::projects::clean_name(name).is_empty() {
+                if genfig_engine::projects::clean_name(name).is_empty() {
                     problem = Some(tr("A folder needs a name.").into());
                 } else if lib.name_taken(name, Some(id)) {
                     problem = Some(tr("Another folder has this name.").into());
@@ -1158,7 +1158,7 @@ fn changed_question(app: &mut FigApp, ctx: &egui::Context) {
     crate::dialogs::window(tr("Folders changed in another window"), ctx).id(Id::unique("home_projects_changed")).show(ctx, |ui| {
         ui.set_width(400.0);
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        widgets::label(ui, tr("Another FigCraft window saved your folders and favorites after this window read them."), t.text);
+        widgets::label(ui, tr("Another GenFig window saved your folders and favorites after this window read them."), t.text);
         widgets::label(
             ui,
             tr("Keep this window's, replacing the other window's changes, or use the other window's, giving up this window's."),

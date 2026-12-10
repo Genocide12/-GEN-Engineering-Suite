@@ -27,7 +27,7 @@ use solidcore::Kernel;
 const PITCH: f64 = 20.0;
 
 /// The plate `20 n x 20 n x 12` minus `n` x `n` cylinders r 4 through it, in one
-/// `boolean_lists` call with SolidCraft's fixes: checks the cut (a wall for each hole,
+/// `boolean_lists` call with GenSolid's fixes: checks the cut (a wall for each hole,
 /// three edges for each hole, the exact volume) and returns the record visits of the
 /// merges that made the tools one operand.
 fn plate_cut_merge_record_visits(n: u32) -> u64 {

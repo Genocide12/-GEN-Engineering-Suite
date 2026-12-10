@@ -187,7 +187,7 @@ fn std_dev_from_half_band(half: f64, dist: ToleranceDistribution, sigma_level: f
     }
 }
 
-fn resolve_contributor(idx: usize, input: &StackContributorInput, param_rows: &[solidcraft_doc::ParamRow]) -> Result<ResolvedContributor> {
+fn resolve_contributor(idx: usize, input: &StackContributorInput, param_rows: &[gensolid_doc::ParamRow]) -> Result<ResolvedContributor> {
     let label = match &input.name {
         Some(n) if !n.trim().is_empty() => n.trim().to_string(),
         Some(_) => return Err(bad(CMD, format!("contributors[{idx}]: `name` must not be empty"))),

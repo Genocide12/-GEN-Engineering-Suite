@@ -5,7 +5,7 @@ use craft::i18n::matcher::Matcher;
 use craft::ui::patterns::preferences::{PreferencesModel, SettingsDocument, row_matches};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs;
+use genphoto_engine::prefs;
 
 use super::{PrefPages, choice_label, rules, spelled};
 

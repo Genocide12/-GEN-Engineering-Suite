@@ -6,14 +6,14 @@ use craft::ui::canvas::{ViewCommands, ViewRequest};
 use craft_geom::SubPath;
 use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, TouchPhase, vec2};
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_doc::NodeKind;
+use genvector_tools::{PointerEvent, PointerKind};
 
 use super::taskbar::{Rig, on_canvas};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("quickPen");
     app.run("tool.setOption", json!({"key": "action", "value": "sharpArc"})).unwrap();
@@ -75,7 +75,7 @@ fn click_doc(rig: &Rig, x: f64, y: f64) {
     }
 }
 
-fn paths(app: &VectorcraftApp) -> Vec<SubPath> {
+fn paths(app: &GenVectorApp) -> Vec<SubPath> {
     let mut v = vec![];
     app.session.active().unwrap().doc.walk(|n| {
         if let NodeKind::Path { path, .. } = &n.kind {
@@ -358,7 +358,7 @@ fn ctrl_wheel_with_another_tool_moves_the_view() {
 #[test]
 fn the_arc_size_commands_step_within_the_range() {
     let mut app = app();
-    let arc = |app: &VectorcraftApp| app.session.tool_options()["turn"].as_f64().unwrap();
+    let arc = |app: &GenVectorApp| app.session.tool_options()["turn"].as_f64().unwrap();
     assert_eq!(app.run("tool.quickPen.arcLarger", json!({})).unwrap(), json!(true));
     assert_eq!(arc(&app), 195.0);
     assert_eq!(app.run("tool.quickPen.arcSmaller", json!({})).unwrap(), json!(true));
@@ -370,7 +370,7 @@ fn the_arc_size_commands_step_within_the_range() {
     assert_eq!(app.run("tool.quickPen.arcLarger", json!({})).unwrap(), json!(false), "360° is past 359°");
     assert_eq!(arc(&app), 345.0);
 
-    let v = vectorcraft_engine::ViewInfo { smart_guides: false, ..Default::default() };
+    let v = genvector_engine::ViewInfo { smart_guides: false, ..Default::default() };
     for kind in [PointerKind::Down, PointerKind::Up] {
         app.session.pointer(&PointerEvent::new(kind, 100.0, 150.0), v).unwrap();
     }

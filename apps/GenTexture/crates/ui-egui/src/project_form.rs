@@ -10,7 +10,7 @@ use crate::i18n::{n_, tr};
 use crate::theme::{Tokens, caption};
 use crate::widgets::section_chevron;
 
-/// Hover hint of a control whose function TextureCraft does not have yet.
+/// Hover hint of a control whose function GenTexture does not have yet.
 pub const NOT_AVAILABLE: &str = n_("Not available yet");
 
 /// Hover hint of the Color management dropdown while OpenColorIO is chosen.
@@ -170,7 +170,7 @@ pub(crate) fn auto_unwrap_row(ui: &mut Ui) {
     );
 }
 
-/// The Physical size section: the mesh file's own unit scale is what TextureCraft uses; a custom
+/// The Physical size section: the mesh file's own unit scale is what GenTexture uses; a custom
 /// scale and physical-size fill layers are not available yet.
 pub(crate) fn physical_size(ui: &mut Ui, id: &str, default_open: bool) {
     const UNIT_FIELD_WIDTH_POINTS: f32 = 60.0;

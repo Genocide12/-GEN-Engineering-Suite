@@ -1,8 +1,8 @@
-//! A host outside SolidCraft places one floating card: drag it by moving its floating rect,
+//! A host outside GenSolid places one floating card: drag it by moving its floating rect,
 //! dock it on the right, then restore the saved layout value into a fresh service.
 use std::collections::BTreeSet;
 
-use solidcraft_panel_layout::*;
+use gensolid_panel_layout::*;
 
 type TestResult = PanelResult<()>;
 
@@ -130,7 +130,7 @@ fn floating_card_drags_docks_right_and_restores() -> TestResult {
 
 #[test]
 fn tool_form_ids_are_scoped_to_their_parent_even_when_the_parent_is_closed() {
-    use solidcraft_panel_layout::form::{Field, validate};
+    use gensolid_panel_layout::form::{Field, validate};
 
     let valid = [
         Field::section("first", "Side", true, vec![Field::hint("distance", "Depth")]),
@@ -145,7 +145,7 @@ fn tool_form_ids_are_scoped_to_their_parent_even_when_the_parent_is_closed() {
 
 #[test]
 fn a_host_can_edit_a_field_by_semantic_identity_without_a_widget_or_its_label() {
-    use solidcraft_panel_layout::form::{Element, Field, Numeric, validate};
+    use gensolid_panel_layout::form::{Element, Field, Numeric, validate};
 
     let mut start = 2.0;
     let mut end = 7.0;
@@ -170,7 +170,7 @@ fn a_host_can_edit_a_field_by_semantic_identity_without_a_widget_or_its_label() 
 
 #[test]
 fn action_groups_reject_ambiguous_intent_targets() {
-    use solidcraft_panel_layout::form::{Control, Field, validate};
+    use gensolid_panel_layout::form::{Control, Field, validate};
     let (mut apply, mut remove) = (false, false);
     let buttons = vec![("apply", "Apply", true, &mut apply), ("apply", "Remove", true, &mut remove)];
     assert!(validate(&[Field::control("actions", Control::Actions { buttons })]).is_err());
@@ -178,7 +178,7 @@ fn action_groups_reject_ambiguous_intent_targets() {
 
 #[test]
 fn tool_accept_requires_a_named_action_and_an_idle_valid_draft() {
-    use solidcraft_panel_layout::tool::ToolActions;
+    use gensolid_panel_layout::tool::ToolActions;
     let ready = ToolActions::confirm(true);
     assert!(ready.can_accept());
     assert!(!ToolActions { valid: false, ..ready }.can_accept());
@@ -189,7 +189,7 @@ fn tool_accept_requires_a_named_action_and_an_idle_valid_draft() {
 
 #[test]
 fn choice_labels_remain_bound_to_their_own_targets_and_icons() {
-    use solidcraft_panel_layout::form::{Control, Field, validate};
+    use gensolid_panel_layout::form::{Control, Field, validate};
     let names = ["first", "second"];
     let mut selected = 0;
     for (targets, valid) in [(&[][..], true), (&["one", "two"][..], true), (&["one"][..], false), (&["one", "one"][..], false)] {
@@ -210,7 +210,7 @@ fn choice_labels_remain_bound_to_their_own_targets_and_icons() {
 
 #[test]
 fn reference_cards_scope_fields_and_leading_actions_to_the_selected_object() {
-    use solidcraft_panel_layout::form::{Control, Element, Field, IconAction, validate};
+    use gensolid_panel_layout::form::{Control, Element, Field, IconAction, validate};
 
     let (mut hovered, mut swap) = (false, false);
     let mut corner = 1;

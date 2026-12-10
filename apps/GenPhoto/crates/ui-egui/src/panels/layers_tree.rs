@@ -2,7 +2,7 @@
 //! `LayerTree` over the active document), `PhotoThumbs` (its thumbnails), the settings and filter
 //! conversions, and the row menus as entries.
 
-use photocraft_engine::link_watch::LinkWatchExt;
+use genphoto_engine::link_watch::LinkWatchExt;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -24,22 +24,22 @@ use craft::ui::primitives::IconSpec;
 use craft::ui::primitives::textures::{Revision, ThumbRender, ThumbRequest, ThumbSource, thumb_image};
 use craft::ui::runtime::env::Label;
 use craft::ui::style::StyleCx;
-use photocraft_color::convert::{linear_to_srgb, srgb_to_linear};
-use photocraft_color::{BlendMode, ColorMode, SampleType};
-use photocraft_compose::Buffer;
-use photocraft_doc::text::Orientation;
-use photocraft_doc::{Adjustment, Document, Effect, Fill, LabelColor, Layer, LayerContent, LayerId, TextLayer};
-use photocraft_engine::DocState;
-use photocraft_engine::display_color::CanvasDisplay;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use genphoto_color::convert::{linear_to_srgb, srgb_to_linear};
+use genphoto_color::{BlendMode, ColorMode, SampleType};
+use genphoto_compose::Buffer;
+use genphoto_doc::text::Orientation;
+use genphoto_doc::{Adjustment, Document, Effect, Fill, LabelColor, Layer, LayerContent, LayerId, TextLayer};
+use genphoto_engine::DocState;
+use genphoto_engine::display_color::CanvasDisplay;
+use genphoto_geom::Rect;
+use genphoto_raster::Surface;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// The blend mode a panel key names.
 pub(crate) fn blend_of(key: &str) -> Option<BlendMode> {
-    photocraft_engine::commands::parse_blend(key)
+    genphoto_engine::commands::parse_blend(key)
 }
 
 /// A document label colour as the framework's (`None` for none), matched by name.
@@ -82,7 +82,7 @@ fn effect_kind(e: &Effect) -> Option<EffectKind> {
 
 /// The Smart Filter row selected on its own, while its smart object is active and the row is listed in the Layers
 /// panel in front: a row nobody sees highlighted (the panel closed, minimized or behind another tab) is not selected.
-pub(crate) fn listed_filter(app: &PhotocraftApp) -> Option<crate::smart_ui::FilterDrag> {
+pub(crate) fn listed_filter(app: &GenPhotoApp) -> Option<crate::smart_ui::FilterDrag> {
     if !super::panel_docking::is_front(app, "layers") {
         return None;
     }
@@ -115,7 +115,7 @@ struct LayersFacts<'a> {
 
 /// The id the Layers panel's model is derived under.
 pub(crate) fn model_id() -> egui::Id {
-    egui::Id::unique("photocraft-layers-model")
+    egui::Id::unique("genphoto-layers-model")
 }
 
 /// The value the Layers panel's model is derived as: `None` while no document is open.
@@ -125,16 +125,16 @@ pub(crate) type Model = Option<Tracked<PhotoLayers>>;
 /// one of [`LayersFacts`] changed. A new build is a new `Tracked`, so the panel's key moves exactly then. It is always
 /// `Some`.
 pub(crate) fn model(
-    app: &PhotocraftApp,
+    app: &GenPhotoApp,
     st: &Tracked<DocState>,
     filter: &LayerFilter,
     foreign_drag: bool,
     picked: Option<crate::smart_ui::FilterDrag>,
 ) -> Arc<Model> {
-    let fonts = photocraft_text::try_shared().map(|_| photocraft_text::fonts::shared_generation());
+    let fonts = genphoto_text::try_shared().map(|_| genphoto_text::fonts::shared_generation());
     // The font scan ends on its own thread and wakes nobody: look again soon, so an idle window shows the
     // missing-font warnings once it can tell (#18326).
-    if fonts.is_none() && photocraft_engine::type_extra_cmds::has_type_layers(&st.doc) {
+    if fonts.is_none() && genphoto_engine::type_extra_cmds::has_type_layers(&st.doc) {
         app.ctx().request_repaint_after(std::time::Duration::from_millis(500));
     }
     let facts = LayersFacts {
@@ -156,12 +156,12 @@ pub(crate) fn model(
 
 /// Derives the model as `None` while no document is open: the kept model, which holds the document it showed, is
 /// replaced in the pass that finds the document gone.
-pub(crate) fn no_model(app: &PhotocraftApp) {
+pub(crate) fn no_model(app: &GenPhotoApp) {
     let _ = craft::ui::runtime::derived::derived(app.ctx(), model_id(), &(), || Model::None);
 }
 
 /// Text being edited through the mask preview is omitted from the Layers panel.
-fn working_text(app: &PhotocraftApp) -> Option<u64> {
+fn working_text(app: &GenPhotoApp) -> Option<u64> {
     app.ui.text_edit.as_ref().filter(|ed| ed.mask).map(|ed| ed.layer).or_else(|| {
         let document = app.session.active_index()?;
         crate::type_tool::special_mode_mask_layer(app, document).map(|id| id.0)
@@ -169,7 +169,7 @@ fn working_text(app: &PhotocraftApp) -> Option<u64> {
 }
 
 /// The part of the active layer edits go to ([`LayerTree::selection`]).
-fn edit_target(app: &PhotocraftApp, st: &DocState) -> LayerPart {
+fn edit_target(app: &GenPhotoApp, st: &DocState) -> LayerPart {
     let ui = &app.ui;
     match st.active_layer.and_then(|id| st.doc.layer(id)) {
         Some(l) if l.frame.is_some() => match crate::frame_tool::target(app, l) {
@@ -222,13 +222,13 @@ pub(crate) struct PhotoLayers {
 }
 
 impl PhotoLayers {
-    pub(crate) fn new(app: &PhotocraftApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
+    pub(crate) fn new(app: &GenPhotoApp, st: &DocState, filter: &LayerFilter, foreign_drag: bool, picked: Option<crate::smart_ui::FilterDrag>) -> Self {
         let empty = match (filter.by, filter.attribute) {
             (FilterBy::Attribute, LayerAttribute::Empty | LayerAttribute::NotEmpty) => crate::layer_filter_ui::attribute::empty_layers(app),
             _ => None,
         };
         let missing = if filter.by == FilterBy::SmartObject { app.session.missing_links() } else { HashSet::new() };
-        let missing_fonts = photocraft_engine::type_extra_cmds::try_layers_with_missing_fonts(&st.doc).unwrap_or_default().into_iter().collect();
+        let missing_fonts = genphoto_engine::type_extra_cmds::try_layers_with_missing_fonts(&st.doc).unwrap_or_default().into_iter().collect();
         let ui = &app.ui;
         let target = edit_target(app, st);
         Self {
@@ -242,9 +242,9 @@ impl PhotoLayers {
             mask_target: ui.mask_target,
             vector_mask_target: ui.vector_mask_target,
             mask_shown_alone: st.doc.mode == ColorMode::Rgb
-                && photocraft_engine::mask_view_cmds::current(st).is_some_and(|v| {
+                && genphoto_engine::mask_view_cmds::current(st).is_some_and(|v| {
                     !v.filter
-                        && v.mode == photocraft_engine::mask_view_cmds::MaskViewMode::Gray
+                        && v.mode == genphoto_engine::mask_view_cmds::MaskViewMode::Gray
                         && st.doc.layer(v.layer).is_some_and(|l| matches!(l.content, LayerContent::Raster(_)) && l.mask.as_ref().is_some_and(|m| m.enabled))
                 }),
             link_enabled: app.session.is_enabled("layer.linkLayers"),
@@ -285,7 +285,7 @@ impl PhotoLayers {
         let layer = LayerId(picked.0);
         let mut at = Some(layer);
         while let Some(id) = at {
-            if !photocraft_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, id) {
+            if !genphoto_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, id) {
                 return None;
             }
             at = self.parent(&id);
@@ -336,7 +336,7 @@ impl LayerTree for PhotoLayers {
         list.iter()
             .rev()
             .filter(|l| Some(l.id.0) != self.working_text)
-            .filter(|l| photocraft_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, l.id))
+            .filter(|l| genphoto_engine::select_extra_cmds::isolation_shows(self.doc(), &self.isolated_layers, l.id))
             .map(|l| l.id)
             .collect()
     }
@@ -404,7 +404,7 @@ impl LayerTree for PhotoLayers {
         info.advanced_blending = l.excluded_channels != 0 || l.advanced != Default::default() || !l.blend_if.is_default();
         if let LayerContent::Smart(sm) = &l.content {
             info.smart = Some(match sm.source {
-                photocraft_doc::SmartSource::Linked { .. } => SmartSource::Linked,
+                genphoto_doc::SmartSource::Linked { .. } => SmartSource::Linked,
                 _ => SmartSource::Embedded,
             });
             info.has_smart_filters = !sm.smart_filters.is_empty();
@@ -448,9 +448,9 @@ impl LayerTree for PhotoLayers {
             }
             FilterBy::SmartObject => match &l.content {
                 LayerContent::Smart(sm) => filter.smart.iter().any(|k| match (k, &sm.source) {
-                    (SmartKind::Linked, photocraft_doc::SmartSource::Linked { path }) => !self.missing.contains(path),
-                    (SmartKind::Missing, photocraft_doc::SmartSource::Linked { path }) => self.missing.contains(path),
-                    (SmartKind::Embedded, photocraft_doc::SmartSource::Embedded { .. }) => true,
+                    (SmartKind::Linked, genphoto_doc::SmartSource::Linked { path }) => !self.missing.contains(path),
+                    (SmartKind::Missing, genphoto_doc::SmartSource::Linked { path }) => self.missing.contains(path),
+                    (SmartKind::Embedded, genphoto_doc::SmartSource::Embedded { .. }) => true,
                     _ => false,
                 }),
                 _ => false,
@@ -575,7 +575,7 @@ impl LayerTree for PhotoLayers {
         static MENUS: crate::i18n::LangCache<(), FooterMenus> = crate::i18n::LangCache::new();
         let (adjustments, styles) = MENUS.get_or_build((), || {
             const ADJUSTMENT_PREFIX: &str = "layer.newAdjustmentLayer.";
-            let mut adjustments: Vec<Entry<String>> = photocraft_engine::command_specs()
+            let mut adjustments: Vec<Entry<String>> = genphoto_engine::command_specs()
                 .iter()
                 .filter_map(|c| {
                     let key = c.id.strip_prefix(ADJUSTMENT_PREFIX)?;
@@ -627,7 +627,7 @@ impl LayerTree for PhotoLayers {
 
     fn accepts_mask_drop(&self, from: &LayerId, part: LayerPart, to: &LayerId) -> bool {
         if part == LayerPart::VectorMask {
-            return photocraft_engine::vector_cmds::vector_mask_drop_target(self.doc(), *from, *to).is_some();
+            return genphoto_engine::vector_cmds::vector_mask_drop_target(self.doc(), *from, *to).is_some();
         }
         // A layer that has a pixel mask asks "Replace Layer Mask?" first (#16787).
         part == LayerPart::LayerMask
@@ -796,7 +796,7 @@ pub(crate) const COLLAPSE_ALL: &str = "layersPanel:collapseAll";
 pub(crate) const GROUP_THIS: &str = "layersPanel:groupThis";
 /// The arrow menu's Close All Other Groups (Open Other Groups) (#17358).
 pub(crate) const GROUP_OTHERS: &str = "layersPanel:groupOthers";
-/// The group menus' Layer Cleanup, always greyed: the reference greys it on every group measured and PhotoCraft
+/// The group menus' Layer Cleanup, always greyed: the reference greys it on every group measured and GenPhoto
 /// has no such command.
 pub(crate) const LAYER_CLEANUP: &str = "layersPanel:layerCleanup";
 /// The effects menu's Disable (Enable) Layer Effects: the Effects row's eye, run on the clicked layer (#18488).
@@ -815,7 +815,7 @@ pub(crate) const MASK_OPTIONS: &str = "layersPanel:maskOptions";
 pub(crate) const MASK_ENHANCE: &str = "layersPanel:enhanceEdge";
 
 /// A type row uses the Type menu's choice lists with checkmarks from the clicked layer.
-fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<String>; 4] {
+fn text_formatting_rows(app: &GenPhotoApp, text: &TextLayer) -> [MenuRow<String>; 4] {
     let submenu = |path: &[&str], title: &str, checked_id: &str| {
         let entries = crate::menu_catalog::CATALOG
             .iter()
@@ -833,7 +833,7 @@ fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<Strin
         Orientation::Horizontal => "type.orientation.horizontal",
         Orientation::Vertical => "type.orientation.vertical",
     };
-    let antialias = format!("type.antiAlias.{}", photocraft_engine::type_extra_cmds::aa_name(text.antialias));
+    let antialias = format!("type.antiAlias.{}", genphoto_engine::type_extra_cmds::aa_name(text.antialias));
     [
         Entry::separator().into(),
         submenu(&["Type", "Orientation"], tl!("Text Orientation"), orientation),
@@ -843,8 +843,8 @@ fn text_formatting_rows(app: &PhotocraftApp, text: &TextLayer) -> [MenuRow<Strin
 }
 
 /// Use the same adjustment kinds and labels as the New Adjustment Layer menu.
-fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<String> {
-    let current = photocraft_engine::commands::adjustment_kind(current);
+fn replace_adjustment_row(app: &GenPhotoApp, current: &Adjustment) -> MenuRow<String> {
+    let current = genphoto_engine::commands::adjustment_kind(current);
     let enabled = crate::menus::is_enabled(app, "layer.replaceAdjustment");
     let rows = crate::menu_catalog::CATALOG.iter().filter_map(|&(path, label, _, id)| {
         if path != ["Layer", "New Adjustment Layer"] {
@@ -859,7 +859,7 @@ fn replace_adjustment_row(app: &PhotocraftApp, current: &Adjustment) -> MenuRow<
 
 /// The row menu at `target`: the layer menu (Photoshop's order, trimmed to the kind),
 /// a mask thumbnail's menu, a layer thumbnail's, an effects row's, or the empty space's.
-pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
+pub(crate) fn row_menu_rows(app: &GenPhotoApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<MenuRow<String>> {
     let has_selection = tree.doc().selection.is_some();
     let short_background = matches!(menu_kind(tree, target), MenuKind::Layer(id)
         if crate::layer_menu_ui::short_background_menu(tree.doc().mode, tree.doc().is_background(id), target.on_selection));
@@ -885,7 +885,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
                         out.push(Entry::new(id.to_string(), tl!(label).to_string()).enabled(enabled));
                         continue;
                     }
-                    if photocraft_engine::commands::find(id).is_none() && !crate::menu_catalog::CATALOG.iter().any(|m| m.3 == id) {
+                    if genphoto_engine::commands::find(id).is_none() && !crate::menu_catalog::CATALOG.iter().any(|m| m.3 == id) {
                         continue;
                     }
                     let enabled = !(on_set && crate::layer_menu_ui::single_layer_only(id)) && crate::menus::is_enabled(app, id);
@@ -1013,7 +1013,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
         MenuKind::Effects(id) => {
             let Some(l) = tree.layer(&id) else { return Vec::new() };
             // The ten effects are check items, ticked when the layer has that effect.
-            let has = |kind: &str| l.effects.items.iter().any(|e| photocraft_engine::layer_style::kind_of(e) == kind);
+            let has = |kind: &str| l.effects.items.iter().any(|e| genphoto_engine::layer_style::kind_of(e) == kind);
             commands(crate::layer_menu_ui::effects_entries(l.effects.enabled), false, None)
                 .into_iter()
                 .map(|entry| {
@@ -1029,7 +1029,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
         MenuKind::Layer(id) => {
             let Some(l) = tree.layer(&id) else { return Vec::new() };
             let background = tree.doc().is_background(id);
-            let clip_base = photocraft_engine::layer_multi_cmds::merges_clipping_mask(tree.doc(), id);
+            let clip_base = genphoto_engine::layer_multi_cmds::merges_clipping_mask(tree.doc(), id);
             let with_group = selection_has_group(tree);
             let mode = tree.doc().mode;
             // A single layer's name menu leaves out what cannot run on it (#18482); the group menus trim themselves and
@@ -1082,7 +1082,7 @@ pub(crate) fn row_menu_rows(app: &PhotocraftApp, tree: &PhotoLayers, target: &Me
 /// A layer or group menu's entry with the effective shortcut of its command beside it (#18478). An entry whose command
 /// has no key of its own shows the key that runs it, as the Layer menu does: Merge Down, Merge Group and Merge Clipping
 /// Mask show Merge Layers' key, Release Clipping Mask shows Create Clipping Mask's while that key releases.
-fn shortcut_row(app: &PhotocraftApp, entry: Entry<String>) -> MenuRow<String> {
+fn shortcut_row(app: &GenPhotoApp, entry: Entry<String>) -> MenuRow<String> {
     let key = entry.value().filter(|id| !id.starts_with("layersPanel:")).and_then(|id| {
         let runs_it = match id.as_str() {
             "layer.mergeDown" | "layer.mergeGroup" => Some("layer.mergeLayers"),
@@ -1099,7 +1099,7 @@ fn shortcut_row(app: &PhotocraftApp, entry: Entry<String>) -> MenuRow<String> {
 
 /// The direct entries used by the existing row-menu tests that exercise no submenus, with or without a shortcut.
 #[cfg(test)]
-pub(crate) fn row_menu(app: &PhotocraftApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
+pub(crate) fn row_menu(app: &GenPhotoApp, tree: &PhotoLayers, target: &MenuTarget<LayerId>) -> Vec<Entry<String>> {
     row_menu_rows(app, tree, target)
         .into_iter()
         .filter_map(|row| match row {
@@ -1135,7 +1135,7 @@ pub(super) fn adjustment_kind(adj: &Adjustment) -> Option<AdjustmentKind> {
 
 /// The thumbnails of the active document's rows.
 pub(crate) struct PhotoThumbs<'a> {
-    app: &'a PhotocraftApp,
+    app: &'a GenPhotoApp,
     doc: &'a Document,
     display: Option<LayerThumbDisplay>,
 }
@@ -1151,7 +1151,7 @@ pub(super) fn uses_thumbnail_display(doc: &Document) -> bool {
 }
 
 impl LayerThumbDisplay {
-    fn new(app: &PhotocraftApp, doc: &Document) -> Option<Self> {
+    fn new(app: &GenPhotoApp, doc: &Document) -> Option<Self> {
         if !uses_thumbnail_display(doc) {
             return None;
         }
@@ -1176,7 +1176,7 @@ impl LayerThumbDisplay {
             for x in 0..w {
                 let sx = frame.x0 + (((2 * i64::from(x) + 1) * i64::from(width)) / (2 * i64::from(w))) as i32;
                 surface.read_pixel(sx, sy, &mut pixel[..format.channels()]);
-                sampled.px[(y * w + x) as usize] = photocraft_raster::to_rgba(&format, &pixel);
+                sampled.px[(y * w + x) as usize] = genphoto_raster::to_rgba(&format, &pixel);
             }
         }
 
@@ -1230,7 +1230,7 @@ impl LayerThumbDisplay {
 }
 
 impl<'a> PhotoThumbs<'a> {
-    pub(crate) fn new(app: &'a PhotocraftApp, doc: &'a Document) -> Self {
+    pub(crate) fn new(app: &'a GenPhotoApp, doc: &'a Document) -> Self {
         Self { app, doc, display: LayerThumbDisplay::new(app, doc) }
     }
 
@@ -1240,7 +1240,7 @@ impl<'a> PhotoThumbs<'a> {
 
     /// The document area of the frame a frame-row key belongs to, also where it runs past the canvas; `None` for
     /// other layers or an empty frame.
-    fn frame_box(&self, key: &LayerThumb<LayerId>) -> Option<photocraft_geom::Rect> {
+    fn frame_box(&self, key: &LayerThumb<LayerId>) -> Option<genphoto_geom::Rect> {
         let frame = self.doc.layer(key.layer)?.frame.as_ref()?;
         Some(frame.bounds()).filter(|r| !r.is_empty())
     }
@@ -1268,7 +1268,7 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
     fn revision(&self, key: &LayerThumb<LayerId>, request: &ThumbRequest) -> Revision {
         let Some(l) = self.source(key) else { return Revision::new(0) };
         let clip = key.contents == ThumbContents::LayerBounds;
-        let generation = |s: &photocraft_raster::Surface| s.generation();
+        let generation = |s: &genphoto_raster::Surface| s.generation();
         let shown = match key.kind {
             LayerThumbKind::Pixels | LayerThumbKind::FrameContent => match &l.content {
                 LayerContent::Fill(Fill::Solid(color)) => {
@@ -1305,8 +1305,8 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
         let canvas = self.doc.bounds();
         // A layer's own picture shows its artboard's board inside one; the masks show the canvas.
         let area = crate::app::layer_thumb_area(self.doc, key.layer);
-        let size = |r: photocraft_geom::Rect| craft::behavior::PixelSize::new(r.width().max(1), r.height().max(1));
-        let gray = |surface: &photocraft_raster::Surface| {
+        let size = |r: genphoto_geom::Rect| craft::behavior::PixelSize::new(r.width().max(1), r.height().max(1));
+        let gray = |surface: &genphoto_raster::Surface| {
             let mut v = [0.0f32; 1];
             thumb_image(size(canvas), request.side, |x, y| {
                 surface.read_pixel(canvas.x0 + x as i32, canvas.y0 + y as i32, &mut v);
@@ -1329,7 +1329,7 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
                 .map_or(ThumbRender::Blank, |m| ThumbRender::Ready(crate::mask_thumbs_ui::vector_thumb_image(self.doc, m, request.side as usize))),
             // A frame's own cell: mid grey, with a white rect at the frame's place once it has content (#20356).
             LayerThumbKind::Pixels if l.frame.is_some() => {
-                let place = self.frame_box(key).filter(|_| self.frame_filled(l.id)).unwrap_or(photocraft_geom::Rect::EMPTY);
+                let place = self.frame_box(key).filter(|_| self.frame_filled(l.id)).unwrap_or(genphoto_geom::Rect::EMPTY);
                 ThumbRender::Ready(thumb_image(size(area), request.side, |x, y| {
                     let (x, y) = (area.x0 + x as i32, area.y0 + y as i32);
                     let inside = x >= place.x0 && x < place.x1 && y >= place.y0 && y < place.y1;
@@ -1361,7 +1361,7 @@ impl ThumbSource<LayerThumb<LayerId>> for PhotoThumbs<'_> {
                     ThumbRender::Ready(thumb_image(size(frame), request.side, |x, y| {
                         let Some(px) = px.get_mut(..n) else { return [0; 4] };
                         surface.read_pixel(frame.x0 + x as i32, frame.y0 + y as i32, px);
-                        rgba8(photocraft_raster::to_rgba(&surface.format(), px))
+                        rgba8(genphoto_raster::to_rgba(&surface.format(), px))
                     }))
                 }
             },

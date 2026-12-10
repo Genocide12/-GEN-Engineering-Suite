@@ -1,10 +1,10 @@
 [package]
-name = "designcraft-ui-egui"
+name = "gendesign-ui-egui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "DesignCraft egui frontend (InDesign-style UI); swappable — nothing below depends on it"
+description = "GenDesign egui frontend (InDesign-style UI); swappable — nothing below depends on it"
 
 [lints]
 workspace = true
@@ -26,15 +26,15 @@ craft-keymap = { workspace = true }
 # The Keyboard Shortcuts dialog (craft_menu::shortcuts), on the desktop and in the browser.
 craft-menu = { workspace = true }
 craft-file-formats = { workspace = true }
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-fonts = { workspace = true }
-designcraft-compose = { workspace = true }
-designcraft-render = { workspace = true }
-designcraft-tools = { workspace = true }
-designcraft-engine = { workspace = true }
-designcraft-textimport = { workspace = true }
+gendesign-geom = { workspace = true }
+gendesign-color = { workspace = true }
+gendesign-doc = { workspace = true }
+gendesign-fonts = { workspace = true }
+gendesign-compose = { workspace = true }
+gendesign-render = { workspace = true }
+gendesign-tools = { workspace = true }
+gendesign-engine = { workspace = true }
+gendesign-textimport = { workspace = true }
 craft-prepress = { workspace = true }
 # The UI draws monochrome icon glyphs from egui's bundled emoji faces (☰, ⚠, 📋); 0.37 moved
 # them behind this feature. They stay bundled copies of OSI/CC0 faces from `epaint_default_fonts`.
@@ -52,14 +52,14 @@ log = { workspace = true }
 # egui's defaults, and package-scoped UI tests do not build the app binary.
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 tempfile = { workspace = true }
-designcraft-idml = { workspace = true }
+gendesign-idml = { workspace = true }
 zip = { workspace = true }
 # Headless (offscreen wgpu) rendering of the whole window for UI screenshots: `examples/ui_shot.rs`.
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
 egui-wgpu = { version = "0.37", default-features = false }
 pollster = "1.0"
-designcraft-fonts = { workspace = true, features = ["testing"] }
-designcraft-engine = { workspace = true, features = ["testing"] }
+gendesign-fonts = { workspace = true, features = ["testing"] }
+gendesign-engine = { workspace = true, features = ["testing"] }
 
 [build-dependencies]
 serde_json = { workspace = true }
@@ -71,7 +71,7 @@ toml = "1"
 craft-update = { workspace = true }
 craft-dialogs = { workspace = true }
 raw-window-handle = { workspace = true }
-# Agents in the open window: the ArtCraft Launcher's switch, the link host (control server, token,
+# Agents in the open window: the GenArt Launcher's switch, the link host (control server, token,
 # connection file) and the Agents page of Preferences.
 craft-automation = { workspace = true, features = ["agents", "ui"] }
 craft-control = { workspace = true, features = ["agents"] }

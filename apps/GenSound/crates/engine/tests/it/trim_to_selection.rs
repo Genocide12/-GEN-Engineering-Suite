@@ -1,6 +1,6 @@
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{ChannelFormat, Clip, Session, SourceId, TrackKind};
+use gensound_engine::Engine;
+use gensound_model::{ChannelFormat, Clip, Session, SourceId, TrackKind};
 
 #[test]
 fn trim_to_selection_keeps_clips_sorted() {
@@ -19,7 +19,7 @@ fn trim_to_selection_keeps_clips_sorted() {
     assert_eq!(clips.iter().map(|c| (c.id, c.start, c.length)).collect::<Vec<_>>(), vec![(long, 0, 30), (short, 5, 5)]);
 }
 
-fn three_clip_session() -> (Session, soundcraft_model::TrackId, [soundcraft_model::ClipId; 3]) {
+fn three_clip_session() -> (Session, gensound_model::TrackId, [gensound_model::ClipId; 3]) {
     let mut session = Session::default();
     let track = session.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
     let ids = [session.new_clip_id(), session.new_clip_id(), session.new_clip_id()];

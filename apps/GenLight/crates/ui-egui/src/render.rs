@@ -16,12 +16,12 @@
 
 use std::collections::HashMap;
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_engine::Session;
-use lightcraft_engine::media::{QuickJob, QuickSource, RenderJob, RenderResult};
-use lightcraft_engine::pipeline::StageCache;
-use lightcraft_preview::JobPool;
-use lightcraft_raster::Histogram;
+use genlight_catalog::PhotoId;
+use genlight_engine::Session;
+use genlight_engine::media::{QuickJob, QuickSource, RenderJob, RenderResult};
+use genlight_engine::pipeline::StageCache;
+use genlight_preview::JobPool;
+use genlight_raster::Histogram;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -64,7 +64,7 @@ pub enum Slot {
     Second,
     /// A slideshow slide (the one up, the one fading out, the next ones prepared in advance; see
     /// [`crate::panels::slideshow`]): a photo's, or a title screen.
-    Slide(lightcraft_engine::slideshow::Item),
+    Slide(genlight_engine::slideshow::Item),
     /// The small composed slide in Settings ▸ Slideshow (the active photo with the layout being
     /// edited).
     SlidePreview,
@@ -85,7 +85,7 @@ pub struct ScopeFrame {
     /// The render job's key: a new frame replaces the scopes' textures.
     pub key: u64,
     /// The photo, sRGB, small (its long edge about [`crate::panels::scopes::EDGE`]).
-    pub image: Arc<lightcraft_raster::Rgba8>,
+    pub image: Arc<genlight_raster::Rgba8>,
 }
 
 /// What the scopes made of a [`ScopeFrame`]: its vectorscope at each zoom of
@@ -95,12 +95,12 @@ pub struct ScopeMeasurement {
     pub photo: PhotoId,
     /// The key of the frame it was measured on.
     pub key: u64,
-    vectorscopes: Vec<(u8, Arc<lightcraft_raster::scope::Vectorscope>)>,
+    vectorscopes: Vec<(u8, Arc<genlight_raster::scope::Vectorscope>)>,
 }
 
 impl ScopeMeasurement {
-    fn of(photo: PhotoId, key: u64, image: &lightcraft_raster::Rgba8) -> Self {
-        use lightcraft_raster::scope::Vectorscope;
+    fn of(photo: PhotoId, key: u64, image: &genlight_raster::Rgba8) -> Self {
+        use genlight_raster::scope::Vectorscope;
         let vectorscopes = crate::state::VectorscopeSettings::ZOOMS
             .iter()
             .map(|&z| (z, Arc::new(if z <= 1 { Vectorscope::of_srgb8(image) } else { Vectorscope::zoomed(image, f32::from(z)) })))
@@ -109,15 +109,15 @@ impl ScopeMeasurement {
     }
 
     /// The vectorscope at `zoom`; unmagnified for a zoom it was not measured at.
-    pub fn vectorscope(&self, zoom: u8) -> Option<&Arc<lightcraft_raster::scope::Vectorscope>> {
+    pub fn vectorscope(&self, zoom: u8) -> Option<&Arc<genlight_raster::scope::Vectorscope>> {
         self.vectorscopes.iter().find(|(z, _)| *z == zoom).or_else(|| self.vectorscopes.first()).map(|(_, v)| v)
     }
 }
 
 /// Settings that can change the rendered frame. Colour-only edits, including temporarily
 /// hidden grading wheels, must not discard a decoded RAW's actual aspect ratio.
-pub(crate) fn geometry_look(settings: &lightcraft_develop::DevelopSettings) -> u64 {
-    let geometry = lightcraft_develop::DevelopSettings {
+pub(crate) fn geometry_look(settings: &genlight_develop::DevelopSettings) -> u64 {
+    let geometry = genlight_develop::DevelopSettings {
         crop: settings.crop,
         orientation: settings.orientation,
         geometry: settings.geometry.clone(),
@@ -170,7 +170,7 @@ impl Tex {
     }
 }
 
-/// Draws renders that stayed on the GPU ([`lightcraft_engine::media::ScreenFrame`]): the window's
+/// Draws renders that stayed on the GPU ([`genlight_engine::media::ScreenFrame`]): the window's
 /// renderer registers their textures. Installed by a host whose GPU renderer runs on the window's
 /// device (the desktop app); without one, every render comes back as pixels.
 pub trait ScreenTextures {
@@ -180,7 +180,7 @@ pub trait ScreenTextures {
     /// `options` changed (the zoom crossed 100 % while the render stays).
     fn show(
         &mut self,
-        frame: &lightcraft_engine::media::ScreenFrame,
+        frame: &genlight_engine::media::ScreenFrame,
         id: Option<egui::TextureId>,
         options: egui::TextureOptions,
     ) -> Option<egui::TextureId>;
@@ -189,7 +189,7 @@ pub trait ScreenTextures {
     /// The pixels `frame` holds, read back from the GPU: only for a headless screenshot of a view
     /// that shows it ([`Renderer::cpu_textures`]). `None` when they can't be read (the view is
     /// then left out of the picture).
-    fn read(&self, frame: &lightcraft_engine::media::ScreenFrame) -> Option<egui::ColorImage> {
+    fn read(&self, frame: &genlight_engine::media::ScreenFrame) -> Option<egui::ColorImage> {
         let _ = frame;
         None
     }
@@ -217,9 +217,9 @@ struct Finished {
 
 /// Sampling inputs travel with the job, including late drafts and offloaded renders.
 struct PhotoSampling {
-    settings: Arc<lightcraft_develop::DevelopSettings>,
-    request: lightcraft_pipeline::RenderRequest,
-    info: lightcraft_pipeline::SourceInfo,
+    settings: Arc<genlight_develop::DevelopSettings>,
+    request: genlight_pipeline::RenderRequest,
+    info: genlight_pipeline::SourceInfo,
     source: Option<(usize, usize, bool)>,
     photo: bool,
 }
@@ -227,11 +227,11 @@ struct PhotoSampling {
 impl PhotoSampling {
     fn new(job: &RenderJob) -> Self {
         let source = match &job.source {
-            lightcraft_engine::media::SourceRef::Loaded(s) => Some((s.image.width, s.image.height, s.from_proxy || s.reduced)),
+            genlight_engine::media::SourceRef::Loaded(s) => Some((s.image.width, s.image.height, s.from_proxy || s.reduced)),
             _ => None,
         };
         let info = match &job.source {
-            lightcraft_engine::media::SourceRef::Loaded(s) => s.info_or(job.info.clone()),
+            genlight_engine::media::SourceRef::Loaded(s) => s.info_or(job.info.clone()),
             _ => job.info.clone(),
         };
         Self { settings: job.settings.clone(), request: job.request, info, source, photo: job.slide.is_none() && job.preview_cut.is_none() }
@@ -249,10 +249,10 @@ impl PhotoSampling {
         let info = source.map_or_else(|| self.info.clone(), |s| s.info_or(self.info.clone()));
         // A small original can fit in Thumb or Preview without losing any pixels. The cache
         // level alone is not proof of reduction; require its known native size at those levels.
-        if info.native_long.is_some_and(|n| n > w.max(h)) || (r.level != lightcraft_engine::SourceLevel::Full && info.native_long != Some(w.max(h))) {
+        if info.native_long.is_some_and(|n| n > w.max(h)) || (r.level != genlight_engine::SourceLevel::Full && info.native_long != Some(w.max(h))) {
             return false;
         }
-        let frame = lightcraft_pipeline::geometry::Frame::with_lens(w, h, &self.settings, self.request.apply_crop, info.lens.as_ref());
+        let frame = genlight_pipeline::geometry::Frame::with_lens(w, h, &self.settings, self.request.apply_crop, info.lens.as_ref());
         let (fw, fh) = frame.fit(self.request.max_w, self.request.max_h);
         // Match the loupe's rounded long edge and aspect-derived short edge: rounding each
         // fractional crop side independently can differ from the requested render by a pixel.
@@ -272,7 +272,7 @@ impl PhotoSampling {
 struct Requested {
     look: Option<(u64, bool)>,
     id: u64,
-    source: Option<lightcraft_catalog::Source>,
+    source: Option<genlight_catalog::Source>,
 }
 
 struct Queued {
@@ -285,7 +285,7 @@ struct Queued {
 /// The texture of a render: its pixels as egui wants them. Renders are opaque, so the common case
 /// is a plain copy; only a pixel with alpha pays for premultiplying. (The generic conversion, on
 /// the UI thread, was most of the time a 5 MP zoom window took to show.)
-pub(crate) fn color_image(img: &lightcraft_raster::Rgba8) -> egui::ColorImage {
+pub(crate) fn color_image(img: &genlight_raster::Rgba8) -> egui::ColorImage {
     let pixels = img
         .data
         .iter()
@@ -397,13 +397,13 @@ pub struct Renderer {
     shown_ids: HashMap<Slot, u64>,
     /// Requests made before this id belong to a library or preview cache that is gone.
     epoch: u64,
-    preview_generation: Option<(std::sync::Weak<lightcraft_preview::PreviewCache>, u64)>,
+    preview_generation: Option<(std::sync::Weak<genlight_preview::PreviewCache>, u64)>,
     /// Last thumbnail inputs; weak identities do not retain photo histories or force deep clones.
     /// (photo, size bucket, job key, whether the request went through an embedded stand-in, and the
     /// priority of the caller that queued it — a stand-in's background render runs below that)
-    thumb_inputs: HashMap<PhotoId, (std::sync::Weak<lightcraft_catalog::Photo>, usize, u64, bool, u32)>,
+    thumb_inputs: HashMap<PhotoId, (std::sync::Weak<genlight_catalog::Photo>, usize, u64, bool, u32)>,
     /// Photos whose grid thumbnail is the camera's embedded preview itself (no render behind it).
-    embedded_thumbs: HashMap<PhotoId, (std::sync::Weak<lightcraft_catalog::Photo>, usize, u64)>,
+    embedded_thumbs: HashMap<PhotoId, (std::sync::Weak<genlight_catalog::Photo>, usize, u64)>,
     pool: JobPool<Slot, Finished>,
     /// Jobs run elsewhere (see [`RenderOffload`]); `queue` holds the ones not started yet.
     offload: Option<Box<dyn RenderOffload>>,
@@ -430,7 +430,7 @@ pub struct Renderer {
     /// alone reads only the frame's pixels); set every frame.
     pub measure_vectorscope: bool,
     /// Last diagnostic job, so idle frames do not clone and hash the full edit again.
-    curve_input_request: Option<(u64, lightcraft_engine::pipeline::curve_input::CurveInput, RenderJob)>,
+    curve_input_request: Option<(u64, genlight_engine::pipeline::curve_input::CurveInput, RenderJob)>,
     pub last_main_ms: f64,
     /// Jobs finished since start (for inspect/perf).
     pub completed: u64,
@@ -487,7 +487,7 @@ pub struct Renderer {
     #[cfg(test)]
     pub(crate) import_kept_override: Option<usize>,
     /// The monitor profile textures are made for (`app.displayProfile`; `None`: sRGB).
-    display: Option<Arc<lightcraft_engine::display::Display>>,
+    display: Option<Arc<genlight_engine::display::Display>>,
     /// Since when nothing has been pending, and whether the GPU pool was trimmed since.
     #[cfg(not(target_arch = "wasm32"))]
     idle: Option<(std::time::Instant, bool)>,
@@ -498,10 +498,10 @@ pub struct Renderer {
     /// The GPU-resident render each of those shows, kept with [`Self::keep_pixels`]: a headless
     /// screenshot reads it back ([`Self::cpu_textures`]) instead of finding no pixels (a white
     /// photo, review of PR #1065).
-    native_frames: HashMap<Slot, lightcraft_engine::media::ScreenFrame>,
+    native_frames: HashMap<Slot, genlight_engine::media::ScreenFrame>,
     /// The GPU-resident render each view slot shows and the sampling it was shown with, so a zoom
     /// that crosses 100 % re-registers it with the other sampler without a new render (#2643).
-    native_sampling: HashMap<Slot, (lightcraft_engine::media::ScreenFrame, egui::TextureOptions)>,
+    native_sampling: HashMap<Slot, (genlight_engine::media::ScreenFrame, egui::TextureOptions)>,
 }
 
 /// How many [`Slot::QuickAhead`] stand-ins the loupe keeps ready.
@@ -680,7 +680,7 @@ impl Renderer {
     }
 
     /// Would asking for this thumbnail again (at `priority`) change nothing?
-    pub fn thumb_current(&self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, priority: u32) -> bool {
+    pub fn thumb_current(&self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, priority: u32) -> bool {
         let Some(&(ref old, size, key, quick, _)) = self.thumb_inputs.get(&photo.id) else { return false };
         if old.as_ptr() != Arc::as_ptr(photo) {
             return false;
@@ -723,7 +723,7 @@ impl Renderer {
     /// embedded JPEG already covers — see `grid::skips_the_real_render`. A preview that arrived at
     /// a larger bucket and is still held is final for a smaller cell too, so print cells at
     /// different sizes do not replace it every frame.
-    pub fn thumb_quick_is_final(&self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, priority: u32) -> bool {
+    pub fn thumb_quick_is_final(&self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, priority: u32) -> bool {
         let Some((old, size, key)) = self.embedded_thumbs.get(&photo.id) else { return false };
         if old.as_ptr() != Arc::as_ptr(photo) || *size < bucket {
             return false;
@@ -742,7 +742,7 @@ impl Renderer {
 
     /// Whether this photo's embedded-preview thumbnail is pending at the requested priority, or
     /// already running. A queued priority change must reach the grid's stand-in request.
-    pub fn thumb_quick_pending(&self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, priority: u32) -> bool {
+    pub fn thumb_quick_pending(&self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, priority: u32) -> bool {
         let Some((old, size, key, quick, _)) = self.thumb_inputs.get(&photo.id) else { return false };
         let slot = Slot::ThumbQuick(photo.id);
         old.as_ptr() == Arc::as_ptr(photo)
@@ -772,7 +772,7 @@ impl Renderer {
     /// coalesced: its callers ask for their own bucket as before. A stale texture from before an
     /// edit does not count — it is still displayed while the replacement renders, and comparing
     /// the key (not presence) keeps coalescing across buckets in the meantime.
-    pub fn thumb_pending_other_bucket(&self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, priority: u32) -> bool {
+    pub fn thumb_pending_other_bucket(&self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, priority: u32) -> bool {
         let Some(&(ref old, size, key, _, requested_priority)) = self.thumb_inputs.get(&photo.id) else { return false };
         if old.as_ptr() != Arc::as_ptr(photo) || size == bucket {
             return false;
@@ -789,7 +789,7 @@ impl Renderer {
     /// Remember that the camera's embedded preview is this photo's final thumbnail, so the grid's
     /// per-frame requests stop at it (the quick render's key, which [`Self::thumb_quick_is_final`]
     /// compares against).
-    pub fn remember_embedded_thumb(&mut self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, key: u64, priority: u32) {
+    pub fn remember_embedded_thumb(&mut self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, key: u64, priority: u32) {
         let slot = Slot::Thumb(photo.id);
         if self.pending.get(&slot).is_some_and(|(pending_key, _)| *pending_key != key) {
             // An edit can still be rendering when Undo restores this embedded-final thumbnail.
@@ -803,7 +803,7 @@ impl Renderer {
         self.embedded_thumbs.insert(photo.id, (Arc::downgrade(photo), bucket, key));
     }
 
-    pub fn remember_thumb(&mut self, photo: &Arc<lightcraft_catalog::Photo>, bucket: usize, key: u64, quick: bool, priority: u32) {
+    pub fn remember_thumb(&mut self, photo: &Arc<genlight_catalog::Photo>, bucket: usize, key: u64, quick: bool, priority: u32) {
         if self.thumb_inputs.len() >= 1024 && !self.thumb_inputs.contains_key(&photo.id) {
             self.thumb_inputs.retain(|_, (p, _, _, _, _)| p.strong_count() > 0);
             if self.thumb_inputs.len() >= 1024
@@ -816,7 +816,7 @@ impl Renderer {
     }
 
     /// Views that render straight into the display profile's primaries (wide gamut); everything
-    /// else is rendered for sRGB and converted ([`lightcraft_engine::display::present`]).
+    /// else is rendered for sRGB and converted ([`genlight_engine::display::present`]).
     fn renders_for_display(slot: Slot) -> bool {
         matches!(
             slot,
@@ -841,7 +841,7 @@ impl Renderer {
         }
         let job = job.with_display(self.display.clone());
         // a drag's drafts are only drawn: they may stay on the GPU when the window can show them
-        if self.screen.is_some() && job.request.quality == lightcraft_pipeline::Quality::Draft { job.on_screen() } else { job }
+        if self.screen.is_some() && job.request.quality == genlight_pipeline::Quality::Draft { job.on_screen() } else { job }
     }
 
     /// Show GPU-resident renders through `screen` from now on (the desktop app, once its GPU
@@ -855,7 +855,7 @@ impl Renderer {
         self.screen.is_some()
     }
 
-    pub fn curve_input_job(&mut self, job: RenderJob, input: lightcraft_engine::pipeline::curve_input::CurveInput) -> RenderJob {
+    pub fn curve_input_job(&mut self, job: RenderJob, input: genlight_engine::pipeline::curve_input::CurveInput) -> RenderJob {
         if let Some((key, channel, prepared)) = &self.curve_input_request
             && *key == job.key
             && *channel == input
@@ -875,13 +875,13 @@ impl Renderer {
     }
 
     /// The display profile textures are made for (`None`: sRGB).
-    pub fn display(&self) -> Option<&Arc<lightcraft_engine::display::Display>> {
+    pub fn display(&self) -> Option<&Arc<genlight_engine::display::Display>> {
         self.display.as_ref()
     }
 
     /// Show previews through `display` from now on (`app.displayProfile`): when it changes, every
     /// texture is made again for the new one.
-    pub fn set_display(&mut self, display: Option<Arc<lightcraft_engine::display::Display>>) {
+    pub fn set_display(&mut self, display: Option<Arc<genlight_engine::display::Display>>) {
         if display.as_ref().map(|d| d.id()) != self.display_id() {
             self.forget_all();
         }
@@ -889,10 +889,10 @@ impl Renderer {
     }
 
     /// Run `job` and make its image ready for `display` (on the worker thread).
-    fn run_for(job: impl FnOnce() -> RenderResult, display: &Option<Arc<lightcraft_engine::display::Display>>) -> Finished {
+    fn run_for(job: impl FnOnce() -> RenderResult, display: &Option<Arc<genlight_engine::display::Display>>) -> Finished {
         let mut r = job();
         if let Some(d) = display {
-            lightcraft_engine::display::present(&mut r, d);
+            genlight_engine::display::present(&mut r, d);
         }
         let color = r.rendered.as_ref().ok().map(|x| Arc::new(color_image(&x.image)));
         Finished { look: None, result: r, color, full_res: false }
@@ -958,7 +958,7 @@ impl Renderer {
         }
         self.note_request(slot, job.key, priority, "requested", || render_subject(slot, job.photo, Some(&job.origin)));
         self.pending.insert(slot, (job.key, priority));
-        job.request_id = lightcraft_preview::next_tick();
+        job.request_id = genlight_preview::next_tick();
         self.requests.insert(
             slot,
             Requested { look: Some((geometry_look(&job.settings), job.request.apply_crop)), id: job.request_id, source: Some(job.origin.clone()) },
@@ -983,7 +983,7 @@ impl Renderer {
             Box::new(move || {
                 let look = Some((geometry_look(&job.settings), job.request.apply_crop));
                 let sampling = PhotoSampling::new(&job);
-                let run = || if background { lightcraft_engine::memory::in_background(|| job.run()) } else { job.run() };
+                let run = || if background { genlight_engine::memory::in_background(|| job.run()) } else { job.run() };
                 let mut done = Self::run_for(run, &display);
                 done.full_res = sampling.full_res(&done.result);
                 Finished { look, ..done }
@@ -992,13 +992,13 @@ impl Renderer {
     }
 
     /// Prepare a visible import preview at its size bucket, retaining a sharper existing texture.
-    pub fn import_preview(&mut self, session: &mut Session, candidate: &lightcraft_engine::import::ImportCandidate, index: u32, edge: usize) {
+    pub fn import_preview(&mut self, session: &mut Session, candidate: &genlight_engine::import::ImportCandidate, index: u32, edge: usize) {
         let slot = Slot::Import(index);
         let edge = edge.clamp(64, 1024);
         if candidate.error.is_some() || self.textures.get(&slot).is_some_and(|tex| tex.size.into_iter().max().unwrap_or(0) >= edge) {
             return;
         }
-        let key = lightcraft_engine::import::candidate_thumb_key(candidate, edge);
+        let key = genlight_engine::import::candidate_thumb_key(candidate, edge);
         // (a source smaller than the bucket gives a smaller texture: it is still the one this bucket makes,
         // also once its memo went with the tile scrolled away)
         if self.quick_tried.get(&slot) == Some(&key) || self.textures.get(&slot).is_some_and(|tex| tex.key == key) {
@@ -1054,10 +1054,10 @@ impl Renderer {
             .small
             .as_ref()
             .map(|job| job.origin.clone())
-            .or_else(|| job.embedded.as_ref().map(|(path, _, _)| lightcraft_catalog::Source::File { path: path.clone() }));
+            .or_else(|| job.embedded.as_ref().map(|(path, _, _)| genlight_catalog::Source::File { path: path.clone() }));
         self.note_request(slot, job.key, priority, "stand-in requested", || render_subject(slot, job.photo, source.as_ref()));
         self.pending.insert(slot, (job.key, priority));
-        job.request_id = lightcraft_preview::next_tick();
+        job.request_id = genlight_preview::next_tick();
         self.requests.insert(
             slot,
             Requested { look: job.small.as_ref().map(|j| (geometry_look(&j.settings), j.request.apply_crop)), id: job.request_id, source },
@@ -1070,7 +1070,7 @@ impl Renderer {
             key,
             priority,
             Box::new(move || {
-                let run = || if background { lightcraft_engine::memory::in_background(|| job.run()) } else { job.run() };
+                let run = || if background { genlight_engine::memory::in_background(|| job.run()) } else { job.run() };
                 Self::run_for(run, &display)
             }),
         );
@@ -1147,7 +1147,7 @@ impl Renderer {
     /// Render a slideshow title screen into `slot` (once per screen key, like [`Self::request`]):
     /// a slide with no photo, composed on a worker (on wasm: the job pool's inline runs, not the
     /// offload, which only knows photo renders).
-    pub fn request_title(&mut self, slot: Slot, compose: Arc<lightcraft_engine::slide_title::TitleCompose>, priority: u32) {
+    pub fn request_title(&mut self, slot: Slot, compose: Arc<genlight_engine::slide_title::TitleCompose>, priority: u32) {
         if matches!(slot, Slot::Slide(_)) {
             self.slides_live = true;
         }
@@ -1157,7 +1157,7 @@ impl Renderer {
         }
         self.note_request(slot, key, priority, "title screen requested", || format!("render {slot:?}"));
         self.pending.insert(slot, (key, priority));
-        let request_id = lightcraft_preview::next_tick();
+        let request_id = genlight_preview::next_tick();
         self.requests.insert(slot, Requested { look: None, id: request_id, source: None });
         let display = self.display.clone();
         self.pool.submit(slot, key, priority, Box::new(move || Self::run_for(|| compose.result(request_id), &display)));
@@ -1172,7 +1172,7 @@ impl Renderer {
         self.prefetched.insert(slot, job.key);
         self.note_request(slot, job.key, priority, "prefetch requested", || render_subject(slot, job.photo, Some(&job.origin)));
         self.pending.insert(slot, (job.key, priority));
-        job.request_id = lightcraft_preview::next_tick();
+        job.request_id = genlight_preview::next_tick();
         self.requests.insert(
             slot,
             Requested { look: Some((geometry_look(&job.settings), job.request.apply_crop)), id: job.request_id, source: Some(job.origin.clone()) },
@@ -1182,7 +1182,7 @@ impl Renderer {
             slot,
             key,
             priority,
-            Box::new(move || Finished { look: None, result: lightcraft_engine::memory::in_background(|| job.run()), color: None, full_res: false }),
+            Box::new(move || Finished { look: None, result: genlight_engine::memory::in_background(|| job.run()), color: None, full_res: false }),
         );
     }
 
@@ -1203,7 +1203,7 @@ impl Renderer {
 
     /// Drop the slideshow slides other than `keep`: their textures and their requests that have
     /// not started (a slide that is no longer near is not worth rendering).
-    pub fn release_slides(&mut self, keep: &[lightcraft_engine::slideshow::Item]) {
+    pub fn release_slides(&mut self, keep: &[genlight_engine::slideshow::Item]) {
         if !self.slides_live {
             return;
         }
@@ -1226,7 +1226,7 @@ impl Renderer {
         self.requests.clear();
         self.offload_looks.clear();
         self.shown_ids.clear();
-        self.epoch = lightcraft_preview::next_tick();
+        self.epoch = genlight_preview::next_tick();
         self.preview_generation = None;
         self.pool.reprioritize(|_, _| None);
         self.thumb_inputs.clear();
@@ -1355,7 +1355,7 @@ impl Renderer {
     /// quick thumbnail, whose one answer that says so wins over an older error), else the thumbnail's own failure.
     pub fn thumb_failure(&self, id: PhotoId) -> Option<&str> {
         // (a current online-only answer of the quick slot wins over an older error of the regular one)
-        self.failure_of(Slot::ThumbQuick(id), id).filter(|e| *e == lightcraft_engine::media::ONLINE_ONLY).or_else(|| self.failure(Slot::Thumb(id)))
+        self.failure_of(Slot::ThumbQuick(id), id).filter(|e| *e == genlight_engine::media::ONLINE_ONLY).or_else(|| self.failure(Slot::Thumb(id)))
     }
 
     /// Why the last render of `photo` for `slot` failed: a view slot shows one photo after
@@ -1378,14 +1378,14 @@ impl Renderer {
     /// `quick_tried` mark is dropped), as the full-size slots are by `request_needed`.
     /// A file `files` knows to be missing (its drive unplugged) is still tried at every change, so
     /// its photo comes back with the drive, as before.
-    fn follow_catalog(&mut self, catalog: &lightcraft_catalog::Catalog, files: &lightcraft_engine::availability::Availability) {
+    fn follow_catalog(&mut self, catalog: &genlight_catalog::Catalog, files: &genlight_engine::availability::Availability) {
         let rev = catalog.revision;
         if rev == self.catalog_rev {
             return;
         }
         let old = self.catalog_rev;
         let touched = catalog.touched_since(old);
-        let missing = |id| matches!(catalog.photo(id).map(|p| &p.source), Some(lightcraft_catalog::Source::File { path }) if files.is_offline(path));
+        let missing = |id| matches!(catalog.photo(id).map(|p| &p.source), Some(genlight_catalog::Source::File { path }) if files.is_offline(path));
         let mut retry = Vec::new();
         for (slot, f) in self.failed.iter_mut() {
             if f.2 != old {
@@ -1393,7 +1393,7 @@ impl Renderer {
             }
             if touched.as_ref().is_some_and(|t| t.binary_search(&f.3).is_err() && !missing(f.3)) {
                 f.2 = rev;
-            } else if matches!(slot, Slot::ThumbQuick(_)) && f.1 == lightcraft_engine::media::ONLINE_ONLY {
+            } else if matches!(slot, Slot::ThumbQuick(_)) && f.1 == genlight_engine::media::ONLINE_ONLY {
                 retry.push(*slot);
             }
         }
@@ -1571,7 +1571,7 @@ impl Renderer {
     /// Keep the result of a slot that measures the photo instead of showing it
     /// ([`Slot::CurveHistogram`], [`Slot::HdrHistogram`], [`Slot::Scopes`]); whether it changed
     /// anything.
-    fn keep_measurement(&mut self, slot: Slot, photo: PhotoId, key: u64, rendered: lightcraft_pipeline::Rendered) -> bool {
+    fn keep_measurement(&mut self, slot: Slot, photo: PhotoId, key: u64, rendered: genlight_pipeline::Rendered) -> bool {
         if slot != Slot::Scopes {
             return self.keep_histogram(slot, photo, key, rendered.histogram);
         }
@@ -1621,7 +1621,7 @@ impl Renderer {
             return arrived;
         }
         let (photo, key, image) = (frame.photo, frame.key, frame.image.clone());
-        let measure = move || lightcraft_engine::guard::catch("Measuring the scopes", || ScopeMeasurement::of(photo, key, &image));
+        let measure = move || genlight_engine::guard::catch("Measuring the scopes", || ScopeMeasurement::of(photo, key, &image));
         #[cfg(not(target_arch = "wasm32"))]
         {
             let (tx, rx) = std::sync::mpsc::channel();
@@ -1699,7 +1699,7 @@ impl Renderer {
     fn convert_for_display(&self, slot: Slot, r: &mut RenderResult) -> bool {
         let Some(d) = self.display.as_ref().filter(|_| slot != Slot::Scopes) else { return false };
         let before = r.display;
-        lightcraft_engine::display::present(r, d);
+        genlight_engine::display::present(r, d);
         r.display != before
     }
 
@@ -1841,7 +1841,7 @@ impl Renderer {
                     });
                     x
                 }
-                Err(e) if e == lightcraft_engine::media::ONLINE_ONLY && self.online_only_is_stale(r.photo, r.request_id) => {
+                Err(e) if e == genlight_engine::media::ONLINE_ONLY && self.online_only_is_stale(r.photo, r.request_id) => {
                     // asked before the original was fetched or its previews built: the grid asks again
                     self.decided(|| {
                         format!("{}: online only, but asked before it changed; asking again", render_subject(slot, r.photo, source.as_ref()))
@@ -1967,8 +1967,8 @@ impl Renderer {
         }
         let waited = now.duration_since(since);
         if waited >= IDLE_TRIM {
-            lightcraft_engine::gpu::trim_pool(0);
-            lightcraft_engine::memory::release();
+            genlight_engine::gpu::trim_pool(0);
+            genlight_engine::memory::release();
             self.idle = Some((since, true));
         } else {
             ctx.request_repaint_after(IDLE_TRIM - waited);
@@ -1981,12 +1981,12 @@ impl Renderer {
         if let Some(b) = self.stage_budget_override {
             return b;
         }
-        lightcraft_engine::memory::budget() / STAGE_BUDGET_SHARE
+        genlight_engine::memory::budget() / STAGE_BUDGET_SHARE
     }
 
     /// Clear stage caches, least useful first, until what they hold fits [`Self::stage_budget`].
     fn trim_stages(&mut self) {
-        let sizes: Vec<(Slot, usize)> = self.stages.iter().map(|(slot, c)| (*slot, c.bytes() + lightcraft_engine::gpu::stage_bytes(c))).collect();
+        let sizes: Vec<(Slot, usize)> = self.stages.iter().map(|(slot, c)| (*slot, c.bytes() + genlight_engine::gpu::stage_bytes(c))).collect();
         for slot in stage_trim_order(&sizes, self.stage_budget()) {
             if let Some(c) = self.stages.get(&slot) {
                 c.clear();
@@ -1998,11 +1998,11 @@ impl Renderer {
     /// What the renderer holds: per-view stage caches (CPU images and GPU buffers) and textures.
     pub fn memory(&self) -> serde_json::Value {
         let cpu: usize = self.stages.values().map(|s| s.bytes()).sum();
-        let gpu: usize = self.stages.values().map(|s| lightcraft_engine::gpu::stage_bytes(s)).sum();
+        let gpu: usize = self.stages.values().map(|s| genlight_engine::gpu::stage_bytes(s)).sum();
         let tex: usize = self.textures.values().map(|t| t.size[0] * t.size[1] * 4).sum();
         let copies: usize = self.textures.values().filter_map(|t| t.pixels.as_ref()).map(|p| p.pixels.len() * 4).sum();
         serde_json::json!({
-            "stageCaches": {"count": self.stages.len(), "cpuBytes": cpu, "gpuBytes": gpu, "budgetBytes": self.stage_budget(), "trimmed": self.stages_trimmed, "sharedSourceBytes": lightcraft_engine::gpu::shared_source_bytes()},
+            "stageCaches": {"count": self.stages.len(), "cpuBytes": cpu, "gpuBytes": gpu, "budgetBytes": self.stage_budget(), "trimmed": self.stages_trimmed, "sharedSourceBytes": genlight_engine::gpu::shared_source_bytes()},
             "textures": {"count": self.textures.len(), "bytes": tex, "cpuCopyBytes": copies},
         })
     }
@@ -2051,20 +2051,20 @@ impl Renderer {
     }
 
     /// Ask again for the thumbnails whose last answer was only that the original is online only and no picture of it
-    /// was kept ([`lightcraft_engine::media::ONLINE_ONLY`]): a build of previews fills the thumbnail cache without
+    /// was kept ([`genlight_engine::media::ONLINE_ONLY`]): a build of previews fills the thumbnail cache without
     /// changing the catalog, so the failure remembered for the unchanged catalog would keep the cell on its cloud.
     /// `photo`: only that photo's (it was just opened, so downloaded); `None`: every photo's.
     pub fn retry_online_only(&mut self, photo: Option<PhotoId>) {
         let slots: Vec<Slot> = self
             .failed
             .iter()
-            .filter(|(_, f)| f.1 == lightcraft_engine::media::ONLINE_ONLY && photo.is_none_or(|p| f.3 == p))
+            .filter(|(_, f)| f.1 == genlight_engine::media::ONLINE_ONLY && photo.is_none_or(|p| f.3 == p))
             .map(|(s, _)| *s)
             .collect();
         match photo {
-            None => self.online_only_retried_at = lightcraft_preview::next_tick(),
+            None => self.online_only_retried_at = genlight_preview::next_tick(),
             Some(p) => {
-                self.online_only_opened_at.insert(p, lightcraft_preview::next_tick());
+                self.online_only_opened_at.insert(p, genlight_preview::next_tick());
             }
         }
         for slot in slots {
@@ -2095,9 +2095,9 @@ impl Renderer {
     /// still don't accumulate.
     pub fn retain_imports(&mut self, keep: &std::collections::HashSet<u32>) {
         #[cfg(test)]
-        let kept = self.import_kept_override.unwrap_or_else(|| import_kept_bytes(lightcraft_engine::memory::budget()));
+        let kept = self.import_kept_override.unwrap_or_else(|| import_kept_bytes(genlight_engine::memory::budget()));
         #[cfg(not(test))]
-        let kept = import_kept_bytes(lightcraft_engine::memory::budget());
+        let kept = import_kept_bytes(genlight_engine::memory::budget());
         self.retain_import_tiles(keep, kept);
     }
 
@@ -2181,8 +2181,8 @@ impl Renderer {
     /// Log a render decision at debug level: each request, and how it ended when it ended without
     /// a picture or a failure (failures stay warnings). One "requested" line per request tells a
     /// file asked for 37 times from one asked once and failing inside (issue #2682). `line` is only
-    /// built when the log takes debug lines (`LIGHTCRAFT_LOG=debug`, or
-    /// `RUST_LOG=lightcraft_ui_egui::render=debug`), so the grid's requests cost nothing more otherwise.
+    /// built when the log takes debug lines (`GENLIGHT_LOG=debug`, or
+    /// `RUST_LOG=genlight_ui_egui::render=debug`), so the grid's requests cost nothing more otherwise.
     fn decided(&mut self, line: impl FnOnce() -> String) {
         if !logs_decisions() {
             return;
@@ -2239,16 +2239,16 @@ fn logs_decisions() -> bool {
 /// How the log names a render: its slot, its photo and that photo's source, for every
 /// catalog-backed render slot (#1890). Debug-format paths so whitespace/control characters cannot
 /// forge another log entry.
-fn render_subject(slot: Slot, photo: PhotoId, source: Option<&lightcraft_catalog::Source>) -> String {
+fn render_subject(slot: Slot, photo: PhotoId, source: Option<&genlight_catalog::Source>) -> String {
     match source {
-        Some(lightcraft_catalog::Source::File { path }) => format!("render {slot:?}, {photo:?}, file {path:?}"),
-        Some(lightcraft_catalog::Source::Demo { scene }) => format!("render {slot:?}, {photo:?}, demo scene {scene}"),
+        Some(genlight_catalog::Source::File { path }) => format!("render {slot:?}, {photo:?}, file {path:?}"),
+        Some(genlight_catalog::Source::Demo { scene }) => format!("render {slot:?}, {photo:?}, demo scene {scene}"),
         None => format!("render {slot:?}, {photo:?}, source unavailable"),
     }
 }
 
 /// Include the source identity in diagnostics ([`render_subject`]).
-fn render_failure_message(slot: Slot, photo: PhotoId, source: Option<&lightcraft_catalog::Source>, error: &str) -> String {
+fn render_failure_message(slot: Slot, photo: PhotoId, source: Option<&genlight_catalog::Source>, error: &str) -> String {
     format!("{}: {error}", render_subject(slot, photo, source))
 }
 
@@ -2259,8 +2259,8 @@ fn abandoned_line(slot: Slot, request: Option<&Requested>, why: &str) -> String 
     let source = request.and_then(|r| r.source.as_ref());
     match (slot, source) {
         (Slot::Thumb(id) | Slot::ThumbQuick(id), _) => format!("{}: abandoned, {why}", render_subject(slot, id, source)),
-        (_, Some(lightcraft_catalog::Source::File { path })) => format!("render {slot:?}, file {path:?}: abandoned, {why}"),
-        (_, Some(lightcraft_catalog::Source::Demo { scene })) => format!("render {slot:?}, demo scene {scene}: abandoned, {why}"),
+        (_, Some(genlight_catalog::Source::File { path })) => format!("render {slot:?}, file {path:?}: abandoned, {why}"),
+        (_, Some(genlight_catalog::Source::Demo { scene })) => format!("render {slot:?}, demo scene {scene}: abandoned, {why}"),
         (_, None) => format!("render {slot:?}: abandoned, {why}"),
     }
 }
@@ -2427,12 +2427,12 @@ mod stage_budget_tests {
     // Given real stage caches over the budget, the renderer clears them (the open photo's last)
     #[test]
     fn the_renderer_trims_real_stage_caches() {
-        use lightcraft_engine::pipeline::{RenderRequest, SourceInfo, render_cached};
-        let src = std::sync::Arc::new(lightcraft_raster::Rgb32f::from_fn(320, 240, |x, y| [x as f32 / 320.0, y as f32 / 240.0, 0.3]));
+        use genlight_engine::pipeline::{RenderRequest, SourceInfo, render_cached};
+        let src = std::sync::Arc::new(genlight_raster::Rgb32f::from_fn(320, 240, |x, y| [x as f32 / 320.0, y as f32 / 240.0, 0.3]));
         let mut r = Renderer::default();
         for slot in [Slot::Main, Slot::Hover] {
             let cache: Arc<StageCache> = Default::default();
-            let mut s = lightcraft_engine::develop::DevelopSettings::default();
+            let mut s = genlight_engine::develop::DevelopSettings::default();
             s.effects.clarity = 50.0;
             render_cached(&src, &SourceInfo::default(), &s, &RenderRequest::fit(320, 240), &cache);
             assert!(cache.bytes() > 0);
@@ -2469,7 +2469,7 @@ mod color_image_tests {
     // The texture a render becomes is what egui would make of its bytes, whatever the alpha
     #[test]
     fn the_fast_conversion_equals_eguis() {
-        let img = lightcraft_raster::Rgba8::from_fn(37, 29, |x, y| {
+        let img = genlight_raster::Rgba8::from_fn(37, 29, |x, y| {
             let a = match (x + y) % 5 {
                 0 => 0,
                 1 => 17,
@@ -2488,12 +2488,12 @@ mod color_image_tests {
     // longer converts a 10 MP window on every slider step); a failed render has none
     #[test]
     fn the_worker_converts_the_texture_pixels() {
-        let image = lightcraft_raster::Rgba8::from_fn(5, 3, |x, y| [(x * 40) as u8, (y * 80) as u8, 7, 255]);
+        let image = genlight_raster::Rgba8::from_fn(5, 3, |x, y| [(x * 40) as u8, (y * 80) as u8, 7, 255]);
         let result = |rendered| RenderResult {
             request_id: 1,
             source_key: None,
             photo: PhotoId(1),
-            level: lightcraft_engine::SourceLevel::Preview,
+            level: genlight_engine::SourceLevel::Preview,
             key: 1,
             rendered,
             gpu_fallback: None,
@@ -2504,7 +2504,7 @@ mod color_image_tests {
             slide_photo: None,
         };
         let histogram = Histogram::of_srgb8(&image);
-        let ok = Renderer::run_for(|| result(Ok(lightcraft_pipeline::Rendered { image: image.clone(), histogram, deep: None })), &None);
+        let ok = Renderer::run_for(|| result(Ok(genlight_pipeline::Rendered { image: image.clone(), histogram, deep: None })), &None);
         assert_eq!(ok.color.map(|c| c.pixels.clone()), Some(color_image(&image).pixels));
         let failed = Renderer::run_for(|| result(Err("unreadable".into())), &None);
         assert!(failed.color.is_none());
@@ -2512,7 +2512,7 @@ mod color_image_tests {
 
     #[test]
     fn an_empty_image_is_an_empty_texture() {
-        let img = lightcraft_raster::Rgba8::new(0, 0);
+        let img = genlight_raster::Rgba8::new(0, 0);
         assert!(color_image(&img).pixels.is_empty());
     }
 }

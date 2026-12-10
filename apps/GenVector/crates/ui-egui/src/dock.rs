@@ -6,7 +6,7 @@ use craft::ui::layout_components::Stack;
 use egui::Ui;
 
 use crate::state::DockTab;
-use crate::{VectorcraftApp, panels};
+use crate::{GenVectorApp, panels};
 
 /// The panels whose bodies show in a `MemoView` ([`memoized`]): a frame that changes none of what [`BodyInputs`] holds
 /// replays the body instead of running it again.
@@ -68,7 +68,7 @@ impl DragShows {
     /// panel on a new generation of [`GestureStyle`]. The Transform and Properties panels also run in every pass in which
     /// [`GestureGeometry`] changed, which a drag that moves the selection does on each move, so their containers measure
     /// as in a body shown directly.
-    fn live(self, app: &VectorcraftApp, ctx: &egui::Context) -> Live {
+    fn live(self, app: &GenVectorApp, ctx: &egui::Context) -> Live {
         match self {
             DragShows::Style => Live::Drag(GestureStyle::generation(app, ctx).0, 0),
             DragShows::Rows => Live::Drag(0, GestureRows::generation(app, ctx).0),
@@ -82,7 +82,7 @@ impl DragShows {
 
 /// Panel `id`'s contents in the room its group gives it; content taller than the group scrolls in
 /// the group's body.
-pub(crate) fn panel_body(app: &mut VectorcraftApp, ui: &mut Ui, id: &str) {
+pub(crate) fn panel_body(app: &mut GenVectorApp, ui: &mut Ui, id: &str) {
     match DockTab::from_id(id) {
         Some(DockTab::Properties) => memoized(app, ui, id, properties_body),
         Some(DockTab::Layers) => memoized(app, ui, id, layers_body),
@@ -120,7 +120,7 @@ pub(crate) fn panel_body(app: &mut VectorcraftApp, ui: &mut Ui, id: &str) {
 /// message that wraps onto one more line there kept a bar it did not need. This case is temporary: the craft-libs pin
 /// bump that includes craft-libs#4898, which fixes the measuring run, removes it and the two `shows_only_empty_state`
 /// helpers.
-fn empty_state_only(app: &VectorcraftApp, id: &str) -> bool {
+fn empty_state_only(app: &GenVectorApp, id: &str) -> bool {
     match id {
         "character" => panels::character::shows_only_empty_state(app),
         "paragraph" => panels::paragraph::shows_only_empty_state(app),
@@ -152,7 +152,7 @@ fn icon_panel_body(p: &mut BodyProps<'_>, ui: &mut Ui) {
 /// Shows panel `id`'s `body`: in a `MemoView` keyed on [`BodyInputs`] for a panel in [`MEMOIZED`] or
 /// [`DRAG_MEMOIZED`], directly for any other. What the body picks it carries out on the app in the run that picks it: a
 /// view runs in every pass the pointer or the focus engages it.
-fn memoized(app: &mut VectorcraftApp, ui: &mut Ui, id: &str, body: fn(&mut BodyProps<'_>, &mut Ui)) {
+fn memoized(app: &mut GenVectorApp, ui: &mut Ui, id: &str, body: fn(&mut BodyProps<'_>, &mut Ui)) {
     let listed = MEMOIZED.contains(&id) || DRAG_MEMOIZED.contains(&id);
     #[cfg(test)]
     let memoized = listed && !tests::shown_directly();
@@ -171,7 +171,7 @@ fn memoized(app: &mut VectorcraftApp, ui: &mut Ui, id: &str, body: fn(&mut BodyP
 #[derive(MemoProps)]
 struct BodyProps<'a> {
     #[memo_props(covered_by = "inputs", reason = "the bodies read the app only where BodyInputs follows it")]
-    app: &'a mut VectorcraftApp,
+    app: &'a mut GenVectorApp,
     /// The panel's id.
     id: &'a str,
     /// `None` for a body shown directly.
@@ -223,7 +223,7 @@ struct BodyInputs {
     /// [`DragShows::live`] gives instead. [`Live::EveryPass`] in every pass for a panel in [`DRAG_MEMOIZED`] outside
     /// such a drag.
     live: Live,
-    /// The fonts and hyphenation exceptions ([`vectorcraft_text::layout_inputs`]).
+    /// The fonts and hyphenation exceptions ([`genvector_text::layout_inputs`]).
     fonts: u64,
     /// The plug-ins installed.
     plugins: u64,
@@ -233,7 +233,7 @@ struct BodyInputs {
 
 impl BodyInputs {
     /// The inputs of panel `id`'s body.
-    fn of(app: &VectorcraftApp, ctx: &egui::Context, id: &str) -> Self {
+    fn of(app: &GenVectorApp, ctx: &egui::Context, id: &str) -> Self {
         let swatches = id == "swatches";
         let waiting = app.session.tool_waiting();
         let in_interaction = app.session.in_interaction();
@@ -267,8 +267,8 @@ impl BodyInputs {
             swatches: swatches.then(|| panels::swatches::BodyInputs::of(app)),
             swatch_libraries_open: swatches.then(|| panels::library_panel::any_open::<panels::swatches::SwatchLibraries>(&app.ui)),
             font_preview: app.font_preview_owner.is_some(),
-            fonts: vectorcraft_text::layout_inputs(),
-            plugins: vectorcraft_plugins::registry::revision(),
+            fonts: genvector_text::layout_inputs(),
+            plugins: genvector_plugins::registry::revision(),
             lang: crate::i18n::current(),
         }
     }
@@ -356,35 +356,35 @@ struct GestureStyle;
 #[derive(Clone, PartialEq)]
 struct StyleSeen {
     document: u64,
-    selection: vectorcraft_doc::Selection,
+    selection: genvector_doc::Selection,
     artboards: usize,
     objects: Vec<Option<ObjectStyle>>,
     target: Option<ObjectStyle>,
     /// The General, Stroke and Type units, and whether a number without a unit is read as points.
-    units: (vectorcraft_doc::Unit, vectorcraft_doc::Unit, vectorcraft_doc::Unit, bool),
-    paint: vectorcraft_tools::PaintDefaults,
+    units: (genvector_doc::Unit, genvector_doc::Unit, genvector_doc::Unit, bool),
+    paint: genvector_tools::PaintDefaults,
 }
 
 /// The [`GestureStyle`] of a selected object or an object inside one. Shared appearances compare by address first, so
 /// an appearance a move copies compares equal without being read.
 #[derive(Clone, PartialEq)]
 struct ObjectStyle {
-    appearance: vectorcraft_doc::Shared<vectorcraft_doc::Appearance>,
+    appearance: genvector_doc::Shared<genvector_doc::Appearance>,
     opacity: f32,
-    blend: vectorcraft_color::BlendMode,
+    blend: genvector_color::BlendMode,
     kind: &'static str,
-    text: Option<Box<vectorcraft_doc::TextObject>>,
+    text: Option<Box<genvector_doc::TextObject>>,
 }
 
 impl GestureStyle {
     /// The generation of the active document's [`GestureStyle`] in this pass, read once per pass of each viewport
     /// ([`Kept`]), and whether this pass moved it.
-    fn generation(app: &VectorcraftApp, ctx: &egui::Context) -> (u64, bool) {
+    fn generation(app: &GenVectorApp, ctx: &egui::Context) -> (u64, bool) {
         Kept::generation(ctx, "style", || Self::read(app), |last: &StyleSeen, now| last != now)
     }
 
     /// The active document's style as this pass shows it; `None` without a document.
-    fn read(app: &VectorcraftApp) -> Option<StyleSeen> {
+    fn read(app: &GenVectorApp) -> Option<StyleSeen> {
         let st = app.session.active()?;
         let mut objects = Vec::new();
         for id in &st.selection.objects {
@@ -419,7 +419,7 @@ struct GestureRows;
 
 /// One pass's [`GestureRows`].
 struct RowsSeen {
-    doc: std::sync::Arc<vectorcraft_doc::Document>,
+    doc: std::sync::Arc<genvector_doc::Document>,
     state: RowsState,
     xml_id: bool,
     lang: crate::i18n::Lang,
@@ -428,18 +428,18 @@ struct RowsSeen {
 /// The parts of a document's editing state that [`RowsSeen`] compares by value.
 #[derive(PartialEq)]
 struct RowsState {
-    selection: vectorcraft_doc::Selection,
+    selection: genvector_doc::Selection,
     open: u64,
-    highlighted: Vec<vectorcraft_doc::NodeId>,
-    current: Option<vectorcraft_doc::NodeId>,
-    isolation: Option<vectorcraft_doc::NodeId>,
+    highlighted: Vec<genvector_doc::NodeId>,
+    current: Option<genvector_doc::NodeId>,
+    isolation: Option<genvector_doc::NodeId>,
     reveal: bool,
 }
 
 impl GestureRows {
     /// The generation of the active document's [`GestureRows`] in this pass, read once per pass of each viewport
     /// ([`Kept`]), and whether this pass moved it.
-    fn generation(app: &VectorcraftApp, ctx: &egui::Context) -> (u64, bool) {
+    fn generation(app: &GenVectorApp, ctx: &egui::Context) -> (u64, bool) {
         Kept::generation(
             ctx,
             "rows",
@@ -453,7 +453,7 @@ impl GestureRows {
     }
 
     /// The active document's rows as this pass shows them; `None` without a document.
-    fn read(app: &VectorcraftApp) -> Option<RowsSeen> {
+    fn read(app: &GenVectorApp) -> Option<RowsSeen> {
         let st = app.session.active()?;
         let state = RowsState {
             selection: st.selection.clone(),
@@ -474,24 +474,24 @@ struct GestureGeometry;
 
 /// One pass's [`GestureGeometry`]. The document is kept so that the addresses of its objects stay theirs.
 struct GeometrySeen {
-    doc: std::sync::Arc<vectorcraft_doc::Document>,
+    doc: std::sync::Arc<genvector_doc::Document>,
     /// The address of each selected object and ruler guide, 0 for one the document does not hold.
     selected: Vec<usize>,
-    /// The zero point the position fields count from ([`VectorcraftApp::ruler_origin`]).
+    /// The zero point the position fields count from ([`GenVectorApp::ruler_origin`]).
     origin: craft_geom::Point,
     /// The Transform panel's reference point, which the Properties panel shares.
     reference: usize,
 }
 
 /// Whether `a` and `b` list other symbols: a symbol whose art is not held in the same `Arc` counts as changed.
-fn symbols_differ(a: &[vectorcraft_doc::Symbol], b: &[vectorcraft_doc::Symbol]) -> bool {
+fn symbols_differ(a: &[genvector_doc::Symbol], b: &[genvector_doc::Symbol]) -> bool {
     a.len() != b.len() || a.iter().zip(b).any(|(x, y)| !std::sync::Arc::ptr_eq(&x.art, &y.art) || x.name != y.name || x.dynamic != y.dynamic)
 }
 
 impl GestureGeometry {
     /// The generation of the active document's [`GestureGeometry`] in this pass, read once per pass of each viewport
     /// ([`Kept`]), and whether this pass moved it.
-    fn generation(app: &VectorcraftApp, ctx: &egui::Context) -> (u64, bool) {
+    fn generation(app: &GenVectorApp, ctx: &egui::Context) -> (u64, bool) {
         Kept::generation(
             ctx,
             "geometry",
@@ -513,30 +513,30 @@ impl GestureGeometry {
     }
 
     /// Where the active document's selection is in this pass; `None` without a document.
-    fn read(app: &VectorcraftApp) -> Option<GeometrySeen> {
+    fn read(app: &GenVectorApp) -> Option<GeometrySeen> {
         let st = app.session.active()?;
-        let address = |id: &vectorcraft_doc::NodeId| st.doc.node(*id).map_or(0, |n| std::ptr::from_ref(n).addr());
+        let address = |id: &genvector_doc::NodeId| st.doc.node(*id).map_or(0, |n| std::ptr::from_ref(n).addr());
         let selected = st.selection.objects.iter().chain(&st.selection.guides).map(address).collect();
         Some(GeometrySeen { doc: st.doc.clone(), selected, origin: app.ruler_origin(), reference: app.ui.transform_panel.reference_point })
     }
 }
 
 impl ObjectStyle {
-    fn of(node: &vectorcraft_doc::Node) -> Self {
+    fn of(node: &genvector_doc::Node) -> Self {
         Self {
             appearance: node.appearance.clone(),
             opacity: node.opacity,
             blend: node.blend,
             kind: node.kind_label(),
             text: match &node.kind {
-                vectorcraft_doc::NodeKind::Text(t) => Some(Box::new(Self::unplaced(t))),
+                genvector_doc::NodeKind::Text(t) => Some(Box::new(Self::unplaced(t))),
                 _ => None,
             },
         }
     }
 
     /// Pushes the style of `node` and of every object inside it, in order: the panels show a group's members' paint.
-    fn of_tree(node: &vectorcraft_doc::Node, out: &mut Vec<Option<ObjectStyle>>) {
+    fn of_tree(node: &genvector_doc::Node, out: &mut Vec<Option<ObjectStyle>>) {
         out.push(Some(Self::of(node)));
         for child in node.children().into_iter().flatten() {
             Self::of_tree(child, out);
@@ -546,9 +546,9 @@ impl ObjectStyle {
     /// A copy of `t` without what a move changes: the offset of its transform, the wrap shapes resolved from the
     /// objects around it, and its cached bounds, baselines and ink. A scale or rotation keeps its transform's other
     /// coefficients, so it still compares different. Only the fields kept are copied.
-    fn unplaced(t: &vectorcraft_doc::TextObject) -> vectorcraft_doc::TextObject {
+    fn unplaced(t: &genvector_doc::TextObject) -> genvector_doc::TextObject {
         let [a, b, c, d, ..] = t.xf.as_coeffs();
-        vectorcraft_doc::TextObject {
+        genvector_doc::TextObject {
             vertical: t.vertical,
             kind: t.kind.clone(),
             xf: craft_geom::Affine::new([a, b, c, d, 0.0, 0.0]),
@@ -584,9 +584,9 @@ mod tests {
 
     use egui::Ui;
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
-    use crate::VectorcraftApp;
+    use crate::GenVectorApp;
     use crate::tests::panel_harness::Panel;
 
     thread_local! {
@@ -612,17 +612,17 @@ mod tests {
         DIRECT.with(Cell::get)
     }
 
-    fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn draw(app: &mut GenVectorApp, ui: &mut Ui) {
         super::panel_body(app, ui, SHOWN.with(|s| *s.borrow()));
     }
 
     /// Panel `id` over a document with a rectangle selected, after its first frames.
     fn panel(id: &'static str) -> Panel {
         SHOWN.with(|s| *s.borrow_mut() = id);
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         // The scan of the installed fonts, which the app starts, changes the fonts' generation when it ends, and the
         // bodies' inputs hold that generation: wait for it, or an idle frame that it ends in runs the body.
-        vectorcraft_text::FontDb::global().family_list();
+        genvector_text::FontDb::global().family_list();
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
         let mut panel = Panel::new(app, draw);
@@ -827,7 +827,7 @@ mod tests {
     /// replays in the frames that only move it.
     #[test]
     fn a_canvas_drag_of_type_replays_the_character_panel() {
-        use vectorcraft_tools::{PointerEvent, PointerKind};
+        use genvector_tools::{PointerEvent, PointerKind};
         let mut panel = panel("character");
         let at = {
             let mut app = panel.app();
@@ -878,15 +878,15 @@ mod tests {
     }
 
     /// Sends a pointer event of `kind` at (`x`, `y`) in document space to the active tool.
-    fn pointer(panel: &mut Panel, kind: vectorcraft_tools::PointerKind, x: f64, y: f64) {
+    fn pointer(panel: &mut Panel, kind: genvector_tools::PointerKind, x: f64, y: f64) {
         let mut app = panel.app();
         let view = app.view_info();
-        app.session.pointer(&vectorcraft_tools::PointerEvent::new(kind, x, y), view).unwrap();
+        app.session.pointer(&genvector_tools::PointerEvent::new(kind, x, y), view).unwrap();
     }
 
     /// Starts a drag of `tool` at (`x`, `y`) and moves it until the drag previews its edit, then runs one frame.
     fn start_drag(panel: &mut Panel, tool: &str, x: f64, y: f64) {
-        use vectorcraft_tools::PointerKind;
+        use genvector_tools::PointerKind;
         panel.app().select_tool(tool);
         runs_in(panel, 10);
         pointer(panel, PointerKind::Down, x, y);
@@ -902,7 +902,7 @@ mod tests {
         let mut runs = 0;
         for k in 0..10 {
             let d = 14.0 + 2.0 * k as f64;
-            pointer(panel, vectorcraft_tools::PointerKind::Drag, x + d, y + d * 0.5);
+            pointer(panel, genvector_tools::PointerKind::Drag, x + d, y + d * 0.5);
             runs += runs_in(panel, 1);
         }
         runs
@@ -913,7 +913,7 @@ mod tests {
     /// name; so does the drag's end.
     #[test]
     fn a_canvas_drag_replays_the_layers_panel_until_its_rows_change() {
-        use vectorcraft_tools::PointerKind;
+        use genvector_tools::PointerKind;
         let mut panel = panel("layers");
         panel.app().run("ui.layersExpand", json!({"open": true})).unwrap();
         start_drag(&mut panel, "selection", 30.0, 30.0);
@@ -997,7 +997,7 @@ mod tests {
                 let mut shown = panel.values();
                 for k in 0..10 {
                     let d = 14.0 + 2.0 * k as f64;
-                    pointer(&mut panel, vectorcraft_tools::PointerKind::Drag, 30.0 + d, 30.0 + d * 0.5);
+                    pointer(&mut panel, genvector_tools::PointerKind::Drag, 30.0 + d, 30.0 + d * 0.5);
                     assert!(runs_in(&mut panel, 1) > 0, "move {k} runs the {id} panel");
                     let now = panel.values();
                     assert_ne!(now, shown, "after move {k} the {id} panel shows where the rectangle moved");
@@ -1030,7 +1030,7 @@ mod tests {
     /// moves that extend the path replay it, and the drag's end runs it.
     #[test]
     fn a_pencil_drag_replays_the_align_panel_while_the_selection_stays() {
-        use vectorcraft_tools::PointerKind;
+        use genvector_tools::PointerKind;
         let mut panel = panel("align");
         panel.app().run("select.none", json!({})).unwrap();
         start_drag(&mut panel, "pencil", 120.0, 120.0);
@@ -1041,7 +1041,7 @@ mod tests {
     }
 
     /// Changes the active document during a drag as a preview's edit does, moving its revision.
-    fn edit_during_drag(panel: &mut Panel, edit: impl FnOnce(&mut vectorcraft_doc::Document, &vectorcraft_doc::Selection)) {
+    fn edit_during_drag(panel: &mut Panel, edit: impl FnOnce(&mut genvector_doc::Document, &genvector_doc::Selection)) {
         let mut app = panel.app();
         let st = app.session.active_mut().unwrap();
         let selection = st.selection.clone();
@@ -1050,7 +1050,7 @@ mod tests {
     }
 
     /// Sets the opacity of the first selected object to `opacity`.
-    fn fade(opacity: f32) -> impl FnOnce(&mut vectorcraft_doc::Document, &vectorcraft_doc::Selection) {
+    fn fade(opacity: f32) -> impl FnOnce(&mut genvector_doc::Document, &genvector_doc::Selection) {
         move |doc, sel| {
             let id = sel.objects.first().copied().unwrap();
             doc.node_mut(id).unwrap().opacity = opacity;
@@ -1100,7 +1100,7 @@ mod tests {
         runs_in(&mut panel, 1);
         assert!(panel.texts().iter().any(|(text, _)| text == "<Vertical Guide>"), "{:?}", panel.texts());
         edit_during_drag(&mut panel, |doc, _| {
-            if let vectorcraft_doc::NodeKind::RulerGuide { vertical, .. } = &mut doc.node_mut(guide).unwrap().kind {
+            if let genvector_doc::NodeKind::RulerGuide { vertical, .. } = &mut doc.node_mut(guide).unwrap().kind {
                 *vertical = false;
             }
         });
@@ -1115,7 +1115,7 @@ mod tests {
         start_drag(&mut panel, "selection", 30.0, 30.0);
         runs_in(&mut panel, 1);
         assert_eq!(runs_in(&mut panel, 3), 0, "frames without a change replay the Align panel");
-        edit_during_drag(&mut panel, |doc, _| doc.units = vectorcraft_doc::Unit::Millimeters);
+        edit_during_drag(&mut panel, |doc, _| doc.units = genvector_doc::Unit::Millimeters);
         assert!(runs_in(&mut panel, 1) > 0, "a unit change during the drag runs the Align panel");
         assert_eq!(runs_in(&mut panel, 3), 0, "and the frames after it replay it");
     }
@@ -1137,7 +1137,7 @@ mod tests {
 
     #[test]
     fn a_targeted_layers_opacity_change_during_a_drag_refreshes_the_appearance_panel() {
-        use vectorcraft_tools::PointerKind;
+        use genvector_tools::PointerKind;
 
         let mut panel = panel("appearance");
         let layer = {
@@ -1170,7 +1170,7 @@ mod tests {
 
     #[test]
     fn a_corner_drag_refreshes_the_live_shape_label_in_both_directions() {
-        use vectorcraft_tools::PointerKind;
+        use genvector_tools::PointerKind;
 
         let mut panel = panel("appearance");
         panel.app().select_tool("directSelection");
@@ -1195,7 +1195,7 @@ mod tests {
 
     /// The Selection tool drags the rectangle, in a group with `grouped`, and a fill it takes during the drag shows.
     fn drag_then_paint(grouped: bool) {
-        use vectorcraft_tools::{PointerEvent, PointerKind};
+        use genvector_tools::{PointerEvent, PointerKind};
         let mut panel = panel("color");
         let (moved, painted) = {
             let mut app = panel.app();
@@ -1245,16 +1245,16 @@ mod tests {
     }
 
     /// The Character or Paragraph empty state, drawn without a scroll body; [`UNSCROLLED_HEIGHT`] holds its height.
-    fn draw_unscrolled(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn draw_unscrolled(app: &mut GenVectorApp, ui: &mut Ui) {
         let top = ui.min_rect().top();
         crate::panels::show_icon_panel(app, ui, SHOWN.with(|s| *s.borrow()));
         UNSCROLLED_HEIGHT.with(|h| h.set(ui.min_rect().bottom() - top));
     }
 
     /// Panel `id` drawn by `draw` over a document with nothing selected, in `room`.
-    fn empty_panel(id: &'static str, draw: fn(&mut VectorcraftApp, &mut Ui), room: egui::Vec2) -> Panel {
+    fn empty_panel(id: &'static str, draw: fn(&mut GenVectorApp, &mut Ui), room: egui::Vec2) -> Panel {
         SHOWN.with(|s| *s.borrow_mut() = id);
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let mut panel = Panel::new(app, draw);
         panel.room(room);
@@ -1384,11 +1384,11 @@ mod tests {
             let st = app.session.active().unwrap();
             let id = st.selection.objects.first().copied().unwrap();
             match &st.doc.node(id).unwrap().kind {
-                vectorcraft_doc::NodeKind::Text(t) => vectorcraft_doc::TextObject::clone(t),
+                genvector_doc::NodeKind::Text(t) => genvector_doc::TextObject::clone(t),
                 _ => panic!("text.create makes type"),
             }
         };
-        let key = |t: &vectorcraft_doc::TextObject| super::ObjectStyle::unplaced(t);
+        let key = |t: &genvector_doc::TextObject| super::ObjectStyle::unplaced(t);
         let [a, b, c, d, e, f] = t.xf.as_coeffs();
         let mut moved = t.clone();
         moved.xf = craft_geom::Affine::new([a, b, c, d, e + 40.0, f + 25.0]);

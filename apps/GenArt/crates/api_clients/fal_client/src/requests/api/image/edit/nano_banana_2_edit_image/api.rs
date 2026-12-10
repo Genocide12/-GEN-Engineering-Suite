@@ -119,7 +119,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_edit_image() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = NanoBanana2EditImageRequest {
@@ -139,7 +139,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_edit_multi_image_spooky() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = NanoBanana2EditImageRequest {
@@ -163,7 +163,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_edit_multi_image_white_house() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = NanoBanana2EditImageRequest {

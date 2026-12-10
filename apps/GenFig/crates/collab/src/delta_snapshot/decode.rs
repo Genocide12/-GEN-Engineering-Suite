@@ -6,9 +6,9 @@ use std::io::Read;
 use std::mem::size_of;
 use std::sync::Arc;
 
-use figcraft_doc::color::Paint;
-use figcraft_doc::proto::Interaction;
-use figcraft_doc::{
+use genfig_doc::color::Paint;
+use genfig_doc::proto::Interaction;
+use genfig_doc::{
     Annotation, CodeLink, DevResource, Document, Effect, ExportSetting, Guide, LayoutGrid, Measurement, Node, NodeId, NodeKind, Region, Segment,
     VectorNetwork, Vertex,
 };
@@ -181,7 +181,7 @@ struct DecodeState {
     doc: Document,
     positions: Positions,
     touched: BTreeSet<NodeId>,
-    vectors: Vec<figcraft_doc::Shared<VectorNetwork>>,
+    vectors: Vec<genfig_doc::Shared<VectorNetwork>>,
     vector_sizes: Vec<usize>,
     node_sizes: HashMap<NodeId, usize>,
     meta: Option<WireMeta>,
@@ -296,7 +296,7 @@ impl<'de> Visitor<'de> for VectorsSeed<'_> {
                 return Err(self.0.fail(err));
             }
             self.0.vector_sizes.push(size);
-            self.0.vectors.push(figcraft_doc::Shared::new(net));
+            self.0.vectors.push(genfig_doc::Shared::new(net));
             crate::heap::keep_ahead();
         }
         Ok(())
@@ -430,7 +430,7 @@ fn apply_meta(doc: &mut Document, mut meta: WireMeta) {
     doc.votes = meta.votes;
     doc.vote_history = meta.vote_history;
     doc.plugin_data = meta.plugin_data;
-    figcraft_doc::plugin_store::clamp_store(&mut doc.plugin_data);
+    genfig_doc::plugin_store::clamp_store(&mut doc.plugin_data);
     for wi in meta.images {
         // Leave out images that fail validation or attempt to replace bytes under an existing
         // key, matching legacy `Replica::from_snapshot_leaving_out`.

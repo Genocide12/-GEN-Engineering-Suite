@@ -8,11 +8,11 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
 use serde_json::{Value, json};
-use texturecraft_engine::core::PROJECT_EXT;
-use texturecraft_engine::formats::RamReservation;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_ui_egui::{TextureCraftApp, control};
+use gentexture_engine::core::PROJECT_EXT;
+use gentexture_engine::formats::RamReservation;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
+use gentexture_ui_egui::{GenTextureApp, control};
 
 /// App time each frame advances by, so a few frames pass any autosave interval
 const FRAME_SECONDS: f32 = 600.0;
@@ -24,28 +24,28 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 fn load_project(path: &Path) -> Option<Session> {
-    texturecraft_engine::file_cmds::open_path(path.to_str().unwrap()).ok()
+    gentexture_engine::file_cmds::open_path(path.to_str().unwrap()).ok()
 }
 
 fn layers(session: &Session) -> usize {
     session.doc.project.layers.len()
 }
 
-fn start(session: Session) -> Harness<'static, TextureCraftApp> {
+fn start(session: Session) -> Harness<'static, GenTextureApp> {
     Harness::builder()
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session))
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session))
 }
 
-fn add_layers(app: &mut TextureCraftApp, count: usize) {
+fn add_layers(app: &mut GenTextureApp, count: usize) {
     for _ in 0..count {
         execute(&mut app.session, "layer.add.paint", &json!({})).unwrap();
     }
 }
 
 /// Wait for an autosave containing the requested number of layers.
-fn autosave(harness: &mut Harness<'_, TextureCraftApp>, folder: &Path, layer_count: usize) -> PathBuf {
+fn autosave(harness: &mut Harness<'_, GenTextureApp>, folder: &Path, layer_count: usize) -> PathBuf {
     let started = Instant::now();
     loop {
         if let Some(reservation) = RamReservation::try_for_save() {
@@ -66,7 +66,7 @@ fn autosave(harness: &mut Harness<'_, TextureCraftApp>, folder: &Path, layer_cou
     }
 }
 
-fn check_recovery_alias(harness: &mut Harness<'_, TextureCraftApp>, canonical: &Path, alias: &Path) {
+fn check_recovery_alias(harness: &mut Harness<'_, GenTextureApp>, canonical: &Path, alias: &Path) {
     // A case-insensitive volume already resolves the alternate name to the archive
     let case_sensitive = !alias.exists();
     if case_sensitive {
@@ -92,7 +92,7 @@ fn check_recovery_alias(harness: &mut Harness<'_, TextureCraftApp>, canonical: &
 #[test]
 fn recovered_work_survives_the_originals_next_autosave() {
     let data = tempfile::tempdir().unwrap();
-    texturecraft_ui_egui::set_data_root(data.path().to_path_buf());
+    gentexture_ui_egui::set_data_root(data.path().to_path_buf());
     let folder = data.path().join("autosave");
     let original_path = data.path().join("héro.tcraft");
     let original_params = json!({ "path": original_path.to_str().unwrap() });

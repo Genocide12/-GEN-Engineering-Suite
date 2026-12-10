@@ -140,7 +140,7 @@ fn sweep_one(path: &Path, mut file: File, adapters: &AgentAdapters) -> Option<St
             let prev_tries = entry.tries;
             entry.tries = prev_tries.saturating_add(1);
             let unreachable_remote =
-                remote_host.is_some() && matches!(e.code, craft_anything_evidence::ErrorCode::EngineMissing | craft_anything_evidence::ErrorCode::TimedOut);
+                remote_host.is_some() && matches!(e.code, genanything_evidence::ErrorCode::EngineMissing | genanything_evidence::ErrorCode::TimedOut);
             if unreachable_remote {
                 if prev_tries < TRIES {
                     write_entry(&mut file, &entry);
@@ -171,11 +171,11 @@ fn sweep_one(path: &Path, mut file: File, adapters: &AgentAdapters) -> Option<St
 mod tests {
     use super::*;
     use crate::cli_agents::adapters::AgentAdapter;
-    use craft_anything_evidence::{ErrorCode, ToolError};
-    use craft_anything_platform::sync::Mutex;
+    use genanything_evidence::{ErrorCode, ToolError};
+    use genanything_platform::sync::Mutex;
     use std::sync::{Arc, PoisonError};
 
-    const OWNER_ENV: &str = "CRAFT_ANYTHING_TEST_UNFINISHED_OWNER";
+    const OWNER_ENV: &str = "GENANYTHING_TEST_UNFINISHED_OWNER";
     /// What the stub was asked to delete: program, session, host.
     type Asked = Arc<Mutex<Vec<(String, String, Option<String>)>>>;
 
@@ -229,7 +229,7 @@ mod tests {
     fn a_killed_turns_session_is_deleted_by_the_next_sweep() {
         let d = tempfile::tempdir().unwrap();
         let dir = dir_in(d.path());
-        let run = craft_anything_platform::process::Process::new(std::env::current_exe().unwrap().as_os_str())
+        let run = genanything_platform::process::Process::new(std::env::current_exe().unwrap().as_os_str())
             .args(["--exact", "--test-threads=1", "cli_agents::unfinished::tests::killed_owner_child"])
             .env(OWNER_ENV, dir.as_os_str())
             .timeout(std::time::Duration::from_secs(60))

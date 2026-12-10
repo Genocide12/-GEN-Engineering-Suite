@@ -1,7 +1,7 @@
 //! A drawing (#3890): sheets of paper that draw a design. A drawing lives in the file of the design
 //! it draws ([`Document::drawings`](crate::Document::drawings)): a design container keeps each in
 //! its own entry, a plain JSON design inline. Each is a record of its own family,
-//! `"format": "solidcraft-drawing/N"`, versioned by the same code as designs ([`DRAWING`]), so a
+//! `"format": "gensolid-drawing/N"`, versioned by the same code as designs ([`DRAWING`]), so a
 //! change to the record is a drawing change, not a design one.
 //!
 //! - Each drawing has an **id**, unique among its design's drawings, and a design lists its
@@ -18,7 +18,7 @@
 //!   **language** is the content's, a BCP 47 tag chosen when the drawing is made, whatever the
 //!   interface's is. **Properties** follow [`Metadata`]'s rules.
 //! - The **font** its text is set in: a font family's name, never a file, so the drawing travels
-//!   (none: the built-in font; [`solidcraft_sketch::check_family`]).
+//!   (none: the built-in font; [`gensolid_sketch::check_family`]).
 //! - **Views** of its designs on its sheets, base and projected ([`view`]), and the **projection**
 //!   (first or third angle) every projected view follows.
 //! - **Dimensions** on its views, each measuring named corners or edges of the view's model
@@ -58,12 +58,12 @@ use std::sync::Arc;
 use cad_values::Vec2;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::cell::Projection;
-use solidcraft_geom::drawing_sheet::{self, DrawingBorderProfile};
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_geom::revision::RevisionRecord;
-use solidcraft_geom::title_block::{TitleBlock, TitleBlockLayout};
+use gensolid_geom::Aabb2;
+use gensolid_geom::cell::Projection;
+use gensolid_geom::drawing_sheet::{self, DrawingBorderProfile};
+use gensolid_geom::paper::line::LineGroup;
+use gensolid_geom::revision::RevisionRecord;
+use gensolid_geom::title_block::{TitleBlock, TitleBlockLayout};
 
 use crate::format::{CheckNumbers as _, DRAWING};
 use crate::ids::{self, IdSource};
@@ -153,7 +153,7 @@ pub enum Updates {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
-    /// `solidcraft-drawing/N`: the format this build writes, whatever the file said.
+    /// `gensolid-drawing/N`: the format this build writes, whatever the file said.
     pub format: String,
     /// The changes of `format` this drawing has while they are pending
     /// ([`Family::pending_names`](crate::format::Family::pending_names)). Empty, and not saved,
@@ -235,7 +235,7 @@ pub struct Drawing {
     pub placed_symbols: ById<PlacedSymbol>,
     /// ISO or ASME for its GD&T, once chosen ([`Drawing::gdt_standard_in_use`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gdt_standard: Option<solidcraft_geom::gdt::Standard>,
+    pub gdt_standard: Option<gensolid_geom::gdt::Standard>,
     /// Its feature control frames, by id ([`gdt`]).
     #[serde(default, skip_serializing_if = "ById::is_empty")]
     pub feature_frames: ById<gdt::FeatureFrame>,
@@ -254,7 +254,7 @@ pub struct Drawing {
     /// Imported or original pattern snapshots; names need not be unique.
     #[serde(default, skip_serializing_if = "Vec::is_empty", serialize_with = "fill::serialize_patterns")]
     pub patterns: Vec<Arc<PatternSnapshot>>,
-    /// Set when a newer SolidCraft saved the file this came from.
+    /// Set when a newer GenSolid saved the file this came from.
     #[serde(skip)]
     pub newer_file: Option<Arc<NewerDrawing>>,
     /// Repairs made while opening this drawing, prefixed with the sheet name.
@@ -575,7 +575,7 @@ impl Drawing {
         let header = crate::json_budget::peek_header(&DRAWING, s, false, false)?;
         if DRAWING.newer(header.version, header.applied.as_deref()).is_some() || DRAWING.needs_upgrade(header.version, header.applied.as_deref()) {
             let v = crate::json_budget::from_str_bounded(s, crate::json_budget::MAX_VALUE_MEMORY_BYTES)
-                .map_err(|e| DocError::Invalid(format!("not a SolidCraft drawing: {e}")))?;
+                .map_err(|e| DocError::Invalid(format!("not a GenSolid drawing: {e}")))?;
             return Self::read_value(v, Some(s));
         }
         Self::check_raw_streaming(s)?;
@@ -649,7 +649,7 @@ impl Drawing {
         if let Some(err) = error {
             return Err(err);
         }
-        res.map_err(|e| DocError::Invalid(format!("not a SolidCraft drawing: {e}")))?;
+        res.map_err(|e| DocError::Invalid(format!("not a GenSolid drawing: {e}")))?;
         if let Some(raw) = sketches {
             let val = crate::json_budget::from_str_bounded(raw.get(), 64 << 20).map_err(damaged)?;
             let mut wrapper = serde_json::Map::new();
@@ -744,7 +744,7 @@ impl Drawing {
             .and_then(|()| Self::decode_record(v))
             .map_err(|why| {
                 DocError::Invalid(format!(
-                    "this drawing was saved by a newer SolidCraft (format {}, this version reads up to {}) and this version can't read it: {why}. Update SolidCraft to open it",
+                    "this drawing was saved by a newer GenSolid (format {}, this version reads up to {}) and this version can't read it: {why}. Update GenSolid to open it",
                     file.format, file.reads_up_to
                 ))
             })?;
@@ -963,7 +963,7 @@ impl Drawing {
         require(is_language_tag(&self.language), || {
             format!("the language is not a BCP 47 tag of 2 to {MAX_LANGUAGE_CHARS} characters (such as `en` or `en-GB`)")
         })?;
-        solidcraft_sketch::check_family(&self.font).map_err(|e| DocError::Invalid(format!("the drawing's font: {e}")))?;
+        gensolid_sketch::check_family(&self.font).map_err(|e| DocError::Invalid(format!("the drawing's font: {e}")))?;
         if let Units::Fixed { unit } = &self.units {
             require(is_length_unit(unit), || "the drawing's unit is not a length unit (such as `mm` or `in`)".into())?;
         }
@@ -1033,7 +1033,7 @@ impl Drawing {
             require(fields::overridable(sheet.title_block.as_ref(), name), named)?;
         }
         let texts = sheet.title_block_overrides.values().map(String::as_str);
-        solidcraft_geom::cell::check_text(texts).map_err(|e| DocError::Invalid(e.to_string()))?;
+        gensolid_geom::cell::check_text(texts).map_err(|e| DocError::Invalid(e.to_string()))?;
         require((MIN_DPI..=MAX_DPI).contains(&sheet.dpi), || format!("its pictures are {MIN_DPI} to {MAX_DPI} dpi"))?;
         match sheet.documents {
             Some(SheetComponent { source, .. }) => {
@@ -1305,7 +1305,7 @@ struct DrawingWire<'a> {
     #[serde(default)]
     placed_symbols: ById<PlacedSymbol>,
     #[serde(default)]
-    gdt_standard: Option<solidcraft_geom::gdt::Standard>,
+    gdt_standard: Option<gensolid_geom::gdt::Standard>,
     #[serde(default)]
     feature_frames: ById<gdt::FeatureFrame>,
     #[serde(default)]

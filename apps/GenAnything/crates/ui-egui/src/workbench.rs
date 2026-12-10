@@ -6,7 +6,7 @@ use crate::i18n::tr;
 use crate::state::{BottomTab, CenterTab, Fill, RailKind, RightTab};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, Pick, Route, chat, icons, widgets};
-use craft_anything_engine::Consent;
+use genanything_engine::Consent;
 use egui::{Margin, RichText, Ui, Vec2};
 use serde_json::{Value, json};
 
@@ -275,7 +275,7 @@ fn rail_list(app: &mut CraftApp, ui: &mut Ui, kind: RailKind, fill: &Fill) {
 /// What studies already found, read from the saved evidence: one kind at a time (functions,
 /// strings, imports, the call graph, decompiled code), newest first. Nothing runs again to show it.
 fn saved_list(app: &mut CraftApp, ui: &mut Ui, fill: &Fill) {
-    use craft_anything_engine::tools::evidence_groups::Group;
+    use genanything_engine::tools::evidence_groups::Group;
     let t = Tokens::get(ui.ctx());
     let v = match fill {
         Fill::Value(v) => Some(v),
@@ -875,7 +875,7 @@ fn result_view(app: &mut CraftApp, ui: &mut Ui) {
     }
 }
 
-fn evidence_view(ui: &mut Ui, e: &craft_anything_engine::evidence::Evidence, t: &Tokens) {
+fn evidence_view(ui: &mut Ui, e: &genanything_engine::evidence::Evidence, t: &Tokens) {
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         evidence_ui::proof_card(ui, e, true, false);
         ui.add_space(theme::space::MD);
@@ -1031,9 +1031,9 @@ fn unknowns(app: &mut CraftApp, ui: &mut Ui) {
                 ui.horizontal(|ui| {
                     let sev = format!("{:?}", u.severity);
                     let col = match u.severity {
-                        craft_anything_engine::evidence::Severity::Critical | craft_anything_engine::evidence::Severity::High => t.danger,
-                        craft_anything_engine::evidence::Severity::Medium => t.warning,
-                        craft_anything_engine::evidence::Severity::Low => t.text_dim,
+                        genanything_engine::evidence::Severity::Critical | genanything_engine::evidence::Severity::High => t.danger,
+                        genanything_engine::evidence::Severity::Medium => t.warning,
+                        genanything_engine::evidence::Severity::Low => t.text_dim,
                     };
                     widgets::pill(ui, &sev, col, t.raised);
                     widgets::pill(ui, &format!("{:?}", u.status), t.text_dim, t.raised);
@@ -1169,7 +1169,7 @@ mod tests {
     /// rather than loading with the old target's tool.
     #[test]
     fn an_empty_workbench_retries_a_busy_session_and_loads_the_jar() {
-        use craft_anything_engine::{Engine, Mode, Session, Settings};
+        use genanything_engine::{Engine, Mode, Session, Settings};
         use std::time::Duration;
 
         let engine =
@@ -1180,10 +1180,10 @@ mod tests {
         app.state.rail = RailKind::Classes;
         assert!(app.view.active_target().is_none());
         let path = std::path::PathBuf::from("/samples/notes.jar");
-        engine.session().add_target(craft_anything_engine::target::Target::from_bytes(
+        engine.session().add_target(genanything_engine::target::Target::from_bytes(
             path.clone(),
             "notes.jar".into(),
-            craft_anything_testkit::java::notes_jar(),
+            genanything_testkit::java::notes_jar(),
         ));
         let busy = engine.session();
         app.handle_done(crate::jobs::Finished {
@@ -1222,7 +1222,7 @@ mod tests {
 
     #[test]
     fn the_rail_waits_for_a_fresh_snapshot() {
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Experienced, true));
+        let mut app = crate::demo::app(crate::demo::engine(genanything_engine::Mode::Experienced, true));
         app.view.active = Some("t_old".into());
         app.state.rail = RailKind::Classes;
         app.state.lists.clear();
@@ -1297,12 +1297,12 @@ mod tests {
 
     #[test]
     fn recorded_findings_render_even_without_evidence_rows() {
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Beginner, false));
-        app.view.findings = vec![craft_anything_engine::tools::investigation_tools::Finding {
+        let mut app = crate::demo::app(crate::demo::engine(genanything_engine::Mode::Beginner, false));
+        app.view.findings = vec![genanything_engine::tools::investigation_tools::Finding {
             id: "fnd_1".into(),
             statement: "A recorded answer from the shared investigation".into(),
             evidence_ids: Vec::new(),
-            confidence: craft_anything_engine::evidence::Confidence::Observed,
+            confidence: genanything_engine::evidence::Confidence::Observed,
         }];
         app.view.ledger.clear();
         let context = egui::Context::default();

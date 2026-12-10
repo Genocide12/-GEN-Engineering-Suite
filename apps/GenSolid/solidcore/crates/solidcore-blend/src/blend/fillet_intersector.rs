@@ -48,7 +48,7 @@
 //!   `FlushCurve` makes to the geometry, its rails and their mate edge uses go to
 //!   the pseudo B-rep ([`FilletBrep`]) its caller passes (upstream reaches it through
 //!   the geometry pointer).
-//! - **Flush outcome (not upstream, tangency-labs/solidcraft#16686).** `FlushCurve`
+//! - **Flush outcome (not upstream, tangency-labs/gensolid#16686).** `FlushCurve`
 //!   notes what it did to its fillet geometry in [`FlushOutcome`], which the solver's
 //!   trace reads after each pass ([`FilletIntersector::take_flush_outcome`]): `made`
 //!   once it saved the surface, centre line and rails, `unmade` on any error exit
@@ -1243,12 +1243,12 @@ pub struct FilletIntersector<'s, 't, O, G> {
     curr_fillet_touch_boundary: bool,
     /// `m_bSelfIntersect` (no longer used upstream).
     self_intersect: bool,
-    /// Not upstream (tangency-labs/solidcraft#16686): what the [`Self::flush_curve`]s did
+    /// Not upstream (tangency-labs/gensolid#16686): what the [`Self::flush_curve`]s did
     /// to their fillet geometry since [`Self::take_flush_outcome`] last read it.
     flush_outcome: FlushOutcome,
 }
 
-/// Not upstream (tangency-labs/solidcraft#16686): what [`FilletIntersector::flush_curve`]s
+/// Not upstream (tangency-labs/gensolid#16686): what [`FilletIntersector::flush_curve`]s
 /// did to their fillet geometry.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FlushOutcome {
@@ -1321,14 +1321,14 @@ impl<'s, 't, O: SolutionObject + 't, G: Clone> FilletIntersector<'s, 't, O, G> {
         self.self_intersect = is_self_intersect;
     }
 
-    /// Not upstream (tangency-labs/solidcraft#16686): what the [`Self::flush_curve`]s since
+    /// Not upstream (tangency-labs/gensolid#16686): what the [`Self::flush_curve`]s since
     /// the last call did to their fillet geometry; clears it.
     pub fn take_flush_outcome(&mut self) -> FlushOutcome {
         std::mem::take(&mut self.flush_outcome)
     }
 
     /// [`Self::flush_curve`], noting any error exit as the geometry left unmade
-    /// ([`FlushOutcome::unmade`]; not upstream, tangency-labs/solidcraft#16686): the flush
+    /// ([`FlushOutcome::unmade`]; not upstream, tangency-labs/gensolid#16686): the flush
     /// may have written part of it.
     ///
     /// # Errors
@@ -1773,7 +1773,7 @@ impl<'s, 't, O: SolutionObject + 't, G: Clone> FilletIntersector<'s, 't, O, G> {
         // rescaled and every later use below sees the new value.
         let mut step_size = step_size;
 
-        // SolidCraft (the fork's 6eecf04): where the radius has a corner the curves turn. A
+        // GenSolid (the fork's 6eecf04): where the radius has a corner the curves turn. A
         // step from a point at a corner starts along the tangents after it
         // (ComputePointValues averages the two sides).
         if solver.is_at_radius_corner(tsect) {
@@ -1799,7 +1799,7 @@ impl<'s, 't, O: SolutionObject + 't, G: Clone> FilletIntersector<'s, 't, O, G> {
             step.found_answer = false;
         }
 
-        // SolidCraft (the fork's 6eecf04): a step across a radius corner is shortened to
+        // GenSolid (the fork's 6eecf04): a step across a radius corner is shortened to
         // end at the corner (a span across it can't follow the turn, and the trace would
         // creep up to it in tiny steps).
         if step.found_answer {
@@ -1836,7 +1836,7 @@ impl<'s, 't, O: SolutionObject + 't, G: Clone> FilletIntersector<'s, 't, O, G> {
             return Ok(out);
         }
 
-        // SolidCraft (the fork's 6eecf04): a step that ends at a radius corner arrives
+        // GenSolid (the fork's 6eecf04): a step that ends at a radius corner arrives
         // along the tangents before it
         if solver.is_at_radius_corner(next_tsp) {
             let mut before = next_tsp.clone();
@@ -2947,7 +2947,7 @@ impl<'s, 't, O: SolutionObject + 't, G: Clone> FilletIntersector<'s, 't, O, G> {
         let mut max_deviation = 0.0;
         let mut max_angle = 0.0;
 
-        // 5b. SolidCraft (the fork's 6eecf04): where the fillet radius has a corner, the
+        // 5b. GenSolid (the fork's 6eecf04): where the fillet radius has a corner, the
         //     center curve and rails turn. A point there carries the average of the
         //     tangents of the two sides; the span that ends there takes the tangents from
         //     before the corner (`incoming`), the span that starts there those from after

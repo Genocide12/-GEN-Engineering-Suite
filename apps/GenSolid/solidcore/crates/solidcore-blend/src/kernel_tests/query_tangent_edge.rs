@@ -103,9 +103,9 @@ fn circle_root_round(k: &mut Kernel) -> (Brep, Vec<EdgeId>) {
 /// each piece's margin is bounded, halved where it is too loose, and both edges are
 /// Tangent. Where the pipe's foot crosses its net's C1 quarter knot (u = 15.708,
 /// multiplicity 2, near `s` = 87.22) the definition's feet box is taken cell by cell (the
-/// C1-knot follow-up to tangency-labs/solidcraft#14284, a use of order 1), also where the
+/// C1-knot follow-up to tangency-labs/gensolid#14284, a use of order 1), also where the
 /// foot sits on the knot just outside the guesses' box and the one solve's contraction
-/// reaches the line (tangency-labs/solidcraft#15183, edge 46 at `s` = 87.2234). Before
+/// reaches the line (tangency-labs/gensolid#15183, edge 46 at `s` = 87.2234). Before
 /// them, both edges were Undecided (pi, pi) at 87.04 with 3 parts not enclosed (#15005).
 #[test]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

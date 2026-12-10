@@ -243,7 +243,7 @@ impl Renderer {
         ctx.reset_paint_transform();
         ctx.set_paint(vello_cpu::Image { image: vello_cpu::ImageSource::Pixmap(s.image.clone()), sampler });
         ctx.fill_rect(&Rect::new(0.0, 0.0, w, h));
-        ctx.set_blend_mode(blend_mode(vectorcraft_doc::color::BlendMode::Normal));
+        ctx.set_blend_mode(blend_mode(genvector_doc::color::BlendMode::Normal));
         ctx.set_transform(Affine::IDENTITY);
     }
 
@@ -482,7 +482,7 @@ impl Renderer {
     /// the art standing for the object's silhouette.
     pub(crate) fn draw_object_fx(&mut self, ctx: &mut RenderContext, f: &Frame, a: &Arc<Node>, cache: bool) {
         let opacity = self.opacity_of(a);
-        if !f.opts.outline && (opacity < 1.0 || a.blend != vectorcraft_doc::color::BlendMode::Normal || a.isolate) {
+        if !f.opts.outline && (opacity < 1.0 || a.blend != genvector_doc::color::BlendMode::Normal || a.isolate) {
             let blends = self.blends_through(a);
             let bounds = if blends { self.frame_bounds_of(f, a) } else { None };
             let comp = crate::group::Composite { blend: a.blend, opacity, isolated: a.isolate, blends, bounds, ..Default::default() };
@@ -610,7 +610,7 @@ impl Renderer {
         let NodeKind::SymbolInstance { symbol, .. } = &a.kind else { return true };
         let count = symbols.symbol(symbol).map_or(0, |s| s.art.count() as u64);
         let mut used = self.symbol_nodes;
-        let room = vectorcraft_doc::charge_symbol_art(&mut used, count, || ((), count)).is_some();
+        let room = genvector_doc::charge_symbol_art(&mut used, count, || ((), count)).is_some();
         self.symbol_nodes = used;
         room
     }
@@ -802,7 +802,7 @@ impl Renderer {
         art.isolate = false;
         // One element: its pieces never knock each other out (a group's members still do as its
         // knockout setting says).
-        art.knockout = if container { a.knockout } else { vectorcraft_doc::Knockout::Off };
+        art.knockout = if container { a.knockout } else { genvector_doc::Knockout::Off };
         let art = Arc::new(art);
         if three_d {
             // A renderer that only measures (an export, Fit to Artwork Bounds) ends no frame: what
@@ -836,7 +836,7 @@ impl Renderer {
     /// `art` with the colour adjustments inside it applied, then `outer` (its object's own) on
     /// everything ([`effects::adjust`]), with `doc`'s swatches. Embedded images become recoloured
     /// copies, cached with the decoded images under a key naming the adjustment.
-    fn adjusted_art(&mut self, doc: &vectorcraft_doc::Document, mut art: Node, outer: Option<&effects::ColorMap>) -> Node {
+    fn adjusted_art(&mut self, doc: &genvector_doc::Document, mut art: Node, outer: Option<&effects::ColorMap>) -> Node {
         art.appearance.effects.retain(|e| !effects::is_adjustment(&e.id));
         let mut wanted: Vec<(String, String, u64, effects::ColorMap)> = vec![];
         // shortcut: art kept by `fx_arts` isn't made again when only a swatch's kind (spot or
@@ -1142,7 +1142,7 @@ pub(super) fn carried(n: &Node, carry: &effects::Carry) -> Option<Arc<Node>> {
 /// instances show, and return the object to draw for `n` in Outline view. Generated art (an
 /// Intertwine group's copies, a symbol's art) can give live type and a group of type converted to
 /// outlines the same id. The groups of converted type in `n` and its members that share an id
-/// with live type are then marked as converted type ([`vectorcraft_doc::NodeExtras::converted_type`])
+/// with live type are then marked as converted type ([`genvector_doc::NodeExtras::converted_type`])
 /// in a copy of `n` that is returned: they draw hollow, while the glyph outlines that effects make
 /// of the live type draw filled. Every object keeps its id, so the random moves and other results
 /// that effects seed with an object's id stay as they are in Preview. When `n` is a symbol
@@ -1150,7 +1150,7 @@ pub(super) fn carried(n: &Node, carry: &effects::Carry) -> Option<Arc<Node>> {
 /// ([`converted_type_marked`]), and `None` is returned. Live type whose id a group of converted
 /// type in the art of another symbol also has is left out of `out`, and its glyph outlines draw
 /// hollow.
-pub(crate) fn outline_type_art(symbols: &SymbolBoxes<'_>, n: &Arc<Node>, out: &mut Vec<vectorcraft_doc::NodeId>) -> Option<Arc<Node>> {
+pub(crate) fn outline_type_art(symbols: &SymbolBoxes<'_>, n: &Arc<Node>, out: &mut Vec<genvector_doc::NodeId>) -> Option<Arc<Node>> {
     let mut ids = TypeIds::default();
     let shown = match &n.kind {
         NodeKind::SymbolInstance { symbol, .. } => symbols.symbol(symbol),
@@ -1188,7 +1188,7 @@ pub(crate) fn converted_type_marked(symbols: &SymbolBoxes<'_>, mut art: Node) ->
 
 /// Mark the groups of converted type in `n` and its members whose id is in `live` as converted
 /// type ([`outline_type_art`]).
-fn mark_converted_type(n: &mut Node, live: &std::collections::HashSet<vectorcraft_doc::NodeId>) {
+fn mark_converted_type(n: &mut Node, live: &std::collections::HashSet<genvector_doc::NodeId>) {
     if matches!(n.kind, NodeKind::Text(_) | NodeKind::SymbolInstance { .. }) {
         return;
     }
@@ -1204,12 +1204,12 @@ fn mark_converted_type(n: &mut Node, live: &std::collections::HashSet<vectorcraf
 #[derive(Default)]
 struct TypeIds<'a> {
     /// Live type.
-    live: Vec<vectorcraft_doc::NodeId>,
-    /// Groups of type converted to outlines ([`vectorcraft_doc::NodeExtras::type_outlines`]) in
+    live: Vec<genvector_doc::NodeId>,
+    /// Groups of type converted to outlines ([`genvector_doc::NodeExtras::type_outlines`]) in
     /// the object and its members.
-    outlined: std::collections::HashSet<vectorcraft_doc::NodeId>,
+    outlined: std::collections::HashSet<genvector_doc::NodeId>,
     /// Groups of type converted to outlines in the art of the symbols the object's instances show.
-    outlined_in_symbols: std::collections::HashSet<vectorcraft_doc::NodeId>,
+    outlined_in_symbols: std::collections::HashSet<genvector_doc::NodeId>,
     /// The symbols whose art has been read: each is read once.
     seen: std::collections::HashSet<&'a str>,
 }
@@ -1240,8 +1240,8 @@ fn type_ids<'a>(symbols: &SymbolBoxes<'a>, n: &Node, in_symbol: bool, ids: &mut 
 mod tests {
     use super::*;
     use crate::RenderOptions;
-    use vectorcraft_color::Color;
-    use vectorcraft_doc::{Document, color::BlendMode};
+    use genvector_color::Color;
+    use genvector_doc::{Document, color::BlendMode};
 
     /// The node a path is painted from hides a Transform effect left out past the effect budget,
     /// so the drop shadow before it is drawn with its own offset and blur, as the art stays.
@@ -1256,13 +1256,13 @@ mod tests {
             .collect();
         let path = PathData::single(SubPath::new(anchors, true));
         let mut n = Node::path(
-            vectorcraft_doc::NodeId(1),
+            genvector_doc::NodeId(1),
             path.clone(),
-            vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(Color::rgb(1.0, 0.0, 0.0)), vectorcraft_color::Paint::None, 0.0),
+            genvector_doc::Appearance::basic(genvector_color::Paint::solid(Color::rgb(1.0, 0.0, 0.0)), genvector_color::Paint::None, 0.0),
         );
         n.appearance.effects = vec![
-            vectorcraft_doc::Effect { id: "stylize.dropShadow".into(), params: serde_json::json!({"x": 10, "y": 5, "blur": 4}), visible: true },
-            vectorcraft_doc::Effect {
+            genvector_doc::Effect { id: "stylize.dropShadow".into(), params: serde_json::json!({"x": 10, "y": 5, "blur": 4}), visible: true },
+            genvector_doc::Effect {
                 id: "distort.transform".into(),
                 params: serde_json::json!({"scaleH": 100000, "scaleV": 100000}),
                 visible: true,

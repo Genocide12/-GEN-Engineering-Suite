@@ -1,8 +1,8 @@
-//! Open in SolidCraft from the Workshop (workshop.solidcraft.io): the `solidcraft://workshop/…`
+//! Open in GenSolid from the Workshop (workshop.gensolid.io): the `gensolid://workshop/…`
 //! link a Workshop page hands the desktop app (docs/workshop-links.md).
 //!
 //! The link names an item only. The app looks it up in the Workshop's signed index, fetched
-//! fresh from workshop.solidcraft.io and trusted only when its Ed25519 signature verifies with a
+//! fresh from workshop.gensolid.io and trusted only when its Ed25519 signature verifies with a
 //! key built in (`index`). Delisted items and revoked versions are refused. Then it **always
 //! asks**, showing the name, author, kind, tier, version, size, licence and, for a plugin, the
 //! permissions it asks for; nothing downloads, opens or installs before the user says yes. Then
@@ -27,13 +27,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use solidcraft_ui_text::tr;
+use gensolid_ui_text::tr;
 
 use crate::{SolveApp, ui_kit};
 use index::{Refusal, Resolved, Tier};
 use link::{Kind, Link};
 
-/// One HTTPS answer from workshop.solidcraft.io, with its signature headers.
+/// One HTTPS answer from workshop.gensolid.io, with its signature headers.
 #[derive(Clone, Debug, Default)]
 pub struct Signed {
     pub body: Vec<u8>,
@@ -43,7 +43,7 @@ pub struct Signed {
     pub key_id: Option<String>,
 }
 
-/// HTTPS GET to workshop.solidcraft.io only, no redirects; the host refuses any other address.
+/// HTTPS GET to workshop.gensolid.io only, no redirects; the host refuses any other address.
 pub type HttpGet = Arc<dyn Fn(&str) -> Result<Signed, String> + Send + Sync>;
 
 /// The link being looked up or downloaded, and the question waiting for an answer.
@@ -87,7 +87,7 @@ pub fn available(app: &SolveApp) -> bool {
     !cfg!(target_arch = "wasm32") && app.services.workshop_get.is_some() && app.services.http_download.is_some()
 }
 
-/// Open a `solidcraft://` link: look it up, then ask. A link that doesn't parse is refused at once.
+/// Open a `gensolid://` link: look it up, then ask. A link that doesn't parse is refused at once.
 pub fn open_link(app: &mut SolveApp, ctx: &egui::Context, text: &str) {
     let Some(link) = link::parse(text.trim()) else {
         refuse(app, &Refusal::BadLink);
@@ -137,13 +137,13 @@ pub(crate) fn lookup(
         && highest.is_none_or(|h| index.sequence > h)
     {
         let _ = path.parent().map(std::fs::create_dir_all);
-        let _ = solidcraft_engine::io::safe_write::write_atomic(path, index.sequence.to_string().as_bytes(), false);
+        let _ = gensolid_engine::io::safe_write::write_atomic(path, index.sequence.to_string().as_bytes(), false);
     }
     index::resolve(&index, link, app_version)
 }
 
 fn sequence_file() -> Option<PathBuf> {
-    solidcraft_engine::recovery::data_dir().map(|d| d.join("workshop").join("index-sequence"))
+    gensolid_engine::recovery::data_dir().map(|d| d.join("workshop").join("index-sequence"))
 }
 
 fn unix_now() -> i64 {
@@ -249,7 +249,7 @@ pub(crate) fn download_dir() -> Result<PathBuf, Refusal> {
         hasher.write_u128(nanos);
         hasher.write_u32(std::process::id());
         hasher.write_u32(attempt);
-        let dir = base.join(std::format!("solidcraft-workshop-{:016x}", hasher.finish()));
+        let dir = base.join(std::format!("gensolid-workshop-{:016x}", hasher.finish()));
         let builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
         let mut builder = builder;
@@ -318,7 +318,7 @@ pub(crate) fn question(item: &Resolved) -> Question {
         Kind::Part => ("workshop.title_part", "workshop.install", "workshop.kind_part", "workshop.next_part"),
     };
     let mut rows = vec![
-        (tr!("workshop.kind").to_string(), solidcraft_ui_text::tr_by_id(kind).to_string()),
+        (tr!("workshop.kind").to_string(), gensolid_ui_text::tr_by_id(kind).to_string()),
         (tr!("workshop.author").to_string(), item.author.clone()),
         (tr!("workshop.tier").to_string(), tier_text(item.tier).to_string()),
         (tr!("workshop.version").to_string(), item.version.to_string()),
@@ -341,15 +341,15 @@ pub(crate) fn question(item: &Resolved) -> Question {
         warnings.push(tr!("workshop.warning", reason = reason));
     }
     Question {
-        title: solidcraft_ui_text::tr_by_id(title).to_string(),
-        ok: solidcraft_ui_text::tr_by_id(ok).to_string(),
+        title: gensolid_ui_text::tr_by_id(title).to_string(),
+        ok: gensolid_ui_text::tr_by_id(ok).to_string(),
         heading: std::format!("{} {}", item.name, item.version),
         summary: item.summary.clone(),
         rows,
         permissions,
         tone: if warnings.is_empty() { Tone::Info } else { Tone::Warning },
         warnings,
-        next: solidcraft_ui_text::tr_by_id(next).to_string(),
+        next: gensolid_ui_text::tr_by_id(next).to_string(),
     }
 }
 
@@ -376,13 +376,13 @@ pub(crate) fn refusal_text(refusal: &Refusal) -> String {
 
 /// A plugin link in a build that installs plugins from a file only: said, nothing looked up.
 fn file_only(app: &mut SolveApp) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     log::warn!("workshop plugin link refused: this build installs plugins from a file only");
     app.set_status(tr!("plugin_install.file_only").to_string(), true);
 }
 
 fn refuse(app: &mut SolveApp, refusal: &Refusal) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     let text = refusal_text(refusal);
     log::warn!("workshop link refused: {text}");
     app.set_status(text, true);
@@ -482,7 +482,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     let now = ctx.input(|i| i.time);
     let asked_at = *app.workshop.asked_at.get_or_insert(now);
     hold_keys(ctx, now - asked_at);
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     let q = question(&item);
     let cancel = tr!("workshop.cancel").to_string();
     let tone = match q.tone {

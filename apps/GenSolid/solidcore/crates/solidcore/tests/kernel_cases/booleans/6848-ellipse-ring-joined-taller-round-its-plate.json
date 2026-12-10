@@ -297,7 +297,7 @@
     "method": "Plate pi 28.4 * 15.2 * 1.6 = 2169.851144, ring pi (30 * 16.8 - 28.4 * 15.2) * 3.2 = 727.049141 (an ellipse's area is pi a b); V = 2896.900285. Faces: the bottom, the outer wall, the ring's top, the ring's inner wall above the plate and the plate's top = 5.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#6848"
+      "tangency-labs/gensolid#6848"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -337,7 +337,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#6848"
+    "tangency-labs/gensolid#6848"
   ],
   "traced_ops": [
     "extrude",

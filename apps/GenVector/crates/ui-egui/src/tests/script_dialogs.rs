@@ -6,59 +6,59 @@
 use craft::color_ui::ui::{ColorPickerDialog, PickedColor};
 use craft::ui::dialog::{DialogId, StackDialog, StandardPrompt};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use crate::dialogs::color_picker;
 use crate::dialogs::script_run::{self, CLOSE_KIND, CloseQuestion, NOTICE_KIND, ScriptNotice};
-use crate::{VectorcraftApp, menus, script_runs};
+use crate::{GenVectorApp, menus, script_runs};
 
-pub(super) fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), crate::Services::default()));
+pub(super) fn app() -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), crate::Services::default()));
     app.run("file.new", json!({})).unwrap();
     app.session.prefs.show_external_script_warning = false;
     app
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum()
 }
 
 const DRAW: &str = "vc.run('shape.rectangle', {x:0,y:0,width:10,height:10});";
 
-fn start(app: &mut VectorcraftApp, source: &str) {
+fn start(app: &mut GenVectorApp, source: &str) {
     menus::run_ui_command(app, "ui.runScript", &json!({"source": source, "name": "d.js"})).unwrap().unwrap();
 }
 
 /// Takes the answers the dialogs gave, as the frame's pump does.
-pub(super) fn pump(app: &mut VectorcraftApp) {
+pub(super) fn pump(app: &mut GenVectorApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     script_run::pump(app, &ctx);
 }
 
-pub(super) fn is_open<D: StackDialog>(app: &VectorcraftApp) -> bool {
+pub(super) fn is_open<D: StackDialog>(app: &GenVectorApp) -> bool {
     script_run::with_host(app, |host, _| host.is_open::<D>()).unwrap()
 }
 
 /// The id of the open dialog with `key`.
-pub(super) fn open_id(app: &VectorcraftApp, key: &str) -> DialogId {
+pub(super) fn open_id(app: &GenVectorApp, key: &str) -> DialogId {
     let open = script_run::with_host(app, |host, _| host.open_dialogs()).unwrap();
     open.into_iter().find(|d| d.key.as_deref() == Some(key)).unwrap_or_else(|| panic!("no open dialog {key}")).id
 }
 
 /// The fields of the open dialog with `key`.
-pub(super) fn fields(app: &VectorcraftApp, key: &str) -> Value {
+pub(super) fn fields(app: &GenVectorApp, key: &str) -> Value {
     let open = script_run::with_host(app, |host, _| host.open_dialogs()).unwrap();
     open.into_iter().find(|d| d.key.as_deref() == Some(key)).and_then(|d| d.fields).unwrap()
 }
 
 /// `ui.dialog.set` of one field.
-pub(super) fn set(app: &VectorcraftApp, key: &str, field: &str, value: Value) -> Result<(), String> {
+pub(super) fn set(app: &GenVectorApp, key: &str, field: &str, value: Value) -> Result<(), String> {
     let id = open_id(app, key);
     script_run::with_host(app, |host, ctx| host.set_json_field(ctx, id, field, value)).unwrap()
 }
 
 /// `ui.dialog.confirm`, then the frame's pump.
-pub(super) fn confirm(app: &mut VectorcraftApp, key: &str) -> bool {
+pub(super) fn confirm(app: &mut GenVectorApp, key: &str) -> bool {
     let id = open_id(app, key);
     let done = script_run::with_host(app, |host, ctx| host.confirm_by_id(ctx, id)).unwrap();
     pump(app);
@@ -66,21 +66,21 @@ pub(super) fn confirm(app: &mut VectorcraftApp, key: &str) -> bool {
 }
 
 /// `ui.dialog.cancel`, then the frame's pump.
-pub(super) fn cancel(app: &mut VectorcraftApp, key: &str) {
+pub(super) fn cancel(app: &mut GenVectorApp, key: &str) {
     let id = open_id(app, key);
     script_run::with_host(app, |host, ctx| host.cancel_by_id(ctx, id)).unwrap();
     pump(app);
 }
 
 /// Opens a question the run knows nothing about, over whatever is open.
-pub(super) fn open_blocker(app: &VectorcraftApp) {
+pub(super) fn open_blocker(app: &GenVectorApp) {
     let blocker = StandardPrompt::custom("Blocked").button(craft::ui::dialog::PromptChoice::Proceed, "OK");
     script_run::with_host(app, |host, _| host.open(CloseQuestion(blocker))).unwrap();
 }
 
 /// One pass of the dialog host with `events`; a key pressed in it is let go in a second pass, as a
 /// person lets go of it. Returns the last pass's output.
-pub(super) fn frame(app: &VectorcraftApp, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(super) fn frame(app: &GenVectorApp, events: Vec<egui::Event>) -> egui::FullOutput {
     let ctx = app.ui_ctx.clone().unwrap();
     let dialogs = app.dialogs().unwrap();
     let released: Vec<egui::Event> = events
@@ -107,7 +107,7 @@ pub(super) fn key(k: egui::Key) -> egui::Event {
 }
 
 /// Polls the run until it ends, or until its dialog is open (true).
-fn until_dialog(app: &mut VectorcraftApp) -> bool {
+fn until_dialog(app: &mut GenVectorApp) -> bool {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return false;
@@ -120,7 +120,7 @@ fn until_dialog(app: &mut VectorcraftApp) -> bool {
     panic!("the script neither ended nor opened a dialog");
 }
 
-fn log(app: &VectorcraftApp) -> Value {
+fn log(app: &GenVectorApp) -> Value {
     app.session.script_report().unwrap()["log"].clone()
 }
 
@@ -216,7 +216,7 @@ fn a_prompt_text_past_the_limit_keeps_the_dialog_open() {
     let mut app = app();
     start(&mut app, "vc.log(prompt('Name', ''));");
     assert!(until_dialog(&mut app));
-    let long = "x".repeat(vectorcraft_engine::script::dialogs::MAX_PROMPT_BYTES + 1);
+    let long = "x".repeat(genvector_engine::script::dialogs::MAX_PROMPT_BYTES + 1);
     let e = set(&app, NOTICE_KIND, "value", json!(long)).unwrap_err();
     assert!(e.contains("bytes"), "{e}");
     assert!(is_open::<ScriptNotice>(&app), "the refused value leaves the dialog open");
@@ -321,13 +321,13 @@ fn the_app_and_a_run_with_nobody_to_ask_give_the_same_results() {
 }
 
 /// Is the Color Picker of the script's `app.showColorPicker` open?
-fn picker_open(app: &VectorcraftApp) -> bool {
+fn picker_open(app: &GenVectorApp) -> bool {
     let id = color_picker::script_picker(app);
     id.is_some_and(|id| script_run::with_host(app, |host, _| host.get_by_id::<ColorPickerDialog>(id).is_some()).unwrap())
 }
 
 /// Polls the run until it ends, or until its Color Picker is open (true).
-fn until_picker(app: &mut VectorcraftApp) -> bool {
+fn until_picker(app: &mut GenVectorApp) -> bool {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return false;
@@ -341,7 +341,7 @@ fn until_picker(app: &mut VectorcraftApp) -> bool {
 }
 
 /// Answers the script's Color Picker with OK (or Cancel), then runs the frame's picker pump.
-fn answer_picker(app: &mut VectorcraftApp, ok: bool) {
+fn answer_picker(app: &mut GenVectorApp, ok: bool) {
     let id = color_picker::script_picker(app).unwrap();
     let ctx = app.ui_ctx.clone().unwrap();
     let done = script_run::with_host(app, |host, ctx| if ok { host.confirm_by_id(ctx, id) } else { host.cancel_by_id(ctx, id) }).unwrap();
@@ -455,7 +455,7 @@ fn the_color_picker_opens_on_the_scripts_color_with_only_web_colors_left_on() {
     let ctx = app.ui_ctx.clone().unwrap();
     // A frame of the window's dialogs starts the open pickers with the app's host, whose settings
     // keep what a picker remembers.
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut GenVectorApp| {
         let _ = crate::testing::part_frame(app, &ctx, egui::RawInput::default(), |app, ui| {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
@@ -492,7 +492,7 @@ fn the_color_picker_opens_on_the_scripts_color_with_only_web_colors_left_on() {
 #[test]
 fn a_pick_takes_the_model_of_the_document_the_script_made() {
     for (doc, made, want) in [("{}", "CMYK", "CMYKColor"), ("{\"colorMode\": \"cmyk\"}", "RGB", "RGBColor")] {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), crate::Services::default()));
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), crate::Services::default()));
         app.run("file.new", serde_json::from_str(doc).unwrap()).unwrap();
         app.session.prefs.show_external_script_warning = false;
         start(
@@ -515,7 +515,7 @@ fn a_pick_takes_the_model_of_the_document_the_script_made() {
 /// values typed into the picker, which show the green they show in the window's RGB space.
 #[test]
 fn a_pick_separates_through_the_profiles_of_the_scripts_document() {
-    const CHILD: &str = "VECTORCRAFT_TEST_SCRIPT_PICK_DOC_PROFILE";
+    const CHILD: &str = "GENVECTOR_TEST_SCRIPT_PICK_DOC_PROFILE";
     if std::env::var_os(CHILD).is_none() {
         // Color settings are process-wide: assign the profiles in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -532,8 +532,8 @@ fn a_pick_separates_through_the_profiles_of_the_scripts_document() {
         return;
     }
     use craft::theme::{ModelValues, Srgba};
-    use vectorcraft_color::Color;
-    use vectorcraft_color::cms;
+    use genvector_color::Color;
+    use genvector_color::cms;
     let srgb = [128.0 / 255.0, 160.0 / 255.0, 96.0 / 255.0];
     // The green in a context's RGB space: the display color (a hex pick), or the window's RGB values
     // converted from the window's RGB profile (typed values).

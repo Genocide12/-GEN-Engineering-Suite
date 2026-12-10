@@ -1,6 +1,6 @@
 use craft_geom::shapes;
 use serde_json::json;
-use vectorcraft_doc::Symbol;
+use genvector_doc::Symbol;
 
 use super::super::super::{CLASSIC_EXTRUDE, CLASSIC_ROTATE, MapSurface, map_surfaces_at, solid_art_in, validate_three_d_at_in, validate_three_d_in};
 use super::*;
@@ -465,15 +465,15 @@ fn art_past_the_paint_copies_allowance_leaves_the_allowance_to_later_art() {
     );
     let art = MapArt::of(Some(&d), CLASSIC_REVOLVE, &p).unwrap();
     let bounds = path.bounds().unwrap();
-    let options = vectorcraft_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(CLASSIC_REVOLVE, &p) };
-    let (width, height) = vectorcraft_three_d::revolve_surface_size(&path, bounds, options).unwrap();
+    let options = genvector_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(CLASSIC_REVOLVE, &p) };
+    let (width, height) = genvector_three_d::revolve_surface_size(&path, bounds, options).unwrap();
     let layout = SolidLayout { first: 0, surfaces: vec![SolidSurface { kind: SurfaceKind::Side, width, height, center: None }], ends: None };
-    let facets = vectorcraft_three_d::revolve_facets(&path, bounds, options).unwrap();
+    let facets = genvector_three_d::revolve_facets(&path, bounds, options).unwrap();
     // The side's art, with the copies of its paint and its points counted from `copies` and
     // `budget` already used.
     let draw = |copies: &mut usize, budget: &mut MapBudget| {
         let mapped = crate::solids::classic::Mapped { art: &art, layout: &layout, budget, copies };
-        let blend = vectorcraft_doc::color::BlendMode::Normal;
+        let blend = genvector_doc::color::BlendMode::Normal;
         crate::solids::classic::surface(&n, &facets, &gray, (1.0, blend), &p, Some(mapped), false).0
     };
     let (mut copies, mut budget) = (0, MapBudget::default());

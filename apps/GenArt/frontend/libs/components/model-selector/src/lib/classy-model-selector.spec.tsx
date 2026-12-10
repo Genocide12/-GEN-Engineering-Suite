@@ -36,7 +36,7 @@ beforeEach(() => {
   );
   useClassyModelSelectorStore.setState({
     selectedModels: { [PAGE]: INITIAL_MODEL },
-    selectedProviders: { [PAGE]: { [MIDJOURNEY_MODEL.id]: GenerationProvider.Artcraft } },
+    selectedProviders: { [PAGE]: { [MIDJOURNEY_MODEL.id]: GenerationProvider.GenArt } },
   });
 });
 
@@ -51,11 +51,11 @@ afterEach(() => {
 it.each([
   { style: "grouped", provider: GenerationProvider.Midjourney, label: "Midjourney" },
   { style: "flat", provider: GenerationProvider.Midjourney, label: "Midjourney" },
-  { style: "grouped", provider: GenerationProvider.Artcraft, label: "ArtCraft" },
+  { style: "grouped", provider: GenerationProvider.GenArt, label: "GenArt" },
 ] as const)(
   "selects both Midjourney v8 and $label from the $style picker",
   async ({ style, provider, label }) => {
-    if (provider === GenerationProvider.Artcraft) {
+    if (provider === GenerationProvider.GenArt) {
       useClassyModelSelectorStore.getState().setSelectedProvider(PAGE, MIDJOURNEY_MODEL.id, GenerationProvider.Midjourney);
     }
     const user = await openProviderPicker(style);
@@ -81,7 +81,7 @@ it("still dismisses the grouped picker on an outside press without changing sele
   expect(screen.queryByText("Select Provider")).toBeNull();
   expect(useClassyModelSelectorStore.getState().selectedModels[PAGE]).toBe(INITIAL_MODEL);
   expect(useClassyModelSelectorStore.getState().selectedProviders[PAGE]?.[MIDJOURNEY_MODEL.id])
-    .toBe(GenerationProvider.Artcraft);
+    .toBe(GenerationProvider.GenArt);
 });
 
 async function openProviderPicker(style: "grouped" | "flat") {

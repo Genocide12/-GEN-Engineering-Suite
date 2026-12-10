@@ -27,7 +27,7 @@ fn command_rows(rows: &[PanelRow], level: usize, next: &mut usize, out: &mut Vec
 
 /// What is wrong with the rows of every panel menu in a frame of the whole app: a row whose label is empty or is its
 /// command id, and two rows of one menu that show the same label.
-fn unnamed_rows(app: &mut VectorcraftApp) -> Vec<String> {
+fn unnamed_rows(app: &mut GenVectorApp) -> Vec<String> {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
     for k in 0..2 {

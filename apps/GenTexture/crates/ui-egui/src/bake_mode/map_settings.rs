@@ -3,7 +3,7 @@ use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
 use serde::Serialize;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AmbientOcclusionAttenuation, AmbientOcclusionSettings, BackfaceMode, BakedMap, BentNormalSettings, CurvatureMethod, CurvatureSettings, HeightNormalization,
     HeightSettings, IdColorGenerator, IdColorSource, IdSettings, MeshMapSettings, PositionAxis, PositionMode, PositionNormalizationScale, PositionSettings,
     RayDistribution, RaySettings, SelfOcclusion, ThicknessNormalization, ThicknessSettings,

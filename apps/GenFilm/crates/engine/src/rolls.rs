@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use filmcraft_edit::{EditCtx, EditError, roll_limit};
-use filmcraft_project::{ClipId, ItemId, Sequence, Track, TrackItem, Transition};
-use filmcraft_time::Tick;
+use genfilm_edit::{EditCtx, EditError, roll_limit};
+use genfilm_project::{ClipId, ItemId, Sequence, Track, TrackItem, Transition};
+use genfilm_time::Tick;
 
 use crate::{EngineError, Result, Session};
 

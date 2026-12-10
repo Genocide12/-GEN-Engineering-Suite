@@ -16,11 +16,11 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
-use figcraft_doc::proto::{
+use genfig_doc::proto::{
     Action, Device, Direction, Easing, Expr, Interaction, MAX_ACTION_DEPTH, MAX_EXPR_DEPTH, Overflow, ScrollPosition, Transition, Trigger,
 };
-use figcraft_doc::{VariableType, VariableValue};
-use figcraft_geom::Rect;
+use genfig_doc::{VariableType, VariableValue};
+use genfig_geom::Rect;
 
 use super::export::export_bytes_with;
 use super::*;
@@ -852,7 +852,7 @@ fn scroll_area(doc: &Document, frame: NodeId, device: Option<&Device>) -> Option
     let (mut x1, mut y1) = (0.0f64, 0.0f64);
     for c in n.children.iter().filter_map(|c| doc.node(*c)) {
         if c.visible && c.scroll_position != ScrollPosition::Fixed {
-            let b = figcraft_geom::transform_rect_bbox(c.transform, c.local_rect());
+            let b = genfig_geom::transform_rect_bbox(c.transform, c.local_rect());
             (x1, y1) = (x1.max(b.x1), y1.max(b.y1));
         }
     }

@@ -32,7 +32,7 @@
 //! oracle test (`crate::gpu_composite::oracle`, `Tolerance::TRANSCENDENTAL`, normals by dot
 //! product) on paint and in a mask, chained, and with a partial region.
 
-use texturecraft_core::{
+use gentexture_core::{
     AnisotropicKuwahara, ChannelKind, ColorMatch, Effect, Filter, HeightToNormal, ImageInput, Mirror, MirrorMode, RepeatMode, SlopeBlending, SourceColorMode,
     SourceSlopeBlur, SourceWarp, TargetColorMode, TileTransform, WarpBlending, WarpMode, WarpSource, WarpSourceMode, finite_unit, oklab,
 };
@@ -288,14 +288,14 @@ pub(crate) fn bind_inputs(effect: &Effect, filter: &Filter) -> (Filter, Vec<(Ima
             if matcher.source_mode == SourceColorMode::Input {
                 match linked(&ImageInput::SOURCE_INPUT) {
                     None => (matcher.source_mode, matcher.source_color) = (SourceColorMode::Parameter, [ImageInput::SOURCE_INPUT.default; 3]),
-                    Some(texturecraft_core::Source::Uniform(color)) => (matcher.source_mode, matcher.source_color) = (SourceColorMode::Parameter, *color),
+                    Some(gentexture_core::Source::Uniform(color)) => (matcher.source_mode, matcher.source_color) = (SourceColorMode::Parameter, *color),
                     Some(_) => texel_inputs.push(ImageInput::SOURCE_INPUT),
                 }
             }
             if matcher.target_mode == TargetColorMode::ImageInput {
                 match linked(&ImageInput::TARGET_INPUT) {
                     None => (matcher.target_mode, matcher.target_color) = (TargetColorMode::Parameter, [ImageInput::TARGET_INPUT.default; 3]),
-                    Some(texturecraft_core::Source::Uniform(color)) => (matcher.target_mode, matcher.target_color) = (TargetColorMode::Parameter, *color),
+                    Some(gentexture_core::Source::Uniform(color)) => (matcher.target_mode, matcher.target_color) = (TargetColorMode::Parameter, *color),
                     Some(_) => texel_inputs.push(ImageInput::TARGET_INPUT),
                 }
             }
@@ -421,7 +421,7 @@ fn source_warp(stage: StageInputs, warp: &SourceWarp) -> NeighbourhoodFilter {
 fn source_slope_blur(stage: StageInputs, slope: &SourceSlopeBlur) -> NeighbourhoodFilter {
     let resolution = stage.resolution;
     let reach = slope.move_texels(resolution);
-    let reads = slope.samples(texturecraft_compose::eval::line_reads(reach));
+    let reads = slope.samples(gentexture_compose::eval::line_reads(reach));
     let blending = match slope.blending {
         SlopeBlending::Blur => 0,
         SlopeBlending::Min => 1,
@@ -621,15 +621,15 @@ fn dispatch_in_rows(
 mod tests {
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageStore, PixelStore};
+    use gentexture_core::{
         AnisotropicKuwahara, BlendMode, Channel, ColorMatch, ContentsOffset, Effect, EffectKind, Filter, FlipMode, HeightToNormal, Layer, LayerId, LayerKind,
         Mask, MaskBackground, Mirror, MirrorCorner, MirrorMode, Project, RepeatMode, SlopeBlending, SourceColorMode, SourceSlopeBlur, SourceWarp,
         TargetColorMode, TextureSet, TileTransform, WarpBlending, WarpMode, WarpSource, WarpSourceMode,
     };
-    use texturecraft_core::{Fill, ImageInput, Procedural, ProceduralKind, Source};
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{TileImage, to_u16, to_u16_signed};
+    use gentexture_core::{Fill, ImageInput, Procedural, ProceduralKind, Source};
+    use gentexture_geom::primitives;
+    use gentexture_texel::{TileImage, to_u16, to_u16_signed};
 
     use crate::gpu_composite::CompositeRegion;
     use crate::gpu_composite::oracle::{OracleCase, Tolerance, assert_matches_cpu, compile_effects, effect, headless};
@@ -1366,10 +1366,10 @@ mod tests {
     fn bench_gather_filters() {
         use std::time::Instant;
 
-        use texturecraft_compose::eval::{Composite, Inputs, composite_tiles};
-        use texturecraft_core::{ChannelFormat, Fill};
-        use texturecraft_geom::UvGBuffer;
-        use texturecraft_texel::TILE;
+        use gentexture_compose::eval::{Composite, Inputs, composite_tiles};
+        use gentexture_core::{ChannelFormat, Fill};
+        use gentexture_geom::UvGBuffer;
+        use gentexture_texel::TILE;
 
         use crate::gpu_composite::CompositeProgram;
 

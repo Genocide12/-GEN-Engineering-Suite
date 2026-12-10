@@ -2,7 +2,7 @@
 //! branches from each parent to its children. Every record here is synthetic, written for these
 //! tests.
 
-use figcraft_doc::{BoardItem, Connector, End, Node, NodeId, Routing, Side};
+use genfig_doc::{BoardItem, Connector, End, Node, NodeId, Routing, Side};
 
 use super::board::board_schema_of;
 use super::*;
@@ -124,13 +124,13 @@ fn a_three_level_map_is_one_native_mind_map() {
     // Siblings in the file's order, not where they were drawn.
     assert!(middle_y(&doc, build) < middle_y(&doc, design));
     assert!(middle_y(&doc, id("Sketch")) < middle_y(&doc, id("Review")));
-    // The text and its colour are kept, in FigCraft's node text.
+    // The text and its colour are kept, in GenFig's node text.
     let text = |n: NodeId| doc.node(doc.node(n).unwrap().children[0]).unwrap();
     assert_eq!(text(design).fills[0].solid_color().map(|c| (c.r * 10.0).round()), Some(9.0));
     assert_eq!(text(plan).kind.text().unwrap().style.font_size, 24.0, "the first node is larger");
     assert_eq!(text(design).kind.text().unwrap().style.font_size, 16.0);
-    assert_eq!(doc.world_bounds(plan).unwrap().origin(), figcraft_doc::geom::Point::new(100.0, 100.0), "the first node stays");
-    assert!(warnings.iter().any(|w| w.starts_with("mind maps take FigCraft's")), "{warnings:?}");
+    assert_eq!(doc.world_bounds(plan).unwrap().origin(), genfig_doc::geom::Point::new(100.0, 100.0), "the first node stays");
+    assert!(warnings.iter().any(|w| w.starts_with("mind maps take GenFig's")), "{warnings:?}");
     assert!(warnings.iter().any(|w| w == "connectors between mind map nodes stay connectors of their own beside the branches"), "{warnings:?}");
     assert!(!warnings.iter().any(|w| w.contains("unknown board item")), "{warnings:?}");
 }
@@ -322,7 +322,7 @@ fn connectors_between_nodes_stay_as_they_are_beside_the_branches() {
         "still joining Plan and Build"
     );
     assert_eq!(arrow.strokes[0].solid_color().map(|c| (c.r, c.g)), Some((1.0, 0.0)), "its colour kept");
-    assert_ne!(arrow.stroke.cap_end, figcraft_doc::StrokeCap::None, "its arrowhead kept");
+    assert_ne!(arrow.stroke.cap_end, genfig_doc::StrokeCap::None, "its arrowhead kept");
     assert!(!arrow.stroke.dashes.is_empty(), "its dashes kept");
     assert!(others.iter().any(|n| n.name == "Plain"));
     let label = doc.nodes().any(|n| matches!(n.board, Some(BoardItem::Label { .. })) || n.kind.text().is_some_and(|t| t.characters == "depends on"));
@@ -370,7 +370,7 @@ fn many_independent_maps_each_become_native() {
     let (doc, warnings) = jam(layers);
     assert_eq!(doc.nodes().filter(|n| matches!(n.board, Some(BoardItem::MindNode { .. }))).count(), 2 * MAPS as usize);
     assert_eq!(branches(&doc).len(), MAPS as usize);
-    assert!(warnings.iter().any(|w| w == &format!("mind maps take FigCraft's node text sizes and branch lines (×{MAPS})")), "{warnings:?}");
+    assert!(warnings.iter().any(|w| w == &format!("mind maps take GenFig's node text sizes and branch lines (×{MAPS})")), "{warnings:?}");
 }
 
 /// A `.fig` design file with the same records is not a board: its texts stay texts.

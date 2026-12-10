@@ -136,7 +136,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1207"
+      "tangency-labs/gensolid#1207"
     ],
     "volume_mm3": 7953.139216025938,
     "what": "an edge that runs on tangentially into a round's end arc, its tangent chain rounded with it: the r1 round follows the end face's outline over the r3 round and down the back edge"
@@ -173,7 +173,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1207"
+    "tangency-labs/gensolid#1207"
   ],
   "traced_ops": [
     "extrude",
@@ -187,7 +187,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an edge that runs on tangentially into a round's end arc, its tangent chain rounded with it: the r1 round follows the end face's outline over the r3 round and down the back edge",
   "why_not": []

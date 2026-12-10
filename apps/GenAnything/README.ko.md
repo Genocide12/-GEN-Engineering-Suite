@@ -1,14 +1,14 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/genart-logo-white.svg">
+      <img alt="GenArt" src="docs/brand/genart-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 아이콘: 파란 타일 위에 새겨진 까마귀">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.genanything.png" width="128" height="128" alt="Craft Anything 아이콘: 파란 타일 위에 새겨진 까마귀">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,12 +31,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="ArtCraft 커뮤니티 디스코드 참여하기" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="GenArt 커뮤니티 디스코드 참여하기" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#downloads"><b>Craft Anything 다운로드</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
+  <a href="https://getartcraft.com/">GenArt</a> ·
   <a href="https://getartcraft.com/apps">모든 Crafting Apps</a>
 </p>
 
@@ -49,7 +49,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft는 다양한 분야의 예술가들이 모인 커뮤니티입니다.** 화가, 사진가,
+> **GenArt는 다양한 분야의 예술가들이 모인 커뮤니티입니다.** 화가, 사진가,
 > 영화 제작자, 일러스트레이터, 디자이너, 애니메이터, 취미 창작자, 그리고 지난주에
 > 연필을 처음 든 사람까지. 무언가를 만든다면 여러분도 우리 일원입니다. **[디스코드에 인사하러 오세요](https://discord.gg/artcraft).**
 
@@ -151,12 +151,12 @@ Craft Anything에서 대상을 지정하고 원하는 것을 말한 뒤 Start를
 모든 도구는 CLI 하위 명령이자 MCP 도구이므로, 에이전트는 앱 없이도 대상을 조사하거나 재구현 전체를 실행할 수 있습니다:
 
 ```sh
-craft-anything-cli commands                                   # every tool, by toolset
-craft-anything-cli mcp                                        # serve them to any MCP client
-craft-anything-cli rebuild https://example.com "Recreate this website"
+genanything-cli commands                                   # every tool, by toolset
+genanything-cli mcp                                        # serve them to any MCP client
+genanything-cli rebuild https://example.com "Recreate this website"
 ```
 
-결과는 신뢰도, 범위, 한계가 적힌 근거 기록입니다. 큰 결과는 요약을 먼저 보여 주고, `core_evidence_browse`로 나눠 볼 수 있습니다. `craft-anything-cli setup`은 Craft Anything을 코딩 에이전트 앱에 연결합니다.
+결과는 신뢰도, 범위, 한계가 적힌 근거 기록입니다. 큰 결과는 요약을 먼저 보여 주고, `core_evidence_browse`로 나눠 볼 수 있습니다. `genanything-cli setup`은 Craft Anything을 코딩 에이전트 앱에 연결합니다.
 
 ## <a id="under-the-hood"></a>내부 구조
 
@@ -173,19 +173,19 @@ sudo apt-get install build-essential libxkbcommon-dev libxkbcommon-x11-0 libwayl
 그다음:
 
 ```sh
-git clone https://github.com/storytold/craft-anything && cd craft-anything
-cargo run --release -p craft-anything                # the desktop app
-cargo install --path apps/craft-anything-cli         # the CLI, as `craft-anything-cli`
-craft-anything-cli doctor                            # checks the install, coding agents and engines
+git clone https://github.com/storytold/craft-anything && cd genanything
+cargo run --release -p genanything                # the desktop app
+cargo install --path apps/genanything-cli         # the CLI, as `genanything-cli`
+genanything-cli doctor                            # checks the install, coding agents and engines
 ```
 
 빌드하려면 컴퓨터에 로그인된 코딩 에이전트가 있어야 합니다([AI](#ai) 참고). `doctor`가 빠진 것을 알려 줍니다. 명령줄에서 재구현하세요(질문은 터미널에 나옵니다):
 
 ```sh
-craft-anything-cli rebuild https://example.com "Recreate this website"
-craft-anything-cli rebuild - "A snake game in Rust" --rounds 1
-craft-anything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
-craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
+genanything-cli rebuild https://example.com "Recreate this website"
+genanything-cli rebuild - "A snake game in Rust" --rounds 1
+genanything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
+genanything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
 ```
 
 새 프로젝트는 `Documents/Craft Anything`에 저장됩니다(Settings → General에서 바꿀 수 있습니다). 각 프로젝트 폴더에는 `craft.json`(요청, 대상, 상태, 기록), `capture/`(대상에서 기록한 것), `app/`(생성된 프로젝트), `checks/`(원본과의 각 비교), `investigation.cany/`(근거), `inbox/`(미답변 질문)가 들어 있습니다.
@@ -213,9 +213,9 @@ GitHub의 [최신 릴리스](https://github.com/storytold/craft-anything/release
 
 | 빌드                              | 설치 프로그램                            | 포터블                                            |
 | --------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| x64 (64비트 Intel/AMD)            | `craft-anything-<ver>-windows-x64.msi`   | `craft-anything-<ver>-windows-x64-portable.zip`   |
-| arm64 (Snapdragon 및 기타 ARM PC) | `craft-anything-<ver>-windows-arm64.msi` | `craft-anything-<ver>-windows-arm64-portable.zip` |
-| x86 (32비트)                      | `craft-anything-<ver>-windows-x86.msi`   | `craft-anything-<ver>-windows-x86-portable.zip`   |
+| x64 (64비트 Intel/AMD)            | `genanything-<ver>-windows-x64.msi`   | `genanything-<ver>-windows-x64-portable.zip`   |
+| arm64 (Snapdragon 및 기타 ARM PC) | `genanything-<ver>-windows-arm64.msi` | `genanything-<ver>-windows-arm64-portable.zip` |
+| x86 (32비트)                      | `genanything-<ver>-windows-x86.msi`   | `genanything-<ver>-windows-x86-portable.zip`   |
 
 설치 프로그램과 실행 파일은 코드 서명되어 있습니다. 포터블 zip은 설정을 앱 옆에 보관합니다.
 
@@ -223,25 +223,25 @@ GitHub의 [최신 릴리스](https://github.com/storytold/craft-anything/release
 
 | 빌드                               | 파일                                           | 참고                                                   |
 | ---------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
-| 앱, 유니버설(Apple 실리콘 + Intel) | `craft-anything-<ver>-macos-universal.dmg`     | 서명 및 공증됨                                         |
-| 명령줄 도구, 유니버설              | `craft-anything-cli-<ver>-macos-universal.zip` | 서명 및 공증됨. macOS가 막으면 아래를 참고하세요 |
+| 앱, 유니버설(Apple 실리콘 + Intel) | `genanything-<ver>-macos-universal.dmg`     | 서명 및 공증됨                                         |
+| 명령줄 도구, 유니버설              | `genanything-cli-<ver>-macos-universal.zip` | 서명 및 공증됨. macOS가 막으면 아래를 참고하세요 |
 
 0.2.0 이후 버전은 앱 안에 명령줄 도구가 들어 있어서, 빌드할 때 별도 zip이 필요 없습니다. 앱 없이 명령줄만 쓰려는 경우에만 필요합니다.
 
-브라우저로 zip을 내려받으면 "Apple could not verify craft-anything-cli"라며 멈출 수 있습니다(단독 프로그램은 공증 정보를 함께 담을 수 없어서, macOS가 온라인으로 확인해야 하기 때문입니다). 터미널로 내려받으면 이 확인을 거치지 않으므로, 대신 다음을 사용하세요:
+브라우저로 zip을 내려받으면 "Apple could not verify genanything-cli"라며 멈출 수 있습니다(단독 프로그램은 공증 정보를 함께 담을 수 없어서, macOS가 온라인으로 확인해야 하기 때문입니다). 터미널로 내려받으면 이 확인을 거치지 않으므로, 대신 다음을 사용하세요:
 
 ```sh
 ver=0.2.0   # change this to the version you want
 curl -fLO "https://github.com/storytold/craft-anything/releases/download/v$ver/craft-anything-cli-$ver-macos-universal.zip"
-ditto -x -k "craft-anything-cli-$ver-macos-universal.zip" .
+ditto -x -k "genanything-cli-$ver-macos-universal.zip" .
 mkdir -p ~/.local/bin
-mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
-~/.local/bin/craft-anything-cli --version
+mv "genanything-cli-$ver-macos-universal/genanything-cli" ~/.local/bin/
+~/.local/bin/genanything-cli --version
 ```
 
-`craft-anything-cli`만으로 실행하려면 `~/.local/bin`을 `PATH`에 추가하세요.
+`genanything-cli`만으로 실행하려면 `~/.local/bin`을 `PATH`에 추가하세요.
 
-이미 막힌 파일이 있다면 휴지통으로 이동(Move to Bin) 대신 완료(Done)를 누른 뒤 `xattr -d com.apple.quarantine <path to craft-anything-cli>`를 실행하거나, 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기(Open Anyway)에서 허용하세요.
+이미 막힌 파일이 있다면 휴지통으로 이동(Move to Bin) 대신 완료(Done)를 누른 뒤 `xattr -d com.apple.quarantine <path to genanything-cli>`를 실행하거나, 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기(Open Anyway)에서 허용하세요.
 
 #### Mac 다운로드가 서명·공증되었는지 확인하기
 
@@ -249,17 +249,17 @@ Mac 릴리스는 Developer ID 인증서로 서명되고 Apple의 공증을 받�
 
 ```sh
 # 디스크 이미지: "accepted"와 "source=Notarized Developer ID"면 통과
-spctl --assess --type open --context context:primary-signature -v "craft-anything-<ver>-macos-universal.dmg"
+spctl --assess --type open --context context:primary-signature -v "genanything-<ver>-macos-universal.dmg"
 # 공증 티켓이 첨부됨: "The validate action worked!"가 출력됩니다
-xcrun stapler validate "craft-anything-<ver>-macos-universal.dmg"
+xcrun stapler validate "genanything-<ver>-macos-universal.dmg"
 
 # 앱(디스크 이미지를 연 뒤): 서명이 검증되어야 합니다
 codesign --verify --deep --strict --verbose=2 "/Volumes/<disk image name>/Craft Anything.app"
 spctl --assess --type execute --verbose "/Volumes/<disk image name>/Craft Anything.app"
 
 # 명령줄 도구: 단독 프로그램은 티켓을 가질 수 없어 macOS가 온라인으로 확인합니다
-codesign --verify --strict --verbose=2 ~/.local/bin/craft-anything-cli
-codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
+codesign --verify --strict --verbose=2 ~/.local/bin/genanything-cli
+codesign -dv --verbose=4 ~/.local/bin/genanything-cli 2>&1 | grep Authority
 ```
 
 `Authority` 줄에 "Developer ID Application" 인증서가 나와야 합니다. 확인에 실패한 파일은 실행하지 말고, 출력과 릴리스 태그를 알려 주세요.
@@ -268,30 +268,30 @@ codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
 
 | 형식                 | x86_64                                       | aarch64 (ARM64)                               | 참고                                                                                                                |
 | -------------------- | -------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| AppImage             | `craft-anything-<ver>-linux-x86_64.AppImage` | `craft-anything-<ver>-linux-aarch64.AppImage` | 어디서나 실행. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)(`.zsync` 파일)로 자체 업데이트 |
-| Flatpak              | `craft-anything-<ver>-linux-x86_64.flatpak`  | `craft-anything-<ver>-linux-aarch64.flatpak`  | 샌드박스. `flatpak install --user <file>`                                                                           |
-| Debian/Ubuntu        | `craft-anything-<ver>-linux-x86_64.deb`      | `craft-anything-<ver>-linux-aarch64.deb`      |                                                                                                                     |
-| Fedora/RHEL/openSUSE | `craft-anything-<ver>-linux-x86_64.rpm`      | `craft-anything-<ver>-linux-aarch64.rpm`      |                                                                                                                     |
-| Tarball              | `craft-anything-<ver>-linux-x86_64.tar.gz`   | `craft-anything-<ver>-linux-aarch64.tar.gz`   | 원하는 곳에 압축 해제                                                                                               |
+| AppImage             | `genanything-<ver>-linux-x86_64.AppImage` | `genanything-<ver>-linux-aarch64.AppImage` | 어디서나 실행. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)(`.zsync` 파일)로 자체 업데이트 |
+| Flatpak              | `genanything-<ver>-linux-x86_64.flatpak`  | `genanything-<ver>-linux-aarch64.flatpak`  | 샌드박스. `flatpak install --user <file>`                                                                           |
+| Debian/Ubuntu        | `genanything-<ver>-linux-x86_64.deb`      | `genanything-<ver>-linux-aarch64.deb`      |                                                                                                                     |
+| Fedora/RHEL/openSUSE | `genanything-<ver>-linux-x86_64.rpm`      | `genanything-<ver>-linux-aarch64.rpm`      |                                                                                                                     |
+| Tarball              | `genanything-<ver>-linux-x86_64.tar.gz`   | `genanything-<ver>-linux-aarch64.tar.gz`   | 원하는 곳에 압축 해제                                                                                               |
 
-RISC-V(riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, tarball만 제공합니다.
+RISC-V(riscv64): `genanything-<ver>-linux-riscv64.tar.gz`, tarball만 제공합니다.
 
 ### <a id="freebsd"></a>FreeBSD
 
 | 빌드   | 파일                                         |
 | ------ | -------------------------------------------- |
-| x86_64 | `craft-anything-<ver>-freebsd-x86_64.tar.gz` |
+| x86_64 | `genanything-<ver>-freebsd-x86_64.tar.gz` |
 
 ### <a id="web-webassembly"></a>Web (WebAssembly)
 
 | 빌드          | 파일                           | 참고                                                                                                                                                                           |
 | ------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 브라우저 뷰어 | `craft-anything-web-<ver>.zip` | 브라우저 안에서 파일이 무엇인지 분석해 알려 줌(파일은 브라우저를 벗어나지 않습니다). 폴더를 아무 정적 웹 서버에나 올리세요([packaging/web/README.md](packaging/web/README.md)) |
+| 브라우저 뷰어 | `genanything-web-<ver>.zip` | 브라우저 안에서 파일이 무엇인지 분석해 알려 줌(파일은 브라우저를 벗어나지 않습니다). 폴더를 아무 정적 웹 서버에나 올리세요([packaging/web/README.md](packaging/web/README.md)) |
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="ArtCraft 커뮤니티 디스코드 참여하기" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="GenArt 커뮤니티 디스코드 참여하기" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center"><a id="come-make-things-with-us"></a>우리 함께 만들어요</h3>
@@ -304,8 +304,8 @@ RISC-V(riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, tarball만 제공�
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
+  <a href="https://discord.gg/artcraft"><b>discord.gg/genart</b></a> ·
+  <a href="https://getartcraft.com/">getgenart.com</a> ·
   <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
   <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
@@ -316,23 +316,23 @@ RISC-V(riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, tarball만 제공�
 
 |                                                                                                                                                                                            | 앱                 | 용도                                                     | 코드                                                  | 자세히 보기                                             |
 |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:| ------------------ | -------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32">                     | **PhotoCraft**     | 이미지 편집: 레이어, 마스크, 텍스트, 실제 PSD 파일       | [GitHub](https://github.com/storytold/photocraft)     | [웹사이트](https://getartcraft.com/apps/photocraft)     |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32">                   | **VectorCraft**    | 벡터 일러스트레이션                                      | [GitHub](https://github.com/storytold/vectorcraft)    | [웹사이트](https://getartcraft.com/apps/vectorcraft)    |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32">                       | **FilmCraft**      | 영상 편집, 색보정, 사운드                                | [GitHub](https://github.com/storytold/filmcraft)      | [웹사이트](https://getartcraft.com/apps/filmcraft)      |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32">                     | **LightCraft**     | 사진 보관함과 RAW 현상                                   | [GitHub](https://github.com/storytold/lightcraft)     | [웹사이트](https://getartcraft.com/apps/lightcraft)     |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32">                         | **PdfCraft**       | PDF 읽기, 정리, 보호                                     | [GitHub](https://github.com/storytold/pdfcraft)       | [웹사이트](https://getartcraft.com/apps/pdfcraft)       |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32">                   | **EffectCraft**    | 모션 그래픽과 시각 효과                                  | [GitHub](https://github.com/storytold/effectcraft)    | [웹사이트](https://getartcraft.com/apps/effectcraft)    |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32">                   | **DesignCraft**    | 페이지 레이아웃과 출판                                   | [GitHub](https://github.com/storytold/designcraft)    | [웹사이트](https://getartcraft.com/apps/designcraft)    |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32">                         | **FigCraft**       | 인터페이스 디자인과 프로토타이핑                         | [GitHub](https://github.com/storytold/figcraft)       | [웹사이트](https://getartcraft.com/apps/figcraft)       |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32">                       | **WordCraft**      | 워드 프로세싱과 문서                                     | [GitHub](https://github.com/storytold/wordcraft)      | [웹사이트](https://getartcraft.com/apps/wordcraft)      |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32">                     | **SoundCraft**     | 오디오 녹음과 편집                                       | [GitHub](https://github.com/storytold/soundcraft)     | [웹사이트](https://getartcraft.com/apps/soundcraft)     |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32">                       | **DeckCraft**      | 프레젠테이션과 슬라이드 덱                               | [GitHub](https://github.com/storytold/deckcraft)      | [웹사이트](https://getartcraft.com/apps/deckcraft)      |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32">                         | **CADCraft**       | 컴퓨터 지원 설계(CAD)                                    | [GitHub](https://github.com/storytold/cadcraft)       | [웹사이트](https://getartcraft.com/apps/cadcraft)       |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32">                       | **GridCraft**      | 스프레드시트와 데이터                                    | [GitHub](https://github.com/storytold/gridcraft)      | [웹사이트](https://getartcraft.com/apps/gridcraft)      |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32">                 | **TextureCraft**   | 3D 텍스처 페인팅                                         | [GitHub](https://github.com/storytold/texturecraft)   | [웹사이트](https://getartcraft.com/apps/texturecraft)   |
+| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32">                     | **GenPhoto**     | 이미지 편집: 레이어, 마스크, 텍스트, 실제 PSD 파일       | [GitHub](https://github.com/storytold/photocraft)     | [웹사이트](https://getartcraft.com/apps/photocraft)     |
+| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32">                   | **GenVector**    | 벡터 일러스트레이션                                      | [GitHub](https://github.com/storytold/vectorcraft)    | [웹사이트](https://getartcraft.com/apps/vectorcraft)    |
+| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32">                       | **GenFilm**      | 영상 편집, 색보정, 사운드                                | [GitHub](https://github.com/storytold/filmcraft)      | [웹사이트](https://getartcraft.com/apps/filmcraft)      |
+| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32">                     | **GenLight**     | 사진 보관함과 RAW 현상                                   | [GitHub](https://github.com/storytold/lightcraft)     | [웹사이트](https://getartcraft.com/apps/lightcraft)     |
+| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32">                         | **GenPDF**       | PDF 읽기, 정리, 보호                                     | [GitHub](https://github.com/storytold/pdfcraft)       | [웹사이트](https://getartcraft.com/apps/pdfcraft)       |
+| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32">                   | **GenEffect**    | 모션 그래픽과 시각 효과                                  | [GitHub](https://github.com/storytold/effectcraft)    | [웹사이트](https://getartcraft.com/apps/effectcraft)    |
+| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32">                   | **GenDesign**    | 페이지 레이아웃과 출판                                   | [GitHub](https://github.com/storytold/designcraft)    | [웹사이트](https://getartcraft.com/apps/designcraft)    |
+| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32">                         | **GenFig**       | 인터페이스 디자인과 프로토타이핑                         | [GitHub](https://github.com/storytold/figcraft)       | [웹사이트](https://getartcraft.com/apps/figcraft)       |
+| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32">                       | **GenWord**      | 워드 프로세싱과 문서                                     | [GitHub](https://github.com/storytold/wordcraft)      | [웹사이트](https://getartcraft.com/apps/wordcraft)      |
+| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32">                     | **GenSound**     | 오디오 녹음과 편집                                       | [GitHub](https://github.com/storytold/soundcraft)     | [웹사이트](https://getartcraft.com/apps/soundcraft)     |
+| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32">                       | **GenDeck**      | 프레젠테이션과 슬라이드 덱                               | [GitHub](https://github.com/storytold/deckcraft)      | [웹사이트](https://getartcraft.com/apps/deckcraft)      |
+| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32">                         | **GenCAD**       | 컴퓨터 지원 설계(CAD)                                    | [GitHub](https://github.com/storytold/cadcraft)       | [웹사이트](https://getartcraft.com/apps/cadcraft)       |
+| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32">                       | **GenGrid**      | 스프레드시트와 데이터                                    | [GitHub](https://github.com/storytold/gridcraft)      | [웹사이트](https://getartcraft.com/apps/gridcraft)      |
+| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32">                 | **GenTexture**   | 3D 텍스처 페인팅                                         | [GitHub](https://github.com/storytold/texturecraft)   | [웹사이트](https://getartcraft.com/apps/texturecraft)   |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32">               | **MaterialCraft**  | 노드 기반 절차적 재질                                       | [GitHub](https://github.com/storytold/materialcraft)  | [웹사이트](https://getartcraft.com/apps/materialcraft)  |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32">             | **Craft Anything** | 원하는 소프트웨어를 분석하고, 나만의 작품을 만들어 보세요 | [GitHub](https://github.com/storytold/craft-anything) | [웹사이트](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft**     | Tangency Labs의 파라메트릭 3D CAD(커뮤니티 앱)           | [GitHub](https://github.com/tangency-labs/solidcraft) |                                                         |
+| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **GenSolid**     | Tangency Labs의 파라메트릭 3D CAD(커뮤니티 앱)           | [GitHub](https://github.com/tangency-labs/solidcraft) |                                                         |
 
 ## <a id="license-and-credits"></a>라이선스와 크레딧
 
@@ -343,11 +343,11 @@ Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors ([CONTRIBUT
 
 스크린샷에 보이는 것은 그 용도로 만든 예시 프로젝트입니다: example.com, 뱀 게임, 작은 계산기 프로그램.
 
-[`docs/brand/`](docs/brand/)에 있는 ArtCraft 이름, 워드마크, 로고는 ArtCraft Team의 상표이며 이 라이선스의 적용을 받지 않습니다. 수정하지 않은 상태에서만, 이 저장소와 Craft Anything의 일부로서만 사용할 수 있으며, 이때 [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)를 따라야 합니다. 포크와 수정본은 이를 제거해야 합니다.
+[`docs/brand/`](docs/brand/)에 있는 GenArt 이름, 워드마크, 로고는 GenArt Team의 상표이며 이 라이선스의 적용을 받지 않습니다. 수정하지 않은 상태에서만, 이 저장소와 Craft Anything의 일부로서만 사용할 수 있으며, 이때 [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)를 따라야 합니다. 포크와 수정본은 이를 제거해야 합니다.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub><a href="https://getartcraft.com/">ArtCraft</a> 팀과 커뮤니티가 만들었습니다.</sub>
+  <a href="https://getartcraft.com/"><img alt="GenArt" src="docs/brand/genart-mark.svg" width="28"></a><br>
+  <sub><a href="https://getartcraft.com/">GenArt</a> 팀과 커뮤니티가 만들었습니다.</sub>
 </p>
 
 ---

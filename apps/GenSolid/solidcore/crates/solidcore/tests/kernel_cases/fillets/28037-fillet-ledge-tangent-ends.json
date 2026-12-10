@@ -217,7 +217,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#28037"
+      "tangency-labs/gensolid#28037"
     ],
     "tolerance": {
       "rel": 1e-07
@@ -239,7 +239,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#28037"
+    "tangency-labs/gensolid#28037"
   ],
   "ungraded": [],
   "what": "#28037: an R3 round on the concave arc where a cylinder R62.5 (z 5 to 20) stands on a 5 mm base whose ledge runs out at both ends of the arc, where the base's straight sides are tangent to the cylinder in plan. The arc is 132.84 degrees, from (57.282196, -25, 5) through (0, -62.5, 5) to (-57.282196, -25, 5); each side line is tangent to the circle R62.5 at that end. The round ends on each side plane where its section is tangent to it (a tangent-end rib). v0.44.0 built it; from v0.45.0 it is refused as not certified.",

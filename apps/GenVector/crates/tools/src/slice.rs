@@ -11,7 +11,7 @@
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, OrientedBox, SliceSource};
+use genvector_doc::{NodeId, OrientedBox, SliceSource};
 
 use crate::bbox::{Handle, hit_handle, move_delta, scale_for_drag};
 use crate::guides::{DrawSnap, PointSnap, Targets};
@@ -401,7 +401,7 @@ impl Tool for SliceSelectionTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{Document, Guide, Selection, Slice};
+    use genvector_doc::{Document, Guide, Selection, Slice};
 
     fn ev(kind: PointerKind, x: f64, y: f64) -> PointerEvent {
         PointerEvent::new(kind, x, y)

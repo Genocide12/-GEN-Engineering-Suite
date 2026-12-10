@@ -1,6 +1,6 @@
 //! Paragraph-wide Unicode bidi input, retaining cluster offsets through line breaking.
 use super::shape::Glyph;
-use designcraft_doc::arabic::CharacterDirection as D;
+use gendesign_doc::arabic::CharacterDirection as D;
 
 /// `explicit_controls`: the text's own explicit bidi controls (embeddings, overrides, isolates)
 /// take effect; otherwise each is replaced by a WORD JOINER (U+2060, as long in UTF-8), which

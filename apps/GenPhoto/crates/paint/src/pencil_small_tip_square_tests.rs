@@ -1,9 +1,9 @@
 //! #17758: a 2 or 3 px Pencil tip is always the full square, whatever angle, roundness and hardness.
 //! The tests run on an 8-bit target; a 32-bit RGB target follows the measured #17560 rule instead.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_geom::Rect;
+use genphoto_raster::Surface;
 
 use crate::StrokePoint;
 use crate::brush::BrushSettings;

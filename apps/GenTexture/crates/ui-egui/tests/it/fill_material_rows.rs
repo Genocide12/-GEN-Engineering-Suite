@@ -6,10 +6,10 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::core::{Channel, CookResolution, LayerId, LayerKind, LinkParam, MaterialLink, Procedural, ProceduralKind, Source};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::screen_pick::{PickOutcome, ScreenPick};
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::core::{Channel, CookResolution, LayerId, LayerKind, LinkParam, MaterialLink, Procedural, ProceduralKind, Source};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::screen_pick::{PickOutcome, ScreenPick};
 
 use crate::fill_support::{click_node, fill_app, fill_of};
 use crate::filter_support::{along, click_at, drag, undo, undo_depth};
@@ -25,30 +25,30 @@ const THUMBNAIL_FRAMES: usize = 200;
 const SCROLL_FRAMES: usize = 25;
 
 /// The app with a new fill layer (`settings` given to layer.add.fill) selected and its Material tab clicked, and the layer's id
-fn app_with_fill(settings: serde_json::Value) -> (Harness<'static, TextureCraftApp>, LayerId) {
+fn app_with_fill(settings: serde_json::Value) -> (Harness<'static, GenTextureApp>, LayerId) {
     fill_app(settings, None, Some("Material"), WINDOW_SIZE)
 }
 
 /// The source `channel` of the fill `layer` reads
-fn source(harness: &Harness<'_, TextureCraftApp>, layer: LayerId, channel: Channel) -> Source {
+fn source(harness: &Harness<'_, GenTextureApp>, layer: LayerId, channel: Channel) -> Source {
     fill_of(harness, layer).source(channel)
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     // A link without a package fails to re-cook with a toast, which must not take the click
     harness.state_mut().toasts.clear();
     click_node(harness, role, label);
 }
 
 /// Scrolls the `role` named `label` into view (the scroll animates for about twenty frames), then clicks it
-fn click_below(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click_below(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     harness.get_by_role_and_label(role, label).scroll_to_me();
     harness.run_steps(SCROLL_FRAMES);
     click(harness, role, label);
 }
 
 /// Clicks the eyedropper at the end of the Base color bar's row in the panel (the open picker has its own)
-fn click_bar_eyedropper(harness: &mut Harness<'_, TextureCraftApp>) {
+fn click_bar_eyedropper(harness: &mut Harness<'_, GenTextureApp>) {
     let bar = harness.get_by_role_and_label(Role::Button, "Base color").rect();
     let eyedropper = harness
         .get_all_by_role_and_label(Role::Button, "Pick color")
@@ -59,7 +59,7 @@ fn click_bar_eyedropper(harness: &mut Harness<'_, TextureCraftApp>) {
 }
 
 /// Clicks the open picker's own eyedropper, beside its hex field
-fn click_picker_eyedropper(harness: &mut Harness<'_, TextureCraftApp>) {
+fn click_picker_eyedropper(harness: &mut Harness<'_, GenTextureApp>) {
     let hex = harness.get_by_role_and_label(Role::TextInput, "Hex color").rect();
     let title = harness.get_by_role_and_label(Role::TitleBar, "Base color").rect();
     let in_picker_row = |at: egui::Pos2| hex.y_range().contains(at.y) && at.x >= hex.right() && at.x <= title.right() + CLOSE_ROOM;
@@ -68,7 +68,7 @@ fn click_picker_eyedropper(harness: &mut Harness<'_, TextureCraftApp>) {
 }
 
 /// Clicks the `role` named `label` that sits in the row of the slot named `slot` (bands above have their own ⟲)
-fn click_in_slot(harness: &mut Harness<'_, TextureCraftApp>, slot: &str, role: Role, label: &str) {
+fn click_in_slot(harness: &mut Harness<'_, GenTextureApp>, slot: &str, role: Role, label: &str) {
     let row = harness.get_by_role_and_label(Role::ComboBox, slot).rect();
     let at = harness.get_all_by_role_and_label(role, label).map(|node| node.rect().center()).find(|at| row.contains(*at)).unwrap();
     click_at(harness, at);
@@ -100,7 +100,7 @@ fn a_slot_lists_its_sources_restores_a_procedural_and_clears_back_to_uniform() {
     assert_eq!(pattern.kind, ProceduralKind::Clouds);
     assert!(harness.query_by_role_and_label(Role::Slider, "Contrast").is_some(), "a procedural shows its Scale and Contrast");
 
-    texturecraft_engine::execute(
+    gentexture_engine::execute(
         &mut harness.state_mut().session,
         "layer.fill.set",
         &json!({"layer": layer.0, "channel": "metallic", "procedural": "Clouds", "scale": 9.0, "seed": 7}),
@@ -120,7 +120,7 @@ fn a_slot_lists_its_sources_restores_a_procedural_and_clears_back_to_uniform() {
 #[test]
 fn searching_the_source_picker_renders_only_the_shown_pattern_thumbnails() {
     let (mut harness, layer) = app_with_fill(json!({}));
-    let pattern_thumbnails = |harness: &Harness<'_, TextureCraftApp>| {
+    let pattern_thumbnails = |harness: &Harness<'_, GenTextureApp>| {
         harness.ctx.tex_manager().read().allocated().filter(|(_, texture)| texture.name.starts_with("thumb_proc:")).count()
     };
     click(&mut harness, Role::ComboBox, "Metallic");
@@ -146,7 +146,7 @@ fn searching_the_source_picker_renders_only_the_shown_pattern_thumbnails() {
 #[test]
 fn searching_the_source_picker_does_not_render_hidden_alpha_thumbnails() {
     let (mut harness, _) = app_with_fill(json!({}));
-    let alpha_thumbnails = |harness: &Harness<'_, TextureCraftApp>| {
+    let alpha_thumbnails = |harness: &Harness<'_, GenTextureApp>| {
         let texture_manager = harness.ctx.tex_manager();
         let textures = texture_manager.read();
         textures
@@ -165,7 +165,7 @@ fn searching_the_source_picker_does_not_render_hidden_alpha_thumbnails() {
     assert!(harness.query_by_role_and_label(Role::ListBoxOption, "Smooth fur").is_some());
     assert_eq!(after, before, "only a matching, visible tile should request its preview");
 
-    let alpha = &texturecraft_engine::paint::alphas::library()[0];
+    let alpha = &gentexture_engine::paint::alphas::library()[0];
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     harness.event(egui::Event::Text(alpha.label.clone()));
     harness.run_steps(SETTLE_FRAMES);
@@ -180,7 +180,7 @@ fn closing_the_project_stops_its_eyedropper() {
     let bar = harness.state().picking_color.expect("the eyedropper is armed");
     harness.state_mut().screen_pick = Some(ScreenPick::waiting(bar));
 
-    texturecraft_engine::execute(&mut harness.state_mut().session, "file.close", &json!({})).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "file.close", &json!({})).unwrap();
     harness.run_steps(SETTLE_FRAMES);
 
     assert!(!harness.state().session.project_open);
@@ -201,7 +201,7 @@ fn source_picker_images_render_on_scroll_and_release_on_removal() {
         session.doc.resources.insert(name.clone(), Arc::new(vec![0]));
         session.images.insert(name, Arc::new(ImageRes::new(IMAGE_SIDE, IMAGE_SIDE, vec![[0.5; 4]; texels], false)));
     }
-    let image_thumbnails = |harness: &Harness<'_, TextureCraftApp>| {
+    let image_thumbnails = |harness: &Harness<'_, GenTextureApp>| {
         harness.ctx.tex_manager().read().allocated().filter(|(_, texture)| texture.name.starts_with("res_picker-image-")).count()
     };
 
@@ -235,7 +235,7 @@ fn dragging_a_pattern_slider_changes_only_its_own_parameter() {
         "layer": layer.0, "channel": "metallic", "procedural": "Clouds", "scale": 9.0, "contrast": 1.0, "seed": 7,
         "balance": 0.25, "invert": true, "low": [0.2, 0.2, 0.2], "high": [0.8, 0.8, 0.8],
     });
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.fill.set", &pattern).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.fill.set", &pattern).unwrap();
     harness.run_steps(SETTLE_FRAMES);
     let Source::Procedural { pattern: before, low, high, .. } = source(&harness, layer, Channel::Metallic) else { panic!("a procedural") };
 
@@ -257,7 +257,7 @@ fn dragging_a_pattern_slider_changes_only_its_own_parameter() {
 #[test]
 fn a_uniform_gray_ramp_inverts_its_value() {
     let (mut harness, layer) = app_with_fill(json!({"roughness": 0.3}));
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.fill.set", &json!({"layer": layer.0, "channel": "roughness", "solo": true})).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.fill.set", &json!({"layer": layer.0, "channel": "roughness", "solo": true})).unwrap();
     harness.run_steps(SETTLE_FRAMES);
     click(&mut harness, Role::Button, "Invert");
     let Source::Uniform(value) = source(&harness, layer, Channel::Roughness) else { panic!("uniform") };
@@ -363,7 +363,7 @@ const SQUARE_REACH: f32 = 80.0;
 fn a_linked_material_maps_its_channels_and_picks_its_resolution() {
     let (mut harness, layer) = app_with_fill(json!({}));
     link_fill(&mut harness, layer, Vec::new(), &[("baseColor", "steel_base.png"), ("roughness", "steel_rough.png")]);
-    let link = |harness: &Harness<'_, TextureCraftApp>| *fill_of(harness, layer).link.unwrap();
+    let link = |harness: &Harness<'_, GenTextureApp>| *fill_of(harness, layer).link.unwrap();
 
     // Channels mapping: the Roughness row lists the outputs; picking one makes Roughness read it
     click_below(&mut harness, Role::ComboBox, "roughness");
@@ -391,7 +391,7 @@ fn a_linked_material_maps_its_channels_and_picks_its_resolution() {
 }
 
 /// Links the fill `layer` to a material with `params` and image `outputs` (output, image), as a cooked link leaves it
-fn link_fill(harness: &mut Harness<'_, TextureCraftApp>, layer: LayerId, params: Vec<LinkParam>, outputs: &[(&str, &str)]) {
+fn link_fill(harness: &mut Harness<'_, GenTextureApp>, layer: LayerId, params: Vec<LinkParam>, outputs: &[(&str, &str)]) {
     let link = MaterialLink {
         name: "Painted steel".into(),
         package: String::new(),
@@ -417,7 +417,7 @@ fn float_param(id: &str, label: &str, value: f64) -> LinkParam {
 }
 
 /// Types the sRGB code `hex` into the open picker's Hex field and confirms it
-fn type_hex(harness: &mut Harness<'_, TextureCraftApp>, hex: &str) {
+fn type_hex(harness: &mut Harness<'_, GenTextureApp>, hex: &str) {
     click(harness, Role::TextInput, "Hex color");
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     harness.event(egui::Event::Text(hex.into()));
@@ -426,7 +426,7 @@ fn type_hex(harness: &mut Harness<'_, TextureCraftApp>, hex: &str) {
 }
 
 /// The fill's uniform base colour (linear)
-fn base_color(harness: &Harness<'_, TextureCraftApp>, layer: LayerId) -> [f32; 3] {
+fn base_color(harness: &Harness<'_, GenTextureApp>, layer: LayerId) -> [f32; 3] {
     let Source::Uniform(color) = source(harness, layer, Channel::BaseColor) else { panic!("a uniform colour") };
     color
 }
@@ -441,7 +441,7 @@ fn the_colour_bar_opens_the_picker_which_types_restores_and_waits_for_an_eyedrop
 
     type_hex(&mut harness, "FF8000");
     let typed = base_color(&harness, layer);
-    let expected = [1.0, texturecraft_engine::texel::srgb_to_linear(128.0 / 255.0), 0.0];
+    let expected = [1.0, gentexture_engine::texel::srgb_to_linear(128.0 / 255.0), 0.0];
     assert!(typed.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-3), "the typed sRGB code is stored linear: {typed:?}");
 
     click(&mut harness, Role::ComboBox, "HSV");
@@ -505,7 +505,7 @@ fn the_picker_is_a_window_beside_the_panel_that_its_title_drags_and_its_close_or
     assert!(harness.query_by_role_and_label(Role::TitleBar, "Base color").is_none(), "Escape closes it");
 
     click(&mut harness, Role::Button, "Base color");
-    harness.ctx.memory_mut(|memory| memory.request_focus(texturecraft_ui_egui::viewport::view_3d_id()));
+    harness.ctx.memory_mut(|memory| memory.request_focus(gentexture_ui_egui::viewport::view_3d_id()));
     harness.run_steps(SETTLE_FRAMES);
     harness.key_press(egui::Key::Escape);
     harness.run_steps(SETTLE_FRAMES);
@@ -549,7 +549,7 @@ fn escape_ends_an_eyedropper_pick_before_the_picker_and_an_alt_orbit_keeps_the_p
 }
 
 /// A secondary-button press and release at `pos`, a frame apart, as a real right-click arrives
-fn right_click(harness: &mut Harness<'_, TextureCraftApp>, pos: egui::Pos2) {
+fn right_click(harness: &mut Harness<'_, GenTextureApp>, pos: egui::Pos2) {
     let button = egui::PointerButton::Secondary;
     harness.hover_at(pos);
     harness.run_steps(1);
@@ -660,7 +660,7 @@ fn a_hex_code_half_typed_when_a_press_closes_the_picker_is_gone_when_it_opens_ag
 }
 
 /// The open picker's frame: its title bar's top and sides, down to the air under the + chip
-fn picker_face(harness: &Harness<'_, TextureCraftApp>) -> egui::Rect {
+fn picker_face(harness: &Harness<'_, GenTextureApp>) -> egui::Rect {
     // The air under the picker's last line (color_bar.rs PICKER_BOTTOM)
     const PICKER_BOTTOM: f32 = 10.0;
     let title = harness.get_by_role_and_label(Role::TitleBar, "Base color").rect();
@@ -723,7 +723,7 @@ fn the_picker_is_titled_by_its_channel_resizes_from_its_edges_keeps_its_size_and
     let reopened = picker_face(&harness);
     assert!((reopened.size() - least.size()).length() < 1.0, "it opens again at the size it was left: {reopened:?} {least:?}");
 
-    let value = |harness: &Harness<'_, TextureCraftApp>| harness.get_by_role_and_label(Role::Slider, "V").accesskit_node().numeric_value();
+    let value = |harness: &Harness<'_, GenTextureApp>| harness.get_by_role_and_label(Role::Slider, "V").accesskit_node().numeric_value();
     let shown = value(&harness);
     assert!(shown.is_some(), "the V slider says its value");
 
@@ -747,7 +747,7 @@ fn the_picker_is_titled_by_its_channel_resizes_from_its_edges_keeps_its_size_and
 }
 
 /// The whole material the fill `layer` holds
-fn whole_material(harness: &Harness<'_, TextureCraftApp>, layer: LayerId) -> Option<String> {
+fn whole_material(harness: &Harness<'_, GenTextureApp>, layer: LayerId) -> Option<String> {
     fill_of(harness, layer).material
 }
 
@@ -791,7 +791,7 @@ fn a_plain_fill_switches_to_one_whole_material_picks_it_from_its_card_and_clears
 }
 
 /// Arms the base colour bar's eyedropper and gives its pick the click outside the app that ended as `outcome`
-fn pick_outside(harness: &mut Harness<'_, TextureCraftApp>, outcome: PickOutcome) {
+fn pick_outside(harness: &mut Harness<'_, GenTextureApp>, outcome: PickOutcome) {
     click_bar_eyedropper(harness);
     harness.run_steps(SETTLE_FRAMES);
     let bar = harness.state().picking_color.expect("the eyedropper waits for a click");
@@ -825,7 +825,7 @@ fn a_click_outside_the_app_hands_its_screen_colour_to_the_bar_and_a_cancelled_or
     let undo_before = undo_depth(&harness);
     pick_outside(&mut harness, PickOutcome::Picked([255, 128, 0]));
     let picked = base_color(&harness, layer);
-    let expected = [1.0, texturecraft_engine::texel::srgb_to_linear(128.0 / 255.0), 0.0];
+    let expected = [1.0, gentexture_engine::texel::srgb_to_linear(128.0 / 255.0), 0.0];
     assert!(picked.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-3), "the screen's sRGB pixel is stored linear: {picked:?}");
     assert!(harness.state().picking_color.is_none() && harness.state().screen_pick.is_none(), "the click ends the pick");
     assert_eq!(undo_depth(&harness), undo_before + 1, "one undo step");

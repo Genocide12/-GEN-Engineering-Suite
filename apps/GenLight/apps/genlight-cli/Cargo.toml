@@ -1,0 +1,42 @@
+[package]
+name = "genlight-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "GenLight command-line tool: headless render, command listing and the MCP server"
+
+[[bin]]
+name = "genlight-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+genlight-engine = { workspace = true }
+genlight-denoise = { workspace = true }
+genlight-sysmem = { workspace = true }
+genlight-mcp = { workspace = true }
+genlight-ui-egui = { workspace = true }
+genlight-codecs = { workspace = true }
+genlight-raster = { workspace = true }
+genlight-merge = { workspace = true }
+serde_json = { workspace = true }
+dhat = { workspace = true, optional = true }
+
+[dev-dependencies]
+genlight-testkit = { workspace = true }
+
+[features]
+default = ["denoise"]
+denoise = ["genlight-engine/denoise"]
+rawnind-model = ["denoise", "genlight-engine/rawnind-model"]
+# Heap profiling: `cargo run --release -p genlight-cli --features dhat-heap -- snapshot …` counts
+# every allocation (live/peak bytes in `library.memory` / `ui.inspect`) and writes dhat-heap.json
+# (open it in DHAT's viewer: allocation sites by bytes at the peak). Slows allocation-heavy work.
+dhat-heap = ["dep:dhat"]
+
+# Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
+# it (HEVC patents); build with `--features heif` to include it.
+heif = ["genlight-codecs/heif"]

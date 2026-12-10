@@ -3,8 +3,8 @@
 use std::io::Read as _;
 
 use craft_usd::scene::{Budget, Prop, SceneError, UsdAttr, UsdLayer, UsdPrim, UsdValue, Val, read_layer, read_layer_with_budget, write_usda, write_usdc};
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_geom::Mesh;
+use gentexture_geom::glam::{Vec2, Vec3, Vec4};
 
 use crate::mesh_import::tests::hammer;
 use crate::{ExportedFile, FormatError, UsdFormat, import_high_poly_bytes, import_mesh_bytes, self_contained_mesh, usd_bytes};
@@ -382,7 +382,7 @@ fn usd_base_colors_reach_high_polys() {
     let hp = import_high_poly_bytes("scene.usda", SCENE.as_bytes()).unwrap();
     assert_eq!(hp.mesh.materials, vec!["Red".to_string(), "Blue".to_string(), "Green".to_string()]);
     assert!(hp.base_color[0].is_none() && hp.base_color[1].is_none());
-    assert_eq!(hp.base_color[2].as_ref().map(|c| (c.factor, c.width)), Some((texturecraft_geom::glam::Vec4::new(0.5, 0.25, 1.0, 1.0), 0)));
+    assert_eq!(hp.base_color[2].as_ref().map(|c| (c.factor, c.width)), Some((gentexture_geom::glam::Vec4::new(0.5, 0.25, 1.0, 1.0), 0)));
     let m = import_mesh_bytes("scene.usda", SCENE.as_bytes()).unwrap().mesh;
     let textures = vec![vec![file("BaseColor.png", png([200, 10, 10]))], vec![file("Roughness.png", png([128; 3]))], vec![]];
     for (format, ext, textured) in [(UsdFormat::Usdz, "usdz", true), (UsdFormat::Usdc, "usdc", false)] {

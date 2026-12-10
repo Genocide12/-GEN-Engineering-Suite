@@ -506,7 +506,7 @@ fn a_trim_drag_copies_nothing() {
     assert_eq!((new.solves, new.refreshes), (old.solves, old.refreshes));
 }
 
-/// `cargo test -p solidcraft-engine --lib trim_drag_dry_run_bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-engine --lib trim_drag_dry_run_bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn trim_drag_dry_run_bench() {

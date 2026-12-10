@@ -9,8 +9,8 @@ use crate::dialogs_surface::Surf;
 use crate::scenario::Harness;
 use cad_values::Vec3;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::{FeatureKind, Operation, kernel::Continuity};
+use gensolid_engine::Sel;
+use gensolid_engine::doc::{FeatureKind, Operation, kernel::Continuity};
 
 fn ok(h: &mut Harness) {
     h.frames(2);
@@ -258,7 +258,7 @@ fn the_list_shows_a_named_row_per_curve_and_tags_the_curves() {
     let delete = crate::scenario::rect_of("dialog:list:Curves:U1:remove").unwrap();
     assert!(header.right() <= delete.left());
     assert_eq!(header.center().y, delete.center().y);
-    if let Some(path) = std::env::var_os("SOLIDCRAFT_BOUNDARY_NORMS_EVIDENCE") {
+    if let Some(path) = std::env::var_os("GENSOLID_BOUNDARY_NORMS_EVIDENCE") {
         crate::test_support::capture_tool_panel(&mut h.app, path);
         h.frames(2);
     }

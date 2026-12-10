@@ -50,7 +50,7 @@ export interface GenerateVideoRequest {
   generate_audio?: boolean;
 
   // Optional. Common aspect ratio for other models.
-  // Not all are supported by all models, but Artcraft will compensate.
+  // Not all are supported by all models, but GenArt will compensate.
   aspect_ratio?: string; // TODO: Typesafety.
 
   // Optional. Duration in seconds.

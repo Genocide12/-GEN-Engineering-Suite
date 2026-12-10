@@ -1,7 +1,7 @@
-//! `query::tangent_edge::g2_all_along` (solidcraft#13914): whether an edge's faces bend alike
+//! `query::tangent_edge::g2_all_along` (gensolid#13914): whether an edge's faces bend alike
 //! across it all along it (G2), against closed forms:
 //! - a cylinder's seam and a torus's seams (rings): one surface on both sides, continuous;
-//! - a box's top front edge rounded r 1 (a B-spline fit, not exact): a jump at SolidCraft's bend,
+//! - a box's top front edge rounded r 1 (a B-spline fit, not exact): a jump at GenSolid's bend,
 //!   none where twice the scale is asked;
 //! - a box's edge, its faces square: not tangent, so not G2 (decided by the tangency first);
 //! - a jump asked that is not finite and non-negative is refused.
@@ -21,9 +21,9 @@ use solidcore::topology::EdgeId;
 use solidcore::{Brep, Kernel};
 use std::f64::consts::PI;
 
-/// SolidCraft's `ANGLE`: half a degree, the tangency asked.
+/// GenSolid's `ANGLE`: half a degree, the tangency asked.
 const SMOOTH: f64 = 0.5 * PI / 180.0;
-/// SolidCraft's `BEND`: half a degree, relative, the curvature jump asked.
+/// GenSolid's `BEND`: half a degree, relative, the curvature jump asked.
 const BEND: f64 = 0.5 * PI / 180.0;
 
 fn pick(k: &Kernel, b: &Brep, q: Point3) -> EdgeId {
@@ -69,7 +69,7 @@ fn a_torus_s_rings_are_continuous() {
 
 /// The box's top front edge rounded r 1: the round runs into the top along y = 1, z = 4 and
 /// into the front along y = 0, z = 3, each flat, while the round bends about 1 / r = 1 across:
-/// a jump at SolidCraft's bend, none where twice the scale is asked.
+/// a jump at GenSolid's bend, none where twice the scale is asked.
 #[test]
 fn a_round_jumps_from_its_flat_faces() {
     let mut k = Kernel::default();

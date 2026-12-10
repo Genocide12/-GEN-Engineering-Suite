@@ -18,13 +18,13 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FormDialog, Param, ParamKi
 use craft::ui::runtime::env::Label;
 use craft::ui::runtime::memory::{saved_value, set_saved_value};
 use craft::ui::text::SelectableText;
-use photocraft_doc::DocId;
+use genphoto_doc::DocId;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 pub(crate) const COMMAND: &str = "file.fileInfo";
-const LAST_CATEGORY: SaveKey = SaveKey::new("photocraft.fileInfo.category");
+const LAST_CATEGORY: SaveKey = SaveKey::new("genphoto.fileInfo.category");
 const BASIC_KEYS: [&str; 8] = ["title", "author", "authorTitle", "description", "keywords", "copyrightStatus", "copyright", "copyrightUrl"];
 
 struct Category {
@@ -150,7 +150,7 @@ fn command_params(fields: &DialogFields) -> Value {
 }
 
 /// Opens on the last page shown, keeping Basic's values from this document, not a previous form.
-pub(crate) fn open(app: &mut PhotocraftApp) -> Result<DialogId, String> {
+pub(crate) fn open(app: &mut GenPhotoApp) -> Result<DialogId, String> {
     let document = app.active_doc_id()?;
     let title = Label::from(crate::dialogs::file_info_title(app));
     let info = app.session.execute(COMMAND, json!({})).map_err(|error| error.to_string())?;
@@ -363,7 +363,7 @@ impl StackDialog for FileInfoDialog {
 
 /// The held OK applies through the normal command path before the host closes the dialog.
 /// A refused command keeps the draft and captured document; a successful one runs only once.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut GenPhotoApp, ctx: &egui::Context) {
     let closed = app
         .framework
         .dialogs

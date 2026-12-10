@@ -1,11 +1,11 @@
-//! Translate VectorCraft's drawing operations to the shared metafile writers (EMF, WMF) and to
+//! Translate GenVector's drawing operations to the shared metafile writers (EMF, WMF) and to
 //! the PICT writer.
 use craft_geom::{FillRule, Rect};
 use craft_metafile::{
     Cap, Join,
     write::{self, Dash, Op, Pen},
 };
-use vectorcraft_doc::{LineCap, LineJoin};
+use genvector_doc::{LineCap, LineJoin};
 
 use crate::{Kind, scene};
 
@@ -30,7 +30,7 @@ pub(crate) fn write(ops: Vec<scene::Op>, region: Rect, kind: Kind, title: &str, 
         }
         Kind::Emf => {
             let ops: Vec<_> = ops.into_iter().map(|op| convert(op, kind)).collect();
-            write::emf(&ops, region, "VectorCraft", title).ok_or_else(invalid)
+            write::emf(&ops, region, "GenVector", title).ok_or_else(invalid)
         }
         Kind::Wmf => {
             let ops: Vec<_> = ops.into_iter().map(|op| convert(op, kind)).collect();
@@ -57,9 +57,9 @@ fn convert(op: scene::Op, kind: Kind) -> Op {
                 if kind == Kind::Emf && native.emf_pen_draws() {
                     Some(native)
                 } else {
-                    // Keep VectorCraft's own dash placement for strokes that cannot use an
+                    // Keep GenVector's own dash placement for strokes that cannot use an
                     // EMF native pen, including adjusted dashes around corners in WMF.
-                    if let Some(dashed) = vectorcraft_effects::stroke::dash(&path, &dash) {
+                    if let Some(dashed) = genvector_effects::stroke::dash(&path, &dash) {
                         path = dashed.path;
                     }
                     None
@@ -88,17 +88,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn nonnative_metafile_pens_keep_vectorcraft_corner_alignment() {
+    fn nonnative_metafile_pens_keep_genvector_corner_alignment() {
         let mut path = kurbo::BezPath::new();
         path.move_to((7.0, 8.0));
         path.line_to((42.0, 8.0));
         path.line_to((42.0, 45.0));
         path.line_to((7.0, 45.0));
         path.close_path();
-        let dash = vectorcraft_doc::Dash { pattern: vec![5.0, 3.0], offset: 1.25, align_corners: true };
+        let dash = genvector_doc::Dash { pattern: vec![5.0, 3.0], offset: 1.25, align_corners: true };
         let plain = scene::Pen { rgb: [30, 60, 90], paint: None, width: 1.0, cap: LineCap::Round, join: LineJoin::Round, miter: 4.0, dash: None };
         let with_dash = scene::Pen { dash: Some(dash.clone()), ..plain.clone() };
-        let segments = vectorcraft_effects::stroke::dash(&path, &dash).unwrap().path;
+        let segments = genvector_effects::stroke::dash(&path, &dash).unwrap().path;
         let region = Rect::new(0.0, 0.0, 50.0, 50.0);
         for kind in [Kind::Emf, Kind::Wmf] {
             let actual = write(vec![scene::Op::Stroke { path: path.clone(), pen: with_dash.clone() }], region, kind, "", &mut Vec::new()).unwrap();

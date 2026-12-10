@@ -6,8 +6,8 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::MeshGeom;
+use gensolid_derive::json;
+use gensolid_geom::MeshGeom;
 
 use crate::Session;
 
@@ -33,12 +33,12 @@ fn error(s: &Session, name: &str) -> Option<String> {
 /// The reference feature `name` failed on, asking for it to be picked again.
 fn reselect(s: &Session, name: &str) -> Option<String> {
     let error = error(s, name)?;
-    solidcraft_doc::reselect_parts(&error).filter(|(feature, _)| *feature == name).map(|(_, reference)| reference.to_string())
+    gensolid_doc::reselect_parts(&error).filter(|(feature, _)| *feature == name).map(|(_, reference)| reference.to_string())
 }
 
 /// Whether any body holds `p`.
 fn solid_at(s: &Session, p: [f64; 3]) -> bool {
-    s.model.state().bodies.iter().any(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside)
+    s.model.state().bodies.iter().any(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside)
 }
 
 /// Which body holds `p`.
@@ -47,15 +47,15 @@ fn body_at(s: &Session, p: [f64; 3]) -> Option<String> {
         .state()
         .bodies
         .iter()
-        .find(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside)
+        .find(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside)
         .map(|b| b.name.clone())
 }
 
 fn names(s: &Session, body: &str) -> Vec<(String, bool)> {
     let state = s.model.state();
     let b = state.body(body).unwrap_or_else(|| panic!("body {body}"));
-    let names = solidcraft_doc::naming::face_names(b);
-    names.iter().enumerate().map(|(i, n)| (n.clone(), solidcraft_doc::naming::face_name_exact(b, i))).collect()
+    let names = gensolid_doc::naming::face_names(b);
+    names.iter().enumerate().map(|(i, n)| (n.clone(), gensolid_doc::naming::face_name_exact(b, i))).collect()
 }
 
 /// A 40 x 30 x 10 block ("Block": sketch lines l1 bottom, l2 right, l3 top, l4 left).
@@ -191,7 +191,7 @@ fn pocket_chamfer_reopened(edge_name: &str, pick: [f64; 3]) -> Session {
     let chamfer = doc["features"].as_array_mut().unwrap().iter_mut().find(|f| f["name"] == "Chamfer").expect("the chamfer");
     chamfer["edge_names"] = json!([edge_name]);
     chamfer["edges"] = json!([pick]);
-    crate::session_new(solidcraft_doc::Document::from_json(&doc.to_string()).unwrap())
+    crate::session_new(gensolid_doc::Document::from_json(&doc.to_string()).unwrap())
 }
 
 /// A design saved before #22623 can number pieces of an edge past the last one a build makes
@@ -234,7 +234,7 @@ fn a_blend_follows_its_named_edge_to_a_moved_lid_instead_of_the_body_below() {
         let blend = s.doc.find_feature("Blend").unwrap();
         assert!(blend.edge_names.iter().all(|n| !n.is_empty()));
         // Exercise the saved reference, including files with no explicit target body.
-        let mut s = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut s = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         s.refresh();
 
         // The old pick lies on the lower body's edge after this edit. The saved name
@@ -245,12 +245,12 @@ fn a_blend_follows_its_named_edge_to_a_moved_lid_instead_of_the_body_below() {
         let state = s.model.state();
         let base = state.body("Body1").unwrap();
         let lid = state.body("Body2").unwrap();
-        let base_volume = solidcraft_kernel::measure(&base.body).unwrap().volume;
-        let lid_volume = solidcraft_kernel::measure(&lid.body).unwrap().volume;
+        let base_volume = gensolid_kernel::measure(&base.body).unwrap().volume;
+        let lid_volume = gensolid_kernel::measure(&lid.body).unwrap().volume;
         assert!((base_volume - 24000.0).abs() < 0.01, "{command}: the base stays sharp: {base_volume}");
         assert!((lid_volume - (6000.0 - removed)).abs() < 0.01, "{command}: the lid keeps its blend: {lid_volume}");
-        assert_eq!(base.body.classify_point(Vec3::new(39.9, 29.9, 12.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(lid.body.classify_point(Vec3::new(39.9, 29.9, 22.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(base.body.classify_point(Vec3::new(39.9, 29.9, 12.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(lid.body.classify_point(Vec3::new(39.9, 29.9, 22.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
 }
 
@@ -376,18 +376,18 @@ fn pieces_of_a_cut_keep_their_names_when_the_design_is_evaluated_again() {
     run(&mut s, "solid.extrude", json!({"distance": 5, "operation": "join"}));
     run(&mut s, "solid.hole", json!({"depth": 14, "diameter": 5, "position": [-1, 10, 8]}));
     // Each body by name, with where it is (two pieces have the same volume).
-    let pieces = |st: &solidcraft_doc::ModelState| -> Vec<(String, String)> {
+    let pieces = |st: &gensolid_doc::ModelState| -> Vec<(String, String)> {
         st.bodies
             .iter()
             .map(|b| {
-                let m = solidcraft_kernel::measure(&b.body).unwrap();
+                let m = gensolid_kernel::measure(&b.body).unwrap();
                 (b.name.clone(), format!("{:.3} {:.3} {:.3} {:.3}", m.volume, m.centroid.x, m.centroid.y, m.centroid.z))
             })
             .collect()
     };
     let live = pieces(&s.model.state());
     assert_eq!(live.len(), 3, "{live:?}");
-    let mut again = solidcraft_doc::Model::new();
+    let mut again = gensolid_doc::Model::new();
     again.no_cache = true;
     again.evaluate(&s.doc);
     assert_eq!(pieces(&again.state()), live);
@@ -407,7 +407,7 @@ fn an_aligned_body_keeps_exact_names_when_its_dimensions_change() {
     run(&mut s, "solid.align", json!({"bodies": ["Body1"], "from": [0, 0, 0], "to": [0, 0, 2], "name": "Lift"}));
     let state = s.model.state();
     let body = state.bodies.first().unwrap();
-    assert!((0..solidcraft_doc::naming::face_names(body).len()).all(|i| solidcraft_doc::naming::face_name_exact(body, i)));
+    assert!((0..gensolid_doc::naming::face_names(body).len()).all(|i| gensolid_doc::naming::face_name_exact(body, i)));
     run(&mut s, "solid.fillet", json!({"edges": [[40, 15, 12]], "radius": 2, "name": "Round"}));
     // Where it was picked, the pick and the name agree: nothing to say.
     assert_eq!(warning(&s, "Round"), None);
@@ -489,9 +489,9 @@ fn align_keeps_every_face_pair_of_a_box_chamfered_on_twelve_edges() {
         ([40., 15., 1.], [140., 95., 51.], [40., 81., -15.]),
         ([40., 29., 5.], [140., 109., 55.], [40., 85., -29.]),
     ];
-    let edge_at = |body: &solidcraft_doc::ModelBody, point: [f64; 3]| {
+    let edge_at = |body: &gensolid_doc::ModelBody, point: [f64; 3]| {
         let hits: Vec<_> = (0..body.body.edge_count())
-            .filter(|i| solidcraft_kernel::edge_distance(&body.body, *i, Vec3::from(point)).unwrap().is_some_and(|d| d < 1e-6))
+            .filter(|i| gensolid_kernel::edge_distance(&body.body, *i, Vec3::from(point)).unwrap().is_some_and(|d| d < 1e-6))
             .collect();
         assert_eq!(hits.len(), 1, "one exact edge at {point:?}");
         hits[0]
@@ -503,7 +503,7 @@ fn align_keeps_every_face_pair_of_a_box_chamfered_on_twelve_edges() {
         // Six retained faces and twelve bevels; the bevels meet at the corners without
         // corner faces, and the body has 48 edges.
         assert_eq!(body.body.face_count(), 18);
-        let names = solidcraft_doc::naming::edge_names(body);
+        let names = gensolid_doc::naming::edge_names(body);
         assert_eq!(names.len(), 48);
         let edges: Vec<_> = samples.iter().map(|(point, _, _)| edge_at(body, *point)).collect();
         assert_eq!(edges.iter().collect::<std::collections::BTreeSet<_>>().len(), 48, "each edge has its own fixed pick");
@@ -520,7 +520,7 @@ fn align_keeps_every_face_pair_of_a_box_chamfered_on_twelve_edges() {
         let check = |s: &Session| {
             let state = s.model.state();
             let moved = state.body("Box").unwrap();
-            let names = solidcraft_doc::naming::edge_names(moved);
+            let names = gensolid_doc::naming::edge_names(moved);
             assert_eq!(names.len(), 48);
             for ((_, translated, turned), name) in samples.iter().zip(&old_names) {
                 let at = if turn { *turned } else { *translated };
@@ -528,7 +528,7 @@ fn align_keeps_every_face_pair_of_a_box_chamfered_on_twelve_edges() {
             }
         };
         check(&s);
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         check(&cold);
@@ -553,14 +553,14 @@ fn saved_projections_of_a_fully_chamfered_aligned_box_keep_both_old_numberings()
     // through JSON and a cold open. The second pair is another deliberate permutation;
     // these are synthetic saved links, not a capture of the unavailable issue attachment.
     for pairs in [None, Some([[0, 3], [2, 5]]), Some([[0, 1], [4, 7]])] {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
         if let Some(pairs) = pairs {
-            let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+            let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
             for (link, [a, b]) in sketch.links.iter_mut().zip(pairs) {
                 link.edge_name = Some(format!("F{align}:face:{a}|F{align}:face:{b}"));
             }
         }
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert_eq!(error(&cold, "Projection"), None, "{pairs:?}");
@@ -571,7 +571,7 @@ fn saved_projections_of_a_fully_chamfered_aligned_box_keep_both_old_numberings()
         assert_eq!(actual.curves, expected.curves, "{pairs:?}");
         assert_eq!(actual.points, expected.points, "{pairs:?}");
         // Recovery must survive another save and open, including the preserved old names.
-        let again = crate::session_new(solidcraft_doc::Document::from_json(&cold.doc.to_json()).unwrap());
+        let again = crate::session_new(gensolid_doc::Document::from_json(&cold.doc.to_json()).unwrap());
         assert_eq!(error(&again, "Projection"), None);
         assert!(again.model.state().sketch(profile).unwrap().sketch.links.iter().all(|link| !link.lost));
     }
@@ -580,11 +580,11 @@ fn saved_projections_of_a_fully_chamfered_aligned_box_keep_both_old_numberings()
     for (feature, face, point) in
         [(align + 100, 3, [120., 81., 60.]), (align, 1000, [120., 81., 60.]), (align, 3, [101., 81., 60.]), (align, 3, [120., 81.01, 60.])]
     {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         sketch.links[0].edge_name = Some(format!("F{feature}:face:0|F{feature}:face:{face}"));
-        sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Box".into(), at: Vec3::from(point) };
-        let cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Box".into(), at: Vec3::from(point) };
+        let cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         assert!(error(&cold, "Projection").is_some(), "{feature}, {face}, {point:?}");
     }
 }
@@ -604,13 +604,13 @@ fn saved_align_ordinals_follow_a_later_move_and_alignment_on_open() {
         run(&mut s, "sketch.finish", json!({}));
         let state = s.model.state();
         let expected = &state.sketch(profile).unwrap().sketch;
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         assert_eq!(sketch.links.len(), 2);
         for (link, [a, b]) in sketch.links.iter_mut().zip([[0, 3], [2, 5]]) {
             link.edge_name = Some(format!("F{align}:face:{a}|F{align}:face:{b}"));
         }
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert_eq!(error(&cold, "Projection"), None, "later_align={later_align}");
@@ -642,13 +642,13 @@ fn align_ordinals_of_a_missing_body_do_not_recover_on_another_aligned_box() {
         let profile = run(&mut s, "sketch.create", json!({"plane": "XZ", "name": "Projection"}))["sketch"].as_u64().unwrap();
         run(&mut s, "sketch.project", json!({"refs": [{"body": "Other", "edge": [110, 80, 55]}]}));
         run(&mut s, "sketch.finish", json!({}));
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         assert_eq!(sketch.links.len(), 1);
         // A saved reference to Source, left after its removal or rename upstream.
-        sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Source".into(), at: Vec3::new(110., 80., 55.) };
+        sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Source".into(), at: Vec3::new(110., 80., 55.) };
         sketch.links[0].edge_name = Some(format!("F{align}:face:0|F{align}:face:1"));
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert!(cold.model.state().body("Source").is_none());
@@ -673,12 +673,12 @@ fn align_ordinals_follow_the_saved_bodys_edge_through_a_join() {
         run(&mut s, "sketch.project", json!({"refs": [{"body": "Target", "edge": source_pick}]}));
         run(&mut s, "sketch.finish", json!({}));
         for (point, recovers) in [(source_pick, true), (other_pick, false)] {
-            let mut doc = solidcraft_doc::Document::clone(&s.doc);
-            let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+            let mut doc = gensolid_doc::Document::clone(&s.doc);
+            let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
             assert_eq!(sketch.links.len(), 1);
-            sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Source".into(), at: Vec3::from(point) };
+            sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Source".into(), at: Vec3::from(point) };
             sketch.links[0].edge_name = Some(format!("F{align}:face:0|F{align}:face:1"));
-            let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+            let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
             cold.model.no_cache = true;
             cold.refresh();
             assert!(cold.model.state().body("Source").is_none());
@@ -709,12 +709,12 @@ fn align_ordinal_recovery_counts_boundary_edges_before_accepting_a_shared_edge()
     // The shared edge has two face uses. Its ends also lie on two one-use boundary
     // edges: filtering those out first would incorrectly recover either vertex.
     for (point, recovers) in [([110., 80., 55.], true), ([110., 80., 50.], false), ([110., 80., 60.], false)] {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         assert_eq!(sketch.links.len(), 1);
         sketch.links[0].edge_name = Some(format!("F{align}:face:0|F{align}:face:1"));
-        sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Wall".into(), at: Vec3::from(point) };
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Wall".into(), at: Vec3::from(point) };
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert_eq!(error(&cold, "Projection").is_none(), recovers, "pick {point:?}");
@@ -779,7 +779,7 @@ fn a_sketch_on_a_certified_face_survives_a_fillet_and_a_cut_upstream_of_it() {
     assert!((top(&s) - 14.0).abs() < 1e-6);
     let state = s.model.state();
     let body = state.bodies.first().unwrap();
-    assert!((0..solidcraft_doc::naming::face_names(body).len()).all(|i| solidcraft_doc::naming::face_name_exact(body, i)));
+    assert!((0..gensolid_doc::naming::face_names(body).len()).all(|i| gensolid_doc::naming::face_name_exact(body, i)));
     change(&mut s, "h", "16 mm");
     for f in ["Corner", "Hole", "Top", "Peg"] {
         assert_eq!(error(&s, f), None, "{f}");
@@ -792,7 +792,7 @@ fn a_sketch_on_a_certified_face_survives_a_fillet_and_a_cut_upstream_of_it() {
 /// blends (a corner patch and its rounds); where a round runs into an end face is not one.
 #[test]
 fn blend_seams_are_a_rounds_contacts_and_the_blends_beside_it() {
-    use solidcraft_doc::naming::{BlendSeamKind, blend_seams};
+    use gensolid_doc::naming::{BlendSeamKind, blend_seams};
     let mut s = crate::session();
     block(&mut s);
     run(&mut s, "solid.fillet", json!({"edges": [[20, 0, 10]], "radius": 2, "tangent_chain": false}));
@@ -820,7 +820,7 @@ fn blend_seams_are_a_rounds_contacts_and_the_blends_beside_it() {
 /// name holds a `|` of its own, `F3:blend(F1:+z|F2:side)`).
 #[test]
 fn a_round_of_a_round_s_end_has_no_seam_with_that_round_s_faces() {
-    use solidcraft_doc::naming::{blend_seams, face_names};
+    use gensolid_doc::naming::{blend_seams, face_names};
     let mut s = crate::session();
     run(&mut s, "solid.box", json!({"length": 40, "width": 10, "height": 15, "corner": [0, -5, 0], "body_name": "Block"}));
     run(&mut s, "solid.cylinder", json!({"radius": 10, "height": 30, "base": [0, 0, 0], "operation": "join", "targets": ["Block"]}));
@@ -952,7 +952,7 @@ fn a_cut_through_one_of_two_bosses_names_only_its_own_walls() {
     run(&mut s, "solid.extrude", json!({"distance": 16, "body_name": "Arm"}));
     run(&mut s, "solid.cylinder", json!({"diameter": 46.0, "height": 22, "base": [0, 0, 0], "operation": "join", "targets": ["Arm"]}));
     // A point on the boss's outer wall, above the arm.
-    let wall = |s: &Session| solidcraft_doc::naming::face_names_at(&s.model.state(), &[Vec3::new(-23.0, 0.0, 19.0)]).pop().unwrap_or_default();
+    let wall = |s: &Session| gensolid_doc::naming::face_names_at(&s.model.state(), &[Vec3::new(-23.0, 0.0, 19.0)]).pop().unwrap_or_default();
     let boss = wall(&s);
     assert!(boss.starts_with("F2:side:a"), "{boss}");
     run(&mut s, "solid.cylinder", json!({"diameter": 30.0, "height": 20, "base": [170.0, 0, 0], "operation": "join", "targets": ["Arm"]}));
@@ -1005,7 +1005,7 @@ fn split_pieces_keep_their_numbers_across_evaluations() {
         let first = named(&mut s);
         assert_eq!(first.iter().any(|(n, _)| n.contains('#')), pieces, "split pieces: {first:?}");
         for run in 0..10 {
-            let mut fresh = crate::session_new(solidcraft_doc::Document::clone(&s.doc));
+            let mut fresh = crate::session_new(gensolid_doc::Document::clone(&s.doc));
             fresh.refresh();
             assert_eq!(named(&mut fresh), first, "evaluation {run}");
         }
@@ -1030,15 +1030,15 @@ fn a_design_saved_before_pieces_were_numbered_by_place_opens_marked_and_names_al
         pending.retain(|c| c != "face-pieces-by-place");
     }
     // 0.18.3 folded the change into format 29, so a build before it wrote 28.
-    file["format"] = Value::String(solidcraft_doc::format::format_string(28));
-    let old = solidcraft_doc::Document::from_json(&file.to_string()).unwrap();
+    file["format"] = Value::String(gensolid_doc::format::format_string(28));
+    let old = gensolid_doc::Document::from_json(&file.to_string()).unwrap();
     assert!(old.features.iter().all(|f| f.kernel_piece_order), "the features of an older design keep the old numbering");
     let mut reopened = crate::session_new(old);
     reopened.refresh();
     assert!(reopened.model.results.iter().all(|r| r.error.is_none()), "{:?}", reopened.model.results);
     let kept = listed(&mut reopened, "Disc");
     assert_eq!(kept.len(), by_place.len());
-    let mut legacy = solidcraft_doc::Document::clone(&s.doc);
+    let mut legacy = gensolid_doc::Document::clone(&s.doc);
     legacy.features.iter_mut().for_each(|f| (f.kernel_piece_order, f.least_face_piece_order) = (true, true));
     let mut saved_with = crate::session_new(legacy);
     saved_with.refresh();
@@ -1056,7 +1056,7 @@ fn lid_rounds(script: &Value, edits: &[(&str, &str)]) -> (f64, Vec<f64>) {
         change(&mut s, name, expression);
     }
     assert_eq!(error(&s, "LidTopRound"), None);
-    let m = solidcraft_kernel::measure(&s.model.state().body("Lid").expect("Lid").body).unwrap();
+    let m = gensolid_kernel::measure(&s.model.state().body("Lid").expect("Lid").body).unwrap();
     assert_eq!((m.faces, m.edges, m.vertices, m.shells), (18, 40, 24, 1));
     assert!((m.volume - 23497.934).abs() < 1e-2, "volume {}", m.volume);
     let faces = run(&mut s, "model.faces", json!({"body": "Lid"}))["faces"].as_array().cloned().unwrap_or_default();
@@ -1211,7 +1211,7 @@ fn rod_round_reopened(s: &Session, edge_name: &str, pick: [f64; 3]) -> Session {
     let round = doc["features"].as_array_mut().unwrap().iter_mut().find(|f| f["name"] == "Round").expect("the round");
     round["edge_names"] = json!([edge_name]);
     round["edges"] = json!([pick]);
-    crate::session_new(solidcraft_doc::Document::from_json(&doc.to_string()).unwrap())
+    crate::session_new(gensolid_doc::Document::from_json(&doc.to_string()).unwrap())
 }
 
 /// #22418: a design saved by a build that numbered an extrude's two like-named caps the other way
@@ -1263,7 +1263,7 @@ fn a_round_saved_with_the_other_caps_number_finds_its_edge_at_its_pick() {
 /// The volumes of the design's bodies, by name.
 fn volumes(s: &Session) -> Vec<(String, f64)> {
     let st = s.model.state();
-    st.bodies.iter().map(|b| (b.name.clone(), solidcraft_kernel::measure(&b.body).unwrap().volume)).collect()
+    st.bodies.iter().map(|b| (b.name.clone(), gensolid_kernel::measure(&b.body).unwrap().volume)).collect()
 }
 
 /// Whether the four vertical corners of the box `lo`..`hi` are rounded halfway up `z`.
@@ -1377,10 +1377,10 @@ fn one_fillet_over_stacked_boxes_saved_named_on_the_lower_asks_for_the_upper_edg
     // As an older build saved it: both edges named and referenced on the lower box.
     let before = s.model.state_before(f);
     let lower = before.bodies.iter().find(|b| b.feature == id(&s, "Lower")).unwrap().clone();
-    let old_names = solidcraft_doc::naming::edge_names_at(&lower, &[Vec3::new(25.0, -25.0, 20.0), Vec3::new(-25.0, -25.0, 45.0)]);
+    let old_names = gensolid_doc::naming::edge_names_at(&lower, &[Vec3::new(25.0, -25.0, 20.0), Vec3::new(-25.0, -25.0, 45.0)]);
     assert!(old_names[1].contains("top"), "{old_names:?}");
     let old_refs =
-        solidcraft_doc::edge_refs(&before, &Some(lower.name.clone().into()), &[Vec3::new(25.0, -25.0, 20.0), Vec3::new(-25.0, -25.0, 45.0)]);
+        gensolid_doc::edge_refs(&before, &Some(lower.name.clone().into()), &[Vec3::new(25.0, -25.0, 20.0), Vec3::new(-25.0, -25.0, 45.0)]);
     let feature = s.doc_mut().feature_mut(f).unwrap();
     feature.edge_names = old_names.clone();
     feature.edge_refs = old_refs;
@@ -1440,9 +1440,9 @@ fn a_round_saved_on_a_whole_closed_edge_builds_again_where_a_seam_split_it() {
         let feature = s.doc_mut().feature_mut(round).unwrap();
         feature.edge_names = vec![whole.to_string()];
         feature.edge_refs = Vec::new();
-        let solidcraft_doc::FeatureKind::Fillet { edges, .. } = &mut feature.kind else { panic!("Round is not a fillet") };
-        *edges = picks.iter().map(|p| solidcraft_doc::Position(Vec3::new(p[0], p[1], p[2]))).collect();
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let gensolid_doc::FeatureKind::Fillet { edges, .. } = &mut feature.kind else { panic!("Round is not a fillet") };
+        *edges = picks.iter().map(|p| gensolid_doc::Position(Vec3::new(p[0], p[1], p[2]))).collect();
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         cold
@@ -1486,7 +1486,7 @@ fn a_shell_point_pick_moved_off_its_face_reopens_only_that_face() {
     assert_eq!(error(&s, "Shell"), None);
     let state = s.model.state();
     let bar = state.body("Bar").expect("the shelled bar");
-    let volume = solidcraft_kernel::measure(&bar.body).expect("measure").volume;
+    let volume = gensolid_kernel::measure(&bar.body).expect("measure").volume;
     // 150 x 20 x 20 open at x = 150 only: 60000 - 148 * 16 * 16.
     assert!((volume - 22112.0).abs() < 1e-3, "{volume}");
     assert_eq!(bar.body.face_count(), 11);
@@ -1512,7 +1512,7 @@ fn a_chamfer_running_past_the_side_edges_it_takes_up_is_named_by_its_edge() {
     assert_eq!(blends, vec!["F3:blend(F2:side:l1|F2:start)".to_string()]);
     // On the chamfer's plane, through (x, -11, 0) and (x, 0, 220): below and above z = 85.
     let on = |z: f64| Vec3::new(0.0, -11.0 * (1.0 - z / 220.0), z);
-    let at = solidcraft_doc::naming::face_names_at(&s.model.state(), &[on(40.0), on(150.0)]);
+    let at = gensolid_doc::naming::face_names_at(&s.model.state(), &[on(40.0), on(150.0)]);
     assert_eq!(at, vec![blends[0].clone(), blends[0].clone()]);
 }
 
@@ -1546,7 +1546,7 @@ fn a_sketch_on_a_thickened_surface_follows_the_face() {
 
     let slab = |s: &Session| {
         let body = s.model.state().body("Slab").unwrap().body.clone();
-        let measured = solidcraft_kernel::measure(&body).unwrap();
+        let measured = gensolid_kernel::measure(&body).unwrap();
         (measured.volume, measured.bbox.min.y)
     };
     let (volume, min_y) = slab(&s);
@@ -1567,7 +1567,7 @@ fn a_sketch_on_a_thickened_surface_follows_the_face() {
     assert!((volume - (4800.0 + boss)).abs() < 0.05, "the slab grew with the thickness and the boss stayed whole {}: got {volume}", 4800.0 + boss);
     assert!((min_y - (-8.0)).abs() < 1e-6, "the boss followed the face to y = -4: {min_y}");
 
-    let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut cold = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     cold.refresh();
     let (volume, min_y) = slab(&cold);
     assert!((volume - (4800.0 + boss)).abs() < 0.05 && (min_y - (-8.0)).abs() < 1e-6, "reopened: {volume} {min_y}");
@@ -1725,7 +1725,7 @@ fn a_sketch_on_a_face_of_a_two_sided_cut_keeps_its_attachment() {
     assert!(named.iter().any(|(n, _)| n == &format!("F{cut}:bottom")), "{named:?}");
     assert!(named.iter().any(|(n, _)| n == &format!("F{cut}:top")), "{named:?}");
     // The attachment is kept when the design is opened again.
-    let cold = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let cold = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(error(&cold, "OnUpper"), None);
     assert_eq!(error(&cold, "OnLower"), None);
 }
@@ -1870,14 +1870,14 @@ fn saved_projections_of_a_revolve_cuts_flanks_open_with_0_45_numbered_names() {
     // the face they cut without the other cut's flank (#21293). Synthetic saved links of that form.
     let old = |n: u32, tie: u32| format!("F{first}:side:a1#[F{first}:side:l3]|F{cut}:side:l1#{n}~{tie}");
     for names in [None, Some([old(1, 2), old(2, 1)]), Some([old(2, 2), old(1, 1)])] {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
         if let Some(names) = &names {
-            let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+            let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
             for (link, name) in sketch.links.iter_mut().zip(names) {
                 link.edge_name = Some(name.clone());
             }
         }
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert_eq!(error(&cold, "Projection"), None, "{names:?}");
@@ -1890,11 +1890,11 @@ fn saved_projections_of_a_revolve_cuts_flanks_open_with_0_45_numbered_names() {
     // A point off the edge and a name whose other face is numbered too find nothing.
     let near = Vec3::new(9.585, 9.585, 84.222);
     for (name, at) in [(old(1, 2), near + Vec3::new(0., 0., 3.)), (format!("F{first}:side:a1#2#[F{first}:side:l3]|F{cut}:side:l1#1~2"), near)] {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         sketch.links[0].edge_name = Some(name.clone());
-        sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Body1".into(), at };
-        let cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Body1".into(), at };
+        let cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         assert!(error(&cold, "Projection").is_some(), "{name} at {at:?}");
     }
 }
@@ -1945,12 +1945,12 @@ fn saved_projections_of_numbered_edges_open_after_the_face_they_bound_is_split_i
     let reversed: Vec<String> = names.iter().enumerate().map(|(i, n)| whole(n, names.len() - i)).collect();
     assert!(old.iter().all(|n| !n.contains('#')), "{old:?}");
     for saved in [names.clone(), old.clone(), reversed] {
-        let mut doc = solidcraft_doc::Document::clone(&s.doc);
-        let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+        let mut doc = gensolid_doc::Document::clone(&s.doc);
+        let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
         for (link, name) in sketch.links.iter_mut().zip(&saved) {
             link.edge_name = Some(name.clone());
         }
-        let mut cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+        let mut cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
         cold.model.no_cache = true;
         cold.refresh();
         assert_eq!(error(&cold, "Projection"), None, "{saved:?}");
@@ -1961,17 +1961,17 @@ fn saved_projections_of_numbered_edges_open_after_the_face_they_bound_is_split_i
         assert_eq!(actual.points, expected.points, "{saved:?}");
     }
     // A point off every such edge (on the side, 3 mm from the wall) still finds nothing.
-    let mut doc = solidcraft_doc::Document::clone(&s.doc);
-    let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
+    let mut doc = gensolid_doc::Document::clone(&s.doc);
+    let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &mut doc.feature_mut(profile).unwrap().kind else { panic!("sketch") };
     sketch.links[0].edge_name = Some(old[0].clone());
-    sketch.links[0].source = solidcraft_sketch::LinkSource::Edge { body: "Body1".into(), at: at[0] - Vec3::new(3.0, 0.0, 0.0) };
-    let cold = crate::session_new(solidcraft_doc::Document::from_json(&doc.to_json()).unwrap());
+    sketch.links[0].source = gensolid_sketch::LinkSource::Edge { body: "Body1".into(), at: at[0] - Vec3::new(3.0, 0.0, 0.0) };
+    let cold = crate::session_new(gensolid_doc::Document::from_json(&doc.to_json()).unwrap());
     assert!(error(&cold, "Projection").is_some(), "{} off the edge", old[0]);
 }
 
 /// The volume of body `name` (0 when there is none).
 fn volume_of(s: &Session, name: &str) -> f64 {
-    s.model.state().body(name).map_or(0.0, |b| solidcraft_kernel::measure(&b.body).unwrap().volume)
+    s.model.state().body(name).map_or(0.0, |b| gensolid_kernel::measure(&b.body).unwrap().volume)
 }
 
 /// A 100 x 20 x 20 bar ("Bar") notched at the top of its +x end ("Notch") and sawn in two at
@@ -2020,7 +2020,7 @@ fn a_renamed_piece_of_a_sawn_bar_keeps_its_name_when_an_upstream_notch_takes_the
     assert!(has_volume(&s, "Main", 88.0 * 400.0 - 1000.0), "{}", volume_of(&s, "Main"));
     assert!(has_volume(&s, "Bar", 2000.0), "{}", volume_of(&s, "Bar"));
     // Evaluated again from its features alone, as on opening it, the design names them so too.
-    let mut again = solidcraft_doc::Model::new();
+    let mut again = gensolid_doc::Model::new();
     again.no_cache = true;
     again.evaluate(&s.doc);
     let state = again.state();
@@ -2042,9 +2042,9 @@ fn a_design_saved_before_pieces_followed_their_cut_faces_opens_with_its_names() 
     sawn_bar(&mut s);
     let mut file: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     assert!(file["features"].as_array().unwrap().iter().all(|f| f.get("least_face_piece_order").is_none()));
-    file["format"] = json!("solidcraft/67");
+    file["format"] = json!("gensolid/67");
     file.as_object_mut().unwrap().remove("format_pending");
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&file.to_string()).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&file.to_string()).unwrap());
     assert!(reopened.doc.features.iter().all(|f| f.least_face_piece_order));
     assert_eq!(body_at(&reopened, [50.0, 10.0, 5.0]).as_deref(), Some("Main"));
     assert_eq!(body_at(&reopened, [95.0, 10.0, 5.0]).as_deref(), Some("Bar"));
@@ -2112,7 +2112,7 @@ fn suppressing_or_deleting_target_body_never_jumps_blend_to_another_body() {
             if clear_body {
                 let bid = id(&s, "Blend");
                 match &mut s.doc_mut().feature_mut(bid).unwrap().kind {
-                    solidcraft_doc::FeatureKind::Fillet { body, .. } | solidcraft_doc::FeatureKind::Chamfer { body, .. } => *body = None,
+                    gensolid_doc::FeatureKind::Fillet { body, .. } | gensolid_doc::FeatureKind::Chamfer { body, .. } => *body = None,
                     other => panic!("unexpected feature kind: {other:?}"),
                 }
                 s.refresh();
@@ -2135,7 +2135,7 @@ fn suppressing_or_deleting_target_body_never_jumps_blend_to_another_body() {
             assert!(solid_at(&s, [139.9, 15.0, 9.9]), "{command} blended Body2's edge");
 
             // Cold rebuild matches incremental state.
-            let mut cold = crate::session_new(solidcraft_doc::Document::clone(&s.doc));
+            let mut cold = crate::session_new(gensolid_doc::Document::clone(&s.doc));
             cold.model.no_cache = true;
             cold.refresh();
             assert_eq!(error(&cold, "Blend"), error(&s, "Blend"), "cold {command}");
@@ -2177,7 +2177,7 @@ fn single_body_unnamed_fillet_follows_moved_edge_after_resize_with_warning() {
         let f = s.doc_mut().feature_mut(fid).unwrap();
         f.edge_names.clear();
         f.edge_refs.clear();
-        if let solidcraft_doc::FeatureKind::Fillet { body, .. } = &mut f.kind {
+        if let gensolid_doc::FeatureKind::Fillet { body, .. } = &mut f.kind {
             *body = None;
         }
     }
@@ -2216,7 +2216,7 @@ fn unnamed_blend_never_jumps_to_another_body_or_unrelated_edge() {
     {
         let f = s.doc_mut().feature_mut(bid).unwrap();
         f.edge_names.clear();
-        if let solidcraft_doc::FeatureKind::Chamfer { body, .. } = &mut f.kind {
+        if let gensolid_doc::FeatureKind::Chamfer { body, .. } = &mut f.kind {
             *body = None;
         }
     }
@@ -2340,7 +2340,7 @@ fn a_round_lists_every_edge_an_upstream_edit_removed() {
     let lost = |s: &mut Session| {
         let round = s.doc.find_feature("Round").cloned().unwrap();
         run(s, "timeline.roll_to", json!({"feature": "Lugs"}));
-        let lost = solidcraft_doc::lost_blend_picks(&s.doc, &s.model.state(), &round).unwrap();
+        let lost = gensolid_doc::lost_blend_picks(&s.doc, &s.model.state(), &round).unwrap();
         run(s, "timeline.roll_to", json!({}));
         lost
     };
@@ -2383,13 +2383,13 @@ fn new_symmetric_thicken_has_no_retired_skin_synonyms() {
     let state = s.model.state();
     for (body_name, suffix) in [("Vane", ""), ("Vane (2)", "@F5.1")] {
         let body = state.body(body_name).unwrap();
-        let names = solidcraft_doc::naming::face_names(body);
+        let names = gensolid_doc::naming::face_names(body);
         assert_eq!(names.len(), 6);
         assert!(names.contains(&format!("F3:side:l1{suffix}")));
         assert!(names.contains(&format!("F4:inner(F3:side:l1){suffix}")));
         for index in 0..names.len() {
             for number in [1, 2] {
-                assert!(!solidcraft_doc::naming::face_has_name(body, index, &format!("F4:inner(F3:side:l1)#{number}{suffix}")));
+                assert!(!gensolid_doc::naming::face_has_name(body, index, &format!("F4:inner(F3:side:l1)#{number}{suffix}")));
             }
         }
     }
@@ -2410,9 +2410,9 @@ fn saved_symmetric_thicken_skin_names_survive_a_copy_and_reopen() {
     saved["next_id"] = json!(7);
     // This fixture predates this pending migration, even when built by a newer reader.
     saved.as_object_mut().unwrap().remove("format_pending");
-    saved["format"] = json!("solidcraft/83");
+    saved["format"] = json!("gensolid/83");
 
-    let mut cold = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut cold = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).unwrap());
     let migrated: Value = serde_json::from_str(&cold.doc.to_json()).unwrap();
     let references = migrated["features"].as_array().unwrap().iter().find(|f| f["name"] == "SavedShell").unwrap()["face_names"].as_array().unwrap();
     let mut actual: Vec<_> = references.iter().map(|n| n.as_str().unwrap()).collect();
@@ -2422,7 +2422,7 @@ fn saved_symmetric_thicken_skin_names_survive_a_copy_and_reopen() {
     assert_eq!(error(&cold, "SavedShell"), None);
     let state = cold.model.state();
     let body = state.body("Vane (2)").unwrap();
-    assert!(solidcraft_kernel::measure(&body.body).unwrap().volume > 0.0);
+    assert!(gensolid_kernel::measure(&body.body).unwrap().volume > 0.0);
     run(
         &mut cold,
         "solid.shell",
@@ -2448,7 +2448,7 @@ fn saved_symmetric_thicken_skin_names_nested_copy() {
     let copy = s.doc.features[3].id;
     let thicken = s.doc.features[4].id;
     let outer = s.doc.features[5].id;
-    for format in ["solidcraft/83", "solidcraft/85"] {
+    for format in ["gensolid/83", "gensolid/85"] {
         for (body, suffix) in [("Nested", String::new()), ("Nested (2)", format!("@F{outer}.1"))] {
             let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
             saved["features"].as_array_mut().unwrap().push(json!({
@@ -2460,7 +2460,7 @@ fn saved_symmetric_thicken_skin_names_nested_copy() {
             saved["next_id"] = json!(101);
             saved.as_object_mut().unwrap().remove("format_pending");
             saved["format"] = json!(format);
-            let reopened = solidcraft_doc::Document::from_json(&saved.to_string()).unwrap();
+            let reopened = gensolid_doc::Document::from_json(&saved.to_string()).unwrap();
             let migrated: Value = serde_json::from_str(&reopened.to_json()).unwrap();
             let refs = &migrated["features"].as_array().unwrap().last().unwrap()["face_names"];
             let mut actual: Vec<_> = refs.as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect();
@@ -2473,7 +2473,7 @@ fn saved_symmetric_thicken_skin_names_nested_copy() {
             assert_eq!(error(&cold, "SavedShell"), None, "{format}: {body}");
             let state = cold.model.state();
             let built = state.body(body).unwrap();
-            assert!(solidcraft_kernel::measure(&built.body).unwrap().volume > 0.0);
+            assert!(gensolid_kernel::measure(&built.body).unwrap().volume > 0.0);
         }
     }
 }

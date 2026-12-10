@@ -7,10 +7,10 @@
 
 use std::f64::consts::{PI, TAU};
 
-use photocraft_doc::Path;
-use photocraft_geom::Rect;
-pub use photocraft_vector::flatten::Polyline;
-use photocraft_vector::flatten::flatten_path;
+use genphoto_doc::Path;
+use genphoto_geom::Rect;
+pub use genphoto_vector::flatten::Polyline;
+use genphoto_vector::flatten::flatten_path;
 
 use crate::pattern::{Placement, Tile};
 

@@ -1,5 +1,5 @@
-use texturecraft_engine::compose::pattern::nonzero_stretch;
-use texturecraft_engine::geom::glam::{EulerRot, Mat3, Vec3};
+use gentexture_engine::compose::pattern::nonzero_stretch;
+use gentexture_engine::geom::glam::{EulerRot, Mat3, Vec3};
 
 /// A round projector's turn, stretch and centre: a point in its own units lands at `turn × (stretch × point)` (the gizmo's placement)
 pub(super) struct Place {

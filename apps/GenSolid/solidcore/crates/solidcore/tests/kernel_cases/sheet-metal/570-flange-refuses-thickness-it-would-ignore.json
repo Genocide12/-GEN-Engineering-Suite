@@ -9,9 +9,9 @@
     "refusal": "`thickness` is not a sheet.flange parameter: the sheet metal rule sets it",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#570",
-      "tangency-labs/solidcraft#594",
-      "tangency-labs/solidcraft#572"
+      "tangency-labs/gensolid#570",
+      "tangency-labs/gensolid#594",
+      "tangency-labs/gensolid#572"
     ],
     "what": "sheet.flange given thickness, k_factor and bend_radius, which the rule alone defines, used to ignore them silently and build the 2.5 mm default"
   },
@@ -30,9 +30,9 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#570",
-    "tangency-labs/solidcraft#594",
-    "tangency-labs/solidcraft#572"
+    "tangency-labs/gensolid#570",
+    "tangency-labs/gensolid#594",
+    "tangency-labs/gensolid#572"
   ],
   "traced_ops": [],
   "ungraded": [],

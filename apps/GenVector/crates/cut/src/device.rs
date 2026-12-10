@@ -289,7 +289,7 @@ impl Drop for InUse {
 /// its own and retains the resources passed to `io` until the system returns.
 fn bounded<T: Send + 'static>(limit: Duration, io: impl FnOnce() -> io::Result<T> + Send + 'static) -> io::Result<T> {
     let (tell, done) = mpsc::channel();
-    std::thread::Builder::new().name("vectorcraft-cut-file".into()).spawn(move || {
+    std::thread::Builder::new().name("genvector-cut-file".into()).spawn(move || {
         // The send may have stopped waiting, and the receiver with it.
         let _ = tell.send(io());
     })?;

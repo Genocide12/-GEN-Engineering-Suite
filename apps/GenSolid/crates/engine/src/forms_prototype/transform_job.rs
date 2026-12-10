@@ -115,7 +115,7 @@ pub struct FormTransformJob {
     space: FormTargetSpace,
     params: Value,
     derived_edit_tolerance: Option<f64>,
-    stop: solidcraft_kernel::Stop,
+    stop: gensolid_kernel::Stop,
 }
 
 /// The isolated result of an existing Form target command. Only the Form can
@@ -180,7 +180,7 @@ impl FormTransformJob {
         let revision = form.source_revision();
         let empty = Value::Object(Default::default());
         let given = if params.is_null() { &empty } else { &params };
-        let _span = solidcraft_profile::span("command", id);
+        let _span = gensolid_profile::span("command", id);
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             stop.within(|| {
                 let _scope = crate::crash::Scope::enter();
@@ -212,8 +212,8 @@ impl FormTransformJob {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_geom::Vec3Geom;
-    use solidcraft_kernel::api::Vec3;
+    use gensolid_geom::Vec3Geom;
+    use gensolid_kernel::api::Vec3;
     use std::sync::Arc;
 
     pub(super) fn capped_form() -> (Session, usize) {
@@ -269,7 +269,7 @@ mod tests {
                     .iter()
                     .map(|&id| {
                         let point =
-                            solidcraft_kernel::form_maths::numeric(points[id], center, source_form.placement.axes, translation, rotation, scale, 1.0)
+                            gensolid_kernel::form_maths::numeric(points[id], center, source_form.placement.axes, translation, rotation, scale, 1.0)
                                 .unwrap();
                         [point.x, point.y, point.z]
                     })
@@ -317,8 +317,8 @@ mod tests {
                 let restored = crate::recovery::restore_bytes(&crate::recovery::capture_bytes(&worker).unwrap(), None).unwrap();
                 assert_eq!(restored.forms_prototype.as_ref().unwrap().definition(), after);
                 let feature = worker.execute("form.prototype.commit", &serde_json::json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-                let bytes = solidcraft_io::write_design(worker.doc.as_ref()).unwrap();
-                let mut reopened = Session::new(solidcraft_io::read_design(&bytes).unwrap());
+                let bytes = gensolid_io::write_design(worker.doc.as_ref()).unwrap();
+                let mut reopened = Session::new(gensolid_io::read_design(&bytes).unwrap());
                 reopened.execute("form.edit", &serde_json::json!({"feature":feature})).unwrap();
                 assert_eq!(reopened.forms_prototype.as_ref().unwrap().definition(), after);
                 assert_eq!(reopened.forms_prototype.as_ref().unwrap().logical.faces[cap], ids);

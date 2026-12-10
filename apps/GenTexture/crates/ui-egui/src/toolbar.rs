@@ -3,9 +3,9 @@
 use egui::{RichText, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::Tool;
+use gentexture_engine::Tool;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::drawn_icon::DrawnIcon;
 use crate::frame_gizmo::warp_toolbar::{self, WarpTarget};
 use crate::i18n::{n_, tr};
@@ -41,7 +41,7 @@ pub fn tool_icon(tool: Tool) -> &'static str {
 }
 
 /// Keep mode buttons visible, with painting controls scrolling as space runs out
-pub fn paint_bar(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn paint_bar(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let tokens = Tokens::get(ui.ctx());
     egui::Panel::top("paint_bar").exact_size(BAR_HEIGHT).show_separator_line(false).frame(egui::Frame::NONE).show(ui, |ui| {
         card(ui, &tokens, egui::Margin { bottom: GUTTER, ..Default::default() }, BAR_PADDING, |ui| {
@@ -86,7 +86,7 @@ fn view_buttons_width(button_size: f32, spacing: f32) -> f32 {
 }
 
 /// View buttons in a right-to-left layout: the layout, then the camera type, then the screenshot and UV checker
-fn view_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn view_buttons(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let button_size = ui.spacing().interact_size.y;
 
     // Only the layout works without a project: the others act on it
@@ -94,13 +94,13 @@ fn view_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 
     // Right-to-left: the UV checker is added first and sits rightmost
     ui.add_enabled_ui(project_open, |ui| {
-        let checker = app.session.view == texturecraft_engine::ViewMode::UvChecker;
+        let checker = app.session.view == gentexture_engine::ViewMode::UvChecker;
         if icon_button(ui, ic::CHECKERBOARD, &tip(&app.ui.keymap, tr("UV checker"), "ui.uvChecker"), checker, button_size).clicked() {
             let mode = if checker { "material" } else { "uvChecker" };
             app.run("viewport.view", json!({"mode": mode}));
         }
         if icon_button(ui, ic::CAMERA, tr("Screenshot of the viewport"), false, button_size).clicked() {
-            app.toast(tr("Use the control channel or `texturecraft-cli render` for screenshots"), false);
+            app.toast(tr("Use the control channel or `gentexture-cli render` for screenshots"), false);
         }
     });
     ui.add(egui::Separator::default().spacing(BAR_SEPARATOR_WIDTH));
@@ -112,7 +112,7 @@ fn view_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// The 3D/2D, 3D-only and 2D-only layouts and the swap, showing the current one's icon
-fn layout_dropdown(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn layout_dropdown(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     const LAYOUTS: [(ViewLayout, &str, &str, &str); 3] = [
         (ViewLayout::Split, ic::SQUARE_SPLIT_HORIZONTAL, "3D/2D views", "ui.layout.split"),
         (ViewLayout::Only3D, ic::SPHERE, "3D view only", "ui.layout.3d"),
@@ -139,7 +139,7 @@ fn layout_dropdown(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// Perspective or orthographic projection, the same setting as the Display Settings checkbox
-fn projection_dropdown(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn projection_dropdown(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let projections = [(false, ic::PERSPECTIVE, tr("Perspective")), (true, ic::CUBE, tr("Orthographic"))];
     let ortho = app.session.camera.ortho;
     let (_, icon, label) = projections.iter().find(|(choice, ..)| *choice == ortho).unwrap_or(&projections[0]);
@@ -158,7 +158,7 @@ fn projection_dropdown(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// Constrained (horizon stays level) or free (trackball) camera rotation
-fn rotation_dropdown(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn rotation_dropdown(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let modes = [
         (false, ic::ARROWS_HORIZONTAL, "Constrained rotation", "camera.rotation.constrained"),
         (true, ic::ARROWS_CLOCKWISE, "Free rotation", "camera.rotation.free"),
@@ -204,7 +204,7 @@ fn dropdown_row(ui: &mut egui::Ui, icon: &str, label: &str, shortcut: Option<&st
 
 /// Scroll tool controls and, in narrow viewports, the view buttons
 fn scrolling_tool_controls(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &mut egui::Ui,
     tokens: &Tokens,
     scroll_views: bool,
@@ -269,7 +269,7 @@ pub(crate) const MAX_BRUSH_SIZE: f32 = 0.25;
 pub(crate) const MIN_BRUSH_SIZE: f32 = 0.0005;
 
 /// The selected tool's icon and its settings
-fn tool_controls(app: &mut TextureCraftApp, ui: &mut egui::Ui, tokens: &Tokens) {
+fn tool_controls(app: &mut GenTextureApp, ui: &mut egui::Ui, tokens: &Tokens) {
     const DEFAULT_LAZY_DISTANCE_PX: f32 = 20.0;
     const TOOL_ICON_SIZE: f32 = 15.0;
 
@@ -373,7 +373,7 @@ fn tool_controls(app: &mut TextureCraftApp, ui: &mut egui::Ui, tokens: &Tokens) 
 }
 
 /// Bake, Painting and Rendering mode buttons for a right-to-left layout, so Rendering is added first
-fn mode_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn mode_buttons(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let button_size = ui.spacing().interact_size.y;
     for (mode, icon, label, command) in [
         (Mode::Rendering, ic::APERTURE, tr("Rendering (path traced)"), "ui.mode.render"),
@@ -390,8 +390,8 @@ fn mode_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// Polygon fill's fill modes (top bar and properties)
-pub fn fill_mode_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
-    use texturecraft_engine::FillMode;
+pub fn fill_mode_buttons(app: &mut GenTextureApp, ui: &mut egui::Ui) {
+    use gentexture_engine::FillMode;
 
     let button_size = ui.spacing().interact_size.y;
     for (fill_mode, icon, tooltip) in [
@@ -407,7 +407,7 @@ pub fn fill_mode_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// Path tool options and actions (top bar and properties)
-pub fn path_controls(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn path_controls(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let button_size = ui.spacing().interact_size.y;
     let path = &app.session.tool.path;
     let (closed, fill) = (path.closed, path.fill);
@@ -459,7 +459,7 @@ const SHELF_GROUP_GAP: f32 = 6.0;
 /// Padding inside the shelf card around its buttons, in points (sides, then top and bottom)
 const SHELF_PADDING: egui::Margin = egui::Margin::symmetric(3, 6);
 
-pub fn tool_shelf(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn tool_shelf(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let tokens = Tokens::get(ui.ctx());
     egui::Panel::left("tool_shelf").resizable(false).exact_size(SHELF_WIDTH).show_separator_line(false).frame(egui::Frame::NONE).show(ui, |ui| {
         // The tools start level with the panels' contents, below their tab strips
@@ -519,7 +519,7 @@ pub fn tool_shelf(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 
 /// The shelf's Resources Updater button: opens or closes its window while a project is open
 #[cfg(not(target_arch = "wasm32"))]
-fn resources_updater_button(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn resources_updater_button(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let open = app.ui.windows.resources_updater.is_some();
     let label = tr("Resources Updater");
     let button = ui.add_enabled_ui(app.session.project_open, |ui| icon_button(ui, ic::ARROWS_CLOCKWISE, label, open, SHELF_BUTTON_SIZE)).inner;
@@ -530,7 +530,7 @@ fn resources_updater_button(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 
 /// The browser reads no files from disk, so there is nothing to update
 #[cfg(target_arch = "wasm32")]
-fn resources_updater_button(_: &mut TextureCraftApp, ui: &mut egui::Ui) {
+fn resources_updater_button(_: &mut GenTextureApp, ui: &mut egui::Ui) {
     ui.add_enabled_ui(false, |ui| icon_button(ui, ic::ARROWS_CLOCKWISE, tr("Resources Updater"), false, SHELF_BUTTON_SIZE))
         .inner
         .on_disabled_hover_text(tr(crate::unavailable::NOT_AVAILABLE));
@@ -549,7 +549,7 @@ const RAIL_ICON_GAP: f32 = 4.0;
 const RAIL_CARD_PADDING: egui::Margin = SHELF_PADDING;
 
 /// The icon rail: the rail panels that are not in the dock (Export first), each opening its popup
-pub fn rail(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn rail(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let tokens = Tokens::get(ui.ctx());
     egui::Panel::right("rail").resizable(false).exact_size(RAIL_WIDTH).show_separator_line(false).frame(egui::Frame::NONE).show(ui, |ui| {
         card(ui, &tokens, egui::Margin { left: 0, right: GUTTER, top: GUTTER, bottom: GUTTER }, RAIL_CARD_PADDING, |ui| {
@@ -572,7 +572,7 @@ pub fn rail(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
     });
 }
 
-pub fn status_bar(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn status_bar(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     const PROGRESS_WIDTH_PT: f32 = 160.0;
     const PROGRESS_HEIGHT_PT: f32 = 10.0;
     const PROGRESS_TEXT_SIZE_PT: f32 = 10.0;

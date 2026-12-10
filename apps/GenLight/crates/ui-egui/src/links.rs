@@ -1,12 +1,12 @@
 //! Community and project links (Help menu, About dialog, top-bar Discord button).
 
-/// The app's id in ArtCraft URLs.
-pub const APP: &str = "lightcraft";
-/// The ArtCraft community Discord.
+/// The app's id in GenArt URLs.
+pub const APP: &str = "genlight";
+/// The GenArt community Discord.
 pub const DISCORD: &str = "https://discord.gg/artcraft";
-/// The ArtCraft website.
+/// The GenArt website.
 pub const WEBSITE: &str = "https://getartcraft.com";
-/// This app's page on the ArtCraft website.
+/// This app's page on the GenArt website.
 pub const APP_PAGE: &str = "https://getartcraft.com/apps/lightcraft";
 /// This app's source repository.
 pub const GITHUB: &str = "https://github.com/storytold/lightcraft";
@@ -16,11 +16,11 @@ pub const GITHUB: &str = "https://github.com/storytold/lightcraft";
 pub const HELP: &str = "https://github.com/storytold/lightcraft/tree/main/docs";
 
 pub const LINKS: &[(&str, &str, &str)] = &[
-    ("app.help", "LightCraft Help", HELP),
-    ("app.discord", "Join the ArtCraft Discord…", DISCORD),
-    ("app.website", "LightCraft Website", APP_PAGE),
-    ("app.github", "LightCraft on GitHub", GITHUB),
-    ("app.artcraft", "ArtCraft Website", WEBSITE),
+    ("app.help", "GenLight Help", HELP),
+    ("app.discord", "Join the GenArt Discord…", DISCORD),
+    ("app.website", "GenLight Website", APP_PAGE),
+    ("app.github", "GenLight on GitHub", GITHUB),
+    ("app.genart", "GenArt Website", WEBSITE),
     ("app.feedback", "Send Feedback…", FEEDBACK),
 ];
 
@@ -33,7 +33,7 @@ pub fn url_of(cmd: &str) -> Option<&'static str> {
 }
 
 /// Open `url` in the user's browser (through the host's `open_url` service).
-pub fn open(app: &mut crate::LightcraftApp, url: &str) -> Result<serde_json::Value, String> {
+pub fn open(app: &mut crate::GenLightApp, url: &str) -> Result<serde_json::Value, String> {
     let open = app.services.open_url.as_mut().ok_or("can't open links here")?;
     open(url)?;
     Ok(serde_json::json!({ "url": url }))

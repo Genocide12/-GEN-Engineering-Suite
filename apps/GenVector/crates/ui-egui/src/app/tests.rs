@@ -5,14 +5,14 @@ use craft::ui::dialog::HostedUnsavedChangesDialog;
 use craft::ui::shell::embed::{self, CloseDecision};
 use craft::ui::testing::Fixture;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
-use crate::{Services, VectorcraftApp};
+use crate::{Services, GenVectorApp};
 
 /// An app with one Letter document open.
-fn app_with_a_document() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
-    app.session.add_document(vectorcraft_doc::Document::new(612.0, 792.0), None);
+fn app_with_a_document() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Services::default());
+    app.session.add_document(genvector_doc::Document::new(612.0, 792.0), None);
     app.sync_views();
     app
 }
@@ -39,7 +39,7 @@ fn the_whole_window_shows_for_three_frames() {
 /// One frame in which the OS asks the root window to close: the app draws its pass, then the
 /// close path of `embed::logic` asks it what to do. Gives the decision the app made, `None` when
 /// the close path did not ask.
-fn close_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<CloseDecision> {
+fn close_frame(app: &mut GenVectorApp, ctx: &egui::Context) -> Option<CloseDecision> {
     let mut raw = egui::RawInput::default();
     raw.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
     let mut decision = None;
@@ -58,7 +58,7 @@ fn close_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<CloseDec
 
 /// Whether the window's dialog host shows the Unsaved Changes question.
 // PLAN: assumed shell-w15's `unsaved::close_all` opens `HostedUnsavedChangesDialog` itself on the window's host (the sheet's Tests row names it).
-fn asks_about_unsaved(app: &VectorcraftApp) -> bool {
+fn asks_about_unsaved(app: &GenVectorApp) -> bool {
     app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.get::<HostedUnsavedChangesDialog>().is_some()))
 }
 

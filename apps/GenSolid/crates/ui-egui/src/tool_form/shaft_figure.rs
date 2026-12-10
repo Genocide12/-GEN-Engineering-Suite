@@ -1,9 +1,9 @@
 //! Analytical shaft and hub section from the command preview, including its millimetre scale.
 use cad_geom::det::DetMath;
 use egui::{Color32, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
-use solidcraft_engine::cmd::{SplineCircle, SplinePart, SplinePreview};
-use solidcraft_theme::Tokens;
-use solidcraft_ui_text::tr_by_id;
+use gensolid_engine::cmd::{SplineCircle, SplinePart, SplinePreview};
+use gensolid_theme::Tokens;
+use gensolid_ui_text::tr_by_id;
 use std::f64::consts::FRAC_PI_2;
 
 /// The host owns the diagram aspect ratio, clipping and position.

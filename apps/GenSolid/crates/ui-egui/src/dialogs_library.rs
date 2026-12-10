@@ -7,9 +7,9 @@ use crate::tool_form::Field;
 use crate::tool_form::{Accessory, CatalogItem, Content};
 use crate::{SolveApp, dialogs_appearance::Ap, selection::SelInput};
 use serde_json::json;
-use solidcraft_engine::io::catalog::Catalog;
+use gensolid_engine::io::catalog::Catalog;
 #[cfg(not(target_arch = "wasm32"))]
-use solidcraft_engine::io::catalog::Definition;
+use gensolid_engine::io::catalog::Definition;
 use std::sync::Arc;
 
 #[derive(Clone, Debug, Default)]
@@ -29,14 +29,14 @@ pub struct LocalLibrary {
 
 /// Hand the kept local library (`Prefs::appearance_library`) to `session`, so
 /// `appearance.assign` finds its looks by name (#23643).
-pub(crate) fn sync(session: &mut solidcraft_engine::Session, prefs: &crate::prefs::Prefs) {
+pub(crate) fn sync(session: &mut gensolid_engine::Session, prefs: &crate::prefs::Prefs) {
     if session.appearance_library.as_deref().unwrap_or_default() != prefs.appearance_library {
         session.appearance_library = (!prefs.appearance_library.is_empty()).then(|| prefs.appearance_library.clone());
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn visible_entry(entry: &solidcraft_engine::io::catalog::Entry, materials: bool, query: &str) -> bool {
+fn visible_entry(entry: &gensolid_engine::io::catalog::Entry, materials: bool, query: &str) -> bool {
     matches!(&entry.definition, Definition::Material(_)) == materials
         && (entry.definition.name().to_lowercase().contains(query) || entry.id.to_lowercase().contains(query))
 }
@@ -54,7 +54,7 @@ fn editor<'a>(app: &'a mut SolveApp, token: &Arc<()>) -> Option<&'a mut Ap> {
 /// Parameterless UI activation of the existing export command. JSON execution never picks files.
 pub(crate) fn start_export(app: &mut SolveApp) {
     let origin = app.session.doc.clone();
-    app.pick_save("my-library.solidcraft-library.json", &["json"], move |app, path| {
+    app.pick_save("my-library.gensolid-library.json", &["json"], move |app, path| {
         if let Some(path) = path
             && Arc::ptr_eq(&origin, &app.session.doc)
             && let Err(error) = app.run("library.export", json!({"path":path,"overwrite":false}))
@@ -66,7 +66,7 @@ pub(crate) fn start_export(app: &mut SolveApp) {
 
 fn save_library(app: &mut SolveApp, token: Arc<()>, overwrite: bool) {
     let origin = app.session.doc.clone();
-    app.pick_save("my-library.solidcraft-library.json", &["json"], move |app, path| {
+    app.pick_save("my-library.gensolid-library.json", &["json"], move |app, path| {
         let Some(path) = path else { return };
         if !Arc::ptr_eq(&origin, &app.session.doc) {
             app.set_status("The library export document changed while choosing its destination", true);
@@ -144,7 +144,7 @@ pub(crate) fn local_looks(k: &Ap) -> Vec<crate::dialogs_appearance::Look> {
         .iter()
         .flat_map(|catalog| &catalog.entries)
         .filter_map(|entry| match &entry.definition {
-            solidcraft_engine::io::catalog::Definition::Appearance(look) => Some(crate::dialogs_appearance::Look {
+            gensolid_engine::io::catalog::Definition::Appearance(look) => Some(crate::dialogs_appearance::Look {
                 preset: None,
                 name: look.name.clone(),
                 category: catalog_name(k),
@@ -179,7 +179,7 @@ fn export_fields<'a>(overwrite: &'a mut bool, save: &'a mut bool) -> Vec<Field<'
         Field::action("library_export", "Export design library...", true, save).target("library:export"),
         Field::hint(
             "library_export_hint",
-            solidcraft_ui_text::tr_label("Apply your appearance first. Exports assigned appearances and materials created in this design."),
+            gensolid_ui_text::tr_label("Apply your appearance first. Exports assigned appearances and materials created in this design."),
         ),
     ]
 }
@@ -189,7 +189,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Ap, _: &[SelIn
     let mut save = false;
     let mut fields = vec![Field::hint(
         "library_platform",
-        solidcraft_ui_text::tr_label("Open local libraries in the desktop app. You can export this design's library here."),
+        gensolid_ui_text::tr_label("Open local libraries in the desktop app. You can export this design's library here."),
     )];
     fields.extend(export_fields(&mut k.local.overwrite, &mut save));
     host.show([Field::section("local_library", "Local library", true, fields)]);
@@ -278,7 +278,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Ap, inputs: &[
         if items.is_empty() {
             fields.push(Field::hint(
                 "empty",
-                solidcraft_ui_text::tr_label(if materials { "No matching physical materials." } else { "No matching appearance presets." }),
+                gensolid_ui_text::tr_label(if materials { "No matching physical materials." } else { "No matching appearance presets." }),
             ));
         }
         fields.push(Field::accessory(
@@ -300,7 +300,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Ap, inputs: &[
         fields.extend([
             Field::hint(
                 "library_material_copy",
-                solidcraft_ui_text::tr_label("Copies the definition only. Assign it from Physical Material when ready."),
+                gensolid_ui_text::tr_label("Copies the definition only. Assign it from Physical Material when ready."),
             ),
             Field::action("copy_material", "Import material into design", can_import, &mut copy).target("library:material-import"),
         ]);
@@ -344,7 +344,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Ap, inputs: &[
     if copy && let Some(entry) = &entry {
         k.note = Some(
             match app.run("library.apply", json!({"path":k.local.path,"entry":entry.id,"revision":entry.revision,"name":k.local.material_name})) {
-                Ok(_) => solidcraft_ui_text::tr_label("Material copied. Existing body assignments are unchanged.").to_string(),
+                Ok(_) => gensolid_ui_text::tr_label("Material copied. Existing body assignments are unchanged.").to_string(),
                 Err(error) => error,
             },
         );

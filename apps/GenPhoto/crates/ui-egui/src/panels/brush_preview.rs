@@ -8,8 +8,8 @@ use std::hash::{Hash, Hasher};
 
 use craft::draw::ui::brush_settings::PreviewStroke;
 use egui::Color32;
-use photocraft_engine::BrushSettings;
-use photocraft_engine::paint::{self, Pattern, StrokePoint, TipShape};
+use genphoto_engine::BrushSettings;
+use genphoto_engine::paint::{self, Pattern, StrokePoint, TipShape};
 
 fn js<T: serde::Serialize>(h: &mut DefaultHasher, v: &T) {
     serde_json::to_vec(v).unwrap_or_default().hash(h);
@@ -109,7 +109,7 @@ const END_GAP: f64 = 2.5;
 /// A stroke rendered with the brush (scaled down to fit), as straight RGBA8: the framework's
 /// [`PreviewStroke`] (Photoshop's S-curve with the pressure tapering in and out).
 pub fn preview_pixels(b: &BrushSettings, w: u32, h: u32, color: [f32; 4]) -> Vec<u8> {
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
+    use genphoto_color::{ColorMode, PixelFormat, SampleType};
     let shape = PreviewStroke::new(w, h);
     let mut brush = b.clone();
     let k = shape.fit(f64::from(brush.size)) as f32;
@@ -131,9 +131,9 @@ pub fn preview_pixels(b: &BrushSettings, w: u32, h: u32, color: [f32; 4]) -> Vec
         accelerate(&mut points, f64::from(brush.size));
     }
     let fmt = PixelFormat::new(ColorMode::Rgb, SampleType::U8, true);
-    let mut s = photocraft_raster::Surface::new(fmt);
+    let mut s = genphoto_raster::Surface::new(fmt);
     paint::apply_stroke(&mut s, &paint::Stroke { brush, points }, None, false);
-    let r = photocraft_geom::Rect::new(0, 0, w as i32, h as i32);
+    let r = genphoto_geom::Rect::new(0, 0, w as i32, h as i32);
     let mut px = vec![[0.0f32; 4]; (w * h) as usize];
     s.read_rgba_into(r, &mut px);
     px.iter().flat_map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)).collect()

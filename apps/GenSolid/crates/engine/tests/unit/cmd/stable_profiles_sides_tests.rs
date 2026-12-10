@@ -4,8 +4,8 @@
 //! sides for that loop, so the design opens again; a design an older build saved with such sides
 //! opens again too (#28092).
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{FeatureKind, ProfileSel};
+use gensolid_derive::json;
+use gensolid_doc::{FeatureKind, ProfileSel};
 
 use crate::Session;
 
@@ -17,10 +17,10 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_design(tag: &str) -> (std::path::PathBuf, String) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-stable-sides-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-stable-sides-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("design.solidcraft").to_string_lossy().to_string();
+    let path = dir.join("design.gensolid").to_string_lossy().to_string();
     (dir, path)
 }
 
@@ -30,7 +30,7 @@ fn boss_volume(s: &Session) -> f64 {
     let state = s.model.state();
     let bodies: Vec<_> = state.bodies.iter().filter(|body| body.feature == feature).collect();
     assert!(!bodies.is_empty(), "the extrusion makes no body");
-    bodies.iter().map(|body| solidcraft_kernel::measure(&body.body).unwrap().volume).sum()
+    bodies.iter().map(|body| gensolid_kernel::measure(&body.body).unwrap().volume).sum()
 }
 
 fn saved_pick(s: &Session) -> ProfileSel {
@@ -139,13 +139,13 @@ fn a_design_saved_with_sides_naming_the_projected_outline_opens_again() {
         let boss = file["features"].as_array_mut().unwrap().iter_mut().find(|f| f["name"] == "Boss").unwrap();
         boss["profiles"]["sides"] = old_sides;
         // as this build's validator reads them, those sides are damage...
-        assert!(solidcraft_doc::Document::from_json(&file.to_string()).is_err(), "{tag}: the check of a current design");
+        assert!(gensolid_doc::Document::from_json(&file.to_string()).is_err(), "{tag}: the check of a current design");
         // ...but a design a release before the mend saved has them mended as it opens. The mend
         // came in format 84 (`format/v84/curve-pick-sides-match-loops.rs`), so the file says 83:
         // `FORMAT - 1` is 84 itself once a later change is pending, and 84 is not mended.
-        file["format"] = json!(solidcraft_doc::format::format_string(83));
+        file["format"] = json!(gensolid_doc::format::format_string(83));
         file.as_object_mut().unwrap().remove("format_pending");
-        let doc = solidcraft_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{tag}: {e}"));
+        let doc = gensolid_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{tag}: {e}"));
         let mut t = crate::session_new(doc);
         t.refresh();
         assert!(t.model.results.iter().all(|result| result.error.is_none()), "{tag}: {:?}", t.model.results);

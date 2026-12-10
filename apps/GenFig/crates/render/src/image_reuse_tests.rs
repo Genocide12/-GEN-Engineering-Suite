@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use figcraft_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::ImageData;
+use genfig_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint, PaintKind};
+use genfig_doc::ImageData;
 use tiny_skia::Pixmap;
 
 use super::*;
@@ -52,7 +52,7 @@ fn a_smaller_copy_is_made_from_a_larger_one_without_decoding_again() {
 fn a_shadowed_image_is_looked_at_in_full_once() {
     let hash = "reuse-opaque";
     let (_, data) = striped(900, 600);
-    let mut d = figcraft_doc::Document::new("opaque");
+    let mut d = genfig_doc::Document::new("opaque");
     d.images.insert(hash.into(), data);
     let PaintKind::Image(img) = Paint::image(hash, ImageScaleMode::Fill).kind else { panic!("not an image paint") };
     assert!(paint::fills_box_opaque(&d, &img, 90.0, 60.0));
@@ -120,7 +120,7 @@ fn an_exported_fit_image_passes_by_the_border_the_canvas_padded() {
     // export, which ask for the same side (50).
     let hash = "reuse-padded";
     let (png, data) = striped(200, 120);
-    let mut d = figcraft_doc::Document::new("padded");
+    let mut d = genfig_doc::Document::new("padded");
     d.images.insert(hash.into(), data);
     let paint = Paint::image(hash, ImageScaleMode::Fit);
     let pixmap = |scale: f64, preview: bool| match paint::prepare_at(&paint, 200.0, 200.0, scale, &d, (0.0, 0.0), preview) {
@@ -171,7 +171,7 @@ fn dragging_an_adjustment_on_a_tiled_image_decodes_it_once() {
     // Tiles draw the image at its own size.
     let hash = "reuse-dragged-tile";
     let (png, data) = striped(300, 200);
-    let mut d = figcraft_doc::Document::new("tiled");
+    let mut d = genfig_doc::Document::new("tiled");
     d.images.insert(hash.into(), data);
     let mut paint = Paint::image(hash, ImageScaleMode::Tile);
     let mut last = None;

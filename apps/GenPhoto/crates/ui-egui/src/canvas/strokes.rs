@@ -1,6 +1,6 @@
-use photocraft_engine::brush_cmds::LiveStrokeExt;
-use photocraft_engine::presets::PresetsExt;
-use photocraft_engine::retouch_cmds::LiveRetouchExt;
+use genphoto_engine::brush_cmds::LiveStrokeExt;
+use genphoto_engine::presets::PresetsExt;
+use genphoto_engine::retouch_cmds::LiveRetouchExt;
 use std::sync::Arc;
 
 use craft::behavior::PixelSize;
@@ -8,13 +8,13 @@ use craft::ui::canvas::{PixelRect, RasterSource};
 use craft::ui::primitives::Revision;
 use egui::{Color32, ColorImage};
 
-use super::PhotocraftApp;
+use super::GenPhotoApp;
 use super::display::{canvas_display, display_image};
 use super::paint_thread::{PaintThread, Step};
 use super::paint_tool::PaintStroke;
 use super::textures::shown_as_document;
 use crate::state::Tool;
-use photocraft_geom::Rect as DRect;
+use genphoto_geom::Rect as DRect;
 use serde_json::json;
 
 /// The clone overlay's pixels for the last hover point, kept because the dab coverage and
@@ -23,9 +23,9 @@ pub(crate) struct ClonePreviewCache {
     pub(super) key: String,
     // Reopening a file can retain its document id and revision; distinguish its new snapshot.
     // A weak reference detects that replacement without keeping a closed image's pixels alive.
-    source_document: Option<std::sync::Weak<photocraft_doc::Document>>,
+    source_document: Option<std::sync::Weak<genphoto_doc::Document>>,
     /// The brush a clipped overlay took its coverage from: a hardness or tip change redraws it.
-    pub(super) brush: Option<photocraft_paint::BrushSettings>,
+    pub(super) brush: Option<genphoto_paint::BrushSettings>,
     /// The document area the pixels cover.
     pub(super) rect: DRect,
     /// The overlay as it shows: opacity, invert, blend and the coverage clip are in the pixels.
@@ -93,14 +93,14 @@ pub(super) const CLONE_PREVIEW_MAX_SIDE: u32 = 1024;
 /// the Clone Source panel scales down (which reads a larger area than it covers), is cropped
 /// around `at` to the sampling budget, keeping the middle of the dab.
 fn clone_dab_coverage(
-    brush: &photocraft_paint::BrushSettings,
+    brush: &genphoto_paint::BrushSettings,
     at: [f64; 2],
-    map: &photocraft_engine::presets::clone_source::Mapping,
+    map: &genphoto_engine::presets::clone_source::Mapping,
     flow: f32,
 ) -> Option<(DRect, Vec<f32>)> {
-    let brush = photocraft_paint::BrushSettings { opacity: 1.0, flow, erase: false, ..brush.clone() };
-    let stroke = photocraft_paint::Stroke { brush, points: vec![photocraft_paint::StrokePoint::new(at[0], at[1], 1.0)] };
-    let (rect, cov) = photocraft_paint::retouch::stroke_coverage_within(&stroke, CLONE_PREVIEW_MAX_PIXELS)?;
+    let brush = genphoto_paint::BrushSettings { opacity: 1.0, flow, erase: false, ..brush.clone() };
+    let stroke = genphoto_paint::Stroke { brush, points: vec![genphoto_paint::StrokePoint::new(at[0], at[1], 1.0)] };
+    let (rect, cov) = genphoto_paint::retouch::stroke_coverage_within(&stroke, CLONE_PREVIEW_MAX_PIXELS)?;
     let fits = |r: DRect| r.width() <= CLONE_PREVIEW_MAX_SIDE && r.height() <= CLONE_PREVIEW_MAX_SIDE;
     let (cx, cy) = (at[0].floor() as i32, at[1].floor() as i32);
     let around = |half: i32| rect.intersect(&DRect::new(cx.saturating_sub(half), cy.saturating_sub(half), cx.saturating_add(half), cy.saturating_add(half)));
@@ -141,8 +141,8 @@ fn clone_dab_coverage(
 ///
 /// PLAN: the contract's `(app, at)` has no display argument, so the overlay is drawn for the main
 /// display's colour management; a second window on another monitor shows it through the main one's.
-pub(crate) fn clone_source(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<CloneSource> {
-    use photocraft_engine::presets::clone_source::overlay_blend;
+pub(crate) fn clone_source(app: &mut GenPhotoApp, at: [f64; 2]) -> Option<CloneSource> {
+    use genphoto_engine::presets::clone_source::overlay_blend;
     let overlay = app.session.presets().clone.overlay.clone();
     let tool = app.ui.tool;
     if !matches!(tool, Tool::CloneStamp | Tool::Healing) || !overlay.show || (overlay.auto_hide && super::paint_tool::stroking(app).is_some()) {
@@ -158,7 +158,7 @@ pub(crate) fn clone_source(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<Clon
     let wrap = app.ui.view.pattern_preview;
     let st = app.session.active()?;
     let target = paint_target(app);
-    if slot.document.is_some_and(|id| id != st.doc.id) && photocraft_engine::channel_cmds::gray_target(&json!({"target": target})).is_some() {
+    if slot.document.is_some_and(|id| id != st.doc.id) && genphoto_engine::channel_cmds::gray_target(&json!({"target": target})).is_some() {
         // Strokes reject these cross-document targets, including a mask selected only in the UI.
         return None;
     }
@@ -211,9 +211,9 @@ pub(crate) fn clone_source(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<Clon
             ),
         };
         let mut buf = if tool == Tool::Healing {
-            photocraft_engine::retouch_cmds::healing_preview_periodic(&app.session, rect, &map, &app.ui.tool_options.clone_sample, wrap)
+            genphoto_engine::retouch_cmds::healing_preview_periodic(&app.session, rect, &map, &app.ui.tool_options.clone_sample, wrap)
         } else {
-            photocraft_engine::retouch_cmds::clone_preview_periodic(&app.session, rect, &map, &app.ui.tool_options.clone_sample, wrap)
+            genphoto_engine::retouch_cmds::clone_preview_periodic(&app.session, rect, &map, &app.ui.tool_options.clone_sample, wrap)
         }
         .ok()?;
         if overlay.invert {
@@ -226,7 +226,7 @@ pub(crate) fn clone_source(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<Clon
         // Darken, Lighten and Difference mix the source with the image under the brush (the
         // composite, whatever Sample reads), so Difference turns black where they line up.
         if overlay.blend != "normal" {
-            let under = photocraft_engine::retouch_cmds::clone_destination_preview(&app.session, rect, wrap).ok()?;
+            let under = genphoto_engine::retouch_cmds::clone_destination_preview(&app.session, rect, wrap).ok()?;
             for (px, d) in buf.px.iter_mut().zip(&under.px) {
                 *px = overlay_blend(&overlay.blend, *px, *d);
             }
@@ -256,10 +256,10 @@ pub(crate) fn clone_source(app: &mut PhotocraftApp, at: [f64; 2]) -> Option<Clon
 /// The engine's live stroke of a tool: the Brush, Pencil and Eraser paint dabs; the Clone Stamp,
 /// Healing Brush and History Brush composite their source.
 pub(super) enum EngineStroke {
-    Brush(Box<photocraft_engine::brush_cmds::LiveStroke>),
-    Retouch(Box<photocraft_engine::retouch_cmds::LiveRetouch>),
-    Dab(Box<photocraft_engine::retouch_cmds::LiveDab>),
-    Mixer(Box<photocraft_engine::brush_cmds::mixer_live::LiveMixer>),
+    Brush(Box<genphoto_engine::brush_cmds::LiveStroke>),
+    Retouch(Box<genphoto_engine::retouch_cmds::LiveRetouch>),
+    Dab(Box<genphoto_engine::retouch_cmds::LiveDab>),
+    Mixer(Box<genphoto_engine::brush_cmds::mixer_live::LiveMixer>),
 }
 
 impl EngineStroke {
@@ -280,7 +280,7 @@ impl EngineStroke {
         }
     }
 
-    pub(super) fn doc(&self) -> &std::sync::Arc<photocraft_doc::Document> {
+    pub(super) fn doc(&self) -> &std::sync::Arc<genphoto_doc::Document> {
         match self {
             Self::Brush(s) => &s.doc,
             Self::Retouch(s) => &s.doc,
@@ -296,7 +296,7 @@ impl EngineStroke {
             Self::Mixer(s) => s.bounds(),
         }
     }
-    pub(super) fn push(&mut self, pts: &[photocraft_engine::paint::StrokePoint]) -> photocraft_engine::Result<DRect> {
+    pub(super) fn push(&mut self, pts: &[genphoto_engine::paint::StrokePoint]) -> genphoto_engine::Result<DRect> {
         match self {
             Self::Brush(s) => s.push(pts),
             Self::Retouch(s) => s.push(pts),
@@ -324,7 +324,7 @@ pub(crate) struct LiveStroke {
     /// The jitter seed the commit must reuse (`EngineStroke::seed`).
     pub(super) seed: Option<u64>,
     auto_erase_background: Option<bool>,
-    pub(super) doc: photocraft_doc::DocId,
+    pub(super) doc: genphoto_doc::DocId,
     revision: u64,
     /// Preview key of the stroke; step `n` displays as `key + n`.
     pub(super) key: u64,
@@ -337,12 +337,12 @@ pub(crate) struct LiveStroke {
 /// The previous Pencil decision belongs to the exact paint target that produced its endpoint.
 #[derive(Clone, Debug)]
 pub(crate) struct PencilAutoEraseChain {
-    target: (photocraft_doc::DocId, Option<photocraft_doc::LayerId>, serde_json::Value),
+    target: (genphoto_doc::DocId, Option<genphoto_doc::LayerId>, serde_json::Value),
     background: Option<bool>,
 }
 
 impl PencilAutoEraseChain {
-    pub(super) fn at_press(app: &PhotocraftApp, connecting: bool) -> Option<Self> {
+    pub(super) fn at_press(app: &GenPhotoApp, connecting: bool) -> Option<Self> {
         let st = app.session.active().filter(|st| st.symmetry.is_none())?;
         let target = (st.doc.id, st.active_layer, paint_target(app));
         let background = app.pencil_auto_erase_chain.as_ref().filter(|chain| connecting && chain.target == target).and_then(|chain| chain.background);
@@ -352,7 +352,7 @@ impl PencilAutoEraseChain {
 
 impl LiveStroke {
     /// The document as the stroke last painted it.
-    pub(super) fn doc(&self) -> &std::sync::Arc<photocraft_doc::Document> {
+    pub(super) fn doc(&self) -> &std::sync::Arc<genphoto_doc::Document> {
         &self.paint.shown().doc
     }
 
@@ -361,12 +361,12 @@ impl LiveStroke {
         self.paint.shown().wants_time
     }
 
-    /// See `photocraft_engine::brush_cmds::LiveStroke::smoothing_string`.
+    /// See `genphoto_engine::brush_cmds::LiveStroke::smoothing_string`.
     pub(crate) fn smoothing_string(&self) -> Option<([f64; 2], [f64; 2])> {
         self.paint.shown().smoothing_string
     }
 
-    /// See `photocraft_engine::brush_cmds::LiveStroke::pulled_string`.
+    /// See `genphoto_engine::brush_cmds::LiveStroke::pulled_string`.
     pub(crate) fn pulled_string(&self) -> Option<([f64; 2], f64)> {
         self.paint.shown().pulled_string
     }
@@ -386,20 +386,20 @@ impl LiveStroke {
 /// holds exactly the live stroke's last step, so a cache that showed step `n` of it only misses
 /// the steps after `n` (step 0 = the document before the stroke: everything).
 pub(crate) struct CommittedStroke {
-    pub(crate) doc: photocraft_doc::DocId,
+    pub(crate) doc: genphoto_doc::DocId,
     pub(crate) revision: u64,
     key: u64,
     damage: Vec<DRect>,
     /// What the commit repaints beyond the stroke whatever a cache showed: the layer's whole
     /// composite when effects laid out over its frame moved with it (a Gradient Overlay spans the
-    /// grown layer, #4053; `photocraft_compose::relayout_damage`).
+    /// grown layer, #4053; `genphoto_compose::relayout_damage`).
     pub(super) relayout: DRect,
 }
 
 impl CommittedStroke {
     #[cfg(test)]
     pub(crate) fn for_test(key: u64, damage: Vec<DRect>) -> Self {
-        Self { doc: photocraft_doc::DocId(0), revision: 0, key, damage, relayout: DRect::EMPTY }
+        Self { doc: genphoto_doc::DocId(0), revision: 0, key, damage, relayout: DRect::EMPTY }
     }
 
     /// The raw preview key of the live stroke's last step: what a cache showed at release.
@@ -417,7 +417,7 @@ impl CommittedStroke {
 
 /// The live stroke on document `idx`, while it is current. The paint tool drops `app.live_stroke`
 /// with its stroke, so a live stroke that exists belongs to a running gesture.
-pub(crate) fn live_stroke(app: &PhotocraftApp, idx: usize) -> Option<&LiveStroke> {
+pub(crate) fn live_stroke(app: &GenPhotoApp, idx: usize) -> Option<&LiveStroke> {
     let st = app.session.documents().get(idx)?;
     app.live_stroke.as_ref().filter(|l| l.doc == st.doc.id && l.revision == st.revision)
 }
@@ -425,7 +425,7 @@ pub(crate) fn live_stroke(app: &PhotocraftApp, idx: usize) -> Option<&LiveStroke
 /// `paint.stroke` params for a Brush/Eraser drag (shared by the live preview and the commit). The
 /// stroke smoothing is the session brush's (the options bar's Smoothing %), except on a ⇧-click
 /// line, which isn't smoothed (#11887).
-pub(super) fn stroke_params(app: &PhotocraftApp, d: &PaintStroke, points: &[Vec<f64>]) -> serde_json::Value {
+pub(super) fn stroke_params(app: &GenPhotoApp, d: &PaintStroke, points: &[Vec<f64>]) -> serde_json::Value {
     let tool = d.tool;
     let mut p = json!({ "points": points, "erase": d.erase, "zoom": app.point_zoom(), "target": paint_target(app) });
     // Project opt-in stylus eraser tip geometry into both live preview and commit params.
@@ -494,32 +494,32 @@ pub(super) fn live_retouch_command(tool: Tool) -> Option<&'static str> {
 
 /// The command a live-stroking tool commits: the Pencil's (and the Pencil- or Block-mode
 /// Eraser's) `paint.pencil`, else `paint.stroke`.
-pub(crate) fn stroke_command(app: &PhotocraftApp, tool: Tool) -> &'static str {
+pub(crate) fn stroke_command(app: &GenPhotoApp, tool: Tool) -> &'static str {
     if tool == Tool::Pencil || crate::eraser_ui::pencil_mode(app, tool) || crate::eraser_ui::block_mode(app, tool) { "paint.pencil" } else { "paint.stroke" }
 }
 
 /// Starts the live preview of `d`, from the params its tool commits. `None` without an active
 /// document, or when the tool's preview can't begin.
-pub(super) fn begin_live_stroke(app: &PhotocraftApp, d: &PaintStroke) -> Option<LiveStroke> {
+pub(super) fn begin_live_stroke(app: &GenPhotoApp, d: &PaintStroke) -> Option<LiveStroke> {
     static STROKES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let st = app.session.active()?;
     let stroke = if d.tool == Tool::MixerBrush {
         let points = app.stylus.stroke_points(&d.points);
         let p = stroke_params(app, d, points.get(..1)?);
-        EngineStroke::Mixer(Box::new(photocraft_engine::brush_cmds::mixer_live::LiveMixer::begin(&app.session, &p).ok()?))
+        EngineStroke::Mixer(Box::new(genphoto_engine::brush_cmds::mixer_live::LiveMixer::begin(&app.session, &p).ok()?))
     } else if d.tool == Tool::ColorReplacement {
         // The params `retouch_ui::finish_stroke` commits.
         let mut p = crate::retouch_ui::color_replacement_params(app);
         p["points"] = json!(d.points);
         unsmoothed_line(&mut p, d.line);
-        EngineStroke::Dab(Box::new(photocraft_engine::brush_cmds::live_color_replacement(&app.session, &p).ok()?))
+        EngineStroke::Dab(Box::new(genphoto_engine::brush_cmds::live_color_replacement(&app.session, &p).ok()?))
     } else if let Some((cmd, mut p)) = crate::retouch_ui::dab_params(app, d.tool) {
         // The params `retouch_ui::finish_stroke` commits; Sample All Layers isn't previewed.
         crate::retouch_ui::alt_finger_painting(d.tool, d.modifiers.alt, &mut p);
         p["points"] = json!(d.points);
         p["target"] = paint_target(app);
         unsmoothed_line(&mut p, d.line);
-        EngineStroke::Dab(Box::new(photocraft_engine::retouch_cmds::LiveDab::begin(&app.session, cmd, &p).ok()?))
+        EngineStroke::Dab(Box::new(genphoto_engine::retouch_cmds::LiveDab::begin(&app.session, cmd, &p).ok()?))
     } else if d.tool == Tool::PatternStamp {
         // The params `retouch_ui::finish_stroke` commits.
         let mut p = crate::retouch_ui::pattern_stamp_params(app, &d.points);
@@ -527,15 +527,15 @@ pub(super) fn begin_live_stroke(app: &PhotocraftApp, d: &PaintStroke) -> Option<
         p["target"] = paint_target(app);
         unsmoothed_line(&mut p, d.line);
         if app.ui.tool_options.pattern_stamp_impressionist {
-            EngineStroke::Dab(Box::new(photocraft_engine::retouch_cmds::live_pattern_impressionist(&app.session, &p).ok()?))
+            EngineStroke::Dab(Box::new(genphoto_engine::retouch_cmds::live_pattern_impressionist(&app.session, &p).ok()?))
         } else {
-            EngineStroke::Retouch(Box::new(photocraft_engine::retouch_cmds::LiveRetouch::begin(&app.session, "paint.patternStamp", &p).ok()?))
+            EngineStroke::Retouch(Box::new(genphoto_engine::retouch_cmds::LiveRetouch::begin(&app.session, "paint.patternStamp", &p).ok()?))
         }
     } else if d.tool == Tool::BackgroundEraser {
         // The params `eraser_ui::finish_stroke` commits (layer pixels only).
         let mut p = crate::eraser_ui::background_eraser_params(app, &d.points);
         unsmoothed_line(&mut p, d.line);
-        EngineStroke::Dab(Box::new(photocraft_engine::eraser_cmds::live_background_eraser(&app.session, &p).ok()?))
+        EngineStroke::Dab(Box::new(genphoto_engine::eraser_cmds::live_background_eraser(&app.session, &p).ok()?))
     } else if let Some(cmd) = live_retouch_command(d.tool) {
         // The params `retouch_ui::finish_stroke` commits.
         let mut p = if d.tool == Tool::HistoryBrush {
@@ -546,10 +546,10 @@ pub(super) fn begin_live_stroke(app: &PhotocraftApp, d: &PaintStroke) -> Option<
         p["points"] = json!(d.points);
         p["target"] = paint_target(app);
         unsmoothed_line(&mut p, d.line);
-        EngineStroke::Retouch(Box::new(photocraft_engine::retouch_cmds::LiveRetouch::begin(&app.session, cmd, &p).ok()?))
+        EngineStroke::Retouch(Box::new(genphoto_engine::retouch_cmds::LiveRetouch::begin(&app.session, cmd, &p).ok()?))
     } else {
         let p = stroke_params(app, d, &app.stylus.stroke_points(&d.points));
-        EngineStroke::Brush(Box::new(photocraft_engine::brush_cmds::LiveStroke::begin_with(&app.session, stroke_command(app, d.tool), &p).ok()?))
+        EngineStroke::Brush(Box::new(genphoto_engine::brush_cmds::LiveStroke::begin_with(&app.session, stroke_command(app, d.tool), &p).ok()?))
     };
     let n = STROKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) & 0xff_ffff;
     let damage = vec![stroke.bounds()];
@@ -570,13 +570,13 @@ pub(super) fn begin_live_stroke(app: &PhotocraftApp, d: &PaintStroke) -> Option<
 /// rotation the commit's `paint.stroke` gets for them. The paint tool calls it once per pass, after
 /// the pass's moves, and again at the release; a second call in a pass with no new points feeds
 /// nothing.
-pub(super) fn feed_live_stroke(app: &mut PhotocraftApp, stroke: &PaintStroke) {
+pub(super) fn feed_live_stroke(app: &mut GenPhotoApp, stroke: &PaintStroke) {
     feed_live_stroke_waiting(app, stroke, LIVE_STROKE_WAIT);
 }
 
 /// [`feed_live_stroke`], waiting at most `wait` for the stroke to paint (tests: not at all, to
 /// hand points to a stroke that is busy).
-pub(super) fn feed_live_stroke_waiting(app: &mut PhotocraftApp, stroke: &PaintStroke, wait: std::time::Duration) {
+pub(super) fn feed_live_stroke_waiting(app: &mut GenPhotoApp, stroke: &PaintStroke, wait: std::time::Duration) {
     let Some(l) = app.live_stroke.as_mut() else { return };
     if l.preview_failed {
         return;
@@ -604,7 +604,7 @@ const LIVE_STROKE_WAIT_MS: u64 = 6;
 
 /// Record painted steps on the live stroke. A failed one drops the live stroke (the commit then
 /// renders the stroke itself), except the Mixer Brush's, which keeps its last valid preview.
-fn take_steps(app: &mut PhotocraftApp, tool: Tool, steps: Vec<Step>) {
+fn take_steps(app: &mut GenPhotoApp, tool: Tool, steps: Vec<Step>) {
     let Some(l) = app.live_stroke.as_mut() else { return };
     for step in steps {
         match step {
@@ -626,11 +626,11 @@ fn take_steps(app: &mut PhotocraftApp, tool: Tool, steps: Vec<Step>) {
 }
 
 /// Is the live stroke still painting points it was given?
-pub(super) fn live_stroke_busy(app: &PhotocraftApp) -> bool {
+pub(super) fn live_stroke_busy(app: &GenPhotoApp) -> bool {
     app.live_stroke.as_ref().is_some_and(|l| l.paint.busy())
 }
 
-impl PhotocraftApp {
+impl GenPhotoApp {
     /// Is the live stroke still painting, or holding steps the canvas hasn't shown yet? Lets a
     /// test read the canvas only once what it shows is the whole stroke so far (#13477).
     pub fn live_stroke_busy(&self) -> bool {
@@ -640,7 +640,7 @@ impl PhotocraftApp {
 
 /// The points the live retouching stroke has rendered.
 #[cfg(test)]
-pub(crate) fn live_retouch_points(app: &PhotocraftApp) -> Option<Vec<photocraft_engine::paint::StrokePoint>> {
+pub(crate) fn live_retouch_points(app: &GenPhotoApp) -> Option<Vec<genphoto_engine::paint::StrokePoint>> {
     app.live_stroke.as_ref()?.paint.peek(|stroke| match stroke {
         EngineStroke::Retouch(l) => Some(l.points().to_vec()),
         _ => None,
@@ -651,7 +651,7 @@ pub(crate) fn live_retouch_points(app: &PhotocraftApp) -> Option<Vec<photocraft_
 /// or Smudge one, with the drag points it hasn't rendered yet, to the command
 /// `retouch_ui::finish_stroke` commits, which then takes its pixels instead of rendering the
 /// stroke again.
-pub(super) fn offer_live_retouch(app: &mut PhotocraftApp, d: &PaintStroke) {
+pub(super) fn offer_live_retouch(app: &mut GenPhotoApp, d: &PaintStroke) {
     let dab = crate::retouch_ui::dab_params(app, d.tool).is_some();
     if !dab && !matches!(d.tool, Tool::CloneStamp | Tool::HistoryBrush) {
         return;
@@ -661,7 +661,7 @@ pub(super) fn offer_live_retouch(app: &mut PhotocraftApp, d: &PaintStroke) {
     if steps.iter().any(Result::is_err) {
         return;
     }
-    let rest: Vec<_> = d.points.get(fed..).unwrap_or_default().iter().map(|q| photocraft_engine::paint::StrokePoint::new(q[0], q[1], q[2] as f32)).collect();
+    let rest: Vec<_> = d.points.get(fed..).unwrap_or_default().iter().map(|q| genphoto_engine::paint::StrokePoint::new(q[0], q[1], q[2] as f32)).collect();
     // A refused offer (the brush changed mid-stroke, say) leaves the commit to render the stroke.
     match stroke {
         EngineStroke::Retouch(live) if !dab => offer_retouch(app, live, &rest),
@@ -670,13 +670,13 @@ pub(super) fn offer_live_retouch(app: &mut PhotocraftApp, d: &PaintStroke) {
     }
 }
 
-fn offer_retouch(app: &mut PhotocraftApp, mut live: Box<photocraft_engine::retouch_cmds::LiveRetouch>, rest: &[photocraft_engine::paint::StrokePoint]) {
+fn offer_retouch(app: &mut GenPhotoApp, mut live: Box<genphoto_engine::retouch_cmds::LiveRetouch>, rest: &[genphoto_engine::paint::StrokePoint]) {
     if rest.is_empty() || live.push(rest).is_ok() {
         let _ = app.session.offer_live_retouch(*live);
     }
 }
 
-fn offer_dab(app: &mut PhotocraftApp, mut live: Box<photocraft_engine::retouch_cmds::LiveDab>, rest: &[photocraft_engine::paint::StrokePoint]) {
+fn offer_dab(app: &mut GenPhotoApp, mut live: Box<genphoto_engine::retouch_cmds::LiveDab>, rest: &[genphoto_engine::paint::StrokePoint]) {
     if rest.is_empty() || live.push(rest).is_ok() {
         let _ = app.session.offer_live_dab(*live);
     }
@@ -686,7 +686,7 @@ fn offer_dab(app: &mut PhotocraftApp, mut live: Box<photocraft_engine::retouch_c
 /// pressure the pen reached during the contact, not just the first sample's (#1798). A mouse is
 /// unchanged at full pressure.
 // PLAN: the contract says `&PaintStroke`; the tap raises the stroke's one point, so this takes `&mut`.
-pub(super) fn tap_at_peak_pressure(app: &mut PhotocraftApp, stroke: &mut PaintStroke) {
+pub(super) fn tap_at_peak_pressure(app: &mut GenPhotoApp, stroke: &mut PaintStroke) {
     if app.stylus.sample().is_none() || stroke.points.len() != 1 {
         return;
     }
@@ -705,14 +705,14 @@ pub(super) const HOLD_REPEAT_MS: f64 = 16.0;
 
 /// Is the live stroke one that changes while the pointer is held still (airbrush Build-up, or
 /// smoothing catching up)? Only then does a held pointer repeat its point and keep repainting.
-pub(super) fn stroke_wants_time(app: &PhotocraftApp) -> bool {
+pub(super) fn stroke_wants_time(app: &GenPhotoApp) -> bool {
     app.live_stroke.as_ref().is_some_and(LiveStroke::wants_time)
 }
 
 /// Ends a painting gesture at its release: the painting part of the old gesture finish. A click
 /// with no drag leaves the one press point (already snapped at the press), so it commits that
 /// one dab and moves nothing.
-pub(crate) fn finish(app: &mut PhotocraftApp, stroke: PaintStroke) {
+pub(crate) fn finish(app: &mut GenPhotoApp, stroke: PaintStroke) {
     let d = stroke;
     // Control can select a different tool and release before the next frame cancels the gesture.
     // Cancel before even recording a Shift-stroke anchor, including the preview fallback paths.
@@ -770,7 +770,7 @@ pub(crate) fn finish(app: &mut PhotocraftApp, stroke: PaintStroke) {
 
 /// The Mixer Brush's release: its live stroke's pixels are committed when the preview held, else
 /// the whole stroke is rendered by the command.
-fn finish_mixer(app: &mut PhotocraftApp, d: &PaintStroke) {
+fn finish_mixer(app: &mut GenPhotoApp, d: &PaintStroke) {
     // The release can carry a new endpoint. Feed those samples before offering the
     // already-rendered document for commit.
     feed_live_stroke(app, d);
@@ -812,7 +812,7 @@ fn finish_mixer(app: &mut PhotocraftApp, d: &PaintStroke) {
 /// Commit a Brush, Pencil or Eraser drag. The live stroke already rendered it: its pixels are
 /// offered to the commit (`Session::offer_live_stroke`), so release costs no second render, and
 /// the canvas then refreshes only what it hadn't shown yet (`CommittedStroke`).
-pub(super) fn commit_brush_stroke(app: &mut PhotocraftApp, d: &PaintStroke) -> Option<bool> {
+pub(super) fn commit_brush_stroke(app: &mut GenPhotoApp, d: &PaintStroke) -> Option<bool> {
     let live = app.live_stroke.take();
     let mut p = stroke_params(app, d, &app.stylus.stroke_points(&d.points));
     if let Some(seed) = live.as_ref().and_then(|l| l.seed) {
@@ -855,7 +855,7 @@ pub(super) fn commit_brush_stroke(app: &mut PhotocraftApp, d: &PaintStroke) -> O
     let after = app.session.documents().iter().find(|st| st.doc.id == doc).map(|st| (st.revision, st.doc.clone()));
     let from_live = r.get("fromLive").and_then(serde_json::Value::as_bool) == Some(true);
     if from_live && let Some((revision, after)) = after {
-        let relayout = before.map_or(DRect::EMPTY, |b| photocraft_compose::relayout_damage(&b, &after));
+        let relayout = before.map_or(DRect::EMPTY, |b| genphoto_compose::relayout_damage(&b, &after));
         app.committed_stroke = Some(CommittedStroke { doc, revision, key, damage, relayout });
     } else {
         // Rendered again from scratch: the commit's damage rect refreshes the stroke.
@@ -868,38 +868,38 @@ pub(super) fn commit_brush_stroke(app: &mut PhotocraftApp, d: &PaintStroke) -> O
 
 /// Pencil (and a Pencil-mode Eraser) dabs sit on the pixel grid. Clicks anywhere inside one
 /// pixel must produce the same point, or a ⇧-click line changes with the sub-pixel position.
-pub(super) fn snap_aliased_tip(app: &PhotocraftApp, tool: Tool, x: f64, y: f64) -> (f64, f64) {
+pub(super) fn snap_aliased_tip(app: &GenPhotoApp, tool: Tool, x: f64, y: f64) -> (f64, f64) {
     let pencil = tool == Tool::Pencil || crate::eraser_ui::pencil_mode(app, tool);
     if !pencil {
         return (x, y);
     }
-    let (cx, cy) = photocraft_engine::paint::grid_center(x, y, app.session.tools.brush.size);
+    let (cx, cy) = genphoto_engine::paint::grid_center(x, y, app.session.tools.brush.size);
     (f64::from(cx), f64::from(cy))
 }
 
 /// "mask" when the Layers panel targets (or the canvas shows) the active layer's mask, or the layer
 /// is an adjustment layer with one (it has no pixels: #4298), else "pixels".
-pub fn paint_target(app: &PhotocraftApp) -> serde_json::Value {
+pub fn paint_target(app: &GenPhotoApp) -> serde_json::Value {
     app.session.active().map_or_else(|| json!("pixels"), |st| paint_target_for_document(app, st))
 }
 
 /// The same target policy for a live document that is not necessarily the active tab.
-pub(crate) fn paint_target_for_document(app: &PhotocraftApp, st: &photocraft_engine::DocState) -> serde_json::Value {
-    use photocraft_engine::channel_cmds::ChannelTarget;
+pub(crate) fn paint_target_for_document(app: &GenPhotoApp, st: &genphoto_engine::DocState) -> serde_json::Value {
+    use genphoto_engine::channel_cmds::ChannelTarget;
     // A targeted alpha channel (Channels panel) or Quick Mask mode wins over the layer.
     match st.channel_view.target {
         ChannelTarget::Alpha(i) if i < st.doc.channels.len() => return json!({ "channel": i }),
         ChannelTarget::Composite if st.doc.quick_mask.is_some() => return json!("quickMask"),
         ChannelTarget::LayerMask => return json!("mask"),
         ChannelTarget::Color(_) => {
-            if let Some(view) = photocraft_engine::mask_view_cmds::current(st) {
+            if let Some(view) = genphoto_engine::mask_view_cmds::current(st) {
                 return json!(if view.filter { "filterMask" } else { "mask" });
             }
             // A colour set edits a raster layer's own pixels. The rows stay selected across layer
             // switches, so an adjustment layer's mask and a layer that needs rasterizing first
             // keep the layer's own target below.
-            let raster = st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_)));
-            if raster && let Some(colors) = st.channel_view.color_selection(photocraft_engine::channel_cmds::color_count(&st.doc)) {
+            let raster = st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| matches!(l.content, genphoto_doc::LayerContent::Raster(_)));
+            if raster && let Some(colors) = st.channel_view.color_selection(genphoto_engine::channel_cmds::color_count(&st.doc)) {
                 return colors.params();
             }
         }
@@ -911,22 +911,22 @@ pub(crate) fn paint_target_for_document(app: &PhotocraftApp, st: &photocraft_eng
     }
     let has_mask = st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| l.mask.is_some());
     // Viewing the mask (⌥-click its thumbnail, #196) paints the mask.
-    let viewing = photocraft_engine::mask_view_cmds::current(st).is_some_and(|v| !v.filter);
+    let viewing = genphoto_engine::mask_view_cmds::current(st).is_some_and(|v| !v.filter);
     let mask = app.ui.mask_target || viewing || crate::adjustment_layer_active(st);
     json!(if mask && has_mask { "mask" } else { "pixels" })
 }
 
 /// Colour rows can remain selected behind a viewed mask; restrictions follow what is edited.
 /// Several rows stop Move and transforms on any layer, which the engine refuses there too.
-pub(crate) fn multiple_color_target(app: &PhotocraftApp) -> bool {
+pub(crate) fn multiple_color_target(app: &GenPhotoApp) -> bool {
     let Some(st) = app.session.active() else { return false };
-    matches!(st.channel_view.target, photocraft_engine::channel_cmds::ChannelTarget::Color(_))
-        && photocraft_engine::mask_view_cmds::current(st).is_none()
-        && photocraft_engine::color_channels::selected(&app.session).is_some_and(|colors| colors.len() > 1)
+    matches!(st.channel_view.target, genphoto_engine::channel_cmds::ChannelTarget::Color(_))
+        && genphoto_engine::mask_view_cmds::current(st).is_none()
+        && genphoto_engine::color_channels::selected(&app.session).is_some_and(|colors| colors.len() > 1)
 }
 
 /// A real Eraser mode change starts a new sequence of Shift-click strokes.
-pub(crate) fn set_eraser_mode(app: &mut PhotocraftApp, mode: &str) {
+pub(crate) fn set_eraser_mode(app: &mut GenPhotoApp, mode: &str) {
     if app.ui.tool_options.eraser_mode != mode {
         app.ui.tool_options.eraser_mode = mode.into();
         app.last_stroke_end = None;

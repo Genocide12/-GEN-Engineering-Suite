@@ -7,13 +7,13 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 use super::COMMAND;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// A document with the New Layer dialog open over it.
 fn dialog() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 16})).unwrap();
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, COMMAND, json!({})).unwrap();
@@ -21,8 +21,8 @@ fn dialog() -> H {
         .with_size(egui::vec2(1280.0, 800.0))
         .with_max_steps(64)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }

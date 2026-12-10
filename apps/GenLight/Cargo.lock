@@ -2283,8 +2283,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -5694,7 +5694,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft"
+name = "genlight"
 version = "0.22.0"
 dependencies = [
  "chrono",
@@ -5703,13 +5703,13 @@ dependencies = [
  "craft-update 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
  "eframe",
  "egui",
- "lightcraft-codecs",
- "lightcraft-engine",
- "lightcraft-raster",
- "lightcraft-sysmem",
- "lightcraft-testkit",
- "lightcraft-ui-egui",
- "lightcraft-wincolor",
+ "genlight-codecs",
+ "genlight-engine",
+ "genlight-raster",
+ "genlight-sysmem",
+ "genlight-testkit",
+ "genlight-ui-egui",
+ "genlight-wincolor",
  "log",
  "muda",
  "objc2 0.6.5",
@@ -5727,17 +5727,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-catalog"
+name = "genlight-catalog"
 version = "0.22.0"
 dependencies = [
  "chrono",
  "crc32fast",
  "dhat",
- "lightcraft-develop",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raw",
- "lightcraft-testkit",
+ "genlight-develop",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raw",
+ "genlight-testkit",
  "log",
  "proptest",
  "serde",
@@ -5748,24 +5748,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-cli"
+name = "genlight-cli"
 version = "0.22.0"
 dependencies = [
  "dhat",
- "lightcraft-codecs",
- "lightcraft-denoise",
- "lightcraft-engine",
- "lightcraft-mcp",
- "lightcraft-merge",
- "lightcraft-raster",
- "lightcraft-sysmem",
- "lightcraft-testkit",
- "lightcraft-ui-egui",
+ "genlight-codecs",
+ "genlight-denoise",
+ "genlight-engine",
+ "genlight-mcp",
+ "genlight-merge",
+ "genlight-raster",
+ "genlight-sysmem",
+ "genlight-testkit",
+ "genlight-ui-egui",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-codecs"
+name = "genlight-codecs"
 version = "0.22.0"
 dependencies = [
  "bytemuck",
@@ -5784,10 +5784,10 @@ dependencies = [
  "craft-video",
  "dhat",
  "jpeg-encoder 0.7.1",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-raster",
- "lightcraft-testkit",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-raster",
+ "genlight-testkit",
  "proptest",
  "rayon",
  "serde",
@@ -5795,22 +5795,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-color"
+name = "genlight-color"
 version = "0.22.0"
 dependencies = [
  "craft-color-transform",
- "lightcraft-geom",
+ "genlight-geom",
  "proptest",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-denoise"
+name = "genlight-denoise"
 version = "0.22.0"
 dependencies = [
  "faer-core",
- "lightcraft-denoise-core",
- "lightcraft-raster",
+ "genlight-denoise-core",
+ "genlight-raster",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -5822,11 +5822,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-denoise-core"
+name = "genlight-denoise-core"
 version = "0.22.0"
 dependencies = [
  "dhat",
- "lightcraft-raster",
+ "genlight-raster",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -5838,12 +5838,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-develop"
+name = "genlight-develop"
 version = "0.22.0"
 dependencies = [
  "craft-mime",
- "lightcraft-color",
- "lightcraft-geom",
+ "genlight-color",
+ "genlight-geom",
  "miniz_oxide 0.9.1",
  "proptest",
  "serde",
@@ -5851,7 +5851,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-engine"
+name = "genlight-engine"
 version = "0.22.0"
 dependencies = [
  "ab_glyph",
@@ -5872,28 +5872,28 @@ dependencies = [
  "harfrust 0.13.3",
  "jiff",
  "libc",
- "lightcraft-catalog",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-denoise-core",
- "lightcraft-develop",
- "lightcraft-faces",
- "lightcraft-fetch",
- "lightcraft-geocode",
- "lightcraft-geom",
- "lightcraft-gpu",
- "lightcraft-lensdb",
- "lightcraft-merge",
- "lightcraft-meta",
- "lightcraft-pipeline",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
- "lightcraft-segment",
- "lightcraft-slideshow",
- "lightcraft-testkit",
+ "genlight-catalog",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-denoise-core",
+ "genlight-develop",
+ "genlight-faces",
+ "genlight-fetch",
+ "genlight-geocode",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-lensdb",
+ "genlight-merge",
+ "genlight-meta",
+ "genlight-pipeline",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "genlight-segment",
+ "genlight-slideshow",
+ "genlight-testkit",
  "log",
  "miniz_oxide 0.9.1",
  "rayon",
@@ -5907,10 +5907,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-faces"
+name = "genlight-faces"
 version = "0.22.0"
 dependencies = [
- "lightcraft-testkit",
+ "genlight-testkit",
  "matrixmultiply",
  "ndarray",
  "proptest",
@@ -5922,7 +5922,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-fetch"
+name = "genlight-fetch"
 version = "0.22.0"
 dependencies = [
  "craft-http-url",
@@ -5934,14 +5934,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-film"
+name = "genlight-film"
 version = "0.22.0"
 dependencies = [
  "libm",
 ]
 
 [[package]]
-name = "lightcraft-geocode"
+name = "genlight-geocode"
 version = "0.22.0"
 dependencies = [
  "craft-zip",
@@ -5949,7 +5949,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-geom"
+name = "genlight-geom"
 version = "0.22.0"
 dependencies = [
  "proptest",
@@ -5957,30 +5957,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-gpu"
+name = "genlight-gpu"
 version = "0.22.0"
 dependencies = [
  "bytemuck",
  "candle-core",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-develop",
- "lightcraft-faces",
- "lightcraft-geom",
- "lightcraft-gpu",
- "lightcraft-pipeline",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
- "lightcraft-segment",
- "lightcraft-testkit",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-develop",
+ "genlight-faces",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-pipeline",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "genlight-segment",
+ "genlight-testkit",
  "log",
  "pollster 1.0.1",
  "wgpu",
 ]
 
 [[package]]
-name = "lightcraft-inpaint"
+name = "genlight-inpaint"
 version = "0.22.0"
 dependencies = [
  "craft-develop",
@@ -5988,39 +5988,39 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-lensdb"
+name = "genlight-lensdb"
 version = "0.22.0"
 dependencies = [
  "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "lightcraft-develop",
- "lightcraft-geom",
+ "genlight-develop",
+ "genlight-geom",
 ]
 
 [[package]]
-name = "lightcraft-mcp"
+name = "genlight-mcp"
 version = "0.22.0"
 dependencies = [
  "craft-automation",
  "craft-control",
  "craft-mime",
- "lightcraft-codecs",
- "lightcraft-engine",
- "lightcraft-raster",
+ "genlight-codecs",
+ "genlight-engine",
+ "genlight-raster",
  "log",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-merge"
+name = "genlight-merge"
 version = "0.22.0"
 dependencies = [
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
  "log",
  "rayon",
  "serde",
@@ -6028,7 +6028,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-meta"
+name = "genlight-meta"
 version = "0.22.0"
 dependencies = [
  "chrono",
@@ -6037,14 +6037,14 @@ dependencies = [
  "craft-psd",
  "craft-raw",
  "craft-tiff",
- "lightcraft-geom",
+ "genlight-geom",
  "proptest",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-pipeline"
+name = "genlight-pipeline"
 version = "0.22.0"
 dependencies = [
  "craft-cms 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
@@ -6055,13 +6055,13 @@ dependencies = [
  "craft-geom",
  "craft-image-codecs",
  "dhat",
- "lightcraft-color",
- "lightcraft-develop",
- "lightcraft-geom",
- "lightcraft-inpaint",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
+ "genlight-color",
+ "genlight-develop",
+ "genlight-geom",
+ "genlight-inpaint",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
  "proptest",
  "rayon",
  "serde",
@@ -6069,29 +6069,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-preview"
+name = "genlight-preview"
 version = "0.22.0"
 dependencies = [
  "craft-image-codecs",
- "lightcraft-raster",
+ "genlight-raster",
  "log",
  "siphasher",
 ]
 
 [[package]]
-name = "lightcraft-raster"
+name = "genlight-raster"
 version = "0.22.0"
 dependencies = [
  "libc",
- "lightcraft-color",
- "lightcraft-geom",
+ "genlight-color",
+ "genlight-geom",
  "proptest",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-raw"
+name = "genlight-raw"
 version = "0.22.0"
 dependencies = [
  "chrono",
@@ -6104,11 +6104,11 @@ dependencies = [
  "craft-tiff",
  "dhat",
  "jixel",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raster",
- "lightcraft-testkit",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raster",
+ "genlight-testkit",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -6118,24 +6118,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-scenes"
+name = "genlight-scenes"
 version = "0.22.0"
 dependencies = [
  "craft-image-codecs",
- "lightcraft-color",
- "lightcraft-raster",
+ "genlight-color",
+ "genlight-raster",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-segment"
+name = "genlight-segment"
 version = "0.22.0"
 dependencies = [
  "candle-core",
  "candle-nn",
- "lightcraft-fetch",
- "lightcraft-testkit",
+ "genlight-fetch",
+ "genlight-testkit",
  "log",
  "rayon",
  "serde",
@@ -6144,24 +6144,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-slideshow"
+name = "genlight-slideshow"
 version = "0.22.0"
 dependencies = [
- "lightcraft-raster",
+ "genlight-raster",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-sysmem"
+name = "genlight-sysmem"
 version = "0.22.0"
 
 [[package]]
-name = "lightcraft-testkit"
+name = "genlight-testkit"
 version = "0.22.0"
 
 [[package]]
-name = "lightcraft-ui-egui"
+name = "genlight-ui-egui"
 version = "0.22.0"
 dependencies = [
  "craft",
@@ -6170,22 +6170,22 @@ dependencies = [
  "egui",
  "egui_extras",
  "egui_kittest",
- "lightcraft-catalog",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-develop",
- "lightcraft-engine",
- "lightcraft-faces",
- "lightcraft-geom",
- "lightcraft-gpu",
- "lightcraft-merge",
- "lightcraft-meta",
- "lightcraft-pipeline",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-slideshow",
- "lightcraft-testkit",
+ "genlight-catalog",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-develop",
+ "genlight-engine",
+ "genlight-faces",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-merge",
+ "genlight-meta",
+ "genlight-pipeline",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-slideshow",
+ "genlight-testkit",
  "log",
  "pollster 1.0.1",
  "serde",
@@ -6195,20 +6195,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-web"
+name = "genlight-web"
 version = "0.22.0"
 dependencies = [
  "crc32fast",
  "eframe",
  "egui",
  "js-sys",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-engine",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-ui-egui",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-engine",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-ui-egui",
  "log",
  "serde",
  "serde_json",
@@ -6218,10 +6218,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-wincolor"
+name = "genlight-wincolor"
 version = "0.22.0"
 dependencies = [
- "lightcraft-testkit",
+ "genlight-testkit",
  "windows-sys 0.61.2",
 ]
 
@@ -10216,7 +10216,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -10226,14 +10226,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]

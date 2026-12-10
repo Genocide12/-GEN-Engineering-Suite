@@ -2,7 +2,7 @@
 //! shape to its text again (`board.fitShape`), and shows only while there is text cut off.
 
 use egui::accesskit::Role;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::json;
 
 use crate::board_ui_tests::{board, click};

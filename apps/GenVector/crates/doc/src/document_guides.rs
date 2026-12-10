@@ -523,7 +523,7 @@ impl Document {
             };
             let Some(layer) = self.parent_of(id) else { continue };
             let path = self.alloc_id();
-            let look = crate::Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::None, 0.0);
+            let look = crate::Appearance::basic(genvector_color::Paint::None, genvector_color::Paint::None, 0.0);
             let mut n = Node::path(path, craft_geom::shapes::line(a, b), look);
             if let NodeKind::Path { guide, .. } = &mut n.kind {
                 *guide = true;

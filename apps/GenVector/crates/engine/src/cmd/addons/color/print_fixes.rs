@@ -7,10 +7,10 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_doc::overprint::{OverprintBlack, is_paper_white};
-use vectorcraft_doc::{ColorMode, Node, NodeKind};
+use genvector_color::Color;
+use genvector_color::swatch::REGISTRATION;
+use genvector_doc::overprint::{OverprintBlack, is_paper_white};
+use genvector_doc::{ColorMode, Node, NodeKind};
 
 use super::super::super::colorcmds::{Recolor, Scope, keeping_series_paint};
 use super::super::super::overprint::edit_counted;
@@ -110,7 +110,7 @@ impl Fixes {
 
     /// The overprint fixes on `n` and everything inside it: (objects whose white overprint was
     /// removed, objects set to overprint black). `spots`: the document's spot swatch names; `inks`:
-    /// those that linked colors print as ([`vectorcraft_doc::Document::spot_ink_names`]).
+    /// those that linked colors print as ([`genvector_doc::Document::spot_ink_names`]).
     fn overprint(&self, n: &mut Node, black: &OverprintBlack, spots: &[String], inks: &BTreeSet<String>) -> (usize, usize) {
         let white = usize::from(self.remove_white_overprint && self.unset_white(n, inks));
         let blacks = self.overprint_black > 0.0 && (!self.text_only || matches!(n.kind, NodeKind::Text(_)));

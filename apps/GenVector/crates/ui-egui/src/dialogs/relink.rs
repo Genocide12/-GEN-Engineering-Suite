@@ -26,7 +26,7 @@ use craft::ui::runtime::env::Label;
 use craft::ui::runtime::overlay::CloseReason;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 const KEY: &str = "relink";
 const CMD: &str = "links.relink";
@@ -45,7 +45,7 @@ fn scope_label(scope: &str) -> Label {
 }
 
 /// Open the dialog on the images and placed documents `ids` (default: the selected ones).
-pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp, p: &Value) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     let document = (st.uid, st.reverts);
     let ids = match p.get("ids").filter(|v| !v.is_null()) {
@@ -89,7 +89,7 @@ pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 
 /// The relink rule: one `links.relink` call with the answer's parameters, and the status it earns. OK is refused in
 /// another document, and in the opening document after File > Revert has replaced its content.
-fn relink(app: &mut VectorcraftApp, ((document, reverts), params): &((u64, u64), Value)) -> Result<(), String> {
+fn relink(app: &mut GenVectorApp, ((document, reverts), params): &((u64, u64), Value)) -> Result<(), String> {
     let refusal = match app.session.active() {
         Some(st) if st.uid == *document && st.reverts == *reverts => None,
         Some(st) if st.uid == *document => Some(tl!("The document was reverted. Reopen this dialog to continue.")),
@@ -172,7 +172,7 @@ impl RelinkDialog {
         }
         let Some(host) = Host::try_of_ctx(ctx) else { return };
         let mut request = PickRequest::open("relink");
-        for (name, extensions) in vectorcraft_engine::cmd::fileio::place_filters() {
+        for (name, extensions) in genvector_engine::cmd::fileio::place_filters() {
             request = request.filter(name, extensions);
         }
         self.pick = Some(host.files().pick(request));
@@ -333,7 +333,7 @@ impl StackDialog for RelinkDialog {
 mod tests {
     use super::*;
     use crate::tests::picks::{answer_dialog, open_dialogs, scripted};
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     fn png(rgb: [u8; 3]) -> Vec<u8> {
         let [r, g, b] = rgb;
@@ -349,27 +349,27 @@ mod tests {
     }
 
     /// A fresh folder with the PNG files `names` → (app with a document, folder).
-    fn setup(name: &str, names: &[&str]) -> (VectorcraftApp, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-relink-{name}-{}", std::process::id()));
+    fn setup(name: &str, names: &[&str]) -> (GenVectorApp, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("genvector-relink-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("new")).unwrap();
         for n in names {
             std::fs::write(dir.join(n), png([200, 0, 0])).unwrap();
         }
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         (app, dir)
     }
 
-    fn place(app: &mut VectorcraftApp, path: &std::path::Path) -> u64 {
+    fn place(app: &mut GenVectorApp, path: &std::path::Path) -> u64 {
         app.run("file.place", json!({"path": path.to_string_lossy()})).unwrap()["ids"][0].as_u64().unwrap()
     }
 
-    fn link_path(app: &VectorcraftApp, id: u64) -> String {
+    fn link_path(app: &GenVectorApp, id: u64) -> String {
         let st = app.session.active().unwrap();
-        match st.doc.node(vectorcraft_doc::NodeId(id)).map(|n| &n.kind) {
-            Some(vectorcraft_doc::NodeKind::Image(im)) => im.link.as_ref().map(|l| l.path.clone()).unwrap_or_default(),
+        match st.doc.node(genvector_doc::NodeId(id)).map(|n| &n.kind) {
+            Some(genvector_doc::NodeKind::Image(im)) => im.link.as_ref().map(|l| l.path.clone()).unwrap_or_default(),
             _ => String::new(),
         }
     }
@@ -380,12 +380,12 @@ mod tests {
         p.to_string_lossy().into_owned()
     }
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &GenVectorApp) -> egui::Context {
         app.ui_ctx.clone().expect("a window")
     }
 
     /// One frame of the dialogs, the held-OK pump, and the frame that closes an accepted dialog.
-    fn pass(app: &mut VectorcraftApp) {
+    fn pass(app: &mut GenVectorApp) {
         let ctx = ctx(app);
         let dialogs = app.dialogs().expect("a window");
         for _ in 0..2 {
@@ -395,16 +395,16 @@ mod tests {
         }
     }
 
-    fn relink_dialog(app: &VectorcraftApp) -> craft::ui::dialog::OpenDialog {
+    fn relink_dialog(app: &GenVectorApp) -> craft::ui::dialog::OpenDialog {
         open_dialogs(app).into_iter().find(|d| d.key.as_deref() == Some(KEY)).expect("the relink dialog")
     }
 
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &GenVectorApp) -> Value {
         relink_dialog(app).fields.expect("fields")
     }
 
     /// Sets `set` and presses OK of the open Relink dialog.
-    fn ok(app: &mut VectorcraftApp, set: &[(&str, Value)]) {
+    fn ok(app: &mut GenVectorApp, set: &[(&str, Value)]) {
         let id = relink_dialog(app).id;
         answer_dialog(app, id, set, true);
         pass(app);
@@ -468,7 +468,7 @@ mod tests {
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         let original = dir.join("photo.png").to_string_lossy().into_owned();
         let id = place(&mut app, &dir.join("photo.png"));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.genvector")})).unwrap();
         let chosen = new_file(&dir, "replacement.png");
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
         panel.room(egui::vec2(900.0, 700.0));
@@ -709,7 +709,7 @@ mod tests {
     fn missing_links_from_this_folder_relinks_the_others_found_there() {
         let (mut app, dir) = setup("missing", &["a.png", "b.png"]);
         let (a, b) = (place(&mut app, &dir.join("a.png")), place(&mut app, &dir.join("b.png")));
-        let doc = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+        let doc = dir.join("doc.genvector").to_string_lossy().into_owned();
         app.run("document.save", json!({"path": doc})).unwrap();
         for n in ["a.png", "b.png"] {
             std::fs::remove_file(dir.join(n)).unwrap();

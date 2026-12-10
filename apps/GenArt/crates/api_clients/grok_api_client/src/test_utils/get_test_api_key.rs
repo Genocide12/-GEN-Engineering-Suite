@@ -4,7 +4,7 @@ use errors::AnyhowResult;
 
 use crate::creds::grok_api_key::GrokApiKey;
 
-const GROK_API_KEY_PATH: &str = "/Users/bt/Artcraft/credentials/grok_api_key.txt";
+const GROK_API_KEY_PATH: &str = "/Users/bt/GenArt/credentials/grok_api_key.txt";
 
 /// Load a Grok (xAI) API key from the local credentials file. Whitespace is
 /// trimmed because base64-style key files often pick up a trailing newline.

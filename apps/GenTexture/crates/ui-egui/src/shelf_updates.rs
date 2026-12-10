@@ -5,7 +5,7 @@ use egui_phosphor::regular as ic;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::property_sheet::{NumberField, PropertySheet, SIDE_PADDING_POINTS, SectionScope, in_scope};
 use crate::widgets::icon_dropdown_button;
@@ -57,7 +57,7 @@ fn last_run_id() -> Id {
 }
 
 /// Runs the automatic updates once their minutes have passed since the last run, and wakes the app for the next one
-pub(crate) fn tick(app: &mut TextureCraftApp, ctx: &Context) {
+pub(crate) fn tick(app: &mut GenTextureApp, ctx: &Context) {
     let failures_id = Id::unique("shelf_updates_reported_failures");
     ctx.data_mut(|data| {
         let owner = data.get_temp_mut_or(failures_id, app.session.project_id);
@@ -98,7 +98,7 @@ pub(crate) fn tick(app: &mut TextureCraftApp, ctx: &Context) {
 }
 
 /// Read the user's saved assets from disk again and redraw their thumbnails
-pub(crate) fn refresh_assets(app: &mut TextureCraftApp) {
+pub(crate) fn refresh_assets(app: &mut GenTextureApp) {
     app.library = None;
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -110,7 +110,7 @@ pub(crate) fn refresh_assets(app: &mut TextureCraftApp) {
 }
 
 /// Reads the project's changed image files again; a file that is gone or can't be read says why once, until it reads again
-fn update_resources(app: &mut TextureCraftApp, ctx: &Context, failures_id: Id) {
+fn update_resources(app: &mut GenTextureApp, ctx: &Context, failures_id: Id) {
     let Some(status) = app.run("resource.status", json!({})) else { return };
     let rows = status["resources"].as_array().into_iter().flatten();
     let mut failures: Vec<(String, String)> = rows.filter(|row| row["status"] == "missing").map(|row| (text(&row["name"]), text(&row["error"]))).collect();
@@ -135,13 +135,13 @@ fn update_resources(app: &mut TextureCraftApp, ctx: &Context, failures_id: Id) {
 
 /// Reads the files of `names` (every changed image when None) again through the Resources Updater, which says what happened
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn update_from_files(app: &mut TextureCraftApp, names: Option<Vec<String>>) {
+pub(crate) fn update_from_files(app: &mut GenTextureApp, names: Option<Vec<String>>) {
     crate::resources_updater::update(app, names);
 }
 
 /// The browser reads no files: the command's refusal says so
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn update_from_files(app: &mut TextureCraftApp, names: Option<Vec<String>>) {
+pub(crate) fn update_from_files(app: &mut GenTextureApp, names: Option<Vec<String>>) {
     app.run("resource.update", names.map_or_else(|| json!({}), |names| json!({ "names": names })));
 }
 
@@ -151,7 +151,7 @@ fn text(value: &serde_json::Value) -> String {
 }
 
 /// The refresh button with its popup of update settings, opening upward from the toolbar `panel` with its left edge on the panel's
-pub(crate) fn button(app: &mut TextureCraftApp, ui: &mut Ui, size: f32, panel: egui::Rect) {
+pub(crate) fn button(app: &mut GenTextureApp, ui: &mut Ui, size: f32, panel: egui::Rect) {
     let label = tr("Refresh");
     let response = icon_dropdown_button(ui, ic::ARROWS_CLOCKWISE, label, false, size).on_hover_text(label);
     let width = popup_width(ui, panel.width());
@@ -174,7 +174,7 @@ fn popup_width(ui: &Ui, panel_width: f32) -> f32 {
     panel_width.max(longest + crate::property_sheet::TOGGLE_ROOM + INFO_COLUMN + 2.0 * SIDE_PADDING_POINTS)
 }
 
-fn popup(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn popup(app: &mut GenTextureApp, ui: &mut Ui) {
     let updates = &mut app.ui.shelf_updates;
     let full = ui.available_rect_before_wrap();
     let rows = full.with_max_x(full.right() - INFO_COLUMN);
@@ -207,7 +207,7 @@ fn popup(app: &mut TextureCraftApp, ui: &mut Ui) {
                 sheet.unavailable_toggle(tr(SKIP_MISMATCH));
                 sheet.beside_info(
                     INFO_COLUMN,
-                    tr("For assets with parameters: an update whose parameters were renamed or removed would change your texturing, so it is skipped. TextureCraft doesn't update assets with parameters from their files yet, so there is nothing to skip."),
+                    tr("For assets with parameters: an update whose parameters were renamed or removed would change your texturing, so it is skipped. GenTexture doesn't update assets with parameters from their files yet, so there is nothing to skip."),
                 );
 
                 sheet.section(tr("Manual"), false);

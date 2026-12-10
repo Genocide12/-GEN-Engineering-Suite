@@ -1,10 +1,10 @@
 //! Photoshop-style image frames: independently editable vector containers with smart content.
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
-use photocraft_color::{BlendMode, Color, ColorMode};
-use photocraft_doc::{Document, Frame, Layer, LayerContent, LayerId, LiveShape, Path, VectorMask};
-use photocraft_geom::Affine;
-use photocraft_vector as vector;
+use genphoto_color::{BlendMode, Color, ColorMode};
+use genphoto_doc::{Document, Frame, Layer, LayerContent, LayerId, LiveShape, Path, VectorMask};
+use genphoto_geom::Affine;
+use genphoto_vector as vector;
 use serde_json::{Value, json};
 
 fn bad(msg: impl Into<String>) -> EngineError {
@@ -231,7 +231,7 @@ fn new_frame(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(result)
 }
 /// The existing Frame from Layers defaults, without grouping, changing the selection or editing.
-pub fn from_layers_defaults(s: &Session, p: &Value) -> Result<(String, photocraft_geom::Rect)> {
+pub fn from_layers_defaults(s: &Session, p: &Value) -> Result<(String, genphoto_geom::Rect)> {
     let (_, bounds) = from_layers_source(s, p)?;
     let st = s.active().ok_or(EngineError::NoDocument)?;
     Ok((st.doc.next_layer_name("Frame"), bounds))
@@ -239,7 +239,7 @@ pub fn from_layers_defaults(s: &Session, p: &Value) -> Result<(String, photocraf
 
 // The optional single source is the longstanding Background/empty special case, whose image
 // conversion must not be replaced by ordinary grouping (including its clipping/frame guards).
-fn from_layers_source(s: &Session, p: &Value) -> Result<(Option<(LayerId, bool)>, photocraft_geom::Rect)> {
+fn from_layers_source(s: &Session, p: &Value) -> Result<(Option<(LayerId, bool)>, genphoto_geom::Rect)> {
     // A `layer` of its own (a recorded step names its layer) is what the grouping below takes
     // in, so the frame fits that layer, not whatever is selected.
     let explicit = crate::commands::explicit_layer(s, p)?;
@@ -265,7 +265,7 @@ fn from_layers_source(s: &Session, p: &Value) -> Result<(Option<(LayerId, bool)>
             let (width, height) = if background { (st.doc.size.width, st.doc.size.height) } else { (1920, 1080) };
             let width = i32::try_from(width).map_err(|_| bad("frame width exceeds the coordinate range"))?;
             let height = i32::try_from(height).map_err(|_| bad("frame height exceeds the coordinate range"))?;
-            return Ok((Some((*id, background)), photocraft_geom::Rect::new(0, 0, width, height)));
+            return Ok((Some((*id, background)), genphoto_geom::Rect::new(0, 0, width, height)));
         }
     }
     let bounds = ids
@@ -279,7 +279,7 @@ fn from_layers_source(s: &Session, p: &Value) -> Result<(Option<(LayerId, bool)>
 }
 
 /// Validate the final clipping frame independently of the source span, before editing content.
-fn from_layers_geometry(bounds: photocraft_geom::Rect, p: &Value) -> Result<Frame> {
+fn from_layers_geometry(bounds: genphoto_geom::Rect, p: &Value) -> Result<Frame> {
     if p.get("width").is_none() && p.get("height").is_none() {
         return geometry(&json!({"x":bounds.x0,"y":bounds.y0,"width":bounds.width(),"height":bounds.height()}));
     }
@@ -488,7 +488,7 @@ fn convert(s: &mut Session, p: &Value) -> Result<Value> {
         }
         let name = p.get("name").map(|v| v.as_str().ok_or_else(|| bad("name must be a string"))).transpose()?.unwrap_or(&l.name).to_string();
         let l = doc.layer_mut(id).ok_or(EngineError::NoLayer(id))?;
-        l.content = LayerContent::Group(photocraft_doc::Group { children: vec![], expanded: false, artboard: None, frame_stroke: None });
+        l.content = LayerContent::Group(genphoto_doc::Group { children: vec![], expanded: false, artboard: None, frame_stroke: None });
         l.name = name;
         l.frame = Some(Box::new(f));
         l.mask = None;
@@ -588,7 +588,7 @@ fn fit(s: &mut Session, p: &Value) -> Result<Value> {
                 // The same path as `edit.transform`, so the image's linked masks and Smart Filter
                 // mask move with it.
                 return s.edit("Fit Content to Frame", |doc, _| {
-                    crate::transform_cmds::transform_by(doc, child_id, relative, photocraft_algo::transform::Interp::Bicubic)?;
+                    crate::transform_cmds::transform_by(doc, child_id, relative, genphoto_algo::transform::Interp::Bicubic)?;
                     Ok(json!({"layer":id.0,"content":child_id.0}))
                 });
             }
@@ -613,7 +613,7 @@ fn fit(s: &mut Session, p: &Value) -> Result<Value> {
                 (-0.5 * (nw - 1.0), 0.5 * (nh + 1.0)),
             ]
             .map(|(x, y)| {
-                let q = f.transform.apply(photocraft_geom::Point::new(x, y));
+                let q = f.transform.apply(genphoto_geom::Point::new(x, y));
                 [q.x, q.y]
             });
             s.execute("edit.transform", json!({"layer":child.id.0,"rect":[b.x0,b.y0,b.x1,b.y1],"quad":quad}))

@@ -1,33 +1,33 @@
 # Control protocol
 
-SoundCraft can be driven completely by other programs: scripts, test harnesses and AI agents.
+GenSound can be driven completely by other programs: scripts, test harnesses and AI agents.
 Every menu item, button, mouse gesture and keystroke maps to a **command** (or to synthetic
 input), and every command is reachable from:
 
 | Surface | How |
 |---|---|
-| Desktop app control channel | `soundcraft --control <port>` (`0` = pick a free port; printed as `SOUNDCRAFT_CONTROL_PORT=…`) |
-| CLI against a running app | `soundcraft-cli app --port <port> <method or command id> [JSON]` (see [cli.md](cli.md)) |
-| Headless CLI | `soundcraft-cli run --demo --cmd 'mix.volume={"track":"Kick","db":-6}' --bounce out.wav` |
-| MCP (open window) | Let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* and *Allow Agent Control* on *Preferences › AI Agents*; with it, the ArtCraft Launcher's *Settings › AI agents* switch), then your MCP client starts plain `soundcraft-cli mcp` by absolute path: the open window, files kept to the agent folders. With agents not let in, plain `mcp` works headless without file confinement ([mcp.md](mcp.md)) |
-| MCP (headless, confined) | Your MCP client starts `soundcraft-cli mcp --automation-read-root DIR --automation-write-root DIR` (installed with `cargo install --path apps/soundcraft-cli --locked`, or the built binary's absolute path): headless, files confined to those folders ([mcp.md](mcp.md)) |
-| MCP (headless) | `soundcraft-cli mcp --headless [--demo]` |
-| MCP (bridged to `--control`, deprecated) | `soundcraft-cli mcp --connect <port>` |
+| Desktop app control channel | `gensound --control <port>` (`0` = pick a free port; printed as `GENSOUND_CONTROL_PORT=…`) |
+| CLI against a running app | `gensound-cli app --port <port> <method or command id> [JSON]` (see [cli.md](cli.md)) |
+| Headless CLI | `gensound-cli run --demo --cmd 'mix.volume={"track":"Kick","db":-6}' --bounce out.wav` |
+| MCP (open window) | Let agents in (without the suite's `AI-MCP` flag, *Let AI agents use this window* and *Allow Agent Control* on *Preferences › AI Agents*; with it, the GenArt Launcher's *Settings › AI agents* switch), then your MCP client starts plain `gensound-cli mcp` by absolute path: the open window, files kept to the agent folders. With agents not let in, plain `mcp` works headless without file confinement ([mcp.md](mcp.md)) |
+| MCP (headless, confined) | Your MCP client starts `gensound-cli mcp --automation-read-root DIR --automation-write-root DIR` (installed with `cargo install --path apps/gensound-cli --locked`, or the built binary's absolute path): headless, files confined to those folders ([mcp.md](mcp.md)) |
+| MCP (headless) | `gensound-cli mcp --headless [--demo]` |
+| MCP (bridged to `--control`, deprecated) | `gensound-cli mcp --connect <port>` |
 
 ## The agents channel
 
-While SoundCraft lets agents in (*Let AI agents use this window* on *Preferences › AI Agents*; with the suite's
-`AI-MCP` flag, the ArtCraft Launcher's switch instead), the open window serves a second control channel for agents
+While GenSound lets agents in (*Let AI agents use this window* on *Preferences › AI Agents*; with the suite's
+`AI-MCP` flag, the GenArt Launcher's switch instead), the open window serves a second control channel for agents
 (loopback only, `agent-connection.json` in the settings folder, a challenge handshake with the
 token there; requests are limited to 1 MiB). It takes the methods below, every request inside the
-agent folders; `agent.folders` returns them, and `ui.agent_settings` is refused. `soundcraft-cli
+agent folders; `agent.folders` returns them, and `ui.agent_settings` is refused. `gensound-cli
 mcp` is its only client; it is not a setup route, see [mcp.md](mcp.md) for that.
 
 ## Isolated automation profiles
 
-Set `SOUNDCRAFT_CONFIG_DIR` to a fresh directory to isolate UI preferences, `Autosave`, `Presets`, and `logs`.
-The nonempty value is used as the complete settings directory, even in portable mode (`portable.txt` beside the executable, which otherwise uses `SoundCraftData` next to it). Unset retains the normal platform paths;
-an explicit empty value disables the settings directory instead of falling back to a personal profile. Save synthetic sessions to explicit scratch paths. Do not use `SOUNDCRAFT_NO_PREFS`
+Set `GENSOUND_CONFIG_DIR` to a fresh directory to isolate UI preferences, `Autosave`, `Presets`, and `logs`.
+The nonempty value is used as the complete settings directory, even in portable mode (`portable.txt` beside the executable, which otherwise uses `GenSoundData` next to it). Unset retains the normal platform paths;
+an explicit empty value disables the settings directory instead of falling back to a personal profile. Save synthetic sessions to explicit scratch paths. Do not use `GENSOUND_NO_PREFS`
 when testing preference persistence across restarts.
 
 Run UI acceptance with `--no-audio`. This disables the output player; it does not disable recording
@@ -85,14 +85,14 @@ Scripted input (`ui.click`, `ui.drag`, `ui.scroll`, `ui.zoom`, `ui.key`, `ui.tex
 ## Examples
 
 ```sh
-P=$(soundcraft --demo --control 0 | sed -n 's/SOUNDCRAFT_CONTROL_PORT=//p')   # or read stderr
-soundcraft-cli app --port $P mix.solo '{"track":"Bass"}'
-soundcraft-cli app --port $P transport.play
-soundcraft-cli app --port $P ui.screenshot '{"path":"/tmp/shot.png"}'
-soundcraft-cli app --port $P ui.menu.invoke '{"path":"Track > New..."}'
+P=$(gensound --demo --control 0 | sed -n 's/GENSOUND_CONTROL_PORT=//p')   # or read stderr
+gensound-cli app --port $P mix.solo '{"track":"Bass"}'
+gensound-cli app --port $P transport.play
+gensound-cli app --port $P ui.screenshot '{"path":"/tmp/shot.png"}'
+gensound-cli app --port $P ui.menu.invoke '{"path":"Track > New..."}'
 ```
 
-Offscreen (no window): `cargo run -p soundcraft-ui-egui --example ui_shot -- out.png script.jsonl`,
+Offscreen (no window): `cargo run -p gensound-ui-egui --example ui_shot -- out.png script.jsonl`,
 where each script line is a request (`{"method": …, "params": …}`), `{"shot": "path.png"}` or
 `{"steps": n}`. Use `--system-theme light|dark|none` to supply the initial OS appearance, and
 script events such as `{"system_theme": "dark"}` to change it on subsequent frames.

@@ -1,13 +1,13 @@
-//! SolidCraft's environment variables, read in one place.
+//! GenSolid's environment variables, read in one place.
 //!
-//! Every variable is `SOLIDCRAFT_<NAME>`.
+//! Every variable is `GENSOLID_<NAME>`.
 
 use std::ffi::OsString;
 
 /// The prefix.
-pub const PREFIX: &str = "SOLIDCRAFT_";
+pub const PREFIX: &str = "GENSOLID_";
 
-/// `SOLIDCRAFT_<name>`. `name` is the part after the prefix, e.g. `"RECOVERY_DIR"`.
+/// `GENSOLID_<name>`. `name` is the part after the prefix, e.g. `"RECOVERY_DIR"`.
 pub fn var_os(name: &str) -> Option<OsString> {
     lookup(name, |k| std::env::var_os(k))
 }
@@ -33,7 +33,7 @@ mod tests {
 
     #[test]
     fn the_prefixed_variable_is_read() {
-        let get = env(&[("SOLIDCRAFT_RECOVERY_DIR", "/new")]);
+        let get = env(&[("GENSOLID_RECOVERY_DIR", "/new")]);
         assert_eq!(lookup("RECOVERY_DIR", get), Some(OsString::from("/new")));
     }
 

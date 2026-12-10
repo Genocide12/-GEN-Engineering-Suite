@@ -15,7 +15,7 @@
 //! coordinate, however far they are from it. For a curve running along the boundary that
 //! makes it an exact isoline. A curve that only reaches the boundary at a shallow angle is
 //! flattened onto it over a whole span instead. That happened to the mated crease edge of
-//! the `HoodCorner` sheet thickened by 2 (tangency-labs/solidcraft#15282): it runs into the
+//! the `HoodCorner` sheet thickened by 2 (tangency-labs/gensolid#15282): it runs into the
 //! corner of each face's shrunk surface, and its UV trims came out 4.5e-4 off the 3D curve
 //! at a 2e-5 tolerance. Where the drop's own tangent fix-up (`FixBoundaryTangents`) had
 //! zeroed the cross-boundary tangent of the short last span only, the flattening was what
@@ -47,7 +47,7 @@
 //!    neighbour onto the line through the knot and the other neighbour: the one of the two
 //!    choices that stays in the domain and fits the budget, the smaller bound first, and
 //!    neither where it would make the polygon turn more through the knot than it does
-//!    (tangency-labs/solidcraft#26766: a polygon that is collinear there with legs not in
+//!    (tangency-labs/gensolid#26766: a polygon that is collinear there with legs not in
 //!    the knots' ratio, as a trim that took a short end span out of the 3D curve leaves
 //!    it, is G1 as it is, and spacing one coordinate by the knots bends it);
 //! 4. otherwise neither neighbour moves for the collinearity;
@@ -1387,7 +1387,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#26766: a polygon that runs straight through a knot on the
+    /// tangency-labs/gensolid#26766: a polygon that runs straight through a knot on the
     /// boundary, its legs there not in the knots' ratio (a trim took a short end span out of
     /// the 3D curve and gave its length to the next span, whose leg at the knot stayed), is
     /// G1 as traced. Spacing a neighbour's across coordinate by the knots would turn the

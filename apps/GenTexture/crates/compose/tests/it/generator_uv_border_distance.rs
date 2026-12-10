@@ -1,7 +1,7 @@
 //! The UV Border Distance generator on a plane filling its UV tile: white at the tile's edge, fading inwards over its distance, softened by its smoothness
 
-use texturecraft_core::{BorderDistanceParameters, Generator, GeneratorKind, KindControls};
-use texturecraft_geom::primitives;
+use gentexture_core::{BorderDistanceParameters, Generator, GeneratorKind, KindControls};
+use gentexture_geom::primitives;
 
 use super::generator_fixture::GeneratorFixture;
 

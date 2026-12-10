@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use craft_geom::kurbo::ParamCurveNearest;
 use craft_geom::{ParamCurve, PathData, SubPath};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use crate::*;
 

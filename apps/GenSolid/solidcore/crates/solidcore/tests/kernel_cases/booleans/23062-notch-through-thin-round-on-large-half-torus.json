@@ -277,7 +277,7 @@
     "method": "Pappus and Green: the section is the half disc (centre rho = 500, z = 0, radius a = 0.5, z >= 0) with its two corners on z = 0 rounded by r 0.05 circles centred at rho = 500 +- d, z = 0.05, d = sqrt(0.45^2 - 0.05^2) (tangent to z = 0 and inside the tube circle). V = 2 pi Int Int rho dA, and Int Int rho dA = closed integral of rho^2/2 dz along the boundary: the flat segment (dz = 0), the two fillet arcs and the tube arc between their tangent points (at angles atan2(0.05, d) and pi - atan2(0.05, d) about the tube centre), each by composite Simpson in its angle (20000 intervals), so V = 1229.7131450557 (the half torus pi^2 500 0.25 = 1233.7005501362 less 3.9874050804 for the rounds). The notch takes the integral over its disc (centre (0, 500.5), r 0.05) of the section's material height at rho = hypot(x, y), clipped to 0.25: from z = 0, or from the outer fillet arc where rho > 500 + d, up to the tube, by the midpoint rule on 1000^2, 2000^2 and 4000^2 cells: 0.00046873, 0.00046870, 0.00046869 (converging to about 1e-8). V = 1229.7131450557 - 0.0004686903 = 1229.7126763654; one body",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#23062"
+      "tangency-labs/gensolid#23062"
     ],
     "tolerance": {
       "rel": 1e-9
@@ -317,7 +317,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#23062"
+    "tangency-labs/gensolid#23062"
   ],
   "traced_ops": [
     "make_torus",

@@ -64,7 +64,7 @@ mod tests {
     let src = Image::from_raw(8, 4, ChannelLayout::Rgba, SampleType::U8, vec![90; 8 * 4 * 4]).unwrap();
     for (ext, format) in [("png", Format::Png), ("webp", Format::WebP)] {
       let bytes = craft_image_codecs::encode(&src, format, &EncodeOptions::default()).unwrap();
-      let path = std::env::temp_dir().join(format!("artcraft-images-resize-test-{}.{ext}", std::process::id()));
+      let path = std::env::temp_dir().join(format!("genart-images-resize-test-{}.{ext}", std::process::id()));
       std::fs::write(&path, bytes).unwrap();
       let resized = resize_image_file_preserving_aspect(&path, 4, 4, false).unwrap();
       let _ = std::fs::remove_file(&path);

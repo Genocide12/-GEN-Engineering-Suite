@@ -88,12 +88,12 @@
 //! - **Tangential contact points** (not upstream, WR-74, tangency-labs/solidcore#394).
 //!   The node
 //!   pairs `FindInteriorCurves` drops (normals within 5 degrees, no local
-//!   intersection, normals within 2 degrees at the solution) seed the SolidCraft
+//!   intersection, normals within 2 degrees at the solution) seed the GenSolid
 //!   fork's search for isolated tangential contacts (`tangent_contacts`,
 //!   tangency-labs/smlib@c26edbc), run after the loop for a non-self intersection.
 //!   Its Newton iterations are bounded loops (8 + 25 steps), no recursion.
 //! - **Fix (WR-79 part 2, #396).** `FindInteriorCurves` traces a start point below
-//!   the 5/2 degree normal-angle tests on probation (the SolidCraft fork's
+//!   the 5/2 degree normal-angle tests on probation (the GenSolid fork's
 //!   tangency-labs/smlib@30d25bf) where upstream skips it: kept only as a closed loop
 //!   whose box diagonal exceeds twice the tolerance and that is not tangent,
 //!   coincident or touching; skipped below `2 tol / modelSize` radians; rejected

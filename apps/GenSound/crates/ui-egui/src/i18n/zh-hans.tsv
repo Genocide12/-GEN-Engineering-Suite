@@ -9,7 +9,7 @@
 # forms this language needs (Chinese has one). Other contexts disambiguate the English meaning.
 # Escapes inside columns: \n, \t, \\. Keep {name} placeholders and a trailing ….
 #
-# Original translations of SoundCraft's English source keys (menus, panels, dialogs and
+# Original translations of GenSound's English source keys (menus, panels, dialogs and
 # messages), written clean-room: no proprietary translation resources were consulted or
 # extracted. Licensed MIT OR Apache-2.0, as the code. Product and technology names keep their
 # spelling. See docs/localization.md and docs/localization-zh-hans.md.
@@ -560,10 +560,10 @@
 	+ Selection	+ 选区
 	0 dB	0 dB
 	<factory default>	<出厂默认>
-	About SoundCraft	关于 SoundCraft
+	About GenSound	关于 GenSound
 	Add	添加
 	All audio clips have loaded media within source bounds.	所有音频片段已加载的媒体都在源文件范围内。
-	An open-source digital audio workstation from the ArtCraft team.	ArtCraft 团队打造的开源数字音频工作站。
+	An open-source digital audio workstation from the GenArt team.	GenArt 团队打造的开源数字音频工作站。
 	Analyses the edit selection on the selected tracks.	分析所选轨道上的编辑选区。
 	Analyze	分析
 	Appearance	外观
@@ -727,9 +727,9 @@
 	Show in the Mix window	在混音窗口中显示
 	Smart Tool (F6+F7 / F7+F8)	智能工具（F6+F7 / F7+F8）
 	Sort	排序
-	SoundCraft	SoundCraft
-	SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe.	SoundCraft 遇到内部错误（详见日志）。为安全起见，请重新启动 SoundCraft。
-	SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft.	SoundCraft 遇到内部错误（详见日志）。你的更改已自动保存：请先保存，然后重新启动 SoundCraft。
+	GenSound	GenSound
+	GenSound hit an internal error (see the log). Restart GenSound to be safe.	GenSound 遇到内部错误（详见日志）。为安全起见，请重新启动 GenSound。
+	GenSound hit an internal error (see the log). Your changes were autosaved: save them, then restart GenSound.	GenSound 遇到内部错误（详见日志）。你的更改已自动保存：请先保存，然后重新启动 GenSound。
 	Speed	速度
 	Spot to where it was recorded	定位到录制位置
 	Start	开头
@@ -753,7 +753,7 @@
 	Tracks	轨道
 	Transpose	移调
 	Use	使用
-	Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft.	请使用“设置 › 播放引擎”中的“重新连接音频设备”，或重新启动 SoundCraft。
+	Use Reconnect audio device in Setup › Playback Engine, or restart GenSound.	请使用“设置 › 播放引擎”中的“重新连接音频设备”，或重新启动 GenSound。
 	Use Reconnect audio device in Setup › Playback Engine.	请使用“设置 › 播放引擎”中的“重新连接音频设备”。
 	User presets need the desktop app.	用户预设需要桌面版。
 	Uses the edit selection.	使用编辑选区。
@@ -1251,7 +1251,7 @@ automation	trim	微调
 	Identify beat bars	识别节拍小节
 	Input trim (dB)	输入微调（dB）
 	Join us on Discord	加入我们的 Discord
-	Loading SoundCraft…	正在加载 SoundCraft…
+	Loading GenSound…	正在加载 GenSound…
 	Loop Length	循环长度
 	Loop Until End of Session or Next Clip	循环至会话结束或下一个片段
 	MIDI input	MIDI 输入
@@ -1281,8 +1281,8 @@ automation	trim	微调
 	Select a MIDI clip (or a MIDI track) to edit its notes.	选择一个 MIDI 片段（或 MIDI 轨道）以编辑其音符。
 	Send level	发送电平
 	Simplified Chinese	简体中文
-	SoundCraft Preferences	SoundCraft 首选项
-	SoundCraft Session	SoundCraft 会话
+	GenSound Preferences	GenSound 首选项
+	GenSound Session	GenSound 会话
 	Start tempo (BPM)	起始速度（BPM）
 	Surround pan: drag the puck · double-click: front centre · Alt-drag: divergence	环绕声像：拖动圆点 · 双击：正前方 · Alt 拖动：扩散
 	Tempo (BPM)	速度（BPM）
@@ -1420,7 +1420,7 @@ automation	trim	微调
 	French	法语
 	Spanish	西班牙语
 	Report a problem	报告问题
-	Updated by ArtCraft Launcher.	由 ArtCraft Launcher 更新。
+	Updated by GenArt Launcher.	由 GenArt Launcher 更新。
 	The device allows {}–{} samples; it runs at its default buffer, {} samples.	设备允许 {}–{} 个采样；它以默认缓冲区运行，{} 个采样。
 	The device allows {}–{} samples; it runs at its default buffer.	设备允许 {}–{} 个采样；它以默认缓冲区运行。
 	The device did not take {} samples; it runs at its default buffer, {} samples.	设备未接受 {} 个采样；它以默认缓冲区运行，{} 个采样。

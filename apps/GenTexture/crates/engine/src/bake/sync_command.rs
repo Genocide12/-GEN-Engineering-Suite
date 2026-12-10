@@ -1,7 +1,7 @@
 //! Sharing bake settings between texture sets: live sync groups, and one-off copies from the bake menus
 
 use serde_json::{Value, json};
-use texturecraft_core::{BakeSettings, BakeSyncGroup, BakedMap};
+use gentexture_core::{BakeSettings, BakeSyncGroup, BakedMap};
 
 use super::mesh_map_command::sets_param;
 use crate::commands::{CommandSpec, always, bad, strp};
@@ -152,7 +152,7 @@ pub(super) fn store(session: &mut Session, label: &str, next: Vec<(usize, BakeSe
 mod tests {
     use super::*;
     use crate::{execute, sample_session};
-    use texturecraft_core::BakeSettings;
+    use gentexture_core::BakeSettings;
 
     /// A dilation only presets may hold, above what an edit may set
     const LEGACY_DILATION: u32 = 200;

@@ -2,7 +2,7 @@
 //! through it, by the tool and by the width point commands given a member.
 
 use serde_json::json;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_tools::{PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -51,7 +51,7 @@ fn the_width_tool_says_why_it_leaves_a_brushed_compound_path_alone() {
     s.select_tool("width", v).unwrap();
     for (kind, reason) in [(PointerKind::Down, true), (PointerKind::Drag, false), (PointerKind::Up, false), (PointerKind::DoubleClick, true)] {
         let ui = s.pointer(&PointerEvent::new(kind, 200.0, 301.0), v).unwrap();
-        let said = ui.iter().any(|r| matches!(r, UiRequest::Status(m) if m == vectorcraft_tools::distort::KEEPS_SIZE));
+        let said = ui.iter().any(|r| matches!(r, UiRequest::Status(m) if m == genvector_tools::distort::KEEPS_SIZE));
         assert_eq!(said, reason, "{kind:?}: {ui:?}");
     }
     assert_eq!(profile(&s, c), None);
@@ -74,7 +74,7 @@ fn alt_shift_click_adds_width_marker_in_one_undo_step_without_dialog() {
     let (mut s, c, _) = compound();
     let v = ViewInfo::default();
     s.select_tool("width", v).unwrap();
-    let alt_shift = vectorcraft_tools::Mods { alt: true, shift: true, ..Default::default() };
+    let alt_shift = genvector_tools::Mods { alt: true, shift: true, ..Default::default() };
     let steps = s.journal.len();
 
     // Alt+Shift+Click on the second member at t = 0.25 (x = 150, y = 300) adds a width marker without opening a dialog.

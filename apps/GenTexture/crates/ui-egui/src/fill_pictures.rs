@@ -1,8 +1,8 @@
 //! Pictures of what a fill's settings do: one per projection, filtering and UV wrap choice, the window preview and the ring of radial copies
 
 use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
-use texturecraft_engine::core::{FillSymmetry, Filtering, ShapeCrop, UvWrap};
-use texturecraft_engine::paint::FULL_TURN_DEGREES;
+use gentexture_engine::core::{FillSymmetry, Filtering, ShapeCrop, UvWrap};
+use gentexture_engine::paint::FULL_TURN_DEGREES;
 
 use crate::placement::Placement;
 use crate::projection_kind::ProjectionKind;
@@ -366,14 +366,14 @@ fn copy_angles(symmetry: &FillSymmetry) -> impl Iterator<Item = f32> {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::SymmetryKind;
+    use gentexture_engine::core::SymmetryKind;
 
     use super::*;
 
     /// A repeating map far denser than the tiles drawn (Scaling 64 turned 45°) still fills the whole window, its far corner too
     #[test]
     fn a_dense_repeating_preview_leaves_no_bare_field() {
-        use texturecraft_engine::core::TileTransform;
+        use gentexture_engine::core::TileTransform;
 
         let tokens = Tokens::for_brightness(crate::theme::Brightness::MediumDark);
         let transform = TileTransform { scaling: [64.0, 64.0], rotation: 45.0, ..TileTransform::LIBRARY };

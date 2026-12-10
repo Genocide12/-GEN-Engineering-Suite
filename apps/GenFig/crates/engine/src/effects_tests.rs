@@ -6,9 +6,9 @@ use serde_json::json;
 use crate::Session;
 use crate::codegen::{CodeLang, code_for};
 use crate::params::id_of;
-use figcraft_doc::{Effect, EffectKind, Glass, NoiseMode};
+use genfig_doc::{Effect, EffectKind, Glass, NoiseMode};
 
-fn rect(s: &mut Session) -> figcraft_doc::NodeId {
+fn rect(s: &mut Session) -> genfig_doc::NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 60})).unwrap()["id"]).unwrap()
 }
 
@@ -90,7 +90,7 @@ fn scaling_scales_grain_and_glass() {
     let EffectKind::Texture(t) = &n.effects[1].kind else { panic!() };
     let EffectKind::Glass(g) = &n.effects[2].kind else { panic!() };
     let EffectKind::Shader(sh) = &n.effects[3].kind else { panic!() };
-    let (d, dsh) = (Glass::default(), figcraft_doc::Shader::default());
+    let (d, dsh) = (Glass::default(), genfig_doc::Shader::default());
     assert_eq!((nz.size, t.size, t.radius, g.depth, g.frost), (1.0, 1.0, 8.0, d.depth * 2.0, d.frost * 2.0));
     assert_eq!(sh.scale, dsh.scale * 2.0, "the pattern scales with the layer");
     // Unitless values stay.
@@ -188,7 +188,7 @@ fn scaling_a_shader_starts_from_the_period_it_draws() {
     s.execute("effect.add", &json!({"ids": [r], "effect": {"type": "shader", "scale": 0.1}})).unwrap();
     s.execute("transform.scale", &json!({"ids": [r], "factor": 2})).unwrap();
     let EffectKind::Shader(sh) = &s.doc().unwrap().node(r).unwrap().effects[0].kind else { panic!() };
-    let (lo, hi) = figcraft_doc::Shader::SCALE_RANGE;
+    let (lo, hi) = genfig_doc::Shader::SCALE_RANGE;
     assert_eq!(sh.scale, lo * 2.0);
     // A huge layer scale stays in range.
     s.execute("transform.scale", &json!({"ids": [r], "factor": 1e6})).unwrap();

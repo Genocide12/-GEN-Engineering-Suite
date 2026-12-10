@@ -4,9 +4,9 @@
 //! drop.
 
 use egui::{CursorIcon, Event, Key, Modifiers, Pos2, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
-use figcraft_engine::tools::{Cursor, PenCursor, ToolId};
+use genfig_doc::NodeId;
+use genfig_engine::Session;
+use genfig_engine::tools::{Cursor, PenCursor, ToolId};
 use serde_json::json;
 
 use crate::cursors::{Glyph, Shown, of, on_canvas, resize_icon};
@@ -44,7 +44,7 @@ fn every_engine_cursor_has_a_system_cursor_or_a_glyph() {
         (Cursor::Pointer, System(CursorIcon::PointingHand), "pointer"),
         (Cursor::Eyedropper, Drawn(Glyph::Eyedropper), "eyedropper"),
         (Cursor::Comment, Drawn(Glyph::Comment), "comment"),
-        (Cursor::Ink, crate::cursors::ink((Some(figcraft_color::Color::BLACK), 0.0)), "ink"),
+        (Cursor::Ink, crate::cursors::ink((Some(genfig_color::Color::BLACK), 0.0)), "ink"),
         (Cursor::NotAllowed, System(CursorIcon::NotAllowed), "not-allowed"),
     ];
     for (cursor, shown, name) in rows {

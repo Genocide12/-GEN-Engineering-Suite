@@ -1,7 +1,7 @@
 use super::*;
 use cad_geom::det::DetMath;
-use solidcraft_geom::paper::{Group, ObjectKind, Scene};
-use solidcraft_math::prelude::*;
+use gensolid_geom::paper::{Group, ObjectKind, Scene};
+use gensolid_math::prelude::*;
 
 fn fillet(size: f64) -> WeldSide {
     WeldSide { kind: Kind::Fillet, size: Some(Size::Leg(size)), length_mm: Some(50.0), intermittent: None, contour: None }

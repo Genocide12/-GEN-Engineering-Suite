@@ -1,12 +1,12 @@
 //! A detail view's window as the paper clip its lines and its pictures are cut to (#25425), and
 //! that clip moved with its view.
 
-use solidcraft_geom::drawing_detail::Shape;
-use solidcraft_geom::paper::Clip;
-use solidcraft_math::{Aabb2, Vec2};
+use gensolid_geom::drawing_detail::Shape;
+use gensolid_geom::paper::Clip;
+use gensolid_math::{Aabb2, Vec2};
 
 /// `window` as a clip, in the window's own coordinates: a sheet's from
-/// [`solidcraft_geom::drawing_detail::Detail::window`].
+/// [`gensolid_geom::drawing_detail::Detail::window`].
 pub fn to_clip(window: Shape) -> Clip {
     match window {
         Shape::Circle { centre, radius } => Clip::Circle { center: centre, radius },

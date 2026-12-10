@@ -104,7 +104,7 @@ fn page(h: &mut crate::scenario::Harness, size: egui::Vec2, evidence: Option<&st
         crate::ui_kit::test_textures_update(&mut textures, &output.textures_delta);
         output.textures_delta.clear();
         if frame == 5
-            && let (Some(name), Ok(folder)) = (evidence, std::env::var("SOLIDCRAFT_PLUGINS_EVIDENCE"))
+            && let (Some(name), Ok(folder)) = (evidence, std::env::var("GENSOLID_PLUGINS_EVIDENCE"))
         {
             let image = crate::ui_kit::test_raster(&ctx, output.shapes, output.pixels_per_point, bounds, &textures);
             std::fs::create_dir_all(&folder).unwrap();
@@ -127,7 +127,7 @@ fn review_dialog(h: &mut crate::scenario::Harness, evidence: &str) -> String {
         output.textures_delta.clear();
         if frame == 5 {
             text = crate::test_support::text_shapes(&output).map(|shape| shape.galley.text().to_owned()).collect::<Vec<_>>().join("\n");
-            if let Ok(folder) = std::env::var("SOLIDCRAFT_PLUGINS_EVIDENCE") {
+            if let Ok(folder) = std::env::var("GENSOLID_PLUGINS_EVIDENCE") {
                 let image = crate::ui_kit::test_raster(&ctx, output.shapes, output.pixels_per_point, bounds, &textures);
                 std::fs::create_dir_all(&folder).unwrap();
                 image.save(Path::new(&folder).join(evidence)).unwrap();
@@ -254,7 +254,7 @@ fn a_url_package_uses_the_existing_review_before_installing_with_approved_folder
     let manifest: Value = serde_json::from_slice(&std::fs::read(root.join("gears/plugin.json")).unwrap()).unwrap();
     assert_eq!(manifest["version"], "1.2.0");
     assert_eq!(manifest["updates"]["github"], "maker/gears");
-    let published = solidcraft_engine::plugin::read_package(&root.join("gears").to_string_lossy()).unwrap();
+    let published = gensolid_engine::plugin::read_package(&root.join("gears").to_string_lossy()).unwrap();
     assert_eq!(published.approval, approval, "the reviewed approval covers the manifest published with its repository");
     assert_eq!(h.app.preferences.plugin_grants["gears"].package_hash.as_deref(), Some(approval.as_str()));
     assert_eq!(h.app.preferences.plugin_grants["gears"].folders[0].folder, h.dir);

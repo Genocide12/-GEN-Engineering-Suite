@@ -3,9 +3,9 @@
 
 use base64::Engine as _;
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use figcraft_color::{ImageScaleMode, PaintKind};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_color::{ImageScaleMode, PaintKind};
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;

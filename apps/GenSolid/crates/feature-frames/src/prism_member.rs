@@ -4,7 +4,7 @@
 //! a side of another member, and the range its section is extruded over before slanted ends are
 //! cut.
 //!
-//! Not upstream: SolidCraft's frame-member trim geometry (its document's `eval_frame.rs`), moved
+//! Not upstream: GenSolid's frame-member trim geometry (its document's `eval_frame.rs`), moved
 //! into the kernel so the layers above compute no geometry (docs/layers.md §1). The trim workflow
 //! that sequences these is `solidcore-ops`' (`frame_trim`).
 //!
@@ -22,7 +22,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-refusing tests, kept as written
 
 use cad_values::{Plane, Vec2, Vec3};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// A member laid out: its section's frame at the line's start (the profile's own origin at the
 /// frame's origin, `x × y` along the line), the line's unit direction and length, and the

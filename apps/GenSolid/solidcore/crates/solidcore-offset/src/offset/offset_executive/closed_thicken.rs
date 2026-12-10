@@ -1,4 +1,4 @@
-//! Thickening a closed single-shell sheet into a hollow two-shell solid (tangency-labs/solidcraft#2693).
+//! Thickening a closed single-shell sheet into a hollow two-shell solid (tangency-labs/gensolid#2693).
 //!
 //! A closed sheet has no open boundary edges, so sheet thickening cannot add side walls along a rim.
 //! Instead, thickening produces a hollow solid bounded by two closed shells:

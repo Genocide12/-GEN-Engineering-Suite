@@ -19,7 +19,7 @@
 //! - **The volume:** the section's area interval, widened by the strip the corridor allows,
 //!   times the height's interval.
 //!
-//! Not upstream: SolidCraft's `prism_measure.rs`, read off the kernel's body instead of a record
+//! Not upstream: GenSolid's `prism_measure.rs`, read off the kernel's body instead of a record
 //! (docs/layers.md §1).
 //!
 //! Reference: Shewchuk, *Lecture Notes on Geometric Robustness* (2026), §2: anchor area

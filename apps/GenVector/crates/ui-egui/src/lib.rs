@@ -1,18 +1,18 @@
-//! VectorCraft's egui frontend: menus, tools, panels and dialogs over `vectorcraft-engine`.
+//! GenVector's egui frontend: menus, tools, panels and dialogs over `genvector-engine`.
 //!
-//! The UI is thin: every action goes through [`VectorcraftApp::run`], which dispatches UI commands
+//! The UI is thin: every action goes through [`GenVectorApp::run`], which dispatches UI commands
 //! (view/window) here and everything else to the engine. The same entry point serves menus,
 //! shortcuts, the command palette ([`palette`], Help › Search Commands…) and the control channel ([`control`]).
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-/// VectorCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// GenVector as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.genvector.png")),
     accent: Some([0xe8, 0x57, 0x3f]),
-    ..craft::update::suite::VECTORCRAFT
+    ..craft::update::suite::GENVECTOR
 };
 
 /// Translate a UI string literal into the language the UI is drawn in (see [`i18n`]).
@@ -25,7 +25,7 @@ macro_rules! tl {
 
 pub mod addons;
 /// Agents in the open window, through “Let AI agents use this window” or, with the `AI-MCP` flag,
-/// the ArtCraft Launcher's switch (desktop).
+/// the GenArt Launcher's switch (desktop).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
 pub mod background;
@@ -120,9 +120,9 @@ use craft::automation::{ControlChannel, ControlRequest};
 use craft::behavior::GestureId;
 use craft::host::Host;
 use craft::ui::runtime::overlay::{self, OpenFilter};
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_engine::file_access::{self, AutomationRoots};
-use vectorcraft_engine::{Session, ViewInfo};
+use genvector_engine::cmd::fileio;
+use genvector_engine::file_access::{self, AutomationRoots};
+use genvector_engine::{Session, ViewInfo};
 
 pub use settings::{AppSettings, from_app, parse_legacy};
 pub use state::{UiState, View};
@@ -138,12 +138,12 @@ pub(crate) use services::browsable_url;
 pub use services::{DownloadFn, ExistsFn, Inbox, ReadFn, SaveStreamFn, SaveWriteFn, ScreenDensity, ScreenPpi, Services, WriteFn};
 pub use ui_fonts::{configure_ui_fonts, ui_fonts};
 
-pub struct VectorcraftApp {
+pub struct GenVectorApp {
     pub session: Session,
     pub ui: UiState,
     pub views: Vec<View>,
-    /// The document ([`vectorcraft_engine::DocState::uid`]) each of `views` belonged to at the last
-    /// [`VectorcraftApp::sync_views`], which puts the views back with their documents after
+    /// The document ([`genvector_engine::DocState::uid`]) each of `views` belonged to at the last
+    /// [`GenVectorApp::sync_views`], which puts the views back with their documents after
     /// `document.move` reorders them (#5663).
     pub(crate) view_uids: Vec<u64>,
     /// The thread that checks the system clipboard for `system_paste` ([`Services::clipboard_probe`]).
@@ -173,7 +173,7 @@ pub struct VectorcraftApp {
     pub last_pathfinder: Option<String>,
     /// The printers listed when `script.startup.run` queued its runs: each queued run lists them
     /// as it starts, without asking the print service again.
-    pub(crate) queued_script_printers: Option<vectorcraft_engine::script::printing::Printers>,
+    pub(crate) queued_script_printers: Option<genvector_engine::script::printing::Printers>,
     /// The parameters each object filter plug-in last ran with (Object › Plug-ins › Apply Last Filter).
     pub last_filters: dialogs::plugin::LastFilters,
     /// The Character panel field that takes the keyboard focus when the panel next draws it
@@ -216,18 +216,18 @@ pub struct VectorcraftApp {
     /// The text of the latest copy the fallback clipboard took (no host clipboard: tests, the web before its host
     /// sets one); it goes out through egui ([`Self::flush_clipboard_out`]).
     fallback_copy: Arc<Mutex<Option<String>>>,
-    pub(crate) clipboard_in: Option<vectorcraft_engine::cmd::clipboard::Flavour>,
+    pub(crate) clipboard_in: Option<genvector_engine::cmd::clipboard::Flavour>,
     /// The Copy or Cut whose formats go to the system clipboard ([`Self::publish_clipboard`]).
     clipboard_publishing: sysclip::Publishing,
     /// A URL to open through egui in the next frame's tick.
     pending_url: Option<String>,
-    /// `VECTORCRAFT_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
-    /// Interface › System Title Bar and VectorCraft Title Bar on Every Desktop do not apply while
+    /// `GENVECTOR_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
+    /// Interface › System Title Bar and GenVector Title Bar on Every Desktop do not apply while
     /// it is set. `false` unless the host sets it.
     pub titlebar_from_env: bool,
-    /// Linux and the BSDs: `VECTORCRAFT_TITLEBAR` is unset and the desktop would draw the window's
+    /// Linux and the BSDs: `GENVECTOR_TITLEBAR` is unset and the desktop would draw the window's
     /// frame on this session with Preferences › User Interface › System Title Bar on or off while
-    /// VectorCraft Title Bar on Every Desktop is off, so the dialog says so under System Title Bar.
+    /// GenVector Title Bar on Every Desktop is off, so the dialog says so under System Title Bar.
     /// Set by the desktop app from the frame decision when it opens the window; `false` elsewhere.
     pub desktop_keeps_frame: bool,
     /// The graphics adapter the window renders with ("name (backend)"), as the host reports it:
@@ -370,7 +370,7 @@ pub struct VectorcraftApp {
     /// ([`Self::ui`]).
     confined_drop: Option<Arc<craft::ui::runtime::drag::OsFiles>>,
     /// The agents link while “Let AI agents use this window” or, with the `AI-MCP` flag, the
-    /// ArtCraft Launcher's switch may let agents in ([`Self::with_agents`]).
+    /// GenArt Launcher's switch may let agents in ([`Self::with_agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agents: Option<Box<agents::Agents>>,
     /// The plug-in install the approval dialog asks about, kept out of the dialog's fields, which
@@ -405,7 +405,7 @@ pub struct VectorcraftApp {
     pub(crate) held_tool: Vec<shortcuts::HeldTool>,
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// Whether a layer that takes the keys (a modal dialog, a popup) showed in the last pass, or a
     /// modal dialog opened since: a command or a canvas gesture waits while one does. This includes
     /// job progress, which is a modal layer.

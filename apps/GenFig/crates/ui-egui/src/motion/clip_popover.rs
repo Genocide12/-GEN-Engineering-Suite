@@ -6,8 +6,8 @@
 //! fields; the clip's settings are not one of its sections.
 
 use egui::{Align, Align2, Layout, Rect, Sense, Ui, UiBuilder, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{Clip, ClipKind, ClipMode, Ease};
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{Clip, ClipKind, ClipMode, Ease};
 use serde_json::json;
 
 use crate::FigApp;
@@ -144,9 +144,9 @@ fn custom_field(ui: &mut Ui, r: &mut Row, end: End, axis: Option<bool>) -> bool 
     let Some(FieldEdit::Set(n) | FieldEdit::Scrub(n, _)) = e.settled() else { return false };
     let value = n / f as f64;
     let nv = match axis {
-        Some(true) => figcraft_geom::Vec2::new(value, v.y),
-        Some(false) => figcraft_geom::Vec2::new(v.x, value),
-        None => figcraft_geom::Vec2::new(value, v.y),
+        Some(true) => genfig_geom::Vec2::new(value, v.y),
+        Some(false) => genfig_geom::Vec2::new(v.x, value),
+        None => genfig_geom::Vec2::new(value, v.y),
     };
     if end == End::To {
         r.new.to = nv;

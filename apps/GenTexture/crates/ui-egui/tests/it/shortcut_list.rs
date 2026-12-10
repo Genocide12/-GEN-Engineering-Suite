@@ -4,21 +4,21 @@ use egui::{Event, Key, Modifiers, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_ui_egui::keymap::{NOT_AVAILABLE_ACTIONS, REFERENCE_ACTIONS, bindings};
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_ui_egui::keymap::{NOT_AVAILABLE_ACTIONS, REFERENCE_ACTIONS, bindings};
+use gentexture_ui_egui::{GenTextureApp, menus};
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h
 }
 
-fn press(h: &mut Harness<'_, TextureCraftApp>, key: Key, modifiers: Modifiers) {
+fn press(h: &mut Harness<'_, GenTextureApp>, key: Key, modifiers: Modifiers) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
     h.run_steps(3);
 }
@@ -58,17 +58,17 @@ fn the_settings_page_disables_editing_shortcuts_for_unavailable_actions() {
 fn greater_and_less_select_the_next_and_previous_camera() {
     let mut h = harness();
     let session = &mut h.state_mut().session;
-    texturecraft_engine::execute(session, "camera.add", &json!({"name": "A"})).unwrap();
+    gentexture_engine::execute(session, "camera.add", &json!({"name": "A"})).unwrap();
     let first = (session.camera.yaw, session.camera.pitch);
-    texturecraft_engine::execute(session, "camera.snapRotate.left", &json!({})).unwrap();
-    texturecraft_engine::execute(session, "camera.add", &json!({"name": "B"})).unwrap();
+    gentexture_engine::execute(session, "camera.snapRotate.left", &json!({})).unwrap();
+    gentexture_engine::execute(session, "camera.add", &json!({"name": "B"})).unwrap();
     let second = (session.camera.yaw, session.camera.pitch);
     assert_ne!(first, second);
     h.run_steps(2);
 
     // The last saved camera is shown: the next one is the first
     press(&mut h, Key::Period, Modifiers::SHIFT);
-    let angles = |h: &Harness<'_, TextureCraftApp>| (h.state().session.camera.yaw, h.state().session.camera.pitch);
+    let angles = |h: &Harness<'_, GenTextureApp>| (h.state().session.camera.yaw, h.state().session.camera.pitch);
     assert_eq!(angles(&h), first, ">");
     press(&mut h, Key::Comma, Modifiers::SHIFT);
     assert_eq!(angles(&h), second, "<");
@@ -124,9 +124,9 @@ fn a_saved_shortcut_on_a_reference_key_does_not_block_settings() {
 fn the_standalone_shortcut_editor_lists_the_reference_keys() {
     let mut harness = harness();
     let context = harness.ctx.clone();
-    let windows = texturecraft_ui_egui::state::Windows { shortcuts: true, ..Default::default() };
+    let windows = gentexture_ui_egui::state::Windows { shortcuts: true, ..Default::default() };
 
-    let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &context, "ui.set", &json!({"windows": windows}));
+    let reply = gentexture_ui_egui::control::handle(harness.state_mut(), &context, "ui.set", &json!({"windows": windows}));
     harness.run_steps(4);
 
     assert_eq!(reply["ok"], true);

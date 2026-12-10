@@ -3,8 +3,8 @@
 
 use craft_geom::{Affine, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Dash, Document, Effect, Node, NodeId, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Dash, Document, Effect, Node, NodeId, NodeKind};
 
 use crate::distort::{TransformOptions, transform_map, transform_move};
 use crate::{bake_document, expand_outlined, has_transform_art, has_transform_options, reshape};
@@ -515,7 +515,7 @@ fn a_groups_copies_count_the_art_of_opacity_masks() {
     let empties = (0..5_000).map(|i| std::sync::Arc::new(Node::group(NodeId(100 + i), vec![]))).collect();
     let mut g = two_squares(json!({}));
     if let Some(members) = g.children_mut() {
-        let mask = vectorcraft_doc::OpacityMask::new(Node::group(NodeId(99), empties), true);
+        let mask = genvector_doc::OpacityMask::new(Node::group(NodeId(99), empties), true);
         std::sync::Arc::make_mut(&mut members[0]).extras_mut().mask = Some(Box::new(mask));
     }
     g.appearance.effects.clear();
@@ -671,7 +671,7 @@ fn a_groups_copies_are_whole_only_when_nothing_inside_makes_more_art() {
         !whole(&|m| {
             let mut art = Node::group(NodeId(43), vec![]);
             in_group(&mut art, &roughen);
-            m.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+            m.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(art, true)));
         }),
         "an effect in an opacity mask"
     );

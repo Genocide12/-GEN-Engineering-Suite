@@ -3,16 +3,16 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::LayerId;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The sample session with its selected layer clicked in the stack, and that layer.
-fn harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     let layer = h.state().session.selected_layer().unwrap();
     let name = h.state().session.doc.project.layers[&layer].name.clone();
@@ -21,7 +21,7 @@ fn harness() -> (Harness<'static, TextureCraftApp>, LayerId) {
     (h, layer)
 }
 
-fn count(h: &Harness<'_, TextureCraftApp>) -> usize {
+fn count(h: &Harness<'_, GenTextureApp>) -> usize {
     h.state().session.doc.project.layers.len()
 }
 
@@ -58,7 +58,7 @@ fn a_binding_on_shift_insert_runs_instead_of_the_paste() {
     h.run_steps(2);
     h.event_modifiers(egui::Event::Paste("Layer".into()), egui::Modifiers::SHIFT);
     h.run_steps(3);
-    assert_eq!(h.state().ui.layout, texturecraft_ui_egui::state::ViewLayout::Only3D, "the shortcut ran");
+    assert_eq!(h.state().ui.layout, gentexture_ui_egui::state::ViewLayout::Only3D, "the shortcut ran");
     assert_eq!(count(&h), before, "and nothing was pasted");
 }
 
@@ -77,17 +77,17 @@ fn ctrl_c_then_ctrl_v_pastes_a_copy() {
 
 #[test]
 fn layer_shortcuts_act_on_a_selected_effect() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let id = |v: serde_json::Value, key: &str| LayerId(v[key].as_u64().unwrap());
-    let layer = id(texturecraft_engine::execute(&mut session, "layer.add.fill", &serde_json::Value::Null).unwrap(), "layer");
+    let layer = id(gentexture_engine::execute(&mut session, "layer.add.fill", &serde_json::Value::Null).unwrap(), "layer");
     let p = serde_json::json!({"target": "content", "filter": "invert"});
-    let effect = id(texturecraft_engine::execute(&mut session, "effect.add.filter", &p).unwrap(), "effect");
+    let effect = id(gentexture_engine::execute(&mut session, "effect.add.filter", &p).unwrap(), "effect");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
-    let effects = |h: &Harness<'_, TextureCraftApp>| h.state().session.doc.project.layers.get(&layer).map(|l| l.content_effects.len());
+    let effects = |h: &Harness<'_, GenTextureApp>| h.state().session.doc.project.layers.get(&layer).map(|l| l.content_effects.len());
     h.event(egui::Event::Copy);
     h.run_steps(3);
     assert_eq!(h.state().session.clipboard.as_ref().map(|(_, id)| *id), Some(effect), "Ctrl+C copies the selected effect");

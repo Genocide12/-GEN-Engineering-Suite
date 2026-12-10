@@ -1,6 +1,6 @@
 //! The projections a fill's Projection dropdown offers
 
-use texturecraft_engine::core::Projection;
+use gentexture_engine::core::Projection;
 
 use crate::i18n::n_;
 

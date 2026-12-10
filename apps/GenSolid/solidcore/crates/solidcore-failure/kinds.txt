@@ -11,7 +11,7 @@
 # kernel emits.
 #
 # Columns: the code; the kind's name (`ErrorKind::name`); its response (`ErrorKind::response`,
-# `-` while only allotted); the allotter; the SolidCraft release it first shipped in, or
+# `-` while only allotted); the allotter; the GenSolid release it first shipped in, or
 # `unreleased`; the status: `in_use` (a kind), `allotted` (kept for a kind not built yet) or
 # `retired`. The kind test (`src/kind.rs`) checks the enum against this file both ways.
 

@@ -4,9 +4,9 @@
 use std::path::Path;
 
 use egui::{Align2, Context, CornerRadius, RichText, Sense, Stroke, vec2};
-use figcraft_color::ColorProfile;
-use figcraft_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
-use figcraft_engine::cmd::file::{export_jobs, exportable_layers};
+use genfig_color::ColorProfile;
+use genfig_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
+use genfig_engine::cmd::file::{export_jobs, exportable_layers};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -52,11 +52,11 @@ const ISSUES: &str = "https://github.com/storytold/figcraft/issues";
 pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> String {
     let hint = if let Some(apis) = tried {
         trf(
-            "FigCraft tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
+            "GenFig tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
             &[("apis", &apis)],
         )
     } else if backend_set {
-        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets FigCraft choose.").to_string()
+        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets GenFig choose.").to_string()
     } else if cfg!(windows) {
         // Direct3D 12 and OpenGL are both offered, but wgpu keeps the Direct3D 12 adapter it picked
         // even when its device then fails, so naming OpenGL alone can still help.
@@ -64,8 +64,8 @@ pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> Str
             "{}
 
 set WGPU_BACKEND=gl
-figcraft.exe",
-            tr("Updating the graphics driver often helps. To use OpenGL only, start FigCraft from a Command Prompt with:")
+genfig.exe",
+            tr("Updating the graphics driver often helps. To use OpenGL only, start GenFig from a Command Prompt with:")
         )
     } else {
         tr("Updating the graphics driver often helps. WGPU_BACKEND (vulkan, gl, metal) names another graphics API to try.").to_string()
@@ -76,7 +76,7 @@ figcraft.exe",
 {hint}
 
 {}",
-        trf("FigCraft couldn't open its window: {error}", &[("error", &error)]),
+        trf("GenFig couldn't open its window: {error}", &[("error", &error)]),
         trf("If it keeps happening, please report it at {link} with this message.", &[("link", &ISSUES)])
     )
 }
@@ -185,14 +185,14 @@ fn about_body(ui: &mut egui::Ui, t: &Tokens) {
     });
     ui.add_space(12.0);
     ui.label(tr(
-        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust, part of the ArtCraft Crafting Apps.",
+        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust, part of the GenArt Crafting Apps.",
     ));
     ui.add_space(8.0);
-    ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");
+    ui.hyperlink_to("getgenart.com/apps/genfig", "https://getartcraft.com/apps/figcraft");
     ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");
     ui.add_space(8.0);
     ui.label(
-        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the ArtCraft team and community.")).color(t.text_secondary).font(regular(11.0)),
+        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the GenArt team and community.")).color(t.text_secondary).font(regular(11.0)),
     );
 }
 
@@ -258,7 +258,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     if app.ui.about {
         let mut open = true;
-        window(tr("About FigCraft"), ctx).open(&mut open).show(ctx, |ui| {
+        window(tr("About GenFig"), ctx).open(&mut open).show(ctx, |ui| {
             ui.set_width(ABOUT_WIDTH);
             tab_strip(ui, &t, &AboutTab::ALL, AboutTab::label, &mut app.ui.about_tab);
             ui.add_space(12.0);
@@ -322,12 +322,12 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 }
                 // Where the app registers itself as the opener of invite links (Windows).
                 if let Some(on) = app.session.invite_links_on() {
-                    if crate::widgets::checkbox(ui, on, tr("Open invite links in FigCraft")) {
+                    if crate::widgets::checkbox(ui, on, tr("Open invite links in GenFig")) {
                         app.run("collab.registerLinks", json!({"on": !on}));
                     }
                     crate::widgets::label(
                         ui,
-                        tr("figcraft:// links from a browser, chat or email open this app and join the session."),
+                        tr("genfig:// links from a browser, chat or email open this app and join the session."),
                         t.text_secondary,
                     );
                 }
@@ -347,8 +347,8 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     {
                         app.run("pref.publishServer", json!({"url": url}));
                     }
-                    let usual = prefs.publish_server == figcraft_engine::live::DEFAULT_SERVER;
-                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the FigCraft server")).clicked() {
+                    let usual = prefs.publish_server == genfig_engine::live::DEFAULT_SERVER;
+                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the GenFig server")).clicked() {
                         app.run("pref.publishServer", json!({}));
                     }
                 });
@@ -492,11 +492,11 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
 
 /// Preferences › AI agents…: the shared Agents page over the saved agent settings. Without the
 /// suite's `AI-MCP` flag the person's own consent comes first (*Let AI agents use this window*,
-/// `connectAgents`, off by default, as PhotoCraft saves it), then the page's Allow Agent Control and
-/// Control Port. With the flag the ArtCraft Launcher's switch decides (the page has no switch of
-/// its own) and the page adds the folders, When FigCraft is closed and
+/// `connectAgents`, off by default, as GenPhoto saves it), then the page's Allow Agent Control and
+/// Control Port. With the flag the GenArt Launcher's switch decides (the page has no switch of
+/// its own) and the page adds the folders, When GenFig is closed and
 /// the servers agents can reach. A change runs `pref.agents`, which keeps it in the preferences,
-/// where `figcraft-cli mcp` reads it too.
+/// where `genfig-cli mcp` reads it too.
 #[cfg(not(target_arch = "wasm32"))]
 fn agent_settings(app: &mut FigApp, ctx: &Context) {
     use craft_automation::ui::agents::AgentsPage;
@@ -510,7 +510,7 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
         return;
     }
     let settings = app.session.prefs.agents.clone();
-    let consent = figcraft_engine::agents_consent(app.session.prefs.connect_agents);
+    let consent = genfig_engine::agents_consent(app.session.prefs.connect_agents);
     let mut next_consent = None;
     // A list the command refused stays in the field to be corrected, rather than going back to the saved one.
     let refused = egui::Id::unique("agent_servers_refused");
@@ -528,13 +528,13 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
             next_consent = Some(!consent);
         }
         if AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui).changed {
-            next = draft.get::<figcraft_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
+            next = draft.get::<genfig_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
         }
         if !mcp_flag {
             return;
         }
         // The collaboration servers agents may join and publish to, as `--automation-allow-server`
-        // gives them to `figcraft-cli mcp`; none unless the person adds them.
+        // gives them to `genfig-cli mcp`; none unless the person adds them.
         ui.add_space(8.0);
         ui.label(tr("Servers agents can reach"));
         next_servers = crate::widgets::multiline_field(

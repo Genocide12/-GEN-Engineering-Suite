@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-SPEC = importlib.util.spec_from_file_location("texturecraft_nightly_plist", HERE / "nightly_plist.py")
+SPEC = importlib.util.spec_from_file_location("gentexture_nightly_plist", HERE / "nightly_plist.py")
 POLICY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(POLICY)
 COMMIT = "a" * 40
@@ -41,10 +41,10 @@ class NightlyMetadata(unittest.TestCase):
         for key in POLICY.ASSOCIATIONS:
             self.assertNotIn(key, rendered)
         self.assertNotEqual(rendered["CFBundleIdentifier"], stable["CFBundleIdentifier"])
-        self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.texturecraft.nightly")
-        self.assertEqual(rendered["CFBundleExecutable"], "TextureCraft")
-        self.assertEqual(rendered["TextureCraftVersion"], VERSION)
-        self.assertEqual(rendered["TextureCraftBuildCommit"], COMMIT)
+        self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.gentexture.nightly")
+        self.assertEqual(rendered["CFBundleExecutable"], "GenTexture")
+        self.assertEqual(rendered["GenTextureVersion"], VERSION)
+        self.assertEqual(rendered["GenTextureBuildCommit"], COMMIT)
         self.assertTrue(VERSION.startswith(rendered["CFBundleVersion"] + "-nightly."))
         for key in ("LSMinimumSystemVersion", "LSApplicationCategoryType", "NSHighResolutionCapable", "NSHumanReadableCopyright"):
             self.assertEqual(rendered[key], stable[key])
@@ -69,8 +69,8 @@ class NightlyMetadata(unittest.TestCase):
         with mock.patch.object(sys, "argv", argv):
             runpy.run_path(str(helper), run_name="__main__")
         result = plistlib.loads(self.output.read_bytes())
-        self.assertEqual(result["TextureCraftVersion"], VERSION)
-        self.assertEqual(result["TextureCraftBuildCommit"], COMMIT)
+        self.assertEqual(result["GenTextureVersion"], VERSION)
+        self.assertEqual(result["GenTextureBuildCommit"], COMMIT)
         self.assertEqual(self.template.read_bytes(), self.original)
 
     def test_template_alias_or_nonfile_refuses_before_output(self):
@@ -195,7 +195,7 @@ class NightlyMetadata(unittest.TestCase):
             with mock.patch.object(POLICY.OwnedBuildRoot, "_parent", swap_after_parent_open):
                 POLICY.write_plist(self.template, destination, VERSION, COMMIT)
             self.assertFalse((Path(external) / "Info.plist").exists())
-            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["TextureCraftVersion"], VERSION)
+            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["GenTextureVersion"], VERSION)
 
 
 if __name__ == "__main__":

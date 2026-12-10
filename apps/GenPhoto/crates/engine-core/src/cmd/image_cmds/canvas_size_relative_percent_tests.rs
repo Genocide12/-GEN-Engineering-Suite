@@ -92,7 +92,7 @@ fn a_recorded_relative_percent_step_plays_back_as_the_command() {
         [("+50 %", recorded_step(50.0, 50.0), (600, 450)), ("-50 %", recorded_step(-50.0, -50.0), (200, 150)), ("width +200 %", width_only, (1200, 300))]
     {
         let mut s = doc(400, 300);
-        let data = photocraft_paint::tile::b64_encode(&action_file(step));
+        let data = genphoto_paint::tile::b64_encode(&action_file(step));
         let loaded = s.execute("actions.load", json!({"data": data})).unwrap();
         assert_eq!(loaded["unsupported"], json!([]), "{case}");
         let result = s.execute("actions.play", json!({"action": loaded["actions"][0]})).unwrap();

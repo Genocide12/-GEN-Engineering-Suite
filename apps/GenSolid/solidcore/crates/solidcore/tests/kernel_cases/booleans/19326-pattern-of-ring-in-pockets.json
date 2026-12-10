@@ -31,7 +31,7 @@
     "method": "Block 70x130x40 less three 20x110x38 pockets = 113200. Each ring adds (20*110 - 19.2*109.2)*1.2 = 124.032 inside a pocket; the seed and three copies of a 2x2 pattern give 113200 + 4*124.032 = 113696.128",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#19326"
+      "tangency-labs/gensolid#19326"
     ],
     "tolerance": 1e-06,
     "volume_mm3": 113696.128,
@@ -47,7 +47,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#19326"
+    "tangency-labs/gensolid#19326"
   ],
   "ungraded": [],
   "what": "the cut of a 2x2 rectangular pattern of a ring in pockets",

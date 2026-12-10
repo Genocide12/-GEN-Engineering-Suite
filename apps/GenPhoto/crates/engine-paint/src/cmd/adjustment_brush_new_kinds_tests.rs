@@ -4,7 +4,7 @@
 //! bit depth as measured in the reference application: a 100 px soft dab centred at (600, 450) on
 //! a 1200 x 900 document.
 
-use photocraft_doc::{Adjustment, ColorMode, LayerContent, SampleType};
+use genphoto_doc::{Adjustment, ColorMode, LayerContent, SampleType};
 use serde_json::{Value, json};
 
 use super::adjustment_brush_cmds::{INDEXED_ALERT, enabled_in, entry_of, offered_kind, starting_adjustment};
@@ -24,7 +24,7 @@ fn dab(kind: &str) -> Value {
     json!({"kind": kind, "points": [[600, 450, 1.0]], "size": 100, "hardness": 0.0, "opacity": 1.0, "flow": 1.0})
 }
 
-fn active(s: &Session) -> &photocraft_doc::Layer {
+fn active(s: &Session) -> &genphoto_doc::Layer {
     let st = s.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
@@ -162,7 +162,7 @@ fn color_vibrance_greys_in_lab() {
     assert_eq!((layer_count(&s), past(&s)), (n, p));
 }
 
-/// Done-when 3: the three kinds PhotoCraft does not have yet stay greyed in every mode, and the
+/// Done-when 3: the three kinds GenPhoto does not have yet stay greyed in every mode, and the
 /// command still refuses them as "not available yet" - including the modes that grey colorVibrance.
 #[test]
 fn the_three_kinds_that_do_not_exist_stay_greyed_and_refused() {

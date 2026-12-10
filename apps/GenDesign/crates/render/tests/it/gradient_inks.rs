@@ -1,11 +1,11 @@
 //! A gradient between process colours shows the inks' blend, as InDesign shows it.
-use designcraft_color::swatch::Swatch;
-use designcraft_color::{Color, Gradient, GradientKind, GradientStop, SwatchValue};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, Fill, Item, ItemId, Shape, SpreadRef, Stroke};
-use designcraft_geom::{Affine, Rect, shapes};
-use designcraft_render::{Placed, RenderOptions, Renderer};
+use gendesign_color::swatch::Swatch;
+use gendesign_color::{Color, Gradient, GradientKind, GradientStop, SwatchValue};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Document, Fill, Item, ItemId, Shape, SpreadRef, Stroke};
+use gendesign_geom::{Affine, Rect, shapes};
+use gendesign_render::{Placed, RenderOptions, Renderer};
 
 #[test]
 fn a_cmyk_gradient_is_c50_m50_halfway() {

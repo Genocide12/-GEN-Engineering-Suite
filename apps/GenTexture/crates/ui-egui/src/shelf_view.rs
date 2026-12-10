@@ -4,7 +4,7 @@ use egui::{Rect, Ui, Vec2, vec2};
 use egui_phosphor::regular as ic;
 use serde::{Deserialize, Serialize};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::grid_tile::GridTile;
 use crate::i18n::tr;
 use crate::widgets::icon_button;
@@ -68,7 +68,7 @@ impl ShelfView {
 }
 
 /// The view menu button: its icon is the current view's
-pub(crate) fn menu(app: &mut TextureCraftApp, ui: &mut Ui, size: f32) {
+pub(crate) fn menu(app: &mut GenTextureApp, ui: &mut Ui, size: f32) {
     let current = app.ui.shelf_view;
     let icon = VIEWS.iter().find(|(view, _, _)| *view == current).map_or(ic::GRID_FOUR, |(_, icon, _)| icon);
     let response = icon_button(ui, icon, tr("Thumbnail size"), false, size);

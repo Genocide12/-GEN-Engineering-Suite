@@ -1,6 +1,6 @@
 use std::sync::{Arc, Weak};
 
-use texturecraft_engine::{compose::BakedMaps, core::BakedMap};
+use gentexture_engine::{compose::BakedMaps, core::BakedMap};
 
 /// The identity of one baked map read by a linked cook.
 pub(super) struct LinkBakeInput {

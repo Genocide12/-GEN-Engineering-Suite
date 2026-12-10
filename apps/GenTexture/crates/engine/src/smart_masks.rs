@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use texturecraft_core::{
+use gentexture_core::{
     BlendMode, Effect, EffectKind, Filter, Generator, GeneratorKind, Layer, LayerId, LayerKind, Mask, MaskBackground, Procedural, ProceduralKind, Project,
     Projection, Source,
 };
@@ -221,11 +221,11 @@ impl Session {
 
     /// Replace layer `layer`'s mask with the one in a user smart mask file (one undo step).
     pub fn apply_smart_mask_bytes(&mut self, layer: LayerId, bytes: &[u8]) -> Result<()> {
-        let pf = texturecraft_formats::load_project_bytes(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
+        let pf = gentexture_formats::load_project_bytes(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
         self.apply_smart_mask_file(layer, pf)
     }
 
-    fn apply_smart_mask_file(&mut self, layer: LayerId, pf: texturecraft_formats::ProjectFile) -> Result<()> {
+    fn apply_smart_mask_file(&mut self, layer: LayerId, pf: gentexture_formats::ProjectFile) -> Result<()> {
         let mask = pf
             .project
             .texture_sets
@@ -334,7 +334,7 @@ fn apply_cmd(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn apply_file(s: &mut Session, layer: LayerId, path: &str) -> Result<()> {
-    let file = texturecraft_formats::load_project(std::path::Path::new(path)).map_err(|e| bad("mask.smart.apply", format!("cannot read {path}: {e}")))?;
+    let file = gentexture_formats::load_project(std::path::Path::new(path)).map_err(|e| bad("mask.smart.apply", format!("cannot read {path}: {e}")))?;
     s.apply_smart_mask_file(layer, file)
 }
 
@@ -354,7 +354,7 @@ fn create_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         std::fs::create_dir_all(dir).map_err(|e| bad("mask.smart.create", format!("cannot create {}: {e}", dir.display())))?;
     }
 
-    texturecraft_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad("mask.smart.create", format!("cannot write {path}: {e}")))?;
+    gentexture_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad("mask.smart.create", format!("cannot write {path}: {e}")))?;
     Ok(json!({ "path": path }))
 }
 

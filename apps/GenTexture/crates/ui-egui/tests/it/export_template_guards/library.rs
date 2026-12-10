@@ -5,7 +5,7 @@ pub(super) struct Library(pub(super) PathBuf);
 
 impl Library {
     pub(super) fn new(test: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("texturecraft-template-guards-{test}-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("gentexture-template-guards-{test}-{}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }

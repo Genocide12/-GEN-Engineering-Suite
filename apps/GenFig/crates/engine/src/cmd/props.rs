@@ -1,12 +1,12 @@
 //! Property editing: `node.set` and the shorthand keys every surface uses.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{
+use genfig_color::{Color, Paint};
+use genfig_doc::{
     AutoLayout, Brush, ChildLayout, DecorationStyle, DevStatus, Document, Effect, GridTrack, LayoutMode, LetterSpacing, LineHeight, ListStyle,
     MAX_LIST_INDENT, MaskType, Node, NodeId, NodeKind, Sizing, StrokeCap, StrokeProps, TextAutoResize, TextCase, TextData, TextDecoration,
     TextPosition, WidthPoint, WidthPreset, WidthProfile, style_weight, valid_axis_tag, valid_feature_tag,
 };
-use figcraft_geom::{Affine, Point};
+use genfig_geom::{Affine, Point};
 use serde_json::{Map, Value, json};
 
 use crate::params::{bool_of, color_of, f64_of, fraction_of, get, paints_of};
@@ -242,7 +242,7 @@ pub fn brush_of(v: &Value) -> Option<Option<Brush>> {
         Value::Object(_) => serde_json::from_value::<Brush>(snake(v)).ok()?,
         _ => return None,
     };
-    figcraft_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
+    genfig_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
 }
 
 /// A width profile from a preset name, points (`[[t, scale] | [t, left, right], ...]` or
@@ -520,7 +520,7 @@ fn fills_available_space(doc: &Document, id: NodeId, is_w: bool) -> bool {
     {
         return false;
     }
-    let (pt, pr, pb, pl) = figcraft_layout::insets(parent, l);
+    let (pt, pr, pb, pl) = genfig_layout::insets(parent, l);
     let available = if is_w { parent.width - pl - pr } else { parent.height - pt - pb };
     let size = if is_w { n.width } else { n.height };
     available > 0.0 && (size - available).abs() < 0.01
@@ -597,7 +597,7 @@ fn apply_geometry(
         "rotation" => {
             let deg = f64_of(v).ok_or_else(|| bad(cmd, "`rotation` must be degrees"))?;
             let n = doc.get_mut(id)?;
-            n.transform = figcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
+            n.transform = genfig_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
         }
         "absoluteRotation" => {
             let deg = f64_of(v).ok_or_else(|| bad(cmd, "`absoluteRotation` must be degrees"))?;
@@ -608,16 +608,16 @@ fn apply_geometry(
                 let n = doc.get(id)?;
                 (n.width, n.height)
             };
-            let world = figcraft_geom::set_rotation_about_center(doc.world_transform(id), w, h, deg);
+            let world = genfig_geom::set_rotation_about_center(doc.world_transform(id), w, h, deg);
             let parent = doc.get(id)?.parent;
-            let pw = parent.map(|p| doc.world_transform(p)).unwrap_or(figcraft_geom::Affine::IDENTITY);
+            let pw = parent.map(|p| doc.world_transform(p)).unwrap_or(genfig_geom::Affine::IDENTITY);
             let local = pw.inverse() * world;
             if local.as_coeffs().iter().all(|c| c.is_finite()) {
                 doc.get_mut(id)?.transform = local;
             } else {
                 // A degenerate parent can't be inverted: turn the local angle instead.
                 let n = doc.get_mut(id)?;
-                n.transform = figcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
+                n.transform = genfig_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
             }
         }
         _ => return Ok(false),
@@ -641,7 +641,7 @@ fn apply_look(cmd: &str, doc: &mut Document, id: NodeId, k: &str, v: &Value) -> 
             doc.get_mut(id)?.opacity = o.clamp(0.0, 1.0) as f32;
         }
         "blend" | "blendMode" => {
-            let b = v.as_str().and_then(figcraft_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
+            let b = v.as_str().and_then(genfig_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
             doc.get_mut(id)?.blend = b;
         }
         "fills" => set_paints(doc.get_mut(id)?, true, paints_of(v).ok_or_else(|| bad(cmd, "`fills` must be paints or colours"))?),
@@ -987,8 +987,8 @@ fn apply_meta(cmd: &str, doc: &mut Document, id: NodeId, k: &str, v: &Value) -> 
 
 /// Export settings as `exports` sets them. A PDF's `outputIntent` turns `cmyk` on, as in
 /// `export.add`; with `cmyk: false` beside it the setting is refused.
-fn exports_of(cmd: &str, v: &Value) -> Result<Vec<figcraft_doc::ExportSetting>> {
-    let mut exports: Vec<figcraft_doc::ExportSetting> = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("exports: {e}")))?;
+fn exports_of(cmd: &str, v: &Value) -> Result<Vec<genfig_doc::ExportSetting>> {
+    let mut exports: Vec<genfig_doc::ExportSetting> = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("exports: {e}")))?;
     for (setting, raw) in exports.iter_mut().zip(v.as_array().into_iter().flatten()) {
         if !setting.print.output_intent {
             continue;
@@ -1064,7 +1064,7 @@ fn apply_text(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Val
             }
         }
         "textDirection" | "direction" => {
-            let d: figcraft_doc::TextDirection = enum_of(v).ok_or_else(|| bad(cmd, "textDirection: auto|ltr|rtl"))?;
+            let d: genfig_doc::TextDirection = enum_of(v).ok_or_else(|| bad(cmd, "textDirection: auto|ltr|rtl"))?;
             let t = text_mut(cmd, doc.get_mut(id)?)?;
             let (start, end) = range_of(props, t.char_count());
             t.set_para_lists(start, end, |p| p.direction = d);
@@ -1077,7 +1077,7 @@ fn apply_text(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Val
         }
         "leadingTrim" => text_mut(cmd, doc.get_mut(id)?)?.leading_trim = enum_of(v).ok_or_else(|| bad(cmd, "leadingTrim: none|capHeight"))?,
         "wrapStyle" | "textWrap" => {
-            let w: figcraft_doc::WrapStyle = enum_of(v).ok_or_else(|| bad(cmd, "wrapStyle: auto|balance|pretty"))?;
+            let w: genfig_doc::WrapStyle = enum_of(v).ok_or_else(|| bad(cmd, "wrapStyle: auto|balance|pretty"))?;
             let t = text_mut(cmd, doc.get_mut(id)?)?;
             if props.contains_key("start") || props.contains_key("end") {
                 let (start, end) = range_of(props, t.char_count());
@@ -1371,7 +1371,7 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
         "fontFamily" => {
             let fam = string_val(v).ok_or_else(|| bad(cmd, "`fontFamily` must be a string"))?;
             // Keep the style if the new family has it, else the nearest.
-            let styles = figcraft_text::family_styles(&fam);
+            let styles = genfig_text::family_styles(&fam);
             t.restyle(start, end, |s| {
                 s.font_family = fam.clone();
                 if !styles.is_empty() && !styles.contains(&s.font_style) {
@@ -1539,12 +1539,12 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     // current size. Across the flow the parent keeps hugging and the child takes the line's size
     // (the largest sibling that doesn't fill); the parent becomes fixed only when no such sibling
     // is left. (The other way round, a parent that starts to hug fixes the children that filled it
-    // along the flow: see `figcraft_layout::coherent_sizing`, applied after every edit.)
+    // along the flow: see `genfig_layout::coherent_sizing`, applied after every edit.)
     if s == Sizing::Fill
         && let Some(p) = parent
     {
         let pn = doc.get(p)?;
-        if figcraft_layout::wrapping_row_hugs_across(pn, horizontal) {
+        if genfig_layout::wrapping_row_hugs_across(pn, horizontal) {
             return Err(bad(cmd, "Fill container across a wrapping row is not offered"));
         }
         let along = match pn.layout.as_ref().map(|al| al.mode) {
@@ -1552,7 +1552,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
             Some(LayoutMode::Vertical) => !horizontal,
             _ => true,
         };
-        let others_fill = figcraft_layout::flow_children(doc, p)
+        let others_fill = genfig_layout::flow_children(doc, p)
             .into_iter()
             .filter(|c| *c != id)
             .all(|c| doc.node(c).is_some_and(|c| (if horizontal { c.child_layout.sizing_h } else { c.child_layout.sizing_v }) == Sizing::Fill));
@@ -1572,7 +1572,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     }
     // Start from the sizing the layer has in effect (an auto-width text hugs both axes), so the
     // other axis keeps its meaning: an auto-width text set to fill its width wraps (auto height).
-    figcraft_layout::coherent_sizing(doc, id);
+    genfig_layout::coherent_sizing(doc, id);
     let n = doc.get_mut(id)?;
     if horizontal {
         n.child_layout.sizing_h = s;
@@ -1676,21 +1676,21 @@ pub fn resize_node(doc: &mut Document, id: NodeId, w: f64, h: f64) -> Result<()>
         doc.subtree(id)
             .into_iter()
             .filter(|c| *c != id)
-            .filter_map(|c| doc.node(c).filter(|k| matches!(k.board, Some(figcraft_doc::BoardItem::Shape { .. }))).map(|k| (c, (k.width, k.height))))
+            .filter_map(|c| doc.node(c).filter(|k| matches!(k.board, Some(genfig_doc::BoardItem::Shape { .. }))).map(|k| (c, (k.width, k.height))))
             .collect()
     } else {
         Vec::new()
     };
-    figcraft_layout::set_size(doc, id, w, h);
+    genfig_layout::set_size(doc, id, w, h);
     if section {
         // Sections have no constraints: what's in them stays as it is.
     } else if group {
         let kx = if ow > 1e-9 { w / ow } else { 1.0 };
         let ky = if oh > 1e-9 { h / oh } else { 1.0 };
-        figcraft_layout::scale_group_children(doc, id, kx, ky);
+        genfig_layout::scale_group_children(doc, id, kx, ky);
     } else {
         // In an auto layout frame this moves only the children that ignore auto layout.
-        figcraft_layout::apply_constraints(doc, id, ow, oh);
+        genfig_layout::apply_constraints(doc, id, ow, oh);
     }
     give_size(doc, id, (ow, oh), (w, h));
     for (c, old) in inner {
@@ -1713,8 +1713,8 @@ pub fn give_size(doc: &mut Document, id: NodeId, old: (f64, f64), new: (f64, f64
 /// A board shape given its height on purpose (resized, or its height set even to what it is)
 /// keeps that height as the one it was given: it shrinks back to it, never below.
 pub fn give_height(doc: &mut Document, id: NodeId) {
-    let Some(h) = doc.node(id).filter(|n| matches!(n.board, Some(figcraft_doc::BoardItem::Shape { .. }))).map(|n| n.height) else { return };
-    if let Some(figcraft_doc::BoardItem::Shape { fit, .. }) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
+    let Some(h) = doc.node(id).filter(|n| matches!(n.board, Some(genfig_doc::BoardItem::Shape { .. }))).map(|n| n.height) else { return };
+    if let Some(genfig_doc::BoardItem::Shape { fit, .. }) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
         fit.set_height = Some(h);
         fit.given = true;
     }
@@ -1730,7 +1730,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
         "type": n.kind.type_name(),
         "x": c[4], "y": c[5],
         "width": n.width, "height": n.height,
-        "rotation": figcraft_geom::round_to(figcraft_geom::rotation_degrees(n.transform), 3),
+        "rotation": genfig_geom::round_to(genfig_geom::rotation_degrees(n.transform), 3),
         "visible": n.visible, "locked": n.locked,
         "opacity": n.opacity, "blend": n.blend,
     });

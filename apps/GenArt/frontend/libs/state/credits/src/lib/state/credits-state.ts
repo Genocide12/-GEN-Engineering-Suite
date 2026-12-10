@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ArtcraftGetCredits } from "@storyteller/tauri-api";
+import { GenArtGetCredits } from "@storyteller/tauri-api";
 
 const SLOW_FETCH_MS = 3000;
 const RECOVERED_HOLD_MS = 1000;
@@ -82,7 +82,7 @@ export const useCreditsState = create<CreditsState & CreditsActions>((set, get) 
 
       let data;
       try {
-        data = await ArtcraftGetCredits();
+        data = await GenArtGetCredits();
       } catch (error) {
         console.error("Error fetching credits", error);
         if (myToken !== token) return;

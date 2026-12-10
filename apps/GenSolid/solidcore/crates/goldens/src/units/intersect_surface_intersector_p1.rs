@@ -1803,7 +1803,7 @@ mod wr51_tests {
     /// against the tolerance itself) answers differently: 25 answers in 24 cases. 4 of
     /// them (gen0136, gen0450, gen0673, gen0942) have golden blocks holding entries of
     /// about 2e20, whose checksums round away a change of 1. (At the first surface's
-    /// tolerance, the default before tangency-labs/solidcraft#17720, the list was 26
+    /// tolerance, the default before tangency-labs/gensolid#17720, the list was 26
     /// answers in 25 cases, 21 of them the records that moved when the flag was retired:
     /// gen0552 and gen1039 flipped, gen0136 did not.)
     #[test]

@@ -2,8 +2,8 @@ use super::{RayFrame, RayStart};
 use crate::{BakeError, BakeRequest, MeshExtent};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::surface_at;
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::surface_at;
 
 /// Barycentric coordinates of a triangle's three corners
 pub(crate) const CORNERS: [[f32; 2]; 3] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]];

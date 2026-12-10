@@ -29,7 +29,7 @@ twitch_secrets.toml
 production_database_secret_connect.sh
 production_database_secret_query.sh
 production_database_voice_clone_report_download.sh
-script/artcraft/mac_signing_build.sh
+script/genart/mac_signing_build.sh
 script/production_database_secret_backup.sh
 script/production_database_secret_connect.sh
 script/socat_dev_database_connect.sh
@@ -58,7 +58,7 @@ crates/lib/sqlite_queries/target/
 node_modules/
 
 # Frontend build outputs
-frontend/apps/artcraft/bundle-report.html
+frontend/apps/genart/bundle-report.html
 
 # Vim noise
 *.swo
@@ -101,7 +101,7 @@ scraps/
 windows/sqlite/sqlite3.exp
 windows/sqlite/sqlite3.lib
 
-# ArtCraft Windows DLLs
+# GenArt Windows DLLs
 crates/desktop/src-tauri/*.dll
 windows_dlls/
 

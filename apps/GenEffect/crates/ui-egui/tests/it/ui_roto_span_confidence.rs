@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::Session;
-use effectcraft_segment::{ClipFrame, MaskModel, ModelInfo, ObjectTracker, Prompt, TrackRequest, TrackedFrame};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use geneffect_engine::Session;
+use geneffect_segment::{ClipFrame, MaskModel, ModelInfo, ObjectTracker, Prompt, TrackRequest, TrackedFrame};
+use geneffect_ui_egui::GenEffectApp;
+use geneffect_ui_egui::dock::PanelKind;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
@@ -18,9 +18,9 @@ struct Scripted;
 
 impl MaskModel for Scripted {
     fn info(&self) -> &'static ModelInfo {
-        &effectcraft_segment::SAM2_TINY
+        &geneffect_segment::SAM2_TINY
     }
-    fn segment(&self, _: &[[f32; 3]], _: usize, _: usize, _: &Prompt) -> effectcraft_segment::Result<Vec<f32>> {
+    fn segment(&self, _: &[[f32; 3]], _: usize, _: usize, _: &Prompt) -> geneffect_segment::Result<Vec<f32>> {
         Err("no weights".into())
     }
     fn tracker(&self) -> Option<&dyn ObjectTracker> {
@@ -46,7 +46,7 @@ impl ObjectTracker for Scripted {
         frame: &mut dyn FnMut(i64) -> Option<Arc<ClipFrame>>,
         _: &dyn Fn() -> bool,
         out: &mut dyn FnMut(usize, i64, TrackedFrame),
-    ) -> effectcraft_segment::Result<()> {
+    ) -> geneffect_segment::Result<()> {
         for g in req.first..req.first + req.count as i64 {
             let img = frame(g).ok_or("no frame")?;
             let (confidence, occluded) = script(g);
@@ -75,11 +75,11 @@ fn effect_controls_offer_full_roto_span_only_when_saved_strokes_are_in_range() {
     let stroke = session.execute("roto.stroke", json!({"layer": id, "points": [[20.0, 40.0], [60.0, 40.0]], "radius": 6})).unwrap();
     let effect = stroke["effect"].as_u64().unwrap();
     session.execute("layer.select", json!({"layers": [id]})).unwrap();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = GenEffectApp::new(session);
     app.show_panel(PanelKind::EffectControls);
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
         .build_eframe(move |_| app);
     h.run_steps(3);
 
@@ -88,11 +88,11 @@ fn effect_controls_offer_full_roto_span_only_when_saved_strokes_are_in_range() {
 
     let session = &h.state().session;
     let comp = session.active_comp().unwrap();
-    let layer = comp.layer(effectcraft_project::LayerId(id)).unwrap();
+    let layer = comp.layer(geneffect_project::LayerId(id)).unwrap();
     let group = layer.props.find_group(effect).unwrap();
-    let params = effectcraft_engine::effects::flatten_params(group, &mut |p| p.value.clone());
-    let span = effectcraft_engine::effects::roto::data(&params).span;
-    assert_eq!(span, effectcraft_engine::roto::frame_limits(comp, layer));
+    let params = geneffect_engine::effects::flatten_params(group, &mut |p| p.value.clone());
+    let span = geneffect_engine::effects::roto::data(&params).span;
+    assert_eq!(span, geneffect_engine::roto::frame_limits(comp, layer));
     assert!(span[1] > stroke["span"][1].as_i64().unwrap());
     let session = &mut h.state_mut().session;
     assert!(session.undo());
@@ -119,22 +119,22 @@ fn the_span_bar_shows_the_trackers_confidence() {
 
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(move |_| GenEffectApp::new(s));
     h.run_steps(3);
     h.state_mut().session.execute("layer.select", json!({"layers": [id]})).unwrap();
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.openLayer", json!({"layer": id})).unwrap();
+    geneffect_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.openLayer", json!({"layer": id})).unwrap();
     h.run_steps(4);
     assert_eq!(h.state().ui.focused, PanelKind::Layer);
 
     let track = h.state().auto.find("layerPanel.rotoSpan").expect("the span bar is on screen").rect;
     let (comp, layer) = {
         let comp = h.state().session.active_comp().unwrap().clone();
-        let layer = comp.layer(effectcraft_project::LayerId(id)).unwrap().clone();
+        let layer = comp.layer(geneffect_project::LayerId(id)).unwrap().clone();
         (comp, layer)
     };
-    let lim = effectcraft_engine::roto::frame_limits(&comp, &layer);
+    let lim = geneffect_engine::roto::frame_limits(&comp, &layer);
     let n = (lim[1] - lim[0] + 1) as f32;
     let image = h.render().expect("the panel renders");
     if let Some(path) = std::env::var_os("ROTO_SPAN_SNAPSHOT") {

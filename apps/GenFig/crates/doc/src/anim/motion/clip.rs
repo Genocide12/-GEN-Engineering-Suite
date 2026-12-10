@@ -5,7 +5,7 @@
 
 use super::easing::Ease;
 use super::value::{AnimProperty, lerp_vec2};
-use figcraft_geom::Vec2;
+use genfig_geom::Vec2;
 use serde::{Deserialize, Serialize};
 
 /// What a clip changes.
@@ -446,7 +446,7 @@ impl Clip {
 mod tests {
     use super::{Clip, ClipDirection, ClipKind, ClipMode, ClipRepeat};
     use crate::anim::motion::Ease;
-    use figcraft_geom::Vec2;
+    use genfig_geom::Vec2;
 
     #[test]
     fn every_kind_and_direction_rests_on_the_layer_at_its_end() {

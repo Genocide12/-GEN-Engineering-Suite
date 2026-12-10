@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_geom::{Mesh, UvSeam};
+use gentexture_geom::{Mesh, UvSeam};
 
 /// Seam topology shared with the worker that prepares display padding.
 pub(crate) struct DisplaySeamGeometry {

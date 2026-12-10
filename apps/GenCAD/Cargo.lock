@@ -1791,8 +1791,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -7024,7 +7024,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -7034,14 +7034,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]

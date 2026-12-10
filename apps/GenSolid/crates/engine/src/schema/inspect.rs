@@ -602,16 +602,16 @@ pub enum ThreadHand {
 }
 
 /// A series of the thread catalogue, by its key (`iso_metric_coarse`, `unc`): an item of the
-/// thread service's catalogue (`solidcraft_kernel::threads::ThreadItem`). Its schema is the
-/// service's own list ([`solidcraft_kernel::threads::items`]): every item's key, in the
+/// thread service's catalogue (`gensolid_kernel::threads::ThreadItem`). Its schema is the
+/// service's own list ([`gensolid_kernel::threads::items`]): every item's key, in the
 /// catalogue's order, under the catalogue's name for it, the last a custom thread off the
 /// standards' lists.
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(transparent)]
-pub struct ThreadSeries(pub solidcraft_kernel::threads::ThreadItem);
+pub struct ThreadSeries(pub gensolid_kernel::threads::ThreadItem);
 
-impl From<solidcraft_kernel::threads::ThreadItem> for ThreadSeries {
-    fn from(item: solidcraft_kernel::threads::ThreadItem) -> Self {
+impl From<gensolid_kernel::threads::ThreadItem> for ThreadSeries {
+    fn from(item: gensolid_kernel::threads::ThreadItem) -> Self {
         ThreadSeries(item)
     }
 }
@@ -622,7 +622,7 @@ impl JsonSchema for ThreadSeries {
     }
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         // Each item as its key, as a design saves it, and the catalogue's name for it.
-        let items: Vec<Value> = solidcraft_kernel::threads::items()
+        let items: Vec<Value> = gensolid_kernel::threads::items()
             .into_iter()
             .filter_map(|i| Some(json!({"type": "string", "const": serde_json::to_value(i.item).ok()?, "description": format!("{}.", i.name)})))
             .collect();
@@ -633,9 +633,9 @@ impl JsonSchema for ThreadSeries {
     }
 }
 
-impl From<&solidcraft_doc::ThreadInfo> for ModelThread {
-    fn from(t: &solidcraft_doc::ThreadInfo) -> Self {
-        use solidcraft_doc::thread_forms::ThreadHand as Hand;
+impl From<&gensolid_doc::ThreadInfo> for ModelThread {
+    fn from(t: &gensolid_doc::ThreadInfo) -> Self {
+        use gensolid_doc::thread_forms::ThreadHand as Hand;
         ModelThread {
             feature: t.feature,
             body: t.body.clone(),
@@ -922,8 +922,8 @@ pub struct ErrorCodeReply {
     pub class: String,
 }
 
-impl From<&solidcraft_kernel::ErrorCode> for ErrorCodeReply {
-    fn from(c: &solidcraft_kernel::ErrorCode) -> Self {
+impl From<&gensolid_kernel::ErrorCode> for ErrorCodeReply {
+    fn from(c: &gensolid_kernel::ErrorCode) -> Self {
         ErrorCodeReply { call: c.call.clone(), kind: c.kind, operation: c.operation.clone(), class: c.class.clone() }
     }
 }
@@ -1134,11 +1134,11 @@ pub enum SketchStatus {
     Failed,
 }
 
-impl From<solidcraft_sketch::SolveStatus> for SketchStatus {
-    fn from(s: solidcraft_sketch::SolveStatus) -> Self {
+impl From<gensolid_sketch::SolveStatus> for SketchStatus {
+    fn from(s: gensolid_sketch::SolveStatus) -> Self {
         match s {
-            solidcraft_sketch::SolveStatus::Solved => SketchStatus::Solved,
-            solidcraft_sketch::SolveStatus::Failed => SketchStatus::Failed,
+            gensolid_sketch::SolveStatus::Solved => SketchStatus::Solved,
+            gensolid_sketch::SolveStatus::Failed => SketchStatus::Failed,
         }
     }
 }

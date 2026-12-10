@@ -10,22 +10,22 @@
 //! `widgets::checkbox` and the raw-painted row controls (`icon_toggle`, `scroll_bar`, hot-number
 //! values) are still in that state; naming every call site is separate work.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use geneffect_engine::Session;
+use geneffect_ui_egui::GenEffectApp;
+use geneffect_ui_egui::dock::PanelKind;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, GenEffectApp> {
     let mut s = Session::default();
     s.execute("file.openDemoProject", json!({})).unwrap();
     // A text layer under edit gives the Character / Paragraph panels their controls.
-    let _ = s.execute("layer.select", json!({"layers": ["EFFECTCRAFT"]}));
+    let _ = s.execute("layer.select", json!({"layers": ["GENEFFECT"]}));
     Harness::builder()
         .with_size(egui::vec2(1680.0, 1020.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s))
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(|_| GenEffectApp::new(s))
 }
 
 #[test]

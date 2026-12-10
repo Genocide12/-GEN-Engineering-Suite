@@ -177,7 +177,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "both rims of a hole through a plate chamfered 1 in one chamfer",
   "why_not": []

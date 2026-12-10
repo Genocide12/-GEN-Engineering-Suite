@@ -2,14 +2,14 @@
 //! it does, cut at the connectors, and given the same number of runs in every strip between
 //! them.
 //!
-//! Upstream: none (not in SMLib). SolidCraft's open Surface Loft sections (`crates/kernel/src/
+//! Upstream: none (not in SMLib). GenSolid's open Surface Loft sections (`crates/kernel/src/
 //! surfaces.rs`: `open_given`, `open_given_connected`, `cut_at_connectors`,
 //! `open_connector_order`, `halve_runs`, `open_shown`), moved into the kernel so no application
 //! builds it.
 //!
 //! | Rust                         | Upstream |
 //! |------------------------------|----------|
-//! | [`match_open_loft_sections`] | (none; SolidCraft's open sections) |
+//! | [`match_open_loft_sections`] | (none; GenSolid's open sections) |
 //!
 //! **Without connectors** a section's pieces are its runs where no piece joins another: a section
 //! with fewer pieces than the most any section has gets its longest piece (the last of equal

@@ -3,12 +3,12 @@
 //! the frame of any planar or warp projection
 
 use serde_json::{Value, json};
-use texturecraft_compose::axis_frame::{placed_from_axis, placing_moves_pattern};
-use texturecraft_compose::frame_placement::{MIN_FRAME_SIDE, culling_folds, folded, longer_side, placed, placement as frame_placement};
-use texturecraft_core::{
+use gentexture_compose::axis_frame::{placed_from_axis, placing_moves_pattern};
+use gentexture_compose::frame_placement::{MIN_FRAME_SIDE, culling_folds, folded, longer_side, placed, placement as frame_placement};
+use gentexture_core::{
     Channel, Decal, DecalFlip, DecalSymmetry, Effect, EffectKind, Fill, Layer, LayerId, LayerKind, Mask, MaskBackground, Projection, Source,
 };
-use texturecraft_geom::glam::{Quat, Vec2, Vec3};
+use gentexture_geom::glam::{Quat, Vec2, Vec3};
 
 use crate::commands::{CommandSpec, always, bad, boolp, channel_param, f32p, layer_param, strp, u64p, vec3};
 use crate::layer_cmds::{FULL_TURN_DEGREES, MAX_PROJECTION_DEPTH};

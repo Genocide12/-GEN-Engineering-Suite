@@ -110,7 +110,7 @@ export const useKeybindsStore = create<KeybindsState>()(
       },
     }),
     {
-      name: "artcraft-keybinds",
+      name: "genart-keybinds",
       version: 1,
       partialize: (s) => ({
         selectedPreset: s.selectedPreset,

@@ -1,4 +1,4 @@
-use craft_anything_formats::sourcemap::{self, Limits, SourceMapError};
+use genanything_formats::sourcemap::{self, Limits, SourceMapError};
 use serde_json::{Value, json};
 
 fn decode(value: Value, limits: Limits) -> Result<sourcemap::SourceMap, SourceMapError> {

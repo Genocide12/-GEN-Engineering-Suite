@@ -8,8 +8,8 @@ use std::io::Read;
 use craft_geom::{Affine, Rect, shapes};
 use image::DynamicImage;
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Artboard, Document, ImageBlob, ImageObject, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Artboard, Document, ImageBlob, ImageObject, Node, NodeKind};
 
 use crate::encrypt::{Lexer, Obj};
 use crate::syntax::{Indirect, indirect};

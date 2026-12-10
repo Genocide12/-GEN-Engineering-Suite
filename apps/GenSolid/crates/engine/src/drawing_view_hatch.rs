@@ -7,7 +7,7 @@
 //!   plane too, keeps only the faces the cut made, by the cut's history. Their loops' edges are read
 //!   on the view's plane ([`Body::planar_edges`]), so a cut hole's edge bounds its face and nothing is
 //!   hatched inside it.
-//! - **Which hatch a body takes is the screen's rule** ([`solidcraft_viewport::hatch::hatches`]):
+//! - **Which hatch a body takes is the screen's rule** ([`gensolid_viewport::hatch::hatches`]):
 //!   45° or 135°, and bodies whose cut faces touch differ. It is seeded by the body's name, so a body
 //!   keeps its hatch across edits. On paper the screen's colour becomes a spacing, the other way
 //!   drafting tells touching parts apart.
@@ -24,22 +24,22 @@ use std::collections::BTreeMap;
 use std::f64::consts::FRAC_PI_4;
 
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_doc::drawing::cutting_line::SectionKind;
-use solidcraft_doc::drawing::hatch::Pattern;
-use solidcraft_doc::drawing::view::Cut;
-use solidcraft_feature_drawing::ops::section_reach::{self as section, JogEdge as Drawn};
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{ArcMap, EPS, Similarity2};
-use solidcraft_kernel::api::curves::Curve;
-use solidcraft_kernel::api::record::brep::Loop;
-use solidcraft_kernel::api::record::profile::line_family::LineFamily;
-use solidcraft_kernel::hatch::Mark;
-use solidcraft_kernel::history::{EdgeOrigin, FaceOrigin, History};
-use solidcraft_kernel::hlr::SilhouetteClip;
-use solidcraft_kernel::{Body, PlanarPiece};
-use solidcraft_viewport::hatch::{CutPart, HATCH_COLOURS, hatches as pick, seed};
+use gensolid_doc::drawing::cutting_line::SectionKind;
+use gensolid_doc::drawing::hatch::Pattern;
+use gensolid_doc::drawing::view::Cut;
+use gensolid_feature_drawing::ops::section_reach::{self as section, JogEdge as Drawn};
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::paper::line::{LineGroup, LineKind};
+use gensolid_geom::prelude::*;
+use gensolid_geom::{ArcMap, EPS, Similarity2};
+use gensolid_kernel::api::curves::Curve;
+use gensolid_kernel::api::record::brep::Loop;
+use gensolid_kernel::api::record::profile::line_family::LineFamily;
+use gensolid_kernel::hatch::Mark;
+use gensolid_kernel::history::{EdgeOrigin, FaceOrigin, History};
+use gensolid_kernel::hlr::SilhouetteClip;
+use gensolid_kernel::{Body, PlanarPiece};
+use gensolid_viewport::hatch::{CutPart, HATCH_COLOURS, hatches as pick, seed};
 
 use super::{SectionEdges, ShownSet};
 use crate::mesh_lines::EdgeClip;
@@ -146,7 +146,7 @@ pub fn hatches(set: &ShownSet, cut: &Cut, frame: &ViewFrame, group: LineGroup) -
     let (basis, map) = (frame.basis(), frame.paper_map());
     let offset = cut.line.kind() == SectionKind::Offset;
     let mut out = Hatching::default();
-    let mut candidates: Vec<(usize, &solidcraft_doc::ModelBody, &CutFaces)> = Vec::new();
+    let mut candidates: Vec<(usize, &gensolid_doc::ModelBody, &CutFaces)> = Vec::new();
     for (at, shown) in set.bodies.iter().enumerate() {
         let Some((body, telling)) = set.body(shown).filter(|_| !shown.reference).zip(set.cut.get(&shown.index)) else { continue };
         if let CutFaces::Refused(why) = telling {
@@ -158,7 +158,7 @@ pub fn hatches(set: &ShownSet, cut: &Cut, frame: &ViewFrame, group: LineGroup) -
         }
         candidates.push((at, body, telling));
     }
-    let extracted = solidcraft_kernel::map_on_threads(&candidates, crate::mesh_lines::WORKERS, |&(_, body, telling)| {
+    let extracted = gensolid_kernel::map_on_threads(&candidates, crate::mesh_lines::WORKERS, |&(_, body, telling)| {
         // The planes this body was cut along: an offset line's steps shorter than its tolerance closed.
         let own = if offset { body.section_line(&cut.line).and_then(|line| line.planes(&cut.parent)).ok() } else { None };
         let faces = faces_on(&body.body, telling, own.as_deref().unwrap_or(&planes), &basis)?;
@@ -203,7 +203,7 @@ pub fn hatches(set: &ShownSet, cut: &Cut, frame: &ViewFrame, group: LineGroup) -
             (shown, regions, angle, spacing_mm, tolerance_mm)
         })
         .collect();
-    let hatched = solidcraft_kernel::map_on_threads(&jobs, crate::mesh_lines::WORKERS, |(_, regions, angle, spacing_mm, _)| {
+    let hatched = gensolid_kernel::map_on_threads(&jobs, crate::mesh_lines::WORKERS, |(_, regions, angle, spacing_mm, _)| {
         let filled = regions.iter().all(|r| thin(r, *spacing_mm));
         let strokes = if filled { Ok(Vec::new()) } else { lines_across(regions, *angle, *spacing_mm, offset) };
         (filled, strokes)
@@ -276,7 +276,7 @@ fn offset_hatch_origin(polygons: &[Region2], angle: f64, spacing_mm: f64) -> Vec
         let start = edge.start();
         [start.x, start.y]
     });
-    let [x, y] = solidcraft_feature_drawing::ops::section_reach::hatch_origin([normal.x, normal.y], starts, spacing_mm);
+    let [x, y] = gensolid_feature_drawing::ops::section_reach::hatch_origin([normal.x, normal.y], starts, spacing_mm);
     Vec2::new(x, y)
 }
 
@@ -511,7 +511,7 @@ fn faces_on(body: &Body, telling: impl std::borrow::Borrow<CutFaces>, planes: &[
     let history = traced(body).filter(|_| matches!(telling, CutFaces::Traced | CutFaces::Coplanar(_)));
     let mut out = Vec::new();
     // One budget for the big spline nets of every face of the body: its faces share edges and curves.
-    let mut nets = solidcraft_kernel::projection::NET_WORK;
+    let mut nets = gensolid_kernel::projection::NET_WORK;
     for index in 0..body.face_count() {
         if let CutFaces::Coplanar(parts) = telling
             && let Some(part) = parts.get(&index)
@@ -540,7 +540,7 @@ fn faces_on(body: &Body, telling: impl std::borrow::Borrow<CutFaces>, planes: &[
 fn face_region(body: &Body, index: usize, basis: &Plane, exact: bool, nets: &mut usize) -> Option<Region2> {
     let record = body.record();
     let face = record.faces.get(index)?;
-    let loops: Vec<&[solidcraft_kernel::api::record::brep::OrientedEdge]> = face
+    let loops: Vec<&[gensolid_kernel::api::record::brep::OrientedEdge]> = face
         .loops
         .iter()
         .filter_map(|l| match l {
@@ -575,7 +575,7 @@ fn coplanar_faces(uncut: &Body, section: &Body, planes: &[Plane], history: &Hist
     let tol = uncut.planar_edges_tolerance();
     let mut parts = BTreeMap::new();
     // One budget for each body's big spline nets, over all the faces read.
-    let (mut section_nets, mut uncut_nets) = (solidcraft_kernel::projection::NET_WORK, solidcraft_kernel::projection::NET_WORK);
+    let (mut section_nets, mut uncut_nets) = (gensolid_kernel::projection::NET_WORK, gensolid_kernel::projection::NET_WORK);
     for (index, face) in history.faces.iter().enumerate() {
         // A face inherited solely from the body contains no newly cut material. A
         // cutter-only face needs no trimming. Only mixed provenance requires a Boolean.
@@ -603,7 +603,7 @@ fn coplanar_faces(uncut: &Body, section: &Body, planes: &[Plane], history: &Hist
         let cap = read(section, index, &mut section_nets)?;
         let walls = own.into_iter().map(|face| read(uncut, face, &mut uncut_nets)).collect::<Result<Vec<_>, _>>()?;
         let material =
-            solidcraft_kernel::planar_regions_boolean(std::slice::from_ref(&cap), &walls, solidcraft_kernel::BoolOp::Cut, tol.clamp(1e-9, 1.0))
+            gensolid_kernel::planar_regions_boolean(std::slice::from_ref(&cap), &walls, gensolid_kernel::BoolOp::Cut, tol.clamp(1e-9, 1.0))
                 .map_err(|e| format!("the original wall could not be separated from the cut face: {e}"))?;
         // After trimming, each edge either follows the cap's boundary (already drawn by HLR)
         // or separates cut material from the coincident wall inside the cap.
@@ -648,7 +648,7 @@ fn piece_segs(piece: &PlanarPiece, exact: bool) -> Option<Vec<Seg2>> {
         PlanarPiece::Seg(s) => Some(vec![*s]),
         PlanarPiece::Spline(s) => {
             let degree = u8::try_from(s.degree).ok()?;
-            let nurbs = solidcraft_sketch::Nurbs { knots: s.knots.clone(), weights: s.weights.clone() };
+            let nurbs = gensolid_sketch::Nurbs { knots: s.knots.clone(), weights: s.weights.clone() };
             if exact {
                 return nurbs.segs(&s.points, degree);
             }
@@ -674,8 +674,8 @@ fn outline(regions: &[Region2]) -> Vec<(Vec3, Vec3)> {
 
 #[cfg(test)]
 mod tests {
-    use solidcraft_kernel::history::{Change, FaceProv};
-    use solidcraft_kernel::{BoolOp, boolean, box_solid, half_space};
+    use gensolid_kernel::history::{Change, FaceProv};
+    use gensolid_kernel::{BoolOp, boolean, box_solid, half_space};
 
     use super::*;
 
@@ -764,9 +764,9 @@ mod tests {
     fn parallel_hatches_match_serial_across_many_cut_bodies() {
         use std::sync::Arc;
 
-        use solidcraft_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
-        use solidcraft_doc::{ModelBody, ModelState};
-        use solidcraft_geom::drawing_view::NamedView;
+        use gensolid_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
+        use gensolid_doc::{ModelBody, ModelState};
+        use gensolid_geom::drawing_view::NamedView;
 
         use crate::drawing_view::Shown;
 

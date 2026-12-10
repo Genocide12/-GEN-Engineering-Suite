@@ -2,7 +2,7 @@
 
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use texturecraft_core::{self as bake, BakedMap, Project, TextureSet};
+use gentexture_core::{self as bake, BakedMap, Project, TextureSet};
 
 #[test]
 fn reference_defaults_cover_common_and_per_map_settings() {

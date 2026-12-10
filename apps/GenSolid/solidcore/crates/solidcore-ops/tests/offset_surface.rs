@@ -1,5 +1,5 @@
 //! Offset surfaces (tangency-labs/solidcore#3138): faces copied out at a distance, each on its
-//! surface's exact offset, joined where they meet; the cases of SolidCraft's
+//! surface's exact offset, joined where they meet; the cases of GenSolid's
 //! `surface_offset.rs`, on closed forms measured on the exact B-rep.
 #![allow(
     clippy::unwrap_used,

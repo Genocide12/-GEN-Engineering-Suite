@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use texturecraft_paint::BrushSettings;
+use gentexture_paint::BrushSettings;
 
 use super::{super::ArchivedTarget, packed_paint::PackedPaint};
 use crate::stroke_view::StrokeView;

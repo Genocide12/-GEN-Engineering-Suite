@@ -93,7 +93,7 @@
     "refusal": "angle",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2893"
+      "tangency-labs/gensolid#2893"
     ],
     "what": "the top rim of a cylinder r10 x 20 chamfered 2 across the top at 90.573 deg from it: refused"
   },
@@ -114,7 +114,7 @@
     "status": "fail"
   },
   "sources": [
-    "tangency-labs/solidcraft#2893"
+    "tangency-labs/gensolid#2893"
   ],
   "traced_ops": [
     "extrude",
@@ -124,7 +124,7 @@
     "chamfer_sides"
   ],
   "ungraded": [
-    "refusal \"angle\": SolidCraft's wording of the kernel's error"
+    "refusal \"angle\": GenSolid's wording of the kernel's error"
   ],
   "what": "the top rim of a cylinder r10 x 20 chamfered 2 across the top at 90.573 deg from it: refused",
   "why_not": [],

@@ -977,7 +977,7 @@ pub enum BlendFailure {
     /// or a refusal (a drop that found no point is a [`BlendFailure::Defect`]). A failed
     /// stage ([`ErrorKind::Failed`]); status `SM_ERR`.
     RailEndNotDropped,
-    /// Not upstream (solidcraft#25137): where the blend's corners at its two ends cut its rail
+    /// Not upstream (gensolid#25137): where the blend's corners at its two ends cut its rail
     /// back, the rail's ends pass each other along it by `overlap` (a length): the corners take
     /// the whole of the rail, so the blend is larger than its edge allows. The executive refuses
     /// it as no room (`NoRoomReason::CornersTakeWholeEdge`), with the largest size that fits

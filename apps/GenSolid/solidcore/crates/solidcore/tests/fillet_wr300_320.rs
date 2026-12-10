@@ -96,7 +96,7 @@ fn near(a: f64, b: f64, tol: f64) -> bool {
     (a - b).abs() <= tol
 }
 
-// ---- WR-301 / WR-302: the cube of 20 with three openings (SolidCraft rig fillets/1080) ----
+// ---- WR-301 / WR-302: the cube of 20 with three openings (GenSolid rig fillets/1080) ----
 
 /// A cube of 20 with three orthogonal 10 x 10 openings through it, 5 in from its sides.
 fn holed_cube(k: &mut Kernel) -> Brep {
@@ -663,7 +663,7 @@ fn chamfer_as_wide_as_its_face_is_a_cone() {
     // the chamfer of 10: the cylinder (pi 100 20) less the ring between the r 10, h 10
     // cylinder and the cone in it (2/3 pi 1000)
     let cone = std::f64::consts::PI * (2000.0 - 2000.0 / 3.0);
-    // with the fixes SolidCraft runs (the cone's rail of no length needs more of them than
+    // with the fixes GenSolid runs (the cone's rail of no length needs more of them than
     // the refusal: upstream's own build fails to find the cone's edge)
     let mut k = kernel(|f| *f = UpstreamFixes::all());
     let got = cylinder_rim(&mut k, 10.0, 0);

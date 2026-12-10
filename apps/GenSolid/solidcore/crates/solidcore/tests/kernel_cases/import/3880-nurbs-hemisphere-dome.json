@@ -22,7 +22,7 @@
     "method": "V = 2/3 pi r^3 = 16755.1608; A = 2 pi r^2 + pi r^2 = 3 pi r^2 = 3769.9112; 2 faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3880"
+      "tangency-labs/gensolid#3880"
     ],
     "volume_mm3": 16755.1608,
     "what": "a hemisphere r=20 whose curved face is a rational B-spline surface, flat disc below"
@@ -53,12 +53,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3880"
+    "tangency-labs/gensolid#3880"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a hemisphere r=20 whose curved face is a rational B-spline surface, flat disc below",
   "why_not": [
-    "body \"dome_nurbs\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"dome_nurbs\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

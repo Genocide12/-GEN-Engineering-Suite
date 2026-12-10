@@ -30,7 +30,7 @@ pub fn make_proxy(bytes: &[u8], page: u32) -> Option<ProxyImage> {
     if w == 0 || h == 0 {
         return None;
     }
-    if page == 0 && designcraft_images::is_bitmap(bytes) {
+    if page == 0 && gendesign_images::is_bitmap(bytes) {
         pm = bitmap_transparent_white(&pm);
     }
     let (tw, th) = fit(w, h, MAX_SIDE_PX);
@@ -59,11 +59,11 @@ pub fn make_proxy(bytes: &[u8], page: u32) -> Option<ProxyImage> {
 
 /// Decode `bytes`, through reduced decoding when it still leaves at least [`MAX_SIDE_PX`].
 fn decode_for_proxy(bytes: &[u8], page: u32) -> Option<Pixmap> {
-    if page == 0 && designcraft_images::supports_reduced_decode(bytes) {
+    if page == 0 && gendesign_images::supports_reduced_decode(bytes) {
         let (w, h) = image_size(bytes)?;
         let long = w.max(h);
         let mut shrink = 0u8;
-        while shrink < designcraft_images::MAX_REDUCED_SHRINK && (long >> (shrink + 1)) >= MAX_SIDE_PX {
+        while shrink < gendesign_images::MAX_REDUCED_SHRINK && (long >> (shrink + 1)) >= MAX_SIDE_PX {
             shrink += 1;
         }
         if shrink > 0
@@ -271,7 +271,7 @@ mod tests {
 
         let proxy = make_proxy(&tiff, 0).expect("1-bit TIFF proxy");
         assert_eq!(proxy.mime, "image/png");
-        let rgba = designcraft_images::decode_rgba(&proxy.data).expect("proxy decodes");
+        let rgba = gendesign_images::decode_rgba(&proxy.data).expect("proxy decodes");
         assert_eq!(rgba.get_pixel(0, 0).0[3], 0, "white pixels stay transparent in proxy");
         assert_eq!(rgba.get_pixel(7, 0).0, [0, 0, 0, 255], "black pixels stay opaque black in proxy");
     }

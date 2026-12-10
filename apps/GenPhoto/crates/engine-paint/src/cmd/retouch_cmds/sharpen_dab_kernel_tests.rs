@@ -19,7 +19,7 @@ fn doc(depth: u64, f: impl Fn(i32, i32) -> [f32; 4]) -> Session {
         let mut data = Vec::new();
         for y in b.y0..b.y1 {
             for x in b.x0..b.x1 {
-                data.extend(photocraft_raster::from_rgba(&fmt, f(x, y)));
+                data.extend(genphoto_raster::from_rgba(&fmt, f(x, y)));
             }
         }
         surf.write_region(b, &data);
@@ -179,7 +179,7 @@ fn the_kernel_is_the_8_neighbour_rule() {
     let (w, h, ch) = (9usize, 7usize, 1usize);
     let data: Vec<f32> = (0..w * h).map(|i| ((i * 37 + 11) % 23) as f32 / 23.0).collect();
     let win = (1, 1, w - 1, h - 1);
-    let out = photocraft_algo::retouch::local_sharpen3x3(&data, w, h, ch, None, win, (0, 0, w, h));
+    let out = genphoto_algo::retouch::local_sharpen3x3(&data, w, h, ch, None, win, (0, 0, w, h));
     for y in 1..h - 1 {
         for x in 1..w - 1 {
             let v = data[y * w + x];

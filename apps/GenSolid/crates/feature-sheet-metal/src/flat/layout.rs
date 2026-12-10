@@ -1,6 +1,6 @@
 //! Laying a sheet's panels out flat through its bends and seams.
 //!
-//! Not upstream (SolidCraft's sheet development, moved into the kernel, docs/layers.md §1).
+//! Not upstream (GenSolid's sheet development, moved into the kernel, docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion: the pieces are laid out by a
 //! breadth-first walk over the joints, each joint followed once, and every subdivision
@@ -18,11 +18,11 @@ use super::{
 };
 use cad_values::{Loop2, Region2, Seg2};
 use cad_values::{Vec2, Vec3};
-use solidcraft_kernel::api::record::brep::{Curve, Frame};
-use solidcraft_kernel::developables as hermite;
-use solidcraft_kernel::profiles::seg_spans;
-use solidcraft_math::Box2;
-use solidcraft_math::prelude::*;
+use gensolid_kernel::api::record::brep::{Curve, Frame};
+use gensolid_kernel::developables as hermite;
+use gensolid_kernel::profiles::seg_spans;
+use gensolid_math::Box2;
+use gensolid_math::prelude::*;
 
 /// How far from a unit vector an anchor's direction may be.
 const UNIT_TOL: f64 = 1e-9;
@@ -2295,7 +2295,7 @@ mod tests {
     use crate::flat::{Panel, Rigid2, Sheet};
     use cad_values::Vec2;
     use cad_values::{Loop2, Region2, Seg2};
-    use solidcraft_math::prelude::*;
+    use gensolid_math::prelude::*;
 
     /// Where a panel's outline lies inside a band across a bend is read off its own curves. The
     /// bend runs along x from the origin, the other panel toward −y, so a band from `line` to
@@ -2549,7 +2549,7 @@ mod tests {
     /// Counts the work on an unfolding of many pieces: the two long edge chains of a run of
     /// pieces laid side by side, whose edges cross only where neighbours do. Prints the pairs the
     /// predicate was asked about and the calls of `meetings`, before the sweep and after.
-    /// `cargo test --profile profiling -p solidcraft-feature-sheet-metal --lib -- --ignored --nocapture crossings_count`
+    /// `cargo test --profile profiling -p gensolid-feature-sheet-metal --lib -- --ignored --nocapture crossings_count`
     #[test]
     #[ignore = "prints counts; run by hand"]
     fn crossings_count_before_and_after_on_a_long_unfolding() {

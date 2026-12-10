@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
-const ENABLED_STORAGE_KEY = "artcraft_experimental_enabled";
-const STORYBOARD_STORAGE_KEY = "artcraft_experimental_storyboard_page";
+const ENABLED_STORAGE_KEY = "genart_experimental_enabled";
+const STORYBOARD_STORAGE_KEY = "genart_experimental_storyboard_page";
 
 const readBoolFlag = (key: string): boolean => {
   if (typeof window === "undefined") return false;

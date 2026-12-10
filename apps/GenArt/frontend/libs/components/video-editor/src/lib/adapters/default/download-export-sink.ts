@@ -1,7 +1,7 @@
 import type { ExportSinkAdapter } from "../export-sink";
 
 // Default export sink: triggers a browser download. Hosts can replace
-// with a Tauri save-dialog impl or an upload-to-artcraft impl.
+// with a Tauri save-dialog impl or an upload-to-genart impl.
 //
 // The revoke window has to outlast both the browser's initial fetch
 // of the URL (which can be delayed by AV scanning on Windows) and the

@@ -1,6 +1,6 @@
-//! Local loopback MCP Streamable HTTP helpers for SolidCraft: OS-random bearer token
+//! Local loopback MCP Streamable HTTP helpers for GenSolid: OS-random bearer token
 //! resolution, connection metadata files (`--http-info-file`), and re-exports of the
-//! shared HTTP transport from [`solidcraft_mcp_server::http`].
+//! shared HTTP transport from [`gensolid_mcp_server::http`].
 
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
@@ -8,13 +8,13 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-pub use solidcraft_mcp_server::http::{
+pub use gensolid_mcp_server::http::{
     DEFAULT_MAX_BODY, DEFAULT_MAX_CONNECTIONS, DEFAULT_MAX_SESSIONS, HttpConfig, HttpStop, MCP_PATH, bind_loopback, endpoint_url,
     is_loopback_host_port, is_loopback_origin, parse_loopback_addr, tokens_match,
 };
 
-/// Environment variable providing an explicit Bearer token for `solidcraft-cli mcp --http`.
-pub const TOKEN_ENV: &str = "SOLIDCRAFT_MCP_TOKEN";
+/// Environment variable providing an explicit Bearer token for `gensolid-cli mcp --http`.
+pub const TOKEN_ENV: &str = "GENSOLID_MCP_TOKEN";
 
 /// Minimum length accepted for an externally supplied MCP HTTP bearer token.
 pub const MIN_TOKEN_LEN: usize = 16;
@@ -44,7 +44,7 @@ fn validate_token(token: &str, source: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Resolve the bearer token from `--http-token-file`, else `env_token` (`SOLIDCRAFT_MCP_TOKEN`),
+/// Resolve the bearer token from `--http-token-file`, else `env_token` (`GENSOLID_MCP_TOKEN`),
 /// else a fresh 32-byte random hex token from OS entropy.
 pub fn resolve_token(token_file: Option<&Path>, env_token: Option<&str>) -> Result<(String, TokenSource), String> {
     if let Some(path) = token_file {
@@ -65,7 +65,7 @@ pub fn resolve_token(token_file: Option<&Path>, env_token: Option<&str>) -> Resu
             return Ok((token.to_string(), TokenSource::Env));
         }
     }
-    let token = solidcraft_control::server::new_token().ok_or_else(|| "could not generate a random bearer token from OS entropy".to_string())?;
+    let token = gensolid_control::server::new_token().ok_or_else(|| "could not generate a random bearer token from OS entropy".to_string())?;
     Ok((token, TokenSource::Generated))
 }
 
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn two_http_clients_share_one_warm_headless_design_and_delete_is_isolated() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         let (token, source) = resolve_token(None, None).unwrap();
         assert_eq!(source, TokenSource::Generated);
         assert_eq!(token.len(), 64);
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn concurrent_clients_mutating_shared_headless_session_serialize_cleanly() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         let token = "concurrent-headless-token-0123456789";
         let listener = bind_loopback(SocketAddr::from(([127, 0, 0, 1], 0))).unwrap();
         let addr = listener.local_addr().unwrap();

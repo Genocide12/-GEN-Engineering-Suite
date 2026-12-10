@@ -38,7 +38,7 @@ export type {
 
 // --- Default adapters ---
 // Useful for tests and as a baseline for hosts that want to mix in
-// just one Artcraft-specific implementation.
+// just one GenArt-specific implementation.
 export {
   createDefaultAdapters,
   createIndexedDBProjectStorage,
@@ -192,7 +192,7 @@ export {
 
 // --- Timeline element constructors + type guards ---
 // Hosts that want to inject elements directly (drag-and-drop from the
-// Artcraft gallery, etc.) build CreateTimelineElement values via these
+// GenArt gallery, etc.) build CreateTimelineElement values via these
 // helpers, then dispatch them through the EditorCore.timeline manager
 // (once that lands) or directly into the store.
 export {
@@ -1194,7 +1194,7 @@ export { DeleteProjectDialog } from "./lib/project/components/delete-project-dia
 // + saved-sounds tabs with search, infinite scroll, previewing, and
 // timeline insertion. Data flows through SoundsAdapter — the lib ships
 // an emptySoundsAdapter default; hosts wire their own search / saved-
-// sound backend (Artcraft routes through the storyteller-web sounds
+// sound backend (GenArt routes through the storyteller-web sounds
 // proxy).
 export { SoundsView } from "./lib/sounds/components/assets-view";
 export { useSoundsStore } from "./lib/sounds/sounds-store";

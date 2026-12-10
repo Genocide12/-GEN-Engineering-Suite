@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::stroke::{fine, wide};
-use vectorcraft_doc::{AppearanceItem, StrokeGradientMode, StrokeLayer};
+use genvector_doc::{AppearanceItem, StrokeGradientMode, StrokeLayer};
 
 /// The share of pixel (`px`, `py`) inside the circle at `c` with radius `r`, integrated over 512
 /// columns of the pixel.

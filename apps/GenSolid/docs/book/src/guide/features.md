@@ -112,7 +112,7 @@ Extrude, Revolve, Sweep, Loft, Pipe, Thicken, Boundary Fill, Coil and the solid 
 new component under the active one, and the active component stays as it was. Every body the
 feature makes goes into that one component. The **Component** box under Operation names it; left empty, it gets the
 default name (`Component1`, `Component2` and so on). When you edit the feature you can change
-between New Body and New Component. SolidCraft refuses the change when it would move a body or give
+between New Body and New Component. GenSolid refuses the change when it would move a body or give
 a later feature another result, and names that feature: a later cut that names no bodies, for
 example, reaches the bodies of the active component, or every body when that component has none, so
 moving a body into a new component can change what it cuts. It also refuses to take the feature out of a component

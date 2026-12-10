@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use solidcraft_doc::{Feature, FeatureKind};
+use gensolid_doc::{Feature, FeatureKind};
 
 use crate::occurrences::OccurrencePlacement;
 use crate::{Sel, Session};
@@ -194,7 +194,7 @@ fn holding_groups(s: &Session, held: &HashMap<(&str, &str), u64>, found: &Found)
         held.get(&(folder, found.key.as_str())).copied()
     };
     let mut ids: Vec<u64> =
-        std::iter::successors(holder, |id| s.doc.browser_group(*id).and_then(|g| g.parent)).take(solidcraft_doc::MAX_GROUP_NESTING + 1).collect();
+        std::iter::successors(holder, |id| s.doc.browser_group(*id).and_then(|g| g.parent)).take(gensolid_doc::MAX_GROUP_NESTING + 1).collect();
     ids.reverse();
     ids
 }

@@ -8,13 +8,13 @@
 use crate::i18n::LocaleNames as _;
 use egui::Rect;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_viewport::Camera;
+use gensolid_engine::Session;
+use gensolid_viewport::Camera;
 
 use crate::SolveApp;
 use crate::design_tab_prefs::DesignTabPrefs;
 use crate::ui_kit;
-use solidcraft_views::{DesignView, ViewKind, ViewSet};
+use gensolid_views::{DesignView, ViewKind, ViewSet};
 
 /// Continue transient shot queues without adopting their document or view into the active tab.
 pub(crate) fn advance_render_batches(app: &mut SolveApp, ctx: &egui::Context) {
@@ -39,7 +39,7 @@ pub const MAX_OPEN: usize = 32;
 /// A design that is not the active one: everything that belongs to it alone.
 pub struct DocSlot {
     pub(crate) session: Session,
-    pub(crate) autosave: Option<solidcraft_engine::recovery::Autosaver>,
+    pub(crate) autosave: Option<gensolid_engine::recovery::Autosaver>,
     pub(crate) big_operation: bool,
     pub(crate) cam: Camera,
     forms: Option<Box<crate::forms_prototype::State>>,
@@ -54,7 +54,7 @@ pub struct DocSlot {
     /// Its linked design files as the design last read them (`Documents::link_stamps`).
     link_stamps: Vec<(u64, crate::linked_source::Stamp)>,
     /// The folders the caller that opened it may use (`Documents::link_scope`).
-    link_scope: Option<solidcraft_engine::io::vfs::PathScope>,
+    link_scope: Option<gensolid_engine::io::vfs::PathScope>,
     edit_in_place: Option<crate::edit_in_place::PartContext>,
     /// The dialog or tool it had open and its toolbar tab, kept while another design is shown.
     work: DocWork,
@@ -319,9 +319,9 @@ pub struct Documents {
     /// files only through the app opened it (`file_load::Request::link_scope`): the links it reads
     /// by itself are read within them too. `None` for a design the user, an MCP client or an
     /// agent program opened: those already have the machine.
-    pub(crate) link_scope: Option<solidcraft_engine::io::vfs::PathScope>,
+    pub(crate) link_scope: Option<gensolid_engine::io::vfs::PathScope>,
     /// The scope of the open being adopted ([`adopt`]), handed to the design it shows.
-    pub(crate) opening_scope: Option<solidcraft_engine::io::vfs::PathScope>,
+    pub(crate) opening_scope: Option<gensolid_engine::io::vfs::PathScope>,
     /// The control request being handled comes from a model that reaches files only through the
     /// app (`ControlRequest::app_only`): a design it puts in the tab keeps its folders.
     pub(crate) app_only_caller: bool,
@@ -830,7 +830,7 @@ fn swap_in(app: &mut SolveApp, mut slot: DocSlot, presenting: bool) -> DocSlot {
     crate::plugins::apply_policy(&mut app.session, &app.preferences);
     // The incoming design's plugin panels: the Model tab reads the installed plugins once, not on
     // every frame, so it no longer syncs them when the design comes to the front (#21594).
-    solidcraft_engine::plugin::sync_panels(&mut app.session);
+    gensolid_engine::plugin::sync_panels(&mut app.session);
     // Views cache by revision: the incoming design must not look unchanged.
     let before = app.session.revision;
     if !presenting {
@@ -1087,7 +1087,7 @@ pub(crate) fn change_views<T>(app: &mut SolveApp, change: impl FnOnce(&mut ViewS
 
 /// The section and analyses each view of a design shows, by view id: a view that was never left
 /// has none and shows what the design shows now.
-pub(crate) type ViewInspect = std::collections::HashMap<u64, solidcraft_engine::InspectState>;
+pub(crate) type ViewInspect = std::collections::HashMap<u64, gensolid_engine::InspectState>;
 
 /// Runtime navigation state belongs to the view, including a gesture or animation in progress.
 type ViewNavigation = std::collections::HashMap<u64, ViewLook>;
@@ -1099,7 +1099,7 @@ struct ViewOptions {
     show_navigation_bar: bool,
     tool_cursor: bool,
     perspective: bool,
-    up_axis: solidcraft_viewport::UpAxis,
+    up_axis: gensolid_viewport::UpAxis,
     auto_ortho_faces: bool,
     visual_style: u8,
     view_angles_lock_yaw: bool,
@@ -1161,8 +1161,8 @@ impl ViewLook {
 #[derive(Default)]
 struct ViewMotion {
     sketch_camera_target: Option<Camera>,
-    cam_anim: Option<solidcraft_viewport::CameraAnim>,
-    pending_fit: Option<(Camera, solidcraft_engine::geom::Aabb3, bool, bool)>,
+    cam_anim: Option<gensolid_viewport::CameraAnim>,
+    pending_fit: Option<(Camera, gensolid_engine::geom::Aabb3, bool, bool)>,
     fit_waits: u32,
     axis_drag: Option<egui::Pos2>,
     axis_warp: Option<egui::Pos2>,
@@ -1175,7 +1175,7 @@ struct ViewMotion {
     button_nav: Option<crate::viewport::ButtonNav>,
     chord_latched: bool,
     chord_press: bool,
-    centred_pivot: Option<solidcraft_kernel::api::Vec3>,
+    centred_pivot: Option<gensolid_kernel::api::Vec3>,
     right_drag: bool,
     orbit_pivot: Option<cad_values::Vec3>,
     orbit_pivot_at: Option<egui::Pos2>,
@@ -1193,7 +1193,7 @@ struct ViewMotion {
     trackpad_gesture_bracketed: bool,
     trackpad_coast: crate::navigation::TrackpadCoast,
     device_pivot: Option<cad_values::Vec3>,
-    kept_selection_pivot: Option<(Vec<solidcraft_engine::Sel>, cad_values::Vec3)>,
+    kept_selection_pivot: Option<(Vec<gensolid_engine::Sel>, cad_values::Vec3)>,
     key_hold: Option<crate::navigation::KeyHold>,
     mouse: Option<egui::Pos2>,
     hover: Option<crate::viewport::Hit>,
@@ -1275,7 +1275,7 @@ pub(crate) fn select_tab(app: &mut SolveApp, tab: u64) -> bool {
     true
 }
 
-pub(crate) fn view_window_ids(app: &SolveApp) -> Vec<(u64, solidcraft_views::WindowId)> {
+pub(crate) fn view_window_ids(app: &SolveApp) -> Vec<(u64, gensolid_views::WindowId)> {
     std::iter::once((app.docs.current_tab(), &app.docs.views))
         .chain(app.docs.slots.iter().flatten().map(|slot| (slot.tab, &slot.views)))
         .flat_map(|(tab, views)| views.windows().iter().map(move |window| (tab, window.id)))
@@ -1293,8 +1293,8 @@ pub(crate) fn view_workspace(kind: ViewKind) -> &'static str {
 pub(crate) fn move_view_to_window(
     app: &mut SolveApp,
     id: u64,
-    target: solidcraft_views::WindowTarget,
-) -> Result<solidcraft_views::Moved, solidcraft_views::MoveError> {
+    target: gensolid_views::WindowTarget,
+) -> Result<gensolid_views::Moved, gensolid_views::MoveError> {
     keep_look(app);
     let before = app.docs.views.active().id;
     let moved = app.docs.views.move_to_window(id, target)?;
@@ -1361,7 +1361,7 @@ pub(crate) fn exchange_window_views(app: &mut SolveApp, tab: u64, views: &mut Vi
     }
 }
 
-pub(crate) fn put_view_window(app: &mut SolveApp, tab: u64, window: solidcraft_views::PopOut) {
+pub(crate) fn put_view_window(app: &mut SolveApp, tab: u64, window: gensolid_views::PopOut) {
     if app.docs.current_tab() == tab {
         app.docs.views.put_window(window);
     } else if let Some(slot) = app.docs.slots.iter_mut().flatten().find(|slot| slot.tab == tab) {
@@ -1385,7 +1385,7 @@ pub(crate) fn keep_look(app: &mut SolveApp) {
     if matches!(active.kind, ViewKind::Model | ViewKind::Render) {
         let id = active.id;
         let model = active.kind == ViewKind::Model;
-        app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(app.cam));
+        app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(app.cam));
         if model {
             app.docs.inspect.insert(id, app.session.inspect());
         } else {
@@ -1463,7 +1463,7 @@ pub(crate) fn with_view_look<T>(app: &mut SolveApp, id: u64, draw: impl FnOnce(&
     let previous_compass = app.viewport.compass_view.replace(id);
     let out = draw(app);
     app.viewport.compass_view = previous_compass;
-    app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(app.cam));
+    app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(app.cam));
     app.docs.inspect.insert(id, app.session.inspect());
     look.swap(app);
     app.docs.navigation.insert(id, look);
@@ -1536,7 +1536,7 @@ fn views_to_remember(app: &SolveApp, i: usize) -> Option<(String, Value)> {
         && let Some(camera) = camera
     {
         let id = views.active().id;
-        views.set_spec(id, solidcraft_viewport::ViewSpec::new(camera));
+        views.set_spec(id, gensolid_viewport::ViewSpec::new(camera));
     }
     // Persist views now; native placement restoration is a later slice.
     let windows: Vec<_> = views.windows().iter().map(|window| window.id).collect();
@@ -1727,7 +1727,7 @@ pub(crate) fn activate_local_view(app: &mut SolveApp, id: u64) -> bool {
     change_views(app, |views| {
         let previous = views.active().id;
         if follows && views.is_tiled() && !views.tiles().is_some_and(|tiles| tiles.contains(id)) {
-            views.place_tile(id, solidcraft_views::Placement::Replace(previous));
+            views.place_tile(id, gensolid_views::Placement::Replace(previous));
         }
         views.activate(id)
     })
@@ -1767,8 +1767,8 @@ pub fn view_duplicate(app: &mut SolveApp, id: u64) -> Option<u64> {
 }
 
 /// Arrange the available views, adding Model views or leaving picker cells as requested.
-pub fn view_layout(app: &mut SolveApp, preset: solidcraft_views::Preset) -> usize {
-    if preset == solidcraft_views::Preset::Single {
+pub fn view_layout(app: &mut SolveApp, preset: gensolid_views::Preset) -> usize {
+    if preset == gensolid_views::Preset::Single {
         app.docs.views.untile();
         return 1;
     }
@@ -1795,12 +1795,12 @@ pub fn view_layout(app: &mut SolveApp, preset: solidcraft_views::Preset) -> usiz
 }
 
 /// The standard views the empty places of a layout get, in turn ([`LayoutFill::Standard`]).
-const FILL_ANGLES: [solidcraft_viewport::StandardView; 3] =
-    [solidcraft_viewport::StandardView::Front, solidcraft_viewport::StandardView::Right, solidcraft_viewport::StandardView::Top];
+const FILL_ANGLES: [gensolid_viewport::StandardView; 3] =
+    [gensolid_viewport::StandardView::Front, gensolid_viewport::StandardView::Right, gensolid_viewport::StandardView::Top];
 
 /// A new Model view of the shown design looking from `angle`, next to the shown one, which stays
 /// the shown one. None when the design has no room for another view.
-fn view_copy_at(app: &mut SolveApp, angle: solidcraft_viewport::StandardView) -> Option<u64> {
+fn view_copy_at(app: &mut SolveApp, angle: gensolid_viewport::StandardView) -> Option<u64> {
     if app.docs.views.active().kind != ViewKind::Model {
         return new_model_at(app, Some(angle));
     }
@@ -1813,8 +1813,8 @@ fn view_copy_at(app: &mut SolveApp, angle: solidcraft_viewport::StandardView) ->
 }
 
 /// Start a Model view at the saved Model camera when a different workspace is showing.
-fn new_model_at(app: &mut SolveApp, angle: Option<solidcraft_viewport::StandardView>) -> Option<u64> {
-    if app.docs.views.len() >= solidcraft_views::MAX_VIEWS {
+fn new_model_at(app: &mut SolveApp, angle: Option<gensolid_viewport::StandardView>) -> Option<u64> {
+    if app.docs.views.len() >= gensolid_views::MAX_VIEWS {
         return None;
     }
     let active = app.docs.views.active().id;
@@ -1824,13 +1824,13 @@ fn new_model_at(app: &mut SolveApp, angle: Option<solidcraft_viewport::StandardV
         camera.set_view(angle);
     }
     let id = app.docs.views.open(ViewKind::Model, None, false);
-    app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(camera));
+    app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(camera));
     app.docs.views.activate(active);
     Some(id)
 }
 
 /// Show a new view looking from `angle` in the empty cell number `ordinal` of the layout.
-pub fn view_fill_angle(app: &mut SolveApp, ordinal: usize, angle: solidcraft_viewport::StandardView) -> Option<u64> {
+pub fn view_fill_angle(app: &mut SolveApp, ordinal: usize, angle: gensolid_viewport::StandardView) -> Option<u64> {
     let copy = view_copy_at(app, angle)?;
     change_views(app, |views| views.fill_empty(ordinal, copy)).then_some(copy)
 }
@@ -1846,9 +1846,9 @@ pub fn view_close_empty(app: &mut SolveApp, ordinal: usize) -> bool {
 }
 
 /// Show an open view beside the active view. With no id, start another Model view.
-pub fn view_beside(app: &mut SolveApp, id: Option<u64>, edge: solidcraft_views::Edge) -> Option<u64> {
+pub fn view_beside(app: &mut SolveApp, id: Option<u64>, edge: gensolid_views::Edge) -> Option<u64> {
     let shown = app.docs.views.active().clone();
-    if !shown.kind.can_tile() || (app.docs.views.is_tiled() && app.docs.views.tiles().is_some_and(|tiles| tiles.len() >= solidcraft_views::MAX_TILES))
+    if !shown.kind.can_tile() || (app.docs.views.is_tiled() && app.docs.views.tiles().is_some_and(|tiles| tiles.len() >= gensolid_views::MAX_TILES))
     {
         return None;
     }
@@ -1880,12 +1880,12 @@ pub fn views_info(app: &SolveApp, design: usize) -> Vec<(DesignView, bool)> {
 
 pub(crate) fn visible_view_ids(app: &SolveApp) -> Vec<u64> {
     let views = &app.docs.views;
-    views.tiles().filter(|_| views.is_tiled()).map_or_else(|| vec![views.active().id], solidcraft_views::Tiles::views)
+    views.tiles().filter(|_| views.is_tiled()).map_or_else(|| vec![views.active().id], gensolid_views::Tiles::views)
 }
 
 /// Copy only the linked components to other visible Model cameras in this window.
 pub(crate) fn link_visible_cameras(app: &mut SolveApp, source: u64, camera: Camera, before: Option<Camera>) {
-    use solidcraft_views::CameraLinkMode::{Both, Orientation, Zoom};
+    use gensolid_views::CameraLinkMode::{Both, Orientation, Zoom};
     if crate::sketch_view::camera_transition(app, source, camera) {
         return;
     }
@@ -1927,7 +1927,7 @@ pub(crate) fn link_visible_cameras(app: &mut SolveApp, source: u64, camera: Came
             look.motion.cam_anim = None;
             look.motion.pending_fit = None;
         }
-        app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(to));
+        app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(to));
     }
 }
 
@@ -1959,13 +1959,13 @@ pub(crate) fn align_linked_cameras(app: &mut SolveApp) {
 
 pub(crate) fn sync_linked_active(app: &mut SolveApp) {
     let view = app.docs.views.active();
-    if view.kind != ViewKind::Model || !app.docs.views.is_tiled() || app.docs.views.camera_link() == solidcraft_views::CameraLinkMode::Off {
+    if view.kind != ViewKind::Model || !app.docs.views.is_tiled() || app.docs.views.camera_link() == gensolid_views::CameraLinkMode::Off {
         return;
     }
     let id = view.id;
     let before = view.spec.map(|spec| spec.camera);
     link_visible_cameras(app, id, app.cam, before);
-    app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(app.cam));
+    app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(app.cam));
 }
 
 /// How many views each design has, in tab order (the count badge of a tab with more than one).
@@ -2021,7 +2021,7 @@ pub(crate) fn live_view_picture_slots(app: &mut SolveApp) -> Vec<u64> {
 }
 
 /// Exact native ownership after every temporary child/document swap has ended.
-pub(crate) fn view_picture_window_owners(app: &SolveApp) -> std::collections::HashMap<(u64, solidcraft_views::WindowId), Vec<u64>> {
+pub(crate) fn view_picture_window_owners(app: &SolveApp) -> std::collections::HashMap<(u64, gensolid_views::WindowId), Vec<u64>> {
     let mut owners = std::collections::HashMap::new();
     let mut add = |tab: u64, views: &ViewSet| {
         for window in views.windows() {
@@ -2064,7 +2064,7 @@ pub(crate) fn view_command(app: &mut SolveApp, command: &str, v: Value) -> Resul
 }
 
 pub(crate) fn set_compass(app: &mut SolveApp, request: Value) -> Result<Value, String> {
-    let options: solidcraft_engine::schema::tab_views::ViewCompassParams =
+    let options: gensolid_engine::schema::tab_views::ViewCompassParams =
         serde_json::from_value(request.clone()).map_err(|error| error.to_string())?;
     if !app.docs.views.set_compass(options.view, options.on) {
         return Err("no_such_3d_view".into());
@@ -2091,7 +2091,7 @@ fn view_command_local(app: &mut SolveApp, command: &str, mut v: Value) -> Result
                 && !(reuse
                     && app.preferences.design_reuse_views
                     && app.docs.views.views().iter().any(|view| view.kind == kind && view.subject == subject))
-                && crate::view_windows::layout_views(app).len() >= solidcraft_views::MAX_VIEWS
+                && crate::view_windows::layout_views(app).len() >= gensolid_views::MAX_VIEWS
             {
                 return Err(tr!(app, "sheet_views.limit").to_owned());
             }
@@ -2139,7 +2139,7 @@ fn view_command_local(app: &mut SolveApp, command: &str, mut v: Value) -> Result
         }
         "tab.view.duplicate" => Some(view_duplicate(app, asked).ok_or("there is no such view, or the design has too many views")?),
         "tab.view.layout" => {
-            let preset = v.get("layout").and_then(Value::as_str).and_then(solidcraft_views::Preset::from_key).ok_or("unknown layout")?;
+            let preset = v.get("layout").and_then(Value::as_str).and_then(gensolid_views::Preset::from_key).ok_or("unknown layout")?;
             let shown = view_layout(app, preset);
             align_linked_cameras(app);
             v["shown"] = json!(shown);
@@ -2151,7 +2151,7 @@ fn view_command_local(app: &mut SolveApp, command: &str, mut v: Value) -> Result
             None
         }
         "tab.view.link" => {
-            let params = serde_json::from_value::<solidcraft_engine::schema::tab_views::TabViewLinkParams>(v).map_err(|error| error.to_string())?;
+            let params = serde_json::from_value::<gensolid_engine::schema::tab_views::TabViewLinkParams>(v).map_err(|error| error.to_string())?;
             app.docs.views.set_camera_link(params.mode.into());
             align_linked_cameras(app);
             return serde_json::to_value(params).map_err(|error| error.to_string());
@@ -2163,7 +2163,7 @@ fn view_command_local(app: &mut SolveApp, command: &str, mut v: Value) -> Result
         }
         "tab.view.beside" => {
             let id = if let Some(placement) = v.get("placement") {
-                let placement = serde_json::from_value::<solidcraft_engine::schema::tab_views::TabViewPlacement>(placement.clone())
+                let placement = serde_json::from_value::<gensolid_engine::schema::tab_views::TabViewPlacement>(placement.clone())
                     .map_err(|error| error.to_string())?;
                 if !change_views(app, |views| views.place_tile(asked, placement.into())) {
                     return Err("the requested view cannot be placed in that cell".into());
@@ -2171,15 +2171,15 @@ fn view_command_local(app: &mut SolveApp, command: &str, mut v: Value) -> Result
                 asked
             } else {
                 let edge = match v.get("edge").and_then(Value::as_str) {
-                    Some("left") => solidcraft_views::Edge::Left,
-                    Some("top") => solidcraft_views::Edge::Top,
-                    Some("bottom") => solidcraft_views::Edge::Bottom,
-                    _ => solidcraft_views::Edge::Right,
+                    Some("left") => gensolid_views::Edge::Left,
+                    Some("top") => gensolid_views::Edge::Top,
+                    Some("bottom") => gensolid_views::Edge::Bottom,
+                    _ => gensolid_views::Edge::Right,
                 };
                 let asked = v.get("id").and_then(Value::as_u64);
                 view_beside(app, asked, edge).ok_or_else(|| tr!(app, "sheet_views.cannot_tile").to_owned())?
             };
-            v["shown"] = json!(app.docs.views.tiles().map_or(1, solidcraft_views::Tiles::len));
+            v["shown"] = json!(app.docs.views.tiles().map_or(1, gensolid_views::Tiles::len));
             Some(id)
         }
         "tab.view.move_to_window" => {
@@ -2337,7 +2337,7 @@ fn is_global_control_command(req: &crate::control::ControlRequest) -> Option<&'s
         return None;
     }
     let cmd = req.params.get("command").or_else(|| req.params.get("id")).and_then(Value::as_str)?;
-    solidcraft_engine::find_command(cmd).map(|s| s.id)
+    gensolid_engine::find_command(cmd).map(|s| s.id)
 }
 
 fn method_requires_foreground_tab(req: &crate::control::ControlRequest) -> bool {
@@ -2400,7 +2400,7 @@ pub(crate) fn resolve_request_tab(app: &SolveApp, req: &crate::control::ControlR
         _ => return Err("`document` must be a non-empty string (document_id, path, or title) or tab id".into()),
     };
     let scope = crate::control::request_scope(app, &req.params)?;
-    solidcraft_engine::io::vfs::scoped(scope, || {
+    gensolid_engine::io::vfs::scoped(scope, || {
         let sessions = open_sessions(app);
         let tab_of = |i: usize| -> u64 {
             if i == app.docs.active { app.docs.current_tab() } else { app.docs.slots.get(i).and_then(Option::as_ref).map_or(0, |slot| slot.tab) }
@@ -2411,7 +2411,7 @@ pub(crate) fn resolve_request_tab(app: &SolveApp, req: &crate::control::ControlR
                 .position(|s| s.document_id == key)
                 .or_else(|| num_tab.and_then(|t| (t != 0).then(|| (0..sessions.len()).find(|&i| tab_of(i) == t)).flatten()))
                 .or_else(|| {
-                    (solidcraft_engine::io::vfs::check(key).is_ok())
+                    (gensolid_engine::io::vfs::check(key).is_ok())
                         .then(|| sessions.iter().position(|s| s.path.as_deref().is_some_and(|p| same_path(p, key))))
                         .flatten()
                 })
@@ -2434,7 +2434,7 @@ pub(crate) fn resolve_request_tab(app: &SolveApp, req: &crate::control::ControlR
             return Err("no open design matches `document` (document.list names the open designs)".into());
         };
         if let Some(path) = sessions[index].path.as_deref()
-            && solidcraft_engine::io::vfs::check(path).is_err()
+            && gensolid_engine::io::vfs::check(path).is_err()
         {
             return Err("that design is outside the folders this caller may use".into());
         }
@@ -2456,8 +2456,8 @@ fn tabs_directly_linked(
     b_sess: &Session,
     b_eip: Option<&crate::edit_in_place::PartContext>,
 ) -> bool {
-    let a_uses_b = b_sess.path.as_deref().is_some_and(|p| solidcraft_engine::session_uses_file(a_sess, p));
-    let b_uses_a = a_sess.path.as_deref().is_some_and(|p| solidcraft_engine::session_uses_file(b_sess, p));
+    let a_uses_b = b_sess.path.as_deref().is_some_and(|p| gensolid_engine::session_uses_file(a_sess, p));
+    let b_uses_a = a_sess.path.as_deref().is_some_and(|p| gensolid_engine::session_uses_file(b_sess, p));
     let eip_links = |ctx: &crate::edit_in_place::PartContext, other: &Session| {
         other.path.as_deref().is_some_and(|p| same_path(&ctx.assembly, p) || same_path(&ctx.part, p))
     };
@@ -2550,7 +2550,7 @@ const ALREADY_OPEN_IN_OTHER_TAB_ERR: &str = "the design is already open in anoth
 pub(crate) fn per_tab_cycle_refusal(id: &str) -> String {
     format!(
         "{} `{id}` cannot switch design tabs during a per-tab assistant turn; select the target tab directly, or enable \"Keep one chat across design tabs\" in Preferences → Assistant to switch across tabs in one conversation",
-        solidcraft_control::NOT_RUN
+        gensolid_control::NOT_RUN
     )
 }
 
@@ -2563,9 +2563,9 @@ pub(crate) fn reuse_path(app: &mut SolveApp, path: &str) -> Result<bool, String>
 /// [`reuse_path`], setting `read_only` on the reused session before switching to it when
 /// `read_only` is true so `switch` does not trigger unasked background link updates (#30071).
 pub(crate) fn reuse_path_read_only(app: &mut SolveApp, path: &str, read_only: bool) -> Result<bool, String> {
-    solidcraft_engine::io::vfs::check(path).map_err(|e| e.to_string())?;
+    gensolid_engine::io::vfs::check(path).map_err(|e| e.to_string())?;
     // Imports create unsaved designs, rather than owning their source file.
-    if solidcraft_engine::io::is_step_path(path) || solidcraft_engine::io::is_mesh_path(path) {
+    if gensolid_engine::io::is_step_path(path) || gensolid_engine::io::is_mesh_path(path) {
         return Ok(false);
     }
     let matches = |s: &Session| s.path.as_deref().is_some_and(|p| same_path(p, path));
@@ -2638,9 +2638,9 @@ pub(crate) fn tab_for_path(app: &SolveApp, path: &str) -> Option<u64> {
     app.docs.slots.iter().flatten().find(|s| s.session.path.as_deref().is_some_and(|p| same_path(p, path))).map(|s| s.tab)
 }
 
-/// Whether two saved paths name one design file: [`vfs::same_file`](solidcraft_engine::io::vfs::same_file),
+/// Whether two saved paths name one design file: [`vfs::same_file`](gensolid_engine::io::vfs::same_file),
 /// shared with the engine's file commands (#27594).
-pub(crate) use solidcraft_engine::io::vfs::same_file as same_path;
+pub(crate) use gensolid_engine::io::vfs::same_file as same_path;
 
 /// Open `session` in a new tab after the active one, leaving the shown design as it is (a file
 /// opened while the person is busy in another design). Its view is framed when it is shown.
@@ -2951,7 +2951,7 @@ fn read_params<T: serde::de::DeserializeOwned>(command: &str, p: &Value) -> Resu
 /// `document.list` and `document.activate`: the window answers them for every design tab, as the
 /// engine, with one design, cannot. Ids are the ones `document.revision` gives.
 pub(crate) fn command(app: &mut SolveApp, id: &str, p: &Value) -> Result<Value, String> {
-    use solidcraft_engine::schema::documents::{
+    use gensolid_engine::schema::documents::{
         DocumentActivateParams, DocumentActivateResult, DocumentListParams, DocumentListResult, OpenDocument,
     };
     let reply = |value: Result<Value, serde_json::Error>| value.map_err(|e| format!("{id}: {e}"));
@@ -2964,7 +2964,7 @@ pub(crate) fn command(app: &mut SolveApp, id: &str, p: &Value) -> Result<Value, 
                 document_id: s.document_id.clone(),
                 name: tab_name(app, s),
                 // A caller kept to some folders is not told where a design outside them lives.
-                path: s.path.clone().filter(|p| solidcraft_engine::io::vfs::check(p).is_ok()),
+                path: s.path.clone().filter(|p| gensolid_engine::io::vfs::check(p).is_ok()),
                 active: i == app.docs.active,
                 dirty: s.is_dirty(),
             })
@@ -2985,7 +2985,7 @@ pub(crate) fn command(app: &mut SolveApp, id: &str, p: &Value) -> Result<Value, 
     // The folder limits that opening the file would meet, as `reuse_path` applies them.
     if let Some(path) = open_sessions(app)[at].path.as_deref() {
         // A fixed message: `vfs::check`'s names the path, which `document.list` leaves out.
-        if solidcraft_engine::io::vfs::check(path).is_err() {
+        if gensolid_engine::io::vfs::check(path).is_err() {
             return Err("document.activate: that design is outside the folders this caller may use".into());
         }
     }
@@ -3047,7 +3047,7 @@ pub(crate) fn command(app: &mut SolveApp, id: &str, p: &Value) -> Result<Value, 
 pub fn export(app: &mut SolveApp) -> Result<Value, String> {
     let revision = app.session.design_revision();
     let design = app.session.design();
-    let text = String::from_utf8(solidcraft_engine::io::write_design(&design).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let text = String::from_utf8(gensolid_engine::io::write_design(&design).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let id = &app.session.document_id;
     Ok(json!({"document_id": id, "name": design.name, "revision": revision, "dirty": app.session.is_dirty(), "format": "json", "text": text}))
 }
@@ -3061,7 +3061,7 @@ pub fn import(app: &mut SolveApp, p: &Value) -> Result<Value, String> {
         return Err("a file is being opened or saved, or designs are being closed: try again".into());
     }
     let text = p.get("text").and_then(Value::as_str).ok_or("missing `text` (the design's JSON)")?;
-    let mut doc = solidcraft_engine::io::read_design(text.as_bytes()).map_err(|e| e.to_string())?;
+    let mut doc = gensolid_engine::io::read_design(text.as_bytes()).map_err(|e| e.to_string())?;
     if let Some(name) = p.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()) {
         doc.name = name.to_string();
     }
@@ -3155,7 +3155,7 @@ fn resolve_then_activate(app: &SolveApp, closing_index: usize, then_activate: &s
     if idx == closing_index {
         return Err("document.close: then_activate cannot name the design being closed".into());
     }
-    if sessions[idx].path.as_deref().is_some_and(|p| solidcraft_engine::io::vfs::check(p).is_err()) {
+    if sessions[idx].path.as_deref().is_some_and(|p| gensolid_engine::io::vfs::check(p).is_err()) {
         return Err("document.close: the target design is outside the folders this caller may use".into());
     }
     Ok(idx)
@@ -3174,7 +3174,7 @@ fn mru_next_tab(app: &SolveApp, closing_index: usize) -> usize {
 /// Close only the specified clean background `tab_id` for control/MCP `document.close { document }`,
 /// without changing the active tab unless `then_activate` asks for another tab.
 pub(crate) fn close_clean_tab(app: &mut SolveApp, tab_id: u64, p: &Value) -> Result<Value, String> {
-    use solidcraft_engine::schema::documents::{DocumentCloseParams, DocumentCloseResult};
+    use gensolid_engine::schema::documents::{DocumentCloseParams, DocumentCloseResult};
     let request: DocumentCloseParams = read_params("document.close", p)?;
     let Some(at) = app.docs.tab_index(tab_id) else {
         return Err("document.close: no open design matches that tab".into());
@@ -3201,7 +3201,7 @@ pub(crate) fn close_clean_tab(app: &mut SolveApp, tab_id: u64, p: &Value) -> Res
         return Err("cannot close a design tab while an Assistant turn is working on it".into());
     }
     if let Some(path) = slot.session.path.as_deref()
-        && solidcraft_engine::io::vfs::check(path).is_err()
+        && gensolid_engine::io::vfs::check(path).is_err()
     {
         return Err("document.close: that design is outside the folders this caller may use".into());
     }
@@ -3240,7 +3240,7 @@ pub(crate) fn close_clean_tab(app: &mut SolveApp, tab_id: u64, p: &Value) -> Res
 /// Close only the active clean design for the control API and `document.close`. The optional
 /// `document_id` guards against a tab switch between inspection and closing (#18781, Part of #23624).
 pub(crate) fn close_clean(app: &mut SolveApp, p: &Value) -> Result<Value, String> {
-    use solidcraft_engine::schema::documents::{DocumentCloseParams, DocumentCloseResult};
+    use gensolid_engine::schema::documents::{DocumentCloseParams, DocumentCloseResult};
     let request: DocumentCloseParams = read_params("document.close", p)?;
     if let Some(id) = request.document_id.as_deref()
         && id != app.session.document_id
@@ -3253,7 +3253,7 @@ pub(crate) fn close_clean(app: &mut SolveApp, p: &Value) -> Result<Value, String
     // Enforce the same folder scope as `document.activate`: a scoped caller cannot close an
     // outside design or land on an outside neighbour/MRU tab by closing the current one.
     if let Some(path) = app.session.path.as_deref()
-        && solidcraft_engine::io::vfs::check(path).is_err()
+        && gensolid_engine::io::vfs::check(path).is_err()
     {
         return Err("document.close: that design is outside the folders this caller may use".into());
     }
@@ -3263,7 +3263,7 @@ pub(crate) fn close_clean(app: &mut SolveApp, p: &Value) -> Result<Value, String
             None => mru_next_tab(app, app.docs.active),
         };
         if let Some(path) = open_sessions(app)[next].path.as_deref()
-            && solidcraft_engine::io::vfs::check(path).is_err()
+            && gensolid_engine::io::vfs::check(path).is_err()
         {
             return Err("document.close: the next design is outside the folders this caller may use".into());
         }
@@ -3566,7 +3566,7 @@ fn release_slot_if_idle(app: &mut SolveApp, idx: usize) {
     }
 }
 
-/// Retry [`solidcraft_engine::Session::release_background_forms`] on background tab `tab` when it
+/// Retry [`gensolid_engine::Session::release_background_forms`] on background tab `tab` when it
 /// becomes idle after an Assistant turn or background job finishes.
 pub(crate) fn release_background_forms_for_tab(app: &mut SolveApp, tab: u64) {
     if tab == 0 {
@@ -3584,7 +3584,7 @@ pub(crate) fn release_background_forms_for_tab(app: &mut SolveApp, tab: u64) {
     release_slot_if_idle(app, idx);
 }
 
-/// Retry [`solidcraft_engine::Session::release_background_forms`] across every parked background
+/// Retry [`gensolid_engine::Session::release_background_forms`] across every parked background
 /// tab that is now idle.
 pub(crate) fn release_idle_background_forms(app: &mut SolveApp) {
     for idx in 0..app.docs.slots.len() {
@@ -3729,7 +3729,7 @@ fn quit_step(app: &mut SolveApp) {
                 remember_views(app, i);
             }
             // The next launch reopens the designs saved to a file (#5542).
-            let sessions: Vec<&solidcraft_engine::Session> = match app.docs.slots.is_empty() {
+            let sessions: Vec<&gensolid_engine::Session> = match app.docs.slots.is_empty() {
                 true => vec![&app.session],
                 false => app.docs.slots.iter().map(|s| s.as_ref().map_or(&app.session, |d| &d.session)).collect(),
             };
@@ -3800,7 +3800,7 @@ pub(crate) fn tab_name(app: &SolveApp, session: &Session) -> String {
 pub(crate) fn tab_index_and_name(app: &SolveApp, tab: u64) -> Option<(usize, String)> {
     let index = app.docs.tab_index(tab)?;
     let raw = if index == app.docs.active { tab_name(app, &app.session) } else { tab_name(app, &app.docs.slot(index)?.session) };
-    let name = solidcraft_ui_text::Locale::for_language(&app.preferences.language).given_name(&raw);
+    let name = gensolid_ui_text::Locale::for_language(&app.preferences.language).given_name(&raw);
     Some((index, name))
 }
 
@@ -3840,10 +3840,10 @@ impl WindowTitle {
         self.design = name.map(|name| (name.to_owned(), language.to_owned(), dirty));
         Some(match name {
             Some(name) => {
-                let name = solidcraft_ui_text::Locale::for_language(language).given_name(name);
-                format!("{name}{} — SolidCraft", if dirty { " *" } else { "" })
+                let name = gensolid_ui_text::Locale::for_language(language).given_name(name);
+                format!("{name}{} — GenSolid", if dirty { " *" } else { "" })
             }
-            None => "SolidCraft".into(),
+            None => "GenSolid".into(),
         })
     }
 }
@@ -3858,7 +3858,7 @@ pub(crate) fn sync_window_title(app: &mut SolveApp, ctx: &egui::Context) {
     // session represents no open design. Documents::count includes that placeholder.
     let no_design = app.home.open && app.docs.count() == 1 && active_is_blank(app);
     let child_title = app.view_windows.is_child().then(|| {
-        let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+        let locale = gensolid_ui_text::Locale::for_language(&app.preferences.language);
         let window = if app.preferences.clear_view_tabs {
             crate::view_windows::window_name(app, app.view_windows.current_window())
         } else {
@@ -3905,7 +3905,7 @@ fn tab_paths(app: &SolveApp) -> Vec<Option<String>> {
 /// shows (#11408), and what its signature says. The tab puts its full name above when it cuts it
 /// short (#5868).
 fn tab_place(path: Option<&str>, dirty: bool, security: Option<&str>) -> String {
-    let mut place = path.map_or_else(|| solidcraft_ui_text::tr_label("Not saved yet").to_string(), crate::home::friendly_path);
+    let mut place = path.map_or_else(|| gensolid_ui_text::tr_label("Not saved yet").to_string(), crate::home::friendly_path);
     if dirty && path.is_some() {
         place.push('\n');
         place.push_str(tr!("document.tab_unsaved_changes"));
@@ -3922,7 +3922,7 @@ fn tab_drawings(app: &SolveApp) -> Vec<Value> {
     open_sessions(app)
         .into_iter()
         .map(|session| match session.drawing("ui.documents") {
-            Ok(d) => json!({"id": solidcraft_engine::doc::ids::encode(d.id), "name": d.name}),
+            Ok(d) => json!({"id": gensolid_engine::doc::ids::encode(d.id), "name": d.name}),
             Err(_) => Value::Null,
         })
         .collect()
@@ -3949,7 +3949,7 @@ fn tab_security(app: &SolveApp) -> Vec<Option<String>> {
 
 /// Whether a record's key is in the user's trusted-fingerprint list. The embedded user id is not
 /// proof of anything; this is the app's one trust decision.
-pub(crate) fn signer_trusted(app: &SolveApp, record: &solidcraft_engine::io::ProvenanceRecord) -> bool {
+pub(crate) fn signer_trusted(app: &SolveApp, record: &gensolid_engine::io::ProvenanceRecord) -> bool {
     trusted_fingerprint(&app.preferences.trusted_signing_keys, &record.signer.fingerprint())
 }
 
@@ -3980,16 +3980,16 @@ fn tab_badges(app: &SolveApp) -> Vec<Option<crate::app_bar::TabBadge>> {
                     return Some(TabBadge::Signed);
                 }
                 return Some(match &report.status {
-                    solidcraft_engine::io::ProvenanceStatus::Valid => {
+                    gensolid_engine::io::ProvenanceStatus::Valid => {
                         if report.newest().is_some_and(|record| signer_trusted(app, record)) {
                             TabBadge::Verified
                         } else {
                             TabBadge::Signed
                         }
                     }
-                    solidcraft_engine::io::ProvenanceStatus::NotCovered => TabBadge::NotCovered,
-                    solidcraft_engine::io::ProvenanceStatus::Invalid(_) => TabBadge::Invalid,
-                    solidcraft_engine::io::ProvenanceStatus::Unsupported(_) => TabBadge::Unsupported,
+                    gensolid_engine::io::ProvenanceStatus::NotCovered => TabBadge::NotCovered,
+                    gensolid_engine::io::ProvenanceStatus::Invalid(_) => TabBadge::Invalid,
+                    gensolid_engine::io::ProvenanceStatus::Unsupported(_) => TabBadge::Unsupported,
                 });
             }
             let signed = session.provenance_chain.as_ref().is_some_and(|chain| !chain.records.is_empty());
@@ -3999,9 +3999,9 @@ fn tab_badges(app: &SolveApp) -> Vec<Option<crate::app_bar::TabBadge>> {
 }
 
 /// A verification report as one line for a tab tooltip.
-pub(crate) fn signature_line(report: &solidcraft_engine::io::ProvenanceReport, trusted: bool) -> String {
+pub(crate) fn signature_line(report: &gensolid_engine::io::ProvenanceReport, trusted: bool) -> String {
     match &report.status {
-        solidcraft_engine::io::ProvenanceStatus::Valid => match (trusted, report.newest()) {
+        gensolid_engine::io::ProvenanceStatus::Valid => match (trusted, report.newest()) {
             (true, Some(record)) => {
                 let key = signer_name(record);
                 tr!("ui.open_signature_valid", key = &key)
@@ -4012,16 +4012,16 @@ pub(crate) fn signature_line(report: &solidcraft_engine::io::ProvenanceReport, t
             }
             _ => tr!("ui.open_signature_unverified").to_string(),
         },
-        solidcraft_engine::io::ProvenanceStatus::NotCovered => tr!("ui.open_signature_not_covered").to_string(),
-        solidcraft_engine::io::ProvenanceStatus::Invalid(why) => tr!("ui.open_signature_invalid", reason = why),
-        solidcraft_engine::io::ProvenanceStatus::Unsupported(_) => tr!("ui.open_signature_unsupported").to_string(),
+        gensolid_engine::io::ProvenanceStatus::NotCovered => tr!("ui.open_signature_not_covered").to_string(),
+        gensolid_engine::io::ProvenanceStatus::Invalid(why) => tr!("ui.open_signature_invalid", reason = why),
+        gensolid_engine::io::ProvenanceStatus::Unsupported(_) => tr!("ui.open_signature_unsupported").to_string(),
     }
 }
 
 /// The name to show for the key that signed a record.
-fn signer_name(record: &solidcraft_engine::io::ProvenanceRecord) -> String {
+fn signer_name(record: &gensolid_engine::io::ProvenanceRecord) -> String {
     match &record.signer {
-        solidcraft_engine::io::ProvenanceSigner::Ed25519 { key_id, .. } => {
+        gensolid_engine::io::ProvenanceSigner::Ed25519 { key_id, .. } => {
             use std::fmt::Write as _;
             let mut hex = String::with_capacity(16);
             for byte in &key_id[..8] {
@@ -4030,7 +4030,7 @@ fn signer_name(record: &solidcraft_engine::io::ProvenanceRecord) -> String {
             }
             hex
         }
-        solidcraft_engine::io::ProvenanceSigner::OpenPgp { fingerprint, user_id } => user_id.clone().unwrap_or_else(|| fingerprint.clone()),
+        gensolid_engine::io::ProvenanceSigner::OpenPgp { fingerprint, user_id } => user_id.clone().unwrap_or_else(|| fingerprint.clone()),
     }
 }
 
@@ -4052,13 +4052,13 @@ pub fn reopen_plan(app: &SolveApp, dir: Option<&std::path::Path>) -> (Vec<String
     let Some(dir) = dir else {
         return (designs_to_reopen(app), Vec::new());
     };
-    let stuck = solidcraft_engine::recovery::stuck_reopen(dir);
+    let stuck = gensolid_engine::recovery::stuck_reopen(dir);
     if !stuck.is_empty() {
-        solidcraft_engine::recovery::clear_reopen(dir);
+        gensolid_engine::recovery::clear_reopen(dir);
         return (Vec::new(), stuck);
     }
     let reopen = designs_to_reopen(app);
-    solidcraft_engine::recovery::begin_reopen(dir, &reopen);
+    gensolid_engine::recovery::begin_reopen(dir, &reopen);
     (reopen, Vec::new())
 }
 
@@ -4203,7 +4203,7 @@ pub fn control(app: &mut SolveApp, p: &Value) -> Value {
     })
 }
 
-/// Where SolidCraft's tab strip publishes its parts (scripts and scenarios use these names).
+/// Where GenSolid's tab strip publishes its parts (scripts and scenarios use these names).
 const TAB_HANDLES: crate::app_bar::TabHandles<'static> = crate::app_bar::TabHandles {
     tab: "tab:design:",
     close: "tab:close:",
@@ -4248,7 +4248,7 @@ pub(crate) fn kind_word(kind: ViewKind) -> &'static str {
 
 /// A view's hover text: "Model 2 · Design workspace · Alt+2" (the key for the first nine views).
 fn view_tip(view: &DesignView, place: usize) -> String {
-    let workspace = solidcraft_ui_text::tr_by_id(match view.kind {
+    let workspace = gensolid_ui_text::tr_by_id(match view.kind {
         ViewKind::Model => "tab_strip.workspace_design",
         ViewKind::Sheet => "tab_strip.workspace_drawing",
         ViewKind::Render => "tab_strip.workspace_render",
@@ -4270,7 +4270,7 @@ fn view_tab<'a>(
 ) -> crate::app_bar::ViewTab<'a> {
     let sketch_mode = sketch_mark && view.editing.is_some();
     let colour =
-        if sketch_mode { solidcraft_theme::Tokens::get().sketch_accent } else { crate::workspace::view_icon_colour(kind_word(view.kind), true) };
+        if sketch_mode { gensolid_theme::Tokens::get().sketch_accent } else { crate::workspace::view_icon_colour(kind_word(view.kind), true) };
     crate::app_bar::ViewTab {
         sketch_mode,
         compass: view.kind.can_tile().then_some(view.compass),
@@ -4347,7 +4347,7 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
     let info = if child { vec![(app.session.doc.name.clone(), app.session.is_dirty())] } else { tabs_info(app) };
     let paths = if child { vec![app.session.path.clone()] } else { tab_paths(app) };
     let n = info.len();
-    let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let locale = gensolid_ui_text::Locale::for_language(&app.preferences.language);
     let names: Vec<String> = info.iter().map(|(name, _)| locale.given_name(name)).collect();
     let security = if child { vec![None] } else { tab_security(app) };
     let badges = if child { vec![None] } else { tab_badges(app) };
@@ -4457,7 +4457,7 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
     let mut sheet_rows: Vec<_> = sheet_entries.iter().map(|(id, label)| crate::ui_kit::Item::action(id, label, "")).collect();
     sheet_rows.push(crate::ui_kit::Item::sep());
     sheet_rows.push(crate::ui_kit::Item::action("sheet.new", tr!(app, "sheet_views.new"), "plus"));
-    let plus_menu: Vec<_> = crate::design_view_ui::plus_menu(solidcraft_theme::is_dark())
+    let plus_menu: Vec<_> = crate::design_view_ui::plus_menu(gensolid_theme::is_dark())
         .into_iter()
         .map(|mut row| {
             if row.id == "plus.sheet" {
@@ -4482,11 +4482,11 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
     let layout_menu = crate::design_view_ui::layout_menu();
     let view_layout = app.preferences.clear_view_tabs.then(|| crate::design_view_ui::window_layout(app));
     let layout_current = if app.docs.views.is_tiled() {
-        match app.docs.views.tiles().and_then(solidcraft_views::Tiles::preset_kind) {
-            Some(solidcraft_views::Preset::SideBySide) => "layout.side_by_side",
-            Some(solidcraft_views::Preset::Stacked) => "layout.stacked",
-            Some(solidcraft_views::Preset::LargeAndTwo) => "layout.large_and_two",
-            Some(solidcraft_views::Preset::Grid) => "layout.grid",
+        match app.docs.views.tiles().and_then(gensolid_views::Tiles::preset_kind) {
+            Some(gensolid_views::Preset::SideBySide) => "layout.side_by_side",
+            Some(gensolid_views::Preset::Stacked) => "layout.stacked",
+            Some(gensolid_views::Preset::LargeAndTwo) => "layout.large_and_two",
+            Some(gensolid_views::Preset::Grid) => "layout.grid",
             _ => "",
         }
     } else {
@@ -4531,7 +4531,7 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
             menu: &menu,
             close_name: tr!("ui.close_tab"),
             close_tip: tr!("ui.close"),
-            more_tip: solidcraft_ui_text::tr_label("All open designs"),
+            more_tip: gensolid_ui_text::tr_label("All open designs"),
             new_tip: &new_tip,
             id: tab_strip_id(ui.ctx().viewport_id()),
             handles: TAB_HANDLES,
@@ -4540,9 +4540,9 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
             clear_view_tabs: app.preferences.clear_view_tabs,
             pop_out: child,
             view_text: crate::app_bar::ViewText {
-                close_view: solidcraft_ui_text::tr_label("Close view"),
-                close_design: solidcraft_ui_text::tr_label("Close design"),
-                new_view: solidcraft_ui_text::tr_label("Open another view"),
+                close_view: gensolid_ui_text::tr_label("Close view"),
+                close_design: gensolid_ui_text::tr_label("Close design"),
+                new_view: gensolid_ui_text::tr_label("Open another view"),
                 more: more_text,
                 switch_view: tr!("tab_strip.switch_view"),
                 collapse_views: tr!("tab_strip.collapse_views"),
@@ -4554,14 +4554,14 @@ pub fn tabs(app: &mut SolveApp, ui: &mut egui::Ui, r: Rect, x0: f32, x1: f32) {
             view_rename: view_edit
                 .as_mut()
                 .zip(view_place)
-                .map(|(r, place)| (place, crate::app_bar::TabRename { text: &mut r.text, focused: &mut r.focused, max: solidcraft_views::MAX_NAME })),
+                .map(|(r, place)| (place, crate::app_bar::TabRename { text: &mut r.text, focused: &mut r.focused, max: gensolid_views::MAX_NAME })),
             plus_menu: &plus_menu,
             layout_menu: &layout_menu,
             view_layout: view_layout.as_ref(),
             layout_current,
-            layout_tip: solidcraft_ui_text::tr_label("Show views together"),
+            layout_tip: gensolid_ui_text::tr_label("Show views together"),
             layout_fill: app.docs.layout_fill.key(),
-            layout_fill_heading: solidcraft_ui_text::tr_label("Empty cells show"),
+            layout_fill_heading: gensolid_ui_text::tr_label("Empty cells show"),
             switcher_menu: &switcher_menu,
             tear_off_below: TEAR_OFF_BELOW,
         };
@@ -4813,7 +4813,7 @@ pub fn open_files_at(app: &mut SolveApp, paths: impl Iterator<Item = String>, at
         let mut request = crate::file_load::Request::new(&path, crate::file_load::Kind::Open);
         request.new_tab_at = Some(at);
         // The Verify preference checks a design opened this way too, as File > Open does.
-        if app.preferences.verify_opened_designs && solidcraft_engine::io::is_design_path(&path) {
+        if app.preferences.verify_opened_designs && gensolid_engine::io::is_design_path(&path) {
             request.options.insert("verify".into(), json!(true));
             request.auto_verify = true;
         }
@@ -4831,7 +4831,7 @@ fn renaming_tab_state(rename: Option<&crate::context_menu::Rename>) -> bool {
 
 /// Starts editing the selected design's name in its tab, with the name as shown selected.
 fn start_tab_rename(app: &mut SolveApp, name: &str, tab: Rect) {
-    let text = solidcraft_ui_text::Locale::for_language(&app.preferences.language).given_name(name);
+    let text = gensolid_ui_text::Locale::for_language(&app.preferences.language).given_name(name);
     app.menu.rename = Some(crate::context_menu::Rename {
         what: crate::context_menu::RenameWhat::Component(0),
         text,
@@ -4873,11 +4873,11 @@ fn revert_now(app: &mut SolveApp) {
     if app.docs.group.is_some() || app.docs.save_prompt_busy() {
         return;
     }
-    if let Err(e) = solidcraft_engine::io::vfs::check(&path) {
+    if let Err(e) = gensolid_engine::io::vfs::check(&path) {
         app.set_status(e.to_string(), true);
         return;
     }
-    if !solidcraft_engine::io::vfs::is_file(&path) {
+    if !gensolid_engine::io::vfs::is_file(&path) {
         app.set_localized_status(format!("{path}: the file is not there to revert to"), true);
         return;
     }
@@ -4954,7 +4954,7 @@ fn busy_close_prompt(app: &mut SolveApp, ctx: &egui::Context) -> bool {
 
 /// The "save changes?" prompt for a tab being closed, or for each unsaved design when quitting.
 pub fn prompt(app: &mut SolveApp, ctx: &egui::Context) {
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     revert_prompt(app, ctx);
     if busy_close_prompt(app, ctx) {
         return;
@@ -5014,7 +5014,7 @@ pub fn prompt(app: &mut SolveApp, ctx: &egui::Context) {
         })
         .show(ctx, true, |ui| {
             if let Some(group) = app.docs.group.as_mut() {
-                let t = solidcraft_theme::Tokens::get();
+                let t = gensolid_theme::Tokens::get();
                 // Each row leads with the design's picture, as Home shows it (#28477), so
                 // several "Untitled" designs can be told apart.
                 let picture = egui::vec2(t.control_height * 2.0 * 4.0 / 3.0, t.control_height * 2.0);
@@ -5047,7 +5047,7 @@ pub fn prompt(app: &mut SolveApp, ctx: &egui::Context) {
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                                         ui.spacing_mut().item_spacing.x = t.space_8;
                                         for (key, save) in [("document.discard_row", false), ("document.save_row", true)] {
-                                            let button = ui_kit::button(ui, solidcraft_ui_text::tr_by_id(key), ui_kit::Button::Small);
+                                            let button = ui_kit::button(ui, gensolid_ui_text::tr_by_id(key), ui_kit::Button::Small);
                                             let action = if save { "save" } else { "discard" };
                                             crate::scenario::publish_target(&format!("save_many:{action}:{index}"), button.rect);
                                             if button.clicked() {
@@ -5232,8 +5232,8 @@ pub(crate) fn saved_for_close(app: &mut SolveApp) {
 
 /// Files in any open tab, including linked parts, must not disappear underneath it.
 pub(crate) fn uses_file(app: &SolveApp, path: &str) -> bool {
-    solidcraft_engine::session_uses_file(&app.session, path)
-        || app.docs.slots.iter().flatten().any(|slot| solidcraft_engine::session_uses_file(&slot.session, path))
+    gensolid_engine::session_uses_file(&app.session, path)
+        || app.docs.slots.iter().flatten().any(|slot| gensolid_engine::session_uses_file(&slot.session, path))
 }
 
 /// The last measured width of a pop-out's complete view strip, before labels collapse.
@@ -5243,7 +5243,7 @@ pub(crate) fn preferred_tab_width(ctx: &egui::Context) -> f32 {
     ctx.data(|data| data.get_temp::<f32>(id)).unwrap_or(f32::INFINITY)
 }
 
-/// Where SolidCraft's document tab strip keeps its state.
+/// Where GenSolid's document tab strip keeps its state.
 pub(crate) fn tab_strip_id(viewport: egui::ViewportId) -> egui::Id {
     egui::Id::unique(("sc_doc_tabs", viewport))
 }
@@ -5264,7 +5264,7 @@ use crate::app_bar::{drop_slot, tab_layout as layout, tab_shape};
 #[cfg(test)]
 use egui::{pos2, vec2};
 #[cfg(test)]
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// Whether the selected tab's design name is being edited in the tab.
 #[cfg(test)]
@@ -5332,7 +5332,7 @@ mod tests {
         let window = app.run("tab.view.move_to_window", json!({"view":third})).unwrap()["window"].clone();
         let migrated = crate::prefs::lenient(&json!({"pop_out_window_defaults":{"card_headers":"hover","keep_on_top":true}}));
         assert!(migrated.pop_out_window_defaults.ribbon && migrated.pop_out_window_defaults.ribbon_auto_hide);
-        assert_eq!(migrated.pop_out_window_defaults.card_headers, solidcraft_views::CardHeaders::Hover);
+        assert_eq!(migrated.pop_out_window_defaults.card_headers, gensolid_views::CardHeaders::Hover);
         let options = app.run("tab.window.options", json!({"window":window})).unwrap()["options"].clone();
         assert_eq!(
             options,
@@ -5489,13 +5489,13 @@ mod tests {
         let other = visible_view_ids(&app).into_iter().find(|id| *id != active).unwrap();
         let mut perspective = app.docs.views.get(other).unwrap().spec.unwrap().camera;
         perspective.fov = 0.5;
-        app.docs.views.set_spec(other, solidcraft_viewport::ViewSpec::new(perspective));
+        app.docs.views.set_spec(other, gensolid_viewport::ViewSpec::new(perspective));
         let initial_angle = perspective.yaw;
         let hidden = view_duplicate(&mut app, active).unwrap();
         assert!(focus_view(&mut app, active));
         let hidden_spec = app.docs.views.get(hidden).unwrap().spec;
 
-        app.cam.set_view(solidcraft_viewport::StandardView::Left);
+        app.cam.set_view(gensolid_viewport::StandardView::Left);
         app.run("tab.view.link", json!({"window":0,"mode":"orientation"})).unwrap();
         let changed = app.docs.views.get(other).unwrap().spec.unwrap().camera;
         assert_ne!(changed.yaw, initial_angle);
@@ -5505,7 +5505,7 @@ mod tests {
         assert_eq!(app.docs.views.get(hidden).unwrap().spec, hidden_spec);
 
         app.run("tab.view.link", json!({"window":0,"mode":"zoom"})).unwrap();
-        app.cam.set_view(solidcraft_viewport::StandardView::Top);
+        app.cam.set_view(gensolid_viewport::StandardView::Top);
         app.cam.zoom_at(0.5, None);
         sync_linked_active(&mut app);
         let zoomed = app.docs.views.get(other).unwrap().spec.unwrap().camera;
@@ -5622,8 +5622,8 @@ mod tests {
 
     #[test]
     fn an_untrusted_user_id_is_not_shown_for_a_valid_signature() {
-        let record = solidcraft_engine::io::ProvenanceRecord {
-            signer: solidcraft_engine::io::ProvenanceSigner::OpenPgp {
+        let record = gensolid_engine::io::ProvenanceRecord {
+            signer: gensolid_engine::io::ProvenanceSigner::OpenPgp {
                 fingerprint: "0123456789ABCDEF".into(),
                 user_id: Some("Alice <alice@example.invalid>".into()),
             },
@@ -5632,7 +5632,7 @@ mod tests {
             note: None,
             created: None,
             app: "test".into(),
-            format: "solidcraft/55".into(),
+            format: "gensolid/55".into(),
             pending: Vec::new(),
             document: [0; 32],
             container: [0; 32],
@@ -5640,10 +5640,10 @@ mod tests {
             signature_valid: true,
             covered: true,
         };
-        let report = solidcraft_engine::io::ProvenanceReport {
+        let report = gensolid_engine::io::ProvenanceReport {
             chain: Default::default(),
             records: vec![record],
-            status: solidcraft_engine::io::ProvenanceStatus::Valid,
+            status: gensolid_engine::io::ProvenanceStatus::Valid,
         };
         let record = report.newest().unwrap();
         assert_eq!(record.signer.fingerprint(), "0123456789ABCDEF");
@@ -5656,14 +5656,14 @@ mod tests {
     fn tab_badges_show_the_last_check_or_that_the_file_is_signed() {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        let record = solidcraft_engine::io::ProvenanceRecord {
-            signer: solidcraft_engine::io::ProvenanceSigner::OpenPgp { fingerprint: "0123456789ABCDEF".into(), user_id: None },
+        let record = gensolid_engine::io::ProvenanceRecord {
+            signer: gensolid_engine::io::ProvenanceSigner::OpenPgp { fingerprint: "0123456789ABCDEF".into(), user_id: None },
             author: None,
             tool: None,
             note: None,
             created: None,
             app: "test".into(),
-            format: "solidcraft/55".into(),
+            format: "gensolid/55".into(),
             pending: Vec::new(),
             document: [0; 32],
             container: [0; 32],
@@ -5671,23 +5671,23 @@ mod tests {
             signature_valid: true,
             covered: true,
         };
-        h.app.session.provenance = Some(solidcraft_engine::io::ProvenanceReport {
+        h.app.session.provenance = Some(gensolid_engine::io::ProvenanceReport {
             chain: Default::default(),
             records: vec![record],
-            status: solidcraft_engine::io::ProvenanceStatus::Valid,
+            status: gensolid_engine::io::ProvenanceStatus::Valid,
         });
         h.app.session.mark_saved();
         h.app.preferences.trusted_signing_keys = "0123456789ABCDEF".into();
         assert_eq!(tab_badges(&h.app), vec![Some(crate::app_bar::TabBadge::Verified)]);
-        h.app.session.provenance = Some(solidcraft_engine::io::ProvenanceReport {
+        h.app.session.provenance = Some(gensolid_engine::io::ProvenanceReport {
             chain: Default::default(),
             records: vec![],
-            status: solidcraft_engine::io::ProvenanceStatus::Valid,
+            status: gensolid_engine::io::ProvenanceStatus::Valid,
         });
         h.app.preferences.trusted_signing_keys.clear();
         assert_eq!(tab_badges(&h.app), vec![Some(crate::app_bar::TabBadge::Signed)]);
         h.app.session.provenance = None;
-        h.app.session.provenance_chain = Some(solidcraft_engine::io::ProvenanceChain { records: vec![vec![1]], truncated: false });
+        h.app.session.provenance_chain = Some(gensolid_engine::io::ProvenanceChain { records: vec![vec![1]], truncated: false });
         assert_eq!(tab_badges(&h.app), vec![Some(crate::app_bar::TabBadge::Signed)]);
     }
 
@@ -5696,36 +5696,36 @@ mod tests {
         let mut a = app();
         a.home.open = false;
         let initial = a.session.doc.name.clone();
-        assert_eq!(title_commands(&mut a), [format!("{initial} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{initial} — GenSolid")]);
         assert!(title_commands(&mut a).is_empty(), "unchanged frames send no command");
         a.session.execute("component.rename", &json!({"component": 0, "name": "Bracket"})).unwrap();
-        assert_eq!(title_commands(&mut a), ["Bracket * — SolidCraft"]);
-        let path = std::env::temp_dir().join(format!("solidcraft-window-title-{}.solidcraft", std::process::id()));
+        assert_eq!(title_commands(&mut a), ["Bracket * — GenSolid"]);
+        let path = std::env::temp_dir().join(format!("gensolid-window-title-{}.gensolid", std::process::id()));
         let path = path.to_string_lossy().into_owned();
         a.session.execute("file.save", &json!({"path": path})).unwrap();
         let saved = a.session.doc.name.clone();
-        assert_eq!(title_commands(&mut a), [format!("{saved} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{saved} — GenSolid")]);
         a.session.execute("component.rename", &json!({"component": 0, "name": "Housing"})).unwrap();
-        assert_eq!(title_commands(&mut a), ["Housing * — SolidCraft"]);
+        assert_eq!(title_commands(&mut a), ["Housing * — GenSolid"]);
         a.session.execute("edit.undo", &json!({})).unwrap();
-        assert_eq!(title_commands(&mut a), [format!("{saved} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{saved} — GenSolid")]);
         new_tab(&mut a);
         let blank = a.session.doc.name.clone();
-        assert_eq!(title_commands(&mut a), [format!("{blank} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{blank} — GenSolid")]);
         switch(&mut a, 0);
-        assert_eq!(title_commands(&mut a), [format!("{saved} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{saved} — GenSolid")]);
         switch(&mut a, 1);
         title_commands(&mut a);
         a.open_path(&path);
-        assert_eq!(title_commands(&mut a), [format!("{saved} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{saved} — GenSolid")]);
         a.session.execute("component.rename", &json!({"component": 0, "name": "Saved copy"})).unwrap();
-        assert_eq!(title_commands(&mut a), ["Saved copy * — SolidCraft"]);
-        let copy = format!("{path}.copy.solidcraft");
+        assert_eq!(title_commands(&mut a), ["Saved copy * — GenSolid"]);
+        let copy = format!("{path}.copy.gensolid");
         a.session.execute("file.save_as", &json!({"path": copy})).unwrap();
         let copy_name = std::path::Path::new(&copy).file_stem().unwrap().to_str().unwrap();
-        assert_eq!(title_commands(&mut a), [format!("{copy_name} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{copy_name} — GenSolid")]);
         a.open_path(&path);
-        assert_eq!(title_commands(&mut a), [format!("{saved} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{saved} — GenSolid")]);
         std::fs::remove_file(copy).unwrap();
         std::fs::remove_file(path).unwrap();
     }
@@ -5734,11 +5734,11 @@ mod tests {
     fn window_title_respects_home_and_embedded_hosts() {
         let mut a = app();
         a.home.open = true;
-        assert_eq!(title_commands(&mut a), ["SolidCraft"]);
+        assert_eq!(title_commands(&mut a), ["GenSolid"]);
         assert!(title_commands(&mut a).is_empty());
         a.home.open = false;
         let name = a.session.doc.name.clone();
-        assert_eq!(title_commands(&mut a), [format!("{name} — SolidCraft")]);
+        assert_eq!(title_commands(&mut a), [format!("{name} — GenSolid")]);
         for editor in [false, true] {
             let mut embedded = app();
             embedded.home.open = false;
@@ -5753,31 +5753,31 @@ mod tests {
         let mut a = app();
         a.home.open = false;
         a.session.execute("component.rename", &json!({"component": 0, "name": "Bracket"})).unwrap();
-        assert_eq!(title_commands(&mut a), ["Bracket * — SolidCraft"]);
+        assert_eq!(title_commands(&mut a), ["Bracket * — GenSolid"]);
         a.home.open = true;
         assert!(title_commands(&mut a).is_empty(), "opening the start page does not close the design");
         close(&mut a, 0, true);
-        assert_eq!(title_commands(&mut a), ["SolidCraft"], "closing the last design leaves only the blank placeholder");
+        assert_eq!(title_commands(&mut a), ["GenSolid"], "closing the last design leaves only the blank placeholder");
     }
 
     #[test]
     fn window_title_formats_dirty_state_and_suppresses_unchanged_titles() {
         let mut title = WindowTitle::default();
-        assert_eq!(title.update(Some("Plate"), false, "en").as_deref(), Some("Plate — SolidCraft"));
+        assert_eq!(title.update(Some("Plate"), false, "en").as_deref(), Some("Plate — GenSolid"));
         assert!(title.update(Some("Plate"), false, "en").is_none());
-        assert_eq!(title.update(Some("Plate"), true, "en").as_deref(), Some("Plate * — SolidCraft"));
-        assert_eq!(title.update(None, true, "en").as_deref(), Some("SolidCraft"));
+        assert_eq!(title.update(Some("Plate"), true, "en").as_deref(), Some("Plate * — GenSolid"));
+        assert_eq!(title.update(None, true, "en").as_deref(), Some("GenSolid"));
         assert!(title.update(None, false, "fr").is_none());
     }
 
     #[test]
     fn reopening_saved_design_preserves_dirty_session_and_view() {
-        let mut a = super::SolveApp::new(solidcraft_engine::Session::default(), Default::default());
-        let path = std::env::temp_dir().join(format!("solidcraft-reopen-{}.solidcraft", std::process::id()));
+        let mut a = super::SolveApp::new(gensolid_engine::Session::default(), Default::default());
+        let path = std::env::temp_dir().join(format!("gensolid-reopen-{}.gensolid", std::process::id()));
         let path = path.to_string_lossy().into_owned();
         a.session.execute("file.save", &serde_json::json!({"path": path})).unwrap();
         a.session.execute("solid.box", &serde_json::json!({"length": 10, "width": 12, "height": 14})).unwrap();
-        a.session.selection = vec![solidcraft_engine::Sel::Body { name: "Body1".into() }];
+        a.session.selection = vec![gensolid_engine::Sel::Body { name: "Body1".into() }];
         a.cam.distance = 123.0;
         a.session.visibility.hidden_profiles = vec![7];
         let doc = a.session.doc.clone();
@@ -5811,18 +5811,18 @@ mod tests {
     fn follow_file_rename_updates_every_open_tab_title() {
         let mut a = app();
         a.session.doc_mut().name = "Plate".into();
-        a.session.path = Some("opfs://Plate.solidcraft".into());
+        a.session.path = Some("opfs://Plate.gensolid".into());
         a.session.user_named = false;
         new_tab(&mut a);
         a.session.doc_mut().name = "Other".into();
-        a.session.path = Some("opfs://Other.solidcraft".into());
+        a.session.path = Some("opfs://Other.gensolid".into());
         // Background tab is Plate; active is Other.
-        follow_file_rename(&mut a, "opfs://Plate.solidcraft", "opfs://Bracket.solidcraft");
+        follow_file_rename(&mut a, "opfs://Plate.gensolid", "opfs://Bracket.gensolid");
         assert_eq!(a.session.doc.name, "Other");
-        assert_eq!(a.session.path.as_deref(), Some("opfs://Other.solidcraft"));
+        assert_eq!(a.session.path.as_deref(), Some("opfs://Other.gensolid"));
         let bg = a.docs.background().next().expect("background Plate");
         assert_eq!(bg.doc.name, "Bracket");
-        assert_eq!(bg.path.as_deref(), Some("opfs://Bracket.solidcraft"));
+        assert_eq!(bg.path.as_deref(), Some("opfs://Bracket.gensolid"));
         switch(&mut a, 0);
         assert_eq!(a.session.doc.name, "Bracket");
     }
@@ -5830,22 +5830,22 @@ mod tests {
     #[test]
     fn reuse_tracks_save_as_missing_files_and_full_capacity() {
         let mut a = app();
-        a.session.path = Some("original.solidcraft".into());
+        a.session.path = Some("original.gensolid".into());
         let original = a.session.doc.clone();
         // Save As updates the live path; lookup must not retain the old identity.
-        a.session.path = Some("renamed.solidcraft".into());
-        assert!(!reuse_path(&mut a, "original.solidcraft").unwrap());
+        a.session.path = Some("renamed.gensolid".into());
+        assert!(!reuse_path(&mut a, "original.gensolid").unwrap());
         for _ in 1..MAX_OPEN {
             new_tab(&mut a);
         }
         assert_eq!(a.docs.count(), MAX_OPEN);
-        assert!(reuse_path(&mut a, "renamed.solidcraft").unwrap());
+        assert!(reuse_path(&mut a, "renamed.gensolid").unwrap());
         assert_eq!(a.docs.active, 0);
         assert!(std::sync::Arc::ptr_eq(&original, &a.session.doc));
-        assert!(!reuse_path(&mut a, "elsewhere/renamed.solidcraft").unwrap());
+        assert!(!reuse_path(&mut a, "elsewhere/renamed.gensolid").unwrap());
         assert_eq!(a.docs.count(), MAX_OPEN);
         a.home.open = true;
-        assert!(reuse_path(&mut a, "renamed.solidcraft").unwrap());
+        assert!(reuse_path(&mut a, "renamed.gensolid").unwrap());
         assert!(!a.home.open);
     }
 
@@ -5854,10 +5854,10 @@ mod tests {
         let mut a = app();
         let design = a.session.doc.name.clone();
         assert_eq!(tabs_info(&a)[0].0, design);
-        a.session.path = Some("parts/bracket.solidcraft".into());
+        a.session.path = Some("parts/bracket.gensolid".into());
         assert_eq!(tabs_info(&a)[0].0, "bracket");
         // Save As under a new revision name: the tab follows the file, not the design's first name.
-        a.session.path = Some("parts/bracket rev B.solidcraft".into());
+        a.session.path = Some("parts/bracket rev B.gensolid".into());
         assert_eq!(tabs_info(&a)[0].0, "bracket rev B");
         new_tab(&mut a);
         let names: Vec<String> = tabs_info(&a).into_iter().map(|(n, _)| n).collect();
@@ -5868,12 +5868,12 @@ mod tests {
     #[test]
     fn reuse_does_not_claim_a_switch_while_a_picker_is_open() {
         let mut a = app();
-        a.session.path = Some("picker.solidcraft".into());
+        a.session.path = Some("picker.gensolid".into());
         new_tab(&mut a);
         a.services.pick_open = Some(Box::new(|_| Box::pin(std::future::pending())));
         a.pick_open(|_, _| {});
         assert!(a.file_picker_busy());
-        assert!(reuse_path(&mut a, "picker.solidcraft").is_err());
+        assert!(reuse_path(&mut a, "picker.gensolid").is_err());
         assert_eq!(a.docs.active, 1);
         assert_eq!(a.docs.count(), 2);
     }
@@ -6004,7 +6004,7 @@ mod tests {
     #[test]
     fn a_refused_tab_name_is_given_up_when_another_tab_is_shown() {
         let mut h = design_open();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.frames(2);
         let taken = "x".repeat(128);
         h.app.run("component.create", json!({"name": taken, "activate": false})).unwrap();
@@ -6135,20 +6135,20 @@ mod tests {
     #[test]
     fn tab_tooltip_says_where_the_design_is_saved() {
         crate::i18n::install();
-        assert_eq!(tab_tooltip("plate", Some("/srv/designs/plate.solidcraft"), false, false), "/srv/designs/plate.solidcraft");
-        assert_eq!(tab_tooltip("a-long-name", Some("/srv/a-long-name.solidcraft"), true, false), "a-long-name\n/srv/a-long-name.solidcraft");
+        assert_eq!(tab_tooltip("plate", Some("/srv/designs/plate.gensolid"), false, false), "/srv/designs/plate.gensolid");
+        assert_eq!(tab_tooltip("a-long-name", Some("/srv/a-long-name.gensolid"), true, false), "a-long-name\n/srv/a-long-name.gensolid");
         assert_eq!(tab_tooltip("Untitled", None, false, false), "Not saved yet");
         assert_eq!(tab_tooltip("Untitled", None, true, false), "Untitled\nNot saved yet");
-        assert_eq!(tab_tooltip("plate", Some("/srv/designs/plate.solidcraft"), false, true), "/srv/designs/plate.solidcraft\nUnsaved changes");
+        assert_eq!(tab_tooltip("plate", Some("/srv/designs/plate.gensolid"), false, true), "/srv/designs/plate.gensolid\nUnsaved changes");
         assert_eq!(
-            tab_tooltip("a-long-name", Some("/srv/a-long-name.solidcraft"), true, true),
-            "a-long-name\n/srv/a-long-name.solidcraft\nUnsaved changes"
+            tab_tooltip("a-long-name", Some("/srv/a-long-name.gensolid"), true, true),
+            "a-long-name\n/srv/a-long-name.gensolid\nUnsaved changes"
         );
         // A design never saved says so already, changed or not.
         assert_eq!(tab_tooltip("Untitled", None, true, true), "Untitled\nNot saved yet");
         if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).filter(|h| !h.is_empty()) {
             // The abbreviation keeps the relative path's native separators after `~/`.
-            let relative = std::path::Path::new("Designs").join("bracket.solidcraft");
+            let relative = std::path::Path::new("Designs").join("bracket.gensolid");
             let path = std::path::Path::new(&home).join(&relative);
             assert_eq!(tab_tooltip("bracket", path.to_str(), false, false), format!("~/{}", relative.display()));
         }
@@ -6170,7 +6170,7 @@ mod tests {
         let kept = live_look.scenes.mark_uploaded_for_test(72);
         app.docs.navigation.insert(live, live_look);
         assert!(app.docs.views.close(closed));
-        let mut background = DocSlot::new(solidcraft_engine_app::session());
+        let mut background = DocSlot::new(gensolid_engine_app::session());
         let background_id = (1u64 << 40) + 7;
         background.views =
             ViewSet::from_json(&json!({"views":[{"id":background_id,"kind":"model","name":"Background"}],"active":background_id})).unwrap();
@@ -6248,7 +6248,7 @@ mod tests {
             assert!(Arc::ptr_eq(before, &after), "native views are still open");
         }
         assert_eq!(view_picture_window_owners(&app)[&(tab, window)], vec![native]);
-        open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         assert_eq!(view_picture_window_owners(&app)[&(tab, window)], vec![native], "background designs keep their hidden hosts");
         let _ = live_view_picture_slots(&mut app);
         let background = app.docs.slots.iter().flatten().find(|slot| slot.tab == tab).unwrap();
@@ -6276,7 +6276,7 @@ mod tests {
         let mut look = ViewLook::from_ui(&app.ui);
         let uploads = look.scenes.mark_uploaded_for_test(91);
         app.docs.navigation.insert(parked, look);
-        open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         assert_ne!(app.docs.active_tab(), tab, "the new tab is shown");
         let background = app.docs.slots.iter().flatten().find(|slot| slot.tab == tab).unwrap();
         assert!(background.views.get(parked).is_some(), "the view stays in the background design");
@@ -6304,14 +6304,14 @@ mod tests {
                 edges: false,
             });
             if !last {
-                open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+                open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
             }
             // Placed, so that the model in place is a state of its own.
             h.app.run("component.create", json!({"name": "Part"})).unwrap();
             h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
             let body = h.app.session.world_state().unwrap().bodies[0].name.clone();
             // Lit, and its faces looked up: more is kept of it.
-            h.app.session.selection = vec![solidcraft_engine::Sel::Body { name: body.clone() }];
+            h.app.session.selection = vec![gensolid_engine::Sel::Body { name: body.clone() }];
             h.frames(3);
             assert!(crate::dialogs::planar_face(&h.app.session, &body, 0).is_some());
             assert!(!h.app.viewport.blocks.lock().unwrap().is_empty(), "its scene was never built");
@@ -6390,10 +6390,10 @@ mod tests {
     fn four_tabs() -> SolveApp {
         let mut a = app();
         a.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         a.run("solid.box", json!({"length": 5, "width": 5, "height": 5})).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         assert_eq!(a.docs.count(), 4);
         a
     }
@@ -6434,14 +6434,14 @@ mod tests {
     /// although it was never saved as a design. Changed, it asks again.
     #[test]
     fn an_opened_step_file_closes_without_asking_until_it_is_changed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-close-step-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-close-step-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let step = dir.join("Block.step");
-        let mut maker = solidcraft_engine_app::session();
+        let mut maker = gensolid_engine_app::session();
         maker.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         maker.execute("file.export", &json!({"path": step.to_string_lossy()})).unwrap();
         let opened = || {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             s.execute("doc.open", &json!({"path": step.to_string_lossy()})).unwrap();
             s
         };
@@ -6534,7 +6534,7 @@ mod tests {
     fn grouped_row_save_closes_only_its_tab_and_keeps_the_last_row_grouped() {
         let mut h = crate::scenario::Harness::new();
         *h.app = four_tabs();
-        let file = h.dir.join("row.solidcraft");
+        let file = h.dir.join("row.gensolid");
         let to = file.to_string_lossy().into_owned();
         h.app.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(Some(to.clone())))));
         control(&mut h.app, &json!({"action":"close_all", "save_indices":[2]}));
@@ -6547,7 +6547,7 @@ mod tests {
         assert_eq!(rows.as_array().unwrap().len(), 1);
         assert_eq!((rows[0]["index"].clone(), rows[0]["selected"].clone()), (json!(1), json!(true)));
         assert!(dirty(&h.app, 1));
-        let design = solidcraft_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
+        let design = gensolid_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
         assert_eq!(design.features.len(), 1);
         control(&mut h.app, &json!({"answer":"cancel"}));
         assert_eq!(h.app.docs.count(), 3, "Cancel keeps the remaining tabs");
@@ -6555,7 +6555,7 @@ mod tests {
 
     /// A design saved to a file, then changed in the app and not saved again.
     fn saved_then_changed(h: &mut crate::scenario::Harness) -> std::path::PathBuf {
-        let file = h.dir.join("revert.solidcraft");
+        let file = h.dir.join("revert.gensolid");
         h.app.run("solid.sphere", json!({"diameter":4})).unwrap();
         h.app.run("file.save_as", json!({"path":file.to_string_lossy()})).unwrap();
         h.app.run("solid.sphere", json!({"diameter":6})).unwrap();
@@ -6584,11 +6584,11 @@ mod tests {
     #[test]
     fn revert_to_saved_without_changes_reloads_what_another_program_wrote() {
         let mut h = crate::scenario::Harness::new();
-        let file = h.dir.join("outside.solidcraft");
+        let file = h.dir.join("outside.gensolid");
         h.app.run("solid.sphere", json!({"diameter":4})).unwrap();
         h.app.run("file.save_as", json!({"path":file.to_string_lossy()})).unwrap();
         // Another copy of the app adds a second feature to the same file.
-        let mut other = solidcraft_engine_app::session();
+        let mut other = gensolid_engine_app::session();
         other.execute("doc.open", &json!({"path":file.to_string_lossy()})).unwrap();
         other.execute("solid.sphere", &json!({"diameter":9})).unwrap();
         other.execute("file.save_as", &json!({"path":file.to_string_lossy()})).unwrap();
@@ -6602,7 +6602,7 @@ mod tests {
     #[test]
     fn revert_to_saved_preserves_read_only() {
         let mut h = crate::scenario::Harness::new();
-        let file = h.dir.join("readonly.solidcraft");
+        let file = h.dir.join("readonly.gensolid");
         h.app.run("solid.sphere", json!({"diameter":4})).unwrap();
         h.app.run("file.save_as", json!({"path":file.to_string_lossy()})).unwrap();
         h.app.open_path_async_with_options(&file.to_string_lossy(), json!({"read_only": true}));
@@ -6634,7 +6634,7 @@ mod tests {
     fn grouped_row_discard_closes_only_its_tab_without_saving() {
         let mut h = crate::scenario::Harness::new();
         *h.app = four_tabs();
-        let file = h.dir.join("discard.solidcraft");
+        let file = h.dir.join("discard.gensolid");
         switch(&mut h.app, 0);
         h.app.run("file.save_as", json!({"path":file.to_string_lossy()})).unwrap();
         let before = std::fs::read(&file).unwrap();
@@ -6651,7 +6651,7 @@ mod tests {
         for quit in [false, true] {
             let mut h = crate::scenario::Harness::new();
             *h.app = four_tabs();
-            let file = h.dir.join("last.solidcraft");
+            let file = h.dir.join("last.gensolid");
             let to = file.to_string_lossy().into_owned();
             h.app.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(Some(to.clone())))));
             control(&mut h.app, &json!({"action":if quit { "quit" } else { "close_all" }}));
@@ -6690,7 +6690,7 @@ mod tests {
         for fail in [false, true] {
             let mut h = crate::scenario::Harness::new();
             *h.app = four_tabs();
-            let bad = h.dir.join("missing").join("row.solidcraft").to_string_lossy().into_owned();
+            let bad = h.dir.join("missing").join("row.gensolid").to_string_lossy().into_owned();
             h.app.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(fail.then(|| bad.clone())))));
             let before = control(&mut h.app, &json!({"action":"quit", "save_indices":[2]}));
             control(&mut h.app, &json!({"save_row":0}));
@@ -6708,7 +6708,7 @@ mod tests {
     fn grouped_save_selected_writes_only_checked_designs() {
         let mut h = crate::scenario::Harness::new();
         *h.app = four_tabs();
-        let file = h.dir.join("selected.solidcraft");
+        let file = h.dir.join("selected.gensolid");
         let to = file.to_string_lossy().into_owned();
         h.app.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(Some(to.clone())))));
         control(&mut h.app, &json!({"action":"close_all"}));
@@ -6717,7 +6717,7 @@ mod tests {
         crate::file_picker::tick(&mut h.app, &h.ctx);
         crate::save_job::tick(&mut h.app, true);
         assert!(active_is_blank(&h.app));
-        let design = solidcraft_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
+        let design = gensolid_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
         assert_eq!(design.features.len(), 1);
         assert_eq!(std::fs::read_dir(&h.dir).unwrap().count(), 1, "only the selected design was saved");
     }
@@ -6726,8 +6726,8 @@ mod tests {
     fn grouped_existing_paths_save_only_selected_and_failure_keeps_tabs() {
         let mut h = crate::scenario::Harness::new();
         *h.app = four_tabs();
-        let first = h.dir.join("first.solidcraft");
-        let second = h.dir.join("second.solidcraft");
+        let first = h.dir.join("first.gensolid");
+        let second = h.dir.join("second.gensolid");
         for (i, file) in [(0, &first), (2, &second)] {
             switch(&mut h.app, i);
             h.app.run("file.save_as", json!({"path":file.to_string_lossy()})).unwrap();
@@ -6739,11 +6739,11 @@ mod tests {
         crate::save_job::tick(&mut h.app, true);
         assert!(h.app.quit_requested);
         for (file, features) in [(&first, 1), (&second, 2)] {
-            let design = solidcraft_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
+            let design = gensolid_engine::io::read_design(&std::fs::read(file).unwrap()).unwrap();
             assert_eq!(design.features.len(), features);
         }
         *h.app = four_tabs();
-        let bad = h.dir.join("missing").join("bad.solidcraft").to_string_lossy().into_owned();
+        let bad = h.dir.join("missing").join("bad.gensolid").to_string_lossy().into_owned();
         h.app.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(Some(bad.clone())))));
         control(&mut h.app, &json!({"action":"quit"}));
         control(&mut h.app, &json!({"answer":"save"}));
@@ -6758,7 +6758,7 @@ mod tests {
     fn grouped_later_save_as_cancel_keeps_all_tabs_and_saves_in_order() {
         let mut h = crate::scenario::Harness::new();
         *h.app = four_tabs();
-        let file = h.dir.join("first.solidcraft");
+        let file = h.dir.join("first.gensolid");
         let to = file.to_string_lossy().into_owned();
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let picked = calls.clone();
@@ -6848,7 +6848,7 @@ mod tests {
         let previews = &h.app.docs.group.as_ref().unwrap().previews;
         assert_eq!(previews.len(), 3, "a picture for each row");
         assert!(previews.iter().all(|(_, made)| made.is_some()), "each design draws");
-        if let Ok(dir) = std::env::var("SOLIDCRAFT_SAVE_MANY_EVIDENCE") {
+        if let Ok(dir) = std::env::var("GENSOLID_SAVE_MANY_EVIDENCE") {
             let bounds = crate::scenario::rect_of("dialog:window").unwrap().expand(Tokens::get().space_24);
             let image = ui_kit::raster_test_shapes(&h.ctx, output.shapes, output.pixels_per_point, bounds, &textures);
             std::fs::create_dir_all(&dir).unwrap();
@@ -6931,10 +6931,10 @@ mod tests {
     /// one that can't be read says so and opens nothing. Dropped elsewhere they do what they did.
     #[test]
     fn files_dropped_on_the_tab_bar_open_in_new_tabs_there() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-tab-drop-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-tab-drop-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let plate = dir.join("plate.sc");
-        let mut saved = solidcraft_engine_app::session();
+        let mut saved = gensolid_engine_app::session();
         saved.execute("solid.box", &json!({"length": 40, "width": 30, "height": 2})).unwrap();
         saved.execute("file.save_as", &json!({"path": plate})).unwrap();
         let tetra = dir.join("tetra.stl");
@@ -6947,7 +6947,7 @@ mod tests {
         h.app.custom_titlebar = true;
         h.call("ui.resize", json!({"width": 1400, "height": 720}));
         h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         switch(&mut h.app, 0);
         h.frames(3);
         let at = |h: &mut crate::scenario::Harness, handle: &str| {
@@ -7027,12 +7027,12 @@ mod tests {
     /// past the last tab it goes at the end, and a place that is no whole number is refused.
     #[test]
     fn doc_open_with_a_tab_place_opens_a_new_tab_there() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-tab-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-tab-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut paths = Vec::new();
         for name in ["first", "last"] {
             let path = dir.join(format!("{name}.sc"));
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5})).unwrap();
             s.execute("file.save_as", &json!({"path": path})).unwrap();
             paths.push(path.to_string_lossy().to_string());
@@ -7064,10 +7064,10 @@ mod tests {
     /// after the active tab where `new_tab` alone would put it.
     #[test]
     fn doc_open_with_a_tab_place_and_new_tab_opens_at_the_place() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-tab-and-new-tab-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-tab-and-new-tab-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("first.sc");
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5})).unwrap();
         s.execute("file.save_as", &json!({"path": path})).unwrap();
         let mut h = crate::scenario::Harness::new();
@@ -7088,7 +7088,7 @@ mod tests {
     fn a_place_keeps_the_blank_design() {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5})).unwrap();
         open_tab_at(&mut h.app, s, 0).unwrap();
         assert_eq!(tab_names(&h.app), ["Untitled", "Untitled"]);
@@ -7096,7 +7096,7 @@ mod tests {
         assert_eq!(h.app.session.doc.features.len(), 1);
         switch(&mut h.app, 1);
         assert!(h.app.session.doc.features.is_empty(), "the blank design kept its tab");
-        open_tab_behind_at(&mut h.app, solidcraft_engine_app::session(), 0).unwrap();
+        open_tab_behind_at(&mut h.app, gensolid_engine_app::session(), 0).unwrap();
         assert_eq!(h.app.docs.count(), 3);
         assert_eq!(h.app.docs.active, 2, "the shown design is still shown, one place on");
         assert!(h.app.session.doc.features.is_empty());
@@ -7109,8 +7109,8 @@ mod tests {
         h.app.home.open = false;
         h.app.custom_titlebar = true;
         h.call("ui.resize", json!({"width": 1400, "height": 720}));
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         assert_eq!(h.app.docs.count(), 3);
         h.frames(3);
         h.step(&json!({"click": {"handle": "tab:design:1"}, "button": "right"})).unwrap();
@@ -7134,7 +7134,7 @@ mod tests {
         h.app.run("file.save_as", json!({"path": first})).unwrap();
         h.app.run("solid.box", json!({"length": 2, "width": 2, "height": 2})).unwrap();
         assert!(h.app.session.is_dirty());
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.app.run("solid.box", json!({"length": 3, "width": 3, "height": 3})).unwrap();
         h.frames(3);
         let menu = |h: &mut crate::scenario::Harness, tab: usize, row: &str| {
@@ -7189,7 +7189,7 @@ mod tests {
         h.app.run("solid.box", json!({"length": 1, "width": 1, "height": 1, "body_name": "Spare"})).unwrap();
         h.app.run("browser.visibility", json!({"items": ["Spare"], "visible": false})).unwrap();
         assert!(!h.app.session.body_visible("Spare"), "a body hidden in the original");
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.frames(3);
         switch(&mut h.app, 0);
         h.frames(2);
@@ -7241,7 +7241,7 @@ mod tests {
         h.app.custom_titlebar = true;
         h.call("ui.resize", json!({"width": 1400, "height": 720}));
         h.app.run("solid.box", json!({"length": 1, "width": 1, "height": 1})).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.app.run("solid.box", json!({"length": 2, "width": 2, "height": 2})).unwrap();
         h.frames(3);
         assert_eq!(h.app.docs.active, 1);
@@ -7349,7 +7349,7 @@ mod tests {
                 let a = &mut h.app;
                 a.preferences.show_home_on_startup = home;
                 a.home.open = false;
-                let path = h.dir.join("Close preference.solidcraft");
+                let path = h.dir.join("Close preference.gensolid");
                 a.run("solid.box", json!({"length":4,"width":5,"height":6})).unwrap();
                 a.run("file.save_as", json!({"path":path.to_string_lossy()})).unwrap();
                 a.run("solid.sphere", json!({"diameter":2})).unwrap();
@@ -7361,7 +7361,7 @@ mod tests {
                 assert!(active_is_blank(a));
                 assert_eq!(a.home.open, home);
                 assert_eq!(a.docs.count(), 1);
-                let saved = solidcraft_engine::io::read_design(&std::fs::read(path).unwrap()).unwrap();
+                let saved = gensolid_engine::io::read_design(&std::fs::read(path).unwrap()).unwrap();
                 assert_eq!(saved.features.len(), if matches!(answer, Answer::Save) { 2 } else { 1 });
             }
         }
@@ -7397,9 +7397,9 @@ mod tests {
         h.app.home.open = false;
         h.app.custom_titlebar = true;
         h.call("ui.resize", json!({"width": 1400, "height": 720}));
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         assert_eq!(h.app.docs.count(), 3);
         h.frames(3);
         // The second tab holds unsaved changes: closing it asks first
@@ -7415,7 +7415,7 @@ mod tests {
         h.frames(2);
         assert_eq!(h.app.docs.count(), 1);
         // A middle click on the ×, which lies over the tab and takes its clicks, closes it too
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.frames(3);
         h.step(&json!({"click": {"handle": "tab:close:0"}, "button": "middle"})).unwrap();
         h.frames(2);
@@ -7429,7 +7429,7 @@ mod tests {
         let mut a = app();
         a.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
         for k in 1..3 {
-            open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+            open_tab(&mut a, gensolid_engine_app::session()).unwrap();
             for _ in 0..=k {
                 a.run("solid.sphere", json!({"diameter": 4})).unwrap();
             }
@@ -7475,7 +7475,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         for k in 1..3 {
-            open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+            open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
             for _ in 0..k {
                 h.app.run("solid.sphere", json!({"diameter": 4})).unwrap();
             }
@@ -7535,7 +7535,7 @@ mod tests {
         let (owner, sheet) = (drawing.id, drawing.sheets[0].id);
         let subject = crate::sheet_views::subject(owner, sheet);
         assert_eq!(crate::sheet_views::resolve(&app, Some(&subject)).unwrap(), (owner, sheet));
-        assert_eq!(crate::sheet_views::resolve(&app, Some(&solidcraft_engine::doc::ids::encode(sheet))).unwrap(), (owner, sheet));
+        assert_eq!(crate::sheet_views::resolve(&app, Some(&gensolid_engine::doc::ids::encode(sheet))).unwrap(), (owner, sheet));
         let original = crate::sheet_views::open_in(&mut app, owner, sheet, false).unwrap();
         assert_eq!(crate::sheet_views::open_in(&mut app, owner, sheet, false).unwrap(), original);
         let another = crate::sheet_views::open_in(&mut app, owner, sheet, true).unwrap();
@@ -7567,16 +7567,16 @@ mod tests {
             if ground != initial {
                 assert!(app.docs.views.close(initial));
             }
-            for _ in 1..solidcraft_views::MAX_TILES {
+            for _ in 1..gensolid_views::MAX_TILES {
                 app.docs.views.open(ViewKind::Model, None, false);
             }
             app.docs.views.activate(ground);
-            app.docs.views.set_layout(solidcraft_views::Preset::Grid);
+            app.docs.views.set_layout(gensolid_views::Preset::Grid);
             let before = app.docs.views.tiles().unwrap().views();
             let records = app.docs.views.views().to_vec();
             let opened = crate::sheet_views::open_in(&mut app, owner, sheet, true).unwrap();
             let after = app.docs.views.tiles().unwrap().views();
-            assert_eq!(after.len(), solidcraft_views::MAX_TILES);
+            assert_eq!(after.len(), gensolid_views::MAX_TILES);
             assert!(after.contains(&ground) && after.contains(&opened));
             let parked: Vec<_> = before.iter().copied().filter(|id| !after.contains(id)).collect();
             assert_eq!(parked.len(), 1);
@@ -7585,7 +7585,7 @@ mod tests {
                 assert_eq!(app.docs.views.get(record.id).unwrap().kind, record.kind);
                 assert_eq!(after.contains(&record.id), record.id != parked[0]);
             }
-            assert_eq!(app.docs.views.len(), solidcraft_views::MAX_TILES + 1);
+            assert_eq!(app.docs.views.len(), gensolid_views::MAX_TILES + 1);
             assert_eq!(app.docs.views.active().id, opened);
         }
     }
@@ -7639,7 +7639,7 @@ mod tests {
         assert_eq!(call(&mut h, "tab.view.move", json!({"from": 1, "to": 3}))["ok"], false);
         assert_eq!(list(&mut h)[0], ("sheet".into(), "Drawing".into(), true));
         // Each design has its own set; the badge counts come from them.
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         assert_eq!(view_counts(&h.app), [3, 1]);
         assert_eq!(views_info(&h.app, 0).len(), 3);
         switch(&mut h.app, 0);
@@ -7675,12 +7675,12 @@ mod tests {
         h.frames(2);
         assert!(h.app.session.active_sketch.is_some());
         let active = h.app.docs.views.active().clone();
-        assert_eq!(active.kind, solidcraft_views::ViewKind::Model);
+        assert_eq!(active.kind, gensolid_views::ViewKind::Model);
         assert_eq!(h.app.docs.views.len(), before);
         h.app.run("sketch.line", json!({"points": [[0, 0], [20, 10]]})).unwrap();
         h.app.run("sketch.finish", json!({})).unwrap();
         h.frames(2);
-        assert_eq!(h.app.docs.views.active().kind, solidcraft_views::ViewKind::Model);
+        assert_eq!(h.app.docs.views.active().kind, gensolid_views::ViewKind::Model);
         assert_eq!(h.app.docs.views.len(), before, "finishing also leaves the view set alone");
         view_activate(&mut h.app, active.id);
         assert!(h.app.session.active_sketch.is_none(), "activating a Model never reopens a sketch");
@@ -7719,7 +7719,7 @@ mod tests {
         h.app.home.open = false;
         let first = h.app.docs.views.active().id;
         h.app.cam.yaw = 0.25;
-        assert_eq!(view_layout(&mut h.app, solidcraft_views::Preset::SideBySide), 2);
+        assert_eq!(view_layout(&mut h.app, gensolid_views::Preset::SideBySide), 2);
         assert!(h.app.docs.views.is_tiled());
         assert_eq!(h.app.docs.views.active().id, first, "the view that was shown stays the focused one");
         let other = h.app.docs.views.tiles().unwrap().views().into_iter().find(|id| *id != first).unwrap();
@@ -7731,7 +7731,7 @@ mod tests {
         assert_eq!(h.app.cam.yaw, 0.25, "the focused view's angle is back");
         assert!(focus_view(&mut h.app, other));
         assert_eq!(h.app.cam.yaw, 2.0, "the other view kept the angle it was orbited to");
-        assert_eq!(view_layout(&mut h.app, solidcraft_views::Preset::Single), 1);
+        assert_eq!(view_layout(&mut h.app, gensolid_views::Preset::Single), 1);
         assert!(!h.app.docs.views.is_tiled());
     }
 
@@ -7744,7 +7744,7 @@ mod tests {
         let render = view_open(&mut h.app, ViewKind::Render, None, false);
         assert!(crate::render_workspace::active(&h.app));
         h.app.cam.yaw = 1.25;
-        assert_eq!(view_beside(&mut h.app, Some(model), solidcraft_views::Edge::Left), Some(model));
+        assert_eq!(view_beside(&mut h.app, Some(model), gensolid_views::Edge::Left), Some(model));
         assert!(view_activate(&mut h.app, model));
         assert_eq!(h.app.cam.yaw, 0.25);
 
@@ -7758,7 +7758,7 @@ mod tests {
         assert!(view_activate(&mut h.app, render));
         assert_eq!(h.app.cam.yaw, 1.75);
         assert!(crate::view_tiles::shown(&h.app));
-        assert_eq!(view_layout(&mut h.app, solidcraft_views::Preset::Single), 1);
+        assert_eq!(view_layout(&mut h.app, gensolid_views::Preset::Single), 1);
         assert!(!crate::view_tiles::shown(&h.app));
         assert!(crate::render_workspace::active(&h.app), "maximising keeps the Render workspace");
     }
@@ -7767,7 +7767,7 @@ mod tests {
     /// ways at once; the design itself is the same.
     #[test]
     fn model_views_keep_their_own_analysis() {
-        use solidcraft_engine::SurfaceAnalysis;
+        use gensolid_engine::SurfaceAnalysis;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         let first = h.app.docs.views.active().id;
@@ -7787,7 +7787,7 @@ mod tests {
 
     #[test]
     fn duplicating_an_inactive_view_copies_its_own_inspection_state() {
-        use solidcraft_engine::SurfaceAnalysis;
+        use gensolid_engine::SurfaceAnalysis;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         let source = h.app.docs.views.active().id;
@@ -7810,8 +7810,8 @@ mod tests {
     #[test]
     fn inspection_snapshots_drop_stale_sampled_geometry_but_keep_requested_settings() {
         use cad_values::Vec3;
-        use solidcraft_engine::{CombPick, CombView, IsoPick, SurfaceAnalysis};
-        let mut session = solidcraft_engine_app::session();
+        use gensolid_engine::{CombPick, CombView, IsoPick, SurfaceAnalysis};
+        let mut session = gensolid_engine_app::session();
         session.analysis = Some(SurfaceAnalysis::Zebra { stripes: 7.0 });
         session.colored_components = Some(());
         session.isocurves = vec![IsoPick { body: "Body1".into(), at: Vec3::ZERO, count: 4 }];
@@ -7844,13 +7844,13 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.preferences.design_reopen_views = true;
-        let path = h.dir.join("background.solidcraft").to_string_lossy().into_owned();
+        let path = h.dir.join("background.gensolid").to_string_lossy().into_owned();
         h.app.session.path = Some(path.clone());
         h.app.cam.yaw = 1.7;
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         let slot = h.app.docs.slots[0].as_mut().unwrap();
         let active = slot.views.active().id;
-        slot.views.set_spec(active, solidcraft_viewport::ViewSpec::new(Camera::default()));
+        slot.views.set_spec(active, gensolid_viewport::ViewSpec::new(Camera::default()));
         let dir = h.dir.join("view-memory");
         remember_views_in(&h.app, 0, &dir);
         crate::view_memory::wait_for_pending().unwrap();
@@ -7927,14 +7927,14 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.preferences.design_reopen_views = true;
-        let path = h.dir.join("restored.solidcraft").to_string_lossy().into_owned();
-        let mut incoming = solidcraft_engine_app::session();
+        let path = h.dir.join("restored.gensolid").to_string_lossy().into_owned();
+        let mut incoming = gensolid_engine_app::session();
         incoming.path = Some(path.clone());
         open_tab_behind(&mut h.app, incoming).unwrap();
         let mut saved = ViewSet::new();
         let id = saved.open(ViewKind::Model, None, false);
         let camera = Camera { yaw: 2.3, pitch: 0.4, ..Camera::default() };
-        saved.set_spec(id, solidcraft_viewport::ViewSpec::new(camera));
+        saved.set_spec(id, gensolid_viewport::ViewSpec::new(camera));
         let dir = h.dir.join("view-memory");
         crate::view_memory::remember(&dir, &path, saved.to_json()).unwrap();
         let before = h.app.cam;
@@ -8009,7 +8009,7 @@ mod tests {
         ]);
         h.frames(3);
         assert!(crate::scenario::handle_at("menu:view.close").is_some());
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         h.frames(3);
         assert!(crate::scenario::handle_at("menu:view.close").is_none(), "the old design's popup is discarded");
         assert_eq!(h.app.docs.views.len(), 1);
@@ -8148,12 +8148,12 @@ mod tests {
     /// preference is off.
     #[test]
     fn a_design_gets_its_remembered_views_back_when_the_preference_is_on() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-documents-views-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-documents-views-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.preferences.show_design_view_switcher = true;
-        let path = std::env::temp_dir().join("solidcraft-remembered.scd").to_string_lossy().into_owned();
+        let path = std::env::temp_dir().join("gensolid-remembered.scd").to_string_lossy().into_owned();
         h.app.session.path = Some(path.clone());
         h.app.run("sketch.create", json!({"plane": "XY", "name": "Sketch1"})).unwrap();
         h.frames(2);
@@ -8226,7 +8226,7 @@ mod tests {
         assert!(!h.app.docs.views.collapsed(), "a new view shows the sub-tabs");
         // Each design keeps its own: folding the first leaves the second as it was.
         call(&mut h, "tab.view.collapse", json!({"collapsed": true}));
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         assert!(!views_collapsed(&h.app, 1));
         switch(&mut h.app, 0);
         assert!(views_collapsed(&h.app, 0) && !views_collapsed(&h.app, 1));
@@ -8237,15 +8237,15 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.preferences.design_reopen_views = true;
         let root = h.app.docs.active_tab();
-        let path = h.dir.join("background.solidcraft").to_string_lossy().into_owned();
-        let mut session = solidcraft_engine_app::session();
+        let path = h.dir.join("background.gensolid").to_string_lossy().into_owned();
+        let mut session = gensolid_engine_app::session();
         session.path = Some(path.clone());
         open_tab_behind(&mut h.app, session).unwrap();
         let background = h.app.docs.slots[1].as_ref().unwrap().tab;
         let mut recalled = ViewSet::new();
         let view = recalled.active().id;
-        let camera = Camera { yaw: 0.71, pitch: 0.23, fov: 0.52, up: solidcraft_viewport::UpAxis::Y, ..Camera::default() };
-        recalled.set_spec(view, solidcraft_viewport::ViewSpec::new(camera));
+        let camera = Camera { yaw: 0.71, pitch: 0.23, fov: 0.52, up: gensolid_viewport::UpAxis::Y, ..Camera::default() };
+        recalled.set_spec(view, gensolid_viewport::ViewSpec::new(camera));
         crate::view_memory::remember(&h.dir, &path, recalled.to_json()).unwrap();
         restore_views_in(&mut h.app, &path, &h.dir);
         assert!(h.app.docs.slots[1].as_ref().unwrap().restore_views);
@@ -8277,17 +8277,17 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.preferences.design_reopen_views = true;
         h.app.preferences.workspace_follows_view = true;
-        let path = h.dir.join("projection.solidcraft").to_string_lossy().into_owned();
+        let path = h.dir.join("projection.gensolid").to_string_lossy().into_owned();
         h.app.session.path = Some(path.clone());
         for kind in [ViewKind::Model, ViewKind::Render] {
             for fov in [0.0, 0.52] {
                 let mut recalled = ViewSet::new();
                 let id = recalled.open(kind, None, true);
-                let camera = Camera { fov, up: solidcraft_viewport::UpAxis::Y, ..Camera::default() };
-                recalled.set_spec(id, solidcraft_viewport::ViewSpec::new(camera));
+                let camera = Camera { fov, up: gensolid_viewport::UpAxis::Y, ..Camera::default() };
+                recalled.set_spec(id, gensolid_viewport::ViewSpec::new(camera));
                 crate::view_memory::remember(&h.dir, &path, recalled.to_json()).unwrap();
                 h.app.ui.perspective = fov == 0.0;
-                h.app.ui.up_axis = solidcraft_viewport::UpAxis::Z;
+                h.app.ui.up_axis = gensolid_viewport::UpAxis::Z;
                 restore_views_in(&mut h.app, &path, &h.dir);
                 assert_eq!(h.app.docs.views.active().kind, kind);
                 assert_eq!(h.app.ui.perspective, fov > 0.0);
@@ -8295,11 +8295,11 @@ mod tests {
                 assert_eq!((h.app.cam.fov, h.app.cam.up), (camera.fov, camera.up));
                 // The next navigation click precedes the frame that updates cam.
                 h.app.ui.perspective = fov == 0.0;
-                h.app.ui.up_axis = solidcraft_viewport::UpAxis::Z;
+                h.app.ui.up_axis = gensolid_viewport::UpAxis::Z;
                 let view = h.app.docs.views.active().clone();
                 show_look(&mut h.app, &view);
                 assert_eq!(h.app.ui.perspective, fov == 0.0);
-                assert_eq!(h.app.ui.up_axis, solidcraft_viewport::UpAxis::Z);
+                assert_eq!(h.app.ui.up_axis, gensolid_viewport::UpAxis::Z);
             }
         }
     }
@@ -8312,7 +8312,7 @@ mod tests {
         let ground = app.docs.views.active().id;
         for kind in [ViewKind::Model, ViewKind::Render] {
             let id = app.docs.views.open(kind, None, false);
-            app.docs.views.set_spec(id, solidcraft_viewport::ViewSpec::new(Camera::default()));
+            app.docs.views.set_spec(id, gensolid_viewport::ViewSpec::new(Camera::default()));
             app.docs.views.activate(ground);
             let mut look = ViewLook::from_ui(&app.ui);
             look.options.auto_ortho_faces = false;
@@ -8334,8 +8334,8 @@ mod tests {
         h.app.custom_titlebar = true;
         h.call("ui.resize", json!({"width": 1400, "height": 720}));
         h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
         switch(&mut h.app, 0);
         h.frames(3);
         let at = |h: &mut crate::scenario::Harness, i: usize| {
@@ -8404,7 +8404,7 @@ mod tests {
     fn tabs_keep_their_own_design() {
         let mut a = app();
         a.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        a.session.selection = vec![solidcraft_engine::Sel::Body { name: "Body1".into() }];
+        a.session.selection = vec![gensolid_engine::Sel::Body { name: "Body1".into() }];
         a.cam.distance = 123.0;
         new_design(&mut a);
         assert_eq!(a.docs.count(), 2);
@@ -8554,12 +8554,12 @@ mod tests {
     /// it; a design inside them, or one never saved, is listed and shown as before.
     #[test]
     fn a_scoped_caller_neither_sees_nor_shows_a_design_from_outside_its_folders() {
-        use solidcraft_engine::io::vfs::{self, PathScope};
-        let base = std::env::temp_dir().join(format!("solidcraft-doc-list-scope-{}", std::process::id()));
+        use gensolid_engine::io::vfs::{self, PathScope};
+        let base = std::env::temp_dir().join(format!("gensolid-doc-list-scope-{}", std::process::id()));
         let (inside, outside) = (base.join("inside"), base.join("outside"));
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
-        let (mine, theirs) = (inside.join("a.solidcraft"), outside.join("b.solidcraft"));
+        let (mine, theirs) = (inside.join("a.gensolid"), outside.join("b.gensolid"));
         let text = |p: &std::path::Path| p.to_string_lossy().into_owned();
 
         let (mut a, ids) = three_sheets();
@@ -8580,7 +8580,7 @@ mod tests {
 
         let refused = vfs::scoped(scope(), || a.run("document.activate", json!({"document_id": ids[1]}))).unwrap_err();
         assert!(refused.contains("outside the folders this caller may use"), "{refused}");
-        assert!(!refused.contains(&text(&theirs)) && !refused.contains("b.solidcraft"), "the refusal names the hidden path: {refused}");
+        assert!(!refused.contains(&text(&theirs)) && !refused.contains("b.gensolid"), "the refusal names the hidden path: {refused}");
         assert_eq!(a.docs.active, 2, "a refused design is not shown");
         vfs::scoped(scope(), || a.run("document.activate", json!({"document_id": ids[0]}))).unwrap();
         assert_eq!(a.docs.active, 0);
@@ -8613,10 +8613,10 @@ mod tests {
     /// open, and a failed open leaves the tabs and the shown design as they were.
     #[test]
     fn doc_open_with_new_tab_keeps_the_open_design() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-doc-open-tab-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-doc-open-tab-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("sheet.solidcraft").to_string_lossy().into_owned();
-        let mut saved = solidcraft_engine_app::session();
+        let file = dir.join("sheet.gensolid").to_string_lossy().into_owned();
+        let mut saved = gensolid_engine_app::session();
         saved.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5})).unwrap();
         saved.execute("file.save_as", &json!({"path": file})).unwrap();
 
@@ -8637,7 +8637,7 @@ mod tests {
         assert_eq!(shown["path"], json!(file));
         switch(&mut a, 0);
 
-        let missing = dir.join("missing.solidcraft").to_string_lossy().into_owned();
+        let missing = dir.join("missing.gensolid").to_string_lossy().into_owned();
         assert!(a.run("doc.open", json!({"path": missing, "new_tab": true})).is_err());
         assert_eq!((a.docs.count(), a.docs.active), (2, 0), "no stray tab");
         assert_eq!(a.session.document_id, first);
@@ -8649,7 +8649,7 @@ mod tests {
     /// that change the design, in any spelling, so it is not held while a file loads.
     #[test]
     fn new_tab_values_and_the_list_request_are_read_exactly() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         for (given, taken, kept) in [
             (json!({"new_tab": true}), true, false),
             (json!({"new_tab": false}), false, false),
@@ -8698,7 +8698,7 @@ mod tests {
 
         let mut a = app();
         a.preferences.save_prompt_one_at_a_time = true;
-        let file = std::env::temp_dir().join(format!("solidcraft-quit-save-{}.solidcraft", std::process::id()));
+        let file = std::env::temp_dir().join(format!("gensolid-quit-save-{}.gensolid", std::process::id()));
         let _ = std::fs::remove_file(&file);
         a.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
         a.run("file.save_as", json!({"path": file.to_string_lossy()})).unwrap();
@@ -8715,7 +8715,7 @@ mod tests {
         crate::save_job::tick(&mut a, true);
         assert!(!dirty(&a, 0), "saved");
         assert_eq!(
-            std::fs::read(&file).ok().and_then(|b| solidcraft_engine::io::read_design(&b).ok()).map(|d| d.features.len()),
+            std::fs::read(&file).ok().and_then(|b| gensolid_engine::io::read_design(&b).ok()).map(|d| d.features.len()),
             Some(2),
             "the file holds the change"
         );
@@ -8740,10 +8740,10 @@ mod tests {
     /// reason said, and the launch after that reopens normally again.
     #[test]
     fn reopen_plan_skips_what_killed_the_last_session() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-reopen-plan-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-reopen-plan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("part.solidcraft");
+        let file = dir.join("part.gensolid");
         std::fs::write(&file, []).unwrap();
         let path = file.to_string_lossy().to_string();
         let mut a = app();
@@ -8783,7 +8783,7 @@ mod tests {
         assert!(!a.quit_requested && a.docs.quitting.is_none() && a.session.is_dirty());
 
         // A picked file: saved, then quit.
-        let file = std::env::temp_dir().join(format!("solidcraft-quit-saveas-{}.solidcraft", std::process::id()));
+        let file = std::env::temp_dir().join(format!("gensolid-quit-saveas-{}.gensolid", std::process::id()));
         let _ = std::fs::remove_file(&file);
         let to = file.to_string_lossy().to_string();
         a.services.pick_save = Some(Box::new(move |_: &str, _: &[&str]| Box::pin(std::future::ready(Some(to.clone())))));
@@ -8819,7 +8819,7 @@ mod tests {
         close(&mut a, 1, true);
         close(&mut a, 0, true);
         assert!(active_is_blank(&a) && !a.session.auto_project, "after the last tab closes");
-        adopt(&mut a, solidcraft_engine_app::session());
+        adopt(&mut a, gensolid_engine_app::session());
         assert_eq!(a.docs.count(), 1);
         assert!(!a.session.auto_project, "a design adopted over a blank one");
     }
@@ -8842,7 +8842,7 @@ mod tests {
         close(&mut a, 1, true);
         close(&mut a, 0, true);
         assert!(active_is_blank(&a) && a.session.project_construction, "after the last tab closes");
-        adopt(&mut a, solidcraft_engine_app::session());
+        adopt(&mut a, gensolid_engine_app::session());
         assert!(a.session.project_construction, "a design adopted over a blank one");
     }
 
@@ -8866,7 +8866,7 @@ mod tests {
         close(&mut a, 1, true);
         close(&mut a, 0, true);
         assert!(a.run("solid.box", json!({"length": 5, "width": 5, "height": 5})).is_err(), "after the last tab closes");
-        adopt(&mut a, solidcraft_engine_app::session());
+        adopt(&mut a, gensolid_engine_app::session());
         assert!(a.run("solid.box", json!({"length": 5, "width": 5, "height": 5})).is_err(), "a design adopted over a blank one");
     }
 
@@ -8894,7 +8894,7 @@ mod tests {
         let text = a.session.design().to_json();
         let mut c = app();
         c.preferences.hide_origin = crate::prefs::OriginDisplay::Hidden;
-        c.session = solidcraft_engine_app::session_new(solidcraft_engine::doc::Document::from_json(&text).unwrap());
+        c.session = gensolid_engine_app::session_new(gensolid_engine::doc::Document::from_json(&text).unwrap());
         assert!(c.origin_shown() && c.session.visibility == a.session.visibility);
     }
 
@@ -8945,7 +8945,7 @@ mod tests {
         a.set_origin_shown(true);
         assert!(a.origin_shown(), "the Browser's eye wins");
         let text = a.session.design().to_json();
-        a.session = solidcraft_engine_app::session_new(solidcraft_engine::doc::Document::from_json(&text).unwrap());
+        a.session = gensolid_engine_app::session_new(gensolid_engine::doc::Document::from_json(&text).unwrap());
         assert!(a.origin_shown(), "and the design keeps it");
     }
 
@@ -8996,12 +8996,12 @@ mod tests {
     #[test]
     fn adopt_reuses_a_blank_design() {
         let mut a = app();
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         adopt(&mut a, s);
         assert_eq!(a.docs.count(), 1);
         assert!(!a.session.doc.features.is_empty());
-        adopt(&mut a, solidcraft_engine_app::session());
+        adopt(&mut a, gensolid_engine_app::session());
         assert_eq!(a.docs.count(), 2);
         let v = control(&mut a, &json!({"action": "switch", "index": 0}));
         assert_eq!(v["active"], 0);
@@ -9009,18 +9009,18 @@ mod tests {
     }
 
     /// The items picked in the open dialog's first input.
-    fn dialog_picks(a: &SolveApp) -> Vec<solidcraft_engine::Sel> {
+    fn dialog_picks(a: &SolveApp) -> Vec<gensolid_engine::Sel> {
         a.dialog.as_ref().and_then(|d| d.inputs.first()).map(|i| i.items.clone()).unwrap_or_default()
     }
 
     /// Tab 1: a box measured between two corners, on INSPECT. Tab 2: a sketch with the Line tool.
-    fn measuring_and_drawing(keep: bool, remember: bool) -> (SolveApp, Vec<solidcraft_engine::Sel>) {
+    fn measuring_and_drawing(keep: bool, remember: bool) -> (SolveApp, Vec<gensolid_engine::Sel>) {
         let mut a = app();
         a.preferences.keep_work_on_tab_switch = keep;
         a.preferences.remember_toolbar_tab = remember;
         a.run("solid.box", json!({"length": 3, "width": 4, "height": 12, "body_name": "Box"})).unwrap();
         a.session.selection =
-            [[0.0, 0.0, 0.0], [3.0, 4.0, 12.0]].into_iter().map(|p| solidcraft_engine::Sel::Vertex { body: "Box".into(), point: p.into() }).collect();
+            [[0.0, 0.0, 0.0], [3.0, 4.0, 12.0]].into_iter().map(|p| gensolid_engine::Sel::Vertex { body: "Box".into(), point: p.into() }).collect();
         a.ui.tab = "INSPECT".into();
         a.start("inspect.measure");
         let picks = dialog_picks(&a);
@@ -9201,7 +9201,7 @@ mod tests {
         let mut a = app();
         two_sheet_drawing(&mut a);
         let drawing = a.session.drawing("test").unwrap();
-        let expected = json!({"id": solidcraft_engine::doc::ids::encode(drawing.id), "name": drawing.name});
+        let expected = json!({"id": gensolid_engine::doc::ids::encode(drawing.id), "name": drawing.name});
         new_design(&mut a);
         let drawings = |a: &mut SolveApp| {
             let reply = control(a, &json!({}));
@@ -9225,7 +9225,7 @@ mod tests {
         crate::workspace::enter(&mut a, "drawing").unwrap();
         a.run("solid.sphere", json!({"diameter": 4})).unwrap();
         assert!(a.session.open_drawing.is_some(), "with the drawing still open");
-        a.run("drawing.sketch.create", json!({"owner": solidcraft_engine::doc::ids::encode(sheet)})).unwrap();
+        a.run("drawing.sketch.create", json!({"owner": gensolid_engine::doc::ids::encode(sheet)})).unwrap();
         assert!(a.session.active_sheet_sketch.is_some(), "the sheet sketch is open");
         new_design(&mut a);
         a.run("solid.sphere", json!({"diameter":4})).unwrap();
@@ -9287,7 +9287,7 @@ mod tests {
         a.drawing_workspace.settings_open = true;
         crate::drawing_sheet_page::set_zoom(&mut a, &ctx, 2.0);
         assert!(active_is_blank(&a));
-        let mut design = solidcraft_engine_app::session();
+        let mut design = gensolid_engine_app::session();
         design.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         assert!(adopt(&mut a, design));
         assert_eq!(a.docs.count(), 1, "the blank tab took it");
@@ -9351,7 +9351,7 @@ mod tests {
     #[test]
     fn german_revert_status_keeps_a_stitch_diagnostic_file_name() {
         crate::i18n::install();
-        let _language = solidcraft_ui_text::scope("de");
+        let _language = gensolid_ui_text::scope("de");
         let sentence = "Stitch result `A` remains open (boundary edges: 2).";
         let stitch = crate::i18n::tr_diagnostic(sentence);
         assert_ne!(stitch, sentence, "the sample is a known engine sentence");
@@ -9368,7 +9368,7 @@ mod tests {
     #[test]
     fn idle_tab_closes_immediately_without_busy_prompt() {
         let mut a = app();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         assert!(!tab_assistant_busy(&a, 0) && !tab_assistant_busy(&a, 1));
         close(&mut a, 0, false);
         assert!(a.docs.closing_busy.is_none() && a.docs.closing.is_none());
@@ -9382,7 +9382,7 @@ mod tests {
         let tab0 = a.docs.active_tab();
         a.agent_chat.start_test_turn(&a.session, Some(tab0));
         let turn_active = a.agent_chat.active_turn().unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         assert!(tab_assistant_busy(&a, 0) && !tab_assistant_busy(&a, 1));
 
         // Closing the idle active tab closes immediately without interrupting tab 0's turn.
@@ -9392,7 +9392,7 @@ mod tests {
         assert!(turn_active.load(std::sync::atomic::Ordering::Relaxed) && !a.agent_chat.is_stopped());
 
         // Closing the busy background tab prompts without cancelling or stopping the turn.
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         close(&mut a, 0, false);
         assert_eq!(a.docs.closing_busy, Some(0));
         assert_eq!(a.docs.count(), 2);
@@ -9419,7 +9419,7 @@ mod tests {
         let mut a = app();
         a.preferences.agent_shared_session = false;
         a.agent_chat.start_test_turn(&a.session, None);
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         switch(&mut a, 0);
         assert!(tab_assistant_busy(&a, 0));
 
@@ -9529,7 +9529,7 @@ mod tests {
         a.preferences.agent_shared_session = false;
         a.agent_chat.start_test_turn(&a.session, None);
         let turn0 = a.agent_chat.active_turn().unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         assert!(tab_assistant_busy(&a, 0) && !tab_assistant_busy(&a, 1));
 
         // Closing the background busy tab sets `closing_busy` without stopping its turn.
@@ -9553,14 +9553,14 @@ mod tests {
     #[test]
     fn busy_close_modal_keep_open_escape_enter_and_close_button_leave_tab_and_turn_untouched() {
         crate::i18n::install();
-        assert_eq!(solidcraft_ui_text::Locale::for_language("en").text("document.assistant_busy_title"), "Assistant is working on this tab");
-        assert_eq!(solidcraft_ui_text::Locale::for_language("fr").text("document.assistant_busy_title"), "L'assistant travaille sur cet onglet");
+        assert_eq!(gensolid_ui_text::Locale::for_language("en").text("document.assistant_busy_title"), "Assistant is working on this tab");
+        assert_eq!(gensolid_ui_text::Locale::for_language("fr").text("document.assistant_busy_title"), "L'assistant travaille sur cet onglet");
         assert_eq!(
-            solidcraft_ui_text::Locale::for_language("fr").format("document.assistant_busy_detail", &[("name", "Bracket")]),
+            gensolid_ui_text::Locale::for_language("fr").format("document.assistant_busy_detail", &[("name", "Bracket")]),
             "Fermer « Bracket » arrêtera la tâche en cours."
         );
-        assert_eq!(solidcraft_ui_text::Locale::for_language("fr").text("document.assistant_busy_keep_open"), "Garder ouvert");
-        assert_eq!(solidcraft_ui_text::Locale::for_language("fr").text("document.assistant_busy_stop_and_close"), "Arrêter et fermer");
+        assert_eq!(gensolid_ui_text::Locale::for_language("fr").text("document.assistant_busy_keep_open"), "Garder ouvert");
+        assert_eq!(gensolid_ui_text::Locale::for_language("fr").text("document.assistant_busy_stop_and_close"), "Arrêter et fermer");
 
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
@@ -9568,7 +9568,7 @@ mod tests {
         let tab0 = h.app.docs.active_tab();
         h.app.agent_chat.start_test_turn(&h.app.session, Some(tab0));
         let turn_active = h.app.agent_chat.active_turn().unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
 
         for dismiss in [
             json!({"click": {"handle": "dialog:Keep open"}}),
@@ -9601,7 +9601,7 @@ mod tests {
         let tab0 = h.app.docs.active_tab();
         h.app.agent_chat.start_test_turn(&h.app.session, Some(tab0));
         let turn_active = h.app.agent_chat.active_turn().unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
 
         close(&mut h.app, 0, false);
         assert_eq!(h.app.docs.closing_busy, Some(0));
@@ -9621,7 +9621,7 @@ mod tests {
         h.app.run("solid.box", json!({"length": 5, "width": 5, "height": 5})).unwrap();
         h.app.agent_chat.start_test_turn(&h.app.session, None);
         let turn_active = h.app.agent_chat.active_turn().unwrap();
-        open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
 
         close(&mut h.app, 0, false);
         assert_eq!(h.app.docs.closing_busy, Some(0));
@@ -9674,7 +9674,7 @@ mod tests {
         a.preferences.agent_shared_session = true;
         let tab0 = a.docs.active_tab();
         a.agent_chat.start_test_turn(&a.session, Some(tab0));
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         assert_eq!(a.docs.active, 1);
 
         close(&mut a, 0, false);
@@ -9807,16 +9807,16 @@ mod tests {
     #[test]
     fn a_closed_tab_is_freed_off_the_window_thread_after_its_autosave_and_work_are_let_go() {
         let timeout = std::time::Duration::from_secs(10);
-        let dir = std::env::temp_dir().join(format!("solidcraft-close-free-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-close-free-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut a = app();
-        let mut closing = solidcraft_engine_app::session();
+        let mut closing = gensolid_engine_app::session();
         closing.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let held = probe_free(&mut closing, Some(dir.clone()), true);
-        let mut saver = solidcraft_engine::recovery::Autosaver::new(&dir, std::time::Duration::from_secs(3600)).unwrap();
+        let mut saver = gensolid_engine::recovery::Autosaver::new(&dir, std::time::Duration::from_secs(3600)).unwrap();
         assert!(saver.save(&closing).unwrap());
         open_tab(&mut a, closing).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         a.docs.slot_mut(1).unwrap().autosave = Some(saver);
         close(&mut a, 1, true);
         let freed = held.seen.recv_timeout(timeout).expect("the design is freed");
@@ -9834,13 +9834,13 @@ mod tests {
     #[test]
     fn the_thread_holds_the_state_until_the_window_lets_go_and_frees_it() {
         let mut a = app();
-        let mut closing = solidcraft_engine_app::session();
+        let mut closing = gensolid_engine_app::session();
         closing.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let freeing = probe_free(&mut closing, None, false);
         let window_holds = closing.model.state();
         let gone = std::sync::Arc::downgrade(&window_holds);
         open_tab(&mut a, closing).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         let before = std::sync::Arc::strong_count(&window_holds);
         close(&mut a, 1, true);
         freeing.done.recv_timeout(std::time::Duration::from_secs(10)).expect("the design is freed");
@@ -9858,7 +9858,7 @@ mod tests {
     #[test]
     fn the_thread_holds_an_assemblys_placed_bodies_until_the_window_lets_go() {
         let mut a = app();
-        let mut closing = solidcraft_engine_app::session();
+        let mut closing = gensolid_engine_app::session();
         closing.execute("component.create", &json!({"name": "Part"})).unwrap();
         closing.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         let window_holds = closing.world_state().unwrap();
@@ -9866,7 +9866,7 @@ mod tests {
         let gone = std::sync::Arc::downgrade(&window_holds);
         let freeing = probe_free(&mut closing, None, false);
         open_tab(&mut a, closing).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         close(&mut a, 1, true);
         freeing.done.recv_timeout(std::time::Duration::from_secs(10)).expect("the design is freed");
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -9883,10 +9883,10 @@ mod tests {
     #[test]
     fn a_closed_tab_is_freed_in_place_when_no_thread_starts() {
         let mut a = app();
-        let mut closing = solidcraft_engine_app::session();
+        let mut closing = gensolid_engine_app::session();
         let freeing = probe_free(&mut closing, None, false);
         open_tab(&mut a, closing).unwrap();
-        open_tab(&mut a, solidcraft_engine_app::session()).unwrap();
+        open_tab(&mut a, gensolid_engine_app::session()).unwrap();
         crate::worker::refused(|| close(&mut a, 1, true));
         let freed = freeing.seen.try_recv().expect("freed before close returned");
         assert!(freed.thread == std::thread::current().id() && freed.stopped);
@@ -9894,13 +9894,13 @@ mod tests {
 
     /// Bench: `close` and the frame after it, on a tab of a part with a long history or of an
     /// assembly, shown or behind, the design freed in place (as before) or off the window's thread.
-    /// `cargo test -p solidcraft-ui-egui --lib --profile profiling closing_a_big_tab_bench -- --ignored --nocapture`
+    /// `cargo test -p gensolid-ui-egui --lib --profile profiling closing_a_big_tab_bench -- --ignored --nocapture`
     #[test]
     #[ignore = "bench: prints the time close and the next frame take, freed in place and off the window thread"]
     fn closing_a_big_tab_bench() {
         let ms = |d: std::time::Duration| d.as_secs_f64() * 1000.0;
         let big = |assembly: bool| {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             if !assembly {
                 s.execute("solid.box", &json!({"length": 420, "width": 420, "height": 10})).unwrap();
             }
@@ -9923,7 +9923,7 @@ mod tests {
                     h.app.session = big(assembly);
                     let undo = h.app.session.undo.len();
                     let freeing = probe_free(&mut h.app.session, None, false);
-                    open_tab(&mut h.app, solidcraft_engine_app::session()).unwrap();
+                    open_tab(&mut h.app, gensolid_engine_app::session()).unwrap();
                     if shown {
                         switch(&mut h.app, 0);
                     }

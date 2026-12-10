@@ -3,7 +3,7 @@
 
 use craft_geom::Point;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Freeform, GradientKind, GradientPaint, Paint};
+use genvector_color::{Color, Freeform, GradientKind, GradientPaint, Paint};
 
 use crate::*;
 
@@ -18,7 +18,7 @@ fn shape(s: &mut Session, cmd: &str, x: f64, y: f64, w: f64, h: f64) -> NodeId {
     NodeId(r["id"].as_u64().unwrap())
 }
 
-fn node(s: &Session, id: NodeId) -> &vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> &genvector_doc::Node {
     s.doc().unwrap().doc.node(id).unwrap()
 }
 
@@ -67,7 +67,7 @@ fn the_first_application_places_points_inside_the_shape() {
     assert_eq!(g.gradient.stops.iter().map(|st| st.color).collect::<Vec<_>>(), f.points.iter().map(|p| p.color).collect::<Vec<_>>());
     // Draw mode: freeform only.
     s.execute("paint.editGradient", &json!({"mode": "lines"})).unwrap();
-    assert_eq!(points(&s, id).mode, vectorcraft_color::FreeformMode::Lines);
+    assert_eq!(points(&s, id).mode, genvector_color::FreeformMode::Lines);
     assert_eq!(points(&s, id).points, f.points, "the points stay");
     s.execute("paint.editGradient", &json!({"kind": "linear"})).unwrap();
     assert!(fill_gradient(&s, id).freeform.is_none(), "a linear gradient drops the points");
@@ -164,14 +164,14 @@ fn freeform_paints_survive_saving_and_old_files_load() {
     let (mut s, id) = freeform_rect();
     run(&mut s, "paint.editGradient", json!({"mode": "lines"}));
     run(&mut s, "paint.freeform.addLine", json!({"points": [0, 1, 2]}));
-    vectorcraft_testkit::invariants::check_native_roundtrip_exact(&s.doc().unwrap().doc).unwrap();
+    genvector_testkit::invariants::check_native_roundtrip_exact(&s.doc().unwrap().doc).unwrap();
     // A gradient saved before freeform points existed has none.
     let old: GradientPaint = serde_json::from_value(json!({"gradient": {"kind": "Freeform", "stops": []}, "angle": 0.0})).unwrap();
     assert!(old.freeform.is_none());
     // The command params are lossless: setting the paint read back reproduces it.
     let g = fill_gradient(&s, id);
     let other = shape(&mut s, "shape.rectangle", 300.0, 300.0, 50.0, 50.0);
-    run(&mut s, "paint.setFill", json!({"gradient": vectorcraft_tools::params::gradient_params(&g), "ids": [other.0]}));
+    run(&mut s, "paint.setFill", json!({"gradient": genvector_tools::params::gradient_params(&g), "ids": [other.0]}));
     assert_eq!(fill_gradient(&s, other), g);
 }
 
@@ -257,7 +257,7 @@ fn a_canceled_undo_group_keeps_the_selected_point() {
 /// at its new index; undoing the deletion puts its original index back.
 #[test]
 fn undo_of_a_rebased_move_keeps_the_selected_freeform_point() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_tools::{PointerEvent, PointerKind};
     for real_time in [true, false] {
         let (mut s, id) = freeform_rect();
         s.prefs.real_time_drawing = real_time;
@@ -437,7 +437,7 @@ fn type_objects_keep_points_in_text_space() {
 /// point out of the object, and out and back in, keeps the point and its selection.
 #[test]
 fn a_dropped_drag_of_a_point_keeps_it_selected() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_tools::{PointerEvent, PointerKind};
     let (mut s, id) = freeform_rect();
     let v = ViewInfo::default();
     s.select_tool("gradient", v).unwrap();

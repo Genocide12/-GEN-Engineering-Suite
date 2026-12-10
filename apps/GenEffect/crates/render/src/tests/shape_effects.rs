@@ -1,9 +1,9 @@
 //! Original synthetic shape/effect scenes for composition-space effect ordering (#4324).
 
-use effectcraft_keyframe::{Keyframe, ShapePath, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{ItemId, LayerSource, MaskMode, Project};
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_keyframe::{Keyframe, ShapePath, Value};
+use geneffect_project::build::{self, Ids};
+use geneffect_project::{ItemId, LayerSource, MaskMode, Project};
+use geneffect_time::{FrameRate, Tick};
 
 use super::setup;
 use crate::{Image, LayerCache, NoFootage, RenderOpts, Renderer, render_frame};
@@ -16,8 +16,8 @@ fn scene() -> (Project, ItemId) {
     let fill = build::shape_fill(&mut ids, [1.0; 4]);
     let group = build::shape_group(&mut ids, "Rectangle", vec![rect, fill]);
     layer.props.sub_mut("contents").unwrap().children.push(group.into());
-    let spec = effectcraft_effects::find("ec.generate.gradientramp").unwrap();
-    let effect = effectcraft_effects::instantiate(spec, &mut ids, spec.name, [comp.width as f64, comp.height as f64]);
+    let spec = geneffect_effects::find("ec.generate.gradientramp").unwrap();
+    let effect = geneffect_effects::instantiate(spec, &mut ids, spec.name, [comp.width as f64, comp.height as f64]);
     layer.props.sub_mut("effects").unwrap().children.push(effect.into());
     project.comp_mut(comp_id).unwrap().layers.push(layer);
     (project, comp_id)
@@ -90,7 +90,7 @@ fn transformed_shape_masks_opacity_and_cached_pixels_stay_with_the_shape() {
     let mut ids = Ids(&mut project.next_id);
     let mask = build::mask(&mut ids, "Left half", ShapePath::rect([-15.0, 0.0], 30.0, 40.0), MaskMode::Add, [255, 0, 0]);
     let layer = &mut project.comp_mut(comp_id).unwrap().layers[0];
-    let effectcraft_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
+    let geneffect_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
     effect.prop_mut("blend").unwrap().value = Value::Scalar(100.0);
     layer.props.sub_mut("masks").unwrap().children.push(mask.into());
     layer.props.prop_mut("transform/opacity").unwrap().value = Value::Scalar(50.0);
@@ -125,7 +125,7 @@ fn moving_shape_is_blurred_before_its_composition_effect() {
     comp.shutter_phase = -180.0;
     let layer = &mut comp.layers[0];
     layer.switches.motion_blur = true;
-    let effectcraft_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
+    let geneffect_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
     effect.prop_mut("blend").unwrap().value = Value::Scalar(100.0);
     layer.props.prop_mut("transform/position").unwrap().keys =
         vec![Keyframe::new(Tick::ZERO, Value::Vec3([80.0, 50.0, 0.0])), Keyframe::new(FrameRate::FPS_30.tick_of(2), Value::Vec3([120.0, 50.0, 0.0]))];
@@ -141,8 +141,8 @@ fn shape_effect_keeps_an_animated_masks_motion_blur_off() {
     let (mut project, comp_id) = scene();
     let mut ids = Ids(&mut project.next_id);
     let mut mask = build::mask(&mut ids, "Moving mask", ShapePath::rect([0.0, 0.0], 20.0, 40.0), MaskMode::Add, [255, 0, 0]);
-    if let effectcraft_project::GroupKind::Mask { motion_blur, .. } = &mut mask.kind {
-        *motion_blur = effectcraft_project::MaskMotionBlur::Off;
+    if let geneffect_project::GroupKind::Mask { motion_blur, .. } = &mut mask.kind {
+        *motion_blur = geneffect_project::MaskMotionBlur::Off;
     }
     mask.prop_mut("path").unwrap().keys = vec![
         Keyframe::new(Tick::ZERO, Value::Path(ShapePath::rect([-20.0, 0.0], 20.0, 40.0))),
@@ -155,7 +155,7 @@ fn shape_effect_keeps_an_animated_masks_motion_blur_off() {
     let layer = &mut comp.layers[0];
     layer.switches.motion_blur = true;
     layer.props.sub_mut("masks").unwrap().children.push(mask.into());
-    let effectcraft_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
+    let geneffect_project::Node::Group(effect) = &mut layer.props.sub_mut("effects").unwrap().children[0] else { panic!("effect group") };
     effect.prop_mut("blend").unwrap().value = Value::Scalar(100.0);
     let time = FrameRate::FPS_30.tick_of(1);
     let actual = render_frame(&project, comp_id, time, 1.0);
@@ -165,8 +165,8 @@ fn shape_effect_keeps_an_animated_masks_motion_blur_off() {
 
 fn off_comp_effect(id: &str, x: f64, values: &[(&str, Value)]) -> (Project, ItemId) {
     let (mut project, comp_id) = scene();
-    let spec = effectcraft_effects::find(id).unwrap();
-    let mut effect = effectcraft_effects::instantiate(spec, &mut Ids(&mut project.next_id), spec.name, [200.0, 100.0]);
+    let spec = geneffect_effects::find(id).unwrap();
+    let mut effect = geneffect_effects::instantiate(spec, &mut Ids(&mut project.next_id), spec.name, [200.0, 100.0]);
     for (path, value) in values {
         effect.prop_mut(path).unwrap().value = value.clone();
     }
@@ -239,7 +239,7 @@ fn shape_effect_off_comp_input_and_logical_domain_share_the_allocation_budget() 
     assert!(input.img.get(x as i64, y as i64)[3] > 0.99, "the sparse source remains available");
     // Inspect the cover plan without allocating the large gap to the composition. An effect
     // requiring the logical domain must stay inside the same working-image budget.
-    let (_, _, w, h) = effectcraft_effects::cover_plan(input.offset, input.scale, ctx.effect_bounds(layer).0, input.img.width, input.img.height).unwrap_or((
+    let (_, _, w, h) = geneffect_effects::cover_plan(input.offset, input.scale, ctx.effect_bounds(layer).0, input.img.width, input.img.height).unwrap_or((
         0,
         0,
         input.img.width,
@@ -251,7 +251,7 @@ fn shape_effect_off_comp_input_and_logical_domain_share_the_allocation_budget() 
 fn returning_transform_scene(parented: bool, excursion: f64) -> (Project, ItemId, Tick) {
     let (mut project, comp_id) = scene();
     // Compare the shutter average before output-depth rounding changes its arithmetic.
-    project.settings.bit_depth = effectcraft_project::BitDepth::Bpc32;
+    project.settings.bit_depth = geneffect_project::BitDepth::Bpc32;
     let time = FrameRate::FPS_30.tick_of(1);
     let keys = |base: f64| {
         [-0.5, -0.25, 0.0, 0.25, 0.5]
@@ -346,7 +346,7 @@ fn paired_motion_scene(direction: f64) -> (Project, ItemId, Tick) {
     let time = FrameRate::FPS_30.tick_of(1);
     let half_frame = Tick::from_seconds_f64(0.5 / 30.0);
     let keys = |start: [f64; 3], end: [f64; 3]| vec![Keyframe::new(time - half_frame, Value::Vec3(start)), Keyframe::new(time + half_frame, Value::Vec3(end))];
-    let shutter = |comp: &mut effectcraft_project::Comp| {
+    let shutter = |comp: &mut geneffect_project::Comp| {
         comp.enable_motion_blur = true;
         comp.shutter_angle = 360.0;
         comp.shutter_phase = -180.0;
@@ -365,7 +365,7 @@ fn paired_motion_scene(direction: f64) -> (Project, ItemId, Tick) {
     precomp.props.prop_mut("transform/anchor").unwrap().value = Value::Vec3([0.0; 3]);
     precomp.props.prop_mut("transform/position").unwrap().keys = keys([20.0 * direction, 0.0, 0.0], [-20.0 * direction, 0.0, 0.0]);
     outer.layers = vec![precomp].into();
-    let outer_id = project.add_item("Counter-motion", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(outer.into()));
+    let outer_id = project.add_item("Counter-motion", geneffect_color::Label::Sandstone, None, geneffect_project::ItemKind::Comp(outer.into()));
 
     (project, outer_id, time)
 }
@@ -439,7 +439,7 @@ fn paired_density_scene(cancel: bool) -> (Project, ItemId, Tick) {
     inner.motion_blur_adaptive_limit = 128;
     inner.layers[0].props.prop_mut("transform/position").unwrap().keys = keys(50.0, 150.0, 50.0);
     if cancel {
-        let effectcraft_project::Node::Group(effect) = &mut inner.layers[0].props.sub_mut("effects").unwrap().children[0] else { panic!("effect fixture") };
+        let geneffect_project::Node::Group(effect) = &mut inner.layers[0].props.sub_mut("effects").unwrap().children[0] else { panic!("effect fixture") };
         effect.prop_mut("start").unwrap().value = Value::Vec2([70.0, 50.0]);
         effect.prop_mut("end").unwrap().value = Value::Vec2([130.0, 50.0]);
     }
@@ -617,7 +617,7 @@ fn bypassed_shape_effects_keep_collapsed_continuous_rasterization() {
             shape.switches.effects = false;
         } else {
             for group in shape.props.sub_mut("effects").unwrap().children.iter_mut() {
-                if let effectcraft_project::Node::Group(group) = group {
+                if let geneffect_project::Node::Group(group) = group {
                     group.enabled = false;
                 }
             }
@@ -631,7 +631,7 @@ fn bypassed_shape_effects_keep_collapsed_continuous_rasterization() {
         precomp.props.prop_mut("transform/position").unwrap().value = Value::Vec3([0.0; 3]);
         precomp.props.prop_mut("transform/scale").unwrap().value = Value::Vec3([400.0, 400.0, 100.0]);
         outer.layers = vec![precomp].into();
-        let outer_id = project.add_item("Magnified", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(outer.into()));
+        let outer_id = project.add_item("Magnified", geneffect_color::Label::Sandstone, None, geneffect_project::ItemKind::Comp(outer.into()));
         let mut without = project.clone();
         without.comp_mut(inner_id).unwrap().layers[0].props.sub_mut("effects").unwrap().children.clear();
         let actual = render_frame(&project, outer_id, Tick::ZERO, 1.0);
@@ -641,7 +641,7 @@ fn bypassed_shape_effects_keep_collapsed_continuous_rasterization() {
         let renderer = Renderer::new(&project, &NoFootage, RenderOpts::default());
         let ctx = renderer.eval_ctx(inner_id, Tick::ZERO).unwrap();
         assert_eq!(ctx.effect_bounds(&ctx.comp.layers[0]), ([200.0, 100.0], [0.0; 2]), "bypass must not relocate authored effect points");
-        assert_eq!(ctx.effect_to_comp(&ctx.comp.layers[0]), effectcraft_geom::Mat3::IDENTITY, "the authored point mapping stays in composition space");
+        assert_eq!(ctx.effect_to_comp(&ctx.comp.layers[0]), geneffect_geom::Mat3::IDENTITY, "the authored point mapping stays in composition space");
     }
 }
 
@@ -656,8 +656,8 @@ fn shape_effect_key_geometry_matches_the_built_motion_blur_window() {
         shape.props.prop_mut("transform/rotation").unwrap().keys =
             vec![Keyframe::new(time - half, Value::Scalar(-15.0)), Keyframe::new(time + half, Value::Scalar(15.0))];
         if animated_size {
-            let effectcraft_project::Node::Group(group) = &mut shape.props.sub_mut("contents").unwrap().children[0] else { panic!("shape group") };
-            let effectcraft_project::Node::Group(rect) = &mut group.sub_mut("contents").unwrap().children[0] else { panic!("rectangle") };
+            let geneffect_project::Node::Group(group) = &mut shape.props.sub_mut("contents").unwrap().children[0] else { panic!("shape group") };
+            let geneffect_project::Node::Group(rect) = &mut group.sub_mut("contents").unwrap().children[0] else { panic!("rectangle") };
             rect.prop_mut("size").unwrap().keys =
                 vec![Keyframe::new(time - half, Value::Vec2([20.0, 18.0])), Keyframe::new(time + half, Value::Vec2([80.0, 42.0]))];
         }

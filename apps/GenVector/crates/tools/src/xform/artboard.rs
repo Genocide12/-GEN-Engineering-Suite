@@ -25,7 +25,7 @@
 //!
 //! While one artboard is selected and nothing is being dragged, a button with a plus sits just
 //! outside the middle of each of its edges where an artboard of the same size fits on that side
-//! ([`vectorcraft_doc::Document::room_beside_artboard`]: within the canvas, 20 pt away, overlapping
+//! ([`genvector_doc::Document::room_beside_artboard`]: within the canvas, 20 pt away, overlapping
 //! no other artboard). Clicking one adds an empty artboard there (`artboard.new {beside, side}`);
 //! Alt-clicking duplicates the artboard with its art there (`artboard.duplicate {index, side}`),
 //! except on a locked artboard, where an Alt-click does nothing. Each is one undo step, and the new
@@ -34,7 +34,7 @@
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{ArtboardSide, OrientedBox};
+use genvector_doc::{ArtboardSide, OrientedBox};
 
 use super::{BLUE, polygon, rect_corners};
 use crate::bbox::{Handle, hit_handle, move_delta, scale_for_drag, slide_along};
@@ -303,7 +303,7 @@ fn create_artboard(r: Rect) -> Vec<Action> {
 
 /// The visible bounds of the topmost object under `p`, when they are large enough to be an artboard.
 fn fittable_bounds(cx: &ToolContext, p: Point) -> Option<Rect> {
-    vectorcraft_doc::hit::hit_test(cx.doc, p, cx.hit_options())
+    genvector_doc::hit::hit_test(cx.doc, p, cx.hit_options())
         .and_then(|h| cx.doc.bounds_of(&[h.top_object(cx.isolation)], true))
         .filter(|r| r.width() >= MIN_SIDE && r.height() >= MIN_SIDE && [r.x0, r.y0, r.x1, r.y1].iter().all(|n| n.is_finite()))
 }
@@ -339,7 +339,7 @@ pub const EDGE_BUTTON_TIP_LOCKED: &str = "Click to add an artboard on this side"
 impl ArtboardTool {
     /// The add buttons on the active artboard's edges, each with its side and center: shown while
     /// it is the only one selected and nothing is being dragged, and only on the sides with room
-    /// for an artboard of the same size ([`vectorcraft_doc::Document::room_beside_artboard`]).
+    /// for an artboard of the same size ([`genvector_doc::Document::room_beside_artboard`]).
     fn edge_buttons(&self, cx: &ToolContext) -> Vec<(ArtboardSide, Point)> {
         let Some(r) = self.active_rect(cx) else { return vec![] };
         if self.drag.is_some() || self.selected(cx).len() != 1 {

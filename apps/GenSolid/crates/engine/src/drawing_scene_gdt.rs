@@ -1,6 +1,6 @@
 //! GD&T on a sheet (#26059): each feature control frame and datum feature of the views drawn, in
 //! view-local paper millimetres as the centre marks are ([`super::marks`]), so the sheet moves them
-//! with their view. The frame's and the datum box's strokes are #7362's ([`solidcraft_geom::gdt`]); the
+//! with their view. The frame's and the datum box's strokes are #7362's ([`gensolid_geom::gdt`]); the
 //! leader and its arrowhead are the paper leader's ([`Leader`]).
 //!
 //! - A frame on an edge or a face has a leader from the nearer end of its box to what it controls,
@@ -12,14 +12,14 @@
 
 use std::collections::BTreeMap;
 
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::gdt::Controls;
-use solidcraft_feature_drawing::gdt_leader::{datum_triangle, foot_on_line};
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::gdt::{self, DatumIdentifier, Style};
-use solidcraft_geom::paper::annotate::{ArrowShape, Leader, Terminator};
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_doc::drawing::Drawing;
+use gensolid_doc::drawing::gdt::Controls;
+use gensolid_feature_drawing::gdt_leader::{datum_triangle, foot_on_line};
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::gdt::{self, DatumIdentifier, Style};
+use gensolid_geom::paper::annotate::{ArrowShape, Leader, Terminator};
+use gensolid_geom::paper::{Group, Item, ObjectKind};
+use gensolid_kernel::api::record::Vec2;
 
 use super::marks::Mark;
 use crate::Session;

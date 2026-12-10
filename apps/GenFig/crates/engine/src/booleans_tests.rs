@@ -8,8 +8,8 @@ use crate::Session;
 use crate::booleans::{distinct_op, operand_op, outlined_operands, shown_op};
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind};
-use figcraft_doc::{BoolOp, NodeId, NodeKind};
-use figcraft_geom::Shape;
+use genfig_doc::{BoolOp, NodeId, NodeKind};
+use genfig_geom::Shape;
 
 pub(crate) fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
@@ -27,7 +27,7 @@ pub(crate) fn click(s: &mut Session, x: f64, y: f64, cmd: bool) {
 /// A layer's filled area (a boolean group's result; none of these have holes).
 pub(crate) fn area(s: &Session, id: NodeId) -> f64 {
     let doc = s.doc().unwrap();
-    figcraft_render::node_outline(doc, doc.node(id).unwrap()).unwrap().0.area().abs()
+    genfig_render::node_outline(doc, doc.node(id).unwrap()).unwrap().0.area().abs()
 }
 
 /// A 100 × 100 square at the origin minus one at (50, 50): (group, bottom, top), nothing
@@ -202,7 +202,7 @@ fn boolean_commands_survive_junk() {
                 panic!("{cmd} panicked on {j}: {msg}");
             }
             if let Some(n) = s.doc().unwrap().node(g) {
-                let _ = figcraft_render::node_outline(s.doc().unwrap(), n);
+                let _ = genfig_render::node_outline(s.doc().unwrap(), n);
             }
         }
     }
@@ -226,8 +226,8 @@ fn image_layer(s: &mut Session) -> NodeId {
 
 /// The colour drawn at each page point of `points` when `ids` alone are drawn.
 fn colours_at(s: &Session, ids: &[NodeId], points: &[(f64, f64)]) -> Vec<[u8; 4]> {
-    let area = figcraft_geom::Rect::new(-100.0, -100.0, 400.0, 400.0);
-    let pix = figcraft_render::render_area(s.doc().unwrap(), ids, area, 1.0).unwrap();
+    let area = genfig_geom::Rect::new(-100.0, -100.0, 400.0, 400.0);
+    let pix = genfig_render::render_area(s.doc().unwrap(), ids, area, 1.0).unwrap();
     let at = |x: f64, y: f64| pix.pixel((x - area.x0) as u32, (y - area.y0) as u32);
     points.iter().map(|(x, y)| at(*x, *y).map_or([0; 4], |c| [c.red(), c.green(), c.blue(), c.alpha()])).collect()
 }
@@ -268,8 +268,8 @@ impl Picture {
         }
         if matches!(self, Picture::Tiled | Picture::TurnedTiled | Picture::TiltedTiled) {
             let mut fills = s.doc().unwrap().node(image).unwrap().fills.clone();
-            let figcraft_doc::color::PaintKind::Image(img) = &mut fills[0].kind else { panic!("an image fill") };
-            (img.scale_mode, img.scale) = (figcraft_doc::color::ImageScaleMode::Tile, 0.5);
+            let genfig_doc::color::PaintKind::Image(img) = &mut fills[0].kind else { panic!("an image fill") };
+            (img.scale_mode, img.scale) = (genfig_doc::color::ImageScaleMode::Tile, 0.5);
             ex(s, "node.set", json!({"ids": [image], "props": {"fills": fills}}));
         }
     }
@@ -325,11 +325,11 @@ fn boolean_groups_keep_an_image_where_it_was() {
                 assert!(crop.is_ok(), "{why}: crop mode edits the group's image: {crop:?}");
                 let doc = s.doc().unwrap();
                 let n = doc.node(g).unwrap();
-                let figcraft_doc::color::PaintKind::Image(img) = &n.fills[0].kind else { panic!("an image fill") };
+                let genfig_doc::color::PaintKind::Image(img) = &n.fills[0].kind else { panic!("an image fill") };
                 let data = doc.images.get(&img.image).unwrap();
                 let c = img.effective_crop(f64::from(data.width), f64::from(data.height), n.width, n.height);
-                let (x0, y0, x1, y1) = figcraft_doc::color::ImagePaint::crop_rect(c);
-                assert!(figcraft_doc::color::ImagePaint::is_upright(c), "{why}: an upright crop for the handles: {c:?}");
+                let (x0, y0, x1, y1) = genfig_doc::color::ImagePaint::crop_rect(c);
+                assert!(genfig_doc::color::ImagePaint::is_upright(c), "{why}: an upright crop for the handles: {c:?}");
                 assert!(x0 < x1 && y0 < y1 && x1 - x0 <= 1.0 + 1e-9 && y1 - y0 <= 1.0 + 1e-9, "{why}: the handles' box is inside the group's");
             }
             Picture::Tilted | Picture::Mirrored | Picture::TurnedMirrored => {

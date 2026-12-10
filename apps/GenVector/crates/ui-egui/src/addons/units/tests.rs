@@ -3,15 +3,15 @@
 //! and adds none when nothing changes, and Copy writes the value with or without its unit.
 
 use serde_json::json;
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::Session;
+use genvector_doc::Unit;
+use genvector_engine::Session;
 
 use super::{Converter, Side, apply, document_now, from_selection};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// An app with a selected 72 × 36 pt rectangle.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 72, "height": 36})).unwrap();
     app
@@ -21,12 +21,12 @@ fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-6
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// The selection's width and height.
-fn size(app: &mut VectorcraftApp) -> (f64, f64) {
+fn size(app: &mut GenVectorApp) -> (f64, f64) {
     let r = app.run("addon.units.selectionSize", json!({})).unwrap();
     (r["width"]["points"].as_f64().unwrap(), r["height"]["points"].as_f64().unwrap())
 }
@@ -76,18 +76,18 @@ fn copy_writes_the_value_with_or_without_its_unit() {
 }
 
 /// Apply `st` with the Transform panel's shared reference point at `reference`.
-fn apply_at(app: &mut VectorcraftApp, st: &Converter, reference: usize) {
+fn apply_at(app: &mut GenVectorApp, st: &Converter, reference: usize) {
     try_apply_at(app, st, reference).unwrap();
 }
 
 /// [`apply_at`], with its result.
-fn try_apply_at(app: &mut VectorcraftApp, st: &Converter, reference: usize) -> Result<(), String> {
+fn try_apply_at(app: &mut GenVectorApp, st: &Converter, reference: usize) -> Result<(), String> {
     app.ui.transform_panel.reference_point = reference;
     apply(app, st)
 }
 
 /// The selection's bounding box.
-fn bounds(app: &mut VectorcraftApp) -> craft_geom::Rect {
+fn bounds(app: &mut GenVectorApp) -> craft_geom::Rect {
     app.selection_box().unwrap().rect
 }
 
@@ -147,7 +147,7 @@ fn apply_follows_the_transform_panels_proportions_and_pattern_choice() {
 /// instead of the shared reference point (the centre).
 #[test]
 fn apply_keeps_a_symbol_instances_registration_point() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 50, "width": 80, "height": 40})).unwrap();
     let id = app.run("symbol.new", json!({"name": "Corner", "registration": 0})).unwrap()["id"].as_u64().unwrap();

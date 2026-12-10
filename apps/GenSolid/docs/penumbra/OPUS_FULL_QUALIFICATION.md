@@ -175,7 +175,7 @@ were an archive audit, not a certificate for this new clearance policy.
 ![Radeon output from the synthetic diagonal optical separation test](gallery/optical-clearance-native.png)
 
 [Native retained-coordinate evidence](../../tools/penumbra/evidence/optical-clearance-native.json).
-Run `cargo run -p solidcraft-gpu --example penumbra_optical_slots -- NEW_OUTPUT_DIRECTORY`.
+Run `cargo run -p gensolid-gpu --example penumbra_optical_slots -- NEW_OUTPUT_DIRECTORY`.
 
 ### Full retained-coordinate archive audit
 
@@ -207,7 +207,7 @@ geometry; do not redistribute the staged mesh payloads):
 
 ```sh
 python tools/penumbra/prepare_opus_optical_audit.py ORIGINAL.sc INVENTORY.json SAVED_SHOT.json NEW_PRIVATE_DIRECTORY --full-retained
-cargo run -p solidcraft-gpu --example penumbra_retained_clearance_audit -- NEW_PRIVATE_DIRECTORY
+cargo run -p gensolid-gpu --example penumbra_retained_clearance_audit -- NEW_PRIVATE_DIRECTORY
 ```
 
 The retained audit now charges all candidate pairs to one 8,000,000-step
@@ -251,7 +251,7 @@ These figures do not qualify the combined full scene or its true lighting.
 Use the private `--full-retained` outputs documented above, then:
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_optical_placement -- PRIVATE_RETAINED SAVED_SHOT.json NEW_OUT
+cargo run -p gensolid-gpu --example penumbra_optical_placement -- PRIVATE_RETAINED SAVED_SHOT.json NEW_OUT
 ```
 
 ### Native combined optical subset
@@ -312,9 +312,9 @@ repaired or edited.
 Use the same private mesh pair staging as above:
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --classify-contact-f32 GLASS.world32 OPAQUE.world32
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --classify-contact-f64 GLASS.world64 OPAQUE.world64
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --opaque-contact-reference
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --classify-contact-f32 GLASS.world32 OPAQUE.world32
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --classify-contact-f64 GLASS.world64 OPAQUE.world64
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --opaque-contact-reference
 ```
 
 ### Native ideal-absorber contact control
@@ -342,7 +342,7 @@ the opaque BRDF in glass, or render all of Opus.
 ![Native ideal absorber comparison, not an Opus render](gallery/optical-contact-absorber-native.png)
 
 [Aggregate native evidence](../../tools/penumbra/evidence/optical-contact-absorber-native.json).
-Run `cargo run -p solidcraft-gpu --example penumbra_absorbing_contact -- NEW_OUTPUT_DIRECTORY`.
+Run `cargo run -p gensolid-gpu --example penumbra_absorbing_contact -- NEW_OUTPUT_DIRECTORY`.
 
 ### Native reflecting and conducting contact controls
 
@@ -372,7 +372,7 @@ rough materials and finite-source lighting remain unqualified.
 [Contact reflection evidence](../../tools/penumbra/evidence/optical-contact-reflection-native.json).
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_reflecting_contact -- NEW_OUTPUT_DIRECTORY
+cargo run -p gensolid-gpu --example penumbra_reflecting_contact -- NEW_OUTPUT_DIRECTORY
 python tools/penumbra/checks/check_contact_reflectance.py NEW_OUTPUT_DIRECTORY
 ```
 
@@ -420,7 +420,7 @@ the contact oracles are integrated into the original Opus renderer.
 [Aggregate receipts](../../tools/penumbra/evidence/opus-parallel-optics-validation.json).
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_bonded_support -- GLASS.world32 CARRIER.world32
+cargo run -p gensolid-gpu --example penumbra_bonded_support -- GLASS.world32 CARRIER.world32
 python tools/penumbra/checks/check_interpenetrating_contact.py --receipt
 python tools/penumbra/checks/check_opus_finite_transmission.py --self-test --authored-shot SAVED_SHOT.json --private-retained PRIVATE_RETAINED
 python tools/penumbra/checks/audit_contact_materials.py ORIGINAL.sc INVENTORY.json SAVED_SHOT.json PRIVATE_RETAINED PRIVATE_CONTACT_RECEIPT.json PRIVATE_CONTACT_CLASSES.json
@@ -452,7 +452,7 @@ prototype were also byte-identical with mixed-rig support enabled.
 This is the single-transmitted path in a strict planar diagnostic, not a
 general connector for arbitrary curved or multiple glass shells. It omits
 internal reflection series, caustic MIS and opaque crossings. The original
-Opus rig is **not** admitted by this lane, and SolidCraft's saved-job
+Opus rig is **not** admitted by this lane, and GenSolid's saved-job
 registration and complete original scene are unchanged. A separate
 read-only check of the untouched `OPUS Master` with the **installed release**
 refused the experimental executor override because the saved job already
@@ -464,7 +464,7 @@ check did not launch an image.
 [Native finite lighting evidence](../../tools/penumbra/evidence/finite-slab-native.json).
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_finite_slab -- NEW_OUTPUT_DIRECTORY
+cargo run -p gensolid-gpu --example penumbra_finite_slab -- NEW_OUTPUT_DIRECTORY
 python tools/penumbra/checks/check_finite_slab_native.py NEW_OUTPUT_DIRECTORY
 ```
 
@@ -501,7 +501,7 @@ rough conductor is admitted by this control.
 [Independent references and native evidence](../../tools/penumbra/evidence/optical-contact-crossing-native.json).
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_crossing_contact -- NEW_OUTPUT_DIRECTORY
+cargo run -p gensolid-gpu --example penumbra_crossing_contact -- NEW_OUTPUT_DIRECTORY
 python tools/penumbra/checks/check_crossing_contact_native.py NEW_OUTPUT_DIRECTORY
 ```
 
@@ -531,8 +531,8 @@ exports reproduced byte-for-byte.
 [Actual retained native event evidence](../../tools/penumbra/evidence/opus-real-bond-native-hits.json).
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_bonded_support -- --gpu GLASS.world32 CARRIER.world32
-cargo run -p solidcraft-gpu --example penumbra_bonded_support -- --gpu --synthetic
+cargo run -p gensolid-gpu --example penumbra_bonded_support -- --gpu GLASS.world32 CARRIER.world32
+cargo run -p gensolid-gpu --example penumbra_bonded_support -- --gpu --synthetic
 ```
 
 ### On-device strict shared-support event arbitration
@@ -641,7 +641,7 @@ setup and verified **511 bodies and 729,874 triangles** before calling
 saved-job preflight with the explicit Penumbra executor. The interactive
 baseline and the separate tiled-final registration were checked on the
 RX 9070 XT and software Vulkan. No source geometry, appearance, setting,
-or installed SolidCraft executable was changed. The saved pilot is a
+or installed GenSolid executable was changed. The saved pilot is a
 separate archived low-resolution shot, not a substitute for the master.
 
 - Master, standard: invalid parameters for `render.preflight`: render width exceeds limit: 3840 > 1024.
@@ -793,12 +793,12 @@ to the asset and no mode silently rewrites meshes.
 
 ```sh
 python tools/penumbra/prepare_opus_optical_audit.py ORIGINAL.sc INVENTORY.json SAVED_SHOT.json NEW_PRIVATE_DIRECTORY
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --synthetic
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- NEW_PRIVATE_DIRECTORY
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --synthetic
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- NEW_PRIVATE_DIRECTORY
 # Append --world-pairs to preparation to stage verified placement probes.
 # Read private-pairs.json, then run one candidate in both precisions:
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --pair-f32 PRIVATE_A.world32 PRIVATE_B.world32
-cargo run -p solidcraft-gpu --example penumbra_optical_shell_audit -- --pair-f64 PRIVATE_A.world64 PRIVATE_B.world64
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --pair-f32 PRIVATE_A.world32 PRIVATE_B.world32
+cargo run -p gensolid-gpu --example penumbra_optical_shell_audit -- --pair-f64 PRIVATE_A.world64 PRIVATE_B.world64
 # To stage all remaining pairs, append --other-candidates to preparation.
 python tools/penumbra/run_opus_optical_pair_audit.py AUDIT_EXECUTABLE PRIVATE_DIRECTORY PRIVATE_PAIR_RECEIPT.json
 # Optional exact source witness: --witness PRIVATE_SHELL.tri64
@@ -818,8 +818,8 @@ Staged mesh payloads and private stable targets are not part of this PR.
 
 ```sh
 python3 tools/penumbra/audit_opus_contract.py INVENTORY.json SAVED_SHOT.json --full-opus
-SOLIDCRAFT_GPU=hardware cargo run -p solidcraft-gpu --example penumbra_opus_punctual_lighting -- SAVED_SHOT.json ./opus-light-radeon all
-SOLIDCRAFT_GPU=software cargo run -p solidcraft-gpu --example penumbra_opus_punctual_lighting -- SAVED_SHOT.json ./opus-light-software quick
+GENSOLID_GPU=hardware cargo run -p gensolid-gpu --example penumbra_opus_punctual_lighting -- SAVED_SHOT.json ./opus-light-radeon all
+GENSOLID_GPU=software cargo run -p gensolid-gpu --example penumbra_opus_punctual_lighting -- SAVED_SHOT.json ./opus-light-software quick
 python3 tools/penumbra/checks/check_opus_punctual.py ./opus-light-radeon ./opus-light-software
 ```
 

@@ -1,7 +1,7 @@
 //! A run's side of the project conversation: folding workflow events into the feed and keeping
 //! it saved as the run goes. The feed itself (its items and file) is `engine::feed`.
 
-pub use craft_anything_engine::feed::*;
+pub use genanything_engine::feed::*;
 
 use super::activity::{Activity, ActivityFile};
 use super::*;
@@ -100,7 +100,7 @@ fn end_stream(feed: &mut [FeedItem]) {
 /// Share the existing card and dismissal behavior between checklist tools and native plans.
 fn update_plan(feed: &mut Vec<FeedItem>, steps: Vec<PlanStep>) {
     end_stream(feed);
-    if feed.iter().any(|i| matches!(i, FeedItem::Plan(_))) && craft_anything_engine::feed::visible_plan(feed).is_none() {
+    if feed.iter().any(|i| matches!(i, FeedItem::Plan(_))) && genanything_engine::feed::visible_plan(feed).is_none() {
         // The person folded the last list (#504): a new list is a new card at the end,
         // and the folded one goes.
         feed.retain(|i| !matches!(i, FeedItem::Plan(_) | FeedItem::PlanDismissed));
@@ -198,13 +198,13 @@ impl FeedLog {
         self.save(true);
     }
 
-    pub(super) fn persist_submission(&mut self, request: &craft_anything_engine::inbox::Request, shown: &str, submission: &str) -> Result<(), ToolError> {
+    pub(super) fn persist_submission(&mut self, request: &genanything_engine::inbox::Request, shown: &str, submission: &str) -> Result<(), ToolError> {
         self.persist_submission_using(request, shown, submission, save)
     }
 
     fn persist_submission_using(
         &mut self,
-        request: &craft_anything_engine::inbox::Request,
+        request: &genanything_engine::inbox::Request,
         shown: &str,
         submission: &str,
         persist: impl FnOnce(&std::path::Path, &mut LoadedFeed) -> Result<(), ToolError>,
@@ -342,7 +342,7 @@ mod tests {
             for kind in ["item.started", "item.completed"] {
                 let previous = visible_plan(log.items()).map(<[PlanStep]>::to_vec);
                 let line = json!({"type": kind, "item": {
-                    "id": id, "type": "mcp_tool_call", "server": "craft-anything", "tool": "build_checklist",
+                    "id": id, "type": "mcp_tool_call", "server": "genanything", "tool": "build_checklist",
                     "arguments": {"todos": [
                         {"content": "Draw the clock", "status": status},
                         {"content": "Check the hands", "status": "pending"}
@@ -450,7 +450,7 @@ mod tests {
         let ws = Workspace::create(d.path(), "x", "Keep my reply", TargetRef::None).unwrap();
         let inbox = Inbox::new(ws.inbox_dir());
         let mut log = FeedLog::open(&ws);
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
+        let id = inbox.post(genanything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
         let relayed = inbox.pending().into_iter().find(|request| request.id == id).unwrap();
         let submission = inbox
             .answer_with(&id, &Answer { text: Some("Blue".into()), ..Default::default() }, "Blue", |request, submission| {
@@ -466,7 +466,7 @@ mod tests {
         project_deliveries(&ws.root, &mut displayed);
         assert!(!displayed.iter().any(|item| matches!(item, FeedItem::Ask { request, answer: None, .. } if request.id == id)));
 
-        let next = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which shape?", "", vec![], true, None).unwrap();
+        let next = inbox.post(genanything_engine::inbox::RequestKind::Question, "Which shape?", "", vec![], true, None).unwrap();
         let relayed = inbox.pending().into_iter().find(|request| request.id == next).unwrap();
         log.record(&RunEvent::Ask(relayed.clone()));
         log.record(&RunEvent::Ask(relayed));
@@ -481,7 +481,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let ws = Workspace::create(d.path(), "x", "Keep my reply", TargetRef::None).unwrap();
         let inbox = Inbox::new(ws.inbox_dir());
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
+        let id = inbox.post(genanything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
         let mut log = FeedLog::open(&ws);
         let before = log.items().to_vec();
         std::fs::create_dir(ws.root.join(FEED_FILE)).unwrap();
@@ -502,7 +502,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let ws = Workspace::create(d.path(), "x", "Keep my reply", TargetRef::None).unwrap();
         let inbox = Inbox::new(ws.inbox_dir());
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
+        let id = inbox.post(genanything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
         let mut log = FeedLog::open(&ws);
         let event = RunEvent::Agent(AgentEvent::TextDelta { text: "Still building.".into() });
         apply(&mut log.feed, &event);
@@ -535,7 +535,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let ws = Workspace::create(d.path(), "x", "Keep my reply", TargetRef::None).unwrap();
         let inbox = Inbox::new(ws.inbox_dir());
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
+        let id = inbox.post(genanything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
         std::fs::create_dir(ws.inbox_dir().join(format!("{id}.answer.json"))).unwrap();
         assert!(inbox.answer_recorded(&ws, &id, &Answer { text: Some("Blue".into()), ..Default::default() }, "Blue").is_err());
         let mut displayed = for_display(&ws);
@@ -628,12 +628,12 @@ mod tests {
         apply(&mut feed, &call("in_progress"));
         apply(&mut feed, &call("completed"));
         assert_eq!(plans(&feed), 1, "updates in place while the list isn't folded");
-        assert!(craft_anything_engine::feed::dismiss_plan(&mut feed), "the list folds");
-        assert!(craft_anything_engine::feed::visible_plan(&feed).is_none());
+        assert!(genanything_engine::feed::dismiss_plan(&mut feed), "the list folds");
+        assert!(genanything_engine::feed::visible_plan(&feed).is_none());
         apply(&mut feed, &call("in_progress"));
         assert_eq!(plans(&feed), 1, "one checklist, not one folded and one new");
         assert!(!feed.iter().any(|i| matches!(i, FeedItem::PlanDismissed)), "the fold went with the old list");
-        assert!(craft_anything_engine::feed::visible_plan(&feed).is_some(), "the new list shows");
+        assert!(genanything_engine::feed::visible_plan(&feed).is_some(), "the new list shows");
         assert!(matches!(feed.last(), Some(FeedItem::Plan(p)) if p[0].status == PlanStatus::Doing));
     }
 
@@ -649,7 +649,7 @@ mod tests {
             ]})
         };
         let call = |status: &str| RunEvent::Agent(AgentEvent::ToolStarted { call_id: "t".into(), tool: "TodoWrite".into(), input: todo(status) });
-        let steps = |f: &[FeedItem]| craft_anything_engine::feed::visible_plan(f).unwrap().to_vec();
+        let steps = |f: &[FeedItem]| genanything_engine::feed::visible_plan(f).unwrap().to_vec();
         let mut feed = vec![FeedItem::User(UserItem::Text("A snake game".into()))];
         apply(&mut feed, &call("in_progress"));
         apply(&mut feed, &RunEvent::Finished { ok: true, message: "Ready.".into(), paused: false });
@@ -682,7 +682,7 @@ mod tests {
             if a.text() == "Clone it" && b.text() == "Make it blue" && text == "Done."));
         // An answer written to the file by someone else while it runs survives the run's saves.
         let inbox = Inbox::new(ws.inbox_dir());
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Blue?", "", vec![], true, None).unwrap();
+        let id = inbox.post(genanything_engine::inbox::RequestKind::Question, "Blue?", "", vec![], true, None).unwrap();
         let q = inbox.pending().into_iter().find(|r| r.id == id).unwrap();
         log.record(&RunEvent::Ask(q.clone()));
         record_answer(&ws, &q, "Yes").unwrap();

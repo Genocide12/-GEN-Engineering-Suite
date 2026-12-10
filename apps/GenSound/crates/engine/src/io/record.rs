@@ -45,12 +45,12 @@ pub fn take_file_samples(rate: u32, session_rate: u32) -> u64 {
     if rate == session_rate {
         return import;
     }
-    let converted = import.min(soundcraft_dsp::offline::MAX_OFFLINE_SAMPLES as u64);
+    let converted = import.min(gensound_dsp::offline::MAX_OFFLINE_SAMPLES as u64);
     converted.saturating_mul(u64::from(rate)).checked_div(u64::from(session_rate)).map_or(import, |n| n.min(import))
 }
 
 /// Place recorded take files as `plan` says, as one undo step ("Record").
-pub fn place_recording(e: &mut Engine, plan: &Recording, takes: Vec<(TrackId, PathBuf)>) -> Vec<soundcraft_model::ClipId> {
+pub fn place_recording(e: &mut Engine, plan: &Recording, takes: Vec<(TrackId, PathBuf)>) -> Vec<gensound_model::ClipId> {
     add_recording_in(e, plan.start, takes, plan.pass, plan.punch)
 }
 
@@ -61,7 +61,7 @@ pub fn place_recording(e: &mut Engine, plan: &Recording, takes: Vec<(TrackId, Pa
 /// that can't be read ends its take there: where the files after it go depends on its length. With
 /// `pass` (loop recording), a take becomes one clip per pass (at most 1000), each pass after the
 /// first on a new playlist.
-pub fn add_recording(e: &mut Engine, start: Samples, takes: Vec<(TrackId, PathBuf)>, pass: Option<Samples>) -> Vec<soundcraft_model::ClipId> {
+pub fn add_recording(e: &mut Engine, start: Samples, takes: Vec<(TrackId, PathBuf)>, pass: Option<Samples>) -> Vec<gensound_model::ClipId> {
     add_recording_in(e, start, takes, pass, None)
 }
 
@@ -73,7 +73,7 @@ fn add_recording_in(
     takes: Vec<(TrackId, PathBuf)>,
     pass: Option<Samples>,
     punch: Option<Range>,
-) -> Vec<soundcraft_model::ClipId> {
+) -> Vec<gensound_model::ClipId> {
     let before = e.session_arc();
     let hz = e.session().sample_rate.hz();
     let mut tracks: Vec<(TrackId, Vec<PathBuf>)> = Vec::new();
@@ -124,7 +124,7 @@ fn decode_take(path: &Path, hz: u32) -> Result<(AudioBuffer, bool), EngineError>
     let (_, mut buf) = craft_audio::decode(&bytes, None).map_err(|err| EngineError::Io(format!("{}: {err}", path.display())))?;
     let resampled = buf.sample_rate != hz && buf.sample_rate > 0;
     if resampled {
-        buf.channels = soundcraft_dsp::offline::resample(&buf.channels, buf.sample_rate, hz);
+        buf.channels = gensound_dsp::offline::resample(&buf.channels, buf.sample_rate, hz);
         buf.sample_rate = hz;
     }
     Ok((buf, resampled))
@@ -143,7 +143,7 @@ fn measure_take_file(path: &Path, hz: u32) -> Result<TakeFile, EngineError> {
     let info = craft_audio::probe(&bytes, None).map_err(|err| EngineError::Io(format!("{}: {err}", path.display())))?;
     let resampled = info.sample_rate != hz && info.sample_rate > 0;
     let frames = usize::try_from(info.frames).unwrap_or(usize::MAX);
-    let len = if resampled { soundcraft_dsp::offline::resampled_len(frames, info.sample_rate, hz) } else { frames };
+    let len = if resampled { gensound_dsp::offline::resampled_len(frames, info.sample_rate, hz) } else { frames };
     Ok(TakeFile { path: path.to_path_buf(), len: i64::try_from(len).unwrap_or(i64::MAX), resampled, audio: None })
 }
 
@@ -157,7 +157,7 @@ fn place_take(
     start: Samples,
     pass: Option<Samples>,
     punch: Option<Range>,
-) -> (Vec<soundcraft_model::ClipId>, Vec<String>) {
+) -> (Vec<gensound_model::ClipId>, Vec<String>) {
     let mut problems = Vec::new();
     if s.track(tid).is_none() {
         return (Vec::new(), problems);
@@ -221,7 +221,7 @@ fn place_take(
         if offset > 0
             && let Some(t) = s.track_mut(tid)
         {
-            t.playlists.push(soundcraft_model::Playlist::new(format!("{}.{:02}", t.name, t.playlists.len() + 1)));
+            t.playlists.push(gensound_model::Playlist::new(format!("{}.{:02}", t.name, t.playlists.len() + 1)));
             t.active_playlist = t.playlists.len() - 1;
         }
         for (src, name, span) in &sources {
@@ -266,7 +266,7 @@ mod record_tests {
 
     #[test]
     fn armed_tracks_get_new_take_files_used_in_place() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-takes-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-takes-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut e = Engine::default();
         let vox = armed(&mut e, "Vox", "mono", "In 2");
@@ -292,7 +292,7 @@ mod record_tests {
 
     #[test]
     fn a_loop_take_becomes_one_clip_per_pass_and_autosaves_in_place() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-loop-take-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-loop-take-{}", std::process::id()));
         let path = dir.join("Audio Files/Vox_01.wav");
         write_take(&path, 1_050);
         let mut e = Engine::default();
@@ -310,7 +310,7 @@ mod record_tests {
 
     #[test]
     fn punching_in_keeps_the_material_around_the_punch_range() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-punch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-punch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut e = Engine::default();
         let vox = armed(&mut e, "Vox", "mono", "In 1");
@@ -334,7 +334,7 @@ mod record_tests {
 
     #[test]
     fn a_punch_that_misses_the_take_leaves_the_session_alone() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-punch-miss-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-punch-miss-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut e = Engine::default();
         let vox = armed(&mut e, "Vox", "mono", "In 1");
@@ -377,7 +377,7 @@ mod record_tests {
     /// punch keeps the part of each file inside it, and a file it keeps nothing of isn't added.
     #[test]
     fn a_take_in_several_files_lands_end_to_end() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-files-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-files-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3)];
@@ -405,7 +405,7 @@ mod record_tests {
     /// becomes two clips butted on its playlist.
     #[test]
     fn loop_passes_run_on_across_a_takes_files() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-loop-take-files-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-loop-take-files-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3)];
@@ -452,7 +452,7 @@ mod record_tests {
     /// punch: three files of different lengths and contents in order.
     #[test]
     fn each_clip_of_a_take_plays_its_own_file() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-audio-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-audio-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3)];
@@ -480,7 +480,7 @@ mod record_tests {
     /// they go depends on its length. So with a punch, where only the files' lengths are read first.
     #[test]
     fn a_take_ends_at_a_file_that_cant_be_read() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-unreadable-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-unreadable-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3)];
@@ -503,7 +503,7 @@ mod record_tests {
     /// playlist.
     #[test]
     fn a_pass_runs_on_across_three_files() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-three-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-three-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3), take_part(&first, 4)];
@@ -524,7 +524,7 @@ mod record_tests {
     /// ends the take there, as an unreadable file does, and says why.
     #[test]
     fn a_punch_decodes_only_the_files_it_keeps() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-lazy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-lazy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let first = dir.join("Audio Files/Vox_01.wav");
         let files = [first.clone(), take_part(&first, 2), take_part(&first, 3)];
@@ -556,7 +556,7 @@ mod record_tests {
     /// rate, and at another rate also no more than a conversion keeps per channel.
     #[test]
     fn a_take_file_holds_what_the_session_can_read_back() {
-        let (import, converted) = (MAX_IMPORT_SAMPLES as u64, soundcraft_dsp::offline::MAX_OFFLINE_SAMPLES as u64);
+        let (import, converted) = (MAX_IMPORT_SAMPLES as u64, gensound_dsp::offline::MAX_OFFLINE_SAMPLES as u64);
         assert_eq!(take_file_samples(48_000, 48_000), import);
         assert_eq!(take_file_samples(96_000, 48_000), converted * 2);
         assert_eq!(take_file_samples(44_100, 48_000), converted * 44_100 / 48_000);

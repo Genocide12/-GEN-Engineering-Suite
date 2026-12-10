@@ -1,8 +1,8 @@
 //! Pictures of what the brush settings do: the brush's stamp turned to its Angle, a strip of jittered dabs and the alignment modes
 
 use egui::{ColorImage, Painter, Pos2, Rect, Shape, Stroke, pos2};
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::paint::{Alignment, BrushSettings};
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::paint::{Alignment, BrushSettings};
 
 use crate::preview_image::stroke_strip;
 use crate::theme::Tokens;
@@ -113,7 +113,7 @@ pub(crate) fn alignment_picture(painter: &Painter, rect: Rect, alignment: Alignm
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::paint::BrushAlpha;
+    use gentexture_engine::paint::BrushAlpha;
 
     use super::*;
 

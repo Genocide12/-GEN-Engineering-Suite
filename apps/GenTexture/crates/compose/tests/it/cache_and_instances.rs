@@ -4,17 +4,17 @@
 
 use std::collections::BTreeMap;
 
-use texturecraft_compose::{
+use gentexture_compose::{
     BelowCache, Composite, Inputs, MaskGray, PaintTarget, PixelStore, StrokePreview, all_tiles, composite_tiles, composite_tiles_cached,
 };
-use texturecraft_core::project::ENV_RESOURCE_PREFIX;
-use texturecraft_core::{
+use gentexture_core::project::ENV_RESOURCE_PREFIX;
+use gentexture_core::{
     BakedMap, BlendMode, Channel, ColorSelection, CompareOp, CompareSource, ContentsOffset, Effect, EffectKind, Fill, Filter, Generator, GeneratorKind,
     GrayscaleConversion, HeightMask, ImageInput, Layer, LayerId, LayerKind, Mask, MaskBackground, Procedural, ProceduralKind, Project, Projection, Source,
     TextureSet,
 };
-use texturecraft_geom::{Mesh, UvGBuffer, primitives};
-use texturecraft_texel::{TILE, TileImage, to_u16};
+use gentexture_geom::{Mesh, UvGBuffer, primitives};
+use gentexture_texel::{TILE, TileImage, to_u16};
 
 #[path = "cache_and_instances/blur_on.rs"]
 mod blur_on;
@@ -101,7 +101,7 @@ fn heavy_stack(f: &mut Fixture) -> LayerId {
     top
 }
 
-fn inputs<'a>(f: &'a Fixture, ts: usize, images: &'a texturecraft_compose::ImageStore, baked: &'a texturecraft_compose::BakedMaps) -> Inputs<'a> {
+fn inputs<'a>(f: &'a Fixture, ts: usize, images: &'a gentexture_compose::ImageStore, baked: &'a gentexture_compose::BakedMaps) -> Inputs<'a> {
     Inputs {
         project: &f.project,
         ts,
@@ -787,7 +787,7 @@ fn a_live_stroke_releases_the_fields_kept_before_it_started() {
 #[test]
 fn cached_stack_tracks_the_images_a_tile_generator_reads() {
     use std::sync::Arc;
-    use texturecraft_compose::{ImageRes, ImageStore};
+    use gentexture_compose::{ImageRes, ImageStore};
 
     let mut fixture = fixture();
     let hot_layer = heavy_stack(&mut fixture);
@@ -831,7 +831,7 @@ fn cached_stack_tracks_the_images_a_tile_generator_reads() {
 #[test]
 fn cached_stack_tracks_referenced_images_only() {
     use std::sync::Arc;
-    use texturecraft_compose::{ImageRes, ImageStore};
+    use gentexture_compose::{ImageRes, ImageStore};
 
     let mut fixture = fixture();
     let hot_layer = heavy_stack(&mut fixture);
@@ -896,7 +896,7 @@ fn cached_stack_tracks_referenced_images_only() {
 #[test]
 fn generator_input_image_changes_invalidate_stack_key() {
     use std::sync::Arc;
-    use texturecraft_compose::{ImageRes, ImageStore, StackKey};
+    use gentexture_compose::{ImageRes, ImageStore, StackKey};
 
     let mut fixture = fixture();
     heavy_stack(&mut fixture);
@@ -955,14 +955,14 @@ fn compare_masks_reading_layers_fall_back_to_full_evaluation() {
 }
 
 /// The key of set 0's whole stack over `images`
-fn stack_key(fixture: &Fixture, images: &texturecraft_compose::ImageStore) -> texturecraft_compose::StackKey {
+fn stack_key(fixture: &Fixture, images: &gentexture_compose::ImageStore) -> gentexture_compose::StackKey {
     let roots = &fixture.project.texture_sets[0].stack;
-    texturecraft_compose::StackKey::new(&fixture.project, &fixture.pixels, &Default::default(), images, 0, roots).unwrap()
+    gentexture_compose::StackKey::new(&fixture.project, &fixture.pixels, &Default::default(), images, 0, roots).unwrap()
 }
 
 /// A flat image resource of `value`
-fn flat_image(value: f32) -> std::sync::Arc<texturecraft_compose::ImageRes> {
-    std::sync::Arc::new(texturecraft_compose::ImageRes::new(RES, RES, vec![[value; 4]; (RES * RES) as usize], false))
+fn flat_image(value: f32) -> std::sync::Arc<gentexture_compose::ImageRes> {
+    std::sync::Arc::new(gentexture_compose::ImageRes::new(RES, RES, vec![[value; 4]; (RES * RES) as usize], false))
 }
 
 #[test]
@@ -980,7 +980,7 @@ fn filter_input_and_id_map_image_changes_invalidate_stack_key() {
     layer.content_effects.push(filter);
     layer.mask = Some(Mask::new(MaskBackground::White));
     layer.mask.as_mut().unwrap().effects.push(selection);
-    let mut images = texturecraft_compose::ImageStore::default();
+    let mut images = gentexture_compose::ImageStore::default();
     images.insert("input".into(), flat_image(0.1));
     images.insert("id".into(), flat_image(0.1));
 
@@ -997,7 +997,7 @@ fn the_environment_keys_the_stack_only_while_environment_lighting_reads_it() {
     let mut fixture = fixture();
     heavy_stack(&mut fixture);
     let bottom_layer = fixture.project.texture_sets[0].stack[0];
-    let mut images = texturecraft_compose::ImageStore::default();
+    let mut images = gentexture_compose::ImageStore::default();
     images.insert("sky".into(), flat_image(0.5));
     fixture.project.display.environment = format!("{ENV_RESOURCE_PREFIX}sky");
     let unlit = stack_key(&fixture, &images);
@@ -1028,7 +1028,7 @@ fn painting_metallic_updates_validation_on_a_layer_above_it() {
     let color = add(&mut fixture, 0, fill(&[(Channel::BaseColor, Source::Uniform([0.12; 3]))]), None);
     let color_layer = fixture.project.layer_mut(color).unwrap();
     color_layer.channels.retain(|channel, _| *channel == Channel::BaseColor);
-    let validation = effect(&mut fixture, EffectKind::Filter(Filter::PbrValidate(texturecraft_core::PbrValidate::LIBRARY)));
+    let validation = effect(&mut fixture, EffectKind::Filter(Filter::PbrValidate(gentexture_core::PbrValidate::LIBRARY)));
     fixture.project.layer_mut(color).unwrap().content_effects.push(validation);
 
     let mut cache = BelowCache::default();
@@ -1117,7 +1117,7 @@ fn a_hot_layer_with_a_neighbourhood_filter_in_an_instanced_folder_under_an_offse
 
 fn cache_after_changing_mesh(owned: bool) {
     use std::sync::Arc;
-    use texturecraft_compose::{ProjectorDepthCache, composite_tiles_with_projectors};
+    use gentexture_compose::{ProjectorDepthCache, composite_tiles_with_projectors};
 
     let mut fixture = fixture();
     let lower = add(&mut fixture, 0, fill(&[(Channel::BaseColor, Source::Uniform([1.0, 0.0, 0.0]))]), None);
@@ -1218,7 +1218,7 @@ fn compare_reads_a_retained_channel_after_it_is_removed_from_the_outputs() {
 
 #[test]
 fn sparse_compare_mask_reads_filtered_content_through_the_full_blur_radius() {
-    use texturecraft_compose::{mask_texels, mask_values};
+    use gentexture_compose::{mask_texels, mask_values};
 
     const SIZE: u32 = 512;
     let mut fixture = fixture();
@@ -1254,7 +1254,7 @@ fn sparse_compare_mask_reads_filtered_content_through_the_full_blur_radius() {
 
 #[test]
 fn a_folder_thumbnail_reads_compare_inputs_from_its_backdrop() {
-    use texturecraft_compose::{ThumbTarget, thumb};
+    use gentexture_compose::{ThumbTarget, thumb};
 
     let mut fixture = fixture();
     let backdrop = fill(&[(Channel::Roughness, Source::Uniform([0.9; 3])), (Channel::BaseColor, Source::Uniform([0.0, 0.0, 1.0]))]);
@@ -1275,8 +1275,8 @@ fn a_folder_thumbnail_reads_compare_inputs_from_its_backdrop() {
 #[test]
 fn replacing_a_generator_texture_image_invalidates_the_cached_stack() {
     use std::sync::Arc;
-    use texturecraft_compose::{ImageRes, ImageStore};
-    use texturecraft_core::{TextureBlend, TextureLayer};
+    use gentexture_compose::{ImageRes, ImageStore};
+    use gentexture_core::{TextureBlend, TextureLayer};
 
     let mut fixture = fixture();
     let hot_layer = heavy_stack(&mut fixture);

@@ -3,7 +3,7 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::PresetsExt;
+use genphoto_engine::presets::PresetsExt;
 
 use crate::new_doc_remember_tests::{AppHarness, app, fields, harness, open, press_create};
 

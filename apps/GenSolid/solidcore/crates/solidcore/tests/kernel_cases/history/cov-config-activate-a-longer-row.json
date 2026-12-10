@@ -174,7 +174,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "config.activate of a row with W = 60",
   "why_not": []

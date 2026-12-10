@@ -10,8 +10,8 @@ use cad_geom::det::DetMath;
 use std::hash::{Hash, Hasher};
 
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::joints::JointKind;
+use gensolid_engine::Session;
+use gensolid_engine::doc::joints::JointKind;
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::ToolBody;
@@ -59,7 +59,7 @@ pub struct Analysis {
 pub struct Check {
     reply: std::sync::Arc<std::sync::Mutex<Option<Result<Value, String>>>>,
     key: u64,
-    design: std::sync::Weak<solidcraft_engine::doc::Document>,
+    design: std::sync::Weak<gensolid_engine::doc::Document>,
     started: f64,
 }
 
@@ -282,7 +282,7 @@ fn collision_rows(
             }
         }
         Some(Err(e)) => {
-            host.show([Field::error_status("collision_error", solidcraft_ui_text::tr_label(e))]);
+            host.show([Field::error_status("collision_error", gensolid_ui_text::tr_label(e))]);
         }
         None => {}
     }
@@ -300,7 +300,7 @@ fn start_check(app: &SolveApp, st: &Value, p: Value, key: u64) -> Check {
         let sc = app.session.scratch();
         #[cfg(test)]
         let gate = app.apply_gate.clone();
-        let spawned = solidcraft_engine::kernel::kernel_thread("motion interference").spawn(move || {
+        let spawned = gensolid_engine::kernel::kernel_thread("motion interference").spawn(move || {
             let r = check_now(sc, &st, p);
             // Tests hold the reply until let go (`apply_gate`).
             #[cfg(test)]
@@ -392,7 +392,7 @@ fn plot_rows(
                 }
             }
             Some(Err(e)) => {
-                host.show([Field::error_status("plot_error", solidcraft_ui_text::tr_label(e))]);
+                host.show([Field::error_status("plot_error", gensolid_ui_text::tr_label(e))]);
             }
             None => {}
         }

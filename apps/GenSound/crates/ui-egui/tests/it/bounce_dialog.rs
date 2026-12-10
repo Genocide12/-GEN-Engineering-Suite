@@ -2,7 +2,7 @@
 use craft_audio::EncodeFormat;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
-use soundcraft_ui_egui::{Services, SoundApp, dialogs::Dialog};
+use gensound_ui_egui::{Services, SoundApp, dialogs::Dialog};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -15,12 +15,12 @@ fn bounce_starts_in_the_session_folder_and_browse_picks_the_file_and_format() {
         log.borrow_mut().push((purpose.to_string(), default.to_path_buf()));
         Some("/Mixes/Final Mix.FLAC".into())
     });
-    let mut engine = soundcraft_engine::demo::demo_engine();
+    let mut engine = gensound_engine::demo::demo_engine();
     engine.path = Some("/Songs/Midnight Groove/Midnight Groove.scraft".into());
     let mut app = SoundApp::new(engine, None, Services { pick_save: Some(pick_save), ..Default::default() });
     assert!(app.dialogs.open_for_command(&app.engine, "file.bounce_mix"));
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -40,12 +40,12 @@ fn bounce_starts_in_the_session_folder_and_browse_picks_the_file_and_format() {
 
 #[test]
 fn bounce_of_a_session_with_a_relative_path_starts_in_the_default_folder() {
-    let mut engine = soundcraft_engine::demo::demo_engine();
+    let mut engine = gensound_engine::demo::demo_engine();
     engine.path = Some("Midnight Groove.scraft".into());
     let name = engine.session().name.clone();
     let mut app = SoundApp::new(engine, None, Services::default());
     assert!(app.dialogs.open_for_command(&app.engine, "file.bounce_mix"));
-    let mut fresh = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut fresh = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     assert!(fresh.dialogs.open_for_command(&fresh.engine, "file.bounce_mix"));
     match (&app.dialogs.open, &fresh.dialogs.open) {
         (Some(Dialog::Bounce { path, .. }), Some(Dialog::Bounce { path: unsaved, .. })) => {
@@ -60,7 +60,7 @@ fn bounce_of_a_session_with_a_relative_path_starts_in_the_default_folder() {
 /// into `Mix.aif`, a file the save dialog never asked about.
 #[test]
 fn bounce_keeps_an_extension_that_names_the_format() {
-    use soundcraft_ui_egui::dialogs::bounce_path;
+    use gensound_ui_egui::dialogs::bounce_path;
     for (path, format, written) in [
         ("/Mixes/Mix.aifc", EncodeFormat::Aiff, "/Mixes/Mix.aifc"),
         ("/Mixes/Mix.AIFF", EncodeFormat::Aiff, "/Mixes/Mix.AIFF"),

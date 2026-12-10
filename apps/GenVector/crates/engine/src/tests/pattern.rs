@@ -2,10 +2,10 @@
 
 use craft_geom::{Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::pattern::{PATTERN_EDIT_LAYER, RepeatKind, TileType, pattern_paint};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_color::Paint;
+use genvector_doc::pattern::{PATTERN_EDIT_LAYER, RepeatKind, TileType, pattern_paint};
+use genvector_doc::{Node, NodeKind};
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::tests_menucmds::place_undecodable_png;
 use crate::*;
@@ -32,7 +32,7 @@ fn sel(s: &mut Session, ids: &[NodeId]) {
     s.execute("select.set", &json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()})).unwrap();
 }
 
-fn doc(s: &Session) -> &vectorcraft_doc::Document {
+fn doc(s: &Session) -> &genvector_doc::Document {
     &s.doc().unwrap().doc
 }
 
@@ -341,7 +341,7 @@ fn placed_art_given_back_keeps_its_place_in_the_tile() {
     assert_eq!(def.art.len(), 1, "the rectangle is not part of the art: {:?}", def.art);
     assert_eq!(def.art[0].geometric_bounds(), Some(Rect::new(195.0, 145.0, 205.0, 155.0)));
     let old = before.pattern("Dots").unwrap();
-    let place = |tile: Rect, art: &[Arc<Node>]| vectorcraft_doc::live::nodes_bounds(art).unwrap().origin() - tile.origin();
+    let place = |tile: Rect, art: &[Arc<Node>]| genvector_doc::live::nodes_bounds(art).unwrap().origin() - tile.origin();
     assert_eq!(place(def.tile, &def.art), place(old.tile, &old.art), "the art keeps its place in the tile");
     // Given back again without a change: nothing to record.
     let (again, steps) = (doc(&s).clone(), s.doc().unwrap().history.undo.len());
@@ -412,7 +412,7 @@ fn only_an_unpainted_rectangle_at_the_back_is_the_tile() {
 fn place_art_is_refused_without_changing_anything() {
     let mut s = session();
     make_dots(&mut s);
-    doc_mut(&mut s).patterns.push(vectorcraft_doc::pattern::PatternDef::new("Empty", vec![]));
+    doc_mut(&mut s).patterns.push(genvector_doc::pattern::PatternDef::new("Empty", vec![]));
     let (before, steps) = (doc(&s).clone(), s.doc().unwrap().history.undo.len());
     let unchanged = |s: &Session, case: &str| {
         assert_eq!(doc(s), &before, "{case}: the document stays");
@@ -473,7 +473,7 @@ fn replace_art_is_refused_without_changing_anything() {
     let designed = id_of(&v.unwrap());
     let mut extras = doc_mut(&mut s).node_mut(designed).unwrap().extras_mut();
     extras.graph.as_mut().unwrap().series_columns =
-        vec![Some(vectorcraft_doc::ColumnDesign { design: "Dotted columns".into(), ..Default::default() })];
+        vec![Some(genvector_doc::ColumnDesign { design: "Dotted columns".into(), ..Default::default() })];
     drop(extras);
     // A path stroked with an art brush whose art is filled with Dots.
     let brush_art = rect(&mut s, 300.0, 350.0, 20.0, 5.0);
@@ -487,7 +487,7 @@ fn replace_art_is_refused_without_changing_anything() {
     let typed = id_of(&s.execute("text.create", &json!({"x": 20, "y": 420, "text": "Hi"})).unwrap());
     s.execute("text.insertInline", &json!({"id": typed.0, "at": 0, "symbol": "Dotted"})).unwrap();
     let plain = blue_rect(&mut s);
-    let unchanged = |s: &Session, before: &vectorcraft_doc::Document, steps: usize, case: &str| {
+    let unchanged = |s: &Session, before: &genvector_doc::Document, steps: usize, case: &str| {
         assert_eq!(doc(s), before, "{case}: the document stays");
         assert_eq!(s.doc().unwrap().history.undo.len(), steps, "{case}: no undo step");
     };
@@ -542,7 +542,7 @@ fn pattern_and_repeat_commands_refuse_an_unknown_id_without_changing_anything() 
     }
 }
 
-fn doc_mut(s: &mut Session) -> &mut vectorcraft_doc::Document {
+fn doc_mut(s: &mut Session) -> &mut genvector_doc::Document {
     Arc::make_mut(&mut s.doc_mut().unwrap().doc)
 }
 
@@ -551,16 +551,16 @@ fn is_pattern(p: &Paint, name: &str) -> bool {
 }
 
 /// How many paints of pattern `name` the document holds: in the art and the definitions
-/// ([`vectorcraft_doc::Document::visit_paints`]), the swatches, the character styles and the
+/// ([`genvector_doc::Document::visit_paints`]), the swatches, the character styles and the
 /// stored brush library.
-fn pattern_uses(d: &vectorcraft_doc::Document, name: &str) -> usize {
+fn pattern_uses(d: &genvector_doc::Document, name: &str) -> usize {
     let mut n = 0;
     d.visit_paints(&mut |p| n += usize::from(is_pattern(p, name)));
     n += d.swatches_iter().filter(|w| is_pattern(&w.paint, name)).count();
     let styled = d.char_styles.iter().flat_map(|c| ["fill", "stroke"].map(|k| c.attrs.get(k).cloned())).flatten();
     n += styled.filter(|v| serde_json::from_value::<Paint>(v.clone()).is_ok_and(|p| is_pattern(&p, name))).count();
     let needle = format!("\"pattern\":\"{name}\"");
-    n + d.unknown.get(vectorcraft_brush::DOC_KEY).map_or(0, |v| v.to_string().matches(&needle).count())
+    n + d.unknown.get(genvector_brush::DOC_KEY).map_or(0, |v| v.to_string().matches(&needle).count())
 }
 
 /// Canceling a new pattern removes every swatch of it, a color group's included, and the fills and
@@ -576,12 +576,12 @@ fn cancel_new_pattern_forgets_group_swatch_and_outside_fills_and_strokes() {
     s.execute("object.pattern.make", &json!({"name": "Tiles"})).unwrap();
     s.execute("paint.setFill", &json!({"ids": [other.0], "swatch": "Tiles"})).unwrap();
     let d = doc_mut(&mut s);
-    let solid = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
-    d.swatch_groups.push(vectorcraft_color::SwatchGroup {
+    let solid = Paint::solid(genvector_color::Color::rgb(0.0, 0.0, 1.0));
+    d.swatch_groups.push(genvector_color::SwatchGroup {
         name: "Mine".into(),
         swatches: vec![
-            vectorcraft_color::Swatch { name: "Grouped".into(), paint: pattern_paint("Tiles"), global: false, spot: false },
-            vectorcraft_color::Swatch { name: "Tiles".into(), paint: solid.clone(), global: false, spot: false },
+            genvector_color::Swatch { name: "Grouped".into(), paint: pattern_paint("Tiles"), global: false, spot: false },
+            genvector_color::Swatch { name: "Tiles".into(), paint: solid.clone(), global: false, spot: false },
         ],
     });
     assert!(pattern_uses(doc(&s), "Tiles") >= 3);
@@ -635,9 +635,9 @@ fn cancel_new_pattern_forgets_hidden_paints_and_new_art_defaults() {
     let p = pattern_paint("Tiles");
     let d = doc_mut(&mut s);
     let art = d.node(band).unwrap().clone();
-    d.symbols.push(vectorcraft_doc::Symbol { name: "Sym".into(), art: Arc::new(art.clone()), dynamic: false });
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Bar".into(), art: Arc::new(art.clone()) });
-    d.graphic_styles.push(vectorcraft_doc::GraphicStyle {
+    d.symbols.push(genvector_doc::Symbol { name: "Sym".into(), art: Arc::new(art.clone()), dynamic: false });
+    d.graph_designs.push(genvector_doc::GraphDesign { name: "Bar".into(), art: Arc::new(art.clone()) });
+    d.graphic_styles.push(genvector_doc::GraphicStyle {
         name: "Style".into(),
         appearance: (*art.appearance).clone(),
         id: 0,
@@ -648,22 +648,22 @@ fn cancel_new_pattern_forgets_hidden_paints_and_new_art_defaults() {
         unit_box: true,
     });
     let attrs = json!({"fill": p, "stroke": p, "size": 12});
-    d.char_styles.push(vectorcraft_doc::TextStyleDef { name: "Char".into(), attrs: attrs.as_object().unwrap().clone() });
+    d.char_styles.push(genvector_doc::TextStyleDef { name: "Char".into(), attrs: attrs.as_object().unwrap().clone() });
     if let Some(NodeKind::Text(text)) = d.node_mut(t).map(|n| &mut n.kind) {
         text.runs[0].style.fill = p.clone();
     }
     let mask = d.node_mut(masked).and_then(|n| n.extras_if_any()).and_then(|e| e.mask.as_deref_mut()).expect("the mask");
-    Arc::make_mut(&mut mask.art).appearance = vectorcraft_doc::Appearance::basic(p.clone(), Paint::None, 0.0).into();
+    Arc::make_mut(&mut mask.art).appearance = genvector_doc::Appearance::basic(p.clone(), Paint::None, 0.0).into();
     s.paint.fill = p.clone();
-    s.paint.appearance = Some(vectorcraft_doc::Appearance::basic(Paint::None, p.clone(), 1.0));
+    s.paint.appearance = Some(genvector_doc::Appearance::basic(Paint::None, p.clone(), 1.0));
     assert!(pattern_uses(doc(&s), "Tiles") >= 10, "{}", pattern_uses(doc(&s), "Tiles"));
     s.execute("object.pattern.cancel", &json!({})).unwrap();
     assert_eq!(pattern_uses(doc(&s), "Tiles"), 0);
     assert!(doc(&s).char_styles[0].attrs["size"] == json!(12), "the style's other attributes stay");
     assert!(s.paint.fill.is_none());
     assert!(s.paint.appearance.as_ref().unwrap().items.iter().all(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(f) => !is_pattern(&f.paint, "Tiles"),
-        vectorcraft_doc::AppearanceItem::Stroke(k) => !is_pattern(&k.paint, "Tiles"),
+        genvector_doc::AppearanceItem::Fill(f) => !is_pattern(&f.paint, "Tiles"),
+        genvector_doc::AppearanceItem::Stroke(k) => !is_pattern(&k.paint, "Tiles"),
     }));
     let fresh = rect(&mut s, 300.0, 300.0, 20.0, 20.0);
     let n = node(&s, fresh);
@@ -1038,10 +1038,10 @@ fn paint_outside_the_layers(s: &mut Session, name: &str) {
     let p = pattern_paint(name);
     let d = doc_mut(s);
     let shape = craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 5.0, 5.0));
-    let art = Node::path(d.alloc_id(), shape, vectorcraft_doc::Appearance::basic(p.clone(), Paint::None, 0.0));
-    d.symbols.push(vectorcraft_doc::Symbol { name: "Sym".into(), art: Arc::new(art.clone()), dynamic: false });
-    d.patterns.push(vectorcraft_doc::pattern::PatternDef::new("Other", vec![Arc::new(art.clone())]));
-    d.graphic_styles.push(vectorcraft_doc::GraphicStyle {
+    let art = Node::path(d.alloc_id(), shape, genvector_doc::Appearance::basic(p.clone(), Paint::None, 0.0));
+    d.symbols.push(genvector_doc::Symbol { name: "Sym".into(), art: Arc::new(art.clone()), dynamic: false });
+    d.patterns.push(genvector_doc::pattern::PatternDef::new("Other", vec![Arc::new(art.clone())]));
+    d.graphic_styles.push(genvector_doc::GraphicStyle {
         name: "Style".into(),
         appearance: (*art.appearance).clone(),
         id: 0,
@@ -1052,13 +1052,13 @@ fn paint_outside_the_layers(s: &mut Session, name: &str) {
         unit_box: true,
     });
     let attrs = json!({"fill": p});
-    d.char_styles.push(vectorcraft_doc::TextStyleDef { name: "Char".into(), attrs: attrs.as_object().unwrap().clone() });
+    d.char_styles.push(genvector_doc::TextStyleDef { name: "Char".into(), attrs: attrs.as_object().unwrap().clone() });
     if let Some(NodeKind::Text(text)) = d.node_mut(t).map(|n| &mut n.kind) {
         text.runs[0].style.fill = p.clone();
     }
-    d.swatch_groups.push(vectorcraft_color::SwatchGroup {
+    d.swatch_groups.push(genvector_color::SwatchGroup {
         name: "Mine".into(),
-        swatches: vec![vectorcraft_color::Swatch { name: "Grouped".into(), paint: p.clone(), global: false, spot: false }],
+        swatches: vec![genvector_color::Swatch { name: "Grouped".into(), paint: p.clone(), global: false, spot: false }],
     });
     s.paint.fill = p;
 }
@@ -1100,8 +1100,8 @@ fn graph_painted_with(s: &mut Session, name: &str) -> NodeId {
     let p = pattern_paint(name);
     let mut extras = doc_mut(s).node_mut(id).unwrap().extras_mut();
     let spec = extras.graph.as_mut().unwrap();
-    spec.series_paints = vec![vectorcraft_doc::SeriesPaint { fill: Some(p.clone()), stroke: Some(p.clone()), ..Default::default() }];
-    spec.label_styles.values = Some(vectorcraft_doc::CharStyle { fill: p.clone(), stroke: p, ..Default::default() });
+    spec.series_paints = vec![genvector_doc::SeriesPaint { fill: Some(p.clone()), stroke: Some(p.clone()), ..Default::default() }];
+    spec.label_styles.values = Some(genvector_doc::CharStyle { fill: p.clone(), stroke: p, ..Default::default() });
     id
 }
 
@@ -1202,14 +1202,14 @@ fn canceled_rename_preview_leaves_no_inherited_paint_of_the_new_name() {
     s.execute("paint.setFill", &json!({"ids": [big.0], "swatch": "Dots"})).unwrap();
     s.prefs.new_art_basic = false;
     sel(&mut s, &[big]);
-    s.paint = vectorcraft_tools::PaintDefaults::default();
+    s.paint = genvector_tools::PaintDefaults::default();
     s.begin_interaction("Pattern Options").unwrap();
     s.preview("pattern.options", &json!({"name": "Dots", "newName": "Spots"})).unwrap();
     s.cancel_interaction().unwrap();
     assert!(doc(&s).pattern("Dots").is_some() && doc(&s).pattern("Spots").is_none());
     let items = s.paint.appearance.iter().flat_map(|a| a.items.iter()).map(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(f) => f.paint.clone(),
-        vectorcraft_doc::AppearanceItem::Stroke(k) => k.paint.clone(),
+        genvector_doc::AppearanceItem::Fill(f) => f.paint.clone(),
+        genvector_doc::AppearanceItem::Stroke(k) => k.paint.clone(),
     });
     let paints: Vec<Paint> = [s.paint.fill.clone(), s.paint.stroke.clone()].into_iter().chain(items).collect();
     assert!(paints.iter().all(|p| !is_pattern(p, "Spots")), "{paints:?}");
@@ -1409,9 +1409,9 @@ fn hit_testing_in_edit_mode_only_reaches_tile_layer() {
     sel(&mut s, &[r]);
     s.execute("object.pattern.make", &json!({"name": "P"})).unwrap();
     let d = doc(&s);
-    let opt = vectorcraft_doc::hit::HitOptions::default();
-    assert!(vectorcraft_doc::hit::hit_test(d, Point::new(220.0, 220.0), opt).is_none());
-    let h = vectorcraft_doc::hit::hit_test(d, Point::new(5.0, 5.0), opt).unwrap();
+    let opt = genvector_doc::hit::HitOptions::default();
+    assert!(genvector_doc::hit::hit_test(d, Point::new(220.0, 220.0), opt).is_none());
+    let h = genvector_doc::hit::hit_test(d, Point::new(5.0, 5.0), opt).unwrap();
     assert_ne!(h.leaf, r);
     let _ = other;
 }
@@ -1425,8 +1425,8 @@ fn save_load_roundtrip_keeps_patterns_and_repeats() {
     let r = rect(&mut s, 300.0, 50.0, 10.0, 10.0);
     sel(&mut s, &[r]);
     s.execute("object.repeat.radial", &json!({"instances": 6})).unwrap();
-    let bytes = vectorcraft_format::save(doc(&s), false);
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let bytes = genvector_format::save(doc(&s), false);
+    let back = genvector_format::load(&bytes).unwrap();
     assert_eq!(back.patterns, doc(&s).patterns);
     assert_eq!(back.node(big).unwrap().appearance.fill_paint(), node(&s, big).appearance.fill_paint());
     assert!(back.layers[0].children().unwrap().iter().any(|n| matches!(n.kind, NodeKind::Repeat(_))));
@@ -1438,7 +1438,7 @@ fn svg_export_writes_pattern_def() {
     make_dots(&mut s);
     let big = rect(&mut s, 100.0, 100.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"ids": [big.0], "swatch": "Dots"})).unwrap();
-    let svg = vectorcraft_svg::export(doc(&s), &vectorcraft_svg::ExportOptions::default());
+    let svg = genvector_svg::export(doc(&s), &genvector_svg::ExportOptions::default());
     assert!(svg.contains("<pattern id=\"pattern-1\""), "{svg}");
     assert!(svg.contains("patternUnits=\"userSpaceOnUse\""));
     assert!(svg.contains("width=\"20\" height=\"20\""));
@@ -1446,7 +1446,7 @@ fn svg_export_writes_pattern_def() {
     // The tile art is inside the pattern.
     let start = svg.find("<pattern").unwrap();
     let end = svg.find("</pattern>").unwrap();
-    assert!(vectorcraft_testkit::svg_shapes(&svg[start..end]) > 0);
+    assert!(genvector_testkit::svg_shapes(&svg[start..end]) > 0);
 }
 
 /// A pattern fill is written as a PDF tiling pattern, which PDF import reads back as a pattern
@@ -1463,13 +1463,13 @@ fn pdf_export_writes_pattern_fills_as_tiling_patterns() {
   </defs>
   <rect x="80" y="80" width="2650" height="140" fill="url(#hatch)" stroke="#EB003C" stroke-width="4"/>
 </svg>"##;
-    let d = vectorcraft_svg::import(svg).unwrap();
-    let rep = vectorcraft_pdf::export_with_report(&d, &Default::default()).unwrap();
+    let d = genvector_svg::import(svg).unwrap();
+    let rep = genvector_pdf::export_with_report(&d, &Default::default()).unwrap();
     assert!(rep.warnings.iter().all(|w| !w.contains("pattern")), "{:?}", rep.warnings);
     assert!(rep.bytes.len() < 8_000, "{} bytes", rep.bytes.len());
-    let plain = vectorcraft_pdf::export(&d, &vectorcraft_pdf::PdfOptions::uncompressed()).unwrap();
+    let plain = genvector_pdf::export(&d, &genvector_pdf::PdfOptions::uncompressed()).unwrap();
     assert!(String::from_utf8_lossy(&plain).contains("/PatternType 1"));
-    let back = vectorcraft_pdf::import(&rep.bytes).unwrap();
+    let back = genvector_pdf::import(&rep.bytes).unwrap();
     assert_eq!(back.patterns.len(), 1);
     assert_eq!(back.patterns[0].art.len(), 2, "the hatch's two stripes");
     let mut leaves = vec![];
@@ -1486,13 +1486,13 @@ fn pdf_export_writes_pattern_fills_as_tiling_patterns() {
 #[test]
 fn pdf_export_writes_patterns_nested_too_deep_as_tiles_with_a_warning() {
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::{PatternDef, pattern_paint};
-    use vectorcraft_doc::{Appearance, Document};
+    use genvector_doc::pattern::{PatternDef, pattern_paint};
+    use genvector_doc::{Appearance, Document};
     let square = |paint: Paint| {
         Node::path(NodeId(0), craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(paint, Paint::None, 0.0))
     };
     let mut d = Document::new(100.0, 100.0);
-    d.patterns.push(PatternDef::new("P0", vec![Arc::new(square(Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))))]));
+    d.patterns.push(PatternDef::new("P0", vec![Arc::new(square(Paint::solid(genvector_color::Color::rgb(1.0, 0.0, 0.0))))]));
     for i in 1..=4 {
         d.patterns.push(PatternDef::new(&format!("P{i}"), vec![Arc::new(square(pattern_paint(&format!("P{}", i - 1))))]));
     }
@@ -1503,7 +1503,7 @@ fn pdf_export_writes_patterns_nested_too_deep_as_tiles_with_a_warning() {
         n.id = d.alloc_id();
         let layer = d.layers[0].id;
         d.insert(Some(layer), 0, n).unwrap();
-        let rep = vectorcraft_pdf::export_with_report(&d, &Default::default()).unwrap();
+        let rep = genvector_pdf::export_with_report(&d, &Default::default()).unwrap();
         assert_eq!(rep.warnings.iter().any(|w| w.contains("are written as their tiles")), tiles, "{top}: {:?}", rep.warnings);
     }
 }
@@ -1768,10 +1768,10 @@ fn repeat_hit_test_uses_instances() {
     sel(&mut s, &[r]);
     s.execute("object.repeat.radial", &json!({"instances": 4, "radius": 50})).unwrap();
     let d = doc(&s);
-    let opt = vectorcraft_doc::hit::HitOptions::default();
-    assert!(vectorcraft_doc::hit::hit_test(d, Point::new(250.0, 150.0), opt).is_some());
+    let opt = genvector_doc::hit::HitOptions::default();
+    assert!(genvector_doc::hit::hit_test(d, Point::new(250.0, 150.0), opt).is_some());
     // The empty centre of the ring is not the repeat.
-    assert!(vectorcraft_doc::hit::hit_test(d, Point::new(200.0, 150.0), opt).is_none());
+    assert!(genvector_doc::hit::hit_test(d, Point::new(200.0, 150.0), opt).is_none());
 }
 
 #[test]
@@ -1806,7 +1806,7 @@ fn picking_another_pattern_swatch_keeps_the_pattern_transform() {
     assert_eq!(pattern, "Bars");
     assert_eq!(xf.as_coeffs(), [2.0, 0.0, 0.0, 2.0, 15.0, 10.0]);
     // The Appearance panel picks the swatch for one fill through `appearance.setItem`.
-    let index = node(&s, big).appearance.items.iter().position(|it| matches!(it, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let index = node(&s, big).appearance.items.iter().position(|it| matches!(it, genvector_doc::AppearanceItem::Fill(_))).unwrap();
     s.execute("appearance.setItem", &json!({"ids": [big.0], "index": index, "swatch": "Dots"})).unwrap();
     let Paint::Pattern { pattern, xf } = node(&s, big).appearance.fill_paint() else { panic!() };
     assert_eq!(pattern, "Dots");
@@ -1851,7 +1851,7 @@ fn inner_glow_on_a_pattern_fill_stays_inside_the_object_on_the_threaded_renderer
     s.execute("paint.setFill", &json!({"ids": [big.0], "swatch": "Dots"})).unwrap();
     sel(&mut s, &[big]);
     s.execute("effect.apply", &json!({"effect": "stylize.innerGlow", "params": {"blur": 10}})).unwrap();
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = genvector_render::Renderer::new();
     r.threads = 2;
     let view = Affine::scale(1.5) * Affine::translate((-20.0, -30.0));
     let out = r.render(&s.doc().unwrap().doc, 400, 400, view, &Default::default());
@@ -1861,18 +1861,18 @@ fn inner_glow_on_a_pattern_fill_stays_inside_the_object_on_the_threaded_renderer
     assert!(red > 0x40, "no glow along the edge: red {red}");
 }
 
-fn mirror_axis(s: &Session) -> vectorcraft_tools::mirror::MirrorAxis {
+fn mirror_axis(s: &Session) -> genvector_tools::mirror::MirrorAxis {
     let st = s.active().unwrap();
-    vectorcraft_tools::mirror::MirrorAxis::of(&st.doc, &st.selection, 1.0).unwrap()
+    genvector_tools::mirror::MirrorAxis::of(&st.doc, &st.selection, 1.0).unwrap()
 }
 
 /// A press on the mirror axis at `at`, as the canvas's selection widgets take it.
-fn mirror_press(s: &mut Session, at: Point) -> vectorcraft_tools::mirror::MirrorDrag {
-    s.with_tool_context(ViewInfo::default(), |cx| vectorcraft_tools::mirror::MirrorDrag::hit(cx, at, Mods::default())).expect("a press on the axis")
+fn mirror_press(s: &mut Session, at: Point) -> genvector_tools::mirror::MirrorDrag {
+    s.with_tool_context(ViewInfo::default(), |cx| genvector_tools::mirror::MirrorDrag::hit(cx, at, Mods::default())).expect("a press on the axis")
 }
 
 /// The mirror axis drag `d` moved to `to`, its actions applied as the canvas's selection widgets apply them.
-fn mirror_drag(s: &mut Session, d: &mut vectorcraft_tools::mirror::MirrorDrag, to: Point, mods: Mods) {
+fn mirror_drag(s: &mut Session, d: &mut genvector_tools::mirror::MirrorDrag, to: Point, mods: Mods) {
     let acts = s.with_tool_context(ViewInfo::default(), |cx| d.drag(cx, to, mods));
     s.apply_actions(acts).unwrap();
 }
@@ -1933,7 +1933,7 @@ fn mirror_axis_rotation_snaps_and_escape_restores_document_and_history() {
 
 #[test]
 fn mirror_axis_hidden_controls_and_other_repeat_kinds_do_not_capture_drags() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_tools::{PointerEvent, PointerKind};
     for command in ["object.repeat.mirror", "object.repeat.radial", "object.repeat.grid"] {
         let mut s = session();
         rect(&mut s, 100.0, 100.0, 60.0, 80.0);
@@ -1941,7 +1941,7 @@ fn mirror_axis_hidden_controls_and_other_repeat_kinds_do_not_capture_drags() {
         let before = node(&s, id);
         let st = s.active().unwrap();
         if command != "object.repeat.mirror" {
-            assert!(vectorcraft_tools::mirror::MirrorAxis::of(&st.doc, &st.selection, 1.0).is_none());
+            assert!(genvector_tools::mirror::MirrorAxis::of(&st.doc, &st.selection, 1.0).is_none());
         }
         let v = ViewInfo { show_bbox: false, ..Default::default() };
         s.select_tool("selection", v).unwrap();
@@ -1955,7 +1955,7 @@ fn mirror_axis_hidden_controls_and_other_repeat_kinds_do_not_capture_drags() {
 
 /// The document, its revision, the undo and redo stacks and the selection: what a refused call
 /// must leave as it was.
-fn untouched(s: &Session) -> (std::sync::Arc<vectorcraft_doc::Document>, u64, (usize, usize, bool), Vec<NodeId>) {
+fn untouched(s: &Session) -> (std::sync::Arc<genvector_doc::Document>, u64, (usize, usize, bool), Vec<NodeId>) {
     let st = s.doc().unwrap();
     (st.doc.clone(), st.revision, crate::tests::history(s), st.selection.objects.to_vec())
 }

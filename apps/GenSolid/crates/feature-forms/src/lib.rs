@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::Mesh;
+use gensolid_geom::Mesh;
 pub mod edit;
 pub mod fitting;
 pub mod hierarchy;
@@ -16,7 +16,7 @@ pub mod stable_extrusion;
 pub mod symmetry;
 pub mod topology_tools;
 
-pub use solidcraft_geom::form_services::form_cage::{MAX_FACES, MAX_POINTS};
+pub use gensolid_geom::form_services::form_cage::{MAX_FACES, MAX_POINTS};
 pub const MAX_LEVELS: usize = 4;
 // CAD fitting evaluates a denser grid without exposing it as an editable cage or GPU preview.
 const MAX_EVAL_FACES: usize = 500_000;
@@ -69,7 +69,7 @@ pub struct SurfacePreview {
     pub mesh: Mesh,
     pub vertices: Vec<Vec3>,
     pub boundaries: Vec<([usize; 2], Vec<Vec3>)>,
-    pub index: solidcraft_geom::MeshIndex,
+    pub index: gensolid_geom::MeshIndex,
 }
 fn key(a: usize, b: usize) -> (usize, usize) {
     (a.min(b), a.max(b))
@@ -220,14 +220,14 @@ impl Cage {
         let edges: Vec<_> = t
             .edges
             .iter()
-            .map(|edge| solidcraft_geom::form_services::form_subdivision::StepEdge {
+            .map(|edge| gensolid_geom::form_services::form_subdivision::StepEdge {
                 vertices: [edge.a, edge.b],
                 faces: [edge.faces.first().copied(), edge.faces.get(1).copied()],
                 sharpness: sharp.get(&key(edge.a, edge.b)).copied().unwrap_or(0.0),
             })
             .collect();
         let corners: Vec<_> = (0..self.points.len()).map(|vertex| vertex_sharp.get(&vertex).copied().unwrap_or(0.0)).collect();
-        let points = solidcraft_geom::form_services::form_subdivision::step_points(&self.points, &self.faces, &edges, &t.incident, &corners)
+        let points = gensolid_geom::form_services::form_subdivision::step_points(&self.points, &self.faces, &edges, &t.incident, &corners)
             .map_err(|e| bad(&e.to_string()))?;
         let edge_start = self.points.len();
         let face_start = edge_start + t.edges.len();
@@ -242,7 +242,7 @@ impl Cage {
                 faces.push(vec![v, edge_start + a, face_start + fi, edge_start + b]);
             }
         }
-        let decay = solidcraft_geom::form_services::form_subdivision::decay_sharpness;
+        let decay = gensolid_geom::form_services::form_subdivision::decay_sharpness;
         let mut edge_creases = Vec::new();
         for c in &self.edge_creases {
             let s = decay(c.sharpness);
@@ -313,9 +313,9 @@ impl Cage {
                 mesh.push_triangle(tri.map(|v| v as u32), roots.get(fi).copied().ok_or_else(|| bad("missing logical face"))? as u32);
             }
         }
-        mesh.normals = solidcraft_geom::form_services::form_subdivision::vertex_normals(&mesh.positions, mesh.triangle_indices())
+        mesh.normals = gensolid_geom::form_services::form_subdivision::vertex_normals(&mesh.positions, mesh.triangle_indices())
             .map_err(|e| bad(&e.to_string()))?;
-        let index = solidcraft_geom::MeshIndex::new(&mesh);
+        let index = gensolid_geom::MeshIndex::new(&mesh);
         Ok(SurfacePreview { mesh, vertices, boundaries, index })
     }
 
@@ -350,11 +350,11 @@ pub fn primitive(kind: &str, size: f64, spans: usize) -> Result<Cage> {
     if !matches!(kind, "box" | "plane" | "sphere") {
         return Err(bad("unknown primitive"));
     }
-    use solidcraft_geom::form_services::form_cage::{CageGeometry, Primitive};
+    use gensolid_geom::form_services::form_cage::{CageGeometry, Primitive};
     let CageGeometry { points, faces } = if kind == "sphere" {
-        solidcraft_geom::form_services::form_cage::radial_box(size, spans)
+        gensolid_geom::form_services::form_cage::radial_box(size, spans)
     } else {
-        solidcraft_geom::form_services::form_cage::build(
+        gensolid_geom::form_services::form_cage::build(
             if kind == "plane" { Primitive::Plane } else { Primitive::Box },
             [size; 3],
             [spans; 3],
@@ -371,7 +371,7 @@ pub fn primitive(kind: &str, size: f64, spans: usize) -> Result<Cage> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_geom::Vec3Geom;
+    use gensolid_geom::Vec3Geom;
     #[test]
     fn hierarchy_replay_bound_covers_early_walls_and_later_subdivision() {
         use hierarchy::Hierarchy;

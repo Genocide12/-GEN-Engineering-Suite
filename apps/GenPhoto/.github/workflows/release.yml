@@ -8,7 +8,7 @@ on:
   push:
     branches: [release]
   # Publishing the draft (in the UI) pushes its staged Flatpak OCI images: nothing reaches
-  # ghcr.io/storytold/photocraft, and stable-<arch> does not move, while the release is a draft.
+  # ghcr.io/storytold/genphoto, and stable-<arch> does not move, while the release is a draft.
   release:
     types: [published]
   workflow_dispatch:
@@ -47,8 +47,8 @@ jobs:
       dry-run: ${{ github.event_name == 'schedule' }}
       # Build and sign the Flatpak OCI layout, but push it only from the flatpak-oci job below.
       stage-flatpak-oci: true
-      app-name: photocraft
-      app-title: PhotoCraft
+      app-name: genphoto
+      app-title: GenPhoto
       # Standard runner: free for a public repository; the shared default (macos-15-xlarge) is billed.
       macos-runner: macos-15
       # Each architecture compiles on its own runner, in parallel: one universal job on the standard runner takes hours.
@@ -74,7 +74,7 @@ jobs:
       AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
       AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
       LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
-      ARTCRAFT_SERVICES_DISPATCH_TOKEN: ${{ secrets.ARTCRAFT_SERVICES_DISPATCH_TOKEN }}
+      GENART_SERVICES_DISPATCH_TOKEN: ${{ secrets.GENART_SERVICES_DISPATCH_TOKEN }}
   flatpak-oci:
     if: github.event_name == 'release' || inputs.flatpak-oci-tag != ''
     permissions:

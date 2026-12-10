@@ -2,9 +2,9 @@
 //! on `file.insert_step` and `doc.open`.
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, step_export_bodies, step_export_products};
+use gensolid_derive::json;
+use gensolid_kernel::api::record::Vec3;
+use gensolid_kernel::{ExportBody, ExportProduct, StepHeader, box_solid, step_export_bodies, step_export_products};
 
 use super::run;
 use crate::*;
@@ -14,7 +14,7 @@ use crate::*;
 /// named after the last feature that made them (`Cut-Extrude3`), and the posts are two
 /// occurrences of one part. As written the frame spans x 0..40, y 0..34, z 0..20.
 fn frame_file(tag: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-options-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-options-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let plate = box_solid(Vec3::ZERO, Vec3::new(40.0, 4.0, 20.0)).unwrap();
     let post = box_solid(Vec3::ZERO, Vec3::new(4.0, 30.0, 4.0)).unwrap();
@@ -69,7 +69,7 @@ fn total_volume(s: &mut Session) -> f64 {
 /// keeps the body, as the file does, rather than dropping it.
 #[test]
 fn a_step_body_the_file_marks_invisible_comes_in_hidden() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-hidden-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-hidden-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let body = box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 10.0)).unwrap();
     let products = vec![ExportProduct {
@@ -93,7 +93,7 @@ fn a_step_body_the_file_marks_invisible_comes_in_hidden() {
     assert!(!s.body_visible("Hidden"), "the file's invisible body starts hidden");
     assert!(s.model.state().bodies.iter().any(|b| b.name == "Hidden"), "the body stays in the model");
     // Hiding is saved with the design, so reopening keeps it hidden.
-    let design = dir.join("hidden.solidcraft");
+    let design = dir.join("hidden.gensolid");
     run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
     let mut again = Session::default();
     run(&mut again, "doc.open", json!({"path": design.to_string_lossy()}));
@@ -160,7 +160,7 @@ fn a_y_up_step_file_comes_in_standing_up() {
     assert!(near(lo, [0.0, -20.0, 0.0]) && near(hi, [105.0, 106.0, 107.0]), "{lo:?} {hi:?}");
 
     // The turn is the component's placement: the saved design has it.
-    let design = std::path::Path::new(&path).with_file_name("frame.solidcraft");
+    let design = std::path::Path::new(&path).with_file_name("frame.gensolid");
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "file.insert_step", json!({"path": path, "up": "y"}));
     run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
@@ -182,7 +182,7 @@ fn opening_a_y_up_step_file_can_stand_it_up() {
     assert_eq!(kinds(&s), ["BaseFeature"]);
 
     // The options belong to STEP files: a design file does not take them.
-    let design = std::path::Path::new(&path).with_file_name("kept.solidcraft");
+    let design = std::path::Path::new(&path).with_file_name("kept.gensolid");
     run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
     let before = s.doc.clone();
     for p in [json!({"up": "y"}), json!({"names": "product"})] {
@@ -246,7 +246,7 @@ fn the_bodies_are_named_after_the_solid_the_product_or_the_instance() {
     let mut s = Session::default();
     run(&mut s, "doc.open", json!({"path": path, "names": "instance", "up": "y"}));
     assert_eq!(body_names(&s), ["Plate-1", "Post-1"]);
-    let design = std::path::Path::new(&path).with_file_name("frame-named.solidcraft");
+    let design = std::path::Path::new(&path).with_file_name("frame-named.gensolid");
     run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
     let mut again = Session::default();
     run(&mut again, "doc.open", json!({"path": design.to_string_lossy()}));
@@ -259,7 +259,7 @@ fn the_bodies_are_named_after_the_solid_the_product_or_the_instance() {
 /// A synthetic surface export with two separate bodies labelled `NONE`, whose face labels
 /// carry the useful name. The duplicate label exercises normal body-name disambiguation.
 fn face_labelled_surface_file() -> String {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-face-labels-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-face-labels-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let bodies: Vec<_> = (0..2).map(|i| box_solid(Vec3::new(i as f64 * 4.0, 0.0, 0.0), Vec3::new(i as f64 * 4.0 + 2.0, 3.0, 4.0)).unwrap()).collect();
     let exported: Vec<_> = bodies.iter().map(|body| ExportBody { name: "NONE".into(), body, color: None }).collect();
@@ -295,7 +295,7 @@ fn original_step_face_labels_name_none_bodies_when_opened_and_inserted() {
         assert!(near(extent(&s).0, [0.0, 0.0, 0.0]));
         assert!(near(extent(&s).1, [6.0, 3.0, 4.0]));
 
-        let design = std::path::Path::new(&path).with_file_name(format!("{command}.solidcraft"));
+        let design = std::path::Path::new(&path).with_file_name(format!("{command}.gensolid"));
         run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
         let mut again = Session::default();
         run(&mut again, "doc.open", json!({"path": design.to_string_lossy()}));
@@ -348,7 +348,7 @@ fn automatic_part_names_and_assembly_survive_reopening() {
     let parts: Vec<_> = s.doc.components.iter().filter(|c| c.parent == top).collect();
     assert_eq!(parts.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Plate", "Post"]);
     assert_eq!(s.doc.occurrences.iter().filter(|o| o.component == parts[1].id && o.parent == top).count(), 2);
-    let design = std::path::Path::new(&path).with_file_name("automatic.solidcraft");
+    let design = std::path::Path::new(&path).with_file_name("automatic.gensolid");
     run(&mut s, "file.save_as", json!({"path": design.to_string_lossy()}));
     std::fs::remove_file(&path).unwrap();
     let mut again = Session::default();
@@ -362,16 +362,16 @@ fn automatic_part_names_and_assembly_survive_reopening() {
 
 #[test]
 fn step_replies_include_originating_system() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-system-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-system-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("box.step");
     let mut source = Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 40, "height": 5}))?;
     source.execute("file.export", &json!({"path": path.to_string_lossy()}))?;
     let text = std::fs::read_to_string(&path)?;
-    assert!(text.contains("'SolidCraft','SolidCraft'"));
-    for system in ["SolidCraft", "Example CAD"] {
-        std::fs::write(&path, text.replace("'SolidCraft','SolidCraft'", &format!("'SolidCraft','{system}'")))?;
+    assert!(text.contains("'GenSolid','GenSolid'"));
+    for system in ["GenSolid", "Example CAD"] {
+        std::fs::write(&path, text.replace("'GenSolid','GenSolid'", &format!("'GenSolid','{system}'")))?;
         for command in ["file.insert_step", "doc.open"] {
             let reply = Session::default().execute(command, &json!({"path": path.to_string_lossy()}))?;
             assert_eq!(reply.get("system").and_then(Value::as_str), Some(system), "{command}: {reply}");
@@ -381,21 +381,21 @@ fn step_replies_include_originating_system() -> std::result::Result<(), Box<dyn 
     Ok(())
 }
 
-/// A header naming SolidWorks says the file has Y up; SolidCraft's own says Z; anything else
+/// A header naming SolidWorks says the file has Y up; GenSolid's own says Z; anything else
 /// says nothing (synthetic headers only).
 #[test]
 fn step_replies_name_a_y_up_exporter() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-exporter-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-exporter-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("box.step");
     let mut source = Session::default();
     source.execute("solid.box", &json!({"length": 10, "width": 40, "height": 5}))?;
     source.execute("file.export", &json!({"path": path.to_string_lossy()}))?;
     let text = std::fs::read_to_string(&path)?;
-    let header = "'SolidCraft','SolidCraft'";
+    let header = "'GenSolid','GenSolid'";
     assert!(text.contains(header));
     for (preprocessor, system, want) in [
-        ("SolidCraft", "SolidCraft", Some(("z", "SolidCraft"))),
+        ("GenSolid", "GenSolid", Some(("z", "GenSolid"))),
         ("SolidWorks 2021", "SolidWorks 2021", Some(("y", "SolidWorks"))),
         ("Example CAD", "SOLIDWORKS 2019", Some(("y", "SolidWorks"))),
         ("Example CAD", "Example CAD", None),
@@ -516,7 +516,7 @@ fn a_timeline_edit_cannot_change_the_imported_step_body_index() {
 /// A file with independent products keeps each selected product below the import component.
 #[test]
 fn an_indexed_step_body_keeps_its_named_root_component() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-step-options-independent-roots-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-step-options-independent-roots-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("independent.step");
     let left = box_solid(Vec3::ZERO, Vec3::new(2.0, 3.0, 4.0)).unwrap();
@@ -530,7 +530,7 @@ fn an_indexed_step_body_keeps_its_named_root_component() {
         ExportProduct {
             name: "Container".into(),
             bodies: Vec::new(),
-            children: vec![(1, solidcraft_doc::IDENTITY, "Left occurrence".into()), (2, solidcraft_doc::IDENTITY, "Right occurrence".into())],
+            children: vec![(1, gensolid_doc::IDENTITY, "Left occurrence".into()), (2, gensolid_doc::IDENTITY, "Right occurrence".into())],
         },
         product("Left product", "Left block", &left),
         product("Right product", "Right block", &right),

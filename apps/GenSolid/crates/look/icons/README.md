@@ -90,7 +90,7 @@ Palette changes preserve accepted artwork and never update review hashes.
 | `design/tools/lint_icons.py`, `preview.py` | Structure/protection checks and contact sheets |
 
 The look crate's `build.rs` (`crates/look/build.rs`) embeds the SVGs, palette and aliases as
-`solidcraft_look::icons::SET`; the kit's renderer parses and rasterises them for
+`gensolid_look::icons::SET`; the kit's renderer parses and rasterises them for
 `icons::paint_icon`. The code-drawn glyphs are `crates/look/src/glyphs.rs`, `compass.rs` and
 `pointer.rs`; the app's marker and navigator artwork is `crates/ui-egui/src/icons/`. Neither
 is a command icon. Adding an icon still requires its registry or UI assignment and an application
@@ -112,14 +112,14 @@ inventories and historical authoring batches do not belong in the repository. Ev
 
 ## Runtime menu audit
 
-`cargo test -p solidcraft-ui-egui --test icon_audit` drives the real UI through the
+`cargo test -p gensolid-ui-egui --test icon_audit` drives the real UI through the
 headless scenario Harness and rejects placeholder requests and unexpected blank
 context-menu icons. It compares sorted requested ids with
 `design/requested_icons.txt` (`id<TAB>placeholder`, one per line). After deliberately
 changing menu coverage or assignments, regenerate and review its diff:
 
 ```sh
-UPDATE_ICON_MANIFEST=1 cargo test -p solidcraft-ui-egui --test icon_audit
+UPDATE_ICON_MANIFEST=1 cargo test -p gensolid-ui-egui --test icon_audit
 ```
 
 The review page includes every manifest id, even ids used only in tables or helper
@@ -132,7 +132,7 @@ actually opens; document unreachable or untested contexts in the audit report.
 
 ## Licence
 
-The SVG masters in `design/svg/` are SolidCraft's interface icon artwork, under the SolidCraft
+The SVG masters in `design/svg/` are GenSolid's interface icon artwork, under the GenSolid
 Brand Licence ([LICENSE-BRAND](../../../LICENSE-BRAND)) unless their row in ATTRIBUTION.md names
 another licence. The tools in `design/tools/`, the tables in `design/*.toml` and the code that
 compiles the masters are MIT OR Apache-2.0. ATTRIBUTION.md lists every file with its licence.

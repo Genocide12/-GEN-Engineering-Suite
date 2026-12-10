@@ -108,7 +108,7 @@
     "method": "box 40x30x20 plus pad 20x30x10 resting on z=20 from x=30..50, overlapping the base only along a face (10x30 contact). V = 24000 + 6000 = 30000. Area = 5200 + 2200 - 2*300 = 6800 (the contact patch leaves both surfaces).",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#140"
+      "tangency-labs/gensolid#140"
     ],
     "volume_mm3": 30000.0,
     "what": "a join whose tool face lies flat on the target but only half backed by it (the pad hangs 10 mm past the edge) must not add material"
@@ -145,7 +145,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#140"
+    "tangency-labs/gensolid#140"
   ],
   "traced_ops": [
     "extrude",

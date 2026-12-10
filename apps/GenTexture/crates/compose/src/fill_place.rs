@@ -1,4 +1,4 @@
-use texturecraft_core::{Fill, Projection};
+use gentexture_core::{Fill, Projection};
 
 use crate::fill_depth::FillDepth;
 

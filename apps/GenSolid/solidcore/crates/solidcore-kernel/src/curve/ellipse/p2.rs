@@ -73,7 +73,7 @@
 //!   A NURB end angle keeps the STEP interval's end where the two are one point to the
 //!   scaled zero of the end point's coordinates (`SM_EFF_ZERO * (1 + |p|)`), or where they
 //!   are within upstream's 1e-9 degrees (#18461) and the STEP end point itself lies within
-//!   `10 * SM_EFF_ZERO * (1 + |p|)` of the NURB end (solidcraft#27978: on a huge near-line
+//!   `10 * SM_EFF_ZERO * (1 + |p|)` of the NURB end (gensolid#27978: on a huge near-line
 //!   ellipse, 1e-9 degrees is tenths of a micrometre, so an affine-angle end must not
 //!   override the exact foot-angle end). A measured angle is off by the rounding of the
 //!   point's coordinates over the radius, which grows with the distance from the origin, so
@@ -2742,7 +2742,7 @@ pub(crate) fn set_up_polar_conversion(
             // watch out for tolerance creep: a measured end that is the STEP end to rounding
             // keeps the STEP end, by its angle (upstream, guarded so a tiny angle change on
             // a huge near-line ellipse does not keep an end point farther off the NURB end
-            // than scaled point zero, solidcraft#27978) or, not upstream (#18461), where the
+            // than scaled point zero, gensolid#27978) or, not upstream (#18461), where the
             // two are one point to the scaled zero of the measured point's coordinates
             let same_end = |measured_deg: f64, step_deg: f64, pnt: Point3| {
                 let change_deg = measured_deg - step_deg;
@@ -3558,7 +3558,7 @@ mod tests {
         assert!(off < 1e-6, "STEP and NURB points {off} apart");
     }
 
-    /// solidcraft#27978: an eccentric near-line ellipse (`rx ≈ 1.67e7`, `ry ≈ 4.5`) constructed
+    /// gensolid#27978: an eccentric near-line ellipse (`rx ≈ 1.67e7`, `ry ≈ 4.5`) constructed
     /// from an exact quadratic NURB with affine-angle input domain endpoints (`~7e-13°` off,
     /// which is `~9.8e-8 mm` along the major axis) must keep the `foot_angle`-measured NURB ends
     /// rather than letting the `1e-9°` tolerance-creep guard preserve the stale STEP ends.

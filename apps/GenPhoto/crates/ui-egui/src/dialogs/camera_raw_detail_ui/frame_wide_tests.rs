@@ -3,7 +3,7 @@
 //! there (#21857).
 
 use super::*;
-use photocraft_color::PixelFormat;
+use genphoto_color::PixelFormat;
 
 /// A 320 × 200 frame off the document origin with a gradient, a bright corner and a one-pixel grid, so every stage
 /// changes it and differs from part to part.
@@ -91,7 +91,7 @@ fn each_frame_wide_stage_refines_only_the_part_on_screen_as_the_whole_develop_do
         );
         wait_ready(&mut preview);
         assert!(preview.refined().iter().all(|r| *r != area), "{name}: the part landed, not a develop of the whole area: {:?}", preview.refined());
-        let whole = photocraft_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
+        let whole = genphoto_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
         assert!(largest_difference(&preview, &whole, visible) < 1e-4, "{name}: the refined part differs from the whole develop");
         let changed = (visible.x0..visible.x1).any(|x| whole.rgba(x, 100) != source.rgba(x, 100));
         assert!(changed, "{name}: the setting changes the part, so the comparison means something");
@@ -116,7 +116,7 @@ fn a_pan_reuses_the_frames_measurements() {
     wait_ready(&mut preview);
     let kept = preview.prepared.lock().unwrap().as_ref().map(|(_, frame)| frame.clone()).expect("the measurements stay");
     assert!(Arc::ptr_eq(&measured, &kept), "the pan measured the frame again");
-    let whole = photocraft_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
+    let whole = genphoto_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
     assert!(largest_difference(&preview, &whole, PixelRect::new(100, 50, 160, 150)) < 1e-4, "the strip differs from the whole develop");
     // New settings measure the frame again.
     preview.want(&ctx, 2, &settings(|s| s.dehaze = -20.0), &inputs(), panned);
@@ -134,7 +134,7 @@ fn the_size_guard_counts_the_filters_reach() {
     let pixels = |r: PixelRect| u64::from(r.width()) * u64::from(r.height());
     assert!(pixels(part) <= MAX_DEVELOP_PIXELS, "the part alone is within the limit");
     let clarity = settings(|s| s.clarity = 60.0);
-    let read = photocraft_engine::lens_cmds::camera_raw_region_read(area, part, &clarity, &inputs(), None).expect("the part develops on its own");
+    let read = genphoto_engine::lens_cmds::camera_raw_region_read(area, part, &clarity, &inputs(), None).expect("the part develops on its own");
     assert!(pixels(read) > MAX_DEVELOP_PIXELS, "with its reach it is not: {read:?}");
     let mut preview = DetailPreview::new(Surface::new(PixelFormat::RGBA8), area, Coverage::None);
     preview.request(&Context::default(), 1, &clarity, &inputs(), part);

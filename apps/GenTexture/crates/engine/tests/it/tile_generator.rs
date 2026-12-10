@@ -1,11 +1,11 @@
 //! The Tile Generator pattern and pattern resolutions through engine commands
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     Channel, EffectKind, LayerId, LayerKind, Procedural, ProceduralKind, Projection, ResolutionMode, Source, TileGenerator, TileShape,
 };
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     Session::new_project("t", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()

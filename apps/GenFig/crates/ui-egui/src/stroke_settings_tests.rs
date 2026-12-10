@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::live_tests::Harness;
 
-fn id(v: serde_json::Value) -> figcraft_doc::NodeId {
-    figcraft_doc::NodeId(v["id"].as_u64().unwrap_or_default())
+fn id(v: serde_json::Value) -> genfig_doc::NodeId {
+    genfig_doc::NodeId(v["id"].as_u64().unwrap_or_default())
 }
 
 /// A press and release of Escape (a second press with no release between reads as a key repeat).
@@ -79,7 +79,7 @@ fn escape_in_a_popover_field_ends_the_edit_and_leaves_the_popover_open() {
 }
 
 /// Opens the advanced stroke settings on a new rectangle whose stroke has dash pattern `dashes`.
-fn dashed(dashes: &[f64]) -> (Harness, figcraft_doc::NodeId) {
+fn dashed(dashes: &[f64]) -> (Harness, genfig_doc::NodeId) {
     let (mut h, _) = Harness::new();
     let rect = id(h.app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     h.app.session.execute("stroke.add", &json!({"ids": [rect]})).unwrap();
@@ -105,7 +105,7 @@ fn type_into(h: &mut Harness, field: &str, text: &str) {
     h.frames(2);
 }
 
-fn dashes_of(h: &Harness, rect: figcraft_doc::NodeId) -> Vec<f64> {
+fn dashes_of(h: &Harness, rect: genfig_doc::NodeId) -> Vec<f64> {
     h.app.session.doc().unwrap().node(rect).unwrap().stroke.dashes.clone()
 }
 
@@ -146,7 +146,7 @@ fn click_link(h: &mut Harness) {
 }
 
 /// Adds a rectangle dashed `dashes` to the current document, selects it and opens its stroke settings.
-fn select_dashed(h: &mut Harness, dashes: &[f64]) -> figcraft_doc::NodeId {
+fn select_dashed(h: &mut Harness, dashes: &[f64]) -> genfig_doc::NodeId {
     let rect = id(h.app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     h.app.session.execute("node.set", &json!({"ids": [rect], "props": {"strokes": ["#000000"], "dashes": dashes}})).unwrap();
     reselect(h, rect);
@@ -154,7 +154,7 @@ fn select_dashed(h: &mut Harness, dashes: &[f64]) -> figcraft_doc::NodeId {
 }
 
 /// Selects `rect` and opens its stroke settings.
-fn reselect(h: &mut Harness, rect: figcraft_doc::NodeId) {
+fn reselect(h: &mut Harness, rect: genfig_doc::NodeId) {
     h.app.session.execute("select.set", &json!({"ids": [rect]})).unwrap();
     h.frames(2);
     h.app.ui.stroke_settings = crate::right::open_stroke_settings(&h.app);
@@ -165,7 +165,7 @@ fn reselect(h: &mut Harness, rect: figcraft_doc::NodeId) {
 fn the_link_holds_for_the_same_layers_selected_in_another_order() {
     let (mut h, a) = dashed(&[4.0, 4.0]);
     let b = select_dashed(&mut h, &[4.0, 4.0]);
-    let select = |h: &mut Harness, ids: [figcraft_doc::NodeId; 2]| {
+    let select = |h: &mut Harness, ids: [genfig_doc::NodeId; 2]| {
         h.app.session.execute("select.set", &json!({"ids": ids})).unwrap();
         h.frames(2);
         assert_eq!(h.app.session.selection(), ids.to_vec(), "the selection keeps its order");

@@ -96,7 +96,7 @@
     "method": "V = 20*15*5 - pi*3^2*5 = 1358.628331; A = 2*(300 - 9 pi) + 2*(20+15)*5 + 2*pi*3*5 = 993.226. Graded to 1e-6 relative, below the reported error (1.7e-5 of the result)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4468"
+      "tangency-labs/gensolid#4468"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -136,7 +136,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4468"
+    "tangency-labs/gensolid#4468"
   ],
   "traced_ops": [
     "extrude",

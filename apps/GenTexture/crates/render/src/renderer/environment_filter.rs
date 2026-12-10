@@ -3,7 +3,7 @@ use crate::cached_pipelines::CachedPipelines as _;
 use crate::ibl::{self, EnvImage};
 use rayon::prelude::*;
 use std::sync::{Arc, OnceLock};
-use texturecraft_compose::ImageRes;
+use gentexture_compose::ImageRes;
 
 #[derive(Clone, Default)]
 pub struct EnvironmentFilter {
@@ -26,7 +26,7 @@ impl EnvironmentFilter {
     ) -> Option<PreparedEnvironment> {
         let imported = image.and_then(|i| EnvImage::from_rgba(i.width, i.height, &i.rgba, i.srgb));
         let is_imported = imported.is_some();
-        let image = imported.unwrap_or_else(|| ibl::environment(name, texturecraft_compose::environment_sky::VIEWPORT_WIDTH));
+        let image = imported.unwrap_or_else(|| ibl::environment(name, gentexture_compose::environment_sky::VIEWPORT_WIDTH));
         if cancelled() {
             return None;
         }

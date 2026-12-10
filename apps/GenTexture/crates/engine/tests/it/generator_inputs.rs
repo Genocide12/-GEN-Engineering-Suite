@@ -2,16 +2,16 @@
 
 use serde_json::{Value, json};
 use std::sync::Arc;
-use texturecraft_engine::core::{BakedMap, Channel, EffectKind, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{BakedMap, Channel, EffectKind, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 /// The texture set's texels per side.
 const RESOLUTION: u32 = 256;
 
 fn session() -> Session {
     let mut session = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, RESOLUTION).unwrap();
-    session.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    session.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
     session.camera.yaw = 0.0;
     session.camera.pitch = 0.0;
     session.update();
@@ -114,7 +114,7 @@ fn importing_a_missing_generator_input_invalidates_the_composite() {
     let effect = id(execute(&mut session, "effect.add.generator", &json!({"generator": "ambientOcclusion"})).unwrap(), "effect");
     session
         .edit("Reference an absent image", |session| {
-            let effect = session.doc.project.effect_mut(texturecraft_engine::core::LayerId(effect)).unwrap();
+            let effect = session.doc.project.effect_mut(gentexture_engine::core::LayerId(effect)).unwrap();
             let EffectKind::Generator(generator) = &mut effect.kind else { panic!("expected generator") };
             generator.inputs.insert(BakedMap::AmbientOcclusion, Source::image("later.png"));
             Ok(())

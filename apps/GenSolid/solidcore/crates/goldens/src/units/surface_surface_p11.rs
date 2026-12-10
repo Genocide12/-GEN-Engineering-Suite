@@ -1044,7 +1044,7 @@ mod tests {
 0.007134996981656992, 0.0, 0.8282663567676826, -2.168404344971009e-18, 0.0]";
 
     /// gen0258, a plane and a Bezier patch in the plane `z = 0`, tolerance 9.94e-4 (WR-455's
-    /// contact move, tangency-labs/solidcraft#17404): main's pieces 3 and 4 of one boundary
+    /// contact move, tangency-labs/gensolid#17404): main's pieces 3 and 4 of one boundary
     /// curve of the patch, over `[0.07837, 0.08078]` and `[0.08078, 0.82036]`, are now one
     /// piece over `[0.07837, 0.82036]`: main split them at a contact with the plane's
     /// boundary that is now reported at that boundary's end. PROVEN: the new piece stays

@@ -3,10 +3,10 @@
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use texturecraft_engine::formats::project_file::SaveProgress;
+use gentexture_engine::formats::project_file::SaveProgress;
 
 use crate::{
-    TextureCraftApp,
+    GenTextureApp,
     i18n::{tr, trf},
     state::Unsaved,
 };
@@ -21,7 +21,7 @@ pub(crate) fn is_save(id: &str) -> bool {
     matches!(id, "file.save" | "file.saveAs" | "file.saveCopy")
 }
 
-impl TextureCraftApp {
+impl GenTextureApp {
     pub(crate) fn start_save(&mut self, path: &str, adopt: bool, for_prompt: bool, remember: bool) -> bool {
         if self.save_job.is_some() {
             self.toast(tr("A project save is already running"), true);
@@ -43,7 +43,7 @@ impl TextureCraftApp {
         let task = self.session.save_task(path, adopt);
         let progress = Arc::new(SaveProgress::default());
         let worker_progress = progress.clone();
-        let output = crate::spawn_worker("texturecraft-save", move || task.run(Some(&worker_progress)));
+        let output = crate::spawn_worker("gentexture-save", move || task.run(Some(&worker_progress)));
         self.save_job = Some(SaveJob { progress, output, project_id: self.session.project_id, for_prompt, remember, quit_requested_by: None });
         true
     }
@@ -164,20 +164,20 @@ mod tests {
     use egui::{ViewportCommand, ViewportEvent, ViewportId};
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT as _, Queryable as _};
-    use texturecraft_engine::{
+    use gentexture_engine::{
         Result,
         file_cmds::{SaveOutput, SaveTask},
     };
 
     use super::*;
 
-    fn harness() -> Harness<'static, TextureCraftApp> {
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    fn harness() -> Harness<'static, GenTextureApp> {
+        let mut session = gentexture_engine::sample_session(256, 64).unwrap();
         session.modified = true;
         let mut h = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| GenTextureApp::new(cc, session));
 
         // Match English labels independently of the system locale
         h.state_mut().ui.prefs.language = "en".into();
@@ -192,7 +192,7 @@ mod tests {
     }
 
     /// A save the test finishes by hand, so the close lands while it is still running
-    fn start_held_save(h: &mut Harness<'_, TextureCraftApp>, path: &std::path::Path, adopt: bool) -> (SaveTask, mpsc::Sender<Result<SaveOutput>>) {
+    fn start_held_save(h: &mut Harness<'_, GenTextureApp>, path: &std::path::Path, adopt: bool) -> (SaveTask, mpsc::Sender<Result<SaveOutput>>) {
         let app = h.state_mut();
         let task = app.session.save_task(&path.display().to_string(), adopt);
         let (sender, output) = mpsc::channel();
@@ -201,7 +201,7 @@ mod tests {
         (task, sender)
     }
 
-    fn request_close(h: &mut Harness<'_, TextureCraftApp>) {
+    fn request_close(h: &mut Harness<'_, GenTextureApp>) {
         h.input_mut().viewports.entry(ViewportId::ROOT).or_default().events.push(ViewportEvent::Close);
         h.step();
         h.input_mut().viewports.entry(ViewportId::ROOT).or_default().events.clear();
@@ -209,20 +209,20 @@ mod tests {
     }
 
     /// Hands the worker's result over and reports whether the app asked to close in the next frames
-    fn finish(h: &mut Harness<'_, TextureCraftApp>, task: SaveTask, sender: &mpsc::Sender<Result<SaveOutput>>) -> bool {
+    fn finish(h: &mut Harness<'_, GenTextureApp>, task: SaveTask, sender: &mpsc::Sender<Result<SaveOutput>>) -> bool {
         sender.send(task.run(None)).unwrap();
         sends_close(h)
     }
 
     /// Whether the app asks to close in the next frames
-    fn sends_close(h: &mut Harness<'_, TextureCraftApp>) -> bool {
+    fn sends_close(h: &mut Harness<'_, GenTextureApp>) -> bool {
         (0..3).any(|_| {
             h.step();
             h.output().viewport_output.get(&ViewportId::ROOT).is_some_and(|v| v.commands.contains(&ViewportCommand::Close))
         })
     }
 
-    fn prompt_is_usable(h: &Harness<'_, TextureCraftApp>) -> bool {
+    fn prompt_is_usable(h: &Harness<'_, GenTextureApp>) -> bool {
         ["Save", "Don't save", "Cancel"].iter().all(|label| !h.get_by_label(label).accesskit_node().is_disabled())
     }
 
@@ -357,14 +357,14 @@ mod tests {
     }
 
     /// A clean project closed during its save, with paint still held down when the save returns
-    fn stroke_open_when_the_save_returns(test: &str) -> Harness<'static, TextureCraftApp> {
+    fn stroke_open_when_the_save_returns(test: &str) -> Harness<'static, GenTextureApp> {
         let file = temp_file(test);
         let mut h = harness();
         h.state_mut().session.modified = false;
         h.state_mut().session.path = Some(file.display().to_string());
         let (task, sender) = start_held_save(&mut h, &file, true);
         request_close(&mut h);
-        h.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+        h.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
 
         let closed = finish(&mut h, task, &sender);
 
@@ -404,7 +404,7 @@ mod tests {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut h = stroke_open_when_the_save_returns("stroke-replaced");
 
-        h.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+        h.state_mut().session = gentexture_engine::sample_session(256, 64).unwrap();
         let closed = sends_close(&mut h);
 
         assert!(!closed, "the old project's close does not quit the new one");
@@ -424,9 +424,9 @@ mod tests {
 
             request_close(&mut h);
             assert_eq!(h.state().save_job.as_ref().unwrap().quit_requested_by, Some(h.state().session.project_id));
-            h.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+            h.state_mut().session = gentexture_engine::sample_session(256, 64).unwrap();
             if stroke_active {
-                h.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+                h.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
             } else {
                 assert!(h.state_mut().run("textureSet.rename", serde_json::json!({"ts": 0, "name": "Replacement edit"})).is_some());
             }
@@ -465,7 +465,7 @@ mod tests {
         let file = temp_file("close-replacement");
         let mut h = harness();
         let (task, sender) = start_held_save(&mut h, &file, true);
-        let replacement = texturecraft_engine::sample_session(256, 64).unwrap();
+        let replacement = gentexture_engine::sample_session(256, 64).unwrap();
         h.state_mut().session.switch_to(replacement);
 
         assert!(crate::windows::close_requested(h.state_mut()), "the new close must hold the process open for the pending write");
@@ -483,7 +483,7 @@ mod tests {
         let file = temp_file("close-replacement-after-failure").with_file_name("missing").join("project.tcraft");
         let mut h = harness();
         let (task, sender) = start_held_save(&mut h, &file, true);
-        let replacement = texturecraft_engine::sample_session(256, 64).unwrap();
+        let replacement = gentexture_engine::sample_session(256, 64).unwrap();
         h.state_mut().session.switch_to(replacement);
 
         request_close(&mut h);
@@ -502,7 +502,7 @@ mod tests {
         let file = temp_file("saved-then-cancel-stroke");
         let mut h = harness();
         let (task, sender) = start_held_save(&mut h, &file, true);
-        h.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+        h.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
 
         assert!(!finish(&mut h, task, &sender));
         h.state_mut().session.cancel_stroke();

@@ -1,9 +1,9 @@
 use std::io::{Cursor, Write};
 
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_engine::formats::mesh_import::{corner_uvs, import_mesh_bytes_with_uvs};
-use texturecraft_engine::geom::glam::Vec2;
+use gentexture_engine::Session;
+use gentexture_engine::formats::mesh_import::{corner_uvs, import_mesh_bytes_with_uvs};
+use gentexture_engine::geom::glam::Vec2;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 const QUAD_OBJ: &str = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf 1/1 2/2 3/3\nf 1/1 3/3 4/4\n";
@@ -73,7 +73,7 @@ fn a_pending_save_keeps_the_rebuilt_layout_and_releases_unused_bake_geometry() {
     assert!(encoded.upgrade().is_some(), "the pending archive shares the original file bytes");
 
     save.run(None).unwrap();
-    let reopened = texturecraft_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap();
+    let reopened = gentexture_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap();
 
     assert!(encoded.upgrade().is_none(), "the worker released the original bytes");
     assert_eq!(reopened.doc.bake_meshes.high[0].bytes.as_slice(), QUAD_OBJ.as_bytes());
@@ -83,7 +83,7 @@ fn a_pending_save_keeps_the_rebuilt_layout_and_releases_unused_bake_geometry() {
 
 #[test]
 fn opening_a_builtin_project_refuses_rebuilt_mesh_uvs() {
-    let mut file = texturecraft_engine::formats::load_project_bytes(&locked_archive()).unwrap();
+    let mut file = gentexture_engine::formats::load_project_bytes(&locked_archive()).unwrap();
     file.project.mesh = "builtin:plane".into();
     file.mesh = None;
 

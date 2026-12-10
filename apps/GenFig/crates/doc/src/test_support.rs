@@ -1,6 +1,6 @@
 //! Mask scenes for other crates' tests (the `test-support` feature).
 
-use figcraft_color::{Color, Paint};
+use genfig_color::{Color, Paint};
 
 use crate::{Document, NodeId, NodeKind};
 

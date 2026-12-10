@@ -13,7 +13,7 @@ use crate::test_window;
 /// find by that name.
 #[test]
 fn control_bar_character_fields_are_named_by_what_they_set() {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
     let mut h = test_window::open(app, vec2(1440.0, 900.0));

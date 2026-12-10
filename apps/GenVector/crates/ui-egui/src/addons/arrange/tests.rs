@@ -1,16 +1,16 @@
 use craft::ui::contract::Role;
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use genvector_doc::NodeId;
+use genvector_engine::Session;
 
 use super::ZOOM;
 use crate::addons::dialogs::tests as host;
 use crate::tests::panel_harness::Panel as Harness;
-use crate::{VectorcraftApp, menus};
+use crate::{GenVectorApp, menus};
 
 /// An app with a window, where its dialogs open, and two rectangles without a stroke, both selected.
-fn app() -> (VectorcraftApp, NodeId, NodeId) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (GenVectorApp, NodeId, NodeId) {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("paint.setStroke", json!({"none": true})).unwrap();
     let mut rect = |x, y, w, h| NodeId(app.run("shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h})).unwrap()["id"].as_u64().unwrap());
@@ -19,12 +19,12 @@ fn app() -> (VectorcraftApp, NodeId, NodeId) {
     (app, a, b)
 }
 
-fn bounds(app: &VectorcraftApp, id: NodeId) -> craft_geom::Rect {
+fn bounds(app: &GenVectorApp, id: NodeId) -> craft_geom::Rect {
     app.session.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap()
 }
 
 /// Click the Arrange Tools item `label`.
-fn click(app: &mut VectorcraftApp, label: &str) {
+fn click(app: &mut GenVectorApp, label: &str) {
     let entries = menus::menu_entries(app);
     let item = entries.iter().find(|e| e.path == ["Object", "Plug-ins", "Arrange Tools"] && e.label == label).expect(label);
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -62,7 +62,7 @@ fn real_grid_edits_reach_the_preview_and_confirmed_geometry() {
     assert!(!app.any_dialog_open());
 }
 
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -165,11 +165,11 @@ fn real_opacity_edits_drive_validation_confirmation_and_cancel() {
 }
 
 /// The bounds of the guide paths on the top-level layer Artboard Guides, from the back.
-fn artboard_guides(app: &VectorcraftApp) -> Vec<craft_geom::Rect> {
+fn artboard_guides(app: &GenVectorApp) -> Vec<craft_geom::Rect> {
     let d = &app.session.doc().unwrap().doc;
     let layer = d.layers.iter().find(|l| l.name.as_deref() == Some("Artboard Guides"));
     let guides = layer.and_then(|l| l.children()).into_iter().flatten();
-    guides.filter(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Path { guide: true, .. })).map(|n| n.geometric_bounds().unwrap()).collect()
+    guides.filter(|n| matches!(n.kind, genvector_doc::NodeKind::Path { guide: true, .. })).map(|n| n.geometric_bounds().unwrap()).collect()
 }
 
 #[test]
@@ -368,7 +368,7 @@ fn stacking(panel: &Harness) -> Vec<NodeId> {
 }
 
 /// [`app`] with a third rectangle, c, in b's row and a's column; all three selected.
-fn rows_app() -> (VectorcraftApp, NodeId, NodeId, NodeId) {
+fn rows_app() -> (GenVectorApp, NodeId, NodeId, NodeId) {
     let (mut app, a, b) = app();
     let c = NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 100, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
     app.run("select.all", json!({})).unwrap();
@@ -502,14 +502,14 @@ fn set_size_of_each_names_its_number_fields() {
     }
 }
 
-fn layer_order(app: &VectorcraftApp) -> Vec<NodeId> {
+fn layer_order(app: &GenVectorApp) -> Vec<NodeId> {
     app.session.doc().unwrap().doc.layers[0].children().unwrap().iter().map(|n| n.id).collect()
 }
 
 #[test]
 fn real_match_keyboard_edits_preview_confirm_and_cancel() {
     let (app, a, b) = app();
-    let steps = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let steps = |app: &GenVectorApp| app.session.doc().unwrap().history.undo.len();
     let before = steps(&app);
     let mut panel = Harness::new(app, crate::tests::picks::dialogs);
     click(&mut panel.app(), "Match Objects…");
@@ -590,12 +590,12 @@ fn zoom_to_selection_fits_the_selection_in_the_view() {
 }
 
 /// The objects of the first layer, from the back.
-fn layer(app: &VectorcraftApp) -> Vec<NodeId> {
+fn layer(app: &GenVectorApp) -> Vec<NodeId> {
     app.session.doc().unwrap().doc.layers[0].children().unwrap().iter().map(|n| n.id).collect()
 }
 
 /// The points of the first corner mark in the marks group `id`.
-fn first_mark(app: &VectorcraftApp, id: NodeId) -> Vec<(f64, f64)> {
+fn first_mark(app: &GenVectorApp, id: NodeId) -> Vec<(f64, f64)> {
     let doc = &app.session.doc().unwrap().doc;
     let mark = &doc.node(id).unwrap().children().unwrap()[0];
     mark.path_data().unwrap().subpaths[0].anchors.iter().map(|a| (a.p.x, a.p.y)).collect()

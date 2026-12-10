@@ -1,6 +1,6 @@
 use super::dispatch::trace_views;
 use super::{Backend, Map, ToolResult, Value, json};
-use vectorcraft_doc::resample::{Resample, fitted};
+use genvector_doc::resample::{Resample, fitted};
 
 // ---------- implementation ----------
 
@@ -250,7 +250,7 @@ pub(super) fn add_text(b: &mut dyn Backend, a: &Args) -> Result<Value, String> {
     // Creating type on a path replaces the path. Refuse an invalid effect before editing.
     let path_effect = match a.get("pathEffect") {
         None | Some(Value::Null) => None,
-        Some(Value::String(effect)) if vectorcraft_doc::PathEffect::parse(effect).is_some() => Some(effect),
+        Some(Value::String(effect)) if genvector_doc::PathEffect::parse(effect).is_some() => Some(effect),
         Some(Value::String(effect)) => return Err(format!("unknown path effect `{effect}`")),
         Some(_) => return Err("`pathEffect` must be a string".into()),
     };
@@ -311,7 +311,7 @@ pub(super) fn transform(b: &mut dyn Backend, a: &Args) -> Result<Value, String> 
     let s = a.get("scale").and_then(Value::as_f64);
     let (sx, sy) = (a.get("scaleX").and_then(Value::as_f64).or(s), a.get("scaleY").and_then(Value::as_f64).or(s));
     if sx.is_some() || sy.is_some() {
-        vectorcraft_engine::cmd::scale_factors(sx.unwrap_or(100.0), sy.unwrap_or(100.0)).map_err(bad("object.scale"))?;
+        genvector_engine::cmd::scale_factors(sx.unwrap_or(100.0), sy.unwrap_or(100.0)).map_err(bad("object.scale"))?;
     }
     // A null `reflect`, `copy` or `origin` is left out.
     let reflect = match a.get("reflect") {
@@ -320,11 +320,11 @@ pub(super) fn transform(b: &mut dyn Backend, a: &Args) -> Result<Value, String> 
         Some(v) => return Err(format!("invalid parameters for `object.reflect`: axis must be \"vertical\" or \"horizontal\", not `{v}`")),
     };
     if let Some(axis) = reflect {
-        vectorcraft_engine::cmd::reflect_axis(Some(&json!(axis))).map_err(bad("object.reflect"))?;
+        genvector_engine::cmd::reflect_axis(Some(&json!(axis))).map_err(bad("object.reflect"))?;
     }
     let shear = a.get("shear").and_then(Value::as_f64);
     if let Some(sh) = shear {
-        vectorcraft_engine::cmd::shear_tangent(sh).map_err(bad("object.shear"))?;
+        genvector_engine::cmd::shear_tangent(sh).map_err(bad("object.shear"))?;
     }
     let copy = match a.get("copy") {
         None | Some(Value::Null) => false,
@@ -461,7 +461,7 @@ pub(super) fn screenshot(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, St
         b.call("ui.render", p)?
     };
     let png = match r.get("pngBase64").and_then(Value::as_str) {
-        Some(b64) => vectorcraft_format::base64_decode(b64).ok_or("the backend returned bad base64")?,
+        Some(b64) => genvector_format::base64_decode(b64).ok_or("the backend returned bad base64")?,
         // An app from before `data` wrote the file without sending the image: read it back
         // (loopback: the same machine).
         None => match path {
@@ -496,13 +496,13 @@ fn old_window_capture(b: &mut dyn Backend, max: Option<u32>) -> Result<ToolResul
     Ok(image_result(&png, info))
 }
 
-/// A new folder in `parent` named `vectorcraft-window-` followed by the process id, `-` and a count
+/// A new folder in `parent` named `genvector-window-` followed by the process id, `-` and a count
 /// of the process's captures; on unix only its owner can open it. A name that is already taken, by
 /// an earlier process with the same id or by anyone else, is skipped for the next count.
 fn new_capture_folder(parent: &std::path::Path) -> Result<std::path::PathBuf, String> {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     loop {
-        let dir = parent.join(format!("vectorcraft-window-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        let dir = parent.join(format!("genvector-window-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         match private_folder().create(&dir) {
             Ok(()) => return Ok(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -584,7 +584,7 @@ fn fit_capture(png: Vec<u8>, max: Option<u32>, info: &mut Value) -> Result<Vec<u
 pub(super) fn image_result(png: &[u8], info: Value) -> ToolResult {
     ToolResult {
         content: vec![
-            json!({"type": "image", "data": vectorcraft_format::base64_encode(png), "mimeType": "image/png"}),
+            json!({"type": "image", "data": genvector_format::base64_encode(png), "mimeType": "image/png"}),
             json!({"type": "text", "text": info.to_string()}),
         ],
         is_error: false,

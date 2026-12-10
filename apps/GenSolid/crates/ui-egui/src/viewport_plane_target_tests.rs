@@ -1,8 +1,8 @@
 use crate::scenario::Harness;
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::doc::{FeatureKind, PlaneRef};
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::doc::{FeatureKind, PlaneRef};
+use gensolid_engine::geom::prelude::*;
 
 /// `ui.at {"plane": …}` gives a point that a click picks that plane at, even where another
 /// origin plane hides the middle of its square (seen from the front right and a little lower
@@ -355,7 +355,7 @@ fn double_clicking_a_construction_plane_axis_or_point_edits_it() {
     assert!(h.app.dialog.is_none() && h.app.pending_feature_edit.is_none());
     let above = id(&h, "Above");
     assert!(
-        h.app.session.selection.iter().any(|s| matches!(s, solidcraft_engine::Sel::Plane { feature: Some(f), .. } if *f == above)),
+        h.app.session.selection.iter().any(|s| matches!(s, gensolid_engine::Sel::Plane { feature: Some(f), .. } if *f == above)),
         "a click selects the plane: {:?}",
         h.app.session.selection
     );

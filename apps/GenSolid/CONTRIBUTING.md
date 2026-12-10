@@ -1,8 +1,8 @@
-# Contributing to SolidCraft
+# Contributing to GenSolid
 
 Agents: start from the router in [AGENTS.md](AGENTS.md), which points to a short skill in [`.agents/skills/`](.agents/skills/README.md) for each kind of work. This page stays the full human guide.
 
-SolidCraft is an open-source parametric 3D CAD app written in pure Rust.
+GenSolid is an open-source parametric 3D CAD app written in pure Rust.
 You sketch on a plane, constrain the sketch, turn profiles into solids, and
 change a parameter to watch the timeline rebuild. It runs as a desktop app (Windows, macOS, Linux), in
 the browser (wasm + WebGPU/WebGL2), headless from a CLI, and as an MCP server that AI agents can
@@ -22,19 +22,19 @@ Questions, ideas or want to say what you're working on? Join the [Discord](https
 Kernel work is welcome: booleans, fillets, chamfers, shell, offsets, sweeps and lofts, curves and
 surfaces, STEP/IGES import and export, tessellation. It goes in `solidcore/`, the vendored solidcore
 kernel, following [`solidcore/docs/layers.md`](solidcore/docs/layers.md) and
-`.agents/skills/solidcraft-layers/SKILL.md`. SolidCraft's own `crates/kernel`, `crates/smlib` and
+`.agents/skills/gensolid-layers/SKILL.md`. GenSolid's own `crates/kernel`, `crates/smlib` and
 `crates/geom` only shrink toward the seam (ops, tess, record); please don't grow them.
 
 solidcore is a general kernel, usable by any CAD application the way OCCT is. Only kernel operations
-go in it. The test: **would any CAD app need this operation, or is it one SolidCraft feature?**
+go in it. The test: **would any CAD app need this operation, or is it one GenSolid feature?**
 
 - **Kernel operations go in solidcore:** B-rep, curves and surfaces, evaluation and measurement,
   intersections, booleans, blends, shells and offsets, sweeps and lofts, sewing and healing,
   tessellation, import and export. B-spline and NURBS curves and surfaces are kernel too, including
   the fitting and evaluation of sketch splines: they stay in solidcore.
-- **Feature and product math goes in SolidCraft crates:** a cam profile, dogbone reliefs, weld
+- **Feature and product math goes in GenSolid crates:** a cam profile, dogbone reliefs, weld
   symbol marks, shaft spline teeth, a sheet-metal flat pattern, gear and thread tables, and the like.
-  It lives in a SolidCraft crate named for the feature, `crates/feature-<name>` (sheet metal in
+  It lives in a GenSolid crate named for the feature, `crates/feature-<name>` (sheet metal in
   `crates/feature-sheet-metal`, for example). A feature crate takes its plain values from
   `cad-values`, its maths from the shared `crates/math` (it keeps no maths module of its own), and
   reaches the kernel only through `kernel-api`, which `solidcore-ops` implements. It depends on no
@@ -43,7 +43,7 @@ go in it. The test: **would any CAD app need this operation, or is it one SolidC
 
 The split:
 
-- **SolidCraft** is the application: commands, the timeline, sketches, the UI, file handling, and the
+- **GenSolid** is the application: commands, the timeline, sketches, the UI, file handling, and the
   feature crates that hold each feature's math. A new feature builds on the operations the kernel
   offers through `kernel-api`.
 - **solidcore** holds the kernel: evaluators, intersections, booleans, blends, shells, sweeps,
@@ -101,24 +101,24 @@ you also need [`trunk`](https://github.com/trunk-rs/trunk)
 ([documentation](https://trunk-rs.github.io/trunk/)).
 
 ```sh
-git clone https://github.com/tangency-labs/solidcraft && cd solidcraft
-cargo run --release -p solidcraft -- --sample      # desktop app with a sample part
+git clone https://github.com/tangency-labs/solidcraft && cd gensolid
+cargo run --release -p gensolid -- --sample      # desktop app with a sample part
 cargo xtask test                                   # unit, engine and UI-scenario tests
 cargo xtask ci                                     # before pushing: runs what your change needs
 ```
 
-SolidCraft is the product, repository, Cargo package and executable name.
-Build the desktop app with `cargo build --release -p solidcraft`, or the CLI with
-`cargo build --release -p solidcraft-cli`. Run the CLI with
-`cargo run --release -p solidcraft-cli -- commands` (or `target/release/solidcraft-cli commands`
+GenSolid is the product, repository, Cargo package and executable name.
+Build the desktop app with `cargo build --release -p gensolid`, or the CLI with
+`cargo build --release -p gensolid-cli`. Run the CLI with
+`cargo run --release -p gensolid-cli -- commands` (or `target/release/gensolid-cli commands`
 after building). The old name appears only in the compatibility shims listed in
 [docs/compatibility.md](docs/compatibility.md); don't add new uses of it.
 
-Web: `cd apps/solidcraft-web && trunk serve --release`, then open the printed URL (`?sample`
+Web: `cd apps/gensolid-web && trunk serve --release`, then open the printed URL (`?sample`
 opens the sample part, `?webgl` forces WebGL2). Saving and opening files in the browser needs
 HTTPS or localhost, because it uses the Origin Private File System.
 
-Windows from Linux: `cargo xwin build --release --target x86_64-pc-windows-msvc -p solidcraft`.
+Windows from Linux: `cargo xwin build --release --target x86_64-pc-windows-msvc -p gensolid`.
 
 ### NixOS: `nix develop`
 
@@ -128,7 +128,7 @@ loader wgpu renders through, and libdbus-1, which rfd's file dialogs reach xdg-d
 through (a dialog then never appears and the pick returns no path):
 
 ```
-ERROR solidcraft: winit EventLoopError: ... The wayland library could not be loaded
+ERROR gensolid: winit EventLoopError: ... The wayland library could not be loaded
 ERROR eframe::native::run: Exiting because of error: WGPU error: Failed to create surface for any enabled backend: {}
 ERROR rfd::backend::xdg_desktop_portal::portal::libdbus: Can't connect to a portal: libdbus-1.so not found
 ```
@@ -141,10 +141,10 @@ may need a matching [nixGL wrapper](https://github.com/nix-community/nixGL).
 The default development shell retains the Rust/C toolchain already on `PATH`;
 `nix develop .#rust` supplies the pinned toolchain and builds in `target/nix`.
 
-To launch, use `nix run .#solidcraft -- --sample`. To install the app's terminal
-commands, desktop entry and generated icons, use `nix profile install .#solidcraft`.
+To launch, use `nix run .#gensolid -- --sample`. To install the app's terminal
+commands, desktop entry and generated icons, use `nix profile install .#gensolid`.
 `nix build` alone creates a build result; it does not install a launcher in your
-desktop menu. The installed `solidcraft` command runs the wrapped app; `solidcraft-cli` is included as
+desktop menu. The installed `gensolid` command runs the wrapped app; `gensolid-cli` is included as
 well. See
 [Nix installation and troubleshooting](docs/nix.md) for remote-flake commands,
 desktop integration and how to distinguish an old executable on `PATH`.
@@ -170,27 +170,27 @@ The [architecture page](docs/architecture.md) has the layer table. The short ver
   commands.
 - `crates/ui-egui`: the desktop/web front end (egui + wgpu). It's swappable; nothing below it
   depends on egui.
-- `crates/mcp`, `apps/solidcraft`, `apps/solidcraft-cli`, `apps/solidcraft-web`.
+- `crates/mcp`, `apps/gensolid`, `apps/gensolid-cli`, `apps/gensolid-web`.
 
 `cargo xtask layers` fails the build if a lower layer depends on a higher one.
 
-Whether a change belongs in SolidCraft or in SolidCore is decided by
+Whether a change belongs in GenSolid or in SolidCore is decided by
 [`solidcore/docs/layers.md`](solidcore/docs/layers.md). Its tests: the **kernel** (`solidcore`)
 computes geometry any client could use; **ops** (`solidcore-ops`) is a recipe of kernel calls for a
-workflow any CAD app has, with no geometric quantity of its own; a **feature crate** (SolidCraft)
+workflow any CAD app has, with no geometric quantity of its own; a **feature crate** (GenSolid)
 holds one feature's math on plain values, uses `crates/math`, and calls the kernel through
-`kernel-api` only; the **app** (SolidCraft's
+`kernel-api` only; the **app** (GenSolid's
 document, engine and UI) holds state and maps input to commands, with no geometry math.
 
 ## Rules that aren't negotiable
 
-1. **Independent.** SolidCraft is independent. Behaviour is designed from public
+1. **Independent.** GenSolid is independent. Behaviour is designed from public
    documentation, general CAD conventions and user feedback. Reference tests use analytic values
    and open-source tools. We don't drive, script, automate or extract data from commercial CAD
    products, and we never copy another product's code, icons, artwork, help text, tooltips,
    templates or materials. Command ids are our own (`solid.fillet`).
 2. **No GPL/LGPL/AGPL code, not even reading it.** That rules out OpenCASCADE, FreeCAD
-   (including planegcs), SolveSpace, CadQuery/OCP, LibreCAD and QCAD. SolidCraft is
+   (including planegcs), SolveSpace, CadQuery/OCP, LibreCAD and QCAD. GenSolid is
    MIT OR Apache-2.0, and its solver and blends are written from the maths. (Running an
    open-source application to get reference values for a test is fine; reading its source is
    not.) Permissive
@@ -204,12 +204,12 @@ document, engine and UI) holds state and maps input to commands, with no geometr
    `cargo xtask assets` enforces this.
 4. **Never crash.** People trust a CAD app with their work.
    - Non-test code never uses `unwrap`, `expect`, `panic!` or indexing on input-derived data.
-     There's no `unsafe` outside `apps/solidcraft/src/open_documents.rs` (macOS file-open events),
-     `apps/solidcraft/src/native_crash.rs` (Windows native crash capture) and
+     There's no `unsafe` outside `apps/gensolid/src/open_documents.rs` (macOS file-open events),
+     `apps/gensolid/src/native_crash.rs` (Windows native crash capture) and
      `crates/threedx-client/src/macos.rs` (the 3Dconnexion driver's client API on macOS), and the
      compiler denies it.
    - An unsupported case returns an error ("not supported yet: …"); it never panics.
-   - Every call into the vendored kernel goes through `solidcraft_kernel::guard`.
+   - Every call into the vendored kernel goes through `gensolid_kernel::guard`.
    - Every crash fix comes with a regression test.
 5. **Everything is a command, with a test.** A new feature means a `CommandSpec` in
    `crates/engine/src/cmd/` with input and output schemas (see
@@ -224,7 +224,7 @@ document, engine and UI) holds state and maps input to commands, with no geometr
    `navigation::handle`; never read drags, the wheel or pinch to move the camera yourself. The
    `hand_rolled_camera_input_is_rejected` test fails if a page does.
 7. **Build UI from the kit.** See the component gallery at
-   [docs.solidcraft.io/kit/](https://docs.solidcraft.io/kit/) before adding UI: every `ui_kit`
+   [docs.gensolid.io/kit/](https://docs.solidcraft.io/kit/) before adding UI: every `ui_kit`
    component live, with how to call it and its do's and don'ts (`cargo run -p ui-kit-gallery`
    opens it on the desktop).
 
@@ -255,12 +255,12 @@ in closed form or exact. Draft it as a rig case here, export it with
 that folder's README describes. The mirror workflow pushes the change to
 [tangency-labs/solidcore](https://github.com/tangency-labs/solidcore). `tests/kernel-cases/` takes
 no new cases: its `CASES` list only shrinks (`cargo xtask lists`). App-level cases (what a command
-does, the UI, product rules) stay in SolidCraft, as tests in their area's existing test file or UI
+does, the UI, product rules) stay in GenSolid, as tests in their area's existing test file or UI
 scenarios.
 
 The naming corpus checks persistent names: every name a corpus design stores still finds a face or
 an edge, and two builds name its faces and edges alike
-(`cargo test --profile ci -p solidcraft-cli --test naming_corpus`).
+(`cargo test --profile ci -p gensolid-cli --test naming_corpus`).
 [docs/mutation-testing.md](docs/mutation-testing.md) shows how to find kernel behaviour these
 black-box suites miss.
 
@@ -292,7 +292,7 @@ in the PR. `cargo xtask test` builds the tests with it and then runs every test 
 (`cargo test` runs them one after another); arguments after `--` go to each binary, e.g.
 `cargo xtask test -- shell`. Builds and tests use all your cores by default; nothing in the
 repo limits them. Only if you want fewer (say, to keep a shared machine usable), set
-`SOLIDCRAFT_TEST_JOBS` to a positive integer: it bounds how many top-level test/side commands
+`GENSOLID_TEST_JOBS` to a positive integer: it bounds how many top-level test/side commands
 `cargo xtask test` and `cargo xtask ci` run at once, and the sequential wasm/doc worker
 consumes one of those slots. Every binary and side check still runs after failures.
 Without the variable the existing concurrency is unchanged. With it set, each test binary
@@ -323,29 +323,29 @@ Pull requests skip a few heavy tests (one to twelve minutes each), which run in 
 Check that validation after merging. They are listed in
 `.config/nextest.toml` and the [testing page](docs/book/src/dev/testing.md):
 
-- `solidcraft-engine`: `tests::hostile_params_never_panic`, everything in `tests::robustness`,
+- `gensolid-engine`: `tests::hostile_params_never_panic`, everything in `tests::robustness`,
   `pattern_suppress_tests::enclosure_arc_extinction_keeps_a_real_sharp_inner_lip_after_resize_and_reopen`,
   `pattern_suppress_tests::enclosure_datums_follow_wall_height_and_board_depth_with_material_proofs`,
   `cmd::plastic::tests::enclosure_snap_fit_follows_resized_front_wall`, the `atomic_commands` contract tests
-- `solidcraft-kernel`: `tests::boolean_identity_on_tangent_primitives`, `tspline::tests::hostile_tsplines_never_panic`, and the `boolean_props` property tests
+- `gensolid-kernel`: `tests::boolean_identity_on_tangent_primitives`, `tspline::tests::hostile_tsplines_never_panic`, and the `boolean_props` property tests
   (these run only in the nightly "Property tests" job: their inputs are random, so main skips them too)
-- `solidcraft-ui-egui` scenarios: `acceptance_sensor_enclosure`
+- `gensolid-ui-egui` scenarios: `acceptance_sensor_enclosure`
 - the tests that take over a minute on a CI runner (#25666):
-  - `solidcraft-engine`: `cmd::features_more::tests::a_tapered_text_joins_a_block_on_its_face_or_hanging_over_its_edge`,
+  - `gensolid-engine`: `cmd::features_more::tests::a_tapered_text_joins_a_block_on_its_face_or_hanging_over_its_edge`,
     `thread_tests::flat_flank_threads_on_holes_beside_each_other_all_build`,
     `cmd::drawing_revision::tests::hostile_revision_calls_are_refused`,
     `cmd::shaft_spline::tests::hostile_parameters_never_panic_and_absurd_values_are_refused`,
     `cmd::sketch_modify::tests::pattern_tests::a_pattern_too_large_to_solve_says_why`,
     `cmd::sheet::convert_tests::recognize::a_perforated_channel_read_back_from_step_finds_its_bends_and_holes`
-  - `solidcraft-ui-egui`: `icon_audit::requested_menu_icons_have_artwork_and_match_manifest`,
+  - `gensolid-ui-egui`: `icon_audit::requested_menu_icons_have_artwork_and_match_manifest`,
     `file_load_ui_tests::insert_design_reads_the_saved_design_while_the_window_draws`,
     `prefs::tests::smed_is_a_driver_choice_where_it_runs`
-  - `solidcraft-doc`: `eval::cost_tests::a_modelled_thread_on_holes_apart_matches_one_thread_per_hole`
-  - `solidcraft-kernel`: `sweep_rails_tests::a_rail_along_a_dense_polyline_joins_its_runs_in_a_balanced_union`,
+  - `gensolid-doc`: `eval::cost_tests::a_modelled_thread_on_holes_apart_matches_one_thread_per_hole`
+  - `gensolid-kernel`: `sweep_rails_tests::a_rail_along_a_dense_polyline_joins_its_runs_in_a_balanced_union`,
     `tests::fillet_tabbed_plate_outer_loop_and_partial_selection_after_hole`
-  - `solidcraft-smlib`: `core::blend_tests::a_curvature_round_takes_each_wedges_equal_area_in_one_call`,
+  - `gensolid-smlib`: `core::blend_tests::a_curvature_round_takes_each_wedges_equal_area_in_one_call`,
     `ssi_corpus::solidcore_global_intersect_at_1e_6`
-  - `solidcraft-feature-shaft-spline`: `tests::hostile::hostile_numbers_through_every_public_function_never_panic_or_hang`
+  - `gensolid-feature-shaft-spline`: `tests::hostile::hostile_numbers_through_every_public_function_never_panic_or_hang`
 
 **The action matrix** tries every ordinary action on every face, edge, vertex and body of a
 corpus of designs against a checked-in ratchet ([docs/action-matrix.md](docs/action-matrix.md)).
@@ -353,16 +353,16 @@ A pull request that makes an action pass should record it with `cargo xtask acti
 one that makes a passing action fail fails the sample every CI run checks.
 
 **The reference tests** live in [`tests/oracle/`](tests/oracle/), each a `recipe.json`
-in our own format with an `expected.json` beside it. SolidCraft rebuilds the recipe and compares
+in our own format with an `expected.json` beside it. GenSolid rebuilds the recipe and compares
 body count, volume, area, centre of mass and bounding box (and, where there is a `reference.stl`,
 the surface itself). Expected values are either worked out in closed form
 (`tools/oracle-analytic/`) or computed by building the same recipe in FreeCAD, run as a separate
 program (`tools/freecad-oracle/`); each file says which. The generated
 [reference test report](docs/oracle.md) has the current case count and results. The reference-test
 CI job runs `cargo xtask oracle` during full validation, and on pull requests that reach
-`solidcraft-cli`. A case that
+`gensolid-cli`. A case that
 fails because of a known bug names its issue in `expected.json` (`"known_failure": "#123"`);
-never change an expected value to match SolidCraft's output.
+never change an expected value to match GenSolid's output.
 
 ### Quarantining a flaky test
 
@@ -376,7 +376,7 @@ test and delete the line. A test that fails every time belongs on `KNOWN_FAILING
 
 ## Changing the design file format
 
-A design file says which format it is in (`"format": "solidcraft/N"`). If your change saves
+A design file says which format it is in (`"format": "gensolid/N"`). If your change saves
 something new in a design (a field, a feature type, a new kind of name), or makes older designs
 mean something else, it needs a format change. **Add one file, and edit nothing shared:**
 
@@ -463,7 +463,7 @@ and a fresh CI run:
    by area (`area:kernel`, `area:sketch`, `area:doc`, `area:ui`, `area:infra`). For anything
    bigger than a bug fix that has no issue yet, open one first. **Claim the issue with a draft
    PR** before you start, so two people don't build the same thing:
-   - Check nobody has it: `gh pr list -R tangency-labs/solidcraft --state open --search "#N"`.
+   - Check nobody has it: `gh pr list -R tangency-labs/gensolid --state open --search "#N"`.
    - Branch from the latest `main`, commit `git commit --allow-empty -m "claim: #N"`, push, and
      open a **draft** PR titled `<summary> (#N)`, e.g. `Fillet: variable radius along a chain (#123)`.
    - **The lowest-numbered open PR for an issue wins.** If yours lost, close it (or offer to help
@@ -500,7 +500,7 @@ and a fresh CI run:
    runners. On the fork, set two repository variables (Settings, Secrets and variables, Actions,
    Variables): `CI_RUNNER` to `ubuntu-24.04` and `CI_RUNNER_WINDOWS` to `windows-latest`. Then
    open Actions, CI, Run workflow, pick your branch and tick "Also check WebAssembly and RISC-V"
-   (or `gh workflow run ci.yml --ref <branch> -f cross_compile=true -R <you>/solidcraft`). That
+   (or `gh workflow run ci.yml --ref <branch> -f cross_compile=true -R <you>/gensolid`). That
    runs the jobs the merge queue runs, plus the RISC-V build, more slowly than the project's
    runners, so each job's time limit is three times the usual one while `CI_RUNNER` is set.
 4. Reference the issue (`Fixes #12`). In the PR, say what you tested and how. For geometry work, include the measured numbers (and
@@ -571,7 +571,7 @@ Re-run only a job that runner trouble cancelled, with "Re-run failed jobs". Whil
 active, follow an open PR through its status changes; at handoff, clearly identify anything
 still awaiting merge.
 
-Much of SolidCraft so far was written by AI coding agents (Claude) working in parallel, each
+Much of GenSolid so far was written by AI coding agents (Claude) working in parallel, each
 owning one area, with a human setting direction and reporting bugs. Their working notes are in
 [AGENTS.md](AGENTS.md). Human contributors are just as welcome. Use whatever tools you like, as
 long as the change meets the rules above.
@@ -651,6 +651,6 @@ about 250 KB and a clip under about 1 MB.
 ## Licence
 
 By contributing you agree that your contribution is licensed as MIT OR Apache-2.0, like the rest
-of SolidCraft. A contribution to the branding or the interface icon artwork (`assets/branding`,
+of GenSolid. A contribution to the branding or the interface icon artwork (`assets/branding`,
 `assets/icons/app`, the SVG masters in `crates/look/icons/design/svg`) is licensed under
-[LICENSE-BRAND](LICENSE-BRAND), which lets the maintainers also license it as MIT OR Apache-2.0. SolidCraft isn't affiliated with any CAD vendor; product names are trademarks of their owners (see NOTICE).
+[LICENSE-BRAND](LICENSE-BRAND), which lets the maintainers also license it as MIT OR Apache-2.0. GenSolid isn't affiliated with any CAD vendor; product names are trademarks of their owners (see NOTICE).

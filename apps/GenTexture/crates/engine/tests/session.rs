@@ -1,9 +1,9 @@
 use serde_json::{Value, json};
-use texturecraft_engine::compose::PixelStore;
-use texturecraft_engine::core::{Channel, MIN_RESOLUTION};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Document, Session, command_specs, execute};
+use gentexture_engine::compose::PixelStore;
+use gentexture_engine::core::{Channel, MIN_RESOLUTION};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Document, Session, command_specs, execute};
 
 fn session() -> Session {
     session_at(256)
@@ -11,7 +11,7 @@ fn session() -> Session {
 
 fn session_at(texture_size: u32) -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, texture_size).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
     s.camera.yaw = 0.0;
     s.camera.pitch = 0.0;
     s.update();
@@ -43,7 +43,7 @@ fn scripted_stroke_paints_and_undo_restores() {
     let r = execute(&mut s, "tool.stroke", &json!({"points": [[180, 200], [220, 200]]})).unwrap();
     assert!(r["stamps"].as_u64().unwrap() > 1);
     // The texel under the screen center is now red.
-    let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let hit = s.pick(gentexture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     let res = 256.0;
     let (x, y) = ((hit.uv.x * res) as u32, (hit.uv.y * res) as u32);
     let v = s.caches[0].composite.value(Channel::BaseColor, x, y);
@@ -93,7 +93,7 @@ fn generator_offset_is_settable_and_clamped() {
             .effects
             .iter()
             .find_map(|e| match &e.kind {
-                texturecraft_engine::core::EffectKind::Generator(g) => Some(g.offset),
+                gentexture_engine::core::EffectKind::Generator(g) => Some(g.offset),
                 _ => None,
             })
             .unwrap()
@@ -112,7 +112,7 @@ fn generator_offset_of(s: &Session) -> f32 {
         .effects
         .iter()
         .find_map(|e| match &e.kind {
-            texturecraft_engine::core::EffectKind::Generator(g) => Some(g.offset),
+            gentexture_engine::core::EffectKind::Generator(g) => Some(g.offset),
             _ => None,
         })
         .unwrap()
@@ -131,7 +131,7 @@ fn generator_offset_survives_save_and_reopen_and_undo_restores_it() {
     let path = std::env::temp_dir().join(format!("tc-generator-offset-{}.tcraft", std::process::id()));
     let path = path.to_str().unwrap();
     execute(&mut s, "file.saveCopy", &json!({"path": path})).unwrap();
-    let reopened = texturecraft_engine::file_cmds::open_path(path);
+    let reopened = gentexture_engine::file_cmds::open_path(path);
     let _ = std::fs::remove_file(path);
     assert_eq!(generator_offset_of(&reopened.unwrap()), -0.6, "the offset is saved and read back");
 
@@ -209,7 +209,7 @@ fn polygon_fill_and_color_picker() {
 
 #[test]
 fn color_picker_reads_material_before_cpu_tiles_are_composited() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
 
     let mut s = session();
     let cpu_revision = s.caches[0].revision;
@@ -288,7 +288,7 @@ fn panic_hunt() {
         for p in &hostile {
             let mut s = session_at(MIN_RESOLUTION);
             for texture_set in &mut s.doc.project.texture_sets {
-                texture_set.bake.common.resolution = texturecraft_engine::core::BakeResolution::R64;
+                texture_set.bake.common.resolution = gentexture_engine::core::BakeResolution::R64;
             }
             let _ = execute(&mut s, spec.id, p);
             s.update();
@@ -457,7 +457,7 @@ fn filter_extreme(number: f64) -> Value {
 fn hunt_filters(hostile: &[Value]) {
     let extremes: Vec<Value> = [3.0e38, -3.0e38, 0.0].into_iter().map(filter_extreme).collect();
 
-    for def in texturecraft_engine::filter_lib::FILTERS {
+    for def in gentexture_engine::filter_lib::FILTERS {
         let mut s = session_at(MIN_RESOLUTION);
         execute(&mut s, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1], "roughness": 0.4})).unwrap();
         for target in ["content", "mask"] {
@@ -505,7 +505,7 @@ fn hunt_filter_swaps(hostile: &[Value], extremes: &[Value]) {
         let added = execute(&mut s, "effect.add.filter", &json!({"filter": "none", "target": target})).unwrap();
         let effect = added["effect"].as_u64().unwrap();
 
-        for def in texturecraft_engine::filter_lib::FILTERS {
+        for def in gentexture_engine::filter_lib::FILTERS {
             for given in hostile.iter().chain(extremes) {
                 let mut params = if given.is_object() { given.clone() } else { json!({}) };
                 params["effect"] = json!(effect);
@@ -542,9 +542,9 @@ fn a_panic_inside_an_edit_restores_the_document() {
     let before = s.doc.clone();
     let history = s.history_labels();
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let _ = s.edit("Half done", |s| -> texturecraft_engine::Result<()> {
+        let _ = s.edit("Half done", |s| -> gentexture_engine::Result<()> {
             s.doc.project.name = "changed".into();
-            s.doc.pixels.mask_mut(texturecraft_engine::core::LayerId(u64::MAX), (64, 64));
+            s.doc.pixels.mask_mut(gentexture_engine::core::LayerId(u64::MAX), (64, 64));
             s.doc.resources.insert("half.png".into(), std::sync::Arc::new(vec![1, 2, 3]));
             panic!("boom");
         });
@@ -560,7 +560,7 @@ fn a_panic_inside_an_edit_restores_the_document() {
 fn a_failed_or_panicking_edit_recomposites_the_restored_document() {
     for panics in [false, true] {
         let mut s = session();
-        let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+        let hit = s.pick(gentexture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
         let (x, y) = ((hit.uv.x * 256.0) as u32, (hit.uv.y * 256.0) as u32);
         let red_at = |s: &mut Session| {
             s.update();
@@ -573,7 +573,7 @@ fn a_failed_or_panicking_edit_recomposites_the_restored_document() {
         assert!(painted > 0.9, "the stroke painted: {painted}");
 
         let edit = |s: &mut Session| {
-            let _ = s.edit("Hide everything", |s| -> texturecraft_engine::Result<()> {
+            let _ = s.edit("Hide everything", |s| -> gentexture_engine::Result<()> {
                 s.doc.project.texture_sets[0].stack.clear();
                 s.touched();
                 s.update();
@@ -581,7 +581,7 @@ fn a_failed_or_panicking_edit_recomposites_the_restored_document() {
                 if panics {
                     panic!("boom");
                 }
-                Err(texturecraft_engine::EngineError::Other("nope".into()))
+                Err(gentexture_engine::EngineError::Other("nope".into()))
             });
         };
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| edit(&mut s)));
@@ -611,7 +611,7 @@ fn failed_commands_leave_the_document_unchanged() {
         for p in &hostile {
             let mut s = session_at(MIN_RESOLUTION);
             for texture_set in &mut s.doc.project.texture_sets {
-                texture_set.bake.common.resolution = texturecraft_engine::core::BakeResolution::R64;
+                texture_set.bake.common.resolution = gentexture_engine::core::BakeResolution::R64;
             }
             let (before, history) = (s.doc.clone(), s.history_labels());
             if execute(&mut s, spec.id, p).is_err() && (!same_document(&s.doc, &before) || s.history_labels() != history) {
@@ -625,7 +625,7 @@ fn failed_commands_leave_the_document_unchanged() {
 #[test]
 fn copy_paste_flatten_and_resize_keep_the_look() {
     let mut s = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.9, 0.1, 0.1], "roughness": 0.3})).unwrap();
     execute(&mut s, "mask.add.black", &Value::Null).unwrap();
     execute(&mut s, "effect.add.fill", &json!({"procedural": "checker", "scale": 4})).unwrap();
@@ -641,13 +641,13 @@ fn copy_paste_flatten_and_resize_keep_the_look() {
             assert!((a[k] - b[k]).abs() < 2e-3, "{a:?} {b:?}");
         }
     }
-    assert!(matches!(s.doc.project.layer(id).unwrap().kind, texturecraft_engine::core::LayerKind::Paint));
+    assert!(matches!(s.doc.project.layer(id).unwrap().kind, gentexture_engine::core::LayerKind::Paint));
     // Copy into the other texture set (different resolution).
     execute(&mut s, "textureSet.resolution", &json!({"ts": 1, "resolution": 128})).unwrap();
     execute(&mut s, "layer.copy", &Value::Null).unwrap();
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
     let r = execute(&mut s, "layer.paste", &Value::Null).unwrap();
-    let pasted = texturecraft_engine::core::LayerId(r["layer"].as_u64().unwrap());
+    let pasted = gentexture_engine::core::LayerId(r["layer"].as_u64().unwrap());
     assert_eq!(s.doc.pixels.layer(pasted, Channel::BaseColor).unwrap().width(), 128);
     // Resizing resamples instead of clearing.
     execute(&mut s, "textureSet.resolution", &json!({"ts": 0, "resolution": 512})).unwrap();
@@ -717,7 +717,7 @@ fn image_resource_lookup_accepts_extension_and_stem() {
 #[test]
 fn image_resource_lookup_ignores_linked_packages() {
     use std::sync::Arc;
-    use texturecraft_engine::core::{LayerId, LayerKind, Source};
+    use gentexture_engine::core::{LayerId, LayerKind, Source};
 
     let mut s = session();
     s.doc.resources.insert("wood.mcraft".into(), Arc::new(b"package bytes".to_vec()));
@@ -810,7 +810,7 @@ fn projection_tool_paints_the_stencil_colors() {
     }
     let vp = s.viewport;
     let at = |s: &Session, x: f32| {
-        let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(x, 200.0), vp).unwrap();
+        let hit = s.pick(gentexture_engine::geom::glam::Vec2::new(x, 200.0), vp).unwrap();
         s.caches[0].composite.value(Channel::BaseColor, (hit.uv.x * 256.0) as u32, (hit.uv.y * 256.0) as u32)
     };
     let left = at(&s, 150.0);
@@ -891,11 +891,11 @@ fn a_stroke_blocked_by_a_stencil_keeps_pixels_and_history() {
         let redo = session.redo_labels();
         let revision = session.revision;
         let tile_bytes = session.doc.pixels.bytes();
-        let tiles = session.doc.pixels.layers.values().map(texturecraft_texel::TileImage::allocated_count).sum::<usize>();
+        let tiles = session.doc.pixels.layers.values().map(gentexture_texel::TileImage::allocated_count).sum::<usize>();
         let color = base_color_at(&session, BLACK_DAB_X);
 
         let stroke = execute(&mut session, "tool.stroke", &json!({"points": [[BLACK_DAB_X, DAB_Y]]})).unwrap();
-        let after_tiles = session.doc.pixels.layers.values().map(texturecraft_texel::TileImage::allocated_count).sum::<usize>();
+        let after_tiles = session.doc.pixels.layers.values().map(gentexture_texel::TileImage::allocated_count).sum::<usize>();
         let after_tile_bytes = session.doc.pixels.bytes();
         println!("{tool}: {tiles} -> {after_tiles} retained tiles, {tile_bytes} -> {after_tile_bytes} retained tile bytes");
 
@@ -920,7 +920,7 @@ fn a_stroke_blocked_by_a_stencil_drops_its_unused_mask_effect() {
     execute(&mut session, "tool.stroke", &json!({"points": [[WHITE_DAB_X, DAB_Y]]})).unwrap();
     let painted_color = base_color_at(&session, WHITE_DAB_X);
     let id = session.selected_layer_id().unwrap();
-    session.target = texturecraft_engine::StackTarget::Mask;
+    session.target = gentexture_engine::StackTarget::Mask;
     let history = session.history_labels();
     let next_id = session.doc.project.next_id;
     assert!(session.doc.project.layers[&id].mask.is_none());
@@ -991,13 +991,13 @@ use not_starting::NotStarting;
 /// A device error at the GPU brush start fails the stroke; only a refusal paints on the CPU
 #[test]
 fn a_gpu_brush_start_error_fails_the_stroke_and_a_refusal_paints_on_the_cpu() {
-    use texturecraft_engine::gpu_failure::GpuFailure;
+    use gentexture_engine::gpu_failure::GpuFailure;
 
     for failure in [GpuFailure::Device("The GPU reported an error in a test".into()), GpuFailure::Refused("adapter limits in a test".into())] {
         let mut session = session_at(TEXTURE_SIZE);
         execute(&mut session, "tool.paint", &Value::Null).unwrap();
         execute(&mut session, "tool.material", &json!({"channel": "baseColor", "color": [1.0, 0.0, 0.0]})).unwrap();
-        session.brush_device = Some(texturecraft_engine::brush_device::BrushBackend {
+        session.brush_device = Some(gentexture_engine::brush_device::BrushBackend {
             device: std::sync::Arc::new(NotStarting(failure.clone())),
             surface: std::sync::Arc::downgrade(&session.caches[0].gbuf),
         });
@@ -1035,7 +1035,7 @@ fn a_failed_gpu_brush_readback_is_returned_not_painted_on_the_cpu() {
             execute(&mut session, "tool.stencil", &json!({"image": name, "scale": 1.0, "tile": true})).unwrap();
         }
         execute(&mut session, "tool.material", &json!({"channel": "baseColor", "color": [1.0, 0.0, 0.0]})).unwrap();
-        session.brush_device = Some(texturecraft_engine::brush_device::BrushBackend {
+        session.brush_device = Some(gentexture_engine::brush_device::BrushBackend {
             device: std::sync::Arc::new(FailingReadback { alpha, allow_first_projection: false }),
             surface: std::sync::Arc::downgrade(&session.caches[0].gbuf),
         });
@@ -1060,8 +1060,8 @@ fn a_failed_mask_stroke_preserves_an_intervening_rename_without_keeping_its_mask
     execute(&mut session, "layer.add.fill", &json!({"color": "#FF0000"})).unwrap();
     let layer = session.selected_layer_id().unwrap();
     let original_name = session.doc.project.layers[&layer].name.clone();
-    session.target = texturecraft_engine::StackTarget::Mask;
-    session.brush_device = Some(texturecraft_engine::brush_device::BrushBackend {
+    session.target = gentexture_engine::StackTarget::Mask;
+    session.brush_device = Some(gentexture_engine::brush_device::BrushBackend {
         device: std::sync::Arc::new(FailingReadback { alpha: true, allow_first_projection: false }),
         surface: std::sync::Arc::downgrade(&session.caches[0].gbuf),
     });
@@ -1095,7 +1095,7 @@ fn failed_readback_preserves_independent_paint_on_the_same_layer() {
             execute(&mut session, "tool.stencil", &json!({"image": name, "scale": 1.0, "tile": true})).unwrap();
         }
 
-        session.brush_device = Some(texturecraft_engine::brush_device::BrushBackend {
+        session.brush_device = Some(gentexture_engine::brush_device::BrushBackend {
             device: std::sync::Arc::new(FailingReadback { alpha, allow_first_projection }),
             surface: std::sync::Arc::downgrade(&session.caches[0].gbuf),
         });
@@ -1129,7 +1129,7 @@ fn a_whole_uv_stroke_reads_its_stencil_from_the_device() {
     execute(&mut session, "tool.projection", &Value::Null).unwrap();
     execute(&mut session, "tool.stencil", &json!({"image": name, "scale": 1.0, "tile": true})).unwrap();
     execute(&mut session, "tool.material", &json!({"channel": "baseColor", "color": [1.0, 0.0, 0.0]})).unwrap();
-    session.brush_device = Some(texturecraft_engine::brush_device::BrushBackend {
+    session.brush_device = Some(gentexture_engine::brush_device::BrushBackend {
         device: std::sync::Arc::new(FailingReadback { alpha: false, allow_first_projection: false }),
         surface: std::sync::Arc::downgrade(&session.caches[0].gbuf),
     });
@@ -1151,7 +1151,7 @@ fn a_mask_stroke_shows_through_the_stencil_while_painting_as_it_commits() {
     // A red fill under a white mask the stroke paints black
     execute(&mut session, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
     execute(&mut session, "mask.add.white", &Value::Null).unwrap();
-    session.target = texturecraft_engine::StackTarget::Mask;
+    session.target = gentexture_engine::StackTarget::Mask;
     session.tool.mask_value = 0.0;
     execute(&mut session, "tool.paint", &Value::Null).unwrap();
     execute(&mut session, "tool.stencil", &json!({"image": name, "scale": 1.0, "tile": true})).unwrap();
@@ -1207,8 +1207,8 @@ fn a_live_paint_stroke_shows_through_the_stencil_on_every_channel_it_paints() {
 #[test]
 fn smart_materials_save_and_load_with_pixels() {
     let mut s = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
-    let group = texturecraft_engine::materials::apply(&mut s, "steel_painted_worn").unwrap();
+    s.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
+    let group = gentexture_engine::materials::apply(&mut s, "steel_painted_worn").unwrap();
     let before = s.doc.project.walk(0).len();
     let bytes = s.smart_material_bytes(group, "My Steel").unwrap();
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
@@ -1223,7 +1223,7 @@ fn smart_materials_save_and_load_with_pixels() {
 /// A solo project can spend the whole frame preparing its view before any committed tile runs.
 #[test]
 fn soloed_commit_makes_progress_even_when_setup_exhausts_each_frame() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
 
     let mut s = Session::new_project("solo", primitives::plane(2.0, 1), "builtin:plane", None, 2048).unwrap();
     execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
@@ -1257,7 +1257,7 @@ fn soloed_commit_makes_progress_even_when_setup_exhausts_each_frame() {
 /// settle at low priority to exactly what a full recomposite gives; undo restores.
 #[test]
 fn committed_strokes_settle_to_the_full_composite() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -1276,7 +1276,7 @@ fn committed_strokes_settle_to_the_full_composite() {
             "mask" => {
                 execute(&mut s, "tool.select", &json!({"tool": "paint"})).unwrap();
                 execute(&mut s, "mask.add.white", &Value::Null).unwrap();
-                s.target = texturecraft_engine::StackTarget::Mask;
+                s.target = gentexture_engine::StackTarget::Mask;
                 s.tool.mask_value = 0.2;
             }
             _ => {}
@@ -1313,9 +1313,9 @@ fn committed_strokes_settle_to_the_full_composite() {
 
 #[test]
 fn cancelling_a_mask_stroke_does_not_reuse_its_paint_margin() {
-    use texturecraft_engine::StackTarget;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::StackTarget;
+    use gentexture_engine::core::LayerId;
+    use gentexture_engine::geom::glam::Vec2;
 
     let mut s = Session::new_project("t", primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
     execute(&mut s, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
@@ -1354,8 +1354,8 @@ fn cancelling_a_mask_stroke_does_not_reuse_its_paint_margin() {
 
 #[test]
 fn painting_near_an_edge_refreshes_the_opposite_edge_of_a_wrapping_mask() {
-    use texturecraft_engine::StackTarget;
-    use texturecraft_engine::core::LayerId;
+    use gentexture_engine::StackTarget;
+    use gentexture_engine::core::LayerId;
 
     let mut session = Session::new_project("Wrapping mask", primitives::plane(1.0, 1), "builtin:plane", None, 256).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"color": [1.0, 0.0, 0.0]})).unwrap();
@@ -1383,7 +1383,7 @@ fn painting_near_an_edge_refreshes_the_opposite_edge_of_a_wrapping_mask() {
 
 #[test]
 fn synchronizing_a_saved_channel_order_preserves_the_composite() {
-    let mut session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 64).unwrap();
     session.doc.project.texture_sets[0].channels.reverse();
     let bytes = session.to_project_bytes().unwrap();
     let mut reopened = Session::from_project_bytes(&bytes).unwrap();
@@ -1403,7 +1403,7 @@ fn a_pending_resize_cannot_change_a_replacement_project() {
     execute(&mut session, "project.new", &json!({"mesh": "cube", "resolution": 128})).unwrap();
     let before = session.doc.clone();
 
-    let output = task.run(&texturecraft_engine::bake::Progress::new()).unwrap();
+    let output = task.run(&gentexture_engine::bake::Progress::new()).unwrap();
     let result = session.apply_resize(output);
 
     assert!(result.is_err(), "a resize from the previous project was accepted");
@@ -1415,7 +1415,7 @@ fn a_pending_resize_cannot_change_a_replacement_project() {
 /// while it ran, and undoes in one step.
 #[test]
 fn background_resizes_match_the_command_and_keep_later_edits() {
-    use texturecraft_engine::bake::Progress;
+    use gentexture_engine::bake::Progress;
     let stroke = |s: &mut Session, y: u32| {
         execute(s, "tool.stroke", &json!({"points": [[150, y], [250, y]]})).unwrap();
     };
@@ -1458,7 +1458,7 @@ fn background_resizes_match_the_command_and_keep_later_edits() {
 /// A 2048 sphere set with a fill layer and an empty paint layer, a small brush, and the
 /// oracle: the composite after recompositing every covered tile from scratch.
 fn painted_set() -> Session {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -1470,7 +1470,7 @@ fn painted_set() -> Session {
     s
 }
 
-fn full(s: &mut Session) -> texturecraft_engine::compose::Composite {
+fn full(s: &mut Session) -> gentexture_engine::compose::Composite {
     s.caches[0].invalidate_all();
     s.update();
     s.caches[0].composite.clone()
@@ -1504,7 +1504,7 @@ fn undo_recomposites_only_changed_tiles() {
 
 #[test]
 fn undo_keeps_a_stroke_local_when_a_different_layer_has_a_blur() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -1539,7 +1539,7 @@ fn polygon_fill_recomposites_only_changed_tiles() {
     execute(&mut s, "tool.stroke", &json!({"points": [[150, 240], [170, 250]]})).unwrap();
     execute(&mut s, "tool.polygonFill", &Value::Null).unwrap();
     s.update();
-    let tris = s.polygon_fill(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let tris = s.polygon_fill(gentexture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     assert!(tris > 0);
     let (dirty, covered) = (s.caches[0].dirty.len(), s.caches[0].covered_tiles.len());
     assert!(0 < dirty && dirty < covered / 4, "{dirty} of {covered} tiles dirty after one triangle");
@@ -1639,11 +1639,11 @@ fn changing_generator_kind_keeps_the_effect_identity_and_settings() {
 
     execute(&mut state, "effect.set", &json!({"effect": effect, "generator": "ambientOcclusion"})).unwrap();
 
-    let (owner, edited) = state.doc.project.effect(texturecraft_core::LayerId(effect)).unwrap();
-    assert!(matches!(&edited.kind, texturecraft_core::EffectKind::Generator(generator)
-        if generator.kind == texturecraft_core::GeneratorKind::AmbientOcclusion
+    let (owner, edited) = state.doc.project.effect(gentexture_core::LayerId(effect)).unwrap();
+    assert!(matches!(&edited.kind, gentexture_core::EffectKind::Generator(generator)
+        if generator.kind == gentexture_core::GeneratorKind::AmbientOcclusion
             && generator.level == 0.2
-            && matches!(generator.inputs.get(&texturecraft_core::BakedMap::AmbientOcclusion), Some(texturecraft_core::Source::Uniform([0.25, 0.25, 0.25])))));
+            && matches!(generator.inputs.get(&gentexture_core::BakedMap::AmbientOcclusion), Some(gentexture_core::Source::Uniform([0.25, 0.25, 0.25])))));
     assert_eq!(edited.name, "Keep me");
     assert_eq!(edited.opacity, 0.4);
     let layer = state.doc.project.layer(owner).unwrap();
@@ -1702,7 +1702,7 @@ fn unparseable_color_param_returns_error() {
 
 #[test]
 fn resetting_a_stencil_puts_back_its_placement_only() {
-    let mut stencil = texturecraft_engine::StencilState::new("logo.png");
+    let mut stencil = gentexture_engine::StencilState::new("logo.png");
     stencil.center = [0.4, -0.2];
     stencil.scale = 2.0;
     stencil.rotation = 30.0;
@@ -1716,7 +1716,7 @@ fn resetting_a_stencil_puts_back_its_placement_only() {
 fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
     let mut s = session();
     let layer = execute(&mut s, "layer.add.paint", &json!({})).unwrap()["layer"].as_u64().unwrap();
-    let read = |s: &Session| s.doc.project.layers[&texturecraft_engine::core::LayerId(layer)].channels.clone();
+    let read = |s: &Session| s.doc.project.layers[&gentexture_engine::core::LayerId(layer)].channels.clone();
     let before = read(&s);
     execute(
         &mut s,
@@ -1725,7 +1725,7 @@ fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
     )
     .unwrap();
     let after = read(&s);
-    assert_eq!((after[&Channel::BaseColor].mode, after[&Channel::BaseColor].opacity), (texturecraft_engine::core::BlendMode::Multiply, 0.25));
+    assert_eq!((after[&Channel::BaseColor].mode, after[&Channel::BaseColor].opacity), (gentexture_engine::core::BlendMode::Multiply, 0.25));
     assert_eq!((after[&Channel::Roughness].mode, after[&Channel::Roughness].opacity), (before[&Channel::Roughness].mode, 0.5));
     assert_eq!(after[&Channel::Metallic], before[&Channel::Metallic], "channels not listed stay as they were");
 
@@ -1758,7 +1758,7 @@ fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
 
 #[test]
 fn uniform_uv_sets_do_not_materialize_padding_until_explicitly_read() {
-    use texturecraft_engine::{Solo, texel::DilationMap};
+    use gentexture_engine::{Solo, texel::DilationMap};
     for uv_scale in [1.0, 0.0, 0.5] {
         let mut mesh = primitives::plane(1.0, 1);
         for uv in &mut mesh.uvs {
@@ -1769,11 +1769,11 @@ fn uniform_uv_sets_do_not_materialize_padding_until_explicitly_read() {
         let layer = session.selected_layer().unwrap();
         session.set_solo(Some(Solo { layer, ignore_mask: false }));
         session.update();
-        let options = texturecraft_engine::file_cmds::export_options(&session, &json!({"format": "png"}), "test").unwrap();
+        let options = gentexture_engine::file_cmds::export_options(&session, &json!({"format": "png"}), "test").unwrap();
         session.export_files(&[0], &options).unwrap();
         let before = session.memory().total();
         let coverage = session.caches[0].gbuf.coverage_mask();
-        let oracle = DilationMap::in_blocks(&coverage, 128, 128, Some(texturecraft_engine::session::DISPLAY_PADDING), 128);
+        let oracle = DilationMap::in_blocks(&coverage, 128, 128, Some(gentexture_engine::session::DISPLAY_PADDING), 128);
         assert_eq!(session.caches[0].dilation.src, oracle.src);
         let added = session.memory().total() - before;
         let expected = if uv_scale == 0.5 { 0 } else { 128 * 128 * size_of::<u32>() };
@@ -1783,7 +1783,7 @@ fn uniform_uv_sets_do_not_materialize_padding_until_explicitly_read() {
 
 #[test]
 fn a_budgeted_slice_composites_the_brush_then_the_visible_uv_before_the_backlog() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use gentexture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("demand", primitives::plane(1.0, 1), "builtin:plane", None, 512).unwrap();
     execute(&mut s, "tool.material", &json!({"channel":"baseColor","color":[1.0,0.0,0.0]})).unwrap();
     let uv = Vec2::splat(0.9375);
@@ -1822,7 +1822,7 @@ fn a_budgeted_slice_composites_the_brush_then_the_visible_uv_before_the_backlog(
 fn parked_bands_stay_while_the_cache_ledger_has_them_counted() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
-    use texturecraft_engine::compose::cache_budget::{CacheLedger, Memory};
+    use gentexture_engine::compose::cache_budget::{CacheLedger, Memory};
 
     let available = Arc::new(AtomicU64::new(u64::MAX / 2));
     let reading = available.clone();
@@ -1881,7 +1881,7 @@ fn switching_materials_reuses_idle_bands_within_the_active_budget() {
 
 #[test]
 fn interleaved_sessions_render_depth_from_their_own_mesh() {
-    use texturecraft_engine::geom::{Mesh, glam::Vec3};
+    use gentexture_engine::geom::{Mesh, glam::Vec3};
 
     let make_mesh = |front_edge| {
         let mut positions = vec![
@@ -1938,7 +1938,7 @@ fn interleaved_sessions_render_depth_from_their_own_mesh() {
 #[test]
 fn a_full_history_still_counts_each_new_step() {
     let mut session = session();
-    for _ in 0..texturecraft_engine::history_limit::DEFAULT_HISTORY_STEPS as usize {
+    for _ in 0..gentexture_engine::history_limit::DEFAULT_HISTORY_STEPS as usize {
         execute(&mut session, "tool.stroke", &json!({"points": [[180, 200], [220, 200]]})).unwrap();
     }
     let (labels, added) = (session.history_labels(), session.steps_added());

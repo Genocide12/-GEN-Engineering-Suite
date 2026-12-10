@@ -1,7 +1,7 @@
-//! The kernel router: SolidCraft's one door to a B-rep kernel (docs/design/kernel-layer.md §1).
+//! The kernel router: GenSolid's one door to a B-rep kernel (docs/design/kernel-layer.md §1).
 //!
-//! Every app crate calls the kernel through this crate's paths (`solidcraft_kernel::fillet`,
-//! `solidcraft_kernel::Body`, ...). It names no kernel itself: solidcore's adapter, the kernel we
+//! Every app crate calls the kernel through this crate's paths (`gensolid_kernel::fillet`,
+//! `gensolid_kernel::Body`, ...). It names no kernel itself: solidcore's adapter, the kernel we
 //! ship, is `crates/kernel-solidcore`, and the other kernels compiled in reach the app through the
 //! kernel interface (`crates/kernel-api`) and the router's registration (`held_kernel`).
 //!
@@ -38,24 +38,24 @@
 /// The application's error, kernel-api's, in every build: the stub build's refusals and caught
 /// panics are it too (solidcore's adapter, re-exported below, names the same type).
 #[cfg(not(feature = "solidcore"))]
-pub use solidcraft_kernel_api::error::{KernelError, Result};
+pub use gensolid_kernel_api::error::{KernelError, Result};
 #[cfg(feature = "solidcore")]
-pub use solidcraft_kernel_solidcore::*;
-/// The stub build's bodies built face by face, as `solidcraft_kernel::assemble`.
+pub use gensolid_kernel_solidcore::*;
+/// The stub build's bodies built face by face, as `gensolid_kernel::assemble`.
 #[cfg(not(feature = "solidcore"))]
 pub use stub::assemble;
 /// The stub build's bodies and the operations on them, under the names the solidcore build
 /// re-exports from its adapter, each refused.
 #[cfg(not(feature = "solidcore"))]
 pub use stub::body::*;
-/// The stub build's analytic surfaces of a record's faces, as `solidcraft_kernel::offset`.
+/// The stub build's analytic surfaces of a record's faces, as `gensolid_kernel::offset`.
 #[cfg(not(feature = "solidcore"))]
 pub use stub::offset;
 /// The stub build's sweep path searches, under the names the solidcore build re-exports from its
 /// adapter, each unanswered.
 #[cfg(not(feature = "solidcore"))]
 pub use stub::path::{path_nearest, path_plane_normal};
-/// The stub build's exact record queries, as `solidcraft_kernel::query` as in the solidcore build.
+/// The stub build's exact record queries, as `gensolid_kernel::query` as in the solidcore build.
 #[cfg(not(feature = "solidcore"))]
 pub use stub::query;
 
@@ -106,30 +106,30 @@ pub use modelling::{
     sweep_point_path_with, sweep_whole_sides, sweep_with, swept_volume, thicken, torus, transform_face, trim_keep, wedge,
 };
 
-/// SolidCraft's kernel interface: the trait each kernel's adapter implements, its operations,
+/// GenSolid's kernel interface: the trait each kernel's adapter implements, its operations,
 /// inputs and errors. The router's own, so the stub build has it too.
-pub use solidcraft_kernel_api as api;
+pub use gensolid_kernel_api as api;
 /// A sweep path's segment, kernel-api's `PathSpan` under the name the applications use, in every
 /// build: the type the solidcore adapter re-exports as `PathSeg` too.
-pub use solidcraft_kernel_api::PathSpan as PathSeg;
-pub use solidcraft_kernel_api::brep_values::sketch_record_curve;
-pub use solidcraft_kernel_api::face_sources::{CapSignature, FaceSource};
+pub use gensolid_kernel_api::PathSpan as PathSeg;
+pub use gensolid_kernel_api::brep_values::sketch_record_curve;
+pub use gensolid_kernel_api::face_sources::{CapSignature, FaceSource};
 /// The largest-size-that-fits words a refusal carries, read and written the same in every build.
-pub use solidcraft_kernel_api::fit::{
+pub use gensolid_kernel_api::fit::{
     BlendFit, built_fit_note, largest_fit_note, named_blend_fit, named_fit, names_largest_fit, scale_fit_note, with_fit_note, without_fit_note,
 };
 /// The record's planar region boundaries and their history, as solidcore's adapter names them.
-pub use solidcraft_kernel_api::record::{BoundaryLoop, InputBoundary, RegionWithHistory};
-pub use solidcraft_kernel_api::validation::Validation;
-pub use solidcraft_kernel_api::watch;
+pub use gensolid_kernel_api::record::{BoundaryLoop, InputBoundary, RegionWithHistory};
+pub use gensolid_kernel_api::validation::Validation;
+pub use gensolid_kernel_api::watch;
 /// kernel-api's value types the application names at the root, in every build: the same items the
 /// solidcore adapter re-exports, so the stub build has them too.
-pub use solidcraft_kernel_api::{
+pub use gensolid_kernel_api::{
     ChamferSide, Construction, Continuity, DraftCorner, EndChamfer, ErrorCode, FilletTurn, RailFit, SweepOrientation, TrimKeep,
 };
-pub use solidcraft_kernel_api::{EdgeExact, FaceExact};
+pub use gensolid_kernel_api::{EdgeExact, FaceExact};
 /// What splits faces or bodies (a plane, a face, a body, curves swept), over this build's body.
-pub type SplitTool<'a> = solidcraft_kernel_api::SplitTool<'a, Body>;
+pub type SplitTool<'a> = gensolid_kernel_api::SplitTool<'a, Body>;
 /// Meshes fitted as solids and repaired, by the kernel that runs the call.
 pub mod mesh_fit;
 /// A morph's checks, answered by the kernel that runs the call.
@@ -203,13 +203,13 @@ pub use rigor::with_rigor;
 pub use runtime::{Stop, for_each_on_threads, kernel_thread, map_on_threads, stop_token};
 pub use validity::{SmlibCheck, Validity, largest_gap, validity};
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 
 /// A kernel compiled into this build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
-    /// solidcore, through its adapter (`solidcraft_kernel_solidcore::backend::Solidcore`): the
-    /// kernel SolidCraft maintains, and the default.
+    /// solidcore, through its adapter (`gensolid_kernel_solidcore::backend::Solidcore`): the
+    /// kernel GenSolid maintains, and the default.
     #[cfg(feature = "solidcore")]
     Solidcore,
     /// No kernel: the stub build (`--no-default-features`, `cargo xtask kernel-stub`), which has

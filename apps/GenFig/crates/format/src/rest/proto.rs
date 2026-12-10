@@ -2,12 +2,12 @@
 //! `transitionNodeID`, scrolling (`overflowDirection`, `scrollBehavior`), and the pages'
 //! `prototypeDevice`, `prototypeBackgrounds` and `prototypeStartNodeID`.
 
-use figcraft_doc::color::PaintKind;
-use figcraft_doc::proto::{
+use genfig_doc::color::PaintKind;
+use genfig_doc::proto::{
     Action, ConditionalBlock, DeviceRotation, Direction, Easing, Expr, ExprOp, Interaction, KeyMods, MAX_ACTION_DEPTH, MAX_EXPR_DEPTH,
     MAX_VIDEO_SECS, Overflow, OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition, Transition, Trigger, VideoOp, gamepad_button,
 };
-use figcraft_doc::{Node, NodeId, VariableType, VariableValue};
+use genfig_doc::{Node, NodeId, VariableType, VariableValue};
 use serde_json::{Value, json};
 
 use super::Ctx;

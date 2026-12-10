@@ -4,7 +4,7 @@
 //! share run. An application refuses a tongue whose flat does not lie clear in its hole from
 //! these; the pieces' common part comes from its planar booleans.
 //!
-//! Not upstream (SolidCraft's tongue check, `crates/doc`'s `refuse_overlaps` and `meeting`, moved
+//! Not upstream (GenSolid's tongue check, `crates/doc`'s `refuse_overlaps` and `meeting`, moved
 //! into the kernel so the layers above compute no geometry, docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion. [`shared_edge_ways`] reads each pair
@@ -17,7 +17,7 @@ use super::prune;
 use super::{Joint, JointKind, Lap, Sheet, Zone};
 use cad_values::Vec2;
 use cad_values::{Region2, Seg2};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// How far (mm) a point may lie off a line and still lie on it, and how long a stretch two
 /// edges share must be to count: the planar booleans' rounding of the edges they cut.
@@ -73,9 +73,9 @@ pub fn overlap_across(a: &Region2, common: &[Region2], zone: &Zone) -> Option<(f
     let side = if (centre - m).dot(e.perp()) < 0.0 { -1.0 } else { 1.0 };
     let n = e.perp() * side;
     // Along `n`: where `a` ends, and where `common` begins and ends (holes lie inside an outline).
-    let (_, far) = solidcraft_kernel::affine::region_extent_along(a, n, REACH)?;
+    let (_, far) = gensolid_kernel::affine::region_extent_along(a, n, REACH)?;
     let (lo, hi) = common.iter().try_fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), r| {
-        let (l, h) = solidcraft_kernel::affine::region_extent_along(r, n, REACH)?;
+        let (l, h) = gensolid_kernel::affine::region_extent_along(r, n, REACH)?;
         Some((lo.min(l), hi.max(h)))
     })?;
     Some(((far - lo).max(0.0), (hi - lo).max(0.0)))
@@ -325,7 +325,7 @@ mod tests {
     /// Counts the work on a development of many pieces: two runs of cells side by side, the
     /// second a cell on, that share the sides of the cells they have in common. Prints the pairs
     /// of lines the predicate was asked about, before the sweep and after.
-    /// `cargo test --profile profiling -p solidcraft-feature-sheet-metal --lib -- --ignored --nocapture shared_edges_count`
+    /// `cargo test --profile profiling -p gensolid-feature-sheet-metal --lib -- --ignored --nocapture shared_edges_count`
     #[test]
     #[ignore = "prints counts; run by hand"]
     fn shared_edges_count_before_and_after_on_a_long_unfolding() {

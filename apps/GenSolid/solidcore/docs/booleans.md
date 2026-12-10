@@ -987,7 +987,7 @@ What the port does today:
   along the crossing lines: two cylinders of radius 5, or two pins of radius 0.95 under a half
   torus, overlapping by 1.01e-5 to 1.99e-5, unite in either order into one valid solid of the
   two less their lens (`solidcore-ops` `boolean.rs`). Open: a cylinder whose seam lies on the
-  line the walls touch along (solidcore's `make_cylinder`; SolidCraft's seam lies 0.6131 rad
+  line the walls touch along (solidcore's `make_cylinder`; GenSolid's seam lies 0.6131 rad
   off it) still fails in the intersection before the strips are classified for most of the
   band (status 1001, or a body the check fails), as it did before #24065; and the strips of
   cones, and of one cylinder inside another, are not merged.
@@ -1316,7 +1316,7 @@ A reviewer can check each of these on a change to the boolean.
 - **Missing material** is a face set called inside (union) or outside (intersection) wrongly, or a
   coincident pair taken for opposite sides. **An open result** is a face kept on one side and
   dropped on the other, usually a common edge one body has and the other does not.
-- **Check the flags.** The fixes are off by default; SolidCraft names its own. A result that differs
+- **Check the flags.** The fixes are off by default; GenSolid names its own. A result that differs
   between the two is usually a flag (`UpstreamFixes::NAMES`).
 - **Check tolerances last.** A near-tangent or near-coincident pair within the zone tolerance is §5
   or §6, not a classification bug; the answer is a decision made once, never a widened tolerance.

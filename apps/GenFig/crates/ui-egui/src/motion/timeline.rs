@@ -2,8 +2,8 @@
 //! layer / property / clip rows, and the ruler and tracks beside it.
 
 use egui::{Align2, CornerRadius, Key, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use figcraft_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
-use figcraft_doc::{Document, NodeId};
+use genfig_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
+use genfig_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use std::collections::HashSet;
@@ -1453,9 +1453,9 @@ mod tests {
         assert!((shown(58.4) - 58.0).abs() < f64::EPSILON, "{}", fps_text(Some(58.4), 24));
     }
     use crate::motion::ClipEdge;
-    use figcraft_doc::Document;
-    use figcraft_doc::anim::motion;
-    use figcraft_doc::anim::motion::{AnimProperty, AnimValue};
+    use genfig_doc::Document;
+    use genfig_doc::anim::motion;
+    use genfig_doc::anim::motion::{AnimProperty, AnimValue};
 
     #[test]
     fn stretching_a_zero_width_layer_span_keeps_the_motion() {
@@ -1463,7 +1463,7 @@ mod tests {
         // it has nothing to scale, and trimming its start would clamp to `hi - 1`, whose bounds
         // cross at `hi == 0` and panic.
         let mut m = motion::NodeMotion::default();
-        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(figcraft_geom::Vec2::new(4.0, 6.0)), None);
+        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(genfig_geom::Vec2::new(4.0, 6.0)), None);
         for edge in [ClipEdge::TrimStart, ClipEdge::TrimEnd] {
             assert_eq!(layer_dragged(&m, 0, 0, edge, 40), m, "{edge:?}: nothing to stretch");
             assert_eq!(layer_dragged(&m, 0, 0, edge, -40), m, "{edge:?}: nor backwards");
@@ -1474,9 +1474,9 @@ mod tests {
     /// whatever order they were keyed in.
     #[test]
     fn text_tracks_list_under_a_text_group_in_inspector_order() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let created = s.execute("text.create", &serde_json::json!({"text": "Hello", "x": 0, "y": 0})).unwrap();
-        let layer = figcraft_doc::NodeId(created["id"].as_u64().unwrap());
+        let layer = genfig_doc::NodeId(created["id"].as_u64().unwrap());
         s.execute("select.set", &serde_json::json!({"ids": [layer]})).unwrap();
         let mut u = crate::layers_drag_tests::Ui::new(s);
         crate::motion::set_open(&mut u.app, true);
@@ -1498,15 +1498,15 @@ mod tests {
 
     #[test]
     fn property_rows_follow_the_inspector_with_the_gradient_under_fill() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let made = s.execute("node.create", &serde_json::json!({"type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-        let layer = figcraft_doc::NodeId(made["id"].as_u64().unwrap());
+        let layer = genfig_doc::NodeId(made["id"].as_u64().unwrap());
         let page = s.page().unwrap();
         {
             let n = s.doc_mut().unwrap().node_mut(layer).unwrap();
             // Keyed out of order: stroke, a stop's colour, the end handle, the solid fill, a stop's position.
-            let c = AnimValue::Color(figcraft_color::Color::BLACK);
-            let v = AnimValue::Vec2(figcraft_geom::Vec2::ZERO);
+            let c = AnimValue::Color(genfig_color::Color::BLACK);
+            let v = AnimValue::Vec2(genfig_geom::Vec2::ZERO);
             for (p, val) in [
                 (AnimProperty::StrokeColor, c),
                 (AnimProperty::GradientStopColor(1), c),
@@ -1528,8 +1528,8 @@ mod tests {
 
     #[test]
     fn a_colour_value_shows_its_alpha() {
-        let half = AnimValue::Color(figcraft_color::Color::new(1.0, 1.0, 1.0, 0.5));
-        let opaque = AnimValue::Color(figcraft_color::Color::new(1.0, 1.0, 1.0, 1.0));
+        let half = AnimValue::Color(genfig_color::Color::new(1.0, 1.0, 1.0, 0.5));
+        let opaque = AnimValue::Color(genfig_color::Color::new(1.0, 1.0, 1.0, 1.0));
         let stop = AnimProperty::GradientStopColor(0);
         assert_eq!(super::value_text(stop, opaque), "#FFFFFF");
         assert_eq!(super::value_text(stop, half), "#FFFFFF80", "a fade in alpha alone still reads");

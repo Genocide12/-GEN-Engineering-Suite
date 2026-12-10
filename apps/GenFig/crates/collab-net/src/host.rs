@@ -7,10 +7,10 @@
 use std::io;
 use std::net::{SocketAddr, TcpListener};
 
-use figcraft_collab::message::{Access, ClientMsg, Hello, PROTOCOL, Peer, Presence, ServerMsg};
-use figcraft_collab::{Outgoing, Server, same_secret};
-use figcraft_doc::Document;
-use figcraft_engine::live::{Event, PEOPLE};
+use genfig_collab::message::{Access, ClientMsg, Hello, PROTOCOL, Peer, Presence, ServerMsg};
+use genfig_collab::{Outgoing, Server, same_secret};
+use genfig_doc::Document;
+use genfig_engine::live::{Event, PEOPLE};
 
 pub use crate::hub::REMOVED;
 use crate::hub::{Admission, Backend, Closing, Hosting, Local, clean_name, to_local};
@@ -39,7 +39,7 @@ pub struct HostConfig {
     /// The host's own name (empty: "Host").
     pub name: String,
     pub limits: NetLimits,
-    pub core: figcraft_collab::Limits,
+    pub core: genfig_collab::Limits,
     /// Serve TLS with a certificate made for this session ([`crate::cert`]): every guest must
     /// connect over it, to exactly that certificate ([`Host::cert_sha256`] for their links). For
     /// a host others reach over a network, where the token would otherwise travel in the clear.
@@ -137,7 +137,7 @@ impl Host {
             token: String::new(),
             name,
             color: PEOPLE[0].to_string(),
-            client_version: figcraft_collab::message::client_version(),
+            client_version: genfig_collab::message::client_version(),
             resume: None,
         };
         let (me, outs) = server.join(hello).map_err(|r| io::Error::other(format!("{r:?}")))?;

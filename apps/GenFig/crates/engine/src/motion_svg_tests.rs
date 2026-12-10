@@ -1,10 +1,10 @@
 //! `motion.export {format: "svg"}`: the timeline as SMIL animation in the layer's SVG export.
 
 use base64::Engine as _;
-use figcraft_color::{Color, Gradient, GradientKind, Paint, PaintKind};
-use figcraft_doc::anim::motion::{AnimProperty, AnimValue, Ease};
-use figcraft_doc::{Blur, BlurType, Effect, EffectKind, NodeId, NodeKind, Noise};
-use figcraft_geom::Vec2;
+use genfig_color::{Color, Gradient, GradientKind, Paint, PaintKind};
+use genfig_doc::anim::motion::{AnimProperty, AnimValue, Ease};
+use genfig_doc::{Blur, BlurType, Effect, EffectKind, NodeId, NodeKind, Noise};
+use genfig_geom::Vec2;
 use serde_json::{Value, json};
 
 use crate::Session;

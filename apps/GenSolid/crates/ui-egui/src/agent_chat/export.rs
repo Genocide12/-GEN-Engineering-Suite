@@ -1,7 +1,7 @@
 //! Markdown export for the conversation currently retained by Assistant.
 
 use egui::Id;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 use super::panel::PanelAction;
 use super::{AgentChat, Item, ToolStatus};
@@ -14,15 +14,15 @@ pub(super) fn export_dialog(chat: &mut AgentChat, ctx: &egui::Context) {
         .actions(tr!("ui.save"), tr!("ui.cancel"), None)
         .show(ctx, valid, |ui| {
             let checkbox = ui_kit::checkbox(ui, tr!("ui.agent_chat_export_tools"), include_tools);
-            solidcraft_ui_registry::publish_target("agent_chat:export_tools", checkbox.rect);
+            gensolid_ui_registry::publish_target("agent_chat:export_tools", checkbox.rect);
             if *include_tools {
                 ui.add_space(Tokens::get().space_8);
                 ui_kit::text(ui, tr!("ui.agent_chat_export_warning"), ui_kit::Text::Report("assistant_export_warning", false));
             }
         });
     for (handle, button) in [("agent_chat:export_save", "dialog:ok"), ("agent_chat:export_cancel", "dialog:cancel")] {
-        if let Some(rect) = solidcraft_ui_registry::rect_of(button) {
-            solidcraft_ui_registry::publish_target(handle, rect);
+        if let Some(rect) = gensolid_ui_registry::rect_of(button) {
+            gensolid_ui_registry::publish_target(handle, rect);
         }
     }
     if !closed && action == ui_kit::Action::Ok {
@@ -36,7 +36,7 @@ pub(super) fn export_dialog(chat: &mut AgentChat, ctx: &egui::Context) {
 /// Export messages in display order. Tool calls and notices require a separate choice.
 pub(super) fn markdown_snapshot(items: &[Item], include_tools: bool) -> String {
     let mut output =
-        String::from("# SolidCraft Assistant conversation\n\n> Snapshot of the retained conversation. Earlier messages may have been discarded.\n\n");
+        String::from("# GenSolid Assistant conversation\n\n> Snapshot of the retained conversation. Earlier messages may have been discarded.\n\n");
     if include_tools {
         output.push_str(
             "> This export includes retained tool calls, results and notices. Review it for paths and other sensitive data before sharing.\n\n",

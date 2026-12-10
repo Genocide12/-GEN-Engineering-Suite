@@ -2,7 +2,7 @@
   "area": "booleans",
   "case": "23570-sector-groove-cut-by-screwed-disc-top-wall-tight-nets",
   "sources": [
-    "tangency-labs/solidcraft#23570"
+    "tangency-labs/gensolid#23570"
   ],
   "what": "A 60 degree ring sector (r 8..12, z -1..1, theta -60..0) with a groove screwed through it (the rectangle r 9..11, z -0.5..0.5 screwed about z, lead 0.5, from -140 to +140 degrees), cut by the screw sweep (same axis, lead and turns) of the disc of radius 1 about r 10 lying square to the axis at the groove's top wall (z 0.5 at the start). The swept disc is a thin helical ramp whose wall touches the groove's corner helices exactly, tangent there to the groove's side walls. Both screw sweeps at tolerance 2e-6, so their nets agree along the contact within the boolean's resolution.",
   "bodies": {},
@@ -248,7 +248,7 @@
   "expected": {
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#23570"
+      "tangency-labs/gensolid#23570"
     ],
     "body_count": 1,
     "volume_mm3": 62.70095337789629,

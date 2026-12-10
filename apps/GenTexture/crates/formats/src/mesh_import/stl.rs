@@ -1,6 +1,6 @@
 //! STL (binary and ASCII), read by the shared bounded mesh importer.
 
-use texturecraft_geom::glam::{Vec3, Vec4};
+use gentexture_geom::glam::{Vec3, Vec4};
 
 use super::RawMesh;
 use crate::{FormatError, Result};

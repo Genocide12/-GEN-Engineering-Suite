@@ -4,8 +4,8 @@ use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use soundcraft_model::TrackKind;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_model::TrackKind;
+use gensound_ui_egui::{Services, SoundApp};
 
 const ALT: Modifiers = Modifiers { alt: true, ..Modifiers::NONE };
 const SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::NONE };
@@ -35,11 +35,11 @@ fn click(h: &mut Harness<'_, SoundApp>, label: &str, modifiers: Modifiers) {
 }
 
 fn harness(xor: bool) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.run("track.height", json!({"tracks": ["Kick", "Snare", "Bass"], "height": "medium"})).unwrap();
     app.run("options.solo_mode", json!({"mode": "sip", "xor": xor})).unwrap();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -54,7 +54,7 @@ fn harness(xor: bool) -> Harness<'static, SoundApp> {
 }
 
 /// Names of the tracks whose `pick` is on, master left out.
-fn on(h: &Harness<'_, SoundApp>, pick: fn(&soundcraft_model::Track) -> bool) -> Vec<String> {
+fn on(h: &Harness<'_, SoundApp>, pick: fn(&gensound_model::Track) -> bool) -> Vec<String> {
     h.state().engine.session().tracks.iter().filter(|t| t.kind != TrackKind::Master && pick(t)).map(|t| t.name.clone()).collect()
 }
 

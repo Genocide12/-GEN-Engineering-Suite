@@ -1,13 +1,13 @@
 //! Data plugins keep on the document itself, apart from any layer: string keys and values per
 //! plugin id, saved in the file, synced in live sessions and undone like any edit. A plugin reaches
 //! only its own (the plugin call path fills in its id, [`crate::plugins`]); the limits are
-//! [`figcraft_doc::plugin_store`]'s. See `docs/plugins.md`.
+//! [`genfig_doc::plugin_store`]'s. See `docs/plugins.md`.
 
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
 use crate::{Result, Session, bad, spec};
-use figcraft_doc::plugin_store::{MAX_PLUGIN_STORES, entry_refusal, plugin_store_refusal};
+use genfig_doc::plugin_store::{MAX_PLUGIN_STORES, entry_refusal, plugin_store_refusal};
 
 pub(crate) const READ: &str = "document.pluginData";
 pub(crate) const WRITE: &str = "document.setPluginData";

@@ -4,10 +4,10 @@
 //! canvas paints the gradient.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId};
-use vectorcraft_svg::{ExportOptions, export_full, import};
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
+use genvector_color::{Color, Gradient, GradientGeom, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeId};
+use genvector_svg::{ExportOptions, export_full, import};
+use genvector_testkit::raster::{assert_similar, render_artboard};
 
 /// `gradient` (red to blue when `None`), from (100, 80) out to a square turned and stretched
 /// across its vector.
@@ -78,7 +78,7 @@ fn a_stroke_past_its_paint_box_is_painted_to_its_tip() {
     ] {
         let mut ap = Appearance::basic(Paint::None, paint, 8.0);
         for it in &mut ap.items {
-            if let vectorcraft_doc::AppearanceItem::Stroke(s) = it {
+            if let genvector_doc::AppearanceItem::Stroke(s) = it {
                 s.miter_limit = 10.0;
             }
         }
@@ -134,7 +134,7 @@ fn a_diamond_that_quadrants_cannot_draw_is_an_image() {
 /// plug-in's or a file's, which a diamond doesn't draw).
 #[test]
 fn a_diamond_on_characters_is_written_radial() {
-    use vectorcraft_doc::{CharStyle, NodeKind, TextObject};
+    use genvector_doc::{CharStyle, NodeKind, TextObject};
     let Paint::Gradient(mut g) = diamond(None) else { panic!("a gradient") };
     g.geom = g.geom.map(|geom| GradientGeom { focal: Some(Point::new(110.0, 75.0)), ..geom });
     let st = CharStyle { fill: Paint::Gradient(g), size: 48.0, ..CharStyle::default() };

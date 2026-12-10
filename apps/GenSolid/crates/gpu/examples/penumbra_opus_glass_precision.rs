@@ -1,21 +1,21 @@
 //! ContactIndex scale qualification over the exact retained FP32 Opus shells.
 //! This is the self-contact phase only; not full topology or optical admission.
 use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_geom::MeshGeom;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::optical_boundary::forbidden_contact;
+use gensolid_engine::{Session, product_scene};
+use gensolid_geom::MeshGeom;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::optical_boundary::forbidden_contact;
 use std::{error::Error, fs, path::Path};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let a: Vec<_> = std::env::args_os().collect();
     if a.len() != 4 {
         return Err("usage: penumbra_opus_contact_probe OPUS.sc MASTER.json NEW_OUT_DIR".into());
     }
     let bytes = fs::read(&a[1])?;
     assert!(bytes.len() <= 64 << 20);
-    let mut s = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut s = Session::new(gensolid_io::read_design(&bytes)?);
     let original = s.doc.to_json();
     let inv = s.execute("render.scene", &json!({}))?;
     let meshes = product_scene::extract(&s)?;

@@ -632,7 +632,7 @@ impl CompositeProgram {
             let reads_below_cut = |effect: &Effect| effect.visible && (effect.reads(None) || effect.kind.reads_stack());
             let mask_reads_below_cut = || first_layer != 0 && mask.is_some_and(|mask| mask.effects.iter().any(reads_below_cut));
             if let LayerKind::Group { children, contents, .. } = &layer.kind {
-                if depth > texturecraft_core::project::MAX_DEPTH {
+                if depth > gentexture_core::project::MAX_DEPTH {
                     continue;
                 }
 
@@ -960,7 +960,7 @@ impl CompositeProgram {
         if layout.as_ref().is_some_and(|layout| layout.scaled) {
             display_outputs |= display_bit(DisplayKind::Extra);
         }
-        let region = filters.expand(region, project.texture_sets.get(ts).map_or((0, 0), texturecraft_core::TextureSet::size));
+        let region = filters.expand(region, project.texture_sets.get(ts).map_or((0, 0), gentexture_core::TextureSet::size));
         let (brush_alpha, brush_stencil, brush_carried) = brush.map_or((None, None, None), |brush| (Some(brush.alpha), brush.stencil, brush.carried));
         let needs_surface = brush_stencil.is_some() || needs_surface(&operations);
 
@@ -993,7 +993,7 @@ impl CompositeProgram {
             id_bake: None,
             display_outputs,
             glossiness: set.has_channel(Channel::Glossiness),
-            mix_baked_ao: set.ao_mixing == texturecraft_core::AoMixing::Multiply,
+            mix_baked_ao: set.ao_mixing == gentexture_core::AoMixing::Multiply,
             ambient_occlusion: set.has_channel(Channel::AmbientOcclusion),
             seam_crossings: None,
             mask_preview: false,
@@ -1065,7 +1065,7 @@ impl CompositeProgram {
         bind_generator_sources(&mut operations, &procedural.generator_sources);
         filters.bind_anchors(&mut operations);
         let udim = udim::bind(layout.as_ref(), &mut filters, &mut procedural).ok_or("The UV tile layout exceeds the GPU parameter table.")?;
-        let region = filters.expand(region, project.texture_sets.get(ts).map_or((0, 0), texturecraft_core::TextureSet::size));
+        let region = filters.expand(region, project.texture_sets.get(ts).map_or((0, 0), gentexture_core::TextureSet::size));
         let (brush_alpha, brush_stencil, brush_carried) = brush.map_or((None, None, None), |brush| (Some(brush.alpha), brush.stencil, brush.carried));
         let needs_surface = brush_stencil.is_some() || needs_surface(&operations);
 
@@ -1124,14 +1124,14 @@ impl CompositeProgram {
 #[cfg(test)]
 mod tests {
     use crate::gpu_composite::*;
-    use texturecraft_core::{Channel, Fill, Layer, LayerKind, Mask, MaskBackground, TextureSet};
+    use gentexture_core::{Channel, Fill, Layer, LayerKind, Mask, MaskBackground, TextureSet};
 
     /// A thumbnail on a set with a baked normal map writes only its thumbnail, not the Normal map
     #[test]
     fn a_thumbnail_with_a_baked_normal_writes_only_the_thumbnail() {
         let mut project = Project::new("Thumbnail", "builtin:plane");
         project.texture_sets.push(TextureSet::new("Plane", 0, 64));
-        let mesh = Arc::new(texturecraft_geom::primitives::plane(1.0, 1));
+        let mesh = Arc::new(gentexture_geom::primitives::plane(1.0, 1));
         let gbuf = Arc::new(UvGBuffer::new(&mesh, 0, 64, 64));
         let baked = BakedMaps { resolution: 64, maps: BTreeMap::from([(BakedMap::Normal, Arc::new(vec![0.5; 64 * 64 * 3]))]) };
         let mut program = CompositeProgram::try_compile_region(&project, &PixelStore::default(), 0, None).unwrap();

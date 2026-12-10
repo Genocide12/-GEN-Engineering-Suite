@@ -6,8 +6,8 @@ use super::{
 
 use crate::{Engine, EngineError, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{Session, TrackId, TrackKind};
-use soundcraft_time::SampleRate;
+use gensound_model::{Session, TrackId, TrackKind};
+use gensound_time::SampleRate;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 .filter_map(|id| e.session().track(*id))
                 .flat_map(|t| t.clips())
                 .map(|c| match &c.content {
-                    soundcraft_model::ClipContent::Midi { sequence } => sequence.sysex.len(),
+                    gensound_model::ClipContent::Midi { sequence } => sequence.sysex.len(),
                     _ => 0,
                 })
                 .sum();
@@ -114,7 +114,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(noundo "file.bounce_stems", "Bounce Stems...", [], None, "{dir, format?: wav|aiff|flac, bit_depth?: 16|24|32f, start?, end?, dither?: true, fold_down?: stereo}", has_tracks, |e, p| {
             let dir = str_param(p, "dir").ok_or_else(|| bad("file.bounce_stems", "`dir` required"))?.to_string();
             let r = range_param(e, "file.bounce_stems", p)?;
-            let r = if r.is_empty() { soundcraft_time::Range::new(0, e.session().content_end().max(1)) } else { r };
+            let r = if r.is_empty() { gensound_time::Range::new(0, e.session().content_end().max(1)) } else { r };
             let format_name = match p.get("format") {
                 None => "wav",
                 Some(value) => value.as_str().ok_or_else(|| bad("file.bounce_stems", "`format` must be a string"))?,
@@ -165,7 +165,7 @@ pub fn specs() -> Vec<CommandSpec> {
             refuse_replacing(e, "file.export_selected_tracks_as_session", &crate::io::session_file(&path), p)?;
             let keep = tracks_required(e, "file.export_selected_tracks_as_session", p)?;
             let mut s = e.session().clone();
-            s.tracks.retain(|t| keep.contains(&t.id) || t.kind == soundcraft_model::TrackKind::Master);
+            s.tracks.retain(|t| keep.contains(&t.id) || t.kind == gensound_model::TrackKind::Master);
             let mut tmp = crate::Engine::new(s);
             crate::io::save_session(&mut tmp, &path)?;
             Ok(json!({"path": path}))
@@ -245,9 +245,9 @@ fn new_session(e: &mut Engine, p: &Value) -> Result<Value> {
     crate::new_session_view(&mut s);
     if let Some(b) = p.get("bit_depth") {
         s.bit_depth = match b.to_string().trim_matches('"') {
-            "16" => soundcraft_model::BitDepthSetting::Int16,
-            "32" | "32f" => soundcraft_model::BitDepthSetting::Float32,
-            _ => soundcraft_model::BitDepthSetting::Int24,
+            "16" => gensound_model::BitDepthSetting::Int16,
+            "32" | "32f" => gensound_model::BitDepthSetting::Float32,
+            _ => gensound_model::BitDepthSetting::Int24,
         };
     }
     e.replace_session(s);
@@ -300,7 +300,7 @@ fn import_audio_target(e: &Engine, p: &Value) -> Result<Option<TrackId>> {
 }
 
 /// `source` omitted or `main` is the main mix. Any other name is a bus, and an unknown bus is an error.
-fn bounce_bus(e: &Engine, p: &Value) -> Result<Option<soundcraft_model::BusId>> {
+fn bounce_bus(e: &Engine, p: &Value) -> Result<Option<gensound_model::BusId>> {
     let Some(name) = str_param(p, "source").map(str::trim).filter(|s| !s.is_empty()) else {
         return Ok(None);
     };
@@ -337,7 +337,7 @@ fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
 pub fn bounce_job(e: &Engine, p: &Value) -> Result<crate::io::Bounce> {
     let path = str_param(p, "path").ok_or_else(|| bad("file.bounce_mix", "`path` required"))?.to_string();
     let r = range_param(e, "file.bounce_mix", p)?;
-    let r = if r.is_empty() { soundcraft_time::Range::new(0, e.session().content_end().max(1)) } else { r };
+    let r = if r.is_empty() { gensound_time::Range::new(0, e.session().content_end().max(1)) } else { r };
     let ext = std::path::Path::new(&path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("wav").to_ascii_lowercase();
     let format_name = str_param(p, "format").unwrap_or(ext.as_str());
     let format = craft_audio::encode_format_for(format_name).ok_or_else(|| {

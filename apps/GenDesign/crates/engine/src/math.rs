@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use designcraft_fonts::{FontDb, FontFace};
+use gendesign_fonts::{FontDb, FontFace};
 
 /// A positioned piece of the formula (baseline-relative: y grows downwards).
 #[derive(Clone, Debug, PartialEq)]
@@ -622,7 +622,7 @@ impl Fonts {
     }
 }
 
-const FAMILY: &str = designcraft_fonts::DEFAULT_FAMILY;
+const FAMILY: &str = gendesign_fonts::DEFAULT_FAMILY;
 const FALLBACK: &str = "Source Sans 3";
 
 fn text_box(f: &Fonts, s: &str, size: f64, italic: bool) -> MBox {
@@ -952,7 +952,7 @@ pub fn to_svg(latex: &str, size: f64) -> (Vec<u8>, (f64, f64)) {
 
 /// The LaTeX and point size of an equation placed by `math.insert` (an SVG graphic named
 /// `math.svg` whose alt text is the LaTeX), so it can be edited. `None` for any other item.
-pub fn equation(doc: &designcraft_doc::Document, id: designcraft_doc::ItemId) -> Option<(String, f64)> {
+pub fn equation(doc: &gendesign_doc::Document, id: gendesign_doc::ItemId) -> Option<(String, f64)> {
     let it = doc.item(id)?;
     let g = it.graphic()?;
     let asset = doc.assets.get(&g.asset)?;

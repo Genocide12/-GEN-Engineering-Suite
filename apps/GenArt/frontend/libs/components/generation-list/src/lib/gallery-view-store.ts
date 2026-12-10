@@ -24,6 +24,6 @@ export const useGalleryViewStore = create<GalleryViewState>()(
       autoplayVideos: true,
       setAutoplayVideos: (autoplayVideos) => set({ autoplayVideos }),
     }),
-    { name: "artcraft-gallery-view" },
+    { name: "genart-gallery-view" },
   ),
 );

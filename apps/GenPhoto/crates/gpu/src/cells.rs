@@ -35,12 +35,12 @@ fn put_converted_batch<T>(
 
 fn pattern_upload_bands(
     pat: &Pattern,
-    space: impl Into<photocraft_compose::pattern::PatternSpace>,
+    space: impl Into<genphoto_compose::pattern::PatternSpace>,
     max_band_bytes: u64,
     mut upload: impl FnMut(u32, u32, &[u8]),
 ) -> Result<(), Unsupported> {
     let mut bytes = Vec::new();
-    photocraft_compose::pattern::pattern_rgba_bands(pat, space, max_band_bytes, |top, pixels| {
+    genphoto_compose::pattern::pattern_rgba_bands(pat, space, max_band_bytes, |top, pixels| {
         let len = pixels.len().checked_mul(16)?;
         bytes.clear();
         bytes.try_reserve_exact(len).ok()?;
@@ -531,7 +531,7 @@ impl Compositor {
         }
         let format = surface.format();
         let kind = TexKind::for_surface(key.1, format);
-        let cmyk = if format.mode == photocraft_color::ColorMode::Cmyk { self.cmyk } else { 0 };
+        let cmyk = if format.mode == genphoto_color::ColorMode::Cmyk { self.cmyk } else { 0 };
         let default_pixel = surface.default_pixel();
         let default_bits: Vec<u32> = default_pixel.iter().map(|v| v.to_bits()).collect();
         let stale = self
@@ -752,7 +752,7 @@ pub(crate) fn live_passes(plan: &Plan<'_>, runs: &[usize], chunks: &[Rect]) -> V
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod pattern_upload_tests {
     use super::*;
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
+    use genphoto_color::{ColorMode, PixelFormat, SampleType};
 
     fn fixture(sample: SampleType) -> Pattern {
         let mut surface = Surface::new(PixelFormat::new(ColorMode::Rgb, sample, true));

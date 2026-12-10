@@ -16,7 +16,7 @@
 //! descriptor's nesting and item count are capped.
 
 use craft_geom::Rect;
-use vectorcraft_doc::{SliceKind, SliceOptions};
+use genvector_doc::{SliceKind, SliceOptions};
 
 use super::psdread::{Reader, TRUNCATED, header, resource};
 

@@ -1,5 +1,5 @@
 //! A screw-swept wall by its definition, as plain data: what a face's
-//! [`Surface::Sweep`](super::Surface) holds (SolidCraft's docs/design/screw-surface-record.md).
+//! [`Surface::Sweep`](super::Surface) holds (GenSolid's docs/design/screw-surface-record.md).
 //! A profile curve carried by a screw motion about an axis (a thread's flank, a coil), the
 //! stations and half angles that fix the face's parameters across the turns, and the map from the
 //! face's `(u, v)` to the definition's `(w, t)`, and the net's distance from it as the kernel

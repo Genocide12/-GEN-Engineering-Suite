@@ -95,8 +95,8 @@
     "method": "the square (half diagonal 5.66 < 8) turns about its centre, which follows the circle, so it sweeps A * 2 pi R = 64 * 2 pi 30 whatever the twist; it lies wholly inside the torus (V = 2 pi^2 R r^2 = 37895.0), leaving a sealed tunnel (a body with an internal void, shell count 2 which the rig cannot grade, so valid is false): V = 37895.0 - 12063.7 = 25831.3.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2005",
-      "tangency-labs/solidcraft#2010"
+      "tangency-labs/gensolid#2005",
+      "tangency-labs/gensolid#2010"
     ],
     "valid": false,
     "volume_mm3": 25835.56511039833,
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2005",
-    "tangency-labs/solidcraft#2010"
+    "tangency-labs/gensolid#2005",
+    "tangency-labs/gensolid#2010"
   ],
   "traced_ops": [
     "revolve",

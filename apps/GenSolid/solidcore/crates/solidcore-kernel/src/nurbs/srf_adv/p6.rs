@@ -62,7 +62,7 @@
 //!   arrays (`k` beyond the given derivative curves, a frame parameter past the
 //!   sampled ones, a polyline without segments) the functions return
 //!   [`SolidError::InvalidInput`].
-//! - Not upstream (the SolidCraft fork's upright sweep): `N_CreateSweepScale` takes an up
+//! - Not upstream (the GenSolid fork's upright sweep): `N_CreateSweepScale` takes an up
 //!   direction ([`SweepScaleOptions::up`]): z is the up direction made square to the
 //!   tangent at every section, the section is turned by the inverse start frame first, and
 //!   a trajectory whose tangent comes within [`MIN_UP_ACROSS`] (the sine) of the up
@@ -309,7 +309,7 @@ pub struct SweepScaleOptions<'a> {
     pub dir: Direction,
     /// Sweeping tolerance (upstream `E > 0`).
     pub e: f64,
-    /// Not upstream (the SolidCraft fork's upright sweep): keep the sections upright. At
+    /// Not upstream (the GenSolid fork's upright sweep): keep the sections upright. At
     /// every section z is this direction made square to the trajectory's tangent
     /// ([`ZSource::Up`]), and the cross section is taken as drawn at the trajectory's
     /// start (turned by the inverse of the start frame first), so it stays as drawn there
@@ -446,14 +446,14 @@ pub fn create_sweep_scale_traced(
     Ok((surface, trace))
 }
 
-/// The local systems a sweep placed its cross section on (the SolidCraft fork's
+/// The local systems a sweep placed its cross section on (the GenSolid fork's
 /// `placed` output of `N_CreateSweepScale`, tangency-labs/smlib 5d3939e): the frames
 /// `(OL, XL, YL, ZL)` of the first, the middle (of all placed, in order: index
 /// `n / 2` of `n`) and the last section.
 pub type SweepPlacements = [Frame; 3];
 
 /// [`create_sweep_scale`] that also reports where it placed the cross section
-/// ([`SweepPlacements`]; the SolidCraft fork's `placed` output, tangency-labs/smlib
+/// ([`SweepPlacements`]; the GenSolid fork's `placed` output, tangency-labs/smlib
 /// 5d3939e, #1450). The surface is the same as [`create_sweep_scale`]'s.
 ///
 /// # Errors
@@ -735,7 +735,7 @@ fn sweep_scale(
 
     let mut result: Option<Surface> = None;
 
-    // SolidCraft fork (5d3939e): the sections placed so far, and in all (see `placed`).
+    // GenSolid fork (5d3939e): the sections placed so far, and in all (see `placed`).
     let mut placed_at = 0usize;
     let n_placed: usize = seg_pars.iter().map(Vec::len).sum();
 
@@ -796,7 +796,7 @@ fn sweep_scale(
             let yl = zl.cross(xl);
             let rma = transform_matrix_from_axes(world, Frame::new(ol, xl, yl, zl))?;
 
-            // SolidCraft fork (5d3939e): the local systems of the first, middle and last
+            // GenSolid fork (5d3939e): the local systems of the first, middle and last
             // sections.
             if let Some(placed) = placed.as_deref_mut() {
                 let slots = [0, n_placed / 2, n_placed.saturating_sub(1)];

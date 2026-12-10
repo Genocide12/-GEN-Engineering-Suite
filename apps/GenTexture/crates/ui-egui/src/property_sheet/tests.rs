@@ -6,7 +6,7 @@ use egui_phosphor::regular as ic;
 use super::number_field::shown_number;
 use super::{NumberField, PropertySheet};
 use crate::theme::{Accent, Brightness, Tokens};
-use texturecraft_engine::folder_cmds::next_seed;
+use gentexture_engine::folder_cmds::next_seed;
 
 mod filtering;
 mod gallery;

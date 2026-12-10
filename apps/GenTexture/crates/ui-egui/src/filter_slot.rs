@@ -2,10 +2,10 @@
 
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::filter_lib::filter_effects;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::filter_lib::filter_effects;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::picker_group::PickerGroup;
 use crate::picker_tab::PickerTab;
@@ -14,7 +14,7 @@ use crate::resource_picker_item::ResourcePickerItem;
 use crate::tile_picture::TilePicture;
 
 /// The filter picker of filter effect `effect` (library filter `current` now), hanging from its card's row `pick`: a pick runs `effect.set {filter}`, masks offer only mask filters
-pub(crate) fn picker(app: &mut TextureCraftApp, pick: &egui::Response, effect: u64, current: Option<&'static str>) {
+pub(crate) fn picker(app: &mut GenTextureApp, pick: &egui::Response, effect: u64, current: Option<&'static str>) {
     let ctx = pick.ctx.clone();
     let on_mask = is_on_mask(app, effect);
     let popup = pick.id.with(("filter_picker", effect));
@@ -68,7 +68,7 @@ fn open_request_id() -> egui::Id {
 }
 
 /// Whether filter effect `effect` sits in a mask rather than the layer content
-pub(crate) fn is_on_mask(app: &TextureCraftApp, effect: u64) -> bool {
+pub(crate) fn is_on_mask(app: &GenTextureApp, effect: u64) -> bool {
     let project = &app.session.doc.project;
     let owner = project.effect(LayerId(effect)).and_then(|(owner, _)| project.layers.get(&owner));
     owner.and_then(|layer| layer.mask.as_ref()).is_some_and(|mask| mask.effects.iter().any(|masked| masked.id.0 == effect))

@@ -3330,7 +3330,7 @@ mod wr661_open_sheets {
     }
 
     /// The open-shell sheet is open too, and its stitched result has its ends on the sheet's
-    /// boundary. Its nine level-2 gaps (up to 3.0e-5, tangency-labs/solidcraft#13733) were
+    /// boundary. Its nine level-2 gaps (up to 3.0e-5, tangency-labs/gensolid#13733) were
     /// vertex and edge gaps the healer had left under their tolerances; with them covered
     /// (#18230 for edges, #17739 for vertices) the result passes the check and is kept.
     #[test]

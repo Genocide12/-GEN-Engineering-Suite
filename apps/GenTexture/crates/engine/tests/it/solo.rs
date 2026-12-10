@@ -2,9 +2,9 @@
 //! full coverage); saving, exporting and the history never see it.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, Solo, execute};
+use gentexture_engine::core::{Channel, LayerId};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, Solo, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 128).unwrap();
@@ -30,7 +30,7 @@ fn masked_stack() -> (Session, LayerId, LayerId) {
 /// A texel the mesh covers.
 fn covered(s: &Session) -> (u32, u32) {
     let g = &s.caches[0].gbuf;
-    let i = g.tri.iter().position(|t| *t != texturecraft_engine::geom::NO_TRI).unwrap();
+    let i = g.tri.iter().position(|t| *t != gentexture_engine::geom::NO_TRI).unwrap();
     (i as u32 % g.width, i as u32 / g.width)
 }
 
@@ -85,7 +85,7 @@ fn the_solo_changes_neither_the_document_nor_the_history_nor_the_saved_file() {
 #[test]
 fn exports_hold_the_whole_stack_while_a_layer_is_soloed_and_the_solo_stays() {
     let (mut s, _, green) = masked_stack();
-    let opts = texturecraft_engine::file_cmds::export_options(&s, &json!({"preset": "Document channels + Normal + AO", "format": "png"}), "t").unwrap();
+    let opts = gentexture_engine::file_cmds::export_options(&s, &json!({"preset": "Document channels + Normal + AO", "format": "png"}), "t").unwrap();
     let whole = s.export_files(&[0], &opts).unwrap();
     s.set_solo(Some(Solo { layer: green, ignore_mask: true }));
     s.update();
@@ -137,7 +137,7 @@ fn the_view_solo_command_sets_reports_and_ends_the_solo() {
     let (mut s, _, green) = masked_stack();
     let r = execute(&mut s, "view.solo", &json!({"layer": green.0, "ignoreMask": true})).unwrap();
     assert_eq!(r, json!({"layer": green.0, "ignoreMask": true}));
-    assert_eq!(texturecraft_engine::inspect::session(&s)["solo"], json!({"layer": green.0, "ignoreMask": true}));
+    assert_eq!(gentexture_engine::inspect::session(&s)["solo"], json!({"layer": green.0, "ignoreMask": true}));
 
     // The selected layer is the default
     execute(&mut s, "view.solo", &json!({"layer": null})).unwrap();
@@ -146,7 +146,7 @@ fn the_view_solo_command_sets_reports_and_ends_the_solo() {
     let r = execute(&mut s, "view.solo", &json!({})).unwrap();
     assert_eq!(r, json!({"layer": green.0, "ignoreMask": false}));
     assert!(execute(&mut s, "view.solo", &json!({"layer": 999_999})).is_err());
-    assert_eq!(texturecraft_engine::inspect::session(&s)["solo"]["layer"], json!(green.0));
+    assert_eq!(gentexture_engine::inspect::session(&s)["solo"]["layer"], json!(green.0));
     execute(&mut s, "view.solo", &json!({"layer": null})).unwrap();
-    assert_eq!(texturecraft_engine::inspect::session(&s)["solo"], Value::Null);
+    assert_eq!(gentexture_engine::inspect::session(&s)["solo"], Value::Null);
 }

@@ -1,0 +1,30 @@
+[package]
+name = "genword-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "GenWord command line: convert, inspect, render, run commands, MCP server"
+
+[[bin]]
+name = "genword-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+genword-doc = { workspace = true }
+genword-engine = { workspace = true }
+genword-render = { workspace = true }
+genword-mcp = { workspace = true }
+genword-zotero = { workspace = true }
+genword-validate = { workspace = true }
+serde_json = { workspace = true }
+sys-locale = "0.3"
+
+[dev-dependencies]
+genword-fonts = { workspace = true }
+genword-geom = { workspace = true, features = ["image"] }
+image = { workspace = true }
+craft-zip = { workspace = true }

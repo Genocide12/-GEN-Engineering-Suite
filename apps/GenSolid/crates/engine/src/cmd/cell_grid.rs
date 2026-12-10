@@ -3,8 +3,8 @@
 //! feature is `FeatureKind::CellGrid`, evaluated in `crates/doc/src/eval_cell_grid.rs`.
 
 use serde_json::Value;
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{BodyName, CELL_GRID_MAX_SIDES, CELL_GRID_MIN_SIZE, CellGridMode, Direction, FeatureKind, MAX_CUT_CELLS, SketchId};
+use gensolid_doc::expr::Kind;
+use gensolid_doc::{BodyName, CELL_GRID_MAX_SIDES, CELL_GRID_MIN_SIZE, CellGridMode, Direction, FeatureKind, MAX_CUT_CELLS, SketchId};
 
 use super::CommandSpec;
 use super::features::{add_feature, check_expr, default_extrude_profiles, feature_sketch, point_param, sketch_key, sketch_profiles};
@@ -69,11 +69,11 @@ pub static COMMANDS: &[CommandSpec] = &[CommandSpec::new("solid.cell_grid", "Cel
     .params(HELP)];
 
 /// A length parameter that must be a usable cell size or web: finite and at least [`CELL_GRID_MIN_SIZE`].
-fn size_param(s: &Session, p: &Value, key: &str, cmd: &str) -> Result<solidcraft_doc::Expr> {
+fn size_param(s: &Session, p: &Value, key: &str, cmd: &str) -> Result<gensolid_doc::Expr> {
     let e = req_expr(cmd, p, key)?;
     check_expr(s, &e, Kind::Length, cmd, key)?;
     // A bare number means the design's unit: the minimum is checked on the length it will be.
-    let typed: solidcraft_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
+    let typed: gensolid_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
     let v = s.doc.eval(&typed, Kind::Length).map_err(|err| bad(cmd, format!("{key}: {err}")))?;
     if !(v.is_finite() && v >= CELL_GRID_MIN_SIZE) {
         return Err(bad(cmd, format!("`{key}` must be at least {CELL_GRID_MIN_SIZE} mm, not {v} mm")));
@@ -91,12 +91,12 @@ fn keyword<T: serde::de::DeserializeOwned>(p: &Value, key: &str, cmd: &str, defa
 /// The sketched cell's parameters of a `shape: sketch` grid, as the feature stores them.
 struct Sketched {
     sketch: SketchId,
-    pitch_x: solidcraft_doc::Expr,
-    pitch_y: solidcraft_doc::Expr,
-    stagger: Option<solidcraft_doc::Expr>,
-    cell_angle: Option<solidcraft_doc::Expr>,
+    pitch_x: gensolid_doc::Expr,
+    pitch_y: gensolid_doc::Expr,
+    stagger: Option<gensolid_doc::Expr>,
+    cell_angle: Option<gensolid_doc::Expr>,
     flip: bool,
-    origin: Option<(solidcraft_doc::Expr, solidcraft_doc::Expr)>,
+    origin: Option<(gensolid_doc::Expr, gensolid_doc::Expr)>,
 }
 
 /// The parameters only a sketched cell has, refused when the shape is a built-in one.
@@ -129,7 +129,7 @@ pub(super) fn check_edit(old: &FeatureKind, new: &mut FeatureKind, set: &Value) 
     else {
         return Ok(());
     };
-    if cell_sketch.is_none() && *shape == solidcraft_feature_cell_grid::data::CellShape::Voronoi {
+    if cell_sketch.is_none() && *shape == gensolid_feature_cell_grid::data::CellShape::Voronoi {
         return Ok(());
     }
     let reshaped = shape != was || cell_sketch != had_sketch;
@@ -159,7 +159,7 @@ fn sketched(s: &Session, p: &Value, cmd: &str) -> Result<Sketched> {
     let st = s.model.state();
     let solved =
         st.sketch(id).ok_or_else(|| bad(cmd, format!("the cell sketch `{key}` has not been built (it must come earlier in the timeline)")))?;
-    solidcraft_doc::cell_profile(solved).map_err(|e| bad(cmd, e.to_string()))?;
+    gensolid_doc::cell_profile(solved).map_err(|e| bad(cmd, e.to_string()))?;
     let pitch_x = size_param(s, p, "pitch_x", cmd)?;
     let pitch_y = size_param(s, p, "pitch_y", cmd)?;
     let stagger = match expr(p, "stagger") {
@@ -203,14 +203,14 @@ fn sketched(s: &Session, p: &Value, cmd: &str) -> Result<Sketched> {
             let mut out = Vec::with_capacity(2);
             for (c, axis) in coords.into_iter().zip(["x", "y"]) {
                 let e = expr(&serde_json::json!({ "v": c }), "v").ok_or_else(want)?;
-                let typed: solidcraft_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
+                let typed: gensolid_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
                 let x = s.doc.eval(&typed, Kind::Length).map_err(|err| bad(cmd, format!("cell_origin {axis}: {err}")))?;
                 if !(x.is_finite() && x.abs() < 1e9) {
                     return Err(bad(cmd, format!("cell_origin {axis} is out of range")));
                 }
                 out.push(e);
             }
-            match <[solidcraft_doc::Expr; 2]>::try_from(out) {
+            match <[gensolid_doc::Expr; 2]>::try_from(out) {
                 Ok([x, y]) => Some((x, y)),
                 Err(_) => return Err(want()),
             }
@@ -227,13 +227,13 @@ fn cell_grid(s: &mut Session, p: &Value) -> Result<Value> {
     // and its `shape` stays the default, unused.
     let is_sketch = p.get("shape").and_then(Value::as_str) == Some("sketch");
     let shape = if is_sketch {
-        solidcraft_feature_cell_grid::data::CellShape::Hexagon
+        gensolid_feature_cell_grid::data::CellShape::Hexagon
     } else {
         keyword(
             p,
             "shape",
             cmd,
-            solidcraft_feature_cell_grid::data::CellShape::Hexagon,
+            gensolid_feature_cell_grid::data::CellShape::Hexagon,
             "hexagon, square, triangle, circle, polygon, voronoi or sketch",
         )?
     };
@@ -248,29 +248,29 @@ fn cell_grid(s: &mut Session, p: &Value) -> Result<Value> {
         None
     };
     let dot_grid = if is_sketch {
-        solidcraft_feature_cell_grid::data::DotGrid::Hexagonal
+        gensolid_feature_cell_grid::data::DotGrid::Hexagonal
     } else {
-        keyword(p, "dot_grid", cmd, solidcraft_feature_cell_grid::data::DotGrid::Hexagonal, "hexagonal or square")?
+        keyword(p, "dot_grid", cmd, gensolid_feature_cell_grid::data::DotGrid::Hexagonal, "hexagonal or square")?
     };
     // A sketched cell has no chords of its own to snap to: its grid is whole unless asked.
-    let clip_default = if is_sketch { solidcraft_feature_cell_grid::data::Clip::Whole } else { solidcraft_feature_cell_grid::data::Clip::Snap };
+    let clip_default = if is_sketch { gensolid_feature_cell_grid::data::Clip::Whole } else { gensolid_feature_cell_grid::data::Clip::Snap };
     let clip = keyword(p, "clip", cmd, clip_default, "whole, snap or free")?;
     let keepout_clip = match p.get("keepout_clip").filter(|v| !v.is_null()) {
         None => None,
         Some(_) => Some(keyword(p, "keepout_clip", cmd, clip, "whole, snap or free")?),
     };
-    if is_sketch && (clip == solidcraft_feature_cell_grid::data::Clip::Snap || keepout_clip == Some(solidcraft_feature_cell_grid::data::Clip::Snap)) {
+    if is_sketch && (clip == gensolid_feature_cell_grid::data::Clip::Snap || keepout_clip == Some(gensolid_feature_cell_grid::data::Clip::Snap)) {
         return Err(bad(cmd, "`clip: snap` is not for a sketched cell: snap needs the cell's own chords; use whole or free"));
     }
     let snap_inset = expr(p, "snap_inset");
     if let Some(e) = &snap_inset {
         check_expr(s, e, Kind::Unitless, cmd, "snap_inset")?;
         let n = s.doc.eval(e, Kind::Unitless).map_err(|err| bad(cmd, format!("snap_inset: {err}")))?;
-        let most = f64::from(solidcraft_doc::CELL_GRID_MAX_SNAP_INSET);
+        let most = f64::from(gensolid_doc::CELL_GRID_MAX_SNAP_INSET);
         if !(n.is_finite() && n.fract() == 0.0 && (0.0..=most).contains(&n)) {
             return Err(bad(cmd, format!("`snap_inset` must be a whole number from 0 to {most}, not {n}")));
         }
-        if n > 0.0 && clip != solidcraft_feature_cell_grid::data::Clip::Snap {
+        if n > 0.0 && clip != gensolid_feature_cell_grid::data::Clip::Snap {
             return Err(bad(cmd, "`snap_inset` needs `clip: snap`"));
         }
         if n > 0.0 && p.get("shape").and_then(Value::as_str) == Some("voronoi") {
@@ -318,7 +318,7 @@ fn cell_grid(s: &mut Session, p: &Value) -> Result<Value> {
         Some(e) => {
             check_expr(s, &e, Kind::Length, cmd, "corner_radius")?;
             // A bare number means the design's unit.
-            let typed: solidcraft_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
+            let typed: gensolid_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
             let v = s.doc.eval(&typed, Kind::Length).map_err(|err| bad(cmd, format!("corner_radius: {err}")))?;
             if !(v.is_finite() && v >= 0.0) {
                 return Err(bad(cmd, format!("`corner_radius` must be 0 or more, not {v} mm")));
@@ -341,14 +341,14 @@ fn cell_grid(s: &mut Session, p: &Value) -> Result<Value> {
         Some(e) => {
             check_expr(s, &e, Kind::Length, cmd, "margin")?;
             // A bare number means the design's unit.
-            let typed: solidcraft_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
+            let typed: gensolid_doc::Expr = s.doc.with_design_unit(&e, Kind::Length).into();
             let v = s.doc.eval(&typed, Kind::Length).map_err(|err| bad(cmd, format!("margin: {err}")))?;
             if !(v.is_finite() && v >= 0.0) {
                 return Err(bad(cmd, format!("`margin` must be 0 or more, not {v} mm")));
             }
             if v > 0.0
-                && (clip != solidcraft_feature_cell_grid::data::Clip::Whole
-                    || keepout_clip.is_some_and(|c| c != solidcraft_feature_cell_grid::data::Clip::Whole))
+                && (clip != gensolid_feature_cell_grid::data::Clip::Whole
+                    || keepout_clip.is_some_and(|c| c != gensolid_feature_cell_grid::data::Clip::Whole))
             {
                 return Err(bad(
                     cmd,

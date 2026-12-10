@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use texturecraft_geom::{Mesh, glam::Vec2};
+use gentexture_geom::{Mesh, glam::Vec2};
 
 pub(crate) fn fix_seams(mesh: &Mesh, material: usize, covered: &[bool], size: (usize, usize), intensity: f32, pixels: &mut [f32]) {
     if intensity <= 0.0 {

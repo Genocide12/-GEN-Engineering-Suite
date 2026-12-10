@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use super::{HISTOGRAM_BINS, PreviewFailure};
-use texturecraft_compose::EffectHistogram;
+use gentexture_compose::EffectHistogram;
 
 /// A histogram's counters on their way back from the device
 pub(in super::super) struct StagedCounts {

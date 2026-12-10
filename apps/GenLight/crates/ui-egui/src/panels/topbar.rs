@@ -3,7 +3,7 @@
 use egui::{Align2, Rect, pos2, vec2};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::GenLightApp;
 use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::{icon_button, register};
@@ -25,7 +25,7 @@ fn window_handle(ui: &mut egui::Ui, bar: Rect) {
 /// Draw the top bar: the titlebar drag area, the in-window menus when there is no native menu
 /// bar, sidebar and back/forward buttons, the centred search field, the filter button with its
 /// active count, and the right-side action icons.
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut GenLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     // room for the traffic lights; in full screen they are gone, and the sidebar button sits as far
     // from the left edge as the Discord button from the right (12 margin + 4)
@@ -76,7 +76,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 }
 
 /// Sidebar toggle, back/forward and, without a native menu bar, the in-window menus.
-fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
+fn nav_buttons(app: &mut GenLightApp, ui: &mut egui::Ui, search_left: f32) {
     ui.horizontal_centered(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         if icon_button(ui, "sidebar", Icon::Sidebar, vec2(30.0, 30.0), app.ui.left_panel, true, crate::i18n::tr("Show/hide My Photos panel"))
@@ -100,7 +100,7 @@ fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
 
 /// The centred search field: the framework's search field (glyph, placeholder, clear part, focus ring).
 /// The library filters as the text changes.
-fn search_field(app: &mut LightcraftApp, ui: &mut egui::Ui, _t: &Tokens, sr: Rect) {
+fn search_field(app: &mut GenLightApp, ui: &mut egui::Ui, _t: &Tokens, sr: Rect) {
     use craft::ui::contract::{Bind, Props as _, Show as _};
     if std::mem::take(&mut app.ui.focus_search) {
         crate::text_field::focus(ui.ctx(), "field:search");
@@ -135,12 +135,12 @@ fn search_field(app: &mut LightcraftApp, ui: &mut egui::Ui, _t: &Tokens, sr: Rec
 }
 
 /// The filter icon beside the search field, with the active-filter badge.
-fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
+fn filter_button(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
     // filter icon right of the search field
     let fr = Rect::from_center_size(pos2(sr.right() + 22.0, sr.center().y), vec2(28.0, 28.0));
     let filtering = app.session.filter != Default::default() || app.ui.filter_bar;
     // badge: how many filters are on, even with the filter bar closed
-    let active = lightcraft_engine::filter_chips(&app.session.filter, &app.session.catalog).len();
+    let active = genlight_engine::filter_chips(&app.session.filter, &app.session.catalog).len();
     let tip = if active > 0 {
         crate::i18n::tr_format!("Filter bar — {active} active filter{}", if active == 1 { "" } else { "s" }, active = active)
     } else {
@@ -159,7 +159,7 @@ fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rec
     }
 }
 
-/// A top-bar icon on the framework's icon button: LightCraft's own vector artwork inside the SDK's face, so sensing,
+/// A top-bar icon on the framework's icon button: GenLight's own vector artwork inside the SDK's face, so sensing,
 /// keyboard activation, focus ring and accessibility come from the framework. `rest` and `hover` are the ink colours.
 /// Returns the response (`None` while only measuring) and whether the pass is a live one.
 #[allow(clippy::too_many_arguments)]
@@ -210,7 +210,7 @@ fn split_key_hint(tip: &str) -> (&str, Option<&str>) {
 }
 
 /// The right-side action icons; returns the x where the next icon would go.
-fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
+fn right_icons(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
     // right icons
     let mut x = full.right() - 18.0;
     // saving is failing: a warning shows until a save succeeds (nothing is shown otherwise)
@@ -223,7 +223,7 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
         None => crate::i18n::tr("Import Photos…").to_string(),
     };
     for (id, icon, tip, cmd) in [
-        ("discord", Icon::Chat, "Join the ArtCraft community on Discord", "app.discord"),
+        ("discord", Icon::Chat, "Join the GenArt community on Discord", "app.discord"),
         ("cloud", Icon::Cloud, cloud_tip, ""),
         ("help", Icon::Help, "Keyboard shortcuts", "app.shortcuts"),
         ("share", Icon::Share, "Export", "dialog.export"),
@@ -255,7 +255,7 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
     x
 }
 
-/// LightCraft's original vector artwork at its own point size; the SDK owns the button and its focus ring.
+/// GenLight's original vector artwork at its own point size; the SDK owns the button and its focus ring.
 #[derive(craft::ui::contract::MemoProps)]
 struct BarGlyph {
     icon: Icon,
@@ -270,7 +270,7 @@ impl craft::ui::primitives::Glyph for BarGlyph {
 }
 
 /// The appearance icon at `x`, with its theme-favourites menu.
-fn appearance_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32) {
+fn appearance_button(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32) {
     use craft::ui::buttons::IconButton;
     use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
     use craft::ui::menu::{Menu, MenuItem};
@@ -371,7 +371,7 @@ fn unsaved_tip(n: usize, e: &str) -> String {
     let s = crate::i18n::plural_s(n);
     let it = if n == 1 { "it" } else { "them" };
     crate::i18n::tr_format!(
-        "{n} change{} saved in memory but not written to disk: {e}\nLightCraft retries automatically; quitting now would lose {}.",
+        "{n} change{} saved in memory but not written to disk: {e}\nGenLight retries automatically; quitting now would lose {}.",
         s,
         it,
         e = e,

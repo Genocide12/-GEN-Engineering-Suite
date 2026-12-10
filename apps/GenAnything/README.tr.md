@@ -1,14 +1,14 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/genart-logo-white.svg">
+      <img alt="GenArt" src="docs/brand/genart-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything simgesi: mavi bir karo üzerinde kazınmış bir kuzgun">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.genanything.png" width="128" height="128" alt="Craft Anything simgesi: mavi bir karo üzerinde kazınmış bir kuzgun">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -34,12 +34,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Discord'da ArtCraft topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Discord'da GenArt topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#indirmeler"><b>Craft Anything'i indir</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
+  <a href="https://getartcraft.com/">GenArt</a> ·
   <a href="https://getartcraft.com/apps">Tüm Craft uygulamaları</a>
 </p>
 
@@ -52,7 +52,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft, hayatın her kesiminden sanatçıların oluşturduğu bir topluluktur.** Ressamlar, fotoğrafçılar,
+> **GenArt, hayatın her kesiminden sanatçıların oluşturduğu bir topluluktur.** Ressamlar, fotoğrafçılar,
 > film yapımcıları, illüstratörler, tasarımcılar, animatörler, hobiciler ve geçen hafta eline kalem alanlar.
 > Bir şeyler üretiyorsan, sen de bizdensin. **[Discord'a gel, merhaba de](https://discord.gg/artcraft).**
 
@@ -176,13 +176,13 @@ Her araç aynı zamanda bir CLI alt komutu ve bir MCP aracıdır; böylece bir a
 bir hedefi inceleyebilir ya da baştan sona bir yeniden yapım çalıştırabilir:
 
 ```sh
-craft-anything-cli commands                                   # araç setine göre her araç
-craft-anything-cli mcp                                        # hepsini herhangi bir MCP istemcisine sun
-craft-anything-cli rebuild https://example.com "Recreate this website"
+genanything-cli commands                                   # araç setine göre her araç
+genanything-cli mcp                                        # hepsini herhangi bir MCP istemcisine sun
+genanything-cli rebuild https://example.com "Recreate this website"
 ```
 
 Sonuçlar; güven düzeyi, kapsamı ve sınırlamalarıyla birlikte kanıt kayıtlarıdır. Büyük olanlar önce özet olarak
-gelir ve `core_evidence_browse` ile sayfa sayfa gezilir. `craft-anything-cli setup`,
+gelir ve `core_evidence_browse` ile sayfa sayfa gezilir. `genanything-cli setup`,
 Craft Anything'i kodlama ajanı uygulamalarına bağlar.
 
 ## Perde arkası
@@ -206,20 +206,20 @@ sudo apt-get install build-essential libxkbcommon-dev libxkbcommon-x11-0 libwayl
 Sonra:
 
 ```sh
-git clone https://github.com/storytold/craft-anything && cd craft-anything
-cargo run --release -p craft-anything                # masaüstü uygulaması
-cargo install --path apps/craft-anything-cli         # CLI, `craft-anything-cli` olarak
-craft-anything-cli doctor                            # kurulumu, kodlama ajanlarını ve motorları kontrol eder
+git clone https://github.com/storytold/craft-anything && cd genanything
+cargo run --release -p genanything                # masaüstü uygulaması
+cargo install --path apps/genanything-cli         # CLI, `genanything-cli` olarak
+genanything-cli doctor                            # kurulumu, kodlama ajanlarını ve motorları kontrol eder
 ```
 
 Yapım için bilgisayarında giriş yapılmış bir kodlama ajanı gerekir (bkz. [Yapay zekâ](#yapay-zekâ)); `doctor` neyin
 eksik olduğunu söyler. Komut satırından yeniden yapım (sorular terminalde sorulur):
 
 ```sh
-craft-anything-cli rebuild https://example.com "Recreate this website"
-craft-anything-cli rebuild - "A snake game in Rust" --rounds 1
-craft-anything-cli rebuild https://example.com "Make the header blue" --continue-in "<proje klasörü>"
-craft-anything-cli rebuild - "Add a contact form" --project-folder "<senin klasörün>" --existing edit
+genanything-cli rebuild https://example.com "Recreate this website"
+genanything-cli rebuild - "A snake game in Rust" --rounds 1
+genanything-cli rebuild https://example.com "Make the header blue" --continue-in "<proje klasörü>"
+genanything-cli rebuild - "Add a contact form" --project-folder "<senin klasörün>" --existing edit
 ```
 
 Yeni projeler `Documents/Craft Anything` klasörüne gider (Ayarlar → General'dan değiştirilebilir). Her proje
@@ -276,9 +276,9 @@ GitHub'da [son sürüm](https://github.com/storytold/craft-anything/releases/lat
 
 | Derleme | Kurulum dosyası | Taşınabilir |
 |---|---|---|
-| x64 (64-bit Intel/AMD) | `craft-anything-<ver>-windows-x64.msi` | `craft-anything-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon ve diğer ARM bilgisayarlar) | `craft-anything-<ver>-windows-arm64.msi` | `craft-anything-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `craft-anything-<ver>-windows-x86.msi` | `craft-anything-<ver>-windows-x86-portable.zip` |
+| x64 (64-bit Intel/AMD) | `genanything-<ver>-windows-x64.msi` | `genanything-<ver>-windows-x64-portable.zip` |
+| arm64 (Snapdragon ve diğer ARM bilgisayarlar) | `genanything-<ver>-windows-arm64.msi` | `genanything-<ver>-windows-arm64-portable.zip` |
+| x86 (32-bit) | `genanything-<ver>-windows-x86.msi` | `genanything-<ver>-windows-x86-portable.zip` |
 
 Kurulum dosyaları ve çalıştırılabilir dosyalar kod imzalıdır. Taşınabilir zip, ayarlarını uygulamanın yanında tutar.
 
@@ -286,29 +286,29 @@ Kurulum dosyaları ve çalıştırılabilir dosyalar kod imzalıdır. Taşınabi
 
 | Derleme | Dosya | Notlar |
 |---|---|---|
-| Uygulama, evrensel (Apple silicon + Intel) | `craft-anything-<ver>-macos-universal.dmg` | İmzalı ve Apple onaylı (notarized) |
-| Komut satırı aracı, evrensel | `craft-anything-cli-<ver>-macos-universal.zip` | İmzalı ve Apple onaylı; macOS engellerse aşağıya bak |
+| Uygulama, evrensel (Apple silicon + Intel) | `genanything-<ver>-macos-universal.dmg` | İmzalı ve Apple onaylı (notarized) |
+| Komut satırı aracı, evrensel | `genanything-cli-<ver>-macos-universal.zip` | İmzalı ve Apple onaylı; macOS engellerse aşağıya bak |
 
 0.2.0'dan sonraki sürümler komut satırı aracını uygulamanın içinde getirir, yani ayrı zip'e gerek yoktur.
 Ona yalnızca komut satırını uygulama olmadan kullanmak istiyorsan ihtiyacın var.
 
-Zip'i tarayıcıdan indirdiğinde "Apple could not verify craft-anything-cli" hatasıyla durabilir (tek başına bir
+Zip'i tarayıcıdan indirdiğinde "Apple could not verify genanything-cli" hatasıyla durabilir (tek başına bir
 program onay bilgisini yanında taşıyamaz, bu yüzden macOS'un bunu internetten kontrol etmesi gerekir). Terminalden
 yapılan indirme bu şekilde kontrol edilmez, bu yüzden bunun yerine şunu kullan:
 
 ```sh
 ver=0.2.0   # bunu istediğin sürümle değiştir
 curl -fLO "https://github.com/storytold/craft-anything/releases/download/v$ver/craft-anything-cli-$ver-macos-universal.zip"
-ditto -x -k "craft-anything-cli-$ver-macos-universal.zip" .
+ditto -x -k "genanything-cli-$ver-macos-universal.zip" .
 mkdir -p ~/.local/bin
-mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
-~/.local/bin/craft-anything-cli --version
+mv "genanything-cli-$ver-macos-universal/genanything-cli" ~/.local/bin/
+~/.local/bin/genanything-cli --version
 ```
 
-Sadece `craft-anything-cli` yazarak çalıştırmak için `~/.local/bin` klasörünü `PATH`'ine ekle.
+Sadece `genanything-cli` yazarak çalıştırmak için `~/.local/bin` klasörünü `PATH`'ine ekle.
 
 Engellenmiş kopya zaten sendeyse Done'a bas (Move to Bin değil), sonra
-`xattr -d com.apple.quarantine <craft-anything-cli yolu>` çalıştır ya da Sistem Ayarları →
+`xattr -d com.apple.quarantine <genanything-cli yolu>` çalıştır ya da Sistem Ayarları →
 Gizlilik ve Güvenlik → Yine de Aç bölümünden izin ver.
 
 #### Mac indirmesinin imzalı ve onaylı olduğunu kontrol etmek
@@ -318,17 +318,17 @@ kendin kontrol etmek için bunları Terminal'de çalıştır (`<ver>` yerine sü
 
 ```sh
 # Disk imajı: "accepted" ve "source=Notarized Developer ID" geçtiği anlamına gelir
-spctl --assess --type open --context context:primary-signature -v "craft-anything-<ver>-macos-universal.dmg"
+spctl --assess --type open --context context:primary-signature -v "genanything-<ver>-macos-universal.dmg"
 # Onay bileti ekli: "The validate action worked!" yazdırır
-xcrun stapler validate "craft-anything-<ver>-macos-universal.dmg"
+xcrun stapler validate "genanything-<ver>-macos-universal.dmg"
 
 # Uygulama, disk imajını açtıktan sonra: imza doğrulanmalı
 codesign --verify --deep --strict --verbose=2 "/Volumes/<disk imajı adı>/Craft Anything.app"
 spctl --assess --type execute --verbose "/Volumes/<disk imajı adı>/Craft Anything.app"
 
 # Komut satırı aracı: tek başına bir program bilet taşıyamaz, bu yüzden macOS internetten kontrol eder
-codesign --verify --strict --verbose=2 ~/.local/bin/craft-anything-cli
-codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
+codesign --verify --strict --verbose=2 ~/.local/bin/genanything-cli
+codesign -dv --verbose=4 ~/.local/bin/genanything-cli 2>&1 | grep Authority
 ```
 
 `Authority` satırları bir "Developer ID Application" sertifikasını göstermeli. Bir kontrol başarısız olursa dosyayı
@@ -338,33 +338,33 @@ codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
 
 | Format | x86_64 | aarch64 (ARM64) | Notlar |
 |---|---|---|---|
-| AppImage | `craft-anything-<ver>-linux-x86_64.AppImage` | `craft-anything-<ver>-linux-aarch64.AppImage` | Her yerde çalışır; [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) ile kendini günceller (`.zsync` dosyaları) |
-| Flatpak | `craft-anything-<ver>-linux-x86_64.flatpak` | `craft-anything-<ver>-linux-aarch64.flatpak` | Sandbox içinde çalıştığı için bilgisayarında tarayıcı başlatamaz, web sitelerini incelemek ise bunu gerektirir (bunun için başka bir paket kullan); `flatpak install --user <dosya>` |
-| Debian/Ubuntu | `craft-anything-<ver>-linux-x86_64.deb` | `craft-anything-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `craft-anything-<ver>-linux-x86_64.rpm` | `craft-anything-<ver>-linux-aarch64.rpm` | |
-| Tarball | `craft-anything-<ver>-linux-x86_64.tar.gz` | `craft-anything-<ver>-linux-aarch64.tar.gz` | İstediğin yere aç |
+| AppImage | `genanything-<ver>-linux-x86_64.AppImage` | `genanything-<ver>-linux-aarch64.AppImage` | Her yerde çalışır; [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) ile kendini günceller (`.zsync` dosyaları) |
+| Flatpak | `genanything-<ver>-linux-x86_64.flatpak` | `genanything-<ver>-linux-aarch64.flatpak` | Sandbox içinde çalıştığı için bilgisayarında tarayıcı başlatamaz, web sitelerini incelemek ise bunu gerektirir (bunun için başka bir paket kullan); `flatpak install --user <dosya>` |
+| Debian/Ubuntu | `genanything-<ver>-linux-x86_64.deb` | `genanything-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `genanything-<ver>-linux-x86_64.rpm` | `genanything-<ver>-linux-aarch64.rpm` | |
+| Tarball | `genanything-<ver>-linux-x86_64.tar.gz` | `genanything-<ver>-linux-aarch64.tar.gz` | İstediğin yere aç |
 
-RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, yalnızca tarball.
+RISC-V (riscv64): `genanything-<ver>-linux-riscv64.tar.gz`, yalnızca tarball.
 
 AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin bir MCP istemcisi için
-`<AppImage> --cli mcp`) ya da AppImage'a `craft-anything-cli` adlı bir bağlantı oluştur ve onu çalıştır.
+`<AppImage> --cli mcp`) ya da AppImage'a `genanything-cli` adlı bir bağlantı oluştur ve onu çalıştır.
 
 ### FreeBSD
 
 | Derleme | Dosya |
 |---|---|
-| x86_64 | `craft-anything-<ver>-freebsd-x86_64.tar.gz` |
+| x86_64 | `genanything-<ver>-freebsd-x86_64.tar.gz` |
 
 ### Web (WebAssembly)
 
 | Derleme | Dosya | Notlar |
 |---|---|---|
-| Tarayıcı görüntüleyici | `craft-anything-web-<ver>.zip` | Bir dosyanın ne olduğunu tarayıcıda söyler (dosya tarayıcıdan hiç çıkmaz); klasörü herhangi bir statik web sunucusunda barındır ([packaging/web/README.md](packaging/web/README.md)) |
+| Tarayıcı görüntüleyici | `genanything-web-<ver>.zip` | Bir dosyanın ne olduğunu tarayıcıda söyler (dosya tarayıcıdan hiç çıkmaz); klasörü herhangi bir statik web sunucusunda barındır ([packaging/web/README.md](packaging/web/README.md)) |
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Discord'da ArtCraft topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Discord'da GenArt topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">Gel, birlikte bir şeyler yapalım</h3>
@@ -377,8 +377,8 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
+  <a href="https://discord.gg/artcraft"><b>discord.gg/genart</b></a> ·
+  <a href="https://getartcraft.com/">getgenart.com</a> ·
   <a href="https://getartcraft.com/apps">Craft uygulamaları</a> ·
   <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
@@ -389,29 +389,29 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
 
 | | Uygulama | Ne için | Kod | Daha fazla bilgi |
 |:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Görsel düzenleme: katmanlar, maskeler, yazı ve gerçek PSD dosyaları | [GitHub](https://github.com/storytold/photocraft) | [Web sitesi](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Vektör illüstrasyon | [GitHub](https://github.com/storytold/vectorcraft) | [Web sitesi](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Video düzenleme, renk ve ses | [GitHub](https://github.com/storytold/filmcraft) | [Web sitesi](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Fotoğraf kütüphanesi ve RAW banyo | [GitHub](https://github.com/storytold/lightcraft) | [Web sitesi](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | PDF okuma, düzenleme ve koruma | [GitHub](https://github.com/storytold/pdfcraft) | [Web sitesi](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Hareketli grafik ve görsel efektler | [GitHub](https://github.com/storytold/effectcraft) | [Web sitesi](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Sayfa düzeni ve yayıncılık | [GitHub](https://github.com/storytold/designcraft) | [Web sitesi](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Arayüz tasarımı ve prototipleme | [GitHub](https://github.com/storytold/figcraft) | [Web sitesi](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Kelime işlem ve belgeler | [GitHub](https://github.com/storytold/wordcraft) | [Web sitesi](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Ses kaydı ve düzenleme | [GitHub](https://github.com/storytold/soundcraft) | [Web sitesi](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Sunumlar ve slaytlar | [GitHub](https://github.com/storytold/deckcraft) | [Web sitesi](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Bilgisayar destekli tasarım | [GitHub](https://github.com/storytold/cadcraft) | [Web sitesi](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Hesap tabloları ve veri | [GitHub](https://github.com/storytold/gridcraft) | [Web sitesi](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D doku boyama | [GitHub](https://github.com/storytold/texturecraft) | [Web sitesi](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **GenPhoto** | Görsel düzenleme: katmanlar, maskeler, yazı ve gerçek PSD dosyaları | [GitHub](https://github.com/storytold/photocraft) | [Web sitesi](https://getartcraft.com/apps/photocraft) |
+| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **GenVector** | Vektör illüstrasyon | [GitHub](https://github.com/storytold/vectorcraft) | [Web sitesi](https://getartcraft.com/apps/vectorcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **GenFilm** | Video düzenleme, renk ve ses | [GitHub](https://github.com/storytold/filmcraft) | [Web sitesi](https://getartcraft.com/apps/filmcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **GenLight** | Fotoğraf kütüphanesi ve RAW banyo | [GitHub](https://github.com/storytold/lightcraft) | [Web sitesi](https://getartcraft.com/apps/lightcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **GenPDF** | PDF okuma, düzenleme ve koruma | [GitHub](https://github.com/storytold/pdfcraft) | [Web sitesi](https://getartcraft.com/apps/pdfcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **GenEffect** | Hareketli grafik ve görsel efektler | [GitHub](https://github.com/storytold/effectcraft) | [Web sitesi](https://getartcraft.com/apps/effectcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **GenDesign** | Sayfa düzeni ve yayıncılık | [GitHub](https://github.com/storytold/designcraft) | [Web sitesi](https://getartcraft.com/apps/designcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **GenFig** | Arayüz tasarımı ve prototipleme | [GitHub](https://github.com/storytold/figcraft) | [Web sitesi](https://getartcraft.com/apps/figcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **GenWord** | Kelime işlem ve belgeler | [GitHub](https://github.com/storytold/wordcraft) | [Web sitesi](https://getartcraft.com/apps/wordcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **GenSound** | Ses kaydı ve düzenleme | [GitHub](https://github.com/storytold/soundcraft) | [Web sitesi](https://getartcraft.com/apps/soundcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **GenDeck** | Sunumlar ve slaytlar | [GitHub](https://github.com/storytold/deckcraft) | [Web sitesi](https://getartcraft.com/apps/deckcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **GenCAD** | Bilgisayar destekli tasarım | [GitHub](https://github.com/storytold/cadcraft) | [Web sitesi](https://getartcraft.com/apps/cadcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GenGrid** | Hesap tabloları ve veri | [GitHub](https://github.com/storytold/gridcraft) | [Web sitesi](https://getartcraft.com/apps/gridcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **GenTexture** | 3D doku boyama | [GitHub](https://github.com/storytold/texturecraft) | [Web sitesi](https://getartcraft.com/apps/texturecraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | Düğüm tabanlı prosedürel malzemeler | [GitHub](https://github.com/storytold/materialcraft) | [Web sitesi](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | Herhangi bir yazılımın nasıl çalıştığını gör, sonra kendininkini yap | [GitHub](https://github.com/storytold/craft-anything) | [Web sitesi](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Tangency Labs'ten parametrik 3D CAD (topluluk uygulaması) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
+| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **GenSolid** | Tangency Labs'ten parametrik 3D CAD (topluluk uygulaması) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
 
 ## Lisans ve emeği geçenler
 
 Craft Anything, tercihine göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarıyla çift lisanslıdır.
-Telif hakkı (c) 2026 ArtCraft Team ve Craft Anything katkıcıları ([CONTRIBUTORS.md](CONTRIBUTORS.md)). Gerekli bildirimler [NOTICE](NOTICE) dosyasındadır.
+Telif hakkı (c) 2026 GenArt Team ve Craft Anything katkıcıları ([CONTRIBUTORS.md](CONTRIBUTORS.md)). Gerekli bildirimler [NOTICE](NOTICE) dosyasındadır.
 
 Pakete dahil yazı tipleri, simgeler, resimler ve diğer varlıklar kendi açık lisanslarını korur; her biri
 yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](ATTRIBUTION.md) dosyasında listelenmiştir.
@@ -419,12 +419,12 @@ yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](ATTRIBUTION.md) dosyasında l
 Ekran görüntüleri bunlar için yapılmış örnek projeleri gösterir: example.com, bir yılan oyunu ve küçük bir
 hesap makinesi programı.
 
-[`docs/brand/`](docs/brand/) içindeki ArtCraft adı, yazı logosu ve logolar ArtCraft Team'in ticari markalarıdır
+[`docs/brand/`](docs/brand/) içindeki GenArt adı, yazı logosu ve logolar GenArt Team'in ticari markalarıdır
 ve bu lisansın kapsamında değildir. Yalnızca değiştirilmeden, yalnızca bu deponun ve Craft Anything'in bir parçası
 olarak, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) koşullarıyla kullanılabilirler.
 Fork'lar ve değiştirilmiş sürümler bunları kaldırmalıdır.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub><a href="https://getartcraft.com/">ArtCraft</a> ekibi ve topluluğu tarafından yapıldı.</sub>
+  <a href="https://getartcraft.com/"><img alt="GenArt" src="docs/brand/genart-mark.svg" width="28"></a><br>
+  <sub><a href="https://getartcraft.com/">GenArt</a> ekibi ve topluluğu tarafından yapıldı.</sub>
 </p>

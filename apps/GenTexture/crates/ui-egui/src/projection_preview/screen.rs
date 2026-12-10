@@ -1,7 +1,7 @@
 //! The preview camera laid on the square: where a point shows and whether the shape hides it
 
 use egui::{Pos2, Rect, vec2};
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::geom::glam::Vec3;
 
 use super::{CAMERA_DISTANCE, PreviewShape, View, intersect};
 

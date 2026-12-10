@@ -1,7 +1,7 @@
 //! Filters drawn from the distance to the shapes' edge: Bevel, Bevel Smooth and Directional Distance
 
 use rayon::prelude::*;
-use texturecraft_core::{Bevel, BevelBlur, BevelCorner, DirectionalDistance, Filter, lum};
+use gentexture_core::{Bevel, BevelBlur, BevelCorner, DirectionalDistance, Filter, lum};
 
 use crate::distance_envelope::DistanceEnvelope;
 use crate::eval::{MIN_ALPHA, blur};

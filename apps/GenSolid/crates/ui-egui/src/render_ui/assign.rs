@@ -2,7 +2,7 @@
 use crate::{SolveApp, ui_kit, viewport::Hit};
 use egui::Modifiers;
 use serde_json::{Value, json};
-use solidcraft_engine::{
+use gensolid_engine::{
     Sel,
     doc::appearance::Look,
     render::{FaceAppearance, ProductScene},
@@ -26,7 +26,7 @@ pub(crate) struct State {
 #[derive(Clone, Debug)]
 struct Replacement {
     from: Value,
-    document: std::sync::Weak<solidcraft_engine::doc::Document>,
+    document: std::sync::Weak<gensolid_engine::doc::Document>,
     revision: u64,
 }
 
@@ -532,7 +532,7 @@ pub(crate) fn selection_bar(app: &mut SolveApp, ui: &mut egui::Ui, free: egui::R
         .collect::<Vec<_>>();
     let anchor = egui::pos2(
         crate::ui_kit::within(screen.center().x, free.left(), free.right()),
-        crate::ui_kit::within(screen.top() - solidcraft_theme::Tokens::get().space_12, free.top(), free.bottom()),
+        crate::ui_kit::within(screen.top() - gensolid_theme::Tokens::get().space_12, free.top(), free.bottom()),
     );
     let ctx = ui.ctx().clone();
     let pill = ui_kit::Container::selection_card(&ctx, egui::Id::unique("render_selection"), anchor, free, |ui| {

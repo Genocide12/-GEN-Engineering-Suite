@@ -266,19 +266,19 @@ fn web_offers_a_language_only_when_its_scripts_have_a_face() {
 /// checkout has one. An older checkout that lacks a face leaves that language out on the web only.
 #[test]
 fn web_serves_a_face_for_every_offered_language() {
-    let has = |script: &str| vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script(script));
+    let has = |script: &str| genvector_text::CRAFT_FONTS.iter().any(|f| f.has_script(script));
     if !has("Jpan") {
         eprintln!("skipped: built without craft-fonts");
         return;
     }
-    let mut web: Vec<&[&str]> = vectorcraft_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
+    let mut web: Vec<&[&str]> = genvector_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
     web.push(&["Jpan"]);
     for (code, script) in [("gu", "Gujr"), ("lo", "Laoo"), ("he", "Hebr")] {
         if has(script) {
             assert!(has_face_for(code, &web), "{code}: the checkout has a {script} face, but the web does not serve it");
         }
     }
-    let checkout: Vec<&[&str]> = vectorcraft_text::CRAFT_FONTS.iter().map(|f| f.scripts).collect();
+    let checkout: Vec<&[&str]> = genvector_text::CRAFT_FONTS.iter().map(|f| f.scripts).collect();
     let drawable: Vec<_> = offered_codes(false, &[]).into_iter().filter(|code| has_face_for(code, &checkout)).collect();
     assert_eq!(offered_codes(true, &web), drawable);
 }
@@ -291,8 +291,8 @@ fn persian_is_offered_and_a_saved_preference_restores_it() {
     assert_eq!(fa.name(), "فارسی");
     assert!(Lang::for_picker().contains(&fa));
     assert!(offered_codes(true, &[&["Arab"]]).contains(&"fa") && offered_codes(false, &[]).contains(&"fa"));
-    let saved: vectorcraft_engine::Prefs = serde_json::from_value(serde_json::json!({ "interfaceLanguage": "fa" })).unwrap();
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let saved: genvector_engine::Prefs = serde_json::from_value(serde_json::json!({ "interfaceLanguage": "fa" })).unwrap();
+    let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), crate::Services::default());
     app.session.prefs = saved;
     assert_eq!(app.ui_language(), fa);
     assert_eq!(tr(fa, "Layers"), "لایه‌ها");
@@ -334,11 +334,11 @@ fn arabic_is_offered_and_a_saved_preference_restores_it() {
 /// has the face.
 #[test]
 fn web_offers_arabic_with_the_served_arabic_face() {
-    if !vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script("Arab")) {
+    if !genvector_text::CRAFT_FONTS.iter().any(|f| f.has_script("Arab")) {
         eprintln!("skipped: built without craft-fonts, or one without an Arabic face");
         return;
     }
-    let mut web: Vec<&[&str]> = vectorcraft_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
+    let mut web: Vec<&[&str]> = genvector_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
     web.push(&["Jpan"]);
     assert!(has_face_for("ar", &web), "a served Arabic face counts on the web");
     assert!(offered_codes(true, &web).contains(&"ar"));
@@ -392,8 +392,8 @@ fn bundled_catalogs_are_consistent() {
             // `effect.dialog`, so the effect's own id is what tells them apart.
             let known = id == "language.name"
                 || crate::menus::UI_COMMANDS.iter().any(|c| c.0 == id)
-                || vectorcraft_engine::cmd::command_specs().iter().any(|c| c.id == id)
-                || vectorcraft_effects::effect_catalog().iter().any(|e| e.id == id);
+                || genvector_engine::cmd::command_specs().iter().any(|c| c.id == id)
+                || genvector_effects::effect_catalog().iter().any(|e| e.id == id);
             assert!(known, "{code}: unknown command id {id:?}");
         }
     }
@@ -449,9 +449,9 @@ fn message_translations_keep_their_english_edges() {
 /// only: the tests running beside it on other threads still draw in English.
 #[test]
 fn the_engine_follows_the_interface_language() {
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), crate::Services::default());
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut crate::VectorcraftApp| {
+    let frame = |app: &mut crate::GenVectorApp| {
         ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx())).textures_delta.clear();
     };
     frame(&mut app);
@@ -477,7 +477,7 @@ fn the_engine_follows_the_interface_language() {
 #[test]
 fn language_command_sets_the_preference() {
     use crate::menus::{checked, run_ui_command};
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), crate::Services::default());
     assert_eq!(checked(&app, "app.language", &serde_json::json!({"lang": "auto"})), Some(true));
     run_ui_command(&mut app, "app.language", &serde_json::json!({"lang": "ja"})).unwrap().unwrap();
     assert_eq!(app.session.prefs.interface_language, "ja");
@@ -495,7 +495,7 @@ fn language_command_sets_the_preference() {
     // bar has no Language menu).
     crate::menus::model::refresh(&mut app, &crate::testing::ui_context());
     let layout = craft::menu::mac_layout(&app.menus.bar, &crate::menus::native::options());
-    let app_menu = layout.bar.menus.into_iter().find(|m| m.title == "VectorCraft").expect("App menu");
+    let app_menu = layout.bar.menus.into_iter().find(|m| m.title == "GenVector").expect("App menu");
     fn items(nodes: &[crate::menus::Node], out: &mut Vec<String>) {
         for n in nodes {
             match n {
@@ -592,7 +592,7 @@ pub fn undo_labels() -> std::collections::BTreeSet<String> {
 /// scan doesn't read, is translated in each language of [`COMPLETE_MESSAGES`].
 #[test]
 fn script_warning_off_question_is_translated() {
-    let question = vectorcraft_engine::script::dom::preferences::WARNING_OFF_QUESTION;
+    let question = genvector_engine::script::dom::preferences::WARNING_OFF_QUESTION;
     for code in COMPLETE_MESSAGES {
         let lang = lang(code);
         assert_ne!(message(lang, question), question, "{code}");
@@ -996,14 +996,14 @@ fn literal_spans(code: &str) -> Vec<(usize, usize)> {
     out
 }
 
-/// For translators, `cargo test -p vectorcraft-ui-egui dump_source_strings -- --ignored` writes every
-/// English interface string to `VECTORCRAFT_I18N_DUMP=<file>`, and every status and error message as a
-/// catalog template that [`untranslated_report`] checks to `VECTORCRAFT_I18N_DUMP_MESSAGES=<file>`,
+/// For translators, `cargo test -p genvector-ui-egui dump_source_strings -- --ignored` writes every
+/// English interface string to `GENVECTOR_I18N_DUMP=<file>`, and every status and error message as a
+/// catalog template that [`untranslated_report`] checks to `GENVECTOR_I18N_DUMP_MESSAGES=<file>`,
 /// one per line.
 #[test]
-#[ignore = "translator tool: writes the files VECTORCRAFT_I18N_DUMP and VECTORCRAFT_I18N_DUMP_MESSAGES name"]
+#[ignore = "translator tool: writes the files GENVECTOR_I18N_DUMP and GENVECTOR_I18N_DUMP_MESSAGES name"]
 fn dump_source_strings() {
-    if let Ok(path) = std::env::var("VECTORCRAFT_I18N_DUMP") {
+    if let Ok(path) = std::env::var("GENVECTOR_I18N_DUMP") {
         let mut all = crate::menus::menu_strings();
         all.extend(tl_literals());
         all.extend(undo_labels());
@@ -1011,7 +1011,7 @@ fn dump_source_strings() {
         let text: String = all.iter().map(|s| format!("{}\n", s.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t"))).collect();
         std::fs::write(path, text).expect("write dump");
     }
-    if let Ok(path) = std::env::var("VECTORCRAFT_I18N_DUMP_MESSAGES") {
+    if let Ok(path) = std::env::var("GENVECTOR_I18N_DUMP_MESSAGES") {
         let text: String = reported_messages().iter().map(|m| format!("{m}\n")).collect();
         std::fs::write(path, text).expect("write dump");
     }
@@ -1025,7 +1025,7 @@ const KEEPS_MENU_NAMES: [&str; 20] =
 /// names and the perspective grid presets (names, shown untranslated wherever else they appear).
 /// Each language's own name in the Language menu is left alone too.
 const MENU_KEEP_AS_IS: &[&str] = &[
-    "VectorCraft",
+    "GenVector",
     "OpenType",
     "Essentials",
     "Essentials Classic",
@@ -1187,7 +1187,7 @@ fn menu_items_never_show_an_id() {
 /// with every toggle flipped.
 fn toggled_labels() -> Vec<String> {
     use serde_json::json;
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("object.envelope.makeWithWarp", json!({})).unwrap();
@@ -1267,20 +1267,20 @@ fn untranslated_report() {
     let scan = undo_scan();
     let mut undo = scan.labels;
     assert!(undo.len() > 300, "scan found only {} undo labels", undo.len());
-    let effect_ids: Vec<&'static str> = vectorcraft_effects::effect_catalog().iter().map(|e| e.id).collect();
+    let effect_ids: Vec<&'static str> = genvector_effects::effect_catalog().iter().map(|e| e.id).collect();
     let liquify = ["warp", "twirl", "pucker", "bloat", "scallop", "crystallize", "wrinkle"];
-    undo.extend(liquify.iter().filter_map(|k| vectorcraft_tools::distort::liquify::LiquifyKind::parse(k)).map(|k| format!("{} Tool", k.label())));
+    undo.extend(liquify.iter().filter_map(|k| genvector_tools::distort::liquify::LiquifyKind::parse(k)).map(|k| format!("{} Tool", k.label())));
     assert_eq!(scan.formatted.iter().collect::<Vec<_>>(), ["{} Tool"], "step names built with format! (make them with Session::edit_named)");
     assert!(scan.templates.len() >= 3, "scan found only the templates {:?}", scan.templates);
     let messages = reported_messages();
     assert!(messages.len() > 300, "scan found only {} messages", messages.len());
-    let (swatches, groups) = vectorcraft_color::default_swatches(vectorcraft_color::cms::Model::Rgb);
+    let (swatches, groups) = genvector_color::default_swatches(genvector_color::cms::Model::Rgb);
     // The greys' `K=` values read the same in any language.
     let swatch_names: BTreeSet<String> = swatches
         .iter()
         .map(|s| s.name.clone())
         .chain(groups.iter().flat_map(|g| std::iter::once(g.name.clone()).chain(g.swatches.iter().map(|s| s.name.clone()))))
-        .chain([vectorcraft_color::swatch::REGISTRATION.to_string()])
+        .chain([genvector_color::swatch::REGISTRATION.to_string()])
         .filter(|n| !n.starts_with("K="))
         .collect();
 
@@ -1321,7 +1321,7 @@ fn untranslated_report() {
     shown.extend(toggled_labels());
     shown.extend(crate::menus::CONTEXT_LABELS.iter().map(|l| l.to_string()));
     shown.extend(crate::menus::MAC_LABELS.iter().map(|l| l.to_string()));
-    shown.extend(vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|l| l.to_string()));
+    shown.extend(genvector_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|l| l.to_string()));
     for code in KEEPS_MENU_NAMES {
         let lang = lang(code);
         // Labels the menu strings above already listed aren't listed twice.
@@ -1332,7 +1332,7 @@ fn untranslated_report() {
     for code in COMPLETE_MESSAGES {
         let lang = lang(code);
         add(code, "messages", messages.iter().filter(|m| !has_message_row(&catalog, lang, m)).cloned().collect::<BTreeSet<_>>());
-        let meanings = vectorcraft_eps::POSTSCRIPT_ERRORS.iter().filter(|(_, m)| message(lang, m) == *m).map(|(_, m)| m.to_string());
+        let meanings = genvector_eps::POSTSCRIPT_ERRORS.iter().filter(|(_, m)| message(lang, m) == *m).map(|(_, m)| m.to_string());
         add(code, "PostScript error meanings", meanings.collect());
     }
 
@@ -1979,7 +1979,7 @@ fn f(text: &str) -> Result<u32, String> {
     })?;
     let k = read(text).map_err(|e| {
         let why = if e.is_deep() { format!("its objects are nested too deep ({e})") } else { e.to_string() };
-        FormatError::NotVectorcraft(why)
+        FormatError::NotGenVector(why)
     })?;
     let m = read(text).map_err(|e| {
         let level = if e.is_io() { "warning" } else { "error" };
@@ -2140,8 +2140,8 @@ fn f(p: &Value) -> Result<()> {
 
 /// What the parameter schema's error says a value of `ty` must be, for `bad`, a value of another
 /// type.
-fn schema_expected(ty: vectorcraft_apischema::Type, bad: serde_json::Value) -> String {
-    use vectorcraft_apischema::{Param, ParamSchema, Problem};
+fn schema_expected(ty: genvector_apischema::Type, bad: serde_json::Value) -> String {
+    use genvector_apischema::{Param, ParamSchema, Problem};
     let params: &'static [Param] = Box::leak(Box::new([Param::new("v", ty)]));
     let refused = ParamSchema::new(params, "").validate(&serde_json::json!({ "v": bad }));
     match refused {
@@ -2170,7 +2170,7 @@ fn with_placeholders(text: &str, values: &[&str]) -> String {
 /// schema's own values as placeholders.
 #[test]
 fn schema_phrases_hold_what_the_schema_error_says() {
-    use vectorcraft_apischema::{Bound, Type};
+    use genvector_apischema::{Bound, Type};
     let cases: [(Type, serde_json::Value, &[&str]); 7] = [
         (Type::NUMBER, "x".into(), &[]),
         (Type::Number { min: Some(Bound::Inclusive(1.5)), max: Some(Bound::Inclusive(2.5)), unit: None }, "x".into(), &["1.5", "2.5"]),
@@ -2915,7 +2915,7 @@ const RENDER_SITE_ROWS: &[(&str, &str)] = &[
     ("file-filter", "Export presets"),
     ("file-filter", "SVG Compressed"),
     ("file-filter", "PDF-compatible .ai"),
-    ("file-filter", "VectorCraft Template"),
+    ("file-filter", "GenVector Template"),
     ("file-filter", "Templates"),
     ("anchor", "Points:"),
     ("diagnostics", "render"),

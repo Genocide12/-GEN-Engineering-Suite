@@ -3,9 +3,9 @@ use crate::map::transfer_keys;
 use crate::tracing::ANY;
 use crate::{BakeError, BakeRequest, MeshExtent};
 use rayon::prelude::*;
-use texturecraft_core::MeshMatchMode;
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Mesh, surface_at};
+use gentexture_core::MeshMatchMode;
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Mesh, surface_at};
 
 /// Where each high-poly vertex sits relative to the transfer rays of one texture set, to show which parts its bake misses
 #[derive(Clone, Debug, Default)]

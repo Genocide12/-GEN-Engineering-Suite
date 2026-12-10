@@ -42,7 +42,7 @@ export type {
 } from "./lib/PageSceneStore";
 export { DomLevels } from "./lib/PageSceneStore";
 
-// Enums (canonical for both lib + artcraft host)
+// Enums (canonical for both lib + genart host)
 export {
   AssetType,
   AssetFilterOption,
@@ -188,7 +188,7 @@ export { getSceneGenerationMetaData } from "./lib/sceneMetadata";
 // innerHeight when no host adapter is available.
 //
 // Host-coupled comps (AssetMenu, ControlsTopButtons, Controls3D,
-// EditorLoadingBar) stay in the artcraft host
+// EditorLoadingBar) stay in the genart host
 // until their dependencies (UploadModal3D, MediaFilesApi,
 // signalScene, addToast, loadingBarData/IsShowing signals, etc.)
 // are either surfaced via adapter slots or replaced with

@@ -17,14 +17,14 @@ pub fn gpu_diagnostics_enabled() -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ENABLED.get_or_init(|| std::env::var("TEXTURECRAFT_GPU_DIAGNOSTICS").as_deref() == Ok("1"))
+        *ENABLED.get_or_init(|| std::env::var("GENTEXTURE_GPU_DIAGNOSTICS").as_deref() == Ok("1"))
     }
     #[cfg(target_arch = "wasm32")]
     false
 }
 
 /// The source of entries that came without one (plain `push`)
-pub const DEFAULT_SOURCE: &str = "TextureCraft";
+pub const DEFAULT_SOURCE: &str = "GenTexture";
 
 /// The source of everything about resources, templates, presets and materials: the Log
 /// panel's Assets tab shows these entries

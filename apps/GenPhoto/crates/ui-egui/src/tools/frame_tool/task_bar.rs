@@ -2,14 +2,14 @@
 //! swatch, width and alignment (#19676). It shares the crop bar's place, pin and Hide setting.
 
 use super::{Target, report, select, selected, stroke, visible};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::{TaskBarContext, Tool};
 use craft::behavior::kurbo::Point;
 use craft::ui::buttons::Button;
 use craft::ui::canvas_controls::{CanvasControlWords, TaskBar};
 use craft::ui::contract::{Bind, Show as _};
 use craft::ui::runtime::{access, env::Env};
-use photocraft_doc::{Frame, Layer, LayerId};
+use genphoto_doc::{Frame, Layer, LayerId};
 use serde_json::json;
 
 /// The widget last drawn for this viewport's selected frame, and the actions it showed.
@@ -26,7 +26,7 @@ fn shown_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::unique(("frame-task-bar-inspect", ctx.viewport_id()))
 }
 
-fn target(app: &PhotocraftApp) -> Option<(u64, &Layer, &Frame)> {
+fn target(app: &GenPhotoApp) -> Option<(u64, &Layer, &Frame)> {
     if crate::canvas::tools::in_gesture(app)
         || app.ui.transform.is_some()
         || app.dialog_open()
@@ -46,7 +46,7 @@ fn empty(layer: &Layer) -> bool {
 }
 
 /// The Frame bar's rect from the last finished viewport pass, while its target still matches.
-pub(crate) fn shown(app: &PhotocraftApp, ctx: &egui::Context) -> Option<(egui::Rect, Shown)> {
+pub(crate) fn shown(app: &GenPhotoApp, ctx: &egui::Context) -> Option<(egui::Rect, Shown)> {
     let (doc, layer, _) = target(app)?;
     let shown = ctx.data(|data| data.get_temp::<Shown>(shown_id(ctx)))?;
     if shown.doc != doc || shown.layer != layer.id || shown.empty != empty(layer) {
@@ -58,7 +58,7 @@ pub(crate) fn shown(app: &PhotocraftApp, ctx: &egui::Context) -> Option<(egui::R
 
 /// Shows the bar under the selected frame inside `at` (the canvas rect), while [`wanted`] picks a frame and no
 /// gesture, transform or dialog is running.
-pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rect) -> bool {
+pub(crate) fn show(ui: &mut egui::Ui, app: &mut GenPhotoApp, at: egui::Rect) -> bool {
     let ctx = ui.ctx().clone();
     let record = shown_id(&ctx);
     let measuring = ui.is_sizing_pass();
@@ -121,7 +121,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rect) -
     }
     // Only the selected frame's stroke changes, not the Frame tool's options, one "Set Frame Stroke" step a change.
     if let Some(e) = edit {
-        let mut p = json!({"layer":id.0,"stroke":stroke::param(&e.stroke),"historyName":photocraft_engine::frame_cmds::SET_FRAME_STROKE});
+        let mut p = json!({"layer":id.0,"stroke":stroke::param(&e.stroke),"historyName":genphoto_engine::frame_cmds::SET_FRAME_STROKE});
         if let Some(k) = e.change.coalesce {
             p["coalesce"] = json!(k);
         }
@@ -135,7 +135,7 @@ pub(crate) fn show(ui: &mut egui::Ui, app: &mut PhotocraftApp, at: egui::Rect) -
 /// has its bar with every tool but Crop (which has its own bar), also while it is hidden, but only while it alone is
 /// selected (not its content, not with other layers) and no selection is active. Other frames (other shapes, inside
 /// a group or artboard) were not measured and keep the earlier rule: the Frame tool and a visible frame.
-pub(crate) fn wanted(app: &PhotocraftApp) -> Option<&Layer> {
+pub(crate) fn wanted(app: &GenPhotoApp) -> Option<&Layer> {
     let l = selected(app)?;
     let st = app.session.active()?;
     let measured = st.doc.path_of(l.id).is_some_and(|p| p.len() == 1) && l.frame.as_ref().is_some_and(|f| f.path == unit_rect());
@@ -148,8 +148,8 @@ pub(crate) fn wanted(app: &PhotocraftApp) -> Option<&Layer> {
 }
 
 /// The outline a rectangle frame keeps: the unit square its transform scales to the frame.
-fn unit_rect() -> photocraft_doc::Path {
-    photocraft_engine::vector_cmds::shape_path(&json!({"kind":"rect","rect":[0, 0, 1, 1]})).unwrap_or_default()
+fn unit_rect() -> genphoto_doc::Path {
+    genphoto_engine::vector_cmds::shape_path(&json!({"kind":"rect","rect":[0, 0, 1, 1]})).unwrap_or_default()
 }
 
 #[cfg(test)]

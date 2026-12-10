@@ -1,4 +1,4 @@
-//! Plain `designcraft-cli mcp` in the open window: the agents channel is signed in with the
+//! Plain `gendesign-cli mcp` in the open window: the agents channel is signed in with the
 //! window's token through the challenge handshake (a listener without the token gets nothing), the
 //! live backend goes to the window the connection file names and to a headless session otherwise,
 //! and a headless session made with the app's agent folders stays inside them.
@@ -10,8 +10,8 @@ use std::sync::mpsc::{Receiver, channel};
 
 use craft_automation::security::{self, AuthStep, ServerHandshake};
 use craft_control::agents::{AgentSettings, CONNECTION_FILE, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
-use designcraft_mcp::agents::{self, LiveConfig};
-use designcraft_mcp::{Backend, Headless, Remote, Server};
+use gendesign_mcp::agents::{self, LiveConfig};
+use gendesign_mcp::{Backend, Headless, Remote, Server};
 use serde_json::{Value, json};
 
 /// A fresh, empty folder for one test.
@@ -130,7 +130,7 @@ fn plain_mcp_works_in_the_window_the_connection_file_names() {
         std::fs::set_permissions(dir.join(TOKEN_FILE), std::fs::Permissions::from_mode(0o600)).unwrap();
     }
     let (port, seen) = fake_window(token, json!({"read_folder": "R", "write_folder": "W"}));
-    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "DesignCraft test")).unwrap();
+    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "GenDesign test")).unwrap();
     let mut server = live(&dir, yes, None);
     let (failed, text) = tool(&mut server, "inspect_document", json!({}));
     assert!(!failed, "{text}");
@@ -158,7 +158,7 @@ fn mcp_with_roots_uses_the_window_only_inside_them() {
         std::fs::set_permissions(settings_dir.join(TOKEN_FILE), std::fs::Permissions::from_mode(0o600)).unwrap();
     }
     let (port, seen) = fake_window(token, json!({}));
-    write_connection(&settings_dir, &Connection::new(port, settings_dir.join(TOKEN_FILE), "DesignCraft test")).unwrap();
+    write_connection(&settings_dir, &Connection::new(port, settings_dir.join(TOKEN_FILE), "GenDesign test")).unwrap();
     let server_with = |folder: &Path| {
         let mut settings = AgentSettings::default();
         settings.read_root = folder.to_string_lossy().into_owned();
@@ -167,7 +167,7 @@ fn mcp_with_roots_uses_the_window_only_inside_them() {
         let mut cfg = LiveConfig::new(settings_dir.clone(), Box::new(|| Ok(Headless::with_document())));
         cfg.allowed = yes;
         cfg.default_folder = None;
-        cfg.roots = designcraft_engine::file_access::AutomationRoots::new(&[work.as_path()], &[work.as_path()]).unwrap();
+        cfg.roots = gendesign_engine::file_access::AutomationRoots::new(&[work.as_path()], &[work.as_path()]).unwrap();
         Server::new(Box::new(agents::live(cfg)))
     };
 
@@ -201,14 +201,14 @@ fn without_a_window_plain_mcp_works_headless_only_inside_roots() {
 
     let mut cfg = LiveConfig::new(dir.clone(), Box::new(|| Ok(Headless::with_document())));
     cfg.allowed = no;
-    cfg.roots = designcraft_engine::file_access::AutomationRoots::new(&[work.as_path()], &[work.as_path()]).unwrap();
+    cfg.roots = gendesign_engine::file_access::AutomationRoots::new(&[work.as_path()], &[work.as_path()]).unwrap();
     let mut server = Server::new(Box::new(agents::live(cfg)));
     let (failed, text) = tool(&mut server, "inspect_document", json!({}));
     assert!(!failed, "{text}");
     let (_, folders) = tool(&mut server, "agent_folders", json!({}));
     assert!(folders.contains("work") && !folders.contains("unrestricted"), "{folders}");
     let (failed, text) = tool(&mut server, "menu_list", json!({}));
-    assert!(failed && text.contains("no DesignCraft window"), "{text}");
+    assert!(failed && text.contains("no GenDesign window"), "{text}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -224,11 +224,11 @@ fn a_closed_app_set_to_headless_keeps_agents_in_its_agent_folder() {
     let (_, folders) = tool(&mut server, "agent_folders", json!({}));
     assert!(folders.contains("Agents") && !folders.contains("unrestricted"), "{folders}");
     tool(&mut server, "new_document", json!({}));
-    let (failed, text) = tool(&mut server, "save_document", json!({"path": outside.join("a.designcraft")}));
+    let (failed, text) = tool(&mut server, "save_document", json!({"path": outside.join("a.gendesign")}));
     assert!(failed && text.contains("outside the write root"), "{text}");
-    let (failed, text) = tool(&mut server, "save_document", json!({"path": agent_folder.join("a.designcraft")}));
+    let (failed, text) = tool(&mut server, "save_document", json!({"path": agent_folder.join("a.gendesign")}));
     assert!(!failed, "{text}");
-    assert!(agent_folder.join("a.designcraft").exists() && !outside.join("a.designcraft").exists());
+    assert!(agent_folder.join("a.gendesign").exists() && !outside.join("a.gendesign").exists());
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -241,7 +241,7 @@ fn no_agent_folder_reaches_the_agent_settings() {
     let mut folders = craft_control::agents::AgentFolders::default();
     folders.write = Some(base.clone());
     let roots = agents::roots_for(&folders, Some(&settings)).unwrap();
-    let write = designcraft_engine::file_access::Access::Write;
+    let write = gendesign_engine::file_access::Access::Write;
     let refused = roots.check(settings.join("agents.json"), write).unwrap_err();
     assert!(refused.contains("settings folder"), "{refused}");
     assert!(roots.check(base.join("page.png"), write).is_ok());
@@ -270,7 +270,7 @@ fn a_settings_folder_that_cant_be_resolved_gives_no_roots() {
 
 #[test]
 fn a_file_kept_for_the_window_also_stays_in_the_commands_write_root() {
-    // The window's folders narrow what `designcraft-cli mcp --automation-write-root` allows; they
+    // The window's folders narrow what `gendesign-cli mcp --automation-write-root` allows; they
     // don't widen it.
     let base = folder("command-roots");
     let (window, command) = (base.join("window"), base.join("window").join("command"));
@@ -278,8 +278,8 @@ fn a_file_kept_for_the_window_also_stays_in_the_commands_write_root() {
     let token = security::generate_token().unwrap();
     let (port, _) = fake_window(token.clone(), json!({"read_folder": window, "write_folder": window}));
     let mut remote = Remote::agents(port, token).unwrap();
-    let roots = designcraft_engine::file_access::AutomationRoots::new(&[command.as_path()], &[command.as_path()]).unwrap();
-    designcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = gendesign_engine::file_access::AutomationRoots::new(&[command.as_path()], &[command.as_path()]).unwrap();
+    gendesign_engine::file_access::confine(roots.as_ref(), || {
         assert!(remote.write_file(command.join("in.png").to_str().unwrap(), b"png").is_ok());
         assert!(remote.write_file(window.join("out.png").to_str().unwrap(), b"png").is_err(), "the command's write root was ignored");
     });
@@ -338,7 +338,7 @@ fn connect_works_in_the_windows_agent_folders_only() {
     agents::write_settings(&settings_dir, &settings, true).unwrap();
     let publish = |answer: Value| {
         let (port, seen) = fake_window(token.clone(), answer);
-        write_connection(&settings_dir, &Connection::new(port, settings_dir.join(TOKEN_FILE), "DesignCraft test")).unwrap();
+        write_connection(&settings_dir, &Connection::new(port, settings_dir.join(TOKEN_FILE), "GenDesign test")).unwrap();
         (port, seen)
     };
 
@@ -348,7 +348,7 @@ fn connect_works_in_the_windows_agent_folders_only() {
     remote.call("document.inspect", json!({})).unwrap();
     assert_eq!(seen.recv().unwrap(), "document.inspect", "the window's agents channel wasn't used");
 
-    let roots = |dir: &Path| designcraft_engine::file_access::AutomationRoots::new(&[dir], &[dir]).unwrap().unwrap();
+    let roots = |dir: &Path| gendesign_engine::file_access::AutomationRoots::new(&[dir], &[dir]).unwrap().unwrap();
     assert!(agents::connect_window(&settings_dir, port, Some(&*roots(&base)), None).is_ok());
     let outside = agents::connect_window(&settings_dir, port, Some(&*roots(&elsewhere)), None).err().expect("used a window outside the roots");
     assert!(outside.contains("isn't inside the automation roots"), "{outside}");
@@ -362,6 +362,6 @@ fn connect_works_in_the_windows_agent_folders_only() {
 
     std::fs::remove_file(settings_dir.join(CONNECTION_FILE)).unwrap();
     let none = agents::connect_window(&settings_dir, port, None, None).err().expect("served with no window taking agents");
-    assert!(none.contains("no DesignCraft window takes agents"), "{none}");
+    assert!(none.contains("no GenDesign window takes agents"), "{none}");
     let _ = std::fs::remove_dir_all(base);
 }

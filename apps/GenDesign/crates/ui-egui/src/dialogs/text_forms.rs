@@ -28,7 +28,7 @@ use craft_ui_widgets::pickers::Select;
 use craft_ui_widgets::style::SurfaceKind;
 use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
 use craft_ui_widgets::value_drag::Slider;
-use designcraft_geom::{Unit, format_measure, units::parse_measure};
+use gendesign_geom::{Unit, format_measure, units::parse_measure};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -295,15 +295,15 @@ pub(super) fn choice(ui: &mut Ui, d: &mut Dialog, a: &Attrs, key: &str, label: &
 /// with its colour chip.
 pub(super) struct Swatches<'a> {
     options: Vec<(Value, String)>,
-    doc: Option<&'a designcraft_doc::Document>,
+    doc: Option<&'a gendesign_doc::Document>,
 }
 
 impl<'a> Swatches<'a> {
     /// The visible swatches of `doc`; `text_color` names the entry for the text's own colour when there is one.
-    pub(super) fn new(doc: Option<&'a designcraft_doc::Document>, text_color: Option<String>) -> Self {
+    pub(super) fn new(doc: Option<&'a gendesign_doc::Document>, text_color: Option<String>) -> Self {
         let mut options = Vec::new();
         if let Some(caption) = text_color {
-            options.push((json!(designcraft_doc::TEXT_COLOR), caption));
+            options.push((json!(gendesign_doc::TEXT_COLOR), caption));
         }
         options.extend(doc.into_iter().flat_map(|doc| doc.swatches.iter().filter(|w| !w.hidden).map(|w| (json!(w.name), w.name.clone()))));
         Swatches { options, doc }
@@ -312,7 +312,7 @@ impl<'a> Swatches<'a> {
 
 impl<'a> Swatches<'a> {
     /// The visible swatches of `doc` after `first`, entries of the menu's own (a blank one, the text's own colour).
-    pub(super) fn with_entries(doc: Option<&'a designcraft_doc::Document>, first: Vec<(Value, String)>) -> Self {
+    pub(super) fn with_entries(doc: Option<&'a gendesign_doc::Document>, first: Vec<(Value, String)>) -> Self {
         let mut menu = Swatches::new(doc, None);
         menu.options.splice(0..0, first);
         menu
@@ -333,7 +333,7 @@ pub(super) fn swatch_value(ui: &mut Ui, salt: &str, label: &str, menu: &Swatches
         .options
         .iter()
         .map(|(value, _)| {
-            let name = value.as_str().filter(|name| *name != designcraft_doc::TEXT_COLOR)?;
+            let name = value.as_str().filter(|name| *name != gendesign_doc::TEXT_COLOR)?;
             menu.doc.map(|doc| crate::widgets::swatch_colors(doc, name, 1.0))
         })
         .collect();
@@ -492,8 +492,8 @@ fn style_options(app: &DesignApp, character: bool) -> Vec<(Value, String)> {
             }
         })
         .unwrap_or_default();
-    if character && !names.iter().any(|n| n == designcraft_doc::NO_CHAR_STYLE) {
-        names.insert(0, designcraft_doc::NO_CHAR_STYLE.to_owned());
+    if character && !names.iter().any(|n| n == gendesign_doc::NO_CHAR_STYLE) {
+        names.insert(0, gendesign_doc::NO_CHAR_STYLE.to_owned());
     }
     names.into_iter().map(|name| (json!(name), crate::i18n::style_name(lang, &name).to_string())).collect()
 }
@@ -616,7 +616,7 @@ fn footnote_options(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<
 /// the last mark, and the first footnotes' marks as they will read.
 fn custom_marks(ui: &mut Ui, d: &mut Dialog, a: &Attrs, lang: &str, char_styles: &[(Value, String)]) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
-    let max = designcraft_doc::MAX_CUSTOM_MARKS;
+    let max = gendesign_doc::MAX_CUSTOM_MARKS;
     let mut n = d.n("markCount").unwrap_or(0.0).clamp(0.0, max as f64) as usize;
     if n == 0 {
         super::add_mark_row(d);
@@ -632,13 +632,13 @@ fn custom_marks(ui: &mut Ui, d: &mut Dialog, a: &Attrs, lang: &str, char_styles:
             let text_key = format!("mark.{i}.text");
             let style_key = format!("mark.{i}.charStyle");
             if d.s(&style_key).is_empty() {
-                d.fields.insert(style_key.clone(), json!(designcraft_doc::NO_CHAR_STYLE));
+                d.fields.insert(style_key.clone(), json!(gendesign_doc::NO_CHAR_STYLE));
             }
             Row::new().id_salt(("footnote_mark", i)).show(ui, |ui, _| {
                 let current = d.s(&text_key);
                 let out = TextField::new(tr("Mark"), Bind::given(current.clone()))
                     .id_salt(("footnote_mark_text", i))
-                    .limit(Some(designcraft_doc::MAX_MARK_CHARS))
+                    .limit(Some(gendesign_doc::MAX_MARK_CHARS))
                     .show(ui);
                 if let Some(next) = out.events.landed().filter(|next| **next != current).cloned() {
                     d.fields.insert(text_key.clone(), json!(next));
@@ -678,7 +678,7 @@ fn paragraph_rules(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<b
 /// `current` holds the resolved `ruleAbove` and `ruleBelow`; each edit is stored as `{prefix}{rule}.{field}`, so OK changes
 /// only the fields edited.
 pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &str, current: &Value) {
-    use designcraft_doc::StrokeType;
+    use gendesign_doc::StrokeType;
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let (h_units, v_units) =
@@ -708,7 +708,7 @@ pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &
     let colors = Swatches::new(doc.map(|d| &**d), Some(tr("Text Color")));
     let swatches = Swatches::new(doc.map(|d| &**d), None);
     let gaps = !matches!(kind, StrokeType::Solid);
-    let gap_color = a.get(d, "gapColor").as_str().unwrap_or(designcraft_color::swatch::NONE).to_owned();
+    let gap_color = a.get(d, "gapColor").as_str().unwrap_or(gendesign_color::swatch::NONE).to_owned();
     let widths = [(json!(true), tr("Column")), (json!(false), tr("Text"))];
     let tint = |value: Value| value.as_f64().map(|t| (t * 100.0).round() / 100.0);
     Stack::new().id_salt(("paragraph_rules", prefix.to_owned())).fill_width().show(ui, |ui, _| {
@@ -768,7 +768,7 @@ pub(crate) fn rules_form(app: &DesignApp, ui: &mut Ui, d: &mut Dialog, prefix: &
                 field(ui, &tr("Gap Tint:"), "gapTint", |ui| {
                     // A full gap tint is left out of the rule's JSON: it reads 100%.
                     let shown = Some(a.get(d, "gapTint").as_f64().unwrap_or(1.0));
-                    let enabled = on && gaps && gap_color != designcraft_color::swatch::NONE;
+                    let enabled = on && gaps && gap_color != gendesign_color::swatch::NONE;
                     if let Some(Some(v)) =
                         number_edit(ui, &a.field("gapTint"), &tr("Gap Tint:"), shown, &Spec::whole(0.0, 100.0).scaled(100.0).unit("%"), enabled)
                     {
@@ -967,7 +967,7 @@ fn insert_xref(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool>
             if cur_style != all && st.paras[pi].style != cur_style {
                 continue;
             }
-            let text = designcraft_doc::xref::clean(&st.text[r]);
+            let text = gendesign_doc::xref::clean(&st.text[r]);
             if text.is_empty() {
                 continue;
             }
@@ -1031,7 +1031,7 @@ mod tests {
     /// The resolved Words with at Least of the paragraph `at` of the story.
     fn min_word(h: &Harness<'_, DesignApp>, story: u64, at: usize) -> u32 {
         let doc = &h.state().session.doc().unwrap().doc;
-        doc.styles.resolve_para(&doc.story(designcraft_doc::StoryId(story)).unwrap().paras[at]).0.hyph_min_word
+        doc.styles.resolve_para(&doc.story(gendesign_doc::StoryId(story)).unwrap().paras[at]).0.hyph_min_word
     }
 
     /// Guards the Justification port: a percent typed in the framework form is stored as the fraction the attribute holds,
@@ -1198,7 +1198,7 @@ mod tests {
         kit::click(&mut h, &[Role::Button], "OK", 0);
         assert!(h.state().ui.dialog.is_none());
         let o = h.state().session.doc().unwrap().doc.footnote_options.clone();
-        assert_eq!(o.style, designcraft_doc::NumberStyle::Arabic, "the built-in style stays underneath");
+        assert_eq!(o.style, gendesign_doc::NumberStyle::Arabic, "the built-in style stays underneath");
         assert_eq!([1, 2, 3].map(|n| o.label(n, false)), ["\u{266A}", "[ii]", "1"]);
         assert_eq!(o.mark_style(1).as_deref(), Some("Music"));
         // Reopened: Custom, with its rows.
@@ -1226,10 +1226,10 @@ mod tests {
         let mut h = kit::harness(app);
         kit::pick(&mut h, "Style:", "Custom…");
         kit::steps(&mut h, 3);
-        kit::type_into(&mut h, "Mark", 0, &"\u{2726}".repeat(designcraft_doc::MAX_MARK_CHARS + 8));
+        kit::type_into(&mut h, "Mark", 0, &"\u{2726}".repeat(gendesign_doc::MAX_MARK_CHARS + 8));
         kit::click(&mut h, &[Role::Button], "OK", 0);
         let o = h.state().session.doc().unwrap().doc.footnote_options.clone();
-        assert_eq!(o.label(1, false), "\u{2726}".repeat(designcraft_doc::MAX_MARK_CHARS));
+        assert_eq!(o.label(1, false), "\u{2726}".repeat(gendesign_doc::MAX_MARK_CHARS));
     }
 
     /// A destination of the other kind than Link To shows (a stale key after the user switched, or an anchor key with no

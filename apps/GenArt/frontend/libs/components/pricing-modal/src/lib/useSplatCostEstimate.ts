@@ -35,7 +35,7 @@ export function useSplatCostEstimate(
 
     const provider =
       (selectedProvider as GenerationProvider | null | undefined) ??
-      GenerationProvider.Artcraft;
+      GenerationProvider.GenArt;
 
     let cancelled = false;
     setIsLoading(true);

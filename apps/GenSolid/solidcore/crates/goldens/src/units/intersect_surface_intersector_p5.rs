@@ -1112,7 +1112,7 @@ pub(crate) fn certify_restored_touching_point(
 
 /// Replays the tube certificate (`certify::tube`) on an answer (its curves, their UV
 /// curves and types) whose curve count the default tolerance from both surfaces moved
-/// (tangency-labs/solidcraft#17720). Each of `chains` (the answer's curve indices, in order
+/// (tangency-labs/gensolid#17720). Each of `chains` (the answer's curve indices, in order
 /// along it) is one certified component, and the components are pairwise disjoint, so the
 /// true intersection has at least `chains.len()` of them. The crossing curves in no chain
 /// are `open`: each ends inside both domains at no other curve's end, since an arc of its
@@ -1334,7 +1334,7 @@ mod tests {
         }
     }
 
-    /// gen1277 (WR-455's contact move, tangency-labs/solidcraft#17404): main stopped its one
+    /// gen1277 (WR-455's contact move, tangency-labs/gensolid#17404): main stopped its one
     /// curve, along A's `v = 0` boundary, at `u = 0.0537` and found nothing along `v = 1`;
     /// the new row runs that curve to `u = 0.625` and adds one along `v = 1` over
     /// `[0, 0.875]`, tolerance 0.5635. PROVEN, per new curve: its 3D curve stays within the
@@ -1465,7 +1465,7 @@ mod tests {
         );
     }
 
-    /// tangency-labs/solidcraft#17720: the rows whose curve count the default from both
+    /// tangency-labs/gensolid#17720: the rows whose curve count the default from both
     /// surfaces moved, replayed through the tube certificate: each curve is one
     /// component.
     #[test]

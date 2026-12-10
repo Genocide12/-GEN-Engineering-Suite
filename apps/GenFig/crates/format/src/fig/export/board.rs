@@ -5,7 +5,7 @@
 //! `derivedImmutableFrameData`, each addressed by its template GUID. Board objects not mapped yet
 //! are written as their plain layers, with a warning each.
 
-use figcraft_doc::{BoardItem, BoardShape};
+use genfig_doc::{BoardItem, BoardShape};
 
 use super::{Affine, BezPath, Exporter, Fields, Kv, Node, NodeKind, WindingRule, arr, b, e, fl, guid, matrix, o, u, xy};
 
@@ -168,7 +168,7 @@ impl<'d> Exporter<'d> {
                         ("rectangleBottomLeftCornerRadius", fl(r[3])),
                     ]);
                 }
-                let outline = figcraft_doc::geometry::shape_path(n).unwrap_or_else(|| BezPath::from_vec(Vec::new()));
+                let outline = genfig_doc::geometry::shape_path(n).unwrap_or_else(|| BezPath::from_vec(Vec::new()));
                 let mut parts = vec![(BACKGROUND, background, outline, None)];
                 parts.push((BODY, self.board_text(note, n), BezPath::new(), Some(note)));
                 if let Some(a) = author {

@@ -1,5 +1,5 @@
 //! Installing from and publishing to a plugin directory, against a scripted directory (the real
-//! server, over the network, is tested in `figcraft-server`): nothing is fetched without
+//! server, over the network, is tested in `genfig-server`): nothing is fetched without
 //! `confirm: true`, a download that doesn't match its SHA-256 or its entry is never installed,
 //! installed plugins run in the sandbox, update and are removed with their folder, and publishing
 //! sends a plugin folder as a checked bundle.
@@ -8,11 +8,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::address::team_library;
-use figcraft_collab::message::{
+use genfig_collab::address::team_library;
+use genfig_collab::message::{
     ClientMsg, NO_PLUGIN_HOSTS, NO_PLUGIN_RATINGS, NO_PLUGIN_TEAM_LIBRARIES, PluginEntry, PluginRating, PluginReply, PluginReq,
 };
-use figcraft_plugin::bundle::{Asset, Bundle, sha256_hex};
+use genfig_plugin::bundle::{Asset, Bundle, sha256_hex};
 use serde_json::{Value, json};
 
 use crate::live::{Event, HostOptions, LiveLink, Presence, SessionInfo};
@@ -86,7 +86,7 @@ impl LiveLink for Link {
                 let b = Bundle::decode(&bundle, usize::MAX).map_err(|e| e.to_string())?;
                 let m = b.check()?;
                 let mut e = entry(&m.id, &m.version, &bundle);
-                e.access = if m.permissions.access == figcraft_plugin::manifest::Access::Write { "write" } else { "read" }.into();
+                e.access = if m.permissions.access == genfig_plugin::manifest::Access::Write { "write" } else { "read" }.into();
                 e.team_libraries = m.permissions.team_libraries.iter().filter_map(|l| team_library(l).ok()).collect();
                 e.hosts = m.permissions.network.map(|n| n.allowed_domains).unwrap_or_default();
                 d.plugins.push((e.clone(), bundle));
@@ -114,7 +114,7 @@ impl LiveLink for Link {
 
 /// A module that does nothing and succeeds.
 fn wasm() -> Vec<u8> {
-    wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap()
+    wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap()
 }
 
 fn manifest(id: &str, version: &str) -> String {
@@ -155,7 +155,7 @@ fn fetches(d: &Arc<Mutex<Dir>>) -> usize {
 }
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-plugdir-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-plugdir-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -322,7 +322,7 @@ fn publishing_sends_a_checked_folder() {
     std::fs::create_dir_all(dir.join("assets")).unwrap();
     std::fs::write(dir.join("build").join("tiny.wasm"), wasm()).unwrap();
     let text = json!({"id": ID, "name": "Tiny", "version": "1.0.0", "main": "build/tiny.wasm"}).to_string();
-    std::fs::write(dir.join("figcraft-plugin.json"), &text).unwrap();
+    std::fs::write(dir.join("genfig-plugin.json"), &text).unwrap();
     std::fs::write(dir.join("assets").join("icon.png"), [1, 2, 3]).unwrap();
     let e = s.execute("plugin.directory.publish", &json!({"path": dir.to_string_lossy()})).unwrap_err().to_string();
     assert!(e.contains("server"), "{e}");
@@ -342,7 +342,7 @@ fn publishing_sends_a_checked_folder() {
             .contains("asset")
     );
     std::fs::remove_file(dir.join("assets").join(".secret")).unwrap();
-    std::fs::write(dir.join("figcraft-plugin.json"), text.replace("1.0.0", "next")).unwrap();
+    std::fs::write(dir.join("genfig-plugin.json"), text.replace("1.0.0", "next")).unwrap();
     assert!(
         s.execute("plugin.directory.publish", &json!({"path": dir.to_string_lossy(), "server": "ws://h:1/"}))
             .unwrap_err()
@@ -364,7 +364,7 @@ fn publishing_refuses_a_linked_asset_instead_of_bundling_what_it_points_at() {
     std::fs::create_dir_all(dir.join("build")).unwrap();
     std::fs::create_dir_all(dir.join("assets")).unwrap();
     std::fs::write(dir.join("build").join("tiny.wasm"), wasm()).unwrap();
-    std::fs::write(dir.join("figcraft-plugin.json"), json!({"id": ID, "name": "Tiny", "version": "1.0.0", "main": "build/tiny.wasm"}).to_string())
+    std::fs::write(dir.join("genfig-plugin.json"), json!({"id": ID, "name": "Tiny", "version": "1.0.0", "main": "build/tiny.wasm"}).to_string())
         .unwrap();
     // A private file outside the plugin folder, reached through a link in its assets.
     let secret = temp("publish-link-secret").join("token.txt");
@@ -456,7 +456,7 @@ fn web_folder(tag: &str, version: &str, hosts: &[&str]) -> PathBuf {
 fn folder_with(tag: &str, manifest: &Value) -> PathBuf {
     let dir = temp(tag);
     std::fs::write(dir.join("tiny.wasm"), wasm()).unwrap();
-    std::fs::write(dir.join("figcraft-plugin.json"), manifest.to_string()).unwrap();
+    std::fs::write(dir.join("genfig-plugin.json"), manifest.to_string()).unwrap();
     dir
 }
 
@@ -533,14 +533,14 @@ fn publish_team(s: &mut Session, tag: &str, version: &str, links: &[&str]) -> cr
 }
 
 /// The team-list link of file `f1` (it holds no token).
-const KIT: &str = "figcraft://join?host=127.0.0.1:7878&file=f1&team=1";
+const KIT: &str = "genfig://join?host=127.0.0.1:7878&file=f1&team=1";
 
 /// A link's token would reach everyone who can fetch the bundle from the directory: publishing
 /// refuses it before anything is sent.
 #[test]
 fn publishing_refuses_a_team_library_link_that_carries_a_token() {
     let (mut s, d) = session();
-    for leaky in ["figcraft://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef", "ws://127.0.0.1:7878/?file=f1&token=0123456789abcdef"] {
+    for leaky in ["genfig://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef", "ws://127.0.0.1:7878/?file=f1&token=0123456789abcdef"] {
         let e = publish_team(&mut s, "team-token", "1.0.0", &[KIT, leaky]).unwrap_err().to_string();
         assert!(e.contains("entry 2 of `permissions.teamLibraries` carries a token") && !e.contains("0123456789abcdef"), "{e}");
     }
@@ -628,7 +628,7 @@ fn an_older_directory_neither_publishes_nor_installs_a_plugin_that_reads_the_web
     // A plugin without network access still publishes there.
     let plain = temp("web-old-plain");
     std::fs::write(plain.join("tiny.wasm"), wasm()).unwrap();
-    std::fs::write(plain.join("figcraft-plugin.json"), manifest(ID, "1.0.0")).unwrap();
+    std::fs::write(plain.join("genfig-plugin.json"), manifest(ID, "1.0.0")).unwrap();
     s.execute("plugin.directory.publish", &json!({"path": plain.to_string_lossy(), "server": "ws://127.0.0.1:9/?key=k"})).unwrap();
     assert!(matches!(d.lock().unwrap().requests.last(), Some((_, PluginReq::Publish { .. }))));
     let _ = std::fs::remove_dir_all(&dir);

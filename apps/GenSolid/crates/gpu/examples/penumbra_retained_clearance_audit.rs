@@ -14,8 +14,8 @@ mod core {
 
 use optical_components::Triangle as Retained;
 use retained_separation::{SeparationBudget, certify_pair, clearance_if_close};
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::job::{CancelToken, ErrorCode, JobError};
+use gensolid_kernel_api::Vec3;
+use gensolid_render::job::{CancelToken, ErrorCode, JobError};
 use std::{
     error::Error,
     fs,

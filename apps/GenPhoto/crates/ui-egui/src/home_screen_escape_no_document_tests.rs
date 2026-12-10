@@ -5,19 +5,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::theme::AppTheme;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn app(auto: Option<bool>) -> H {
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     if let Some(auto) = auto {
         session.edit_prefs(|prefs| prefs.general.auto_show_home_screen = auto);
     }
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, AppTheme::pro());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, AppTheme::pro());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), session, Default::default());
         app.background_jobs = false;
         app
     });

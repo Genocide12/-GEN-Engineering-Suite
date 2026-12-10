@@ -2,8 +2,8 @@
 //!
 //! Both repeat every unit in U and V, so they tile without seams. The grain runs along U.
 
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_texel::noise;
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_texel::noise;
 
 use crate::organic::{lattice_fbm, lattice_noise, smoothstep, unit};
 

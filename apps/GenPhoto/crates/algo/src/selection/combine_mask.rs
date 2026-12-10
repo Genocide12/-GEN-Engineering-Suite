@@ -3,9 +3,9 @@
 
 use super::{SelectionMode, combine, combine_scaled, coverage8};
 use crate::photo_util::par_map;
-use photocraft_color::PixelFormat;
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::{Surface, Tile};
+use genphoto_color::PixelFormat;
+use genphoto_geom::{Rect, TILE_SIZE, TileCoord};
+use genphoto_raster::{Surface, Tile};
 use std::sync::Arc;
 
 /// Combines a mask covering only `band` (zero elsewhere). Add and Subtract retain the old

@@ -21,7 +21,7 @@ fn refusal(s: &mut Session, id: &str, params: Value) -> String {
 /// itself need not exist: the set goes beside it).
 fn session(tag: &str) -> (Session, std::path::PathBuf) {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-markup-{tag}-{}-{nanos}", std::process::id()));
+    let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-markup-{tag}-{}-{nanos}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let s = Session { path: Some(dir.join("part.sc").to_string_lossy().to_string()), ..Default::default() };
     (s, dir)
@@ -272,14 +272,14 @@ fn a_picture_is_attached_listed_and_taken_off() {
     assert_eq!(images[1]["name"], "photo.jpg");
     assert_eq!(images[0]["in_design"], true);
     // A container saves them as parts, and they open again.
-    let saved = solidcraft_io::write_design_container(&s.doc).unwrap();
-    assert_eq!(solidcraft_io::read_design(&saved).unwrap().markup_images, s.doc.markup_images);
+    let saved = gensolid_io::write_design_container(&s.doc).unwrap();
+    assert_eq!(gensolid_io::read_design(&saved).unwrap().markup_images, s.doc.markup_images);
     // Not a picture, Base64 text, two sources, or nothing.
     let gif = dir.join("x.gif");
     std::fs::write(&gif, b"GIF89a").unwrap();
     assert!(refusal(&mut s, "markup.image", json!({"markup": id, "file": gif.to_string_lossy()})).contains("PNG or a JPEG"));
     // Base64 text is no way in: `data` is not a parameter.
-    refusal(&mut s, "markup.image", json!({"markup": id, "data": solidcraft_doc::canvas::base64_encode(&png)}));
+    refusal(&mut s, "markup.image", json!({"markup": id, "data": gensolid_doc::canvas::base64_encode(&png)}));
     assert!(refusal(&mut s, "markup.image", json!({"markup": id, "file": shot.to_string_lossy(), "remove": file})).contains("one of"));
     assert!(refusal(&mut s, "markup.image", json!({"markup": id})).contains("one of"));
     run(&mut s, "markup.image", json!({"markup": id, "remove": file}));
@@ -339,13 +339,13 @@ fn two_writers_at_once_lose_nothing() {
 }
 
 #[test]
-fn a_set_from_a_newer_solidcraft_is_refused_and_kept() {
+fn a_set_from_a_newer_gensolid_is_refused_and_kept() {
     let (mut s, dir) = session("newer");
     let set = dir.join("part.sc.markups.json");
     let newer = r#"{"format":2,"next_id":1,"markups":[],"areas":[]}"#;
     std::fs::write(&set, newer).unwrap();
-    assert!(refusal(&mut s, "markup.list", json!({})).contains("newer SolidCraft"));
-    assert!(refusal(&mut s, "markup.add", json!({"at": [0.0, 0.0, 0.0], "text": "x"})).contains("newer SolidCraft"));
+    assert!(refusal(&mut s, "markup.list", json!({})).contains("newer GenSolid"));
+    assert!(refusal(&mut s, "markup.add", json!({"at": [0.0, 0.0, 0.0], "text": "x"})).contains("newer GenSolid"));
     assert_eq!(std::fs::read_to_string(&set).unwrap(), newer);
 }
 

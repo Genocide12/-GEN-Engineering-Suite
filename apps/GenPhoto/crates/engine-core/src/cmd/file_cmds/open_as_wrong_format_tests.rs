@@ -12,7 +12,7 @@ fn bytes(ext: &str) -> Vec<u8> {
     let mut s = crate::session();
     s.execute("file.new", json!({"width": 6, "height": 5, "background": "white"})).unwrap();
     s.execute("layer.new.layer", json!({"name": "Ink"})).unwrap();
-    photocraft_io::export(&s.active().unwrap().doc, &format!("sample.{ext}"), &Default::default()).unwrap().bytes
+    genphoto_io::export(&s.active().unwrap().doc, &format!("sample.{ext}"), &Default::default()).unwrap().bytes
 }
 
 fn documents(s: &Session) -> usize {

@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod tests;
 
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3};
+use gentexture_geom::glam::{Mat3, Mat4, Vec2, Vec3};
 
 use super::{Corner, PolygonSink, RawMesh};
 use crate::{FormatError, Result, malformed};

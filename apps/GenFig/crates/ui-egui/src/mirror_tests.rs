@@ -4,7 +4,7 @@
 //! bars, submenus) mirrors with it, and an English window is as it was.
 
 use egui::pos2;
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -453,7 +453,7 @@ fn the_assets_panel_mirrors_from_its_right_end() {
 fn a_mirrored_assets_tile_drags_onto_the_canvas() {
     for mirrored in [false, true] {
         let mut u = assets_ui(mirrored);
-        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Instance { .. })).count();
+        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, genfig_doc::NodeKind::Instance { .. })).count();
         let shapes = painted_shapes(&mut u);
         let (_, name) = text_span(&u, &shapes, "Primary");
         let tile = name.center() - egui::vec2(0.0, 30.0);
@@ -469,9 +469,9 @@ fn a_mirrored_assets_tile_drags_onto_the_canvas() {
 #[test]
 fn mirrored_assets_rows_end_on_the_left() {
     use egui::accesskit::Role;
-    let dir = std::env::temp_dir().join(format!("figcraft-mirror-assets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-mirror-assets-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("Library.figcraft");
+    let path = dir.join("Library.genfig");
     let mut lib = Session::new();
     lib.execute("style.create", &json!({"type": "paint", "name": "Brand", "value": [{"type": "solid", "color": "#0000FF"}]})).unwrap();
     lib.execute("library.publish", &json!({})).unwrap();
@@ -667,7 +667,7 @@ fn picker_ui(mirrored: bool, image: bool) -> Ui {
     use base64::Engine as _;
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": "#FF0000"}})).unwrap();
-    let id = figcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = genfig_doc::NodeId(r["id"].as_u64().unwrap());
     if image {
         let png = image::RgbaImage::from_pixel(8, 4, image::Rgba([200, 0, 0, 255]));
         let mut bytes = std::io::Cursor::new(Vec::new());
@@ -676,7 +676,7 @@ fn picker_ui(mirrored: bool, image: bool) -> Ui {
         s.execute("image.place", &json!({"data": data, "target": id, "mode": "fit"})).unwrap();
     }
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
-    s.recent_colors.push(figcraft_color::Color::from_hex("#00FF00").unwrap());
+    s.recent_colors.push(genfig_color::Color::from_hex("#00FF00").unwrap());
     let mut u = Ui::new(s);
     u.app.ui.mirrored = mirrored;
     u.app.ui.picker = Some(crate::colorpicker::PickerTarget::Paint { fills: true, index: usize::from(image), ids: vec![id] });
@@ -743,7 +743,7 @@ fn arabic(key: &'static str) -> &'static str {
 /// where the fonts are required) in a build without craft-fonts, as the bidi tests do: a system
 /// face's widths would prove nothing about what ships.
 fn arabic_fonts() -> Option<egui::Context> {
-    if !figcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
+    if !genfig_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
         assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "the required craft-fonts input must include Noto Sans Arabic Regular");
         eprintln!("optional craft-fonts input absent: the Arabic picker labels were not measured");
         return None;

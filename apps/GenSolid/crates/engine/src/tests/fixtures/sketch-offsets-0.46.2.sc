@@ -1,5 +1,5 @@
 {
-  "format": "solidcraft/64",
+  "format": "gensolid/64",
   "name": "sketch-offsets",
   "units": "mm",
   "params": [

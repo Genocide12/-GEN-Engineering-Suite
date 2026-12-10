@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use designcraft_doc::{Document, ItemId, StoryId};
-use designcraft_engine::{Session, compose};
+use gendesign_doc::{Document, ItemId, StoryId};
+use gendesign_engine::{Session, compose};
 use serde_json::json;
 
 #[derive(Clone, Copy, Debug)]
@@ -203,7 +203,7 @@ fn deleting_primary_text_still_prunes_empty_pages() {
 
 #[test]
 fn unchanged_wrapping_flex_does_not_resume_deliberately_removed_primary_pages() {
-    use designcraft_doc::{Content, WrapMode, flex::FlexSize};
+    use gendesign_doc::{Content, WrapMode, flex::FlexSize};
 
     let (mut s, sid, last) = primary_chain();
     let id = s.execute("frame.create", &json!({"spread": 0, "rect": [10, 10, 20, 20], "content": "unassigned"})).unwrap()["id"].as_u64().unwrap();
@@ -215,7 +215,7 @@ fn unchanged_wrapping_flex_does_not_resume_deliberately_removed_primary_pages() 
     assert_eq!(it.flex.as_ref().unwrap().width, FlexSize::Fixed);
     assert_eq!(it.flex.as_ref().unwrap().height, FlexSize::Fixed);
     assert_eq!(it.wrap.mode, WrapMode::BoundingBox);
-    assert_eq!(it.bounds(), designcraft_geom::Rect::new(10.0, 10.0, 20.0, 20.0));
+    assert_eq!(it.bounds(), gendesign_geom::Rect::new(10.0, 10.0, 20.0, 20.0));
     assert!(!compose::compose_story(&before, sid, &Default::default()).is_overset());
     let pages = before.page_count() - 1;
     remove(&mut s, last, Removal::Page);

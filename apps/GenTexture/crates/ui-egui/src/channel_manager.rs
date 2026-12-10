@@ -5,10 +5,10 @@ mod footer_layout;
 use egui::{Align2, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use serde_json::json;
-use texturecraft_engine::core::{Channel, ChannelGroup, TextureSet};
+use gentexture_engine::core::{Channel, ChannelGroup, TextureSet};
 
 use self::footer_layout::FooterLayout;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::property_sheet::{CHECK_SIZE, PropertySheet, paint_check, paint_keyboard_focus};
 use crate::theme::{Tokens, semibold};
@@ -65,7 +65,7 @@ impl ChannelManager {
     }
 
     /// Open the dialog on texture set `ts`, ticked as the set is
-    pub(crate) fn open(app: &TextureCraftApp, opener: &egui::Response, ts: usize) {
+    pub(crate) fn open(app: &GenTextureApp, opener: &egui::Response, ts: usize) {
         let Some(set) = app.session.doc.project.texture_sets.get(ts) else { return };
         let manager = ChannelManager::new(set, ts, app.session.mesh_id, opener.id);
         opener.ctx.data_mut(|data| data.insert_temp(Self::id(), Some(manager)));
@@ -77,7 +77,7 @@ impl ChannelManager {
     }
 
     /// The open dialog, if any; Apply runs one `textureSet.channels`
-    pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+    pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
         let Some(mut manager) = ctx.data(|data| data.get_temp::<Option<ChannelManager>>(Self::id())).flatten() else {
             // The opener can receive focus again once the modal layer has left egui's focus order
             if ctx.memory(|memory| memory.top_modal_layer().is_none())
@@ -263,12 +263,12 @@ fn dialog_button(ui: &mut Ui, tokens: &Tokens, rect: Rect, text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::{Channel, TextureSet};
+    use gentexture_engine::core::{Channel, TextureSet};
 
     use super::ChannelManager;
 
     fn set() -> TextureSet {
-        texturecraft_engine::sample_session(128, 64).map(|s| s.doc.project.texture_sets[0].clone()).unwrap()
+        gentexture_engine::sample_session(128, 64).map(|s| s.doc.project.texture_sets[0].clone()).unwrap()
     }
 
     #[test]

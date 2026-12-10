@@ -1,6 +1,6 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
+use genvector_doc::Selection;
 
 #[test]
 fn rect_drag() {
@@ -197,12 +197,12 @@ fn shift_square_alt_center() {
 }
 
 /// A 500 × 500 document holding `paths`.
-fn doc_holding_paths(paths: impl IntoIterator<Item = craft_geom::PathData>) -> vectorcraft_doc::Document {
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+fn doc_holding_paths(paths: impl IntoIterator<Item = craft_geom::PathData>) -> genvector_doc::Document {
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let l = d.layers[0].id;
     for (i, path) in paths.into_iter().enumerate() {
         let id = d.alloc_id();
-        d.insert(Some(l), i, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), i, genvector_doc::Node::path(id, path, genvector_doc::Appearance::default_art())).unwrap();
     }
     d
 }
@@ -1035,12 +1035,12 @@ fn line_segment_options_and_fill_line() {
 }
 
 /// A document holding the closed paths `paths`, unselected.
-fn doc_with_paths(paths: Vec<craft_geom::PathData>) -> vectorcraft_doc::Document {
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+fn doc_with_paths(paths: Vec<craft_geom::PathData>) -> genvector_doc::Document {
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let l = d.layers[0].id;
     for (k, path) in paths.into_iter().enumerate() {
         let id = d.alloc_id();
-        d.insert(Some(l), k, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), k, genvector_doc::Node::path(id, path, genvector_doc::Appearance::default_art())).unwrap();
     }
     d
 }
@@ -1293,9 +1293,9 @@ fn a_line_to_a_crescent_or_from_an_anchor_beside_the_curve_keeps_its_start() {
 /// with Line Segment, draws.
 #[test]
 fn a_shape_tool_drags_the_selected_shapes_widgets() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let live = |shape: LiveShape| {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = genvector_doc::Document::new(500.0, 500.0);
         let (l, id) = (d.layers[0].id, d.alloc_id());
         let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
         if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1361,10 +1361,10 @@ fn a_shape_tool_drags_the_selected_shapes_widgets() {
 /// drawing, and Escape puts the count back; Line Segment draws from the widget.
 #[test]
 fn a_shape_tool_drags_a_polygons_side_widget() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let shape =
         LiveShape::Polygon { radius: 80.0, sides: 5, xf: Affine::translate((250.0, 250.0)), radii: vec![], kinds: vec![], radii_relative: false };
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let (l, id) = (d.layers[0].id, d.alloc_id());
     let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
     if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1406,10 +1406,10 @@ fn a_shape_tool_drags_a_polygons_side_widget() {
 /// event there first, and switching tools during the drag puts the count back, as Escape does.
 #[test]
 fn a_shape_tools_side_widget_drag_ends_at_the_release_and_cancels_on_a_tool_switch() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let shape =
         LiveShape::Polygon { radius: 80.0, sides: 5, xf: Affine::translate((250.0, 250.0)), radii: vec![], kinds: vec![], radii_relative: false };
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let (l, id) = (d.layers[0].id, d.alloc_id());
     let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
     if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1447,9 +1447,9 @@ fn a_shape_tools_side_widget_drag_ends_at_the_release_and_cancels_on_a_tool_swit
 /// on, the same drag adjusts the widget.
 #[test]
 fn hidden_shape_widgets_do_not_answer_a_shape_tool() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let live = |shape: LiveShape| {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = genvector_doc::Document::new(500.0, 500.0);
         let (l, id) = (d.layers[0].id, d.alloc_id());
         let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
         if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1504,9 +1504,9 @@ fn hidden_shape_widgets_do_not_answer_a_shape_tool() {
 /// is nothing to put back.
 #[test]
 fn a_tool_switch_cancels_a_widget_drag() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let live = |shape: LiveShape| {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = genvector_doc::Document::new(500.0, 500.0);
         let (l, id) = (d.layers[0].id, d.alloc_id());
         let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
         if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1568,9 +1568,9 @@ fn a_tool_switch_cancels_a_widget_drag() {
 /// angle-excluded corner widget and a spot off the widgets ask for nothing.
 #[test]
 fn a_double_click_on_a_corner_widget_shows_the_transform_panel() {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let live = |shape: LiveShape| {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = genvector_doc::Document::new(500.0, 500.0);
         let (l, id) = (d.layers[0].id, d.alloc_id());
         let mut n = Node::path(id, shape.to_path(), Appearance::default_art());
         if let NodeKind::Path { live: slot, .. } = &mut n.kind {
@@ -1644,7 +1644,7 @@ fn a_double_click_on_a_corner_widget_shows_the_transform_panel() {
 
 /// A selected live 100 × 100 rectangle at (100, 100)–(200, 200) with no paint: its centre point
 /// (Attributes › Show Center) is at (150, 150) and its corners at the box's.
-fn unfilled_live_rect() -> (vectorcraft_doc::Document, Selection) {
+fn unfilled_live_rect() -> (genvector_doc::Document, Selection) {
     let (d, id) = doc_with_live_rect();
     let mut s = Selection::default();
     s.add(id);
@@ -1844,8 +1844,8 @@ fn a_shape_tool_draws_from_a_press_just_beside_a_handle() {
 
 /// Two selected live rectangles, the second placed so that its top-left Live Corners widget (10 pt
 /// in along the corner's bisector) lands on the first one's centre point.
-fn two_live_rects() -> (vectorcraft_doc::Document, Selection) {
-    use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+fn two_live_rects() -> (genvector_doc::Document, Selection) {
+    use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
     let (mut d, first) = doc_with_live_rect();
     let inside = 10.0 / std::f64::consts::SQRT_2;
     let shape = LiveShape::Rectangle {
@@ -1890,7 +1890,7 @@ fn a_live_corner_widget_wins_over_another_shapes_centre_point() {
 /// turns hollow while it does.
 #[test]
 fn a_move_from_the_centre_point_snaps_and_shows_the_hollow_arrow() {
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, s) = unfilled_live_rect();
     // Another rectangle whose left edge is at x = 300: the moved selection's right edge lands 4 pt
     // short of it, within the Smart Guides' reach.

@@ -220,7 +220,7 @@
     "method": "Union: 20*6*11 + pi 25 11 less the cylinder's segment beyond y = 4 (25 acos(0.8) - 4*3) * 11: 2138.975175. The ball r 2.5 touches the plane y = 4 and the cylinder from outside: centre C = (sqrt(7.5^2 - 1.5^2), 1.5) = (7.348469, 1.5), touching the cylinder at T1 = C * 5/7.5 (11.54 degrees) and the wall at T2 = (7.348469, 4). The round's section, between the edge E = (3, 4), T2, the ball's arc and the cylinder's arc, is the polygon O C T2 E (17.882905) less the cylinder's sector from T1 to E (angle atan2(4, 3) - atan2(1.5, 7.348469), radius 5) less the ball's sector from T1 to T2 (angle acos(-1.5/7.5), radius 2.5): 3.270326753, times 11. V = 2174.948769. Faces: bottom, top, back, the two ends, the front's two parts, the cylinder's side (its seam strip lies wholly under the round) and the round = 9.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#15934"
+      "tangency-labs/gensolid#15934"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -260,7 +260,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#15934"
+    "tangency-labs/gensolid#15934"
   ],
   "traced_ops": [
     "extrude",

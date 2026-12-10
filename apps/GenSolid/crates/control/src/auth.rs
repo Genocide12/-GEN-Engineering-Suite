@@ -26,7 +26,7 @@ pub const TOO_MANY_CONNECTIONS: &str = "too many connections";
 /// name in messages.
 #[derive(Clone, Copy)]
 pub struct App {
-    /// The app's name in messages ("restart SolidCraft").
+    /// The app's name in messages ("restart GenSolid").
     pub name: &'static str,
     /// The per-user data folder; the token files go in its `control` folder.
     pub data_dir: fn() -> Option<PathBuf>,
@@ -602,7 +602,7 @@ mod tests {
     /// the error goes to the caller. A restricted one gets its token.
     #[test]
     fn a_token_file_that_could_not_be_restricted_is_removed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-restrict-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-restrict-{}", std::process::id()));
         let path = dir.join("7879.token");
         let e = write_token_file_with(&path, "secret-token", |p| {
             assert_eq!(std::fs::read(p).unwrap(), b"", "restricted before the token goes in");
@@ -652,7 +652,7 @@ mod tests {
         assert_eq!(parse_port("0"), None);
         assert_eq!(parse_port("70000"), None);
         assert_eq!(parse_port("nope"), None);
-        let dir = std::env::temp_dir().join(format!("solidcraft-current-port-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-current-port-{}", std::process::id()));
         let path = dir.join("current.port");
         write_port_file_with(&path, 27881, |_| Ok(())).unwrap();
         assert_eq!(parse_port(&std::fs::read_to_string(&path).unwrap()), Some(27881));
@@ -662,7 +662,7 @@ mod tests {
     /// A one-line token file (and one with no process file) still reads.
     #[test]
     fn a_token_file_reads_with_and_without_its_process_file() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-read-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-read-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("7879.token");
         std::fs::write(&path, "legacy-token\n").unwrap();
@@ -730,7 +730,7 @@ mod tests {
     #[test]
     fn the_token_file_is_private_to_the_user() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-auth-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-auth-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("control/7878.token");
         std::fs::create_dir_all(dir.join("control")).unwrap();
@@ -753,7 +753,7 @@ mod tests {
     /// and discovery files; the last one takes them all away, `current.pid` too.
     #[test]
     fn a_closing_launch_leaves_another_launchs_files() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-two-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-two-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (file, current) = (dir.join("27878.token"), dir.join("current.port"));
         let (first, second) = ("a".repeat(64), "b".repeat(64));
@@ -807,7 +807,7 @@ mod tests {
 
         assert_eq!(TEST.write_current_port(27878).unwrap_err().kind(), ErrorKind::NotFound);
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-port-rt-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-port-rt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         TEST_DIR.with(|d| *d.borrow_mut() = Some(dir.clone()));
         let _guard = DirGuard(dir.clone());
@@ -882,7 +882,7 @@ mod tests {
             }
         }
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-custom-port-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-custom-port-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         CUSTOM_DIR.with(|d| *d.borrow_mut() = Some(dir.as_os_str().to_os_string()));
         let _guard = CustomDirGuard(dir.clone());
@@ -922,7 +922,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn write_port_file_replaces_symlink_without_following_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-port-symlink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-port-symlink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let target = dir.join("outside.txt");
@@ -942,7 +942,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn write_token_file_replaces_symlinks_without_following_them() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-control-token-symlink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-control-token-symlink-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("27880.token");

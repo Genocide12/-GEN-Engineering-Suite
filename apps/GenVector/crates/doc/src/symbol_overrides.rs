@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::{BlendMode, Color, Paint};
+use genvector_color::{BlendMode, Color, Paint};
 
 use crate::{AppearanceItem, Node, NodeKind};
 

@@ -1,5 +1,5 @@
 use rayon::prelude::*;
-use texturecraft_bake::HighPolyReach;
+use gentexture_bake::HighPolyReach;
 
 /// The value [`high_poly_missed`] gives a vertex that `only_set` doesn't own, which the 3D view leaves out
 pub const HIDDEN_HIGH_POLY_VERTEX: f32 = -1.0;

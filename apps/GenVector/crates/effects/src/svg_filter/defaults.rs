@@ -1,11 +1,11 @@
 //! The default SVG filters: the filters Effect › SVG Filters and Apply SVG Filter list in every
-//! document. The set, the names and the values are VectorCraft's own, written with the filter
+//! document. The set, the names and the values are GenVector's own, written with the filter
 //! primitives of SVG 1.1 (<https://www.w3.org/TR/SVG11/filters.html>). A default is not part of a
 //! document until it is applied or edited there: the document then holds a copy under the
 //! default's name, and that copy stands in the default's place in the lists. Every default computes
 //! in sRGB (`color-interpolation-filters="sRGB"`), so art a filter passes through keeps its colors.
 
-use vectorcraft_doc::SvgFilter;
+use genvector_doc::SvgFilter;
 
 /// A default SVG filter: its name (the `<filter>` element's `id`) and the element's XML.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,7 +114,7 @@ pub fn listed(held: &[SvgFilter]) -> (Vec<Listed>, usize) {
 mod tests {
     use craft_geom::{Affine, Point};
     use serde_json::json;
-    use vectorcraft_doc::Effect;
+    use genvector_doc::Effect;
 
     use super::*;
     use crate::pixel::{Channels, PixelSpace};

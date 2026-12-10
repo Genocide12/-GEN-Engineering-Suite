@@ -826,7 +826,7 @@ pub enum NotifyArg {
 }
 
 /// What [`ArenaNotifyState::seed`] has visited, for the tests of the callers that must not
-/// seed a whole B-rep for each edit they make (solidcraft#15786). Compiled only for tests.
+/// seed a whole B-rep for each edit they make (gensolid#15786). Compiled only for tests.
 /// Counted on the thread that seeds: `cargo test` runs a crate's tests side by side in one
 /// process, and a process-wide counter would mix in the seedings of every other test that
 /// touched a B-rep while the measuring test ran (#29786).
@@ -4434,7 +4434,7 @@ mod tests {
     /// (at most `2 pi`), traversed twice.
     ///
     /// `EDGES_AREA` (25.144566844852648) was computed outside the kernel (review r1 of
-    /// tangency-labs/solidcraft#19295): each edge's 3D curve (within 1e-7 of the sphere about
+    /// tangency-labs/gensolid#19295): each edge's 3D curve (within 1e-7 of the sphere about
     /// (10, 2, 2) of radius 2) projected radially onto the sphere, and the region the
     /// projected loop bounds integrated by quadrature in the sphere's angles.
     #[test]

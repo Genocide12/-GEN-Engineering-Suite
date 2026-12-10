@@ -73,7 +73,7 @@
     "method": "the box x -5..11, y -11..11, z 15..25 cuts the wall where 10 cos a >= -5, |a| <= 120 deg: seen from any direction the window folds over itself, so it bounds no height field. G1 to the wall all round, the fill stays close to the cylinder it replaces: the sealed part is the whole cylinder, pi 100 40 = 12566.370614, within 0.5 % (the fill's own shape is not the cylinder's, so that is a bound, not an identity)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#759"
+      "tangency-labs/gensolid#759"
     ],
     "tolerance": {
       "rel": 0.005
@@ -113,7 +113,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#759"
+    "tangency-labs/gensolid#759"
   ],
   "traced_ops": [
     "extrude",
@@ -129,7 +129,7 @@
     "stitch"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a window 240 deg round a cylinder's wall (r10 x 40, z 15..25), the faces the cut made taken off and the window patched g1 and stitched: tangent to the wall it replaces, close to the cylinder",
   "why_not": []

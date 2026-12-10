@@ -4,8 +4,8 @@
 //! out from that point alone: it stays put when the canvas pans or renders in pieces, moves, turns
 //! and scales with the layer, and every export draws the same pattern.
 
-use figcraft_doc::{Document, EffectKind, MAX_SHADER_STACK, NodeId, Shader, ShaderFn, ShaderInput, ShaderOp, ShaderPattern, ShaderProgram};
-use figcraft_geom::{Affine, Point};
+use genfig_doc::{Document, EffectKind, MAX_SHADER_STACK, NodeId, Shader, ShaderFn, ShaderInput, ShaderOp, ShaderPattern, ShaderProgram};
+use genfig_geom::{Affine, Point};
 use std::f64::consts::TAU;
 use tiny_skia::Pixmap;
 
@@ -166,7 +166,7 @@ fn settle(t: f64) -> f64 {
 }
 
 /// A checked code shader run at one point after another, with the same `time` and `pointer`.
-/// Its steps are bounded when it is checked ([`figcraft_doc::MAX_SHADER_OPS`]), so every point
+/// Its steps are bounded when it is checked ([`genfig_doc::MAX_SHADER_OPS`]), so every point
 /// costs at most that many.
 pub struct Code<'a> {
     program: &'a ShaderProgram,

@@ -3,10 +3,10 @@
 use egui::{CursorIcon, Pos2, Rect};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::StackTarget;
-use texturecraft_engine::core::{EffectKind, LayerId, LayerKind, Projection};
+use gentexture_engine::StackTarget;
+use gentexture_engine::core::{EffectKind, LayerId, LayerKind, Projection};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::frame_gizmo::FrameGizmo;
 use crate::i18n::tr;
 use crate::move_hold::MoveHold;
@@ -35,7 +35,7 @@ impl MoveOnModel {
     }
 
     /// The selected fill layer, or the selected fill effect in it (its content or its mask); its projector shows in the 3D view
-    pub(crate) fn selected(app: &TextureCraftApp) -> Option<MoveOnModel> {
+    pub(crate) fn selected(app: &GenTextureApp) -> Option<MoveOnModel> {
         let layer = app.session.selected_layer()?;
         match app.session.target {
             StackTarget::Content => Some(Self::layer(app.session.project().content_layer(layer)?.id)),
@@ -45,7 +45,7 @@ impl MoveOnModel {
     }
 
     /// Resolves the projection and its edit command from the target's effective stacks
-    pub(crate) fn projection_editor(self, app: &TextureCraftApp) -> Option<(&Projection, &'static str)> {
+    pub(crate) fn projection_editor(self, app: &GenTextureApp) -> Option<(&Projection, &'static str)> {
         let project = app.session.project();
         let content = project.content_layer(self.layer)?;
         if let Some(effect_id) = self.effect {
@@ -77,7 +77,7 @@ const TURN_PER_POINT: f32 = 0.5;
 const SCALE_PER_WHEEL_POINT: f32 = 0.0015;
 
 /// Move on model on `target`'s preview square: while it is held down it moves the projection
-pub(crate) fn pad(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, square: Rect, target: MoveOnModel) {
+pub(crate) fn pad(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, square: Rect, target: MoveOnModel) {
     let held = app.moving_on_model == Some(target);
     let mut response = sheet.hold_pad(square, ic::HAND, tr("Move on model"), held);
     if !held {
@@ -88,7 +88,7 @@ pub(crate) fn pad(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, squa
 }
 
 /// Whether a Move on model hold is under way, or let go this frame (that release is no click in the view); the 3D view then keeps its camera, brush and gizmos still. Ends a hold whose window lost the focus
-pub(crate) fn holding(app: &mut TextureCraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn holding(app: &mut GenTextureApp, ctx: &egui::Context) -> bool {
     let held = app.moving_on_model.is_some();
     if held && !still_pressed(ctx) {
         end(app, ctx);
@@ -97,7 +97,7 @@ pub(crate) fn holding(app: &mut TextureCraftApp, ctx: &egui::Context) -> bool {
 }
 
 /// Ends a hold whose fill or pad went away, once a frame whichever views show
-pub(crate) fn end_when_gone(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn end_when_gone(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(target) = app.moving_on_model else { return };
 
     if target.projection_editor(app).is_none() || pad_gone(ctx) {
@@ -117,13 +117,13 @@ fn still_pressed(ctx: &egui::Context) -> bool {
 }
 
 /// Ends the hold where it is: its edits stay one undo step
-fn end(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn end(app: &mut GenTextureApp, ctx: &egui::Context) {
     app.moving_on_model = None;
     ctx.data_mut(|data| data.remove::<MoveHold>(hold_id()));
 }
 
 /// A press on the pad starts the hold; each frame until the left button lets go, pointer moves and wheel steps edit the projection
-fn hold(app: &mut TextureCraftApp, ctx: &egui::Context, pad: &egui::Response, target: MoveOnModel) {
+fn hold(app: &mut GenTextureApp, ctx: &egui::Context, pad: &egui::Response, target: MoveOnModel) {
     let primary = still_pressed(ctx);
     let (pressed, turn, pointer) =
         ctx.input(|input| (input.pointer.primary_pressed(), input.modifiers.shift || input.pointer.secondary_down(), input.pointer.latest_pos()));
@@ -181,12 +181,12 @@ fn hold(app: &mut TextureCraftApp, ctx: &egui::Context, pad: &egui::Response, ta
 }
 
 /// Runs one edit of the hold; the edits after the first that changed something join its undo step
-fn step(app: &mut TextureCraftApp, held: &mut MoveHold, command: &str, params: Value) {
+fn step(app: &mut GenTextureApp, held: &mut MoveHold, command: &str, params: Value) {
     crate::projection_gizmo::edit_in_one_step(&mut app.session, command, params, &mut held.edited_revision);
 }
 
 /// The selected planar or warp frame of a fill layer or of a mask fill effect, which moves by its frame
-fn frame_of(app: &TextureCraftApp, target: MoveOnModel, rect: Rect) -> Option<FrameGizmo> {
+fn frame_of(app: &GenTextureApp, target: MoveOnModel, rect: Rect) -> Option<FrameGizmo> {
     FrameGizmo::of(app, rect).filter(|gizmo| match target.effect {
         Some(effect) => gizmo.effect == Some(effect),
         None => gizmo.layer == target.layer && gizmo.effect.is_none(),
@@ -216,7 +216,7 @@ fn placement(projection: &Projection) -> Option<([f32; 2], f32, [f32; 2])> {
 }
 
 /// The edit a pointer move from `from` to `to` makes: a frame or projector slides by it, a UV image slides; with `turn` it turns instead
-fn dragged(app: &TextureCraftApp, target: MoveOnModel, from: Pos2, to: Pos2, turn: bool, rect: Rect) -> Option<(&'static str, Value)> {
+fn dragged(app: &GenTextureApp, target: MoveOnModel, from: Pos2, to: Pos2, turn: bool, rect: Rect) -> Option<(&'static str, Value)> {
     let delta = to - from;
     if let Some(gizmo) = frame_of(app, target, rect) {
         let params = if turn { json!({"rotation": gizmo.decal.rotation - delta.x * TURN_PER_POINT}) } else { json!({"offset": gizmo.slid_on_screen(delta)?}) };
@@ -241,7 +241,7 @@ fn dragged(app: &TextureCraftApp, target: MoveOnModel, from: Pos2, to: Pos2, tur
 }
 
 /// The edit a wheel step growing the projection by `growth` makes: a frame grows, other projections' images repeat less
-fn resized(app: &TextureCraftApp, target: MoveOnModel, growth: f32, rect: Rect) -> Option<(&'static str, Value)> {
+fn resized(app: &GenTextureApp, target: MoveOnModel, growth: f32, rect: Rect) -> Option<(&'static str, Value)> {
     if let Some(gizmo) = frame_of(app, target, rect) {
         let [width, height] = gizmo.decal.size;
         return Some(("layer.decal.set", frame_target(json!({"size": [width * growth, height * growth]}), &gizmo)));
@@ -265,7 +265,7 @@ fn merge_target(params: &mut Value, target: MoveOnModel) {
 mod tests {
     use egui::{Modifiers, PointerButton, vec2};
     use egui_kittest::kittest::Queryable;
-    use texturecraft_engine::core::{Projection, UvTransform};
+    use gentexture_engine::core::{Projection, UvTransform};
 
     use super::*;
     use crate::frame_gizmo::tests::{drag, fill_app, projection};
@@ -273,7 +273,7 @@ mod tests {
     use crate::round_gizmo::tests::on_the_model_off_the_handles;
     use crate::state::ViewLayout;
 
-    type Harness = egui_kittest::Harness<'static, TextureCraftApp>;
+    type Harness = egui_kittest::Harness<'static, GenTextureApp>;
 
     fn uv_of(projection: &Projection) -> UvTransform {
         match projection {

@@ -172,8 +172,8 @@ fn contact_sheet(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<boo
 fn pdf_import(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
     let lang = app.ui.language.as_str();
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
-    let crops: Vec<(String, String)> = designcraft_doc::PdfCrop::ALL
-        .map(designcraft_doc::PdfCrop::name)
+    let crops: Vec<(String, String)> = gendesign_doc::PdfCrop::ALL
+        .map(gendesign_doc::PdfCrop::name)
         .into_iter()
         .map(|name| {
             let caption = match name {
@@ -257,8 +257,8 @@ mod tests {
         let _ = h.get_by_label("1 conflict(s): Body");
         kit::click(&mut h, RADIO, "Redefine Document Style", 0);
         assert_eq!(kit::draft(&h).s("styleConflicts"), "redefine");
-        kit::pick(&mut h, "Heading 1", designcraft_doc::BASIC_PARAGRAPH);
-        assert_eq!(kit::draft(&h).fields["map"]["Heading 1"], designcraft_doc::BASIC_PARAGRAPH);
+        kit::pick(&mut h, "Heading 1", gendesign_doc::BASIC_PARAGRAPH);
+        assert_eq!(kit::draft(&h).fields["map"]["Heading 1"], gendesign_doc::BASIC_PARAGRAPH);
         kit::pick(&mut h, "Heading 1", "(import)");
         assert!(kit::draft(&h).fields["map"].get("Heading 1").is_none(), "(import) takes the mapping away");
         kit::click(&mut h, CHECK, "Remove Styles and Formatting from Text and Tables", 0);

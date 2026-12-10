@@ -15,17 +15,17 @@ interface CreditPack {
 }
 
 const creditPacks: CreditPack[] = [
-  { id: "artcraft_1000", total: 1000, base: 1000, bonus: 0, priceUsd: 10 },
-  { id: "artcraft_2500", total: 2500, base: 2500, bonus: 0, priceUsd: 25 },
+  { id: "genart_1000", total: 1000, base: 1000, bonus: 0, priceUsd: 10 },
+  { id: "genart_2500", total: 2500, base: 2500, bonus: 0, priceUsd: 25 },
   {
-    id: "artcraft_5000",
+    id: "genart_5000",
     total: 5000,
     base: 5000,
     bonus: 0,
     priceUsd: 50,
     badge: "Popular",
   },
-  { id: "artcraft_10000", total: 10000, base: 10000, bonus: 0, priceUsd: 100 },
+  { id: "genart_10000", total: 10000, base: 10000, bonus: 0, priceUsd: 100 },
 ];
 
 interface CreditsModalProps {

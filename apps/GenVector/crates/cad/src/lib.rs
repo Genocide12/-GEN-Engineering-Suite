@@ -35,7 +35,7 @@ pub mod import;
 mod scene;
 
 use craft_geom::Rect;
-use vectorcraft_doc::{Document, Unit};
+use genvector_doc::{Document, Unit};
 
 pub use aci::{aci_rgb, nearest_aci};
 pub use dwg::is_dwg;
@@ -465,8 +465,8 @@ pub fn export_drawings(doc: &Document, opts: &DxfOptions, drawings: &[(Rect, boo
 /// nothing changes.
 fn bake_for_drawings(doc: &Document) -> Option<Document> {
     // Symbols' art is placed without clipping, as the scene places it.
-    let layers = vectorcraft_effects::WrittenLayers { hidden: true, non_printing: true, hidden_objects: false };
-    vectorcraft_effects::bake_document_placing_symbols(doc, false, layers)
+    let layers = genvector_effects::WrittenLayers { hidden: true, non_printing: true, hidden_objects: false };
+    genvector_effects::bake_document_placing_symbols(doc, false, layers)
 }
 
 /// [`export_drawings`] with `bake` applying the live effects.

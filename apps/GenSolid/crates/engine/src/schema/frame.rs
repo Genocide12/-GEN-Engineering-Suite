@@ -23,9 +23,9 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value, json};
-use solidcraft_doc::Expr;
-use solidcraft_doc::frame::sizes::Family;
-use solidcraft_doc::frame::{self, Anchor, CornerOverride, CornerType, MAX_MEMBERS, MemberRef, Profile, ProfileSpec, UP_AXES, UpAxis};
+use gensolid_doc::Expr;
+use gensolid_doc::frame::sizes::Family;
+use gensolid_doc::frame::{self, Anchor, CornerOverride, CornerType, MAX_MEMBERS, MemberRef, Profile, ProfileSpec, UP_AXES, UpAxis};
 
 use super::check::{keyed, located, parse_issue, whole};
 use super::motion::require;
@@ -276,7 +276,7 @@ pub struct SizeFamilyInfo {
     pub additional: Vec<String>,
 }
 
-/// What `frame.profile.list` returns: the built-in profiles, each SolidCraft's own parametric
+/// What `frame.profile.list` returns: the built-in profiles, each GenSolid's own parametric
 /// definition, and the standard steel sizes by name.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ProfileListResult {

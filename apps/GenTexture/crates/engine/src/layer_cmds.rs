@@ -2,11 +2,11 @@
 //! per-channel blending and fill sources.
 
 use serde_json::{Value, json};
-use texturecraft_core::{
+use gentexture_core::{
     Backface, BlendMode, Channel, ChannelBlend, ChannelKind, Decal, EffectKind, Fill, FillSymmetry, Filtering, ImageInput, Layer, LayerId, LayerKind,
     NormalFormat, Procedural, ProceduralKind, Project, Projection, Projector, Sampling, ScaleMode, ShapeCrop, Source, SymmetryKind, UvTransform, UvWrap,
 };
-use texturecraft_paint::alphas::{self, LibraryAlpha};
+use gentexture_paint::alphas::{self, LibraryAlpha};
 
 use crate::commands::{
     CommandSpec, always, bad, blend_param, boolp, channel_param, color_param, content_param, f32p, has_layer, layer_param, normal_format_param, strp, u64p,
@@ -19,7 +19,7 @@ mod fill_target;
 pub(crate) use fill_target::FillTarget;
 
 /// One full turn, in degrees (the brush's, so every angle wraps on the same turn)
-pub(crate) use texturecraft_paint::FULL_TURN_DEGREES;
+pub(crate) use gentexture_paint::FULL_TURN_DEGREES;
 
 /// The smallest scale or tiling a fill's placement takes
 pub const MIN_SCALE: f32 = 0.001;
@@ -311,7 +311,7 @@ fn pick_at(s: &mut Session, p: &Value) -> Result<Value> {
         Some(_) => Some(u64p(p, "layer").map(LayerId).ok_or_else(|| bad("layer.pickAt", "`layer` must be a layer id"))?),
         None => None,
     };
-    let id = s.pick_layer(texturecraft_geom::glam::Vec2::new(x, y), viewport, wanted)?;
+    let id = s.pick_layer(gentexture_geom::glam::Vec2::new(x, y), viewport, wanted)?;
     Ok(json!({ "layer": id.0 }))
 }
 
@@ -319,7 +319,7 @@ fn layers_at(s: &mut Session, p: &Value) -> Result<Value> {
     let (Some(x), Some(y)) = (f32p(p, "x"), f32p(p, "y")) else { return Err(bad("layer.layersAt", "`x` and `y` are required")) };
 
     let viewport = crate::tool_cmds::viewport_of(s, p);
-    let (_, layers) = s.layers_under(texturecraft_geom::glam::Vec2::new(x, y), viewport)?;
+    let (_, layers) = s.layers_under(gentexture_geom::glam::Vec2::new(x, y), viewport)?;
     let layers: Vec<Value> = layers
         .iter()
         .map(|(id, channels)| {

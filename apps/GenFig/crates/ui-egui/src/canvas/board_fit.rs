@@ -3,8 +3,8 @@
 //! on it, grows the shape to fit its text again (`board.fitShape`).
 
 use egui::{Color32, Id, Rect, Sense, Stroke, vec2};
-use figcraft_engine::ToolId;
-use figcraft_engine::board::cuts_text;
+use genfig_engine::ToolId;
+use genfig_engine::board::cuts_text;
 use serde_json::json;
 
 use crate::FigApp;
@@ -25,7 +25,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
     let id = *id;
     let Some(n) = ds.doc.node(id).filter(|_| cuts_text(&ds.doc, id)) else { return };
     // The middle of its own bottom edge, wherever it or its parents are rotated to.
-    let p = ds.doc.world_transform(id) * figcraft_geom::Point::new(n.width / 2.0, n.height);
+    let p = ds.doc.world_transform(id) * genfig_geom::Point::new(n.width / 2.0, n.height);
     let at = app.to_screen(p.x, p.y);
     // Scrolled out of view: no button (it would float over the rest of the window).
     if !app.canvas.rect.shrink(RADIUS).contains(at) {

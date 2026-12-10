@@ -2,7 +2,7 @@
 //! between the loft's surface and a guide rail, between two stations, by the convex hull of
 //! Bernstein coefficients ([`crate::query::distance_bound`]'s pieces and hull).
 //!
-//! Upstream: none (not in SMLib or SolidCraft; tangency-labs/solidcore#3140, the hull case on #3140).
+//! Upstream: none (not in SMLib or GenSolid; tangency-labs/solidcore#3140, the hull case on #3140).
 //!
 //! | Rust               | Upstream |
 //! |--------------------|----------|
@@ -754,7 +754,7 @@ pub fn node_on(k: &Kernel, surf: &Surface, q: Point3) -> Result<(Point2, f64)> {
 /// positive all along it (counter-clockwise seen from the tip of `axis`), `Some(-1.0)` when it
 /// is negative all along it, `None` when that is not proved: the curve turns back or stands
 /// still about the line somewhere, or the bound is too loose to tell. Not upstream
-/// (solidcraft#12920: an edge on a cylinder projected along the axis is an arc of its circle
+/// (gensolid#12920: an edge on a cylinder projected along the axis is an arc of its circle
 /// only if it turns one way round). `axis` need not be a unit vector.
 ///
 /// **How.** On each Bézier span, in homogeneous form about `origin` ([`RailSpans::about`]),
@@ -878,7 +878,7 @@ pub enum OnCircle {
 /// of radius `radius` in the plane through `center` normal to `normal`: `| |X - center| -
 /// radius | <= tol` and `|normal . (X - center)| / |normal| <= tol`, the two tests
 /// [`crate::curve::curve::p5::is_arc_base`] makes at its samples, here over the whole curve.
-/// Not upstream (solidcraft#17790's review: a sampled arc test decided that a surface of
+/// Not upstream (gensolid#17790's review: a sampled arc test decided that a surface of
 /// revolution's offset collapses).
 ///
 /// **How.** On each Bézier span, in homogeneous form about `center` ([`RailSpans::about`]),
@@ -1087,7 +1087,7 @@ pub enum Collapse {
 
 /// A point of the axis through `axis_point` along `axis` close to the foot of `near` on
 /// it, and a bound on how far each of its coordinates is from a point of that axis. Not
-/// upstream (solidcraft#18018's review: bounds taken about a far `axis_point` carry its
+/// upstream (gensolid#18018's review: bounds taken about a far `axis_point` carry its
 /// rounding, which grows with its distance from the geometry).
 ///
 /// With `tau = axis . (near - axis_point) / |axis|^2` as rounded (any `tau` names a
@@ -1129,7 +1129,7 @@ pub fn axis_foot(axis_point: Point3, axis: Vec3, near: Point3) -> Option<(Point3
 /// `axis`, passes every point's centre of curvature (the profile's radius of curvature
 /// `rho` less `along` below `tol` all along) or none (`rho - along >= tol` all along).
 /// `center` is a point near the generatrix (its arc's centre) the coefficients are taken
-/// about, to keep them small. Not upstream (solidcraft#17907's review: the collapse of a
+/// about, to keep them small. Not upstream (gensolid#17907's review: the collapse of a
 /// revolved arc was decided from its circle's radius and one curvature sample).
 ///
 /// **The profile.** A surface of revolution is the revolution of its profile: the curve
@@ -1234,7 +1234,7 @@ pub fn meridian_collapse(
     // (finite control points and positive weights: checked here first)
     let spans = RailSpans::about(nurb, center)?;
     // the bounds are taken about a point of the axis near the generatrix, never about a far
-    // `axis_point` (solidcraft#18018's review)
+    // `axis_point` (gensolid#18018's review)
     let Some((foot, off)) = axis_foot(axis_point, axis, center) else {
         return Ok(Collapse::Unproved);
     };
@@ -1501,7 +1501,7 @@ fn meridian_piece(
         return Ok(PieceCollapse::Unbounded);
     }
     // At an end of the generatrix the radial coordinate may come up to `tol` past the axis
-    // (a pole snapped to the axis, to the tolerance; solidcraft#18018's second review):
+    // (a pole snapped to the axis, to the tolerance; gensolid#18018's second review):
     // `w_lo` bounds the true weight below on the piece, so a true end coefficient
     // `>= -(end_allow + ex) >= -tol w_lo` bounds `x / W >= -tol` there ([`one_sign`]). The
     // rounding of `end_allow` (at most four roundings up) is charged by the `1 - gamma_4`.
@@ -1927,7 +1927,7 @@ mod circle_tests {
         assert!(on_circle(&kernel(), &c, C, Z, 2.0, -1.0).is_err());
     }
 
-    /// solidcraft#17907's review: a finite normal whose length overflows, `(0, 0, 1e200)`,
+    /// gensolid#17907's review: a finite normal whose length overflows, `(0, 0, 1e200)`,
     /// is refused. Divided by its infinite length every plane bound was zero, and an arc a
     /// unit off the plane through `(5, 0, 0)` (at the radius `sqrt 5` from it) was `Within`.
     #[test]
@@ -1957,7 +1957,7 @@ mod circle_tests {
         ));
     }
 
-    /// solidcraft#17907's review: a NaN control point or weight is refused before any bound
+    /// gensolid#17907's review: a NaN control point or weight is refused before any bound
     /// is taken (`f64::max` passes a NaN over, so the bounds alone missed it).
     #[test]
     fn a_curve_that_is_not_finite_is_refused() {
@@ -1984,7 +1984,7 @@ mod circle_tests {
         }
     }
 
-    /// solidcraft#17907's review: both certificates poll the kernel's cancel token.
+    /// gensolid#17907's review: both certificates poll the kernel's cancel token.
     #[test]
     fn the_circle_certificates_poll_the_cancel_token() {
         let mut k = kernel();
@@ -2065,7 +2065,7 @@ mod circle_tests {
         (lo, hi)
     }
 
-    /// solidcraft#18018's review (B3): an arc out of every plane through the axis is
+    /// gensolid#18018's review (B3): an arc out of every plane through the axis is
     /// decided on its profile, whose radius of curvature is not the arc's. About the axis
     /// along `(1, 1, 1)` through `P` and along `(1, 0, 2^-10)` through the origin (no point
     /// of the arc on the axis), the offset below the profile's smallest radius (MEASURED)
@@ -2126,7 +2126,7 @@ mod circle_tests {
         }
     }
 
-    /// solidcraft#18018's review (B2): the bounds are taken about a point of the axis near
+    /// gensolid#18018's review (B2): the bounds are taken about a point of the axis near
     /// the arc, not about the axis's given point. Far along the axis (`1e12`, `1e14`,
     /// `1e16`, held exactly) the answers are those of the near point: the planarity bound no
     /// longer grows with the square of the distance, so a tilted axis is never taken for a

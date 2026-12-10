@@ -144,7 +144,7 @@ pub struct ScanAlignResult {
     pub source_frame: ScanFrameInfo,
     /// Resolved right-handed target frame.
     pub target_frame: ScanFrameInfo,
-    /// World-space proper rigid delta (column-major 4×4 `m[col][row]`, matching `solidcraft_doc::Mat`).
+    /// World-space proper rigid delta (column-major 4×4 `m[col][row]`, matching `gensolid_doc::Mat`).
     pub world_transform: [[f64; 4]; 4],
     /// World-space proper rigid delta as 16 row-major numbers.
     pub world_matrix: Vec<f64>,

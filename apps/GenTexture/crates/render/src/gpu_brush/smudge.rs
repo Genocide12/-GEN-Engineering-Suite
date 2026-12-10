@@ -4,9 +4,9 @@
 use crate::buffer_init::BufferInit as _;
 use std::collections::BTreeMap;
 
-use texturecraft_core::Channel;
-use texturecraft_paint::{SmudgeLane, SmudgeSource, StampSource};
-use texturecraft_texel::{TILE, TILE_AREA, TileImage};
+use gentexture_core::Channel;
+use gentexture_paint::{SmudgeLane, SmudgeSource, StampSource};
+use gentexture_texel::{TILE, TILE_AREA, TileImage};
 
 use super::{CHUNK, Dab, GpuBrushStroke, ROW_BYTES, TILE_BYTES, Tiles, buffer, extent, storage, tile_copy};
 use crate::gpu_composite::{CarriedSlot, LiveCarried};
@@ -653,14 +653,14 @@ impl GpuBrushStroke {
 mod tests {
     use std::sync::Arc;
 
-    use texturecraft_compose::eval::Composite;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::glam::{Mat3, Vec2, Vec3};
-    use texturecraft_geom::{Bvh, UvGBuffer, primitives};
-    use texturecraft_paint::{
+    use gentexture_compose::eval::Composite;
+    use gentexture_core::Channel;
+    use gentexture_geom::glam::{Mat3, Vec2, Vec3};
+    use gentexture_geom::{Bvh, UvGBuffer, primitives};
+    use gentexture_paint::{
         BrushAlpha, BrushSettings, Pickup, PickupMode, RasterCtx, Shape, Stamp, StampSource, StrokeCanvas, UvStamp, rasterize, rasterize_uv,
     };
-    use texturecraft_texel::{TILE, TileImage, to_u16};
+    use gentexture_texel::{TILE, TileImage, to_u16};
 
     use crate::gpu_brush::BrushInput;
     use crate::headless::Headless;
@@ -959,7 +959,7 @@ mod tests {
         let Some(mut gpu) = Headless::for_required_tests() else { return };
         let wall = |shift: f32| [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)].map(|(x, y)| Vec3::new(x + shift, y, 0.0));
         let uvs = [(0.1, 0.9), (0.9, 0.9), (0.1, 0.1), (0.9, 0.1)].map(|(u, v)| Vec2::new(u, v));
-        let mesh = texturecraft_geom::Mesh::from_parts(
+        let mesh = gentexture_geom::Mesh::from_parts(
             wall(0.0).into_iter().chain(wall(4.0)).collect(),
             Some(vec![Vec3::Z; 8]),
             uvs.into_iter().chain(uvs).collect(),

@@ -8,9 +8,9 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
-use solidcraft_kernel::api::record::brep::{MAX_SPLINE_DEGREE, Surface};
-use solidcraft_kernel::probe::{self, BodyProbe, SurfaceEval};
-use solidcraft_math::prelude::*;
+use gensolid_kernel::api::record::brep::{MAX_SPLINE_DEGREE, Surface};
+use gensolid_kernel::probe::{self, BodyProbe, SurfaceEval};
+use gensolid_math::prelude::*;
 
 /// An analytic face surface in plain data for entry-rise queries.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -3,9 +3,9 @@
 use std::hash::{Hash, Hasher};
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, Ui, vec2};
-use texturecraft_engine::log::{LogEntry, LogLevel};
+use gentexture_engine::log::{LogEntry, LogLevel};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::theme::Tokens;
 
@@ -80,7 +80,7 @@ const LINE_TEXT_SIZE: f32 = 12.0;
 const LINE_TEXT_LEFT: f32 = 6.0;
 
 /// The General and Assets tabs, splitting the panel's width; returns the open tab's rectangle
-fn channel_tabs(app: &mut TextureCraftApp, ui: &mut Ui, tokens: &Tokens) -> Rect {
+fn channel_tabs(app: &mut GenTextureApp, ui: &mut Ui, tokens: &Tokens) -> Rect {
     // Count the panel margin toward the tab inset
     ui.add_space(PANEL_INSET - f32::from(crate::docking::LIST_PANEL_MARGIN.top));
     let (strip, _) = ui.allocate_exact_size(vec2(ui.available_width(), TAB_HEIGHT), Sense::hover());
@@ -156,7 +156,7 @@ fn font_key(ui: &Ui) -> u64 {
 }
 
 /// The entries a tab lists, as indices into the session log
-fn listed(app: &TextureCraftApp, channel: LogChannel) -> Vec<usize> {
+fn listed(app: &GenTextureApp, channel: LogChannel) -> Vec<usize> {
     app.session.log.iter().enumerate().filter(|(_, entry)| channel_of(entry) == channel).map(|(index, _)| index).collect()
 }
 
@@ -175,14 +175,14 @@ fn level_color(tokens: &Tokens, level: LogLevel) -> Color32 {
 }
 
 /// The plain text of the selected lines, one per row
-pub(crate) fn selected_text(app: &TextureCraftApp) -> String {
+pub(crate) fn selected_text(app: &GenTextureApp) -> String {
     let lines: Vec<String> = app.ui.log_selection.iter().filter_map(|index| app.session.log.get(*index)).map(LogEntry::line).collect();
     lines.join("\n")
 }
 
 /// Apply a click on row `index`: Ctrl toggles it, Shift extends from the last clicked row, a
 /// plain click selects only it
-fn select(app: &mut TextureCraftApp, shown: &[usize], index: usize, modifiers: egui::Modifiers) {
+fn select(app: &mut GenTextureApp, shown: &[usize], index: usize, modifiers: egui::Modifiers) {
     let anchor = app.ui.log_anchor.filter(|anchor| shown.contains(anchor));
     if modifiers.shift
         && let Some(anchor) = anchor
@@ -208,7 +208,7 @@ fn select(app: &mut TextureCraftApp, shown: &[usize], index: usize, modifiers: e
 }
 
 /// Remove the log entries `remove` says yes to; the selection is dropped, as its indices move
-fn remove_entries(app: &mut TextureCraftApp, mut remove: impl FnMut(usize, &LogEntry) -> bool) {
+fn remove_entries(app: &mut GenTextureApp, mut remove: impl FnMut(usize, &LogEntry) -> bool) {
     let mut index = 0;
     app.session.log.retain(|entry| {
         let drop = remove(index, entry);
@@ -221,7 +221,7 @@ fn remove_entries(app: &mut TextureCraftApp, mut remove: impl FnMut(usize, &LogE
 
 /// The right-click menu: Copy to clipboard, a separator, then Clear (General) or Clear all and
 /// Clear selected (Assets)
-fn context_menu(app: &mut TextureCraftApp, ui: &mut Ui, shown: LogChannel) {
+fn context_menu(app: &mut GenTextureApp, ui: &mut Ui, shown: LogChannel) {
     let copy = egui::Button::new(tr("Copy to clipboard")).shortcut_text("Ctrl+C");
     if ui.add(copy).clicked() {
         let text = selected_text(app);
@@ -250,7 +250,7 @@ fn context_menu(app: &mut TextureCraftApp, ui: &mut Ui, shown: LogChannel) {
     }
 }
 
-fn shown_assets_filter(app: &TextureCraftApp) -> bool {
+fn shown_assets_filter(app: &GenTextureApp) -> bool {
     app.ui.log_channel == LogChannel::Assets
 }
 
@@ -260,7 +260,7 @@ fn rect_id() -> egui::Id {
 
 /// Whether this frame's Copy event belongs to the Log: lines are selected and the pointer is over
 /// the panel. The app's layer copy must not run on the same Ctrl+C.
-pub(crate) fn takes_copy(app: &TextureCraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn takes_copy(app: &GenTextureApp, ctx: &egui::Context) -> bool {
     if app.ui.log_id != app.session.log_id || app.ui.log_selection.is_empty() {
         return false;
     }
@@ -273,7 +273,7 @@ pub(crate) fn takes_copy(app: &TextureCraftApp, ctx: &egui::Context) -> bool {
 }
 
 /// The Log panel body (a dock tab or rail popup)
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut GenTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let open_tab = channel_tabs(app, ui, &tokens);
 
@@ -297,7 +297,7 @@ pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The shown tab's lines, under the Assets tab's filter button
-fn entries(app: &mut TextureCraftApp, ui: &mut Ui, tokens: &Tokens) {
+fn entries(app: &mut GenTextureApp, ui: &mut Ui, tokens: &Tokens) {
     if shown_assets_filter(app) {
         let (strip, _) = ui.allocate_exact_size(vec2(ui.available_width(), FILTER_STRIP_HEIGHT), Sense::hover());
         let layout = egui::Layout::left_to_right(egui::Align::Center);

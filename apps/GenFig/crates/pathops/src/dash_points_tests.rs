@@ -2,9 +2,9 @@
 //! own draws that join there, and a dash at the start or end of an open line takes the cap of the
 //! point there. The dashes themselves, and every point without a style, stay as they were.
 
-use figcraft_doc::{Segment, StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, VectorNetwork, Vertex};
-use figcraft_geom::Point;
-use figcraft_geom::kurbo::{BezPath, Shape};
+use genfig_doc::{Segment, StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, VectorNetwork, Vertex};
+use genfig_geom::Point;
+use genfig_geom::kurbo::{BezPath, Shape};
 
 use crate::{stroke_center, stroke_outline_of};
 
@@ -111,7 +111,7 @@ fn the_dash_cap_keeps_the_ends_between_and_a_point_cap_wins_at_its_end() {
 
 #[test]
 fn custom_patterns_and_closed_paths_take_point_joins_too() {
-    let square = || figcraft_geom::Rect::new(0.0, 0.0, 60.0, 60.0).to_path(0.1);
+    let square = || genfig_geom::Rect::new(0.0, 0.0, 60.0, 60.0).to_path(0.1);
     let mut net = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(60.0, 0.0), Point::new(60.0, 60.0), Point::new(0.0, 60.0)], true);
     if let Some(v) = net.vertices.get_mut(1) {
         v.join = Some(StrokeJoin::Round);
@@ -135,7 +135,7 @@ fn custom_patterns_and_closed_paths_take_point_joins_too() {
 fn a_dash_ending_at_a_point_with_a_join_keeps_its_dash_cap() {
     // `20, 10` from 0 on the closed square: a gap ends at 60, at (60, 0), and the next dash starts
     // there going down; none runs through.
-    let square = figcraft_geom::Rect::new(0.0, 0.0, 60.0, 60.0).to_path(0.1);
+    let square = genfig_geom::Rect::new(0.0, 0.0, 60.0, 60.0).to_path(0.1);
     let mut net = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(60.0, 0.0), Point::new(60.0, 60.0), Point::new(0.0, 60.0)], true);
     if let Some(v) = net.vertices.get_mut(1) {
         v.join = Some(StrokeJoin::Round);

@@ -8,10 +8,10 @@ use std::sync::Arc;
 
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_engine::doc::joints::{JointKind, PlacedPose};
-use solidcraft_engine::doc::{Document, Mat, Model, ModelState};
-use solidcraft_engine::{AutomaticExplode, Session};
-use solidcraft_panel_layout::form::CardDelete;
+use gensolid_engine::doc::joints::{JointKind, PlacedPose};
+use gensolid_engine::doc::{Document, Mat, Model, ModelState};
+use gensolid_engine::{AutomaticExplode, Session};
+use gensolid_panel_layout::form::CardDelete;
 
 use crate::SolveApp;
 use crate::dialogs::tool_body::ToolBody;
@@ -19,7 +19,7 @@ use crate::dialogs::{Dialog, Kind};
 use crate::selection::{BODIES, SelInput};
 use crate::tool_form::{Control, Field, Numeric};
 #[cfg(test)]
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 #[path = "configurations_ui.rs"]
 mod configurations_ui;
@@ -40,7 +40,7 @@ pub struct Track {
     /// (step, value expression), in step order.
     pub points: Vec<(u32, String)>,
     /// Per-segment easing preserved across dialog edits.
-    pub easings: Vec<solidcraft_engine::doc::motion::StudyEasing>,
+    pub easings: Vec<gensolid_engine::doc::motion::StudyEasing>,
     /// Per-segment `step`/`t` formulas preserved across dialog edits.
     pub curves: Vec<Option<String>>,
     /// Each target keeps its key values and timing rather than changing the units of existing keys.
@@ -58,12 +58,12 @@ impl PartialEq for Track {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct KeyDraft {
     points: Vec<(u32, String)>,
-    easings: Vec<solidcraft_engine::doc::motion::StudyEasing>,
+    easings: Vec<gensolid_engine::doc::motion::StudyEasing>,
     curves: Vec<Option<String>>,
 }
 
 impl Track {
-    pub(crate) fn length_fields(&mut self, doc: &solidcraft_engine::doc::Document) -> Vec<&mut String> {
+    pub(crate) fn length_fields(&mut self, doc: &gensolid_engine::doc::Document) -> Vec<&mut String> {
         let mut fields = Vec::new();
         for ((joint, index), points) in std::iter::once(((self.joint, self.index), &mut self.points))
             .chain(self.drafts.iter_mut().map(|(target, draft)| (*target, &mut draft.points)))
@@ -101,14 +101,14 @@ impl Track {
         let idx = self.points.partition_point(|(s, _)| *s < step);
         let new_segs = self.points.len(); // points.len() + 1 - 1 after insertion
         if !self.easings.is_empty() {
-            self.easings.resize(old_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+            self.easings.resize(old_segs, gensolid_engine::doc::motion::StudyEasing::Linear);
             if idx == 0 {
-                self.easings.insert(0, solidcraft_engine::doc::motion::StudyEasing::Linear);
+                self.easings.insert(0, gensolid_engine::doc::motion::StudyEasing::Linear);
             } else if idx < self.points.len() {
                 let inherited = self.easings[idx - 1];
                 self.easings.insert(idx, inherited);
             } else {
-                self.easings.resize(new_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+                self.easings.resize(new_segs, gensolid_engine::doc::motion::StudyEasing::Linear);
             }
         }
         if !self.curves.is_empty() {
@@ -140,7 +140,7 @@ impl Track {
         }
         let seg = idx.min(old_segs.saturating_sub(1));
         if !self.easings.is_empty() {
-            self.easings.resize(old_segs, solidcraft_engine::doc::motion::StudyEasing::Linear);
+            self.easings.resize(old_segs, gensolid_engine::doc::motion::StudyEasing::Linear);
             self.easings.remove(seg);
         }
         if !self.curves.is_empty() {
@@ -166,8 +166,8 @@ pub enum Mo {
         study: Option<String>,
         steps: String,
         tracks: Vec<Track>,
-        configs: Vec<solidcraft_engine::doc::motion::StudyConfigKey>,
-        params: Vec<solidcraft_engine::doc::motion::StudyParamKey>,
+        configs: Vec<gensolid_engine::doc::motion::StudyConfigKey>,
+        params: Vec<gensolid_engine::doc::motion::StudyParamKey>,
         step: f64,
         playing: bool,
         /// Playback starts over at the end (else it stops there).
@@ -243,8 +243,8 @@ struct StudyCopy {
     session: Arc<Session>,
     study: Value,
     /// The pose the last step solved left, for a nearer step to start from
-    /// ([`solidcraft_engine::study_step_copy`]).
-    warm: Option<solidcraft_engine::WarmStart>,
+    /// ([`gensolid_engine::study_step_copy`]).
+    warm: Option<gensolid_engine::WarmStart>,
 }
 
 impl std::fmt::Debug for StudyCopy {
@@ -337,7 +337,7 @@ fn show_as_frame(app: &mut SolveApp, saved: &mut Option<BTreeMap<u64, Mat>>, pre
     }
     let base = &app.session.pending_moves;
     let moves = m.iter().filter(|(o, t)| base.get(o) != Some(t)).map(|(o, t)| (*o, *t)).collect();
-    app.session.drag_preview = Some(solidcraft_engine::DragPreview { design: app.session.doc.clone(), moves });
+    app.session.drag_preview = Some(gensolid_engine::DragPreview { design: app.session.doc.clone(), moves });
     true
 }
 
@@ -512,7 +512,7 @@ pub fn study_tracks(s: &Session, key: &str, id_first: bool) -> Result<(u64, Stri
 fn study_model_keys(
     s: &Session,
     id: u64,
-) -> (Vec<solidcraft_engine::doc::motion::StudyConfigKey>, Vec<solidcraft_engine::doc::motion::StudyParamKey>) {
+) -> (Vec<gensolid_engine::doc::motion::StudyConfigKey>, Vec<gensolid_engine::doc::motion::StudyParamKey>) {
     s.doc.assembly.studies.iter().find(|m| m.id == id).map_or_else(Default::default, |m| (m.configs.clone(), m.params.clone()))
 }
 
@@ -546,9 +546,9 @@ struct StudyInputs {
     name: String,
     study: Option<String>,
     steps: String,
-    tracks: Vec<(u64, usize, Vec<(u32, String)>, Vec<solidcraft_engine::doc::motion::StudyEasing>, Vec<Option<String>>)>,
-    configs: Vec<solidcraft_engine::doc::motion::StudyConfigKey>,
-    model_params: Vec<solidcraft_engine::doc::motion::StudyParamKey>,
+    tracks: Vec<(u64, usize, Vec<(u32, String)>, Vec<gensolid_engine::doc::motion::StudyEasing>, Vec<Option<String>>)>,
+    configs: Vec<gensolid_engine::doc::motion::StudyConfigKey>,
+    model_params: Vec<gensolid_engine::doc::motion::StudyParamKey>,
 }
 
 thread_local! {
@@ -566,8 +566,8 @@ fn study_params_now(
     study: Option<&str>,
     steps: &str,
     tracks: &[Track],
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[gensolid_engine::doc::motion::StudyConfigKey],
+    model_params: &[gensolid_engine::doc::motion::StudyParamKey],
 ) -> (Result<Value, String>, u64) {
     let design = (s.design_token(), Arc::as_ptr(&s.doc) as usize);
     let same = |m: &StudyInputs, design: &(craft_plugin::DesignToken, usize)| {
@@ -609,8 +609,8 @@ pub fn study_params(
     study: Option<&str>,
     steps: &str,
     tracks: &[Track],
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[gensolid_engine::doc::motion::StudyConfigKey],
+    model_params: &[gensolid_engine::doc::motion::StudyParamKey],
 ) -> Result<Value, String> {
     let steps: u32 = steps.trim().parse().map_err(|_| "steps must be a whole number".to_string())?;
     let keys: Vec<Value> = tracks
@@ -619,7 +619,7 @@ pub fn study_params(
         .map(|t| {
             let j =
                 s.doc.joint(t.joint).filter(|joint| t.index < joint.kind.dofs().len()).ok_or_else(|| tr!("motion.missing_track_joint").to_owned())?;
-            let kind = if j.kind.is_angle(t.index) { solidcraft_engine::doc::expr::Kind::Angle } else { solidcraft_engine::doc::expr::Kind::Length };
+            let kind = if j.kind.is_angle(t.index) { gensolid_engine::doc::expr::Kind::Angle } else { gensolid_engine::doc::expr::Kind::Length };
             let points: Vec<_> = t.points.iter().map(|(st, v)| json!([st, crate::length_input::expression(&s.doc, v, kind)])).collect();
             let segs = t.points.len().saturating_sub(1);
             let mut obj = json!({"joint": j.id, "index": t.index, "points": points});
@@ -687,10 +687,10 @@ pub fn table(v: &Value) -> Table {
 }
 
 /// The unit a value of this kind is shown in.
-fn unit_of(k: solidcraft_engine::doc::expr::Kind) -> Option<&'static str> {
+fn unit_of(k: gensolid_engine::doc::expr::Kind) -> Option<&'static str> {
     match k {
-        solidcraft_engine::doc::expr::Kind::Length => Some("mm"),
-        solidcraft_engine::doc::expr::Kind::Angle => Some("deg"),
+        gensolid_engine::doc::expr::Kind::Length => Some("mm"),
+        gensolid_engine::doc::expr::Kind::Angle => Some("deg"),
         _ => None,
     }
 }
@@ -771,7 +771,7 @@ pub(crate) type StudyPose = (BTreeMap<u64, Mat>, Option<Vec<PlacedPose>>);
 /// A scratch copy to play `step` of the study on, the study's id on it, and the design of the
 /// [`StudyCopy`] it comes from: a copy of the one kept for the study's parameters of `generation`
 /// (made first when there is none), posed where the last step left it when that is the same pose
-/// and nearer ([`solidcraft_engine::study_step_copy`]).
+/// and nearer ([`gensolid_engine::study_step_copy`]).
 fn study_start(
     app: &SolveApp,
     params: &Value,
@@ -801,7 +801,7 @@ fn study_start(
             })
         }
     };
-    let sc = solidcraft_engine::study_step_copy(&made.session, &made.study, f64::from(step), made.warm.as_ref());
+    let sc = gensolid_engine::study_step_copy(&made.session, &made.study, f64::from(step), made.warm.as_ref());
     Ok((sc, made.study.clone(), made.session.doc.clone()))
 }
 
@@ -812,7 +812,7 @@ pub(crate) type Played = (Session, Value);
 /// from, when the dialog's copy is still the one it was played from (`origin`).
 fn keep_warm(copy: &mut Option<StudyCopy>, origin: &Arc<Document>, step: u32, played: &Played) {
     let Some(c) = copy.as_mut().filter(|c| Arc::ptr_eq(&c.session.doc, origin)) else { return };
-    c.warm = solidcraft_engine::warm_start_after(&c.session, &c.study, f64::from(step), &played.0, &played.1);
+    c.warm = gensolid_engine::warm_start_after(&c.session, &c.study, f64::from(step), &played.0, &played.1);
 }
 
 /// The study's pose at `step`, played on `sc` ([`study_start`]): the occurrence moves over `base`
@@ -864,8 +864,8 @@ fn design_token_hash(app: &SolveApp) -> u64 {
 fn study_model_preview(
     app: &SolveApp,
     params: &Value,
-    configs: &[solidcraft_engine::doc::motion::StudyConfigKey],
-    model_params: &[solidcraft_engine::doc::motion::StudyParamKey],
+    configs: &[gensolid_engine::doc::motion::StudyConfigKey],
+    model_params: &[gensolid_engine::doc::motion::StudyParamKey],
     step: u32,
     preview: &mut StudyPreview,
 ) -> Result<StudyFrame, String> {
@@ -884,7 +884,7 @@ fn study_model_preview(
     sorted_configs.sort_by_key(|c| c.step);
     let mut sorted_params = model_params.to_vec();
     sorted_params.sort_by_key(|p| p.step);
-    let probe = solidcraft_engine::doc::motion::MotionStudy {
+    let probe = gensolid_engine::doc::motion::MotionStudy {
         id: 0,
         name: String::new(),
         steps: 0,
@@ -1064,14 +1064,14 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                     .get("name")
                     .and_then(Value::as_str)
                     .filter(|name| !name.trim().is_empty())
-                    .unwrap_or_else(|| solidcraft_ui_text::tr_label("Contact sets"));
+                    .unwrap_or_else(|| gensolid_ui_text::tr_label("Contact sets"));
                 let off = s.get("suppressed").and_then(Value::as_bool).unwrap_or(false);
                 let count = s.get("occurrences").and_then(Value::as_array).map_or(0, Vec::len);
                 let count_label = tr!("contact.components_count", count = &count.to_string());
                 let section_id = format!("contact:{id}");
                 let suppress_id = format!("contact:{id}:suppress");
                 let delete_id = format!("contact:{id}:delete");
-                let delete_help = solidcraft_ui_text::tr_label("Delete the set");
+                let delete_help = gensolid_ui_text::tr_label("Delete the set");
                 let (mut suppress, mut delete) = (false, false);
                 let children = vec![
                     Field::hint("components_count", &count_label),
@@ -1098,11 +1098,11 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                 && host.expanded("contact_collisions", "Collisions", true)
             {
                 let hits = c.get("collisions").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-                use solidcraft_panel_layout::form::{ResultGroup, ResultRow, ResultSeverity};
+                use gensolid_panel_layout::form::{ResultGroup, ResultRow, ResultSeverity};
                 let body = if let Some(e) = c.get("error").and_then(Value::as_str) {
-                    Field::error_status("error", solidcraft_ui_text::tr_label(e))
+                    Field::error_status("error", gensolid_ui_text::tr_label(e))
                 } else if hits.is_empty() {
-                    Field::hint("empty", solidcraft_ui_text::tr_label("none"))
+                    Field::hint("empty", gensolid_ui_text::tr_label("none"))
                 } else {
                     let rows = hits
                         .iter()
@@ -1119,7 +1119,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                             columns: [tr!("ui.bodies"), tr!("ui.depth")],
                             groups: vec![ResultGroup {
                                 key: "hits".into(),
-                                label: solidcraft_ui_text::tr_label("Collisions").to_owned(),
+                                label: gensolid_ui_text::tr_label("Collisions").to_owned(),
                                 severity: ResultSeverity::Error,
                                 rows,
                             }],
@@ -1141,7 +1141,7 @@ pub fn rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, inputs: &m
                 host.request_frame_after(std::time::Duration::ZERO);
             }
             if let Some(e) = error {
-                host.show([Field::error_status("explode_error", solidcraft_ui_text::tr_label(e))]);
+                host.show([Field::error_status("explode_error", gensolid_ui_text::tr_label(e))]);
             }
         }
         Mo::Configurations { .. } => {}
@@ -1205,13 +1205,13 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
     let total = steps.trim().parse::<u32>().unwrap_or(100).clamp(1, 100_000);
     let moving = joints_moving(app);
     if moving.is_empty() {
-        host.show([Field::hint("ms_no_moving_joints", solidcraft_ui_text::tr_label("no joint that moves yet"))]);
+        host.show([Field::hint("ms_no_moving_joints", gensolid_ui_text::tr_label("no joint that moves yet"))]);
         if tracks.is_empty() {
             return enter;
         }
     }
     // Playback: to start, step back, play/stop, step on, to end; loop and speed.
-    use solidcraft_panel_layout::form::Transport;
+    use gensolid_panel_layout::form::Transport;
     let mut action = None;
     let speeds = SPEEDS.map(|(_, label)| label);
     host.show([Field::section(
@@ -1273,8 +1273,8 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
         let card = tr.card.key("motion_track");
         // Retargeting a track or scrubbing the timeline changes which key the value editor addresses.
         let value_id = format!("value:{}:{}:{now}", tr.joint, tr.index);
-        let add_help = solidcraft_ui_text::tr_label("Add a key at this step with the joint's value now");
-        let remove_help = solidcraft_ui_text::tr_label("Remove the track");
+        let add_help = gensolid_ui_text::tr_label("Add a key at this step with the joint's value now");
+        let remove_help = gensolid_ui_text::tr_label("Remove the track");
         let resolved = before < moving.len();
         let options = if resolved { &joint_names[..moving.len()] } else { &joint_names };
         let mut fields = vec![Field::choice("joint", "Joint", &mut pos, options)];
@@ -1322,9 +1322,9 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
     let mut export = false;
     host.show([
         Field::action("ms_add_track", "Add Key", !moving.is_empty(), &mut add_track)
-            .with_help(solidcraft_ui_text::tr_label("Key a joint's value at this step")),
+            .with_help(gensolid_ui_text::tr_label("Key a joint's value at this step")),
         Field::action("ms_export_animation", "Export Animation…", true, &mut export)
-            .with_help(solidcraft_ui_text::tr_label("Save the study as an animated GIF, seen as the viewport shows it")),
+            .with_help(gensolid_ui_text::tr_label("Save the study as an animated GIF, seen as the viewport shows it")),
     ]);
     if add_track && let Some((ji, _, kind)) = moving.first() {
         let unit = if kind.is_angle(0) { "deg" } else { crate::length_input::unit(&app.session.doc) };
@@ -1420,7 +1420,7 @@ fn motion_study_rows(app: &mut SolveApp, host: &mut impl ToolBody, k: &mut Mo, i
         }
     }
     if let Some(e) = error {
-        host.show([Field::error_status("motion_error", solidcraft_ui_text::tr_label(e))]);
+        host.show([Field::error_status("motion_error", gensolid_ui_text::tr_label(e))]);
     }
     enter
 }
@@ -1436,7 +1436,7 @@ pub fn commands(app: &SolveApp, k: &Mo, inputs: &[SelInput]) -> Result<Vec<(Stri
         Mo::ContactSet { name, .. } => {
             let mut occs: Vec<u64> = Vec::new();
             for x in inputs.first().map(|i| i.items.as_slice()).unwrap_or(&[]) {
-                if let solidcraft_engine::Sel::Body { name } = x
+                if let gensolid_engine::Sel::Body { name } = x
                     && let Some(b) = crate::open_meshing::session_world(&app.session).body(name)
                 {
                     let comp = app.session.doc.model_body_component(b);
@@ -1717,9 +1717,9 @@ mod tests {
     #[test]
     fn shown_poses_are_put_back() {
         let mut app = SolveApp::new(Session::default(), crate::Services::default());
-        app.session.pending_moves.insert(9, solidcraft_engine::doc::IDENTITY);
+        app.session.pending_moves.insert(9, gensolid_engine::doc::IDENTITY);
         let before = app.session.pending_moves.clone();
-        let mut m = solidcraft_engine::doc::IDENTITY;
+        let mut m = gensolid_engine::doc::IDENTITY;
         m[3] = [5.0, 0.0, 0.0, 1.0];
         let shown: BTreeMap<u64, Mat> = [(3, m)].into_iter().collect();
         for (kind, applied, kept) in [("study", true, false), ("explode", false, false), ("explode", true, true)] {
@@ -1921,7 +1921,7 @@ mod tests {
         click_config_handle(&mut h, "config:save_rule");
         assert!(!h.app.session.doc.configs.rules.is_empty(), "{:?}", h.app.dialog);
         assert!(
-            matches!(&h.app.session.doc.configs.rules[0].condition,solidcraft_engine::doc::config::RuleCondition::All{conditions} if matches!(&conditions[0],solidcraft_engine::doc::config::RuleCondition::Parameter{..})),
+            matches!(&h.app.session.doc.configs.rules[0].condition,gensolid_engine::doc::config::RuleCondition::All{conditions} if matches!(&conditions[0],gensolid_engine::doc::config::RuleCondition::Parameter{..})),
             "{:?}",
             h.app.dialog
         );
@@ -1999,7 +1999,7 @@ mod tests {
         assert_eq!(h.app.session.doc, before);
         configuration_steps(&mut h, &json!([{"widget":"Apply"}])).unwrap();
         assert_eq!(h.app.session.doc.param("length").unwrap().expr, "10");
-        assert_eq!(h.app.session.doc.eval("length", solidcraft_engine::doc::expr::Kind::Length).unwrap(), 10.0);
+        assert_eq!(h.app.session.doc.eval("length", gensolid_engine::doc::expr::Kind::Length).unwrap(), 10.0);
         assert!(h.app.session.doc.configuration_matches());
         configuration_steps(
             &mut h,
@@ -2084,8 +2084,8 @@ mod tests {
         assert!(h.widget("side:outer").is_some());
         assert!(h.widget("side:inner").is_some());
         h.run(&json!([{"widget":"side:outer"},{"widget":"Library"},{"widget":"ABS - Red"},{"widget":"Apply"}])).unwrap();
-        let solidcraft_engine::doc::config::Column::FaceAppearance(target) = &h.app.session.doc.configs.columns[0] else { panic!() };
-        assert!(matches!(&target.certificate, Some(solidcraft_engine::doc::config::FaceCertificate::ExtrudeSide { curve, .. }) if curve == "outer"));
+        let gensolid_engine::doc::config::Column::FaceAppearance(target) = &h.app.session.doc.configs.columns[0] else { panic!() };
+        assert!(matches!(&target.certificate, Some(gensolid_engine::doc::config::FaceCertificate::ExtrudeSide { curve, .. }) if curve == "outer"));
         let state = h.app.session.model.state();
         let body = state.body("Ring").unwrap();
         // The outer circle, one closed curve, is one wall face.
@@ -2183,10 +2183,10 @@ mod tests {
     fn export_animation_saves_the_dialogs_study_as_a_gif() {
         // Drawn as the CLI draws (the headless device), as scenario shots are.
         #[cfg(not(target_arch = "wasm32"))]
-        if solidcraft_engine::capture::installed().is_none() {
-            solidcraft_engine::capture::install(std::sync::Arc::new(|scene, cam, w, h| {
-                let (rgba, renderer) = solidcraft_gpu::env::headless_rgba(scene, cam, w, h)?;
-                Ok(solidcraft_engine::capture::Picture { rgba, renderer })
+        if gensolid_engine::capture::installed().is_none() {
+            gensolid_engine::capture::install(std::sync::Arc::new(|scene, cam, w, h| {
+                let (rgba, renderer) = gensolid_gpu::env::headless_rgba(scene, cam, w, h)?;
+                Ok(gensolid_engine::capture::Picture { rgba, renderer })
             }));
         }
         let mut h = crate::scenario::Harness::new();
@@ -2242,7 +2242,7 @@ mod tests {
 
     #[test]
     fn study_keys_by_joint_id() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2272,7 +2272,7 @@ mod tests {
 
     #[test]
     fn the_dialog_makes_the_study_parameters_again_only_when_they_may_change() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2360,7 +2360,7 @@ mod tests {
 
     #[test]
     fn study_tracks_keeps_parametric_expressions_through_round_trip() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         for (name, x) in [("A", 0), ("B", 30)] {
             s.execute("component.activate", &json!({"component": "root"})).unwrap();
             s.execute("component.create", &json!({ "name": name })).unwrap();
@@ -2422,7 +2422,7 @@ mod tests {
         let Mo::MotionStudy { step, .. } = mo else { panic!() };
         *step = 20.;
         h.frames(3);
-        if let Some(path) = std::env::var_os("SOLIDCRAFT_MOTION_TRACK_CARDS_EVIDENCE") {
+        if let Some(path) = std::env::var_os("GENSOLID_MOTION_TRACK_CARDS_EVIDENCE") {
             crate::test_support::capture_tool_panel(&mut h.app, path);
             h.frames(2);
         }
@@ -2493,7 +2493,7 @@ mod tests {
             joint: 0,
             index: 0,
             points: vec![(0, "0 deg".into()), (10, "90 deg".into())],
-            easings: vec![solidcraft_engine::doc::motion::StudyEasing::EaseIn],
+            easings: vec![gensolid_engine::doc::motion::StudyEasing::EaseIn],
             curves: vec![Some("t * 90 deg".into())],
             drafts: BTreeMap::new(),
         };
@@ -2509,7 +2509,7 @@ mod tests {
 
     #[test]
     fn track_insert_and_remove_point_keep_segment_easings_and_curves_aligned() {
-        use solidcraft_engine::doc::motion::StudyEasing;
+        use gensolid_engine::doc::motion::StudyEasing;
         let mut tr = Track {
             card: Default::default(),
             drafts: BTreeMap::new(),
@@ -2558,7 +2558,7 @@ mod tests {
 
     #[test]
     fn motion_study_preview_swaps_config_geometry_and_restores_on_close() {
-        use solidcraft_engine::geom::Vec3Geom;
+        use gensolid_engine::geom::Vec3Geom;
 
         let mut h = crate::scenario::Harness::new();
         h.app.run("parameters.add", json!({"name": "span", "expression": "50 mm"})).unwrap();

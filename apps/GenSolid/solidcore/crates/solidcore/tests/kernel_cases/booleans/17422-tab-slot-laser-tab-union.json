@@ -329,7 +329,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#17422"
+      "tangency-labs/gensolid#17422"
     ],
     "tolerance": {
       "rel": 1e-06
@@ -347,7 +347,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#17422"
+    "tangency-labs/gensolid#17422"
   ],
   "ungraded": [],
   "what": "Tab and Slot, laser row, the tab plate's union: Wall joined with three 20 x 6 x 6 tabs under its bottom face (x u..u+20, y 30..36 flush with both of Wall's sides, z 0..6, t_S + protrusion 0 long), as solidcore-ops' Body::tab_slot_cut does it (one union_all of Wall and the tab prisms): the flush side faces must merge into one face per side",

@@ -18,7 +18,7 @@ on:
       - FreeBSD
       - Windows ARM64
       - Nightly tests
-      - EffectCraft unsigned nightly
+      - GenEffect unsigned nightly
       - Release
       - SonarCloud
     types: [completed]
@@ -115,7 +115,7 @@ jobs:
     # The nightly signer's own runs never trigger workflow_run (see the header), so today's runs are looked
     # up here instead. Issue title, label and body follow the track job's convention.
     if: >-
-      github.repository == 'storytold/effectcraft' &&
+      github.repository == 'storytold/geneffect' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     concurrency:
       group: failure-issue-signer
@@ -188,7 +188,7 @@ jobs:
       - name: Open, update or close the issue for the nightly signer
         if: steps.latest.outputs.conclusion != ''
         env:
-          WORKFLOW: EffectCraft release-ref nightly signer
+          WORKFLOW: GenEffect release-ref nightly signer
           BRANCH: nightly-signer
           EVENT: workflow_dispatch
           RUN_ID: ${{ steps.latest.outputs.run_id }}

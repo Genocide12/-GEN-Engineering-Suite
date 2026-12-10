@@ -1,5 +1,5 @@
-pub mod artcraft_credits_pack_slug;
-pub mod artcraft_subscription_slug;
+pub mod genart_credits_pack_slug;
+pub mod genart_subscription_slug;
 pub mod generation;
 pub mod generation_provider;
 pub mod job_status;

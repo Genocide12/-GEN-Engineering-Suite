@@ -4,8 +4,8 @@
 
 use crate::*;
 use craft_geom::shapes;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, ImageBlob, ImageObject, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, ImageBlob, ImageObject, Node, NodeKind};
 
 /// An uncompressed 1-bit TIFF, BlackIsZero, of `w` × `h` pixels, black where `black` says.
 fn bilevel_tiff(w: u32, h: u32, black: impl Fn(u32, u32) -> bool) -> Vec<u8> {
@@ -223,7 +223,7 @@ fn stacked_layers_share_their_pixels_on_every_ink_plane() {
     let cyan = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     let half_black = Color::cmyk(0.0, 0.0, 0.0, 0.5);
     let mut d = stacked(64, &[(cyan, 0), (half_black, 1)]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = genvector_doc::ColorMode::Cmyk;
     let inks = Renderer::new().render_region_inks(&d, Rect::new(0.0, 0.0, 16.0, 16.0), 1.0, &RenderOptions::default());
     let mut sum = [0.0f64; 4];
     let mut n = 0.0;
@@ -316,7 +316,7 @@ fn stacks_past_the_frames_budget_are_made_in_the_next_frame() {
 fn stacks_deferred_on_the_k_plane_are_counted() {
     let planes = |c: f32, k: f32, budget: Option<u64>| {
         let mut d = stacked(64, &[(Color::cmyk(c, 0.0, 0.0, 0.0), 0), (Color::cmyk(0.0, 0.0, 0.0, k), 1)]);
-        d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+        d.color_mode = genvector_doc::ColorMode::Cmyk;
         let mut r = Renderer::new();
         if let Some(b) = budget {
             r.set_stack_budget(b);

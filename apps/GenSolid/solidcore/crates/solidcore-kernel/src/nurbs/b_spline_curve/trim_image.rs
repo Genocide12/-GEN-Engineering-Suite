@@ -6,7 +6,7 @@
 //! | Rust | Upstream |
 //! |------|----------|
 //! | [`radius_clears_on_surface`] | none |
-//! | [`speed_clears_on_surface`] (tangency-labs/solidcraft#23062) | none |
+//! | [`speed_clears_on_surface`] (tangency-labs/gensolid#23062) | none |
 //!
 //! **The bound.** Take a piece `[a, b]` of the trim inside one of its knot spans, with
 //! `t = m + h s`, `s` in `[-1, 1]`, `m` the piece's middle and `h` half its length rounded

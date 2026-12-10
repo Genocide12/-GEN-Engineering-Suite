@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use effectcraft_effects::layer_source_id;
-use effectcraft_keyframe::Value;
-use effectcraft_project::{Comp, Footage, ItemId, ItemKind, Layer, LayerId, Node, Project, PropGroup, Uid, essential};
+use geneffect_effects::layer_source_id;
+use geneffect_keyframe::Value;
+use geneffect_project::{Comp, Footage, ItemId, ItemKind, Layer, LayerId, Node, Project, PropGroup, Uid, essential};
 use sha2::{Digest, Sha256};
 
 use crate::{Services, doc_path::StoredPaths};

@@ -3,7 +3,7 @@
 //! sine) is smaller, only where a certified bound proves that the edge stretch the vertex
 //! moves along stays within the vertex's tolerance of the other object and of the first
 //! crossing's curve (`VertexDefinition::place_by_crossing`); otherwise the first placement
-//! stays. Retiring `boolean_vertex_by_best_crossing` (tangency-labs/solidcraft#14246) moves
+//! stays. Retiring `boolean_vertex_by_best_crossing` (tangency-labs/gensolid#14246) moves
 //! two `offset.offset_executive_p2` rows, both rounded solid offsets whose stitch merges the
 //! offset faces with booleans:
 //!

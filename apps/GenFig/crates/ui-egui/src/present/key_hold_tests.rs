@@ -3,8 +3,8 @@
 //! 1/60 s). The model's side is the engine's `proto` command tests.
 
 use egui::{Event, Key, Modifiers};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::{Ui as Harness, id};

@@ -1,18 +1,18 @@
 [package]
-name = "designcraft-idml"
+name = "gendesign-idml"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft IDML (InDesign Markup Language) import and export"
+description = "GenDesign IDML (InDesign Markup Language) import and export"
 
 [lints]
 workspace = true
 
 [dependencies]
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-images = { workspace = true }
+gendesign-geom = { workspace = true }
+gendesign-color = { workspace = true }
+gendesign-doc = { workspace = true }
+gendesign-images = { workspace = true }
 craft-idml = { workspace = true }
 craft-xml = { workspace = true }
 craft-file-formats = { workspace = true }
@@ -21,5 +21,5 @@ log = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-designcraft-compose = { workspace = true }
+gendesign-compose = { workspace = true }
 zip = { workspace = true }

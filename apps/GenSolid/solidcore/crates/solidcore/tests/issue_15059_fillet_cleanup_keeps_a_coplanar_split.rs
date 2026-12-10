@@ -1,4 +1,4 @@
-//! tangency-labs/solidcraft#15059 (WR-459): the fillet clean-up's keep (the default since
+//! tangency-labs/gensolid#15059 (WR-459): the fillet clean-up's keep (the default since
 //! its flag was retired, #17169) still keeps something since WR-602 made the clean-up check
 //! a kept slit: an edge of the target between two different faces
 //! on coincident surfaces.

@@ -3,7 +3,7 @@
 use crate::filter_support::{TALL_WINDOW_HEIGHT, WINDOW_HEIGHT, along, app_with, click_at, drag, filter_of, topmost, undo, undo_depth};
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{Filter, LightingOutput};
+use gentexture_engine::core::{Filter, LightingOutput};
 
 /// Clicks on Used on a Mask, Precise and the left end of Width turn the glow into a precise inner glow laid as white on the mask
 #[test]

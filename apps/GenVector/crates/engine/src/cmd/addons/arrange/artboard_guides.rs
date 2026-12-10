@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use craft_geom::{Anchor, PathData, Point, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use super::super::super::panelcmds::{artboard_at, listed_artboards};
 use super::super::super::{CommandSpec, bad, cmd, has_doc, switch_or};

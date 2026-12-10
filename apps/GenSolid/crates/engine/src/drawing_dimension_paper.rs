@@ -14,20 +14,20 @@ use std::collections::BTreeMap;
 use std::f64::consts::{FRAC_1_SQRT_2, PI, TAU};
 
 use cad_values::{Seg2, Vec2};
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::dimension::{Dimension, DimensionKind, LabelKind, Resolved, ResolvedTolerance, TextPlace};
-use solidcraft_doc::drawing::line_maths::{LineCoords, covers, side_of, spread_along};
-use solidcraft_doc::drawing::measure::LinearDirection;
-use solidcraft_geom::drawing_break::BreakMap;
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::gdt::Standard;
-use solidcraft_geom::paper::annotate::{ArrowShape, Terminator};
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::paper::text::{Font, TextRun};
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{Aabb2, EPS};
-use solidcraft_sketch::{DimFrame, DimSizes, DimText, Outcome, PaperFonts, TextStyle, dim_layout_sized, encode_text, turned_back};
+use gensolid_doc::drawing::Drawing;
+use gensolid_doc::drawing::dimension::{Dimension, DimensionKind, LabelKind, Resolved, ResolvedTolerance, TextPlace};
+use gensolid_doc::drawing::line_maths::{LineCoords, covers, side_of, spread_along};
+use gensolid_doc::drawing::measure::LinearDirection;
+use gensolid_geom::drawing_break::BreakMap;
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::gdt::Standard;
+use gensolid_geom::paper::annotate::{ArrowShape, Terminator};
+use gensolid_geom::paper::line::{LineGroup, LineKind};
+use gensolid_geom::paper::text::{Font, TextRun};
+use gensolid_geom::paper::{Group, Item, ObjectKind};
+use gensolid_geom::prelude::*;
+use gensolid_geom::{Aabb2, EPS};
+use gensolid_sketch::{DimFrame, DimSizes, DimText, Outcome, PaperFonts, TextStyle, dim_layout_sized, encode_text, turned_back};
 
 /// A dimension's sizes on paper, defaulting to text above an unbroken line (ISO 129-1).
 const SIZES: DimSizes = DimSizes { arrow: 3.0, gap: 1.0, overshoot: 2.0, offset: 10.0, above: true };
@@ -247,7 +247,7 @@ pub struct OnPaper {
 }
 
 /// `dimension`, read as `resolved`, on the view through `frame` (centred on the view, drawn turned by
-/// `rotation` degrees, [`solidcraft_doc::drawing::view::ResolvedView::drawn`]), its lines in `group` and
+/// `rotation` degrees, [`gensolid_doc::drawing::view::ResolvedView::drawn`]), its lines in `group` and
 /// its text in the drawing's `lettering`: its group, or `None` when what it measures has no place to
 /// draw on the view: it wasn't found again, or it is a single point there. It is laid out on the view's
 /// own axes, as its offset and its text's place are saved, then turned with the view about its centre.
@@ -315,7 +315,7 @@ fn anchor_points(resolved: &Resolved, frame: &ViewFrame, turn: Turn, breaks: Opt
         .map(|p| {
             let paper = frame.to_paper(*p);
             let shown = match breaks {
-                Some(map) => solidcraft_feature_drawing::view_break::paper_point(frame, map, paper).ok()??,
+                Some(map) => gensolid_feature_drawing::view_break::paper_point(frame, map, paper).ok()??,
                 None => paper,
             };
             Some(turn.back(shown))
@@ -669,7 +669,7 @@ fn turn_piece(turn: Turn, rotation: f64, piece: Piece) -> Piece {
 }
 
 /// A view's turn on paper about its centre, as its picture is turned
-/// ([`solidcraft_doc::drawing::view::turn_sin_cos`]).
+/// ([`gensolid_doc::drawing::view::turn_sin_cos`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Turn {
     sin: f64,
@@ -686,7 +686,7 @@ impl Default for Turn {
 impl Turn {
     /// The turn of a view turned by `degrees` anticlockwise.
     pub fn of(degrees: f64) -> Turn {
-        let (sin, cos) = solidcraft_doc::drawing::view::turn_sin_cos(degrees);
+        let (sin, cos) = gensolid_doc::drawing::view::turn_sin_cos(degrees);
         Turn { sin, cos }
     }
 
@@ -777,7 +777,7 @@ fn baseline(
 /// leader out to one line `offset` past the outermost point on its side, or past its view's
 /// `outline` there when that reaches further (at least [`SHORTEST_SET_MM`]: an offset under it, 0
 /// included, draws the line there), and its number past the leader's end, reading along it.
-/// Each leader starts as an extension line does, a gap off its point ([`solidcraft_sketch::extension_start`]), and on
+/// Each leader starts as an extension line does, a gap off its point ([`gensolid_sketch::extension_start`]), and on
 /// from there until it is a gap clear of the view's lines and runs along none of them ([`clear_start`],
 /// ASME Y14.5). Numbers that would overlap along the set's line are moved apart as little as can be
 /// ([`spread_along`]); the leader of one that moved runs straight to [`JOG_MM`] short of the line, then
@@ -953,9 +953,9 @@ impl Outline {
 }
 
 /// Where an ordinate leader from `p` running along `u` starts, clear of the view's `lines`
-/// ([`solidcraft_sketch::clear_start`]).
+/// ([`gensolid_sketch::clear_start`]).
 fn clear_start(p: Vec2, u: Vec2, across: f64, lines: &[Seg2]) -> Vec2 {
-    solidcraft_sketch::clear_start(p, u, across, lines, SIZES.gap)
+    gensolid_sketch::clear_start(p, u, across, lines, SIZES.gap)
 }
 
 /// A line between two silhouettes or faces, each from one end to the other, at the ends on the side `offset`

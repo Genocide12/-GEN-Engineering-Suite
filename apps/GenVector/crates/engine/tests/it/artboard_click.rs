@@ -4,9 +4,9 @@
 
 use craft_geom::Rect;
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::{Session, UiRequest, ViewInfo};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use genvector_doc::NodeId;
+use genvector_engine::{Session, UiRequest, ViewInfo};
+use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 fn fixture(x: f64, y: f64) -> (Session, NodeId) {
     let mut s = Session::new();

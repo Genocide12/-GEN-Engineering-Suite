@@ -1,7 +1,7 @@
 //! The parts library: a shared panel (docked at the view's left by default; it docks, floats and
 //! pops out as the Browser does) with the designs and parts in a folder on this computer or a
 //! server share, each shown by its picture and name. Drag one into the view to put it in the open
-//! design: a SolidCraft design becomes a linked component (an occurrence placed where it is
+//! design: a GenSolid design becomes a linked component (an occurrence placed where it is
 //! dropped, as Insert Design makes), a STEP or mesh file is imported (as Insert STEP or Insert
 //! Mesh). Folders open in place; double-click a part to open it on its own. The app bar's
 //! documents button (`|||`, left of File) shows and hides the panel in the left-hand place the
@@ -15,12 +15,12 @@ use std::path::{Path, PathBuf};
 
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 
 use crate::SolveApp;
 use crate::prefs::{LibrarySize, LibrarySort};
 use crate::ui_kit::{Container, PartCard, PartCardSize, PartFace, Surface};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// Most entries listed from one folder (a share can hold thousands).
 const MAX_ENTRIES: usize = 2000;
@@ -108,7 +108,7 @@ impl Kind {
     fn of(path: &Path) -> Option<Kind> {
         let ext = path.extension()?.to_str()?.to_ascii_lowercase();
         Some(match ext.as_str() {
-            e if solidcraft_engine::io::DESIGN_EXTS.contains(&e) => Kind::Design,
+            e if gensolid_engine::io::DESIGN_EXTS.contains(&e) => Kind::Design,
             "step" | "stp" => Kind::Step,
             "stl" | "3mf" | "obj" | "glb" | "gltf" => Kind::Mesh,
             _ => return None,
@@ -271,7 +271,7 @@ pub fn set_folder(app: &mut SolveApp, folder: &str) {
 /// Ask for the folder with the host's dialog.
 pub fn choose_folder(app: &mut SolveApp) {
     if app.services.pick_folder.is_none() {
-        app.set_status(solidcraft_ui_text::tr_by_id("parts_library.no_picker").to_string(), true);
+        app.set_status(gensolid_ui_text::tr_by_id("parts_library.no_picker").to_string(), true);
         return;
     }
     let current = app.preferences.library_folder.clone();
@@ -483,7 +483,7 @@ fn drop_point(app: &SolveApp, proj: &crate::viewport::Proj, pos: egui::Pos2) -> 
         }
     }
     let (o, d) = proj.ray(pos);
-    let up = if app.cam.up == solidcraft_viewport::UpAxis::Y { Vec3::Y } else { Vec3::Z };
+    let up = if app.cam.up == gensolid_viewport::UpAxis::Y { Vec3::Y } else { Vec3::Z };
     cad_values::Plane::from_normal(Vec3::ZERO, up)
         .and_then(|ground| ground.intersect_ray(o, d))
         .filter(|p| proj.to_screen(*p).is_some())
@@ -494,7 +494,7 @@ fn drop_point(app: &SolveApp, proj: &crate::viewport::Proj, pos: egui::Pos2) -> 
 /// a design on a server share is the user's choice and its server is allowed for the insert,
 /// as Insert Design's file dialog allows it.
 pub fn insert(app: &mut SolveApp, path: &Path, at: Vec3) -> Result<(), String> {
-    let hosts: Vec<String> = solidcraft_engine::io::vfs::network_host(&path.to_string_lossy()).into_iter().collect();
+    let hosts: Vec<String> = gensolid_engine::io::vfs::network_host(&path.to_string_lossy()).into_iter().collect();
     if Kind::of(path) == Some(Kind::Design) {
         let mut request = crate::file_load::Request::new(&path.to_string_lossy(), crate::file_load::Kind::InsertDesign);
         request.allow_hosts = hosts;
@@ -514,7 +514,7 @@ pub fn insert(app: &mut SolveApp, path: &Path, at: Vec3) -> Result<(), String> {
 fn insert_allowing(app: &mut SolveApp, path: &Path, at: Vec3, hosts: &[String]) -> Result<(), String> {
     let p = path.to_string_lossy().to_string();
     match Kind::of(path) {
-        Some(Kind::Design) => solidcraft_engine::io::vfs::allowing_hosts(hosts, || {
+        Some(Kind::Design) => gensolid_engine::io::vfs::allowing_hosts(hosts, || {
             app.run("component.insert_design", json!({"path": p, "translate": [at.x, at.y, at.z], "reuse": true}))
         })
         .map(|_| ()),
@@ -721,7 +721,7 @@ fn contents(app: &mut SolveApp, ui: &mut egui::Ui, acts: &mut Acts) -> f32 {
     breadcrumb(app, ui, &root, &here, acts);
     search(app, ui, acts);
     let mut size = LibrarySize::ALL.iter().position(|s| *s == app.preferences.library_size).unwrap_or(1);
-    let labels: Vec<&str> = LibrarySize::ALL.iter().map(|s| solidcraft_ui_text::tr_by_id(s.label_id())).collect();
+    let labels: Vec<&str> = LibrarySize::ALL.iter().map(|s| gensolid_ui_text::tr_by_id(s.label_id())).collect();
     if crate::ui_kit::segmented(
         ui,
         &mut size,
@@ -844,7 +844,7 @@ pub(crate) fn status(app: &SolveApp) -> Option<String> {
 
 /// The Sort by button's menu: the four card orders, the current one marked (#23334).
 pub(crate) fn sort_items(app: &SolveApp) -> Vec<crate::ui_kit::Item> {
-    let tr = solidcraft_ui_text::tr;
+    let tr = gensolid_ui_text::tr;
     LibrarySort::ALL
         .into_iter()
         .map(|sort| {
@@ -857,7 +857,7 @@ pub(crate) fn sort_items(app: &SolveApp) -> Vec<crate::ui_kit::Item> {
 /// "N items" ("1 item"); while searching, those the search leaves.
 fn item_count(app: &SolveApp) -> String {
     let n = if app.parts_library.filter.is_empty() { app.parts_library.entries.len() } else { filtered(app).len() };
-    solidcraft_ui_text::format(if n == 1 { "parts_library.items_one" } else { "parts_library.items" }, &[("n", &n.to_string())])
+    gensolid_ui_text::format(if n == 1 { "parts_library.items_one" } else { "parts_library.items" }, &[("n", &n.to_string())])
 }
 
 /// Up a level inside a subfolder, the folder button (another folder), the folder shown (cut short;
@@ -1012,7 +1012,7 @@ fn list_view(app: &mut SolveApp, ui: &mut egui::Ui, acts: &mut Acts, entries: &[
                         };
                         let place = egui::Rect::from_min_size(band.unwrap_or_default() + offset, egui::vec2(grid.width, size.height()));
                         let id = if e.count == 1 { "parts_library.folder_parts_one" } else { "parts_library.folder_parts" };
-                        let parts = solidcraft_ui_text::format(id, &[("n", &e.count.to_string())]);
+                        let parts = gensolid_ui_text::format(id, &[("n", &e.count.to_string())]);
                         let face = if e.kind == Kind::Folder {
                             PartFace::Folder { count: &parts }
                         } else {
@@ -1165,14 +1165,14 @@ mod tests {
 
     /// A folder of parts: two designs, a STEP file, a subfolder, and files the library leaves out.
     fn parts(dir: &Path) {
-        let mut s = solidcraft_engine::Session::default();
+        let mut s = gensolid_engine::Session::default();
         s.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
-        s.execute("file.save", &json!({"path": dir.join("bracket.solidcraft")})).unwrap();
+        s.execute("file.save", &json!({"path": dir.join("bracket.gensolid")})).unwrap();
         s.execute("file.export", &json!({"path": dir.join("adapter.step")})).unwrap();
-        let mut b = solidcraft_engine::Session::default();
+        let mut b = gensolid_engine::Session::default();
         b.execute("solid.cylinder", &json!({"radius": 3, "height": 12})).unwrap();
         std::fs::create_dir_all(dir.join("Fasteners")).unwrap();
-        b.execute("file.save", &json!({"path": dir.join("Fasteners").join("pin.solidcraft")})).unwrap();
+        b.execute("file.save", &json!({"path": dir.join("Fasteners").join("pin.gensolid")})).unwrap();
         std::fs::write(dir.join("notes.txt"), "not a part").unwrap();
         std::fs::write(dir.join(".hidden.step"), "x").unwrap();
     }
@@ -1275,13 +1275,13 @@ mod tests {
             let file = std::fs::File::options().write(true).open(h.dir.join(name)).unwrap();
             file.set_modified(std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs)).unwrap();
         };
-        dated("bracket.solidcraft", 1_700_000_000);
+        dated("bracket.gensolid", 1_700_000_000);
         dated("adapter.step", 1_700_000_100);
         control(&mut h.app, &json!({"folder": h.dir.to_string_lossy()})).unwrap();
         h.frames(3);
         use crate::context_menu::{Target, items, run_item};
         use crate::panel_runtime::{HostControlTarget, HostPointerTarget};
-        use solidcraft_engine::panels::{ControlId, InstanceId};
+        use gensolid_engine::panels::{ControlId, InstanceId};
         h.app.home.open = false;
         h.frames(3);
         let button = HostControlTarget::Pointer(HostPointerTarget::HeaderAction {
@@ -1355,7 +1355,7 @@ mod tests {
         control(&mut h.app, &json!({"insert": "bracket", "at": [50, 0, 0]})).unwrap();
         let links = h.app.session.execute("component.links", &json!({})).unwrap();
         assert_eq!(links["links"][0]["name"], "bracket", "{links}");
-        let b = solidcraft_engine::view::bounds(&h.app.session).unwrap();
+        let b = gensolid_engine::view::bounds(&h.app.session).unwrap();
         assert!((b.min.x - 50.0).abs() < 1e-6, "placed where asked: {b:?}");
         let sub = control(&mut h.app, &json!({"subfolder": "Fasteners"})).unwrap();
         assert_eq!(sub["entries"][0]["name"], "pin", "{sub}");
@@ -1367,7 +1367,7 @@ mod tests {
         control(&mut h.app, &json!({"open": false})).unwrap();
         h.frames(2);
         assert!(h.app.parts_library.shown.is_none(), "hidden");
-        assert!(control(&mut h.app, &json!({"folder": h.dir.join("bracket.solidcraft").to_string_lossy()})).is_err(), "a file is not a folder");
+        assert!(control(&mut h.app, &json!({"folder": h.dir.join("bracket.gensolid").to_string_lossy()})).is_err(), "a file is not a folder");
     }
 
     /// A card's insertion chooses a saved row while keeping its drop position and reused
@@ -1378,7 +1378,7 @@ mod tests {
         h.app.home.open = false;
         h.app.preferences.language = "en".into();
         let path = h.dir.join("family.sc");
-        let mut source = solidcraft_engine::Session::default();
+        let mut source = gensolid_engine::Session::default();
         for (command, params) in [
             ("parameters.add", json!({"name": "L", "expression": "25 mm"})),
             ("solid.box", json!({"length": "L", "width": 10, "height": 10})),
@@ -1410,7 +1410,7 @@ mod tests {
         assert_eq!(link.configuration, Some(long));
         assert_eq!(link.configuration_identity, source.doc.configs.row_identity(long));
         assert_eq!(h.app.session.doc.occurrences.len(), 2);
-        let bounds = solidcraft_engine::view::bounds(&h.app.session).unwrap();
+        let bounds = gensolid_engine::view::bounds(&h.app.session).unwrap();
         assert!((bounds.min.x - 50.0).abs() < 1e-6 && (bounds.max.x - 130.0).abs() < 1e-6, "each drop keeps its position: {bounds:?}");
         h.app.run("edit.undo", json!({})).unwrap();
         h.app.run("edit.undo", json!({})).unwrap();
@@ -1431,7 +1431,7 @@ mod tests {
         crate::i18n::install();
         let mut h = crate::scenario::Harness::new();
         h.app.preferences.language = "de".into();
-        let _language = solidcraft_ui_text::scope("de");
+        let _language = gensolid_ui_text::scope("de");
         let sentence = "Stitch result `A` remains open (boundary edges: 2).";
         let stitch = crate::i18n::tr_diagnostic(sentence);
         assert_ne!(stitch, sentence, "the sample is a known engine sentence");
@@ -1465,7 +1465,7 @@ mod tests {
         let at = crate::scenario::handle_at("library:bracket").expect("the bracket's card");
         h.step(&json!({"click": [at.x, at.y], "double": true})).unwrap();
         let path = opened(&mut h).expect("a double click opens it");
-        assert!(path.ends_with("bracket.solidcraft"), "{path}");
+        assert!(path.ends_with("bracket.gensolid"), "{path}");
         assert_eq!(h.app.session.execute("component.links", &json!({})).unwrap()["links"].as_array().map_or(0, Vec::len), 0, "opened, not inserted");
 
         let mut h = crate::scenario::Harness::new();
@@ -1617,7 +1617,7 @@ mod tests {
     }
 
     /// Where the shared host placed `instance` this frame: its zone and outer rect.
-    fn placed(h: &crate::scenario::Harness, instance: &str) -> Option<(solidcraft_engine::panels::Zone, egui::Rect)> {
+    fn placed(h: &crate::scenario::Harness, instance: &str) -> Option<(gensolid_engine::panels::Zone, egui::Rect)> {
         let frame = h.app.universal_panel_frame()?;
         frame.layout.sections.iter().find(|s| s.instance.0 == instance).map(|s| (s.zone, crate::panel_runtime::egui_rect(s.outer)))
     }
@@ -1642,7 +1642,7 @@ mod tests {
         h.frames(6);
         assert!(requested_open(&h), "the toggle opens the shared panel");
         let (zone, card) = placed(&h, "parts-library").expect("the library's section");
-        assert_eq!(zone, solidcraft_engine::panels::Zone::Left);
+        assert_eq!(zone, gensolid_engine::panels::Zone::Left);
         let (_, browser) = placed(&h, "browser").expect("the Browser's section");
         assert!(card.right() <= browser.left() + 0.5, "the library is outside the Browser: {card:?} {browser:?}");
         assert!(h.app.parts_library.shown.is_some_and(|body| card.contains(body.center())), "its body paints inside its section");
@@ -1677,11 +1677,11 @@ mod tests {
         h.app.run("view.parts_library", json!({"visible": true})).unwrap();
         h.frames(4);
         assert!(requested_open(&h), "open again");
-        let instance = solidcraft_engine::panels::InstanceId::new("parts-library").unwrap();
+        let instance = gensolid_engine::panels::InstanceId::new("parts-library").unwrap();
         h.app
-            .dispatch_panel_layout(solidcraft_engine::panels::LayoutAction::Apply {
+            .dispatch_panel_layout(gensolid_engine::panels::LayoutAction::Apply {
                 expected_revision: None,
-                mutations: vec![solidcraft_engine::panels::Mutation::Close { instance }],
+                mutations: vec![gensolid_engine::panels::Mutation::Close { instance }],
             })
             .unwrap();
         h.frames(4);
@@ -1708,7 +1708,7 @@ mod tests {
         h.frames(4);
         assert!(h.app.preferences.library_open && requested_open(&h), "shown");
         let (zone, card) = placed(&h, "parts-library").expect("the library's section");
-        assert_eq!(zone, solidcraft_engine::panels::Zone::Left);
+        assert_eq!(zone, gensolid_engine::panels::Zone::Left);
         let viewport = h.app.viewport.rect.unwrap();
         assert!(card.left() <= viewport.left() + 16.0 && card.right() < viewport.center().x, "at the view's left edge: {card:?} {viewport:?}");
         assert!(toggle.bottom() <= card.top(), "under the app bar");
@@ -1774,7 +1774,7 @@ mod tests {
         let card = h.app.parts_library.shown.expect("the card is drawn");
         let links =
             |h: &mut crate::scenario::Harness| h.app.session.execute("component.links", &json!({})).unwrap()["links"].as_array().map_or(0, Vec::len);
-        let bracket = h.dir.join("bracket.solidcraft");
+        let bracket = h.dir.join("bracket.gensolid");
         let right = h.app.shell.browser.map_or(card.right(), |b| b.right());
         for (at, inserted) in [(card.center(), 0), (egui::pos2(right + 200.0, card.center().y), 1)] {
             egui::DragAndDrop::set_payload(&h.ctx, Dragged(bracket.clone()));

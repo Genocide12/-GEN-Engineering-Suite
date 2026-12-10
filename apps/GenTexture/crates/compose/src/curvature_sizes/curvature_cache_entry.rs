@@ -1,6 +1,6 @@
 use std::sync::{Arc, Weak};
 
-use texturecraft_core::BlockScales;
+use gentexture_core::BlockScales;
 
 use super::{CacheKey, CurvatureSizes};
 use crate::cache_budget::{CacheTicket, Ticketed};

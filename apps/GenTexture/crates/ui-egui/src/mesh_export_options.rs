@@ -2,7 +2,7 @@
 
 use egui::Ui;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::theme::Tokens;
 use crate::unavailable;
@@ -23,7 +23,7 @@ const INFO_TOOLTIP_WIDTH: f32 = 250.0;
 const GROUP_GAP: f32 = 25.0;
 
 /// The prompt, while File > Export Mesh waits on it
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     if app.ui.windows.mesh_export_options != Some(app.session.project_id) {
         app.ui.windows.mesh_export_options = None;
         return;
@@ -35,7 +35,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
     crate::windows::dialog(ctx, "mesh_export_options", tr("Mesh Export Options"), &mut open).show(ctx, |ui| {
         ui.set_width(DIALOG_WIDTH);
 
-        // TextureCraft exports the mesh as it is: triangulated, without displacement
+        // GenTexture exports the mesh as it is: triangulated, without displacement
         ui.add(egui::RadioButton::new(true, tr("Without displacement/tessellation")));
         option(
             ui,
@@ -44,7 +44,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
             tr("Apply triangulation"),
             &[
                 tr("Splits every face with more than three corners into triangles; triangles stay as they are."),
-                tr("TextureCraft keeps meshes as triangles, so the exported mesh is always triangulated."),
+                tr("GenTexture keeps meshes as triangles, so the exported mesh is always triangulated."),
             ],
         );
         option(

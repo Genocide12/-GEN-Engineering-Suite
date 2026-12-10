@@ -18,7 +18,7 @@
 //! where the sweep has no end plane, the planar face left over) the end cap.
 
 use solidcore_record::{Plane, Region2, Seg2, Vec3};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::body::Body;
 use crate::numbered::{NumberedLoop, NumberedRegion};
@@ -132,8 +132,8 @@ mod imp {
 
     use solidcore_ops::sweep::Curve as SkinCurve;
     use solidcore_ops::sweep::railed::{RailFit as SkinFit, RailLoft, SpaceRailSection as SkinSection};
-    use solidcraft_smlib::Brep;
-    use solidcraft_smlib::sweeps::{Affine, Curve, DraftCorner, Ends, SweepFrame};
+    use gensolid_smlib::Brep;
+    use gensolid_smlib::sweeps::{Affine, Curve, DraftCorner, Ends, SweepFrame};
 
     use solidcore_record::{Loop2, Vec2};
 
@@ -416,10 +416,10 @@ mod imp {
         (body.size() * 1e-6).max(1e-6)
     }
 
-    fn curves_error(what: &str, e: solidcraft_smlib::Error) -> KernelError {
+    fn curves_error(what: &str, e: gensolid_smlib::Error) -> KernelError {
         match e {
-            solidcraft_smlib::Error::Empty => KernelError::Invalid(format!("{what}: no curve on the face")),
-            solidcraft_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("{what}: no face of the body at the point")),
+            gensolid_smlib::Error::Empty => KernelError::Invalid(format!("{what}: no curve on the face")),
+            gensolid_smlib::Error::NoMatch { .. } => KernelError::Invalid(format!("{what}: no face of the body at the point")),
             e => failed(what, e),
         }
     }
@@ -613,7 +613,7 @@ mod imp {
                 continue;
             }
             // The curve's control points bound it.
-            let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+            let mut bounds = gensolid_geom::Aabb3::EMPTY;
             match e.parameters() {
                 RecordCurve::Line { .. } => [a, b].into_iter().for_each(|q| bounds.add(q)),
                 RecordCurve::Spline { points, .. } => points.iter().for_each(|q| bounds.add(crate::body::v3(*q))),
@@ -621,7 +621,7 @@ mod imp {
                     homogeneous.iter().for_each(|h| bounds.add(Vec3::new(h[0] / h[3], h[1] / h[3], h[2] / h[3])))
                 }
                 _ => {
-                    bounds = solidcraft_geom::Aabb3 { min: Vec3::new(-f64::MAX, -f64::MAX, -f64::MAX), max: Vec3::new(f64::MAX, f64::MAX, f64::MAX) }
+                    bounds = gensolid_geom::Aabb3 { min: Vec3::new(-f64::MAX, -f64::MAX, -f64::MAX), max: Vec3::new(f64::MAX, f64::MAX, f64::MAX) }
                 }
             }
             // A line by its ends; a curve searched from eight samples a knot span.
@@ -810,7 +810,7 @@ mod imp {
             let prism = Brep::extrude(&c, p(dir), foot, 0.0, DraftCorner::default(), true).map_err(|e| failed("extrude", e))?;
             let slope =
                 Brep::extrude(&curves(&knee, pieces)?, p(dir), distance - foot, lean, corner(d.corner), true).map_err(|e| failed("extrude", e))?;
-            let brep = prism.boolean(&slope, solidcraft_smlib::BooleanOp::Union).map_err(|e| failed("extrude", e))?;
+            let brep = prism.boolean(&slope, gensolid_smlib::BooleanOp::Union).map_err(|e| failed("extrude", e))?;
             let brep = brep.ok_or_else(|| failed("extrude", "nothing is left"))?;
             let body = body_of(brep, "extrude")?;
             // The caps and the foot's walls from the base; the sloping walls (and the foot's again)
@@ -944,7 +944,7 @@ mod imp {
                 Brep::extrude(&curves(&base, pieces)?, p(dir), d.foot, 0.0, DraftCorner::default(), true).map_err(|e| failed("extrude", e))?;
             let slope =
                 Brep::extrude(&curves(&knee, pieces)?, p(dir), distance - d.foot, lean, corner(d.corner), true).map_err(|e| failed("extrude", e))?;
-            let brep = prism.boolean(&slope, solidcraft_smlib::BooleanOp::Union).map_err(|e| failed("extrude", e))?;
+            let brep = prism.boolean(&slope, gensolid_smlib::BooleanOp::Union).map_err(|e| failed("extrude", e))?;
             return brep.ok_or_else(|| failed("extrude", "nothing is left"));
         }
         Brep::extrude(&curves(&base, pieces)?, p(dir), distance, -d.taper, corner(d.corner), true).map_err(|e| failed("extrude", e))
@@ -971,7 +971,7 @@ mod imp {
         for h in holes {
             let cutter = drafted_loop(plane, h, from, distance, sign, Draft { taper: -draft.taper, ..draft })?;
             brep = brep
-                .boolean(&cutter, solidcraft_smlib::BooleanOp::Subtract)
+                .boolean(&cutter, gensolid_smlib::BooleanOp::Subtract)
                 .map_err(|e| failed("extrude", e))?
                 .ok_or_else(|| KernelError::Invalid("the draft leaves nothing of the profile".into()))?;
         }
@@ -1248,7 +1248,7 @@ mod imp {
     /// path is swept as a turn about the arc's axis, and `SM_ERR_AXIS_INSIDE_FACE` (1025) is the
     /// profile reaching across that axis, past the centre of the bend (#12126).
     #[allow(deprecated)] // solidcore-ops' bare status, until #25054 moves this reader
-    fn sweep_failed(path: &[crate::PathSeg], e: solidcraft_smlib::Error) -> KernelError {
+    fn sweep_failed(path: &[crate::PathSeg], e: gensolid_smlib::Error) -> KernelError {
         let tightest = path
             .iter()
             .filter_map(|s| match *s {
@@ -1257,7 +1257,7 @@ mod imp {
             })
             .min_by(f64::total_cmp);
         match (&e, tightest) {
-            (solidcraft_smlib::Error::Status(1025) | solidcraft_smlib::Error::Refused(solidcore_ops::Error::Status(1025)), Some(radius)) => {
+            (gensolid_smlib::Error::Status(1025) | gensolid_smlib::Error::Refused(solidcore_ops::Error::Status(1025)), Some(radius)) => {
                 KernelError::Invalid(format!(
                     "the profile reaches past the centre of a bend in the path: it must stay inside the radius of every bend it turns towards (the tightest bend here is {} mm)",
                     crate::blend::trimmed_mm(radius)
@@ -1445,7 +1445,7 @@ mod imp {
         }
     }
 
-    fn combined(a: &Brep, b: &Brep, op: solidcraft_smlib::BooleanOp, what: &str) -> Result<Brep> {
+    fn combined(a: &Brep, b: &Brep, op: gensolid_smlib::BooleanOp, what: &str) -> Result<Brep> {
         a.boolean(b, op).map_err(|e| failed(what, e))?.ok_or_else(|| failed(what, "nothing is left"))
     }
 
@@ -1455,7 +1455,7 @@ mod imp {
         let joined = union_tree(held, |(a, m), (b, n)| {
             #[cfg(test)]
             UNION_LOAD.with(|l| l.set(l.get() + m + n));
-            Ok((combined(&a, &b, solidcraft_smlib::BooleanOp::Union, "sweep corner")?, m + n))
+            Ok((combined(&a, &b, gensolid_smlib::BooleanOp::Union, "sweep corner")?, m + n))
         })?;
         joined.map(|(b, _)| b).ok_or_else(|| KernelError::Invalid("empty path".into()))
     }
@@ -1674,7 +1674,7 @@ mod imp {
             let mut it = group.into_iter().map(|(_, b)| b);
             let Some(mut acc) = it.next() else { continue };
             for b in it {
-                acc = combined(&acc, &b, solidcraft_smlib::BooleanOp::Union, "sweep bend")?;
+                acc = combined(&acc, &b, gensolid_smlib::BooleanOp::Union, "sweep bend")?;
             }
             joined.push(acc);
         }
@@ -1726,7 +1726,7 @@ mod imp {
         }
         let (first, [_, middle, to_joint]) = swept_open(plane, pieces, head, translate)?;
         let (second, [_, _, onward]) = swept_open(&placed(plane, &to_joint), pieces, tail, translate)?;
-        let joined = combined(&first, &second, solidcraft_smlib::BooleanOp::Union, "sweep ends")?;
+        let joined = combined(&first, &second, gensolid_smlib::BooleanOp::Union, "sweep ends")?;
         Ok((joined, [IDENTITY, middle, affine_after(&onward, &to_joint)]))
     }
 
@@ -1827,11 +1827,11 @@ mod imp {
                 inside.extend(segment_seeds(&from, pieces, &route, lead..lead + segs.len(), false));
                 if let Some(m) = entry {
                     let cut = mitre_cutter(pose.origin, pose.x, pose.y, pieces, m.at, -t0, -m.normal, m.axis, pre, arc_spec(first))?;
-                    piece = combined(&piece, &cut, solidcraft_smlib::BooleanOp::Subtract, "sweep mitre")?;
+                    piece = combined(&piece, &cut, gensolid_smlib::BooleanOp::Subtract, "sweep mitre")?;
                 }
                 if let Some(m) = exit {
                     let cut = mitre_cutter(exit_pose.origin, exit_pose.x, exit_pose.y, pieces, m.at, t1, m.normal, m.axis, post, arc_spec(last))?;
-                    piece = combined(&piece, &cut, solidcraft_smlib::BooleanOp::Subtract, "sweep mitre")?;
+                    piece = combined(&piece, &cut, gensolid_smlib::BooleanOp::Subtract, "sweep mitre")?;
                 }
                 (piece, exit_pose)
             };
@@ -2335,7 +2335,7 @@ mod imp {
                     Curve::Arc { center: p(from), axis: p(k), reference: p(plane.x), radius: *radius, start: 0.0, end: std::f64::consts::TAU };
                 let bore =
                     Brep::extrude(&[circle], p(k), length + 2.0 * past, 0.0, DraftCorner::default(), true).map_err(|e| failed("sweep bore", e))?;
-                brep = combined(&brep, &bore, solidcraft_smlib::BooleanOp::Subtract, "sweep bore")?;
+                brep = combined(&brep, &bore, gensolid_smlib::BooleanOp::Subtract, "sweep bore")?;
             }
         }
         Ok((body_of(brep, "sweep")?, st, size, closed))
@@ -2500,17 +2500,17 @@ mod imp {
                     let (fo, fx, fy) = mapped_frame(plane, &first_map);
                     let pre = corner_mitre_lead(fo, fx, fy, &pieces, m, false);
                     let lead = prism(affine_moved(&first_map, t0 * -pre), t0, pre)?;
-                    piece = combined(&piece, &lead, solidcraft_smlib::BooleanOp::Union, "sweep corner")?;
+                    piece = combined(&piece, &lead, gensolid_smlib::BooleanOp::Union, "sweep corner")?;
                     let cut = mitre_cutter(fo, fx, fy, &pieces, m.at, -t0, -m.normal, m.axis, pre, arc_spec(first))?;
-                    piece = combined(&piece, &cut, solidcraft_smlib::BooleanOp::Subtract, "sweep mitre")?;
+                    piece = combined(&piece, &cut, gensolid_smlib::BooleanOp::Subtract, "sweep mitre")?;
                 }
                 if let Some(m) = exit {
                     let (eo, ex, ey) = mapped_frame(plane, &end_map);
                     let post = corner_mitre_lead(eo, ex, ey, &pieces, m, true);
                     let tail = prism(end_map, t1, post)?;
-                    piece = combined(&piece, &tail, solidcraft_smlib::BooleanOp::Union, "sweep corner")?;
+                    piece = combined(&piece, &tail, gensolid_smlib::BooleanOp::Union, "sweep corner")?;
                     let cut = mitre_cutter(eo, ex, ey, &pieces, m.at, t1, m.normal, m.axis, post, arc_spec(last))?;
-                    piece = combined(&piece, &cut, solidcraft_smlib::BooleanOp::Subtract, "sweep mitre")?;
+                    piece = combined(&piece, &cut, gensolid_smlib::BooleanOp::Subtract, "sweep mitre")?;
                 }
             }
             parts.push(piece);
@@ -2968,7 +2968,7 @@ mod imp {
 
     /// A railed loft's row curve (homogeneous control points `[x w, y w, z w, w]`) as SMLib takes
     /// it: each point's coordinates with its weight, the degree and knots as they are.
-    fn rows_curve(c: &solidcraft_geom::bspline::CurveN<4>) -> Curve {
+    fn rows_curve(c: &gensolid_geom::bspline::CurveN<4>) -> Curve {
         let points = c.ctrl.iter().map(|h| [h[0] / h[3], h[1] / h[3], h[2] / h[3], h[3]]).collect();
         Curve::Nurbs { degree: c.degree, points, knots: c.knots.clone() }
     }
@@ -3070,7 +3070,7 @@ mod imp {
     }
 
     /// A NURBS curve with homogeneous control points as solidcore's skin takes it (x, y, z, weight).
-    fn skin_nurbs(c: &solidcraft_geom::bspline::CurveN<4>) -> SkinCurve {
+    fn skin_nurbs(c: &gensolid_geom::bspline::CurveN<4>) -> SkinCurve {
         let points = c.ctrl.iter().map(|h| [h[0] / h[3], h[1] / h[3], h[2] / h[3], h[3]]).collect();
         SkinCurve::Nurbs { degree: c.degree, points, knots: c.knots.clone() }
     }
@@ -3154,7 +3154,7 @@ mod imp {
         let c = curves(plane, pieces)?;
         let tolerance = (pitch.abs() * 1e-4).clamp(1e-6, 1e-2);
         let options =
-            solidcraft_smlib::sweeps::ScrewSweepOptions { law: (!law.is_empty()).then_some(law), join_spline_walls: continuous_flanks, tolerance };
+            gensolid_smlib::sweeps::ScrewSweepOptions { law: (!law.is_empty()).then_some(law), join_spline_walls: continuous_flanks, tolerance };
         let brep =
             Brep::screw_sweep_with_options(&c, p(origin), p(axis), pitch, turns, options).map_err(|e| failed("screw sweep with a radial law", e))?;
         let body = body_of(brep, "screw sweep")?;

@@ -2,7 +2,7 @@
 //! interpolated ball family `R` through the solved sections about the span (#15256): not
 //! from the round's true balls, and not a certificate of the round.
 //!
-//! Upstream: none (not in SMLib or SolidCraft).
+//! Upstream: none (not in SMLib or GenSolid).
 //!
 //! | Rust                     | Upstream |
 //! |--------------------------|----------|

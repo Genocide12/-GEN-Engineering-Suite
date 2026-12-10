@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
-use effectcraft_engine::keyframe::Value;
-use effectcraft_engine::project::{ItemId, Layer, Project, Property};
-use effectcraft_engine::render::{EvalCtx, ExprHost};
-use effectcraft_engine::time::Tick;
+use geneffect_engine::keyframe::Value;
+use geneffect_engine::project::{ItemId, Layer, Project, Property};
+use geneffect_engine::render::{EvalCtx, ExprHost};
+use geneffect_engine::time::Tick;
 
-use crate::EffectcraftApp;
+use crate::GenEffectApp;
 
 fn cache_id() -> egui::Id {
     egui::Id::unique("preview-property-display")
@@ -31,7 +31,7 @@ struct SnapshotKey {
 }
 
 impl SnapshotKey {
-    fn new(app: &EffectcraftApp) -> Self {
+    fn new(app: &GenEffectApp) -> Self {
         Self {
             project: Arc::downgrade(&app.session.project),
             expr: app.session.expr.as_ref().map(Arc::downgrade),
@@ -176,7 +176,7 @@ pub(crate) struct PropertyDisplay {
 }
 
 impl PropertyDisplay {
-    pub fn new(app: &EffectcraftApp, ui: &egui::Ui, rect: egui::Rect, time: Tick) -> Self {
+    pub fn new(app: &GenEffectApp, ui: &egui::Ui, rect: egui::Rect, time: Tick) -> Self {
         let host = app.session.expr.clone();
         let ctx = ui.ctx();
         if !app.playback.playing || !app.session.prefs.previews.freeze_property_values_during_playback {
@@ -210,9 +210,9 @@ impl PropertyDisplay {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use effectcraft_engine::keyframe::Value;
-    use effectcraft_engine::project::{Layer, Property};
-    use effectcraft_engine::render::EvalCtx;
+    use geneffect_engine::keyframe::Value;
+    use geneffect_engine::project::{Layer, Property};
+    use geneffect_engine::render::EvalCtx;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct Counted(Arc<AtomicUsize>);
@@ -230,24 +230,24 @@ mod tests {
         }
     }
 
-    fn fixture() -> (EffectcraftApp, Arc<AtomicUsize>) {
-        let mut s = effectcraft_engine::Session::default();
+    fn fixture() -> (GenEffectApp, Arc<AtomicUsize>) {
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", serde_json::json!({"name":"Preview", "width":8, "height":6, "frameRate":24, "duration":4})).unwrap();
         let layer = s.execute("layer.newSolid", serde_json::json!({"color":"#ff0000"})).unwrap()["layer"].as_u64().unwrap();
         s.execute("prop.setExpression", serde_json::json!({"layer":layer,"path":"transform/rotation","expression":"time","enabled":true})).unwrap();
         let calls = Arc::new(AtomicUsize::new(0));
         s.expr = Some(Arc::new(Counted(calls.clone())));
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         app.session.prefs.previews.freeze_property_values_during_playback = true;
         app.playback.playing = true;
         (app, calls)
     }
 
-    fn read(app: &EffectcraftApp, ctx: &egui::Context) -> f64 {
+    fn read(app: &GenEffectApp, ctx: &egui::Context) -> f64 {
         read_value(app, ctx, "transform/rotation", None, Default::default(), false).as_f64()
     }
 
-    fn read_value(app: &EffectcraftApp, ctx: &egui::Context, path: &str, at: Option<Tick>, input: egui::RawInput, focus: bool) -> Value {
+    fn read_value(app: &GenEffectApp, ctx: &egui::Context, path: &str, at: Option<Tick>, input: egui::RawInput, focus: bool) -> Value {
         let mut result = None;
         ctx.run_ui(input, |ui| {
             if focus {
@@ -273,7 +273,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let read_input =
-            |app: &EffectcraftApp, events| read_value(app, &ctx, "transform/rotation", None, egui::RawInput { events, ..Default::default() }, true).as_f64();
+            |app: &GenEffectApp, events| read_value(app, &ctx, "transform/rotation", None, egui::RawInput { events, ..Default::default() }, true).as_f64();
         assert_eq!(read_input(&app, vec![]), 0.0);
         app.session.set_time(Tick::from_seconds_f64(1.5));
         let pos = egui::pos2(20.0, 20.0);
@@ -313,7 +313,7 @@ mod tests {
                     egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(200.0, 200.0)),
                     egui::Rect::from_min_size(egui::pos2(300.0, 0.0), egui::vec2(200.0, 200.0)),
                 ];
-                let draw = |app: &EffectcraftApp, events| {
+                let draw = |app: &GenEffectApp, events| {
                     let mut values = [f64::NAN; 2];
                     ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
                         for i in order {
@@ -467,7 +467,7 @@ mod tests {
             .unwrap();
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let shown = |app: &mut EffectcraftApp| {
+        let shown = |app: &mut GenEffectApp| {
             fn collect(shape: &egui::Shape, area: egui::Rect, out: &mut Vec<String>) {
                 match shape {
                     egui::Shape::Text(t) if area.expand(1.0).contains_rect(t.visual_bounding_rect()) => out.push(t.galley.text().to_owned()),
@@ -537,7 +537,7 @@ mod tests {
                 let prefix = if panel == crate::dock::PanelKind::Properties { "properties" } else { "effectControls" };
                 let ctx = egui::Context::default();
                 crate::framework::install_headless(&ctx);
-                let draw = |app: &mut EffectcraftApp, input| {
+                let draw = |app: &mut GenEffectApp, input| {
                     let mut frame = ctx.run_ui(input, |ui| {
                         app.auto.begin_frame();
                         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
@@ -607,7 +607,7 @@ mod tests {
             app.ui.timeline.layer_reveal.insert(layer, vec!["rotation".into()]);
             let ctx = egui::Context::default();
             crate::framework::install_headless(&ctx);
-            let draw = |app: &mut EffectcraftApp| {
+            let draw = |app: &mut GenEffectApp| {
                 ctx.run_ui(Default::default(), |ui| {
                     app.auto.begin_frame();
                     let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
@@ -634,7 +634,7 @@ mod tests {
         }
     }
 
-    fn preview_ui_edit_fixture(effect: &str, key: &str, start: serde_json::Value, end: serde_json::Value) -> (EffectcraftApp, u64) {
+    fn preview_ui_edit_fixture(effect: &str, key: &str, start: serde_json::Value, end: serde_json::Value) -> (GenEffectApp, u64) {
         let (mut app, _) = fixture();
         let layer = app.session.state.selected_layers[0].0;
         let fx = app.session.execute("effect.apply", serde_json::json!({"layer":layer,"effect":effect})).unwrap()["effects"][0].as_u64().unwrap();
@@ -647,7 +647,7 @@ mod tests {
         (app, prop)
     }
 
-    fn preview_ui_draw_editor(app: &mut EffectcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<egui::epaint::ClippedShape> {
+    fn preview_ui_draw_editor(app: &mut GenEffectApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<egui::epaint::ClippedShape> {
         let mut frame = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
             app.auto.begin_frame();
             crate::panels::effect_controls::show(app, ui, egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(260.0, 700.0)));
@@ -657,7 +657,7 @@ mod tests {
         frame.shapes
     }
 
-    fn preview_ui_editor_rect(app: &EffectcraftApp, prop: u64) -> egui::Rect {
+    fn preview_ui_editor_rect(app: &GenEffectApp, prop: u64) -> egui::Rect {
         let r = app.auto.find(&format!("effectControls.prop.{prop}.value")).unwrap().rect;
         egui::Rect::from_min_size(egui::pos2(r[0], r[1]), egui::vec2(r[2], r[3]))
     }
@@ -666,7 +666,7 @@ mod tests {
         vec![egui::Event::PointerMoved(pos), egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }]
     }
 
-    fn preview_ui_editor_live_value(app: &EffectcraftApp, prop: u64) -> Value {
+    fn preview_ui_editor_live_value(app: &GenEffectApp, prop: u64) -> Value {
         let comp = app.session.active_comp().unwrap();
         let layer = &comp.layers[0];
         EvalCtx::new(&app.session.project, app.session.active_comp_id().unwrap(), comp, app.session.time()).value(layer, layer.props.find(prop).unwrap())

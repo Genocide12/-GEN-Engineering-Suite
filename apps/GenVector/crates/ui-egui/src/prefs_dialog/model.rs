@@ -14,11 +14,11 @@ use craft::ui::layout_components::Row;
 use craft::ui::patterns::preferences::{GroupSpec, PageSpec, PathSetting, PrefValue, PreferencesDraft, PreferencesModel, RowKind, RowSpec};
 use craft::ui::runtime::env::{LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::Prefs;
-use vectorcraft_engine::cmd::prefscmds::{PREF_CATEGORIES, PREF_SPECS, PrefKind, PrefSpec, folder_check, spec};
+use genvector_engine::Prefs;
+use genvector_engine::cmd::prefscmds::{PREF_CATEGORIES, PREF_SPECS, PrefKind, PrefSpec, folder_check, spec};
 
 use super::{APP_TITLE_BAR_SHOWN, PrefsWindow, UI_FIELDS, descriptions, script_access};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::i18n::{Lang, LangExt as _};
 use craft::color_ui::ui::ColorPickerDialog;
 use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
@@ -37,8 +37,8 @@ const RESET_WARNINGS_KEY: &str = "resetWarningDialogs";
 pub(super) const AGENTS_KEY: &str = "integrations";
 
 /// Preferences › AI Integrations: the framework's Agents page over the agent settings in the draft. With the suite's
-/// `AI-MCP` flag the ArtCraft Launcher's switch decides and the page shows the link, the folders and the closed-app
-/// choice. Without it, Let AI agents use this window ([`crate::agents::CONNECT_AGENTS`], VectorCraft's own consent)
+/// `AI-MCP` flag the GenArt Launcher's switch decides and the page shows the link, the folders and the closed-app
+/// choice. Without it, Let AI agents use this window ([`crate::agents::CONNECT_AGENTS`], GenVector's own consent)
 /// comes first, under a line that says what it does, then the page's Allow Agent Control (a veto either way) and
 /// Control Port. A pass driven by the agent link or the control channel (a simulated click or key) changes none of
 /// them: an agent can't grant itself access. Returns whether the draft changed.
@@ -52,7 +52,7 @@ fn agents_page(live: &mut Live<'_>, ui: &mut egui::Ui) -> bool {
     let mut changed = false;
     if !mcp_flag {
         Text::new(tl!(
-            "While Let AI agents use this window and Allow Agent Control are on, AI apps on this computer can use this window through vectorcraft-cli mcp. Agents open and save files only in their agent folders, by default Documents/ArtCraft/Agents/VectorCraft."
+            "While Let AI agents use this window and Allow Agent Control are on, AI apps on this computer can use this window through genvector-cli mcp. Agents open and save files only in their agent folders, by default Documents/GenArt/Agents/GenVector."
         ))
         .shade(Shade::Muted)
         .show(ui);
@@ -85,7 +85,7 @@ pub(super) fn reset_warning_dialogs(w: &mut PrefsWindow, keys: &[&str]) {
 
 /// The model of the open window: the app, and the window taken out of it for the pass.
 pub(super) struct Live<'a> {
-    pub(super) app: &'a mut VectorcraftApp,
+    pub(super) app: &'a mut GenVectorApp,
     pub(super) w: &'a mut PrefsWindow,
 }
 
@@ -117,7 +117,7 @@ fn counted(unit: &str) -> Option<UnitKind> {
 
 /// The note under a setting the desktop app reads once, when it starts.
 fn applies_at_start() -> String {
-    tl!("Applies the next time VectorCraft starts.").to_string()
+    tl!("Applies the next time GenVector starts.").to_string()
 }
 
 /// The groups of a page, one per run of equal sections.
@@ -153,7 +153,7 @@ impl Live<'_> {
 
     /// Is one of the Units (General, Stroke, Type, East Asian Type) Picas?
     fn picas_in_use(&self) -> bool {
-        ["unitsGeneral", "unitsStroke", "unitsType", "unitsAsianType"].iter().any(|k| self.text_of(k) == vectorcraft_doc::Unit::Picas.key())
+        ["unitsGeneral", "unitsStroke", "unitsType", "unitsAsianType"].iter().any(|k| self.text_of(k) == genvector_doc::Unit::Picas.key())
     }
 
     /// Whether the row `key` acts now: a setting that works only while another allows it is dimmed otherwise.
@@ -169,9 +169,9 @@ impl Live<'_> {
             // Draws the samples that Enable in-menu font previews shows.
             "fontSamplesOnWhite" => self.bool_of("fontPreview"),
             "keyHoldDelay" => self.bool_of("holdShortcuts"),
-            // VECTORCRAFT_TITLEBAR chooses the frame while it is set.
+            // GENVECTOR_TITLEBAR chooses the frame while it is set.
             "systemTitleBar" => !self.app.titlebar_from_env,
-            // System Title Bar and VECTORCRAFT_TITLEBAR take precedence over it.
+            // System Title Bar and GENVECTOR_TITLEBAR take precedence over it.
             "appTitleBar" => !self.app.titlebar_from_env && !self.bool_of("systemTitleBar"),
             // The Classic colour scheme has its own accent.
             "uiAccent" => crate::theme::Scheme::parse(self.text_of("uiColorScheme")).unwrap_or_default() == crate::theme::Scheme::Modern,
@@ -209,11 +209,11 @@ impl Live<'_> {
                     notes.push(applies_at_start());
                 }
                 // Where the desktop draws the frame, its title bar stays with this option on or off until
-                // VectorCraft Title Bar on Every Desktop is turned on.
+                // GenVector Title Bar on Every Desktop is turned on.
                 if APP_TITLE_BAR_SHOWN && self.app.desktop_keeps_frame && !from_env && !self.bool_of("appTitleBar") {
                     notes.push(
                         tl!(
-                            "This desktop draws the window's title bar with this option on or off while VectorCraft Title Bar on Every Desktop is off."
+                            "This desktop draws the window's title bar with this option on or off while GenVector Title Bar on Every Desktop is off."
                         )
                         .to_string(),
                     );
@@ -226,7 +226,7 @@ impl Live<'_> {
                     notes.push(tl!("System Title Bar takes precedence over this option while it is on.").to_string());
                 }
                 notes.push(if from_env {
-                    tl!("The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.").to_string()
+                    tl!("The GENVECTOR_TITLEBAR environment variable chooses the title bar while it is set.").to_string()
                 } else {
                     applies_at_start()
                 });
@@ -277,7 +277,7 @@ impl Live<'_> {
             }
             PrefKind::Length { min, max, measure } => {
                 // In the window's own Units choice, so a change there shows right away.
-                let shown = crate::canvas::rulers::unit_kind(vectorcraft_doc::Unit::named(self.text_of(measure.pref_key())).unwrap_or_default());
+                let shown = crate::canvas::rulers::unit_kind(genvector_doc::Unit::named(self.text_of(measure.pref_key())).unwrap_or_default());
                 let lengths = LengthUnits::new(UnitKind::Points, shown, PIXELS_PER_INCH);
                 let lengths = crate::fields::bare_points(lengths, self.app.session.prefs.numbers_without_units_are_points);
                 RowKind::length(self.num_of(key).unwrap_or(min), min..=max, lengths)
@@ -319,7 +319,7 @@ impl Live<'_> {
         for sp in PREF_SPECS.iter().filter(|s| s.category == cat) {
             groups.add(sp.section, self.spec_row(sp));
             if sp.key == "editOriginalSystemDefaults" {
-                groups.add(sp.section, self.row("editOriginal", "", "Edit Original with PhotoCraft", RowKind::Custom));
+                groups.add(sp.section, self.row("editOriginal", "", "Edit Original with GenPhoto", RowKind::Custom));
             }
             if sp.key == "showExternalScriptWarning" {
                 let english = "Script File Access revoke read write file folder";
@@ -416,7 +416,7 @@ impl PreferencesModel for Live<'_> {
         #[cfg(not(target_arch = "wasm32"))]
         if self.app.agents.is_some() {
             use crate::agents::PAGE_TITLE;
-            let keywords = "agents AI MCP ArtCraft Launcher control port folders";
+            let keywords = "agents AI MCP GenArt Launcher control port folders";
             pages.push(PageSpec::custom(PAGE_TITLE, tl!(PAGE_TITLE)).keywords(keywords).resettable(false));
         }
         pages
@@ -551,7 +551,7 @@ impl PreferencesDraft for Live<'_> {
             edited.iter().filter(|(k, _)| !k.starts_with("__") && *k != AGENTS_KEY).map(|(k, v)| (k.clone(), v.clone())).collect();
         let touch_ws = values.get("touchWorkspace").and_then(Value::as_bool);
         let document_units = self.w.reset_units.as_deref().is_none_or(|u| values.get("unitsGeneral").and_then(Value::as_str) != Some(u));
-        // The agent settings are saved where `vectorcraft-cli mcp` reads them, not with the preferences: only the
+        // The agent settings are saved where `genvector-cli mcp` reads them, not with the preferences: only the
         // fields changed in the window, so one `prefs.agents` changed while it is open keeps its new value. First,
         // so a refused agent setting leaves the preferences unapplied too.
         if let Some(agents) = edited.get(AGENTS_KEY).and_then(Value::as_object) {

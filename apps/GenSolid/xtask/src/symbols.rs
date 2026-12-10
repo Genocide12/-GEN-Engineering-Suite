@@ -43,7 +43,7 @@ struct Index {
 impl Index {
     /// The file's text: a four-line header, then `<address in hex> <name>` per symbol.
     fn render(&self) -> String {
-        let mut out = format!("solidcraft-symbols 1\narch {}\nanchor {:#x}\ntext {:#x}\n", self.arch, self.anchor, self.text_end);
+        let mut out = format!("gensolid-symbols 1\narch {}\nanchor {:#x}\ntext {:#x}\n", self.arch, self.anchor, self.text_end);
         for symbol in &self.symbols {
             out.push_str(&format!("{:016x} {}\n", symbol.address, symbol.name));
         }
@@ -195,14 +195,14 @@ mod tests {
             symbols: vec![Symbol { address: 0x10, name: "RS_function".into() }, Symbol { address: 0x20, name: "RS_second".into() }],
         };
         let text = index.render();
-        assert!(text.starts_with("solidcraft-symbols 1\narch aarch64\nanchor 0xf60\ntext 0x100\n"));
+        assert!(text.starts_with("gensolid-symbols 1\narch aarch64\nanchor 0xf60\ntext 0x100\n"));
         assert!(text.contains("\n0000000000000010 RS_function\n"));
     }
 
     #[test]
     fn the_index_is_gzipped() {
         let index = Index { arch: "aarch64", anchor: 0, text_end: 0x100, symbols: vec![Symbol { address: 0x10, name: "RS_function".into() }] };
-        let path = std::env::temp_dir().join(format!("solidcraft-symbols-{}.gz", std::process::id()));
+        let path = std::env::temp_dir().join(format!("gensolid-symbols-{}.gz", std::process::id()));
         let written = index.write_gzip(&path).expect("writes");
         let bytes = std::fs::read(&path).expect("reads");
         let _ = std::fs::remove_file(&path);

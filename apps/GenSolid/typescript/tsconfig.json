@@ -7,10 +7,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "solidcraft",
+    "jsxImportSource": "gensolid",
     "types": ["bun"],
     "skipLibCheck": true,
-    "paths": { "solidcraft": ["./src/index.ts"], "solidcraft/*": ["./src/*"] }
+    "paths": { "gensolid": ["./src/index.ts"], "gensolid/*": ["./src/*"] }
   },
   "include": ["src", "examples", "tests"]
 }

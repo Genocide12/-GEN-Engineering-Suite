@@ -1,7 +1,7 @@
 # Universal panel foundation
 
-The public contracts are `solidcraft_engine::panels` and
-`solidcraft_ui_egui::panel_runtime`. The shared host presents Browser, History,
+The public contracts are `gensolid_engine::panels` and
+`gensolid_ui_egui::panel_runtime`. The shared host presents Browser, History,
 Assistant, Sketch Options, Bill of Materials, the Parts library and the Render Scene
 Browser, Library, Inspector and Shots. Feature editors remain draggable cards and Assistant retains
 its own native window. Synthetic controllers exercise the host contract in tests.
@@ -476,12 +476,12 @@ milestone builds, screenshots, user visual approval and the final checks.
 ## Tool form declarations
 
 A tool owns one command draft. Its header declares its translated name and command icon through
-`solidcraft_panel_layout::tool::ToolHeader`. Its footer declares accept, cancel, and optional
+`gensolid_panel_layout::tool::ToolHeader`. Its footer declares accept, cancel, and optional
 apply-and-continue actions through `ToolActions`. Validation and a pending operation determine
 whether the user can accept. The desktop host uses the same actions for the footer and viewport
 confirmation. Preferences, Parameters and the workspace windows use their own content providers.
 
-Tool controls are described by `solidcraft_panel_layout::form::Field`. The form
+Tool controls are described by `gensolid_panel_layout::form::Field`. The form
 crate has no windowing dependency. A frontend can inspect each element's role,
 identity, available choices, range, units, help, availability and children.
 Fields borrow a controller's draft for one presentation. Actions return intent
@@ -494,7 +494,7 @@ active one into the command. The UI can hide an inactive field or disable it
 when leaving its value visible explains the relationship. Reopening an existing
 feature initializes the active draft from its saved operation.
 
-`crates/ui-egui/src/tool_form.rs` maps the vocabulary to SolidCraft's UI kit.
+`crates/ui-egui/src/tool_form.rs` maps the vocabulary to GenSolid's UI kit.
 Domain code supplies field values and choices. Drawing coordinates, interaction
 regions and pointer handling belong to the renderer. Specialized graphics have
 named semantic inputs, such as a weld section and its editable dimensions. Another

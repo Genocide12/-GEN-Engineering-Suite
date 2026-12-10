@@ -6,7 +6,7 @@ use super::{
 /// Whether a folder above `track`, at any level, is closed: the Tracks list then leaves the track
 /// out, as the Edit and Mix windows do. Unlike `Session::track_shown` this ignores the track's own
 /// Hide, because the list keeps hidden tracks (dimmed) so they can be shown again.
-fn in_closed_folder(s: &soundcraft_model::Session, track: &soundcraft_model::Track) -> bool {
+fn in_closed_folder(s: &gensound_model::Session, track: &gensound_model::Track) -> bool {
     let mut folder = track.folder;
     for _ in 0..64 {
         let Some(parent) = folder.and_then(|id| s.track(id)) else { return false };
@@ -26,7 +26,7 @@ fn in_closed_folder(s: &soundcraft_model::Session, track: &soundcraft_model::Tra
 fn drag_track(app: &mut SoundApp, ui: &Ui, row: Rect, rows: &[u64], id: u64, dropped: bool) {
     let s = app.engine.session();
     let (Some(from), Some(from_row), Some(p)) =
-        (s.track_index(soundcraft_model::TrackId(id)), rows.iter().position(|r| *r == id), ui.ctx().pointer_latest_pos())
+        (s.track_index(gensound_model::TrackId(id)), rows.iter().position(|r| *r == id), ui.ctx().pointer_latest_pos())
     else {
         return;
     };
@@ -41,7 +41,7 @@ fn drag_track(app: &mut SoundApp, ui: &Ui, row: Rect, rows: &[u64], id: u64, dro
     }
     if dropped {
         let to = match rows.get(gap as usize) {
-            Some(next) => s.track_index(soundcraft_model::TrackId(*next)).unwrap_or(from),
+            Some(next) => s.track_index(gensound_model::TrackId(*next)).unwrap_or(from),
             None => s.tracks.len(),
         };
         let to = if to > from { to - 1 } else { to };
@@ -160,7 +160,7 @@ pub fn tracks_and_groups(app: &mut SoundApp, ui: &mut Ui) {
                 if shown { t.text } else { t.text_dim },
             );
             if resp.clicked() {
-                crate::edit_window::click_track(app, soundcraft_model::TrackId(id), ui.input(|i| i.modifiers), |s, t| !in_closed_folder(s, t));
+                crate::edit_window::click_track(app, gensound_model::TrackId(id), ui.input(|i| i.modifiers), |s, t| !in_closed_folder(s, t));
             }
             if resp.dragged() || resp.drag_stopped() {
                 drag_track(app, ui, r, &rows, id, resp.drag_stopped());
@@ -219,7 +219,7 @@ pub fn tracks_and_groups(app: &mut SoundApp, ui: &mut Ui) {
                     ui.close();
                 }
                 if ui.button(crate::localization::text("Modify Group…")).clicked() {
-                    let _ = app.dialogs.open_modify_group(&app.engine, soundcraft_model::GroupId(id));
+                    let _ = app.dialogs.open_modify_group(&app.engine, gensound_model::GroupId(id));
                     ui.close();
                 }
                 if ui.button(crate::localization::text("Delete Group")).clicked() {

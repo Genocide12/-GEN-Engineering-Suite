@@ -3,9 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use texturecraft_compose::eval::{FlatMaskTile, FlatTile};
-use texturecraft_core::{Channel, ChannelBlend, Layer};
-use texturecraft_formats::DecodedImage;
+use gentexture_compose::eval::{FlatMaskTile, FlatTile};
+use gentexture_core::{Channel, ChannelBlend, Layer};
+use gentexture_formats::DecodedImage;
 
 pub(crate) enum FlattenPlan {
     /// A paint or fill layer (or an instance of one) of texture set `ts` that becomes a plain paint layer holding `tiles`, with the blending of the content it drew

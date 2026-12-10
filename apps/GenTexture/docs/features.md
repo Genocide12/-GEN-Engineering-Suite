@@ -1,6 +1,6 @@
-# TextureCraft features
+# GenTexture features
 
-Everything TextureCraft does today, by area. What's still missing is in [`ROADMAP.md`](../ROADMAP.md).
+Everything GenTexture does today, by area. What's still missing is in [`ROADMAP.md`](../ROADMAP.md).
 
 ## Paint in 3D
 
@@ -138,7 +138,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   menu saves just the layer's mask (all its effects, painted pixels and images); it appears under
   *My smart masks* and applies to any layer like a built-in smart mask.
 - **MaterialCraft materials:** *File › Import material*, a drop on the window, or MaterialCraft's
-  *File › Send to TextureCraft* (it lands under *My smart materials*) adds a `.mcmat` portable
+  *File › Send to GenTexture* (it lands under *My smart materials*) adds a `.mcmat` portable
   material, or a `.mcraft` package, as a fill layer. Its exposed graph inputs (numbers, vectors,
   toggles, options, colors) and presets appear in the layer's properties. Editing them re-cooks
   the maps through MaterialCraft's command line at the selected resolution, on a worker
@@ -165,7 +165,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 - **File › New project...** opens a setup form with BASIC SETTINGS (*Select...* a mesh file,
   the project template, the document resolution; Create waits for a mesh) and ADVANCED SETTINGS (normal
   map format, *Use UV Tile workflow*, *Import cameras*, *Rebuild mesh UVs*, *Import baked maps*, physical size, color
-  management). The project is named after the mesh file. Settings TextureCraft does not have yet
+  management). The project is named after the mesh file. Settings GenTexture does not have yet
   (tangent space per fragment, UV tiles as separate texture sets, a custom unit scale, OpenColorIO)
   are shown disabled with a hint; projects use Legacy color
   management. In the browser, *Select...* opens the browser's file picker.
@@ -243,7 +243,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   channels of one file. A UDIM map that lost a tile to an earlier texture set's file name or to a
   UDIM pattern an earlier MaterialX document of the export uses gets no binding, and a mesh with no materials gets one implicit "default" material bound to the Default
   texture set. Ambient occlusion, height and specular are not bound (the material has occlusion,
-  displacement and specularColor inputs, but TextureCraft does not fill them), nor are glossiness
+  displacement and specularColor inputs, but GenTexture does not fill them), nor are glossiness
   (no matching input) and baked maps; sheen, anisotropy, transmission, scatter and coat normal have no
   UsdPreviewSurface input. Colour maps written as sRGB are tagged sRGB, other maps raw; a DirectX normal map is
   flipped back in the material. A texture set outside the export has no textures in the file. A
@@ -311,9 +311,9 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   desktops that leave the frame to the app, such as GNOME), the macOS traffic lights over the same
   strip, and the system's frame instead with `prefs.system_title_bar` through `ui.set` (for now).
 - **A pen on a Linux Wayland desktop** can move the cursor and paint as a pointer through Xwayland.
-  At launch, TextureCraft uses Xwayland when it detects a pen, finds the X11 libraries and the
+  At launch, GenTexture uses Xwayland when it detects a pen, finds the X11 libraries and the
   local X server accepts setup. Otherwise it uses native Wayland. Set
-  `TEXTURECRAFT_NATIVE_WAYLAND=1` to keep native Wayland. The Flatpak grants X11 access only as a
+  `GENTEXTURE_NATIVE_WAYLAND=1` to keep native Wayland. The Flatpak grants X11 access only as a
   fallback when Wayland is unavailable. Linux pen pressure is tracked separately in
   [#818](https://github.com/storytold/texturecraft/pull/818) and
   [#816](https://github.com/storytold/texturecraft/issues/816).
@@ -336,7 +336,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 - **No project at launch**: empty views, panels and toolbars until you create or open one (File ›
   New project, Open, Recent projects, Open sample project); File › Close returns to that state.
 - A **data folder** of your choice for autosaves, smart materials, presets, templates and UI
-  layouts, on any drive (Settings › General › Files › Data folder, with `Documents/TextureCraft` as
+  layouts, on any drive (Settings › General › Files › Data folder, with `Documents/GenTexture` as
   the default). Nightly shows its fixed profile path in the same row.
 - **Autosave**: each project keeps its own copy in the data folder's `autosave`, named
   `<name>-copy-<suffix>.tcraft` after its saved file (or, until it is saved, the project), so projects made from
@@ -366,9 +366,9 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 
 Everything you can do in the window, an agent can do too:
 
-- **CLI:** `texturecraft-cli new builtin:material_ball out.tcraft`, `bake`, `export`, `render`,
+- **CLI:** `gentexture-cli new builtin:material_ball out.tcraft`, `bake`, `export`, `render`,
   `run <command> <params>`, `batch`, `commands`, `info`.
-- **MCP server:** `texturecraft-cli mcp` gives Claude and other agents tools to create projects,
+- **MCP server:** `gentexture-cli mcp` gives Claude and other agents tools to create projects,
   add layers and masks, paint strokes, add high polys and a cage, bake, export textures and the
   mesh, reimport a changed mesh, render previews and inspect everything they changed, with file
   access limited to the folders you give it.

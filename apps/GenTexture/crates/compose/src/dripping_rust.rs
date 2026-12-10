@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use texturecraft_core::{BakedMap, DrippingRustParameters, GeneratorKind, WearParameters};
-use texturecraft_geom::{NO_TRI, TrianglePartition};
+use gentexture_core::{BakedMap, DrippingRustParameters, GeneratorKind, WearParameters};
+use gentexture_geom::{NO_TRI, TrianglePartition};
 
 use crate::eval::{Inputs, texel_coords};
 use crate::field_cache::FieldCache;
@@ -217,8 +217,8 @@ fn next_ray_texel(origin: (i64, i64), (x, y): (i64, i64), (target_x, target_y): 
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::{Project, TextureSet};
-    use texturecraft_geom::{UvGBuffer, primitives};
+    use gentexture_core::{Project, TextureSet};
+    use gentexture_geom::{UvGBuffer, primitives};
 
     use super::*;
     use crate::{BakedMaps, PixelStore};
@@ -250,7 +250,7 @@ mod tests {
         };
 
         // Rust only on the steep side, all lower than the gentle side's texel just below the ridge
-        let rusted = |surface: &texturecraft_geom::Surface| surface.pos.z > 0.01;
+        let rusted = |surface: &gentexture_geom::Surface| surface.pos.z > 0.01;
         let field: Vec<f32> = (0..RES * RES).map(|texel| gbuf.surface(&mesh, texel as usize).filter(rusted).map_or(0.0, |_| 1.0)).collect();
         let rust = DrippingRustParameters { drips_intensity: 1.0, drips_samples: DrippingRustParameters::MAX_SAMPLES, axis: 1, ..Default::default() };
         let dripped = drips(&inputs, &rust, field, (RES, RES), &|_, _| RES as f32);

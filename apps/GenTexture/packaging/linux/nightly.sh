@@ -13,20 +13,20 @@ done
 # shellcheck source=../nightly-common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../nightly-common.sh"
 nightly_init linux "$ARCH" x86_64-unknown-linux-gnu
-OUTPUT="$DIST/texturecraft-$VERSION-linux-x86_64-nightly.tar.gz"
+OUTPUT="$DIST/gentexture-$VERSION-linux-x86_64-nightly.tar.gz"
 [[ ! -e "$OUTPUT" && ! -L "$OUTPUT" ]] || nightly_die 'refusing to replace an existing nightly archive'
 nightly_build_gui
 STAGE="$NIGHTLY_WORK/stage"
 mkdir -p "$STAGE"
-# The launcher is the entry point (`texturecraft`); the GUI sits beside it and is started with the
+# The launcher is the entry point (`gentexture`); the GUI sits beside it and is started with the
 # Launcher's private profile, so an unpacked tarball never writes stable's folders. The flat layout
 # is what nightly-archive.py allows, and the launcher is a committed script so shellcheck covers
 # it like every other shell script.
-cp "$NIGHTLY_GUI" "$STAGE/texturecraft-bin"
-chmod 755 "$STAGE/texturecraft-bin"
-cp "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/texturecraft"
-chmod 755 "$STAGE/texturecraft"
-cp "$ROOT/assets/app-icon/texturecraft-nightly-1024.png" "$STAGE/texturecraft-nightly.png"
+cp "$NIGHTLY_GUI" "$STAGE/gentexture-bin"
+chmod 755 "$STAGE/gentexture-bin"
+cp "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/gentexture"
+chmod 755 "$STAGE/gentexture"
+cp "$ROOT/assets/app-icon/gentexture-nightly-1024.png" "$STAGE/gentexture-nightly.png"
 nightly_copy_notices "$STAGE"
 # The private mktemp cwd is the helper authority root, not a CLI path parent.
 (cd "$NIGHTLY_WORK" && python3 "$ROOT/packaging/nightly-archive.py" linux stage archive.tar.gz)

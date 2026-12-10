@@ -6,22 +6,22 @@ script="$(realpath "$(dirname "$0")/package.sh")"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-mkdir -p crates/desktop/artcraft target/x86_64-unknown-linux-gnu/release/bundle/{deb,rpm,appimage}
-printf '{"version":"0.42.0"}\n' > crates/desktop/artcraft/tauri.conf.json
+mkdir -p crates/desktop/genart target/x86_64-unknown-linux-gnu/release/bundle/{deb,rpm,appimage}
+printf '{"version":"0.42.0"}\n' > crates/desktop/genart/tauri.conf.json
 mkdir -p stage/{DEBIAN,usr/bin,usr/share/applications}
-cp /bin/true stage/usr/bin/artcraft
-printf '[Desktop Entry]\nType=Application\nName=ArtCraft\nExec=artcraft\n' > stage/usr/share/applications/ArtCraft.desktop
+cp /bin/true stage/usr/bin/genart
+printf '[Desktop Entry]\nType=Application\nName=GenArt\nExec=genart\n' > stage/usr/share/applications/GenArt.desktop
 cat > stage/DEBIAN/control <<'CONTROL'
-Package: artcraft
+Package: genart
 Version: 0.42.0
 Architecture: amd64
 Maintainer: Fixture <fixture@example.invalid>
 Description: Packaging fixture
 CONTROL
-dpkg-deb --build stage target/x86_64-unknown-linux-gnu/release/bundle/deb/ArtCraft.deb
+dpkg-deb --build stage target/x86_64-unknown-linux-gnu/release/bundle/deb/GenArt.deb
 mkdir -p rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-cat > rpmbuild/SPECS/artcraft.spec <<'SPEC'
-Name: artcraft
+cat > rpmbuild/SPECS/genart.spec <<'SPEC'
+Name: genart
 Version: 0.42.0
 Release: 1
 Summary: Packaging fixture
@@ -30,19 +30,19 @@ License: MIT
 Packaging fixture
 %install
 mkdir -p %{buildroot}/usr/bin
-cp /bin/true %{buildroot}/usr/bin/artcraft
+cp /bin/true %{buildroot}/usr/bin/genart
 %files
-/usr/bin/artcraft
+/usr/bin/genart
 SPEC
-rpmbuild --define "_topdir $work/rpmbuild" -bb rpmbuild/SPECS/artcraft.spec
+rpmbuild --define "_topdir $work/rpmbuild" -bb rpmbuild/SPECS/genart.spec
 find rpmbuild/RPMS -name '*.rpm' -exec cp {} target/x86_64-unknown-linux-gnu/release/bundle/rpm/ \;
-printf 'appimage fixture\n' > target/x86_64-unknown-linux-gnu/release/bundle/appimage/ArtCraft.AppImage
+printf 'appimage fixture\n' > target/x86_64-unknown-linux-gnu/release/bundle/appimage/GenArt.AppImage
 "$script" x86_64 x86_64-unknown-linux-gnu
-for format in deb rpm AppImage AppImage.zsync tar.gz; do [[ -s "dist/release/artcraft-0.42.0-linux-x86_64.$format" ]]; done
+for format in deb rpm AppImage AppImage.zsync tar.gz; do [[ -s "dist/release/genart-0.42.0-linux-x86_64.$format" ]]; done
 mkdir unpacked
-tar -xzf dist/release/artcraft-0.42.0-linux-x86_64.tar.gz -C unpacked
-[[ -x unpacked/artcraft-0.42.0-linux-x86_64/bin/artcraft ]]
-[[ -f unpacked/artcraft-0.42.0-linux-x86_64/share/applications/ai.artcraft.app.desktop ]]
+tar -xzf dist/release/genart-0.42.0-linux-x86_64.tar.gz -C unpacked
+[[ -x unpacked/genart-0.42.0-linux-x86_64/bin/genart ]]
+[[ -f unpacked/genart-0.42.0-linux-x86_64/share/applications/ai.genart.app.desktop ]]
 rm target/x86_64-unknown-linux-gnu/release/bundle/rpm/*.rpm
 if "$script" x86_64 x86_64-unknown-linux-gnu; then
   echo 'Packaging accepted a missing RPM' >&2

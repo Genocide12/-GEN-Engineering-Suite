@@ -13,7 +13,7 @@ impl crate::brush_device::BrushDevice for PickupSourceRecorder {
             || surface.clone.as_ref().is_some_and(|source| source.composited.is_some());
         self.composited.lock().unwrap().push(composited);
         if composited && self.refuse {
-            return Err(crate::gpu_failure::GpuFailure::Refused(format!("{}a test material", texturecraft_paint::PICKUP_SOURCE_REFUSED)));
+            return Err(crate::gpu_failure::GpuFailure::Refused(format!("{}a test material", gentexture_paint::PICKUP_SOURCE_REFUSED)));
         }
 
         Ok(Box::new(IdleStroke))

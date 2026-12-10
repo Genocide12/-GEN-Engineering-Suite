@@ -2,13 +2,13 @@
 
 use egui::{Color32, Pos2, Rect, Stroke, Ui, vec2};
 use serde_json::{Value, json};
-use texturecraft_engine::compose::axis_frame::{placed_from_axis, placing_moves_pattern};
-use texturecraft_engine::compose::frame_placement::folded;
-use texturecraft_engine::compose::pattern::{decal_axes, decal_corners};
-use texturecraft_engine::core::{Decal, EffectKind, Fill, LayerId, LayerKind, Projection, Source};
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::compose::axis_frame::{placed_from_axis, placing_moves_pattern};
+use gentexture_engine::compose::frame_placement::folded;
+use gentexture_engine::compose::pattern::{decal_axes, decal_corners};
+use gentexture_engine::core::{Decal, EffectKind, Fill, LayerId, LayerKind, Projection, Source};
+use gentexture_engine::geom::glam::{Vec2, Vec3};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::projection_gizmo::{Gizmo, dragging};
 use crate::theme::{AXIS_COLORS, SHAFT_HALO, SHAFT_HALO_EXTRA_WIDTH, SHAFT_WIDTH, Tokens};
 use crate::viewport::{project, view_ray};
@@ -80,7 +80,7 @@ fn placeable_projection<'a>(projection: &'a Projection, sources: impl Iterator<I
 
 impl FrameGizmo {
     /// The frame of the selected fill layer, or of the selected mask fill effect, with a planar or warp projection
-    pub(crate) fn of(app: &TextureCraftApp, rect: Rect) -> Option<FrameGizmo> {
+    pub(crate) fn of(app: &GenTextureApp, rect: Rect) -> Option<FrameGizmo> {
         let (layer, effect, projection) = selected_fill_projection(app)?;
         let placed = placed_from_axis(projection, app.viewport_mesh_bounds.get(&app.session.mesh));
 
@@ -154,7 +154,7 @@ impl FrameGizmo {
     }
 
     /// Where screen point `p` meets the frame's plane, across and up in frame sizes from its centre
-    fn on_plane(&self, app: &TextureCraftApp, rect: Rect, p: Pos2) -> Option<[f32; 2]> {
+    fn on_plane(&self, app: &GenTextureApp, rect: Rect, p: Pos2) -> Option<[f32; 2]> {
         let ray = view_ray(app, rect, p);
         let [across, up, out] = self.axes;
         let facing = ray.dir.dot(out);
@@ -175,8 +175,8 @@ impl FrameGizmo {
 }
 
 /// The selected fill layer or mask effect and its projection, if eligible to show a frame in Painting mode
-fn selected_fill_projection(app: &TextureCraftApp) -> Option<(LayerId, Option<LayerId>, &Projection)> {
-    use texturecraft_engine::StackTarget;
+fn selected_fill_projection(app: &GenTextureApp) -> Option<(LayerId, Option<LayerId>, &Projection)> {
+    use gentexture_engine::StackTarget;
 
     if app.ui.mode != crate::state::Mode::Painting {
         return None;
@@ -217,12 +217,12 @@ pub(crate) const EDGE_ON_FACING: f32 = 1e-4;
 pub(crate) const MIN_SCREEN_SPAN: f32 = 1.0;
 
 /// A ring seen edge-on reads as a line until its foreshortened radius clears its stroke.
-pub(crate) fn ring_open(app: &TextureCraftApp, rect: Rect, center: Pos2, axis: Vec3, radius_points: f32) -> bool {
+pub(crate) fn ring_open(app: &GenTextureApp, rect: Rect, center: Pos2, axis: Vec3, radius_points: f32) -> bool {
     view_ray(app, rect, center).dir.dot(axis).abs() >= (SHAFT_WIDTH + SHAFT_HALO_EXTRA_WIDTH) / radius_points
 }
 
 /// Project a circle in the frame's plane with the requested screen reach in points
-fn turn_ring(app: &TextureCraftApp, rect: Rect, center: Pos2, origin: Vec3, across: Vec3, up: Vec3, radius_points: f32) -> Option<[Pos2; TURN_RING_POINTS]> {
+fn turn_ring(app: &GenTextureApp, rect: Rect, center: Pos2, origin: Vec3, across: Vec3, up: Vec3, radius_points: f32) -> Option<[Pos2; TURN_RING_POINTS]> {
     const RING_SEGMENTS: usize = TURN_RING_POINTS - 1;
 
     let view_projection = app.session.camera.view_proj(rect.width() / rect.height().max(1.0));
@@ -337,12 +337,12 @@ impl Gizmo for FrameGizmo {
     }
 
     /// The command and params a drag of `grab` from `from` to `to` runs
-    fn edit(&self, app: &TextureCraftApp, rect: Rect, grab: FrameGrab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
+    fn edit(&self, app: &GenTextureApp, rect: Rect, grab: FrameGrab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
         self.edit_with_snap(app, rect, grab, from, to, false)
     }
 
     /// As [`Gizmo::edit`]; with `snapping` a warp's moves and turns jump by the tool bar's grid and angle steps
-    fn edit_with_snap(&self, app: &TextureCraftApp, rect: Rect, grab: FrameGrab, from: Pos2, to: Pos2, snapping: bool) -> Option<(&'static str, Value)> {
+    fn edit_with_snap(&self, app: &GenTextureApp, rect: Rect, grab: FrameGrab, from: Pos2, to: Pos2, snapping: bool) -> Option<(&'static str, Value)> {
         let delta = to - from;
         let center = self.center;
         let (grid_step, angle_step) = self.snap_steps(snapping);
@@ -510,8 +510,8 @@ pub(crate) mod tests {
     use egui::{Modifiers, PointerButton, Pos2, vec2};
     use egui_kittest::kittest::Queryable;
     use serde_json::json;
-    use texturecraft_engine::Session;
-    use texturecraft_engine::core::{LayerId, LayerKind, Projection};
+    use gentexture_engine::Session;
+    use gentexture_engine::core::{LayerId, LayerKind, Projection};
 
     use super::*;
 
@@ -519,33 +519,33 @@ pub(crate) mod tests {
     const TEST_WINDOW: egui::Vec2 = vec2(1600.0, 960.0);
 
     /// The ball in a new project, its first frames run; with `render` the views render through wgpu
-    pub(crate) fn ball_app(render: bool) -> egui_kittest::Harness<'static, TextureCraftApp> {
-        let session = Session::new_project("Gizmo", texturecraft_engine::geom::primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 128).unwrap();
+    pub(crate) fn ball_app(render: bool) -> egui_kittest::Harness<'static, GenTextureApp> {
+        let session = Session::new_project("Gizmo", gentexture_engine::geom::primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 128).unwrap();
         let builder = egui_kittest::Harness::builder().with_size(TEST_WINDOW);
         let builder = if render { builder.wgpu() } else { builder };
-        let mut harness = builder.with_context_setup(crate::framework::install_headless).build_eframe(|context| TextureCraftApp::new(context, session));
+        let mut harness = builder.with_context_setup(crate::framework::install_headless).build_eframe(|context| GenTextureApp::new(context, session));
         harness.run_steps(4);
         harness
     }
 
     /// A warp's gizmo in `mode`, as the tool bar's buttons set it (a planar's has no modes)
-    pub(crate) fn show_handles(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, mode: GizmoMode) {
+    pub(crate) fn show_handles(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, mode: GizmoMode) {
         harness.state_mut().ui.warp_toolbar.mode = mode;
         harness.run_steps(2);
     }
 
     /// The ball with a selected fill layer projecting `projection`
-    pub(crate) fn fill_app(projection: &str) -> (egui_kittest::Harness<'static, TextureCraftApp>, LayerId) {
+    pub(crate) fn fill_app(projection: &str) -> (egui_kittest::Harness<'static, GenTextureApp>, LayerId) {
         fill_app_with(json!({"projection": projection}))
     }
 
     /// The ball with a selected fill layer set up by `fields` of layer.fill.projection
-    pub(crate) fn fill_app_with(fields: serde_json::Value) -> (egui_kittest::Harness<'static, TextureCraftApp>, LayerId) {
+    pub(crate) fn fill_app_with(fields: serde_json::Value) -> (egui_kittest::Harness<'static, GenTextureApp>, LayerId) {
         fill_app_rendered(fields, false)
     }
 
     /// As [`fill_app_with`]; with `render` the views render through wgpu
-    pub(crate) fn fill_app_rendered(mut fields: serde_json::Value, render: bool) -> (egui_kittest::Harness<'static, TextureCraftApp>, LayerId) {
+    pub(crate) fn fill_app_rendered(mut fields: serde_json::Value, render: bool) -> (egui_kittest::Harness<'static, GenTextureApp>, LayerId) {
         let mut harness = ball_app(render);
         let layer = harness.state_mut().run("layer.add.fill", json!({})).unwrap()["layer"].as_u64().unwrap();
         fields["layer"] = json!(layer);
@@ -554,7 +554,7 @@ pub(crate) mod tests {
         (harness, LayerId(layer))
     }
 
-    pub(crate) fn projection(harness: &egui_kittest::Harness<'_, TextureCraftApp>, layer: LayerId) -> Projection {
+    pub(crate) fn projection(harness: &egui_kittest::Harness<'_, GenTextureApp>, layer: LayerId) -> Projection {
         match &harness.state().session.doc.project.layer(layer).unwrap().kind {
             LayerKind::Fill(fill) => fill.projection.clone(),
             _ => panic!("a fill layer"),
@@ -562,14 +562,14 @@ pub(crate) mod tests {
     }
 
     /// A primary-button drag from `from` to `to` over a few frames, with `modifiers` held
-    pub(crate) fn drag(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
+    pub(crate) fn drag(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
         press_and_move(harness, from, to, modifiers);
         harness.event_modifiers(egui::Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers }, modifiers);
         harness.run_steps(2);
     }
 
     /// The press and moves of [`drag`], the button still down at `to`
-    pub(crate) fn press_and_move(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
+    pub(crate) fn press_and_move(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
         harness.event_modifiers(egui::Event::PointerMoved(from), modifiers);
         harness.event_modifiers(egui::Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers }, modifiers);
         harness.run_steps(2);
@@ -580,20 +580,20 @@ pub(crate) mod tests {
     }
 
     /// Whether a frame drag is under way
-    fn frame_dragging(harness: &egui_kittest::Harness<'_, TextureCraftApp>) -> bool {
+    fn frame_dragging(harness: &egui_kittest::Harness<'_, GenTextureApp>) -> bool {
         crate::projection_gizmo::dragging::<FrameGizmo>(&harness.ctx).is_some()
     }
 
     /// A drag as a mouse sends it, one small move per frame; after each frame `check` looks at the app and (with `preview`) the 3D preview square must have re-rendered
     #[track_caller]
     pub(crate) fn drag_frames(
-        harness: &mut egui_kittest::Harness<'_, TextureCraftApp>,
+        harness: &mut egui_kittest::Harness<'_, GenTextureApp>,
         layer: LayerId,
         from: Pos2,
         to: Pos2,
         modifiers: Modifiers,
         preview: bool,
-        mut check: impl FnMut(&egui_kittest::Harness<'_, TextureCraftApp>),
+        mut check: impl FnMut(&egui_kittest::Harness<'_, GenTextureApp>),
     ) {
         harness.event_modifiers(egui::Event::PointerMoved(from), modifiers);
         harness.event_modifiers(egui::Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers }, modifiers);
@@ -625,12 +625,12 @@ pub(crate) mod tests {
     }
 
     /// The panel's X, Y and Z fields of a 3D projection settings row
-    pub(crate) fn panel_xyz(harness: &egui_kittest::Harness<'_, TextureCraftApp>, row: &str) -> [f32; 3] {
+    pub(crate) fn panel_xyz(harness: &egui_kittest::Harness<'_, GenTextureApp>, row: &str) -> [f32; 3] {
         use egui_kittest::kittest::NodeT;
         ["X", "Y", "Z"].map(|tag| harness.get_by_label(&format!("{row} {tag}")).accesskit_node().numeric_value().unwrap() as f32)
     }
 
-    pub(crate) fn gizmo(harness: &egui_kittest::Harness<'_, TextureCraftApp>) -> FrameGizmo {
+    pub(crate) fn gizmo(harness: &egui_kittest::Harness<'_, GenTextureApp>) -> FrameGizmo {
         FrameGizmo::of(harness.state(), harness.state().viewport_rect).unwrap()
     }
 
@@ -721,7 +721,7 @@ pub(crate) mod tests {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let (mut harness, layer) = fill_app("warp");
         let steps = harness.state().session.history_labels().len();
-        let frame = |harness: &egui_kittest::Harness<'_, TextureCraftApp>| match projection(harness, layer) {
+        let frame = |harness: &egui_kittest::Harness<'_, GenTextureApp>| match projection(harness, layer) {
             Projection::Warp { frame, .. } => frame,
             other => panic!("still a warp: {other:?}"),
         };
@@ -958,7 +958,7 @@ pub(crate) mod tests {
     }
 
     /// The rest of a drag held at `from`: moves to `to` over a few frames and lets go there
-    fn move_and_let_go(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+    fn move_and_let_go(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
         for step in 1..=4 {
             harness.event(egui::Event::PointerMoved(from.lerp(to, step as f32 / 4.0)));
             harness.run_steps(1);
@@ -1069,7 +1069,7 @@ pub(crate) mod tests {
     }
 
     /// A click as a mouse sends it: move there, press, release
-    fn click(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, at: Pos2) {
+    fn click(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, at: Pos2) {
         harness.event(egui::Event::PointerMoved(at));
         harness.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
         harness.run_steps(1);
@@ -1132,7 +1132,7 @@ pub(crate) mod tests {
         let Some(directory) = std::env::var_os("TC_UI_SNAPSHOTS").map(std::path::PathBuf::from) else { return };
 
         std::fs::create_dir_all(&directory).unwrap();
-        let checker = |harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, layer: LayerId| {
+        let checker = |harness: &mut egui_kittest::Harness<'_, GenTextureApp>, layer: LayerId| {
             let fields =
                 json!({"layer": layer.0, "channel": "baseColor", "procedural": "Checker", "scale": 4, "low": [0.2, 0.2, 0.2], "high": [0.6, 0.6, 0.6]});
             harness.state_mut().run("layer.fill.set", fields).unwrap();
@@ -1233,10 +1233,10 @@ pub(crate) mod tests {
         const CORNER_ZOOM_OUT: f32 = 0.4;
 
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::compose::frame_placement::placement;
+        use gentexture_engine::compose::frame_placement::placement;
 
         let check = |layer: LayerId| {
-            move |harness: &egui_kittest::Harness<'_, TextureCraftApp>| {
+            move |harness: &egui_kittest::Harness<'_, GenTextureApp>| {
                 let Some(shown) = placement(&projection(harness, layer), harness.state().session.mesh.bounds()) else { panic!("placed on its first drag") };
                 for (row, value) in [("Offset", shown.offset), ("Rotation", shown.rotation), ("Scale", shown.scale)] {
                     let field = panel_xyz(harness, row);

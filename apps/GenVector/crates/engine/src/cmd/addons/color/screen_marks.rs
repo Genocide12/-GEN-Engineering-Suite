@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Point, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_doc::{Appearance, CharStyle, Document, LAYER_COLORS, LayerColor, MAX_COORD, Node, NodeId, NodeKind, TextObject, TextRun};
+use genvector_color::Paint;
+use genvector_color::swatch::REGISTRATION;
+use genvector_doc::{Appearance, CharStyle, Document, LAYER_COLORS, LayerColor, MAX_COORD, Node, NodeId, NodeKind, TextObject, TextRun};
 
 use super::super::super::{CommandSpec, bad, clock_date, cmd, date_param, has_doc, index_opt, switch_or, text_param};
 use crate::{DocState, Result, Session};
@@ -424,7 +424,7 @@ fn screen_marks(s: &mut Session, p: &Value) -> Result<Value> {
     }
     if want_info {
         let date = clock_date(s, "time", given_time).map(|t| {
-            let [y, mo, d, h, mi, _] = vectorcraft_doc::metadata::civil(t);
+            let [y, mo, d, h, mi, _] = genvector_doc::metadata::civil(t);
             format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02} UTC")
         });
         let text = match date {

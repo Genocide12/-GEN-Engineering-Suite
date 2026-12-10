@@ -1,8 +1,8 @@
-//! Stickers: small pictures drawn for FigCraft ([`Sticker`]), placed as a frame holding their parts
+//! Stickers: small pictures drawn for GenFig ([`Sticker`]), placed as a frame holding their parts
 //! (vectors that scale with it), larger than a stamp, resized and turned like any layer. Like a
 //! stamp, a sticker sticks to the object it lands on and moves with it ([`super::settle_stamps`]).
 
-use figcraft_doc::{STICKER_SIZE, Sticker};
+use genfig_doc::{STICKER_SIZE, Sticker};
 
 use super::code::coord;
 use super::items::{add, soft_shadow};
@@ -50,7 +50,7 @@ fn sticker_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = s.doc_mut()?;
     let half = STICKER_SIZE / 2.0;
     // It sticks to the object it lands on (it moves with it), as a stamp does.
-    let on = figcraft_doc::stamp_target(doc, page, figcraft_geom::Point::new(x, y), None);
+    let on = genfig_doc::stamp_target(doc, page, genfig_geom::Point::new(x, y), None);
     let id = add(doc, page, NodeKind::Frame, sticker.label(), (x - half, y - half), (STICKER_SIZE, STICKER_SIZE), |n| {
         n.fills.clear();
         n.clip = false;
@@ -58,7 +58,7 @@ fn sticker_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         n.board = Some(BoardItem::Sticker { sticker, author, on });
     })?;
     for (i, part) in sticker.parts().iter().enumerate() {
-        let path = figcraft_geom::BezPath::from_svg(part.d).map_err(|e| EngineError::Other(format!("sticker part: {e}")))?;
+        let path = genfig_geom::BezPath::from_svg(part.d).map_err(|e| EngineError::Other(format!("sticker part: {e}")))?;
         let name = if i == 0 { "Backing" } else { "Part" };
         add(doc, id, NodeKind::Vector { network: VectorNetwork::from_path(&path).into() }, name, (0.0, 0.0), (STICKER_SIZE, STICKER_SIZE), |n| {
             n.fills = vec![Paint::solid(part.color)];

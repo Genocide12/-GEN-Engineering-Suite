@@ -1,6 +1,6 @@
 # Architecture
 
-TextureCraft is a 3D texture painter: import a mesh, paint PBR material channels on its surface
+GenTexture is a 3D texture painter: import a mesh, paint PBR material channels on its surface
 in layers with masks, bake mesh maps that drive procedural masks, and export game-ready textures.
 This document explains how the pieces fit together.
 
@@ -23,7 +23,7 @@ L3  render    wgpu viewport renderer (PBR, IBL, post effects, UV view), headless
               GPU path tracing and GPU mesh-map ray casts (compute)
 L4  automation MCP server, JSON-lines RPC, bridge to the running app
 L5  ui-egui   the egui shell (swappable)
-    apps      texturecraft (desktop), texturecraft-cli, texturecraft-web
+    apps      gentexture (desktop), gentexture-cli, gentexture-web
 ```
 
 `cargo xtask layers` enforces that a crate depends only on lower layers and that nothing below
@@ -56,7 +56,7 @@ texel is which surface point. Texels whose centers fall outside UV islands are f
 
 ## GPU pipeline cache
 
-Create TextureCraft render and compute pipelines through the device's `CachedPipelines` methods.
+Create GenTexture render and compute pipelines through the device's `CachedPipelines` methods.
 The desktop opens the cache before it creates the viewport renderer. The viewport and its previews
 share compiled compositor variants and spatial filter kernels on the same device. The native baker
 and headless renderers open caches for their own devices. Devices with pipeline caches share one
@@ -70,7 +70,7 @@ also prepares the Blur shelf material and a fill using a Dirt generator mask wit
 their pixels. If painting starts
 before its kernel is ready, the stroke can take its queued compile or wait for that kernel.
 
-On Vulkan, TextureCraft stores driver pipeline data in the user's shader cache directory. A later
+On Vulkan, GenTexture stores driver pipeline data in the user's shader cache directory. A later
 process on the same adapter, driver and app version can reuse it. New variants compile on first
 use. Other backends use the caching facilities their drivers provide. This cache holds compiled
 programs. Layer pixels and material previews have their own lifetimes and memory accounting.

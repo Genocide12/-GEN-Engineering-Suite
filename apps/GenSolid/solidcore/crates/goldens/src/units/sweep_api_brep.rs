@@ -1605,7 +1605,7 @@ mod moved_rows {
     }
 }
 
-/// tangency-labs/solidcraft#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
+/// tangency-labs/gensolid#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
 /// two WR-471 whole-sphere rows it moved. A half circle of radius 5 centred `d` off the
 /// axis (0 or `3e-7`), its ends `(d, +-5, 0)`, turned a whole turn about Y sweeps the
 /// sphere centred on the axis through those ends (WR-471: the corners the profile's

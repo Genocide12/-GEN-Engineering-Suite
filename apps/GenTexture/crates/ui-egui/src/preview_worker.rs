@@ -115,7 +115,7 @@ impl PreviewWorker {
     fn start_with_device(
         ctx: &egui::Context,
         activity: std::sync::Arc<crate::user_activity::UserActivity>,
-        device: impl Fn() -> Option<std::sync::Arc<dyn texturecraft_engine::composite_device::CompositeDevice>> + Send + Sync + 'static,
+        device: impl Fn() -> Option<std::sync::Arc<dyn gentexture_engine::composite_device::CompositeDevice>> + Send + Sync + 'static,
     ) -> PreviewWorker {
         use std::collections::VecDeque;
         use std::sync::mpsc::{RecvTimeoutError, channel};
@@ -132,9 +132,9 @@ impl PreviewWorker {
         let shutdown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancelled = shutdown.clone();
         let ctx = ctx.clone();
-        let spawned = std::thread::Builder::new().name("texturecraft-shelf-previews".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("gentexture-shelf-previews".into()).spawn(move || {
             // Keep previews off the UI pool and apply thread settings at the next job
-            let pool = texturecraft_engine::formats::file_work::FileWorkPool::new("texturecraft-preview");
+            let pool = gentexture_engine::formats::file_work::FileWorkPool::new("gentexture-preview");
             let mut shape = OrbShape::default();
             let mut queue = VecDeque::new();
             loop {
@@ -213,9 +213,9 @@ mod tests {
     use std::collections::HashMap;
     use std::time::{Duration, Instant};
 
-    use texturecraft_engine::core::{Generator, GeneratorKind};
-    use texturecraft_engine::materials::MATERIALS;
-    use texturecraft_engine::smart_masks::SMART_MASKS;
+    use gentexture_engine::core::{Generator, GeneratorKind};
+    use gentexture_engine::materials::MATERIALS;
+    use gentexture_engine::smart_masks::SMART_MASKS;
 
     use super::*;
     use crate::shelf_preview::ShelfPreview;

@@ -231,7 +231,7 @@
     "method": "bounds: the frustum 7 pi = 21.99114858, less the rim's round of a constant radius 0.28 (0.14): the corner's area r^2 (cot(a/2) - (pi - a)/2), cos a = -1/sqrt(10), turned about z at its centroid (Pappus): 0.04600476 (0.01167637); less the hole's column pi 0.1^2 h through z 2.2..3, h = 0.8 (through z 2.2..2.72, below every round, h = 0.52): V in [21.99114858 - 0.04600476 - 0.02513274, 21.99114858 - 0.01167637 - 0.01633628] = [21.92001107, 21.96313592]. By the part's mirror symmetry in y the volume is the mirror hole's (solidcore-ops boolean.rs, a_hole_through_a_variable_round_on_a_frustums_rim_cuts_on_either_side); one body",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22816"
+      "tangency-labs/gensolid#22816"
     ],
     "volume_mm3": [
       21.92001107,
@@ -271,7 +271,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#22816"
+    "tangency-labs/gensolid#22816"
   ],
   "traced_ops": [
     "revolve",
@@ -282,6 +282,6 @@
     "boolean_tagged"
   ],
   "ungraded": [],
-  "what": "a frustum (radii 2 and 1, height 3) with its top rim rounded by a variable radius, 0.14 at (1, 0, 3) rising linearly to 0.28 half way round and back, less a 0.2 mm hole 0.8 deep from the top at (0, -0.85) whose rim runs across the round. The case replays SolidCraft's traced round and cut from the revolved and extruded records; the cut failed (\"the traced UV control polygon is not proved inside the surface domain\") while its mirror hole at (0, 0.85) built",
+  "what": "a frustum (radii 2 and 1, height 3) with its top rim rounded by a variable radius, 0.14 at (1, 0, 3) rising linearly to 0.28 half way round and back, less a 0.2 mm hole 0.8 deep from the top at (0, -0.85) whose rim runs across the round. The case replays GenSolid's traced round and cut from the revolved and extruded records; the cut failed (\"the traced UV control polygon is not proved inside the surface domain\") while its mirror hole at (0, 0.85) built",
   "why_not": []
 }

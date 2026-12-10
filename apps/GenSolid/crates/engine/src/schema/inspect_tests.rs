@@ -1,7 +1,7 @@
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::Vec3Geom;
+use gensolid_derive::json;
+use gensolid_geom::Vec3Geom;
 
 use super::{
     BodyFeaturesParams, BodyListParams, ClassifyPointsParams, ClassifyPointsResult, ColoredComponentsParams, ColoredComponentsResult, CommandEntry,
@@ -270,13 +270,13 @@ fn model_faces_report_holes_countersinks_rim_rounds_and_mesh_faces() {
 /// A design whose only feature imports the 10 × 20 × 30 mm box from the origin, meshed at a
 /// 0.01 mm chord, as the one mesh body `Mesh`.
 fn mesh_box_session() -> Session {
-    let solid = solidcraft_kernel::box_solid([0.0; 3].into(), [10.0, 20.0, 30.0].into()).unwrap();
-    let mesh = solid.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap();
-    let mut doc = solidcraft_doc::Document::default();
+    let solid = gensolid_kernel::box_solid([0.0; 3].into(), [10.0, 20.0, 30.0].into()).unwrap();
+    let mesh = solid.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap();
+    let mut doc = gensolid_doc::Document::default();
     doc.add_feature(
-        solidcraft_doc::FeatureKind::MeshImport {
+        gensolid_doc::FeatureKind::MeshImport {
             file: "box.stl".into(),
-            meshes: vec![solidcraft_doc::MeshData {
+            meshes: vec![gensolid_doc::MeshData {
                 name: "Mesh".into(),
                 positions: mesh.positions.iter().flat_map(|p| [p.x, p.y, p.z]).collect::<Vec<f64>>().into(),
                 triangles: mesh.triangles.iter().flatten().copied().collect::<Vec<u32>>().into(),
@@ -835,7 +835,7 @@ fn doc_info_answers_for_the_open_designs_file() {
     assert_eq!(untitled, json!({"path": null, "read_only": false, "unsaved": false, "disk": null, "document_id": id}));
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10}));
     assert_eq!(run(&mut s, "doc.info", json!({}))["unsaved"], true);
-    let dir = std::env::temp_dir().join(format!("solidcraft-doc-info-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-doc-info-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Bracket.sc").to_string_lossy().into_owned();
     run(&mut s, "file.save_as", json!({"path": file}));
@@ -965,7 +965,7 @@ fn sketch_inspect_replies_match_its_schema() {
 
 #[test]
 fn sketch_inspect_world_plane_follows_occurrence_context() {
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
 
     let mut s = Session { param_check: ParamCheck::Warn, ..Session::default() };
     let parent = run(&mut s, "component.create", json!({"name": "Assembly", "grounded": false}));

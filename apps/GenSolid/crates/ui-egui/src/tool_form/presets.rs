@@ -1,7 +1,7 @@
 //! Shared controls for personal Hole presets and Sheet Rules. Storage stays with each tool.
 use super::{Accessory, Content, Control, Field};
 use crate::dialogs::tool_body::{ToolBody, render};
-use solidcraft_ui_text::tr_by_id;
+use gensolid_ui_text::tr_by_id;
 use std::borrow::Cow;
 
 /// Hand a host a borrowed caption, including when a source formats one on demand.

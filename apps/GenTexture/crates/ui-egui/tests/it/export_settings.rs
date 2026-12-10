@@ -1,17 +1,17 @@
-//! Export textures › SETTINGS (texturecraft #671): the reference's lists, menus and tooltips, and
+//! Export textures › SETTINGS (gentexture #671): the reference's lists, menus and tooltips, and
 //! Cancel going back to the settings the window opened with.
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The Export textures window open on SETTINGS
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().ui.windows.export = true;
@@ -20,19 +20,19 @@ fn harness() -> Harness<'static, TextureCraftApp> {
 }
 
 /// Hover the newest node labelled `label` until its tooltip shows
-fn hover(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn hover(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     let center = h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).rect().center();
     h.hover_at(center);
     h.run_steps(30);
 }
 
 /// Open the dropdown showing `value`
-fn open_combo(h: &mut Harness<'_, TextureCraftApp>, value: &str) {
+fn open_combo(h: &mut Harness<'_, GenTextureApp>, value: &str) {
     h.get_all_by_role(egui::Role::ComboBox).find(|c| c.value().as_deref() == Some(value)).unwrap_or_else(|| panic!("no dropdown at {value}")).click();
     h.run_steps(4);
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();
     h.run_steps(4);
 }
@@ -69,7 +69,7 @@ fn closing_the_window_keeps_the_output_folder_and_cancels_other_edits() {
     let mut h = harness();
     let folder = std::path::PathBuf::from(r"\\studio\projects\textures");
     let selected = folder.clone();
-    h.state_mut().file_dialogs.set_override(Some(Box::new(move |_| texturecraft_ui_egui::file_dialogs::Answer::Paths(vec![selected.clone()]))));
+    h.state_mut().file_dialogs.set_override(Some(Box::new(move |_| gentexture_ui_egui::file_dialogs::Answer::Paths(vec![selected.clone()]))));
 
     click(&mut h, "Choose the output folder");
     assert_eq!(h.state().ui.export.dir, folder.to_string_lossy());
@@ -144,7 +144,7 @@ fn the_lists_hold_the_reference_entries() {
         assert!(h.query_by_label(item).is_some(), "size {item}");
     }
     click(&mut h, "Maximum size for all Texture Sets");
-    assert_eq!(h.state().ui.export.size, texturecraft_ui_egui::state::SIZE_OF_LARGEST_SET);
+    assert_eq!(h.state().ui.export.size, gentexture_ui_egui::state::SIZE_OF_LARGEST_SET);
 
     open_combo(&mut h, "Document channels + Normal + AO (No Alpha)");
     for item in ["2D View", "Document channels + Normal + AO (With Alpha)", "Sketchfab", "glTF PBR Metal Roughness", "Unreal Engine (Packed)"] {

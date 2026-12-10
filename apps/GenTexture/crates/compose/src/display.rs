@@ -25,8 +25,8 @@
 //! the extra lobes off, so the renderer can keep Lobes and Sheen as 1×1 placeholders until a
 //! tile with a non-default value arrives.
 
-use texturecraft_core::{AoMixing, BakedMap, Channel};
-use texturecraft_texel::{TILE, TILE_AREA, srgb_lut};
+use gentexture_core::{AoMixing, BakedMap, Channel};
+use gentexture_texel::{TILE, TILE_AREA, srgb_lut};
 
 use crate::eval::Composite;
 use crate::store::BakedMaps;
@@ -140,7 +140,7 @@ fn encode_tile(composite: &Composite, baked: &BakedMaps, ao_mixing: AoMixing, ki
     let srgb = srgb_lut();
     let get = |c: Channel| composite.channels.get(&c).and_then(|img| img.tile(tx, ty));
     let resolution = composite.resolution;
-    let default16 = |c: Channel| texturecraft_texel::to_u16(c.default_value()[0]);
+    let default16 = |c: Channel| gentexture_texel::to_u16(c.default_value()[0]);
 
     // A scalar channel's texel `i` as 8 bits (its default where the set lacks it)
     let scalar8 = |c: Channel| {
@@ -156,7 +156,7 @@ fn encode_tile(composite: &Composite, baked: &BakedMaps, ao_mixing: AoMixing, ki
                 _ => (Channel::SheenColor, Channel::SheenWeight),
             };
             let (src, alpha) = (get(c), scalar8(alpha));
-            let d = c.default_value().map(|v| (texturecraft_texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
+            let d = c.default_value().map(|v| (gentexture_texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
 
             for offset in 0..area {
                 let i = source(offset);
@@ -243,7 +243,7 @@ fn encode_tile(composite: &Composite, baked: &BakedMaps, ao_mixing: AoMixing, ki
                 let painted = normal_tile.map(|tile| [0, 1, 2].map(|k| tile.get(i * 3 + k).map_or(0.0, |v| *v as f32 / 65535.0)));
                 let packed = match (painted, base) {
                     (Some(painted), None) => painted,
-                    (painted, Some(base)) => texturecraft_core::blend::rnm(base, painted.unwrap_or([0.5, 0.5, 1.0])),
+                    (painted, Some(base)) => gentexture_core::blend::rnm(base, painted.unwrap_or([0.5, 0.5, 1.0])),
                     (None, None) => [0.5, 0.5, 1.0],
                 };
 
@@ -260,7 +260,7 @@ fn encode_tile(composite: &Composite, baked: &BakedMaps, ao_mixing: AoMixing, ki
 
             for offset in 0..area {
                 let i = source(offset);
-                let v = h.and_then(|t| t.get(i)).map(|v| texturecraft_texel::from_u16_signed(*v)).unwrap_or(0.0);
+                let v = h.and_then(|t| t.get(i)).map(|v| gentexture_texel::from_u16_signed(*v)).unwrap_or(0.0);
                 let f0 = |k: usize| spec.and_then(|t| t.get(i * 3 + k)).map(|v| *v as f32 / 65535.0).unwrap_or(spec_default[k]);
                 for (k, c) in [v, f0(0), f0(1), f0(2)].into_iter().enumerate() {
                     out[offset * 8 + k * 2..offset * 8 + k * 2 + 2].copy_from_slice(&half::f16::from_f32(c).to_le_bytes());
@@ -275,7 +275,7 @@ fn encode_tile(composite: &Composite, baked: &BakedMaps, ao_mixing: AoMixing, ki
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_texel::to_u16;
+    use gentexture_texel::to_u16;
 
     #[test]
     fn kinds_for_skips_kinds_without_channels() {
@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn extra_alpha_holds_the_tile_scale() {
-        let mut set = texturecraft_core::TextureSet::new("s", 0, 256);
+        let mut set = gentexture_core::TextureSet::new("s", 0, 256);
         set.uv_tiles = vec![1001, 1002];
         set.tile_resolutions.insert(1002, 64);
         let comp = Composite { block_scales: set.block_scales(), ..Composite::new(&[], 512) };
@@ -374,7 +374,7 @@ mod tests {
 
         comp.channels.get_mut(&Channel::Normal).unwrap().set(0, 0, &[to_u16(0.5), to_u16(0.8), to_u16(0.9)]);
 
-        assert_eq!(shown(&comp), pack(texturecraft_core::blend::rnm(tilted, [0.5, 0.8, 0.9])));
+        assert_eq!(shown(&comp), pack(gentexture_core::blend::rnm(tilted, [0.5, 0.8, 0.9])));
     }
 
     /// Decode texel `i` of the Normal display tile (0, 0).

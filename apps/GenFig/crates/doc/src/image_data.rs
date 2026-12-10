@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
 
-/// On-demand backing store for encoded image bytes (such as a seekable `.figcraft` ZIP archive
+/// On-demand backing store for encoded image bytes (such as a seekable `.genfig` ZIP archive
 /// with a bounded encoded-byte LRU cache).
 pub trait ImageLoader: Send + Sync + std::fmt::Debug {
     /// Stable per-store identity used for O(1) equality checks between lazy handles from the
@@ -157,7 +157,7 @@ impl ImageData {
     }
 
     /// Whether `key` claims to be a content hash: 64 hex digits, the shape of the sha256 hex
-    /// `figcraft_format::image_hash` makes. Bytes stored under such a key must hash to it.
+    /// `genfig_format::image_hash` makes. Bytes stored under such a key must hash to it.
     pub fn claims_content_hash(key: &str) -> bool {
         key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
     }

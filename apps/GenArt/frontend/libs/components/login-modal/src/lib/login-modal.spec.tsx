@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   expect(forbiddenFetch).not.toHaveBeenCalled();
-  expect(localStorage.getItem("artcraft_signed_session")).toBeNull();
+  expect(localStorage.getItem("genart_signed_session")).toBeNull();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -56,7 +56,7 @@ describe("native login modal integration", () => {
 
   it.each(["Login with Website", "Scan to Login"])("hides password login during %s and restores it with Back", async (label) => {
     const success = vi.fn();
-    await act(async () => { render(<LoginModal isSignUp={false} onArtCraftAuthSuccess={success} />); });
+    await act(async () => { render(<LoginModal isSignUp={false} onGenArtAuthSuccess={success} />); });
     expect(screen.getByPlaceholderText("you@example.com or username")).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: label })); });
     expect(screen.getByRole("img", { name: "Login QR" })).toBeTruthy();
@@ -95,7 +95,7 @@ describe("native login modal integration", () => {
     let resolveSession: (value: unknown) => void = () => {};
     native.mockImplementationOnce(() => new Promise((resolve) => { resolveSession = resolve; }));
     const success = vi.fn();
-    await act(async () => { render(<LoginModal isSignUp={false} onArtCraftAuthSuccess={success} />); });
+    await act(async () => { render(<LoginModal isSignUp={false} onGenArtAuthSuccess={success} />); });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Scan to Login" })); });
     if (beforeCompletion) await act(async () => { resolveSession(null); });
     expect(screen.getByRole("img", { name: "Login QR" })).toBeTruthy();
@@ -116,7 +116,7 @@ describe("native login modal integration", () => {
 
   it.each([false, true])("submits password authentication only through Rust (signup: %s)", async (signup) => {
     const success = vi.fn();
-    await act(async () => { render(<LoginModal isSignUp={signup} onArtCraftAuthSuccess={success} />); });
+    await act(async () => { render(<LoginModal isSignUp={signup} onGenArtAuthSuccess={success} />); });
     if (signup) {
       fireEvent.change(screen.getByPlaceholderText("Username"), { target: { value: "native_user" } });
       fireEvent.change(screen.getByPlaceholderText("you@example.com"), { target: { value: "user@example.com" } });
@@ -129,7 +129,7 @@ describe("native login modal integration", () => {
     await act(async () => { fireEvent.click(submit); });
     expect(success).toHaveBeenCalledExactlyOnceWith(USER);
     expect(native).toHaveBeenCalledWith(signup ? "storyteller_password_signup_command" : "storyteller_password_login_command", {
-      request: signup ? { username: "native_user", email_address: "user@example.com", password: "password123", password_confirmation: "password123", signup_source: "artcraft" } : { username_or_email: "native_user", password: "password123" },
+      request: signup ? { username: "native_user", email_address: "user@example.com", password: "password123", password_confirmation: "password123", signup_source: "genart" } : { username_or_email: "native_user", password: "password123" },
     });
     if (!signup) {
       expect(screen.getByRole("heading", { name: "Logged in as google_user" })).toBeTruthy();
@@ -143,13 +143,13 @@ describe("native login modal integration", () => {
     const firstClose = vi.fn();
     const latestClose = vi.fn();
     const success = vi.fn();
-    const view = render(<LoginModal isSignUp={false} onClose={firstClose} onArtCraftAuthSuccess={success} />);
+    const view = render(<LoginModal isSignUp={false} onClose={firstClose} onGenArtAuthSuccess={success} />);
     await act(async () => {});
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Login with Website" })); });
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     expect(screen.getByRole("status").textContent).toContain("Logged in as google_user");
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
-    view.rerender(<LoginModal isSignUp={false} onClose={latestClose} onArtCraftAuthSuccess={success} />);
+    view.rerender(<LoginModal isSignUp={false} onClose={latestClose} onGenArtAuthSuccess={success} />);
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
     expect(useLoginModalStore.getState().isOpen).toBe(false);
     expect(firstClose).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe("native login modal integration", () => {
   it("restores an existing session without showing the login confirmation", async () => {
     native.mockResolvedValueOnce(USER);
     const success = vi.fn();
-    await act(async () => { render(<LoginModal onArtCraftAuthSuccess={success} />); });
+    await act(async () => { render(<LoginModal onGenArtAuthSuccess={success} />); });
     expect(success).toHaveBeenCalledExactlyOnceWith(USER);
     expect(useLoginModalStore.getState().isOpen).toBe(false);
     expect(screen.queryByRole("heading", { name: "Logged in as google_user" })).toBeNull();

@@ -354,7 +354,7 @@
   "outcome": "solid",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#23648"
+   "tangency-labs/gensolid#23648"
   ],
   "volume_mm3": [
    7.4117001,
@@ -372,7 +372,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#23648"
+  "tangency-labs/gensolid#23648"
  ],
  "ungraded": [],
  "what": "a cone frustum (R2 at the base, R1 at the top, 3 high, revolved: its seam at angle 0) with a R0.12 notch cut 1 deep into its top rim, the notch's circle meeting the rim 2.788e-5 round from the seam (stress corpus S9529), split at z = 1.5: the top half's rim loop (the rim arc, the notch arc and the rim's 2.788e-5 piece past the seam) rounded r 0.1",

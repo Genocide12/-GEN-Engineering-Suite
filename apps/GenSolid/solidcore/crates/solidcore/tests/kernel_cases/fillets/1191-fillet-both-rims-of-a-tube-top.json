@@ -127,7 +127,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1191"
+      "tangency-labs/gensolid#1191"
     ],
     "volume_mm3": 21609.4311,
     "what": "an R2 round on the outer and inner rim circles of a tube's top face (the report's ten picks on a ring-shaped top: the round failed after 0.10.1; rebuilt as a plain tube since the design is not in the report)"
@@ -164,7 +164,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1191"
+    "tangency-labs/gensolid#1191"
   ],
   "traced_ops": [
     "extrude",
@@ -174,7 +174,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an R2 round on the outer and inner rim circles of a tube's top face (the report's ten picks on a ring-shaped top: the round failed after 0.10.1; rebuilt as a plain tube since the design is not in the report)",
   "why_not": []

@@ -15,19 +15,19 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
   if ($Arch -ne 'x64') { throw 'nightly-v1 supports only Windows x86_64' }
   if (-not $Version -or $Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   return @{
-    Archive = "craft-anything-$Version-windows-x86_64-nightly.zip"
-    UnsignedArchive = "craft-anything-$Version-windows-x86_64-nightly.unsigned.zip"
-    Executables = @('craft-anything.exe')
+    Archive = "genanything-$Version-windows-x86_64-nightly.zip"
+    UnsignedArchive = "genanything-$Version-windows-x86_64-nightly.unsigned.zip"
+    Executables = @('genanything.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.craft-anything.nightly-v1'
+    AppId = 'ai.storyteller.genanything.nightly-v1'
   }
 }
 
 function Assert-NightlySource([string] $Version, [string] $Sha, [string] $BuildDate, [string] $Head, [string] $Status) {
-  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (CRAFT_ANYTHING_BUILD_SHA)' }
+  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (GENANYTHING_BUILD_SHA)' }
   if ($Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   if ($Version.Substring($Version.Length - 12) -cne $Sha.Substring(0, 12)) { throw 'version/source commit mismatch' }
-  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (CRAFT_ANYTHING_BUILD_DATE)' }
+  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (GENANYTHING_BUILD_DATE)' }
   $versionDate = ($Version -split '-nightly\.', 2)[1].Substring(0, 8)
   if ($BuildDate.Replace('-', '') -cne $versionDate) { throw 'version/original-run date mismatch' }
   if ($Head -cne $Sha) { throw 'prepared source is not the checked-out commit' }
@@ -67,7 +67,7 @@ function Copy-NightlyNotices([string] $RepositoryRoot, [string] $FontRepository,
 }
 
 if ($FunctionsOnly) { return }
-if (-not $env:CRAFT_ANYTHING_VERSION -or $Version -cne $env:CRAFT_ANYTHING_VERSION) { throw 'nightly-v1 requires explicit CRAFT_ANYTHING_VERSION, not the Cargo version fallback' }
+if (-not $env:GENANYTHING_VERSION -or $Version -cne $env:GENANYTHING_VERSION) { throw 'nightly-v1 requires explicit GENANYTHING_VERSION, not the Cargo version fallback' }
 $Spec = Get-NightlyArchiveSpec $Version $Arch
 if ($SkipBuild) { throw 'nightly-v1 forbids -SkipBuild; the executable flavor must be built in this operation' }
 if ($Target -ne 'x86_64-pc-windows-msvc') { throw 'nightly-v1 target must be x86_64-pc-windows-msvc' }
@@ -76,21 +76,21 @@ if (-not $BuildOnly) { throw 'Nightly compilation requires -BuildOnly; final arc
 & (Join-Path $PSScriptRoot 'sign.ps1') -CheckBuildEnvironment
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Source = Get-NightlySourceState $Root
-Assert-NightlySource $Version $env:CRAFT_ANYTHING_BUILD_SHA $env:CRAFT_ANYTHING_BUILD_DATE $Source.Head $Source.Status
-$oldChannel = $env:CRAFT_ANYTHING_BUILD_CHANNEL
+Assert-NightlySource $Version $env:GENANYTHING_BUILD_SHA $env:GENANYTHING_BUILD_DATE $Source.Head $Source.Status
+$oldChannel = $env:GENANYTHING_BUILD_CHANNEL
 try {
-  $env:CRAFT_ANYTHING_BUILD_CHANNEL = 'nightly-v1'
-  $env:CRAFT_ANYTHING_REQUIRE_WINRES = '1'
+  $env:GENANYTHING_BUILD_CHANNEL = 'nightly-v1'
+  $env:GENANYTHING_REQUIRE_WINRES = '1'
   $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
-  cargo build --release --locked -p craft-anything --target $Target --target-dir $TargetDir
+  cargo build --release --locked -p genanything --target $Target --target-dir $TargetDir
   if ($LASTEXITCODE -ne 0) { throw "nightly cargo build failed: $LASTEXITCODE" }
 } finally {
-  $env:CRAFT_ANYTHING_BUILD_CHANNEL = $oldChannel
+  $env:GENANYTHING_BUILD_CHANNEL = $oldChannel
 }
 $Source = Get-NightlySourceState $Root
-try { Assert-NightlySource $Version $env:CRAFT_ANYTHING_BUILD_SHA $env:CRAFT_ANYTHING_BUILD_DATE $Source.Head $Source.Status }
+try { Assert-NightlySource $Version $env:GENANYTHING_BUILD_SHA $env:GENANYTHING_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\craft-anything.exe"
+$Exe = Join-Path $TargetDir "$Target\release\genanything.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)
@@ -108,7 +108,7 @@ Assert-NightlyFlavor $ProductName $VersionOutput $Version
 $Stage = Join-Path $TargetDir 'windows-package\nightly-v1-x86_64'
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'craft-anything.exe')
+Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'genanything.exe')
 Copy-NightlyNotices $Root $env:CRAFT_FONTS_DIR $Stage
 if ((Get-ChildItem -LiteralPath $Stage -Filter '*.exe').Count -ne 1 -or (Test-Path (Join-Path $Stage 'portable.txt'))) {
   throw 'nightly stage contains an unexpected executable or portable fallback marker'
@@ -120,7 +120,7 @@ Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip
 $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 try {
   $Names = @($Archive.Entries | ForEach-Object { $_.FullName })
-  if ('craft-anything.exe' -notin $Names -or 'craft-anything-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
+  if ('genanything.exe' -notin $Names -or 'genanything-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
     throw 'nightly ZIP payload violates the GUI-only profile contract'
   }
 } finally { $Archive.Dispose() }

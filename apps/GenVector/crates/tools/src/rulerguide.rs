@@ -14,7 +14,7 @@
 
 use craft_geom::{Point, Rect};
 use serde_json::json;
-use vectorcraft_doc::{Guide, NodeId};
+use genvector_doc::{Guide, NodeId};
 
 use crate::guides::{PointSnap, Targets};
 use crate::{Action, Cursor, Overlay, PixelOp, PointerEvent, PointerKind, ToolContext};

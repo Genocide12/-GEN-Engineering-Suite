@@ -79,7 +79,7 @@ impl AgentAdapter for Grok {
     }
 
     fn check_tool_server(&self, stop: &CancelToken) -> Result<(), ToolError> {
-        cli_can_start(craft_anything_platform::self_cli_path().as_deref(), stop)
+        cli_can_start(genanything_platform::self_cli_path().as_deref(), stop)
     }
 
     /// Extra arguments would land before `agent` and can request blanket approval. Supported
@@ -315,7 +315,7 @@ mod tests {
     /// when the person's own config would approve every tool. That config is not modified.
     /// Not part of the default suite.
     #[test]
-    #[ignore = "live Grok Build session; needs grok signed in and craft-anything-cli built"]
+    #[ignore = "live Grok Build session; needs grok signed in and genanything-cli built"]
     #[cfg(unix)]
     fn a_live_build_connects_tools_and_answers_one_permission() {
         use std::os::unix::fs::PermissionsExt;
@@ -349,7 +349,7 @@ mod tests {
         std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _ = std::process::Command::new("git").arg("-C").arg(&root).arg("init").output();
 
-        let permissions = std::sync::Arc::new(craft_anything_platform::sync::Mutex::new(Vec::<String>::new()));
+        let permissions = std::sync::Arc::new(genanything_platform::sync::Mutex::new(Vec::<String>::new()));
         let record = permissions.clone();
         let approver: super::super::acp::Approver = std::sync::Arc::new(move |tool: &str, _input: &serde_json::Value| {
             record.lock().unwrap().push(tool.to_string());
@@ -373,7 +373,7 @@ mod tests {
         spec.builder = Some(super::super::Builder { investigation: Some(root.clone()), inbox: root.join("inbox") });
         let mut conv = super::super::builder_conversation(spec, approver);
         conv.send(
-            "Do exactly these two things in this folder, then stop. First call the craft-anything MCP tool core_session_show and no other MCP server. Then run this shell command and no other command: mkdir grok-live-marker",
+            "Do exactly these two things in this folder, then stop. First call the genanything MCP tool core_session_show and no other MCP server. Then run this shell command and no other command: mkdir grok-live-marker",
         );
 
         let started = std::time::Instant::now();
@@ -388,7 +388,7 @@ mod tests {
                     crate::AgentEvent::ToolStarted { tool, input, .. } => {
                         let blob = format!("{tool} {input}");
                         let lower = blob.to_ascii_lowercase();
-                        if lower.contains("session_show") || lower.contains("craft-anything") || lower.contains("craft_anything") {
+                        if lower.contains("session_show") || lower.contains("genanything") || lower.contains("genanything") {
                             saw_server = true;
                         }
                         let mut note = blob.chars().take(160).collect::<String>();
@@ -415,7 +415,7 @@ mod tests {
         let asked = permissions.lock().unwrap().clone();
         assert!(done, "the turn did not finish; tools={tools:?} permissions={asked:?} notes={notes:?} errors={errors:?}");
         assert!(!asked.is_empty(), "no permission was answered; tools={tools:?} notes={notes:?} errors={errors:?}");
-        assert!(saw_server, "craft-anything's tools did not run; tools={tools:?} permissions={asked:?} notes={notes:?} errors={errors:?}");
+        assert!(saw_server, "genanything's tools did not run; tools={tools:?} permissions={asked:?} notes={notes:?} errors={errors:?}");
     }
 
     #[cfg(unix)]

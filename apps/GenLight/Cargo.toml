@@ -14,7 +14,7 @@ craft-cms-profile = { package = "craft-cms", git = "https://github.com/storytold
 craft-plist = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 craft-pdf-print = { package = "craft-pdf", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false, features = ["write-raster"] }
 craft = { git = "https://github.com/storytold/craft-libs", rev = "cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4", default-features = false, features = ["ui", "window", "keymap"] }
-# Agents in the open window: the agent settings, the ArtCraft Launcher's switch, the connection file
+# Agents in the open window: the agent settings, the GenArt Launcher's switch, the connection file
 # and the CLI's live client, shared by every Craft app. At `craft`'s rev, so they are its crates.
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "cbb530cb7ab92b65f4d9c684a4f9e82eeb1cd0f4", features = ["agents"] }
 # The challenge sign-in to the window's agent server (`craft_automation::security`; no egui without `ui`).
@@ -49,45 +49,45 @@ craft-gainmap = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1
 # PSD/PSB: the header, colour mode data and image resources (craft-libs#885).
 craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 craft-sqlite = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-# File-name templates (rename, import and export naming), moved out of crates/engine (photocraft#21758).
+# File-name templates (rename, import and export naming), moved out of crates/engine (genphoto#21758).
 craft-naming = { git = "https://github.com/storytold/craft-libs", rev = "5f82a8131760d1ba737aa519436e14e346518ec3" }
 craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 jpeg-encoder = { version = "0.7", default-features = false, features = ["std"] }
 # internal
-lightcraft-denoise-core = { path = "crates/denoise-core" }
-lightcraft-denoise = { path = "crates/denoise", default-features = false }
-lightcraft-geom = { path = "crates/geom" }
-lightcraft-faces = { path = "crates/faces" }
-lightcraft-sysmem = { path = "crates/sysmem" }
-lightcraft-wincolor = { path = "crates/wincolor" }
-lightcraft-color = { path = "crates/color" }
-lightcraft-raster = { path = "crates/raster" }
+genlight-denoise-core = { path = "crates/denoise-core" }
+genlight-denoise = { path = "crates/denoise", default-features = false }
+genlight-geom = { path = "crates/geom" }
+genlight-faces = { path = "crates/faces" }
+genlight-sysmem = { path = "crates/sysmem" }
+genlight-wincolor = { path = "crates/wincolor" }
+genlight-color = { path = "crates/color" }
+genlight-raster = { path = "crates/raster" }
 # TIFF/IFD: the shared reader and writer (moved from crates/tiff; craft-libs#783).
 craft-tiff = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-lightcraft-raw = { path = "crates/raw" }
-lightcraft-codecs = { path = "crates/codecs" }
-lightcraft-meta = { path = "crates/meta" }
-lightcraft-develop = { path = "crates/develop" }
-lightcraft-film = { path = "crates/film" }
-lightcraft-lensdb = { path = "crates/lensdb" }
-lightcraft-inpaint = { path = "crates/inpaint" }
-lightcraft-scenes = { path = "crates/scenes" }
-lightcraft-pipeline = { path = "crates/pipeline" }
-lightcraft-gpu = { path = "crates/gpu" }
-lightcraft-catalog = { path = "crates/catalog" }
-lightcraft-preview = { path = "crates/preview" }
-lightcraft-merge = { path = "crates/merge" }
-lightcraft-engine = { path = "crates/engine" }
-lightcraft-ui-egui = { path = "crates/ui-egui" }
-lightcraft-mcp = { path = "crates/mcp" }
-lightcraft-fetch = { path = "crates/fetch" }
+genlight-raw = { path = "crates/raw" }
+genlight-codecs = { path = "crates/codecs" }
+genlight-meta = { path = "crates/meta" }
+genlight-develop = { path = "crates/develop" }
+genlight-film = { path = "crates/film" }
+genlight-lensdb = { path = "crates/lensdb" }
+genlight-inpaint = { path = "crates/inpaint" }
+genlight-scenes = { path = "crates/scenes" }
+genlight-pipeline = { path = "crates/pipeline" }
+genlight-gpu = { path = "crates/gpu" }
+genlight-catalog = { path = "crates/catalog" }
+genlight-preview = { path = "crates/preview" }
+genlight-merge = { path = "crates/merge" }
+genlight-engine = { path = "crates/engine" }
+genlight-ui-egui = { path = "crates/ui-egui" }
+genlight-mcp = { path = "crates/mcp" }
+genlight-fetch = { path = "crates/fetch" }
 # HEIC/HEIF: the shared decoder (moved from crates/heif; craft-libs#784).
 craft-heif = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false }
-lightcraft-segment = { path = "crates/segment" }
-lightcraft-geocode = { path = "crates/geocode" }
-lightcraft-slideshow = { path = "crates/slideshow" }
-lightcraft-testkit = { path = "crates/testkit" }
+genlight-segment = { path = "crates/segment" }
+genlight-geocode = { path = "crates/geocode" }
+genlight-slideshow = { path = "crates/slideshow" }
+genlight-testkit = { path = "crates/testkit" }
 
 # foundation
 thiserror = "2"
@@ -100,14 +100,14 @@ chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 rayon = "1"
 # free/total space of a drive (engine's low-disk alert); MIT OR Apache-2.0, pure Rust (rustix / windows-sys)
 fs4 = { version = "1.1", default-features = false }
-winapi-util = "0.1" # lightcraft-catalog reads a file's volume serial number and file index with it on Windows
+winapi-util = "0.1" # genlight-catalog reads a file's volume serial number and file index with it on Windows
 proptest = "1"
 bytemuck = { version = "1", features = ["derive"] }
 crc32fast = "1"
 siphasher = "1"
-libm = "0.2" # pure-Rust maths for lightcraft-film (target-independent results)
+libm = "0.2" # pure-Rust maths for genlight-film (target-independent results)
 libc = "0.2" # dev-only: process CPU time in benches
-dhat = "0.3" # opt-in heap profiling (lightcraft-cli --features dhat-heap) and heap tests; never in product builds
+dhat = "0.3" # opt-in heap profiling (genlight-cli --features dhat-heap) and heap tests; never in product builds
 
 # The host's time zone: the catalog stores local civil times, so a file's modification time and
 # the session clock need the UTC offset in force at that instant (DST included). Native only; the
@@ -123,7 +123,7 @@ ab_glyph = { version = "0.2", default-features = false, features = ["std"] }  # 
 moxcms = { version = "0.9", default-features = false, features = ["lut"] }
 
 # gpu (crates/gpu; native backends only, no GL: everything stays pure Rust)
-# SAM 3 inference (lightcraft-segment). 0.11.1: 0.10.0 to 0.11.0 pull `tokenizers` with the
+# SAM 3 inference (genlight-segment). 0.11.1: 0.10.0 to 0.11.0 pull `tokenizers` with the
 # Oniguruma C library into candle-core; 0.11.1 builds it with the pure-Rust `fancy-regex`
 # backend, and the product is pure Rust.
 candle-core = { version = "=0.11.1", default-features = false }
@@ -150,7 +150,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 zbus = "=5.19.0"
 web-time = "1"
 
-# web (apps/lightcraft-web)
+# web (apps/genlight-web)
 wasm-bindgen = "0.2.129"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
@@ -200,16 +200,16 @@ panic = "abort"
 opt-level = "s"
 
 [profile.web.package]
-lightcraft-pipeline = { opt-level = 3 }
-lightcraft-raster = { opt-level = 3 }
-lightcraft-color = { opt-level = 3 }
-lightcraft-develop = { opt-level = 3 }
-lightcraft-geom = { opt-level = 3 }
-lightcraft-raw = { opt-level = 3 }
+genlight-pipeline = { opt-level = 3 }
+genlight-raster = { opt-level = 3 }
+genlight-color = { opt-level = 3 }
+genlight-develop = { opt-level = 3 }
+genlight-geom = { opt-level = 3 }
+genlight-raw = { opt-level = 3 }
 craft-raw = { opt-level = 3 }
-lightcraft-codecs = { opt-level = 3 }
-lightcraft-scenes = { opt-level = 3 }
-lightcraft-preview = { opt-level = 3 }
+genlight-codecs = { opt-level = 3 }
+genlight-scenes = { opt-level = 3 }
+genlight-preview = { opt-level = 3 }
 zune-jpeg = { opt-level = 3 }
 zune-core = { opt-level = 3 }
 jpeg-encoder = { opt-level = 3 }

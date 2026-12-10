@@ -99,7 +99,7 @@ impl Tool for PrintTilingTool {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     use super::*;
     use crate::testutil::{cx, doc_with_rect, paint};

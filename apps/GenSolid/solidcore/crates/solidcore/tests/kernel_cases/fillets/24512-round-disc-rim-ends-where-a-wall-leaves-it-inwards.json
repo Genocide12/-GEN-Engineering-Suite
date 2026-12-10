@@ -222,7 +222,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#24512"
+      "tangency-labs/gensolid#24512"
     ],
     "tolerance": {
       "rel": 1e-07
@@ -240,7 +240,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#24512"
+    "tangency-labs/gensolid#24512"
   ],
   "ungraded": [],
   "what": "Obstacle W of #24512, reduced: a disc R20 (z 0 to 2) with a ring on it (z 2 to 5) whose wall follows the disc's wall from -40 to +40 degrees, leaves it inwards at T1 = 20 (cos 40, sin 40) on an arc R5 internally tangent there (centre C1 = 15 (cos 40, sin 40)), and comes back to T2 = 20 (cos 40, -sin 40) on a straight wall from E1 = C1 + 5 (cos 130, sin 130). The r 1 round on the disc's top rim (from T2 round the back to T1) ends at T1 on the ring's tangent wall and at T2 on its straight wall, trimmed along its crease with each wall carried on downwards (generic-blend.md 3.4 and 5). Today it fails: 'the blend could not be certified within its tolerance in the work allowed (1016 spans halved, 1025 stations)'.",

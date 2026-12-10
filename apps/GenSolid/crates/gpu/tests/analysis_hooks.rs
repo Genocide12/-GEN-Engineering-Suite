@@ -2,7 +2,7 @@
 //! pipelines: the zebra's bars along a direction of the caller's (+Z stands them upright, as the
 //! picture always was; +X lays them down, turning the stripes a quarter turn) and its white
 //! share; and a mesh coloured by its vertices' values. Skipped, with the reason printed, on a
-//! machine without a GPU adapter (`SOLIDCRAFT_REQUIRE_GPU=1` makes that a failure).
+//! machine without a GPU adapter (`GENSOLID_REQUIRE_GPU=1` makes that a failure).
 // Display only: drawing, colour and interaction maths that never reaches a design, so the
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
@@ -10,18 +10,18 @@
 // `allow-print-in-tests` covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::print_stderr)]
 
-use solidcraft_color::AnalysisColors;
-use solidcraft_engine::geom::Mesh;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_viewport::{AnalysisMode, Camera, Rgb, Scene, SceneAnalysis, SceneMesh, StandardView};
-use solidcraft_viewport_gpu::GpuError;
-use solidcraft_viewport_gpu::capture::{self, Capturer};
+use gensolid_color::AnalysisColors;
+use gensolid_engine::geom::Mesh;
+use gensolid_kernel_api::Vec3;
+use gensolid_viewport::{AnalysisMode, Camera, Rgb, Scene, SceneAnalysis, SceneMesh, StandardView};
+use gensolid_viewport_gpu::GpuError;
+use gensolid_viewport_gpu::capture::{self, Capturer};
 use std::sync::Arc;
 
 fn capturer() -> Option<&'static Capturer> {
-    match capture::shared(solidcraft_gpu::env::policy().unwrap_or_else(|e| panic!("{e}"))) {
+    match capture::shared(gensolid_gpu::env::policy().unwrap_or_else(|e| panic!("{e}"))) {
         Ok(c) => Some(c),
-        Err(e @ GpuError::NoAdapter(_)) if std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_none() => {
+        Err(e @ GpuError::NoAdapter(_)) if std::env::var_os("GENSOLID_REQUIRE_GPU").is_none() => {
             eprintln!("skipping: {e}");
             None
         }

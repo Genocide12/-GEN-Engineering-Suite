@@ -1,6 +1,6 @@
-use photocraft_codecs::{ChannelLayout, Image, SampleType};
-use photocraft_doc::Layer;
-use photocraft_geom::Rect;
+use genphoto_codecs::{ChannelLayout, Image, SampleType};
+use genphoto_doc::Layer;
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn document(depth: u32, background: &str, alpha: f32) -> Session {
             let surface = layer.surface_mut().unwrap();
             for (x, rgb) in [(0, [200_u8, 30, 30]), (1, [30, 30, 200]), (2, [0, 0, 0])] {
                 let [r, g, b] = rgb.map(|v| f32::from(v) / 255.0);
-                surface.fill_rect(Rect::new(x, 0, x + 1, 1), &photocraft_raster::from_rgba(&fmt, [r, g, b, alpha]));
+                surface.fill_rect(Rect::new(x, 0, x + 1, 1), &genphoto_raster::from_rgba(&fmt, [r, g, b, alpha]));
             }
             doc.insert_above(None, layer);
             Ok(())
@@ -51,7 +51,7 @@ fn export_image(session: &mut Session, name: &str, convert_to_srgb: bool) -> Ima
     assert_eq!(active.doc, document);
     assert_eq!(active.history.past_len(), history);
     assert_eq!(active.is_dirty(), dirty);
-    let encoded = photocraft_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
+    let encoded = genphoto_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
     assert_eq!(encoded.sample_type(), SampleType::U8);
     encoded
 }
@@ -93,7 +93,7 @@ fn quick_jpeg_encodes_untagged_rgb32_when_srgb_conversion_is_enabled() {
                 let bounds = doc.bounds();
                 let surface = doc.layers[0].surface_mut().unwrap();
                 let gray = 30.0 / 255.0;
-                surface.fill_rect(bounds, &photocraft_raster::from_rgba(&fmt, [gray, gray, gray, 1.0]));
+                surface.fill_rect(bounds, &genphoto_raster::from_rgba(&fmt, [gray, gray, gray, 1.0]));
                 Ok(())
             })
             .unwrap();
@@ -120,7 +120,7 @@ fn quick_jpeg_mattes_translucent_rgb32_before_the_srgb_transfer() {
             .edit("Paint half-transparent black", |doc, _| {
                 let fmt = doc.pixel_format();
                 let mut layer = Layer::raster("Black", fmt);
-                layer.surface_mut().unwrap().fill_rect(doc.bounds(), &photocraft_raster::from_rgba(&fmt, [0.0, 0.0, 0.0, 0.5]));
+                layer.surface_mut().unwrap().fill_rect(doc.bounds(), &genphoto_raster::from_rgba(&fmt, [0.0, 0.0, 0.0, 0.5]));
                 doc.insert_above(None, layer);
                 Ok(())
             })

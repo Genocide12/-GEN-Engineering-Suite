@@ -7,11 +7,11 @@ use craft::timeline::ui::{KeyEvents, KeyframeId, KeyframeInterpolation, Keyframe
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
-use filmcraft_project::{ClipId, EffectInstance, Interpolation, Param, TrackItem};
-use filmcraft_time::Tick;
+use genfilm_project::{ClipId, EffectInstance, Interpolation, Param, TrackItem};
+use genfilm_time::Tick;
 use serde_json::json;
 
-use crate::{FilmcraftApp, state::KeyframeRef};
+use crate::{GenFilmApp, state::KeyframeRef};
 
 /// Marks and their corresponding project references, in lane order.
 #[derive(Clone, Debug, Default)]
@@ -55,7 +55,7 @@ pub(crate) fn interpolation(interp: Interpolation) -> KeyframeInterpolation {
 }
 
 /// Applies a lane's or the graph's selection change to the selected keyframes; `refs` are the keys it was made over.
-pub(crate) fn select(app: &mut FilmcraftApp, change: &SelectionChange<KeyframeId>, refs: &[KeyframeRef]) {
+pub(crate) fn select(app: &mut GenFilmApp, change: &SelectionChange<KeyframeId>, refs: &[KeyframeRef]) {
     let find = |id: KeyframeId| refs.iter().find(|r| key_id(r) == id).cloned();
     match change {
         SelectionChange::Set(ids) => app.ui.keyframe_selection = ids.iter().filter_map(|id| find(*id)).collect(),
@@ -74,7 +74,7 @@ pub(crate) fn select(app: &mut FilmcraftApp, change: &SelectionChange<KeyframeId
 }
 
 /// The current project selection expressed as lane identities.
-pub(crate) fn selection(app: &FilmcraftApp) -> Selection<KeyframeId> {
+pub(crate) fn selection(app: &GenFilmApp) -> Selection<KeyframeId> {
     let items: Vec<_> = app.ui.keyframe_selection.iter().map(key_id).collect();
     Selection::new(items.clone(), items.last().copied(), items.first().copied())
 }
@@ -93,7 +93,7 @@ fn keyframe_disabled(it: &TrackItem, k: &KeyframeRef, ph: Tick) -> bool {
 }
 
 /// Removes keys that no longer exist or cannot be selected on the displayed clips.
-pub(crate) fn prune(app: &mut FilmcraftApp, clips: &[ClipId]) {
+pub(crate) fn prune(app: &mut GenFilmApp, clips: &[ClipId]) {
     let ph = app.session.playhead();
     let Some(seq) = app.session.active_sequence() else {
         app.ui.keyframe_selection.clear();
@@ -114,7 +114,7 @@ pub(crate) fn prune(app: &mut FilmcraftApp, clips: &[ClipId]) {
 /// Applies only the key events reported by this pass. When `copy` (Alt held for the
 /// drag) a commit duplicates the selected keys instead of moving them, as in Premiere's
 /// Effect Controls: originals stay, the drop creates copies, one undo step selects the copies.
-pub(crate) fn apply(app: &mut FilmcraftApp, keys: &KeyEvents, refs: &[KeyframeRef], copy: bool) {
+pub(crate) fn apply(app: &mut GenFilmApp, keys: &KeyEvents, refs: &[KeyframeRef], copy: bool) {
     let find = |id: KeyframeId| refs.iter().find(|r| key_id(r) == id).cloned();
     if let Some(change) = &keys.select {
         select(app, change, refs);
@@ -168,7 +168,7 @@ pub(crate) fn apply(app: &mut FilmcraftApp, keys: &KeyEvents, refs: &[KeyframeRe
 }
 
 /// Opens the interpolation and deletion menu for a lane key.
-pub(crate) fn key_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Response, target: &KeyframeRef, current: Interpolation) {
+pub(crate) fn key_menu(app: &mut GenFilmApp, ui: &mut egui::Ui, opener: &egui::Response, target: &KeyframeRef, current: Interpolation) {
     let mut params = json!({"clip": target.clip, "effect": target.effect, "param": target.param, "mediaTime": target.time.0});
     if let Some(mask) = target.mask {
         params["mask"] = json!(mask);
@@ -215,8 +215,8 @@ pub(crate) fn uniform_scale_ignores(it: &TrackItem, e: &EffectInstance, param: &
         return false;
     }
     let uniform = e.param("uniform_scale");
-    if filmcraft_project::graphic::is_layer(e) {
-        let t = filmcraft_render::graphic_clip::graphic_time(it, mt).0;
+    if genfilm_project::graphic::is_layer(e) {
+        let t = genfilm_render::graphic_clip::graphic_time(it, mt).0;
         let value = match uniform {
             Some(p) => Some(p.value_at(t)),
             None => e.def().and_then(|d| d.param("uniform_scale")).map(|d| d.default.clone()),

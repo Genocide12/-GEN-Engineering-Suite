@@ -39,12 +39,12 @@ use craft::ui::text::TextField;
 use craft::ui::value_drag::Slider;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::script::dialogs::{cut_to, shown_text};
-use vectorcraft_engine::script::scriptui::{MAX_TEXT_BYTES, UiNode, check_event, list_index};
-use vectorcraft_engine::script::{ScriptUiDialog, UiEvent, UiKind, UiValue};
+use genvector_engine::script::dialogs::{cut_to, shown_text};
+use genvector_engine::script::scriptui::{MAX_TEXT_BYTES, UiNode, check_event, list_index};
+use genvector_engine::script::{ScriptUiDialog, UiEvent, UiKind, UiValue};
 
 use super::script_run::with_host;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of a script's ScriptUI dialog.
 pub const KIND: &str = "scriptWindow";
@@ -714,18 +714,18 @@ fn event_of(w: &ScriptUiDialog, d: &ScriptWindow) -> Result<UiEvent, String> {
 }
 
 /// Runs `f` on the open ScriptUI dialog; `None` when none is open.
-pub(crate) fn with_window<R>(app: &VectorcraftApp, f: impl FnOnce(&mut ScriptWindow) -> R) -> Option<R> {
+pub(crate) fn with_window<R>(app: &GenVectorApp, f: impl FnOnce(&mut ScriptWindow) -> R) -> Option<R> {
     with_host(app, |host, _| host.get_mut::<ScriptWindow>().map(f)).flatten()
 }
 
 /// Whether the ScriptUI dialog is open and no other dialog is open over it.
-pub(crate) fn is_top(app: &VectorcraftApp) -> bool {
+pub(crate) fn is_top(app: &GenVectorApp) -> bool {
     with_host(app, |host, _| host.get::<ScriptWindow>().is_some_and(|d| host.stack().is_top(d.id()))).unwrap_or(false)
 }
 
 /// Whether the ScriptUI dialog is the top dialog and no popup or modal layer, its own drop-down
 /// lists' included, is open over it.
-pub(crate) fn uncovered(app: &VectorcraftApp) -> bool {
+pub(crate) fn uncovered(app: &GenVectorApp) -> bool {
     let Some(layer) = with_window(app, |d| d.layer) else { return false };
     let top = app.ui_ctx.as_ref().and_then(overlay::top);
     is_top(app) && top.is_none_or(|top| Some(top) == layer)
@@ -735,7 +735,7 @@ pub(crate) fn uncovered(app: &VectorcraftApp) -> bool {
 /// `show()` waits, follows the dialog while the run waits at it (its heading follows a title a
 /// handler changed), stays open while one of its handlers runs and closes when `show()` ends. A
 /// dialog the script showed after closing the one that is open replaces it.
-pub(crate) fn sync(app: &mut VectorcraftApp) {
+pub(crate) fn sync(app: &mut GenVectorApp) {
     let Some(showing) = app.session.script_window_showing() else {
         super::script_run::forget::<ScriptWindow>(app);
         return;
@@ -756,7 +756,7 @@ pub(crate) fn sync(app: &mut VectorcraftApp) {
 
 /// Takes what the person did in the dialog, once per frame, and gives the run its next event while
 /// it waits at the dialog.
-pub(crate) fn pump(app: &mut VectorcraftApp) {
+pub(crate) fn pump(app: &mut GenVectorApp) {
     let Some((stop, cancel_asked, status)) = with_window(app, |d| (std::mem::take(&mut d.stop), std::mem::take(&mut d.cancel), d.status.take()))
     else {
         return;
@@ -813,7 +813,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp) {
 /// Gives the run `event` in the dialog `w` it waits at. Before a click or a close, the script is
 /// given the text still typed in the dialog's fields first, and the click or close waits for its
 /// next wait.
-fn give(app: &mut VectorcraftApp, w: &ScriptUiDialog, event: UiEvent) -> Result<(), String> {
+fn give(app: &mut GenVectorApp, w: &ScriptUiDialog, event: UiEvent) -> Result<(), String> {
     let mut events = vec![check_event(w, event)?];
     // When the run does not take the first event, the typed texts stay in their fields.
     let drafts = with_window(app, |d| d.drafts.clone()).unwrap_or_default();
@@ -838,7 +838,7 @@ fn give(app: &mut VectorcraftApp, w: &ScriptUiDialog, event: UiEvent) -> Result<
 
 /// `ui.dialog.confirm`: gives the running script the event in the dialog's fields. The dialog stays
 /// open for the script's next wait; an event it cannot take is an error.
-pub(crate) fn confirm(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn confirm(app: &mut GenVectorApp) -> Result<Value, String> {
     let Some(w) = app.session.script_window() else { return Err("no script dialog waits".into()) };
     let event = with_window(app, |d| event_of(&w, d)).ok_or("no script dialog waits")??;
     if with_window(app, |d| d.queue.is_empty()).unwrap_or(true) {
@@ -862,7 +862,7 @@ pub(crate) fn confirm(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// has not had yet go after the ones before them. A typed text the script would refuse is an
 /// error, and the dialog is left as it was. While a handler runs, the cancel waits for the dialog
 /// the run waits at next.
-pub(crate) fn cancel(app: &mut VectorcraftApp) -> Result<(), String> {
+pub(crate) fn cancel(app: &mut GenVectorApp) -> Result<(), String> {
     let Some(w) = app.session.script_window() else {
         return with_window(app, |d| d.queue.push_back(Queued::Cancel)).ok_or_else(|| "no script dialog waits".to_string());
     };
@@ -896,7 +896,7 @@ pub(crate) fn cancel(app: &mut VectorcraftApp) -> Result<(), String> {
 /// `ui.dialog.set`, `ui.dialog.confirm` and `ui.dialog.cancel` (`method`, with `params` naming the
 /// dialog) when they name the ScriptUI dialog; `None` for any other dialog. `ui.dialog.set` sets
 /// the fields as the host does, then answers with its `action`.
-pub(crate) fn dialog_method(app: &mut VectorcraftApp, method: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn dialog_method(app: &mut GenVectorApp, method: &str, params: &Value) -> Option<Result<Value, String>> {
     let ours = with_host(app, |host, _| craft::automation::dialogs::dialog_id(host, params).is_ok_and(|id| id == dialog_id(KIND)))?;
     if !ours {
         return None;

@@ -1,4 +1,4 @@
-//! Timeline interchange for FilmCraft: import and export of
+//! Timeline interchange for GenFilm: import and export of
 //!
 //! - **CMX 3600 EDL** (`.edl`) with the common comment extensions (`* FROM CLIP NAME:`,
 //!   `* SOURCE FILE:`, `* LOC:`), `M2` speed lines, dissolves, wipes, key events, audio channels and
@@ -17,7 +17,7 @@
 //! (unmapped effects, speed ramps, …). Exporters take a sequence of a project and never fail on
 //! unsupported features either; they record them in the report instead.
 //!
-//! All time math is exact on [`filmcraft_time::Tick`]s: document frame counts, SMPTE timecode and
+//! All time math is exact on [`genfilm_time::Tick`]s: document frame counts, SMPTE timecode and
 //! rational seconds (`1001/24000s`) map onto ticks without rounding for every broadcast rate.
 //!
 //! This crate is L2: it does no file I/O. Media references are strings (absolute paths, or paths
@@ -49,8 +49,8 @@ mod xml;
 
 use std::collections::{BTreeMap, HashMap};
 
-use filmcraft_project::{Bin, BinEntry, BinId, ClipId, EffectInstance, ItemId, ItemKind, MarkerId, ParamValue, Project, Sequence, TrackId, TransitionId};
-use filmcraft_time::{FrameRate, Tick};
+use genfilm_project::{Bin, BinEntry, BinId, ClipId, EffectInstance, ItemId, ItemKind, MarkerId, ParamValue, Project, Sequence, TrackId, TransitionId};
+use genfilm_time::{FrameRate, Tick};
 use serde::{Deserialize, Serialize};
 
 pub use common::{file_url_to_path, path_to_file_url, resolve_path};
@@ -59,11 +59,11 @@ pub use comp::ExtractedMedia;
 /// Warn once when an export cannot carry exact marker metadata, including nested/source markers.
 fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut Report) {
     if !project.custom_colors.is_empty() {
-        report.warn("This format does not preserve the saved custom-color palette or its swatch names. Use a FilmCraft project or OTIO to retain the palette.");
+        report.warn("This format does not preserve the saved custom-color palette or its swatch names. Use a GenFilm project or OTIO to retain the palette.");
     }
     let mut pending = std::collections::BTreeSet::from([sequence]);
     let mut seen = std::collections::BTreeSet::new();
-    let extra = |m: &filmcraft_project::Marker| m.custom_color.is_some() || !m.author.is_empty() || !m.url.is_empty();
+    let extra = |m: &genfilm_project::Marker| m.custom_color.is_some() || !m.author.is_empty() || !m.url.is_empty();
     while let Some(id) = pending.pop_first() {
         if !seen.insert(id) {
             continue;
@@ -91,7 +91,7 @@ fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut R
                 _ => false,
             };
         if has_extra {
-            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a FilmCraft project or OTIO for those properties.");
+            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a GenFilm project or OTIO for those properties.");
             return;
         }
     }
@@ -118,7 +118,7 @@ pub enum Format {
 }
 
 impl Format {
-    /// The formats FilmCraft both imports and exports. [`Format::Prproj`] is import only.
+    /// The formats GenFilm both imports and exports. [`Format::Prproj`] is import only.
     pub const ALL: [Format; 6] = [Format::Edl, Format::Fcp7Xml, Format::Fcpxml, Format::Otio, Format::Aaf, Format::Omf];
 
     pub fn name(self) -> &'static str {
@@ -383,7 +383,7 @@ pub(crate) fn finish_import(imported: &mut Imported, report: &mut Report) -> Res
 /// and out of it). A sequence that still fails the check (its settings: the host decides about
 /// those) refuses the import.
 pub(crate) fn bound_sequence_times(imported: &mut Imported, report: &mut Report) -> Result<()> {
-    use filmcraft_project::bounded_time_range as bounded;
+    use genfilm_project::bounded_time_range as bounded;
     // Shortened to end at Tick::MAX if it starts inside the range; None to leave it out.
     let fit = |start: Tick, duration: Tick| -> Option<Tick> {
         if bounded(start, duration) {
@@ -658,7 +658,7 @@ pub fn merge_into(target: &mut Project, fragment: Imported, bin: Option<BinId>) 
     for (old, mut it) in frag.items {
         it.id = ids.item(target, old);
         it.created = it.id.0;
-        if let Some(stack) = it.metadata.get_mut(filmcraft_project::FREEFORM_STACK)
+        if let Some(stack) = it.metadata.get_mut(genfilm_project::FREEFORM_STACK)
             && let Ok(old) = stack.parse()
         {
             *stack = ids.item(target, ItemId(old)).0.to_string();
@@ -884,8 +884,8 @@ mod report_tests {
 #[cfg(test)]
 mod sequence_time_tests {
     use super::*;
-    use filmcraft_project::{Caption, CaptionFormat, CaptionTrack};
-    use filmcraft_time::TimeRange;
+    use genfilm_project::{Caption, CaptionFormat, CaptionTrack};
+    use genfilm_time::TimeRange;
 
     const TWO_CUTS: &str = "TITLE: Bounds
 FCM: NON-DROP FRAME

@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, BezPath, FillRule, Rect};
-use vectorcraft_color::BlendMode as Blend;
-use vectorcraft_doc::Node;
+use genvector_color::BlendMode as Blend;
+use genvector_doc::Node;
 use vello_cpu::peniko::{self, BlendMode, Compose, Mix};
 use vello_cpu::{Pixmap, RenderContext};
 

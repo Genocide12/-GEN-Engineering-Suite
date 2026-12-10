@@ -2,10 +2,10 @@
 
 use egui::{Align2, Color32, CornerRadius, FontId, Painter, Rect, Stroke, StrokeKind, TextureHandle, TextureId, pos2};
 use egui_phosphor::regular as ic;
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::Source;
+use gentexture_engine::compose::ThumbTarget;
+use gentexture_engine::core::Source;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::shown_color;
 use crate::theme::Tokens;
 
@@ -19,7 +19,7 @@ pub(crate) enum SlotThumbnail {
 }
 
 /// The picture of `source`: its uniform colour, the procedural's or image's thumbnail, the anchored stack, a glyph for what has none
-pub(crate) fn thumbnail(app: &mut TextureCraftApp, ctx: &egui::Context, source: &Source) -> SlotThumbnail {
+pub(crate) fn thumbnail(app: &mut GenTextureApp, ctx: &egui::Context, source: &Source) -> SlotThumbnail {
     match source {
         Source::Uniform(value) => SlotThumbnail::Swatch(shown_color(*value)),
         Source::Procedural { pattern, .. } => app.thumbs.procedural(ctx, pattern.kind).map_or(SlotThumbnail::Glyph(ic::WAVE_SINE), SlotThumbnail::Texture),

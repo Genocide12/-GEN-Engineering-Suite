@@ -1466,7 +1466,7 @@ mod tests {
         out
     }
 
-    /// The vendored `tests/data/issue_2621_solidcraft_m10_filleted_boss.smb`: a boss with
+    /// The vendored `tests/data/issue_2621_gensolid_m10_filleted_boss.smb`: a boss with
     /// a filleted rim.
     fn filleted_boss(k: &mut Kernel) -> Brep {
         use crate::geom::attribute::AttributeStore;
@@ -1475,7 +1475,7 @@ mod tests {
         use crate::topology::topology::NotifyRecords;
         let bytes = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../solidcore/tests/data/issue_2621_solidcraft_m10_filleted_boss.smb"
+            "/../solidcore/tests/data/issue_2621_gensolid_m10_filleted_boss.smb"
         ));
         let fresh = Brep::new();
         let mut store = AttributeStore::new();

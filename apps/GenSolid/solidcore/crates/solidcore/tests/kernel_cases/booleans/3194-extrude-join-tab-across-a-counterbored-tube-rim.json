@@ -275,7 +275,7 @@
     "method": "a tube r20 h40 (cylinder r20 h40, bore r16 cut through, counterbore r18 cut 5 deep from the top): 144*40*pi - 68*5*pi = 5420 pi; the tab x 18.5..22, y -2..2, z 34..40 lies outside r 18 so it adds only what is outside r 20: 6*(14 - (Int(-2..2) sqrt(400-y^2) dy = 2 sqrt(396) + 400 asin(0.1) - 74)); V = 5420 pi + that = 17076.233387",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3194"
+      "tangency-labs/gensolid#3194"
     ],
     "volume_mm3": 17076.233386763346,
     "what": "a 3.5 x 4 rectangle sketched on a counterbored tube's top rim, sticking out past its outer wall, extruded 6 down with Join: the tab's top is coplanar with the rim and its sides cut the outer cylinder; the join failed with 'no result'"
@@ -312,7 +312,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3194"
+    "tangency-labs/gensolid#3194"
   ],
   "traced_ops": [
     "extrude",

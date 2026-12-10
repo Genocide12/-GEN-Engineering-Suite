@@ -304,8 +304,8 @@
   "method": "The result is C u B u F. C: the post's cylinder (x-25)^2 + y^2 <= 100 over 0 <= z <= 20, 2000*pi. B less C: the straight part |x| <= 25, |y| <= 10, 0 <= z <= 10 cut by |y| + z <= 19 is 10000 - 2*25 = 9950; the left half disc bevelled by a cone, 500*pi - pi*(29/3)*(1/2); the right half of the rectangle inside C is 500*pi less the two wedges W = int_9^10 (y - 9) sqrt(100 - y^2) dy = 19*sqrt(19)/3 + 40.5*sqrt(19) - 225*pi + 450*asin(0.9) that the bevel would take inside C, so B less C = 9950 - 29*pi/6 + 2W. F: the concave bevel outside C, 10 <= r <= 21 - z on x <= 25 for 10 <= z <= 11, a half ring of triangle 1/2 at radius 31/3, 31*pi/6, cut by |y| + z <= 19: with s = 21 - z, each side loses Q = int_10^11 [A(s) - B(s)] ds, A(s) = (s^2/2)(pi/2 - asin((s-2)/s)) - ((s-2)/2)*sqrt(4s-4) (the ring of radius s above y = s - 2), B(s) = G(10) - G(s-2), G(y) = (y/2)*sqrt(100-y^2) + 50*asin(y/10) (the disc of radius 10 above y = s - 2); Q = 2.96899202570889 by Simpson's rule (1e4 intervals, converged to 1e-15). V = 2000*pi + 9950 + pi/3 + 2W - 2Q = 16230.653924441.",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#24691",
-   "tangency-labs/solidcraft#24060"
+   "tangency-labs/gensolid#24691",
+   "tangency-labs/gensolid#24060"
   ],
   "tolerance": {
    "rel": 1e-09
@@ -324,11 +324,11 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#24691",
-  "tangency-labs/solidcraft#24060"
+  "tangency-labs/gensolid#24691",
+  "tangency-labs/gensolid#24060"
  ],
  "ungraded": [
-  "continuity: SolidCraft computes it"
+  "continuity: GenSolid computes it"
  ],
  "what": "A slot bar (round ends R = 10 centred at x = -25 and x = 25, 10 mm high on XY) carries a post of radius 10 on its right end, coaxial with it (z 10 to 20), so the bar's end wall and the post's wall are one cylinder. The top rim y = 10, the left arc and the rim y = -10 are convex; the post's foot, the half circle x <= 25 at z = 10, is concave, and the rims run on into it tangentially at (25, +-10, 10). A Two Distances chamfer, 1 mm along the face facing up and 1 mm along the other face, on all four edges in one step. Every edge's two faces meet at a right angle, so this is the same chamfer as one 1 mm chamfer on all four edges, and the same shape: the convex bevels are built first and the concave one on what they leave, so the convex bevel y + z = 19 runs on until it meets the post's cylinder (carried on below z = 10) and the concave bevel, cut by the convex ones, ends in a point. No free-form corner face: the base's 7 faces and one bevel per edge. Volume as derived for 24060-chamfer-slot-rim-running-into-post-foot.",
  "why_not": []

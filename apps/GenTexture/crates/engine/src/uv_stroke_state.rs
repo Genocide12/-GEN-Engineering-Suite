@@ -1,7 +1,7 @@
 //! Where a stroke in the 2D view is between pointer samples.
 
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{BrushSettings, UvStamp};
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::{BrushSettings, UvStamp};
 
 /// Shortest spacing, including stamps with zero pressure and radius.
 const MIN_UV_STAMP_STEP: f32 = 1e-5;

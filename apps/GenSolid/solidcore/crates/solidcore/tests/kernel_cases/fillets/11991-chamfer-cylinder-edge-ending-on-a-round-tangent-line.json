@@ -59,7 +59,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#11991"
+      "tangency-labs/gensolid#11991"
     ],
     "tolerance": {
       "rel": 1e-09
@@ -77,7 +77,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#11991",
+    "tangency-labs/gensolid#11991",
     "tangency-labs/solidcore#2843"
   ],
   "ungraded": [],

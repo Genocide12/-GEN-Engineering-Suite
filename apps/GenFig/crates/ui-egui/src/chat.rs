@@ -1,6 +1,6 @@
 //! The Agent tab: the conversation with the agent, filling the left panel.
 //!
-//! The panel owns the worker thread ([`figcraft_agent::Worker`]); every tool call the model asks
+//! The panel owns the worker thread ([`genfig_agent::Worker`]); every tool call the model asks
 //! for goes to the UI thread through the bridge ([`Chat::take_bridge_calls`]) and runs like a
 //! control request, so the agent and an external MCP client behave the same.
 //!
@@ -13,10 +13,10 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
 use egui::{Align, CornerRadius, Layout, Margin, RichText, Sense, Stroke, Ui, pos2, vec2};
-use figcraft_agent::bridge::{self, Bridge};
-use figcraft_agent::cli::Status as CliStatus;
-use figcraft_agent::config::Reasoning;
-use figcraft_agent::{AGENT_NAME, AgentsFile, ApiKind, ChatEvent, PRESETS, Provider, SUBSCRIPTIONS, Usage, Worker};
+use genfig_agent::bridge::{self, Bridge};
+use genfig_agent::cli::Status as CliStatus;
+use genfig_agent::config::Reasoning;
+use genfig_agent::{AGENT_NAME, AgentsFile, ApiKind, ChatEvent, PRESETS, Provider, SUBSCRIPTIONS, Usage, Worker};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -113,7 +113,7 @@ pub enum SelKind {
 /// An image attached to the next request.
 pub struct Attachment {
     pub name: String,
-    pub image: figcraft_agent::neutral::Image,
+    pub image: genfig_agent::neutral::Image,
     thumb: Option<egui::TextureHandle>,
 }
 
@@ -225,7 +225,7 @@ pub(crate) struct SentRequest {
     hidden: String,
     skills: Vec<String>,
     image_names: Vec<String>,
-    images: Vec<figcraft_agent::neutral::Image>,
+    images: Vec<genfig_agent::neutral::Image>,
 }
 
 /// An API-key connection being tried: the preset, and the provider with its model list once the
@@ -262,19 +262,19 @@ pub struct Chat {
     turn_mark: Option<usize>,
     /// The document as the turn found it, and as the last finished step left it: comparing
     /// them with the document now tells which layers an answer, or a step, changed.
-    turn_doc: Option<Arc<figcraft_doc::Document>>,
-    step_doc: Option<Arc<figcraft_doc::Document>>,
+    turn_doc: Option<Arc<genfig_doc::Document>>,
+    step_doc: Option<Arc<genfig_doc::Document>>,
     /// The tool card that just finished, waiting for its changed layers.
     last_ended: Option<usize>,
     /// The document on screen and its undo and redo depth, read each frame for the answers'
     /// Undo and Redo buttons.
     history_now: Option<(u64, (usize, usize))>,
     /// The turn's document as it is now, read with `history_now`.
-    doc_now: Option<Arc<figcraft_doc::Document>>,
+    doc_now: Option<Arc<genfig_doc::Document>>,
     /// The answer entry whose Undo or Redo ran last (or that just finished), and the document it
     /// left: its buttons work only while the document is still that one. The undo depth alone
     /// can come back to the same number after the person undid a step and made one of their own.
-    answer_doc: Option<(usize, Arc<figcraft_doc::Document>)>,
+    answer_doc: Option<(usize, Arc<genfig_doc::Document>)>,
     /// When the turn started and the tokens used before it, for the line under the answer.
     turn_started: Option<std::time::Instant>,
     usage_before: Usage,
@@ -295,7 +295,7 @@ pub struct Chat {
     /// Instructions for the model that go with the next request without showing in its bubble.
     hidden: Option<String>,
     /// The skills: built in and the person's own (`agent-skills/` beside `agents.json`).
-    pub(crate) skills: Vec<figcraft_agent::skills::Skill>,
+    pub(crate) skills: Vec<genfig_agent::skills::Skill>,
     skills_dir: Option<PathBuf>,
     /// The Skills screen is showing, and the skill being edited there.
     pub skills_open: bool,
@@ -365,7 +365,7 @@ pub struct Chat {
     agent_steps: i64,
     /// The document as the agent's last call left it. Another one in its place means the person
     /// changed it in between, even where the undo depth came out the same (undo, then a new edit).
-    agent_doc: Option<Arc<figcraft_doc::Document>>,
+    agent_doc: Option<Arc<genfig_doc::Document>>,
     /// The person changed the document between the agent's calls this turn.
     mixed: bool,
     /// The conversation on screen, when it is not the document's first one (`<slug>-<time>`).
@@ -390,7 +390,7 @@ impl Chat {
             file.active = 0;
         }
         self.agents = file;
-        self.auto = self.agents.permission == figcraft_agent::Permission::Auto;
+        self.auto = self.agents.permission == genfig_agent::Permission::Auto;
         self.chats_dir = path.as_deref().and_then(Path::parent).map(|d| d.join("agent-chats"));
         self.skills_dir = path.as_deref().and_then(Path::parent).map(|d| d.join("agent-skills"));
         self.reload_skills();
@@ -402,7 +402,7 @@ impl Chat {
 
     /// Read the skills again (built in and the person's own) and hand them to the agent.
     pub(crate) fn reload_skills(&mut self) {
-        self.skills = figcraft_agent::skills::load(self.skills_dir.as_deref());
+        self.skills = genfig_agent::skills::load(self.skills_dir.as_deref());
         self.share_skills();
     }
 
@@ -562,7 +562,7 @@ impl Chat {
 
     fn set_auto(&mut self, auto: bool) {
         self.auto = auto;
-        self.agents.permission = if auto { figcraft_agent::Permission::Auto } else { figcraft_agent::Permission::AskFiles };
+        self.agents.permission = if auto { genfig_agent::Permission::Auto } else { genfig_agent::Permission::AskFiles };
         self.save();
         if let Some(w) = &self.worker {
             w.set_auto(auto);
@@ -613,7 +613,7 @@ impl Chat {
 
     /// The tool calls waiting to run: each becomes a control request, exactly like one from the
     /// control channel, so window routing, screenshots and automation roots apply.
-    pub(crate) fn take_bridge_calls(&mut self, roots: Option<Arc<figcraft_engine::file_access::Roots>>) -> Vec<ControlRequest> {
+    pub(crate) fn take_bridge_calls(&mut self, roots: Option<Arc<genfig_engine::file_access::Roots>>) -> Vec<ControlRequest> {
         let mut requests = Vec::new();
         let Some(bridge) = &self.bridge else { return requests };
         while let Ok(call) = bridge.calls.try_recv() {
@@ -655,7 +655,7 @@ impl Chat {
         self.park_queue();
         self.conv_key = (Some(&key) != self.doc_key.as_ref()).then_some(key.clone());
         if let Some(path) = self.current_path() {
-            let _ = figcraft_agent::config::write_private(&path, key.as_bytes());
+            let _ = genfig_agent::config::write_private(&path, key.as_bytes());
         }
         self.entries = self.load_entries();
         self.approvals.clear();
@@ -783,7 +783,7 @@ impl Chat {
         let start = self.entries.len().saturating_sub(200);
         let file = EntriesFile { version: 1, entries: self.entries[start..].to_vec() };
         if let Ok(bytes) = serde_json::to_vec(&file) {
-            let _ = figcraft_agent::config::write_private(&path, &bytes);
+            let _ = genfig_agent::config::write_private(&path, &bytes);
         }
     }
 
@@ -797,7 +797,7 @@ impl Chat {
     }
 
     /// Once a turn is over, work out how many undo steps it added, for "Undo turn".
-    pub fn finish_turn(&mut self, session: &figcraft_engine::Session) {
+    pub fn finish_turn(&mut self, session: &genfig_engine::Session) {
         self.history_now = session.ds().ok().map(|d| (d.uid, session.undo_depth()));
         self.doc_now = doc_of(session, self.document);
         if self.running {
@@ -834,7 +834,7 @@ impl Chat {
     }
 
     /// A tool card just finished: note the layers its step changed.
-    pub fn record_step(&mut self, session: &figcraft_engine::Session) {
+    pub fn record_step(&mut self, session: &genfig_engine::Session) {
         let Some(i) = self.last_ended.take() else { return };
         let Some(now) = doc_of(session, self.document) else { return };
         let before = self.step_doc.replace(now.clone()).or_else(|| self.turn_doc.clone());
@@ -1015,7 +1015,7 @@ impl Chat {
         };
         if save {
             let draft = draft.clone();
-            match figcraft_agent::skills::save(&dir, &draft.name, &draft.description, &draft.body, draft.file.as_deref()) {
+            match genfig_agent::skills::save(&dir, &draft.name, &draft.description, &draft.body, draft.file.as_deref()) {
                 Ok(_) => {
                     self.skill_edit = None;
                     self.error = None;
@@ -1039,7 +1039,7 @@ impl Chat {
 
     /// A request goes out: pin the document in front, and note it as it is now, to tell later
     /// what the answer changed.
-    pub(crate) fn begin_turn(&mut self, session: &figcraft_engine::Session) {
+    pub(crate) fn begin_turn(&mut self, session: &genfig_engine::Session) {
         self.reset_turn();
         self.running = true;
         self.document = session.ds().ok().map(|d| d.uid);
@@ -1054,7 +1054,7 @@ impl Chat {
     }
 
     /// Note that the document changed since the agent last left it (the person's edit).
-    fn check_agent_doc(&mut self, session: &figcraft_engine::Session) {
+    fn check_agent_doc(&mut self, session: &genfig_engine::Session) {
         if let (Some(left), Some(now)) = (&self.agent_doc, doc_of(session, self.document))
             && !Arc::ptr_eq(left, &now)
         {
@@ -1064,13 +1064,13 @@ impl Chat {
 
     /// One of the agent's calls is about to run: its undo depth on the turn's document while that
     /// is in front, for [`after_agent_call`](Self::after_agent_call).
-    pub(crate) fn before_agent_call(&mut self, session: &figcraft_engine::Session) -> Option<usize> {
+    pub(crate) fn before_agent_call(&mut self, session: &genfig_engine::Session) -> Option<usize> {
         self.check_agent_doc(session);
         session.ds().ok().filter(|d| Some(d.uid) == self.document).map(|_| session.undo_depth().0)
     }
 
     /// The agent's call ran: count its undo steps and keep the document as it left it.
-    pub(crate) fn after_agent_call(&mut self, session: &figcraft_engine::Session, before: usize) {
+    pub(crate) fn after_agent_call(&mut self, session: &genfig_engine::Session, before: usize) {
         if session.ds().ok().is_some_and(|d| Some(d.uid) == self.document) {
             self.agent_steps += session.undo_depth().0 as i64 - before as i64;
         }
@@ -1151,7 +1151,7 @@ impl Chat {
             egui::ColorImage::from_rgba_unmultiplied([small.width() as usize, small.height() as usize], small.as_raw()),
             egui::TextureOptions::LINEAR,
         );
-        self.images.push(Attachment { name, image: figcraft_agent::neutral::Image { mime: "image/png".into(), data }, thumb: Some(thumb) });
+        self.images.push(Attachment { name, image: genfig_agent::neutral::Image { mime: "image/png".into(), data }, thumb: Some(thumb) });
         self.error = None;
     }
 
@@ -1193,7 +1193,7 @@ impl Chat {
         let (tx, rx) = channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let found: Vec<(ApiKind, CliStatus)> = SUBSCRIPTIONS.iter().map(|s| (s.kind, figcraft_agent::cli::status(s.kind))).collect();
+            let found: Vec<(ApiKind, CliStatus)> = SUBSCRIPTIONS.iter().map(|s| (s.kind, genfig_agent::cli::status(s.kind))).collect();
             let _ = tx.send(found);
             ctx.request_repaint();
         });
@@ -1227,8 +1227,8 @@ impl Chat {
         let (tx, rx) = channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let result = figcraft_agent::list_models(&provider).map(|models| {
-                provider.model = figcraft_agent::pick_model(prefer, &models).unwrap_or_default();
+            let result = genfig_agent::list_models(&provider).map(|models| {
+                provider.model = genfig_agent::pick_model(prefer, &models).unwrap_or_default();
                 provider.models = models;
                 provider
             });
@@ -1302,7 +1302,7 @@ impl Chat {
         let (tx, rx) = channel();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(figcraft_agent::list_models(&p));
+            let _ = tx.send(genfig_agent::list_models(&p));
             ctx.request_repaint();
         });
         self.fetching = Some((index, identity, rx));
@@ -1881,7 +1881,7 @@ impl Chat {
             *action = action.take().or(Some(Action::RefreshCli));
         }
         section(ui, t, tr("Use a subscription"));
-        caption(ui, t, tr("Sign in once in the program itself; FigCraft uses that sign-in and never sees it."));
+        caption(ui, t, tr("Sign in once in the program itself; GenFig uses that sign-in and never sees it."));
         for s in SUBSCRIPTIONS {
             let status = self.cli_status(s.kind).cloned();
             let connected = self.agents.providers.iter().position(|p| p.kind == s.kind);
@@ -1921,7 +1921,7 @@ impl Chat {
         }
         ui.add_space(8.0);
         section(ui, t, tr("Use an API key"));
-        caption(ui, t, tr("Paste a key and FigCraft picks a model for you. Keys stay in this app's settings, readable only by you."));
+        caption(ui, t, tr("Paste a key and GenFig picks a model for you. Keys stay in this app's settings, readable only by you."));
         for (i, preset) in PRESETS.iter().enumerate() {
             if !full && !preset.needs_key() {
                 continue;
@@ -2454,22 +2454,22 @@ fn changes_row(ui: &mut Ui, t: &Tokens, entry: &Entry, can_undo: bool, can_redo:
 }
 
 /// The document with uid `uid`, open in the session.
-fn doc_of(session: &figcraft_engine::Session, uid: Option<u64>) -> Option<Arc<figcraft_doc::Document>> {
+fn doc_of(session: &genfig_engine::Session, uid: Option<u64>) -> Option<Arc<genfig_doc::Document>> {
     let uid = uid?;
     session.docs.iter().find(|d| d.uid == uid).map(|d| d.doc.clone())
 }
 
 /// The layers on pages that are new or edited in `after`, at the level a person thinks of: a new
 /// card, not each of its children; the edited child, not the frame that only took it in.
-pub(crate) fn changed_layers(before: &figcraft_doc::Document, after: &figcraft_doc::Document) -> Vec<u64> {
+pub(crate) fn changed_layers(before: &genfig_doc::Document, after: &genfig_doc::Document) -> Vec<u64> {
     use std::collections::{HashMap, HashSet};
     const MAX: usize = 500;
     if std::ptr::eq(before, after) {
         return Vec::new();
     }
-    let pages: HashSet<figcraft_doc::NodeId> = after.pages.iter().copied().collect();
+    let pages: HashSet<genfig_doc::NodeId> = after.pages.iter().copied().collect();
     // Each changed layer, and whether it is new.
-    let mut changed: Vec<(figcraft_doc::NodeId, bool)> = Vec::new();
+    let mut changed: Vec<(genfig_doc::NodeId, bool)> = Vec::new();
     for n in after.nodes() {
         if pages.contains(&n.id) || !after.page_of(n.id).is_some_and(|p| pages.contains(&p)) {
             continue;
@@ -2480,9 +2480,9 @@ pub(crate) fn changed_layers(before: &figcraft_doc::Document, after: &figcraft_d
             _ => {}
         }
     }
-    let is_new: HashMap<figcraft_doc::NodeId, bool> = changed.iter().copied().collect();
-    let mut holds_change: HashSet<figcraft_doc::NodeId> = HashSet::new();
-    let mut under_new: HashSet<figcraft_doc::NodeId> = HashSet::new();
+    let is_new: HashMap<genfig_doc::NodeId, bool> = changed.iter().copied().collect();
+    let mut holds_change: HashSet<genfig_doc::NodeId> = HashSet::new();
+    let mut under_new: HashSet<genfig_doc::NodeId> = HashSet::new();
     for (id, _) in &changed {
         for a in after.ancestors(*id) {
             match is_new.get(&a) {
@@ -3061,7 +3061,7 @@ fn send(app: &mut FigApp, ctx: &egui::Context) {
             }
             let attachments = std::mem::take(&mut app.chat.images);
             let image_names: Vec<String> = attachments.iter().map(|a| a.name.clone()).collect();
-            let images: Vec<figcraft_agent::neutral::Image> = attachments.into_iter().map(|a| a.image).collect();
+            let images: Vec<genfig_agent::neutral::Image> = attachments.into_iter().map(|a| a.image).collect();
             (hidden, skill_names, image_names, images)
         }
     };
@@ -3103,7 +3103,7 @@ fn send(app: &mut FigApp, ctx: &egui::Context) {
 /// Everything a request carries besides the person's words: the skills, the design system and
 /// documents, the pages and the layers' design context. The documents get what is left of the
 /// smallest request a model takes after the rest, the person's `words` and the `images`.
-pub(crate) fn request_context(app: &mut FigApp, layers: &[LayerRef], words: &str, images: &[figcraft_agent::neutral::Image]) -> Option<String> {
+pub(crate) fn request_context(app: &mut FigApp, layers: &[LayerRef], words: &str, images: &[genfig_agent::neutral::Image]) -> Option<String> {
     let selection = selection_context(app, layers);
     let pages = pages_context(app);
     let skills = skills_catalog(&mut app.chat);
@@ -3112,7 +3112,7 @@ pub(crate) fn request_context(app: &mut FigApp, layers: &[LayerRef], words: &str
     let asked = words.len() + if vision { images.iter().map(|i| i.data.len()).sum() } else { 100 };
     // Each part is followed by a blank line, and the context by one before the words.
     let used = asked + [&skills, &pages, &selection].into_iter().flatten().map(|s| s.len() + 2).sum::<usize>() + 4;
-    let design = design_system(app, figcraft_agent::session::MIN_REQUEST.saturating_sub(used));
+    let design = design_system(app, genfig_agent::session::MIN_REQUEST.saturating_sub(used));
     let parts: Vec<String> = [skills, design, pages, selection].into_iter().flatten().collect();
     (!parts.is_empty()).then(|| parts.join("\n\n"))
 }
@@ -3128,7 +3128,7 @@ pub(crate) fn selection_context(app: &mut FigApp, layers: &[LayerRef]) -> Option
         let mut ids: Vec<u64> = Vec::new();
         let mut names: Vec<String> = Vec::new();
         for l in layers {
-            let id = figcraft_doc::NodeId(l.id);
+            let id = genfig_doc::NodeId(l.id);
             if doc.pages.contains(&id) {
                 let kids = doc.node(id).map(|n| n.children.clone()).unwrap_or_default();
                 names.push(format!("the page \"{}\" (id {}, {} top-level layers)", l.name, l.id, kids.len()));
@@ -3148,7 +3148,7 @@ pub(crate) fn selection_context(app: &mut FigApp, layers: &[LayerRef]) -> Option
     };
     let value = app.session.execute("inspect.designContext", &params).ok()?;
     let text = serde_json::to_string(&value).ok()?;
-    let text = figcraft_agent::neutral::clip(&text, 24_000);
+    let text = genfig_agent::neutral::clip(&text, 24_000);
     Some(format!(
         "[Context from the open document. {intro} Below is their `inspect.designContext`; coordinates are page units. Use the tools to read more.]\n{text}"
     ))
@@ -3163,7 +3163,7 @@ fn refresh_selection(app: &mut FigApp) {
         // Same layers: only their names may have changed.
         if let Ok(doc) = app.session.doc() {
             for (l, _) in &mut app.chat.selection {
-                if let Some(n) = doc.node(figcraft_doc::NodeId(l.id)) {
+                if let Some(n) = doc.node(genfig_doc::NodeId(l.id)) {
                     l.name.clone_from(&n.name);
                 }
             }
@@ -3277,8 +3277,8 @@ add one with page.add {name}; move frames with object.moveToPage {ids, page}. Pu
             if more > 0 { format!(" and {more} more") } else { String::new() }
         ));
     }
-    if !doc.pages.iter().any(|p| doc.node(*p).is_some_and(|n| figcraft_agent::brief::is_page(&n.name))) {
-        text.push_str(&format!("\nThis file has no '{}' page yet.", figcraft_agent::brief::PAGE));
+    if !doc.pages.iter().any(|p| doc.node(*p).is_some_and(|n| genfig_agent::brief::is_page(&n.name))) {
+        text.push_str(&format!("\nThis file has no '{}' page yet.", genfig_agent::brief::PAGE));
     }
     let mut h = std::collections::hash_map::DefaultHasher::new();
     text.hash(&mut h);
@@ -3293,7 +3293,7 @@ add one with page.add {name}; move frames with object.moveToPage {ids, page}. Pu
 /// The skills the model can load, told once per conversation and again when they changed.
 fn skills_catalog(chat: &mut Chat) -> Option<String> {
     use std::hash::{Hash, Hasher};
-    let text = figcraft_agent::skills::catalog(&chat.skills)?;
+    let text = genfig_agent::skills::catalog(&chat.skills)?;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     text.hash(&mut h);
     let hash = h.finish();
@@ -3335,15 +3335,15 @@ pub(crate) fn design_system(app: &mut FigApp, room: usize) -> Option<String> {
     });
     let components: Vec<String> = match app.session.doc() {
         Ok(doc) => {
-            let pages: std::collections::HashSet<figcraft_doc::NodeId> = doc.pages.iter().copied().collect();
+            let pages: std::collections::HashSet<genfig_doc::NodeId> = doc.pages.iter().copied().collect();
             doc.nodes()
-                .filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Component { .. } | figcraft_doc::NodeKind::ComponentSet { .. }))
+                .filter(|n| matches!(n.kind, genfig_doc::NodeKind::Component { .. } | genfig_doc::NodeKind::ComponentSet { .. }))
                 // A variant is listed through its set.
-                .filter(|n| !n.parent.and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, figcraft_doc::NodeKind::ComponentSet { .. })))
+                .filter(|n| !n.parent.and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, genfig_doc::NodeKind::ComponentSet { .. })))
                 .filter(|n| doc.page_of(n.id).is_some_and(|p| pages.contains(&p)))
                 .take(80)
                 .map(|n| {
-                    let set = if matches!(n.kind, figcraft_doc::NodeKind::ComponentSet { .. }) { " (set of variants)" } else { "" };
+                    let set = if matches!(n.kind, genfig_doc::NodeKind::ComponentSet { .. }) { " (set of variants)" } else { "" };
                     format!("\"{}\" id {}{set}", n.name, n.id.0)
                 })
                 .collect()
@@ -3359,17 +3359,17 @@ shadows with effectStyle, existing components with instance.create. Add a raw va
     }
     if let Some(v) = &styles {
         text.push_str("\nStyles: ");
-        text.push_str(&figcraft_agent::neutral::clip(&v.to_string(), 8_000));
+        text.push_str(&genfig_agent::neutral::clip(&v.to_string(), 8_000));
     }
     if let Some(v) = &variables {
         text.push_str("\nVariables: ");
-        text.push_str(&figcraft_agent::neutral::clip(&v.to_string(), 8_000));
+        text.push_str(&genfig_agent::neutral::clip(&v.to_string(), 8_000));
     }
     if !components.is_empty() {
         text.push_str("\nComponents: ");
         text.push_str(&components.join(", "));
     }
-    let documents = app.session.doc().ok().and_then(|doc| figcraft_agent::documents::context(doc, room.saturating_sub(text.len() + 2)));
+    let documents = app.session.doc().ok().and_then(|doc| genfig_agent::documents::context(doc, room.saturating_sub(text.len() + 2)));
     if let Some(d) = documents {
         if !text.is_empty() {
             text.push_str("\n\n");
@@ -3383,7 +3383,7 @@ shadows with effectStyle, existing components with instance.create. Add a raw va
     text.hash(&mut h);
     // The text holds long documents shortened: an edit in what was left out is a change too.
     if let Ok(doc) = app.session.doc() {
-        figcraft_agent::documents::list(doc).iter().for_each(|(_, md)| md.hash(&mut h));
+        genfig_agent::documents::list(doc).iter().for_each(|(_, md)| md.hash(&mut h));
     }
     let hash = h.finish();
     if app.chat.design_sent == Some(hash) {
@@ -3417,11 +3417,11 @@ pub(crate) fn token_query(text: &str, cursor: usize, trigger: char) -> Option<(u
 
 /// The layers an @ query names, best first: components, pages, then frames, then the rest; a
 /// name starting with the query before one containing it.
-pub(crate) fn mention_candidates(doc: &figcraft_doc::Document, query: &str) -> Vec<MentionHit> {
-    use figcraft_doc::NodeKind as K;
+pub(crate) fn mention_candidates(doc: &genfig_doc::Document, query: &str) -> Vec<MentionHit> {
+    use genfig_doc::NodeKind as K;
     const MAX: usize = 8;
     let q = query.to_lowercase();
-    let pages: std::collections::HashSet<figcraft_doc::NodeId> = doc.pages.iter().copied().collect();
+    let pages: std::collections::HashSet<genfig_doc::NodeId> = doc.pages.iter().copied().collect();
     let mut hits: Vec<(u8, bool, MentionHit)> = Vec::new();
     for n in doc.nodes() {
         let on_page = pages.contains(&n.id) || doc.page_of(n.id).is_some_and(|p| pages.contains(&p));
@@ -3452,8 +3452,8 @@ pub(crate) fn mention_candidates(doc: &figcraft_doc::Document, query: &str) -> V
 }
 
 /// What the selection is, from its layers' kinds.
-fn selection_kind(doc: &figcraft_doc::Document, ids: &[figcraft_doc::NodeId]) -> SelKind {
-    use figcraft_doc::NodeKind as K;
+fn selection_kind(doc: &genfig_doc::Document, ids: &[genfig_doc::NodeId]) -> SelKind {
+    use genfig_doc::NodeKind as K;
     let kinds: Vec<&K> = ids.iter().filter_map(|id| doc.node(*id)).map(|n| &n.kind).collect();
     if kinds.is_empty() {
         SelKind::None
@@ -3528,9 +3528,9 @@ fn undo_changes(app: &mut FigApp, i: usize, undo: bool) {
 /// first) and zoom to them.
 fn show_layers(app: &mut FigApp, ids: &[u64]) {
     let Ok(doc) = app.session.doc() else { return };
-    let present: Vec<u64> = ids.iter().copied().filter(|id| doc.contains(figcraft_doc::NodeId(*id))).collect();
-    let page = present.first().and_then(|id| doc.page_of(figcraft_doc::NodeId(*id)));
-    let on_page: Vec<u64> = present.into_iter().filter(|id| doc.page_of(figcraft_doc::NodeId(*id)) == page).collect();
+    let present: Vec<u64> = ids.iter().copied().filter(|id| doc.contains(genfig_doc::NodeId(*id))).collect();
+    let page = present.first().and_then(|id| doc.page_of(genfig_doc::NodeId(*id)));
+    let on_page: Vec<u64> = present.into_iter().filter(|id| doc.page_of(genfig_doc::NodeId(*id)) == page).collect();
     if on_page.is_empty() {
         app.chat.error = Some(tr("Those layers are no longer in this file.").to_string());
         return;

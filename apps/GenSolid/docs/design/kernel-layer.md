@@ -1,6 +1,6 @@
-# A swappable kernel layer in SolidCraft
+# A swappable kernel layer in GenSolid
 
-Status: approved by the owner in full. He approved phase 1, the seam (§12), on 2026-11-24, and on 2026-11-26 every later phase of §12 as well: "I asked for it". Phase 1 is the kernel interface in SolidCraft, the solidcore adapter behind it, and SolidCraft calling the kernel only through that interface. No second kernel is planned or being built. On 2026-11-28 he amended the body format: "basically if solidcore is deleted it should still work". A body now lives in its own kernel's form, and the record is an exchange format only (§3; the stages are in §12). On 2026-12-07 he amended where maths lives: solidcore is cut into as many crates as we can, the app may use solidcore's kernel-free maths crates directly, and SolidCraft keeps no maths library of its own (§3, "One maths library: solidcore's crates"). The later sections describe what the seam must allow, so that the interface is right the first time; they are not a plan to add another kernel.
+Status: approved by the owner in full. He approved phase 1, the seam (§12), on 2026-11-24, and on 2026-11-26 every later phase of §12 as well: "I asked for it". Phase 1 is the kernel interface in GenSolid, the solidcore adapter behind it, and GenSolid calling the kernel only through that interface. No second kernel is planned or being built. On 2026-11-28 he amended the body format: "basically if solidcore is deleted it should still work". A body now lives in its own kernel's form, and the record is an exchange format only (§3; the stages are in §12). On 2026-12-07 he amended where maths lives: solidcore is cut into as many crates as we can, the app may use solidcore's kernel-free maths crates directly, and GenSolid keeps no maths library of its own (§3, "One maths library: solidcore's crates"). The later sections describe what the seam must allow, so that the interface is right the first time; they are not a plan to add another kernel.
 
 ## Why we're doing this
 
@@ -11,7 +11,7 @@ references across 14 crates. That has three costs:
 - A refactor inside the kernel breaks app code.
 - "Any kernel can plug in" isn't really true yet.
 
-**The goal.** If solidcore were deleted, SolidCraft should still build and run on another
+**The goal.** If solidcore were deleted, GenSolid should still build and run on another
 kernel. I want high cohesion and low coupling:
 
 - each kernel owns its own bodies;
@@ -21,7 +21,7 @@ kernel. I want high cohesion and low coupling:
 
 - **A stable, versioned kernel contract.** That pushes solidcore to be stable too.
 - **solidcore stands on its own.** It can be tested and refactored without the app in the way.
-- **"Does it run on SolidCraft" becomes real.** A kernel plugs in through an adapter and is tested
+- **"Does it run on GenSolid" becomes real.** A kernel plugs in through an adapter and is tested
   on the same cases as solidcore.
 - **No conversion on every operation.** A body stays in its own kernel's form.
 
@@ -49,37 +49,37 @@ kernel. I want high cohesion and low coupling:
 
 The owner's brief (2026-11-24):
 
-> solidcore/ops is the solidcore one... then we have one in SOLIDCRAFT NOT SOLIDCORE that is where
+> solidcore/ops is the solidcore one... then we have one in GENSOLID NOT SOLIDCORE that is where
 > the kernel can be selected, then we make things that can adapt kernels to that abstraction.
 
 Later the same day the owner added these requirements:
 
 - the kernel is chosen at compile time: build features decide which kernels are compiled in;
   choosing among them at run time comes later, not now;
-- SolidCraft must use `solidcore-ops` fully, and only through the solidcore adapter.
+- GenSolid must use `solidcore-ops` fully, and only through the solidcore adapter.
 
 What follows from that:
 
 - **solidcore stays an independent, app-agnostic kernel.** `solidcore-ops` is solidcore's own
-  operations API. It gains no trait, no "backend" and no SolidCraft type. Work this design asks
+  operations API. It gains no trait, no "backend" and no GenSolid type. Work this design asks
   of solidcore is new app-agnostic operations in `solidcore-ops`. Each one is documented and goes
   in its own `solidcore/` pull request (§10).
 - **Speed and features keep being fixed inside solidcore.** This layer is not a way around
   solidcore's slow cases or missing features. Those are solidcore's to fix, in solidcore, and that
   stays the kernel work's focus. Nothing here moves effort away from it.
-- **SolidCraft owns the interface.** One trait, in `crates/kernel-api`, says what SolidCraft needs
+- **GenSolid owns the interface.** One trait, in `crates/kernel-api`, says what GenSolid needs
   from a kernel. `crates/kernel` is the router behind it.
 - **We maintain exactly one adapter: solidcore's.** It adapts `solidcore-ops` to the interface. We
-  write it and keep it in SolidCraft, and it is the default.
-- **SolidCraft carries no compatibility layer for other kernels.** If anyone else wants their
-  kernel in SolidCraft, they write and maintain its adapter to our interface. To count, it must
+  write it and keep it in GenSolid, and it is the default.
+- **GenSolid carries no compatibility layer for other kernels.** If anyone else wants their
+  kernel in GenSolid, they write and maintain its adapter to our interface. To count, it must
   pass our naming gate and an accuracy gate with a tolerance equal to or tighter than solidcore's
   (§8), and it is listed in the kernel support matrix (§8). None is planned.
-- **The solidcore adapter is the only SolidCraft code that depends on solidcore crates.** Since
-  2026-11-28 there is no exception for the record's data types either (§3, §10): SolidCraft must
+- **The solidcore adapter is the only GenSolid code that depends on solidcore crates.** Since
+  2026-11-28 there is no exception for the record's data types either (§3, §10): GenSolid must
   build and run with solidcore deleted. `cargo xtask layers` enforces this, as it once kept
   truck inside `crates/kernel`. This also helps solidcore:
-  every call SolidCraft makes goes through `solidcore-ops`, so its public API ends up complete and
+  every call GenSolid makes goes through `solidcore-ops`, so its public API ends up complete and
   documented, which is what makes solidcore usable as a general kernel.
 - **Kernels are chosen at compile time.** Build features decide which kernels are compiled in.
   solidcore is in every build we ship, and is the only one in them. A build without it still
@@ -95,16 +95,16 @@ Decisions the owner has made. The rest of this document follows them; the open q
 
 | Date | Decision |
 |---|---|
-| 2026-11-24 | **The abstraction is SolidCraft's, not solidcore's.** `solidcore-ops` stays solidcore's own app-agnostic API, and the trait and the router live in SolidCraft (§1). |
-| 2026-11-24 | **SolidCraft uses `solidcore-ops` fully, and only through the solidcore adapter.** In the end state the adapter is the only SolidCraft code that depends on solidcore crates, and `cargo xtask layers` enforces it (§10). |
-| 2026-11-24 | **Kernels are chosen at compile time, by build features.** Features decide which backends are compiled in. solidcore is always compiled in; every other backend is off by default. The launch-time switch (`SOLIDCRAFT_KERNEL`, `SOLIDCRAFT_KERNEL_ROUTE`, `--kernel`) picks only among the backends compiled in (§8). **Hot swap is not in v1:** changing kernels takes a restart (§11). |
+| 2026-11-24 | **The abstraction is GenSolid's, not solidcore's.** `solidcore-ops` stays solidcore's own app-agnostic API, and the trait and the router live in GenSolid (§1). |
+| 2026-11-24 | **GenSolid uses `solidcore-ops` fully, and only through the solidcore adapter.** In the end state the adapter is the only GenSolid code that depends on solidcore crates, and `cargo xtask layers` enforces it (§10). |
+| 2026-11-24 | **Kernels are chosen at compile time, by build features.** Features decide which backends are compiled in. solidcore is always compiled in; every other backend is off by default. The launch-time switch (`GENSOLID_KERNEL`, `GENSOLID_KERNEL_ROUTE`, `--kernel`) picks only among the backends compiled in (§8). **Hot swap is not in v1:** changing kernels takes a restart (§11). |
 | 2026-11-24 | **solidcore is the default backend,** and the default path stays byte-identical (§4). |
-| 2026-11-24 | **Build it: phase 1 only.** Phase 1 is the seam: the `crates/kernel-api` trait, `crates/kernel` as the router, the solidcore adapter, and SolidCraft moved to call the kernel only through it, with a check that fails on new direct uses of solidcore outside the adapter. No second kernel (§12). |
-| 2026-11-24 | **We write and maintain the solidcore adapter, and only it.** It adapts `solidcore-ops`, solidcore's own API, and lives in SolidCraft. Anyone else writes and maintains their own kernel's adapter to our interface; it must pass our naming gate and an accuracy gate (tolerance equal to or tighter than solidcore's) and appear in the support matrix (§8). |
+| 2026-11-24 | **Build it: phase 1 only.** Phase 1 is the seam: the `crates/kernel-api` trait, `crates/kernel` as the router, the solidcore adapter, and GenSolid moved to call the kernel only through it, with a check that fails on new direct uses of solidcore outside the adapter. No second kernel (§12). |
+| 2026-11-24 | **We write and maintain the solidcore adapter, and only it.** It adapts `solidcore-ops`, solidcore's own API, and lives in GenSolid. Anyone else writes and maintains their own kernel's adapter to our interface; it must pass our naming gate and an accuracy gate (tolerance equal to or tighter than solidcore's) and appear in the support matrix (§8). |
 | 2026-11-24 | **Run-time selection comes later.** In phase 1, build features alone decide which kernels are compiled in, and solidcore is the only one. The launch-time switch, per-operation routes and hot swap described below are later work. This supersedes the launch-time switch in the compile-time decision above. |
 | 2026-11-24 | **STEP stays in solidcore** (§2, §10). |
 | 2026-11-28 | **A body lives in its own kernel's form; the record is an exchange format only.** "Basically if solidcore is deleted it should still work": high cohesion, low coupling. The app holds an opaque handle and talks to a body only through `kernel-api`. Only the composition root names a concrete kernel. Save files stay kernel-neutral. Kernel-specific geometry lives in its kernel, and generic maths in a kernel-neutral crate. This replaces "the record is the body format" in §3 and §10, and answers §13 question 1. The stages are in §12, and the acceptance test is in §3. |
-| 2026-12-07 | **One maths library, solidcore's, cut into crates.** "Create-itize everything we can... then sure have a facade, and let the adapter use whatever the heck it wants." solidcore is split into the planned crates (numerics, base, geom, nurbs, geometry, intersect, brep) behind the `solidcore` facade. App crates may depend directly on the kernel-free ones (numerics, geom, nurbs) for maths. Kernel operations still go through `kernel-api` and the router. The adapter may depend on any solidcore crate. `cad-geom`, `cad-nurbs` and `cad-refusals` fold into solidcore's crates; `cad-values` stays as solidcore's value crate. Geometry maths lives in solidcore, in every app crate, feature crates included, and SolidCraft's `crates/math` and the maths in `crates/geom` move there. This replaces "Generic maths goes in a kernel-neutral crate" and "A feature's maths is the app's" in §3, and narrows the 2026-11-24 rule that only the adapter depends on solidcore crates. |
+| 2026-12-07 | **One maths library, solidcore's, cut into crates.** "Create-itize everything we can... then sure have a facade, and let the adapter use whatever the heck it wants." solidcore is split into the planned crates (numerics, base, geom, nurbs, geometry, intersect, brep) behind the `solidcore` facade. App crates may depend directly on the kernel-free ones (numerics, geom, nurbs) for maths. Kernel operations still go through `kernel-api` and the router. The adapter may depend on any solidcore crate. `cad-geom`, `cad-nurbs` and `cad-refusals` fold into solidcore's crates; `cad-values` stays as solidcore's value crate. Geometry maths lives in solidcore, in every app crate, feature crates included, and GenSolid's `crates/math` and the maths in `crates/geom` move there. This replaces "Generic maths goes in a kernel-neutral crate" and "A feature's maths is the app's" in §3, and narrows the 2026-11-24 rule that only the adapter depends on solidcore crates. |
 | 2026-11-26 | **Build all of it.** Every later phase of §12 is approved too (steps 6 to 16: smlib onto `solidcore-ops`, the adapter split, sweep and loft in the trait, exchange, measurement, run-time selection and designs recording their kernel). Each step still follows §12's rules. Still no second kernel. |
 
 Contents:
@@ -129,10 +129,10 @@ Contents:
 
 ### Today
 
-- **`crates/kernel` (`solidcraft-kernel`) is already the app's kernel boundary.** Its crate doc
+- **`crates/kernel` (`gensolid-kernel`) is already the app's kernel boundary.** Its crate doc
   says no solidcore type appears in its public API, "so the kernel can be replaced without
   touching the rest of the workspace".
-- **But it isn't the only door.** Thirteen other SolidCraft crates depend on solidcore crates
+- **But it isn't the only door.** Thirteen other GenSolid crates depend on solidcore crates
   directly (§10). Two of them, `crates/smlib` and `crates/geom`, reach the kernel crate itself
   through `xtask/solidcore-seam.txt`.
 - **Every operation already runs on the record and comes back as one.** A `Body` *is* its
@@ -144,7 +144,7 @@ Contents:
   2. run the operation;
   3. read the tags back as an exact `History`;
   4. renumber the result into the record's order.
-- **The surface is large.** On `origin/main` the app uses about 322 distinct `solidcraft_kernel`
+- **The surface is large.** On `origin/main` the app uses about 322 distinct `gensolid_kernel`
   items from outside the crate, in roughly 2,990 qualified references. `Body` has about 95 public
   methods, about 85 of them called from outside.
 
@@ -152,9 +152,9 @@ Contents:
 
 | Crate | Holds | Depends on |
 |---|---|---|
-| `crates/kernel-api` (`solidcraft-kernel-api`, new) | the `Backend` trait, `OpKind`, `Route`, `Made`, `ExchangeLoss`, `BackendError`, and the neutral input types (profiles, path segments, extents) | the kernel-neutral value-type crate (§3) and `thiserror`, never a solidcore crate. Until stage 5 of §12 it still uses `solidcore-record`'s data types |
-| `crates/kernel` (`solidcraft-kernel`, as now) | the **router**: the same public functions as today, each picking its backend from the route; the `Body` type and its caches of backend forms; the record services' public face | `kernel-api`, and each adapter crate (solidcore's always; the others behind features) |
-| `crates/kernel-solidcore` (new; today's solidcore code in `crates/kernel` and `crates/smlib`, moved) | the solidcore adapter: `impl Backend for Solidcore`, plus every call SolidCraft makes into `solidcore-ops`, `-tess` and `-step` | `kernel-api`, the solidcore crates |
+| `crates/kernel-api` (`gensolid-kernel-api`, new) | the `Backend` trait, `OpKind`, `Route`, `Made`, `ExchangeLoss`, `BackendError`, and the neutral input types (profiles, path segments, extents) | the kernel-neutral value-type crate (§3) and `thiserror`, never a solidcore crate. Until stage 5 of §12 it still uses `solidcore-record`'s data types |
+| `crates/kernel` (`gensolid-kernel`, as now) | the **router**: the same public functions as today, each picking its backend from the route; the `Body` type and its caches of backend forms; the record services' public face | `kernel-api`, and each adapter crate (solidcore's always; the others behind features) |
+| `crates/kernel-solidcore` (new; today's solidcore code in `crates/kernel` and `crates/smlib`, moved) | the solidcore adapter: `impl Backend for Solidcore`, plus every call GenSolid makes into `solidcore-ops`, `-tess` and `-step` | `kernel-api`, the solidcore crates |
 | `crates/kernel-<name>` (only if someone brings another kernel; none is planned) | that kernel's adapter, written and maintained by whoever brings that kernel, not by us | `kernel-api`, that kernel |
 
 ### Why the trait doesn't go in `crates/kernel`
@@ -169,7 +169,7 @@ Contents:
 
 ### Why the router stays in `crates/kernel`
 
-- **Callers don't change.** Every caller already calls `solidcraft_kernel::fillet`, `boolean`,
+- **Callers don't change.** Every caller already calls `gensolid_kernel::fillet`, `boolean`,
   `extrude` and so on. Keeping the router behind those names means no call site in doc, engine or
   io changes for the router itself.
 - **The only caller changes are the bypasses.** Code that today reaches `solidcore-ops` directly
@@ -201,7 +201,7 @@ these rules:
 ### What the app calls today, grouped
 
 The counts below come from a grep of qualified references outside `crates/kernel` on
-`origin/main`. They cover `solidcraft_kernel::X` and the `kernel::X` alias that 14 doc files use.
+`origin/main`. They cover `gensolid_kernel::X` and the `kernel::X` alias that 14 doc files use.
 They include tests and `use` lines, so they show how far each item reaches, not exact call counts.
 
 | Family | Main items (references) | Called from |
@@ -247,10 +247,10 @@ development.
    - It also keeps names comparable, because names are worked out from picks and measures.
    - Individual services can join the trait later (a faster classifier, say), each as its own
      `OpKind`, measured like any other.
-   The record and spline services used by `solidcraft-geom` live in
+   The record and spline services used by `gensolid-geom` live in
    `crates/kernel/services`, a leaf of the adapter that depends only on the public
    SolidCore operations crate. The router depends on geom, so geom calls this leaf
-   directly. Higher layers use the same services through `solidcraft_kernel::services`.
+   directly. Higher layers use the same services through `gensolid_kernel::services`.
 
 3. **Runtime services**: guard, threads and stop tokens. The router wraps every backend call in
    `guard`, so a panic in any kernel becomes `KernelError::Internal`.
@@ -293,13 +293,13 @@ Each comes later as its own `OpKind`, once v1 is measured:
 What follows is the shape, not the final code; step 2 of §12 settles the details.
 
 ```rust
-/// One kernel, as SolidCraft uses it. Implemented by unit structs (`Solidcore`, and one per
+/// One kernel, as GenSolid uses it. Implemented by unit structs (`Solidcore`, and one per
 /// other kernel if anyone brings one). The router holds them in a closed enum (§9).
 pub trait Backend: Sized + Send + Sync + 'static {
     /// The backend's own body: built from a record, cached on `Body` (§3), shared by clones.
     type Form: Send + Sync + 'static;
 
-    /// The stable name `SOLIDCRAFT_KERNEL`, route files and design files use.
+    /// The stable name `GENSOLID_KERNEL`, route files and design files use.
     const ID: BackendId;
     /// What cache keys and design files record: the kernel's version and a digest of its
     /// sources, so a different build of the same kernel is told apart.
@@ -370,7 +370,7 @@ Phase 1 has one kernel, so it builds the parts of this shape that the seam needs
 ## 3. Bodies and the exchange format
 
 The owner, 2026-11-28: "basically if solidcore is deleted it should still work". He wants high
-cohesion and low coupling. This section was first written with the record as SolidCraft's body
+cohesion and low coupling. This section was first written with the record as GenSolid's body
 format. It now says where a body lives, and keeps the record as the exchange format.
 
 ### A body lives in its kernel's own form
@@ -378,7 +378,7 @@ format. It now says where a body lives, and keeps the record as the exchange for
 - **The body is its kernel's own representation.** A body solidcore made is a solidcore body. A
   body another kernel made stays in that kernel's form. Nothing converts it while it is shown,
   picked, named, measured or saved, unless its kernel declines the question.
-- **The app holds an opaque handle.** `solidcraft_kernel::Body` wraps the kernel's form behind a
+- **The app holds an opaque handle.** `gensolid_kernel::Body` wraps the kernel's form behind a
   handle. App code never reads the form's insides: no `record()`, no face or edge arrays, no
   kernel types.
 - **The app talks to a body only through `kernel-api` traits.** These are the families:
@@ -439,7 +439,7 @@ maths in kernel-neutral `cad-*` crates and left a feature's maths in its feature
   implementation each.
 - **All other geometry maths lives in solidcore's crates too.** Vectors and their measures,
   frames, transforms, intervals, splines and their fits: one implementation each, in the solidcore
-  crate whose layer it belongs to ("One maths library" below). SolidCraft keeps no maths library of
+  crate whose layer it belongs to ("One maths library" below). GenSolid keeps no maths library of
   its own. `crates/math` and the maths in `crates/geom` move into solidcore's crates, and no
   `cad-*` copy sits beside them.
 - **A feature decides; solidcore computes.** A feature crate (`crates/feature-*`) keeps what is
@@ -505,7 +505,7 @@ What moves, one landable pull request each, with no path change for any caller:
 3. **Feature data leaves kernel-api; it does not come here.** Feature and product maths is not
    the kernel's (owner, 2026-12-01): sheet development and flat patterns, shaft splines, cams,
    dogbones, weld marks, embossing, hole stacks, tube copes and frame members move out of
-   kernel-api into SolidCraft's feature crates, with their data types. They are not moved into
+   kernel-api into GenSolid's feature crates, with their data types. They are not moved into
    `cad-values`, which holds only values a kernel itself takes or gives (and the mesh shape),
    and `HeldKernel` gains no feature-level operation: only kernel operations (extrude, revolve,
    booleans, sweep, loft, blends, offsets, queries, tessellation, mass).
@@ -530,7 +530,7 @@ naming corpus on solidcore and through the loopback, the app tests of the crates
 
 The owner, 2026-12-07: "create-itize everything we can... then sure have a facade, and let the
 adapter use whatever the heck it wants." The `cad-*` crates had become a second set of maths
-libraries with SolidCraft's name on them, even though they sit in `solidcore/crates/` today and
+libraries with GenSolid's name on them, even though they sit in `solidcore/crates/` today and
 solidcore calls them. From now on there is one maths library, solidcore's, cut into crates.
 
 **The cut.** `solidcore-kernel` is split into the crates `solidcore/layers.toml` already plans,
@@ -582,7 +582,7 @@ so `solidcore::<module>::...` paths keep working for anyone who wants one crate.
   `cad-refusals` touches 73 app references in 15 files, which one mechanical pull request
   per crate can carry. Renaming `cad-values` is the one move where the churn outweighs the
   benefit, so it stays.
-- **SolidCraft's own maths crates go.** `crates/math` (about 3,000 lines, "SolidCraft's shared
+- **GenSolid's own maths crates go.** `crates/math` (about 3,000 lines, "GenSolid's shared
   maths on plain values") and the maths in `crates/geom` (about 34,000 lines, vectors, planes,
   frames, meshes and their measures) move into the open maths crates where they are plain maths,
   and into the kernel where they read a body. Each move takes the solidcore copy where one exists
@@ -687,7 +687,7 @@ lazy, so a body another kernel made exports it only when something asks for it.
 
 A kernel that can't write the record's canonical order itself (its radial edge order, each
 round face's NURBS form, its measured tolerances, seams on closed surfaces) crosses as an
-**exact body** instead (`solidcraft_kernel_api::ExactBody`): vertices, edges on record curves,
+**exact body** instead (`gensolid_kernel_api::ExactBody`): vertices, edges on record curves,
 faces on record surfaces with their bounds, and shells, in the kernel's own order, each face
 and edge with the kernel's own id. Pcurves are optional per use. It is the input the record is
 assembled from, not a second body format: solidcore assembles it with the one stage that
@@ -695,15 +695,15 @@ assembles every body read from a file (`solidcore/docs/import-assembly.md`), wit
 the way, and keeps the pcurves the kernel holds instead of fitting them again.
 
 - **Out of solidcore:** `Backend::import_exact` gets each operand as an exact body
-  (`solidcraft_kernel::exact::exact_body`) when the adapter says `takes_exact`: round faces as
+  (`gensolid_kernel::exact::exact_body`) when the adapter says `takes_exact`: round faces as
   the analytic surfaces they are, edges on conics bounded by their vertices, pcurves where they
   are in the given surface's own (u, v).
 - **Into solidcore:** `Backend::export_exact` gives the result as an exact body with the
   operation's history in its own indices (`ExactHistory`). The router assembles it
-  (`solidcraft_kernel::exact::body_from_exact`) and renumbers the history through the face and
+  (`gensolid_kernel::exact::body_from_exact`) and renumbers the history through the face and
   edge each record item came from. Where an edge can't be followed (the record's edges were
   rebuilt), the body comes back without history rather than with a guessed one.
-- **Measured** (`cargo run --release -p solidcraft-kernel --example exact_exchange`), a thread
+- **Measured** (`cargo run --release -p gensolid-kernel --example exact_exchange`), a thread
   as the thread feature makes it, out of solidcore and back: M20 × 2.5 (103 faces) 0.29 s by
   STEP against 0.13 s exact; M30 × 1.5 over 64 turns (453 faces) 1.34 s against 0.59 s. What is
   left is fitting the pcurves of helices on the core's cylinder, which has no closed form on the
@@ -829,7 +829,7 @@ so they produce the same histories and the same names.
 ### Which corpus designs are at risk
 
 These counts come from grepping feature kinds over the corpus sources on `origin/main`:
-`apps/solidcraft-cli/tests/corpus`, `examples/**`, `tests/action_matrix/designs`, the engine
+`apps/gensolid-cli/tests/corpus`, `examples/**`, `tests/action_matrix/designs`, the engine
 fixtures, the hole, taper and projection designs, and `tests/oracle`. The generated samples
 aren't counted, and one design can appear in several rows.
 
@@ -853,7 +853,7 @@ That holds by construction and is checked on every pull request.
 - **No solidcore operation changes** in this series. The router's solidcore arm is the existing
   call.
 - **A solidcore-only build has one backend.** The router's `match` has one arm and folds away,
-  and the `SOLIDCRAFT_KERNEL` read isn't compiled in (§9).
+  and the `GENSOLID_KERNEL` read isn't compiled in (§9).
 - **`Body`'s layout doesn't change** in a solidcore-only build. Its `foreign` slot is cfg-gated.
 - **Nothing new is stored on the all-solidcore route.** Cache keys and `ErrorCode` stay as they
   are, and design files carry no `kernel` field when the route is all-solidcore (§5).
@@ -861,9 +861,9 @@ That holds by construction and is checked on every pull request.
 **Checked in every pull request of §12:**
 
 - **The naming corpus**
-  (`cargo test --profile ci -p solidcraft-cli --test naming_corpus`) is identical twice:
+  (`cargo test --profile ci -p gensolid-cli --test naming_corpus`) is identical twice:
   - on the default build;
-  - on a build with an alternative backend compiled in but `SOLIDCRAFT_KERNEL` unset, which
+  - on a build with an alternative backend compiled in but `GENSOLID_KERNEL` unset, which
     proves that compiling a backend in changes nothing.
 - **The app's tests** for every crate the pull request touches pass, and NLT (Native Linux
   tests) shows no REGRESSION lines.
@@ -998,7 +998,7 @@ versions. This covers the in-app bug report, a crash report, the system block a 
   non-solidcore backend's `operation` starts with its adapter's crate path (§6). A report also
   names the backend that made each body the failing feature read, which the router knows.
 - **Triage replays on solidcore first.** A report on a non-default route is replayed with
-  `solidcraft-cli run replay.json --in <design>.sc --kernel solidcore`, then on the reported
+  `gensolid-cli run replay.json --in <design>.sc --kernel solidcore`, then on the reported
   route. That separates the cases:
   - fails on both routes: an app or solidcore bug, triaged as today;
   - fails only on the reported route: a bug in that backend or its adapter, labelled with the
@@ -1059,7 +1059,7 @@ pub enum BackendError {
 
 ### A refusal of valid input is never allowed
 
-The kernel rule (`.agents/skills/solidcraft-kernel-rules`) holds within each backend and across
+The kernel rule (`.agents/skills/gensolid-kernel-rules`) holds within each backend and across
 them:
 
 - **Fallback.** When a non-default backend answers a routed operation with `Unsupported`,
@@ -1086,7 +1086,7 @@ check whatever made the body: today's `validity()` and `check_kept`, meaning `Br
 `record_check::agreement`, and solidcore's own check of the record.
 
 - **One judge makes the comparison fair.** A body only its own kernel's checker passes isn't yet
-  a valid SolidCraft body. With one judge, "valid" means the same in every column of §8's table.
+  a valid GenSolid body. With one judge, "valid" means the same in every column of §8's table.
 - **The default path doesn't change.** It runs the same check on the same record.
 - **A foreign body costs one conversion to check.** It is checked through its solidcore form,
   built once and then kept in the `Body`'s cache. That cost is part of what §8 measures.
@@ -1108,9 +1108,9 @@ The rig lists every disagreement as a finding:
 
 ### Rigor and per-face certainty ("Certify geometry")
 
-A design's "Certify geometry" setting reaches the kernel as `solidcraft_kernel_api::Rigor`
+A design's "Certify geometry" setting reaches the kernel as `gensolid_kernel_api::Rigor`
 (`Fast`, or `Certified`, the default): a session setting of the calling thread, which the doc
-evaluation installs around a design's work (`solidcraft_kernel::rigor::with_rigor`, carried to
+evaluation installs around a design's work (`gensolid_kernel::rigor::with_rigor`, carried to
 the worker threads as the validation mode is) and the router tells each kernel through
 `Runtime::set_thread_rigor`. solidcore maps it onto its proofs (`Kernel::certify_geometry`); a
 kernel with nothing to prove ignores it. Until the application asks to follow each design's
@@ -1155,9 +1155,9 @@ waited would show. This design fits that unchanged:
 
 | Level | How | Default | When |
 |---|---|---|---|
-| Build | Cargo features on `solidcraft-kernel`: `backend-solidcore` (always on), one `backend-<name>` per other kernel whose authors bring an adapter, and `backend-loopback` (tests only). The apps forward them. | solidcore only | phase 1 has the solidcore feature only |
-| Run, whole session | `SOLIDCRAFT_KERNEL=<name>` or `solidcraft-cli --kernel <name>`: every routable `OpKind` the named backend supports goes to it; the rest stay on solidcore | unset (solidcore) | **later**, not phase 1 |
-| Run, per operation | `SOLIDCRAFT_KERNEL_ROUTE=fillet=<name>,boolean=solidcore`, or `--kernel-route route.toml`; this wins over `SOLIDCRAFT_KERNEL` | none | **later**, not phase 1 |
+| Build | Cargo features on `gensolid-kernel`: `backend-solidcore` (always on), one `backend-<name>` per other kernel whose authors bring an adapter, and `backend-loopback` (tests only). The apps forward them. | solidcore only | phase 1 has the solidcore feature only |
+| Run, whole session | `GENSOLID_KERNEL=<name>` or `gensolid-cli --kernel <name>`: every routable `OpKind` the named backend supports goes to it; the rest stay on solidcore | unset (solidcore) | **later**, not phase 1 |
+| Run, per operation | `GENSOLID_KERNEL_ROUTE=fillet=<name>,boolean=solidcore`, or `--kernel-route route.toml`; this wins over `GENSOLID_KERNEL` | none | **later**, not phase 1 |
 | Shipped route | `crates/kernel/route.toml`, compiled in: the per-operation choices measurement supports | all solidcore | **later**; changes are the owner's (§13) |
 | Per design | the design's recorded route (§5), offered when the design opens on a build that has those backends | follow the running route | **future** |
 | Preferences | a kernel choice in Preferences, among the compiled backends | solidcore | **future**, a UX decision |
@@ -1202,9 +1202,9 @@ results:
 
    The rig's answers come from analysis, never from a kernel (tests/kernel-cases/README.md), so
    they are already neutral.
-2. **brep-bench** (bmander/brep-bench, Apache-2.0) gets a runner, `solidcraft-kernel --kernel
+2. **brep-bench** (bmander/brep-bench, Apache-2.0) gets a runner, `gensolid-kernel --kernel
    <name>`. The runner builds each case through the router, converts the result to the record,
-   and writes STEP with solidcore's STEP writer. That measures a backend as SolidCraft would use it, conversions included, graded by
+   and writes STEP with solidcore's STEP writer. That measures a backend as GenSolid would use it, conversions included, graded by
    the bench's own closed-form answers.
 3. **The naming corpus** gains `NAMING_CORPUS_KERNEL=<name>`. It builds each design on solidcore
    and on that backend. For each design it reports one of:
@@ -1325,7 +1325,7 @@ On the default path there's no conversion beyond today's.
   and states it in its description. No number is guessed here.
 - **Dependencies.** An alternative kernel brings its own dependency tree (linear-algebra crates
   and the like). Builds with the feature run `cargo deny` and `cargo xtask licences`. A
-  dependency with a licence SolidCraft doesn't accept blocks the adapter.
+  dependency with a licence GenSolid doesn't accept blocks the adapter.
 - **wasm.** The application builds for wasm (AGENTS.md), so a backend can be routed by default
   only once its feature builds for wasm and passes `cargo xtask web-offline-test`.
 - **Build time.** A feature that isn't selected costs nothing to build. The nightly comparison job
@@ -1335,13 +1335,13 @@ On the default path there's no conversion beyond today's.
 
 ## 10. solidcore only through ops, only through the adapter
 
-The owner's rule: SolidCraft uses `solidcore-ops` fully, and **only** through the solidcore
+The owner's rule: GenSolid uses `solidcore-ops` fully, and **only** through the solidcore
 adapter. This section is the inventory of what reaches into solidcore today, the plan for each
 item, and how the rule is enforced.
 
 ### Dependency edges today (Cargo.toml, `origin/main`)
 
-| SolidCraft crate | solidcore crates |
+| GenSolid crate | solidcore crates |
 |---|---|
 | `crates/kernel` | record, ops, tess, step |
 | `crates/smlib` | **solidcore** (the kernel crate, via `xtask/solidcore-seam.txt`), record, ops |
@@ -1353,10 +1353,10 @@ item, and how the rule is enforced.
 | `crates/feature-sheet-metal` | record, ops |
 | `crates/ui-egui` | record, ops, tess |
 | `crates/gpu`, `crates/render`, `crates/viewport`, `crates/viewport-gpu` | record, tess |
-| `crates/dynamics`, `apps/solidcraft-cli` | record |
+| `crates/dynamics`, `apps/gensolid-cli` | record |
 | `tools/bench/tess` (path dependency) | record, ops, tess |
 
-`xtask/solidcore-public.txt` currently lets SolidCraft use `-ops`, `-tess`, `-record`, `-step`
+`xtask/solidcore-public.txt` currently lets GenSolid use `-ops`, `-tess`, `-record`, `-step`
 (until RFC 0003 1.6) and `-cadir` (`crates/cadmpeg` only, the cadmpeg boundary of RFC 0021 §3.2) directly. The seam list has two lines:
 `crates/smlib -> solidcore` and `crates/geom -> solidcore`.
 
@@ -1416,7 +1416,7 @@ engine. They are all solidcore-adapter code or tests, so they move with it.
 | io `lib.rs` test | `Unshaped`, `ShapeLimit` | the same |
 | doc `eval.rs` (fields, `gpu_plan_at`, `refined_display`), `gpu_plan.rs:gpu_plan` | `TessPlan` type | take the type from `crates/kernel`'s re-export |
 | ui-egui `display_lod.rs`, `viewport.rs:drawn_plan`, `wireframe_highlight_plan` | `TessPlan` type | the same |
-| viewport `scene.rs`, `raster.rs` (test); viewport-gpu `lib.rs:face_surface`, `view.rs` (about 19 sites), `gpu_cull.rs`, `capture.rs`, tests; gpu tests | `Mesh`, `TessPlan`, `FacePlan`, `EvalCurve`, `EvalSurface`, `simplify::Level`, `PoleNode`, `PoleRule` | these are **shared crates**, used by other front ends and allowed solidcore by `docs/architecture.md`. They can't depend on SolidCraft's adapter. Proposal: they keep `solidcore-tess` as the **display-format exception** (display data, and the display-only plan evaluator that solidcore's layers.md §3 allows); see §13, question 2 |
+| viewport `scene.rs`, `raster.rs` (test); viewport-gpu `lib.rs:face_surface`, `view.rs` (about 19 sites), `gpu_cull.rs`, `capture.rs`, tests; gpu tests | `Mesh`, `TessPlan`, `FacePlan`, `EvalCurve`, `EvalSurface`, `simplify::Level`, `PoleNode`, `PoleRule` | these are **shared crates**, used by other front ends and allowed solidcore by `docs/architecture.md`. They can't depend on GenSolid's adapter. Proposal: they keep `solidcore-tess` as the **display-format exception** (display data, and the display-only plan evaluator that solidcore's layers.md §3 allows); see §13, question 2 |
 | tools/bench `tess/src/main.rs:main` | `plan`, `MeshTolerance::{display_of, export_of}` | a tool, not app code: it goes through `crates/kernel`, or is listed as a tool exception |
 
 #### File formats (`solidcore-step`, `-cadir`, the record's STEP and native modules)
@@ -1430,7 +1430,7 @@ engine. They are all solidcore-adapter code or tests, so they move with it.
 | io `native_cad.rs:step_producer`; `native_cad/tests.rs` | `solidcore_record::step::p21::parse` | through `crates/kernel` (a header-read call next to `step_import`) |
 | cadmpeg `records.rs:traced_records`; `staged.rs:write_body` | `solidcore_cadir::{read_bodies, write_body, Written}` | the cadmpeg boundary's (RFC 0021 §3.2): `crates/cadmpeg` is `solidcore-cadir`'s one caller, and the kernel carries no CADIR |
 | io `native_cad/convert/step_route.rs:name_unnamed_products` | `solidcore_step::write::string` | through `crates/kernel` (a STEP string-escape helper re-exported by the adapter) |
-| io `limits.rs:memory_short` and its test | `p21::{Error::NeedsMemory, PEAK_PER_BYTE}` | use `solidcraft_kernel::step_check_memory`, which already exists |
+| io `limits.rs:memory_short` and its test | `p21::{Error::NeedsMemory, PEAK_PER_BYTE}` | use `gensolid_kernel::step_check_memory`, which already exists |
 
 #### Validation
 
@@ -1444,7 +1444,7 @@ engine. They are all solidcore-adapter code or tests, so they move with it.
 
 These already use ops, but not through the adapter. The plan for each crate:
 
-- `crates/kernel` re-exports the items, in a `solidcraft_kernel::services` module grouped like
+- `crates/kernel` re-exports the items, in a `gensolid_kernel::services` module grouped like
   ops' own modules;
 - one mechanical pull request per crate switches its `use` lines and drops its `solidcore-ops`
   dependency.
@@ -1465,7 +1465,7 @@ Results don't change, because they are the same functions.
 | engine | `cmd/hole_stacks.rs:hole_stacks`; `cmd/inspect.rs:classify_points` | `hole_stacks::*`, `ClassifiedPoint`, `PointNormalFace` |
 | engine | `cmd/sketch_freeform.rs:project`, `recorded`, `support_hits`, `record_crossings`; `cmd/sketch_import.rs:insert_airfoil`; `cmd/sketch_rational.rs:interval` | `curve::*`, `sweep::Curve::from_seg2`, `curve_fit::fit_spline_bounds` |
 | engine | `drawing_scene/fill.rs:dot_item`; `drawing_view_hatch.rs`; `drawing_scene/sketch.rs:check_arc_sweep` | `profile::*`, `prism::counterclockwise_sweep` |
-| engine | `plugin/form.rs:pick_exists` | `Body::from_record`; use a `solidcraft_kernel::Body` method instead |
+| engine | `plugin/form.rs:pick_exists` | `Body::from_record`; use a `gensolid_kernel::Body` method instead |
 | geom | `brep/eval.rs:face_flux`; `brep/placement.rs:frame`, `surface`, `revolution`; `hlr.rs`, `section.rs`; `network.rs:network_surface` | `pcurve::*`, `affine::*`, `hlr::*`, `measure::points_meet`. geom is L0, below the adapter, so these functions **move up into the adapter**; their callers call them through `crates/kernel` |
 | io | `airfoil.rs:normalized_points`; `dxf.rs:layered_ellipse`; `dxf/text_entity.rs:read_text_entity`; `dxf_out.rs:admit_bulged`, `sample_bulged_edge`, `shape_preflight`, `shape_emission_preflight`, `extend_extents`; `dxf_out/file_model*.rs` (`transformed`, `bounds`, `export_error`, `union`, `supporting_circle`, `point_bounds`, `ellipse_bounds`, `transformed_point`, `transformed_shape`); `dxf_out/path.rs`; `native_cad/cadir_textures.rs:decal_quad`; `urdf.rs:decal_dae`; `svg.rs:cubic` | `dxf::import::*`, `dxf::export::*`, `affine::{chord_coordinates, lifted_quad}`, `curve::cubic_pieces` |
 | sketch | `cancel.rs`; `curves.rs:fit_spans`, `fit_beziers`, `fit_beziers_mode`; `link.rs:update_link_read`; `link_rebuild.rs:named_curve_identities`; `nurbs.rs:from_fit_points`, `check`, `homogeneous`, `reversed`, `linear_image`; `periodic.rs:validate_periodic_points`, `periodic_beziers`; `solver.rs:freeform_dist` | `cancel::CancelToken`, `fit_projection::*`, `point_identity::*`, `curve::closest_point`. sketch then depends on `crates/kernel` (both are L1, and there is no cycle) |
@@ -1487,7 +1487,7 @@ kernel-neutral crate (§3), and its body types (`brep::*`, `history::*`) are rea
     the exchange format only (§3).
   - `solidcore-record` forbids maths (its `lib.rs` bans sqrt, trig and solves), so using it
     computes nothing below ops.
-  - Moving about 2,700 lines to a SolidCraft copy would make a second implementation of one job.
+  - Moving about 2,700 lines to a GenSolid copy would make a second implementation of one job.
   - Not allowed outside the adapter: the record's file-format modules, `solidcore_record::step`
     (the STEP parser) and `solidcore_record::native` (encode and decode). Those are import and
     export, so they belong in the adapter.
@@ -1532,7 +1532,7 @@ kernel-neutral crate (§3), and its body types (`brep::*`, `history::*`) are rea
 
 | | v1 | Future |
 |---|---|---|
-| How | change `SOLIDCRAFT_KERNEL`/`SOLIDCRAFT_KERNEL_ROUTE`, or the CLI flag, and **restart** (owner decision: no hot swap in v1) | a Preferences or per-design choice, applied without restarting (hot swap, not v1) |
+| How | change `GENSOLID_KERNEL`/`GENSOLID_KERNEL_ROUTE`, or the CLI flag, and **restart** (owner decision: no hot swap in v1) | a Preferences or per-design choice, applied without restarting (hot swap, not v1) |
 | What's required | nothing beyond §5: on reopening, the design replays under the new route and shows the kernel differences report | the route becomes a session value instead of a `OnceLock`; the evaluation cache is dropped (its key changes); a **full replay** from the first feature runs under the new route; names are compared and the report is shown; selection is re-resolved by name, as after any rebuild |
 | Undo | not involved | the switch is a session setting, not a document change. It adds no undo step and doesn't mark the design modified. Saving records the new route (§5). |
 | Bodies in memory | discarded by the restart | discarded. A body's cached forms are per backend, so nothing needs invalidating beyond the evaluation cache; the replay makes new bodies |
@@ -1596,7 +1596,7 @@ stage 5 is open-ended.
    glue, ui-egui, the MCP and CLI front ends, and so on). Each switches its `use` lines to
    `crates/kernel` and, once a crate has no direct use left, drops its `solidcore-ops` and
    `solidcore-tess` dependencies. Each is the same functions under new paths.
-5. **The check, last.** `cargo xtask layers` fails when a SolidCraft crate other than the adapter
+5. **The check, last.** `cargo xtask layers` fails when a GenSolid crate other than the adapter
    (`crates/kernel`, `crates/smlib`) depends on a solidcore crate other than `solidcore-record`,
    apart from the listed exceptions of the later phases (geom, the shared display crates), each
    with its reason, in a list that only shrinks.
@@ -1656,7 +1656,7 @@ The owner approved them on 2026-11-26. Each step follows the rules at the top of
 13. **Measurement.** `--kernel` and strict mode on the rig, `NAMING_CORPUS_KERNEL`,
     `xtask kernel-compare`, and the brep-bench runner. The loopback table is the first table, and
     every row in it equals solidcore's.
-14. **Run-time selection.** `SOLIDCRAFT_KERNEL`, `SOLIDCRAFT_KERNEL_ROUTE`, the route file, the
+14. **Run-time selection.** `GENSOLID_KERNEL`, `GENSOLID_KERNEL_ROUTE`, the route file, the
     fallback policy, and the route in the cache key. The shipped route stays all-solidcore.
 15. **Designs record their kernel.** The `kernel` field (one pending format file), the name
     digests, the replay comparison and the kernel differences report (§5).
@@ -1691,7 +1691,7 @@ through ops", which makes `solidcore-ops` a complete, documented API.
 - **Kernels that move fast.** Each adapter pins a commit. The kernel's version and source digest
   go into cache keys and design files, so upgrading rebuilds rather than mixing results.
 - **wasm.** No backend is routed by default until its feature builds and runs for wasm.
-- **Cancellation.** solidcore honours SolidCraft's stop token inside a call; an alternative kernel
+- **Cancellation.** solidcore honours GenSolid's stop token inside a call; an alternative kernel
   may not. Long operations stay on solidcore until a backend can be stopped.
 - **The size of §10.** Steps 4 to 9 touch many crates. Each pull request is mechanical and
   checked byte-identical, but together they are the bulk of the series.
@@ -1735,7 +1735,7 @@ others matter only if someone brings another kernel.
 
    **The record as the neutral format, allowed everywhere.** `solidcore-record` is solidcore's
    data crate, not its kernel. The recommendation is to use it as the exchange format and allow
-   its data types in every crate (§10): it computes nothing, and a SolidCraft copy would be a
+   its data types in every crate (§10): it computes nothing, and a GenSolid copy would be a
    second implementation. Is that within "only the adapter depends on solidcore crates", or
    should every crate take the record types through `kernel-api` re-exports? That would be about
    2,700 mechanical line changes.
@@ -1747,7 +1747,7 @@ others matter only if someone brings another kernel.
 
    - **What CADIR carries.** It holds exact geometry on STEP's topology conventions: analytic and
      NURBS carriers, in millimetres and radians, with per-vertex and per-edge tolerances and a
-     document linear tolerance. Bodies carry a name, and entities carry ids. SolidCraft already
+     document linear tolerance. Bodies carry a name, and entities carry ids. GenSolid already
      reads and writes it (`solidcore-cadir`, used by `crates/io`).
    - **What a record → CADIR → record round trip loses,** per `solidcore-cadir`'s own
      documentation:
@@ -1786,7 +1786,7 @@ others matter only if someone brings another kernel.
    for its `TessPlan`, so viewport and viewport-gpu name no solidcore crate. A registered kernel
    gives a plan through `HeldBody::display_plan`; one that gives none is drawn from its mesh.
 3. **Licence review for third-party kernels.** Each kernel gets a licence and provenance review
-   before its adapter, covering its test kits and generated test suites. SolidCraft takes no
+   before its adapter, covering its test kits and generated test suites. GenSolid takes no
    GPL/LGPL code and doesn't read it, and a test kit derived from an LGPL kernel's suites
    disqualifies that kernel or that part of it. Who signs off on the review?
 4. **Per-operation routing and "one implementation per job".** solidcore's rule is one

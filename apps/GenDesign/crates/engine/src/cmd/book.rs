@@ -56,7 +56,7 @@ fn chapter(b: &Book, path: &str) -> Result<String> {
 ///
 /// A book names its chapters by path, and `book.paginate` and `book.syncStyles` write numbering
 /// and styles into each of them. A book that arrived from somewhere else can therefore name
-/// `~/Documents/x.designcraft` and have the user's own file rewritten by opening it and running
+/// `~/Documents/x.gendesign` and have the user's own file rewritten by opening it and running
 /// an update. Both updates refuse such chapters unless the caller passes `allowOutside`
 /// ([`allowed_outside`]), which is why the check runs before anything is written (#1597); books
 /// whose chapters legitimately live in sibling folders, which is how InDesign books are usually
@@ -90,7 +90,7 @@ fn outside_book_folder(b: &Book) -> Vec<String> {
 /// nearest existing folder above it, resolved, with the rest of the path joined on, else `path`
 /// as written.
 ///
-/// Names alone are not where an update writes. A chapter named `chapters/x.designcraft` inside the
+/// Names alone are not where an update writes. A chapter named `chapters/x.gendesign` inside the
 /// book's folder, where `chapters` is a link to `~/Documents`, is the user's own file, and so is
 /// a chapter file that is itself a link out; both read as inside by name (noted in review). The
 /// book's folder is resolved the same way, since it can sit behind a link too (`/tmp` is one on
@@ -158,7 +158,7 @@ fn chapters(b: &Book) -> Result<Vec<String>> {
     b.documents.iter().map(|path| chapter(b, path)).collect()
 }
 
-fn load(path: &str) -> Result<designcraft_doc::Document> {
+fn load(path: &str) -> Result<gendesign_doc::Document> {
     #[cfg(not(target_arch = "wasm32"))]
     let bytes = crate::io::read_file(path).map_err(EngineError::Other)?;
     #[cfg(target_arch = "wasm32")]
@@ -236,17 +236,17 @@ impl ChapterBatch {
     fn new(chapters: usize, command: &'static str) -> Result<Self> {
         within_batch_limit(chapters, command)?;
         let directory = tempfile::Builder::new()
-            .prefix(".designcraft-book-")
+            .prefix(".gendesign-book-")
             .tempdir()
             .map_err(|e| EngineError::Other(format!("{command}: cannot stage chapter changes: {e}")))?;
         Ok(Self { directory, chapters: Vec::with_capacity(chapters), command })
     }
 
-    fn stage(&mut self, path: &str, doc: &designcraft_doc::Document) -> Result<()> {
+    fn stage(&mut self, path: &str, doc: &gendesign_doc::Document) -> Result<()> {
         use std::io::Write;
 
         // Propagate serialization errors; an empty fallback must never replace a chapter.
-        let bytes = designcraft_format::save(doc).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        let bytes = gendesign_format::save(doc).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         let mut file = tempfile::Builder::new()
             .prefix("chapter-")
             .tempfile_in(self.directory.path())
@@ -288,7 +288,7 @@ fn writable_chapter(s: &Session, path: &str, command: &'static str) -> Result<()
         .and_then(std::ffi::OsStr::to_str)
         .is_some_and(|ext| craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::Idml))
     {
-        return Err(bad(command, format!("cannot change imported IDML chapter {path}; convert it to a native DesignCraft document first")));
+        return Err(bad(command, format!("cannot change imported IDML chapter {path}; convert it to a native GenDesign document first")));
     }
     let target = crate::io::canonicalize(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     if s.docs.iter().any(|doc| doc.path.as_ref().is_some_and(|open| crate::io::canonicalize(open).is_ok_and(|open| open == target))) {
@@ -301,7 +301,7 @@ fn writable_chapter(s: &Session, path: &str, command: &'static str) -> Result<()
     // writable directory even when an in-place write would be permitted.
     crate::io::writable(&target).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let parent = target.parent().ok_or_else(|| bad(command, format!("chapter {path} has no parent folder")))?;
-    tempfile::Builder::new().prefix(".designcraft-book-check-").tempfile_in(parent).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    tempfile::Builder::new().prefix(".gendesign-book-check-").tempfile_in(parent).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(())
 }
 
@@ -327,9 +327,9 @@ fn paginate(s: &Session, p: &Value) -> Result<Value> {
         let pages = u32::try_from(d.page_count()).map_err(|_| bad("book.paginate", "too many pages for continuous numbering"))?;
         next = next.checked_add(pages).ok_or_else(|| bad("book.paginate", "too many pages for continuous numbering"))?;
         chapter = match d.settings.chapter_source {
-            designcraft_doc::ChapterSource::Automatic => chapter.saturating_add(1),
-            designcraft_doc::ChapterSource::UserDefined => d.settings.chapter_number.max(1),
-            designcraft_doc::ChapterSource::SameAsPrevious => chapter.max(1),
+            gendesign_doc::ChapterSource::Automatic => chapter.saturating_add(1),
+            gendesign_doc::ChapterSource::UserDefined => d.settings.chapter_number.max(1),
+            gendesign_doc::ChapterSource::SameAsPrevious => chapter.max(1),
         };
         d.settings.chapter_number = chapter;
         chapters.push(d.chapter_label());
@@ -420,11 +420,11 @@ mod safety_tests;
 
 /// Make page numbering of `d` start at `n` (the first section).
 #[cfg(not(target_arch = "wasm32"))]
-fn start_at(d: &mut designcraft_doc::Document, n: u32) {
+fn start_at(d: &mut gendesign_doc::Document, n: u32) {
     if !d.sections.iter().any(|x| x.start == 0) {
         d.sections.insert(
             0,
-            designcraft_doc::Section {
+            gendesign_doc::Section {
                 start: 0,
                 start_number: None,
                 style: Default::default(),
@@ -556,11 +556,11 @@ pub fn specs() -> Vec<CommandSpec> {
                 let mut d = load(path)?;
                 // The chapter's own fonts, for this export (skipped font files are logged).
                 let _fonts = super::file::load_document_fonts(&mut d, path).0;
-                let cache = designcraft_compose::Cache::new();
-                let r = designcraft_pdf::export_pdf_with_report(&super::interchange::with_pdf_boxes(&d), &cache, &designcraft_pdf::PdfOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
+                let cache = gendesign_compose::Cache::new();
+                let r = gendesign_pdf::export_pdf_with_report(&super::interchange::with_pdf_boxes(&d), &cache, &gendesign_pdf::PdfOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
                 // Every page's size from one opening of the chapter's PDF (not one per page).
                 let sizes: Vec<(f32, f32)> =
-                    designcraft_render::pdf_page_sizes(&r.bytes).unwrap_or_default().into_iter().map(|(w, h)| (w as f32, h as f32)).collect();
+                    gendesign_render::pdf_page_sizes(&r.bytes).unwrap_or_default().into_iter().map(|(w, h)| (w as f32, h as f32)).collect();
                 held = held.saturating_add(r.bytes.len());
                 // Checked as soon as the chapter is exported. A chapter over the budget on its
                 // own is still generated once before it is refused: the exporter answers with one
@@ -574,7 +574,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 parts.push((r.bytes, sizes));
             }
             let pages: usize = parts.iter().map(|p| p.1.len()).sum();
-            let bytes = designcraft_pdf::merge_pdfs(&parts, None).map_err(|e| EngineError::Other(e.to_string()))?;
+            let bytes = gendesign_pdf::merge_pdfs(&parts, None).map_err(|e| EngineError::Other(e.to_string()))?;
             match str_param(p, "path") {
                 Some(path) => {
                     #[cfg(not(target_arch = "wasm32"))]
@@ -606,7 +606,7 @@ mod tests {
         std::fs::create_dir_all(&elsewhere).unwrap();
         let mut s = Session::new();
         s.execute("book.new", &json!({"path": inside.join("Guide.dcbook").to_string_lossy()})).unwrap();
-        for path in [inside.join("ch1.designcraft"), elsewhere.join("mine.designcraft")] {
+        for path in [inside.join("ch1.gendesign"), elsewhere.join("mine.gendesign")] {
             s.execute("file.new", &json!({})).unwrap();
             s.execute("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
             s.execute("book.add", &json!({"path": path.to_string_lossy()})).unwrap();
@@ -620,20 +620,20 @@ mod tests {
         let asked = s.execute("book.outsideFolder", &json!({})).unwrap();
         let outside = asked["chapters"].as_array().expect("the chapters are listed").clone();
         assert_eq!(outside.len(), 1, "one chapter is outside the book's folder: {outside:?}");
-        assert!(outside[0].as_str().unwrap_or_default().contains("mine.designcraft"), "{outside:?}");
+        assert!(outside[0].as_str().unwrap_or_default().contains("mine.gendesign"), "{outside:?}");
 
         // Without consent neither update writes anything, the chapter beside the book included,
         // and the refusal names the chapter it is about.
-        let mine = elsewhere.join("mine.designcraft");
-        let before = (std::fs::read(inside.join("ch1.designcraft")).unwrap(), std::fs::read(&mine).unwrap());
+        let mine = elsewhere.join("mine.gendesign");
+        let before = (std::fs::read(inside.join("ch1.gendesign")).unwrap(), std::fs::read(&mine).unwrap());
         for command in ["book.paginate", "book.syncStyles"] {
             let e = s.execute(command, &json!({})).unwrap_err().to_string();
-            assert!(e.contains("mine.designcraft") && e.contains("allowOutside"), "{command}: {e}");
+            assert!(e.contains("mine.gendesign") && e.contains("allowOutside"), "{command}: {e}");
             for no in [json!({"allowOutside": false}), json!({"allowOutside": "yes"})] {
                 assert!(s.execute(command, &no).is_err(), "{command} with {no}: only `true` is consent");
             }
         }
-        let after = (std::fs::read(inside.join("ch1.designcraft")).unwrap(), std::fs::read(&mine).unwrap());
+        let after = (std::fs::read(inside.join("ch1.gendesign")).unwrap(), std::fs::read(&mine).unwrap());
         assert!(before == after, "a refused update rewrote a chapter");
 
         // With consent both run, and say which chapters elsewhere they wrote.
@@ -647,8 +647,8 @@ mod tests {
         let mut s = Session::new();
         s.execute("book.new", &json!({"path": inside.join("Tidy.dcbook").to_string_lossy()})).unwrap();
         s.execute("file.new", &json!({})).unwrap();
-        s.execute("file.saveAs", &json!({"path": inside.join("only.designcraft").to_string_lossy()})).unwrap();
-        s.execute("book.add", &json!({"path": inside.join("only.designcraft").to_string_lossy()})).unwrap();
+        s.execute("file.saveAs", &json!({"path": inside.join("only.gendesign").to_string_lossy()})).unwrap();
+        s.execute("book.add", &json!({"path": inside.join("only.gendesign").to_string_lossy()})).unwrap();
         s.execute("file.close", &json!({})).unwrap();
         let r = s.execute("book.paginate", &json!({})).unwrap();
         assert_eq!(r["outsideFolder"], json!([]), "nothing to ask about");
@@ -668,7 +668,7 @@ mod tests {
         }
         // Anything else opens as a document: another extension, no extension at all, or a folder
         // that merely ends in the book extension.
-        for name in ["a.designcraft", "book.dcbook.txt", "dcbook", "/tmp/x.dcbook/a.designcraft", ""] {
+        for name in ["a.gendesign", "book.dcbook.txt", "dcbook", "/tmp/x.dcbook/a.gendesign", ""] {
             assert!(!super::is_book_file(name), "{name} is not a book file");
         }
     }
@@ -681,11 +681,11 @@ mod tests {
         let mut s = Session::new();
         s.execute("book.new", &json!({"path": p("Field Guide.dcbook")})).unwrap();
         let chapters = [
-            ("a.designcraft", json!({"style": "upperRoman"})),
-            ("b.designcraft", json!({"source": "sameAsPrevious"})),
-            ("c.designcraft", json!({})),
-            ("d.designcraft", json!({"start": 7, "style": "lowerLetters"})),
-            ("e.designcraft", json!({})),
+            ("a.gendesign", json!({"style": "upperRoman"})),
+            ("b.gendesign", json!({"source": "sameAsPrevious"})),
+            ("c.gendesign", json!({})),
+            ("d.gendesign", json!({"start": 7, "style": "lowerLetters"})),
+            ("e.gendesign", json!({})),
         ];
         for (name, numbering) in &chapters {
             s.execute("file.new", &json!({})).unwrap();
@@ -700,9 +700,9 @@ mod tests {
         let r = s.execute("book.paginate", &json!({})).unwrap();
         // Same as previous takes the number, written in the document's own style.
         assert_eq!(r["chapters"], json!(["I", "1", "2", "g", "8"]));
-        assert_eq!(super::load(&p("e.designcraft")).unwrap().settings.chapter_number, 8);
+        assert_eq!(super::load(&p("e.gendesign")).unwrap().settings.chapter_number, 8);
         // An open chapter (e) names its book.
-        s.execute("file.open", &json!({"path": p("e.designcraft")})).unwrap();
+        s.execute("file.open", &json!({"path": p("e.gendesign")})).unwrap();
         assert_eq!(s.execute("layout.chapterNumbering", &json!({})).unwrap()["book"], "Field Guide");
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -713,26 +713,26 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let p = |n: &str| dir.join(n).to_string_lossy().to_string();
         let mut s = Session::new();
-        for (name, pages, style) in [("a.designcraft", 3, "Chapter Head"), ("b.designcraft", 2, "Other")] {
+        for (name, pages, style) in [("a.gendesign", 3, "Chapter Head"), ("b.gendesign", 2, "Other")] {
             s.execute("file.new", &json!({"pages": pages})).unwrap();
             s.execute("style.paragraph.create", &json!({"name": style, "chars": {"size": 20}})).unwrap();
             s.execute("file.saveAs", &json!({"path": p(name)})).unwrap();
             s.execute("file.close", &json!({})).unwrap();
         }
         s.execute("book.new", &json!({"path": p("book.dcbook")})).unwrap();
-        s.execute("book.add", &json!({"path": p("a.designcraft")})).unwrap();
-        s.execute("book.add", &json!({"path": p("b.designcraft")})).unwrap();
+        s.execute("book.add", &json!({"path": p("a.gendesign")})).unwrap();
+        s.execute("book.add", &json!({"path": p("b.gendesign")})).unwrap();
         let l = s.execute("book.list", &json!({})).unwrap();
         assert_eq!(l["documents"][1]["firstPage"], 4);
         assert_eq!(s.execute("book.paginate", &json!({})).unwrap()["pages"], 5);
-        let b = super::load(&p("b.designcraft")).unwrap();
+        let b = super::load(&p("b.gendesign")).unwrap();
         assert_eq!(b.page_name(0), "4", "continues after the first document");
         assert_eq!(s.execute("book.syncStyles", &json!({})).unwrap()["synced"], 1);
-        assert!(super::load(&p("b.designcraft")).unwrap().styles.para("Chapter Head").is_some());
+        assert!(super::load(&p("b.gendesign")).unwrap().styles.para("Chapter Head").is_some());
         let r = s.execute("book.exportPdf", &json!({})).unwrap();
         assert_eq!(r["pages"], 5);
         let bytes = super::super::file::base64_decode(r["base64"].as_str().unwrap());
-        assert_eq!(designcraft_render::pdf_page_count(&bytes), Some(5));
+        assert_eq!(gendesign_render::pdf_page_count(&bytes), Some(5));
         // A fresh session reopens the book.
         let mut t = Session::new();
         assert_eq!(t.execute("book.open", &json!({"path": p("book.dcbook")})).unwrap()["documents"], 2);
@@ -776,18 +776,18 @@ mod tests {
     fn adding_a_chapter_keeps_the_existing_style_source() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("book.dcbook");
-        let inserted = dir.path().join("inserted.designcraft");
+        let inserted = dir.path().join("inserted.gendesign");
         let inserted = inserted.to_str().unwrap();
-        let doc = designcraft_doc::Document::new(&Default::default());
-        std::fs::write(inserted, designcraft_format::save(&doc).unwrap()).unwrap();
-        let chapters = ["a.designcraft", "b.designcraft", "c.designcraft"];
+        let doc = gendesign_doc::Document::new(&Default::default());
+        std::fs::write(inserted, gendesign_format::save(&doc).unwrap()).unwrap();
+        let chapters = ["a.gendesign", "b.gendesign", "c.gendesign"];
         for (documents, source, at, expected_index, expected_source) in [
-            (&chapters[..], 1, 0, 2, Some("b.designcraft")),
-            (&chapters[..], 1, 1, 2, Some("b.designcraft")),
-            (&chapters[..], 1, 2, 1, Some("b.designcraft")),
-            (&chapters[..], 1, 3, 1, Some("b.designcraft")),
+            (&chapters[..], 1, 0, 2, Some("b.gendesign")),
+            (&chapters[..], 1, 1, 2, Some("b.gendesign")),
+            (&chapters[..], 1, 2, 1, Some("b.gendesign")),
+            (&chapters[..], 1, 3, 1, Some("b.gendesign")),
             (&[][..], 0, 0, 0, Some(inserted)),
-            (&chapters[..], 3, 0, 3, Some("c.designcraft")),
+            (&chapters[..], 3, 0, 3, Some("c.gendesign")),
             (&chapters[..], usize::MAX, 0, usize::MAX, None),
         ] {
             let mut s = open_book_fixture(&path, documents, source);
@@ -801,17 +801,17 @@ mod tests {
     fn removing_a_chapter_keeps_a_surviving_style_source() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("book.dcbook");
-        let chapters = ["a.designcraft", "b.designcraft", "c.designcraft"];
+        let chapters = ["a.gendesign", "b.gendesign", "c.gendesign"];
         for (documents, source, removed, expected_index, expected_source) in [
-            (&chapters[..], 1, 0, 0, Some("b.designcraft")),
-            (&chapters[..], 2, 0, 1, Some("c.designcraft")),
-            (&chapters[..], 1, 2, 1, Some("b.designcraft")),
-            (&chapters[..], 0, 2, 0, Some("a.designcraft")),
-            (&chapters[..], 1, 1, 1, Some("c.designcraft")),
-            (&chapters[..], 2, 2, 0, Some("a.designcraft")),
+            (&chapters[..], 1, 0, 0, Some("b.gendesign")),
+            (&chapters[..], 2, 0, 1, Some("c.gendesign")),
+            (&chapters[..], 1, 2, 1, Some("b.gendesign")),
+            (&chapters[..], 0, 2, 0, Some("a.gendesign")),
+            (&chapters[..], 1, 1, 1, Some("c.gendesign")),
+            (&chapters[..], 2, 2, 0, Some("a.gendesign")),
             (&chapters[..1], 0, 0, 0, None),
-            (&chapters[..], 3, 0, 0, Some("b.designcraft")),
-            (&chapters[..], usize::MAX, 0, 0, Some("b.designcraft")),
+            (&chapters[..], 3, 0, 0, Some("b.gendesign")),
+            (&chapters[..], usize::MAX, 0, 0, Some("b.gendesign")),
         ] {
             let mut s = open_book_fixture(&path, documents, source);
             s.execute("book.remove", &json!({"index": removed})).unwrap();

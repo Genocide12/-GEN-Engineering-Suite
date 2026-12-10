@@ -5,9 +5,9 @@ use std::io::Write as _;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, Fill, LayerId, LayerKind, NormalFormat, Projection, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, Fill, LayerId, LayerKind, NormalFormat, Projection, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 mod test_folder;
 
@@ -56,7 +56,7 @@ fn fill_of(session: &Session, layer: u64) -> Fill {
     }
 }
 
-fn import(session: &mut Session, directory: &Path, extra: Value) -> Result<Value, texturecraft_engine::EngineError> {
+fn import(session: &mut Session, directory: &Path, extra: Value) -> Result<Value, gentexture_engine::EngineError> {
     let mut p = json!({ "path": directory.display().to_string() });
     if let (Some(p), Some(e)) = (p.as_object_mut(), extra.as_object()) {
         p.extend(e.clone());
@@ -164,7 +164,7 @@ fn a_packed_orm_image_is_split_into_three_maps() {
 
     // The saved resources are real images that decode to the same values after a reload
     for n in &names {
-        let d = texturecraft_engine::formats::decode_image(&session.doc.resources[n]).unwrap();
+        let d = gentexture_engine::formats::decode_image(&session.doc.resources[n]).unwrap();
         assert_eq!((d.width, d.height), (4, 4));
     }
 
@@ -389,7 +389,7 @@ fn byte_api_imports_without_a_file_system() {
     };
     let mut session = new_session();
     let files = vec![("t_albedo.png".to_string(), png_bytes([1, 2, 3])), ("t_nrm_dx.png".to_string(), png_bytes([128, 128, 255]))];
-    let reply = session.import_pbr_bytes(files, &texturecraft_engine::pbr_cmds::PbrOptions::default()).unwrap();
+    let reply = session.import_pbr_bytes(files, &gentexture_engine::pbr_cmds::PbrOptions::default()).unwrap();
     assert_eq!(reply["normalFormat"], "directX");
     assert_eq!(reply["channels"], json!(["baseColor", "normal"]));
 
@@ -398,7 +398,7 @@ fn byte_api_imports_without_a_file_system() {
     let first_resource_count = session.doc.resources.len();
     let first_image_count = session.images.len();
     session
-        .import_pbr_bytes(vec![("other_roughness.png".to_string(), png_bytes([64, 64, 64]))], &texturecraft_engine::pbr_cmds::PbrOptions::default())
+        .import_pbr_bytes(vec![("other_roughness.png".to_string(), png_bytes([64, 64, 64]))], &gentexture_engine::pbr_cmds::PbrOptions::default())
         .unwrap();
     assert_eq!(session.doc.resources.len(), first_resource_count + 1);
     assert_eq!(session.images.len(), first_image_count + 1);

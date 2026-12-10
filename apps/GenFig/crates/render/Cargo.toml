@@ -1,20 +1,20 @@
 [package]
-name = "figcraft-render"
+name = "genfig-render"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "FigCraft renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
+description = "GenFig renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
 
 [lints]
 workspace = true
 
 [dependencies]
-figcraft-geom = { workspace = true }
-figcraft-color = { workspace = true }
-figcraft-doc = { workspace = true }
-figcraft-format = { workspace = true }
-figcraft-text = { workspace = true }
-figcraft-pathops = { workspace = true }
+genfig-geom = { workspace = true }
+genfig-color = { workspace = true }
+genfig-doc = { workspace = true }
+genfig-format = { workspace = true }
+genfig-text = { workspace = true }
+genfig-pathops = { workspace = true }
 tiny-skia = { workspace = true }
 craft-image-codecs = { workspace = true }
 craft-gif = { workspace = true }
@@ -31,6 +31,6 @@ rayon = "1"
 
 [dev-dependencies]
 # Video fills' tests play clips made by `video::test_clip`.
-figcraft-format = { workspace = true, features = ["test-support"] }
+genfig-format = { workspace = true, features = ["test-support"] }
 # Mask tests share scenes with the SVG and PDF exporters'.
-figcraft-doc = { workspace = true, features = ["test-support"] }
+genfig-doc = { workspace = true, features = ["test-support"] }

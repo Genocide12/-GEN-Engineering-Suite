@@ -1,49 +1,49 @@
 //! Tests for File › Cut…: opened from the menu, driven through the dialog host by field key.
 
 use craft::ui::dialog::DialogHost;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::*;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app
 }
 
 /// One app frame: the pumps run and the dialogs draw.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut GenVectorApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     crate::testing::app_frame(app, &ctx, egui::RawInput::default());
 }
 
-fn with<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+fn with<R>(app: &GenVectorApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().unwrap().with(f)
 }
 
-fn fields(app: &VectorcraftApp) -> DialogFields {
+fn fields(app: &GenVectorApp) -> DialogFields {
     fields_of(app).expect("Cut is open")
 }
 
-fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn set(app: &mut GenVectorApp, key: &str, value: Value) {
     put(app, key, value);
     frame(app);
 }
 
 /// Sets `key` without a frame, so the pump has not seen it.
-fn put(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn put(app: &mut GenVectorApp, key: &str, value: Value) {
     let ctx = app.ui_ctx.clone().unwrap();
     with(app, |h| h.set_json_field(&ctx, dialog_id(KIND), key, value)).unwrap();
 }
 
-fn confirm(app: &mut VectorcraftApp) {
+fn confirm(app: &mut GenVectorApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     with(app, |h| h.confirm_by_id(&ctx, dialog_id(KIND)));
     frame(app);
     frame(app);
 }
 
-fn reply(app: &VectorcraftApp, key: &str) -> Value {
+fn reply(app: &GenVectorApp, key: &str) -> Value {
     match fields(app).get(key) {
         Some(FieldValue::Json(v)) => v.clone(),
         other => panic!("{key} is {other:?}"),
@@ -51,7 +51,7 @@ fn reply(app: &VectorcraftApp, key: &str) -> Value {
 }
 
 /// A document with a 72 pt (25.4 mm) square selected, and Cut opened from the File menu.
-fn opened() -> VectorcraftApp {
+fn opened() -> GenVectorApp {
     let mut app = app();
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 72, "height": 72})).unwrap();
@@ -84,7 +84,7 @@ fn the_preview_follows_the_fields_and_the_selection() {
 #[test]
 fn a_refused_setting_shows_why_and_ok_keeps_the_dialog_open() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-refused");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-refused");
     let file = dir.join("never.plt");
     set(&mut app, PATH, json!(file.to_string_lossy()));
     // Left of the media's corner.
@@ -103,7 +103,7 @@ fn a_refused_setting_shows_why_and_ok_keeps_the_dialog_open() {
 #[test]
 fn ok_writes_the_cut_file_and_remembers_the_settings() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-export");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-export");
     let file = dir.join("square.gpgl");
     set(&mut app, "machine", json!("generic-gpgl"));
     set(&mut app, "toolSpeed", json!(4));
@@ -128,7 +128,7 @@ fn ok_writes_the_cut_file_and_remembers_the_settings() {
 #[test]
 fn an_encoding_warning_reaches_the_status_line() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-warning");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-warning");
     let file = dir.join("far.plt");
     // HP-GL measures y up from the bottom of 1,000 mm of media: past what older devices read.
     set(&mut app, "mediaLength", json!(1000.0));
@@ -187,7 +187,7 @@ fn a_graphtec_gpgl_job_sends_its_tool_condition_and_acceleration() {
 
 #[test]
 fn fractional_tool_conditions_and_accelerations_are_refused() {
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-fractional-tool");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-fractional-tool");
     for key in ["toolCondition", "toolAcceleration"] {
         let mut app = opened();
         set(&mut app, "machine", json!("graphtec-ce8000-60"));
@@ -214,7 +214,7 @@ fn the_blade_depth_goes_out_only_for_a_blade_the_machine_adjusts() {
     let mut app = opened();
     set(&mut app, "machine", json!("silhouette-cameo-4"));
     set(&mut app, "toolDepth", json!(6));
-    let sends_depth = |app: &mut VectorcraftApp| {
+    let sends_depth = |app: &mut GenVectorApp| {
         let dry = app.run("ui.cutDryRun", json!({})).unwrap();
         dry["transcript"].as_array().unwrap().iter().any(|l| l.as_str().is_some_and(|l| l.starts_with("TF")))
     };
@@ -302,7 +302,7 @@ fn a_tool_setting_from_an_earlier_request_does_not_hold_the_next_machine_s_value
     crate::menus::invoke(&mut app, "ui.cutDialog", json!({}));
     frame(&mut app);
     let ctx = app.ui_ctx.clone().unwrap();
-    let request = |app: &mut VectorcraftApp, key: &str, value: Value| {
+    let request = |app: &mut GenVectorApp, key: &str, value: Value| {
         let (req, _) = craft::automation::ControlRequest::new("ui.dialog.set", json!({"fields": [{"field": key, "value": value}]}));
         let craft::automation::Reply::Done(reply) = crate::control::handle(app, &ctx, &req) else { panic!("expected an immediate reply") };
         assert_eq!(reply["ok"], true, "{reply}");
@@ -316,7 +316,7 @@ fn a_tool_setting_from_an_earlier_request_does_not_hold_the_next_machine_s_value
 
 #[test]
 fn ok_with_a_machine_chosen_in_the_same_request_uses_that_machine_s_tool_settings() {
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-machine-ok");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-machine-ok");
     for (speed, want) in [(None, &b"!4\x03"[..]), (Some(6), &b"!6\x03"[..])] {
         let mut app = app();
         app.ui.cut = json!({"machine": "generic-hpgl", "presets": {"generic-gpgl": {"toolSpeed": 4}}});
@@ -448,7 +448,7 @@ fn a_failed_send_says_at_least_how_much_of_the_job_had_gone_out() {
 #[test]
 fn a_failed_first_write_warns_even_without_confirmed_progress() {
     use std::io;
-    use vectorcraft_cut::send::{Control, Port, send};
+    use genvector_cut::send::{Control, Port, send};
 
     struct FailedWrite {
         drain: bool,
@@ -471,7 +471,7 @@ fn a_failed_first_write_warns_even_without_confirmed_progress() {
         let mut app = opened();
         let catalog = Arc::clone(&app.cut_dialog.as_ref().unwrap().catalog);
         let p = params(&catalog, &fields(&app));
-        let (plan, program) = vectorcraft_engine::cmd::cutjob::program(&app.session, &p, None).unwrap();
+        let (plan, program) = genvector_engine::cmd::cutjob::program(&app.session, &p, None).unwrap();
         let control = Arc::new(Control::default());
         let mut port = FailedWrite { drain, delivered: 0 };
         let result = send(|| Ok(&mut port), plan.language, &program, &control).map_err(|e| e.to_string());
@@ -538,7 +538,7 @@ fn a_dry_run_for_settings_changed_back_is_not_shown_beside_the_preview() {
 #[test]
 fn ok_does_not_write_over_the_file_a_lossy_open_read() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let path = file.to_string_lossy().to_string();
@@ -561,7 +561,7 @@ fn ok_does_not_write_over_the_file_a_lossy_open_read() {
 #[test]
 fn ok_asks_before_the_save_panel_s_pick_writes_over_the_file_a_lossy_open_read() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-pick");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy-pick");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let path = file.to_string_lossy().to_string();
@@ -581,7 +581,7 @@ fn ok_asks_before_the_save_panel_s_pick_writes_over_the_file_a_lossy_open_read()
 #[test]
 fn an_encoding_warning_reaches_the_status_line_when_the_replace_question_allows_the_write() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-warning");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy-warning");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let path = file.to_string_lossy().to_string();
@@ -606,7 +606,7 @@ fn an_encoding_warning_reaches_the_status_line_when_the_replace_question_allows_
 }
 
 /// A document read from `source.plt` with losses, and the bytes OK would write for it now.
-fn lossy_source(app: &mut VectorcraftApp, dir: &vectorcraft_testkit::TempDir) -> (std::path::PathBuf, Vec<u8>) {
+fn lossy_source(app: &mut GenVectorApp, dir: &genvector_testkit::TempDir) -> (std::path::PathBuf, Vec<u8>) {
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let st = app.session.doc_mut().unwrap();
@@ -615,11 +615,11 @@ fn lossy_source(app: &mut VectorcraftApp, dir: &vectorcraft_testkit::TempDir) ->
     let catalog = Arc::clone(&app.cut_dialog.as_ref().unwrap().catalog);
     let p = params(&catalog, &fields(app));
     let exported = app.run("cut.export", p).unwrap();
-    (file, vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap())
+    (file, genvector_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap())
 }
 
 /// The open replace question.
-fn question(app: &VectorcraftApp) -> craft::ui::dialog::DialogId {
+fn question(app: &GenVectorApp) -> craft::ui::dialog::DialogId {
     with(app, |h| h.open_dialogs())
         .into_iter()
         .find(|d| d.key.as_deref() == Some(crate::dialogs::confirm::KIND))
@@ -630,7 +630,7 @@ fn question(app: &VectorcraftApp) -> craft::ui::dialog::DialogId {
 #[test]
 fn the_replace_question_s_ok_writes_the_program_made_before_the_selection_changed() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-selection");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy-selection");
     let (file, expected) = lossy_source(&mut app, &dir);
     let picked = file.to_string_lossy().to_string();
     super::super::tests_export::save_panel(&mut app, move |_| Some(picked.clone()));
@@ -647,7 +647,7 @@ fn the_replace_question_s_ok_writes_the_program_made_before_the_selection_change
 #[test]
 fn the_replace_question_checks_the_document_the_program_was_made_from() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-other-document");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy-other-document");
     let (file, expected) = lossy_source(&mut app, &dir);
     // Picked without its extension, which the save adds: the file is there, so the save asks
     // whether to replace it first.
@@ -672,7 +672,7 @@ fn the_replace_question_checks_the_document_the_program_was_made_from() {
 #[test]
 fn a_file_or_device_name_is_sent_to_as_typed() {
     let mut f = DialogFields::from_pairs([("connection", "file"), ("devicePath", "job.plt ")]);
-    assert_eq!(connection(&Catalog::default(), &f), Ok(vectorcraft_cut::device::Connection::File { path: "job.plt ".into() }));
+    assert_eq!(connection(&Catalog::default(), &f), Ok(genvector_cut::device::Connection::File { path: "job.plt ".into() }));
     f.set("devicePath", "  ");
     assert_eq!(connection(&Catalog::default(), &f), Err("enter the file or device to send the job to".to_string()));
 }
@@ -680,7 +680,7 @@ fn a_file_or_device_name_is_sent_to_as_typed() {
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "windows", target_os = "freebsd"))]
 #[test]
 fn send_with_no_usb_cutter_chosen_goes_to_the_cutter_of_the_machine() {
-    use vectorcraft_cut::device::Connection;
+    use genvector_cut::device::Connection;
     let catalog = Catalog::read(&Session::new().execute("cut.machines", &json!({})).unwrap());
     let usb = |machine: Option<&str>| Connection::Usb { location: None, machine: machine.map(str::to_string) };
     let mut f = DialogFields::from_pairs([("connection", "usb"), ("usbDevice", "first"), ("machine", "roland-gx-24")]);
@@ -696,7 +696,7 @@ fn send_with_no_usb_cutter_chosen_goes_to_the_cutter_of_the_machine() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn usb_is_offered_and_taken_by_default_only_where_the_build_sends_to_usb() {
-    let usb = vectorcraft_cut::device::USB;
+    let usb = genvector_cut::device::USB;
     assert_eq!(usb, cfg!(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "windows", target_os = "freebsd")));
     let default = if usb { "usb" } else { "serial" };
     let none = DialogFields::from_pairs([("devicePath", "job.plt")]);
@@ -705,7 +705,7 @@ fn usb_is_offered_and_taken_by_default_only_where_the_build_sends_to_usb() {
     let saved = DialogFields::from_pairs([("connection", "usb")]);
     assert_eq!(connection_kind(&saved), "usb");
     let sent = if usb {
-        Ok(vectorcraft_cut::device::Connection::Usb { location: None, machine: None })
+        Ok(genvector_cut::device::Connection::Usb { location: None, machine: None })
     } else {
         Err("USB cutters are not available on this system: choose another connection".to_string())
     };
@@ -733,7 +733,7 @@ fn usb_is_offered_and_taken_by_default_only_where_the_build_sends_to_usb() {
 #[test]
 fn ok_does_not_write_over_a_lossy_source_picked_in_the_save_panel() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-picked");
+    let dir = genvector_testkit::TempDir::new("cut-dialog-lossy-picked");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let st = app.session.doc_mut().unwrap();
@@ -759,7 +759,7 @@ fn the_cut_order_is_listed_as_text_by_start_point() {
 }
 
 /// Cut opened over a 72 pt square in a fixture, so that footer buttons can be clicked.
-fn clickable() -> (std::rc::Rc<std::cell::RefCell<VectorcraftApp>>, craft::ui::testing::Fixture) {
+fn clickable() -> (std::rc::Rc<std::cell::RefCell<GenVectorApp>>, craft::ui::testing::Fixture) {
     use craft::ui::testing::Fixture;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -794,7 +794,7 @@ fn click(fixture: &mut craft::ui::testing::Fixture, label: &str) {
 
 /// The connection the running send makes to `listener`. A send that ends without connecting fails
 /// the test with its result instead of leaving it waiting.
-fn accept_send(app: &VectorcraftApp, listener: &std::net::TcpListener) -> std::net::TcpStream {
+fn accept_send(app: &GenVectorApp, listener: &std::net::TcpListener) -> std::net::TcpStream {
     listener.set_nonblocking(true).unwrap();
     let accept = || match listener.accept() {
         Ok((cutter, _)) => {
@@ -835,7 +835,7 @@ fn send_writes_the_exported_program_to_a_network_cutter_and_reports_it() {
         let catalog = Arc::clone(&app.cut_dialog.as_ref().unwrap().catalog);
         let p = params(&catalog, &fields(&app));
         let exported = app.run("cut.export", p).unwrap();
-        vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap()
+        genvector_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap()
     };
     click(&mut fixture, "Send");
     let mut cutter = accept_send(&app.borrow(), &listener);
@@ -858,7 +858,7 @@ fn send_reports_a_missing_value_or_a_connection_that_fails() {
     let (app, mut fixture) = clickable();
     let ctx = fixture.ctx().clone();
     let set = |key: &str, value: Value| with(&app.borrow(), |h| h.set_json_field(&ctx, dialog_id(KIND), key, value)).unwrap();
-    let sent = |app: &VectorcraftApp| match fields(app).get(SENT) {
+    let sent = |app: &GenVectorApp| match fields(app).get(SENT) {
         Some(FieldValue::Json(v)) => v.clone(),
         other => panic!("{other:?}"),
     };
@@ -888,7 +888,7 @@ fn send_reports_a_missing_value_or_a_connection_that_fails() {
     assert!(refused["total"].as_u64().is_some(), "{refused}");
     assert_eq!(partial_text(&refused), None);
     // The file the document was read from, when reading it left things out, is not written over.
-    let dir = vectorcraft_testkit::TempDir::new("cut-send-lossy-source");
+    let dir = genvector_testkit::TempDir::new("cut-send-lossy-source");
     let source = dir.join("art.eps");
     std::fs::write(&source, b"%!PS").unwrap();
     {
@@ -911,10 +911,10 @@ fn send_reports_a_missing_value_or_a_connection_that_fails() {
 
 #[test]
 fn send_does_not_write_a_file_outside_the_folders_automation_may_write() {
-    use vectorcraft_engine::file_access;
+    use genvector_engine::file_access;
 
     let mut app = opened();
-    let (inside, outside) = (vectorcraft_testkit::TempDir::new("cut-send-root-in"), vectorcraft_testkit::TempDir::new("cut-send-root-out"));
+    let (inside, outside) = (genvector_testkit::TempDir::new("cut-send-root-in"), genvector_testkit::TempDir::new("cut-send-root-out"));
     let roots = file_access::AutomationRoots::new(&[inside.as_path()], &[inside.as_path()]).unwrap();
     let target = outside.join("job.plt");
     set(&mut app, "connection", json!("file"));
@@ -929,7 +929,7 @@ fn send_does_not_write_a_file_outside_the_folders_automation_may_write() {
 #[test]
 fn send_pressed_by_automation_starts_nothing_and_the_person_s_press_writes_the_file() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-send-by-person");
+    let dir = genvector_testkit::TempDir::new("cut-send-by-person");
     let target = dir.join("job.plt");
     set(&mut app, "connection", json!("file"));
     set(&mut app, "devicePath", json!(target.to_string_lossy()));
@@ -968,7 +968,7 @@ fn ok_waits_while_a_send_runs_and_closing_cut_reports_how_far_the_send_got() {
     let mut cutter = accept_send(&app, &listener);
     let mut init = [0u8; 2];
     cutter.read_exact(&mut init).expect("the send initialized the machine");
-    let dir = vectorcraft_testkit::TempDir::new("cut-export-while-sending");
+    let dir = genvector_testkit::TempDir::new("cut-export-while-sending");
     let file = dir.join("job.studio");
     set(&mut app, PATH, json!(file.to_string_lossy()));
     confirm(&mut app);

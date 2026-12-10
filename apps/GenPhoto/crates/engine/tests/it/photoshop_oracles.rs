@@ -1,8 +1,8 @@
 //! Re-render oracle over the Photoshop corpus (`corpus/photoshop`): our own Photoshop-authored
 //! PSDs from https://github.com/storytold/photocraft-corpus, fetched at a pinned commit by
 //! `cargo xtask corpus --all`. Feature `corpus` (run with `cargo xtask test-corpus`); a missing
-//! corpus fails. It walks the directory's sample (`photocraft_testkit::corpus`), and every file
-//! with `PHOTOCRAFT_FULL_SWEEP=1` (the nightly CI run).
+//! corpus fails. It walks the directory's sample (`genphoto_testkit::corpus`), and every file
+//! with `GENPHOTO_FULL_SWEEP=1` (the nightly CI run).
 //!
 //! The io corpus test (`crates/io/tests/it/corpus.rs`) flattens imported documents, which composite
 //! Photoshop's own cached pixels for smart objects and type layers. This test throws those caches
@@ -17,13 +17,13 @@
 use std::path::Path;
 
 use craft_psd::PsdFile;
-use photocraft_doc::{Document, LayerContent};
+use genphoto_doc::{Document, LayerContent};
 
 /// Within two 8-bit steps of Photoshop (same tolerance as the io corpus).
 const PASS_TOL: f32 = 2.0 / 255.0;
 /// Re-rendered files that match Photoshop's merged composite (of 86 with smart objects or type).
 const PASS_FLOOR: usize = 5;
-/// `PASS_FLOOR` over the sample of `corpus/photoshop` (`photocraft_testkit::corpus`).
+/// `PASS_FLOOR` over the sample of `corpus/photoshop` (`genphoto_testkit::corpus`).
 const SAMPLE_PASS_FLOOR: usize = 1;
 
 /// Premultiplied max difference over pixels visible in either image (1.0 if sizes differ).
@@ -55,14 +55,14 @@ fn rerender(doc: &mut Document) -> Result<usize, String> {
         let Some(l) = doc.layer_mut(id) else { continue };
         match &mut l.content {
             LayerContent::Smart(_) => {
-                if photocraft_engine::smart_cmds::refresh_layer(&snapshot, l).map_err(|e| e.to_string())? {
+                if genphoto_engine::smart_cmds::refresh_layer(&snapshot, l).map_err(|e| e.to_string())? {
                     n += 1;
                 } else {
                     return Err("smart object source unavailable".into());
                 }
             }
             LayerContent::Text(t) => {
-                photocraft_engine::type_cmds::refresh(&snapshot, t);
+                genphoto_engine::type_cmds::refresh(&snapshot, t);
                 n += 1;
             }
             _ => {}
@@ -75,24 +75,24 @@ fn rerender(doc: &mut Document) -> Result<usize, String> {
 #[test]
 fn screen_motion_blur_retains_input_coverage() {
     // Reads the command registry (the smart filters' commands) before any session exists.
-    photocraft_engine::install().unwrap();
+    genphoto_engine::install().unwrap();
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/photoshop/smart-filters/sf-blend-screen-100.psd");
     let bytes = std::fs::read(&path).expect("Screen/Motion Blur oracle missing: run cargo xtask corpus --all");
     let file = PsdFile::from_bytes(&bytes).expect("parse Screen/Motion Blur oracle");
-    let mut doc = photocraft_io::import("sf-blend-screen-100.psd", &bytes).expect("import Screen/Motion Blur oracle").document;
+    let mut doc = genphoto_io::import("sf-blend-screen-100.psd", &bytes).expect("import Screen/Motion Blur oracle").document;
     assert!(rerender(&mut doc).expect("re-render Screen/Motion Blur oracle") > 0);
-    let merged = photocraft_io::merged_composite(&file).expect("Photoshop merged composite");
-    let (error, bad) = max_diff(&photocraft_compose::flatten(&doc).px, &merged);
+    let merged = genphoto_io::merged_composite(&file).expect("Photoshop merged composite");
+    let (error, bad) = max_diff(&genphoto_compose::flatten(&doc).px, &merged);
     assert!(error <= PASS_TOL, "Screen/Motion Blur error {error}, {bad}% pixels exceed 2/255");
 }
 
-/// Re-render every Photoshop oracle in the corpus with PhotoCraft's filters and compare it with Photoshop's own merged composite.
+/// Re-render every Photoshop oracle in the corpus with GenPhoto's filters and compare it with Photoshop's own merged composite.
 #[test]
 fn photoshop_oracles_rerendered() {
     // Reads the command registry (the smart filters' commands) before any session exists.
-    photocraft_engine::install().unwrap();
-    let root = photocraft_testkit::corpus::root().join("photoshop");
-    let files = photocraft_testkit::corpus::psd_files("photoshop");
+    genphoto_engine::install().unwrap();
+    let root = genphoto_testkit::corpus::root().join("photoshop");
+    let files = genphoto_testkit::corpus::psd_files("photoshop");
     let mut groups: std::collections::BTreeMap<String, (usize, usize)> = Default::default();
     let (mut pass, mut total, mut errors) = (0, 0, 0);
     eprintln!("{:<60} {:>7} {:>9} {:>8}  status", "file (re-rendered)", "layers", "max_err", "bad_px%");
@@ -100,7 +100,7 @@ fn photoshop_oracles_rerendered() {
         let name = p.strip_prefix(&root).unwrap_or(p).display().to_string();
         let bytes = std::fs::read(p).unwrap_or_default();
         let Ok(file) = PsdFile::from_bytes(&bytes) else { continue };
-        let Ok(imp) = photocraft_io::import(&name, &bytes) else {
+        let Ok(imp) = genphoto_io::import(&name, &bytes) else {
             eprintln!("{name:<60} IMPORT-ERROR");
             errors += 1;
             continue;
@@ -115,8 +115,8 @@ fn photoshop_oracles_rerendered() {
                 continue;
             }
         };
-        let Ok(merged) = photocraft_io::merged_composite(&file) else { continue };
-        let ours = photocraft_compose::flatten(&doc).into_px();
+        let Ok(merged) = genphoto_io::merged_composite(&file) else { continue };
+        let ours = genphoto_compose::flatten(&doc).into_px();
         let (m, bad) = max_diff(&ours, &merged);
         let group = name.split(['/', '\\']).next().unwrap_or(".").to_string();
         let g = groups.entry(group).or_default();
@@ -135,6 +135,6 @@ fn photoshop_oracles_rerendered() {
     for (g, (p, n)) in &groups {
         eprintln!("photoshop re-render:   {g:<16} {p:>4} / {n:<4} pass");
     }
-    let floor = if photocraft_testkit::full_sweep() { PASS_FLOOR } else { SAMPLE_PASS_FLOOR };
+    let floor = if genphoto_testkit::full_sweep() { PASS_FLOOR } else { SAMPLE_PASS_FLOOR };
     assert!(pass >= floor, "re-render oracle pass count {pass} fell below the floor {floor}");
 }

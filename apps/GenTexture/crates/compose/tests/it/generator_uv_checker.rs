@@ -1,7 +1,7 @@
 //! The UV Checker generator on a plane filling its UV tile: a checker with grid lines, its border along the tile's edge
 
-use texturecraft_core::{Generator, GeneratorKind, KindControls, UvCheckerParameters, UvRandomColorParameters};
-use texturecraft_geom::primitives;
+use gentexture_core::{Generator, GeneratorKind, KindControls, UvCheckerParameters, UvRandomColorParameters};
+use gentexture_geom::primitives;
 
 use super::generator_fixture::GeneratorFixture;
 

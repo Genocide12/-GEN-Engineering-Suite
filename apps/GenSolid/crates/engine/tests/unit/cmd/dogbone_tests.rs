@@ -2,12 +2,12 @@
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 use std::f64::consts::{FRAC_PI_2, PI};
 
 use cad_values::Vec3;
-use solidcraft_doc::dogbone::MAX_LENGTH;
-use solidcraft_doc::{FacePick, FeatureKind};
+use gensolid_doc::dogbone::MAX_LENGTH;
+use gensolid_doc::{FacePick, FeatureKind};
 
 use crate::{EngineError, Session};
 
@@ -121,7 +121,7 @@ fn a_face_pick_beside_a_round_wall_relieves_the_face_it_is_exactly_nearest() {
     let pick = {
         let st = s.model.state();
         let b = st.body("Plate").unwrap();
-        let mesh_face = |p: [f64; 3]| solidcraft_doc::appearance::nearest_face(b, Vec3::new(p[0], p[1], p[2])).unwrap().1;
+        let mesh_face = |p: [f64; 3]| gensolid_doc::appearance::nearest_face(b, Vec3::new(p[0], p[1], p[2])).unwrap().1;
         let floor = mesh_face([20.0, 25.0, 4.0]);
         [0.02, 0.05, 0.1]
             .into_iter()
@@ -302,7 +302,7 @@ fn undo_takes_the_reliefs_away_and_a_saved_design_keeps_them() {
     assert!(rel(volume(&mut s), POCKETED) < 1e-9);
     run(&mut s, "edit.redo", json!({}));
     assert!(rel(volume(&mut s), relieved) < 1e-12);
-    let dir = TempFolder::new("solidcraft-dogbone");
+    let dir = TempFolder::new("gensolid-dogbone");
     let path = dir.0.join("bones.sc");
     run(&mut s, "file.save_as", json!({"path": path}));
     let mut back = crate::session();
@@ -319,7 +319,7 @@ fn undo_takes_the_reliefs_away_and_a_saved_design_keeps_them() {
 fn a_step_export_carries_the_reliefs() {
     let mut s = pocketed();
     run(&mut s, "solid.dogbone", json!({"faces": [[20, 15, 4]], "diameter": 3}));
-    let dir = TempFolder::new("solidcraft-dogbone-step");
+    let dir = TempFolder::new("gensolid-dogbone-step");
     let path = dir.0.join("bones.step");
     run(&mut s, "file.export", json!({"path": path, "bodies": ["Plate"]}));
     let step = std::fs::read_to_string(&path).unwrap();

@@ -1,7 +1,7 @@
 //! Which polygons a polygon fill box selects.
 
 use serde::{Deserialize, Serialize};
-use texturecraft_geom::glam::Vec2;
+use gentexture_geom::glam::Vec2;
 
 /// How a polygon fill box decides whether it selects a polygon
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]

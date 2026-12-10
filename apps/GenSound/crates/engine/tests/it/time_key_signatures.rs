@@ -1,6 +1,6 @@
 use serde_json::json;
-use soundcraft_engine::Engine;
-use soundcraft_model::{ChannelFormat, Session, TrackKind};
+use gensound_engine::Engine;
+use gensound_model::{ChannelFormat, Session, TrackKind};
 
 fn engine_with_keys() -> Engine {
     let mut session = Session::default();

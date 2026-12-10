@@ -480,7 +480,7 @@ fn a_thickened_sheet_with_crossing_loops_unmerged_is_refused() {
     );
 }
 
-/// solidcraft#18278: a Ø10 x 10 cylinder with three Ø1 x 4 blind holes in its top on a circle
+/// gensolid#18278: a Ø10 x 10 cylinder with three Ø1 x 4 blind holes in its top on a circle
 /// of radius 1.5, shelled closed with a 0.95 wall. The holes' offsets (r 1.45) overlap their
 /// neighbours but do not reach the middle (1.45 < 1.5), so on the void's ceiling (z = 9.05)
 /// the stretches of the three offsets facing the middle close round an island. That loop

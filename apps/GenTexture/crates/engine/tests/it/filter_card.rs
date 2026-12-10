@@ -1,8 +1,8 @@
 //! The Filter effect card: an empty filter, its content channels switched on and off, Intensity's divider, Restore defaults and the Attributes it lists
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, Filter, LayerId, SourceSlopeBlur, SourceWarp};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, Filter, LayerId, SourceSlopeBlur, SourceWarp};
+use gentexture_engine::{Session, execute};
 
 use crate::filter_support::{SIZE, add_filter, center, facing_session as session, filter_of, set};
 
@@ -146,7 +146,7 @@ fn filter_list_describes_and_tags_every_filter() {
     let mut s = session();
     let listed = execute(&mut s, "filter.list", &Value::Null).unwrap();
     let entries = listed.as_array().unwrap();
-    assert_eq!(entries.len(), texturecraft_engine::filter_lib::FILTERS.len());
+    assert_eq!(entries.len(), gentexture_engine::filter_lib::FILTERS.len());
     for def in entries {
         assert!(def["description"].as_str().is_some_and(|text| !text.is_empty()), "{def}");
         assert!(def["tags"].as_array().is_some_and(|tags| !tags.is_empty()), "{def}");

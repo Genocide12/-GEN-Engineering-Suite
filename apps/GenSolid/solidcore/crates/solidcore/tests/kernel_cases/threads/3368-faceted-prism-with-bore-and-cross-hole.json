@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3368"
+      "tangency-labs/gensolid#3368"
     ],
     "volume_mm3": 25792.3465,
     "what": "a finely faceted body (a 1200-sided prism) with a curved partner: a vertical bore and a horizontal cross hole drilled through it (the case where the B-rep ladder is bounded but must still decide)"
@@ -145,7 +145,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3368"
+    "tangency-labs/gensolid#3368"
   ],
   "traced_ops": [
     "extrude",

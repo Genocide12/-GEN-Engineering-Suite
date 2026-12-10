@@ -9,19 +9,19 @@ use serde_json::json;
 
 use crate::canvas::{ToolEvent, tool_event_response};
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 /// A 200 × 200 document with two opaque pixel layers, 20..60 square below and 100..140 square on top, the top one
 /// active; Move tool, Auto-Select on, Snap and Smart Guides off.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     app.session.execute("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
     for (x0, x1) in [(20, 60), (100, 140)] {
         app.session.execute("layer.new.layer", json!({})).unwrap();
         app.session
             .edit("paint", |doc, a| {
-                doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(x0, x0, x1, x1), &[1.0, 0.0, 0.0, 1.0]);
+                doc.layer_mut(a.unwrap()).unwrap().surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(x0, x0, x1, x1), &[1.0, 0.0, 0.0, 1.0]);
                 Ok(())
             })
             .unwrap();
@@ -33,16 +33,16 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn active(app: &PhotocraftApp) -> Option<photocraft_doc::LayerId> {
+fn active(app: &GenPhotoApp) -> Option<genphoto_doc::LayerId> {
     app.session.active().and_then(|st| st.active_layer)
 }
 
-fn hover(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) -> Option<Cursor> {
+fn hover(app: &mut GenPhotoApp, x: f64, y: f64, mods: Modifiers) -> Option<Cursor> {
     tool_event_response(app, ToolEvent::Move { x, y, pressure: 1.0 }, mods).cursor
 }
 
 /// Presses at (`x`, `y`) and drags 15 px right and 10 px down, the button still down; the cursor at the end.
-fn drag(app: &mut PhotocraftApp, x: f64, y: f64, mods: Modifiers) -> Option<Cursor> {
+fn drag(app: &mut GenPhotoApp, x: f64, y: f64, mods: Modifiers) -> Option<Cursor> {
     let _ = tool_event_response(app, ToolEvent::Down { x, y, pressure: 1.0 }, mods);
     let _ = tool_event_response(app, ToolEvent::Move { x: x + 8.0, y: y + 5.0, pressure: 1.0 }, mods);
     tool_event_response(app, ToolEvent::Move { x: x + 15.0, y: y + 10.0, pressure: 1.0 }, mods).cursor

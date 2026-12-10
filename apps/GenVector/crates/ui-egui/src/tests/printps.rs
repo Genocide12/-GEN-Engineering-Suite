@@ -5,11 +5,11 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, mpsc};
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::script::printing::PreparedPrint;
+use genvector_engine::Session;
+use genvector_engine::script::printing::PreparedPrint;
 
 use crate::print::{PrintJob, PrintService, Printer};
-use crate::{Services, VectorcraftApp};
+use crate::{Services, GenVectorApp};
 
 /// What the app wrote: (path, bytes).
 type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
@@ -34,7 +34,7 @@ fn postscript_is_saved_not_printed() {
     let written: Written = Rc::default();
     let w = written.clone();
     let services = Services { print: Some(Box::new(Counting(sent.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), services));
     let picker = crate::tests_picks::scripted(&mut app);
     app.services.write = Some(Box::new(move |p: &str, b: &[u8]| {
         w.borrow_mut().push((p.to_string(), b.to_vec()));
@@ -100,7 +100,7 @@ fn desktop_print_pending_receipt_and_refusal_are_distinct() {
             write_shared: Some(Arc::new(|_, _| Err("printing must not write a document".into()))),
             ..Default::default()
         };
-        let mut app = VectorcraftApp::new(Session::new(), services);
+        let mut app = GenVectorApp::new(Session::new(), services);
         app.run("file.new", json!({ "width": 100, "height": 80 })).unwrap();
         let pending = app.run("file.print", json!({ "printer": "Office Laser" })).unwrap();
         assert_eq!(pending["background"], true);
@@ -121,7 +121,7 @@ fn desktop_print_pending_receipt_and_refusal_are_distinct() {
 
 const DESKTOP_REFUSAL: &str = "Printing Untitled-1 failed: the driver ended the job without spooling it";
 
-fn late_refusal_app() -> (VectorcraftApp, mpsc::Sender<()>) {
+fn late_refusal_app() -> (GenVectorApp, mpsc::Sender<()>) {
     struct LateRefusal {
         release: Arc<Mutex<mpsc::Receiver<()>>>,
         test_thread: std::thread::ThreadId,
@@ -155,7 +155,7 @@ fn late_refusal_app() -> (VectorcraftApp, mpsc::Sender<()>) {
         write_shared: Some(Arc::new(|_, _| Err("printing must not write a document".into()))),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     app.run("file.new", json!({ "width": 100, "height": 80 })).unwrap();
     (app, release)
 }

@@ -1,6 +1,6 @@
 // Build-time per-route social-share prerendering.
 //
-// WHY: artcraft-website is a Vite SPA. The single dist/index.html that every
+// WHY: genart-website is a Vite SPA. The single dist/index.html that every
 // route falls back to carries only homepage <title>/<description> and no Open
 // Graph tags, so when any URL (e.g. /seedance-2) is shared on Discord/Slack/X,
 // the crawler — which does NOT run JS — sees the homepage preview.
@@ -27,7 +27,7 @@ import ts from "typescript";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const APP_DIR = path.resolve(__dirname, "../apps/artcraft-website");
+const APP_DIR = path.resolve(__dirname, "../apps/genart-website");
 const DIST_DIR = path.join(APP_DIR, "dist");
 const ROOT_HTML = path.join(DIST_DIR, "index.html");
 const META_TS = path.join(APP_DIR, "src/config/page-meta.ts");
@@ -89,7 +89,7 @@ const injectMeta = (html, meta, route, toAbsoluteUrl, defaultImage) => {
     "<!-- prerender-meta:start -->",
     `<link rel="canonical" href="${esc(url)}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="ArtCraft" />`,
+    `<meta property="og:site_name" content="GenArt" />`,
     `<meta property="og:title" content="${esc(ogTitle)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,

@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// First-hit features that stay fixed across the denoiser's five passes.
 pub(super) struct DenoiseGuide {

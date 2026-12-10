@@ -5,8 +5,8 @@
 
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_feature_fabrication::overhang::{Settings, report_body};
-use solidcraft_geom::prelude::*;
+use gensolid_feature_fabrication::overhang::{Settings, report_body};
+use gensolid_geom::prelude::*;
 
 use super::CommandSpec;
 use crate::params::{bad, bool_, direction3, num, str_, vec3};
@@ -434,7 +434,7 @@ fn thickness(s: &mut Session, p: &Value) -> Result<Value> {
     let analysis = turn_on(s, p, SurfaceAnalysis::Thickness { min, max });
     let shown = s.thickness_bodies(&st);
     let left_out: Vec<String> = shown.iter().skip(MAX_BODIES).map(|b| b.name.clone()).collect();
-    let measured: Vec<&solidcraft_doc::ModelBody> = shown.iter().copied().take(MAX_BODIES).collect();
+    let measured: Vec<&gensolid_doc::ModelBody> = shown.iter().copied().take(MAX_BODIES).collect();
     let window = crate::on_window_thread();
     let shares = if window { Vec::new() } else { thickness_shares(&measured) };
     let mut bodies = Vec::new();
@@ -468,7 +468,7 @@ const MAX_THICKNESS_POINTS: usize = 400_000;
 /// in about a second on ordinary parts and never grinds through a large design: the points it
 /// cannot afford are left unmeasured, and the result says how many and why.
 ///
-/// Closed-form rays ([`solidcraft_kernel::query::Query::ray_known`]), counted as the faces they
+/// Closed-form rays ([`gensolid_kernel::query::Query::ray_known`]), counted as the faces they
 /// are tested against (each ray is tested against every face of its body) plus
 /// [`THICKNESS_RAY_COST`] for the ray itself. About a microsecond each.
 pub(crate) const THICKNESS_FACE_TESTS: usize = 1_000_000;
@@ -542,7 +542,7 @@ thread_local! {
 
 /// The share of a Thickness analysis's work each of `bodies` (the ones it measures) may do ([`ThicknessBudget::shares`]): a body that is not a closed solid needs
 /// none.
-fn thickness_shares(bodies: &[&solidcraft_doc::ModelBody]) -> Vec<ThicknessBudget> {
+fn thickness_shares(bodies: &[&gensolid_doc::ModelBody]) -> Vec<ThicknessBudget> {
     #[cfg(test)]
     SHARED_BODIES.with(|n| n.set(n.get() + bodies.len()));
     let needs: Vec<usize> = bodies
@@ -551,7 +551,7 @@ fn thickness_shares(bodies: &[&solidcraft_doc::ModelBody]) -> Vec<ThicknessBudge
             if !measurable(b) {
                 return 0;
             }
-            let faces = solidcraft_kernel::query::Query::of(&b.body).record().faces.len();
+            let faces = gensolid_kernel::query::Query::of(&b.body).record().faces.len();
             b.mesh().positions.len().saturating_mul(faces + THICKNESS_RAY_COST)
         })
         .collect();
@@ -574,8 +574,8 @@ fn length_mm(s: &Session, p: &Value, key: &str, cmd: &str) -> Result<f64> {
 
 /// Expression `e` as a length in mm, a bare number in the design's length unit.
 fn expr_mm(s: &Session, e: &str) -> std::result::Result<f64, String> {
-    let typed: solidcraft_doc::Expr = s.doc.with_design_unit(e, solidcraft_doc::expr::Kind::Length).into();
-    let v = s.doc.eval(&typed, solidcraft_doc::expr::Kind::Length).map_err(|err| err.to_string())?;
+    let typed: gensolid_doc::Expr = s.doc.with_design_unit(e, gensolid_doc::expr::Kind::Length).into();
+    let v = s.doc.eval(&typed, gensolid_doc::expr::Kind::Length).map_err(|err| err.to_string())?;
     if v.is_finite() { Ok(v) } else { Err("not a finite length".to_string()) }
 }
 
@@ -609,14 +609,14 @@ fn body_thickness(m: &crate::ThicknessMap, min: f64, max: Option<f64>) -> contra
 
 impl Session {
     /// The shown bodies a Thickness analysis measures, in the model's order.
-    pub(crate) fn thickness_bodies<'a>(&self, st: &'a solidcraft_doc::ModelState) -> Vec<&'a solidcraft_doc::ModelBody> {
+    pub(crate) fn thickness_bodies<'a>(&self, st: &'a gensolid_doc::ModelState) -> Vec<&'a gensolid_doc::ModelBody> {
         st.bodies.iter().filter(|b| self.body_visible(&b.name) && self.display_opacity(&b.name) > 0.0).collect()
     }
 
     /// What a Thickness analysis measured on body `b`'s display mesh, if it is measured (or being
     /// shown as far as it got): never measures, so the window's thread can ask each frame.
     #[must_use]
-    pub fn thickness_kept(&self, b: &solidcraft_doc::ModelBody) -> Option<std::sync::Arc<crate::ThicknessMap>> {
+    pub fn thickness_kept(&self, b: &gensolid_doc::ModelBody) -> Option<std::sync::Arc<crate::ThicknessMap>> {
         let mesh = b.mesh();
         self.thickness
             .lock()
@@ -639,7 +639,7 @@ impl Session {
     /// within the share of a Thickness analysis over the shown solid bodies; on the window's
     /// thread only what is kept is answered (the app measures on a worker,
     /// [`Session::start_thickness_job`]), and `None` until it is.
-    pub fn thickness_map(&self, b: &solidcraft_doc::ModelBody) -> Option<std::sync::Arc<crate::ThicknessMap>> {
+    pub fn thickness_map(&self, b: &gensolid_doc::ModelBody) -> Option<std::sync::Arc<crate::ThicknessMap>> {
         if crate::on_window_thread() {
             return self.thickness_kept(b);
         }
@@ -659,13 +659,13 @@ impl Session {
     }
 
     /// [`Session::thickness_map`] measured here, within `budget`.
-    fn thickness_map_within(&self, b: &solidcraft_doc::ModelBody, budget: ThicknessBudget) -> std::sync::Arc<crate::ThicknessMap> {
+    fn thickness_map_within(&self, b: &gensolid_doc::ModelBody, budget: ThicknessBudget) -> std::sync::Arc<crate::ThicknessMap> {
         if let Some(m) = self.thickness_kept(b) {
             return m;
         }
         let made = std::sync::Arc::new(measure_thickness(b, b.mesh(), budget));
         // A cancelled measurement can leave points unmeasured: it is not kept, so the next asks again.
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             return made;
         }
         keep_thickness(&Kept { maps: self.thickness.clone(), count: self.thickness_kept_count.clone() }, made.clone());
@@ -744,7 +744,7 @@ struct Kept {
 }
 
 /// Whether body `b` has exact faces with material behind them to measure: a closed solid.
-fn measurable(b: &solidcraft_doc::ModelBody) -> bool {
+fn measurable(b: &gensolid_doc::ModelBody) -> bool {
     b.is_closed() && !b.body.is_mesh()
 }
 
@@ -752,7 +752,7 @@ fn measurable(b: &solidcraft_doc::ModelBody) -> bool {
 #[derive(Debug)]
 pub struct ThicknessJob {
     /// Watches the work: its cancel stops it at the next check.
-    pub progress: std::sync::Arc<solidcraft_doc::progress::Progress>,
+    pub progress: std::sync::Arc<gensolid_doc::progress::Progress>,
     /// Bodies done (measured or stopped), and how many there are.
     done: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     total: usize,
@@ -761,15 +761,15 @@ pub struct ThicknessJob {
 
 impl ThicknessJob {
     #[cfg(not(target_arch = "wasm32"))]
-    fn start(st: std::sync::Arc<solidcraft_doc::ModelState>, all: Vec<String>, names: Vec<String>, request: u64, kept: Kept) -> Option<ThicknessJob> {
+    fn start(st: std::sync::Arc<gensolid_doc::ModelState>, all: Vec<String>, names: Vec<String>, request: u64, kept: Kept) -> Option<ThicknessJob> {
         use std::sync::atomic::Ordering;
-        let progress = std::sync::Arc::new(solidcraft_doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(gensolid_doc::progress::Progress::default());
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let finished = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let job = ThicknessJob { progress: progress.clone(), done: done.clone(), total: names.len(), finished: finished.clone() };
         let spawned = std::thread::Builder::new().name("thickness".into()).spawn(move || {
             let body = |name: &String| st.bodies.iter().find(|b| &b.name == name);
-            let shown: Vec<&solidcraft_doc::ModelBody> = all.iter().filter_map(body).collect();
+            let shown: Vec<&gensolid_doc::ModelBody> = all.iter().filter_map(body).collect();
             let shares = thickness_shares(&shown);
             let share = |name: &String| shown.iter().position(|b| &b.name == name).and_then(|k| shares.get(k).copied());
             // The bodies are shared out over a few threads of their own, each taking the next.
@@ -777,7 +777,7 @@ impl ThicknessJob {
             let next = std::sync::atomic::AtomicUsize::new(0);
             let measure = || {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    solidcraft_doc::progress::watch_nested(Some(progress.clone()), || {
+                    gensolid_doc::progress::watch_nested(Some(progress.clone()), || {
                         while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
                             let (Some(b), Some(budget)) = (body(name), share(name)) else {
                                 done.fetch_add(1, Ordering::Relaxed);
@@ -807,7 +807,7 @@ impl ThicknessJob {
 
     #[cfg(target_arch = "wasm32")]
     fn start(
-        _st: std::sync::Arc<solidcraft_doc::ModelState>,
+        _st: std::sync::Arc<gensolid_doc::ModelState>,
         _all: Vec<String>,
         _names: Vec<String>,
         _request: u64,
@@ -837,7 +837,7 @@ impl ThicknessJob {
 
 /// Body `b`'s map with nothing measured, as a stopped analysis leaves it.
 #[cfg(not(target_arch = "wasm32"))]
-fn stopped_map(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcraft_geom::Mesh>) -> crate::ThicknessMap {
+fn stopped_map(b: &gensolid_doc::ModelBody, mesh: std::sync::Arc<gensolid_geom::Mesh>) -> crate::ThicknessMap {
     let n = mesh.positions.len();
     crate::ThicknessMap {
         body: b.name.clone(),
@@ -855,7 +855,7 @@ fn stopped_map(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcraft_ge
 
 /// At each position of `mesh`, the face of the first triangle that uses it; `u32::MAX` for a
 /// position no triangle uses.
-fn point_faces(mesh: &solidcraft_geom::Mesh) -> Vec<u32> {
+fn point_faces(mesh: &gensolid_geom::Mesh) -> Vec<u32> {
     let mut face = vec![u32::MAX; mesh.positions.len()];
     for (t, f) in mesh.triangle_indices().iter().zip(&mesh.tri_face) {
         for &v in t {
@@ -902,7 +902,7 @@ fn spread_order(at: Vec<usize>) -> Vec<usize> {
 /// nearest it across the triangles of its own face (fewest triangles away), so a face measured
 /// at a few points is coloured whole rather than left grey. Display only: the thicknesses the
 /// analysis reports stay unmeasured there. A face with no point measured stays uncoloured.
-fn display_values(mesh: &solidcraft_geom::Mesh, thickness: &[f64], face: &[u32]) -> Vec<f32> {
+fn display_values(mesh: &gensolid_geom::Mesh, thickness: &[f64], face: &[u32]) -> Vec<f32> {
     let n = thickness.len();
     let mut values: Vec<f32> = thickness.iter().map(|t| -(*t as f32)).collect();
     let tris = mesh.triangle_indices();
@@ -961,21 +961,21 @@ fn display_values(mesh: &solidcraft_geom::Mesh, thickness: &[f64], face: &[u32])
 /// face's exact outward normal there, reversed ([`inward_normals`]). The thickness is how far
 /// along it the ray meets the body's surface again, on the exact faces:
 /// - by the kernel's closed-form ray against planes, cylinders, cones and spheres
-///   ([`solidcraft_kernel::query::Query::ray_known`]), where it answers for every face the ray
+///   ([`gensolid_kernel::query::Query::ray_known`]), where it answers for every face the ray
 ///   may meet. A meeting on another face the position is on too, with the ray still on that face
 ///   halfway there, is the ray running along the face (from a hole's rim down its wall), not
 ///   meeting it: the next meeting is the one;
 /// - by the kernel's general ray fire from just inside the face
-///   ([`solidcraft_kernel::Body::fire_rays`]), where a face the closed form cannot answer for (a
+///   ([`gensolid_kernel::Body::fire_rays`]), where a face the closed form cannot answer for (a
 ///   torus, a spline, a blend) may lie on the ray;
 /// - and where that ray would start on the surface (it runs along a face), by every hit along the
-///   ray ([`solidcraft_kernel::Body::face_hits_by_ray`]).
+///   ray ([`gensolid_kernel::Body::face_hits_by_ray`]).
 ///
 /// The points are taken in [`measuring_order`], spread over every face, until the budget is
 /// spent: the rest are left unmeasured (NaN) and counted in `over_budget`. A position with no
 /// normal or no hit is left unmeasured too. Nothing here comes from the mesh but where to
 /// measure. The work stops at the next check when the watching progress is cancelled.
-fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcraft_geom::Mesh>, budget: ThicknessBudget) -> crate::ThicknessMap {
+fn measure_thickness(b: &gensolid_doc::ModelBody, mesh: std::sync::Arc<gensolid_geom::Mesh>, budget: ThicknessBudget) -> crate::ThicknessMap {
     let n = mesh.positions.len();
     let mut thickness = vec![f64::NAN; n];
     let face = point_faces(&mesh);
@@ -992,7 +992,7 @@ fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcr
     // The closed-form face tests, general rays and slow rays this body's measuring did.
     let mut spent = [0usize; 3];
     if skipped.is_none() {
-        let q = solidcraft_kernel::query::Query::of(&b.body);
+        let q = gensolid_kernel::query::Query::of(&b.body);
         let faces = q.record().faces.len().max(1);
         let order = measuring_order(&face);
         // Each closed-form ray is tested against every face of the body, beside its own cost.
@@ -1015,7 +1015,7 @@ fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcr
         // Where the closed form was given up on a body whose every ray meets a blend.
         let mut blended_from: Option<usize> = None;
         'closed: for (c, batch) in chosen.chunks(THICKNESS_BATCH).enumerate() {
-            if solidcraft_doc::progress::cancelled() {
+            if gensolid_doc::progress::cancelled() {
                 break;
             }
             inward.extend(inward_normals(b, &q, near, &mesh.positions, &face, batch));
@@ -1062,7 +1062,7 @@ fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcr
         let mut on_surface: Vec<usize> = Vec::new();
         // A few at a time, so a cancel is seen between them.
         for group in fired.chunks(8) {
-            if solidcraft_doc::progress::cancelled() {
+            if gensolid_doc::progress::cancelled() {
                 break;
             }
             let rays: Vec<(Vec3, Vec3)> = group.iter().map(|(_, r)| *r).collect();
@@ -1077,7 +1077,7 @@ fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcr
         }
         over_budget += on_surface.len().saturating_sub(budget.slow_rays);
         for &i in on_surface.iter().take(budget.slow_rays) {
-            if solidcraft_doc::progress::cancelled() {
+            if gensolid_doc::progress::cancelled() {
                 break;
             }
             let (Some(p), Some(d)) = (position(i), way(i)) else { continue };
@@ -1094,21 +1094,21 @@ fn measure_thickness(b: &solidcraft_doc::ModelBody, mesh: std::sync::Arc<solidcr
 
 /// The way into the material at each of `chosen`, positions of `positions` on face `face[i]` of
 /// body `b`: that face's exact outward unit normal there, reversed. It is read from the face's
-/// own surface at the point's parameters ([`solidcraft_kernel::query::Query::face_uv`] within
-/// `near` mm, [`solidcraft_kernel::query::Query::face_normal`]); a point the face cannot place so
+/// own surface at the point's parameters ([`gensolid_kernel::query::Query::face_uv`] within
+/// `near` mm, [`gensolid_kernel::query::Query::face_normal`]); a point the face cannot place so
 /// is asked of the kernel's point classification
-/// ([`solidcraft_kernel::Body::classify_points_with_normals`], a face's points at once), which
+/// ([`gensolid_kernel::Body::classify_points_with_normals`], a face's points at once), which
 /// also decides where the point lies in the body and costs far more. None where it has none (a
 /// pole, an apex, a point the kernel does not place on its face).
 fn inward_normals(
-    b: &solidcraft_doc::ModelBody,
-    q: &solidcraft_kernel::query::Query<'_>,
+    b: &gensolid_doc::ModelBody,
+    q: &gensolid_kernel::query::Query<'_>,
     near: f64,
     positions: &[Vec3],
     face: &[u32],
     chosen: &[usize],
 ) -> std::collections::HashMap<usize, Vec3> {
-    use solidcraft_kernel::points::{ClassifiedPoint, PointNormalFace};
+    use gensolid_kernel::points::{ClassifiedPoint, PointNormalFace};
     let mut inward = std::collections::HashMap::with_capacity(chosen.len());
     let mut by_face: std::collections::BTreeMap<u32, Vec<usize>> = std::collections::BTreeMap::new();
     for &i in chosen {
@@ -1124,7 +1124,7 @@ fn inward_normals(
         }
     }
     for (f, at) in &by_face {
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             break;
         }
         let points: Vec<Vec3> = at.iter().map(|&i| positions.get(i).copied().unwrap_or_default()).collect();
@@ -1137,7 +1137,7 @@ fn inward_normals(
                 }
             }
             // One point the face has no normal at (a pole) refuses them all: each on its own
-            // ([`solidcraft_kernel::Body::face_normal_at`]).
+            // ([`gensolid_kernel::Body::face_normal_at`]).
             Err(_) => {
                 for (&i, p) in at.iter().zip(points) {
                     if let Ok(Some(n)) = b.body.face_normal_at(*f as usize, p) {
@@ -1185,7 +1185,7 @@ fn continuity(s: &mut Session, p: &Value) -> Result<Value> {
     let picks = edge_picks(p)?;
     let st = s.world_state()?;
     let named = str_(p, "body");
-    let candidates: Vec<&solidcraft_doc::ModelBody> = match named {
+    let candidates: Vec<&gensolid_doc::ModelBody> = match named {
         Some(name) => vec![st.body(name).ok_or_else(|| bad(cmd, format!("no body `{name}`")))?],
         None => st.bodies.iter().filter(|b| s.body_visible(&b.name)).collect(),
     };
@@ -1195,7 +1195,7 @@ fn continuity(s: &mut Session, p: &Value) -> Result<Value> {
     if candidates.len() > MAX_BODIES {
         return Err(bad(cmd, format!("more than {MAX_BODIES} bodies are shown: name the `body` to analyse")));
     }
-    let mut targets: Vec<(&solidcraft_doc::ModelBody, Vec<usize>)> = Vec::new();
+    let mut targets: Vec<(&gensolid_doc::ModelBody, Vec<usize>)> = Vec::new();
     if picks.is_empty() {
         targets.extend(candidates.into_iter().map(|b| (b, Vec::new())));
     } else {
@@ -2282,9 +2282,9 @@ mod tests {
         assert!(map.thickness.iter().zip(map.values.iter()).all(|(t, v)| *v == -(*t as f32)));
         assert_eq!(
             SurfaceAnalysis::Thickness { min: 5.0, max: Some(30.0) }.mode(),
-            solidcraft_viewport::AnalysisMode::Values { low: -30.0, high: -5.0 }
+            gensolid_viewport::AnalysisMode::Values { low: -30.0, high: -5.0 }
         );
-        assert_eq!(SurfaceAnalysis::Thickness { min: 5.0, max: None }.mode(), solidcraft_viewport::AnalysisMode::Values { low: -10.0, high: -5.0 });
+        assert_eq!(SurfaceAnalysis::Thickness { min: 5.0, max: None }.mode(), gensolid_viewport::AnalysisMode::Values { low: -10.0, high: -5.0 });
     }
 
     /// A Ø6 hole 8 mm from the end of a 40 x 20 x 10 block leaves a 5 mm wall, the thinnest

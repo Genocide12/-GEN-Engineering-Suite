@@ -1,6 +1,6 @@
-# texturecraft-automation
+# gentexture-automation
 
-Agent-facing automation for TextureCraft (layer L4: engine, render and formats; no UI toolkit).
+Agent-facing automation for GenTexture (layer L4: engine, render and formats; no UI toolkit).
 The protocol and tool reference is [`docs/control-protocol.md`](../../docs/control-protocol.md).
 
 ## Public API
@@ -27,8 +27,8 @@ pub enum Filesystem { Denied, TrustedLocal, Workspace(AuthorizedWorkspace) }
 pub struct AuthorizedWorkspace;
 pub fn workspace::authorize_command(id: &str, params: &Value) -> Result<(), AutomationError>;
 
-pub struct TexturecraftMcp;            // rmcp server: ::headless(Headless) | ::live(LiveConfig) | ::bridge(BridgeClient)
-pub struct BridgeClient;               // client of `texturecraft --control <port>`
+pub struct GenTextureMcp;            // rmcp server: ::headless(Headless) | ::live(LiveConfig) | ::bridge(BridgeClient)
+pub struct BridgeClient;               // client of `gentexture --control <port>`
 pub mod rpc;                           // serve_lines (stdio), serve_tcp (loopback + token)
 pub mod security;                      // tokens, bounded line reads, connection limit
 pub mod budgets;                       // reply ceilings: 8 MiB JSON, 5 MiB / 2048 px PNG

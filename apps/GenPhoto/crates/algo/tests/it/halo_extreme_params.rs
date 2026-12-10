@@ -1,6 +1,6 @@
 //! A filter parameter far past anything a user can type must not overflow the halo arithmetic.
 
-use photocraft_algo::{FilterParams, Halo};
+use genphoto_algo::{FilterParams, Halo};
 
 const EXTREME: [f32; 8] = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX, f32::MIN, 1e30, 3.0e9, 2_147_483_648.0];
 

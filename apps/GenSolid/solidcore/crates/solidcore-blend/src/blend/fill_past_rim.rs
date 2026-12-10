@@ -1,7 +1,7 @@
 //! A concave chamfer that fills past a wall's rim: for an application that builds a chamfer
 //! whose leg along the wall would stand proud of the outside surface past the rim (a groove's
 //! floor edges chamfered wider than the groove is deep), clipped there
-//! (tangency-labs/solidcraft#2695).
+//! (tangency-labs/gensolid#2695).
 //!
 //! Not upstream (solidcore's). The chamfer is what the kernel would build on the walls carried
 //! on past the rim, less what then stands outside the outside surface: the outside surface

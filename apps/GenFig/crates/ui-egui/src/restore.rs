@@ -1,10 +1,10 @@
-//! Session restore in the interface (the engine's [`figcraft_engine::restore`] has the tabs): each
+//! Session restore in the interface (the engine's [`genfig_engine::restore`] has the tabs): each
 //! window's place on screen, state and panels are kept with the preferences as they change, and
 //! put back when `session.restore` opened the tabs again. A window comes back where it was only
 //! where a screen still shows it ([`place`]).
 
 use egui::{Context, Pos2, Vec2, ViewportCommand, ViewportId};
-use figcraft_engine::restore::{Placed, SavedSession, SavedTab, SavedWindow};
+use genfig_engine::restore::{Placed, SavedSession, SavedTab, SavedWindow};
 use serde_json::{Value, json};
 
 use crate::{FigApp, LeftTab, RightTab, ToastClock, UiState};
@@ -373,7 +373,7 @@ pub(crate) fn snapshot(app: &FigApp) -> SavedSession {
         // Online files still on their way back stay tabs of their windows, in their places (of the
         // main window, when theirs is gone).
         let (mut tabs, waiting_front) = app.session.restore.with_joining(open, |k| wins.restored(k) == id);
-        tabs.truncate(figcraft_engine::restore::MAX_TABS);
+        tabs.truncate(genfig_engine::restore::MAX_TABS);
         SavedWindow {
             rect: geo.rect(),
             maximized: geo.left_maximized(),
@@ -390,7 +390,7 @@ pub(crate) fn snapshot(app: &FigApp) -> SavedSession {
     };
     let main = window(0, &wins.main, &app.ui, app.session.ds().ok().map(|d| d.uid));
     let others = wins.list.iter().map(|w| window(w.id, &w.geo, &w.pane.ui, w.active)).filter(|w| !w.tabs.is_empty());
-    SavedSession { windows: std::iter::once(main).chain(others).take(figcraft_engine::restore::MAX_WINDOWS).collect() }
+    SavedSession { windows: std::iter::once(main).chain(others).take(genfig_engine::restore::MAX_WINDOWS).collect() }
 }
 
 /// After the main window drew: keep the session with the preferences when it changed (at once,

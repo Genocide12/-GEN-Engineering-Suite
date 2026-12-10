@@ -7,7 +7,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::{Duration, Instant};
 
 use craft_geom::{Affine, Rect};
-use vectorcraft_doc::Document;
+use genvector_doc::Document;
 
 use super::graphics::{GState, Out};
 use super::interp::Interp;
@@ -286,7 +286,7 @@ fn compare(what: &str, data: &[u8], op: Op, seek: Option<&[u8]>) {
 /// Times `token` and `search` walking a string by what each call leaves, against the copying
 /// reference readers, in one process: strings of 4 KiB, 64 KiB and 512 KiB, of numbers and names
 /// for `token` and of 128-byte lines for `search`. Run it in release:
-/// `cargo test --release -p vectorcraft-eps --lib tests_strings::string_walks_timed -- --ignored --nocapture`.
+/// `cargo test --release -p genvector-eps --lib tests_strings::string_walks_timed -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn string_walks_timed() {

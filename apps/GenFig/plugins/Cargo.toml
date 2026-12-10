@@ -1,6 +1,6 @@
-# FigCraft plugins written in Rust: the SDK and example plugins. A workspace of its own (not part of
+# GenFig plugins written in Rust: the SDK and example plugins. A workspace of its own (not part of
 # the app's): it builds for wasm32-unknown-unknown with `cargo xtask plugins` (from the repository
-# root), which puts each example's .wasm next to its figcraft-plugin.json under target/plugins/dist/.
+# root), which puts each example's .wasm next to its genfig-plugin.json under target/plugins/dist/.
 # CARGO_TARGET_DIR selects the shared Cargo target root, including this plugin dist directory.
 [workspace]
 resolver = "3"
@@ -14,7 +14,7 @@ rust-version = "1.95"
 repository = "https://github.com/storytold/figcraft"
 
 [workspace.dependencies]
-figcraft-plugin-sdk = { path = "sdk" }
+genfig-plugin-sdk = { path = "sdk" }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 
 [workspace.lints.clippy]

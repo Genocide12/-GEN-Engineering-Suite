@@ -12,15 +12,15 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, PathData, PathEl, Point, SubPath};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind, Symbol};
-use vectorcraft_render::effects::{BEVEL_NAME, BEVEL_PROFILE, BevelProfile};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeId, NodeKind, Symbol};
+use genvector_render::effects::{BEVEL_NAME, BEVEL_PROFILE, BevelProfile};
 
 use super::arrowheads::{may_reach, read, same_file, shown_error};
 use super::{CommandSpec, Result, Session, always, bad, cmd};
 
 /// The bevels file's name, in the folder of the preferences.
-pub const FILE_NAME: &str = "Bevels.vectorcraft";
+pub const FILE_NAME: &str = "Bevels.genvector";
 /// The most bevels read from the file; symbols past it are skipped.
 pub const MAX_BEVELS: usize = 256;
 /// The most anchors a bevel's path may have; a symbol past it is skipped.
@@ -56,7 +56,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Reload Bevels",
             [],
             None,
-            "{} read the bevels file again (a save of it from VectorCraft does this already) → {count, skipped: [{name, reason}]}",
+            "{} read the bevels file again (a save of it from GenVector does this already) → {count, skipped: [{name, reason}]}",
             has_file,
             reload
         ),
@@ -354,7 +354,7 @@ fn edit(s: &mut Session, _: &Value) -> Result<Value> {
         std::fs::create_dir_all(&*dir).map_err(|e| super::fileio::naming_in_error(bad(C, format!("{dir}: {e}")), &dir))?;
     }
     // Made only when no file is there, also when another run makes one at the same moment.
-    let bytes = vectorcraft_format::save_file(&starter());
+    let bytes = genvector_format::save_file(&starter());
     let created = match crate::file_access::unconfined(|| super::fileio::write_new_file(&path, &bytes)) {
         Ok(()) => true,
         Err(_) if std::path::Path::new(&path).exists() => false,

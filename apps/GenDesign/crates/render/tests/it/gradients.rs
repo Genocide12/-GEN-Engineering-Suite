@@ -1,12 +1,12 @@
 //! Gradient fills: InDesign stretches a radial gradient with the object's box.
 
-use designcraft_color::swatch::{Swatch, SwatchValue};
-use designcraft_color::{Color, Gradient, GradientKind, GradientStop};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, Fill, Item, ItemId, Shape, SpreadRef};
-use designcraft_geom::{Affine, Rect, Vec2, shapes};
-use designcraft_render::{Placed, RenderOptions, Rendered, Renderer};
+use gendesign_color::swatch::{Swatch, SwatchValue};
+use gendesign_color::{Color, Gradient, GradientKind, GradientStop};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Document, Fill, Item, ItemId, Shape, SpreadRef};
+use gendesign_geom::{Affine, Rect, Vec2, shapes};
+use gendesign_render::{Placed, RenderOptions, Rendered, Renderer};
 
 /// A 100×200 rectangle at (50, 20) filled with a black-to-white radial gradient.
 fn portrait(vector: Option<[f64; 4]>) -> Document {

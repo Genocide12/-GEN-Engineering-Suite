@@ -143,7 +143,7 @@ fn default_font(app: &mut DesignApp, st: &mut State) {
         st.family = a
             .as_ref()
             .and_then(|a| a["chars"]["fontFamily"].as_str().map(str::to_string))
-            .unwrap_or_else(|| designcraft_fonts::DEFAULT_FAMILY.into());
+            .unwrap_or_else(|| gendesign_fonts::DEFAULT_FAMILY.into());
         st.style = a.as_ref().and_then(|a| a["chars"]["fontStyle"].as_str().map(str::to_string)).unwrap_or_else(|| "Regular".into());
     }
 }
@@ -156,7 +156,7 @@ struct GridModel {
 }
 
 /// The characters of font `family` `style` matching `query`, in as many columns as fit `ui`, and their texture.
-fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope: u32, family: &str, style: &str, query: &str) -> GridModel {
+fn grid_model(ui: &mut egui::Ui, db: &gendesign_fonts::ScopedFonts<'_>, scope: u32, family: &str, style: &str, query: &str) -> GridModel {
     let t = Tokens::get(ui.ctx());
     let face = db.face(family, style);
     let q = query.trim();
@@ -183,7 +183,7 @@ fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope:
     let tex: egui::TextureHandle = match ui.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         Some(t) => t,
         None => {
-            let img = designcraft_render::glyphs::glyph_grid(db, family, style, &chars, cols, cell_px, ink.to_array());
+            let img = gendesign_render::glyphs::glyph_grid(db, family, style, &chars, cols, cell_px, ink.to_array());
             let ci = egui::ColorImage::from_rgba_premultiplied([img.width as usize, img.height as usize], &img.pixels);
             let h = crate::widgets::load_texture(ui.ctx(), "glyph_grid", ci, egui::TextureOptions::LINEAR);
             ui.data_mut(|d| d.insert_temp(key, h.clone()));
@@ -198,7 +198,7 @@ fn grid_model(ui: &mut egui::Ui, db: &designcraft_fonts::ScopedFonts<'_>, scope:
 /// and how many are shown.
 pub fn grid(
     ui: &mut egui::Ui,
-    db: &designcraft_fonts::ScopedFonts<'_>,
+    db: &gendesign_fonts::ScopedFonts<'_>,
     scope: u32,
     family: &str,
     style: &str,
@@ -256,7 +256,7 @@ pub(crate) struct FaceQuery<'a> {
 pub(crate) fn framework_grid(
     ui: &mut egui::Ui,
     language: &str,
-    db: &designcraft_fonts::ScopedFonts<'_>,
+    db: &gendesign_fonts::ScopedFonts<'_>,
     scope: u32,
     face: FaceQuery<'_>,
     max_height: f32,
@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn the_grid_leaves_room_for_the_scroll_bar() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let ctx = crate::test_window::context();
         crate::theme::install_fonts(&ctx, "");
@@ -473,15 +473,15 @@ mod framework_actions_tests {
     }
 
     fn text_app() -> (DesignApp, Value, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 1, "facingPages": false})).unwrap();
         let first = app.run("frame.create", json!({"rect": [72,72,372,300], "content": "text", "text": "first row\nsecond row"})).unwrap();
         let other = app.run("frame.create", json!({"rect": [390,72,590,300], "content": "text", "text": "other story"})).unwrap();
         app.run("text.select", json!({"story": first["story"], "anchor": 0, "focus": 0})).unwrap();
-        app.run("type.char", json!({"attrs": {"fontFamily": designcraft_fonts::DEFAULT_FAMILY, "fontStyle": "Regular"}})).unwrap();
-        let db = designcraft_fonts::FontDb::global();
-        let face = db.face(designcraft_fonts::DEFAULT_FAMILY, "Regular");
-        assert_eq!(face.family, designcraft_fonts::DEFAULT_FAMILY);
+        app.run("type.char", json!({"attrs": {"fontFamily": gendesign_fonts::DEFAULT_FAMILY, "fontStyle": "Regular"}})).unwrap();
+        let db = gendesign_fonts::FontDb::global();
+        let face = db.face(gendesign_fonts::DEFAULT_FAMILY, "Regular");
+        assert_eq!(face.family, gendesign_fonts::DEFAULT_FAMILY);
         assert!(!face.is_placeholder());
         for c in ['A', 'B', 'é', '\'', '"', ' '] {
             assert!(face.covers(c), "real fixture requires U+{:04X}", u32::from(c));
@@ -496,7 +496,7 @@ mod framework_actions_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "requires already-installed {family}, no install/tofu/locale skip");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family) && !face.is_placeholder());
@@ -511,7 +511,7 @@ mod framework_actions_tests {
         ];
         let mut covered = std::collections::BTreeSet::new();
         for key in keys {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| gendesign_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
                 assert!(face.covers(c), "{family} lacks Glyphs U+{:04X} from {key}", u32::from(c));
                 covered.insert(c);
             }
@@ -742,7 +742,7 @@ mod framework_actions_tests {
         let before = h.state().app.session.active().unwrap().doc.clone();
         let history = undo_len(&h);
         let start = h.state().app.session.journal.len();
-        assert_eq!(panel_state(&h).family, designcraft_fonts::DEFAULT_FAMILY);
+        assert_eq!(panel_state(&h).family, gendesign_fonts::DEFAULT_FAMILY);
         assert_eq!(panel_state(&h).style, "Regular");
         let name = label(&h, "Font Style");
         assert!(!component(&h, "Select", &name).facts.unwrap().disabled);
@@ -752,7 +752,7 @@ mod framework_actions_tests {
                 .has_popup()
                 .is_some()
         );
-        let styles = super::super::fonts(&h.state().app).styles(designcraft_fonts::DEFAULT_FAMILY);
+        let styles = super::super::fonts(&h.state().app).styles(gendesign_fonts::DEFAULT_FAMILY);
         for desired in ["Bold", "Italic"] {
             let at = styles.iter().position(|s| s == desired).expect("real bundled family supplies the fixture style");
             tab_to(&mut h, egui::accesskit::Role::ComboBox, Some(&name));
@@ -866,7 +866,7 @@ mod framework_actions_tests {
         }
         let fonts = super::super::fonts(&h.state().app);
         let ui_face = fonts.face("Source Sans 3", "Regular");
-        let grid_face = fonts.face(designcraft_fonts::DEFAULT_FAMILY, "Regular");
+        let grid_face = fonts.face(gendesign_fonts::DEFAULT_FAMILY, "Regular");
         assert_eq!(ui_face.family, "Source Sans 3");
         assert!(!ui_face.is_placeholder());
         let absent = ui_face
@@ -1150,7 +1150,7 @@ mod framework_actions_tests {
             let history = app.session.active().unwrap().history.undo.len();
             let h = harness(app);
             let st = panel_state(&h);
-            assert_eq!(st.family, if text_cursor { "Source Sans 3" } else { designcraft_fonts::DEFAULT_FAMILY });
+            assert_eq!(st.family, if text_cursor { "Source Sans 3" } else { gendesign_fonts::DEFAULT_FAMILY });
             assert_eq!(st.style, if text_cursor { "Italic" } else { "Regular" });
             assert_eq!(undo_len(&h), history);
             assert!(Arc::ptr_eq(&h.state().app.session.active().unwrap().doc, &before));

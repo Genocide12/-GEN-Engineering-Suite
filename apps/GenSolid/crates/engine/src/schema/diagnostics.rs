@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 /// List this computer's crash reports, newest first. They stay on this computer and are never
 /// sent anywhere. Read one with `diagnostics.crash_report`; reproduce one with
-/// `solidcraft-cli crashes replay <id>`.
+/// `gensolid-cli crashes replay <id>`.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub struct CrashReportsParams {
@@ -85,7 +85,7 @@ impl JsonSchema for CrashReport {
                 "notes": {"description": "What the report could not record, and why."},
                 "path": {"description": "The report's folder on this computer.", "type": "string"},
                 "design_path": path("design"),
-                "replay_path": path("replay (`solidcraft-cli run <replay_path> --in <design_path>`)"),
+                "replay_path": path("replay (`gensolid-cli run <replay_path> --in <design_path>`)"),
                 "minidump_path": path("minidump"),
                 "param_warnings": {"description": "In the warn parameter-check mode: what the call's parameters got wrong.", "type": "array", "items": {"type": "string"}}
             }
@@ -113,7 +113,7 @@ pub struct CrashReportsCleared {
     pub param_warnings: Vec<String>,
 }
 
-/// Check that crash reports work, by crashing on purpose. Only when the SOLIDCRAFT_CRASH_TEST
+/// Check that crash reports work, by crashing on purpose. Only when the GENSOLID_CRASH_TEST
 /// environment variable is set.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
@@ -257,7 +257,7 @@ fn ms(d: std::time::Duration) -> f64 {
 
 impl ProfileReport {
     /// `report` with its `top` rows of most self time (0: all of them).
-    pub fn new(report: &solidcraft_profile::Report, top: usize) -> ProfileReport {
+    pub fn new(report: &gensolid_profile::Report, top: usize) -> ProfileReport {
         let sorted = report.sorted();
         let all: f64 = report.rows.iter().map(|r| r.self_time.as_secs_f64()).sum();
         let by_category = report
@@ -324,16 +324,16 @@ pub enum ValidationMode {
 
 impl ValidationMode {
     fn parse(id: &str) -> Option<ValidationMode> {
-        solidcraft_kernel::Validation::parse(id).map(ValidationMode::from)
+        gensolid_kernel::Validation::parse(id).map(ValidationMode::from)
     }
 }
 
-impl From<solidcraft_kernel::Validation> for ValidationMode {
-    fn from(v: solidcraft_kernel::Validation) -> Self {
+impl From<gensolid_kernel::Validation> for ValidationMode {
+    fn from(v: gensolid_kernel::Validation) -> Self {
         match v {
-            solidcraft_kernel::Validation::EachStep => ValidationMode::EachStep,
-            solidcraft_kernel::Validation::EachFeature => ValidationMode::EachFeature,
-            solidcraft_kernel::Validation::Off => ValidationMode::Off,
+            gensolid_kernel::Validation::EachStep => ValidationMode::EachStep,
+            gensolid_kernel::Validation::EachFeature => ValidationMode::EachFeature,
+            gensolid_kernel::Validation::Off => ValidationMode::Off,
         }
     }
 }
@@ -388,7 +388,7 @@ pub(crate) static PROFILE_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(()
 #[path = "diagnostics_tests.rs"]
 mod tests;
 
-/// File a problem report on tickets.solidcraft.io for the person using SolidCraft, as the report
+/// File a problem report on tickets.gensolid.io for the person using GenSolid, as the report
 /// dialog would: the app gathers system info, the failed operation, the log and a screenshot,
 /// sends them as a draft and opens it in the person's browser to review and file. Ask the person
 /// first. Their design and crash dumps are never sent on an agent's word: asking for them shows
@@ -404,7 +404,7 @@ pub struct ReportIssueParams {
     /// bug (default), feature or question.
     #[serde(default, rename = "type")]
     pub kind: Option<ReportKind>,
-    /// The app the ticket is for, by slug. Default: solidcraft.
+    /// The app the ticket is for, by slug. Default: gensolid.
     #[serde(default)]
     pub app: Option<String>,
     /// Attach system info (version, commit, OS, GPU). Default: true.

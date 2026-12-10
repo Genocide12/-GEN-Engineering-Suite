@@ -1,12 +1,12 @@
 use egui::{Pos2, Shape, pos2, vec2};
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::*;
 use crate::menus::enabled;
 
 /// An app with `n` new 400 × 300 pt documents, the last one current.
-fn app_with(n: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(n: usize) -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     for _ in 0..n {
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     }
@@ -16,14 +16,14 @@ fn app_with(n: usize) -> VectorcraftApp {
 /// One headless frame of the canvas panel's body (the tabs and the canvas or panes) on a
 /// 1200 × 800 window, then the floating document windows, which egui draws inside the window, run
 /// as the hosts run a frame → the shapes it drew, `Shape::Vec`s and retained paint chunks flattened.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
+fn frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
     let out = run_frame(app, ctx, events);
     crate::tests_labels::flat_painted_shapes(&out.shapes)
 }
 
 /// One headless frame of the canvas panel's body and the floating document windows on a 1200 ×
 /// 800 window. The windows' access nodes, by name, are kept for [`window_of`].
-fn run_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+fn run_frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0));
     // The main window and the OS windows [`native_host`] ran last frame, as egui-winit lists them:
     // a window missing from the list is a closed one.
@@ -97,27 +97,27 @@ fn button(pos: Pos2, pressed: bool) -> egui::Event {
 }
 
 /// A press and release at `pos`, then a frame to settle.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: Pos2) {
+fn click(app: &mut GenVectorApp, ctx: &egui::Context, pos: Pos2) {
     frame(app, ctx, vec![egui::Event::PointerMoved(pos), button(pos, true)]);
     frame(app, ctx, vec![button(pos, false)]);
     frame(app, ctx, vec![]);
 }
 
 /// Where the last frame drew document `i`'s window body: the area of its view.
-fn body_of(app: &VectorcraftApp, i: usize) -> egui::Rect {
+fn body_of(app: &GenVectorApp, i: usize) -> egui::Rect {
     let uid = app.session.documents()[i].uid;
     let w = app.ui.floating.iter().find(|w| w.uid == uid).unwrap();
     view(app, find(app, (w.uid, w.view)).unwrap()).unwrap().rect
 }
 
 /// Where the current window's view drew its art in the last frame.
-fn canvas_rect(app: &VectorcraftApp) -> egui::Rect {
+fn canvas_rect(app: &GenVectorApp) -> egui::Rect {
     app.view().unwrap().rect
 }
 
 /// The whole of document `i`'s window, title bar included, as the last frame drew it: the bounds
 /// of its access node, named by its title.
-fn window_of(app: &VectorcraftApp, ctx: &egui::Context, i: usize) -> egui::Rect {
+fn window_of(app: &GenVectorApp, ctx: &egui::Context, i: usize) -> egui::Rect {
     let title = app.session.documents()[i].title();
     // The name is the title, a `*` while it has unsaved changes, then the zoom and color mode.
     let window = |name: &str| {
@@ -140,7 +140,7 @@ fn window_tab_at(shapes: &[Shape], title: &str, window: egui::Rect) -> Pos2 {
 }
 
 /// A drag with the primary button from `from` to `to`, then a frame to settle.
-fn drag(app: &mut VectorcraftApp, ctx: &egui::Context, from: Pos2, to: Pos2) {
+fn drag(app: &mut GenVectorApp, ctx: &egui::Context, from: Pos2, to: Pos2) {
     frame(app, ctx, vec![egui::Event::PointerMoved(from)]);
     frame(app, ctx, vec![button(from, true)]);
     for k in 1..=4 {
@@ -332,7 +332,7 @@ fn a_script_retains_view_identity_after_renumbering_and_reusing_a_window_number(
     new_window(&mut app).unwrap();
     view_mut(&mut app, (0, 2)).unwrap().zoom = 7.0;
     let shared = crate::script_runs::share_views(&mut app);
-    assert!(app.session.script_answer(vectorcraft_engine::script::DialogAnswer::Ok));
+    assert!(app.session.script_answer(genvector_engine::script::DialogAnswer::Ok));
     let report = app.session.script_pump().expect("the resumed script ends").unwrap();
     crate::script_runs::take_views(&mut app, &shared);
     assert_eq!(report["log"], json!([2, "Stale view", 2]));
@@ -505,7 +505,7 @@ fn closing_a_floating_window_closes_its_document_and_asks_to_save_an_unsaved_one
     frame(&mut app, &ctx, vec![]);
     // Document 0's window is behind document 1's: its close button is at the top right of its
     // title bar, clear of document 1's window to the right and below.
-    let close_button = |app: &VectorcraftApp, i: usize| {
+    let close_button = |app: &GenVectorApp, i: usize| {
         let area = window_of(app, &ctx, i);
         (area, window_strip(&ctx, area))
     };
@@ -516,7 +516,7 @@ fn closing_a_floating_window_closes_its_document_and_asks_to_save_an_unsaved_one
     assert!(app.session.documents()[1].is_dirty());
     frame(&mut app, &ctx, vec![]);
     // The close button sits near the right end of the title bar.
-    let press_close = |app: &mut VectorcraftApp, i: usize| {
+    let press_close = |app: &mut GenVectorApp, i: usize| {
         let (area, tabs) = close_button(app, i);
         let bar = (area.top() + tabs.top()) / 2.0;
         let n = app.session.documents().len();
@@ -717,7 +717,7 @@ fn app_frame_context(os: craft::window::policy::Os) -> egui::Context {
     let ctx = egui::Context::default();
     craft::ui::shell::embed::install(&ctx, craft::ui::testing::install_spec().frame(decision), &crate::ui_fonts()).expect("the runtime installs");
     craft::ui::testing::windows::set_os(&ctx, os);
-    let prefs = vectorcraft_engine::Prefs::default();
+    let prefs = genvector_engine::Prefs::default();
     let print = crate::state::print_ppi(prefs.display_print_size, None);
     craft::ui::runtime::frame::set_input(&ctx, craft::ui::runtime::frame::FrameInput::new(crate::app::root_env(&prefs, 1.0, print)));
     ctx
@@ -748,7 +748,7 @@ fn a_floating_os_window_without_an_os_title_bar_moves_by_the_bar_of_its_tab() {
 
 /// Drags from `at` in the floating window [`native_host`] runs, in its own points, 30 points across and 12 down, and
 /// releases → the commands the main window's and the floating window's frames sent meanwhile.
-fn drag_in_window(app: &mut VectorcraftApp, ctx: &egui::Context, host: &std::cell::RefCell<Host>, at: Pos2) -> Vec<egui::ViewportCommand> {
+fn drag_in_window(app: &mut GenVectorApp, ctx: &egui::Context, host: &std::cell::RefCell<Host>, at: Pos2) -> Vec<egui::ViewportCommand> {
     host.borrow_mut().commands.clear();
     let mut commands = Vec::new();
     for events in [
@@ -851,7 +851,7 @@ fn the_update_prompt_takes_the_keyboard_from_a_document_window() {
     frame(&mut app, &ctx, vec![]);
     app.run("window.arrange.floatInWindow", json!({})).unwrap();
     frame(&mut app, &ctx, vec![]);
-    let focus_commands = |app: &mut VectorcraftApp| {
+    let focus_commands = |app: &mut GenVectorApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::updates_ui::pump(app, ui.ctx()));
         out.textures_delta.clear();
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(0, |v| v.commands.iter().filter(|c| **c == egui::ViewportCommand::Focus).count())
@@ -918,7 +918,7 @@ fn a_window_dragged_by_its_tab_onto_the_strip_goes_back_under_the_tabs() {
     app.run("window.arrange.floatAllInWindows", json!({})).unwrap();
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![]);
-    let tab_of = |app: &mut VectorcraftApp, i: usize| {
+    let tab_of = |app: &mut GenVectorApp, i: usize| {
         let shapes = frame(app, &ctx, vec![]);
         window_tab_at(&shapes, &app.session.documents()[i].title(), window_of(app, &ctx, i))
     };
@@ -1026,7 +1026,7 @@ fn documents_open_when_the_app_starts_keep_their_tabs() {
     let mut session = Session::new();
     session.prefs.open_documents_as_tabs = false;
     session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
-    let mut app = VectorcraftApp::new(session, Default::default());
+    let mut app = GenVectorApp::new(session, Default::default());
     app.sync_views();
     assert_eq!(docked(&app), [0]);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -1085,7 +1085,7 @@ fn an_os_windows_tab_docks_on_the_strip() {
     // The OS window's top-left corner is at (300, 300) on the screen; the main window's at (0, 0).
     host.borrow_mut().origin = pos2(300.0, 300.0);
     frame(&mut app, &ctx, vec![]);
-    let os_drag = |app: &mut VectorcraftApp, from: Pos2, to: Pos2| {
+    let os_drag = |app: &mut GenVectorApp, from: Pos2, to: Pos2| {
         let steps = [vec![egui::Event::PointerMoved(from)], vec![button(from, true)]]
             .into_iter()
             .chain((1..=4).map(|k| vec![egui::Event::PointerMoved(from + (to - from) * (k as f32 / 4.0))]))
@@ -1114,7 +1114,7 @@ fn the_arrange_items_are_enabled_as_the_documents_allow() {
         "window.arrange.floatAllInWindows",
         "window.arrange.consolidateAllWindows",
     ];
-    let states = |app: &VectorcraftApp| ids.map(|id| enabled(app, id));
+    let states = |app: &GenVectorApp| ids.map(|id| enabled(app, id));
     let mut app = app_with(0);
     assert_eq!(states(&app), [false; 5], "no document");
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -1131,7 +1131,7 @@ fn the_arrange_items_are_enabled_as_the_documents_allow() {
 }
 
 /// The title of window `w`'s tab.
-fn title_of(app: &VectorcraftApp, w: Win) -> String {
+fn title_of(app: &GenVectorApp, w: Win) -> String {
     crate::chrome::document_window_title(app, w).unwrap()
 }
 
@@ -1264,14 +1264,14 @@ fn switching_views_targets_the_artboard_the_view_shows() {
 /// One headless frame as the app runs it: a Selection move released off the canvas ends first
 /// ([`crate::canvas::release_over_panel`]), then the tabs and the canvas or panes, then the floating
 /// document windows. → the cursor.
-fn app_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
+fn app_frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
     run_frame(app, ctx, events).platform_output.cursor_icon
 }
 
 /// Two 400 × 300 pt documents on `ctx`: the first, current under its tab, holds a 50 pt square at
 /// 300, 230, and the second, in a floating window, a 50 pt square at 50, 50. The Selection tool is
 /// chosen.
-fn floating_pair(ctx: &egui::Context) -> VectorcraftApp {
+fn floating_pair(ctx: &egui::Context) -> GenVectorApp {
     let mut app = app_with(0);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 300, "y": 230, "width": 50, "height": 50})).unwrap();
@@ -1288,7 +1288,7 @@ fn floating_pair(ctx: &egui::Context) -> VectorcraftApp {
 
 /// Press on document point `at` on the canvas, clear of document 1's window when it floats, and
 /// move the pointer 10 × 5 points: the Selection tool moves the art under it.
-fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: craft_geom::Point) {
+fn grab(app: &mut GenVectorApp, ctx: &egui::Context, at: craft_geom::Point) {
     let p = app.canvas_view().unwrap().to_screen(at);
     if app.session.documents().len() > 1 && app.session.active_index() != Some(1) && is_floating(app, 1) {
         assert!(!window_of(app, ctx, 1).contains(p), "the art is clear of the floating window");
@@ -1300,18 +1300,18 @@ fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: craft_geom::Point) {
 
 /// The screen point that shows document point `at` in window `w`'s pane, through the view the pane
 /// last drew with.
-fn in_noted(app: &VectorcraftApp, w: Win, at: craft_geom::Point) -> Pos2 {
+fn in_noted(app: &GenVectorApp, w: Win, at: craft_geom::Point) -> Pos2 {
     let v = view(app, w).unwrap();
     v.canvas(1.0, v.rect).to_screen(at)
 }
 
 /// How many objects document `i`'s first layer holds.
-fn objects(app: &VectorcraftApp, i: usize) -> usize {
+fn objects(app: &GenVectorApp, i: usize) -> usize {
     app.session.documents()[i].doc.layers[0].children().map_or(0, Vec::len)
 }
 
 /// The center of the one object selected in the current document.
-fn selected_center(app: &VectorcraftApp) -> craft_geom::Point {
+fn selected_center(app: &GenVectorApp) -> craft_geom::Point {
     let st = app.session.active().unwrap();
     assert_eq!(st.selection.objects.len(), 1, "one object is selected");
     st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap().center()
@@ -1534,7 +1534,7 @@ fn a_tab_transfer_whose_target_is_no_longer_current_drops_nothing_in_a_floating_
 
 /// Runs view command `command` on window `win`'s view at once, in a 500 × 400 pt canvas at one
 /// pixel per point, as the canvas runs a queued one ([`crate::canvas::show_document`]).
-fn run_view(app: &mut VectorcraftApp, win: Win, command: craft::ui::canvas::ViewCommands) {
+fn run_view(app: &mut GenVectorApp, win: Win, command: craft::ui::canvas::ViewCommands) {
     app.before_view_command(win, command);
     let scheme = crate::app::view::zoom_scheme(app.print_ppi_of(Some(win)), 1.0);
     let target = crate::canvas::view_target(app, win, &scheme);
@@ -1553,7 +1553,7 @@ fn run_view(app: &mut VectorcraftApp, win: Win, command: craft::ui::canvas::View
 fn fit_all_zooms_a_lone_artboard_as_far_as_fit_artboard() {
     use craft::ui::canvas::ViewCommands;
     for print_ppi in [None, Some(150.0)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         if let Some(ppi) = print_ppi {
             app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
@@ -1613,7 +1613,7 @@ fn a_floating_window_counts_100_percent_from_its_own_display() {
     app.set_screen_ppi(Some(127.0));
     run_view(&mut app, (1, 1), ViewCommands::ActualPixels);
     app.run("window.arrange.floatInWindow", json!({})).unwrap();
-    let pct = |app: &VectorcraftApp, i: usize| crate::state::zoom_display_percent(app.views[i].zoom, app.print_ppi_of(Some((i, 1))));
+    let pct = |app: &GenVectorApp, i: usize| crate::state::zoom_display_percent(app.views[i].zoom, app.print_ppi_of(Some((i, 1))));
     let uid = app.session.documents()[1].uid;
     set_window_ppi(&mut app, (uid, 1), Some(91.0));
     app.settle_screen_ppi();
@@ -1659,7 +1659,7 @@ fn a_floating_os_window_takes_the_density_of_the_display_it_is_found_on() {
     let uid = app.session.documents()[1].uid;
     let win = (1, 1);
     let body = vec2(500.0, 400.0);
-    let inch = |app: &VectorcraftApp| app.views[1].zoom * 72.0;
+    let inch = |app: &GenVectorApp| app.views[1].zoom * 72.0;
     take_window_ppi(&mut app, &ctx, ((uid, 1), true), win, (Some(Read(Some(91.0))), Some(body), false));
     assert!((inch(&app) - 91.0).abs() < 1e-9, "its first display keeps 100%: {}", inch(&app));
     take_window_ppi(&mut app, &ctx, ((uid, 1), true), win, (Some(Read(Some(150.0))), Some(body), false));

@@ -1,6 +1,6 @@
 //! The five handles of the levels editor and how each one reads and moves a [`Levels`]
 
-use texturecraft_engine::core::Levels;
+use gentexture_engine::core::Levels;
 
 use crate::i18n::tr;
 

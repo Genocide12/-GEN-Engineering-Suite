@@ -1,12 +1,12 @@
 //! Mouse-up hands the document readback to a worker. The scene keeps drawing the
 //! device stroke. Dependent input frames retain their order, including pen pressure.
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use egui::{Context, Event, RawInput};
 use std::collections::{HashMap, VecDeque};
 #[cfg(not(target_arch = "wasm32"))]
 use std::{sync::mpsc, time::Instant};
 #[cfg(all(test, not(target_arch = "wasm32")))]
-use texturecraft_engine::painting::PreparedPaint;
+use gentexture_engine::painting::PreparedPaint;
 
 mod after_paint_commit;
 #[cfg(not(target_arch = "wasm32"))]
@@ -238,7 +238,7 @@ fn start_paint_worker(work: impl FnOnce() + Send + 'static) -> std::io::Result<s
         return Err(std::io::Error::other("simulated thread creation failure"));
     }
 
-    std::thread::Builder::new().name("texturecraft-paint-release".into()).spawn(work)
+    std::thread::Builder::new().name("gentexture-paint-release".into()).spawn(work)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -258,8 +258,8 @@ fn run_readback<F: FnOnce() + Send + 'static>(readback: F) {
     }
 }
 
-impl TextureCraftApp {
-    pub(super) fn release_paint(&mut self, ctx: &Context, after_commit: AfterPaintCommit) -> texturecraft_engine::Result<()> {
+impl GenTextureApp {
+    pub(super) fn release_paint(&mut self, ctx: &Context, after_commit: AfterPaintCommit) -> gentexture_engine::Result<()> {
         #[cfg(not(target_arch = "wasm32"))]
         {
             if self.paint_release.pending() {
@@ -279,7 +279,7 @@ impl TextureCraftApp {
 
                 let tiles = self.session.stroke_tiles();
                 self.paint_release.job = Some(ReleaseJob { after_commit, result, project: self.session.project_id, stroke, started, tiles, save: None });
-                if texturecraft_engine::log::gpu_diagnostics_enabled() {
+                if gentexture_engine::log::gpu_diagnostics_enabled() {
                     self.session
                         .log
                         .performance(format!("GPU trace stroke released: tiles={tiles} dispatch_ms={:.2}", started.elapsed().as_secs_f64() * 1000.0));
@@ -331,10 +331,10 @@ impl TextureCraftApp {
                 Ok(paint) => self.session.finish_paint_release(paint),
                 Err(message) => {
                     self.session.cancel_stroke();
-                    Err(texturecraft_engine::EngineError::Other(format!("GPU stroke readback failed: {message}")))
+                    Err(gentexture_engine::EngineError::Other(format!("GPU stroke readback failed: {message}")))
                 }
             };
-            if texturecraft_engine::log::gpu_diagnostics_enabled() {
+            if gentexture_engine::log::gpu_diagnostics_enabled() {
                 self.session.log.performance(format!(
                     "GPU trace stroke end: gpu=true tiles={} async=true elapsed_ms={:.1} publish_ms={:.1} ok={}",
                     job.tiles,
@@ -586,10 +586,10 @@ pub(crate) mod tests {
     #[test]
     fn a_stale_release_keeps_input_queued_for_the_new_project() {
         let session =
-            texturecraft_engine::Session::new_project("New project", texturecraft_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+            gentexture_engine::Session::new_project("New project", gentexture_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         let project = session.project_id;
         let mut harness =
-            egui_kittest::Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| TextureCraftApp::new(cc, session));
+            egui_kittest::Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| GenTextureApp::new(cc, session));
         let app = harness.state_mut();
         let (release, worker) = held(project.wrapping_add(1), 1);
         app.paint_release = release;
@@ -609,11 +609,11 @@ pub(crate) mod tests {
 
     #[test]
     fn a_finished_background_bake_waits_for_the_paint_result() {
-        use texturecraft_engine::bake::Progress;
-        use texturecraft_engine::core::{BakeResolution, BakedMap};
+        use gentexture_engine::bake::Progress;
+        use gentexture_engine::core::{BakeResolution, BakedMap};
 
         let mut session =
-            texturecraft_engine::Session::new_project("Paint and bake", texturecraft_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128)
+            gentexture_engine::Session::new_project("Paint and bake", gentexture_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128)
                 .unwrap();
         session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R16;
         let task = session.bake_task_only(0, BakedMap::Normal).unwrap();
@@ -624,7 +624,7 @@ pub(crate) mod tests {
         let (map_sender, maps) = mpsc::channel();
         drop(map_sender);
         let mut harness =
-            egui_kittest::Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| TextureCraftApp::new(cc, session));
+            egui_kittest::Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| GenTextureApp::new(cc, session));
         let app = harness.state_mut();
         app.bake = Some(crate::BakeJob {
             queue: Vec::new(),
@@ -665,12 +665,12 @@ pub(crate) mod tests {
         use serde_json::json;
 
         let session =
-            texturecraft_engine::Session::new_project("Original", texturecraft_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+            gentexture_engine::Session::new_project("Original", gentexture_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         let old_project = session.project_id;
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| GenTextureApp::new(cc, session));
         harness.state_mut().run("layer.add.paint", json!({"name": "Original paint"})).unwrap();
         let (release, _hold) = held(old_project, 1);
         harness.state_mut().paint_release = release;
@@ -711,7 +711,7 @@ pub(crate) mod tests {
     fn control_requests_are_served_while_project_input_is_replaying() {
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, texturecraft_engine::Session::closed().unwrap()));
+            .build_eframe(|cc| GenTextureApp::new(cc, gentexture_engine::Session::closed().unwrap()));
         let (release, _hold) = held(harness.state().session.project_id, 1);
         harness.state_mut().paint_release = release;
         let (requests, incoming) = mpsc::channel();
@@ -736,8 +736,8 @@ pub(crate) mod tests {
     #[test]
     fn a_floating_panel_shortcut_blocked_by_key_capture_is_not_queued_behind_the_release() {
         let ctx = Context::default();
-        let session = texturecraft_engine::Session::closed().unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()), session);
+        let session = gentexture_engine::Session::closed().unwrap();
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()), session);
         let (release, _hold) = held(app.session.project_id, 1);
         app.paint_release = release;
         crate::keymap::start_capture(&ctx);

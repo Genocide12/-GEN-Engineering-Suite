@@ -1,12 +1,12 @@
-//! The cell grid as the rest of SolidCraft calls it: the crate's planner, a refusal as
-//! [`solidcraft_kernel::KernelError::Invalid`] with the planner's words.
+//! The cell grid as the rest of GenSolid calls it: the crate's planner, a refusal as
+//! [`gensolid_kernel::KernelError::Invalid`] with the planner's words.
 
 use crate::api::CellGridLimits;
 use crate::data::{CellGridPlan, CellGridSpec, GridCell, SketchCell};
 use crate::{CellGridError, MAX_SIDES, MAX_SNAP_INSET, MIN_SIZE};
 use cad_values::{Loop2, Region2};
 
-use solidcraft_kernel::{KernelError, Result};
+use gensolid_kernel::{KernelError, Result};
 
 /// The ranges a cell grid's spec is taken in.
 pub const CELL_GRID_LIMITS: CellGridLimits = CellGridLimits { min_size: MIN_SIZE, max_sides: MAX_SIDES, max_snap_inset: MAX_SNAP_INSET };
@@ -22,18 +22,18 @@ pub fn default_cell_grid() -> CellGridSpec {
 }
 
 /// The cells of the grid `spec` over `field` (nested closed loops: a field, a keep-out inside it,
-/// and so on). A refusal is [`solidcraft_kernel::KernelError::Invalid`] with the planner's words.
+/// and so on). A refusal is [`gensolid_kernel::KernelError::Invalid`] with the planner's words.
 pub fn plan_cell_grid(field: &[Loop2], spec: &CellGridSpec) -> Result<CellGridPlan> {
     crate::plan(field, spec).map_err(refused)
 }
 
 /// The cells of a grid of the sketched cell `cell` over `field`, nested as for [`plan_cell_grid`].
-/// A refusal is [`solidcraft_kernel::KernelError::Invalid`] with the planner's words.
+/// A refusal is [`gensolid_kernel::KernelError::Invalid`] with the planner's words.
 pub fn plan_sketch_cell_grid(field: &[Loop2], cell: &SketchCell, spec: &CellGridSpec) -> Result<CellGridPlan> {
     crate::plan_sketch(field, cell, spec).map_err(refused)
 }
 
-/// The opening of `cell` as regions. A refusal is [`solidcraft_kernel::KernelError::Invalid`] with the
+/// The opening of `cell` as regions. A refusal is [`gensolid_kernel::KernelError::Invalid`] with the
 /// planner's words.
 pub fn cell_regions(cell: &GridCell) -> Result<Vec<Region2>> {
     cell.regions().map_err(refused)
@@ -63,7 +63,7 @@ mod tests {
         // a refusal carries solidcore's words whole
         let bad = CellGridSpec { size: f64::NAN, ..spec };
         let words = ops::plan_cell_grid(&field, &bad).unwrap_err().to_string();
-        assert_eq!(plan_cell_grid(&field, &bad).unwrap_err(), solidcraft_kernel::KernelError::Invalid(words));
+        assert_eq!(plan_cell_grid(&field, &bad).unwrap_err(), gensolid_kernel::KernelError::Invalid(words));
     }
 
     #[test]
@@ -80,6 +80,6 @@ mod tests {
         // a refusal carries solidcore's words whole
         let bad = SketchCell { pitch_x: f64::NAN, ..cell };
         let words = ops::plan_sketch_cell_grid(&field, &bad, &spec).unwrap_err().to_string();
-        assert_eq!(plan_sketch_cell_grid(&field, &bad, &spec).unwrap_err(), solidcraft_kernel::KernelError::Invalid(words));
+        assert_eq!(plan_sketch_cell_grid(&field, &bad, &spec).unwrap_err(), gensolid_kernel::KernelError::Invalid(words));
     }
 }

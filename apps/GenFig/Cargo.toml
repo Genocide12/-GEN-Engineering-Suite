@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
 # The plugin SDK and examples build for wasm32 in a workspace of their own (`cargo xtask plugins`).
 exclude = ["plugins"]
-# default-members = ["crates/*", "apps/figcraft", "apps/figcraft-cli", "xtask"]
+# default-members = ["crates/*", "apps/genfig", "apps/genfig-cli", "xtask"]
 
 [workspace.package]
 version = "0.20.0"
@@ -18,40 +18,40 @@ craft-svg = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
 craft-vectordrawable = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 craft-pdf = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # internal
-figcraft-geom = { path = "crates/geom" }
-figcraft-color = { path = "crates/color" }
-figcraft-doc = { path = "crates/doc" }
-figcraft-layout = { path = "crates/layout" }
-figcraft-text = { path = "crates/text" }
-figcraft-pathops = { path = "crates/pathops" }
-figcraft-render = { path = "crates/render" }
-figcraft-svg = { path = "crates/svg" }
-figcraft-pdf = { path = "crates/pdf" }
-figcraft-vectordrawable = { path = "crates/vectordrawable" }
-figcraft-format = { path = "crates/format" }
-figcraft-tools = { path = "crates/tools" }
-figcraft-collab = { path = "crates/collab" }
-figcraft-engine = { path = "crates/engine" }
-figcraft-ui-egui = { path = "crates/ui-egui" }
-figcraft-mcp = { path = "crates/mcp" }
-figcraft-collab-net = { path = "crates/collab-net" }
-figcraft-plugin = { path = "crates/plugin" }
-figcraft-agent = { path = "crates/agent" }
+genfig-geom = { path = "crates/geom" }
+genfig-color = { path = "crates/color" }
+genfig-doc = { path = "crates/doc" }
+genfig-layout = { path = "crates/layout" }
+genfig-text = { path = "crates/text" }
+genfig-pathops = { path = "crates/pathops" }
+genfig-render = { path = "crates/render" }
+genfig-svg = { path = "crates/svg" }
+genfig-pdf = { path = "crates/pdf" }
+genfig-vectordrawable = { path = "crates/vectordrawable" }
+genfig-format = { path = "crates/format" }
+genfig-tools = { path = "crates/tools" }
+genfig-collab = { path = "crates/collab" }
+genfig-engine = { path = "crates/engine" }
+genfig-ui-egui = { path = "crates/ui-egui" }
+genfig-mcp = { path = "crates/mcp" }
+genfig-collab-net = { path = "crates/collab-net" }
+genfig-plugin = { path = "crates/plugin" }
+genfig-agent = { path = "crates/agent" }
 
 # Keep every craft-libs crate on one rev.
 # Which paths stored in a document may be followed (craft-libs).
 craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # Who draws the window frame on Linux — the compositor or the app — so every Craft app shows the
-# same native titlebar per desktop (craft-libs). FigCraft reads the probe result and maps it to its
+# same native titlebar per desktop (craft-libs). GenFig reads the probe result and maps it to its
 # own `TitleBar`; the UI runtime takes its window system from here too.
 craft-window = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
-# The control channel's token files and the AI agents link through the ArtCraft Launcher's switch:
-# the connection file the app publishes and the `figcraft-cli mcp` side that finds the open window
+# The control channel's token files and the AI agents link through the GenArt Launcher's switch:
+# the connection file the app publishes and the `genfig-cli mcp` side that finds the open window
 # (craft-libs; #2740).
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["agents"] }
 # The window side of agents in the open window: the control server, token and connection file the
 # launcher's switch turns on and off (`AgentLink`), the Agents page of Preferences, and the challenge
-# sign-in `figcraft-cli mcp` answers it with (craft-libs; #2963). Features are chosen per crate.
+# sign-in `genfig-cli mcp` answers it with (craft-libs; #2963). Features are chosen per crate.
 craft-automation = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
 craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["ui"] }
@@ -63,7 +63,7 @@ craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "3
 # pointer input on native Wayland.
 # At the one craft-libs rev with the rest.
 craft-tablet = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["egui", "wayland"] }
-# The UI runtime FigCraft's egui UI is hosted by (`crates/ui-egui/src/framework.rs`) and the
+# The UI runtime GenFig's egui UI is hosted by (`crates/ui-egui/src/framework.rs`) and the
 # framework dialogs on it (craft-libs): who the app is to those dialogs, the runtime's key
 # bindings, the theme mode and the interface direction.
 craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
@@ -102,7 +102,7 @@ craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "31eba2
 craft-color-transform = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 craft-crop-geom = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42" }
 craft-gif = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["frames"] }
-# Video fills (figcraft-format's `video`): the MP4, MOV and WebM readers, the H.264 and AV1
+# Video fills (genfig-format's `video`): the MP4, MOV and WebM readers, the H.264 and AV1
 # decoders, and the Y'CbCr to RGB conversion their pictures need.
 craft-media = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", default-features = false, features = ["isobmff", "matroska"] }
 craft-video = { git = "https://github.com/storytold/craft-libs", rev = "31eba2aca48c77f0cfbba05ad3acabdca0286f42", features = ["h264-decode", "av1-decode"] }
@@ -111,7 +111,7 @@ craft-color = { git = "https://github.com/storytold/craft-libs", rev = "31eba2ac
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
 thiserror = "2"
-# Command-line parsing for figcraft-cli (craft-contrib RFC-0012: clap derive, as photocraft does).
+# Command-line parsing for genfig-cli (craft-contrib RFC-0012: clap derive, as genphoto does).
 clap = { version = "4", features = ["derive", "env"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -138,7 +138,7 @@ unicode-bidi = "0.3"
 unicode-segmentation = "1.13"
 # Line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces
 # (#1219): ICU4X's line segmenter with its compiled data (pure Rust, Unicode-3.0 like the icu_*
-# crates already in the lock, whose version it matches). figcraft-text picks the dictionaries, or
+# crates already in the lock, whose version it matches). genfig-text picks the dictionaries, or
 # in the browser the smaller LSTM models.
 icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"] }
 # Code export: layer names transliterated into ASCII identifiers (pure Rust data tables, zero
@@ -187,7 +187,7 @@ dbg_macro = "warn"
 # Style lints from newer toolchains that fight index-heavy pixel code.
 needless_range_loop = "allow"
 chunks_exact_to_as_chunks = "allow"
-# FigCraft never crashes: shipped code returns `Result`/`Option` instead of panicking (see
+# GenFig never crashes: shipped code returns `Result`/`Option` instead of panicking (see
 # AGENTS.md › Never crash). Tests may unwrap (clippy.toml).
 unwrap_used = "deny"
 expect_used = "deny"
@@ -208,20 +208,20 @@ debug = false
 
 # These crates keep opt-level 1: their hot loops are slow unoptimised, and their deep recursion
 # (render, .fig import, the plug-in host) overflows the fixed thread stacks at opt-level 0.
-[profile.dev.package.figcraft-render]
+[profile.dev.package.genfig-render]
 opt-level = 1
 
-[profile.dev.package.figcraft-format]
+[profile.dev.package.genfig-format]
 opt-level = 1
 
-[profile.dev.package.figcraft-plugin]
+[profile.dev.package.genfig-plugin]
 opt-level = 1
 
 [profile.release]
 lto = "thin"
 codegen-units = 4
 
-# The browser build only (apps/figcraft-web/index.html: data-cargo-profile). Optimised for size:
+# The browser build only (apps/genfig-web/index.html: data-cargo-profile). Optimised for size:
 # packaging/web/package.sh fails a .wasm over 25 MiB (Cloudflare's per-file cap).
 # wasm32-unknown-unknown always aborts on panic, so panic = "abort" changes nothing there.
 # packaging/web/package.sh also builds it with -Zlocation-detail=none (no file:line in panic
@@ -242,7 +242,7 @@ panic = "abort"
 opt-level = 3
 [profile.web-release.package.tiny-skia-path]
 opt-level = 3
-[profile.web-release.package.figcraft-render]
+[profile.web-release.package.genfig-render]
 opt-level = "z"
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.

@@ -6,9 +6,9 @@
 //! the playhead and carries a diamond that adds or removes a keyframe there.
 
 use egui::{Align2, CornerRadius, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2};
-use figcraft_color::PaintKind;
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{self, AnimProperty, ClipKind};
+use genfig_color::PaintKind;
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{self, AnimProperty, ClipKind};
 use serde_json::json;
 
 use crate::FigApp;
@@ -299,11 +299,11 @@ fn color_field(app: &mut FigApp, ui: &mut Ui, layer: NodeId, prop: AnimProperty,
     ui.painter().rect_filled(r, CornerRadius::same(5), tk.field);
     let Some(c) = c else { return };
     let sw = Rect::from_min_size(pos2(r.min.x + 4.0, r.center().y - 8.0), vec2(16.0, 16.0));
-    widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(c));
+    widgets::paint_swatch(ui.painter(), sw, &genfig_color::Paint::solid(c));
     let text_r = Rect::from_min_max(pos2(sw.max.x + 8.0, r.min.y), pos2(r.max.x - 4.0, r.max.y));
     let id = ui.scope_id().with(("mcolor", layer, prop));
     if let Some(h) = widgets::text_field_inline(ui, id, &c.to_css_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-        && let Some(next) = figcraft_color::Color::from_hex_or_name(&h)
+        && let Some(next) = genfig_color::Color::from_hex_or_name(&h)
     {
         commit_anim_value(app, layer, prop, motion::AnimValue::Color(next));
     }
@@ -334,7 +334,7 @@ fn value_of(app: &FigApp, layer: NodeId, prop: AnimProperty, idx: usize) -> Opti
         .doc()
         .ok()
         .and_then(|d| d.node(layer))
-        .and_then(|n| motion::value_at(n, prop, t).or_else(|| figcraft_engine::cmd::animation::layout_value(n, prop)))?;
+        .and_then(|n| motion::value_at(n, prop, t).or_else(|| genfig_engine::cmd::animation::layout_value(n, prop)))?;
     match v {
         motion::AnimValue::Scalar(x) => Some(x * prop.display_factor()),
         motion::AnimValue::Vec2(p) => Some(if idx == 0 { p.x } else { p.y } * vec_factor(prop)),
@@ -351,11 +351,11 @@ fn commit_value(app: &mut FigApp, layer: NodeId, prop: AnimProperty, idx: usize,
     let next = match current {
         Some(motion::AnimValue::Vec2(p)) => {
             let v = value as f64 / vec_factor(prop);
-            motion::AnimValue::Vec2(if idx == 0 { figcraft_geom::Vec2::new(v, p.y) } else { figcraft_geom::Vec2::new(p.x, v) })
+            motion::AnimValue::Vec2(if idx == 0 { genfig_geom::Vec2::new(v, p.y) } else { genfig_geom::Vec2::new(p.x, v) })
         }
         Some(motion::AnimValue::Color(c)) => motion::AnimValue::Color(c),
         None if matches!(prop, AnimProperty::Position | AnimProperty::Scale) => {
-            motion::AnimValue::Vec2(figcraft_geom::Vec2::new(if idx == 0 { value as f64 } else { 0.0 }, if idx == 1 { value as f64 } else { 0.0 }))
+            motion::AnimValue::Vec2(genfig_geom::Vec2::new(if idx == 0 { value as f64 } else { 0.0 }, if idx == 1 { value as f64 } else { 0.0 }))
         }
         _ => motion::AnimValue::Scalar(value as f64 / prop.display_factor().max(1e-6)),
     };
@@ -462,9 +462,9 @@ mod tests {
     /// keyframe it then selects, at the value the field showed.
     #[test]
     fn the_text_diamonds_key_a_default_text_layer() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let created = s.execute("text.create", &serde_json::json!({"text": "Hello", "x": 0, "y": 0})).unwrap();
-        let layer = figcraft_doc::NodeId(created["id"].as_u64().unwrap());
+        let layer = genfig_doc::NodeId(created["id"].as_u64().unwrap());
         s.execute("select.set", &serde_json::json!({"ids": [layer]})).unwrap();
         let mut u = crate::layers_drag_tests::Ui::new(s);
         crate::motion::set_open(&mut u.app, true);
@@ -473,7 +473,7 @@ mod tests {
             add_key(&mut u.app, layer, prop, 0);
             let doc = u.app.session.doc().unwrap();
             let key = doc.node(layer).unwrap().motion.track(prop).and_then(|t| t.key_at(0)).map(|k| k.value);
-            assert_eq!(key, Some(figcraft_doc::anim::motion::AnimValue::Scalar(shown)), "{prop:?} keyed at the shown value");
+            assert_eq!(key, Some(genfig_doc::anim::motion::AnimValue::Scalar(shown)), "{prop:?} keyed at the shown value");
             assert!(u.app.ui.motion.selected.is_some_and(|k| k.property == prop && k.time_ms == 0));
         }
     }
@@ -482,11 +482,11 @@ mod tests {
     /// line height and spacing in px, the unit their keys take, and key what they show.
     #[test]
     fn hidden_text_tracks_show_the_layer_in_their_own_unit() {
-        use figcraft_doc::anim::motion::{AnimValue, TextMeasure};
-        let mut s = figcraft_engine::Session::new();
+        use genfig_doc::anim::motion::{AnimValue, TextMeasure};
+        let mut s = genfig_engine::Session::new();
         let props = serde_json::json!({"fontSize": 10, "lineHeight": 13.5, "letterSpacing": 0.7});
         let created = s.execute("text.create", &serde_json::json!({"text": "Hello", "x": 0, "y": 0, "props": props})).unwrap();
-        let layer = figcraft_doc::NodeId(created["id"].as_u64().unwrap());
+        let layer = genfig_doc::NodeId(created["id"].as_u64().unwrap());
         s.execute("select.set", &serde_json::json!({"ids": [layer]})).unwrap();
         let mut u = crate::layers_drag_tests::Ui::new(s);
         crate::motion::set_open(&mut u.app, true);
@@ -503,10 +503,10 @@ mod tests {
         u.app.session.execute("node.set", &serde_json::json!({"id": layer.0, "props": {"lineHeight": "auto"}})).unwrap();
         let doc = u.app.session.doc().unwrap();
         let style = doc.node(layer).unwrap().kind.text().unwrap().style.clone();
-        let px = figcraft_engine::cmd::animation::LaidOutText.auto_line_height(&style).expect("the font's line height");
+        let px = genfig_engine::cmd::animation::LaidOutText.auto_line_height(&style).expect("the font's line height");
         assert!(near(value_of(&u.app, layer, AnimProperty::LineHeight, 0), px), "Auto in px");
         let doc = u.app.session.doc().unwrap();
-        let base = figcraft_doc::anim::motion::base_value(doc.node(layer).unwrap(), AnimProperty::LetterSpacing);
+        let base = genfig_doc::anim::motion::base_value(doc.node(layer).unwrap(), AnimProperty::LetterSpacing);
         assert!(matches!(base, Some(AnimValue::Scalar(v)) if (v - 0.2).abs() < 1e-9), "what a new key starts from, in px");
     }
 }

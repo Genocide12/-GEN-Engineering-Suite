@@ -4,7 +4,7 @@
 //! [`p1::line_plane_intersect`]) or not at all.
 //!
 //! Not upstream: the query face of those solves, for callers that read the answer and not why
-//! it failed (SolidCraft's frame members first).
+//! it failed (GenSolid's frame members first).
 //!
 //! Deviations: none (no upstream counterpart). No recursion.
 

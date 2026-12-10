@@ -1,6 +1,6 @@
 # Code style
 
-Style conventions for TextureCraft's Rust code.
+Style conventions for GenTexture's Rust code.
 Read alongside [AGENTS.md](AGENTS.md) for repository requirements.
 
 ## Naming and Rust conventions

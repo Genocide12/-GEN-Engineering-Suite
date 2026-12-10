@@ -10,7 +10,7 @@ other compiles still run in parallel up to Cargo's job count. Invocations withou
 (`rustc -vV`, `--print`) run without a lock.
 
 Peak memory of one rustc, measured on Linux at -j 4 with the CI profile (opt-level 1, no debug info):
-vectorcraft-engine's unit tests 13.8 GB, vectorcraft-ui-egui's unit tests 11.4 GB, the libraries
+genvector-engine's unit tests 13.8 GB, genvector-ui-egui's unit tests 11.4 GB, the libraries
 5.4 GB (ui-egui) and 4.1 GB (engine), and no other compile more than 3.5 GB. The FreeBSD VM has
 20 GB.
 
@@ -32,7 +32,7 @@ with O_NOFOLLOW in both places. Builds that use different lock files do not wait
 two builds with different absolute CARGO_TARGET_DIR values, or with different TMPDIR values and no
 absolute CARGO_TARGET_DIR, can run large compiles at the same time.
 Do not rewrite the wrapper as a /bin/sh script: dash drops environment variables
-whose names are not shell names, such as CARGO_BIN_EXE_vectorcraft-cli, and the integration tests
+whose names are not shell names, such as CARGO_BIN_EXE_genvector-cli, and the integration tests
 that read them then fail to compile.
 """
 import errno
@@ -42,7 +42,7 @@ from pathlib import Path
 import stat
 import sys
 
-LARGE_CRATES = frozenset({"vectorcraft_engine", "vectorcraft_ui_egui"})
+LARGE_CRATES = frozenset({"genvector_engine", "genvector_ui_egui"})
 LOCK_NAME = ".rustc-wrapper.lock"
 
 

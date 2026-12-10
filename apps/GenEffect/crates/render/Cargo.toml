@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-render"
+name = "geneffect-render"
 description = "The CPU compositor: property evaluation, layer sources (solids, footage, text, shapes, precomps), masks, effects, track mattes, 2D/3D transforms, motion blur and blending"
 version.workspace = true
 edition.workspace = true
@@ -10,18 +10,18 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-time = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-geom = { workspace = true }
+geneffect-color = { workspace = true }
+geneffect-keyframe = { workspace = true }
+geneffect-project = { workspace = true }
+geneffect-raster = { workspace = true }
 half = { workspace = true }
-effectcraft-path = { workspace = true }
-effectcraft-text = { workspace = true }
-effectcraft-effects = { workspace = true }
+geneffect-path = { workspace = true }
+geneffect-text = { workspace = true }
+geneffect-effects = { workspace = true }
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
-effectcraft-model = { workspace = true }
+geneffect-model = { workspace = true }
 craft-texture = { workspace = true }
 kurbo = { workspace = true }
 rayon = { workspace = true }

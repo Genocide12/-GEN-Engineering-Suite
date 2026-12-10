@@ -42,16 +42,16 @@ IGNORED_FILES = ("vendor/README.md",)
 # Root files that a crate embeds (include_str!), so they are not ignorable documentation.
 EMBEDDED = {
     "ATTRIBUTION.md": "solidcraft-ui-egui",
-    "LICENSE-MIT": "solidcraft-engine",
-    "LICENSE-APACHE": "solidcraft-engine",
-    "NOTICE": "solidcraft-engine",
-    "THIRD-PARTY-LICENSES.txt": "solidcraft-engine",
+    "LICENSE-MIT": "gensolid-engine",
+    "LICENSE-APACHE": "gensolid-engine",
+    "NOTICE": "gensolid-engine",
+    "THIRD-PARTY-LICENSES.txt": "gensolid-engine",
 }
 # Folders that only some packages read: the UI embeds the catalogs and xtask checks them; the MCP
 # server's tests read the in-app agent skills; xtask checks the dev skills and their link.
 EMBEDDED_PREFIXES = {
-    "assets/locales/": ("solidcraft-ui-egui", "xtask"),
-    "skills/": ("solidcraft-mcp",),
+    "assets/locales/": ("gensolid-ui-egui", "xtask"),
+    "skills/": ("gensolid-mcp",),
     ".agents/skills/": ("xtask",),
     ".claude/skills": ("xtask",),
 }
@@ -61,8 +61,8 @@ TEST_DATA = {
     "tests/hole_matrix/": ("crates/engine/",),
     "tests/projection/": ("crates/engine/",),
     "tests/taper/": ("crates/engine/",),
-    "tests/oracle/": ("apps/solidcraft-cli/", "xtask/"),
-    "tests/action_matrix/": ("apps/solidcraft-cli/", "crates/engine/", "xtask/"),
+    "tests/oracle/": ("apps/gensolid-cli/", "xtask/"),
+    "tests/action_matrix/": ("apps/gensolid-cli/", "crates/engine/", "xtask/"),
 }
 # Vendored crates.io patches (vendor/<tree>/) and the dependency names through which workspace
 # packages reach them: egui's tree (vendor/egui/, git subtree) through any of its crates. A vendored tree no entry names, such

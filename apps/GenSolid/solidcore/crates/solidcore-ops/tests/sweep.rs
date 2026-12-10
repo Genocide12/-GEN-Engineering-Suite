@@ -1,9 +1,9 @@
-//! The sweeps against their closed forms (moved from SolidCraft's `crates/smlib` sweep tests):
+//! The sweeps against their closed forms (moved from GenSolid's `crates/smlib` sweep tests):
 //! each case's volume (relative 1e-9, or within the tolerance its walls are approximated to),
 //! a refused draft corner's reason, a planar sheet's one face. Then the arcs of a profile on one
 //! circle: the queries and the join an application's one-wall rule is built on, and their
 //! refusals. They run under the rig's fix set
-//! (SolidCraft's preset, `solidcraft_fixes.rs`), as SolidCraft's rig ran them: with every fix off, a quarter
+//! (GenSolid's preset, `gensolid_fixes.rs`), as GenSolid's rig ran them: with every fix off, a quarter
 //! torus's volume is 1.3e-9 off its closed form.
 // TODO(d0b44726f): the cases with arcs (extrude_circle*, sweep_circle_*, loft_two_circles,
 // planar_faces_with_a_hole, the joins) take the kernel's arcs as exact circles, at bound 0 by
@@ -20,8 +20,8 @@
 )]
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -532,11 +532,11 @@ fn run(op: &Op) -> solidcore_ops::Result<Body> {
     }
 }
 
-/// The rig's fix set, SolidCraft's preset (`solidcraft_fixes.rs`), on the calling thread's
+/// The rig's fix set, GenSolid's preset (`gensolid_fixes.rs`), on the calling thread's
 /// kernel. The setting is thread-local, so every test thread sets it: a `Once` would give the
 /// rig's set to the first thread only.
 fn rig_fixes() {
-    solidcore_ops::session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    solidcore_ops::session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
 }
 
 fn check(name: &str) {
@@ -737,7 +737,7 @@ fn screw_sweep_meets_a_coaxial_cylinder_along_exact_helices() {
     );
 }
 
-/// #22577: a thread's V along a whole rod, pitch 1.25 at SolidCraft's tolerance (a
+/// #22577: a thread's V along a whole rod, pitch 1.25 at GenSolid's tolerance (a
 /// ten-thousandth of the pitch). 1000 turns are within the turns' bound but take more spans
 /// than the kernel allows (eight a half turn at this tolerance), and the refusal is the
 /// kernel's, with its reason, not a bare argument error.
@@ -1177,7 +1177,7 @@ fn holes_touching_at_a_tangent_point_extrude_to_a_valid_solid() {
         join_arcs(&pieces, Join::Open, JOIN).unwrap()
     };
     let c = |i: usize| p[i].clone();
-    // The arcs on one circle joined as SolidCraft joins them (one wall per circle): the outer
+    // The arcs on one circle joined as GenSolid joins them (one wall per circle): the outer
     // loop, the r 59.2 hole (a whole circle), the two slits and, in the second slit's loop
     // (which runs round the r 3.5 hole from the point it touches), the r 3.5 circle.
     let profile = [
@@ -1595,7 +1595,7 @@ fn slanted_profile() -> Vec<Curve> {
 
 /// The slanted profile swept along the path of #24492's last run, 1 mm above the profile's top
 /// at y = -97, z = 262: along +x from x = -233.719 to x = -204, drawn as one line or (`split`)
-/// as the 7.719 mm lead SolidCraft's sweep along edges adds before a corner and the 22 mm edge
+/// as the 7.719 mm lead GenSolid's sweep along edges adds before a corner and the 22 mm edge
 /// after it, then a quarter circle of radius 10 about (-204, -87, 262) as a rational B-spline (so
 /// the path is no chain of lines and arcs and takes the curve sweep). Then what lies behind the
 /// corner's mitre is taken away: the plane through the corner (-226, -97, 262) and the ends of
@@ -1676,7 +1676,7 @@ fn slanted_sweep_cut_back(split: bool) -> Body {
 /// parameter speed jumped 2.85 times at the hidden knot: smooth in space, creased in their own
 /// UV. The mitre crosses the crease at x = -226; on the top face (z = 261) its trim ended on the
 /// crease with a near-kink there, and SMLib's check refused it (test 13, a radius of curvature of
-/// 1.8e-5 against 1e-4). In SolidCraft the same crease refused the slanted wall's trim.
+/// 1.8e-5 against 1e-4). In GenSolid the same crease refused the slanted wall's trim.
 ///
 /// Split or not, the path is the same line and arc, so both are the same solid, and that solid
 /// is known in closed form. The profile (area A = 27 x 12.3 - 50 = 282.1, its centroid at
@@ -1798,7 +1798,7 @@ fn two_lines(y: [f64; 3], z: f64) -> Vec<Curve> {
 
 /// A sheet lofted through three sections of two lines each, whose corners move differently from
 /// one section to the next (the middle one unevenly, so each column's chords differ), is one
-/// skin: its two faces share the seam between them (tangency-labs/solidcraft#14048, where each
+/// skin: its two faces share the seam between them (tangency-labs/gensolid#14048, where each
 /// column skinned on its own took parameters of its own and the seams parted). Each face is
 /// traced to its one column, the face between the first lines lying over x 0…5 and the other
 /// over x 5…10: curves `k`, `2 + k` and `4 + k`.
@@ -2560,7 +2560,7 @@ fn a_swept_circle_s_record_opens_again() {
 }
 
 /// A swept circle saved before #21509 squared the record's plane axes: its cap planes' v axes
-/// are off square by about 1.36e-14 times their size (tangency-labs/solidcraft#21752). The
+/// are off square by about 1.36e-14 times their size (tangency-labs/gensolid#21752). The
 /// record opens, as the same solid, and the record it writes again opens too.
 #[test]
 fn a_swept_circle_saved_with_its_caps_off_square_opens() {
@@ -2742,7 +2742,7 @@ fn a_loft_whose_net_turns_back_across_uneven_sections_is_valid() {
 /// The sections of tangency-labs/solidcore#3457 on the planes x = 0, 100, 200 and 300, each
 /// in the sketch frame (y, z): a circle of radius 40, an upright ellipse (half axes 25 across,
 /// 80 up), a flat slot (arc centres at y = -50 and 50, width 70) and a small upright ellipse
-/// (10 across, 30 up), each ellipse as four conic quarters. They are matched as SolidCraft
+/// (10 across, 30 up), each ellipse as four conic quarters. They are matched as GenSolid
 /// matches them ([`match_loft_sections`]): every section in four segments, the slot's corners
 /// paired with the ellipses' quarter points, and lofted cubic across them. One interior row
 /// of the skin's control net, along the sections, turned back on itself, though no line
@@ -3414,10 +3414,10 @@ fn built(got: &Result<(Body, [Affine; 3], SweepRoute), Error>) -> String {
 }
 
 /// A section reaching further in than a corner of its closed path is round
-/// (tangency-labs/solidcore#3294: 3.6 in, R3 corners; tangency-labs/solidcraft#23824: a
+/// (tangency-labs/solidcore#3294: 3.6 in, R3 corners; tangency-labs/gensolid#23824: a
 /// rectangle 2.1 or 3 each side of a path with R2 corners). Round each corner the section's
 /// part past the corner's centre turns back through the walls beside it: no solid, so the
-/// sweep is refused, also by the curve sweep alone (SolidCraft's route round a closed path).
+/// sweep is refused, also by the curve sweep alone (GenSolid's route round a closed path).
 #[test]
 fn a_section_reaching_past_a_closed_paths_corner_centres_is_refused() {
     rig_fixes();
@@ -3439,7 +3439,7 @@ fn a_section_reaching_past_a_closed_paths_corner_centres_is_refused() {
     }
 }
 
-/// tangency-labs/solidcraft#23824 kept upright: round the closed 40 x 20 rectangle with R2
+/// tangency-labs/gensolid#23824 kept upright: round the closed 40 x 20 rectangle with R2
 /// corners in z = 0, an up direction square to the path's plane (`+z` or `-z`) turns the
 /// section with the path exactly as [`SweepFrame::Follow`] does. A `2w` x 1 rectangle centred
 /// on the path with `w` = 2.1 or 3 reaches past the corner centres, by `sweep_placed` and by
@@ -3643,7 +3643,7 @@ fn a_section_past_a_corner_far_from_the_origin_is_refused() {
     }
 }
 
-/// The hexagon of tangency-labs/solidcraft#24712, circumradius 20 in the plane y = 0 (x, z),
+/// The hexagon of tangency-labs/gensolid#24712, circumradius 20 in the plane y = 0 (x, z),
 /// corners as the sketch solver left them (up to 1.4e-10 off the exact ones), or exact.
 fn hexagon_24712(exact: bool) -> [[f64; 3]; 6] {
     let xz = if exact {
@@ -3669,7 +3669,7 @@ fn hexagon_24712(exact: bool) -> [[f64; 3]; 6] {
     xz.map(|[x, z]| [x, 0.0, z])
 }
 
-/// tangency-labs/solidcraft#24712: a hexagon of circumradius 20 with a hole of diameter 22,
+/// tangency-labs/gensolid#24712: a hexagon of circumradius 20 with a hole of diameter 22,
 /// swept along a line of 15 in y, a quarter turn of radius 20 about x up to z = 20 and a line
 /// of 15 in z. The turn's axis, x through (0, 15, 20), touches the hexagon's top corner. With
 /// the corners the sketch solver left (that corner 1.3e-10 above the axis), as with exact
@@ -3716,7 +3716,7 @@ fn a_hexagon_touching_a_turns_axis_sweeps_along_line_turn_line() {
     }
 }
 
-/// The path of tangency-labs/solidcraft#24712 moved by `s`: a line of 15 in y, a quarter turn
+/// The path of tangency-labs/gensolid#24712 moved by `s`: a line of 15 in y, a quarter turn
 /// of radius 20 about x up to z = 20, a line of 15 in z.
 fn line_turn_line_24712(s: [f64; 3]) -> [Curve; 3] {
     let at = |p: [f64; 3]| [p[0] + s[0], p[1] + s[1], p[2] + s[2]];
@@ -3734,7 +3734,7 @@ fn line_turn_line_24712(s: [f64; 3]) -> [Curve; 3] {
     ]
 }
 
-/// tangency-labs/solidcraft#24712's case a million from the origin in x, y and z: the solver's
+/// tangency-labs/gensolid#24712's case a million from the origin in x, y and z: the solver's
 /// corners (rounded there to 1.2e-10) still leave the top one off the turn's axis, and moving
 /// it onto the axis must close the cones there too: a valid solid with the counts the case has
 /// at the origin, 23 faces, 48 edges and 27 vertices.
@@ -3756,7 +3756,7 @@ fn a_hexagon_touching_a_turns_axis_far_from_the_origin_sweeps() {
 }
 
 /// A 10 x (30 + d) rectangle in the plane y = 0, x from 0 to 10 and z from -10 to 20 + d,
-/// along tangency-labs/solidcraft#24712's path: its top side lies on the turn's axis and its
+/// along tangency-labs/gensolid#24712's path: its top side lies on the turn's axis and its
 /// sides x = 0 and x = 10 are square to the axis, so round the turn they sweep quarter discs
 /// (the plane the rotational sweep trims), each closing to its top corner on the axis. With
 /// d = 0 and d = 1.3e-10 (the top corners a hair past the axis, as a solver leaves them) a
@@ -4137,7 +4137,7 @@ fn smooth_sections_beside_a_cornered_one_are_matched_at_its_corners() {
 }
 
 /// The cubic Béziers (one a span) of the centripetal Catmull-Rom spline through `fit`, its
-/// ends mirrored (`P(-1) = 2 P(0) - P(1)`), as SolidCraft's 3D sketch spline hands a path to
+/// ends mirrored (`P(-1) = 2 P(0) - P(1)`), as GenSolid's 3D sketch spline hands a path to
 /// the sweep: between `P1` and `P2` the points `P1`, `P1 + m1 h / 3`, `P2 - m2 h / 3`, `P2`,
 /// with the knots `t(i+1) = t(i) + |P(i+1) - P(i)|^(1/2)`, `h = t2 - t1` and
 /// `m1 = (P1 - P0) / (t1 - t0) - (P2 - P0) / (t2 - t0) + (P2 - P1) / (t2 - t1)` (`m2` the same
@@ -4213,7 +4213,7 @@ fn bezier_length(b: &[[f64; 3]; 4]) -> f64 {
     sum / (3.0 * f64::from(n))
 }
 
-/// tangency-labs/solidcraft#20501: a circle of radius 2 along a 3D spline whose tightest bend
+/// tangency-labs/gensolid#20501: a circle of radius 2 along a 3D spline whose tightest bend
 /// (radius 2.624, where its last span starts) lies between the circle's radius and its control
 /// polygon's corners (2 sqrt(2) = 2.83, the circle a rational quadratic of four arcs). The tube
 /// does not fold, but the row of a corner control point steps back inside the bend, and the

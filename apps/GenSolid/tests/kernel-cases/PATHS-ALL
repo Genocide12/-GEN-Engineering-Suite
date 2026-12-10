@@ -7,7 +7,7 @@
 solidcore/**
 # The kernel: solidcore's wrapper and the schema 4 record bridge.
 crates/smlib/**
-# SolidCraft's mesher and its plan evaluator, moved into it (RFC 0003, item 1.1; within the line
+# GenSolid's mesher and its plan evaluator, moved into it (RFC 0003, item 1.1; within the line
 # above, named so the move is visible here).
 solidcore/crates/solidcore-tess/src/mesher/**
 solidcore/crates/solidcore-kernel/src/eval/plan.rs
@@ -17,7 +17,7 @@ crates/geom/**
 # The kernel's core, which every case goes through: bodies, extrude/revolve/primitives, booleans
 # and placements, the planar prisms, the sweeps and booleans, history and provenance, the
 # native bridge to the kernel, tessellation, and what the grader measures (measure, validity, counts).
-# The router crate, solidcraft-kernel: its manifest forwards the adapter's features, and its lib re-exports the adapter.
+# The router crate, gensolid-kernel: its manifest forwards the adapter's features, and its lib re-exports the adapter.
 crates/kernel/Cargo.toml
 crates/kernel/src/lib.rs
 crates/kernel-solidcore/Cargo.toml
@@ -60,7 +60,7 @@ crates/engine/src/cmd/features.rs
 crates/engine/src/cmd/mod.rs
 # The rig itself: the grader, the runner, the selection and this gate's workflow.
 .github/workflows/kernel-rig.yml
-apps/solidcraft-cli/src/kernel_cases.rs
+apps/gensolid-cli/src/kernel_cases.rs
 scripts/ci/kernel_rig_plan.py
 xtask/src/kernel_cases.rs
 xtask/src/kernel_ladder.rs

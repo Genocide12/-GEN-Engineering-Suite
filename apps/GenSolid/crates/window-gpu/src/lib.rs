@@ -1,7 +1,7 @@
-//! SolidCraft's own window painter and runner on a stock egui-wgpu and egui-winit (no eframe).
+//! GenSolid's own window painter and runner on a stock egui-wgpu and egui-winit (no eframe).
 //!
 //! eframe paints every window through egui-wgpu's `winit::Painter`, configured from one setting and
-//! with no way to take over a frame. Two things SolidCraft needs don't fit that: a window other
+//! with no way to take over a frame. Two things GenSolid needs don't fit that: a window other
 //! than the main one (a pop-out) presenting without waiting for vsync, so it can't halve the main
 //! window's frame rate (#9118), and the blur behind panels, which composes the frame itself
 //! (#8876). [`painter::Painter`] is egui-wgpu 0.37's painter with those (and two small fixes, its

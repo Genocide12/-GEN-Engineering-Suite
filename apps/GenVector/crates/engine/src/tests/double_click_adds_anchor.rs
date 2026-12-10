@@ -5,7 +5,7 @@
 use craft_geom::kurbo::ParamCurveNearest;
 use craft_geom::{ParamCurve, PathData, Point};
 use serde_json::json;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_tools::{PointerEvent, PointerKind};
 
 use super::history;
 use crate::*;

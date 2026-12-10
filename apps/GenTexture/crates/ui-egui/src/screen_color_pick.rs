@@ -56,7 +56,7 @@ fn pick_with(ui: &mut Ui, id: Id, linear: &mut [f32; 3], button: impl FnOnce(&mu
 
     let landed = pick.sampled.lock().ok().and_then(|mut sampled| sampled.take_if(|(target, _)| *target == id));
     if let Some((_, srgb)) = landed {
-        *linear = srgb.map(|channel| texturecraft_engine::texel::srgb_to_linear(f32::from(channel) / 255.0));
+        *linear = srgb.map(|channel| gentexture_engine::texel::srgb_to_linear(f32::from(channel) / 255.0));
     }
 
     ui.data_mut(|data| data.insert_temp(key, pick));

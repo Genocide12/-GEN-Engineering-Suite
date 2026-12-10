@@ -8,7 +8,7 @@
 
 use craft_geom::{Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, ImageObject, NodeId, NodeKind, Selection};
+use genvector_doc::{Document, ImageObject, NodeId, NodeKind, Selection};
 
 use crate::bbox::{Handle, hit_handle};
 use crate::xform::CYAN;
@@ -446,7 +446,7 @@ impl Tool for CropImageTool {
 #[cfg(test)]
 mod tests {
     use craft_geom::Affine;
-    use vectorcraft_doc::{ImageObject, Node};
+    use genvector_doc::{ImageObject, Node};
 
     use super::*;
     use crate::testutil::{cx, paint, turned_view};

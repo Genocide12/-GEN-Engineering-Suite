@@ -7,11 +7,11 @@ use std::sync::{Arc, Mutex};
 use craft::automation::ControlRequest;
 use craft_geom::{Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Appearance, Document, Node};
-use vectorcraft_engine::Session;
+use genvector_doc::{Appearance, Document, Node};
+use genvector_engine::Session;
 
 use super::nativeoptions::{answer, host, pass, replace_files};
-use crate::{Services, VectorcraftApp, background, io};
+use crate::{Services, GenVectorApp, background, io};
 
 pub(crate) type Files = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
 
@@ -44,21 +44,21 @@ impl Gate {
 
 /// Gives `app` a window host over `jobs`, as the window installs it, so its background work runs
 /// where the test says.
-pub(crate) fn with_jobs(app: &mut VectorcraftApp, jobs: Arc<dyn craft::host::Jobs>) {
+pub(crate) fn with_jobs(app: &mut GenVectorApp, jobs: Arc<dyn craft::host::Jobs>) {
     let ctx = crate::testing::ui_context();
-    craft::host::Host::builder(craft::host::AppInfo { id: "vectorcraft", name: "VectorCraft", version: env!("CARGO_PKG_VERSION") })
+    craft::host::Host::builder(craft::host::AppInfo { id: "genvector", name: "GenVector", version: env!("CARGO_PKG_VERSION") })
         .jobs(jobs)
         .install(&ctx);
     app.ui_ctx = Some(ctx);
 }
 
 /// Background work on a thread per job, so a writer that waits on a [`Gate`] doesn't hold the test.
-pub(crate) fn threaded(app: &mut VectorcraftApp) {
+pub(crate) fn threaded(app: &mut GenVectorApp) {
     with_jobs(app, Arc::new(craft::host::ThreadJobs));
 }
 
 /// An app whose thread-safe writer records files once `gate` opens.
-fn app(gate: Gate) -> (VectorcraftApp, Files) {
+fn app(gate: Gate) -> (GenVectorApp, Files) {
     let files = Files::default();
     let f = files.clone();
     let services = Services {
@@ -70,7 +70,7 @@ fn app(gate: Gate) -> (VectorcraftApp, Files) {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     (app, files)
 }
@@ -96,23 +96,23 @@ fn a_50k_path_save_returns_at_once_and_the_file_appears_later() {
     let gate = Gate::default();
     let (mut app, files) = app(gate.clone());
     app.session.add_document(paths(50_000), None);
-    let r = app.run("file.save", json!({"path": "/docs/big.vectorcraft"})).unwrap();
-    assert_eq!((r["background"].as_bool(), r["path"].as_str()), (Some(true), Some("/docs/big.vectorcraft")));
+    let r = app.run("file.save", json!({"path": "/docs/big.genvector"})).unwrap();
+    assert_eq!((r["background"].as_bool(), r["path"].as_str()), (Some(true), Some("/docs/big.genvector")));
     assert!(written(&files).is_empty(), "nothing written yet");
     assert_eq!(app.background.jobs.len(), 1);
-    assert!(app.ui.status.starts_with("Saving big.vectorcraft"));
+    assert!(app.ui.status.starts_with("Saving big.genvector"));
     // The file is the document's once it is written (and its dates are stamped then, #1721: until
     // then this document, never edited, is as it was).
     assert!(!app.session.doc().unwrap().is_dirty() && app.session.doc().unwrap().path.is_none());
     gate.open();
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/docs/big.vectorcraft"]);
+    assert_eq!(written(&files), ["/docs/big.genvector"]);
     let st = app.session.doc().unwrap();
     assert!(!st.is_dirty());
-    assert_eq!(st.path.as_deref(), Some("/docs/big.vectorcraft"));
-    assert_eq!(app.ui.status, "Saved /docs/big.vectorcraft");
+    assert_eq!(st.path.as_deref(), Some("/docs/big.genvector"));
+    assert_eq!(app.ui.status, "Saved /docs/big.genvector");
     let bytes = files.lock().unwrap()[0].1.clone();
-    assert_eq!(vectorcraft_format::load(&bytes).unwrap().node_count(), 50_001);
+    assert_eq!(genvector_format::load(&bytes).unwrap().node_count(), 50_001);
 }
 
 #[test]
@@ -121,13 +121,13 @@ fn the_dirty_state_follows_the_snapshot() {
     let (mut app, files) = app(gate.clone());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    app.run("file.save", json!({"path": "/docs/a.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/a.genvector"})).unwrap();
     // Edited while the file is written: still modified afterwards.
     app.run("shape.rectangle", json!({"x": 20, "y": 0, "width": 10, "height": 10})).unwrap();
     gate.open();
     background::wait_all(&mut app);
     assert!(app.session.doc().unwrap().is_dirty(), "the edit came after the snapshot");
-    let saved = vectorcraft_format::load(&files.lock().unwrap()[0].1).unwrap();
+    let saved = genvector_format::load(&files.lock().unwrap()[0].1).unwrap();
     assert_eq!(saved.node_count(), 2, "the file holds the snapshot");
     // Undoing back to the snapshot is clean again.
     app.run("edit.undo", json!({})).unwrap();
@@ -148,7 +148,7 @@ fn exports_run_in_the_background_and_the_preference_turns_both_off() {
     // Preferences off: at once, through the ordinary writer (which this app refuses).
     app.session.execute("prefs.set", &json!({"values": {"backgroundSave": false, "backgroundExport": false}})).unwrap();
     assert!(io::export(&mut app, Some("svg"), Some("/out/b.svg".into()), &json!({})).is_err());
-    assert!(app.run("file.save", json!({"path": "/docs/x.vectorcraft"})).is_err());
+    assert!(app.run("file.save", json!({"path": "/docs/x.genvector"})).is_err());
     assert!(app.background.jobs.is_empty());
 }
 
@@ -192,11 +192,11 @@ fn a_background_save_names_its_format_and_unused_options_at_once() {
     assert_eq!(warnings[1], "`compress` was not used: SVG files don't read it", "{r}");
     gate.open();
     background::wait_all(&mut app);
-    let r = app.run("file.save", json!({"path": "/out/b.vectorcraft", "compress": true})).unwrap();
-    assert_eq!((r["background"].as_bool(), r["format"].as_str()), (Some(true), Some("vectorcraft")), "{r}");
+    let r = app.run("file.save", json!({"path": "/out/b.genvector", "compress": true})).unwrap();
+    assert_eq!((r["background"].as_bool(), r["format"].as_str()), (Some(true), Some("genvector")), "{r}");
     assert_eq!(r["warnings"], json!([]), "{r}");
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/out/a.svg", "/out/b.vectorcraft"]);
+    assert_eq!(written(&files), ["/out/a.svg", "/out/b.genvector"]);
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn a_cancelled_export_writes_nothing() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     // The first export holds the worker at the gate, past its last check: it still writes.
@@ -246,12 +246,12 @@ fn a_canceled_save_writes_nothing_and_keeps_the_document_modified() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let first = app.session.active().unwrap().uid;
     // The first save holds the worker at the gate, past its last check: it still writes.
-    app.run("file.save", json!({"path": "/docs/first.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/first.genvector"})).unwrap();
     writing.wait();
     assert!(!crate::menus::enabled(&app, "file.cancelExport"), "a save is not an export");
     io::export(&mut app, Some("svg"), Some("/out/c.svg".into()), &json!({})).unwrap();
@@ -267,16 +267,16 @@ fn a_canceled_save_writes_nothing_and_keeps_the_document_modified() {
     assert!(!crate::menus::enabled(&app, "file.cancelSave"));
     gate.open();
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/docs/first.vectorcraft", "/out/c.svg"]);
-    fn doc(app: &VectorcraftApp, uid: u64) -> &vectorcraft_engine::DocState {
+    assert_eq!(written(&files), ["/docs/first.genvector", "/out/c.svg"]);
+    fn doc(app: &GenVectorApp, uid: u64) -> &genvector_engine::DocState {
         app.session.documents().iter().find(|d| d.uid == uid).unwrap()
     }
     let st = doc(&app, first);
-    assert_eq!(st.path.as_deref(), Some("/docs/first.vectorcraft"), "written before the Cancel took effect");
+    assert_eq!(st.path.as_deref(), Some("/docs/first.genvector"), "written before the Cancel took effect");
     let st = doc(&app, second);
     assert!(st.is_dirty() && st.path.is_none(), "the canceled save left the document as it was");
-    assert_eq!(st.format, "vectorcraft");
-    assert!(io::recent_files(&app).iter().any(|p| p == "/docs/first.vectorcraft"));
+    assert_eq!(st.format, "genvector");
+    assert!(io::recent_files(&app).iter().any(|p| p == "/docs/first.genvector"));
     assert!(!io::recent_files(&app).iter().any(|p| p == "/docs/second.svg"));
     assert!(app.told.0.is_empty(), "no error is shown");
     // The export's line came after the Cancel: the canceled save leaves it.
@@ -299,23 +299,23 @@ fn a_line_set_after_cancel_save_stays() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let first = app.session.active().unwrap().uid;
     // The first save holds the worker at the gate, past its last check: it still writes.
-    app.run("file.save", json!({"path": "/docs/first.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/first.genvector"})).unwrap();
     writing.wait();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    app.run("file.save", json!({"path": "/docs/second.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/second.genvector"})).unwrap();
     assert_eq!(app.run("file.cancelSave", json!({})).unwrap()["cancelled"], 2);
     assert_eq!(app.ui.status, io::SAVE_CANCELED);
     app.status("Another command's line");
     gate.open();
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/docs/first.vectorcraft"]);
+    assert_eq!(written(&files), ["/docs/first.genvector"]);
     let st = app.session.documents().iter().find(|d| d.uid == first).unwrap();
-    assert_eq!(st.path.as_deref(), Some("/docs/first.vectorcraft"), "the first save still finished");
+    assert_eq!(st.path.as_deref(), Some("/docs/first.genvector"), "the first save still finished");
     assert_eq!(app.ui.status, "Another command's line");
 }
 
@@ -333,15 +333,15 @@ fn a_cancel_after_a_streamed_save_is_filled_cancels_it() {
             w.open();
             g.wait();
             // The atomic writer's last check before the file is put in place.
-            vectorcraft_engine::cancel::check().map_err(|e| std::io::Error::other(e).to_string())
+            genvector_engine::cancel::check().map_err(|e| std::io::Error::other(e).to_string())
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    let r = app.run("file.save", json!({"path": "/docs/streamed.vectorcraft"})).unwrap();
+    let r = app.run("file.save", json!({"path": "/docs/streamed.genvector"})).unwrap();
     assert_eq!(r["background"], true, "{r}");
     filled.wait();
     assert_eq!(app.run("file.cancelSave", json!({})).unwrap()["cancelled"], 1);
@@ -358,18 +358,18 @@ fn quitting_waits_for_background_saves() {
     let gate = Gate::default();
     let (mut app, files) = app(gate.clone());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    app.run("file.save", json!({"path": "/docs/q.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/q.genvector"})).unwrap();
     let waited = gate.open_on_wait();
     // Without waiting, the document would still count as modified and Quit would ask about it.
     let r: Value = app.run("app.quit", json!({})).unwrap();
     assert!(waited.get(), "Quit waited for the save");
     assert!(r.is_null(), "{r}");
     assert_eq!(app.ui.status, "quit");
-    assert_eq!(written(&files), ["/docs/q.vectorcraft"]);
+    assert_eq!(written(&files), ["/docs/q.genvector"]);
 }
 
 /// The status bar's texts in one headless frame.
-pub(super) fn status_bar_texts(app: &mut VectorcraftApp) -> Vec<String> {
+pub(super) fn status_bar_texts(app: &mut GenVectorApp) -> Vec<String> {
     let ctx = crate::testing::ui_context();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::chrome::status_bar(app, ui));
     out.textures_delta.clear();
@@ -381,10 +381,10 @@ fn the_status_bar_shows_progress() {
     let gate = Gate::default();
     let (mut app, _) = app(gate.clone());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    app.run("file.save", json!({"path": "/docs/p.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/p.genvector"})).unwrap();
     io::export(&mut app, Some("svg"), Some("/out/p.svg".into()), &json!({})).unwrap();
     let busy = status_bar_texts(&mut app);
-    assert!(busy.iter().any(|t| t == "Saving p.vectorcraft… (+1)"), "{busy:?}");
+    assert!(busy.iter().any(|t| t == "Saving p.genvector… (+1)"), "{busy:?}");
     gate.open();
     background::wait_all(&mut app);
     let done = status_bar_texts(&mut app);
@@ -392,7 +392,7 @@ fn the_status_bar_shows_progress() {
 }
 
 /// An app whose thread-safe writer fails with `e` once `gate` opens.
-fn failing(gate: Gate, e: &'static str) -> VectorcraftApp {
+fn failing(gate: Gate, e: &'static str) -> GenVectorApp {
     let services = Services {
         write: Some(Box::new(|_: &str, _: &[u8]| Err("the UI thread must not write here".into()))),
         write_shared: Some(Arc::new(move |_: &str, _: &[u8]| {
@@ -401,7 +401,7 @@ fn failing(gate: Gate, e: &'static str) -> VectorcraftApp {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     threaded(&mut app);
     app
 }
@@ -411,19 +411,19 @@ fn a_background_save_keeps_a_newer_status_on_success() {
     let gate = Gate::default();
     let (mut app, files) = app(gate.clone());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    app.run("file.save", json!({"path": "/docs/n.vectorcraft"})).unwrap();
-    assert_eq!(app.ui.status, "Saving n.vectorcraft…");
+    app.run("file.save", json!({"path": "/docs/n.genvector"})).unwrap();
+    assert_eq!(app.ui.status, "Saving n.genvector…");
     io::show_with_notes(&mut app, "Newer".into(), vec!["a note".into()]);
     gate.open();
     background::wait_all(&mut app);
     assert_eq!(app.ui.status, "Newer");
     assert_eq!(app.ui.status_notes, Some(("Newer".to_string(), vec!["a note".to_string()])));
     // The save itself completes all the same.
-    assert_eq!(written(&files), ["/docs/n.vectorcraft"]);
+    assert_eq!(written(&files), ["/docs/n.genvector"]);
     let st = app.session.doc().unwrap();
     assert!(!st.is_dirty());
-    assert_eq!(st.path.as_deref(), Some("/docs/n.vectorcraft"));
-    assert_eq!(app.ui.recent_files.first().map(String::as_str), Some("/docs/n.vectorcraft"));
+    assert_eq!(st.path.as_deref(), Some("/docs/n.genvector"));
+    assert_eq!(app.ui.recent_files.first().map(String::as_str), Some("/docs/n.genvector"));
 }
 
 #[test]
@@ -432,7 +432,7 @@ fn a_background_save_keeps_a_newer_status_on_failure() {
     let mut app = failing(gate.clone(), "disk full");
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    app.run("file.save", json!({"path": "/docs/f.vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": "/docs/f.genvector"})).unwrap();
     app.status("Newer");
     gate.open();
     background::wait_all(&mut app);
@@ -441,7 +441,7 @@ fn a_background_save_keeps_a_newer_status_on_failure() {
     let st = app.session.doc().unwrap();
     assert!(st.is_dirty() && st.path.is_none(), "not saved");
     let (message, detail) = app.told.0.last().expect("the write error's message");
-    assert_eq!(message, "Can't save “f.vectorcraft”.");
+    assert_eq!(message, "Can't save “f.genvector”.");
     assert!(detail.contains("disk full"), "{detail}");
 }
 
@@ -451,28 +451,28 @@ fn a_background_save_reports_when_its_progress_line_is_current() {
     let gate = Gate::default();
     let (mut good, _) = app(gate.clone());
     good.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    good.run("file.save", json!({"path": "/docs/c.vectorcraft"})).unwrap();
+    good.run("file.save", json!({"path": "/docs/c.genvector"})).unwrap();
     gate.open();
     background::wait_all(&mut good);
-    assert_eq!(good.ui.status, "Saved /docs/c.vectorcraft");
+    assert_eq!(good.ui.status, "Saved /docs/c.genvector");
     let gate = Gate::default();
     let mut bad = failing(gate.clone(), "disk full");
     bad.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    bad.run("file.save", json!({"path": "/docs/f.vectorcraft"})).unwrap();
+    bad.run("file.save", json!({"path": "/docs/f.genvector"})).unwrap();
     gate.open();
     background::wait_all(&mut bad);
-    assert!(bad.ui.status.starts_with("Saving f.vectorcraft failed: ") && bad.ui.status.contains("disk full"), "{}", bad.ui.status);
+    assert!(bad.ui.status.starts_with("Saving f.genvector failed: ") && bad.ui.status.contains("disk full"), "{}", bad.ui.status);
     // Another line, then one with the same text as the save's: the later line is not the save's.
     for ok in [true, false] {
         let gate = Gate::default();
         let mut app = if ok { app(gate.clone()).0 } else { failing(gate.clone(), "disk full") };
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-        app.run("file.save", json!({"path": "/docs/s.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/s.genvector"})).unwrap();
         app.status("Other");
-        app.status("Saving s.vectorcraft…");
+        app.status("Saving s.genvector…");
         gate.open();
         background::wait_all(&mut app);
-        assert_eq!(app.ui.status, "Saving s.vectorcraft…", "ok: {ok}");
+        assert_eq!(app.ui.status, "Saving s.genvector…", "ok: {ok}");
     }
 }
 
@@ -511,7 +511,7 @@ fn a_background_failure_does_not_replace_a_newer_status() {
 
 /// An app with a control channel: its UI-thread writer records files (or fails with `fail`), and
 /// its thread-safe writer does the same once `gate` opens.
-fn controlled(gate: Gate, fail: Option<&'static str>) -> (VectorcraftApp, std::sync::mpsc::Sender<ControlRequest>, Files) {
+fn controlled(gate: Gate, fail: Option<&'static str>) -> (GenVectorApp, std::sync::mpsc::Sender<ControlRequest>, Files) {
     controlled_with(gate, fail, None)
 }
 
@@ -520,7 +520,7 @@ fn controlled_with(
     gate: Gate,
     fail: Option<&'static str>,
     wrote: Option<std::sync::mpsc::Sender<()>>,
-) -> (VectorcraftApp, std::sync::mpsc::Sender<ControlRequest>, Files) {
+) -> (GenVectorApp, std::sync::mpsc::Sender<ControlRequest>, Files) {
     let files = Files::default();
     let (f, g) = (files.clone(), files.clone());
     let services = Services {
@@ -545,7 +545,7 @@ fn controlled_with(
         ..Default::default()
     };
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut app = VectorcraftApp::new(Session::new(), services).with_control(rx);
+    let mut app = GenVectorApp::new(Session::new(), services).with_control(rx);
     threaded(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -553,7 +553,7 @@ fn controlled_with(
 }
 
 /// One request through the control channel, as the app's frame drains it.
-fn request(app: &mut VectorcraftApp, tx: &std::sync::mpsc::Sender<ControlRequest>, method: &str, params: Value) -> Value {
+fn request(app: &mut GenVectorApp, tx: &std::sync::mpsc::Sender<ControlRequest>, method: &str, params: Value) -> Value {
     let (req, reply) = ControlRequest::new(method, params);
     tx.send(req).unwrap();
     app.run_control(&crate::testing::ui_context());
@@ -566,27 +566,27 @@ fn request(app: &mut VectorcraftApp, tx: &std::sync::mpsc::Sender<ControlRequest
 fn control_saves_and_exports_with_wait_reply_once_written() {
     let gate = Gate::default();
     let (mut app, tx, files) = controlled(gate.clone(), None);
-    let r = request(&mut app, &tx, "app.save", json!({"path": "/docs/w.vectorcraft", "wait": true}));
+    let r = request(&mut app, &tx, "app.save", json!({"path": "/docs/w.genvector", "wait": true}));
     assert_eq!(r["ok"], true, "{r}");
-    assert!(r["result"].get("background").is_none() && r["result"]["path"] == "/docs/w.vectorcraft", "{r}");
-    assert_eq!(written(&files), ["/docs/w.vectorcraft"], "written before the reply");
+    assert!(r["result"].get("background").is_none() && r["result"]["path"] == "/docs/w.genvector", "{r}");
+    assert_eq!(written(&files), ["/docs/w.genvector"], "written before the reply");
     let st = app.session.doc().unwrap();
-    assert!(!st.is_dirty() && st.path.as_deref() == Some("/docs/w.vectorcraft"));
-    assert_eq!(app.ui.status, "Saved /docs/w.vectorcraft");
+    assert!(!st.is_dirty() && st.path.as_deref() == Some("/docs/w.genvector"));
+    assert_eq!(app.ui.status, "Saved /docs/w.genvector");
     let r = request(&mut app, &tx, "app.export", json!({"path": "/out/w.svg", "wait": true}));
     assert_eq!(r["ok"], true, "{r}");
     assert!(r["result"].get("background").is_none() && r["result"]["path"] == "/out/w.svg", "{r}");
-    assert_eq!(written(&files), ["/docs/w.vectorcraft", "/out/w.svg"]);
+    assert_eq!(written(&files), ["/docs/w.genvector", "/out/w.svg"]);
     assert!(app.background.jobs.is_empty());
 
-    for (method, path) in [("app.save", "/docs/later.vectorcraft"), ("app.export", "/out/later.svg")] {
+    for (method, path) in [("app.save", "/docs/later.genvector"), ("app.export", "/out/later.svg")] {
         let r = request(&mut app, &tx, method, json!({"path": path, "wait": false}));
         assert_eq!(r["result"]["background"], true, "{method}: {r}");
     }
     assert_eq!(written(&files).len(), 2, "the gate holds the worker");
     gate.open();
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/docs/w.vectorcraft", "/out/w.svg", "/docs/later.vectorcraft", "/out/later.svg"]);
+    assert_eq!(written(&files), ["/docs/w.genvector", "/out/w.svg", "/docs/later.genvector", "/out/later.svg"]);
 }
 
 /// An export with `wait: true` to the file a background export is still writing replies after both
@@ -628,11 +628,11 @@ fn a_panic_while_waiting_leaves_background_saves_on() {
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| background::in_foreground(&mut app, |_| panic!("an encoder bug"))));
     assert!(r.is_err());
-    let r = app.run("file.save", json!({"path": "/docs/after.vectorcraft"})).unwrap();
+    let r = app.run("file.save", json!({"path": "/docs/after.genvector"})).unwrap();
     assert_eq!(r["background"], true, "{r}");
     gate.open();
     background::wait_all(&mut app);
-    assert_eq!(written(&files), ["/docs/after.vectorcraft"]);
+    assert_eq!(written(&files), ["/docs/after.genvector"]);
 }
 
 /// A save or export with `wait: true` that fails replies with the error.
@@ -641,14 +641,14 @@ fn control_saves_and_exports_with_wait_reply_with_the_error() {
     let gate = Gate::default();
     gate.open();
     let (mut app, tx, files) = controlled(gate, Some("disk full"));
-    for (method, path) in [("app.save", "/docs/f.vectorcraft"), ("app.export", "/out/f.svg")] {
+    for (method, path) in [("app.save", "/docs/f.genvector"), ("app.export", "/out/f.svg")] {
         let r = request(&mut app, &tx, method, json!({"path": path, "wait": true}));
         assert_eq!(r["ok"], false, "{method}: {r}");
         assert!(r["error"].as_str().unwrap().contains("disk full"), "{method}: {r}");
     }
     assert!(app.session.doc().unwrap().path.is_none(), "the document keeps no file");
     // Without it the reply comes first, and the failure only reaches the status bar.
-    let r = request(&mut app, &tx, "app.save", json!({"path": "/docs/f.vectorcraft"}));
+    let r = request(&mut app, &tx, "app.save", json!({"path": "/docs/f.genvector"}));
     assert_eq!(r["result"]["background"], true, "{r}");
     background::wait_all(&mut app);
     assert!(written(&files).is_empty());
@@ -658,7 +658,7 @@ fn control_saves_and_exports_with_wait_reply_with_the_error() {
 fn bad_options_fail_before_going_to_the_background() {
     let (mut app, files) = app(Gate::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    for bad in [json!({"path": "/docs/v.vectorcraft", "version": 9}), json!({"path": "/docs/v.vectorcraft", "version": 1, "compress": true})] {
+    for bad in [json!({"path": "/docs/v.genvector", "version": 9}), json!({"path": "/docs/v.genvector", "version": 1, "compress": true})] {
         assert!(app.run("file.save", bad.clone()).is_err(), "{bad}");
     }
     assert!(app.background.jobs.is_empty() && written(&files).is_empty());

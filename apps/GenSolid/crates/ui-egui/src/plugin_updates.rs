@@ -17,8 +17,8 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use serde_json::Value;
-use solidcraft_engine::plugin::github::fetch;
-pub use solidcraft_engine::plugin::github::{Offer, latest_url, parse_release};
+use gensolid_engine::plugin::github::fetch;
+pub use gensolid_engine::plugin::github::{Offer, latest_url, parse_release};
 
 use crate::SolveApp;
 use crate::plugins::Plugin;
@@ -93,7 +93,7 @@ fn checks_allowed(app: &SolveApp) -> bool {
         && crate::plugin_install::from_addresses()
         && app.services.http_get.is_some()
         && crate::policy::check_updates(app)
-        && !std::env::var("SOLIDCRAFT_UPDATE_CHECK").is_ok_and(|v| v == "0")
+        && !std::env::var("GENSOLID_UPDATE_CHECK").is_ok_and(|v| v == "0")
         && unix_now() >= app.preferences.update.rate_limited_until
 }
 

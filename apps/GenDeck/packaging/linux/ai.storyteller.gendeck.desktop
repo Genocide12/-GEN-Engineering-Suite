@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GenDeck
+GenericName=Presentation
+Comment=Create and present slide decks
+Exec=gendeck %F
+TryExec=gendeck
+Icon=ai.storyteller.gendeck
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.gendeck
+Categories=Office;Presentation;
+MimeType=application/x-gendeck;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.ms-powerpoint;
+Keywords=presentation;slides;slide show;deck;pptx;keynote;powerpoint;

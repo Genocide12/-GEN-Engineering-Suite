@@ -207,7 +207,7 @@ pub fn write_config(from: &Path, shard: &Shard) -> Option<String> {
         return None;
     }
     eprintln!("PR test priority: {} exact test(s) eligible for priority 25", shard.prioritized.len());
-    Some(format!("photocraft-pr-tests:{}", path.display()))
+    Some(format!("genphoto-pr-tests:{}", path.display()))
 }
 
 #[cfg(test)]

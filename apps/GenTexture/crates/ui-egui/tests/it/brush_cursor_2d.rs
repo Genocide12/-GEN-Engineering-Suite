@@ -3,22 +3,22 @@
 use egui::{CursorIcon, Event, Pos2, Shape, TouchDeviceId, TouchId, TouchPhase};
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{Mode, ViewLayout};
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{Mode, ViewLayout};
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.layout = ViewLayout::Only2D;
     harness.run_steps(4);
     harness
 }
 
-fn cursor(harness: &Harness<'_, TextureCraftApp>) -> CursorIcon {
+fn cursor(harness: &Harness<'_, GenTextureApp>) -> CursorIcon {
     harness.output().platform_output.cursor_icon
 }
 
@@ -60,7 +60,7 @@ fn unavailable_paint_tool_keeps_the_pointer_and_hides_the_2d_brush_outline() {
 }
 
 /// Radii of the white brush-outline rings (stroke 1.2) around `center` in the last frame.
-fn rings_at(harness: &Harness<'_, TextureCraftApp>, center: Pos2) -> Vec<f32> {
+fn rings_at(harness: &Harness<'_, GenTextureApp>, center: Pos2) -> Vec<f32> {
     fn walk(shape: &Shape, center: Pos2, out: &mut Vec<f32>) {
         match shape {
             Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, center, out)),

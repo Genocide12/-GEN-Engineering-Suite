@@ -6,8 +6,8 @@ use cad_geom::det::DetMath;
 use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::Vec2;
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::Aabb2;
+use gensolid_geom::prelude::*;
 
 use super::{LCurve, Layout, curve_points, pair_by_radius, point_roles, radii_apart, same_shape};
 use crate::model::{ConstraintKind, Result, Sketch};
@@ -435,7 +435,7 @@ fn named_curve_identities(cur: &[LCurve], old: &[Vec2], lay: &Layout, names: &[(
                     }
                     return same_shape(a, b).then_some((i, (j, None)));
                 }
-                let agrees = |points: &[Vec2]| solidcraft_kernel::curves::ordered_nearby_points(&old, points, TOL, 16).unwrap_or(false);
+                let agrees = |points: &[Vec2]| gensolid_kernel::curves::ordered_nearby_points(&old, points, TOL, 16).unwrap_or(false);
                 match (agrees(&fresh), agrees(&[fresh[1], fresh[0]])) {
                     (true, false) => return Some((i, (j, Some(false)))),
                     (false, true) => return Some((i, (j, Some(true)))),

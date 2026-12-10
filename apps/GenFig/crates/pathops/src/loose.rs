@@ -4,8 +4,8 @@
 //! other segments are stroked on their centre at the same weight, so every line of the network
 //! reads equally thick.
 
-use figcraft_doc::{StrokeAlign, StrokeProps, VectorNetwork, WindingRule};
-use figcraft_geom::kurbo::{BezPath, Circle, ParamCurve as _, ParamCurveDeriv as _, Point, Rect, Shape as _, Vec2};
+use genfig_doc::{StrokeAlign, StrokeProps, VectorNetwork, WindingRule};
+use genfig_geom::kurbo::{BezPath, Circle, ParamCurve as _, ParamCurveDeriv as _, Point, Rect, Shape as _, Vec2};
 
 /// Where a segment lies relative to the network's fill.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -236,7 +236,7 @@ fn trimmed(
         }
     }
     // The lines in the fill that end on the outline, and the points where they do.
-    let ends_on = |s: &figcraft_doc::Segment| [s.a, s.b].into_iter().filter(|v| on_edge.get(*v) == Some(&true));
+    let ends_on = |s: &genfig_doc::Segment| [s.a, s.b].into_iter().filter(|v| on_edge.get(*v) == Some(&true));
     let touches: Vec<bool> = net.segments.iter().zip(places).map(|(s, p)| *p == Place::Within && ends_on(s).next().is_some()).collect();
     if !touches.contains(&true) {
         return others.clone();

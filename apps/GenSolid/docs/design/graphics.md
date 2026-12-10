@@ -109,12 +109,12 @@ check something, it says "we believe" or is left out.
 
 | Part | Where | Status |
 |---|---|---|
-| Stock eframe and egui-wgpu setup | `apps/solidcraft/src/main.rs` (`wgpu_options`) | on main ([#23352](https://github.com/tangency-labs/solidcraft/pull/23352)) |
+| Stock eframe and egui-wgpu setup | `apps/gensolid/src/main.rs` (`wgpu_options`) | on main ([#23352](https://github.com/tangency-labs/solidcraft/pull/23352)) |
 | D3D12 alone on Windows in Automatic | `startup::window_backends` | in progress ([T-2962](https://tickets.solidcraft.io/t/2962)) |
-| Start-up probe child process | `apps/solidcraft/src/gpu_probe.rs` | in progress |
+| Start-up probe child process | `apps/gensolid/src/gpu_probe.rs` | in progress |
 | Software after one failed start | `startup::SafeGraphics`, `startup::begin` | on main |
-| Crash recording before graphics | `solidcraft_engine::crash`, `native_crash` | on main |
-| Our own window runner as the default | `apps/solidcraft/src/own_runner.rs`, `crates/window-gpu` | on main (R5; `SOLIDCRAFT_WINDOW_RUNNER=eframe` runs eframe's) |
+| Crash recording before graphics | `gensolid_engine::crash`, `native_crash` | on main |
+| Our own window runner as the default | `apps/gensolid/src/own_runner.rs`, `crates/window-gpu` | on main (R5; `GENSOLID_WINDOW_RUNNER=eframe` runs eframe's) |
 | Device recovery on our runner | `crates/window-gpu` | planned |
 | Watchdog restart after a hard crash | | in progress |
 | Targeted fixes behind detection | `crates/viewport-gpu` (`window_device_request`) | on main ([#23466](https://github.com/tangency-labs/solidcraft/pull/23466)) |
@@ -155,7 +155,7 @@ Known costs, to watch:
 
 ### 3.3 Start-up probe child process
 
-Before the window and its device exist, the app runs itself as `solidcraft --gpu-probe <api>`.
+Before the window and its device exist, the app runs itself as `gensolid --gpu-probe <api>`.
 The child makes exactly the device the window would get (the same `wgpu_options`), draws a small
 picture off screen and reads it back. If it crashes, hangs past a timeout, or reads back the
 wrong colour, this launch opens on the software renderer and says why over the view, with
@@ -165,7 +165,7 @@ wrong colour, this launch opens on the software renderer and says why over the v
 - The result is kept (`gpu-probe.json` beside `graphics.json`) for this app version and these
   drivers, so later launches don't wait. An app or driver update, a failed launch, a lost device or
   a different adapter in the window tests again.
-- `SOLIDCRAFT_GPU_PROBE=off` skips it, `=always` runs it every launch.
+- `GENSOLID_GPU_PROBE=off` skips it, `=always` runs it every launch.
 - A probe that can't run at all (no program to start) is not a failure.
 
 ### 3.4 Software after one failed start
@@ -178,7 +178,7 @@ After `FAILED_STARTS_FOR_SAFE_MODE` (2) in a row, full safe mode also uses defau
 
 ### 3.5 Crash recording before graphics
 
-`solidcraft_engine::crash::install` and the native handlers (`native_crash` on Windows,
+`gensolid_engine::crash::install` and the native handlers (`native_crash` on Windows,
 `native_crash_macos`) are installed before the window and device are made, and
 `crash::phase` names the start-up step. A driver crash at device creation is then a crash report at
 the next start, with the faulting module and offset on Windows and macOS, the failed run's GPU and
@@ -188,7 +188,7 @@ its log ([#23386](https://github.com/tangency-labs/solidcraft/pull/23386),
 ### 3.6 In-process device recovery on our runner
 
 Today a lost device closes the app, keeping unsaved changes for recovery, and starts it again
-(`apps/solidcraft/src/device_lost.rs`); a second loss soon after starts on software. That is the
+(`apps/gensolid/src/device_lost.rs`); a second loss soon after starts on software. That is the
 most stock eframe allows: its painter owns the device and surface.
 
 Our own runner (`crates/window-gpu`: a copy of egui-wgpu 0.37's painter on its public API, plus
@@ -272,7 +272,7 @@ session, which the watchdog had to restart. Revisit if, over two releases in a r
 is cheaper and good enough.
 
 **Sketch.**
-- A `solidcraft --gpu-process` child owns the wgpu instance, adapter and device. The app process
+- A `gensolid --gpu-process` child owns the wgpu instance, adapter and device. The app process
   keeps the model, the UI state and the event loop.
 - The window surface: the child renders into a shared texture (DXGI shared handle on Windows,
   IOSurface on macOS, dma-buf on Linux) that the app presents, or the child presents to the app's
@@ -292,7 +292,7 @@ is cheaper and good enough.
 ### 5.2 R5: our runner as the default (on main)
 
 Our own runner runs the window by default (owner, 2026-11-28). eframe's still runs it when
-`SOLIDCRAFT_WINDOW_RUNNER=eframe` is set, and in safe graphics mode (asked for, or after a failed
+`GENSOLID_WINDOW_RUNNER=eframe` is set, and in safe graphics mode (asked for, or after a failed
 start), so a start our runner can't make still has a way in (`own_runner::chosen`); the software
 renderer's retry after a failed window runs eframe's too.
 
@@ -341,7 +341,7 @@ Each one we land upstream is one less thing in our code.
 ## 6. How to contribute a graphics fix
 
 1. **Reproduce first** on a released build, on the machine that fails, with its OS, GPU, driver
-   and API ([repro-first](../../.agents/skills/solidcraft-repro-first/SKILL.md)).
+   and API ([repro-first](../../.agents/skills/gensolid-repro-first/SKILL.md)).
 2. **The ordinary path stays unchanged.** An iGPU or a mid-range card at 60 Hz gets byte-for-byte
    the same setup as before.
 3. **Gate it on exact detection** of the vendor, device or driver you saw, in our code, never in
@@ -349,8 +349,8 @@ Each one we land upstream is one less thing in our code.
 4. **Measure it on ordinary hardware**, not only on yours, and say which tests cover the path
    everyone else takes. GPU test changes pass on our CI runners in the PR's own run.
 5. **No new preference** to work around a bug, and a change to a default is a maintainer's call
-   ([preferences](../../.agents/skills/solidcraft-preferences/SKILL.md)).
-6. **Never crash** ([crash safety](../../.agents/skills/solidcraft-crash-safety/SKILL.md)): if the
+   ([preferences](../../.agents/skills/gensolid-preferences/SKILL.md)).
+6. **Never crash** ([crash safety](../../.agents/skills/gensolid-crash-safety/SKILL.md)): if the
    GPU can't do something, say so and carry on with what it can.
 
 A PR that changes the default graphics path without these goes on hold with a note saying which

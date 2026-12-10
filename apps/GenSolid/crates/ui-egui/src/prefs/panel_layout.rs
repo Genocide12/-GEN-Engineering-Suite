@@ -1,12 +1,12 @@
 //! Registered panel arrangements, edited live under the Preferences snapshot.
 use egui::{Align2, FontId, Id, Rect, Response, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use serde_json::json;
-use solidcraft_engine::panels::{Layout, SectionLocation, Zone, commands};
+use gensolid_engine::panels::{Layout, SectionLocation, Zone, commands};
 
 use crate::SolveApp;
 use crate::panel_runtime::{LayoutPreferenceEntry, LayoutPreferencesView};
 use crate::ui_kit::{self, BackingTooltipExt as _, Container, Surface};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 use std::sync::Arc;
 
 const STATE: &str = "sc_preferences_panel_layout";
@@ -570,7 +570,7 @@ fn confirm(app: &mut SolveApp, ctx: &egui::Context, view: &LayoutPreferencesView
             (name, "delete", tr!(app, "ui.panel_layout.delete_layout"), ui_kit::Tone::Danger, "Delete", "ui.panel_layout.confirm_delete")
         }
     };
-    let message = solidcraft_ui_text::format(question, &[("name", name)]);
+    let message = gensolid_ui_text::format(question, &[("name", name)]);
     let (closed, action) = ui_kit::Confirm::new(Id::unique(("sc_panel_layout_confirm", icon, name)), icon, title)
         .tone(tone)
         .actions(ok, "Cancel", None)
@@ -912,7 +912,7 @@ fn thumbnail(painter: &egui::Painter, rect: Rect, layout: &Layout) {
     painter.rect(rect, 3, t.figure_accent.gamma_multiply(0.16), Stroke::new(0.7, t.figure_accent.gamma_multiply(0.5)), egui::StrokeKind::Inside);
     let sx = rect.width() / 1000.0;
     let sy = rect.height() / 700.0;
-    let shown = |section: &&solidcraft_engine::panels::Section| {
+    let shown = |section: &&gensolid_engine::panels::Section| {
         section.tabs.iter().any(|id| layout.instance(id).is_ok_and(|instance| instance.requested_open))
     };
     let bottom = layout

@@ -1,8 +1,8 @@
 //! Original synthetic shutter paths for composition-space shape effects (#4324).
 use super::{BitDepth, Image, Pattern, RenderOpts, Renderer, Scene, Tick, Value, gpu, set};
-use effectcraft_keyframe::Keyframe;
-use effectcraft_project::{LayerSource, build};
-use effectcraft_render::{Backend, LayerCache};
+use geneffect_keyframe::Keyframe;
+use geneffect_project::{LayerSource, build};
+use geneffect_render::{Backend, LayerCache};
 
 fn scene(parented: bool, excursion: f64) -> (Scene, Tick) {
     let mut s = Scene::new(BitDepth::Bpc32);
@@ -118,7 +118,7 @@ fn collapsed_shape_effect_motion_pairs_native_cpu_gpu_samples() {
         set(&mut precomp, "transform/anchor", Value::Vec3([0.0; 3]));
         precomp.props.prop_mut("transform/position").unwrap().keys = keys([12.0 * direction, 0.0, 0.0], [-12.0 * direction, 0.0, 0.0]);
         outer.layers = vec![precomp].into();
-        s.cid = s.p.add_item("Paired motion", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(outer.into()));
+        s.cid = s.p.add_item("Paired motion", geneffect_color::Label::Sandstone, None, geneffect_project::ItemKind::Comp(outer.into()));
         let sharp = Renderer::new(&s.p, &Pattern, RenderOpts { motion_blur: false, ..Default::default() });
         let mut reference = Image::new(s.comp.width, s.comp.height);
         for i in 0..16 {
@@ -169,7 +169,7 @@ fn paired_shape_effect_density_covers_fast_child_on_resident_gpu() {
     set(&mut precomp, "transform/anchor", Value::Vec3([0.0; 3]));
     precomp.props.prop_mut("transform/position").unwrap().keys = keys(1.0, 2.0, 0.0);
     outer.layers = vec![precomp].into();
-    s.cid = s.p.add_item("Adaptive paired motion", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(outer.into()));
+    s.cid = s.p.add_item("Adaptive paired motion", geneffect_color::Label::Sandstone, None, geneffect_project::ItemKind::Comp(outer.into()));
     let cpu = Renderer::new(&s.p, &Pattern, RenderOpts::default()).comp_frame_cpu(s.cid, time);
     let mut renderer = Renderer::new(&s.p, &Pattern, RenderOpts { backend: Backend::Gpu, ..Default::default() });
     renderer.accel = Some(gpu);

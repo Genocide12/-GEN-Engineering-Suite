@@ -1,5 +1,5 @@
 use crate::BakeError;
-use texturecraft_geom::glam::{DVec2, Vec2};
+use gentexture_geom::glam::{DVec2, Vec2};
 
 /// Hardest brush edge: a fully hard edge would divide by zero in the falloff
 const MAX_HARDNESS: f32 = 0.999;

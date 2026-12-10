@@ -87,7 +87,7 @@
 //! - **Touching loops** (not upstream, WR-405, tangency-labs/solidcore#892):
 //!   `create_plane_with_3d_curves`
 //!   joins a loop touching another loop of its face at a vertex into that loop
-//!   (`join_touching_loops`, the SolidCraft fork's `JoinTouchingLoops`).
+//!   (`join_touching_loops`, the GenSolid fork's `JoinTouchingLoops`).
 //! - **`IsParallelToVector`** (WR-39, #2145): [`Surface::is_parallel_to_vector`] is
 //!   `false` for a vector that cannot be unitised and tests the control net against the
 //!   chord direction ([`BSplineSurface::is_parallel_to_vector`],
@@ -3290,7 +3290,7 @@ impl Surface {
     }
 
     /// Whether an analytic [`Self::step_inversion`] answered
-    /// (`SmSurface::STEPInversionAnswered`, the SolidCraft fork's tangency-labs/smlib
+    /// (`SmSurface::STEPInversionAnswered`, the GenSolid fork's tangency-labs/smlib
     /// dfc7cb6): it succeeded, or failed with an answer's cause: the point is off the
     /// surface ([`SurfaceFailure::PointOffSurface`]) or outside a surface of revolution's
     /// sweep ([`SurfaceFailure::PointOutsideSweep`]), or their phrase forms. Any other
@@ -5237,7 +5237,7 @@ fn common_ellipse_plane(curves: &[Curve]) -> Result<Option<Axis2Placement>> {
     Ok(Some(frame))
 }
 
-/// Not upstream (WR-405, tangency-labs/solidcore#892; the SolidCraft fork's
+/// Not upstream (WR-405, tangency-labs/solidcore#892; the GenSolid fork's
 /// `SmTrimmingTools::JoinTouchingLoops`): joins each loop that touches another loop
 /// of its outer loop's set at a vertex into that loop, so the face's boundary passes
 /// the vertex twice in one loop. `ordered`, `loop_counts`, `orients` and
@@ -11039,7 +11039,7 @@ mod order_dependence_tests {
     /// 0.25 ± α, sin α = a / R. The circle starts at one of those two points in either order,
     /// though the cylinder's own circles start off the seam (its x axis is the y axis): a
     /// start off the seam left a vertex of its own on a face's rim (a sphere patch thickened
-    /// across its seam, SolidCraft's `thicken_a_sphere_patch_across_its_faces_seam`).
+    /// across its seam, GenSolid's `thicken_a_sphere_patch_across_its_faces_seam`).
     #[test]
     fn a_whole_circle_on_a_sphere_starts_on_its_seam() {
         let k = Kernel::default();

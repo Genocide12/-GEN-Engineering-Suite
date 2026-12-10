@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-format"
-description = "FilmCraft .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
+name = "genfilm-format"
+description = "GenFilm .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ workspace = true
 
 [dependencies]
 craft-fcproj-format = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-media = { workspace = true }
+genfilm-project = { workspace = true }
+genfilm-media = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
@@ -24,4 +24,4 @@ serde = { workspace = true }
 sha2 = "0.10"
 
 [dev-dependencies]
-filmcraft-time = { workspace = true }
+genfilm-time = { workspace = true }

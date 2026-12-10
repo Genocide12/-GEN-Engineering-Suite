@@ -8,8 +8,8 @@
     "method": "semi-axes 10 and 6: area pi*10*6 = 60*pi; V = 100*60*2.5 - 60*pi*2.5 = 15000 - 150*pi",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#659",
-      "tangency-labs/solidcraft#692"
+      "tangency-labs/gensolid#659",
+      "tangency-labs/gensolid#692"
     ],
     "volume_mm3": 14528.76110196153,
     "what": "a 20 x 12 ellipse cut through a 100 x 60 x 2.5 sheet: it became 0.001 mm chords, one face each"
@@ -40,8 +40,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#659",
-    "tangency-labs/solidcraft#692"
+    "tangency-labs/gensolid#659",
+    "tangency-labs/gensolid#692"
   ],
   "traced_ops": [
     "extrude",
@@ -61,6 +61,6 @@
   "ungraded": [],
   "what": "a 20 x 12 ellipse cut through a 100 x 60 x 2.5 sheet: it became 0.001 mm chords, one face each",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

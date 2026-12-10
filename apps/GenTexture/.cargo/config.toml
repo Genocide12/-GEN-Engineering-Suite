@@ -68,7 +68,7 @@ opt-level = 0
 [profile.test.package.craft-pdf]
 opt-level = 0
 
-[profile.test.package.texturecraft-ui-egui]
+[profile.test.package.gentexture-ui-egui]
 opt-level = 0
 
 # The TLS stack and the dialog, browser and screen capture crates: no test makes a TLS connection, opens a file dialog or

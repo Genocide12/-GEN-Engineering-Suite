@@ -91,7 +91,7 @@ pub(crate) struct GState {
 
 impl Default for GState {
     fn default() -> Self {
-        let black = Paint::solid(vectorcraft_color::Color::BLACK);
+        let black = Paint::solid(genvector_color::Color::BLACK);
         Self {
             fill: black.clone(),
             stroke: black,
@@ -372,9 +372,9 @@ pub struct PlacedEps {
     /// The linked image.
     pub id: NodeId,
     /// The document that replaces the image unless an image variable binds it.
-    pub placed: vectorcraft_doc::PlacedDocument,
+    pub placed: genvector_doc::PlacedDocument,
     /// The EPS bytes stored under the placed document's key only when it replaces the image.
-    pub blob: vectorcraft_doc::ImageBlob,
+    pub blob: genvector_doc::ImageBlob,
 }
 
 /// The largest placed file kept from the bytes the data includes (the largest file File › Place
@@ -454,7 +454,7 @@ pub const VERSIONED_UNENDED: &str = "versioned content that doesn't end was read
 
 /// The note for a `/ForeignObject` (non-native art, the content of a placed PDF, which the editor
 /// shows but doesn't edit) whose PDF can't be read.
-pub const NON_NATIVE_ART_UNREAD: &str = "non-native art (a placed PDF's content) that VectorCraft can't read is left out";
+pub const NON_NATIVE_ART_UNREAD: &str = "non-native art (a placed PDF's content) that GenVector can't read is left out";
 
 /// The name of the group a `/ForeignObject`'s art comes in as.
 pub const NON_NATIVE_ART: &str = "Non-native art";

@@ -350,7 +350,7 @@ pub(super) struct BondDiagnosticHit {
 pub(super) struct Device {
     importance_lights: bool,
     occlusion_hint: bool,
-    pub(super) benchmark_panels: Option<Box<[solidcraft_render::job::AreaLight]>>,
+    pub(super) benchmark_panels: Option<Box<[gensolid_render::job::AreaLight]>>,
     pub(super) info: wgpu::AdapterInfo,
     healthy: Arc<AtomicBool>,
     device: wgpu::Device,
@@ -371,7 +371,7 @@ impl Device {
         engine.importance_lights = true;
         Ok(engine)
     }
-    pub(super) fn open_panel_benchmark(panels: Box<[solidcraft_render::job::AreaLight]>, weighted: bool, occlusion_hint: bool) -> Result<Self> {
+    pub(super) fn open_panel_benchmark(panels: Box<[gensolid_render::job::AreaLight]>, weighted: bool, occlusion_hint: bool) -> Result<Self> {
         let mut engine = Self::open_normal()?;
         engine.importance_lights = weighted;
         engine.occlusion_hint = weighted && occlusion_hint;
@@ -387,7 +387,7 @@ impl Device {
     fn open_device(preferred: u32, minimum: u32, tiled_final: bool) -> Result<Self> {
         let policy = crate::env::policy()?;
         let (adapter, _) =
-            solidcraft_viewport_gpu::select::pick_path(policy, |_| true).ok_or("no Vulkan or Metal device satisfies SOLIDCRAFT_GPU policy")?;
+            gensolid_viewport_gpu::select::pick_path(policy, |_| true).ok_or("no Vulkan or Metal device satisfies GENSOLID_GPU policy")?;
         let mut limits = wgpu::Limits::downlevel_defaults();
         limits.max_storage_buffers_per_shader_stage = preferred.min(adapter.limits().max_storage_buffers_per_shader_stage).max(minimum);
         if tiled_final {
@@ -399,7 +399,7 @@ impl Device {
             limits.max_buffer_size = limits.max_buffer_size.max(binding);
         }
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("SolidCraft experimental wavefront"),
+            label: Some("GenSolid experimental wavefront"),
             required_limits: limits,
             ..Default::default()
         }))?;
@@ -532,9 +532,9 @@ impl Device {
         camera: &[u8],
         geometry: Vec<Triangle>,
         pixels: u32,
-    ) -> Result<Vec<solidcraft_render::denoise_guard::GuidePixel>> {
+    ) -> Result<Vec<gensolid_render::denoise_guard::GuidePixel>> {
         self.ensure_available()?;
-        use solidcraft_render::denoise_guard::GuidePixel;
+        use gensolid_render::denoise_guard::GuidePixel;
         use wgpu::BufferUsages as B;
         let (geometry, nodes) = pack(geometry)?;
         let bytes = u64::from(pixels) * 32;

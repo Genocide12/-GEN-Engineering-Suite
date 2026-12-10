@@ -21,7 +21,7 @@ unchanged. A frontend reload alone cannot update this fix: Rust must rebuild.
 ## Dedicated desktop origin and rollout
 
 The desktop app now declares itself per destination. Both transports read the
-values from one place, `crates/lib/artcraft_client_identity`
+values from one place, `crates/lib/genart_client_identity`
 (`Destination::classify`, origins, user agents, third-party provider table):
 
 | Destination                                            | Origin sent                         | User-Agent               |
@@ -32,11 +32,11 @@ values from one place, `crates/lib/artcraft_client_identity`
 | Named third parties (`THIRD_PARTY_PROVIDERS`)          | the provider's own site             | OS webview               |
 | Any other host (incl. `storage.googleapis.com`)        | webview origin, untouched           | OS webview               |
 
-- The native Rust client (`artcraft_client`) sends the Origin and User-Agent on
+- The native Rust client (`genart_client`) sends the Origin and User-Agent on
   every API request via `storyteller_client_builder`; it previously sent no
   Origin.
 - The "OS webview" User-Agents are hardcoded snapshots in
-  `artcraft_client_identity/src/user_agents.rs` and go out of date as the
+  `genart_client_identity/src/user_agents.rs` and go out of date as the
   webviews update (notably WebView2's Edge version on Windows). Refresh them
   from `navigator.userAgent` in the desktop app's devtools on each OS.
 - The vendored HTTP plugin only replaces the webview's own origin (packaged
@@ -48,7 +48,7 @@ values from one place, `crates/lib/artcraft_client_identity`
   Tauri origins, and requests without an Origin.
 
 Keep the deployed origin in sync with
-`../artcraft-services/crates/lib/actix_cors_configs/src/configs/artcraft_desktop.rs`.
+`../genart-services/crates/lib/actix_cors_configs/src/configs/genart_desktop.rs`.
 Development servers accept any `localhost` origin.
 
 Deploy the server allowlist to the APIs **before running or releasing a desktop
@@ -59,10 +59,10 @@ legacy Tauri origins so existing desktop releases continue working.
 Check both repositories:
 
 ```sh
-# From artcraft/
-cargo test --offline -p artcraft_client_identity -p tauri-plugin-http --lib
+# From genart/
+cargo test --offline -p genart_client_identity -p tauri-plugin-http --lib
 
-# From artcraft-services/
+# From genart-services/
 cargo test --offline -p actix_cors_configs --lib
 ```
 
@@ -93,8 +93,8 @@ tokens, passwords, account identifiers, or media contents are recorded here.
 From the repository root:
 
 ```sh
-cargo test --offline -p tauri-plugin-http artcraft_origin --lib
-./script/artcraft/unix_dev.sh
+cargo test --offline -p tauri-plugin-http genart_origin --lib
+./script/genart/unix_dev.sh
 ```
 
 In a second terminal, substitute the URL printed by the launcher:
@@ -126,9 +126,9 @@ and a fresh production build. To repeat the production check, serve a build in
 one terminal, then pass its printed URL to `test:desktop-session` in another:
 
 ```sh
-cd frontend/apps/artcraft
-npm run build -- --outDir /tmp/artcraft-session-build
-npm run preview -- --outDir /tmp/artcraft-session-build --host 127.0.0.1 --port 6215
+cd frontend/apps/genart
+npm run build -- --outDir /tmp/genart-session-build
+npm run preview -- --outDir /tmp/genart-session-build --host 127.0.0.1 --port 6215
 ```
 
 ## Repeat the real native check
@@ -175,7 +175,7 @@ void (async () => {
 })().catch((error) => console.error("Desktop session probe failed", String(error)));
 ```
 
-3. Repeat with a changed port (`ARTCRAFT_DEV_PORT=6200`) and with the starting
+3. Repeat with a changed port (`GENART_DEV_PORT=6200`) and with the starting
    port occupied. For example, keep this listener running in another terminal
    before starting the launcher; stop it with Ctrl-C afterward:
 

@@ -6,16 +6,16 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use crate::canvas::document_display::{CanvasHost, active_view};
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 const MATCH_LOCATION: &str = "window.arrange.matchLocation";
 const MATCH_ALL: &str = "window.arrange.matchAll";
 const ACTIONS: [&str; 2] = [MATCH_LOCATION, MATCH_ALL];
 
 fn harness(height: u32) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     for _ in 0..2 {
         app.run("file.new", json!({"width": 2000, "height": height, "background": "transparent"})).unwrap();
     }

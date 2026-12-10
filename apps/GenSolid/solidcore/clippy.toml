@@ -4,7 +4,7 @@ allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-indexing-slicing-in-tests = true
 # Proper nouns that appear in docs without backticks.
-doc-valid-idents = ["SMLib", "NLib", "NVIDIA", "SolidCraft", "OpenUSD", "..", ]
+doc-valid-idents = ["SMLib", "NLib", "NVIDIA", "GenSolid", "OpenUSD", "..", ]
 
 # Transcendental functions call the platform's C libm, whose last bits differ between Apple's
 # libm, glibc, the MSVC CRT and wasm32. Every crate calls solidcore::math::det instead, so one

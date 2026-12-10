@@ -4,7 +4,7 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
 };
-use texturecraft_engine::SessionLog;
+use gentexture_engine::SessionLog;
 
 // Retain two segments to bound each run's log while preserving recent history
 const MAX_LOG_SEGMENT_BYTES: u64 = 8 * 1024 * 1024;
@@ -95,7 +95,7 @@ mod tests {
     use super::*;
 
     fn temp_log() -> SessionLogFile {
-        let dir = std::env::temp_dir().join(format!("texturecraft-session-log-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gentexture-session-log-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("{}.txt", chrono::Utc::now().timestamp_nanos_opt().unwrap()));
         SessionLogFile::new(path).unwrap()
@@ -109,7 +109,7 @@ mod tests {
 
     #[test]
     fn starting_a_run_removes_only_the_oldest_session_folders() {
-        let logs = std::env::temp_dir().join(format!("texturecraft-session-prune-{}", std::process::id()));
+        let logs = std::env::temp_dir().join(format!("gentexture-session-prune-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&logs);
         let older: Vec<PathBuf> = (0..KEPT_SESSION_FOLDERS + 2).map(|i| logs.join(format!("{SESSION_FOLDER_PREFIX}20260101T0000{i:02}.000000Z-1"))).collect();
         for folder in &older {

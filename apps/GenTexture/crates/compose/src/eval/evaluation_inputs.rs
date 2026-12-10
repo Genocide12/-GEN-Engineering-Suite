@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use texturecraft_core::{FillSymmetry, Filter, LayerId, PreparedGradient, Project, Projection, Sampling, TileGrid, udim_at};
-use texturecraft_geom::glam::Vec2;
+use gentexture_core::{FillSymmetry, Filter, LayerId, PreparedGradient, Project, Projection, Sampling, TileGrid, udim_at};
+use gentexture_geom::glam::Vec2;
 
 use super::Inputs;
 use crate::ProjectorDepthCache;
@@ -169,7 +169,7 @@ impl<'a> Deref for EvaluationInputs<'a> {
 }
 
 fn collect_instance_draws(project: &Project, layers: &[LayerId], parent: usize, depth: usize, draws: &mut HashMap<(usize, LayerId), usize>) {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return;
     }
 

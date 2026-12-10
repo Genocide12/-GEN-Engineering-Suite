@@ -5,8 +5,8 @@
     "revision": "780e4494e995163fed1d677b88c3cf03b3fca63c",
     "baselineOverlay": null,
     "changedFiles": [
-      "frontend/apps/artcraft/app/src/pages/MainApp.tsx",
-      "frontend/apps/artcraft/app/src/pages/Stores/TabState.ts",
+      "frontend/apps/genart/app/src/pages/MainApp.tsx",
+      "frontend/apps/genart/app/src/pages/Stores/TabState.ts",
       "frontend/package-lock.json",
       "frontend/package.json"
     ]

@@ -1,18 +1,18 @@
-//! Footage import for EffectCraft (layer **L3**: it implements `effectcraft_render::FootageSource`).
+//! Footage import for GenEffect (layer **L3**: it implements `geneffect_render::FootageSource`).
 //!
-//! - [`probe`] / [`probe_bytes`]: inspect a file and describe it as an [`effectcraft_project::Footage`]
+//! - [`probe`] / [`probe_bytes`]: inspect a file and describe it as an [`geneffect_project::Footage`]
 //!   (video, still, image sequence or audio; size, rate, duration, streams, codec, alpha).
-//! - [`MediaPool`]: decodes footage frames on demand into [`effectcraft_raster::Image`]s
+//! - [`MediaPool`]: decodes footage frames on demand into [`geneffect_raster::Image`]s
 //!   (premultiplied f32, sRGB/Rec.709-encoded values, as the compositor expects) with a
 //!   memory-budgeted LRU frame cache, one decoder per source, and the decoder kept positioned for
 //!   sequential playback. Also audio ([`MediaPool::audio_samples`]) and thumbnails.
 //!
 //! Video containers (MP4/MOV, Matroska/WebM, MXF OP1a / OP-Atom) and codecs (H.264, HEVC, VP9,
-//! AV1, ProRes, DNxHD, MPEG-2, MJPEG; AAC, Opus, PCM, MP3/FLAC/Vorbis) come from FilmCraft's pure-Rust crates (git dependency,
-//! pinned; `plan/adr/0001`). FilmCraft types never leave this crate. Stills use the `image` crate
+//! AV1, ProRes, DNxHD, MPEG-2, MJPEG; AAC, Opus, PCM, MP3/FLAC/Vorbis) come from GenFilm's pure-Rust crates (git dependency,
+//! pinned; `plan/adr/0001`). GenFilm types never leave this crate. Stills use the `image` crate
 //! (PNG, JPEG, GIF, WebP, TIFF, BMP, OpenEXR, Targa, Radiance HDR); Photoshop documents (merged image or one layer) come
-//! from `effectcraft-psd`, PhotoCraft composites and saved layer pixels from `craft-doc`, and SVG
-//! from `effectcraft-svg` (rasterised at any scale).
+//! from `geneffect-psd`, GenPhoto composites and saved layer pixels from `craft-doc`, and SVG
+//! from `geneffect-svg` (rasterised at any scale).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -38,11 +38,11 @@ mod wav_markers;
 mod webp_anim;
 
 /// Video decoder counters (time in decoders, samples decoded, seeks, cache hits), for benchmarks.
-pub use filmcraft_codecs::GopStats;
+pub use genfilm_codecs::GopStats;
 
-/// The FilmCraft and shared (`craft_source`) decoder counters together.
+/// The GenFilm and shared (`craft_source`) decoder counters together.
 pub fn gop_stats() -> GopStats {
-    let film = filmcraft_codecs::gop_stats();
+    let film = genfilm_codecs::gop_stats();
     let craft = craft_source::stats::snapshot();
     GopStats {
         hits: film.hits + craft.hits,
@@ -69,16 +69,16 @@ pub enum MediaError {
     Unsupported(String),
     #[error("decode error: {0}")]
     Decode(String),
-    /// The read was called off before it finished (see [`effectcraft_render::FootageSource::cancellable`]).
+    /// The read was called off before it finished (see [`geneffect_render::FootageSource::cancellable`]).
     #[error("cancelled")]
     Cancelled,
 }
 
 pub type Result<T> = std::result::Result<T, MediaError>;
 
-impl From<filmcraft_media::MediaError> for MediaError {
-    fn from(e: filmcraft_media::MediaError) -> Self {
-        use filmcraft_media::MediaError as F;
+impl From<genfilm_media::MediaError> for MediaError {
+    fn from(e: genfilm_media::MediaError) -> Self {
+        use genfilm_media::MediaError as F;
         match e {
             F::Unsupported(s) => MediaError::Unsupported(s),
             F::Io(s) | F::Offline(s) => MediaError::Io(s),
@@ -122,11 +122,11 @@ pub const STILL_EXTENSIONS: &[&str] = &[
     "eps",
     "epsf",
     "epsi",
-    "vectorcraft",
+    "genvector",
 ];
 /// File extensions recognised as audio-only files.
 pub const AUDIO_EXTENSIONS: &[&str] = craft_media_source::AUDIO_EXTENSIONS;
-pub use effectcraft_project::VIDEO_EXTENSIONS;
+pub use geneffect_project::VIDEO_EXTENSIONS;
 
 /// File extensions recognised as 3D models (Advanced 3D model layers).
 pub const MODEL_EXTENSIONS: &[&str] = &["gltf", "glb", "obj", "stl", "fbx"];
@@ -149,7 +149,7 @@ pub(crate) fn read_regular_file(path: &std::path::Path) -> std::io::Result<Vec<u
 
 /// [`read_regular_file`] with the file's identity, from the metadata of the open file (no
 /// second look at the path).
-pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Result<(Vec<u8>, effectcraft_render::reads::FileStamp)> {
+pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Result<(Vec<u8>, geneffect_render::reads::FileStamp)> {
     use std::io::Read;
     #[cfg(test)]
     count_open(path);
@@ -161,7 +161,7 @@ pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Resu
     // A renamed bundle is checked after its read, before it is parsed.
     let limit = input_limit(path);
     if limit.is_some_and(|max| meta.len() > max) {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle exceeds the 512 MiB input limit"));
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "GenPhoto bundle exceeds the 512 MiB input limit"));
     }
     let mut bytes = Vec::new();
     // A sparse file can claim far more than memory: an error, not an abort.
@@ -169,15 +169,15 @@ pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Resu
     if let Some(max) = limit {
         file.take(max.saturating_add(1)).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > max {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle grew beyond the 512 MiB input limit"));
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "GenPhoto bundle grew beyond the 512 MiB input limit"));
         }
     } else {
         file.read_to_end(&mut bytes)?;
     }
-    Ok((bytes, effectcraft_render::reads::FileStamp::of_metadata(&meta)))
+    Ok((bytes, geneffect_render::reads::FileStamp::of_metadata(&meta)))
 }
 
-/// The most bytes a read of `path` takes before it fails: `.pcraft` files have the PhotoCraft
+/// The most bytes a read of `path` takes before it fails: `.pcraft` files have the GenPhoto
 /// input limit; other files, ZIP-based templates and dotLottie files included, have none.
 fn input_limit(path: &std::path::Path) -> Option<u64> {
     (ext_of(path) == "pcraft").then_some(pcraft::MAX_INPUT_BYTES)
@@ -230,8 +230,8 @@ pub(crate) fn still_format(path: &str, bytes: &[u8]) -> Option<image::ImageForma
     }
 }
 
-pub(crate) fn rate_from_fc(r: filmcraft_time::FrameRate) -> effectcraft_time::FrameRate {
-    if r.num > 0 && r.den > 0 { effectcraft_time::FrameRate::new(r.num, r.den) } else { effectcraft_time::FrameRate::FPS_30 }
+pub(crate) fn rate_from_fc(r: genfilm_time::FrameRate) -> geneffect_time::FrameRate {
+    if r.num > 0 && r.den > 0 { geneffect_time::FrameRate::new(r.num, r.den) } else { geneffect_time::FrameRate::FPS_30 }
 }
 
 #[cfg(test)]
@@ -254,7 +254,7 @@ mod read_tests {
     /// 512 MiB input limit. A `.pcraft` file over it is refused from its length, which is set
     /// without writing the data, so nothing is read.
     #[test]
-    fn large_zip_files_other_than_photocraft_are_read_whole() {
+    fn large_zip_files_other_than_genphoto_are_read_whole() {
         let max = crate::pcraft::MAX_INPUT_BYTES;
         for name in ["a.zip", "a.lottie", "a.json", "a"] {
             assert_eq!(super::input_limit(std::path::Path::new(name)), None, "{name}");

@@ -1,17 +1,17 @@
 //! Export-only mesh instances. Keep one geometry buffer per unambiguous definition, while
 //! retaining the current placed body's edge choices (tangent classification can vary after
 //! placement). Never modify the document, fuse parts, or share across separate exports.
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::BTreeMap;
 use std::mem::size_of;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cad_values::Vec3;
-use solidcraft_doc::{IDENTITY, Mat, ModelBody, ModelState, apply_point, mat_inverse, mat_mul};
-use solidcraft_geom::{Aabb3, Mesh};
-use solidcraft_kernel::hlr::SilhouetteClip;
-use solidcraft_kernel::{KernelError, map_with_local_pools};
+use gensolid_doc::{IDENTITY, Mat, ModelBody, ModelState, apply_point, mat_inverse, mat_mul};
+use gensolid_geom::{Aabb3, Mesh};
+use gensolid_kernel::hlr::SilhouetteClip;
+use gensolid_kernel::{KernelError, map_with_local_pools};
 
 use super::Refused;
 use super::progress::Stage;
@@ -117,7 +117,7 @@ pub(crate) struct Placed<'a> {
 /// The meshes bodies were meshed to lately, kept for the next scene that meshes one of them again,
 /// unchanged and at the same tolerance: after a design change, a drawing's views mesh only the
 /// bodies it changed. An entry holds a copy of its body (its records are shared, not copied) and is
-/// found only for the very same body ([`solidcraft_kernel::Body::same`]: the same record, split lines
+/// found only for the very same body ([`gensolid_kernel::Body::same`]: the same record, split lines
 /// and mesh) showing the same placement of a shared display, so the mesh it gives is the one
 /// meshing would make. Looked up by the body's display cell first, which a body the design holds
 /// unchanged keeps. At most [`KEPT_MESH_BYTES`], the oldest going first.
@@ -131,10 +131,10 @@ pub(crate) struct KeptMeshes {
 
 struct KeptMesh {
     cell: usize,
-    body: solidcraft_kernel::Body,
-    /// Where a placed copy shows its original's display ([`solidcraft_kernel::Body::display_share`]).
+    body: gensolid_kernel::Body,
+    /// Where a placed copy shows its original's display ([`gensolid_kernel::Body::display_share`]).
     shown_at: Option<[[f64; 4]; 4]>,
-    tolerance: solidcraft_kernel::MeshTolerance,
+    tolerance: gensolid_kernel::MeshTolerance,
     mesh: Arc<Mesh>,
     bytes: usize,
 }
@@ -149,7 +149,7 @@ fn shown_at(body: &ModelBody) -> Option<[[f64; 4]; 4]> {
 
 impl KeptMesh {
     /// Whether this is the mesh of `body` at `tolerance`, `body`'s display cell at `cell`.
-    fn of(&self, cell: usize, body: &solidcraft_kernel::Body, shown: Option<[[f64; 4]; 4]>, tolerance: &solidcraft_kernel::MeshTolerance) -> bool {
+    fn of(&self, cell: usize, body: &gensolid_kernel::Body, shown: Option<[[f64; 4]; 4]>, tolerance: &gensolid_kernel::MeshTolerance) -> bool {
         self.cell == cell && self.tolerance == *tolerance && self.shown_at == shown && self.body.same(body)
     }
 }
@@ -161,7 +161,7 @@ fn cell_of(body: &ModelBody) -> usize {
 
 impl KeptMeshes {
     /// The mesh kept for `body` at `tolerance`.
-    fn find(&self, body: &ModelBody, tolerance: &solidcraft_kernel::MeshTolerance) -> Option<Arc<Mesh>> {
+    fn find(&self, body: &ModelBody, tolerance: &gensolid_kernel::MeshTolerance) -> Option<Arc<Mesh>> {
         let (cell, shown) = (cell_of(body), shown_at(body));
         self.kept.iter().find(|k| k.of(cell, &body.body, shown, tolerance)).map(|k| k.mesh.clone())
     }
@@ -364,13 +364,13 @@ fn prepare_limited(
     says: fn(Refused) -> String,
     limit: usize,
     kept: &mut KeptMeshes,
-    make: impl Fn(&Placed<'_>, &solidcraft_kernel::MeshTolerance) -> solidcraft_kernel::Result<Mesh> + Sync,
+    make: impl Fn(&Placed<'_>, &gensolid_kernel::MeshTolerance) -> gensolid_kernel::Result<Mesh> + Sync,
 ) -> Result<Scene> {
     let progress = Stage::new("dxf_meshes", items.len());
     // A body kept unchanged is copied from `kept`; one meshed here is kept there afterwards.
     let made = Mutex::new(Vec::new());
     let found: &KeptMeshes = kept;
-    let mesh_body = |item: &Placed<'_>, tolerance: &solidcraft_kernel::MeshTolerance| -> solidcraft_kernel::Result<Mesh> {
+    let mesh_body = |item: &Placed<'_>, tolerance: &gensolid_kernel::MeshTolerance| -> gensolid_kernel::Result<Mesh> {
         if let Some(mesh) = found.find(item.body, tolerance) {
             return Ok(Mesh::clone(&mesh));
         }
@@ -409,7 +409,7 @@ fn prepare_limited(
     let bytes = AtomicUsize::new(0);
     // Scenes with no eligible copies only need the atomic geometry reservation.
     let budget = (!followers.is_empty()).then(|| Mutex::new(MeshBudget::new(limit)));
-    let tolerance = solidcraft_kernel::MeshTolerance { chord: tolerance, angle: Some(solidcraft_kernel::DISPLAY_ANGLE) };
+    let tolerance = gensolid_kernel::MeshTolerance { chord: tolerance, angle: Some(gensolid_kernel::DISPLAY_ANGLE) };
     let mut prepared: Vec<Option<Prepared>> = (0..items.len()).map(|_| None).collect();
     let mut meshes: Vec<Option<Mesh>> = (0..firsts.len()).map(|_| None).collect();
     for (index, result) in mesh_jobs.iter().copied().zip(map_with_local_pools(&mesh_jobs, WORKERS, |&index| {
@@ -512,7 +512,7 @@ fn prepare_limited(
     Ok(Scene { meshes, placements, triangles, bytes, sources: ask.sources, reference_hides_model: true })
 }
 
-fn tessellate(item: &Placed<'_>, tolerance: &solidcraft_kernel::MeshTolerance) -> solidcraft_kernel::Result<Mesh> {
+fn tessellate(item: &Placed<'_>, tolerance: &gensolid_kernel::MeshTolerance) -> gensolid_kernel::Result<Mesh> {
     let mesh = item.body.body.mesh(tolerance)?;
     if mesh.triangle_count() == 0 {
         return Err(KernelError::Invalid(format!("{} has no surface to mesh", item.body.name)));
@@ -533,7 +533,7 @@ fn shares_edge_order(source: &ModelBody, follower: &ModelBody) -> bool {
         && follower.body.display_share().is_none()
 }
 
-fn prepared_edges(body: &solidcraft_kernel::Body, mesh: &Mesh, triangle_count: usize, ask: Ask) -> Prepared {
+fn prepared_edges(body: &gensolid_kernel::Body, mesh: &Mesh, triangle_count: usize, ask: Ask) -> Prepared {
     let (visibility, tangent) = drawn_edges(body, mesh, ask);
     let joins = drawn_joins(mesh, &visibility);
     Prepared { visibility, tangent, joins, triangle_count }
@@ -584,10 +584,10 @@ pub(crate) fn placed<'a>(s: &Session, world: &'a ModelState, shown: impl Fn(&Mod
 /// Which of `mesh`'s edges (`body`'s) a view draws, by index, and with `ask.sources` which of them
 /// are tangent edges (else none). A tangent edge is a smooth join the shaded view leaves out, and
 /// with `ask.tangent_joins` also one whose faces only share a tangent plane, as a fillet's boundary
-/// ([`solidcraft_kernel::Body::tangent_joins`]); an authored split never is. Every edge a pick can
+/// ([`gensolid_kernel::Body::tangent_joins`]); an authored split never is. Every edge a pick can
 /// name is drawn when `ask.tangent_edges` asks for them; otherwise those the shaded view draws
 /// that are not tangent edges.
-pub(crate) fn drawn_edges(body: &solidcraft_kernel::Body, mesh: &Mesh, ask: Ask) -> (Vec<bool>, Vec<bool>) {
+pub(crate) fn drawn_edges(body: &gensolid_kernel::Body, mesh: &Mesh, ask: Ask) -> (Vec<bool>, Vec<bool>) {
     let joins = if ask.tangent_joins && (ask.sources || !ask.tangent_edges) { body.tangent_joins(mesh) } else { Vec::new() };
     let joined = |i: usize| joins.get(i) == Some(&true);
     let drawn = |i: usize| if ask.tangent_edges { mesh.edge_pickable(i) } else { mesh.shaded_edge_visible(i) && !joined(i) };
@@ -620,7 +620,7 @@ pub(super) fn transformed_bounds(mesh: &Mesh, m: &Mat) -> Aabb3 {
     for x in [b.min.x, b.max.x] {
         for y in [b.min.y, b.max.y] {
             for z in [b.min.z, b.max.z] {
-                out.add(solidcraft_doc::apply_point(m, Vec3::new(x, y, z)));
+                out.add(gensolid_doc::apply_point(m, Vec3::new(x, y, z)));
             }
         }
     }
@@ -632,7 +632,7 @@ mod tests {
     use super::*;
     #[test]
     fn only_proper_rigid_placements_share_geometry() {
-        assert!(rigid(&solidcraft_doc::rigid(Vec3::new(1., 2., 3.), Vec3::ZERO, Vec3::Z, 0.7)));
+        assert!(rigid(&gensolid_doc::rigid(Vec3::new(1., 2., 3.), Vec3::ZERO, Vec3::Z, 0.7)));
         let mut m = IDENTITY;
         m[0][0] = -1.;
         assert!(!rigid(&m));
@@ -669,7 +669,7 @@ mod tests {
         let items = placed(&s, &world, |_| true, "test").unwrap();
         let ask = Ask { tangent_edges: true, sources: true, tangent_joins: true };
         let calls = AtomicUsize::new(0);
-        let counted = |item: &Placed<'_>, tolerance: &solidcraft_kernel::MeshTolerance| {
+        let counted = |item: &Placed<'_>, tolerance: &gensolid_kernel::MeshTolerance| {
             calls.fetch_add(1, Ordering::Relaxed);
             tessellate(item, tolerance)
         };
@@ -681,7 +681,7 @@ mod tests {
         assert_eq!(reuse.placements.len(), 2);
         assert_eq!(reuse.meshes.len(), 1);
 
-        let first = tessellate(&items[0], &solidcraft_kernel::MeshTolerance { chord: 0.02, angle: Some(solidcraft_kernel::DISPLAY_ANGLE) }).unwrap();
+        let first = tessellate(&items[0], &gensolid_kernel::MeshTolerance { chord: 0.02, angle: Some(gensolid_kernel::DISPLAY_ANGLE) }).unwrap();
         let with_cache = reuse.bytes + adjacency_bytes(&first.edge_faces);
         for limit in [reuse.bytes, with_cache] {
             // The first limit excludes even the adjacency. The second leaves zero worker space.
@@ -754,7 +754,7 @@ mod tests {
         );
         let ask = Ask { tangent_edges: true, sources: true, tangent_joins: true };
         let calls = AtomicUsize::new(0);
-        let counted = |item: &Placed<'_>, tolerance: &solidcraft_kernel::MeshTolerance| {
+        let counted = |item: &Placed<'_>, tolerance: &gensolid_kernel::MeshTolerance| {
             calls.fetch_add(1, Ordering::Relaxed);
             tessellate(item, tolerance)
         };

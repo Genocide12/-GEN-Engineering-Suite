@@ -3,8 +3,8 @@
 use std::sync::{Arc, Weak};
 
 use egui::{Color32, ColorImage, Context, Id, Painter, Rect, TextureHandle, TextureOptions, pos2, vec2};
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::paint::BrushSettings;
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::paint::BrushSettings;
 
 use crate::preview_image::stroke_strip;
 

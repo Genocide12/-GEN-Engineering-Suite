@@ -23,9 +23,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use craft_exr::channels::ColorLayout;
 use craft_exr::decode::{Limits, PartInfo, Window};
 use craft_exr::seek;
-use effectcraft_raster::AuxChannels;
-use effectcraft_raster::channels3d::BACKGROUND_DEPTH;
-use effectcraft_render::reads::FileStamp;
+use geneffect_raster::AuxChannels;
+use geneffect_raster::channels3d::BACKGROUND_DEPTH;
+use geneffect_render::reads::FileStamp;
 
 use crate::exr_channels::{MAX_DISPLAY_PIXELS, channel_name, is_depth, parse_manifest, part_name};
 use crate::exr_read::{ExrSource, Opened, ReadSeek};
@@ -151,7 +151,7 @@ const MAX_DATA_PIXELS: usize = 4 * MAX_DISPLAY_PIXELS;
 /// that for DWA, plus 1 MiB): a hostile header declaring a block of gigabytes over a chunk of a
 /// few bytes is refused, by every read and by [`safe_to_decode`]. A read's planes are bounded by
 /// its own cap ([`crate::exr_read::MAX_DECODE_BYTES`], or more with more memory:
-/// [`effectcraft_render::memory::decode_limit`]).
+/// [`geneffect_render::memory::decode_limit`]).
 fn limits() -> Limits {
     let mut limits = Limits::none();
     limits.max_pixels = MAX_DATA_PIXELS as u64;

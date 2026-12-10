@@ -21,7 +21,7 @@ fn doc(mode: &str, depth: u32) -> Session {
     s.edit("Fill", |doc, _| {
         let fmt = doc.pixel_format();
         let blue = [3.0 / 255.0, 12.0 / 255.0, 147.0 / 255.0, 1.0];
-        doc.layers[0].surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 8, 16), &photocraft_raster::from_rgba(&fmt, blue));
+        doc.layers[0].surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 8, 16), &genphoto_raster::from_rgba(&fmt, blue));
         Ok(())
     })
     .unwrap();
@@ -37,7 +37,7 @@ fn tagged(s: &Session) -> Profile {
 }
 
 fn pixels(s: &Session) -> Vec<[f32; 4]> {
-    photocraft_compose::flatten(&s.active().unwrap().doc).px.to_vec()
+    genphoto_compose::flatten(&s.active().unwrap().doc).px.to_vec()
 }
 
 fn history(s: &Session) -> Vec<String> {

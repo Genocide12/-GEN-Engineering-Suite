@@ -264,7 +264,7 @@ jobs:
           windows_paths() {
             while IFS= read -r -d '' path; do
               case "$path" in
-                crates/gpu/*|crates/window-gpu/*|crates/ui-kit/src/window_chrome*|crates/ui-egui/src/titlebar.rs|vendor/winit/*|apps/solidcraft/*|crates/ui-egui/src/gpu.rs|vendor/egui/*|crates/control/src/server.rs) windows=true ;;
+                crates/gpu/*|crates/window-gpu/*|crates/ui-kit/src/window_chrome*|crates/ui-egui/src/titlebar.rs|vendor/winit/*|apps/gensolid/*|crates/ui-egui/src/gpu.rs|vendor/egui/*|crates/control/src/server.rs) windows=true ;;
                 tools/windows-*.ps1|.github/workflows/ci.yml|rust-toolchain*|.cargo/*) windows=true ;;
               esac
             done < "$1"
@@ -298,7 +298,7 @@ jobs:
                 Cargo.lock|Cargo.toml|*/Cargo.toml) deps=true ;;
               esac
               case "$path" in
-                crates/*|apps/solidcraft-web/*|assets/*|xtask/*|vendor/*|solidcore/*|Cargo.lock|Cargo.toml|rust-toolchain*|.cargo/*|.github/workflows/ci.yml|docs/book/plugin-examples/*|docs/book/src/dev/plugins.md) wasm=true ;;
+                crates/*|apps/gensolid-web/*|assets/*|xtask/*|vendor/*|solidcore/*|Cargo.lock|Cargo.toml|rust-toolchain*|.cargo/*|.github/workflows/ci.yml|docs/book/plugin-examples/*|docs/book/src/dev/plugins.md) wasm=true ;;
               esac
             done < "$1"
           }
@@ -471,11 +471,11 @@ jobs:
             select_packages "$RUNNER_TEMP/ci-paths"
             if [ "$full" = true ] || [ -n "$packages" ]; then native=true; fi
           fi
-          # The reference tests replay recipes through solidcraft-cli: needed when it, or anything
+          # The reference tests replay recipes through gensolid-cli: needed when it, or anything
           # it depends on, is selected.
           oracle=$native
           if [ "$EVENT_NAME" = pull_request ] && [ "$full" != true ]; then
-            case " $packages " in *" solidcraft-cli "*) ;; *) oracle=false ;; esac
+            case " $packages " in *" gensolid-cli "*) ;; *) oracle=false ;; esac
           fi
           # The pull request fast lane: Windows, the reference tests and the doc tests run on main
           # (and the nightly), not on every pull request push; a break there is fixed forward on
@@ -947,9 +947,9 @@ jobs:
       # Pictures (snapshots, screenshots, ui.render, the viewport's offscreen tests) are drawn on
       # the GPU. The runner has none: Mesa's lavapipe (software Vulkan) draws them, and a test that
       # would skip for want of an adapter fails instead.
-      SOLIDCRAFT_GPU: software
-      SOLIDCRAFT_REQUIRE_GPU: "1"
-      # The same for the shared viewport crate's own GPU tests, which read no SolidCraft variable.
+      GENSOLID_GPU: software
+      GENSOLID_REQUIRE_GPU: "1"
+      # The same for the shared viewport crate's own GPU tests, which read no GenSolid variable.
       VIEWPORT_TEST_GPU: software
       VIEWPORT_TEST_REQUIRE_GPU: "1"
       # The test threads' stack, as `cargo xtask test` and `cargo xtask ci` give it (TEST_STACK in
@@ -1053,7 +1053,7 @@ jobs:
           else
             # The boolean property tests draw new random inputs every run; they run only in the
             # nightly property-tests job, so a known kernel bug cannot turn main red at random.
-            base='not (package(solidcraft-kernel-solidcore) & binary(boolean_props))'
+            base='not (package(gensolid-kernel-solidcore) & binary(boolean_props))'
             if [ "$EVENT_NAME" != schedule ] && [ "$EVENT_NAME" != workflow_dispatch ]; then
               profile=ci-merge
               base="default() & $base"
@@ -1078,11 +1078,11 @@ jobs:
           fi
           # The GPU path tracer's tests run in their own job (GPU path tests): one at a time, they
           # took about 36 of this job's 45 minutes.
-          excluded='package(=solidcraft-gpu) & test(/^path::/)'
+          excluded='package(=gensolid-gpu) & test(/^path::/)'
           # Preserve render-only shard activation. When those shards do not run, native tests
           # still cover the UI renderer; its gpu-path group keeps pipeline creation serial.
           if [ "$GPU_SHARDS" = true ]; then
-            excluded="($excluded) | (package(=solidcraft-ui-egui) & test(=render_workspace::tests::progressive_image_controls_route_to_the_registered_host))"
+            excluded="($excluded) | (package(=gensolid-ui-egui) & test(=render_workspace::tests::progressive_image_controls_route_to_the_registered_host))"
           fi
           # A failed test does not fail the step by itself: the tests known to fail today
           # (tests/KNOWN_FAILING_TESTS) may fail, any other fails it, and so does a listed test
@@ -1090,7 +1090,7 @@ jobs:
           # (a build error, a bad filter) and fails the step at once.
           status=0
           # Test targets only (--lib --bins --tests): no example has tests, and building the
-          # workspace's ~100 examples (85 in solidcraft-gpu) only linked binaries nothing runs.
+          # workspace's ~100 examples (85 in gensolid-gpu) only linked binaries nothing runs.
           # Clippy (--all-targets) still checks that every example compiles.
           cargo nextest run "${scope[@]}" --lib --bins --tests --cargo-profile ci --locked --profile "$profile" --no-tests=pass \
             --ignore-default-filter -E "($base) & not ($excluded)" || status=$?
@@ -1104,7 +1104,7 @@ jobs:
       # Every command label needs an English catalog entry (#8542). The label table is the CLI's
       # command registry, so this reads it from the CLI the test build made: the tests build the
       # whole workspace, and the CLI's integration tests (CARGO_BIN_EXE) build its binary.
-      # Building it on its own (`cargo build -p solidcraft-cli`) resolved other features and
+      # Building it on its own (`cargo build -p gensolid-cli`) resolved other features and
       # compiled most of the workspace a second time (about 6.5 minutes).
       # On a cold disk a pull request tested only its packages (above): then, as before, the check
       # is skipped when no package that feeds the command table changed, and the CLI is built when
@@ -1116,15 +1116,15 @@ jobs:
           PACKAGES: ${{ needs.changes.outputs.packages }}
           WARM_DISK: ${{ steps.target.outputs.warm }}
         run: |
-          cli="${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
+          cli="${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
           if [ "$FULL" != true ] && [ "$WARM_DISK" != true ]; then
             case " $PACKAGES " in
-              *" solidcraft-cli "*|*" solidcraft-ui-egui "*|*" xtask "*) ;;
+              *" gensolid-cli "*|*" gensolid-ui-egui "*|*" xtask "*) ;;
               *) echo "No package that feeds the command table changed."; exit 0 ;;
             esac
             case " $PACKAGES " in
-              *" solidcraft-cli "*) ;;
-              *) cargo build -p solidcraft-cli --profile ci --locked ;;
+              *" gensolid-cli "*) ;;
+              *) cargo build -p gensolid-cli --profile ci --locked ;;
             esac
           fi
           cargo xtask i18n --check --cli "$cli"
@@ -1133,8 +1133,8 @@ jobs:
       - name: Python client tests
         if: needs.changes.outputs.warm != 'true' && needs.changes.outputs.python == 'true'
         run: |
-          cli="${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
-          [ -x "$cli" ] || cargo build -p solidcraft-cli --profile ci --locked
+          cli="${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
+          [ -x "$cli" ] || cargo build -p gensolid-cli --profile ci --locked
           scripts/ci/python-client.sh "$cli"
       # The TypeScript client's bindings, type check and tests (Select checks' `typescript`),
       # against the same CLI: they build the examples into designs and reopen them.
@@ -1146,8 +1146,8 @@ jobs:
       - name: TypeScript client tests
         if: needs.changes.outputs.warm != 'true' && needs.changes.outputs.typescript == 'true'
         run: |
-          cli="${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
-          [ -x "$cli" ] || cargo build -p solidcraft-cli --profile ci --locked
+          cli="${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
+          [ -x "$cli" ] || cargo build -p gensolid-cli --profile ci --locked
           scripts/ci/typescript-client.sh "$cli"
       - name: Compiler cache statistics
         if: always()
@@ -1182,9 +1182,9 @@ jobs:
         shard: [1, 2, 3, 4]
     env:
       # As in Native Linux tests: lavapipe draws, and a test without an adapter fails.
-      SOLIDCRAFT_GPU: software
-      SOLIDCRAFT_REQUIRE_GPU: "1"
-      # The same for the shared viewport crate's own GPU tests, which read no SolidCraft variable.
+      GENSOLID_GPU: software
+      GENSOLID_REQUIRE_GPU: "1"
+      # The same for the shared viewport crate's own GPU tests, which read no GenSolid variable.
       VIEWPORT_TEST_GPU: software
       VIEWPORT_TEST_REQUIRE_GPU: "1"
       # The test threads' stack, as `cargo xtask test` and `cargo xtask ci` give it (TEST_STACK in
@@ -1274,16 +1274,16 @@ jobs:
           junit=${CARGO_TARGET_DIR:-target}/nextest/ci/junit.xml
           rm -f "$junit"
           # A UI-only change needs its progressive renderer, not the unrelated GPU crate tests.
-          scope=(-p solidcraft-gpu -p solidcraft-ui-egui)
+          scope=(-p gensolid-gpu -p gensolid-ui-egui)
           if [ "$FULL" != true ]; then
             scope=()
             for p in $PACKAGES; do
-              case "$p" in solidcraft-gpu|solidcraft-ui-egui) scope+=(-p "$p") ;; esac
+              case "$p" in gensolid-gpu|gensolid-ui-egui) scope+=(-p "$p") ;; esac
             done
           fi
           status=0
           cargo nextest run "${scope[@]}" --lib --cargo-profile ci --locked --profile ci --no-tests=pass \
-            --ignore-default-filter -E '(package(=solidcraft-gpu) & test(/^path::/)) | (package(=solidcraft-ui-egui) & test(=render_workspace::tests::progressive_image_controls_route_to_the_registered_host))' --partition "count:$SHARD/4" || status=$?
+            --ignore-default-filter -E '(package(=gensolid-gpu) & test(/^path::/)) | (package(=gensolid-ui-egui) & test(=render_workspace::tests::progressive_image_controls_route_to_the_registered_host))' --partition "count:$SHARD/4" || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 100 ]; then exit "$status"; fi
           cargo xtask known-failing --junit "$junit" --nextest-exit "$status"
       - name: Compiler cache statistics
@@ -1512,13 +1512,13 @@ jobs:
         if: steps.sccache.outcome == 'failure'
         run: echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
       - name: Build the command line
-        run: cargo build -p solidcraft-cli --profile ci --locked
+        run: cargo build -p gensolid-cli --profile ci --locked
       - name: Replay tests/oracle and compare with expected.json
         if: needs.changes.outputs.oracle == 'true'
-        run: cargo xtask oracle --cli "${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
+        run: cargo xtask oracle --cli "${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
       - name: Python client tests
         if: needs.changes.outputs.python == 'true' && needs.changes.outputs.native != 'true'
-        run: scripts/ci/python-client.sh "${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
+        run: scripts/ci/python-client.sh "${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
       - name: Set up bun for the TypeScript client
         if: needs.changes.outputs.typescript == 'true' && needs.changes.outputs.native != 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -1526,7 +1526,7 @@ jobs:
           bun-version: 1.4.2
       - name: TypeScript client tests
         if: needs.changes.outputs.typescript == 'true' && needs.changes.outputs.native != 'true'
-        run: scripts/ci/typescript-client.sh "${CARGO_TARGET_DIR:-target}/ci/solidcraft-cli"
+        run: scripts/ci/typescript-client.sh "${CARGO_TARGET_DIR:-target}/ci/gensolid-cli"
       - name: Upload the report
         if: always() && needs.changes.outputs.oracle == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1549,9 +1549,9 @@ jobs:
       WGPU_BACKEND: dx12
       WGPU_DX12_COMPILER: fxc
       # WARP is a software (Cpu) adapter.
-      SOLIDCRAFT_GPU: software
-      SOLIDCRAFT_REQUIRE_GPU: "1"
-      # The same for the shared viewport crate's own GPU tests, which read no SolidCraft variable.
+      GENSOLID_GPU: software
+      GENSOLID_REQUIRE_GPU: "1"
+      # The same for the shared viewport crate's own GPU tests, which read no GenSolid variable.
       VIEWPORT_TEST_GPU: software
       VIEWPORT_TEST_REQUIRE_GPU: "1"
     steps:
@@ -1568,9 +1568,9 @@ jobs:
       # One test at a time: WARP's shader JIT crashes now and then (a null read in
       # d3d10warp.dll's JIT optimizer, about 1 run in 60) when several devices compile compute
       # pipelines at once, which the parallel tests do. Minidumps showed it in WARP itself, not
-      # in SolidCraft or FXC; serial runs never hit it.
+      # in GenSolid or FXC; serial runs never hit it.
       # Test targets only: the crate's 85 examples have no tests (clippy checks they compile).
-      - run: cargo test -p solidcraft-gpu --lib --bins --tests --profile ci --locked -- --test-threads=1
+      - run: cargo test -p gensolid-gpu --lib --bins --tests --profile ci --locked -- --test-threads=1
 
   # The Windows app starts D3D12 first and only the backend it uses (a Vulkan driver crashed the
   # app at startup on Intel). Start the real app on the runner (its D3D12 adapter is WARP) with
@@ -1597,22 +1597,22 @@ jobs:
           # within about 1.5 hours, long before the next night.
           save-if: false
       - name: Backend order and probing on Windows
-        run: cargo test -p solidcraft --profile ci --locked -- startup::tests gpu_probe::tests native_crash::tests native_frame::tests
+        run: cargo test -p gensolid --profile ci --locked -- startup::tests gpu_probe::tests native_crash::tests native_frame::tests
       # On Windows a reset loses the reply sent before it, so only here does this test see one (#10967).
       - name: Control channel refusals on Windows
-        run: cargo test -p solidcraft-control --profile ci --locked -- server::tests::a_connection_past_the_limit_reads_why
-      # With the feature its tests turn on (the app's dev-dependency on solidcraft-ui-kit enables
+        run: cargo test -p gensolid-control --profile ci --locked -- server::tests::a_connection_past_the_limit_reads_why
+      # With the feature its tests turn on (the app's dev-dependency on gensolid-ui-kit enables
       # `test-support`, which only adds test helpers), so this reuses the test step's build instead
-      # of compiling solidcraft-ui-kit, solidcraft-look, solidcraft-ui-egui and the app again
+      # of compiling gensolid-ui-kit, gensolid-look, gensolid-ui-egui and the app again
       # (3-4.5 minutes on this runner). ui-kit is selected too: the app reaches it only through
-      # solidcraft-ui-egui outside its tests, and `--features dep/feature` reaches only a selected
-      # package or a direct dependency, so without `-p solidcraft-ui-kit` the feature was dropped.
+      # gensolid-ui-egui outside its tests, and `--features dep/feature` reaches only a selected
+      # package or a direct dependency, so without `-p gensolid-ui-kit` the feature was dropped.
       - name: Build the app
-        run: cargo build -p solidcraft -p solidcraft-ui-kit --profile ci --locked --features solidcraft-ui-kit/test-support
+        run: cargo build -p gensolid -p gensolid-ui-kit --profile ci --locked --features gensolid-ui-kit/test-support
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-app
-          path: target/ci/solidcraft.exe
+          path: target/ci/gensolid.exe
           retention-days: 1
 
   windows-startup:
@@ -1634,10 +1634,10 @@ jobs:
           path: target/ci
       - name: Start the app under different settings
         shell: pwsh
-        run: tools/windows-startup-smoke.ps1 -Exe target/ci/solidcraft.exe
+        run: tools/windows-startup-smoke.ps1 -Exe target/ci/gensolid.exe
       - name: Resize border from the first frame
         shell: pwsh
-        run: tools/windows-resize-smoke.ps1 -Exe target/ci/solidcraft.exe
+        run: tools/windows-resize-smoke.ps1 -Exe target/ci/gensolid.exe
 
   # Preserve the existing check name for branch protection, including docs-only PRs.
   # The kernel rig (kernel-rig.yml) on pull requests and merge groups, so `ci` fails when it does
@@ -1697,14 +1697,14 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
       - name: Build the app and the web app without the feature
         run: |
-          cargo build -p solidcraft --no-default-features --features solidcore --profile ci --locked
-          cargo check -p solidcraft-web --target wasm32-unknown-unknown --no-default-features --features solidcore --locked
+          cargo build -p gensolid --no-default-features --features solidcore --profile ci --locked
+          cargo check -p gensolid-web --target wasm32-unknown-unknown --no-default-features --features solidcore --locked
       - name: The binary has no usage statistics endpoint
         run: |
           endpoint=$(sed -n 's/^pub const ENDPOINT: &str = "\(.*\)";$/\1/p' crates/ui-egui/src/usage_stats.rs)
           test -n "$endpoint" || { echo "::error::ENDPOINT not found in crates/ui-egui/src/usage_stats.rs"; exit 1; }
           path=${endpoint#https://*/}
-          if grep -a -c -F -e "$endpoint" -e "/$path" target/ci/solidcraft; then
+          if grep -a -c -F -e "$endpoint" -e "/$path" target/ci/gensolid; then
             echo "::error::the build without usage-stats still holds the endpoint ($endpoint)"; exit 1
           fi
           echo "no trace of $endpoint"
@@ -1944,7 +1944,7 @@ jobs:
           tar -xzf "$archive" -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Build the browser app
-        working-directory: apps/solidcraft-web
+        working-directory: apps/gensolid-web
         # No release LTO or wasm-opt: this gate checks runtime behavior, not package size.
         run: trunk build --cargo-profile ci --public-url ./
       - name: Test browser startup, frames and opening a design
@@ -2316,7 +2316,7 @@ jobs:
         id: keep
         if: >-
           needs.changes.outputs.solidcore_key != '' && needs.solidcore.result == 'success' &&
-          needs.solidcore-standalone.result == 'success' && github.repository == 'tangency-labs/solidcraft' &&
+          needs.solidcore-standalone.result == 'success' && github.repository == 'tangency-labs/gensolid' &&
           (github.event_name == 'merge_group' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/batch/'))))
         env:
           KEY: ${{ needs.changes.outputs.solidcore_key }}

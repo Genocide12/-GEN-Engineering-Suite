@@ -157,7 +157,7 @@ mod bundle_tests {
     #[test]
     fn legacy_zip64_bundle_opens_with_shared_reader() {
         use craft_audio::{AudioBuffer, EncodeFormat, EncodeOptions, encode};
-        use soundcraft_model::{FileFormat, Source, SourceId};
+        use gensound_model::{FileFormat, Source, SourceId};
         use std::io::Write as _;
 
         let id = SourceId(7);
@@ -294,7 +294,7 @@ mod bundle_tests {
 
     #[test]
     fn write_file_writes_to_disk_natively() {
-        let p = std::env::temp_dir().join(format!("soundcraft-write-file-{}.txt", std::process::id()));
+        let p = std::env::temp_dir().join(format!("gensound-write-file-{}.txt", std::process::id()));
         write_file(&p.to_string_lossy(), b"hello").unwrap();
         assert_eq!(std::fs::read(&p).unwrap(), b"hello");
         let _ = std::fs::remove_file(&p);

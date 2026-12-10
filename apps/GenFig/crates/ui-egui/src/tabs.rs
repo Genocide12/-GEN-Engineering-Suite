@@ -3,7 +3,7 @@
 //! window buttons; the window's edges resize it.
 
 use egui::{Align2, Color32, CornerRadius, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::json;
 
 use crate::a11y::Tip;
@@ -162,7 +162,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         let mut close = None;
         // A tab dragged off the strip, or "Open in new window", moves to a window of its own.
         let mut detach = None;
-        // Copy file ID: the file's link (`figcraft://file/<id>`), which an agent's call takes as its
+        // Copy file ID: the file's link (`genfig://file/<id>`), which an agent's call takes as its
         // `document`.
         let mut copy_id = None;
         let mut dragging = None;
@@ -642,7 +642,7 @@ fn tab_label(name: &str, branch_of: Option<&str>, live: Option<bool>) -> String 
 /// What to draw for one document tab.
 struct TabPaint<'a> {
     name: &'a str,
-    kind: figcraft_doc::FileKind,
+    kind: genfig_doc::FileKind,
     branch: bool,
     /// The tab, and its close target.
     rects: [Rect; 2],

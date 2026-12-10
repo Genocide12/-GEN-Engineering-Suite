@@ -6,20 +6,20 @@ use std::rc::Rc;
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::picks::{self, answer_dialog, answer_replace, cancel_dialog, open_dialogs, scripted};
 use crate::dialogs::confirm;
-use crate::{Services, VectorcraftApp, io, menus};
+use crate::{Services, GenVectorApp, io, menus};
 
 /// An app that reads and writes real files.
-fn app() -> VectorcraftApp {
+fn app() -> GenVectorApp {
     let services = Services {
         read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))),
         write: Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+    crate::testing::windowed(GenVectorApp::new(Session::new(), services))
 }
 
 /// A fresh folder for one test.
@@ -30,21 +30,21 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-fn rect(app: &mut VectorcraftApp) {
+fn rect(app: &mut GenVectorApp) {
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().doc.node_count()
 }
 
 /// Press OK (or Cancel) on the dialog or question open on top.
-fn answer_top(app: &mut VectorcraftApp, ok: bool) {
+fn answer_top(app: &mut GenVectorApp, ok: bool) {
     let id = open_dialogs(app).pop().map(|d| d.id).expect("a dialog is open");
     if ok { answer_dialog(app, id, &[], true) } else { cancel_dialog(app, id) }
 }
 
-fn poll(app: &mut VectorcraftApp) {
+fn poll(app: &mut GenVectorApp) {
     let ctx = app.ui_ctx.clone().expect("a window context");
     picks::poll(app, &ctx);
 }
@@ -52,7 +52,7 @@ fn poll(app: &mut VectorcraftApp) {
 #[test]
 fn revert_asks_then_reloads_in_the_same_tab_keeping_every_zoom() {
     let d = dir("revert");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -89,7 +89,7 @@ fn revert_asks_then_reloads_in_the_same_tab_keeping_every_zoom() {
 #[test]
 fn revert_with_the_artboard_tool_keeps_the_active_artboard() {
     let d = dir("revert-artboard");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -107,7 +107,7 @@ fn revert_with_the_artboard_tool_keeps_the_active_artboard() {
 #[test]
 fn a_batch_that_reverts_with_the_artboard_tool_keeps_the_active_artboard() {
     let d = dir("revert-batch");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -118,7 +118,7 @@ fn a_batch_that_reverts_with_the_artboard_tool_keeps_the_active_artboard() {
     let revert = json!({"command": "file.revert", "params": {"confirmed": true}});
     app.run("command.batch", json!({"commands": [revert]})).unwrap();
     assert_eq!(objects(&app), saved, "the batch reverted");
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
+    let active = |app: &GenVectorApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
     assert_eq!(active(&app), (2, json!([2])));
     app.run("edit.copy", json!({})).unwrap();
     rect(&mut app);
@@ -137,8 +137,8 @@ fn batch_with_the_artboard_tool_keeps_the_active_artboard() {
     std::fs::create_dir_all(&src).unwrap();
     let mut other = app();
     other.run("file.new", json!({"width": 50, "height": 50})).unwrap();
-    other.run("file.saveAs", json!({"path": src.join("b.vectorcraft").to_string_lossy()})).unwrap();
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    other.run("file.saveAs", json!({"path": src.join("b.genvector").to_string_lossy()})).unwrap();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("dataset.new", json!({"name": "a"})).unwrap();
@@ -146,7 +146,7 @@ fn batch_with_the_artboard_tool_keeps_the_active_artboard() {
     let saved = objects(&app);
     app.select_tool("artboard");
     crate::panels::artboards::select(&mut app, 2);
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
+    let active = |app: &GenVectorApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
     let unlock = json!([{"command": "object.unlockAll", "params": {}}]);
     let r = app.run("action.batch", json!({"folder": src.to_string_lossy(), "destination": "saveAndClose", "commands": unlock})).unwrap();
     assert_eq!((r["count"].clone(), r["failed"].clone(), app.session.documents().len()), (json!(1), json!(0), 1), "{r}");
@@ -222,21 +222,21 @@ fn show_in_folder_needs_a_saved_document_and_a_file_manager() {
     let mut app = app();
     app.run("file.new", json!({})).unwrap();
     assert!(!menus::enabled(&app, "file.reveal"));
-    app.session.doc_mut().unwrap().path = Some("/art/a.vectorcraft".into());
+    app.session.doc_mut().unwrap().path = Some("/art/a.genvector".into());
     assert!(!menus::enabled(&app, "file.reveal"), "no file manager (web)");
     app.services.reveal = Some(Box::new(move |p: &str| {
         s.borrow_mut().push(p.to_string());
         Ok(())
     }));
     assert!(menus::enabled(&app, "file.reveal"));
-    assert_eq!(app.run("file.reveal", json!({})).unwrap()["path"], "/art/a.vectorcraft");
-    assert_eq!(*shown.borrow(), ["/art/a.vectorcraft"]);
+    assert_eq!(app.run("file.reveal", json!({})).unwrap()["path"], "/art/a.genvector");
+    assert_eq!(*shown.borrow(), ["/art/a.genvector"]);
 }
 
 #[test]
 fn a_document_reopens_at_its_saved_view() {
     let d = dir("view");
-    let path = d.join("v.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("v.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     {
@@ -277,7 +277,7 @@ fn a_saved_ai_file_reopens_on_the_artboard_active_when_saved() {
 #[test]
 fn replacing_a_file_that_opening_left_things_out_of_asks_first() {
     let d = dir("lossy");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -402,7 +402,7 @@ fn file_save_does_not_replace_the_file_read_from_through_a_file_written_beside_t
 }
 
 /// The app checks for files that are there, as the desktop app does.
-fn checks_files_there(app: &mut VectorcraftApp) {
+fn checks_files_there(app: &mut GenVectorApp) {
     app.services.exists = Some(std::sync::Arc::new(|p: &str| std::path::Path::new(p).exists()));
 }
 
@@ -423,7 +423,7 @@ fn an_eps_save_with_use_artboards_asks_before_replacing_an_artboard_file_that_is
     let d = dir("eps-artboards-there");
     let path = d.join("Art.eps").to_string_lossy().to_string();
     let options = json!({"useArtboards": true, "previewFormat": "none", "thumbnails": false});
-    let save_as = |app: &mut VectorcraftApp| {
+    let save_as = |app: &mut GenVectorApp| {
         let r = app.run("file.saveAs", json!({"path": path, "options": options}));
         crate::background::wait_all(app);
         r
@@ -484,8 +484,8 @@ fn a_background_save_asks_about_replacing_files_under_the_access_of_the_request_
     app.services.write_shared = Some(std::sync::Arc::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
     rect(&mut app);
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[d.as_path()], &[d.as_path()]).unwrap();
-    let r = vectorcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = genvector_engine::file_access::AutomationRoots::new(&[d.as_path()], &[d.as_path()]).unwrap();
+    let r = genvector_engine::file_access::confine(roots.as_ref(), || {
         crate::file_asks::as_automated(&mut app, true, |app| app.run("file.saveAs", json!({"path": path, "options": options})))
     })
     .unwrap();
@@ -510,12 +510,12 @@ fn native_saves_stream_into_the_file() {
     }));
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
-    let native = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let native = d.join("a.genvector").to_string_lossy().to_string();
     let r = app.run("file.saveAs", json!({"path": native, "compress": true})).unwrap();
     let bytes = std::fs::read(&native).unwrap();
     assert_eq!(r["bytes"], bytes.len(), "{r}");
-    assert!(vectorcraft_format::is_compressed(&bytes));
-    assert_eq!(vectorcraft_format::load(&bytes).unwrap().node_count(), objects(&app));
+    assert!(genvector_format::is_compressed(&bytes));
+    assert_eq!(genvector_format::load(&bytes).unwrap().node_count(), objects(&app));
     assert!(!app.session.doc().unwrap().is_dirty(), "the file is the document's own");
     assert_eq!(*streamed.lock().unwrap(), [native]);
     let _ = std::fs::remove_dir_all(&d);
@@ -533,8 +533,8 @@ fn file_save_writes_opened_eps_back_without_another_save_as_dialog() {
     crate::background::wait_all(&mut app);
     assert!(!app.any_dialog_open(), "ordinary EPS Save does not require another format dialog");
     let bytes = std::fs::read(&path).unwrap();
-    assert!(vectorcraft_eps::sections(&bytes).unwrap().0.starts_with(b"%!PS-Adobe-3.0 EPSF-3.0"));
-    assert!(vectorcraft_eps::native(&bytes).is_some());
+    assert!(genvector_eps::sections(&bytes).unwrap().0.starts_with(b"%!PS-Adobe-3.0 EPSF-3.0"));
+    assert!(genvector_eps::native(&bytes).is_some());
     assert_eq!(app.session.active().unwrap().format, "eps");
     assert_eq!(app.session.active().unwrap().path.as_deref(), Some(path.as_str()));
     std::fs::remove_dir_all(d).unwrap();
@@ -544,7 +544,7 @@ fn file_save_writes_opened_eps_back_without_another_save_as_dialog() {
 fn revert_confirmation_never_discards_another_drawings_changes() {
     let d = dir("revert-drawing-switch");
     let mut app = app();
-    for name in ["first.vectorcraft", "second.vectorcraft"] {
+    for name in ["first.genvector", "second.genvector"] {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         let path = d.join(name).to_string_lossy().to_string();
         app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -564,7 +564,7 @@ fn revert_confirmation_never_discards_another_drawings_changes() {
 #[test]
 fn acknowledging_import_loss_does_not_overwrite_the_source_with_another_drawing() {
     let d = dir("lossy-drawing-switch");
-    let path = d.join("source.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("source.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -607,7 +607,7 @@ fn put_back(path: &str, bytes: &[u8]) {
 #[test]
 fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
     let d = dir("same-bytes");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut writer = app();
     writer.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut writer);
@@ -617,9 +617,9 @@ fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
     io::open_path(&mut app, &path).unwrap();
     assert!(io::save::wait_for_contents(&app).is_some(), "the opened file's baseline is recorded before sync");
 
-    let saved = |app: &VectorcraftApp| vectorcraft_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count() == objects(app);
+    let saved = |app: &GenVectorApp| genvector_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count() == objects(app);
     // File › Save, once the file has been compared (on a thread when `on_thread`): did it ask?
-    let save = |app: &mut VectorcraftApp, on_thread: bool| {
+    let save = |app: &mut GenVectorApp, on_thread: bool| {
         rect(app);
         // The comparison stays pending until the test waits for it.
         app.saves.hold_answers = true;
@@ -660,9 +660,9 @@ fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
 /// Opens a file saved by another app, with the file then put back (with other bytes of the same
 /// length unless `same`), and one more object: File › Save compares the file before it writes, and
 /// the comparison stays pending until the test waits for it or a pass collects it.
-fn opened_then_put_back(tag: &str, same: bool) -> (std::path::PathBuf, String, VectorcraftApp) {
+fn opened_then_put_back(tag: &str, same: bool) -> (std::path::PathBuf, String, GenVectorApp) {
     let d = dir(tag);
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut writer = app();
     writer.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut writer);
@@ -693,8 +693,8 @@ fn a_save_whose_scope_may_not_read_the_file_asks_without_comparing() {
     // The save answers without a comparison: nothing to keep pending.
     app.saves.hold_answers = false;
     let before = std::fs::read(&path).unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
-    let out = vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
+    let roots = genvector_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
+    let out = genvector_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
     let pending = io::save::checks_pending(&app);
     let asked = app.any_dialog_open();
     let after = std::fs::read(&path).unwrap();
@@ -710,19 +710,19 @@ fn a_save_whose_scope_may_not_read_the_file_asks_without_comparing() {
 #[test]
 fn a_save_whose_scope_may_not_read_the_file_takes_no_digest_of_it() {
     let d = dir("written-unreadable");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
-    let out = vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run("file.saveAs", json!({"path": path})));
+    let roots = genvector_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
+    let out = genvector_engine::file_access::confine(roots.as_ref(), || app.run("file.saveAs", json!({"path": path})));
     crate::background::wait_all(&mut app);
     let written = std::path::Path::new(&path).exists();
     let digest = io::save::wait_for_contents(&app);
     // Its stamp is recorded: another app's change is asked about by the next save in place.
     std::fs::write(&path, b"another app wrote this").unwrap();
     rect(&mut app);
-    let next = vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
+    let next = genvector_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
     let after = std::fs::read(&path).unwrap();
     let _ = std::fs::remove_dir_all(d);
     assert!(out.is_ok(), "the save starts: {out:?}");
@@ -737,7 +737,7 @@ fn a_save_whose_scope_may_not_read_the_file_takes_no_digest_of_it() {
 #[test]
 fn a_copy_over_the_documents_own_file_is_not_a_change_on_disk() {
     let d = dir("copy-own-file");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut writer = app();
     writer.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut writer);
@@ -747,19 +747,19 @@ fn a_copy_over_the_documents_own_file_is_not_a_change_on_disk() {
     io::open_path(&mut app, &path).unwrap();
     assert!(io::save::wait_for_contents(&app).is_some(), "the opened file's baseline is recorded");
     rect(&mut app);
-    let copy = app.run("file.saveCopy", json!({"path": path, "format": "vectorcraft"}));
+    let copy = app.run("file.saveCopy", json!({"path": path, "format": "genvector"}));
     crate::background::wait_all(&mut app);
     assert!(copy.is_ok(), "the copy is written: {copy:?}");
     rect(&mut app);
-    let copy_path = format!("{}/./a.vectorcraft", d.display());
-    let copy = app.run("file.saveCopy", json!({"path": copy_path, "format": "vectorcraft"}));
+    let copy_path = format!("{}/./a.genvector", d.display());
+    let copy = app.run("file.saveCopy", json!({"path": copy_path, "format": "genvector"}));
     crate::background::wait_all(&mut app);
     assert!(copy.is_ok(), "the copy is written: {copy:?}");
     // A path through `..`, which path equality does not resolve.
     std::fs::create_dir_all(d.join("sub")).unwrap();
     rect(&mut app);
-    let copy_path = format!("{}/sub/../a.vectorcraft", d.display());
-    let copy = app.run("file.saveCopy", json!({"path": copy_path, "format": "vectorcraft"}));
+    let copy_path = format!("{}/sub/../a.genvector", d.display());
+    let copy = app.run("file.saveCopy", json!({"path": copy_path, "format": "genvector"}));
     crate::background::wait_all(&mut app);
     let copied = objects(&app);
     rect(&mut app);
@@ -767,7 +767,7 @@ fn a_copy_over_the_documents_own_file_is_not_a_change_on_disk() {
     io::save::wait_for_checks(&mut app);
     crate::background::wait_all(&mut app);
     let asked = app.any_dialog_open();
-    let written = vectorcraft_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count();
+    let written = genvector_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count();
     let saved = objects(&app);
     let _ = std::fs::remove_dir_all(d);
     assert!(copy.is_ok(), "the copy is written: {copy:?}");
@@ -780,7 +780,7 @@ fn a_copy_over_the_documents_own_file_is_not_a_change_on_disk() {
 /// An app that reads and writes real files and writes each save as a background job that runs in
 /// line: the job has written its file when the save's command returns, and the app takes the job's
 /// result at the next wait.
-fn app_writing_in_line() -> VectorcraftApp {
+fn app_writing_in_line() -> GenVectorApp {
     let mut app = app();
     app.services.write_shared = Some(std::sync::Arc::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
     super::background::with_jobs(&mut app, std::sync::Arc::new(craft::host::InlineJobs));
@@ -792,7 +792,7 @@ fn app_writing_in_line() -> VectorcraftApp {
 #[test]
 fn a_change_after_a_background_save_as_wrote_the_file_is_asked_about() {
     let d = dir("changed-after-save-as");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app_writing_in_line();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -819,7 +819,7 @@ fn a_change_after_a_background_save_as_wrote_the_file_is_asked_about() {
 #[test]
 fn a_change_after_a_background_save_wrote_the_file_is_asked_about() {
     let d = dir("changed-after-save");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     let mut app = app_writing_in_line();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -860,17 +860,17 @@ fn the_same_bytes_put_back_after_a_background_save_are_not_asked_about() {
 fn the_same_bytes_put_back_after_a_streamed_save_are_not_asked_about() {
     let mut app = app_writing_in_line();
     app.services.save_stream = Some(std::sync::Arc::new(|p: &str, fill: &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>| {
-        let mut file = std::fs::File::create(p).map_err(|e| vectorcraft_engine::EngineError::Other(e.to_string()))?;
-        fill(&mut file).map_err(|e| vectorcraft_engine::EngineError::Other(e.to_string()))
+        let mut file = std::fs::File::create(p).map_err(|e| genvector_engine::EngineError::Other(e.to_string()))?;
+        fill(&mut file).map_err(|e| genvector_engine::EngineError::Other(e.to_string()))
     }));
     same_bytes_put_back("same-after-streamed-save", app);
 }
 
 /// Saves the document in place, puts the bytes it wrote back as a new file with a later
 /// modification time before the app takes the save's result, and saves again.
-fn same_bytes_put_back(name: &str, mut app: VectorcraftApp) {
+fn same_bytes_put_back(name: &str, mut app: GenVectorApp) {
     let d = dir(name);
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.genvector").to_string_lossy().to_string();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -904,7 +904,7 @@ fn same_bytes_put_back(name: &str, mut app: VectorcraftApp) {
 
 /// The number of objects in the document file at `path`; `None` when it can't be read.
 fn objects_in(path: &str) -> Option<usize> {
-    vectorcraft_format::load(&std::fs::read(path).ok()?).ok().map(|d| d.node_count())
+    genvector_format::load(&std::fs::read(path).ok()?).ok().map(|d| d.node_count())
 }
 
 /// The test waits for a comparison's own wake: wakes from the test's thread or another watcher
@@ -923,7 +923,7 @@ fn only_a_comparisons_thread_counts_as_its_wake() {
 fn a_comparison_for_a_file_the_document_no_longer_uses_asks_nothing() {
     let (d, path, mut app) = opened_then_put_back("compare-retargeted", false);
     assert_eq!(app.run("file.save", json!({})).unwrap()["pending"], "checkingFile");
-    let other = d.join("b.vectorcraft").to_string_lossy().to_string();
+    let other = d.join("b.genvector").to_string_lossy().to_string();
     app.session.doc_mut().unwrap().path = Some(other.clone());
     let before = std::fs::read(&path).unwrap();
     io::save::wait_for_checks(&mut app);

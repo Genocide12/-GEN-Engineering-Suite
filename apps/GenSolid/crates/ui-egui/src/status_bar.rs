@@ -17,7 +17,7 @@ use crate::ui_intent::{Arg, MessageId, Text};
 #[cfg(test)]
 use egui::Color32;
 #[cfg(test)]
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 pub(crate) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
     app.present_modules(ui);
@@ -45,7 +45,7 @@ pub(crate) enum SketchState {
 }
 
 impl SketchState {
-    pub(crate) fn of(ss: &solidcraft_engine::doc::SolvedSketch) -> SketchState {
+    pub(crate) fn of(ss: &gensolid_engine::doc::SolvedSketch) -> SketchState {
         if !ss.report.shown_ok() {
             SketchState::Conflict
         } else if !crate::sketch_palette::has_geometry(&ss.sketch) {
@@ -146,7 +146,7 @@ pub(crate) fn toggle_menu(app: &mut SolveApp, target: Target) {
         crate::context_menu::close(app);
         return;
     }
-    let button = solidcraft_ui_registry::rect_of(handle).unwrap_or(egui::Rect::ZERO);
+    let button = gensolid_ui_registry::rect_of(handle).unwrap_or(egui::Rect::ZERO);
     crate::context_menu::toggle_for(app, button, button.right_top(), target);
 }
 
@@ -441,7 +441,7 @@ mod tests {
             }
             rt.frame(&mut h.app, &mut host);
             let NodeKind::Action(action) = &host.find(&id).unwrap().kind else { panic!("toggle") };
-            let state = solidcraft_engine::cmd::state::command_state(&h.app.session, &crate::toolbar::state_overlay(&h.app), "inspect.zebra");
+            let state = gensolid_engine::cmd::state::command_state(&h.app.session, &crate::toolbar::state_overlay(&h.app), "inspect.zebra");
             assert_eq!(action.checked, state.checked);
             assert_eq!(action.checked, Some(on));
         }
@@ -462,7 +462,7 @@ mod tests {
         // Each state's text reads on the bar in both themes.
         for t in [Tokens::light(), Tokens::dark()] {
             for state in [SketchState::Under(2), SketchState::Full, SketchState::Conflict, SketchState::Empty] {
-                let ratio = solidcraft_theme::contrast_ratio(state.colour(&t), t.toolbar);
+                let ratio = gensolid_theme::contrast_ratio(state.colour(&t), t.toolbar);
                 assert!(ratio >= 3.0, "{state:?} on the bar: contrast {ratio:.2}");
             }
         }

@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use figcraft_engine::timer_music::Track;
+use genfig_engine::timer_music::Track;
 use serde_json::json;
 
 use crate::Services;
@@ -131,10 +131,10 @@ fn the_music_starts_and_stops_with_the_timer() {
 /// live session, or the countdown running out, still silences the music there.
 #[test]
 fn a_hidden_window_follows_a_remote_pause_and_the_timer_running_out() {
-    use figcraft_doc::BoardTimer;
+    use genfig_doc::BoardTimer;
     let (mut u, log) = with_speaker(true);
     let ctx = u.ctx.clone();
-    let now = figcraft_engine::cmd::facilitate::now_ms();
+    let now = genfig_engine::cmd::facilitate::now_ms();
     // Started by someone else: the timer arrives in the document, not through a command.
     u.app.session.doc_mut().unwrap().timer = Some(BoardTimer::Running { ends: now + 60_000 });
     u.app.background_tick(&ctx);

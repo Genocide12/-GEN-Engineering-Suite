@@ -1,13 +1,13 @@
 //! CPU renderers for shelf spheres, swatches, strokes and imported images
 
 use egui::{Color32, ColorImage};
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::core::ProceduralKind;
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::paint::alphas::{LibraryAlpha, LibraryAlphaParams};
-use texturecraft_engine::paint::{BrushSettings, Shape};
-use texturecraft_engine::preview::{self, Sample};
-use texturecraft_engine::texel::linear_to_srgb;
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::core::ProceduralKind;
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::paint::alphas::{LibraryAlpha, LibraryAlphaParams};
+use gentexture_engine::paint::{BrushSettings, Shape};
+use gentexture_engine::preview::{self, Sample};
+use gentexture_engine::texel::linear_to_srgb;
 
 /// Pattern scale of the procedural swatches (repeats across the swatch)
 const PROCEDURAL_SCALE: f32 = 3.0;
@@ -111,9 +111,9 @@ fn lit_pixel(normal: Vec3, slope: [f32; 2], radius: f32, sample: &Sample, covera
 
 /// Grayscale `size²` swatch of procedural `kind`
 pub fn procedural_image(kind: ProceduralKind, size: usize) -> ColorImage {
-    use texturecraft_engine::compose::pattern::{Coords, procedural};
-    use texturecraft_engine::core::{Procedural, Projection};
-    use texturecraft_engine::geom::glam::{Vec2, Vec3};
+    use gentexture_engine::compose::pattern::{Coords, procedural};
+    use gentexture_engine::core::{Procedural, Projection};
+    use gentexture_engine::geom::glam::{Vec2, Vec3};
 
     // The Tile Generator's tile counts set its frequency: its swatch shows its grid once
     let defaults = Procedural::new(kind);
@@ -264,7 +264,7 @@ fn stamp_coverage(
 
 /// Environment `name`'s panorama across a `size²` swatch, transparent above and below
 pub fn environment_image(name: &str, size: usize) -> ColorImage {
-    let panorama = texturecraft_render::ibl::environment(name, u32::try_from(size).unwrap_or(u32::MAX));
+    let panorama = gentexture_render::ibl::environment(name, u32::try_from(size).unwrap_or(u32::MAX));
     let (width, height) = (panorama.width as usize, panorama.height as usize);
     let mut image = ColorImage::filled([size, size], Color32::TRANSPARENT);
     let top = size.saturating_sub(height) / 2;

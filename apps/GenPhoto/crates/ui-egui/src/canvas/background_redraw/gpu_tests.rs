@@ -1,11 +1,11 @@
 //! Background full CPU redraws (#4024) on a device: the GPU tests skip when there is no adapter.
 
 use super::*;
-use photocraft_engine::color_cmds::ColorExt;
+use genphoto_engine::color_cmds::ColorExt;
 use serde_json::json;
 
 struct Gpu {
-    harness: egui_kittest::Harness<'static, Box<PhotocraftApp>>,
+    harness: egui_kittest::Harness<'static, Box<GenPhotoApp>>,
     observer: GpuCanvas,
 }
 
@@ -20,8 +20,8 @@ fn gpu_app() -> Option<Gpu> {
             .with_max_steps(64)
             .wgpu_setup(crate::gpu_canvas::wgpu_setup())
             .build_eframe(move |cc| {
-                PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-                let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), Default::default());
+                GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+                let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), Default::default());
                 if let Some(rs) = cc.wgpu_render_state.as_ref() {
                     *observer_out.lock().expect("observer") = Some(GpuCanvas::new(rs));
                     app.set_wgpu(rs.clone());
@@ -40,7 +40,7 @@ fn gpu_app() -> Option<Gpu> {
 
 /// A document the wgpu compositor leaves to the CPU: its top layer has a Stroke and a Stroke Emboss
 /// effect, and also Blend If.
-fn cpu_only_document(app: &mut PhotocraftApp, w: u32, h: u32) -> DocId {
+fn cpu_only_document(app: &mut GenPhotoApp, w: u32, h: u32) -> DocId {
     app.run("file.new", json!({"width": w, "height": h, "background": "#336699"})).expect("new");
     app.run("layer.new.layer", json!({})).expect("layer");
     app.run("edit.fill", json!({"color": "#cc8844"})).expect("fill");
@@ -88,7 +88,7 @@ fn small_gpu_app() -> Option<Gpu> {
 /// adapter and so runs everywhere (#15430).
 #[test]
 fn redraw_thresholds_belong_to_one_canvas() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(g) = small_gpu_app() else { return };
     let app_gpu = g.harness.state().gpu.clone().expect("the app's GPU canvas");
     assert_eq!(app_gpu.defer_px(), SMALL_DEFER_PX, "the test asked for a lower threshold");
@@ -144,7 +144,7 @@ fn assert_matches_synchronous(g: &mut Gpu, doc: DocId) {
 /// side of the same default: 2 MP of new pixels does not defer.
 #[test]
 fn a_full_cpu_refresh_draws_in_the_background_with_the_synchronous_pixels() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), 2600, 1700);
     // Held, so the frame's later runs can't see the redraw already finished.
@@ -161,7 +161,7 @@ fn a_full_cpu_refresh_draws_in_the_background_with_the_synchronous_pixels() {
 
 #[test]
 fn an_edit_during_a_redraw_is_not_overwritten_by_blocks_drawn_before_it() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     // Hold the worker before its first batch and wait until this very worker acknowledges that
     // hold: when the fill lands, all 12 blocks of this 4×3 document are still to draw by it.
@@ -198,7 +198,7 @@ fn an_edit_during_a_redraw_is_not_overwritten_by_blocks_drawn_before_it() {
 
 #[test]
 fn an_edit_damaging_most_of_a_large_document_is_drawn_in_the_background_too() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     settle(&mut g);
@@ -217,7 +217,7 @@ fn an_edit_damaging_most_of_a_large_document_is_drawn_in_the_background_too() {
 
 #[test]
 fn showing_a_hidden_layer_again_reuses_the_redraw_from_before_it_was_hidden() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let layer = g.harness.state().session.active().and_then(|st| st.active_layer).expect("layer");
@@ -245,7 +245,7 @@ fn showing_a_hidden_layer_again_reuses_the_redraw_from_before_it_was_hidden() {
 /// compositor's prefix cache, which the redraw before it filled, with the synchronous pixels.
 #[test]
 fn an_edit_at_the_top_of_the_stack_redraws_from_the_cached_composite_below_it() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     g.harness.state_mut().run("layer.newAdjustmentLayer.levels", json!({"gamma": 1.2})).expect("levels");
@@ -272,7 +272,7 @@ fn an_edit_at_the_top_of_the_stack_redraws_from_the_cached_composite_below_it() 
 /// now, not what it left when the redraw began.
 #[test]
 fn a_redraw_finishing_after_memory_usage_drops_keeps_nothing_over_it() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let held = start_held_redraw(&mut g, doc);
@@ -288,7 +288,7 @@ fn a_redraw_finishing_after_memory_usage_drops_keeps_nothing_over_it() {
 /// composites do, rather than a fixed amount for the document's life.
 #[test]
 fn the_prefix_cache_holds_nothing_when_memory_usage_leaves_nothing() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     g.harness.state_mut().run("layer.newAdjustmentLayer.levels", json!({"gamma": 1.2})).expect("levels");
@@ -310,7 +310,7 @@ fn the_prefix_cache_holds_nothing_when_memory_usage_leaves_nothing() {
 /// gamma compose reads, so tests compositing type layers at the same time aren't affected.
 #[test]
 fn a_state_drawn_before_the_text_gamma_changed_is_composited_again() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let layer = g.harness.state().session.active().and_then(|st| st.active_layer).expect("layer");
@@ -329,7 +329,7 @@ fn a_state_drawn_before_the_text_gamma_changed_is_composited_again() {
 /// The text gamma changing while a redraw runs: its blocks were drawn with both, so it isn't kept.
 #[test]
 fn a_redraw_across_a_text_gamma_change_is_not_kept() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let held = start_held_redraw(&mut g, doc);
@@ -342,7 +342,7 @@ fn a_redraw_across_a_text_gamma_change_is_not_kept() {
 /// Changed and changed back while a redraw runs: blocks drawn in between still mix both.
 #[test]
 fn a_redraw_across_a_text_gamma_change_and_back_is_not_kept() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let gamma = g.harness.state().session.color().settings.blend_text_gamma;
@@ -360,7 +360,7 @@ fn a_redraw_across_a_text_gamma_change_and_back_is_not_kept() {
 /// change is seen every frame, not only when it shows again.
 #[test]
 fn a_hidden_documents_redraw_across_a_text_gamma_change_and_back_is_not_kept() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let gamma = g.harness.state().session.color().settings.blend_text_gamma;
@@ -383,7 +383,7 @@ fn a_hidden_documents_redraw_across_a_text_gamma_change_and_back_is_not_kept() {
 /// only when the next redraw starts.
 #[test]
 fn kept_composites_go_when_memory_usage_drops_between_redraws() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     settle(&mut g);
@@ -401,7 +401,7 @@ fn kept_composites_go_when_memory_usage_drops_between_redraws() {
 /// cap has to be megabytes of pixels, which is also what keeps it under [`DEFER_PX`] (#15370).
 #[test]
 fn kept_composites_go_when_a_small_edit_grows_the_document_past_the_cap() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     cpu_only_document(g.harness.state_mut(), 2600, 1700);
     settle(&mut g);
@@ -431,7 +431,7 @@ fn kept_composites_go_when_a_small_edit_grows_the_document_past_the_cap() {
 /// not only the newest one's.
 #[test]
 fn an_older_kept_composite_goes_when_its_document_grows_past_the_cap() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     let a = cpu_only_document(g.harness.state_mut(), 2600, 1700);
     settle(&mut g);
@@ -462,7 +462,7 @@ fn an_older_kept_composite_goes_when_its_document_grows_past_the_cap() {
 /// some later redraw.
 #[test]
 fn a_kept_state_history_purged_goes_at_the_next_frame() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     let layer = g.harness.state().session.active().and_then(|st| st.active_layer).expect("layer");
@@ -479,7 +479,7 @@ fn a_kept_state_history_purged_goes_at_the_next_frame() {
 
 #[test]
 fn closing_the_document_stops_its_redraw() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     let doc = cpu_only_document(g.harness.state_mut(), SMALL_W, SMALL_H);
     // Held: the close lands while the redraw runs, and a cancelled worker leaves the hold.
@@ -491,7 +491,7 @@ fn closing_the_document_stops_its_redraw() {
 
 #[test]
 fn hiding_a_large_layer_over_the_gpu_budget_redraws_in_the_background() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     // A layer covering most, but not all, of the document: hiding it damages a large rect that
     // isn't the whole canvas.
@@ -549,7 +549,7 @@ fn on_gpu_canvas(g: &Gpu) -> bool {
 #[test]
 fn gpu_fallback_reason_is_shown_in_the_status_bar() {
     use egui_kittest::kittest::Queryable;
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     cpu_only_document(g.harness.state_mut(), 800, 600);
     g.harness.step();
@@ -564,7 +564,7 @@ fn gpu_fallback_reason_is_shown_in_the_status_bar() {
 
 #[test]
 fn completed_compositor_build_refreshes_an_unchanged_cached_document() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     for success in [true, false] {
         let Some(mut g) = gpu_app() else { return };
         let gpu = g.harness.state().gpu.as_ref().expect("GPU canvas").clone();
@@ -592,7 +592,7 @@ fn completed_compositor_build_refreshes_an_unchanged_cached_document() {
 
 #[test]
 fn a_canvas_over_the_texture_budget_records_its_reason() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     // The app's canvas, not the observer: each `GpuCanvas::new` shares a new budget.
     g.harness.state().gpu.as_ref().expect("gpu canvas").set_canvas_budget(1);
@@ -632,7 +632,7 @@ fn centre_pixel(g: &mut Gpu) -> [u8; 4] {
 /// re-renders only the pages, and closing it frees them.
 #[test]
 fn a_canvas_over_the_texture_budget_draws_its_viewport_pages_on_the_gpu() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     g.harness.state_mut().run("file.new", json!({"width": 3000, "height": 2000, "background": "#336699"})).expect("new");
     g.harness.run_steps(3);
@@ -719,7 +719,7 @@ fn settle_shown_pages(g: &mut Gpu, shown: [DocId; 2]) {
 /// a document over its share drawing from viewport pages.
 #[test]
 fn open_documents_share_one_texture_budget_with_the_shown_ones_first() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     let gpu = g.harness.state().gpu.clone().expect("gpu canvas");
     let new = |g: &mut Gpu| {
@@ -780,7 +780,7 @@ fn open_documents_share_one_texture_budget_with_the_shown_ones_first() {
 
 #[test]
 fn a_flipped_view_records_why_it_draws_on_the_cpu() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = gpu_app() else { return };
     g.harness.state_mut().run("file.new", json!({"width": 400, "height": 300, "background": "#336699"})).expect("new");
     g.harness.run_steps(3);
@@ -823,7 +823,7 @@ fn land_reduced_picture(g: &mut Gpu, doc: DocId) -> u32 {
 
 #[test]
 fn a_zoomed_out_redraw_shows_a_reduced_picture_before_its_blocks() {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     // 4×3 blocks shown at 20%: level 2.
     let doc = zoomed_out_document(&mut g, 0.2);
@@ -867,7 +867,7 @@ fn a_redraw_continued_on_the_same_state_keeps_putting_its_reduced_picture_back()
 /// The test hands the blocks over itself, one a frame, so every frame has finished and pending
 /// blocks however fast the machine composites them.
 fn pending_blocks_keep_the_reduced_picture(continued: bool) {
-    let _gpu = photocraft_testkit::gpu_lock();
+    let _gpu = genphoto_testkit::gpu_lock();
     let Some(mut g) = small_gpu_app() else { return };
     // Flat colour: the reduced picture is opaque everywhere, and the texture starts transparent.
     let doc = zoomed_out_document(&mut g, 0.2);
@@ -893,7 +893,7 @@ fn pending_blocks_keep_the_reduced_picture(continued: bool) {
     assert!(r.pending.iter().all(|p| *p), "no block landed before the reduced picture");
     drop(held);
     for (i, b) in blocks.iter().enumerate() {
-        let texels = crate::gpu_canvas::display_texels(format, display.as_deref(), &photocraft_compose::render(&d, *b));
+        let texels = crate::gpu_canvas::display_texels(format, display.as_deref(), &genphoto_compose::render(&d, *b));
         tx.send(Piece::Block { block: i, texels }).expect("the redraw takes blocks");
         g.harness.step();
         let r = g.harness.state().redraws.get(&doc).expect("the redraw runs until its channel closes");

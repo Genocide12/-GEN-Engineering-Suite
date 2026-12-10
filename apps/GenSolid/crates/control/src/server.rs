@@ -1,6 +1,6 @@
 //! The loopback JSON-lines control server: one request per line, one reply per line, behind the
 //! launch's token (docs/control-protocol.md). Agents and tests drive an app through it (adapted
-//! from CADCraft, MIT OR Apache-2.0). What the app's requests mean is the app's [`Protocol`]; the
+//! from GenCAD, MIT OR Apache-2.0). What the app's requests mean is the app's [`Protocol`]; the
 //! window answers them from the [`ControlRequest`]s it is sent.
 
 use std::io::{BufRead, BufReader, Write};

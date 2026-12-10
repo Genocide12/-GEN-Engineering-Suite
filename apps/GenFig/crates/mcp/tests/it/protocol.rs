@@ -3,7 +3,7 @@
 use crate::common;
 
 use common::Client;
-use figcraft_mcp::{PROTOCOL_VERSION, Server, TOOL_NAMES};
+use genfig_mcp::{PROTOCOL_VERSION, Server, TOOL_NAMES};
 use serde_json::{Value, json};
 
 fn reply(s: &mut Server, line: &str) -> Value {
@@ -17,7 +17,7 @@ fn initialize_negotiates_versions() {
         let mut s = Server::headless();
         let r = reply(&mut s, &json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": asked}}).to_string());
         assert_eq!(r["result"]["protocolVersion"], want);
-        assert_eq!(r["result"]["serverInfo"]["name"], "figcraft");
+        assert_eq!(r["result"]["serverInfo"]["name"], "genfig");
         let caps = &r["result"]["capabilities"];
         assert!(caps["tools"].is_object() && caps["resources"].is_object() && caps["prompts"].is_object());
         let ins = r["result"]["instructions"].as_str().unwrap();
@@ -28,7 +28,7 @@ fn initialize_negotiates_versions() {
                 && ins.contains("screenshot")
                 && ins.contains("comment.list")
                 && ins.contains("wait_for_changes")
-                && ins.contains("figcraft://comments")
+                && ins.contains("genfig://comments")
         );
         assert!(!s.is_initialized());
         assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
@@ -134,7 +134,7 @@ fn tools_call_happy_and_error_paths() {
     assert!(c.err("batch", json!({"commands": [{"command": 3}]})).contains("step 0"));
     assert!(c.err("pointer", json!({"x": 1})).contains("`y`"));
     assert!(c.err("type_text", json!({"text": "hi"})).contains("not editing text"));
-    assert!(c.err("open_file", json!({"path": "/definitely/not/here.figcraft"})).contains("here.figcraft"));
+    assert!(c.err("open_file", json!({"path": "/definitely/not/here.genfig"})).contains("here.genfig"));
     // Names a tool or a command doesn't take are refused, not ignored (#1413).
     let e = c.err("run_command", json!({"command": "inspect.code", "args": {"id": id, "language": "html"}}));
     assert!(e.contains("unknown argument `args` (it takes command, document, params)"), "{e}");
@@ -184,33 +184,33 @@ fn resources_and_templates() {
     let mut c = Client::new();
     let list = c.rpc("resources/list", json!({}));
     let uris: Vec<&str> = list["result"]["resources"].as_array().unwrap().iter().map(|r| r["uri"].as_str().unwrap()).collect();
-    assert!(uris.contains(&"figcraft://document") && uris.contains(&"figcraft://comments"));
+    assert!(uris.contains(&"genfig://document") && uris.contains(&"genfig://comments"));
     let t = c.rpc("resources/templates/list", json!({}));
     let tpl: Vec<&str> = t["result"]["resourceTemplates"].as_array().unwrap().iter().map(|r| r["uriTemplate"].as_str().unwrap()).collect();
-    assert_eq!(tpl, ["figcraft://node/{id}", "figcraft://command/{id}", "figcraft://markdown/{id}"]);
+    assert_eq!(tpl, ["genfig://node/{id}", "genfig://command/{id}", "genfig://markdown/{id}"]);
 
     let id = c.create(json!({"type": "frame", "name": "Hero", "width": 200, "height": 100}));
-    let r = c.rpc("resources/read", json!({"uri": "figcraft://document"}));
+    let r = c.rpc("resources/read", json!({"uri": "genfig://document"}));
     let doc: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert!(doc["pages"].is_array());
-    let r = c.rpc("resources/read", json!({"uri": format!("figcraft://node/{id}")}));
+    let r = c.rpc("resources/read", json!({"uri": format!("genfig://node/{id}")}));
     let n: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(n["name"], "Hero");
-    let r = c.rpc("resources/read", json!({"uri": "figcraft://command/layout.add"}));
+    let r = c.rpc("resources/read", json!({"uri": "genfig://command/layout.add"}));
     assert!(r["result"]["contents"][0]["text"].as_str().unwrap().contains("Add auto layout"));
     // Open comments are a resource; resolving one removes it.
     c.run("comment.add", json!({"x": 20, "y": 30, "text": "Fix the padding", "anchor": id}));
-    let r = c.rpc("resources/read", json!({"uri": "figcraft://comments"}));
+    let r = c.rpc("resources/read", json!({"uri": "genfig://comments"}));
     let comments: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(comments["comments"].as_array().unwrap().len(), 1);
     assert_eq!(comments["comments"][0]["text"], "Fix the padding");
     assert_eq!(comments["comments"][0]["anchor"], id);
     let cid = comments["comments"][0]["id"].clone();
     c.run("comment.resolve", json!({"id": cid}));
-    let r = c.rpc("resources/read", json!({"uri": "figcraft://comments"}));
+    let r = c.rpc("resources/read", json!({"uri": "genfig://comments"}));
     let comments: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert!(comments["comments"].as_array().unwrap().is_empty());
-    for bad in ["figcraft://node/123456", "figcraft://node/xyz", "figcraft://command/nope", "http://example.com"] {
+    for bad in ["genfig://node/123456", "genfig://node/xyz", "genfig://command/nope", "http://example.com"] {
         assert_eq!(c.rpc("resources/read", json!({"uri": bad}))["error"]["code"], -32002, "{bad}");
     }
     assert_eq!(c.rpc("resources/read", json!({}))["error"]["code"], -32602);
@@ -228,13 +228,13 @@ fn design_language_documents_are_listed_and_read_whole() {
     let list = c.rpc("resources/list", json!({}));
     let docs: Vec<&Value> = list["result"]["resources"].as_array().unwrap().iter().filter(|r| r["mimeType"] == "text/markdown").collect();
     let uris: Vec<&str> = docs.iter().map(|r| r["uri"].as_str().unwrap()).collect();
-    assert_eq!(uris, [format!("figcraft://markdown/{doc}"), format!("figcraft://markdown/{other}")], "every page's, nested ones too");
+    assert_eq!(uris, [format!("genfig://markdown/{doc}"), format!("genfig://markdown/{other}")], "every page's, nested ones too");
     assert_eq!(docs[0]["name"], "Voice");
 
     let r = c.rpc("resources/read", json!({"uri": uris[0]}));
     assert_eq!(r["result"]["contents"][0]["mimeType"], "text/markdown");
     assert_eq!(r["result"]["contents"][0]["text"], source, "the source byte for byte");
-    assert_eq!(c.rpc("resources/read", json!({"uri": format!("figcraft://markdown/{frame}")}))["error"]["code"], -32002, "a frame is no document");
+    assert_eq!(c.rpc("resources/read", json!({"uri": format!("genfig://markdown/{frame}")}))["error"]["code"], -32002, "a frame is no document");
 
     let all = c.ok("design_documents", json!({}));
     assert_eq!(all["documents"].as_array().unwrap().len(), 2);
@@ -256,7 +256,7 @@ fn a_document_nested_deeper_than_an_inspection_goes_is_still_listed() {
     assert_eq!(all["documents"][0]["id"], deep, "{all}");
     assert_eq!(all["documents"][0]["markdown"], "Deep rules");
     let list = c.rpc("resources/list", json!({}));
-    assert!(list["result"]["resources"].as_array().unwrap().iter().any(|r| r["uri"] == format!("figcraft://markdown/{deep}")));
+    assert!(list["result"]["resources"].as_array().unwrap().iter().any(|r| r["uri"] == format!("genfig://markdown/{deep}")));
 }
 
 #[test]
@@ -424,7 +424,7 @@ fn json_results_are_sent_without_indentation() {
         let text = r["content"][0]["text"].as_str().expect("a text block");
         assert_eq!(text, compact(text), "{tool} sends its JSON without indentation");
     }
-    let r = c.rpc("resources/read", json!({"uri": "figcraft://document"}));
+    let r = c.rpc("resources/read", json!({"uri": "genfig://document"}));
     let text = r["result"]["contents"][0]["text"].as_str().expect("a text resource");
     assert_eq!(text, compact(text), "resources send their JSON without indentation");
 }

@@ -3,13 +3,13 @@
   {
    "command": "component.insert_design",
    "params": {
-    "path": "$CASE/plate.solidcraft"
+    "path": "$CASE/plate.gensolid"
    }
   },
   {
    "command": "component.insert_design",
    "params": {
-    "path": "$CASE/plate.solidcraft",
+    "path": "$CASE/plate.gensolid",
     "reuse": true,
     "translate": [
      0,

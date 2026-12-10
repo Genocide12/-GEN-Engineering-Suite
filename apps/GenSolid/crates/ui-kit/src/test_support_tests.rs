@@ -2,21 +2,21 @@
 //! installs its own) and headless frames, pointer and key events and shape walks.
 use super::*;
 use egui::{Event, FullOutput, RawInput, Rect, Shape, Ui, vec2};
-use solidcraft_theme::Tokens;
-use solidcraft_ui_registry as registry;
+use gensolid_theme::Tokens;
+use gensolid_ui_registry as registry;
 use std::collections::HashMap;
 
 /// The kit's own test catalogs: the messages its tests read, with the same English a host
 /// gives them, plus the German the first-letter test needs. Catalogs are host data; the kit's
-/// tests never rely on SolidCraft's.
-static ENGLISH: solidcraft_ui_text::Catalog = solidcraft_ui_text::Catalog::new("en", "English", include_str!("test_support/catalog.json"));
-static GERMAN: solidcraft_ui_text::Catalog = solidcraft_ui_text::Catalog::new("de", "Deutsch", include_str!("test_support/catalog.de.json"));
-static CATALOGS: [&solidcraft_ui_text::Catalog; 2] = [&ENGLISH, &GERMAN];
+/// tests never rely on GenSolid's.
+static ENGLISH: gensolid_ui_text::Catalog = gensolid_ui_text::Catalog::new("en", "English", include_str!("test_support/catalog.json"));
+static GERMAN: gensolid_ui_text::Catalog = gensolid_ui_text::Catalog::new("de", "Deutsch", include_str!("test_support/catalog.de.json"));
+static CATALOGS: [&gensolid_ui_text::Catalog; 2] = [&ENGLISH, &GERMAN];
 
 /// Install the kit's test catalog (once per process) and read the system language as English.
 pub fn install_catalog() {
-    solidcraft_ui_text::pin_system_language();
-    solidcraft_ui_text::install(&CATALOGS);
+    gensolid_ui_text::pin_system_language();
+    gensolid_ui_text::install(&CATALOGS);
 }
 
 /// A context for the kit's tests: egui's default faces with the kit's weight families bound to

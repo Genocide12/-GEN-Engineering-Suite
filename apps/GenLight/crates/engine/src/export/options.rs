@@ -7,7 +7,7 @@ pub enum ExportFormat {
     Jpeg,
     Png,
     Tiff,
-    /// A flat PSD (8/16-bit, no layers): what an image editor such as PhotoCraft saves back to.
+    /// A flat PSD (8/16-bit, no layers): what an image editor such as GenPhoto saves back to.
     Psd,
     Webp,
     Avif,
@@ -308,10 +308,10 @@ impl HdrCurve {
             _ => None,
         }
     }
-    pub(super) fn codec(self) -> lightcraft_codecs::HdrTransfer {
+    pub(super) fn codec(self) -> genlight_codecs::HdrTransfer {
         match self {
-            Self::Pq => lightcraft_codecs::HdrTransfer::Pq,
-            Self::Hlg => lightcraft_codecs::HdrTransfer::Hlg,
+            Self::Pq => genlight_codecs::HdrTransfer::Pq,
+            Self::Hlg => genlight_codecs::HdrTransfer::Hlg,
         }
     }
 }
@@ -342,7 +342,7 @@ impl RightsOverride {
     }
 
     /// Replace the rights fields of `m` with the ones given here.
-    pub fn apply(&self, m: &mut lightcraft_meta::Metadata) {
+    pub fn apply(&self, m: &mut genlight_meta::Metadata) {
         let text = |s: &String| (!s.trim().is_empty()).then(|| s.clone());
         if let Some(s) = &self.creator {
             m.artist = text(s);

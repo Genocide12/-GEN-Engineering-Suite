@@ -4,12 +4,12 @@
 //! within the parity tolerance, and the document must render on the GPU (a refusal fails the
 //! check).
 
-use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{
+use genphoto_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{
     Adjustment, BlendRange, Document, Effect, Fill, FillCache, GradientStyle, Knockout, Layer, LayerContent, LayerMask, Path, Subpath, VectorMask,
 };
-use photocraft_geom::{Rect, Size};
-use photocraft_raster::Surface;
+use genphoto_geom::{Rect, Size};
+use genphoto_raster::Surface;
 
 use crate::parity::{Gpu, base_doc, check, check_with, checker_pattern, diff_rect, gpu, half_float_compositor, mask, noise_layer};
 
@@ -101,7 +101,7 @@ fn partial_opacity_knockout_keeps_hdr_pixels_outside_its_shape() {
         let mut l = ko_layer(&d, 3, knockout);
         l.opacity = 0.5;
         d.layers.push(l);
-        let cpu = photocraft_compose::render(&d, d.bounds());
+        let cpu = genphoto_compose::render(&d, d.bounds());
         assert!(cpu.px[0][..3].iter().any(|&v| v > 1.0), "the CPU keeps a value above 1 outside the shape ({knockout:?})");
         run(&mut g, &d, "HDR outside a partial-opacity knockout", knockout);
     }
@@ -124,7 +124,7 @@ fn partial_opacity_knockout_clamps_hdr_inside_its_shape() {
         l.opacity = 0.5;
         d.layers.push(l);
         // Half the backdrop added back to half the layer goes above 1 in every channel.
-        let cpu = photocraft_compose::render(&d, d.bounds());
+        let cpu = genphoto_compose::render(&d, d.bounds());
         let inside = &cpu.px[20 * 48 + 24];
         assert!(inside[..3].iter().all(|&v| v <= 1.0 + 1e-3), "the CPU clamps inside the shape ({knockout:?}): {inside:?}");
         run(&mut g, &d, "HDR inside a partial-opacity knockout", knockout);
@@ -150,7 +150,7 @@ fn knockout_shape_with_a_tiny_positive_alpha_clamps_hdr_like_the_cpu() {
             l.opacity = opacity;
             d.layers.push(l);
             // The first pixel of the layer has the tiny alpha, over a backdrop of 2.
-            let cpu = photocraft_compose::render(&d, d.bounds());
+            let cpu = genphoto_compose::render(&d, d.bounds());
             let faint = &cpu.px[5 * 48 + 6];
             assert!(faint[..3].iter().all(|&v| v <= 1.0 + 1e-3), "the CPU clamps where the shape's alpha is tiny ({knockout:?}, opacity {opacity}): {faint:?}");
             run(&mut g, &d, &format!("a tiny positive knockout alpha, opacity {opacity}"), knockout);
@@ -374,7 +374,7 @@ fn knockout_layer_with_a_drop_shadow_matches_the_cpu() {
 #[test]
 fn knockout_on_a_stroked_shape_with_a_clipped_layer_matches_the_cpu() {
     let Some(mut g) = gpu() else { return };
-    use photocraft_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
+    use genphoto_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
     for knockout in KNOCKOUTS {
         for fill in [0.0, 0.5] {
             let mut d = doc(SampleType::U8, true);
@@ -382,7 +382,7 @@ fn knockout_on_a_stroked_shape_with_a_clipped_layer_matches_the_cpu() {
             let path = Path::new(vec![Subpath::polygon(&[(8.3, 6.6), (40.2, 9.1), (36.7, 33.4), (11.9, 30.2)])]);
             let stroke = ShapeStroke { width: 4.0, paint: Fill::Solid(Color::rgb(0.9, 0.9, 0.1)), ..ShapeStroke::default() };
             let mut sh = ShapeLayer { path, fill: Some(Fill::Solid(Color::rgb(0.2, 0.3, 0.8))), stroke: Some(stroke), ..ShapeLayer::default() };
-            sh.cache = Some(photocraft_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
+            sh.cache = Some(genphoto_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
             let mut l = Layer::new("shape", LayerContent::Shape(sh));
             l.advanced.knockout = knockout;
             l.fill_opacity = fill;
@@ -397,7 +397,7 @@ fn knockout_on_a_stroked_shape_with_a_clipped_layer_matches_the_cpu() {
 /// Interior effects (and one stroke) of every kind Blend Interior Effects as Group groups under
 /// Fill, plus a set mixing them with exterior effects.
 fn interior_effects() -> Vec<(&'static str, Vec<Effect>)> {
-    use photocraft_doc::{Contour, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, Gradient, GradientStyle, Satin, Shadow, StrokeFx, StrokePosition};
+    use genphoto_doc::{Contour, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, Gradient, GradientStyle, Satin, Shadow, StrokeFx, StrokePosition};
     let overlay = |blend, opacity| Effect::ColorOverlay { common: FxCommon::new(blend, opacity), color: Color::rgb(0.9, 0.2, 0.3) };
     let gradient = Effect::GradientOverlay {
         common: FxCommon::new(BlendMode::Normal, 0.9),
@@ -527,8 +527,8 @@ fn interior_effects_as_group_match_the_cpu() {
             if name == "pattern overlay" && fill > 0.0 {
                 let mut without = d.clone();
                 without.patterns.clear();
-                let painted = photocraft_compose::render(&d, d.bounds());
-                let missing = photocraft_compose::render(&without, without.bounds());
+                let painted = genphoto_compose::render(&d, d.bounds());
+                let missing = genphoto_compose::render(&without, without.bounds());
                 assert!(painted.px != missing.px, "{blend:?}, opacity {opacity}, fill {fill}: the pattern must paint");
             }
         }
@@ -572,17 +572,17 @@ fn interior_effects_as_group_on_a_clipped_layer_match_the_cpu() {
             let what = format!("clipped {name}, fill {fill}");
             let mut d = doc(SampleType::U8, false);
             d.layers.push(noise_layer("base", d.pixel_format(), Rect::new(4, 4, 44, 36), 6, 0.3));
-            let base_alone = photocraft_compose::render(&d, d.bounds());
+            let base_alone = genphoto_compose::render(&d, d.bounds());
             let mut c = interior_layer(&d, items, BlendMode::Normal, 0.8, fill);
             // Opaque pixels: on a noisy alpha the inside stroke covers nearly the whole layer and
             // hides the grouping.
             c.content = noise_layer("interior", d.pixel_format(), Rect::new(8, 7, 40, 33), 3, 1.0).content;
             c.clipped = true;
             d.layers.push(c);
-            let cpu = photocraft_compose::render(&d, d.bounds());
+            let cpu = genphoto_compose::render(&d, d.bounds());
             let mut ungrouped = d.clone();
             ungrouped.layers[1].advanced.blend_interior = false;
-            let ungrouped = photocraft_compose::render(&ungrouped, ungrouped.bounds());
+            let ungrouped = genphoto_compose::render(&ungrouped, ungrouped.bounds());
             assert!(
                 cpu.px.iter().zip(&ungrouped.px).any(|(a, b)| a.iter().zip(b).any(|(a, b)| (a - b).abs() > 0.05)),
                 "{what}: grouping the interior effects must show"
@@ -680,7 +680,7 @@ fn the_remaining_advanced_blending_options_are_refused() {
             c.effects.items.push(Effect::default_drop_shadow());
         }
         d.layers.push(c);
-        let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
+        let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
             .expect_err("the GPU must refuse a clipped layer without transparency shapes");
         assert!(e.to_string().contains("Transparency Shapes Layer off") && e.to_string().contains("clipped layer"), "{what}: {e}");
     }
@@ -787,7 +787,7 @@ fn hard_mix_shapeless_near_opaque_matches_the_cpu() {
                 l.advanced.transparency_shapes = false;
                 l.mask = layer_mask.clone();
                 d.layers.push(l);
-                let cpu = photocraft_compose::render(&d, r);
+                let cpu = genphoto_compose::render(&d, r);
                 for ((x, y), (out, back)) in pixels().zip(cpu.px.iter().zip(under.as_chunks::<4>().0)) {
                     if y % 2 != 0 {
                         continue;
@@ -800,7 +800,7 @@ fn hard_mix_shapeless_near_opaque_matches_the_cpu() {
                     }
                 }
                 check(&mut g, &d, &what);
-                let e = photocraft_gpu::render_to_vec_stats(&mut half, &g.device, &g.queue, &d, r)
+                let e = genphoto_gpu::render_to_vec_stats(&mut half, &g.device, &g.queue, &d, r)
                     .expect_err("half-float accumulation must refuse Hard Mix without transparency shapes");
                 assert!(e.to_string().contains("Hard Mix"), "{what}: {e}");
                 assert!(half.supports(&d).is_err(), "{what}");
@@ -830,10 +830,10 @@ fn dividing_shapeless_blends_at_16_and_32_bits_stay_on_the_cpu() {
             l.blend = mode;
             l.advanced.transparency_shapes = false;
             d.layers.extend([under, l]);
-            let cpu = photocraft_compose::render(&d, d.bounds());
+            let cpu = genphoto_compose::render(&d, d.bounds());
             let (opaque, nearly) = (cpu.px[0][0], cpu.px[47][0]);
             assert!((opaque - nearly).abs() > 0.25, "{mode:?} {depth:?}: opaque {opaque}, near-opaque {nearly}");
-            let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
+            let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
                 .expect_err("the GPU must refuse a dividing blend without transparency shapes at 16/32 bits");
             assert!(e.to_string().contains(mode.label()), "{mode:?} {depth:?}: {e}");
             let e = g.comp.supports(&d).expect_err("supports() agrees");
@@ -855,7 +855,7 @@ fn dividing_shapeless_blends_stay_on_the_cpu_with_half_float_accumulation() {
         l.blend = mode;
         l.advanced.transparency_shapes = false;
         d.layers.push(l);
-        let e = photocraft_gpu::render_to_vec_stats(&mut half, &g.device, &g.queue, &d, d.bounds())
+        let e = genphoto_gpu::render_to_vec_stats(&mut half, &g.device, &g.queue, &d, d.bounds())
             .expect_err("half-float accumulation must refuse a dividing blend without transparency shapes");
         assert!(e.to_string().contains(mode.label()), "{mode:?}: {e}");
         let e = half.supports(&d).expect_err("supports() agrees");
@@ -935,7 +935,7 @@ fn shapeless_special_blends_in_groups_and_clipping_groups_match_the_cpu() {
 /// and the layer's own transparency acts like fill opacity within it.
 #[test]
 fn shapeless_effects_match_the_cpu() {
-    use photocraft_doc::{FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition};
+    use genphoto_doc::{FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition};
     let Some(mut g) = gpu() else { return };
     let glow = |source| Glow {
         common: FxCommon::new(BlendMode::Screen, 0.8),
@@ -943,7 +943,7 @@ fn shapeless_effects_match_the_cpu() {
         technique: GlowTechnique::Softer,
         spread: 0.1,
         size: 5.0,
-        contour: photocraft_doc::Contour::Linear,
+        contour: genphoto_doc::Contour::Linear,
         anti_alias: false,
         range: 0.5,
         jitter: 0.0,
@@ -1140,7 +1140,7 @@ fn individually_clipped_hdr_values_match_the_cpu() {
                     }
                 }
             };
-            classify(&photocraft_compose::render(&d, d.bounds()).px, "CPU");
+            classify(&genphoto_compose::render(&d, d.bounds()).px, "CPU");
             check(&mut g, &d, &what);
             classify(&check_with(&g, &mut half, &d, 3.0 / 255.0, &what), "half-float GPU");
         }
@@ -1159,7 +1159,7 @@ fn individually_clipped_multi_pass_bases_stay_on_the_cpu_at_32_bits() {
         let layers = clipped_pair(&d, group("base group", false, vec![inner]), 1.0);
         d.layers.extend(layers);
         if depth == SampleType::F32 {
-            let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
+            let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
                 .expect_err("the GPU must refuse a multi-pass 32-bit base");
             assert!(e.to_string().contains("Blend Clipped Layers as Group off"), "{e}");
             assert!(g.comp.supports(&d).is_err());
@@ -1195,9 +1195,9 @@ fn individually_clipped_layers_keep_hdr_where_alpha_times_opacity_reaches_one() 
             }
         }
     };
-    kept(&photocraft_compose::render(&d, d.bounds()).px, "CPU");
+    kept(&genphoto_compose::render(&d, d.bounds()).px, "CPU");
     check(&mut g, &d, what);
-    kept(&photocraft_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect(what), "GPU");
+    kept(&genphoto_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect(what), "GPU");
     kept(&check_with(&g, &mut half, &d, 3.0 / 255.0, what), "half-float GPU");
 }
 
@@ -1222,7 +1222,7 @@ fn individually_clipped_near_full_coverage_keeps_its_weight_on_half_floats() {
     c.clipped = true;
     d.layers.extend([base, c]);
     let what = "near-full clip base coverage over HDR";
-    let cpu = photocraft_compose::render(&d, d.bounds());
+    let cpu = genphoto_compose::render(&d, d.bounds());
     assert!(cpu.px.iter().any(|p| p[0] > 0.2), "{what}: the uncovered part of the base must show");
     check(&mut g, &d, what);
     check_with(&g, &mut half, &d, 3.0 / 255.0, what);
@@ -1251,7 +1251,7 @@ fn individually_clipped_hdr_gradient_uses_exact_coverage_at_the_middle_stop() {
     clip.surface_mut().unwrap().fill_rect(d.bounds(), &[2.0, 0.4, 0.6, 1.0]);
     clip.clipped = true;
     let rect = d.bounds();
-    let fill = photocraft_compose::render_fill_content(&base, &gradient, rect, &[]);
+    let fill = genphoto_compose::render_fill_content(&base, &gradient, rect, &[]);
     d.layers.extend([base, clip]);
 
     let assert_boundary = |px: &[[f32; 4]]| {
@@ -1259,11 +1259,11 @@ fn individually_clipped_hdr_gradient_uses_exact_coverage_at_the_middle_stop() {
         assert!(px[row + 23][0] <= 1.0);
         assert!(px[row + 24][0] > 1.0);
     };
-    assert_boundary(&photocraft_compose::render(&d, rect).px);
+    assert_boundary(&genphoto_compose::render(&d, rect).px);
 
     let Some(mut g) = gpu() else { return };
     assert!(g.comp.supports(&d).is_err());
-    let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, rect)
+    let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, rect)
         .expect_err("the GPU must refuse an uncached gradient base in a 32-bit document");
     assert!(e.to_string().contains("uncached gradient"), "{e}");
 
@@ -1296,7 +1296,7 @@ fn individually_clipped_32_bit_bases_with_half_float_masks_stay_on_the_cpu() {
             let layers = clipped_pair(&d, base, 1.0);
             d.layers.extend(layers);
             if depth == SampleType::F32 {
-                let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
+                let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
                     .expect_err("the GPU must refuse a 32-bit base with a half-float mask");
                 assert!(e.to_string().contains("Blend Clipped Layers as Group off"), "{what}: {e}");
                 assert!(g.comp.supports(&d).is_err(), "{what}");
@@ -1375,7 +1375,7 @@ fn hide_with(l: &mut Layer, hides: Hides) {
 
 /// Effects that reach outside the layer, inside it and across it.
 fn hidden_effects() -> Vec<(&'static str, Effect)> {
-    use photocraft_doc::{FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition};
+    use genphoto_doc::{FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition};
     let Effect::DropShadow(mut shadow) = Effect::default_drop_shadow() else { unreachable!() };
     shadow.distance = 4.0;
     shadow.size = 3.0;
@@ -1385,7 +1385,7 @@ fn hidden_effects() -> Vec<(&'static str, Effect)> {
         technique: GlowTechnique::Softer,
         spread: 0.1,
         size: 5.0,
-        contour: photocraft_doc::Contour::Linear,
+        contour: genphoto_doc::Contour::Linear,
         anti_alias: false,
         range: 0.5,
         jitter: 0.0,
@@ -1477,7 +1477,7 @@ fn masks_hiding_effects_in_every_depth() {
             if depth == SampleType::F32 && vector {
                 // The CPU takes an unfeathered vector mask's coverage at full precision, the GPU
                 // from a 16-bit surface: the document stays on the CPU.
-                let e = photocraft_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
+                let e = genphoto_gpu::render_to_vec_stats(&mut g.comp, &g.device, &g.queue, &d, d.bounds())
                     .expect_err("the GPU must refuse an unfeathered hiding vector mask in a 32-bit document");
                 assert!(e.to_string().contains("Vector Mask Hides Effects"), "{e}");
                 assert!(g.comp.supports(&d).is_err());
@@ -1607,7 +1607,7 @@ fn masks_hiding_effects_keep_hdr_values_where_they_let_everything_through() {
         l.mask = Some(m);
         l.advanced.layer_mask_hides_effects = true;
         d.layers.push(l);
-        let cpu = photocraft_compose::render(&d, d.bounds());
+        let cpu = genphoto_compose::render(&d, d.bounds());
         let open = |x: i32, y: i32| cpu.px[(y * 48 + x) as usize][..3].iter().any(|&v| v > 1.0);
         assert!((5..35).any(|y| (6..24).any(|x| open(x, y))), "the CPU keeps a value above 1 where the mask lets everything through");
         check(&mut g, &d, "HDR under a fully open hiding mask");
@@ -1643,7 +1643,7 @@ fn masks_hiding_effects_tell_near_full_coverage_from_full() {
         l.effects.items.push(Effect::DropShadow(shadow));
         d.layers.extend([bottom, l]);
         // The layer with its effects, which the mask reveals, is above 1 everywhere.
-        let revealed = photocraft_compose::render(&d, d.bounds());
+        let revealed = genphoto_compose::render(&d, d.bounds());
         assert!(revealed.px.iter().all(|p| p[0] > 1.0), "{what}: the revealed result is above 1");
         let mut m = LayerMask::reveal_all();
         m.surface = Surface::with_default(PixelFormat { sample, ..PixelFormat::GRAY8 }, &[1.0]);
@@ -1669,7 +1669,7 @@ fn masks_hiding_effects_tell_near_full_coverage_from_full() {
                 }
             }
         };
-        classify(&photocraft_compose::render(&d, d.bounds()).px, "CPU");
+        classify(&genphoto_compose::render(&d, d.bounds()).px, "CPU");
         check(&mut g, &d, &what);
         classify(&check_with(&g, &mut half, &d, 3.0 / 255.0, &what), "half-float GPU");
     }
@@ -1681,7 +1681,7 @@ fn masks_hiding_effects_tell_near_full_coverage_from_full() {
 #[test]
 fn fully_hiding_mask_keeps_hdr_values_across_cpu_render_tiles() {
     let Some(mut g) = gpu() else { return };
-    let w = photocraft_compose::RENDER_TILE * 2 + 88;
+    let w = genphoto_compose::RENDER_TILE * 2 + 88;
     let mut d = Document::new("wide", Size::new(w as u32, 64), ColorMode::Rgb, SampleType::F32);
     let mut bottom = Layer::raster("hdr", d.pixel_format());
     let px: Vec<f32> = (0..w * 64).flat_map(|_| [2.0, 1.5, 1.25, 1.0]).collect();
@@ -1693,7 +1693,7 @@ fn fully_hiding_mask_keeps_hdr_values_across_cpu_render_tiles() {
     l.advanced.layer_mask_hides_effects = true;
     d.layers.push(l);
     check(&mut g, &d, "HDR under a fully hiding mask");
-    let out = photocraft_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
+    let out = genphoto_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
     let at = |x: i32, y: i32| out[(y * w + x) as usize];
     for (x, y, what) in [(w - 20, 30, "far from the layer"), (120, 30, "under the hidden layer")] {
         assert!(at(x, y)[..3].iter().all(|&v| v > 1.0), "{what}: HDR value clamped, got {:?}", at(x, y));
@@ -1705,7 +1705,7 @@ fn fully_hiding_mask_keeps_hdr_values_across_cpu_render_tiles() {
 #[test]
 fn partly_hiding_mask_keeps_hdr_values_beyond_the_effects_reach() {
     let Some(mut g) = gpu() else { return };
-    let w = photocraft_compose::RENDER_TILE * 2 + 88;
+    let w = genphoto_compose::RENDER_TILE * 2 + 88;
     let mut d = Document::new("wide", Size::new(w as u32, 64), ColorMode::Rgb, SampleType::F32);
     let mut bottom = Layer::raster("hdr", d.pixel_format());
     let px: Vec<f32> = (0..w * 64).flat_map(|_| [2.0, 1.5, 1.25, 1.0]).collect();
@@ -1717,7 +1717,7 @@ fn partly_hiding_mask_keeps_hdr_values_beyond_the_effects_reach() {
     l.advanced.layer_mask_hides_effects = true;
     d.layers.push(l);
     check(&mut g, &d, "HDR under a partly hiding mask");
-    let out = photocraft_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
+    let out = genphoto_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
     let at = |x: i32, y: i32| out[(y * w + x) as usize];
     for (x, y, what) in [(w - 20, 30, "far from the layer"), (200, 30, "beyond the layer in its first tile")] {
         assert!(at(x, y)[..3].iter().all(|&v| v > 1.0), "{what}: HDR value clamped, got {:?}", at(x, y));
@@ -1749,7 +1749,7 @@ fn fills_under_a_hiding_vector_mask_are_laid_out_over_the_canvas() {
         d.layers.push(l);
         check(&mut g, &d, &format!("{what} under a hiding vector mask"));
         if what == "gradient" {
-            let out = photocraft_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
+            let out = genphoto_gpu::render_to_vec(&mut g.comp, &g.device, &g.queue, &d, d.bounds()).expect("render");
             let red = |x: u32| out[(24 * w + x) as usize][0];
             // Laid out over the whole canvas the revealed half spans about half the gradient; fitted
             // to it, it would span all of it.

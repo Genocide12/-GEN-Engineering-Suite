@@ -1,8 +1,8 @@
 use super::{covered_values, settings, transfer};
 use crate::{BakeRequest, CageShell, HighPoly, HighPolyReach};
-use texturecraft_core::{BakeSettings, BakedMap, CageType, MeshMatchMode};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Bvh, Mesh, primitives};
+use gentexture_core::{BakeSettings, BakedMap, CageType, MeshMatchMode};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Bvh, Mesh, primitives};
 
 /// A distance setting far larger than any fitted distance in these tests, to tell the two apart
 const UNFITTED_DISTANCE: f32 = 0.5;

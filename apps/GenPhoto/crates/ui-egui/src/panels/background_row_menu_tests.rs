@@ -3,34 +3,34 @@
 
 use craft::layers::ui::panel::{LayersEvent, MenuTarget};
 use craft::layers::ui::tree::LayerRowKey;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use genphoto_doc::LayerId;
+use genphoto_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const FROM_BACKGROUND: &str = "layer.new.layerFromBackground";
 
 /// A document with its Background and a pixel layer "Ink" above it; "Ink" is active.
-fn setup() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn setup() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Ink"})).unwrap();
     app
 }
 
-fn background(app: &PhotocraftApp) -> Option<LayerId> {
+fn background(app: &GenPhotoApp) -> Option<LayerId> {
     let st = app.session.active()?;
     st.doc.walk().into_iter().map(|(_, _, l)| l.id).find(|id| st.doc.is_background(*id))
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &GenPhotoApp) -> LayerId {
     app.session.active().and_then(|st| st.active_layer).expect("a layer is active")
 }
 
 /// The right-clicked row's menu as (value, enabled); a separator is `None`.
-fn menu(app: &PhotocraftApp, id: LayerId) -> Vec<Option<(String, bool)>> {
+fn menu(app: &GenPhotoApp, id: LayerId) -> Vec<Option<(String, bool)>> {
     let st = app.session.active().unwrap();
     let tree = PhotoLayers::new(app, st, &Default::default(), false, None);
     row_menu(app, &tree, &MenuTarget::new(Some(LayerRowKey::Layer(id))))
@@ -47,7 +47,7 @@ fn offers(menu: &[Option<(String, bool)>]) -> bool {
     menu.iter().flatten().any(|(v, _)| v == FROM_BACKGROUND)
 }
 
-fn last_step(app: &PhotocraftApp) -> Option<String> {
+fn last_step(app: &GenPhotoApp) -> Option<String> {
     app.session.active().unwrap().history.entries().last().cloned()
 }
 

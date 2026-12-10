@@ -2,13 +2,13 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::brush_preset_cmds::UserBrush;
-use texturecraft_engine::core::project::ENVIRONMENTS;
-use texturecraft_engine::materials::{MATERIALS, SmartMaterial};
-use texturecraft_engine::smart_masks::SMART_MASKS;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::saved_search::SavedSearch;
-use texturecraft_ui_egui::shelf_view::ShelfView;
+use gentexture_engine::brush_preset_cmds::UserBrush;
+use gentexture_engine::core::project::ENVIRONMENTS;
+use gentexture_engine::materials::{MATERIALS, SmartMaterial};
+use gentexture_engine::smart_masks::SMART_MASKS;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::saved_search::SavedSearch;
+use gentexture_ui_egui::shelf_view::ShelfView;
 
 /// The reference's capture window: its Assets panel shows four columns there
 const REFERENCE_WINDOW: egui::Vec2 = egui::vec2(1920.0, 1032.0);
@@ -27,12 +27,12 @@ const SAVED_SPACING_CHANGE: f32 = 0.25;
 const REFERENCE_COLUMNS: usize = 4;
 
 /// The sample project with the shelf on the Materials type
-fn shelf(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn shelf(size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = MATERIALS_TYPE;
     harness.run_steps(4);
     harness
@@ -46,7 +46,7 @@ fn plain_materials() -> Vec<&'static SmartMaterial> {
 }
 
 /// A clickable node labelled `label` (its tooltip, once shown, has the same label)
-fn button<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn button<'a>(harness: &'a Harness<'_, GenTextureApp>, label: &'a str) -> egui_kittest::Node<'a> {
     harness.get_all_by_label(label).next().unwrap_or_else(|| panic!("no {label}"))
 }
 
@@ -352,12 +352,12 @@ const TYPE_DROPDOWN: [&str; 10] =
     ["Materials", "Smart materials", "Smart masks", "Filters", "Brushes", "Alphas", "Textures", "Environments", "Fonts", "Show all"];
 
 /// The node labelled `label` added last (a popup's entry is newer than any other with its label)
-fn latest_node_with_label<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn latest_node_with_label<'a>(harness: &'a Harness<'_, GenTextureApp>, label: &'a str) -> egui_kittest::Node<'a> {
     harness.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}"))
 }
 
 /// Hover `label` long enough for its tooltip and tell whether the "Not available yet" hint shows
-fn shows_not_available(harness: &mut Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn shows_not_available(harness: &mut Harness<'_, GenTextureApp>, label: &str) -> bool {
     let center = latest_node_with_label(harness, label).rect().center();
     harness.hover_at(center);
     harness.run_steps(30);
@@ -460,11 +460,11 @@ fn the_splitter_resizes_both_panes_and_the_split_is_saved() {
 
     // States saved before the splitter existed still load the default
     let saved = serde_json::to_value(&harness.state().ui).unwrap();
-    let restored: texturecraft_ui_egui::state::UiState = serde_json::from_value(saved.clone()).unwrap();
+    let restored: gentexture_ui_egui::state::UiState = serde_json::from_value(saved.clone()).unwrap();
     assert_eq!(restored.shelf_panes_split, harness.state().ui.shelf_panes_split);
     let mut older = saved;
     assert!(older.as_object_mut().unwrap().remove("shelf_panes_split").is_some(), "the saved state names the split");
-    let restored: texturecraft_ui_egui::state::UiState = serde_json::from_value(older).unwrap();
+    let restored: gentexture_ui_egui::state::UiState = serde_json::from_value(older).unwrap();
     assert_eq!(restored.shelf_panes_split, initial_share);
 }
 
@@ -505,7 +505,7 @@ fn the_smallest_path_pane_can_scroll_to_its_last_library() {
     assert!(last_row.center().y < toolbar.top(), "the final library should be above the toolbar: {last_row:?}");
 }
 
-fn scroll_pane_to_end(harness: &mut Harness<'_, TextureCraftApp>, heading: &str) {
+fn scroll_pane_to_end(harness: &mut Harness<'_, GenTextureApp>, heading: &str) {
     let heading = harness.get_by_label(heading).rect();
     harness.hover_at(egui::pos2(heading.left() + 24.0, heading.bottom() + 12.0));
     harness.run_steps(1);
@@ -564,12 +564,12 @@ fn the_favorites_search_shows_only_favorites_until_all_is_picked() {
 }
 
 /// The shelf on the Materials type with the first plain material made a favorite through its menu
-fn shelf_with_a_favorite(session: texturecraft_engine::Session) -> Harness<'static, TextureCraftApp> {
+fn shelf_with_a_favorite(session: gentexture_engine::Session) -> Harness<'static, GenTextureApp> {
     let favorite = plain_materials()[0].label;
     let mut harness = Harness::builder()
         .with_size(REFERENCE_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = MATERIALS_TYPE;
     harness.run_steps(4);
     button(&harness, favorite).click_secondary();
@@ -581,7 +581,7 @@ fn shelf_with_a_favorite(session: texturecraft_engine::Session) -> Harness<'stat
 
 #[test]
 fn a_search_saved_under_favorites_shows_only_favorites_again() {
-    let mut harness = shelf_with_a_favorite(texturecraft_engine::sample_session(256, 64).unwrap());
+    let mut harness = shelf_with_a_favorite(gentexture_engine::sample_session(256, 64).unwrap());
     harness.state_mut().ui.shelf_panes.saved_searches = true;
     harness.run_steps(3);
     button(&harness, "Favorites").click();
@@ -601,8 +601,8 @@ fn a_search_saved_under_favorites_shows_only_favorites_again() {
 
 #[test]
 fn hiding_non_applicable_folders_under_favorites_hides_the_folders_of_other_assets() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    let png = texturecraft_engine::formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
+    let png = gentexture_engine::formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
     session.import_resource_bytes("photo.png", png).unwrap();
     let mut harness = shelf_with_a_favorite(session);
     harness.state_mut().ui.shelf_tab = EVERY_TYPE;
@@ -641,6 +641,6 @@ fn the_edge_between_the_panes_and_the_grid_drags_and_the_width_is_saved() {
     assert!(harness.state().ui.shelf_panes_share > initial_share, "the panes take a larger share");
 
     let saved = serde_json::to_value(&harness.state().ui).unwrap();
-    let restored: texturecraft_ui_egui::state::UiState = serde_json::from_value(saved).unwrap();
+    let restored: gentexture_ui_egui::state::UiState = serde_json::from_value(saved).unwrap();
     assert_eq!(restored.shelf_panes_share, harness.state().ui.shelf_panes_share, "the width is saved");
 }

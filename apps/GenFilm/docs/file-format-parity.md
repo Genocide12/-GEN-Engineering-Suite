@@ -4,8 +4,8 @@
 
 Containers, stills, audio files, project and interchange files, captions and presets. Codecs inside
 the containers are in [codec-parity.md](codec-parity.md). Our import list is
-`filmcraft_media::{VIDEO,AUDIO,STILL}_EXTENSIONS` plus the openers in `filmcraft_codecs::openers()`;
-our export list is `filmcraft_export::Format`. Premiere's list is from Adobe's supported-formats
+`genfilm_media::{VIDEO,AUDIO,STILL}_EXTENSIONS` plus the openers in `genfilm_codecs::openers()`;
+our export list is `genfilm_export::Format`. Premiere's list is from Adobe's supported-formats
 documentation and the exporter folders in the installed bundle's `MediaIO/systempresets` (names
 only). "Tested" names the evidence.
 
@@ -57,16 +57,16 @@ only). "Tested" names the evidence.
 2. Set **Edit ▸ Preferences ▸ Media ▸ Indeterminate Media Timebase** to the frame rate you want.
 3. Choose **File ▸ Import Image Sequence…** and select the first numbered frame you want. In the
    **Media Browser**, you can instead right-click that frame and choose **Import as Image Sequence**.
-4. FilmCraft adds one clip to the Project panel. Drag it to the Timeline as you would a video clip.
+4. GenFilm adds one clip to the Project panel. Drag it to the Timeline as you would a video clip.
 
 The selected image sets the starting frame. If the numbering has a gap later in the sequence,
-FilmCraft holds the previous frame through that gap.
+GenFilm holds the previous frame through that gap.
 
 For CinemaDNG, a valid frame-rate tag on the first imported frame takes precedence. For example,
 frames tagged at 23.976 fps import at that rate with a 25 fps preference. Check the imported clip's
 frame rate in the Project panel.
 
-For EffectCraft, see its [image sequence import guide](https://github.com/storytold/effectcraft/blob/main/docs/user/guides/import-footage.md#import-an-image-sequence).
+For GenEffect, see its [image sequence import guide](https://github.com/storytold/effectcraft/blob/main/docs/user/guides/import-footage.md#import-an-image-sequence).
 
 | Format | Premiere | Read | Write (frame / sequence) | % |
 |---|---|---|---|---|

@@ -2,8 +2,8 @@
 //! hover a border and drag it, and to pick a cell, or the table, and change its background from the
 //! toolbar. Column borders are in `board_table_columns_tests`.
 
-use figcraft_doc::{BoardItem, Document, NodeId};
-use figcraft_geom::Point;
+use genfig_doc::{BoardItem, Document, NodeId};
+use genfig_geom::Point;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -172,8 +172,8 @@ fn sized_rows_and_coloured_cells_save_and_reopen() {
     let (mut s, t, made) = table();
     edit(&mut s, t, "resizeRow", 0, 100.0);
     s.execute("board.setColor", &json!({"ids": [made["cells"][0][1]], "color": "blue"})).unwrap();
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (open, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = genfig_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (open, _) = genfig_format::load_bytes(&bytes).unwrap();
     let row = rows(&open, t)[0];
     assert_eq!(open.node(row).unwrap().height, 100.0);
     let cell = open.node(row).unwrap().children[1];

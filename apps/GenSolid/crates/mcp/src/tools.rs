@@ -5,11 +5,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use serde_json::{Map, Value, json};
-use solidcraft_engine::io::vfs;
-use solidcraft_engine::schema::ParamCheck;
-use solidcraft_engine::timing;
+use gensolid_engine::io::vfs;
+use gensolid_engine::schema::ParamCheck;
+use gensolid_engine::timing;
 
-use solidcraft_mcp_server::{Effect, object, string, tool};
+use gensolid_mcp_server::{Effect, object, string, tool};
 
 use crate::backend::{Backend, STILL_RUNNING};
 use crate::options::Options;
@@ -83,7 +83,7 @@ fn default_word(step_mode: bool) -> &'static str {
     if step_mode { "true: this server runs in step mode" } else { "false" }
 }
 
-/// The tools `solidcraft-cli mcp` lists by default ([`Options::core_tools`]): the command search
+/// The tools `gensolid-cli mcp` lists by default ([`Options::core_tools`]): the command search
 /// and call pair, which reach every command, and the session tools an agent uses on most calls,
 /// `screenshot` among them: an agent asked for a picture of the design must see this server's own
 /// tool, or it reaches for another server's. The others still answer when called by name, and `--all-tools` lists them.
@@ -108,8 +108,8 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
     let mut defs = vec![
         tool(
             "version",
-            "SolidCraft version",
-            "The SolidCraft build answering this session: {version, commit, mode}. Connected to an app, reports that app's \
+            "GenSolid version",
+            "The GenSolid build answering this session: {version, commit, mode}. Connected to an app, reports that app's \
              version and source commit with mode app; otherwise reports this headless build with mode headless. \
              The commit is unknown when unavailable. Reads metadata without opening Help or returning diagnostics.",
             object(json!({}), &[]),
@@ -155,7 +155,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "find_commands",
             "Find commands",
-            "Search SolidCraft's commands (sketch, solid, surface, sheet metal, assembly joints, parameters, file, view…) by \
+            "Search GenSolid's commands (sketch, solid, surface, sheet metal, assembly joints, parameters, file, view…) by \
              words. Returns the best matches, each {id, label, input, types, doc}: `input` is its parameters as a short \
              signature (`name?` optional, `a|b` the choices, `T[]` a list), `types` spells out each named type once, and \
              `doc` is the start of its parameter notes (`detail: true` for all of them). Run one with call_command or as a \
@@ -173,7 +173,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "call_command",
             "Call a command",
-            "Run any SolidCraft command by id (find_commands finds it) with JSON params, exactly as the toolbar does; never \
+            "Run any GenSolid command by id (find_commands finds it) with JSON params, exactly as the toolbar does; never \
              opens a dialog. The params are checked against the command's schema first: a mismatch is refused, naming the \
              field, and nothing runs. Lengths are mm; numbers may be expressions (\"w / 2\", \"30 deg\"). Feature commands \
              return the feature's id and the bodies it created, changed and removed; sketch commands return the ids they \
@@ -203,7 +203,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              and name, every body (bodies) and the bodies the feature created, changed and removed (created_bodies, changed_bodies, removed_bodies). \
              view.pick {rays: [{origin, dir}…]} answers, for each world ray, the body, face, exact world point, outward normal and depth where it first meets \
              the design (null where it meets nothing), headless too; all: true lists every body it meets, nearest first, and bodies: [names] picks among those bodies only. \
-             Connected to the running SolidCraft app, view.pick {pixels: [[x,y]…]} answers the same \
+             Connected to the running GenSolid app, view.pick {pixels: [[x,y]…]} answers the same \
              under pixels of a screenshot; pixels are unavailable in headless MCP, including with frame: \"model\" (read-only; docs/control-protocol.md). \
              `expect` {volume_mm3, tol, bodies, bbox} checks the design after the command (as `batch` does) and flags a mismatch.",
             object(
@@ -254,7 +254,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                         "items": {"type": "object", "properties": {"command": {"type": "string"}, "params": {"type": "object"}}, "required": ["command"]},
                     },
                     "path": string("Instead of `commands`: a JSON file holding the steps, an array or {\"commands\": [...]} (as \
-                     `solidcraft-cli run` takes and `solidcraft-cli script` writes), read by this server within the folders the \
+                     `gensolid-cli run` takes and `gensolid-cli script` writes), read by this server within the folders the \
                      agent may use; the steps run as if they had been sent here"),
                     "rollback": {"type": "boolean", "description": "Undo completed steps when one fails (default true)"},
                     "dry_run": {"type": "boolean", "description": "Run all steps normally (including measure/inspect and `expect`), then unconditionally roll back all document, model and undo/redo history changes so the session is unchanged (`dry_run: true`, `rolled_back: true`). Refuses disk-writing/external steps such as save and export, layout steps and `rollback: false` before anything runs (default false)"},
@@ -376,11 +376,11 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "screenshot",
             "Look at the design",
-            "A picture of the SolidCraft design: renders it and returns the PNG in the reply as an image, to look at or show \
+            "A picture of the GenSolid design: renders it and returns the PNG in the reply as an image, to look at or show \
              the user. Call it with no arguments whenever an image, render, preview or screenshot of the part is wanted; it needs \
              no window. Headless: the whole model fitted to a 960 x 600 picture from the iso view, drawn on a GPU \
              with the viewport's pipelines (a software GPU driver where there is no GPU), or by the CPU rasterizer, without \
-             analysis colours, where no GPU driver can draw it or SOLIDCRAFT_GPU=cpu. \
+             analysis colours, where no GPU driver can draw it or GENSOLID_GPU=cpu. \
              Connected to the app: a screenshot of the window (source \"window\", the default) or a render of the model \
              with the app's camera (source \"model\"). Both show an active section (inspect.section) with its cut face \
              capped. A model render's reply names what drew it in `renderer` (`gpu`, `gpu-software` or `cpu`, with a \
@@ -460,7 +460,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "path": string("Output file"),
                     "format": {"type": "string", "enum": ["step", "stp", "iges", "igs", "3mf", "3mf-tagged", "stl", "stla", "obj", "glb", "usd", "usda", "usdc", "usdz", "3dm", "urdf", "mjcf", "sdf"]},
                     "bodies": {"type": "array", "items": {"type": "string"}, "description": "Body names (default: all; not with urdf or mjcf)"},
-                    "writer": {"type": "string", "enum": ["solidcraft", "cadmpeg"], "description": "STEP and IGES only: SolidCraft's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
+                    "writer": {"type": "string", "enum": ["gensolid", "cadmpeg"], "description": "STEP and IGES only: GenSolid's own writer (default), or cadmpeg's, which writes STEP AP242 with the components and colours but no solid names, and IGES 5.3 with each body where the design shows it; refused for other formats"},
                     "quality": {"type": "string", "enum": ["standard", "fine", "finest"], "description": "stl, stla, obj, 3mf, glb, usd, 3dm, urdf and sdf: how closely the mesh follows curved faces, a chord tolerance of 2e-4, 5e-5 or 1e-5 of each body's size (default standard)"},
                     "chord": {"type": "number", "minimum": 0.001, "maximum": 1000, "description": "Instead of quality, for the same formats: one chord tolerance for every body, in mm; coarser gives fewer triangles (a simulator's limit on triangles per mesh file). Refused with quality"},
                     "lay_on_print_faces": {"type": "boolean", "description": "stl, stla and 3mf: write each body that has a print face (body.print_face) laid on it, as a slicer export lays it; the reply's print_faces names the bodies laid (default false: as they lie in the design)"},
@@ -468,7 +468,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
                     "place_meshes": {"type": "boolean", "description": "urdf: write the meshes where mesh_prefix points, making its folder (default false: next to the .urdf)"},
                     "effort": {"type": "number", "description": "urdf: effort limit for joints with none saved, N or N m (default 1000)"},
                     "velocity": {"type": "number", "description": "urdf: velocity limit for joints with none saved, m/s or rad/s (default 10)"},
-                    "hierarchy": {"type": "boolean", "description": "glb: false writes every body flat under the root in world coordinates, as SolidCraft 0.40 did (default true: a named node per occurrence)"},
+                    "hierarchy": {"type": "boolean", "description": "glb: false writes every body flat under the root in world coordinates, as GenSolid 0.40 did (default true: a named node per occurrence)"},
                     "images": {"type": "boolean", "description": "urdf and usd: also write each picture shown on the model as a textured visual; usd writes it only in a .usdz package (default false)"},
                     "physics": {"type": "boolean", "description": "usd: also write the joints, grounded parts and each component's mass as OpenUSD physics, for a simulator (default false)"},
                     "render_setup": string("usd: the saved render setup whose image textures a .usdz package holds (default: none)"),
@@ -490,11 +490,11 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "crash_reports",
             "Crash reports",
-            "SolidCraft's crash reports on this computer (the app's when connected to it). Without `id`: the list, newest \
+            "GenSolid's crash reports on this computer (the app's when connected to it). Without `id`: the list, newest \
              first (id, kind, time, message, command, count, version, path, replayable). With `id`: the whole report: \
              message, location, backtrace, app version and commit, system, the command that crashed and the recent ones, \
-             and design_path / replay_path when it can be replayed: `solidcraft-cli crashes replay <id>`, or \
-             `solidcraft-cli run <replay_path> --in <design_path>`. Reports never leave this computer.",
+             and design_path / replay_path when it can be replayed: `gensolid-cli crashes replay <id>`, or \
+             `gensolid-cli run <replay_path> --in <design_path>`. Reports never leave this computer.",
             object(
                 json!({
                     "id": string("A report id from the list"),
@@ -745,7 +745,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "open",
             "Open a design",
-            "Open a .sc design file (or a .solidcraft one from an earlier release), a STEP file (.step/.stp: a new design whose bodies come from the file, as an \
+            "Open a .sc design file (or a .gensolid one from an earlier release), a STEP file (.step/.stp: a new design whose bodies come from the file, as an \
              Import base feature in a component named after the file; an assembly's parts become nested components) or a \
              mesh (.3mf/.stl/.obj/.glb/.gltf: mesh bodies in such a component; a glTF file's nodes become nested components and its \
              materials appearances) or a KiCad board (.kicad_pcb, or the project's .kicad_pro: a new design with the board as a solid, its copper, \
@@ -754,7 +754,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              that has Y up opens lying on its back: `up: \"y\"` turns its component a quarter turn about X (Y becomes Z). glTF is Y up, \
              so it is turned by default (`up: \"z\"` keeps its axes). `names` picks what the bodies are named after when the solids' own names say nothing useful. \
              An OpenUSD file (.usd/.usda/.usdc/.usdz) opens as meshes, turned to Z up when the stage says Y is up; `geometry: \"exact\"` brings its exact B-rep \
-             where it has one (as SolidCraft's own OpenUSD exports carry) as B-rep bodies of an Import feature instead. \
+             where it has one (as GenSolid's own OpenUSD exports carry) as B-rep bodies of an Import feature instead. \
              A file of another kind opens with an installed importer plugin that claims its extension (the `<plugin>.<entry>` tools \
              titled \"Open .ext files with …\" list them). \
              A KiCad board takes the options `thickness`, `components`, `copper`, `silkscreen`, `color` and `representation`, the same as \
@@ -763,7 +763,7 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
              folders is refused with the folder named, and the user allows it with `--allow-path`.",
             object(
                 open_properties(json!({
-                    "path": string("Path to a .sc (or .solidcraft), .step/.stp, .3mf, .stl, .obj, .glb, .gltf, OpenUSD (.usd, .usda, .usdc, .usdz) or KiCad board (.kicad_pcb, or the project's .kicad_pro) file"),
+                    "path": string("Path to a .sc (or .gensolid), .step/.stp, .3mf, .stl, .obj, .glb, .gltf, OpenUSD (.usd, .usda, .usdc, .usdz) or KiCad board (.kicad_pcb, or the project's .kicad_pro) file"),
                     "up": {"type": "string", "enum": ["z", "y"], "description": "STEP, glTF and OpenUSD only. z keeps the file's axes; y: the file has Y up, so its bodies are turned to stand Z up. Default: z for STEP, y for glTF, the stage's own up axis for OpenUSD"},
                     "geometry": {"type": "string", "enum": ["meshes", "exact"], "description": "OpenUSD only. meshes (default): its meshes as mesh bodies; exact: its exact B-rep where it has one as B-rep bodies of an Import feature, and only its meshes with no B-rep as mesh bodies"},
                     "new_tab": {"type": "boolean", "description": "Open the file in a tab of its own, after the active one, and show it, even when the active design is empty, so the design that was open stays open. Desktop app only. Default: false: a design that is not empty is kept in its tab and the file gets one, an empty one is replaced"},
@@ -776,9 +776,9 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "save",
             "Save the design",
-            "Save the design to `path` or its current file (a design opened as .solidcraft keeps that name). New designs are .sc files. The default is a design container; a .json path selects plain JSON. Set format to container or json to override the path. \
+            "Save the design to `path` or its current file (a design opened as .gensolid keeps that name). New designs are .sc files. The default is a design container; a .json path selects plain JSON. Set format to container or json to override the path. \
              By default the path must lie in one of the agent's folders: the folder of a design opened or saved in this session (not its hidden files), \
-             SolidCraft's recovery folder, or a folder this server was started with `--allow-path DIR`. For a folder outside them, ask the user \
+             GenSolid's recovery folder, or a folder this server was started with `--allow-path DIR`. For a folder outside them, ask the user \
              to add `--allow-path` and that folder to this server's arguments in their MCP client configuration.",
             object(
                 json!({
@@ -793,13 +793,13 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
         tool(
             "skill_reference",
             "Skill reference",
-            "Read a document of SolidCraft's bundled agent skills (solidcraft-modeling, solidcraft-mechanisms, \
-             solidcraft-editing, solidcraft-checking, solidcraft-reporting, solidcraft-sheetmetal) from the copy built into SolidCraft. \
+            "Read a document of GenSolid's bundled agent skills (gensolid-modeling, gensolid-mechanisms, \
+             gensolid-editing, gensolid-checking, gensolid-reporting, gensolid-sheetmetal) from the copy built into GenSolid. \
              `file` defaults to reference.md, or SKILL.md for skills without reference.md; each skill also has SKILL.md. \
              Unknown skills or files are refused with the available ones.",
             object(
                 json!({
-                    "skill": string("Skill name, such as solidcraft-modeling"),
+                    "skill": string("Skill name, such as gensolid-modeling"),
                     "file": {"type": "string", "description": "Document of that skill (defaults to reference.md, or SKILL.md when the skill has none)", "default": "reference.md"},
                 }),
                 &["skill"],
@@ -951,11 +951,11 @@ fn text_result(v: &Value, is_error: bool, opts: Options) -> Value {
         Value::String(s) => s.clone(),
         v => opts.json_text(v),
     };
-    let mut r = solidcraft_mcp_server::text_result(text, is_error);
+    let mut r = gensolid_mcp_server::text_result(text, is_error);
     if is_error
         && let Some(reason) = v
             .as_str()
-            .and_then(solidcraft_engine::panels::commands::structured_error)
+            .and_then(gensolid_engine::panels::commands::structured_error)
             .or_else(|| v.get("failed").and_then(|failed| failed.get("panel_error")).cloned())
     {
         r["structuredContent"] = json!({"panel_error":reason});
@@ -978,7 +978,7 @@ const AGENT_PREFERENCES: &[&str] =
 /// out-of-band cancellation flag (`notifications/cancelled`).
 #[derive(Clone, Default)]
 pub struct CallContext {
-    pub progress: Option<solidcraft_mcp_server::ProgressReporter>,
+    pub progress: Option<gensolid_mcp_server::ProgressReporter>,
     pub cancel: Option<Arc<AtomicBool>>,
 }
 
@@ -1027,10 +1027,10 @@ const READ_ONLY_COMMANDS: &[&str] = &[
 /// Whether `command` (resolved case-insensitively and trimmed as the engine does, or matched
 /// directly for control-only command names) is a pure read-only command.
 pub(crate) fn is_read_only_command(command: &str) -> bool {
-    let Some(trimmed) = solidcraft_engine::normalize_command_id(command) else {
+    let Some(trimmed) = gensolid_engine::normalize_command_id(command) else {
         return false;
     };
-    if let Some(spec) = solidcraft_engine::find_command(trimmed) {
+    if let Some(spec) = gensolid_engine::find_command(trimmed) {
         return READ_ONLY_COMMANDS.contains(&spec.id);
     }
     READ_ONLY_COMMANDS.iter().any(|candidate| candidate.eq_ignore_ascii_case(trimmed))
@@ -1101,7 +1101,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.in_process()
     }
 
-    fn step_state(&mut self) -> Option<std::sync::Arc<solidcraft_engine::step_delta::StepState>> {
+    fn step_state(&mut self) -> Option<std::sync::Arc<gensolid_engine::step_delta::StepState>> {
         self.inner.step_state()
     }
 
@@ -1109,7 +1109,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.notice()
     }
 
-    fn param_check(&self) -> solidcraft_engine::schema::ParamCheck {
+    fn param_check(&self) -> gensolid_engine::schema::ParamCheck {
         self.inner.param_check()
     }
 
@@ -1122,7 +1122,7 @@ impl Backend for DocumentScopedBackend<'_> {
         self.inner.side_channel()
     }
 
-    fn set_progress(&mut self, progress: Option<solidcraft_mcp_server::ProgressReporter>) {
+    fn set_progress(&mut self, progress: Option<gensolid_mcp_server::ProgressReporter>) {
         self.inner.set_progress(progress);
     }
 
@@ -1184,7 +1184,7 @@ fn call_tool_inner(b: &mut dyn Backend, name: &str, args: &Value, a: &Map<String
         "batch" => return batch(b, a, opts, ctx),
         "check_parameters" => return check_parameters(b, a, opts),
         "execute" => return execute(b, a, opts),
-        "find_commands" => crate::find::find_commands(&solidcraft_engine::command_specs(), a),
+        "find_commands" => crate::find::find_commands(&gensolid_engine::command_specs(), a),
         "call_command" => return call_command(b, a, opts),
         "inspect_design" if opts.compact => inspect_design_compact(b, a),
         _ => dispatch(b, name, a),
@@ -1474,14 +1474,14 @@ fn command_error(command: &str, error: String) -> String {
     let near = (normalized.len() / 4).max(2);
     let verb = id.rsplit(['.', ' ', '-']).find(|s| !s.is_empty());
     let words: Vec<_> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|s| !s.is_empty()).collect();
-    let mut closest: Vec<_> = solidcraft_engine::command_specs()
+    let mut closest: Vec<_> = gensolid_engine::command_specs()
         .into_iter()
         .filter_map(|spec| {
             let candidate = normalize(spec.id);
             let distance = command_distance(&normalized, &candidate);
             let shared = spec.id.split('.').filter(|word| words.iter().any(|w| w.eq_ignore_ascii_case(word))).count();
             let same_verb = verb.is_some_and(|v| spec.id.rsplit('.').next().is_some_and(|cand_verb| cand_verb.eq_ignore_ascii_case(v)));
-            let alternative = solidcraft_engine::cmd::command_verb_alternative(id, spec.id);
+            let alternative = gensolid_engine::cmd::command_verb_alternative(id, spec.id);
             (alternative || distance <= near || same_verb || shared > 0).then_some((
                 normalized != candidate,
                 !alternative,
@@ -1547,7 +1547,7 @@ fn command_distance(a: &str, b: &str) -> usize {
 /// own (the engine's `kicad_open_properties`, not a copy).
 fn open_properties(mut own: Value) -> Value {
     if let Some(map) = own.as_object_mut() {
-        map.extend(solidcraft_engine::schema::file::kicad_open_properties());
+        map.extend(gensolid_engine::schema::file::kicad_open_properties());
     }
     own
 }
@@ -1556,7 +1556,7 @@ fn open_properties(mut own: Value) -> Value {
 fn open_params(a: &Map<String, Value>) -> Value {
     let keys: Vec<&str> = ["path", "new_tab", "up", "names", "geometry"]
         .into_iter()
-        .chain(solidcraft_engine::schema::file::KICAD_OPEN_OPTIONS.iter().copied())
+        .chain(gensolid_engine::schema::file::KICAD_OPEN_OPTIONS.iter().copied())
         .collect();
     pick(a, &keys)
 }
@@ -1604,11 +1604,11 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
     match name {
         "version" => {
             let info = b.call("ui.help", json!({}))?;
-            let version = info.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("SolidCraft did not report a version")?;
+            let version = info.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("GenSolid did not report a version")?;
             let commit = match info.get("commit") {
                 None | Some(Value::Null) => "unknown",
                 Some(Value::String(s)) if !s.is_empty() => s,
-                _ => return Err("SolidCraft reported an invalid source commit".into()),
+                _ => return Err("GenSolid reported an invalid source commit".into()),
             };
             // Auto may have discovered the app while making this call.
             Ok(json!({"version": version, "commit": commit, "mode": if b.has_ui() { "app" } else { "headless" }}))
@@ -1675,7 +1675,7 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
             let mut result = json!({"body": a.get("body")});
             if let Some(filter) = normal_filter {
                 let normal = xyz(filter).ok_or("face_normal must have three finite coordinates")?;
-                let cosine = solidcraft_engine::kernel::direction_cosine;
+                let cosine = gensolid_engine::kernel::direction_cosine;
                 if cosine(normal, normal).is_none() {
                     return Err("normal must be a nonzero vector".into());
                 }
@@ -2030,7 +2030,7 @@ pub(crate) fn batch_step_command(step: &Value) -> Option<(&'static str, Value)> 
     } else {
         (command.as_str(), params)
     };
-    solidcraft_engine::find_command(id).map(|spec| (spec.id, params))
+    gensolid_engine::find_command(id).map(|spec| (spec.id, params))
 }
 
 /// A `batch` step as the engine command it runs: an engine command as it is, or one of these
@@ -2173,7 +2173,7 @@ fn batch_step(step: &Value) -> Result<(String, Value, Option<Narrow>), String> {
 fn tool_step_arguments(step: &Value, defs: &[Value]) -> Result<(), String> {
     let tool = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str).unwrap_or_default();
     let arguments = step.get("params").filter(|p| !p.is_null()).cloned().unwrap_or(json!({}));
-    solidcraft_mcp_server::check_arguments(defs, tool, &arguments)
+    gensolid_mcp_server::check_arguments(defs, tool, &arguments)
 }
 
 /// The tool names a `batch` step may not be (or is mapped from): `execute` must not wrap them.
@@ -2492,7 +2492,7 @@ impl BatchOutcome {
 /// Commands that write to disk, trigger external actions, or mutate state outside a document
 /// checkpoint, and therefore cannot run inside a `batch` with `dry_run: true`.
 fn dry_run_refusal(id: &str, params: Option<&Value>) -> Option<String> {
-    let Some(spec) = solidcraft_engine::find_command(id) else {
+    let Some(spec) = gensolid_engine::find_command(id) else {
         if id.eq_ignore_ascii_case("view.pick") {
             return None;
         }
@@ -2559,7 +2559,7 @@ fn dry_run_refusal(id: &str, params: Option<&Value>) -> Option<String> {
             | "diagnostics.crash_test"
     );
     let writes_file = always_side_effect
-        || solidcraft_engine::control_pending::command_effect(canonical, params.unwrap_or(&Value::Null)) == solidcraft_control::Effect::WritesFile
+        || gensolid_engine::control_pending::command_effect(canonical, params.unwrap_or(&Value::Null)) == gensolid_control::Effect::WritesFile
         || (canonical == "assembly.bom" && has_param("path"))
         || (canonical == "inspect.compare_picture" && has_param("overlay"))
         || (canonical == "doc.recover" && params.and_then(|p| p.get("discard")).and_then(Value::as_bool) == Some(true));
@@ -2682,7 +2682,7 @@ fn batch(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options, ctx: &CallC
 /// not be the one it started on. A command this server does not know may do so in a newer app.
 fn changes_design(step: &Value) -> bool {
     let id = step.get("command").or_else(|| step.get("id")).and_then(Value::as_str).unwrap_or_default();
-    solidcraft_engine::find_command(id).is_none_or(|spec| {
+    gensolid_engine::find_command(id).is_none_or(|spec| {
         matches!(
             spec.id,
             "doc.open"
@@ -2751,8 +2751,8 @@ fn layout_step(step: &Value) -> bool {
     command.split('.').next().is_some_and(|area| area.eq_ignore_ascii_case("panel") || area.eq_ignore_ascii_case("layout"))
 }
 
-fn atomic_layout_refusal(count: usize, rule: solidcraft_engine::panels::Rule, detail: &str) -> BatchOutcome {
-    use solidcraft_engine::panels::{commands, error};
+fn atomic_layout_refusal(count: usize, rule: gensolid_engine::panels::Rule, detail: &str) -> BatchOutcome {
+    use gensolid_engine::panels::{commands, error};
     let mut reply = commands::sequential_failure(0, None, commands::error_text(error(rule, detail)), Vec::new());
     reply["ok"] = json!(false);
     reply["applied"] = json!([]);
@@ -2765,7 +2765,7 @@ fn atomic_layout_refusal(count: usize, rule: solidcraft_engine::panels::Rule, de
     BatchOutcome::err(reply)
 }
 
-fn preflight_refusal(refusal: solidcraft_engine::batch_preflight::Refusal, count: usize, rollback: bool, dry_run: bool) -> BatchOutcome {
+fn preflight_refusal(refusal: gensolid_engine::batch_preflight::Refusal, count: usize, rollback: bool, dry_run: bool) -> BatchOutcome {
     let mut reply = refusal.reply(count, rollback);
     reply["ok"] = json!(false);
     reply["applied"] = json!([]);
@@ -2803,7 +2803,7 @@ fn batch_run(
     let rollback = dry_run || a.get("rollback").and_then(Value::as_bool).unwrap_or(true);
     if steps.len() > MAX_BATCH {
         if rollback && steps.iter().any(layout_step) {
-            return atomic_layout_refusal(steps.len(), solidcraft_engine::panels::Rule::CollectionLimit, "atomic layout batch step count cap");
+            return atomic_layout_refusal(steps.len(), gensolid_engine::panels::Rule::CollectionLimit, "atomic layout batch step count cap");
         }
         return BatchOutcome::err(json!(format!("batch too long ({} steps, at most {MAX_BATCH})", steps.len())));
     }
@@ -2831,7 +2831,7 @@ fn batch_run(
             if dry_run && let Some(reason) = dry_run_refusal(id, command_params) {
                 return Err(reason);
             }
-            match solidcraft_engine::find_command(id).map(|spec| spec.id) {
+            match gensolid_engine::find_command(id).map(|spec| spec.id) {
                 Some(c @ ("component.edit_in_place" | "component.finish_edit")) => {
                     Err(format!("`{c}` goes to another design's tab: send it on its own, not in a batch"))
                 }
@@ -2886,9 +2886,9 @@ fn batch_run(
     // and `strict` refuses it here or in the app, as before.
     let level = b.param_check();
     let refusal = match (b.in_process(), level) {
-        (true, ParamCheck::Off) => solidcraft_engine::batch_preflight::check(steps, ParamCheck::Strict, &[]),
-        (true, level) => solidcraft_engine::batch_preflight::check(steps, level, &[]),
-        (false, ParamCheck::Off) => solidcraft_engine::batch_preflight::contracts(steps),
+        (true, ParamCheck::Off) => gensolid_engine::batch_preflight::check(steps, ParamCheck::Strict, &[]),
+        (true, level) => gensolid_engine::batch_preflight::check(steps, level, &[]),
+        (false, ParamCheck::Off) => gensolid_engine::batch_preflight::contracts(steps),
         (false, _) => None,
     };
     if let Some(refusal) = refusal {
@@ -2912,13 +2912,13 @@ fn batch_run(
         o.insert("timings".into(), Value::Bool(true));
         o.insert("profile".into(), Value::Bool(profile));
     }
-    let fits_transport = params.to_string().len().saturating_add(64 * 1024) <= solidcraft_engine::MAX_LINE;
+    let fits_transport = params.to_string().len().saturating_add(64 * 1024) <= gensolid_engine::MAX_LINE;
     let one_request = fits_transport && !step_deltas;
     // Oversized bridged dry runs go step by step: refuse unrecognized commands before taking a checkpoint.
     if dry_run
         && !one_request
         && b.has_ui()
-        && let Some(mut refusal) = solidcraft_engine::batch_preflight::check(steps, solidcraft_engine::schema::ParamCheck::Off, &[])
+        && let Some(mut refusal) = gensolid_engine::batch_preflight::check(steps, gensolid_engine::schema::ParamCheck::Off, &[])
     {
         if let Some(command) = &refusal.command {
             refusal.error = format!("this MCP server does not recognize `{command}`. Run it separately or use `rollback: false`");
@@ -2939,7 +2939,7 @@ fn batch_run(
                 if e.starts_with(crate::backend::NOT_RUNNING)
                     || e.starts_with(STILL_RUNNING)
                     || e.contains(crate::backend::REFUSED_UNRUN)
-                    || e.starts_with(solidcraft_control::NOT_RUN) =>
+                    || e.starts_with(gensolid_control::NOT_RUN) =>
             {
                 return BatchOutcome::err(Value::String(e));
             }
@@ -3028,7 +3028,7 @@ fn batch_run(
         forget_checkpoint(b, dry_checkpoint);
         return atomic_layout_refusal(
             steps.len(),
-            if fits_transport { solidcraft_engine::panels::Rule::Capability } else { solidcraft_engine::panels::Rule::CollectionLimit },
+            if fits_transport { gensolid_engine::panels::Rule::Capability } else { gensolid_engine::panels::Rule::CollectionLimit },
             if fits_transport {
                 "authoritative atomic layout batch capability is unavailable"
             } else {
@@ -3040,7 +3040,7 @@ fn batch_run(
     // Check IDs here and leave parameter checking to the app that executes the steps.
     if rollback
         && b.has_ui()
-        && let Some(mut refusal) = solidcraft_engine::batch_preflight::check(steps, solidcraft_engine::schema::ParamCheck::Off, &[])
+        && let Some(mut refusal) = gensolid_engine::batch_preflight::check(steps, gensolid_engine::schema::ParamCheck::Off, &[])
     {
         forget_checkpoint(b, dry_checkpoint);
         if let Some(command) = &refusal.command {
@@ -3063,23 +3063,23 @@ fn batch_run(
     let mut last: Option<crate::step_delta::Snapshot> = None;
     // With `coalesce_parameters`, each run of plain parameter edits as one edit (#5822); a run
     // whose combined edit is refused goes step by step.
-    for run in solidcraft_engine::batch_params::plan(steps, coalesce) {
+    for run in gensolid_engine::batch_params::plan(steps, coalesce) {
         let singles = match run {
-            solidcraft_engine::batch_params::BatchRun::Step(i) => vec![i],
-            solidcraft_engine::batch_params::BatchRun::Params { steps: indices, changes } => {
+            gensolid_engine::batch_params::BatchRun::Step(i) => vec![i],
+            gensolid_engine::batch_params::BatchRun::Params { steps: indices, changes } => {
                 if ctx.is_cancelled() {
                     let at = indices.first().copied().unwrap_or(results.len());
                     return cancel_batch(b, start, dry_checkpoint, rollback, timed, rows, clock.ms(), steps, results, at);
                 }
                 let watch = step_deltas.then(|| step_before(b, &mut last));
-                let (r, took) = timing::time(profile, || exec(b, "parameters.change", solidcraft_engine::batch_params::combined_params(&changes)));
+                let (r, took) = timing::time(profile, || exec(b, "parameters.change", gensolid_engine::batch_params::combined_params(&changes)));
                 match r {
                     Ok(v) => {
                         if timed {
                             rows.push(took.to_json(indices.first().copied().unwrap_or(0), "parameters.change"));
                         }
                         let d = watch.map(|ms| step_after(b, &mut last, "parameters.change", &v, ms));
-                        let mut run: Vec<Value> = solidcraft_engine::batch_params::step_results(steps, &indices, &v)
+                        let mut run: Vec<Value> = gensolid_engine::batch_params::step_results(steps, &indices, &v)
                             .into_iter()
                             .map(|v| if verbose { v } else { compact(v) })
                             .collect();
@@ -3753,7 +3753,7 @@ fn try_parameters(b: &mut dyn Backend, changes: &Map<String, Value>, reports: &[
 /// name instead; any other refusal (an expression that does not evaluate) is the error. Returns
 /// each parameter's value now and the features rebuilt.
 fn apply_parameters(b: &mut dyn Backend, changes: &Map<String, Value>) -> Result<(Map<String, Value>, Value), String> {
-    let combined = solidcraft_engine::batch_params::combined_params(changes);
+    let combined = gensolid_engine::batch_params::combined_params(changes);
     match exec(b, "parameters.change", combined) {
         Ok(v) => Ok((v["changed"].as_object().cloned().unwrap_or_default(), v["recomputed"].clone())),
         Err(e) if e.contains("`name`") || e.contains("`changes`") => {
@@ -3851,7 +3851,7 @@ static SHOT: AtomicU64 = AtomicU64::new(0);
 /// `screenshot`: render or capture to a file, return it as an MCP image content block.
 fn screenshot(b: &mut dyn Backend, a: &Map<String, Value>) -> Value {
     match capture(b, a) {
-        Ok((png, info)) => solidcraft_mcp_server::image_result(&png, "image/png", info.to_string()),
+        Ok((png, info)) => gensolid_mcp_server::image_result(&png, "image/png", info.to_string()),
         Err(e) => text_result(&Value::String(e), true, Options::default()),
     }
 }
@@ -3874,7 +3874,7 @@ fn compare_picture(b: &mut dyn Backend, a: &Map<String, Value>, opts: Options) -
                 obj.remove("overlay");
             }
             match png {
-                Ok(png) => solidcraft_mcp_server::image_result(&png, "image/png", info.to_string()),
+                Ok(png) => gensolid_mcp_server::image_result(&png, "image/png", info.to_string()),
                 Err(e) => {
                     info["overlay_error"] = json!(format!("{path}: {e} (is the app on another machine?)"));
                     json!({"content": [{"type": "text", "text": info.to_string()}]})

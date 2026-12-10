@@ -16,8 +16,8 @@
 use craft::pdf::syntax::object::stream::{ImageColorSpace, ImageDecodeParams};
 use craft::pdf::syntax::object::{Array, Dict, Name, Stream};
 use craft::pdf::syntax::{Filter, Pdf};
-use vectorcraft_doc::ImageBlob;
-use vectorcraft_doc::cmyk::{Inks, MAX_CMYK_PIXELS, jpeg_components, jpeg_with_icc};
+use genvector_doc::ImageBlob;
+use genvector_doc::cmyk::{Inks, MAX_CMYK_PIXELS, jpeg_components, jpeg_with_icc};
 
 use crate::images::{MAX_ICC, valid_icc};
 use crate::import_color::ink_names;

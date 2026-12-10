@@ -4,8 +4,8 @@
 
 use craft_geom::FillRule;
 use kurbo::{BezPath, PathEl, Point, Shape as _};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, StrokeLayer};
+use genvector_color::{Color, Paint};
+use genvector_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, StrokeLayer};
 
 use super::plot::{CANVAS, FAR_AWAY, HATCHES, LABELS, PAGES, RASTER, SYMBOLS, TICKS, TOO_MANY_POINTS, WINDOW};
 use super::*;
@@ -375,7 +375,7 @@ fn labels_comments_and_unknown_instructions_are_skipped() {
     let i = plot("IN;SP1;LBPD9999,9999\x03DT*,1;LBPU0,0;PD5000,5000*CO\"PD8000,8000\";PD1016,0;PU;ZZ1,2;QQ;");
     let shapes = leaves(&i.document);
     assert_eq!(shapes.len(), 1);
-    assert_eq!(i.warnings, [LABELS.to_string(), "2 instructions of kinds VectorCraft doesn't read were skipped".to_string()]);
+    assert_eq!(i.warnings, [LABELS.to_string(), "2 instructions of kinds GenVector doesn't read were skipped".to_string()]);
     // Symbol mode's symbols aren't drawn, with a warning; its lines are.
     let i = plot("IN;SP1;SM*;PD100,0;SM;");
     assert_eq!((i.warnings.clone(), leaves(&i.document).len()), (vec![SYMBOLS.to_string()], 1));
@@ -416,7 +416,7 @@ fn each_page_has_its_own_artboard() {
     assert_eq!(names, ["Artboard 1", "Artboard 2", "Artboard 3"]);
     // A row from left to right, the gap apart, their tops aligned.
     for w in boards.windows(2) {
-        assert!((w[1].x0 - w[0].x1 - vectorcraft_doc::ARTBOARD_GAP).abs() < 1e-9, "{boards:?}");
+        assert!((w[1].x0 - w[0].x1 - genvector_doc::ARTBOARD_GAP).abs() < 1e-9, "{boards:?}");
         assert_eq!(w[1].y0, w[0].y0, "{boards:?}");
     }
     // Each page's art lies on its own artboard, at its size.
@@ -444,7 +444,7 @@ fn each_page_has_its_own_artboard() {
 
 #[test]
 fn page_artboards_stay_on_the_canvas() {
-    let on_canvas = |r: kurbo::Rect| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.abs() <= vectorcraft_doc::MAX_COORD);
+    let on_canvas = |r: kurbo::Rect| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.abs() <= genvector_doc::MAX_COORD);
     // 1,000 pages about 4,252 pt wide fill more than one row: the rest start new rows below.
     let i = plot(&format!("IN;SP1;{}", "PA0,0;PD60000,0;PU;PG;".repeat(1000)));
     assert!(i.warnings.is_empty(), "{:?}", i.warnings);

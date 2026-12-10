@@ -53,13 +53,13 @@ use craft::ui::tile_grid::{Tile, TileGrid, TilePartEvent};
 use egui::{Context, TextureHandle, Ui};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, ExportAsset};
-use vectorcraft_engine::cmd::fileio::{self, ArtboardPick, pdf};
-use vectorcraft_engine::cmd::params::drop_unread_row_options;
+use genvector_doc::{Document, ExportAsset};
+use genvector_engine::cmd::fileio::{self, ArtboardPick, pdf};
+use genvector_engine::cmd::params::drop_unread_row_options;
 
 use super::screen_formats::{self, PresetPick, SETTINGS};
 use super::{png_options, svg_options};
-use crate::{VectorcraftApp, io};
+use crate::{GenVectorApp, io};
 
 /// The dialog's key on the host.
 pub const KIND: &str = "exportForScreens";
@@ -114,7 +114,7 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 }
 
 /// The active document.
-fn active_doc(app: &VectorcraftApp) -> Option<&Document> {
+fn active_doc(app: &GenVectorApp) -> Option<&Document> {
     app.session.active().map(|st| &*st.doc)
 }
 
@@ -132,7 +132,7 @@ pub(crate) fn saved_rows(saved: &Map<String, Value>) -> (Vec<Value>, Option<&str
 }
 
 /// Open the dialog on its Assets tab with `checked` assets checked (every asset when `None`).
-pub(crate) fn open_assets(app: &mut VectorcraftApp, checked: Option<&[u64]>) {
+pub(crate) fn open_assets(app: &mut GenVectorApp, checked: Option<&[u64]>) {
     open(app);
     let shown: Vec<u64> = active_doc(app).map(|doc| picture_assets(doc).iter().map(|a| a.id).collect()).unwrap_or_default();
     let Some(dialogs) = app.dialogs() else { return };
@@ -153,7 +153,7 @@ pub(crate) fn open_assets(app: &mut VectorcraftApp, checked: Option<&[u64]>) {
 /// 1x, into the Desktop, with Create Sub-folders on), every asset checked. While the Artboard tool
 /// is in use, the artboards it has selected (the rows the Artboards panel highlights) are the ones
 /// chosen instead.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut GenVectorApp) {
     let (n, saved, assets) = active_doc(app)
         .map(|doc| (doc.artboards.len(), doc.export_settings.clone(), picture_assets(doc).iter().map(|a| a.id).collect::<Vec<_>>()))
         .unwrap_or_default();
@@ -236,10 +236,10 @@ pub fn open(app: &mut VectorcraftApp) {
 /// (without image maps, a map being another file, and without quality but WebP's: JPEG rows choose
 /// their quality), the SVG Options' first-use ones (without artboards and images: a linked image is
 /// another file), or the default PDF preset.
-fn defaults(app: &VectorcraftApp, id: &str) -> Map<String, Value> {
+fn defaults(app: &GenVectorApp, id: &str) -> Map<String, Value> {
     let mut o = match (id, fileio::format(id)) {
         ("svg", _) => svg_options::first_use(),
-        ("pdf", _) => Map::from_iter([("preset".to_string(), json!(vectorcraft_pdf::default_preset_name(vectorcraft_pdf::APP)))]),
+        ("pdf", _) => Map::from_iter([("preset".to_string(), json!(genvector_pdf::default_preset_name(genvector_pdf::APP)))]),
         (_, Some(f)) => png_options::defaults(app, f),
         _ => Map::new(),
     };
@@ -253,7 +253,7 @@ fn defaults(app: &VectorcraftApp, id: &str) -> Map<String, Value> {
 }
 
 /// The format's defaults with the document's saved choices overlaid.
-pub(crate) fn saved_options(app: &VectorcraftApp, saved: &Map<String, Value>, id: &str) -> Map<String, Value> {
+pub(crate) fn saved_options(app: &GenVectorApp, saved: &Map<String, Value>, id: &str) -> Map<String, Value> {
     let mut options = defaults(app, id);
     // TIFF's new defaults must not mask an existing shared anti-aliasing choice.
     if id == "tiff"
@@ -277,7 +277,7 @@ pub(crate) fn drop_unread_screen_settings(settings: &mut Map<String, Value>) {
         rows.iter_mut().filter_map(Value::as_object_mut).for_each(drop_unread_row_options);
     }
     if let Some(all) = settings.get_mut("settings").and_then(Value::as_object_mut) {
-        let formats = vectorcraft_engine::cmd::params::screen_formats();
+        let formats = genvector_engine::cmd::params::screen_formats();
         all.retain(|id, _| formats.contains(&id.as_str()));
         all.values_mut().filter_map(Value::as_object_mut).for_each(drop_unread_row_options);
     }
@@ -325,13 +325,13 @@ pub(super) fn range_text(boards: &[bool]) -> String {
 }
 
 /// The export presets: `[{name, builtIn, settings}]` (built-in first).
-pub(super) fn export_presets(app: &mut VectorcraftApp) -> Value {
+pub(super) fn export_presets(app: &mut GenVectorApp) -> Value {
     app.run("document.exportPresets.list", json!({})).ok().and_then(|r| r.get("presets").cloned()).unwrap_or_else(|| json!([]))
 }
 
 /// The `document.exportForScreens` params the dialog's `fields` describe (the web: no folder, one
 /// ZIP for several files).
-pub(super) fn params(app: &VectorcraftApp, fields: &Map<String, Value>) -> Result<Value, String> {
+pub(super) fn params(app: &GenVectorApp, fields: &Map<String, Value>) -> Result<Value, String> {
     let (mut p, files) = settings_params(active_doc(app), fields)?;
     if io::is_web(app) {
         p.insert("zip".into(), json!(files > 1));
@@ -478,7 +478,7 @@ fn checked_assets(doc: Option<&Document>, fields: &Map<String, Value>) -> Vec<u6
 }
 
 /// Renames the artboard with id `board` to `text` (trimmed); an empty or unchanged name does nothing.
-fn rename_artboard(app: &mut VectorcraftApp, board: u32, text: &str) {
+fn rename_artboard(app: &mut GenVectorApp, board: u32, text: &str) {
     let name = text.trim();
     let Some(index) = active_doc(app).and_then(|doc| doc.artboards.iter().position(|a| a.id == board && a.name != name)) else { return };
     if !name.is_empty()
@@ -489,7 +489,7 @@ fn rename_artboard(app: &mut VectorcraftApp, board: u32, text: &str) {
 }
 
 /// Renames the asset with id `asset` to `text` (trimmed); an empty or unchanged name does nothing.
-fn rename_asset(app: &mut VectorcraftApp, asset: u64, text: &str) {
+fn rename_asset(app: &mut GenVectorApp, asset: u64, text: &str) {
     let name = text.trim();
     let changed = active_doc(app).and_then(|doc| doc.assets.iter().find(|a| a.id == asset)).is_some_and(|a| a.name != name);
     if changed
@@ -510,7 +510,7 @@ enum Renamed {
 }
 
 /// A small rendering of artboard `i` of the active document, kept for the document's revision.
-pub(super) fn artboard_thumb(app: &mut VectorcraftApp, ctx: &Context, i: usize) -> Option<TextureHandle> {
+pub(super) fn artboard_thumb(app: &mut GenVectorApp, ctx: &Context, i: usize) -> Option<TextureHandle> {
     let st = app.session.active()?;
     let key = (st.uid, st.revision);
     let (doc, n) = (Arc::clone(&st.doc), st.doc.artboards.len());
@@ -532,7 +532,7 @@ pub(super) fn artboard_thumb(app: &mut VectorcraftApp, ctx: &Context, i: usize) 
 
 /// The active document as the dialog shows it (with its uid and revision) and its artboards'
 /// thumbnails.
-fn document_view(app: &mut VectorcraftApp, ctx: &Context) -> (Option<Shown>, Vec<Option<TextureHandle>>) {
+fn document_view(app: &mut GenVectorApp, ctx: &Context) -> (Option<Shown>, Vec<Option<TextureHandle>>) {
     let Some(st) = app.session.active() else { return (None, Vec::new()) };
     let shown = Shown { key: (st.uid, st.revision), reverts: st.reverts, doc: Arc::clone(&st.doc) };
     let thumbs = (0..shown.doc.artboards.len()).map(|i| artboard_thumb(app, ctx, i)).collect();
@@ -1089,7 +1089,7 @@ impl StackDialog for ExportForScreensDialog {
 /// thumbnails and the presets when they changed, applies a preset the ☰ menu or Save Preset picked,
 /// renames an artboard whose name was committed in the document it was typed in, and exports the
 /// fields OK filed (a failure refuses OK with its reason and the dialog stays open).
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     // The export ran when OK was filed: the closed dialog's answer is not read.

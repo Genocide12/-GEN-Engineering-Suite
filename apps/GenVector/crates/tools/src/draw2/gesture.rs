@@ -40,8 +40,8 @@ use std::sync::Arc;
 use craft_geom::{Affine, BezPath, FillRule, ParamCurve, PathData, PathSeg, Point, Rect, Vec2, shapes};
 use craft_pathops as po;
 use serde_json::{Value, json};
-use vectorcraft_brush::{BristleShape, BrushKind, Calligraphic, Variation};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_brush::{BristleShape, BrushKind, Calligraphic, Variation};
+use genvector_doc::{NodeId, NodeKind};
 
 use super::{FEEDBACK, blob_area, blob_tip, eraser_tip, points_json, polyline};
 use crate::guides::DrawSnap;
@@ -86,7 +86,7 @@ const PREVIEW_FIDELITY_PX: f64 = 0.5;
 /// The Smooth tool's Fidelity (screen pixels) until Smooth Tool Options sets another.
 const SMOOTH_FIDELITY: f64 = 2.5;
 /// The Smooth tool's Smoothness (percent) until Smooth Tool Options sets another: the strength
-/// `path.smoothRegion` smooths with when a drag leaves it out. VectorCraft's own value.
+/// `path.smoothRegion` smooths with when a drag leaves it out. GenVector's own value.
 const SMOOTH_SMOOTHNESS: f64 = 50.0;
 /// How far the pointer goes from the press point, in screen pixels, before a Shift-drag of the
 /// Eraser takes the 45° step it lies nearest to.
@@ -847,7 +847,7 @@ fn has_selected_smooth_path(cx: &ToolContext) -> bool {
 /// Whether `selection` in `doc` holds an editable path, selected or inside a selected object, that
 /// the Smooth tool can smooth: one with a subpath of three or more anchors, or of two anchors
 /// joined by a curve.
-pub fn can_smooth(doc: &vectorcraft_doc::Document, selection: &vectorcraft_doc::Selection) -> bool {
+pub fn can_smooth(doc: &genvector_doc::Document, selection: &genvector_doc::Selection) -> bool {
     let editable = doc.editable();
     let smoothable = |sp: &craft_geom::SubPath| sp.anchors.len() >= 3 || (0..sp.segment_count()).any(|i| !super::segment_is_straight(sp, i));
     selection.objects.iter().filter_map(|id| doc.node(*id)).any(|n| {
@@ -1146,8 +1146,8 @@ impl GestureTool {
                 return vec![];
             }
             let Some((pose, pressure)) = self.bristle_pen else { return vec![] };
-            let Some(name) = vectorcraft_brush::current(cx.doc) else { return vec![] };
-            let Some(brush) = vectorcraft_brush::find(cx.doc, &name) else { return vec![] };
+            let Some(name) = genvector_brush::current(cx.doc) else { return vec![] };
+            let Some(brush) = genvector_brush::find(cx.doc, &name) else { return vec![] };
             let BrushKind::Bristle(bristle) = brush.kind else { return vec![] };
             let [pressure, tilt, bearing, rotation, _] = super::pen_controls(pressure, Some(pose), super::pen_bearing(pose));
             let size = bristle.size.max(0.1) * cx.paint.stroke_width.max(0.0) * (0.5 + pressure) * (1.25 - 0.5 * tilt);

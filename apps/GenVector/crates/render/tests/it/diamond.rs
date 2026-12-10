@@ -3,10 +3,10 @@
 //! and strokes; a stroke gets no dither noise, and a diamond without an extent draws its last stop.
 
 use craft_geom::{Point, Rect, Vec2, shapes};
-use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{Appearance, Document};
-use vectorcraft_testkit::fixtures::DocBuilder;
-use vectorcraft_testkit::raster::{Image, render_view};
+use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use genvector_doc::{Appearance, Document};
+use genvector_testkit::fixtures::DocBuilder;
+use genvector_testkit::raster::{Image, render_view};
 
 /// A white-to-black diamond on `geom`, dithered when `dither`.
 fn paint(geom: GradientGeom, dither: bool) -> Paint {
@@ -83,7 +83,7 @@ fn a_diamond_stroke_follows_the_squares_past_its_paint_box() {
     let geom = GradientGeom { start: c, end: c + Vec2::new(45.0, 0.0), aspect: 1.0, focal: None };
     let mut ap = Appearance::basic(Paint::None, paint(geom, false), 8.0);
     for it in &mut ap.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = it {
+        if let genvector_doc::AppearanceItem::Stroke(s) = it {
             s.miter_limit = 10.0;
         }
     }

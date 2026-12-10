@@ -25,7 +25,7 @@ fn corners() -> ([f64; 2], [f64; 2]) {
 }
 
 /// A pie slice of height `H` whose arc is the circle about (0, `c`) through its corners
-/// (SolidCraft draws the arc through its rounded end points, so its centre can miss the
+/// (GenSolid draws the arc through its rounded end points, so its centre can miss the
 /// apex), turned by `turn` about z.
 #[allow(clippy::disallowed_methods)] // the test's operand geometry, not ops computing it
 fn sector(c: f64, turn: f64) -> Body {
@@ -131,7 +131,7 @@ fn pie_slices_with_off_centre_arcs_and_overlapping_walls_meet_in_the_wedge() {
     }
 }
 
-/// The second slice turned 120° − 3.3e-7 rad, as SolidCraft builds three slices of a
+/// The second slice turned 120° − 3.3e-7 rad, as GenSolid builds three slices of a
 /// circle from a sketch with rounded points: the corners lie 2.82e-5 apart, each on the other
 /// slice's arc within 1.4e-11, and the arcs never cross between them. The second slice's arc
 /// therefore enters the first slice's arc face at an end the edge intersections leave

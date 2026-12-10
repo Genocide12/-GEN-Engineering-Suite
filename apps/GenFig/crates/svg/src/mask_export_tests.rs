@@ -1,10 +1,10 @@
 //! Masks in SVG export: vector masks as clip paths, alpha and luminance masks as the mask layer
 //! drawn (gradients and opacity kept), alpha ones marked `mask-type:alpha`.
 
-use figcraft_color::{Color, ColorStop, Gradient, GradientKind, Paint};
-use figcraft_doc::{Document, MaskType, NodeId, NodeKind};
+use genfig_color::{Color, ColorStop, Gradient, GradientKind, Paint};
+use genfig_doc::{Document, MaskType, NodeId, NodeKind};
 
-use figcraft_doc::test_support::{masking_group, nested_shown_masks};
+use genfig_doc::test_support::{masking_group, nested_shown_masks};
 
 use super::*;
 
@@ -92,8 +92,8 @@ fn a_shown_mask_in_a_pattern_filling_a_mask_still_draws() {
     let n = d.get_mut(r).unwrap();
     n.fills = vec![Paint::solid(Color::from_hex("00FF00").unwrap())];
     (n.is_mask, n.show_mask, n.mask_type) = (true, true, MaskType::Vector);
-    let pattern = figcraft_color::PatternPaint::new(src.0);
-    d.get_mut(m).unwrap().fills = vec![Paint { kind: figcraft_color::PaintKind::Pattern(pattern), ..Paint::solid(Color::WHITE) }];
+    let pattern = genfig_color::PatternPaint::new(src.0);
+    d.get_mut(m).unwrap().fills = vec![Paint { kind: genfig_color::PaintKind::Pattern(pattern), ..Paint::solid(Color::WHITE) }];
     let svg = export_svg(&d, &[g], &SvgOptions::default()).unwrap();
     assert!(svg.contains("#00FF00"), "{svg}");
 }

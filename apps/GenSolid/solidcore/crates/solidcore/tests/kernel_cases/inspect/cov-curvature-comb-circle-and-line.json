@@ -59,7 +59,7 @@
   "sources": [],
   "traced_ops": [],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the combs of a sketch circle and a line",
   "why_not": [

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::UvStamp;
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::UvStamp;
 
 use super::valid_sample;
 

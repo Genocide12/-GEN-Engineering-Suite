@@ -1,5 +1,5 @@
 use super::*;
-use lightcraft_geom::CropGeometry;
+use genlight_geom::CropGeometry;
 fn row(v: Value) -> Row {
     serde_json::from_value(v).unwrap()
 }
@@ -78,7 +78,7 @@ fn a_catalog_original_that_is_not_a_photo_file_is_not_imported() {
     assert_eq!(r["photos"], 2, "only the real master and its copy: {r}");
     assert!(s.catalog.photos().all(|p| !matches!(&p.source, Source::File { path } if path.ends_with(".exe"))), "the program was catalogued");
     let warnings = r["warnings"].to_string();
-    assert!(warnings.contains("payload.exe") && warnings.contains("file types LightCraft reads"), "{warnings}");
+    assert!(warnings.contains("payload.exe") && warnings.contains("file types GenLight reads"), "{warnings}");
     assert!(warnings.contains("image 4: not imported"), "the virtual copy of the refused original goes with it: {warnings}");
 }
 
@@ -271,8 +271,8 @@ fn a_content_duplicate_of_a_trashed_photo_or_virtual_copy_is_a_new_live_photo() 
             d.light.shadows = 77.0;
             p.develop = std::sync::Arc::new(d);
             p.edited = Some("earlier".into());
-            p.history.push(lightcraft_catalog::HistoryStep { label: "Other photo's edit".into(), settings: p.develop.clone() });
-            p.versions.push(lightcraft_catalog::Version {
+            p.history.push(genlight_catalog::HistoryStep { label: "Other photo's edit".into(), settings: p.develop.clone() });
+            p.versions.push(genlight_catalog::Version {
                 name: "Other photo's version".into(),
                 created: "before".into(),
                 settings: p.develop.clone(),
@@ -295,7 +295,7 @@ fn a_content_duplicate_of_a_trashed_photo_or_virtual_copy_is_a_new_live_photo() 
                 existing_deleted: case == "trashed",
                 // what the file itself carries
                 file: Some(Box::new(crate::import::FileFacts {
-                    meta: lightcraft_catalog::Meta { camera: "Same Camera".into(), ..Default::default() },
+                    meta: genlight_catalog::Meta { camera: "Same Camera".into(), ..Default::default() },
                     captured: None,
                     orientation: None,
                     stated_orientation: None,
@@ -348,7 +348,7 @@ fn a_content_duplicate_raw_starts_from_its_camera_defaults() {
     let other = library_photo(&mut s, "/elsewhere/a.DNG", |p| {
         p.deleted = true;
         p.format = "DNG".into();
-        p.kind = lightcraft_catalog::MediaKind::Raw;
+        p.kind = genlight_catalog::MediaKind::Raw;
         p.as_shot_wb = Some((5200.0, 4.0));
         p.embedded_lens = Some(Box::default());
     });
@@ -394,7 +394,7 @@ fn a_content_duplicate_takes_the_gain_table_map_from_its_own_file() {
     let mut s = crate::Session::new();
     let other = library_photo(&mut s, "/elsewhere/a.DNG", |p| {
         p.format = "DNG".into();
-        p.kind = lightcraft_catalog::MediaKind::Raw;
+        p.kind = genlight_catalog::MediaKind::Raw;
         p.as_shot_wb = Some((5200.0, 4.0));
         // stored before the flag existed
         p.proraw_local_tone = false;
@@ -437,7 +437,7 @@ fn a_content_duplicate_takes_the_gain_table_map_from_its_own_file() {
 /// them; it reads the file's, not the other photo's, which a person may have edited (#2589).
 #[test]
 fn a_content_duplicate_keeps_the_rights_metadata_and_capture_time_in_its_file() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-duplicate-rights-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-duplicate-rights-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     let source = dir.join("source.lrcat");
@@ -452,7 +452,7 @@ fn a_content_duplicate_keeps_the_rights_metadata_and_capture_time_in_its_file() 
         p.meta.gps = Some((1.0, 2.0));
         p.captured = Some("1999-12-31T23:00:00".into());
     });
-    let file_meta = lightcraft_catalog::Meta {
+    let file_meta = genlight_catalog::Meta {
         camera: "Same Camera".into(),
         copyright: "© Jo Example".into(),
         copyright_status: lightcraft_catalog::CopyrightStatus::Copyrighted,
@@ -494,7 +494,7 @@ fn a_content_duplicate_keeps_the_rights_metadata_and_capture_time_in_its_file() 
 /// time of its own (#2589).
 #[test]
 fn a_content_duplicate_keeps_what_its_sidecar_says() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-duplicate-sidecar-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-duplicate-sidecar-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     let source = dir.join("source.lrcat");
@@ -534,7 +534,7 @@ fn a_content_duplicate_keeps_what_its_sidecar_says() {
 /// (`revalidate_add`); its new record keeps what its sidecar says all the same (#2589).
 #[test]
 fn a_file_that_turns_out_to_be_a_content_duplicate_at_commit_keeps_what_its_sidecar_says() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-late-duplicate-sidecar-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-late-duplicate-sidecar-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     let source = dir.join("source.lrcat");
@@ -579,7 +579,7 @@ fn a_file_that_turns_out_to_be_a_content_duplicate_at_commit_keeps_what_its_side
 /// and the catalog's orientation is a develop rotation on top of it (#2589).
 #[test]
 fn a_content_duplicates_sidecar_regions_are_turned_by_its_files_orientation() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-duplicate-regions-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-duplicate-regions-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     let source = dir.join("source.lrcat");
@@ -609,7 +609,7 @@ fn a_content_duplicates_sidecar_regions_are_turned_by_its_files_orientation() {
             height: 32,
             content_hash: Some("same-bytes".into()),
             captured: Some("2024-05-06T07:08:09".into()),
-            orientation: Some(lightcraft_geom::Orientation::Rotate90),
+            orientation: Some(genlight_geom::Orientation::Rotate90),
             ..Default::default()
         })
     }));
@@ -631,7 +631,7 @@ fn a_content_duplicates_sidecar_regions_are_turned_by_its_files_orientation() {
 /// reaches the report with no sidecar unless the import makes a record of it (#2589).
 #[test]
 fn only_an_import_that_makes_a_record_of_a_content_duplicate_reads_its_sidecar() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-duplicate-skip-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-duplicate-skip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("test.ARW");
@@ -719,10 +719,10 @@ fn a_reimport_counts_each_trashed_match_once() {
 fn warnings_naming(r: &Value, album: &str) -> Vec<String> {
     r["warnings"].as_array().unwrap().iter().filter_map(Value::as_str).filter(|w| w.starts_with(&format!("{album}:"))).map(String::from).collect()
 }
-fn album_named<'a>(s: &'a crate::Session, name: &str) -> &'a lightcraft_catalog::Album {
+fn album_named<'a>(s: &'a crate::Session, name: &str) -> &'a genlight_catalog::Album {
     s.catalog.albums().find(|a| a.name == name).unwrap_or_else(|| panic!("no album {name}"))
 }
-/// A LightCraft album nests only in a folder. A collection Lightroom keeps inside a plain collection used to fail the
+/// A GenLight album nests only in a folder. A collection Lightroom keeps inside a plain collection used to fail the
 /// whole batch with "parent must be an existing folder", taking every album with it (#2165, #2532).
 #[test]
 fn a_collection_inside_a_plain_collection_joins_the_set_above_it() {
@@ -891,7 +891,7 @@ fn sets_nested_under_a_plain_collection_keep_their_own_nesting() {
 #[test]
 fn an_exhausted_album_counter_stops_the_import_naming_the_collection() {
     let mut s = crate::Session::new();
-    s.commit("New Album", Op::AddAlbum { album: Album::new(lightcraft_catalog::AlbumId(u64::MAX - 1), "Last") }).unwrap();
+    s.commit("New Album", Op::AddAlbum { album: Album::new(genlight_catalog::AlbumId(u64::MAX - 1), "Last") }).unwrap();
     let err = apply(&mut s, sample(), false).unwrap_err().to_string();
     assert!(err.contains("“Keepers”") && err.contains("no unused album id"), "{err}");
     assert_eq!(s.catalog.albums().count(), 1);
@@ -970,7 +970,7 @@ fn preserves_existing_edits_and_rejects_invalid_structure_before_mutation() {
     let data = sample();
     apply(&mut s, data.clone(), false).unwrap();
     let id = s.catalog.photos().find(|p| p.copy_of.is_none()).unwrap().id;
-    s.set_develop(id, lightcraft_develop::DevelopSettings::default(), "Personal edit").unwrap();
+    s.set_develop(id, genlight_develop::DevelopSettings::default(), "Personal edit").unwrap();
     let r = apply(&mut s, data.clone(), false).unwrap();
     assert!(r["preservedExistingEdits"].as_u64().unwrap() > 0);
     assert_eq!(s.catalog.photo(id).unwrap().develop.light.exposure, 0.0);
@@ -1048,7 +1048,7 @@ fn catalog_crops_without_has_crop_are_imported() {
     assert_eq!(crop["rect"]["y1"], 1.0);
     assert_eq!(crop["angle"], 0.0);
     assert!(!unknown.iter().any(|k| k.starts_with("CropLeft")), "{unknown:?}");
-    // an angle alone still means a crop (Lightroom's angle turns the other way to LightCraft's)
+    // an angle alone still means a crop (Lightroom's angle turns the other way to GenLight's)
     let (partial, unknown) =
         mapped_settings("s = { CropAngle = -1.5 }", crate::crs::Target::RawAbsolute, 1.5, Orientation::Normal, 1.5, Orientation::Normal).unwrap();
     assert_eq!(partial["crop"]["geometry"]["angle"], 1.5);
@@ -1176,7 +1176,7 @@ fn inverted_radial_mask_keeps_its_inversion_on_import() {
     assert!(c["invert"].as_bool().unwrap_or(false) || shape["invert"].as_bool().unwrap_or(false), "{c}");
 }
 
-/// The `crs` corners and angle Lightroom would store for LightCraft crop `g` on a stored image
+/// The `crs` corners and angle Lightroom would store for GenLight crop `g` on a stored image
 /// of aspect `w` (height 1) shown with orientation `o`.
 fn lightroom_crop(g: CropGeometry, o: Orientation, w: f64) -> String {
     let (ow, oh) = if o.swaps_axes() { (1.0, w) } else { (w, 1.0) };
@@ -1278,9 +1278,9 @@ fn stored_frame_regions_turn_by_the_catalog_orientation_when_the_packet_has_none
         [r.x0, r.y0, r.x1, r.y1]
     };
     let close = |got: [f64; 4], want: [f64; 4]| got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-9);
-    let detect = rect_after(lightcraft_meta::RegionFrame::Detect);
+    let detect = rect_after(genlight_meta::RegionFrame::Detect);
     assert!(close(detect, [0.2, 0.325, 0.3, 0.475]), "as written: {detect:?}");
-    let stored = rect_after(lightcraft_meta::RegionFrame::Stored);
+    let stored = rect_after(genlight_meta::RegionFrame::Stored);
     assert!(close(stored, [0.7, 0.525, 0.8, 0.675]), "turned a half turn: {stored:?}");
 }
 
@@ -1307,15 +1307,15 @@ fn stored_frame_regions_turn_by_the_catalog_orientation_not_the_packets() {
         data.photos[0].image.insert("orientation".into(), json!(catalog));
         data.photos[0].xmp = packet(tiff_orientation);
         let mut s = crate::Session::new();
-        s.xmp.region_frame = lightcraft_meta::RegionFrame::Stored;
+        s.xmp.region_frame = genlight_meta::RegionFrame::Stored;
         apply(&mut s, data, false).unwrap();
         let regions = &s.catalog.photos().next().unwrap().meta.regions;
         assert_eq!(regions.len(), 1);
         regions[0].rect
     };
-    let written = lightcraft_meta::Rect { x0: 0.2, y0: 0.325, x1: 0.3, y1: 0.475 };
+    let written = genlight_meta::Rect { x0: 0.2, y0: 0.325, x1: 0.3, y1: 0.475 };
     let near =
-        |a: lightcraft_meta::Rect, b: lightcraft_meta::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-9);
+        |a: genlight_meta::Rect, b: genlight_meta::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-9);
     let half_turned = rect_after("CD", 1);
     assert!(near(half_turned, Orientation::Rotate180.map_norm_rect(written)), "the catalog's half turn: {half_turned:?}");
     let upright = rect_after("AB", 3);
@@ -1342,7 +1342,7 @@ fn stored_frame_regions_of_an_offline_photo_turn_as_those_of_a_photo_in_the_libr
         data.photos[0].image.insert("fileHeight".into(), json!(10));
         data.photos[0].xmp = packet.into();
         let mut s = crate::Session::new();
-        s.xmp.region_frame = lightcraft_meta::RegionFrame::Stored;
+        s.xmp.region_frame = genlight_meta::RegionFrame::Stored;
         if shown_in_library {
             let id = s.catalog.alloc_photo_id();
             let shown = Photo::new(id, Source::File { path: "/missing/test.ARW".into() }, "test.ARW", "ARW", 10, 20, "before");
@@ -1382,7 +1382,7 @@ fn stored_frame_regions_of_an_offline_photo_turn_again_on_reimport() {
         data
     };
     let mut s = crate::Session::new();
-    s.xmp.region_frame = lightcraft_meta::RegionFrame::Stored;
+    s.xmp.region_frame = genlight_meta::RegionFrame::Stored;
     let rect = |s: &crate::Session| {
         let regions = &s.catalog.photos().next().unwrap().meta.regions;
         assert_eq!(regions.len(), 1);
@@ -1413,7 +1413,7 @@ fn stored_frame_does_not_reshape_the_masks_of_an_offline_photo() {
   </rdf:Description></rdf:li>
  </rdf:Seq></crs:MaskGroupBasedCorrections>
 </rdf:Description></rdf:RDF></x:xmpmeta>"#;
-    let radii_after = |frame: lightcraft_meta::RegionFrame| {
+    let radii_after = |frame: genlight_meta::RegionFrame| {
         let mut data = sample();
         data.photos.truncate(1);
         data.photos[0].image.remove("masterImage");
@@ -1429,8 +1429,8 @@ fn stored_frame_does_not_reshape_the_masks_of_an_offline_photo() {
         let radial = serde_json::to_value(&p.develop.masks).unwrap()[0]["components"][0]["shape"].clone();
         [&radial["rx"], &radial["ry"]].map(|v| (v.as_f64().unwrap() * 1e9).round() / 1e9)
     };
-    let detect = radii_after(lightcraft_meta::RegionFrame::Detect);
-    let stored = radii_after(lightcraft_meta::RegionFrame::Stored);
+    let detect = radii_after(genlight_meta::RegionFrame::Detect);
+    let stored = radii_after(genlight_meta::RegionFrame::Stored);
     assert_eq!(stored, detect, "the radial keeps its shape under the stored frame");
 }
 
@@ -1478,7 +1478,7 @@ fn catalog_xmp_masks_follow_the_photo_orientation() {
 }
 
 /// A photo already in the library keeps its Rotate Left / Right on update, so the catalog's masks
-/// go through it too: an upright (`AB`) photo turned right in LightCraft gets its gradient turned.
+/// go through it too: an upright (`AB`) photo turned right in GenLight gets its gradient turned.
 #[test]
 fn updated_masks_follow_the_rotation_kept_from_the_library() {
     let mut data = sample();
@@ -1493,7 +1493,7 @@ fn updated_masks_follow_the_rotation_kept_from_the_library() {
     let mut s = crate::Session::new();
     apply(&mut s, data.clone(), false).unwrap();
     let id = s.catalog.photos().next().unwrap().id;
-    let turned = lightcraft_develop::DevelopSettings { orientation: Orientation::Rotate90, ..Default::default() };
+    let turned = genlight_develop::DevelopSettings { orientation: Orientation::Rotate90, ..Default::default() };
     s.set_develop(id, turned, "Rotate Right").unwrap();
     apply(&mut s, data, true).unwrap();
     let p = s.catalog.photo(id).unwrap();
@@ -1633,7 +1633,7 @@ fn albums(s: &crate::Session) -> usize {
 /// The zip imports the same photos and collections as its catalog, with the zip as source, no temp files and the zip unchanged.
 #[test]
 fn a_backup_zip_imports_like_its_catalog_and_leaves_no_temporary_files() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-zip-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-zip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, zip) = backup_fixture(&root, "968AF29B-EEE2-481E-8AF9-55DD82965F49");
     let zip_before = std::fs::read(&zip).unwrap();
@@ -1661,7 +1661,7 @@ fn a_backup_zip_imports_like_its_catalog_and_leaves_no_temporary_files() {
 #[test]
 fn a_dated_backup_folder_recovers_its_unambiguous_zip64_catalog() {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-zip64-{}-{stamp}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-zip64-{}-{stamp}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     let dated = root.join("Lightroom").join("Backups").join("2023-11-07 0900");
     std::fs::create_dir_all(&dated).unwrap();
@@ -1697,7 +1697,7 @@ fn a_dated_backup_folder_recovers_its_unambiguous_zip64_catalog() {
 /// Issue #2606: the backup of an imported catalog matches its collections by the catalog id.
 #[test]
 fn importing_a_backup_after_its_catalog_adds_no_album_twice() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-twice-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-twice-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, zip) = backup_fixture(&root, "968AF29B-EEE2-481E-8AF9-55DD82965F49");
     let mut s = crate::Session::new();
@@ -1714,7 +1714,7 @@ fn importing_a_backup_after_its_catalog_adds_no_album_twice() {
 /// `.lrcat` path, no catalog id) finds those albums through the path it was backed up from.
 #[test]
 fn a_backup_finds_collections_an_earlier_release_keyed_on_the_live_catalog_path() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-legacy-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-legacy-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, zip) = backup_fixture(&root, "968AF29B-EEE2-481E-8AF9-55DD82965F49");
     let mut s = crate::Session::new();
@@ -1735,7 +1735,7 @@ fn a_backup_finds_collections_an_earlier_release_keyed_on_the_live_catalog_path(
 /// catalog (no id either) finds the same albums through the live path the backup recorded.
 #[test]
 fn the_live_catalog_after_a_backup_without_an_id_adds_no_album_twice() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-noid-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-noid-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, zip) = backup_fixture(&root, "968AF29B-EEE2-481E-8AF9-55DD82965F49");
     let mut s = crate::Session::new();
@@ -1755,7 +1755,7 @@ fn the_live_catalog_after_a_backup_without_an_id_adds_no_album_twice() {
 /// without one, is rejected rather than risk matching a different catalog at the same path.
 #[test]
 fn the_live_catalog_without_an_id_after_a_backup_with_one_adds_no_album_twice() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrbackup-idthennone-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrbackup-idthennone-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, zip) = backup_fixture(&root, "968AF29B-EEE2-481E-8AF9-55DD82965F49");
     let mut s = crate::Session::new();
@@ -1774,7 +1774,7 @@ fn the_live_catalog_without_an_id_after_a_backup_with_one_adds_no_album_twice() 
 /// same collection `id_local`.
 #[test]
 fn two_catalogs_at_the_same_path_keep_their_own_albums() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrcat-samepath-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrcat-samepath-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let (live, _) = backup_fixture(&root, "AAAAAAAA-0000-0000-0000-000000000001");
     let mut s = crate::Session::new();
@@ -1827,7 +1827,7 @@ fn library_state(s: &crate::Session) -> (Vec<(u64, String, u8, Flag)>, Vec<(u64,
 /// collections' (a catalog without an id at a path an earlier catalog with one had); the originals are added before.
 #[test]
 fn a_failed_import_takes_back_the_originals_it_added() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrcat-failed-import-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrcat-failed-import-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let catalog = root.join("Lightroom").join("Cat.lrcat");
     let lib = root.join("Library");
@@ -1852,7 +1852,7 @@ fn a_failed_import_takes_back_the_originals_it_added() {
     // and so is the library on disk (its log: closing would write a snapshot of the library in memory)
     drop(s);
     // (the log is JSON, which writes the `\` of a Windows path as `\\`)
-    let log = std::fs::read_to_string(lib.join(lightcraft_catalog::journal::LOG)).unwrap().replace("\\\\", "/");
+    let log = std::fs::read_to_string(lib.join(genlight_catalog::journal::LOG)).unwrap().replace("\\\\", "/");
     assert!(log.contains("first/Photos/test.ARW"), "the log holds the first import");
     // neither the records nor their removal: a write cut short can't keep one without the other
     assert!(!log.contains("second/Photos/test.ARW"), "the failed import reached the log");
@@ -1902,7 +1902,7 @@ fn catalog_with_files(path: &Path, photos: &Path, names: &[&str]) {
 /// step.
 #[test]
 fn a_failed_import_leaves_the_photos_that_were_there_as_they_were() {
-    let root = std::env::temp_dir().join(format!("lightcraft-lrcat-failed-capture-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genlight-lrcat-failed-capture-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let photos = root.join("photos");
     let catalog = root.join("Lightroom").join("Cat.lrcat");
@@ -1957,7 +1957,7 @@ fn a_failed_import_leaves_the_photos_that_were_there_as_they_were() {
 /// Libraries imported by earlier releases (path keys) still find their albums.
 #[test]
 fn collections_imported_before_the_catalog_id_was_read_are_still_matched_by_path() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-pathkey-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-pathkey-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut s = crate::Session::new();
     s.open_library(&dir, false).unwrap();
@@ -1973,7 +1973,7 @@ fn collections_imported_before_the_catalog_id_was_read_are_still_matched_by_path
 
 #[test]
 fn persistent_reimport_keeps_copy_and_collection_ids_and_capture_time() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-reimport-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-reimport-{}", std::process::id()));
     let mut s = crate::Session::new();
     s.open_library(&dir, false).unwrap();
     let mut data = sample();
@@ -2106,7 +2106,7 @@ pub(crate) fn photo_tables(root: (&str, &str)) -> Vec<(&'static str, &'static st
 
 #[test]
 fn native_video_import_is_visible_in_video_filter() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-video-filter-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-video-filter-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("videos.lrcat");
     let mut tables = photo_tables((dir.to_str().unwrap(), ""));
@@ -2116,7 +2116,7 @@ fn native_video_import_is_visible_in_video_filter() {
     let mut s = crate::Session::new();
     let imported = s.execute("library.importLightroom", &json!({"path": path})).unwrap();
     let id = PhotoId(imported["mapping"]["1"].as_u64().unwrap());
-    assert_eq!(s.catalog.photo(id).unwrap().kind, lightcraft_catalog::MediaKind::Video);
+    assert_eq!(s.catalog.photo(id).unwrap().kind, genlight_catalog::MediaKind::Video);
     s.execute("library.filter", &json!({"kind": "video"})).unwrap();
     assert_eq!(s.visible(), &[id]);
     s.execute("library.filter", &json!({"kind": "image"})).unwrap();
@@ -2131,7 +2131,7 @@ fn native_video_import_is_visible_in_video_filter() {
 
 #[test]
 fn native_video_reimport_repairs_kind_without_losing_edits_or_memberships() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-video-reimport-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-video-reimport-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("videos.lrcat");
     let mut tables = photo_tables((dir.to_str().unwrap(), ""));
@@ -2147,7 +2147,7 @@ fn native_video_reimport_repairs_kind_without_losing_edits_or_memberships() {
     photo.file_size = 1234;
     photo.content_hash = Some("existing-content".into());
     s.commit("Previous import", Op::AddPhoto { photo: Box::new(photo) }).unwrap();
-    let mut settings = lightcraft_develop::DevelopSettings::default();
+    let mut settings = genlight_develop::DevelopSettings::default();
     settings.light.exposure = 0.75;
     s.set_develop(id, settings, "Personal edit").unwrap();
     let peer_id = s.catalog.alloc_photo_id();
@@ -2156,11 +2156,11 @@ fn native_video_reimport_repairs_kind_without_losing_edits_or_memberships() {
     let mut album = Album::new(s.catalog.alloc_album_id(), "Personal album");
     album.photos = vec![id, peer_id];
     s.commit("Album", Op::AddAlbum { album: album.clone() }).unwrap();
-    let stack = lightcraft_catalog::Stack { id: s.catalog.alloc_stack_id(), photos: vec![id, peer_id], collapsed: false };
+    let stack = genlight_catalog::Stack { id: s.catalog.alloc_stack_id(), photos: vec![id, peer_id], collapsed: false };
     s.commit("Stack", Op::AddStack { stack: stack.clone() }).unwrap();
     let before = s.catalog.to_snapshot();
     let mut expected = (**s.catalog.photo(id).unwrap()).clone();
-    expected.kind = lightcraft_catalog::MediaKind::Video;
+    expected.kind = genlight_catalog::MediaKind::Video;
     s.execute("library.filter", &json!({"kind": "video"})).unwrap();
     assert!(s.visible().is_empty());
     let result = s.execute("library.importLightroom", &json!({"path": path})).unwrap();
@@ -2194,7 +2194,7 @@ fn catalog_import_finds_the_wal_for_a_non_unicode_filename() {
         use std::os::windows::ffi::OsStringExt;
         std::ffi::OsString::from_wide(&[0xd800])
     };
-    name.push(format!("-lightcraft-catalog-wal-{}.lrcat", std::process::id()));
+    name.push(format!("-genlight-catalog-wal-{}.lrcat", std::process::id()));
     let path = std::env::temp_dir().join(&name);
     name.push("-wal");
     let wal_path = std::env::temp_dir().join(&name);
@@ -2234,7 +2234,7 @@ fn catalog_import_finds_the_wal_for_a_non_unicode_filename() {
 #[test]
 fn reads_native_sqlite_tables_without_lightroom_or_external_processes() {
     let bytes = native_catalog(&photo_tables(("/catalog/", "")));
-    let path = std::env::temp_dir().join(format!("lightcraft-native-catalog-{}.lrcat", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genlight-native-catalog-{}.lrcat", std::process::id()));
     std::fs::write(&path, &bytes).unwrap();
     let catalog = read(&path).unwrap();
     assert_eq!(catalog.photos.len(), 1);
@@ -2271,7 +2271,7 @@ fn reads_native_sqlite_tables_without_lightroom_or_external_processes() {
 
 /// Reads `tables` as a catalog file and returns what the reader made of it.
 fn read_tables(tables: &[(&str, &str, Vec<Vec<SqlValue>>)], name: &str) -> CatalogImport {
-    let path = std::env::temp_dir().join(format!("lightcraft-{name}-{}.lrcat", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genlight-{name}-{}.lrcat", std::process::id()));
     std::fs::write(&path, native_catalog_rows(tables, None)).unwrap();
     let catalog = read(&path).unwrap();
     std::fs::remove_file(path).unwrap();
@@ -2341,7 +2341,7 @@ fn skipped_images_are_in_the_import_report() {
 
 #[test]
 fn preparation_skips_missing_original_probes_but_keeps_catalog_records() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-offline-probes-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-offline-probes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("source.lrcat");
     let root = dir.join("offline");
@@ -2371,7 +2371,7 @@ fn preparation_skips_missing_original_probes_but_keeps_catalog_records() {
 
 #[test]
 fn probed_original_is_counted_once_and_reimport_adds_nothing() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-present-probes-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-present-probes-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     let source = dir.join("source.lrcat");
     std::fs::write(dir.join("Photos/test.ARW"), b"original").unwrap();
@@ -2398,7 +2398,7 @@ fn probed_original_is_counted_once_and_reimport_adds_nothing() {
 
 #[test]
 fn a_root_missing_here_is_found_relative_to_the_catalog() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-relocated-catalog-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-relocated-catalog-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Lightroom")).unwrap();
     std::fs::create_dir_all(dir.join("RAW")).unwrap();
@@ -2417,7 +2417,7 @@ fn a_root_missing_here_is_found_relative_to_the_catalog() {
 
 #[test]
 fn originals_on_other_computers_are_never_looked_at_or_added() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-lrcat-remote-roots-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genlight-lrcat-remote-roots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Photos")).unwrap();
     std::fs::write(dir.join("Photos/test.ARW"), b"original").unwrap();

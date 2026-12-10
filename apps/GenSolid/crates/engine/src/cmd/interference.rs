@@ -5,7 +5,7 @@
 //! clear without a boolean. The pairs left are intersected exactly and measured, in parallel on
 //! desktop (one after another in the browser), the slowest first, under a time budget: pairs not
 //! finished when it runs out are listed as not checked rather than holding the call. The shared
-//! part is measured as `solidcraft_kernel::measure` measures it (its mass properties alone). A
+//! part is measured as `gensolid_kernel::measure` measures it (its mass properties alone). A
 //! pair whose bodies have not changed or moved since a call answered it is answered as it was,
 //! without its contact test or boolean ([`PairCache`]).
 
@@ -14,9 +14,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
-use solidcraft_geom::Aabb3;
-use solidcraft_kernel::Body;
-use solidcraft_kernel::profile::KernelTimes;
+use gensolid_geom::Aabb3;
+use gensolid_kernel::Body;
+use gensolid_kernel::profile::KernelTimes;
 
 use crate::params::{bad, num, string_list};
 use crate::schema::clearance::{Overlap, OverlapBounds, Unchecked};
@@ -38,7 +38,7 @@ pub(super) const OPEN_BODY_NOT_CHECKED: &str =
 /// Most pairs listed under `slowest`.
 const SLOWEST: usize = 8;
 
-/// Per-body cached `(volume, bbox)` from [`solidcraft_kernel::measure_mass`], indexed by body
+/// Per-body cached `(volume, bbox)` from [`gensolid_kernel::measure_mass`], indexed by body
 /// index so bodies participating in multiple overlapping pairs are measured at most once.
 pub(crate) type MassSlot = OnceLock<Option<(f64, Aabb3)>>;
 
@@ -78,7 +78,7 @@ struct Done {
 const MAX_CACHED: usize = 2 * MAX_INTERFERENCE_PAIRS;
 
 /// A pair in [`PairCache`]: the two bodies' geometry where they stand
-/// ([`solidcraft_doc::ModelBody::geometry_key`]), in the pair's order, and the rest a pair's answer
+/// ([`gensolid_doc::ModelBody::geometry_key`]), in the pair's order, and the rest a pair's answer
 /// is made of: whether one of the two is an envelope, and whether each is an open body.
 type PairKey = (u64, u64, [bool; 3]);
 
@@ -200,16 +200,16 @@ pub(super) fn interference(s: &mut Session, p: &Value) -> Result<Value> {
         if want.is_empty() { envelopes.by_default(name, use_envelopes) && !in_against(name) } else { want.contains(name) }
     };
     let taken = |name: &String| is_subject(name) || in_against(name);
-    let (meshes_left, bodies): (Vec<&solidcraft_doc::ModelBody>, Vec<&solidcraft_doc::ModelBody>) =
+    let (meshes_left, bodies): (Vec<&gensolid_doc::ModelBody>, Vec<&gensolid_doc::ModelBody>) =
         st.bodies.iter().filter(|b| taken(&b.name)).partition(|b| b.body.is_mesh());
     // Each body's roles, for `against`.
     let roles: Vec<(bool, bool)> = bodies.iter().map(|b| (is_subject(&b.name), in_against(&b.name))).collect();
 
     // Prune by bounding boxes first (sort and sweep), so the cost follows the pairs that can
     // touch rather than the square of the body count.
-    let body_box = |b: &&solidcraft_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
+    let body_box = |b: &&gensolid_doc::ModelBody| b.body.exact_bounds().map(|bb| bb.inflated(2.0 * b.body.tolerance())).unwrap_or(Aabb3::EMPTY);
     let boxes: Vec<Aabb3> = if bodies.len() > 1 {
-        solidcraft_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
+        gensolid_kernel::map_on_threads(&bodies, 16, body_box).into_iter().map(|r| r.unwrap_or(Aabb3::EMPTY)).collect()
     } else {
         bodies.iter().map(body_box).collect()
     };
@@ -266,11 +266,11 @@ pub(super) fn interference(s: &mut Session, p: &Value) -> Result<Value> {
     let unknown: Vec<(usize, usize)> = pairs.iter().zip(&known).filter(|(_, cached)| cached.is_none()).map(|(&pair, _)| pair).collect();
     #[cfg(test)]
     let contact_tests = unknown.len();
-    let mut need_exact = solidcraft_kernel::map_with_local_pools(&unknown, usize::MAX, |&(i, j)| {
+    let mut need_exact = gensolid_kernel::map_with_local_pools(&unknown, usize::MAX, |&(i, j)| {
         let (Some(a), Some(b)) = (bodies.get(i), bodies.get(j)) else {
             return Ok(true);
         };
-        if solidcraft_kernel::apart(&a.body, &b.body).unwrap_or(false) {
+        if gensolid_kernel::apart(&a.body, &b.body).unwrap_or(false) {
             return Ok(false);
         }
         a.body.meets(&b.body)
@@ -434,7 +434,7 @@ pub(super) fn interference(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     // Nothing a cancelled call worked out is kept: a check it stopped may have answered short.
-    let cancelled = solidcraft_kernel::stop_token().is_some_and(|t| t.is_cancelled()) || solidcraft_kernel::watch::cancelled();
+    let cancelled = gensolid_kernel::stop_token().is_some_and(|t| t.is_cancelled()) || gensolid_kernel::watch::cancelled();
     if let Ok(mut cache) = s.interference_cache.lock() {
         #[cfg(test)]
         cache.count(contact_tests, checks);
@@ -452,7 +452,7 @@ pub(super) fn interference(s: &mut Session, p: &Value) -> Result<Value> {
     // already).
     if threads > 0 && spent.boolean_ms + spent.tessellate_ms > 0.0 {
         let share = (waited_ms / (spent.boolean_ms + spent.tessellate_ms)).min(1.0);
-        solidcraft_kernel::profile::credit(KernelTimes { boolean_ms: spent.boolean_ms * share, tessellate_ms: spent.tessellate_ms * share });
+        gensolid_kernel::profile::credit(KernelTimes { boolean_ms: spent.boolean_ms * share, tessellate_ms: spent.tessellate_ms * share });
     }
     timed.sort_by(|x, y| y.0.total_cmp(&x.0));
     let slowest: Vec<PairTime> = timed.into_iter().take(SLOWEST).map(|t| t.1).collect();
@@ -497,7 +497,7 @@ fn round_ms(ms: f64) -> f64 {
 /// The exact check of one pair: the bodies' intersection, measured.
 fn check(job: &Job, masses: &[MassSlot], should_stop: impl Fn() -> bool) -> Done {
     let started = web_time::Instant::now();
-    let (outcome, kernel) = solidcraft_kernel::profile::capture(|| {
+    let (outcome, kernel) = gensolid_kernel::profile::capture(|| {
         check_pair((job.a_idx, &job.a), (job.b_idx, &job.b), &job.names, job.size, job.envelope, masses, should_stop)
     });
     Done { outcome, ms: started.elapsed().as_secs_f64() * 1000.0, kernel }
@@ -516,7 +516,7 @@ fn check_pair(
     let m = match measure_overlap(
         a,
         b,
-        solidcraft_kernel::measure_mass,
+        gensolid_kernel::measure_mass,
         |m| (m.volume > threshold).then(|| impossible_overlap_cached(m, (a_idx, a), (b_idx, b), masses)).flatten(),
         |v| v > threshold,
         true,
@@ -556,7 +556,7 @@ pub(crate) enum OverlapOutcome {
     /// Measured overlap, either from a checked intersection or from a sanity-verified unchecked
     /// measurement-only fallback when SMLib's `CheckLevel::All` alone refused the temporary
     /// intersection solid while both operands passed SMLib's check.
-    Measured(solidcraft_kernel::MassMeasure),
+    Measured(gensolid_kernel::MassMeasure),
     /// Overlap could not be determined safely; caller reports this pair in `unchecked`.
     /// `measure_distance` is `true` when the caller may still compute a non-boolean fallback
     /// distance for the `unchecked` entry.
@@ -586,14 +586,14 @@ struct OverlapOps<FChecked, FUnchecked, FMeasure, FCheckedBounds, FUncheckedBoun
 ///    first order fails. A checked result is measured with `measure` and checked against
 ///    `check_checked_bounds`.
 /// 2. When both checked orders fail and `check_disjoint` is `true`, certifies whether the bodies'
-///    interiors are disjoint (`solidcraft_kernel::interiors_disjoint`), returning
+///    interiors are disjoint (`gensolid_kernel::interiors_disjoint`), returning
 ///    [`OverlapOutcome::Empty`] when certified.
 /// 3. When both checked orders still fail, retries the checked intersection in recentered and
 ///    rigidly rotated local frames ([`super::clearance::retry_reframed_intersect`]) to resolve
 ///    pose-dependent radial-sector or seam failures.
 /// 4. When a checked order failed solely because SMLib's `CheckLevel::All` rejected the temporary
 ///    overlap solid while both operands passed SMLib's check
-///    ([`solidcraft_kernel::is_result_only_check_refusal`]), retries that order under
+///    ([`gensolid_kernel::is_result_only_check_refusal`]), retries that order under
 ///    `Validation::Off` and accepts the temporary measurement only when `accept_unchecked_volume`
 ///    holds and [`unchecked_overlap_invalid`] certifies its volume, area, bounding box, and
 ///    centroid against both operands. Otherwise returns [`OverlapOutcome::Unchecked`] with the
@@ -604,15 +604,15 @@ struct OverlapOps<FChecked, FUnchecked, FMeasure, FCheckedBounds, FUncheckedBoun
 pub(crate) fn measure_overlap(
     a: &Body,
     b: &Body,
-    measure: impl Fn(&Body) -> solidcraft_kernel::Result<solidcraft_kernel::MassMeasure>,
-    check_checked_bounds: impl Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
+    measure: impl Fn(&Body) -> gensolid_kernel::Result<gensolid_kernel::MassMeasure>,
+    check_checked_bounds: impl Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
     accept_unchecked_volume: impl Fn(f64) -> bool,
     check_disjoint: bool,
     should_stop: impl Fn() -> bool,
 ) -> OverlapOutcome {
     let intersect = |mode, swapped: bool| {
         let (first, second) = if swapped { (b, a) } else { (a, b) };
-        solidcraft_kernel::validating(mode, || solidcraft_kernel::boolean(first, second, solidcraft_kernel::BoolOp::Intersect)).0
+        gensolid_kernel::validating(mode, || gensolid_kernel::boolean(first, second, gensolid_kernel::BoolOp::Intersect)).0
     };
     let at = match (a.exact_bounds(), b.exact_bounds()) {
         (Ok(ea), Ok(eb)) => {
@@ -621,16 +621,16 @@ pub(crate) fn measure_overlap(
         }
         _ => cad_values::Vec3::ZERO,
     };
-    let is_cancelled = || should_stop() || solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled());
+    let is_cancelled = || should_stop() || gensolid_kernel::watch::current().is_some_and(|w| w.cancelled());
     resolve_overlap_with_reframed(
         OverlapOps {
-            run_checked: |swapped| intersect(solidcraft_kernel::Validation::EachStep, swapped),
-            run_unchecked: |swapped| intersect(solidcraft_kernel::Validation::Off, swapped),
+            run_checked: |swapped| intersect(gensolid_kernel::Validation::EachStep, swapped),
+            run_unchecked: |swapped| intersect(gensolid_kernel::Validation::Off, swapped),
             measure,
             check_checked_bounds,
-            check_unchecked_bounds: |m: &solidcraft_kernel::MassMeasure| unchecked_overlap_invalid(m, a, b),
+            check_unchecked_bounds: |m: &gensolid_kernel::MassMeasure| unchecked_overlap_invalid(m, a, b),
             accept_unchecked_volume,
-            is_disjoint: || check_disjoint && solidcraft_kernel::interiors_disjoint(a, b) == Some(true),
+            is_disjoint: || check_disjoint && gensolid_kernel::interiors_disjoint(a, b) == Some(true),
             is_cancelled: &is_cancelled,
         },
         || super::clearance::retry_reframed_intersect(a, b, at, &is_cancelled),
@@ -642,11 +642,11 @@ fn resolve_overlap_with<T, FChecked, FUnchecked, FMeasure, FCheckedBounds, FUnch
     ops: OverlapOps<FChecked, FUnchecked, FMeasure, FCheckedBounds, FUncheckedBounds, FAcceptVol, FDisjoint, FCancelled>,
 ) -> OverlapOutcome
 where
-    FChecked: Fn(bool) -> solidcraft_kernel::Result<Option<T>>,
-    FUnchecked: Fn(bool) -> solidcraft_kernel::Result<Option<T>>,
-    FMeasure: Fn(&T) -> solidcraft_kernel::Result<solidcraft_kernel::MassMeasure>,
-    FCheckedBounds: Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
-    FUncheckedBounds: Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
+    FChecked: Fn(bool) -> gensolid_kernel::Result<Option<T>>,
+    FUnchecked: Fn(bool) -> gensolid_kernel::Result<Option<T>>,
+    FMeasure: Fn(&T) -> gensolid_kernel::Result<gensolid_kernel::MassMeasure>,
+    FCheckedBounds: Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
+    FUncheckedBounds: Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
     FAcceptVol: Fn(f64) -> bool,
     FDisjoint: Fn() -> bool,
     FCancelled: Fn() -> bool,
@@ -659,11 +659,11 @@ fn resolve_overlap_with_reframed<T, FChecked, FUnchecked, FMeasure, FCheckedBoun
     retry_reframed: FReframed,
 ) -> OverlapOutcome
 where
-    FChecked: Fn(bool) -> solidcraft_kernel::Result<Option<T>>,
-    FUnchecked: Fn(bool) -> solidcraft_kernel::Result<Option<T>>,
-    FMeasure: Fn(&T) -> solidcraft_kernel::Result<solidcraft_kernel::MassMeasure>,
-    FCheckedBounds: Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
-    FUncheckedBounds: Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
+    FChecked: Fn(bool) -> gensolid_kernel::Result<Option<T>>,
+    FUnchecked: Fn(bool) -> gensolid_kernel::Result<Option<T>>,
+    FMeasure: Fn(&T) -> gensolid_kernel::Result<gensolid_kernel::MassMeasure>,
+    FCheckedBounds: Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
+    FUncheckedBounds: Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
     FAcceptVol: Fn(f64) -> bool,
     FDisjoint: Fn() -> bool,
     FCancelled: Fn() -> bool,
@@ -732,7 +732,7 @@ where
 /// Outcome of [`fallback_unchecked_overlap`].
 pub(crate) enum UncheckedFallback {
     /// Sanity-verified overlap measured under `Validation::Off`.
-    Measured(solidcraft_kernel::MassMeasure),
+    Measured(gensolid_kernel::MassMeasure),
     /// Neither order recovered a valid fallback overlap.
     NotRecovered,
     /// Cancelled before or during the fallback attempt.
@@ -746,8 +746,8 @@ pub(crate) enum UncheckedFallback {
 pub(crate) fn fallback_unchecked_overlap(
     a: &Body,
     b: &Body,
-    errs: (&solidcraft_kernel::KernelError, &solidcraft_kernel::KernelError),
-    measure: impl Fn(&Body) -> solidcraft_kernel::Result<solidcraft_kernel::MassMeasure>,
+    errs: (&gensolid_kernel::KernelError, &gensolid_kernel::KernelError),
+    measure: impl Fn(&Body) -> gensolid_kernel::Result<gensolid_kernel::MassMeasure>,
     accept_unchecked_volume: impl Fn(f64) -> bool,
     is_cancelled: impl Fn() -> bool,
 ) -> UncheckedFallback {
@@ -755,8 +755,8 @@ pub(crate) fn fallback_unchecked_overlap(
         errs,
         |swapped| {
             let (first, second) = if swapped { (b, a) } else { (a, b) };
-            solidcraft_kernel::validating(solidcraft_kernel::Validation::Off, || {
-                solidcraft_kernel::boolean(first, second, solidcraft_kernel::BoolOp::Intersect)
+            gensolid_kernel::validating(gensolid_kernel::Validation::Off, || {
+                gensolid_kernel::boolean(first, second, gensolid_kernel::BoolOp::Intersect)
             })
             .0
         },
@@ -770,15 +770,15 @@ pub(crate) fn fallback_unchecked_overlap(
 /// Shared implementation of the sanity-checked unchecked-overlap fallback used by both
 /// [`resolve_overlap_with`] and [`fallback_unchecked_overlap`].
 fn try_unchecked_fallback<T>(
-    (first_err, second_err): (&solidcraft_kernel::KernelError, &solidcraft_kernel::KernelError),
-    run_unchecked: impl Fn(bool) -> solidcraft_kernel::Result<Option<T>>,
-    measure: impl Fn(&T) -> solidcraft_kernel::Result<solidcraft_kernel::MassMeasure>,
+    (first_err, second_err): (&gensolid_kernel::KernelError, &gensolid_kernel::KernelError),
+    run_unchecked: impl Fn(bool) -> gensolid_kernel::Result<Option<T>>,
+    measure: impl Fn(&T) -> gensolid_kernel::Result<gensolid_kernel::MassMeasure>,
     accept_unchecked_volume: impl Fn(f64) -> bool,
-    check_unchecked_bounds: impl Fn(&solidcraft_kernel::MassMeasure) -> Option<String>,
+    check_unchecked_bounds: impl Fn(&gensolid_kernel::MassMeasure) -> Option<String>,
     is_cancelled: impl Fn() -> bool,
 ) -> UncheckedFallback {
     let orders =
-        [(false, solidcraft_kernel::is_result_only_check_refusal(first_err)), (true, solidcraft_kernel::is_result_only_check_refusal(second_err))];
+        [(false, gensolid_kernel::is_result_only_check_refusal(first_err)), (true, gensolid_kernel::is_result_only_check_refusal(second_err))];
     for (swapped, recoverable) in orders {
         if !recoverable {
             continue;
@@ -803,14 +803,14 @@ fn try_unchecked_fallback<T>(
 
 fn cached_mass(cache: &[MassSlot], idx: usize, body: &Body) -> Option<(f64, Aabb3)> {
     match cache.get(idx) {
-        Some(slot) => *slot.get_or_init(|| solidcraft_kernel::measure_mass(body).ok().map(|m| (m.volume, m.bbox))),
-        None => solidcraft_kernel::measure_mass(body).ok().map(|m| (m.volume, m.bbox)),
+        Some(slot) => *slot.get_or_init(|| gensolid_kernel::measure_mass(body).ok().map(|m| (m.volume, m.bbox))),
+        None => gensolid_kernel::measure_mass(body).ok().map(|m| (m.volume, m.bbox)),
     }
 }
 
-/// [`impossible_overlap`] reusing per-body [`solidcraft_kernel::measure_mass`] results in `masses`.
+/// [`impossible_overlap`] reusing per-body [`gensolid_kernel::measure_mass`] results in `masses`.
 pub(crate) fn impossible_overlap_cached(
-    m: &solidcraft_kernel::MassMeasure,
+    m: &gensolid_kernel::MassMeasure,
     (a_idx, a): (usize, &Body),
     (b_idx, b): (usize, &Body),
     masses: &[MassSlot],
@@ -829,8 +829,8 @@ pub(crate) fn impossible_overlap_cached(
 /// as an overlap. `None`: the part fits (or a body can't be measured, and the overlap stands as
 /// measured).
 #[allow(dead_code)]
-pub(crate) fn impossible_overlap(m: &solidcraft_kernel::MassMeasure, a: &Body, b: &Body) -> Option<String> {
-    let (ma, mb) = (solidcraft_kernel::measure_mass(a).ok()?, solidcraft_kernel::measure_mass(b).ok()?);
+pub(crate) fn impossible_overlap(m: &gensolid_kernel::MassMeasure, a: &Body, b: &Body) -> Option<String> {
+    let (ma, mb) = (gensolid_kernel::measure_mass(a).ok()?, gensolid_kernel::measure_mass(b).ok()?);
     overlap_out_of_bounds(m.volume, &m.bbox, (ma.volume, &ma.bbox), (mb.volume, &mb.bbox))
         .or_else(|| whole_body_overlap_contradicted(m.volume, &m.bbox, m.centroid, (ma.volume, mb.volume), a, b))
 }
@@ -839,8 +839,8 @@ pub(crate) fn impossible_overlap(m: &solidcraft_kernel::MassMeasure, a: &Body, b
 /// Unlike [`impossible_overlap`], both operands must measure cleanly with finite positive volumes;
 /// any failure or geometric bound violation returns `Some(reason)` so the caller rejects the
 /// unchecked fallback and keeps the pair in `unchecked`.
-fn unchecked_overlap_invalid(m: &solidcraft_kernel::MassMeasure, a: &Body, b: &Body) -> Option<String> {
-    let (Ok(ma), Ok(mb)) = (solidcraft_kernel::measure_mass(a), solidcraft_kernel::measure_mass(b)) else {
+fn unchecked_overlap_invalid(m: &gensolid_kernel::MassMeasure, a: &Body, b: &Body) -> Option<String> {
+    let (Ok(ma), Ok(mb)) = (gensolid_kernel::measure_mass(a), gensolid_kernel::measure_mass(b)) else {
         return Some("could not measure operands to verify unchecked overlap".into());
     };
     unchecked_overlap_out_of_bounds(m, (ma.volume, &ma.bbox), (mb.volume, &mb.bbox))
@@ -850,7 +850,7 @@ fn unchecked_overlap_invalid(m: &solidcraft_kernel::MassMeasure, a: &Body, b: &B
 /// Verifies a claimed whole-body overlap (`volume >= 0.999 * min(va, vb)`) via exact point
 /// classification: if the boolean claims that essentially all of the smaller body sits inside the
 /// other body, at least one sampled interior point of the smaller body must not classify strictly
-/// [`solidcraft_kernel::PointClass::Outside`] the enclosing body.
+/// [`gensolid_kernel::PointClass::Outside`] the enclosing body.
 ///
 /// Catches false whole-body containment when a body sits inside a pocket or hole of another body
 /// while leaving genuine whole-body embeddings (including 99.9%+ partial embeddings and non-convex
@@ -877,13 +877,13 @@ fn whole_body_overlap_contradicted(
     }
     let inner_classes = inner.classify_points(&candidates).ok()?;
     let interior: Vec<cad_values::Vec3> =
-        candidates.into_iter().zip(inner_classes).filter_map(|(p, c)| (c == solidcraft_kernel::PointClass::Inside).then_some(p)).collect();
+        candidates.into_iter().zip(inner_classes).filter_map(|(p, c)| (c == gensolid_kernel::PointClass::Inside).then_some(p)).collect();
     if interior.is_empty() {
         return None;
     }
     let outer_classes = outer.classify_points(&interior).ok()?;
-    let all_outside = outer_classes.iter().all(|&c| c == solidcraft_kernel::PointClass::Outside);
-    let exact_whole_with_outside_interior = volume >= smaller_vol * (1.0 - 1e-4) && outer_classes.contains(&solidcraft_kernel::PointClass::Outside);
+    let all_outside = outer_classes.iter().all(|&c| c == gensolid_kernel::PointClass::Outside);
+    let exact_whole_with_outside_interior = volume >= smaller_vol * (1.0 - 1e-4) && outer_classes.contains(&gensolid_kernel::PointClass::Outside);
     if all_outside || exact_whole_with_outside_interior {
         return Some(
             "not checked: the shared part equals the whole smaller body, yet its interior points classify outside the other body; the boolean misread this pair"
@@ -936,7 +936,7 @@ fn whole_body_sample_points(bbox: &Aabb3, centroid: cad_values::Vec3) -> Vec<cad
 }
 
 /// [`unchecked_overlap_invalid`] on the measured numbers.
-fn unchecked_overlap_out_of_bounds(m: &solidcraft_kernel::MassMeasure, (va, ba): (f64, &Aabb3), (vb, bb): (f64, &Aabb3)) -> Option<String> {
+fn unchecked_overlap_out_of_bounds(m: &gensolid_kernel::MassMeasure, (va, ba): (f64, &Aabb3), (vb, bb): (f64, &Aabb3)) -> Option<String> {
     if !m.volume.is_finite() || m.volume <= 0.0 {
         return Some("unchecked overlap has non-positive or non-finite volume".into());
     }
@@ -1039,7 +1039,7 @@ fn run_ordered(jobs: Vec<Job>, masses: Arc<[MassSlot]>, budget: std::time::Durat
     let mut threads = 0;
     for _ in 0..want {
         let (jobs, masses, next, stop, tx) = (jobs.clone(), masses.clone(), next.clone(), stop.clone(), tx.clone());
-        let spawned = solidcraft_kernel::kernel_thread("solidcraft-interference").spawn(move || {
+        let spawned = gensolid_kernel::kernel_thread("gensolid-interference").spawn(move || {
             let should_stop = || stop.load(Ordering::Relaxed) || web_time::Instant::now() >= deadline;
             while !should_stop() {
                 let k = next.fetch_add(1, Ordering::Relaxed);
@@ -1108,7 +1108,7 @@ enum Side {
 const MAX_EXCLUDED: usize = 10_000;
 
 /// `exclude_pairs`: `[[a, b]…]`, each a body's world name or an occurrence's id or name (#5963).
-fn excluded_pairs(s: &Session, p: &Value, st: &solidcraft_doc::ModelState, cmd: &str) -> Result<Vec<(Side, Side)>> {
+fn excluded_pairs(s: &Session, p: &Value, st: &gensolid_doc::ModelState, cmd: &str) -> Result<Vec<(Side, Side)>> {
     let list = match p.get("exclude_pairs") {
         None | Some(Value::Null) => return Ok(Vec::new()),
         Some(Value::Array(list)) if list.len() <= MAX_EXCLUDED => list,

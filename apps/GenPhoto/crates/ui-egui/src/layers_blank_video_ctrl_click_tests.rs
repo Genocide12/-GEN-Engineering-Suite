@@ -1,26 +1,26 @@
 use craft::keymap::Mods;
 use craft::layers::ui::panel::LayersEvent;
 use craft::layers::ui::tree::LayerPart;
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
+use genphoto_doc::LayerId;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use super::apply_layers_events;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::control::{ControlRequest, Reply};
 use crate::dialogs::{alerts, testing};
 
-fn with_layer(command: &str) -> (Box<PhotocraftApp>, LayerId) {
+fn with_layer(command: &str) -> (Box<GenPhotoApp>, LayerId) {
     let mut session = Session::new();
     session.execute("file.new", json!({"width": 24, "height": 16})).unwrap();
     let layer = session.execute(command, json!({})).unwrap()["layer"].as_u64().unwrap();
-    let mut app = PhotocraftApp::new(session, crate::Services::default());
+    let mut app = GenPhotoApp::new(session, crate::Services::default());
     app.background_jobs = false;
     app.sync_views();
     (app, LayerId(layer))
 }
 
-fn ctrl_click(app: &mut PhotocraftApp, layer: LayerId) {
+fn ctrl_click(app: &mut GenPhotoApp, layer: LayerId) {
     let ctx = app.ctx().clone();
     let event = LayersEvent::thumb_click(layer, LayerPart::Pixels, Mods { ctrl: true, ..Mods::default() });
     apply_layers_events(app, &ctx, vec![event]);

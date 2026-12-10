@@ -1,8 +1,8 @@
 //! Picking a layer on the mesh (R + click in the viewport, `layer.layersAt` and `layer.pickAt`): the layers laying something down where the mesh is clicked, and selecting one of them
 
-use texturecraft_core::{Channel, LayerId, LayerKind};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{PickCtx, stroke::pick_filtered};
+use gentexture_core::{Channel, LayerId, LayerKind};
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::{PickCtx, stroke::pick_filtered};
 
 use crate::session::ViewMode;
 use crate::{EngineError, Result, Session, StackTarget};
@@ -44,8 +44,8 @@ impl Session {
         let solo_view = self.solo_view();
         self.with_inputs(ts, |inputs| {
             let inputs =
-                texturecraft_compose::Inputs { project: solo_view.as_ref().unwrap_or(inputs.project), block_scales: inputs.block_scales.clone(), ..*inputs };
-            Some(texturecraft_compose::layers_at(&inputs, &self.projector_depth_cache, texel, &shown))
+                gentexture_compose::Inputs { project: solo_view.as_ref().unwrap_or(inputs.project), block_scales: inputs.block_scales.clone(), ..*inputs };
+            Some(gentexture_compose::layers_at(&inputs, &self.projector_depth_cache, texel, &shown))
         })
         .unwrap_or_default()
     }

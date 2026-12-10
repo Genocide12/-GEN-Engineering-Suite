@@ -86,7 +86,7 @@
     "method": "the zero-area triangle adds no surface; the mesh is the closed box, a constant-section prism, so it converts: V = 20*10*5 = 1000, 6 faces. The STL is written by hand (box-degenerate.stl, the triage's mesh)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4561"
+      "tangency-labs/gensolid#4561"
     ],
     "volume_mm3": 1000.0,
     "what": "Convert Mesh of a 20x10x5 box STL (12 triangles) with one extra zero-area triangle lying on an edge ((0,0,0) (10,0,0) (20,0,0)): refused with 'mesh conversion: degenerate triangle'"
@@ -122,7 +122,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4561"
+    "tangency-labs/gensolid#4561"
   ],
   "traced_ops": [
     "planar_faces",

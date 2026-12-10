@@ -76,7 +76,7 @@ const SWITCH_SECTIONS: &[&[Switch]] = &[LIGATURES, ALTERNATES, FRACTION_AND_ORDI
 /// The character format's on/off features (`otf::TOGGLES`) no other section shows, so each one the
 /// character style dialog and IDML carry has a control here too.
 fn other_toggles() -> Vec<Switch> {
-    designcraft_doc::otf::TOGGLES
+    gendesign_doc::otf::TOGGLES
         .iter()
         .filter(|(tag, ..)| !SWITCH_SECTIONS.iter().any(|section| section.iter().any(|(t, _)| t == tag)))
         .map(|(tag, label, _)| (*tag, *label))
@@ -395,7 +395,7 @@ mod tests {
     /// A Typography panel over "office" (all selected), its fonts installed before the first frame, on a context that has
     /// the framework's runtime installed.
     fn harness() -> Harness<'static, DesignApp> {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "office 1024", "caret": true})).unwrap();
         app.run("edit.selectAll", json!({})).unwrap();
@@ -439,7 +439,7 @@ mod tests {
 
     /// Every `OTFFigureStyle` the stories' IDML export writes is `expected`.
     fn assert_idml_figures(h: &Harness<'static, DesignApp>, expected: &str, why: &str) {
-        let idml = designcraft_idml::export_idml(&h.state().session.active().unwrap().doc);
+        let idml = gendesign_idml::export_idml(&h.state().session.active().unwrap().doc);
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(idml)).unwrap();
         let mut stories = String::new();
         for i in 0..z.len() {
@@ -456,7 +456,7 @@ mod tests {
     fn every_character_format_toggle_has_a_control() {
         let mut tags: Vec<&str> = SWITCH_SECTIONS.iter().flat_map(|s| s.iter().map(|(t, _)| *t)).collect();
         tags.extend(other_toggles().iter().map(|(t, _)| *t));
-        for (tag, ..) in designcraft_doc::otf::TOGGLES {
+        for (tag, ..) in gendesign_doc::otf::TOGGLES {
             assert!(tags.contains(tag), "{tag} has no Typography panel control");
         }
         assert_eq!(tags.len(), tags.iter().collect::<std::collections::BTreeSet<_>>().len(), "a feature shown twice: {tags:?}");
@@ -519,7 +519,7 @@ mod framework_controls_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "office 1024", "caret": true})).unwrap();
         app.run("edit.selectAll", json!({})).unwrap();
@@ -537,7 +537,7 @@ mod framework_controls_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -576,7 +576,7 @@ mod framework_controls_tests {
         }
         let mut checked = std::collections::BTreeSet::new();
         for label in &labels {
-            for c in label.chars().filter(|c| designcraft_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
+            for c in label.chars().filter(|c| gendesign_fonts::is_rtl(*c) || ('\u{0600}'..='\u{06ff}').contains(c)) {
                 assert!(face.covers(c), "{family} lacks real Typography glyph U+{:04X} from {label}", u32::from(c));
                 checked.insert(c);
             }

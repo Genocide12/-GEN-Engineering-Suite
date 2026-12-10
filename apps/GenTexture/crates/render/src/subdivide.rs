@@ -24,7 +24,7 @@ pub(crate) const DENSE_TRIANGLES: usize = 1 << 19;
 const MAX_LEVEL: u32 = 6;
 
 /// The vertices of `mesh` as the viewport draws them (missing attributes get defaults).
-pub(crate) fn vertices(mesh: &texturecraft_geom::Mesh) -> Vec<Vertex> {
+pub(crate) fn vertices(mesh: &gentexture_geom::Mesh) -> Vec<Vertex> {
     mesh.positions
         .iter()
         .enumerate()

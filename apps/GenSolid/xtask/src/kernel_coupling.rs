@@ -1,6 +1,6 @@
 //! The kernel-coupling ratchet (`cargo xtask layers`; docs/design/kernel-layer.md §3).
 //!
-//! The goal: SolidCraft still builds and runs with solidcore removed. The app talks to a kernel
+//! The goal: GenSolid still builds and runs with solidcore removed. The app talks to a kernel
 //! only through `crates/kernel-api`, and only the kernel side names solidcore. This check freezes
 //! the coupling of every app crate to solidcore so that a change can only lower it:
 //!
@@ -171,7 +171,7 @@ pub fn check(now: &Coupling, allowlist: &str) -> Verdict {
     for (c, d) in now.deps.difference(&allowed.deps) {
         errors.push(format!(
             "{c} has a new direct dependency on {d}: app crates reach a kernel only through crates/kernel-api \
-             (docs/design/kernel-layer.md §3); take what it needs from solidcraft-kernel or kernel-api instead"
+             (docs/design/kernel-layer.md §3); take what it needs from gensolid-kernel or kernel-api instead"
         ));
     }
     for (c, d) in allowed.deps.difference(&now.deps) {
@@ -421,7 +421,7 @@ pub fn judge(now: &Coupling, files: &[Touched], manifests: &[TouchedManifest]) -
         for d in m.head.difference(&m.base).filter(|d| !crate::layers::is_cadir_boundary(&m.krate, d)) {
             errors.push(format!(
                 "{} has a new direct dependency on {d}: app crates reach a kernel only through crates/kernel-api \
-                 (docs/design/kernel-layer.md §3); take what it needs from solidcraft-kernel or kernel-api instead",
+                 (docs/design/kernel-layer.md §3); take what it needs from gensolid-kernel or kernel-api instead",
                 m.krate
             ));
         }
@@ -511,13 +511,13 @@ mod tests {
             krate("crates/kernel-solidcore", &["solidcore-ops"]),
             krate("crates/smlib", &["solidcore"]),
             krate("crates/kernel-api", &["solidcore-record"]),
-            krate("apps/solidcraft", &["solidcore-record"]),
+            krate("apps/gensolid", &["solidcore-record"]),
             krate("crates/theme", &["serde"]),
         ];
-        measure(&crates, &refs(&[("crates/doc", 40), ("crates/kernel-solidcore", 900), ("crates/kernel-api", 30), ("apps/solidcraft", 2)]))
+        measure(&crates, &refs(&[("crates/doc", 40), ("crates/kernel-solidcore", 900), ("crates/kernel-api", 30), ("apps/gensolid", 2)]))
     }
 
-    const LIST: &str = "# header\n\ndep apps/solidcraft solidcore-record\ndep crates/doc solidcore-ops\ndep crates/doc solidcore-record\nrefs apps/solidcraft 2\nrefs crates/doc 40\n";
+    const LIST: &str = "# header\n\ndep apps/gensolid solidcore-record\ndep crates/doc solidcore-ops\ndep crates/doc solidcore-record\nrefs apps/gensolid 2\nrefs crates/doc 40\n";
 
     #[test]
     fn only_app_crates_are_measured() {
@@ -586,14 +586,14 @@ mod tests {
     fn shrinking_passes_and_asks_for_the_lower_line() {
         let mut c = today();
         c.refs.insert("crates/doc".into(), 35);
-        c.refs.remove("apps/solidcraft");
+        c.refs.remove("apps/gensolid");
         c.deps.remove(&("crates/doc".into(), "solidcore-ops".into()));
         let v = check(&c, LIST);
         assert!(v.errors.is_empty(), "{v:?}");
         assert_eq!(v.shrunk.len(), 3, "{v:?}");
         assert!(v.shrunk.iter().any(|s| s.contains("write `refs crates/doc 35`")), "{v:?}");
         let lowered = shrink(&c, LIST);
-        assert_eq!(lowered, "# header\n\ndep apps/solidcraft solidcore-record\ndep crates/doc solidcore-record\nrefs crates/doc 35\n");
+        assert_eq!(lowered, "# header\n\ndep apps/gensolid solidcore-record\ndep crates/doc solidcore-record\nrefs crates/doc 35\n");
         let v = check(&c, &lowered);
         assert!(v.errors.is_empty() && v.shrunk.is_empty(), "{v:?}");
     }

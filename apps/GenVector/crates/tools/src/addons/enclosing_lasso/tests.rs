@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
 use craft_geom::{Rect, shapes};
-use vectorcraft_doc::{Appearance, Document, NodeId, Selection};
+use genvector_doc::{Appearance, Document, NodeId, Selection};
 
 fn gesture(d: &Document, s: &Selection, points: &[(f64, f64)], mods: Mods, isolation: Option<NodeId>) -> Vec<Action> {
     let p = paint();
@@ -125,7 +125,7 @@ fn enclosing_lasso_degenerate_loop_does_not_select_a_boundary_line() {
     line.line_to((200.0, 200.0));
     let n = d.node_mut(id).unwrap();
     *n.path_data_mut().unwrap() = PathData::from_bezpath(&line);
-    n.appearance.set_fill(vectorcraft_color::Paint::None);
+    n.appearance.set_fill(genvector_color::Paint::None);
     let points = &[(90.0, 90.0), (150.0, 150.0), (210.0, 210.0)];
     assert_eq!(gesture(&d, &Selection::default(), points, Mods::default(), None), vec![Action::Exec("select.set".into(), json!({"ids": []}))]);
 }
@@ -337,7 +337,7 @@ fn enclosing_lasso_considers_the_geometry_a_visible_compound_paints() {
     d.insert(Some(d.layers[0].id), 1, object).unwrap();
     let s = Selection::default();
     assert_eq!(
-        vectorcraft_doc::hit::marquee(&d, Rect::new(90.0, 90.0, 210.0, 210.0), None, true),
+        genvector_doc::hit::marquee(&d, Rect::new(90.0, 90.0, 210.0, 210.0), None, true),
         vec![rect],
         "the existing rectangular marquee rule is unchanged"
     );

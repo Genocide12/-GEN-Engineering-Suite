@@ -11,8 +11,8 @@
 //! stay [`Adjustment::Unsupported`] and are written back verbatim.
 
 use craft_psd::descriptor::{Descriptor, Value, VersionedDescriptor};
-use photocraft_doc::Adjustment;
-use photocraft_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, LutFormat, LutSource, ToneSpace, curve_map};
+use genphoto_doc::Adjustment;
+use genphoto_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, LutFormat, LutSource, ToneSpace, curve_map};
 
 mod encode;
 
@@ -31,7 +31,7 @@ fn bef32(d: &[u8], at: usize) -> Option<f32> {
     d.get(at..at.checked_add(4)?).map(|b| f32::from_be_bytes([b[0], b[1], b[2], b[3]]))
 }
 
-/// An adjustment PhotoCraft has no model for, kept verbatim so a save writes it back unchanged.
+/// An adjustment GenPhoto has no model for, kept verbatim so a save writes it back unchanged.
 fn unsupported(key: &[u8; 4], data: &[u8]) -> Adjustment {
     Adjustment::Unsupported { psd_key: String::from_utf8_lossy(key).into_owned(), raw: data.into() }
 }
@@ -192,7 +192,7 @@ pub fn parse(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>, channels: Channels
         }
         (Adjustment::Curves { space, black, .. }, Channels::Cmyk) => {
             *space = ToneSpace::Cmyk;
-            if photocraft_doc::adjust::is_identity_curve(black) {
+            if genphoto_doc::adjust::is_identity_curve(black) {
                 black.clear();
             }
         }
@@ -208,7 +208,7 @@ pub fn parse(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>, channels: Channels
         (_, Channels::Rgb | Channels::Cmyk | Channels::Lab) => {}
         (Adjustment::Levels { master, per_channel, .. }, Channels::Gray) => {
             // Photoshop stores Grayscale Levels in record 1 with a neutral record 0, while
-            // PhotoCraft keeps Grayscale tone settings in `master` so the Properties panel,
+            // GenPhoto keeps Grayscale tone settings in `master` so the Properties panel,
             // eyedroppers and commands read and edit the same record (#21294).
             if *master == LevelsChannel::default() {
                 *master = per_channel[0].clone();
@@ -221,7 +221,7 @@ pub fn parse(key: &[u8; 4], data: &[u8], cged: Option<&[u8]>, channels: Channels
         (Adjustment::Curves { master, per_channel, pencil, .. }, Channels::Gray) => {
             // The same record-1 layout as Levels above, behind a straight record 0 (#21294). A pencil
             // map always has 256 points from 0 to 1, so a straight one lies on the diagonal.
-            let straight = photocraft_doc::adjust::is_identity_curve(master) || (*pencil && master.iter().all(|p| p.output == p.input));
+            let straight = genphoto_doc::adjust::is_identity_curve(master) || (*pencil && master.iter().all(|p| p.output == p.input));
             if straight {
                 let line = || vec![CurvePoint { input: 0.0, output: 0.0 }, CurvePoint { input: 1.0, output: 1.0 }];
                 *master = per_channel[0].clone();
@@ -357,7 +357,7 @@ fn parse_gradient_map(d: &[u8]) -> Option<Adjustment> {
     let mids: Vec<f32> = order.iter().skip(1).map(|i| mids[*i]).collect();
     let method = crate::gradient_bake::Method::from_code(method);
     // Kept as Photoshop's editor holds it, so the editor shows these stops (#8351).
-    let source = photocraft_doc::adjust::GradientSource {
+    let source = genphoto_doc::adjust::GradientSource {
         stops: order.iter().filter_map(|i| stops.get(*i)).map(|(t, c)| (*t, c.to_rgb())).collect(),
         midpoints: mids.clone(),
         smoothness: smooth.clamp(0.0, 1.0),
@@ -389,10 +389,10 @@ pub(crate) fn retarget_gradient_map(data: &mut [u8], target: &Adjustment, channe
     }
 }
 
-/// `true` for a `grdm` block exactly as older PhotoCraft builds wrote it: [`write_gradient_map`]'s
+/// `true` for a `grdm` block exactly as older GenPhoto builds wrote it: [`write_gradient_map`]'s
 /// output without the two padding bytes, which makes Photoshop refuse the file (#8070). Blocks
 /// from other writers, whatever their length, are not matched.
-pub(crate) fn is_unpadded_photocraft_gradient_map(data: &[u8]) -> bool {
+pub(crate) fn is_unpadded_genphoto_gradient_map(data: &[u8]) -> bool {
     if data.len().is_multiple_of(4) {
         return false;
     }
@@ -680,9 +680,9 @@ fn parse_photo_filter(d: &[u8]) -> Option<Adjustment> {
                 return None;
             }
             // Relative to the D50 white: bring it back to absolute D50 XYZ before converting.
-            let xyz = [rel[0] * photocraft_color::convert::D50[0], rel[1], rel[2] * photocraft_color::convert::D50[2]];
-            let lin = photocraft_color::convert::mat3_mul(&photocraft_color::convert::XYZ_D50_TO_SRGB, xyz);
-            (lin.map(|v| photocraft_color::convert::linear_to_srgb(v.clamp(0.0, 1.0))), 14)
+            let xyz = [rel[0] * genphoto_color::convert::D50[0], rel[1], rel[2] * genphoto_color::convert::D50[2]];
+            let lin = genphoto_color::convert::mat3_mul(&genphoto_color::convert::XYZ_D50_TO_SRGB, xyz);
+            (lin.map(|v| genphoto_color::convert::linear_to_srgb(v.clamp(0.0, 1.0))), 14)
         }
         _ => return None,
     };
@@ -718,7 +718,7 @@ fn parse_channel_mixer(d: &[u8]) -> Option<Adjustment> {
 /// image has no black ink). A monochrome block may carry only its first record (the mix the
 /// black ink gets); no Photoshop sample of one exists yet, and an unedited one is saved back as
 /// it was read.
-/// A Channel Mixer block PhotoCraft wrote in its RGB layout before CMYK mixers were read
+/// A Channel Mixer block GenPhoto wrote in its RGB layout before CMYK mixers were read
 /// ([`encode::channel_mixer`]): its fourth record repeats the first and no record uses the black
 /// source. Read as CMYK rows, that fourth record would set the black ink to the cyan mix
 /// (`K' = C`), so such a block in a CMYK document keeps the RGB reading it had. A CMYK block
@@ -739,7 +739,7 @@ fn parse_cmyk_mixer(d: &[u8]) -> Option<Adjustment> {
         let v = |k: usize| bei16(d, at + k * 2).map(|x| f32::from(x).clamp(-200.0, 200.0) / 100.0);
         Some([v(0)?, v(1)?, v(2)?, v(3)?, v(4)?])
     };
-    let identity = photocraft_doc::adjust::CMYK_MIXER_IDENTITY;
+    let identity = genphoto_doc::adjust::CMYK_MIXER_IDENTITY;
     let mut rows = identity;
     for (r, row) in rows.iter_mut().enumerate() {
         *row = match rec(r) {
@@ -784,7 +784,7 @@ pub fn mixer_for(adj: &Adjustment, channels: Channels) -> Option<Adjustment> {
     let Adjustment::ChannelMixer { matrix, monochrome, cmyk } = adj else { return None };
     match (cmyk, channels == Channels::Cmyk) {
         (None, true) => {
-            let mut rows = photocraft_doc::adjust::CMYK_MIXER_IDENTITY;
+            let mut rows = genphoto_doc::adjust::CMYK_MIXER_IDENTITY;
             for (row, m) in rows.iter_mut().zip(matrix) {
                 *row = [m[0], m[1], m[2], 0.0, complement_constant(m[0], m[1], m[2], m[3])];
             }

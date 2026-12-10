@@ -1,7 +1,7 @@
 //! The Tools panel (left): single or double column, tool groups with flyouts, fill/stroke proxy,
 //! screen mode buttons.
 
-use designcraft_tools::TOOL_GROUPS;
+use gendesign_tools::TOOL_GROUPS;
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -72,8 +72,8 @@ pub(crate) fn apply_gradient(app: &mut DesignApp) -> Result<Value, String> {
         .ui
         .last_gradient
         .clone()
-        .filter(|s| designcraft_color::swatch::resolve_gradient(&st.doc.swatches, s).is_some())
-        .or_else(|| st.doc.swatches.iter().find(|w| matches!(w.value, designcraft_color::SwatchValue::Gradient { .. })).map(|w| w.name.clone()));
+        .filter(|s| gendesign_color::swatch::resolve_gradient(&st.doc.swatches, s).is_some())
+        .or_else(|| st.doc.swatches.iter().find(|w| matches!(w.value, gendesign_color::SwatchValue::Gradient { .. })).map(|w| w.name.clone()));
     let stroke = app.ui.stroke_front;
     if let Some(sw) = known {
         return crate::panels::apply_swatch(app, stroke, &sw, None);
@@ -173,7 +173,7 @@ mod framework {
     use craft_ui_widgets::menu::{Menu, MenuItem};
     use craft_ui_widgets::primitives::{Glyph, IconSpec};
     use craft_ui_widgets::style::UiTokens;
-    use designcraft_tools::{SPLIT_IN_TWO_COLUMNS, TOOL_GROUPS, ToolInfo};
+    use gendesign_tools::{SPLIT_IN_TWO_COLUMNS, TOOL_GROUPS, ToolInfo};
     use egui::{Color32, Rect, Ui, vec2};
     use serde_json::{Value, json};
     use std::sync::OnceLock;
@@ -365,12 +365,12 @@ mod framework {
     }
 
     /// What a well shows for swatch `name`: no paint for the None swatch, else its colour (see [`well_color`]).
-    fn paint_of(doc: Option<&designcraft_doc::Document>, name: &str) -> Paint {
-        if name == designcraft_color::swatch::NONE { Paint::None } else { Paint::Solid(well_color(doc, name)) }
+    fn paint_of(doc: Option<&gendesign_doc::Document>, name: &str) -> Paint {
+        if name == gendesign_color::swatch::NONE { Paint::None } else { Paint::Solid(well_color(doc, name)) }
     }
 
     /// The colour a swatch shows on a well: its colour, a gradient's first stop, or clear for None.
-    fn well_color(doc: Option<&designcraft_doc::Document>, name: &str) -> Srgba {
+    fn well_color(doc: Option<&gendesign_doc::Document>, name: &str) -> Srgba {
         let (color, gradient) = doc.map_or((None, None), |d| crate::widgets::swatch_colors(d, name, 1.0));
         color
             .or(gradient.map(|(first, _)| first))
@@ -449,8 +449,8 @@ mod framework {
             // with the kind in front, and a menu of the three, in one column.
             let front_sw = if stroke_front { &stroke_sw } else { &fill_sw };
             let front_kind = match doc.as_ref() {
-                Some(_) if front_sw == designcraft_color::swatch::NONE => 2,
-                Some(d) if designcraft_color::swatch::resolve_gradient(&d.swatches, front_sw).is_some() => 1,
+                Some(_) if front_sw == gendesign_color::swatch::NONE => 2,
+                Some(d) if gendesign_color::swatch::resolve_gradient(&d.swatches, front_sw).is_some() => 1,
                 _ => 0,
             };
             let applies: [(&str, &str); 3] =
@@ -571,11 +571,11 @@ mod tests;
 #[cfg(test)]
 mod text_color_tests {
     use super::*;
-    use designcraft_doc::{ItemId, StoryId};
+    use gendesign_doc::{ItemId, StoryId};
 
     #[test]
     fn integration_color_swap_preserves_each_run_and_frame() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let mut frames = vec![];
         let mut stories = vec![];
@@ -616,7 +616,7 @@ mod text_color_tests {
     #[test]
     fn integration_color_toolbar_picker_targets_selected_frame_text() {
         use egui_kittest::kittest::Queryable;
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect":[36,36,300,200],"content":"text","text":"hello"})).unwrap();
         app.run("selection.set", json!({"ids":[f["id"]]})).unwrap();
@@ -652,8 +652,8 @@ mod text_color_tests {
 mod line_workflow_tests {
     use super::*;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Document, Item, ItemId, Shape};
-    use designcraft_geom::Point;
+    use gendesign_doc::{Document, Item, ItemId, Shape};
+    use gendesign_geom::Point;
     use egui::{Event, Key, Modifiers, PointerButton, Rect, UiBuilder, vec2};
     use egui_kittest::{
         Harness,
@@ -703,7 +703,7 @@ mod line_workflow_tests {
         idle(h, 2);
     }
     fn fixture() -> (DesignApp, u64) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let anchor = session.execute("frame.create", &json!({"rect":[80,80,160,150],"content":"unassigned"})).unwrap()["id"].as_u64().unwrap();
         session.execute("frame.create", &json!({"rect":[10,10,30,30]})).unwrap();
@@ -928,9 +928,9 @@ mod line_workflow_tests {
         // repeat) during a real second gesture changes nothing, and the ordinary release still commits that gesture.
         let (mut saved, anchor) = fixture();
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("LineEscapeParity.designcraft");
+        let path = directory.path().join("LineEscapeParity.gendesign");
         saved.run("file.saveAs", json!({"path":path})).unwrap();
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.open", json!({"path":path})).unwrap();
         app.run("selection.set", json!({"ids":[anchor]})).unwrap();
         let mut h = harness(app, anchor, vec2(1800.0, 1000.0));
@@ -980,13 +980,13 @@ mod line_workflow_tests {
         choose_line(&mut h);
         let id = draw_line(&mut h);
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("LineWorkflow.designcraft");
+        let path = directory.path().join("LineWorkflow.gendesign");
         let history = mark(&h).2;
         h.state_mut().app.run("file.saveAs", json!({"path":path})).unwrap();
         let saved = mark(&h).0;
         let line = item(&h, id);
         assert_eq!(mark(&h).2, history, "saving is separate from the creation Undo assertion");
-        let mut reopened = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut reopened = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         reopened.run("file.open", json!({"path":path})).unwrap();
         assert_eq!(reopened.session.active().unwrap().doc, saved, "a real file open reads the actual saved document");
         assert_eq!(reopened.session.active().unwrap().doc.item(ItemId(id)), Some(&line));
@@ -1105,7 +1105,7 @@ mod line_workflow_tests {
     fn installed_line_held_pointer_retires_on_real_revert_with_same_uid_and_item_ids() {
         let (mut app, anchor) = fixture();
         let directory = tempfile::tempdir().unwrap();
-        app.run("file.saveAs", json!({"path":directory.path().join("LineRevert.designcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path":directory.path().join("LineRevert.gendesign")})).unwrap();
         app.run("transform.move", json!({"dx":7.0,"dy":9.0})).unwrap();
         let mut h = harness(app, anchor, vec2(1800.0, 1000.0));
         let uid = h.state().app.session.active().unwrap().uid;
@@ -1190,7 +1190,7 @@ mod line_workflow_tests {
 
     #[test]
     fn installed_line_no_document_retains_the_original_enabled_tool_choice_without_editing() {
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         let mut h = harness(app, 0, vec2(1800.0, 1000.0));
         assert!(h.state().app.session.active().is_none());
         let start = h.state().app.session.journal.len();
@@ -1249,7 +1249,7 @@ mod line_workflow_tests {
 #[cfg(test)]
 mod framework_tests {
     use crate::DesignApp;
-    use designcraft_tools::TOOL_GROUPS;
+    use gendesign_tools::TOOL_GROUPS;
     use egui::accesskit::Role;
     use egui::{Event, Modifiers, PointerButton, Rect, vec2};
     use egui_kittest::Harness;
@@ -1288,7 +1288,7 @@ mod framework_tests {
     }
 
     fn harness() -> Harness<'static, Rig> {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let mut app = DesignApp::new_for_panel_tests(session, crate::Services::default());
         app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
@@ -1439,7 +1439,7 @@ mod framework_tests {
         h.state_mut().app.run("selection.set", json!({"ids": [id]})).unwrap();
         idle(&mut h, 3);
         let paint = |h: &Harness<'_, Rig>| {
-            let item = h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone();
+            let item = h.state().app.session.active().unwrap().doc.item(gendesign_doc::ItemId(id)).unwrap().clone();
             (item.fill.swatch, item.stroke.swatch)
         };
         let before = paint(&h);

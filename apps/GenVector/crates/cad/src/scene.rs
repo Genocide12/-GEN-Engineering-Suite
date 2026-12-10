@@ -9,9 +9,9 @@ use std::collections::HashMap;
 
 use craft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Vec2};
 use kurbo::PathEl;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{AppearanceItem, Dash, Document, ImageObject, Node, NodeKind, StrokeLayer, SymbolBoxes, TextKind, TextObject, Unit};
-use vectorcraft_effects::stroke;
+use genvector_color::Paint;
+use genvector_doc::{AppearanceItem, Dash, Document, ImageObject, Node, NodeKind, StrokeLayer, SymbolBoxes, TextKind, TextObject, Unit};
+use genvector_effects::stroke;
 
 use crate::aci::nearest_aci;
 use crate::{CAP_HEIGHT, ColorDepth, DxfImage, DxfOptions, DxfOutput, MAX_NEST, Preserve, RasterFormat};
@@ -38,7 +38,7 @@ const CLIPPING: &str = "clipping masks are not applied: the art they clip is wri
 const DISTORTED_IMAGES: &str = "images changed by Perspective Distort or Free Distort are written as the nearest parallelogram";
 const TYPE_ITEMS: &str = "fills and strokes added to whole type objects are left out of text entities (outline the text to keep them)";
 /// The warning for an image left out because it can't be decoded: the note raster exports give
-/// (`vectorcraft-engine`'s `rasterfx::undecoded_warning`).
+/// (`genvector-engine`'s `rasterfx::undecoded_warning`).
 const UNDECODED: &str = "an image couldn't be decoded and is missing from the picture";
 
 /// One segment of a subpath, cubics for every curve.
@@ -63,7 +63,7 @@ struct Sub {
     closed: bool,
 }
 
-/// A subpath close enough to a circle to preserve as a native DXF CIRCLE/ARC. VectorCraft's
+/// A subpath close enough to a circle to preserve as a native DXF CIRCLE/ARC. GenVector's
 /// ellipse helper uses the standard four-cubic circle approximation, so recognition needs a small
 /// relative tolerance rather than exact control-point tests.
 struct CircularSub {
@@ -528,14 +528,14 @@ pub(crate) struct Scene<'a> {
     warnings: Vec<String>,
     /// What was left out because an option asked for it ([`DxfOutput::setting_notes`]).
     setting_notes: Vec<String>,
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
+    brushes: Option<Vec<genvector_brush::Brush>>,
     extents: Option<[f64; 4]>,
     /// The opacity of the containers around the current object.
     opacity: f32,
     /// Symbols and brush art being written inside one another.
     nest: u32,
     /// Objects the symbol instances written held, together
-    /// ([`vectorcraft_doc::MAX_SYMBOL_NODES`]).
+    /// ([`genvector_doc::MAX_SYMBOL_NODES`]).
     symbol_nodes: u64,
 }
 
@@ -685,7 +685,7 @@ impl<'a> Scene<'a> {
                 self.shape(n, &bp, *rule);
             }
             NodeKind::Text(t) => self.text(n, t),
-            NodeKind::Image(im) => match vectorcraft_doc::image_quad::nearest_affine(n) {
+            NodeKind::Image(im) => match genvector_doc::image_quad::nearest_affine(n) {
                 // DXF clips nothing, so a distorted image is written at the affine placement nearest
                 // its corners, with the warning once it is written.
                 Some(xf) => {
@@ -699,7 +699,7 @@ impl<'a> Scene<'a> {
             },
             NodeKind::SymbolInstance { symbol, xf } => {
                 let doc = self.doc;
-                if self.symbol_nodes >= vectorcraft_doc::MAX_SYMBOL_NODES {
+                if self.symbol_nodes >= genvector_doc::MAX_SYMBOL_NODES {
                     // Spent: no more instances are looked at, so what's left costs nothing.
                     self.warn(SYMBOLS_LEFT_OUT);
                 } else if let Some(sym) = doc.symbols.iter().find(|s| &s.name == symbol)
@@ -707,11 +707,11 @@ impl<'a> Scene<'a> {
                 {
                     // Symbols holding instances of symbols are written in full for each instance,
                     // empty or not: every instance's art counts against one budget for the export.
-                    let art = vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n);
+                    let art = genvector_doc::symbol_overrides::instance_art(&sym.art, n);
                     let count = art.count_with_masks() as u64;
                     // Counted as `place_symbol_art_unclipped` places it: no clip groups.
                     let most = doc.symbol_slice_map(symbol, *xf).map_or(count, |m| m.most_placed_unclipped(&art, doc));
-                    let placed = vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
+                    let placed = genvector_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
                         let placed = doc.place_symbol_art_unclipped(symbol, &art, *xf);
                         let n = placed.as_ref().map_or(0, |a| a.count_with_masks() as u64);
                         (placed, n)
@@ -736,7 +736,7 @@ impl<'a> Scene<'a> {
             | NodeKind::Repeat(_)
             | NodeKind::PlacedDocument(_)
             | NodeKind::Intertwine { .. } => {
-                let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                let g = genvector_effects::expand_live_deep(Some(self.doc), n);
                 for c in g.children().into_iter().flatten() {
                     self.node(c, false);
                 }
@@ -788,13 +788,13 @@ impl<'a> Scene<'a> {
 
     /// Warn about what DXF can't hold in `n`'s look.
     fn note_losses(&mut self, n: &Node) {
-        if n.blend != vectorcraft_color::BlendMode::Normal {
+        if n.blend != genvector_color::BlendMode::Normal {
             self.warn("blending modes are left out");
         }
         if n.extras().mask.as_ref().is_some_and(|m| !m.disabled) {
             self.warn("opacity masks are left out");
         }
-        let raster = |fx: &[vectorcraft_doc::Effect]| fx.iter().any(|e| e.visible && vectorcraft_effects::is_raster(&e.id));
+        let raster = |fx: &[genvector_doc::Effect]| fx.iter().any(|e| e.visible && genvector_effects::is_raster(&e.id));
         if raster(&n.appearance.effects) || n.appearance.items.iter().any(|i| raster(i.effects())) {
             self.warn("raster effects (shadows, glows, blurs, feathering) are left out");
         }
@@ -817,7 +817,7 @@ impl<'a> Scene<'a> {
     /// One colour for a paint: a solid colour, the average of a gradient's stops, or a pattern's
     /// first solid fill.
     fn paint_rgb(&mut self, p: &Paint) -> Option<[u8; 3]> {
-        let rgb = |c: &vectorcraft_color::Color| {
+        let rgb = |c: &genvector_color::Color| {
             let [r, g, b, _] = c.to_rgba8(1.0);
             [r, g, b]
         };
@@ -958,9 +958,9 @@ impl<'a> Scene<'a> {
 
     fn brush_art(&mut self, bp: &BezPath, st: &StrokeLayer) -> Option<Vec<Node>> {
         let doc = self.doc;
-        let brushes = self.brushes.get_or_insert_with(|| vectorcraft_brush::library(doc));
+        let brushes = self.brushes.get_or_insert_with(|| genvector_brush::library(doc));
         let b = st.brush.as_deref().and_then(|name| brushes.iter().find(|b| b.name == name))?;
-        Some(vectorcraft_brush::stroke_pieces(doc, b, bp, st))
+        Some(genvector_brush::stroke_pieces(doc, b, bp, st))
     }
 
     /// A filled area as its outlines followed by a solid hatch (R12, or with hatches left out: the
@@ -1284,11 +1284,11 @@ impl<'a> Scene<'a> {
 
     /// Type: glyph outlines (Preserve Appearance, Outline Text, type on a path), else one text
     /// entity per run of each line, whose height (group 40) is [`CAP_HEIGHT`] times the em size its
-    /// run is drawn at ([`vectorcraft_text::FontDb::font_heights_resolved`]).
+    /// run is drawn at ([`genvector_text::FontDb::font_heights_resolved`]).
     fn text(&mut self, n: &Node, t: &TextObject) {
         let outline = self.o.preserve == Preserve::Appearance || self.o.outline_text || matches!(t.kind, TextKind::OnPath { .. });
         if outline {
-            if let Some(o) = vectorcraft_effects::outline_text(n) {
+            if let Some(o) = genvector_effects::outline_text(n) {
                 self.node(&o, true);
             }
             return;
@@ -1296,9 +1296,9 @@ impl<'a> Scene<'a> {
         if !n.appearance.items.is_empty() {
             self.warn(TYPE_ITEMS);
         }
-        let resolved = vectorcraft_text::FontDb::global().font_heights_resolved(t);
+        let resolved = genvector_text::FontDb::global().font_heights_resolved(t);
         let t = &*resolved;
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let layout = genvector_text::layout(genvector_text::FontDb::global(), t);
         let plain = t.plain_text();
         let xf = self.to_dxf * t.xf;
         let [a, b, c, d, _, _] = xf.as_coeffs();
@@ -1313,10 +1313,10 @@ impl<'a> Scene<'a> {
             let Some(glyphs) = layout.glyphs.get(line.glyph_start..line.glyph_end) else { continue };
             // A list marker is a TEXT entity of its own, holding the marker's characters where its
             // characters' glyphs are drawn (not its tab's).
-            let marked: Vec<(usize, &vectorcraft_text::PositionedGlyph, Option<&vectorcraft_text::ListMarker>)> =
+            let marked: Vec<(usize, &genvector_text::PositionedGlyph, Option<&genvector_text::ListMarker>)> =
                 glyphs.iter().enumerate().map(|(k, g)| (line.glyph_start + k, g, layout.marker_of(line.glyph_start + k))).collect();
             for chunk in marked.chunk_by(|x, y| x.1.run == y.1.run && x.2.is_some() == y.2.is_some()) {
-                let run: Vec<&vectorcraft_text::PositionedGlyph> =
+                let run: Vec<&genvector_text::PositionedGlyph> =
                     chunk.iter().filter(|(k, _, m)| m.is_none_or(|m| m.tab != *k)).map(|(_, g, _)| *g).collect();
                 let Some(&first) = run.first() else { continue };
                 let lo = run.iter().map(|g| g.byte).min().unwrap_or(first.byte);
@@ -1452,7 +1452,7 @@ impl<'a> Scene<'a> {
         use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image as CodecImage, SampleType};
         let blob = self.doc.image_blob(im).filter(|b| !b.bytes.is_empty()).ok_or_else(|| "an image has no pixels and was left out".to_string())?;
         // The pixels it converts to (RGBA, 4 bytes each) are read from its header before decoding.
-        let (w, h) = vectorcraft_doc::header_size(&blob.bytes).ok_or_else(|| UNDECODED.to_string())?;
+        let (w, h) = genvector_doc::header_size(&blob.bytes).ok_or_else(|| UNDECODED.to_string())?;
         if u64::from(w) * u64::from(h) > MAX_IMAGE_PIXELS {
             return Err("an image is too large for DXF and was left out".to_string());
         }
@@ -1485,7 +1485,7 @@ impl<'a> Scene<'a> {
 }
 
 /// The first visible solid fill colour in `n` (pattern art).
-fn first_solid(n: &Node) -> Option<vectorcraft_color::Color> {
+fn first_solid(n: &Node) -> Option<genvector_color::Color> {
     let own = n.appearance.items.iter().find_map(|i| match i {
         AppearanceItem::Fill(f) if f.visible => f.paint.color(),
         _ => None,

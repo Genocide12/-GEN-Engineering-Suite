@@ -9,9 +9,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::Sel;
+use gensolid_engine::doc::FeatureKind;
+use gensolid_engine::geom::prelude::*;
 
 use crate::dialogs::Kind;
 use crate::scenario::{Harness, handle_at, rect_of};
@@ -70,7 +70,7 @@ fn last_hole(h: &Harness) -> (u64, Vec3) {
 }
 
 fn solid_at(h: &Harness, p: Vec3) -> bool {
-    h.app.session.model.state().bodies.iter().any(|b| b.body.classify_point(p).unwrap() == solidcraft_engine::kernel::PointClass::Inside)
+    h.app.session.model.state().bodies.iter().any(|b| b.body.classify_point(p).unwrap() == gensolid_engine::kernel::PointClass::Inside)
 }
 
 const MIDDLE: Vec3 = Vec3::new(20.0, 15.0, 20.0);
@@ -184,7 +184,7 @@ struct Painted {
 
 fn painted(h: &Harness, c: egui::Pos2) -> Painted {
     use egui::epaint::{ColorMode, Shape};
-    let core = solidcraft_theme::Tokens::get().icons.highlight;
+    let core = gensolid_theme::Tokens::get().icons.highlight;
     let mut p = Painted { dots: Vec::new(), lines: Vec::new(), tips: Vec::new(), circles: 0 };
     for clipped in &h.shapes {
         crate::test_support::each_shape(&clipped.shape, &mut |s| match s {
@@ -706,7 +706,7 @@ fn edit_holes_on_a_folder_changes_what_was_edited_in_every_hole_and_keeps_the_re
 /// record.
 #[test]
 fn edit_holes_on_a_folder_of_clearance_holes_sizes_each_for_a_new_bolt() {
-    use solidcraft_engine::doc::HoleKind;
+    use gensolid_engine::doc::HoleKind;
     let mut h = block_as_installed();
     for (name, x, y) in [("C1", 25, 8), ("C2", 25, 22), ("C3", 35, 15)] {
         h.app.run("solid.hole", json!({"position": [x, y, 20], "clearance": "M3", "head": "ISO 4762", "name": name})).unwrap();
@@ -738,7 +738,7 @@ fn edit_holes_on_a_folder_of_clearance_holes_sizes_each_for_a_new_bolt() {
     let doc = &h.app.session.doc;
     let sizes = |name: &str| {
         let f = doc.features.iter().find(|f| f.name == name).unwrap();
-        let mm = |e: &solidcraft_engine::doc::Expr| doc.eval(e, solidcraft_engine::doc::expr::Kind::Length).unwrap();
+        let mm = |e: &gensolid_engine::doc::Expr| doc.eval(e, gensolid_engine::doc::expr::Kind::Length).unwrap();
         match &f.kind {
             FeatureKind::Hole { diameter, hole: HoleKind::Counterbore { cb_diameter, cb_depth, .. }, clearance, .. } => {
                 (clearance.as_ref().map(|c| c.size.clone()), [mm(diameter), mm(cb_diameter), mm(cb_depth)])
@@ -759,7 +759,7 @@ fn edit_holes_on_a_folder_of_clearance_holes_sizes_each_for_a_new_bolt() {
 /// a counterbore. Each keeps its bolt size and its own clearance diameter.
 #[test]
 fn a_mixed_folder_changes_the_hole_type_of_a_clearance_hole_sized_for_a_head() {
-    use solidcraft_engine::doc::HoleKind;
+    use gensolid_engine::doc::HoleKind;
     let mut h = block_as_installed();
     h.app.run("solid.hole", json!({"position": [25, 8, 20], "clearance": "M3", "head": "ISO 4762", "name": "Cap"})).unwrap();
     h.app
@@ -793,7 +793,7 @@ fn a_mixed_folder_changes_the_hole_type_of_a_clearance_hole_sized_for_a_head() {
     edit(&mut h, "To countersink", 2, ["10", "90"]);
     edit(&mut h, "To counterbore", 1, ["11", "4"]);
     let doc = &h.app.session.doc;
-    let mm = |e: &solidcraft_engine::doc::Expr| doc.eval(e, solidcraft_engine::doc::expr::Kind::Length).unwrap();
+    let mm = |e: &gensolid_engine::doc::Expr| doc.eval(e, gensolid_engine::doc::expr::Kind::Length).unwrap();
     let hole = |name: &str| {
         let f = doc.features.iter().find(|f| f.name == name).unwrap();
         match &f.kind {
@@ -1055,7 +1055,7 @@ fn a_hole_to_a_parts_origin_plane_ends_on_it_and_shows_it_again() {
     h.app.run("occurrence.move", json!({"occurrence": occurrence, "translate": [0, 0, 8]})).unwrap();
     h.app.run("component.activate", json!({"component": "root"})).unwrap();
     h.settle();
-    let key = solidcraft_engine::origins::key(&[occurrence], "XY");
+    let key = gensolid_engine::origins::key(&[occurrence], "XY");
     let plane = Sel::Plane { name: key.clone(), feature: None };
     let (picked, to) = hole_to(&mut h, Hit::Plane { name: key.clone(), point: Vec3::new(MIDDLE.x, MIDDLE.y, 8.0), feature: None });
     assert_eq!(picked.as_ref(), Some(&plane));
@@ -1077,9 +1077,9 @@ fn a_hole_to_a_parts_origin_plane_ends_on_it_and_shows_it_again() {
 mod face_scan_boxes {
     use std::time::Instant;
 
-    use solidcraft_engine::Session;
-    use solidcraft_engine::doc::ModelBody;
-    use solidcraft_engine::kernel::{self, FaceSurface};
+    use gensolid_engine::Session;
+    use gensolid_engine::doc::ModelBody;
+    use gensolid_engine::kernel::{self, FaceSurface};
 
     use super::*;
     use crate::dialogs::{FACE_BODIES_SCANNED, FACE_SCAN_ALL, face_sel_on};
@@ -1194,7 +1194,7 @@ mod face_scan_boxes {
 
     /// ms per call of a ten-hole folder's commands (the dialog open on it), over `crowd`'s bodies and
     /// then over one body, measuring every body (as before) and the boxes' reach, alternately.
-    /// `cargo test -p solidcraft-ui-egui --lib face_scan_boxes::bench -- --ignored --nocapture`
+    /// `cargo test -p gensolid-ui-egui --lib face_scan_boxes::bench -- --ignored --nocapture`
     #[test]
     #[ignore = "bench: prints ms per call"]
     fn bench_ten_holes_over_many_bodies_and_over_one() {

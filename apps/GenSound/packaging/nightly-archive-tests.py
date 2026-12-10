@@ -31,9 +31,9 @@ class ArchivePolicy(unittest.TestCase):
         self.output = self.root / "archive.tar.gz"
         # The launcher is the entry point and the GUI sits beside it; both are required members.
         self.required = {
-            "soundcraft",
-            "soundcraft-bin",
-            "soundcraft-nightly.png",
+            "gensound",
+            "gensound-bin",
+            "gensound-nightly.png",
             "README.md",
             "LICENSE-MIT",
             "LICENSE-APACHE",
@@ -42,7 +42,7 @@ class ArchivePolicy(unittest.TestCase):
         }
         for name in self.required:
             (self.stage / name).write_bytes(b"generated fixture: " + name.encode())
-        for name in ("soundcraft", "soundcraft-bin"):
+        for name in ("gensound", "gensound-bin"):
             (self.stage / name).chmod(0o755)
 
     def test_launcher_gui_icon_and_notices_are_archived_executable(self):
@@ -51,9 +51,9 @@ class ArchivePolicy(unittest.TestCase):
             members = {member.name: member for member in archive}
             self.assertEqual(set(members), self.required)
             self.assertTrue(all(member.isfile() and not member.pax_headers for member in members.values()))
-            for name in ("soundcraft", "soundcraft-bin"):
+            for name in ("gensound", "gensound-bin"):
                 self.assertEqual(members[name].mode & 0o111, 0o111, f"{name} must stay executable")
-            self.assertEqual(archive.extractfile("soundcraft").read(), (self.stage / "soundcraft").read_bytes())
+            self.assertEqual(archive.extractfile("gensound").read(), (self.stage / "gensound").read_bytes())
         with open(self.output, "rb") as stream:
             self.assertEqual(stream.read(2), b"\x1f\x8b", "the archive is gzip-compressed")
 
@@ -68,7 +68,7 @@ class ArchivePolicy(unittest.TestCase):
                 (self.stage / name).write_bytes(content)
 
     def test_unexpected_cli_marker_or_desktop_member_refuses(self):
-        for name in ("soundcraft-cli", "portable.txt", "soundcraft.desktop"):
+        for name in ("gensound-cli", "portable.txt", "gensound.desktop"):
             with self.subTest(name=name):
                 bad = self.stage / name
                 bad.write_bytes(b"generated fixture")
@@ -78,7 +78,7 @@ class ArchivePolicy(unittest.TestCase):
                 bad.unlink()
 
     def test_symlinked_member_refuses_before_output(self):
-        icon = self.stage / "soundcraft-nightly.png"
+        icon = self.stage / "gensound-nightly.png"
         icon.unlink()
         icon.symlink_to(self.stage / "README.md")
         with self.assertRaisesRegex(ValueError, "regular file|aliases"):
@@ -86,7 +86,7 @@ class ArchivePolicy(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_directory_member_refuses_before_output(self):
-        icon = self.stage / "soundcraft-nightly.png"
+        icon = self.stage / "gensound-nightly.png"
         icon.unlink()
         icon.mkdir()
         with self.assertRaisesRegex(ValueError, "regular file"):

@@ -1,4 +1,4 @@
-use texturecraft_geom::{Mesh, glam::Vec3};
+use gentexture_geom::{Mesh, glam::Vec3};
 
 use crate::gpu_memory::StagingBudget;
 

@@ -10,15 +10,15 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use effectcraft_render::reads::FileStamp;
-use effectcraft_time::Tick;
+use geneffect_render::reads::FileStamp;
+use geneffect_time::Tick;
 
 use crate::{MediaError, Result};
 
-/// A decoded video frame from either `craft-media-source` or `filmcraft-media`.
+/// A decoded video frame from either `craft-media-source` or `genfilm-media`.
 pub(crate) enum DecodedFrame {
     Craft(Arc<craft_frame::VideoFrame>),
-    Film(Arc<filmcraft_frame::VideoFrame>),
+    Film(Arc<genfilm_frame::VideoFrame>),
 }
 
 impl DecodedFrame {
@@ -38,11 +38,11 @@ impl DecodedFrame {
 }
 
 /// An opened movie/audio source, routed through `craft-media-source` for migrated formats
-/// (the route matrix in `craft_source`) and `filmcraft-media` for remaining formats.
+/// (the route matrix in `craft_source`) and `genfilm-media` for remaining formats.
 #[derive(Clone)]
 pub(crate) enum MediaSource {
     Craft(craft_media_source::SharedSource),
-    Film(filmcraft_media::SharedSource),
+    Film(genfilm_media::SharedSource),
 }
 
 impl MediaSource {
@@ -52,7 +52,7 @@ impl MediaSource {
                 s.video_frame(craft_media_source::FrameRequest { time: craft_time::Tick(time.0), scale }).map(DecodedFrame::Craft).map_err(MediaError::from)
             }
             MediaSource::Film(s) => {
-                s.video_frame(filmcraft_media::FrameRequest { time: filmcraft_time::Tick(time.0), scale }).map(DecodedFrame::Film).map_err(MediaError::from)
+                s.video_frame(genfilm_media::FrameRequest { time: genfilm_time::Tick(time.0), scale }).map(DecodedFrame::Film).map_err(MediaError::from)
             }
         }
     }
@@ -77,7 +77,7 @@ pub(crate) fn open_bytes(name: &str, bytes: Arc<[u8]>) -> Result<MediaSource> {
     if let Some(res) = crate::craft_source::open_bytes(name, bytes.clone()) {
         return res.map(MediaSource::Craft).map_err(MediaError::from);
     }
-    filmcraft_codecs::open_bytes(name, bytes).map(MediaSource::Film).map_err(MediaError::from)
+    genfilm_codecs::open_bytes(name, bytes).map(MediaSource::Film).map_err(MediaError::from)
 }
 
 /// A file on disk read in place: it stays open and only the requested ranges are read.
@@ -137,7 +137,7 @@ impl FileReader {
 }
 
 #[cfg(any(unix, windows))]
-impl filmcraft_media::ByteReader for FileReader {
+impl genfilm_media::ByteReader for FileReader {
     fn len(&self) -> u64 {
         self.len_bytes()
     }
@@ -178,8 +178,8 @@ pub(crate) fn open_source(path: &Path) -> Option<(Result<MediaSource>, FileStamp
     {
         return Some((res.map(MediaSource::Craft).map_err(MediaError::from), stamp));
     }
-    let fc_reader: filmcraft_media::SharedReader = reader;
-    let opened = filmcraft_media::reader::open_reader(&name, fc_reader, &filmcraft_codecs::reader_openers(), &filmcraft_codecs::openers());
+    let fc_reader: genfilm_media::SharedReader = reader;
+    let opened = genfilm_media::reader::open_reader(&name, fc_reader, &genfilm_codecs::reader_openers(), &genfilm_codecs::openers());
     Some((opened.map(MediaSource::Film).map_err(MediaError::from), stamp))
 }
 
@@ -261,8 +261,8 @@ pub(crate) fn probe_source(path: &Path) -> Option<Result<MediaSource>> {
         return None;
     }
     let reader = Arc::new(FileReader::open(path).ok()?);
-    let head = filmcraft_media::reader::read_range(&*reader, 0, crate::craft_source::NATIVE_SNIFF_HEAD_LEN).ok()?;
-    let legacy_head = &head[..head.len().min(filmcraft_media::reader::HEAD_LEN)];
+    let head = genfilm_media::reader::read_range(&*reader, 0, crate::craft_source::NATIVE_SNIFF_HEAD_LEN).ok()?;
+    let legacy_head = &head[..head.len().min(genfilm_media::reader::HEAD_LEN)];
     let name = path.to_string_lossy();
     if crate::layered::sniff(&name, legacy_head) || image::guess_format(legacy_head).is_ok() {
         return None;
@@ -272,8 +272,8 @@ pub(crate) fn probe_source(path: &Path) -> Option<Result<MediaSource>> {
     if let Some(res) = crate::craft_source::open_reader(&name, &head, &craft_reader) {
         return Some(res.map(MediaSource::Craft).map_err(MediaError::from));
     }
-    let fc_reader: filmcraft_media::SharedReader = reader;
-    filmcraft_codecs::reader_openers().into_iter().find_map(|open| open(&name, legacy_head, &fc_reader)).map(|r| r.map(MediaSource::Film).map_err(Into::into))
+    let fc_reader: genfilm_media::SharedReader = reader;
+    genfilm_codecs::reader_openers().into_iter().find_map(|open| open(&name, legacy_head, &fc_reader)).map(|r| r.map(MediaSource::Film).map_err(Into::into))
 }
 
 #[cfg(not(any(unix, windows)))]
@@ -285,7 +285,7 @@ pub(crate) fn probe_source(_path: &Path) -> Option<Result<MediaSource>> {
 mod tests {
     use super::*;
     use craft_media::isobmff::{self, Brand, CodecConfig, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
-    use filmcraft_frame::PixelData;
+    use genfilm_frame::PixelData;
     use image::ExtendedColorType;
     use image::codecs::jpeg::JpegEncoder;
 
@@ -312,7 +312,7 @@ mod tests {
             DecodedFrame::Film(frame) => Some(frame),
             DecodedFrame::Craft(_) => None,
         }
-        .ok_or("the MJPEG baseline must use FilmCraft")?;
+        .ok_or("the MJPEG baseline must use GenFilm")?;
         assert_eq!((frame.width, frame.height), (u32::from(WIDTH), u32::from(HEIGHT)));
         let rgba = match &frame.data {
             PixelData::Rgba8(rgba) => Some(rgba),
@@ -341,7 +341,7 @@ mod tests {
         std::fs::write(&path, bytes.as_ref())?;
         let native_probe = crate::probe(&path)?;
         let memory_probe = crate::probe_bytes(name, bytes.clone())?;
-        let direct = filmcraft_codecs::open_bytes(name, bytes.clone())?;
+        let direct = genfilm_codecs::open_bytes(name, bytes.clone())?;
         let legacy_probe = crate::probe::footage_from_info(name, direct.info());
         let step = Tick::from_units(1, 25);
         for probe in [native_probe, memory_probe] {

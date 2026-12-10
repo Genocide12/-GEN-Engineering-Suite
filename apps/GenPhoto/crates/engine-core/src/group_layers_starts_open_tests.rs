@@ -1,7 +1,7 @@
 //! Group Layers (Ctrl+G) opens the group it makes when it holds exactly one layer or group, as the
 //! reference application does, and keeps a multi-selection's group closed (#18492).
 
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 use serde_json::{Value, json};
 
 use crate::Session;

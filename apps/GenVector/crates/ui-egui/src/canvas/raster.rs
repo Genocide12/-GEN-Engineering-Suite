@@ -16,13 +16,13 @@ use super::grid::textured_quad;
 use super::guides::guide_color;
 use super::{BodyKind, in_gesture};
 use crate::doc_windows::Win;
-use crate::{CacheKey, VectorcraftApp};
+use crate::{CacheKey, GenVectorApp};
 
-/// The raster `img` rendered in words ([`vectorcraft_render::Renderer::render_words`]) as an egui
+/// The raster `img` rendered in words ([`genvector_render::Renderer::render_words`]) as an egui
 /// image, in the buffer `img` holds: a word and a [`egui::Color32`] are both four bytes aligned to
 /// four, so the pixels are not copied. A raster whose pixels don't match its size gives an empty
 /// image of that size.
-pub(crate) fn color_image_owned(img: vectorcraft_render::Rendered<Vec<u32>>) -> egui::ColorImage {
+pub(crate) fn color_image_owned(img: genvector_render::Rendered<Vec<u32>>) -> egui::ColorImage {
     #[cfg(test)]
     HANDED_OVER.with(|p| p.set(img.pixels.as_ptr() as usize));
     let size = [img.width as usize, img.height as usize];
@@ -54,10 +54,10 @@ pub(crate) fn color_image_owned(img: vectorcraft_render::Rendered<Vec<u32>>) -> 
 /// Leaving an interaction still replaces the whole frame. What changed is measured by this thread's renderer: it keeps what
 /// it measures (a 3D effect's art) to draw the part again.
 pub(super) fn changed_pixels(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     key: &CacheKey,
-    doc: &vectorcraft_doc::Document,
-    opts: &vectorcraft_render::RenderOptions,
+    doc: &genvector_doc::Document,
+    opts: &genvector_render::RenderOptions,
     view: Affine,
     w: u32,
     h: u32,
@@ -67,7 +67,7 @@ pub(super) fn changed_pixels(
     // part of a UI-thread frame could evict its own still rasters before a drag needs them.
     let starting = app.canvas.from_worker && !app.canvas.moved && key.interacting && !shown_key.interacting;
     let (shown, _) = app.canvas.shown.as_ref().filter(|(_, o)| {
-        o == opts || starting && vectorcraft_render::RenderOptions { interacting: opts.interacting, dragging: opts.dragging, ..o.clone() } == *opts
+        o == opts || starting && genvector_render::RenderOptions { interacting: opts.interacting, dragging: opts.dragging, ..o.clone() } == *opts
     })?;
     // A viewed opacity mask shows its coverage wherever its art reaches, past its object's bounds.
     if opts.mask_view.is_some() {
@@ -85,12 +85,12 @@ pub(super) fn changed_pixels(
     }
     // The placed documents' files whose bitmaps were made since the frame shown.
     let entry = app.session.documents().iter().find(|d| d.uid as usize == key.doc).and_then(|d| app.canvas.placed_keys.get(&d.uid));
-    let placed = placed_changes(entry, shown_key.placed, key.placed, doc, vectorcraft_render::placed_document::made_between)?;
+    let placed = placed_changes(entry, shown_key.placed, key.placed, doc, genvector_render::placed_document::made_between)?;
     // Over a frame the worker rendered, the part's share of the whole frame's time is at most 8 ms.
     let budget = if app.canvas.from_worker { 8.0 / app.canvas.last_ms } else { 0.5 };
     match app.canvas.renderer.changed(shown, doc, opts).and(placed) {
-        vectorcraft_render::Changed::Nothing => Some(None),
-        vectorcraft_render::Changed::Area(area) => match vectorcraft_render::view_pixels(area, view, w, h) {
+        genvector_render::Changed::Nothing => Some(None),
+        genvector_render::Changed::Area(area) => match genvector_render::view_pixels(area, view, w, h) {
             None => Some(None),
             Some([x0, y0, x1, y1]) => {
                 let ((x0, x1), (y0, y1)) = (in_steps(x0, x1, w), in_steps(y0, y1, h));
@@ -106,13 +106,13 @@ pub(super) fn changed_pixels(
                 (share <= budget.min(0.5)).then_some(Some([x0, y0, x1, y1]))
             }
         },
-        vectorcraft_render::Changed::Everything => None,
+        genvector_render::Changed::Everything => None,
     }
 }
 
-fn web_patch_renderer(slot: &mut Option<Box<vectorcraft_render::Renderer>>) -> &mut vectorcraft_render::Renderer {
+fn web_patch_renderer(slot: &mut Option<Box<genvector_render::Renderer>>) -> &mut genvector_render::Renderer {
     slot.get_or_insert_with(|| {
-        let mut renderer = vectorcraft_render::Renderer::new();
+        let mut renderer = genvector_render::Renderer::new();
         renderer.threads = 0;
         Box::new(renderer)
     })
@@ -138,23 +138,23 @@ const WHOLE_PIXEL: f64 = 1e-6;
 /// The render worker's last frame, which its next frame can copy pixels from when it holds them.
 pub(crate) struct KeptFrame {
     key: CacheKey,
-    opts: vectorcraft_render::RenderOptions,
+    opts: genvector_render::RenderOptions,
     view: Affine,
     pub(crate) pixels: Option<Vec<u8>>,
 }
 
 /// A frame the render worker finished.
 pub(crate) struct WorkerFrame {
-    pub(crate) img: vectorcraft_render::Rendered<Vec<u32>>,
-    /// [`vectorcraft_render::FrameStats::moved`] of the renders that made the frame.
+    pub(crate) img: genvector_render::Rendered<Vec<u32>>,
+    /// [`genvector_render::FrameStats::moved`] of the renders that made the frame.
     pub(crate) moved: usize,
     /// The frame holds pixels copied from the last frame.
     pub(crate) reused: bool,
     /// The frame drew art in a way that depends on its size
-    /// ([`vectorcraft_render::FrameStats::view_sized`]).
+    /// ([`genvector_render::FrameStats::view_sized`]).
     pub(crate) view_sized: bool,
     /// The frame drew stacked images each on its own, past the frame's budget for making their
-    /// pixels ([`vectorcraft_render::FrameStats::stacks_deferred`]): it is rendered again.
+    /// pixels ([`genvector_render::FrameStats::stacks_deferred`]): it is rendered again.
     pub(crate) deferred: bool,
 }
 
@@ -166,7 +166,7 @@ pub(crate) struct WorkerFrame {
 pub(crate) struct IsolationFrame {
     texture: egui::TextureHandle,
     key: CacheKey,
-    shown: (std::sync::Arc<vectorcraft_doc::Document>, vectorcraft_render::RenderOptions),
+    shown: (std::sync::Arc<genvector_doc::Document>, genvector_render::RenderOptions),
     last_ms: f64,
     moved: bool,
     from_worker: bool,
@@ -212,10 +212,10 @@ impl IsolationFrame {
 /// returned. Otherwise the frame shown is kept, and stays shown until the new frame is drawn.
 /// [`picture`] drops a kept frame of another document than the one shown.
 fn isolation_changed(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     key: &CacheKey,
-    doc: &vectorcraft_doc::Document,
-    opts: &vectorcraft_render::RenderOptions,
+    doc: &genvector_doc::Document,
+    opts: &genvector_render::RenderOptions,
     view: Affine,
     (w, h): (u32, u32),
 ) -> Option<Option<[u32; 4]>> {
@@ -300,7 +300,7 @@ fn exposed_parts(w: u32, h: u32, (dx, dy): (i64, i64)) -> Option<Vec<[u32; 4]>> 
 
 /// `pixels` of a `w`×`h` frame with the art moved by `(dx, dy)` device pixels. The pixels the art
 /// does not reach stay transparent. The result holds a pixel a word, as
-/// [`vectorcraft_render::Renderer::render_words`] returns a frame.
+/// [`genvector_render::Renderer::render_words`] returns a frame.
 fn moved_pixels(pixels: &[u8], w: u32, h: u32, (dx, dy): (i64, i64)) -> Vec<u32> {
     let (w, h) = (i64::from(w), i64::from(h));
     let mut words = vec![0u32; pixels.len() / 4];
@@ -316,15 +316,15 @@ fn moved_pixels(pixels: &[u8], w: u32, h: u32, (dx, dy): (i64, i64)) -> Vec<u32>
 }
 
 /// The frame of `job` from `pixels`, the last frame's moved by the pan, and the exposed `parts`
-/// rendered on their own, with its [`vectorcraft_render::FrameStats::moved`]. None when a part draws
-/// art in a way that depends on the frame's size ([`vectorcraft_render::FrameStats::view_sized`])
-/// or leaves stacked images for a later frame ([`vectorcraft_render::FrameStats::stacks_deferred`]).
+/// rendered on their own, with its [`genvector_render::FrameStats::moved`]. None when a part draws
+/// art in a way that depends on the frame's size ([`genvector_render::FrameStats::view_sized`])
+/// or leaves stacked images for a later frame ([`genvector_render::FrameStats::stacks_deferred`]).
 fn composed_frame(
-    r: &mut vectorcraft_render::Renderer,
+    r: &mut genvector_render::Renderer,
     mut words: Vec<u32>,
     parts: Vec<[u32; 4]>,
     job: &crate::render_worker::Job,
-) -> Option<(vectorcraft_render::Rendered<Vec<u32>>, usize)> {
+) -> Option<(genvector_render::Rendered<Vec<u32>>, usize)> {
     let mut moved = 0;
     let stride = job.w as usize * 4;
     let pixels: &mut [u8] = bytemuck::cast_slice_mut(&mut words);
@@ -342,13 +342,13 @@ fn composed_frame(
             pixels[to..to + row].copy_from_slice(line);
         }
     }
-    Some((vectorcraft_render::Rendered { width: job.w, height: job.h, pixels: words }, moved))
+    Some((genvector_render::Rendered { width: job.w, height: job.h, pixels: words }, moved))
 }
 
 /// Render the frame of `job`. A pan by whole device pixels copies the pixels that stay on screen
 /// from `kept`, the frame before it, and renders only the parts it exposes. Any other frame renders
 /// whole, and so does a pan when a part it exposes draws art in a way that depends on the frame's
-/// size ([`vectorcraft_render::FrameStats::view_sized`]). A copied frame can differ from the same
+/// size ([`genvector_render::FrameStats::view_sized`]). A copied frame can differ from the same
 /// frame rendered whole (by at most one level in the tests), so the canvas renders a frame whole
 /// once it has been shown for [`super::STILL_SECS`] with the view unmoved
 /// ([`crate::CanvasCache::reused`]). `kept` becomes this frame when `job` allows keeping it, it is
@@ -357,7 +357,7 @@ fn composed_frame(
 /// pan copies from it. A kept frame holds its pixels only when the worker kept no frame before it or
 /// nothing but the position of the view differs from that frame. A frame after a zoom or an edit
 /// holds none, so it costs no copy, and the first pan step after it renders whole.
-pub(crate) fn render_job(r: &mut vectorcraft_render::Renderer, kept: &mut Option<KeptFrame>, job: &crate::render_worker::Job) -> WorkerFrame {
+pub(crate) fn render_job(r: &mut genvector_render::Renderer, kept: &mut Option<KeptFrame>, job: &crate::render_worker::Job) -> WorkerFrame {
     r.set_stack_budget(canvas_stack_budget());
     let holds_pixels = kept.as_ref().is_none_or(|k| only_position_differs(k, job));
     let copied = kept.as_ref().and_then(|k| {
@@ -394,13 +394,13 @@ pub(crate) fn render_job(r: &mut vectorcraft_render::Renderer, kept: &mut Option
     WorkerFrame { img, moved, reused, view_sized, deferred }
 }
 
-/// [`vectorcraft_render::Renderer::set_stack_budget`] for a frame of the canvas, which draws again:
-/// [`vectorcraft_render::STACK_WORK_BUDGET`]. A renderer is limited only while it draws such a
+/// [`genvector_render::Renderer::set_stack_budget`] for a frame of the canvas, which draws again:
+/// [`genvector_render::STACK_WORK_BUDGET`]. A renderer is limited only while it draws such a
 /// frame ([`render_job`], [`draw_changed`], [`draw_frame`]), so whatever else it draws (a PNG
 /// render for automation, an import preview) draws every stack whole.
 #[cfg(not(test))]
 fn canvas_stack_budget() -> u64 {
-    vectorcraft_render::STACK_WORK_BUDGET
+    genvector_render::STACK_WORK_BUDGET
 }
 
 /// [`canvas_stack_budget`] in unit tests: the budget [`TEST_STACK_BUDGET`] holds.
@@ -410,7 +410,7 @@ fn canvas_stack_budget() -> u64 {
 }
 
 /// Draw with `r` as a frame of the canvas draws ([`canvas_stack_budget`]), then without a limit again.
-fn canvas_render<T>(r: &mut vectorcraft_render::Renderer, draw: impl FnOnce(&mut vectorcraft_render::Renderer) -> T) -> T {
+fn canvas_render<T>(r: &mut genvector_render::Renderer, draw: impl FnOnce(&mut genvector_render::Renderer) -> T) -> T {
     r.set_stack_budget(canvas_stack_budget());
     let out = draw(r);
     r.set_stack_budget(u64::MAX);
@@ -419,7 +419,7 @@ fn canvas_render<T>(r: &mut vectorcraft_render::Renderer, draw: impl FnOnce(&mut
 
 /// Upload the art's raster into the canvas texture in the buffer it was rendered into, without
 /// copying its pixels; Pixel Preview's document pixels keep hard edges when magnified.
-pub(super) fn upload(app: &mut VectorcraftApp, ctx: &egui::Context, img: vectorcraft_render::Rendered<Vec<u32>>, pixel: bool) {
+pub(super) fn upload(app: &mut GenVectorApp, ctx: &egui::Context, img: genvector_render::Rendered<Vec<u32>>, pixel: bool) {
     let color = color_image_owned(img);
     let options = if pixel { egui::TextureOptions::NEAREST } else { egui::TextureOptions::LINEAR };
     // The frame kept from before isolation mode changed keeps its pixels.
@@ -457,7 +457,7 @@ pub(super) fn snapped_rect(min: egui::Pos2, size: egui::Vec2, device_ppp: f32) -
 /// This requires a document pixel larger than a screen pixel and a region within the display's texture limit.
 /// Otherwise it follows File Handling › Display Bitmaps as Anti-aliased Images. Off, each image pixel shows as
 /// a hard-edged square, in pattern tiles and placed documents too. An image marked pixelated is never smoothed (the renderer checks it).
-pub(super) fn smooth_images(prefs: &vectorcraft_engine::Prefs, pixel_preview: bool) -> bool {
+pub(super) fn smooth_images(prefs: &genvector_engine::Prefs, pixel_preview: bool) -> bool {
     if pixel_preview { prefs.anti_aliased_bitmaps } else { prefs.smooth_bitmaps }
 }
 
@@ -481,7 +481,7 @@ pub(super) fn pixel_region(view: &CanvasView, max_side: usize) -> Option<[i64; 4
 /// The canvas's artwork picture in `space`: `Live` renders the current document through the render
 /// worker (or this thread) and draws the frame shown, reprojected while the next one is on its
 /// way; `Pane` hands over to the pane's own picture.
-pub(super) fn picture(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, win: Win, kind: BodyKind) {
+pub(super) fn picture(app: &mut GenVectorApp, ui: &mut Ui, space: &CanvasSpace, win: Win, kind: BodyKind) {
     if kind == BodyKind::Pane {
         return super::panes::pane_picture(app, ui, space, win);
     }
@@ -506,7 +506,7 @@ pub(super) fn picture(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace
     let placed = placed_key(&mut app.canvas.placed_keys, &app.session, st);
     let key = cache_key(app, ui.ctx(), st, env.tokens.tokens(), &view, (w, h, ppp), (pixel, smooth_images, plugins, placed));
     // Placed documents' bitmaps are being made: draw again when they are ready.
-    if vectorcraft_render::placed_document::busy() {
+    if genvector_render::placed_document::busy() {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(30));
     }
     poll_worker(app, ui, key.doc);
@@ -549,7 +549,7 @@ pub(super) fn picture(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace
     report_deferred(app, &effects);
     // The status bar reports each image that a renderer (this thread's or the worker's) could not
     // decode, once per image in the process.
-    let undecoded = vectorcraft_render::newly_undecodable(doc.images.values());
+    let undecoded = genvector_render::newly_undecodable(doc.images.values());
     if undecoded > 0 {
         app.status(crate::i18n::msg_n(
             undecoded as u64,
@@ -573,9 +573,9 @@ pub(super) fn picture(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace
 
 /// What the cached frame depends on.
 pub(super) fn cache_key(
-    app: &VectorcraftApp,
+    app: &GenVectorApp,
     ctx: &egui::Context,
-    st: &vectorcraft_engine::DocState,
+    st: &genvector_engine::DocState,
     t: &Tokens,
     v: &CanvasView,
     (w, h, ppp): (u32, u32, f32),
@@ -624,8 +624,8 @@ pub(super) fn cache_key(
 
 /// [`CacheKey::color`] now: the active color settings, the working color settings and the loaded
 /// profiles' generation.
-fn color_key() -> (vectorcraft_color::cms::ColorSettings, vectorcraft_color::cms::ColorSettings, u64) {
-    (vectorcraft_color::cms::active_settings(), vectorcraft_color::cms::working_settings(), vectorcraft_color::cms::profiles_generation())
+fn color_key() -> (genvector_color::cms::ColorSettings, genvector_color::cms::ColorSettings, u64) {
+    (genvector_color::cms::active_settings(), genvector_color::cms::working_settings(), genvector_color::cms::profiles_generation())
 }
 
 /// [`CacheKey::plugins`] of document `st`, one of the documents open in `session`. `keys` holds each
@@ -633,10 +633,10 @@ fn color_key() -> (vectorcraft_color::cms::ColorSettings, vectorcraft_color::cms
 /// once after each change of the plug-in revision.
 pub(super) fn plugin_key(
     keys: &mut std::collections::HashMap<u64, (u64, u64)>,
-    session: &vectorcraft_engine::Session,
-    st: &vectorcraft_engine::DocState,
+    session: &genvector_engine::Session,
+    st: &genvector_engine::DocState,
 ) -> u64 {
-    follow_key(keys, session, st, vectorcraft_render::effects::plugin_revision(), vectorcraft_render::draws_plugin_effects)
+    follow_key(keys, session, st, genvector_render::effects::plugin_revision(), genvector_render::draws_plugin_effects)
 }
 
 /// [`CacheKey::fonts`] of document `st`, one of the documents open in `session`. `keys` holds each
@@ -644,10 +644,10 @@ pub(super) fn plugin_key(
 /// once after each change of the fonts or the hyphenation exceptions.
 pub(super) fn font_key(
     keys: &mut std::collections::HashMap<u64, (u64, u64)>,
-    session: &vectorcraft_engine::Session,
-    st: &vectorcraft_engine::DocState,
+    session: &genvector_engine::Session,
+    st: &genvector_engine::DocState,
 ) -> u64 {
-    follow_key(keys, session, st, vectorcraft_text::shared_layout_inputs(), vectorcraft_render::draws_placed_documents)
+    follow_key(keys, session, st, genvector_text::shared_layout_inputs(), genvector_render::draws_placed_documents)
 }
 
 /// A key field of document `st`, one of the documents open in `session`: when `st` was not checked
@@ -656,10 +656,10 @@ pub(super) fn font_key(
 /// at.
 pub(super) fn follow_key(
     keys: &mut std::collections::HashMap<u64, (u64, u64)>,
-    session: &vectorcraft_engine::Session,
-    st: &vectorcraft_engine::DocState,
+    session: &genvector_engine::Session,
+    st: &genvector_engine::DocState,
     now: u64,
-    follows: impl FnOnce(&vectorcraft_doc::Document) -> bool,
+    follows: impl FnOnce(&genvector_doc::Document) -> bool,
 ) -> u64 {
     match keys.get(&st.uid) {
         Some(&(checked, key)) if checked == now => key,
@@ -674,27 +674,27 @@ pub(super) fn follow_key(
 
 /// [`CacheKey::placed`] of document `st`, one of the documents open in `session`. `keys` holds each
 /// document's value and the placed-document bitmap generations it was checked at
-/// ([`vectorcraft_render::placed_document::generation`]).
+/// ([`genvector_render::placed_document::generation`]).
 pub(super) fn placed_key(
     keys: &mut std::collections::HashMap<u64, crate::PlacedKey>,
-    session: &vectorcraft_engine::Session,
-    st: &vectorcraft_engine::DocState,
+    session: &genvector_engine::Session,
+    st: &genvector_engine::DocState,
 ) -> u64 {
-    placed_key_at(keys, session, st, vectorcraft_render::placed_document::generation(), vectorcraft_render::placed_document::made_between)
+    placed_key_at(keys, session, st, genvector_render::placed_document::generation(), genvector_render::placed_document::made_between)
 }
 
 /// [`placed_key`] at generation `now`, with `made` giving the files whose bitmaps were made between
-/// two generations ([`vectorcraft_render::placed_document::made_between`]). The value becomes `now`
+/// two generations ([`genvector_render::placed_document::made_between`]). The value becomes `now`
 /// when `st` shows a placed document of a file whose bitmap was made since the last check, or when
 /// `made` no longer knows which files they were and `st` shows a placed document of a file in its
-/// images, as [`vectorcraft_render::placed_area`] decides (every file shows while a pattern is
+/// images, as [`genvector_render::placed_area`] decides (every file shows while a pattern is
 /// edited). Otherwise it stays: a bitmap made for another document, or for a file `st` keeps only
 /// for Undo, leaves this document's frame as it is. A document checked for the first time takes
 /// `now`.
 pub(super) fn placed_key_at(
     keys: &mut std::collections::HashMap<u64, crate::PlacedKey>,
-    session: &vectorcraft_engine::Session,
-    st: &vectorcraft_engine::DocState,
+    session: &genvector_engine::Session,
+    st: &genvector_engine::DocState,
     now: u64,
     made: impl FnOnce(u64, u64) -> Option<std::collections::HashSet<String>>,
 ) -> u64 {
@@ -712,7 +712,7 @@ pub(super) fn placed_key_at(
                     None => images.keys().cloned().collect(),
                 }
             };
-            let stays = matches!(vectorcraft_render::placed_area(&st.doc, &files), vectorcraft_render::Changed::Nothing);
+            let stays = matches!(genvector_render::placed_area(&st.doc, &files), genvector_render::Changed::Nothing);
             if stays { crate::PlacedKey { checked: now, ..p } } else { crate::PlacedKey { checked: now, key: now, before: (p.key, p.checked) } }
         }
     };
@@ -734,24 +734,24 @@ pub(super) fn placed_since(entry: Option<&crate::PlacedKey>, shown: u64, key: u6
 /// value `shown` and the frame at value `key`: where `doc` shows the files whose bitmaps were made
 /// after [`placed_since`], with `entry` the document's [`crate::PlacedKey`] and `made` giving the
 /// files whose bitmaps were made between two generations
-/// ([`vectorcraft_render::placed_document::made_between`]). None when those files are no longer
+/// ([`genvector_render::placed_document::made_between`]). None when those files are no longer
 /// known.
 pub(super) fn placed_changes(
     entry: Option<&crate::PlacedKey>,
     shown: u64,
     key: u64,
-    doc: &vectorcraft_doc::Document,
+    doc: &genvector_doc::Document,
     made: impl FnOnce(u64, u64) -> Option<std::collections::HashSet<String>>,
-) -> Option<vectorcraft_render::Changed> {
+) -> Option<genvector_render::Changed> {
     if shown == key {
-        return Some(vectorcraft_render::Changed::Nothing);
+        return Some(genvector_render::Changed::Nothing);
     }
-    Some(vectorcraft_render::placed_area(doc, &made(placed_since(entry, shown, key), key)?))
+    Some(genvector_render::placed_area(doc, &made(placed_since(entry, shown, key), key)?))
 }
 
 /// Once the first view of a document has been drawn, the status bar says how many plug-in effect
 /// stages it left deferred, if any.
-fn report_deferred(app: &mut VectorcraftApp, effects: &vectorcraft_plugins::deferred::Deferrals) {
+fn report_deferred(app: &mut GenVectorApp, effects: &genvector_plugins::deferred::Deferrals) {
     if let Some(n) = effects.take_report().filter(|n| *n > 0) {
         app.status(crate::i18n::msg_n(
             n as u64,
@@ -763,13 +763,13 @@ fn report_deferred(app: &mut VectorcraftApp, effects: &vectorcraft_plugins::defe
 }
 
 /// Start the render worker, and upload the frame it finished. In unit tests no worker thread
-/// starts and every frame renders on this thread, as with `VECTORCRAFT_SYNC_RENDER` set: a test
+/// starts and every frame renders on this thread, as with `GENVECTOR_SYNC_RENDER` set: a test
 /// that needs a worker gives the canvas one whose frames it finishes itself
 /// ([`crate::render_worker::Worker::test_channel`]).
-pub(super) fn poll_worker(app: &mut VectorcraftApp, ui: &Ui, key_doc: usize) {
+pub(super) fn poll_worker(app: &mut GenVectorApp, ui: &Ui, key_doc: usize) {
     if !app.canvas.worker_started {
         app.canvas.worker_started = true;
-        if !cfg!(test) && std::env::var_os("VECTORCRAFT_SYNC_RENDER").is_none() {
+        if !cfg!(test) && std::env::var_os("GENVECTOR_SYNC_RENDER").is_none() {
             app.canvas.worker = crate::render_worker::Worker::spawn(ui.ctx().clone());
             app.canvas.fill_worker = crate::render_worker::Worker::spawn(ui.ctx().clone());
         }
@@ -785,7 +785,7 @@ pub(super) fn poll_worker(app: &mut VectorcraftApp, ui: &Ui, key_doc: usize) {
 /// ([`CacheKey::color`]) is not the current one is dropped too: the worker converted its colors
 /// with the settings in force while it rendered, which may not be the ones in its key, and the next
 /// frame renders again with the current ones.
-fn show_worker_frame(app: &mut VectorcraftApp, ctx: &egui::Context, done: crate::render_worker::Done, key_doc: usize) {
+fn show_worker_frame(app: &mut GenVectorApp, ctx: &egui::Context, done: crate::render_worker::Done, key_doc: usize) {
     let not_older = app.canvas.key.as_ref().filter(|k| k.doc == done.key.doc).is_none_or(|k| done.key.revision >= k.revision);
     if done.key.doc != key_doc || !not_older || done.key.color != color_key() {
         return;
@@ -827,19 +827,19 @@ pub(super) fn frame_view(pixel: Option<[i64; 4]>, (w, h): (u32, u32), v: &Canvas
 
 /// The options the canvas renders the document with.
 pub(super) fn frame_options(
-    app: &VectorcraftApp,
+    app: &GenVectorApp,
     key: &CacheKey,
-    mask_view: Option<vectorcraft_doc::NodeId>,
+    mask_view: Option<genvector_doc::NodeId>,
     smooth_images: bool,
-) -> vectorcraft_render::RenderOptions {
-    let opts = vectorcraft_render::RenderOptions { outline: key.outline, background: None, artboards: false, ..Default::default() };
-    vectorcraft_render::RenderOptions {
-        proof: vectorcraft_render::proof::active_proof(),
-        overprint_preview: vectorcraft_render::proof::overprint_preview_on(),
+) -> genvector_render::RenderOptions {
+    let opts = genvector_render::RenderOptions { outline: key.outline, background: None, artboards: false, ..Default::default() };
+    genvector_render::RenderOptions {
+        proof: genvector_render::proof::active_proof(),
+        overprint_preview: genvector_render::proof::overprint_preview_on(),
         trim: app.ui.view.trim_view,
         hide_templates: !app.ui.view.templates,
         hide_guides: !app.ui.view.guides_shown(),
-        tile_edge: vectorcraft_color::Color::from_hex(&app.session.prefs.pattern_tile_edge_color).map_or(opts.tile_edge, |c| {
+        tile_edge: genvector_color::Color::from_hex(&app.session.prefs.pattern_tile_edge_color).map_or(opts.tile_edge, |c| {
             let [r, g, b, _] = c.to_rgba8(1.0);
             [r, g, b]
         }),
@@ -852,14 +852,14 @@ pub(super) fn frame_options(
         highlight_substituted_fonts: app.session.prefs.highlight_substituted_fonts,
         // General › Anti-aliased Artwork: off, edges are hard on screen (raster effects and
         // pattern tiles stay smooth).
-        anti_alias: if app.session.prefs.anti_aliased_artwork { vectorcraft_render::AntiAlias::Art } else { vectorcraft_render::AntiAlias::None },
+        anti_alias: if app.session.prefs.anti_aliased_artwork { genvector_render::AntiAlias::Art } else { genvector_render::AntiAlias::None },
         progressive_placed: true,
         trace_views: true,
         // Image Trace › the eye button held: the source image of the selected objects.
         trace_source: key.trace_source.clone(),
         smooth_images,
         // Isolation mode: the art around the isolated group or layer is dimmed (#833).
-        isolated: key.isolated.map(vectorcraft_doc::NodeId),
+        isolated: key.isolated.map(genvector_doc::NodeId),
         // Images far smaller on screen than they are sample their mip levels (#1244).
         image_mips: true,
         // An image whose pixels can't be decoded shows as a crossed box, and the status message
@@ -882,12 +882,12 @@ pub(super) fn frame_options(
 /// A frame to render: here, or on the worker.
 struct Frame<'a> {
     key: &'a CacheKey,
-    doc: &'a std::sync::Arc<vectorcraft_doc::Document>,
+    doc: &'a std::sync::Arc<genvector_doc::Document>,
     /// The document's deferred plug-in effect stages: the frame renders inside their view.
-    effects: &'a vectorcraft_plugins::deferred::Deferrals,
+    effects: &'a genvector_plugins::deferred::Deferrals,
     size: (u32, u32),
     view: Affine,
-    opts: vectorcraft_render::RenderOptions,
+    opts: genvector_render::RenderOptions,
     pixel: Option<[i64; 4]>,
 }
 
@@ -919,7 +919,7 @@ thread_local! {
     pub(crate) static TEST_FIRST_FRAME_GRACE: std::cell::Cell<std::time::Duration> = const { std::cell::Cell::new(std::time::Duration::ZERO) };
     /// The budget for making stacks' pixels a frame of the canvas has in unit tests
     /// ([`canvas_stack_budget`]). A test can set a small one to make the canvas defer stacks.
-    pub(crate) static TEST_STACK_BUDGET: std::cell::Cell<u64> = const { std::cell::Cell::new(vectorcraft_render::STACK_WORK_BUDGET) };
+    pub(crate) static TEST_STACK_BUDGET: std::cell::Cell<u64> = const { std::cell::Cell::new(genvector_render::STACK_WORK_BUDGET) };
     /// The address of the words the last [`color_image_owned`] on this thread was given.
     static HANDED_OVER: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -957,12 +957,12 @@ fn first_frame_grace() -> std::time::Duration {
 /// ([`changed_pixels`]). `None`: nothing in view changed. `last_ms` stays the whole frame's.
 ///
 /// A part that drew art in a way that depends on the frame's size
-/// ([`vectorcraft_render::FrameStats::view_sized`]), draws effects at a drag's lower resolution
-/// ([`vectorcraft_render::FrameStats::previewed`]), or uses this thread's moved rasters over a
+/// ([`genvector_render::FrameStats::view_sized`]), draws effects at a drag's lower resolution
+/// ([`genvector_render::FrameStats::previewed`]), or uses this thread's moved rasters over a
 /// worker frame, could differ from the frame around it. It is not drawn, false is returned,
 /// and the edits after it render whole until the next whole frame is
 /// shown ([`crate::CanvasCache::whole_frames`]).
-fn draw_changed(app: &mut VectorcraftApp, frame: &Frame, region: Option<[u32; 4]>) -> bool {
+fn draw_changed(app: &mut GenVectorApp, frame: &Frame, region: Option<[u32; 4]>) -> bool {
     let Frame { key, doc, effects, view, opts, pixel, .. } = frame;
     let t0 = monotonic_ms();
     if region.is_none() {
@@ -1024,12 +1024,12 @@ fn draw_changed(app: &mut VectorcraftApp, frame: &Frame, region: Option<[u32; 4]
 /// without an edit (#8688). When more than the view and the document differ from the frame shown,
 /// or the edit changed more than half of it, nothing is drawn here: the frame renders whole.
 fn edit_in_frame_shown(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     key: &CacheKey,
-    doc: &std::sync::Arc<vectorcraft_doc::Document>,
-    effects: &vectorcraft_plugins::deferred::Deferrals,
+    doc: &std::sync::Arc<genvector_doc::Document>,
+    effects: &genvector_plugins::deferred::Deferrals,
     drawn: &CanvasView,
-    (mask_view, smooth_images): (Option<vectorcraft_doc::NodeId>, bool),
+    (mask_view, smooth_images): (Option<genvector_doc::NodeId>, bool),
 ) {
     let slow = app.canvas.last_ms > 8.0 && app.canvas.texture.is_some();
     let Some(shown) = app.canvas.key.clone().filter(|_| slow) else { return };
@@ -1056,7 +1056,7 @@ fn edit_in_frame_shown(
     }
 }
 
-fn draw_frame(app: &mut VectorcraftApp, ui: &Ui, frame: Frame) {
+fn draw_frame(app: &mut GenVectorApp, ui: &Ui, frame: Frame) {
     let Frame { key, doc, effects, size: (w, h), view, opts, pixel } = frame;
     // Going back to an isolation shows the frame kept from before it changed, when only a part of
     // it needs drawing again.
@@ -1109,7 +1109,7 @@ fn draw_frame(app: &mut VectorcraftApp, ui: &Ui, frame: Frame) {
                 h,
                 view,
                 opts,
-                scope: vectorcraft_engine::file_access::ScopeHandle::capture(),
+                scope: genvector_engine::file_access::ScopeHandle::capture(),
                 effects: effects.clone(),
                 may_copy,
                 may_keep: true,
@@ -1160,8 +1160,8 @@ fn draw_frame(app: &mut VectorcraftApp, ui: &Ui, frame: Frame) {
 /// before the display profile's conversion. None without a display profile, and in Outline
 /// (`outline`), whose white canvas is the interface's.
 pub(super) fn backdrop(
-    app: &VectorcraftApp,
-    st: &vectorcraft_engine::DocState,
+    app: &GenVectorApp,
+    st: &genvector_engine::DocState,
     outline: bool,
 ) -> Option<std::sync::Arc<crate::display_profile::Backdrop>> {
     if outline || app.display_profile.transform(app.session.prefs.monitor_profile_display).is_none() {
@@ -1173,7 +1173,7 @@ pub(super) fn backdrop(
     let b = if shows_artboards(app) {
         crate::display_profile::Backdrop {
             // In Overprint Preview the canvas around the artboards is white paper.
-            everywhere: vectorcraft_render::proof::overprint_preview_on().then_some([255; 3]),
+            everywhere: genvector_render::proof::overprint_preview_on().then_some([255; 3]),
             artboards: st.doc.artboards.iter().map(|ab| (ab.rect, rgb(artboard_paper(ab, paper)))).collect(),
             grid: shows_transparency_grid(st).then(|| (setup.grid_colors.map(|c| rgb(crate::panels::c32(&c))), setup.grid_size.cell())),
         }
@@ -1184,7 +1184,7 @@ pub(super) fn backdrop(
 }
 
 /// The last rendered frame, placed through the current view `view` while a new one is on its way.
-fn reproject_frame(app: &VectorcraftApp, painter: &egui::Painter, view: &CanvasView, rect: egui::Rect, (key_doc, rotation): (usize, f64)) {
+fn reproject_frame(app: &GenVectorApp, painter: &egui::Painter, view: &CanvasView, rect: egui::Rect, (key_doc, rotation): (usize, f64)) {
     if let (Some(tex), Some(k)) = (&app.canvas.texture, &app.canvas.key)
         && k.doc == key_doc
     {

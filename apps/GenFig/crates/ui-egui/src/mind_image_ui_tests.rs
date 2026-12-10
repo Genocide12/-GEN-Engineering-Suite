@@ -1,9 +1,9 @@
 //! Images on mind map nodes from the UI: an image pasted with a node selected goes above its text
 //! (not in its fills, nor beside the map), and a picture let go on the selected node goes there.
 
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
-use figcraft_engine::board::mind_image_of;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
+use genfig_engine::board::mind_image_of;
 use serde_json::json;
 
 use crate::{FigApp, Services};
@@ -55,7 +55,7 @@ fn an_image_pasted_on_a_selected_node_goes_above_its_text() {
 fn an_image_pasted_with_several_layers_selected_leaves_the_nodes_alone() {
     let (mut app, child) = app();
     // The map's first node: the outline's first row.
-    let root = figcraft_engine::board::mind_outline(app.session.doc().unwrap(), child)[0].id;
+    let root = genfig_engine::board::mind_outline(app.session.doc().unwrap(), child)[0].id;
     app.session.execute("select.set", &json!({"ids": [child, root]})).unwrap();
     crate::menus::paste(&mut app, None, None);
     let doc = app.session.doc().unwrap();
@@ -65,7 +65,7 @@ fn an_image_pasted_with_several_layers_selected_leaves_the_nodes_alone() {
 #[test]
 fn an_image_pasted_while_typing_in_a_node_goes_above_its_text() {
     let (mut app, child) = app();
-    figcraft_engine::board::edit_text(&mut app.session, child).unwrap();
+    genfig_engine::board::edit_text(&mut app.session, child).unwrap();
     let mut u = crate::layers_drag_tests::Ui::new(app.session);
     u.app.services = Box::new(Png(png()));
     // The desktop shell's event for an image on the clipboard.
@@ -73,7 +73,7 @@ fn an_image_pasted_while_typing_in_a_node_goes_above_its_text() {
     let doc = u.app.session.doc().unwrap();
     assert!(mind_image_of(doc, child).is_some(), "the node shows the image");
     assert_eq!(
-        figcraft_engine::board::text_of(doc, child).and_then(|t| doc.node(t)).and_then(|t| t.kind.text()).map(|t| t.characters.as_str()),
+        genfig_engine::board::text_of(doc, child).and_then(|t| doc.node(t)).and_then(|t| t.kind.text()).map(|t| t.characters.as_str()),
         Some("Idea 1"),
         "its text is unchanged"
     );

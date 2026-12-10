@@ -5,5 +5,5 @@ use std::path::PathBuf;
 pub(super) enum Origin {
     Folder { root: PathBuf },
     Files(Vec<PathBuf>),
-    Zip(RefCell<texturecraft_formats::zip_read::ZipFiles>),
+    Zip(RefCell<gentexture_formats::zip_read::ZipFiles>),
 }

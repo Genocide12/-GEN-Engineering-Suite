@@ -41,7 +41,7 @@ jobs:
       # canceled there; with those steps and the save it needs about two hours.
       timeout-minutes: 150
       # The gate's test binaries carry no debug info and no symbols (CARGO_PROFILE_TEST_DEBUG=0,
-      # CARGO_PROFILE_TEST_STRIP=symbols), as photocraft's do: linking ~100 test binaries with line
+      # CARGO_PROFILE_TEST_STRIP=symbols), as genphoto's do: linking ~100 test binaries with line
       # tables ran the hosted runner out of resources, and it stopped mid-link with "received a
       # shutdown signal" (exit 143). Panics still name file and line; local builds keep Cargo.toml's
       # line tables.
@@ -49,12 +49,12 @@ jobs:
       # The workspace crates also build without line tables. A panic still names its file and line.
       dev-debug: "0"
       # The `build (<os>)` job builds every shard's tests with one cargo command, which compiles
-      # vectorcraft-engine's and vectorcraft-ui-egui's library test harnesses one at a time and
+      # genvector-engine's and genvector-ui-egui's library test harnesses one at a time and
       # alone (xtask/src/rustc_lock.rs), and writes one nextest archive per shard with that shard's
       # test binaries (`cargo xtask ci archive`), then runs the doctests and the tests
       # built without the bundled fonts (`cargo xtask ci after-archive`), whose second build of the
       # workspace crates the build job's cache entry keeps. Five test legs download their own archive and
-      # run it without building: shards 1 and 2 each run half of vectorcraft-ui-egui's tests, and
+      # run it without building: shards 1 and 2 each run half of genvector-ui-egui's tests, and
       # shards 3 to 5 the tests of their own crates (xtask/src/shards.rs). The `lint (<os>)` leg
       # runs the other `cargo xtask ci` steps beside them, with a dependency cache of its own.
       # `gate (<os>)` passes when the build and every test leg that ran passed; `lint (<os>)` is a
@@ -72,10 +72,10 @@ jobs:
       # shard's crates, as xtask/src/shards.rs › GROUPS does.
       select-tests: true
       shard-members: |
-        vectorcraft-ui-egui
-        vectorcraft-ui-egui
-        vectorcraft-engine
-        vectorcraft vectorcraft-web vectorcraft-cli vectorcraft-mcp xtask vectorcraft-eps vectorcraft-render vectorcraft-three-d
+        genvector-ui-egui
+        genvector-ui-egui
+        genvector-engine
+        genvector genvector-web genvector-cli genvector-mcp xtask genvector-eps genvector-render genvector-three-d
         (rest)
       # The dependency cache also keeps the compiled workspace crates and their library and binary
       # test executables (not the integration tests' executables), so a pull request's build

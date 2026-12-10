@@ -6,28 +6,28 @@ use craft::behavior::kurbo::Point;
 use craft::text::ui::editor::{
     CaretAffinity, CaretLine, CaretStop, EditKind, HostLine, HostRun, StyleKey, TabKeys, TextEditorHost, TextReplacement, TextSelection,
 };
-use photocraft_doc::LayerId;
-use photocraft_doc::text::ParagraphStyle;
-use photocraft_engine::type_cmds::leading_step_base;
-use photocraft_text::warp::{Placement, Warp};
+use genphoto_doc::LayerId;
+use genphoto_doc::text::ParagraphStyle;
+use genphoto_engine::type_cmds::leading_step_base;
+use genphoto_text::warp::{Placement, Warp};
 
 use super::editing::{kern_pair, selected_styles, step_char_metric, toggle_char_style, toggle_hyphenate};
 use super::layout::{doc_point, hit_at, is_vertical, layout, path_warp};
-use super::{Affine, Arc, PhotocraftApp, TextLayer, TextLayout, byte_of, byte_range, insertion_style, text_layer};
+use super::{Affine, Arc, GenPhotoApp, TextLayer, TextLayout, byte_of, byte_range, insertion_style, text_layer};
 
 /// A type layer's text, layout and formatting for one editing session. Geometry is in document units.
 pub(crate) struct LayerHost<'a> {
-    app: &'a mut PhotocraftApp,
+    app: &'a mut GenPhotoApp,
     layer: LayerId,
 }
 
 impl<'a> LayerHost<'a> {
     /// The host of `layer` in the active document.
-    pub(crate) fn new(app: &'a mut PhotocraftApp, layer: LayerId) -> Self {
+    pub(crate) fn new(app: &'a mut GenPhotoApp, layer: LayerId) -> Self {
         Self { app, layer }
     }
 
-    /// PhotoCraft's measured horizontal selection shortcuts take 1/5 pt, rather than the shared editor's 2/10.
+    /// GenPhoto's measured horizontal selection shortcuts take 1/5 pt, rather than the shared editor's 2/10.
     /// Keep its existing behavior for mixed values of the edited metric, vertical text and a bare caret.
     fn point_metric_step(&self, selection: TextSelection, by: f32, uniform: fn(&TextLayer, Range<usize>) -> bool) -> f32 {
         let Some(text) = self.app.session.active().and_then(|st| text_layer(&st.doc, self.layer)) else { return by };
@@ -296,7 +296,7 @@ impl TextEditorHost for LayerHost<'_> {
             Some(ln) => (ln.x1, chars_before(&text, ln.range.start)),
             None => (l.caret(byte).0, offset),
         };
-        let at = (0..lines.unsigned_abs()).fold(from, |at, _| photocraft_text::line_step(&l, &text, at, x, lines.signum()));
+        let at = (0..lines.unsigned_abs()).fold(from, |at, _| genphoto_text::line_step(&l, &text, at, x, lines.signum()));
         (at, CaretAffinity::Downstream)
     }
 
@@ -307,7 +307,7 @@ impl TextEditorHost for LayerHost<'_> {
             Some(ln) => chars_before(&text, ln.range.start),
             None => offset,
         };
-        let at = photocraft_text::line_edge(&l, &text, from, end);
+        let at = genphoto_text::line_edge(&l, &text, from, end);
         // The end of a soft-wrapped line is also the next line's start: the caret stays on the line it went to the end of.
         let side = if end && wrap_line(&l, byte_of(&text, at)).is_some() { CaretAffinity::Upstream } else { CaretAffinity::Downstream };
         (at, side)
@@ -351,7 +351,7 @@ impl TextEditorHost for LayerHost<'_> {
 
 /// Typed `s` over the session's selection, as the editor's typing does: the caret ends after the new text.
 #[cfg(test)]
-pub(crate) fn type_text(app: &mut PhotocraftApp, s: &str) {
+pub(crate) fn type_text(app: &mut GenPhotoApp, s: &str) {
     let Some((layer, caret)) = app.ui.text_edit.as_ref().map(|ed| (LayerId(ed.layer), ed.caret.min(ed.anchor))) else { return };
     let range = super::selected_range(app).map_or(caret..caret, |[a, b]| a..b);
     if range.is_empty() && s.is_empty() {

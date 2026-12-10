@@ -2,8 +2,8 @@
 
 use craft_geom::{FillRule, PathData, Point};
 use serde_json::json;
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey};
+use genvector_doc::{NodeId, NodeKind};
+use genvector_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey};
 
 use crate::tooling::{UiRequest, ViewInfo};
 use crate::*;
@@ -321,7 +321,7 @@ fn pencil_continues_selected_open_path() {
 }
 
 /// The document without its creation time, the selection and the new-art paints.
-type Drawn = (vectorcraft_doc::Document, vectorcraft_doc::Selection, vectorcraft_tools::PaintDefaults);
+type Drawn = (genvector_doc::Document, genvector_doc::Selection, genvector_tools::PaintDefaults);
 
 fn drawn(s: &Session) -> Drawn {
     let st = s.doc().unwrap();
@@ -1287,7 +1287,7 @@ fn path_curvature_with_three_points_saves_end_handles() {
 #[test]
 fn curvature_rubber_band_is_the_path_the_click_makes() {
     let band = |s: &mut Session| {
-        s.overlays(view()).into_iter().find_map(|o| if let vectorcraft_tools::Overlay::Path { path, .. } = o { Some(path) } else { None }).unwrap()
+        s.overlays(view()).into_iter().find_map(|o| if let genvector_tools::Overlay::Path { path, .. } = o { Some(path) } else { None }).unwrap()
     };
     let bez = |sp: &craft_geom::SubPath| {
         let mut bp = kurbo::BezPath::new();
@@ -1418,7 +1418,7 @@ fn curvature_delete_curves_through_the_remaining_points() {
         gesture(&mut s, &[(x, y)], Mods::default());
         s.tool_key(ToolKey::Delete, Mods::default(), v).unwrap();
         assert_eq!(undo_steps(&s), steps + 1, "one step");
-        let want = vectorcraft_tools::draw2::curvature_spline(&remaining(gone), false);
+        let want = genvector_tools::draw2::curvature_spline(&remaining(gone), false);
         let got = path(&s, id).subpaths[0].clone();
         assert_eq!(got.anchors.len(), want.anchors.len());
         for (a, b) in got.anchors.iter().zip(&want.anchors) {
@@ -3342,7 +3342,7 @@ fn spiral_drags_with_alt_and_ctrl_change_its_segments_and_decay() {
 }
 
 /// The children of the grid a `shape.rectangularGrid` / `shape.polarGrid` call made, bottom first.
-fn grid(s: &mut Session, cmd: &str, p: serde_json::Value) -> Vec<std::sync::Arc<vectorcraft_doc::Node>> {
+fn grid(s: &mut Session, cmd: &str, p: serde_json::Value) -> Vec<std::sync::Arc<genvector_doc::Node>> {
     let id = NodeId(s.execute(cmd, &p).unwrap()["id"].as_u64().unwrap());
     s.doc().unwrap().doc.node(id).unwrap().children().unwrap().to_vec()
 }
@@ -3354,8 +3354,8 @@ fn with(base: &serde_json::Value, extra: serde_json::Value) -> serde_json::Value
     p
 }
 
-fn is_filled(n: &vectorcraft_doc::Node) -> bool {
-    n.appearance.fill().is_some_and(|f| f.paint != vectorcraft_color::Paint::None)
+fn is_filled(n: &genvector_doc::Node) -> bool {
+    n.appearance.fill().is_some_and(|f| f.paint != genvector_color::Paint::None)
 }
 
 /// #1377: the Rectangular Grid options. By default the frame is one rectangle under evenly spaced
@@ -3368,7 +3368,7 @@ fn rectangular_grid_options_frame_fill_and_skew() {
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let base = json!({"x": 0, "y": 0, "width": 100, "height": 100, "rows": 3, "columns": 3});
     // The y of the three horizontal dividers and the x of the three vertical ones (the last six children).
-    let dividers = |g: &[std::sync::Arc<vectorcraft_doc::Node>]| {
+    let dividers = |g: &[std::sync::Arc<genvector_doc::Node>]| {
         let starts: Vec<Point> = g[g.len() - 6..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[0].p).collect();
         starts[..3].iter().map(|p| p.y).chain(starts[3..].iter().map(|p| p.x)).collect::<Vec<_>>()
     };
@@ -3420,7 +3420,7 @@ fn grid_drag_keys_skew_the_grid_drawn() {
         s.pointer(&PointerEvent::new(PointerKind::Up, 200.0, 200.0), v).unwrap();
         let drawn = s.doc().unwrap().doc.layers[0].children().unwrap().last().unwrap().children().unwrap().to_vec();
         let want = grid(&mut s, &format!("shape.{tool}"), with(&json!({"x": 100, "y": 100, "width": 100, "height": 100}), skews.clone()));
-        let geometry = |g: &[std::sync::Arc<vectorcraft_doc::Node>]| g.iter().map(|n| format!("{:?}", n.geometric_bounds())).collect::<Vec<_>>();
+        let geometry = |g: &[std::sync::Arc<genvector_doc::Node>]| g.iter().map(|n| format!("{:?}", n.geometric_bounds())).collect::<Vec<_>>();
         assert_eq!(geometry(&drawn), geometry(&want), "{tool}");
         let o = s.tool_options();
         for (k, value) in skews.as_object().unwrap() {
@@ -3438,9 +3438,9 @@ fn polar_grid_options_compound_fill_and_skew() {
     let mut s = session();
     s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
     let base = json!({"x": 0, "y": 0, "width": 100, "height": 100, "concentric": 3, "radial": 4});
-    let width = |n: &vectorcraft_doc::Node| n.geometric_bounds().unwrap().width();
+    let width = |n: &genvector_doc::Node| n.geometric_bounds().unwrap().width();
     let tips =
-        |g: &[std::sync::Arc<vectorcraft_doc::Node>]| g[4..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[1].p).collect::<Vec<_>>();
+        |g: &[std::sync::Arc<genvector_doc::Node>]| g[4..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[1].p).collect::<Vec<_>>();
     let plain = grid(&mut s, CMD, base.clone());
     assert_eq!(plain.len(), 8);
     assert_eq!(plain[..4].iter().map(|n| width(n).round()).collect::<Vec<_>>(), [100.0, 75.0, 50.0, 25.0], "largest at the bottom");
@@ -3773,7 +3773,7 @@ fn smooth_and_join_refuse_a_reach_or_fidelity_outside_its_range() {
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let drag = json!({"points": [[90, 200], [200, 200], [310, 200]]});
-    let (lo, hi) = (vectorcraft_tools::draw2::SMOOTH_MIN_TOLERANCE, vectorcraft_tools::draw2::SMOOTH_MAX_TOLERANCE);
+    let (lo, hi) = (genvector_tools::draw2::SMOOTH_MIN_TOLERANCE, genvector_tools::draw2::SMOOTH_MAX_TOLERANCE);
     let reaches = [json!(0), json!(-1), json!(0.0009), json!(1e-300), json!(1000.01), json!(1e300)];
     let fidelities = [json!(0), json!(-1), json!(lo / 2.0), json!(hi * 1.01), json!(1e300)];
     let refused = reaches
@@ -3984,15 +3984,15 @@ fn split_refuses_a_subpath_anchor_or_segment_that_is_not_a_whole_number() {
 
 /// Give `id` a 4 pt round-capped Inside stroke and, above it, a hidden red copy aligned Outside.
 /// Returns the appearance it now has.
-fn side_strokes(s: &mut Session, id: NodeId) -> vectorcraft_doc::Appearance {
-    use vectorcraft_doc::{AppearanceItem, LineCap, StrokeAlign};
+fn side_strokes(s: &mut Session, id: NodeId) -> genvector_doc::Appearance {
+    use genvector_doc::{AppearanceItem, LineCap, StrokeAlign};
     s.edit("Side Strokes", |d, _| {
         let ap = &mut d.node_mut(id).unwrap().appearance;
         let st = ap.stroke_mut().unwrap();
         (st.width, st.cap, st.align) = (4.0, LineCap::Round, StrokeAlign::Inside);
         let mut top = st.clone();
         (top.align, top.visible, top.paint) =
-            (StrokeAlign::Outside, false, vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
+            (StrokeAlign::Outside, false, genvector_color::Paint::solid(genvector_color::Color::rgb(1.0, 0.0, 0.0)));
         ap.items.push(AppearanceItem::Stroke(top));
         Ok(())
     })
@@ -4000,16 +4000,16 @@ fn side_strokes(s: &mut Session, id: NodeId) -> vectorcraft_doc::Appearance {
     appearance(s, id)
 }
 
-fn appearance(s: &Session, id: NodeId) -> vectorcraft_doc::Appearance {
+fn appearance(s: &Session, id: NodeId) -> genvector_doc::Appearance {
     (*s.doc().unwrap().doc.node(id).unwrap().appearance).clone()
 }
 
 /// `ap` with every stroke aligned Center and nothing else changed.
-fn centered(ap: &vectorcraft_doc::Appearance) -> vectorcraft_doc::Appearance {
+fn centered(ap: &genvector_doc::Appearance) -> genvector_doc::Appearance {
     let mut ap = ap.clone();
     for it in &mut ap.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(st) = it {
-            st.align = vectorcraft_doc::StrokeAlign::Center;
+        if let genvector_doc::AppearanceItem::Stroke(st) = it {
+            st.align = genvector_doc::StrokeAlign::Center;
         }
     }
     ap
@@ -4061,7 +4061,7 @@ fn scissors_cut_paths_have_their_strokes_centered() {
     let id = NodeId(s.execute("path.create", &json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap());
     let shared = s.doc().unwrap().doc.node(id).unwrap().appearance.clone();
     s.execute("path.split", &json!({"id": id.0, "anchor": 1})).unwrap();
-    assert!(vectorcraft_doc::Shared::ptr_eq(&s.doc().unwrap().doc.node(id).unwrap().appearance, &shared));
+    assert!(genvector_doc::Shared::ptr_eq(&s.doc().unwrap().doc.node(id).unwrap().appearance, &shared));
 }
 
 /// A subpath, anchor or segment of 2^32 + k fails, where k names one that exists, and the document
@@ -5011,8 +5011,8 @@ fn pen_with_cmd_borrows_direct_selection_and_goes_on_drawing() {
     gesture(&mut s, &[(100.0, 300.0)], none);
     gesture(&mut s, &[(200.0, 300.0), (250.0, 300.0)], none);
     let id = s.doc().unwrap().selection.objects[0];
-    assert_eq!(s.cursor(Point::new(250.0, 300.0), none, v), vectorcraft_tools::Cursor::PenDrawing);
-    assert_eq!(s.cursor(Point::new(250.0, 300.0), cmd, v), vectorcraft_tools::Cursor::ArrowHollow, "Direct Selection's");
+    assert_eq!(s.cursor(Point::new(250.0, 300.0), none, v), genvector_tools::Cursor::PenDrawing);
+    assert_eq!(s.cursor(Point::new(250.0, 300.0), cmd, v), genvector_tools::Cursor::ArrowHollow, "Direct Selection's");
     // The new anchor's outgoing handle: it moves, its incoming one turning with it.
     s.pointer(&PointerEvent::new(PointerKind::Down, 250.0, 300.0).with_mods(cmd), v).unwrap();
     assert_eq!(s.tool_id(), "directSelection");
@@ -5165,7 +5165,7 @@ fn pen_cmd_drag_edits_anchors_and_segments_and_goes_on_drawing() {
     assert_eq!(points(&s, id), [(100.0, 100.0), (210.0, 140.0), (300.0, 100.0)]);
     assert_eq!(s.tool_id(), "pen");
     let pen = s.cursor(Point::new(700.0, 300.0), none, v);
-    assert!(matches!(pen, vectorcraft_tools::Cursor::Pen | vectorcraft_tools::Cursor::PenDrawing), "{pen:?}");
+    assert!(matches!(pen, genvector_tools::Cursor::Pen | genvector_tools::Cursor::PenDrawing), "{pen:?}");
     // The next click goes on drawing the same path from its end.
     gesture(&mut s, &[(400.0, 200.0)], none);
     assert_eq!(paths(&s).len(), 3, "no new path");
@@ -5189,7 +5189,7 @@ fn pen_cmd_drag_edits_anchors_and_segments_and_goes_on_drawing() {
     gesture(&mut s, &[(100.0, 300.0)], none);
     gesture(&mut s, &[(300.0, 300.0)], none);
     let flat = s.doc().unwrap().selection.objects[0];
-    assert_ne!(s.cursor(Point::new(200.0, 300.0), cmd, v), vectorcraft_tools::Cursor::ResizeV);
+    assert_ne!(s.cursor(Point::new(200.0, 300.0), cmd, v), genvector_tools::Cursor::ResizeV);
     assert_eq!(gesture(&mut s, &[(200.0, 300.0), (200.0, 320.0), (200.0, 340.0)], cmd), 1);
     assert_eq!(points(&s, flat), [(100.0, 340.0), (300.0, 340.0)]);
     assert_eq!(s.tool_id(), "pen");
@@ -5801,7 +5801,7 @@ fn cmd_lends_the_selection_tool_and_its_bounding_box_to_direct_selection() {
     assert_eq!(s.lent_tool_id(&cmd), Some("selection"));
     // The path selected whole: the bottom-right handle scales it.
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-    assert_eq!(s.cursor(Point::new(200.0, 200.0), cmd, v), vectorcraft_tools::Cursor::ResizeNwSe);
+    assert_eq!(s.cursor(Point::new(200.0, 200.0), cmd, v), genvector_tools::Cursor::ResizeNwSe);
     s.pointer(&PointerEvent::new(PointerKind::Down, 200.0, 200.0).with_mods(cmd), v).unwrap();
     assert_eq!(s.tool_id(), "selection");
     for at in [250.0, 300.0] {
@@ -5828,7 +5828,7 @@ fn the_pen_drops_the_new_path_asterisk_once_a_path_is_started() {
     // The Pen's asterisk means a click starts a new path: it shows until the first anchor is
     // placed, the pen has no badge while the path is drawn, and the asterisk comes back once the
     // path is finished (Enter, or a click on the first anchor that closes it).
-    use vectorcraft_tools::Cursor;
+    use genvector_tools::Cursor;
     let (none, v) = (Mods::default(), view());
     let empty = Point::new(500.0, 500.0);
     let mut s = session();
@@ -6102,7 +6102,7 @@ fn pen_with_alt_converts_the_anchors_of_the_path_being_drawn() {
 /// finishes it.
 #[test]
 fn the_pen_continues_any_open_path_and_joins_another() {
-    use vectorcraft_tools::Cursor;
+    use genvector_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let a = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -6676,7 +6676,7 @@ fn open_anchor_delete_after_transform_keeps_mixed_selection_atomic() {
 /// Pen tool can continue drawing an open path inside a compound path and close it.
 #[test]
 fn compound_path_pen_continue_and_close() {
-    use vectorcraft_tools::Cursor;
+    use genvector_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let r = rect(&mut s, 50.0, 50.0, 200.0, 200.0);
@@ -6713,7 +6713,7 @@ fn compound_path_pen_continue_and_close() {
 /// Pen tool can continue an open path inside a compound path and join another open path inside it.
 #[test]
 fn compound_path_pen_continue_and_join() {
-    use vectorcraft_tools::Cursor;
+    use genvector_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let a = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -6943,7 +6943,7 @@ fn join_multi_subpath_retains_unjoined_subpaths() {
 /// The Pen tool does not continue or join guide paths.
 #[test]
 fn pen_does_not_continue_or_join_guide_paths() {
-    use vectorcraft_tools::Cursor;
+    use genvector_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let g = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -7349,7 +7349,7 @@ fn pencil_fidelity_goes_down_to_a_hundredth_and_lower_keeps_more() {
     assert!(counts[4] > counts[2], "{counts:?}");
     // The floor is the lowest Fidelity (0.01 px) at the highest zoom (64000 %) (#5729); below it,
     // `pencil_takes_fidelity_within_its_range_and_rejects_the_rest`.
-    let floor = vectorcraft_tools::draw2::MIN_FIDELITY / 640.0;
+    let floor = genvector_tools::draw2::MIN_FIDELITY / 640.0;
     let at_floor = blob_anchors(&mut s, floor);
     assert!(at_floor >= counts[4], "{counts:?}");
 }
@@ -7374,7 +7374,7 @@ fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_in() {
 #[test]
 fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_out() {
     let mut s = session();
-    let max = vectorcraft_tools::draw2::MAX_FIT_TOLERANCE;
+    let max = genvector_tools::draw2::MAX_FIT_TOLERANCE;
     // The blob six times the size, so that 100 px still keeps some of its waves.
     let big = 6.0;
     for (command, extra) in [
@@ -7411,7 +7411,7 @@ fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_out() {
 /// a huge one, leaving the document as it was.
 #[test]
 fn pencil_takes_fidelity_within_its_range_and_rejects_the_rest() {
-    let (lo, hi) = (vectorcraft_tools::draw2::MIN_FIT_TOLERANCE, vectorcraft_tools::draw2::MAX_FIT_TOLERANCE);
+    let (lo, hi) = (genvector_tools::draw2::MIN_FIT_TOLERANCE, genvector_tools::draw2::MAX_FIT_TOLERANCE);
     let points = json!([[0, 0], [100, 50], [200, 0], [300, 50]]);
     for (command, extra) in [("path.freehand", json!({})), ("brush.freehand", json!({"style": "brush", "brush": "3 pt. Round"}))] {
         let run = |s: &mut Session, fidelity: f64| {
@@ -7441,7 +7441,7 @@ fn pencil_takes_fidelity_within_its_range_and_rejects_the_rest() {
 #[test]
 fn pencil_extend_closes_within_400_pt_at_any_fidelity() {
     let mut s = session();
-    let max = vectorcraft_tools::draw2::MAX_FIT_TOLERANCE;
+    let max = genvector_tools::draw2::MAX_FIT_TOLERANCE;
     for (end, closed) in [([0, 1000], false), ([0, 300], true)] {
         let l = line(&mut s, 0.0, 0.0, 2000.0, 0.0);
         let points = json!([[2000, 0], [2000, 1000], [1000, 1500], end]);

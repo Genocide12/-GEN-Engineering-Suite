@@ -11,8 +11,8 @@ use std::mem::{size_of, size_of_val};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use craft_geom::{Anchor, PathData};
-use vectorcraft_doc::color::Paint;
-use vectorcraft_doc::{CharStyle, ParaStyle, TextKind, TextObject, TextRun};
+use genvector_doc::color::Paint;
+use genvector_doc::{CharStyle, ParaStyle, TextKind, TextObject, TextRun};
 
 use crate::{FontDb, PositionedGlyph, TextLayout};
 

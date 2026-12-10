@@ -8,8 +8,8 @@
 //! plane passes. Key Light with an Inside / Outside mask, or Hard Colour replacement after
 //! Screen Softness, and Colorama with Interpolate Palette off run on the CPU.
 
-use effectcraft_color::{luminance, rgb_to_hsl};
-use effectcraft_effects::{EffectCtx, tint_offset};
+use geneffect_color::{luminance, rgb_to_hsl};
+use geneffect_effects::{EffectCtx, tint_offset};
 
 use crate::context::{Enc, GpuImage, Params};
 use crate::effects::{GBuf, gaussian_blur, rgb};
@@ -31,7 +31,7 @@ pub(crate) const KERNELS: &[&str] = &[
 ];
 
 /// Effect ids implemented here.
-pub(crate) const IDS: &[&str] = effectcraft_effects::gpu_ids::COLOR;
+pub(crate) const IDS: &[&str] = geneffect_effects::gpu_ids::COLOR;
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
@@ -177,8 +177,8 @@ fn lumetri(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     debug_assert_eq!(d.len(), 50);
     // Input LUT and Look: offsets address the separate immutable table buffer.
     let look = pr.e("creative/look");
-    let input_lut = if pr.e("basicCorrection/inputLut") == 1 { effectcraft_effects::load_lut(pr.s("basicCorrection/inputLutFile")) } else { None };
-    let look_lut = if look == 1 { effectcraft_effects::load_lut(pr.s("creative/lookFile")) } else { None };
+    let input_lut = if pr.e("basicCorrection/inputLut") == 1 { geneffect_effects::load_lut(pr.s("basicCorrection/inputLutFile")) } else { None };
+    let look_lut = if look == 1 { geneffect_effects::load_lut(pr.s("creative/lookFile")) } else { None };
     let mut tables = crate::fx_lut::Tables::default();
     d.extend([look as f32, -1.0, -1.0]);
     if let Some(l) = &input_lut {
@@ -267,7 +267,7 @@ fn key_light(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     }
     let sc = pr.color("screenColour");
     let screen = [sc[0], sc[1], sc[2]];
-    let (pi, o1, o2) = effectcraft_effects::keylight::primary(screen);
+    let (pi, o1, o2) = geneffect_effects::keylight::primary(screen);
     let ix = [pi as u32, o1 as u32, o2 as u32];
     let gain = pr.f("screenGain") as f32 / 100.0;
     let bal = pr.f("screenBalance") as f32 / 100.0;

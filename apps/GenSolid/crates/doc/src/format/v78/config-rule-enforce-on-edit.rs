@@ -8,5 +8,5 @@
 //! ordinary edit, and a save by it drops the flag.
 //!
 //! Generator insertion also retains its package ID, selected configuration and catalogue
-//! provenance under the existing component metadata key `org.solidcraft.generator`. This uses
+//! provenance under the existing component metadata key `org.gensolid.generator`. This uses
 //! the existing namespaced metadata object format; it adds no field to the document schema.

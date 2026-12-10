@@ -2,18 +2,18 @@
 
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::bake::BakeMapState;
-use texturecraft_engine::core::BakedMap;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::bake::BakeMapState;
+use gentexture_engine::core::BakedMap;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::Mode;
 
 /// Frames far past the half-second settle wait, at the harness's quarter-second step
 const PAST_THE_SETTLE_FRAMES: usize = 60;
 
 /// A plane in Bake mode with its position and ID maps baked and Auto-rebake on for the position map
-fn harness(resolution: u32) -> Harness<'static, TextureCraftApp> {
+fn harness(resolution: u32) -> Harness<'static, GenTextureApp> {
     let mesh = primitives::builtin("plane").unwrap();
     let mut session = Session::new_project("t", mesh, "builtin:plane", None, 128).unwrap();
     execute(&mut session, "bake.run", &json!({ "resolution": resolution, "maps": ["position", "id"], "dilation": 0 })).unwrap();
@@ -21,14 +21,14 @@ fn harness(resolution: u32) -> Harness<'static, TextureCraftApp> {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness
 }
 
-fn change_settings(harness: &mut Harness<'static, TextureCraftApp>, params: serde_json::Value) {
+fn change_settings(harness: &mut Harness<'static, GenTextureApp>, params: serde_json::Value) {
     execute(&mut harness.state_mut().session, "bake.settings", &params).unwrap();
 }
 
@@ -93,18 +93,18 @@ fn a_change_while_the_rebake_runs_cancels_it_so_the_newest_settings_win() {
 
 #[test]
 fn a_canceled_rebake_holds_back_only_its_own_texture_set() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "bake.run", &json!({ "ts": "all", "resolution": 32, "maps": ["position"], "dilation": 0 })).unwrap();
     for set in [0, 1] {
         execute(&mut session, "bake.autoRebake", &json!({ "ts": set, "map": "position" })).unwrap();
     }
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
-    let rebaking = |app: &TextureCraftApp, set: usize| app.bake.as_ref().and_then(|job| job.rebake.as_ref()).is_some_and(|rebake| rebake.0 == set);
+    let rebaking = |app: &GenTextureApp, set: usize| app.bake.as_ref().and_then(|job| job.rebake.as_ref()).is_some_and(|rebake| rebake.0 == set);
 
     change_settings(&mut harness, json!({ "ts": "all", "positionMode": "boundingBox" }));
     super::step_until(&mut harness, "the first set's rebake", |app| rebaking(app, 0));
@@ -146,7 +146,7 @@ fn the_rows_icon_turns_auto_rebake_on_for_its_map_and_off_again() {
     use egui_kittest::kittest::Queryable;
 
     let mut harness = harness(64);
-    let auto_rebake = |harness: &Harness<'static, TextureCraftApp>| harness.state().session.doc.project.texture_sets[0].auto_rebake;
+    let auto_rebake = |harness: &Harness<'static, GenTextureApp>| harness.state().session.doc.project.texture_sets[0].auto_rebake;
     assert_eq!(auto_rebake(&harness), Some(BakedMap::Position));
 
     assert!(harness.query_by_label("Auto-rebake Normal").is_none(), "off: shown only on a hovered, focused or selected row");

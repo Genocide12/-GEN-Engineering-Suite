@@ -1,10 +1,10 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::{BakedMaps, Inputs, ProjectorDepthCache, StackKey, eval::composite_linear_tiles};
-use texturecraft_engine::core::LayerId;
-use texturecraft_render::material_underlay::MaterialUnderlay;
+use gentexture_engine::Session;
+use gentexture_engine::compose::{BakedMaps, Inputs, ProjectorDepthCache, StackKey, eval::composite_linear_tiles};
+use gentexture_engine::core::LayerId;
+use gentexture_render::material_underlay::MaterialUnderlay;
 
 use super::{CompositeKey, LitEnvironment};
 
@@ -152,7 +152,7 @@ impl Drop for Underlay {
 mod tests {
     use super::*;
     use serde_json::json;
-    use texturecraft_engine::{execute, geom::primitives};
+    use gentexture_engine::{execute, geom::primitives};
 
     #[test]
     fn resizing_rebuilds_an_underlay_at_the_same_revision() {
@@ -173,7 +173,7 @@ mod tests {
         assert!(old_job.load(Ordering::Acquire), "a size mismatch cancels the old underlay job");
         let mut material = material.unwrap_or_else(|| state.as_mut().unwrap().pending.take().unwrap().recv_timeout(std::time::Duration::from_secs(5)).unwrap());
         drop(state);
-        let first_new_column = old_key.size.0.div_ceil(texturecraft_engine::texel::TILE);
+        let first_new_column = old_key.size.0.div_ceil(gentexture_engine::texel::TILE);
 
         assert!(Arc::get_mut(&mut material).unwrap().record_tile((first_new_column, 0), &[], Vec::new()));
     }

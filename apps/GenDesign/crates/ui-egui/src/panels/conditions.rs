@@ -145,7 +145,7 @@ fn show_framework(app: &mut DesignApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use designcraft_doc::StoryId;
+    use gendesign_doc::StoryId;
     use egui::vec2;
     use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
     use egui_kittest::{
@@ -157,7 +157,7 @@ mod tests {
     const REMOVE: &str = "Remove Conditions from Selection";
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app
     }

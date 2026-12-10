@@ -25,12 +25,12 @@ use craft::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
 use craft_geom::Point;
 use egui::{Pos2, Rect, Response, Stroke, Ui, Vec2, vec2};
 use serde_json::json;
-use vectorcraft_effects::{CLASSIC_REVOLVE, REVOLVE};
-use vectorcraft_three_d::Revolve;
+use genvector_effects::{CLASSIC_REVOLVE, REVOLVE};
+use genvector_three_d::Revolve;
 
 use super::revolve::{light_options, set_light_value};
 use super::three_d;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 const KEYS: [&str; 3] = ["rotationX", "rotationY", "rotationZ"];
 const SAMPLES: usize = 96;
@@ -57,7 +57,7 @@ const BY_FIELDS: &str = "the rotation and light fields of the dialog";
 pub(crate) fn lit(fields: &DialogFields) -> bool {
     // PLAN: assumes the dialog's fields keep `__effect` (ef.C13 lists only `__page` and `__light`).
     let id = fields.text("__effect").unwrap_or_default();
-    if vectorcraft_effects::is_classic_three_d(id) {
+    if genvector_effects::is_classic_three_d(id) {
         matches!(fields.text("surface"), Some("diffuse" | "plastic"))
     } else {
         fields.bool("shade").unwrap_or(false)
@@ -749,7 +749,7 @@ impl Paint<'_> {
 }
 
 /// The bounds of the first selected object, which the gizmo turns.
-fn selected_bounds(app: &VectorcraftApp) -> Option<craft_geom::Rect> {
+fn selected_bounds(app: &GenVectorApp) -> Option<craft_geom::Rect> {
     let state = app.session.active()?;
     state.doc.node(*state.selection.objects.first()?)?.geometric_bounds()
 }
@@ -793,7 +793,7 @@ fn restore(dialog: &mut HostedParamDialog, start: &DialogFields) {
 
 /// The gizmo over the canvas while the 3D effect's dialog shows it, then the Map Art outline: each event's values go
 /// to the dialog's fields, which its preview applies.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(crate) fn show(app: &mut GenVectorApp, ui: &mut Ui, space: &CanvasSpace) {
     if three_d::gizmo_shown(app)
         && let Some(bounds) = selected_bounds(app)
         && let Some(fields) = three_d::with_fields(app, |dialog| dialog.fields().clone())

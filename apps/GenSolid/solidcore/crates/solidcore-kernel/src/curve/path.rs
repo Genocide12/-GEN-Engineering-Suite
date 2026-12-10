@@ -9,7 +9,7 @@
 //! within it of the first arc's circle where the run has turned to; so the sweep that
 //! follows the reading ends where the path does.
 //!
-//! Not upstream: SolidCraft's sweep dispatch (`straight`, `circular`, `segmented`), and how
+//! Not upstream: GenSolid's sweep dispatch (`straight`, `circular`, `segmented`), and how
 //! its curve sweep reads a closed path and a profile's loops ([`ends_meet`], [`loop_runs`]).
 //! Deviations: none (no upstream counterpart). No recursion.
 

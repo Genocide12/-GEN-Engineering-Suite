@@ -1,9 +1,9 @@
 //! A fill's procedural pattern through `layer.fill.set`: a parameter given alone changes only itself
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, Procedural, ProceduralKind, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, LayerId, LayerKind, Procedural, ProceduralKind, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 /// A fill layer whose roughness is a Clouds pattern with every parameter away from its default
 fn clouds_fill() -> (Session, LayerId) {

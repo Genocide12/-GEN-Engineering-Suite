@@ -3,7 +3,7 @@
 
 use crate::presets::PresetsExt;
 use crate::presets::presets_changed;
-use photocraft_color::{ColorMode, SampleType};
+use genphoto_color::{ColorMode, SampleType};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,7 +14,7 @@ use crate::{Result, Session};
 pub(crate) const MAX_DIMENSION: u32 = 300_000;
 // What `file.new` creates must reopen: the `.pcraft` loader's default canvas budget covers it (#2935).
 const _: () =
-    assert!(photocraft_format::MAX_CANVAS_SIDE >= MAX_DIMENSION && photocraft_format::MAX_CANVAS_PIXELS >= MAX_DIMENSION as u64 * MAX_DIMENSION as u64);
+    assert!(genphoto_format::MAX_CANVAS_SIDE >= MAX_DIMENSION && genphoto_format::MAX_CANVAS_PIXELS >= MAX_DIMENSION as u64 * MAX_DIMENSION as u64);
 pub(crate) const MAX_RESOLUTION: f64 = 30_000.0;
 const MAX_PRESETS: usize = 256;
 /// File › New › Recent keeps this many settings, like Photoshop's Recent tab.
@@ -662,8 +662,8 @@ mod tests {
         let mut s = crate::session();
         s.execute("file.new", json!({"width": MAX_DIMENSION, "height": MAX_DIMENSION, "background": "transparent"})).unwrap();
         let doc = &s.active().unwrap().doc;
-        let bytes = photocraft_format::save_to_bytes(doc, &Default::default()).unwrap();
-        let back = photocraft_format::load_from_bytes(&bytes).unwrap();
-        assert_eq!(back.size, photocraft_geom::Size::new(MAX_DIMENSION, MAX_DIMENSION));
+        let bytes = genphoto_format::save_to_bytes(doc, &Default::default()).unwrap();
+        let back = genphoto_format::load_from_bytes(&bytes).unwrap();
+        assert_eq!(back.size, genphoto_geom::Size::new(MAX_DIMENSION, MAX_DIMENSION));
     }
 }

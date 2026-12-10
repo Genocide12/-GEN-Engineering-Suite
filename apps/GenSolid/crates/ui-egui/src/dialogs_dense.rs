@@ -5,7 +5,7 @@ use crate::tool_form::Field;
 #[cfg(test)]
 use crate::ui_kit;
 use crate::ui_kit::parse_number;
-use solidcraft_engine::kernel::Continuity;
+use gensolid_engine::kernel::Continuity;
 
 /// The command whose icon and label head a dialog of `kind`, when it has one.
 pub(super) fn command(kind: &Kind) -> Option<&'static str> {
@@ -168,8 +168,8 @@ const FILLET_SHOWN_TYPES: [usize; 5] = [0, 1, 2, 4, 5];
 /// The continuity levels of a constant round, as the active kernel builds them
 /// (`Construction::Fillet`): Tangent (G1), the circular round (the default, not sent), and
 /// Curvature (G2), `type: curvature`, in solidcore. `saved` stays shown.
-fn fillet_levels(saved: usize) -> solidcraft_panel_layout::continuity::Levels {
-    crate::dialogs_surface::offered_keeping(solidcraft_engine::kernel::Construction::Fillet, Some(saved))
+fn fillet_levels(saved: usize) -> gensolid_panel_layout::continuity::Levels {
+    crate::dialogs_surface::offered_keeping(gensolid_engine::kernel::Construction::Fillet, Some(saved))
 }
 
 /// The type `rtype` as the Type row lists it: the curvature continuous round as Constant radius.
@@ -192,23 +192,23 @@ const FILLET_CORNERS: [(Continuity, &str); 2] =
 /// The default setback of a smooth-patch corner, as a multiple of the radius (the kernel's), as
 /// the messages show it.
 fn setback_factor() -> String {
-    solidcraft_engine::doc::kernel::DEFAULT_SETBACK_FACTOR.to_string()
+    gensolid_engine::doc::kernel::DEFAULT_SETBACK_FACTOR.to_string()
 }
 
 /// The Corners row's levels, as the active kernel builds a fillet's corners
 /// (`Construction::FilletCorner`): Tangent (G1) and Curvature (G2) in solidcore. `saved` stays
 /// shown.
-fn fillet_corner_levels(saved: usize) -> solidcraft_panel_layout::continuity::Levels {
-    crate::dialogs_surface::offered_keeping(solidcraft_engine::kernel::Construction::FilletCorner, Some(saved))
+fn fillet_corner_levels(saved: usize) -> gensolid_panel_layout::continuity::Levels {
+    crate::dialogs_surface::offered_keeping(gensolid_engine::kernel::Construction::FilletCorner, Some(saved))
 }
 
 /// The Corners row's hover text: a line for each choice `levels` offers.
-fn fillet_corner_tip(levels: solidcraft_panel_layout::continuity::Levels) -> String {
+fn fillet_corner_tip(levels: gensolid_panel_layout::continuity::Levels) -> String {
     let factor = setback_factor();
     let lines: Vec<String> = FILLET_CORNERS
         .iter()
         .filter(|(g, _)| levels.contains(g.order()))
-        .map(|(_, tip)| solidcraft_ui_text::format(tip, &[("factor", &factor)]))
+        .map(|(_, tip)| gensolid_ui_text::format(tip, &[("factor", &factor)]))
         .collect();
     lines.join("\n")
 }
@@ -260,7 +260,7 @@ pub(super) fn fillet_option_applies(extra: &serde_json::Map<String, Value>, key:
 /// corner where three or more rounded edges meet, or the fillet already has a smooth patch.
 fn fillet_corner_rows(
     host: &mut impl ToolBody,
-    s: &solidcraft_engine::Session,
+    s: &gensolid_engine::Session,
     extra: &mut serde_json::Map<String, Value>,
     inputs: &[selection::SelInput],
     radius: &str,
@@ -279,7 +279,7 @@ fn fillet_corner_rows(
     let mut level = if patch { Continuity::G2 } else { Continuity::G1 }.order();
     let levels = fillet_corner_levels(level);
     // Its hover text says what each level builds at a corner, naming the codes as the labels do.
-    solidcraft_panel_layout::continuity::field("fi_corner", "ui.corners", &mut level, levels, &fillet_corner_tip(levels), |field| {
+    gensolid_panel_layout::continuity::field("fi_corner", "ui.corners", &mut level, levels, &fillet_corner_tip(levels), |field| {
         render(host, [field.enabled(available)])
     });
     let smooth = level == Continuity::G2.order();
@@ -292,10 +292,10 @@ fn fillet_corner_rows(
     }
     if fillet_option_applies(extra, "setbacks") {
         let factor = setback_factor();
-        let length = |text: &str| crate::length_input::eval(&s.doc, text, solidcraft_engine::doc::expr::Kind::Length).ok().filter(|v| v.is_finite());
+        let length = |text: &str| crate::length_input::eval(&s.doc, text, gensolid_engine::doc::expr::Kind::Length).ok().filter(|v| v.is_finite());
         let r = length(radius).filter(|r| *r > 0.0);
         // Not typed, the field shows the command's default as a length, following the radius.
-        let default = r.map(|r| crate::length_input::shown(&s.doc, solidcraft_engine::doc::kernel::DEFAULT_SETBACK_FACTOR * r));
+        let default = r.map(|r| crate::length_input::shown(&s.doc, gensolid_engine::doc::kernel::DEFAULT_SETBACK_FACTOR * r));
         let shown = setback.clone().or(default).unwrap_or_default();
         // A setback at or below the least the kernel takes there is flagged before OK.
         let least = r.and_then(|r| host.fillet_setback_limit(s, items, &corners, r));
@@ -383,18 +383,18 @@ const MAX_PATTERN_INSTANCES: i64 = 1000;
 /// count with an extent), else any length (a spacing may run backwards).
 /// A solid pattern's quantity row, with step arrows from 1 to `MAX_PATTERN_INSTANCES`. The
 /// count goes to the command as typed, so it is evaluated as the document evaluates it.
-fn quantity_row(host: &mut impl ToolBody, doc: &solidcraft_engine::doc::Document, id: &str, label: &str, value: &mut String) -> bool {
+fn quantity_row(host: &mut impl ToolBody, doc: &gensolid_engine::doc::Document, id: &str, label: &str, value: &mut String) -> bool {
     count_row_to(host, doc, id, label, value, MAX_PATTERN_INSTANCES)
 }
 
 /// The most revolutions a coil makes (the helix's own limit, a whole number of turns).
-const MAX_COIL_REVOLUTIONS: i64 = solidcraft_engine::kernel::MAX_HELIX_TURNS as i64;
+const MAX_COIL_REVOLUTIONS: i64 = gensolid_engine::kernel::MAX_HELIX_TURNS as i64;
 
 /// A count row with step arrows by whole numbers from 1 to `max`, evaluated as the document
 /// evaluates it. A fraction still types in (a coil's revolutions); an arrow steps it to the next
 /// whole number.
-fn count_row_to(host: &mut impl ToolBody, doc: &solidcraft_engine::doc::Document, id: &str, label: &str, value: &mut String, max: i64) -> bool {
-    let eval = |text: &str| doc.eval(text.trim(), solidcraft_engine::doc::expr::Kind::Unitless).ok();
+fn count_row_to(host: &mut impl ToolBody, doc: &gensolid_engine::doc::Document, id: &str, label: &str, value: &mut String, max: i64) -> bool {
+    let eval = |text: &str| doc.eval(text.trim(), gensolid_engine::doc::expr::Kind::Unitless).ok();
     render(host, [Field::control(id, crate::tool_form::Control::Count { label, value, range: 1..=max, evaluate: &eval })])
 }
 
@@ -472,7 +472,7 @@ fn pattern_direction_group(app: &SolveApp, d: &mut Dialog, host: &mut impl ToolB
             let key = PATTERN_OFFSETS[index];
             let label = if index == 0 { "ui.pattern_offset_from" } else { "ui.pattern_offset_from_2" };
             let mut offset = d.extra.get(key).and_then(Value::as_str).unwrap_or("0").to_owned();
-            enter |= render(host, [Field::expr(key, label, &mut offset, "").with_quantity(solidcraft_panel_layout::form::Quantity::Length)]);
+            enter |= render(host, [Field::expr(key, label, &mut offset, "").with_quantity(gensolid_panel_layout::form::Quantity::Length)]);
             d.extra.insert(key.into(), json!(offset));
             return enter;
         }
@@ -556,14 +556,14 @@ fn pattern_skip_group(app: &SolveApp, d: &mut Dialog, host: &mut impl ToolBody) 
     let list = format!("[{}]", skipped.iter().map(|(_, label, _)| *label).collect::<Vec<_>>().join(", "));
     render(host, [Field::value("pattern_skip_list", "ui.pattern_skip_list", &list)]);
     let choices = skipped.into_iter().map(|(number, shown, enabled)| {
-        let label = solidcraft_ui_text::format("ui.pattern_skip_restore", &[("number", shown)]);
+        let label = gensolid_ui_text::format("ui.pattern_skip_restore", &[("number", shown)]);
         (number, format!("pattern:restore:{shown}"), label, enabled)
     });
     if let Some(number) = pattern_restore(host, "restore_skipped_members", choices) {
         crate::pattern_skip::restore(app, d, number);
     }
     let groups = crate::pattern_skip::whole_choices(app, d).into_iter().map(|(address, number)| {
-        let label = solidcraft_ui_text::format("ui.pattern_skip_restore_instance", &[("number", &number.to_string())]);
+        let label = gensolid_ui_text::format("ui.pattern_skip_restore_instance", &[("number", &number.to_string())]);
         (address, format!("pattern:restore-instance:{number}"), label, true)
     });
     if let Some(address) = pattern_restore(host, "restore_skipped_instances", groups) {
@@ -636,7 +636,7 @@ fn delete_mode_row(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
     }
     let command = if selected == 1 { "face.delete" } else { "solid.remove" };
     let Some(other) = Dialog::for_command(app, command) else { return };
-    if let Some(spec) = solidcraft_engine::find_command(command) {
+    if let Some(spec) = gensolid_engine::find_command(command) {
         app.last_command = Some((spec.id.to_string(), spec.label.to_string()));
     }
     d.kind = other.kind;
@@ -648,7 +648,7 @@ fn delete_mode_row(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
 /// Variable and spline radii have separate field and parameter identities.
 fn variable_fillet_rows(
     host: &mut impl ToolBody,
-    session: &solidcraft_engine::Session,
+    session: &gensolid_engine::Session,
     extra: &mut serde_json::Map<String, Value>,
     kind: usize,
     radius: &str,
@@ -686,12 +686,12 @@ fn variable_fillet_rows(
                 crate::tool_form::Accessory::RemovableHeading {
                     title: "Mid Radius",
                     action_name: heading,
-                    tooltip: solidcraft_ui_text::tr_label("Remove this point"),
+                    tooltip: gensolid_ui_text::tr_label("Remove this point"),
                     removed: remove,
                 },
             ),
             Field::numeric(position_id, crate::tool_form::Numeric::Number("Position", position, 0.01..=0.99, 0.01, ""))
-                .with_help(solidcraft_ui_text::tr_label("Position along the edge, 0 at the start end, 1 at the other")),
+                .with_help(gensolid_ui_text::tr_label("Position along the edge, 0 at the start end, 1 at the other")),
             Field::positive(radius_id, "Mid Radius", value, ""),
         ]);
     }
@@ -732,7 +732,7 @@ pub(super) fn rows(app: &mut SolveApp, ctx: &egui::Context, d: &mut Dialog, ui: 
     };
     if let Some(hint) = manager_hint {
         let mut host = super::tool_body::DesktopToolBody::new(ui, app.preferences.origin_plane_names, app.issue_report.draft.is_none());
-        host.show([Field::hint("manage", solidcraft_ui_text::tr_by_id(hint))]);
+        host.show([Field::hint("manage", gensolid_ui_text::tr_by_id(hint))]);
         let range = 0..d.inputs.len();
         if !range.is_empty() {
             picks_range(&mut host, d, &app.session, range, PickLayout::Group);
@@ -941,7 +941,7 @@ pub(super) fn describe(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolB
                 // now, and does not follow later edits of the face (#16523).
                 render(host, [crate::tool_form::Field::hint("fixed_plane_explanation", tr!("ui.sketch_use_fixed_plane_explained"))]);
                 let mut use_fixed = false;
-                render(host, [Field::action("fixed_plane", solidcraft_ui_text::tr_label("Use fixed plane"), true, &mut use_fixed)]);
+                render(host, [Field::action("fixed_plane", gensolid_ui_text::tr_label("Use fixed plane"), true, &mut use_fixed)]);
                 if use_fixed {
                     d.extra.insert("fixed_plane".into(), json!(true));
                 }
@@ -1022,7 +1022,7 @@ pub(super) fn describe(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolB
                     2 => 2,
                     _ => usize::from(reversed),
                 };
-                d.extra.insert("convention".into(), json!(solidcraft_engine::doc::ExtrudeConvention::TotalDistance));
+                d.extra.insert("convention".into(), json!(gensolid_engine::doc::ExtrudeConvention::TotalDistance));
                 smart.manual_dir = true;
                 *auto_op = false;
             }
@@ -1222,7 +1222,7 @@ pub(super) fn describe(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolB
                     let note = tr!("ui.fillet_continuity_curvature_note");
                     let levels = fillet_levels(level);
                     let help = crate::dialogs_surface::continuity_help(levels, Some(note));
-                    solidcraft_panel_layout::continuity::field("fi_continuity", "Continuity", &mut level, levels, &help, |field| {
+                    gensolid_panel_layout::continuity::field("fi_continuity", "Continuity", &mut level, levels, &help, |field| {
                         render(host, [field])
                     });
                     rtype = if level >= 2 { FILLET_CURVATURE } else { FILLET_CONSTANT };
@@ -1399,7 +1399,7 @@ pub(super) fn describe(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolB
             // Counterbore only: the thickness of the layers a 3D printer bridges across its
             // floor; empty for none.
             if *kind == 1 {
-                enter |= render(host, [Field::expr("bridge", "Bridge", &mut opts.bridge, solidcraft_ui_text::tr_label("None"))]);
+                enter |= render(host, [Field::expr("bridge", "Bridge", &mut opts.bridge, gensolid_ui_text::tr_label("None"))]);
             }
             // Countersink only: cylindrical access pocket above the cone; empty for none.
             if *kind == 2 {
@@ -1755,7 +1755,7 @@ fn coil_section_rows(host: &mut impl ToolBody, extra: &mut serde_json::Map<Strin
 /// its unit, an expression is left as typed, and `max_deg` stops the step past it.
 pub(crate) fn angle_step(text: &str, delta: i64, step_deg: f64, max_deg: Option<f64>) -> Option<String> {
     let text = if text.trim().is_empty() { "0 deg" } else { text };
-    let next = crate::dim_view::window::stepped(text, delta as f64, solidcraft_engine::doc::expr::Kind::Angle, "", 0.0, step_deg)?;
+    let next = crate::dim_view::window::stepped(text, delta as f64, gensolid_engine::doc::expr::Kind::Angle, "", 0.0, step_deg)?;
     match max_deg {
         Some(max) if delta > 0 && degrees(&next).is_some_and(|angle| angle > max + 1e-9) => None,
         _ => Some(next),
@@ -1769,8 +1769,8 @@ fn degrees(text: &str) -> Option<f64> {
     let split = text.find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ',' | '-' | '+' | ' '))).unwrap_or(text.len());
     let (number, unit) = text.split_at(split);
     let value = parse_number(number)?;
-    let (kind, per_unit) = solidcraft_engine::doc::expr::unit_info(if unit.trim().is_empty() { "deg" } else { unit.trim() })?;
-    matches!(kind, solidcraft_engine::doc::expr::Kind::Angle).then(|| value * per_unit * 180.0 / std::f64::consts::PI)
+    let (kind, per_unit) = gensolid_engine::doc::expr::unit_info(if unit.trim().is_empty() { "deg" } else { unit.trim() })?;
+    matches!(kind, gensolid_engine::doc::expr::Kind::Angle).then(|| value * per_unit * 180.0 / std::f64::consts::PI)
 }
 
 fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody) -> bool {
@@ -1917,7 +1917,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
         Kind::Split { sheet } => {
             let face_tool = d.inputs.get(1).and_then(|inp| inp.items.first()).is_some_and(|sel| matches!(sel, Sel::Face { .. }));
             if face_tool {
-                let options = SPLIT_SHEETS.map(solidcraft_ui_text::tr_by_id);
+                let options = SPLIT_SHEETS.map(gensolid_ui_text::tr_by_id);
                 render(
                     host,
                     [Field::choice("split_sheet", tr!("ui.split_body.cut_with"), sheet, &options).reveals(&[SPLIT_TOOL_FACES, SPLIT_TOOL_BODIES])],
@@ -1959,7 +1959,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
                 render(host, [Field::section("feature_options", "Options", true, vec![Field::toggle("flip", "Flip", flip)])]);
             } else {
                 // A turn about the target's direction after the move (#6257).
-                enter |= render(host, [Field::expr("angle", "Angle", angle, solidcraft_ui_text::tr_label("none"))]);
+                enter |= render(host, [Field::expr("angle", "Angle", angle, gensolid_ui_text::tr_label("none"))]);
                 render(
                     host,
                     [Field::section(
@@ -2084,7 +2084,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
                     host,
                     [crate::tool_form::Field::content(
                         "shared",
-                        crate::tool_form::Content::Note(solidcraft_ui_text::tr_label(
+                        crate::tool_form::Content::Note(gensolid_ui_text::tr_label(
                             "This child is shared. Position changes apply to every copy of its parent.",
                         )),
                     )],
@@ -2098,7 +2098,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
                 extra_options(host, "move_options", &mut d.extra, options);
                 let mut revert = false;
                 if !revertible.is_empty() {
-                    render(host, [Field::action("revert_position", solidcraft_ui_text::tr_label("Revert Position"), true, &mut revert)]);
+                    render(host, [Field::action("revert_position", gensolid_ui_text::tr_label("Revert Position"), true, &mut revert)]);
                 }
                 if revert {
                     let _ = app.run("component.revert_position", json!({ "occurrences": revertible }));
@@ -2184,7 +2184,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBody)
                             crate::tool_form::Accessory::Removable {
                                 label: "Position",
                                 summary: &coords,
-                                tip: solidcraft_ui_text::tr_label("Place at the origin instead"),
+                                tip: gensolid_ui_text::tr_label("Place at the origin instead"),
                                 remove: &mut clear,
                             },
                         )],
@@ -2442,7 +2442,7 @@ fn saved_section_rows(app: &mut SolveApp, d: &mut Dialog, host: &mut impl ToolBo
 /// lie on, each neighbouring pair's gap in order (the items numbered as the panel lists them),
 /// the span or the pitch circle, and whether the gaps are even.
 fn measure_spacing_rows(app: &SolveApp, host: &mut impl ToolBody, sp: &Value, dual: bool) {
-    let format = solidcraft_ui_text::format;
+    let format = gensolid_ui_text::format;
     let mm = |x: f64| crate::prefs::show_measure(app, x, 1, dual);
     let mut rows = Vec::new();
     let mut line = |id: &str, text: String| rows.push(crate::tool_form::Report::line(&format!("measure_spacing_{id}"), text));
@@ -2555,7 +2555,7 @@ fn measure_rows(
         } else {
             rows.push((
                 "distance".to_owned(),
-                solidcraft_ui_text::tr_label("Distance").to_owned(),
+                gensolid_ui_text::tr_label("Distance").to_owned(),
                 crate::prefs::show_measure(app, distance, 1, *dual),
                 None,
                 true,
@@ -2566,14 +2566,14 @@ fn measure_rows(
         }
     }
     if let Some(angle) = r["angle_deg"].as_f64().filter(|_| r["items"].as_array().is_some_and(|items| items.len() == 2)) {
-        rows.push(("angle".to_owned(), solidcraft_ui_text::tr_label("Angle").to_owned(), format!("{angle:.3}°"), None, true));
+        rows.push(("angle".to_owned(), gensolid_ui_text::tr_label("Angle").to_owned(), format!("{angle:.3}°"), None, true));
     }
     if rows.is_empty() {
         return;
     }
     let readouts = rows
         .iter()
-        .map(|(key, name, value, choice, copy)| solidcraft_panel_layout::form::Readout {
+        .map(|(key, name, value, choice, copy)| gensolid_panel_layout::form::Readout {
             key: key.clone(),
             name: name.clone(),
             value: value.clone(),
@@ -2625,7 +2625,7 @@ fn offset_axis(key: &str) -> Option<usize> {
 
 /// The origin planes the view sees edge-on, as lines with nothing to click (#17606): in a top
 /// view XZ and YZ, in a front view XY and YZ. Create Sketch then says where else to pick them.
-pub(crate) fn edge_on_origin_planes(cam: &solidcraft_viewport::Camera) -> Vec<&'static str> {
+pub(crate) fn edge_on_origin_planes(cam: &gensolid_viewport::Camera) -> Vec<&'static str> {
     let back = cam.back();
     [("XY", back.z), ("XZ", back.y), ("YZ", back.x)].into_iter().filter(|(_, along_normal)| along_normal.abs() < 1e-2).map(|(name, _)| name).collect()
 }
@@ -2638,7 +2638,7 @@ mod tests {
 
     #[test]
     fn switching_pattern_method_restores_its_angles_and_options() {
-        let session = solidcraft_engine::Session::default();
+        let session = gensolid_engine::Session::default();
         let mut d = Dialog::new(
             Kind::PatternCirc { count: "11".into(), angle: "75 deg".into() },
             vec![SelInput::new("Objects", BODIES, true), SelInput::new("Axis", AXIS_PICKS, false)],
@@ -2715,7 +2715,7 @@ mod tests {
     #[test]
     fn measure_table_keeps_distance_selection_and_copy() {
         let h = Harness::new();
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = gensolid_ui_text::scope("en");
         let undo = h.app.session.undo.len();
         for dual in [false, true] {
             let mut shown = None;
@@ -2725,8 +2725,8 @@ mod tests {
             "max":16,"max_from":[0,0,0],"max_to":[16,0,0]});
             let draw = |shown: &mut Option<Shown>, result: &Value, events| {
                 let mut dual = dual;
-                solidcraft_ui_registry::clear_handles();
-                solidcraft_ui_kit::test_support::raw_frame(
+                gensolid_ui_registry::clear_handles();
+                gensolid_ui_kit::test_support::raw_frame(
                     &h.ctx,
                     egui::RawInput {
                         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 720.0))),
@@ -2752,7 +2752,7 @@ mod tests {
             }
             let pos = scenario::handle_at("dialog:list:max").unwrap();
             for pressed in [true, false] {
-                draw(&mut shown, &result, solidcraft_ui_kit::test_support::pointer(pos, pressed));
+                draw(&mut shown, &result, gensolid_ui_kit::test_support::pointer(pos, pressed));
             }
             assert!(shown == Some(Shown::Max));
             let plain = json!({"items":[], "distance_mm":4,"from":[0,0,0],"to":[4,0,0]});
@@ -2761,8 +2761,8 @@ mod tests {
                 draw(&mut shown, &plain, vec![]);
             }
             let pos = scenario::handle_at("measure:copy:distance").unwrap();
-            draw(&mut shown, &plain, solidcraft_ui_kit::test_support::pointer(pos, true));
-            let output = draw(&mut shown, &plain, solidcraft_ui_kit::test_support::pointer(pos, false));
+            draw(&mut shown, &plain, gensolid_ui_kit::test_support::pointer(pos, true));
+            let output = draw(&mut shown, &plain, gensolid_ui_kit::test_support::pointer(pos, false));
             assert!(
                 output.platform_output.commands.iter().any(
                     |command| matches!(command, egui::OutputCommand::CopyText(text) if text == &crate::prefs::show_measure(&h.app, 4.0, 1, dual))
@@ -2776,8 +2776,8 @@ mod tests {
             let length = |value| crate::prefs::show_measure(&h.app, value, 1, dual);
             for (key, value) in [("ΔX", length(3.0)), ("ΔY", length(4.0)), ("ΔZ", length(12.0)), ("angle", "30.000°".to_owned())] {
                 let pos = scenario::handle_at(&format!("measure:copy:{key}")).unwrap();
-                draw(&mut shown, &angled, solidcraft_ui_kit::test_support::pointer(pos, true));
-                let output = draw(&mut shown, &angled, solidcraft_ui_kit::test_support::pointer(pos, false));
+                draw(&mut shown, &angled, gensolid_ui_kit::test_support::pointer(pos, true));
+                let output = draw(&mut shown, &angled, gensolid_ui_kit::test_support::pointer(pos, false));
                 let copied = |command: &egui::OutputCommand| matches!(command, egui::OutputCommand::CopyText(text) if *text == value);
                 assert!(output.platform_output.commands.iter().any(copied), "{key}: {:?}", output.platform_output.commands);
             }
@@ -2788,8 +2788,8 @@ mod tests {
     /// #17606: Create Sketch says how to pick a plane the view shows edge-on, and only then.
     #[test]
     fn create_sketch_hints_at_planes_seen_edge_on_only_when_there_are_some() {
-        use solidcraft_viewport::StandardView;
-        let mut cam = solidcraft_viewport::Camera::default();
+        use gensolid_viewport::StandardView;
+        let mut cam = gensolid_viewport::Camera::default();
         assert!(edge_on_origin_planes(&cam).is_empty(), "the iso view sees every origin plane");
         for (view, planes) in
             [(StandardView::Top, vec!["XZ", "YZ"]), (StandardView::Front, vec!["XY", "YZ"]), (StandardView::Right, vec!["XY", "XZ"])]
@@ -2895,7 +2895,7 @@ mod tests {
         for name in ["A", "B"] {
             dialog.pick(&h.app.session, Sel::Body { name: name.into() });
         }
-        let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+        let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
         let commands = crate::dialogs::preview_commands(&h.app, &dialog).unwrap();
         let first = crate::preview::compute(&h.app.session, &commands, colors).unwrap();
         assert!(first.replaced.contains(&"B".to_string()));
@@ -3082,7 +3082,7 @@ mod tests {
     /// back edge runs on into the round's top edge, and that into the top right edge.
     #[test]
     fn a_fillet_with_tangent_chain_off_rounds_the_picked_edge_alone() {
-        use solidcraft_engine::geom::MeshGeom;
+        use gensolid_engine::geom::MeshGeom;
         let volume = |h: &Harness| crate::open_meshing::session_world(&h.app.session).body("Body1").unwrap().mesh().measure().volume;
         let mut h = Harness::new();
         h.call("ui.resize", json!({"width":1400,"height":1000}));
@@ -3567,7 +3567,7 @@ mod tests {
             if !ran.borrow_mut().insert(p.to_string()) {
                 return;
             }
-            let mut copy = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+            let mut copy = gensolid_engine::Session::new((*h.app.session.doc).clone());
             if let Err(e) = copy.execute("solid.fillet", &p) {
                 assert!(!refused_for_options(&e.to_string()), "{what}: {p} refused for its options: {e}");
             }
@@ -3690,7 +3690,7 @@ mod tests {
         };
         let shown = |h: &Harness| {
             let tree = h.output.accesskit_update.as_ref().unwrap();
-            let label = solidcraft_ui_text::tr_label("ui.fillet_setback");
+            let label = gensolid_ui_text::tr_label("ui.fillet_setback");
             tree.nodes.iter().find(|(_, n)| n.label() == Some(label)).and_then(|(_, n)| n.value()).unwrap_or_default().to_string()
         };
         let typed = |h: &Harness| match &h.app.dialog.as_ref().unwrap().kind {
@@ -3716,7 +3716,7 @@ mod tests {
         assert_eq!(shown(&h), "1.5 mm", "typed, it stays as typed");
         radius(&mut h, "2 mm");
         assert!(flagged(), "1.5 mm is not past the least, the 2 mm radius");
-        let mut copy = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+        let mut copy = gensolid_engine::Session::new((*h.app.session.doc).clone());
         let refused = copy.execute("solid.fillet", &parameters(&h)).unwrap_err().to_string();
         assert!(refused.contains("setback must be more than 2 mm"), "the kernel refuses what the field flags: {refused}");
         assert_eq!(
@@ -3739,7 +3739,7 @@ mod tests {
         assert!(!flagged(), "past the least");
         let p = parameters(&h);
         assert_eq!(p["setbacks"], json!([{"vertex": [10.0, 0.0, 5.0], "distance": "3 mm"}]));
-        let mut copy = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+        let mut copy = gensolid_engine::Session::new((*h.app.session.doc).clone());
         copy.execute("solid.fillet", &p).unwrap();
         let st = crate::open_meshing::session_world(&copy);
         assert!(st.bodies.iter().all(|b| b.body.validity().is_empty()), "a 3 mm setback on 2 mm rounds builds");
@@ -3758,7 +3758,7 @@ mod tests {
         assert_eq!(fillet_levels(1).labels(), &["Tangent (G1)", "Curvature (G2)"]);
         assert_eq!(fillet_corner_levels(1).labels(), &["Tangent (G1)", "Curvature (G2)"]);
         for (g, tip) in FILLET_CORNERS {
-            assert!(solidcraft_ui_text::tr_by_id(tip).contains(g.code()), "the hover text keeps the code: {tip}");
+            assert!(gensolid_ui_text::tr_by_id(tip).contains(g.code()), "the hover text keeps the code: {tip}");
         }
         let tip = fillet_corner_tip(fillet_corner_levels(1));
         assert!(tip.contains("rolling") && tip.contains("1.5") && tip.contains("Setback"), "what each corner builds: {tip}");
@@ -3783,7 +3783,7 @@ mod tests {
         crate::i18n::install();
         let refused = format!(
             "invalid parameters for `solid.fillet`: the setback is too short for its corner: {}5.9620 mm (the corner's patch is convex only from there)",
-            solidcraft_engine::kernel::SETBACK_AT_LEAST
+            gensolid_engine::kernel::SETBACK_AT_LEAST
         );
         match crate::dialogs::fillet_plain_error(&refused, true) {
             Some(crate::dialogs::FilletRefusal::Plain(plain)) => assert!(plain.contains("5.9620 mm"), "{plain}"),
@@ -3792,7 +3792,7 @@ mod tests {
         // A blend too large for its faces keeps its own words.
         assert_eq!(
             crate::dialogs::fillet_plain_error("the fillet is larger than the faces beside its edges allow", true),
-            Some(crate::dialogs::FilletRefusal::Plain(solidcraft_ui_text::tr_by_id("ui.fillet_error_too_large").to_string()))
+            Some(crate::dialogs::FilletRefusal::Plain(gensolid_ui_text::tr_by_id("ui.fillet_error_too_large").to_string()))
         );
         // One that no smaller radius builds either is not told to try a smaller radius: the kernel
         // tried them down to its least.
@@ -3800,7 +3800,7 @@ mod tests {
                     (down to 0.001 mm: the operation failed: not supported yet: the fillet is larger than the faces beside its edges allow)";
         assert_eq!(
             crate::dialogs::fillet_plain_error(none, false),
-            Some(crate::dialogs::FilletRefusal::Plain(solidcraft_ui_text::tr_by_id("ui.fillet_error_no_radius").to_string()))
+            Some(crate::dialogs::FilletRefusal::Plain(gensolid_ui_text::tr_by_id("ui.fillet_error_no_radius").to_string()))
         );
         // #28674: a corner the kernel refuses at any size (a convex and a concave round meeting at a
         // vertex, #10876) or a face that narrows to a point is not told to try another radius either.
@@ -3813,7 +3813,7 @@ mod tests {
         ] {
             assert_eq!(
                 crate::dialogs::fillet_plain_error(any_size, false),
-                Some(crate::dialogs::FilletRefusal::Plain(solidcraft_ui_text::tr_by_id("ui.fillet_error_no_radius").to_string())),
+                Some(crate::dialogs::FilletRefusal::Plain(gensolid_ui_text::tr_by_id("ui.fillet_error_no_radius").to_string())),
                 "{any_size}"
             );
         }
@@ -3865,7 +3865,7 @@ mod tests {
         if let Some(Dialog { kind: Kind::Fillet { radius, .. }, .. }) = h.app.dialog.as_mut() {
             *radius = "3.5 mm".into();
         }
-        let mut copy = solidcraft_engine::Session::new((*h.app.session.doc).clone());
+        let mut copy = gensolid_engine::Session::new((*h.app.session.doc).clone());
         let refused = copy.execute("solid.fillet", &parameters(&h)).unwrap_err().to_string();
         // the two rounds on each 6 mm end face meet at r = 3 (a full round): solidcore built that size before naming it
         assert!(refused.contains("it builds at a radius of 3 mm"), "{refused}");

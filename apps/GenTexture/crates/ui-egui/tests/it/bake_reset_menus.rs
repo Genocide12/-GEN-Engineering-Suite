@@ -4,19 +4,19 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{BakePaintTarget, BakeSettings};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::core::{BakePaintTarget, BakeSettings};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
 /// Bake mode with a high poly, Common Settings in front, a painted stroke on `target` and its section's settings changed
-fn harness(target: BakePaintTarget) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(target: BakePaintTarget) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.add_high_poly_bytes("High.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".to_vec()).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::CommonSettings);
@@ -37,7 +37,7 @@ const CHANGED_CAGE_DISTANCE: f32 = 0.03;
 const CHANGED_EDGE_DISTANCE: f32 = 0.5;
 
 /// Open `section`'s ⟲ menu and pick `item`
-fn pick(harness: &mut Harness<'static, TextureCraftApp>, section: &str, item: &str) {
+fn pick(harness: &mut Harness<'static, GenTextureApp>, section: &str, item: &str) {
     // The Baking Visualization panel has its own Cage section in the 3D view, right of Common Settings
     let label = format!("Reset {section}");
     let buttons = harness.get_all_by_role_and_label(Role::Button, &label);
@@ -48,7 +48,7 @@ fn pick(harness: &mut Harness<'static, TextureCraftApp>, section: &str, item: &s
 }
 
 /// Whether the first set still has its `target` strokes, and whether its section's parameters are the defaults
-fn state(harness: &Harness<'static, TextureCraftApp>, target: BakePaintTarget) -> (bool, bool) {
+fn state(harness: &Harness<'static, GenTextureApp>, target: BakePaintTarget) -> (bool, bool) {
     let session = &harness.state().session;
     let settings = &session.doc.project.texture_sets[0].bake;
     let defaults = BakeSettings::default();

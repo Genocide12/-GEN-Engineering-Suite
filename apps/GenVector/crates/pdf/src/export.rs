@@ -1,4 +1,4 @@
-//! Document → PDF (krilla). Mirrors the tree walk of `vectorcraft-render`.
+//! Document → PDF (krilla). Mirrors the tree walk of `genvector-render`.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -17,11 +17,11 @@ use krilla::page::PageSettings;
 use krilla::paint::{Fill, LinearGradient, RadialGradient, SpreadMethod, Stop, Stroke, StrokeDash, SweepGradient};
 use krilla::text::{Glyph, GlyphId, KrillaGlyph};
 use kurbo::{PathEl, Shape, Vec2};
-use vectorcraft_color::{BlendMode, Color, GradientKind, Paint};
-use vectorcraft_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, SymbolBoxes, TextObject};
-use vectorcraft_effects::stroke::{self, WrittenShape};
-use vectorcraft_text::embed::Embedding;
-use vectorcraft_text::{ListMarker, TextLayout};
+use genvector_color::{BlendMode, Color, GradientKind, Paint};
+use genvector_doc::{AppearanceItem, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, SymbolBoxes, TextObject};
+use genvector_effects::stroke::{self, WrittenShape};
+use genvector_text::embed::Embedding;
+use genvector_text::{ListMarker, TextLayout};
 
 use crate::forms::Mark;
 use crate::lab_spot::{find, rfind};
@@ -67,11 +67,11 @@ pub(crate) struct Exporter<'a> {
     /// ([`Exporter::warp_image_size`]).
     warp_size: Option<images::SharedSize>,
     /// The brush library, parsed when the first brushed stroke is written.
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
+    brushes: Option<Vec<genvector_brush::Brush>>,
     /// Whether the group being written is a knockout group (what its neutral children inherit).
     knockout: bool,
     /// Spot colours written with a Lab alternate ([`crate::lab_spot`]): colorant name, Lab values.
-    lab_spots: Vec<(String, vectorcraft_color::cms::Lab)>,
+    lab_spots: Vec<(String, genvector_color::cms::Lab)>,
     /// Images may ask viewers to smooth them (not in PDF/A).
     interpolate: bool,
     /// Conic gradients may be written as sweep shadings, whose PostScript calculator functions
@@ -85,7 +85,7 @@ pub(crate) struct Exporter<'a> {
     /// Layers whose Print option is off are written too.
     pub non_printing: bool,
     /// How colours are separated into CMYK (the colour settings' intent unless print sets one).
-    pub intent: vectorcraft_color::cms::Intent,
+    pub intent: genvector_color::cms::Intent,
     /// Whether a layer shows transparency (found out on the first page that asks).
     transparent: Option<bool>,
     /// How colours are written (the Output settings; print writes them as they are).
@@ -112,11 +112,11 @@ pub(crate) struct Exporter<'a> {
     /// Overprinting fills and strokes are drawn as forms marked to overprint.
     pub overprint: bool,
     /// Overprinting characters' fills and strokes are drawn with Darken, as a separation's plate
-    /// draws its overprinting fills and strokes ([`vectorcraft_doc::overprint::darken_overprints`]).
+    /// draws its overprinting fills and strokes ([`genvector_doc::overprint::darken_overprints`]).
     pub darken_overprints: bool,
     /// Document Setup → Discard White Overprint as it applies to the document's paints, read from
     /// the document on first use ([`Self::paper_white`]).
-    discard_white: Option<vectorcraft_doc::overprint::DiscardWhite>,
+    discard_white: Option<genvector_doc::overprint::DiscardWhite>,
     /// An overprinting fill or stroke was drawn so.
     pub overprinted: bool,
     /// Characters with neither fill nor stroke, or whose fill is drawn as art (outlines filled
@@ -131,13 +131,13 @@ pub(crate) struct Exporter<'a> {
     /// ([`leaving_out_undecodable`]).
     pub left_out: HashSet<String>,
     /// Objects the symbol instances written held, together
-    /// ([`vectorcraft_doc::MAX_SYMBOL_NODES`]).
+    /// ([`genvector_doc::MAX_SYMBOL_NODES`]).
     symbol_nodes: u64,
-    /// The most [`Self::symbol_nodes`] may reach: [`vectorcraft_doc::MAX_SYMBOL_NODES`], or less
+    /// The most [`Self::symbol_nodes`] may reach: [`genvector_doc::MAX_SYMBOL_NODES`], or less
     /// while one of the copies on a sheet is drawn ([`Writer::page`]).
     pub(crate) symbol_limit: u64,
     /// Objects the symbol instances in the copies drawn in knockout masks held, together: counted
-    /// apart from [`Self::symbol_nodes`], within [`vectorcraft_doc::MAX_SYMBOL_NODES`] of their own.
+    /// apart from [`Self::symbol_nodes`], within [`genvector_doc::MAX_SYMBOL_NODES`] of their own.
     mask_symbol_nodes: u64,
     /// Whether a knockout mask is being drawn: [`Self::symbol_nodes`] then counts
     /// [`Self::mask_symbol_nodes`].
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn a_16_bit_png_at_8_bits_keeps_its_color_type_and_icc_profile() {
         use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image as CodecImage, SampleType};
-        let icc = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::GRAY).unwrap().to_vec();
+        let icc = genvector_color::cms::icc_bytes(genvector_color::cms::GRAY).unwrap().to_vec();
         let u16_samples: Vec<u16> = (0..2).flat_map(|y| (0..4).map(move |x| x as u16 * 20000 + y as u16)).collect();
         let raw_u16: Vec<u8> = u16_samples.iter().flat_map(|v| v.to_ne_bytes()).collect();
         let mut src = CodecImage::from_raw(4, 2, ChannelLayout::Gray, SampleType::U16, raw_u16).unwrap();

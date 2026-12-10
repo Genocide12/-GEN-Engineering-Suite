@@ -5,8 +5,8 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_doc::{IDENTITY, mat_inverse, mat_mul, rigid};
-use solidcraft_geom::prelude::*;
+use gensolid_doc::{IDENTITY, mat_inverse, mat_mul, rigid};
+use gensolid_geom::prelude::*;
 
 use super::{occurrence, occurrence_path, valid_position};
 use crate::params::{bad, vec3};
@@ -99,8 +99,8 @@ fn world_pick(
     p: &Value,
     pk: &str,
     fk: &str,
-    plane: &Option<solidcraft_doc::PlaneRef>,
-    vals: &std::collections::BTreeMap<String, solidcraft_doc::expr::Value>,
+    plane: &Option<gensolid_doc::PlaneRef>,
+    vals: &std::collections::BTreeMap<String, gensolid_doc::expr::Value>,
     cmd: &str,
 ) -> Result<(Vec3, Option<Vec3>)> {
     if let Some(pl_ref) = plane {
@@ -178,7 +178,7 @@ pub(super) fn align(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
 
-    let plane = |key: &str| -> Result<Option<solidcraft_doc::PlaneRef>> {
+    let plane = |key: &str| -> Result<Option<gensolid_doc::PlaneRef>> {
         p.get(key).map(|v| super::super::features::plane_param(s, Some(v), cmd)).transpose()
     };
     let (from_plane, to_plane) = (plane("from_plane")?, plane("to_plane")?);
@@ -238,7 +238,7 @@ pub(super) fn align(s: &mut Session, p: &Value) -> Result<Value> {
             let doc_transform = s.doc.occurrences.iter().find(|o| o.id == id).map(|o| o.transform).unwrap_or(IDENTITY);
             let prior_uncaptured = s.uncaptured_moves().get(&id).copied();
             s.pending_moves.insert(id, next);
-            let step = crate::occurrences::captured_move_from_delta(id, solidcraft_doc::MoveSpace::Local, &local_delta, None);
+            let step = crate::occurrences::captured_move_from_delta(id, gensolid_doc::MoveSpace::Local, &local_delta, None);
             s.record_pending_move(id, doc_transform, prior_uncaptured, None, next, step);
         }
         s.revision += 1;

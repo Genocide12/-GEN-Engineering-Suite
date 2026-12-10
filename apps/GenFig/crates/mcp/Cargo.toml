@@ -1,19 +1,19 @@
 [package]
-name = "figcraft-mcp"
+name = "genfig-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "FigCraft MCP server: JSON-RPC 2.0 over stdio, driving a headless engine session or a running FigCraft app"
+description = "GenFig MCP server: JSON-RPC 2.0 over stdio, driving a headless engine session or a running GenFig app"
 
 [lints]
 workspace = true
 
 [dependencies]
-figcraft-engine = { workspace = true }
-figcraft-collab-net = { workspace = true }
-figcraft-doc = { workspace = true }
-figcraft-geom = { workspace = true }
-figcraft-render = { workspace = true }
+genfig-engine = { workspace = true }
+genfig-collab-net = { workspace = true }
+genfig-doc = { workspace = true }
+genfig-geom = { workspace = true }
+genfig-render = { workspace = true }
 serde_json = { workspace = true }
 base64 = { workspace = true }
 log = { workspace = true }

@@ -2,16 +2,16 @@ use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::ArtboardBackground;
-use photocraft_geom::Rect;
+use genphoto_doc::ArtboardBackground;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 const COMMAND: &str = "layer.new.artboardFromLayers";
 
-fn app_with_selected_layer() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+fn app_with_selected_layer() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 10, "y": 5, "width": 20, "height": 30})).unwrap();
@@ -23,7 +23,7 @@ fn app_with_selected_layer() -> Box<PhotocraftApp> {
 #[test]
 fn new_artboard_from_layers_focuses_the_name_and_makes_a_white_artboard() {
     let mut app = app_with_selected_layer();
-    let spec = photocraft_engine::commands::find(COMMAND).unwrap();
+    let spec = genphoto_engine::commands::find(COMMAND).unwrap();
     let params = super::params(&mut app, COMMAND, spec.params);
     let keys: Vec<_> = params.iter().map(|p| p.key.as_str()).collect();
     // The separate Preset field (#14575) belongs between Name and Width.
@@ -33,8 +33,8 @@ fn new_artboard_from_layers_focuses_the_name_and_makes_a_white_artboard() {
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     assert!(h.query_by_role_and_label(Role::Dialog, "New Artboard from Layers").is_some());
     let fields = h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields();

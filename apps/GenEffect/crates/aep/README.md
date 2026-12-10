@@ -1,14 +1,14 @@
-# effectcraft-aep
+# geneffect-aep
 
-After Effects projects (`.aep`, `.aepx`) in one crate, the way `effectcraft-lottie` handles Lottie:
+After Effects projects (`.aep`, `.aepx`) in one crate, the way `geneffect-lottie` handles Lottie:
 
 - `container`: reads and writes the container as a lossless chunk tree, with a typed, read-only
   view (below). This is `craft-aep` from [storytold/craft-libs](https://github.com/storytold/craft-libs),
   re-exported at the crate root; its container tests and the `aepdump`/`stubicc` tools are there.
-  Only `effect_map` and `style_map` (After Effects effects and layer styles to EffectCraft's) are here;
-- `import`: maps the typed view into an EffectCraft project and reports everything it does not
+  Only `effect_map` and `style_map` (After Effects effects and layer styles to GenEffect's) are here;
+- `import`: maps the typed view into an GenEffect project and reports everything it does not
   import ([`docs/aep-import.md`](../../docs/aep-import.md));
-- `export`: writes an EffectCraft project as an `.aep` with every chunk built in code, and reports everything it does not export
+- `export`: writes an GenEffect project as an `.aep` with every chunk built in code, and reports everything it does not export
   ([`docs/aep-export.md`](../../docs/aep-export.md)).
 
 No file access: callers pass bytes, so the crate builds for wasm32.
@@ -63,12 +63,12 @@ After Effects, one change per file, compared byte by byte. No source code or for
 documentation of another `.aep` reader or writer was used, and no Adobe asset is used. The test fixtures are such generated files
 (own test data): a few combined projects, one composition per case (`tests/fixtures/CASES.md`;
 the generator is in `tests/fixtures/tools/`). They are not in this repository but in
-[storytold/effectcraft-corpus](https://github.com/storytold/effectcraft-corpus), with their
+[storytold/geneffect-corpus](https://github.com/storytold/effectcraft-corpus), with their
 attribution, the generation notes and the inspection of their embedded content.
 `cargo xtask aep-corpus` fetches them at the commit pinned in `tests/fixtures/corpus.lock`, checks
 every file against the SHA-256 listed there and only then installs them in `corpus/aep` (ignored by
-git). The tests read them from the folder named by the `EFFECTCRAFT_AEP_FIXTURES` environment
-variable (opt-in; set `EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1` too, so that a missing project fails). The
+git). The tests read them from the folder named by the `GENEFFECT_AEP_FIXTURES` environment
+variable (opt-in; set `GENEFFECT_AEP_FIXTURES_REQUIRED=1` too, so that a missing project fails). The
 tests reach them only through `tests/it/common/mod.rs`, which hands a test its case as a project
 of its own cut from the combined file; a test whose fixture is missing (or with the variable not
 set) prints `SKIPPED: fixture <name> missing` and passes.

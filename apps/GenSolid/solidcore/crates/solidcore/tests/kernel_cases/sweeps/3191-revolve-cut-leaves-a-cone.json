@@ -109,8 +109,8 @@
     "method": "the triangle (20,0) (20,30) (0,30) revolved about the cylinder axis removes everything outside the cone from the apex (0,0,30) to the base rim r 20 at z = 0: V = pi 20^2 30 / 3, A = base pi 20^2 + lateral pi 20 sqrt(20^2 + 30^2); faces: cone and base disc.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3911",
-      "tangency-labs/solidcraft#3191"
+      "tangency-labs/gensolid#3911",
+      "tangency-labs/gensolid#3191"
     ],
     "volume_mm3": 12566.370614359172,
     "what": "a triangle sharing the cylinder side and top rim revolved as a cut to leave a cone (the cut never completed)"
@@ -147,8 +147,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3911",
-    "tangency-labs/solidcraft#3191"
+    "tangency-labs/gensolid#3911",
+    "tangency-labs/gensolid#3191"
   ],
   "traced_ops": [
     "extrude",

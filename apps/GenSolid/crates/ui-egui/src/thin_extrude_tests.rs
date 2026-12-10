@@ -2,8 +2,8 @@
 //! curves, and editing a thin extrude keeps it thin.
 use crate::scenario::Harness;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::{FeatureKind, ThinSide};
+use gensolid_engine::Sel;
+use gensolid_engine::doc::{FeatureKind, ThinSide};
 
 fn rectangle(h: &mut Harness) -> u64 {
     h.app.run("sketch.create", json!({"plane":"XY","name":"Base"})).unwrap();
@@ -13,7 +13,7 @@ fn rectangle(h: &mut Harness) -> u64 {
 }
 
 fn volume(h: &Harness) -> f64 {
-    h.app.session.world_state().unwrap().bodies.iter().map(|b| solidcraft_engine::doc::kernel::measure(&b.body).unwrap().volume).sum()
+    h.app.session.world_state().unwrap().bodies.iter().map(|b| gensolid_engine::doc::kernel::measure(&b.body).unwrap().volume).sum()
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn an_outline_wall_of_every_area_stays_every_area_when_edited() {
     h.frames(4);
     let before = h.app.session.doc.find_feature("Wall").unwrap().kind.clone();
     assert!(
-        matches!(&before, FeatureKind::Extrude { profiles: solidcraft_engine::doc::ProfileSel::All, thin: Some(t), .. } if t.outline),
+        matches!(&before, FeatureKind::Extrude { profiles: gensolid_engine::doc::ProfileSel::All, thin: Some(t), .. } if t.outline),
         "{before:?}"
     );
     h.step(&json!({"call":"ui.editFeature","params":{"feature":"Wall"}})).unwrap();

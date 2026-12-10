@@ -173,7 +173,7 @@ impl Restyle {
         if let Some(r) = self.routing {
             // A path shaped by hand keeps its bend in the new style (#2642).
             let ends = route_ends(doc, &c);
-            c.path = c.path.zip(ends).and_then(|(p, (from, to))| figcraft_doc::restyled(from, to, &p, r));
+            c.path = c.path.zip(ends).and_then(|(p, (from, to))| genfig_doc::restyled(from, to, &p, r));
             c.routing = r;
             doc.get_mut(id)?.board = Some(BoardItem::Connector(c));
         }

@@ -1,6 +1,6 @@
 //! The remaining panel commands compose with the same definitions, journal and ATN boundary.
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use genphoto_engine::actions_cmds::ActionsExt;
+use genphoto_engine::{
     Session,
     actions_cmds::{Action, ActionColor, ActionList, ActionStep},
     actions_edit_cmds, atn_cmds,
@@ -144,7 +144,7 @@ fn set_duplication_preserves_metadata_call_targets_and_empty_folder_order() {
 /// Menu insertion keeps descriptor absence and kind; empty descriptors and ambiguous commands differ.
 #[test]
 fn inserted_menu_events_roundtrip_absent_settings_and_stateless_items_execute() {
-    photocraft_engine::install().unwrap();
+    genphoto_engine::install().unwrap();
     assert!(!atn_cmds::menu_item_needs_settings("filter.noise.despeckle"));
     assert!(atn_cmds::menu_item_needs_settings("filter.blur.gaussianBlur"));
     for id in ["image.imageSize", "filter.blur.gaussianBlur", "filter.noise.despeckle"] {
@@ -215,7 +215,7 @@ fn names(s: &Session) -> Vec<String> {
 #[test]
 fn load_actions_waits_for_a_running_recording_or_playback() {
     let mut s = session();
-    let during = photocraft_paint::tile::b64_encode(&set_bytes("Mid take", "MidLoaded"));
+    let during = genphoto_paint::tile::b64_encode(&set_bytes("Mid take", "MidLoaded"));
     s.execute("actions.record", json!({"name":"Rec"})).unwrap();
     let error = s.execute("actions.load", json!({"data":during.clone()})).unwrap_err().to_string();
     assert!(error.contains("recording"), "{error}");
@@ -227,7 +227,7 @@ fn load_actions_waits_for_a_running_recording_or_playback() {
     assert!(played["failed"]["error"].as_str().unwrap().contains("playing"), "{played}");
     assert!(!names(&s).iter().any(|name| name == "MidLoaded"), "nothing loaded during the playback");
     // Idle again: the same bytes load.
-    let idle_bytes = photocraft_paint::tile::b64_encode(&set_bytes("Incoming", "Loaded"));
+    let idle_bytes = genphoto_paint::tile::b64_encode(&set_bytes("Incoming", "Loaded"));
     s.execute("actions.load", json!({"data":idle_bytes})).unwrap();
     assert!(names(&s).iter().any(|name| name == "Loaded"), "{:?}", names(&s));
 }

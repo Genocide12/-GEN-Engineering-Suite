@@ -3,32 +3,32 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{Fill, LayerId, Projection, ShapeCrop};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Fill, LayerId, Projection, ShapeCrop};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::fill_support::{click_label, fill_app, fill_of};
 use crate::filter_support::click_at;
 use crate::{PROPERTIES_WINDOW, SETTLE_FRAMES};
 
 /// The app with a new fill layer (projected as `projection`) selected in Properties, and its layer id
-fn app_with_fill(projection: &str) -> (Harness<'static, TextureCraftApp>, u64) {
+fn app_with_fill(projection: &str) -> (Harness<'static, GenTextureApp>, u64) {
     let (harness, LayerId(layer)) = fill_app(json!({}), Some(projection), None, PROPERTIES_WINDOW);
     (harness, layer)
 }
 
 /// The fill layer's projection as the document holds it
-fn projection(harness: &Harness<'_, TextureCraftApp>, layer: u64) -> Projection {
+fn projection(harness: &Harness<'_, GenTextureApp>, layer: u64) -> Projection {
     fill(harness, layer).projection
 }
 
 /// The fill layer as the document holds it
-fn fill(harness: &Harness<'_, TextureCraftApp>, layer: u64) -> Fill {
+fn fill(harness: &Harness<'_, GenTextureApp>, layer: u64) -> Fill {
     fill_of(harness, LayerId(layer))
 }
 
 #[test]
 fn each_projection_shows_its_own_rows() {
-    let shows = |harness: &Harness<'_, TextureCraftApp>, label: &str| harness.query_by_label(label).is_some();
+    let shows = |harness: &Harness<'_, GenTextureApp>, label: &str| harness.query_by_label(label).is_some();
 
     let (harness, _) = app_with_fill("planar");
     for label in ["Depth culling", "Backface culling", "Angle", "Extends Outside Shape", "Offset X", "Rotation Y", "Scale Z"] {
@@ -66,7 +66,7 @@ fn each_projection_shows_its_own_rows() {
     harness.run_steps(SETTLE_FRAMES);
     click_label(&mut harness, "Nearest");
 
-    assert_eq!(fill(&harness, layer).sampling.filtering, texturecraft_engine::core::Filtering::Nearest);
+    assert_eq!(fill(&harness, layer).sampling.filtering, gentexture_engine::core::Filtering::Nearest);
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn triplanar_hardness_runs_from_soft_to_the_hardest_blend() {
 fn reset_frame_puts_a_warps_corners_back() {
     let (mut harness, layer) = app_with_fill("warp");
     let pulled = json!({"layer": layer, "warpCorners": [[-0.7, 0.6], [0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]});
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &pulled).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &pulled).unwrap();
     harness.run_steps(SETTLE_FRAMES);
 
     click_label(&mut harness, "Reset frame");
@@ -218,7 +218,7 @@ fn the_3d_projection_settings_fold_away() {
 
 #[test]
 fn the_fill_caption_resets_the_whole_fill_section_to_its_projections_defaults_in_one_undo_step() {
-    use texturecraft_engine::core::{Filtering, Sampling};
+    use gentexture_engine::core::{Filtering, Sampling};
     let (mut harness, layer) = app_with_fill("planar");
     harness.state_mut().run("layer.fill.projection", json!({"layer": layer, "tiling": 3, "filtering": "nearest", "shapeCrop": "cropped", "symmetry": true}));
     harness.run_steps(SETTLE_FRAMES);
@@ -258,7 +258,7 @@ fn the_fill_caption_resets_the_whole_fill_section_to_its_projections_defaults_in
 #[test]
 fn a_click_from_one_typed_field_to_the_next_types_into_the_one_clicked() {
     let (mut harness, _) = app_with_fill("planar");
-    let value = |harness: &Harness<'_, TextureCraftApp>, label: &str| harness.get_by_label(label).accesskit_node().numeric_value().unwrap();
+    let value = |harness: &Harness<'_, GenTextureApp>, label: &str| harness.get_by_label(label).accesskit_node().numeric_value().unwrap();
     let untouched = value(&harness, "Offset Z");
 
     click_label(&mut harness, "Offset X");

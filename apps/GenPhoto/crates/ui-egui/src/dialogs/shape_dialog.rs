@@ -8,11 +8,11 @@ use craft::draw::ui::shape_drag::{CreateShapeDialog, CreateShapeOptions, ShapeKi
 use craft::ui::dialog::{DialogId, DialogResult};
 use craft::ui::patterns::form_dialogs::GuideUnits;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// Opens the creation dialog of `kind` for a click at `at` (document px). `None` for a kind without
 /// one (Line, Custom Shape) or a click that is not a point.
-pub(crate) fn open(app: &mut PhotocraftApp, kind: ShapeKind, at: Point) -> Option<DialogId> {
+pub(crate) fn open(app: &mut GenPhotoApp, kind: ShapeKind, at: Point) -> Option<DialogId> {
     if !CreateShapeDialog::supports(kind) || !(at.x.is_finite() && at.y.is_finite()) {
         return None;
     }
@@ -36,15 +36,15 @@ pub(crate) fn open(app: &mut PhotocraftApp, kind: ShapeKind, at: Point) -> Optio
     let dialog = CreateShapeDialog::new(options);
     // Create Ellipse's range alert carries the dialog's own title, "Create Ellipse", as the reference's does (#13230).
     // The other kinds' alerts weren't measured and keep the app's name.
-    let dialog = if kind == ShapeKind::Ellipse { dialog } else { dialog.alert_title(tl!("PhotoCraft")) };
+    let dialog = if kind == ShapeKind::Ellipse { dialog } else { dialog.alert_title(tl!("GenPhoto")) };
     Some(app.framework.dialogs.open(dialog))
 }
 
 /// Create Ellipse opens as Photoshop's does (#13229): with the active ellipse layer's size, or 100 × 100 with a pixel
 /// layer active or none, whatever the last OK was, and From Center unchecked (the tool has no From Center option yet).
 /// Another shape layer active wasn't measured and keeps the remembered values.
-fn ellipse_prefill(app: &PhotocraftApp, mut options: CreateShapeOptions) -> CreateShapeOptions {
-    use photocraft_doc::{LayerContent, LiveShape};
+fn ellipse_prefill(app: &GenPhotoApp, mut options: CreateShapeOptions) -> CreateShapeOptions {
+    use genphoto_doc::{LayerContent, LiveShape};
 
     let active = app.session.active().and_then(|st| st.active_layer.and_then(|id| st.doc.layer(id)));
     match active.map(|l| &l.content) {
@@ -61,8 +61,8 @@ fn ellipse_prefill(app: &PhotocraftApp, mut options: CreateShapeOptions) -> Crea
 /// Whether a click at `at` (document px) with the Rectangle tool in Shape mode lies inside the active live
 /// rectangle's outline: the click leaves the shape alone and opens no dialog (#13340). Rounded corners use
 /// the outline, not the box.
-pub(crate) fn click_inside_active_rectangle(app: &PhotocraftApp, kind: ShapeKind, at: [f64; 2]) -> bool {
-    use photocraft_doc::{LayerContent, LiveShape};
+pub(crate) fn click_inside_active_rectangle(app: &GenPhotoApp, kind: ShapeKind, at: [f64; 2]) -> bool {
+    use genphoto_doc::{LayerContent, LiveShape};
 
     if kind != ShapeKind::Rectangle || !matches!(app.ui.tool_options.shape_mode, craft::draw::ui::VectorMode::Shape) {
         return false;
@@ -79,13 +79,13 @@ pub(crate) fn click_inside_active_rectangle(app: &PhotocraftApp, kind: ShapeKind
     let (l, r, t, b) = (px - left, right - px, py - top, bottom - py);
     [(l, t), (r, t), (r, b), (l, b)]
         .into_iter()
-        .zip(photocraft_vector::shapes::clamp_radii(w.abs(), h.abs(), radii))
+        .zip(genphoto_vector::shapes::clamp_radii(w.abs(), h.abs(), radii))
         .all(|((dx, dy), radius)| dx >= radius || dy >= radius || (radius - dx).hypot(radius - dy) <= radius)
 }
 
 /// Opens the alert of a size typed past its range, once, then draws the shape of a Create Shape dialog that
 /// finished OK this pass.
-pub(crate) fn take(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take(app: &mut GenPhotoApp, _ctx: &egui::Context) {
     if let Some(alert) = app.framework.dialogs.get_mut::<CreateShapeDialog>().and_then(CreateShapeDialog::take_range_alert) {
         let _ = super::alerts::show(app, alert);
     }

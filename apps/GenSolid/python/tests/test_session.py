@@ -1,4 +1,4 @@
-"""The client against a real headless SolidCraft (`SOLIDCRAFT_CLI`, or `solidcraft-cli` on PATH)."""
+"""The client against a real headless GenSolid (`GENSOLID_CLI`, or `gensolid-cli` on PATH)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-import solidcraft as sc
-from solidcraft._generated.tools import TOOL_NAMES
-from solidcraft._mcp import Client
+import gensolid as sc
+from gensolid._generated.tools import TOOL_NAMES
+from gensolid._mcp import Client
 
 
 @pytest.fixture()
@@ -56,7 +56,7 @@ def test_mistakes_fail_where_they_were_written(d):
         d.cmd.solid.box(length=1, width=1, height=1, bogus=3)
     with pytest.raises(sc.EncodeError, match="length is nan"):
         d.cmd.solid.box(length=float("nan"), width=1, height=1)
-    with pytest.raises(sc.SolidCraftError, match="no_such"):
+    with pytest.raises(sc.GenSolidError, match="no_such"):
         d.call("solid.no_such_command")
 
 
@@ -74,19 +74,19 @@ def test_find_lists_ids_with_their_parameters():
 
 
 def test_the_daemon_keeps_one_design_across_scripts(tmp_path: Path):
-    env = {**os.environ, "SOLIDCRAFT_SESSION": str(tmp_path / "session.json"), "SOLIDCRAFT_REPORT": "1"}
-    serve = subprocess.Popen([sys.executable, "-m", "solidcraft", "serve", "--allow-path", str(tmp_path)], env=env, cwd=tmp_path)
+    env = {**os.environ, "GENSOLID_SESSION": str(tmp_path / "session.json"), "GENSOLID_REPORT": "1"}
+    serve = subprocess.Popen([sys.executable, "-m", "gensolid", "serve", "--allow-path", str(tmp_path)], env=env, cwd=tmp_path)
     try:
         for _ in range(200):
             if (tmp_path / "session.json").exists():
                 break
             time.sleep(0.05)
-        first = "import solidcraft as sc\nd = sc.session()\nd.cmd.solid.box(length=10, width=10, height=10, body_name='A')\n"
+        first = "import gensolid as sc\nd = sc.session()\nd.cmd.solid.box(length=10, width=10, height=10, body_name='A')\n"
         out1 = subprocess.run([sys.executable, "-c", first], env=env, cwd=tmp_path, capture_output=True, text=True, check=True).stdout
-        assert "[SolidCraft] + A: vol 1000" in out1, out1
-        second = "import solidcraft as sc\nd = sc.session()\nprint(sorted(b['name'] for b in d.measure(summary=True)['bodies']))\n"
+        assert "[GenSolid] + A: vol 1000" in out1, out1
+        second = "import gensolid as sc\nd = sc.session()\nprint(sorted(b['name'] for b in d.measure(summary=True)['bodies']))\n"
         out2 = subprocess.run([sys.executable, "-c", second], env=env, cwd=tmp_path, capture_output=True, text=True, check=True).stdout
         assert "['A']" in out2 and "no geometry changed" in out2, out2
     finally:
-        subprocess.run([sys.executable, "-m", "solidcraft", "stop"], env=env, cwd=tmp_path, check=False)
+        subprocess.run([sys.executable, "-m", "gensolid", "stop"], env=env, cwd=tmp_path, check=False)
         serve.wait(timeout=30)

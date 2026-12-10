@@ -1,4 +1,4 @@
-//! # texturecraft-texel
+//! # gentexture-texel
 //!
 //! Texel storage and texel-space helpers: sparse copy-on-write [`TileImage`]s (64×64 tiles of
 //! `u16` components), UV padding ([`DilationMap`]), deterministic [`noise`], and sRGB transfer

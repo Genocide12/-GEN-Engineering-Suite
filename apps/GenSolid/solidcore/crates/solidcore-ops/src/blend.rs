@@ -1121,7 +1121,7 @@ pub(crate) fn middle(lo: f64, hi: f64) -> f64 {
 
 /// The parameter half way along `[lo, hi]` as the kernel's interval evaluates it
 /// (`Extent1d::evaluate(0.5)`: `lo + 0.5 (hi - lo)`), the point a sized refusal names, as
-/// SolidCraft named it before its refusals were ops'.
+/// GenSolid named it before its refusals were ops'.
 #[allow(
     clippy::float_arithmetic,
     reason = "a sample parameter ops chooses, not a geometric quantity (docs/layers.md)"
@@ -1391,7 +1391,7 @@ fn pass(
     Ok(Err(Refused::Error(failed)))
 }
 
-/// (solidcraft#25576) [`pass_turning_seams`] with the spheres `turns` (a round ending on one
+/// (gensolid#25576) [`pass_turning_seams`] with the spheres `turns` (a round ending on one
 /// across its seam, [`sphere_seam_turns_off_chain`]), kept only where the result is as sound as
 /// the body it was given: no failure of the kernel's check at its full level that `b`'s check
 /// did not have, and a manifold solid where `b` was one ([`validation::standing`]). Turned so, a
@@ -1434,7 +1434,7 @@ fn pass_turning_seams_sound(
     )
 }
 
-/// (solidcraft#25576) Whether `e` is how a pass fails when a round's end on a sphere crosses the
+/// (gensolid#25576) Whether `e` is how a pass fails when a round's end on a sphere crosses the
 /// sphere's seam: its end curve there, the fillet surface's intersection with the sphere, has no
 /// one piece through both its ends ("failure to calculate intersection of fillet surface with
 /// side face", status 1001).
@@ -3847,7 +3847,7 @@ fn native_places(
 }
 
 /// The angle within which two picked edges leave a vertex in one direction (or one runs on
-/// from the other) for [`turned_over_in_turns`]: SolidCraft's tangent chain's, 2 degrees.
+/// from the other) for [`turned_over_in_turns`]: GenSolid's tangent chain's, 2 degrees.
 const TURN_OVER_ANGLE: f64 = 0.034_906_585_039_886_59;
 
 /// The turn past which two picked edges fold back on each other at a vertex for
@@ -5209,7 +5209,7 @@ struct WithoutSplitsDetail {
 /// boolean left on a tube's cylinder or on a cove two blocks share), those edges are taken out
 /// as a boolean's post-process takes such edges out, and the vertex with them where that leaves
 /// it redundant. A vertex three picks share stays a corner of the blend, without the split that
-/// would otherwise run between its rails (tangency-labs/solidcraft#23831: a round of a fold and
+/// would otherwise run between its rails (tangency-labs/gensolid#23831: a round of a fold and
 /// the two cove edges at its end, where the cove is split at the fold's height). Only the kernel decides
 /// which edges are such splits (`SmBrep::RemoveTopologicalEdgesAndVertices`); every other edge
 /// and vertex of the body stays. A vertex where an edge that is no such split meets the picks
@@ -5217,7 +5217,7 @@ struct WithoutSplitsDetail {
 /// body and keeps its splits. `None` when no two picks share a vertex with another edge, no
 /// vertex has only splits beside its picks, no pick is left, or a pick is gone into another (the
 /// removal joins two picks where it takes out the vertex between them) while the `sizes` asked
-/// differ (#16654). The blend then runs through those vertices as along one edge; SolidCraft's
+/// differ (#16654). The blend then runs through those vertices as along one edge; GenSolid's
 /// blend calls use it before their construction as [`blend`] does.
 ///
 /// # Errors
@@ -6490,7 +6490,7 @@ fn moved_faces_fill(
     Ok(fill)
 }
 
-/// Not upstream (tangency-labs/solidcraft#22821): the slab of [`fill_running_out`]'s part
+/// Not upstream (tangency-labs/gensolid#22821): the slab of [`fill_running_out`]'s part
 /// behind the first of the concave edge's two faces where that slab is a uniform prism along
 /// the face's outward normal `d`, with the part within it. The slab
 /// ([`solidcore::blend::run_out::BackingSlab`]) is twice the section's reach deep, just behind
@@ -6544,7 +6544,7 @@ fn prism_slab(
     Ok(None)
 }
 
-/// Not upstream (tangency-labs/solidcraft#22821): [`fill_running_out`]'s air within `prism`
+/// Not upstream (tangency-labs/gensolid#22821): [`fill_running_out`]'s air within `prism`
 /// backed by `behind`, the part within `slab` ([`prism_slab`]), moved along the face's normal by
 /// the slab's own depth: the part with the faces at the edge's ends carried on past the face,
 /// as far as the blend reaches, each within the part's tolerance of the face it carries on. The
@@ -6631,7 +6631,7 @@ pub fn tangent_chain(
 /// [`tangent_chain`] with its tolerances apart ([`crate::tangent::ChainAngles`]): edges join
 /// within `angles.join`, an edge is smooth (and its convexity decided) within `angles.smooth`,
 /// and with `angles.stop_where_creases_close` the chain does not run on past a vertex where the
-/// crease of two curved faces closes. SolidCraft's fillet picks walk with 2 degrees, half a
+/// crease of two curved faces closes. GenSolid's fillet picks walk with 2 degrees, half a
 /// degree and the stop.
 ///
 /// # Errors

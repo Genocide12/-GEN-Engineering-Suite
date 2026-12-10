@@ -8,6 +8,6 @@ pub(super) enum Refused {
 
 impl Refused {
     pub(super) fn of(error: String) -> Refused {
-        if texturecraft_render::gpu_memory::is_device_error(&error) { Refused::Device(error) } else { Refused::Cpu }
+        if gentexture_render::gpu_memory::is_device_error(&error) { Refused::Device(error) } else { Refused::Cpu }
     }
 }

@@ -181,7 +181,7 @@ pub trait PrimitiveAccess: SweepAccess {
         Ok(())
     }
     /// [`Self::surface_face`] with the edge of natural side `side` on `curve` (the same curve
-    /// as that side's iso curve, other spans; SolidCraft change, #26829).
+    /// as that side's iso curve, other spans; GenSolid change, #26829).
     fn surface_face_with_side(
         &mut self,
         brep: BrepId,

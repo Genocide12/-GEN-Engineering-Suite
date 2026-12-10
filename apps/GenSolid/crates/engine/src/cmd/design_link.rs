@@ -16,9 +16,9 @@ use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::{DesignLink, Document, FeatureKind};
-use solidcraft_sketch::LinkSource;
+use gensolid_doc::drawing::Drawing;
+use gensolid_doc::{DesignLink, Document, FeatureKind};
+use gensolid_sketch::LinkSource;
 
 /// The folder relative link paths are kept against: the design's own, once it has a file.
 fn base_dir(path: Option<&str>) -> Option<PathBuf> {
@@ -31,8 +31,8 @@ fn parent_dir(path: &Path) -> Option<PathBuf> {
     #[cfg(unix)]
     if let Some(shown) = path.to_str()
         && !shown.contains("://")
-        && solidcraft_io::vfs::remote(shown).is_none()
-        && solidcraft_io::vfs::check_new(shown).is_ok()
+        && gensolid_io::vfs::remote(shown).is_none()
+        && gensolid_io::vfs::check_new(shown).is_ok()
         && let Ok(full) = std::path::absolute(path)
     {
         let mut parent = full.parent();
@@ -72,7 +72,7 @@ pub(super) fn absolute(p: &Path) -> PathBuf {
 
 /// `target` relative to the folder `base` (both absolute), when they share a root. On Windows,
 /// where [`parent_dir`] keeps paths as typed, a folder spelled two ways (in other letter case, or
-/// by its short name) is one folder when the disk says so ([`solidcraft_io::vfs::same_file`]).
+/// by its short name) is one folder when the disk says so ([`gensolid_io::vfs::same_file`]).
 fn relative(base: &Path, target: &Path) -> Option<PathBuf> {
     let (b, t): (Vec<_>, Vec<_>) = (base.components().collect(), target.components().collect());
     let root = |c: &[PathPart]| c.iter().take_while(|x| matches!(x, PathPart::Prefix(_) | PathPart::RootDir)).count();
@@ -83,7 +83,7 @@ fn relative(base: &Path, target: &Path) -> Option<PathBuf> {
     let same_folder = |n: usize, x: &PathPart, y: &PathPart| {
         let (x, y) = (x.as_os_str().to_string_lossy(), y.as_os_str().to_string_lossy());
         let spelled = |c: &[PathPart]| c.iter().take(n).collect::<PathBuf>().to_string_lossy().into_owned();
-        (x.to_lowercase() == y.to_lowercase() || x.contains('~') || y.contains('~')) && solidcraft_io::vfs::same_file(&spelled(&b), &spelled(&t))
+        (x.to_lowercase() == y.to_lowercase() || x.contains('~') || y.contains('~')) && gensolid_io::vfs::same_file(&spelled(&b), &spelled(&t))
     };
     let common = b.iter().zip(&t).enumerate().take_while(|(i, (x, y))| x == y || (cfg!(windows) && same_folder(i + 1, x, y))).count();
     let mut out = PathBuf::new();
@@ -192,7 +192,7 @@ pub(super) fn located(doc: &mut Document, from: Option<&str>) {
         let whole = absolute(&resolve(from, path));
         // The Mac App Store build starts access through a bookmark of the file or a folder
         // holding it (#26091); a no-op in every other build.
-        solidcraft_bookmarks::restore(&whole);
+        gensolid_bookmarks::restore(&whole);
         whole.to_string_lossy().into_owned()
     });
     put(doc, whole);
@@ -227,7 +227,7 @@ pub(super) fn whole_font(design: Option<&str>, font: &str) -> Option<String> {
     if name.starts_with('~') || name.contains('%') {
         return None;
     }
-    let file = solidcraft_sketch::font_file_path(name)?;
+    let file = gensolid_sketch::font_file_path(name)?;
     if file != Path::new(name) || !file.is_relative() {
         return None;
     }
@@ -444,7 +444,7 @@ impl CycleWalkCache {
         #[cfg(test)]
         self.disk_reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let before = *scan_left;
-        match solidcraft_io::read_design_link_paths_file(shown, root, scan_left) {
+        match gensolid_io::read_design_link_paths_file(shown, root, scan_left) {
             Ok(Some(children)) => {
                 let charged = before.saturating_sub(*scan_left);
                 let children = Arc::new(children);
@@ -474,9 +474,9 @@ fn link_location(file: &Path, root: Option<&str>) -> LinkLocation {
     let identity = file.canonicalize().unwrap_or_else(|_| {
         // A missing destination already has a name in its real directory. A dangling
         // alias can start pointing to it as soon as Save As creates the file.
-        let target = solidcraft_io::safe_write::atomic_write_path(file)
+        let target = gensolid_io::safe_write::atomic_write_path(file)
             .ok()
-            .filter(|target| target != file && solidcraft_io::vfs::check_design_path(&target.to_string_lossy(), root).is_ok())
+            .filter(|target| target != file && gensolid_io::vfs::check_design_path(&target.to_string_lossy(), root).is_ok())
             .unwrap_or_else(|| file.to_path_buf());
         std::path::absolute(&target)
             .ok()
@@ -556,7 +556,7 @@ fn walk_component_cycles_with_limits(
         let base = link_target(Path::new(root));
         if file == base {
             destination = Some(location.0.clone());
-        } else if solidcraft_io::vfs::check_design_path(root, Some(root)).is_ok() {
+        } else if gensolid_io::vfs::check_design_path(root, Some(root)).is_ok() {
             let base_location = resolve_location(Path::new(root));
             if base_location.0 == location.0 {
                 return Err(component_cycle_error([base, file]));
@@ -575,7 +575,7 @@ fn walk_component_cycles_with_limits(
     let mut scan_left = limits.max_scan_bytes;
     let mut complete = true;
     while !stack.is_empty() {
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             return Err(crate::EngineError::Cancelled("check component links".to_owned()));
         }
         let file = {
@@ -598,14 +598,14 @@ fn walk_component_cycles_with_limits(
                 complete = false;
                 break;
             }
-            if solidcraft_io::vfs::design_path_refusal(path, root).is_some() {
+            if gensolid_io::vfs::design_path_refusal(path, root).is_some() {
                 continue;
             }
             let from = frame.file.to_string_lossy();
             absolute(&resolve(Some(&from), path))
         };
         let shown = file.to_string_lossy();
-        if solidcraft_io::vfs::check_design_path(&shown, root).is_err() {
+        if gensolid_io::vfs::check_design_path(&shown, root).is_err() {
             continue;
         }
         let location = resolve_location(&file);
@@ -619,12 +619,12 @@ fn walk_component_cycles_with_limits(
             // A loop that does not pass through the destination: not closed by this write.
             continue;
         }
-        if removed == Some(location.0.as_path()) || !solidcraft_io::is_design_path(&shown) || !finished.insert(location.clone()) {
+        if removed == Some(location.0.as_path()) || !gensolid_io::is_design_path(&shown) || !finished.insert(location.clone()) {
             continue;
         }
         let read = match cache {
             Some(cache) => cache.read_link_paths(&location.0, &shown, root, &mut scan_left),
-            None => match solidcraft_io::read_design_link_paths_file(&shown, root, &mut scan_left) {
+            None => match gensolid_io::read_design_link_paths_file(&shown, root, &mut scan_left) {
                 Ok(Some(children)) => CachedLinkRead::Paths(Arc::new(children)),
                 Ok(None) => CachedLinkRead::BudgetExceeded,
                 Err(_) => CachedLinkRead::Unreadable,
@@ -656,7 +656,7 @@ pub fn component_link_open_warning(doc: &Document, path: &str) -> Option<String>
         Err(error @ crate::EngineError::LinkCycle { .. }) => Some(format!("The design opened with its saved linked bodies. {error}")),
         Ok(false) => {
             let name = Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path);
-            Some(solidcraft_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", name)]))
+            Some(gensolid_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", name)]))
         }
         _ => None,
     }
@@ -665,7 +665,7 @@ pub fn component_link_open_warning(doc: &Document, path: &str) -> Option<String>
 /// Where a link stands against its file: the one set of state words every kind of link reports.
 /// Reading tells [`LinkState::Missing`], [`LinkState::Unreadable`] and [`LinkState::NotAllowed`]
 /// apart; whether a design that was read is [`LinkState::UpToDate`] or [`LinkState::OutOfDate`]
-/// is the link's own comparison. A design a newer SolidCraft saved is not a state of its own: it
+/// is the link's own comparison. A design a newer GenSolid saved is not a state of its own: it
 /// opens, and its `newer_file` says what this build couldn't read (#12166).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -729,11 +729,11 @@ fn io_problem(shown: &str, e: &std::io::Error) -> LinkProblem {
 /// ([`LinkState::NotAllowed`]), or a device ([`LinkState::Unreadable`]). `design` is the linking
 /// design's file, whose own server is allowed.
 fn refusal(shown: &str, design: Option<&str>) -> Option<LinkProblem> {
-    let remote = solidcraft_io::vfs::design_path_refusal(shown, design)?;
-    let reason = solidcraft_io::vfs::check_design_path(shown, design).err().map(|e| e.to_string()).unwrap_or_else(|| shown.to_string());
+    let remote = gensolid_io::vfs::design_path_refusal(shown, design)?;
+    let reason = gensolid_io::vfs::check_design_path(shown, design).err().map(|e| e.to_string()).unwrap_or_else(|| shown.to_string());
     Some(match remote {
-        solidcraft_io::vfs::Remote::Network(_) => problem(LinkState::NotAllowed, reason),
-        solidcraft_io::vfs::Remote::Device => problem(LinkState::Unreadable, reason),
+        gensolid_io::vfs::Remote::Network(_) => problem(LinkState::NotAllowed, reason),
+        gensolid_io::vfs::Remote::Device => problem(LinkState::Unreadable, reason),
     })
 }
 
@@ -742,14 +742,14 @@ fn refusal(shown: &str, design: Option<&str>) -> Option<LinkProblem> {
 /// or device path is judged from its text alone, with nothing asked of the disk or the network.
 pub(super) fn link_presence(file: &Path, design: Option<&str>) -> Option<LinkProblem> {
     let shown = file.display().to_string();
-    refusal(&shown, design).or_else(|| solidcraft_io::vfs::len(&shown).err().map(|e| io_problem(&shown, &e)))
+    refusal(&shown, design).or_else(|| gensolid_io::vfs::len(&shown).err().map(|e| io_problem(&shown, &e)))
 }
 
 /// Coalesced presence, regular-file, and stamp probe for `component.links`: performs at most one
 /// VFS/filesystem metadata call, and zero calls when [`design_path_refusal`] refuses the path.
 pub(super) fn link_stat(file: &Path, design: Option<&str>) -> (Option<bool>, Option<LinkProblem>, Option<(std::time::SystemTime, u64)>) {
     let shown = file.display().to_string();
-    match solidcraft_io::vfs::design_path_stat(&shown, design) {
+    match gensolid_io::vfs::design_path_stat(&shown, design) {
         None => (None, refusal(&shown, design), None),
         Some(Ok(stat)) => (Some(stat.is_file), None, stat.stamp),
         Some(Err(e)) => (Some(false), Some(io_problem(&shown, &e)), None),
@@ -769,15 +769,15 @@ pub(super) fn read_linked_file(file: &Path, design: Option<&str>, any: bool) -> 
     }
     // A linked STEP file is read under the STEP size limit; every other link is a design.
     let step = any || super::component_link::is_step_source(&shown);
-    if !step && !solidcraft_io::is_design_path(&shown) {
-        return Err(problem(LinkState::Unreadable, format!("{shown}: not a .{} design", solidcraft_io::DESIGN_EXT)));
+    if !step && !gensolid_io::is_design_path(&shown) {
+        return Err(problem(LinkState::Unreadable, format!("{shown}: not a .{} design", gensolid_io::DESIGN_EXT)));
     }
     let (kind, limit) = if step {
-        (solidcraft_io::limits::Kind::Step, solidcraft_io::limits::max_step_bytes())
+        (gensolid_io::limits::Kind::Step, gensolid_io::limits::max_step_bytes())
     } else {
-        (solidcraft_io::limits::Kind::Design, solidcraft_io::limits::max_design_bytes())
+        (gensolid_io::limits::Kind::Design, gensolid_io::limits::max_design_bytes())
     };
-    solidcraft_io::vfs::read_design_path(&shown, design, limit).map_err(|e| io_problem(&shown, &solidcraft_io::limits::explain(kind, e)))
+    gensolid_io::vfs::read_design_path(&shown, design, limit).map_err(|e| io_problem(&shown, &gensolid_io::limits::explain(kind, e)))
 }
 
 #[cfg(test)]
@@ -788,24 +788,24 @@ mod tests {
     #[test]
     fn link_paths_are_kept_relative_to_the_design_and_follow_save_as() {
         let root = absolute(Path::new("projects"));
-        let part = root.join("parts").join("plate.solidcraft");
-        let design = root.join("assembly").join("case.solidcraft");
+        let part = root.join("parts").join("plate.gensolid");
+        let design = root.join("assembly").join("case.gensolid");
         let design = design.to_string_lossy().into_owned();
-        assert_eq!(stored(Some(&design), &part), "../parts/plate.solidcraft");
-        assert_eq!(resolve(Some(&design), "../parts/plate.solidcraft"), part);
+        assert_eq!(stored(Some(&design), &part), "../parts/plate.gensolid");
+        assert_eq!(resolve(Some(&design), "../parts/plate.gensolid"), part);
         // A design path given relative to the working folder works the same.
-        assert_eq!(stored(Some("case.solidcraft"), &absolute(Path::new("parts/plate.solidcraft"))), "parts/plate.solidcraft");
+        assert_eq!(stored(Some("case.gensolid"), &absolute(Path::new("parts/plate.gensolid"))), "parts/plate.gensolid");
         // Before the design has a file the path is kept whole; saving it makes it relative.
         let unsaved = stored(None, &part);
         assert!(Path::new(&unsaved).is_absolute(), "{unsaved}");
         let mut doc = Document::default();
         doc.links.insert(7, DesignLink { path: unsaved, feature: 3, ..Default::default() });
         let moved = links_filed(&doc, None, &design);
-        assert_eq!(moved.get(&7).map(|l| l.path.as_str()), Some("../parts/plate.solidcraft"));
-        let beside = root.join("parts").join("asm.solidcraft").to_string_lossy().into_owned();
+        assert_eq!(moved.get(&7).map(|l| l.path.as_str()), Some("../parts/plate.gensolid"));
+        let beside = root.join("parts").join("asm.gensolid").to_string_lossy().into_owned();
         assert_eq!(
             links_filed(&Document { links: moved, ..Document::default() }, Some(&design), &beside).get(&7).map(|l| l.path.as_str()),
-            Some("plate.solidcraft")
+            Some("plate.gensolid")
         );
     }
 
@@ -822,13 +822,13 @@ mod tests {
     /// copied.
     #[test]
     fn one_walk_takes_every_kind_of_link_path() {
-        use solidcraft_doc::drawing::Source;
-        use solidcraft_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
+        use gensolid_doc::drawing::Source;
+        use gensolid_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
         let root = absolute(Path::new("projects"));
         let design = root.join("asm").join("case.sc").to_string_lossy().into_owned();
         let mut doc = Document::default();
         doc.links.insert(7, DesignLink { path: "../parts/plate.sc".into(), feature: 3, ..Default::default() });
-        let mut ids = solidcraft_doc::ids::IdSource::seeded(3890);
+        let mut ids = gensolid_doc::ids::IdSource::seeded(3890);
         let a4 = Sheet::standard(PaperSize::A4, Orientation::Landscape);
         let mut drawing = Drawing::new("Case", "en", "Sheet 1", a4, None, &Default::default(), &mut ids).unwrap();
         for path in [None, Some("../parts/plate.sc"), Some("../parts/block.sc")] {
@@ -858,12 +858,12 @@ mod tests {
     #[test]
     fn one_rule_rebases_every_link_for_save_as() {
         let root = absolute(Path::new("projects"));
-        let from = root.join("asm").join("case.solidcraft").to_string_lossy().into_owned();
-        let to = root.join("asm").join("v2").join("case.solidcraft").to_string_lossy().into_owned();
-        assert_eq!(rebase("../parts/plate.solidcraft", Some(&from), &to), "../../parts/plate.solidcraft");
+        let from = root.join("asm").join("case.gensolid").to_string_lossy().into_owned();
+        let to = root.join("asm").join("v2").join("case.gensolid").to_string_lossy().into_owned();
+        assert_eq!(rebase("../parts/plate.gensolid", Some(&from), &to), "../../parts/plate.gensolid");
         // A link kept whole (the design had no file yet) becomes relative too.
-        let whole = root.join("parts").join("plate.solidcraft").to_string_lossy().into_owned();
-        assert_eq!(rebase(&whole, None, &to), "../../parts/plate.solidcraft");
+        let whole = root.join("parts").join("plate.gensolid").to_string_lossy().into_owned();
+        assert_eq!(rebase(&whole, None, &to), "../../parts/plate.gensolid");
     }
 
     /// A design deep in folders makes a drawing source's whole path longer than any parameter
@@ -871,11 +871,11 @@ mod tests {
     /// keeps the file it names, relative in the file, while the design in memory is never rewritten.
     #[test]
     fn a_deep_folder_resolves_to_a_long_absolute_path() {
-        use solidcraft_doc::drawing::{Drawing, Source};
-        use solidcraft_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
+        use gensolid_doc::drawing::{Drawing, Source};
+        use gensolid_geom::drawing_sheet::{Orientation, PaperSize, Sheet};
         let deep = (0..25).fold(absolute(Path::new("projects")), |dir, i| dir.join(format!("{i:02}{}", "f".repeat(198))));
         let design = deep.join("asm").join("case.sc").to_string_lossy().into_owned();
-        let mut ids = solidcraft_doc::ids::IdSource::seeded(3890);
+        let mut ids = gensolid_doc::ids::IdSource::seeded(3890);
         let a4 = Sheet::standard(PaperSize::A4, Orientation::Landscape);
         let mut drawing = Drawing::new("Case", "en", "Sheet 1", a4, None, &Default::default(), &mut ids).unwrap();
         let id = drawing.allocate_id(&mut ids).unwrap();
@@ -969,7 +969,7 @@ mod tests {
 
     /// One folder per test, with the files it needs.
     fn folder(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-design-link-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-design-link-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -979,8 +979,8 @@ mod tests {
     fn reading_a_linked_design_reports_its_state_and_reason() {
         let dir = folder("read");
         let good = dir.join("plate.sc");
-        std::fs::write(&good, solidcraft_io::write_design(&Document::new("plate")).unwrap()).unwrap();
-        let read = read_linked_file(&good, None, false).map(|bytes| solidcraft_io::read_design(&bytes).map(|d| d.name).ok());
+        std::fs::write(&good, gensolid_io::write_design(&Document::new("plate")).unwrap()).unwrap();
+        let read = read_linked_file(&good, None, false).map(|bytes| gensolid_io::read_design(&bytes).map(|d| d.name).ok());
         assert_eq!(read, Ok(Some("plate".to_string())));
         assert_eq!(link_presence(&good, None), None);
         let state = |file: &Path| read_linked_file(file, None, false).err().map(|e| (e.state, e.reason));
@@ -996,17 +996,17 @@ mod tests {
         assert_eq!(read_linked_file(&dir.join("part.step"), None, false), Ok(b"ISO-10303-21;".to_vec()));
         std::fs::create_dir_all(dir.join("folder.sc")).unwrap();
         assert!(matches!(state(&dir.join("folder.sc")), Some((LinkState::Unreadable, _))));
-        // A design a newer SolidCraft saved is read like any other, and opens saying so (#12166).
-        let mut newer: serde_json::Value = serde_json::from_slice(&solidcraft_io::write_design(&Document::new("next")).unwrap()).unwrap();
-        newer["format"] = serde_json::json!(solidcraft_doc::format::format_string(solidcraft_doc::format::FORMAT + 1));
+        // A design a newer GenSolid saved is read like any other, and opens saying so (#12166).
+        let mut newer: serde_json::Value = serde_json::from_slice(&gensolid_io::write_design(&Document::new("next")).unwrap()).unwrap();
+        newer["format"] = serde_json::json!(gensolid_doc::format::format_string(gensolid_doc::format::FORMAT + 1));
         std::fs::write(dir.join("next.sc"), newer.to_string()).unwrap();
         let opened =
-            read_linked_file(&dir.join("next.sc"), None, false).map(|bytes| solidcraft_io::read_design(&bytes).map(|d| d.newer_file.is_some()).ok());
+            read_linked_file(&dir.join("next.sc"), None, false).map(|bytes| gensolid_io::read_design(&bytes).map(|d| d.newer_file.is_some()).ok());
         assert_eq!(opened, Ok(Some(true)));
         // Not allowed: outside the folders an agent may use, without saying whether it exists.
         let inside = dir.join("inside");
         std::fs::create_dir_all(&inside).unwrap();
-        solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::new([inside])), || {
+        gensolid_io::vfs::scoped(Some(gensolid_io::vfs::PathScope::new([inside])), || {
             assert_eq!(state(&good).map(|s| s.0), Some(LinkState::NotAllowed));
             assert_eq!(link_presence(&missing, None).map(|p| p.state), Some(LinkState::NotAllowed));
         });
@@ -1023,14 +1023,14 @@ mod tests {
     /// reading it asks nothing of the disk or the network (#7372).
     #[test]
     fn network_and_device_paths_are_refused_before_anything_is_read() {
-        let calls = solidcraft_io::vfs::file_calls();
+        let calls = gensolid_io::vfs::file_calls();
         let network = Path::new(r"\\fileserver\share\standard.sc");
         let refused = read_linked_file(network, None, false).err();
         assert!(matches!(&refused, Some(p) if p.state == LinkState::NotAllowed && p.reason.contains("fileserver")), "{refused:?}");
         assert_eq!(link_presence(network, None).map(|p| p.state), Some(LinkState::NotAllowed));
         let device = Path::new(r"\\.\pipe\standard.sc");
         assert_eq!(read_linked_file(device, None, false).err().map(|p| p.state), Some(LinkState::Unreadable));
-        assert_eq!(solidcraft_io::vfs::file_calls(), calls, "a refused path asked the file system");
+        assert_eq!(gensolid_io::vfs::file_calls(), calls, "a refused path asked the file system");
     }
 
     #[test]
@@ -1090,7 +1090,7 @@ mod tests {
         for (idx, link) in links.iter().enumerate() {
             doc.links.insert(idx as u64 + 1, DesignLink { path: (*link).to_string(), ..Default::default() });
         }
-        std::fs::write(path, solidcraft_io::write_design_container(&doc).unwrap()).unwrap();
+        std::fs::write(path, gensolid_io::write_design_container(&doc).unwrap()).unwrap();
     }
 
     #[cfg(unix)]

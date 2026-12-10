@@ -35,11 +35,11 @@
 //! oracle test (`crate::gpu_composite::oracle`) in colour, another content channel and the mask,
 //! for each setting value, set to Disable too, at opacity below 1 with a non-Normal blend.
 
-use texturecraft_core::{
+use gentexture_core::{
     ChannelKind, ConversionMode, CurvePreset, Effect, Filter, GradientInput, GrayscaleMode, ImageInput, POSTERIZE_LEVELS_MAX, POSTERIZE_LEVELS_MIN,
     finite_unit, lum,
 };
-use texturecraft_texel::linear_to_srgb;
+use gentexture_texel::linear_to_srgb;
 
 use super::packages::{POINT_OP_BITS, POINT_OPCODES};
 use super::{CompositeProgram, Operation, ProceduralInputs, stack};
@@ -246,13 +246,13 @@ pub(super) fn band_uniform(_program: &CompositeProgram) -> [u32; 4] {
 mod tests {
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageStore, PixelStore};
+    use gentexture_core::{
         BlendMode, Channel, ChannelFormat, ChannelKind, ContentsOffset, ConversionMode, CurvePreset, Effect, EffectKind, Fill, Filter, GradientInput,
         GrayscaleConversion, GrayscaleMode, Layer, LayerId, LayerKind, Mask, MaskBackground, Project, Source, TextureSet,
     };
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{TILE, to_u16, to_u16_signed};
+    use gentexture_geom::primitives;
+    use gentexture_texel::{TILE, to_u16, to_u16_signed};
 
     use crate::gpu_composite::CompositeRegion;
     use crate::gpu_composite::oracle::{OracleCase, Tolerance, assert_matches_cpu, compile_effects, effect, headless};

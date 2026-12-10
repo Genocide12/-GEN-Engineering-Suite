@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_color::{PixelFormat, SampleType};
+use genphoto_color::{PixelFormat, SampleType};
 mod adversarial_native;
 mod ext;
 mod mosaic;
@@ -167,10 +167,10 @@ fn nonpositive_tile_sizes_match_one_pixel_tiles() {
             for tile in [0, -64, i32::MIN] {
                 let actual = apply_tiled(&source, &params, area, area, None, tile, Some(area));
                 assert_eq!(actual.read_region(area), expected.read_region(area), "{}: {depth:?}, tile={tile}", params.label());
-                let cancellable = apply_tiled_with(&source, &params, area, area, None, tile, Some(area), &photocraft_raster::Interrupt::NONE)
+                let cancellable = apply_tiled_with(&source, &params, area, area, None, tile, Some(area), &genphoto_raster::Interrupt::NONE)
                     .expect("a nonpositive tile size is normalized, not rejected");
                 assert_eq!(cancellable.read_region(area), expected.read_region(area), "{}: {depth:?}, tile={tile}", params.label());
-                let cancelled = photocraft_raster::Interrupt::cancel_only(&|| true);
+                let cancelled = genphoto_raster::Interrupt::cancel_only(&|| true);
                 assert!(apply_tiled_with(&source, &params, area, area, None, tile, Some(area), &cancelled).is_none());
             }
         }
@@ -752,7 +752,7 @@ fn radial_spin_keeps_an_opaque_layer_opaque_at_the_corners() {
     for px in src.data.as_chunks_mut::<4>().0 {
         px.copy_from_slice(&[0.8, 0.5, 0.2, 1.0]);
     }
-    let ctx = Ctx { bounds: b, mode: photocraft_color::ColorMode::Rgb, alpha: true };
+    let ctx = Ctx { bounds: b, mode: genphoto_color::ColorMode::Rgb, alpha: true };
     for method in [RadialMethod::Spin, RadialMethod::Zoom] {
         let params = FilterParams::RadialBlur { amount: 10.0, method, quality: RadialQuality::Good, center_x: 0.5, center_y: 0.5 };
         let out = kernel(&params, &src, b, &ctx);

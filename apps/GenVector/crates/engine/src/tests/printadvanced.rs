@@ -3,9 +3,9 @@
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeKind};
-use vectorcraft_pdf::PrintSettings;
-use vectorcraft_render::{RenderOptions, Renderer};
+use genvector_doc::{Document, NodeKind};
+use genvector_pdf::PrintSettings;
+use genvector_render::{RenderOptions, Renderer};
 
 use crate::*;
 
@@ -43,10 +43,10 @@ fn pixels(doc: &Document, opts: RenderOptions) -> Vec<u8> {
 /// The pixel of the page `pdf` prints at document point `(x, y)` of the first sheet.
 fn printed_pixel(s: &mut Session, settings: Value, (x, y): (f64, f64)) -> [u8; 4] {
     let v = s.execute("file.print", &json!({ "settings": settings })).unwrap();
-    let bytes = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     let pv = s.execute("print.preview", &json!({ "settings": settings })).unwrap();
     let t: Vec<f64> = pv["sheets"][0]["transform"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
-    let back = vectorcraft_pdf::import(&bytes).unwrap();
+    let back = genvector_pdf::import(&bytes).unwrap();
     let page = back.artboards[0].rect;
     let (px, py) = (page.x0 + t[0] * x + t[2] * y + t[4], page.y0 + t[1] * x + t[3] * y + t[5]);
     let img = Renderer::new().render_region(&back, Rect::new(px - 0.5, py - 0.5, px + 0.5, py + 0.5), 1.0, true);
@@ -61,7 +61,7 @@ fn near(a: [u8; 4], b: [u8; 4]) -> bool {
 fn simulated_overprints_print_what_overprint_preview_shows() {
     let (mut s, _) = session();
     let preview = pixels(doc(&s), RenderOptions { overprint_preview: true, ..Default::default() });
-    let simulated = vectorcraft_pdf::printed_document(doc(&s), &settings(json!({"advanced": {"overprints": "simulate"}})));
+    let simulated = genvector_pdf::printed_document(doc(&s), &settings(json!({"advanced": {"overprints": "simulate"}})));
     assert_eq!(pixels(&simulated, RenderOptions::default()), preview, "the same pixels as Overprint Preview");
     assert_ne!(pixels(doc(&s), RenderOptions::default()), preview, "overprinting shows");
     // On the printed page too: where yellow overprints cyan it prints green; discarded, yellow.
@@ -113,8 +113,8 @@ fn print_as_bitmap_prints_an_image_of_each_artboard() {
     assert_eq!(pixels(&bitmap, RenderOptions::default()).len(), pixels(doc(&s), RenderOptions::default()).len());
     let v = s.execute("file.print", &json!({"settings": {"advanced": {"printAsBitmap": true}, "skipBlank": true}})).unwrap();
     assert_eq!(v["pages"], 1, "the blank artboard is skipped");
-    let bytes = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
-    let back = vectorcraft_pdf::import(&bytes).unwrap();
+    let bytes = genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+    let back = genvector_pdf::import(&bytes).unwrap();
     let (mut images, mut paths) = (0, 0);
     back.walk(|n| match n.kind {
         NodeKind::Image(_) => images += 1,
@@ -148,7 +148,7 @@ fn print_as_bitmap_prints_all_of_a_long_artboard() {
         }
     });
     let [(width, b)] = placed[..] else { panic!("one image: {placed:?}") };
-    assert!(width <= vectorcraft_render::MAX_RASTER_SIDE, "{width} pixels");
+    assert!(width <= genvector_render::MAX_RASTER_SIDE, "{width} pixels");
     assert!(b.x0 <= 0.0 && b.x1 >= 9000.0, "the image covers the artboard: {b:?}");
 }
 
@@ -190,7 +190,7 @@ struct Printed {
 fn printed_images(s: &mut Session, settings: &Value) -> Printed {
     let warnings = |v: &Value| -> Vec<String> { v["warnings"].as_array().unwrap().iter().filter_map(Value::as_str).map(str::to_string).collect() };
     let v = s.execute("file.print", &json!({ "settings": settings })).unwrap();
-    let back = vectorcraft_pdf::import(&vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let back = genvector_pdf::import(&genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     let (mut pdf, mut placed) = (vec![], vec![]);
     back.walk(|n| {
         if let NodeKind::Image(im) = &n.kind {
@@ -200,7 +200,7 @@ fn printed_images(s: &mut Session, settings: &Value) -> Printed {
     });
     let mut all = warnings(&v);
     let v = s.execute("file.print", &json!({ "settings": settings, "format": "postscript" })).unwrap();
-    let ps = String::from_utf8_lossy(&vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).into_owned();
+    let ps = String::from_utf8_lossy(&genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).into_owned();
     let mut sizes = vec![];
     for part in ps.split("<< /ImageType ").skip(1) {
         let after = |key: &str| part.split_once(key).and_then(|(_, r)| r.split_whitespace().next()).and_then(|n| n.parse::<u32>().ok());
@@ -333,7 +333,7 @@ fn a_bitmap_resolution_the_pixel_limits_lower_is_named() {
     let note = "Print as Bitmap prints at 262 ppi, not the 600 ppi bitmapResolution asks for";
     assert_eq!(p.warnings.iter().filter(|w| w.starts_with(note)).count(), 2, "{:?}", p.warnings);
     let [(w, _)] = p.pdf[..] else { panic!("one image: {:?}", p.pdf) };
-    assert!((32_000..=vectorcraft_render::MAX_RASTER_SIDE).contains(&w), "{w} pixels");
+    assert!((32_000..=genvector_render::MAX_RASTER_SIDE).contains(&w), "{w} pixels");
     assert_eq!(p.ps, p.pdf);
     let pv = s.execute("print.preview", &json!({ "settings": set })).unwrap();
     assert!(pv["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().starts_with(note)), "{}", pv["warnings"]);

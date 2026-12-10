@@ -1,6 +1,6 @@
 //! Ordered Cholesky and Schur-complement solves for bounded spline fitting.
 //!
-//! Migrated from SolidCraft's original fill solver. Both Cholesky variants and
+//! Migrated from GenSolid's original fill solver. Both Cholesky variants and
 //! the ordered-map Schur reduction retain their existing arithmetic order.
 //! Deviations: malformed public dimensions are refused before allocation or
 //! reduction; allocation failure uses the standard kernel failure path.

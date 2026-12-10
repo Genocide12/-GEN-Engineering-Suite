@@ -44,7 +44,7 @@
   "sources": [],
   "traced_ops": [],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the smallest radius of a sketch ellipse",
   "why_not": [

@@ -1,6 +1,6 @@
 # Checks index.json on every pull request and push: schema, unique ids, every release's download
-# (size + SHA-256), then installs every package with the real EffectCraft loader.
-# Lives at .github/workflows/validate.yml in storytold/effectcraft-plugins.
+# (size + SHA-256), then installs every package with the real GenEffect loader.
+# Lives at .github/workflows/validate.yml in storytold/geneffect-plugins.
 name: Validate
 
 on:
@@ -18,13 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check out EffectCraft
+      - name: Check out GenEffect
         uses: actions/checkout@v4
         with:
-          repository: storytold/effectcraft
-          path: effectcraft
+          repository: storytold/geneffect
+          path: geneffect
 
-      # The CLI links the UI crate, which needs these to build (same list as EffectCraft's CI).
+      # The CLI links the UI crate, which needs these to build (same list as GenEffect's CI).
       - name: System packages
         run: |
           sudo apt-get update
@@ -35,13 +35,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: effectcraft
+          workspaces: geneffect
 
-      - name: Build effectcraft-cli
-        working-directory: effectcraft
-        run: cargo build -p effectcraft-cli
+      - name: Build geneffect-cli
+        working-directory: geneffect
+        run: cargo build -p geneffect-cli
 
       - name: Validate the catalog
         env:
-          EFFECTCRAFT_CLI: ${{ github.workspace }}/effectcraft/target/debug/effectcraft-cli
+          GENEFFECT_CLI: ${{ github.workspace }}/geneffect/target/debug/geneffect-cli
         run: bash scripts/validate.sh index.json

@@ -32,6 +32,6 @@
   "ungraded": [],
   "what": "plastic.boss 2 across and 12 high with a 5 degree draft: the taper closes the post before its top",
   "why_not": [
-    "the failure is SolidCraft's, not a kernel operation's: step 2 (plastic.boss): the draft closes the boss before its top"
+    "the failure is GenSolid's, not a kernel operation's: step 2 (plastic.boss): the draft closes the boss before its top"
   ]
 }

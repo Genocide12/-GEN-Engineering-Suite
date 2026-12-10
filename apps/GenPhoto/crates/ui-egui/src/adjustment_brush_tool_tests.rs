@@ -6,18 +6,18 @@ use egui::accesskit::Role;
 use egui::{Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::{Adjustment, LayerContent};
+use genphoto_doc::{Adjustment, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::panels::toolbar::TOOL_SECTIONS;
 use crate::state::Tool;
 
 /// A 200 x 200 document with a painted layer active and the Adjustment Brush picked, its brush
 /// swapped in as a frame does.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 200, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("edit.fill", json!({"color": "#808080"})).unwrap();
@@ -25,38 +25,38 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut GenPhotoApp) {
     app.ui.tool = Tool::AdjustmentBrush;
     crate::paint_mouse::sync_tool_brush(app);
     app.sync_views();
 }
 
-fn stroke(app: &mut PhotocraftApp, y: f64) {
+fn stroke(app: &mut GenPhotoApp, y: f64) {
     tool_event(app, ToolEvent::Down { x: 40.0, y, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Move { x: 160.0, y, pressure: 1.0 }, Modifiers::NONE);
     tool_event(app, ToolEvent::Up { x: 160.0, y }, Modifiers::NONE);
     app.sync_views();
 }
 
-fn active(app: &PhotocraftApp) -> &photocraft_doc::Layer {
+fn active(app: &GenPhotoApp) -> &genphoto_doc::Layer {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap()
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().doc.walk().len()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
-fn mask_at(app: &PhotocraftApp, x: i32, y: i32) -> f32 {
+fn mask_at(app: &GenPhotoApp, x: i32, y: i32) -> f32 {
     active(app).mask.as_ref().expect("a mask").surface.sample_channel(x, y, 0)
 }
 
 /// The messages of the open framework alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &GenPhotoApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
@@ -80,11 +80,11 @@ fn it_starts_with_a_100_px_soft_round() {
     assert_eq!((b.size, b.hardness), (100.0, 0.0));
 }
 
-fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
+fn bar(app: Box<GenPhotoApp>) -> Harness<'static, Box<GenPhotoApp>> {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1800.0, 200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<GenPhotoApp>| {
             crate::panels::options_bar(app, ui);
             crate::dialogs::run(app, ui);
         },
@@ -95,7 +95,7 @@ fn bar(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
 }
 
 /// The centre x of the control named `label` (not a caption's text node).
-fn x_of(h: &Harness<'static, Box<PhotocraftApp>>, label: &str) -> f32 {
+fn x_of(h: &Harness<'static, Box<GenPhotoApp>>, label: &str) -> f32 {
     let named = h.query_all_by_label(label).find(|n| n.accesskit_node().role() != Role::Label);
     let all = || h.query_all_by_role(Role::Button).filter_map(|n| n.accesskit_node().label()).collect::<Vec<_>>();
     named.unwrap_or_else(|| panic!("no {label:?} in {:?}", all())).rect().center().x
@@ -207,6 +207,6 @@ fn indexed_color_alerts_at_the_press_and_changes_nothing() {
     pick(&mut app);
     let (n, past) = (layers(&app), steps(&app));
     stroke(&mut app, 100.0);
-    assert_eq!(alerts(&app), [photocraft_engine::adjustment_brush_cmds::INDEXED_ALERT]);
+    assert_eq!(alerts(&app), [genphoto_engine::adjustment_brush_cmds::INDEXED_ALERT]);
     assert_eq!((layers(&app), steps(&app)), (n, past));
 }

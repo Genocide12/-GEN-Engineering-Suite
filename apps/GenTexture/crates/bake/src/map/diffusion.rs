@@ -1,4 +1,4 @@
-use texturecraft_texel::DilationMap;
+use gentexture_texel::DilationMap;
 
 pub(crate) fn diffuse(pixels: &mut [f32], components: usize, padding: &DilationMap, tile_size: (usize, usize)) {
     let width = padding.width as usize;

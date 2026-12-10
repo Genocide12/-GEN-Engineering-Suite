@@ -1,4 +1,4 @@
-//! SolidCraft policy and transactions for the shared Craft plugin host.
+//! GenSolid policy and transactions for the shared Craft plugin host.
 
 use crate::{EngineError, Result, Session};
 pub use craft_plugin::ui;
@@ -218,7 +218,7 @@ impl AppState {
     }
 
     /// History restores authored links, not observations of a different source or version.
-    pub(crate) fn prune_link_changes(&mut self, doc: &solidcraft_doc::Document) {
+    pub(crate) fn prune_link_changes(&mut self, doc: &gensolid_doc::Document) {
         let current = |component: &u64, change: &LinkChange| {
             doc.links
                 .get(component)
@@ -279,7 +279,7 @@ impl AppState {
         let Some(dir) = self.plugins_dir().filter(|_| self.stored.is_some()) else { return };
         if let Some(synced) = self.stored.as_mut() {
             let grants = &mut self.grants;
-            solidcraft_io::vfs::scoped(None, || synced.refresh(&dir, grants));
+            gensolid_io::vfs::scoped(None, || synced.refresh(&dir, grants));
         }
     }
 
@@ -310,17 +310,17 @@ impl AppState {
 }
 
 pub fn parse_manifest(text: &[u8], folder: &str) -> Result<Manifest> {
-    let manifest = craft_plugin::parse_manifest_for_version(text, folder, "SolidCraft", env!("CARGO_PKG_VERSION"))?;
+    let manifest = craft_plugin::parse_manifest_for_version(text, folder, "GenSolid", env!("CARGO_PKG_VERSION"))?;
     validate_manifest(manifest)
 }
 
 /// Parse a manifest with its package's layout files, through the caller's file scope.
 pub fn parse_package_manifest(text: &[u8], folder: &str, dir: &Path) -> Result<Manifest> {
-    let manifest = craft_plugin::parse_manifest_with_layouts(text, folder, "SolidCraft", env!("CARGO_PKG_VERSION"), |file| {
+    let manifest = craft_plugin::parse_manifest_with_layouts(text, folder, "GenSolid", env!("CARGO_PKG_VERSION"), |file| {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let check = |at: &Path| -> craft_plugin::Result<()> {
-                solidcraft_io::vfs::check(&at.to_string_lossy()).map_err(|e| layout_file_error(file, &e.to_string()))?;
+                gensolid_io::vfs::check(&at.to_string_lossy()).map_err(|e| layout_file_error(file, &e.to_string()))?;
                 let meta = std::fs::symlink_metadata(at).map_err(|e| layout_file_error(file, &e.to_string()))?;
                 if meta.file_type().is_symlink() {
                     return Err(layout_file_error(file, "links are not allowed"));
@@ -334,7 +334,7 @@ pub fn parse_package_manifest(text: &[u8], folder: &str, dir: &Path) -> Result<M
                 check(&at)?;
             }
         }
-        solidcraft_io::vfs::read(&dir.join(file).to_string_lossy(), craft_plugin::ui::MAX_LAYOUT_FILE_BYTES)
+        gensolid_io::vfs::read(&dir.join(file).to_string_lossy(), craft_plugin::ui::MAX_LAYOUT_FILE_BYTES)
             .map_err(|e| layout_file_error(file, &e.to_string()))
     })?;
     validate_manifest(manifest)
@@ -353,13 +353,13 @@ fn validate_manifest(manifest: Manifest) -> Result<Manifest> {
         for entry in &runtime.entries {
             let id = format!("{}.{}", manifest.id, entry.name);
             if crate::find_command(&id).is_some() {
-                return Err(refuse("runtime.entries", format!("entry `{id}` conflicts with a SolidCraft command")));
+                return Err(refuse("runtime.entries", format!("entry `{id}` conflicts with a GenSolid command")));
             }
         }
         if let Some(group) = runtime.permissions.command_groups.iter().find(|g| !COMMAND_GROUPS.contains(&g.as_str())) {
             return Err(refuse(
                 "runtime.permissions.command_groups",
-                format!("unknown command group `{group}`; SolidCraft has {}", COMMAND_GROUPS.join(", ")),
+                format!("unknown command group `{group}`; GenSolid has {}", COMMAND_GROUPS.join(", ")),
             ));
         }
         if runtime.is_exporter() {
@@ -373,7 +373,7 @@ fn validate_manifest(manifest: Manifest) -> Result<Manifest> {
             if catalog_command(command).is_none() {
                 return Err(refuse(
                     "runtime.commands",
-                    format!("uses `{command}`, which this version of SolidCraft does not have; update SolidCraft or the plugin"),
+                    format!("uses `{command}`, which this version of GenSolid does not have; update GenSolid or the plugin"),
                 ));
             }
             if let Some(group) = command_group(command)
@@ -425,12 +425,12 @@ const FILE_COMMANDS: &[&str] = &[
 /// reads of those links stay within them. Process wide; the newest entry for
 /// a file wins. Never trimmed, since a plugin could otherwise push its own entry out: once it
 /// holds [`MAX_LINK_SCOPES`], plugins' file and design commands are refused instead.
-static LINK_SCOPES: std::sync::Mutex<Vec<(String, solidcraft_io::vfs::PathScope)>> = std::sync::Mutex::new(Vec::new());
+static LINK_SCOPES: std::sync::Mutex<Vec<(String, gensolid_io::vfs::PathScope)>> = std::sync::Mutex::new(Vec::new());
 const MAX_LINK_SCOPES: usize = 4096;
 
 /// Remember that a plugin brought in a link to `file` (a link path as the design keeps it in
 /// memory) while it could read only within `scope`.
-pub fn remember_link_scope(file: &str, scope: solidcraft_io::vfs::PathScope) {
+pub fn remember_link_scope(file: &str, scope: gensolid_io::vfs::PathScope) {
     let Ok(mut scopes) = LINK_SCOPES.lock() else { return };
     match scopes.iter_mut().find(|(f, _)| f == file) {
         Some(entry) => entry.1 = scope,
@@ -444,7 +444,7 @@ fn link_scopes_full() -> bool {
 }
 
 /// The folders a plugin could read when it inserted the link to `file`, if one did.
-pub fn link_read_scope(file: &str) -> Option<solidcraft_io::vfs::PathScope> {
+pub fn link_read_scope(file: &str) -> Option<gensolid_io::vfs::PathScope> {
     LINK_SCOPES.lock().ok()?.iter().find(|(f, _)| f == file).map(|(_, s)| s.clone())
 }
 
@@ -481,7 +481,7 @@ fn changed_by(live: &Session, computed: &Session) -> bool {
 
 /// The first feature of `after` that fails and did not fail the same way in `before`, or that the
 /// run added or changed: a plugin run may not leave one behind.
-fn newly_failing<'a>(before: &Session, after: &'a Session) -> Option<&'a solidcraft_doc::FeatureResult> {
+fn newly_failing<'a>(before: &Session, after: &'a Session) -> Option<&'a gensolid_doc::FeatureResult> {
     after.model.results.iter().find(|r| {
         r.error.is_some()
             && (before.model.result(r.id).map(|was| &was.error) != Some(&r.error) || before.doc.feature(r.id) != after.doc.feature(r.id))
@@ -518,12 +518,12 @@ fn approved_file_folders(granted: &[FileGrant], requested: &[craft_plugin::FileP
 }
 
 /// `params` with each string written `grant:<name>/…` replaced by that file's path in the folder
-/// granted as `<name>` ([`solidcraft_io::vfs::grant_path`]), at any depth, so a plugin's `file`
+/// granted as `<name>` ([`gensolid_io::vfs::grant_path`]), at any depth, so a plugin's `file`
 /// and `doc` commands name a file without knowing where its folder is. Other strings stay as they
 /// are. Parsed JSON is at most 128 levels deep (serde_json's limit), which bounds the recursion.
 fn resolve_grant_paths(params: &Value, grants: &[(&str, &Path)]) -> std::io::Result<Value> {
     Ok(match params {
-        Value::String(text) => match solidcraft_io::vfs::grant_path(text, grants) {
+        Value::String(text) => match gensolid_io::vfs::grant_path(text, grants) {
             Some(path) => Value::String(path?),
             None => params.clone(),
         },
@@ -575,11 +575,11 @@ pub fn read_package(path: &str) -> Result<Package> {
     let dir = Path::new(path);
     let folder = dir.file_name().and_then(|s| s.to_str()).ok_or_else(|| error("package needs an id folder"))?;
     let manifest_path = dir.join("plugin.json");
-    let bytes = solidcraft_io::vfs::read(&manifest_path.to_string_lossy(), MAX_MANIFEST_BYTES).map_err(|e| error(e.to_string()))?;
+    let bytes = gensolid_io::vfs::read(&manifest_path.to_string_lossy(), MAX_MANIFEST_BYTES).map_err(|e| error(e.to_string()))?;
     let manifest = parse_package_manifest(&bytes, folder, dir)?;
     let component = if let Some(runtime) = &manifest.runtime {
         let module_path = dir.join(&runtime.module);
-        solidcraft_io::vfs::read(&module_path.to_string_lossy(), runtime.max_component_bytes()).map_err(|e| error(e.to_string()))?
+        gensolid_io::vfs::read(&module_path.to_string_lossy(), runtime.max_component_bytes()).map_err(|e| error(e.to_string()))?
     } else {
         Vec::new()
     };
@@ -628,7 +628,7 @@ pub fn is_installed_folder(session: &Session, folder: &str) -> bool {
 /// plugin tool call names a plugin, never a path, and the plugins folder is the app's own. Any
 /// other folder is read through the caller's scope, as `plugin.inspect` reads it.
 pub fn with_installed<T>(session: &Session, folder: &str, read: impl FnOnce() -> T) -> T {
-    if is_installed_folder(session, folder) { solidcraft_io::vfs::scoped(None, read) } else { read() }
+    if is_installed_folder(session, folder) { gensolid_io::vfs::scoped(None, read) } else { read() }
 }
 
 /// The ceilings a package runs under: the app's, raised to the fuel and memory the user approved
@@ -686,7 +686,7 @@ pub(super) fn resolved_package_hash(text: &[u8], component: &[u8], manifest: &Ma
 
 pub(super) fn package_hash(manifest: &[u8], component: &[u8]) -> String {
     let mut digest = Sha256::new();
-    digest.update(b"solidcraft-plugin-approval-v1\0");
+    digest.update(b"gensolid-plugin-approval-v1\0");
     digest.update((manifest.len() as u64).to_le_bytes());
     digest.update(manifest);
     digest.update(component);
@@ -752,7 +752,7 @@ fn update_dialog_with_schema(
         scratch.plugin_state.user.user_storage_caller =
             package.manifest.granted_capabilities().iter().any(|c| c.starts_with("user-storage@")).then(|| package.manifest.id.clone());
         scratch.plugin_state.storage_caller = storage_caller(&package.manifest, rt);
-        let host = SolidCraftHost {
+        let host = GenSolidHost {
             session: scratch,
             input_folders: Vec::new(),
             transaction: None,
@@ -1004,7 +1004,7 @@ fn run_package(
         // Only `doc.info` reads it, and only with `doc`: skip the dirty check for every other run.
         scratch.plugin_state.caller_design = groups.contains("doc").then(|| session.doc_info());
         scratch.plugin_state.storage_caller = storage_caller(&package.manifest, rt);
-        let host = SolidCraftHost {
+        let host = GenSolidHost {
             session: scratch,
             input_folders,
             transaction: None,
@@ -1023,7 +1023,7 @@ fn run_package(
         let approved = host.granted_folders();
         let file_read_folders = approved_file_folders(&approved, &rt.permissions.files, false);
         let file_folders = approved_file_folders(&approved, &rt.permissions.files, true);
-        let host = SolidCraftHost { file_folders, file_read_folders, ..host };
+        let host = GenSolidHost { file_folders, file_read_folders, ..host };
         let event = panels::event_for(&package.manifest, entry, ui_event)?;
         let (host, result) = match event {
             Some(event) => craft_plugin_wasm::run_ui_event(host, &package.manifest, &package.component, entry, params, &event),
@@ -1087,7 +1087,7 @@ mod tools;
 pub use tools::{explain_importer, explain_named, missing_grant, structured_error as structured_tool_error, tools};
 
 /// The application adapter owns a scratch transaction. Wasmtime sees only PluginHost.
-pub struct SolidCraftHost {
+pub struct GenSolidHost {
     pub session: Session,
     input_folders: Vec<FileGrant>,
     transaction: Option<Session>,
@@ -1112,7 +1112,7 @@ pub struct SolidCraftHost {
     user_data: Option<user_storage::Pending>,
 }
 
-impl SolidCraftHost {
+impl GenSolidHost {
     fn user_storage_identity(&self) -> craft_plugin::Result<(PathBuf, String)> {
         let id =
             self.session.plugin_state.user.user_storage_caller.clone().filter(|id| valid_id(id)).ok_or_else(|| HostError::PermissionDenied {
@@ -1142,7 +1142,7 @@ impl SolidCraftHost {
     /// Keep the last view command. `view.fit` and `view.home` frame in the window.
     /// `view.navigate` does not store a camera; its reply is what the navigator applies.
     /// Any other command that changes `session.camera` keeps that camera.
-    fn note_view(&mut self, name: &str, reply: &Value, before: Option<solidcraft_viewport::Camera>, after: Option<solidcraft_viewport::Camera>) {
+    fn note_view(&mut self, name: &str, reply: &Value, before: Option<gensolid_viewport::Camera>, after: Option<gensolid_viewport::Camera>) {
         if matches!(name, "view.fit" | "view.home") {
             self.view = Some(if name == "view.home" { crate::schema::plugin::PluginView::Home } else { crate::schema::plugin::PluginView::Fit });
         } else if name == "view.navigate" {
@@ -1170,9 +1170,9 @@ fn storage_error(call: &str, error: crate::EngineError) -> HostError {
 /// The commands an importer may run on its own design to check it: they read the model, and
 /// `timeline.roll_to` moves only that private session's marker.
 pub const EVALUATE_COMMANDS: &[&str] = &["document.inspect", "inspect.measure", "model.edges", "model.faces", "timeline.roll_to"];
-impl PluginHost for SolidCraftHost {
+impl PluginHost for GenSolidHost {
     fn importer_stage(&mut self, plugin: &str, preparing: bool) {
-        solidcraft_doc::progress::importer_stage(Some((plugin, preparing)));
+        gensolid_doc::progress::importer_stage(Some((plugin, preparing)));
     }
 
     fn open_form(&mut self, entry: &str, params: &Value) -> craft_plugin::Result<()> {
@@ -1201,11 +1201,11 @@ impl PluginHost for SolidCraftHost {
         }
     }
     fn evaluate_open(&mut self, design: &[u8]) -> craft_plugin::Result<()> {
-        let doc = solidcraft_io::read_design(design)
-            .map_err(|e| HostError::InvalidInput { field: "design".into(), reason: format!("SolidCraft can't read this design: {e}") })?;
+        let doc = gensolid_io::read_design(design)
+            .map_err(|e| HostError::InvalidInput { field: "design".into(), reason: format!("GenSolid can't read this design: {e}") })?;
         let validation = self.session.validation();
         // No file reaches this session: not a font, not a linked design.
-        let opened = solidcraft_io::vfs::scoped(Some(Default::default()), || Session::opened_at_validating(doc, None, None, validation));
+        let opened = gensolid_io::vfs::scoped(Some(Default::default()), || Session::opened_at_validating(doc, None, None, validation));
         self.evaluation = Some(Box::new(opened));
         Ok(())
     }
@@ -1214,7 +1214,7 @@ impl PluginHost for SolidCraftHost {
             return Err(HostError::PermissionDenied { permission: format!("evaluate: {command} is not one of {}", EVALUATE_COMMANDS.join(", ")) });
         }
         let s = self.evaluation.as_mut().ok_or_else(|| HostError::InvalidInput { field: "evaluate".into(), reason: "no design is open".into() })?;
-        Ok(solidcraft_io::vfs::scoped(Some(Default::default()), || s.execute(command, args)).unwrap_or_else(|e| json!({"error": e.to_string()})))
+        Ok(gensolid_io::vfs::scoped(Some(Default::default()), || s.execute(command, args)).unwrap_or_else(|e| json!({"error": e.to_string()})))
     }
     fn evaluate_close(&mut self) {
         self.evaluation = None;
@@ -1293,9 +1293,9 @@ impl PluginHost for SolidCraftHost {
                     .collect();
                 let resolved = resolve_grant_paths(params, &named).map_err(|e| HostError::PermissionDenied { permission: e.to_string() })?;
                 let folders = folders.iter().cloned();
-                let scope = match solidcraft_io::vfs::current_scope() {
-                    Some(caller) => solidcraft_io::vfs::PathScope::new(folders).without_hidden().intersect(&caller),
-                    None => solidcraft_io::vfs::PathScope::new(folders).without_hidden(),
+                let scope = match gensolid_io::vfs::current_scope() {
+                    Some(caller) => gensolid_io::vfs::PathScope::new(folders).without_hidden().intersect(&caller),
+                    None => gensolid_io::vfs::PathScope::new(folders).without_hidden(),
                 };
                 (scope, Some(resolved))
             }
@@ -1314,7 +1314,7 @@ impl PluginHost for SolidCraftHost {
         // Even implicit font and linked-design reads have no authority from a command grant.
         let ui_caller = s.plugin_state.ui_caller.clone();
         let link_scope = scope.clone();
-        let reply = solidcraft_io::vfs::scoped(Some(scope), || s.execute(name, params));
+        let reply = gensolid_io::vfs::scoped(Some(scope), || s.execute(name, params));
         // Replacing the design clears ambient callers. This component still owns its
         // active transaction and may populate its panels for the newly opened design.
         s.plugin_state.ui_caller = ui_caller;
@@ -1443,7 +1443,7 @@ impl PluginHost for SolidCraftHost {
         self.input_folders.clone()
     }
     fn granted_folders(&self) -> Vec<FileGrant> {
-        let scope = solidcraft_io::vfs::current_scope();
+        let scope = gensolid_io::vfs::current_scope();
         self.session
             .plugin_state
             .file_grants
@@ -1453,7 +1453,7 @@ impl PluginHost for SolidCraftHost {
             .collect()
     }
     fn authorize_file_path(&self, path: &Path, write: bool) -> craft_plugin::Result<()> {
-        if let Some(scope) = solidcraft_io::vfs::current_scope() {
+        if let Some(scope) = gensolid_io::vfs::current_scope() {
             // A write may make folders that do not exist yet (`write-file`): its nearest existing
             // ancestor must be in scope, as with `check_new`. A read needs the whole path to exist.
             let allowed = if write { scope.check_new(&path.to_string_lossy()) } else { scope.check(&path.to_string_lossy()) };
@@ -1463,11 +1463,11 @@ impl PluginHost for SolidCraftHost {
     }
     fn authorize_input_file_path(&self, path: &Path) -> craft_plugin::Result<()> {
         if cfg!(windows)
-            && let Some(reason) = solidcraft_io::vfs::windows_refusal(&path.to_string_lossy())
+            && let Some(reason) = gensolid_io::vfs::windows_refusal(&path.to_string_lossy())
         {
             return Err(HostError::PermissionDenied { permission: reason.into() });
         }
-        if let Some(scope) = solidcraft_io::vfs::current_scope() {
+        if let Some(scope) = gensolid_io::vfs::current_scope() {
             // The session's refusal names absolute folders and `--allow-path` roots; a plugin
             // only ever sees grant names and relative paths.
             return scope.check(&path.to_string_lossy()).map_err(|_| {
@@ -1491,10 +1491,10 @@ impl PluginHost for SolidCraftHost {
         self.messages.push(crate::schema::plugin::PluginMessage { level, message: clean });
     }
     fn progress(&mut self, fraction: f32, message: &str) {
-        solidcraft_doc::progress::item(Some((message, (fraction.clamp(0., 1.) * 100.) as usize, 100)));
+        gensolid_doc::progress::item(Some((message, (fraction.clamp(0., 1.) * 100.) as usize, 100)));
     }
     fn is_cancelled(&self) -> bool {
-        solidcraft_doc::progress::cancelled()
+        gensolid_doc::progress::cancelled()
     }
     #[cfg(any(test, feature = "test-support"))]
     fn time_limit_clock_stopped(&self) -> bool {

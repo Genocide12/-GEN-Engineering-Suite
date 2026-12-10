@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize,
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use soundcraft_model::TrackId;
+use gensound_model::TrackId;
 
 /// What [`Recorder::finish`] returns: the files of the takes that hold audio, a take's files in
 /// order, and the first problem met.
@@ -611,7 +611,7 @@ mod tests {
 
     #[test]
     fn a_failed_write_is_trouble_while_still_recording() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-failed-take-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-failed-take-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut take = TakeWriter::create(TrackId(1), vec![0], dir.join("Vox_01.wav"), 48_000, ONE_FILE).unwrap();
         take.file = File::open(&take.path).unwrap();
@@ -634,7 +634,7 @@ mod tests {
 
     #[test]
     fn takes_stream_into_their_files() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-takes-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-takes-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let gtr = TakeWriter::create(TrackId(1), vec![1, 2], dir.join("Gtr_01.wav"), 48_000, ONE_FILE).unwrap();
         let mut vox = TakeWriter::create(TrackId(2), vec![0], dir.join("Vox_01.wav"), 48_000, ONE_FILE).unwrap();
@@ -663,7 +663,7 @@ mod tests {
     #[test]
     fn a_channel_the_device_does_not_have_is_recorded_as_digital_silence() {
         // A track with no input records `usize::MAX`, a channel no device has.
-        let dir = std::env::temp_dir().join(format!("soundcraft-silent-take-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-silent-take-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut take = TakeWriter::create(TrackId(1), vec![usize::MAX, 0], dir.join("Vox_01.wav"), 48_000, ONE_FILE).unwrap();
         take.write(&[0.25; 200], 2);
@@ -675,7 +675,7 @@ mod tests {
     /// Files of 100 stereo or 200 mono frames: blocks that straddle a file's end are split there.
     #[test]
     fn a_take_that_fills_its_file_goes_on_in_the_next() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-parts-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-parts-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let files = TakeFiles { samples: 200, part };
         let gtr = TakeWriter::create(TrackId(1), vec![1, 2], dir.join("Gtr_01.wav"), 48_000, files).unwrap();
@@ -715,7 +715,7 @@ mod tests {
     /// keeps the full file as it was, header included; the file in the way is left alone.
     #[test]
     fn a_take_whose_next_file_cannot_be_made_stops_there() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-take-part-taken-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-take-part-taken-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let vox = TakeWriter::create(TrackId(1), vec![0], dir.join("Vox_01.wav"), 48_000, TakeFiles { samples: 100, part }).unwrap();
         std::fs::write(dir.join("Vox_01-2.wav"), b"someone else's").unwrap();
@@ -737,7 +737,7 @@ mod tests {
 
     #[test]
     fn a_take_sums_itself_up_for_drawing_while_it_records() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-live-take-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-live-take-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut take = TakeWriter::create(TrackId(4), vec![2, 0], dir.join("Gtr_01.wav"), 48_000, ONE_FILE).unwrap();
         let input: Vec<f32> = (0..300).flat_map(|f| [f as f32, -1.0, -(f as f32)]).collect();

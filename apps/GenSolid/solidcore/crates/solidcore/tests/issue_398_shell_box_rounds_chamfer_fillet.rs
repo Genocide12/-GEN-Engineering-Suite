@@ -1,4 +1,4 @@
-//! tangency-labs/solidcore#398: SolidCraft rig case shell/1525 (`tangency-labs/solidcraft`,
+//! tangency-labs/solidcore#398: GenSolid rig case shell/1525 (`tangency-labs/gensolid`,
 //! branch `kernel-smlib`, `tests/kernel-cases/shell/1525-shell-box-with-rounds-chamfer-and-fillet`):
 //! a 50 x 50 x 30 box, its four vertical edges rounded r10, a 5 mm chamfer round the base,
 //! a 4 mm fillet where the chamfer meets the wall, shelled 2 mm inward (open at the top, and
@@ -239,7 +239,7 @@ fn issue_398_closed_shell() {
     ));
 }
 
-/// The open-top shell, as the SolidCraft rig runs shell/1525, checked on the exact edges the
+/// The open-top shell, as the GenSolid rig runs shell/1525, checked on the exact edges the
 /// shell now always ends with (WR-545): `make_edges_on_analytics_exact` intersects the result's
 /// face-owned surfaces through its face services (the fork reaches each face through
 /// `SmSurface::GetFace`); without them it failed with `Unported(topology.face_p2)`. The
@@ -263,7 +263,7 @@ fn issue_398_open_top_shell_with_edges_on_analytics_exact() {
     // face's own part); it was 13701.73449509504 (2.3e-8 above) on the fitted extensions,
     // 13701.735330849975 (8.4e-8 above) with the flag off. With the rims' chamfer stored as
     // its cone (WR-572, unconditional since its flag was retired) the offset corner cones
-    // meet the cavity floor in their exact circles (tangency-labs/solidcraft#16587, asserted
+    // meet the cavity floor in their exact circles (tangency-labs/gensolid#16587, asserted
     // by `issue_398_open_top_shell_floor_meets_the_corner_cones_in_exact_circles`), so the
     // body is the closed form's: that test integrates it to within 1e-10 of the closed form at
     // accuracy 1e-12. At this test's accuracy (1e-6) it reads 13701.734183222, 1.5e-10 below
@@ -328,7 +328,7 @@ fn issue_398_by_step() {
     }
 }
 
-/// tangency-labs/solidcraft#16587: with the base chamfer's corners stored as cones, the
+/// tangency-labs/gensolid#16587: with the base chamfer's corners stored as cones, the
 /// open-top shell's floor (z = 2) meets each corner's offset cone (45°, apex 2√2 − 5 below the
 /// floor on the corner's axis) in its exact circle: z = 2, radius 7 − 2√2 about the corner's
 /// axis. So the floor's area is the closed form `A(3 + 2√2)` (the rounded square at inset

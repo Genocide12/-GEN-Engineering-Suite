@@ -1,6 +1,6 @@
 //! Finger-joint tool generation through the router's modelling.
 
-use solidcraft_kernel::{Body, KernelError, Result};
+use gensolid_kernel::{Body, KernelError, Result};
 
 /// Build each plate's cutters from two placed bodies. Placement matrices use the row-vector
 /// convention of [`Body::transform`]. The tools returned are in each body's local coordinates.

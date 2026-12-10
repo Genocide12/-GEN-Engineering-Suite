@@ -22,7 +22,7 @@ use std::hash::{Hash, Hasher};
 use std::io::Read;
 use std::sync::OnceLock;
 
-use photocraft_color::{ColorMode, SampleType};
+use genphoto_color::{ColorMode, SampleType};
 
 use super::lut3d_sample;
 use super::temperature_tint::{TABLE_ROWS, TABLE_SIZE, on_grid};

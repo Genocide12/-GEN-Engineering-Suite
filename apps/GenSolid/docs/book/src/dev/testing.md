@@ -3,7 +3,7 @@
 `cargo xtask ci` runs everything a pull request must pass: fmt, `xtask assets`,
 `xtask licences --check`, `xtask layers`, clippy with `-D warnings`, the tests with the `ci`
 profile and the wasm build check. Like a pull request, it leaves the heavy tests and the action
-matrix sample to the merge queue (`SOLIDCRAFT_TEST_HEAVY=1` runs them), and it builds each
+matrix sample to the merge queue (`GENSOLID_TEST_HEAVY=1` runs them), and it builds each
 shared crate on its own only when the change can affect it, without running its tests there
 (the workspace's test run runs them; `cargo xtask shared` runs them on their own).
 
@@ -57,8 +57,8 @@ not show that those pass.
 | Sketch fuzz | `crates/engine/tests/unit/cmd/sketch_fuzz_tests.rs` | random sketches through the solver and profile finder |
 | UI scenarios | `crates/ui-egui/tests/scenarios/*.json` | the real app, headless: clicks, keys, drags, assertions |
 | Layout tests | `crates/ui-egui/tests/ui_layout.rs`, `window_widths.rs` | panels and dialogs at every window width |
-| Design-file corpus | `apps/solidcraft-cli/tests/corpus` | every saved file version still opens and evaluates the same |
-| Kill mid-save | `apps/solidcraft-cli/tests/kill_mid_save.rs` | a save killed at any moment leaves a readable file |
+| Design-file corpus | `apps/gensolid-cli/tests/corpus` | every saved file version still opens and evaluates the same |
+| Kill mid-save | `apps/gensolid-cli/tests/kill_mid_save.rs` | a save killed at any moment leaves a readable file |
 | Reference tests | `cargo xtask oracle` → [docs/oracle.md](oracle.md) | parts rebuilt from `tests/oracle/*/recipe.json`, compared with analytic or FreeCAD expected values |
 
 ## Dependency advisories
@@ -114,31 +114,31 @@ debug build, say so in the PR.
 Run `cargo xtask test` to build with this profile and run the test binaries concurrently,
 with doc tests alongside. Arguments after `--` go to each test binary, for example
 `cargo xtask test -- shell`. To run the test binaries sequentially instead, use
-`cargo test --workspace --profile ci`. On a loaded machine set `SOLIDCRAFT_TEST_JOBS=N` to
+`cargo test --workspace --profile ci`. On a loaded machine set `GENSOLID_TEST_JOBS=N` to
 bound how many test binaries and side commands run at once; each binary then gets
 `RUST_TEST_THREADS` and `ACTION_MATRIX_JOBS` of `max(1, cpus / N)` so the binaries in flight
 share the machine instead of each defaulting to one worker per CPU. Setting
 `RUST_TEST_THREADS` or `ACTION_MATRIX_JOBS` yourself overrides that split, and leaving
-`SOLIDCRAFT_TEST_JOBS` unset keeps the original all-at-once behaviour.
+`GENSOLID_TEST_JOBS` unset keeps the original all-at-once behaviour.
 
 ## Test-level scheduling for full local CI
 
 With [cargo-nextest](https://nexte.st/docs/installation/pre-built-binaries/) installed,
 `cargo xtask ci` builds the workspace tests once, then runs each test in a process of its own
 with the `local-ci` nextest profile, which inherits `ci`: the default filter leaves out the heavy
-tests, `-E` the action matrix sample, and the longest tests start first. `SOLIDCRAFT_TEST_HEAVY=1`
+tests, `-E` the action matrix sample, and the longest tests start first. `GENSOLID_TEST_HEAVY=1`
 runs both too (the action matrix then starts first, with its CPU slots reserved). It does not
 stop after a test failure and does not retry failures, and grades the results against
 `tests/KNOWN_FAILING_TESTS` as CI does. Tests marked `#[ignore]` remain ignored.
 It runs a test per CPU; `NEXTEST_TEST_THREADS` overrides that. The action matrix's child workers
 default to the smaller of that budget and the host CPU count; `ACTION_MATRIX_JOBS` explicitly
-overrides this worker count. On Windows, the `solidcraft-gpu` and app packages, plus UI
+overrides this worker count. On Windows, the `gensolid-gpu` and app packages, plus UI
 offscreen/GPU tests, use a serial group. The Wasm check and doc tests still run alongside, and
 the web-offline gate still follows a successful native/Wasm/doc run.
 
 The runner keeps Cargo and binary metadata under `target/xtask-nextest/` and reuses it for the
 native run, freeing Cargo to run the side gates. Nextest prints each test's result and duration
-as it finishes. Without nextest, or with `SOLIDCRAFT_TEST_RUNNER=libtest`, `cargo xtask ci` runs
+as it finishes. Without nextest, or with `GENSOLID_TEST_RUNNER=libtest`, `cargo xtask ci` runs
 each test binary with libtest as `cargo xtask test` does, heavy tests included;
 `cargo xtask test` and its Cargo/libtest argument forwarding are unchanged. Unknown runner names
 fail explicitly.
@@ -149,26 +149,26 @@ On GitHub, one job builds the tests into a [cargo-nextest](https://nexte.st/) ar
 jobs run a quarter of the tests each (two halves on a pull request; `--partition slice:N/4`,
 settings in `.config/nextest.toml`), the slowest tests first; doc tests run in their own job.
 Pull requests skip a few heavy tests (each takes one to twelve minutes); they run on every push to
-`main`, nightly, and in `cargo xtask test` (and in `cargo xtask ci` with `SOLIDCRAFT_TEST_HEAVY=1`,
+`main`, nightly, and in `cargo xtask test` (and in `cargo xtask ci` with `GENSOLID_TEST_HEAVY=1`,
 or without nextest):
 
-- `solidcraft-engine`: everything in `tests::robustness`,
+- `gensolid-engine`: everything in `tests::robustness`,
   `pattern_suppress_tests::enclosure_arc_extinction_keeps_a_real_sharp_inner_lip_after_resize_and_reopen`,
   `pattern_suppress_tests::enclosure_datums_follow_wall_height_and_board_depth_with_material_proofs`,
   `cmd::plastic::tests::enclosure_snap_fit_follows_resized_front_wall`, the `atomic_commands` contract tests
-- `solidcraft-kernel`: `tests::boolean_identity_on_tangent_primitives`,
+- `gensolid-kernel`: `tests::boolean_identity_on_tangent_primitives`,
   `tspline::tests::hostile_tsplines_never_panic`, and the `boolean_props` property tests
   (these run only in the nightly "Property tests" job: their inputs are random, so main skips them too)
-- `solidcraft-ui-egui` scenarios: `acceptance_sensor_enclosure`
+- `gensolid-ui-egui` scenarios: `acceptance_sensor_enclosure`
 - the tests that take over a minute on a CI runner (#25666):
-  - `solidcraft-engine`: `cmd::drawing_revision::tests::hostile_revision_calls_are_refused`,
+  - `gensolid-engine`: `cmd::drawing_revision::tests::hostile_revision_calls_are_refused`,
     `cmd::sketch_modify::tests::pattern_tests::a_pattern_too_large_to_solve_says_why`,
     `cmd::sheet::convert_tests::recognize::a_perforated_channel_read_back_from_step_finds_its_bends_and_holes`
-  - `solidcraft-ui-egui`: `file_load_ui_tests::insert_design_reads_the_saved_design_while_the_window_draws`,
+  - `gensolid-ui-egui`: `file_load_ui_tests::insert_design_reads_the_saved_design_while_the_window_draws`,
     `prefs::tests::smed_is_a_driver_choice_where_it_runs`
-  - `solidcraft-kernel`: `tests::fillet_tabbed_plate_outer_loop_and_partial_selection_after_hole`
-  - `solidcraft-smlib`: `core::blend_tests::a_curvature_round_takes_each_wedges_equal_area_in_one_call`
-  - `solidcraft-feature-shaft-spline`: `tests::hostile::hostile_numbers_through_every_public_function_never_panic_or_hang`
+  - `gensolid-kernel`: `tests::fillet_tabbed_plate_outer_loop_and_partial_selection_after_hole`
+  - `gensolid-smlib`: `core::blend_tests::a_curvature_round_takes_each_wedges_equal_area_in_one_call`
+  - `gensolid-feature-shaft-spline`: `tests::hostile::hostile_numbers_through_every_public_function_never_panic_or_hang`
 
 A few more run only nightly and in Run workflow (the release gate runs them too); the merge queue
 and pushes to `main` skip them as well (the `ci-merge` profile in `.config/nextest.toml`). They
@@ -176,8 +176,8 @@ are the geometry tests that took over about 45 s on a CI runner, the certified-g
 (Certify geometry is off by default) and the whole naming corpus, of which every run checks a
 fixed sample (`a_sample_of_the_corpus_names_alike_every_build_and_fails_where_a_reference_is_gone`):
 
-- `solidcraft-cli`: `naming_corpus::corpus_designs_name_alike_every_build_and_fail_where_a_reference_is_gone`
-- `solidcraft-engine`: `tests::blend_fit::a_sliver_rim_along_a_round_on_an_extended_spline_wall_is_certified`,
+- `gensolid-cli`: `naming_corpus::corpus_designs_name_alike_every_build_and_fail_where_a_reference_is_gone`
+- `gensolid-engine`: `tests::blend_fit::a_sliver_rim_along_a_round_on_an_extended_spline_wall_is_certified`,
   `tests::hostile_params_never_panic`,
   `cmd::features_more::tests::a_tapered_text_joins_a_block_on_its_face_or_hanging_over_its_edge`,
   `thread_tests::flat_flank_threads_on_holes_beside_each_other_all_build`,
@@ -188,16 +188,16 @@ fixed sample (`a_sample_of_the_corpus_names_alike_every_build_and_fails_where_a_
   `unit::cmd::thread_engagement::tests::a_moved_modelled_screw_takes_its_thread_record_along`,
   `unit::schema::surface_midsurface::tests::the_acceptance_stiffened_panel_pairs_its_drafted_walls_and_reports_its_lofts`,
   `unit::cmd::gears_tests::turning_a_double_helical_gear_into_a_ring_drops_the_flag_but_an_explicit_true_is_refused`
-- `solidcraft-doc`: `eval::cost_tests::a_modelled_thread_on_holes_apart_matches_one_thread_per_hole`
-- `solidcraft-kernel`: `sweep_rails_tests::a_rail_along_a_dense_polyline_joins_its_runs_in_a_balanced_union`,
+- `gensolid-doc`: `eval::cost_tests::a_modelled_thread_on_holes_apart_matches_one_thread_per_hole`
+- `gensolid-kernel`: `sweep_rails_tests::a_rail_along_a_dense_polyline_joins_its_runs_in_a_balanced_union`,
   the two `step_in::tests::a_coil_spring_wire_*`, `heal::tests::heal_and_offset_face_handle_more_than_max_points_split_edges`,
   `step_export_bytes::step_export_keeps_its_bytes_and_reads_back`
-- `solidcraft-smlib`: `ssi_corpus::solidcore_global_intersect_at_1e_6`
-- `solidcraft-feature-forms`: `fitting::tests::a_form_fit_budget_error_names_a_tolerance_that_passes`
-- `solidcraft-sketch`: `construct_tests::fan_polygons_mirror_without_the_seed`,
+- `gensolid-smlib`: `ssi_corpus::solidcore_global_intersect_at_1e_6`
+- `gensolid-feature-forms`: `fitting::tests::a_form_fit_budget_error_names_a_tolerance_that_passes`
+- `gensolid-sketch`: `construct_tests::fan_polygons_mirror_without_the_seed`,
   `construct_tests::fan_polygons_keep_every_triangle_on_dimension_edits`
 
-The **action matrix** (`apps/solidcraft-cli/tests/action_matrix.rs`) tries every ordinary action
+The **action matrix** (`apps/gensolid-cli/tests/action_matrix.rs`) tries every ordinary action
 (sketch, offset plane, press pull, hole, draft, shell, fillet, chamfer, construction geometry, move,
 mirror, pattern) on every face, edge, vertex and body of a corpus of designs and compares with a
 checked-in baseline: an action that passed there and fails now fails the test. Every run checks a

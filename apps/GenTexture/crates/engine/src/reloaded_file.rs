@@ -1,7 +1,7 @@
 //! An image file read again for a resource, checked before the project changes
 
-use texturecraft_core::ResourceSource;
-use texturecraft_formats::DecodedImage;
+use gentexture_core::ResourceSource;
+use gentexture_formats::DecodedImage;
 
 use crate::Result;
 use crate::resource_cmds::read_image_file;
@@ -37,7 +37,7 @@ impl ReloadedFile {
     }
 
     fn decode(cmd: &str, name: String, source: ResourceSource, bytes: Vec<u8>) -> Result<Self> {
-        let image = texturecraft_formats::decode_image(&bytes).map_err(|error| crate::commands::bad(cmd, format!("{}: {error}", source.path)))?;
+        let image = gentexture_formats::decode_image(&bytes).map_err(|error| crate::commands::bad(cmd, format!("{}: {error}", source.path)))?;
 
         Ok(Self { name, bytes, image, source })
     }

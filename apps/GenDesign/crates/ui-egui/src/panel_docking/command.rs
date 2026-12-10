@@ -172,7 +172,7 @@ pub(crate) enum DockCommand<P> {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         locked: Option<bool>,
     },
-    /// The `ui.dock` shape of LightCraft, PDFCraft, CADCraft and SoundCraft.
+    /// The `ui.dock` shape of GenLight, GenPDF, GenCAD and GenSound.
     #[serde(rename = "ui.dock")]
     UiDock(UiDock<P>),
 }

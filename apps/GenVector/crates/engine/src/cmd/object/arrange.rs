@@ -23,7 +23,7 @@ pub(super) fn arrange(s: &mut Session, how: Arrange) -> Result<Value> {
     crate::cmd::overprint::edit_counted(s, label, |d| {
         let mut moved = 0;
         // Arrange within each parent independently (selections may span layers/groups).
-        let mut by_parent: Vec<(Option<vectorcraft_doc::NodeId>, Vec<vectorcraft_doc::NodeId>)> = vec![];
+        let mut by_parent: Vec<(Option<genvector_doc::NodeId>, Vec<genvector_doc::NodeId>)> = vec![];
         for id in &ids {
             let par = d.parent_of(*id);
             match by_parent.iter_mut().find(|(p, _)| *p == par) {
@@ -258,7 +258,7 @@ fn collect_flag(d: &Document, f: impl Fn(&Node) -> bool) -> Vec<NodeId> {
 
 /// Select what Unlock All or Show All changed (`ids`): the objects, and the ruler guides among
 /// them as guides (a guide that still can't be edited is then dropped from the selection).
-fn select_changed(d: &Document, sel: &mut vectorcraft_doc::Selection, ids: &[NodeId]) {
+fn select_changed(d: &Document, sel: &mut genvector_doc::Selection, ids: &[NodeId]) {
     let guides: std::collections::HashSet<NodeId> = d.ruler_guides().into_iter().filter_map(|g| g.id).collect();
     let (on_guides, objects): (Vec<NodeId>, Vec<NodeId>) = ids.iter().copied().partition(|id| guides.contains(id));
     sel.set(objects);

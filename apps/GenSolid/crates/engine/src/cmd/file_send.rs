@@ -8,7 +8,7 @@
 //! which is sent a mesh, STEP or a copy of the design file and started with its argument template.
 
 use serde_json::{Value, json};
-use solidcraft_io::Format;
+use gensolid_io::Format;
 
 use super::easyprint::{Exported, export_bodies};
 use super::export_laid_to;
@@ -67,7 +67,7 @@ pub(super) struct Send<'a> {
     pub parts: Vec<(String, Vec<String>)>,
     pub format: Format,
     /// Only for [`Dest::Path`]; the slicer folder's file is always standard.
-    pub quality: solidcraft_io::MeshQuality,
+    pub quality: gensolid_io::MeshQuality,
     pub dest: Dest<'a>,
     /// Only for [`Dest::Folder`]: the file's name without extension, already checked with
     /// `slicer_files::check_name`. `None` keeps the name made from the design and the bodies.
@@ -119,7 +119,7 @@ fn write_in_folder(s: &mut Session, r: &Send<'_>) -> Result<Value> {
         // The file the user keeps: named after the design (or the one body sent), in their folder,
         // and the slicer opens it.
         let stem = slicer_files::copy_stem(&s.doc.name, &bodies);
-        // Replacing is for the user's own kept copy: never for the file that is open in SolidCraft.
+        // Replacing is for the user's own kept copy: never for the file that is open in GenSolid.
         let overwrite = copy.overwrite && !is_open_file(s, &copy.dir, &stem, ext);
         let (file, numbered, version) = if overwrite {
             let (file, numbered) =
@@ -186,14 +186,14 @@ fn export_for(s: &Session, r: &Send<'_>) -> Result<Exported> {
             return Err(bad(r.cmd, "select the bodies to send, or give `bodies`"));
         }
         let doc = s.doc.painted(&*s.world_state()?);
-        let (bytes, _) = solidcraft_io::export_with_parts_noted(
+        let (bytes, _) = gensolid_io::export_with_parts_noted(
             &doc,
             &bodies,
             &[],
             Format::Step,
             &s.doc.name,
             &s.doc.metadata,
-            solidcraft_io::MeshQuality::Standard,
+            gensolid_io::MeshQuality::Standard,
             None,
         )?;
         return Ok(Exported { bytes, ext: "step", fell_back: false, bodies, laid: Default::default() });
@@ -312,7 +312,7 @@ mod tests {
     /// A "PrusaSlicer 3" whose launcher logs what it is started with, and a `busctl` that says the
     /// slicer is not up for the first `cold` looks and is up after that.
     fn setup(tag: &str, cold: u32) -> (std::path::PathBuf, Slicer, String) {
-        let root = std::env::temp_dir().join(format!("solidcraft-send-{tag}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-send-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let launcher_dir = root.join("slic3r-app-launcher");
         std::fs::create_dir_all(&launcher_dir).unwrap();
@@ -405,7 +405,7 @@ mod tests {
 
     #[test]
     fn replace_file_never_replaces_the_file_that_is_open() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-send-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-send-open-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::default();
@@ -432,7 +432,7 @@ mod tests {
         assert!(std::path::Path::new(a["path"].as_str().unwrap()).exists() && std::path::Path::new(b["path"].as_str().unwrap()).exists());
         assert_eq!(a["format"], "sc");
         // The same into the user's own folder: -v1, -v2, and what is there is kept.
-        let dir = std::env::temp_dir().join(format!("solidcraft-send-sc-copy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-send-sc-copy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let copy = || Some(Copy { dir: dir.clone(), overwrite: false });
         let c = write_in_folder(&mut s, &design_send(copy())).unwrap();

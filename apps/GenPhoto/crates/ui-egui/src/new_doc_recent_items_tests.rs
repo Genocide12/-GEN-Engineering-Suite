@@ -2,9 +2,9 @@
 //! dialog's; the list itself is the engine's, so these tests go through the hosted dialog and the preferences.
 
 use craft::behavior::PixelSize;
-use photocraft_engine::Session;
-use photocraft_engine::prefs::SavedPrefsExt;
-use photocraft_engine::presets::PresetsExt;
+use genphoto_engine::Session;
+use genphoto_engine::prefs::SavedPrefsExt;
+use genphoto_engine::presets::PresetsExt;
 
 use crate::new_doc_remember_tests::{AppHarness, app, harness, open, options, press_create, set_options};
 

@@ -195,7 +195,7 @@ export const useVFXStore = create<VFXState>()(
         }),
     }),
     {
-      name: "artcraft-vfx-store",
+      name: "genart-vfx-store",
       // Persist the history (pending + complete + failed) and the user's
       // text prompt across reloads. Source/mask/reference are skipped — their
       // preview URLs are blob: URLs that don't survive a refresh.

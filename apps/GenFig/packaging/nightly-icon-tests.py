@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 ICONS = ROOT / "assets/app-icon"
-SPEC = importlib.util.spec_from_file_location("figcraft_nightly_icons", HERE / "nightly-icons.py")
+SPEC = importlib.util.spec_from_file_location("genfig_nightly_icons", HERE / "nightly-icons.py")
 ICON = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ICON)
 PROVENANCE = json.loads((ICONS / "nightly-provenance.json").read_text())
@@ -26,7 +26,7 @@ def png_size(data):
 
 class Containers(unittest.TestCase):
     def test_ico_holds_every_frame_at_the_size_it_names(self):
-        data = (ICONS / "figcraft-nightly.ico").read_bytes()
+        data = (ICONS / "genfig-nightly.ico").read_bytes()
         reserved, kind, count = struct.unpack("<HHH", data[:6])
         self.assertEqual((reserved, kind), (0, 1))
         self.assertEqual(count, len(ICON.ICO_DIB_SIZES) + len(ICON.ICO_PNG_SIZES))
@@ -49,7 +49,7 @@ class Containers(unittest.TestCase):
         self.assertEqual(sizes, list(ICON.ICO_DIB_SIZES) + list(ICON.ICO_PNG_SIZES))
 
     def test_icns_holds_every_png_slot_at_its_size(self):
-        data = (ICONS / "figcraft-nightly.icns").read_bytes()
+        data = (ICONS / "genfig-nightly.icns").read_bytes()
         self.assertEqual(data[:4], b"icns")
         self.assertEqual(struct.unpack(">I", data[4:8])[0], len(data))
         offset = 8

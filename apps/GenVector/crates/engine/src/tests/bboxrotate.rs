@@ -4,9 +4,9 @@
 
 use craft_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, OrientedBox};
-use vectorcraft_tools::bbox::Handle;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_doc::{Node, OrientedBox};
+use genvector_tools::bbox::Handle;
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -397,7 +397,7 @@ fn distort_angles_undo_redo_and_reopen_together() {
     assert!(near(angle(&s, a), 30.0));
     // A native file keeps the angle.
     let data = s.execute("document.save", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "warped.vectorcraft", "dataBase64": data})).unwrap();
+    s.execute("document.open", &json!({"name": "warped.genvector", "dataBase64": data})).unwrap();
     assert!(near(angle(&s, a), 30.0));
     sel(&mut s, &[a]);
     let b = selection_box(&s);
@@ -805,7 +805,7 @@ fn expand_instance(s: &mut Session, command: &str, inst: NodeId) {
     sel(s, &[inst]);
     let params = if command == "symbol.breakLink" { json!({"ids": [inst.0]}) } else { json!({"object": true, "fill": false, "stroke": false}) };
     s.execute(command, &params).unwrap();
-    assert!(s.doc().unwrap().doc.node(inst).is_none_or(|n| !matches!(n.kind, vectorcraft_doc::NodeKind::SymbolInstance { .. })), "{command}");
+    assert!(s.doc().unwrap().doc.node(inst).is_none_or(|n| !matches!(n.kind, genvector_doc::NodeKind::SymbolInstance { .. })), "{command}");
 }
 
 /// The angles of the objects inside the document's only top-level object, that object included.
@@ -1137,10 +1137,10 @@ fn native_files_keep_the_angle() {
     let plain = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     let a = turned_rect(&mut s);
     let data = s.execute("document.save", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let text = String::from_utf8(vectorcraft_format::base64_decode(&data).unwrap()).unwrap();
+    let text = String::from_utf8(genvector_format::base64_decode(&data).unwrap()).unwrap();
     // Only turned objects write it.
     assert_eq!(text.matches("bbox_angle").count(), 1);
-    s.execute("document.open", &json!({"name": "turned.vectorcraft", "dataBase64": data})).unwrap();
+    s.execute("document.open", &json!({"name": "turned.genvector", "dataBase64": data})).unwrap();
     assert!(near(angle(&s, a), 45.0));
     assert_eq!(angle(&s, plain), 0.0);
     sel(&mut s, &[a]);

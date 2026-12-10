@@ -263,7 +263,7 @@
     "method": "At height z the section is the outline moved inward by d = z tan 3 deg (at most 1.048, below the outline's least radius of curvature 11.25, at the knots on (+-80/3, 0)). A smooth closed curve moved inward by d along its normal bounds A(d) = A0 - L d + pi d^2 (Green's theorem on C + d N, N' = -k T, total turning 2 pi), so V = A0 H - L t H^2 / 2 + pi t^2 H^3 / 3, t = tan 3 deg, H = 20. A0 = 1535 exactly (Green's theorem on the eight cubic Bezier pieces in rational arithmetic); L = 142.483578807329 (composite 16-point Gauss-Legendre on the pieces' speed, 64 sub-intervals each, agreeing with 12-point on 32 to 6e-13). V = 30700 - 1493.449590 + 23.009656 = 29229.560066. Tolerance 1e-6: the drafted wall is certified within a tenth of the zone tolerance (1e-6 mm) of the ruled surface, over a side of under 5900 mm^2, which moves the volume by at most 6e-3 mm^3 (2e-7 relative). Faces: the drafted side, the bottom (on the neutral plane, unchanged) and the shrunken top: 3; edges: the seam and the two rims: 3; vertices: the seam's two ends: 2.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22809"
+      "tangency-labs/gensolid#22809"
     ],
     "tolerance": {
       "rel": 1e-06
@@ -282,7 +282,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#22809"
+    "tangency-labs/gensolid#22809"
   ],
   "what": "the side of a prism on a closed curvature-continuous outline in z = 0, 20 tall: the outline is the uniform periodic cubic B-spline on the control points (30, 0), (20, 15), (0, 20), (-20, 15), (-30, 0), (-20, -15), (0, -20), (20, -15), given as one clamped cubic of its eight Bezier pieces, so the prism has one side face with a seam. The side is drafted 3 degrees about the bottom, pulled up, leaning in. It was refused, 'a drafted face is neither a plane nor a cone or cylinder' (#22809)."
 }

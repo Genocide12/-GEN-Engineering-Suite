@@ -1,7 +1,7 @@
 //! Fork tangency-labs/smlib@37af643 (WR-667), the kernel's default: an inset keeps the
 //! regions that are cavity, not every finite region.
 //!
-//! SolidCraft rig case shell/545's frame, rebuilt from the commit message: a 20 x 20 x 5
+//! GenSolid rig case shell/545's frame, rebuilt from the commit message: a 20 x 20 x 5
 //! block with a recess from the top ((5, 5)..(15, 15), z 3..5) and a square ring cut from
 //! the bottom ((2, 2)..(18, 18) less (7, 7)..(13, 13), z 0..2.5), so a 0.5 floor lies
 //! between the recess and the ring where they overlap. Shelled 0.5 inward (extended convex

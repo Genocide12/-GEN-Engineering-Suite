@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_io::design_lock::{self, Lock, ProcessState, STALE_SECS};
-use solidcraft_io::vfs::{PathScope, scoped};
+use gensolid_derive::json;
+use gensolid_io::design_lock::{self, Lock, ProcessState, STALE_SECS};
+use gensolid_io::vfs::{PathScope, scoped};
 
 use super::{FileLocksParams, FileLocksResult};
 use crate::schema::tests::{assert_keys, assert_strict_keeps_todays_errors, conforms};
@@ -52,7 +52,7 @@ impl Drop for Sleeper {
 
 /// A fresh folder for one test's files.
 fn folder(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-file-locks-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-file-locks-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     dir
@@ -61,7 +61,7 @@ fn folder(tag: &str) -> PathBuf {
 /// A saved design file in `dir`, as small as one can be, by its path.
 fn saved(dir: &Path, name: &str) -> String {
     let path = dir.join(name);
-    let bytes = solidcraft_io::write_design(&solidcraft_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
+    let bytes = gensolid_io::write_design(&gensolid_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
     path.to_string_lossy().into_owned()
 }

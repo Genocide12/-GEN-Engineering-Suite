@@ -3,15 +3,15 @@
 use std::time::Duration;
 
 use egui::{Align2, Color32, Context, CornerRadius, Rect, Role, Sense, WidgetInfo, pos2, vec2};
-use texturecraft_engine::core::{EffectKind, LayerId};
+use gentexture_engine::core::{EffectKind, LayerId};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::shelf_preview::ShelfPreview;
 use crate::theme::Tokens;
 
 /// The width the enlarged picture is rendered at, in pixels: the most a preview renders
-const PICTURE_PX: usize = texturecraft_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
+const PICTURE_PX: usize = gentexture_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
 
 /// The window's first width, in points
 const DEFAULT_WIDTH: f32 = 420.0;
@@ -26,7 +26,7 @@ const BESIDE_GAP: f32 = 24.0;
 const PICTURE_POLL: Duration = Duration::from_millis(100);
 
 /// The open enlarged preview, if any: closed by its ×, and when its generator is gone
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &Context) {
     // Pictures of generators gone from the project are dropped, whether or not their window is open
     let project = &app.session.doc.project;
     app.thumbs.keep_generator_pictures(|effect| project.effect(LayerId(effect)).is_some());
@@ -71,7 +71,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &Context) {
 }
 
 /// Opens generator effect `effect`'s enlarged preview beside its small one at `small`, or closes it when it is the one open
-pub(crate) fn toggle(app: &mut TextureCraftApp, ctx: &Context, effect: u64, small: Rect) {
+pub(crate) fn toggle(app: &mut GenTextureApp, ctx: &Context, effect: u64, small: Rect) {
     ctx.data_mut(|data| data.insert_temp(anchor_id(), small));
     let open = &mut app.ui.windows.generator_preview;
     *open = if *open == Some(effect) { None } else { Some(effect) };

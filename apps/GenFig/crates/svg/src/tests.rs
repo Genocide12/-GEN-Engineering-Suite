@@ -1,6 +1,6 @@
 use super::*;
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, Effect, NodeKind, Region, Segment, VectorNetwork, Vertex, WindingRule};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, Effect, NodeKind, Region, Segment, VectorNetwork, Vertex, WindingRule};
 
 #[test]
 fn export_basic_shapes() {
@@ -64,9 +64,9 @@ fn import_rejects_garbage() {
 
 #[test]
 fn region_gradient_export_keeps_the_original_paint_box() {
-    use figcraft_color::{Gradient, GradientKind};
-    use figcraft_doc::RegionPaintSpace;
-    use figcraft_geom::{Affine, Rect, Shape};
+    use genfig_color::{Gradient, GradientKind};
+    use genfig_doc::RegionPaintSpace;
+    use genfig_geom::{Affine, Rect, Shape};
     let mut d = Document::new("region gradient");
     let page = d.first_page().unwrap();
     let mut network = VectorNetwork::from_path(&Rect::new(20.0, 10.0, 80.0, 40.0).to_path(0.1));
@@ -131,9 +131,9 @@ fn nested_frame_paint_is_clipped_in_page_space() {
 }
 
 /// "ab" in black with a green second character, as outlines and as live text.
-fn two_colour_text() -> (Document, figcraft_doc::NodeId) {
-    use figcraft_doc::{StyleRun, TextData};
-    figcraft_text::scan_system_fonts();
+fn two_colour_text() -> (Document, genfig_doc::NodeId) {
+    use genfig_doc::{StyleRun, TextData};
+    genfig_text::scan_system_fonts();
     let mut d = Document::new("t");
     let page = d.first_page().unwrap();
     let mut text = TextData::new("ab");
@@ -165,8 +165,8 @@ fn text_run_fill_survives_live_text_export() {
 
 #[test]
 fn title_case_does_not_restart_words_across_fill_runs_in_live_text() {
-    use figcraft_doc::{StyleRun, TextCase, TextData};
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{StyleRun, TextCase, TextData};
+    genfig_text::scan_system_fonts();
     let mut d = Document::new("t");
     let page = d.first_page().unwrap();
     let mut text = TextData::new("hello");
@@ -186,8 +186,8 @@ fn title_case_does_not_restart_words_across_fill_runs_in_live_text() {
 /// live-text export must leave them out so the SVG still parses, for plain and per-run spans.
 #[test]
 fn live_text_export_drops_xml_forbidden_control_characters() {
-    use figcraft_doc::{StyleRun, TextData};
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{StyleRun, TextData};
+    genfig_text::scan_system_fonts();
     for styled in [false, true] {
         let mut d = Document::new("t");
         let page = d.first_page().unwrap();
@@ -214,8 +214,8 @@ fn live_text_export_drops_xml_forbidden_control_characters() {
 /// out too, whatever text itself does, so the file parses.
 #[test]
 fn ids_and_font_families_drop_xml_forbidden_control_characters() {
-    use figcraft_doc::TextData;
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::TextData;
+    genfig_text::scan_system_fonts();
     let forbidden = ['\u{0}', '\u{1}', '\u{8}', '\u{b}', '\u{c}', '\u{e}', '\u{1f}', '\u{fffe}', '\u{ffff}'];
     let junk: String = forbidden.iter().flat_map(|c| ['x', *c]).collect();
     let mut d = Document::new("t");
@@ -236,27 +236,27 @@ fn ids_and_font_families_drop_xml_forbidden_control_characters() {
 #[test]
 fn side_strokes_on_rounded_corners_export_as_their_area() {
     // border-l-4 rounded-r-lg: the stroke path is the 4 px bar (60 px tall), drawn even-odd.
-    use figcraft_geom::Shape;
+    use genfig_geom::Shape;
     let mut d = Document::new("t");
     let p = d.first_page().unwrap();
     let f = d.create(p, NodeKind::Frame, "F", 0.0, 0.0, 120.0, 60.0).unwrap();
     let n = d.get_mut(f).unwrap();
     n.corners.radii = [0.0, 8.0, 8.0, 0.0];
     n.strokes = vec![Paint::solid(Color::from_hex("FF0000").unwrap())];
-    n.stroke.align = figcraft_doc::StrokeAlign::Inside;
+    n.stroke.align = genfig_doc::StrokeAlign::Inside;
     n.stroke.sides = Some([0.0, 0.0, 0.0, 4.0]);
     let svg = export_svg(&d, &[f], &SvgOptions::default()).unwrap();
     let stroke = svg.split("<path").find(|e| e.contains("#FF0000")).unwrap();
     assert!(stroke.contains("fill-rule=\"evenodd\""), "{stroke}");
     let data = stroke.split("d=\"").nth(1).and_then(|s| s.split('"').next()).unwrap();
-    let area = figcraft_geom::BezPath::from_svg(data).unwrap().area().abs();
+    let area = genfig_geom::BezPath::from_svg(data).unwrap().area().abs();
     assert!((area - 240.0).abs() < 0.01, "{area}");
 }
 
 #[test]
 fn point_joins_equal_to_the_layer_join_keep_a_plain_stroke() {
-    use figcraft_doc::{StrokeJoin, VectorNetwork};
-    use figcraft_geom::kurbo::Point;
+    use genfig_doc::{StrokeJoin, VectorNetwork};
+    use genfig_geom::kurbo::Point;
     let svg_with = |join: StrokeJoin| {
         let mut network = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(50.0, 50.0), Point::new(100.0, 0.0)], false);
         for v in &mut network.vertices {
@@ -280,8 +280,8 @@ fn point_joins_equal_to_the_layer_join_keep_a_plain_stroke() {
 
 #[test]
 fn a_brush_stroke_exports_its_points_caps_and_joins() {
-    use figcraft_doc::{Brush, StrokeCap, StrokeJoin, VectorNetwork};
-    use figcraft_geom::kurbo::Point;
+    use genfig_doc::{Brush, StrokeCap, StrokeJoin, VectorNetwork};
+    use genfig_geom::kurbo::Point;
     let svg_with = |styled: bool| {
         let mut network = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(30.0, 40.0), Point::new(130.0, 40.0)], false);
         if styled {
@@ -351,7 +351,7 @@ fn a_filled_open_curve_is_closed_for_its_fill() {
     let p = d.first_page().unwrap();
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><path fill="#000000" d="M0 0C0 50 100 50 100 0"/></svg>"##;
     import_svg(&mut d, svg.as_bytes(), p, 0.0, 0.0, "x").unwrap();
-    let loops = |n: &figcraft_doc::Node| match &n.kind {
+    let loops = |n: &genfig_doc::Node| match &n.kind {
         NodeKind::Vector { network } => network.regions.iter().map(|r| r.loops.len()).sum::<usize>(),
         _ => 0,
     };
@@ -385,20 +385,20 @@ fn dashed(kind: NodeKind, dashes: Vec<f64>) -> String {
     let node = d.get_mut(n).unwrap();
     node.fills.clear();
     node.strokes = vec![Paint::solid(Color::from_hex("000000").unwrap())];
-    node.stroke.align = figcraft_doc::StrokeAlign::Center;
+    node.stroke.align = genfig_doc::StrokeAlign::Center;
     node.stroke.dashes = dashes;
     export_svg(&d, &[n], &SvgOptions { simplify_stroke: true, ..SvgOptions::default() }).unwrap()
 }
 
 /// The `stroke-linecap` a dashed or solid line with a round start cap and `dash_cap` writes.
-fn linecap(dashes: Vec<f64>, dash_cap: Option<figcraft_doc::StrokeCap>) -> Option<String> {
+fn linecap(dashes: Vec<f64>, dash_cap: Option<genfig_doc::StrokeCap>) -> Option<String> {
     let mut d = Document::new("dash cap");
     let p = d.first_page().unwrap();
     let n = d.create(p, NodeKind::Line, "Line", 0.0, 0.0, 100.0, 0.0).unwrap();
     let node = d.get_mut(n).unwrap();
     node.strokes = vec![Paint::solid(Color::from_hex("000000").unwrap())];
-    node.stroke.align = figcraft_doc::StrokeAlign::Center;
-    (node.stroke.cap_start, node.stroke.cap_end) = (figcraft_doc::StrokeCap::Round, figcraft_doc::StrokeCap::Round);
+    node.stroke.align = genfig_doc::StrokeAlign::Center;
+    (node.stroke.cap_start, node.stroke.cap_end) = (genfig_doc::StrokeCap::Round, genfig_doc::StrokeCap::Round);
     (node.stroke.dashes, node.stroke.dash_cap) = (dashes, dash_cap);
     let svg = export_svg(&d, &[n], &SvgOptions { simplify_stroke: true, ..SvgOptions::default() }).unwrap();
     assert!(svg.contains("stroke-width"), "a stroke, not an outline: {svg}");
@@ -407,7 +407,7 @@ fn linecap(dashes: Vec<f64>, dash_cap: Option<figcraft_doc::StrokeCap>) -> Optio
 
 #[test]
 fn a_dash_cap_writes_the_line_cap_of_a_dashed_stroke() {
-    use figcraft_doc::StrokeCap::{None as Butt, Square};
+    use genfig_doc::StrokeCap::{None as Butt, Square};
     assert_eq!(linecap(vec![4.0, 4.0], None).as_deref(), Some("round"), "unset: the end point cap");
     assert_eq!(linecap(vec![4.0, 4.0], Some(Square)).as_deref(), Some("square"));
     assert_eq!(linecap(vec![4.0, 4.0], Some(Butt)), None);
@@ -457,7 +457,7 @@ fn an_exported_dashed_line_opens_as_the_same_line() {
 /// stroke inside or outside exports as a stroke, the same as the forward one's.
 #[test]
 fn a_whole_ellipse_drawn_backwards_keeps_its_simple_stroke() {
-    let export = |sweep: f64, align: figcraft_doc::StrokeAlign| {
+    let export = |sweep: f64, align: genfig_doc::StrokeAlign| {
         let mut d = Document::new("backwards");
         let p = d.first_page().unwrap();
         let n = d.create(p, NodeKind::Ellipse { start: 0.0, sweep, inner: 0.0 }, "Ellipse", 0.0, 0.0, 100.0, 60.0).unwrap();
@@ -467,7 +467,7 @@ fn a_whole_ellipse_drawn_backwards_keeps_its_simple_stroke() {
         (node.stroke.weight, node.stroke.align) = (8.0, align);
         export_svg(&d, &[n], &SvgOptions { simplify_stroke: true, ..SvgOptions::default() }).unwrap()
     };
-    for align in [figcraft_doc::StrokeAlign::Inside, figcraft_doc::StrokeAlign::Outside] {
+    for align in [genfig_doc::StrokeAlign::Inside, genfig_doc::StrokeAlign::Outside] {
         let (forwards, backwards) = (export(std::f64::consts::TAU, align), export(-std::f64::consts::TAU, align));
         assert!(forwards.contains("stroke-width=\"8\""), "{align:?}: {forwards}");
         assert_eq!(backwards, forwards, "{align:?}");
@@ -482,7 +482,7 @@ fn a_simple_stroke_follows_a_corner_past_half_the_side() {
     // 100 × 40 with top-left 30 draws 30, past the half height of 20. The stroke is drawn centred
     // on the box grown (outside) or shrunk (inside) by 2, so its corner is 32 or 28; cut to half
     // the side it was 22 or 18.
-    for (align, d, radius) in [(figcraft_doc::StrokeAlign::Outside, 2.0, 32.0), (figcraft_doc::StrokeAlign::Inside, -2.0, 28.0)] {
+    for (align, d, radius) in [(genfig_doc::StrokeAlign::Outside, 2.0, 32.0), (genfig_doc::StrokeAlign::Inside, -2.0, 28.0)] {
         let mut doc = Document::new("corner");
         let p = doc.first_page().unwrap();
         let n = doc.create(p, NodeKind::Rectangle, "R", 0.0, 0.0, 100.0, 40.0).unwrap();
@@ -498,8 +498,8 @@ fn a_simple_stroke_follows_a_corner_past_half_the_side() {
         // The corner's arc passes 45° round, `radius` out from its centre (x0 + radius, y0 + radius).
         let (x0, y0) = (-d, -d);
         let (cx, cy) = (x0 + radius, y0 + radius);
-        use figcraft_geom::kurbo::ParamCurveNearest;
-        let mid = figcraft_geom::Point::new(cx - radius * std::f64::consts::FRAC_1_SQRT_2, cy - radius * std::f64::consts::FRAC_1_SQRT_2);
+        use genfig_geom::kurbo::ParamCurveNearest;
+        let mid = genfig_geom::Point::new(cx - radius * std::f64::consts::FRAC_1_SQRT_2, cy - radius * std::f64::consts::FRAC_1_SQRT_2);
         let near = bez.segments().map(|s| s.nearest(mid, 1e-6).distance_sq.sqrt()).fold(f64::INFINITY, f64::min);
         assert!(near < 0.05, "{align:?}: the stroke passes {near} from the {radius} corner's middle\n{data}");
     }
@@ -516,7 +516,7 @@ fn an_inside_stroke_on_a_corner_that_fills_its_side_exports_as_an_outline() {
     let node = doc.get_mut(n).unwrap();
     node.fills.clear();
     node.strokes = vec![Paint::solid(Color::from_hex("000000").unwrap())];
-    (node.stroke.weight, node.stroke.align, node.corners.radii) = (10.0, figcraft_doc::StrokeAlign::Inside, [40.0, 0.0, 0.0, 0.0]);
+    (node.stroke.weight, node.stroke.align, node.corners.radii) = (10.0, genfig_doc::StrokeAlign::Inside, [40.0, 0.0, 0.0, 0.0]);
     let svg = export_svg(&doc, &[n], &SvgOptions { simplify_stroke: true, ..SvgOptions::default() }).unwrap();
     assert!(!svg.contains("stroke-width"), "not a simple stroke\n{svg}");
     let path = svg.split("<path").nth(1).unwrap();
@@ -524,7 +524,7 @@ fn an_inside_stroke_on_a_corner_that_fills_its_side_exports_as_an_outline() {
     let bez = BezPath::from_svg(data).unwrap();
     let even_odd = path.contains("evenodd");
     let inside = |x: f64, y: f64| {
-        let w = figcraft_geom::Shape::winding(&bez, figcraft_geom::Point::new(x, y));
+        let w = genfig_geom::Shape::winding(&bez, genfig_geom::Point::new(x, y));
         if even_odd { w % 2 != 0 } else { w != 0 }
     };
     // 31.8 from the corner's centre (40, 40): in the band; 20.6 from it: in the hole.
@@ -571,7 +571,7 @@ fn path_writer_preserves_nonfinite_coordinate_policy() {
 
 #[test]
 fn shared_path_writer_matches_legacy_bytes_across_coordinate_boundaries() {
-    use figcraft_geom::kurbo::PathEl::*;
+    use genfig_geom::kurbo::PathEl::*;
     use std::fmt::Write as _;
     // Frozen pre-cutover serializer: byte compatibility, including the legacy finite-overflow
     // spelling, is separate from changing Fig's coordinate validity policy.
@@ -631,21 +631,21 @@ fn shared_path_writer_matches_legacy_bytes_across_coordinate_boundaries() {
 /// than the stand-in sets its first line (`tall`: a truncating box 5% shorter than the stand-in
 /// sets its lines, as the file saved it). None on a machine without fonts.
 fn stand_in_text(tall: bool) -> Option<(Document, NodeId, f64)> {
-    use figcraft_doc::{TextAutoResize, TextData};
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{TextAutoResize, TextData};
+    genfig_text::scan_system_fonts();
     let mut d = Document::new("t");
     let page = d.first_page()?;
     let mut t = TextData::new("Lorem ipsum a");
-    t.style.font_family = "Figcraft Missing Test Family".into();
+    t.style.font_family = "GenFig Missing Test Family".into();
     t.style.font_size = 20.0;
     t.auto_resize = if tall { TextAutoResize::Truncate } else { TextAutoResize::None };
     let one_line = TextData { characters: "Lorem ipsum".into(), auto_resize: TextAutoResize::WidthAndHeight, ..t.clone() };
-    let w = figcraft_text::layout(&one_line, None, None).width * 0.9;
+    let w = genfig_text::layout(&one_line, None, None).width * 0.9;
     if w <= 0.0 {
         return None;
     }
     t.save_breaks(vec![12], w);
-    let h = figcraft_text::layout(&t, Some(w), None).height * if tall { 0.95 } else { 1.0 };
+    let h = genfig_text::layout(&t, Some(w), None).height * if tall { 0.95 } else { 1.0 };
     t.save_breaks_in(vec![12], w, h);
     let id = d.create(page, NodeKind::Text(t.into()), "Text", 0.0, 0.0, w, h).ok()?;
     d.get_mut(id).ok()?.fills = vec![Paint::solid(Color::BLACK)];

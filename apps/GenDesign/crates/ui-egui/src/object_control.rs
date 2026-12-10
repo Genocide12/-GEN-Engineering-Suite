@@ -51,7 +51,7 @@ pub(crate) mod framework {
     use craft_ui_widgets::display::Divider;
     use craft_ui_widgets::primitives::IconSpec;
     use craft_ui_widgets::runtime::env::with_env;
-    use designcraft_geom::{Unit, corners::CornerShape};
+    use gendesign_geom::{Unit, corners::CornerShape};
     use egui::{Rect, Sense, Ui, vec2};
     use serde_json::{Value, json};
 
@@ -143,20 +143,20 @@ pub(crate) mod framework {
 
     /// The four text-frame vertical justification buttons of the object Control panel: Top and
     /// Center on the first row, Bottom and Justify on the second.
-    const VERTICAL_JUSTIFICATIONS: [(designcraft_doc::VerticalJustification, &str, &str); 4] = [
-        (designcraft_doc::VerticalJustification::Top, "vjust-top", "Align Top"),
-        (designcraft_doc::VerticalJustification::Center, "vjust-center", "Align Center"),
-        (designcraft_doc::VerticalJustification::Bottom, "vjust-bottom", "Align Bottom"),
-        (designcraft_doc::VerticalJustification::Justify, "vjust-justify", "Justify Vertically"),
+    const VERTICAL_JUSTIFICATIONS: [(gendesign_doc::VerticalJustification, &str, &str); 4] = [
+        (gendesign_doc::VerticalJustification::Top, "vjust-top", "Align Top"),
+        (gendesign_doc::VerticalJustification::Center, "vjust-center", "Align Center"),
+        (gendesign_doc::VerticalJustification::Bottom, "vjust-bottom", "Align Bottom"),
+        (gendesign_doc::VerticalJustification::Justify, "vjust-justify", "Justify Vertically"),
     ];
 
     /// Vertical justification of the selected non-path text frames: `None` when the selection is
     /// empty or includes any non-text item or type on a path, `Some(Some(vj))` when every selected
     /// frame shares `vj`, and `Some(None)` when selected text frames differ (mixed).
-    fn selected_vertical_justification(app: &DesignApp) -> Option<Option<designcraft_doc::VerticalJustification>> {
+    fn selected_vertical_justification(app: &DesignApp) -> Option<Option<gendesign_doc::VerticalJustification>> {
         let st = app.session.active()?;
         let (&first_id, rest) = st.selection.items.split_first()?;
-        let vj_of = |id: designcraft_doc::ItemId| {
+        let vj_of = |id: gendesign_doc::ItemId| {
             st.doc.item(id)?.text_frame().filter(|tf| tf.options.path.is_none()).map(|tf| tf.options.vertical_justification)
         };
         let first = vj_of(first_id)?;
@@ -393,7 +393,7 @@ pub(crate) mod framework {
                 .active()
                 .and_then(|st| st.selection.items.first().and_then(|id| st.doc.item(*id)))
                 .and_then(|it| it.graphic())
-                .is_some_and(|g| g.auto_fit != designcraft_doc::Fitting::None);
+                .is_some_and(|g| g.auto_fit != gendesign_doc::Fitting::None);
             if cell(ui, rect, 0.0, 1, 116.0, graphic, |ui, _| super::auto_fit_checkbox(app, ui, &mut auto, &tr("Auto-Fit"))) {
                 let _ = app.run("object.fittingOptions", json!({"autoFit": auto}));
             }
@@ -463,7 +463,7 @@ mod auto_fit_workflow_tests {
     use crate::panels;
     use crate::theme::Tokens;
     use craft_ui_widgets::runtime::inspect::{Element, Recorded, record};
-    use designcraft_doc::{Document, Fitting, Item, ItemId};
+    use gendesign_doc::{Document, Fitting, Item, ItemId};
     use egui::{Event, Key, Modifiers, PointerButton, Rect, UiBuilder, vec2};
     use egui_kittest::{
         Harness,
@@ -549,14 +549,14 @@ mod auto_fit_workflow_tests {
         h
     }
     fn fixture() -> (DesignApp, [u64; 3]) {
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.execute("file.new", &json!({})).unwrap();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = gendesign_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         let mut ids = Vec::new();
         for x in [100, 400, 700] {
             let id = session.execute("frame.create", &json!({"rect":[x,100,x+200,300]})).unwrap()["id"].as_u64().unwrap();
             session
-                .execute("file.place", &json!({"base64":designcraft_engine::cmd::base64_encode(&png), "name":"auto-fit.png", "frame":id}))
+                .execute("file.place", &json!({"base64":gendesign_engine::cmd::base64_encode(&png), "name":"auto-fit.png", "frame":id}))
                 .unwrap();
             ids.push(id);
         }
@@ -762,7 +762,7 @@ mod auto_fit_workflow_tests {
 
     /// The real Selection-tool handle resizes the frame at `id` by 80 points: one committed `transform.resize`,
     /// which refits the graphic downstream. The document mark after it, and the graphic's transform.
-    fn resize_by_handle(h: &mut Harness<'_, Rig>, id: u64) -> (std::sync::Arc<designcraft_doc::Document>, designcraft_geom::Affine) {
+    fn resize_by_handle(h: &mut Harness<'_, Rig>, id: u64) -> (std::sync::Arc<gendesign_doc::Document>, gendesign_geom::Affine) {
         h.state_mut().canvas = true;
         idle(h, 3);
         let frame_before = item(h, id).bounds();
@@ -771,7 +771,7 @@ mod auto_fit_workflow_tests {
         let layout = h.state().app.session.layout();
         let (spread_to_canvas, _) = crate::canvas::item_canvas_xf(&st.doc, &layout, ItemId(id)).unwrap();
         let xf = crate::canvas::Xf::new(h.state().app.canvas_rect.unwrap(), h.state().app.view().unwrap());
-        let from = xf.to_screen(spread_to_canvas * designcraft_geom::Point::new(frame_before.x1, frame_before.center().y));
+        let from = xf.to_screen(spread_to_canvas * gendesign_geom::Point::new(frame_before.x1, frame_before.center().y));
         let to = from + vec2(80.0 * xf.zoom as f32, 0.0);
         assert!(h.state().app.canvas_rect.unwrap().contains(from) && h.state().app.canvas_rect.unwrap().contains(to));
         let start = h.state().app.session.journal.len();
@@ -902,8 +902,8 @@ mod auto_fit_workflow_tests {
         h.state_mut().app.run("file.new", json!({})).unwrap();
         let other = h.state_mut().app.run("frame.create", json!({"rect":[100,100,300,300]})).unwrap()["id"].as_u64().unwrap();
         assert_eq!(other, ids[0], "real new documents reuse document-local IDs");
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
-        h.state_mut().app.run("file.place", json!({"base64":designcraft_engine::cmd::base64_encode(&png),"name":"other.png","frame":other})).unwrap();
+        let png = gendesign_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        h.state_mut().app.run("file.place", json!({"base64":gendesign_engine::cmd::base64_encode(&png),"name":"other.png","frame":other})).unwrap();
         idle(&mut h, 2);
         let before = mark(&h);
         let start = h.state().app.session.journal.len();
@@ -924,7 +924,7 @@ mod auto_fit_workflow_tests {
     fn installed_auto_fit_held_pointer_cannot_cross_revert_with_same_uid_and_item_ids() {
         let (mut app, ids) = fixture();
         let dir = tempfile::tempdir().unwrap();
-        app.run("file.saveAs", json!({"path":dir.path().join("AutoFit.designcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path":dir.path().join("AutoFit.gendesign")})).unwrap();
         app.run("transform.move", json!({"dx":7.0,"dy":9.0,"content":true})).unwrap();
         let mut h = harness(app);
         let uid = h.state().app.session.active().unwrap().uid;
@@ -965,7 +965,7 @@ mod auto_fit_workflow_tests {
             unchanged(&h, &before);
             assert_eq!(h.state().app.session.journal.len(), start);
         }
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         let mut empty = harness(app);
         assert!(checkbox(&empty).facts.unwrap().disabled);
         let label = painted_label(&empty);

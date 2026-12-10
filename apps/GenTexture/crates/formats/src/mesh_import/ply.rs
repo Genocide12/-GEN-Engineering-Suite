@@ -1,7 +1,7 @@
 //! Stanford PLY (ascii, binary little and big endian): vertex positions, normals, UVs and colors,
 //! and faces of any size (fan-triangulated). Other elements and properties are skipped.
 
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_geom::glam::{Vec2, Vec3, Vec4};
 
 use super::{RawMesh, check_vertices};
 use crate::{Result, malformed};

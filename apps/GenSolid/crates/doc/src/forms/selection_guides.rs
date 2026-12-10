@@ -1,9 +1,9 @@
 //! Derived exact logical routes, independent of display samples and triangle IDs.
 use super::*;
 use crate::kernel;
-use solidcraft_feature_forms::fitting::{EdgeChart, PatchChart};
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::api::eval::{CurveEval as _, RecordEval as _};
+use gensolid_feature_forms::fitting::{EdgeChart, PatchChart};
+use gensolid_kernel::api::Vec3;
+use gensolid_kernel::api::eval::{CurveEval as _, RecordEval as _};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -67,7 +67,7 @@ impl SelectionGuides {
             Self::Native(native) => {
                 let inverse = crate::mat_inverse(&old.matrix()).ok_or_else(|| DocError::Invalid("invalid native guide placement".into()))?;
                 let matrix = crate::mat_mul(&new.matrix(), &inverse);
-                if solidcraft_kernel::services::Rigid::of_matrix(&matrix).is_none() {
+                if gensolid_kernel::services::Rigid::of_matrix(&matrix).is_none() {
                     return Err(DocError::Invalid("exact native guide placement requires the topology-preserving rigid path".into()));
                 }
                 let body = kernel::transform_matrix(&native.body, matrix)?;
@@ -84,7 +84,7 @@ fn station(body: &kernel::Body, piece: &kernel::DisplayGuide, first: bool) -> Re
     let point = if first { piece.points.first() } else { piece.points.last() }.ok_or_else(|| DocError::Invalid("empty native guide piece".into()))?;
     match *point {
         kernel::DisplayGuidePoint::Surface(uv) => {
-            Ok(solidcraft_geom::tess::from_kernel(kernel::face_geometry(body, piece.face as usize)?.surface.eval(uv[0], uv[1]).0))
+            Ok(gensolid_geom::tess::from_kernel(kernel::face_geometry(body, piece.face as usize)?.surface.eval(uv[0], uv[1]).0))
         }
         kernel::DisplayGuidePoint::Edge { edge, parameter } => {
             let ends = body.topology().edge_vertices(edge as usize);
@@ -103,7 +103,7 @@ fn station(body: &kernel::Body, piece: &kernel::DisplayGuide, first: bool) -> Re
             if let Some(vertex) = vertex {
                 return body.vertex_point(vertex as usize).ok_or_else(|| DocError::Invalid("missing intrinsic native guide vertex".into()));
             }
-            solidcraft_kernel::record_eval()
+            gensolid_kernel::record_eval()
                 .curve(edge.parameters())
                 .map_err(|error| DocError::Invalid(error.to_string()))?
                 .point(parameter)

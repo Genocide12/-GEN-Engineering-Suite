@@ -1,7 +1,7 @@
 use std::io::{Cursor, Write};
 
-use figcraft_doc::geom::Point;
-use figcraft_doc::{Document, Node, NodeKind};
+use genfig_doc::geom::Point;
+use genfig_doc::{Document, Node, NodeKind};
 use serde_json::{Value, json};
 use zip::write::SimpleFileOptions;
 
@@ -118,10 +118,10 @@ fn gradients_images_clips_shadows_and_ranged_text_come_across() {
     });
     let (doc, _) = import(&one_board(0.0, 0.0, layers, resources), "Design").unwrap();
     let banner = named(&doc, "Banner");
-    assert!(matches!(banner.fills[0].kind, figcraft_doc::color::PaintKind::Gradient(_)));
+    assert!(matches!(banner.fills[0].kind, genfig_doc::color::PaintKind::Gradient(_)));
     assert_eq!(banner.effects.len(), 1);
     // The image isn't in the archive: the layer still has its image fill (shown as missing).
-    assert!(matches!(named(&doc, "Photo").fills[0].kind, figcraft_doc::color::PaintKind::Image(_)));
+    assert!(matches!(named(&doc, "Photo").fills[0].kind, genfig_doc::color::PaintKind::Image(_)));
     let grid = named(&doc, "Grid");
     let first = doc.node(grid.children[0]).unwrap();
     assert!(first.is_mask && first.fills.iter().any(|f| f.visible && f.opacity > 0.0), "the clip path masks the group's layers, opaque");
@@ -133,7 +133,7 @@ fn gradients_images_clips_shadows_and_ranged_text_come_across() {
     assert!(t.style.letter_spacing.resolve(20.0) > 0.0, "character spacing is a share of the size");
     // One range over the whole text keeps what only ranges carry.
     let NodeKind::Text(link) = &named(&doc, "Link").kind else { panic!("not text") };
-    let underlined = |st: &figcraft_doc::TextStyle| st.decoration == figcraft_doc::TextDecoration::Underline;
+    let underlined = |st: &genfig_doc::TextStyle| st.decoration == genfig_doc::TextDecoration::Underline;
     assert!(underlined(&link.style) || link.runs.iter().any(|r| underlined(&r.style)), "{link:?}");
     // Centred point text sits centred on its anchor.
     let o = origin(&doc, "Title");
@@ -210,7 +210,7 @@ fn library(elements: Value) -> Value {
     json!({"meta": {"ux": {"colorSwatches": [], "documentLibrary": {"version": 1, "elements": elements}}}})
 }
 
-fn style<'d>(doc: &'d Document, id: &str) -> &'d figcraft_doc::Style {
+fn style<'d>(doc: &'d Document, id: &str) -> &'d genfig_doc::Style {
     doc.styles.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("no style {id}"))
 }
 
@@ -224,8 +224,8 @@ fn text_layer(name: &str, family: &str, size: f64, attrs: Value, ranges: Value) 
 
 #[test]
 fn asset_colours_and_character_styles_become_styles() {
-    use figcraft_doc::StyleKind;
-    use figcraft_doc::color::PaintKind;
+    use genfig_doc::StyleKind;
+    use genfig_doc::color::PaintKind;
     let elements = json!([
         {"id": "c1", "name": "Brand blue", "type": "application/vnd.adobe.element.color+dcx",
          "content": {"data": {"mode": "RGB", "value": {"r": 0, "g": 102, "b": 255}, "type": "process"}}},
@@ -262,7 +262,7 @@ fn asset_colours_and_character_styles_become_styles() {
     let StyleKind::Text { style: heading, .. } = &style(&doc, "xd-text-2").kind else { panic!("not a text style") };
     assert_eq!((heading.font_family.as_str(), heading.font_style.as_str(), heading.font_size), ("Sans", "Bold", 24.0));
     assert!((heading.letter_spacing.resolve(24.0) - 0.48).abs() < 1e-6, "character spacing is a share of the size");
-    assert_eq!(heading.line_height, figcraft_doc::LineHeight::Pixels(32.0), "line spacing in pixels");
+    assert_eq!(heading.line_height, genfig_doc::LineHeight::Pixels(32.0), "line spacing in pixels");
     // Text with the style's typography uses it; other sizes, mixed ranges and other spacing don't.
     assert_eq!(named(&doc, "Linked").styles.text.as_deref(), Some("xd-text-2"));
     for other in ["Bigger", "Mixed", "Loose"] {

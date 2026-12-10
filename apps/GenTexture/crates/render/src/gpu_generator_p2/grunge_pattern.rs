@@ -1,4 +1,4 @@
-use texturecraft_core::ProceduralKind;
+use gentexture_core::ProceduralKind;
 
 /// A wear kind's grunge pattern, its repeats across the UV square per unit of grunge scale, its
 /// rotation, its breakup (pattern and repeats), its mean and spread, and a custom grunge's gain

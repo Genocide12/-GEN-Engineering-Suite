@@ -17,7 +17,7 @@ use std::hash::{Hash, Hasher};
 use std::io::Read;
 use std::sync::OnceLock;
 
-use photocraft_color::{ColorMode, SampleType};
+use genphoto_color::{ColorMode, SampleType};
 
 use super::lut3d_sample;
 use crate::lut_rows::{ROW_LEN, Rows};

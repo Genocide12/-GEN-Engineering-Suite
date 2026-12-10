@@ -3,9 +3,9 @@
 //!
 //! A design stores the file of each linked component in its `document.json`
 //! (`DesignLink::path`, relative to its own folder once saved). The scan reads only that part of
-//! every `.sc` design under the folder it is given (`solidcraft_io::read_design_link_paths`): no
+//! every `.sc` design under the folder it is given (`gensolid_io::read_design_link_paths`): no
 //! geometry, cache or blob is read, and nothing is evaluated. Every folder and file goes through
-//! the caller's folder scope (`solidcraft_io::vfs`), as the files a link names do; a link that
+//! the caller's folder scope (`gensolid_io::vfs`), as the files a link names do; a link that
 //! the scope or the network rules refuse is not followed.
 //!
 //! Propagating opens each parent in a session of its own, never the caller's: it runs
@@ -56,7 +56,7 @@ pub static COMMANDS: &[CommandSpec] = &[
          `path`, directly or through other designs, each once, nearest first), order (the same designs, children before parents, designs in or above a \
          cycle last), scanned, truncated, unreadable, unreadable_count, warnings. Only the link information of each design is read (no geometry is \
          opened or evaluated), inside the folders the caller may read; links are followed only to files the caller may reach, and symbolic links \
-         are not entered, nor are folders whose name starts with a dot. Only .sc (and legacy .solidcraft) designs are scanned, for their component \
+         are not entered, nor are folders whose name starts with a dot. Only .sc (and legacy .gensolid) designs are scanned, for their component \
          links: a drawing's sources, plain .json designs and .scdwg drawings are not. At most 10000 designs (unreadable ones count), 20000 folders, \
          32 folder levels, 10000 links a design and 100000 links in all are read (truncated says a cap was reached); a relative path is read from \
          the app's working folder",
@@ -77,7 +77,7 @@ pub static COMMANDS: &[CommandSpec] = &[
          design above `path` is opened on its own, its links \
          updated as component.update_links does (so a design is read after the designs it links were saved), and saved; the design open in this \
          session is not replaced or changed, and is skipped (status skipped) when it is one of them, as is a design another tab or app has open \
-         or one a newer SolidCraft saved, or one with a link an importer plugin reads (its code runs only with the user's go: use \
+         or one a newer GenSolid saved, or one with a link an importer plugin reads (its code runs only with the user's go: use \
          component.update_links in the app). A dry run opens each design in a session of its own and shows its steps as a real run would find them \
          (status planned, or failed or skipped with the reason; warnings carry joint conflicts and features that would fail), each design read as \
          it is on disk. A design with a link it cannot read, or whose update makes a feature fail that did not fail before, is not saved and is \
@@ -142,7 +142,7 @@ fn scan(root: &Path, cmd: &str, known: &mut HashMap<PathBuf, PathBuf>, link_budg
         }
         folders += 1;
         let shown = show(&dir);
-        let files = match solidcraft_io::vfs::files_in(&shown, FILES_PER_FOLDER) {
+        let files = match gensolid_io::vfs::files_in(&shown, FILES_PER_FOLDER) {
             Ok(files) => files,
             Err(e) if level == 0 => return Err(bad(cmd, format!("`root` {shown}: {e}"))),
             Err(e) => {
@@ -153,7 +153,7 @@ fn scan(root: &Path, cmd: &str, known: &mut HashMap<PathBuf, PathBuf>, link_budg
         };
         for file in files {
             let file = PathBuf::from(file);
-            if !solidcraft_io::is_design_container_path(&file) {
+            if !gensolid_io::is_design_container_path(&file) {
                 continue;
             }
             // Every design looked at counts, one that does not read too.
@@ -162,13 +162,13 @@ fn scan(root: &Path, cmd: &str, known: &mut HashMap<PathBuf, PathBuf>, link_budg
                 out.warnings.push(format!("more than {MAX_DESIGNS} designs under the root: the scan stopped, so some were not read"));
                 break 'walk;
             }
-            if solidcraft_doc::progress::cancelled() {
+            if gensolid_doc::progress::cancelled() {
                 out.truncated = true;
                 out.warnings.push("the scan was cancelled: some designs were not read".into());
                 break 'walk;
             }
             let text = show(&file);
-            let mut names = match solidcraft_io::read_design_link_paths(&text) {
+            let mut names = match gensolid_io::read_design_link_paths(&text) {
                 Ok(names) => names,
                 Err(e) => {
                     out.unreadable(&file, e.to_string());
@@ -191,7 +191,7 @@ fn scan(root: &Path, cmd: &str, known: &mut HashMap<PathBuf, PathBuf>, link_budg
                 .iter()
                 .map(|name| absolute(&resolve(Some(text.as_str()), name)))
                 // A link the caller may not reach is not followed, and nothing asks the disk about it.
-                .filter(|link| solidcraft_io::vfs::check_design_path(&show(link), Some(text.as_str())).is_ok())
+                .filter(|link| gensolid_io::vfs::check_design_path(&show(link), Some(text.as_str())).is_ok())
                 .map(|link| key_of(&link, known))
                 .collect();
             let key = key_of(&file, known);
@@ -204,7 +204,7 @@ fn scan(root: &Path, cmd: &str, known: &mut HashMap<PathBuf, PathBuf>, link_budg
                 break 'walk;
             }
         }
-        match solidcraft_io::vfs::dirs_in(&shown, MAX_FOLDERS) {
+        match gensolid_io::vfs::dirs_in(&shown, MAX_FOLDERS) {
             Ok(dirs) if level >= MAX_FOLDER_DEPTH => {
                 if !dirs.is_empty() {
                     out.truncated = true;
@@ -326,7 +326,7 @@ fn find(s: &Session, path: &str, root: &str, max_depth: u32, cmd: &str) -> Resul
     let target = absolute(Path::new(path));
     let root = absolute(Path::new(root));
     for place in [&target, &root] {
-        solidcraft_io::vfs::check_design_path(&show(place), s.path.as_deref()).map_err(|e| bad(cmd, e.to_string()))?;
+        gensolid_io::vfs::check_design_path(&show(place), s.path.as_deref()).map_err(|e| bad(cmd, e.to_string()))?;
     }
     let mut known = HashMap::new();
     let scan = scan(&root, cmd, &mut known, MAX_TOTAL_LINKS)?;
@@ -401,8 +401,8 @@ fn refusal(session: &Session, file: &str) -> Option<&'static str> {
     if session.path.as_deref().is_some_and(|own| same_file(Path::new(own), Path::new(file))) {
         return Some("this is the design open in the session: update its links there (component.update_links)");
     }
-    let now = solidcraft_io::design_lock::now_secs();
-    if solidcraft_io::design_lock::read(Path::new(file)).is_some_and(|lock| !lock.is_stale(now) && !lock.owner_is_gone()) {
+    let now = gensolid_io::design_lock::now_secs();
+    if gensolid_io::design_lock::read(Path::new(file)).is_some_and(|lock| !lock.is_stale(now) && !lock.owner_is_gone()) {
         return Some("another tab or app has this design open");
     }
     None
@@ -465,7 +465,7 @@ fn update_parent(session: &Session, file: &str, step: &mut PropagateStep, write:
         }
     };
     if opened.get("newer_file").is_some_and(|newer| !newer.is_null()) {
-        skipped(step, "saved by a newer SolidCraft: open and update it there");
+        skipped(step, "saved by a newer GenSolid: open and update it there");
         return;
     }
     // An importer plugin's code runs only with the user's go, and the app asks for the top-level
@@ -580,7 +580,7 @@ fn propagate_command(s: &mut Session, p: &Value) -> Result<Value> {
     let mut held_back: Vec<String> = Vec::new();
     let mut stopped = false;
     for step in &mut steps {
-        if stopped || solidcraft_doc::progress::cancelled() {
+        if stopped || gensolid_doc::progress::cancelled() {
             stopped = true;
             skipped(step, "cancelled before it was reached");
             continue;

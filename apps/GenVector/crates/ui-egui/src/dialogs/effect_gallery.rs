@@ -3,7 +3,7 @@
 //!
 //! Each filter has a thumbnail, and the dialog has its own preview, as the
 //! [Filter Gallery](https://helpx.adobe.com/photoshop/desktop/effects-filters/get-started-with-filters/filter-gallery.html)
-//! describes. Both are an original drawing made for VectorCraft (a small landscape), passed through
+//! describes. Both are an original drawing made for GenVector (a small landscape), passed through
 //! the filter. The thumbnails use each filter's defaults. The preview uses the visible layers of the
 //! stack. The canvas preview and the one-undo OK are the same batch: [`pump`] previews it through
 //! the dialog's [`LivePreview`] and OK commits it there.
@@ -32,15 +32,15 @@ use craft::ui::sections::{DialogRole, FooterButton};
 use craft_geom::{Affine, Point};
 use egui::{Context, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Selection;
-use vectorcraft_effects::{EffectInfo, PIXEL_EFFECTS, PixelSpace};
+use genvector_doc::Selection;
+use genvector_effects::{EffectInfo, PIXEL_EFFECTS, PixelSpace};
 
 use super::effect;
 use super::effect_params::{EffectCx, effect_params};
 use super::form::json_of;
 use super::host::{HeldOptions, open_held_with, preview_canvas};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::file_asks::Owner;
 
 /// Thumbnail of one filter, in pixels at most. The drawing is original; the filter is this app's.
@@ -110,7 +110,7 @@ struct PreviewOwner {
 }
 
 impl Open {
-    fn check_source(&self, app: &VectorcraftApp) -> Result<(), String> {
+    fn check_source(&self, app: &GenVectorApp) -> Result<(), String> {
         let Some(doc) = app.session.active().filter(|doc| doc.uid == self.source.0) else {
             return Err(tl!("Return to the original drawing to apply these effects").into());
         };
@@ -120,7 +120,7 @@ impl Open {
         Ok(())
     }
 
-    fn owns_preview(&self, app: &VectorcraftApp) -> bool {
+    fn owns_preview(&self, app: &GenVectorApp) -> bool {
         app.session.active().filter(|doc| (doc.uid, doc.reverts) == self.source).and_then(|doc| doc.interaction.as_ref()).is_some_and(|interaction| {
             self.preview_owner.as_ref().is_some_and(|owner| {
                 owner.selection.upgrade().is_some_and(|selection| Arc::ptr_eq(&selection, &interaction.selection))
@@ -129,13 +129,13 @@ impl Open {
         })
     }
 
-    fn cancel_preview(self, app: &mut VectorcraftApp) {
+    fn cancel_preview(self, app: &mut GenVectorApp) {
         if self.owns_preview(app) {
             self.preview.cancel(app);
         }
     }
 
-    fn ready_to_edit(&mut self, app: &mut VectorcraftApp) -> Result<bool, String> {
+    fn ready_to_edit(&mut self, app: &mut GenVectorApp) -> Result<bool, String> {
         if self.owns_preview(app) {
             return Ok(true);
         }
@@ -147,7 +147,7 @@ impl Open {
         Ok(!app.session.in_interaction())
     }
 
-    fn run_preview(&mut self, app: &mut VectorcraftApp, on: bool, batch: &Value) -> Result<(), String> {
+    fn run_preview(&mut self, app: &mut GenVectorApp, on: bool, batch: &Value) -> Result<(), String> {
         if (on || self.owns_preview(app)) && self.ready_to_edit(app)? {
             let ran = self.preview.run(app, on, LABEL, COMMAND, batch);
             if !on {
@@ -166,7 +166,7 @@ impl Open {
 
 /// Opens the gallery on the current selection. OK is held: [`commit`] keeps the previewed stack, and a refusal
 /// keeps the dialog open with its reason; Cancel takes the canvas preview away.
-pub fn open(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp, _: &Value) -> Result<Value, String> {
     let Some(doc) = app.session.active().filter(|doc| !doc.selection.is_empty()) else {
         return Err(tl!("Select artwork to apply effects").into());
     };
@@ -174,7 +174,7 @@ pub fn open(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
     let dialog = EffectGalleryDialog::new(app);
     let opening = Arc::clone(&dialog.opening);
     let cancelled = Arc::clone(&opening);
-    let rollback = move |app: &mut VectorcraftApp| {
+    let rollback = move |app: &mut GenVectorApp| {
         if app.effect_dialogs.gallery.as_ref().is_some_and(|open| Arc::ptr_eq(&cancelled, &open.opening))
             && let Some(open) = app.effect_dialogs.gallery.take()
         {
@@ -191,7 +191,7 @@ pub fn open(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
 }
 
 /// The held OK: keeps the previewed stack as one undo step. A refused batch leaves the gallery and its preview open.
-fn commit(app: &mut VectorcraftApp, answer: &GalleryAnswer) -> Result<(), String> {
+fn commit(app: &mut GenVectorApp, answer: &GalleryAnswer) -> Result<(), String> {
     let Some(mut open) = app.effect_dialogs.gallery.take() else {
         return Err(tl!("The Effect Gallery is closed").into());
     };
@@ -216,7 +216,7 @@ fn commit(app: &mut VectorcraftApp, answer: &GalleryAnswer) -> Result<(), String
 
 /// Runs the gallery's part of one frame: shows the visible layers on the canvas and starts a Browse press's file
 /// dialog. A closed gallery's preview is the held OK's to keep or its cancel's to take away.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, _: &Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(mut open) = app.effect_dialogs.gallery.take() else { return };
     let id = open.id;
@@ -243,7 +243,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _: &Context) {
 }
 
 /// Load Texture follows `layer` within its gallery opening and drops the reply when either is gone.
-fn ask_texture(app: &mut VectorcraftApp, id: DialogId, opening: Arc<()>, layer: LayerId) {
+fn ask_texture(app: &mut GenVectorApp, id: DialogId, opening: Arc<()>, layer: LayerId) {
     effect::pick_texture(app, Owner::Free, move |app, _, fields| {
         let live = app.effect_dialogs.gallery.as_ref().is_some_and(|open| {
             Arc::ptr_eq(&opening, &open.opening) && app.session.documents().iter().any(|doc| (doc.uid, doc.reverts) == open.source)
@@ -263,13 +263,13 @@ fn ask_texture(app: &mut VectorcraftApp, id: DialogId, opening: Arc<()>, layer: 
 fn effects_in_category(cat: usize) -> Vec<EffectInfo> {
     let path = CATEGORIES.get(cat).map(|(_, p)| *p).unwrap_or(CATEGORIES[0].1);
     let mut out: Vec<EffectInfo> =
-        vectorcraft_effects::effect_catalog().into_iter().filter(|e| e.menu == path && PIXEL_EFFECTS.contains(&e.id)).collect();
+        genvector_effects::effect_catalog().into_iter().filter(|e| e.menu == path && PIXEL_EFFECTS.contains(&e.id)).collect();
     out.sort_by(|a, b| a.label.cmp(b.label));
     out
 }
 
 fn default_params(id: &str) -> Map<String, Value> {
-    match vectorcraft_effects::effect_info(id).map(|e| e.defaults) {
+    match genvector_effects::effect_info(id).map(|e| e.defaults) {
         Some(Value::Object(m)) => m,
         _ => Map::new(),
     }
@@ -284,7 +284,7 @@ struct Catalog {
 }
 
 impl Catalog {
-    fn new(app: &VectorcraftApp) -> Self {
+    fn new(app: &GenVectorApp) -> Self {
         let mut categories = Vec::new();
         let mut filters = Vec::new();
         for (at, (name, _)) in CATEGORIES.iter().enumerate() {
@@ -336,7 +336,7 @@ fn entries_of(layers: &[EffectLayer], index: &FilterIndex, visible_only: bool) -
         .filter(|layer| layer.visible || !visible_only)
         .filter_map(|layer| {
             let filter = index.filter(&layer.filter)?;
-            let Value::Object(params) = vectorcraft_effects::upgrade_params(&layer.filter, &Value::Object(json_of(&filter.params, &layer.fields)))
+            let Value::Object(params) = genvector_effects::upgrade_params(&layer.filter, &Value::Object(json_of(&filter.params, &layer.fields)))
             else {
                 return None;
             };
@@ -368,7 +368,7 @@ pub(crate) struct EffectGalleryDialog {
 
 impl EffectGalleryDialog {
     /// A gallery on one layer of the first Artistic filter, previewing.
-    fn new(app: &VectorcraftApp) -> Self {
+    fn new(app: &GenVectorApp) -> Self {
         let catalog = Catalog::new(app);
         let first = catalog.categories.first().and_then(|category| category.filters.first()).cloned().unwrap_or_default();
         let index = FilterIndex::of(&catalog);
@@ -604,7 +604,7 @@ fn preview_space(w: usize, h: usize, px: f64) -> PixelSpace {
         px,
         center: Point::new(wf / 2.0, hf / 2.0),
         size: craft_geom::Vec2::new(wf, hf),
-        channels: vectorcraft_effects::pixel::Channels::Rgb,
+        channels: genvector_effects::pixel::Channels::Rgb,
         line: 1.0,
         extent: 0.5 * wf.hypot(hf),
     }
@@ -666,8 +666,8 @@ fn apply_pixel(id: &str, params: &Map<String, Value>, data: &mut [u8], w: usize,
     if n != data.len() || w == 0 || h == 0 {
         return;
     }
-    let effect = vectorcraft_doc::Effect { id: id.to_string(), params: Value::Object(params.clone()), visible: true };
-    let Some(vectorcraft_effects::RasterFx::Pixel(fx)) = vectorcraft_effects::raster_effects(std::slice::from_ref(&effect)).into_iter().next() else {
+    let effect = genvector_doc::Effect { id: id.to_string(), params: Value::Object(params.clone()), visible: true };
+    let Some(genvector_effects::RasterFx::Pixel(fx)) = genvector_effects::raster_effects(std::slice::from_ref(&effect)).into_iter().next() else {
         return;
     };
     fx.apply(data, w, h, &preview_space(w, h, px));
@@ -715,15 +715,15 @@ fn color_image(data: &[u8], w: usize, h: usize) -> egui::ColorImage {
 mod tests {
     use craft::ui::dialog::{DialogId, StackDialog as _, dialog_id};
     use serde_json::{Value, json};
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_engine::Session;
+    use genvector_doc::NodeId;
+    use genvector_engine::Session;
 
     use super::EffectGalleryDialog;
-    use crate::VectorcraftApp;
+    use crate::GenVectorApp;
 
     /// An app with a window context and a 40 pt square, and the gallery open on it. Returns the square's id.
-    fn drawing() -> (VectorcraftApp, egui::Context, u64) {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn drawing() -> (GenVectorApp, egui::Context, u64) {
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.ui_ctx = Some(ctx.clone());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
@@ -737,16 +737,16 @@ mod tests {
     }
 
     /// `ui.dialog.set` on the gallery.
-    fn set(app: &VectorcraftApp, ctx: &egui::Context, field: &str, value: Value) {
+    fn set(app: &GenVectorApp, ctx: &egui::Context, field: &str, value: Value) {
         app.dialogs().unwrap().with(|host| host.set_json_field(ctx, id(), field, value)).unwrap();
     }
 
     /// The pump of one frame: the canvas preview, the held OK and the file asks.
-    fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+    fn frame(app: &mut GenVectorApp, ctx: &egui::Context) {
         crate::dialogs::host::pump(app, ctx);
     }
 
-    fn effects(app: &VectorcraftApp, node: u64) -> Vec<vectorcraft_doc::Effect> {
+    fn effects(app: &GenVectorApp, node: u64) -> Vec<genvector_doc::Effect> {
         app.session.active().unwrap().doc.node(NodeId(node)).unwrap().appearance.effects.clone()
     }
 
@@ -760,17 +760,17 @@ mod tests {
         let viewport = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 500.0));
         let mut preview_heights = Vec::new();
         for language in ["en", "de", "ja"] {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+            let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
             app.session.prefs.interface_language = language.to_owned();
             let lang = app.ui_language();
             let ctx = app.ui_ctx.clone().unwrap();
             let time = std::cell::Cell::new(0.0);
-            let frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+            let frame = |app: &mut GenVectorApp, events: Vec<Event>| {
                 ctx.enable_accesskit();
                 time.set(time.get() + 0.1);
                 crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time.get()), screen_rect: Some(viewport), ..Default::default() })
             };
-            let locate = |app: &mut VectorcraftApp, label: &str, role: Option<Role>| {
+            let locate = |app: &mut GenVectorApp, label: &str, role: Option<Role>| {
                 frame(app, vec![]);
                 let nodes = frame(app, vec![]).platform_output.accesskit_update?.nodes;
                 let node = nodes.iter().map(|(_, node)| node).find(|node| {
@@ -781,7 +781,7 @@ mod tests {
                 let bounds = node.bounds()?;
                 Some(Rect::from_min_max(pos2(bounds.x0 as f32, bounds.y0 as f32), pos2(bounds.x1 as f32, bounds.y1 as f32)))
             };
-            let click = |app: &mut VectorcraftApp, at: Pos2| {
+            let click = |app: &mut GenVectorApp, at: Pos2| {
                 assert!(viewport.contains(at), "{language}: pointer target is outside the actual 800 × 500 viewport: {at:?}");
                 frame(app, vec![Event::PointerMoved(at)]);
                 for pressed in [true, false] {
@@ -790,7 +790,7 @@ mod tests {
                 frame(app, vec![]);
                 frame(app, vec![]);
             };
-            let reach = |app: &mut VectorcraftApp, name: &str, role: Option<Role>, x: f32| {
+            let reach = |app: &mut GenVectorApp, name: &str, role: Option<Role>, x: f32| {
                 let mut found = None;
                 for _ in 0..7 {
                     found = locate(app, name, role);
@@ -870,7 +870,7 @@ mod tests {
 
     /// The bounds of the first accessibility node named `label` (and of `role`, when given), in `window` points, at
     /// `scale` pixels to a point.
-    fn bounds(app: &mut VectorcraftApp, window: egui::Rect, scale: f32, label: &str, role: Option<egui::accesskit::Role>) -> Option<egui::Rect> {
+    fn bounds(app: &mut GenVectorApp, window: egui::Rect, scale: f32, label: &str, role: Option<egui::accesskit::Role>) -> Option<egui::Rect> {
         let ctx = app.ui_ctx.clone().unwrap();
         let mut nodes = Vec::new();
         for _ in 0..3 {
@@ -905,8 +905,8 @@ mod tests {
         let mut widths = Vec::new();
         for (language, size, scale) in cases {
             let window = Rect::from_min_size(Pos2::ZERO, size);
-            let bounds = |app: &mut VectorcraftApp, label: &str, role| bounds(app, window, scale, label, role);
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+            let bounds = |app: &mut GenVectorApp, label: &str, role| bounds(app, window, scale, label, role);
+            let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
             app.session.prefs.interface_language = language.to_owned();
             let lang = app.ui_language();
             let label = |name: &'static str| crate::i18n::tr(lang, name);
@@ -1001,8 +1001,8 @@ mod tests {
     /// A delayed Load Texture… reply follows its layer when it moves and is dropped when the layer or its gallery closes.
     #[test]
     fn settings_load_texture_answers_into_the_gallery() {
-        use vectorcraft_effects::pixel::{TEXTURE_IMAGE, texture};
-        let dir = std::env::temp_dir().join(format!("vectorcraft-gallery-texture-{}", std::process::id()));
+        use genvector_effects::pixel::{TEXTURE_IMAGE, texture};
+        let dir = std::env::temp_dir().join(format!("genvector-gallery-texture-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("texture.png");
         image::RgbaImage::from_fn(6, 4, |x, y| image::Rgba([(x * 40) as u8, (y * 60) as u8, 90, 255])).save(&path).unwrap();
@@ -1010,7 +1010,7 @@ mod tests {
         let (mut app, ctx, _) = drawing();
         app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
         let picker = crate::tests::picks::scripted(&mut app);
-        let loaded_rows = |app: &VectorcraftApp| -> Vec<bool> {
+        let loaded_rows = |app: &GenVectorApp| -> Vec<bool> {
             let fields = app.dialogs().unwrap().with(|host| host.get_mut_by_id::<EffectGalleryDialog>(id()).unwrap().json_fields().unwrap());
             fields["effects"]
                 .as_array()
@@ -1027,7 +1027,7 @@ mod tests {
             json!([layer, layer])
         };
         // Selects `row`, presses Browse of its Texture row, and lets `meanwhile` change the gallery before the answer.
-        let ask = |app: &mut VectorcraftApp, row: usize, meanwhile: &dyn Fn(&mut VectorcraftApp)| {
+        let ask = |app: &mut GenVectorApp, row: usize, meanwhile: &dyn Fn(&mut GenVectorApp)| {
             set(app, &ctx, "effects", rough_pastels());
             set(app, &ctx, "select", json!(row));
             // The Texture row's Browse press, as the dialog's pass records it.
@@ -1044,7 +1044,7 @@ mod tests {
         assert_eq!(ask(&mut app, 1, &|_| {}), [false, true], "the selected layer asked");
         assert_eq!(ask(&mut app, 0, &|app| set(app, &ctx, "move", json!({"from": 0, "to": 1}))), [false, true], "the layer that asked moved");
         assert_eq!(ask(&mut app, 1, &|app| set(app, &ctx, "delete", json!(true))), [false], "the layer that asked was deleted");
-        let reopen = |app: &mut VectorcraftApp| {
+        let reopen = |app: &mut GenVectorApp| {
             assert!(app.dialogs().unwrap().with(|host| host.cancel_by_id(&ctx, id())));
             frame(app, &ctx);
             super::open(app, &json!({})).unwrap();
@@ -1059,16 +1059,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    fn ownership_stack(app: &VectorcraftApp, ctx: &egui::Context) {
+    fn ownership_stack(app: &GenVectorApp, ctx: &egui::Context) {
         set(app, ctx, "effects", json!([{ "filter": "artistic.cutout", "visible": true, "params": { "levels": 3 } }]));
     }
 
-    fn second_drawing(app: &mut VectorcraftApp) -> u64 {
+    fn second_drawing(app: &mut GenVectorApp) -> u64 {
         app.run("file.new", json!({"width": 220, "height": 220})).unwrap();
         app.run("shape.rectangle", json!({"x": 80, "y": 80, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap()
     }
 
-    fn hold_ok(app: &VectorcraftApp, ctx: &egui::Context) {
+    fn hold_ok(app: &GenVectorApp, ctx: &egui::Context) {
         assert!(!app.dialogs().unwrap().with(|host| host.confirm_by_id(ctx, id())));
     }
 
@@ -1153,8 +1153,8 @@ mod tests {
         let (mut app, ctx, original) = drawing();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let folder = vectorcraft_testkit::TempDir::new("effect-gallery-opening-revert");
-        let path = folder.join("drawing.vectorcraft");
+        let folder = genvector_testkit::TempDir::new("effect-gallery-opening-revert");
+        let path = folder.join("drawing.genvector");
         app.run("file.saveAs", json!({"path": path})).unwrap();
         app.run("shape.rectangle", json!({"x": 80, "y": 80, "width": 30, "height": 30})).unwrap();
         app.run("select.set", json!({"ids": [original]})).unwrap();

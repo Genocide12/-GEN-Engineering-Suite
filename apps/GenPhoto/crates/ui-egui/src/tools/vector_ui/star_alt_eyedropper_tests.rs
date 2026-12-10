@@ -2,10 +2,10 @@
 
 use craft::draw::ui::VectorMode;
 use egui::Modifiers;
-use photocraft_doc::{Color, Fill, LayerContent};
+use genphoto_doc::{Color, Fill, LayerContent};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, testing, tool_event};
 use crate::state::Tool;
 
@@ -13,8 +13,8 @@ const ON_RED: [f64; 2] = [200.0, 175.0];
 const ON_WHITE: [f64; 2] = [500.0, 350.0];
 const START_ON_WHITE: [f64; 2] = [400.0, 300.0];
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();
@@ -27,18 +27,18 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], to: [f64; 2], press: Modifiers, rest: Modifiers) {
+fn drag(app: &mut GenPhotoApp, from: [f64; 2], to: [f64; 2], press: Modifiers, rest: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from[0], y: from[1], pressure: 1.0 }, press);
     tool_event(app, ToolEvent::Move { x: to[0], y: to[1], pressure: 1.0 }, rest);
     tool_event(app, ToolEvent::Up { x: to[0], y: to[1] }, rest);
 }
 
-fn layers_and_steps(app: &PhotocraftApp) -> (usize, usize) {
+fn layers_and_steps(app: &GenPhotoApp) -> (usize, usize) {
     let state = app.session.active().unwrap();
     (state.doc.layers.len(), state.history.past_len())
 }
 
-fn foreground(app: &PhotocraftApp) -> [u8; 3] {
+fn foreground(app: &GenPhotoApp) -> [u8; 3] {
     let c = app.session.tools.foreground;
     [0, 1, 2].map(|i| (c[i] * 255.0).round() as u8)
 }

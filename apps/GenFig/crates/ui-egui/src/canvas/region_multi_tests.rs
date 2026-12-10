@@ -3,9 +3,9 @@
 //! edit changes both areas' own fills in one undo step.
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use figcraft_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex};
-use figcraft_engine::Session;
-use figcraft_geom::Point;
+use genfig_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex};
+use genfig_engine::Session;
+use genfig_geom::Point;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -28,9 +28,9 @@ fn squares_at(s: &mut Session, x: f64) -> NodeId {
     }
     n.regions = vec![Region { loops: vec![vec![0, 1, 2, 3]], ..Default::default() }, Region { loops: vec![vec![4, 5, 6, 7]], ..Default::default() }];
     node.kind = NodeKind::Vector { network: n.into() };
-    node.transform = figcraft_geom::Affine::translate((x, 0.0));
-    node.fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::DEFAULT_SHAPE)];
-    figcraft_engine::vectoredit::refit(doc, id).unwrap();
+    node.transform = genfig_geom::Affine::translate((x, 0.0));
+    node.fills = vec![genfig_color::Paint::solid(genfig_color::Color::DEFAULT_SHAPE)];
+    genfig_engine::vectoredit::refit(doc, id).unwrap();
     id
 }
 
@@ -51,7 +51,7 @@ fn regions(u: &Ui, id: NodeId) -> Vec<usize> {
 fn page_points(u: &Ui, id: NodeId) -> Vec<Point> {
     let doc = u.app.session.doc().unwrap();
     let w = doc.world_transform(id);
-    figcraft_engine::vectoredit::network(doc, id).unwrap().vertices.iter().map(|v| w * v.point()).collect()
+    genfig_engine::vectoredit::network(doc, id).unwrap().vertices.iter().map(|v| w * v.point()).collect()
 }
 
 /// The middle of the Design panel's hex field showing `hex` (AccessKit must be on).
@@ -68,8 +68,8 @@ fn hex_field(u: &mut Ui, hex: &str) -> Pos2 {
     egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32)
 }
 
-fn region_fill(u: &Ui, id: NodeId, r: usize) -> Option<Vec<figcraft_color::Paint>> {
-    figcraft_engine::vectoredit::network(u.app.session.doc().unwrap(), id).unwrap().regions[r].fills.clone()
+fn region_fill(u: &Ui, id: NodeId, r: usize) -> Option<Vec<genfig_color::Paint>> {
+    genfig_engine::vectoredit::network(u.app.session.doc().unwrap(), id).unwrap().regions[r].fills.clone()
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn areas_of_two_edited_vectors_are_selected_dragged_and_filled_together() {
     click(&mut u, in_a, Modifiers::SHIFT);
     assert_eq!((regions(&u, a), regions(&u, b)), (vec![0], vec![0]));
     // Both are hatched on the canvas.
-    let hatch = u.app.session.vector_region_hatch(figcraft_geom::Affine::IDENTITY, None);
+    let hatch = u.app.session.vector_region_hatch(genfig_geom::Affine::IDENTITY, None);
     assert!(hatch.iter().flatten().any(|p| p.x < 200.0) && hatch.iter().flatten().any(|p| p.x > 300.0));
     // A drag from one selected area moves both layers' areas by as much.
     let (before_a, before_b) = (page_points(&u, a), page_points(&u, b));
@@ -112,14 +112,14 @@ fn areas_of_two_edited_vectors_are_selected_dragged_and_filled_together() {
     let layer_fills = |u: &Ui, id: NodeId| u.app.session.doc().unwrap().node(id).unwrap().fills.clone();
     let (layer_a, layer_b) = (layer_fills(&u, a), layer_fills(&u, b));
     u.ctx.enable_accesskit();
-    let field = hex_field(&mut u, &figcraft_color::Color::DEFAULT_SHAPE.to_hex());
+    let field = hex_field(&mut u, &genfig_color::Color::DEFAULT_SHAPE.to_hex());
     u.frame(vec![Event::PointerMoved(field)]);
     press(&mut u, field, true, Modifiers::NONE);
     press(&mut u, field, false, Modifiers::NONE);
     u.frame(vec![Event::Text("FF0000".into())]);
     u.frame(vec![Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }]);
     u.frame(vec![]);
-    let red = figcraft_color::Color::from_hex("#FF0000").unwrap();
+    let red = genfig_color::Color::from_hex("#FF0000").unwrap();
     for id in [a, b] {
         let own = region_fill(&u, id, 0).expect("the area has its own fill");
         assert_eq!(own[0].solid_color().map(|c| c.to_hex()), Some(red.to_hex()));

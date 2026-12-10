@@ -10,7 +10,7 @@ use craft_keymap::{Active, Chord, CommandDef, CommandRef, ConflictKind, KeyInput
 use egui::{Event, Id, Key, KeyboardShortcut, Modifiers, RichText, vec2};
 use egui_phosphor::regular as ic;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::menus::CATALOG;
 use crate::theme::{Tokens, caption};
@@ -32,7 +32,7 @@ pub struct Binding {
     pub default: Option<&'static str>,
 }
 
-/// Rows the reference lists whose function TextureCraft does not have yet, as (listed before the
+/// Rows the reference lists whose function GenTexture does not have yet, as (listed before the
 /// row of this id, action, shortcut). Settings > Shortcuts shows them disabled.
 ///
 /// They are not in [`bindings`], so no key runs them, but another item given their key is reported
@@ -114,7 +114,7 @@ fn group_of(id: &str) -> &'static str {
 }
 
 /// Every bindable item: the menu catalog, then every command that has a default shortcut or that
-/// a key can run (see [`texturecraft_engine::CommandSpec::bindable`]).
+/// a key can run (see [`gentexture_engine::CommandSpec::bindable`]).
 pub fn bindings() -> &'static [Binding] {
     static ALL: std::sync::OnceLock<Vec<Binding>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
@@ -122,7 +122,7 @@ pub fn bindings() -> &'static [Binding] {
         for entry in LISTED_SHORTCUTS {
             let group = match CATALOG.iter().find(|i| i.id == entry.id) {
                 Some(item) => item.menu,
-                None => texturecraft_engine::command_specs().iter().find(|c| c.id == entry.id).and_then(|c| c.menu.first().copied()).unwrap_or("Viewport"),
+                None => gentexture_engine::command_specs().iter().find(|c| c.id == entry.id).and_then(|c| c.menu.first().copied()).unwrap_or("Viewport"),
             };
             v.push(Binding { id: entry.id, group, label: entry.label, default: entry.default });
         }
@@ -131,7 +131,7 @@ pub fn bindings() -> &'static [Binding] {
                 v.push(Binding { id: i.id, group: i.menu, label: i.label, default: i.shortcut });
             }
         }
-        for c in texturecraft_engine::command_specs().iter().filter(|c| c.shortcut.is_some() || c.bindable()) {
+        for c in gentexture_engine::command_specs().iter().filter(|c| c.shortcut.is_some() || c.bindable()) {
             if !v.iter().any(|b| b.id == c.id) {
                 v.push(Binding { id: c.id, group: c.menu.first().copied().unwrap_or_else(|| group_of(c.id)), label: c.label, default: c.shortcut });
             }
@@ -614,7 +614,7 @@ fn pressed(ctx: &egui::Context, bindings: &Bindings) -> Option<KeyboardShortcut>
 }
 
 /// The shortcut editor window.
-pub fn window(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn window(app: &mut GenTextureApp, ctx: &egui::Context) {
     let tk = Tokens::get(ctx);
     if !app.ui.windows.shortcuts {
         ctx.data_mut(|data| data.remove::<usize>(Id::unique(CAPTURE)));

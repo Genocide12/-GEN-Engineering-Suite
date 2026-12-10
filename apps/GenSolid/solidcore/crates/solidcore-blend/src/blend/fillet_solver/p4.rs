@@ -14,7 +14,7 @@
 //! | `get_or_create_uv_trim_curve`, `evaluate_binormal` (private) | `SmEdgeuse::GetOrCreateUVTrimCurve` and `SmEdgeuse::EvaluateBinormal` with the defaults `CalcFilletGeom` passes (unit `topology.edgeuse_p3`) |
 //!
 //! Deviations:
-//! - **Unmade fillet geometry (not upstream, tangency-labs/solidcraft#16686).** A trace
+//! - **Unmade fillet geometry (not upstream, tangency-labs/gensolid#16686).** A trace
 //!   whose flush could not make its fillet geometry (its surface not skinned, or its
 //!   self-intersection not smoothed) fails with that pass's error: before a cusp recovery
 //!   that would read the geometry's stale centre line, or at the end unless a later flush
@@ -80,7 +80,7 @@
 //!   edge uses, the G1 knots and points, ten trace passes, twenty cusp skips, three
 //!   drop tolerances.
 //! - **Exact round classes (WR-669, #2085).** With `fixes.fillet_exact_round_classes`, the
-//!   try-chain (`c3_try_analytic`) is replaced by the SolidCraft fork's classification
+//!   try-chain (`c3_try_analytic`) is replaced by the GenSolid fork's classification
 //!   (tangency-labs/smlib@b5f2867, 7ac037e): `ClassifyExactBlend` and
 //!   `CalcExactFilletGeom` (`blend::fillet_exact`), whose failures are errors.
 
@@ -893,7 +893,7 @@ fn c1_collect_points(
 
     // Now, compute 'through points' from all internal G1 knots
     // (the size is re-read every iteration, as upstream's GetSize())
-    // SolidCraft (the fork's 6eecf04): the corners of
+    // GenSolid (the fork's 6eecf04): the corners of
     // the radius law are through points too, after the G1 knots, so the trace has a point
     // where the fillet turns (a failed one fails the trace, as a G1 knot's does).
     let corner_knots = ops.radius_corner_parameters()?;
@@ -1068,7 +1068,7 @@ fn c1_collect_points(
     // the surface's natural domain, where its definition evaluates as an extension, not as
     // the closed surface (0.007 off on a cylinder of radius 30 at 0.008 past its seam), and
     // the round's exact surface through such feet is off its class.
-    // Not upstream (tangency-labs/solidcraft#21940): nor on a base whose seam the blend's rails
+    // Not upstream (tangency-labs/gensolid#21940): nor on a base whose seam the blend's rails
     // never cross (`RailEndNames::InDomain`: a closed edge's Join whose side seam on that base
     // ends inside the band). Its two rail ends lie at one vertex whose trim curve names it a
     // period apart, so one end's foot lies across from its trim curve and the other does not,
@@ -2294,7 +2294,7 @@ fn c3_try_analytic(
     }
 }
 
-/// Not upstream (WR-669, the SolidCraft fork's tangency-labs/smlib@b5f2867 and 7ac037e,
+/// Not upstream (WR-669, the GenSolid fork's tangency-labs/smlib@b5f2867 and 7ac037e,
 /// opt-in `fixes.fillet_exact_round_classes`): in place of the try-chain, the round's exact
 /// class from its faces' kinds and placement at the first point
 /// (`ClassifyExactBlend(*sTsectPnts[0])`), and its exact surface by that class
@@ -3028,7 +3028,7 @@ fn c4_trace(
     unmade.finish()
 }
 
-/// Not upstream (tangency-labs/solidcraft#16686): the trace's account of a flush that
+/// Not upstream (tangency-labs/gensolid#16686): the trace's account of a flush that
 /// could not make its fillet geometry (its surface not skinned, or its self-intersection
 /// not smoothed). Such a flush returns before the geometry gets its surface, centre line
 /// and rails; upstream only notes the solver's (sticky, never reset) status, and with
@@ -3363,7 +3363,7 @@ mod tests_c4 {
         assert!(fi.self_intersect());
     }
 
-    /// tangency-labs/solidcraft#16686, two passes through `c4_trace`: the first pass's
+    /// tangency-labs/gensolid#16686, two passes through `c4_trace`: the first pass's
     /// flush left its geometry unmade and point 1 is missed, so the next pass would start
     /// from the cusp recovery, which reads that geometry's (stale or missing) centre line.
     /// The trace fails with the first pass's error before the recovery runs.
@@ -3411,7 +3411,7 @@ mod tests_c4 {
 
     /// The pass sequences of `UnmadeGeometry` (the coverage of the multi-pass cases: no
     /// `c4_trace` fixture here makes a pass that returns Ok without flushing, or a flush
-    /// that succeeds). tangency-labs/solidcraft#16686: a failed flush is spent only when a later flush
+    /// that succeeds). tangency-labs/gensolid#16686: a failed flush is spent only when a later flush
     /// makes the geometry (each pass flushes into the same one), and is refused before a
     /// cusp recovery would read its stale centre line, or at the end.
     #[test]
@@ -3474,7 +3474,7 @@ mod tests_c4 {
         assert!(u.finish().is_ok());
     }
 
-    /// tangency-labs/solidcraft#16686, through `c4_trace`: with every point processed, a
+    /// tangency-labs/gensolid#16686, through `c4_trace`: with every point processed, a
     /// failed `DoPointIntersection` that left no unmade geometry is success, as upstream,
     /// and a failure status left by an earlier solve does not fail the trace; the pass's
     /// flush flags do (`tests/issue_16686_fillet_surface_not_skinned.rs` runs a real

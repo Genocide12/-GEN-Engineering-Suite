@@ -21,11 +21,11 @@ use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use texturecraft_compose::{Composite, ImageRes};
-use texturecraft_core::project::{DisplaySettings, EnvAlignment, LEGACY_DIELECTRIC_F0_SCALE, ToneMapping};
-use texturecraft_core::{Channel, HeightToNormalMethod};
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_geom::{Bvh, Mesh, OrbitCamera};
+use gentexture_compose::{Composite, ImageRes};
+use gentexture_core::project::{DisplaySettings, EnvAlignment, LEGACY_DIELECTRIC_F0_SCALE, ToneMapping};
+use gentexture_core::{Channel, HeightToNormalMethod};
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_geom::{Bvh, Mesh, OrbitCamera};
 
 mod denoise_guide;
 use denoise_guide::DenoiseGuide;
@@ -43,7 +43,7 @@ pub struct TraceSet {
     pub composite: Composite,
     /// Height displacement and, with `height_in_normal`, height-to-normal strength
     pub height_strength: f32,
-    /// How much more the height slope tilts down the texture than across it ([`texturecraft_core::TextureSet::atlas_height_y_factor`])
+    /// How much more the height slope tilts down the texture than across it ([`gentexture_core::TextureSet::atlas_height_y_factor`])
     pub height_y_factor: f32,
     pub height_in_normal: bool,
     pub height_to_normal: HeightToNormalMethod,
@@ -165,7 +165,7 @@ impl TraceScene {
     }
 
     /// The camera ray through `ndc`, through a point of the lens when the scene has one.
-    fn camera_ray(&self, cam: &OrbitCamera, ndc: Vec2, aspect: f32, rng: &mut Rng) -> texturecraft_geom::Ray {
+    fn camera_ray(&self, cam: &OrbitCamera, ndc: Vec2, aspect: f32, rng: &mut Rng) -> gentexture_geom::Ray {
         let ray = cam.ray(ndc, aspect);
         let Some([focus, aperture]) = self.lens else { return ray };
         let lens = aperture.max(0.0) * self.radius;
@@ -182,7 +182,7 @@ impl TraceScene {
         let up = right.cross(fwd);
         let (r, phi) = (lens * rng.next().sqrt(), TAU * rng.next());
         let origin = ray.origin + (right * phi.cos() + up * phi.sin()) * r;
-        texturecraft_geom::Ray { origin, dir: (focal - origin).normalize_or(ray.dir) }
+        gentexture_geom::Ray { origin, dir: (focal - origin).normalize_or(ray.dir) }
     }
 
     /// World direction to environment space.
@@ -444,7 +444,7 @@ impl Tracer {
             let c = back.lerp(scene, a);
             for (k, v) in c.to_array().into_iter().enumerate() {
                 if let Some(o) = o.get_mut(k) {
-                    *o = (texturecraft_texel::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8;
+                    *o = (gentexture_texel::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8;
                 }
             }
             if let Some(o) = o.get_mut(3) {
@@ -565,7 +565,7 @@ struct Rng(u32);
 
 impl Rng {
     fn new(x: u32, y: u32, pass: u32) -> Rng {
-        Rng(texturecraft_texel::noise::pcg3d(x, y, pass.wrapping_mul(7919).wrapping_add(17))[0] | 1)
+        Rng(gentexture_texel::noise::pcg3d(x, y, pass.wrapping_mul(7919).wrapping_add(17))[0] | 1)
     }
 
     fn next(&mut self) -> f32 {
@@ -641,7 +641,7 @@ fn surface(scene: &TraceScene, triangle: u32, u: f32, v: f32, origin: Vec3, dire
 
     let uvs = indices.map(|index| mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO));
     let uv = uvs[0] * (1.0 - u - v) + uvs[1] * u + uvs[2] * v;
-    let tangents = indices.map(|index| mesh.tangents.get(index).copied().unwrap_or(texturecraft_geom::glam::Vec4::X));
+    let tangents = indices.map(|index| mesh.tangents.get(index).copied().unwrap_or(gentexture_geom::glam::Vec4::X));
     let mesh_tangent = lerp3(tangents[0].truncate(), tangents[1].truncate(), tangents[2].truncate(), u, v);
     let sign = if tangents[0].w < 0.0 { -1.0 } else { 1.0 };
 
@@ -1177,7 +1177,7 @@ fn trace(scene: &TraceScene, mut o: Vec3, mut d: Vec3, settings: &TraceSettings,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     fn scene(env: &str) -> TraceScene {
         let mesh = Arc::new(primitives::sphere(1.0, 32, 16));
@@ -1329,7 +1329,7 @@ mod tests {
         let chans: Vec<Channel> = values.iter().map(|(c, _)| *c).collect();
         let mut composite = Composite::new(&chans, 64);
         for (c, v) in values {
-            let raw: Vec<u16> = v[..c.components()].iter().map(|x| texturecraft_texel::to_u16(*x)).collect();
+            let raw: Vec<u16> = v[..c.components()].iter().map(|x| gentexture_texel::to_u16(*x)).collect();
             let img = composite.channels.get_mut(c).unwrap();
             for y in 0..64 {
                 for x in 0..64 {
@@ -1346,7 +1346,7 @@ mod tests {
                 height_strength: 0.0,
                 height_y_factor: 1.0,
                 height_in_normal: true,
-                height_to_normal: texturecraft_core::HeightToNormalMethod::Smooth,
+                height_to_normal: gentexture_core::HeightToNormalMethod::Smooth,
             }],
             env,
             0.0,
@@ -1354,7 +1354,7 @@ mod tests {
     }
 
     /// How far the shaded normal of a plane leans from straight up under a height ramp along x or along y over `texture_set`'s atlas
-    fn ramp_tilt(texture_set: &texturecraft_core::TextureSet, along_x: bool) -> f32 {
+    fn ramp_tilt(texture_set: &gentexture_core::TextureSet, along_x: bool) -> f32 {
         let mesh = Arc::new(primitives::plane(2.0, 1));
         let bvh = Arc::new(Bvh::new(&mesh));
         let ((width, height), (block_width, block_height)) = (texture_set.size(), texture_set.block_size());
@@ -1364,7 +1364,7 @@ mod tests {
             for x in 0..width {
                 // The same rise per block side along either side
                 let rise = if along_x { x as f32 / block_width as f32 } else { y as f32 / block_height as f32 };
-                img.set(x, y, &[texturecraft_texel::to_u16(rise * 0.5)]);
+                img.set(x, y, &[gentexture_texel::to_u16(rise * 0.5)]);
             }
         }
         let set = TraceSet {
@@ -1385,7 +1385,7 @@ mod tests {
 
     #[test]
     fn a_wide_set_tilts_the_normal_alike_for_the_same_rise_along_either_side() {
-        let mut wide = texturecraft_core::TextureSet::new("wide", 0, 128);
+        let mut wide = gentexture_core::TextureSet::new("wide", 0, 128);
         wide.set_size(128, 64);
 
         let (across, down) = (ramp_tilt(&wide, true), ramp_tilt(&wide, false));
@@ -1396,7 +1396,7 @@ mod tests {
 
     #[test]
     fn a_uv_tile_row_tilts_the_normal_alike_for_the_same_rise_along_either_side_of_a_tile() {
-        let mut row = texturecraft_core::TextureSet::new("row", 0, 64);
+        let mut row = gentexture_core::TextureSet::new("row", 0, 64);
         row.uv_tiles = vec![1001, 1002];
 
         let (across, down) = (ramp_tilt(&row, true), ramp_tilt(&row, false));
@@ -1604,7 +1604,7 @@ mod tests {
         let channels: Vec<Channel> = values.iter().map(|(channel, _)| *channel).collect();
         let mut composite = Composite::new(&channels, 8);
         for (channel, value) in values {
-            let raw: Vec<u16> = value[..channel.components()].iter().map(|v| texturecraft_texel::to_u16(*v)).collect();
+            let raw: Vec<u16> = value[..channel.components()].iter().map(|v| gentexture_texel::to_u16(*v)).collect();
             let image = composite.channels.get_mut(&channel).unwrap();
             for y in 0..8 {
                 for x in 0..8 {
@@ -1665,12 +1665,12 @@ mod tests {
 
     /// The F0 map a 32-bit float export writes for [`dielectric_composite`] under `display`.
     fn exported_f0(display: &DisplaySettings) -> f32 {
-        use texturecraft_formats::{Dest, ExportInput, ExportOptions, ExportPreset, FileFormat, MapSpec, SourceRef, VirtualMap};
+        use gentexture_formats::{Dest, ExportInput, ExportOptions, ExportPreset, FileFormat, MapSpec, SourceRef, VirtualMap};
 
         let composite = dielectric_composite();
-        let mut project = texturecraft_core::Project::new("F0", "builtin:sphere");
-        let mut set = texturecraft_core::TextureSet::new("Set", 0, composite.resolution);
-        set.channels = composite.channels.keys().map(|channel| (*channel, texturecraft_core::ChannelFormat::default_for(*channel))).collect();
+        let mut project = gentexture_core::Project::new("F0", "builtin:sphere");
+        let mut set = gentexture_core::TextureSet::new("Set", 0, composite.resolution);
+        set.channels = composite.channels.keys().map(|channel| (*channel, gentexture_core::ChannelFormat::default_for(*channel))).collect();
         project.texture_sets.push(set);
         project.display = display.clone();
         let coverage = vec![true; (composite.resolution * composite.resolution) as usize];
@@ -1681,7 +1681,7 @@ mod tests {
         let map = MapSpec { file: "f0".into(), format: FileFormat::Exr, bit_depth: 32, channels, inverted: Vec::new() };
         let options = ExportOptions::new(ExportPreset { name: "F0".into(), maps: vec![map] });
 
-        let files = texturecraft_formats::render_maps(&input, &options).unwrap();
+        let files = gentexture_formats::render_maps(&input, &options).unwrap();
 
         let image = image::load_from_memory_with_format(&files[0].bytes, image::ImageFormat::OpenExr).unwrap().to_rgb32f();
         image.get_pixel(4, 4)[0]

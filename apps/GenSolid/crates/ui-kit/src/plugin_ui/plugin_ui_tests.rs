@@ -29,11 +29,11 @@ fn data(path: &str) -> Option<Value> {
     }
 }
 
-/// `SOLIDCRAFT_WRITE_PLUGIN_UI=1` (what `cargo xtask plugin-ui` sets) rewrites the files.
+/// `GENSOLID_WRITE_PLUGIN_UI=1` (what `cargo xtask plugin-ui` sets) rewrites the files.
 #[test]
 fn generated_plugin_ui_files_are_current() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("plugin-ui");
-    let write = std::env::var_os("SOLIDCRAFT_WRITE_PLUGIN_UI").is_some();
+    let write = std::env::var_os("GENSOLID_WRITE_PLUGIN_UI").is_some();
     if write {
         std::fs::create_dir_all(&dir).unwrap();
     }
@@ -92,13 +92,13 @@ fn a_drawn_tree_sends_presses_and_changes_by_node_id() {
     };
     step(Vec::new());
     for id in ["title", "peck", "depth", "post"] {
-        assert!(solidcraft_ui_registry::rect_of(&format!("plugin-panel:drill:main:{id}")).is_some(), "{id} publishes its handle");
+        assert!(gensolid_ui_registry::rect_of(&format!("plugin-panel:drill:main:{id}")).is_some(), "{id} publishes its handle");
     }
-    let post = solidcraft_ui_registry::rect_of("plugin-panel:drill:main:post").unwrap().center();
+    let post = gensolid_ui_registry::rect_of("plugin-panel:drill:main:post").unwrap().center();
     step(pointer(post, true));
     step(pointer(post, false));
     step(Vec::new());
-    let peck = solidcraft_ui_registry::rect_of("plugin-panel:drill:main:peck").unwrap().left_center() + egui::vec2(6.0, 0.0);
+    let peck = gensolid_ui_registry::rect_of("plugin-panel:drill:main:peck").unwrap().left_center() + egui::vec2(6.0, 0.0);
     step(pointer(peck, true));
     step(pointer(peck, false));
     assert_eq!(
@@ -118,5 +118,5 @@ fn a_refused_tree_draws_nothing_and_sends_nothing() {
     let mut result = None;
     frame(&ctx, Vec::new(), |ui| result = Some(draw(ui, &tree, &host, &declared)));
     assert_eq!(result, Some(Err(Refusal::UnknownControl { control: "iframe".into() })));
-    assert!(solidcraft_ui_registry::rect_of("plugin-panel:x:y:a").is_none());
+    assert!(gensolid_ui_registry::rect_of("plugin-panel:x:y:a").is_none());
 }

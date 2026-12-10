@@ -4,7 +4,7 @@
 //! computed on the CPU in f64 as the CPU effect does; the kernels work relative to the centre.
 //! Light Sweep's softened alpha plane is the CPU's `gauss_plane` (box passes, edges repeated).
 
-use effectcraft_effects::EffectCtx;
+use geneffect_effects::EffectCtx;
 
 use crate::context::{Enc, GpuImage, Params};
 use crate::effects::{GBuf, gaussian_blur, rgb};
@@ -13,7 +13,7 @@ use crate::effects::{GBuf, gaussian_blur, rgb};
 pub(crate) const KERNELS: &[&str] = &["flt_rays", "flt_burst", "flt_sweep", "flt_wipe"];
 
 /// Effect ids implemented here.
-pub(crate) const IDS: &[&str] = effectcraft_effects::gpu_ids::LIGHT;
+pub(crate) const IDS: &[&str] = geneffect_effects::gpu_ids::LIGHT;
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {

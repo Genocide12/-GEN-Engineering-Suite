@@ -77,7 +77,7 @@ impl<'d> Exporter<'d> {
                     f.push(("transform", matrix(Affine::new(c))));
                 }
                 // The file places a tile grid by its scale and quarter turns only.
-                if img.scale_mode == ImageScaleMode::Tile && img.tile_transform != figcraft_doc::color::IDENTITY6 {
+                if img.scale_mode == ImageScaleMode::Tile && img.tile_transform != genfig_doc::color::IDENTITY6 {
                     self.warn("tiled images moved, turned or flipped in their layer were written starting upright at the layer's corner");
                 }
                 let x = img.filters.sanitized();
@@ -176,7 +176,7 @@ impl<'d> Exporter<'d> {
         // its length, as a share of the stroke weight (half of it each for the full weight). The
         // two sides are the same: a reader draws nothing for a point with unequal sides.
         if let Some(p) = sp.profile().filter(|_| sp.weight.is_finite() && sp.weight > 0.0) {
-            let point = |q: &figcraft_doc::WidthPoint| o(vec![("position", fl(q.t)), ("ascent", fl(q.scale / 2.0)), ("descent", fl(q.scale / 2.0))]);
+            let point = |q: &genfig_doc::WidthPoint| o(vec![("position", fl(q.t)), ("ascent", fl(q.scale / 2.0)), ("descent", fl(q.scale / 2.0))]);
             let p = p.sanitized();
             if one_sided(&p) {
                 self.warn("strokes wider on one side of their path were written with that width on both sides");
@@ -197,7 +197,7 @@ impl<'d> Exporter<'d> {
 
     /// Effect `index` of a layer, with the variables `bound` to its fields; `None` (with a
     /// warning) for an effect the format can't hold.
-    pub(super) fn effect(&mut self, x: &figcraft_doc::Effect, index: usize, bound: &Bound) -> Option<Kv<'static>> {
+    pub(super) fn effect(&mut self, x: &genfig_doc::Effect, index: usize, bound: &Bound) -> Option<Kv<'static>> {
         let mut f: Fields = vec![("visible", b(x.visible))];
         let vars = [
             ("color", "colorVar"),
@@ -208,9 +208,9 @@ impl<'d> Exporter<'d> {
             ("startRadius", "startRadiusVar"),
         ];
         f.extend(vars.into_iter().filter_map(|(ours, key)| Some((key, bound.effects.get(&(index, ours))?.clone()))));
-        let blur = |f: &mut Fields, ty: &'static str, bl: &figcraft_doc::Blur| {
+        let blur = |f: &mut Fields, ty: &'static str, bl: &genfig_doc::Blur| {
             f.extend([("type", e(ty)), ("radius", fl(bl.radius))]);
-            if bl.blur_type == figcraft_doc::BlurType::Progressive {
+            if bl.blur_type == genfig_doc::BlurType::Progressive {
                 f.extend([
                     ("blurOpType", e("PROGRESSIVE")),
                     ("startRadius", fl(bl.start_radius)),
@@ -265,7 +265,7 @@ impl<'d> Exporter<'d> {
                 // The inverse of the import: a radius of at most 1 is the bend and `bevelSize` is
                 // how far it reaches; a larger radius is that reach, used when the bend is the
                 // default (a deep pane in the kit). Frost stays the blur radius.
-                let d = figcraft_doc::Glass::default();
+                let d = genfig_doc::Glass::default();
                 let mut glass = vec![
                     ("type", e("GLASS")),
                     ("radius", fl(g.frost)),

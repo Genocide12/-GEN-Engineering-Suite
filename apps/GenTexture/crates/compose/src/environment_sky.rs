@@ -3,7 +3,7 @@
 use std::f32::consts::{PI, TAU};
 
 use rayon::prelude::*;
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_geom::glam::{Vec2, Vec3};
 
 use crate::soft_box::SoftBox;
 
@@ -22,7 +22,7 @@ const COSINE_LOBE_BANDS: [f32; 9] = [PI, 2.0 * PI / 3.0, 2.0 * PI / 3.0, 2.0 * P
 /// The linear radiance of a component `v` of an imported environment's texel (sRGB-encoded when `srgb`): not a number is 0, capped at the half-float range, sRGB at 1
 pub fn environment_linear(v: f32, srgb: bool) -> f32 {
     let v = if v.is_finite() { v.clamp(0.0, HALF_FLOAT_MAX) } else { 0.0 };
-    if srgb { texturecraft_texel::srgb_to_linear(v.min(1.0)) } else { v }
+    if srgb { gentexture_texel::srgb_to_linear(v.min(1.0)) } else { v }
 }
 
 /// The direction at equirect place `u = φ / 2π`, `v = θ / π`: `(sin θ cos φ, cos θ, sin θ sin φ)`, row 0 straight up

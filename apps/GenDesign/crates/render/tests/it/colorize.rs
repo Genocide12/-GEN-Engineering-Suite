@@ -5,12 +5,12 @@
 
 use std::sync::Arc;
 
-use designcraft_color::swatch::apply_tint;
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Asset, AssetId, Content, Document, Fill, Graphic, Item, ItemId, Shape, SpreadRef, Stroke};
-use designcraft_geom::{Affine, Rect, shapes};
-use designcraft_render::{RenderOptions, Renderer, color_of};
+use gendesign_color::swatch::apply_tint;
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Asset, AssetId, Content, Document, Fill, Graphic, Item, ItemId, Shape, SpreadRef, Stroke};
+use gendesign_geom::{Affine, Rect, shapes};
+use gendesign_render::{RenderOptions, Renderer, color_of};
 use image::{ExtendedColorType, ImageEncoder};
 
 const RED: &str = "C=15 M=100 Y=100 K=0";
@@ -40,7 +40,7 @@ fn shown(file: Vec<u8>, fill: Fill) -> Vec<[u8; 4]> {
             name: "a".into(),
             mime: "image/png".into(),
             link: None,
-            data: designcraft_doc::AssetData::embedded(file),
+            data: gendesign_doc::AssetData::embedded(file),
             pixels: Some((3, 1)),
             ..Default::default()
         }),
@@ -174,7 +174,7 @@ fn uncoloured_one_bit_tiff_leaves_white_transparent_over_items_behind() {
                 name: "dieline.tif".into(),
                 mime: "image/tiff".into(),
                 link: None,
-                data: designcraft_doc::AssetData::embedded(file),
+                data: gendesign_doc::AssetData::embedded(file),
                 pixels: Some(px),
                 ..Default::default()
             }),
@@ -204,7 +204,7 @@ fn uncoloured_one_bit_tiff_leaves_white_transparent_over_items_behind() {
     };
 
     let cyan = swatch_rgb(CYAN, 1.0);
-    let black = swatch_rgb(designcraft_color::swatch::BLACK, 1.0);
+    let black = swatch_rgb(gendesign_color::swatch::BLACK, 1.0);
     // WhiteIsZero: left half 0 (white -> transparent), right half 1 (black).
     let white_is_zero = one_bit_tiff(8, 1, 0, &[0b0000_1111]);
     let (left, right) = render_over_cyan(white_is_zero.clone(), (8, 1), Fill::none());

@@ -2,7 +2,7 @@
 //! `perspective.presets.*`, View → Perspective Grid toggles, the grid widgets).
 
 use serde_json::{Value, json};
-use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Rgb};
+use genvector_tools::distort::perspective::{PerspectiveGrid, Rgb};
 
 use crate::*;
 
@@ -110,8 +110,8 @@ fn grid_definition_fields_survive_a_native_round_trip() {
     let mut s = session();
     run(&mut s, "perspective.grid.define", json!({"units": "cm", "scale": [1, 4], "angle": 40, "groundColor": "#123456", "opacity": 20}));
     let doc = s.doc().unwrap().doc.clone();
-    vectorcraft_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    genvector_testkit::invariants::check_native_roundtrip_exact(&doc).unwrap();
+    let back = genvector_format::load(&genvector_format::save(&doc, false)).unwrap();
     assert_eq!(PerspectiveGrid::from_doc(&back), PerspectiveGrid::from_doc(&doc));
     let g = PerspectiveGrid::from_doc(&back).unwrap();
     assert_eq!((g.units.as_str(), g.scale, g.ground_color, g.opacity), ("centimeters", [1.0, 4.0], Rgb([0x12, 0x34, 0x56]), 20.0));
@@ -278,8 +278,8 @@ fn presets_import_refuses_replace_given_as_text() {
 // ---------- M8.10: view options ----------
 
 use craft_geom::Point;
-use vectorcraft_tools::distort::perspective::Plane;
-use vectorcraft_tools::{Overlay, PointerEvent, PointerKind};
+use genvector_tools::distort::perspective::Plane;
+use genvector_tools::{Overlay, PointerEvent, PointerKind};
 
 fn drag(s: &mut Session, tool: &str, from: Point, to: Point) {
     let v = ViewInfo::default();
@@ -308,7 +308,7 @@ fn view_options_toggle_without_undo_steps_and_survive_presets() {
     assert!(g.locked && g.lock_station && !g.snap && g.rulers, "a preset keeps the view options");
     // Saved with the document.
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = genvector_format::load(&genvector_format::save(&doc, false)).unwrap();
     assert_eq!(PerspectiveGrid::from_doc(&back), Some(g));
 }
 
@@ -355,13 +355,13 @@ fn undo_keeps_the_view_options_of_a_grid_no_step_defined() {
     let mut s = session();
     run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40}));
     run(&mut s, "shape.rectangle", json!({"x": 100, "y": 10, "width": 50, "height": 40}));
-    assert!(!s.doc().unwrap().doc.unknown.contains_key(vectorcraft_tools::distort::perspective::DOC_KEY));
+    assert!(!s.doc().unwrap().doc.unknown.contains_key(genvector_tools::distort::perspective::DOC_KEY));
     run(&mut s, "perspective.grid.show", json!({"visible": true}));
     run(&mut s, "perspective.grid.lock", json!({"on": true}));
     run(&mut s, "perspective.grid.snap", json!({"on": false}));
     run(&mut s, "perspective.plane.set", json!({"plane": "ground"}));
     let view = |g: &PerspectiveGrid| (g.visible, g.locked, g.snap, g.plane);
-    let want = (true, true, false, vectorcraft_tools::distort::perspective::Plane::Ground);
+    let want = (true, true, false, genvector_tools::distort::perspective::Plane::Ground);
     assert_eq!(view(&grid(&s)), want);
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(view(&grid(&s)), want);
@@ -550,8 +550,8 @@ fn snapped_moves_keep_objects_on_a_plane_together() {
 
 // ---------- M8.11: grid widgets and the Plane Switching Widget ----------
 
-use vectorcraft_tools::distort::perspective::widget::{WidgetCorner, WidgetPlace};
-use vectorcraft_tools::{Mods, ScreenFrame, ToolKey};
+use genvector_tools::distort::perspective::widget::{WidgetCorner, WidgetPlace};
+use genvector_tools::{Mods, ScreenFrame, ToolKey};
 
 /// A 1000 × 700 window at zoom 2 showing the document from (100, 50).
 fn screen() -> ScreenFrame {
@@ -709,7 +709,7 @@ fn widget_options_and_the_right_extent_are_saved() {
     assert_eq!(back.perspective_widget.position, WidgetCorner::TopRight);
     run(&mut s, "perspective.grid.set", json!({"extentRight": 123}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = genvector_format::load(&genvector_format::save(&doc, false)).unwrap();
     assert_eq!(PerspectiveGrid::from_doc(&back).unwrap().extent_right, Some(123.0));
     assert!(s.execute("perspective.grid.set", &json!({"extentRight": -1})).is_err());
 }

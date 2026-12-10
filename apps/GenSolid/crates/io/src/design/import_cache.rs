@@ -67,14 +67,14 @@ struct CachedMeasure {
 /// Precompute exact mass properties and tight bounding boxes for non-mesh bodies not yet measured,
 /// deduplicated by underlying record identity, in parallel. Individual measurement failures are
 /// ignored so an unmeasurable body never prevents caching.
-fn warm_model_measures(bodies: &[solidcraft_kernel::Body]) {
+fn warm_model_measures(bodies: &[gensolid_kernel::Body]) {
     let mut seen = HashSet::with_capacity(bodies.len());
-    let to_measure: Vec<&solidcraft_kernel::Body> =
+    let to_measure: Vec<&gensolid_kernel::Body> =
         bodies.iter().filter(|b| !b.is_mesh() && (!b.has_cached_mass() || !b.has_cached_exact_bounds()) && seen.insert(b.solid_id())).collect();
     if to_measure.is_empty() {
         return;
     }
-    let results = solidcraft_kernel::measure_mass_many(&to_measure);
+    let results = gensolid_kernel::measure_mass_many(&to_measure);
     for (body, res) in to_measure.into_iter().zip(results) {
         if res.is_err() && !body.has_cached_exact_bounds() {
             let _ = body.exact_bounds();
@@ -98,12 +98,12 @@ impl ImportCache {
     /// Exact source bytes, file name (which affects component names and format detection),
     /// and import options, plus the saved-design cache's producer and kernel identity.
     /// The bytes are hashed with the header's volatile timestamp pinned (see
-    /// [`solidcraft_geom::step_text`]), so re-exporting unchanged geometry with only the
+    /// [`gensolid_geom::step_text`]), so re-exporting unchanged geometry with only the
     /// FILE_NAME timestamp different hits the same entry.
     pub fn key(bytes: &[u8], file: &str, options: &Value) -> String {
         digest(
             json!([
-                digest(solidcraft_geom::step_text::normalize_header_timestamps(bytes).as_ref()),
+                digest(gensolid_geom::step_text::normalize_header_timestamps(bytes).as_ref()),
                 Path::new(file).file_name().map(|f| f.to_string_lossy()),
                 options,
                 native_cache::identity()
@@ -133,7 +133,7 @@ impl ImportCache {
     /// The model kept for a design as `key` ([`Self::design_key`], [`Self::write`]), and whether
     /// this build computed it (else another build did: [`CacheStanding::Stale`]). Any absent,
     /// incompatible or damaged entry is a miss; a write of it still pending is waited for first.
-    pub fn read_design(&self, key: &str) -> Option<(solidcraft_doc::SavedModel, bool)> {
+    pub fn read_design(&self, key: &str) -> Option<(gensolid_doc::SavedModel, bool)> {
         let path = self.path(key)?;
         self.join_pending(Some(&path));
         if !std::fs::symlink_metadata(&path).ok()?.file_type().is_file() {
@@ -152,7 +152,7 @@ impl ImportCache {
         let (model, standing) = reader.geometry_any_build()?;
         let doc = reader.read_document().ok()?;
         // No partial acceptance: feature fingerprints and every saved state must match too.
-        solidcraft_doc::Model::adopt(&doc, &model).ok()?;
+        gensolid_doc::Model::adopt(&doc, &model).ok()?;
         Some((model, standing == native_cache::CacheStanding::Current))
     }
 
@@ -166,9 +166,9 @@ impl ImportCache {
     }
 
     /// The converted STEP imports of designs this build opens, kept in this cache beside the
-    /// opened files and under its budget ([`solidcraft_kernel::ImportStore`]): `None` when this
+    /// opened files and under its budget ([`gensolid_kernel::ImportStore`]): `None` when this
     /// build trusts no cache.
-    pub fn step_store(&self) -> Option<std::sync::Arc<dyn solidcraft_kernel::ImportStore>> {
+    pub fn step_store(&self) -> Option<std::sync::Arc<dyn gensolid_kernel::ImportStore>> {
         let identity = native_cache::import_store_identity()?;
         Some(std::sync::Arc::new(StepStore { cache: self.clone(), identity }))
     }
@@ -214,7 +214,7 @@ impl ImportCache {
 
     /// Any absent, incompatible or damaged entry is a miss, before the caller changes a design.
     /// A write of the entry still pending ([`Self::write_after`]) is waited for first.
-    pub fn read(&self, key: &str) -> Option<(Document, solidcraft_doc::SavedModel, Value)> {
+    pub fn read(&self, key: &str) -> Option<(Document, gensolid_doc::SavedModel, Value)> {
         let path = self.path(key)?;
         self.join_pending(Some(&path));
         if !std::fs::symlink_metadata(&path).ok()?.file_type().is_file() {
@@ -244,14 +244,14 @@ impl ImportCache {
         }
         let doc = reader.read_document().ok()?;
         // No partial acceptance: feature fingerprints and every saved state must match too.
-        solidcraft_doc::Model::adopt(&doc, &model).ok()?;
+        gensolid_doc::Model::adopt(&doc, &model).ok()?;
         let reply = binding.get("reply")?.as_object()?.clone();
         Some((doc, model, Value::Object(reply)))
     }
 
     /// Called only immediately after import, before any stand-up answer or subsequent edit.
     /// If the normal writer cannot keep a model, leave no entry that would re-import on a hit.
-    pub fn write(&self, key: &str, doc: &Document, model: &solidcraft_doc::SavedModel, reply: &Value) -> Result<()> {
+    pub fn write(&self, key: &str, doc: &Document, model: &gensolid_doc::SavedModel, reply: &Value) -> Result<()> {
         let path = self.path(key).ok_or_else(|| invalid("import cache key"))?;
         let bytes = write_design_container_with_cache(doc, DesignCompression::Fast, None, Some(model))?;
         let mut reader = DesignContainerReader::new(Cursor::new(&bytes))?;
@@ -306,9 +306,9 @@ impl ImportCache {
         &self,
         key: String,
         doc: Document,
-        mut model: solidcraft_doc::SavedModel,
+        mut model: gensolid_doc::SavedModel,
         reply: Value,
-        finish: impl FnOnce(&mut solidcraft_doc::SavedModel) -> bool + Send + 'static,
+        finish: impl FnOnce(&mut gensolid_doc::SavedModel) -> bool + Send + 'static,
     ) {
         let Some(path) = self.path(&key) else { return };
         let cache = self.clone();
@@ -423,7 +423,7 @@ struct StepStore {
     identity: String,
 }
 
-impl solidcraft_kernel::ImportStore for StepStore {
+impl gensolid_kernel::ImportStore for StepStore {
     fn identity(&self) -> &str {
         &self.identity
     }

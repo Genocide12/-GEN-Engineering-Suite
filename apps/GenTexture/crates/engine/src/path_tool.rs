@@ -11,13 +11,13 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use texturecraft_compose::cache_budget::LedgerShare;
-use texturecraft_compose::{ImageRes, PaintTarget, PixelStore};
-use texturecraft_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, PathShape};
-use texturecraft_geom::glam::{Mat3, Vec2, Vec3};
-use texturecraft_geom::{OrbitCamera, surface_at};
-use texturecraft_paint::{BrushSettings, Lasso, PickCtx, fill_coverage, fill_coverage_surfaces, pick_filtered, spline_segments_stream, spline_with_corners};
-use texturecraft_texel::TileImage;
+use gentexture_compose::cache_budget::LedgerShare;
+use gentexture_compose::{ImageRes, PaintTarget, PixelStore};
+use gentexture_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, PathShape};
+use gentexture_geom::glam::{Mat3, Vec2, Vec3};
+use gentexture_geom::{OrbitCamera, surface_at};
+use gentexture_paint::{BrushSettings, Lasso, PickCtx, fill_coverage, fill_coverage_surfaces, pick_filtered, spline_segments_stream, spline_with_corners};
+use gentexture_texel::TileImage;
 
 use crate::commands::{CommandSpec, always, bad, boolp, has_layer, u64p};
 use crate::path_draft::PathDraft;
@@ -1253,7 +1253,7 @@ impl Session {
         self.paint_path(viewport)
     }
 
-    /// Where a 3D path's curve lands on the mesh painted through `camera`, per segment as [`texturecraft_paint::spline_segments`] (None off the mesh)
+    /// Where a 3D path's curve lands on the mesh painted through `camera`, per segment as [`gentexture_paint::spline_segments`] (None off the mesh)
     pub fn path_surface(&self, points: &[Vec3], closed: bool, camera: OrbitCamera, viewport: Vec2) -> Vec<Vec<Option<Vec3>>> {
         self.path_surface_with_corners(points, &[], closed, camera, viewport)
     }
@@ -1433,15 +1433,15 @@ mod tests {
     use crate::{Session, execute};
 
     /// The path sublayer's pixels, comparable.
-    fn pixels(s: &Session, eid: texturecraft_core::LayerId) -> Vec<String> {
+    fn pixels(s: &Session, eid: gentexture_core::LayerId) -> Vec<String> {
         let mut v: Vec<String> = s.doc.pixels.layers.iter().filter(|((id, _), _)| *id == eid).map(|(k, img)| format!("{k:?}{img:?}")).collect();
         v.sort();
         v
     }
 
     /// A session with horizontal UV paths at `rows` (one path sublayer) on a 512 texture.
-    fn with_paths(rows: &[f32]) -> (Session, texturecraft_core::LayerId) {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 512).unwrap();
+    fn with_paths(rows: &[f32]) -> (Session, gentexture_core::LayerId) {
+        let mut s = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 512).unwrap();
         s.update();
         execute(&mut s, "tool.brush", &json!({"size": 6})).unwrap();
         let mut eid = 0;
@@ -1449,12 +1449,12 @@ mod tests {
             let r = execute(&mut s, "tool.path", &json!({"uvPoints": [[0.1, v], [0.9, v]], "commit": true})).unwrap();
             eid = r["committed"]["effect"].as_u64().unwrap();
         }
-        (s, texturecraft_core::LayerId(eid))
+        (s, gentexture_core::LayerId(eid))
     }
 
     /// Move path `index` to row `v` (a live edit) and check the result against painting every
     /// path. Returns which paths were repainted.
-    fn edit_row(s: &mut Session, eid: texturecraft_core::LayerId, index: usize, v: f32) -> Vec<bool> {
+    fn edit_row(s: &mut Session, eid: gentexture_core::LayerId, index: usize, v: f32) -> Vec<bool> {
         execute(s, "path.edit", &json!({"effect": eid.0, "index": index})).unwrap();
         let before = s.path_cache.clone();
         execute(s, "tool.path", &json!({"uvPoints": [[0.1, v], [0.5, v], [0.9, v]]})).unwrap();
@@ -1482,7 +1482,7 @@ mod tests {
     #[test]
     fn removing_a_saved_path_keeps_other_paths_on_a_hidden_set() {
         let repaint_after_remove = |hidden: bool| {
-            let mut session = Session::new_project("Stored paths", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:sphere", None, 128).unwrap();
+            let mut session = Session::new_project("Stored paths", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:sphere", None, 128).unwrap();
             execute(&mut session, "tool.brush", &json!({"size": 7})).unwrap();
             let mut effect = LayerId(0);
             for row in [235, 265] {
@@ -1506,7 +1506,7 @@ mod tests {
 
     #[test]
     fn a_world_path_repaints_with_its_authored_visibility() {
-        let mut floor = texturecraft_geom::primitives::plane(2.0, 1);
+        let mut floor = gentexture_geom::primitives::plane(2.0, 1);
         let mut shelf = floor.clone();
         shelf.materials[0] = "Shelf".into();
         for position in &mut shelf.positions {
@@ -1562,7 +1562,7 @@ mod tests {
     #[test]
     fn replacing_the_brush_alpha_image_repaints() {
         let (mut s, eid) = with_paths(&[0.2]);
-        let img = |v: f32| std::sync::Arc::new(texturecraft_compose::ImageRes::new(2, 2, vec![[v; 4]; 4], false));
+        let img = |v: f32| std::sync::Arc::new(gentexture_compose::ImageRes::new(2, 2, vec![[v; 4]; 4], false));
         s.images.insert("a".into(), img(1.0));
         execute(&mut s, "tool.brush", &json!({"alpha": {"image": "a"}})).unwrap();
         execute(&mut s, "tool.path", &json!({"uvPoints": [[0.1, 0.8], [0.9, 0.8]], "commit": true})).unwrap();
@@ -1580,7 +1580,7 @@ mod tests {
         assert_eq!(c.snaps.iter().flatten().count(), 4);
         // The paths are on different tiles, so a snapshot costs nothing beyond its own tile table
         // (the tiles are all shared with the live pixels): a budget of two tables keeps them.
-        let table: usize = c.snaps[1].as_ref().unwrap().values().map(texturecraft_texel::TileImage::table_bytes).sum();
+        let table: usize = c.snaps[1].as_ref().unwrap().values().map(gentexture_texel::TileImage::table_bytes).sum();
         super::evict(&mut c.snaps, 2 * table, 0);
         assert_eq!(c.snaps.iter().flatten().count(), 4, "snapshots that share every tile with the live pixels cost only their tables");
         // Drop them by hand to test the repaint from the bottom.
@@ -1588,7 +1588,7 @@ mod tests {
         c.snaps[2] = None;
         // Appending still paints the new path alone.
         let shape = s.paths(eid).unwrap()[0].clone();
-        if let Some(texturecraft_core::Effect { kind: texturecraft_core::EffectKind::Path(v), .. }) = s.doc.project.effect_mut(eid) {
+        if let Some(gentexture_core::Effect { kind: gentexture_core::EffectKind::Path(v), .. }) = s.doc.project.effect_mut(eid) {
             v.push(shape);
         }
         let r = s.render_paths(eid).unwrap();
@@ -1600,7 +1600,7 @@ mod tests {
         // That edit kept the snapshot below path 3 within a one-table budget: its next frame starts
         // there, and the snapshots above it that cost only a table keep their paths unrepainted.
         let c = s.path_cache.as_mut().unwrap();
-        let table: usize = c.snaps[2].as_ref().unwrap().values().map(texturecraft_texel::TileImage::table_bytes).sum();
+        let table: usize = c.snaps[2].as_ref().unwrap().values().map(gentexture_texel::TileImage::table_bytes).sum();
         super::evict(&mut c.snaps, table, 2);
         assert!(c.snaps[2].is_some());
         assert_eq!(edit_row(&mut s, eid, 2, 0.83), [false, false, true, false], "only the edited path repaints");
@@ -1611,7 +1611,7 @@ mod tests {
         let mut next = prev.clone();
         for img in next.values_mut() {
             for &(x, y) in at {
-                img.set_tile(x, y, Some(std::sync::Arc::new(vec![1u16; texturecraft_texel::TILE_AREA * 4])));
+                img.set_tile(x, y, Some(std::sync::Arc::new(vec![1u16; gentexture_texel::TILE_AREA * 4])));
             }
         }
         next
@@ -1620,7 +1620,7 @@ mod tests {
     #[test]
     fn the_budget_counts_the_tiles_an_old_snapshot_keeps_alive() {
         let all: Vec<(u32, u32)> = (0..4).flat_map(|y| (0..4).map(move |x| (x, y))).collect();
-        let empty: super::Snap = [(Some(texturecraft_core::Channel::BaseColor), texturecraft_texel::TileImage::new(256, 256, 4))].into();
+        let empty: super::Snap = [(Some(gentexture_core::Channel::BaseColor), gentexture_texel::TileImage::new(256, 256, 4))].into();
         // A full-texture fill, a one-tile stroke, another full fill, another one-tile stroke.
         let s1 = painted(&empty, &all);
         let s2 = painted(&s1, &[(0, 0)]);
@@ -1629,7 +1629,7 @@ mod tests {
         let mut snaps = vec![Some(empty), Some(s1), Some(s2), Some(s3), Some(s4)];
         // Snapshot 3 is the edited one. Snapshot 2 alone holds 15 tiles of the first fill that
         // neither the live image nor snapshot 3 has: that is over a budget of 8 tiles.
-        let tile_bytes = texturecraft_texel::TILE_AREA * 4 * 2;
+        let tile_bytes = gentexture_texel::TILE_AREA * 4 * 2;
         super::evict(&mut snaps, 8 * tile_bytes, 3);
         assert!(snaps[3].is_some(), "the edited snapshot stays");
         assert!(snaps[2].is_none(), "snapshot 2 keeps the first fill alive, over the budget");
@@ -1637,9 +1637,9 @@ mod tests {
 
     #[test]
     fn appending_paths_scans_the_snapshots_only_when_the_budget_may_be_passed() {
-        let empty: super::Snap = [(Some(texturecraft_core::Channel::BaseColor), texturecraft_texel::TileImage::new(256, 256, 4))].into();
-        let table = empty.values().map(texturecraft_texel::TileImage::table_bytes).sum::<usize>();
-        let tile_bytes = texturecraft_texel::TILE_AREA * 4 * 2;
+        let empty: super::Snap = [(Some(gentexture_core::Channel::BaseColor), gentexture_texel::TileImage::new(256, 256, 4))].into();
+        let table = empty.values().map(gentexture_texel::TileImage::table_bytes).sum::<usize>();
+        let tile_bytes = gentexture_texel::TILE_AREA * 4 * 2;
         let mut snaps = vec![Some(empty.clone()), Some(painted(&empty, &[(0, 0)]))];
         const BUDGET_TILES: usize = 64;
         let budget = BUDGET_TILES * tile_bytes;
@@ -1662,9 +1662,9 @@ mod tests {
     #[test]
     fn a_snapshot_is_charged_only_for_what_no_kept_snapshot_shares() {
         let all: Vec<(u32, u32)> = (0..4).flat_map(|y| (0..4).map(move |x| (x, y))).collect();
-        let empty: super::Snap = [(Some(texturecraft_core::Channel::BaseColor), texturecraft_texel::TileImage::new(256, 256, 4))].into();
-        let tile_bytes = texturecraft_texel::TILE_AREA * 4 * 2;
-        let table = empty.values().map(texturecraft_texel::TileImage::table_bytes).sum::<usize>();
+        let empty: super::Snap = [(Some(gentexture_core::Channel::BaseColor), gentexture_texel::TileImage::new(256, 256, 4))].into();
+        let tile_bytes = gentexture_texel::TILE_AREA * 4 * 2;
+        let table = empty.values().map(gentexture_texel::TileImage::table_bytes).sum::<usize>();
         // Two full fills then a one-tile stroke (the live pixels). Snapshot 2 shares 15 tiles with
         // the live pixels and owns one; snapshot 1 owns the whole first fill: 16 tiles.
         let s1 = painted(&empty, &all);
@@ -1690,8 +1690,8 @@ mod tests {
     #[test]
     fn the_tile_table_of_a_diverged_snapshot_counts_once_against_the_budget() {
         // Big image: the table (one slot per tile position) outweighs a one-tile stroke.
-        let empty: super::Snap = [(Some(texturecraft_core::Channel::Roughness), texturecraft_texel::TileImage::new(8192, 8192, 4))].into();
-        let table = empty.values().map(texturecraft_texel::TileImage::table_bytes).sum::<usize>();
+        let empty: super::Snap = [(Some(gentexture_core::Channel::Roughness), gentexture_texel::TileImage::new(8192, 8192, 4))].into();
+        let table = empty.values().map(gentexture_texel::TileImage::table_bytes).sum::<usize>();
         assert!(table >= 128 * 128 * 8, "table {table}");
         let s1 = painted(&empty, &[(0, 0)]);
         let s2 = painted(&s1, &[(1, 0)]);
@@ -1703,7 +1703,7 @@ mod tests {
         assert!(first >= table, "charged {first}");
         assert_eq!(super::charge(&s2, &mut seen), 0);
         // Tiles alone (8 KiB each) would fit this budget; with tables only one snapshot does.
-        let tile_only = texturecraft_texel::TILE_AREA * 4 * 2;
+        let tile_only = gentexture_texel::TILE_AREA * 4 * 2;
         let mut snaps = vec![Some(empty.clone()), Some(s1), Some(s2), Some(s3), Some(live)];
         super::evict(&mut snaps, 3 * tile_only, 0);
         assert!(snaps.iter().filter(|s| s.is_some()).count() < 5, "tables must evict snapshots");
@@ -1748,13 +1748,13 @@ mod tests {
 
     #[test]
     fn removing_a_cached_paths_mask_image_repaints_it_with_the_mask_value() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         s.update();
         let layer = execute(&mut s, "layer.add.paint", &Value::Null).unwrap()["layer"].as_u64().unwrap();
         execute(&mut s, "mask.add.black", &json!({"layer": layer})).unwrap();
         execute(&mut s, "layer.select", &json!({"layer": layer, "target": "mask"})).unwrap();
         execute(&mut s, "tool.brush", &json!({"size": 6})).unwrap();
-        let white = texturecraft_formats::gray16_png(1, 1, [1.0].into_iter()).unwrap();
+        let white = gentexture_formats::gray16_png(1, 1, [1.0].into_iter()).unwrap();
         let image = s.import_resource_bytes("brush.png", white).unwrap();
         execute(&mut s, "tool.material", &json!({"maskImage": image, "maskValue": 0.5})).unwrap();
         let mut eid = 0;
@@ -1780,9 +1780,9 @@ mod tests {
 
     #[test]
     fn failed_edit_releases_cached_path_tiles() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 12, 6), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 12, 6), "builtin:test", None, 128).unwrap();
         let mut image = TileImage::new(64, 64, 1);
-        let tile = Arc::new(vec![1u16; texturecraft_texel::TILE_AREA]);
+        let tile = Arc::new(vec![1u16; gentexture_texel::TILE_AREA]);
         let retained = Arc::downgrade(&tile);
         image.set_tile(0, 0, Some(tile));
         let snap: Snap = [(None, image)].into();
@@ -1853,7 +1853,7 @@ mod tests {
 
     #[test]
     fn quick_mask_preserves_pending_path_undo_and_redo() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
         execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]]})).unwrap();
         session.path_checkpoint();
         session.tool.path.points[0].y = 0.3;
@@ -1876,7 +1876,7 @@ mod tests {
 
     #[test]
     fn point_checkpoints_skip_noops_and_bound_retained_points() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
         session.tool.tool = Tool::Path;
         const POINTS: usize = 4096;
         let kept = crate::history_limit::DEFAULT_HISTORY_STEPS as usize;
@@ -1901,7 +1901,7 @@ mod tests {
 
     #[test]
     fn stored_surface_uses_bounded_viewports_and_skips_uv_paths() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]], "commit": true})).unwrap();
         let StackTarget::Effect(effect) = session.target else { panic!("path sublayer") };
         assert!(session.stored_path_surface(effect, 0).is_none());
@@ -1926,9 +1926,9 @@ mod tests {
 
     #[test]
     fn an_all_visible_path_samples_each_segment_on_the_screen_curve() {
-        use texturecraft_paint::{pick, spline_segments_with_corners};
+        use gentexture_paint::{pick, spline_segments_with_corners};
 
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         session.camera.set_angles(0.0, 0.0);
         let viewport = Vec2::splat(400.0);
         let screen = [Vec2::new(200.0, 200.0), Vec2::new(150.0, 200.0), Vec2::new(200.0, 150.0)];
@@ -1950,11 +1950,11 @@ mod tests {
 
     #[test]
     fn a_panic_while_painting_paths_restores_history_and_tool_state() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         s.update();
         execute(&mut s, "tool.brush", &json!({"size": 6})).unwrap();
         let r = execute(&mut s, "tool.path", &json!({"uvPoints": [[0.1, 0.2], [0.9, 0.25]], "commit": true})).unwrap();
-        let eid = texturecraft_core::LayerId(r["committed"]["effect"].as_u64().unwrap());
+        let eid = gentexture_core::LayerId(r["committed"]["effect"].as_u64().unwrap());
         assert!(!s.history_labels().is_empty());
         let labels = s.history_labels();
         let (target, tool) = (s.target, s.tool.tool);

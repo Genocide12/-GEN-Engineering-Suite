@@ -11,8 +11,8 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use filmcraft_project::{ItemId, ItemKind, Label, MediaRef, Project};
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use genfilm_project::{ItemId, ItemKind, Label, MediaRef, Project};
+use genfilm_time::{Tick, TimeDisplay, format_time};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -172,7 +172,7 @@ pub fn metadata_target(s: &Session, p: &Value) -> Option<ItemId> {
     if let Some(i) = item_p(p, "item") {
         return Some(i);
     }
-    let clip = u64_p(p, "clip").map(filmcraft_project::ClipId);
+    let clip = u64_p(p, "clip").map(genfilm_project::ClipId);
     let seq = s.active_sequence();
     let clip_item = |c| seq.and_then(|q| q.find_item(c)).map(|(_, it)| it.item);
     if let Some(c) = clip {
@@ -181,7 +181,7 @@ pub fn metadata_target(s: &Session, p: &Value) -> Option<ItemId> {
     s.state.project_selection.first().copied().or_else(|| s.state.selection.first().and_then(|c| clip_item(*c)))
 }
 
-fn tc(t: Tick, rate: filmcraft_time::FrameRate) -> String {
+fn tc(t: Tick, rate: genfilm_time::FrameRate) -> String {
     format_time(t, rate, false, TimeDisplay::Timecode, 48000)
 }
 
@@ -197,10 +197,10 @@ pub fn metadata_fields(p: &Project, id: ItemId) -> Vec<Field> {
     add("Clip", "Name", it.name.clone(), true);
     add("Clip", "Label", it.label_value(), true);
     add("Clip", "Media Type", it.type_label().to_string(), false);
-    let col = |c: &str| filmcraft_project::find::column_text(p, it, c);
+    let col = |c: &str| genfilm_project::find::column_text(p, it, c);
     add("Clip", "Frame Rate", col("Frame Rate"), false);
     // media start / end / duration in the item's own timecode
-    let start = media.map_or(Tick::ZERO, filmcraft_project::MediaClip::timecode_start);
+    let start = media.map_or(Tick::ZERO, genfilm_project::MediaClip::timecode_start);
     let (offset, dur) = match &it.kind {
         ItemKind::Subclip { range, .. } => (range.start, range.duration),
         _ => (Tick::ZERO, it.duration()),
@@ -223,7 +223,7 @@ pub fn metadata_fields(p: &Project, id: ItemId) -> Vec<Field> {
     if let Some(v) = media.and_then(|m| m.info.video.as_ref()) {
         add("Clip", "Video Info", format!("{} x {} ({:.4})", v.width, v.height, v.par.0 as f64 / v.par.1.max(1) as f64), false);
         add("Clip", "Video Codec", v.codec.clone(), false);
-        let detected = filmcraft_color::ColorSpace::from_info(&v.color);
+        let detected = genfilm_color::ColorSpace::from_info(&v.color);
         let cs = media.and_then(|m| m.interpret.color_space).unwrap_or(detected);
         add("Clip", "Color Space", cs.label().to_string(), false);
     }
@@ -258,7 +258,7 @@ pub fn metadata_fields(p: &Project, id: ItemId) -> Vec<Field> {
     // Stored fields have their own identity even when named Name, Label or File Path.
     for (k, v) in &it.metadata {
         if !LOG_FIELDS.contains(&k.as_str()) && !crate::project_panel::is_internal_key(k) {
-            out.push(Field { section: "Metadata", name: k.clone(), id: filmcraft_project::find::metadata_id(k), value: v.clone(), editable: true });
+            out.push(Field { section: "Metadata", name: k.clone(), id: genfilm_project::find::metadata_id(k), value: v.clone(), editable: true });
         }
     }
     out
@@ -300,7 +300,7 @@ fn metadata_set(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad("metadata.set", "need `field` + `value` or `fields`"));
     }
     for (k, v) in &changes {
-        if let Some(key) = filmcraft_project::find::metadata_key(k) {
+        if let Some(key) = genfilm_project::find::metadata_key(k) {
             if key.trim().is_empty() || crate::project_panel::is_internal_key(key) {
                 return Err(bad("metadata.set", "empty or internal metadata key"));
             }
@@ -309,7 +309,7 @@ fn metadata_set(s: &mut Session, p: &Value) -> Result<Value> {
         if k.trim().is_empty() {
             return Err(bad("metadata.set", "empty field name"));
         }
-        if k.eq_ignore_ascii_case("label") && Label::from_color_name(v).is_none() && filmcraft_project::HexColor::parse(v).is_none() {
+        if k.eq_ignore_ascii_case("label") && Label::from_color_name(v).is_none() && genfilm_project::HexColor::parse(v).is_none() {
             return Err(bad("metadata.set", format!("unknown label `{v}`")));
         }
         if k.eq_ignore_ascii_case("name") && v.trim().is_empty() {
@@ -322,13 +322,13 @@ fn metadata_set(s: &mut Session, p: &Value) -> Result<Value> {
     let unchanged = {
         let it = s.project.item(id).ok_or_else(|| bad("metadata.set", "no such item"))?;
         changes.iter().all(|(k, v)| {
-            if let Some(key) = filmcraft_project::find::metadata_key(k) {
+            if let Some(key) = genfilm_project::find::metadata_key(k) {
                 return it.metadata.get(key) == Some(v);
             }
             match k.to_ascii_lowercase().as_str() {
                 "name" => it.name == *v,
                 "label" => {
-                    if let Some(color) = filmcraft_project::HexColor::parse(v) {
+                    if let Some(color) = genfilm_project::HexColor::parse(v) {
                         it.custom_label_color == Some(color)
                     } else {
                         it.custom_label_color.is_none() && Label::from_color_name(v) == Some(it.label)
@@ -343,7 +343,7 @@ fn metadata_set(s: &mut Session, p: &Value) -> Result<Value> {
         s.edit("Edit Metadata", |pr, _| {
             let it = pr.item_mut(id).ok_or_else(|| bad("metadata.set", "no such item"))?;
             for (k, v) in &changes {
-                if let Some(key) = filmcraft_project::find::metadata_key(k) {
+                if let Some(key) = genfilm_project::find::metadata_key(k) {
                     it.metadata.insert(key.to_string(), v.clone());
                     continue;
                 }
@@ -353,7 +353,7 @@ fn metadata_set(s: &mut Session, p: &Value) -> Result<Value> {
                         if let Some(label) = Label::from_color_name(v) {
                             it.label = label;
                         }
-                        it.custom_label_color = filmcraft_project::HexColor::parse(v);
+                        it.custom_label_color = genfilm_project::HexColor::parse(v);
                     }
                     _ if v.is_empty() => {
                         it.metadata.remove(k);

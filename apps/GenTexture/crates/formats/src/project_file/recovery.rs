@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::Value;
-use texturecraft_core::{BakeSettings, BakedMap, Project};
+use gentexture_core::{BakeSettings, BakedMap, Project};
 
 pub(super) fn read_project(json: &[u8]) -> serde_json::Result<(Project, bool)> {
     let error = match serde_json::from_slice(json) {

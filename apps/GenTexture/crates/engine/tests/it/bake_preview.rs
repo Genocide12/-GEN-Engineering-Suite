@@ -4,15 +4,15 @@
 //! document share each map's buffer instead of holding two copies.
 
 use serde_json::{Value, json};
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::core::{BakeResolution, BakedMap, Channel};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::{BakeTask, PreviewShow, Session, ViewMode, execute};
+use gentexture_engine::bake::Progress;
+use gentexture_engine::core::{BakeResolution, BakedMap, Channel};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::{BakeTask, PreviewShow, Session, ViewMode, execute};
 
 const MAPS: [BakedMap; 4] = [BakedMap::Id, BakedMap::AmbientOcclusion, BakedMap::Curvature, BakedMap::Height];
 
 fn session() -> Session {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     for texture_set in &mut session.doc.project.texture_sets {
         texture_set.bake = Default::default();
         texture_set.bake.common.resolution = BakeResolution::R64;
@@ -78,7 +78,7 @@ fn an_edit_keeps_a_streamed_bake_valid_and_switching_projects_rejects_it() {
     owner.apply_streamed_bake(0, output.clone()).unwrap();
     assert!(std::sync::Arc::ptr_eq(&owner.doc.baked[&0].maps[&BakedMap::Position], &pixels));
 
-    let cube = texturecraft_engine::geom::primitives::builtin("cube").unwrap();
+    let cube = gentexture_engine::geom::primitives::builtin("cube").unwrap();
     let mut replacement = Session::new_project("Replacement", cube, "builtin:cube", None, 128).unwrap();
     execute(&mut replacement, "bake.run", &json!({ "resolution": 64, "maps": ["position"], "dilation": 0 })).unwrap();
     owner.switch_to(replacement);
@@ -133,7 +133,7 @@ fn the_view_follows_each_map_and_the_previous_mode_comes_back() {
 #[test]
 fn a_deferred_image_view_that_was_removed_during_the_bake_comes_back_as_the_material() {
     let mut session = session();
-    let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+    let png = gentexture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
     let name = session.import_resource_bytes("stone.png", png).unwrap();
     session.bake_preview_begin(vec![(0, order(&session))]);
 
@@ -206,7 +206,7 @@ fn unbaked_sets_show_neutral_and_the_control_command_reports() {
         (json!(true), json!("map:ambientOcclusion"), json!("ambientOcclusion"))
     );
     assert!(execute(&mut session, "bake.preview", &json!({ "show": "nonsense" })).is_err());
-    assert_eq!(texturecraft_engine::inspect::session(&session)["bakePreview"]["active"], true);
+    assert_eq!(gentexture_engine::inspect::session(&session)["bakePreview"]["active"], true);
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn painting_is_refused_while_a_bake_shows() {
 
     let error = session.begin_stroke(Vec2::new(10.0, 10.0), Vec2::new(100.0, 100.0), 1.0).unwrap_err().to_string();
 
-    assert_eq!(error, texturecraft_engine::bake_preview::PAINTING_PAUSED);
+    assert_eq!(error, gentexture_engine::bake_preview::PAINTING_PAUSED);
     assert!(session.begin_stroke_uv(Vec2::new(0.5, 0.5), 1.0).is_err());
     assert!(session.polygon_fill(Vec2::new(10.0, 10.0), Vec2::new(100.0, 100.0)).is_err());
     assert!(!session.stroke_active());
@@ -314,8 +314,8 @@ fn cancelling_keeps_a_set_that_was_already_applied_as_one_undo_step() {
 #[test]
 fn a_resized_partial_streamed_bake_keeps_unchecked_maps() {
     use std::sync::Arc;
-    use texturecraft_engine::compose::BakedMaps;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::compose::BakedMaps;
+    use gentexture_engine::geom::primitives;
 
     let mut session = Session::new_project("Partial bake", primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap();
     session.doc.baked.insert(
@@ -364,7 +364,7 @@ fn box_fills_are_refused_while_a_bake_shows() {
     execute(&mut session, "layer.add.paint", &Value::Null).unwrap();
     execute(&mut session, "tool.polygonFill", &Value::Null).unwrap();
     session.bake_preview_begin(vec![(0, order(&session))]);
-    let before = texturecraft_engine::inspect::session(&session);
+    let before = gentexture_engine::inspect::session(&session);
     let viewport = Vec2::new(100.0, 100.0);
 
     for result in [
@@ -375,11 +375,11 @@ fn box_fills_are_refused_while_a_bake_shows() {
         execute(&mut session, "tool.click", &json!({"uv0": [0, 0], "uv1": [1, 1]})).map(|_| 0),
         execute(&mut session, "tool.click", &json!({"x0": 0, "y0": 0, "x1": 100, "y1": 100})).map(|_| 0),
     ] {
-        assert_eq!(result.unwrap_err().to_string(), texturecraft_engine::bake_preview::PAINTING_PAUSED);
+        assert_eq!(result.unwrap_err().to_string(), gentexture_engine::bake_preview::PAINTING_PAUSED);
     }
 
     assert_eq!(session.end_polygon_fill_box(), 0);
-    assert_eq!(texturecraft_engine::inspect::session(&session), before);
+    assert_eq!(gentexture_engine::inspect::session(&session), before);
     session.bake_preview_end();
     assert!(session.polygon_fill_box_uv(Vec2::ZERO, Vec2::ONE).unwrap() > 0);
 }
@@ -406,7 +406,7 @@ fn invalid_preview_sets_preserve_the_existing_preview_and_view() {
     session.bake_preview_begin_for(&[0]).unwrap();
     session.bake_preview_set_current(0);
     session.bake_preview_show(PreviewShow::Material).unwrap();
-    let before = texturecraft_engine::bake_preview::preview_json(&session);
+    let before = gentexture_engine::bake_preview::preview_json(&session);
     let view = session.view;
     let revision = session.revision;
     let invalid_set = session.set_count();
@@ -415,7 +415,7 @@ fn invalid_preview_sets_preserve_the_existing_preview_and_view() {
     let error = session.bake_preview_begin_for(&[1, invalid_set]).unwrap_err();
 
     assert!(error.to_string().contains(&expected_error));
-    assert_eq!(texturecraft_engine::bake_preview::preview_json(&session), before);
+    assert_eq!(gentexture_engine::bake_preview::preview_json(&session), before);
     assert_eq!(session.view, view);
     assert_eq!(session.revision, revision);
 }
@@ -426,7 +426,7 @@ fn starting_a_bake_preview_discards_an_active_stroke() {
         let mut session = session();
         execute(&mut session, "layer.add.paint", &Value::Null).unwrap();
         if paint_mask {
-            session.target = texturecraft_engine::StackTarget::Mask;
+            session.target = gentexture_engine::StackTarget::Mask;
         }
 
         let before = session.doc.clone();

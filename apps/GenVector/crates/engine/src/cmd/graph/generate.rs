@@ -115,13 +115,13 @@ pub fn calculated_axes(g: &GraphSpec) -> [(f64, f64, usize); 2] {
         let top = g.rows.iter().flatten().copied().fold(0.0, f64::max);
         return [divisions(value_axis(g.ticks, min, max, 0.0, top)); 2];
     }
-    let nser = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorcraft_doc::MAX_GRAPH_SERIES);
+    let nser = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, genvector_doc::MAX_GRAPH_SERIES);
     let kinds: Vec<GraphKind> = (0..nser).map(|s| g.series_kind(s)).collect();
     let (scatter, horizontal) = (g.kind == GraphKind::Scatter, matches!(g.kind, GraphKind::Bar | GraphKind::StackedBar));
     let separate = g.separate_scales && g.value_axis == ValueAxisSide::Both && !horizontal && !scatter;
     let on_right: Vec<bool> = (0..nser).map(|s| separate && g.right_series.contains(&s)).collect();
     let cells = if g.kind == GraphKind::Pie { vec![] } else { g.cells() };
-    let ncat = g.rows.len().clamp(1, vectorcraft_doc::MAX_GRAPH_CATEGORIES);
+    let ncat = g.rows.len().clamp(1, genvector_doc::MAX_GRAPH_CATEGORIES);
     let (lo, hi, ..) = Values { kinds: &kinds, cells: &cells, on_right: &on_right, ncat }.range(scatter);
     let left = divisions(value_axis(g.ticks, min, max, lo[0], hi[0]));
     let used = |right: bool| on_right.contains(&right);
@@ -328,7 +328,7 @@ fn wedge_path(ring: Ring, a0: f64, sweep: f64) -> BezPath {
 /// The radius of the pie with `total`: one size (Even) or sized by the totals (Ratio, by area).
 fn pie_radius(g: &GraphSpec, full: f64, biggest: f64, total: f64) -> f64 {
     match g.pie_position {
-        vectorcraft_doc::PiePosition::Even => full,
+        genvector_doc::PiePosition::Even => full,
         _ if biggest > 0.0 && biggest.is_finite() => (full * (total / biggest).sqrt()).max(1.0),
         _ => full,
     }
@@ -341,7 +341,7 @@ impl<'a> Plot<'a> {
             designs.clear();
         }
         // The same dimensions `GraphSpec::cells` reads: raw rows can be longer than the grid they are read through.
-        let nser = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorcraft_doc::MAX_GRAPH_SERIES);
+        let nser = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, genvector_doc::MAX_GRAPH_SERIES);
         let kinds: Vec<GraphKind> = (0..nser).map(|s| g.series_kind(s)).collect();
         Plot {
             g,
@@ -350,7 +350,7 @@ impl<'a> Plot<'a> {
             designs,
             r: g.rect,
             nser,
-            ncat: g.rows.len().clamp(1, vectorcraft_doc::MAX_GRAPH_CATEGORIES),
+            ncat: g.rows.len().clamp(1, genvector_doc::MAX_GRAPH_CATEGORIES),
             vs: label_size(&g.label_styles, Role::Value),
             cs: label_size(&g.label_styles, Role::Category),
             ls: label_size(&g.label_styles, Role::Legend),
@@ -431,7 +431,7 @@ impl<'a> Plot<'a> {
         let (g, r, ncat, nser) = (self.g, self.r, self.ncat, self.nser);
         let totals: Vec<f64> = (0..ncat).map(|c| (0..nser).map(|s| self.val(c, s).max(0.0)).sum()).collect();
         let biggest = totals.iter().copied().fold(0.0, f64::max);
-        let stacked = g.pie_position == vectorcraft_doc::PiePosition::Stacked;
+        let stacked = g.pie_position == genvector_doc::PiePosition::Stacked;
         let w = if stacked { r.width() } else { r.width() / ncat as f64 };
         let full = (w.min(r.height()) / 2.0 * 0.9).max(1.0);
         let radius = |total: f64| pie_radius(g, full, biggest, total);
@@ -464,9 +464,9 @@ impl<'a> Plot<'a> {
     fn pie_order(&self, c: usize) -> Vec<usize> {
         let mut o: Vec<usize> = (0..self.nser).collect();
         let by = match self.g.pie_sort {
-            vectorcraft_doc::PieSort::None => return o,
-            vectorcraft_doc::PieSort::All => c,
-            vectorcraft_doc::PieSort::First => 0,
+            genvector_doc::PieSort::None => return o,
+            genvector_doc::PieSort::All => c,
+            genvector_doc::PieSort::First => 0,
         };
         o.sort_by(|a, b| self.val(by, *b).max(0.0).total_cmp(&self.val(by, *a).max(0.0)));
         o

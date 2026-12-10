@@ -353,7 +353,7 @@
     "shells": 1,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4313"
+      "tangency-labs/gensolid#4313"
     ],
     "volume_mm3": 41407.1957,
     "what": "nine identical rings (r 10..20, 5 thick) in a 3x3 grid 38 apart, each overlapping its edge neighbours, joined in one combine: ~90 s then 'boolean Union: no result' (one pair already failed)"
@@ -390,7 +390,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4313"
+    "tangency-labs/gensolid#4313"
   ],
   "traced_ops": [
     "extrude",

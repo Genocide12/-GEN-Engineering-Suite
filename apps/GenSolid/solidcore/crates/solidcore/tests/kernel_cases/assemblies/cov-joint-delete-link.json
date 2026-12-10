@@ -225,10 +225,10 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "a motion link deleted, then its driver turned",
   "why_not": [
-    "body \"ArmBox\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"ArmBox\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

@@ -4,7 +4,7 @@ import { API_TARGETS } from "./enums/Api.js";
 //import { fetch } from '@tauri-apps/plugin-http'
 import { FetchProxy as fetch } from "@storyteller/tauri-utils";
 
-const SESSION_STORAGE_KEY = "artcraft_signed_session";
+const SESSION_STORAGE_KEY = "genart_signed_session";
 
 /** Store a signed session JWT for use as a header fallback (mobile browsers block 3rd-party cookies). */
 export function storeSignedSession(signedSession: string) {

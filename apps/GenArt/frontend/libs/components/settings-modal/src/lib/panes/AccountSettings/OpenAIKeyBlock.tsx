@@ -47,17 +47,17 @@ export const OpenAIApiKeyBlock = () => {
 
       {/*<Button
         variant={
-          isCheckingArtcraftSession
+          isCheckingGenArtSession
             ? "secondary"
             : isLoggedIn
             ? "destructive"
             : "primary"
         }
         className="h-[30px]"
-        onClick={handleArtcraftButton}
-        disabled={isCheckingArtcraftSession}
+        onClick={handleGenArtButton}
+        disabled={isCheckingGenArtSession}
       >
-        {isCheckingArtcraftSession ? (
+        {isCheckingGenArtSession ? (
           <LoaderCircleIcon className="animate-spin text-sm" />
         ) : isLoggedIn ? (
           "Log Out"

@@ -2,11 +2,11 @@
 //! benchmark or an application/UI test. Writes only to a new caller-selected folder.
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_geom::Mesh;
-use solidcraft_geom::MeshGeom;
-use solidcraft_render::job::{CpuBudget, CpuHost, DirectionalLightOptions, ImageRequest, Integrator, JobId, JobOptions, Phase, RaytraceOptions};
-use solidcraft_render::{ProductMesh, ProductScene};
-use solidcraft_viewport::{Camera, StandardView, surface::OpaqueSurface};
+use gensolid_geom::Mesh;
+use gensolid_geom::MeshGeom;
+use gensolid_render::job::{CpuBudget, CpuHost, DirectionalLightOptions, ImageRequest, Integrator, JobId, JobOptions, Phase, RaytraceOptions};
+use gensolid_render::{ProductMesh, ProductScene};
+use gensolid_viewport::{Camera, StandardView, surface::OpaqueSurface};
 use std::{error::Error, fs, path::PathBuf, sync::Arc, time::Duration};
 
 fn scene() -> Result<ProductScene, Box<dyn Error>> {
@@ -108,7 +108,7 @@ fn body_scene() -> Result<ProductScene, Box<dyn Error>> {
             result.meshes.push(body);
         }
     }
-    result.bounds = solidcraft_geom::Aabb3 { min: Vec3::new(-100.0, -50.0, 0.0), max: Vec3::new(100.0, 50.0, 0.0) };
+    result.bounds = gensolid_geom::Aabb3 { min: Vec3::new(-100.0, -50.0, 0.0), max: Vec3::new(100.0, 50.0, 0.0) };
     Ok(result)
 }
 
@@ -130,7 +130,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let mut studio = request(width, height, budget);
     if case == "bodies" {
-        studio.camera.fit(&solidcraft_render::view_bounds(&source.bounds));
+        studio.camera.fit(&gensolid_render::view_bounds(&source.bounds));
     }
     let admission = host.admit(&source, &studio, JobOptions::default())?;
     let id = JobId { session: 20261022, serial: 1, generation: 1 };

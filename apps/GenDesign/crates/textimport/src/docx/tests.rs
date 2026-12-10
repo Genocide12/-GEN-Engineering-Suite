@@ -74,7 +74,7 @@ const W: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2
 /// page and a size the engine cannot mean is dropped (#1593).
 #[test]
 fn a_measure_or_size_a_file_cannot_mean_is_bounded() {
-    use designcraft_doc::attrs::MAX_MEASURE;
+    use gendesign_doc::attrs::MAX_MEASURE;
     let doc = format!(
         r#"<w:document {W}><w:body><w:p><w:pPr>
                  <w:spacing w:before="1e30" w:after="-1e30"/><w:ind w:left="1e30" w:firstLine="-1e30"/>
@@ -293,7 +293,7 @@ fn footnotes_keep_their_styles_and_formatting() {
     assert!(note.notes.is_empty());
     assert_eq!(note.paras[0].style, "Footnote Text");
     assert_eq!(note.format_after(note.text.find("note").unwrap()).over.font_style.as_deref(), Some("Italic"));
-    let reference = st.text.find(designcraft_doc::FOOTNOTE_REF).unwrap();
+    let reference = st.text.find(gendesign_doc::FOOTNOTE_REF).unwrap();
     assert_eq!(st.format_after(reference).style, "Footnote Reference", "the reference keeps its own style");
     assert_eq!(st.format_after(0).style, NO_CHAR_STYLE, "the text before it keeps its own");
     let paras: Vec<&str> = i.para_styles.iter().map(|s| s.name.as_str()).collect();
@@ -407,7 +407,7 @@ fn page_break_ends_its_paragraph() {
     );
     let st = import(&docx(&document, &styles, "")).unwrap().story;
     st.check().unwrap();
-    let (pb, cb) = (designcraft_doc::PAGE_BREAK, designcraft_doc::COLUMN_BREAK);
+    let (pb, cb) = (gendesign_doc::PAGE_BREAK, gendesign_doc::COLUMN_BREAK);
     assert_eq!(st.text, format!("End of one{pb}\n{pb}\nTwo{cb}\n"));
     let styles: Vec<&str> = st.paras.iter().map(|p| p.style.as_str()).collect();
     assert_eq!(styles, [BASIC_PARAGRAPH, "Chapter", "Chapter", "Chapter"]);
@@ -433,10 +433,10 @@ fn lists_docx(numbering: &str, styles: &str, body: &[String]) -> Imported {
 /// The label composition gives paragraph `i`: numbered paragraphs count per level on one
 /// counter through the story; paragraphs outside a list, bullets and empty paragraphs leave it.
 fn label(st: &Story, i: usize) -> String {
-    let mut counter = designcraft_doc::ListCounter::default();
+    let mut counter = gendesign_doc::ListCounter::default();
     let mut label = String::new();
     for (f, r) in st.paras.iter().zip(st.para_ranges()).take(i + 1) {
-        let mut p = designcraft_doc::ParaProps::default();
+        let mut p = gendesign_doc::ParaProps::default();
         p.apply(&f.para);
         label = match p.list_type {
             _ if r.is_empty() => String::new(),
@@ -475,7 +475,7 @@ fn bullets_and_numbers_from_numbering_xml() {
     let types: Vec<Option<ListType>> = st.paras.iter().map(|p| p.para.list_type).collect();
     assert_eq!(types, [None, Some(ListType::Bullets), Some(ListType::Bullets), Some(ListType::Numbers), Some(ListType::Numbers)]);
     assert_eq!(label(&st, 1), "•\t");
-    assert_eq!(st.paras[3].para.number_style, Some(designcraft_doc::NumberStyle::Arabic));
+    assert_eq!(st.paras[3].para.number_style, Some(gendesign_doc::NumberStyle::Arabic));
     assert_eq!((label(&st, 3), label(&st, 4)), ("1.\t".to_string(), "2.\t".to_string()));
     // The model's own counter already starts at 1 and carries on: no Start At needed.
     assert_eq!((st.paras[3].para.start_at, st.paras[4].para.start_at), (None, None));
@@ -767,9 +767,9 @@ fn footnote_breaks_empty_paragraphs_and_lists() {
     let paras = |s: &Story| s.para_ranges().into_iter().map(|r| s.text[r].to_owned()).collect::<Vec<_>>();
     for note in [one, two] {
         note.check().unwrap();
-        assert!(!note.text.contains([designcraft_doc::PAGE_BREAK, designcraft_doc::COLUMN_BREAK]), "{:?}", note.text);
+        assert!(!note.text.contains([gendesign_doc::PAGE_BREAK, gendesign_doc::COLUMN_BREAK]), "{:?}", note.text);
     }
-    assert_eq!(paras(one), [format!("One{}After", designcraft_doc::FORCED_LINE_BREAK)], "one numbered item, one label");
+    assert_eq!(paras(one), [format!("One{}After", gendesign_doc::FORCED_LINE_BREAK)], "one numbered item, one label");
     assert_eq!(paras(two), ["Two", "", "Three"], "the empty paragraph keeps its line");
     assert_ne!(two.paras[1].style, two.paras[2].style, "and its own style");
     assert_eq!(label(one, 0), "1.\t");

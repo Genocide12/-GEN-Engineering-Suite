@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use texturecraft_core::{Channel, EffectKind, Fill, LayerKind, Project, Source};
+use gentexture_core::{Channel, EffectKind, Fill, LayerKind, Project, Source};
 
 use crate::commands::{CommandSpec, bad, has_layer, strp};
 use crate::layer_cmds::{FillTarget, fill_mut, fill_target};
@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn every_whole_material_is_one_unmasked_fill() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
+        let mut session = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
         let channels = session.doc.project.texture_set(session.ts()).map(|set| set.channel_list()).unwrap_or_default();
         for material in whole_materials() {
             assert!(whole_fill(&mut session.doc.project, material, &channels).is_ok(), "{}", material.id);

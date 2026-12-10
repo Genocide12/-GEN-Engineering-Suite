@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use texturecraft_engine::brush_device::{BrushDevice, BrushSurface, DeviceStroke};
-use texturecraft_engine::gpu_failure::GpuFailure;
+use gentexture_engine::brush_device::{BrushDevice, BrushSurface, DeviceStroke};
+use gentexture_engine::gpu_failure::GpuFailure;
 
 pub(super) struct BrushStartCounter(pub(super) Arc<AtomicUsize>);
 

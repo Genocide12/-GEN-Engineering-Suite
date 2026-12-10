@@ -11,9 +11,9 @@
   <key>CFBundleName</key>
   <string>Craft Anything</string>
   <key>CFBundleExecutable</key>
-  <string>craft-anything</string>
+  <string>genanything</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.craft-anything</string>
+  <string>ai.storyteller.genanything</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>
@@ -29,7 +29,7 @@
   <key>CraftAnythingBuildCommit</key>
   <string>@BUILD_SHA@</string>
   <key>CFBundleIconFile</key>
-  <string>craft-anything</string>
+  <string>genanything</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.developer-tools</string>
   <!-- Must match MACOSX_DEPLOYMENT_TARGET in package.sh. Big Sur is the first release on

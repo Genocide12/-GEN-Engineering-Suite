@@ -1,4 +1,4 @@
-use texturecraft_core::{GeneratorKind, ProceduralKind};
+use gentexture_core::{GeneratorKind, ProceduralKind};
 
 /// The pattern that breaks a wear kind up, its repeats across the UV square (or the mesh, triplanar) per unit of grunge scale, its rotation in degrees, and its mean and spread over the UV square (measured by `grunge_is_normalised`)
 pub(crate) struct GrungePattern {

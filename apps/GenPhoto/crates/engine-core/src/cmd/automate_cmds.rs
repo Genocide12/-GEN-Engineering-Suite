@@ -2,9 +2,9 @@
 //! and Script Events Manager, plus the session state the File-menu commands share
 //! ([`FileMenuState`]).
 //!
-//! "Scripts" are PhotoCraft action scripts: JSON (`[[id, params], …]`, `{"steps": …}` or a
+//! "Scripts" are GenPhoto action scripts: JSON (`[[id, params], …]`, `{"steps": …}` or a
 //! droplet) or a plain-text list with one `command.id {json params}` per line (`#` comments).
-//! Droplets are JSON files (`.pcdroplet`) holding an action plus batch options; `photocraft-cli
+//! Droplets are JSON files (`.pcdroplet`) holding an action plus batch options; `genphoto-cli
 //! droplet <file> <inputs…>` runs one, and on Unix a `.command` shim makes it
 //! double-clickable / drop-target-able from the shell.
 //!
@@ -14,7 +14,7 @@
 
 use crate::actions_cmds::{Action, ActionList, ActionsExt, ActionsFile};
 use crate::preset_store::PresetStoreExt;
-use photocraft_doc::{Layer, LayerContent};
+use genphoto_doc::{Layer, LayerContent};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -25,7 +25,7 @@ fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.into() }
 }
 
-/// Photoshop ExtendScript / UXP script suffixes — not PhotoCraft JSON or command lists.
+/// Photoshop ExtendScript / UXP script suffixes — not GenPhoto JSON or command lists.
 fn extendscript_ext(path: &str) -> Option<&str> {
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
     let dot = name.rfind('.')?;
@@ -36,7 +36,7 @@ fn extendscript_ext(path: &str) -> Option<&str> {
 
 fn reject_extendscript(cmd: &str, path: &str) -> Result<()> {
     match extendscript_ext(path) {
-        Some(_) => Err(bad(cmd, "PhotoCraft scripts are JSON or command lists (one command.id {json} per line), not Photoshop ExtendScript (.js/.jsx)")),
+        Some(_) => Err(bad(cmd, "GenPhoto scripts are JSON or command lists (one command.id {json} per line), not Photoshop ExtendScript (.js/.jsx)")),
         None => Ok(()),
     }
 }
@@ -304,7 +304,7 @@ pub fn document_opened(s: &mut Session) {
 /// The script runs first and may close or reorder tabs, so asset generation resolves the saved
 /// document's identity again: a script that closed a different tab must not skip its assets, and
 /// one that closed the saved document must not generate a replacement tab's (#11121).
-pub fn document_saved(s: &mut Session, doc: photocraft_doc::DocId) -> Option<Value> {
+pub fn document_saved(s: &mut Session, doc: genphoto_doc::DocId) -> Option<Value> {
     fire_event(s, "saveDocument");
     let index = s.documents().iter().position(|st| st.doc.id == doc)?;
     crate::web_cmds::on_saved(s, index)
@@ -395,13 +395,13 @@ fn create_droplet(s: &mut Session, p: &Value) -> Result<Value> {
             Some(_) => return Err(bad(cmd, format!("\"{k}\" must be true or false"))),
         }
     }
-    let mut droplet = json!({"photocraftDroplet": 1, "name": name, "action": {"name": name, "steps": steps_json}, "options": options});
+    let mut droplet = json!({"genphotoDroplet": 1, "name": name, "action": {"name": name, "steps": steps_json}, "options": options});
     if !called.is_empty() {
         droplet["calledActions"] = json!(called);
     }
     let text = serde_json::to_string_pretty(&droplet).unwrap_or_default();
     write_file(&path, text.as_bytes())?;
-    // A none droplet writes no shim (#13711 review): its shim calls `photocraft-cli droplet`, and
+    // A none droplet writes no shim (#13711 review): its shim calls `genphoto-cli droplet`, and
     // a headless run of a none droplet is always refused - a launcher built from it could only
     // ever print that refusal.
     let shim = dest_choice != Some("none") && p.get("shim").and_then(Value::as_bool).unwrap_or(cfg!(unix));
@@ -420,15 +420,15 @@ fn write_shim(droplet: &str) -> Result<String> {
     let quoted_abs = format!("'{}'", abs.replace('\'', "'\\''"));
     let body = format!(
         r#"#!/bin/sh
-# PhotoCraft droplet: runs the action on the files given (or dropped).
-if [ -n "${{PHOTOCRAFT_CLI:-}}" ]; then
-  cli="$PHOTOCRAFT_CLI"
-elif [ -x /Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli ]; then
-  cli=/Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli
-elif [ -x "$HOME/Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli" ]; then
-  cli="$HOME/Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli"
+# GenPhoto droplet: runs the action on the files given (or dropped).
+if [ -n "${{GENPHOTO_CLI:-}}" ]; then
+  cli="$GENPHOTO_CLI"
+elif [ -x /Applications/GenPhoto.app/Contents/MacOS/genphoto-cli ]; then
+  cli=/Applications/GenPhoto.app/Contents/MacOS/genphoto-cli
+elif [ -x "$HOME/Applications/GenPhoto.app/Contents/MacOS/genphoto-cli" ]; then
+  cli="$HOME/Applications/GenPhoto.app/Contents/MacOS/genphoto-cli"
 else
-  cli=photocraft-cli
+  cli=genphoto-cli
 fi
 exec "$cli" droplet {quoted_abs} "$@"
 "#
@@ -455,8 +455,8 @@ fn run_droplet(s: &mut Session, p: &Value) -> Result<Value> {
     crate::file_cmds::check_batch_depth(s, cmd)?;
     let path = p.get("droplet").or_else(|| p.get("path")).and_then(Value::as_str).ok_or_else(|| bad(cmd, "missing \"droplet\""))?;
     let v: Value = serde_json::from_slice(&read_file(path)?).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
-    if v.get("photocraftDroplet").is_none() {
-        return Err(bad(cmd, format!("{path} is not a PhotoCraft droplet")));
+    if v.get("genphotoDroplet").is_none() {
+        return Err(bad(cmd, format!("{path} is not a GenPhoto droplet")));
     }
     let steps = v.get("action").and_then(|a| a.get("steps")).cloned().ok_or_else(|| bad(cmd, "droplet has no action"))?;
     let opts = v.get("options").cloned().unwrap_or(json!({}));
@@ -548,7 +548,7 @@ fn run_droplet(s: &mut Session, p: &Value) -> Result<Value> {
 /// document of this session, the action's steps play on it, and nothing is written - the tab stays
 /// open and changed, its last History state the action's step. Only the running app can keep those
 /// tabs: the desktop and web shells attach a preset store to their session once it loads
-/// (`crate::preset_store`), the headless sessions (`photocraft-cli droplet`, MCP, tests) never do,
+/// (`crate::preset_store`), the headless sessions (`genphoto-cli droplet`, MCP, tests) never do,
 /// and there the run is refused with an error naming the app instead of opening documents nobody
 /// will see. (The shells attach the store a few frames into startup; a droplet drop or a menu run
 /// is a user action after that, and an early refusal says so rather than guessing.)
@@ -640,7 +640,7 @@ fn folder_images(dir: &str, include_subfolders: bool, skip: &str, cmd: &str) -> 
 fn statistics(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.scripts.statistics";
     let mode = p.get("mode").or_else(|| p.get("stackMode")).and_then(Value::as_str).unwrap_or("median");
-    let sm = photocraft_doc::StackMode::ALL
+    let sm = genphoto_doc::StackMode::ALL
         .into_iter()
         .find(|m| m.id().eq_ignore_ascii_case(mode))
         .ok_or_else(|| bad(cmd, format!("unknown stack mode `{mode}`")))?;
@@ -712,7 +712,7 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     let across = p.get("placeAcrossFirst").and_then(Value::as_bool).unwrap_or(true);
     let rotate = p.get("rotateForBestFit").and_then(Value::as_bool).unwrap_or(false);
     let caption = p.get("caption").and_then(Value::as_bool).unwrap_or(true);
-    let font = p.get("font").and_then(Value::as_str).unwrap_or(photocraft_text::fonts::DEFAULT_FAMILY).to_string();
+    let font = p.get("font").and_then(Value::as_str).unwrap_or(genphoto_text::fonts::DEFAULT_FAMILY).to_string();
     let font_pt = f("fontSize", 12.0);
     let flatten = p.get("flatten").and_then(Value::as_bool).unwrap_or(false);
     let mode = p.get("mode").and_then(Value::as_str).unwrap_or("rgb").to_string();
@@ -739,7 +739,7 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
             let (c, r) = if across { (k % cols, k / cols) } else { (k / rows, k % rows) };
             let x0 = hs + f64::from(c) * (cell_w + hs);
             let y0 = vs + f64::from(r) * (cell_h + vs);
-            let thumb = (|| -> Result<photocraft_doc::Surface> {
+            let thumb = (|| -> Result<genphoto_doc::Surface> {
                 let bytes = read_file(path)?;
                 let src = import(&file_name(path), &bytes)?;
                 let mut t = Session::new();
@@ -754,16 +754,16 @@ fn contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
                 let (tw, th) = ((w * k).round().max(1.0), (h * k).round().max(1.0));
                 t.execute("image.imageSize", json!({"width": tw, "height": th, "resample": "bicubic"}))?;
                 let d = &t.active().ok_or(EngineError::NoDocument)?.doc;
-                let buf = photocraft_compose::flatten(d);
+                let buf = genphoto_compose::flatten(d);
                 let ox = (x0 + (cell_w - tw) / 2.0).round() as i32;
                 let oy = (y0 + (box_h - th) / 2.0).round() as i32;
                 let n = fmt.channels();
                 let mut data = vec![0.0f32; buf.px.len() * n];
                 for (px, out) in buf.px.iter().zip(data.chunks_exact_mut(n)) {
-                    photocraft_raster::from_rgba_into(&fmt, *px, out);
+                    genphoto_raster::from_rgba_into(&fmt, *px, out);
                 }
-                let mut surf = photocraft_doc::Surface::new(fmt);
-                surf.write_region(photocraft_geom::Rect::new(ox, oy, ox + tw as i32, oy + th as i32), &data);
+                let mut surf = genphoto_doc::Surface::new(fmt);
+                surf.write_region(genphoto_geom::Rect::new(ox, oy, ox + tw as i32, oy + th as i32), &data);
                 Ok(surf)
             })();
             let surf = match thumb {
@@ -823,7 +823,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "file.automate.createDroplet",
             "Create Droplet…",
             &["File", "Automate"],
-            r##"{"path":str (.pcdroplet),"steps":[[id,params]…]?,"action":name|index|[steps]? (used only when steps is absent; named actions exclude disabled steps),"set":str? (with a named action: that set's action of the name),"name":str?,"destination":"none|folder|saveAndClose"? (#13711, stored with the droplet; an omitted destination stores no key and the droplet runs as folder, as before),"output":folder? (stored only with a folder destination),"format":"same|png|jpg|…"?,"quality":0..12?,"overrideOpen":bool?,"includeSubfolders":bool?,"suppressOpenOptions":bool?,"suppressWarnings":bool? (the Play options, saved in the droplet and used by each run),"overrideSaveAs":bool? (the form's Override Action "Save As" Commands tick, stored; a run does not act on it yet),"shim":bool=true on Unix (writes <name>.command calling `photocraft-cli droplet`; a none droplet gets no shim - its headless run is refused)} → {path, shim} (the actions its Play Action and Conditional steps call are saved in the droplet)"##,
+            r##"{"path":str (.pcdroplet),"steps":[[id,params]…]?,"action":name|index|[steps]? (used only when steps is absent; named actions exclude disabled steps),"set":str? (with a named action: that set's action of the name),"name":str?,"destination":"none|folder|saveAndClose"? (#13711, stored with the droplet; an omitted destination stores no key and the droplet runs as folder, as before),"output":folder? (stored only with a folder destination),"format":"same|png|jpg|…"?,"quality":0..12?,"overrideOpen":bool?,"includeSubfolders":bool?,"suppressOpenOptions":bool?,"suppressWarnings":bool? (the Play options, saved in the droplet and used by each run),"overrideSaveAs":bool? (the form's Override Action "Save As" Commands tick, stored; a run does not act on it yet),"shim":bool=true on Unix (writes <name>.command calling `genphoto-cli droplet`; a none droplet gets no shim - its headless run is refused)} → {path, shim} (the actions its Play Action and Conditional steps call are saved in the droplet)"##,
             native,
             create_droplet
         ),

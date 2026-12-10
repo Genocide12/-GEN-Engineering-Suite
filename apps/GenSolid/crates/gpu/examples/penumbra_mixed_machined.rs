@@ -1,9 +1,9 @@
-//! Native material qualification from a portable SolidCraft saved surface frame.
+//! Native material qualification from a portable GenSolid saved surface frame.
 use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
@@ -21,7 +21,7 @@ fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: ProductScene, r: &Ima
     fs::write(out.join(format!("{key}.exr")), frame.linear_exr().ok_or("no master")?)?;
     Ok(())
 }
-use solidcraft_engine::doc::{apply_point, apply_vector};
+use gensolid_engine::doc::{apply_point, apply_vector};
 use wavefront::MachinedFinish;
 const LEFT: &str = "Lathe disc";
 const RIGHT: &str = "Linear steel";
@@ -109,12 +109,12 @@ fn stored(s: &mut Session) -> R<Value> {
     Ok(s.execute("render.settings.get", &json!({"name":SETUP}))?["setup"]["surfaces"].clone())
 }
 fn save(s: &Session, out: &Path, key: &str) -> R<Session> {
-    let bytes = solidcraft_io::write_design_container(&s.doc)?;
+    let bytes = gensolid_io::write_design_container(&s.doc)?;
     fs::write(out.join(format!("{key}.sc")), &bytes)?;
-    Ok(Session::new(solidcraft_io::read_design(&bytes)?))
+    Ok(Session::new(gensolid_io::read_design(&bytes)?))
 }
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let args: Vec<_> = std::env::args_os().collect();
     if args.len() != 3 {
         return Err("usage: machined NEW_OUT all|quick".into());

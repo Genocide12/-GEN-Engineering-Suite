@@ -1,7 +1,7 @@
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, Document, Layer, LayerContent};
-use photocraft_geom::Size;
-use photocraft_raster::Surface;
+use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{AlphaChannel, Document, Layer, LayerContent};
+use genphoto_geom::Size;
+use genphoto_raster::Surface;
 
 fn document() -> Document {
     let mut doc = Document::new("Multichannel", Size::new(3, 2), ColorMode::Multichannel, SampleType::U8);
@@ -37,11 +37,11 @@ fn flat_export_prints_the_ink_channels_behind_the_empty_background() {
         let mut ink = AlphaChannel::new("Black", surface);
         ink.spot = Some((Color::BLACK, 1.0));
         doc.channels.push(ink);
-        let original = photocraft_compose::flatten(&doc).get(0, 0);
+        let original = genphoto_compose::flatten(&doc).get(0, 0);
         assert!(original[0] < 0.3 && original[3] > 0.99, "fixture: {depth:?}: {original:?}");
         let exported = crate::export(&doc, "ink.png", &Default::default()).unwrap();
         let reopened = crate::import("ink.png", &exported.bytes).unwrap().document;
-        let pixel = photocraft_compose::flatten(&reopened).get(0, 0);
+        let pixel = genphoto_compose::flatten(&reopened).get(0, 0);
         assert!(pixel[0] < 0.3 && pixel[3] > 0.99, "{depth:?}: {pixel:?}");
     }
 }

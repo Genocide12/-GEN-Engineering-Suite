@@ -649,7 +649,7 @@ From a script, pass it as `"profile"`, either the file's path or the profile its
 ```json
 {"command":"sheet.export_dxf","params":{"path":"bracket-flat.dxf","profile":"example-laser.json"}}
 {"command":"sheet.export_dxf","params":{"path":"bracket-flat.dxf","profile":{
-  "format":"solidcraft-dxf-profile",
+  "format":"gensolid-dxf-profile",
   "roles":{
     "outline":{"layer":"CUT","color":7},
     "cut":{"layer":"CUT","color":7},

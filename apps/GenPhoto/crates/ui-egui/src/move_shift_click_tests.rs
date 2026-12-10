@@ -2,23 +2,23 @@
 //! Photoshop's scripting activeLayer can stay nonempty when its target-layer list is empty.
 
 use egui::Modifiers;
-use photocraft_doc::LayerId;
-use photocraft_geom::Rect;
+use genphoto_doc::LayerId;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 struct Fixture {
-    app: Box<PhotocraftApp>,
+    app: Box<GenPhotoApp>,
     background: LayerId,
     layers: [LayerId; 3],
 }
 
 impl Fixture {
     fn new() -> Self {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 80, "height": 60})).unwrap();
         app.sync_views();
         let background = app.session.active().unwrap().doc.background().unwrap().id;
@@ -166,7 +166,7 @@ fn dragging_a_lone_shape_takes_the_selection_along() {
     f.app.run("select.rect", json!({"x": 50, "y": 30, "width": 10, "height": 10})).unwrap();
     let state = |f: &Fixture| {
         let doc = &f.app.session.active().unwrap().doc;
-        (photocraft_engine::transform_cmds::transform_frame(doc, doc.layer(shape).unwrap()), doc.selection.as_ref().unwrap().content_bounds())
+        (genphoto_engine::transform_cmds::transform_frame(doc, doc.layer(shape).unwrap()), doc.selection.as_ref().unwrap().content_bounds())
     };
     let before = state(&f);
     f.gesture([15.0, 40.0], [21.0, 42.0], Modifiers::NONE);

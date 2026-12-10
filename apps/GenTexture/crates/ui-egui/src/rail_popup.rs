@@ -3,7 +3,7 @@
 use egui::{Id, Pos2, Rect, RichText, Sense, Ui};
 use egui_phosphor::regular as ic;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::docking::Panel;
 use crate::i18n::tr;
 use crate::state::Mode;
@@ -67,7 +67,7 @@ pub(crate) fn is_rail_panel(panel: Panel) -> bool {
 }
 
 /// Whether the rail's open popup is visible in the current UI mode
-pub(crate) fn is_visible(app: &TextureCraftApp) -> bool {
+pub(crate) fn is_visible(app: &GenTextureApp) -> bool {
     app.ui.rail_panel.is_some() && !app.ui.hide_ui && app.ui.mode != Mode::Baking
 }
 
@@ -90,7 +90,7 @@ pub(crate) fn remember_viewport(ctx: &egui::Context, viewport: Rect) {
 }
 
 /// A rail icon or its Window ▸ Views item: open `panel` in the popup in place of the one there, or close it
-pub(crate) fn toggle(app: &mut TextureCraftApp, panel: Panel) {
+pub(crate) fn toggle(app: &mut GenTextureApp, panel: Panel) {
     // Bake mode has no rail, and a panel in the dock (which then has no rail icon) is toggled there
     if app.ui.mode == Mode::Baking || app.ui.dock.is_open(panel) {
         app.ui.dock.toggle(panel);
@@ -101,7 +101,7 @@ pub(crate) fn toggle(app: &mut TextureCraftApp, panel: Panel) {
 }
 
 /// Open `panel` from the rail: in its popup, or where it is in the dock (bake mode has no rail)
-pub(crate) fn open(app: &mut TextureCraftApp, panel: Panel) {
+pub(crate) fn open(app: &mut GenTextureApp, panel: Panel) {
     if app.ui.mode == Mode::Baking || app.ui.dock.is_open(panel) {
         app.ui.dock.focus(panel);
     } else {
@@ -110,7 +110,7 @@ pub(crate) fn open(app: &mut TextureCraftApp, panel: Panel) {
 }
 
 /// A rail popup and its dismissing press cannot start a paint stroke or move a decal
-pub(crate) fn blocks_paint_input(app: &TextureCraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn blocks_paint_input(app: &GenTextureApp, ctx: &egui::Context) -> bool {
     let closing_id = area_id().with("closing");
     let pointer_active = ctx.input(|input| input.pointer.any_down() || input.pointer.any_released());
     if !pointer_active {
@@ -125,7 +125,7 @@ pub(crate) fn blocks_paint_input(app: &TextureCraftApp, ctx: &egui::Context) -> 
 }
 
 /// Draw the open popup beside its icon; a press outside it closes it, as for a menu (Escape does too, in `menus.rs`)
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     // The dock has drawn both views, so a released dismissal must not suppress the next click
     if !ctx.input(|input| input.pointer.any_down()) {
         ctx.data_mut(|data| data.remove::<bool>(area_id().with("closing")));
@@ -214,7 +214,7 @@ fn closed_by_input(ctx: &egui::Context, shown: Option<Rect>, strip: Rect) -> boo
 }
 
 /// The panel's contents: History and Log at one height, the settings panels as tall as their contents up to a limit
-fn body(app: &mut TextureCraftApp, ui: &mut Ui, panel: Panel, available_height: f32) {
+fn body(app: &mut GenTextureApp, ui: &mut Ui, panel: Panel, available_height: f32) {
     // A child Ui, so the height limits start below the title row instead of moving the cursor back up to it
     ui.scope(|ui| {
         if matches!(panel, Panel::History | Panel::Log) {

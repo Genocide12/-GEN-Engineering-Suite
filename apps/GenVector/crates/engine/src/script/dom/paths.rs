@@ -11,7 +11,7 @@
 //! written together with one `path.setAnchors` ([`flush`]) before any other member, command or
 //! path's points are read or changed, and when the script ends.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! GenVector's own rules, which the help pages do not state:
 //! - `Document.pathItems` lists the document's paths in the order of `pageItems`, paths inside
 //!   groups and compound paths included. A layer's or group's `pathItems` list the paths directly in
 //!   it, topmost first, and make their paths on top of its contents; a layer or group that is hidden
@@ -63,11 +63,11 @@ use std::sync::Arc;
 use craft_geom::path::{Anchor, AnchorKind, FillRule, PathData, SubPath};
 use craft_geom::{Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{GraphicStyle, LineCap, LineJoin};
-use vectorcraft_js::{Data, HostClass, HostError, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
-use vectorcraft_tools::params::gradient_params;
+use genvector_color::{Color, Paint};
+use genvector_doc::pattern::pattern_paint;
+use genvector_doc::{GraphicStyle, LineCap, LineJoin};
+use genvector_js::{Data, HostClass, HostError, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
+use genvector_tools::params::gradient_params;
 
 use super::{
     Answer, Coords, Described, Doc, Item, Link, NOT_FOUND, ON_LOCKED_ARTBOARD, STALE_ITEM, arg, boolean, class, class_text, colors, command,
@@ -663,7 +663,7 @@ fn items_at(h: &super::Host, a: &[Data]) -> Answer {
         },
         Data::Number(n) => match super::position(*n) {
             Some(i) => item_at(h, doc, c, i),
-            None => match items_named(h, doc, c, &vectorcraft_js::number_to_string(*n)) {
+            None => match items_named(h, doc, c, &genvector_js::number_to_string(*n)) {
                 Err(HostError::Error(e)) if e == NOT_FOUND => Ok(Data::Undefined),
                 r => r,
             },
@@ -815,7 +815,7 @@ fn items_remove_all(h: &super::Host, a: &[Data]) -> Answer {
                     // A frame collapsed to a line or a point encloses nothing to clip by.
                     NodeKind::Image(_) | NodeKind::PlacedDocument(_) => n.clip_shapes(None).iter().any(|(frame, _)| encloses(frame)),
                     NodeKind::Text(t) => {
-                        in_mask.contains(&n.id) && !vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).to_bezpath().elements().is_empty()
+                        in_mask.contains(&n.id) && !genvector_text::layout(genvector_text::FontDb::global(), t).to_bezpath().elements().is_empty()
                     }
                     _ => false,
                 };
@@ -830,8 +830,8 @@ fn items_remove_all(h: &super::Host, a: &[Data]) -> Answer {
             // region to nothing leaves no outline. A region that was empty before is left as it is.
             // The region is the area the outline fills under its fill rule, so outlines that run
             // opposite ways over the same area under nonzero fill nothing.
-            let reshaped_empty = |m: &vectorcraft_doc::Node| {
-                vectorcraft_render::effects::reshaped_clip_outline(m).is_some_and(|o| !o.is_some_and(|(bp, rule)| fills(&bp, rule)))
+            let reshaped_empty = |m: &genvector_doc::Node| {
+                genvector_render::effects::reshaped_clip_outline(m).is_some_and(|o| !o.is_some_and(|(bp, rule)| fills(&bp, rule)))
             };
             if n.clips()
                 && let Some(mask) = kids.first()
@@ -929,10 +929,10 @@ fn fills(outline: &kurbo::BezPath, rule: craft_geom::FillRule) -> bool {
 /// `n` without the members in `going`, at every depth. Only the members in `affected` (those that
 /// hold a member in `going`) are copied; the others are shared.
 fn without(
-    n: &vectorcraft_doc::Node,
+    n: &genvector_doc::Node,
     going: &std::collections::HashSet<NodeId>,
     affected: &std::collections::HashSet<NodeId>,
-) -> vectorcraft_doc::Node {
+) -> genvector_doc::Node {
     let mut m = n.clone();
     if let Some(kids) = m.children_mut() {
         kids.retain(|k| !going.contains(&k.id));
@@ -959,7 +959,7 @@ pub const LIVE_PAINT_CONTAINER: &str = "Cannot add an object to a Live Paint gro
 
 /// Whether `id` is a Live Paint group, which takes no new objects from the object model.
 pub(super) fn is_live_paint_group(st: &DocState, id: NodeId) -> bool {
-    st.doc.node(id).is_some_and(vectorcraft_tools::builder::is_live_paint)
+    st.doc.node(id).is_some_and(genvector_tools::builder::is_live_paint)
 }
 
 /// Runs `make`, which makes a path in `doc` on top of the current layer and gives its id, with the
@@ -1397,7 +1397,7 @@ fn set_paint(h: &super::Host, item: Item, fill: bool, color: Option<Color>) -> s
 /// (its own placement, or a pattern the document does not have) throws an error.
 fn new_art_params(h: &super::Host, item: Item, fill: bool) -> std::result::Result<Value, HostError> {
     let mut ap = h.session.borrow().new_art();
-    let top = |ap: &vectorcraft_doc::Appearance| if fill { ap.fill_paint() } else { ap.stroke_paint() };
+    let top = |ap: &genvector_doc::Appearance| if fill { ap.fill_paint() } else { ap.stroke_paint() };
     let what = if fill { "filled" } else { "stroked" };
     let paint = top(&ap);
     match &paint {
@@ -1693,8 +1693,8 @@ pub(super) fn largest_stroke_weight(h: &super::Host, item: Item) -> std::result:
             .items
             .iter()
             .filter_map(|item| match item {
-                vectorcraft_doc::AppearanceItem::Stroke(stroke) => Some(stroke.width),
-                vectorcraft_doc::AppearanceItem::Fill(_) => None,
+                genvector_doc::AppearanceItem::Stroke(stroke) => Some(stroke.width),
+                genvector_doc::AppearanceItem::Fill(_) => None,
             })
             .fold(0.0, f64::max)
     })
@@ -1737,7 +1737,7 @@ fn flush_other(h: &super::Host, item: Item) -> std::result::Result<(), HostError
                 let d = &st.doc;
                 let read = d.ancestry(item.id).unwrap_or_default();
                 d.ancestry(w.id).is_some_and(|a| {
-                    a.iter().any(|g| read.contains(g) && d.node(*g).is_some_and(vectorcraft_doc::objects_on_path::is_objects_on_path))
+                    a.iter().any(|g| read.contains(g) && d.node(*g).is_some_and(genvector_doc::objects_on_path::is_objects_on_path))
                 })
             })
     });
@@ -1873,7 +1873,7 @@ pub(super) fn see_all_points(h: &super::Host) -> std::result::Result<(), HostErr
                     let root = |id: NodeId| {
                         before
                             .ancestry(id)
-                            .and_then(|a| a.into_iter().find(|g| before.node(*g).is_some_and(vectorcraft_doc::objects_on_path::is_objects_on_path)))
+                            .and_then(|a| a.into_iter().find(|g| before.node(*g).is_some_and(genvector_doc::objects_on_path::is_objects_on_path)))
                             .unwrap_or(id)
                     };
                     let members = state.and_then(|st| st.global_edit.as_ref()).map(|ge| ge.members.iter().map(|(id, _)| *id)).into_iter().flatten();
@@ -2309,7 +2309,7 @@ fn remove_point(h: &super::Host, item: Item, i: usize, selected: Option<crate::d
             let all = sel.anchors.get(&item.id).is_some_and(|a| a.len() >= total) && !sel.segments.contains_key(&item.id);
             let on_path = with_doc(h, item.doc, |_, st| {
                 let d = &st.doc;
-                d.ancestry(item.id).is_some_and(|a| a.iter().any(|g| d.node(*g).is_some_and(vectorcraft_doc::objects_on_path::is_objects_on_path)))
+                d.ancestry(item.id).is_some_and(|a| a.iter().any(|g| d.node(*g).is_some_and(genvector_doc::objects_on_path::is_objects_on_path)))
             });
             valid && !all && !on_path
         };

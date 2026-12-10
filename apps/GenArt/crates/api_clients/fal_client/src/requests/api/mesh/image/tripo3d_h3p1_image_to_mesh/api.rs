@@ -160,7 +160,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request and incurs cost
   async fn test_image_to_mesh_webhook() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
     let request = Tripo3dH3p1ImageToMeshRequest {
       image_url: ERNEST_SCARED_STUPID_IMAGE_URL.to_string(),
@@ -175,7 +175,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request and incurs cost
   async fn test_image_to_mesh_queue() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
     let request = Tripo3dH3p1ImageToMeshRequest {
       image_url: ERNEST_SCARED_STUPID_IMAGE_URL.to_string(),

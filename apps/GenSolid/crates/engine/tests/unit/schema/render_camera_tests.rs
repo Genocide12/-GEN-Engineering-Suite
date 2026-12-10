@@ -1,5 +1,5 @@
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{ApplyParams, CameraApplied, CameraFitted, CameraInfo, CameraSet, FitParams, GetParams, SetParams};
 use crate::Session;
@@ -8,7 +8,7 @@ use crate::schema::{ParamCheck, input_schema_for, output_schema_for};
 
 /// A render camera that isn't the default one, as `render.camera.set` takes it.
 fn camera() -> Value {
-    json!(solidcraft_viewport::Camera { yaw: 0.2, pitch: 0.3, roll: 0.1, ..Default::default() })
+    json!(gensolid_viewport::Camera { yaw: 0.2, pitch: 0.3, roll: 0.1, ..Default::default() })
 }
 
 /// `camera()` with `key` set to `value`, or taken out when `value` is `None`.
@@ -229,7 +229,7 @@ fn a_framed_design_s_render_cameras_match_their_schemas() {
 
 #[test]
 fn orthographic_camera_schema_explains_image_scale() {
-    let camera = solidcraft_viewport::Camera { distance: 120.0, fov: 0.0, ..Default::default() };
+    let camera = gensolid_viewport::Camera { distance: 120.0, fov: 0.0, ..Default::default() };
     assert!((2.0 * camera.half_height() - 96.0).abs() < 1e-12);
     let schema = input_schema_for::<SetParams>();
     let description = schema.as_value().to_string();

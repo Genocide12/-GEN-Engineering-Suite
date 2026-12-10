@@ -24,7 +24,7 @@ use std::sync::Arc;
 use craft_geom::kurbo::{ParamCurve, ParamCurveArclen, ParamCurveDeriv};
 use craft_geom::shapes::CornerKind;
 use craft_geom::{Affine, Anchor, BezPath, FillRule, PathData, Point, Rect, SubPath, Vec2};
-use vectorcraft_color::{Color, Gradient, GradientMethod, GradientPaint, GradientSpread, GradientStop, Paint};
+use genvector_color::{Color, Gradient, GradientMethod, GradientPaint, GradientSpread, GradientStop, Paint};
 
 use crate::appearance::{AngleProfile, Appearance, AppearanceItem, Dash, PressureProfile, StrokeGradientMode, StrokeLayer, WidthProfile};
 use crate::live::{BlendOrientation, BlendSpacing, BlendSpec};
@@ -2354,13 +2354,13 @@ fn paints_opaquely(n: &Node) -> bool {
         _ => true,
     };
     n.opacity >= 1.0
-        && n.blend == vectorcraft_color::BlendMode::Normal
+        && n.blend == genvector_color::BlendMode::Normal
         && n.extras().mask.is_none()
         && n.appearance.effects.is_empty()
         && n.appearance
             .items
             .iter()
-            .all(|i| i.opacity() >= 1.0 && i.blend() == vectorcraft_color::BlendMode::Normal && i.effects().is_empty() && paint(i.paint()))
+            .all(|i| i.opacity() >= 1.0 && i.blend() == genvector_color::BlendMode::Normal && i.effects().is_empty() && paint(i.paint()))
         && n.children().is_none_or(|c| c.iter().all(|c| paints_opaquely(c)))
 }
 
@@ -3446,7 +3446,7 @@ mod tests {
     /// pads and one that repeats switches halfway, as the method does.
     #[test]
     fn blend_between_repeating_gradients_steps_the_count() {
-        use vectorcraft_color::GradientSpread;
+        use genvector_color::GradientSpread;
         let spread = |spread, repeats| Paint::Gradient(Box::new(GradientPaint::new(Gradient { spread, repeats, ..Gradient::default() })));
         let at = |a: &Paint, b: &Paint, t: f32| match lerp_paint(a, b, t) {
             Paint::Gradient(g) => (g.gradient.spread, g.gradient.repeat_count()),
@@ -3976,7 +3976,7 @@ mod tests {
                 method: GradientMethod::HueClockwise,
                 spread: GradientSpread::Reflect,
                 repeats: 2,
-                ..Gradient::new(vectorcraft_color::GradientKind::Linear, vec![red, blue])
+                ..Gradient::new(genvector_color::GradientKind::Linear, vec![red, blue])
             };
             s.paint = Paint::Gradient(Box::new(GradientPaint::new(g)));
             s.gradient_mode = StrokeGradientMode::Along;
@@ -4003,7 +4003,7 @@ mod tests {
                 method: GradientMethod::HueClockwise,
                 spread: GradientSpread::Reflect,
                 repeats: 2,
-                ..Gradient::new(vectorcraft_color::GradientKind::Linear, stops)
+                ..Gradient::new(genvector_color::GradientKind::Linear, stops)
             };
             s.paint = Paint::Gradient(Box::new(GradientPaint::new(g)));
             s.gradient_mode = StrokeGradientMode::Along;
@@ -4030,7 +4030,7 @@ mod tests {
                 method: GradientMethod::HueClockwise,
                 spread: GradientSpread::Reflect,
                 repeats: 2,
-                ..Gradient::new(vectorcraft_color::GradientKind::Linear, vec![GradientStop::new(0.0, Color::Rgb { r: 1.0, g: 0.0, b: 0.0 }), a, b])
+                ..Gradient::new(genvector_color::GradientKind::Linear, vec![GradientStop::new(0.0, Color::Rgb { r: 1.0, g: 0.0, b: 0.0 }), a, b])
             };
             s.paint = Paint::Gradient(Box::new(GradientPaint::new(g)));
             s.gradient_mode = StrokeGradientMode::Along;
@@ -4076,7 +4076,7 @@ mod tests {
     fn gradients_of_other_stop_counts_keep_their_steps() {
         let red = Color::Rgb { r: 1.0, g: 0.0, b: 0.0 };
         let stepped = Gradient::new(
-            vectorcraft_color::GradientKind::Linear,
+            genvector_color::GradientKind::Linear,
             vec![
                 GradientStop::new(0.0, Color::WHITE),
                 GradientStop::new(0.5, Color::BLACK),
@@ -4092,7 +4092,7 @@ mod tests {
         assert_eq!(b.stops.get(1).map(|s| s.color), b.stops.get(2).map(|s| s.color), "a gradient without the step paints one color there");
         // A gradient with two stops close to the other's step, but no step of its own, does not step there.
         let close = Gradient::new(
-            vectorcraft_color::GradientKind::Linear,
+            genvector_color::GradientKind::Linear,
             vec![
                 GradientStop::new(0.0, Color::WHITE),
                 GradientStop::new(0.5, Color::BLACK),

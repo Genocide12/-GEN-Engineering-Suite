@@ -4,8 +4,8 @@ use super::lower::{
 };
 use super::types::{Checkpoint, DocCtx, FxLayer, Kernel, MapRef, MaskUse, Pass, Role, SurfaceRef, TexUse, Unsupported};
 use crate::textures::TexKind;
-use photocraft_compose::advanced::Scope;
-use photocraft_doc::Knockout;
+use genphoto_compose::advanced::Scope;
+use genphoto_doc::Knockout;
 
 use super::{Adjustment, BlendMode, Effect, Fill, FxPaint, Glow, Layer, LayerContent, LayerId, Plan, Rect, Slot, Surface, bounds, has_effects};
 
@@ -170,7 +170,7 @@ pub const F_SHAPELESS: u32 = 8_388_608;
 /// [this layer, underlying layer]; every range as two floats, `black low × 256 + black high` and
 /// `white low × 256 + white high` (exact in f32), so entry `e`, side `s` starts at float
 /// `(e × 2 + s) × 2`. Entries past the fourth never apply (RGB has four, one-channel modes two).
-pub(super) fn blend_if_params(bi: &photocraft_doc::BlendIf) -> [[f32; 4]; 4] {
+pub(super) fn blend_if_params(bi: &genphoto_doc::BlendIf) -> [[f32; 4]; 4] {
     let mut f = [0.0f32; 16];
     for e in 0..4 {
         for (s, r) in bi.get(e).iter().enumerate() {
@@ -189,7 +189,7 @@ fn shapeless_flag(layer: &Layer) -> u32 {
 
 /// `F_TEXT_GAMMA` for type layers while text gamma blending is on; the gamma goes in `p4.w`.
 fn gamma_flag(layer: &Layer) -> u32 {
-    if photocraft_compose::text_gamma(layer) != 1.0 { F_TEXT_GAMMA } else { 0 }
+    if genphoto_compose::text_gamma(layer) != 1.0 { F_TEXT_GAMMA } else { 0 }
 }
 
 /// `FxInit` kinds: A at `opacity` × alpha; an opaque copy of A; A's colour with alpha `opacity`
@@ -233,7 +233,7 @@ fn check_effect_gradients(items: &[&Effect]) -> Result<(), Unsupported> {
         };
         if let Some(gradient) = gradient {
             // Shape Burst follows the stroke's distance field, which only the CPU compositor reads (#14999).
-            if matches!(effect, Effect::Stroke(_)) && gradient.style == photocraft_doc::GradientStyle::ShapeBurst {
+            if matches!(effect, Effect::Stroke(_)) && gradient.style == genphoto_doc::GradientStyle::ShapeBurst {
                 return Err(Unsupported("Shape Burst gradient stroke (composited on the CPU)".into()));
             }
             check_gradient_stops(&gradient.stops)?;
@@ -294,10 +294,10 @@ impl<'a> Planner<'a> {
     fn emit(&mut self, mut pass: Pass<'a>) -> Slot {
         let dst = self.alloc();
         pass.dst = dst;
-        if self.cx.mode == photocraft_color::ColorMode::Lab {
+        if self.cx.mode == genphoto_color::ColorMode::Lab {
             pass.flags |= F_LAB;
         }
-        if self.cx.depth == photocraft_color::SampleType::F32 {
+        if self.cx.depth == genphoto_color::SampleType::F32 {
             pass.flags |= F_HDR;
         }
         let (a, b, c, d) = (pass.a, pass.b, pass.c, pass.d);
@@ -319,7 +319,7 @@ impl<'a> Planner<'a> {
     pub(super) fn stack_inner(&mut self, layers: &'a [Layer], mut backdrop: Slot, root_start: Option<usize>) -> Result<Slot, Unsupported> {
         // Shallow knockouts stop at the bottom of this stack: the backdrop it starts from
         // (compose::composite_stack_at_with; the top level has the Background instead).
-        let floor = if !self.scope.root && photocraft_compose::advanced::needs_floor(layers) { Some(self.retain(backdrop)) } else { None };
+        let floor = if !self.scope.root && genphoto_compose::advanced::needs_floor(layers) { Some(self.retain(backdrop)) } else { None };
         let mut i = 0;
         while i < layers.len() {
             let base = &layers[i];
@@ -331,7 +331,7 @@ impl<'a> Planner<'a> {
             if base.visible {
                 let ko = self.knockout_target(base, floor)?;
                 backdrop = self.layer(base, clipped, backdrop, ko)?;
-                if let (LayerContent::Adjustment(_), Some(q)) = (&base.content, photocraft_compose::adjustment_quantum(self.cx.depth)) {
+                if let (LayerContent::Adjustment(_), Some(q)) = (&base.content, genphoto_compose::adjustment_quantum(self.cx.depth)) {
                     // compose: adjustment results are rounded to the document's depth.
                     let mut p = Pass::new(Kernel::Lerp, 0);
                     p.a = Some(backdrop);
@@ -373,7 +373,7 @@ impl<'a> Planner<'a> {
             return Ok(target);
         }
         let doc = self.cx.doc;
-        match doc.layers.first().filter(|l| l.visible && photocraft_compose::advanced::is_background(l)) {
+        match doc.layers.first().filter(|l| l.visible && genphoto_compose::advanced::is_background(l)) {
             Some(bg) => self.in_scope(Scope::ROOT, |s| s.layer(bg, &[], target, None)),
             None => Ok(target),
         }
@@ -396,7 +396,7 @@ impl<'a> Planner<'a> {
     /// alpha of 2^-25 or less would round to zero in the half-float upload. `None` when the plain
     /// shape holds all positive alphas (no half-float texture to round through).
     fn knockout_record(&mut self, layer: &'a Layer) -> Result<Option<Slot>, Unsupported> {
-        if self.cx.depth != photocraft_color::SampleType::F32
+        if self.cx.depth != genphoto_color::SampleType::F32
             || !layer.advanced.transparency_shapes
             || matches!(layer.content, LayerContent::Adjustment(_))
             || !single_content_pass(layer)
@@ -491,9 +491,9 @@ impl<'a> Planner<'a> {
     /// the masks that hide its effects, while those are left out (`unhid`).
     fn fill_frame(&self, layer: &Layer) -> Rect {
         if self.unhid.is_some_and(|u| std::ptr::eq(u, layer)) {
-            photocraft_compose::fill_frame(&photocraft_compose::advanced::effects_source(layer), self.cx.canvas)
+            genphoto_compose::fill_frame(&genphoto_compose::advanced::effects_source(layer), self.cx.canvas)
         } else {
-            photocraft_compose::fill_frame(layer, self.cx.canvas)
+            genphoto_compose::fill_frame(layer, self.cx.canvas)
         }
     }
 
@@ -527,14 +527,14 @@ impl<'a> Planner<'a> {
         let source = if which == Masks::All {
             layer
         } else {
-            let mut o = Layer::new(layer.name.clone(), LayerContent::Raster(Surface::new(photocraft_color::PixelFormat::RGBA32F)));
+            let mut o = Layer::new(layer.name.clone(), LayerContent::Raster(Surface::new(genphoto_color::PixelFormat::RGBA32F)));
             o.id = layer.id;
             o.mask = pixel.cloned();
             o.vector_mask = layer.vector_mask.clone().filter(|_| vector_mask);
             only = o;
             &only
         };
-        if let Some(c) = photocraft_compose::masks::combined_mask(source, self.cx.canvas) {
+        if let Some(c) = genphoto_compose::masks::combined_mask(source, self.cx.canvas) {
             let default = c.default_pixel().first().copied().unwrap_or(1.0);
             return Some(MaskUse { layer: layer.id, role, surface: SurfaceRef::Derived(std::sync::Arc::new(c)), density: 1.0, default });
         }
@@ -570,9 +570,9 @@ impl<'a> Planner<'a> {
         p.c = own;
         p.flags = F_BLEND_IF;
         p.params = blend_if_params(&layer.blend_if);
-        let one_channel = self.cx.mode != photocraft_color::ColorMode::Rgb;
+        let one_channel = self.cx.mode != genphoto_color::ColorMode::Rgb;
         // compose::blend_if_weight: split points fade over both ends in 8-bit RGB documents (#14855).
-        let levels = self.cx.depth == photocraft_color::SampleType::U8 && !one_channel;
+        let levels = self.cx.depth == genphoto_color::SampleType::U8 && !one_channel;
         p.extra = [f32::from(u8::from(one_channel)), f32::from(u8::from(own.is_none())), f32::from(u8::from(levels)), 0.0];
         Ok(self.emit(p))
     }
@@ -580,8 +580,8 @@ impl<'a> Planner<'a> {
     /// Channel restrictions and Blend If around `draw`, which composites `layer` onto `backdrop`
     /// (`compose::composite_layer` / `composite_atop`: both are relative to the same backdrop).
     fn restricted(&mut self, layer: &'a Layer, backdrop: Slot, draw: impl FnOnce(&mut Self, Slot) -> Result<Slot, Unsupported>) -> Result<Slot, Unsupported> {
-        let w = photocraft_compose::channel_weights(layer, self.cx.mode);
-        let blend_if = photocraft_compose::blend_if_active(layer, self.cx.mode);
+        let w = genphoto_compose::channel_weights(layer, self.cx.mode);
+        let blend_if = genphoto_compose::blend_if_active(layer, self.cx.mode);
         if w.is_none() && !blend_if {
             return draw(self, backdrop);
         }
@@ -632,7 +632,7 @@ impl<'a> Planner<'a> {
         if self.visits > MAX_PLAN_VISITS {
             return Err(Unsupported("too many nested layers to plan for the GPU (composited on the CPU)".into()));
         }
-        if photocraft_compose::advanced::clips_individually(layer, clipped) {
+        if genphoto_compose::advanced::clips_individually(layer, clipped) {
             return self.clipped_individually(layer, clipped, backdrop, ko);
         }
         self.check_dividing_shapeless(layer)?;
@@ -654,7 +654,7 @@ impl<'a> Planner<'a> {
     /// `backdrop` and `ko`.
     fn clipped_individually(&mut self, layer: &'a Layer, clipped: &'a [Layer], backdrop: Slot, ko: Option<Slot>) -> Result<Slot, Unsupported> {
         let single = single_content_pass(layer);
-        let float = self.cx.depth == photocraft_color::SampleType::F32;
+        let float = self.cx.depth == genphoto_color::SampleType::F32;
         if float && !single {
             return Err(Unsupported(format!(
                 "Blend Clipped Layers as Group off on `{}`, a 32-bit base that takes several passes (composited on the CPU)",
@@ -732,7 +732,7 @@ impl<'a> Planner<'a> {
 
     /// compose::composite_artboard: the board's background and the group composited over the
     /// backdrop, kept only inside the board (contents and effects outside it are clipped away).
-    fn artboard(&mut self, layer: &'a Layer, ab: &photocraft_doc::Artboard, clipped: &'a [Layer], backdrop: Slot) -> Result<Slot, Unsupported> {
+    fn artboard(&mut self, layer: &'a Layer, ab: &genphoto_doc::Artboard, clipped: &'a [Layer], backdrop: Slot) -> Result<Slot, Unsupported> {
         let board = ab.rect.intersect(&self.cx.canvas);
         if board.is_empty() {
             return Ok(backdrop);
@@ -782,7 +782,7 @@ impl<'a> Planner<'a> {
             && layer.fill_opacity >= 1.0
             && !has_effects(layer)
             && !clip_base_adjusts
-            && !photocraft_compose::blend_if_active(layer, self.cx.mode)
+            && !genphoto_compose::blend_if_active(layer, self.cx.mode)
         {
             let before = self.retain(backdrop);
             let scope = self.scope.pass_through();
@@ -796,7 +796,7 @@ impl<'a> Planner<'a> {
                 after = self.emit(p);
             }
             // A Frame's stroke over the frame's content, at the group's opacity (compose).
-            if let Some(stroke) = photocraft_compose::shape_split::frame_stroke(layer, self.cx.canvas, self.cx.depth) {
+            if let Some(stroke) = genphoto_compose::shape_split::frame_stroke(layer, self.cx.canvas, self.cx.depth) {
                 let stroke = self.shape_part(layer, Role::Stroke, stroke);
                 let mut p = Pass::new(Kernel::Blend, 0);
                 p.a = Some(after);
@@ -849,7 +849,7 @@ impl<'a> Planner<'a> {
             return self.effects_hiding(layer, &visible_clipped, backdrop, false);
         }
 
-        let split_fill = photocraft_compose::split_layer_fill(layer);
+        let split_fill = genphoto_compose::split_layer_fill(layer);
         let clip = self.local_clip(layer);
         let shape_clip = clip.filter(|_| visible_clipped.is_empty());
         // Skip an empty plain shape before building its passes. With clipped layers, still
@@ -931,7 +931,7 @@ impl<'a> Planner<'a> {
         if p.flags & F_SHAPELESS != 0 && p.mask.is_none() {
             p.mask = self.mask_use(layer);
         }
-        p.extra[3] = photocraft_compose::text_gamma(layer);
+        p.extra[3] = genphoto_compose::text_gamma(layer);
         p.clip = clip;
         let merged = self.emit(p);
         match clip {
@@ -977,7 +977,7 @@ impl<'a> Planner<'a> {
     /// A stroked shape's fill or vector stroke alone (`compose::shape_split`), unmasked.
     fn shape_part(&mut self, layer: &'a Layer, role: Role, surface: Surface) -> Slot {
         let mut p = Pass::new(Kernel::Content, 0);
-        p.color = photocraft_raster::to_rgba(&surface.format(), &surface.default_pixel());
+        p.color = genphoto_raster::to_rgba(&surface.format(), &surface.default_pixel());
         if surface.tile_count() > 0 {
             p.tex = Some(TexUse { layer: layer.id, role, surface: SurfaceRef::Derived(std::sync::Arc::new(surface)) });
         }
@@ -988,10 +988,10 @@ impl<'a> Planner<'a> {
     /// The layer masks apply once to both parts.
     fn stroked_shape(&mut self, layer: &'a Layer, clipped: &[&'a Layer], clip: Option<Rect>) -> Result<Option<Slot>, Unsupported> {
         let LayerContent::Shape(shape) = &layer.content else { return Ok(None) };
-        let Some((fill, stroke)) = photocraft_compose::shape_split::split(shape, self.cx.canvas, self.cx.depth) else { return Ok(None) };
+        let Some((fill, stroke)) = genphoto_compose::shape_split::split(shape, self.cx.canvas, self.cx.depth) else { return Ok(None) };
         let content = self.shape_part(layer, Role::ShapeFill, fill);
         let mut content = self.clip_onto(clipped, content)?;
-        if photocraft_compose::split_layer_fill(layer) {
+        if genphoto_compose::split_layer_fill(layer) {
             content = self.fx_init(clip.unwrap_or(self.cx.canvas), content, None, INIT_SCALE, layer.fill_opacity);
         }
         let stroke = self.shape_part(layer, Role::Stroke, stroke);
@@ -1021,7 +1021,7 @@ impl<'a> Planner<'a> {
                     s = self.emit(p);
                 }
                 // A Frame's stroke over its masked content (compose::render_content).
-                if let Some(stroke) = photocraft_compose::shape_split::frame_stroke(layer, self.cx.canvas, self.cx.depth) {
+                if let Some(stroke) = genphoto_compose::shape_split::frame_stroke(layer, self.cx.canvas, self.cx.depth) {
                     let stroke = self.shape_part(layer, Role::Stroke, stroke);
                     let mut p = Pass::new(Kernel::Blend, 0);
                     p.a = Some(s);
@@ -1036,7 +1036,7 @@ impl<'a> Planner<'a> {
                 // compose::render_fill: the pattern tiled from the layer's frame (transparent
                 // when missing), then the layer's masks.
                 let empty = self.clear();
-                let Some(pat) = photocraft_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable()) else { return Ok(empty) };
+                let Some(pat) = genphoto_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable()) else { return Ok(empty) };
                 let frame = self.fill_frame(layer);
                 let anchor = if frame.is_empty() { (0.0, 0.0) } else { (f64::from(frame.x0), f64::from(frame.y0)) };
                 let paint = Paint::Pattern(pat, placement(anchor, *link, *phase, *scale, *angle));
@@ -1077,15 +1077,15 @@ impl<'a> Planner<'a> {
 
     fn surface_tex(&self, p: &mut Pass<'a>, id: LayerId, s: &'a Surface) {
         let dp = s.default_pixel();
-        p.color = photocraft_raster::to_rgba(&s.format(), &dp);
+        p.color = genphoto_raster::to_rgba(&s.format(), &dp);
         if s.tile_count() > 0 {
             p.tex = Some(TexUse { layer: id, role: Role::Content, surface: SurfaceRef::Doc(s) });
         }
     }
 
-    fn fill(&self, p: &mut Pass<'a>, f: &Fill, frame: photocraft_geom::Rect) -> Result<(), Unsupported> {
+    fn fill(&self, p: &mut Pass<'a>, f: &Fill, frame: genphoto_geom::Rect) -> Result<(), Unsupported> {
         // The RGB shader cannot interpolate or dither native ink channels.
-        if self.cx.mode == photocraft_color::ColorMode::Cmyk && !matches!(f, Fill::Pattern { .. }) {
+        if self.cx.mode == genphoto_color::ColorMode::Cmyk && !matches!(f, Fill::Pattern { .. }) {
             return Err(Unsupported("native CMYK fill (composited on the CPU)".into()));
         }
         match f {
@@ -1098,20 +1098,20 @@ impl<'a> Planner<'a> {
                 check_gradient_stops(opacity_stops)?;
                 p.gradient = true;
                 // compose::render_fill: whole-pixel end points (fill_layout).
-                let (angle, scale, offset) = photocraft_compose::fill_layout::gradient_layout(*style, *angle, *scale, *offset, frame);
+                let (angle, scale, offset) = genphoto_compose::fill_layout::gradient_layout(*style, *angle, *scale, *offset, frame);
                 p.params[0] = [angle, scale, if *reverse { 1.0 } else { 0.0 }, style_index(*style)];
                 let c = frame;
                 p.params[1] = [c.x0 as f32, c.y0 as f32, c.width() as f32, c.height() as f32];
                 // p2.xy: centre offset; p2.z: the depth's levels a dithered pixel is rounded to
                 // (0: float, compose::gradient_fill::render_quantized); p2.w: dither (the shared
                 // position hash, see the shader).
-                let quantum = photocraft_compose::adjustment_quantum(self.cx.depth).unwrap_or(0.0);
+                let quantum = genphoto_compose::adjustment_quantum(self.cx.depth).unwrap_or(0.0);
                 p.params[2] = [offset.0, offset.1, quantum, if *dither { 1.0 } else { 0.0 }];
                 self.luts.set(self.luts.get() + 1);
                 if self.luts.get() > MAX_PLAN_LUTS {
                     return Err(Unsupported("too many gradient fills to plan for the GPU (composited on the CPU)".into()));
                 }
-                let ramp = photocraft_compose::gradient_fill::Ramp::new(f);
+                let ramp = genphoto_compose::gradient_fill::Ramp::new(f);
                 let mut rows = vec![[0.0f32; 4096]; 4];
                 for k in 0..4096 {
                     let v = ramp.as_ref().map_or([0.0; 4], |r| r.sample(k as f32 / 4095.0));
@@ -1151,7 +1151,7 @@ impl<'a> Planner<'a> {
         if has_effects(layer) {
             return self.effects_hiding(layer, &[], base, true);
         }
-        let (content, opacity) = if photocraft_compose::split_layer_fill(layer)
+        let (content, opacity) = if genphoto_compose::split_layer_fill(layer)
             && let Some(content) = self.stroked_shape(layer, &[], None)?
         {
             (content, layer.opacity)
@@ -1164,7 +1164,7 @@ impl<'a> Planner<'a> {
         p.mode = layer.blend;
         p.opacity = opacity;
         p.flags = gamma_flag(layer);
-        p.extra[3] = photocraft_compose::text_gamma(layer);
+        p.extra[3] = genphoto_compose::text_gamma(layer);
         Ok(self.emit(p))
     }
 
@@ -1176,8 +1176,8 @@ impl<'a> Planner<'a> {
         // An 8/16-bit Grayscale Gradient Map keeps each stop colour's CIE L* (compose::adjust::
         // gray_from_srgb_lightness); the shader's LUT lookup returns the stop colour itself.
         if matches!(adj, Adjustment::GradientMap { .. })
-            && self.cx.mode == photocraft_color::ColorMode::Grayscale
-            && self.cx.depth != photocraft_color::SampleType::F32
+            && self.cx.mode == genphoto_color::ColorMode::Grayscale
+            && self.cx.depth != genphoto_color::SampleType::F32
         {
             return Err(Unsupported("Gradient Map in an 8/16-bit Grayscale document (evaluated on the CPU)".into()));
         }
@@ -1199,12 +1199,12 @@ impl<'a> Planner<'a> {
     /// here and as partial there, which keeps HDR values here and clamps them there. A feathered mask
     /// is read from that same surface on both sides, and a pixel mask is uploaded at full precision.
     fn hiding_coverage_is_rounded(&self, layer: &Layer) -> bool {
-        use photocraft_compose::masks::feather_sigma;
+        use genphoto_compose::masks::feather_sigma;
         let a = &layer.advanced;
         let vector = layer.vector_mask.as_ref().filter(|v| a.vector_mask_hides_effects && v.enabled);
         let pixel = layer.mask.as_ref().filter(|m| a.layer_mask_hides_effects && m.enabled);
         let feathered = vector.is_some_and(|v| feather_sigma(v.feather) > 0.0) || pixel.is_some_and(|m| feather_sigma(m.feather) > 0.0);
-        self.cx.depth == photocraft_color::SampleType::F32 && vector.is_some() && !feathered
+        self.cx.depth == genphoto_color::SampleType::F32 && vector.is_some() && !feathered
     }
 
     /// `effects`, for a layer whose masks may hide its effects (`compose::advanced::hides_effects`):
@@ -1213,11 +1213,11 @@ impl<'a> Planner<'a> {
     /// backdrop by them (`advanced::apply_hiding_mask`: `mix(before, after, k)`, B untouched where
     /// `k >= 1` and A where `k <= 0`, so HDR values survive: `p0.z` and `p0.w`). `k` comes as an
     /// `F_COVER` record (`p0.x`), so a half-float slot can't make partial coverage full or none.
-    /// The mix runs only within the layer's reach (`photocraft_compose::effects_reach`), as on the
+    /// The mix runs only within the layer's reach (`genphoto_compose::effects_reach`), as on the
     /// CPU. Drawn atop a clipping base the same mix works on the base's own alpha, which both sides
     /// share: the CPU's opaque copies of the base give the same colours. Consumes `backdrop`.
     fn effects_hiding(&mut self, layer: &'a Layer, clipped: &[&'a Layer], backdrop: Slot, atop: bool) -> Result<Slot, Unsupported> {
-        if !photocraft_compose::advanced::hides_effects(layer) {
+        if !genphoto_compose::advanced::hides_effects(layer) {
             return self.effects(layer, clipped, backdrop, atop);
         }
         if self.hiding_coverage_is_rounded(layer) {
@@ -1237,7 +1237,7 @@ impl<'a> Planner<'a> {
         };
         // Outside the layer's reach the CPU leaves the backdrop alone, however partial the mask is
         // there (`advanced::apply_hiding_mask`): the mix runs only within it.
-        let reach = photocraft_compose::effects_reach(layer).filter(|r| !r.contains_rect(&self.cx.canvas));
+        let reach = genphoto_compose::effects_reach(layer).filter(|r| !r.contains_rect(&self.cx.canvas));
         let outside = reach.map(|r| (self.retain(before), r));
         let mut p = Pass::new(Kernel::Content, 0);
         p.color = [1.0; 4];
@@ -1266,12 +1266,12 @@ impl<'a> Planner<'a> {
         check_effect_gradients(&items)?;
         let canvas = self.cx.canvas;
         let region = bounds::effect_region(layer, canvas);
-        let sb = photocraft_compose::paint_bounds(layer).unwrap_or_else(|| bounds::layer_bounds(layer, canvas));
+        let sb = genphoto_compose::paint_bounds(layer).unwrap_or_else(|| bounds::layer_bounds(layer, canvas));
         let clip = if bounds::transparent_outside(layer) { region } else { canvas };
         // A stroked shape's vector stroke goes above its clipped layers and interior effects
         // (compose::split_parts): the fill and the stroke unmasked, the masks applied after.
         let split = match &layer.content {
-            LayerContent::Shape(sh) if sh.stroke.is_some() => photocraft_compose::shape_split::split(sh, canvas, self.cx.depth),
+            LayerContent::Shape(sh) if sh.stroke.is_some() => genphoto_compose::shape_split::split(sh, canvas, self.cx.depth),
             _ => None,
         };
         let (mut content, vstroke) = match split {
@@ -1292,14 +1292,14 @@ impl<'a> Planner<'a> {
         }
         content = self.clip_onto(clipped, content)?;
         // Stroke Emboss shades the stroke's band, which only the CPU compositor builds (#8639).
-        if layer.effects.items.iter().any(|e| matches!(e, Effect::BevelEmboss(b) if e.enabled() && b.style == photocraft_doc::BevelStyle::StrokeEmboss)) {
+        if layer.effects.items.iter().any(|e| matches!(e, Effect::BevelEmboss(b) if e.enabled() && b.style == genphoto_doc::BevelStyle::StrokeEmboss)) {
             return Err(Unsupported(format!("Stroke Emboss on `{}` (composited on the CPU)", layer.name)));
         }
         let fx = self.fx.len();
         // Maps are built from the layer without the masks that hide its effects, and cache under
         // their own key (`effects_source`; a layer whose masks don't hide them is borrowed).
-        self.fx.push(FxLayer { layer: photocraft_compose::advanced::effects_source(layer), region, bounds: sb });
-        let outline = photocraft_compose::effect_outline(layer).is_some();
+        self.fx.push(FxLayer { layer: genphoto_compose::advanced::effects_source(layer), region, bounds: sb });
+        let outline = genphoto_compose::effect_outline(layer).is_some();
         // Without Transparency Shapes Layer the content's transparency also acts like fill
         // opacity within the shape (`effects::relative`).
         let relative = outline || vstroke.is_some() || shapeless;
@@ -1351,7 +1351,7 @@ impl<'a> Planner<'a> {
         }
 
         // Linked patterns tile from the effects reference point (else the layer's top-left).
-        let premerge = photocraft_compose::effects::premerges_layer(layer);
+        let premerge = genphoto_compose::effects::premerges_layer(layer);
         let anchor = layer.effects.reference.unwrap_or((f64::from(sb.x0), f64::from(sb.y0)));
         let vector_shape = matches!(layer.content, LayerContent::Shape(_)) && !outline;
         let rev = items.iter().copied().enumerate().rev().collect();
@@ -1419,7 +1419,7 @@ impl<'a> Planner<'a> {
                 // The layer hides the shadow beneath it where its fill is see-through, and wholly
                 // in a mode that blends with it (as the CPU renderer: `shadow_see_through`).
                 let flags = if s.knocks_out { F_KNOCKOUT } else { 0 };
-                let see_through = photocraft_compose::effects::shadow_see_through(layer);
+                let see_through = genphoto_compose::effects::shadow_see_through(layer);
                 w = self.paint_k(
                     w,
                     content,
@@ -1457,7 +1457,7 @@ impl<'a> Planner<'a> {
             p.opacity = layer.opacity;
             p.flags = if atop { F_ATOP } else { 0 } | gamma_flag(layer) | F_LAYER_SHAPE;
             p.params[0][0] = layer.fill_opacity;
-            p.extra[3] = photocraft_compose::text_gamma(layer);
+            p.extra[3] = genphoto_compose::text_gamma(layer);
             p.clip = Some(clip);
             let merged = self.emit(p);
             let merged = self.write_back(backdrop, merged, clip);
@@ -1479,7 +1479,7 @@ impl<'a> Planner<'a> {
         // relative to the shape (coverage within it), then the shape's alpha applies.
         // Blend Interior Effects as Group builds it at full fill; `effect_paints` applies the fill
         // once the interior effects are on.
-        let fill = if photocraft_compose::effects::groups_interior(layer) { 1.0 } else { layer.fill_opacity };
+        let fill = if genphoto_compose::effects::groups_interior(layer) { 1.0 } else { layer.fill_opacity };
         let mut l = if relative {
             let c = self.retain(content);
             self.fx_init(clip, lay_src, Some(c), INIT_RELATIVE, fill)
@@ -1494,7 +1494,7 @@ impl<'a> Planner<'a> {
             p.b = Some(l);
             p.mode = layer.blend;
             p.flags = gamma_flag(layer);
-            p.extra[3] = photocraft_compose::text_gamma(layer);
+            p.extra[3] = genphoto_compose::text_gamma(layer);
             p.clip = Some(clip);
             l = self.emit(p);
         }
@@ -1512,7 +1512,7 @@ impl<'a> Planner<'a> {
         let map = |item: usize, map: usize| MapRef { fx, item, map };
         for &(_, e) in &rev {
             if let Effect::PatternOverlay { common, name, id, scale, angle, link, phase } = e
-                && let Some(pat) = photocraft_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable())
+                && let Some(pat) = genphoto_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable())
             {
                 let paint = Paint::Pattern(pat, placement(anchor, *link, *phase, *scale, *angle));
                 l = self.paint(l, content, Cov::One, &paint, common.blend, common.opacity, F_GATE, clip, sb);
@@ -1541,7 +1541,7 @@ impl<'a> Planner<'a> {
         }
         // Blend Interior Effects as Group: Fill applies to the layer with its interior effects,
         // before the inner shadow (`paint_interior`).
-        if photocraft_compose::effects::groups_interior(work.layer) {
+        if genphoto_compose::effects::groups_interior(work.layer) {
             l = self.fx_init(clip, l, None, INIT_SCALE, work.layer.fill_opacity.max(0.0));
         }
         for &(i, e) in &rev {
@@ -1564,7 +1564,7 @@ impl<'a> Planner<'a> {
             p.b = Some(self.retain(content));
             p.c = Some(s);
             p.adjust_kind = INIT_VSTROKE;
-            p.opacity = if photocraft_compose::split_layer_fill(layer) { 1.0 } else { layer.fill_opacity };
+            p.opacity = if genphoto_compose::split_layer_fill(layer) { 1.0 } else { layer.fill_opacity };
             p.clip = Some(clip);
             l = self.emit(p);
         }
@@ -1586,7 +1586,7 @@ impl<'a> Planner<'a> {
                 let (in_w, _) = stroke_widths(st);
                 if in_w > 0.0 {
                     let paint = self.fx_paint(&st.paint, anchor);
-                    let frame = self.fx.get(fx).and_then(|f| photocraft_compose::stroke_frame(self.cx.doc, &f.layer, st)).unwrap_or(sb);
+                    let frame = self.fx.get(fx).and_then(|f| genphoto_compose::stroke_frame(self.cx.doc, &f.layer, st)).unwrap_or(sb);
                     l = self.paint(
                         l,
                         content,
@@ -1612,10 +1612,10 @@ impl<'a> Planner<'a> {
         let clip = work.clip;
         let sb = work.sb;
         let map = |item: usize, map: usize| MapRef { fx, item, map };
-        let bevel_paint = |b: &photocraft_doc::Bevel| photocraft_compose::effects::bevel_geom(b).paint;
+        let bevel_paint = |b: &genphoto_doc::Bevel| genphoto_compose::effects::bevel_geom(b).paint;
         for &(i, e) in &rev {
             if let Effect::BevelEmboss(b) = e
-                && bevel_paint(b) == photocraft_compose::effects::BevelPaint::Inner
+                && bevel_paint(b) == genphoto_compose::effects::BevelPaint::Inner
             {
                 l = self.paint(
                     l,
@@ -1659,7 +1659,7 @@ impl<'a> Planner<'a> {
         // Outside stroke parts lie beneath the layer and blend onto the exterior result with their
         // own mode; a higher stroke covers the ones below it (each takes its coverage × opacity
         // not yet taken above it, blended over the result as it was before the strokes).
-        let outs: Vec<(usize, &photocraft_doc::StrokeFx)> = items
+        let outs: Vec<(usize, &genphoto_doc::StrokeFx)> = items
             .iter()
             .copied()
             .enumerate()
@@ -1677,7 +1677,7 @@ impl<'a> Planner<'a> {
             for (n, &(i, st)) in outs.iter().enumerate() {
                 let paint = self.fx_paint(&st.paint, anchor);
                 let flags = F_STROKE_OUT | if vector_shape { F_VECTOR } else { 0 } | if outline { F_OUTLINE } else { 0 } | if n == 0 { F_FIRST } else { 0 };
-                let frame = self.fx.get(fx).and_then(|f| photocraft_compose::stroke_frame(self.cx.doc, &f.layer, st)).unwrap_or(sb);
+                let frame = self.fx.get(fx).and_then(|f| genphoto_compose::stroke_frame(self.cx.doc, &f.layer, st)).unwrap_or(sb);
                 // Share × blended colour, then coverage (both read the coverage so far).
                 let mut p = self.fx_pass_kernel(Kernel::FxStroke, w, content, &paint, st.common.blend, st.common.opacity, flags, clip, frame);
                 if matches!(paint, Paint::None) {
@@ -1710,7 +1710,7 @@ impl<'a> Planner<'a> {
 
     fn effect_outer_bevel(&mut self, work: &mut EffectState<'a>) {
         let rev = work.rev.clone();
-        let bevel_paint = |b: &photocraft_doc::Bevel| photocraft_compose::effects::bevel_geom(b).paint;
+        let bevel_paint = |b: &genphoto_doc::Bevel| genphoto_compose::effects::bevel_geom(b).paint;
         let fx = work.fx;
         let content = work.content;
         let mut w = work.w;
@@ -1719,7 +1719,7 @@ impl<'a> Planner<'a> {
         let map = |item: usize, map: usize| MapRef { fx, item, map };
         for &(i, e) in &rev {
             if let Effect::BevelEmboss(b) = e
-                && bevel_paint(b) == photocraft_compose::effects::BevelPaint::Outer
+                && bevel_paint(b) == genphoto_compose::effects::BevelPaint::Outer
             {
                 let k = 0;
                 w = self.paint(
@@ -1752,13 +1752,13 @@ impl<'a> Planner<'a> {
         let sb = work.sb;
         let atop = work.atop;
         let premerge = work.premerge;
-        let bevel_paint = |b: &photocraft_doc::Bevel| photocraft_compose::effects::bevel_geom(b).paint;
+        let bevel_paint = |b: &genphoto_doc::Bevel| genphoto_compose::effects::bevel_geom(b).paint;
         let map = |item: usize, map: usize| MapRef { fx, item, map };
         let mode = if premerge || layer.blend == BlendMode::PassThrough { BlendMode::Normal } else { layer.blend };
-        let late: Vec<(usize, &'a photocraft_doc::Bevel)> = rev
+        let late: Vec<(usize, &'a genphoto_doc::Bevel)> = rev
             .iter()
             .filter_map(|&(i, e)| if let Effect::BevelEmboss(b) = e { Some((i, b)) } else { None })
-            .filter(|(_, b)| bevel_paint(b) == photocraft_compose::effects::BevelPaint::Both)
+            .filter(|(_, b)| bevel_paint(b) == genphoto_compose::effects::BevelPaint::Both)
             .collect();
         if late.is_empty() {
             let mut p = Pass::new(Kernel::FxMerge, 0);
@@ -1768,7 +1768,7 @@ impl<'a> Planner<'a> {
             p.mode = mode;
             p.opacity = layer.opacity;
             p.flags = if atop { F_ATOP } else { 0 } | gamma_flag(layer);
-            p.extra[3] = photocraft_compose::text_gamma(layer);
+            p.extra[3] = genphoto_compose::text_gamma(layer);
             p.clip = Some(clip);
             self.emit(p)
         } else {
@@ -1781,7 +1781,7 @@ impl<'a> Planner<'a> {
             p.mode = mode;
             p.opacity = 1.0;
             p.flags = gamma_flag(layer);
-            p.extra[3] = photocraft_compose::text_gamma(layer);
+            p.extra[3] = genphoto_compose::text_gamma(layer);
             p.clip = Some(clip);
             let mut m = self.emit(p);
             for (i, b) in late {
@@ -1815,7 +1815,7 @@ impl<'a> Planner<'a> {
         match p {
             FxPaint::Color(c) => Paint::Color(c.to_rgb()),
             FxPaint::Gradient(g) => Paint::Gradient(g),
-            FxPaint::Pattern { name, id, scale } => match photocraft_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable()) {
+            FxPaint::Pattern { name, id, scale } => match genphoto_doc::pattern::find(self.cx.patterns, id, name).filter(|p| p.is_paintable()) {
                 Some(pat) => Paint::Pattern(pat, placement(anchor, true, (0.0, 0.0), *scale, 0.0)),
                 None => Paint::None,
             },
@@ -1824,7 +1824,7 @@ impl<'a> Planner<'a> {
 
     fn glow_paint(&self, g: &'a Glow, anchor: (f64, f64)) -> Paint<'a> {
         match &g.paint {
-            FxPaint::Gradient(gradient) => Paint::GlowGradient(gradient, photocraft_compose::effects::glow_gradient_gain(g.range)),
+            FxPaint::Gradient(gradient) => Paint::GlowGradient(gradient, genphoto_compose::effects::glow_gradient_gain(g.range)),
             p => self.fx_paint(p, anchor),
         }
     }
@@ -1861,7 +1861,7 @@ impl<'a> Planner<'a> {
             Paint::Color(c) => p.color = [c[0], c[1], c[2], 1.0],
             Paint::Gradient(g) => {
                 // effects::paint_fx: whole-pixel end points (fill_layout::gradient_layout).
-                let (angle, scale, offset) = photocraft_compose::fill_layout::gradient_layout(g.style, g.angle, g.scale, g.offset, sb);
+                let (angle, scale, offset) = genphoto_compose::fill_layout::gradient_layout(g.style, g.angle, g.scale, g.offset, sb);
                 p.params[0] = [angle, scale, if g.reverse { 1.0 } else { 0.0 }, style_index(g.style)];
                 p.params[1] = [sb.x0 as f32, sb.y0 as f32, sb.width() as f32, sb.height() as f32];
                 p.params[2][0] = offset.0;
@@ -1927,5 +1927,5 @@ impl<'a> Planner<'a> {
 
 /// Adjustment Fill belongs inside the special blend modes; other modes use it as coverage.
 fn adjustment_fill(layer: &Layer, opacity: f32) -> (f32, f32) {
-    if layer.fill_opacity < 1.0 && photocraft_compose::psblend::fill_is_special(layer.blend) { (layer.opacity, layer.fill_opacity) } else { (opacity, 1.0) }
+    if layer.fill_opacity < 1.0 && genphoto_compose::psblend::fill_is_special(layer.blend) { (layer.opacity, layer.fill_opacity) } else { (opacity, 1.0) }
 }

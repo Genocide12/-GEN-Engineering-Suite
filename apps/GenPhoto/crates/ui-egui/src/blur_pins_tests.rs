@@ -8,15 +8,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use photocraft_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
+use genphoto_engine::smart_cmds::{PIN_SPACE, PIN_SPACE_OBJECT};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::blur_pins::{
     COMMAND, IRIS, SPIN, TILT, document_bounds, initial, kind_of, object_space, pins_of, seed_saved_space, write_pins, write_selected_geometry,
 };
 
-fn app_with(selection: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app_with(selection: bool) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     if selection {
         app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
@@ -26,12 +26,12 @@ fn app_with(selection: bool) -> Box<PhotocraftApp> {
 
 #[test]
 fn blur_gallery_overlay_draws_and_drags_on_the_canvas() {
-    let snapshots = std::env::var_os("PHOTOCRAFT_BLUR_PINS_SNAPSHOTS");
+    let snapshots = std::env::var_os("GENPHOTO_BLUR_PINS_SNAPSHOTS");
     let builder = Harness::builder().with_size(vec2(1500.0, 950.0)).with_pixels_per_point(1.25);
     let builder = if snapshots.is_some() { builder.wgpu() } else { builder };
     let mut h = builder.build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("layer.new.layer", json!({})).unwrap();
         app.run("edit.fill", json!({"color": "#20547f"})).unwrap();
@@ -54,7 +54,7 @@ fn blur_gallery_overlay_draws_and_drags_on_the_canvas() {
         let id = h.state().framework.dialogs.stack().top().expect("the filter dialog is open");
         let kind = kind_of(command).unwrap();
         let bounds = [0.0, 0.0, 400.0, 300.0];
-        let fields = |app: &PhotocraftApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone();
+        let fields = |app: &GenPhotoApp| app.framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields().clone();
         let before = pins_of(&fields(h.state()), kind, bounds);
         let pin = before.pins.first().expect("the dialog seeds its first pin");
         let centre = before.to_document(pin);
@@ -204,7 +204,7 @@ fn each_kind_writes_the_engines_pin_payload() {
 }
 
 /// A smart object over the (100,50)-(300,150) block of a 400x300 document, left as the active layer.
-fn make_object(app: &mut PhotocraftApp) {
+fn make_object(app: &mut GenPhotoApp) {
     app.run("layer.new.layer", json!({})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 50, "width": 200, "height": 100})).unwrap();
     app.run("edit.fill", json!({"contents": "black"})).unwrap();
@@ -256,10 +256,10 @@ fn the_object_bounds_follow_the_object_after_an_edit() {
 }
 
 /// Changes the smart object of the active layer, as an earlier version left its filter or its source.
-fn edit_smart<T>(app: &mut PhotocraftApp, change: impl FnOnce(&mut photocraft_doc::SmartObject) -> T) -> T {
+fn edit_smart<T>(app: &mut GenPhotoApp, change: impl FnOnce(&mut genphoto_doc::SmartObject) -> T) -> T {
     app.session
         .edit("test setup", |doc, active| match &mut doc.layer_mut(active.unwrap()).unwrap().content {
-            photocraft_doc::LayerContent::Smart(sm) => Ok(change(sm)),
+            genphoto_doc::LayerContent::Smart(sm) => Ok(change(sm)),
             _ => panic!("a smart object"),
         })
         .unwrap()
@@ -291,18 +291,18 @@ fn editing_an_old_blur_gallery_filter_keeps_it_canvas_relative() {
 fn bounds_that_could_not_be_worked_out_are_asked_again() {
     let mut app = app_with(false);
     make_object(&mut app);
-    let source = photocraft_doc::Document::with_background(
+    let source = genphoto_doc::Document::with_background(
         "source",
-        photocraft_geom::Size::new(40, 20),
-        photocraft_doc::ColorMode::Rgb,
-        photocraft_doc::SampleType::U8,
-        photocraft_color::Color::rgb(1.0, 0.0, 0.0),
+        genphoto_geom::Size::new(40, 20),
+        genphoto_doc::ColorMode::Rgb,
+        genphoto_doc::SampleType::U8,
+        genphoto_color::Color::rgb(1.0, 0.0, 0.0),
     );
     let path = std::env::temp_dir().join(format!("pcraft-pins-{}-{}.pcraft", std::process::id(), source.id.0));
     let _ = std::fs::remove_file(&path);
-    edit_smart(&mut app, |sm| sm.source = photocraft_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
+    edit_smart(&mut app, |sm| sm.source = genphoto_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
     assert_eq!(initial(&mut app, COMMAND).unwrap().1, [0.0, 0.0, 400.0, 300.0], "no file yet: the canvas");
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&source).unwrap()).unwrap();
+    std::fs::write(&path, genphoto_engine::smart_cmds::encode_source(&source).unwrap()).unwrap();
     let found = initial(&mut app, COMMAND).unwrap().1;
     let _ = std::fs::remove_file(&path);
     assert_ne!(found, [0.0, 0.0, 400.0, 300.0], "the file is there now, with no edit in between: the object");
@@ -315,28 +315,28 @@ fn bounds_that_could_not_be_worked_out_are_asked_again() {
 fn bounds_of_a_transparent_object_are_kept_for_the_revision() {
     let mut app = app_with(false);
     make_object(&mut app);
-    let size = photocraft_geom::Size::new(40, 20);
-    let transparent = photocraft_doc::Document::new("source", size, photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-    let red = photocraft_doc::Document::with_background(
+    let size = genphoto_geom::Size::new(40, 20);
+    let transparent = genphoto_doc::Document::new("source", size, genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
+    let red = genphoto_doc::Document::with_background(
         "source",
         size,
-        photocraft_doc::ColorMode::Rgb,
-        photocraft_doc::SampleType::U8,
-        photocraft_color::Color::rgb(1.0, 0.0, 0.0),
+        genphoto_doc::ColorMode::Rgb,
+        genphoto_doc::SampleType::U8,
+        genphoto_color::Color::rgb(1.0, 0.0, 0.0),
     );
     let path = std::env::temp_dir().join(format!("pcraft-pins-clear-{}-{}.pcraft", std::process::id(), red.id.0));
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&transparent).unwrap()).unwrap();
-    edit_smart(&mut app, |sm| sm.source = photocraft_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
+    std::fs::write(&path, genphoto_engine::smart_cmds::encode_source(&transparent).unwrap()).unwrap();
+    edit_smart(&mut app, |sm| sm.source = genphoto_doc::SmartSource::Linked { path: path.to_string_lossy().into_owned() });
     let canvas = rect_of(&mut app);
     assert_eq!(initial(&mut app, COMMAND).unwrap().1, canvas, "nothing to bound: the canvas");
-    std::fs::write(&path, photocraft_engine::smart_cmds::encode_source(&red).unwrap()).unwrap();
+    std::fs::write(&path, genphoto_engine::smart_cmds::encode_source(&red).unwrap()).unwrap();
     let again = initial(&mut app, COMMAND).unwrap().1;
     let _ = std::fs::remove_file(&path);
     assert_eq!(again, canvas, "the answer is kept until the document changes");
 }
 
 /// The canvas of the active document, as the dialog's bounds name it.
-fn rect_of(app: &mut PhotocraftApp) -> [f64; 4] {
+fn rect_of(app: &mut GenPhotoApp) -> [f64; 4] {
     let b = app.session.active().unwrap().doc.bounds();
     [f64::from(b.x0), f64::from(b.y0), f64::from(b.x1), f64::from(b.y1)]
 }

@@ -5,12 +5,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::color::{BlendMode, Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::geom::{Affine, Point};
-use figcraft_doc::proto::{
+use genfig_doc::color::{BlendMode, Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
+use genfig_doc::geom::{Affine, Point};
+use genfig_doc::proto::{
     Action, Direction, Easing, Flow, Interaction, KeyMods, Overflow, OverlayAnchor, OverlayPosition, ScrollPosition, Transition, Trigger,
 };
-use figcraft_doc::*;
+use genfig_doc::*;
 use serde_json::Value;
 
 use super::kiwi::{Kind, Kv, Schema, Type, encode};
@@ -724,7 +724,7 @@ fn normalize(n: &mut Node, ix: &dyn Fn(NodeId) -> NodeId) {
         n.stroke.cap_end = n.stroke.cap_start;
     }
     for it in &mut n.interactions {
-        figcraft_doc::proto::walk_mut(&mut it.actions, &mut |a| match a {
+        genfig_doc::proto::walk_mut(&mut it.actions, &mut |a| match a {
             Action::Navigate { dest, .. }
             | Action::OpenOverlay { dest, .. }
             | Action::SwapOverlay { dest }
@@ -848,7 +848,7 @@ fn a_shader_effect_is_left_out_with_a_warning_and_the_others_kept() {
 /// file: the export says so, and an upright grid at the corner says nothing.
 #[test]
 fn a_tile_grid_placed_in_its_layer_is_a_warning() {
-    use figcraft_doc::color::{ImageScaleMode, Paint, PaintKind};
+    use genfig_doc::color::{ImageScaleMode, Paint, PaintKind};
     for (placement, warns) in [([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], false), ([0.0, 1.0, -1.0, 0.0, 30.0, -12.0], true)] {
         let mut doc = Document::new("t");
         let page = doc.first_page().unwrap();
@@ -1185,7 +1185,7 @@ fn junk_documents_never_panic() {
             });
             match &mut n.kind {
                 NodeKind::Vector { network } => {
-                    network.segments.push(figcraft_doc::Segment::line(0, 99));
+                    network.segments.push(genfig_doc::Segment::line(0, 99));
                     if let Some(v) = network.vertices.first_mut() {
                         v.x = f64::NAN;
                     }
@@ -1352,7 +1352,7 @@ fn link(doc: &mut Document) {
     }
 }
 
-/// Local only (`FIGCRAFT_FIG_SAMPLES`): each sample imported, exported and imported again comes
+/// Local only (`GENFIG_FIG_SAMPLES`): each sample imported, exported and imported again comes
 /// back the same, apart from what the export leaves out (shared style links, variables).
 #[test]
 fn local_samples_round_trip() {
@@ -1853,7 +1853,7 @@ fn an_ellipse_starting_many_turns_round_comes_back_the_same() {
 /// action, with their times, and come back the same without a warning.
 #[test]
 fn video_triggers_and_actions_round_trip() {
-    use figcraft_doc::proto::VideoOp;
+    use genfig_doc::proto::VideoOp;
     let mut doc = Document::new("Videos");
     let page = doc.first_page().unwrap();
     let (video, _, _) = crate::add_image(&mut doc, crate::video::test_clip(&[40, 200, 120]).unwrap()).unwrap();

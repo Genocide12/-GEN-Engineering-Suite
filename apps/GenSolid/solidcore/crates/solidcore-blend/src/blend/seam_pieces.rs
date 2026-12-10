@@ -2,7 +2,7 @@
 //! a cone or cylinder, a torus) where the seam's vertex cuts off a piece of the chain shorter
 //! than the blend reaches, or where the seam touches the chain at a vertex.
 //!
-//! Upstream: none (SolidCraft #19691; cones and tori #23648, #19689; a seam between two faces
+//! Upstream: none (GenSolid #19691; cones and tori #23648, #19689; a seam between two faces
 //! #23833). A seam is the surface's parameterisation, not a feature
 //! of the body (#2864). The session blends a chain across a seam's vertex with two solvers
 //! joined there. Where the seam cuts a piece off the chain shorter than the blend's sizes (a
@@ -46,30 +46,30 @@
 //! before its offset ([`seam_split`], a cone or cylinder): the face is one again, and the
 //! pieces of each edge the seam split are one edge again. A sphere's split is read the same way
 //! ([`sphere_seam_split`]): a half sphere's cap left as two faces split along its seam meridian
-//! from its rim to its pole (solidcraft#20980).
+//! from its rim to its pole (gensolid#20980).
 //!
 //! **A seam between two faces beside the chain.** Such a split can also run beside the chain:
 //! a tube that is two faces of one cylinder, split along a generator 0.224 from the rim the
 //! round runs along, leaves the face the round rolls on a strip narrower than the round reaches,
 //! and the side edge at the rim's end (the tube's circle onto its cap) cut 0.224 long by the
 //! split's vertex, so the round's rail runs on past the side edge it must end on
-//! (solidcraft#20980). At each vertex where the chain runs on from one of its edges into another
+//! (gensolid#20980). At each vertex where the chain runs on from one of its edges into another
 //! (a corner of the chain; at an end of the chain the round ends on, or rolls over, the faces
-//! past it, solidcraft#17345), a side edge not of the chain, proved no longer than the blend
+//! past it, gensolid#17345), a side edge not of the chain, proved no longer than the blend
 //! reaches there, that ends on a seam split of the face the blend rolls on, is joined as above
 //! ([`splits_beside`]). At an end of the chain the same is done only where the split runs up to
 //! the chain: a cylinder cut by a slanted flat whose seam ruling passes 3.04 from the flat's
 //! lower corner is split there from its bottom rim up to the flat's edge, 6.86 along the edge.
 //! The wedge between the edge, the rim and the split is 3.04 wide at the rim, and a round of
 //! the edge whose contact line on the cylinder passes the split's foot (from radius 4.903) has
-//! no edge of the wedge to end on (solidcraft#26811).
+//! no edge of the wedge to end on (gensolid#26811).
 //!
 //! **A piece that is not picked.** Where a picked edge ends at a seam split's vertex and its
 //! curve runs on into a piece that is not picked ([`across_seam_split`]), the split is joined
 //! whatever the pieces' length: the two are one edge that the seam alone splits, no blend ends
 //! in the middle of a smooth edge, and the session runs a picked edge on across a seam's own
 //! vertex in the same way (`runs_on_across_seams`, #2864). The picked edge is then the whole
-//! edge (solidcraft#26811).
+//! edge (gensolid#26811).
 //!
 //! The Roll-over's second pass does the same for its cylinders
 //! ([`crate::blend::blend_corner::rollover::chain_off_seams`], #19505). The seam is not put back
@@ -1103,7 +1103,7 @@ fn on_cones_or_spheres(b: &Brep, x: EdgeId) -> Result<bool> {
     Ok(cones || spheres)
 }
 
-/// Not upstream (solidcraft#20980): the seam splits beside chain edge `e` at its end `at`: for
+/// Not upstream (gensolid#20980): the seam splits beside chain edge `e` at its end `at`: for
 /// each other edge S at `at` not of the chain `edges`, proved no longer than `reach`, each seam
 /// split X ([`split_of`]) at S's other end whose faces include a face of both `e` and S, the
 /// face the blend rolls on, which X narrows to a strip as wide as S. Joined, the strip is the
@@ -1111,10 +1111,10 @@ fn on_cones_or_spheres(b: &Brep, x: EdgeId) -> Result<bool> {
 /// - Where the chain runs on through `at` into another of its edges (a corner of the chain):
 ///   every such split.
 /// - At an end of the chain: only a split that runs from S's far end up to the chain
-///   (solidcraft#26811). The chain, S and X then close the face off as a wedge with its tip
+///   (gensolid#26811). The chain, S and X then close the face off as a wedge with its tip
 ///   on the chain, and a rail that passes S's far end has no edge of the wedge to end on. Any
 ///   other split there is left: the round ends on, or rolls over, the faces past it
-///   (solidcraft#17345).
+///   (gensolid#17345).
 ///
 /// # Errors
 /// Those of the topology walks, the length enclosure and of reading a split.

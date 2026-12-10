@@ -1,7 +1,7 @@
 //! How surfaces given by value stand to a sweep along a direction (an extrusion): whether the
 //! sweep runs along a surface everywhere, so it never meets it and the surface cannot end it.
 //!
-//! Not upstream: the tests SolidCraft made on its own copies of the planes' normals and the
+//! Not upstream: the tests GenSolid made on its own copies of the planes' normals and the
 //! cylinders' axes when it chose the face an extrusion To an edge ends on, moved into the
 //! kernel so that the application computes no geometry (docs/layers.md §1); whether faces at
 //! the edge meet smoothly is the kernel's exact tangency test (`query::tangent_edge`). The
@@ -12,7 +12,7 @@ use super::vec::{v3, VecExt};
 use crate::math::Vec3;
 
 /// The angle (radians) within which faces at an edge an extrusion is picked to meet smoothly, so
-/// are one surface and not two that could each end it: half a degree, SolidCraft's smooth-edge
+/// are one surface and not two that could each end it: half a degree, GenSolid's smooth-edge
 /// angle.
 pub const SMOOTH_ANGLE: f64 = 0.5 * std::f64::consts::PI / 180.0;
 

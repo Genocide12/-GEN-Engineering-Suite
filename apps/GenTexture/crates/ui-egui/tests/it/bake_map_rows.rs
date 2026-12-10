@@ -3,22 +3,22 @@
 use egui::{Event, Modifiers, PointerButton, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::BakedMap;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::core::BakedMap;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
 /// The rows the drag crosses, from the press to the release
 const DRAGGED: [(BakedMap, &str); 3] = [(BakedMap::Normal, "Normal"), (BakedMap::WorldNormal, "World Space Normal"), (BakedMap::Id, "ID")];
 
 /// A bake-mode app with Mesh Map Bakers in front and every map checked
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.doc.project.texture_sets[0].bake.maps.select(BakedMap::ALL);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::MeshMapBakers);
@@ -26,11 +26,11 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn checkbox_center(harness: &Harness<'_, TextureCraftApp>, name: &str) -> egui::Pos2 {
+fn checkbox_center(harness: &Harness<'_, GenTextureApp>, name: &str) -> egui::Pos2 {
     harness.get_by_role_and_label(Role::CheckBox, name).rect().center()
 }
 
-fn enabled(harness: &Harness<'_, TextureCraftApp>) -> Vec<BakedMap> {
+fn enabled(harness: &Harness<'_, GenTextureApp>) -> Vec<BakedMap> {
     let maps = &harness.state().session.doc.project.texture_sets[0].bake.maps;
     BakedMap::ALL.into_iter().filter(|map| maps.is_enabled(*map)).collect()
 }

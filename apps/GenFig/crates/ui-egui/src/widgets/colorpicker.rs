@@ -2,11 +2,11 @@
 //! hex and RGB fields, gradient stops, image and pattern fills and document colours.
 
 use egui::{Align2, Color32, CornerRadius, Id, Mesh, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_color::{
+use genfig_color::{
     BlendMode, Color, ColorStop, Gradient, GradientKind, Hsb, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternAlign, PatternPaint,
     PatternTile,
 };
-use figcraft_doc::{NodeId, NodeKind};
+use genfig_doc::{NodeId, NodeKind};
 use serde_json::json;
 
 use crate::FigApp;
@@ -21,7 +21,7 @@ use crate::widgets;
 pub enum PickerTarget {
     PageBackground,
     SelectionColor {
-        targets: Vec<figcraft_engine::selection_colors::PaintTarget>,
+        targets: Vec<genfig_engine::selection_colors::PaintTarget>,
         selection: Vec<NodeId>,
         document: u64,
     },
@@ -54,7 +54,7 @@ pub enum PickerTarget {
     },
     /// The ink a drawing tool's new strokes get (`tool.ink`).
     Ink {
-        tool: figcraft_engine::ToolId,
+        tool: genfig_engine::ToolId,
     },
     /// A colour field of a plugin's panel or parameters form. A drag only shows `pending`; the
     /// plugin hears of the colour when the drag ends.
@@ -66,15 +66,15 @@ pub enum PickerTarget {
 }
 
 /// The paints of colour style `id`.
-fn style_paints(doc: &figcraft_doc::Document, id: &str) -> Option<Vec<Paint>> {
+fn style_paints(doc: &genfig_doc::Document, id: &str) -> Option<Vec<Paint>> {
     match &doc.style(id)?.kind {
-        figcraft_doc::StyleKind::Paint { paints } => Some(paints.clone()),
+        genfig_doc::StyleKind::Paint { paints } => Some(paints.clone()),
         _ => None,
     }
 }
 
 /// The fills a text range paints with (its own, else the layer's).
-pub fn range_fills(doc: &figcraft_doc::Document, id: NodeId, start: usize) -> Option<Vec<Paint>> {
+pub fn range_fills(doc: &genfig_doc::Document, id: NodeId, start: usize) -> Option<Vec<Paint>> {
     let n = doc.node(id)?;
     let t = n.kind.text()?;
     Some(t.style_at(start).fills.clone().unwrap_or_else(|| n.fills.clone()))
@@ -97,17 +97,17 @@ fn current_paint(app: &FigApp, target: &PickerTarget) -> Option<Paint> {
         PickerTarget::Paint { fills, index, ids } => {
             let n = doc.node(*ids.first()?)?;
             // Regions selected in vector edit mode: the picker edits their own fills (#1875).
-            if *fills && let Some(Some(list)) = figcraft_engine::vectoredit::selected_regions_fills(&app.session, ids) {
+            if *fills && let Some(Some(list)) = genfig_engine::vectoredit::selected_regions_fills(&app.session, ids) {
                 return list.get(*index).cloned();
             }
             // A text's fills are its characters' (none to pick while they differ, #1856).
-            let list = if *fills { figcraft_engine::cmd::lists::character_fills(n)? } else { n.strokes.clone() };
+            let list = if *fills { genfig_engine::cmd::lists::character_fills(n)? } else { n.strokes.clone() };
             list.get(*index).cloned()
         }
         PickerTarget::Effect { ids, index, secondary } => doc.node(*ids.first()?)?.effects.get(*index)?.color(*secondary).map(Paint::solid),
         PickerTarget::TextRange { id, start, .. } => range_fills(doc, *id, *start)?.into_iter().next(),
         PickerTarget::Variable { id, mode } => match doc.variables.get_by_id(id)?.values.get(mode)? {
-            figcraft_doc::VariableValue::Color(c) => {
+            genfig_doc::VariableValue::Color(c) => {
                 let mut p = Paint::solid(c.with_alpha(1.0));
                 p.opacity = c.a;
                 Some(p)
@@ -117,7 +117,7 @@ fn current_paint(app: &FigApp, target: &PickerTarget) -> Option<Paint> {
         PickerTarget::Style { id, index } => style_paints(doc, id)?.get(*index).cloned(),
         PickerTarget::Ink { tool } => {
             let ink = app.session.tool.ink(*tool)?;
-            Some(Paint::solid(ink.color.unwrap_or(figcraft_engine::tools::PENCIL_STROKE.0)))
+            Some(Paint::solid(ink.color.unwrap_or(genfig_engine::tools::PENCIL_STROKE.0)))
         }
         PickerTarget::PluginField { plugin, control, pending } => {
             let hex = match pending {
@@ -386,12 +386,12 @@ fn page_colors(app: &FigApp, ui: &Ui) -> Vec<Color> {
     let Ok(ds) = app.session.ds() else { return vec![] };
     let key = (std::sync::Arc::as_ptr(&ds.doc) as usize, ds.page);
     let cache_id = Id::unique("cp_doc_colors");
-    if let Some((k, colors)) = ui.data(|d| d.get_temp::<((usize, figcraft_doc::NodeId), Vec<Color>)>(cache_id))
+    if let Some((k, colors)) = ui.data(|d| d.get_temp::<((usize, genfig_doc::NodeId), Vec<Color>)>(cache_id))
         && k == key
     {
         return colors;
     }
-    let colors: Vec<Color> = figcraft_engine::cmd::styles::document_colors(&ds.doc, ds.page).into_iter().take(21).map(|(c, _)| c).collect();
+    let colors: Vec<Color> = genfig_engine::cmd::styles::document_colors(&ds.doc, ds.page).into_iter().take(21).map(|(c, _)| c).collect();
     ui.data_mut(|d| d.insert_temp(cache_id, (key, colors.clone())));
     colors
 }
@@ -560,7 +560,7 @@ impl Polar {
     fn values(self, c: Color) -> [f64; 3] {
         let v = match self {
             Self::Hsl => {
-                let x = figcraft_color::Hsl::from_color(c);
+                let x = genfig_color::Hsl::from_color(c);
                 [x.h, x.s * 100.0, x.l * 100.0]
             }
             Self::Hsb => {
@@ -568,11 +568,11 @@ impl Polar {
                 [x.h, x.s * 100.0, x.b * 100.0]
             }
             Self::Lch => {
-                let x = figcraft_color::Lch::from_color(c);
+                let x = genfig_color::Lch::from_color(c);
                 [x.l, x.c, x.h]
             }
             Self::Oklch => {
-                let x = figcraft_color::Oklch::from_color(c);
+                let x = genfig_color::Oklch::from_color(c);
                 [x.l * 100.0, x.c, x.h]
             }
         };
@@ -583,10 +583,10 @@ impl Polar {
     fn color(self, v: [f64; 3]) -> Color {
         let [a, b, d] = v.map(|v| v as f32);
         match self {
-            Self::Hsl => figcraft_color::Hsl { h: a, s: b / 100.0, l: d / 100.0 }.to_color(),
+            Self::Hsl => genfig_color::Hsl { h: a, s: b / 100.0, l: d / 100.0 }.to_color(),
             Self::Hsb => Hsb { h: a, s: b / 100.0, b: d / 100.0 }.to_color(),
-            Self::Lch => figcraft_color::Lch { l: a, c: b, h: d }.to_color(),
-            Self::Oklch => figcraft_color::Oklch { l: a / 100.0, c: b, h: d }.to_color(),
+            Self::Lch => genfig_color::Lch { l: a, c: b, h: d }.to_color(),
+            Self::Oklch => genfig_color::Oklch { l: a / 100.0, c: b, h: d }.to_color(),
         }
     }
 }
@@ -733,7 +733,7 @@ fn set_image_pending(ctx: &egui::Context, target: Option<&PickerTarget>) {
 /// their image edits are written as paints like any other.
 fn region_backed(app: &FigApp, target: &PickerTarget) -> bool {
     match target {
-        PickerTarget::Paint { fills: true, ids, .. } => figcraft_engine::vectoredit::selected_regions_fills(&app.session, ids).is_some(),
+        PickerTarget::Paint { fills: true, ids, .. } => genfig_engine::vectoredit::selected_regions_fills(&app.session, ids).is_some(),
         _ => false,
     }
 }
@@ -747,7 +747,7 @@ fn image_params(app: &FigApp, target: &PickerTarget) -> Option<serde_json::Value
         PickerTarget::Paint { fills, index, ids } => json!({"ids": ids, "target": if *fills { "fill" } else { "stroke" }, "index": index}),
         // The picker edits the range's first fill.
         PickerTarget::TextRange { id, start, end } => {
-            let slot = figcraft_engine::selection_colors::PaintTarget { id: *id, fills: true, index: 0, range: Some((*start, *end)) };
+            let slot = genfig_engine::selection_colors::PaintTarget { id: *id, fills: true, index: 0, range: Some((*start, *end)) };
             json!({"slots": [slot]})
         }
         PickerTarget::Style { id, index } => json!({"style": id, "index": index}),
@@ -775,7 +775,7 @@ pub(crate) fn image_drop_target(app: &FigApp, ctx: &egui::Context) -> Option<(Re
 fn picked_bytes(file: &serde_json::Value) -> Option<Vec<u8>> {
     use base64::Engine as _;
     match file["path"].as_str() {
-        Some(path) => figcraft_engine::file_access::read_capped(path, figcraft_doc::ImageData::MAX_BYTES).ok(),
+        Some(path) => genfig_engine::file_access::read_capped(path, genfig_doc::ImageData::MAX_BYTES).ok(),
         None => base64::engine::general_purpose::STANDARD.decode(file["data"].as_str()?).ok(),
     }
 }
@@ -786,7 +786,7 @@ fn upload_image(app: &mut FigApp, target: &PickerTarget) {
     let target = target.clone();
     // Camera raw files fill as the image they develop to; a video fills as a video.
     let files: Vec<&str> =
-        IMAGE_FILES.iter().chain(figcraft_format::raw::openable_extensions()).chain(&figcraft_format::video::EXTENSIONS).copied().collect();
+        IMAGE_FILES.iter().chain(genfig_format::raw::openable_extensions()).chain(&genfig_format::video::EXTENSIONS).copied().collect();
     app.pick_file(tr("Choose image"), &files, true, move |app, file| take_picked_file(app, &target, &file));
 }
 
@@ -810,7 +810,7 @@ pub(crate) fn take_picked_file(app: &mut FigApp, target: &PickerTarget, file: &s
 /// Register a picked file's `bytes` as the image commands do (a video, a camera raw file, any
 /// image that decodes); `None`, with a toast saying why, for one that can't be used.
 fn add_picked_image(app: &mut FigApp, bytes: Vec<u8>) -> Option<String> {
-    let added = app.session.doc_mut().ok().map(|d| figcraft_engine::cmd::create::add_readable_image(d, bytes))?;
+    let added = app.session.doc_mut().ok().map(|d| genfig_engine::cmd::create::add_readable_image(d, bytes))?;
     match added {
         Ok((hash, _, _)) => Some(hash),
         Err(why) => {
@@ -835,7 +835,7 @@ fn image_texture(app: &FigApp, ctx: &egui::Context, hash: &str, side: f64) -> Op
         return Some(tex);
     }
     let doc = app.session.doc().ok()?;
-    let pix = figcraft_render::images::shown(hash, doc.images.get(hash), &ImageFilters::default(), doc.color_profile, side)?;
+    let pix = genfig_render::images::shown(hash, doc.images.get(hash), &ImageFilters::default(), doc.color_profile, side)?;
     let tex = ctx.load_texture("cp-image", crate::render_worker::screen_image(&pix, doc.color_profile), egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, (hash.to_string(), tex.clone())));
     Some(tex)
@@ -967,7 +967,7 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
         }
     });
     // The image's own colour profile (decoding converts it into the file's).
-    let source = app.session.doc().ok().and_then(|d| figcraft_render::images::profile_name(&img.image, d.images.get(&img.image)));
+    let source = app.session.doc().ok().and_then(|d| genfig_render::images::profile_name(&img.image, d.images.get(&img.image)));
     let source = match source.as_deref() {
         None => tr("Unknown — treated as sRGB"),
         Some("") => tr("Embedded profile"),
@@ -1131,7 +1131,7 @@ fn gradient_controls(
                 }
             };
             field_ui(ui, &mut |ui| {
-                crate::variable_ui::bindable(app, ui, ids, &field, figcraft_doc::VariableType::Color, 208.0, |_, ui| {
+                crate::variable_ui::bindable(app, ui, ids, &field, genfig_doc::VariableType::Color, 208.0, |_, ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(208.0, widgets::FIELD_H), Sense::hover());
                     ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
                     let sw = Rect::from_center_size(pos2(r.min.x + 13.0, r.center().y), vec2(14.0, 14.0));
@@ -1344,7 +1344,7 @@ fn show_picker(app: &mut FigApp, ctx: &egui::Context) {
             }
             ui.data_mut(|d| d.insert_temp(Id::unique("cp_hsb"), (hsb.h, hsb.s, hsb.b, nc.to_rgba8())));
             // A Display P3 colour sRGB can't show: the canvas (sRGB) shows the nearest one.
-            if app.session.doc().is_ok_and(|d| d.color_profile.conversion_to(figcraft_color::ColorProfile::Srgb).clips(nc)) {
+            if app.session.doc().is_ok_and(|d| d.color_profile.conversion_to(genfig_color::ColorProfile::Srgb).clips(nc)) {
                 gamut_warning(ui, &t);
             }
             if changed {
@@ -1497,13 +1497,13 @@ fn contrast_layer(app: &FigApp, target: &PickerTarget) -> Option<(NodeId, Option
 
 /// What the contrast lines try colours with: the edited fill of [`contrast_layer`]'s layer (all of
 /// a text range's fills, which the picker replaces with its one).
-fn contrast_probe(app: &FigApp, target: &PickerTarget) -> Option<figcraft_engine::contrast::FillProbe> {
+fn contrast_probe(app: &FigApp, target: &PickerTarget) -> Option<genfig_engine::contrast::FillProbe> {
     let (id, at) = contrast_layer(app, target)?;
     let index = match target {
         PickerTarget::Paint { index, .. } => Some(*index),
         _ => None,
     };
-    figcraft_engine::contrast::probe(app.session.doc().ok()?, id, at, index)
+    genfig_engine::contrast::probe(app.session.doc().ok()?, id, at, index)
 }
 
 /// Whether the picker's header has Libraries: for the paints a style can go on, a layer's fills or
@@ -1518,7 +1518,7 @@ fn libraries_tab(app: &FigApp, target: &PickerTarget) -> bool {
 
 /// A ratio as the contrast row shows it: one decimal, rounded down ("4.4" for 4.48), no ".0".
 fn ratio_text(ratio: f32) -> String {
-    figcraft_engine::contrast::floor_to(ratio, 1).to_string()
+    genfig_engine::contrast::floor_to(ratio, 1).to_string()
 }
 
 /// The contrast section: a header that opens and closes it, with the WCAG contrast of the edited
@@ -1526,7 +1526,7 @@ fn ratio_text(ratio: f32) -> String {
 /// cross, not colour alone) for the level chosen. Open, it shows what that level needs and the
 /// AA or AAA choice, and the colour area draws its lines. Both are kept in the preferences.
 fn contrast_row(app: &mut FigApp, ui: &mut Ui, id: NodeId, at: Option<usize>, t: &Tokens) {
-    let contrast = app.session.doc().ok().and_then(|d| figcraft_engine::contrast::of_layer(d, id, at));
+    let contrast = app.session.doc().ok().and_then(|d| genfig_engine::contrast::of_layer(d, id, at));
     let aaa = app.session.prefs.contrast_aaa;
     let open = app.session.prefs.contrast_open;
     let level = if aaa { "AAA" } else { "AA" };
@@ -1870,7 +1870,7 @@ fn image_presets(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &m
                 app.run("image.adjust", json!({"ids": ids, "target": if *fills { "fill" } else { "stroke" }, "index": index, "preset": name}));
             }
             _ => {
-                let preset = app.session.doc().ok().and_then(|d| figcraft_engine::cmd::image::find_preset(d, &name));
+                let preset = app.session.doc().ok().and_then(|d| genfig_engine::cmd::image::find_preset(d, &name));
                 if let (Some(f), PaintKind::Image(img)) = (preset, &mut paint.kind) {
                     img.filters = f;
                     write(app, target, paint, false);
@@ -1898,7 +1898,7 @@ impl WithStops for Gradient {
 mod selection_color_tests {
     use super::*;
     use crate::NoServices;
-    use figcraft_engine::{Session, selection_colors::collect};
+    use genfig_engine::{Session, selection_colors::collect};
 
     fn setup() -> (FigApp, NodeId, NodeId) {
         let mut s = Session::new();
@@ -1962,7 +1962,7 @@ mod selection_color_tests {
 mod tests {
     use super::*;
     use crate::layers_drag_tests::Ui;
-    use figcraft_engine::Session;
+    use genfig_engine::Session;
 
     #[test]
     fn dragging_records_only_the_final_colour_in_recent_colors() {

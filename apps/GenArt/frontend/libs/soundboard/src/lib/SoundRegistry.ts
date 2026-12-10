@@ -29,10 +29,10 @@ export class SoundRegistry {
     //         return SoundRegistry.#instance;
     //       }
 
-    if ((window as any).artcraft_sound_registry === undefined) {
-      (window as any).artcraft_sound_registry = new SoundRegistry();
+    if ((window as any).genart_sound_registry === undefined) {
+      (window as any).genart_sound_registry = new SoundRegistry();
     }
-    return (window as any).artcraft_sound_registry;
+    return (window as any).genart_sound_registry;
   }
 
   public hasSound(key: string) : boolean {

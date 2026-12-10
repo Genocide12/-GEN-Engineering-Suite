@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build and package TextureCraft for FreeBSD. The archive's <arch> is x86_64 or aarch64.
+# Build and package GenTexture for FreeBSD. The archive's <arch> is x86_64 or aarch64.
 #
-#   $DIST/texturecraft-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree:
-#       texturecraft-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
-#       share/metainfo, share/doc/texturecraft}
+#   $DIST/gentexture-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree:
+#       gentexture-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
+#       share/metainfo, share/doc/gentexture}
 #
 # Install by copying the tree's contents into /usr/local:
-#   tar -xzf texturecraft-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf gentexture-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
 #   --dry-run   stage the tree from stub binaries and list it, without building (works on any OS)
@@ -16,7 +16,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.texturecraft
+APP_ID=ai.storyteller.gentexture
 
 SKIP_BUILD=0
 DRY_RUN=0
@@ -48,20 +48,20 @@ if [[ "$DRY_RUN" = 0 ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   echo "error: build on FreeBSD (or pass --dry-run to check the tree layout)" >&2
   exit 2
 fi
-BASENAME="texturecraft-$VERSION-freebsd-$ARCH"
+BASENAME="gentexture-$VERSION-freebsd-$ARCH"
 
-echo "==> TextureCraft $VERSION for FreeBSD $ARCH"
+echo "==> GenTexture $VERSION for FreeBSD $ARCH"
 
 # The release VM has 12 GB; full parallelism on the biggest crates runs it out of memory.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-# The man-and-completions example writes texturecraft-cli's man pages and shell completions below.
+# The man-and-completions example writes gentexture-cli's man pages and shell completions below.
 # It is built in its own cargo run: built with the binaries, its dev-dependencies' features would
 # be unified into them.
 if [[ "$SKIP_BUILD" = 0 ]]; then
-  (cd "$ROOT" && cargo build --release --locked -p texturecraft -p texturecraft-cli)
+  (cd "$ROOT" && cargo build --release --locked -p gentexture -p gentexture-cli)
   # The example is run on this host to write man pages and completions, so it must be a host
   # binary even when CARGO_BUILD_TARGET is set for a cross package.
-  (cd "$ROOT" && env -u CARGO_BUILD_TARGET cargo build --release --locked -p texturecraft-cli --example man-and-completions)
+  (cd "$ROOT" && env -u CARGO_BUILD_TARGET cargo build --release --locked -p gentexture-cli --example man-and-completions)
 fi
 WORK="$CARGO_TARGET_DIR/freebsd-package"
 STAGE="$WORK/$BASENAME"
@@ -75,7 +75,7 @@ if [[ "$DRY_RUN" = 1 ]]; then
   BIN="$WORK/stub-bin"
   OUT_DIR="$WORK"
   mkdir -p "$BIN"
-  for b in texturecraft texturecraft-cli; do
+  for b in gentexture gentexture-cli; do
     printf '#!/bin/sh\necho "%s %s (dry-run stub)"\n' "$b" "$VERSION" >"$BIN/$b"
     chmod 755 "$BIN/$b"
   done
@@ -84,7 +84,7 @@ if [[ "$DRY_RUN" = 1 ]]; then
   cat >"$BIN/examples/man-and-completions" <<'STUB'
 #!/bin/sh
 mkdir -p "$1"
-for f in texturecraft-cli.bash _texturecraft-cli texturecraft-cli.fish texturecraft-cli.elv _texturecraft-cli.ps1 texturecraft-cli.1 texturecraft-cli-info.1; do
+for f in gentexture-cli.bash _gentexture-cli gentexture-cli.fish gentexture-cli.elv _gentexture-cli.ps1 gentexture-cli.1 gentexture-cli-info.1; do
   echo "dry-run stub" >"$1/$f"
 done
 STUB
@@ -94,17 +94,17 @@ fi
 # ---- stage a /usr/local-style tree --------------------------------------------------------------
 # FreeBSD's install(1) has no -D: create the directories first.
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" \
-  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/texturecraft"
-install -m 755 "$BIN/texturecraft" "$BIN/texturecraft-cli" "$STAGE/bin/"
-strip "$STAGE/bin/texturecraft" "$STAGE/bin/texturecraft-cli" 2>/dev/null || true
+  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/gentexture"
+install -m 755 "$BIN/gentexture" "$BIN/gentexture-cli" "$STAGE/bin/"
+strip "$STAGE/bin/gentexture" "$STAGE/bin/gentexture-cli" 2>/dev/null || true
 # The desktop entry, MIME type, metainfo and icons are the freedesktop files Linux ships.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.mime.xml" "$STAGE/share/mime/packages/$APP_ID.xml"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$TEXTURECRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$GENTEXTURE_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/texturecraft"
-# texturecraft-cli's man pages and shell completions, from its clap definition, written by the
+copy_docs "$STAGE/share/doc/gentexture"
+# gentexture-cli's man pages and shell completions, from its clap definition, written by the
 # example built above (a --skip-build run needs it built too). Under /usr/local, man pages go in
 # man/ and the completions in the directories bash, zsh and fish read there.
 if [[ "$DRY_RUN" = 1 ]]; then
@@ -114,22 +114,22 @@ else
   CLI_DOCS="$CARGO_TARGET_DIR/release/examples/man-and-completions"
 fi
 if [[ ! -x "$CLI_DOCS" ]]; then
-  echo "error: $CLI_DOCS is not built (env -u CARGO_BUILD_TARGET cargo build --release -p texturecraft-cli --example man-and-completions)" >&2
+  echo "error: $CLI_DOCS is not built (env -u CARGO_BUILD_TARGET cargo build --release -p gentexture-cli --example man-and-completions)" >&2
   exit 1
 fi
 "$CLI_DOCS" "$WORK/cli-docs"
 mkdir -p "$STAGE/man/man1" "$STAGE/share/bash-completion/completions" \
   "$STAGE/share/zsh/site-functions" "$STAGE/share/fish/vendor_completions.d"
 install -m 644 "$WORK"/cli-docs/*.1 "$STAGE/man/man1/"
-install -m 644 "$WORK/cli-docs/texturecraft-cli.bash" "$STAGE/share/bash-completion/completions/texturecraft-cli"
-install -m 644 "$WORK/cli-docs/_texturecraft-cli" "$STAGE/share/zsh/site-functions/_texturecraft-cli"
-install -m 644 "$WORK/cli-docs/texturecraft-cli.fish" "$STAGE/share/fish/vendor_completions.d/texturecraft-cli.fish"
+install -m 644 "$WORK/cli-docs/gentexture-cli.bash" "$STAGE/share/bash-completion/completions/gentexture-cli"
+install -m 644 "$WORK/cli-docs/_gentexture-cli" "$STAGE/share/zsh/site-functions/_gentexture-cli"
+install -m 644 "$WORK/cli-docs/gentexture-cli.fish" "$STAGE/share/fish/vendor_completions.d/gentexture-cli.fish"
 
-for f in bin/texturecraft bin/texturecraft-cli "share/applications/$APP_ID.desktop" \
+for f in bin/gentexture bin/gentexture-cli "share/applications/$APP_ID.desktop" \
   "share/icons/hicolor/256x256/apps/$APP_ID.png" "share/icons/hicolor/scalable/apps/$APP_ID.svg" \
-  share/doc/texturecraft/LICENSE-MIT share/doc/texturecraft/LICENSE-APACHE \
-  man/man1/texturecraft-cli.1 share/bash-completion/completions/texturecraft-cli share/zsh/site-functions/_texturecraft-cli \
-  share/fish/vendor_completions.d/texturecraft-cli.fish; do
+  share/doc/gentexture/LICENSE-MIT share/doc/gentexture/LICENSE-APACHE \
+  man/man1/gentexture-cli.1 share/bash-completion/completions/gentexture-cli share/zsh/site-functions/_gentexture-cli \
+  share/fish/vendor_completions.d/gentexture-cli.fish; do
   if [[ ! -e "$STAGE/$f" ]]; then echo "error: $f is missing from the package" >&2; exit 1; fi
 done
 
@@ -139,7 +139,7 @@ tar -C "$WORK" -czf "$OUT_DIR/$BASENAME.tar.gz" "$BASENAME"
 echo "wrote $OUT_DIR/$BASENAME.tar.gz"
 
 if [[ -z "${CARGO_BUILD_TARGET:-}" ]] || [[ "$DRY_RUN" = 1 ]]; then
-  "$STAGE/bin/texturecraft-cli" --version
+  "$STAGE/bin/gentexture-cli" --version
 fi
 if [[ "$DRY_RUN" = 1 ]]; then
   echo "==> dry run: tarball contents"

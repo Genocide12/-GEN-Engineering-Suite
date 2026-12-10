@@ -1,11 +1,11 @@
 Dev Setup
 =========
 
-# ArtCraft 
+# GenArt 
 
-ArtCraft is a Rust / Tauri app.
+GenArt is a Rust / Tauri app.
 
-To set up the ArtCraft development environment,  install the following:
+To set up the GenArt development environment,  install the following:
 
 1. [Install Rust](https://doc.rust-lang.org/cargo/getting-started/installation.html).
 2. [Install npm](https://nodejs.org/en/download) or [nvm](https://github.com/nvm-sh/nvm). (Node version `v24.13.0` works at time of writing.) 
@@ -16,10 +16,10 @@ To set up the ArtCraft development environment,  install the following:
 
 ```bash
 # Start the frontend and Rust/Tauri together in one terminal
-./script/artcraft/unix_dev.sh
+./script/genart/unix_dev.sh
 
 # Optionally start the free-port search at another port
-ARTCRAFT_DEV_PORT=6200 ./script/artcraft/unix_dev.sh
+GENART_DEV_PORT=6200 ./script/genart/unix_dev.sh
 ```
 
 Use the combined launcher instead of starting the two legacy dev scripts. It
@@ -53,7 +53,7 @@ It never finds or terminates another app by name or port.
 
 The launcher retains the existing Unix defaults for `VITE_ENVIRONMENT_TYPE`,
 `SQLX_OFFLINE`, `RUSTFLAGS`, and the Linux WebKit workarounds. Explicit environment
-overrides are preserved. It uses the normal Artcraft app data and Cargo target
+overrides are preserved. It uses the normal GenArt app data and Cargo target
 directory; port separation does not create an isolated account/data profile, and
 concurrent Rust builds can wait on Cargo's build lock.
 
@@ -74,13 +74,13 @@ without restarting the Rust process.
 
 ```powershell
 # Run the frontend dev server
-.\script\artcraft\windows_frontend_dev.ps1
+.\script\genart\windows_frontend_dev.ps1
 
 # Run the Tauri Rust application
-.\script\artcraft\windows_rust_dev.ps1
+.\script\genart\windows_rust_dev.ps1
 ```
 
-Backend services and website builds live in the separate `artcraft-services` repository.
+Backend services and website builds live in the separate `genart-services` repository.
 This repository retains the desktop task database in
-`_database/sql/artcraft_migrations/` and its SQLite query cache in `.sqlx/`.
-Use `SQLX_OFFLINE=true cargo check -p artcraft` to check Rust without a database server.
+`_database/sql/genart_migrations/` and its SQLite query cache in `.sqlx/`.
+Use `SQLX_OFFLINE=true cargo check -p genart` to check Rust without a database server.

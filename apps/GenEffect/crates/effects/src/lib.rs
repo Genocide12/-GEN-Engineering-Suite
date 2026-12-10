@@ -95,10 +95,10 @@ pub use distort3::{
     smear_setup, warp_inverse_map,
 };
 pub use distort4::liquify_mesh;
-use effectcraft_keyframe::Value;
-use effectcraft_project::build::Ids;
-use effectcraft_project::{GroupKind, ParamUi, PropGroup, Property};
-pub use effectcraft_raster::{AuxChannels, Image};
+use geneffect_keyframe::Value;
+use geneffect_project::build::Ids;
+use geneffect_project::{GroupKind, ParamUi, PropGroup, Property};
+pub use geneffect_raster::{AuxChannels, Image};
 pub use misc::{
     GLOW_GAIN, GLOW_KNEE, INVERT_ALPHA, INVERT_CHANNELS, drop_shadow_pad, glow_ab_t, glow_operation, glow_sigma, linear_wipe_axis, linear_wipe_sigma,
     radial_wipe_sigma, radial_wipe_wedge, venetian_cover, venetian_origin,
@@ -106,7 +106,7 @@ pub use misc::{
 pub use sim::particle_state;
 pub use sim3::{PgBlit, PgPlan, playground_plan, playground_state};
 pub use stylize2::{strobe_on, strobe_seed};
-// CPU helpers the GPU kernels share (effectcraft-gpu).
+// CPU helpers the GPU kernels share (geneffect-gpu).
 pub use blur2::{CAMERA_LENS_MAX_RADIUS, camera_lens_plain, camera_lens_radius, camera_lens_spans, radial_fast_pad};
 pub use generate::{cell_size, four_color_jitter, four_color_softening, gen_mode};
 pub use generate2::pattern_kind as cell_pattern_kind;
@@ -119,7 +119,7 @@ pub use noise::{GrainLook, MEDIAN_MAX_RADIUS};
 pub use textfx::{BoltPlan, TextLook, TextPass, bolt_plan, glyph_strokes, text_passes};
 pub use transition::{GridWipe, max_corner_dist, place_layer};
 pub use vr::eyes as vr_eyes;
-// effectcraft-gpu fx_noise.
+// geneffect-gpu fx_noise.
 pub use generate::LATTICE_COORDINATE_MAX;
 pub use keying2::{InnerOuterPlan, inner_outer_plan};
 pub use noise::remove_grain_level;
@@ -127,7 +127,7 @@ pub use noise3::{FractalGpu, NOISE_CELL, OCTAVE_SCALE_MAX, fractal_gpu, noise_of
 pub use stylize3::{BumpLight, HexTile, block_reveal_passes, block_reveal_size, bump_layer_id};
 pub use textfx::{TextLayer, text_layer};
 pub use time_fx::{PixelMotion, TimewarpPlan, TwStep, pmb_plan, posterized_time, time_frames, timewarp_crop, timewarp_plan};
-// effectcraft-gpu fx_tone.
+// geneffect-gpu fx_tone.
 pub use ocio::color_stabilizer_maps;
 // GPU effects, part B (3D Channel, Immersive Video, colour management, simulation render passes).
 pub use channel3d::{
@@ -243,14 +243,14 @@ pub fn flatten_params(g: &PropGroup, eval: &mut dyn FnMut(&Property) -> Value) -
         let mut gi = 0;
         for c in &g.children {
             match c {
-                effectcraft_project::Node::Prop(p) => {
+                geneffect_project::Node::Prop(p) => {
                     let v = eval(p);
                     if !mpre.is_empty() {
                         out.entry(format!("{mpre}{}", p.match_id)).or_insert_with(|| v.clone());
                     }
                     out.insert(format!("{pre}{}", p.match_id), v);
                 }
-                effectcraft_project::Node::Group(sg) => {
+                geneffect_project::Node::Group(sg) => {
                     gi += 1;
                     let sp = format!("{pre}#{gi}/");
                     out.insert(format!("{sp}@match"), Value::Str(sg.match_id.clone()));
@@ -619,12 +619,12 @@ pub struct EffectEnv<'a> {
     /// Index of the running effect in its layer's stack (for [`EffectHost::self_at`]).
     pub effect_index: usize,
     /// The project's working colour space (`None` = unmanaged, treated as sRGB).
-    pub working_space: Option<effectcraft_color::ColorSpace>,
+    pub working_space: Option<geneffect_color::ColorSpace>,
     /// Working-space pixels are linear light (Linearize Working Space).
     pub working_linear: bool,
     /// Encode linear color written as RGB by effects that read raw auxiliary planes. None for a
     /// linear working buffer or an effect invoked without a colour pipeline.
-    pub linear_aux_encoding: Option<effectcraft_color::ColorSpace>,
+    pub linear_aux_encoding: Option<geneffect_color::ColorSpace>,
     /// The project works in 32 bpc float (Levels' "Off for 32 bpc Color" clips only below it).
     pub float_depth: bool,
     /// The composition's shutter (angle and phase in degrees, samples per frame) when both the
@@ -1212,7 +1212,7 @@ fn nested_group<'a>(g: &'a mut PropGroup, ids: &mut Ids, path: &str) -> Option<&
     }
 }
 
-/// Effects the GPU compositor (`effectcraft-gpu`) implements with the CPU effect's semantics
+/// Effects the GPU compositor (`geneffect-gpu`) implements with the CPU effect's semantics
 /// (GPU Acceleration; the Effects & Presets GPU badge), from [`gpu_ids`]. Expression controls
 /// are not listed and return `false` here: their specs set `gpu` themselves (pass-throughs).
 pub fn is_gpu_effect(id: &str) -> bool {

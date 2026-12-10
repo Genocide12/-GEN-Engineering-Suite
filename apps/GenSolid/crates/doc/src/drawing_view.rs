@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use cad_values::Plane;
 use serde::{Deserialize, Deserializer, Serialize};
-use solidcraft_geom::drawing_view::{Invalid, NamedView, Scale, basis_looking};
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_render::VisualStyle;
+use gensolid_geom::drawing_view::{Invalid, NamedView, Scale, basis_looking};
+use gensolid_geom::paper::line::LineGroup;
+use gensolid_render::VisualStyle;
 
 /// The most of its reference parts a view shows, as a percent.
 pub const MAX_REFERENCE_SHOWN_PERCENT: f64 = 100.0;

@@ -380,7 +380,7 @@ fn on_one_line(oa: Vec3, ob: Vec3, a: Vec3) -> bool {
     })
 }
 
-/// (not in the fork, solidcraft#18252) How far from `p` two cones or cylinders whose axes are
+/// (not in the fork, gensolid#18252) How far from `p` two cones or cylinders whose axes are
 /// parallel up to rounding, `a` and `b`, are proved to have no common point: `None` where that
 /// is not shown, or for any other pair.
 ///
@@ -492,7 +492,7 @@ pub(super) fn apart_near(a: &Implicit, b: &Implicit, p: Vec3) -> Option<f64> {
     None
 }
 
-/// (not in the fork, solidcraft#18252) How far from `p` the plane through `point` with normal
+/// (not in the fork, gensolid#18252) How far from `p` the plane through `point` with normal
 /// `normal` and the cone or cylinder `q`, whose axis is of unit length exactly
 /// ([`norm_defect`] zero, as a cardinal axis), are proved to have no common point: `None`
 /// where that is not shown, or for any other surface.

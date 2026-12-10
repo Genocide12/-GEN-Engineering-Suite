@@ -1,4 +1,4 @@
-//! STEP (ISO 10303-21) export of SolidCraft bodies: AP242 product structure, assemblies, names,
+//! STEP (ISO 10303-21) export of GenSolid bodies: AP242 product structure, assemblies, names,
 //! colours and layers, written by solidcore-step ([`solidcore_step::write::product`]) from each body's
 //! record and paint.
 
@@ -39,7 +39,7 @@ pub struct StepHeader {
     pub time_stamp: String,
     pub author: String,
     pub organization: String,
-    /// FILE_DESCRIPTION text; `SolidCraft model` when empty.
+    /// FILE_DESCRIPTION text; `GenSolid model` when empty.
     pub description: String,
 }
 
@@ -59,16 +59,16 @@ pub struct StepExport {
     pub vertex_ids: Vec<Vec<u64>>,
 }
 
-/// The header solidcore-step writes: SolidCraft as the program and system that wrote the file.
+/// The header solidcore-step writes: GenSolid as the program and system that wrote the file.
 fn product_header(h: &StepHeader) -> product::Header {
     product::Header {
         file_name: h.file_name.clone(),
         time_stamp: h.time_stamp.clone(),
         author: h.author.clone(),
         organization: h.organization.clone(),
-        description: if h.description.is_empty() { "SolidCraft model".into() } else { h.description.clone() },
-        preprocessor_version: "SolidCraft".into(),
-        originating_system: "SolidCraft".into(),
+        description: if h.description.is_empty() { "GenSolid model".into() } else { h.description.clone() },
+        preprocessor_version: "GenSolid".into(),
+        originating_system: "GenSolid".into(),
     }
 }
 
@@ -103,7 +103,7 @@ fn kernel_error(e: ExportError) -> KernelError {
 /// STEP text (AP242) for products with bodies and assembly placements; `root` is the top product.
 /// A mesh body is refused before anything is written.
 pub fn step_export_products(products: &[ExportProduct], root: usize, header: &StepHeader) -> Result<String> {
-    let _span = solidcraft_profile::span("kernel", "step_export_products");
+    let _span = gensolid_profile::span("kernel", "step_export_products");
     for b in products.iter().flat_map(|p| &p.bodies) {
         b.body.require_brep("STEP export")?;
     }
@@ -130,7 +130,7 @@ pub fn step_export_bodies_with_face_names(
     header: &StepHeader,
     face_name: impl Fn(usize, usize) -> String,
 ) -> Result<StepExport> {
-    let _span = solidcraft_profile::span("kernel", "step_export_bodies");
+    let _span = gensolid_profile::span("kernel", "step_export_bodies");
     for b in bodies {
         b.body.require_brep("STEP export")?;
     }
@@ -153,7 +153,7 @@ pub fn step_export_bodies_with_pmi(
     pmi: &StepPmi,
 ) -> Result<StepExport> {
     let written = step_export_bodies_with_face_names(bodies, header, face_name)?;
-    let _span = solidcraft_profile::span("kernel", "step_export_pmi");
+    let _span = gensolid_profile::span("kernel", "step_export_pmi");
     let records: Vec<&Brep> = bodies.iter().map(|b| b.body.record()).collect();
     let text = pmi::write_pmi(&written.text, &records, &written.face_ids, &written.edge_ids, &written.vertex_ids, pmi)?;
     Ok(StepExport { text, ..written })
@@ -165,7 +165,7 @@ mod tests {
     use cad_geom::det::DetMath;
     use solidcore_record::Vec3;
     use solidcore_step::p21;
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
 
     #[test]
     fn exported_face_ids_find_the_same_faces_after_import() {

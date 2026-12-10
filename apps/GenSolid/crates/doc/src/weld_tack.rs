@@ -1,7 +1,7 @@
 //! Tack welds: the short welds that hold parts in place before they are welded, placed along a
 //! joint ([`tack_weld`]) and spaced by [`tack_spans`].
 //!
-//! SolidCraft's own, as the spot welds are ([`crate::weld_spot`]): every body is a kernel call
+//! GenSolid's own, as the spot welds are ([`crate::weld_spot`]): every body is a kernel call
 //! that reads the parts and never changes them; this module adds the tack's rules. The tack is
 //! its own weld type in the saved record ([`crate::weld::WeldSettings`]: type `tack`, its
 //! `tack_mode` and sizes `l`, `e`, `n`); the `weld.tack` command comes with #15131.
@@ -55,9 +55,9 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use cad_values::Plane;
-use solidcraft_geom::PlaneGeom;
-use solidcraft_kernel::profiles::{self, ProfileCurve as Curve};
-use solidcraft_kernel::{Body, BoolOp, KernelError, PointClass, SectionNearest, affine, half_space};
+use gensolid_geom::PlaneGeom;
+use gensolid_kernel::profiles::{self, ProfileCurve as Curve};
+use gensolid_kernel::{Body, BoolOp, KernelError, PointClass, SectionNearest, affine, half_space};
 
 use crate::weld_joints::FoundJoint;
 use crate::weld_seam::{add, len, scale, sub};
@@ -455,7 +455,7 @@ fn dome(joint: &TackJoint, path: &Path, i: usize, s: f64, length: f64, r: f64, t
     let mut body = profiles::ball([0.0; 3], 1.0, Some(&place))?;
     let (a, b) = (joint.faces[0].0, joint.faces[1].0);
     for part in if std::ptr::eq(a, b) { vec![a] } else { vec![a, b] } {
-        body = solidcraft_kernel::boolean(&body, part, BoolOp::Cut)?.ok_or(TackRefusal::Buried { tack: i })?;
+        body = gensolid_kernel::boolean(&body, part, BoolOp::Cut)?.ok_or(TackRefusal::Buried { tack: i })?;
     }
     for ((n, foot), &(part, face)) in normals.into_iter().zip(feet).zip(&joint.faces) {
         // a curved face's tangent plane would cut the dome off where the face curves away

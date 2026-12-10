@@ -9,7 +9,7 @@
 mod picture;
 
 use craft_geom::{BezPath, PathEl, Point, Rect, Shape};
-use vectorcraft_color::{Color, Paint};
+use genvector_color::{Color, Paint};
 
 /// Most objects an import makes (a hostile file can't exhaust memory with them).
 const MAX_NODES: usize = 1 << 20;

@@ -19,7 +19,7 @@ use craft_ui_widgets::form::{Field, FieldGroup};
 use craft_ui_widgets::layout_components::{Row, Stack};
 use craft_ui_widgets::pickers::{ReferencePoint, Select};
 use craft_ui_widgets::text::{NumberField, StepArrows, TextField, link_toggle};
-use designcraft_geom::{format_measure, units::parse_measure};
+use gendesign_geom::{format_measure, units::parse_measure};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -354,7 +354,7 @@ fn column_rules_page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
             s.doc
                 .swatches
                 .iter()
-                .filter(|w| !matches!(w.value, designcraft_color::swatch::SwatchValue::Gradient { .. }))
+                .filter(|w| !matches!(w.value, gendesign_color::swatch::SwatchValue::Gradient { .. }))
                 .map(|w| (w.name.clone(), w.name.clone()))
                 .collect()
         })
@@ -431,7 +431,7 @@ fn auto_size_page(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
             FieldGroup::new(tr("Auto-Size")).id_salt("frame_auto_size_fields").show(ui, |ui, _| {
                 field(ui, &tr("Auto-Sizing"), "mode", |ui| select(ui, d, "autoSize", &tr("Auto-Sizing"), &modes, true));
                 field(ui, &tr("Reference Point"), "reference", |ui| {
-                    let references = designcraft_engine::autosize::REFERENCES;
+                    let references = gendesign_engine::autosize::REFERENCES;
                     let current = references.iter().position(|name| *name == d.s("autoSizeReference")).map(|at| Anchor9::ALL[at]);
                     if let Some(picked) = points(ui, &tr("Reference Point"), "auto_size", current)
                         && let Some(at) = Anchor9::ALL.iter().position(|anchor| *anchor == picked)
@@ -598,17 +598,17 @@ mod tests {
     use egui_kittest::{Harness, kittest::Queryable};
 
     fn app_with_document() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({})).unwrap();
         app
     }
 
     /// A document with one selected text frame.
-    fn app_with_text_frame() -> (DesignApp, designcraft_doc::ItemId) {
+    fn app_with_text_frame() -> (DesignApp, gendesign_doc::ItemId) {
         let mut app = app_with_document();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
         app.run("selection.set", json!({"ids": [id.0]})).unwrap();
         (app, id)
     }
@@ -705,7 +705,7 @@ mod tests {
         h.state().session.doc().unwrap().history.undo.len()
     }
 
-    fn frame_options(h: &Harness<'_, DesignApp>, id: designcraft_doc::ItemId) -> designcraft_doc::TextFrameOptions {
+    fn frame_options(h: &Harness<'_, DesignApp>, id: gendesign_doc::ItemId) -> gendesign_doc::TextFrameOptions {
         h.state().session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone()
     }
 
@@ -804,9 +804,9 @@ mod tests {
     fn fitting_options_pick_edit_and_ok_run_the_fitting_command() {
         let mut app = app_with_document();
         app.run("document.preferences", json!({"horizontalUnits": "points"})).unwrap();
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
+        let png = gendesign_render::Rendered { width: 40, height: 20, pixels: vec![200; 40 * 20 * 4] }.to_png();
         let f = app.run("frame.create", json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
-        app.run("file.place", json!({"base64": designcraft_engine::cmd::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
+        app.run("file.place", json!({"base64": gendesign_engine::cmd::base64_encode(&png), "name": "a.png", "frame": f})).unwrap();
         app.run("selection.set", json!({"ids": [f]})).unwrap();
         crate::menus::activate(&mut app, "app.fittingOptions", &Value::Null);
         assert_eq!(app.ui.dialog.as_ref().map(|d| d.id.as_str()), Some("fittingOptions"));

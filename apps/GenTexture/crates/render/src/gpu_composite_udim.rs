@@ -20,8 +20,8 @@
 //!
 //! Tables: [`LIBRARY_STILL_ON_CPU`] (no library filter is P8's).
 
-use texturecraft_compose::pattern::pattern_pixels;
-use texturecraft_core::{ChannelKind, Filter, Procedural, TextureSet};
+use gentexture_compose::pattern::pattern_pixels;
+use gentexture_core::{ChannelKind, Filter, Procedural, TextureSet};
 
 use super::{BakedInputs, CompositeProgram, FilterPlan, FilterStage, ProceduralInputs};
 use crate::gpu_neighbourhood::{NeighbourhoodFilter, gather};
@@ -207,17 +207,17 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use texturecraft_compose::{
+    use gentexture_compose::{
         BakedMaps, Composite, DisplayKind, ImageRes, ImageStore, Inputs, MaskGray, PaintTarget, PixelStore, StrokePreview, composite_tiles, tile_bytes,
     };
-    use texturecraft_core::{
+    use gentexture_core::{
         BakedMap, Bevel, BlendMode, Channel, ColorSelection, Effect, EffectKind, Fill, Filter, Generator, GeneratorKind, GradientInput, HeightToNormal, Layer,
         LayerId, LayerKind, Mask, MaskBackground, Mirror, Procedural, ProceduralKind, Project, Projection, Sampling, Source, SourceWarp, StylizedLighting,
         TextureSet, TileTransform, WarpMode, WarpSource, WarpSourceMode,
     };
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{Mesh, UvGBuffer, primitives};
-    use texturecraft_texel::{TILE, TileImage, to_u16, to_u16_signed};
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::{Mesh, UvGBuffer, primitives};
+    use gentexture_texel::{TILE, TileImage, to_u16, to_u16_signed};
 
     use super::super::oracle::{OracleCase, Tolerance, assert_matches_cpu, headless};
     use super::super::{BakedInputs, CompositeProgram, CompositeRegion, LiveBrush, LiveBrushTarget};
@@ -428,7 +428,7 @@ mod tests {
         let images = ImageStore::from([("1001.png".to_owned(), image(1)), ("1002.png".to_owned(), image(2)), ("1011.png".to_owned(), image(3))]);
         let tiles = BTreeMap::from([(1001, "1001.png".to_owned()), (1002, "1002.png".to_owned()), (1011, "1011.png".to_owned())]);
         let tiled = Source::ImageTiles { tiles, normal_format: Default::default() };
-        let frame = texturecraft_core::Decal {
+        let frame = gentexture_core::Decal {
             center: [2.25, 0.0, 0.05],
             normal: [0.0, 1.0, 0.0],
             up: [0.0, 0.0, 1.0],
@@ -638,15 +638,15 @@ mod tests {
         generator.resolution.factor = -2;
         generator.inputs.insert(BakedMap::AmbientOcclusion, Source::image("Occlusion"));
         let mut section = Generator::new(GeneratorKind::AmbientOcclusion);
-        section.section = section.section.map(|section| texturecraft_core::SectionParameters { balance: 0.35, contrast: 0.3, ..section });
+        section.section = section.section.map(|section| gentexture_core::SectionParameters { balance: 0.35, contrast: 0.3, ..section });
         section.global = generator.global;
         section.resolution = generator.resolution;
         section.inputs = generator.inputs.clone();
 
         // A section blur with a texture and no global blur: a direct second stage at every scale, whose levels prepare their own field
         let mut textured = Generator::new(GeneratorKind::AmbientOcclusion);
-        textured.section = textured.section.map(|section| texturecraft_core::SectionParameters { blur: 16.0, balance: 0.4, ..section });
-        let texture = texturecraft_core::TextureLayer { enabled: true, source: Some(Source::image("Occlusion")), opacity: 0.6, ..Default::default() };
+        textured.section = textured.section.map(|section| gentexture_core::SectionParameters { blur: 16.0, balance: 0.4, ..section });
+        let texture = gentexture_core::TextureLayer { enabled: true, source: Some(Source::image("Occlusion")), opacity: 0.6, ..Default::default() };
         textured.texture = Some(Box::new(texture));
         textured.inputs = generator.inputs.clone();
         let occlusion: Vec<[f32; 4]> = (0..64).map(|texel| [0.1 + 0.8 * ((texel % 8 + texel / 8 * 3) % 8) as f32 / 7.0; 4]).collect();
@@ -824,7 +824,7 @@ mod tests {
     /// share of the anchor's height
     #[test]
     fn micro_details_work_per_uv_tile_block() {
-        use texturecraft_core::{Generator, MicroDetails, NormalFormat};
+        use gentexture_core::{Generator, MicroDetails, NormalFormat};
 
         let Some(mut gpu) = headless() else { return };
         const BAKE_SIDE: u32 = 512;
@@ -1055,7 +1055,7 @@ mod tests {
 
         let mut expected = vec![0; actual.len()];
         for &(tx, ty) in &tiles {
-            let tile = tile_bytes(&cpu, &baked, texturecraft_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
+            let tile = tile_bytes(&cpu, &baked, gentexture_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
             for (y, row) in tile.as_chunks::<{ TILE as usize * 4 }>().0.iter().enumerate() {
                 let start = ((ty * TILE + y as u32) * SIDE + tx * TILE) as usize * 4;
                 expected[start..start + row.len()].copy_from_slice(row);
@@ -1215,7 +1215,7 @@ mod tests {
     fn bench_filter_region_routes() {
         use std::collections::BTreeSet;
         use std::time::Instant;
-        use texturecraft_core::AoMixing;
+        use gentexture_core::AoMixing;
 
         let Some(mut gpu) = headless() else { return };
         const SIDE: u32 = 1024;

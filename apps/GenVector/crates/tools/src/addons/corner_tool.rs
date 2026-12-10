@@ -14,7 +14,7 @@ use craft_geom::corners::Corner;
 use craft_geom::shapes::CornerKind;
 use craft_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveCorners, NodeId, NodeKind};
+use genvector_doc::{Document, LiveCorners, NodeId, NodeKind};
 
 use crate::builder::HIGHLIGHT_RED;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

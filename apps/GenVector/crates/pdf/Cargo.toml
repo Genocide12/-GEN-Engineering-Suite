@@ -1,25 +1,25 @@
 [package]
-name = "vectorcraft-pdf"
+name = "genvector-pdf"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft PDF export and import"
+description = "GenVector PDF export and import"
 
 [lints]
 workspace = true
 
 [features]
-# `vectorcraft_pdf::reads_of`, `imports_of`, `function_evaluations_of`, `form_content_of` and their
+# `genvector_pdf::reads_of`, `imports_of`, `function_evaluations_of`, `form_content_of` and their
 # limits for other crates' tests (dev-dependencies only).
 read-count = []
 
 [dependencies]
 craft-geom = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-effects = { workspace = true }
-vectorcraft-brush = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-text = { workspace = true }
+genvector-doc = { workspace = true }
+genvector-effects = { workspace = true }
+genvector-brush = { workspace = true }
+genvector-color = { workspace = true }
+genvector-text = { workspace = true }
 skrifa = { workspace = true }
 kurbo = { workspace = true }
 thiserror = { workspace = true }
@@ -49,17 +49,17 @@ getrandom = "0.4"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
-vectorcraft-testkit = { workspace = true }
+genvector-testkit = { workspace = true }
 # A variable font built in code (no font file is committed).
-vectorcraft-text = { workspace = true, features = ["test-fonts"] }
+genvector-text = { workspace = true, features = ["test-fonts"] }
 serde_json = { workspace = true }
 # `draw_text`, to write test files with live text as other writers do.
 krilla = { workspace = true, features = ["simple-text"] }
 # How many times the symbol list is read to find symbols by name.
-vectorcraft-doc = { workspace = true, features = ["symbol-read-count"] }
-# The counters vectorcraft-engine's tests turn on, also when this crate is tested without
-# vectorcraft-engine (`cargo xtask ci shard`).
-vectorcraft-pdf = { path = ".", features = ["read-count"] }
+genvector-doc = { workspace = true, features = ["symbol-read-count"] }
+# The counters genvector-engine's tests turn on, also when this crate is tested without
+# genvector-engine (`cargo xtask ci shard`).
+genvector-pdf = { path = ".", features = ["read-count"] }
 
 # An independent raster oracle for gradient placement in PDF forms. These are test-only macOS
 # bindings; the exporter stays portable Rust and does not depend on an OS PDF renderer.

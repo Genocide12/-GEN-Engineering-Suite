@@ -29,7 +29,7 @@ let
   root = ../.;
   version = (builtins.fromTOML (builtins.readFile (root + "/Cargo.toml"))).workspace.package.version;
   isLinux = stdenv.hostPlatform.isLinux;
-  appId = "ai.storyteller.photocraft";
+  appId = "ai.storyteller.genphoto";
   # winit, wgpu and rfd load libraries dynamically; ELF NEEDED entries alone are insufficient.
   runtimeLibs = lib.optionals isLinux [
     wayland
@@ -51,7 +51,7 @@ let
   ];
 in
 rustPlatform.buildRustPackage {
-  pname = "photocraft";
+  pname = "genphoto";
   inherit version;
   src = lib.cleanSourceWith {
     src = lib.cleanSource root;
@@ -74,19 +74,19 @@ rustPlatform.buildRustPackage {
   };
   cargoBuildFlags = [
     "-p"
-    "photocraft"
+    "genphoto"
     "-p"
-    "photocraft-cli"
+    "genphoto-cli"
   ];
   buildFeatures = [
-    "photocraft/heif"
-    "photocraft-cli/heif"
+    "genphoto/heif"
+    "genphoto-cli/heif"
   ];
   checkFeatures = [ "heif" ];
   # Native AppKit integration tests require a GUI session unavailable in the build sandbox.
   cargoTestFlags = [
     "-p"
-    "photocraft-cli"
+    "genphoto-cli"
     "--lib"
     "--bins"
   ];
@@ -105,10 +105,10 @@ rustPlatform.buildRustPackage {
   env = {
     CRAFT_FONTS_DIR = toString craft-fonts;
     CRAFT_FONTS_REQUIRED = "1";
-    PHOTOCRAFT_BUILD_DATE = buildDate;
+    GENPHOTO_BUILD_DATE = buildDate;
   };
   postInstall = ''
-    doc=$out/share/doc/photocraft
+    doc=$out/share/doc/genphoto
     mkdir -p "$doc"
     cp README.md LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md "$doc/"
     cp assets/fonts/OFL-*.txt assets/icons/LICENSE-*.txt assets/dict/LICENSE-SCOWL.txt "$doc/"
@@ -128,18 +128,18 @@ rustPlatform.buildRustPackage {
       --subst-var-by VERSION ${version} --subst-var-by DATE ${buildDate}
     desktop-file-validate $out/share/applications/${appId}.desktop
     XDG_CACHE_HOME=$TMPDIR/.cache appstreamcli validate --no-net $out/share/metainfo/${appId}.metainfo.xml
-    for bin in photocraft photocraft-cli; do
+    for bin in genphoto genphoto-cli; do
       wrapProgram "$out/bin/$bin" \
         --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeLibs}" \
         --prefix PATH : "${lib.makeBinPath runtimeTools}"
     done
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
-    app=$out/Applications/PhotoCraft.app/Contents
+    app=$out/Applications/GenPhoto.app/Contents
     mkdir -p "$app/MacOS" "$app/Resources"
-    mv $out/bin/photocraft "$app/MacOS/PhotoCraft"
-    ln -s ../Applications/PhotoCraft.app/Contents/MacOS/PhotoCraft $out/bin/photocraft
-    cp assets/app-icon/photocraft.icns "$app/Resources/PhotoCraft.icns"
+    mv $out/bin/genphoto "$app/MacOS/GenPhoto"
+    ln -s ../Applications/GenPhoto.app/Contents/MacOS/GenPhoto $out/bin/genphoto
+    cp assets/app-icon/genphoto.icns "$app/Resources/GenPhoto.icns"
     substitute packaging/macos/Info.plist.in "$app/Info.plist" \
       --subst-var-by VERSION ${version} --subst-var-by SHORT_VERSION ${lib.head (lib.splitString "-" version)} \
       --subst-var-by BUILD_SHA unknown \
@@ -149,9 +149,9 @@ rustPlatform.buildRustPackage {
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    $out/bin/photocraft --version
-    $out/bin/photocraft-cli --version
-    test -s $out/share/doc/photocraft/NOTICE
+    $out/bin/genphoto --version
+    $out/bin/genphoto-cli --version
+    test -s $out/share/doc/genphoto/NOTICE
     runHook postInstallCheck
   '';
   passthru = { inherit runtimeLibs runtimeTools; };
@@ -163,6 +163,6 @@ rustPlatform.buildRustPackage {
       asl20
     ];
     platforms = systems;
-    mainProgram = "photocraft";
+    mainProgram = "genphoto";
   };
 }

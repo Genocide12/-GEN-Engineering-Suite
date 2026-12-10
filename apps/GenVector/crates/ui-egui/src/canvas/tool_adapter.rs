@@ -12,10 +12,10 @@ use craft::ui::canvas::{
 };
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_engine::ViewInfo;
-use vectorcraft_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey as EngineKey};
+use genvector_engine::ViewInfo;
+use genvector_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey as EngineKey};
 
-use super::{Ui, VectorcraftApp};
+use super::{Ui, GenVectorApp};
 use crate::cursors::tool_cursor;
 
 #[cfg(test)]
@@ -95,7 +95,7 @@ pub(crate) fn pointer_event(kind: PointerKind, pointer: &ToolPointer, cx: &ToolC
 
 /// The clicks of the press run `clicks` counts, not counting the press the run began with that was no click: an Image
 /// Trace pick consumed it, or it dragged, so the next press is a first click. A run that does not outgrow it starts over.
-fn run_clicks(app: &mut VectorcraftApp, clicks: u32) -> u32 {
+fn run_clicks(app: &mut GenVectorApp, clicks: u32) -> u32 {
     let picked = app.ui.trace_pick_clicks;
     if clicks > picked {
         clicks - picked
@@ -106,7 +106,7 @@ fn run_clicks(app: &mut VectorcraftApp, clicks: u32) -> u32 {
 }
 
 /// The artboard the Artboard tool makes active is the active one (the navigator's, the Artboards panel's).
-fn sync_artboard(app: &mut VectorcraftApp) {
+fn sync_artboard(app: &mut GenVectorApp) {
     if app.session.tool_id() == "artboard"
         && let Some(i) = app.session.tool_options()["active"].as_u64().and_then(|i| usize::try_from(i).ok())
         && app.session.active().is_some_and(|d| i < d.doc.artboards.len())
@@ -119,16 +119,16 @@ fn sync_artboard(app: &mut VectorcraftApp) {
 /// Enter that the tool does not claim, while no gesture runs: it takes what the tool asks of the UI (Rotate, Scale,
 /// Reflect and Shear open their dialog), and with a selection tool it opens the Move dialog, as a double-click on the
 /// tool's button does. Taken only when a dialog opened, so that Enter is not also its OK.
-pub(crate) fn tool_enter(app: &mut VectorcraftApp, mods: Mods, view: ViewInfo) -> bool {
+pub(crate) fn tool_enter(app: &mut GenVectorApp, mods: Mods, view: ViewInfo) -> bool {
     if app.session.tool_busy() {
         return false;
     }
-    let open = |app: &VectorcraftApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
+    let open = |app: &GenVectorApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
     let before = open(app);
     let r = app.session.tool_key(EngineKey::Enter, mods, view);
     apply_requests(app, r);
     let tool = app.session.tool_id().to_owned();
-    if open(app) == before && (vectorcraft_tools::catalog::is_selection_tool(&tool) || tool == vectorcraft_tools::select_by_path::ID) {
+    if open(app) == before && (genvector_tools::catalog::is_selection_tool(&tool) || tool == genvector_tools::select_by_path::ID) {
         // Nothing selected: it fails and nothing opens (the menu item is disabled then too).
         let _ = crate::toolbar::open_options(app, &tool);
     }
@@ -143,7 +143,7 @@ pub(crate) fn tool_enter(app: &mut VectorcraftApp, mods: Mods, view: ViewInfo) -
 /// The session as a tool for one pass. The host's trait takes `&self` for the cursor and the claims, which the
 /// session answers through `&mut`, so the app sits in a cell.
 struct SessionTool<'a> {
-    app: RefCell<&'a mut VectorcraftApp>,
+    app: RefCell<&'a mut GenVectorApp>,
     view: ViewInfo,
     /// The art of this gesture goes to a drag session (another tab or a panel): the view stays.
     carrying: Cell<bool>,
@@ -158,7 +158,7 @@ struct SessionTool<'a> {
 }
 
 impl<'a> SessionTool<'a> {
-    fn new(app: &'a mut VectorcraftApp, view: ViewInfo, ui: &Ui, canvas: egui::Id) -> Self {
+    fn new(app: &'a mut GenVectorApp, view: ViewInfo, ui: &Ui, canvas: egui::Id) -> Self {
         Self {
             app: RefCell::new(app),
             view,
@@ -181,7 +181,7 @@ impl<'a> SessionTool<'a> {
         }
     }
 
-    /// Hands the drag samples kept in this pass to the session ([`vectorcraft_engine::Session::pointer_samples`]),
+    /// Hands the drag samples kept in this pass to the session ([`genvector_engine::Session::pointer_samples`]),
     /// which applies only the last of the tool's previews, and acts on what they ask of the UI. Each call on the tool
     /// other than a drag runs it first, so every other event reaches the tool after the samples before it.
     fn send_samples(&self) {
@@ -214,7 +214,7 @@ impl<'a> SessionTool<'a> {
         self.ctx.layer_id_at(pointer.pos).is_some_and(|l| l != self.layer) || crate::panel_docking::os_window_at(&self.app(), &self.ctx, pointer.pos)
     }
 
-    fn app(&self) -> RefMut<'_, &'a mut VectorcraftApp> {
+    fn app(&self) -> RefMut<'_, &'a mut GenVectorApp> {
         self.app.borrow_mut()
     }
 
@@ -292,7 +292,7 @@ impl<'a> SessionTool<'a> {
 
 /// Whether the active tool's gesture runs (a press, an open pick or loop), outside text editing: production gave the
 /// keys to the tool then and ran no shortcut.
-pub(crate) fn busy_tool(app: &VectorcraftApp) -> bool {
+pub(crate) fn busy_tool(app: &GenVectorApp) -> bool {
     app.session.tool_busy() && !app.session.tool_wants_text()
 }
 
@@ -485,7 +485,7 @@ impl CanvasTool for SessionTool<'_> {
         self.send_samples();
         let mut app = self.app();
         let view = self.view;
-        let claim = |app: &mut VectorcraftApp, key: EngineKey| app.session.tool_claims_key(key, view);
+        let claim = |app: &mut GenVectorApp, key: EngineKey| app.session.tool_claims_key(key, view);
         let curly = app.session.tool_claims_key_with(EngineKey::BracketLeft, Mods { shift: true, ..Mods::default() }, view);
         let (left, right, c) =
             (claim(&mut app, EngineKey::BracketLeft), claim(&mut app, EngineKey::BracketRight), claim(&mut app, EngineKey::Letter('c')));
@@ -591,7 +591,7 @@ impl CanvasTool for SessionTool<'_> {
     /// the tool again would hit-test the art under the pointer in every frame of a pan or zoom (#2452).
     fn cursor(&self, cx: &ToolContext<'_>) -> Cursor {
         self.send_samples();
-        let Some(space) = cx.space() else { return tool_cursor(vectorcraft_tools::Cursor::Arrow) };
+        let Some(space) = cx.space() else { return tool_cursor(genvector_tools::Cursor::Arrow) };
         let at = cx.pointer.map_or(Point::ZERO, |p| space.view.to_doc(p.pos));
         let mods = tool_mods(cx.mods, cx.held(Key::Space));
         let mut app = self.app();
@@ -644,7 +644,7 @@ impl CanvasTool for SessionTool<'_> {
 
 /// Whether the canvas `canvas` has the keys: nothing has the focus or the canvas itself has it (after a click on it),
 /// and the menu bar is neither focused nor open.
-fn canvas_has_keys(app: &VectorcraftApp, canvas: egui::Id) -> bool {
+fn canvas_has_keys(app: &GenVectorApp, canvas: egui::Id) -> bool {
     app.ui_ctx.as_ref().is_some_and(|ctx| {
         ctx.memory(|m| m.focused()).is_none_or(|id| id == canvas) && !craft::ui::menu::bar::is_focused(ctx) && !craft::ui::menu::bar::is_open(ctx)
     })
@@ -654,7 +654,7 @@ fn canvas_has_keys(app: &VectorcraftApp, canvas: egui::Id) -> bool {
 /// production's keymap ran it first: the canvas takes every arrow, so no shortcut runs it otherwise. One it leaves
 /// moves the selection, with Backtick held (`patterns_only`) only its pattern paint. A panel's own arrows (a page
 /// preview's) are not the canvas's.
-fn canvas_arrow(app: &mut VectorcraftApp, direction: egui::Vec2, mods: craft::keymap::Mods, arrow: Key, patterns_only: bool) {
+fn canvas_arrow(app: &mut GenVectorApp, direction: egui::Vec2, mods: craft::keymap::Mods, arrow: Key, patterns_only: bool) {
     let chord = Chord::new(mods, arrow);
     let ctx = app.ui_ctx.clone();
     let bound = ctx.as_ref().and_then(craft::ui::runtime::commands::keymap).and_then(|keymap| {
@@ -750,7 +750,7 @@ impl CanvasTool for RotateViewCanvasTool {
 
 /// Runs the tool host on `tool` with the app's momentary set, which the app keeps across passes. A finger, once a pen
 /// has been seen, only navigates (palm rejection).
-fn host_run(app: &mut VectorcraftApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn CanvasTool) -> ToolHostResponse {
+fn host_run(app: &mut GenVectorApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn CanvasTool) -> ToolHostResponse {
     let options = crate::app::view::navigation(&app.session.prefs);
     let mut momentary = app.canvas.momentary.take().unwrap_or_else(|| Momentary::new(options).shift(MomentaryShift::RotateView));
     momentary.set_options(options);
@@ -762,7 +762,7 @@ fn host_run(app: &mut VectorcraftApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn C
 
 /// One pass of the canvas's tool: the pointer and keys through the host, the view it moved, the document under the
 /// pointer, and the tool's overlays over the picture.
-pub(crate) fn run(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass) -> ToolHostResponse {
+pub(crate) fn run(app: &mut GenVectorApp, ui: &mut Ui, pass: &ToolPass) -> ToolHostResponse {
     if crate::dialogs::three_d::gizmo_shown(app) {
         // The 3D dialog's gizmo owns the pointer.
         return ToolHostResponse::default();
@@ -933,7 +933,7 @@ fn cmd_released_during_press(ui: &Ui, pass: &ToolPass) -> bool {
 
 /// The session's overlays, then the text threads and Live Paint gaps under them, shown over the picture, and the
 /// loaded place cursor's file over them.
-fn show_overlays(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass, view_info: ViewInfo) {
+fn show_overlays(app: &mut GenVectorApp, ui: &mut Ui, pass: &ToolPass, view_info: ViewInfo) {
     let Some(space) = pass.space else { return };
     let revolve = crate::dialogs::three_d::gizmo_shown(app);
     // View → Hide Gradient Annotator hides the Gradient tool's annotator.
@@ -974,17 +974,17 @@ fn show_overlays(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass, view_in
 
 /// Whether the canvas has a tool gesture in progress. Only the current window's body is live: panes and the other
 /// windows take no presses.
-pub(crate) fn in_gesture(app: &VectorcraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn in_gesture(app: &GenVectorApp, ctx: &egui::Context) -> bool {
     crate::doc_windows::current(app).is_some_and(|win| ToolHost::in_gesture(ctx, super::canvas_id(win)))
 }
 
 /// Whether a momentary view tool (Space, Cmd+Space, ...) is in effect.
-pub(crate) fn view_tool_held(app: &VectorcraftApp) -> bool {
+pub(crate) fn view_tool_held(app: &GenVectorApp) -> bool {
     app.canvas.momentary.as_ref().is_some_and(|m| m.held().is_some())
 }
 
 /// Send a pointer event to the active tool and act on UI requests (dialogs, tool switches).
-pub fn dispatch(app: &mut VectorcraftApp, ev: &PointerEvent, view: ViewInfo) {
+pub fn dispatch(app: &mut GenVectorApp, ev: &PointerEvent, view: ViewInfo) {
     if ev.kind == PointerKind::Down && crate::panels::image_trace::discard_stale_ignore_click(app) {
         return;
     }
@@ -998,7 +998,7 @@ pub fn dispatch(app: &mut VectorcraftApp, ev: &PointerEvent, view: ViewInfo) {
     match ev.kind {
         PointerKind::Down => {
             pressed_with(app, app.session.active_index(), ev.pos, app.session.tool_id());
-            app.canvas.press_selection = before.filter(|_| vectorcraft_tools::catalog::is_selection_tool(app.session.tool_id()));
+            app.canvas.press_selection = before.filter(|_| genvector_tools::catalog::is_selection_tool(app.session.tool_id()));
         }
         PointerKind::Up => released_with(app),
         _ => {}
@@ -1012,7 +1012,7 @@ pub fn dispatch(app: &mut VectorcraftApp, ev: &PointerEvent, view: ViewInfo) {
 /// object lies on it (a click on art that spans artboards keeps the one clicked); otherwise the artboard of the
 /// topmost selected object that has one becomes active. A selection cleared, unchanged, in another document, or whose
 /// art lies wholly on the pasteboard leaves the active artboard.
-fn released_with(app: &mut VectorcraftApp) {
+fn released_with(app: &mut GenVectorApp) {
     let Some((uid, before)) = app.canvas.press_selection.take() else { return };
     app.sync_views();
     let active = app.view().map(|v| v.artboard);
@@ -1043,8 +1043,8 @@ fn released_with(app: &mut VectorcraftApp) {
 /// A press at `pos` in document `index` with tool `tool` (a selection tool) inside an artboard makes it that
 /// document's active one, as the Artboard tool's does: Paste in Place and in Front or Back then paste onto it, Align
 /// to Artboard aligns to it, and All on Active Artboard selects on it.
-fn pressed_with(app: &mut VectorcraftApp, index: Option<usize>, pos: Point, tool: &str) {
-    if !vectorcraft_tools::catalog::is_selection_tool(tool) {
+fn pressed_with(app: &mut GenVectorApp, index: Option<usize>, pos: Point, tool: &str) {
+    if !genvector_tools::catalog::is_selection_tool(tool) {
         return;
     }
     app.sync_views();
@@ -1059,13 +1059,13 @@ fn pressed_with(app: &mut VectorcraftApp, index: Option<usize>, pos: Point, tool
 /// Act on what a tool event asked the UI for (dialogs, tool switches), or show its error. When an edit the tool
 /// committed or ran no longer fits in the action being recorded, the edit stays and the status bar names the limit
 /// ([`crate::panels::actions::after_journaled_edit`]).
-pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Vec<vectorcraft_engine::UiRequest>>) {
+pub fn apply_requests(app: &mut GenVectorApp, r: genvector_engine::Result<Vec<genvector_engine::UiRequest>>) {
     match r {
         Ok(reqs) => {
             let mut sampler_return = None;
             for r in reqs {
                 match r {
-                    vectorcraft_engine::UiRequest::Dialog(kind, p) => {
+                    genvector_engine::UiRequest::Dialog(kind, p) => {
                         let back = if kind == "imageTraceIgnoreColor" && p["cancel"] == true {
                             app.ui.trace_ignore_sampler.as_ref().map(|sampler| sampler.back.clone())
                         } else {
@@ -1075,18 +1075,18 @@ pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Ve
                         // A matching callback must actually consume the active sampler.
                         sampler_return = back.filter(|_| app.ui.trace_ignore_sampler.is_none());
                     }
-                    vectorcraft_engine::UiRequest::Panel(panel) => activate_panel(app, &panel),
-                    vectorcraft_engine::UiRequest::SwitchTool(t) => {
+                    genvector_engine::UiRequest::Panel(panel) => activate_panel(app, &panel),
+                    genvector_engine::UiRequest::SwitchTool(t) => {
                         if sampler_return.take().is_some_and(|back| back == t) {
                             app.return_to_tool(&t);
                         } else {
                             app.select_tool(&t);
                         }
                     }
-                    vectorcraft_engine::UiRequest::Status(msg) => app.status(msg),
-                    vectorcraft_engine::UiRequest::Place(p) => crate::place::place_from_cursor(app, &p),
+                    genvector_engine::UiRequest::Status(msg) => app.status(msg),
+                    genvector_engine::UiRequest::Place(p) => crate::place::place_from_cursor(app, &p),
                     // In the document the press was made in, which may no longer be the active one.
-                    vectorcraft_engine::UiRequest::HeldPress { doc, pos, tool } => {
+                    genvector_engine::UiRequest::HeldPress { doc, pos, tool } => {
                         let index = doc.and_then(|uid| app.session.documents().iter().position(|d| d.uid == uid));
                         pressed_with(app, index, pos, tool);
                     }
@@ -1100,7 +1100,7 @@ pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Ve
 
 /// Show and select `panel` where it is (`window.panel.activate`): a panel already on show stays on show, and a dock
 /// hidden by Tab shows again.
-fn activate_panel(app: &mut VectorcraftApp, panel: &str) {
+fn activate_panel(app: &mut GenVectorApp, panel: &str) {
     if let Err(e) = app.run("window.panel.activate", json!({ "panel": panel })) {
         app.status(e);
     }

@@ -1,4 +1,4 @@
-//! Thin DesignCraft model adapter for the shared native document format.
+//! Thin GenDesign model adapter for the shared native document format.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
@@ -6,20 +6,20 @@ use std::collections::HashMap;
 use std::hash::BuildHasher;
 use std::sync::Arc;
 
-use designcraft_doc::{AssetData, AssetId, Document, LinkedSource, Storage};
+use gendesign_doc::{AssetData, AssetId, Document, LinkedSource, Storage};
 #[cfg(test)]
 use serde_json::Value;
 #[cfg(test)]
 use std::collections::HashSet;
 
 pub use craft_designcraft_format::{
-    EXTENSION, Error as FormatError, MAX_PREVIEW_BYTES, MIME, PREVIEW, VERSION, is_designcraft, read_preview, starts_designcraft,
+    EXTENSION, Error as FormatError, MAX_PREVIEW_BYTES, MIME, PREVIEW, VERSION, is_gendesign, read_preview, starts_gendesign,
 };
 
 #[cfg(test)]
 mod tests;
 
-/// Serialize a DesignCraft document to `.designcraft` bytes.
+/// Serialize a GenDesign document to `.gendesign` bytes.
 pub fn save(doc: &Document) -> Result<Vec<u8>, FormatError> {
     save_with_preview(doc, None)
 }
@@ -57,7 +57,7 @@ pub fn write<W: std::io::Write + std::io::Seek>(out: &mut W, doc: &Document, pre
     }
     let assets = owned_assets.iter().map(|(id, mime, data)| craft_designcraft_format::Asset { id, mime, data }).collect::<Vec<_>>();
     let proxies = owned_proxies.iter().map(|(id, mime, data)| craft_designcraft_format::Asset { id, mime, data }).collect::<Vec<_>>();
-    craft_designcraft_format::write_to(out, &compact, concat!("DesignCraft ", env!("CARGO_PKG_VERSION")), preview, &assets, &proxies)
+    craft_designcraft_format::write_to(out, &compact, concat!("GenDesign ", env!("CARGO_PKG_VERSION")), preview, &assets, &proxies)
 }
 
 /// The shared writer accepts deeper JSON than its bounded reader. Check the actual encoding,
@@ -68,7 +68,7 @@ pub fn write<W: std::io::Write + std::io::Seek>(out: &mut W, doc: &Document, pre
 /// recovery writes. This adds one serialization/compression and bounded decode of document
 /// metadata only; those temporary buffers are dropped before the real archive is written.
 fn check_document_readable(doc: &Document) -> Result<(), FormatError> {
-    let probe = craft_designcraft_format::save(doc, concat!("DesignCraft ", env!("CARGO_PKG_VERSION")), None, &[], &[])?;
+    let probe = craft_designcraft_format::save(doc, concat!("GenDesign ", env!("CARGO_PKG_VERSION")), None, &[], &[])?;
     craft_designcraft_format::load::<Document>(&probe)
         .map(drop)
         .map_err(|error| FormatError::Unsaveable(format!("the document would not reopen: {error}")))
@@ -85,7 +85,7 @@ fn required_version(doc: &Document) -> u32 {
     craft_designcraft_format::required_version(&value, &assets)
 }
 
-/// Read `.designcraft` bytes (ZIP, or legacy single JSON).
+/// Read `.gendesign` bytes (ZIP, or legacy single JSON).
 pub fn load(bytes: &[u8]) -> Result<Document, FormatError> {
     let loaded = craft_designcraft_format::load::<Document>(bytes)?;
     let mut doc = loaded.document;

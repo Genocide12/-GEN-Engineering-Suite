@@ -1,15 +1,15 @@
 [package]
-name = "designcraft-textimport"
+name = "gendesign-textimport"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft text import: plain text, Word (.docx) and RTF into stories"
+description = "GenDesign text import: plain text, Word (.docx) and RTF into stories"
 
 [lints]
 workspace = true
 
 [dependencies]
-designcraft-doc = { workspace = true }
+gendesign-doc = { workspace = true }
 craft-rtf = { workspace = true }
 craft-xlsx = { workspace = true }
 craft-docx = { workspace = true }

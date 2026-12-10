@@ -22,7 +22,7 @@ struct Running {
     name: String,
     /// The session rate the audio is decoded for.
     rate: u32,
-    rx: std::sync::mpsc::Receiver<Result<soundcraft_engine::io::DecodedImport, String>>,
+    rx: std::sync::mpsc::Receiver<Result<gensound_engine::io::DecodedImport, String>>,
 }
 
 impl Imports {
@@ -105,7 +105,7 @@ fn spawn(app: &mut SoundApp, params: Value, ctx: &egui::Context) {
     let (tx, rx) = std::sync::mpsc::channel();
     let ctx = ctx.clone();
     let work = move || {
-        let r = soundcraft_engine::io::decode_import(&path, rate).map_err(|e| e.to_string());
+        let r = gensound_engine::io::decode_import(&path, rate).map_err(|e| e.to_string());
         let _ = tx.send(r);
         ctx.request_repaint();
     };
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn import_runs_in_the_background_and_places_one_undoable_clip() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let wav = tone_wav("bg.wav");
         start(&mut app, json!({"path": wav, "at": 480}));
         assert!(app.imports.busy());
@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn imports_queue_and_a_bad_file_reports_without_stopping_the_rest() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let junk = tone_wav("junk.wav");
         std::fs::write(&junk, b"not audio").unwrap();
         let good = tone_wav("good.wav");
@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn several_paths_import_one_after_another() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let (a, b, c) = (tone_wav("many-a.wav"), tone_wav("many-b.wav"), tone_wav("many-c.wav"));
         start(&mut app, json!({"paths": [a, b, c]}));
         assert_eq!(app.imports.queue.len(), 3);
@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn a_failed_import_stays_on_the_status_line_while_the_next_one_starts() {
         let ctx = egui::Context::default();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let junk = tone_wav("junk-status.wav");
         std::fs::write(&junk, b"not audio").unwrap();
         start(&mut app, json!({"path": junk}));

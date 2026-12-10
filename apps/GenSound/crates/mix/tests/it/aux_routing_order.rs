@@ -2,9 +2,9 @@
 //! the established whole-graph fallback, including its session-order-dependent audio.
 
 use craft_audio::AudioBuffer;
-use soundcraft_mix::{MixEngine, render_range};
-use soundcraft_model::{BusId, ChannelFormat, Clip, Route, SendSlot, Session, SourceAudio, SourceId, TrackId, TrackKind};
-use soundcraft_time::Range;
+use gensound_mix::{MixEngine, render_range};
+use gensound_model::{BusId, ChannelFormat, Clip, Route, SendSlot, Session, SourceAudio, SourceId, TrackId, TrackKind};
+use gensound_time::Range;
 use std::sync::Arc;
 
 const FRAMES: usize = 4097;

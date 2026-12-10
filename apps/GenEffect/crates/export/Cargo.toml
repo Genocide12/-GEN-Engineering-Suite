@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-export"
+name = "geneffect-export"
 description = "Render Queue jobs and output modules: H.264 MP4 (+AAC), ProRes and uncompressed MOV (+PCM) , HEVC / AV1 MP4 (+AAC) and WebM (VP9 or AV1) via craft-libs codecs, Opus via craft-audio, PNG/JPEG/TIFF/EXR/Targa sequences, animated GIF, WAV/AIFF"
 version.workspace = true
 edition.workspace = true
@@ -10,10 +10,10 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-time = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-render = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-project = { workspace = true }
+geneffect-raster = { workspace = true }
+geneffect-render = { workspace = true }
 craft-video = { workspace = true }
 craft-audio = { workspace = true }
 craft-media = { workspace = true }
@@ -30,9 +30,9 @@ log = { workspace = true }
 exr = { workspace = true }
 gif = { workspace = true }
 tempfile = { workspace = true }
-effectcraft-media = { workspace = true }
-effectcraft-effects = { workspace = true }
-effectcraft-color = { workspace = true }
+geneffect-media = { workspace = true }
+geneffect-effects = { workspace = true }
+geneffect-color = { workspace = true }
 # The decoders that check the VP9, HEVC and AV1 encoders round-trip (av1 is already on).
 craft-video = { workspace = true, features = ["vp9-decode", "hevc-decode"] }
-effectcraft-keyframe = { workspace = true }
+geneffect-keyframe = { workspace = true }

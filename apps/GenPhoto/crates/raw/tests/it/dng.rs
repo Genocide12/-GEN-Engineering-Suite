@@ -1,8 +1,8 @@
 //! Synthetic DNG files: every storage layout decodes to the exact sensor
 //! samples, and development reproduces known colours.
 
-use photocraft_raw::testgen::{self, DngSpec, DngStorage, Val, baseline_jpeg, mosaic, scene};
-use photocraft_raw::*;
+use genphoto_raw::testgen::{self, DngSpec, DngStorage, Val, baseline_jpeg, mosaic, scene};
+use genphoto_raw::*;
 
 fn sensor(bytes: &[u8]) -> Sensor {
     decode(bytes, &Limits::default()).unwrap()
@@ -453,7 +453,7 @@ fn highlights_clip_to_white_and_exposure_applies() {
     assert!((lin(up) / lin(base) - 2.0).abs() < 0.02, "{} vs {}", lin(up), lin(base));
 }
 
-/// storytold/photocraft#4348 (as storytold/lightcraft#548): a 12-bit DNG that states WhiteLevel 4095
+/// storytold/genphoto#4348 (as storytold/genlight#548): a 12-bit DNG that states WhiteLevel 4095
 /// but whose sensor saturates at 3567 in every colour. Under the camera's white balance (red x2.46,
 /// blue x1.59) the stuck red and blue samples clip at 1 while green stays at 0.85, so a blown wall
 /// rendered magenta. The wall must come out neutral, and the unclipped ramp beside it unchanged.
@@ -486,7 +486,7 @@ fn gain_map_opcode_is_applied() {
     spec.as_shot_neutral = Some([1.0; 3]);
     let lin = |v: u16| (f64::from(v) / 65535.0).powf(1.8);
     let base = develop(&spec.build(), &DevelopOptions::default()).unwrap().rgb[(6 * w + 8) * 3 + 1];
-    spec.opcode_list2 = Some(photocraft_raw::testgen::gain_map_opcode_list([0, 0, h as u32, w as u32], 1, [[2.0, 2.0], [2.0, 2.0]]));
+    spec.opcode_list2 = Some(genphoto_raw::testgen::gain_map_opcode_list([0, 0, h as u32, w as u32], 1, [[2.0, 2.0], [2.0, 2.0]]));
     let d = develop(&spec.build(), &DevelopOptions::default()).unwrap();
     assert!(!d.warnings.iter().any(|w| w.contains("Opcode")), "{:?}", d.warnings);
     let gained = d.rgb[(6 * w + 8) * 3 + 1];
@@ -867,7 +867,7 @@ fn map_polynomial_follows_the_linearization_table() {
 }
 
 /// With an OpcodeList1 present, the shared decoder leaves the LinearizationTable to its caller.
-/// PhotoCraft still applies the table. The list holds an identity polynomial, so the decoded
+/// GenPhoto still applies the table. The list holds an identity polynomial, so the decoded
 /// samples are the table's values whichever of the two runs first.
 #[test]
 fn an_opcode_list1_does_not_leave_the_linearization_table_unapplied() {
@@ -1032,7 +1032,7 @@ fn floating_point_jpeg_xl_is_charged_four_bytes_a_sample() {
 /// When the largest JPEG XL preview doesn't decode, the next largest is used.
 #[test]
 fn a_jpeg_xl_preview_that_does_not_decode_gives_way_to_a_smaller_one() {
-    use photocraft_raw::testgen::TiffBuilder;
+    use genphoto_raw::testgen::TiffBuilder;
     let mut t = TiffBuilder::default();
     let preview = |t: &mut TiffBuilder, w: usize, h: usize, stream: Vec<u8>| {
         let len = stream.len() as u32;
@@ -1064,7 +1064,7 @@ fn a_jpeg_xl_preview_that_does_not_decode_gives_way_to_a_smaller_one() {
 /// three samples, JPEG XL) holds undeveloped sensor data, so the RGB one is used even when smaller.
 #[test]
 fn a_reduced_resolution_linear_raw_is_not_a_jpeg_xl_preview() {
-    use photocraft_raw::testgen::TiffBuilder;
+    use genphoto_raw::testgen::TiffBuilder;
     let mut t = TiffBuilder::default();
     let mut ifd = |w: usize, h: usize, photometric: u16, data: &[u16]| {
         let stream = jxl(data, w, h, 3, 8);
@@ -1419,7 +1419,7 @@ fn adjusted_crop_and_omitted_gain_table_notices_survive_development() {
     check(&spec, Rect::new(3, 2, 11, 8), false, true);
 }
 
-/// Compare PhotoCraft's `develop_sensor` output converted from encoded ProPhoto RGB (D50, gamma 1.8)
+/// Compare GenPhoto's `develop_sensor` output converted from encoded ProPhoto RGB (D50, gamma 1.8)
 /// into unclipped linear Rec.709/D65 against `craft_develop::sensor` at the same stage.
 #[test]
 fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {
@@ -1467,7 +1467,7 @@ fn raw_open_matches_craft_develop_in_unclipped_linear_rec709_d65() {
             for c in 0..3 {
                 assert!(
                     (pc_rec709[c] - shared_rec709[c]).abs() < 5e-3,
-                    "linear Rec.709/D65 mismatch at ({x},{y}) ch {c}: photocraft={} shared={}",
+                    "linear Rec.709/D65 mismatch at ({x},{y}) ch {c}: genphoto={} shared={}",
                     pc_rec709[c],
                     shared_rec709[c]
                 );

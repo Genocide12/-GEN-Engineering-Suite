@@ -20,7 +20,7 @@
     "method": "Plate 40x40x10 (x -20..20, y -20..20, z 0..10) turned 90 deg about X becomes x -20..20, y -10..0, z -20..20. Boss is world x -5..5, y -5..5, z -25..-15. Overlap = 10 x 5 x 5 = 250 (y -5..0, z -20..-15). Union = 16000 + 1000 - 250 = 16750, one body; bbox x -20..20, y -10..5, z -25..20",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3383"
+      "tangency-labs/gensolid#3383"
     ],
     "volume_mm3": 16750.0,
     "what": "a root body joined into a body inside a component whose occurrence is turned a quarter turn: the tool must stay where it is in the world"
@@ -51,7 +51,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3383"
+    "tangency-labs/gensolid#3383"
   ],
   "traced_ops": [
     "extrude",
@@ -67,6 +67,6 @@
   "ungraded": [],
   "what": "a root body joined into a body inside a component whose occurrence is turned a quarter turn: the tool must stay where it is in the world",
   "why_not": [
-    "body \"Plate\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Plate\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

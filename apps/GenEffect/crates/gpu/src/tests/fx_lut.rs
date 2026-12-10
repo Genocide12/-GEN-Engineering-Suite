@@ -2,10 +2,10 @@
 //! Color Profile Converter and Lumetri's Input LUT / Look, direct on a buffer (full and half
 //! resolution, as adjustment) and composited at 8 and 32 bpc.
 
-use effectcraft_keyframe::Value;
+use geneffect_keyframe::Value;
 
-use effectcraft_project::BitDepth;
-use effectcraft_time::Tick;
+use geneffect_project::BitDepth;
+use geneffect_time::Tick;
 
 use crate::tests::{Scene, check, compare_at, effect_case, effect_direct, n, opts, set};
 
@@ -102,7 +102,7 @@ fn apply_color_lut() {
 fn unchanged_lut_tables_upload_once_and_edits_take_effect() {
     let Some(gpu) = crate::tests::gpu() else { return };
     let uploads = || gpu.ctx.lut_tables.lock().unwrap().uploads;
-    let path = std::env::temp_dir().join(format!("effectcraft-gpu-lut-{}.cube", std::process::id()));
+    let path = std::env::temp_dir().join(format!("geneffect-gpu-lut-{}.cube", std::process::id()));
     std::fs::write(&path, cube_1d()).unwrap();
     let file = s(path.to_str().unwrap());
     let budget = gpu.ctx.upload_budget();
@@ -195,9 +195,9 @@ fn ocio_cdl_space_display_look() {
     effect_case("ec.color.ociocdl", &[cdl.as_slice(), &[("style", e(1)), ("offsetRed", n(-0.1))]].concat());
     effect_case("ec.color.ociocdl", &[cdl.as_slice(), &[("direction", e(1))]].concat());
     effect_case("ec.color.ociocdl", &[cdl.as_slice(), &[("direction", e(1)), ("style", e(1))]].concat());
-    let spaces = effectcraft_effects::find("ec.color.ociocolorspace").unwrap();
+    let spaces = geneffect_effects::find("ec.color.ociocolorspace").unwrap();
     let names = match &spaces.params.iter().find(|p| p.id == "source").unwrap().ui {
-        effectcraft_project::ParamUi::Popup { options } => options.clone(),
+        geneffect_project::ParamUi::Popup { options } => options.clone(),
         _ => vec![],
     };
     for (a, z) in [("sRGB", "ACEScg"), ("ACEScct", "Display P3"), ("Gamma 2.4 Rec.2020", "ACES2065-1"), ("CIE-XYZ-D65", "sRGB"), ("Raw", "sRGB")] {

@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-ui-egui"
-description = "TextureCraft's egui shell: docks, toolbars, viewports and windows"
+name = "gentexture-ui-egui"
+description = "GenTexture's egui shell: docks, toolbars, viewports and windows"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,8 +10,8 @@ workspace = true
 
 [dependencies]
 chrono = { workspace = true }
-texturecraft-engine = { workspace = true }
-texturecraft-render = { workspace = true }
+gentexture-engine = { workspace = true }
+gentexture-render = { workspace = true }
 # egui's default fonts: on desktop from egui; the web build uses craft-ui's deflated copies (`fonts::egui_default_definitions`).
 eframe = { workspace = true, features = ["wgpu", "persistence"] }
 egui = { workspace = true }
@@ -49,7 +49,7 @@ raw-window-handle = "0.6"
 # window runs agent requests with. The web build has no control server.
 craft-automation = { workspace = true, features = ["ui", "agents"] }
 craft-control = { workspace = true, features = ["agents"] }
-texturecraft-automation = { workspace = true }
+gentexture-automation = { workspace = true }
 
 [target.'cfg(all(not(unix), not(target_arch = "wasm32")))'.dependencies]
 # Compare filesystem identities on native platforms without Unix device and inode metadata
@@ -92,7 +92,7 @@ web-sys = { version = "0.3", features = ["Window", "IdleRequestOptions", "Docume
 flate2 = { workspace = true }
 craft-zip = { workspace = true }
 # GPU tests share one device and its compiled pipelines on software adapters (llvmpipe, lavapipe)
-texturecraft-render = { workspace = true, features = ["test-support"] }
+gentexture-render = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
 
 # winit needs a window system on Linux, so the crate's own tests build with X11.

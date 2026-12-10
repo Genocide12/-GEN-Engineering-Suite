@@ -4,10 +4,10 @@ use crate::BakeRequest;
 use crate::tracing::{ANY, TraceMesh};
 use std::collections::HashMap;
 use std::sync::Arc;
-use texturecraft_core::{HighPolySettings, IdColorGenerator, IdColorSource, IdSettings};
-use texturecraft_geom::glam::{Vec2, Vec4};
-use texturecraft_geom::{BaseColor, Bvh, Mesh, Surface};
-use texturecraft_texel::{linear_to_srgb, srgb_to_linear};
+use gentexture_core::{HighPolySettings, IdColorGenerator, IdColorSource, IdSettings};
+use gentexture_geom::glam::{Vec2, Vec4};
+use gentexture_geom::{BaseColor, Bvh, Mesh, Surface};
+use gentexture_texel::{linear_to_srgb, srgb_to_linear};
 
 pub(crate) struct Source<'a> {
     pub(super) mesh: &'a Mesh,

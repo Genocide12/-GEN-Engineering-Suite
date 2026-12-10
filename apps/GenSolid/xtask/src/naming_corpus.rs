@@ -2,18 +2,18 @@
 //! the naming corpus on solidcore and again on another kernel (or, once per `--route`, with only
 //! the operations that route names on it, `--route fillet=loopback`: `NAMING_CORPUS_KERNEL_ROUTE`),
 //! each design compared
-//! (`NAMING_CORPUS_KERNEL`, `apps/solidcraft-cli/tests/naming_corpus.rs`;
+//! (`NAMING_CORPUS_KERNEL`, `apps/gensolid-cli/tests/naming_corpus.rs`;
 //! `docs/design/kernel-layer.md` §8, "One comparison table"). One command for what otherwise takes
 //! environment variables, so a check that takes only a cargo command can run it.
 
 use std::path::PathBuf;
 
-/// The kernels the router builds in, and the feature of `solidcraft-kernel` each needs; any
+/// The kernels the router builds in, and the feature of `gensolid-kernel` each needs; any
 /// other name is a kernel the CLI is built with (`kernel-probe`'s probe).
 fn feature(kernel: &str) -> Option<&'static str> {
     match kernel {
-        "loopback" => Some("solidcraft-cli/kernel-loopback"),
-        "probe" => Some("solidcraft-cli/kernel-probe"),
+        "loopback" => Some("gensolid-cli/kernel-loopback"),
+        "probe" => Some("gensolid-cli/kernel-probe"),
         _ => None,
     }
 }
@@ -43,14 +43,14 @@ pub fn run(rest: &[&str]) -> Result<(), String> {
     }
     let report = report.unwrap_or_else(|| crate::root().join(format!("target/naming-corpus-{kernel}.txt")));
     let mut c = crate::cargo();
-    c.args(["test", "--profile", "ci", "-p", "solidcraft-cli", "--test", "naming_corpus", "--features", feature, "--"])
+    c.args(["test", "--profile", "ci", "-p", "gensolid-cli", "--test", "naming_corpus", "--features", feature, "--"])
         // The whole corpus, not the sample every merge checks.
         .args(["corpus_designs_name_alike_every_build_and_fail_where_a_reference_is_gone", "--exact", "--nocapture"])
-        .env_remove("SOLIDCRAFT_KERNEL")
+        .env_remove("GENSOLID_KERNEL")
         .env("NAMING_CORPUS_KERNEL", kernel)
         .env("NAMING_CORPUS_KERNEL_REPORT", &report);
     if operations {
-        c.env("SOLIDCRAFT_LOOPBACK_OPERATIONS", "1");
+        c.env("GENSOLID_LOOPBACK_OPERATIONS", "1");
     }
     if strict {
         c.env("NAMING_CORPUS_KERNEL_STRICT", "1");
@@ -78,8 +78,8 @@ mod tests {
 
     #[test]
     fn the_kernels_the_router_builds_in_take_their_features() {
-        assert_eq!(feature("loopback"), Some("solidcraft-cli/kernel-loopback"));
-        assert_eq!(feature("probe"), Some("solidcraft-cli/kernel-probe"));
+        assert_eq!(feature("loopback"), Some("gensolid-cli/kernel-loopback"));
+        assert_eq!(feature("probe"), Some("gensolid-cli/kernel-probe"));
         assert_eq!(feature("missing"), None);
         assert!(run(&["--kernel", "missing"]).is_err());
         assert!(run(&["--kernel", "probe", "--loopback-operations"]).is_err());

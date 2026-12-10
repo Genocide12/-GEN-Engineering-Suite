@@ -7,8 +7,8 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{MAX_BEZIER_DEGREE, Vec2};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::dxf::import::{scale_point, scale_value};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::dxf::import::{scale_point, scale_value};
 
 use crate::sketch2d::{Geom2, MAX_DRAWING_BYTES, MAX_ENTITIES, bulge_arc};
 // Shared X2 model; the partial reader below consumes the real metadata API.
@@ -828,12 +828,12 @@ fn layered_ellipse(entity: &Ent, k: f64) -> Result<DxfShape> {
     let ratio = layered_required(entity, 40)?;
     let t0 = layered_required(entity, 41)?;
     let t1 = layered_required(entity, 42)?;
-    match solidcraft_kernel::dxf::import::ellipse_support(c, major, ratio) {
-        solidcraft_kernel::dxf::import::EllipseSupport::Valid => {}
-        solidcraft_kernel::dxf::import::EllipseSupport::InvalidMajor => {
+    match gensolid_kernel::dxf::import::ellipse_support(c, major, ratio) {
+        gensolid_kernel::dxf::import::EllipseSupport::Valid => {}
+        gensolid_kernel::dxf::import::EllipseSupport::InvalidMajor => {
             return Err(IoError::Invalid("invalid or degenerate layered DXF ellipse support".into()));
         }
-        solidcraft_kernel::dxf::import::EllipseSupport::CollapsedMinor => {
+        gensolid_kernel::dxf::import::EllipseSupport::CollapsedMinor => {
             return Err(IoError::Invalid("DXF ellipse minor axis collapses in the represented units".into()));
         }
     }
@@ -1814,7 +1814,7 @@ mod tests {
     use super::*;
 
     /// A DXF is group codes and values the user did not write, and blocks recurse. None of these
-    /// may panic (solidcraft#469).
+    /// may panic (gensolid#469).
     #[test]
     fn hostile_dxf_never_panics() {
         let good = write_dxf(&[Geom2::Line(Vec2::ZERO, Vec2::new(10.0, 0.0)), Geom2::Circle(Vec2::new(5.0, 5.0), 2.0)]);
@@ -1906,7 +1906,7 @@ mod tests {
         assert_eq!(once.len(), again.len());
     }
 
-    /// A SPLINE keeps its degree up to the 9 a sketch spline (a G4 blend) has (solidcraft#5269); a
+    /// A SPLINE keeps its degree up to the 9 a sketch spline (a G4 blend) has (gensolid#5269); a
     /// degree past that is held to 9, and one that isn't a finite number (which the reader drops)
     /// reads as a missing one, 3.
     #[test]

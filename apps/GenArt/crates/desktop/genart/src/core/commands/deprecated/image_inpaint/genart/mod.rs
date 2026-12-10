@@ -1,0 +1,6 @@
+pub (super) mod handle_inpaint_genart;
+
+mod handle_genart_flux_pro_1_inpaint;
+mod handle_genart_flux_dev_juggernaut_inpaint;
+mod handle_genart_flux_pro_kontext_inpaint;
+mod handle_genart_nano_banana_inpaint;

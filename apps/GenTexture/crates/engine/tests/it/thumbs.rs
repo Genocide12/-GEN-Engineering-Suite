@@ -4,13 +4,13 @@
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use texturecraft_engine::compose::{Inputs, ThumbImage, ThumbTarget, all_tiles, flatten_layer, mask_image};
-use texturecraft_engine::core::{Channel, ChannelKind, LayerId};
-use texturecraft_engine::geom::UvGBuffer;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::texel::{from_u16, from_u16_signed, linear_to_srgb};
-use texturecraft_engine::thumbs::ThumbService;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::compose::{Inputs, ThumbImage, ThumbTarget, all_tiles, flatten_layer, mask_image};
+use gentexture_engine::core::{Channel, ChannelKind, LayerId};
+use gentexture_engine::geom::UvGBuffer;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::texel::{from_u16, from_u16_signed, linear_to_srgb};
+use gentexture_engine::thumbs::ThumbService;
+use gentexture_engine::{Session, execute};
 
 const N: u32 = 64;
 
@@ -39,8 +39,8 @@ fn stack(s: &mut Session) -> Stack {
     Stack { layer, invert, posterize, gen_ }
 }
 
-fn inputs<'a>(s: &'a Session, project: &'a texturecraft_engine::core::Project, gbuf: &'a UvGBuffer) -> Inputs<'a> {
-    static EMPTY_BAKED: std::sync::LazyLock<texturecraft_engine::compose::BakedMaps> = std::sync::LazyLock::new(Default::default);
+fn inputs<'a>(s: &'a Session, project: &'a gentexture_engine::core::Project, gbuf: &'a UvGBuffer) -> Inputs<'a> {
+    static EMPTY_BAKED: std::sync::LazyLock<gentexture_engine::compose::BakedMaps> = std::sync::LazyLock::new(Default::default);
     let baked = s.doc.baked.get(&0).unwrap_or(&EMPTY_BAKED);
     Inputs {
         project,
@@ -82,7 +82,7 @@ fn oracle(s: &Session, target: ThumbTarget) -> ThumbImage {
     }
 
     l.mask = None;
-    l.channels.insert(channel, texturecraft_engine::core::ChannelBlend::default());
+    l.channels.insert(channel, gentexture_engine::core::ChannelBlend::default());
     if let Some(e) = upto {
         let k = l.content_effects.iter().position(|x| x.id == e).unwrap();
         l.content_effects.truncate(k + 1);
@@ -161,7 +161,7 @@ fn thumbnails_equal_a_cpu_evaluation_of_the_same_sub_stack() {
     // The first stage inverts #336699 in linear light
     let inverted = image(&mut service, &session, targets[3]);
     let pixel = inverted.rgba.as_chunks::<4>().0.iter().find(|pixel| pixel[3] == 255).unwrap();
-    let expected = |byte: f32| (linear_to_srgb(1.0 - texturecraft_engine::texel::srgb_to_linear(byte / 255.0)) * 255.0 + 0.5) as i32;
+    let expected = |byte: f32| (linear_to_srgb(1.0 - gentexture_engine::texel::srgb_to_linear(byte / 255.0)) * 255.0 + 0.5) as i32;
     assert!((i32::from(pixel[0]) - expected(51.0)).abs() <= 1 && (i32::from(pixel[2]) - expected(153.0)).abs() <= 1, "{pixel:?}");
 
     // A position generator must produce a nonuniform mask
@@ -346,7 +346,7 @@ fn an_empty_paint_layer_is_transparent_and_a_folder_composites_its_children() {
 
 #[test]
 fn instances_preview_the_source_content_and_inherited_mask() {
-    use texturecraft_engine::thumbs::{GbufCache, ThumbSnapshot};
+    use gentexture_engine::thumbs::{GbufCache, ThumbSnapshot};
 
     let mut session = session();
     let stack = stack(&mut session);
@@ -374,7 +374,7 @@ fn anchor_stack() -> (Session, LayerId, LayerId) {
 
 #[test]
 fn thumbnails_keep_anchor_inputs_from_lower_layers() {
-    use texturecraft_engine::thumbs::{GbufCache, ThumbSnapshot};
+    use gentexture_engine::thumbs::{GbufCache, ThumbSnapshot};
 
     let (mut session, anchor, layer) = anchor_stack();
     execute(&mut session, "layer.fill.set", &json!({"channel": "roughness", "anchor": anchor.0, "anchorChannel": "height"})).unwrap();
@@ -396,7 +396,7 @@ fn thumbnails_keep_anchor_inputs_from_lower_layers() {
 
 #[test]
 fn folder_thumbnails_keep_anchors_outside_the_folder() {
-    use texturecraft_engine::thumbs::{GbufCache, ThumbSnapshot};
+    use gentexture_engine::thumbs::{GbufCache, ThumbSnapshot};
 
     let (mut session, anchor, layer) = anchor_stack();
     execute(&mut session, "layer.fill.set", &json!({"channel": "roughness", "anchor": anchor.0, "anchorChannel": "height"})).unwrap();
@@ -411,7 +411,7 @@ fn folder_thumbnails_keep_anchors_outside_the_folder() {
 
 #[test]
 fn effect_only_anchor_reads_keep_the_lower_stack() {
-    use texturecraft_engine::thumbs::{GbufCache, ThumbSnapshot};
+    use gentexture_engine::thumbs::{GbufCache, ThumbSnapshot};
 
     for target_kind in ["content", "mask"] {
         let (mut session, anchor, layer) = anchor_stack();

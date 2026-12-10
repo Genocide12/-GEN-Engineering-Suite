@@ -3,59 +3,59 @@
 //! app's dialog pump.
 use craft::ui::dialog::{DialogHost, DialogId};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use genvector_doc::NodeId;
+use genvector_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 pub(super) use crate::testing::windowed;
 
-fn app() -> (VectorcraftApp, NodeId) {
-    let mut app = windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (GenVectorApp, NodeId) {
+    let mut app = windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 60, "width": 120, "height": 80})).unwrap()["id"].as_u64().unwrap();
     (app, NodeId(id))
 }
 
-fn ctx_of(app: &VectorcraftApp) -> egui::Context {
+fn ctx_of(app: &GenVectorApp) -> egui::Context {
     app.ui_ctx.clone().expect("a window")
 }
 
-pub(super) fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+pub(super) fn host<R>(app: &GenVectorApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().expect("a window").with(f)
 }
 
 /// One frame of the app's dialog pump.
-pub(super) fn pump(app: &mut VectorcraftApp) {
+pub(super) fn pump(app: &mut GenVectorApp) {
     let ctx = ctx_of(app);
     super::host::pump(app, &ctx);
 }
 
 /// One frame of the window: the host shows the dialogs and closes the answered ones, then the app's dialog pump runs.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut GenVectorApp) {
     let ctx = ctx_of(app);
     crate::testing::app_frame(app, &ctx, Default::default());
 }
 
 /// The ids of the open dialogs, the top one last.
-pub(super) fn open_ids(app: &VectorcraftApp) -> Vec<DialogId> {
+pub(super) fn open_ids(app: &GenVectorApp) -> Vec<DialogId> {
     host(app, |h| h.open_dialogs()).into_iter().map(|d| d.id).collect()
 }
 
 /// The values the dialog `id` reports for a script.
-pub(super) fn json_fields(app: &VectorcraftApp, id: DialogId) -> Value {
+pub(super) fn json_fields(app: &GenVectorApp, id: DialogId) -> Value {
     host(app, |h| h.open_dialogs()).into_iter().find(|d| d.id == id).and_then(|d| d.fields).expect("an open dialog with fields")
 }
 
 /// Sets a field of the dialog `id` as `ui.dialog.set` does.
-pub(super) fn set(app: &VectorcraftApp, id: DialogId, field: &str, value: Value) {
+pub(super) fn set(app: &GenVectorApp, id: DialogId, field: &str, value: Value) {
     let ctx = ctx_of(app);
     host(app, |h| h.set_json_field(&ctx, id, field, value)).unwrap_or_else(|e| panic!("{field}: {e}"));
 }
 
 /// Answers the dialog `id` with OK: the held answer is filed, the app's pump runs it, and the next confirm closes the
 /// dialog with it.
-pub(super) fn accept(app: &mut VectorcraftApp, id: DialogId) {
+pub(super) fn accept(app: &mut GenVectorApp, id: DialogId) {
     let ctx = ctx_of(app);
     host(app, |h| h.confirm_by_id(&ctx, id));
     pump(app);
@@ -64,18 +64,18 @@ pub(super) fn accept(app: &mut VectorcraftApp, id: DialogId) {
 }
 
 /// Cancels the dialog `id`; the pump rolls back what it previewed.
-pub(super) fn dismiss(app: &mut VectorcraftApp, id: DialogId) {
+pub(super) fn dismiss(app: &mut GenVectorApp, id: DialogId) {
     let ctx = ctx_of(app);
     host(app, |h| h.cancel_by_id(&ctx, id));
     pump(app);
 }
 
-fn effect_dialog(app: &VectorcraftApp) -> DialogId {
+fn effect_dialog(app: &GenVectorApp) -> DialogId {
     app.effect_dialogs.effect.as_ref().map(|open| open.id).expect("an open Effect dialog")
 }
 
 /// Answers the Edit or Add New prompt the Effect menu asks.
-fn answer_prompt(app: &mut VectorcraftApp, choice: &str) {
+fn answer_prompt(app: &mut GenVectorApp, choice: &str) {
     let prompt = *open_ids(app).last().expect("the Edit or Add New prompt");
     set(app, prompt, "choice", json!(choice));
     // The choice is picked, then answered with OK, as `ui.dialog.set` then `ui.dialog.confirm` do.
@@ -189,7 +189,7 @@ fn warp_dialog_remembers_last_confirmed_sliders() {
 }
 
 /// The edit the Warp dialog test makes: the Bend field, the style, or none.
-fn make_warp_edit(app: &mut VectorcraftApp, dialog: DialogId, edit: &str) {
+fn make_warp_edit(app: &mut GenVectorApp, dialog: DialogId, edit: &str) {
     match edit {
         "bend" => set(app, dialog, "bend", json!(25.0)),
         "style" => {
@@ -203,9 +203,9 @@ fn make_warp_edit(app: &mut VectorcraftApp, dialog: DialogId, edit: &str) {
 
 /// OK or Cancel was answered: the document, the history and Redo as each leaves them.
 fn finish_warp_dialog(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     approved: bool,
-    (before, expected): (&std::sync::Arc<vectorcraft_doc::Document>, &std::sync::Arc<vectorcraft_doc::Document>),
+    (before, expected): (&std::sync::Arc<genvector_doc::Document>, &std::sync::Arc<genvector_doc::Document>),
     (undo, redo): (usize, usize),
 ) {
     let state = app.session.doc().unwrap();
@@ -319,7 +319,7 @@ fn warp_options_edit_keeps_each_targets_map_version() {
     let doc = app.session.doc().unwrap().doc.clone();
     let params = |id: NodeId| doc.node(id).unwrap().appearance.effects[0].params.clone();
     // Whole numbers are stored as JSON integers: Bend compares by value.
-    assert_eq!((params(first)["bend"].as_f64(), &params(first)["version"]), (Some(25.0), &json!(vectorcraft_doc::live::WARP_NET)));
+    assert_eq!((params(first)["bend"].as_f64(), &params(first)["version"]), (Some(25.0), &json!(genvector_doc::live::WARP_NET)));
     assert_eq!(params(second)["bend"].as_f64(), Some(25.0));
     assert!(params(second).get("version").is_none(), "{:?}", params(second));
 }
@@ -328,14 +328,14 @@ fn warp_options_edit_keeps_each_targets_map_version() {
 /// texture effect's `texturePath`) are the plug-in's: OK stores them, for a new effect and for an edit.
 #[test]
 fn a_plug_in_parameter_named_as_a_built_in_dialog_field_is_stored() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"styleChosen":{"type":"bool","default":false,"label":"Chosen"},
         "texturePath":{"type":"string","default":"","label":"Path"},
         "amount":{"type":"number","default":1,"min":0,"max":10,"label":"Amount"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.dialogkeys", "effect", params), tpl::ECHO, "", 1);
     let (mut app, id) = app();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
-    let stored = |app: &VectorcraftApp| app.session.doc().unwrap().doc.node(id).unwrap().appearance.effects[0].params.clone();
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let stored = |app: &GenVectorApp| app.session.doc().unwrap().doc.node(id).unwrap().appearance.effects[0].params.clone();
 
     app.run("effect.dialog", json!({"effect": "plugin.test.ui.dialogkeys", "item": null})).unwrap();
     let dialog = effect_dialog(&app);
@@ -363,13 +363,13 @@ fn a_plug_in_parameter_named_as_a_built_in_dialog_field_is_stored() {
 /// The same on a fill's own effect, and in the dialog's preview, which shows what OK will store.
 #[test]
 fn a_fill_s_plug_in_effect_previews_and_stores_such_a_parameter() {
-    use vectorcraft_plugins::wat as tpl;
+    use genvector_plugins::wat as tpl;
     let params = r#"{"styleChosen":{"type":"bool","default":false,"label":"Chosen"},
         "texturePath":{"type":"string","default":"","label":"Path"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.fillkeys", "effect", params), tpl::ECHO, "", 1);
     let (mut app, id) = app();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
-    let of_fill = |app: &VectorcraftApp| {
+    app.run("plugin.install", json!({"dataBase64": genvector_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let of_fill = |app: &GenVectorApp| {
         let node = app.session.doc().unwrap().doc.node(id).unwrap().clone();
         let fill = node.appearance.items.iter().position(|item| item.is_fill()).expect("a fill");
         (fill, node.appearance.items[fill].effects().first().map(|e| e.params.clone()))

@@ -2,7 +2,7 @@ use super::*;
 use crate::{Appearance, Node};
 use craft_geom::shapes;
 use std::sync::Arc;
-use vectorcraft_color::{Color, Paint};
+use genvector_color::{Color, Paint};
 
 #[test]
 fn hits_topmost() {
@@ -1606,7 +1606,7 @@ fn evaluated_art_is_not_kept_while_a_placed_document_may_show_in_it() {
     let spec = crate::live::BlendSpec { spacing: crate::live::BlendSpacing::Steps(200), ..Default::default() };
     d.insert(Some(l), 0, Node::new(blend, NodeKind::Blend { children: keys, spec: Box::new(spec) })).unwrap();
     let placed = crate::PlacedDocument {
-        link: crate::LinkInfo::new("/art/logo.vectorcraft"),
+        link: crate::LinkInfo::new("/art/logo.genvector"),
         key: "logo".into(),
         bounding: false,
         page_box: crate::PageBox::Crop,
@@ -1749,7 +1749,7 @@ fn a_kept_evaluation_is_stale_after_a_swatch_changes() {
     assert!(!e.is_of(&d, &n, 7));
     let mut d = Document::new(100.0, 100.0);
     let e = kept_evaluation(&d, &n);
-    d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Added".into(), swatches: vec![] });
+    d.swatch_groups.push(genvector_color::SwatchGroup { name: "Added".into(), swatches: vec![] });
     assert!(!e.is_of(&d, &n, 7));
 }
 
@@ -2525,7 +2525,7 @@ fn select_behind_in_isolation_matches_the_list_lookup_on_random_documents() {
 
 /// Times Select Behind in an isolated group of 200 and of 1,000 overlapping squares, the set lookup
 /// against the ordered-list lookup, alternating the two in one process:
-/// `cargo test --release -p vectorcraft-doc --lib -- --ignored --nocapture select_behind_isolation_timing`.
+/// `cargo test --release -p genvector-doc --lib -- --ignored --nocapture select_behind_isolation_timing`.
 #[test]
 #[ignore = "a timing, not a check"]
 fn select_behind_isolation_timing() {
@@ -3589,7 +3589,7 @@ fn a_parts_outline_leaves_out_hidden_art_of_nested_reshaped_symbol_instances() {
 /// canvas draws nothing of it. At the art's natural size the same art is picked.
 #[test]
 fn symbol_art_past_the_object_limit_picks_nothing() {
-    use vectorcraft_color::{Gradient, GradientPaint};
+    use genvector_color::{Gradient, GradientPaint};
     let mut d = Document::new(400.0, 400.0);
     let l = d.layers[0].id;
     let leaf = Arc::new(Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)), Appearance::default_art()));
@@ -3673,7 +3673,7 @@ fn picking_in_9_slice_art_reads_the_symbol_list_once() {
 /// the guides on its own would pass [`crate::MAX_SYMBOL_NODES`] objects.
 #[test]
 fn objects_of_a_clip_group_in_one_cell_are_placed_with_it() {
-    use vectorcraft_color::{Gradient, GradientPaint};
+    use genvector_color::{Gradient, GradientPaint};
     let mut d = Document::new(400.0, 400.0);
     let l = d.layers[0].id;
     let leaf = Arc::new(Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)), Appearance::default_art()));

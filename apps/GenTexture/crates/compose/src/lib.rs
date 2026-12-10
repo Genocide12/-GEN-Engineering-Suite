@@ -1,4 +1,4 @@
-//! # texturecraft-compose
+//! # gentexture-compose
 //!
 //! The CPU layer-stack evaluator: [`eval::composite_tiles`] turns a texture set's layers, masks,
 //! fills and painted pixels into one image per channel, tile by tile in parallel, including the

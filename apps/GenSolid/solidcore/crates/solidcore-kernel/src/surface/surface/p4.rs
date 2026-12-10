@@ -62,7 +62,7 @@
 //!   curve on the surface and the line are the same curve, parameter for parameter, and an
 //!   analytic curve has its intersections with lines and circles in closed form, where a
 //!   curve on a surface needs a cache and a subdivision solve
-//!   (tangency-labs/solidcraft#11574). The seam checks intersect the line in the seam's
+//!   (tangency-labs/gensolid#11574). The seam checks intersect the line in the seam's
 //!   place and read the seam itself everywhere else.
 //! - **Classification** (`sm_ClassifyCurveSurfaceXSectPoint`) returns the outputs as
 //!   [`XsectClassification`]; an out-of-domain guess keeps its unclamped values, as
@@ -2165,7 +2165,7 @@ pub fn classify_curve_surface_xsect_point(
 /// when it cannot; and by a solve that knows its distance tolerance,
 /// `intersection_tolerance`.
 ///
-/// Not upstream (solidcraft#19692): where a line (the curve, or the surface's flat normal
+/// Not upstream (gensolid#19692): where a line (the curve, or the surface's flat normal
 /// section) meets the other's osculating circle, its two crossings are one tangent point
 /// only when the chord's midpoint lies on the circle within the solve's distance tolerance
 /// (and within the band, as upstream). Upstream merges them whenever the chord is shorter
@@ -2447,7 +2447,7 @@ pub fn classify_curve_surface_xsect_point_with(
     }
     let tol_3d = curve_tol + surface_tol;
     // the tangent point of a line and a circle is one only on the circle within the
-    // solve's tolerance, never past the band (solidcraft#19692)
+    // solve's tolerance, never past the band (gensolid#19692)
     let point_tol = intersection_tolerance.map_or(tol_3d, |tol| tol.min(tol_3d));
     let contact_tol = if topology == [true; 2] {
         contact_tol_3d(k)
@@ -2863,7 +2863,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#11574: a native cone's or cylinder's seam runs along a
+    /// tangency-labs/gensolid#11574: a native cone's or cylinder's seam runs along a
     /// ruling, a line that is the seam curve on the surface parameter for parameter,
     /// whichever NURB direction is the sweep, inside out or not, bounded or not. A
     /// sphere's and a torus's seams have none.

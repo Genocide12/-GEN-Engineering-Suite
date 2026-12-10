@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use egui::{Label, RichText, Sense, Stroke, StrokeKind, Tooltip, Ui};
-use texturecraft_engine::compose::cache_budget;
-use texturecraft_render::gpu_memory::GpuMemoryBudget;
+use gentexture_engine::compose::cache_budget;
+use gentexture_render::gpu_memory::GpuMemoryBudget;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::theme::Tokens;
 
@@ -14,13 +14,13 @@ const RAM_CACHE_RETRY: Duration = Duration::from_millis(100);
 const FOCUS_STROKE_PT: f32 = 1.0;
 
 /// Cache usage beside the version and graphics API, with exact bytes available to assistive technology.
-pub(super) fn show(app: &TextureCraftApp, ui: &mut Ui, tokens: Tokens) {
+pub(super) fn show(app: &GenTextureApp, ui: &mut Ui, tokens: Tokens) {
     let adapter = app.gpu.as_ref().map_or_else(|| tr("no GPU"), |gpu| gpu.adapter.as_str());
     let gpu_bytes = app.gpu.as_ref().and_then(crate::gpu::GpuLink::viewport_cache_bytes);
     let gpu_cap = GpuMemoryBudget::from_megabytes(app.ui.prefs.gpu_memory_budget_mb).chosen_bytes;
     let usage = gpu_bytes.map_or_else(|| "—".to_owned(), |bytes| compact(bytes, gpu_cap));
     let cache = trf("GPU cache: {usage}", &[("usage", &usage)]);
-    let version = trf("Version: {version} ({gpu})", &[("version", &texturecraft_engine::VERSION), ("gpu", &adapter)]);
+    let version = trf("Version: {version} ({gpu})", &[("version", &gentexture_engine::VERSION), ("gpu", &adapter)]);
     let text = RichText::new(format!("{cache} | {version}")).small().color(tokens.text_dim);
     let status = ui.add(Label::new(text).sense(Sense::focusable_noninteractive()));
 
@@ -114,11 +114,11 @@ mod tests {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
 
         // Keep viewport work from competing with the GPU status driven by this fixture
-        let session = texturecraft_engine::Session::closed().unwrap();
+        let session = gentexture_engine::Session::closed().unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let used = 3 * BYTES_PER_GIB / 2;
         let mut gpu = crate::gpu::tests::link_with_cache_bytes(used);
         gpu.adapter = "Test adapter (Vulkan)".into();

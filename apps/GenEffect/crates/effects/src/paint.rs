@@ -26,11 +26,11 @@
 //! Source & Paint"), only earlier paint ("Paint Only"), or only the previous stroke ("Last
 //! Stroke Only").
 
-use effectcraft_color::{BlendMode, blend_pixel, luminance};
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::build::Ids;
-use effectcraft_project::{GroupKind, Node, ParamUi, PropGroup};
-use effectcraft_raster::{Image, Px};
+use geneffect_color::{BlendMode, blend_pixel, luminance};
+use geneffect_keyframe::{ShapePath, Value};
+use geneffect_project::build::Ids;
+use geneffect_project::{GroupKind, Node, ParamUi, PropGroup};
+use geneffect_raster::{Image, Px};
 use rayon::prelude::*;
 
 use crate::util::hidden;
@@ -119,7 +119,7 @@ pub struct BrushTip {
     pub spacing: f64,
 }
 
-/// The Brushes panel's preset tips: original EffectCraft data (a size ladder of hard and soft
+/// The Brushes panel's preset tips: original GenEffect data (a size ladder of hard and soft
 /// round tips plus a few flat calligraphic tips).
 pub const BRUSH_PRESETS: &[BrushTip] = &[
     BrushTip { name: "Hard Round 1 px", diameter: 1.0, angle: 0.0, roundness: 100.0, hardness: 100.0, spacing: 25.0 },

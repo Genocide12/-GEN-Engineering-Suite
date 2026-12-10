@@ -20,7 +20,7 @@
     "method": "the leg stays: bbox y 0..60; the flange stands on the top face of the bar from the base's underside z = 0 to its height 15 (x 0..160 covers the bar and the leg)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#634"
+      "tangency-labs/gensolid#634"
     ],
     "what": "the same bar with its leg and a 15 mm inside flange on the bar's top edge, folded"
   },
@@ -50,7 +50,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#634"
+    "tangency-labs/gensolid#634"
   ],
   "traced_ops": [
     "planar_faces",
@@ -68,6 +68,6 @@
   "ungraded": [],
   "what": "the same bar with its leg and a 15 mm inside flange on the bar's top edge, folded",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

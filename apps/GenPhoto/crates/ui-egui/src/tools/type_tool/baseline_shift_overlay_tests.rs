@@ -2,16 +2,16 @@
 //! underline move with them.
 
 use craft::text::ui::editor::{CaretAffinity, TextEditorHost as _};
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 use serde_json::json;
 
-use super::PhotocraftApp;
+use super::GenPhotoApp;
 use super::host::LayerHost;
 use super::layout::layout;
 
 /// "ABCD EFGH" in a box that wraps it after the space, raised by `shift` points, open in the editor.
-fn editing(shift: f32) -> (Box<PhotocraftApp>, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn editing(shift: f32) -> (Box<GenPhotoApp>, LayerId) {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     let made = app.run("type.create", json!({"text": "ABCD EFGH", "size": 24, "box": [100, 100, 90, 200], "baselineShift": shift})).unwrap();
     let id = LayerId(made["layer"].as_u64().unwrap());
@@ -21,15 +21,15 @@ fn editing(shift: f32) -> (Box<PhotocraftApp>, LayerId) {
 }
 
 /// The top of the layer's drawn glyphs, document y.
-fn ink_top(app: &mut PhotocraftApp, id: LayerId) -> f64 {
+fn ink_top(app: &mut GenPhotoApp, id: LayerId) -> f64 {
     let (l, aff, _) = layout(app, id).unwrap();
-    let [x0, y0, _, _] = photocraft_text::render::ink_bounds(&l).unwrap();
-    aff.apply(photocraft_geom::Point::new(x0, y0)).y
+    let [x0, y0, _, _] = genphoto_text::render::ink_bounds(&l).unwrap();
+    aff.apply(genphoto_geom::Point::new(x0, y0)).y
 }
 
 /// The document y of each mark the editor draws over the text: the caret inside a line and at the end of the
 /// soft-wrapped first line, the selection highlight's corners and the composition underline's ends.
-fn marks(app: &mut PhotocraftApp, id: LayerId) -> Vec<f64> {
+fn marks(app: &mut GenPhotoApp, id: LayerId) -> Vec<f64> {
     let (l, _, _) = layout(app, id).unwrap();
     assert_eq!(l.lines.iter().map(|ln| ln.range.clone()).collect::<Vec<_>>(), [0..5, 5..9], "the box wraps the text after the space");
     let mut host = LayerHost::new(app, id);

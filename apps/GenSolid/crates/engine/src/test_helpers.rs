@@ -6,8 +6,8 @@
 
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Document, FeatureKind, MeshData};
+use gensolid_derive::json;
+use gensolid_doc::{Document, FeatureKind, MeshData};
 
 use crate::Session;
 
@@ -16,7 +16,7 @@ pub(crate) struct Folder(pub std::path::PathBuf);
 
 impl Folder {
     pub(crate) fn new(name: &str) -> Folder {
-        let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-{name}-{}", std::process::id()));
+        let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir)
     }
@@ -35,7 +35,7 @@ impl Drop for Folder {
 /// to `canvas.insert` and `canvas.decal` as a file, never as text.
 pub(crate) fn image_file(bytes: &[u8]) -> String {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-test-images-{}", std::process::id()));
+    let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-test-images-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{}.img", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     std::fs::write(&path, bytes).unwrap();
@@ -105,8 +105,8 @@ pub(crate) fn w23_assembly_sheet() -> (Session, std::collections::BTreeMap<Strin
 /// A design whose only feature imports a 10 x 20 x 30 mm box as the mesh body `Mesh`. The
 /// schema tests (`schema/mesh_tests.rs`) convert it too.
 pub(crate) fn imported_box() -> Session {
-    let body = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 20., 30.)).unwrap();
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap();
+    let body = gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(10., 20., 30.)).unwrap();
+    let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap();
     let mut doc = Document::default();
     doc.add_feature(
         FeatureKind::MeshImport {

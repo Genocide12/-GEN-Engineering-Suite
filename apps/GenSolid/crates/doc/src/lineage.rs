@@ -9,13 +9,13 @@
 //! bodies the feature built itself (whose faces are named by their role: the sketch curve they
 //! sweep, the cap they are). Naming (`history_names`) reads it; nothing here samples geometry.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::sync::{Arc, OnceLock};
 
 use cad_values::{Region2, Vec3};
-use solidcraft_feature_mesh_fit::ops::mesh::{FACE_ORDER_VERSION, ReconstructionKind};
-use solidcraft_kernel::Body;
-use solidcraft_kernel::history::{BodyHistory, Change, EdgeProv, FaceOrigin, FaceProv, History};
+use gensolid_feature_mesh_fit::ops::mesh::{FACE_ORDER_VERSION, ReconstructionKind};
+use gensolid_kernel::Body;
+use gensolid_kernel::history::{BodyHistory, Change, EdgeProv, FaceOrigin, FaceProv, History};
 
 use crate::SolvedSketch;
 
@@ -419,7 +419,7 @@ pub(crate) struct ThinWallRoles {
     pub curves: Vec<String>,
     pub distances: [f64; 2],
     /// The free-form pieces of the wall's outline with the curve (index in `curves`) each is an
-    /// offset of and its side, true for the left (`solidcraft_sketch::offset_owners`): named
+    /// offset of and its side, true for the left (`gensolid_sketch::offset_owners`): named
     /// `wall:<curve>:left` or `:right` as a line's or an arc's offset is. Empty for walls that
     /// keep a face per piece (saved before whole curves), whose pieces stay unnamed.
     pub owners: Vec<(cad_values::Seg2, usize, bool)>,
@@ -619,7 +619,7 @@ pub(crate) fn box_tool(body: Body) -> Traced {
         sources
             .iter()
             .map(|source| match source {
-                Some(solidcraft_kernel::FaceSource::Box { axis, high, .. }) => {
+                Some(gensolid_kernel::FaceSource::Box { axis, high, .. }) => {
                     ["x", "y", "z"].get(usize::from(*axis)).map(|a| vec![format!("{}{a}", if *high { "+" } else { "-" })]).unwrap_or_default()
                 }
                 _ => Vec::new(),
@@ -739,13 +739,13 @@ pub(crate) fn reconstructed_tool(body: Body, positions: &[Vec3], triangles: &[[u
         ReconstructionKind::Analytic => 0,
         ReconstructionKind::Faceted => 1,
     };
-    mesh_faces_named(body, b"solidcraft-mesh-reconstruction-v6", FACE_ORDER_VERSION, kind, positions, triangles, tolerance)
+    mesh_faces_named(body, b"gensolid-mesh-reconstruction-v6", FACE_ORDER_VERSION, kind, positions, triangles, tolerance)
 }
 
 /// A mesh rebuilt by Convert Mesh's Reconstruct method (crates/feature-mesh-fit/src/untessellator), its faces named
 /// like [`reconstructed_tool`]'s, under a prefix of their own: the face order is untessellator's.
 pub(crate) fn reconstructed_primitives_tool(body: Body, positions: &[Vec3], triangles: &[[u32; 3]], tolerance: f64) -> Traced {
-    mesh_faces_named(body, b"solidcraft-mesh-untessellate-v1", 1, 0, positions, triangles, tolerance)
+    mesh_faces_named(body, b"gensolid-mesh-untessellate-v1", 1, 0, positions, triangles, tolerance)
 }
 
 /// Each face of a body rebuilt from a mesh named `mesh:<digest>:face:<k>`, the digest of the
@@ -789,7 +789,7 @@ pub(crate) fn linked_tool(body: Body, fid: u64, carried: &[String]) -> Traced {
 }
 
 /// [`linked_tool`] for a body whose face `k` was face `source[k]` of the body the roles and
-/// carried names are of (an import's part healed: `solidcraft_kernel::HealedBody::face_source`):
+/// carried names are of (an import's part healed: `gensolid_kernel::HealedBody::face_source`):
 /// each face keeps the roles of the face it was, so a reference to a face of the body as read
 /// finds the same face, and one to a face the heal removed finds nothing.
 pub(crate) fn linked_tool_from(body: Body, fid: u64, carried: &[String], source: Option<&[usize]>) -> Traced {
@@ -1161,7 +1161,7 @@ fn sheet_role(
     let toward = |key: &str| {
         let i = sheet.sheet.panels.iter().position(|p| p.name == key)?;
         sheet.sheet.joints.iter().find_map(|j| match &j.kind {
-            solidcraft_feature_sheet_metal::JointKind::Bend(b) if j.b.panel == i => Some(b.toward_material),
+            gensolid_feature_sheet_metal::JointKind::Bend(b) if j.b.panel == i => Some(b.toward_material),
             _ => None,
         })
     };
@@ -1227,7 +1227,7 @@ fn sheet_role(
             let joins = |key: &str| {
                 let i = sheet.sheet.panels.iter().position(|p| p.name == key)?;
                 sheet.sheet.joints.iter().find_map(|j| match &j.kind {
-                    solidcraft_feature_sheet_metal::JointKind::Bend(_) if j.b.panel == i => Some([j.a.panel, j.b.panel]),
+                    gensolid_feature_sheet_metal::JointKind::Bend(_) if j.b.panel == i => Some([j.a.panel, j.b.panel]),
                     _ => None,
                 })
             };
@@ -1487,7 +1487,7 @@ fn order_legacy_family(bodies: &mut [crate::ModelBody], members: &[usize], doc: 
                 m.triangles
                     .iter()
                     .filter_map(|t| m.tri(t))
-                    .map(|[a, b, c]| solidcraft_geom::compare::closest_on_triangle(*p, a, b, c).dist(*p))
+                    .map(|[a, b, c]| gensolid_geom::compare::closest_on_triangle(*p, a, b, c).dist(*p))
                     .fold(f64::INFINITY, f64::min)
             })
             .fold(0.0, f64::max)

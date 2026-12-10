@@ -11,7 +11,7 @@ use std::sync::Arc;
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, OpenOptions};
 use serde_json::Value;
-use texturecraft_engine::formats::MeshReference;
+use gentexture_engine::formats::MeshReference;
 
 use crate::{AutomationError, bad};
 
@@ -97,7 +97,7 @@ impl AuthorizedWorkspace {
     }
 
     /// Refuse a reference that cannot fit before reserving storage for its contents.
-    pub(crate) fn read_reference_within(&self, dir: &str, rel: &str, limit: u64) -> texturecraft_formats::Result<MeshReference> {
+    pub(crate) fn read_reference_within(&self, dir: &str, rel: &str, limit: u64) -> gentexture_formats::Result<MeshReference> {
         let Some(root) = self.read.as_ref() else { return Ok(MeshReference::Missing) };
         let folder = if dir == "." { root.try_clone().ok() } else { relative_path(dir).ok().and_then(|dir| root.open_dir(dir).ok()) };
         let Some(folder) = folder else { return Ok(MeshReference::Missing) };
@@ -116,7 +116,7 @@ impl AuthorizedWorkspace {
 
         Ok(match file.metadata() {
             Ok(meta) if meta.is_file() && meta.len() > limit => {
-                return Err(texturecraft_formats::FormatError::TooLarge(format!("{} exceeds the remaining Max RAM for file work allowance", rel.display())));
+                return Err(gentexture_formats::FormatError::TooLarge(format!("{} exceeds the remaining Max RAM for file work allowance", rel.display())));
             }
 
             Ok(meta) if meta.is_file() => {
@@ -303,8 +303,8 @@ fn names_host_path(params: &Value) -> bool {
 /// All of `file`'s `len` bytes; memory the system cannot give is an error, not an abort
 pub(crate) fn read_file(file: impl Read, len: u64, path: &str) -> Result<Vec<u8>, AutomationError> {
     // A file that grows or shrinks during the read is an error, never part of it
-    texturecraft_engine::formats::read_whole(file, len, Path::new(path)).map_err(|e| match e {
-        texturecraft_engine::formats::FormatError::Io(e) => AutomationError::Io(format!("cannot read {path}: {e}")),
+    gentexture_engine::formats::read_whole(file, len, Path::new(path)).map_err(|e| match e {
+        gentexture_engine::formats::FormatError::Io(e) => AutomationError::Io(format!("cannot read {path}: {e}")),
         e => bad(e.to_string()),
     })
 }
@@ -433,7 +433,7 @@ mod tests {
     #[test]
     fn registry_path_params_are_classified() {
         let probe = json!({"path": "/outside/probe", "dir": "/outside", "mesh": "/outside/m.obj"});
-        let open: Vec<&str> = texturecraft_engine::command_specs()
+        let open: Vec<&str> = gentexture_engine::command_specs()
             .iter()
             .filter(|c| c.params.contains("path") || c.params.contains("{dir"))
             .filter(|c| authorize_command(c.id, &probe).is_ok())

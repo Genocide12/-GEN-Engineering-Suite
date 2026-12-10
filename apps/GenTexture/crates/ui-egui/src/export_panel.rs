@@ -2,7 +2,7 @@
 
 use egui::Ui;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::theme::{Tokens, caption};
 use crate::widgets::primary_button;
@@ -14,7 +14,7 @@ const EXPORT_BUTTON_PADDING: egui::Vec2 = egui::vec2(18.0, 5.0);
 const EXPORT_BUTTON_GAP: f32 = 12.0;
 
 /// The Export panel body (a rail popup or dock tab); its buttons need an open project
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut GenTextureApp, ui: &mut Ui) {
     ui.label(caption(&tr("Export").to_uppercase()));
     let project_open = app.session.project_open;
     let tokens = Tokens::get(ui.ctx());

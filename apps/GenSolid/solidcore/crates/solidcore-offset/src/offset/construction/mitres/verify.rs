@@ -1,6 +1,6 @@
 //! Certified closedness and geometric verification of the Stage S2 raw offset surface (`Σ`).
 //!
-//! Upstream: none (solidcore-native, tangency-labs/solidcraft#13827 §1.2 and §6 step 2).
+//! Upstream: none (solidcore-native, tangency-labs/gensolid#13827 §1.2 and §6 step 2).
 //!
 //! | Rust                     | Upstream |
 //! |--------------------------|----------|

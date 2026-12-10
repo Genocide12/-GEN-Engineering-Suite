@@ -1,8 +1,8 @@
 use super::MergedHigh;
 use std::sync::Arc;
-use texturecraft_bake::{BakeError, BakePaintMap, BakeRequest, CageShell, HighPoly, HighPolyReach};
-use texturecraft_core::BakeSettings;
-use texturecraft_geom::{Bvh, Mesh};
+use gentexture_bake::{BakeError, BakePaintMap, BakeRequest, CageShell, HighPoly, HighPolyReach};
+use gentexture_core::BakeSettings;
+use gentexture_geom::{Bvh, Mesh};
 
 /// What a texture set's bake reads to place its transfer rays, owned so a worker thread can use it
 #[derive(Clone, Debug)]

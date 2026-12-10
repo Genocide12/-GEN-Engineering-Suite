@@ -85,7 +85,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request and incurs cost; needs a real GLB URL
   async fn test_smart_topology_webhook() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
     let request = Hunyuan3d3p1SmartTopologyRequest {
       input_file_url: "https://example.com/model.glb".to_string(),
@@ -102,7 +102,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually run — fires a real API request and incurs cost; needs a real GLB URL
   async fn test_smart_topology_queue() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
     let request = Hunyuan3d3p1SmartTopologyRequest {
       input_file_url: "https://example.com/model.glb".to_string(),

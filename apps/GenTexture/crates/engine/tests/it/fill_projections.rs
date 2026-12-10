@@ -1,10 +1,10 @@
 //! The 3D projection settings and the projection kinds of a fill, through engine commands
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, DepthCulling, FillSymmetry, LayerId, LayerKind, Projection, Projector, Sampling, UvTransform};
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, DepthCulling, FillSymmetry, LayerId, LayerKind, Projection, Projector, Sampling, UvTransform};
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 128).unwrap();
@@ -221,7 +221,7 @@ fn backface_culling_keeps_a_planar_projection_off_faces_turned_away() {
 /// A decal saved before decals were planar projections loads as a planar projection placed on its frame, cropped to it and off faces turned away
 #[test]
 fn saved_decals_load_as_planar_projections_placed_on_the_surface() {
-    use texturecraft_engine::core::{Backface, Decal, DecalFlip, DecalSymmetry, Fill, ShapeCrop};
+    use gentexture_engine::core::{Backface, Decal, DecalFlip, DecalSymmetry, Fill, ShapeCrop};
 
     // A decal saved with a mirrored copy and a flipped image keeps both
     let frame = Decal {
@@ -248,7 +248,7 @@ fn saved_decals_load_as_planar_projections_placed_on_the_surface() {
 /// A planar projection with a decal's look saves as a decal, so versions from before planar decals still read a decal; changed in any way it saves as a planar projection
 #[test]
 fn placed_planars_with_a_decals_look_save_as_decals() {
-    use texturecraft_engine::core::{Decal, Fill};
+    use gentexture_engine::core::{Decal, Fill};
     let frame = Decal {
         center: [0.0, 0.0, 1.0],
         normal: [0.0, 0.0, 1.0],
@@ -681,7 +681,7 @@ fn a_frame_takes_its_offset_rotation_and_scale_and_folds_its_projector_in_first(
     let (lo, hi) = s.mesh.bounds();
     assert!((Vec3::from(frame.center) - (lo + hi) * 0.5).length() < 1e-4, "offset 0 = the mesh's centre: {frame:?}");
 
-    let shown = texturecraft_engine::compose::frame_placement::placement(&projection(&s, layer), (lo, hi)).unwrap();
+    let shown = gentexture_engine::compose::frame_placement::placement(&projection(&s, layer), (lo, hi)).unwrap();
 
     assert!((shown.rotation[2] - 30.0).abs() < 1e-3 && shown.rotation[0].abs() < 1e-3, "the projector's turn shows as the frame's: {shown:?}");
 
@@ -695,7 +695,7 @@ fn a_frame_takes_its_offset_rotation_and_scale_and_folds_its_projector_in_first(
     assert!((narrow.size[0] - frame.size[0] * 0.5).abs() < 1e-4 && (narrow.size[1] - frame.size[1]).abs() < 1e-4, "Scale X halves the width");
 
     execute(&mut s, "layer.decal.set", &json!({"layer": layer.0, "frameRotation": [0, 0, 90], "merge": true})).unwrap();
-    let again = texturecraft_engine::compose::frame_placement::placement(&projection(&s, layer), (lo, hi)).unwrap();
+    let again = gentexture_engine::compose::frame_placement::placement(&projection(&s, layer), (lo, hi)).unwrap();
 
     assert!((again.rotation[2] - 90.0).abs() < 1e-3 && (again.scale[0] - shown.scale[0] * 0.5).abs() < 1e-4, "{again:?}");
     assert_eq!(s.history_labels().len(), steps + 1, "a drag is one undo step");
@@ -839,7 +839,7 @@ fn a_zero_depth_warp_can_move_its_frame() {
 
 #[test]
 fn a_procedural_mask_keeps_array_placement_scale_separate_from_pattern_scale() {
-    use texturecraft_engine::core::{EffectKind, Source};
+    use gentexture_engine::core::{EffectKind, Source};
     let mut s = session();
     let layer = checker_fill(&mut s);
     let added = execute(&mut s, "effect.add.fill", &json!({"layer": layer.0, "target": "mask", "procedural": "Checker", "scale": 4})).unwrap();
@@ -914,7 +914,7 @@ fn reset_fill_settings_keeps_the_projection_and_restores_its_defaults_in_one_und
     };
     let changed = fill(&s);
 
-    assert!(!texturecraft_engine::fill_reset_cmds::at_defaults(&changed.projection, changed.sampling));
+    assert!(!gentexture_engine::fill_reset_cmds::at_defaults(&changed.projection, changed.sampling));
 
     execute(&mut s, "layer.fill.resetProjection", &json!({"layer": layer.0})).unwrap();
     let reset = fill(&s);
@@ -923,7 +923,7 @@ fn reset_fill_settings_keeps_the_projection_and_restores_its_defaults_in_one_und
     assert_eq!(projector, Projector::depth_culled(), "a new planar's 3D settings and culling");
     assert_eq!(reset.sampling, Sampling { symmetry: changed.sampling.symmetry, ..Sampling::default() }, "the sampling is a new fill's; the symmetry stays");
     assert_eq!(reset.sources, changed.sources, "the material stays");
-    assert!(texturecraft_engine::fill_reset_cmds::at_defaults(&reset.projection, reset.sampling));
+    assert!(gentexture_engine::fill_reset_cmds::at_defaults(&reset.projection, reset.sampling));
 
     let steps = s.history_labels().len();
     execute(&mut s, "layer.fill.resetProjection", &json!({"layer": layer.0})).unwrap();

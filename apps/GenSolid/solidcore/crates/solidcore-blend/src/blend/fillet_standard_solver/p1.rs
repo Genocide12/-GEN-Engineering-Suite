@@ -54,7 +54,7 @@
 //! | [`JacobianSurfaces`]                                     | the `rpSurface1`, `rpSurface2` arguments of `LoadJacobian` |
 //!
 //! Deviations:
-//! - **The edge curve continued as its end span.** (not upstream, tangency-labs/solidcraft#20705)
+//! - **The edge curve continued as its end span.** (not upstream, tangency-labs/gensolid#20705)
 //!   [`CurveBasedFs::evaluate_base_curve`] continues the edge curve past its ends C-infinity
 //!   (its end span's polynomial, `CreateExtendedCurve`'s precise extension), where upstream
 //!   continues it G1. The variable radius solver reads the curve's parameter as the radius
@@ -4122,7 +4122,7 @@ mod tests {
         assert_eq!(fs.type_string(), "SmCurveBasedFS_TYPE");
     }
 
-    /// tangency-labs/solidcraft#20705: past an arc's end the edge curve runs on as its end
+    /// tangency-labs/gensolid#20705: past an arc's end the edge curve runs on as its end
     /// span's polynomial, so it stays on the arc's circle and its parameter keeps the speed it
     /// has at the end. A variable round reads its radius law by that parameter: with upstream's
     /// G1 extension (tangent kept, speed not) the radius by distance turned at the edge's end,

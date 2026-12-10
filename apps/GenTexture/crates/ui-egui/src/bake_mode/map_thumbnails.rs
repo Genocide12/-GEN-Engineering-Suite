@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
 use egui::{ColorImage, TextureHandle, TextureOptions};
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{BakedMap, BlockScales};
+use gentexture_engine::Session;
+use gentexture_engine::core::{BakedMap, BlockScales};
 
 /// Side of a thumbnail's texture, in pixels (twice the row's square, for high-density screens)
 const THUMBNAIL_PIXELS: u32 = 44;
@@ -44,7 +44,7 @@ impl MapThumbnails {
             return Some(texture.clone());
         }
 
-        let rgba = texturecraft_render::mesh_maps::mesh_map_rgba(baked, map, (THUMBNAIL_PIXELS, THUMBNAIL_PIXELS), cache.size, &cache.composite.block_scales);
+        let rgba = gentexture_render::mesh_maps::mesh_map_rgba(baked, map, (THUMBNAIL_PIXELS, THUMBNAIL_PIXELS), cache.size, &cache.composite.block_scales);
         let side = THUMBNAIL_PIXELS as usize;
         let image = ColorImage::from_rgba_unmultiplied([side, side], &rgba);
         let texture = context.load_texture(format!("bake_map_{texture_set}_{}", map.id()), image, TextureOptions::LINEAR);
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn a_thumbnail_is_kept_until_its_map_is_baked_again() {
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let mut session = gentexture_engine::sample_session(256, 64).unwrap();
         let context = egui::Context::default();
         let mut thumbnails = MapThumbnails::default();
         let map = *session.doc.baked[&0].maps.keys().next().expect("the sample has a baked map");
@@ -75,7 +75,7 @@ mod tests {
         assert_ne!(thumbnails.texture(&context, &session, 0, map).unwrap().id(), first.id(), "a new bake is drawn again");
 
         let mut tiled =
-            texturecraft_engine::Session::new_project("Tiles", texturecraft_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
+            gentexture_engine::Session::new_project("Tiles", gentexture_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
         let tiled_set = &mut tiled.doc.project.texture_sets[0];
         let tile = *tiled_set.uv_tiles.first().expect("the UDIM plane has UV tiles");
         tiled_set.tile_resolutions.insert(tile, 128);

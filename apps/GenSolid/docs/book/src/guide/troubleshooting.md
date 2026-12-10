@@ -1,8 +1,8 @@
-# Troubleshooting: SolidCraft won't start
+# Troubleshooting: GenSolid won't start
 
 ## 0.10.0 closes a few seconds after it starts (Windows)
 
-SolidCraft 0.10.0 crashes at startup on Windows PCs that draw with Direct3D 12 and the system
+GenSolid 0.10.0 crashes at startup on Windows PCs that draw with Direct3D 12 and the system
 shader compiler. That covers older Intel graphics, PCs without a graphics driver (the
 "Microsoft Basic Display Adapter"), virtual machines and Remote Desktop sessions. **Install
 0.10.1 or later**, which fixes it. Versions before 0.10.0 don't have this problem.
@@ -14,13 +14,13 @@ start), skips the "Recover unsaved design?" offer and draws with the software re
 anti-aliasing: the software renderer draws every sample on the processor. It still autosaves, and
 the next normal start offers what it kept.
 
-- Windows: run `solidcraft.exe --safe-mode` from a terminal in the install folder, or add
+- Windows: run `gensolid.exe --safe-mode` from a terminal in the install folder, or add
   ` --safe-mode` to the end of a shortcut's *Target*.
-- macOS: `open -a SolidCraft --args --safe-mode`
-- Linux: `solidcraft --safe-mode` (Flatpak: `flatpak run io.tangencylabs.solidcraft --safe-mode`)
+- macOS: `open -a GenSolid --args --safe-mode`
+- Linux: `gensolid --safe-mode` (Flatpak: `flatpak run io.tangencylabs.gensolid --safe-mode`)
 
-Setting `SOLIDCRAFT_SAFE_MODE=1` does the same. From 0.10.2, if two launches in a row stop
-before the window opens, the next one starts in safe mode by itself. `SOLIDCRAFT_RENDERER=cpu`
+Setting `GENSOLID_SAFE_MODE=1` does the same. From 0.10.2, if two launches in a row stop
+before the window opens, the next one starts in safe mode by itself. `GENSOLID_RENDERER=cpu`
 uses only the software renderer and keeps your settings.
 
 ## Safe graphics mode
@@ -33,7 +33,7 @@ path tracer. The view says "Started in safe graphics mode"; **Try full graphics*
 full graphics at the next start and offers a restart.
 
 The launch after a single failure tries full graphics again. If two full-graphics launches in a
-row fail, safe graphics mode stays on until you click **Try full graphics**, or until SolidCraft or
+row fail, safe graphics mode stays on until you click **Try full graphics**, or until GenSolid or
 a graphics driver is updated: a new version or driver tries full graphics again. The log says
 why a launch is in safe graphics mode. A full-graphics
 launch that runs a minute without losing its device clears the failures. To try it yourself, tick
@@ -41,38 +41,38 @@ Preferences › Graphics › **Start in safe graphics mode**; it applies to the 
 
 ## The window misbehaves after an update (window runner)
 
-SolidCraft now runs its window on its own window runner, which keeps pop-out windows smooth.
+GenSolid now runs its window on its own window runner, which keeps pop-out windows smooth.
 Safe graphics mode, and the software renderer it falls back to, use the earlier runner. If
 the window misbehaves in a way it didn't before (a key or text input that no longer works, a
-pop-out window, the title bar, the window's size or place), start SolidCraft with
-`SOLIDCRAFT_WINDOW_RUNNER=eframe` to run the earlier runner, and please report what you saw:
+pop-out window, the title bar, the window's size or place), start GenSolid with
+`GENSOLID_WINDOW_RUNNER=eframe` to run the earlier runner, and please report what you saw:
 
 ```sh
-SOLIDCRAFT_WINDOW_RUNNER=eframe solidcraft
+GENSOLID_WINDOW_RUNNER=eframe gensolid
 ```
 
 On Windows, run it once from PowerShell in a PowerShell of its own, so the setting doesn't stay for
-later launches: `powershell -NoProfile -Command '$env:SOLIDCRAFT_WINDOW_RUNNER="eframe"; & "C:\Program Files\SolidCraft\solidcraft.exe"'`.
+later launches: `powershell -NoProfile -Command '$env:GENSOLID_WINDOW_RUNNER="eframe"; & "C:\Program Files\GenSolid\gensolid.exe"'`.
 
 ## "Using software rendering because the graphics driver failed a start-up test"
 
-Before the window opens, SolidCraft tests the graphics driver in a separate, hidden process: it
+Before the window opens, GenSolid tests the graphics driver in a separate, hidden process: it
 makes the same graphics device the window would use, draws a small picture and reads it back. If
 that process crashes, hangs for a few seconds or draws the wrong colour, the driver could have
-taken SolidCraft down with it, so this launch opens on the software renderer instead and says so
+taken GenSolid down with it, so this launch opens on the software renderer instead and says so
 over the view. **Try again** tests the driver again and restarts. A test that only ran out of
 time is tried again at the next launch; a second one in a row is kept like a crash.
 
-The result is kept (in `gpu-probe.json` beside your settings) until SolidCraft or a graphics
+The result is kept (in `gpu-probe.json` beside your settings) until GenSolid or a graphics
 driver is updated, or a launch fails, so later launches don't wait for the test. The test uses
 your chosen graphics API. It doesn't run when there is nothing to test or it can't test what the
 window gets: in safe mode, with the software renderer chosen, with OpenGL chosen on Linux, and
-when `WGPU_BACKEND` names the API (that API is used as it is). `SOLIDCRAFT_GPU_PROBE=off` skips
-it and `SOLIDCRAFT_GPU_PROBE=always` runs it every launch.
+when `WGPU_BACKEND` names the API (that API is used as it is). `GENSOLID_GPU_PROBE=off` skips
+it and `GENSOLID_GPU_PROBE=always` runs it every launch.
 
 ## A design won't open or hangs while opening
 
-- **A design that stopped the app while it was being reopened is skipped once.** If SolidCraft
+- **A design that stopped the app while it was being reopened is skipped once.** If GenSolid
   crashes or hangs while reopening the designs from the last session, the next start does not
   reopen them: it says which design the last session stopped on and opens the start page
   instead, so the app stays usable. Open the design yourself if you want it; the skip clears
@@ -81,49 +81,49 @@ it and `SOLIDCRAFT_GPU_PROBE=always` runs it every launch.
   `<file>.bak` (see [Files](files.md)). Copy it to a new name ending in `.sc`, for
   example `bracket-previous.sc`, and open that. Work saved after the previous save is
   not in it.
-- **Check the crash reports.** If SolidCraft crashed while the design was open, the newest report
+- **Check the crash reports.** If GenSolid crashed while the design was open, the newest report
   in the `crashes` folder (see the table below) usually holds a `design.sc` with the
-  design as it was. `solidcraft-cli crashes` lists the reports.
+  design as it was. `gensolid-cli crashes` lists the reports.
 - **Unsaved designs** are in the `recovery` folder, not next to the file.
-- **Report it.** GitHub doesn't accept `.sc` (or `.solidcraft`) attachments, so zip the file
+- **Report it.** GitHub doesn't accept `.sc` (or `.gensolid`) attachments, so zip the file
   (`design.sc.zip`) and attach it to an issue, with the crash report if there is one.
 
 ## Reset the settings
 
-SolidCraft keeps its settings and its data in the folders below. All installed versions share
+GenSolid keeps its settings and its data in the folders below. All installed versions share
 them. No version changes anything outside them: no system settings, drivers or registry
-entries. Quit SolidCraft, then **rename** (don't delete) the folders. SolidCraft starts with
+entries. Quit GenSolid, then **rename** (don't delete) the folders. GenSolid starts with
 defaults and makes new ones. Rename them back to restore your settings, or send them to us
 with a bug report.
 
 | System | Settings (`app.ron`, `graphics.json`) | Data (`recovery`, `crashes`, `control`, thumbnails) |
 |---|---|---|
-| Windows | `%APPDATA%\SolidCraft` | `%LOCALAPPDATA%\SolidCraft` |
-| macOS | `~/Library/Application Support/SolidCraft` | (the same folder) |
-| Linux | `~/.local/share/solidcraft` | (the same folder); thumbnails in `$XDG_CACHE_HOME/SolidCraft` or `/tmp/SolidCraft` |
-| Linux (Flatpak) | `~/.var/app/io.tangencylabs.solidcraft/data/solidcraft` | (the same folder) |
+| Windows | `%APPDATA%\GenSolid` | `%LOCALAPPDATA%\GenSolid` |
+| macOS | `~/Library/Application Support/GenSolid` | (the same folder) |
+| Linux | `~/.local/share/gensolid` | (the same folder); thumbnails in `$XDG_CACHE_HOME/GenSolid` or `/tmp/GenSolid` |
+| Linux (Flatpak) | `~/.var/app/io.tangencylabs.gensolid/data/gensolid` | (the same folder) |
 
 On Windows, paste `%APPDATA%` or `%LOCALAPPDATA%` into the Explorer address bar to open the
 folder.
 
 - The **`recovery`** folder holds autosaves of designs that were never saved. Rename the data
-  folder rather than deleting it, so you can still open those autosaves (`.sc` files, or `.solidcraft` from earlier releases)
+  folder rather than deleting it, so you can still open those autosaves (`.sc` files, or `.gensolid` from earlier releases)
   with File > Open.
 - The **`crashes`** folder holds crash reports. Please attach the newest one to a bug report.
 
-From 0.10.2, SolidCraft also checks the settings files at start. A file it can't read is renamed
-to `app.ron.bad-<time>` or `graphics.json.bad-<time>`, and SolidCraft starts with defaults
+From 0.10.2, GenSolid also checks the settings files at start. A file it can't read is renamed
+to `app.ron.bad-<time>` or `graphics.json.bad-<time>`, and GenSolid starts with defaults
 instead.
 
 ## "No graphics adapter" or nothing happens at all
 
-SolidCraft needs Direct3D 12 or Vulkan on Windows, Metal on macOS, and Vulkan or OpenGL on
+GenSolid needs Direct3D 12 or Vulkan on Windows, Metal on macOS, and Vulkan or OpenGL on
 Linux. Without a graphics driver it falls back to the system's software renderer (WARP on
 Windows, llvmpipe or lavapipe on Linux), which is slow but works. From 0.10.2, if no window can
-be opened at all, SolidCraft tries the software renderer once and otherwise shows a message
+be opened at all, GenSolid tries the software renderer once and otherwise shows a message
 saying what failed (earlier versions closed without a word).
 
-On Windows, if the graphics API cannot create the window's renderer, SolidCraft tries the
+On Windows, if the graphics API cannot create the window's renderer, GenSolid tries the
 remaining APIs in order: Vulkan → Direct3D 12 → OpenGL, then software rendering. The status
 message and **Preferences › Graphics** say which API failed and why. The saved graphics
 preference stays unchanged. With an explicit `WGPU_BACKEND`, a failed start shows the error
@@ -133,23 +133,23 @@ Things to try:
 
 - Install the graphics driver from the GPU maker (Intel, AMD, NVIDIA) rather than Windows Update.
 - In a virtual machine, turn on 3D acceleration. Over Remote Desktop, try it on the machine itself.
-- Run `solidcraft --crash-log` to list recent crash reports, and attach the newest one to an
+- Run `gensolid --crash-log` to list recent crash reports, and attach the newest one to an
   issue.
 - On an Intel Mac (Intel Iris graphics, macOS 12), "Parent device is lost" at start comes from
-  the Metal compiler refusing wgpu's indirect-call validation shader. SolidCraft leaves that
+  the Metal compiler refusing wgpu's indirect-call validation shader. GenSolid leaves that
   validation off on Intel Macs. To change it, set `WGPU_VALIDATION_INDIRECT_CALL=1` (on) or `0`
   (off) before starting; a value you set is always kept.
 
-## The desktop stutters or freezes while SolidCraft builds bodies
+## The desktop stutters or freezes while GenSolid builds bodies
 
-Some graphics drivers hang on the shader SolidCraft uses to build bodies on the GPU, and the
-system then resets the GPU. SolidCraft already builds bodies on the CPU on the AMD FirePro
-D300/D500/D700 (Mac Pro 2013). On another GPU that does this, start SolidCraft with
-`SOLIDCRAFT_CPU_TESS=1` set to build bodies on the CPU, and open an issue with the GPU's name.
+Some graphics drivers hang on the shader GenSolid uses to build bodies on the GPU, and the
+system then resets the GPU. GenSolid already builds bodies on the CPU on the AMD FirePro
+D300/D500/D700 (Mac Pro 2013). On another GPU that does this, start GenSolid with
+`GENSOLID_CPU_TESS=1` set to build bodies on the CPU, and open an issue with the GPU's name.
 
 ## The interface looks blurry on Linux with display scaling
 
-On Linux, SolidCraft runs through XWayland whenever an X display is available, because file
+On Linux, GenSolid runs through XWayland whenever an X display is available, because file
 drag and drop from a file manager only works there (niri and Hyprland stay on native Wayland
 when Automatic is selected). A compositor that doesn't let X11 apps scale themselves draws an
 XWayland window at 100 % and stretches it to the monitor's scale, so text and icons look soft.
@@ -158,13 +158,13 @@ at any scale, 200 % included. The diagnostics in a bug report show it as about 1
 per point at a scale of 200 %. On Hyprland with `force_zero_scaling` and `GDK_SCALE` set, an
 XWayland UI can instead look ~2.5× oversized relative to the desktop (#10480).
 
-Run SolidCraft on native Wayland instead: Preferences › Graphics › **Window system** ›
+Run GenSolid on native Wayland instead: Preferences › Graphics › **Window system** ›
 Wayland, which applies at the next start (Automatic already picks Wayland on niri and Hyprland).
-Versions without that setting (0.21.0 and earlier) take `SOLIDCRAFT_WAYLAND=1` in the
+Versions without that setting (0.21.0 and earlier) take `GENSOLID_WAYLAND=1` in the
 environment:
 
 ```
-SOLIDCRAFT_WAYLAND=1 solidcraft
+GENSOLID_WAYLAND=1 gensolid
 ```
 
 On native Wayland, dropping files onto the window doesn't work; use File > Open or pass the file
@@ -175,24 +175,24 @@ has the details.
 ## Trackpad pinch does nothing on Linux
 
 A Wayland compositor reports touchpad gestures only to native Wayland windows. Through
-XWayland there is no gesture protocol, so a pinch never reaches SolidCraft at all (two-finger
-scrolling still works there, because X11 reports it as a wheel). Run SolidCraft on native
+XWayland there is no gesture protocol, so a pinch never reaches GenSolid at all (two-finger
+scrolling still works there, because X11 reports it as a wheel). Run GenSolid on native
 Wayland (see above) and pinch zooms the view at the cursor, as it already did on macOS and
 the browser.
 
-## SolidCraft closes right away on Windows
+## GenSolid closes right away on Windows
 
-A graphics driver can crash the app while it starts, before SolidCraft can show anything (an
+A graphics driver can crash the app while it starts, before GenSolid can show anything (an
 old Intel Vulkan driver, `igvk64.dll`, did). Windows' Event Viewer names the driver under
 *Windows Logs › Application* ("Faulting module name").
 
-SolidCraft lets wgpu, its graphics library, choose the graphics card. On Windows it starts
+GenSolid lets wgpu, its graphics library, choose the graphics card. On Windows it starts
 Direct3D 12 alone, as Firefox does with the same library, so the Vulkan and OpenGL drivers are
 not loaded unless you choose them; on macOS it uses Metal, on Linux Vulkan, then OpenGL.
 Choosing the API in **Preferences > Graphics > Graphics API**, or setting `WGPU_BACKEND`,
 starts only that one.
 
-If the window can't open, SolidCraft starts once more on the software renderer, which doesn't
+If the window can't open, GenSolid starts once more on the software renderer, which doesn't
 depend on the graphics driver. After a launch that failed to come up or lost its graphics device,
 the next one starts in safe graphics mode on the software renderer.
 
@@ -201,7 +201,7 @@ The page shows the current API separately from the saved choice. **Automatic** i
 Direct3D 12 on Windows. **Vulkan** enables GPU path tracing when the graphics device
 supports it. **Direct3D 12** and **OpenGL** remain available for compatibility.
 
-Use **Restart now** to apply the saved choice. SolidCraft asks about unsaved designs
+Use **Restart now** to apply the saved choice. GenSolid asks about unsaved designs
 before it closes and reopens saved designs after restarting. Canceling that save prompt
 keeps the app open; the selected API remains saved for the next start. Canceling
 Preferences restores the setting from when the dialog opened.
@@ -219,7 +219,7 @@ Preferences does not require commands, environment variables or editing settings
 
 ## GPU path tracing is unavailable in a Direct3D 12 session
 
-On Windows, GPU path tracing needs a Vulkan session. SolidCraft does not load Vulkan
+On Windows, GPU path tracing needs a Vulkan session. GenSolid does not load Vulkan
 behind a Direct3D 12 window, because initializing another installed driver can crash
 the process.
 
@@ -232,32 +232,32 @@ A successful Vulkan window does not guarantee that every GPU supports the path t
 If shader setup or a device capability still fails, Render reports that reason.
 The API switch does not reduce shader compiler memory use.
 
-With OpenGL on Windows, the window has the Windows title bar above SolidCraft's application bar
+With OpenGL on Windows, the window has the Windows title bar above GenSolid's application bar
 instead of using the application bar as its title bar. Some OpenGL drivers (older Intel HD and
 UHD graphics) otherwise show the picture a title bar's height lower than the window, so clicks
 land above what they point at.
 
-## SolidCraft restarted, saying the graphics device was reset
+## GenSolid restarted, saying the graphics device was reset
 
 When the graphics driver stops responding, the system resets it (on Windows, "Display driver
-stopped responding and has recovered"), and the graphics device SolidCraft draws with is gone
+stopped responding and has recovered"), and the graphics device GenSolid draws with is gone
 for good: the window can't draw anything more. On Linux that is when the driver reports the
 device lost (Vulkan's `VK_ERROR_DEVICE_LOST`), as after a GPU reset or, with some drivers, after
-waking from sleep. SolidCraft then closes, writes the unsaved changes of every open design for
+waking from sleep. GenSolid then closes, writes the unsaved changes of every open design for
 recovery, and starts again; the new window says what happened, with what the graphics driver
 reported, and offers the changes back. A design whose changes couldn't be written (no recovery
 folder, or the write failed) is named there instead. The old window
-closes on its own; SolidCraft doesn't wait for the driver to release it. If the device is reset
+closes on its own; GenSolid doesn't wait for the driver to release it. If the device is reset
 again within ten minutes of that restart, the next start uses software rendering, which doesn't
 depend on the graphics driver. Updating the graphics driver from the GPU maker usually stops the
 resets. Laptops that lose the device on waking from sleep (often with an NVIDIA GPU that doesn't
-drive the screen) can keep SolidCraft on the integrated GPU instead: Preferences › Graphics.
+drive the screen) can keep GenSolid on the integrated GPU instead: Preferences › Graphics.
 
-## SolidCraft closed while the GPU path tracer was being set up
+## GenSolid closed while the GPU path tracer was being set up
 
 Choosing **GPU path tracing** in the Render workspace first has the graphics driver compile the
 path tracer, which can take minutes. A few drivers crash while compiling it, and the crash takes
-SolidCraft with it; nothing inside SolidCraft can catch a crash inside the driver. SolidCraft
+GenSolid with it; nothing inside GenSolid can catch a crash inside the driver. GenSolid
 remembers that setup (`gpu-path-setup.json` in the settings folder) and doesn't run it again by
 itself on that graphics adapter and driver: the Render workspace says what happened and offers
 **Try again**. CPU ray tracing still works. A driver update also tries the setup again, and so
@@ -265,8 +265,8 @@ does deleting that file.
 
 ## A design saved by 0.10 won't open in an older version
 
-Designs saved by a newer SolidCraft use a newer file format. Older versions may refuse them with
-"this design was saved by a newer SolidCraft" and don't change the file: open them with the current
+Designs saved by a newer GenSolid use a newer file format. Older versions may refuse them with
+"this design was saved by a newer GenSolid" and don't change the file: open them with the current
 version. Recent versions open them with a notice, and a feature they can't read shows an error
 on the timeline; update to build it.
 
@@ -274,8 +274,8 @@ on the timeline; update to build it.
 
 If saving into *Documents* (or *Pictures*, *Desktop* and other protected folders) fails with a
 "File not found" message from the Windows save dialog and nothing is saved, Windows Security's
-*Controlled folder access* is probably blocking SolidCraft. Windows usually also shows an
+*Controlled folder access* is probably blocking GenSolid. Windows usually also shows an
 "Unauthorized changes blocked" notification. Either save to a folder that isn't protected, or
-allow SolidCraft: *Windows Security › Virus & threat protection › Ransomware protection ›
+allow GenSolid: *Windows Security › Virus & threat protection › Ransomware protection ›
 Controlled folder access › Allow an app through Controlled folder access*, then add
-`solidcraft.exe`.
+`gensolid.exe`.

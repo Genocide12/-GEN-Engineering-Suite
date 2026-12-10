@@ -1,15 +1,15 @@
-//! The router's exchange helpers ([`solidcraft_kernel_api::Exchange`]), as
-//! `solidcraft_kernel::step_string` and `solidcraft_kernel::step_brep_with_forms`, and the model
+//! The router's exchange helpers ([`gensolid_kernel_api::Exchange`]), as
+//! `gensolid_kernel::step_string` and `gensolid_kernel::step_brep_with_forms`, and the model
 //! cache's read of a stored body, [`decode_native_body`], which hands a body another kernel stored
 //! back to that kernel. CADIR
 //! (cadmpeg's neutral CAD model) is not the kernel's: `crates/cadmpeg` reads and writes it
 //! through `solidcore-cadir` (RFC 0021).
 
-use solidcraft_kernel_api::record::brep::{Brep, Surface};
-use solidcraft_kernel_api::{Exchange, OpKind, StepRefused};
+use gensolid_kernel_api::record::brep::{Brep, Surface};
+use gensolid_kernel_api::{Exchange, OpKind, StepRefused};
 
 use crate::{Which, which};
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// `text` as a STEP string literal, quoted and escaped.
 #[must_use]
@@ -36,7 +36,7 @@ pub fn step_brep_with_forms(record: &Brep, name: &str, use_form: fn(&Surface) ->
 /// # Errors
 /// Bytes that are not a stored body, or a body no kernel here reads back.
 pub fn decode_native_body(bytes: &[u8]) -> crate::Result<crate::Body> {
-    solidcraft_kernel_solidcore::decode_native_body_with(bytes, &crate::held_kernel::restore)
+    gensolid_kernel_solidcore::decode_native_body_with(bytes, &crate::held_kernel::restore)
 }
 
 #[cfg(test)]
@@ -48,8 +48,8 @@ mod tests {
     /// misses the cache (the design replays).
     #[test]
     fn a_registered_kernel_reads_back_the_bodies_it_stored() {
-        use solidcraft_kernel_api::record::Vec3;
-        use solidcraft_kernel_probe::{ProbeBox, ProbeKernel};
+        use gensolid_kernel_api::record::Vec3;
+        use gensolid_kernel_probe::{ProbeBox, ProbeKernel};
         let (bytes, back) = crate::held_kernel::with(std::sync::Arc::new(ProbeKernel), || {
             let boxed = crate::box_solid(Vec3::new(1.0, 2.0, 3.0), Vec3::new(4.0, 5.0, 6.0)).unwrap();
             assert!(boxed.held_body().is_some(), "the probe makes the box");

@@ -937,7 +937,7 @@ mod tests {
 
     /// `InvertPointNearSingularity` near an edge that is not collapsed (`gen1191`: the
     /// guess is at u = 0.996, and the boundary u = 1 runs from 4.003 to 36085 away from
-    /// the test point, tangency-labs/solidcraft#18052). The method assumes that boundary
+    /// the test point, tangency-labs/gensolid#18052). The method assumes that boundary
     /// is a pole, and its drops land at best 1163.2 from the test point (v = 0.4624),
     /// nearer than the guess (1395.2) but not the closest point: S(1, 0.41725) is
     /// certified 9.399 away. The test point dropped onto the boundary finds a point

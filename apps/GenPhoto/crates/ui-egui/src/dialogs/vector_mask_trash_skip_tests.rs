@@ -9,17 +9,17 @@ use egui::Modifiers;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
-use photocraft_engine::prefs::{RESET_WARNING_DIALOGS, WARNING_DIALOG_KEYS};
+use genphoto_engine::Session;
+use genphoto_engine::prefs::{RESET_WARNING_DIALOGS, WARNING_DIALOG_KEYS};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::dialogs::alerts;
 use crate::layers_panel_nodes::{drag, layer_id, thumb};
 use crate::mask_thumbs_ui::MaskKind;
 use crate::mask_trash_prompt::{MaskTrash, VECTOR_PREF, drop_action};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 const SKIP: &str = "Don't show again";
 
@@ -36,8 +36,8 @@ fn masked() -> Session {
 
 fn harness(s: Session) -> H {
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default())
     });
     let ctx = h.ctx.clone();
     let (r, _) = crate::control::ControlRequest::new("ui.set", json!({"dock": {"collapsed": ["color", "properties", "history", "navigator"]}}));
@@ -46,7 +46,7 @@ fn harness(s: Session) -> H {
     h
 }
 
-fn layer(h: &H) -> photocraft_doc::Layer {
+fn layer(h: &H) -> genphoto_doc::Layer {
     h.state().session.active().unwrap().doc.layer(layer_id(h.state(), "Masked")).unwrap().clone()
 }
 

@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-algo"
+name = "genphoto-algo"
 description = "Depth-agnostic, tile-aware CPU image filters (blur, sharpen, noise, distort, stylize)"
 version.workspace = true
 edition.workspace = true
@@ -14,9 +14,9 @@ craft-xml = { workspace = true }
 craft-develop = { workspace = true }
 craft-develop-model = { workspace = true }
 craft-metadata = { workspace = true }
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-raster = { workspace = true }
+genphoto-geom = { workspace = true }
+genphoto-color = { workspace = true }
+genphoto-raster = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rustfft = "6.4.1"
@@ -28,7 +28,7 @@ craft = { workspace = true, features = ["imaging"] }
 rayon = { workspace = true }
 
 [dev-dependencies]
-photocraft-testkit = { workspace = true }
+genphoto-testkit = { workspace = true }
 criterion = { workspace = true }
 
 [[bench]]

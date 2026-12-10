@@ -1,14 +1,14 @@
 //! #14264: actual accepted Convert to Profile form, its question and all three answers.
 use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
-use photocraft_doc::{Adjustment, Layer, LayerContent};
+use genphoto_doc::{Adjustment, Layer, LayerContent};
 use serde_json::json;
 
 use super::{alerts, convert_profile_adjustment_alert::ConvertProfileAdjustments};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-fn fixture(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn fixture(depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 8, "height": 8, "depth": depth, "background": "#c81e1e"})).unwrap();
     app.run("edit.assignProfile", json!({"profile": "srgb"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
@@ -31,7 +31,7 @@ fn fixture(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn open_profile_form(app: &mut PhotocraftApp, profile: &str) -> DialogId {
+fn open_profile_form(app: &mut GenPhotoApp, profile: &str) -> DialogId {
     crate::filter_dialog::open(app, "edit.convertToProfile").unwrap();
     let id = app.framework.dialogs.get::<HostedParamDialog>().unwrap().id();
     let ctx = app.ctx().clone();
@@ -39,30 +39,30 @@ fn open_profile_form(app: &mut PhotocraftApp, profile: &str) -> DialogId {
     id
 }
 
-fn form(app: &mut PhotocraftApp, profile: &str, flatten: bool) -> DialogId {
+fn form(app: &mut GenPhotoApp, profile: &str, flatten: bool) -> DialogId {
     let id = open_profile_form(app, profile);
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "flatten", json!(flatten)).unwrap();
     id
 }
 
-fn confirm(app: &mut PhotocraftApp, id: DialogId) {
+fn confirm(app: &mut GenPhotoApp, id: DialogId) {
     let ctx = app.ctx().clone();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
 }
 
-fn question(app: &PhotocraftApp) -> Option<DialogId> {
+fn question(app: &GenPhotoApp) -> Option<DialogId> {
     alerts::prompt_tagged::<ConvertProfileAdjustments>(app)
 }
 
-fn answer(app: &mut PhotocraftApp, choice: &str) {
+fn answer(app: &mut GenPhotoApp, choice: &str) {
     let id = question(app).expect("the adjustment question");
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, id, "choice", json!(choice)).unwrap();
     confirm(app, id);
 }
 
-fn has_hue(app: &PhotocraftApp) -> bool {
+fn has_hue(app: &GenPhotoApp) -> bool {
     app.session.active().unwrap().doc.walk().iter().any(|(_, _, layer)| matches!(layer.content, LayerContent::Adjustment(Adjustment::HueSaturation { .. })))
 }
 
@@ -90,7 +90,7 @@ fn ok_discards_hue_retains_smart_and_is_one_undo_step() {
     answer(&mut app, "proceed");
     assert!(!has_hue(&app));
     assert!(app.session.active().unwrap().doc.layers.iter().any(|layer| matches!(layer.content, LayerContent::Smart(_))));
-    assert_eq!(app.session.active().unwrap().doc.mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(app.session.active().unwrap().doc.mode, genphoto_color::ColorMode::Grayscale);
     assert_eq!(app.session.active().unwrap().history.past_len(), steps + 1);
     app.run("edit.undo", json!({})).unwrap();
     assert_eq!(*app.session.active().unwrap().doc, *before);
@@ -129,7 +129,7 @@ fn flatten_answer_uses_explicit_existing_flatten_command() {
     answer(&mut app, "alternate");
     assert!(question(&app).is_none());
     let doc = &app.session.active().unwrap().doc;
-    assert_eq!(doc.mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(doc.mode, genphoto_color::ColorMode::Grayscale);
     assert_eq!(doc.layers.len(), 1);
     assert!(doc.background().is_some());
     app.run("edit.undo", json!({})).unwrap();
@@ -168,8 +168,8 @@ fn an_answer_keeps_its_requesting_document_when_another_tab_is_active() {
     let other = app.session.active().unwrap().doc.id;
     answer(&mut app, "proceed");
     assert_eq!(app.session.active().unwrap().doc.id, original);
-    assert_eq!(app.session.documents().iter().find(|st| st.doc.id == other).unwrap().doc.mode, photocraft_color::ColorMode::Rgb);
-    assert_eq!(app.session.documents().iter().find(|st| st.doc.id == original).unwrap().doc.mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(app.session.documents().iter().find(|st| st.doc.id == other).unwrap().doc.mode, genphoto_color::ColorMode::Rgb);
+    assert_eq!(app.session.documents().iter().find(|st| st.doc.id == original).unwrap().doc.mode, genphoto_color::ColorMode::Grayscale);
 }
 
 #[test]
@@ -183,8 +183,8 @@ fn the_warning_shows_three_standard_actions_with_original_wording() {
         .with_size(egui::vec2(1000.0, 700.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h.get_by_role_and_label(Role::Button, "OK");
     h.get_by_role_and_label(Role::Button, "Cancel");
@@ -195,7 +195,7 @@ fn the_warning_shows_three_standard_actions_with_original_wording() {
 #[test]
 fn cancel_abandons_a_paused_action_without_running_its_tail() {
     use craft::automation::actions::{Action, ActionStep};
-    use photocraft_engine::actions_cmds::ActionsExt;
+    use genphoto_engine::actions_cmds::ActionsExt;
     let mut app = fixture(8);
     let mut action = Action::new(
         "Gray conversion",
@@ -235,7 +235,7 @@ fn other_adjustment_kinds_keep_the_existing_non_alert_path() {
 const ADDED_GRAY_DISCARD_KINDS: [&str; 3] = ["colorBalance", "vibrance", "blackWhite"];
 
 /// Replace Hue/Saturation with a real command-created new kind, nested beside retained Levels.
-fn added_kind_fixture(kind: &str, depth: u32) -> (Box<PhotocraftApp>, photocraft_doc::LayerId) {
+fn added_kind_fixture(kind: &str, depth: u32) -> (Box<GenPhotoApp>, genphoto_doc::LayerId) {
     let mut app = fixture(depth);
     app.session
         .edit("remove Hue fixture", |doc, active| {
@@ -272,7 +272,7 @@ fn added_kinds_alone_open_the_confirmation_and_ok_discards_nested_layers_once() 
         assert_eq!(*app.session.active().unwrap().doc, *before, "confirmation precedes conversion");
         answer(&mut app, "proceed");
         let st = app.session.active().unwrap();
-        assert_eq!(st.doc.mode, photocraft_color::ColorMode::Grayscale);
+        assert_eq!(st.doc.mode, genphoto_color::ColorMode::Grayscale);
         assert!(st.doc.layer(id).is_none(), "{kind}");
         assert!(st.doc.walk().iter().any(|(_, _, layer)| layer.name == "Keep Levels"));
         assert!(st.doc.layers.iter().any(|layer| matches!(layer.content, LayerContent::Smart(_))));
@@ -319,13 +319,13 @@ fn added_kinds_with_flatten_prechecked_keep_the_existing_single_background_path(
         confirm(&mut app, dialog);
         assert!(question(&app).is_none(), "{kind}");
         let doc = &app.session.active().unwrap().doc;
-        assert_eq!(doc.mode, photocraft_color::ColorMode::Grayscale);
+        assert_eq!(doc.mode, genphoto_color::ColorMode::Grayscale);
         assert_eq!(doc.layers.len(), 1);
         assert!(doc.background().is_some());
     }
 }
 
-fn live_profile_preview(app: &mut PhotocraftApp) {
+fn live_profile_preview(app: &mut GenPhotoApp) {
     app.sync_views();
     let ctx = app.ctx().clone();
     for _ in 0..3 {
@@ -339,9 +339,9 @@ fn live_profile_preview(app: &mut PhotocraftApp) {
 }
 
 /// A real playing action paused at its form, then at the question, with its live preview.
-fn paused_profile_question() -> (Box<PhotocraftApp>, DialogId, u64) {
+fn paused_profile_question() -> (Box<GenPhotoApp>, DialogId, u64) {
     use craft::automation::actions::{Action, ActionStep};
-    use photocraft_engine::actions_cmds::ActionsExt;
+    use genphoto_engine::actions_cmds::ActionsExt;
     let mut app = fixture(8);
     app.background_jobs = false;
     let mut action = Action::new(
@@ -413,10 +413,10 @@ fn delayed_host_close_does_not_abandon_a_new_playback_at_the_same_dialog_id() {
     crate::dialogs::take_results(&mut app, &ctx);
     assert_eq!(crate::actions::token_of(&app, source), Some(new_token));
     assert!(app.framework.dialogs.get::<HostedParamDialog>().is_some());
-    assert_eq!(app.session.active().unwrap().doc.mode, photocraft_color::ColorMode::Rgb);
+    assert_eq!(app.session.active().unwrap().doc.mode, genphoto_color::ColorMode::Rgb);
     confirm(&mut app, source);
     answer(&mut app, "proceed");
-    assert_eq!(app.session.active().unwrap().doc.mode, photocraft_color::ColorMode::Grayscale);
+    assert_eq!(app.session.active().unwrap().doc.mode, genphoto_color::ColorMode::Grayscale);
     assert!(app.session.active().unwrap().doc.layers.iter().any(|layer| layer.name == "Must not run"), "the new playback still resumes its own tail");
 }
 
@@ -448,7 +448,7 @@ fn an_adjustment_only_document_can_cancel_or_proceed_to_an_empty_gray_raster() {
                 assert_eq!(*st.doc, *before);
                 assert_eq!(st.history.past_len(), history);
             } else {
-                assert_eq!(st.doc.mode, photocraft_color::ColorMode::Grayscale);
+                assert_eq!(st.doc.mode, genphoto_color::ColorMode::Grayscale);
                 assert_eq!(st.doc.layers.len(), 1);
                 let layer = &st.doc.layers[0];
                 assert!(matches!(layer.content, LayerContent::Raster(_)));
@@ -465,7 +465,7 @@ fn an_adjustment_only_document_can_cancel_or_proceed_to_an_empty_gray_raster() {
 
 // Queue the real answer without draining it, as when another opening is installed before
 // the result drain. The old tag remains alive in the queued PromptAnswer.
-fn queue_answer(app: &mut PhotocraftApp, choice: &str) {
+fn queue_answer(app: &mut GenPhotoApp, choice: &str) {
     let prompt = question(app).unwrap();
     let ctx = app.ctx().clone();
     app.framework.dialogs.set_json_field(&ctx, prompt, "choice", json!(choice)).unwrap();

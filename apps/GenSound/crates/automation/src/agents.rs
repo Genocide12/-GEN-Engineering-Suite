@@ -1,15 +1,15 @@
-//! Agents in the open window: SoundCraft's side of the shared agent link.
+//! Agents in the open window: GenSound's side of the shared agent link.
 //!
-//! While agents may use SoundCraft, the desktop app serves them on loopback and publishes where in
+//! While agents may use GenSound, the desktop app serves them on loopback and publishes where in
 //! its settings folder (`craft_automation::agents::AgentLink`). Who lets them in: with the suite's
-//! `AI-MCP` flag the ArtCraft Launcher's *Settings › AI agents* switch; without it *Let AI agents use this window*
-//! on SoundCraft's *Preferences › AI Agents* ([`read_agents`]). Plain `soundcraft-cli mcp`
+//! `AI-MCP` flag the GenArt Launcher's *Settings › AI agents* switch; without it *Let AI agents use this window*
+//! on GenSound's *Preferences › AI Agents* ([`read_agents`]). Plain `gensound-cli mcp`
 //! reads that file before every tool call ([`live`], over the shared `craft_control::agents::Live`),
 //! so an MCP client's configuration holds no port and no token, and the app may start, quit or
-//! move to another port while the client stays connected. SoundCraft writes no MCP client
-//! configuration; the launcher adds it to clients, or the person registers `soundcraft-cli mcp`.
+//! move to another port while the client stays connected. GenSound writes no MCP client
+//! configuration; the launcher adds it to clients, or the person registers `gensound-cli mcp`.
 //!
-//! What is SoundCraft's here: its launcher id, its consent, its agent settings file
+//! What is GenSound's here: its launcher id, its consent, its agent settings file
 //! ([`SETTINGS_FILE`], which the app writes and the CLI reads), the folders a session is confined
 //! to ([`roots_for`]) and the `agent_folders` answer ([`folders_answer`]).
 
@@ -23,19 +23,19 @@ use std::time::Duration;
 use craft_control::agents::{self as shared, AgentFolders, AgentSettings, Consent, HeadlessFolders, Route};
 pub use craft_control::agents::{WhenAppClosed, mcp_flag};
 use serde_json::{Value, json};
-use soundcraft_engine::file_access::{self, AutomationRoots};
+use gensound_engine::file_access::{self, AutomationRoots};
 
 use crate::{Backend, Headless, Remote};
 
-/// The id the ArtCraft Launcher's app list names SoundCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "soundcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SoundCraft`).
-pub const APP_NAME: &str = "SoundCraft";
+/// The id the GenArt Launcher's app list names GenSound by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "gensound";
+/// The app's name in messages and its default agent folder (`Documents/GenArt/Agents/GenSound`).
+pub const APP_NAME: &str = "GenSound";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "soundcraft";
+pub const APP_EXE: &str = "gensound";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
 /// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
-/// when they change, so `soundcraft-cli mcp` reads the current choice before every tool call.
+/// when they change, so `gensound-cli mcp` reads the current choice before every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls.
 pub const FOLDERS_METHOD: &str = "agent.folders";
@@ -43,7 +43,7 @@ pub const FOLDERS_METHOD: &str = "agent.folders";
 /// The largest settings file read; the settings are a few short strings.
 const MAX_SETTINGS_FILE: u64 = 64 * 1024;
 
-/// SoundCraft's own consent in [`SETTINGS_FILE`], beside the shared settings: without the suite's
+/// GenSound's own consent in [`SETTINGS_FILE`], beside the shared settings: without the suite's
 /// `AI-MCP` flag, agents may use the open window ([`read_agents`]).
 pub const CONNECT_AGENTS: &str = "connectAgents";
 
@@ -68,8 +68,8 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
     read_agents(dir).0
 }
 
-/// The agent settings ([`read_settings`]) and SoundCraft's own consent ([`CONNECT_AGENTS`], as
-/// PhotoCraft's `integrations.connectAgents`) saved in `dir`, both from one read of the file, so a
+/// The agent settings ([`read_settings`]) and GenSound's own consent ([`CONNECT_AGENTS`], as
+/// GenPhoto's `integrations.connectAgents`) saved in `dir`, both from one read of the file, so a
 /// save that lands between two reads can't pair one file's settings with another's consent. The
 /// consent is off by default: off when the key is missing (also in a file saved before it
 /// existed, whatever Control Port it names) and off for a value that isn't `true`/`false`.
@@ -92,7 +92,7 @@ pub fn read_agents(dir: &Path) -> (AgentSettings, bool) {
 }
 
 /// Saves `settings` and the consent `connect_agents` ([`CONNECT_AGENTS`]) in `dir` (created when
-/// missing), replacing the file in one step so a `soundcraft-cli mcp` reading it at the same time
+/// missing), replacing the file in one step so a `gensound-cli mcp` reading it at the same time
 /// sees the old or the new settings, never half.
 pub fn write_settings(dir: &Path, settings: &AgentSettings, connect_agents: bool) -> Result<(), String> {
     let mut saved = serde_json::to_value(settings).map_err(|e| e.to_string())?;
@@ -104,12 +104,12 @@ pub fn write_settings(dir: &Path, settings: &AgentSettings, connect_agents: bool
     file_access::unconfined(|| {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let file = dir.join(SETTINGS_FILE);
-        soundcraft_engine::io::replace_file(&file.with_extension("json.tmp"), &file, &text).map_err(|e| e.to_string())
+        gensound_engine::io::replace_file(&file.with_extension("json.tmp"), &file, &text).map_err(|e| e.to_string())
     })
 }
 
-/// Whether the person lets agents use SoundCraft now: with the suite's `AI-MCP` flag only the
-/// ArtCraft Launcher's switch decides; without it SoundCraft's own consent `connect_agents`
+/// Whether the person lets agents use GenSound now: with the suite's `AI-MCP` flag only the
+/// GenArt Launcher's switch decides; without it GenSound's own consent `connect_agents`
 /// ([`read_agents`]). Allow Agent Control off still refuses agents either way.
 pub fn allowed_now(connect_agents: bool) -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), connect_agents)
@@ -166,7 +166,7 @@ pub fn folders_answer(roots: Option<&AutomationRoots>) -> Value {
     }
 }
 
-/// Starts the desktop app beside this executable (`soundcraft-cli` and `soundcraft` ship
+/// Starts the desktop app beside this executable (`gensound-cli` and `gensound` ship
 /// together); `None` when this install has none.
 pub fn launcher() -> Option<shared::LaunchFn> {
     let cli = std::env::current_exe().ok()?;
@@ -176,7 +176,7 @@ pub fn launcher() -> Option<shared::LaunchFn> {
 /// Makes a fresh headless session, with the CLI's own options applied.
 pub type HeadlessFn = Box<dyn Fn() -> Result<Headless, String> + Send + Sync>;
 
-/// What plain `soundcraft-cli mcp` needs to find the window.
+/// What plain `gensound-cli mcp` needs to find the window.
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token file and agent settings.
     pub config_dir: PathBuf,
@@ -220,7 +220,7 @@ impl LiveConfig {
 /// A route's backend, whichever call used it last (the server runs one call at a time).
 type Shared = Rc<RefCell<Box<dyn Backend>>>;
 
-/// Plain `soundcraft-cli mcp`: every call goes to the open window while the person lets agents
+/// Plain `gensound-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
 /// is the shared `craft_control::agents::Live`; a session that went headless stays headless.
 pub struct Live {

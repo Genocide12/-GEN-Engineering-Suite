@@ -1,5 +1,5 @@
 //! solidcore-ops' integration tests as one test binary: the files in `tests/` are modules
-//! here, so the kernel is linked once, not once per file (tangency-labs/solidcraft#14926).
+//! here, so the kernel is linked once, not once per file (tangency-labs/gensolid#14926).
 //!
 //! The files stay where they are and come in by `#[path]`, so their `mod common;`, their
 //! `include_str!`/`include_bytes!` paths and their data files read as before. A test's name

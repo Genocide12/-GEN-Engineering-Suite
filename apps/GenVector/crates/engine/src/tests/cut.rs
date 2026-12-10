@@ -2,7 +2,7 @@
 
 use craft_geom::{FillRule, PathData, Rect};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use crate::*;
 
@@ -239,7 +239,7 @@ fn cut_commands_need_paths() {
 }
 
 mod tools {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
     use super::*;
     use crate::tooling::ViewInfo;

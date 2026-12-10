@@ -140,13 +140,13 @@ impl AcceptedInstallation {
     /// The saved installation as the shape solver's seed: its centrelines stood up as a shape.
     /// `None` where a saved span's points do not make a centreline (two points a segment apart
     /// coincide): the caller solves cold and says so.
-    pub fn seed(&self) -> Option<solidcraft_feature_route::shape::Shape> {
+    pub fn seed(&self) -> Option<gensolid_feature_route::shape::Shape> {
         let spans = self
             .spans
             .iter()
-            .map(|span| solidcraft_feature_route::shape::SpanShape::from_points(span.length_mm, span.points.clone()))
+            .map(|span| gensolid_feature_route::shape::SpanShape::from_points(span.length_mm, span.points.clone()))
             .collect::<Option<Vec<_>>>()?;
-        Some(solidcraft_feature_route::shape::Shape { spans, energy: 0.0, iterations: 0, taut: false })
+        Some(gensolid_feature_route::shape::Shape { spans, energy: 0.0, iterations: 0, taut: false })
     }
 }
 

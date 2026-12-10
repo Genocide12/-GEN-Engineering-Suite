@@ -2,7 +2,7 @@
 //! viewers can't change them, a version can't bring in ids from someone else's space, and they
 //! survive a restart, from the saved state and from the journal.
 
-use figcraft_doc::{Document, NodeId, NodeKind};
+use genfig_doc::{Document, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop};
 use crate::message::{Access, BranchReq, BranchVersionEvent, BranchVersionReq, ClientMsg, Hello, ServerMsg, SharedVersion};

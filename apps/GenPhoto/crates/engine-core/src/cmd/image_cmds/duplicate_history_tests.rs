@@ -20,8 +20,8 @@ fn layered_source(depth: u32) -> Session {
 }
 
 fn open_png(s: &mut Session) {
-    let img = photocraft_codecs::Image::from_u8(8, 8, photocraft_codecs::ChannelLayout::Rgb, vec![128; 8 * 8 * 3]).unwrap();
-    let bytes = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+    let img = genphoto_codecs::Image::from_u8(8, 8, genphoto_codecs::ChannelLayout::Rgb, vec![128; 8 * 8 * 3]).unwrap();
+    let bytes = genphoto_codecs::encode(&img, genphoto_codecs::Format::Png, &Default::default()).unwrap();
     crate::file_cmds::open_bytes_as(s, "oracle.png", &bytes, None, Some("oracle.png".into())).unwrap();
 }
 

@@ -31,11 +31,11 @@ pub mod solve;
 pub mod stabilize;
 pub mod subspace;
 
-use effectcraft_raster::Image;
+use geneffect_raster::Image;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
-pub use effectcraft_project::tracking::{LowConfidence as ConfidenceAction, TrackerOptions as TrackOptions};
+pub use geneffect_project::tracking::{LowConfidence as ConfidenceAction, TrackerOptions as TrackOptions};
 pub use plane::{Channel, Plane};
 pub use solve::{Homography, angle_and_length, unwrap_degrees};
 

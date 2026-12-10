@@ -230,7 +230,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "a box wholly inside another",
   "why_not": []

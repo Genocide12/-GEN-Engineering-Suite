@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GenSound
+GenericName=Digital Audio Workstation
+Comment=Record, edit and mix audio and MIDI
+Exec=gensound %F
+TryExec=gensound
+Icon=ai.storyteller.gensound
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.gensound
+Categories=AudioVideo;Audio;Midi;Mixer;Sequencer;Recorder;
+MimeType=application/x-gensound-session;audio/x-wav;audio/wav;audio/vnd.wave;audio/x-aiff;audio/aiff;audio/flac;audio/x-flac;audio/mpeg;audio/midi;audio/x-midi;
+Keywords=daw;audio;mixer;recording;multitrack;midi;editor;music;

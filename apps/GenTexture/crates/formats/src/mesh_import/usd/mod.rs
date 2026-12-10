@@ -20,7 +20,7 @@ mod tests;
 use std::collections::HashMap;
 
 use craft_usd::scene::{Layer, MAX_DEPTH, PrimSpec, Prop, SceneError, Specifier, Val};
-use texturecraft_geom::glam::{DMat4, DQuat, DVec3, DVec4, Mat3, Mat4, Vec2, Vec3, Vec4};
+use gentexture_geom::glam::{DMat4, DQuat, DVec3, DVec4, Mat3, Mat4, Vec2, Vec3, Vec4};
 
 use super::external::below;
 use super::{Corner, MAX_ZIP_ENTRIES, PolygonSink, RawBaseColor, RawCamera, RawMesh, lens_fov, zip_entry};

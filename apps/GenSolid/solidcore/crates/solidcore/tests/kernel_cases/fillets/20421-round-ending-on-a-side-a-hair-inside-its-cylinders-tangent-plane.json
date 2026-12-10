@@ -2,7 +2,7 @@
   "case": "20421-round-ending-on-a-side-a-hair-inside-its-cylinders-tangent-plane",
   "area": "fillets",
   "sources": [
-    "tangency-labs/solidcraft#20421"
+    "tangency-labs/gensolid#20421"
   ],
   "what": "a cylinder of radius 12.5 and height 50 joined to a box 50 x 24.9999999 x 25 whose one side lies in the cylinder's tangent plane and whose other side is 1e-7 inside the tangent plane opposite, the join's seam there one line at the touch; a 2 mm round on the edge between the box's top and the cylinder, ending on both sides: one valid solid",
   "calls": [
@@ -326,7 +326,7 @@
     "method": "cylinder pi * 12.5^2 * 50, plus box 50 * (25 - d) * 25, less what they share ((pi * 12.5^2 / 2 less half the segment of sagitta d) * 25), plus the round: over the radius rho from 12.5 to 14.5 the spandrel's height 2 - sqrt(4 - (14.5 - rho)^2), over the angles the box's top holds there, asin(12.5 / rho) + asin((12.5 - d) / rho), integrated with rho = 14.5 - 2 sin(phi) by Gauss-Legendre (5 points on 400 panels; 800 panels move it by 1.4e-14). d = 1e-7: V = 49687.360001906 (the round 29.590672275). At d = 0 the same form gives 49687.360127462. The round's end on the side 1e-7 off moves the volume by at most 1e-7 over an end face under 15 mm2, 3e-11 of it. 9 faces: the cylinder's top, wall and bottom, the box's top, end and two sides, and one round on each of the edge's two arcs",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#20421"
+      "tangency-labs/gensolid#20421"
     ],
     "tolerance": {
       "rel": 1e-09

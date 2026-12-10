@@ -3,20 +3,20 @@
 
 use std::sync::Arc;
 
-use solidcraft_derive::json;
-use solidcraft_doc::{FeatureKind, progress::Progress};
+use gensolid_derive::json;
+use gensolid_doc::{FeatureKind, progress::Progress};
 
 use crate::*;
 
 fn step_file(name: &str, count: usize) -> String {
     let bodies: Vec<_> = (0..count)
         .map(|i| {
-            let at = solidcraft_kernel::api::record::Vec3::new((i % 32) as f64 * 12.0, (i / 32) as f64 * 12.0, 0.0);
-            solidcraft_kernel::box_solid(at, at + solidcraft_kernel::api::record::Vec3::new(10.0, 10.0, 10.0)).unwrap()
+            let at = gensolid_kernel::api::record::Vec3::new((i % 32) as f64 * 12.0, (i / 32) as f64 * 12.0, 0.0);
+            gensolid_kernel::box_solid(at, at + gensolid_kernel::api::record::Vec3::new(10.0, 10.0, 10.0)).unwrap()
         })
         .collect();
-    let text = solidcraft_kernel::step_export(&bodies.iter().collect::<Vec<_>>(), name).unwrap();
-    let path = std::env::temp_dir().join(format!("solidcraft-883-{}-{name}.step", std::process::id()));
+    let text = gensolid_kernel::step_export(&bodies.iter().collect::<Vec<_>>(), name).unwrap();
+    let path = std::env::temp_dir().join(format!("gensolid-883-{}-{name}.step", std::process::id()));
     std::fs::write(&path, text).unwrap();
     path.to_string_lossy().to_string()
 }
@@ -75,7 +75,7 @@ fn cancelled_import_stops_and_leaves_the_design_alone() {
     // Cancel from the window thread while the worker reads the file.
     let progress = Arc::new(Progress::default());
     let canceller = cancel_once_working(&progress);
-    let r = solidcraft_doc::progress::watch(progress.clone(), || s.execute("file.insert_step", &json!({"path": path})));
+    let r = gensolid_doc::progress::watch(progress.clone(), || s.execute("file.insert_step", &json!({"path": path})));
     canceller.join().expect("the read was cancelled");
     let err = r.unwrap_err().to_string();
     assert!(err.contains("cancelled"), "{err}");
@@ -109,7 +109,7 @@ fn a_cancelled_preview_import_leaves_no_failure_in_the_shared_cache() {
     let mut scratch = s.scratch();
     let progress = Arc::new(Progress::default());
     let canceller = cancel_once_working(&progress);
-    let _ = solidcraft_doc::progress::watch(progress.clone(), || scratch.execute("document.units", &change_units));
+    let _ = gensolid_doc::progress::watch(progress.clone(), || scratch.execute("document.units", &change_units));
     canceller.join().expect("the read was cancelled");
     let (_, done, total) = progress.work().unwrap();
     assert!(done < total, "the preview's import stopped part way ({done} of {total})");
@@ -128,7 +128,7 @@ fn a_preview_cancelled_while_the_read_is_held_leaves_no_failure_in_the_shared_ca
     let mut s = Session::default();
     s.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "body_name": "first"})).unwrap();
     // The check runs on after the import, as a large file's does.
-    let open = solidcraft_kernel::ImportChecks::hold_open_for_tests();
+    let open = gensolid_kernel::ImportChecks::hold_open_for_tests();
     s.execute("file.insert_step", &json!({"path": path})).unwrap();
     let import = s.doc.features.iter().position(|f| matches!(f.kind, FeatureKind::Import { .. })).unwrap();
     let checks = s.model.results[import].import_report.as_ref().map(|r| r.checks.clone()).expect("the import's check");
@@ -138,7 +138,7 @@ fn a_preview_cancelled_while_the_read_is_held_leaves_no_failure_in_the_shared_ca
     let mut scratch = s.scratch();
     let progress = Arc::new(Progress::default());
     progress.cancel();
-    let _ = solidcraft_doc::progress::watch(progress.clone(), || scratch.execute("document.units", &change_units));
+    let _ = gensolid_doc::progress::watch(progress.clone(), || scratch.execute("document.units", &change_units));
     drop(scratch);
     s.execute("document.units", &change_units).unwrap();
     let result = &s.model.results[import];
@@ -157,7 +157,7 @@ fn a_preview_cancelled_while_the_read_is_held_leaves_no_failure_in_the_shared_ca
 /// (#14548).
 #[test]
 fn raised_file_limits_let_larger_step_and_design_files_be_read() {
-    use solidcraft_io::limits::{self, FileLimits, GB, Kind, MB};
+    use gensolid_io::limits::{self, FileLimits, GB, Kind, MB};
     /// Puts the defaults back however the test ends.
     struct Defaults;
     impl Drop for Defaults {
@@ -167,7 +167,7 @@ fn raised_file_limits_let_larger_step_and_design_files_be_read() {
         }
     }
     let _defaults = Defaults;
-    let dir = std::env::temp_dir().join(format!("solidcraft-4086-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-4086-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // Sparse files: nothing is written, and a refusal reads nothing either.
     let sparse = |name: &str, len: u64| {
@@ -176,7 +176,7 @@ fn raised_file_limits_let_larger_step_and_design_files_be_read() {
         path.to_string_lossy().to_string()
     };
     let step = sparse("big.step", 512 * MB + 1);
-    let design = sparse("big.solidcraft", 256 * MB + 1);
+    let design = sparse("big.gensolid", 256 * MB + 1);
     let glb = sparse("big.glb", 512 * MB + 1);
     let igs = sparse("big.igs", 512 * MB + 1);
     // A mesh file and a point cloud file are read up to the same limit (#14548). The mesh file
@@ -201,8 +201,8 @@ fn raised_file_limits_let_larger_step_and_design_files_be_read() {
     limits::set_preferred(FileLimits { step: GB, design: GB }).unwrap();
     assert_eq!((limits::max_step_bytes(), limits::max_design_bytes()), (1 << 30, 1 << 30));
     // The STEP and IGES parsers' own caps follow, so they don't refuse what the size check let in (#13329, #20304).
-    assert_eq!(solidcraft_kernel::step_max_bytes(), 1 << 30);
-    assert_eq!(solidcraft_kernel::iges_max_bytes(), 1 << 30);
+    assert_eq!(gensolid_kernel::step_max_bytes(), 1 << 30);
+    assert_eq!(gensolid_kernel::iges_max_bytes(), 1 << 30);
     assert!(limits::check(Kind::Step, 512 * MB + 1).is_ok());
     let error = s.execute("doc.open", &json!({"path": design})).unwrap_err().to_string();
     assert!(!error.contains("too large"), "{error}");
@@ -222,15 +222,15 @@ fn raised_file_limits_let_larger_step_and_design_files_be_read() {
     limits::set_override(Some(2 * GB)).unwrap();
     assert_eq!(limits::effective(), FileLimits { step: 2 * GB, design: 2 * GB });
     assert_eq!(limits::Kind::PointCloud.limit(), 2 * GB, "the flag raises the point cloud limit too");
-    assert_eq!(solidcraft_kernel::step_max_bytes(), 2 << 30);
-    assert_eq!(solidcraft_kernel::iges_max_bytes(), 2 << 30);
+    assert_eq!(gensolid_kernel::step_max_bytes(), 2 << 30);
+    assert_eq!(gensolid_kernel::iges_max_bytes(), 2 << 30);
     assert!(limits::set_override(Some(16 * GB + 1)).is_err());
     assert!(limits::set_preferred(FileLimits { step: 17 * GB, design: GB }).is_err());
     assert_eq!(limits::preferred(), FileLimits { step: GB, design: GB }, "a refused value changes nothing");
     let _ = limits::set_override(None);
     let _ = limits::set_preferred(FileLimits::DEFAULT);
-    assert_eq!(solidcraft_kernel::step_max_bytes(), 512 << 20, "the defaults put the parser's cap back");
-    assert_eq!(solidcraft_kernel::iges_max_bytes(), 512 << 20, "the defaults put the IGES reader's cap back");
+    assert_eq!(gensolid_kernel::step_max_bytes(), 512 << 20, "the defaults put the parser's cap back");
+    assert_eq!(gensolid_kernel::iges_max_bytes(), 512 << 20, "the defaults put the IGES reader's cap back");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -239,10 +239,10 @@ fn raised_file_limits_let_larger_step_and_design_files_be_read() {
 /// open and `--max-file-size` don't change it: they raise only the limits above.
 #[test]
 fn a_drawing_over_its_limit_is_refused_with_its_size_and_the_limit() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-26631-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-26631-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // Sparse files, one byte over the limit: nothing is written, and a refusal reads nothing.
-    let over = solidcraft_io::MAX_DRAWING_BYTES as u64 + 1;
+    let over = gensolid_io::MAX_DRAWING_BYTES as u64 + 1;
     let mut s = Session::default();
     for (cmd, name) in [("sketch.insert_dxf", "big.dxf"), ("sketch.insert_svg", "big.svg")] {
         let path = dir.join(name);
@@ -268,7 +268,7 @@ fn a_drawing_over_its_limit_is_refused_with_its_size_and_the_limit() {
 fn a_step_file_too_large_for_the_memory_opens_with_a_warning() {
     let path = step_file("memory", 4);
     let size = std::fs::metadata(&path).unwrap().len() as usize;
-    solidcraft_kernel::step_with_memory_to_spare(size, || {
+    gensolid_kernel::step_with_memory_to_spare(size, || {
         // `doc.open` without the import cache, so the file itself is read.
         for (cmd, params) in [("doc.open", json!({"path": path, "reuse_import": false})), ("file.insert_step", json!({"path": path}))] {
             let mut s = Session::default();
@@ -277,7 +277,7 @@ fn a_step_file_too_large_for_the_memory_opens_with_a_warning() {
             assert!(warning.contains("STEP file needs about") && warning.contains("opening it anyway"), "{cmd}: {reply}");
             assert_eq!(s.model.state().bodies.len(), 4, "{cmd}");
             // A rebuild reads the Import feature's text again, and is not refused.
-            assert!(solidcraft_kernel::step_import(&step_text(&s)).is_ok(), "{cmd}");
+            assert!(gensolid_kernel::step_import(&step_text(&s)).is_ok(), "{cmd}");
         }
     });
     // With the memory there, no warning.

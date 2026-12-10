@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use designcraft_doc::{Item, Story};
+use gendesign_doc::{Item, Story};
 
 use super::layers::{duplicate_layer, set_layer};
 use super::margins::{adjust_layout, column_guides_unlocked, margin_boxes, move_column_guide, set_margins_columns, set_page_width};
@@ -20,11 +20,11 @@ fn numbering_edit(s: &crate::Session, p: &Value) -> Result<(SectionEdit, Option<
     Ok((section, chapter))
 }
 
-fn numbering_is_unchanged(d: &designcraft_doc::Document, section: &SectionEdit, chapter: Option<&ChapterEdit>) -> bool {
+fn numbering_is_unchanged(d: &gendesign_doc::Document, section: &SectionEdit, chapter: Option<&ChapterEdit>) -> bool {
     section.planned_sections(&d.sections) == d.sections && chapter.is_none_or(|chapter| !chapter.changes(d))
 }
 
-fn numbering_result(d: &designcraft_doc::Document) -> Value {
+fn numbering_result(d: &gendesign_doc::Document) -> Value {
     json!({"names": (0..d.page_count()).map(|i| d.page_name(i)).collect::<Vec<_>>(), "chapter": d.chapter_label()})
 }
 
@@ -311,14 +311,14 @@ pub fn specs() -> Vec<CommandSpec> {
                 let base = parent_ref(ID, &s.doc()?.doc, p.get("basedOn"))?.flatten();
                 s.edit(|d, _| {
                     let prefix = prefix.unwrap_or_else(|| d.next_parent_prefix());
-                    let label = designcraft_doc::ParentInfo { prefix: prefix.clone(), name: name.clone(), based_on: None }.label();
+                    let label = gendesign_doc::ParentInfo { prefix: prefix.clone(), name: name.clone(), based_on: None }.label();
                     if parent_label_taken(d, &label, None) {
                         return Err(bad(ID, format!("a parent named {label} exists")));
                     }
                     let src = d.page(0).cloned();
                     let (columns, margins) = src
                         .as_ref()
-                        .map_or_else(|| (designcraft_doc::Columns::default(), Margins::uniform(36.0)), |p| (p.columns.clone(), p.margins));
+                        .map_or_else(|| (gendesign_doc::Columns::default(), Margins::uniform(36.0)), |p| (p.columns.clone(), p.margins));
                     let id = d.add_parent(&prefix, &name, columns.count, columns.gutter, margins);
                     // Dragged column guides carry over to the parent pages they still fit, mirrored
                     // on the parent page across the spine from the first page.
@@ -355,7 +355,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let ids: Vec<_> =
                         src.parent_index(id).and_then(|i| src.parents.get(i)).map(|sp| sp.items.iter().map(|i| i.id).collect()).unwrap_or_default();
                     let (new, at) = d.duplicate_parent_shell(id, &prefix)?;
-                    crate::cmd::object::duplicate_from(d, &src, &ids, designcraft_doc::SpreadRef::Parent(at), designcraft_geom::Vec2::ZERO)?;
+                    crate::cmd::object::duplicate_from(d, &src, &ids, gendesign_doc::SpreadRef::Parent(at), gendesign_geom::Vec2::ZERO)?;
                     Ok(json!({"id": new.0, "prefix": prefix}))
                 })
             }
@@ -412,7 +412,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 };
                 let shown = index.filter(|_| on);
                 if let Some(i) = shown {
-                    s.ui_requests.push(crate::UiRequest::View { params: json!({"showSpread": designcraft_doc::SpreadRef::Parent(i)}) });
+                    s.ui_requests.push(crate::UiRequest::View { params: json!({"showSpread": gendesign_doc::SpreadRef::Parent(i)}) });
                 }
                 Ok(json!({"on": on, "parent": shown.and_then(|i| doc.parents.get(i)).map(|x| x.id.0)}))
             }
@@ -520,7 +520,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 if p.get("margins").is_some() && margins.is_none() {
                     return Err(bad("layout.documentSetup", "margins: a number or {top, bottom, inside, outside}"));
                 }
-                let intent: Option<designcraft_doc::Intent> = p.get("intent").and_then(|v| serde_json::from_value(v.clone()).ok());
+                let intent: Option<gendesign_doc::Intent> = p.get("intent").and_then(|v| serde_json::from_value(v.clone()).ok());
                 let pages = p.get("pages").and_then(Value::as_u64).map(|n| n.clamp(1, 9999) as usize);
                 let adjust = p.get("adjustLayout").and_then(Value::as_bool).unwrap_or(false);
                 s.edit(|d, _| {
@@ -545,7 +545,7 @@ pub fn specs() -> Vec<CommandSpec> {
                         if !d.sections.iter().any(|x| x.start == 0) {
                             d.sections.insert(
                                 0,
-                                designcraft_doc::Section {
+                                gendesign_doc::Section {
                                     start: 0,
                                     start_number: None,
                                     style: Default::default(),
@@ -573,7 +573,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let w = p.get("width").and_then(Value::as_f64);
                     let h = p.get("height").and_then(Value::as_f64);
                     // Pages with a liquid rule re-flow their objects (Adjust Layout aside).
-                    let liquid_before: Vec<(usize, usize, designcraft_geom::Rect)> = if adjust {
+                    let liquid_before: Vec<(usize, usize, gendesign_geom::Rect)> = if adjust {
                         vec![]
                     } else {
                         d.spreads
@@ -616,7 +616,7 @@ pub fn specs() -> Vec<CommandSpec> {
                         adjust_layout(d, &b);
                     }
                     for (si, pi, old) in liquid_before {
-                        crate::cmd::liquid::apply(d, designcraft_doc::SpreadRef::Doc(si), pi, old);
+                        crate::cmd::liquid::apply(d, gendesign_doc::SpreadRef::Doc(si), pi, old);
                     }
                     Ok(document_setup(d))
                 })
@@ -714,16 +714,16 @@ pub fn specs() -> Vec<CommandSpec> {
                 None | Some(Value::Null) => None,
                 Some(v) => Some(v.as_u64().filter(|v| *v >= 1 && *v as usize <= n).ok_or_else(|| bad("layout.selectPage", format!("`page`: 1–{n}")))? as usize - 1),
             };
-            let ids: Vec<designcraft_doc::ItemId> = {
+            let ids: Vec<gendesign_doc::ItemId> = {
                 let d = &s.doc()?.doc;
                 p.get("ids")
                     .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_u64).map(designcraft_doc::ItemId).filter(|id| d.item(*id).is_some()).collect())
+                    .map(|a| a.iter().filter_map(Value::as_u64).map(gendesign_doc::ItemId).filter(|id| d.item(*id).is_some()).collect())
                     .unwrap_or_default()
             };
             let st = s.doc_mut()?;
             if page.is_some() {
-                st.selection = designcraft_doc::Selection::items(ids);
+                st.selection = gendesign_doc::Selection::items(ids);
             }
             st.selection.page = page;
             st.selection.parent_page = None;
@@ -803,7 +803,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let id = LayerId(p.get("id").and_then(Value::as_u64).unwrap_or(0));
             let st = s.doc_mut()?;
             let ids: Vec<_> = st.doc.spreads.iter().flat_map(|sp| sp.items.iter().filter(|i| i.layer == id && !i.locked).map(|i| i.id)).collect();
-            st.selection = designcraft_doc::Selection::items(ids);
+            st.selection = gendesign_doc::Selection::items(ids);
             st.bump_revision();
             ok()
         }),
@@ -1012,7 +1012,7 @@ fn apply_parent_pages(id: &str, count: usize, p: &Value) -> Result<Vec<usize>> {
             if !trimmed.eq_ignore_ascii_case("all") && trimmed.split(',').any(|part| matches!(part.trim(), "" | "-")) {
                 return Err(bad(id, format!("bad page range `{s}`")));
             }
-            let pages = designcraft_pdf::parse_page_range(trimmed, count).map_err(|e| bad(id, e.to_string()))?;
+            let pages = gendesign_pdf::parse_page_range(trimmed, count).map_err(|e| bad(id, e.to_string()))?;
             if pages.is_empty() {
                 return Err(bad(id, format!("bad page range `{s}`")));
             }
@@ -1031,7 +1031,7 @@ fn distinct_pages(pages: &[usize]) -> usize {
     v.len()
 }
 
-fn configure_copied_spread_pages(d: &mut designcraft_doc::Document, sp: &designcraft_doc::Spread, dst_ids: &[designcraft_doc::PageId]) {
+fn configure_copied_spread_pages(d: &mut gendesign_doc::Document, sp: &gendesign_doc::Spread, dst_ids: &[gendesign_doc::PageId]) {
     for (src, &dst_id) in sp.pages.iter().zip(dst_ids) {
         let Some((nsi, npi)) = d.spreads.iter().enumerate().find_map(|(si, nsp)| nsp.pages.iter().position(|pg| pg.id == dst_id).map(|pi| (si, pi)))
         else {
@@ -1046,7 +1046,7 @@ fn configure_copied_spread_pages(d: &mut designcraft_doc::Document, sp: &designc
     }
 }
 
-fn copy_copied_spread_guides(d: &mut designcraft_doc::Document, sp: &designcraft_doc::Spread, dst_ids: &[designcraft_doc::PageId]) {
+fn copy_copied_spread_guides(d: &mut gendesign_doc::Document, sp: &gendesign_doc::Spread, dst_ids: &[gendesign_doc::PageId]) {
     for (src, &dst_id) in sp.pages.iter().zip(dst_ids) {
         let Some((nsi, npi)) = d.spreads.iter().enumerate().find_map(|(si, nsp)| nsp.pages.iter().position(|pg| pg.id == dst_id).map(|pi| (si, pi)))
         else {
@@ -1056,13 +1056,13 @@ fn copy_copied_spread_guides(d: &mut designcraft_doc::Document, sp: &designcraft
         let pg = &mut nsp.pages[npi];
         let dx = pg.x - src.x;
         pg.guides = src.guides.clone();
-        for g in pg.guides.iter_mut().filter(|g| g.orientation == designcraft_doc::Orientation::Vertical) {
+        for g in pg.guides.iter_mut().filter(|g| g.orientation == gendesign_doc::Orientation::Vertical) {
             g.position += dx;
         }
     }
 }
 
-fn duplicate_spreads(d: &mut designcraft_doc::Document, requested_spreads: &[usize], at_end: bool, to: Option<usize>) -> Result<Value> {
+fn duplicate_spreads(d: &mut gendesign_doc::Document, requested_spreads: &[usize], at_end: bool, to: Option<usize>) -> Result<Value> {
     const ID: &str = "layout.pages.duplicateSpread";
     if to.is_some_and(|t| t > d.page_count()) {
         return Err(bad(ID, "no such page"));
@@ -1075,7 +1075,7 @@ fn duplicate_spreads(d: &mut designcraft_doc::Document, requested_spreads: &[usi
     }
     // Pass 1: insert every copied page before configuring or placing items so later insertions do not repaginate
     // earlier copies out of their resolved placements.
-    let mut first_copy_id: Option<designcraft_doc::PageId> = None;
+    let mut first_copy_id: Option<gendesign_doc::PageId> = None;
     let mut single_after = None;
     let mut copied = Vec::with_capacity(sources.len());
     for sp in &sources {
@@ -1120,7 +1120,7 @@ fn duplicate_spreads(d: &mut designcraft_doc::Document, requested_spreads: &[usi
             let Some(src_pg) = sp.pages.get(pi) else { continue };
             let Some(&(nsi, dst_x)) = dst_pages.get(pi) else { continue };
             let dx = dst_x - src_pg.x;
-            placed.push((it.id, designcraft_doc::SpreadRef::Doc(nsi), designcraft_geom::Vec2::new(dx, 0.0)));
+            placed.push((it.id, gendesign_doc::SpreadRef::Doc(nsi), gendesign_geom::Vec2::new(dx, 0.0)));
         }
     }
     crate::cmd::object::duplicate_from_placed(d, &src_doc, &placed)?;
@@ -1244,7 +1244,7 @@ mod page_index_tests {
         let mut s = crate::Session::new();
         s.execute("file.new", &json!({"pages": 6, "facingPages": false})).unwrap();
         let a = s.doc().unwrap().doc.parents[0].id;
-        let b = designcraft_doc::SpreadId(s.execute("layout.parents.new", &json!({"prefix": "B"})).unwrap()["id"].as_u64().unwrap());
+        let b = gendesign_doc::SpreadId(s.execute("layout.parents.new", &json!({"prefix": "B"})).unwrap()["id"].as_u64().unwrap());
         let parents = |s: &crate::Session| (0..6).map(|i| s.doc().unwrap().doc.page(i).unwrap().parent).collect::<Vec<_>>();
 
         let r = s.execute("layout.pages.applyParent", &json!({"pages": "1-3, 5", "parent": "B"})).unwrap();

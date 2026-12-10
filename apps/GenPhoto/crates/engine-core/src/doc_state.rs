@@ -20,13 +20,13 @@ pub struct DocState {
     pub view_revision: u64,
     /// Area changed since revision [`DocState::damage_from`] (None = assume everything changed):
     /// the latest revision's, or a whole command's when it made several.
-    pub last_damage: Option<photocraft_geom::Rect>,
+    pub last_damage: Option<genphoto_geom::Rect>,
     /// `(from, to)`: the command that moved `revision` from `from` to `to` in more than one step,
     /// whose whole span `last_damage` covers. Written only by `Session::dispatch`; any later
     /// revision makes it stale, so [`DocState::damage_from`] falls back to one revision.
     pub(crate) damage_span: Option<(u64, u64)>,
     /// Bounded revision spans; unknown damage remains unknown when spans are combined.
-    damage_log: std::collections::VecDeque<(u64, u64, Option<photocraft_geom::Rect>)>,
+    damage_log: std::collections::VecDeque<(u64, u64, Option<genphoto_geom::Rect>)>,
     /// Coalescing key of the latest history step (see [`Session::execute`]'s `coalesce` param).
     pub coalesce: Option<String>,
     /// Channels panel: targeted channel and eye toggles (view state, not history).
@@ -67,7 +67,7 @@ pub struct DocState {
     pub color_samplers: Vec<[f64; 2]>,
     /// Layer Mask Display Options (`channel.options {"channel":"mask"}`): this document's rubylith
     /// colour and opacity, for all its layer masks. Not history: undo leaves it.
-    pub mask_overlay: photocraft_doc::MaskOverlay,
+    pub mask_overlay: genphoto_doc::MaskOverlay,
     /// Whether the document holds [`Self::mask_overlay`] itself: its file had it, or a value was
     /// confirmed in it or in another document since it opened. `Session::sync_mask_overlays` then
     /// writes it into the document, so a save keeps it. Until then the document is left as opened.
@@ -156,7 +156,7 @@ impl DocState {
         history.set_current_layers(target.clone());
         // Spot channels open visible, printing over the composite; alpha channels open hidden.
         let channel_view = channel_cmds::ChannelView {
-            alpha_visible: (0..doc.channels.len()).map(|i| photocraft_compose::multichannel::is_overprint_spot(&doc, i)).collect(),
+            alpha_visible: (0..doc.channels.len()).map(|i| genphoto_compose::multichannel::is_overprint_spot(&doc, i)).collect(),
             ..Default::default()
         };
         let mask_overlay = doc.mask_overlay.unwrap_or_default();
@@ -220,7 +220,7 @@ impl DocState {
     }
     /// A number that identifies the snapshot list: every [`Self::snapshots_mut`] takes a fresh
     /// one, clones keep it, and no two lists that differ share one. With
-    /// [`photocraft_ops::History::generation`] it says when the History panel's rows change.
+    /// [`genphoto_ops::History::generation`] it says when the History panel's rows change.
     pub fn snapshots_generation(&self) -> u64 {
         self.snapshots_generation
     }
@@ -277,12 +277,12 @@ impl DocState {
         self.saved_revision == self.revision && crate::damage::selection_only_change(before, &self.doc)
     }
     /// Damage since `revision`, or `None` when a revision is missing or has unknown damage.
-    pub fn damage_since(&self, revision: u64) -> Option<photocraft_geom::Rect> {
+    pub fn damage_since(&self, revision: u64) -> Option<genphoto_geom::Rect> {
         if revision == self.revision {
-            return Some(photocraft_geom::Rect::EMPTY);
+            return Some(genphoto_geom::Rect::EMPTY);
         }
         let mut at = revision;
-        let mut total = photocraft_geom::Rect::EMPTY;
+        let mut total = genphoto_geom::Rect::EMPTY;
         for &(from, to, damage) in &self.damage_log {
             if to <= at {
                 continue;
@@ -306,7 +306,7 @@ impl DocState {
         None
     }
 
-    fn record_damage_span(&mut self, from: u64, to: u64, damage: Option<photocraft_geom::Rect>) {
+    fn record_damage_span(&mut self, from: u64, to: u64, damage: Option<genphoto_geom::Rect>) {
         while self.damage_log.back().is_some_and(|(_, end, _)| *end > from) {
             self.damage_log.pop_back();
         }
@@ -328,7 +328,7 @@ impl DocState {
         // Keep the effect reach at the time of the edit: later pixel-neutral revisions can
         // change which effects are visible without changing this already-painted damage.
         // The existing growth walk is recursive, so refuse a bounded answer on hostile depth.
-        fn bounded(layers: &[photocraft_doc::Layer], depth: usize) -> bool {
+        fn bounded(layers: &[genphoto_doc::Layer], depth: usize) -> bool {
             depth < 256 && layers.iter().all(|layer| layer.children().is_none_or(|children| bounded(children, depth + 1)))
         }
         let damage = self.last_damage.and_then(|r| {
@@ -366,7 +366,7 @@ impl DocState {
     /// drawing again.
     pub(crate) fn bump_selection_revision(&mut self) {
         self.bump_revision(!self.is_dirty());
-        self.last_damage = Some(photocraft_geom::Rect::EMPTY);
+        self.last_damage = Some(genphoto_geom::Rect::EMPTY);
         self.record_damage();
     }
     /// Move to the next revision for a view-only change (channel eyes, a history state deleted,
@@ -376,7 +376,7 @@ impl DocState {
     pub(crate) fn bump_view_revision(&mut self, keep_clean: bool) {
         self.view_revision += 1;
         self.bump_revision(keep_clean);
-        self.last_damage = Some(photocraft_geom::Rect::EMPTY);
+        self.last_damage = Some(genphoto_geom::Rect::EMPTY);
         self.record_damage();
     }
     /// The targeted layers, as history stores them with each state.
@@ -396,17 +396,17 @@ pub struct ToolState {
     pub foreground: [f32; 4],
     pub background: [f32; 4],
     /// Tracked, so a view that shows the brush keys on its revision: every write through `&mut` moves it.
-    pub brush: craft_tracked::Tracked<photocraft_paint::BrushSettings>,
+    pub brush: craft_tracked::Tracked<genphoto_paint::BrushSettings>,
     /// Brush presets (built-ins plus user presets; see `brush.presets.*`), tracked as the brush is.
-    pub presets: craft_tracked::Tracked<Arc<Vec<photocraft_paint::BrushPreset>>>,
+    pub presets: craft_tracked::Tracked<Arc<Vec<genphoto_paint::BrushPreset>>>,
     /// Bumped whenever `presets` changes ([`PresetStoreExt::brush_presets_changed`](crate::preset_store::PresetStoreExt::brush_presets_changed)); the preset store
     /// syncs when it moves.
     pub presets_rev: u64,
     /// Mixer Brush paint carried between strokes.
-    pub mixer: photocraft_paint::mixer::MixerState,
+    pub mixer: genphoto_paint::mixer::MixerState,
     /// The coalescing key of the running `tools.setBrush` gesture and the brush before it, so the
     /// gesture journals as one call ([`brush_cmds::coalesce_journal`]).
-    pub brush_gesture: Option<(String, photocraft_paint::BrushSettings)>,
+    pub brush_gesture: Option<(String, genphoto_paint::BrushSettings)>,
     /// Name of the preset the current brush was last picked from. Kept across later edits (the
     /// preset stays "the current brush" so `brush.presets.update` can overwrite it); cleared when
     /// the brush is reset or the preset is gone.
@@ -618,11 +618,11 @@ impl Default for ToolState {
             foreground: Self::PIXEL_COLORS[0],
             background: Self::PIXEL_COLORS[1],
             // Photoshop's Brush tool starts at 10 % Smoothing.
-            brush: craft_tracked::Tracked::new(photocraft_paint::BrushSettings {
-                smoothing: photocraft_paint::brush::Smoothing { amount: 0.1, ..Default::default() },
+            brush: craft_tracked::Tracked::new(genphoto_paint::BrushSettings {
+                smoothing: genphoto_paint::brush::Smoothing { amount: 0.1, ..Default::default() },
                 ..Default::default()
             }),
-            presets: craft_tracked::Tracked::new(photocraft_paint::presets::builtin_shared()),
+            presets: craft_tracked::Tracked::new(genphoto_paint::presets::builtin_shared()),
             presets_rev: 0,
             mixer: Default::default(),
             brush_gesture: None,
@@ -646,31 +646,31 @@ impl Default for ToolState {
 /// copies them (Paste Layer Style puts them all on each target).
 #[derive(Clone, Debug, craft_ui_macros::PlainData)]
 pub struct CopiedStyle {
-    pub effects: photocraft_doc::Effects,
-    pub blend: photocraft_color::BlendMode,
+    pub effects: genphoto_doc::Effects,
+    pub blend: genphoto_color::BlendMode,
     /// The layer opacity set by Paste Layer Style.
     pub opacity: f32,
     pub fill: f32,
-    pub advanced: photocraft_doc::AdvancedBlending,
-    pub blend_if: photocraft_doc::BlendIf,
+    pub advanced: genphoto_doc::AdvancedBlending,
+    pub blend_if: genphoto_doc::BlendIf,
     pub excluded_channels: u32,
     /// The colour mode it was copied in: Blend If's channel ranges and the channel restrictions
     /// only carry over to a document in the same mode.
-    pub mode: photocraft_color::ColorMode,
+    pub mode: genphoto_color::ColorMode,
 }
 
 /// Copy Shape Attributes (#18487): a shape layer's fill and stroke, each `None` when it had none (pasting that
 /// clears the target's), and the document patterns they refer to, which a paste into another document brings along.
 #[derive(Clone, Debug)]
 pub struct CopiedShapeAttributes {
-    pub fill: Option<photocraft_doc::Fill>,
-    pub stroke: Option<photocraft_doc::ShapeStroke>,
-    pub patterns: Vec<photocraft_doc::Pattern>,
+    pub fill: Option<genphoto_doc::Fill>,
+    pub stroke: Option<genphoto_doc::ShapeStroke>,
+    pub patterns: Vec<genphoto_doc::Pattern>,
 }
 
 /// The commands whose [`Session::precheck`] is complete: it accepts what `execute` does (Free
 /// Transform applies its box before these, and only when they will run), but for the group
-/// nesting limit ([`photocraft_doc::MAX_GROUP_DEPTH`]): grouping layers already that deep is
+/// nesting limit ([`genphoto_doc::MAX_GROUP_DEPTH`]): grouping layers already that deep is
 /// refused only as the edit is made. Layer via Copy and
 /// Cut aren't: whether they have anything to copy (a selection over transparent pixels, a group
 /// or fill layer) is known only when they run.
@@ -696,7 +696,7 @@ mod quick_mask_swatch_pair_tests;
 #[cfg(test)]
 mod selected_tests {
     use super::selected_in;
-    use photocraft_doc::{ColorMode, Document, Layer, LayerId, PixelFormat, SampleType, Size};
+    use genphoto_doc::{ColorMode, Document, Layer, LayerId, PixelFormat, SampleType, Size};
 
     fn raster(name: &str) -> Layer {
         Layer::raster(name, PixelFormat::RGBA8)
@@ -887,9 +887,9 @@ mod cmyk_same_rgb_diagnostic_tests {
 #[cfg(test)]
 mod damage_log_tests {
     use super::DocState;
-    use photocraft_color::{ColorMode, SampleType};
-    use photocraft_doc::Document;
-    use photocraft_geom::{Rect, Size};
+    use genphoto_color::{ColorMode, SampleType};
+    use genphoto_doc::Document;
+    use genphoto_geom::{Rect, Size};
 
     #[test]
     fn revision_helpers_keep_empty_damage_and_signal_view_changes() {
@@ -911,8 +911,8 @@ mod damage_log_tests {
     #[test]
     fn damage_keeps_the_effect_reach_that_existed_at_the_edit() {
         let mut doc = Document::new("test", Size::new(40, 40), ColorMode::Rgb, SampleType::U8);
-        let mut layer = photocraft_doc::Layer::raster("empty", photocraft_color::PixelFormat::RGBA8);
-        layer.effects.items.push(photocraft_doc::Effect::default_drop_shadow());
+        let mut layer = genphoto_doc::Layer::raster("empty", genphoto_color::PixelFormat::RGBA8);
+        layer.effects.items.push(genphoto_doc::Effect::default_drop_shadow());
         doc.layers = vec![layer].into();
         let mut st = DocState::new(doc, None);
         let before = st.revision;
@@ -933,9 +933,9 @@ mod damage_log_tests {
     #[test]
     fn deeply_nested_effect_growth_falls_back_to_full_damage() {
         let mut doc = Document::new("test", Size::new(20, 20), ColorMode::Rgb, SampleType::U8);
-        let mut group = photocraft_doc::Layer::group("leaf", Vec::new());
+        let mut group = genphoto_doc::Layer::group("leaf", Vec::new());
         for _ in 0..256 {
-            group = photocraft_doc::Layer::group("group", vec![group]);
+            group = genphoto_doc::Layer::group("group", vec![group]);
         }
         doc.layers = vec![group].into();
         let mut st = DocState::new(doc, None);

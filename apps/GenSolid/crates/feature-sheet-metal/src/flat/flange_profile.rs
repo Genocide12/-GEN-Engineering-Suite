@@ -7,10 +7,10 @@
 //! the inner one where it turns away, which lies `T·tan(θ/2)` out along the flange from the outer
 //! one ([`anchor_past_outer_sharp`]).
 //!
-//! SolidCraft's sheet metal, moved here from `crates/doc` so that the document computes no
+//! GenSolid's sheet metal, moved here from `crates/doc` so that the document computes no
 //! geometry.
 //!
-//! | Rust                        | SolidCraft (`crates/doc`, `sheet_surface_profile`)   |
+//! | Rust                        | GenSolid (`crates/doc`, `sheet_surface_profile`)   |
 //! |-----------------------------|------------------------------------------------------|
 //! | [`anchor_past_outer_sharp`] | `anchor_past_outer`                                  |
 //! | [`profile_frame`]           | `SurfaceSheet::profile_frame`                        |
@@ -23,7 +23,7 @@
 use super::Anchor;
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Vec2, Vec3};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// How far out along a flange its bend's anchor lies from the bend's outer virtual sharp: none
 /// where the bend turns toward the material (the sheet's surface is its outside), else the

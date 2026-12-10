@@ -11,7 +11,7 @@ pub(crate) struct TileImageAtlas {
     pub(super) color_mips: Vec<AtlasMips>,
     pub(super) raw: Vec<(Weak<Vec<f32>>, ImageRegion)>,
     /// Projector planes in a composite share its surface mesh
-    projector_mesh: Option<Weak<texturecraft_geom::Mesh>>,
+    projector_mesh: Option<Weak<gentexture_geom::Mesh>>,
     pub(crate) view: wgpu::TextureView,
     /// Bytes of its texture, counted against the memory budget
     pub(crate) bytes: u64,

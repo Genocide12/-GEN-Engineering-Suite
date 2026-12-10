@@ -1,7 +1,7 @@
 //! One arrow of the symmetry manipulator
 
 use egui::Pos2;
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::geom::glam::Vec3;
 
 /// An arrow along one world axis, in 3D (so it foreshortens) and where it lands on screen
 #[derive(Clone, Copy, Debug)]

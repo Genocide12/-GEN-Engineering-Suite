@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
-use texturecraft_geom::{Mesh, TrianglePartition, UvSeam};
+use gentexture_geom::{Mesh, TrianglePartition, UvSeam};
 
 /// Seams and the UV island of each rasterized triangle, borrowing the existing texel-to-triangle grid
 pub struct SeamPaddingInput<'a> {

@@ -38,7 +38,7 @@ use std::f64::consts::PI;
 const H: f64 = 12.0;
 const BIG: f64 = 3.0;
 
-/// Every flag on, as SolidCraft's backend runs blends.
+/// Every flag on, as GenSolid's backend runs blends.
 fn kernel() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),

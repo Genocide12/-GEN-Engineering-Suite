@@ -1,4 +1,4 @@
-//! The rows that retiring `offset_analytic_mate_edges` moves (WR-495, tangency-labs/solidcraft#21301),
+//! The rows that retiring `offset_analytic_mate_edges` moves (WR-495, tangency-labs/gensolid#21301),
 //! each replayed and held to main's facts (tests only).
 //!
 //! `MateEdges` now replaces each marched mate piece that lies on an exact line or conic of
@@ -25,7 +25,7 @@
 //!    circle, like the outer circles, so it has one edge and one vertex fewer and every circle
 //!    edge is closed ([`assert_one_circle`]). The four [`CROSSING_INSETS`] rows are not held to
 //!    main's body: main's faces cross there, and the inset is refused
-//!    (tangency-labs/solidcraft#21674, [`crossing_inset_refused`]);
+//!    (tangency-labs/gensolid#21674, [`crossing_inset_refused`]);
 //! 3. the certified volume enclosure overlaps main's, so the two bodies' volumes may be the same
 //!    (only that: some enclosures are wide);
 //! 4. each body has no more unproved edges than main's. An edge is proved when
@@ -97,7 +97,7 @@ const ONE_CIRCLE: [&str; 3] = [
     "api_shell_cylinder_top_face",
 ];
 
-/// The offset rows that main built and that are now refused (tangency-labs/solidcraft#21674):
+/// The offset rows that main built and that are now refused (tangency-labs/gensolid#21674):
 /// unmerged extended insets of a body with a blind hole whose floor is thinner than twice the
 /// wall, the bottom under it offset too (the open face is the top or a side). Main's body was
 /// not the inset, and its faces crossed. By main's committed rows (`source.before.geometry`

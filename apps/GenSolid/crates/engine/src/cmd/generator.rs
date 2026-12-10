@@ -271,7 +271,7 @@ fn run_insert(s: &mut Session, cmd: &str, g: &Package, r: &Resolved, placement: 
     s.execute(
         "component.metadata.set",
         &json!({"component": component, "part_number": r.code, "description": description,
-        "values": {"org.solidcraft.generator": {"id": g.id, "configuration": r.configuration, "provenance": provenance(r)}}}),
+        "values": {"org.gensolid.generator": {"id": g.id, "configuration": r.configuration, "provenance": provenance(r)}}}),
     )?;
     let bodies: Vec<String> = body_names(s)?.into_iter().filter(|n| !before.contains(n)).collect();
     let (volume_mm3, bbox_mm, faces) = if bodies.is_empty() { (None, None, None) } else { measure(s, &bodies)? };

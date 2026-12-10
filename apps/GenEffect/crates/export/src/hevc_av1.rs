@@ -3,8 +3,8 @@
 //! Module's [`VideoCodecOptions`].
 
 use craft_media::isobmff::{Av1Config, CodecConfig, FourCc, HevcConfig, SampleEntry};
-use effectcraft_project::render_queue::{CodecProfile, OutputModule, RateControlMode, VideoCodecOptions};
-use effectcraft_time::FrameRate;
+use geneffect_project::render_queue::{CodecProfile, OutputModule, RateControlMode, VideoCodecOptions};
+use geneffect_time::FrameRate;
 use rayon::prelude::*;
 
 use crate::encode::{Codes, Packet, VideoEncoder};
@@ -184,7 +184,7 @@ mod tests {
 
     #[test]
     fn codec_options_map_to_encoder_settings() {
-        let mut om = OutputModule::for_format(effectcraft_project::render_queue::OutputFormat::Hevc);
+        let mut om = OutputModule::for_format(geneffect_project::render_queue::OutputFormat::Hevc);
         om.codec.profile = CodecProfile::Main10;
         om.codec.level = Some(41);
         om.codec.rate_control = RateControlMode::Quality;

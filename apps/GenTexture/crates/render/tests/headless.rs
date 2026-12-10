@@ -1,10 +1,10 @@
-use texturecraft_compose::{DisplayKind, ImageRes};
-use texturecraft_core::DisplaySettings;
-use texturecraft_geom::glam::{Quat, Vec3};
-use texturecraft_geom::{OrbitCamera, primitives};
-use texturecraft_render::headless::Headless;
-use texturecraft_render::renderer::TAA_SAMPLES;
-use texturecraft_render::{BakeOverlay, BakeVisualization, CageGeometry, Frame, NeutralMaterial, Shade, ViewKind};
+use gentexture_compose::{DisplayKind, ImageRes};
+use gentexture_core::DisplaySettings;
+use gentexture_geom::glam::{Quat, Vec3};
+use gentexture_geom::{OrbitCamera, primitives};
+use gentexture_render::headless::Headless;
+use gentexture_render::renderer::TAA_SAMPLES;
+use gentexture_render::{BakeOverlay, BakeVisualization, CageGeometry, Frame, NeutralMaterial, Shade, ViewKind};
 
 /// The UI's key light (`viewport::shade`).
 const LIGHT: [f32; 4] = [0.5, 0.8, 0.4, 2.5];
@@ -490,7 +490,7 @@ fn bake_neutral_material_shades_the_low_poly_in_its_settings() {
 fn bake_neutral_material_reads_the_bent_normal_in_the_tangent_frame() {
     let Some((mut h, frame)) = setup() else { return };
     let upload_bent = |h: &mut Headless, texel: [u8; 4]| {
-        let extent = texturecraft_render::aux_extent((256, 256), 0);
+        let extent = gentexture_render::aux_extent((256, 256), 0);
         let rgba = texel.repeat((extent.0 * extent.1) as usize);
         for ts in 0..2 {
             h.renderer.upload_aux(&h.device, &h.queue, ts, extent, &rgba);
@@ -687,7 +687,7 @@ fn large_bake_preview_uploads_leave_staging_room_for_the_ui() {
 
     // Both the indices and the later matching-error colors exceed a native staging window
     let vertex_count = 3 * 750_000;
-    let mesh = texturecraft_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], indices: (0..vertex_count as u32).collect(), ..Default::default() };
+    let mesh = gentexture_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], indices: (0..vertex_count as u32).collect(), ..Default::default() };
     gpu.renderer.set_bake_high(&gpu.device, &gpu.queue, Some(&mesh), 1).unwrap();
     let geometry_staged = staged();
     let missed = vec![1.0; vertex_count];
@@ -714,7 +714,7 @@ fn oversized_bake_high_poly_leaves_the_view_renderable() {
 
     // Even the positions alone exceed the buffer limit
     let vertex_count = limit as usize / size_of::<Vec3>() + 1;
-    let oversized = texturecraft_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], ..Default::default() };
+    let oversized = gentexture_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], ..Default::default() };
     let error = headless.renderer.set_bake_high(&headless.device, &headless.queue, Some(&oversized), 2).unwrap_err();
     assert!(error.contains("GPU buffer limit"), "{error}");
 
@@ -736,7 +736,7 @@ fn bake_low_poly_visibility_also_filters_its_wireframe_but_not_by_selected_set()
     let hidden = shaded(&frame, |shade| {
         shade.bake = Some(bake);
         shade.wireframe_3d = true;
-        shade.highlight = Some(texturecraft_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] });
+        shade.highlight = Some(gentexture_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] });
     });
     let background = render(&mut headless, &Frame { visible: vec![false, false], ..frame.clone() }, "bake_wire_background");
     let hidden_wire = render(&mut headless, &hidden, "bake_wire_hidden");
@@ -745,7 +745,7 @@ fn bake_low_poly_visibility_also_filters_its_wireframe_but_not_by_selected_set()
     for texture_set in [0, 1] {
         let selected = shaded(&hidden, |shade| {
             shade.bake = Some(BakeVisualization { low_poly: shown(bake.low_poly), only_set: Some(texture_set), ..bake });
-            shade.highlight = Some(texturecraft_render::SetHighlight { set: 1 - texture_set, color: [1.0, 0.5, 0.0] });
+            shade.highlight = Some(gentexture_render::SetHighlight { set: 1 - texture_set, color: [1.0, 0.5, 0.0] });
         });
         let expected = shaded(&selected, |shade| shade.bake = Some(BakeVisualization { only_set: None, ..shade.bake.unwrap_or(bake) }));
         let actual = render(&mut headless, &selected, &format!("bake_wire_selected_{texture_set}"));
@@ -766,7 +766,7 @@ fn ortho_background_matches_perspective() {
     assert_ne!(ortho.at(5, 5), ortho.at(240, 5), "the environment varies across the view");
 }
 
-/// Frame cost at 1920×1080: `cargo test -p texturecraft-render --release -- --ignored --nocapture`.
+/// Frame cost at 1920×1080: `cargo test -p gentexture-render --release -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn bench_1080p() {
@@ -782,7 +782,7 @@ fn bench_1080p() {
             let mut enc = h.device.create_command_encoder(&Default::default());
             h.renderer.prepare(&h.device, &h.queue, &mut enc, frame);
             h.queue.submit([enc.finish()]);
-            let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+            let _ = h.device.poll(gentexture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
         }
         t.elapsed().as_secs_f64() * 1000.0 / 100.0
     };
@@ -832,7 +832,7 @@ fn bench_1080p() {
         let mut enc = h.device.create_command_encoder(&Default::default());
         h.renderer.prepare(&h.device, &h.queue, &mut enc, &taa);
         h.queue.submit([enc.finish()]);
-        let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+        let _ = h.device.poll(gentexture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
     }
     println!("TAA accumulation: {:.3} ms/sample", t.elapsed().as_secs_f64() * 1000.0 / f64::from(TAA_SAMPLES - 1));
     // Shadow map re-rendered every frame (light moving).
@@ -842,7 +842,7 @@ fn bench_1080p() {
         let mut enc = h.device.create_command_encoder(&Default::default());
         h.renderer.prepare(&h.device, &h.queue, &mut enc, &f);
         h.queue.submit([enc.finish()]);
-        let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+        let _ = h.device.poll(gentexture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
     }
     println!("shadows, light moving: {:.3} ms/frame", t.elapsed().as_secs_f64() * 1000.0 / 100.0);
 }
@@ -853,7 +853,7 @@ fn upload_height(h: &mut Headless, f: impl Fn(u32, u32) -> [f32; 4]) {
 }
 
 fn upload_height_to_sets(headless: &mut Headless, sets: &[usize], texel: impl Fn(u32, u32) -> [f32; 4]) {
-    use texturecraft_texel::TILE;
+    use gentexture_texel::TILE;
 
     let tiles_per_side = TEST_TEXTURE_RESOLUTION / TILE;
     for (tile_x, tile_y) in (0..tiles_per_side.pow(2)).map(|index| (index % tiles_per_side, index / tiles_per_side)) {
@@ -992,7 +992,7 @@ fn idle_accumulation_converges_then_stops() {
 }
 
 fn solid_base_tiles(color: [u8; 4]) -> Vec<(usize, DisplayKind, u32, u32, Vec<u8>)> {
-    let side = texturecraft_texel::TILE;
+    let side = gentexture_texel::TILE;
     let across = TEST_TEXTURE_RESOLUTION / side;
     (0..across * across).map(|i| (0, DisplayKind::BaseColor, i % across, i / across, color.repeat((side * side) as usize))).collect()
 }
@@ -1006,7 +1006,7 @@ fn partial_uploads_keep_stationary_overviews_and_update_views_that_move() {
     let uv_before = render(&mut h, &uv, "overview_uv");
     let tiles = solid_base_tiles([240, 20, 10, 255]);
 
-    for band in tiles.chunks((TEST_TEXTURE_RESOLUTION / texturecraft_texel::TILE) as usize) {
+    for band in tiles.chunks((TEST_TEXTURE_RESOLUTION / gentexture_texel::TILE) as usize) {
         h.renderer.upload_display_tiles(&h.device, &h.queue, band, 0, true);
         assert_same(&render(&mut h, &scene, "staged_scene"), &overview, "partial uploads keep the stationary scene");
     }
@@ -1037,7 +1037,7 @@ fn a_large_background_upload_shows_detail_before_the_last_batch() {
     let tiles = solid_base_tiles([0, 110, 230, 255]);
 
     // Model an unfinished 4K transfer using the smaller texture and present each batch as the UI does
-    let map_tiles = (4096 / texturecraft_texel::TILE).pow(2) as usize;
+    let map_tiles = (4096 / gentexture_texel::TILE).pow(2) as usize;
     let showed_progress = (0..map_tiles / tiles.len()).any(|_| {
         h.renderer.upload_display_tiles(&h.device, &h.queue, &tiles, 0, true);
         render(&mut h, &scene, "large_transfer_progress").px != overview.px
@@ -1230,9 +1230,9 @@ fn patch_diff(a: &Img, b: &Img, (x, y): (u32, u32), r: u32) -> f32 {
 /// View depth of the mesh under the view's center pixel.
 fn center_depth(frame: &Frame) -> f32 {
     let mesh = primitives::material_ball();
-    let bvh = texturecraft_geom::Bvh::new(&mesh);
+    let bvh = gentexture_geom::Bvh::new(&mesh);
     let cam = frame.camera;
-    let ray = cam.ray(texturecraft_geom::glam::Vec2::ZERO, frame.size[0] as f32 / frame.size[1] as f32);
+    let ray = cam.ray(gentexture_geom::glam::Vec2::ZERO, frame.size[0] as f32 / frame.size[1] as f32);
     let hit = bvh.closest(ray.origin, ray.dir, f32::MAX).expect("the ball is in the middle");
     (ray.origin + ray.dir * hit.t - cam.eye()).dot(cam.forward())
 }
@@ -1300,7 +1300,7 @@ fn the_hover_tint_covers_the_blurred_scattering_light_too() {
     fill(&mut h, &[0, 1], DisplayKind::Emissive, &[0, 0, 0, 255]);
 
     let blur = shaded(&lit, |s| s.sss_blur = Some([0.06, 0.024, 0.015]));
-    let hover = |frame: &Frame| shaded(frame, |s| s.set_hover = Some(texturecraft_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] }));
+    let hover = |frame: &Frame| shaded(frame, |s| s.set_hover = Some(gentexture_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] }));
     let mean = |img: &Img| region_mean(&hovered_set_mask, |x, y| img.luma(x, y));
     let plain = mean(&render(&mut h, &lit, "hover_sss_plain"));
     let blurred = mean(&render(&mut h, &blur, "hover_sss_blur"));
@@ -1340,11 +1340,11 @@ fn the_hover_tint_covers_the_blurred_scattering_light_too() {
 }
 
 /// An environment that is bright only around `dir` (world space, rotation 0).
-fn spot_environment(dir: texturecraft_geom::glam::Vec3) -> ImageRes {
+fn spot_environment(dir: gentexture_geom::glam::Vec3) -> ImageRes {
     let (w, hh) = (256u32, 128u32);
     let rgba = (0..w * hh)
         .map(|i| {
-            let d = texturecraft_render::ibl::dir_of(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / hh as f32);
+            let d = gentexture_render::ibl::dir_of(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / hh as f32);
             if d.dot(dir) > 0.5 { [6.0, 6.0, 6.0, 1.0] } else { [0.02, 0.02, 0.02, 1.0] }
         })
         .collect();

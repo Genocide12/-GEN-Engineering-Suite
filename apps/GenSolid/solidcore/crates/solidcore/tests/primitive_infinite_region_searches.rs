@@ -31,8 +31,8 @@ use solidcore::topology::brep::{p1, p3};
 use solidcore::topology::Brep;
 use solidcore::{Kernel, Result};
 
-fn kernel(solidcraft: bool) -> Kernel {
-    let fixes = if solidcraft {
+fn kernel(gensolid: bool) -> Kernel {
+    let fixes = if gensolid {
         UpstreamFixes::all()
     } else {
         UpstreamFixes::default()
@@ -81,17 +81,17 @@ fn assert_outside_is_infinite(k: &Kernel, b: &Brep, faces: usize, cylinder: bool
     );
 }
 
-/// Makes one primitive with the entry SolidCraft uses, checks it
+/// Makes one primitive with the entry GenSolid uses, checks it
 /// ([`assert_outside_is_infinite`], and the exact `volume`) and returns the searches for
 /// the infinite region its making ran.
 fn searches(
-    solidcraft: bool,
+    gensolid: bool,
     make: impl Fn(&mut Kernel) -> Result<Brep>,
     faces: usize,
     cylinder: bool,
     volume: f64,
 ) -> u64 {
-    let mut k = kernel(solidcraft);
+    let mut k = kernel(gensolid);
     k.work_counters.reset();
     let mut b = make(&mut k).unwrap();
     let n = k.work_counters.infinite_region_searches();
@@ -109,25 +109,25 @@ fn searches(
 /// from the solid's own outside. With a ray fired there too, there were two.
 #[test]
 fn a_box_or_a_cylinder_made_alone_searches_for_its_infinite_region_once() {
-    for solidcraft in [true, false] {
+    for gensolid in [true, false] {
         let p = Point3::new(10.0, 20.0, -1.0);
         let counts = (
             searches(
-                solidcraft,
+                gensolid,
                 |k| create_box(k, p, 8.0, 14.0, 3.0),
                 6,
                 false,
                 336.0,
             ),
             searches(
-                solidcraft,
+                gensolid,
                 |k| create_cylinder(k, p, 4.0, 14.0),
                 3,
                 true,
                 PI * 16.0 * 14.0,
             ),
         );
-        assert_eq!(counts, (1, 1), "SolidCraft's fixes: {solidcraft}");
+        assert_eq!(counts, (1, 1), "GenSolid's fixes: {gensolid}");
     }
 }
 
@@ -137,10 +137,10 @@ fn a_box_or_a_cylinder_made_alone_searches_for_its_infinite_region_once() {
 /// stitch's end, and its outside is still the infinite region.
 #[test]
 fn a_thin_or_far_cylinder_searches_at_each_closure() {
-    for solidcraft in [true, false] {
+    for gensolid in [true, false] {
         let cylinder = |at: Point3, height: f64| {
             searches(
-                solidcraft,
+                gensolid,
                 |k| create_cylinder(k, at, 4.0, height),
                 3,
                 true,
@@ -151,7 +151,7 @@ fn a_thin_or_far_cylinder_searches_at_each_closure() {
             cylinder(Point3::new(10.0, 20.0, -1.0), 5e-4),
             cylinder(Point3::new(600.0, 0.0, 0.0), 14.0),
         );
-        assert_eq!(counts, (2, 2), "SolidCraft's fixes: {solidcraft}");
+        assert_eq!(counts, (2, 2), "GenSolid's fixes: {gensolid}");
     }
 }
 
@@ -195,12 +195,12 @@ fn a_box_added_to_a_b_rep_that_holds_another_searches_at_its_closure() {
 }
 
 /// A box far larger than its tolerance serves, 1000 x 1e7 x 4e7 in a B-rep of tolerance
-/// 1e-9, is stitched as every stitch is: two searches, with SolidCraft's fixes and
+/// 1e-9, is stitched as every stitch is: two searches, with GenSolid's fixes and
 /// without, and its infinite region is the one outside it.
 #[test]
 fn a_box_far_larger_than_its_tolerance_serves_searches_at_each_closure() {
-    for solidcraft in [true, false] {
-        let mut k = kernel(solidcraft);
+    for gensolid in [true, false] {
+        let mut k = kernel(gensolid);
         let mut b = p3::new_brep(&mut k, 1e-8, -1.0).unwrap();
         assert!((b.tolerance() - 1e-9).abs() < 1e-24);
         let frame = Axis2Placement::from_stored(Point3::ZERO, Vec3::Z, Vec3::Y);

@@ -15,20 +15,20 @@ craft-score = { git = "https://github.com/storytold/craft-libs", rev = "c2c3e688
 craft-xml = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }
 craft-mime = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }
 # internal
-soundcraft-interchange = { path = "crates/interchange" }
-soundcraft-time = { path = "crates/time" }
-soundcraft-midi = { path = "crates/midi" }
-soundcraft-video = { path = "crates/video" }
-soundcraft-dsp = { path = "crates/dsp" }
-soundcraft-clap-host = { path = "crates/clap-host" }
-soundcraft-vst3-host = { path = "crates/vst3-host" }
-soundcraft-au-host = { path = "crates/au-host" }
-soundcraft-model = { path = "crates/model" }
-soundcraft-mix = { path = "crates/mix" }
-soundcraft-engine = { path = "crates/engine" }
-soundcraft-playback = { path = "crates/playback" }
-soundcraft-automation = { path = "crates/automation" }
-soundcraft-ui-egui = { path = "crates/ui-egui" }
+gensound-interchange = { path = "crates/interchange" }
+gensound-time = { path = "crates/time" }
+gensound-midi = { path = "crates/midi" }
+gensound-video = { path = "crates/video" }
+gensound-dsp = { path = "crates/dsp" }
+gensound-clap-host = { path = "crates/clap-host" }
+gensound-vst3-host = { path = "crates/vst3-host" }
+gensound-au-host = { path = "crates/au-host" }
+gensound-model = { path = "crates/model" }
+gensound-mix = { path = "crates/mix" }
+gensound-engine = { path = "crates/engine" }
+gensound-playback = { path = "crates/playback" }
+gensound-automation = { path = "crates/automation" }
+gensound-ui-egui = { path = "crates/ui-egui" }
 
 # foundation
 thiserror = "2"
@@ -53,11 +53,11 @@ cfb = "0.15"
 zip = { version = "9", default-features = false }
 cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1" }
 # MIDI input devices. Pinned: it talks to the system's MIDI service and runs on its threads.
-# Only soundcraft-playback depends on it, and only on Linux, macOS and Windows; there it builds
+# Only gensound-playback depends on it, and only on Linux, macOS and Windows; there it builds
 # alsa (already used by cpal), coremidi + coremidi-sys, or the `windows` crate (already in the
 # tree). Its Android and web dependencies (jni, android-build, java-locator, dlopen2,
 # process_path, wasm-bindgen) are in Cargo.lock because the lock file covers every target, and
-# are never compiled for SoundCraft.
+# are never compiled for GenSound.
 midir = "=0.11.1"
 
 # Which file paths stored in a session may be opened.
@@ -80,7 +80,7 @@ craft-scraft-format = { version = "0.1.0", git = "https://github.com/storytold/c
 craft-update = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9", features = ["ui"] }
 craft-mcp-server = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }
 craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
+# Agents in the open window through the GenArt Launcher's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
 craft-automation = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }
 craft-control = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "c2c3e688497d62992bf993c1b527426cc57579c9" }

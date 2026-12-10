@@ -6,7 +6,7 @@ use crate::{BakeError, BakeOutput, BakeRequest, Progress, RegionBake};
 pub(crate) use bake_window::BakeWindow;
 use geometry::Geometry;
 use std::sync::atomic::Ordering::Relaxed;
-use texturecraft_core::{BakeSettings, BakedMap};
+use gentexture_core::{BakeSettings, BakedMap};
 
 pub struct BakePasses<'a> {
     request: BakeRequest<'a>,

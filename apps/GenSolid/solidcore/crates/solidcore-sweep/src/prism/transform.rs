@@ -1,6 +1,6 @@
 //! Planar scaling and translation: a unit scale of points and scalars, chord coordinates, and a
 //! uniform scale plus translation with one rounding per component (FMA).
-//! Not upstream. Moved from SolidCraft's DXF reader and writer with their ordinary
+//! Not upstream. Moved from GenSolid's DXF reader and writer with their ordinary
 //! multiplication and FMA order unchanged.
 use super::arc_conversion::PathRefusal;
 use super::bounds::{finite_point, positive};

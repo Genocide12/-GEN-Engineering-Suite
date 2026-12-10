@@ -8652,7 +8652,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wordcraft"
+name = "genword"
 version = "0.21.0"
 dependencies = [
  "craft",
@@ -8668,40 +8668,40 @@ dependencies = [
  "winit",
  "winresource",
  "winsafe",
- "wordcraft-control-key",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-ui-egui",
+ "genword-control-key",
+ "genword-doc",
+ "genword-engine",
+ "genword-fonts",
+ "genword-geom",
+ "genword-ui-egui",
  "x11-dl",
  "xkbcommon-dl",
 ]
 
 [[package]]
-name = "wordcraft-cli"
+name = "genword-cli"
 version = "0.21.0"
 dependencies = [
  "craft-zip",
  "image",
  "serde_json",
  "sys-locale",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-mcp",
- "wordcraft-render",
- "wordcraft-validate",
- "wordcraft-zotero",
+ "genword-doc",
+ "genword-engine",
+ "genword-fonts",
+ "genword-geom",
+ "genword-mcp",
+ "genword-render",
+ "genword-validate",
+ "genword-zotero",
 ]
 
 [[package]]
-name = "wordcraft-control-key"
+name = "genword-control-key"
 version = "0.21.0"
 
 [[package]]
-name = "wordcraft-doc"
+name = "genword-doc"
 version = "0.21.0"
 dependencies = [
  "base64 0.23.1",
@@ -8713,11 +8713,11 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "unicode-segmentation",
- "wordcraft-geom",
+ "genword-geom",
 ]
 
 [[package]]
-name = "wordcraft-docbin"
+name = "genword-docbin"
 version = "0.21.0"
 dependencies = [
  "cfb",
@@ -8725,11 +8725,11 @@ dependencies = [
  "craft-wordmodel",
  "serde",
  "serde_json",
- "wordcraft-doc",
+ "genword-doc",
 ]
 
 [[package]]
-name = "wordcraft-docx"
+name = "genword-docx"
 version = "0.21.0"
 dependencies = [
  "base64 0.23.1",
@@ -8743,12 +8743,12 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
- "wordcraft-doc",
- "wordcraft-geom",
+ "genword-doc",
+ "genword-geom",
 ]
 
 [[package]]
-name = "wordcraft-engine"
+name = "genword-engine"
 version = "0.21.0"
 dependencies = [
  "cfb",
@@ -8773,20 +8773,20 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-docbin",
- "wordcraft-docx",
- "wordcraft-fonts",
- "wordcraft-formats",
- "wordcraft-geom",
- "wordcraft-layout",
- "wordcraft-pdf",
- "wordcraft-render",
+ "genword-doc",
+ "genword-docbin",
+ "genword-docx",
+ "genword-fonts",
+ "genword-formats",
+ "genword-geom",
+ "genword-layout",
+ "genword-pdf",
+ "genword-render",
  "zeroize",
 ]
 
 [[package]]
-name = "wordcraft-fonts"
+name = "genword-fonts"
 version = "0.21.0"
 dependencies = [
  "brotli-decompressor 5.0.3",
@@ -8801,7 +8801,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wordcraft-formats"
+name = "genword-formats"
 version = "0.21.0"
 dependencies = [
  "chardetng",
@@ -8825,13 +8825,13 @@ dependencies = [
  "encoding_rs",
  "log",
  "proptest",
- "wordcraft-doc",
- "wordcraft-docx",
- "wordcraft-geom",
+ "genword-doc",
+ "genword-docx",
+ "genword-geom",
 ]
 
 [[package]]
-name = "wordcraft-geom"
+name = "genword-geom"
 version = "0.21.0"
 dependencies = [
  "craft-image-codecs",
@@ -8841,7 +8841,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wordcraft-layout"
+name = "genword-layout"
 version = "0.21.0"
 dependencies = [
  "craft-metafile",
@@ -8855,13 +8855,13 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-segmentation",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
+ "genword-doc",
+ "genword-fonts",
+ "genword-geom",
 ]
 
 [[package]]
-name = "wordcraft-mcp"
+name = "genword-mcp"
 version = "0.21.0"
 dependencies = [
  "craft",
@@ -8869,14 +8869,14 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "wordcraft-control-key",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-render",
+ "genword-control-key",
+ "genword-doc",
+ "genword-engine",
+ "genword-render",
 ]
 
 [[package]]
-name = "wordcraft-pdf"
+name = "genword-pdf"
 version = "0.21.0"
 dependencies = [
  "chrono",
@@ -8890,28 +8890,28 @@ dependencies = [
  "kurbo",
  "log",
  "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
+ "genword-doc",
+ "genword-fonts",
+ "genword-geom",
+ "genword-layout",
 ]
 
 [[package]]
-name = "wordcraft-render"
+name = "genword-render"
 version = "0.21.0"
 dependencies = [
  "craft-metafile",
  "image",
  "log",
  "vello_cpu",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
+ "genword-doc",
+ "genword-fonts",
+ "genword-geom",
+ "genword-layout",
 ]
 
 [[package]]
-name = "wordcraft-ui-egui"
+name = "genword-ui-egui"
 version = "0.21.0"
 dependencies = [
  "cfb",
@@ -8934,18 +8934,18 @@ dependencies = [
  "toml",
  "toml_edit",
  "web-time",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
- "wordcraft-render",
- "wordcraft-zotero",
+ "genword-doc",
+ "genword-engine",
+ "genword-fonts",
+ "genword-geom",
+ "genword-layout",
+ "genword-render",
+ "genword-zotero",
  "zbus",
 ]
 
 [[package]]
-name = "wordcraft-validate"
+name = "genword-validate"
 version = "0.21.0"
 dependencies = [
  "craft-image-codecs",
@@ -8960,7 +8960,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wordcraft-web"
+name = "genword-web"
 version = "0.21.0"
 dependencies = [
  "craft",
@@ -8973,24 +8973,24 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-ui-egui",
+ "genword-doc",
+ "genword-engine",
+ "genword-fonts",
+ "genword-ui-egui",
 ]
 
 [[package]]
-name = "wordcraft-zotero"
+name = "genword-zotero"
 version = "0.21.0"
 dependencies = [
  "log",
  "proptest",
  "serde_json",
  "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-docx",
- "wordcraft-engine",
- "wordcraft-formats",
+ "genword-doc",
+ "genword-docx",
+ "genword-engine",
+ "genword-formats",
 ]
 
 [[package]]

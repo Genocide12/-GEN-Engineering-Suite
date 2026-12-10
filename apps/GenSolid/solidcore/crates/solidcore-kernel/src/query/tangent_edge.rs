@@ -2540,7 +2540,7 @@ fn g2_cells_bound(pair: &mut Pair, t: Ivl, floor: f64, max_points: usize) -> Res
 
 /// Whether edge `e`'s two face uses bend alike across it all along it (G2): their normal
 /// curvatures across the edge within `max_jump` of the larger, or of `1 / L` where both are
-/// flatter (`L` the edge's measured length: a stated scale, not a bound), SolidCraft's
+/// flatter (`L` the edge's measured length: a stated scale, not a bound), GenSolid's
 /// `same_bend` rule, and their normals within `max_angle` of each other all along it
 /// ([`tangent_all_along`], decided first: a crease is [`G2::NotTangent`] at its cost). `None`
 /// for an edge not between two face uses. See the module documentation (G2).

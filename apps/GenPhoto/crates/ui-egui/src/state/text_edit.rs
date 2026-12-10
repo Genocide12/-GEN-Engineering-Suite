@@ -16,7 +16,7 @@ pub struct TypeInsertionStyle {
     /// The caret the choice holds at, in characters.
     pub caret: usize,
     /// The style at the caret with pending choices applied.
-    pub style: photocraft_doc::text::CharStyle,
+    pub style: genphoto_doc::text::CharStyle,
     /// Whether typing should set the size instead of inheriting it from the text.
     #[serde(default)]
     pub size_explicit: bool,
@@ -55,7 +55,7 @@ pub struct TypeTransform {
     /// The document revision it was started at.
     pub revision: u64,
     /// The layer's transform when the session began.
-    pub original: photocraft_geom::Affine,
+    pub original: genphoto_geom::Affine,
     /// The framework's transform session over the layer's text frame.
     pub session: craft::draw::ui::transform::TransformSession<()>,
     /// The capture began on the move reach of the hidden box, which keeps it to the release.

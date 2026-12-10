@@ -2,7 +2,7 @@
 //! window session (one `coalesce` key) share that one state, which a single undo takes back.
 
 use super::*;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 
 fn session(texts: &[&str]) -> (Session, Vec<LayerId>) {
     let mut s = crate::session();

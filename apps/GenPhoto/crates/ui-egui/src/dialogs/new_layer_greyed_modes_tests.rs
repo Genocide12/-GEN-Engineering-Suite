@@ -5,14 +5,14 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::BlendMode;
-use photocraft_engine::{Session, float_cmds};
+use genphoto_doc::BlendMode;
+use genphoto_engine::{Session, float_cmds};
 use serde_json::json;
 
 use super::{COMMAND, layer_mode_param};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 const RGB_32: &[&str] = &[
     "Color Burn",
@@ -63,15 +63,15 @@ fn the_mode_row_greys_only_the_measured_unavailable_modes() {
 }
 
 fn lab_dialog() -> H {
-    let mut app = PhotocraftApp::new(document("lab", 8), crate::Services::default());
+    let mut app = GenPhotoApp::new(document("lab", 8), crate::Services::default());
     let ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &ctx, COMMAND, json!({})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_max_steps(64)
         .with_context(ctx)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, Default::default());
     h.run_steps(4);
     h
 }

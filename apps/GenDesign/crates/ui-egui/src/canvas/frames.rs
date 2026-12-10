@@ -8,7 +8,7 @@ use super::{
 };
 
 /// Spread-space → canvas transform for an item at `loc`.
-pub(crate) fn item_canvas_xf(doc: &Document, layout: &CanvasLayout, id: designcraft_doc::ItemId) -> Option<(Affine, &'static str)> {
+pub(crate) fn item_canvas_xf(doc: &Document, layout: &CanvasLayout, id: gendesign_doc::ItemId) -> Option<(Affine, &'static str)> {
     let loc = doc.find(id)?;
     // Items on spreads that aren't laid out (document pages while parents are being edited, or
     // the reverse) have no place on the canvas.
@@ -21,8 +21,8 @@ pub(super) fn path_screen(it: &Item, xf: &Xf, a: Affine) -> Vec<Vec<Pos2>> {
     let full = a * it.xf;
     let mut out = Vec::new();
     let mut cur: Vec<Pos2> = Vec::new();
-    designcraft_geom::kurbo::flatten(&bp, 0.25 / xf.zoom.max(0.01), |el| {
-        use designcraft_geom::PathEl::*;
+    gendesign_geom::kurbo::flatten(&bp, 0.25 / xf.zoom.max(0.01), |el| {
+        use gendesign_geom::PathEl::*;
         match el {
             MoveTo(p) => {
                 if cur.len() > 1 {
@@ -85,7 +85,7 @@ pub(super) fn draw_frames(app: &DesignApp, painter: &egui::Painter, xf: &Xf, doc
         // to miss while laying out).
         for (it, c) in seen.iter().flat_map(|it| overset_marks(app, doc, layout, std::slice::from_ref(*it), xf.zoom, &ported)) {
             let c = xf.to_screen(c);
-            let s = designcraft_tools::thread::PORT_SIZE_PX as f32;
+            let s = gendesign_tools::thread::PORT_SIZE_PX as f32;
             painter.rect_filled(Rect::from_center_size(c, vec2(s, s)), 0.0, Color32::WHITE);
             painter.rect_stroke(Rect::from_center_size(c, vec2(s, s)), 0.0, Stroke::new(hair(painter), layer_color(doc, it)), StrokeKind::Inside);
             let red = Color32::from_rgb(230, 20, 20);
@@ -167,7 +167,7 @@ fn draw_item_edges(painter: &egui::Painter, xf: &Xf, doc: &Document, cache: &com
         }
     }
     // Empty graphic frame: the X.
-    if it.object_style == designcraft_doc::BASIC_GRAPHICS_FRAME && matches!(it.content, Content::Unassigned) {
+    if it.object_style == gendesign_doc::BASIC_GRAPHICS_FRAME && matches!(it.content, Content::Unassigned) {
         let m = a * it.xf;
         for (p0, p1) in frame_x(it) {
             painter.line_segment([xf.to_screen(m * p0), xf.to_screen(m * p1)], Stroke::new(hair(painter), col.gamma_multiply(0.75)));
@@ -183,7 +183,7 @@ fn draw_item_edges(painter: &egui::Painter, xf: &Xf, doc: &Document, cache: &com
 /// applies there).
 pub(super) fn column_guides(doc: &Document, cache: &compose::Cache, it: &Item) -> Vec<(Point, Point)> {
     let Some(tf) = it.text_frame().filter(|tf| tf.options.path.is_none()) else { return vec![] };
-    let inset = it.shape == designcraft_doc::Shape::Rectangle && tf.options.inset.iter().any(|v| v.is_finite() && *v > 0.0);
+    let inset = it.shape == gendesign_doc::Shape::Rectangle && tf.options.inset.iter().any(|v| v.is_finite() && *v > 0.0);
     if tf.options.columns <= 1 && !inset {
         return vec![];
     }
@@ -223,12 +223,12 @@ pub(super) fn frame_x(it: &Item) -> [(Point, Point); 2] {
         let d = b - a;
         d.x.abs() > 0.18 * d.hypot() && d.y.abs() > 0.18 * d.hypot()
     };
-    if matches!(it.shape, designcraft_doc::Shape::Rectangle | designcraft_doc::Shape::Path)
+    if matches!(it.shape, gendesign_doc::Shape::Rectangle | gendesign_doc::Shape::Path)
         && let [sp] = it.path.subpaths.as_slice()
         && sp.closed
         && let [c0, c1, c2, c3] = sp.anchors.as_slice()
         && sp.anchors.iter().all(|a| a.h_in == a.p && a.h_out == a.p)
-        && (it.shape == designcraft_doc::Shape::Rectangle
+        && (it.shape == gendesign_doc::Shape::Rectangle
             || edges_on_bounds([c0.p, c1.p, c2.p, c3.p]) >= 2
             || (crosses(c0.p, c2.p) && crosses(c1.p, c3.p)))
     {
@@ -285,19 +285,19 @@ pub(super) fn link_statuses(app: &mut DesignApp, ctx: &egui::Context, doc: &Docu
         };
         let refresh = app.links_worker.rows(ctx, snapshot);
         if !refresh.verified.is_empty() {
-            designcraft_engine::cmd::remember_link_files(&mut app.session, &doc, &refresh.verified);
+            gendesign_engine::cmd::remember_link_files(&mut app.session, &doc, &refresh.verified);
         }
         refresh.values
     };
     #[cfg(target_arch = "wasm32")]
     let rows = {
         let _ = ctx;
-        designcraft_engine::cmd::preview_document_links(doc, &app.session.cache, st.path.as_deref().map(std::path::Path::new))
+        gendesign_engine::cmd::preview_document_links(doc, &app.session.cache, st.path.as_deref().map(std::path::Path::new))
     };
     rows.iter()
         .filter_map(|row| {
             let id = row["asset"].as_u64()?;
-            doc.assets.get(&designcraft_doc::AssetId(id))?.link.as_ref()?;
+            doc.assets.get(&gendesign_doc::AssetId(id))?.link.as_ref()?;
             Some((id, row["status"].as_str()?.to_owned()))
         })
         .collect()
@@ -413,7 +413,7 @@ pub(super) fn layer_color(doc: &Document, it: &Item) -> Color32 {
 /// drawing that box in the `outline` colour when given.
 fn turned_handles(painter: &egui::Painter, xf: &Xf, it: &Item, a: Affine, outline: Option<Color32>) -> Option<[Pos2; 8]> {
     let m = a * it.xf;
-    let hs = designcraft_tools::select::handles(designcraft_tools::select::turned_box(it, m)?).map(|h| xf.to_screen(m * h));
+    let hs = gendesign_tools::select::handles(gendesign_tools::select::turned_box(it, m)?).map(|h| xf.to_screen(m * h));
     if let Some(color) = outline {
         painter.add(egui::Shape::closed_line(vec![hs[0], hs[2], hs[4], hs[6]], Stroke::new(1.0, color)));
     }
@@ -480,7 +480,7 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
             painter.rect_stroke(gb, 0.0, Stroke::new(1.0, brown), StrokeKind::Middle);
             // Its own handles resize the graphic (InDesign's brown content bounding box).
             if sel.items.len() == 1 {
-                for h in designcraft_tools::select::handles(DRect::new(gb.min.x as f64, gb.min.y as f64, gb.max.x as f64, gb.max.y as f64)) {
+                for h in gendesign_tools::select::handles(DRect::new(gb.min.x as f64, gb.min.y as f64, gb.max.x as f64, gb.max.y as f64)) {
                     let r = Rect::from_center_size(pos2(h.x as f32, h.y as f32), vec2(6.5, 6.5));
                     painter.rect_filled(r, 0.0, Color32::WHITE);
                     painter.rect_stroke(r, 0.0, Stroke::new(hair(painter), brown), StrokeKind::Inside);
@@ -489,12 +489,12 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
         }
     }
     // A selected anchored object: its bounding box and handles where it sits in the text.
-    if let Some(pl) = designcraft_tools::anchored::selected(doc, &app.session.cache, layout, sel.anchored) {
+    if let Some(pl) = gendesign_tools::anchored::selected(doc, &app.session.cache, layout, sel.anchored) {
         let r = xf.rect(pl.canvas_rect);
         painter.rect_stroke(r, 0.0, Stroke::new(1.0, color), StrokeKind::Middle);
         painter.rect_filled(Rect::from_center_size(r.center(), vec2(3.5, 3.5)), 0.0, color);
         if !pl.turned {
-            for h in designcraft_tools::select::handles(DRect::new(r.min.x as f64, r.min.y as f64, r.max.x as f64, r.max.y as f64)) {
+            for h in gendesign_tools::select::handles(DRect::new(r.min.x as f64, r.min.y as f64, r.max.x as f64, r.max.y as f64)) {
                 let hr = Rect::from_center_size(pos2(h.x as f32, h.y as f32), vec2(6.5, 6.5));
                 painter.rect_filled(hr, 0.0, Color32::WHITE);
                 painter.rect_stroke(hr, 0.0, Stroke::new(hair(painter), color), StrokeKind::Inside);
@@ -506,7 +506,7 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
     let some_handles = app.session.tool_id() == "directSelection";
     if direct {
         // Looked up once per anchor drawn: a large marquee selection stays linear.
-        let chosen_set: std::collections::HashSet<(designcraft_doc::ItemId, usize, usize)> = sel.anchors.iter().copied().collect();
+        let chosen_set: std::collections::HashSet<(gendesign_doc::ItemId, usize, usize)> = sel.anchors.iter().copied().collect();
         for id in &sel.items {
             let (Some(it), Some((a, _))) = (doc.item(*id), item_canvas_xf(doc, layout, *id)) else { continue };
             let m = a * it.xf;
@@ -518,7 +518,7 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
                     let chosen = chosen_set.contains(&(*id, si, ai));
                     let shown = |out: bool| {
                         !some_handles
-                            || designcraft_tools::select::handle_shown(sp.anchors.len(), sp.closed, ai, out, |a| chosen_set.contains(&(*id, si, a)))
+                            || gendesign_tools::select::handle_shown(sp.anchors.len(), sp.closed, ai, out, |a| chosen_set.contains(&(*id, si, a)))
                     };
                     for (h, has) in [(an.h_in, an.has_in() && shown(false)), (an.h_out, an.has_out() && shown(true))] {
                         if has {
@@ -549,7 +549,7 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
         let graphic_selected =
             sel.content && sel.items.len() == 1 && doc.item(sel.items[0]).is_some_and(|i| matches!(i.content, Content::Graphic(_)));
         let box_handles = turned.unwrap_or_else(|| {
-            designcraft_tools::select::handles(DRect::new(u.min.x as f64, u.min.y as f64, u.max.x as f64, u.max.y as f64))
+            gendesign_tools::select::handles(DRect::new(u.min.x as f64, u.min.y as f64, u.max.x as f64, u.max.y as f64))
                 .map(|h| pos2(h.x as f32, h.y as f32))
         });
         for h in box_handles.into_iter().filter(|_| !graphic_selected) {
@@ -566,8 +566,8 @@ pub(super) fn draw_selection(app: &DesignApp, painter: &egui::Painter, xf: &Xf, 
             for w in story.frames.windows(2) {
                 // From the out port square to the in port square, where `draw_ports` draws them.
                 let (Some(a), Some(b)) = (
-                    designcraft_tools::thread::port_center(doc, layout, w[0], true, xf.zoom),
-                    designcraft_tools::thread::port_center(doc, layout, w[1], false, xf.zoom),
+                    gendesign_tools::thread::port_center(doc, layout, w[0], true, xf.zoom),
+                    gendesign_tools::thread::port_center(doc, layout, w[1], false, xf.zoom),
                 ) else {
                     continue;
                 };
@@ -584,7 +584,7 @@ const PORT_GROUP_DEPTH: usize = 32;
 
 /// The text frames whose ports `draw_selection` draws: the selected text frames and the text
 /// frames inside selected groups.
-pub(super) fn ported_frames(app: &DesignApp, doc: &Document) -> std::collections::HashSet<designcraft_doc::ItemId> {
+pub(super) fn ported_frames(app: &DesignApp, doc: &Document) -> std::collections::HashSet<gendesign_doc::ItemId> {
     let mut frames = Vec::new();
     if let Some(st) = app.session.active() {
         for it in st.selection.items.iter().filter_map(|id| doc.item(*id)) {
@@ -603,14 +603,14 @@ pub(super) fn overset_marks<'a>(
     layout: &CanvasLayout,
     items: impl IntoIterator<Item = &'a std::sync::Arc<Item>>,
     zoom: f64,
-    ported: &std::collections::HashSet<designcraft_doc::ItemId>,
+    ported: &std::collections::HashSet<gendesign_doc::ItemId>,
 ) -> Vec<(&'a Item, Point)> {
     let mut frames = Vec::new();
     overset_frames(app, doc, items, 0, &mut frames);
     frames
         .into_iter()
         .filter(|it| !ported.contains(&it.id))
-        .filter_map(|it| Some((it, designcraft_tools::thread::port_center(doc, layout, it.id, true, zoom)?)))
+        .filter_map(|it| Some((it, gendesign_tools::thread::port_center(doc, layout, it.id, true, zoom)?)))
         .collect()
 }
 
@@ -652,7 +652,7 @@ fn overset_frames_in_item<'a>(app: &DesignApp, doc: &Document, it: &'a Item, dep
 
 /// `it` when it is a text frame, or every text frame nested in it when it is a group, each with
 /// its story.
-pub(super) fn text_frames_in<'a>(it: &'a Item, depth: usize, out: &mut Vec<(&'a Item, designcraft_doc::StoryId)>) {
+pub(super) fn text_frames_in<'a>(it: &'a Item, depth: usize, out: &mut Vec<(&'a Item, gendesign_doc::StoryId)>) {
     match &it.content {
         Content::Text(tf) => out.push((it, tf.story)),
         Content::Group { items } if depth < PORT_GROUP_DEPTH => {
@@ -672,7 +672,7 @@ fn draw_ports(
     doc: &Document,
     layout: &CanvasLayout,
     it: &Item,
-    sid: designcraft_doc::StoryId,
+    sid: gendesign_doc::StoryId,
     color: Color32,
 ) {
     let Some(story) = doc.story(sid) else { return };
@@ -680,10 +680,10 @@ fn draw_ports(
     let is_last = pos + 1 == story.frames.len();
     let cs = app.session.cache.get(doc, sid, None);
     let overset = is_last && cs.is_overset();
-    let s = designcraft_tools::thread::PORT_SIZE_PX as f32;
+    let s = gendesign_tools::thread::PORT_SIZE_PX as f32;
     // In port on the left edge below the top-left corner; out port on the right edge above the
     // bottom-right corner. The Selection tool hit-tests the same places.
-    let port = |out: bool| designcraft_tools::thread::port_center(doc, layout, it.id, out, xf.zoom).map(|c| xf.to_screen(c));
+    let port = |out: bool| gendesign_tools::thread::port_center(doc, layout, it.id, out, xf.zoom).map(|c| xf.to_screen(c));
     let (Some(inp), Some(outp)) = (port(false), port(true)) else { return };
     for (c, has_link, is_out) in [(inp, pos > 0, false), (outp, !is_last, true)] {
         let pr = Rect::from_center_size(c, vec2(s, s));
@@ -701,8 +701,8 @@ fn draw_ports(
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WrapOwner {
-    Item(designcraft_doc::ItemId),
-    Anchored(designcraft_doc::AnchoredSel),
+    Item(gendesign_doc::ItemId),
+    Anchored(gendesign_doc::AnchoredSel),
 }
 
 #[derive(Clone)]
@@ -717,12 +717,12 @@ struct WrapOutlineEntry {
 struct WrapCache {
     doc: std::sync::Weak<Document>,
     key: (u64, bool, bool, Option<u32>),
-    anchored_spreads: std::collections::HashSet<designcraft_doc::SpreadRef>,
-    spreads: std::collections::HashMap<designcraft_doc::SpreadRef, std::sync::Arc<Vec<WrapOutlineEntry>>>,
+    anchored_spreads: std::collections::HashSet<gendesign_doc::SpreadRef>,
+    spreads: std::collections::HashMap<gendesign_doc::SpreadRef, std::sync::Arc<Vec<WrapOutlineEntry>>>,
 }
 
 #[cfg(test)]
-pub(super) fn wrap_cache_spread_ptr(ctx: &egui::Context, pane: u8, spread: designcraft_doc::SpreadRef) -> Option<usize> {
+pub(super) fn wrap_cache_spread_ptr(ctx: &egui::Context, pane: u8, spread: gendesign_doc::SpreadRef) -> Option<usize> {
     ctx.data(|d| {
         d.get_temp::<WrapCache>(egui::Id::unique(("wrap_outlines", pane)))
             .and_then(|c| c.spreads.get(&spread).map(|e| std::sync::Arc::as_ptr(e) as usize))
@@ -738,7 +738,7 @@ pub(super) fn draw_text_wraps(app: &DesignApp, painter: &egui::Painter, xf: &Xf,
     if !show_all && st.selection.items.is_empty() && st.selection.anchored.is_none() {
         return;
     }
-    let cataloged = designcraft_fonts::FontDb::global().system_fonts_cataloged();
+    let cataloged = gendesign_fonts::FontDb::global().system_fonts_cataloged();
     let key = (st.uid, st.editing_parents, cataloged, st.fonts.as_ref().map(|f| f.0));
     let cache_id = egui::Id::unique(("wrap_outlines", app.pane));
     let mut cache = painter.ctx().data(|d| d.get_temp::<WrapCache>(cache_id)).unwrap_or_default();
@@ -818,7 +818,7 @@ pub(super) fn draw_text_wraps(app: &DesignApp, painter: &egui::Painter, xf: &Xf,
     painter.ctx().data_mut(|d| d.insert_temp(cache_id, cache));
 }
 
-fn selected_item_ids(doc: &Document, sel: &Selection) -> std::collections::HashSet<designcraft_doc::ItemId> {
+fn selected_item_ids(doc: &Document, sel: &Selection) -> std::collections::HashSet<gendesign_doc::ItemId> {
     let mut out = std::collections::HashSet::new();
     for &id in &sel.items {
         if let Some(it) = doc.item(id) {
@@ -830,7 +830,7 @@ fn selected_item_ids(doc: &Document, sel: &Selection) -> std::collections::HashS
     out
 }
 
-fn collect_selected_descendants(it: &Item, depth: usize, out: &mut std::collections::HashSet<designcraft_doc::ItemId>) {
+fn collect_selected_descendants(it: &Item, depth: usize, out: &mut std::collections::HashSet<gendesign_doc::ItemId>) {
     out.insert(it.id);
     if depth >= PORT_GROUP_DEPTH {
         return;
@@ -842,7 +842,7 @@ fn collect_selected_descendants(it: &Item, depth: usize, out: &mut std::collecti
     }
 }
 
-fn story_has_wrapping_objects(doc: &Document, story: &designcraft_doc::Story) -> bool {
+fn story_has_wrapping_objects(doc: &Document, story: &gendesign_doc::Story) -> bool {
     story.objects.iter().any(|o| item_has_visible_wrap(doc, &o.item, 0))
 }
 
@@ -856,7 +856,7 @@ fn item_has_visible_wrap(doc: &Document, it: &Item, depth: usize) -> bool {
     matches!(it.content, Content::Group { .. }) && it.shown_children().any(|c| item_has_visible_wrap(doc, c, depth + 1))
 }
 
-fn rough_wrap_rect(b: DRect, wrap: &designcraft_doc::TextWrap, xf: Affine) -> DRect {
+fn rough_wrap_rect(b: DRect, wrap: &gendesign_doc::TextWrap, xf: Affine) -> DRect {
     if let Some(p) = &wrap.path {
         return p.transformed(xf).bounds().unwrap_or(DRect::ZERO);
     }
@@ -870,19 +870,19 @@ fn item_rough_in_view(doc: &Document, xf: &Xf, clip: Rect, slot_xf: Affine, it: 
     }
     let item_xf = parent * it.xf;
     let item_bounds = || {
-        if it.shape == designcraft_doc::Shape::Group {
+        if it.shape == gendesign_doc::Shape::Group {
             parent.transform_rect_bbox(it.bounds())
         } else {
             it.path.transformed(item_xf).bounds().unwrap_or(DRect::ZERO)
         }
     };
-    if it.wrap.mode != designcraft_doc::WrapMode::None
+    if it.wrap.mode != gendesign_doc::WrapMode::None
         && in_view(xf, clip, slot_xf.transform_rect_bbox(rough_wrap_rect(item_bounds(), &it.wrap, item_xf)), EDGE_MARGIN)
     {
         return true;
     }
     match &it.content {
-        Content::Graphic(g) if g.wrap.mode != designcraft_doc::WrapMode::None => {
+        Content::Graphic(g) if g.wrap.mode != gendesign_doc::WrapMode::None => {
             in_view(xf, clip, slot_xf.transform_rect_bbox(rough_wrap_rect(item_bounds(), &g.wrap, item_xf)), EDGE_MARGIN)
         }
         Content::Group { .. } => it.shown_children().any(|c| item_rough_in_view(doc, xf, clip, slot_xf, c, item_xf, depth + 1)),
@@ -890,7 +890,7 @@ fn item_rough_in_view(doc: &Document, xf: &Xf, clip: Rect, slot_xf: Affine, it: 
     }
 }
 
-fn visible_item_at<'a>(doc: &'a Document, loc: &designcraft_doc::ItemLoc) -> Option<&'a Item> {
+fn visible_item_at<'a>(doc: &'a Document, loc: &gendesign_doc::ItemLoc) -> Option<&'a Item> {
     let sp = doc.spread(loc.spread)?;
     let mut it: &Item = sp.items.get(*loc.path.first()?)?;
     if it.hidden || doc.layer(it.layer).is_some_and(|l| !l.visible) {
@@ -912,7 +912,7 @@ fn visible_item_at<'a>(doc: &'a Document, loc: &designcraft_doc::ItemLoc) -> Opt
 fn for_each_placed_wrapping_anchored(
     app: &DesignApp,
     doc: &Document,
-    spread: designcraft_doc::SpreadRef,
+    spread: gendesign_doc::SpreadRef,
     mut f: impl FnMut(WrapOwner, &Item, Affine),
 ) {
     for (sid, story) in &doc.stories {
@@ -932,7 +932,7 @@ fn for_each_placed_wrapping_anchored(
             let fxf = doc.parent_xf(&loc) * doc.text_xf(frame);
             for o in &ft.objects {
                 if item_has_visible_wrap(doc, &o.object.item, 0) {
-                    let owner = WrapOwner::Anchored(designcraft_doc::AnchoredSel { story: *sid, index: o.index });
+                    let owner = WrapOwner::Anchored(gendesign_doc::AnchoredSel { story: *sid, index: o.index });
                     f(owner, &o.object.item, fxf * Affine::translate(o.origin.to_vec2()));
                 }
             }
@@ -950,7 +950,7 @@ fn anchored_rough_in_view(app: &DesignApp, doc: &Document, xf: &Xf, clip: Rect, 
     visible
 }
 
-fn collect_anchored_wraps(app: &DesignApp, doc: &Document, spread: designcraft_doc::SpreadRef, out: &mut Vec<WrapOutlineEntry>) {
+fn collect_anchored_wraps(app: &DesignApp, doc: &Document, spread: gendesign_doc::SpreadRef, out: &mut Vec<WrapOutlineEntry>) {
     for_each_placed_wrapping_anchored(app, doc, spread, |owner, item, parent| {
         collect_item_wraps(doc, item, parent, Some(owner), 0, out);
     });
@@ -962,14 +962,14 @@ fn collect_item_wraps(doc: &Document, it: &Item, parent: Affine, owner_override:
     }
     let owner = owner_override.unwrap_or(WrapOwner::Item(it.id));
     let color = layer_color(doc, it);
-    if it.wrap.mode != designcraft_doc::WrapMode::None {
+    if it.wrap.mode != gendesign_doc::WrapMode::None {
         let rings = compose::wrap_outline(doc, it, parent);
         if let Some(bounds) = rings_bounds(&rings) {
             out.push(WrapOutlineEntry { owner, color, bounds, rings });
         }
     }
     match &it.content {
-        Content::Graphic(g) if g.wrap.mode != designcraft_doc::WrapMode::None => {
+        Content::Graphic(g) if g.wrap.mode != gendesign_doc::WrapMode::None => {
             let rings = compose::graphic_wrap_outline(doc, it, parent);
             if let Some(bounds) = rings_bounds(&rings) {
                 out.push(WrapOutlineEntry { owner, color, bounds, rings });

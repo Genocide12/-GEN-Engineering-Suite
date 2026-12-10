@@ -5,7 +5,7 @@
 //! returns its one copy. The port builds a line's and a conic's NURB lazily. The split took
 //! a copy of the curve's bare B-spline base, which had none, and `make_nurb` refused it (1001).
 //! The fork passes that status on (tangency-labs/smlib c8f6a31, WR-662), so these sweeps
-//! failed (tangency-labs/solidcraft#15829). That is the only path since #14246 batch S5.
+//! failed (tangency-labs/gensolid#15829). That is the only path since #14246 batch S5.
 //!
 //! Each sweep below builds.
 

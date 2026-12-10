@@ -10,19 +10,19 @@ const ITEMS: [&str; 3] = ["options", "duplicate", "delete"];
 const GROUP_ITEMS: [&str; 4] = ["editGroup", "groupOptions", "ungroup", "deleteGroup"];
 
 /// The row menu's item actions on swatch `name`, each with whether it is enabled.
-fn enabled(app: &VectorcraftApp, name: &str) -> Vec<(String, bool)> {
+fn enabled(app: &GenVectorApp, name: &str) -> Vec<(String, bool)> {
     let items = row_items(app, &index_of(app), &key_of(app, name));
     items.iter().filter_map(|e| e.value().filter(|id| ITEMS.contains(&id.as_str())).map(|id| (id.clone(), e.is_enabled()))).collect()
 }
 
 /// The row menu's item actions on color group `name`, each with whether it is enabled.
-fn group_enabled(app: &VectorcraftApp, name: &str) -> Vec<(String, bool)> {
+fn group_enabled(app: &GenVectorApp, name: &str) -> Vec<(String, bool)> {
     let items = row_items(app, &index_of(app), &SwatchKey::Group(name.into()));
     items.iter().filter_map(|e| e.value().filter(|id| GROUP_ITEMS.contains(&id.as_str())).map(|id| (id.clone(), e.is_enabled()))).collect()
 }
 
 /// Whether the document has a color group named `name`.
-fn has_group(app: &VectorcraftApp, name: &str) -> bool {
+fn has_group(app: &GenVectorApp, name: &str) -> bool {
     doc(app).swatch_groups.iter().any(|g| g.name == name)
 }
 
@@ -76,7 +76,7 @@ fn a_group_removed_while_its_menu_is_open_disables_actions() {
 }
 
 /// Item `item` of swatch `name`'s row menu chosen.
-fn menu(app: &mut VectorcraftApp, name: &str, item: &str) {
+fn menu(app: &mut GenVectorApp, name: &str, item: &str) {
     let key = key_of(app, name);
     menu_command(app, &key, item);
 }

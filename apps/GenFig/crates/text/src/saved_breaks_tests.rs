@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use figcraft_doc::{TextAlignH, TextAutoResize, TextData};
-use figcraft_geom::Shape;
+use genfig_doc::{TextAlignH, TextAutoResize, TextData};
+use genfig_geom::Shape;
 
 use super::{db, layout, layout_cached, scan_system_fonts};
 
@@ -107,8 +107,8 @@ fn a_raised_glyph_drawn_closer_together_keeps_its_rise_in_proportion() {
     t.auto_resize = TextAutoResize::Truncate;
     // Raised above their baselines: letters a font seldom has superscripts for, so they are
     // shrunk and shifted up.
-    t.set_position(6, 9, figcraft_doc::TextPosition::Superscript);
-    t.set_position(16, 18, figcraft_doc::TextPosition::Superscript);
+    t.set_position(6, 9, genfig_doc::TextPosition::Superscript);
+    t.set_position(16, 18, genfig_doc::TextPosition::Superscript);
     let w = width(&t, "Lorem λжλ");
     let starts: Vec<usize> = layout(&t, Some(w), None).lines.iter().skip(1).map(|l| l.char_start).collect();
     t.save_breaks(starts.clone(), w);
@@ -241,7 +241,7 @@ fn an_underline_drawn_closer_together_shrinks_with_its_line() {
     let Some(t) = text("Lorem ipsum dolor sit") else { return };
     let mut t = missing_font(&t);
     t.style.font_size = 40.0;
-    t.style.decoration = figcraft_doc::TextDecoration::Underline;
+    t.style.decoration = genfig_doc::TextDecoration::Underline;
     t.style.set_look(|l| l.skip_ink = false);
     let w = width(&t, "Lorem ipsum");
     let all = layout(&t, Some(w), None);
@@ -263,7 +263,7 @@ fn an_underline_drawn_closer_together_shrinks_with_its_line() {
 /// `t` in a family no machine has, so it is drawn with a stand-in.
 fn missing_font(t: &TextData) -> TextData {
     let mut t = t.clone();
-    t.style.font_family = "Figcraft Missing Test Family".into();
+    t.style.font_family = "GenFig Missing Test Family".into();
     t
 }
 
@@ -327,7 +327,7 @@ fn more_paragraph_spacing_cuts_a_stand_ins_saved_lines_instead_of_drawing_them_c
     assert_eq!(spaced.saved_breaks_height(w), None, "the saved height doesn't");
     let l = layout(&spaced, Some(w), Some(h));
     assert!(l.truncated, "the box cuts the spaced lines");
-    assert!(l.glyphs.iter().all(|g| g.warp == figcraft_geom::Affine::IDENTITY), "nothing drawn closer together");
+    assert!(l.glyphs.iter().all(|g| g.warp == genfig_geom::Affine::IDENTITY), "nothing drawn closer together");
 }
 
 #[test]

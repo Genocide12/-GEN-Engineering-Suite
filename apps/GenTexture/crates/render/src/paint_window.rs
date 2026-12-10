@@ -1,6 +1,6 @@
 //! Packed 16-bit project tiles and the lookup table for a window of their atlas.
 
-use texturecraft_texel::{TILE, TILE_AREA, TileImage};
+use gentexture_texel::{TILE, TILE_AREA, TileImage};
 
 mod composite_paint_window;
 mod tile_window;

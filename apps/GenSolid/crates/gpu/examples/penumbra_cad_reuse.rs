@@ -1,13 +1,13 @@
-//! End-to-end opaque layout reuse in a real SolidCraft command session.
+//! End-to-end opaque layout reuse in a real GenSolid command session.
 //! The last-result revision check is the same one as the Workspace UI, but
 //! no GUI or global default is changed or exercised by this example.
 use serde_json::{Value, json};
-use solidcraft_engine::{
+use gensolid_engine::{
     Session,
     render_preparation::{Kind, finish_retained, prepare},
 };
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, CpuHost, JobHandle, JobId, Phase};
+use gensolid_gpu::wavefront;
+use gensolid_render::job::{CancelToken, CpuHost, JobHandle, JobId, Phase};
 use std::{
     error::Error,
     fs,
@@ -54,7 +54,7 @@ fn params() -> Value {
     })
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let out = std::env::args_os().nth(1).ok_or("usage: penumbra_cad_reuse NEW_DIRECTORY")?;
     fs::create_dir(&out)?;
     let out = fs::canonicalize(out)?;
@@ -71,7 +71,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     appearance(&mut scene, "#c18332")?;
     scene.execute("appearance.assign", &json!({"bodies":["Stand"],"color":"#3f5276","opacity":1.0}))?;
     let p = params();
-    let initial_meshes = solidcraft_engine::product_scene::extract(&scene)?;
+    let initial_meshes = gensolid_engine::product_scene::extract(&scene)?;
     let stats0 = stats.snapshot()?;
     assert_eq!(stats0.bvh_builds, 0);
     let before = capture(&start(&mut scene, &p)?, &out, "before")?;
@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert!(first.retained_bytes > 0 && first.retained_bytes <= (1 << 20));
 
     appearance(&mut scene, "#3d75ba")?;
-    let recolored_meshes = solidcraft_engine::product_scene::extract(&scene)?;
+    let recolored_meshes = gensolid_engine::product_scene::extract(&scene)?;
     let reused_cad_meshes =
         initial_meshes.meshes.iter().zip(&recolored_meshes.meshes).filter(|(a, b)| a.name == b.name && Arc::ptr_eq(&a.mesh, &b.mesh)).count();
     let colored = capture(&start(&mut scene, &p)?, &out, "recolored")?;
@@ -93,7 +93,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert_ne!(before.0, colored.0, "material change produced identical PNG");
     assert_ne!(before.1, colored.1, "material change produced identical EXR");
 
-    let cold = |doc: &solidcraft_engine::doc::Document| -> Result<(Session, Arc<wavefront::LayoutCache>), Box<dyn Error>> {
+    let cold = |doc: &gensolid_engine::doc::Document| -> Result<(Session, Arc<wavefront::LayoutCache>), Box<dyn Error>> {
         let mut s = Session::new(doc.clone());
         s.set_render_job_host(Some(CpuHost::cooperative()))?;
         let (host, stats) = wavefront::host_layout_diagnostics(false)?;

@@ -33,9 +33,9 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        # `soundcraft` is the launcher and `soundcraft-bin` the GUI it starts with the private
+        # `gensound` is the launcher and `gensound-bin` the GUI it starts with the private
         # profile; the icon and the notices are the rest of the flat archive.
-        if name not in {"soundcraft", "soundcraft-bin", "soundcraft-nightly.png"} and not notice(name):
+        if name not in {"gensound", "gensound-bin", "gensound-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")

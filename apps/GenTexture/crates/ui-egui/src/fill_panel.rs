@@ -5,13 +5,13 @@ use std::ops::RangeInclusive;
 use egui::{Painter, Rect};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::compose::frame_placement;
-use texturecraft_engine::compose::tile_length::{MeshSize, tile_length, tiling_for_length};
-use texturecraft_engine::core::{Backface, Channel, Fill, Filtering, LayerId, Projection, Projector, ScaleMode, ShapeCrop, UvWrap};
-use texturecraft_engine::layer_cmds::{MAX_PLACEMENT, MIN_SCALE};
-use texturecraft_engine::paint::FULL_TURN_DEGREES;
+use gentexture_engine::compose::frame_placement;
+use gentexture_engine::compose::tile_length::{MeshSize, tile_length, tiling_for_length};
+use gentexture_engine::core::{Backface, Channel, Fill, Filtering, LayerId, Projection, Projector, ScaleMode, ShapeCrop, UvWrap};
+use gentexture_engine::layer_cmds::{MAX_PLACEMENT, MIN_SCALE};
+use gentexture_engine::paint::FULL_TURN_DEGREES;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::dock::with;
 use crate::fill_pictures::{
     angle_picture, backface_picture, crop_picture, depth_picture, filtering_picture, projection_picture, warp_preview, window_preview, wrap_picture,
@@ -90,7 +90,7 @@ pub(crate) fn fill_key(base: &Value) -> FillKey {
 }
 
 /// The mesh's size for the texture set being painted, as the projections see it, measured once per mesh and material
-fn mesh_size(app: &TextureCraftApp, ctx: &egui::Context) -> MeshSize {
+fn mesh_size(app: &GenTextureApp, ctx: &egui::Context) -> MeshSize {
     let mesh = &app.session.mesh;
     let material = app.session.doc.project.texture_set(app.session.ts()).map_or(0, |texture_set| texture_set.material);
     let key = (app.session.mesh_id, material);
@@ -109,15 +109,15 @@ fn mesh_size(app: &TextureCraftApp, ctx: &egui::Context) -> MeshSize {
 }
 
 /// A fill's whole Properties: the Fill section, the Symmetry section, then the Material section with one slot per channel that is on
-pub(crate) fn fill_sheet(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, on: &[Channel], reader: LayerId) {
+pub(crate) fn fill_sheet(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, on: &[Channel], reader: LayerId) {
     placement_sections(app, sheet, fill, base, reader);
     crate::fill_material_panel::material_section(app, sheet, fill, base, on, reader);
 }
 
 /// The Fill section (with its reset) and the Symmetry section of the fill at `base`: a fill layer's, a content fill effect's or a mask fill's
-pub(crate) fn placement_sections(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, reader: LayerId) {
+pub(crate) fn placement_sections(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, reader: LayerId) {
     // The section reset: projection, placement, sampling and culling back to a new fill's in one undo step
-    if sheet.section_reset(tr("Fill"), !texturecraft_engine::fill_reset_cmds::at_defaults(&fill.projection, fill.sampling)) {
+    if sheet.section_reset(tr("Fill"), !gentexture_engine::fill_reset_cmds::at_defaults(&fill.projection, fill.sampling)) {
         app.run("layer.fill.resetProjection", base.clone());
     }
     projection_rows(app, sheet, fill, base, fill_key(base), reader);
@@ -125,15 +125,15 @@ pub(crate) fn placement_sections(app: &mut TextureCraftApp, sheet: &mut Property
 }
 
 /// Runs `layer.fill.projection` on the fill `base` names with `fields`
-pub(crate) fn run_projection(app: &mut TextureCraftApp, base: &Value, fields: Value) {
+pub(crate) fn run_projection(app: &mut GenTextureApp, base: &Value, fields: Value) {
     app.run("layer.fill.projection", with(base, fields));
 }
 
 /// Projection, Scale, the preview with size and offset (held, it moves the projection on the model), Rotation, the culling rows, then the Filtering and edges and 3D projection settings bands
-fn projection_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, salt: FillKey, reader: LayerId) {
+fn projection_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, salt: FillKey, reader: LayerId) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let kind = ProjectionKind::of(&fill.projection);
-    let run = |app: &mut TextureCraftApp, fields: Value| run_projection(app, base, fields);
+    let run = |app: &mut GenTextureApp, fields: Value| run_projection(app, base, fields);
 
     let picture = |painter: &Painter, rect: Rect, kind: ProjectionKind| projection_picture(painter, rect, kind, &tokens);
 
@@ -248,7 +248,7 @@ fn triplanar_sharpness(hardness: f32) -> f32 {
 }
 
 /// A warp's Projection Depth and Reset frame
-fn frame_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value) {
+fn frame_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value) {
     let Projection::Warp { depth, .. } = &fill.projection else { return };
     let mut depth = *depth;
 
@@ -263,9 +263,9 @@ fn frame_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &F
 }
 
 /// Cylindrical Angle, then Depth culling (planar, warp) and Backface culling (planar, cylindrical), each with its settings under it
-fn culling_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value) {
+fn culling_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value) {
     let tokens = Tokens::get(sheet.ui.ctx());
-    let run = |app: &mut TextureCraftApp, fields: Value| run_projection(app, base, fields);
+    let run = |app: &mut GenTextureApp, fields: Value| run_projection(app, base, fields);
     let (projector, angle) = match &fill.projection {
         Projection::Cylindrical { projector, angle, .. } => (projector, Some(*angle)),
         Projection::Planar { projector, .. } | Projection::Warp { projector, .. } => (projector, None),
@@ -316,7 +316,7 @@ fn culling_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: 
 
 /// The preview square beside the size (tiling, or the tile's length while Physical size) and offset, held to move `target` on the model; Rotation under it
 fn placement_rows(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     fill: &Fill,
     base: &Value,
@@ -421,7 +421,7 @@ fn xyz_fields(values: [f32; 3], speed: f32, decimals: usize, suffix: &'static st
 }
 
 /// The 3D projection settings: the projector's Offset, Rotation and Scale in X, Y and Z; a frame on the surface shows its own (where its centre is, how it is turned, how big it is), the same values its gizmo drags
-fn world_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, salt: FillKey) {
+fn world_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, salt: FillKey) {
     let Some(projector) = projector_of(&fill.projection) else { return };
     if !sheet.band(tr("3D projection settings"), true, None, None).open {
         return;
@@ -431,7 +431,7 @@ fn world_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &F
 
     // A placed planar or a warp: the frame, its projector folded in
     if let Some(shown) = frame_placement::placement(&fill.projection, app.viewport_mesh_bounds.get(&app.session.mesh)) {
-        let run = |app: &mut TextureCraftApp, key: &str, values: Vec<f32>, merge: bool| {
+        let run = |app: &mut GenTextureApp, key: &str, values: Vec<f32>, merge: bool| {
             app.run("layer.decal.set", with(base, json!({key: values, "merge": merge})));
         };
         let mut fields = xyz_fields(shown.offset, OFFSET_FIELD_SPEED, 2, "");

@@ -9,7 +9,7 @@
 //! timings, so two builds can be checked to draw the same pictures.
 use super::*;
 use serde_json::json;
-use solidcraft_viewport::Camera;
+use gensolid_viewport::Camera;
 use std::{sync::Arc, time::Duration};
 
 const TUBE: f64 = 40.0;

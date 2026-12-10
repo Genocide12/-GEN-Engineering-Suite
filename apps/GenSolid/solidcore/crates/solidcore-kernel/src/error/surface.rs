@@ -493,7 +493,7 @@ pub enum SurfaceFailure {
     /// found none, so the point is not on the surface. Class `failed`.
     PointNotOnGenerator,
     /// The point given is farther from the surface than the tolerance: an analytic
-    /// inversion's answer (status `SM_ERR_NOT_WITHIN_TOLERANCE`, the SolidCraft fork's).
+    /// inversion's answer (status `SM_ERR_NOT_WITHIN_TOLERANCE`, the GenSolid fork's).
     PointOffSurface,
     /// A point the construction takes a direction from the analytic's axis through lies on
     /// that axis (a pole, an apex, or every row of the side collapsed onto it), or its

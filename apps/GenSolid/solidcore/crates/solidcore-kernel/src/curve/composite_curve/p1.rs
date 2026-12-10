@@ -418,7 +418,7 @@ pub struct BuiltComposites {
     pub unused: Vec<Curve>,
     /// For each composite, where each of its segments came from, in segment order: the
     /// input curve's index, or `None` for a line the builder put across a gap (not upstream:
-    /// the skin's trace, tangency-labs/solidcraft#13632).
+    /// the skin's trace, tangency-labs/gensolid#13632).
     pub sources: Vec<Vec<Option<usize>>>,
 }
 
@@ -1693,7 +1693,7 @@ pub enum OffsetCornerType {
     FilletCorner = 1,
     /// `SM_OC_LINEAR_CHAMFER`: the extension lines trimmed by a chamfer line.
     LinearChamfer = 2,
-    /// `SM_OC_CURVE_EXTENSION` (SolidCraft change, tangency-labs/smlib 54148db): each
+    /// `SM_OC_CURVE_EXTENSION` (GenSolid change, tangency-labs/smlib 54148db): each
     /// offset continues as its own curve to where the two meet. Only
     /// `PrimitiveCreation::create_taper_extrude` takes it: there each wall continues as
     /// its own surface (a line's plane, an arc's cone) and neighbouring walls meet along
@@ -1946,7 +1946,7 @@ impl SolutionObject for OrigHandle {
 /// Otherwise the curve is discarded when its mid point is proved closer than
 /// `offset_distance * (1 - SM_EFF_ZERO)` to any of `orig_curves` (minimum distance solves
 /// within `offset_distance + 2 xsect_tol_3d`; the proof as `proved_closer` makes it with
-/// the rounding of the solve's nearest point, a SolidCraft change for #18514; upstream
+/// the rounding of the solve's nearest point, a GenSolid change for #18514; upstream
 /// compares the solved distance alone).
 ///
 /// # Errors
@@ -2053,7 +2053,7 @@ pub(crate) fn curve_classify_cached(
 
 /// Whether the point `p`, as given, is proved closer than upstream's `cutoff` (`offset
 /// distance * (1 - SM_EFF_ZERO)`) to `orig`, given the point solve's nearest point on it at
-/// parameter `t` and the solve's distance `solved` (SolidCraft change, #18514). The point of
+/// parameter `t` and the solve's distance `solved` (GenSolid change, #18514). The point of
 /// `orig` at `t` (clamped to its natural interval) is evaluated again, and `p` is closer when
 /// the distance between them, widened by its own rounding ([`certified::distance`]) and
 /// twice the point's coordinate error ([`Curve::point_error_bound`]; a norm is within

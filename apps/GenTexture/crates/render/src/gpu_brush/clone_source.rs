@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use texturecraft_core::Channel;
-use texturecraft_paint::CloneSource;
-use texturecraft_texel::{TILE, TileImage};
+use gentexture_core::Channel;
+use gentexture_paint::CloneSource;
+use gentexture_texel::{TILE, TileImage};
 
 use super::smudge::{SourceMaps, layer_copy, rows, source_layout, upload_source};
 use super::{CHUNK, GpuBrushStroke, ROW_BYTES, Tiles, buffer, extent, tile_copy};
@@ -114,12 +114,12 @@ impl GpuBrushStroke {
 mod tests {
     use std::sync::Arc;
 
-    use texturecraft_compose::eval::Composite;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{Bvh, UvGBuffer, primitives};
-    use texturecraft_paint::{BrushAlpha, BrushSettings, Pickup, PickupMode, Shape, StrokeCanvas, UvStamp, rasterize_uv};
-    use texturecraft_texel::to_u16;
+    use gentexture_compose::eval::Composite;
+    use gentexture_core::Channel;
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::{Bvh, UvGBuffer, primitives};
+    use gentexture_paint::{BrushAlpha, BrushSettings, Pickup, PickupMode, Shape, StrokeCanvas, UvStamp, rasterize_uv};
+    use gentexture_texel::to_u16;
 
     use crate::gpu_brush::BrushInput;
     use crate::headless::Headless;

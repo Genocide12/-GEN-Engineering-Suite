@@ -2,13 +2,13 @@
 use super::{Definition, Placement, association::domain_layout};
 use crate::{DocError, Result, kernel};
 use cad_geom::det::DetMath;
-use solidcraft_feature_forms::{
+use gensolid_feature_forms::{
     Cage,
     matching::{self, Config, Domain, Solution, Target, Tolerances},
 };
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::tess::SurfaceJet;
-use solidcraft_kernel::api::{Plane, Vec3};
+use gensolid_geom::prelude::*;
+use gensolid_geom::tess::SurfaceJet;
+use gensolid_kernel::api::{Plane, Vec3};
 
 #[path = "support_binding.rs"]
 mod binding;
@@ -158,16 +158,16 @@ impl BoundarySupport {
             let normal = plane.normal();
             Plane::from_normal(
                 plane.origin,
-                solidcraft_kernel::services::form_curves::winding_normal(origin, normal, samples.iter().map(|s| s.point)),
+                gensolid_kernel::services::form_curves::winding_normal(origin, normal, samples.iter().map(|s| s.point)),
             )
         });
         let mut corners = Vec::new();
         for (i, (curve, next)) in curves.iter().zip(curves.iter().cycle().skip(1)).enumerate() {
             let (point, a) = curve.at(1.0).ok_or_else(|| invalid("invalid boundary corner"))?;
             let (_, b) = next.at(0.0).ok_or_else(|| invalid("invalid next boundary tangent"))?;
-            if solidcraft_kernel::services::form_curves::segment_direction(a)
-                .zip(solidcraft_kernel::services::form_curves::segment_direction(b))
-                .is_none_or(|(a, b)| solidcraft_kernel::services::form_curves::component_along(a, b) < 0.999999)
+            if gensolid_kernel::services::form_curves::segment_direction(a)
+                .zip(gensolid_kernel::services::form_curves::segment_direction(b))
+                .is_none_or(|(a, b)| gensolid_kernel::services::form_curves::component_along(a, b) < 0.999999)
             {
                 let arc = samples.get(i * 33 + 32).ok_or_else(|| invalid("missing corner coordinate"))?.arc;
                 corners.push(((arc / length).rem_euclid(1.0), point));
@@ -326,7 +326,7 @@ impl BoundarySupport {
         self.samples
             .windows(2)
             .filter_map(|p| {
-                let (t, distance) = solidcraft_kernel::services::form_curves::segment_proximity(point, p[0].point, p[1].point)?;
+                let (t, distance) = gensolid_kernel::services::form_curves::segment_proximity(point, p[0].point, p[1].point)?;
                 Some((distance, (p[0].arc + (p[1].arc - p[0].arc) * t) / self.length))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -573,13 +573,13 @@ impl BoundarySupport {
         &self,
         definition: &Definition,
         config: &Config,
-        fit: &solidcraft_feature_forms::fitting::Fit,
+        fit: &gensolid_feature_forms::fitting::Fit,
     ) -> Result<matching::Report> {
         let layout = domain_layout(definition.hierarchy.as_ref())?;
         let owners = layout.as_ref().map(|layout| layout.owners.as_slice());
         let domain = Domain::new(&definition.cage, owners).map_err(|e| invalid(e.to_string()))?;
         matching::measure_fitted_match(domain, config, &fit.patches, |f| {
-            self.target(f, &definition.placement, config.order).map_err(|e| solidcraft_feature_forms::SubdivisionError(e.to_string()))
+            self.target(f, &definition.placement, config.order).map_err(|e| gensolid_feature_forms::SubdivisionError(e.to_string()))
         })
         .map_err(|e| invalid(e.to_string()))
     }
@@ -612,7 +612,7 @@ impl BoundarySupport {
         matching::match_domain(
             Domain::new(&cage, owners).map_err(|e| invalid(e.to_string()))?,
             config,
-            |f| self.target(f, &definition.placement, config.order).map_err(|e| solidcraft_feature_forms::SubdivisionError(e.to_string())),
+            |f| self.target(f, &definition.placement, config.order).map_err(|e| gensolid_feature_forms::SubdivisionError(e.to_string())),
             tolerance,
             definition.symmetry.as_ref(),
         )
@@ -626,9 +626,9 @@ fn corner_vertices(cage: &Cage, ring: &[usize]) -> Option<Vec<usize>> {
         let point = cage.point(v).ok()?;
         let previous = cage.point(*ring.get((i + ring.len() - 1) % ring.len())?).ok()?;
         let next = cage.point(*ring.get((i + 1) % ring.len())?).ok()?;
-        let incoming = solidcraft_kernel::services::form_curves::segment_direction(point - previous)?;
-        let outgoing = solidcraft_kernel::services::form_curves::segment_direction(next - point)?;
-        if solidcraft_kernel::services::form_curves::component_along(incoming, outgoing) < 0.95
+        let incoming = gensolid_kernel::services::form_curves::segment_direction(point - previous)?;
+        let outgoing = gensolid_kernel::services::form_curves::segment_direction(next - point)?;
+        if gensolid_kernel::services::form_curves::component_along(incoming, outgoing) < 0.95
             || cage.vertex_creases.iter().any(|c| c.vertex == v && c.sharpness >= 10.0)
         {
             corners.push(v);

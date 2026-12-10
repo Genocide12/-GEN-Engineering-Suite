@@ -15,9 +15,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_doc::thread_forms::{self, ThreadItem};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::threads as kernel_threads;
+use gensolid_doc::thread_forms::{self, ThreadItem};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::threads as kernel_threads;
 
 use super::CommandSpec;
 use crate::params::{bad, direction3, num, str_, vec3};
@@ -147,7 +147,7 @@ const HIGH_PROPERTY_CLASSES: &[&str] = &["10.9", "12.9"];
 
 /// The key of a standard part's own properties in its component's metadata: an object under a
 /// reverse-DNS key, kept by the metadata as it is (no change to the design format).
-const PART_PROPERTIES: &str = "com.solidcraft.part";
+const PART_PROPERTIES: &str = "com.gensolid.part";
 
 /// ISO 4762: (size, head diameter dk, head height k, socket s, socket depth t).
 const SHCS: [(&str, f64, f64, f64, f64); 14] = [
@@ -1543,7 +1543,7 @@ impl ThreadMode {
     }
 
     /// As a standard part saved it.
-    fn of(part: &solidcraft_doc::StandardPart) -> Self {
+    fn of(part: &gensolid_doc::StandardPart) -> Self {
         match part.thread.as_deref() {
             Some("modeled") => ThreadMode::Modeled,
             _ => ThreadMode::Cosmetic,
@@ -2128,7 +2128,7 @@ fn identity(family: &str, size: &str, sh: &Shape, mode: ThreadMode) -> (String, 
 /// Give a standard part its part number and description; a field someone changed since the last
 /// size (`was`) is theirs and stays.
 fn set_identity(s: &mut Session, comp: u64, now: (String, String), was: Option<(String, String)>) {
-    use solidcraft_doc::metadata::{DESCRIPTION, Owner, PART_NUMBER};
+    use gensolid_doc::metadata::{DESCRIPTION, Owner, PART_NUMBER};
     let Some(c) = s.doc.components.iter().find(|c| c.id == comp) else { return };
     let mut m = c.metadata.clone();
     for (k, new, old) in [(PART_NUMBER, now.0, was.as_ref().map(|w| w.0.as_str())), (DESCRIPTION, now.1, was.as_ref().map(|w| w.1.as_str()))] {
@@ -2267,7 +2267,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     let canonical = s.doc.material_name(material_name).ok_or_else(|| bad(cmd, format!("unknown material `{material_name}` (see material.list)")))?;
     let bodies: Vec<String> = s.model.state().bodies.iter().filter(|b| s.doc.model_body_component(b) == comp).map(|b| b.name.clone()).collect();
     for name in bodies {
-        if canonical == solidcraft_doc::DEFAULT_MATERIAL {
+        if canonical == gensolid_doc::DEFAULT_MATERIAL {
             s.doc_mut().materials.remove(&name);
         } else {
             s.doc_mut().materials.insert(name, canonical.clone());
@@ -2275,7 +2275,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     }
     s.doc_mut()
         .parts
-        .insert(comp, solidcraft_doc::StandardPart { family: family.clone(), size: size.clone(), length: shape_len(&sh), thread: mode.saved() });
+        .insert(comp, gensolid_doc::StandardPart { family: family.clone(), size: size.clone(), length: shape_len(&sh), thread: mode.saved() });
     set_identity(s, comp, identity(&family, &size, &sh, mode), None);
     set_part_properties(s, comp, hardness, property_class);
     run(s, "component.activate", json!({"component": active}))?;
@@ -2339,7 +2339,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
         // Placed at a point, its +z along `direction`.
         let dir = p.get("direction").and_then(direction3).and_then(|d| d.normalized()).unwrap_or(Vec3::Z);
         let dir = if flip { dir * -1.0 } else { dir };
-        let m = solidcraft_doc::rigid(
+        let m = gensolid_doc::rigid(
             Vec3::ZERO,
             Vec3::ZERO,
             Vec3::Z.cross(dir).normalized().unwrap_or(Vec3::X),
@@ -2347,7 +2347,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
         );
         let mut m = m;
         m[3] = [pt.x, pt.y, pt.z, 1.0];
-        if !solidcraft_doc::is_placement(&m) {
+        if !gensolid_doc::is_placement(&m) {
             return Err(bad(cmd, "`point` must be within 1e9 mm and `direction` finite"));
         }
         if let Some(o) = s.doc_mut().occurrences.iter_mut().find(|o| o.id == occ) {
@@ -2404,7 +2404,7 @@ fn property_class_param(p: &Value, cmd: &str, family: &str, sh: &Shape) -> Resul
 /// Save a standard part's hardness class and property class as its part properties: an object
 /// under [`PART_PROPERTIES`] in its component's metadata. Nothing is saved when neither is given.
 fn set_part_properties(s: &mut Session, comp: u64, hardness: Option<&str>, property_class: Option<&str>) {
-    use solidcraft_doc::metadata::Owner;
+    use gensolid_doc::metadata::Owner;
     let mut props = serde_json::Map::new();
     for (key, value) in [("hardness_class", hardness), ("property_class", property_class)] {
         if let Some(v) = value {
@@ -2459,12 +2459,12 @@ fn soft_washer_warnings(s: &Session, comp: u64) -> Vec<String> {
     let mut out = Vec::new();
     for w in &s.doc.occurrences {
         let Some(d_in) = washer(w.component) else { continue };
-        let at = solidcraft_doc::apply_point(&world_of(s, w.id), Vec3::ZERO);
+        let at = gensolid_doc::apply_point(&world_of(s, w.id), Vec3::ZERO);
         for sc in s.doc.occurrences.iter().filter(|o| w.component == comp || o.component == comp) {
             let Some((class, len)) = screw(sc.component) else { continue };
             // The washer's point in the screw's own frame (a rigid placement): z along its axis.
-            let Some(inv) = solidcraft_doc::mat_inverse(&world_of(s, sc.id)) else { continue };
-            let local = solidcraft_doc::apply_point(&inv, at);
+            let Some(inv) = gensolid_doc::mat_inverse(&world_of(s, sc.id)) else { continue };
+            let local = gensolid_doc::apply_point(&inv, at);
             let (along, off_axis) = (local.z, (local.x * local.x + local.y * local.y).sqrt());
             // On the shank: from its tip to the underside of the head, a little past it.
             if off_axis <= d_in / 2.0 && along <= 1e-6 && along >= -len - 1e-6 {
@@ -2484,7 +2484,7 @@ fn soft_washer_warnings(s: &Session, comp: u64) -> Vec<String> {
 
 /// The way a placed part's head points in the world: its +z.
 fn head_direction(s: &Session, occ: u64) -> [f64; 3] {
-    let z = solidcraft_doc::apply_vector(&world_of(s, occ), Vec3::Z);
+    let z = gensolid_doc::apply_vector(&world_of(s, occ), Vec3::Z);
     let z = z.normalized().unwrap_or(z);
     // Rounding noise reads as zero.
     let tidy = |v: f64| if v.abs() < 1e-12 { 0.0 } else { v };
@@ -2492,27 +2492,27 @@ fn head_direction(s: &Session, occ: u64) -> [f64; 3] {
 }
 
 /// An occurrence's placement in the world (the design itself: none).
-fn world_of(s: &Session, occ: u64) -> solidcraft_doc::Mat {
-    if occ == 0 { solidcraft_doc::IDENTITY } else { solidcraft_doc::joints::occurrence_world(&s.doc, occ) }
+fn world_of(s: &Session, occ: u64) -> gensolid_doc::Mat {
+    if occ == 0 { gensolid_doc::IDENTITY } else { gensolid_doc::joints::occurrence_world(&s.doc, occ) }
 }
 
 /// The outward normal (world) of the flat face at `a`, on the placement `path` the pick is on.
 fn outward_normal(s: &Session, path: &[u64], a: Vec3) -> Option<Vec3> {
-    use solidcraft_doc::joints::{JointOrigin, Snap};
+    use gensolid_doc::joints::{JointOrigin, Snap};
     let placed = s.placed_document();
-    let t = if path.is_empty() { solidcraft_doc::IDENTITY } else { placed.path_placement(path)?.1 };
-    let inv = solidcraft_doc::mat_inverse(&t)?;
-    let pick = solidcraft_doc::apply_point(&inv, a);
+    let t = if path.is_empty() { gensolid_doc::IDENTITY } else { placed.path_placement(path)?.1 };
+    let inv = gensolid_doc::mat_inverse(&t)?;
+    let pick = gensolid_doc::apply_point(&inv, a);
     let occurrence = path.last().copied().unwrap_or(0);
     let st = s.model.state();
     let o = JointOrigin::new(occurrence, Snap::FaceCenter { pick, face: None, x: None });
-    let m = solidcraft_doc::joints::resolve_origin(&placed, &st, &o).ok()?;
+    let m = gensolid_doc::joints::resolve_origin(&placed, &st, &o).ok()?;
     let (c, n) = (Vec3::new(m[3][0], m[3][1], m[3][2]), Vec3::new(m[2][0], m[2][1], m[2][2]));
     // The nearest plane must be the one picked: the point lies on it.
     if (pick - c).dot(n).abs() > 1e-6 {
         return None;
     }
-    solidcraft_doc::apply_vector(&t, n).normalized()
+    gensolid_doc::apply_vector(&t, n).normalized()
 }
 
 /// The most holes one insert seats a part in.
@@ -2613,10 +2613,10 @@ enum SeatOrigin {
 #[allow(clippy::too_many_arguments)]
 fn resolve_insert_pick(
     s: &Session,
-    world: &solidcraft_doc::ModelState,
-    st: &solidcraft_doc::ModelState,
-    placed: &solidcraft_doc::Document,
-    placements: &[(String, String, u64, Vec<u64>, solidcraft_doc::Mat)],
+    world: &gensolid_doc::ModelState,
+    st: &gensolid_doc::ModelState,
+    placed: &gensolid_doc::Document,
+    placements: &[(String, String, u64, Vec<u64>, gensolid_doc::Mat)],
     pick: &BorePick,
     index: usize,
     cmd: &str,
@@ -2640,7 +2640,7 @@ fn resolve_insert_pick(
     };
     let tol = body.display_tol().max(1e-6);
     for face in planar_faces {
-        if let Some(solidcraft_kernel::FaceSurface::Plane { normal, .. }) = solidcraft_kernel::face_surface(&body.body, face)
+        if let Some(gensolid_kernel::FaceSurface::Plane { normal, .. }) = gensolid_kernel::face_surface(&body.body, face)
             && let Some(on) = body.body.point_lies_on_face(face, pick.point.0, tol).ok().flatten()
         {
             let wall = HoleWall { at: on, seat: on, axis: None, ends: None, open: true, radius: 0.0 };
@@ -2653,8 +2653,8 @@ fn resolve_insert_pick(
 #[allow(clippy::too_many_arguments)]
 fn named_bore_origin(
     s: &Session,
-    placed: &solidcraft_doc::Document,
-    st: &solidcraft_doc::ModelState,
+    placed: &gensolid_doc::Document,
+    st: &gensolid_doc::ModelState,
     source: &str,
     component: u64,
     path: &[u64],
@@ -2663,12 +2663,12 @@ fn named_bore_origin(
     cmd: &str,
 ) -> Option<Value> {
     let source_body = st.body(source)?;
-    let circle = solidcraft_doc::naming::face_names(source_body).get(face).filter(|n| !n.is_empty()).cloned()?;
-    let inv = placed.path_transform(component, path).and_then(|m| solidcraft_doc::mat_inverse(&m))?;
+    let circle = gensolid_doc::naming::face_names(source_body).get(face).filter(|n| !n.is_empty()).cloned()?;
+    let inv = placed.path_transform(component, path).and_then(|m| gensolid_doc::mat_inverse(&m))?;
     let mut snap =
-        solidcraft_doc::joints::Snap::CircleCenter { pick: solidcraft_doc::apply_point(&inv, wall.at), face: Some(circle), end: None, x: None };
-    solidcraft_doc::joints::pin_end(placed, st, component, &mut snap);
-    let solidcraft_doc::joints::Snap::CircleCenter { face: Some(circle), end: Some(end), .. } = snap else {
+        gensolid_doc::joints::Snap::CircleCenter { pick: gensolid_doc::apply_point(&inv, wall.at), face: Some(circle), end: None, x: None };
+    gensolid_doc::joints::pin_end(placed, st, component, &mut snap);
+    let gensolid_doc::joints::Snap::CircleCenter { face: Some(circle), end: Some(end), .. } = snap else {
         return None;
     };
     let origin = BoreOrigin { body: source.to_string(), occurrence: path.last().copied().unwrap_or(0), path: path.to_vec(), circle, end };
@@ -2685,7 +2685,7 @@ fn hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
 
 /// The world and each placed body's occurrence path, which picks in world coordinates (including
 /// rims on already placed standard parts) look at: computed once for all the picks of a call.
-type HoleScene = (std::sync::Arc<solidcraft_doc::ModelState>, std::collections::HashMap<String, Vec<u64>>);
+type HoleScene = (std::sync::Arc<gensolid_doc::ModelState>, std::collections::HashMap<String, Vec<u64>>);
 
 fn hole_scene(s: &Session) -> Option<HoleScene> {
     #[cfg(test)]
@@ -2708,7 +2708,7 @@ thread_local!(static HOLE_SCENES: std::cell::Cell<usize> = const { std::cell::Ce
 fn hole_wall_in(scene: Option<&HoleScene>, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
     // Project `a` onto the exact cylindrical wall `c`, inset slightly from either rim so
     // `joint.create` binds to the cylinder cleanly.
-    let project = |c: solidcraft_kernel::CylinderFace| -> Option<Vec3> {
+    let project = |c: gensolid_kernel::CylinderFace| -> Option<Vec3> {
         cad_geom::cylinder::wall_point(a.into(), c.axis_point.into(), Vec3::from(c.axis).into(), c.radius, c.start, c.end).map(Vec3::from)
     };
     let Some((world, body_paths)) = scene else {
@@ -2741,7 +2741,7 @@ fn hole_wall_in(scene: Option<&HoleScene>, a: Vec3) -> Result<Option<(HoleWall, 
         match b.faces_within(a, *tol) {
             Ok(near_faces) => {
                 for (face, dist) in near_faces {
-                    if let Some(c) = solidcraft_kernel::cylinder_between_rims(b, face) {
+                    if let Some(c) = gensolid_kernel::cylinder_between_rims(b, face) {
                         let v = a - c.axis_point;
                         let along = v.dot(c.axis);
                         let radial_err = ((v - c.axis * along).len() - c.radius).abs();
@@ -2753,7 +2753,7 @@ fn hole_wall_in(scene: Option<&HoleScene>, a: Vec3) -> Result<Option<(HoleWall, 
                             direct_hits.push((dist, wall_from_cylinder(b, c, q), path.clone()));
                             found_on_body = true;
                         }
-                    } else if matches!(solidcraft_kernel::face_surface(b, face), Some(solidcraft_kernel::FaceSurface::Cylinder { .. })) {
+                    } else if matches!(gensolid_kernel::face_surface(b, face), Some(gensolid_kernel::FaceSurface::Cylinder { .. })) {
                         needs_mesh_fallback = true;
                     }
                 }
@@ -2762,7 +2762,7 @@ fn hole_wall_in(scene: Option<&HoleScene>, a: Vec3) -> Result<Option<(HoleWall, 
         }
         if !found_on_body
             && needs_mesh_fallback
-            && let Some(c) = solidcraft_doc::kernel::cylinder_face_at(b, a)
+            && let Some(c) = gensolid_doc::kernel::cylinder_face_at(b, a)
         {
             let v = a - c.axis_point;
             let along = v.dot(c.axis);
@@ -2800,7 +2800,7 @@ fn hole_wall_in(scene: Option<&HoleScene>, a: Vec3) -> Result<Option<(HoleWall, 
         for (b, _, path) in &bodies {
             for d in dirs {
                 let q = a + d * step;
-                if let Some(c) = solidcraft_doc::kernel::cylinder_face_at(b, q) {
+                if let Some(c) = gensolid_doc::kernel::cylinder_face_at(b, q) {
                     let v = q - c.axis_point;
                     let along = v.dot(c.axis);
                     let on_wall = ((v - c.axis * along).len() - c.radius).abs() < 1e-3 && along > c.start && along < c.end;
@@ -2826,7 +2826,7 @@ fn add_seat<K: PartialEq, T>(seats: &mut Vec<(usize, K, HoleWall, T)>, index: us
     }
 }
 
-fn wall_from_cylinder(body: &solidcraft_kernel::Body, c: solidcraft_kernel::CylinderFace, q: Vec3) -> HoleWall {
+fn wall_from_cylinder(body: &gensolid_kernel::Body, c: gensolid_kernel::CylinderFace, q: Vec3) -> HoleWall {
     let axis = Vec3::from(c.axis);
     let along = (q - c.axis_point).dot(axis);
     let end = if along - c.start < c.end - along { c.start } else { c.end };
@@ -2837,19 +2837,19 @@ fn wall_from_cylinder(body: &solidcraft_kernel::Body, c: solidcraft_kernel::Cyli
         seat: c.axis_point + axis * along,
         axis: Some(axis),
         ends: Some([c.axis_point + axis * c.start, c.axis_point + axis * c.end]),
-        open: matches!(body.classify_point(rim_center), Ok(solidcraft_kernel::PointClass::Outside)),
+        open: matches!(body.classify_point(rim_center), Ok(gensolid_kernel::PointClass::Outside)),
         radius: c.radius,
     }
 }
 
 /// Follow the narrow rim of an internal cone to the bore that shares it.
 /// A blind drill tip meets the bore only at its wide rim.
-fn countersink_bore(body: &solidcraft_kernel::Body, face: usize) -> Option<(usize, solidcraft_kernel::CylinderFace, Vec3)> {
-    let (cone, _) = solidcraft_kernel::cone_face(body, face).filter(|(cone, _)| cone.internal)?;
+fn countersink_bore(body: &gensolid_kernel::Body, face: usize) -> Option<(usize, gensolid_kernel::CylinderFace, Vec3)> {
+    let (cone, _) = gensolid_kernel::cone_face(body, face).filter(|(cone, _)| cone.internal)?;
     let record = body.record();
-    for index in solidcraft_kernel::face_edge_indices(body, face) {
+    for index in gensolid_kernel::face_edge_indices(body, face) {
         let edge = record.edges.get(index)?;
-        let Some(rim) = solidcraft_kernel::edge_circle(body, index) else { continue };
+        let Some(rim) = gensolid_kernel::edge_circle(body, index) else { continue };
         let tolerance = edge.tolerance.max(record.tolerance);
         if rim.radius + tolerance >= cone.radius {
             continue;
@@ -2857,7 +2857,7 @@ fn countersink_bore(body: &solidcraft_kernel::Body, face: usize) -> Option<(usiz
         for u in &edge.uses {
             let neighbour = u.face as usize;
             if neighbour != face
-                && let Some(bore) = solidcraft_kernel::cylinder_between_rims(body, neighbour)
+                && let Some(bore) = gensolid_kernel::cylinder_between_rims(body, neighbour)
                 && bore.internal
                 && (bore.radius - rim.radius).abs() <= tolerance
             {
@@ -2869,12 +2869,12 @@ fn countersink_bore(body: &solidcraft_kernel::Body, face: usize) -> Option<(usiz
 }
 
 /// A structured pick identifies the surface and placement, including coincident copies.
-fn picked_wall(body: &solidcraft_doc::ModelBody, pick: &BorePick, require_internal: bool) -> Option<(HoleWall, usize)> {
+fn picked_wall(body: &gensolid_doc::ModelBody, pick: &BorePick, require_internal: bool) -> Option<(HoleWall, usize)> {
     let tol = body.display_tol().max(1e-6);
     let faces: Vec<usize> = match pick.kind {
         BorePickKind::Face => vec![pick.index],
         BorePickKind::Edge => {
-            let rim = solidcraft_kernel::edge_circle(&body.body, pick.index)?;
+            let rim = gensolid_kernel::edge_circle(&body.body, pick.index)?;
             let v = pick.point.0 - rim.center;
             if v.dot(rim.axis).abs() > tol || (v.len() - rim.radius).abs() > tol {
                 return None;
@@ -2892,7 +2892,7 @@ fn picked_wall(body: &solidcraft_doc::ModelBody, pick: &BorePick, require_intern
     });
     let (face, c, on) = countersink.or_else(|| {
         faces.into_iter().find_map(|face| {
-            let c = solidcraft_kernel::cylinder_between_rims(&body.body, face).filter(|c| !require_internal || c.internal)?;
+            let c = gensolid_kernel::cylinder_between_rims(&body.body, face).filter(|c| !require_internal || c.internal)?;
             Some((face, c, on_face(face)?))
         })
     })?;
@@ -2927,19 +2927,19 @@ fn resolve_seats(s: &mut Session, p: &Value) -> Result<Value> {
         let (_, source, component, path, _) =
             placements.iter().find(|(name, ..)| name == body).ok_or_else(|| bad(cmd, "the picked placement is missing"))?;
         let source_body = st.body(source).ok_or_else(|| bad(cmd, "the picked bore body is missing"))?;
-        let circle = solidcraft_doc::naming::face_names(source_body)
+        let circle = gensolid_doc::naming::face_names(source_body)
             .get(face)
             .filter(|n| !n.is_empty())
             .cloned()
             .ok_or_else(|| bad(cmd, "the bore needs a named cylindrical wall"))?;
         let inv = placed
             .path_transform(*component, path)
-            .and_then(|m| solidcraft_doc::mat_inverse(&m))
+            .and_then(|m| gensolid_doc::mat_inverse(&m))
             .ok_or_else(|| bad(cmd, "invalid bore placement"))?;
         let mut snap =
-            solidcraft_doc::joints::Snap::CircleCenter { pick: solidcraft_doc::apply_point(&inv, wall.at), face: Some(circle), end: None, x: None };
-        solidcraft_doc::joints::pin_end(&placed, &st, *component, &mut snap);
-        let solidcraft_doc::joints::Snap::CircleCenter { face: Some(circle), end: Some(end), .. } = snap else {
+            gensolid_doc::joints::Snap::CircleCenter { pick: gensolid_doc::apply_point(&inv, wall.at), face: Some(circle), end: None, x: None };
+        gensolid_doc::joints::pin_end(&placed, &st, *component, &mut snap);
+        let gensolid_doc::joints::Snap::CircleCenter { face: Some(circle), end: Some(end), .. } = snap else {
             return Err(bad(cmd, "the bore needs a named end face"));
         };
         let origin = BoreOrigin { body: source.clone(), occurrence: path.last().copied().unwrap_or(0), path: path.clone(), circle, end };
@@ -2980,7 +2980,7 @@ fn resize_atomic(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// A placement renamed to `{name}:{k}` that meets another component's placement of that name takes the
 /// first free number, as `add_occurrence` does (a name lookup takes the first match).
-fn free_placement_names(d: &mut solidcraft_doc::Document, comp: u64, name: &str) {
+fn free_placement_names(d: &mut gensolid_doc::Document, comp: u64, name: &str) {
     let mut taken: std::collections::HashSet<String> = d.occurrences.iter().filter(|o| o.component != comp).map(|o| o.name.clone()).collect();
     for i in 0..d.occurrences.len() {
         if d.occurrences[i].component != comp {
@@ -3061,7 +3061,7 @@ fn resize(s: &mut Session, p: &Value) -> Result<Value> {
     set_identity(s, comp, identity(&part.family, &size, &sh, mode), was);
     s.doc_mut()
         .parts
-        .insert(comp, solidcraft_doc::StandardPart { family: part.family.clone(), size: size.clone(), length: shape_len(&sh), thread: mode.saved() });
+        .insert(comp, gensolid_doc::StandardPart { family: part.family.clone(), size: size.clone(), length: shape_len(&sh), thread: mode.saved() });
     let mut name = old_name.clone().unwrap_or_else(|| default_name.clone());
     if let (true, Some(old)) = (follows, old_name.as_deref()) {
         name = default_name.clone();
@@ -3089,7 +3089,7 @@ fn resize(s: &mut Session, p: &Value) -> Result<Value> {
 mod tests {
     use cad_geom::det::DetMath;
     use serde_json::{Value, json};
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
 
     use crate::Session;
     use crate::params::vec3;
@@ -3109,7 +3109,7 @@ mod tests {
             .bodies
             .iter()
             .filter(|b| s.doc.model_body_component(b) == comp)
-            .fold(solidcraft_geom::Aabb3::EMPTY, |a, b| a.union(&b.mesh().bounds()));
+            .fold(gensolid_geom::Aabb3::EMPTY, |a, b| a.union(&b.mesh().bounds()));
         (b.min, b.max)
     }
 
@@ -3123,7 +3123,7 @@ mod tests {
         let rim_pick = |z: f64| {
             let (index, rim) = (0..b.record().edges.len())
                 .find_map(|i| {
-                    let rim = solidcraft_kernel::edge_circle(b, i)?;
+                    let rim = gensolid_kernel::edge_circle(b, i)?;
                     ((rim.center.z - z).abs() < 1e-6).then_some((i, rim))
                 })
                 .unwrap();
@@ -3221,8 +3221,8 @@ mod tests {
         let b = &st.body("Block").unwrap().body;
         let face = (0..b.face_count())
             .find(|&face| {
-                matches!(solidcraft_kernel::face_surface(b, face),
-            Some(solidcraft_kernel::FaceSurface::Plane { normal, .. }) if normal.z > 0.99)
+                matches!(gensolid_kernel::face_surface(b, face),
+            Some(gensolid_kernel::FaceSurface::Plane { normal, .. }) if normal.z > 0.99)
             })
             .unwrap();
         let err = s.execute("parts.seats", &json!({"picks":[{"body":"Block", "type":"face", "index":face, "point":[23.2,15.,20.]}]})).unwrap_err();
@@ -3232,7 +3232,7 @@ mod tests {
         run(&mut s, "solid.cylinder", json!({"radius":5, "height":12,"body_name":"Boss"}));
         let st = s.model.state();
         let b = &st.body("Boss").unwrap().body;
-        let face = (0..b.face_count()).find(|&f| solidcraft_kernel::cylinder_between_rims(b, f).is_some()).unwrap();
+        let face = (0..b.face_count()).find(|&f| gensolid_kernel::cylinder_between_rims(b, f).is_some()).unwrap();
         let err = s.execute("parts.seats", &json!({"picks":[{"body":"Boss", "type":"face", "index":face, "point":[5.,0.,1.]}]})).unwrap_err();
         assert!(err.to_string().contains("bore wall"), "{err}");
     }
@@ -3298,7 +3298,7 @@ mod tests {
         let across_corners = |af: f64| af / (std::f64::consts::PI / 6.0).det_cos();
         let part_number = |s: &Session, out: &Value| {
             let comp = out["component"].as_u64().unwrap_or(0);
-            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER)).map(str::to_string)
+            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER)).map(str::to_string)
         };
         // Every nominal size 1/4 to 1 but 9/16, coarse and fine.
         let l = run(&mut Session::default(), "parts.library", json!({"family": "hex_cap_screw_inch"}));
@@ -3371,15 +3371,15 @@ mod tests {
     /// mm). A part's cosmetic thread is that size.
     #[test]
     fn parts_read_their_threads_from_the_thread_service() {
-        use solidcraft_doc::thread_forms::ThreadItem;
-        let coarse = solidcraft_doc::series_sizes(ThreadItem::IsoMetricCoarse);
+        use gensolid_doc::thread_forms::ThreadItem;
+        let coarse = gensolid_doc::series_sizes(ThreadItem::IsoMetricCoarse);
         let all = run(&mut Session::default(), "parts.library", json!({}));
         let mut checked = 0;
         for family in all["families"].as_array().unwrap() {
             let id = family["family"].as_str().unwrap();
             for row in family["sizes"].as_array().into_iter().flatten().filter(|r| r.get("pitch").is_some()) {
                 let size = row["size"].as_str().unwrap();
-                let thread = solidcraft_doc::read_thread(size).unwrap();
+                let thread = gensolid_doc::read_thread(size).unwrap();
                 assert_eq!((row["d"].as_f64(), row["pitch"].as_f64()), (Some(thread.major_diameter), Some(thread.pitch)), "{id} {size}");
                 if family["system"] == "metric" {
                     assert!(coarse.iter().any(|c| c == size), "{id} {size} is an ISO metric coarse size");
@@ -3405,7 +3405,7 @@ mod tests {
         run(&mut s, "parts.insert", json!({"family": "hex_nut_thin_gost", "size": "M3.5"}));
         let threads = s.model.state().threads.clone();
         let m3_5 =
-            |t: &solidcraft_doc::ThreadInfo| t.designation == "M3.5" && (t.pitch - 0.6).abs() < 1e-12 && t.series == ThreadItem::IsoMetricCoarse;
+            |t: &gensolid_doc::ThreadInfo| t.designation == "M3.5" && (t.pitch - 0.6).abs() < 1e-12 && t.series == ThreadItem::IsoMetricCoarse;
         assert!(threads.iter().any(m3_5), "{threads:?}");
     }
 
@@ -3432,7 +3432,7 @@ mod tests {
         let across_corners = |af: f64| af / (std::f64::consts::PI / 6.0).det_cos();
         let part_number = |s: &Session, component: &Value| {
             let comp = component.as_u64().unwrap_or(0);
-            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER)).map(str::to_string)
+            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER)).map(str::to_string)
         };
         let library = |family: &str| run(&mut Session::default(), "parts.library", json!({"family": family}));
         // A family's standard, its first and last size and how many it has, and the same of its lengths.
@@ -3618,7 +3618,7 @@ mod tests {
         let (lo, hi) = bbox(&small, "BHCS M2x5");
         assert!((hi.x - lo.x - 3.5).abs() < 1e-6 && (lo.z + 5.0).abs() < 1e-6 && (hi.z - 1.3).abs() < 1e-6, "{lo:?} {hi:?}");
         let comp = small.doc.components.iter().find(|c| c.name.starts_with("BHCS")).map(|c| c.id).unwrap_or(0);
-        let number = small.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER));
+        let number = small.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER));
         assert_eq!(number, Some("M2x5"));
         assert!(l["lengths"].as_array().is_some_and(|a| !a.is_empty()), "{l}");
         // An M6 x 20 button head: head Ø10.5, 3.3 high over the seating plane, shank 20 long.
@@ -3640,7 +3640,7 @@ mod tests {
         assert!((2.6..2.9).contains(&widest(3.29)), "the flat top: {}", widest(3.29));
         // Its part number is the standard and size, as the other families' are.
         let comp = s.doc.components.iter().find(|c| c.name.starts_with("BHCS")).map(|c| c.id).unwrap_or(0);
-        let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER));
+        let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER));
         assert_eq!(number, Some("ISO 7380-1 M6x20"));
     }
 
@@ -3703,7 +3703,7 @@ mod tests {
         assert!((shank - 3.0).abs() < 1e-3, "the shank: {shank}");
         assert!((foot + 3.72).abs() < 1e-3, "the cone's foot: {foot}");
         let comp = s.doc.components.iter().find(|c| c.name.starts_with("CSK")).map(|c| c.id).unwrap_or(0);
-        let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER));
+        let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER));
         assert_eq!(number, Some("ISO 10642 M6x20"));
         // The length counts the head, so one no longer than the head is refused, and nothing is made.
         let mut short = Session::default();
@@ -4120,7 +4120,7 @@ mod tests {
     fn a_modeled_hex_bolt_with_a_plain_shank_is_iso_4014() {
         let mut s = Session::default();
         let number = |s: &Session, comp: u64| {
-            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER)).map(str::to_string)
+            s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER)).map(str::to_string)
         };
         let r = run(&mut s, "parts.insert", json!({"family": "hex_bolt", "size": "M6", "length": 60, "thread": "modeled"}));
         let comp = r["component"].as_u64().unwrap();
@@ -4149,7 +4149,7 @@ mod tests {
         assert_eq!(s.model.state().threads.len(), 1);
         assert_eq!(s.doc.parts.get(&comp).and_then(|p| p.thread.clone()), None, "a cosmetic thread is not saved");
         // A part saved before the thread type existed reads as cosmetic.
-        let old: solidcraft_doc::StandardPart = serde_json::from_value(json!({"family": "hex_nut", "size": "M6"})).unwrap();
+        let old: gensolid_doc::StandardPart = serde_json::from_value(json!({"family": "hex_nut", "size": "M6"})).unwrap();
         assert_eq!(old.thread, None);
     }
 
@@ -4239,7 +4239,7 @@ mod tests {
         run(&mut s, "solid.hole", json!({"position": [20, 15, 10], "diameter": 3.4}));
         run(&mut s, "solid.box", json!({"corner": [500, 0, 0], "length": 40, "width": 30, "height": 10, "body_name": "Far"}));
         run(&mut s, "solid.hole", json!({"position": [520, 15, 10], "diameter": 3.4}));
-        let (wall, work) = solidcraft_kernel::profile::capture(|| super::hole_wall(&s, Vec3::new(250.0, 15.0, 5.0)).unwrap());
+        let (wall, work) = gensolid_kernel::profile::capture(|| super::hole_wall(&s, Vec3::new(250.0, 15.0, 5.0)).unwrap());
         assert!(wall.is_none());
         assert_eq!(work.tessellate_ms, 0.0, "a pick away from every body meshes none of them");
         let (wall, path) = super::hole_wall(&s, Vec3::new(21.7, 15.0, 10.0)).unwrap().unwrap_or_else(|| panic!("the rim pick finds the hole"));
@@ -4535,7 +4535,7 @@ mod tests {
             let r = run(&mut s, "parts.insert", json!({"family": alias, "size": "M8"}));
             let comp = r["component"].as_u64().unwrap();
             assert_eq!(s.doc.parts.get(&comp).map(|p| p.family.as_str()), Some("washer_narrow"), "{alias}");
-            let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(solidcraft_doc::metadata::PART_NUMBER));
+            let number = s.doc.components.iter().find(|c| c.id == comp).and_then(|c| c.metadata.text(gensolid_doc::metadata::PART_NUMBER));
             assert_eq!(number, Some("ISO 7092 M8"), "{alias}");
         }
         let e = Session::default().execute("parts.insert", &json!({"family": "washer_narrow", "size": "M64"})).unwrap_err().to_string();
@@ -4762,7 +4762,7 @@ mod tests {
         assert_ne!(new, old);
         assert!(s.model.result(combine).unwrap().error.is_none());
         let tools = s.doc.features.iter().find_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Combine { tools, .. } => Some(tools.iter().map(|t| t.0.clone()).collect::<Vec<_>>()),
+            gensolid_doc::FeatureKind::Combine { tools, .. } => Some(tools.iter().map(|t| t.0.clone()).collect::<Vec<_>>()),
             _ => None,
         });
         assert_eq!(tools, Some(vec![format!("Body2 ({new}:2)")]));
@@ -4991,7 +4991,7 @@ mod tests {
         let st = s.model.state();
         let housing = &st.body("Housing").unwrap().body;
         let cyl_faces = (0..housing.face_count())
-            .filter(|&f| matches!(solidcraft_kernel::face_surface(housing, f), Some(solidcraft_kernel::FaceSurface::Cylinder { .. })))
+            .filter(|&f| matches!(gensolid_kernel::face_surface(housing, f), Some(gensolid_kernel::FaceSurface::Cylinder { .. })))
             .count();
         assert!(cyl_faces >= 2, "bore should be split into half-cylinder faces, got {cyl_faces}");
         drop(st);
@@ -5064,7 +5064,7 @@ mod tests {
         let dir = vec3(&r["directions"][0]).unwrap();
         assert!(dir.dist(Vec3::new(s45, 0.0, s45)) < 1e-6, "head must align with the 45-degree bore axis: {r}");
         let occ = r["occurrence"].as_u64().unwrap();
-        let m = solidcraft_doc::joints::occurrence_world(&s.doc, occ);
+        let m = gensolid_doc::joints::occurrence_world(&s.doc, occ);
         let seat = Vec3::new(m[3][0], m[3][1], m[3][2]);
         assert!(seat.dist(Vec3::new(10.0 * s45, 0.0, 10.0 * s45)) < 1e-5, "screw must seat at tilted rim centre: {seat:?}");
 
@@ -5189,10 +5189,10 @@ mod tests {
         let mut right_face = None;
         let mut top_face = None;
         for f in 0..body.body.face_count() {
-            match solidcraft_kernel::face_surface(&body.body, f) {
-                Some(solidcraft_kernel::FaceSurface::Cylinder { origin, .. }) if origin.x < 0.0 => left_face = Some(f),
-                Some(solidcraft_kernel::FaceSurface::Cylinder { origin, .. }) if origin.x > 0.0 => right_face = Some(f),
-                Some(solidcraft_kernel::FaceSurface::Plane { normal, point }) if normal.z > 0.9 && (point.z - 6.0).abs() < 1e-6 => {
+            match gensolid_kernel::face_surface(&body.body, f) {
+                Some(gensolid_kernel::FaceSurface::Cylinder { origin, .. }) if origin.x < 0.0 => left_face = Some(f),
+                Some(gensolid_kernel::FaceSurface::Cylinder { origin, .. }) if origin.x > 0.0 => right_face = Some(f),
+                Some(gensolid_kernel::FaceSurface::Plane { normal, point }) if normal.z > 0.9 && (point.z - 6.0).abs() < 1e-6 => {
                     top_face = Some(f);
                 }
                 _ => {}
@@ -5234,11 +5234,11 @@ mod tests {
         let world = shaft.world_state().unwrap();
         let sb = world.body("Shaft").unwrap();
         let cyl_face = (0..sb.body.face_count())
-            .find(|&f| matches!(solidcraft_kernel::face_surface(&sb.body, f), Some(solidcraft_kernel::FaceSurface::Cylinder { .. })))
+            .find(|&f| matches!(gensolid_kernel::face_surface(&sb.body, f), Some(gensolid_kernel::FaceSurface::Cylinder { .. })))
             .unwrap();
-        let rim_edge = solidcraft_kernel::face_edge_indices(&sb.body, cyl_face)
+        let rim_edge = gensolid_kernel::face_edge_indices(&sb.body, cyl_face)
             .into_iter()
-            .find(|&e| solidcraft_kernel::edge_circle(&sb.body, e).is_some_and(|c| (c.center.z - 12.0).abs() < 1e-6))
+            .find(|&e| gensolid_kernel::edge_circle(&sb.body, e).is_some_and(|c| (c.center.z - 12.0).abs() < 1e-6))
             .unwrap();
         drop(world);
         for pick in [
@@ -5260,7 +5260,7 @@ mod tests {
         let bb = world.body("Block").unwrap();
         let straight_edge = (0..bb.body.edge_count())
             .find(|&e| {
-                solidcraft_kernel::edge_circle(&bb.body, e).is_none()
+                gensolid_kernel::edge_circle(&bb.body, e).is_none()
                     && bb.body.record().edges.get(e).is_some_and(|edge| {
                         edge.uses.iter().all(|u| bb.body.point_lies_on_face(u.face as usize, Vec3::new(5.0, 0.0, 6.0), 1e-3).ok().flatten().is_some())
                     })
@@ -5351,7 +5351,7 @@ mod tests {
             for (family, sizes) in all["families"].as_array().unwrap().iter().map(|f| (&f["family"], &f["sizes"])) {
                 let (s, inserted) = same_part(&Session::default(), insert, &json!({"family": family, "size": sizes[0]["size"]}));
                 for f in &s.doc.features {
-                    let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { continue };
+                    let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { continue };
                     assert!(sketch.links.is_empty() && sketch.wires.is_empty() && sketch.patterns.is_empty(), "{family} {}", f.name);
                     assert!(sketch.points.iter().all(|p| p.exprs.is_none()), "{family} {}", f.name);
                     assert!(!sketch.constraints.iter().any(|c| c.kind.is_dimension()), "{family} {}", f.name);

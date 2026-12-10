@@ -4,8 +4,8 @@ Enable Nix's `nix-command` and `flakes` experimental features. From this checkou
 
 ```sh
 nix develop
-cargo build -p photocraft -p photocraft-cli --features heif
-cargo run --release -p photocraft
+cargo build -p genphoto -p genphoto-cli --features heif
+cargo run --release -p genphoto
 ```
 
 The default shell supplies Rust, Cargo, Clippy, rustfmt, rust-analyzer, Git,
@@ -15,10 +15,10 @@ there is no separate rustup toolchain. The shell targets native development;
 the WebAssembly toolchain and release signing tools are separate.
 
 ```sh
-nix build                     # result/bin/photocraft and photocraft-cli
+nix build                     # result/bin/genphoto and genphoto-cli
 nix run                       # desktop application
 nix run . -- --version
-./result/bin/photocraft-cli --version
+./result/bin/genphoto-cli --version
 nix flake check               # evaluation, package build, CLI unit and install checks
 ```
 
@@ -35,12 +35,12 @@ The package builds both binaries from `Cargo.lock`, including its pinned Git
 dependencies, with HEIF enabled as in the release scripts. `craft-fonts` is a
 locked source input matching the release workflow's font revision. Fonts, UI
 icons, dictionaries, translations, and ICC profiles are embedded at build time;
-their licenses are installed under `share/doc/photocraft`. No sibling checkout
+their licenses are installed under `share/doc/genphoto`. No sibling checkout
 is required. Update inputs deliberately with `nix flake update`; keep the
 `craft-fonts` URL aligned with `.github/workflows/release.yml`.
 
 On macOS, Nixpkgs supplies the Apple SDK and frameworks. The package installs
-`result/Applications/PhotoCraft.app` using the existing bundle metadata and icon.
+`result/Applications/GenPhoto.app` using the existing bundle metadata and icon.
 `nix run` launches its executable directly. Its minimum macOS version follows
 the pinned Nixpkgs SDK/toolchain rather than the official DMG's deployment target.
 The bundle is not Developer ID signed
@@ -71,9 +71,9 @@ LD_LIBRARY_PATH="/usr/lib/wsl/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" GALLIUM_
 
 Run this from the checkout. Despite its name, `nixGLIntel` supplies the Mesa
 wrapper used here with D3D12. Keep its Nixpkgs revision aligned with `flake.lock`.
-If PhotoCraft previously saved CPU rendering as a preference, select GPU
+If GenPhoto previously saved CPU rendering as a preference, select GPU
 rendering and restart, or test with a fresh settings directory by prefixing the
-command with `PHOTOCRAFT_CONFIG_DIR="$(mktemp -d /tmp/photocraft-gpu-test.XXXXXX)"`.
+command with `GENPHOTO_CONFIG_DIR="$(mktemp -d /tmp/genphoto-gpu-test.XXXXXX)"`.
 In Help > System Info, verify that the adapter names the hardware GPU and
 `Image compositor` reports `GPU`; `llvmpipe` indicates software rendering.
 These settings are specific to WSLg and must not be applied to native NixOS.
@@ -82,7 +82,7 @@ Successful WSLg execution does not validate NixOS desktop integration.
 ## NixOS installation
 
 For declarative NixOS installation, add this repository as a flake input and use
-`inputs.photocraft.packages.${pkgs.stdenv.hostPlatform.system}.default` in
+`inputs.genphoto.packages.${pkgs.stdenv.hostPlatform.system}.default` in
 `environment.systemPackages`. Desktop and portal configuration remain host
 responsibilities.
 
@@ -94,8 +94,8 @@ Run on each Linux architecture being qualified:
 nix flake check
 nix build
 nix run . -- --version
-./result/bin/photocraft-cli --version
-nix develop --command cargo build -p photocraft -p photocraft-cli --features heif
+./result/bin/genphoto-cli --version
+nix develop --command cargo build -p genphoto -p genphoto-cli --features heif
 nix develop --command cargo xtask layers
 nix run . -- --new-instance
 ```

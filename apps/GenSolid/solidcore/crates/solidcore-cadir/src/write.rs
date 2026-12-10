@@ -149,7 +149,7 @@ pub struct Written {
 }
 
 /// Append `record` to `model` as one body named `name`, its ids `<id_prefix>:<kind>#<key>`:
-/// `id_prefix` is the format and scope of a CADIR identity (`"solidcraft:part-3"`), unique to
+/// `id_prefix` is the format and scope of a CADIR identity (`"gensolid:part-3"`), unique to
 /// this body in the model: the caller's namespace, under which the model holds no id yet. Only
 /// the body's own id is checked against the model; checking every list would walk the whole
 /// model on each write, so writing n bodies would cost n² (a caller that cannot promise a fresh

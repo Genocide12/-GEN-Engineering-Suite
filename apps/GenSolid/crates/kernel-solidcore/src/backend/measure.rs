@@ -1,7 +1,7 @@
 //! solidcore's measurements ([`Measures`]): the calls of this crate's measure module, unchanged.
 
 use solidcore_record::{Plane, Vec3};
-use solidcraft_kernel_api::measure::{BodyMeasure, MassMeasure, Measures};
+use gensolid_kernel_api::measure::{BodyMeasure, MassMeasure, Measures};
 
 use super::Solidcore;
 use crate::Result;

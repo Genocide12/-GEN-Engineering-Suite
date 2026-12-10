@@ -2,9 +2,9 @@
 //! one.
 
 use serde_json::{Value, json};
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{FeatureKind, MeshConvertMethod};
-use solidcraft_geom::PlaneGeom;
+use gensolid_doc::expr::Kind;
+use gensolid_doc::{FeatureKind, MeshConvertMethod};
+use gensolid_geom::PlaneGeom;
 
 use super::{
     CommandSpec,
@@ -177,7 +177,7 @@ pub(crate) fn stack_extrudes(ats: &[f64], step: f64, far: f64) -> Vec<Option<f64
 /// given none ([`super::features::material_profiles`]). Read from the sketch, not the model: the
 /// model is evaluated once the whole stack is made. A section's fitted outlines never cross, so it
 /// has no enclosed gaps.
-fn material_outlines(profiles: &[solidcraft_sketch::Profile]) -> Vec<Vec<String>> {
+fn material_outlines(profiles: &[gensolid_sketch::Profile]) -> Vec<Vec<String>> {
     super::features::material_profiles(profiles, &[]).into_iter().map(|p| p.outer_curves.clone()).collect()
 }
 
@@ -209,11 +209,11 @@ fn section_stack(s: &mut Session, p: &Value) -> Result<Value> {
     // are in, as Fit Curves reads it.
     let owner = s.doc.model_body_component(source);
     let at_top = s.active_component == 0 && s.active_occurrence_path.is_none();
-    let measured: solidcraft_kernel::Body = if owner == s.active_component {
+    let measured: gensolid_kernel::Body = if owner == s.active_component {
         source.body.clone()
     } else if at_top && s.doc.component_within(owner, s.active_component) {
         let world = s.world_state()?;
-        let placed: Vec<&solidcraft_doc::ModelBody> =
+        let placed: Vec<&gensolid_doc::ModelBody> =
             world.bodies.iter().filter(|b| s.own_body_name(&b.name).as_deref() == Some(body.as_str())).collect();
         match placed.as_slice() {
             [one] => one.body.clone(),
@@ -259,7 +259,7 @@ fn section_stack(s: &mut Session, p: &Value) -> Result<Value> {
     let (vals, _) = s.doc.param_values();
     let plane = s.doc.resolve_plane_in(&vals, &base, 0, s.active_component, Some(state.as_ref())).map_err(|e| bad(cmd, e.to_string()))?;
     let v3 = |v: cad_values::Vec3| [v.x, v.y, v.z];
-    let reach = solidcraft_kernel::affine::span_along(v3(bounds.min), v3(bounds.max), v3(plane.origin), v3(plane.normal()))
+    let reach = gensolid_kernel::affine::span_along(v3(bounds.min), v3(bounds.max), v3(plane.origin), v3(plane.normal()))
         .map_err(|_| bad(cmd, "the mesh body's reach along the plane's normal is not a finite length"))?;
     let from = length(s, p, "from", cmd)?.unwrap_or(reach[0]);
     let to = length(s, p, "to", cmd)?.unwrap_or(reach[1]);
@@ -353,7 +353,7 @@ fn section_stack(s: &mut Session, p: &Value) -> Result<Value> {
             }
             // Read from the sketch itself: the model is evaluated once the whole stack is made.
             let outlines =
-                super::sketch_store::read(&s.doc, *sketch).map(|sk| material_outlines(&solidcraft_sketch::find_profiles(sk))).unwrap_or_default();
+                super::sketch_store::read(&s.doc, *sketch).map(|sk| material_outlines(&gensolid_sketch::find_profiles(sk))).unwrap_or_default();
             if outlines.is_empty() {
                 skipped.push(SkippedSection { sketch: *sketch, reason: "no closed outline to extrude".into() });
                 continue;

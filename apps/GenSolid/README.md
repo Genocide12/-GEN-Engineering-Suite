@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icons/app/linux/exports/hicolor/256x256/apps/io.tangencylabs.solidcraft.png" width="96" height="96" alt="SolidCraft" />
+  <img src="assets/icons/app/linux/exports/hicolor/256x256/apps/io.tangencylabs.gensolid.png" width="96" height="96" alt="GenSolid" />
 </p>
 
-<h1 align="center">SolidCraft</h1>
+<h1 align="center">GenSolid</h1>
 
 <p align="center">
   <strong>An open-source parametric 3D CAD application built in pure Rust.</strong><br />
@@ -43,11 +43,11 @@
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/296178?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-296178" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/296178/daily" alt="tangency-labs%2Fsolidcraft | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/296178?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-296178" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/296178/daily?language=Rust" alt="tangency-labs%2Fsolidcraft | Trendshift (Rust)" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/296178?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-296178" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/296178/daily" alt="tangency-labs%2Fgensolid | Trendshift" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/296178?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-296178" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/296178/daily?language=Rust" alt="tangency-labs%2Fgensolid | Trendshift (Rust)" width="250" height="55"/></a>
 </p>
 
-![SolidCraft: model a Raspberry Pi 4 case from an empty design: a sketch dimensioned with parameters, extrude, fillets and shell, a rim rounded in one pick, standoffs patterned on the board's mounting holes, port cut-outs, vent slots, "Pi 4" engraved in a font, a PETG material with its mass in Properties, and a height change in Parameters](docs/screenshots/demo.gif)
+![GenSolid: model a Raspberry Pi 4 case from an empty design: a sketch dimensioned with parameters, extrude, fillets and shell, a rim rounded in one pick, standoffs patterned on the board's mounting holes, port cut-outs, vent slots, "Pi 4" engraved in a font, a PETG material with its mass in Properties, and a height change in Parameters](docs/screenshots/demo.gif)
 
 *A Raspberry Pi 4 case from an empty design: a sketch dimensioned with the board's parameters, extrude, fillet, shell, the rim rounded in one pick, an M2.5 standoff patterned on the 58 × 49 mm hole rectangle, port cut-outs, vent slots, "Pi 4" engraved in DejaVu Sans Bold and a PETG material defined in the design, with its mass in Properties, then height 24 → 32 mm in Parameters and it all rebuilds. 6× playback with the idle pauses cut. [Full video](https://github.com/tangency-labs/solidcraft/raw/refs/heads/main/docs/screenshots/demo.mp4), recorded with the [demo script](examples/demo/record_ui.sh).*
 
@@ -62,9 +62,9 @@
 ARM64 and 32-bit builds, portable zip, .deb, .rpm, Flatpak and the other packages are on the
 [downloads page](docs/downloads.md). The macOS app is signed with a Developer ID and notarized by
 Apple. The Windows files are unsigned for now ([code signing and privacy](https://docs.solidcraft.io/code-signing-policy.html)),
-so SmartScreen may warn: choose **More info**, then **Run anyway**. On SolidCraft 0.11 to 0.14, download once by hand; see
+so SmartScreen may warn: choose **More info**, then **Run anyway**. On GenSolid 0.11 to 0.14, download once by hand; see
 [updating](https://docs.solidcraft.io/guide/updates.html#updating-from-011-to-014).
-On Windows with SolidCraft 0.53 or earlier, also download the MSI or the portable ZIP once by hand: from
+On Windows with GenSolid 0.53 or earlier, also download the MSI or the portable ZIP once by hand: from
 0.58.0 the standalone x64 EXE is no longer published, so the in-app update can't finish. 0.54 and later
 update in the app as usual.
 
@@ -81,7 +81,7 @@ other is a tracked bug.
 - **Sheet metal** with flanges, hems, fold/unfold and flat patterns. Choose how two edge flanges
   meet at a corner: **Butt**, **Partial overlap** or **Full overlap**.
 - **Plastic enclosure features.**
-- **Files:** STEP, IGES, 3MF, STL, OBJ and glTF in and out where supported, URDF export, `.sc` designs (`.solidcraft` files from earlier releases still open).
+- **Files:** STEP, IGES, 3MF, STL, OBJ and glTF in and out where supported, URDF export, `.sc` designs (`.gensolid` files from earlier releases still open).
 - **Desktop app, browser app, headless CLI and MCP server**, all running the same commands.
 
 The full list is in [docs/capabilities.md](docs/capabilities.md) and [docs/features.md](docs/features.md);
@@ -91,9 +91,9 @@ status and plans are in [ROADMAP.md](ROADMAP.md). See also [what people built](d
 ## Build from source
 
 ```sh
-cargo run --release -p solidcraft -- --sample      # desktop app with a sample part
-cargo run --release -p solidcraft-cli -- commands  # the command registry
-cargo run --release -p solidcraft-cli -- run examples/bracket.json --out bracket.step
+cargo run --release -p gensolid -- --sample      # desktop app with a sample part
+cargo run --release -p gensolid-cli -- commands  # the command registry
+cargo run --release -p gensolid-cli -- run examples/bracket.json --out bracket.step
 cargo xtask ci                                     # fmt, clippy, tests, icons, assets, layers, wasm
 ```
 
@@ -101,25 +101,25 @@ More commands, the Windows cross-build and the browser build are in [docs/buildi
 
 ## AI agents (MCP)
 
-`solidcraft-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server. Headless it
+`gensolid-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server. Headless it
 runs its own design session, or with `--connect` it drives the running app so you can watch.
-Claude Code: `claude mcp add solidcraft -- solidcraft-cli mcp`. If a terminal doesn't find
-`solidcraft-cli` (older Windows installers don't put it on `PATH`), give its full path (by default
-`"C:\\Program Files\\SolidCraft\\solidcraft-cli.exe"`). Tools, access rules and an example session:
+Claude Code: `claude mcp add gensolid -- gensolid-cli mcp`. If a terminal doesn't find
+`gensolid-cli` (older Windows installers don't put it on `PATH`), give its full path (by default
+`"C:\\Program Files\\GenSolid\\gensolid-cli.exe"`). Tools, access rules and an example session:
 [docs/mcp.md](docs/mcp.md).
 
-Agents and scripts that run Python can use the typed client on PyPI instead: `pip install solidcraft`
+Agents and scripts that run Python can use the typed client on PyPI instead: `pip install gensolid`
 ([python/README.md](python/README.md), [docs/python-api.md](docs/python-api.md)).
 
 ## Scripts
 
-A script is a JSON list of the same commands the UI runs, executed with `solidcraft-cli run`.
+A script is a JSON list of the same commands the UI runs, executed with `gensolid-cli run`.
 Format and example: [docs/scripts.md](docs/scripts.md). Pages can also be driven through the
 [browser command API](docs/browser-api.md).
 
 ## Plugins (experimental desktop runtime)
 
-Plugins add separately distributed behaviour without compiling that behaviour into SolidCraft.
+Plugins add separately distributed behaviour without compiling that behaviour into GenSolid.
 The initial runtime loads **WebAssembly components**, explicitly requested by the user. Merely
 installing a folder, enabling it in Preferences, or opening a design never executes plugin code.
 The interface is experimental: WIT package `craft:plugin@0.2.0`, capability `commands@0.2` (plugins built for 0.1 still run). While
@@ -131,9 +131,9 @@ types are future work.
 ### Install and inspect
 
 A package is a folder named after its id, containing `plugin.json` and a `.wasm` component.
-Preferences > Plugins lists packages under the per-user data folder: `%LOCALAPPDATA%/SolidCraft/plugins`
-on Windows, `~/Library/Application Support/SolidCraft/plugins` on macOS, and
-`${XDG_DATA_HOME:-~/.local/share}/solidcraft/plugins` on Linux. **Show in folder** opens this location.
+Preferences > Plugins lists packages under the per-user data folder: `%LOCALAPPDATA%/GenSolid/plugins`
+on Windows, `~/Library/Application Support/GenSolid/plugins` on macOS, and
+`${XDG_DATA_HOME:-~/.local/share}/gensolid/plugins` on Linux. **Show in folder** opens this location.
 You can also inspect and explicitly run a package in another folder. Nothing is downloaded by the host.
 
 A minimal manifest looks like this. Plugin packages and examples are maintained outside this
@@ -177,7 +177,7 @@ After reviewing the inspected package, execute:
 }
 ```
 
-For example, save that command in a JSON array and use `solidcraft-cli run commands.json`.
+For example, save that command in a JSON array and use `gensolid-cli run commands.json`.
 For the running desktop app, send it as the `command` and `params` of a standalone
 `engine.execute` request (see [control protocol](docs/control-protocol.md)). The native host runs
 it on a worker and keeps the window responsive. Stop or a design change discards the pending
@@ -215,8 +215,8 @@ For standalone CLI or headless MCP sessions, create a UTF-8 JSON file, for examp
 Pass it explicitly when starting the process:
 
 ```text
-solidcraft-cli --plugin-limits plugin-limits.json run inspect-plugin.json --results
-solidcraft-cli --plugin-limits plugin-limits.json mcp --headless --allow-path /path/to/plugins
+gensolid-cli --plugin-limits plugin-limits.json run inspect-plugin.json --results
+gensolid-cli --plugin-limits plugin-limits.json mcp --headless --allow-path /path/to/plugins
 ```
 
 Missing fields use the original host ceilings. Connected desktop sessions use the GUI's
@@ -227,7 +227,7 @@ that technical boundary requires a different runtime ABI to change. These settin
 a package's declared budget, executes it, adds permissions, or retries a failed invocation.
 Review its manifest and component, obtain the content approval hash, and explicitly invoke it.
 A changed manifest budget requires a fresh approval hash. Keep the selected ceilings within your
-machine's available resources; they are limits on guest execution, not total SolidCraft memory
+machine's available resources; they are limits on guest execution, not total GenSolid memory
 or native CAD work. The guest compute deadline pauses during native host work. Its command
 ceiling defaults to 30 seconds, and the command host-call ceiling defaults to 256;
 larger approved requests need these ceilings raised. Existing requests still default to
@@ -237,8 +237,8 @@ Standalone CLI runs and headless MCP use the plugins installed for the desktop a
 given there last for the run. Add `--keep-plugin-approvals` to keep them between runs, shared
 with the desktop app, so a plugin is installed and approved once, and `--plugins-dir DIR` to use
 a separate set of plugins and approvals, for example in CI. List kept approvals with
-`solidcraft-cli --keep-plugin-approvals exec plugin.grants` and take one back with
-`solidcraft-cli --keep-plugin-approvals exec plugin.revoke '{"id":"PLUGIN_ID"}'`
+`gensolid-cli --keep-plugin-approvals exec plugin.grants` and take one back with
+`gensolid-cli --keep-plugin-approvals exec plugin.revoke '{"id":"PLUGIN_ID"}'`
 ([Headless use](docs/plugins.md#headless-use)).
 
 ### Permissions, results and saved designs
@@ -297,7 +297,7 @@ the clean-room and licence rules, and where help is wanted most. Open work is in
 
 [![CI powered by Blacksmith](docs/sponsors/blacksmith-ci-powered.png)](https://www.blacksmith.sh)
 
-SolidCraft's continuous integration runs on [Blacksmith](https://www.blacksmith.sh), which
+GenSolid's continuous integration runs on [Blacksmith](https://www.blacksmith.sh), which
 sponsors its CI minutes.
 
 ## Disclaimer
@@ -313,15 +313,15 @@ MIT OR Apache-2.0, at your option. Developed under the
 documented licences and attribution.
 
 That includes the user interface code: the UI kit, the theme's design tokens, the look's glyphs,
-themes and icon code. SolidCraft's branding and artwork are licensed separately, under
-[LICENSE-BRAND](LICENSE-BRAND): the SolidCraft name, logo, app icon and brand kit, and the
+themes and icon code. GenSolid's branding and artwork are licensed separately, under
+[LICENSE-BRAND](LICENSE-BRAND): the GenSolid name, logo, app icon and brand kit, and the
 interface icon artwork (the SVG masters in `crates/look/icons/design/svg`). Use them freely as part
-of SolidCraft. Using them in another program or product needs the maintainers' written permission
+of GenSolid. Using them in another program or product needs the maintainers' written permission
 first. ATTRIBUTION.md lists the licence of every asset file.
 
-SolidCraft is independent. Behaviour is designed from public documentation, general CAD
+GenSolid is independent. Behaviour is designed from public documentation, general CAD
 conventions and user feedback. Reference tests use analytic values and open-source tools.
-SolidCraft is not affiliated with, sponsored by or endorsed by Autodesk, Dassault Systèmes, PTC,
+GenSolid is not affiliated with, sponsored by or endorsed by Autodesk, Dassault Systèmes, PTC,
 Siemens or any other CAD vendor. Fusion, AutoCAD, Inventor, SolidWorks, CATIA, Onshape, Creo, Blender and
 Tinkercad are trademarks of their respective owners, named only to describe compatibility
 (see [NOTICE](NOTICE)).

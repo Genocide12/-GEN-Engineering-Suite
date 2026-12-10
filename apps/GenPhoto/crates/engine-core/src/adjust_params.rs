@@ -9,10 +9,10 @@
 //! Units: Levels and Curves in 0–255 levels; percentages for the rest (as in Photoshop's dialogs);
 //! colours as `"#rrggbb"` or `[r, g, b]` in 0–1.
 
-use photocraft_color::ColorMode;
-use photocraft_doc::Adjustment;
-use photocraft_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, ToneSpace, curve_map, curve_map_outputs};
-use photocraft_io::gradient_bake::Method;
+use genphoto_color::ColorMode;
+use genphoto_doc::Adjustment;
+use genphoto_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, ToneSpace, curve_map, curve_map_outputs};
+use genphoto_io::gradient_bake::Method;
 use serde_json::{Map, Value, json};
 
 use crate::{EngineError, Result, ToolState};
@@ -246,7 +246,7 @@ pub fn from_params(kind: &str, p: &Value, base: Option<&Adjustment>, mode: Color
                         (stops0, source0)
                     } else {
                         let mut src = gradient_source(&cmd, v)?;
-                        let baked = photocraft_io::gradient_bake::bake_source(&src);
+                        let baked = genphoto_io::gradient_bake::bake_source(&src);
                         if expand_single_stop(&mut src.stops) {
                             src.midpoints.push(0.5);
                         }
@@ -527,7 +527,7 @@ fn channel_mixer(r: &Reader<'_>, p: &Value, base: Option<&Adjustment>, mode: Col
             // can only be edited by turning Monochrome off.
             return Err(bad(r.cmd, MONOCHROME_CMYK_UNSUPPORTED));
         }
-        let mut rows = cmyk0.unwrap_or(photocraft_doc::adjust::CMYK_MIXER_IDENTITY);
+        let mut rows = cmyk0.unwrap_or(genphoto_doc::adjust::CMYK_MIXER_IDENTITY);
         for (i, key) in MIXER_INKS.iter().enumerate() {
             if let Some(v) = r.numbers(key, 5)? {
                 rows[i] = mixer_row(&v);
@@ -682,7 +682,7 @@ fn lut_at(lut: &[f32], x: f32) -> f32 {
 
 /// A point curve drawn into a pencil-mode map (Photoshop switching to "Draw to modify the curve").
 pub fn points_to_map(points: &[CurvePoint]) -> Vec<CurvePoint> {
-    let lut = photocraft_compose::adjust::curve_lut(points);
+    let lut = genphoto_compose::adjust::curve_lut(points);
     let last = (CURVE_MAP_LEN - 1) as f32;
     curve_map(&(0..CURVE_MAP_LEN).map(|k| lut_at(&lut, k as f32 / last)).collect::<Vec<_>>())
 }
@@ -696,7 +696,7 @@ pub fn map_to_points(map: &[CurvePoint]) -> Vec<CurvePoint> {
     let at = |k: usize| CurvePoint { input: k as f32 / last as f32, output: target.get(k).copied().unwrap_or(0.0) };
     let mut pts = vec![at(0), at(last)];
     while pts.len() < MAX_FITTED_POINTS {
-        let lut = photocraft_compose::adjust::curve_lut(&pts);
+        let lut = genphoto_compose::adjust::curve_lut(&pts);
         let worst = (0..CURVE_MAP_LEN)
             .map(|k| (k, (lut_at(&lut, k as f32 / last as f32) - target.get(k).copied().unwrap_or(0.0)).abs()))
             .max_by(|a, b| a.1.total_cmp(&b.1));
@@ -856,10 +856,10 @@ fn rgb_luma(rgb: [f32; 3]) -> f32 {
 /// A non-monotone or flat curve may not have an exact inverse; the first nearest LUT entry gives
 /// a deterministic best fit.
 fn inverse_master_target(master: &[CurvePoint], target: f32) -> f32 {
-    if photocraft_doc::adjust::is_identity_curve(master) {
+    if genphoto_doc::adjust::is_identity_curve(master) {
         return target;
     }
-    let lut = photocraft_compose::adjust::curve_lut(master);
+    let lut = genphoto_compose::adjust::curve_lut(master);
     let Some(denominator) = lut.len().checked_sub(1).filter(|last| *last > 0) else { return target };
     let mut best_input = target;
     let mut best_error = f32::INFINITY;
@@ -916,7 +916,7 @@ fn set_levels_gamma(c: &mut LevelsChannel, sample: f32, target: f32) {
     }
     let reached = |gamma: f32| {
         let trial = LevelsChannel { gamma, ..c.clone() };
-        (photocraft_compose::adjust::levels(&trial, sample) - c.out_black) / span
+        (genphoto_compose::adjust::levels(&trial, sample) - c.out_black) / span
     };
     let (mut lo, mut hi) = (0.01f32.ln(), 9.99f32.ln());
     for _ in 0..40 {
@@ -1059,7 +1059,7 @@ pub fn destructive_eyedropper(s: &crate::Session, kind: &str, p: &Value) -> Resu
     let surface = if crate::channel_cmds::target_of(&p) == crate::channel_cmds::Target::FilterMask {
         let layer = target.layer.and_then(|id| d.doc.layer(id)).ok_or_else(|| bad(EYEDROPPER, "no target layer"))?;
         crate::smart_cmds::filter_mask_paintable(layer).map_err(EngineError::Other)?;
-        reveal_all = photocraft_doc::LayerMask::reveal_all();
+        reveal_all = genphoto_doc::LayerMask::reveal_all();
         crate::mask_view_cmds::viewed_mask(layer, true).map_or(&reveal_all.surface, |m| &m.surface)
     } else {
         crate::channel_cmds::read_target_surface(&d.doc, target.layer, &p)?
@@ -1078,7 +1078,7 @@ pub fn destructive_eyedropper(s: &crate::Session, kind: &str, p: &Value) -> Resu
 /// layer adjusts (the composite with the layer hidden, like its Properties histogram), so clicking
 /// the same pixel again maps it the same way. The picker edits the layer's adjustment with the
 /// other keys of `p` merged over it. `None` without the key.
-pub fn layer_eyedropper(s: &crate::Session, layer: photocraft_doc::LayerId, p: &Value) -> Result<Option<Adjustment>> {
+pub fn layer_eyedropper(s: &crate::Session, layer: genphoto_doc::LayerId, p: &Value) -> Result<Option<Adjustment>> {
     let Some(e) = p.get("eyedropper") else { return Ok(None) };
     let d = s.active().ok_or(EngineError::NoDocument)?;
     let l = d.doc.layer(layer).ok_or(EngineError::NoLayer(layer))?;
@@ -1087,9 +1087,9 @@ pub fn layer_eyedropper(s: &crate::Session, layer: photocraft_doc::LayerId, p: &
         o.remove("eyedropper");
     }
     let (kind, adj) = match &l.content {
-        photocraft_doc::LayerContent::Adjustment(adj @ Adjustment::Curves { .. }) => ("curves", adj),
-        photocraft_doc::LayerContent::Adjustment(adj @ Adjustment::Levels { .. }) => ("levels", adj),
-        photocraft_doc::LayerContent::Adjustment(adj @ Adjustment::Vibrance { .. }) => return white_balance(&d.doc, layer, adj, &rest, e).map(Some),
+        genphoto_doc::LayerContent::Adjustment(adj @ Adjustment::Curves { .. }) => ("curves", adj),
+        genphoto_doc::LayerContent::Adjustment(adj @ Adjustment::Levels { .. }) => ("levels", adj),
+        genphoto_doc::LayerContent::Adjustment(adj @ Adjustment::Vibrance { .. }) => return white_balance(&d.doc, layer, adj, &rest, e).map(Some),
         _ => return Err(bad(EYEDROPPER, "`eyedropper` applies to Levels, Curves and Vibrance adjustment layers only")),
     };
     if e.get("point").and_then(Value::as_str) == Some(WHITE_BALANCE) {
@@ -1107,15 +1107,15 @@ pub const WHITE_BALANCE: &str = "whiteBalance";
 
 /// Whether `doc` takes the Vibrance White balance eyedropper (#18838): Temperature and Tint change its
 /// pixels (8- and 16-bit RGB).
-pub fn white_balance_applies(doc: &photocraft_doc::Document) -> bool {
-    photocraft_compose::adjust::temperature_tint::applies(1.0, 0.0, Some(doc.depth), doc.mode)
+pub fn white_balance_applies(doc: &genphoto_doc::Document) -> bool {
+    genphoto_compose::adjust::temperature_tint::applies(1.0, 0.0, Some(doc.depth), doc.mode)
 }
 
 /// The White balance eyedropper of Vibrance layer `layer` (#18838): the Temperature and Tint that turn
 /// the sample (the image below the layer, as for Levels) neutral through the layer, with `rest` merged
 /// over the layer's Vibrance first; Vibrance and Saturation stay. Refused where Temperature and Tint do
 /// nothing: outside 8- and 16-bit RGB.
-fn white_balance(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId, adj: &Adjustment, rest: &Value, e: &Value) -> Result<Adjustment> {
+fn white_balance(doc: &genphoto_doc::Document, layer: genphoto_doc::LayerId, adj: &Adjustment, rest: &Value, e: &Value) -> Result<Adjustment> {
     if e.get("point").and_then(Value::as_str) != Some(WHITE_BALANCE) {
         return Err(bad(EYEDROPPER, "`eyedropper.point` must be \"whiteBalance\" on a Vibrance layer"));
     }
@@ -1133,7 +1133,7 @@ fn white_balance(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId,
     if sample.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
         return Err(bad(EYEDROPPER, "sample components must be finite and in 0..1"));
     }
-    let (temperature, tint) = photocraft_compose::adjust::temperature_tint::white_balance(sample, vibrance, saturation, use_legacy, Some(doc.depth))
+    let (temperature, tint) = genphoto_compose::adjust::temperature_tint::white_balance(sample, vibrance, saturation, use_legacy, Some(doc.depth))
         .ok_or_else(|| EngineError::Other("the Temperature and Tint responses are unavailable".into()))?;
     Ok(Adjustment::Vibrance { vibrance, saturation, temperature: temperature as f32, tint: tint as f32, use_legacy })
 }
@@ -1146,7 +1146,7 @@ fn white_balance(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId,
 /// the group's mix of it with what lies outside. The innermost isolated group starts from
 /// transparency, so everything outside it is hidden too: a half-transparent child there is sampled
 /// as the layer receives it, not over the layers outside the group.
-fn layer_input_document(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId) -> photocraft_doc::Document {
+fn layer_input_document(doc: &genphoto_doc::Document, layer: genphoto_doc::LayerId) -> genphoto_doc::Document {
     let mut input = doc.clone();
     let walk = doc.walk();
     let Some(path) = walk.iter().find(|(_, _, l)| l.id == layer).map(|(p, _, _)| p.clone()) else { return input };
@@ -1163,7 +1163,7 @@ fn layer_input_document(doc: &photocraft_doc::Document, layer: photocraft_doc::L
             group.effects = Default::default();
             group.blend_if = Default::default();
             if isolated {
-                group.blend = photocraft_color::BlendMode::Normal;
+                group.blend = genphoto_color::BlendMode::Normal;
                 innermost_isolated = Some(depth);
             }
         }
@@ -1191,40 +1191,40 @@ fn layer_input_document(doc: &photocraft_doc::Document, layer: photocraft_doc::L
 }
 
 /// Whether the compositor draws group `group` (at `path`) straight into its backdrop rather than
-/// isolated: the conditions of its pass-through path (`photocraft_compose`'s `composite_layer`):
+/// isolated: the conditions of its pass-through path (`genphoto_compose`'s `composite_layer`):
 /// Pass Through, no frame, full fill, no effects, no Blend If, and not the base of a visible
 /// clipping group while it holds an adjustment layer.
 fn passes_through(
-    doc: &photocraft_doc::Document,
-    walk: &[(photocraft_doc::LayerPath, usize, &photocraft_doc::Layer)],
+    doc: &genphoto_doc::Document,
+    walk: &[(genphoto_doc::LayerPath, usize, &genphoto_doc::Layer)],
     path: &[usize],
-    group: &photocraft_doc::Layer,
+    group: &genphoto_doc::Layer,
 ) -> bool {
-    let photocraft_doc::LayerContent::Group(g) = &group.content else { return false };
+    let genphoto_doc::LayerContent::Group(g) = &group.content else { return false };
     let Some((&index, parent)) = path.split_last() else { return false };
     // The layers clipped to the group: the siblings right after it with the clipping flag.
-    let mut siblings: Vec<(usize, &photocraft_doc::Layer)> = walk
+    let mut siblings: Vec<(usize, &genphoto_doc::Layer)> = walk
         .iter()
         .filter(|(p, _, _)| p.len() == path.len() && p.starts_with(parent) && p.last().is_some_and(|&i| i > index))
         .filter_map(|(p, _, l)| p.last().map(|&i| (i, *l)))
         .collect();
     siblings.sort_by_key(|(i, _)| *i);
     let clipped_visible = siblings.iter().map(|(_, l)| l).take_while(|l| l.clipped).any(|l| l.visible);
-    let holds_adjustment = g.children.iter().any(|c| c.visible && matches!(c.content, photocraft_doc::LayerContent::Adjustment(_)));
+    let holds_adjustment = g.children.iter().any(|c| c.visible && matches!(c.content, genphoto_doc::LayerContent::Adjustment(_)));
     group.frame.is_none()
-        && group.blend == photocraft_color::BlendMode::PassThrough
+        && group.blend == genphoto_color::BlendMode::PassThrough
         && group.fill_opacity >= 1.0
-        && !photocraft_compose::effects::has_effects(group)
+        && !genphoto_compose::effects::has_effects(group)
         && !(clipped_visible && holds_adjustment)
-        && !photocraft_compose::blend_if_active(group, doc.mode)
+        && !genphoto_compose::blend_if_active(group, doc.mode)
 }
 
 /// The picker and sample of an `eyedropper` param; `at` samples `doc` with layer `hide` hidden.
 fn eyedropper_sample(
-    doc: &photocraft_doc::Document,
-    hide: Option<photocraft_doc::LayerId>,
+    doc: &genphoto_doc::Document,
+    hide: Option<genphoto_doc::LayerId>,
     e: &Value,
-    gray: Option<&photocraft_raster::Surface>,
+    gray: Option<&genphoto_raster::Surface>,
 ) -> Result<(CurvesEyedropper, [f32; 3])> {
     const CMD: &str = EYEDROPPER;
     let picker = match e.get("point").and_then(Value::as_str) {
@@ -1240,10 +1240,10 @@ fn eyedropper_sample(
 /// samples `doc` with layer `hide` hidden, through `which` with `hide` as the active layer
 /// (`CurrentAndBelow`: only the layers below it).
 fn eyedropper_color(
-    doc: &photocraft_doc::Document,
-    hide: Option<photocraft_doc::LayerId>,
+    doc: &genphoto_doc::Document,
+    hide: Option<genphoto_doc::LayerId>,
     e: &Value,
-    gray: Option<&photocraft_raster::Surface>,
+    gray: Option<&genphoto_raster::Surface>,
     which: crate::sample_cmds::SampleLayers,
 ) -> Result<[f32; 3]> {
     const CMD: &str = EYEDROPPER;
@@ -1281,8 +1281,8 @@ fn eyedropper_color(
             // Integer channels round the averaged value to their own depth; floats keep HDR.
             let depth = surface.format().sample;
             let mut encoded = [0u8; 4];
-            photocraft_color::write_sample(&mut encoded, depth, 0, mean);
-            let mean = photocraft_color::read_sample(&encoded, depth, 0);
+            genphoto_color::write_sample(&mut encoded, depth, 0, mean);
+            let mean = genphoto_color::read_sample(&encoded, depth, 0);
             return Ok([mean; 3]);
         }
         let all = crate::sample_cmds::SampleLayers::All;
@@ -1403,7 +1403,7 @@ fn curves(r: &Reader<'_>, base: Option<&Adjustment>, mode: ColorMode) -> Result<
         }
     }
     let [c0, c1, c2, black] = chans;
-    let identity = if pencil { is_identity_map(&black) } else { photocraft_doc::adjust::is_identity_curve(&black) };
+    let identity = if pencil { is_identity_map(&black) } else { genphoto_doc::adjust::is_identity_curve(&black) };
     let black = if space == ToneSpace::Cmyk && !identity { black } else { Vec::new() };
     Ok(Adjustment::Curves { master, per_channel: [c0, c1, c2], space, black, pencil })
 }
@@ -1441,7 +1441,7 @@ fn expand_single_stop(stops: &mut Vec<(f32, [f32; 3])>) -> bool {
 
 /// A Gradient Map's Photoshop gradient as params: `{"stops": [[location, "#rrggbb"], …],
 /// "midpoints": [0.05..0.95 per segment], "smoothness": 0..1, "method": name}`.
-pub fn source_params(src: &photocraft_doc::adjust::GradientSource) -> Value {
+pub fn source_params(src: &genphoto_doc::adjust::GradientSource) -> Value {
     json!({
         "stops": src.stops.iter().map(|(t, c)| json!([t, hex(*c)])).collect::<Vec<_>>(),
         "midpoints": src.midpoints,
@@ -1479,7 +1479,7 @@ pub(crate) fn with_warnings(mut result: Value, warnings: Vec<String>) -> Value {
 /// [`source_params`] read back, checked: 1..=64 stops (sorted), one midpoint (0.05..0.95) per
 /// segment (default halfway), Smoothness 0..1 (default 0). Omitted methods use Classic, and so do
 /// unknown ones, which [`warnings`] reports.
-fn gradient_source(cmd: &str, v: &Value) -> Result<photocraft_doc::adjust::GradientSource> {
+fn gradient_source(cmd: &str, v: &Value) -> Result<genphoto_doc::adjust::GradientSource> {
     let o = v.as_object().ok_or_else(|| bad(cmd, "`source` must be {stops, midpoints?, smoothness?, method?}"))?;
     let stops = gradient_stops(cmd, o.get("stops").ok_or_else(|| bad(cmd, "`source.stops` is missing"))?)?;
     let segments = stops.len() - 1;
@@ -1497,7 +1497,7 @@ fn gradient_source(cmd: &str, v: &Value) -> Result<photocraft_doc::adjust::Gradi
         Some(s) => s.as_f64().filter(|s| s.is_finite() && (0.0..=1.0).contains(s)).ok_or_else(|| bad(cmd, "`source.smoothness` must be 0..1"))? as f32,
     };
     let method = o.get("method").and_then(Value::as_str).and_then(Method::from_name).unwrap_or(Method::Classic).name().to_string();
-    Ok(photocraft_doc::adjust::GradientSource { stops, midpoints, smoothness, method })
+    Ok(genphoto_doc::adjust::GradientSource { stops, midpoints, smoothness, method })
 }
 
 /// Params with the private keys (`layer`, `coalesce`, `__kind`) removed.

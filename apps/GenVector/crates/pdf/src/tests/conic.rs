@@ -3,9 +3,9 @@
 //! and drawn as images where a sweep shading can't be written.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, Document, Node};
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
+use genvector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, Document, Node};
+use genvector_testkit::raster::{assert_similar, render_artboard};
 
 use crate::*;
 

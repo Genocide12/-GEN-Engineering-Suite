@@ -1,11 +1,11 @@
-//! After Effects projects: the `.aep` / `.aepx` container, import into an EffectCraft project and
-//! export back to `.aep`, in one crate (like `effectcraft-lottie`).
+//! After Effects projects: the `.aep` / `.aepx` container, import into an GenEffect project and
+//! export back to `.aep`, in one crate (like `geneffect-lottie`).
 //!
 //! - [`container`]: the RIFX `Egg!` chunk tree (lossless, byte-identical round trip) and its typed,
 //!   read-only view, from `craft-aep`, re-exported at the crate root, plus the effect and
-//!   layer-style tables that map them onto EffectCraft's.
-//! - [`import`]: maps the typed view into an EffectCraft project and reports what it drops.
-//! - [`export`]: writes an EffectCraft project as an `.aep`, every chunk built in code.
+//!   layer-style tables that map them onto GenEffect's.
+//! - [`import`]: maps the typed view into an GenEffect project and reports what it drops.
+//! - [`export`]: writes an GenEffect project as an `.aep`, every chunk built in code.
 //!
 //! See `docs/aep-format.md`, `docs/aep-import.md` and `docs/aep-export.md`.
 

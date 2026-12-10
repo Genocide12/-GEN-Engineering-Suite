@@ -2,7 +2,7 @@
 //! size as the Transform panel measures it, bad params refused, and nothing in the document changed.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
+use genvector_doc::Unit;
 
 use crate::{EngineError, Session};
 

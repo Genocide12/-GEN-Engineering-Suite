@@ -1,8 +1,8 @@
 use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
 use craft_psd::descriptor::{UnicodeString, Value as D};
-use photocraft_doc::{LayerContent, LayerId, Size, SmartObject};
-use photocraft_geom::{Point, Rect};
-use photocraft_paint::tile::{b64_decode, b64_encode};
+use genphoto_doc::{LayerContent, LayerId, Size, SmartObject};
+use genphoto_geom::{Point, Rect};
+use genphoto_paint::tile::{b64_decode, b64_encode};
 use serde_json::json;
 
 use super::{ang, desc, get_num, px};

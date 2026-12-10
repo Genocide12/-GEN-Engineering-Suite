@@ -7,13 +7,13 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_color::Paint;
-use figcraft_doc::{
+use genfig_color::Paint;
+use genfig_doc::{
     AutoLayout, BoardItem, CODE_FONT, CodeLanguage, Document, LayoutMode, LineHeight, ListStyle, MD_BROKEN, MD_INK, MD_LINK, MD_MAX_CHARS, MD_PAPER,
     MD_RADIUS, MD_TEXT_SIZE, MD_VARIABLE_LINK, MdBlock, MdInline, MdItem, MdStyle, MdTarget, Node, NodeId, NodeKind, ParaList, Sizing, StyleRun,
     TextAutoResize, TextData, TextDecoration, TextStyle, list_item_starts_counting, md_blocks, md_heading_size, md_inline, md_target,
 };
-use figcraft_geom::Point;
+use genfig_geom::Point;
 use serde_json::{Value, json};
 
 use crate::tools::{PointerEvent, ToolId};
@@ -24,7 +24,7 @@ pub(crate) const NO_LAYERS_IN: &str = "a document's layers are made from its Mar
 
 /// The auto layout a new document has: its blocks stacked inside the padding.
 fn doc_layout() -> AutoLayout {
-    AutoLayout { mode: LayoutMode::Vertical, gap: figcraft_doc::MD_GAP, padding: [figcraft_doc::MD_PAD; 4], ..AutoLayout::default() }
+    AutoLayout { mode: LayoutMode::Vertical, gap: genfig_doc::MD_GAP, padding: [genfig_doc::MD_PAD; 4], ..AutoLayout::default() }
 }
 
 /// Make new frame `n` a document holding `source`: the paper, its layout and its source (its
@@ -80,7 +80,7 @@ pub(crate) fn link_at(doc: &Document, leaf: NodeId, p: Point) -> Option<String> 
     if !td.runs.iter().any(|r| r.style.link.is_some()) || doc.node(n.parent?)?.markdown.is_none() {
         return None;
     }
-    let (layout, dy) = figcraft_text::layout_node(n)?;
+    let (layout, dy) = genfig_text::layout_node(n)?;
     let local = doc.world_transform(leaf).inverse() * p;
     let at = Point::new(local.x, local.y - dy);
     td.runs.iter().find_map(|r| {
@@ -120,7 +120,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "document.followLink",
         "Follow link",
-        "{url}  a document's link, as a click on it on the canvas follows it: a layer's (`figcraft://node/<id>`, a component's too) selects that layer on its page and zooms to it; a variable's (`figcraft://variable/<id>`) asks the UI to open it in the Variables window; a web or mail link goes to the UI to open. Ids match exactly. A link whose layer or variable is gone (drawn struck through) is refused and changes nothing → {layer} | {variable} | {url}",
+        "{url}  a document's link, as a click on it on the canvas follows it: a layer's (`genfig://node/<id>`, a component's too) selects that layer on its page and zooms to it; a variable's (`genfig://variable/<id>`) asks the UI to open it in the Variables window; a web or mail link goes to the UI to open. Ids match exactly. A link whose layer or variable is gone (drawn struck through) is refused and changes nothing → {layer} | {variable} | {url}",
         false,
         follow_link
     )]

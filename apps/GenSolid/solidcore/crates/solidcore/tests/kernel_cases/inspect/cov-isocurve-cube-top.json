@@ -143,7 +143,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "three isocurves each way across a cube's top",
   "why_not": []

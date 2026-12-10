@@ -9,8 +9,8 @@
 
 use std::collections::BTreeSet;
 
-use texturecraft_core::{BlendMode, Channel, ChannelBlend, ChannelKind, LayerId, Project};
-use texturecraft_texel::{TILE, from_u16, from_u16_signed, linear_to_srgb};
+use gentexture_core::{BlendMode, Channel, ChannelBlend, ChannelKind, LayerId, Project};
+use gentexture_texel::{TILE, from_u16, from_u16_signed, linear_to_srgb};
 
 use crate::eval::{Composite, FlatTile, Inputs, all_tiles, flatten_layer, mask_image};
 
@@ -103,7 +103,7 @@ fn solo(project: &Project, texture_set: usize, id: LayerId, channel: Option<Chan
 }
 
 /// Keep the effects of `list` up to and including `last`.
-fn truncate_after(list: &mut Vec<texturecraft_core::Effect>, last: LayerId) -> bool {
+fn truncate_after(list: &mut Vec<gentexture_core::Effect>, last: LayerId) -> bool {
     match list.iter().position(|e| e.id == last) {
         Some(k) => {
             list.truncate(k + 1);

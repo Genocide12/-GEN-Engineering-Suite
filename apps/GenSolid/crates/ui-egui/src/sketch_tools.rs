@@ -7,13 +7,13 @@ use crate::i18n::tr_engine_error;
 use crate::icons::markers::{glyph_icon, snap_icon};
 use crate::ui_kit::BackingTooltipExt as _;
 use cad_geom::det::DetMath;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 use std::cell::{Cell, RefCell};
 
 use cad_values::{Plane, Vec2, Vec3};
 use egui::{Pos2, Stroke};
 use serde_json::{Value, json};
-use solidcraft_engine::kernel::Continuity;
+use gensolid_engine::kernel::Continuity;
 
 use crate::SolveApp;
 use crate::selection::nearest_glyph;
@@ -112,7 +112,7 @@ thread_local! {
     static SNAP: RefCell<Option<SnapState>> = const { RefCell::new(None) };
     /// The point-cloud sample the cursor snapped to (#14352): the measured sample, where it
     /// projects onto the sketch plane, and how far off the plane it lies, for the snap feedback.
-    static CLOUD_SNAP: Cell<Option<solidcraft_engine::point_cloud_pick::SketchProjection>> = const { Cell::new(None) };
+    static CLOUD_SNAP: Cell<Option<gensolid_engine::point_cloud_pick::SketchProjection>> = const { Cell::new(None) };
     /// Set while a sketch point query places something other than drawn geometry (pasted
     /// geometry, a dimension's text): a point-cloud sample takes no snap then (#14352).
     static NO_CLOUD_SNAP: Cell<bool> = const { Cell::new(false) };
@@ -174,7 +174,7 @@ fn picked_shared_end(app: &SolveApp, curve: &str, hits: &[Hit]) -> Option<Vec2> 
     })?;
     let solve = solved_sketch(app, sid)?;
     let sk = &solve.sketch;
-    solidcraft_engine::cmd::break_shared_end(sk, sk.curve_index(curve)?, at).map(|_| at)
+    gensolid_engine::cmd::break_shared_end(sk, sk.curve_index(curve)?, at).map(|_| at)
 }
 
 /// A press and drag with Trim draws a path from `press`; true when it started one. Each piece
@@ -210,7 +210,7 @@ pub fn trim_drag_to(app: &mut SolveApp, proj: &Proj, pos: Pos2) {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|piece| piece.as_array().into_iter().flatten().filter_map(solidcraft_engine::params::vec2).collect())
+                .map(|piece| piece.as_array().into_iter().flatten().filter_map(gensolid_engine::params::vec2).collect())
                 .collect()
         })
         .unwrap_or_default();
@@ -293,7 +293,7 @@ fn next_measure(order: Continuity) -> Option<(&'static str, &'static str, &'stat
 fn continuity_label(app: &SolveApp, seam: &Value) -> String {
     let deg = |key: &str| seam[key]["value"].as_f64().map(|x| format!("{x:.3}\u{b0}")).unwrap_or_default();
     let order = seam["order"].as_str().and_then(Continuity::parse);
-    let class = solidcraft_ui_text::tr_by_id(order_class(order));
+    let class = gensolid_ui_text::tr_by_id(order_class(order));
     match order {
         None => format!("{class} {}", seam["gap_mm"]["value"].as_f64().map(|g| crate::prefs::show_mm(app, g, 1)).unwrap_or_default()),
         Some(g) => {
@@ -311,7 +311,7 @@ fn marks(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
         MARKS.with(|m| m.borrow_mut().clear());
         return;
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     MARKS.with(|m| {
         for (at, label) in m.borrow().iter() {
             let Some(q) = proj.to_screen(*at) else { continue };
@@ -322,7 +322,7 @@ fn marks(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
                 q + egui::vec2(12.0, -12.0),
                 egui::Align2::LEFT_BOTTOM,
                 label,
-                egui::FontId::proportional(solidcraft_theme::Tokens::get().font_body),
+                egui::FontId::proportional(gensolid_theme::Tokens::get().font_body),
                 tk.text,
             );
             painter.rect_filled(r.expand(3.0), tk.radius_sm.saturating_sub(1), tk.panel.gamma_multiply(0.85));
@@ -330,7 +330,7 @@ fn marks(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
                 q + egui::vec2(12.0, -12.0),
                 egui::Align2::LEFT_BOTTOM,
                 label,
-                egui::FontId::proportional(solidcraft_theme::Tokens::get().font_body),
+                egui::FontId::proportional(gensolid_theme::Tokens::get().font_body),
                 tk.text,
             );
         }
@@ -360,7 +360,7 @@ pub fn start_hook(app: &mut SolveApp, id: &str) -> bool {
         return false;
     }
     // Surface analyses toggle: a second click turns the same one off.
-    use solidcraft_engine::SurfaceAnalysis as A;
+    use gensolid_engine::SurfaceAnalysis as A;
     let same = match (id, app.session.analysis) {
         ("inspect.zebra", Some(A::Zebra { .. })) => Some(true),
         ("inspect.draft", Some(A::Draft { .. })) => Some(true),
@@ -401,7 +401,7 @@ pub fn start_hook(app: &mut SolveApp, id: &str) -> bool {
         let Ok(v) = app.run(id, json!({})) else { return false };
         let summary = &v["summary"];
         // Each class in the legend's words, best first.
-        let gaps = summary["gap"].as_u64().filter(|n| *n > 0).map(|n| format!("{n} {}", solidcraft_ui_text::tr_by_id(order_class(None))));
+        let gaps = summary["gap"].as_u64().filter(|n| *n > 0).map(|n| format!("{n} {}", gensolid_ui_text::tr_by_id(order_class(None))));
         let counts: Vec<String> = Continuity::ALL
             .into_iter()
             .rev()
@@ -409,7 +409,7 @@ pub fn start_hook(app: &mut SolveApp, id: &str) -> bool {
                 summary["orders"][g.as_str()]
                     .as_u64()
                     .filter(|n| *n > 0)
-                    .map(|n| format!("{n} {}", solidcraft_ui_text::tr_by_id(order_class(Some(g)))))
+                    .map(|n| format!("{n} {}", gensolid_ui_text::tr_by_id(order_class(Some(g)))))
             })
             .chain(gaps)
             .collect();
@@ -483,7 +483,7 @@ pub(crate) fn is_canvas_image(path: &str) -> bool {
 pub(crate) fn start_image_placement(app: &mut SolveApp, command: &str, path: String) {
     app.home.open = false;
     IMAGE.with(|i| *i.borrow_mut() = Some(path));
-    app.last_command = solidcraft_engine::find_command(command).map(|spec| (spec.id.into(), spec.label.into()));
+    app.last_command = gensolid_engine::find_command(command).map(|spec| (spec.id.into(), spec.label.into()));
     app.tool = crate::tools::Tool::for_command(command);
 }
 
@@ -549,7 +549,7 @@ fn comb_options_card(app: &mut SolveApp, ctx: &egui::Context, proj: &Proj) {
     if app.tool.as_ref().map(|t| t.cmd) != Some("inspect.curvature_comb") {
         return;
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     let available = crate::shell::workspace_content(app, crate::shell::content_rect(app, proj.rect));
     let width = tk.form_card_width.min(available.width() - 2.0 * tk.space_16).max(0.0);
     let mut options = comb_options();
@@ -605,7 +605,7 @@ fn combs(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
     if crate::dim_view::preview_world(app).is_some() {
         return;
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     for comb in &shown.teeth {
         let mut tips: Vec<Pos2> = Vec::new();
         for [a, b] in comb {
@@ -629,8 +629,8 @@ pub struct Lined {
 
 /// The points the cursor can line up with: the sketch's visible points on screen (line ends,
 /// centres, standalone points, the origin) and the shape's own points so far.
-fn align_targets(proj: &Proj, sk: &solidcraft_engine::sketch::Sketch, plane: &cad_values::Plane, own: &[Vec2]) -> Vec<(Option<String>, Vec2)> {
-    let visible = solidcraft_engine::view::SketchPointVisibility::new(sk);
+fn align_targets(proj: &Proj, sk: &gensolid_engine::sketch::Sketch, plane: &cad_values::Plane, own: &[Vec2]) -> Vec<(Option<String>, Vec2)> {
+    let visible = gensolid_engine::view::SketchPointVisibility::new(sk);
     let on_screen = |p: Vec2| proj.to_screen(plane.to_world(p)).is_some_and(|q| proj.rect.contains(q));
     let mut out: Vec<(Option<String>, Vec2)> =
         sk.points.iter().filter(|p| visible.takes(p) && on_screen(p.pos)).map(|p| (Some(p.id.clone()), p.pos)).collect();
@@ -763,7 +763,7 @@ impl SnapState {
 /// hold at a locked snap point `p`.
 #[allow(clippy::too_many_arguments)]
 fn add_constraints_at_point(
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     prev: Option<Vec2>,
     targets: &[(Option<String>, Vec2)],
     line_tool: bool,
@@ -851,7 +851,7 @@ pub(crate) fn clear_snap() {
 pub(crate) const CLOUD_SNAP_BADGE: &str = "Scan";
 
 /// The point-cloud sample the last drawing snap took (#14352), if it took one.
-pub(crate) fn cloud_snap() -> Option<solidcraft_engine::point_cloud_pick::SketchProjection> {
+pub(crate) fn cloud_snap() -> Option<gensolid_engine::point_cloud_pick::SketchProjection> {
     CLOUD_SNAP.with(Cell::get)
 }
 
@@ -905,7 +905,7 @@ pub(crate) fn with_clicked_tool<R>(app: &mut SolveApp, f: impl FnOnce(&mut Solve
 pub fn refine_snap(
     app: &SolveApp,
     proj: &Proj,
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     plane: &cad_values::Plane,
     lp: Vec2,
 ) -> Option<(Vec2, Option<String>)> {
@@ -958,7 +958,7 @@ pub fn refine_snap(
     let hits = pick(app, proj, a);
     for h in hits.iter().cloned() {
         if let Hit::Vertex { point, body } = h {
-            use solidcraft_engine::snap::SnapKind;
+            use gensolid_engine::snap::SnapKind;
             let vertex = Some(format!("vertex:{},{},{}", point.x, point.y, point.z));
             let (label, arg) = match crate::snap_wake::woken_at(app, point).map(|p| p.kind) {
                 Some(SnapKind::Centre | SnapKind::FaceCentre) => ("Ctr", None),
@@ -968,7 +968,7 @@ pub fn refine_snap(
                 Some(SnapKind::Vertex) | None => ("Pt", vertex),
             };
             let local = plane.to_local(point);
-            reference_point = matches!(app.viewport.woken.item.as_ref(), Some(solidcraft_engine::Sel::ExternalSketchCurve { sketch, .. }) if Some(*sketch) != active_sketch(app))
+            reference_point = matches!(app.viewport.woken.item.as_ref(), Some(gensolid_engine::Sel::ExternalSketchCurve { sketch, .. }) if Some(*sketch) != active_sketch(app))
                 && crate::snap_wake::woken_at(app, point).is_some();
             locked = Some((local, label, arg, vec![SnapTarget::Point(local)], None));
             break;
@@ -976,7 +976,7 @@ pub fn refine_snap(
     }
     if locked.is_none()
         && !mid_only
-        && let Some((q, i, j)) = solidcraft_engine::sketch::nearest_curve_intersection(sk, lp, tol)
+        && let Some((q, i, j)) = gensolid_engine::sketch::nearest_curve_intersection(sk, lp, tol)
         && let (Some(ca), Some(cb)) = (sk.curves.get(i), sk.curves.get(j))
     {
         let arg = Some(format!("x:{}+{}:{},{}", ca.id, cb.id, q.x, q.y));
@@ -985,8 +985,8 @@ pub fn refine_snap(
     if locked.is_none() {
         let mut best_mid: Option<(f64, String, Vec2)> = None;
         for (i, c) in sk.curves.iter().enumerate() {
-            if let solidcraft_engine::sketch::CurveKind::Line { .. } = c.kind
-                && let Some(solidcraft_engine::sketch::Shape::Line { a, b }) = sk.shape(i)
+            if let gensolid_engine::sketch::CurveKind::Line { .. } = c.kind
+                && let Some(gensolid_engine::sketch::Shape::Line { a, b }) = sk.shape(i)
             {
                 let m = (a + b) * 0.5;
                 let d = m.dist(lp);
@@ -1012,7 +1012,7 @@ pub fn refine_snap(
         && !NO_CLOUD_SNAP.with(Cell::get)
         && !app.tool.as_ref().is_some_and(|t| t.kind == Kind::Dimension)
         && let Some(projection) = hits.iter().find_map(|h| match h {
-            Hit::PointCloudPoint { point, .. } => solidcraft_engine::point_cloud_pick::project_onto_sketch(*point, plane),
+            Hit::PointCloudPoint { point, .. } => gensolid_engine::point_cloud_pick::project_onto_sketch(*point, plane),
             _ => None,
         })
     {
@@ -1131,14 +1131,14 @@ pub fn refine_snap(
     // 2. Non-locked candidates: curve "On", Line-tool H/V or directional inference, and point alignment.
     // The free coordinate still follows the grid: on a crossing of the drawn grid's lines when
     // the point can be on one, and on the finer lattice between the crossings otherwise (#7114).
-    let (minor, fine) = solidcraft_engine::view::sketch_grid_step(app.cam.half_height());
+    let (minor, fine) = gensolid_engine::view::sketch_grid_step(app.cam.half_height());
     // `fixed` is the coordinate the point lines up with, on the other axis: the crossing has to
     // run through it. With Snap off (Sketch Palette) the grid holds the point as before.
     let g = |free: f64, fixed: f64| {
         if sk.view.no_snap || !app.preferences.sketch_snap_to_visible_grid {
-            solidcraft_engine::view::sketch_grid_lattice_axis(free, fine)
+            gensolid_engine::view::sketch_grid_lattice_axis(free, fine)
         } else {
-            solidcraft_engine::view::sketch_grid_free(free, fixed, minor, fine)
+            gensolid_engine::view::sketch_grid_free(free, fixed, minor, fine)
         }
     };
 
@@ -1188,10 +1188,10 @@ pub fn refine_snap(
     let (level, plumb) = if !mid_only && align_points { line_up(&targets, lp, tol) } else { (None, None) };
     let align_with_line = |origin: Vec2, dir: Vec2, require_forward: bool| -> Option<(Vec2, Lined, &'static str)> {
         [
-            level.as_ref().and_then(|l| solidcraft_engine::sketch::intersect_infinite_lines(origin, dir, l.at, Vec2::X).map(|q| (q, l.clone(), "H"))),
+            level.as_ref().and_then(|l| gensolid_engine::sketch::intersect_infinite_lines(origin, dir, l.at, Vec2::X).map(|q| (q, l.clone(), "H"))),
             plumb
                 .as_ref()
-                .and_then(|pl| solidcraft_engine::sketch::intersect_infinite_lines(origin, dir, pl.at, Vec2::Y).map(|q| (q, pl.clone(), "V"))),
+                .and_then(|pl| gensolid_engine::sketch::intersect_infinite_lines(origin, dir, pl.at, Vec2::Y).map(|q| (q, pl.clone(), "V"))),
         ]
         .into_iter()
         .flatten()
@@ -1201,7 +1201,7 @@ pub fn refine_snap(
 
     if let Some((_, ci, cid, q_on)) = best_on {
         if let Some((axis_label, origin, dir)) = axis_from_prev
-            && let Some(q) = solidcraft_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
+            && let Some(q) = gensolid_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
         {
             let mut state = SnapState::new(q);
             state.push_label(axis_label);
@@ -1212,7 +1212,7 @@ pub fn refine_snap(
         }
         if let (Some(mut inf), Some((origin, dir))) = (dir_inf.clone(), dir_line)
             && inf.curve != cid
-            && let Some(q) = solidcraft_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
+            && let Some(q) = gensolid_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
         {
             inf.at = q;
             inf.guide.1 = q;
@@ -1227,7 +1227,7 @@ pub fn refine_snap(
         }
         if let (Some(mut ext), Some((origin, dir))) = (ext_cand.clone(), ext_line)
             && ext.curve != cid
-            && let Some(q) = solidcraft_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
+            && let Some(q) = gensolid_engine::sketch::intersect_curve_with_line(sk, ci, origin, dir, lp, tol * 1.4)
             && (q - origin).dot(dir) > 1e-6
         {
             ext.at = q;
@@ -1243,10 +1243,10 @@ pub fn refine_snap(
         }
         let align_hit = [
             level.as_ref().and_then(|l| {
-                solidcraft_engine::sketch::intersect_curve_with_line(sk, ci, l.at, Vec2::X, lp, tol * 1.4).map(|q| (q.dist(lp), q, l.clone(), "H"))
+                gensolid_engine::sketch::intersect_curve_with_line(sk, ci, l.at, Vec2::X, lp, tol * 1.4).map(|q| (q.dist(lp), q, l.clone(), "H"))
             }),
             plumb.as_ref().and_then(|pl| {
-                solidcraft_engine::sketch::intersect_curve_with_line(sk, ci, pl.at, Vec2::Y, lp, tol * 1.4).map(|q| (q.dist(lp), q, pl.clone(), "V"))
+                gensolid_engine::sketch::intersect_curve_with_line(sk, ci, pl.at, Vec2::Y, lp, tol * 1.4).map(|q| (q.dist(lp), q, pl.clone(), "V"))
             }),
         ]
         .into_iter()
@@ -1271,7 +1271,7 @@ pub fn refine_snap(
 
     if let Some((axis_label, pr, axis_dir)) = axis_from_prev {
         if let (Some(mut ext), Some((ext_origin, ext_dir))) = (ext_cand.clone(), ext_line)
-            && let Some(q) = solidcraft_engine::sketch::intersect_extension_ray(pr, axis_dir, ext_origin, ext_dir, lp, tol * 1.4)
+            && let Some(q) = gensolid_engine::sketch::intersect_extension_ray(pr, axis_dir, ext_origin, ext_dir, lp, tol * 1.4)
         {
             ext.at = q;
             ext.guide.1 = q;
@@ -1312,7 +1312,7 @@ pub fn refine_snap(
         let arg = inf.arg.clone();
         let (p, extra_ext, extra_align) = if let (Some((origin, dir)), Some(mut ext), Some((ext_origin, ext_dir))) = (dir_line, ext_cand, ext_line)
             && ext.curve != inf.curve
-            && let Some(q) = solidcraft_engine::sketch::intersect_extension_ray(origin, dir, ext_origin, ext_dir, lp, tol * 1.4)
+            && let Some(q) = gensolid_engine::sketch::intersect_extension_ray(origin, dir, ext_origin, ext_dir, lp, tol * 1.4)
         {
             inf.at = q;
             inf.guide.1 = q;
@@ -1404,8 +1404,8 @@ pub fn refine_snap(
 /// The constraints one glyph stands for. A point that is the midpoint of several lines (their
 /// midpoints meet) shows a single MidPoint glyph, the first constraint's, for all of them;
 /// any other constraint stands for itself.
-pub fn glyph_group(sk: &solidcraft_engine::sketch::Sketch, id: &str) -> Vec<String> {
-    use solidcraft_engine::sketch::ConstraintKind::Midpoint;
+pub fn glyph_group(sk: &gensolid_engine::sketch::Sketch, id: &str) -> Vec<String> {
+    use gensolid_engine::sketch::ConstraintKind::Midpoint;
     match sk.constraints.iter().find(|c| c.id == id).map(|c| (c.kind.clone(), c.driven)) {
         Some((Midpoint { p, .. }, false)) => {
             sk.constraints.iter().filter(|c| !c.driven && matches!(c.kind, Midpoint { p: q, .. } if q == p)).map(|c| c.id.clone()).collect()
@@ -1417,8 +1417,8 @@ pub fn glyph_group(sk: &solidcraft_engine::sketch::Sketch, id: &str) -> Vec<Stri
 /// What deleting glyph `id` removes: the constraints it stands for, and, for one MidPoint glyph
 /// shared by several lines, their common point once nothing else holds it (it only tied the
 /// midpoints together, so it would be left floating).
-pub fn glyph_deletion(sk: &solidcraft_engine::sketch::Sketch, id: &str) -> Vec<solidcraft_engine::Sel> {
-    use solidcraft_engine::{Sel, sketch::ConstraintKind::Midpoint};
+pub fn glyph_deletion(sk: &gensolid_engine::sketch::Sketch, id: &str) -> Vec<gensolid_engine::Sel> {
+    use gensolid_engine::{Sel, sketch::ConstraintKind::Midpoint};
     // A group's own constraints are not the user's to delete here.
     let held = crate::sketch_group_canvas::held_set(sk);
     let all = glyph_group(sk, id);
@@ -1441,11 +1441,11 @@ pub fn glyph_deletion(sk: &solidcraft_engine::sketch::Sketch, id: &str) -> Vec<s
 }
 
 /// [`glyph_deletion`] in the active sketch.
-pub fn active_glyph_deletion(app: &SolveApp, id: &str) -> Vec<solidcraft_engine::Sel> {
+pub fn active_glyph_deletion(app: &SolveApp, id: &str) -> Vec<gensolid_engine::Sel> {
     let st = crate::open_meshing::session_world(&app.session);
     match active_sketch(app).and_then(|s| st.sketch(s)) {
         Some(ss) => glyph_deletion(&ss.sketch, id),
-        None => vec![solidcraft_engine::Sel::SketchConstraint { id: id.to_string() }],
+        None => vec![gensolid_engine::Sel::SketchConstraint { id: id.to_string() }],
     }
 }
 
@@ -1502,35 +1502,35 @@ pub fn detach_simulated_at(app: &mut SolveApp, pos: Pos2) -> bool {
     true
 }
 
-fn selected_detach_curve(app: &SolveApp, sid: u64, sk: &solidcraft_engine::sketch::Sketch) -> Option<(String, usize)> {
+fn selected_detach_curve(app: &SolveApp, sid: u64, sk: &gensolid_engine::sketch::Sketch) -> Option<(String, usize)> {
     if app.tool.is_some() || app.dialog.as_ref().is_some_and(|d| d.wants_picks()) {
         return None;
     }
     app.session.selection.iter().rev().find_map(|sel| match sel {
-        solidcraft_engine::Sel::SketchCurve { id, sketch } if sketch.is_none_or(|s| s == sid) => {
+        gensolid_engine::Sel::SketchCurve { id, sketch } if sketch.is_none_or(|s| s == sid) => {
             sk.curve_index(id).filter(|&ci| !sk.is_linked_curve(ci) && sk.group_refusal(id).is_none()).map(|ci| (id.clone(), ci))
         }
-        solidcraft_engine::Sel::SketchMidpoint { id } => {
+        gensolid_engine::Sel::SketchMidpoint { id } => {
             sk.curve_index(id).filter(|&ci| !sk.is_linked_curve(ci) && sk.group_refusal(id).is_none()).map(|ci| (id.clone(), ci))
         }
         _ => None,
     })
 }
 
-pub(crate) fn point_is_detachable_for_curve(sk: &solidcraft_engine::sketch::Sketch, ci: usize, pi: usize) -> bool {
+pub(crate) fn point_is_detachable_for_curve(sk: &gensolid_engine::sketch::Sketch, ci: usize, pi: usize) -> bool {
     if !sk.curves.get(ci).is_some_and(|c| c.kind.uses(pi)) {
         return false;
     }
     let users = sk.curves.iter().filter(|c| c.kind.uses(pi)).count();
     let has_coincident =
-        sk.constraints.iter().any(|c| matches!(c.kind, solidcraft_engine::sketch::ConstraintKind::Coincident { p, q } if p == pi || q == pi));
+        sk.constraints.iter().any(|c| matches!(c.kind, gensolid_engine::sketch::ConstraintKind::Coincident { p, q } if p == pi || q == pi));
     users > 1 || has_coincident || pi == 0
 }
 
 fn resolve_detach_target(
     app: &SolveApp,
     sid: u64,
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     hover: Option<Pos2>,
     scale: f32,
 ) -> Option<(String, usize, String)> {
@@ -1567,7 +1567,7 @@ pub fn delete_glyph(app: &mut SolveApp) -> bool {
     let entities: Vec<String> = active_glyph_deletion(app, &id)
         .into_iter()
         .filter_map(|s| match s {
-            solidcraft_engine::Sel::SketchConstraint { id } | solidcraft_engine::Sel::SketchPoint { id } => Some(id),
+            gensolid_engine::Sel::SketchConstraint { id } | gensolid_engine::Sel::SketchPoint { id } => Some(id),
             _ => None,
         })
         .collect();
@@ -1611,7 +1611,7 @@ pub fn places_points(t: &Tool) -> bool {
 }
 
 fn mode(id: &str) -> Option<Mode> {
-    if solidcraft_engine::cmd::construction_line_mode(id).is_some() {
+    if gensolid_engine::cmd::construction_line_mode(id).is_some() {
         return Some(Mode::Construction);
     }
     Some(match id {
@@ -1645,7 +1645,7 @@ pub fn is_drawing_tool(id: &str) -> bool {
 /// A tool for one of the extra sketch commands.
 pub fn tool_for(id: &str) -> Option<Tool> {
     mode(id)?;
-    let spec = solidcraft_engine::find_command(id)?;
+    let spec = gensolid_engine::find_command(id)?;
     Some(Tool {
         cmd: spec.id,
         kind: Kind::Ext,
@@ -1682,7 +1682,7 @@ pub fn image_placement_finished(tool: &Tool) -> bool {
 }
 
 pub fn hint(id: &str) -> Option<String> {
-    if solidcraft_engine::cmd::construction_line_mode(id).is_some() {
+    if gensolid_engine::cmd::construction_line_mode(id).is_some() {
         return Some(crate::sketch_construction::hint(id));
     }
     Some(
@@ -1773,7 +1773,7 @@ fn project_click(app: &mut SolveApp, proj: &Proj, pos: Pos2, hits: &[Hit]) {
 fn hole_under_cursor(app: &SolveApp, proj: &Proj, pos: Pos2) -> Option<Vec<Value>> {
     let (origin, dir) = proj.ray(pos);
     let state = crate::open_meshing::shown_world(app);
-    let rim = solidcraft_engine::doc::project::hole_rim_along_ray(&state, origin, dir, |name| {
+    let rim = gensolid_engine::doc::project::hole_rim_along_ray(&state, origin, dir, |name| {
         app.session.body_visible(name) && app.display_opacity(name) > 0.0
     })?;
     let refs: Vec<Value> = rim.edges.iter().filter(|p| p.is_finite()).map(|p| json!({"edge": [p.x, p.y, p.z], "body": rim.body})).collect();
@@ -1866,8 +1866,8 @@ pub(crate) fn model_ref(app: &SolveApp, h: &Hit) -> Option<Value> {
         }
         // A construction axis or plane by its id when the pick carries one: another can share its
         // name (#28984); an origin axis or plane by its name.
-        Hit::Axis { name, feature } => json!({"axis": solidcraft_engine::Sel::pick_key(name, *feature)}),
-        Hit::Plane { name, feature, .. } => json!({"plane": solidcraft_engine::Sel::pick_key(name, *feature)}),
+        Hit::Axis { name, feature } => json!({"axis": gensolid_engine::Sel::pick_key(name, *feature)}),
+        Hit::Plane { name, feature, .. } => json!({"plane": gensolid_engine::Sel::pick_key(name, *feature)}),
         _ => return None,
     })
 }
@@ -1887,8 +1887,8 @@ fn sketch_entity(app: &SolveApp, hits: &[Hit]) -> Option<(String, bool)> {
 /// side (the engine refuses it), and construction curves are ignored when more than two meet.
 /// Each side must be a line, or for a fillet (`curves_ok`) an arc, a conic or an open control
 /// point spline (#9178).
-pub(crate) fn corner_curves(sk: &solidcraft_engine::sketch::Sketch, pi: usize, curves_ok: bool) -> Option<(usize, usize)> {
-    use solidcraft_engine::sketch::CurveKind;
+pub(crate) fn corner_curves(sk: &gensolid_engine::sketch::Sketch, pi: usize, curves_ok: bool) -> Option<(usize, usize)> {
+    use gensolid_engine::sketch::CurveKind;
     let candidates = sk
         .curves
         .iter()
@@ -1901,7 +1901,7 @@ pub(crate) fn corner_curves(sk: &solidcraft_engine::sketch::Sketch, pi: usize, c
     if curves.len() > 2 {
         curves = candidates.filter(|(_, c)| !c.construction).take(3).collect();
     }
-    let takes = |c: &solidcraft_engine::sketch::Curve| match c.kind {
+    let takes = |c: &gensolid_engine::sketch::Curve| match c.kind {
         CurveKind::Line { .. } => true,
         CurveKind::Arc { .. } | CurveKind::Conic { .. } | CurveKind::Spline { periodic: false, control: true, .. } => curves_ok,
         _ => false,
@@ -2089,14 +2089,14 @@ pub fn on_click(app: &mut SolveApp, tool: &mut Tool, proj: &Proj, pos: Pos2) {
                 // The picked body and face, as Create Sketch sends them: a point alone makes the
                 // engine search every face of every body, which gives up on a large design.
                 Hit::Face { body, index, point } => {
-                    let face = solidcraft_engine::Sel::Face { body: body.clone(), index: *index, point: *point };
+                    let face = gensolid_engine::Sel::Face { body: body.clone(), index: *index, point: *point };
                     Some((
                         crate::sketch_attachment_ui::face_plane(app, &face).unwrap_or_else(|| json!({"face": [point.x, point.y, point.z]})),
                         *point,
                     ))
                 }
                 Hit::Plane { name, point, feature } if !decal && seen(name, *feature) => {
-                    Some((json!(solidcraft_engine::Sel::pick_key(name, *feature)), *point))
+                    Some((json!(gensolid_engine::Sel::pick_key(name, *feature)), *point))
                 }
                 _ => None,
             });
@@ -2242,9 +2242,9 @@ pub fn on_click(app: &mut SolveApp, tool: &mut Tool, proj: &Proj, pos: Pos2) {
             if cmd == "sketch.edit_text" {
                 let selection = hits.first().and_then(|hit| match hit {
                     Hit::SketchCurve { sketch, id, .. } if Some(*sketch) == active_sketch(app) => {
-                        Some(solidcraft_engine::Sel::SketchCurve { id: id.clone(), sketch: None })
+                        Some(gensolid_engine::Sel::SketchCurve { id: id.clone(), sketch: None })
                     }
-                    Hit::Profile { sketch, index } => Some(solidcraft_engine::Sel::Profile { sketch: *sketch, index: *index }),
+                    Hit::Profile { sketch, index } => Some(gensolid_engine::Sel::Profile { sketch: *sketch, index: *index }),
                     _ => None,
                 });
                 if let Some(id) = selection.as_ref().and_then(|sel| crate::sketch_text::entity_for_selection(app, sel)) {
@@ -2344,7 +2344,7 @@ pub fn on_click(app: &mut SolveApp, tool: &mut Tool, proj: &Proj, pos: Pos2) {
 /// Typed values are checked first, so a rejected one stays in its box to be corrected rather
 /// than reaching the command.
 pub(crate) fn place_point(app: &mut SolveApp, tool: &mut Tool, p: (Vec2, Option<String>)) {
-    if solidcraft_engine::cmd::construction_line_mode(tool.cmd).is_some() {
+    if gensolid_engine::cmd::construction_line_mode(tool.cmd).is_some() {
         crate::sketch_construction::place_point(app, tool, p);
         return;
     }
@@ -2409,7 +2409,7 @@ pub(crate) fn place_point(app: &mut SolveApp, tool: &mut Tool, p: (Vec2, Option<
 fn tangent_start(app: &SolveApp, p: &(Vec2, Option<String>)) -> bool {
     let Some(id) = &p.1 else { return false };
     let state = crate::open_meshing::session_world(&app.session);
-    app.session.active_sketch.and_then(|sid| state.sketch(sid)).is_some_and(|ss| solidcraft_engine::cmd::tangent_arc_starts_at(&ss.sketch, id))
+    app.session.active_sketch.and_then(|sid| state.sketch(sid)).is_some_and(|ss| gensolid_engine::cmd::tangent_arc_starts_at(&ss.sketch, id))
 }
 
 fn run_points(app: &mut SolveApp, t: &Tool) -> bool {
@@ -2644,7 +2644,7 @@ pub fn finish(app: &mut SolveApp, tool: &mut Tool) -> bool {
     }
 }
 
-type SolvedSketchRef = std::sync::Arc<solidcraft_engine::doc::SolvedSketch>;
+type SolvedSketchRef = std::sync::Arc<gensolid_engine::doc::SolvedSketch>;
 
 /// The shown state's solve of `sketch`, shared.
 fn solved_sketch(app: &SolveApp, sketch: u64) -> Option<SolvedSketchRef> {
@@ -2656,7 +2656,7 @@ fn solved_sketch(app: &SolveApp, sketch: u64) -> Option<SolvedSketchRef> {
 /// new solve without a new revision).
 struct SketchStateKey {
     revision: u64,
-    solve: std::sync::Weak<solidcraft_engine::doc::SolvedSketch>,
+    solve: std::sync::Weak<gensolid_engine::doc::SolvedSketch>,
     curve: String,
 }
 
@@ -2674,12 +2674,12 @@ impl SketchStateKey {
 /// preview both ask for it each frame).
 struct TrimHoverCache {
     key: SketchStateKey,
-    hover: Option<solidcraft_engine::cmd::TrimHover>,
+    hover: Option<gensolid_engine::cmd::TrimHover>,
     piece: Option<([u64; 2], Option<Vec<Vec2>>)>,
 }
 
 /// Extend's preview of one curve, per sketch state and growing end (it depends on the cursor
-/// only through the end, [`solidcraft_engine::cmd::extend_end_at`]).
+/// only through the end, [`gensolid_engine::cmd::extend_end_at`]).
 struct ExtendPreviewCache {
     key: SketchStateKey,
     at_b: bool,
@@ -2693,7 +2693,7 @@ thread_local! {
 
 /// With Trim active and the cursor over curve `id` of `sketch` (the active sketch): the piece a
 /// click takes away (#3052), which the hover shows in place of the whole curve. `None` with
-/// another tool, or for a curve trim cuts otherwise (`solidcraft_engine::cmd::trim_piece`).
+/// another tool, or for a curve trim cuts otherwise (`gensolid_engine::cmd::trim_piece`).
 pub(crate) fn trim_hover_piece(app: &SolveApp, sketch: u64, id: &str) -> Option<Vec<Vec2>> {
     let tool = app.tool.as_ref().filter(|t| t.cmd == "sketch.trim")?;
     let (at, _) = tool.hover.as_ref()?;
@@ -2708,7 +2708,7 @@ pub(crate) fn trim_hover_piece(app: &SolveApp, sketch: u64, id: &str) -> Option<
             Some(cache) if cache.key.matches(app, &solve, id) => c.insert(cache),
             _ => c.insert(TrimHoverCache {
                 key: SketchStateKey::new(app, &solve, id),
-                hover: solidcraft_engine::cmd::trim_hover(&solve.sketch, id),
+                hover: gensolid_engine::cmd::trim_hover(&solve.sketch, id),
                 piece: None,
             }),
         };
@@ -2737,7 +2737,7 @@ fn extend_preview_piece(app: &SolveApp, sketch: u64, id: &str) -> Option<Vec<Vec
     let sk = &solve.sketch;
     let ci = sk.curve_index(id)?;
     // An infinite line in the way is cut short about the cursor, so the preview then follows it.
-    let at_b = solidcraft_engine::cmd::extend_end_at(sk, ci, hover.0).filter(|_| !sk.curves.iter().any(|c| c.infinite));
+    let at_b = gensolid_engine::cmd::extend_end_at(sk, ci, hover.0).filter(|_| !sk.curves.iter().any(|c| c.infinite));
     let Some(at_b) = at_b else { return extend_preview_uncached(sk, ci, hover.0) };
     EXTEND_PREVIEW.with(|c| {
         let mut c = c.borrow_mut();
@@ -2754,24 +2754,24 @@ fn extend_preview_piece(app: &SolveApp, sketch: u64, id: &str) -> Option<Vec<Vec
 }
 
 /// [`extend_preview_piece`] worked out afresh.
-fn extend_preview_uncached(sk: &solidcraft_engine::sketch::Sketch, ci: usize, hover_pos: Vec2) -> Option<Vec<Vec2>> {
+fn extend_preview_uncached(sk: &gensolid_engine::sketch::Sketch, ci: usize, hover_pos: Vec2) -> Option<Vec<Vec2>> {
     let kind = sk.curves.get(ci)?.kind.clone();
     // Arcs extend along their circle either way round, up to the first geometry in the way.
-    if let solidcraft_engine::sketch::CurveKind::Arc { .. } = kind {
-        return solidcraft_engine::cmd::extend_arc_preview(sk, ci, hover_pos);
+    if let gensolid_engine::sketch::CurveKind::Arc { .. } = kind {
+        return gensolid_engine::cmd::extend_arc_preview(sk, ci, hover_pos);
     }
     // Open splines carry their end span on, up to the first geometry in the way.
-    if let solidcraft_engine::sketch::CurveKind::Spline { periodic: false, .. } = kind {
-        return solidcraft_engine::cmd::extend_spline_preview(sk, ci, hover_pos);
+    if let gensolid_engine::sketch::CurveKind::Spline { periodic: false, .. } = kind {
+        return gensolid_engine::cmd::extend_spline_preview(sk, ci, hover_pos);
     }
     // Conics carry on along the conic itself.
-    if let solidcraft_engine::sketch::CurveKind::Conic { .. } = kind {
-        return solidcraft_engine::cmd::extend_conic_preview(sk, ci, hover_pos);
+    if let gensolid_engine::sketch::CurveKind::Conic { .. } = kind {
+        return gensolid_engine::cmd::extend_conic_preview(sk, ci, hover_pos);
     }
-    let solidcraft_engine::sketch::CurveKind::Line { a, b } = kind else { return None };
+    let gensolid_engine::sketch::CurveKind::Line { a, b } = kind else { return None };
     let at_b = hover_pos.dist(sk.point(b)?) <= hover_pos.dist(sk.point(a)?);
     let end = sk.point(if at_b { b } else { a })?;
-    let hit = solidcraft_engine::cmd::extend_preview(sk, ci, hover_pos)?;
+    let hit = gensolid_engine::cmd::extend_preview(sk, ci, hover_pos)?;
     Some(vec![end, hit])
 }
 
@@ -2781,7 +2781,7 @@ pub(crate) fn trim_hover_piece_3d(app: &SolveApp, sketch: u64, id: &str, hit_poi
     if active_sketch(app) != Some(sketch) {
         return None;
     }
-    solidcraft_engine::cmd::trim_wire_piece(&app.session, sketch, id, solidcraft_engine::sketch::WirePick::World(hit_point))
+    gensolid_engine::cmd::trim_wire_piece(&app.session, sketch, id, gensolid_engine::sketch::WirePick::World(hit_point))
 }
 
 /// 3D world polyline Extend would add to drawn 3D wire `id`, when single-curve Extend is active.
@@ -2790,12 +2790,12 @@ fn extend_preview_piece_3d(app: &SolveApp, sketch: u64, id: &str, hit_point: Vec
     if active_sketch(app) != Some(sketch) {
         return None;
     }
-    solidcraft_engine::cmd::extend_wire_preview(&app.session, sketch, id, solidcraft_engine::sketch::WirePick::World(hit_point))
+    gensolid_engine::cmd::extend_wire_preview(&app.session, sketch, id, gensolid_engine::sketch::WirePick::World(hit_point))
 }
 
 /// Rubber band for point tools and pick markers.
 pub fn preview(app: &SolveApp, t: &Tool, painter: &egui::Painter, proj: &Proj) {
-    if solidcraft_engine::cmd::construction_line_mode(t.cmd).is_some() {
+    if gensolid_engine::cmd::construction_line_mode(t.cmd).is_some() {
         crate::sketch_construction::preview(app, t, painter, proj);
         return;
     }
@@ -2803,7 +2803,7 @@ pub fn preview(app: &SolveApp, t: &Tool, painter: &egui::Painter, proj: &Proj) {
     let st = crate::open_meshing::session_world(&app.session);
     let Some(ss) = st.sketch(sid) else { return };
     let to = |p: Vec2| proj.to_screen(ss.plane.to_world(p));
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     if let Some(crate::viewport::Hit::SketchCurve { sketch, id, point, .. }) = &app.viewport.hover {
         let trim_world = trim_hover_piece(app, *sketch, id)
             .map(|piece| piece.iter().map(|p| ss.plane.to_world(*p)).collect::<Vec<_>>())
@@ -2879,12 +2879,12 @@ pub fn preview(app: &SolveApp, t: &Tool, painter: &egui::Painter, proj: &Proj) {
         crate::tools::paint_preview_curve(curve, &ss.plane, painter, proj, stroke, crate::sketch_palette::mode(app));
     }
     // Picked curves and points highlighted with normal selection styling.
-    let mut display_budget = solidcraft_engine::render::SamplingBudget::new(32_768, 65_536);
+    let mut display_budget = gensolid_engine::render::SamplingBudget::new(32_768, 65_536);
     for id in t.picks.iter().filter(|x| *x != "|") {
         if let Some(ci) = ss.sketch.curve_index(id) {
             crate::tools::highlight_curve(&ss.sketch, ci, &ss.plane, painter, proj, &mut display_budget);
         } else if let Some(w) = ss.sketch.wire_index(id).and_then(|wi| ss.sketch.wires.get(wi)) {
-            let sel = Stroke::new(3.5, solidcraft_theme::Tokens::view().sel_edge);
+            let sel = Stroke::new(3.5, gensolid_theme::Tokens::view().sel_edge);
             crate::tools::paint_sketch_path(&w.pts, 0, 0.0, painter, proj, sel);
         } else if let Some(sp) = ss.sketch.resolve_point(id).and_then(|pi| ss.sketch.point(pi)).and_then(to) {
             crate::tools::highlight_point(painter, sp);
@@ -2897,7 +2897,7 @@ pub fn preview(app: &SolveApp, t: &Tool, painter: &egui::Painter, proj: &Proj) {
             if let Some(ci) = ext.sketch.curve_index(curve) {
                 crate::tools::highlight_curve(&ext.sketch, ci, &ext.plane, painter, proj, &mut display_budget);
             } else if let Some(w) = ext.sketch.wire_index(curve).and_then(|wi| ext.sketch.wires.get(wi)) {
-                let sel = Stroke::new(3.5, solidcraft_theme::Tokens::view().sel_edge);
+                let sel = Stroke::new(3.5, gensolid_theme::Tokens::view().sel_edge);
                 crate::tools::paint_sketch_path(&w.pts, 0, 0.0, painter, proj, sel);
             }
         }
@@ -3001,7 +3001,7 @@ pub fn constraint_glyphs_visible_at_scale(px_per_mm: f32, hide_when_zoomed_out: 
 
 /// The larger side, in screen pixels, of the bounds of the active sketch's points and curves. It
 /// stops measuring once that reaches `MIN_GLYPH_SPAN_PX`, so a large sketch costs no more.
-fn sketch_span_px(ss: &solidcraft_engine::doc::SolvedSketch, proj: &Proj) -> f32 {
+fn sketch_span_px(ss: &gensolid_engine::doc::SolvedSketch, proj: &Proj) -> f32 {
     let sk = &ss.sketch;
     let at = sk.points.iter().map(|p| p.pos).chain((0..sk.curves.len()).flat_map(|c| sk.polyline(c)));
     let mut r = egui::Rect::NOTHING;
@@ -3018,13 +3018,13 @@ fn sketch_span_px(ss: &solidcraft_engine::doc::SolvedSketch, proj: &Proj) -> f32
 
 /// The constraints that draw a glyph: no dimensions, one MidPoint glyph where lines' midpoints
 /// meet, and a pattern's constraints once, on its first instance.
-fn glyph_constraints(sk: &solidcraft_engine::sketch::Sketch) -> impl Iterator<Item = &solidcraft_engine::sketch::Constraint> {
+fn glyph_constraints(sk: &gensolid_engine::sketch::Sketch) -> impl Iterator<Item = &gensolid_engine::sketch::Constraint> {
     let mut midpoints = std::collections::HashSet::new();
     sk.constraints.iter().filter(move |c| {
         if c.kind.is_dimension() {
             return false;
         }
-        if let solidcraft_engine::sketch::ConstraintKind::Midpoint { p, .. } = c.kind
+        if let gensolid_engine::sketch::ConstraintKind::Midpoint { p, .. } = c.kind
             && !c.driven
             && !midpoints.insert(p)
         {
@@ -3032,7 +3032,7 @@ fn glyph_constraints(sk: &solidcraft_engine::sketch::Sketch) -> impl Iterator<It
         }
         !(matches!(
             c.kind,
-            solidcraft_engine::sketch::ConstraintKind::PatternPoint { .. } | solidcraft_engine::sketch::ConstraintKind::PatternRadius { .. }
+            gensolid_engine::sketch::ConstraintKind::PatternPoint { .. } | gensolid_engine::sketch::ConstraintKind::PatternRadius { .. }
         ) && !sk.patterns.iter().any(|p| p.instances.first().and_then(|i| i.constraints.first()) == Some(&c.id)))
     })
 }
@@ -3041,14 +3041,14 @@ fn glyph_constraints(sk: &solidcraft_engine::sketch::Sketch) -> impl Iterator<It
 /// exposes constraints on curves that use that point, so clicking a tangent endpoint can
 /// reveal its line/circle constraint without turning on every other badge (#18817).
 fn constraint_matches_selection(
-    sk: &solidcraft_engine::sketch::Sketch,
-    kind: &solidcraft_engine::sketch::ConstraintKind,
-    selected: &[solidcraft_engine::Sel],
+    sk: &gensolid_engine::sketch::Sketch,
+    kind: &gensolid_engine::sketch::ConstraintKind,
+    selected: &[gensolid_engine::Sel],
 ) -> bool {
     let (curves, points) = constraint_entities(kind);
     selected.iter().any(|item| match item {
-        solidcraft_engine::Sel::SketchCurve { id, .. } => curves.iter().any(|&index| sk.curves.get(index).is_some_and(|curve| curve.id == *id)),
-        solidcraft_engine::Sel::SketchPoint { id } => {
+        gensolid_engine::Sel::SketchCurve { id, .. } => curves.iter().any(|&index| sk.curves.get(index).is_some_and(|curve| curve.id == *id)),
+        gensolid_engine::Sel::SketchPoint { id } => {
             points.iter().any(|&index| sk.points.get(index).is_some_and(|point| point.id == *id))
                 || curves.iter().any(|&index| {
                     sk.curves
@@ -3064,9 +3064,9 @@ fn constraint_matches_selection(
 /// particular, a failing or selected second Midpoint constraint must not disappear
 /// because glyph_constraints() chose the first as the displayed representative.
 fn glyph_group_visible_when_selected(
-    sk: &solidcraft_engine::sketch::Sketch,
+    sk: &gensolid_engine::sketch::Sketch,
     id: &str,
-    selected: &[solidcraft_engine::Sel],
+    selected: &[gensolid_engine::Sel],
     picked: Option<&str>,
     is_failing: impl Fn(&String) -> bool,
 ) -> bool {
@@ -3074,7 +3074,7 @@ fn glyph_group_visible_when_selected(
     sk.constraints.iter().filter(|c| group.contains(&c.id)).any(|c| {
         is_failing(&c.id)
             || picked == Some(c.id.as_str())
-            || selected.iter().any(|sel| matches!(sel, solidcraft_engine::Sel::SketchConstraint { id } if id == &c.id))
+            || selected.iter().any(|sel| matches!(sel, gensolid_engine::Sel::SketchConstraint { id } if id == &c.id))
             || constraint_matches_selection(sk, &c.kind, selected)
     })
 }
@@ -3089,7 +3089,7 @@ pub(crate) fn sketch_px_per_mm(plane: &Plane, proj: &Proj) -> Option<f32> {
 /// The constraint kind's name in the interface language, used by the glyph hover label.
 /// `ConstraintKind::name()` is the stable English key the glyph icons also use, so the match
 /// keeps that spelling and only changes what the reader sees.
-fn constraint_name(app: &SolveApp, kind: &solidcraft_engine::sketch::ConstraintKind) -> String {
+fn constraint_name(app: &SolveApp, kind: &gensolid_engine::sketch::ConstraintKind) -> String {
     match kind.name() {
         "Pattern" => tr!(app, "ui.sketch_constraint_name.pattern").to_string(),
         "Coincident" => tr!(app, "ui.sketch_constraint_name.coincident").to_string(),
@@ -3152,7 +3152,7 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
         DETACH_PREVIEW.with(|c| *c.borrow_mut() = None);
         return;
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     let picked = PICKED.with(|p| p.borrow().clone());
     // Where each glyph goes: beside its entity (to its left, away from the line), every entity
     // of a two-entity constraint getting one; glyphs that would overlap step along. A glyph
@@ -3164,9 +3164,9 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
     };
     let hidden = crate::sketch_group_canvas::hidden_set(&ss.sketch);
     // A glyph a group hides; only a MidPoint glyph stands for a group of constraints.
-    let hides = |c: &solidcraft_engine::sketch::Constraint| match c.kind {
+    let hides = |c: &gensolid_engine::sketch::Constraint| match c.kind {
         _ if hidden.is_empty() => false,
-        solidcraft_engine::sketch::ConstraintKind::Midpoint { .. } => crate::sketch_group_canvas::held(&hidden, &glyph_group(&ss.sketch, &c.id)),
+        gensolid_engine::sketch::ConstraintKind::Midpoint { .. } => crate::sketch_group_canvas::held(&hidden, &glyph_group(&ss.sketch, &c.id)),
         _ => hidden.contains(c.id.as_str()),
     };
     let mut anchors: Vec<(String, Option<Fixed>, Vec2, Option<Vec2>)> = Vec::new();
@@ -3221,7 +3221,7 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
         .map(|((id, fixed), q)| (id.to_owned(), fixed, q));
     let hovered = hovered_at.as_ref().filter(|(_, fixed, _)| fixed.is_none()).map(|(id, _, _)| id.clone());
     let hovered_fixed = hovered_at.as_ref().and_then(|(_, fixed, _)| *fixed);
-    let mut display_budget = solidcraft_engine::render::SamplingBudget::new(32_768, 65_536);
+    let mut display_budget = gensolid_engine::render::SamplingBudget::new(32_768, 65_536);
     // A hovered Fix glyph of fixed geometry lights that geometry up.
     match hovered_fixed {
         Some(Fixed::Curve(ci)) => {
@@ -3277,7 +3277,7 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
         // Redundant (already implied by the others, but holding): dimmed, not an error.
         let redundant = !failing && group.iter().all(|g| ss.report.redundant.contains(g));
         let selected = picked.as_deref() == Some(id.as_str())
-            || app.session.selection.iter().any(|s| matches!(s, solidcraft_engine::Sel::SketchConstraint { id: x } if group.contains(x)));
+            || app.session.selection.iter().any(|s| matches!(s, gensolid_engine::Sel::SketchConstraint { id: x } if group.contains(x)));
         let lit = selected || hovered.as_deref() == Some(id.as_str());
         let col = if failing {
             crate::viewport::Conflict::glyph_colour(app, &tk)
@@ -3303,7 +3303,7 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
             egui::StrokeKind::Inside,
         );
         let pattern_icon = ss.sketch.patterns.iter().find(|p| p.instances.first().and_then(|i| i.constraints.first()) == Some(id)).map(|p| {
-            if matches!(p.kind, solidcraft_engine::sketch::SketchPatternKind::Circular { .. }) {
+            if matches!(p.kind, gensolid_engine::sketch::SketchPatternKind::Circular { .. }) {
                 "sketch_circ_pattern"
             } else {
                 "sketch_rect_pattern"
@@ -3380,7 +3380,7 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
     if let (Some((label, at_glyph)), Some(h)) = (detach_label.or(constraint_label).or(group_label), hover) {
         // Wrapped to the view's width so a narrow view never clips it (#10794).
         let g =
-            painter.layout(label, egui::FontId::proportional(solidcraft_theme::Tokens::get().font_small), tk.text, glyph_label_wrap_width(proj.rect));
+            painter.layout(label, egui::FontId::proportional(gensolid_theme::Tokens::get().font_small), tk.text, glyph_label_wrap_width(proj.rect));
         // Clear of the cursor, which hangs below and right of the pointer, and next to the
         // glyph instance under it (#10794).
         let chip = glyph_label_rect(h, egui::Rect::from_center_size(at_glyph, egui::vec2(glyph, glyph)), g.size() + egui::vec2(6.0, 6.0), proj.rect);
@@ -3394,8 +3394,8 @@ fn glyphs(app: &SolveApp, painter: &egui::Painter, proj: &Proj, hover: Option<Po
 }
 
 /// The curves and points a constraint ties together.
-fn constraint_entities(k: &solidcraft_engine::sketch::ConstraintKind) -> (Vec<usize>, Vec<usize>) {
-    use solidcraft_engine::sketch::ConstraintKind::*;
+fn constraint_entities(k: &gensolid_engine::sketch::ConstraintKind) -> (Vec<usize>, Vec<usize>) {
+    use gensolid_engine::sketch::ConstraintKind::*;
     match *k {
         Coincident { p, q } | HorizontalPoints { p, q } | VerticalPoints { p, q } => (vec![], vec![p, q]),
         PatternPoint { p, q, center, directions, .. } => {
@@ -3432,13 +3432,13 @@ pub(crate) enum Fixed {
 /// locked curve already shows as fixed. The origin and projected geometry are always fixed
 /// and draw none; neither do an equation curve's fit points or an offset's points, which their
 /// formulas or source curves place.
-fn fixed_anchors(sk: &solidcraft_engine::sketch::Sketch) -> Vec<(String, Fixed, Vec2, Option<Vec2>)> {
+fn fixed_anchors(sk: &gensolid_engine::sketch::Sketch) -> Vec<(String, Fixed, Vec2, Option<Vec2>)> {
     let mut out = Vec::new();
     for (ci, cu) in sk.curves.iter().enumerate() {
         if cu.fixed
             && cu.link.is_none()
             // At the middle of the curve, where a one-curve constraint's glyph goes.
-            && let Some(&(at, dir)) = glyph_anchors(sk, &solidcraft_engine::sketch::ConstraintKind::Horizontal { l: ci }).first()
+            && let Some(&(at, dir)) = glyph_anchors(sk, &gensolid_engine::sketch::ConstraintKind::Horizontal { l: ci }).first()
         {
             out.push((cu.id.clone(), Fixed::Curve(ci), at, dir));
         }
@@ -3471,14 +3471,14 @@ fn fixed_anchors(sk: &solidcraft_engine::sketch::Sketch) -> Vec<(String, Fixed, 
 
 /// Whether fixed geometry is selected (a fixed curve, or one of its points), so its Fix glyph
 /// shows with "selected constraints only".
-fn fixed_matches_selection(sk: &solidcraft_engine::sketch::Sketch, fixed: Fixed, selected: &[solidcraft_engine::Sel]) -> bool {
+fn fixed_matches_selection(sk: &gensolid_engine::sketch::Sketch, fixed: Fixed, selected: &[gensolid_engine::Sel]) -> bool {
     let point_id = |pi: usize| sk.points.get(pi).map(|p| p.id.as_str());
     selected.iter().any(|item| match (item, fixed) {
-        (solidcraft_engine::Sel::SketchCurve { id, .. }, Fixed::Curve(ci)) => sk.curves.get(ci).is_some_and(|c| &c.id == id),
-        (solidcraft_engine::Sel::SketchPoint { id }, Fixed::Curve(ci)) => {
+        (gensolid_engine::Sel::SketchCurve { id, .. }, Fixed::Curve(ci)) => sk.curves.get(ci).is_some_and(|c| &c.id == id),
+        (gensolid_engine::Sel::SketchPoint { id }, Fixed::Curve(ci)) => {
             sk.curves.get(ci).is_some_and(|c| c.kind.point_ids().into_iter().any(|p| point_id(p) == Some(id.as_str())))
         }
-        (solidcraft_engine::Sel::SketchPoint { id }, Fixed::Point(pi)) => point_id(pi) == Some(id.as_str()),
+        (gensolid_engine::Sel::SketchPoint { id }, Fixed::Point(pi)) => point_id(pi) == Some(id.as_str()),
         _ => false,
     })
 }
@@ -3497,8 +3497,8 @@ pub fn fixed_glyph_positions() -> Vec<(String, Pos2)> {
 
 /// Where a constraint's glyphs go: one per entity (the middle of a curve, with its direction
 /// there; a point, without).
-fn glyph_anchors(sk: &solidcraft_engine::sketch::Sketch, k: &solidcraft_engine::sketch::ConstraintKind) -> Vec<(Vec2, Option<Vec2>)> {
-    use solidcraft_engine::sketch::ConstraintKind::*;
+fn glyph_anchors(sk: &gensolid_engine::sketch::Sketch, k: &gensolid_engine::sketch::ConstraintKind) -> Vec<(Vec2, Option<Vec2>)> {
+    use gensolid_engine::sketch::ConstraintKind::*;
     // Half way along the curve, and the direction there.
     let mid = |c: usize| -> Option<(Vec2, Option<Vec2>)> {
         let poly = sk.polyline(c);
@@ -3615,7 +3615,7 @@ fn paint_badge_row(
     if items.is_empty() {
         return;
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     let glyph = glyph_px(app.preferences.constraint_glyph_scale);
     let scale = glyph / GLYPH;
     let gap = (3.0 * scale).round();
@@ -3672,7 +3672,7 @@ fn snap_hint(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
         .into_iter()
         .map(|i| i.curve)
         .collect();
-    let mut display_budget = solidcraft_engine::render::SamplingBudget::new(32_768, 65_536);
+    let mut display_budget = gensolid_engine::render::SamplingBudget::new(32_768, 65_536);
     for target in &snap.targets {
         match target {
             SnapTarget::Curve(id) if !inf_curves.iter().any(|c| c == id) => {
@@ -3683,7 +3683,7 @@ fn snap_hint(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
             SnapTarget::Point(pt) => {
                 if let Some(pt_sp) = proj.to_screen(ss.plane.to_world(*pt)) {
                     if snap.reference && *pt == snap.at {
-                        let t = solidcraft_theme::Tokens::view();
+                        let t = gensolid_theme::Tokens::view();
                         painter.circle_filled(pt_sp, 4.0, t.sketch_projected);
                         painter.circle_stroke(pt_sp, 6.0, Stroke::new(2.0, t.sketch_projected));
                     } else {
@@ -3694,7 +3694,7 @@ fn snap_hint(app: &SolveApp, painter: &egui::Painter, proj: &Proj) {
             SnapTarget::Curve(_) => {}
         }
     }
-    let tk = solidcraft_theme::Tokens::get();
+    let tk = gensolid_theme::Tokens::get();
     // A dotted guide from each point the snap lined the cursor up with (#7828).
     let guides = LINED.with(|l| l.borrow().as_ref().filter(|(at, _)| at.dist(snap.at) < 1e-9).map(|(_, lined)| lined.clone()).unwrap_or_default());
     for from in guides.iter().filter_map(|l| proj.to_screen(ss.plane.to_world(l.at))) {
@@ -3715,11 +3715,11 @@ fn paint_cloud_snap(
     painter: &egui::Painter,
     proj: &Proj,
     at: egui::Pos2,
-    cloud: &solidcraft_engine::point_cloud_pick::SketchProjection,
+    cloud: &gensolid_engine::point_cloud_pick::SketchProjection,
 ) {
     let Some(sample) = proj.to_screen(cloud.sample) else { return };
-    let view = solidcraft_theme::Tokens::view();
-    let tk = solidcraft_theme::Tokens::get();
+    let view = gensolid_theme::Tokens::view();
+    let tk = gensolid_theme::Tokens::get();
     // The sample: a ring, so it reads apart from the filled point the sketch will get.
     painter.circle_stroke(sample, 5.0, Stroke::new(2.0, view.sketch_projected));
     // Where the sample lies on the plane's normal through the point, the line has no length and
@@ -3791,11 +3791,11 @@ mod glyph_zoom_tests {
 
     #[test]
     fn constraint_glyph_names_read_in_the_interface_language() {
-        use solidcraft_engine::sketch::ConstraintKind;
+        use gensolid_engine::sketch::ConstraintKind;
 
-        let mut app = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let mut app = crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         app.preferences.language = "zh".into();
-        let _scope = solidcraft_ui_text::scope("zh");
+        let _scope = gensolid_ui_text::scope("zh");
         assert_eq!(super::constraint_name(&app, &ConstraintKind::Collinear { a: 0, b: 1 }), "共线");
         assert_eq!(super::constraint_name(&app, &ConstraintKind::Midpoint { p: 0, l: 1 }), "中点");
         assert_eq!(super::constraint_name(&app, &ConstraintKind::Fix { p: 0 }), "固定");
@@ -3805,7 +3805,7 @@ mod glyph_zoom_tests {
 
         // The same labels use plain parentheses when the interface is English.
         app.preferences.language = "en".into();
-        let _en_scope = solidcraft_ui_text::scope("en");
+        let _en_scope = gensolid_ui_text::scope("en");
         assert_eq!(tr!(app, "ui.sketch_constraint_label", name = "Fix", ids = "k7"), "Fix (k7)");
         assert_eq!(super::constraint_name(&app, &ConstraintKind::Collinear { a: 0, b: 1 }), "Collinear");
     }
@@ -3841,7 +3841,7 @@ mod glyph_zoom_tests {
     /// and curve, as a point-on-curve constraint does (#8969).
     #[test]
     fn a_point_along_constraint_has_a_glyph_on_its_point() {
-        use solidcraft_engine::sketch::{ConstraintKind, CurveKind, Sketch};
+        use gensolid_engine::sketch::{ConstraintKind, CurveKind, Sketch};
         let mut sk = Sketch::new();
         let (Ok(a), Ok(b), Ok(q)) = (
             sk.add_point(super::Vec2::new(0.0, 0.0), None),
@@ -3863,8 +3863,8 @@ mod glyph_zoom_tests {
     /// curve's endpoints. Without a selection the normal glyph list is untouched (#18817).
     #[test]
     fn selected_geometry_can_reveal_its_constraint_glyphs() {
-        use solidcraft_engine::Sel;
-        use solidcraft_engine::sketch::{ConstraintKind, CurveKind, Sketch};
+        use gensolid_engine::Sel;
+        use gensolid_engine::sketch::{ConstraintKind, CurveKind, Sketch};
         let mut sk = Sketch::new();
         let a = sk.add_point(super::Vec2::new(0.0, 0.0), None).unwrap();
         let b = sk.add_point(super::Vec2::new(20.0, 0.0), None).unwrap();
@@ -3890,8 +3890,8 @@ mod glyph_zoom_tests {
     /// belongs to the selection, even when the first constraint is not the relevant one.
     #[test]
     fn grouped_midpoint_glyph_respects_all_members() {
-        use solidcraft_engine::Sel;
-        use solidcraft_engine::sketch::{Constraint, ConstraintKind, CurveKind, Sketch};
+        use gensolid_engine::Sel;
+        use gensolid_engine::sketch::{Constraint, ConstraintKind, CurveKind, Sketch};
         let mut sk = Sketch::new();
         let a = sk.add_point(super::Vec2::new(0.0, 0.0), None).unwrap();
         let b = sk.add_point(super::Vec2::new(10.0, 0.0), None).unwrap();
@@ -4099,7 +4099,7 @@ mod glyph_zoom_tests {
 
     #[test]
     fn is_constraint_pick_tool_matches_pick_hv_and_entity_constraint_tools() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         for cmd in [
             "sketch.constraint.parallel",
             "sketch.constraint.coincident",
@@ -4145,7 +4145,7 @@ mod glyph_zoom_tests {
     #[test]
     fn multi_constraint_snap_shows_both_badges_and_applies_both_constraints() {
         use serde_json::json;
-        use solidcraft_engine::sketch::ConstraintKind;
+        use gensolid_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -4174,7 +4174,7 @@ mod glyph_zoom_tests {
     #[test]
     fn extension_coexists_with_horizontal_and_applies_both_constraints() {
         use serde_json::json;
-        use solidcraft_engine::sketch::ConstraintKind;
+        use gensolid_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -4200,7 +4200,7 @@ mod glyph_zoom_tests {
     #[test]
     fn extension_coexists_with_perpendicular_and_applies_both_constraints() {
         use serde_json::json;
-        use solidcraft_engine::sketch::ConstraintKind;
+        use gensolid_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -4228,7 +4228,7 @@ mod glyph_zoom_tests {
     fn snap_badge_avoids_placed_constraint_glyphs() {
         use cad_values::Vec2;
         use serde_json::json;
-        use solidcraft_engine::geom::prelude::*;
+        use gensolid_engine::geom::prelude::*;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();
@@ -4336,7 +4336,7 @@ mod glyph_zoom_tests {
     fn line_tangent_to_circle_previews_and_commits_both_tangent_and_coincident() {
         use cad_values::Vec2;
         use serde_json::json;
-        use solidcraft_engine::sketch::ConstraintKind;
+        use gensolid_engine::sketch::ConstraintKind;
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();

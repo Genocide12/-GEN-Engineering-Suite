@@ -1,15 +1,15 @@
 pub(super) struct IdleStroke;
 
 impl crate::brush_device::DeviceStroke for IdleStroke {
-    fn append_world(&mut self, _: &[texturecraft_paint::Stamp], _: bool) -> Result<crate::brush_device::BrushTiles, String> {
+    fn append_world(&mut self, _: &[gentexture_paint::Stamp], _: bool) -> Result<crate::brush_device::BrushTiles, String> {
         Ok(Default::default())
     }
 
-    fn append_uv(&mut self, _: &[texturecraft_paint::UvStamp]) -> Result<crate::brush_device::BrushTiles, String> {
+    fn append_uv(&mut self, _: &[gentexture_paint::UvStamp]) -> Result<crate::brush_device::BrushTiles, String> {
         Ok(Default::default())
     }
 
-    fn read_alpha(&self, _: &crate::brush_device::BrushTiles) -> Result<texturecraft_texel::TileImage, String> {
+    fn read_alpha(&self, _: &crate::brush_device::BrushTiles) -> Result<gentexture_texel::TileImage, String> {
         Err("nothing painted".into())
     }
 

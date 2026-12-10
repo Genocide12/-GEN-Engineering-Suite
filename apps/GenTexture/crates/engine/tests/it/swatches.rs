@@ -1,5 +1,5 @@
 use serde_json::json;
-use texturecraft_engine::{Session, execute, geom::primitives};
+use gentexture_engine::{Session, execute, geom::primitives};
 
 fn session() -> Session {
     Session::new_project("Swatches", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()

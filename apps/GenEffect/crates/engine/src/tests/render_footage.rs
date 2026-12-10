@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use effectcraft_project::render_queue::RenderStatus;
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind};
+use geneffect_project::render_queue::RenderStatus;
+use geneffect_project::{Footage, FootageKind, ItemId, ItemKind};
 use serde_json::{Value, json};
 
 use super::render_overwrite::Fixture;
@@ -143,7 +143,7 @@ fn a_missing_original_behind_a_proxy_in_use_renders_and_a_missing_proxy_does_not
     queue(&mut f, "Main", clip, "main.mp4");
     f.write("proxy.mov", b"PROXY");
     let proxy = Footage { path: f.text("proxy.mov"), kind: FootageKind::Video, has_video: true, ..Default::default() };
-    Arc::make_mut(&mut f.s.project).item_mut(clip).unwrap().proxy = Some(Box::new(effectcraft_project::Proxy { footage: proxy, enabled: true }));
+    Arc::make_mut(&mut f.s.project).item_mut(clip).unwrap().proxy = Some(Box::new(geneffect_project::Proxy { footage: proxy, enabled: true }));
     std::fs::remove_file(f.path("clip.mov")).unwrap();
     // The proxy is used and there: the missing original is not read.
     let item = f.s.project.render_queue[0].id;
@@ -175,7 +175,7 @@ fn footage_inside_a_nested_comp_that_a_proxy_replaces_is_not_needed() {
     f.s.execute("renderQueue.add", json!({"comp": "Outer", "output": out, "proxyUse": "all"})).unwrap();
     f.write("inner-proxy.mov", b"PROXY");
     let proxy = Footage { path: f.text("inner-proxy.mov"), kind: FootageKind::Video, has_video: true, ..Default::default() };
-    Arc::make_mut(&mut f.s.project).item_mut(inner).unwrap().proxy = Some(Box::new(effectcraft_project::Proxy { footage: proxy, enabled: true }));
+    Arc::make_mut(&mut f.s.project).item_mut(inner).unwrap().proxy = Some(Box::new(geneffect_project::Proxy { footage: proxy, enabled: true }));
     std::fs::remove_file(f.path("clip.mov")).unwrap();
     let (first, outer) = (f.s.project.render_queue[0].id, f.s.project.render_queue[1].id);
     f.s.execute("renderQueue.setRender", json!({"item": first, "render": false})).unwrap();
@@ -214,7 +214,7 @@ fn a_missing_original_with_sound_behind_a_proxy_fails_an_output_with_audio() {
     f.write("proxy.mov", b"PROXY");
     let proxy = Footage { path: f.text("proxy.mov"), kind: FootageKind::Video, has_video: true, ..Default::default() };
     let item = Arc::make_mut(&mut f.s.project).item_mut(clip).unwrap();
-    item.proxy = Some(Box::new(effectcraft_project::Proxy { footage: proxy, enabled: true }));
+    item.proxy = Some(Box::new(geneffect_project::Proxy { footage: proxy, enabled: true }));
     let ItemKind::Footage(original) = &mut item.kind else { panic!("footage") };
     original.has_audio = true;
     std::fs::remove_file(f.path("clip.mov")).unwrap();

@@ -9,11 +9,11 @@ mod tests;
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::Rng;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind, TextObject, TextRun};
-use vectorcraft_render::effects;
-use vectorcraft_text::edit;
-use vectorcraft_text::retype::is_combining_mark;
+use genvector_color::recolor::Rng;
+use genvector_doc::{CharStyle, NodeId, NodeKind, TextObject, TextRun};
+use genvector_render::effects;
+use genvector_text::edit;
+use genvector_text::retype::is_combining_mark;
 
 use super::super::super::menucmds::whole_or;
 use super::super::super::object::choice;

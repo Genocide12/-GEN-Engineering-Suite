@@ -9,7 +9,7 @@ use super::{
     PointerKind, Rect, Tool, ToolContext, ToolKey, Value, color_swatches, json, json_ids, path_contains, pick_swatch, plain, swatch_chips,
 };
 use craft_pathops as po;
-use vectorcraft_color::Paint;
+use genvector_color::Paint;
 
 // ---------- Live Paint Bucket ----------
 
@@ -355,7 +355,7 @@ fn made_face_fill(made: &LpMade, p: Point) -> Paint {
             let mut n = l.clone();
             n.pin_gradients();
             n.appearance.items.iter().rev().find_map(|i| match i {
-                vectorcraft_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none() && f.opacity > 0.0 => Some(f.paint.clone()),
+                genvector_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none() && f.opacity > 0.0 => Some(f.paint.clone()),
                 _ => None,
             })
         })
@@ -401,7 +401,7 @@ impl Default for LivePaintBucketTool {
 impl LivePaintBucketTool {
     /// The active paint the arrow keys step and the preview shows: the fill, or the stroke when the
     /// Stroke proxy is in front.
-    fn active_paint<'a>(cx: &'a ToolContext) -> &'a vectorcraft_color::Paint {
+    fn active_paint<'a>(cx: &'a ToolContext) -> &'a genvector_color::Paint {
         if cx.fill_active { &cx.paint.fill } else { &cx.paint.stroke }
     }
 
@@ -704,7 +704,7 @@ impl Tool for LivePaintBucketTool {
                         });
                     }
                     return crate::xform::eyedropper::sample_source(cx, p).map_or_else(Vec::new, |(source, _)| {
-                        if cx.doc.node(source).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))) {
+                        if cx.doc.node(source).is_some_and(|n| matches!(n.kind, genvector_doc::NodeKind::Image(_))) {
                             return crate::xform::eyedropper::sample_color_at(cx, p).map_or_else(Vec::new, |color| {
                                 vec![Action::Exec(
                                     "paint.sampleColor".into(),
@@ -1094,10 +1094,10 @@ fn lp_parts_in(cx: &ToolContext, r: Rect, faces: bool, edges: bool) -> Vec<NodeI
 /// A highlight color option: `#rrggbb` or a layer color's name (any case).
 pub(super) fn lp_color(v: &Value) -> Option<[u8; 3]> {
     let s = v.as_str()?.trim();
-    if let Some((_, c)) = vectorcraft_doc::LAYER_COLORS.iter().find(|(name, _)| name.eq_ignore_ascii_case(s)) {
+    if let Some((_, c)) = genvector_doc::LAYER_COLORS.iter().find(|(name, _)| name.eq_ignore_ascii_case(s)) {
         return Some(*c);
     }
-    let [r, g, b, _] = vectorcraft_color::Color::from_hex(s)?.to_rgba8(1.0);
+    let [r, g, b, _] = genvector_color::Color::from_hex(s)?.to_rgba8(1.0);
     Some([r, g, b])
 }
 

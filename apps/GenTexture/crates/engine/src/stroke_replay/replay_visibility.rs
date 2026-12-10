@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use texturecraft_geom::Bvh;
-use texturecraft_paint::EyeDepth;
+use gentexture_geom::Bvh;
+use gentexture_paint::EyeDepth;
 
 use crate::stroke_view::StrokeView;
 

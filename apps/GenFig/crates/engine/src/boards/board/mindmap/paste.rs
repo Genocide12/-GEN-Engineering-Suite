@@ -2,7 +2,7 @@
 //! becomes a topic, a line indented further than the one above it hangs under that one, and list
 //! markers are dropped. The topics are added through `board.mindMapAdd`, as one undo step.
 
-use figcraft_doc::{BoardItem, MIND_MAX_DEPTH, NodeId};
+use genfig_doc::{BoardItem, MIND_MAX_DEPTH, NodeId};
 use serde_json::{Value, json};
 
 use super::super::{Result, Session, bad, id, require, string};

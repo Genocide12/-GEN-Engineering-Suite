@@ -106,7 +106,7 @@
     "revolve"
   ],
   "ungraded": [
-    "construction: SolidCraft computes it"
+    "construction: GenSolid computes it"
   ],
   "what": "the axis of a torus",
   "why_not": []

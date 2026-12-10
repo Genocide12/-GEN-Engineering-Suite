@@ -27,7 +27,7 @@ mod tests {
 
     #[test]
     fn the_remembered_coverage_matches_a_scan_of_each_map() {
-        let mesh = texturecraft_geom::primitives::plane(1.0, 1);
+        let mesh = gentexture_geom::primitives::plane(1.0, 1);
         let full = Arc::new(UvGBuffer::new(&mesh, 0, 64, 64));
         let mut gaps = UvGBuffer::new(&mesh, 0, 64, 64);
         gaps.tri[5] = NO_TRI;

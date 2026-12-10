@@ -8,8 +8,8 @@
     "method": "V = 100*60*2.5 - pi*1.6^2*2.5 = 15000 - 6.4*pi",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#542",
-      "tangency-labs/solidcraft#552"
+      "tangency-labs/gensolid#542",
+      "tangency-labs/gensolid#552"
     ],
     "volume_mm3": 14979.893807017026,
     "what": "a 3.2 mm round hole cut through a 100 x 60 x 2.5 sheet, which the flat pattern must report as a circle"
@@ -40,8 +40,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#542",
-    "tangency-labs/solidcraft#552"
+    "tangency-labs/gensolid#542",
+    "tangency-labs/gensolid#552"
   ],
   "traced_ops": [
     "extrude",
@@ -67,6 +67,6 @@
   "ungraded": [],
   "what": "a 3.2 mm round hole cut through a 100 x 60 x 2.5 sheet, which the flat pattern must report as a circle",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

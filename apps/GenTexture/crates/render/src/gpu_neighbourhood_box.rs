@@ -36,7 +36,7 @@
 //! oracle test (`crate::gpu_composite::oracle`, `Tolerance::NEIGHBOURHOOD`) on paint and in a
 //! mask, chained, and with a partial region (the halo); distance filters also compare the raw
 //! distance field exactly.
-use texturecraft_core::{
+use gentexture_core::{
     Bevel, BevelBlur, BevelCorner, BevelDirection, BevelSmooth, ChannelKind, DirectionalDistance, Filter, GrayscaleMode, HighpassSpace, MaskOutline,
 };
 
@@ -502,16 +502,16 @@ mod tests {
     use std::sync::Arc;
 
     use crate::buffer_init::BufferInit as _;
-    use texturecraft_compose::distance_test_hooks;
-    use texturecraft_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::distance_test_hooks;
+    use gentexture_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
+    use gentexture_core::{
         BakedMap, Bevel, BevelBlur, BevelCorner, BevelDirection, BevelSmooth, BlendMode, Channel, ChannelKind, ContentsOffset, DirectionalDistance, Effect,
         EffectKind, Fill, Filter, GeneratorKind, GradientInput, GrayscaleMode, HighpassSpace, Layer, LayerId, LayerKind, Mask, MaskBackground, MaskOutline,
         OutlinePosition, Procedural, ProceduralKind, Project, Source, TextureSet,
     };
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{TileImage, to_u16, to_u16_signed};
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::primitives;
+    use gentexture_texel::{TileImage, to_u16, to_u16_signed};
 
     use super::super::{FIELD_WORDS, NeighbourhoodFilter, NeighbourhoodGpu, NeighbourhoodRegion, Params, StageInputs};
     use crate::gpu_composite::CompositeRegion;
@@ -638,7 +638,7 @@ mod tests {
     }
 
     /// The plane, or the plane's UVs shrunk so a border of the set lies off the mesh.
-    fn oracle_mesh(uncovered_border: bool) -> Arc<texturecraft_geom::Mesh> {
+    fn oracle_mesh(uncovered_border: bool) -> Arc<gentexture_geom::Mesh> {
         let mut mesh = primitives::plane(1.0, 1);
         if uncovered_border {
             for uv in &mut mesh.uvs {
@@ -1243,15 +1243,15 @@ mod tests {
     /// Composite time of Glow, Drop Shadow, Bevel, Bevel Smooth and Directional Distance (the
     /// library's, the last two also with a Distance Map) at 2K and 4K, the GPU's (median of five
     /// after a warm-up) against the CPU's, on the oracle's paint:
-    /// `cargo test -p texturecraft-render --release --lib bench_box_and_distance_filters -- --ignored --nocapture`
+    /// `cargo test -p gentexture-render --release --lib bench_box_and_distance_filters -- --ignored --nocapture`
     #[test]
     #[ignore = "benchmark"]
     fn bench_box_and_distance_filters() {
         use std::time::{Duration, Instant};
 
-        use texturecraft_compose::eval::{Composite, Inputs, composite_tiles};
-        use texturecraft_geom::UvGBuffer;
-        use texturecraft_texel::TILE;
+        use gentexture_compose::eval::{Composite, Inputs, composite_tiles};
+        use gentexture_geom::UvGBuffer;
+        use gentexture_texel::TILE;
 
         use crate::gpu_composite::CompositeProgram;
 

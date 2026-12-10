@@ -2,21 +2,21 @@
 //! cut to the same vertices, and started at the segment that joins the first segment of the
 //! section before it.
 //!
-//! Upstream: none (not in SMLib). SolidCraft's loft section matching (`crates/kernel/src/
+//! Upstream: none (not in SMLib). GenSolid's loft section matching (`crates/kernel/src/
 //! build.rs` `loft_numbered_loops`, `loft_pairing.rs`, and the circle re-splitting of
 //! `numbered.rs`), moved into the kernel so no application builds it.
 //!
 //! | Rust                       | Upstream |
 //! |----------------------------|----------|
-//! | [`match_loft_sections`]    | (none; SolidCraft's `loft_numbered_loops`) |
+//! | [`match_loft_sections`]    | (none; GenSolid's `loft_numbered_loops`) |
 //! | [`LoftSection`]            | (none) |
-//! | [`MatchedSection`]         | (none; SolidCraft's `NumberedLoop` after matching) |
-//! | `correspond` (private)     | (none; SolidCraft's `loft_pairing::correspond`) |
-//! | `circle_breaks` (private)  | (none; SolidCraft's `numbered::circle_breaks`) |
+//! | [`MatchedSection`]         | (none; GenSolid's `NumberedLoop` after matching) |
+//! | `correspond` (private)     | (none; GenSolid's `loft_pairing::correspond`) |
+//! | `circle_breaks` (private)  | (none; GenSolid's `numbered::circle_breaks`) |
 //! | [`match_loft_section_runs`] | (none) |
 //! | [`SectionPoint`], [`ShownConnector`], [`LoftMatch`] | (none) |
 //! | [`handles`]                | (none) |
-//! | [`open`]                   | (none; SolidCraft's open sections) |
+//! | [`open`]                   | (none; GenSolid's open sections) |
 //! | [`points`]                 | (none) |
 //! | [`runs`]                   | (none) |
 //!

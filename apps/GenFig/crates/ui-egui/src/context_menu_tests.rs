@@ -1,11 +1,11 @@
 //! The right-click menu on a layer: the copy commands sit in a Copy as submenu under Paste to
-//! replace; "Copy link to selection" puts `figcraft://node/<id>` on the clipboard and says so, and
+//! replace; "Copy link to selection" puts `genfig://node/<id>` on the clipboard and says so, and
 //! with nothing selected the command copies nothing.
 
 use std::sync::{Arc, Mutex};
 
 use egui::Pos2;
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -50,7 +50,7 @@ fn the_context_menu_groups_the_copy_commands_under_copy_as() {
     let at = text_center(&shapes, "Copy link to selection");
     u.button(at, true);
     u.button(at, false);
-    assert_eq!(*copied.lock().unwrap(), vec![format!("figcraft://node/{}", f.0)], "the link to the frame");
+    assert_eq!(*copied.lock().unwrap(), vec![format!("genfig://node/{}", f.0)], "the link to the frame");
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
     assert!(u.app.ui.context_menu.is_none(), "the menu closes");
 }
@@ -154,7 +154,7 @@ fn cmd_l_with_nothing_selected_copies_the_pages_link() {
     u.frame(vec![]);
     cmd_l(&mut u);
     assert_ne!(page, frame);
-    assert_eq!(*copied.lock().unwrap(), [format!("figcraft://node/{}", page.0)]);
+    assert_eq!(*copied.lock().unwrap(), [format!("genfig://node/{}", page.0)]);
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
 }
 
@@ -176,7 +176,7 @@ fn copying_a_link_on_a_frame_inside_a_selected_section_links_that_frame() {
         crate::canvas::open_context_menu(&mut u.app, at, false);
         crate::menus::invoke(&mut u.app, "edit.copyLink");
         let last = copied.lock().unwrap().last().cloned();
-        assert_eq!(last, Some(format!("figcraft://node/{}", frame.0)), "the frame at x={x}");
+        assert_eq!(last, Some(format!("genfig://node/{}", frame.0)), "the frame at x={x}");
     }
 }
 
@@ -198,12 +198,12 @@ fn copying_a_link_from_a_frames_name_label_links_that_frame() {
     crate::canvas::open_context_menu(&mut u.app, at, false);
     assert_eq!(u.app.session.selection(), vec![a], "the label's frame is selected");
     crate::menus::invoke(&mut u.app, "edit.copyLink");
-    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("figcraft://node/{}", a.0)));
+    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("genfig://node/{}", a.0)));
 }
 
 /// Two overlapping rectangles, the upper one locked; the menu opens on the overlap with nothing
 /// selected. Returns the app's UI and the ids (lower, locked).
-fn overlap_ui() -> (Ui, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn overlap_ui() -> (Ui, genfig_doc::NodeId, genfig_doc::NodeId) {
     let mut s = Session::new();
     let lower = id(&s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 80, "height": 80, "name": "Lower"})).unwrap());
     let upper = id(&s.execute("shape.rectangle", &json!({"x": 120, "y": 120, "width": 80, "height": 80, "name": "Upper"})).unwrap());
@@ -310,7 +310,7 @@ fn cmd_l_copies_the_link_of_the_selected_frame() {
     u.app.services = Box::new(Copied(copied.clone()));
     u.frame(vec![]);
     cmd_l(&mut u);
-    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("figcraft://node/{}", frame.0)));
+    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("genfig://node/{}", frame.0)));
 }
 
 #[test]
@@ -333,6 +333,6 @@ fn the_inspect_header_copies_the_selected_layers_link() {
     click(&mut u, centre(&button));
     // The selected layer's link, not its parent's; the same text every agent id parameter takes.
     assert_eq!(*copied.lock().unwrap(), vec![rect.link()]);
-    assert_eq!(rect.link().parse::<figcraft_doc::NodeId>(), Ok(rect));
+    assert_eq!(rect.link().parse::<genfig_doc::NodeId>(), Ok(rect));
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
 }

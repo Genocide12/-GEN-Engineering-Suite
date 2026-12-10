@@ -1,4 +1,4 @@
-//! tangency-labs/solidcraft#15140: a ball corner of three equal rounds where fewer than two of
+//! tangency-labs/gensolid#15140: a ball corner of three equal rounds where fewer than two of
 //! the faces are planes. Its centre has no closed form, so `blend::blend_corner::ball`'s
 //! certified root proves it (`ball_certified_root`, the fork's `sm_BallCertifiedRoot`, its
 //! Krawczyk test through the crate's one operator since #15502).

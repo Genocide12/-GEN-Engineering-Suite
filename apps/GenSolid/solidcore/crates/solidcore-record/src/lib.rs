@@ -16,21 +16,21 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::disallowed_methods)]
 
-// The record's types are SolidCraft's wire format, carried over as it is: each type says what it
+// The record's types are GenSolid's wire format, carried over as it is: each type says what it
 // is, its formula and its SMLib and STEP counterparts, and its fields are the names in that
-// formula (SolidCraft's docs/native-brep.md), so fields and variants are not documented one by
+// formula (GenSolid's docs/native-brep.md), so fields and variants are not documented one by
 // one.
 pub mod accuracy;
 #[allow(missing_docs)]
 pub mod brep;
 pub mod curve_query;
-// A sheet metal part's surfaces are SolidCraft's saved-model wire format, carried over as it is:
+// A sheet metal part's surfaces are GenSolid's saved-model wire format, carried over as it is:
 // each type says what it is, and its fields are the names it says.
 #[allow(missing_docs)]
 pub mod facets;
 pub mod native;
 pub mod plane;
-// Profiles are SolidCraft's sketch wire format, carried over as it is: each variant says what it
+// Profiles are GenSolid's sketch wire format, carried over as it is: each variant says what it
 // is and its fields are the names in its formula.
 #[allow(missing_docs)]
 pub mod profile;

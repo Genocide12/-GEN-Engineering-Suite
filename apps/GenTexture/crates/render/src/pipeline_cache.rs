@@ -34,7 +34,7 @@ pub(crate) fn for_device(device: &wgpu::Device, role: &str) -> std::sync::Arc<cr
     let location = if let Some((folder, version)) = PROFILE.get() {
         Some((folder.join(role), version.as_str()))
     } else {
-        dirs::cache_dir().map(|root| (root.join("texturecraft/shaders").join(role), env!("CARGO_PKG_VERSION")))
+        dirs::cache_dir().map(|root| (root.join("gentexture/shaders").join(role), env!("CARGO_PKG_VERSION")))
     };
     if let Some((folder, version)) = location
         && compiles.open_cache(device, &folder, version)

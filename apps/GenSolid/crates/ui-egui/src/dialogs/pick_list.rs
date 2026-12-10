@@ -4,7 +4,7 @@ use crate::{
     dialogs_frame::{PathRow, path_entries},
     selection,
 };
-use solidcraft_engine::{doc::ModelState, pick_pieces::grouped_selection_in};
+use gensolid_engine::{doc::ModelState, pick_pieces::grouped_selection_in};
 use std::sync::{Arc, Weak};
 
 #[derive(Debug)]

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/filmcraft-<version>-macos-<arch>.dmg          FilmCraft.app on a drag-to-Applications DMG
-#   $DIST/filmcraft-cli-<version>-macos-<arch>.zip      the headless CLI, for use without the app
+#   $DIST/genfilm-<version>-macos-<arch>.dmg          GenFilm.app on a drag-to-Applications DMG
+#   $DIST/genfilm-cli-<version>-macos-<arch>.zip      the headless CLI, for use without the app
 #
-# FilmCraft.app also carries the CLI matching it, at Contents/MacOS/filmcraft-cli (see below).
+# GenFilm.app also carries the CLI matching it, at Contents/MacOS/genfilm-cli (see below).
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
 #
@@ -41,9 +41,9 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/FilmCraft.app"
-DMG="$DIST/filmcraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/filmcraft-cli-$VERSION-macos-$ARCH.zip"
+APP="$WORK/GenFilm.app"
+DMG="$DIST/genfilm-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/genfilm-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
 if [[ "$IDENTITY" = "-" ]]; then
@@ -54,14 +54,14 @@ else
   warn "macOS: APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID incomplete; signed but not notarized"
 fi
 
-echo "==> FilmCraft $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
+echo "==> GenFilm $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
 
 # ---- build -------------------------------------------------------------------------------------
 if [[ "$SKIP_BUILD" = 0 ]]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
   # Official packages include Kokoro natural voices (downloaded on first use). #2318 #3773
-  (cd "$ROOT" && cargo build --release --locked -p filmcraft -p filmcraft-cli --features filmcraft/neural-voices "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p genfilm -p genfilm-cli --features genfilm/neural-voices "${args[@]}")
 fi
 
 rm -rf "$WORK"
@@ -71,7 +71,7 @@ case "$ARCH" in
   aarch64)   want_archs="arm64" ;;
   x86_64)    want_archs="x86_64" ;;
 esac
-for bin in filmcraft filmcraft-cli; do
+for bin in genfilm genfilm-cli; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   if [[ "${#inputs[@]}" -eq 1 ]]; then
@@ -134,20 +134,20 @@ notarize() {
   fi
 }
 
-# ---- FilmCraft.app ----------------------------------------------------------------------------
+# ---- GenFilm.app ----------------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
-cp "$WORK/bin/filmcraft" "$APP/Contents/MacOS/FilmCraft"
+cp "$WORK/bin/genfilm" "$APP/Contents/MacOS/GenFilm"
 # The CLI rides along, so an agent always has the one matching this app. Contents/MacOS is where
-# ArtCraft Launcher's AI agents switch looks for a Craft app's CLI on macOS, and from there
-# `filmcraft-cli mcp` can open this app (`open -a`) when Settings > AI Integrations > When FilmCraft
+# GenArt Launcher's AI agents switch looks for a Craft app's CLI on macOS, and from there
+# `genfilm-cli mcp` can open this app (`open -a`) when Settings > AI Integrations > When GenFilm
 # Is Closed says to launch it.
-cp "$WORK/bin/filmcraft-cli" "$APP/Contents/MacOS/filmcraft-cli"
-cp "$ROOT/assets/app-icon/filmcraft.icns" "$APP/Contents/Resources/FilmCraft.icns"
+cp "$WORK/bin/genfilm-cli" "$APP/Contents/MacOS/genfilm-cli"
+cp "$ROOT/assets/app-icon/genfilm.icns" "$APP/Contents/Resources/GenFilm.icns"
 cp "$ROOT/NOTICE" "$APP/Contents/Resources/"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
-  -e "s/@BUILD_SHA@/${FILMCRAFT_BUILD_SHA:-unknown}/g" \
+  -e "s/@BUILD_SHA@/${GENFILM_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
@@ -158,14 +158,14 @@ copy_font_licences "$APP/Contents/Resources"
 # The nested code is the main executable and the CLI; frameworks/helpers would be signed here too.
 # The CLI gets the hardened runtime without the app's entitlements (microphone): it records
 # nothing. A CLI that records would need entitlements.plist here too.
-sign --options runtime "$APP/Contents/MacOS/filmcraft-cli"
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/FilmCraft"
+sign --options runtime "$APP/Contents/MacOS/genfilm-cli"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/GenFilm"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
 if [[ "$NOTARIZE" = 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$WORK/FilmCraft-notarize.zip"
-  notarize "$WORK/FilmCraft-notarize.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/GenFilm-notarize.zip"
+  notarize "$WORK/GenFilm-notarize.zip"
   stapler_retry staple "$APP"
   stapler_retry validate "$APP"
   spctl --assess --type execute -vvv "$APP"
@@ -175,7 +175,7 @@ fi
 echo "==> building $DMG"
 STAGE="$WORK/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/FilmCraft.app"
+ditto "$APP" "$STAGE/GenFilm.app"
 ln -s /Applications "$STAGE/Applications"
 # Finder window layout: background, icon size and positions (packaging/macos/dmg/README.md).
 mkdir -p "$STAGE/.background"
@@ -185,7 +185,7 @@ rm -f "$DMG" "$WORK/raw.dmg"
 # makehybrid + convert builds the image without attaching a device, unlike `create -srcfolder`,
 # which is flaky on CI runners ("Resource busy") and hangs in sandboxed sessions.
 # The volume name has no version: .DS_Store finds the background through an alias that includes it.
-hdiutil makehybrid -hfs -hfs-volume-name "FilmCraft" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
+hdiutil makehybrid -hfs -hfs-volume-name "GenFilm" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
 hdiutil convert "$WORK/raw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -f "$WORK/raw.dmg"
 sign "$DMG"
@@ -199,17 +199,17 @@ fi
 
 # ---- CLI ---------------------------------------------------------------------------------------
 echo "==> building $CLI_ZIP"
-CLI_DIR="$WORK/filmcraft-cli-$VERSION-macos-$ARCH"
+CLI_DIR="$WORK/genfilm-cli-$VERSION-macos-$ARCH"
 mkdir -p "$CLI_DIR"
-cp "$WORK/bin/filmcraft-cli" "$CLI_DIR/"
+cp "$WORK/bin/genfilm-cli" "$CLI_DIR/"
 copy_docs "$CLI_DIR"
-sign --options runtime "$CLI_DIR/filmcraft-cli"
-codesign --verify --strict --verbose=2 "$CLI_DIR/filmcraft-cli"
+sign --options runtime "$CLI_DIR/genfilm-cli"
+codesign --verify --strict --verbose=2 "$CLI_DIR/genfilm-cli"
 rm -f "$CLI_ZIP"
 ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 # A bare Mach-O can't carry a stapled ticket; Gatekeeper looks the notarization up online.
 if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
-# The same CLI also ships inside FilmCraft.app; this zip is for using it without the app.
+# The same CLI also ships inside GenFilm.app; this zip is for using it without the app.
 
 # Smoke-test both signed copies: the one inside the app and the standalone one. Each runs where
 # this host can: natively when the build's architecture matches (or is universal), through Rosetta
@@ -229,7 +229,7 @@ smoke_cli() {
     warn "macOS: skipped $cli --version (cannot execute $ARCH binary on $host host)"
   fi
 }
-smoke_cli "$APP/Contents/MacOS/filmcraft-cli"
-smoke_cli "$CLI_DIR/filmcraft-cli"
+smoke_cli "$APP/Contents/MacOS/genfilm-cli"
+smoke_cli "$CLI_DIR/genfilm-cli"
 echo "==> done"
 ls -lh "$DMG" "$CLI_ZIP"

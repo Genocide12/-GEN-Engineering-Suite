@@ -7,7 +7,7 @@ use super::*;
 use crate::scenario::Harness;
 use crate::test_support::play;
 use serde_json::Value;
-use solidcraft_engine::doc::SolvedSketch;
+use gensolid_engine::doc::SolvedSketch;
 use std::cell::Cell;
 
 thread_local! {

@@ -9,7 +9,7 @@ export interface SessionCredits {
 
 export class CreditsApi extends ApiManager {
   public GetSessionCredits(): Promise<ApiResponse<SessionCredits>> {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/credits/namespace/artcraft`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/credits/namespace/genart`;
 
     return this.get<{
       success: boolean;

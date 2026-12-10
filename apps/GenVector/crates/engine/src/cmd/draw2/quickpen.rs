@@ -1,8 +1,8 @@
 //! The Quick Pen tool's commands: `path.quickPen` draws a path of straight lines and circular arcs,
 //! and `path.quickPenLength` makes the line or arc at an end of a path longer or shorter.
 
-use vectorcraft_tools::quickpen::length as qpl;
-use vectorcraft_tools::quickpen::{self as qp, Piece, Stroke};
+use genvector_tools::quickpen::length as qpl;
+use genvector_tools::quickpen::{self as qp, Piece, Stroke};
 
 use super::common::{path_kind, path_mut, point_entry, usize_opt, within_input_bound};
 use super::{Color, Paint, PathData, Result, Session, SubPath, Value, add_look, bad, json, number_or, object_param, switch_or};

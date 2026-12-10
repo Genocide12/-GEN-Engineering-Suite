@@ -5,8 +5,8 @@
 
 use craft_geom::{Affine, FillRule};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, LiveShape, Node, NodeKind};
 
 use super::super::super::layer::make_layer;
 use super::super::super::newart::NewArt;

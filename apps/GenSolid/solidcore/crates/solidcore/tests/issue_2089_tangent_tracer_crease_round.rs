@@ -1,15 +1,15 @@
 //! tangency-labs/solidcore#2089: with the tangent curve tracer (WR-75, then the opt-in
 //! `ssi_tangent_curve_tracer`) on, an r 1 crease round failed with fillet code 3
-//! ("Fillet Corner Error: Corner Edge Computation Failure"). SolidCraft hit it once the
+//! ("Fillet Corner Error: Corner Edge Computation Failure"). GenSolid hit it once the
 //! r 2 round it runs onto is a plain B-spline surface; with only the two fillet fixes
-//! below (not SolidCraft's whole preset) the round fails as built too.
+//! below (not GenSolid's whole preset) the round fails as built too.
 //!
 //! A block x 0..40, y -5..5, z 0..15 and a cylinder r 10, height 30 on the Z axis (both
-//! extruded, the circle's seam at 0.6131 rad as SolidCraft's), joined; the concave arc
+//! extruded, the circle's seam at 0.6131 rad as GenSolid's), joined; the concave arc
 //! where the block's top meets the cylinder is rounded r 2. Then the block's top edge
 //! along y = 5 and the crease running up from it between the side face and the arc
 //! round are rounded r 1, with that round's surface replaced by its NURBS form
-//! (`turn_to_nurbs`; SolidCraft's flat conversion writes it that way).
+//! (`turn_to_nurbs`; GenSolid's flat conversion writes it that way).
 //!
 //! At the crease's upper end the r 1 round's surface runs on tangent to the cylinder.
 //! There the tracer traced a crossing branch through the contact points along that
@@ -81,7 +81,7 @@ fn pick(k: &Kernel, b: &Brep, points: &[[f64; 3]]) -> Vec<EdgeId> {
         .collect()
 }
 
-/// SolidCraft's round: the per-edge constant-radius setup, corners, then filleting;
+/// GenSolid's round: the per-edge constant-radius setup, corners, then filleting;
 /// the executive's error code (0 on success, after `StitchAndOrient`).
 fn round(k: &mut Kernel, b: &mut Brep, points: &[[f64; 3]], r: f64) -> i32 {
     let edges = pick(k, b, points);
@@ -251,7 +251,7 @@ struct Built {
     definition: [(f64, usize); 2],
 }
 
-/// The crease round's error code and, when it builds, what it gives. SolidCraft's fixes
+/// The crease round's error code and, when it builds, what it gives. GenSolid's fixes
 /// (every `UpstreamFixes` field), so both rounds are built
 /// by the blend corner, the construction kept since WR-641's
 /// `fillet_through_extended_rail_end` was removed (#2500).

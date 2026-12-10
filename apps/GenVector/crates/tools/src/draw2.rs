@@ -12,7 +12,7 @@ use craft_geom::{Affine, Anchor, AnchorKind, BezPath, PathData, Point, SubPath, 
 use craft_pathops as po;
 use craft_pathops::{Cap, Join};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_doc::{NodeId, NodeKind};
 
 use crate::{Action, PenPose, Tool, ToolContext};
 
@@ -52,7 +52,7 @@ pub const SMOOTH_MAX_TOLERANCE: f64 = 100.0 / 0.0313;
 
 /// The range (points) of `path.smoothRegion`'s `radius`, `path.joinScrub`'s `tolerance` and
 /// `path.eraseSegments`' `width`, which the tools send as screen pixels divided by the zoom.
-/// VectorCraft's own range.
+/// GenVector's own range.
 pub const REACH_RANGE: (f64, f64) = (0.001, 1000.0);
 
 /// Whether segment `i` of `sp` is straight, so the Smooth tool leaves it as it is: its handles lie
@@ -93,9 +93,9 @@ pub fn pressure_size(size: f64, variation: f64, pressure: f64) -> f64 {
 pub const MIN_BRUSH_SIZE: f64 = 0.1;
 
 /// The modes the Blob Brush's Size takes (`sizeMode`). The Eraser's Size takes every
-/// [`vectorcraft_brush::Variation`].
-pub const BLOB_SIZE_MODES: [vectorcraft_brush::Variation; 3] =
-    [vectorcraft_brush::Variation::Fixed, vectorcraft_brush::Variation::Pressure, vectorcraft_brush::Variation::StylusWheel];
+/// [`genvector_brush::Variation`].
+pub const BLOB_SIZE_MODES: [genvector_brush::Variation; 3] =
+    [genvector_brush::Variation::Fixed, genvector_brush::Variation::Pressure, genvector_brush::Variation::StylusWheel];
 
 /// A pen's tilt as a lean on the page (each tilt's tangent) and its angle from upright in degrees,
 /// as Pointer Events' tiltX and tiltY convert to an altitude and an azimuth.
@@ -353,7 +353,7 @@ fn swept_tip_area(pts: &[Point], size: f64, stretch: Affine) -> PathData {
 
 /// Visit `n` and everything inside it, depth first in paint order, but a Shaper Group's original
 /// shapes (its first child), which are not shown.
-pub(crate) fn walk_shown<'a>(n: &'a vectorcraft_doc::Node, f: &mut impl FnMut(&'a vectorcraft_doc::Node)) {
+pub(crate) fn walk_shown<'a>(n: &'a genvector_doc::Node, f: &mut impl FnMut(&'a genvector_doc::Node)) {
     f(n);
     for c in n.children().into_iter().flatten().skip(usize::from(n.extras().shaper.is_some())) {
         walk_shown(c, f);
@@ -363,7 +363,7 @@ pub(crate) fn walk_shown<'a>(n: &'a vectorcraft_doc::Node, f: &mut impl FnMut(&'
 /// Visit the nodes the anchor tools and the Lasso may pick, bottom to top ([`walk_shown`]). In
 /// isolation mode that is the isolated object and its contents, so in Construction mode, where a
 /// Shaper Group's original shapes are isolated, it visits them.
-pub(crate) fn walk_pickable<'a>(cx: &ToolContext<'a>, mut f: impl FnMut(&'a vectorcraft_doc::Node)) {
+pub(crate) fn walk_pickable<'a>(cx: &ToolContext<'a>, mut f: impl FnMut(&'a genvector_doc::Node)) {
     if let Some(id) = cx.isolation
         && let Some(n) = cx.doc.node(id)
     {
@@ -387,7 +387,7 @@ pub(crate) fn anchor_owners(cx: &ToolContext) -> Vec<NodeId> {
 }
 
 fn candidates(cx: &ToolContext, path_type: bool) -> Vec<NodeId> {
-    let picks = |n: &vectorcraft_doc::Node| n.path_data().is_some() || (path_type && crate::select::is_path_type(n));
+    let picks = |n: &genvector_doc::Node| n.path_data().is_some() || (path_type && crate::select::is_path_type(n));
     let mut v: Vec<NodeId> = cx.selection.objects.iter().copied().filter(|id| cx.doc.node(*id).is_some_and(picks)).collect();
     let mut rest = vec![];
     walk_pickable(cx, |n| {
@@ -440,7 +440,7 @@ pub(crate) fn shown_anchor_owners(cx: &ToolContext) -> Vec<NodeId> {
 }
 
 fn shown(cx: &ToolContext, path_type: bool) -> Vec<NodeId> {
-    fn inside(n: &vectorcraft_doc::Node, v: &mut Vec<NodeId>) {
+    fn inside(n: &genvector_doc::Node, v: &mut Vec<NodeId>) {
         match &n.kind {
             NodeKind::Path { guide: false, .. } => v.push(n.id),
             // A Shape Builder group's first child is its shaper, not art.
@@ -476,7 +476,7 @@ pub(crate) fn hit_owner_anchor(cx: &ToolContext, p: Point, tol: f64) -> Option<(
 }
 
 /// Nearest anchor within `tol` on the first of `ids` that has one: (path, subpath, anchor). Type on
-/// a path among `ids` offers its path's anchors ([`vectorcraft_doc::Node::anchor_path`]).
+/// a path among `ids` offers its path's anchors ([`genvector_doc::Node::anchor_path`]).
 pub(crate) fn anchor_in(cx: &ToolContext, ids: impl IntoIterator<Item = NodeId>, p: Point, tol: f64) -> Option<(NodeId, usize, usize)> {
     let mut best: Option<((NodeId, usize, usize), f64)> = None;
     for id in ids {

@@ -10,7 +10,7 @@ use craft::ui::sections::Section;
 use craft::ui::shell::{RecentFile, ShellWords, StartAction, StartLayout, StartLink, StartPlace, StartScreen, Template};
 use craft::ui::style::{SurfaceKind, TypeRole};
 
-use super::{Ui, VectorcraftApp, json};
+use super::{Ui, GenVectorApp, json};
 
 /// The presets the Home screen offers as templates (`file.newPresets`).
 const TEMPLATES: [&str; 6] = ["Letter", "A4", "Web 1920×1080", "Phone 390×844", "Postcard", "Social Square Post 1080×1080"];
@@ -27,7 +27,7 @@ const FOUR: &[ColumnWidth] = &[ColumnWidth::fill(1.0); 4];
 const TWO: &[ColumnWidth] = &[ColumnWidth::fill(1.0); 2];
 
 /// The Home screen (`app.home`; with no document open, unless its preference is off).
-pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
+pub(super) fn home(app: &mut GenVectorApp, ui: &mut Ui, rect: egui::Rect) {
     let recent: Vec<RecentFile> = crate::io::recent_files(app)
         .iter()
         .map(|path| {
@@ -37,7 +37,7 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
         .collect();
     let mut templates: Vec<Template> = TEMPLATES
         .iter()
-        .filter_map(|name| vectorcraft_engine::cmd::newdoc::find(&app.session, name))
+        .filter_map(|name| genvector_engine::cmd::newdoc::find(&app.session, name))
         .map(|s| Template::new(s.name.clone(), s.name.clone(), s.size_label()).page(s.width, s.height))
         .collect();
     templates.push(Template::new(NEW_DIALOG_CARD, tl!("More Settings"), tl!("Custom size and units")));
@@ -63,7 +63,7 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
     // Learn follows the presets, which stand right under New and Open as in production 0.24.1.
     let start = StartScreen::new(Bind::bound(&mut app.ui.home_view), Bind::bound(&mut app.ui.home_sort), &recent)
         .layout(StartLayout::Column)
-        .title(tl!("Welcome to VectorCraft"))
+        .title(tl!("Welcome to GenVector"))
         .subtitle(tl!("Vector illustration — fast, open, scriptable."))
         .new_label(tl!("New file"))
         .open_label(tl!("Open"))
@@ -84,7 +84,7 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
     }
 }
 
-/// VectorCraft's heading for the Home screen's recent files, "Recent Files", over the framework's "Recent". Outside
+/// GenVector's heading for the Home screen's recent files, "Recent Files", over the framework's "Recent". Outside
 /// English, a language whose catalog does not translate it keeps the framework's translation.
 // Workaround for craft-libs#4890: once the craft-libs pin includes it, the start screen's `recent_title` heads the
 // list, and this word row is removed.
@@ -96,8 +96,8 @@ fn recent_words(lang: crate::i18n::Lang) -> Option<WordRows> {
 }
 
 /// What the start screen's user did. A command that fails says why in the status bar (#6160).
-fn run_action(app: &mut VectorcraftApp, action: StartAction) {
-    fn run(app: &mut VectorcraftApp, id: &str, params: serde_json::Value) {
+fn run_action(app: &mut GenVectorApp, action: StartAction) {
+    fn run(app: &mut GenVectorApp, id: &str, params: serde_json::Value) {
         if let Err(e) = app.run(id, params) {
             app.status(e);
         }

@@ -4,11 +4,11 @@
 
 use craft_geom::{Rect, shapes};
 use craft_svg::tree::draw::resvg;
-use vectorcraft_color::Color;
-use vectorcraft_doc::live::{GradientMesh, MeshAppearance};
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_svg::{ExportOptions, export};
-use vectorcraft_testkit::raster::{Image, channel_diff, render_artboard};
+use genvector_color::Color;
+use genvector_doc::live::{GradientMesh, MeshAppearance};
+use genvector_doc::{Document, Node, NodeKind};
+use genvector_svg::{ExportOptions, export};
+use genvector_testkit::raster::{Image, channel_diff, render_artboard};
 
 /// A 200 × 200 pt document with a `rows` × `cols` mesh over (20, 20)–(180, 180), each point
 /// coloured by `color(row, col)`.

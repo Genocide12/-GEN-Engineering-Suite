@@ -4,8 +4,8 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{ConsoleLine, ExportJob};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{ConsoleLine, ExportJob};
 
 /// A scratch folder that is removed when it goes out of scope, so a failing test leaves nothing behind.
 struct Scratch(std::path::PathBuf);
@@ -24,12 +24,12 @@ impl Drop for Scratch {
 }
 
 /// The Export textures window writing into a scratch folder of its own for `name`
-fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, Scratch) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(name: &str) -> (Harness<'static, GenTextureApp>, Scratch) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     let dir = std::env::temp_dir().join(format!("tc-export-usd-asset-{name}-{}", std::process::id()));
@@ -41,12 +41,12 @@ fn harness(name: &str) -> (Harness<'static, TextureCraftApp>, Scratch) {
     (h, dir)
 }
 
-fn checkbox<'a>(h: &'a Harness<'static, TextureCraftApp>) -> egui_kittest::Node<'a> {
+fn checkbox<'a>(h: &'a Harness<'static, GenTextureApp>) -> egui_kittest::Node<'a> {
     h.get_by_role_and_label(egui::Role::CheckBox, "Export USD asset")
 }
 
 /// Click Export and run frames until the export ends
-fn export(h: &mut Harness<'static, TextureCraftApp>) {
+fn export(h: &mut Harness<'static, GenTextureApp>) {
     h.get_all_by_label("Export").last().unwrap().click();
     for _ in 0..64 {
         h.run_steps(1);
@@ -120,7 +120,7 @@ fn only_the_exported_texture_sets_have_textures() {
     h.run_steps(3);
     export(&mut h);
 
-    let first = texturecraft_engine::formats::export::sanitize_file_stem(&h.state().session.doc.project.texture_sets[0].name);
+    let first = gentexture_engine::formats::export::sanitize_file_stem(&h.state().session.doc.project.texture_sets[0].name);
     let files = referenced_files(&dir);
     assert!(!files.is_empty());
     assert!(files.iter().all(|f| !f.starts_with(&format!("material_ball_{first}_"))), "the skipped texture set has none: {files:?}");
@@ -215,7 +215,7 @@ fn an_asset_that_cannot_be_written_shows_an_error_toast_and_the_textures_stay() 
 }
 
 /// A running USD export that has already written texture sets 0 and 1 (the `tag` of each sent command tells them apart)
-fn running_with_two_sent(h: &mut Harness<'static, TextureCraftApp>, dir: &std::path::Path) {
+fn running_with_two_sent(h: &mut Harness<'static, GenTextureApp>, dir: &std::path::Path) {
     let sets = h.state().session.set_count();
     let params = serde_json::json!({"dir": dir.display().to_string()});
     let pending: Vec<(usize, serde_json::Value)> = (0..sets).cycle().take(sets * 8).map(|ts| (ts, params.clone())).collect();
@@ -226,7 +226,7 @@ fn running_with_two_sent(h: &mut Harness<'static, TextureCraftApp>, dir: &std::p
 }
 
 /// The `ts` of the sent commands that carry `tag`
-fn sent_ts(h: &Harness<'static, TextureCraftApp>, tag: u64) -> Vec<u64> {
+fn sent_ts(h: &Harness<'static, GenTextureApp>, tag: u64) -> Vec<u64> {
     let job = h.state().ui.export.job.as_ref().expect("the export is still running");
     job.sent.iter().filter(|params| params["tag"] == tag).map(|params| params["ts"].as_u64().unwrap()).collect()
 }
@@ -241,7 +241,7 @@ fn the_sent_commands_of_a_running_export_follow_their_texture_sets_when_they_mov
     // The two texture sets trade places (names), as a reorder does
     let names: Vec<String> = h.state().session.doc.project.texture_sets.iter().map(|t| t.name.clone()).collect();
     for (ts, name) in [(0, "swap"), (1, names[0].as_str()), (0, names[1].as_str())] {
-        texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
+        gentexture_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": ts, "name": name})).unwrap();
     }
     h.run_steps(1);
     assert_eq!((sent_ts(&h, 0), sent_ts(&h, 1)), (vec![1], vec![0]), "each command stays with its texture set");
@@ -254,7 +254,7 @@ fn the_sent_command_of_a_texture_set_that_leaves_the_export_is_dropped() {
     h.run_steps(1);
 
     // A rename the export cannot follow takes the texture set out of it
-    texturecraft_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": 1, "name": "renamed"})).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "textureSet.rename", &serde_json::json!({"ts": 1, "name": "renamed"})).unwrap();
     h.run_steps(1);
     assert_eq!((sent_ts(&h, 0), sent_ts(&h, 1)), (vec![0], vec![]));
 }

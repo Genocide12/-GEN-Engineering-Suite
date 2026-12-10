@@ -4,8 +4,8 @@
 
 use craft_geom::{Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, NodeKind};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use genvector_doc::{LiveShape, NodeKind};
+use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 

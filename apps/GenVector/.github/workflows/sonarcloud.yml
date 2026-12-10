@@ -5,7 +5,7 @@ name: SonarCloud
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: [VectorCraft unsigned nightly]
+    workflows: [GenVector unsigned nightly]
     types: [requested]
     branches: [main]
   pull_request:

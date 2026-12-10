@@ -1,9 +1,9 @@
 use super::{curvature_tuning::CurvatureTuning, sampling::interpolate, source::Source};
 use crate::tracing::Ray;
 use rayon::prelude::*;
-use texturecraft_core::{BakeSettings, BakedMap, CurvatureMethod};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Hit, Mesh, Surface};
+use gentexture_core::{BakeSettings, BakedMap, CurvatureMethod};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Hit, Mesh, Surface};
 
 const RING_COUNT: usize = 4;
 const WALL_RADIUS_TEXELS: f32 = 1.5;

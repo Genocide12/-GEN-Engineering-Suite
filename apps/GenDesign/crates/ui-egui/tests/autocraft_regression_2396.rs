@@ -1,7 +1,7 @@
 //! Text Frame Options (Cmd+B) work while typing in a text frame, not only with a frame selected.
 
-use designcraft_engine::Session;
-use designcraft_engine::doc::ItemId;
+use gendesign_engine::Session;
+use gendesign_engine::doc::ItemId;
 use serde_json::json;
 
 #[test]

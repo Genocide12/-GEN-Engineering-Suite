@@ -137,7 +137,7 @@
     "extrude"
   ],
   "ungraded": [
-    "construction: SolidCraft computes it"
+    "construction: GenSolid computes it"
   ],
   "what": "an axis on the straight top-back edge of a box",
   "why_not": []

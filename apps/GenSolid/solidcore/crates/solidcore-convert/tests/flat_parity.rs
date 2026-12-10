@@ -1,6 +1,6 @@
-//! Parity with SolidCraft's flat-array hop (#3137): every operand record of the rig corpus
-//! (`crates/solidcore/tests/kernel_cases/`) is what SolidCraft's flat export wrote (record →
-//! arrays → kernel → arrays → record), or, for a body SolidCraft made or read itself (not
+//! Parity with GenSolid's flat-array hop (#3137): every operand record of the rig corpus
+//! (`crates/solidcore/tests/kernel_cases/`) is what GenSolid's flat export wrote (record →
+//! arrays → kernel → arrays → record), or, for a body GenSolid made or read itself (not
 //! `trusted`), what it handed the kernel. Each goes to the kernel ([`to_kernel`]) and back
 //! ([`to_record`]); the record that comes back is compared with the one that went in, field by
 //! field, bit for bit. A difference is classed by where it is (indices dropped) and, for a
@@ -18,8 +18,8 @@
     clippy::print_stderr
 )] // test
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -320,7 +320,7 @@ fn one(name: &str, record: &Record, trusted: bool, fixes: &UpstreamFixes, t: &mu
 }
 
 fn fixes() -> UpstreamFixes {
-    solidcraft_fixes::solidcraft_fixes()
+    gensolid_fixes::gensolid_fixes()
 }
 
 const LABEL: [&str; 6] = [

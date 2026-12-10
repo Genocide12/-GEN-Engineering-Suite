@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-media"
+name = "genfilm-media"
 description = "Media sources: probing, decoding traits, frame cache, generators, stills"
 version.workspace = true
 edition.workspace = true
@@ -21,13 +21,13 @@ craft-psd = { workspace = true }
 craft-tiff-ycbcr = { workspace = true }
 craft-tga = { workspace = true }
 craft-sniff = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
+genfilm-time = { workspace = true }
+genfilm-color = { workspace = true }
+genfilm-frame = { workspace = true }
 craft-audio = { workspace = true, features = ["pcm-encode"] }
 craft-media = { workspace = true }
 craft-media-source = { workspace = true }
-filmcraft-dng = { workspace = true, features = ["serde"] }
+genfilm-dng = { workspace = true, features = ["serde"] }
 craft-dpx = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
@@ -35,8 +35,8 @@ thiserror = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "tiff", "bmp"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
-filmcraft-dng = { workspace = true, features = ["writer", "serde"] }
+genfilm-testkit = { workspace = true }
+genfilm-dng = { workspace = true, features = ["writer", "serde"] }
 serde_json = { workspace = true }
 # APNG fixtures for the animated-image tests (the image crate does not encode APNG)
 png = "0.18"

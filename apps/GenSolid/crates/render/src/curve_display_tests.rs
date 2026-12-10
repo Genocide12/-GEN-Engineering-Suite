@@ -427,8 +427,8 @@ fn sampler_cost_against_the_reference() {
 
 // Silhouette extraction is another display-only approximation, tested here with
 // the other tessellated display paths rather than in a per-regression test file.
-fn silhouette_cylinder(split_vertices: bool) -> solidcraft_geom::Mesh {
-    let mut mesh = solidcraft_geom::Mesh::default();
+fn silhouette_cylinder(split_vertices: bool) -> gensolid_geom::Mesh {
+    let mut mesh = gensolid_geom::Mesh::default();
     const SLICES: usize = 32;
     for i in 0..SLICES {
         let angle = std::f64::consts::TAU * i as f64 / SLICES as f64;
@@ -457,7 +457,7 @@ fn silhouette_cylinder(split_vertices: bool) -> solidcraft_geom::Mesh {
     mesh
 }
 
-fn prepare_silhouettes(mesh: &solidcraft_geom::Mesh, max_edges: usize) -> crate::PreparedSilhouettes {
+fn prepare_silhouettes(mesh: &gensolid_geom::Mesh, max_edges: usize) -> crate::PreparedSilhouettes {
     let mut builder = crate::SilhouetteBuilder::new(max_edges);
     let mut zero = 0;
     assert!(!builder.advance(mesh, &mut zero));
@@ -512,7 +512,7 @@ fn mesh_silhouettes_show_two_straight_cylinder_sides_and_follow_the_camera() {
 
 #[test]
 fn mesh_silhouettes_ignore_invalid_planar_and_nonmanifold_edges_under_a_budget() {
-    use solidcraft_geom::Mesh;
+    use gensolid_geom::Mesh;
     let planar = Mesh {
         positions: vec![Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y, Vec3::Y, Vec3::new(f64::NAN, 0.0, 0.0)],
         triangles: vec![[0, 1, 2], [0, 2, 3], [0, 0, 1], [0, 1, 4], [0, 1, u32::MAX]],
@@ -536,8 +536,8 @@ fn mesh_silhouettes_ignore_invalid_planar_and_nonmanifold_edges_under_a_budget()
     assert!(prepared.candidates().is_empty());
 }
 
-fn silhouette_cone() -> solidcraft_geom::Mesh {
-    let mut mesh = solidcraft_geom::Mesh { positions: vec![Vec3::Z, -Vec3::Z], ..Default::default() };
+fn silhouette_cone() -> gensolid_geom::Mesh {
+    let mut mesh = gensolid_geom::Mesh { positions: vec![Vec3::Z, -Vec3::Z], ..Default::default() };
     const SLICES: u32 = 32;
     for i in 0..SLICES {
         let angle = std::f64::consts::TAU * f64::from(i) / f64::from(SLICES);
@@ -549,10 +549,10 @@ fn silhouette_cone() -> solidcraft_geom::Mesh {
     mesh
 }
 
-fn silhouette_sphere() -> solidcraft_geom::Mesh {
+fn silhouette_sphere() -> gensolid_geom::Mesh {
     // The two poles each have one exact vertex; no near-zero-radius rings or
     // coincident pole triangles are needed to close this sphere.
-    let mut mesh = solidcraft_geom::Mesh { positions: vec![Vec3::Z, -Vec3::Z], ..Default::default() };
+    let mut mesh = gensolid_geom::Mesh { positions: vec![Vec3::Z, -Vec3::Z], ..Default::default() };
     const LATITUDES: u32 = 12;
     const LONGITUDES: u32 = 24;
     let index = |latitude: u32, longitude: u32| 2 + (latitude - 1) * LONGITUDES + longitude % LONGITUDES;
@@ -575,8 +575,8 @@ fn silhouette_sphere() -> solidcraft_geom::Mesh {
     mesh
 }
 
-fn silhouette_torus() -> solidcraft_geom::Mesh {
-    let mut mesh = solidcraft_geom::Mesh::default();
+fn silhouette_torus() -> gensolid_geom::Mesh {
+    let mut mesh = gensolid_geom::Mesh::default();
     const MAJOR: u32 = 32;
     const MINOR: u32 = 16;
     let index = |u: u32, v: u32| (u % MAJOR) * MINOR + v % MINOR;
@@ -643,7 +643,7 @@ fn mesh_silhouettes_close_cone_sphere_and_torus_outlines_in_both_projections() {
 #[test]
 fn mesh_silhouettes_connect_sphere_poles_and_skip_degenerate_pole_triangles() {
     let mut sphere = silhouette_sphere();
-    let prepare = |mesh: &solidcraft_geom::Mesh| {
+    let prepare = |mesh: &gensolid_geom::Mesh| {
         prepare_silhouettes(mesh, 10_000)
             .candidates()
             .iter()

@@ -2,11 +2,11 @@
 use crate::Session;
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::construct::ConstructGeom;
-use solidcraft_doc::{Document, FeatureKind, PlaneRef};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Plane, Vec3};
+use gensolid_derive::json;
+use gensolid_doc::construct::ConstructGeom;
+use gensolid_doc::{Document, FeatureKind, PlaneRef};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::{Plane, Vec3};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap_or_else(|e| panic!("{command} {params}: {e}"))
@@ -21,7 +21,7 @@ fn plane(s: &Session, name: &str) -> Plane {
 }
 
 fn volume(s: &Session) -> f64 {
-    s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum()
+    s.model.state().bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).sum()
 }
 
 #[test]
@@ -461,7 +461,7 @@ fn offset_plane_from_an_l_shaped_face_sits_over_its_area_centroid() {
 #[test]
 fn an_older_offset_plane_from_a_face_keeps_its_origin() {
     // As 0.59 saved a 40 x 20 x 10 box with a plane 5 mm over its top.
-    let saved = r#"{"features":[{"body_names":["Body1"],"corner":[0.0,0.0,0.0],"height":"10","id":1,"length":"40","name":"Block","operation":"new_body","param_names":["d1","d2","d3"],"suppressed":false,"type":"box","width":"20"},{"id":2,"name":"FromFace","param_names":["d4"],"plane":{"base":{"anchor":{"author_path":[],"component":0,"coordinates":[0.0,0.0],"path":[],"target":{"body":"Body1","certificate":{"axis":2,"high":true,"kind":"box"},"name":"F1:+z","origin_feature":1,"point":[0.0,0.0,10.0]},"x_axis":[1.0,0.0]},"at":[30.0,15.0,10.0],"name":"F1:+z","plane":{"origin":[0.0,0.0,10.0],"x_dir":[1.0,0.0,0.0],"y_dir":[0.0,1.0,0.0]},"type":"face"},"distance":"5","type":"offset"},"suppressed":false,"type":"construction_plane"}],"format":"solidcraft/84","name":"before","next_component_color_index":0,"next_id":3,"params":[],"reserved_body_names":["Body1"],"units":"mm"}"#;
+    let saved = r#"{"features":[{"body_names":["Body1"],"corner":[0.0,0.0,0.0],"height":"10","id":1,"length":"40","name":"Block","operation":"new_body","param_names":["d1","d2","d3"],"suppressed":false,"type":"box","width":"20"},{"id":2,"name":"FromFace","param_names":["d4"],"plane":{"base":{"anchor":{"author_path":[],"component":0,"coordinates":[0.0,0.0],"path":[],"target":{"body":"Body1","certificate":{"axis":2,"high":true,"kind":"box"},"name":"F1:+z","origin_feature":1,"point":[0.0,0.0,10.0]},"x_axis":[1.0,0.0]},"at":[30.0,15.0,10.0],"name":"F1:+z","plane":{"origin":[0.0,0.0,10.0],"x_dir":[1.0,0.0,0.0],"y_dir":[0.0,1.0,0.0]},"type":"face"},"distance":"5","type":"offset"},"suppressed":false,"type":"construction_plane"}],"format":"gensolid/84","name":"before","next_component_color_index":0,"next_id":3,"params":[],"reserved_body_names":["Body1"],"units":"mm"}"#;
     let mut s = Session::new(Document::from_json(saved).unwrap());
     assert!(near(plane(&s, "FromFace").origin, Vec3::new(0.0, 0.0, 15.0)), "{:?}", plane(&s, "FromFace"));
     let json = s.doc.to_json();

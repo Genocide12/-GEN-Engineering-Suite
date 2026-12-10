@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use cad_values::Vec2;
 use cavalier_contours::core::math::Vector2;
 use cavalier_contours::polyline::{BooleanOp, BooleanResultInfo, PlineSource, PlineSourceMut, Polyline};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::Geom2;
 
@@ -1890,7 +1890,7 @@ mod scan_tests {
     }
 
     /// Counts and times before and after, at the sizes of the issue. Run with
-    /// `cargo test --profile profiling -p solidcraft-io --lib gerber_area::scan_tests::bench -- --ignored --nocapture`.
+    /// `cargo test --profile profiling -p gensolid-io --lib gerber_area::scan_tests::bench -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: prints counts and times"]
     fn bench() {

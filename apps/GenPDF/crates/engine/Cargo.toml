@@ -1,6 +1,6 @@
 [package]
-name = "pdfcraft-engine"
-description = "PdfCraft engine façade: session, documents, command/tool catalogue"
+name = "genpdf-engine"
+description = "GenPDF engine façade: session, documents, command/tool catalogue"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,32 +12,32 @@ workspace = true
 craft-docpath = { workspace = true }
 craft-font-catalog = { workspace = true }
 craft-image-codecs = { workspace = true }
-pdfcraft-measure = { workspace = true }
+genpdf-measure = { workspace = true }
 image = { version = "0.25", default-features = false }
-pdfcraft-render = { workspace = true }
-pdfcraft-cos = { workspace = true }
-pdfcraft-organize = { workspace = true }
-pdfcraft-annot = { workspace = true }
-pdfcraft-forms = { workspace = true }
-pdfcraft-xfa = { workspace = true }
-pdfcraft-edit = { workspace = true }
-pdfcraft-content = { workspace = true }
-pdfcraft-audit = { workspace = true }
-pdfcraft-redact = { workspace = true }
-pdfcraft-print = { workspace = true }
-pdfcraft-xfdf = { workspace = true }
-pdfcraft-sign = { workspace = true }
-pdfcraft-optimize = { workspace = true }
-pdfcraft-a11y = { workspace = true }
-pdfcraft-ocr = { workspace = true }
-pdfcraft-js = { workspace = true }
-pdfcraft-compare = { workspace = true }
-pdfcraft-preflight = { workspace = true }
-pdfcraft-export = { workspace = true }
-pdfcraft-fonts = { workspace = true }
-pdfcraft-create = { workspace = true }
-pdfcraft-model = { workspace = true }
-pdfcraft-geom = { workspace = true }
+genpdf-render = { workspace = true }
+genpdf-cos = { workspace = true }
+genpdf-organize = { workspace = true }
+genpdf-annot = { workspace = true }
+genpdf-forms = { workspace = true }
+genpdf-xfa = { workspace = true }
+genpdf-edit = { workspace = true }
+genpdf-content = { workspace = true }
+genpdf-audit = { workspace = true }
+genpdf-redact = { workspace = true }
+genpdf-print = { workspace = true }
+genpdf-xfdf = { workspace = true }
+genpdf-sign = { workspace = true }
+genpdf-optimize = { workspace = true }
+genpdf-a11y = { workspace = true }
+genpdf-ocr = { workspace = true }
+genpdf-js = { workspace = true }
+genpdf-compare = { workspace = true }
+genpdf-preflight = { workspace = true }
+genpdf-export = { workspace = true }
+genpdf-fonts = { workspace = true }
+genpdf-create = { workspace = true }
+genpdf-model = { workspace = true }
+genpdf-geom = { workspace = true }
 thiserror = { workspace = true }
 # Already in the graph (url and idna through webbrowser, icu_properties through boa): they show
 # the host of a document's link the way the browser reads it (links::display_host).
@@ -64,6 +64,6 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 # Synthetic printer profiles for the app-managed print colour tests.
 craft-cms = { workspace = true }
 craft-tiff = { workspace = true }
-pdfcraft-testkit = { workspace = true }
+genpdf-testkit = { workspace = true }
 # JBIG2 fixtures (`encode_jbig2_generic`).
-pdfcraft-filters = { workspace = true }
+genpdf-filters = { workspace = true }

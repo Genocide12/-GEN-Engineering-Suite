@@ -614,7 +614,7 @@
     ],
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#17346",
+      "tangency-labs/gensolid#17346",
       "tangency-labs/solidcore#2546"
     ],
     "tolerance": {
@@ -632,7 +632,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#17346",
+    "tangency-labs/gensolid#17346",
     "tangency-labs/solidcore#2546"
   ],
   "ungraded": [],

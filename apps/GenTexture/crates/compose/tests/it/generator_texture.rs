@@ -4,10 +4,10 @@ use std::sync::Arc;
 
 use super::surface_point::SurfacePoint;
 
-use texturecraft_compose::{BakedMaps, ImageRes};
-use texturecraft_core::{BakedMap, Generator, GeneratorGrayscale, GeneratorKind, SectionParameters, Source, TextureBlend, TextureLayer};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::primitives;
+use gentexture_compose::{BakedMaps, ImageRes};
+use gentexture_core::{BakedMap, Generator, GeneratorGrayscale, GeneratorKind, SectionParameters, Source, TextureBlend, TextureLayer};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::primitives;
 
 use super::generator_fixture::GeneratorFixture;
 

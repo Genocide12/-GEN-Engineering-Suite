@@ -1,7 +1,7 @@
 //! Vector footage: PDF, PDF-compatible Illustrator files (`.ai`) and Encapsulated PostScript
 //! (see README.md for what is read and the specifications used).
 //!
-//! Files parse into the same render tree as SVG ([`effectcraft_svg::Doc`]): document pixels are
+//! Files parse into the same render tree as SVG ([`geneffect_svg::Doc`]): document pixels are
 //! PostScript points (1/72 in), y down, so footage rasterises at any scale (Continuously
 //! Rasterize) and converts to shape layers (Create Shapes from Vector Layer). The root group's
 //! children are the document's **layers**: one group per top-level optional-content group
@@ -23,8 +23,8 @@ mod shading;
 mod type1;
 pub mod write;
 
-pub use effectcraft_svg::Doc;
-use effectcraft_svg::{Affine, Group, Node};
+pub use geneffect_svg::Doc;
+use geneffect_svg::{Affine, Group, Node};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Error {
@@ -33,7 +33,7 @@ pub enum Error {
     NoPages,
     PageOutOfRange(usize),
     NoBoundingBox,
-    /// A VectorCraft document saved without Create PDF-Compatible File.
+    /// A GenVector document saved without Create PDF-Compatible File.
     NoCarriedPdf,
     Read(String),
 }
@@ -47,7 +47,7 @@ impl std::fmt::Display for Error {
             Error::PageOutOfRange(n) => write!(f, "the PDF has no page {}", n.saturating_add(1)),
             Error::NoBoundingBox => write!(f, "the EPS file has no %%BoundingBox"),
             Error::NoCarriedPdf => {
-                write!(f, "the VectorCraft document holds no PDF; save it in VectorCraft with Create PDF-Compatible File turned on")
+                write!(f, "the GenVector document holds no PDF; save it in GenVector with Create PDF-Compatible File turned on")
             }
             Error::Read(message) => f.write_str(message),
         }
@@ -57,23 +57,23 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// File extensions read as vector footage by this crate.
-pub const EXTENSIONS: &[&str] = &["pdf", "ai", "eps", "epsf", "epsi", "vectorcraft"];
+pub const EXTENSIONS: &[&str] = &["pdf", "ai", "eps", "epsf", "epsi", "genvector"];
 
 /// The format of a file, by its first bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
     Pdf,
     Eps,
-    /// A VectorCraft document (`.vectorcraft`), read through the PDF it carries when it was
+    /// A GenVector document (`.genvector`), read through the PDF it carries when it was
     /// saved with Create PDF-Compatible File: one page per artboard.
-    VectorCraft,
+    GenVector,
 }
 
-/// Sniff a VectorCraft document, a PDF (`%PDF-` near the start, as PDF-compatible `.ai` files
+/// Sniff a GenVector document, a PDF (`%PDF-` near the start, as PDF-compatible `.ai` files
 /// are) or an EPS file. The first 64 KiB suffice.
 pub fn sniff(bytes: &[u8]) -> Option<Format> {
-    if craft_doc::sniff(bytes) == Some(craft_doc::Kind::VectorCraft) {
-        return Some(Format::VectorCraft);
+    if craft_doc::sniff(bytes) == Some(craft_doc::Kind::GenVector) {
+        return Some(Format::GenVector);
     }
     let head = &bytes[..bytes.len().min(1024)];
     if head.windows(5).any(|w| w == b"%PDF-") {
@@ -85,12 +85,12 @@ pub fn sniff(bytes: &[u8]) -> Option<Format> {
     None
 }
 
-/// A footage codec name for a sniffed file ("PDF", "AI", "EPS", "VectorCraft").
+/// A footage codec name for a sniffed file ("PDF", "AI", "EPS", "GenVector").
 pub fn codec(path: &str, bytes: &[u8]) -> Option<&'static str> {
     let f = sniff(bytes)?;
     let ai = path.to_ascii_lowercase().ends_with(".ai");
     Some(match (f, ai) {
-        (Format::VectorCraft, _) => "VectorCraft",
+        (Format::GenVector, _) => "GenVector",
         (_, true) => "AI",
         (Format::Pdf, false) => "PDF",
         (Format::Eps, false) => "EPS",
@@ -124,7 +124,7 @@ pub fn parse_page_framed(bytes: &[u8], index: usize, framing: Framing) -> Result
     match sniff(bytes) {
         Some(Format::Pdf) => parse_pdf(bytes, index, framing),
         Some(Format::Eps) => parse_eps(bytes),
-        Some(Format::VectorCraft) => parse_pdf(&carried_pdf(bytes)?, index, framing),
+        Some(Format::GenVector) => parse_pdf(&carried_pdf(bytes)?, index, framing),
         None => Err(Error::NotVector),
     }
 }
@@ -135,20 +135,20 @@ pub fn page_count(bytes: &[u8]) -> usize {
     match sniff(bytes) {
         Some(Format::Pdf) => pdf_pages(bytes),
         Some(Format::Eps) => 1,
-        Some(Format::VectorCraft) => carried_pdf(bytes).map(|pdf| pdf_pages(&pdf)).unwrap_or(0),
+        Some(Format::GenVector) => carried_pdf(bytes).map(|pdf| pdf_pages(&pdf)).unwrap_or(0),
         None => 0,
     }
 }
 
-/// The PDF a VectorCraft document carries: [`Error::NoCarriedPdf`] when it was saved without
+/// The PDF a GenVector document carries: [`Error::NoCarriedPdf`] when it was saved without
 /// Create PDF-Compatible File. The preview is not read, so a damaged preview does not stop the
 /// import.
 fn carried_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     let pdf = craft_doc::rendition(bytes, craft_doc::RenditionKind::Pdf, &carried_limits())
-        .map_err(|e| Error::Read(format!("VectorCraft document: {e}")))?
+        .map_err(|e| Error::Read(format!("GenVector document: {e}")))?
         .ok_or(Error::NoCarriedPdf)?;
     if sniff(&pdf.bytes) != Some(Format::Pdf) {
-        return Err(Error::Read("VectorCraft document: its PDF member is not a PDF".into()));
+        return Err(Error::Read("GenVector document: its PDF member is not a PDF".into()));
     }
     Ok(pdf.bytes)
 }
@@ -229,7 +229,7 @@ fn parse_pdf(bytes: &[u8], index: usize, framing: Framing) -> Result<Doc, Error>
 }
 
 fn eps_fallback_font(name: &[u8]) -> Option<&'static [u8]> {
-    use effectcraft_text::fonts::{INTER_BOLD, INTER_ITALIC, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR, NOTO_SERIF_REGULAR};
+    use geneffect_text::fonts::{INTER_BOLD, INTER_ITALIC, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR, NOTO_SERIF_REGULAR};
     let name = String::from_utf8_lossy(name).to_ascii_lowercase();
     Some(if name.contains("courier") || name.contains("mono") || name.contains("consol") {
         JETBRAINS_MONO_REGULAR

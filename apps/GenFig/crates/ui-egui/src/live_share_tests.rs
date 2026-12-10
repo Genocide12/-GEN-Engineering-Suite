@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use egui::{Event, Key, Shape};
-use figcraft_engine::figcraft_collab::code::{self, Local};
-use figcraft_engine::figcraft_collab::message::ClientMsg;
-use figcraft_engine::live::{
+use genfig_engine::genfig_collab::code::{self, Local};
+use genfig_engine::genfig_collab::message::ClientMsg;
+use genfig_engine::live::{
     Access, DEFAULT_SERVER, Event as LiveEvent, HostOptions, LiveLink, NetReply, NetRequest, Peer, Presence, PublishOptions, Published, Role,
     SessionInfo, Shared as SharedLinks, SharedLink, Status, WayIn,
 };
@@ -41,7 +41,7 @@ struct Script {
 fn links(n: usize, codes: Option<(&str, &str)>) -> SharedLinks {
     let link = |what: &str, code: Option<&str>| SharedLink {
         id: format!("{what}{n}"),
-        link: format!("figcraft://join?server=wss://share.example:443/&file=f1&token=Share{what}Share{what}0{n}"),
+        link: format!("genfig://join?server=wss://share.example:443/&file=f1&token=Share{what}Share{what}0{n}"),
         code: code.map(str::to_string),
     };
     SharedLinks { edit: link("edit", codes.map(|c| c.0)), view: Some(link("view", codes.map(|c| c.1))), comment: None, expires: None }
@@ -58,7 +58,7 @@ const VIEW: Local = Local { secret: 0xBA9_8765_4321, ..HOST };
 /// The same session's comment secret.
 const COMMENT: Local = Local { secret: 0x0C0_FFEE_0C0C, ..HOST };
 /// A link without a code in it (an address a code can't carry).
-const PLAIN: &str = "figcraft://join?host=[fd00::1]:47900&file=f&token=AbCdEfGhIjKlMnOpQrStUv";
+const PLAIN: &str = "genfig://join?host=[fd00::1]:47900&file=f&token=AbCdEfGhIjKlMnOpQrStUv";
 
 /// What the scripted link says about a session you are in as `role`, invited with `link`.
 fn info(role: Role, link: &str) -> SessionInfo {
@@ -89,7 +89,7 @@ impl LiveLink for Link {
             true => (PLAIN.to_string(), PLAIN.replace("AbCd", "View"), PLAIN.replace("AbCd", "Note")),
             false => (HOST.link(), VIEW.link(), COMMENT.link()),
         };
-        let way_in = |link: String| WayIn { url: link.replace("figcraft://join?host=", "ws://"), link };
+        let way_in = |link: String| WayIn { url: link.replace("genfig://join?host=", "ws://"), link };
         let (view, comment) = (opts.view.then(|| way_in(view)), opts.comment.then(|| way_in(comment)));
         s.hosted.push(opts);
         Ok(SessionInfo { view, comment, ..info(Role::Host, &link) })
@@ -118,9 +118,9 @@ impl LiveLink for Link {
         _: &str,
         file: &str,
         _: &str,
-        req: Option<figcraft_engine::figcraft_collab::message::Admin>,
-    ) -> Result<(figcraft_engine::live::HostInfo, Option<figcraft_engine::figcraft_collab::message::AdminReply>), String> {
-        use figcraft_engine::figcraft_collab::message::{Admin, AdminReply};
+        req: Option<genfig_engine::genfig_collab::message::Admin>,
+    ) -> Result<(genfig_engine::live::HostInfo, Option<genfig_engine::genfig_collab::message::AdminReply>), String> {
+        use genfig_engine::genfig_collab::message::{Admin, AdminReply};
         match req {
             Some(Admin::Remove { .. }) => self.0.lock().unwrap().removed.push(file.to_string()),
             Some(Admin::Web) => return Ok((Default::default(), Some(AdminReply::Web { web: "https://share.example/app/".into() }))),
@@ -197,7 +197,7 @@ fn on_the_server(h: &mut Harness, script: &Shared, codes: Option<(&str, &str)>) 
 
 /// [`on_the_server`] with the server's links for others as given.
 fn shared_on_the_server(h: &mut Harness, script: &Shared, shared: SharedLinks) -> Vec<Shape> {
-    let link = |token: &str| format!("figcraft://join?server=wss://share.example:443/&file=f1&token={token}");
+    let link = |token: &str| format!("genfig://join?server=wss://share.example:443/&file=f1&token={token}");
     let published = Published {
         server: "wss://share.example:443/".into(),
         file: "f1".into(),
@@ -214,8 +214,8 @@ fn shared_on_the_server(h: &mut Harness, script: &Shared, shared: SharedLinks) -
 
 /// The session's document arrives (the host's welcome): it opens in a tab of its own.
 fn document_arrives(h: &mut Harness, script: &Shared) {
-    use figcraft_engine::figcraft_collab::message::ServerMsg;
-    use figcraft_engine::figcraft_collab::{Client, Limits, Outgoing, Server};
+    use genfig_engine::genfig_collab::message::ServerMsg;
+    use genfig_engine::genfig_collab::{Client, Limits, Outgoing, Server};
     let mut server = Server::new(h.app.session.doc().unwrap().clone(), "", Limits::default());
     let ClientMsg::Hello(me) = Client::hello("f", "", "Ada", "") else { panic!("no hello") };
     let (_, outs) = server.join(me).unwrap();
@@ -272,11 +272,11 @@ fn an_online_share_stops_working_after_the_time_picked() {
     let shapes = click(&mut h, &shapes, "7 days");
     click(&mut h, &shapes, "Start sharing");
     let asked = script.lock().unwrap().published[0].expires.expect("asked with an expiry");
-    let week = figcraft_engine::cmd::comment::now_secs() + 7 * 86_400;
+    let week = genfig_engine::cmd::comment::now_secs() + 7 * 86_400;
     assert!(asked <= week && asked + 60 > week, "a week from when it was shared");
     // The server's links carry it, and the share shows it.
     let shapes = shared_on_the_server(&mut h, &script, SharedLinks { expires: Some(asked), ..links(0, Some(("K7M2QX9TD", "4FHJ8R2WN"))) });
-    let date = figcraft_engine::live::utc_date(asked);
+    let date = genfig_engine::live::utc_date(asked);
     assert!(has_text(&shapes, &format!("These codes and links stop working on {date}.")));
 }
 
@@ -325,7 +325,7 @@ fn sharing_online_shows_the_code_copies_it_and_stops() {
     let shapes = click(&mut h, &shapes, "Copy code");
     let shapes = click(&mut h, &shapes, "Copy link");
     // The link is one made for others, not the owner's own.
-    assert_eq!(script.lock().unwrap().copied, ["K7M-2QX-9TD", "figcraft://join?server=wss://share.example:443/&file=f1&token=ShareeditShareedit00"]);
+    assert_eq!(script.lock().unwrap().copied, ["K7M-2QX-9TD", "genfig://join?server=wss://share.example:443/&file=f1&token=ShareeditShareedit00"]);
     // Someone joins: they are listed.
     script.lock().unwrap().events.push(LiveEvent::PeerJoined(Peer { client_id: 2, name: "Hana".into(), color: "#9747FF".into() }));
     let shapes_now = h.frames(2);
@@ -390,7 +390,7 @@ fn a_server_with_comment_links_offers_a_comment_code() {
     let mut shared = links(0, Some(("K7M2QX9TD", "4FHJ8R2WN")));
     shared.comment = Some(SharedLink {
         id: "comment0".into(),
-        link: "figcraft://join?server=wss://share.example:443/&file=f1&token=ShareCommentShareComm00".into(),
+        link: "genfig://join?server=wss://share.example:443/&file=f1&token=ShareCommentShareComm00".into(),
         code: Some("MNP4RT7WX".into()),
     });
     let shapes = shared_on_the_server(&mut h, &script, shared);
@@ -459,7 +459,7 @@ fn sharing_on_the_local_network_shows_its_longer_code() {
             s.hosted[0].short
                 && s.hosted[0].view
                 && s.hosted[0].comment
-                && s.hosted[0].bind == figcraft_engine::live::Bind::Lan
+                && s.hosted[0].bind == genfig_engine::live::Bind::Lan
                 && s.hosted[0].port.is_none()
         );
         assert!(s.published.is_empty(), "nothing goes to a server");
@@ -494,7 +494,7 @@ fn sharing_on_the_local_network_shows_its_longer_code() {
     h.app.ui.live.port = "6".into();
     click(&mut h, &shapes, "Start sharing");
     let s = script.lock().unwrap();
-    assert!(s.hosted[1].bind == figcraft_engine::live::Bind::Local && s.hosted[1].port == Some(6));
+    assert!(s.hosted[1].bind == genfig_engine::live::Bind::Local && s.hosted[1].port == Some(6));
 }
 
 /// Can view picked before a local network share starts: the view-only code is the one shown, so
@@ -584,7 +584,7 @@ fn the_join_field_takes_a_code_or_a_link_and_enter_joins() {
     type_text(&mut h, " k7m 2qx-9td ");
     assert_eq!(crate::live::inspect(&h.app)["joinField"], " k7m 2qx-9td ");
     key(&mut h, Key::Enter);
-    assert_eq!(script.lock().unwrap().joined, ["figcraft://join?server=wss://share.example/&code=K7M2QX9TD"]);
+    assert_eq!(script.lock().unwrap().joined, ["genfig://join?server=wss://share.example/&code=K7M2QX9TD"]);
     assert!(h.app.ui.live.code.is_empty(), "the field is cleared once the join started");
     let shapes = h.frames(2);
     assert!(has_text(&shapes, "Joining…") && has_text(&shapes, "Leave session"));
@@ -620,7 +620,7 @@ fn the_home_screen_joins_with_a_code_and_opens_the_file() {
     click(&mut h, &shapes, "Code or invite link");
     type_text(&mut h, "K7M-2QX-9TD");
     key(&mut h, Key::Enter);
-    assert_eq!(script.lock().unwrap().joined, ["figcraft://join?server=wss://share.example/&code=K7M2QX9TD"]);
+    assert_eq!(script.lock().unwrap().joined, ["genfig://join?server=wss://share.example/&code=K7M2QX9TD"]);
     let shapes = h.frames(2);
     assert!(has_text(&shapes, "Joining live session…") && h.app.ui.home, "the Join dialog shows the join");
     // It failed: the dialog says why, and the home screen stays.
@@ -651,7 +651,7 @@ fn the_join_dialog_is_the_same_field() {
     type_text(&mut h, "4fh j8r 2wn");
     key(&mut h, Key::Enter);
     h.frames(1);
-    assert_eq!(script.lock().unwrap().joined, ["figcraft://join?server=wss://share.example/&code=4FHJ8R2WN"]);
+    assert_eq!(script.lock().unwrap().joined, ["genfig://join?server=wss://share.example/&code=4FHJ8R2WN"]);
     assert!(h.app.ui.live.join.is_none(), "its field goes once the join started");
     assert!(has_text(&h.frames(1), "Joining live session…"), "and it shows the join");
 }

@@ -21,7 +21,7 @@
 //! | [`Kernel::upstream_ub_passed`], [`Kernel::note_upstream_ub`] | (none: upstream undefined behaviour the port went past) |
 //! | [`CancelToken`], [`Kernel::cancel`], [`Kernel::set_cancel_token`], [`Kernel::check_cancelled`] | (none: cooperative cancellation for worker-thread jobs) |
 //! | [`CancelToken::with_fuel`], [`CancelToken::out_of_fuel`] | (none: a deterministic work budget, [`SolidError::OutOfFuel`]) |
-//! | [`WorkCounters`], [`Kernel::work_counters`] | the SolidCraft fork's `SmWorkCounters` (process-wide there) |
+//! | [`WorkCounters`], [`Kernel::work_counters`] | the GenSolid fork's `SmWorkCounters` (process-wide there) |
 //!
 //! Upstream seeds `rand()` from the clock in a few places; the port replaces that with an
 //! [`Rng`] each such call makes for itself from [`KernelOptions::seed`]
@@ -178,7 +178,7 @@ pub struct Caches {
     /// their domains. A [`Cell`] so that test can set it through the `&Kernel` it takes.
     /// Crate-private: not a kernel option.
     pub(crate) refit_raising_trims: Cell<bool>,
-    /// Not upstream (tangency-labs/solidcraft#26422): whether a UV trim built now on an edge
+    /// Not upstream (tangency-labs/gensolid#26422): whether a UV trim built now on an edge
     /// looser than `topology::edgeuse::p3`'s `LOOSE_EDGE` that would raise the edge is fitted
     /// again, tighter, as in a cover test ([`Self::refit_raising_trims`]). Set while a boolean
     /// runs ([`Kernel::with_loose_trim_refit`]), which refits the trims of the edges it splits:
@@ -193,7 +193,7 @@ pub struct Caches {
     /// other cover keeps upstream's, within the covering surface's own sweep. A [`Cell`] as
     /// [`Self::refit_raising_trims`]. Crate-private: not a kernel option.
     pub(crate) cover_across_sweeps: Cell<bool>,
-    /// Not upstream (tangency-labs/solidcraft#23831): whether a face whose surface is not
+    /// Not upstream (tangency-labs/gensolid#23831): whether a face whose surface is not
     /// analytic (a cove refitted as a B-spline) may be taken out by an analytic face it lies
     /// on, the analytic surface covering it (`topology::edge::is_topological`); the analytic
     /// face is then the only one that may cover. Set only while
@@ -261,7 +261,7 @@ pub(crate) struct Counted(Vec<(u8, u64)>);
 
 /// Counts of the work done by the steps of a boolean, a blend or a tight box whose cost once
 /// grew with the square of the body's size, so a test can check how that work grows: the same
-/// on every machine, where a ratio of times is not (the SolidCraft fork's `SmWorkCounters`,
+/// on every machine, where a ratio of times is not (the GenSolid fork's `SmWorkCounters`,
 /// tangency-labs/smlib@2e9e6b2 and @edf7414).
 ///
 /// Each count is added where its work is done; counting changes no result. The fork's
@@ -919,7 +919,7 @@ impl WorkCounters {
     /// (`query::curve_surface_gap`'s `bound_trim_pair`: a boolean's carried trims, a moved
     /// trim's cover, a raised tolerance), so a test can check that a trim along a join of
     /// its surface's net closes in as many pieces as one beside it
-    /// (tangency-labs/solidcraft#25065). Not the fork's.
+    /// (tangency-labs/gensolid#25065). Not the fork's.
     #[must_use]
     pub fn trim_bisection_pieces(&self) -> u64 {
         self.trim_bisection_pieces.get()
@@ -1807,7 +1807,7 @@ fn stopped_error(token: &CancelToken, operation: &'static str) -> SolidError {
 /// [`Kernel::check_cancelled`]) and turns cancelled at a given poll. That stops an operation
 /// at a point fixed by its own work, not by a clock: for deterministic tests that an
 /// operation stops where it is cancelled, and for an application's progress or abort UI
-/// (SolidCraft's), which can read how far an operation got ([`Self::polls`]) or stop it after
+/// (GenSolid's), which can read how far an operation got ([`Self::polls`]) or stop it after
 /// a budget of work. A token made by [`Self::new`] counts nothing and pays nothing for it.
 ///
 /// Not upstream: a token made by [`Self::with_fuel`] is a *fuel* budget. It counts its polls
@@ -2175,7 +2175,7 @@ pub struct Kernel {
     /// count orders nothing between threads; a copy of the kernel (`cache_kernel`) takes its
     /// own count, never this one.
     pub blend_operation_scopes: Arc<core::sync::atomic::AtomicU32>,
-    /// Not upstream (the SolidCraft fork's `SmWorkCounters`): counts of the work done by
+    /// Not upstream (the GenSolid fork's `SmWorkCounters`): counts of the work done by
     /// the steps of a boolean or a blend whose cost once grew with the square of the body's
     /// size, for tests and profiling. They change no result.
     pub work_counters: WorkCounters,
@@ -2205,7 +2205,7 @@ pub struct Kernel {
 }
 
 /// Test-only seam of `boolean::topology_intersector::curved_strip`
-/// (tangency-labs/solidcraft#18166): where an operation's topology intersector drops the
+/// (tangency-labs/gensolid#18166): where an operation's topology intersector drops the
 /// curves over curved coincident strips, each run in `runs` is made first on a copy of the
 /// operation's real intersection list, and the number of intervals it drops appended to
 /// `dropped`. `active` is the run being made; its perturbations are read by the drop's
@@ -2516,7 +2516,7 @@ impl Kernel {
     /// A file's translation builds every trim of every face it reads, and proving each one
     /// cost many times the translation (a 561-part assembly opened in 126 s instead of
     /// 20 s). Its trims are then raised as before #18166. A panic instead drops the kernel
-    /// (solidcraft-smlib's `call_on` never reuses a kernel a panic interrupted), so no
+    /// (gensolid-smlib's `call_on` never reuses a kernel a panic interrupted), so no
     /// kernel keeps sampled trims past the import.
     ///
     /// Do not call this outside file import: https://github.com/tangency-labs/solidcore/issues/3368
@@ -2534,7 +2534,7 @@ impl Kernel {
     /// Runs `f` as a boolean runs, with a UV trim built on an edge looser than
     /// `topology::edgeuse::p3`'s `LOOSE_EDGE` that would raise the edge fitted again, tighter
     /// ([`Caches::refit_loose_trims`]), then restores the previous mode, whether `f` returns a
-    /// value or an error (tangency-labs/solidcraft#26422).
+    /// value or an error (tangency-labs/gensolid#26422).
     pub fn with_loose_trim_refit<T>(&mut self, f: impl FnOnce(&mut Kernel) -> T) -> T {
         let held = self.caches.refit_loose_trims.replace(true);
         let out = f(self);

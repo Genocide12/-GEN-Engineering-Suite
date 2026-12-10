@@ -2,7 +2,7 @@
 //! effects, plus object-level effects.
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::{BlendMode, Color, Paint};
+use genvector_color::{BlendMode, Color, Paint};
 
 mod layers;
 mod profile;
@@ -334,7 +334,7 @@ impl Appearance {
     }
 
     /// Gradient paints of the fills and strokes.
-    fn gradients_mut(&mut self) -> impl Iterator<Item = &mut vectorcraft_color::GradientPaint> {
+    fn gradients_mut(&mut self) -> impl Iterator<Item = &mut genvector_color::GradientPaint> {
         self.items.iter_mut().filter_map(|i| match i {
             AppearanceItem::Fill(FillLayer { paint: Paint::Gradient(g), .. })
             | AppearanceItem::Stroke(StrokeLayer { paint: Paint::Gradient(g), .. }) => Some(&mut **g),
@@ -342,7 +342,7 @@ impl Appearance {
         })
     }
     /// Gradient paints of the fills and strokes.
-    pub(crate) fn gradients(&self) -> impl Iterator<Item = &vectorcraft_color::GradientPaint> {
+    pub(crate) fn gradients(&self) -> impl Iterator<Item = &genvector_color::GradientPaint> {
         self.items.iter().filter_map(|i| match i {
             AppearanceItem::Fill(FillLayer { paint: Paint::Gradient(g), .. })
             | AppearanceItem::Stroke(StrokeLayer { paint: Paint::Gradient(g), .. }) => Some(&**g),
@@ -450,7 +450,7 @@ impl Appearance {
                 }
                 _ => continue,
             };
-            if g.gradient.kind != vectorcraft_color::GradientKind::Linear {
+            if g.gradient.kind != genvector_color::GradientKind::Linear {
                 continue;
             }
             g.pin(b);

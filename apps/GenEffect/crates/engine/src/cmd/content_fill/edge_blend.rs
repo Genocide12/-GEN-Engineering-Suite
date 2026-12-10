@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{Read, Seek, Write};
 use std::path::Path;
 
-use effectcraft_raster::inpaint::edge_blend_frame;
+use geneffect_raster::inpaint::edge_blend_frame;
 
 use super::{FillBackend, FillPlan, Image, NO_HOLE, OutputFiles, Tick, dilate, frame_path, png};
 use crate::render_queue::CANCELLED;

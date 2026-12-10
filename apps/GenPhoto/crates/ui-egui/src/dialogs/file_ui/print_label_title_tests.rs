@@ -1,7 +1,7 @@
 //! #14142: Print's Labels line is the title of the document being printed, as its tab shows it at its view's zoom.
 
 use craft::print::ui::HostedPrint;
-use photocraft_engine::print_cmds::PrintExt;
+use genphoto_engine::print_cmds::PrintExt;
 use serde_json::json;
 
 use super::custom_paper_tests::{app_with_document, assert_no_system_listing, set_fields};
@@ -27,7 +27,7 @@ fn the_label_is_the_printed_documents_tab_title_at_its_view_zoom() {
 
 #[test]
 fn print_one_copy_from_the_menu_uses_the_current_tab_title_without_recording_it() {
-    let mut app = crate::PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     *app.session.printer_source_mut() = Some(std::sync::Arc::new(Vec::new));
     app.run("file.new", json!({"width": 48, "height": 32, "name": "first"})).unwrap();
     app.run("file.new", json!({"width": 48, "height": 32, "name": "second"})).unwrap();
@@ -52,7 +52,7 @@ fn print_one_copy_from_the_menu_uses_the_current_tab_title_without_recording_it(
         let (id, params) = app.session.journal.last().unwrap();
         assert_eq!(id, "file.printOneCopy");
         assert!(params.get("labelText").is_none(), "a replay should use the next document's title");
-        assert!(photocraft_engine::print_cmds::last_print(&app.session).unwrap().get("labelText").is_none());
+        assert!(genphoto_engine::print_cmds::last_print(&app.session).unwrap().get("labelText").is_none());
 
         // A normal Print with the active tab's title produces the same page as Print One Copy.
         app.run(

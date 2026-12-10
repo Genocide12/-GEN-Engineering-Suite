@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::live_tests::Harness;
 
-fn id(v: serde_json::Value) -> figcraft_doc::NodeId {
-    figcraft_doc::NodeId(v["id"].as_u64().unwrap_or_default())
+fn id(v: serde_json::Value) -> genfig_doc::NodeId {
+    genfig_doc::NodeId(v["id"].as_u64().unwrap_or_default())
 }
 
 fn escape() -> Vec<Event> {

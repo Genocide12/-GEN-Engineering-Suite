@@ -10,7 +10,7 @@ use cad_values::Vec3;
 fn old_hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
     // Project `a` onto the exact cylindrical wall `c`, inset slightly from either rim so
     // `joint.create` binds to the cylinder cleanly.
-    let project = |c: solidcraft_kernel::CylinderFace| -> Option<Vec3> {
+    let project = |c: gensolid_kernel::CylinderFace| -> Option<Vec3> {
         let v = a - c.axis_point;
         let along = v.dot(c.axis);
         let radial = v - c.axis * along;
@@ -59,7 +59,7 @@ fn old_hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
         match b.faces_within(a, *tol) {
             Ok(near_faces) => {
                 for (face, dist) in near_faces {
-                    if let Some(c) = solidcraft_kernel::cylinder_between_rims(b, face) {
+                    if let Some(c) = gensolid_kernel::cylinder_between_rims(b, face) {
                         let v = a - c.axis_point;
                         let along = v.dot(c.axis);
                         let radial_err = ((v - c.axis * along).len() - c.radius).abs();
@@ -71,7 +71,7 @@ fn old_hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
                             direct_hits.push((dist, wall_from_cylinder(b, c, q), path.clone()));
                             found_on_body = true;
                         }
-                    } else if matches!(solidcraft_kernel::face_surface(b, face), Some(solidcraft_kernel::FaceSurface::Cylinder { .. })) {
+                    } else if matches!(gensolid_kernel::face_surface(b, face), Some(gensolid_kernel::FaceSurface::Cylinder { .. })) {
                         needs_mesh_fallback = true;
                     }
                 }
@@ -80,7 +80,7 @@ fn old_hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
         }
         if !found_on_body
             && needs_mesh_fallback
-            && let Some(c) = solidcraft_doc::kernel::cylinder_face_at(b, a)
+            && let Some(c) = gensolid_doc::kernel::cylinder_face_at(b, a)
         {
             let v = a - c.axis_point;
             let along = v.dot(c.axis);
@@ -118,7 +118,7 @@ fn old_hole_wall(s: &Session, a: Vec3) -> Result<Option<(HoleWall, Vec<u64>)>> {
         for (b, _, path) in &bodies {
             for d in dirs {
                 let q = a + d * step;
-                if let Some(c) = solidcraft_doc::kernel::cylinder_face_at(b, q) {
+                if let Some(c) = gensolid_doc::kernel::cylinder_face_at(b, q) {
                     let v = q - c.axis_point;
                     let along = v.dot(c.axis);
                     let on_wall = ((v - c.axis * along).len() - c.radius).abs() < 1e-3 && along > c.start && along < c.end;
@@ -221,7 +221,7 @@ fn insert_reads_the_scene_once_for_all_the_holes() {
 }
 
 /// Prints the scene reads for 25 and 100 holes, before and after.
-/// `cargo test -p solidcraft-engine --lib hole_scene_bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-engine --lib hole_scene_bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn hole_scene_bench() {

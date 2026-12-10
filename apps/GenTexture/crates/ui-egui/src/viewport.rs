@@ -6,13 +6,13 @@ use std::sync::{Arc, Mutex};
 use egui::emath::GuiRounding as _;
 use egui::{Color32, PointerButton, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use serde_json::json;
-use texturecraft_engine::camera_cmds::DEFAULT_CAMERA;
-use texturecraft_engine::core::BakedMap;
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
-use texturecraft_engine::{Session, Tool, ViewMode};
-use texturecraft_render::{Frame, SetHighlight, Shade, ViewKind};
+use gentexture_engine::camera_cmds::DEFAULT_CAMERA;
+use gentexture_engine::core::BakedMap;
+use gentexture_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::{Session, Tool, ViewMode};
+use gentexture_render::{Frame, SetHighlight, Shade, ViewKind};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::decal_drop::DecalDrop;
 use crate::gpu::ViewCallback;
 use crate::i18n::{tr, trf};
@@ -57,7 +57,7 @@ pub fn set_focus_picking(ctx: &egui::Context, on: bool) {
 }
 
 /// What the views' aux texture shows: the quick mask being edited, a mesh map, the image a pending ID pick reads instead of the ID mesh map, or a mask
-fn aux_view(app: &TextureCraftApp) -> Option<crate::gpu::AuxView> {
+fn aux_view(app: &GenTextureApp) -> Option<crate::gpu::AuxView> {
     match (app.session.view, app.picking_id_color) {
         _ if quick_mask_shown(app) => Some(crate::gpu::AuxView::QuickMask),
         (ViewMode::MeshMap(BakedMap::Id), Some(pick)) => Some(crate::gpu::AuxView::IdMask(pick.effect)),
@@ -73,12 +73,12 @@ fn aux_view(app: &TextureCraftApp) -> Option<crate::gpu::AuxView> {
 
 /// The 3D view's widget: the same in the dock and with the UI hidden, so it keeps the focus when Tab hides the UI
 pub fn view_3d_id() -> egui::Id {
-    egui::Id::unique("texturecraft-view3d")
+    egui::Id::unique("gentexture-view3d")
 }
 
 /// The 2D view's widget, as [`view_3d_id`]
 pub fn view_2d_id() -> egui::Id {
-    egui::Id::unique("texturecraft-view2d")
+    egui::Id::unique("gentexture-view2d")
 }
 
 /// Draw the widget of a view and declare it as a document canvas of the window. In a split view both are, so the keys
@@ -90,7 +90,7 @@ fn view_widget(ui: &Ui, rect: Rect, id: egui::Id, sense: Sense) -> egui::Respons
 }
 
 /// The viewport dock tab: the paint bar, then the 3D and 2D views in the chosen layout with the mode's overlays
-pub fn central(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn central(app: &mut GenTextureApp, ui: &mut Ui) {
     let mode = app.ui.mode;
     let bake_painting = mode == crate::state::Mode::Baking
         && app.ui.bake_paint_brush.on
@@ -98,9 +98,9 @@ pub fn central(app: &mut TextureCraftApp, ui: &mut Ui) {
         && app.session.doc.project.texture_sets.get(app.session.ts()).is_some_and(|texture_set| {
             let settings = &texture_set.bake;
             match app.ui.bake_paint_brush.target {
-                texturecraft_engine::core::BakePaintTarget::Skew => settings.skew_applies(),
-                texturecraft_engine::core::BakePaintTarget::Cage => {
-                    !settings.high_poly.use_low_as_high && settings.cage.kind == texturecraft_engine::core::CageType::DistanceBased
+                gentexture_engine::core::BakePaintTarget::Skew => settings.skew_applies(),
+                gentexture_engine::core::BakePaintTarget::Cage => {
+                    !settings.high_poly.use_low_as_high && settings.cage.kind == gentexture_engine::core::CageType::DistanceBased
                 }
             }
         });
@@ -216,7 +216,7 @@ pub fn central(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The views while no project is open: no mesh, no texture, each with its view-mode picker
-fn empty_views(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn empty_views(app: &mut GenTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let full = ui.available_rect_before_wrap();
     let regions: Vec<(Rect, &str)> = match app.ui.layout {
@@ -260,7 +260,7 @@ fn clamp_split_ratio(ratio: f32, width: f32) -> f32 {
 }
 
 /// The split divider's x position: while it is dragged it follows the pointer and changes the 2D zoom so the texture keeps its size on screen
-fn split_divider_x(app: &mut TextureCraftApp, ui: &Ui, full: Rect) -> f32 {
+fn split_divider_x(app: &mut GenTextureApp, ui: &Ui, full: Rect) -> f32 {
     // The 2D view's left edge, beside the line, sits on a whole pixel
     let pixels_per_point = ui.ctx().pixels_per_point();
 
@@ -293,10 +293,10 @@ fn split_divider_x(app: &mut TextureCraftApp, ui: &Ui, full: Rect) -> f32 {
 }
 
 /// Lowest 2D zoom, for the wheel and the divider: a tile of about 2 px, as measured in the reference app
-pub(crate) const UV_VIEW_MIN_ZOOM: f32 = texturecraft_render::UV_VIEW_MIN_ZOOM;
+pub(crate) const UV_VIEW_MIN_ZOOM: f32 = gentexture_render::UV_VIEW_MIN_ZOOM;
 
 /// Highest 2D zoom, for the wheel and the divider: about ×220 of the fit, as measured in the reference app
-pub(crate) const UV_VIEW_MAX_ZOOM: f32 = texturecraft_render::UV_VIEW_MAX_ZOOM;
+pub(crate) const UV_VIEW_MAX_ZOOM: f32 = gentexture_render::UV_VIEW_MAX_ZOOM;
 
 /// 2D view turn per point of an Alt+left drag (radians): the 3D orbit's speed
 const UV_RADIANS_PER_POINT: f32 = ORBIT_RADIANS_PER_POINT;
@@ -401,7 +401,7 @@ fn wireframe_shown(ui: &crate::state::UiState, polygon_fill_tool: bool) -> bool 
 /// Opacity of the wireframe polygon fill shows while the Show mesh wireframe switch is off
 const POLYGON_FILL_WIREFRAME_OPACITY: f32 = 0.4;
 
-fn shade(app: &TextureCraftApp) -> Shade {
+fn shade(app: &GenTextureApp) -> Shade {
     let (view_mode, channel) = match app.session.view {
         _ if quick_mask_shown(app) => (VIEW_MODE_AUX_TEXTURE, 0),
         ViewMode::Material => (VIEW_MODE_MATERIAL, 0),
@@ -437,7 +437,7 @@ fn shade(app: &TextureCraftApp) -> Shade {
 }
 
 /// The texture set a shelf material or image dragged over the 3D view `response` would drop on, its edges drawn in the accent color
-fn drop_highlight(app: &TextureCraftApp, ui: &Ui, response: &egui::Response) -> Option<SetHighlight> {
+fn drop_highlight(app: &GenTextureApp, ui: &Ui, response: &egui::Response) -> Option<SetHighlight> {
     let set = crate::shelf::drop_set(app, ui, response)?;
 
     Some(set_highlight(ui, set))
@@ -450,7 +450,7 @@ fn set_highlight(ui: &Ui, texture_set: usize) -> SetHighlight {
 }
 
 /// Show what the GPU side reported (each message once while its toast is up).
-fn gpu_report_toasts(app: &mut TextureCraftApp, reports: crate::gpu::GpuReports) {
+fn gpu_report_toasts(app: &mut GenTextureApp, reports: crate::gpu::GpuReports) {
     for (mesh, message) in reports.performance {
         if app.session.mesh_id == mesh {
             app.session.log.performance(message);
@@ -521,7 +521,7 @@ pub struct PendingSync {
 }
 
 impl PendingSync {
-    fn finish(self, app: &mut TextureCraftApp, ui: &Ui, aux: Option<crate::gpu::AuxView>) {
+    fn finish(self, app: &mut GenTextureApp, ui: &Ui, aux: Option<crate::gpu::AuxView>) {
         let Some((painter, slot, mut callback)) = self.first else { return };
         let Some(gpu) = app.gpu.as_mut() else { return };
         let start = crate::now_ms();
@@ -598,7 +598,7 @@ impl PendingSync {
 pub(crate) fn visible_uv_bounds(frame_size: [u32; 2], atlas: (u32, u32), zoom: f32, pan: [f32; 2], rotation: f32) -> [Vec2; 2] {
     let size = egui::vec2(frame_size[0].max(1) as f32, frame_size[1].max(1) as f32);
     let rect = Rect::from_min_size(Pos2::ZERO, size);
-    let view = crate::uv_view_map::UvViewMap { rect, scale: texturecraft_render::uv_view_scale(size.x / size.y, zoom, atlas), pan, rotation };
+    let view = crate::uv_view_map::UvViewMap { rect, scale: gentexture_render::uv_view_scale(size.x / size.y, zoom, atlas), pan, rotation };
     let corners = [rect.left_top(), rect.right_top(), rect.left_bottom(), rect.right_bottom()].map(|p| view.to_uv(p));
     corners.into_iter().fold([corners[0]; 2], |[lo, hi], uv| [lo.min(uv), hi.max(uv)])
 }
@@ -613,7 +613,7 @@ fn frame_size_in_pixels(ui: &Ui, rect: Rect) -> [u32; 2] {
 #[cfg(test)]
 const TEST_SCENE_SET_HOVER: &str = "scene_frame_set_hover";
 
-fn add_callback(app: &mut TextureCraftApp, ui: &Ui, rect: Rect, mut frame: Frame, sync: &mut PendingSync) {
+fn add_callback(app: &mut GenTextureApp, ui: &Ui, rect: Rect, mut frame: Frame, sync: &mut PendingSync) {
     #[cfg(test)]
     if frame.view_id == VIEW_3D {
         ui.data_mut(|data| data.insert_temp(egui::Id::unique(TEST_SCENE_SET_HOVER), frame.shade.set_hover.map(|highlight| highlight.set)));
@@ -674,7 +674,7 @@ const SOLO_NOTICE_OFFSET: egui::Vec2 = vec2(12.0, 12.0);
 const SOLO_NOTICE_TEXT_SIZE: f32 = 12.0;
 
 /// While a layer is soloed, a line in the view's corner says so: the view does not show the whole stack
-fn solo_notice(app: &TextureCraftApp, ui: &Ui, rect: Rect) {
+fn solo_notice(app: &GenTextureApp, ui: &Ui, rect: Rect) {
     let Some(solo) = app.session.solo else { return };
     let Some(layer) = app.session.doc.project.layers.get(&solo.layer) else { return };
     let text = if solo.ignore_mask { trf("Solo: {layer} (mask ignored)", &[("layer", &layer.name)]) } else { trf("Solo: {layer}", &[("layer", &layer.name)]) };
@@ -689,13 +689,13 @@ fn solo_notice(app: &TextureCraftApp, ui: &Ui, rect: Rect) {
 }
 
 /// The camera and view pickers at the top of a view, left out when the view is too narrow to hold them
-fn view_header(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, id: &str) {
+fn view_header(app: &mut GenTextureApp, ui: &mut Ui, rect: Rect, id: &str) {
     let Some(header) = view_header_rect(rect) else { return };
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(header).layout(egui::Layout::left_to_right(egui::Align::Center)));
 
     // With no project open there is no camera to pick: the view keeps only its view-mode picker
     let project_open = app.session.project_open;
-    let current = texturecraft_engine::camera_cmds::current(&app.session);
+    let current = gentexture_engine::camera_cmds::current(&app.session);
     let names: Vec<String> = app.session.doc.project.cameras.iter().map(|camera| camera.name.clone()).collect();
     let shown = current.and_then(|index| names.get(index)).map_or(tr(DEFAULT_CAMERA), String::as_str);
     if project_open {
@@ -746,12 +746,12 @@ const UV_TILE_INFO_NAME: &str = "uvtile_info_menu_button";
 const UV_TILE_INFO_SPACING: f32 = 4.0;
 
 /// Whether the open project's active texture set is a UV tile set
-pub(crate) fn uv_tile_project(app: &TextureCraftApp) -> bool {
+pub(crate) fn uv_tile_project(app: &GenTextureApp) -> bool {
     app.session.project_open && app.session.doc.project.texture_sets.get(app.session.ts()).is_some_and(|set| set.tile_grid().is_some())
 }
 
 /// The view-mode picker of a view's header and of Display Settings
-pub(crate) fn view_mode_picker(app: &mut TextureCraftApp, child: &mut Ui, id_salt: &str, width: f32) {
+pub(crate) fn view_mode_picker(app: &mut GenTextureApp, child: &mut Ui, id_salt: &str, width: f32) {
     crate::view_mode_picker::show(app, child, id_salt, width);
 }
 
@@ -765,12 +765,12 @@ const MASK_BADGE_INSET: f32 = 14.0;
 const MASK_BADGE_TEXT_SIZE: f32 = 15.0;
 
 /// Whether the quick mask replaces whatever view mode is chosen: editing it in Painting mode, unless picking an ID colour
-fn quick_mask_shown(app: &TextureCraftApp) -> bool {
+fn quick_mask_shown(app: &GenTextureApp) -> bool {
     app.ui.mode == crate::state::Mode::Painting && app.session.quick_mask.editing && app.picking_id_color.is_none()
 }
 
 /// The layer whose mask the view really displays: none while the quick mask takes over the view
-fn mask_view_layer(app: &TextureCraftApp) -> Option<texturecraft_engine::core::LayerId> {
+fn mask_view_layer(app: &GenTextureApp) -> Option<gentexture_engine::core::LayerId> {
     match app.session.view {
         ViewMode::Mask(layer) if !quick_mask_shown(app) => Some(layer),
         _ => None,
@@ -778,7 +778,7 @@ fn mask_view_layer(app: &TextureCraftApp) -> Option<texturecraft_engine::core::L
 }
 
 /// The label that says a view shows one layer's mask alone and how to leave it
-fn mask_view_badge(app: &TextureCraftApp, ui: &Ui, rect: Rect) {
+fn mask_view_badge(app: &GenTextureApp, ui: &Ui, rect: Rect) {
     let Some(layer) = mask_view_layer(app) else { return };
     let tk = Tokens::get(ui.ctx());
     let name = app.session.doc.project.layers.get(&layer).map(|layer| layer.name.as_str()).unwrap_or_default();
@@ -801,7 +801,7 @@ fn uv_axis_directions(rotation: f32) -> (egui::Vec2, egui::Vec2) {
 /// Distance of the 2D view's axis gizmo origin from the view's right and bottom edges: room for the axis letters in any rotation
 const UV_GIZMO_INSET: f32 = 36.0;
 
-fn axis_gizmo(ui: &Ui, rect: Rect, app: &TextureCraftApp, uv_rotation: Option<f32>) {
+fn axis_gizmo(ui: &Ui, rect: Rect, app: &GenTextureApp, uv_rotation: Option<f32>) {
     let tk = Tokens::get(ui.ctx());
     let o = pos2(rect.left() + 28.0, rect.bottom() - 28.0);
     let p = ui.painter();
@@ -865,14 +865,14 @@ const MAX_STENCIL_SCALE: f32 = 10.0;
 const MIN_CAMERA_VIEWPORT: f32 = 16.0;
 
 /// Remember the model point under viewport pixel `screen` as the start of the next Shift+click line
-fn remember_line_anchor(app: &mut TextureCraftApp, screen: Vec2) {
+fn remember_line_anchor(app: &mut GenTextureApp, screen: Vec2) {
     if let Some(hit) = app.session.pick(screen, app.session.viewport) {
         app.last_paint_point = Some(crate::uv_paint_point::SurfacePaintPoint::new(&app.session, hit.pos));
     }
 }
 
 /// Where the remembered line start is in the view now (viewport pixels), also when the model hides it
-fn line_anchor_screen(app: &TextureCraftApp, rect: Rect) -> Option<Vec2> {
+fn line_anchor_screen(app: &GenTextureApp, rect: Rect) -> Option<Vec2> {
     let pos = app.last_paint_point?.position_for(&app.session)?;
     let screen = project(app, rect, pos)?;
     Some(Vec2::new(screen.x - rect.left(), screen.y - rect.top()))
@@ -880,7 +880,7 @@ fn line_anchor_screen(app: &TextureCraftApp, rect: Rect) -> Option<Vec2> {
 
 /// Alt+Shift+left drag: orbit in 90° steps. The drag's own yaw and pitch follow the pointer; the
 /// camera takes the nearest step, with the pitch held inside the orbit's ±89° limit.
-fn snapped_orbit(app: &mut TextureCraftApp, delta: egui::Vec2) {
+fn snapped_orbit(app: &mut GenTextureApp, delta: egui::Vec2) {
     let step = std::f32::consts::FRAC_PI_2;
     let limit = 89f32.to_radians();
     let camera = &mut app.session.camera;
@@ -894,12 +894,12 @@ fn snapped_orbit(app: &mut TextureCraftApp, delta: egui::Vec2) {
 }
 
 /// Orbit the 3D view by a drag of `delta` points at the Settings rotation speed.
-pub(crate) fn orbit(app: &mut TextureCraftApp, delta: egui::Vec2) {
+pub(crate) fn orbit(app: &mut GenTextureApp, delta: egui::Vec2) {
     let radians_per_point = ORBIT_RADIANS_PER_POINT * app.ui.prefs.orbit_scale();
     app.session.camera.orbit(delta.x * radians_per_point, delta.y * radians_per_point);
 }
 
-fn view_3d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut PendingSync) {
+fn view_3d(app: &mut GenTextureApp, ui: &mut Ui, rect: Rect, sync: &mut PendingSync) {
     let response = view_widget(ui, rect, view_3d_id(), Sense::click_and_drag());
     app.viewport_rect = rect;
     let size = rect.size();
@@ -1102,7 +1102,7 @@ fn view_3d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut Pendin
         if app.picking_color.is_some()
             && let Some(hover) = response.hover_pos()
             && let Ok(values) = app.session.color_at(local(hover), app.session.viewport)
-            && let Some(color) = values.get(&texturecraft_engine::core::Channel::BaseColor)
+            && let Some(color) = values.get(&gentexture_engine::core::Channel::BaseColor)
         {
             crate::screen_pick::SwatchColor::over_model(ui.ctx(), *color);
         }
@@ -1191,7 +1191,7 @@ fn view_3d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut Pendin
         && !DecalDrop::blocks_input(ui.ctx());
     let path_tool = app.session.tool.tool == Tool::Path;
     let viewport = app.session.viewport;
-    let show = |app: &TextureCraftApp, point: Vec3| project(app, rect, point);
+    let show = |app: &GenTextureApp, point: Vec3| project(app, rect, point);
     let mut fill_box = None;
     if painting && path_tool {
         path_input(app, ui, &response, (rect, false), |app, pointer| app.session.pick(local(pointer), viewport).map(|hit| hit.pos), show);
@@ -1350,7 +1350,7 @@ const QUICK_MASK_NOTICE_TEXT_SIZE: f32 = 12.0;
 const QUICK_MASK_NOTICE_COLOR: Color32 = Color32::from_rgb(0xe8, 0x6a, 0x6a);
 
 /// What bake mode's 3D view draws besides the low poly (nothing in the other modes)
-fn bake_visualization(app: &TextureCraftApp) -> Option<texturecraft_render::BakeVisualization> {
+fn bake_visualization(app: &GenTextureApp) -> Option<gentexture_render::BakeVisualization> {
     // Setup meshes can cover the low-poly map preview; keep the switches for when setup resumes
     if app.ui.mode != crate::state::Mode::Baking || app.session.bake_preview_active() {
         return None;
@@ -1362,7 +1362,7 @@ fn bake_visualization(app: &TextureCraftApp) -> Option<texturecraft_render::Bake
 }
 
 /// Draw the stencil of the equipped brush tool in Paint Mode
-fn stencil_overlay(app: &mut TextureCraftApp, ui: &Ui, rect: Rect) {
+fn stencil_overlay(app: &mut GenTextureApp, ui: &Ui, rect: Rect) {
     if !tool_acts(app) || !stencil_applies(app) {
         return;
     }
@@ -1384,13 +1384,13 @@ fn stencil_overlay(app: &mut TextureCraftApp, ui: &Ui, rect: Rect) {
 }
 
 /// A world point on screen in the 3D view `rect` (None behind the camera)
-pub(crate) fn project(app: &TextureCraftApp, rect: Rect, point: Vec3) -> Option<Pos2> {
+pub(crate) fn project(app: &GenTextureApp, rect: Rect, point: Vec3) -> Option<Pos2> {
     let ndc = app.session.camera.project(point, rect.width() / rect.height().max(1.0))?;
     Some(pos2(rect.left() + (ndc.x * 0.5 + 0.5) * rect.width(), rect.top() + (0.5 - ndc.y * 0.5) * rect.height()))
 }
 
 /// The camera ray through screen point `p` of the 3D view `rect`
-pub(crate) fn view_ray(app: &TextureCraftApp, rect: Rect, p: Pos2) -> texturecraft_engine::geom::Ray {
+pub(crate) fn view_ray(app: &GenTextureApp, rect: Rect, p: Pos2) -> gentexture_engine::geom::Ray {
     let ndc = Vec2::new((p.x - rect.left()) / rect.width() * 2.0 - 1.0, 1.0 - (p.y - rect.top()) / rect.height() * 2.0);
     app.session.camera.ray(ndc, rect.width() / rect.height().max(1.0))
 }
@@ -1433,7 +1433,7 @@ const PATH_POINT_RADIUS: f32 = 3.0;
 const PATH_SCREEN_STEP: f32 = 3.0;
 
 /// Path tool keys: Enter applies the path, Backspace removes the selected (or last) point; Esc is a global shortcut
-fn path_keys(app: &mut TextureCraftApp, ui: &Ui) {
+fn path_keys(app: &mut GenTextureApp, ui: &Ui) {
     #[cfg(not(target_arch = "wasm32"))]
     if crate::updates_ui::blocks_input(app) {
         return;
@@ -1454,7 +1454,7 @@ fn path_keys(app: &mut TextureCraftApp, ui: &Ui) {
 }
 
 /// The selected layer's stored paths except the edited one: (path sublayer, index, path)
-fn other_paths(app: &TextureCraftApp) -> Vec<(texturecraft_engine::core::LayerId, usize, texturecraft_engine::PathState)> {
+fn other_paths(app: &GenTextureApp) -> Vec<(gentexture_engine::core::LayerId, usize, gentexture_engine::PathState)> {
     let s = &app.session;
     let Some(layer) = s.selected_layer().and_then(|id| s.doc.project.layer(id).ok()) else { return Vec::new() };
     let effects = layer.content_effects.iter().chain(layer.mask.iter().flat_map(|m| m.effects.iter()));
@@ -1467,7 +1467,7 @@ fn other_paths(app: &TextureCraftApp) -> Vec<(texturecraft_engine::core::LayerId
 /// The screen curve through `points` per segment, each starting on its first point
 fn screen_segments(points: &[Pos2], corners: &[bool], closed: bool) -> Vec<Vec<Pos2>> {
     let pts: Vec<Vec2> = points.iter().map(|p| Vec2::new(p.x, p.y)).collect();
-    texturecraft_engine::paint::spline_segments_with_corners(&pts, corners, closed, PATH_SCREEN_STEP)
+    gentexture_engine::paint::spline_segments_with_corners(&pts, corners, closed, PATH_SCREEN_STEP)
         .into_iter()
         .zip(points)
         .map(|(samples, first)| std::iter::once(*first).chain(samples.into_iter().map(|v| pos2(v.x, v.y))).collect())
@@ -1492,12 +1492,12 @@ fn segment_near(curve: &ScreenCurve, at: Pos2) -> Option<(usize, Pos2)> {
 
 /// `path`'s curve in a view; a 3D curve lies where its paint lands, and without `depth_test` (hit tests) every sample counts as visible
 fn curve_on_screen(
-    app: &TextureCraftApp,
+    app: &GenTextureApp,
     ui: &Ui,
     (rect, uv, depth_test): (Rect, bool, bool),
-    path: &texturecraft_engine::PathState,
-    stored: Option<(texturecraft_engine::core::LayerId, usize)>,
-    show: &impl Fn(&TextureCraftApp, Vec3) -> Option<Pos2>,
+    path: &gentexture_engine::PathState,
+    stored: Option<(gentexture_engine::core::LayerId, usize)>,
+    show: &impl Fn(&GenTextureApp, Vec3) -> Option<Pos2>,
 ) -> ScreenCurve {
     if uv {
         let Some(points) = path.points.iter().map(|point| show(app, *point)).collect::<Option<Vec<_>>>() else { return Vec::new() };
@@ -1525,7 +1525,7 @@ fn curve_on_screen(
 }
 
 /// Sample the stored curve once while visible, invalidating it when the path or mesh changes
-fn stored_surface(app: &TextureCraftApp, ui: &Ui, eid: texturecraft_engine::core::LayerId, index: usize) -> Option<SurfaceCurve> {
+fn stored_surface(app: &GenTextureApp, ui: &Ui, eid: gentexture_engine::core::LayerId, index: usize) -> Option<SurfaceCurve> {
     ui.memory_mut(|memory| memory.caches.cache::<PathSurfaceCache>().get(&app.session, eid, index))
 }
 
@@ -1537,7 +1537,7 @@ fn closest_on_line(a: Pos2, b: Pos2, p: Pos2) -> Pos2 {
 }
 
 /// What `at` is over in a view (`uv`: the 2D view); `show` maps a path point to the screen
-fn path_hit(app: &TextureCraftApp, ui: &Ui, (rect, uv): (Rect, bool), at: Pos2, show: &impl Fn(&TextureCraftApp, Vec3) -> Option<Pos2>) -> PathHit {
+fn path_hit(app: &GenTextureApp, ui: &Ui, (rect, uv): (Rect, bool), at: Pos2, show: &impl Fn(&GenTextureApp, Vec3) -> Option<Pos2>) -> PathHit {
     let path = &app.session.tool.path;
     if path.uv == uv {
         if let Some(i) = path.points.iter().position(|p| show(app, *p).is_some_and(|s| s.distance(at) < HANDLE_GRAB)) {
@@ -1561,12 +1561,12 @@ fn path_hit(app: &TextureCraftApp, ui: &Ui, (rect, uv): (Rect, bool), at: Pos2, 
 
 /// Path tool presses in a view: select and drag a point, insert on the curve, open another path, close on the first point, or add a point
 fn path_input(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &Ui,
     resp: &egui::Response,
     (rect, uv): (Rect, bool),
-    place: impl Fn(&TextureCraftApp, Pos2) -> Option<Vec3>,
-    show: impl Fn(&TextureCraftApp, Vec3) -> Option<Pos2>,
+    place: impl Fn(&GenTextureApp, Pos2) -> Option<Vec3>,
+    show: impl Fn(&GenTextureApp, Vec3) -> Option<Pos2>,
 ) {
     let drag_id = resp.id.with("path_drag");
     let clicked = resp.clicked_by(PointerButton::Primary);
@@ -1635,7 +1635,7 @@ fn path_input(
 }
 
 /// Is path point `p` (on screen at `at`) in front of the mesh in the 3D view `rect`?
-fn path_point_visible(app: &TextureCraftApp, rect: Rect, p: Vec3, at: Pos2) -> bool {
+fn path_point_visible(app: &GenTextureApp, rect: Rect, p: Vec3, at: Pos2) -> bool {
     let eye = app.session.camera.eye();
     let local = Vec2::new(at.x - rect.left(), at.y - rect.top());
     app.session.pick(local, app.session.viewport).is_none_or(|hit| hit.pos.distance(eye) >= p.distance(eye) * (1.0 - PATH_HIDDEN_DEPTH))
@@ -1677,7 +1677,7 @@ fn draw_path_curve(painter: &egui::Painter, curve: &ScreenCurve, color: Color32)
 }
 
 /// The layer's other paths (lit under the pointer), then the edited path with its points, the next segment's preview and the pen cursor
-fn path_overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect, resp: &egui::Response, uv: bool, show: impl Fn(&TextureCraftApp, Vec3) -> Option<Pos2>) {
+fn path_overlay(app: &GenTextureApp, ui: &Ui, rect: Rect, resp: &egui::Response, uv: bool, show: impl Fn(&GenTextureApp, Vec3) -> Option<Pos2>) {
     let tk = Tokens::get(ui.ctx());
     let painter = ui.painter_at(rect);
     let hint = tr("Path: click adds a point, click the curve inserts one, drag moves it, Enter applies, Esc cancels");
@@ -1855,11 +1855,11 @@ fn segment_in_rect(clip: Rect, from: Pos2, dx: f64, dy: f64) -> Option<(f64, f64
 
 /// Polygon fill in a view: a click fills one target, a drag fills its box live (one undo step); returns the box to draw over the view image
 fn polygon_fill_input(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &Ui,
     response: &egui::Response,
-    fill_at: impl Fn(&mut Session, Pos2) -> texturecraft_engine::Result<usize>,
-    drag_box: impl Fn(&mut Session, Pos2, Pos2) -> texturecraft_engine::Result<usize>,
+    fill_at: impl Fn(&mut Session, Pos2) -> gentexture_engine::Result<usize>,
+    drag_box: impl Fn(&mut Session, Pos2, Pos2) -> gentexture_engine::Result<usize>,
 ) -> Option<[Pos2; 2]> {
     let origin_id = response.id.with("polygon_fill_box");
     let dragging = response.dragged_by(PointerButton::Primary);
@@ -1923,7 +1923,7 @@ fn uv_fill_box_corners(view: crate::uv_view_map::UvViewMap, [origin, opposite]: 
 }
 
 /// V held with the Clone tool in painting mode: clicks set the clone source
-fn clone_source_key(app: &TextureCraftApp, ui: &Ui) -> bool {
+fn clone_source_key(app: &GenTextureApp, ui: &Ui) -> bool {
     tool_acts(app)
         && app.session.tool.tool == Tool::Clone
         && ui.input(|input| input.key_down(CLONE_SOURCE_KEY))
@@ -1931,7 +1931,7 @@ fn clone_source_key(app: &TextureCraftApp, ui: &Ui) -> bool {
 }
 
 /// R held over a view in painting mode, outside a text field: clicks select the layer under the cursor
-fn layer_pick_key(app: &TextureCraftApp, ui: &Ui) -> bool {
+fn layer_pick_key(app: &GenTextureApp, ui: &Ui) -> bool {
     app.ui.mode == crate::state::Mode::Painting && ui.input(|input| input.key_down(PICK_LAYER_KEY)) && !ui.ctx().egui_wants_keyboard_input()
 }
 
@@ -1978,7 +1978,7 @@ const LAYER_PICK_HINT_PADDING: f32 = 4.0;
 const LAYER_PICK_HINT_BORDER_WIDTH: f32 = 1.0;
 
 /// Crosshair where the Clone tool reads from.
-fn clone_marker(app: &TextureCraftApp, ui: &Ui, rect: Rect, pos: Vec3) {
+fn clone_marker(app: &GenTextureApp, ui: &Ui, rect: Rect, pos: Vec3) {
     if let Some(center) = project(app, rect, pos) {
         clone_marker_at(ui, rect, center);
     }
@@ -1996,22 +1996,22 @@ fn clone_marker_at(ui: &Ui, rect: Rect, center: Pos2) {
 }
 
 /// Whether the equipped tool's strokes go through the stencil: quick mask strokes never do, so it isn't shown or moved then
-pub(crate) fn stencil_applies(app: &TextureCraftApp) -> bool {
+pub(crate) fn stencil_applies(app: &GenTextureApp) -> bool {
     app.session.tool.tool.uses_stencil() && !app.session.quick_mask.editing
 }
 
 /// Whether the active tool can act on the selection now: a greyed tool ignores clicks, keys and drags in the views
-fn tool_acts(app: &TextureCraftApp) -> bool {
+fn tool_acts(app: &GenTextureApp) -> bool {
     app.ui.mode == crate::state::Mode::Painting && app.session.tool_usable(app.session.tool.tool)
 }
 
 /// Whether the 2D view says that the equipped Projection tool paints in the 3D view only (the quick mask is painted like with a brush)
-fn projection_hint_shown(app: &TextureCraftApp) -> bool {
+fn projection_hint_shown(app: &GenTextureApp) -> bool {
     tool_acts(app) && app.session.tool.tool == Tool::Projection && !app.session.quick_mask.editing
 }
 
 /// Both views must close gestures even when the selection disables their input handlers.
-fn finish_unavailable_tool_gestures(app: &mut TextureCraftApp, pending_2d_endpoint: Option<crate::uv_paint_point::UvPaintPoint>) {
+fn finish_unavailable_tool_gestures(app: &mut GenTextureApp, pending_2d_endpoint: Option<crate::uv_paint_point::UvPaintPoint>) {
     if !tool_acts(app) {
         if !app.paint_release.pending() && app.session.stroke_active() {
             match app.session.end_stroke() {
@@ -2042,7 +2042,7 @@ fn wheel_scroll(ui: &Ui, shift: bool) -> f32 {
 }
 
 /// Only command-wheel input resizes the brush. A pinch zooms the viewport.
-fn size_brush_by_ctrl_wheel(app: &mut TextureCraftApp, ui: &Ui) {
+fn size_brush_by_ctrl_wheel(app: &mut GenTextureApp, ui: &Ui) {
     if !wheel_sizes_brush(app) {
         return;
     }
@@ -2084,12 +2084,12 @@ fn trackpad_pinch(ui: &Ui) -> f32 {
 }
 
 /// Shift+wheel sizes the brush while a brush tool can act; otherwise the wheel zooms as usual.
-fn wheel_sizes_brush(app: &TextureCraftApp) -> bool {
+fn wheel_sizes_brush(app: &GenTextureApp) -> bool {
     tool_acts(app) && brush_tool(app.session.tool.tool)
 }
 
 /// Shift+wheel: scale the brush size.
-fn scale_brush_by_wheel(app: &mut TextureCraftApp, scroll: f32) {
+fn scale_brush_by_wheel(app: &mut GenTextureApp, scroll: f32) {
     let brush = &mut app.session.tool.brush;
     brush.size = (brush.size * (1.0 + scroll * WHEEL_BRUSH_SIZE_PER_POINT)).clamp(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE);
 }
@@ -2122,7 +2122,7 @@ fn handle_press(ctx: &egui::Context, on_handle: impl Fn(Pos2) -> bool) -> bool {
 const HANDLE_PRESS_ID: &str = "projection_handle_press";
 
 /// Ctrl (Cmd on macOS) + drag changes the brush instead of painting: true while it applies (see `adjust_brush`)
-fn brush_drag(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response) -> bool {
+fn brush_drag(app: &mut GenTextureApp, ui: &Ui, response: &egui::Response) -> bool {
     // Ctrl+Shift+left is not a brush change: it is left to the snapped straight line
     let held = tool_acts(app)
         && brush_tool(app.session.tool.tool)
@@ -2149,7 +2149,7 @@ fn brush_drag_button(resp: &egui::Response) -> Option<bool> {
 
 /// While a Ctrl+drag changes the brush, its values beside where the drag began (drawn over the
 /// view; the tool bar and Properties show them too).
-fn brush_readout(app: &TextureCraftApp, ui: &Ui, response: &egui::Response, adjusting: bool) {
+fn brush_readout(app: &GenTextureApp, ui: &Ui, response: &egui::Response, adjusting: bool) {
     let Some(right_drag) = brush_drag_button(response).filter(|_| adjusting) else { return };
     let Some(press_origin) = ui.input(|input| input.pointer.press_origin()) else { return };
 
@@ -2186,7 +2186,7 @@ const CTRL_DRAG_DEGREES_PER_POINT: f32 = 0.5;
 const CTRL_DRAG_MAX_HARDNESS: f32 = 0.999;
 
 /// Brush change for a Ctrl+drag by `drag` points: a right drag sets the size (x) and hardness (y), a left drag the flow (x) and angle (y); up raises hardness and angle
-fn adjust_brush(brush: &mut texturecraft_engine::paint::BrushSettings, right: bool, drag: egui::Vec2) {
+fn adjust_brush(brush: &mut gentexture_engine::paint::BrushSettings, right: bool, drag: egui::Vec2) {
     if right {
         brush.size = (brush.size * (1.0 + drag.x * CTRL_DRAG_RATE_PER_POINT)).clamp(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE);
         brush.hardness = (brush.hardness - drag.y * CTRL_DRAG_RATE_PER_POINT).clamp(0.0, CTRL_DRAG_MAX_HARDNESS);
@@ -2200,20 +2200,20 @@ fn adjust_brush(brush: &mut texturecraft_engine::paint::BrushSettings, right: bo
 const CURSOR_OUTLINE_SEGMENTS: usize = 48;
 
 /// The roundness the cursor shows: only the procedural Round alpha has one
-fn cursor_roundness(brush: &texturecraft_engine::paint::BrushSettings) -> f32 {
-    let round = brush.alpha == texturecraft_engine::paint::BrushAlpha::Round && brush.alpha_image.is_none() && brush.alpha_library.is_none();
+fn cursor_roundness(brush: &gentexture_engine::paint::BrushSettings) -> f32 {
+    let round = brush.alpha == gentexture_engine::paint::BrushAlpha::Round && brush.alpha_image.is_none() && brush.alpha_library.is_none();
     if round { brush.alpha_params.roundness } else { 1.0 }
 }
 
 /// Whether the outline is a plain circle (equal sizes, full roundness), drawn as one
-fn cursor_is_circle(brush: &texturecraft_engine::paint::BrushSettings) -> bool {
+fn cursor_is_circle(brush: &gentexture_engine::paint::BrushSettings) -> bool {
     brush.alpha_params.size_x == brush.alpha_params.size_y && cursor_roundness(brush) >= 1.0
 }
 
 /// The stamp's outline scaled by `scale` (the hardness ring's share of the radius), as points around the
 /// stamp center in a y-up frame in units of the stamp radius: the alpha's extent (Size X and Y), the
 /// squarer corners of a Round alpha with low roundness, then turned by the brush and alpha angles.
-fn cursor_outline(brush: &texturecraft_engine::paint::BrushSettings, scale: f32) -> Vec<Vec2> {
+fn cursor_outline(brush: &gentexture_engine::paint::BrushSettings, scale: f32) -> Vec<Vec2> {
     let params = brush.alpha_params;
     let roundness = cursor_roundness(brush);
     let (sin, cos) = (brush.angle + params.rotation).to_radians().sin_cos();
@@ -2231,7 +2231,7 @@ fn cursor_outline(brush: &texturecraft_engine::paint::BrushSettings, scale: f32)
         .collect()
 }
 
-pub(crate) fn brush_cursor(app: &TextureCraftApp, ui: &Ui, rect: Rect, position: Vec3, normal: Vec3, radius: f32) {
+pub(crate) fn brush_cursor(app: &GenTextureApp, ui: &Ui, rect: Rect, position: Vec3, normal: Vec3, radius: f32) {
     let brush = &app.session.tool.brush;
 
     // The stamp's frame as the stroke builds it: the camera's up direction seen along the surface
@@ -2341,7 +2341,7 @@ pub fn pen_pressure(ui: &Ui) -> f32 {
 }
 
 /// F: puts the 2D view back to pan 0, zoom 1 and no rotation; in a UV tile set it frames tile 1001 (else the lowest tile)
-fn frame_uv_view_on_request(app: &mut TextureCraftApp, size: egui::Vec2) {
+fn frame_uv_view_on_request(app: &mut GenTextureApp, size: egui::Vec2) {
     if !std::mem::take(&mut app.uv_view_reset) {
         return;
     }
@@ -2353,7 +2353,7 @@ fn frame_uv_view_on_request(app: &mut TextureCraftApp, size: egui::Vec2) {
 }
 
 /// The 2D zoom and pan that fit tile 1001 of a UV tile `set` (else its lowest tile) into a view of `size`; zoom 1 and no pan for a set without tiles
-fn framed_tile_view(set: &texturecraft_engine::core::TextureSet, size: egui::Vec2) -> (f32, [f32; 2]) {
+fn framed_tile_view(set: &gentexture_engine::core::TextureSet, size: egui::Vec2) -> (f32, [f32; 2]) {
     let Some(grid) = set.tile_grid() else { return (1.0, [0.0, 0.0]) };
     let tile = if set.uv_tiles.contains(&1001) { 1001 } else { set.uv_tiles.iter().copied().min().unwrap_or(1001) };
     let Some((block_x, block_y)) = grid.block(tile) else { return (1.0, [0.0, 0.0]) };
@@ -2362,12 +2362,12 @@ fn framed_tile_view(set: &texturecraft_engine::core::TextureSet, size: egui::Vec
     let tile_scale = set.tile_scale(tile);
     let zoom = (grid.cols.max(grid.rows) as f32 / tile_scale).clamp(UV_VIEW_MIN_ZOOM, UV_VIEW_MAX_ZOOM);
     let center = ((block_x as f32 + tile_scale * 0.5) / grid.cols as f32, (block_y as f32 + tile_scale * 0.5) / grid.rows as f32);
-    let [scale_x, scale_y] = texturecraft_render::uv_view_scale(size.x / size.y.max(1.0), zoom, set.size());
+    let [scale_x, scale_y] = gentexture_render::uv_view_scale(size.x / size.y.max(1.0), zoom, set.size());
     (zoom, [-(center.0 * 2.0 - 1.0) * scale_x, -(1.0 - center.1 * 2.0) * scale_y])
 }
 
 /// The 2D (UV) view: navigation, painting in texture coordinates and the overlays drawn over the texture.
-fn view_2d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut PendingSync) {
+fn view_2d(app: &mut GenTextureApp, ui: &mut Ui, rect: Rect, sync: &mut PendingSync) {
     let tokens = Tokens::get(ui.ctx());
     let response = view_widget(ui, rect, view_2d_id(), Sense::click_and_drag());
     let size = rect.size();
@@ -2440,7 +2440,7 @@ fn view_2d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut Pendin
     // Conversions between the view's points and the texture set's UV space
     let texture_set_index = app.session.ts();
     let set = app.session.doc.project.texture_sets.get(texture_set_index);
-    let [scale_x, scale_y] = texturecraft_render::uv_view_scale(size.x / size.y.max(1.0), app.ui.uv_zoom, set.map_or((1, 1), |texture_set| texture_set.size()));
+    let [scale_x, scale_y] = gentexture_render::uv_view_scale(size.x / size.y.max(1.0), app.ui.uv_zoom, set.map_or((1, 1), |texture_set| texture_set.size()));
     let view_map = crate::uv_view_map::UvViewMap { rect, scale: [scale_x, scale_y], pan: app.ui.uv_pan, rotation: app.ui.uv_rotation };
     let to_uv = |pointer: egui::Pos2| view_map.to_uv(pointer);
     #[cfg(not(target_arch = "wasm32"))]
@@ -2451,7 +2451,7 @@ fn view_2d(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, sync: &mut Pendin
         }
     }
     let to_screen = |u: f32, v: f32| view_map.to_screen(u, v);
-    let show = |_: &TextureCraftApp, point: Vec3| Some(to_screen(point.x, point.y));
+    let show = |_: &GenTextureApp, point: Vec3| Some(to_screen(point.x, point.y));
     let path_tool = app.session.tool.tool == Tool::Path;
 
     // Clone source: V + click
@@ -2664,7 +2664,7 @@ const BRUSH_CURSOR_MIN_RADIUS_POINTS: f32 = 1.5;
 const BRUSH_CURSOR_MIN_RING_HARDNESS: f32 = 0.05;
 
 /// The brush outline and hardness ring around `center`, with `radius_points` in screen points
-fn brush_cursor_2d(painter: &egui::Painter, center: egui::Pos2, radius_points: f32, brush: &texturecraft_engine::paint::BrushSettings) {
+fn brush_cursor_2d(painter: &egui::Painter, center: egui::Pos2, radius_points: f32, brush: &gentexture_engine::paint::BrushSettings) {
     let ring = |scale: f32| -> Vec<Pos2> { cursor_outline(brush, scale).into_iter().map(|local| center + vec2(local.x, -local.y) * radius_points).collect() };
     if cursor_is_circle(brush) {
         let radius = radius_points * brush.alpha_params.size_x;
@@ -2684,7 +2684,7 @@ fn brush_cursor_2d(painter: &egui::Painter, center: egui::Pos2, radius_points: f
 /// Paint in the 2D view: a press starts a stroke, a drag continues it, Shift+click draws a line from the last stroke
 /// (`(shift, snap)`: Ctrl+Shift turns the line to a multiple of 15 degrees on screen).
 fn paint_2d_input(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &Ui,
     response: &egui::Response,
     (shift, snap): (bool, bool),
@@ -2737,7 +2737,7 @@ fn paint_2d_input(
 }
 
 /// Paint the skew map under the pointer in the 2D view (a click is one dab, a drag a stroke).
-fn bake_paint_input(app: &mut TextureCraftApp, ui: &Ui, resp: &egui::Response, to_uv: &dyn Fn(egui::Pos2) -> Vec2) {
+fn bake_paint_input(app: &mut GenTextureApp, ui: &Ui, resp: &egui::Response, to_uv: &dyn Fn(egui::Pos2) -> Vec2) {
     let last = ui.scope_id().with(("bake_paint_last", app.session.ts(), app.ui.bake_paint_brush.target as u8));
     let brush = app.ui.bake_paint_brush;
     let started = resp.drag_started_by(PointerButton::Primary) || resp.clicked_by(PointerButton::Primary);
@@ -2750,8 +2750,8 @@ fn bake_paint_input(app: &mut TextureCraftApp, ui: &Ui, resp: &egui::Response, t
     let previous: Option<[f32; 2]> = if started { None } else { ui.data(|d| d.get_temp(last)) };
     let points: Vec<[f32; 2]> = previous.into_iter().chain([[uv.x, uv.y]]).collect();
     let command = match brush.target {
-        texturecraft_engine::core::BakePaintTarget::Skew => "bake.skew.paint",
-        texturecraft_engine::core::BakePaintTarget::Cage => "bake.cage.paint",
+        gentexture_engine::core::BakePaintTarget::Skew => "bake.skew.paint",
+        gentexture_engine::core::BakePaintTarget::Cage => "bake.cage.paint",
     };
     if app.run(command, json!({"points": points, "radius": brush.radius, "value": brush.value, "hardness": brush.hardness, "continue": !started})).is_some() {
         ui.data_mut(|d| d.insert_temp(last, [uv.x, uv.y]));
@@ -2759,7 +2759,7 @@ fn bake_paint_input(app: &mut TextureCraftApp, ui: &Ui, resp: &egui::Response, t
 }
 
 /// The skew map as a translucent orange layer over the UV square from `top_left` to `bottom_right`.
-fn bake_paint_overlay(app: &TextureCraftApp, ui: &Ui, painter: &egui::Painter, to_screen: &dyn Fn(f32, f32) -> egui::Pos2) {
+fn bake_paint_overlay(app: &GenTextureApp, ui: &Ui, painter: &egui::Painter, to_screen: &dyn Fn(f32, f32) -> egui::Pos2) {
     let Some(k) = app.session.doc.bake_paint.get(&(app.session.ts(), app.ui.bake_paint_brush.target)).filter(|k| k.values.len() > 1) else { return };
     let key = (app.session.revision, std::sync::Arc::as_ptr(k) as usize);
     let id = ui.scope_id().with("bake_paint_overlay_texture");
@@ -2775,8 +2775,8 @@ fn bake_paint_overlay(app: &TextureCraftApp, ui: &Ui, painter: &egui::Painter, t
                 for x in 0..ow {
                     let v = k.values.get((y * h / oh) * w + x * w / ow).copied().unwrap_or(0.0).clamp(0.0, 1.0);
                     let v = match app.ui.bake_paint_brush.target {
-                        texturecraft_engine::core::BakePaintTarget::Skew => v,
-                        texturecraft_engine::core::BakePaintTarget::Cage => 1.0 - v,
+                        gentexture_engine::core::BakePaintTarget::Skew => v,
+                        gentexture_engine::core::BakePaintTarget::Cage => 1.0 - v,
                     };
                     rgba.extend_from_slice(&[255, 140, 40, (v * 170.0) as u8]);
                 }
@@ -2795,11 +2795,11 @@ fn bake_paint_overlay(app: &TextureCraftApp, ui: &Ui, painter: &egui::Painter, t
 }
 
 /// Hands the base colour on the model at `pixel` to the colour bar `bar` and ends its eyedropper pick; a click off the model ends it too
-fn eyedrop(app: &mut TextureCraftApp, ctx: &egui::Context, bar: egui::Id, pixel: Vec2, viewport: Vec2) {
+fn eyedrop(app: &mut GenTextureApp, ctx: &egui::Context, bar: egui::Id, pixel: Vec2, viewport: Vec2) {
     app.picking_color = None;
     let Ok(values) = app.session.color_at(pixel, viewport) else { return };
 
-    if let Some(color) = values.get(&texturecraft_engine::core::Channel::BaseColor) {
+    if let Some(color) = values.get(&gentexture_engine::core::Channel::BaseColor) {
         crate::color_picker::ColorPick::deliver(ctx, bar, *color);
     }
 }
@@ -2811,7 +2811,7 @@ fn turn_environment(session: &mut Session, degrees: f32) {
     let rotation_before_degrees = display.env_rotation;
     display.env_rotation = (rotation_before_degrees + degrees).rem_euclid(360.0);
     let environment = display.environment.clone();
-    texturecraft_engine::view_cmds::relight_environment(session, &environment, rotation_before_degrees);
+    gentexture_engine::view_cmds::relight_environment(session, &environment, rotation_before_degrees);
 }
 
 #[cfg(test)]
@@ -2844,7 +2844,7 @@ mod tests {
         let _language_guard = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
 
         let session =
-            Session::new_project("Texture set hover", texturecraft_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+            Session::new_project("Texture set hover", gentexture_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let hovered_set = 1;
         let name = session.doc.project.texture_sets[hovered_set].name.clone();
         let selected_set = session.ts();
@@ -2853,8 +2853,8 @@ mod tests {
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 1500.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
-        let preview = |harness: &Harness<'_, TextureCraftApp>| {
+            .build_eframe(|context| GenTextureApp::new(context, session));
+        let preview = |harness: &Harness<'_, GenTextureApp>| {
             harness.ctx.data(|data| data.get_temp::<Option<usize>>(egui::Id::unique(TEST_SCENE_SET_HOVER))).expect("the 3D view submitted a scene frame")
         };
 
@@ -2878,12 +2878,12 @@ mod tests {
 
     #[test]
     fn the_hover_label_finds_the_tile_under_the_cursor_in_a_turned_view() {
-        let session = Session::new_project("Tiles", texturecraft_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap();
+        let session = Session::new_project("Tiles", gentexture_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap();
         let name = session.doc.project.texture_sets[0].name.clone();
         let size = egui::vec2(800.0, 600.0);
         let set = &session.doc.project.texture_sets[0];
         for rotation in [0.0, 0.7, std::f32::consts::FRAC_PI_2] {
-            let scale = texturecraft_render::uv_view_scale(size.x / size.y, 1.0, set.size());
+            let scale = gentexture_render::uv_view_scale(size.x / size.y, 1.0, set.size());
             let map = crate::uv_view_map::UvViewMap { rect: Rect::from_min_size(Pos2::ZERO, size), scale, pan: [0.1, 0.0], rotation };
 
             // The atlas is two tiles wide: 1001 is its left half, 1002 its right half
@@ -2928,31 +2928,31 @@ mod tests {
 
     #[test]
     fn framing_tile_1001_centers_it_and_fits_it_like_a_single_tile_set() {
-        let mut set = texturecraft_engine::core::TextureSet::new("Tiles", 0, 128);
+        let mut set = gentexture_engine::core::TextureSet::new("Tiles", 0, 128);
         set.uv_tiles = vec![1001, 1002, 1011];
         let size = egui::vec2(800.0, 600.0);
         let (zoom, pan) = framed_tile_view(&set, size);
 
         // Tile 1001 is the lower-left block of a 2 x 2 atlas
         assert!((zoom - 2.0).abs() < 1e-4, "{zoom}");
-        let [scale_x, scale_y] = texturecraft_render::uv_view_scale(size.x / size.y, zoom, set.size());
+        let [scale_x, scale_y] = gentexture_render::uv_view_scale(size.x / size.y, zoom, set.size());
         let view = crate::uv_view_map::UvViewMap { rect: Rect::from_min_size(Pos2::ZERO, size), scale: [scale_x, scale_y], pan, rotation: 0.0 };
         let center = view.to_screen(0.25, 0.75);
         assert!((center - view.rect.center()).length() < 1e-2, "{center:?}");
 
         // The tile fills the view as one tile alone would
-        let single = texturecraft_render::uv_view_scale(size.x / size.y, 1.0, (128, 128));
+        let single = gentexture_render::uv_view_scale(size.x / size.y, 1.0, (128, 128));
         let tile_width = (view.to_screen(0.5, 0.75) - view.to_screen(0.0, 0.75)).length();
         assert!((tile_width - single[0] * size.x).abs() < 1e-2, "{tile_width}");
     }
 
     #[test]
     fn a_set_without_tiles_frames_the_whole_texture() {
-        let set = texturecraft_engine::core::TextureSet::new("Plain", 0, 128);
+        let set = gentexture_engine::core::TextureSet::new("Plain", 0, 128);
         assert_eq!(framed_tile_view(&set, egui::vec2(800.0, 600.0)), (1.0, [0.0, 0.0]));
     }
 
-    use texturecraft_engine::paint::{AlphaParams, BrushAlpha, BrushSettings};
+    use gentexture_engine::paint::{AlphaParams, BrushAlpha, BrushSettings};
 
     #[test]
     fn quarter_turn_swaps_the_visible_uv_extents_of_a_wide_view() {
@@ -2967,8 +2967,8 @@ mod tests {
     #[test]
     fn split_view_uploads_the_second_views_brush_before_either_draw() {
         let ctx = egui::Context::default();
-        let session = Session::new_project("split", texturecraft_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 1024).unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()), session);
+        let session = Session::new_project("split", gentexture_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 1024).unwrap();
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(ctx.clone()), session);
         app.gpu = Some(crate::gpu::tests::link());
         app.profiler.logic_ms = 100.0;
         app.session.update();
@@ -3035,13 +3035,13 @@ mod tests {
     fn unavailable_tools_finish_strokes_and_box_fills() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::{StackTarget, core::LayerId, geom::primitives};
+        use gentexture_engine::{StackTarget, core::LayerId, geom::primitives};
 
         for tool in [Tool::Paint, Tool::PolygonFill] {
             let session = Session::new_project("t", primitives::plane(2.0, 4), "test", None, 128).unwrap();
             let mut harness = egui_kittest::Harness::builder()
                 .with_context_setup(crate::framework::install_headless)
-                .build_eframe(|context| TextureCraftApp::new(context, session));
+                .build_eframe(|context| GenTextureApp::new(context, session));
             let app = harness.state_mut();
             app.session.tool.tool = tool;
             let history = app.session.history_labels().len();
@@ -3065,14 +3065,14 @@ mod tests {
 
     #[test]
     fn the_mask_label_hides_while_the_quick_mask_replaces_the_mask_view() {
-        use texturecraft_engine::{core::LayerId, geom::primitives};
+        use gentexture_engine::{core::LayerId, geom::primitives};
 
         // The harness draws the UI, so another test's interface language must not be active
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let session = Session::new_project("t", primitives::plane(2.0, 4), "test", None, 128).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let app = harness.state_mut();
         app.ui.mode = crate::state::Mode::Painting;
         app.session.view = ViewMode::Mask(LayerId(7));
@@ -3092,15 +3092,15 @@ mod tests {
     #[test]
     fn picking_shows_the_id_mask_its_color_selection_reads() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::{StackTarget, execute};
+        use gentexture_engine::{StackTarget, execute};
 
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let mut session = gentexture_engine::sample_session(256, 64).unwrap();
         execute(&mut session, "layer.add.fill", &json!(null)).unwrap();
-        let effect = texturecraft_engine::core::LayerId(execute(&mut session, "mask.add.colorSelection", &json!(null)).unwrap()["effect"].as_u64().unwrap());
+        let effect = gentexture_engine::core::LayerId(execute(&mut session, "mask.add.colorSelection", &json!(null)).unwrap()["effect"].as_u64().unwrap());
         session.target = StackTarget::Effect(effect);
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         harness.run_steps(2);
 
         crate::id_color_pick::IdColorPick::start(harness.state_mut(), effect, None);
@@ -3116,11 +3116,11 @@ mod tests {
     #[test]
     fn a_waiting_eyedropper_keeps_a_2d_view_click_from_painting() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let session = gentexture_engine::sample_session(256, 64).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         harness.state_mut().ui.layout = ViewLayout::Only2D;
         harness.state_mut().session.tool.tool = Tool::PolygonFill;
         harness.run_steps(4);
@@ -3143,7 +3143,7 @@ mod tests {
     }
 
     /// Press and release the primary button at `at`
-    fn click(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, at: Pos2) {
+    fn click(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, at: Pos2) {
         harness.hover_at(at);
         harness.run_steps(1);
         harness.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
@@ -3156,19 +3156,19 @@ mod tests {
     fn stored_surfaces_release_after_a_frame_without_paths() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::{core::EffectKind, execute, geom::primitives};
+        use gentexture_engine::{core::EffectKind, execute, geom::primitives};
 
         let mut session = Session::new_project("Path cache", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();
         session.viewport = Vec2::splat(400.0);
         session.camera.yaw = 0.0;
         session.camera.pitch = 0.0;
         let result = execute(&mut session, "tool.path", &json!({"points": [[140, 210], [200, 180], [260, 210]], "commit": true})).unwrap();
-        let effect = texturecraft_engine::core::LayerId(result["committed"]["effect"].as_u64().unwrap());
+        let effect = gentexture_engine::core::LayerId(result["committed"]["effect"].as_u64().unwrap());
         let EffectKind::Path(paths) = &mut session.doc.project.effect_mut(effect).unwrap().kind else { panic!("path effect") };
         paths.resize(8, paths[0].clone());
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let context = egui::Context::default();
         let mut previous = Vec::<std::sync::Weak<Vec<Vec<Option<Vec3>>>>>::new();
 
@@ -3212,12 +3212,12 @@ mod tests {
     }
 
     /// A selected mask decal on the ball, with another texture set available for selection tests
-    fn decal_frame_app(render: bool) -> egui_kittest::Harness<'static, TextureCraftApp> {
+    fn decal_frame_app(render: bool) -> egui_kittest::Harness<'static, GenTextureApp> {
         let session =
-            Session::new_project("Decal selection", texturecraft_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
+            Session::new_project("Decal selection", gentexture_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
         let builder = egui_kittest::Harness::builder().with_size(vec2(1600.0, 960.0));
         let builder = if render { builder.wgpu() } else { builder };
-        let mut harness = builder.with_context_setup(crate::framework::install_headless).build_eframe(|context| TextureCraftApp::new(context, session));
+        let mut harness = builder.with_context_setup(crate::framework::install_headless).build_eframe(|context| GenTextureApp::new(context, session));
         harness.run_steps(4);
         let mut png = Vec::new();
         image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 255, 255, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
@@ -3230,7 +3230,7 @@ mod tests {
     }
 
     /// Move a primary-button drag through enough frames to reach the viewport's decal handles
-    fn drag_decal_handle(harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+    fn drag_decal_handle(harness: &mut egui_kittest::Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
         let modifiers = egui::Modifiers::NONE;
         harness.hover_at(from);
         harness.event(egui::Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers });
@@ -3247,7 +3247,7 @@ mod tests {
     fn decal_frame_rejects_a_stale_effect_after_failed_layer_selection() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::{StackTarget, execute};
+        use gentexture_engine::{StackTarget, execute};
 
         for texture_set in [0, 1] {
             let mut harness = decal_frame_app(false);
@@ -3272,7 +3272,7 @@ mod tests {
             let effect = &harness.state().session.doc.project.effect(effect).unwrap().1.kind;
 
             assert!(
-                matches!(effect, texturecraft_engine::core::EffectKind::Fill { projection: texturecraft_engine::core::Projection::Planar { placed: Some(decal), .. }, .. } if *decal == original.decal)
+                matches!(effect, gentexture_engine::core::EffectKind::Fill { projection: gentexture_engine::core::Projection::Planar { placed: Some(decal), .. }, .. } if *decal == original.decal)
             );
         }
     }
@@ -3281,7 +3281,7 @@ mod tests {
     fn decal_frame_keeps_an_instances_inherited_mask_effect_editable() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::execute;
+        use gentexture_engine::execute;
 
         let mut harness = decal_frame_app(false);
         let original = crate::frame_gizmo::FrameGizmo::of(harness.state(), harness.state().viewport_rect).unwrap();
@@ -3291,7 +3291,7 @@ mod tests {
 
         // The source effect is a valid inherited target when selection changes to its instance
         execute(session, "layer.select", &json!({"layer": instance, "target": effect.0})).unwrap();
-        assert_eq!(session.target, texturecraft_engine::StackTarget::Effect(effect));
+        assert_eq!(session.target, gentexture_engine::StackTarget::Effect(effect));
 
         assert_eq!(session.ts(), 1);
         assert_eq!(session.selected_layer().unwrap().0, instance.as_u64().unwrap());
@@ -3311,7 +3311,7 @@ mod tests {
     fn decal_frame_rejects_a_source_mask_overridden_by_the_selected_instance() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::execute;
+        use gentexture_engine::execute;
 
         let mut harness = decal_frame_app(false);
         let original = crate::frame_gizmo::FrameGizmo::of(harness.state(), harness.state().viewport_rect).unwrap();
@@ -3331,7 +3331,7 @@ mod tests {
     fn decal_frame_selection_snapshots() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        use texturecraft_engine::execute;
+        use gentexture_engine::execute;
 
         let Some(directory) = std::env::var_os("TC_UI_SNAPSHOTS").map(std::path::PathBuf::from) else { return };
 
@@ -3367,10 +3367,10 @@ mod tests {
     fn live_bake_preview_hides_setup_overlays_and_restores_their_preferences() {
         // Hold the language lock while drawing the harness
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let session = gentexture_engine::sample_session(256, 64).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let app = harness.state_mut();
         app.ui.mode = crate::state::Mode::Baking;
         let before = bake_visualization(app).unwrap();
@@ -3380,7 +3380,7 @@ mod tests {
         app.start_bake(vec![0]);
 
         assert!(bake_visualization(app).is_none(), "setup overlays must not obscure the finished map");
-        for show in [texturecraft_engine::PreviewShow::Pin(BakedMap::Normal), texturecraft_engine::PreviewShow::Material] {
+        for show in [gentexture_engine::PreviewShow::Pin(BakedMap::Normal), gentexture_engine::PreviewShow::Material] {
             app.session.bake_preview_show(show).unwrap();
             assert!(bake_visualization(app).is_none());
         }
@@ -3392,15 +3392,15 @@ mod tests {
 
     #[test]
     fn the_automatic_cage_shows_no_matching_error() {
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let session = gentexture_engine::sample_session(256, 64).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let app = harness.state_mut();
         app.ui.mode = crate::state::Mode::Baking;
         assert!(bake_visualization(app).unwrap().matching_error.shown);
 
-        app.session.doc.project.texture_sets[0].bake.cage.kind = texturecraft_engine::core::CageType::Automatic;
+        app.session.doc.project.texture_sets[0].bake.cage.kind = gentexture_engine::core::CageType::Automatic;
 
         assert!(!bake_visualization(app).unwrap().matching_error.shown);
         assert!(app.ui.bake_visualization.matching_error.shown, "the switch keeps its state for the other cage types");
@@ -3443,9 +3443,9 @@ mod tests {
     /// `display.set` does: the CPU material keeps the old light otherwise
     #[test]
     fn turning_the_environment_in_the_viewport_relights_the_layers_lit_by_it() {
-        use texturecraft_engine::execute;
+        use gentexture_engine::execute;
 
-        let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+        let mut session = gentexture_engine::sample_session(128, 32).unwrap();
         execute(&mut session, "layer.add.fill", &serde_json::json!({})).unwrap();
         execute(&mut session, "effect.add.filter", &serde_json::json!({"target": "content", "filter": "bakedLightingEnvironment"})).unwrap();
         let revisions = |session: &Session| session.caches.iter().map(|cache| cache.material_revision).collect::<Vec<_>>();

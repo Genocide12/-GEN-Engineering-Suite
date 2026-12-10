@@ -1,6 +1,6 @@
 //! This crate's command tables, slots and hooks, and the install that puts them in place for a
 //! process that uses core alone (core's own tests). Until the engine crates are all cut out of
-//! this one it holds the commands of the crates still inside it; `photocraft_engine::install()`
+//! this one it holds the commands of the crates still inside it; `genphoto_engine::install()`
 //! installs these with every other engine crate's.
 
 use std::sync::OnceLock;

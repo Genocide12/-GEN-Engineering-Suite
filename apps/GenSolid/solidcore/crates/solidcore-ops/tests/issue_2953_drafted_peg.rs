@@ -17,8 +17,8 @@
 )] // test
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -69,13 +69,13 @@ fn operand() -> Record {
 }
 
 /// The volume the rounds remove from the same peg built with the top's cone in one face (its
-/// end circle extruded and joined on its own, no projected split): the solidcraft-cli fillet
+/// end circle extruded and joined on its own, no projected split): the gensolid-cli fillet
 /// rig's `measured.volume_mm3` before and after, 8291.612193903850 - 8277.104337962608.
 const ONE_FACE_REMOVES: f64 = 14.507_855_941_242;
 
 #[test]
 fn the_rounds_together_build_through_the_cusp() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let (body, _) = Body::from_record(&operand(), true).unwrap();
     let y0 = 10.0 * det::tan(5.0_f64.to_radians());
     let picks = [

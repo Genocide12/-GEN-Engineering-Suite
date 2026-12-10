@@ -2,7 +2,7 @@
 //! lock files (`.~<design>.lock`) and, when asked, removes the stale ones: `file.locks` (#24214).
 //!
 //! The handler reads `folder` as text and `prune_stale` as a switch, and says in its own words
-//! what it refuses; a lock is judged as `solidcraft_io::design_lock::Lock::status` judges it.
+//! what it refuses; a lock is judged as `gensolid_io::design_lock::Lock::status` judges it.
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
@@ -131,11 +131,11 @@ pub struct LockOwner {
     pub host: String,
     /// The user's name.
     pub user: String,
-    /// The SolidCraft version.
+    /// The GenSolid version.
     pub app: String,
     /// The process id.
     pub pid: u32,
-    /// The program's name (`solidcraft.exe`); absent in a lock an older version wrote.
+    /// The program's name (`gensolid.exe`); absent in a lock an older version wrote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exe: Option<String>,
     /// When the process started (Unix seconds); absent in a lock an older version wrote, or where

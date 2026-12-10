@@ -14,10 +14,10 @@
 
 use craft_geom::{Point, Shape, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::freeform::LineHit;
-use vectorcraft_color::{Color, Freeform, FreeformMode, FreeformPoint};
-use vectorcraft_doc::NodeId;
-use vectorcraft_doc::hit::{HitOptions, hit_test, hit_test_visible_skipping};
+use genvector_color::freeform::LineHit;
+use genvector_color::{Color, Freeform, FreeformMode, FreeformPoint};
+use genvector_doc::NodeId;
+use genvector_doc::hit::{HitOptions, hit_test, hit_test_visible_skipping};
 
 use super::paint_owner;
 use crate::{Action, Cursor, Overlay, ToolContext, ToolKey};
@@ -193,7 +193,7 @@ fn on_object(cx: &ToolContext, id: NodeId, p: Point) -> bool {
     let contains =
         |shapes: &[(craft_geom::BezPath, craft_geom::FillRule)]| shapes.iter().any(|(bp, rule)| craft_geom::hit::fill_contains(bp, *rule, p));
     // A mask with a live effect clips by the effect's result, which the hit test below measures.
-    let plain = |clip: &vectorcraft_doc::Node| {
+    let plain = |clip: &genvector_doc::Node| {
         let mut effects = false;
         clip.walk(&mut |c| {
             effects |= c.appearance.effects.iter().any(|e| e.visible) || c.appearance.items.iter().any(|i| i.effects().iter().any(|e| e.visible));
@@ -204,7 +204,7 @@ fn on_object(cx: &ToolContext, id: NodeId, p: Point) -> bool {
         ancestry.iter().filter_map(|a| cx.doc.node(*a)).filter(|a| a.clips()).all(|a| {
             a.children()
                 .and_then(|c| c.first())
-                .is_none_or(|clip| clip.id == id || plain(clip) && contains(&vectorcraft_doc::hit::clip_regions(clip)))
+                .is_none_or(|clip| clip.id == id || plain(clip) && contains(&genvector_doc::hit::clip_regions(clip)))
         })
     };
     if contains(&n.clip_shapes(None)) && unmasked() {
@@ -386,14 +386,14 @@ mod tests {
     use super::*;
     use crate::testutil::*;
     use crate::{PointerEvent, PointerKind, Tool};
-    use vectorcraft_color::{FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
-    use vectorcraft_doc::{Document, Selection};
+    use genvector_color::{FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+    use genvector_doc::{Document, Selection};
 
     /// The test rectangle (100..200) with three points; `lines` mode joins new ones.
     fn doc(mode: FreeformMode) -> (Document, Selection) {
         let (mut d, id) = doc_with_rect();
         let mut g = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Default::default() });
-        let pt = |x, y| FreeformPoint { spread: 0.2, ..FreeformPoint::new(Point::new(x, y), vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)) };
+        let pt = |x, y| FreeformPoint { spread: 0.2, ..FreeformPoint::new(Point::new(x, y), genvector_color::Color::rgb(1.0, 0.0, 0.0)) };
         g.freeform = Some(Freeform { points: vec![pt(120.0, 120.0), pt(180.0, 120.0), pt(150.0, 180.0)], lines: vec![vec![0, 1]], mode });
         d.node_mut(id).unwrap().appearance.set_fill(Paint::Gradient(Box::new(g)));
         let mut s = Selection::default();
@@ -502,7 +502,7 @@ mod tests {
         // Unselected art over the object's lower right corner and past it.
         let (l, top) = (d.layers[0].id, d.alloc_id());
         let rect = craft_geom::shapes::rectangle(craft_geom::Rect::new(160.0, 160.0, 230.0, 230.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(top, rect, vectorcraft_doc::Appearance::default_art())).unwrap();
+        d.insert(Some(l), 1, genvector_doc::Node::path(top, rect, genvector_doc::Appearance::default_art())).unwrap();
         let p = paint();
         let mut cx = cx(&d, &s, &p);
         let mut t = GradientTool::default();
@@ -538,7 +538,7 @@ mod tests {
             let id = s.objects[0];
             d.node_mut(id).unwrap().appearance.stroke_mut().unwrap().width = 20.0;
             let l = d.layers[0].id;
-            if let vectorcraft_doc::NodeKind::Layer { preview: p, .. } = &mut d.node_mut(l).unwrap().kind {
+            if let genvector_doc::NodeKind::Layer { preview: p, .. } = &mut d.node_mut(l).unwrap().kind {
                 *p = preview;
             }
             let p = paint();
@@ -563,7 +563,7 @@ mod tests {
     #[test]
     fn the_part_a_mask_hides_is_off_the_object() {
         use std::sync::Arc;
-        use vectorcraft_doc::{Appearance, Node, NodeKind};
+        use genvector_doc::{Appearance, Node, NodeKind};
         let (d0, s0) = doc(FreeformMode::Lines);
         let mut obj = d0.node(s0.objects[0]).unwrap().clone();
         let mut d = Document::new(500.0, 500.0);
@@ -591,7 +591,7 @@ mod tests {
     fn the_fill_counts_in_outline_view_and_with_path_only_selection() {
         let (mut d, s) = doc(FreeformMode::Lines);
         let l = d.layers[0].id;
-        if let vectorcraft_doc::NodeKind::Layer { preview, .. } = &mut d.node_mut(l).unwrap().kind {
+        if let genvector_doc::NodeKind::Layer { preview, .. } = &mut d.node_mut(l).unwrap().kind {
             *preview = false;
         }
         let p = paint();

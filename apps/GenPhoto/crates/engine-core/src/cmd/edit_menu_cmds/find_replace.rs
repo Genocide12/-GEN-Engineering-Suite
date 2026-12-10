@@ -1,6 +1,6 @@
 use super::{Document, EngineError, FindCursor, LayerContent, LayerId, Result, Session, Value, bad, bool_or, json, layer_param, str_or};
 
-use photocraft_doc::LayerPath;
+use genphoto_doc::LayerPath;
 
 #[cfg(test)]
 #[path = "find_replace_hidden_tests.rs"]

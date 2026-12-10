@@ -1,7 +1,7 @@
 //! A loft section's runs of one drawn curve, each joined into one B-spline, and every column of
 //! runs brought to one parameter and one knot vector for the skin.
 //!
-//! Upstream: none (not in SMLib). Replaces the forced first-section knots of SolidCraft's
+//! Upstream: none (not in SMLib). Replaces the forced first-section knots of GenSolid's
 //! `loft_section_curves` (`crates/kernel/src/smlib_sweeps.rs`) and the knot union of `unified`
 //! (`crates/kernel/src/loft_rails.rs`), and holds the arithmetic of its `joined`, a sweep
 //! profile's pieces of one curve as one B-spline ([`joined_pieces`]).
@@ -14,7 +14,7 @@
 //! | [`SectionRun`]    | (none)   |
 //! | [`loft_runs`]     | (none)   |
 //! | [`unify_curves`]  | (none)   |
-//! | [`joined_pieces`] | (none; SolidCraft's `joined`) |
+//! | [`joined_pieces`] | (none; GenSolid's `joined`) |
 //!
 //! **Runs.** A loft's result depends on the curves as they were drawn, not on how a curve is
 //! stored: the pieces of one sketch curve (the spans of a fit point spline, the knot spans of a

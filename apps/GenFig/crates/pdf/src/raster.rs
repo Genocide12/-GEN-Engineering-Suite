@@ -1,7 +1,7 @@
 //! Rasterised parts: effects (shadows, blurs, noise, texture, shader) drawn by the tiny-skia renderer
 //! and placed as images in page space.
 //!
-//! - Nodes with a layer blur, noise, texture or shader are rendered whole (`figcraft_render`) and placed
+//! - Nodes with a layer blur, noise, texture or shader are rendered whole (`genfig_render`) and placed
 //!   as one image.
 //! - Drop and inner shadows are computed from a render of the node without its effects (the
 //!   renderer's own shadows: spread offsets the outline, blur, tint, offset, knock-out), so the
@@ -10,10 +10,10 @@
 //! - Background blur and glass are drawn by the renderer from a render of what lies under the
 //!   node on the page, and placed under its content.
 
-use figcraft_color::BlendMode;
-use figcraft_doc::{EffectKind, NodeId};
-use figcraft_geom::{Affine, Rect};
-use figcraft_render::{Alone, Pixmap, View, backdrop, shadow};
+use genfig_color::BlendMode;
+use genfig_doc::{EffectKind, NodeId};
+use genfig_geom::{Affine, Rect};
+use genfig_render::{Alone, Pixmap, View, backdrop, shadow};
 use krilla::geom::Size;
 use krilla::image::Image;
 
@@ -37,7 +37,7 @@ pub(crate) struct Shadows {
 
 impl Raster {
     fn new(p: &Pixmap, rect: Rect, ink: Ink) -> Raster {
-        Raster { image: ink.bitmap(figcraft_render::to_rgba8(p), p.width(), p.height()), rect, px: (p.width(), p.height()) }
+        Raster { image: ink.bitmap(genfig_render::to_rgba8(p), p.width(), p.height()), rect, px: (p.width(), p.height()) }
     }
 }
 
@@ -104,14 +104,14 @@ impl Exporter<'_> {
         let doc = self.doc;
         let Some(n) = doc.node(id) else { return };
         // Blurs, shadows and texture reach beyond the painted bounds.
-        let Some(view) = figcraft_render::raster_bounds(doc, id).and_then(|b| self.raster_view(b)) else { return };
+        let Some(view) = genfig_render::raster_bounds(doc, id).and_then(|b| self.raster_view(b)) else { return };
         let in_mask = self.masking > self.mask_scope;
         // Otherwise its backdrop effects are placed separately (see `backdrop`).
         let pix = if with_backdrop {
             // Nothing is exported past the page's edge (the renderer's export ends there too).
             backdrop::render_with_backdrop(doc, &self.page_ids, id, &view, Some(self.page_rect), in_mask)
         } else {
-            figcraft_render::render_alone(doc, id, &view, Alone::WithEffects, in_mask)
+            genfig_render::render_alone(doc, id, &view, Alone::WithEffects, in_mask)
         };
         let Some(pix) = pix else { return };
         // The renderer applied opacity; the blend mode applies against the PDF backdrop.
@@ -151,7 +151,7 @@ impl Exporter<'_> {
             .map(|e| match &e.kind {
                 // Inner shadows need room outside the shape: everything outside casts them.
                 EffectKind::DropShadow(sh) | EffectKind::InnerShadow(sh) => {
-                    sh.radius.abs() * 2.0 + sh.spread.abs() * figcraft_doc::SPREAD_MITER_LIMIT + sh.offset.0.abs() + sh.offset.1.abs()
+                    sh.radius.abs() * 2.0 + sh.spread.abs() * genfig_doc::SPREAD_MITER_LIMIT + sh.offset.0.abs() + sh.offset.1.abs()
                 }
                 _ => 0.0,
             })
@@ -162,10 +162,10 @@ impl Exporter<'_> {
         let view = self.raster_view(b)?;
         let rect = Self::view_rect(&view);
         let (w, h) = (view.width, view.height);
-        let layer = figcraft_render::render_alone(doc, id, &view, Alone::Plain, self.masking > self.mask_scope)?;
+        let layer = genfig_render::render_alone(doc, id, &view, Alone::Plain, self.masking > self.mask_scope)?;
         let xf = view.transform() * world;
         let caster = shadow::Caster::new(doc, n, &layer, xf, view.scale);
-        let shape = figcraft_render::node_outline(doc, n);
+        let shape = genfig_render::node_outline(doc, n);
         let mut out = Shadows::default();
         for e in n.effects.iter().filter(|e| e.visible) {
             match &e.kind {

@@ -5,10 +5,10 @@ use crate::cage::RayFrame;
 use crate::tracing::{ANY, Hemisphere, Query, Ray, RayKind, RayScene};
 use crate::{BakeError, BakeRequest, MeshExtent};
 use rayon::prelude::*;
-use texturecraft_core::{
+use gentexture_core::{
     AmbientOcclusionAttenuation, BackfaceMode, BakeSettings, BakedMap, CurvatureMethod, MeshMatchMode, RayDistribution, RaySettings, SelfOcclusion,
 };
-use texturecraft_geom::{Hit, Surface, surface_at};
+use gentexture_geom::{Hit, Surface, surface_at};
 
 const CURVATURE_CHUNK: usize = 1 << 15;
 /// Most rays traced in one curvature chunk, so a high ray count shrinks the chunk instead of growing its ray and hit buffers
@@ -240,7 +240,7 @@ impl<'a> BakeContext<'a> {
                 BakedMap::Id => source.id_color(surface, source_barycentric, self.settings.maps.id.parameters),
                 BakedMap::Normal => transfer.map_or(map.neutral(), |hit| tangent_normal(low_surface, hit.surface.nrm)),
                 BakedMap::Height => {
-                    let relative_to_rays = self.settings.maps.height.parameters.normalization == texturecraft_core::HeightNormalization::RelativeToRayDistances;
+                    let relative_to_rays = self.settings.maps.height.parameters.normalization == gentexture_core::HeightNormalization::RelativeToRayDistances;
                     [transfer.map_or(if relative_to_rays { 0.5 } else { 0.0 }, |hit| {
                         let height = hit.front - hit.t;
                         if relative_to_rays { (0.5 + height / hit.ray_length.max(SHORTEST_RAY)).clamp(0.0, 1.0) } else { height }

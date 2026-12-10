@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use egui::Color32;
 use serde_json::json;
 
-use solidcraft_theme::{ColorVision, Tokens};
+use gensolid_theme::{ColorVision, Tokens};
 
 type Rgb8 = [u8; 3];
 type V3 = [f64; 3];
@@ -322,7 +322,7 @@ fn groups(t: &Tokens) -> Vec<Group> {
             &[("figure_ground", t.figure_ground), ("figure_face_top", t.figure_face_top)],
         ),
         // Badge text and selected-card marks use these exact pairs; WCAG ratios are also
-        // guarded by solidcraft_theme's preferences_foreground_pairs_hold_small_text_contrast.
+        // guarded by gensolid_theme's preferences_foreground_pairs_hold_small_text_contrast.
         group("Preferences warning badge", &[("pref_note", t.pref_note)], &[("pref_note_fill", t.pref_note_fill)]),
         group("Preferences success badge", &[("pref_ok", t.pref_ok)], &[("pref_ok_fill", t.pref_ok_fill)]),
         group("Preferences selected marks", &[("pref_on_accent", t.pref_on_accent)], &[("figure_accent", t.figure_accent)]),
@@ -405,9 +405,9 @@ fn groups(t: &Tokens) -> Vec<Group> {
         group(
             "curvature map",
             &[
-                ("analysis.curvature[0]", solidcraft_theme::srgb(a.curvature[0])),
-                ("analysis.curvature[1]", solidcraft_theme::srgb(a.curvature[1])),
-                ("analysis.curvature[2]", solidcraft_theme::srgb(a.curvature[2])),
+                ("analysis.curvature[0]", gensolid_theme::srgb(a.curvature[0])),
+                ("analysis.curvature[1]", gensolid_theme::srgb(a.curvature[1])),
+                ("analysis.curvature[2]", gensolid_theme::srgb(a.curvature[2])),
             ],
             &[],
         ),
@@ -425,7 +425,7 @@ fn groups(t: &Tokens) -> Vec<Group> {
     ];
     // Tab fills and small-text inks have distinct jobs: compare each with its actual
     // grounds, rather than with the same-hue fill/ink. WCAG text ratios are also guarded
-    // in solidcraft_theme's tab_accents_hold_wcag_small_text_contrast_in_both_themes.
+    // in gensolid_theme's tab_accents_hold_wcag_small_text_contrast_in_both_themes.
     for (name, ink_name, ink, soft_name, soft) in [
         ("sketch tab text", "sketch_ink", t.sketch_ink, "sketch_soft", t.sketch_soft),
         ("surface tab text", "surface_ink", t.surface_ink, "surface_soft", t.surface_soft),
@@ -1025,7 +1025,7 @@ fn validation_badges_are_distinct_and_readable_in_every_mode() {
             if distance < FLOOR {
                 failures.push(format!("{mode:?} dark={dark} validation fills: {distance:.2}"));
             }
-            let contrast = solidcraft_theme::contrast_ratio(t.form_success, t.form_success_fill);
+            let contrast = gensolid_theme::contrast_ratio(t.form_success, t.form_success_fill);
             if contrast < 4.5 {
                 failures.push(format!("{mode:?} dark={dark} success contrast: {contrast:.2}"));
             }
@@ -1043,7 +1043,7 @@ fn shipped_themes_draw_dimensions_in_their_own_readable_colour() {
     crate::test_support::host_data();
     use crate::test_support::is_two_colour;
     use crate::theme_files::{builtin, resolve};
-    use solidcraft_theme::contrast_ratio;
+    use gensolid_theme::contrast_ratio;
     let themes = [("light", Tokens::light()), ("dark", Tokens::dark())]
         .into_iter()
         .map(|(id, t)| (id.to_string(), t))
@@ -1086,7 +1086,7 @@ fn shipped_themes_draw_dimensions_in_their_own_readable_colour() {
 fn group_colour_faults(t: &Tokens) -> Vec<String> {
     let mut out = Vec::new();
     for (ground, g) in [("viewport_top", t.viewport_top), ("viewport_bottom", t.viewport_bottom)] {
-        let c = solidcraft_theme::contrast_ratio(t.sketch_group, g);
+        let c = gensolid_theme::contrast_ratio(t.sketch_group, g);
         if c < 3.0 {
             out.push(format!("sketch_group on {ground}: contrast {c:.2}"));
         }
@@ -1140,7 +1140,7 @@ fn onyx_keeps_gold_dimensions_distinct_from_grey_construction_lines() {
                 assert!(normal(rgb(dimension), rgb(construction)) >= FLOOR, "{foreground}: dimensions remain distinct");
             }
             for ground in [t.viewport_top, t.viewport_bottom] {
-                assert!(solidcraft_theme::contrast_ratio(construction, ground) >= 3.0, "{foreground}: readable construction lines");
+                assert!(gensolid_theme::contrast_ratio(construction, ground) >= 3.0, "{foreground}: readable construction lines");
             }
         }
     }
@@ -1202,7 +1202,7 @@ fn the_sections_messages_are_in_every_catalog() {
 }
 
 fn app() -> crate::SolveApp {
-    crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default())
+    crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default())
 }
 
 #[test]
@@ -1217,7 +1217,7 @@ fn saved_preferences_load_the_mode_and_a_bad_one_loads_as_off() {
         assert_eq!(v["color_vision"], mode.id());
         assert_eq!(serde_json::from_value::<Prefs>(v).unwrap(), p);
     }
-    // A value this version doesn't know (a later SolidCraft's mode, a hand edit) is Off, and the
+    // A value this version doesn't know (a later GenSolid's mode, a hand edit) is Off, and the
     // rest of the preferences still load.
     for bad in [json!("achromat"), json!("PROTAN"), json!(""), json!(3), json!(null), json!(true), json!({"protan": 1}), json!(["tritan"])] {
         let p: Prefs = serde_json::from_value(json!({"theme": "light", "color_vision": bad})).unwrap();
@@ -1314,11 +1314,11 @@ fn the_sample_previews_the_mode_being_chosen() {
             for (colour, y) in [(want.bend_up, 14), (want.bend_down, 30)] {
                 assert!((12..72).any(|x| near(images[3].get_pixel(x, y).0, colour)), "{base} {mode:?}: bend stroke {colour:?}");
             }
-            pixel(4, 18, 18, solidcraft_theme::srgb(want.analysis.draft[0]));
-            pixel(4, 40, 18, solidcraft_theme::srgb(want.analysis.draft[1]));
+            pixel(4, 18, 18, gensolid_theme::srgb(want.analysis.draft[0]));
+            pixel(4, 40, 18, gensolid_theme::srgb(want.analysis.draft[1]));
             pixel(4, 2, 2, want.figure_ground);
-            let negative = solidcraft_theme::srgb(want.analysis.draft[2]);
-            let hatch = solidcraft_theme::srgb(want.analysis.draft[2].map(|c| c * 0.6));
+            let negative = gensolid_theme::srgb(want.analysis.draft[2]);
+            let hatch = gensolid_theme::srgb(want.analysis.draft[2].map(|c| c * 0.6));
             let draft = &images[4];
             let band: Vec<_> = (54..74).flat_map(|x| (24..34).map(move |y| draft.get_pixel(x, y).0)).collect();
             assert!(band.iter().any(|p| near(*p, negative)), "{base} {mode:?}: Draft retains its negative analysis colour");

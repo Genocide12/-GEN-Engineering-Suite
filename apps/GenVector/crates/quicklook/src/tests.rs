@@ -2,8 +2,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use craft_geom::{Rect, shapes};
-use vectorcraft_doc::{Appearance, Document, Node};
-use vectorcraft_format::{FormatError, SaveOptions, VERSION, save_with};
+use genvector_doc::{Appearance, Document, Node};
+use genvector_format::{FormatError, SaveOptions, VERSION, save_with};
 
 use super::*;
 
@@ -61,7 +61,7 @@ fn thumbnails_are_the_embedded_preview_scaled() {
 #[test]
 fn files_from_before_the_rename_and_older_versions_have_thumbnails() {
     let text = String::from_utf8(saved(Some(png(64, 32)), false)).unwrap();
-    let legacy = text.replacen("\"format\":\"vectorcraft\"", "\"format\":\"drawcraft\"", 1);
+    let legacy = text.replacen("\"format\":\"genvector\"", "\"format\":\"drawcraft\"", 1);
     let expected = Picture { width: 128, height: 64, rgba: [200, 30, 60, 255].repeat(128 * 64) };
     assert_eq!(thumbnail(legacy.as_bytes(), 128.0, 128.0).unwrap(), expected);
     for version in 1..VERSION {
@@ -96,7 +96,7 @@ fn files_without_anything_to_show_are_errors() {
     let newer = text.replacen(&format!("\"version\":{VERSION}"), "\"version\":99", 1);
     let e = thumbnail(newer.as_bytes(), 128.0, 128.0).unwrap_err();
     assert!(matches!(e, QuickLookError::Format(FormatError::TooNew(99))), "{e}");
-    for junk in [&b""[..], b"{}", b"not a document", b"\x1f\x8b\x08\x00junk", b"{\"format\":\"vectorcraft\",\"version\":4,\"preview\":7}"] {
+    for junk in [&b""[..], b"{}", b"not a document", b"\x1f\x8b\x08\x00junk", b"{\"format\":\"genvector\",\"version\":4,\"preview\":7}"] {
         assert!(thumbnail(junk, 128.0, 128.0).is_err(), "{junk:?}");
     }
     // Bytes that aren't a PNG, and a PNG larger than the reader decodes.
@@ -109,12 +109,12 @@ fn files_without_anything_to_show_are_errors() {
 fn reading_stops_at_the_cap() {
     let dir = std::env::temp_dir().join(format!("vc-quicklook-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("doc.vectorcraft");
+    let path = dir.join("doc.genvector");
     std::fs::write(&path, saved(None, true)).unwrap();
     let len = std::fs::metadata(&path).unwrap().len();
     assert_eq!(read_file(&path, len).unwrap().len() as u64, len);
     assert!(matches!(read_file(&path, len - 1), Err(QuickLookError::TooLarge(n)) if n == len));
-    assert!(matches!(read_file(&dir.join("missing.vectorcraft"), MAX_FILE), Err(QuickLookError::Read(_))));
+    assert!(matches!(read_file(&dir.join("missing.genvector"), MAX_FILE), Err(QuickLookError::Read(_))));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -133,7 +133,7 @@ fn reading_rejects_a_fifo_without_waiting_for_a_writer() {
 
 #[test]
 fn thumbnails_scale_the_large_preview_down() {
-    let side = vectorcraft_format::PREVIEW_SIDE;
+    let side = genvector_format::PREVIEW_SIDE;
     let bytes = saved(Some(png(side, side / 2)), true);
     for request in [512.0, 256.0, 32.0] {
         let t = thumbnail(&bytes, request, request).unwrap();
@@ -141,7 +141,7 @@ fn thumbnails_scale_the_large_preview_down() {
         assert_eq!(t.rgba[..4], [200, 30, 60, 255]);
     }
     let whole = thumbnail(&bytes, f64::from(side), f64::from(side)).unwrap();
-    assert_eq!((whole.width, whole.height), (side, side / 2), "the largest preview VectorCraft saves decodes whole");
+    assert_eq!((whole.width, whole.height), (side, side / 2), "the largest preview GenVector saves decodes whole");
 }
 
 #[test]

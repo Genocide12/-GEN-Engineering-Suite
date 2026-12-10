@@ -6,8 +6,8 @@ use crate::prefs_appearance_page::*;
 use crate::prefs_appearance_themes::*;
 use crate::test_support::pointer;
 use crate::theme_files::ThemeFile;
-use solidcraft_theme::ColorVision;
-use solidcraft_ui_registry as registry;
+use gensolid_theme::ColorVision;
+use gensolid_ui_registry as registry;
 
 /// A host that keeps its settings and imported themes and leaves every theme hook to the kit.
 #[derive(Default)]
@@ -42,7 +42,7 @@ impl AppearanceHost for Plain {
 }
 
 fn imported(name: &str, base: &str, _accent: bool) -> ThemeFile {
-    crate::theme_files::from_value(&serde_json::json!({"format": "solidcraft-theme/1", "name": name, "base": base})).unwrap()
+    crate::theme_files::from_value(&serde_json::json!({"format": "gensolid-theme/1", "name": name, "base": base})).unwrap()
 }
 
 fn frame(ctx: &egui::Context, host: &mut Plain, events: Vec<egui::Event>) {
@@ -120,8 +120,8 @@ fn apply_appearance_puts_the_theme_the_accent_and_colour_vision_into_effect() {
         applied = Some(apply_appearance(ui.ctx(), &s, &custom, None, false, |_| Default::default()));
     });
     assert_eq!(applied, Some(AppliedAppearance { dark: false, restyled: true }));
-    assert!(!solidcraft_theme::is_dark() && solidcraft_theme::custom().is_none());
-    assert_eq!(solidcraft_theme::vision(), ColorVision::Deutan);
+    assert!(!gensolid_theme::is_dark() && gensolid_theme::custom().is_none());
+    assert_eq!(gensolid_theme::vision(), ColorVision::Deutan);
     crate::test_support::raw_frame(&ctx, egui::RawInput::default(), |ui| {
         applied = Some(apply_appearance(ui.ctx(), &s, &custom, None, false, |_| Default::default()));
     });
@@ -131,9 +131,9 @@ fn apply_appearance_puts_the_theme_the_accent_and_colour_vision_into_effect() {
         applied = Some(apply_appearance(ui.ctx(), &s, &custom, None, false, |_| Default::default()));
     });
     assert_eq!(applied, Some(AppliedAppearance { dark: true, restyled: true }));
-    assert!(solidcraft_theme::is_dark() && solidcraft_theme::custom().is_some_and(|c| c.dark));
-    solidcraft_theme::set_custom(None);
-    solidcraft_theme::set_vision(ColorVision::Off);
+    assert!(gensolid_theme::is_dark() && gensolid_theme::custom().is_some_and(|c| c.dark));
+    gensolid_theme::set_custom(None);
+    gensolid_theme::set_vision(ColorVision::Off);
 }
 
 /// #8983: while the settings follow the system the native window is told, once, to follow it too
@@ -158,8 +158,8 @@ fn apply_appearance_leaves_the_window_to_follow_the_system() {
     s.theme = "light".into();
     assert_eq!(asked(&s, None), vec![egui::SystemTheme::Light]);
     assert_eq!(asked(&s, None), vec![]);
-    solidcraft_theme::set_custom(None);
-    solidcraft_theme::set_vision(ColorVision::Off);
+    gensolid_theme::set_custom(None);
+    gensolid_theme::set_vision(ColorVision::Off);
 }
 
 /// The options badge marks a theme with options only for a host whose theme rows edit them: a
@@ -167,7 +167,7 @@ fn apply_appearance_leaves_the_window_to_follow_the_system() {
 #[test]
 fn only_a_host_that_edits_theme_options_badges_them() {
     let file = crate::theme_files::from_value(&serde_json::json!({
-        "format": "solidcraft-theme/1",
+        "format": "gensolid-theme/1",
         "name": "With options",
         "base": "dark",
         "options": [{"id": "opacity", "type": "range", "default": 100}]
@@ -236,7 +236,7 @@ fn the_themes_and_figures_words_are_in_the_shared_catalogue() {
         }
     }
 
-    let english: serde_json::Map<String, serde_json::Value> = serde_json::from_str(solidcraft_ui_text::SHARED_ENGLISH).unwrap();
+    let english: serde_json::Map<String, serde_json::Value> = serde_json::from_str(gensolid_ui_text::SHARED_ENGLISH).unwrap();
     let mut ids = Ids::default();
     for source in [include_str!("prefs_appearance_themes.rs"), include_str!("prefs_appearance_figures.rs"), include_str!("prefs_appearance_page.rs")]
     {

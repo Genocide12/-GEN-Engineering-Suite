@@ -90,7 +90,7 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
         return;
     };
     let (doc, page) = (ds.doc.clone(), ds.page);
-    let board = figcraft_engine::board::is_board(&doc);
+    let board = genfig_engine::board::is_board(&doc);
     let ids = if sel.is_empty() { doc.node(page).map(|p| p.children.clone()).unwrap_or_default() } else { sel.clone() };
     // With nothing selected, every layer on the page that has export settings.
     let with_settings = if sel.is_empty() { exportable_layers(&doc, page) } else { sel };

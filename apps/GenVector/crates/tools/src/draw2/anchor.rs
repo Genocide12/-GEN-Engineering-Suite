@@ -19,7 +19,7 @@
 
 use craft_geom::{ParamCurve, Point};
 use serde_json::json;
-use vectorcraft_doc::NodeId;
+use genvector_doc::NodeId;
 
 use super::{FEEDBACK, anchor_owners, hit_anchor, hit_owner_anchor, hit_owner_segment, hit_segment, insert_anchor, remove_anchor};
 use crate::direct::hit_handle_over;
@@ -294,8 +294,8 @@ impl AnchorTool {
     fn spine_pos(cx: &ToolContext, id: NodeId, ai: usize) -> Option<Point> {
         let d = cx.interaction_doc.unwrap_or(cx.doc);
         match d.node(id).map(|n| &n.kind) {
-            Some(vectorcraft_doc::NodeKind::Blend { children, spec }) => {
-                let (path, _) = vectorcraft_doc::live::pin_spine(children, spec)?;
+            Some(genvector_doc::NodeKind::Blend { children, spec }) => {
+                let (path, _) = genvector_doc::live::pin_spine(children, spec)?;
                 path.subpaths.first()?.anchors.get(ai).map(|a| a.p)
             }
             _ => None,

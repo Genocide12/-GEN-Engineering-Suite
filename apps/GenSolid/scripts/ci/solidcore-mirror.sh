@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Builds the commits that mirror SolidCraft's solidcore/ to tangency-labs/solidcore, incrementally.
+# Builds the commits that mirror GenSolid's solidcore/ to tangency-labs/solidcore, incrementally.
 #
 # Usage: scripts/ci/solidcore-mirror.sh <solidcore tip> [<main>]   (main defaults to HEAD)
 # Prints `state=` (in-sync or fast-forward) and `tip=` (the commit solidcore's main should become)
 # for $GITHUB_OUTPUT, and fails on anything else. It creates objects only; it pushes nothing.
 #
-# A mirror commit is one SolidCraft commit C that changes solidcore/: its tree is exactly
+# A mirror commit is one GenSolid commit C that changes solidcore/: its tree is exactly
 # C:solidcore, its parent is the previous mirror commit, and it keeps C's author, committer, dates
-# and message, plus a `solidcraft: <C>` trailer. The last commit of each run also carries
-# `solidcraft-main: <main>`, the main commit the run mirrored up to, so the next run walks only
+# and message, plus a `gensolid: <C>` trailer. The last commit of each run also carries
+# `gensolid-main: <main>`, the main commit the run mirrored up to, so the next run walks only
 # <that>..main. Only main's first-parent commits are mirrored: one per pull request, whether the
 # queue squashed it or landed it as a merge commit. A merged branch's own commits (work in
 # progress, built on an older main) are not mirrored one by one; its merge commit carries them.
@@ -63,16 +63,16 @@ remote=$(git rev-parse --verify "${1:?solidcore tip}^{commit}")
 main=$(git rev-parse --verify "${2:-HEAD}^{commit}")
 
 # The last value of trailer $1 on commit $2. --if-exists add below: by default git drops a trailer
-# whose value equals its neighbour's (solidcraft: X then solidcraft-main: X, when the last solidcore/
+# whose value equals its neighbour's (gensolid: X then gensolid-main: X, when the last solidcore/
 # commit is main's tip).
 trailer() { git log -1 --format="%(trailers:key=$1,valueonly,separator=%x0a)" "$2" | sed '/^[[:space:]]*$/d' | tail -n 1 | tr -d '[:space:]'; }
 
 # Where the last run stopped.
-last=$(trailer solidcraft-main "$remote")
+last=$(trailer gensolid-main "$remote")
 if [ -z "$last" ]; then
   last=$(git rev-list --merges --parents "$main" | awk -v r="$remote" '$3 == r && !f { print $1; f = 1 }')
   if [ -z "$last" ]; then
-    echo "::error::solidcore's tip $remote has no solidcraft-main trailer and is not the second parent of a vendoring merge on main: it was not made by this mirror. This script never rewrites solidcore's history." >&2
+    echo "::error::solidcore's tip $remote has no gensolid-main trailer and is not the second parent of a vendoring merge on main: it was not made by this mirror. This script never rewrites solidcore's history." >&2
     exit 1
   fi
   echo "First mirror run: seeded from the vendoring merge $last." >&2
@@ -94,7 +94,7 @@ mirror() { # <commit> [main]: one mirror commit for <commit> on top of $tip
     echo "::error::$c has no $prefix/: refusing to mirror a deleted kernel." >&2
     exit 1
   fi
-  msg=$(message "$c" | git interpret-trailers --if-exists add --trailer "solidcraft: $c" ${m:+--trailer "solidcraft-main: $m"})
+  msg=$(message "$c" | git interpret-trailers --if-exists add --trailer "gensolid: $c" ${m:+--trailer "gensolid-main: $m"})
   tip=$(
     GIT_AUTHOR_NAME=$(git log -1 --format=%an "$c") GIT_AUTHOR_EMAIL=$(git log -1 --format=%ae "$c") \
     GIT_AUTHOR_DATE=$(git log -1 --format=%ad --date=raw "$c") \
@@ -127,12 +127,12 @@ if [ "$(git rev-parse "$tip^{tree}")" != "$(git rev-parse "$main:$prefix")" ]; t
   [ "$(git rev-parse "$tip^{tree}")" = "$(git rev-parse "$main:$prefix")" ] || { echo "::error::could not reach $main:$prefix" >&2; exit 1; }
 fi
 
-# Fast-forward only, and nothing of SolidCraft's: the new commits sit on solidcore's tip, and none
-# of them is a SolidCraft commit.
+# Fast-forward only, and nothing of GenSolid's: the new commits sit on solidcore's tip, and none
+# of them is a GenSolid commit.
 git merge-base --is-ancestor "$remote" "$tip"
 for c in $(git rev-list "$remote..$tip"); do
   if git merge-base --is-ancestor "$c" "$main"; then
-    echo "::error::$c is a SolidCraft commit; refusing to mirror it." >&2
+    echo "::error::$c is a GenSolid commit; refusing to mirror it." >&2
     exit 1
   fi
 done

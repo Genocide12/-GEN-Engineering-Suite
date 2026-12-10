@@ -257,7 +257,7 @@ pub fn capability_version(text: &str) -> Option<(u32, u32)> {
 }
 
 /// Checks a manifest's `capabilities` against [`CAPABILITIES`]. `app` names the host in the
-/// refusal ("update SolidCraft or the plugin").
+/// refusal ("update GenSolid or the plugin").
 pub fn check_capabilities(requested: &[String], app: &str) -> Result<()> {
     check_capability_declarations(requested, &[])?;
     for capability in requested {
@@ -799,10 +799,10 @@ pub struct Entry {
 
 impl Entry {
     /// Whether the entry's dialog may preview it: false when the root input schema says
-    /// `"x-solidcraft-preview": false`, for an entry whose result is not in the design (it saves
+    /// `"x-gensolid-preview": false`, for an entry whose result is not in the design (it saves
     /// a file or a setting), so a preview has nothing to show.
     pub fn offers_preview(&self) -> bool {
-        self.input_schema.get("x-solidcraft-preview") != Some(&Value::Bool(false))
+        self.input_schema.get("x-gensolid-preview") != Some(&Value::Bool(false))
     }
     /// Whether this importer claims `path`'s extension (ignoring case).
     pub fn claims(&self, path: &Path) -> bool {
@@ -947,7 +947,7 @@ pub struct Manifest {
     /// `rate_hz`. A screen with frames is `runtime.screen` instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<screen::ScreenSpec>,
-    /// Where newer versions are published. SolidCraft before 0.49 refuses the field.
+    /// Where newer versions are published. GenSolid before 0.49 refuses the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates: Option<Updates>,
 }
@@ -1113,13 +1113,13 @@ impl RuntimeManifest {
             if !entry.input_schema.is_object() || entry.input_schema.get("type").and_then(Value::as_str) != Some("object") {
                 return Err(invalid(&field, "entry inputs must be an object schema"));
             }
-            if let Some(order) = entry.input_schema.get("x-solidcraft-field-order")
+            if let Some(order) = entry.input_schema.get("x-gensolid-field-order")
                 && order.as_str() != Some("declared")
             {
-                return Err(invalid(format!("{field}.x-solidcraft-field-order"), "must be \"declared\" when present"));
+                return Err(invalid(format!("{field}.x-gensolid-field-order"), "must be \"declared\" when present"));
             }
-            if entry.input_schema.get("x-solidcraft-preview").is_some_and(|preview| preview != &Value::Bool(false)) {
-                return Err(invalid(format!("{field}.x-solidcraft-preview"), "must be false when present"));
+            if entry.input_schema.get("x-gensolid-preview").is_some_and(|preview| preview != &Value::Bool(false)) {
+                return Err(invalid(format!("{field}.x-gensolid-preview"), "must be false when present"));
             }
             layout::validate(&entry.input_schema, &field)?;
             validate_list_inputs(&entry.input_schema, &field)?;
@@ -1374,7 +1374,7 @@ pub fn directory_read_fields(schema: &Value) -> Result<BTreeSet<String>> {
     let mut pending = vec![schema];
     let mut annotated = false;
     while let Some(node) = pending.pop() {
-        if node.get("x-solidcraft-grant").is_some() {
+        if node.get("x-gensolid-grant").is_some() {
             annotated = true;
             break;
         }
@@ -1401,13 +1401,13 @@ pub fn directory_read_fields(schema: &Value) -> Result<BTreeSet<String>> {
         if depth > 32 || *steps > 16384 {
             return Err(invalid(field, "folder annotations are nested too deeply or too numerous"));
         }
-        if let Some(grant) = schema.get("x-solidcraft-grant")
+        if let Some(grant) = schema.get("x-gensolid-grant")
             && (!allowed
                 || grant.as_str() != Some("read")
                 || schema.get("type").and_then(Value::as_str) != Some("string")
                 || schema.get("format").and_then(Value::as_str) != Some("directory"))
         {
-            return Err(invalid(field, "x-solidcraft-grant must be read on a top-level string property with format directory"));
+            return Err(invalid(field, "x-gensolid-grant must be read on a top-level string property with format directory"));
         }
         for &key in SCHEMA_MAPS {
             if let Some(properties) = schema.get(key).and_then(Value::as_object) {
@@ -1435,7 +1435,7 @@ pub fn directory_read_fields(schema: &Value) -> Result<BTreeSet<String>> {
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter(|(_, property)| property.get("x-solidcraft-grant").is_some())
+        .filter(|(_, property)| property.get("x-gensolid-grant").is_some())
         .map(|(key, _)| key.clone())
         .collect();
     if fields.len() > 32 || fields.iter().any(|key| !plain(key, 128)) {
@@ -1671,7 +1671,7 @@ pub fn parse_manifest_with_layouts(
         if newer && !manifest.capabilities.iter().any(|capability| capability == "shaders@0.2") {
             return Err(invalid(
                 "capabilities",
-                "tints, shader settings, chosen pictures and state grids need \"shaders@0.2\"; update SolidCraft or the plugin",
+                "tints, shader settings, chosen pictures and state grids need \"shaders@0.2\"; update GenSolid or the plugin",
             ));
         }
         shader::validate(&manifest.shaders)?;

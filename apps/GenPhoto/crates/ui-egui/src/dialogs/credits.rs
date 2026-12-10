@@ -5,7 +5,7 @@
 use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, Contributor as CreditedPerson, Credits, HostedAbout, HostedReport, ModelCredit};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// One contributor row as build.rs bakes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,26 +78,26 @@ pub fn credits() -> Credits {
 }
 
 /// The About tab's contents: name, blurb, version, the community button and the project links.
-pub fn about_info(_app: &PhotocraftApp) -> AboutInfo {
-    about_info_for(crate::os_window::identity(), photocraft_engine::build_info::long_version(), photocraft_engine::build_info::git_sha())
+pub fn about_info(_app: &GenPhotoApp) -> AboutInfo {
+    about_info_for(crate::os_window::identity(), genphoto_engine::build_info::long_version(), genphoto_engine::build_info::git_sha())
 }
 
 fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
     let mut links = vec![
-        AboutLink::new(tl!("PhotoCraft website"), crate::links::APP_PAGE),
+        AboutLink::new(tl!("GenPhoto website"), crate::links::APP_PAGE),
         AboutLink::new(tl!("GitHub"), crate::links::GITHUB),
-        AboutLink::new(tl!("ArtCraft"), crate::links::ARTCRAFT_WEBSITE),
+        AboutLink::new(tl!("GenArt"), crate::links::GENART_WEBSITE),
     ];
     if nightly {
         // Opens only after a user click. No diagnostics, paths or documents are sent automatically.
         links.push(AboutLink::new(tl!("Report a problem"), crate::links::ISSUES));
     }
     let version = if nightly { nightly_about_version(&version, commit) } else { version };
-    AboutInfo::new(crate::os_window::name_for(identity), tl!("PhotoCraft — an open-source, native image editor written in Rust."), version)
+    AboutInfo::new(crate::os_window::name_for(identity), tl!("GenPhoto — an open-source, native image editor written in Rust."), version)
         .community(AboutLink::new(tl!("Join us on Discord"), crate::links::DISCORD))
         .links(links)
-        .built_with("egui · wgpu · photocraft-engine")
+        .built_with("egui · wgpu · genphoto-engine")
 }
 
 fn nightly_about_version(version: &str, commit: Option<&str>) -> String {
@@ -105,13 +105,13 @@ fn nightly_about_version(version: &str, commit: Option<&str>) -> String {
 }
 
 /// Opens the About dialog on `tab`.
-pub fn open_about(app: &mut PhotocraftApp, tab: AboutTab) -> DialogId {
+pub fn open_about(app: &mut GenPhotoApp, tab: AboutTab) -> DialogId {
     let dialog = HostedAbout::new(about_info(app), credits()).tab(tab);
     app.framework.dialogs.open(dialog)
 }
 
 /// Opens Help › System Info: the version line as the summary, the platform and graphics facts as lines.
-pub fn open_system_info(app: &mut PhotocraftApp) -> DialogId {
+pub fn open_system_info(app: &mut GenPhotoApp) -> DialogId {
     let mut lines = crate::gpu_status::system_info_ui(app);
     let summary = if lines.is_empty() { String::new() } else { lines.remove(0) };
     app.framework.dialogs.open(HostedReport::new(tl!("System Info"), summary, lines))
@@ -119,7 +119,7 @@ pub fn open_system_info(app: &mut PhotocraftApp) -> DialogId {
 
 /// The result pump (a `TAKERS` row): opens a link the About dialog took and copies System Info. Each call takes only
 /// what the dialogs filed since the last call.
-pub(crate) fn take(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn take(app: &mut GenPhotoApp, ctx: &egui::Context) {
     if let Some(url) = app.framework.dialogs.get_mut::<HostedAbout>().and_then(HostedAbout::take_link) {
         crate::links::open(app, ctx, &url);
     }
@@ -137,12 +137,12 @@ mod nightly_about_tests {
     #[test]
     fn stable_about_preserves_its_name_version_and_existing_links() {
         let info = about_info_for(LaunchIdentity::Stable, "0.23.1 (dev build)".into(), None);
-        let expected = AboutInfo::new("PhotoCraft", "", "0.23.1 (dev build)".to_owned());
+        let expected = AboutInfo::new("GenPhoto", "", "0.23.1 (dev build)".to_owned());
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
         assert_eq!(
             info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(),
-            [crate::links::APP_PAGE, crate::links::GITHUB, crate::links::ARTCRAFT_WEBSITE]
+            [crate::links::APP_PAGE, crate::links::GITHUB, crate::links::GENART_WEBSITE]
         );
         assert_eq!(info.community.unwrap().url, crate::links::DISCORD);
     }
@@ -152,7 +152,7 @@ mod nightly_about_tests {
         let commit = "0123456789abcdef0123456789abcdef01234567";
         let version = "0.23.1-nightly.20261121.17.1.g0123456789ab";
         let info = about_info_for(LaunchIdentity::NightlyV1, version.into(), Some(commit));
-        let expected = AboutInfo::new("PhotoCraft Nightly", "", nightly_about_version(version, Some(commit)));
+        let expected = AboutInfo::new("GenPhoto Nightly", "", nightly_about_version(version, Some(commit)));
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
         assert_eq!(info.links.len(), 4);

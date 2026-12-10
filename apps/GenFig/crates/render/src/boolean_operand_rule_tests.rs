@@ -3,11 +3,11 @@
 //! as subtracts imported from other design files expect (#1768).
 
 use crate::boolean_cache_tests::{dark, outline, render};
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{BoolOp, Document, NodeId, NodeKind, VectorNetwork, WindingRule};
-use figcraft_format::fig::kiwi::Kv;
-use figcraft_geom::Affine;
-use figcraft_geom::kurbo::{BezPath, Rect, Shape};
+use genfig_color::{Color, Paint};
+use genfig_doc::{BoolOp, Document, NodeId, NodeKind, VectorNetwork, WindingRule};
+use genfig_format::fig::kiwi::Kv;
+use genfig_geom::Affine;
+use genfig_geom::kurbo::{BezPath, Rect, Shape};
 
 /// A subtract over a black 100 × 100 base square at the page origin: the document, its page
 /// and the boolean group.
@@ -138,8 +138,8 @@ fn an_imported_subtract_with_a_mirrored_layer_in_its_cutter_cuts_their_union() {
         fig_layer(6, (4, "\""), "RECTANGLE", "M", (40.0, 40.0), (-1.0, 60.0, 0.0)),
     ];
     let message = Kv::Object(vec![("type", Kv::Enum("NODE_CHANGES")), ("nodeChanges", Kv::Array(layers.into_iter().map(Kv::Object).collect()))]);
-    let bytes = figcraft_format::fig::pack_canvas(figcraft_format::fig::EXPORT_SCHEMA, &message).unwrap();
-    let (d, _) = figcraft_format::fig::import(&bytes, "subtract").unwrap();
+    let bytes = genfig_format::fig::pack_canvas(genfig_format::fig::EXPORT_SCHEMA, &message).unwrap();
+    let (d, _) = genfig_format::fig::import(&bytes, "subtract").unwrap();
     let b = d.nodes().find(|n| n.name == "Cut").unwrap();
     assert!(matches!(b.kind, NodeKind::BooleanOp { op: BoolOp::Subtract }), "{:?}", b.kind);
     // A ∪ M spans x 20..80, y 20..60 of the base: all of it is cut, the overlap too.

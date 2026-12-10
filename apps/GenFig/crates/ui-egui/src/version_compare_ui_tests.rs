@@ -6,7 +6,7 @@
 
 use egui::accesskit::Role;
 use egui::{Key, Pos2, pos2};
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::{Ui, id};

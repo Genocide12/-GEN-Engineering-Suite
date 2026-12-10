@@ -1,4 +1,4 @@
-//! Not upstream (WR-647, tangency-labs/solidcraft#18166): a surface/surface curve of a
+//! Not upstream (WR-647, tangency-labs/gensolid#18166): a surface/surface curve of a
 //! face pair that runs along part of an edge E of one face, where another curve of the
 //! same pair already runs along the whole of E, is a second copy of E: that interval is
 //! dropped from the pair before any edge or vertex definition is made of it

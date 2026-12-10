@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
-use figcraft_engine::Session;
-use figcraft_engine::projects::{Favorite, Projects};
+use genfig_engine::Session;
+use genfig_engine::projects::{Favorite, Projects};
 use serde_json::Value;
 
 use crate::home_projects::KindFilter;
@@ -51,8 +51,8 @@ impl Services for Watch {
     }
 }
 
-/// A library on disk: `brand.figcraft` in NORTHWIND BUILDERS (a favourite), `post.figcraft` in no
-/// folder, an empty Social Media folder, and `missing.figcraft`, which isn't there.
+/// A library on disk: `brand.genfig` in NORTHWIND BUILDERS (a favourite), `post.genfig` in no
+/// folder, an empty Social Media folder, and `missing.genfig`, which isn't there.
 struct Lib {
     u: Ui,
     log: Arc<Mutex<Log>>,
@@ -65,16 +65,16 @@ struct Lib {
 }
 
 fn lib(tag: &str) -> Lib {
-    let dir = std::env::temp_dir().join(format!("figcraft-home-projects-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-home-projects-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let write = |name: &str| {
         let path = dir.join(name);
-        std::fs::write(&path, figcraft_format::save_bytes(&figcraft_doc::Document::new("File"), None).unwrap()).unwrap();
+        std::fs::write(&path, genfig_format::save_bytes(&genfig_doc::Document::new("File"), None).unwrap()).unwrap();
         path.to_string_lossy().into_owned()
     };
-    let (brand, post) = (write("brand.figcraft"), write("post.figcraft"));
-    let gone = dir.join("missing.figcraft").to_string_lossy().into_owned();
+    let (brand, post) = (write("brand.genfig"), write("post.genfig"));
+    let gone = dir.join("missing.genfig").to_string_lossy().into_owned();
     let mut s = Session::empty();
     s.prefs.getting_started_dismissed = true;
     // As the desktop app has it: kept between runs.
@@ -274,7 +274,7 @@ fn text_color(s: &[Shape], text: &str) -> egui::Color32 {
 }
 
 fn contrast(a: egui::Color32, b: egui::Color32) -> f32 {
-    let c = |x: egui::Color32| figcraft_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
+    let c = |x: egui::Color32| genfig_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
     c(a).contrast(c(b))
 }
 
@@ -441,10 +441,10 @@ fn favorites_show_folders_and_files_and_go_away_without_deleting() {
 #[test]
 fn the_boards_filter_finds_boards_whose_pictures_were_never_read() {
     let mut l = lib("boards");
-    let mut board = figcraft_doc::Document::new("Board");
-    board.kind = figcraft_doc::FileKind::Board;
-    let path = l.dir.join("standup.figcraft");
-    std::fs::write(&path, figcraft_format::save_bytes(&board, None).unwrap()).unwrap();
+    let mut board = genfig_doc::Document::new("Board");
+    board.kind = genfig_doc::FileKind::Board;
+    let path = l.dir.join("standup.genfig");
+    std::fs::write(&path, genfig_format::save_bytes(&board, None).unwrap()).unwrap();
     let path = path.to_string_lossy().into_owned();
     l.u.app.session.projects.touch(&path, None, 7);
     // Boards picked before All projects was ever drawn: no card has asked for a picture.
@@ -454,7 +454,7 @@ fn the_boards_filter_finds_boards_whose_pictures_were_never_read() {
     assert!(has_text(&s, "standup"), "{:?}", texts(&s).iter().map(|t| &t.0).collect::<Vec<_>>());
     assert!(!has_text(&s, "brand") && !has_text(&s, "post"), "design files aren't boards");
     // The library remembers, so the next start knows without reading the file.
-    assert_eq!(l.u.app.session.projects.file(&path).and_then(|f| f.kind), Some(figcraft_doc::FileKind::Board));
+    assert_eq!(l.u.app.session.projects.file(&path).and_then(|f| f.kind), Some(genfig_doc::FileKind::Board));
 }
 
 #[test]
@@ -510,8 +510,8 @@ fn inspection_names_no_file_outside_the_automation_roots() {
     l.u.app.ui.home_view.projects.dialog = Some(crate::home_projects::Dialog::Forget { paths: vec![l.post.clone()] });
     let open = projects(&l.u);
     assert_eq!(open["dialog"]["paths"], serde_json::json!([l.post.clone()]));
-    let roots = Some(Arc::new(figcraft_engine::file_access::Roots::none()));
-    let v = figcraft_engine::file_access::confined(roots.as_ref(), || projects(&l.u));
+    let roots = Some(Arc::new(genfig_engine::file_access::Roots::none()));
+    let v = genfig_engine::file_access::confined(roots.as_ref(), || projects(&l.u));
     assert_eq!(v["dialog"]["paths"], serde_json::json!([]));
     assert_eq!(v["favorites"], serde_json::json!(["NORTHWIND BUILDERS"]), "the folder, not the file");
     assert_eq!(v["files"], serde_json::json!([]));

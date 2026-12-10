@@ -5,7 +5,7 @@
 use craft_geom::kurbo::ParamCurveNearest;
 use craft_geom::{ParamCurve, PathData, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use crate::*;
 

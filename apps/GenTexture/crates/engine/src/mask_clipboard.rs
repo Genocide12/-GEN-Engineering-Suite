@@ -2,7 +2,7 @@
 //! clipboard is its own, so a copied mask never pastes as a layer or an effect.
 
 use serde_json::{Value, json};
-use texturecraft_core::Source;
+use gentexture_core::Source;
 
 use crate::commands::{CommandSpec, bad, has_layer, layer_param};
 use crate::copied_mask::CopiedMask;

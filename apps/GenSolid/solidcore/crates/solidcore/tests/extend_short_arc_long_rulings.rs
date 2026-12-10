@@ -11,8 +11,8 @@
 )] // test helpers
 use solidcore::math::det;
 
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use solidcore::boolean::api_brep::boolean_intersection;
 use solidcore::curve::curve::Curve;
@@ -40,7 +40,7 @@ fn line(a: Point3, b: Point3) -> Curve {
 }
 
 /// A ring sector outside the arc from 90 to 99 degrees, swept 94 up, its ends cut off by a
-/// box: the cut wall carries its cylinder, with SolidCraft's fix list.
+/// box: the cut wall carries its cylinder, with GenSolid's fix list.
 fn wedge(k: &mut Kernel) -> Brep {
     let c = p(CENTRE.0, CENTRE.1);
     let at = |r: f64, deg: f64| {
@@ -61,7 +61,7 @@ fn wedge(k: &mut Kernel) -> Brep {
 
 #[test]
 fn a_short_arc_extends_along_long_rulings_on_its_cylinder() {
-    let f = solidcraft_fixes::solidcraft_fixes();
+    let f = gensolid_fixes::gensolid_fixes();
     let mut k = Kernel {
         fixes: f,
         ..Kernel::default()

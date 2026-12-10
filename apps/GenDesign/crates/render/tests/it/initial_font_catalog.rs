@@ -1,12 +1,12 @@
-use designcraft_compose::Cache;
-use designcraft_doc::{BlendSpace, Document, Item, ItemId, ParaFormat, Shape, SpreadRef, build::NewDocument};
-use designcraft_fonts::{FALLBACK_FAMILY, FontDb};
-use designcraft_geom::{Affine, Rect};
-use designcraft_render::{Placed, RenderOptions, Renderer};
+use gendesign_compose::Cache;
+use gendesign_doc::{BlendSpace, Document, Item, ItemId, ParaFormat, Shape, SpreadRef, build::NewDocument};
+use gendesign_fonts::{FALLBACK_FAMILY, FontDb};
+use gendesign_geom::{Affine, Rect};
+use gendesign_render::{Placed, RenderOptions, Renderer};
 
 #[test]
 fn initial_catalog_publication_refreshes_cached_ink_views_and_rgb_text() {
-    const CHILD: &str = "DESIGNCRAFT_RENDER_FONT_CATALOG_CHILD";
+    const CHILD: &str = "GENDESIGN_RENDER_FONT_CATALOG_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "initial_font_catalog::initial_catalog_publication_refreshes_cached_ink_views_and_rgb_text", "--nocapture"])
@@ -17,15 +17,15 @@ fn initial_catalog_publication_refreshes_cached_ink_views_and_rgb_text() {
         return;
     }
     let db = FontDb::global();
-    let dir = std::env::temp_dir().join(format!("designcraft-render-font-catalog-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gendesign-render-font-catalog-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // Original bundled OFL fixture; only the synthetic name/cmap tables are substituted.
-    let bytes = designcraft_fonts::testing::font_with_names(
+    let bytes = gendesign_fonts::testing::font_with_names(
         &[(1, FALLBACK_FAMILY), (2, "Catalog Only"), (16, FALLBACK_FAMILY), (17, "Catalog Only")],
         &['X'],
     )
     .unwrap();
-    let bytes = designcraft_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
+    let bytes = gendesign_fonts::testing::with_empty_glyph(bytes, 'X').unwrap();
     let file = dir.join("Later.ttf");
     std::fs::write(&file, bytes).unwrap();
     let placed = [Placed { spread: SpreadRef::Doc(0), xf: Affine::IDENTITY }];
@@ -48,10 +48,10 @@ fn initial_catalog_publication_refreshes_cached_ink_views_and_rgb_text() {
                         ItemId(doc.alloc()),
                         layer,
                         Shape::Rectangle,
-                        designcraft_geom::shapes::rectangle(Rect::new(20.0, 70.0, 100.0, 100.0)),
+                        gendesign_geom::shapes::rectangle(Rect::new(20.0, 70.0, 100.0, 100.0)),
                     );
-                    item.fill = designcraft_doc::Fill::swatch("C=100 M=0 Y=0 K=0");
-                    item.blend = designcraft_color::BlendMode::Multiply;
+                    item.fill = gendesign_doc::Fill::swatch("C=100 M=0 Y=0 K=0");
+                    item.blend = gendesign_color::BlendMode::Multiply;
                     doc.insert_item(SpreadRef::Doc(0), item, None).unwrap();
                     let cache = Cache::new();
                     let mut renderer = Renderer::new();

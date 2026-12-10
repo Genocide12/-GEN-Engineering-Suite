@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 /// A scratch folder that is removed when it goes out of scope, so a failing test leaves nothing behind.
 struct Scratch(std::path::PathBuf);
@@ -123,7 +123,7 @@ fn it_writes_the_mesh_with_materials_that_read_the_exported_textures() {
 
     let materials = read_back(&s, &dir);
     for set in 0..s.set_count() {
-        let name = &texturecraft_formats::export::sanitize_file_stem(&s.doc.project.texture_sets[set].name);
+        let name = &gentexture_formats::export::sanitize_file_stem(&s.doc.project.texture_sets[set].name);
         let inputs = &materials[material_of(&s, set)].0;
         let read = |input: &str| inputs.get(input).unwrap_or_else(|| panic!("{input} of {name}: {inputs:?}")).clone();
         for (input, output, space) in [("diffuseColor", "rgb", "sRGB"), ("roughness", "r", "raw"), ("metallic", "r", "raw"), ("normal", "rgb", "raw")] {
@@ -180,7 +180,7 @@ fn a_texture_set_outside_the_export_has_no_textures() {
     let materials = read_back(&s, &dir);
     assert!(!materials[material_of(&s, 0)].0.is_empty());
     assert!(materials[material_of(&s, 1)].0.is_empty(), "{:?}", materials[material_of(&s, 1)]);
-    let name = texturecraft_formats::export::sanitize_file_stem(&s.doc.project.texture_sets[1].name);
+    let name = gentexture_formats::export::sanitize_file_stem(&s.doc.project.texture_sets[1].name);
     assert!(!std::fs::read_dir(&*dir).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains(&format!("_{name}_"))), "set 1 was not written");
 }
 
@@ -245,13 +245,13 @@ fn the_asset_opens_again_with_its_textures_from_the_folder() {
         }
     }
 
-    let file = texturecraft_formats::read_mesh_file(&dir.join("material_ball.usd")).unwrap();
+    let file = gentexture_formats::read_mesh_file(&dir.join("material_ball.usd")).unwrap();
     assert!(file.warnings.is_empty(), "every texture it names is in the folder: {:?}", file.warnings);
     assert!(file.name.ends_with(".usdz"), "the base colour texture is found and packaged: {}", file.name);
     let package = zip::ZipArchive::new(std::io::Cursor::new(&file.bytes)).unwrap();
     assert!(package.file_names().any(|name| name.is_ok_and(|name| name.ends_with(".png"))));
 
-    let back = texturecraft_formats::import_mesh_bytes(&file.name, &file.bytes).unwrap();
+    let back = gentexture_formats::import_mesh_bytes(&file.name, &file.bytes).unwrap();
     assert_eq!(back.mesh.triangle_count(), s.mesh.triangle_count());
     assert_eq!(back.mesh.materials.len(), s.set_count());
 }

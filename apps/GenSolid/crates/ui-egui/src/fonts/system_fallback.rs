@@ -1,4 +1,4 @@
-//! A character none of SolidCraft's faces has (bundled, chosen, or found for a known script in
+//! A character none of GenSolid's faces has (bundled, chosen, or found for a known script in
 //! [`super`]) is drawn with an installed font that has it, not as an empty box (#20005).
 //!
 //! The installed fonts are listed, and the characters each one draws read from it, once on a
@@ -117,7 +117,7 @@ fn chars_of(db: &fontdb::Database, id: fontdb::ID) -> Option<Box<[(u32, u32)]>> 
 /// Asks the installed fonts for any character the context's fonts lack, once they are listed.
 /// Once per context.
 pub(crate) fn install(ctx: &egui::Context) {
-    let id = egui::Id::unique("solidcraft_system_font_fallback");
+    let id = egui::Id::unique("gensolid_system_font_fallback");
     if ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
         return;
     }

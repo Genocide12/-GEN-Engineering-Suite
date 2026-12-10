@@ -1,10 +1,10 @@
 //! RAW Develop's Save Images through `file.rawSaveImages`: each raw developed with its own settings and written under
 //! the name the parts give it, a taken name never replaced, the size, depth and format options applied, and every
-//! option PhotoCraft can't honour refused before anything is written.
+//! option GenPhoto can't honour refused before anything is written.
 
 use std::path::{Path, PathBuf};
 
-use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+use genphoto_raw::testgen::{DngSpec, mosaic, scene};
 use serde_json::{Value, json};
 
 use super::{RAW_SAVE_IMAGES, RawSaveInput, save_raw_images};
@@ -45,8 +45,8 @@ fn save(files: Value, options: Value) -> crate::Result<Value> {
 /// The mean brightness and the size of the picture in the file at `path`.
 fn picture(path: &Path) -> (f32, u32, u32) {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let doc = photocraft_io::import(&path.file_name().unwrap().to_string_lossy(), &bytes).unwrap().document;
-    let flat = photocraft_compose::flatten(&doc);
+    let doc = genphoto_io::import(&path.file_name().unwrap().to_string_lossy(), &bytes).unwrap().document;
+    let flat = genphoto_compose::flatten(&doc);
     let mean = flat.px.iter().map(|p| p[0] + p[1] + p[2]).sum::<f32>() / flat.px.len().max(1) as f32;
     (mean, doc.size.width, doc.size.height)
 }
@@ -92,8 +92,8 @@ fn resize_depth_and_the_extension_case_apply() {
     let (_, w, h) = picture(&written);
     assert!(w.max(h) == 20 && w > h, "the long side is fitted and the proportions kept: {w}x{h}");
     let bytes = std::fs::read(&written).unwrap();
-    let doc = photocraft_io::import("a.png", &bytes).unwrap().document;
-    assert_eq!(doc.depth, photocraft_color::SampleType::U16, "16 bits per channel");
+    let doc = genphoto_io::import("a.png", &bytes).unwrap().document;
+    assert_eq!(doc.depth, genphoto_color::SampleType::U16, "16 bits per channel");
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn limit_file_size_writes_the_smallest_jpeg_and_says_the_limit_was_not_met() {
 }
 
 #[test]
-fn what_photocraft_cant_honour_is_refused_before_anything_is_written() {
+fn what_genphoto_cant_honour_is_refused_before_anything_is_written() {
     let dir = tempfile::tempdir().unwrap();
     let [a] = raws(dir.path(), &["a.dng"]).try_into().unwrap();
     let file = json!([{"path": a}]);

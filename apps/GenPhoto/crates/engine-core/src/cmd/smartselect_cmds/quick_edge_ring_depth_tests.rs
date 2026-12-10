@@ -2,8 +2,8 @@
 //! and 16-bit documents (the rim lies inside it). 32-bit documents were not measured for that, so
 //! they keep the plain bilinear edge: a ring of partly selected pixels just outside the shape.
 
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::Size;
+use genphoto_color::{Color, ColorMode, SampleType};
+use genphoto_doc::Size;
 
 use super::*;
 
@@ -16,7 +16,7 @@ fn session(depth: SampleType) -> Session {
 fn session_in(mode: ColorMode, depth: SampleType) -> Session {
     let mut doc = Document::with_background("t", Size::new(800, 600), mode, depth, Color::rgb(1.0, 1.0, 1.0));
     let bg = doc.layers[0].surface_mut().unwrap();
-    let red = photocraft_raster::from_rgba(&bg.format(), [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]);
+    let red = genphoto_raster::from_rgba(&bg.format(), [220.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0, 1.0]);
     bg.fill_rect(Rect::new(100, 100, 300, 250), &red);
     let mut s = crate::session();
     s.add_document(doc, None);

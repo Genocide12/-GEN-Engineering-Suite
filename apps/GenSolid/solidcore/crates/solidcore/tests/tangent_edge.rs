@@ -49,7 +49,7 @@ use solidcore::topology::{edge, face, EdgeId, EdgeuseId, FaceId, VertexId};
 use solidcore::{Brep, Kernel};
 use std::f64::consts::{FRAC_PI_2, PI};
 
-/// Half a degree: SolidCraft's smooth-edge angle.
+/// Half a degree: GenSolid's smooth-edge angle.
 const SMOOTH: f64 = 0.5 * PI / 180.0;
 
 fn pick(k: &Kernel, b: &Brep, q: Point3) -> EdgeId {
@@ -469,7 +469,7 @@ fn procedural_round(k: &mut Kernel) -> (Brep, Vec<EdgeId>) {
 /// The procedural round's edges along the root, decided on its net with its definition's
 /// margin: Tangent on each. Where the pipe's foot crosses its net's C1 quarter knot (u =
 /// 15.708, multiplicity 2) the definition's feet box is taken cell by cell
-/// (tangency-labs/solidcraft#14284's C1-knot follow-up, and #15183 where the foot sits on the
+/// (tangency-labs/gensolid#14284's C1-knot follow-up, and #15183 where the foot sits on the
 /// knot just outside the guesses' box); before them both edges were Undecided (pi, pi) at
 /// `s` = 87.04 (#15005). The module's unit test `a_procedural_round_s_edges_carry_its_margin`
 /// checks every piece.

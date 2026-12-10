@@ -1,4 +1,4 @@
-//! PDF → Document (hayro-interpret device that builds a VectorCraft node tree).
+//! PDF → Document (hayro-interpret device that builds a GenVector node tree).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,8 +15,8 @@ use craft::pdf::syntax::object::Name;
 use craft::pdf::syntax::page::Page;
 use craft_geom::{FillRule, PathData};
 use kurbo::{Affine, BezPath, PathEl, Rect, Shape};
-use vectorcraft_color::{BlendMode, Color, Paint, Swatch};
-use vectorcraft_doc::{
+use genvector_color::{BlendMode, Color, Paint, Swatch};
+use genvector_doc::{
     Appearance, AppearanceItem, Artboard, ColorMode, Dash, Document, FillLayer, ImageBlob, ImageObject, Knockout, LayerColor, LineCap, LineJoin,
     Node, NodeId, NodeKind, OpacityMask, PatternDef, StrokeLayer,
 };

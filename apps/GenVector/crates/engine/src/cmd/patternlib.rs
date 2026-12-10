@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock};
 
 use craft_geom::{PathData, Point, Rect, SubPath, shapes};
-use vectorcraft_color::{Color, Paint, Swatch, SwatchLibrary};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, PatternDef, TileType};
+use genvector_color::{Color, Paint, Swatch, SwatchLibrary};
+use genvector_doc::pattern::pattern_paint;
+use genvector_doc::{Appearance, Document, Node, NodeId, PatternDef, TileType};
 
 use super::Result;
 use super::clipboard::Clipboard;
@@ -641,7 +641,7 @@ mod tests {
                 .art
                 .iter()
                 .map(|n| match &n.kind {
-                    vectorcraft_doc::NodeKind::Path { path, .. } => path.bounds().unwrap_or_else(|| panic!("{}: an empty mark", p.name)),
+                    genvector_doc::NodeKind::Path { path, .. } => path.bounds().unwrap_or_else(|| panic!("{}: an empty mark", p.name)),
                     _ => panic!("{}: a mark that is not a path", p.name),
                 })
                 .collect();
@@ -683,7 +683,7 @@ mod tests {
         p.art
             .iter()
             .map(|n| match &n.kind {
-                vectorcraft_doc::NodeKind::Path { path, rule, .. } => (path, *rule),
+                genvector_doc::NodeKind::Path { path, rule, .. } => (path, *rule),
                 _ => panic!("{}: art that is not a path", p.name),
             })
             .collect()

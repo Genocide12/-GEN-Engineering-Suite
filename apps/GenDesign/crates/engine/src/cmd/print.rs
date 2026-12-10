@@ -427,7 +427,7 @@ mod tests {
         .unwrap();
         let mut heights = Vec::new();
         let r = print_with(&mut s, &json!({"sequence": "even", "reverseOrder": true}), |pdf, _| {
-            heights = designcraft_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
+            heights = gendesign_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
             Ok("ok".into())
         })
         .unwrap();
@@ -436,7 +436,7 @@ mod tests {
 
         heights.clear();
         let r = print_with(&mut s, &json!({"pages": "1-3", "sequence": "odd"}), |pdf, _| {
-            heights = designcraft_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
+            heights = gendesign_render::pdf_page_sizes(pdf).unwrap().into_iter().map(|(_, h)| h.round() as i32).collect();
             Ok("ok".into())
         })
         .unwrap();
@@ -547,7 +547,7 @@ mod tests {
         s.execute("layout.createAlternate", &json!({"name": "Wide", "width": 900, "height": 600})).unwrap();
         let mut sent = Vec::new();
         let r = print_with(&mut s, &json!({"layouts": ["Wide"]}), |pdf, job| {
-            sent.push((designcraft_render::pdf_page_count(pdf), job.title.clone()));
+            sent.push((gendesign_render::pdf_page_count(pdf), job.title.clone()));
             Ok(String::new())
         })
         .unwrap();
@@ -555,7 +555,7 @@ mod tests {
         assert_eq!(sent, [(Some(2), "Mag".to_string())]);
         sent.clear();
         let r = print_with(&mut s, &json!({"layouts": [], "separateJobs": true}), |pdf, job| {
-            sent.push((designcraft_render::pdf_page_count(pdf), job.title.clone()));
+            sent.push((gendesign_render::pdf_page_count(pdf), job.title.clone()));
             Ok(String::new())
         })
         .unwrap();

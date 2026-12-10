@@ -3,30 +3,30 @@
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
 /// Tall enough that the Size band shows without scrolling
 const WINDOW: egui::Vec2 = egui::vec2(1600.0, 960.0);
 
-fn paint_harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn paint_harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     harness
 }
 
-fn pen_toggled(harness: &Harness<'_, TextureCraftApp>) -> Option<Toggled> {
+fn pen_toggled(harness: &Harness<'_, GenTextureApp>) -> Option<Toggled> {
     harness.get_by_role_and_label(Role::CheckBox, "Size pen pressure").accesskit_node().toggled()
 }
 
 /// Whether every Minimum Size slider node is greyed
-fn minimum_size_greyed(harness: &Harness<'_, TextureCraftApp>) -> bool {
+fn minimum_size_greyed(harness: &Harness<'_, GenTextureApp>) -> bool {
     let sliders: Vec<_> = harness.get_all_by_label("Minimum Size (%)").filter(|node| node.accesskit_node().role() == Role::Slider).collect();
     assert!(!sliders.is_empty(), "Minimum Size has a slider");
     sliders.iter().all(|node| node.accesskit_node().is_disabled())

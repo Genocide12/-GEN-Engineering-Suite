@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build and package FigCraft for FreeBSD:
+# Build and package GenFig for FreeBSD:
 #
-#   $DIST/figcraft-<version>-freebsd-<arch>.tar.gz   (arch: x86_64 or aarch64) a /usr/local-style tree:
-#       figcraft-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
-#       share/metainfo, share/doc/figcraft}
-#   bin/ holds figcraft, plus figcraft-cli once apps/figcraft-cli exists.
+#   $DIST/genfig-<version>-freebsd-<arch>.tar.gz   (arch: x86_64 or aarch64) a /usr/local-style tree:
+#       genfig-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
+#       share/metainfo, share/doc/genfig}
+#   bin/ holds genfig, plus genfig-cli once apps/genfig-cli exists.
 #
 # Install by copying the tree's contents into /usr/local:
-#   tar -xzf figcraft-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf genfig-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
 #   --dry-run   stage the tree from stub binaries and list it, without building (works on any OS)
@@ -17,7 +17,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.figcraft
+APP_ID=ai.storyteller.genfig
 
 SKIP_BUILD=0
 DRY_RUN=0
@@ -61,20 +61,20 @@ if [[ "$DRY_RUN" = 0 ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   echo "error: build on FreeBSD (or pass --dry-run to check the tree layout)" >&2
   exit 2
 fi
-BASENAME="figcraft-$VERSION-freebsd-$ARCH"
+BASENAME="genfig-$VERSION-freebsd-$ARCH"
 
-echo "==> FigCraft $VERSION for FreeBSD $ARCH"
+echo "==> GenFig $VERSION for FreeBSD $ARCH"
 
 # The release VM has 12 GB; full parallelism on the biggest crates runs it out of memory.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-# The man-and-completions example writes figcraft-cli's man pages and shell completions below. It
+# The man-and-completions example writes genfig-cli's man pages and shell completions below. It
 # is built in its own cargo run: built with the binaries, its dev-dependencies' features would be
 # unified into them. It runs here, so a cross build builds it for the host.
 HOST_TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
 if [[ "$SKIP_BUILD" = 0 ]]; then
   (cd "$ROOT" && cargo build --release --locked ${CARGO_BUILD_TARGET:+--target "$CARGO_BUILD_TARGET"} "${CARGO_PKGS[@]}")
   if [[ "$HAS_CLI" = 1 ]]; then
-    (cd "$ROOT" && cargo build --release --locked --target "$HOST_TRIPLE" -p figcraft-cli --example man-and-completions)
+    (cd "$ROOT" && cargo build --release --locked --target "$HOST_TRIPLE" -p genfig-cli --example man-and-completions)
   fi
 fi
 WORK="$CARGO_TARGET_DIR/freebsd-package"
@@ -99,7 +99,7 @@ if [[ "$DRY_RUN" = 1 ]]; then
   cat >"$BIN/examples/man-and-completions" <<'STUB'
 #!/bin/sh
 mkdir -p "$1"
-for f in figcraft-cli.bash _figcraft-cli figcraft-cli.fish figcraft-cli.elv _figcraft-cli.ps1 figcraft-cli.1 figcraft-cli-info.1; do
+for f in genfig-cli.bash _genfig-cli genfig-cli.fish genfig-cli.elv _genfig-cli.ps1 genfig-cli.1 genfig-cli-info.1; do
   echo "dry-run stub" >"$1/$f"
 done
 STUB
@@ -109,7 +109,7 @@ fi
 # ---- stage a /usr/local-style tree --------------------------------------------------------------
 # FreeBSD's install(1) has no -D: create the directories first.
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" \
-  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/figcraft"
+  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/genfig"
 for b in "${BINS[@]}"; do
   install -m 755 "$BIN/$b" "$STAGE/bin/"
   strip "$STAGE/bin/$b" 2>/dev/null || true
@@ -117,15 +117,15 @@ done
 # The desktop entry, MIME type, metainfo and icons are the freedesktop files Linux ships. The
 # window's X11 class is the binary's name here (egui-winit names the window after the app id on
 # Linux only), so the entry matches that.
-sed -e "s/^StartupWMClass=.*/StartupWMClass=figcraft/" "$LINUX/$APP_ID.desktop" >"$STAGE/share/applications/$APP_ID.desktop"
+sed -e "s/^StartupWMClass=.*/StartupWMClass=genfig/" "$LINUX/$APP_ID.desktop" >"$STAGE/share/applications/$APP_ID.desktop"
 chmod 644 "$STAGE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.mime.xml" "$STAGE/share/mime/packages/$APP_ID.xml"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$FIGCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$GENFIG_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/figcraft"
+copy_docs "$STAGE/share/doc/genfig"
 if [[ -f "$ROOT/ATTRIBUTION.md" ]]; then install -m 644 "$ROOT/ATTRIBUTION.md" "$STAGE/share/doc/figcraft/"; fi
-# figcraft-cli's man pages and shell completions, from its clap definition, written by the example
+# genfig-cli's man pages and shell completions, from its clap definition, written by the example
 # built above (a --skip-build run needs it built too). Under /usr/local, man pages go in man/ and
 # the completions in the directories bash, zsh and fish read there.
 CLI_FILES=()
@@ -133,23 +133,23 @@ if [[ "$HAS_CLI" = 1 ]]; then
   CLI_DOCS="$CARGO_TARGET_DIR/$HOST_TRIPLE/release/examples/man-and-completions"
   [[ "$DRY_RUN" = 0 ]] || CLI_DOCS="$BIN/examples/man-and-completions"
   if [[ ! -x "$CLI_DOCS" ]]; then
-    echo "error: $CLI_DOCS is not built (cargo build --release --target $HOST_TRIPLE -p figcraft-cli --example man-and-completions)" >&2
+    echo "error: $CLI_DOCS is not built (cargo build --release --target $HOST_TRIPLE -p genfig-cli --example man-and-completions)" >&2
     exit 1
   fi
   "$CLI_DOCS" "$WORK/cli-docs"
   mkdir -p "$STAGE/man/man1" "$STAGE/share/bash-completion/completions" \
     "$STAGE/share/zsh/site-functions" "$STAGE/share/fish/vendor_completions.d"
   install -m 644 "$WORK"/cli-docs/*.1 "$STAGE/man/man1/"
-  install -m 644 "$WORK/cli-docs/figcraft-cli.bash" "$STAGE/share/bash-completion/completions/figcraft-cli"
-  install -m 644 "$WORK/cli-docs/_figcraft-cli" "$STAGE/share/zsh/site-functions/_figcraft-cli"
-  install -m 644 "$WORK/cli-docs/figcraft-cli.fish" "$STAGE/share/fish/vendor_completions.d/figcraft-cli.fish"
-  CLI_FILES=(man/man1/figcraft-cli.1 share/bash-completion/completions/figcraft-cli share/zsh/site-functions/_figcraft-cli
-    share/fish/vendor_completions.d/figcraft-cli.fish)
+  install -m 644 "$WORK/cli-docs/genfig-cli.bash" "$STAGE/share/bash-completion/completions/genfig-cli"
+  install -m 644 "$WORK/cli-docs/_genfig-cli" "$STAGE/share/zsh/site-functions/_genfig-cli"
+  install -m 644 "$WORK/cli-docs/genfig-cli.fish" "$STAGE/share/fish/vendor_completions.d/genfig-cli.fish"
+  CLI_FILES=(man/man1/genfig-cli.1 share/bash-completion/completions/genfig-cli share/zsh/site-functions/_genfig-cli
+    share/fish/vendor_completions.d/genfig-cli.fish)
 fi
 
 for f in "${BINS[@]/#/bin/}" "share/applications/$APP_ID.desktop" \
   "share/icons/hicolor/256x256/apps/$APP_ID.png" \
-  share/doc/figcraft/LICENSE-MIT share/doc/figcraft/LICENSE-APACHE "${CLI_FILES[@]}"; do
+  share/doc/genfig/LICENSE-MIT share/doc/genfig/LICENSE-APACHE "${CLI_FILES[@]}"; do
   if [[ ! -e "$STAGE/$f" ]]; then echo "error: $f is missing from the package" >&2; exit 1; fi
 done
 

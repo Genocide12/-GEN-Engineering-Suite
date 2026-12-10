@@ -1,5 +1,5 @@
-use texturecraft_compose::projector_depth::GridSetup;
-use texturecraft_geom::{Mesh, glam::Vec2};
+use gentexture_compose::projector_depth::GridSetup;
+use gentexture_geom::{Mesh, glam::Vec2};
 
 /// What one grid rasterizes: the mesh's corners in the view and the triangles the view sees
 #[derive(Debug)]

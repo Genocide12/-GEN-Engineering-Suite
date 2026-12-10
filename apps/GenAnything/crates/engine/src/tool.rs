@@ -2,7 +2,7 @@
 
 use crate::session::Session;
 use bitflags::bitflags;
-use craft_anything_evidence::{Evidence, ToolError};
+use genanything_evidence::{Evidence, ToolError};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -208,9 +208,9 @@ pub enum Caller {
 }
 
 /// Set in the environment of every coding agent Craft Anything starts, and inherited by what it
-/// runs, so a `craft-anything-cli` a builder starts calls tools as [`Caller::Agent`], not as the
+/// runs, so a `genanything-cli` a builder starts calls tools as [`Caller::Agent`], not as the
 /// person (it can't loosen a project's approvals that way).
-pub const AGENT_ENV: &str = "CRAFT_ANYTHING_AGENT";
+pub const AGENT_ENV: &str = "GENANYTHING_AGENT";
 
 /// [`AGENT_ENV`]'s value for a run in `deep` mode or in Clean room. The app sets it, so a CLI the
 /// agent runs knows which mode the person started the run in ([`cli_run_mode`]).
@@ -218,7 +218,7 @@ pub fn agent_env_value(deep: bool) -> &'static str {
     if deep { "deep" } else { "clean-room" }
 }
 
-/// The mode a `craft-anything-cli` run takes, and whether a `--deep` it was given was set aside.
+/// The mode a `genanything-cli` run takes, and whether a `--deep` it was given was set aside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CliRunMode {
     /// `Session::deep_for_run`: None follows the saved settings.
@@ -242,7 +242,7 @@ pub fn cli_run_mode(agent: Option<&std::ffi::OsStr>, asked: Option<bool>) -> Cli
 
 /// Cooperative cancellation, shared with long-running work (it lives in `platform`, so the
 /// transports below the engine can take it too).
-pub use craft_anything_platform::cancel::CancelToken;
+pub use genanything_platform::cancel::CancelToken;
 
 /// Progress reports from a running tool.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -586,7 +586,7 @@ fn parameter_pointer(path: &serde_path_to_error::Path) -> Option<String> {
 #[cfg(test)]
 mod parameter_tests {
     use super::*;
-    use craft_anything_evidence::ErrorCode;
+    use genanything_evidence::ErrorCode;
     use serde_json::json;
 
     #[derive(Debug, Deserialize, PartialEq)]

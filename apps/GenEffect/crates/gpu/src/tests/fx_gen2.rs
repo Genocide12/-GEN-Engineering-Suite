@@ -4,8 +4,8 @@
 //! oracle): direct on a buffer with masks, another layer and audio at full and half resolution
 //! and as adjustment, and composited at 8 and 32 bpc.
 
-use effectcraft_keyframe::Value;
-use effectcraft_time::Tick;
+use geneffect_keyframe::Value;
+use geneffect_time::Tick;
 
 use crate::tests::fx_pixel2::{e, env_case, env_case_allow, env_case_at, off, on, pt};
 use crate::tests::{c, n};
@@ -187,18 +187,18 @@ fn text_effects() {
 #[test]
 fn paint_beads_new_controls_render_on_the_cpu() {
     let Some(g) = crate::tests::gpu() else { return };
-    let spec = effectcraft_effects::find("ec.generate.ccgluegun").unwrap();
+    let spec = geneffect_effects::find("ec.generate.ccgluegun").unwrap();
     let size = [70.0, 44.0];
     let gpu_runs = |vals: &[(&str, Value)]| {
         let mut params =
-            effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+            geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
         for (k, v) in vals {
             assert!(params.values.contains_key(*k), "no {k}");
             params.values.insert(k.to_string(), v.clone());
         }
-        let ctx = effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 11, adjustment: false, env: Default::default() };
-        let buf = effectcraft_effects::Buf { img: crate::tests::pattern(7, 70, 44), offset: [0.0, 0.0], scale: 1.0 };
-        effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx }], &buf, None).is_some()
+        let ctx = geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 11, adjustment: false, env: Default::default() };
+        let buf = geneffect_effects::Buf { img: crate::tests::pattern(7, 70, 44), offset: [0.0, 0.0], scale: 1.0 };
+        geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx }], &buf, None).is_some()
     };
     assert!(gpu_runs(&[]));
     for vals in [

@@ -41,7 +41,7 @@ impl PreviewCompositor {
     }
 
     /// The display maps `kinds` of `inputs` (row-major at the display size, packed as
-    /// `texturecraft_compose::tile_bytes` packs them) and that size, composited on the GPU
+    /// `gentexture_compose::tile_bytes` packs them) and that size, composited on the GPU
     pub fn display_maps(
         &mut self,
         device: &wgpu::Device,
@@ -221,7 +221,7 @@ fn preview_failure(error: String) -> PreviewFailure {
 mod tests {
     use super::*;
     use crate::readback::Readback;
-    use texturecraft_geom::{UvGBuffer, primitives};
+    use gentexture_geom::{UvGBuffer, primitives};
 
     #[test]
     fn abandoning_distinct_previews_releases_pending_map_copies() {

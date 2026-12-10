@@ -2,16 +2,16 @@
 
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_engine::Session;
+use genvector_tools::{PointerEvent, PointerKind};
 
 use super::synthetic::key_frame;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// A document with one selected rectangle and the Selection tool. `on` turns Escape Deselects on; otherwise the
 /// preference keeps its default.
-fn app_with_selection(on: bool) -> (VectorcraftApp, egui::Context) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with_selection(on: bool) -> (GenVectorApp, egui::Context) {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -28,29 +28,29 @@ fn escape_event(pressed: bool, modifiers: Modifiers, repeat: bool) -> egui::Even
     egui::Event::Key { key: Key::Escape, physical_key: None, pressed, repeat, modifiers }
 }
 
-fn escape_with(app: &mut VectorcraftApp, ctx: &egui::Context, modifiers: Modifiers, repeat: bool) {
+fn escape_with(app: &mut GenVectorApp, ctx: &egui::Context, modifiers: Modifiers, repeat: bool) {
     key_frame(app, ctx, vec![escape_event(true, modifiers, repeat)]);
     key_frame(app, ctx, vec![escape_event(false, modifiers, repeat)]);
 }
 
-fn escape(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn escape(app: &mut GenVectorApp, ctx: &egui::Context) {
     escape_with(app, ctx, Modifiers::NONE, false);
 }
 
-fn selected(app: &VectorcraftApp) -> usize {
+fn selected(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().selection.objects.len()
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn journal_len(app: &VectorcraftApp) -> usize {
+fn journal_len(app: &GenVectorApp) -> usize {
     app.session.journal_for_action(0).len()
 }
 
 /// The left edge of the first selected object.
-fn left(app: &VectorcraftApp) -> f64 {
+fn left(app: &GenVectorApp) -> f64 {
     let st = app.session.doc().unwrap();
     st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap().x0
 }
@@ -75,7 +75,7 @@ fn escape_deselects_a_selected_slice() {
     let (mut app, ctx) = app_with_selection(true);
     app.run("object.slice.create", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.select_tool("sliceSelection");
-    let slices = |app: &VectorcraftApp| app.session.doc().unwrap().selection.slices.len();
+    let slices = |app: &GenVectorApp| app.session.doc().unwrap().selection.slices.len();
     assert_eq!((selected(&app), slices(&app)), (0, 1), "only the slice is selected");
     escape(&mut app, &ctx);
     assert_eq!(slices(&app), 0, "Escape deselects the slice");
@@ -86,14 +86,14 @@ fn escape_deselects_a_selected_guide_and_a_targeted_empty_layer() {
     let (mut app, ctx) = app_with_selection(true);
     app.run("guide.add", json!({"vertical": true, "pos": 50})).unwrap();
     app.run("guide.select", json!({"indexes": [0]})).unwrap();
-    let guides = |app: &VectorcraftApp| app.session.doc().unwrap().selection.guides.len();
+    let guides = |app: &GenVectorApp| app.session.doc().unwrap().selection.guides.len();
     assert_eq!((selected(&app), guides(&app)), (0, 1), "only the guide is selected");
     escape(&mut app, &ctx);
     assert_eq!(guides(&app), 0, "Escape deselects the guide");
 
     let layer = app.run("layer.new", json!({})).unwrap()["id"].clone();
     app.run("layer.target", json!({"id": layer})).unwrap();
-    let target = |app: &VectorcraftApp| app.session.doc().unwrap().selection.target;
+    let target = |app: &GenVectorApp| app.session.doc().unwrap().selection.target;
     assert!(target(&app).is_some() && selected(&app) == 0, "the empty layer is targeted with no art selected");
     escape(&mut app, &ctx);
     assert_eq!(target(&app), None, "Escape clears the target");
@@ -184,7 +184,7 @@ fn escape_from_a_floating_panel_keeps_the_selection_while_the_pen_draws() {
     assert!(app.session.tool_ends_on_escape(app.view_info()), "a path is being drawn");
     let before = selected(&app);
     assert!(before > 0);
-    let panel_keys = |app: &mut VectorcraftApp, pressed| {
+    let panel_keys = |app: &mut GenVectorApp, pressed| {
         let raw = egui::RawInput { events: vec![escape_event(pressed, Modifiers::NONE, false)], focused: true, ..Default::default() };
         crate::testing::part_frame(app, &ctx, raw, |app, ui| crate::shortcuts::palette_window_keys(app, ui.ctx()));
     };

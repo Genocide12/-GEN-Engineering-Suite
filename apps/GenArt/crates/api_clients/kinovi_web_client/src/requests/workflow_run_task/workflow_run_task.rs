@@ -1372,7 +1372,7 @@ mod tests {
       let prepare_result = prepare_file_upload(prepare_args).await?;
       println!("Upload URL: {}", prepare_result.upload_url);
 
-      let file_bytes = fs::read("/Users/bt/Videos/Artcraft/Artcraft Best/ArtCraft Seedance Knight.mp4")?;
+      let file_bytes = fs::read("/Users/bt/Videos/GenArt/GenArt Best/GenArt Seedance Knight.mp4")?;
       println!("File size: {} bytes", file_bytes.len());
 
       let upload_args = UploadFileArgs {

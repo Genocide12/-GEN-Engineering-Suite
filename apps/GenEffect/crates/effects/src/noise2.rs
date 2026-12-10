@@ -2,9 +2,9 @@
 //! and synthesised onto this one), Median (Legacy) and Curl Noise (divergence-free flow
 //! distortion from the curl of a fractal noise potential).
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::Image;
+use geneffect_keyframe::Value;
+use geneffect_project::ParamUi;
+use geneffect_raster::Image;
 use rayon::prelude::*;
 
 use crate::grain_shared::{

@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-automation"
-description = "TextureCraft automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
+name = "gentexture-automation"
+description = "GenTexture automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-texturecraft-engine = { workspace = true }
-texturecraft-render = { workspace = true }
-texturecraft-formats = { workspace = true }
+gentexture-engine = { workspace = true }
+gentexture-render = { workspace = true }
+gentexture-formats = { workspace = true }
 serde = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }
@@ -24,7 +24,7 @@ schemars = { workspace = true }
 base64 = { workspace = true }
 cap-std = { workspace = true }
 getrandom = { workspace = true }
-# Agents in the open window: the ArtCraft Launcher's switch, the connection file, the agent
+# Agents in the open window: the GenArt Launcher's switch, the connection file, the agent
 # settings and folders, and the CLI's live client (`agents`).
 craft-control = { workspace = true, features = ["agents"] }
 # The challenge handshake the window's agent server speaks (no UI parts).
@@ -38,4 +38,4 @@ rustix = { workspace = true }
 [dev-dependencies]
 tempfile = "3"
 rmcp = { workspace = true, features = ["client"] }
-texturecraft-render = { workspace = true, features = ["test-support"] }
+gentexture-render = { workspace = true, features = ["test-support"] }

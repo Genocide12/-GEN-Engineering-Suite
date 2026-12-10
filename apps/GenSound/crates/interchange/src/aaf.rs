@@ -10,7 +10,7 @@
 //! that turns a decoded locator path into checked media properties.
 //!
 //! # Provenance
-//! Written for SoundCraft. The storage layout (properties streams, reference indexes, the
+//! Written for GenSound. The storage layout (properties streams, reference indexes, the
 //! referenced-properties table), the class and property identifiers and the MobID text form
 //! were learned by reading pyaaf2 (MIT, Mark Reid); no pyaaf2 code was copied. The reader was
 //! checked against plans from a pyaaf2 prototype on the synthetic fixture, edited variants of

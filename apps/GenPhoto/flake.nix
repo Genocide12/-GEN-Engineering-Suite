@@ -1,5 +1,5 @@
 {
-  description = "PhotoCraft — a native image editor in Rust";
+  description = "GenPhoto — a native image editor in Rust";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -31,16 +31,16 @@
     {
       packages = forAllSystems (
         pkgs: _: rec {
-          photocraft = pkgs.callPackage ./nix/package.nix { inherit craft-fonts buildDate systems; };
-          default = photocraft;
+          genphoto = pkgs.callPackage ./nix/package.nix { inherit craft-fonts buildDate systems; };
+          default = genphoto;
         }
       );
       apps = forAllSystems (
         _: system: {
           default = {
             type = "app";
-            program = "${self.packages.${system}.default}/bin/photocraft";
-            meta.description = "Launch PhotoCraft";
+            program = "${self.packages.${system}.default}/bin/genphoto";
+            meta.description = "Launch GenPhoto";
           };
         }
       );

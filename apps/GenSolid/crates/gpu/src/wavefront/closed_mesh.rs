@@ -3,8 +3,8 @@
 //! No tolerance welding, geometry repair, or fallback to an analytic proxy.
 use super::core::V3;
 use robust::{Coord3D, orient3d};
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     job::{CancelToken, ErrorCode, JobError, Result},
     optical_boundary::{ContactIndex, forbidden_contact},
 };

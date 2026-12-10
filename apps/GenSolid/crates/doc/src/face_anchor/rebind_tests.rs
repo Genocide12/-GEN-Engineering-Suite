@@ -164,7 +164,7 @@ impl Document {
                     .collect();
                 let mut certificate = None;
                 for index in indices {
-                    if !matches!(new.body.face_sources().and_then(|sources| sources.get(index)), Some(Some(solidcraft_kernel::FaceSource::Imported { producer: Some(id), .. })) if *id == feature)
+                    if !matches!(new.body.face_sources().and_then(|sources| sources.get(index)), Some(Some(gensolid_kernel::FaceSource::Imported { producer: Some(id), .. })) if *id == feature)
                     {
                         return Err(missing());
                     }
@@ -274,8 +274,8 @@ impl Document {
 
 use crate::{Feature, Model};
 use cad_values::Vec3;
-use solidcraft_kernel as kernel;
-use solidcraft_sketch::Sketch;
+use gensolid_kernel as kernel;
+use gensolid_sketch::Sketch;
 use std::sync::Arc;
 
 fn step_box(x: f64, size: f64) -> Arc<str> {
@@ -627,7 +627,7 @@ fn the_frozen_rebinding_is_the_same_as_before() {
 }
 
 /// Bench A (of #27260), in the profiling profile, never in release:
-/// `cargo test --profile profiling -p solidcraft-doc face_anchor::rebind_tests::bench -- --ignored --nocapture`
+/// `cargo test --profile profiling -p gensolid-doc face_anchor::rebind_tests::bench -- --ignored --nocapture`
 /// The rebinding of `L` linked sources, before and after, with what each does counted.
 #[test]
 #[ignore = "bench, run with the profiling profile"]

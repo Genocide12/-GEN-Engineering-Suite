@@ -1,61 +1,61 @@
 {
-  "id": "designcraft",
-  "name": "DesignCraft",
+  "id": "gendesign",
+  "name": "GenDesign",
   "upgradeCode": "49E87D30-BB68-4896-AA1D-F45C833CFC3C",
   "sources": [
-    "designcraft.wxs",
+    "gendesign.wxs",
     "installer-ui.wxs"
   ],
-  "icon": "assets/app-icon/designcraft.ico",
+  "icon": "assets/app-icon/gendesign.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
     "NOTICE",
-    "designcraft-cli.exe",
-    "designcraft.exe"
+    "gendesign-cli.exe",
+    "gendesign.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Designcraft.Idml\\shell\\open\\command",
+      "Software\\Classes\\GenDesign.Idml\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#GenDesignExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.idml\\OpenWithProgids",
-      "Designcraft.Idml",
+      "GenDesign.Idml",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe",
+      "Software\\Classes\\Applications\\gendesign.exe",
       "FriendlyAppName",
-      "DesignCraft"
+      "GenDesign"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\gendesign.exe\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#GenDesignExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
-      ".designcraft",
+      "Software\\Classes\\Applications\\gendesign.exe\\SupportedTypes",
+      ".gendesign",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gendesign.exe\\SupportedTypes",
       ".idml",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\designcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\gendesign.exe",
       "",
-      "[#DesigncraftExe]"
+      "[#GenDesignExe]"
     ]
   ],
   "mode": "dualScope"

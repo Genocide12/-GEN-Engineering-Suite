@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, PathData, Point, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientPaint, Paint};
-use vectorcraft_doc::{
+use genvector_color::{Color, Gradient, GradientPaint, Paint};
+use genvector_doc::{
     Appearance, CharStyle, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, PatternDef, TextObject,
 };
 
@@ -172,7 +172,7 @@ fn emf_header_frame_is_the_region_in_hundredths_of_a_millimetre() {
     let off = u32_at(b, 64) as usize;
     assert_eq!(off, 108);
     let desc: Vec<u16> = (0..n).map(|i| u16_at(b, off + 2 * i)).collect();
-    assert!(String::from_utf16_lossy(&desc).starts_with("VectorCraft\0"));
+    assert!(String::from_utf16_lossy(&desc).starts_with("GenVector\0"));
     // An empty picture has empty bounds.
     let empty = emf(&doc_with(72.0, 72.0, vec![]));
     assert_eq!([i32_at(&empty.bytes, 8), i32_at(&empty.bytes, 16)], [0, -1]);
@@ -330,7 +330,7 @@ fn a_distorted_image_is_its_mesh_with_clips_and_its_nearest_parallelogram_withou
     let (ops, warnings) = crate::scene::Scene::new(&d, d.artboards[0].rect, false).run();
     assert!(images(&ops) == 1 && warned(&warnings), "{} images, {warnings:?}", images(&ops));
     // Without clips, the image is placed by the affine map nearest its corners.
-    let near = vectorcraft_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
+    let near = genvector_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
     let placed = ops.iter().find_map(|o| match o {
         crate::scene::Op::Image { xf, .. } => Some(*xf),
         _ => None,
@@ -357,8 +357,8 @@ fn the_pieces_of_a_distorted_image_store_only_the_pixels_they_show() {
     let id = d.layers[0].children().unwrap()[0].id;
     let q = [(30.0, 0.0), (66.0, 0.0), (96.0, 96.0), (0.0, 96.0)].map(|(x, y)| Point::new(x, y));
     d.node_mut(id).unwrap().set_image_corners(q).unwrap();
-    let art = vectorcraft_doc::image_quad::distorted_art(d.node(id).unwrap()).unwrap();
-    let whole: Vec<Affine> = vectorcraft_doc::image_quad::distorted_pieces(&art)
+    let art = genvector_doc::image_quad::distorted_art(d.node(id).unwrap()).unwrap();
+    let whole: Vec<Affine> = genvector_doc::image_quad::distorted_pieces(&art)
         .iter()
         .filter_map(|p| match &p.children()?.get(1)?.kind {
             NodeKind::Image(im) => Some(im.xf),
@@ -407,14 +407,14 @@ fn ruby_is_written_with_its_type() {
     let typed = |ruby: bool| {
         let mut t = TextObject::point(Point::new(10.0, 60.0), "AB", CharStyle { size: 30.0, fill: red(), ..CharStyle::default() });
         if ruby {
-            t.ruby = vec![vectorcraft_doc::RubySpan::new(0, 2, "xyz")];
+            t.ruby = vec![genvector_doc::RubySpan::new(0, 2, "xyz")];
         }
         t
     };
-    let contours = |gs: &[vectorcraft_text::PositionedGlyph]| {
+    let contours = |gs: &[genvector_text::PositionedGlyph]| {
         gs.iter().flat_map(|g| g.outline.elements()).filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count()
     };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &typed(true));
+    let lay = genvector_text::layout(genvector_text::FontDb::global(), &typed(true));
     let reading = contours(&lay.ruby);
     assert!(reading >= 3, "the reading has ink: {reading}");
     let doc = |ruby: bool| doc_with(100.0, 100.0, vec![Node::new(NodeId(0), NodeKind::Text(Box::new(typed(ruby))))]);
@@ -502,8 +502,8 @@ fn export_baking_each_region(doc: &Document, region: Rect, kind: Kind) -> Result
     if ![r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite()) || r.width() <= 0.0 || r.height() <= 0.0 {
         return Err("the export region is empty".into());
     }
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
+    let layers = genvector_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    let baked = genvector_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     let (ops, mut warnings) = crate::scene::Scene::new(doc, r, kind == Kind::Emf).run();
     let bytes = crate::encode::write(ops, r, kind, doc.info_title(), &mut warnings)?;
@@ -511,8 +511,8 @@ fn export_baking_each_region(doc: &Document, region: Rect, kind: Kind) -> Result
 }
 
 /// A Zig Zag effect with its default settings.
-fn zig_zag() -> vectorcraft_doc::Effect {
-    vectorcraft_doc::Effect { id: "distort.zigZag".into(), params: Default::default(), visible: true }
+fn zig_zag() -> genvector_doc::Effect {
+    genvector_doc::Effect { id: "distort.zigZag".into(), params: Default::default(), visible: true }
 }
 
 /// `boards` 100 pt squares side by side, each holding `paths` rectangles with a live Zig Zag
@@ -522,7 +522,7 @@ fn zig_zag_boards(boards: usize, paths: usize) -> (Document, Vec<Rect>) {
     let mut d = Document::new(100.0 * boards as f64, 100.0);
     let mut art = path(shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)), blue(), red(), 1.0);
     art.appearance.effects.push(zig_zag());
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Zig".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Zig".into(), art: Arc::new(art) });
     let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
     for b in 0..boards {
         let x = 100.0 * b as f64;
@@ -547,8 +547,8 @@ fn zig_zag_boards(boards: usize, paths: usize) -> (Document, Vec<Rect>) {
 #[test]
 fn export_regions_writes_what_each_region_writes_alone() {
     let (d, mut regions) = zig_zag_boards(3, 2);
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    assert!(vectorcraft_effects::bake_document_placing_symbols(&d, true, layers).is_some(), "the document has live effects to apply");
+    let layers = genvector_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    assert!(genvector_effects::bake_document_placing_symbols(&d, true, layers).is_some(), "the document has live effects to apply");
     for _ in 0..2 {
         for kind in [Kind::Emf, Kind::Wmf] {
             let outs = export_regions(&d, &regions, kind).unwrap();
@@ -618,7 +618,7 @@ fn time<T>(f: impl FnOnce() -> T) -> (std::time::Duration, T) {
 /// a live Zig Zag on each artboard. The two take turns going first, 7 runs each, and every run's
 /// files are compared. Ignored by default; it prints the median, fastest and slowest run and sets
 /// no bound on them:
-/// `cargo test --release -p vectorcraft-metafile --lib export_regions_perf -- --ignored --nocapture`.
+/// `cargo test --release -p genvector-metafile --lib export_regions_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn export_regions_perf() {
@@ -670,7 +670,7 @@ fn an_instance_whose_art_reaches_the_artboard_is_written() {
     let inst = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Far".into(), xf: Affine::translate((-50.0, -50.0)) });
     let mut d = doc_with(100.0, 100.0, vec![inst]);
     let art = path(shapes::rectangle(Rect::new(100.0, 100.0, 140.0, 140.0)), red(), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
     let k = kinds(&emf_records(&emf(&d).bytes));
     assert!(k.contains(&39), "a brush fills the art: {k:?}");
 }
@@ -683,7 +683,7 @@ fn a_stained_instance_is_written_in_its_stained_color() {
     inst.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0).into();
     let mut d = doc_with(100.0, 100.0, vec![inst]);
     let art = path(shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), red(), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
     for clips in [true, false] {
         let (ops, _) = crate::scene::Scene::new(&d, d.artboards[0].rect, clips).run();
         let colors: Vec<[u8; 3]> = fills(&ops).into_iter().map(|(_, rgb)| rgb).collect();
@@ -860,7 +860,7 @@ fn pattern_tiles_written_again_keep_the_warning_of_an_undecoded_image() {
 #[test]
 fn hex_tilings_and_stroked_tiles_keep_each_tile_apart() {
     let mut hex = stripes("hex", None);
-    hex.tile_type = vectorcraft_doc::TileType::HexByRow;
+    hex.tile_type = genvector_doc::TileType::HexByRow;
     let d = striped_doc(hex);
     let (ops, _) = crate::scene::Scene::new(&d, d.artboards[0].rect, true).run();
     assert!(fills(&ops).len() > 400, "hex: {} fills", fills(&ops).len());

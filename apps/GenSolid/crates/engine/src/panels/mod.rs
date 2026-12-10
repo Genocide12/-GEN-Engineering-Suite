@@ -5,5 +5,5 @@ pub mod commands;
 mod fixtures;
 
 pub use fixtures::*;
-// The placement core is app-neutral and lives in solidcraft-panel-layout; the engine re-exports it.
-pub use solidcraft_panel_layout::*;
+// The placement core is app-neutral and lives in gensolid-panel-layout; the engine re-exports it.
+pub use gensolid_panel_layout::*;

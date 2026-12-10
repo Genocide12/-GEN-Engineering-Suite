@@ -20,8 +20,8 @@ mod fields_gpu;
 #[path = "gpu_generator_p3b/field_params.rs"]
 mod params;
 
-use texturecraft_compose::field_recipe;
-use texturecraft_core::{Generator, GeneratorKind, KindControls, ProceduralKind};
+use gentexture_compose::field_recipe;
+use gentexture_core::{Generator, GeneratorKind, KindControls, ProceduralKind};
 
 pub(crate) use field_plan::FieldPlan;
 use field_request::FieldRequest;
@@ -118,14 +118,14 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageStore, PixelStore};
+    use gentexture_core::{
         BakedMap, BorderDistanceParameters, Channel, DrippingRustParameters, Effect, EffectKind, Fill, Generator, GeneratorKind, KindControls, Layer, LayerId,
         LayerKind, LightParameters, Mask, MaskBackground, OutputResolution, Project, SectionParameters, Source, TextureSet, UvCheckerParameters,
         UvRandomColorParameters, WearParameters,
     };
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{Mesh, primitives};
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::{Mesh, primitives};
 
     use super::super::oracle::{OracleCase, Tolerance, assert_matches_cpu, headless};
     use super::super::{CompositeRegion, ProceduralInputs, TilePatterns, generator_operation};
@@ -388,12 +388,12 @@ mod bench {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageStore, PixelStore};
+    use gentexture_core::{
         BorderDistanceParameters, Channel, DrippingRustParameters, Effect, EffectKind, Fill, Generator, KindControls, Layer, LayerKind, Mask, MaskBackground,
         Project, Source, TextureSet,
     };
-    use texturecraft_geom::{UvGBuffer, primitives};
+    use gentexture_geom::{UvGBuffer, primitives};
 
     use super::super::CompositeProgram;
     use super::super::oracle::headless;
@@ -443,7 +443,7 @@ mod bench {
                 let gpu_elapsed = started.elapsed().as_secs_f64() * 1000.0;
 
                 let set = &project.texture_sets[0];
-                let inputs = texturecraft_compose::Inputs {
+                let inputs = gentexture_compose::Inputs {
                     project: &project,
                     ts: 0,
                     mesh: &mesh,
@@ -456,7 +456,7 @@ mod bench {
                     bounds: mesh.bounds(),
                 };
                 let started = std::time::Instant::now();
-                let _ = texturecraft_compose::mask_values(&inputs, owner, &[(0, 0)]);
+                let _ = gentexture_compose::mask_values(&inputs, owner, &[(0, 0)]);
                 let cpu_elapsed = started.elapsed().as_secs_f64() * 1000.0;
 
                 // The first run compiles the pipelines

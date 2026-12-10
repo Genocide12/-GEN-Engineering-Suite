@@ -80,7 +80,7 @@
     "method": "plate 40x30x12.5 minus hole r5; cavity = inward offset box 35x25x7.5 minus the hole's cylinder (r=5 stays as the wall, height 7.5) open to the hole. V=(15000-pi*25*12.5)-(6562.5-pi*25*7.5); centroid (20,15,6.25) by symmetry",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4010"
+      "tangency-labs/gensolid#4010"
     ],
     "volume_mm3": 8044.8009183012755,
     "what": "plate with a through hole shelled 2.5 mm with only the hole's wall removed"
@@ -117,7 +117,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4010"
+    "tangency-labs/gensolid#4010"
   ],
   "traced_ops": [
     "extrude",

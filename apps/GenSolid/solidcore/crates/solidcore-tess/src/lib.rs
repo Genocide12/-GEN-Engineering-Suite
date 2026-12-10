@@ -22,7 +22,7 @@
 //! - [`ray`]: bounded ray proofs against a record's faces, which face a ray meets first,
 //!   certified (picking on the drawn faces);
 //! - [`weld_symbol`]: a welding symbol's contour mark and V groove depth, the kernel's
-//!   (`solidcraft_feature_weld::weld_symbol`) on the record's plane types.
+//!   (`gensolid_feature_weld::weld_symbol`) on the record's plane types.
 //!
 //! A display mesh decides nothing a model depends on: it is drawn, never measured.
 //!
@@ -37,7 +37,7 @@ mod fixtures;
 use cad_geom::hash;
 mod iso;
 mod mesh;
-// SolidCraft's mesher, moved here (RFC 0003, item 1.1) and kept in SolidCraft's formatting so it
+// GenSolid's mesher, moved here (RFC 0003, item 1.1) and kept in GenSolid's formatting so it
 // reads the same as its history.
 #[rustfmt::skip]
 mod mesher;
@@ -45,7 +45,7 @@ mod par;
 mod plan;
 mod pole;
 pub mod preview;
-// Moved from SolidCraft's kernel services and kept in SolidCraft's formatting, as `mesher` is.
+// Moved from GenSolid's kernel services and kept in GenSolid's formatting, as `mesher` is.
 #[rustfmt::skip]
 pub mod ray;
 mod ring;

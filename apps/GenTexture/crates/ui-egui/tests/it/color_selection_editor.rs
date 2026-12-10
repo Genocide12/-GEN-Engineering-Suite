@@ -5,9 +5,9 @@ use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BakedMap, EffectKind, LayerId, SelectionBackground};
-use texturecraft_engine::{StackTarget, ViewMode, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{BakedMap, EffectKind, LayerId, SelectionBackground};
+use gentexture_engine::{StackTarget, ViewMode, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, PROPERTIES_WINDOW, REDRAW_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -35,8 +35,8 @@ fn id_map_png() -> Vec<u8> {
 }
 
 /// A selected color selection of three colors on a fill layer's mask
-fn color_selection_session(with_id_map: bool) -> (texturecraft_engine::Session, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn color_selection_session(with_id_map: bool) -> (gentexture_engine::Session, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     if with_id_map {
         let image = session.import_resource_bytes("id.png", id_map_png()).unwrap();
         execute(&mut session, "textureSet.meshMap.set", &json!({"map": "id", "image": image})).unwrap();
@@ -53,24 +53,24 @@ fn color_selection_session(with_id_map: bool) -> (texturecraft_engine::Session, 
     (session, effect)
 }
 
-fn app_with_color_selection(with_id_map: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
+fn app_with_color_selection(with_id_map: bool) -> (Harness<'static, GenTextureApp>, LayerId) {
     let (session, effect) = color_selection_session(with_id_map);
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
     (harness, effect)
 }
 
-fn colors(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> Vec<[f32; 3]> {
+fn colors(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> Vec<[f32; 3]> {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::ColorSelection(selection) => selection.colors.clone(),
         other => panic!("not a color selection: {other:?}"),
     }
 }
 
-fn click_at(harness: &mut Harness<'_, TextureCraftApp>, position: Pos2) {
+fn click_at(harness: &mut Harness<'_, GenTextureApp>, position: Pos2) {
     harness.event(Event::PointerMoved(position));
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: position, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -80,7 +80,7 @@ fn click_at(harness: &mut Harness<'_, TextureCraftApp>, position: Pos2) {
 }
 
 /// Whether the pointer at `pointer` is the drawn eyedropper: the system pointer hidden and a picture painted under it
-fn eyedropper_at(harness: &Harness<'_, TextureCraftApp>, pointer: Pos2) -> bool {
+fn eyedropper_at(harness: &Harness<'_, GenTextureApp>, pointer: Pos2) -> bool {
     let output = harness.output();
     output.platform_output.cursor_icon == egui::CursorIcon::None
         && output.shapes.iter().any(|clipped| match &clipped.shape {
@@ -148,7 +148,7 @@ fn without_an_id_map_picking_is_off() {
 }
 
 /// The centre of `color`'s row button `action`
-fn row_button(harness: &Harness<'_, TextureCraftApp>, color: [f32; 3], action: &str) -> Pos2 {
+fn row_button(harness: &Harness<'_, GenTextureApp>, color: [f32; 3], action: &str) -> Pos2 {
     harness.get_by_label(&row_label(action, color)).rect().center()
 }
 
@@ -190,7 +190,7 @@ fn escape_cancels_id_picking_with_a_hidden_rail_popup() {
     harness.get_by_label(PICK_COLOR).click();
     harness.run_steps(SETTLE_FRAMES);
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.log");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.log");
     harness.run_steps(SETTLE_FRAMES);
     harness.get_by_role_and_label(egui::Role::Button, "Close");
     harness.key_press(egui::Key::Tab);
@@ -213,7 +213,7 @@ fn escape_cancels_id_picking_with_a_hidden_rail_popup() {
 
 #[test]
 fn picking_from_the_popup_closes_it_before_the_viewport_click() {
-    use texturecraft_ui_egui::properties_popup::{self, PropertiesPopup};
+    use gentexture_ui_egui::properties_popup::{self, PropertiesPopup};
 
     let (mut harness, effect) = app_with_color_selection(true);
     let bounds = harness.state().viewport_rect;
@@ -236,7 +236,7 @@ fn picking_from_the_popup_closes_it_before_the_viewport_click() {
 
 #[test]
 fn a_2d_pick_replaces_the_chosen_row_and_undo_restores_it() {
-    use texturecraft_ui_egui::state::ViewLayout;
+    use gentexture_ui_egui::state::ViewLayout;
 
     let (mut harness, effect) = app_with_color_selection(true);
     harness.state_mut().ui.layout = ViewLayout::Only3D;
@@ -287,7 +287,7 @@ fn removing_an_image_during_id_picking_falls_back_to_material() {
 
     let app = harness.state_mut();
     execute(&mut app.session, "resource.remove", &json!({"name": name})).unwrap();
-    texturecraft_ui_egui::id_color_pick::IdColorPick::end(app);
+    gentexture_ui_egui::id_color_pick::IdColorPick::end(app);
 
     assert_eq!(app.session.view, ViewMode::Material);
     assert!(app.picking_id_color.is_none());
@@ -301,16 +301,16 @@ fn color_selection_snapshots_and_quick_mask_pick() {
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
         .build_eframe(|context| {
-            let mut app = TextureCraftApp::new(context, session);
-            app.ui.layout = texturecraft_ui_egui::state::ViewLayout::Only3D;
+            let mut app = GenTextureApp::new(context, session);
+            app.ui.layout = gentexture_ui_egui::state::ViewLayout::Only3D;
             app
         });
     let adapter = harness.state().render_state.as_ref().unwrap().adapter.get_info();
     eprintln!("Offscreen adapter: {adapter:?}");
 
-    let save = |harness: &mut Harness<'_, TextureCraftApp>, name: &str| {
+    let save = |harness: &mut Harness<'_, GenTextureApp>, name: &str| {
         harness.run_steps(8);
         let image = harness.render().unwrap();
         if let Some(directory) = std::env::var_os("TC_UI_SNAPSHOTS") {
@@ -344,7 +344,7 @@ fn color_selection_snapshots_and_quick_mask_pick() {
     save(&mut harness, "color-selection-quick-mask-restored");
 
     execute(&mut harness.state_mut().session, "viewport.quickMask.edit", &json!({"editing": false})).unwrap();
-    harness.state_mut().ui.layout = texturecraft_ui_egui::state::ViewLayout::Only2D;
+    harness.state_mut().ui.layout = gentexture_ui_egui::state::ViewLayout::Only2D;
     harness.get_by_label(PICK_COLOR).click();
     save(&mut harness, "color-selection-picking-2d");
     click_at(&mut harness, center);
@@ -355,7 +355,7 @@ fn color_selection_snapshots_and_quick_mask_pick() {
     save(&mut harness, "color-selection-no-id-map");
 }
 
-fn selection(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> texturecraft_engine::core::ColorSelection {
+fn selection(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> gentexture_engine::core::ColorSelection {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::ColorSelection(selection) => selection.clone(),
         other => panic!("not a color selection: {other:?}"),
@@ -403,8 +403,8 @@ fn the_id_mask_slot_picks_a_texture_and_its_x_goes_back_to_the_mesh_map() {
     let texture = session.import_resource_bytes("parts.png", id_map_png()).unwrap();
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
 
     harness.get_by_role_and_label(Role::ComboBox, "ID Mask").click();
@@ -422,7 +422,7 @@ fn the_id_mask_slot_picks_a_texture_and_its_x_goes_back_to_the_mesh_map() {
 }
 
 /// Whether the ID Mask picker's tile `label` shows as the current one (egui reports a selected tile as toggled)
-fn tile_is_current(harness: &Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn tile_is_current(harness: &Harness<'_, GenTextureApp>, label: &str) -> bool {
     harness.get_by_role_and_label(Role::ListBoxOption, label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
@@ -432,8 +432,8 @@ fn reading_the_mesh_map_shows_no_tile_as_the_current_id_mask() {
     let texture = session.import_resource_bytes("parts.png", id_map_png()).unwrap();
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
 
     assert_eq!(selection(&harness, effect).id_map, None, "the selection reads the ID mesh map");
@@ -474,8 +474,8 @@ fn invert_tooltip_snapshot() {
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
     let invert = harness.get_by_role_and_label(Role::Button, "Invert").rect();
     harness.hover_at(invert.center());
@@ -494,8 +494,8 @@ fn a_hand_picked_id_mask_picks_without_a_bake() {
     execute(&mut session, "effect.set", &json!({"effect": effect.0, "idMap": texture})).unwrap();
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
 
     harness.get_by_label(PICK_COLOR).click();
@@ -519,8 +519,8 @@ fn clearing_the_only_id_mask_ends_a_waiting_pick() {
     execute(&mut session, "effect.set", &json!({"effect": effect.0, "idMap": texture})).unwrap();
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(STARTUP_FRAMES);
     harness.get_by_label(PICK_COLOR).click();
     harness.run_steps(SETTLE_FRAMES);

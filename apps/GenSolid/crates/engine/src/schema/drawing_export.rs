@@ -129,7 +129,7 @@ pub enum ExportColour {
     Transparent,
 }
 
-impl From<ExportColour> for solidcraft_io::paper::PngColour {
+impl From<ExportColour> for gensolid_io::paper::PngColour {
     fn from(colour: ExportColour) -> Self {
         match colour {
             ExportColour::Grey => Self::Grey,
@@ -152,7 +152,7 @@ pub enum ExportText {
     Outlines,
 }
 
-impl From<ExportText> for solidcraft_io::paper::PdfText {
+impl From<ExportText> for gensolid_io::paper::PdfText {
     fn from(text: ExportText) -> Self {
         match text {
             ExportText::Text => Self::Text,
@@ -174,12 +174,12 @@ pub enum ExportPaper {
     PrussianBlue,
 }
 
-impl From<ExportPaper> for Option<solidcraft_io::paper::PaperColour> {
+impl From<ExportPaper> for Option<gensolid_io::paper::PaperColour> {
     fn from(paper: ExportPaper) -> Self {
         match paper {
             ExportPaper::White => None,
-            ExportPaper::Blueprint => Some(solidcraft_io::paper::PaperColour::Blueprint),
-            ExportPaper::PrussianBlue => Some(solidcraft_io::paper::PaperColour::PrussianBlue),
+            ExportPaper::Blueprint => Some(gensolid_io::paper::PaperColour::Blueprint),
+            ExportPaper::PrussianBlue => Some(gensolid_io::paper::PaperColour::PrussianBlue),
         }
     }
 }

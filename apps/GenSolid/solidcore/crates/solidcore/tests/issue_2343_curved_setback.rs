@@ -143,7 +143,7 @@ fn d_prism(k: &mut Kernel, cx: f64, cy: f64, rr: f64, a: f64, z0: f64, height: f
     create_linear_sweep(k, &[Some(&l), Some(&c)], Vec3::Z, height, true).unwrap()
 }
 
-/// SolidCraft issue 851's part (the fork's `knife_edge_arc_part`): a 41 1/6 x 21 plate and
+/// GenSolid issue 851's part (the fork's `knife_edge_arc_part`): a 41 1/6 x 21 plate and
 /// the corner a circle of radius 21 about (62 1/6, -21) leaves, 10 high.
 fn knife_edge_arc_part(k: &mut Kernel) -> Brep {
     let tip = 62.0 + 1.0 / 6.0;
@@ -213,7 +213,7 @@ fn round_asked(
 
 /// [`round_asked`], the setback asked through the fill's door (`set_set_back_fill`), or with
 /// `marked` through the made corner's (`add_set_back_vertex`, then `set_corner_setback` on
-/// the corner once made), as SolidCraft and `solidcore-ops` ask one.
+/// the corner once made), as GenSolid and `solidcore-ops` ask one.
 fn round_set_back(
     k: &mut Kernel,
     b: &mut Brep,
@@ -1297,7 +1297,7 @@ fn the_named_setback_builds() {
 }
 
 /// The D prism's corner with three equal rounds, r 2.5, set back 4 on the made corner
-/// (`add_set_back_vertex`, then `set_corner_setback`, the door SolidCraft and
+/// (`add_set_back_vertex`, then `set_corner_setback`, the door GenSolid and
 /// `solidcore-ops` use): a set-back vertex is no Ball, so the corner is made the N x N corner
 /// and classified when the corners are filleted. Beside the cylinder it is the Setback, as one
 /// asked through the fill's door is, set back 4 along each edge and graded as above. Before,

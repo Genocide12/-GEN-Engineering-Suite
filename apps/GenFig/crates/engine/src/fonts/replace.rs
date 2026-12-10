@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{Document, ModeId, NodeId, NodeKind, StyleKind, TextStyle, Variable, VariableId, VariableValue, Variables};
+use genfig_doc::{Document, ModeId, NodeId, NodeKind, StyleKind, TextStyle, Variable, VariableId, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use crate::params::get;
@@ -93,10 +93,10 @@ fn style_bound(bound: &BTreeMap<String, VariableId>) -> bool {
 pub(super) fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     let from = FontRef::of(p, "from")?;
     let to = FontRef::of(p, "to")?;
-    if !figcraft_text::has_family(&to.family) {
+    if !genfig_text::has_family(&to.family) {
         return Err(bad(CMD, format!("{} isn't installed: replace a font with one this computer has", to.family)));
     }
-    let styles = figcraft_text::family_style_weights(&to.family);
+    let styles = genfig_text::family_style_weights(&to.family);
     if let Some(style) = &to.style
         && !styles.is_empty()
         && !styles.iter().any(|(name, _)| name.eq_ignore_ascii_case(style))

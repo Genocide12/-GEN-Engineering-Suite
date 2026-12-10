@@ -15,7 +15,7 @@
 //! Group codes follow Autodesk's public DXF reference.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::f64::consts::TAU;
 use std::fmt::Write as _;
 
@@ -479,14 +479,14 @@ pub(crate) fn spline_is_clamped(degree: usize, knots: &[f64], controls: usize) -
 
 /// The clamped knots, control points and (when given) weights of a B-spline on its domain
 /// `[knot[degree], knot[controls]]`: the same curve, exact up to rounding
-/// (`solidcraft_geom::bspline::segment`, Boehm insertion).
+/// (`gensolid_geom::bspline::segment`, Boehm insertion).
 pub(crate) fn clamped_spline(
     degree: usize,
     knots: &[f64],
     ctrl: &[Vec2],
     weights: Option<&[f64]>,
 ) -> Result<(Vec<f64>, Vec<Vec2>, Option<Vec<f64>>)> {
-    use solidcraft_geom::bspline::{self, HPoint};
+    use gensolid_geom::bspline::{self, HPoint};
     let (Some(&lo), Some(&hi)) = (knots.get(degree), knots.get(ctrl.len())) else {
         return Err(IoError::Invalid("invalid DXF spline knot count".into()));
     };
@@ -530,7 +530,7 @@ pub(super) fn admit_bulged(vertices: &[DxfVertex], closed: bool) -> Result<()> {
     }
     let check = |from: DxfVertex, to: Vec2| -> Result<()> {
         if from.bulge != 0.0
-            && solidcraft_kernel::dxf::export::bulge_arc(solidcraft_kernel::dxf::export::Vertex { at: from.at, bulge: from.bulge }, to).is_none()
+            && gensolid_kernel::dxf::export::bulge_arc(gensolid_kernel::dxf::export::Vertex { at: from.at, bulge: from.bulge }, to).is_none()
         {
             return Err(IoError::Invalid("bulged polyline arc has collapsed or non-finite geometry".into()));
         }
@@ -569,7 +569,7 @@ fn sample_bulged(vertices: &[DxfVertex], closed: bool, out: &mut Vec<Vec2>) -> R
 }
 
 fn sample_bulged_edge(from: DxfVertex, to: Vec2, out: &mut Vec<Vec2>) -> Result<()> {
-    let points = solidcraft_kernel::dxf::export::bulged_edge_points(solidcraft_kernel::dxf::export::Vertex { at: from.at, bulge: from.bulge }, to)
+    let points = gensolid_kernel::dxf::export::bulged_edge_points(gensolid_kernel::dxf::export::Vertex { at: from.at, bulge: from.bulge }, to)
         .map_err(|error| IoError::Invalid(error.reason))?;
     out.try_reserve(points.len()).map_err(|_| IoError::Invalid("cannot allocate bulged polyline bounds".into()))?;
     out.extend(points);
@@ -969,7 +969,7 @@ where
 
 /// Write the file a paper scene made ([`crate::paper::paper_dxf`]) from its `pieces`: the path pieces
 /// it drew, a glyph's outline counted at each place it stands. The scene's own limits
-/// (`solidcraft_geom::paper::MAX_RECORDS`, a glyph's pieces) bound those pieces, and one piece is
+/// (`gensolid_geom::paper::MAX_RECORDS`, a glyph's pieces) bound those pieces, and one piece is
 /// written as at most [`MAX_PIECE_VALUES`] units, so a valid scene is never refused for its
 /// geometry payload: the budget is `pieces` at that cost, and never less than [`write_dxf_file`]'s.
 /// The 64 MiB output limit and every other check stay as [`write_dxf_file`] has them.
@@ -1061,16 +1061,16 @@ fn shape_preflight(shape: &DxfShape) -> Result<()> {
         DxfShape::Line(a, b) => a.is_finite() && b.is_finite(),
         DxfShape::Polyline { points } => points.len() >= 2 && points.len() <= MAX_DXF_FILE_VALUES && points.iter().all(|p| p.is_finite()),
         DxfShape::Circle { c, r } => c.is_finite() && r.is_finite() && *r > 0.0,
-        DxfShape::Arc { c, r, a0, a1 } => c.is_finite() && r.is_finite() && *r > 0.0 && solidcraft_kernel::dxf::export::arc_fields_finite(*a0, *a1),
+        DxfShape::Arc { c, r, a0, a1 } => c.is_finite() && r.is_finite() && *r > 0.0 && gensolid_kernel::dxf::export::arc_fields_finite(*a0, *a1),
         DxfShape::Ellipse { c, major, ratio, t0, t1 } => {
             c.is_finite()
-                && solidcraft_kernel::dxf::export::axis_nonzero(*major)
+                && gensolid_kernel::dxf::export::axis_nonzero(*major)
                 && ratio.is_finite()
                 && *ratio > 0.0
                 && *ratio <= 1.0
                 && t0.is_finite()
                 && t1.is_finite()
-                && solidcraft_kernel::dxf::export::finite_span(*t0, *t1)
+                && gensolid_kernel::dxf::export::finite_span(*t0, *t1)
         }
         DxfShape::Spline { degree, knots, ctrl, weights } => {
             let degree = usize::from(*degree);
@@ -1096,7 +1096,7 @@ fn shape_preflight(shape: &DxfShape) -> Result<()> {
         }
         DxfShape::Text { at, height, angle_deg, text } | DxfShape::AlignedText { at, height, angle_deg, text, .. } => {
             text_encode::writable(text)?;
-            at.is_finite() && height.is_finite() && *height > 0.0 && solidcraft_kernel::dxf::export::finite_degrees(*angle_deg)
+            at.is_finite() && height.is_finite() && *height > 0.0 && gensolid_kernel::dxf::export::finite_degrees(*angle_deg)
         }
     };
     if !finite {
@@ -1249,7 +1249,7 @@ fn shape_emission_preflight(shape: &DxfShape) -> Result<()> {
         DxfShape::Circle { r, .. } => positive(emitted_length(*r)?)?,
         DxfShape::Arc { r, a0, a1, .. } => {
             positive(emitted_length(*r)?)?;
-            if !solidcraft_kernel::dxf::export::distinct_degrees(emitted_number(*a0)?, emitted_number(*a1)?) {
+            if !gensolid_kernel::dxf::export::distinct_degrees(emitted_number(*a0)?, emitted_number(*a1)?) {
                 return Err(collapse());
             }
         }
@@ -1292,7 +1292,7 @@ fn shape_emission_preflight(shape: &DxfShape) -> Result<()> {
 
 fn extend_extents(extents: Option<(Vec2, Vec2)>, point: Vec2) -> (Vec2, Vec2) {
     extents.map_or((point, point), |(lo, hi)| {
-        let b = solidcraft_kernel::dxf::export::union_bounds(lo, hi, point, point);
+        let b = gensolid_kernel::dxf::export::union_bounds(lo, hi, point, point);
         (b.min, b.max)
     })
 }
@@ -2771,7 +2771,7 @@ mod tests {
             let h = u64::from_str_radix(v, 16).unwrap();
             assert!(h == 0 || handles.binary_search(&h).is_ok(), "owner {v}");
         }
-        // SolidCraft's own reader still reads it.
+        // GenSolid's own reader still reads it.
         assert_eq!(read_dxf(&dxf).unwrap().len(), 2);
     }
 
@@ -3556,7 +3556,7 @@ mod tests {
     }
 
     fn profile(roles: serde_json::Value) -> Result<DxfExportProfile> {
-        DxfExportProfile::from_json(&serde_json::json!({"format": "solidcraft-dxf-profile", "version": 1, "roles": roles}))
+        DxfExportProfile::from_json(&serde_json::json!({"format": "gensolid-dxf-profile", "version": 1, "roles": roles}))
     }
 
     #[test]
@@ -3668,13 +3668,13 @@ mod tests {
         use serde_json::json;
         for (given, why) in [
             (json!([]), "a profile is a JSON object"),
-            (json!({}), "`format` must be \"solidcraft-dxf-profile\""),
-            (json!({"format": "solidcraft-sheet-rules"}), "`format` must be"),
-            (json!({"format": "solidcraft-dxf-profile", "version": 2}), "the profile is version 2; this SolidCraft reads version 1"),
-            (json!({"format": "solidcraft-dxf-profile", "version": "1"}), "`version` must be 1"),
-            (json!({"format": "solidcraft-dxf-profile", "units": "inch"}), "`units` is not known"),
-            (json!({"format": "solidcraft-dxf-profile", "name": "a\nb"}), "`name` must be text of at most 128 characters on one line"),
-            (json!({"format": "solidcraft-dxf-profile", "roles": []}), "`roles` must be an object"),
+            (json!({}), "`format` must be \"gensolid-dxf-profile\""),
+            (json!({"format": "gensolid-sheet-rules"}), "`format` must be"),
+            (json!({"format": "gensolid-dxf-profile", "version": 2}), "the profile is version 2; this GenSolid reads version 1"),
+            (json!({"format": "gensolid-dxf-profile", "version": "1"}), "`version` must be 1"),
+            (json!({"format": "gensolid-dxf-profile", "units": "inch"}), "`units` is not known"),
+            (json!({"format": "gensolid-dxf-profile", "name": "a\nb"}), "`name` must be text of at most 128 characters on one line"),
+            (json!({"format": "gensolid-dxf-profile", "roles": []}), "`roles` must be an object"),
         ] {
             let error = DxfExportProfile::from_json(&given).unwrap_err().to_string();
             assert!(error.starts_with("DXF profile: ") && error.contains(why), "{given}: {error}");

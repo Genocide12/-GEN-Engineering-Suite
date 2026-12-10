@@ -1,5 +1,5 @@
 use crate::state::Tool;
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 use serde_json::json;
 
 const DATA_POINTS: &str = "image.analysis.selectDataPoints";
@@ -11,7 +11,7 @@ const MARKER: &str = "image.analysis.placeScaleMarker";
 
 #[test]
 fn analysis_menu_can_select_tools_without_a_document() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     let ctx = app.ctx().clone();
 
     for (id, tool) in [(RULER, Tool::Ruler), (COUNT, Tool::Count)] {

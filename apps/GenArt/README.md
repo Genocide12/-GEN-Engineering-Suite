@@ -1,4 +1,4 @@
-<h1 align="center">ArtCraft</h1>
+<h1 align="center">GenArt</h1>
 
 <p align="center">
   <a href="https://sonarcloud.io/project/overview?id=storytold_artcraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
@@ -12,7 +12,7 @@
 https://github.com/user-attachments/assets/7339bd09-3e0d-44a7-a024-af9de64e4c11
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=kzvQMdg66Go">Watch the two-minute ArtCraft demo on YouTube</a>
+  <a href="https://www.youtube.com/watch?v=kzvQMdg66Go">Watch the two-minute GenArt demo on YouTube</a>
 </p>
 
 <p align="center">
@@ -23,12 +23,12 @@ https://github.com/user-attachments/assets/7339bd09-3e0d-44a7-a024-af9de64e4c11
 </p>
 
 <p align="center">
-  <a href="https://getartcraft.com/">Download ArtCraft</a> ·
+  <a href="https://getartcraft.com/">Download GenArt</a> ·
   <a href="https://github.com/storytold/artcraft/releases">GitHub releases</a> ·
   <a href="./_docs/dev_setup.md">Build from source</a>
 </p>
 
-ArtCraft is the IDE for interactive AI image and video creation. Compose in 2D, stage scenes in 3D, and choose the models that fit your work. Turn prompting into *crafting* with visual tools for precise, repeatable results.
+GenArt is the IDE for interactive AI image and video creation. Compose in 2D, stage scenes in 3D, and choose the models that fit your work. Turn prompting into *crafting* with visual tools for precise, repeatable results.
 
 ## Show, Don't Tell: Advanced Crafting Features
 
@@ -61,22 +61,22 @@ Start with a prompt when you want to explore an idea quickly, then use the canva
 
 More previews are coming for image inpainting and image ingredients.
 
-## Models and Providers Supported within ArtCraft
+## Models and Providers Supported within GenArt
 
 | Provider     | Models and workflows                                                                            |
 | ------------ | ----------------------------------------------------------------------------------------------- |
-| **ArtCraft** | Images, video, music and sound, 3D meshes, and worlds. See model highlights below.              |
+| **GenArt** | Images, video, music and sound, 3D meshes, and worlds. See model highlights below.              |
 | Grok         | Grok Imagine and Grok Video.                                                                    |
 | Midjourney   | Midjourney image generation.                                                                    |
 | Sora         | Sora 1, Sora 2, and GPT Image 1.                                                                |
 | World Labs   | Marble world generation with Gaussian splats.                                                   |
 
 <details>
-<summary><strong>ArtCraft model highlights</strong></summary>
+<summary><strong>GenArt model highlights</strong></summary>
 
-<!-- Catalog source: artcraft-services/crates/service/web/storyteller_web/src/configs/omni_gen/
+<!-- Catalog source: genart-services/crates/service/web/storyteller_web/src/configs/omni_gen/
      image_models.rs, video_models/video_models.rs + by_type/, audio_models.rs,
-     mesh_models.rs, and splat_models.rs. Include the GenerationProvider::Artcraft
+     mesh_models.rs, and splat_models.rs. Include the GenerationProvider::GenArt
      mappings, not every model defined for other providers. -->
 
 † Currently disabled. ‡ Restricted model; not currently available in the desktop app.
@@ -141,7 +141,7 @@ Additional provider integrations are planned for Kling, Google, Runway, and Luma
 - [Development setup](./_docs/dev_setup.md)
 - [Linux packaging](./packaging/linux/README.md)
 - [Developer documentation](./_docs)
-- [Desktop build and development scripts](./script/artcraft)
+- [Desktop build and development scripts](./script/genart)
 - [Roadmap](./ROADMAP.md)
 - [License](#license)
 

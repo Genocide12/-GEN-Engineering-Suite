@@ -17,10 +17,10 @@ use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
 use bytemuck::{Pod, Zeroable};
-use texturecraft_compose::DisplayKind;
-use texturecraft_core::HeightToNormalMethod;
-use texturecraft_geom::glam::{Vec3, Vec4};
-use texturecraft_geom::{Mesh, OrbitCamera};
+use gentexture_compose::DisplayKind;
+use gentexture_core::HeightToNormalMethod;
+use gentexture_geom::glam::{Vec3, Vec4};
+use gentexture_geom::{Mesh, OrbitCamera};
 use wgpu::util::DeviceExt;
 
 use crate::Renderer;
@@ -857,7 +857,7 @@ impl GpuTracer {
 /// GPU buffers of the mesh: (BVH nodes, triangles in BVH order), vertices.
 type GeometryData = ((Vec<[u32; 4]>, Vec<[u32; 4]>), Vec<[f32; 4]>);
 
-fn geometry_data(mesh: &Mesh, bvh: &texturecraft_geom::Bvh, tri_set: &[usize]) -> GeometryData {
+fn geometry_data(mesh: &Mesh, bvh: &gentexture_geom::Bvh, tri_set: &[usize]) -> GeometryData {
     let vertex_count = mesh.positions.len();
     let (mut nodes, mut triangles) = (Vec::new(), Vec::new());
     append_bvh_rows(bvh, &mut nodes, &mut triangles, |triangle| {
@@ -878,13 +878,13 @@ fn geometry_data(mesh: &Mesh, bvh: &texturecraft_geom::Bvh, tri_set: &[usize]) -
 }
 
 /// Two rows per node and four per triangle in `shaders/rays.wgsl`, including the empty-tree sentinel.
-pub(crate) fn bvh_row_counts(bvh: &texturecraft_geom::Bvh) -> (usize, usize) {
+pub(crate) fn bvh_row_counts(bvh: &gentexture_geom::Bvh) -> (usize, usize) {
     (bvh.nodes().len().max(1).saturating_mul(2), bvh.triangles().0.len().max(1).saturating_mul(4))
 }
 
 /// Append one tree to the shared GPU buffers and return its root index.
 pub(crate) fn append_bvh_rows(
-    bvh: &texturecraft_geom::Bvh,
+    bvh: &gentexture_geom::Bvh,
     nodes: &mut Vec<[u32; 4]>,
     triangles: &mut Vec<[u32; 4]>,
     per_tri: impl Fn(usize) -> ([u32; 3], [u32; 4]),
@@ -916,9 +916,9 @@ mod tests {
     use super::*;
     use crate::headless::Headless;
     use crate::trace::{TraceSet, Tracer};
-    use texturecraft_compose::{BakedMaps, Composite, all_tiles, tile_bytes};
-    use texturecraft_core::Channel;
-    use texturecraft_geom::{Bvh, primitives};
+    use gentexture_compose::{BakedMaps, Composite, all_tiles, tile_bytes};
+    use gentexture_core::Channel;
+    use gentexture_geom::{Bvh, primitives};
 
     fn camera() -> OrbitCamera {
         let mut cam = OrbitCamera::default();
@@ -932,7 +932,7 @@ mod tests {
         let chans: Vec<Channel> = values.iter().map(|(c, _)| *c).collect();
         let mut composite = Composite::new(&chans, 64);
         for (c, v) in values {
-            let raw: Vec<u16> = v[..c.components()].iter().map(|x| texturecraft_texel::to_u16(*x)).collect();
+            let raw: Vec<u16> = v[..c.components()].iter().map(|x| gentexture_texel::to_u16(*x)).collect();
             let img = composite.channels.get_mut(c).unwrap();
             for y in 0..64 {
                 for x in 0..64 {
@@ -950,7 +950,7 @@ mod tests {
                     k,
                     tx,
                     ty,
-                    &tile_bytes(&composite, &BakedMaps::default(), texturecraft_core::AoMixing::Multiply, k, tx, ty),
+                    &tile_bytes(&composite, &BakedMaps::default(), gentexture_core::AoMixing::Multiply, k, tx, ty),
                 );
             }
         }
@@ -965,7 +965,7 @@ mod tests {
                 height_strength: 0.0,
                 height_y_factor: 1.0,
                 height_in_normal: true,
-                height_to_normal: texturecraft_core::HeightToNormalMethod::Smooth,
+                height_to_normal: gentexture_core::HeightToNormalMethod::Smooth,
             }],
             Arc::new(env),
             0.0,
@@ -1122,7 +1122,7 @@ mod tests {
             let d = TraceDisplay { exposure: 0.5, aces: false, env_opacity: 1.0, denoise: false, background: crate::DEFAULT_BACKGROUND };
             let (w, _, px) = t.render(&h.device, &h.queue, &h.renderer, &scene, &camera(), &TraceSettings { bounces: 8 }, &d, [64, 48], 256).unwrap();
             assert!(accumulation(&h, &t).iter().all(|v| v.iter().all(|c| c.is_finite())), "{name}: no NaN or infinity");
-            let at = |x: u32, y: u32| texturecraft_texel::srgb_to_linear(px[((y * w + x) * 4 + 1) as usize] as f32 / 255.0);
+            let at = |x: u32, y: u32| gentexture_texel::srgb_to_linear(px[((y * w + x) * 4 + 1) as usize] as f32 / 255.0);
             assert!((at(0, 0) - 0.5).abs() < 0.02, "{name}: background {}", at(0, 0));
             let block: Vec<f32> = (18..30).flat_map(|y| (26..38).map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
             let mean = block.iter().sum::<f32>() / block.len() as f32;
@@ -1196,8 +1196,8 @@ mod tests {
         for y in 0..64 {
             for x in 0..64 {
                 let rough = if x < 32 { 0.05 } else { 0.9 };
-                composite.channels.get_mut(&Roughness).unwrap().set(x, y, &[texturecraft_texel::to_u16(rough)]);
-                composite.channels.get_mut(&Metallic).unwrap().set(x, y, &[texturecraft_texel::to_u16(1.0)]);
+                composite.channels.get_mut(&Roughness).unwrap().set(x, y, &[gentexture_texel::to_u16(rough)]);
+                composite.channels.get_mut(&Metallic).unwrap().set(x, y, &[gentexture_texel::to_u16(1.0)]);
             }
         }
         h.renderer.set_texture_sets(&h.device, &h.queue, &[((64, 64), 0)], 1);
@@ -1210,7 +1210,7 @@ mod tests {
                     k,
                     tx,
                     ty,
-                    &tile_bytes(&composite, &BakedMaps::default(), texturecraft_core::AoMixing::Multiply, k, tx, ty),
+                    &tile_bytes(&composite, &BakedMaps::default(), gentexture_core::AoMixing::Multiply, k, tx, ty),
                 );
             }
         }
@@ -1229,7 +1229,7 @@ mod tests {
                 height_strength: 0.0,
                 height_y_factor: 1.0,
                 height_in_normal: true,
-                height_to_normal: texturecraft_core::HeightToNormalMethod::Smooth,
+                height_to_normal: gentexture_core::HeightToNormalMethod::Smooth,
             }],
             Arc::new(env),
             0.0,
@@ -1256,7 +1256,7 @@ mod tests {
         let mut sphere_brightness = Vec::new();
 
         for ior_specular in [false, true] {
-            let display = texturecraft_core::DisplaySettings { ior: 1.8, ior_specular, ..Default::default() };
+            let display = gentexture_core::DisplaySettings { ior: 1.8, ior_specular, ..Default::default() };
             let mut scene = sphere_scene(&mut h, crate::ibl::environment("Studio Contrast", 256), &values);
             (scene.ior, scene.dielectric_f0_scale) = (display.ior, display.dielectric_f0_scale());
             let (_, _, gpu) = t.render(&h.device, &h.queue, &h.renderer, &scene, &camera(), &settings, &d, [48, 36], 1024).unwrap();
@@ -1295,7 +1295,7 @@ mod tests {
     }
 
     /// Samples per second at 1080p on the material ball, GPU against CPU:
-    /// `cargo test -p texturecraft-render --release --lib -- --ignored --nocapture speed`.
+    /// `cargo test -p gentexture-render --release --lib -- --ignored --nocapture speed`.
     #[test]
     #[ignore]
     fn speed_at_1080p() {

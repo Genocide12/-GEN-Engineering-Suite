@@ -201,7 +201,7 @@ fn surface_band(device: &wgpu::Device, queue: &wgpu::Queue, gbuf: &UvGBuffer, fu
             range
                 .into_par_iter()
                 .map(|i| {
-                    let pack = |x: f32| u32::from(texturecraft_texel::to_u16(x));
+                    let pack = |x: f32| u32::from(gentexture_texel::to_u16(x));
                     let [u, v] = gbuf.bary[i];
                     [gbuf.tri[i], pack(u) | (pack(v) << 16)]
                 })
@@ -274,7 +274,7 @@ pub(super) fn pack_bake_rows(baked: &BakedInputs, block: u32, [top, end]: [u32; 
 mod tests {
     use super::BandedInputs;
     use crate::gpu_composite::*;
-    use texturecraft_core::TextureSet;
+    use gentexture_core::TextureSet;
 
     /// A coverage grid whose triangles do not match its size is refused before banding, as the
     /// whole coverage upload refuses it, instead of slicing past its end in the last band
@@ -283,7 +283,7 @@ mod tests {
         let mut project = Project::new("Banded coverage", "builtin:plane");
         project.texture_sets.push(TextureSet::new("Plane", 0, 64));
         let mut program = CompositeProgram::try_compile_region(&project, &PixelStore::default(), 0, None).unwrap();
-        let mesh = texturecraft_geom::primitives::plane(1.0, 1);
+        let mesh = gentexture_geom::primitives::plane(1.0, 1);
         let mut grid = UvGBuffer::new(&mesh, 0, 64, 64);
         grid.tri.pop();
         program.coverage = Some((Arc::new(grid), 0));

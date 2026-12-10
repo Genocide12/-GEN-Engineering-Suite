@@ -1,11 +1,11 @@
 //! Images on mind map nodes: a node's frame holds a picture above its text. The frame's auto layout
 //! stacks the two, so the node's box (and with it the map's layout) takes the picture's room.
 
-use figcraft_color::{ImageScaleMode, Paint};
-use figcraft_doc::{BoardItem, CrossAlign, Document, LayoutMode, Node, NodeId, NodeKind};
+use genfig_color::{ImageScaleMode, Paint};
+use genfig_doc::{BoardItem, CrossAlign, Document, LayoutMode, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 
-use figcraft_geom::Point;
+use genfig_geom::Point;
 
 use super::{Grow, branches, child_side, map_root, shift, target};
 use crate::EngineError;
@@ -20,7 +20,7 @@ const MIND_IMAGE_RADIUS: f64 = 8.0;
 
 /// What marks the rectangle `board.mindMapImage` made as its node's picture (saved and synced with
 /// the layer), so a layer someone put in the node's frame is never taken for it.
-const MIND_IMAGE_KEY: &str = "figcraft.mindImage";
+const MIND_IMAGE_KEY: &str = "genfig.mindImage";
 
 /// The picture on mind map node `node`: the marked rectangle in its frame.
 pub fn mind_image_of(doc: &Document, node: NodeId) -> Option<NodeId> {
@@ -45,12 +45,12 @@ fn node_param(cmd: &str, s: &Session, p: &Value) -> Result<NodeId> {
 fn picture(cmd: &str, doc: &mut Document, p: &Value) -> Result<(String, u32, u32, f64)> {
     if let Some(hash) = string(p, "image") {
         let data = doc.images.get(&hash).ok_or_else(|| bad(cmd, "`image` names no image of this file"))?;
-        let density = data.bytes().map_or(1.0, |b| figcraft_format::pixel_density(&b));
+        let density = data.bytes().map_or(1.0, |b| genfig_format::pixel_density(&b));
         let (w, h) = (data.width, data.height);
         return Ok((hash, w, h, density));
     }
     let bytes = crate::cmd::create::image_bytes(cmd, p)?;
-    let density = figcraft_format::pixel_density(&bytes);
+    let density = genfig_format::pixel_density(&bytes);
     let (hash, w, h) = crate::cmd::create::add_readable_image(doc, bytes).map_err(EngineError::Other)?;
     Ok((hash, w, h, density))
 }
@@ -66,7 +66,7 @@ pub(in crate::boards::board) fn mind_map_image(s: &mut Session, p: &Value) -> Re
     }
     let doc = s.doc_mut()?;
     let (hash, iw, ih, density) = picture(cmd, doc, p)?;
-    let (w, h) = figcraft_format::placed_size(iw, ih, density, MIND_IMAGE_MAX);
+    let (w, h) = genfig_format::placed_size(iw, ih, density, MIND_IMAGE_MAX);
     let (w, h) = (w.max(1.0), h.max(1.0));
     keep_middle(doc, node, h + MIND_IMAGE_GAP);
     let image = match mind_image_of(doc, node) {

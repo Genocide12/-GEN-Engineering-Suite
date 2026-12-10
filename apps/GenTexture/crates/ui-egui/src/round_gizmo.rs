@@ -2,12 +2,12 @@
 
 use egui::{Color32, Pos2, Rect, Stroke, Ui};
 use serde_json::{Value, json};
-use texturecraft_engine::compose::pattern::{cylinder_axis_index, mesh_frame, nonzero_stretch, projector_stretch};
-use texturecraft_engine::core::Projection;
-use texturecraft_engine::geom::glam::{EulerRot, Mat3, Quat, Vec2, Vec3};
-use texturecraft_engine::layer_cmds::signed_scale;
+use gentexture_engine::compose::pattern::{cylinder_axis_index, mesh_frame, nonzero_stretch, projector_stretch};
+use gentexture_engine::core::Projection;
+use gentexture_engine::geom::glam::{EulerRot, Mat3, Quat, Vec2, Vec3};
+use gentexture_engine::layer_cmds::signed_scale;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::frame_gizmo::{
     ARROW, EDGE_ON_FACING, HANDLE_EDGE, MIN_HANDLE_REACH, MIN_SCREEN_SPAN, TURN_RING, arrow_distance, center_distance, dashed_outline, distance_to_segment,
     handle_dot, move_handles, nearest, ring_open,
@@ -73,7 +73,7 @@ const STEP_PROBE_RADII: f32 = 0.5;
 
 impl RoundGizmo {
     /// The projector of the selected tri-planar, spherical or cylindrical fill
-    pub(crate) fn of(app: &TextureCraftApp, rect: Rect) -> Option<RoundGizmo> {
+    pub(crate) fn of(app: &GenTextureApp, rect: Rect) -> Option<RoundGizmo> {
         if app.ui.mode != crate::state::Mode::Painting {
             return None;
         }
@@ -137,7 +137,7 @@ impl RoundGizmo {
     }
 
     /// The arrows along the projector's turned directions and the rings that turn round them, each ring seen too near edge on left out (empty: neither drawn nor grabbed)
-    fn move_and_turn_handles(&mut self, app: &TextureCraftApp, rect: Rect, origin: Vec3) -> Option<()> {
+    fn move_and_turn_handles(&mut self, app: &GenTextureApp, rect: Rect, origin: Vec3) -> Option<()> {
         let center = self.center;
         let directions = self.directions();
         let reach = self.radius * STEP_PROBE_RADII;
@@ -246,12 +246,12 @@ impl RoundGizmo {
     }
 
     /// The command that slides the projector as its centre square does
-    pub(crate) fn slid(&self, app: &TextureCraftApp, rect: Rect, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
+    pub(crate) fn slid(&self, app: &GenTextureApp, rect: Rect, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
         self.edit(app, rect, RoundGrab::Slide, from, to)
     }
 
     /// The `layer.fill.projection` params a drag of `grab` from `from` to `to` sets; only a size handle sets the scale, so a mirrored axis keeps its sign through a slide or turn
-    fn params(&self, app: &TextureCraftApp, rect: Rect, grab: RoundGrab, from: Pos2, to: Pos2) -> Option<Value> {
+    fn params(&self, app: &GenTextureApp, rect: Rect, grab: RoundGrab, from: Pos2, to: Pos2) -> Option<Value> {
         let origin = self.world(self.local);
         let (turn, stretch, center) = match grab {
             RoundGrab::Slide => {
@@ -323,7 +323,7 @@ impl Gizmo for RoundGizmo {
         self.target == other.target && self.command == other.command && self.shape == other.shape
     }
 
-    fn edit(&self, app: &TextureCraftApp, rect: Rect, grab: RoundGrab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
+    fn edit(&self, app: &GenTextureApp, rect: Rect, grab: RoundGrab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)> {
         Some((self.command, self.params(app, rect, grab, from, to)?))
     }
 
@@ -385,7 +385,7 @@ fn circle(at: impl Fn(Vec2) -> Option<Pos2>) -> Vec<Pos2> {
 }
 
 /// Where screen point `p` meets the plane facing the camera through `origin`
-fn on_view_plane(app: &TextureCraftApp, rect: Rect, origin: Vec3, forward: Vec3, p: Pos2) -> Option<Vec3> {
+fn on_view_plane(app: &GenTextureApp, rect: Rect, origin: Vec3, forward: Vec3, p: Pos2) -> Option<Vec3> {
     let ray = view_ray(app, rect, p);
     let facing = ray.dir.dot(forward);
     if facing.abs() < EDGE_ON_FACING {
@@ -397,7 +397,7 @@ fn on_view_plane(app: &TextureCraftApp, rect: Rect, origin: Vec3, forward: Vec3,
 }
 
 /// The projector over the 3D view: dashed shape, rings, arrows, centre square and dots, the handle under the pointer lit
-pub(crate) fn overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect, gizmo: &RoundGizmo) {
+pub(crate) fn overlay(app: &GenTextureApp, ui: &Ui, rect: Rect, gizmo: &RoundGizmo) {
     let tokens = Tokens::get(ui.ctx());
     let painter = ui.painter_at(rect);
     let active = dragging::<RoundGizmo>(ui.ctx()).map(|drag| drag.grab);
@@ -428,12 +428,12 @@ pub(crate) fn overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect, gizmo: &RoundG
 pub(crate) mod tests {
     use egui::{Modifiers, PointerButton, vec2};
     use egui_kittest::kittest::Queryable;
-    use texturecraft_engine::core::{Fill, LayerId, LayerKind, Projection, Projector};
+    use gentexture_engine::core::{Fill, LayerId, LayerKind, Projection, Projector};
 
     use super::*;
     use crate::frame_gizmo::tests::{ball_app, drag, drag_frames, fill_app, fill_app_with, panel_xyz, press_and_move, projection};
 
-    fn gizmo(harness: &egui_kittest::Harness<'_, TextureCraftApp>) -> RoundGizmo {
+    fn gizmo(harness: &egui_kittest::Harness<'_, GenTextureApp>) -> RoundGizmo {
         RoundGizmo::of(harness.state(), harness.state().viewport_rect).unwrap()
     }
 
@@ -470,7 +470,7 @@ pub(crate) mod tests {
         drag(&mut harness, center, center + vec2(40.0, 0.0), Modifiers::NONE);
 
         let effect = &harness.state().session.project().effect(effect_id).unwrap().1.kind;
-        let texturecraft_engine::core::EffectKind::Fill { projection, .. } = effect else { panic!("mask fill effect") };
+        let gentexture_engine::core::EffectKind::Fill { projection, .. } = effect else { panic!("mask fill effect") };
 
         assert_ne!(projector_and_offset(projection).1, [0.0; 3]);
     }
@@ -487,7 +487,7 @@ pub(crate) mod tests {
 
         assert!(RoundGizmo::of(app, view).is_some());
 
-        let selection = texturecraft_engine::execute(&mut app.session, "layer.select", &json!({"layer": other_layer.0, "target": effect_id}));
+        let selection = gentexture_engine::execute(&mut app.session, "layer.select", &json!({"layer": other_layer.0, "target": effect_id}));
 
         assert!(selection.is_err());
         assert!(RoundGizmo::of(app, view).is_none());
@@ -605,7 +605,7 @@ pub(crate) mod tests {
         for kind in ["spherical", "cylindrical"] {
             let (mut harness, layer) = fill_app(kind);
             let steps = harness.state().session.history_labels().len();
-            let read = |harness: &egui_kittest::Harness<'_, TextureCraftApp>| {
+            let read = |harness: &egui_kittest::Harness<'_, GenTextureApp>| {
                 let (projector, offset) = projector_and_offset(&projection(harness, layer));
                 let (row_offset, row_rotation, row_scale) = (panel_xyz(harness, "Offset"), panel_xyz(harness, "Rotation"), panel_xyz(harness, "Scale"));
                 for (row, field, value) in
@@ -639,7 +639,7 @@ pub(crate) mod tests {
     }
 
     /// Whether a projector drag is under way
-    fn round_dragging(harness: &egui_kittest::Harness<'_, TextureCraftApp>) -> bool {
+    fn round_dragging(harness: &egui_kittest::Harness<'_, GenTextureApp>) -> bool {
         dragging::<RoundGizmo>(&harness.ctx).is_some()
     }
 
@@ -723,27 +723,27 @@ pub(crate) mod tests {
     }
 
     /// A paint layer on the ball whose mask holds a fill effect (selected) projecting `kind`: painting there paints the mask
-    fn mask_fill_app(kind: &str) -> (egui_kittest::Harness<'static, TextureCraftApp>, LayerId) {
+    fn mask_fill_app(kind: &str) -> (egui_kittest::Harness<'static, GenTextureApp>, LayerId) {
         let mut harness = ball_app(false);
         let mut png = Vec::new();
         image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 255, 255, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
         let image = harness.state_mut().session.import_resource_bytes("decal.png", png).unwrap();
         harness.state_mut().run("layer.add.decal", json!({"image": image, "channel": "mask", "size": 0.5})).unwrap();
-        let texturecraft_engine::StackTarget::Effect(effect) = harness.state().session.target else { panic!("the mask fill is selected") };
+        let gentexture_engine::StackTarget::Effect(effect) = harness.state().session.target else { panic!("the mask fill is selected") };
         harness.state_mut().run("layer.fill.projection", json!({"effect": effect.0, "projection": kind})).unwrap();
         harness.run_steps(2);
         (harness, effect)
     }
 
-    fn effect_projection(harness: &egui_kittest::Harness<'_, TextureCraftApp>, effect: LayerId) -> Projection {
+    fn effect_projection(harness: &egui_kittest::Harness<'_, GenTextureApp>, effect: LayerId) -> Projection {
         match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
-            texturecraft_engine::core::EffectKind::Fill { projection, .. } => projection.clone(),
+            gentexture_engine::core::EffectKind::Fill { projection, .. } => projection.clone(),
             other => panic!("a fill effect: {other:?}"),
         }
     }
 
     /// A point on the model clear of every handle of the shown gizmo
-    pub(crate) fn on_the_model_off_the_handles(harness: &egui_kittest::Harness<'_, TextureCraftApp>) -> Pos2 {
+    pub(crate) fn on_the_model_off_the_handles(harness: &egui_kittest::Harness<'_, GenTextureApp>) -> Pos2 {
         let app = harness.state();
         let rect = app.viewport_rect;
         let round = RoundGizmo::of(app, rect);
@@ -751,7 +751,7 @@ pub(crate) mod tests {
         let clear = |p: Pos2| {
             round.as_ref().is_none_or(|gizmo| gizmo.grab(p).is_none())
                 && frame.as_ref().is_none_or(|gizmo| gizmo.grab(p).is_none())
-                && app.session.pick(texturecraft_engine::geom::glam::Vec2::new(p.x - rect.left(), p.y - rect.top()), app.session.viewport).is_some()
+                && app.session.pick(gentexture_engine::geom::glam::Vec2::new(p.x - rect.left(), p.y - rect.top()), app.session.viewport).is_some()
         };
         (1..12)
             .flat_map(|ring| (0..16).map(move |step| rect.center() + egui::Vec2::angled(step as f32 / 16.0 * std::f32::consts::TAU) * (ring as f32 * 14.0)))
@@ -836,7 +836,7 @@ pub(crate) mod tests {
         let (mut harness, layer) = fill_app("spherical");
         let mirrored = [-1.0, 1.0, 1.0];
         match &mut harness.state_mut().session.doc.project.layer_mut(layer).unwrap().kind {
-            texturecraft_engine::core::LayerKind::Fill(fill) => match &mut fill.projection {
+            gentexture_engine::core::LayerKind::Fill(fill) => match &mut fill.projection {
                 Projection::Spherical { projector, .. } => projector.scale = mirrored,
                 other => panic!("a spherical projection: {other:?}"),
             },
@@ -879,7 +879,7 @@ pub(crate) mod tests {
     fn a_mirrored_box_keeps_its_face_arrow_toward_the_camera() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let (mut harness, layer) = fill_app("triplanar");
-        let x_face_arrow = |harness: &egui_kittest::Harness<'_, TextureCraftApp>| {
+        let x_face_arrow = |harness: &egui_kittest::Harness<'_, GenTextureApp>| {
             gizmo(harness).sizes.iter().find(|size| size.axes == [true, false, false]).map(|size| size.at)
         };
         let unmirrored = x_face_arrow(&harness).expect("an X face arrow");
@@ -946,11 +946,11 @@ pub(crate) mod tests {
     }
 
     /// A tri-planar fill selected while the quick mask is edited with the Paint tool: brushes act and the projector shows
-    fn quick_mask_paint_app() -> (egui_kittest::Harness<'static, TextureCraftApp>, LayerId) {
+    fn quick_mask_paint_app() -> (egui_kittest::Harness<'static, GenTextureApp>, LayerId) {
         let (mut harness, layer) = fill_app("triplanar");
         harness.state_mut().run("viewport.quickMask", json!({"enabled": true})).unwrap();
         harness.state_mut().run("viewport.quickMask.edit", json!({"editing": true})).unwrap();
-        harness.state_mut().session.tool.tool = texturecraft_engine::Tool::Paint;
+        harness.state_mut().session.tool.tool = gentexture_engine::Tool::Paint;
         harness.run_steps(2);
         assert!(gizmo(&harness).sizes.len() > 1, "the projector shows");
         (harness, layer)
@@ -985,7 +985,7 @@ pub(crate) mod tests {
             harness
                 .state()
                 .session
-                .pick(texturecraft_engine::geom::glam::Vec2::new(p.x - rect.left(), p.y - rect.top()), harness.state().session.viewport)
+                .pick(gentexture_engine::geom::glam::Vec2::new(p.x - rect.left(), p.y - rect.top()), harness.state().session.viewport)
                 .is_some()
         };
         let drift = 2.0;
@@ -1000,7 +1000,7 @@ pub(crate) mod tests {
             })
             .next()
             .expect("a handle edge on the model");
-        let click = |harness: &mut egui_kittest::Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2| {
+        let click = |harness: &mut egui_kittest::Harness<'_, GenTextureApp>, from: Pos2, to: Pos2| {
             harness.hover_at(from);
             harness.run_steps(1);
             harness.event(egui::Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });

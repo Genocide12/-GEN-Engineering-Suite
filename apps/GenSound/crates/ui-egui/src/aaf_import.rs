@@ -85,13 +85,13 @@ impl ImportState {
         if !self.composition.is_empty() {
             params["composition"] = json!(self.composition);
         }
-        let roots = soundcraft_engine::file_access::current();
+        let roots = gensound_engine::file_access::current();
         let ctx = ctx.clone();
         let (tx, rx) = mpsc::channel();
         self.busy = Some(rx);
         std::thread::spawn(move || {
-            let result = soundcraft_engine::file_access::confine(roots.as_ref(), || {
-                soundcraft_engine::Engine::default().execute("file.preview_aaf", &params).map_err(|e| e.to_string())
+            let result = gensound_engine::file_access::confine(roots.as_ref(), || {
+                gensound_engine::Engine::default().execute("file.preview_aaf", &params).map_err(|e| e.to_string())
             });
             let _ = tx.send(result);
             ctx.request_repaint();
@@ -381,7 +381,7 @@ mod tests {
     /// names it anyway is dropped when the list is drawn, so Import never sends it.
     #[test]
     fn a_track_the_preview_cannot_import_is_listed_but_not_selected() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, crate::Services::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let frame = |app: &mut SoundApp| {
@@ -402,7 +402,7 @@ mod tests {
     }
     #[test]
     fn menu_opens_preview_but_programmatic_import_does_not_open_a_dialog() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, crate::Services::default());
         assert!(app.run("file.import_aaf", json!({})).is_err());
         assert!(!app.aaf_import.open);
         crate::menus::invoke_menu(&mut app, "file.import_aaf", "File > Import > Session Data...");

@@ -1,10 +1,10 @@
 //! Placing the symmetry planes by clicking the model: the next click sets the offsets so the planes pass through the clicked point
 
 use egui::{Align2, Color32, CursorIcon, FontId, PointerButton, Response, Ui, pos2};
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::geom::glam::{Vec2, Vec3};
 
 use super::movable_axes;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 
 /// Distance from the view's top edge to the hint (points)
@@ -12,7 +12,7 @@ const HINT_INSET: f32 = 12.0;
 const HINT_SIZE: f32 = 14.0;
 
 /// The offsets that put the movable planes and axes through `point`, the others unchanged, kept inside the mesh bounds like the sliders
-pub(crate) fn offsets_through(symmetry: &texturecraft_engine::paint::Symmetry, bounds: (Vec3, Vec3), point: Vec3) -> [f32; 3] {
+pub(crate) fn offsets_through(symmetry: &gentexture_engine::paint::Symmetry, bounds: (Vec3, Vec3), point: Vec3) -> [f32; 3] {
     let center = (bounds.0 + bounds.1) * 0.5;
     let half_extent = (bounds.1 - bounds.0) * 0.5;
     let movable = movable_axes(symmetry);
@@ -28,7 +28,7 @@ pub(crate) fn offsets_through(symmetry: &texturecraft_engine::paint::Symmetry, b
 
 /// While picking: a click on the model places the planes there and ends picking, and nothing paints.
 /// Returns whether picking owns the view's input this frame.
-pub(crate) fn input(app: &mut TextureCraftApp, ui: &Ui, response: &Response, rect: egui::Rect) -> bool {
+pub(crate) fn input(app: &mut GenTextureApp, ui: &Ui, response: &Response, rect: egui::Rect) -> bool {
     if !app.picking_symmetry_plane {
         return false;
     }
@@ -70,7 +70,7 @@ pub(crate) fn input(app: &mut TextureCraftApp, ui: &Ui, response: &Response, rec
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::paint::Symmetry;
+    use gentexture_engine::paint::Symmetry;
 
     use super::*;
 

@@ -36,6 +36,6 @@ jobs:
         # Pinned and checksum-verified corpus.
         cargo xtask corpus --affinity
         # Parse every file and freeze actual Affinity 3 feature retention.
-        cargo test -p vectorcraft-affinity --all-features -- --nocapture
+        cargo test -p genvector-affinity --all-features -- --nocapture
         # Every artboard, native save, SVG, PDF and PSD export.
-        cargo test -p vectorcraft-engine --test affinity_artboards --test affinity_text --test affinity_corpus -- --nocapture
+        cargo test -p genvector-engine --test affinity_artboards --test affinity_text --test affinity_corpus -- --nocapture

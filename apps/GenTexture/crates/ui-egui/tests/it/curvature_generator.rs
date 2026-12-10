@@ -2,13 +2,13 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{CurvatureMode, EffectKind, LayerId};
-use texturecraft_engine::{ViewMode, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
+use gentexture_engine::core::{CurvatureMode, EffectKind, LayerId};
+use gentexture_engine::{ViewMode, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
 
-fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(512, 256).unwrap();
+fn harness(render: bool) -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(512, 256).unwrap();
     session.active_set = 1;
     session.camera.pitch = 0.5;
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].as_u64().unwrap();
@@ -19,7 +19,7 @@ fn harness(render: bool) -> (Harness<'static, TextureCraftApp>, LayerId) {
     let builder = Harness::builder().with_size(egui::vec2(1600.0, 1200.0));
     let builder = if render { builder.wgpu() } else { builder };
     let mut harness =
-        builder.with_context_setup(texturecraft_ui_egui::framework::install_headless).build_eframe(|context| TextureCraftApp::new(context, session));
+        builder.with_context_setup(gentexture_ui_egui::framework::install_headless).build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.dock.close(Panel::Layers);
     harness.state_mut().ui.dock.close(Panel::TextureSetSettings);
     harness.state_mut().ui.dock.focus(Panel::Properties);
@@ -37,7 +37,7 @@ fn mode_label(mode: CurvatureMode) -> &'static str {
     }
 }
 
-fn select_mode(harness: &mut Harness<'_, TextureCraftApp>, current: CurvatureMode, next: CurvatureMode) {
+fn select_mode(harness: &mut Harness<'_, GenTextureApp>, current: CurvatureMode, next: CurvatureMode) {
     harness.get_by_role_and_label(Role::ComboBox, mode_label(current)).click();
     harness.run_steps(2);
     harness.get_by_role_and_label(Role::ListBoxOption, mode_label(next)).click();
@@ -48,7 +48,7 @@ fn select_mode(harness: &mut Harness<'_, TextureCraftApp>, current: CurvatureMod
 fn mode_and_detail_controls_apply_and_undo() {
     let (mut harness, effect) = harness(false);
     select_mode(&mut harness, CurvatureMode::Edges, CurvatureMode::Cavities);
-    let detail = |harness: &Harness<'_, TextureCraftApp>| match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
+    let detail = |harness: &Harness<'_, GenTextureApp>| match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Generator(generator) => generator.detail.clone().unwrap(),
         _ => panic!("expected a curvature generator"),
     };

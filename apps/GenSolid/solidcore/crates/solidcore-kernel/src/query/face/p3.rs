@@ -4007,7 +4007,7 @@ fn project(p: Vec3, v: Vec3) -> Vec3 {
     p.cross(v).cross(p)
 }
 
-/// Not upstream (tangency-labs/solidcraft#22578): the UV points of the face use's other
+/// Not upstream (tangency-labs/gensolid#22578): the UV points of the face use's other
 /// sectors at the vertex of vertex use `vu`, one per other vertex use of the vertex in that
 /// face use ([`sector_classify_curve_on`]'s retry, whose loop tells no two apart); `None`
 /// when one has no UV point.
@@ -4710,7 +4710,7 @@ pub fn sector_classify_curve_on(
         Err(_) => return Ok(res), // just revert to old behavior.
     };
 
-    // Not upstream (tangency-labs/solidcraft#22578): the loop says whether a point lies in
+    // Not upstream (tangency-labs/gensolid#22578): the loop says whether a point lies in
     // the face, not in which of its sectors at the vertex. Where the face meets the vertex in
     // more than one sector at different UV points (the vertex where its seam ends on its
     // boundary, a period apart), a point the loop holds is in this sector only when it lies
@@ -7411,7 +7411,7 @@ mod tests {
         assert_eq!(c.containment, PointContainment::Outside);
     }
 
-    /// tangency-labs/solidcraft#22578: a cylinder's side face meets each of its two seam
+    /// tangency-labs/gensolid#22578: a cylinder's side face meets each of its two seam
     /// vertices in two sectors, one on each side of the seam, a period apart in u at the same
     /// v; each of its caps meets the vertex in one sector, and has no other.
     #[test]

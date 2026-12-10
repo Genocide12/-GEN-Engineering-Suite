@@ -1,4 +1,4 @@
-use texturecraft_engine::formats::FileFormat;
+use gentexture_engine::formats::FileFormat;
 
 /// A file an output map writes for the current texture set, as `export.plan` lists it
 #[derive(Clone)]

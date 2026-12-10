@@ -1,6 +1,6 @@
 use crate::BakeError;
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::Mesh;
+use gentexture_geom::glam::Vec3;
 
 /// Smallest size a mesh is treated as having, so a flat or empty mesh still gives finite distances
 const MIN_MESH_SIZE: f32 = 1e-6;

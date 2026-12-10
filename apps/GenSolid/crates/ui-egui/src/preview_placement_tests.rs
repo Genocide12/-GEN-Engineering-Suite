@@ -10,9 +10,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::{FeatureKind, PlaneRef};
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::Session;
+use gensolid_engine::doc::{FeatureKind, PlaneRef};
+use gensolid_engine::geom::prelude::*;
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap_or_else(|e| panic!("{command} {params}: {e}"))
@@ -24,7 +24,7 @@ fn run(s: &mut Session, command: &str, params: Value) -> Value {
 /// in the geometry), then its occurrence moved by [10, 20, 0] and left uncaptured: the
 /// occurrence transform is what the viewport draws.
 fn ear(mirror: bool) -> (Session, u64, u64) {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     let created = run(&mut s, "component.create", json!({"name": "Ear", "grounded": false}));
     let (component, occurrence) = (created["component"].as_u64().unwrap(), created["occurrence"].as_u64().unwrap());
     run(&mut s, "solid.box", json!({"length": 40, "width": 20, "height": 10, "body_name": "EarBlock"}));
@@ -110,7 +110,7 @@ fn assert_tool_at(built: &crate::preview::Built, colors: crate::preview::Colors,
 fn extrude_cut_preview_on_a_face_sketch_in_a_translated_component_sits_at_the_sketch() {
     let (mut s, component, occurrence) = ear(false);
     let (commands, sketch) = two_circle_cut_on_face(&mut s, component, occurrence, [30.0, 30.0, 10.0]);
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let built = crate::preview::compute(&s, &commands, colors).unwrap();
     // Placed: the local top-face centre (20, 10, 10) plus [10, 20, 0]; the tool cuts 5 mm down.
     assert_tool_at(&built, colors, [30.0, 30.0, 7.5], [20.0, 10.0, 7.5]);
@@ -121,7 +121,7 @@ fn extrude_cut_preview_on_a_face_sketch_in_a_translated_component_sits_at_the_sk
 #[test]
 fn transform_face_preview_and_redefine_draw_the_placed_support() {
     let (mut s, _, _) = ear(false);
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let params = |rise| json!({"body":"EarBlock","face":[30,30,10],"translate":[0,0,rise]});
     let command = "solid.transform_face";
     let check = |s: &Session, id: &str, p: Value, height: f64| {
@@ -143,7 +143,7 @@ fn transform_face_preview_and_redefine_draw_the_placed_support() {
 fn extrude_cut_preview_on_a_face_sketch_in_a_mirrored_component_sits_at_the_sketch() {
     let (mut s, component, occurrence) = ear(true);
     let (commands, sketch) = two_circle_cut_on_face(&mut s, component, occurrence, [30.0, 30.0, 10.0]);
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let built = crate::preview::compute(&s, &commands, colors).unwrap();
     assert_tool_at(&built, colors, [30.0, 30.0, 7.5], [20.0, 10.0, 7.5]);
     let FeatureKind::Sketch { plane: PlaneRef::Face { .. }, .. } = s.doc.feature(sketch).unwrap().kind else { panic!("a sketch on a face") };
@@ -154,11 +154,11 @@ fn extrude_cut_preview_on_a_face_sketch_in_a_mirrored_component_sits_at_the_sket
 /// reaches them instead of showing nothing.
 #[test]
 fn pattern_of_components_preview_shows_the_placed_copies() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     run(&mut s, "component.create", json!({"name": "Peg"}));
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "corner": [0, 0, 0], "body_name": "PegBody"}));
     run(&mut s, "component.activate", json!({"component": 0}));
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let rect = |extra: Value| {
         let mut p = json!({"dir1": [1, 0, 0], "count1": 3, "spacing1": 20});
         p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
@@ -175,11 +175,11 @@ fn pattern_of_components_preview_shows_the_placed_copies() {
 /// same part and for a new opposite-hand part, not beside the original or not at all.
 #[test]
 fn mirror_of_components_preview_shows_the_copy_across_the_plane() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     run(&mut s, "component.create", json!({"name": "Peg"}));
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "corner": [20, 0, 0], "body_name": "PegBody"}));
     run(&mut s, "component.activate", json!({"component": 0}));
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     for how in ["instance", "opposite_hand"] {
         let cmds = vec![("solid.mirror".to_string(), json!({"components": ["Peg"], "plane": "YZ", "as": how}))];
         let built = crate::preview::compute(&s, &cmds, colors).unwrap();
@@ -192,7 +192,7 @@ fn mirror_of_components_preview_shows_the_copy_across_the_plane() {
 /// its own frame (z 0 … 200) and lies along X in the world (x 0 … 200), as an imported part with
 /// its own placement does. The component is left active, as when picking one of its faces.
 fn turned_rail() -> Session {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     let created = run(&mut s, "component.create", json!({"name": "Rail", "grounded": false}));
     let (component, occurrence) = (created["component"].as_u64().unwrap(), created["occurrence"].as_u64().unwrap());
     run(&mut s, "solid.box", json!({"length": 20, "width": 18, "height": 200, "corner": [-10, -9, 0], "body_name": "Rail"}));
@@ -232,7 +232,7 @@ fn assert_drawn_within(built: &crate::preview::Built, lo: [f64; 3], hi: [f64; 3]
 /// on it.
 #[test]
 fn joined_preview_in_a_turned_component_is_drawn_where_the_view_shows_it() {
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     for from_sketch in [false, true] {
         let mut s = turned_rail();
         let extrude = if from_sketch {
@@ -258,7 +258,7 @@ fn joined_preview_in_a_turned_component_is_drawn_where_the_view_shows_it() {
 /// a 2 mm round on a long edge of the turned rail is drawn along X, where the view shows it.
 #[test]
 fn whole_preview_of_a_fillet_in_a_turned_component_is_drawn_where_the_view_shows_it() {
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let s = turned_rail();
     let commands = vec![("solid.fillet".to_string(), json!({"edges": [[100.0, 9.0, 10.0]], "radius": 2}))];
     let built = crate::preview::compute(&s, &commands, colors).unwrap();
@@ -275,7 +275,7 @@ fn whole_preview_of_a_fillet_in_a_turned_component_is_drawn_where_the_view_shows
 /// is evaluated at the design's placement, so the ghost must land there, not 100 mm off.
 #[test]
 fn a_placed_tools_ghost_goes_from_the_tool_as_shown_to_where_the_cut_is() {
-    use solidcraft_engine::doc::apply_point;
+    use gensolid_engine::doc::apply_point;
     let mut s = turned_rail();
     run(&mut s, "component.activate", json!({"component": 0}));
     run(&mut s, "solid.box", json!({"length": 1, "width": 1, "height": 1, "corner": [500, 0, 0], "body_name": "Plate"}));
@@ -301,7 +301,7 @@ fn a_placed_tools_ghost_goes_from_the_tool_as_shown_to_where_the_cut_is() {
     assert!(!s.pending_moves.is_empty(), "the move is not captured");
     check(&s, "moved and not captured");
     // without occurrences the world is the model: the move is as given
-    let mut plain = solidcraft_engine_app::session();
+    let mut plain = gensolid_engine_app::session();
     run(&mut plain, "solid.box", json!({"length": 20, "width": 18, "height": 200, "body_name": "Rail"}));
     let st = plain.model.state();
     let frames = crate::preview::Frames { shown: &plain.doc, evaluated: &plain.doc, st: &st };
@@ -317,11 +317,11 @@ fn a_placed_tools_ghost_goes_from_the_tool_as_shown_to_where_the_cut_is() {
 /// most, and the preview says what it used.
 #[test]
 fn a_fillet_reduced_in_a_component_reports_the_radius_it_used() {
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
-    let mut s = solidcraft_engine_app::session();
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
+    let mut s = gensolid_engine_app::session();
     run(&mut s, "component.create", json!({"name": "Rail", "grounded": false}));
     run(&mut s, "solid.box", json!({"length": 20, "width": 18, "height": 200, "corner": [-10, -9, 0], "body_name": "Rail"}));
-    assert!(!s.doc.occurrences.is_empty() && !solidcraft_engine::frames::placed(&s), "the rail's occurrence is where it was made");
+    assert!(!s.doc.occurrences.is_empty() && !gensolid_engine::frames::placed(&s), "the rail's occurrence is where it was made");
     let edges = json!([[10.0, 9.0, 100.0], [-10.0, 9.0, 100.0], [10.0, -9.0, 100.0], [-10.0, -9.0, 100.0]]);
     let commands = vec![("solid.fillet".to_string(), json!({"edges": edges, "radius": 12, "fit": "reduce"}))];
     let built = crate::preview::compute(&s, &commands, colors).unwrap();
@@ -335,7 +335,7 @@ fn a_fillet_reduced_in_a_component_reports_the_radius_it_used() {
 /// placement, which a large assembly's first preview made and kept.
 #[test]
 fn a_preview_makes_no_mesh_of_the_placed_parts_it_leaves_alone() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     let pin = run(&mut s, "component.create", json!({"name": "Pin", "grounded": false}))["component"].clone();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Pin"}));
     run(&mut s, "component.activate", json!({"component": 0}));
@@ -345,7 +345,7 @@ fn a_preview_makes_no_mesh_of_the_placed_parts_it_leaves_alone() {
     let world = s.world_state().unwrap();
     let placed: Vec<_> = world.bodies.iter().filter(|b| b.placed_definition().is_some() && b.cached_mesh().is_none()).collect();
     assert!(!placed.is_empty(), "the copies are drawn from the pin's own triangles");
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::dark());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::dark());
     let commands = vec![("solid.box".to_string(), json!({"length": 5, "width": 5, "height": 5, "corner": [0, 100, 0]}))];
     let built = crate::preview::compute(&s, &commands, colors).unwrap();
     assert!(built.replaced.is_empty() && !built.scene.tris.is_empty(), "the new box alone is drawn: {:?}", built.replaced);

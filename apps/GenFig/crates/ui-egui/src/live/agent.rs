@@ -1,11 +1,11 @@
 //! An AI agent attached over MCP, shown like a person in a live session while it works: its avatar
 //! in the people row and, on the canvas, an outline in its colour around the layers it last edited
 //! or selected, with its name. Both go a short while after its last command
-//! ([`figcraft_engine::agent`]), and only the file it works in shows them. The avatar's menu
+//! ([`genfig_engine::agent`]), and only the file it works in shows them. The avatar's menu
 //! follows it (`agent.follow`): a frame around the canvas says so while the view follows.
 
 use egui::{Align2, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use figcraft_engine::agent::AgentPresence;
+use genfig_engine::agent::AgentPresence;
 use web_time::Instant;
 
 use crate::FigApp;
@@ -78,7 +78,7 @@ pub fn draw(app: &FigApp, painter: &egui::Painter, ctx: &egui::Context) {
 
 #[cfg(test)]
 mod tests {
-    use figcraft_engine::Session;
+    use genfig_engine::Session;
     use serde_json::json;
 
     use super::shown;

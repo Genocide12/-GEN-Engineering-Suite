@@ -8,8 +8,8 @@ use crate::tool_form::Field;
 use cad_values::Vec3;
 use egui::{Pos2, Stroke};
 use serde_json::{Value, json};
-use solidcraft_engine::doc::{IDENTITY, Mat, apply_point, mat_inverse, mat_mul};
-use solidcraft_engine::{Sel, Session};
+use gensolid_engine::doc::{IDENTITY, Mat, apply_point, mat_inverse, mat_mul};
+use gensolid_engine::{Sel, Session};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -17,7 +17,7 @@ use std::time::Duration;
 use super::{Hover, body_of, capital, movable, num, pt, sel_items, snap_of};
 use crate::selection::SelInput;
 use crate::viewport::Proj;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// How long until a frame looks again for a trace under way.
 const POLL: Duration = Duration::from_millis(30);
@@ -34,7 +34,7 @@ thread_local! {
 pub(super) struct Tracing {
     key: String,
     answer: Arc<OnceLock<Result<Value, String>>>,
-    pub(super) stop: solidcraft_engine::kernel::Stop,
+    pub(super) stop: gensolid_engine::kernel::Stop,
 }
 
 impl Drop for Tracing {
@@ -70,7 +70,7 @@ pub struct TraceForm {
 }
 
 impl TraceForm {
-    pub(crate) fn length_fields(&mut self, doc: &solidcraft_engine::doc::Document) -> Vec<&mut String> {
+    pub(crate) fn length_fields(&mut self, doc: &gensolid_engine::doc::Document) -> Vec<&mut String> {
         let mut fields = Vec::new();
         if doc.assembly.joints.get(self.joint).is_some_and(|j| !j.kind.is_angle(self.index)) {
             fields.extend([&mut self.from, &mut self.to]);
@@ -157,12 +157,12 @@ pub fn params(s: &Session, f: &TraceForm, inputs: &[SelInput]) -> Result<Value, 
         let mut reference = snap.param;
         reference["occurrence"] = json!(path.last().copied().unwrap_or(0));
         for key in ["point", "face", "circle", "edge", "corner"] {
-            if let Some(at) = reference.get(key).and_then(solidcraft_engine::params::vec3) {
+            if let Some(at) = reference.get(key).and_then(gensolid_engine::params::vec3) {
                 reference[key] = pt(apply_point(&placed, apply_point(&inverse, at)));
             }
         }
-        if let Some(z) = reference.get("z").and_then(solidcraft_engine::params::vec3) {
-            reference["z"] = pt(solidcraft_engine::doc::apply_vector(&placed, solidcraft_engine::doc::apply_vector(&inverse, z)));
+        if let Some(z) = reference.get("z").and_then(gensolid_engine::params::vec3) {
+            reference["z"] = pt(gensolid_engine::doc::apply_vector(&placed, gensolid_engine::doc::apply_vector(&inverse, z)));
         }
         p["point_ref"] = reference;
     }
@@ -172,7 +172,7 @@ pub fn params(s: &Session, f: &TraceForm, inputs: &[SelInput]) -> Result<Value, 
         let j = s.doc.assembly.joints.get(f.joint).ok_or("no joint that moves yet")?;
         p["joint"] = json!(j.id);
         p["index"] = json!(f.index);
-        let kind = if j.kind.is_angle(f.index) { solidcraft_engine::doc::expr::Kind::Angle } else { solidcraft_engine::doc::expr::Kind::Length };
+        let kind = if j.kind.is_angle(f.index) { gensolid_engine::doc::expr::Kind::Angle } else { gensolid_engine::doc::expr::Kind::Length };
         p["from"] = json!(crate::length_input::expression(&s.doc, &f.from, kind));
         p["to"] = json!(crate::length_input::expression(&s.doc, &f.to, kind));
     }
@@ -227,7 +227,7 @@ fn start(app: &crate::SolveApp, p: &Value, key: &str) -> Tracing {
         let (scratch, p, answer) = (app.session.scratch_until(tracing.stop.clone()), p.clone(), tracing.answer.clone());
         #[cfg(test)]
         let gate = app.apply_gate.clone();
-        let spawned = solidcraft_engine::kernel::kernel_thread("motion trace").spawn(move || {
+        let spawned = gensolid_engine::kernel::kernel_thread("motion trace").spawn(move || {
             let trace = || {
                 // Tests hold the trace until let go (`apply_gate`).
                 #[cfg(test)]
@@ -294,7 +294,7 @@ pub fn rows(app: &mut crate::SolveApp, host: &mut impl ToolBody, f: &mut TraceFo
             if let Some(t) = &f.tracing {
                 t.stop.stop();
             }
-            host.show([Field::hint("trace_no_joint", solidcraft_ui_text::tr_label("no joint that moves yet"))]);
+            host.show([Field::hint("trace_no_joint", gensolid_ui_text::tr_label("no joint that moves yet"))]);
             return false;
         }
         let labels: Vec<&str> = list.iter().filter_map(|i| s.doc.assembly.joints.get(*i)).map(|j| j.name.as_str()).collect();
@@ -353,7 +353,7 @@ pub fn rows(app: &mut crate::SolveApp, host: &mut impl ToolBody, f: &mut TraceFo
                 }
             }
             Err(error) => {
-                host.show([Field::error_status("trace_error", solidcraft_ui_text::tr_label(error))]);
+                host.show([Field::error_status("trace_error", gensolid_ui_text::tr_label(error))]);
             }
         }
     }

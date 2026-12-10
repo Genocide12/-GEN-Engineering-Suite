@@ -1,4 +1,4 @@
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_ui_egui::{Services, SoundApp};
 use std::time::Duration;
 
 fn pass(ctx: &egui::Context, app: &mut SoundApp, shown: bool) -> Duration {
@@ -15,8 +15,8 @@ fn pass(ctx: &egui::Context, app: &mut SoundApp, shown: bool) -> Duration {
 #[test]
 fn only_a_shown_window_animates_and_a_hidden_one_wakes_once_a_second() {
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    gensound_ui_egui::framework::install_headless(&ctx);
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     for _ in 0..3 {
         pass(&ctx, &mut app, true);
     }

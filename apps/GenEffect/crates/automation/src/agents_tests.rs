@@ -1,4 +1,4 @@
-//! Plain `effectcraft-cli mcp` ([`crate::agents::live`]): the open window while agents may use it,
+//! Plain `geneffect-cli mcp` ([`crate::agents::live`]): the open window while agents may use it,
 //! found through the connection file the window publishes; otherwise a session without a window.
 //! The window here is a fake that authenticates like the framework's control server
 //! (`craft_automation::security::ServerHandshake`) and records the methods it was sent.
@@ -18,7 +18,7 @@ use crate::{Backend, McpServer, Session};
 
 fn temp(tag: &str) -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("effectcraft-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let d = std::env::temp_dir().join(format!("geneffect-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -68,13 +68,13 @@ fn publish(dir: &Path, port: u16, token: &str) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(dir.join(TOKEN_FILE), std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    write_connection(dir, &Connection::new(port, dir.join(TOKEN_FILE), "EffectCraft test")).unwrap();
+    write_connection(dir, &Connection::new(port, dir.join(TOKEN_FILE), "GenEffect test")).unwrap();
 }
 
 fn config(dir: &Path, allowed: fn() -> bool) -> LiveConfig {
     let mut cfg = LiveConfig::new(dir.to_path_buf(), Box::new(|| Ok(Backend::headless(Session::default()))));
     cfg.allowed = allowed;
-    cfg.default_folder = Some(dir.join("Agents").join("EffectCraft"));
+    cfg.default_folder = Some(dir.join("Agents").join("GenEffect"));
     cfg
 }
 
@@ -155,7 +155,7 @@ fn a_closed_app_follows_the_closed_app_choice() {
     cfg.when_closed = Some(WhenAppClosed::Headless);
     let mut b = live(cfg).unwrap();
     let folders = b.agent_folders().unwrap();
-    let agent = dir.join("Agents").join("EffectCraft").canonicalize().unwrap();
+    let agent = dir.join("Agents").join("GenEffect").canonicalize().unwrap();
     assert_eq!(folders["write_folder"].as_str().map(PathBuf::from), Some(agent.clone()), "{folders}");
     let outside = temp("closed-outside").join("out.ecproj");
     let e = b.exec("file.saveAs", json!({"path": outside.to_string_lossy()})).unwrap_err().to_string();
@@ -165,7 +165,7 @@ fn a_closed_app_follows_the_closed_app_choice() {
     assert!(agent.join("in.ecproj").exists());
     // A tool that needs the window says there is none.
     let e = b.control("ui.inspect", json!({})).unwrap_err().to_string();
-    assert!(e.contains("needs the open EffectCraft window"), "{e}");
+    assert!(e.contains("needs the open GenEffect window"), "{e}");
 }
 
 #[test]
@@ -208,7 +208,7 @@ fn a_command_that_gives_only_a_read_folder_gets_no_write_folder_when_headless() 
     cfg.when_closed = Some(WhenAppClosed::Headless);
     cfg.read_roots = vec![roots.clone()];
     let mut b = live(cfg).unwrap();
-    let agent = dir.join("Agents").join("EffectCraft");
+    let agent = dir.join("Agents").join("GenEffect");
     std::fs::create_dir_all(&agent).unwrap();
     let target = agent.canonicalize().unwrap().join("out.ecproj");
     let e = b.exec("file.saveAs", json!({"path": target.to_string_lossy()})).unwrap_err().to_string();
@@ -296,7 +296,7 @@ static CONTROL_SETTINGS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new
 #[test]
 fn the_bridge_reads_the_control_token_the_app_keeps_for_its_port() {
     let settings = CONTROL_SETTINGS.get_or_init(|| temp("control-token"));
-    // No `EFFECTCRAFT_CONTROL_TOKEN` from the machine running the tests.
+    // No `GENEFFECT_CONTROL_TOKEN` from the machine running the tests.
     let app = craft_control::auth::App { env: |_| None, ..crate::control_token::app(|| CONTROL_SETTINGS.get().cloned(), true) };
     let token = generate_token().unwrap();
     let (port, seen) = fake_window(token.clone());

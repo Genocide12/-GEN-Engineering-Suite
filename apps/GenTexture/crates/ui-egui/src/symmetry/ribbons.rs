@@ -1,10 +1,10 @@
 //! Lines drawn into the 3D view as thin quads
 
 use egui::Rect;
-use texturecraft_engine::geom::glam::{Mat4, Vec3};
-use texturecraft_render::OverlayQuad;
+use gentexture_engine::geom::glam::{Mat4, Vec3};
+use gentexture_render::OverlayQuad;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// Height of the view in normalized device coordinates (−1 to 1)
 const NDC_HEIGHT: f32 = 2.0;
@@ -18,7 +18,7 @@ pub(crate) struct Ribbons {
 }
 
 impl Ribbons {
-    pub(crate) fn new(app: &TextureCraftApp, rect: Rect) -> Self {
+    pub(crate) fn new(app: &GenTextureApp, rect: Rect) -> Self {
         let camera = &app.session.camera;
         let view_proj = camera.view_proj(rect.width() / rect.height().max(1.0));
         let ndc_per_unit = view_proj.row(1).truncate().length();

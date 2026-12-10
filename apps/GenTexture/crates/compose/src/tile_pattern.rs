@@ -2,8 +2,8 @@
 
 use std::sync::LazyLock;
 
-use texturecraft_core::{TileBlending, TileGenerator, TileInputDistribution, TileShape, TileSizeMode, TileSymmetry};
-use texturecraft_geom::glam::Vec2;
+use gentexture_core::{TileBlending, TileGenerator, TileInputDistribution, TileShape, TileSizeMode, TileSymmetry};
+use gentexture_geom::glam::Vec2;
 
 use crate::store::{ImageRes, ImageStore};
 use crate::tile_random_stream::TileRandomStream;

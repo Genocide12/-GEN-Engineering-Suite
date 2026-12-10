@@ -13,8 +13,8 @@ mod fields;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::color::{Color, ColorProfile};
-use figcraft_doc::{
+use genfig_doc::color::{Color, ColorProfile};
+use genfig_doc::{
     AnnotationCategory, Ballots, BoardTimer, Comment, DesignReview, DevSnapshot, FileKind, ImagePreset, Libraries, Node, NodeId, VectorNetwork, Vote,
     VoteRecord,
 };
@@ -102,9 +102,9 @@ struct WireMeta {
     #[serde(default)]
     kind: FileKind,
     #[serde(default)]
-    styles: Vec<figcraft_doc::Style>,
+    styles: Vec<genfig_doc::Style>,
     #[serde(default)]
-    variables: figcraft_doc::Variables,
+    variables: genfig_doc::Variables,
     #[serde(default)]
     current_page: Option<NodeId>,
     #[serde(default)]
@@ -134,7 +134,7 @@ struct WireMeta {
     #[serde(default)]
     images: Vec<WireImage>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    plugin_data: figcraft_doc::PluginStore,
+    plugin_data: genfig_doc::PluginStore,
 }
 
 /// Serialization envelope written in canonical order (`meta`, `vectors`, `records`).

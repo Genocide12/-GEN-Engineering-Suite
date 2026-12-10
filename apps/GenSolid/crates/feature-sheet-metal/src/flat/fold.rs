@@ -7,7 +7,7 @@
 //! `u x v` points to the material either way. A bend's metal is the ring sector round its axis
 //! between its inside and outside radii, and its flat zone wraps onto it by its neutral arc.
 //!
-//! Not upstream (SolidCraft's sheet development, moved into the kernel, docs/layers.md §1).
+//! Not upstream (GenSolid's sheet development, moved into the kernel, docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion: the panels are reached by a
 //! breadth-first walk over the joints, each joint followed once.
@@ -17,8 +17,8 @@ use std::collections::VecDeque;
 use super::chart::Flatten;
 use super::{Anchor, Bend, Development, JointKind, JointRefusal, Mismatch, Refusal, Rigid2, Rigid3, Sheet, Surface};
 use cad_values::{Seg2, Vec2, Vec3};
-use solidcraft_kernel::{affine, points};
-use solidcraft_math::prelude::*;
+use gensolid_kernel::{affine, points};
+use gensolid_math::prelude::*;
 
 /// How far apart (mm) two points of a zone may lie along the joint and still be straight across
 /// the bend from each other.
@@ -464,7 +464,7 @@ mod tests {
     use super::{embed, metric, tangent};
     use crate::flat::Surface;
     use cad_values::Vec2;
-    use solidcraft_math::prelude::*;
+    use gensolid_math::prelude::*;
 
     /// A surface's first fundamental form is its closed form, and its own points bear it out: a
     /// parameter line along `u` runs √E per unit, the two ways are square (F = 0), and a line

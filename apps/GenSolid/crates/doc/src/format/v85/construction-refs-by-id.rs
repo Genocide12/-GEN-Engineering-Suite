@@ -397,7 +397,7 @@ mod tests {
         // A named selection's axis pick and a link's saved options look like references.
         let picks = json!([{"name": "Picks", "items": [{"type": "axis", "name": "X"}, {"type": "axis", "name": "Spine"}]}]);
         d["named_selections"] = picks.clone();
-        let link = json!({"7": {"path": "part.solidcraft", "feature": 4, "inherited_metadata": tool, "importer": {"options": tool}}});
+        let link = json!({"7": {"path": "part.gensolid", "feature": 4, "inherited_metadata": tool, "importer": {"options": tool}}});
         d["links"] = link.clone();
         // A canvas's plane does hold one.
         d["canvases"] = json!([{"plane": {"type": "through_point", "base": {"type": "origin", "name": "XY"},

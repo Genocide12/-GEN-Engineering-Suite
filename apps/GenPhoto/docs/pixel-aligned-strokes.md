@@ -33,7 +33,7 @@ Not measured, and chosen here: a shape thinner than half a pixel keeps its size 
 make it vanish); an inverted path (it paints everywhere) is not moved; a 1 px Line paints its band
 19.5..20.5 on row 20 (the reference's Line tool could not be driven by script).
 
-The rule lives in `photocraft_vector::align_edges` and is applied in `CompiledShape`, which every
+The rule lives in `genphoto_vector::align_edges` and is applied in `CompiledShape`, which every
 renderer uses: layer caches, the compositor (also its fill/stroke split under layer effects, which
 starts from `align_edges::aligned_shape` so both parts move together), previews and extents.
 

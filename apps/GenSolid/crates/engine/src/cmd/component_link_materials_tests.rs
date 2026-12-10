@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 
@@ -59,7 +59,7 @@ fn run(s: &mut Session, command: &str, params: Value) -> Value {
 }
 
 fn folder(case: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-link-materials-{case}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-link-materials-{case}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -68,10 +68,10 @@ fn properties_part(path: &Path, material: &str, density: Option<f64>, color: [u8
     let mut s = Session::default();
     run(&mut s, "solid.box", json!({"length": 10, "width": 10, "height": 10, "body_name": "Cube"}));
     if let Some(density) = density {
-        s.doc_mut().user_materials.push(solidcraft_doc::UserMaterial { name: material.into(), density, appearance: None, physical_card: None });
+        s.doc_mut().user_materials.push(gensolid_doc::UserMaterial { name: material.into(), density, appearance: None, physical_card: None });
     }
     run(&mut s, "material.assign", json!({"bodies": ["Cube"], "material": material}));
-    s.doc_mut().appearances.bodies.insert("Cube".into(), solidcraft_doc::appearance::Look::custom(color, 0.4));
+    s.doc_mut().appearances.bodies.insert("Cube".into(), gensolid_doc::appearance::Look::custom(color, 0.4));
     run(&mut s, "file.save", json!({"path": path}));
     s
 }
@@ -79,7 +79,7 @@ fn properties_part(path: &Path, material: &str, density: Option<f64>, color: [u8
 /// Three linked designs in `dir`, one box each with a user material `Custom alloy` that conflicts
 /// with the assembly's own, so each is inherited as a `(linked N)` copy.
 fn sources(dir: &Path) -> (Vec<PathBuf>, Vec<Session>) {
-    let sources: Vec<PathBuf> = (0..3).map(|i| dir.join(format!("source{i}.solidcraft"))).collect();
+    let sources: Vec<PathBuf> = (0..3).map(|i| dir.join(format!("source{i}.gensolid"))).collect();
     let parts = sources
         .iter()
         .enumerate()
@@ -92,7 +92,7 @@ fn sources(dir: &Path) -> (Vec<PathBuf>, Vec<Session>) {
 fn change_sources(sources: &[PathBuf], parts: &mut [Session]) {
     parts[0].doc_mut().user_materials[0].density = 6.5;
     parts[1].doc_mut().user_materials[0].density = 2.5;
-    parts[2].doc_mut().appearances.bodies.insert("Cube".into(), solidcraft_doc::appearance::Look::custom([200, 100, 50], 0.4));
+    parts[2].doc_mut().appearances.bodies.insert("Cube".into(), gensolid_doc::appearance::Look::custom([200, 100, 50], 0.4));
     for (part, file) in parts.iter_mut().zip(sources) {
         run(part, "file.save", json!({"path": file}));
     }
@@ -102,7 +102,7 @@ fn change_sources(sources: &[PathBuf], parts: &mut [Session]) {
 /// duplicate copy of the one its design gave it, as designs from before #21182 hold them.
 fn shared_material_assembly(sources: &[PathBuf], links: usize) -> (Session, Vec<u64>) {
     let mut s = Session::default();
-    s.doc_mut().user_materials.push(solidcraft_doc::UserMaterial {
+    s.doc_mut().user_materials.push(gensolid_doc::UserMaterial {
         name: "Custom alloy".into(),
         density: 9.0,
         appearance: None,
@@ -120,7 +120,7 @@ fn shared_material_assembly(sources: &[PathBuf], links: usize) -> (Session, Vec<
         let held = s.doc.links[&comp].inherited[0].material.clone();
         let mut dup = s.doc.user_material(&held).unwrap().clone();
         dup.name = format!("{} (linked {})", super::linked_stem(&held), 100 + n);
-        let fingerprint = solidcraft_doc::LinkedBodyProperties::fingerprint(&dup).unwrap();
+        let fingerprint = gensolid_doc::LinkedBodyProperties::fingerprint(&dup).unwrap();
         s.doc_mut().materials.insert(body, dup.name.clone());
         let snapshot = &mut s.doc_mut().links.get_mut(&comp).unwrap().inherited[0];
         snapshot.material.clone_from(&dup.name);
@@ -174,7 +174,7 @@ fn median(times: &[f64]) -> f64 {
 }
 
 /// Bench B (of #27260), in the dev profile the tests use:
-/// `cargo test -p solidcraft-engine --lib bench_update_links_with_linked_materials -- --ignored --nocapture`
+/// `cargo test -p gensolid-engine --lib bench_update_links_with_linked_materials -- --ignored --nocapture`
 /// Update Links of `L` links that share linked materials, on the old paths and the new ones. The
 /// counts are what the change saves. The times are only indicative: each round updates fresh
 /// assemblies after an unmeasured update of the same sources has filled the global caches

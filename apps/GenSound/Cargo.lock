@@ -6472,7 +6472,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "soundcraft"
+name = "gensound"
 version = "0.21.0"
 dependencies = [
  "chrono",
@@ -6489,27 +6489,27 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "rfd",
  "serde_json",
- "soundcraft-automation",
- "soundcraft-engine",
- "soundcraft-playback",
- "soundcraft-ui-egui",
+ "gensound-automation",
+ "gensound-engine",
+ "gensound-playback",
+ "gensound-ui-egui",
  "winit",
  "winresource",
  "winsafe",
 ]
 
 [[package]]
-name = "soundcraft-au-host"
+name = "gensound-au-host"
 version = "0.21.0"
 dependencies = [
  "log",
  "serde",
- "soundcraft-dsp",
+ "gensound-dsp",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "soundcraft-automation"
+name = "gensound-automation"
 version = "0.21.0"
 dependencies = [
  "clap",
@@ -6519,13 +6519,13 @@ dependencies = [
  "craft-mcp-server",
  "log",
  "serde_json",
- "soundcraft-engine",
- "soundcraft-time",
+ "gensound-engine",
+ "gensound-time",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "soundcraft-clap-host"
+name = "gensound-clap-host"
 version = "0.21.0"
 dependencies = [
  "clap-sys",
@@ -6533,14 +6533,14 @@ dependencies = [
  "libloading 0.9.0",
  "log",
  "serde",
- "soundcraft-dsp",
+ "gensound-dsp",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
  "x11rb",
 ]
 
 [[package]]
-name = "soundcraft-cli"
+name = "gensound-cli"
 version = "0.21.0"
 dependencies = [
  "clap",
@@ -6551,14 +6551,14 @@ dependencies = [
  "same-file",
  "serde",
  "serde_json",
- "soundcraft-automation",
- "soundcraft-dsp",
- "soundcraft-engine",
+ "gensound-automation",
+ "gensound-dsp",
+ "gensound-engine",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "soundcraft-dsp"
+name = "gensound-dsp"
 version = "0.21.0"
 dependencies = [
  "log",
@@ -6569,7 +6569,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "soundcraft-engine"
+name = "gensound-engine"
 version = "0.21.0"
 dependencies = [
  "cfb",
@@ -6583,36 +6583,36 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
- "soundcraft-au-host",
- "soundcraft-clap-host",
- "soundcraft-dsp",
- "soundcraft-interchange",
- "soundcraft-midi",
- "soundcraft-mix",
- "soundcraft-model",
- "soundcraft-time",
- "soundcraft-video",
- "soundcraft-vst3-host",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-interchange",
+ "gensound-midi",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-time",
+ "gensound-video",
+ "gensound-vst3-host",
  "thiserror 2.0.21",
  "winsafe",
  "zip",
 ]
 
 [[package]]
-name = "soundcraft-interchange"
+name = "gensound-interchange"
 version = "0.21.0"
 dependencies = [
  "cfb",
  "craft-aaf",
  "serde",
  "serde_json",
- "soundcraft-model",
- "soundcraft-time",
+ "gensound-model",
+ "gensound-time",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "soundcraft-midi"
+name = "gensound-midi"
 version = "0.21.0"
 dependencies = [
  "craft-midi",
@@ -6620,30 +6620,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "soundcraft-mix"
+name = "gensound-mix"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
  "log",
  "rayon",
- "soundcraft-au-host",
- "soundcraft-clap-host",
- "soundcraft-dsp",
- "soundcraft-midi",
- "soundcraft-model",
- "soundcraft-time",
- "soundcraft-vst3-host",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-midi",
+ "gensound-model",
+ "gensound-time",
+ "gensound-vst3-host",
 ]
 
 [[package]]
-name = "soundcraft-model"
+name = "gensound-model"
 version = "0.21.0"
 dependencies = [
  "craft-scraft-format",
 ]
 
 [[package]]
-name = "soundcraft-playback"
+name = "gensound-playback"
 version = "0.21.0"
 dependencies = [
  "cpal",
@@ -6652,21 +6652,21 @@ dependencies = [
  "midir",
  "serde",
  "serde_json",
- "soundcraft-dsp",
- "soundcraft-mix",
- "soundcraft-model",
- "soundcraft-time",
+ "gensound-dsp",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-time",
 ]
 
 [[package]]
-name = "soundcraft-time"
+name = "gensound-time"
 version = "0.21.0"
 dependencies = [
  "craft-time",
 ]
 
 [[package]]
-name = "soundcraft-ui-egui"
+name = "gensound-ui-egui"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
@@ -6687,24 +6687,24 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "soundcraft-au-host",
- "soundcraft-clap-host",
- "soundcraft-dsp",
- "soundcraft-engine",
- "soundcraft-midi",
- "soundcraft-mix",
- "soundcraft-model",
- "soundcraft-playback",
- "soundcraft-time",
- "soundcraft-video",
- "soundcraft-vst3-host",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-engine",
+ "gensound-midi",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-playback",
+ "gensound-time",
+ "gensound-video",
+ "gensound-vst3-host",
  "toml",
  "web-time",
  "zbus",
 ]
 
 [[package]]
-name = "soundcraft-video"
+name = "gensound-video"
 version = "0.21.0"
 dependencies = [
  "craft-media",
@@ -6715,7 +6715,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "soundcraft-vst3-host"
+name = "gensound-vst3-host"
 version = "0.21.0"
 dependencies = [
  "libc",
@@ -6725,7 +6725,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "serde",
- "soundcraft-dsp",
+ "gensound-dsp",
  "thiserror 2.0.21",
  "vst3",
  "windows-sys 0.61.2",
@@ -6733,7 +6733,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "soundcraft-web"
+name = "gensound-web"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
@@ -6744,10 +6744,10 @@ dependencies = [
  "log",
  "rfd",
  "serde_json",
- "soundcraft-engine",
- "soundcraft-model",
- "soundcraft-playback",
- "soundcraft-ui-egui",
+ "gensound-engine",
+ "gensound-model",
+ "gensound-playback",
+ "gensound-ui-egui",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

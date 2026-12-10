@@ -3,28 +3,28 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 const WINDOW: egui::Vec2 = egui::vec2(1920.0, 1032.0);
 /// The Smart masks type's and the Smart materials type's positions in the shelf's type row (its table is crate-private)
 const SMART_MASKS_TYPE: usize = 2;
 const SMART_MATERIALS_TYPE: usize = 1;
 
-fn harness(prepare: impl FnOnce(&mut texturecraft_engine::Session)) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(prepare: impl FnOnce(&mut gentexture_engine::Session)) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     prepare(&mut session);
     let mut harness = Harness::builder()
         .with_size(WINDOW)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(4);
     harness
 }
 
 /// A new fill layer called `name`, with a mask of two effects when `masked`
-fn add_layer(session: &mut texturecraft_engine::Session, name: &str, masked: bool) -> LayerId {
+fn add_layer(session: &mut gentexture_engine::Session, name: &str, masked: bool) -> LayerId {
     let layer = LayerId(execute(session, "layer.add.fill", &Value::Null).unwrap()["layer"].as_u64().unwrap());
     execute(session, "layer.rename", &json!({"layer": layer.0, "name": name})).unwrap();
     if masked {
@@ -35,7 +35,7 @@ fn add_layer(session: &mut texturecraft_engine::Session, name: &str, masked: boo
     layer
 }
 
-fn mask_effect_count(harness: &Harness<'_, TextureCraftApp>, layer: LayerId) -> usize {
+fn mask_effect_count(harness: &Harness<'_, GenTextureApp>, layer: LayerId) -> usize {
     harness.state().session.doc.project.layer(layer).unwrap().mask.as_ref().map_or(0, |mask| mask.effects.len())
 }
 
@@ -61,7 +61,7 @@ fn create_smart_mask_is_off_for_a_layer_without_a_mask() {
 
 #[test]
 fn a_saved_smart_mask_is_listed_with_the_smart_masks_and_applies_to_the_selected_layer() {
-    let mut saved = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut saved = gentexture_engine::sample_session(256, 64).unwrap();
     let source = add_layer(&mut saved, "Source", true);
     let dir = std::env::temp_dir().join(format!("tc-ui-smart-mask-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

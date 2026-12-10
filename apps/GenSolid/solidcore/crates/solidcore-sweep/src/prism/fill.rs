@@ -1,7 +1,7 @@
 //! Filling a channel: the region between two walls, closed across their open ends by a face
 //! of a chosen contour, as a planar section.
 //!
-//! Not upstream: SolidCraft's own (#15132, #18500). Generic geometry for any client: a
+//! Not upstream: GenSolid's own (#15132, #18500). Generic geometry for any client: a
 //! [`Channel`] (two walls and, where given, the normal the depth is measured along) and
 //! [`FillOptions`] (each face's [`Contour`] and a depth) give [`fill`], which returns the
 //! filled section ([`Filled`]) or a typed refusal with the nearest size that builds

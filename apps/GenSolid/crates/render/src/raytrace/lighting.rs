@@ -3,9 +3,9 @@
 //! Visibility is supplied separately for every light by the ray-tracing consumer.
 
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
-use solidcraft_viewport::surface::{OpaqueSurface, unit_direction};
+use gensolid_viewport::surface::{OpaqueSurface, unit_direction};
 
 use super::{Result, TraceError};
 

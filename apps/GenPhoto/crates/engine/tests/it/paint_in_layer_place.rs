@@ -1,10 +1,10 @@
 //! Tests that run paint commands, moved from the engine-core `layer_place` tests: 4 test(s).
 
-use photocraft_doc::{Document, LayerId};
+use genphoto_doc::{Document, LayerId};
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 
 /// Background, then `A` and `B` (`B` active).
 fn session() -> (Session, LayerId, LayerId) {

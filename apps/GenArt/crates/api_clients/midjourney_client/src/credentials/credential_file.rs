@@ -13,7 +13,7 @@ use uuid_utils::uuid::generate_random_uuid;
 
 use crate::utils::midjourney_browser_profile::MIDJOURNEY_USER_AGENT;
 
-/// Midjourney's slice of ArtCraftX's credential format. Other accounts retain
+/// Midjourney's slice of GenArtX's credential format. Other accounts retain
 /// their existing storage. Websocket tokens are deliberately never persisted.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct MidjourneyCredential {

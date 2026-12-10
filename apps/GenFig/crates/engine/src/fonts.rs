@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
+use genfig_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -40,13 +40,13 @@ impl Missing {
 fn shown_in(family: &str, styles: &BTreeSet<String>) -> Vec<String> {
     let regular = BTreeSet::from(["Regular".to_string()]);
     let styles = if styles.is_empty() { &regular } else { styles };
-    let found: BTreeSet<String> = styles.iter().filter_map(|style| figcraft_text::stand_in_family(family, style)).collect();
+    let found: BTreeSet<String> = styles.iter().filter_map(|style| genfig_text::stand_in_family(family, style)).collect();
     found.into_iter().collect()
 }
 
 /// The families `doc` names that the font database doesn't have, by name. On the desktop the
 /// installed fonts are indexed in the background: ask once that's done
-/// (`figcraft_text::installed_fonts_known`), or every installed family counts as missing.
+/// (`genfig_text::installed_fonts_known`), or every installed family counts as missing.
 pub fn missing(doc: &Document) -> Vec<Missing> {
     // Lower-case family → (spelling, the text layers that use it, the styles it is set in).
     let mut used: BTreeMap<String, (String, BTreeSet<NodeId>, BTreeSet<String>)> = BTreeMap::new();
@@ -57,7 +57,7 @@ pub fn missing(doc: &Document) -> Vec<Missing> {
         e.2.extend(style.map(str::to_string));
     });
     used.into_values()
-        .filter(|(family, ..)| !figcraft_text::has_family(family))
+        .filter(|(family, ..)| !genfig_text::has_family(family))
         .map(|(family, layers, styles)| Missing { source: source(&family), shown_in: shown_in(&family, &styles), family, layers: layers.len() })
         .collect()
 }
@@ -125,7 +125,7 @@ fn each_font(doc: &Document, mut f: impl FnMut(&str, Option<&str>, Option<NodeId
 /// or slant is named too, with that face (#3447).
 pub fn missing_warning(family: &str, styles: &[String]) -> Option<String> {
     let family = family.trim();
-    if family.is_empty() || figcraft_text::has_family(family) || !figcraft_text::installed_fonts_known() {
+    if family.is_empty() || genfig_text::has_family(family) || !genfig_text::installed_fonts_known() {
         return None;
     }
     let next = match source(family) {
@@ -140,7 +140,7 @@ pub fn missing_warning(family: &str, styles: &[String]) -> Option<String> {
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
         .filter_map(|s| {
-            let face = figcraft_text::find_face(family, s)?;
+            let face = genfig_text::find_face(family, s)?;
             (!face.draws_style(s)).then(|| format!(", in {} ({s} not available)", face.style))
         })
         .collect();
@@ -299,7 +299,7 @@ pub fn refit(doc: &mut Document, under: Option<&[NodeId]>, families: Option<&[St
                     || t.spans().iter().any(|(_, _, st)| w.contains(&st.font_family.trim().to_lowercase()))
             };
             want.as_ref().is_none_or(uses)
-                && figcraft_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
+                && genfig_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         })
         .map(|n| n.id)
         .collect();

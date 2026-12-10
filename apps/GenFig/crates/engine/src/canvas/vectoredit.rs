@@ -38,8 +38,8 @@ mod width_sides_tests;
 #[cfg(test)]
 mod width_tests;
 
-use figcraft_doc::{Corners, Document, HandleMirroring, NodeId, NodeKind, StrokeAlign, StrokeCap, StrokeJoin, VectorNetwork, Vertex, WindingRule};
-use figcraft_geom::{Affine, Point, Rect, Vec2};
+use genfig_doc::{Corners, Document, HandleMirroring, NodeId, NodeKind, StrokeAlign, StrokeCap, StrokeJoin, VectorNetwork, Vertex, WindingRule};
+use genfig_geom::{Affine, Point, Rect, Vec2};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -454,12 +454,12 @@ pub fn ensure_vector(doc: &mut Document, id: NodeId) -> Result<()> {
     if !n.kind.is_shape() && !matches!(n.kind, NodeKind::BooleanOp { .. }) {
         return Err(EngineError::Other(format!("{} layers can't be edited as vectors", n.kind.label())));
     }
-    let (path, rule) = figcraft_render::node_outline(doc, &n).ok_or_else(|| EngineError::Other("no outline".into()))?;
+    let (path, rule) = genfig_render::node_outline(doc, &n).ok_or_else(|| EngineError::Other("no outline".into()))?;
     let mut net = VectorNetwork::from_path(&path);
     if matches!(n.kind, NodeKind::Line) {
         net.regions.clear();
     }
-    if rule == figcraft_render::FillRule::EvenOdd {
+    if rule == genfig_render::FillRule::EvenOdd {
         for r in &mut net.regions {
             r.winding = WindingRule::EvenOdd;
         }
@@ -573,7 +573,7 @@ pub fn hit(doc: &Document, ve: &VectorEdit, p: Point, tol: f64) -> Option<VHit> 
         (_, Some((index, _))) => return Some(VHit::Vertex { index }),
         (None, None) => {}
     }
-    use figcraft_geom::kurbo::ParamCurveNearest;
+    use genfig_geom::kurbo::ParamCurveNearest;
     let nearest_seg = (0..net.segments.len())
         .filter_map(|si| {
             let near = net.cubic(si)?.nearest(lp, 0.01);
@@ -619,7 +619,7 @@ pub fn overlay(doc: &Document, ve: &VectorEdit) -> Option<EditOverlay> {
     // The loops as the fill draws them: rounded with the layer's smoothing, an open loop follows a
     // segment joining its ends.
     let smoothing = doc.node(ve.id).map_or(0.0, |n| n.corners.smoothing);
-    let drawn = figcraft_doc::geometry::drawn_network(net, smoothing);
+    let drawn = genfig_doc::geometry::drawn_network(net, smoothing);
     let filled = drawn.as_ref();
     let fill_edges = filled
         .regions
@@ -1546,7 +1546,7 @@ pub fn paint_all(doc: &mut Document, id: NodeId, pts: &[Point]) -> Result<bool> 
     .ok_or_else(|| bad("vector.edit.paint", "click inside a closed area"))?;
     let n = doc.get_mut(id)?;
     if filled && n.fills.iter().all(|f| !f.visible) {
-        let default = figcraft_color::Paint::solid(figcraft_color::Color::DEFAULT_SHAPE);
+        let default = genfig_color::Paint::solid(genfig_color::Color::DEFAULT_SHAPE);
         let targets: std::collections::BTreeSet<usize> = match &n.kind {
             NodeKind::Vector { network } => pts.iter().filter_map(|point| network.region_at(*point)).collect(),
             _ => std::collections::BTreeSet::new(),
@@ -1566,7 +1566,7 @@ pub fn paint_all(doc: &mut Document, id: NodeId, pts: &[Point]) -> Result<bool> 
 
 /// The fills the Fill section shows for layer `id` while regions of it are selected in edit
 /// mode: see [`selected_regions_fills`].
-pub fn selected_region_fills(s: &Session, id: NodeId) -> Option<Option<Vec<figcraft_color::Paint>>> {
+pub fn selected_region_fills(s: &Session, id: NodeId) -> Option<Option<Vec<genfig_color::Paint>>> {
     selected_regions_fills(s, &[id])
 }
 
@@ -1574,7 +1574,7 @@ pub fn selected_region_fills(s: &Session, id: NodeId) -> Option<Option<Vec<figcr
 /// mode (in one edited layer or several): the stack those regions share (their own, else their
 /// layer's), `Some(None)` when they differ (mixed), `None` when none of them is selected (the
 /// layers' fills show). The fill commands edit the same regions then (#1875).
-pub fn selected_regions_fills(s: &Session, ids: &[NodeId]) -> Option<Option<Vec<figcraft_color::Paint>>> {
+pub fn selected_regions_fills(s: &Session, ids: &[NodeId]) -> Option<Option<Vec<genfig_color::Paint>>> {
     let doc = s.doc().ok()?;
     let mut stacks = selected_regions(s, ids)?.into_iter().flat_map(|(id, regions)| {
         let (node, net) = (doc.node(id), network(doc, id));

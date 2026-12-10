@@ -9,8 +9,8 @@
     "outcome": "solid_or_refused",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#168",
-      "tangency-labs/solidcraft#3841"
+      "tangency-labs/gensolid#168",
+      "tangency-labs/gensolid#3841"
     ],
     "volume_mm3": 2475.5750110287568,
     "what": "a rim on a coin's top face that meets the coin along one circle only (no shared area, no shared volume): it must not be joined into it"
@@ -41,8 +41,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#168",
-    "tangency-labs/solidcraft#3841"
+    "tangency-labs/gensolid#168",
+    "tangency-labs/gensolid#3841"
   ],
   "traced_ops": [
     "extrude",
@@ -58,7 +58,7 @@
   "ungraded": [],
   "what": "a rim on a coin's top face that meets the coin along one circle only (no shared area, no shared volume): it must not be joined into it",
   "why_not": [
-    "body \"Coin\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Coin (1)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Coin\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Coin (1)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

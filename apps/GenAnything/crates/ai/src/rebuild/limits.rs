@@ -6,9 +6,9 @@
 //! the build's feed says it instead. Each is told once: the project's `limits_to_tell` is cleared.
 
 use super::spending::{MAX_LIMIT, usd};
-use craft_anything_engine::inbox::Answer;
-use craft_anything_engine::workspace::LimitsToTell;
-use craft_anything_evidence::{ErrorCode, ToolError};
+use genanything_engine::inbox::Answer;
+use genanything_engine::workspace::LimitsToTell;
+use genanything_evidence::{ErrorCode, ToolError};
 
 /// The new-project card's choices. The app keeps its own copy of the settings, so when the person
 /// picks [`START_EVERY`] there it turns the setting off itself too.

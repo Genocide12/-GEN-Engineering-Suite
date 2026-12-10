@@ -3,10 +3,10 @@
 //! placeholders of the issue are tested in `synthetic.rs` and `placeholders.rs`.
 
 use crate::import::helpers::visit;
-use effectcraft_aep::import::{ImportOptions, ImportResult, LossCategory, import};
-use effectcraft_aep::{Body, Chunk, parse, write};
-use effectcraft_keyframe::Value;
-use effectcraft_project::Project;
+use geneffect_aep::import::{ImportOptions, ImportResult, LossCategory, import};
+use geneffect_aep::{Body, Chunk, parse, write};
+use geneffect_keyframe::Value;
+use geneffect_project::Project;
 
 const SYNTHETIC: &[u8] = include_bytes!("../../fixtures/synthetic.aep");
 

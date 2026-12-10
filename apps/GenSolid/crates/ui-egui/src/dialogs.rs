@@ -3,19 +3,19 @@
 //! changes the design itself. Things selected before the command starts become its input.
 
 use cad_geom::det::DetMath;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 use std::hash::{Hash, Hasher};
 
 use cad_values::Vec3;
 use serde_json::{Map, Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::Session;
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::doc::{
+use gensolid_engine::Sel;
+use gensolid_engine::Session;
+use gensolid_engine::doc::expr::Kind as ValueKind;
+use gensolid_engine::doc::{
     AxisRef, Direction, DomeShape, FeatureKind, FilletStyle, HoleKind, Operation, PatternAddress, PatternDistance, PatternKind, PatternMember,
     PlaneRef, ProfileSel, ThinSide,
 };
-use solidcraft_engine::geom::Aabb3;
+use gensolid_engine::geom::Aabb3;
 
 use crate::SolveApp;
 use crate::selection::{
@@ -24,7 +24,7 @@ use crate::selection::{
 };
 use crate::tool_modifiers::{Audit, Scope, ToolModifiers};
 use crate::viewport::Hit;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 #[path = "dialogs_auto.rs"]
 mod auto;
@@ -424,7 +424,7 @@ crate::dialog_descriptor::dialog_descriptors! {
                 rail_type: usize,
                 tip: usize,
                 /// How smoothly each end meets its section's extrusion (#20545), [first, last].
-                continuity: [solidcraft_engine::kernel::Continuity; 2],
+                continuity: [gensolid_engine::kernel::Continuity; 2],
             },
             /// Sweep a profile along a path of sketch curves.
             Sweep {
@@ -805,7 +805,7 @@ pub struct HoleOpts {
     pub thread: String,
     /// The tapped thread's series in the Series row: the designation's, and the one chosen last
     /// while a designation is being typed.
-    pub thread_series: solidcraft_engine::doc::thread_forms::ThreadItem,
+    pub thread_series: gensolid_engine::doc::thread_forms::ThreadItem,
     /// Tap type: a clearance hole for a bolt (the command's `clearance` and `fit`, ISO 273).
     pub clearance: bool,
     /// The bolt size a clearance hole is for, as `clearance` takes it (`M4`).
@@ -835,7 +835,7 @@ pub struct HoleOpts {
     pub thread_full_depth: bool,
     pub thread_depth: String,
     /// The tapped thread's hand (right or left).
-    pub hand: solidcraft_engine::doc::thread_forms::ThreadHand,
+    pub hand: gensolid_engine::doc::thread_forms::ThreadHand,
     /// The tapped thread cut into the wall, not only listed.
     pub modeled: bool,
     /// A modelled tapped thread's inner end, towards the bottom: square or a fade.
@@ -875,7 +875,7 @@ impl Default for HoleOpts {
             tip_angle: "118 deg".into(),
             tapped: false,
             thread: "M5".into(),
-            thread_series: solidcraft_engine::doc::thread_forms::default_series(),
+            thread_series: gensolid_engine::doc::thread_forms::default_series(),
             clearance: false,
             clearance_size: "M4".into(),
             clearance_fit: crate::dialogs_hole::NORMAL_FIT,
@@ -889,7 +889,7 @@ impl Default for HoleOpts {
             refs: Default::default(),
             thread_full_depth: true,
             thread_depth: "10 mm".into(),
-            hand: solidcraft_engine::doc::thread_forms::ThreadHand::Right,
+            hand: gensolid_engine::doc::thread_forms::ThreadHand::Right,
             modeled: false,
             ease_out: crate::dialogs_thread::Ease::default(),
             drill: None,
@@ -1115,7 +1115,7 @@ impl DialogComputation {
         })
     }
 
-    fn compute(self) -> Result<solidcraft_engine::ComputedCommands, String> {
+    fn compute(self) -> Result<gensolid_engine::ComputedCommands, String> {
         match self.editing {
             Some(state) => self.session.compute_editor_commands(&self.cmds, &state.source, state.original),
             None => self.session.compute_commands(&self.cmds, self.marker),
@@ -1124,7 +1124,7 @@ impl DialogComputation {
     }
 }
 
-fn adopt_dialog(app: &mut SolveApp, mut prepared: solidcraft_engine::ComputedCommands, d: &Dialog) -> Result<(), String> {
+fn adopt_dialog(app: &mut SolveApp, mut prepared: gensolid_engine::ComputedCommands, d: &Dialog) -> Result<(), String> {
     if app.file_load_holds() || app.file_picker_busy() {
         return Err("a file operation is in progress".into());
     }
@@ -1149,18 +1149,18 @@ fn adopt_dialog(app: &mut SolveApp, mut prepared: solidcraft_engine::ComputedCom
 
 /// A complete feature transaction, evaluated without changing the displayed session.
 pub struct Applying {
-    pub(crate) done: std::sync::mpsc::Receiver<Result<solidcraft_engine::ComputedCommands, String>>,
-    pub(crate) ready: Option<Result<solidcraft_engine::ComputedCommands, String>>,
+    pub(crate) done: std::sync::mpsc::Receiver<Result<gensolid_engine::ComputedCommands, String>>,
+    pub(crate) ready: Option<Result<gensolid_engine::ComputedCommands, String>>,
     pub(crate) seen: bool,
     /// When OK was pressed (ms).
     pub(crate) started: f64,
     pub(crate) cmds: Vec<(String, Value)>,
-    pub(crate) progress: std::sync::Arc<solidcraft_engine::doc::progress::Progress>,
-    pub(crate) quality: solidcraft_engine::doc::display_quality::DisplayQuality,
+    pub(crate) progress: std::sync::Arc<gensolid_engine::doc::progress::Progress>,
+    pub(crate) quality: gensolid_engine::doc::display_quality::DisplayQuality,
 }
 
 impl Applying {
-    fn finished(&mut self) -> Option<Result<solidcraft_engine::ComputedCommands, String>> {
+    fn finished(&mut self) -> Option<Result<gensolid_engine::ComputedCommands, String>> {
         if !self.seen {
             self.seen = true;
             return None;
@@ -1183,7 +1183,7 @@ impl Drop for Applying {
 thread_local! {
     /// The display quality another window in the process sets between this thread's window
     /// setting up its frame and adopting a result ([`other_window_draws_at`]).
-    static OTHER_WINDOW_QUALITY: std::cell::Cell<Option<solidcraft_engine::doc::display_quality::DisplayQuality>> =
+    static OTHER_WINDOW_QUALITY: std::cell::Cell<Option<gensolid_engine::doc::display_quality::DisplayQuality>> =
         const { std::cell::Cell::new(None) };
 }
 
@@ -1192,7 +1192,7 @@ thread_local! {
 /// before OK's result is adopted and the viewport keys and draws its scenes: what the other tests'
 /// windows do on a busy test run.
 #[cfg(test)]
-pub(crate) fn other_window_draws_at(quality: solidcraft_engine::doc::display_quality::DisplayQuality) -> impl Drop {
+pub(crate) fn other_window_draws_at(quality: gensolid_engine::doc::display_quality::DisplayQuality) -> impl Drop {
     struct Restore;
     impl Drop for Restore {
         fn drop(&mut self) {
@@ -1206,15 +1206,15 @@ pub(crate) fn other_window_draws_at(quality: solidcraft_engine::doc::display_qua
 #[cfg(test)]
 pub(crate) fn another_window_sets_quality() {
     if let Some(quality) = OTHER_WINDOW_QUALITY.with(std::cell::Cell::get) {
-        solidcraft_engine::doc::display_quality::set_current(quality);
+        gensolid_engine::doc::display_quality::set_current(quality);
     }
 }
 
 /// How long OK waits before displaying its computing state.
 pub const APPLY_AT_ONCE: std::time::Duration = std::time::Duration::from_millis(150);
 
-fn display_quality(app: &SolveApp) -> solidcraft_engine::doc::display_quality::DisplayQuality {
-    solidcraft_engine::doc::display_quality::DisplayQuality::parse(&app.preferences.display_quality).unwrap_or_default()
+fn display_quality(app: &SolveApp) -> gensolid_engine::doc::display_quality::DisplayQuality {
+    gensolid_engine::doc::display_quality::DisplayQuality::parse(&app.preferences.display_quality).unwrap_or_default()
 }
 
 /// Whether OK computes the dialog's commands as one transaction, beside the window where it can:
@@ -1252,12 +1252,12 @@ pub(crate) fn begin_applying(app: &SolveApp, d: &Dialog) -> Option<Applying> {
 #[cfg(not(target_arch = "wasm32"))]
 fn start_applying(
     cmds: Vec<(String, Value)>,
-    quality: solidcraft_engine::doc::display_quality::DisplayQuality,
+    quality: gensolid_engine::doc::display_quality::DisplayQuality,
     started: f64,
     wait: std::time::Duration,
-    compute: impl FnOnce() -> Result<solidcraft_engine::ComputedCommands, String> + Send + 'static,
+    compute: impl FnOnce() -> Result<gensolid_engine::ComputedCommands, String> + Send + 'static,
 ) -> Applying {
-    let progress = std::sync::Arc::new(solidcraft_engine::doc::progress::Progress::default());
+    let progress = std::sync::Arc::new(gensolid_engine::doc::progress::Progress::default());
     let watching = progress.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     let worker = std::thread::Builder::new().name("apply".into());
@@ -1266,7 +1266,7 @@ fn start_applying(
     #[cfg(target_os = "windows")]
     let worker = worker.stack_size(8 * 1024 * 1024);
     let worker = worker.spawn(move || {
-        let result = solidcraft_engine::doc::progress::watch(watching.clone(), || {
+        let result = gensolid_engine::doc::progress::watch(watching.clone(), || {
             let prepared = compute()?;
             if watching.is_cancelled() {
                 return Err("feature computation cancelled".into());
@@ -1291,12 +1291,12 @@ fn start_applying(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn warm_applying(app: &SolveApp, prepared: solidcraft_engine::ComputedCommands, cmds: Vec<(String, Value)>, started: f64) -> Option<Applying> {
+fn warm_applying(app: &SolveApp, prepared: gensolid_engine::ComputedCommands, cmds: Vec<(String, Value)>, started: f64) -> Option<Applying> {
     Some(start_applying(cmds, display_quality(app), started, std::time::Duration::ZERO, move || Ok(prepared)))
 }
 
 #[cfg(target_arch = "wasm32")]
-fn warm_applying(_app: &SolveApp, _prepared: solidcraft_engine::ComputedCommands, _cmds: Vec<(String, Value)>, _started: f64) -> Option<Applying> {
+fn warm_applying(_app: &SolveApp, _prepared: gensolid_engine::ComputedCommands, _cmds: Vec<(String, Value)>, _started: f64) -> Option<Applying> {
     None
 }
 
@@ -1627,7 +1627,7 @@ impl Dialog {
                 vec![SelInput::new("Mesh body", BODIES, false), SelInput::new("Plane", PLANES | PLANAR_FACES, false)],
             ),
             // Plane, Axis and Point open as the method their picks call for (`dialogs_auto`).
-            _ if solidcraft_engine::cmd::is_construct_tool(id) => return auto::start(app, id),
+            _ if gensolid_engine::cmd::is_construct_tool(id) => return auto::start(app, id),
             "construct.plane.midplane" => Dialog::new(
                 Kind::Midplane,
                 vec![SelInput::new("First plane", PLANES | PLANAR_FACES, false), SelInput::new("Second plane", PLANES | PLANAR_FACES, false)],
@@ -1733,7 +1733,7 @@ impl Dialog {
                     rail_fit: 0,
                     rail_type: 0,
                     tip: 0,
-                    continuity: [solidcraft_engine::kernel::Continuity::G0; 2],
+                    continuity: [gensolid_engine::kernel::Continuity::G0; 2],
                 },
                 {
                     let [rail, rail2] = crate::dialogs_sweep::rail_inputs();
@@ -2138,7 +2138,7 @@ impl Dialog {
                         return None;
                     }
                     let curve = sketch.sketch.curves.get(sketch.sketch.curve_index(id)?)?;
-                    (curve.construction && matches!(curve.kind, solidcraft_engine::sketch::CurveKind::Line { .. })).then_some(curve)
+                    (curve.construction && matches!(curve.kind, gensolid_engine::sketch::CurveKind::Line { .. })).then_some(curve)
                 });
                 if let Some(line) = lines.next()
                     && lines.next().is_none()
@@ -2620,7 +2620,7 @@ impl Dialog {
         let mut faces = Vec::new();
         for (name, points) in by_body {
             if let Some(body) = state.body(name) {
-                faces.extend(solidcraft_engine::doc::tangent_face_chain(body, &points).into_iter().map(|(index, point)| Sel::Face {
+                faces.extend(gensolid_engine::doc::tangent_face_chain(body, &points).into_iter().map(|(index, point)| Sel::Face {
                     body: name.to_string(),
                     index,
                     point,
@@ -2636,7 +2636,7 @@ impl Dialog {
 
     /// The other edges or sketch curves a Plane or Point Along Path runs along when its Tangent
     /// chain is on: the rest of the picked edge's or curve's chain, as the plane walks it
-    /// ([`solidcraft_engine::doc::construct::along_path_chain`]), so the whole path lights up, not
+    /// ([`gensolid_engine::doc::construct::along_path_chain`]), so the whole path lights up, not
     /// only the edge picked (#26900). They are never added to the input.
     fn path_chain_edges(&self, s: &Session) -> Option<std::sync::Arc<[Sel]>> {
         if !matches!(self.kind, Kind::PathPlane { chain: true, .. } | Kind::Construct { chain: Some(true), .. }) {
@@ -2655,7 +2655,7 @@ impl Dialog {
             Sel::Edge { body, index, .. } => {
                 let b = state.body(body)?;
                 let m = b.mesh();
-                solidcraft_engine::doc::construct::along_path_chain(b, *index)
+                gensolid_engine::doc::construct::along_path_chain(b, *index)
                     .into_iter()
                     .filter(|i| i != index)
                     .filter_map(|i| m.edges.get(i).map(|e| Sel::Edge { body: body.clone(), index: i, point: polyline_mid(e) }))
@@ -2673,7 +2673,7 @@ impl Dialog {
                     found.next().filter(|_| found.next().is_none()).map(|ss| ss.feature)
                 };
                 let source = sketch.or(kept).or_else(holding)?;
-                solidcraft_engine::doc::construct::along_path_sketch_chain(&state, source, id)
+                gensolid_engine::doc::construct::along_path_sketch_chain(&state, source, id)
                     .into_iter()
                     .filter(|other| other != id)
                     .map(|other| Sel::SketchCurve { id: other, sketch: Some(source) })
@@ -2910,7 +2910,7 @@ impl Dialog {
             .first()
             .and_then(|p| profile_plane(s, p))
             .zip(profile_plane(s, profile))
-            .is_some_and(|(a, b)| solidcraft_kernel::planar::same_plane(&a, &b))
+            .is_some_and(|(a, b)| gensolid_kernel::planar::same_plane(&a, &b))
     }
 
     /// With automatic To Object enabled and profiles picked, a face or vertex off their plane,
@@ -3518,7 +3518,7 @@ impl Dialog {
                 let model = st.body(body);
                 inp.items.retain(|pick| {
                     let Sel::Face { body: b, point, .. } = pick else { return true };
-                    b != body || !model.is_some_and(|m| solidcraft_engine::doc::tangent_face_chain(m, &[*point]).iter().any(|(f, _)| f == index))
+                    b != body || !model.is_some_and(|m| gensolid_engine::doc::tangent_face_chain(m, &[*point]).iter().any(|(f, _)| f == index))
                 });
             }
             // A point the path holds twice is in two pairs: the other pair keeps its own.
@@ -3587,7 +3587,7 @@ fn fillet_edges(s: &Session, sel: &Sel, chain: bool) -> Vec<Sel> {
 
 /// What a pick into an input with Tangent Chain on stands for: an edge with every edge that
 /// continues it smoothly as a curve, from the model's exact edges
-/// ([`solidcraft_engine::doc::ModelBody::curve_chain`]), the pick first; anything else alone.
+/// ([`gensolid_engine::doc::ModelBody::curve_chain`]), the pick first; anything else alone.
 fn curve_edges(s: &Session, sel: &Sel) -> Vec<Sel> {
     let mut out = vec![sel.clone()];
     if let Sel::Edge { body, index, .. } = sel
@@ -3610,8 +3610,8 @@ const VERTEX_TOLERANCE: f64 = 1e-6;
 
 /// A picked face's edges but its seams and its smooth joins with a round, which leave nothing to
 /// fillet. The Fillet dialog asks at every frame, so which edges are smooth is remembered with the
-/// body ([`solidcraft_engine::doc::ModelBody::smooth_edges`]).
-fn face_round_edges(b: &solidcraft_engine::doc::ModelBody, face: usize) -> Vec<usize> {
+/// body ([`gensolid_engine::doc::ModelBody::smooth_edges`]).
+fn face_round_edges(b: &gensolid_engine::doc::ModelBody, face: usize) -> Vec<usize> {
     let m = b.mesh();
     let edges: Vec<usize> = m
         .face_edges(u32::try_from(face).unwrap_or(u32::MAX))
@@ -3705,7 +3705,7 @@ pub(crate) fn fillet_least_setback(ctx: &egui::Context, s: &Session, items: &[Se
     let least = bodies
         .iter()
         .filter_map(|b| st.body(b))
-        .flat_map(|b| corners.iter().filter_map(|c| solidcraft_engine::doc::kernel::fillet_least_setback(&b.body, *c, radius).ok().flatten()))
+        .flat_map(|b| corners.iter().filter_map(|c| gensolid_engine::doc::kernel::fillet_least_setback(&b.body, *c, radius).ok().flatten()))
         .reduce(f64::max);
     ctx.data_mut(|d| d.insert_temp(id, (key, least)));
     least
@@ -3797,7 +3797,7 @@ fn invert_extrude_profiles(d: &mut Dialog, s: &Session) -> bool {
 /// The profiles of a sketch that aren't the island inside another profile's hole: a circle in a
 /// rectangle gives the rectangle-with-hole and the disc, and taking both would fill the hole.
 /// Loops are compared as sets of curve ids, so where a loop starts or which way it runs doesn't matter.
-fn outermost_profiles(profiles: &[solidcraft_engine::sketch::Profile]) -> impl Iterator<Item = usize> + '_ {
+fn outermost_profiles(profiles: &[gensolid_engine::sketch::Profile]) -> impl Iterator<Item = usize> + '_ {
     let key = |ids: &[String]| {
         let mut v = ids.to_vec();
         v.sort();
@@ -3812,12 +3812,12 @@ fn outermost_profiles(profiles: &[solidcraft_engine::sketch::Profile]) -> impl I
 /// alone make no profile. Drawn profiles are found without the references, so they are not
 /// entries of `ss.profiles`; a profile of `ss` is taken when it lies in one of them, which also
 /// takes every piece of a drawn region that a projected edge cuts in two.
-fn drawn_profiles(ss: &solidcraft_engine::doc::SolvedSketch) -> Vec<usize> {
-    let drawn = solidcraft_engine::sketch::find_drawn_profiles(&ss.sketch);
+fn drawn_profiles(ss: &gensolid_engine::doc::SolvedSketch) -> Vec<usize> {
+    let drawn = gensolid_engine::sketch::find_drawn_profiles(&ss.sketch);
     if drawn.is_empty() {
         return outermost_profiles(&ss.profiles).collect();
     }
-    let outermost: Vec<&solidcraft_engine::sketch::Profile> = outermost_profiles(&drawn).filter_map(|i| drawn.get(i)).collect();
+    let outermost: Vec<&gensolid_engine::sketch::Profile> = outermost_profiles(&drawn).filter_map(|i| drawn.get(i)).collect();
     ss.profiles
         .iter()
         .enumerate()
@@ -3892,16 +3892,16 @@ pub(crate) fn snaps_to_points(accept: Accept) -> bool {
 pub(crate) struct SnapPoints<'a> {
     /// Show Projected is off: no linked point is taken.
     hide_linked: bool,
-    shown: solidcraft_engine::view::SketchPointVisibility<'a>,
+    shown: gensolid_engine::view::SketchPointVisibility<'a>,
 }
 
 impl<'a> SnapPoints<'a> {
-    pub(crate) fn of(sk: &'a solidcraft_engine::sketch::Sketch) -> Self {
-        Self { hide_linked: sk.view.hide_projected, shown: solidcraft_engine::view::SketchPointVisibility::new(sk) }
+    pub(crate) fn of(sk: &'a gensolid_engine::sketch::Sketch) -> Self {
+        Self { hide_linked: sk.view.hide_projected, shown: gensolid_engine::view::SketchPointVisibility::new(sk) }
     }
 
     /// Does a face place snap to point `p` of the sketch?
-    pub(crate) fn takes(&self, p: &solidcraft_engine::sketch::SPoint) -> bool {
+    pub(crate) fn takes(&self, p: &gensolid_engine::sketch::SPoint) -> bool {
         self.shown.takes(p) && !(self.hide_linked && p.link.is_some())
     }
 }
@@ -4063,7 +4063,7 @@ mod face_snap_tests {
     /// asks for it several times a frame, and each lookup tessellates the body.
     #[test]
     fn a_planar_face_is_looked_up_once_per_model_state() {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length":40,"width":30,"height":20})).unwrap();
         let top = |s: &Session| {
             let st = s.world_state().unwrap();
@@ -4140,7 +4140,7 @@ mod face_snap_tests {
     /// the window on large parts), and each face is planar exactly when the mesh says so.
     #[test]
     fn hovering_cones_and_blends_for_a_sketch_plane_meshes_nothing() {
-        use solidcraft_kernel::api::record::brep::Surface;
+        use gensolid_kernel::api::record::brep::Surface;
         let mut h = crate::scenario::Harness::new();
         h.app.run("solid.cylinder", json!({"base": [0, 0, 0], "radius": 10, "height": 20, "body_name": "C"})).unwrap();
         h.app.run("solid.chamfer", json!({"body": "C", "edges": [[10, 0, 20]], "distance": 2})).unwrap();
@@ -4284,7 +4284,7 @@ fn sketch_curve_edge(s: &Session, sel: &Sel) -> Option<Sel> {
             if !m.edge_pickable(index) {
                 continue;
             }
-            let pts: Vec<Vec3> = e.iter().map(|p| solidcraft_engine::doc::apply_point(&place, *p)).collect();
+            let pts: Vec<Vec3> = e.iter().map(|p| gensolid_engine::doc::apply_point(&place, *p)).collect();
             let (Some(p), Some(q)) = (pts.first(), pts.last()) else { continue };
             if !((p.dist(a) < tol && q.dist(b) < tol) || (p.dist(b) < tol && q.dist(a) < tol)) {
                 continue;
@@ -4304,8 +4304,8 @@ fn sketch_curve_edge(s: &Session, sel: &Sel) -> Option<Sel> {
 /// Only a mesh body's face, or a surface of another kind, is judged by the mesh, measured once
 /// per body geometry ([`ModelBody::joint_faces`]).
 ///
-/// [`Body::planar_face`]: solidcraft_engine::kernel::Body::planar_face
-/// [`ModelBody::joint_faces`]: solidcraft_engine::doc::ModelBody::joint_faces
+/// [`Body::planar_face`]: gensolid_engine::kernel::Body::planar_face
+/// [`ModelBody::joint_faces`]: gensolid_engine::doc::ModelBody::joint_faces
 pub fn planar_face(s: &Session, body: &str, face: usize) -> Option<(Vec3, Vec3)> {
     let st = crate::open_meshing::session_world(s);
     let key = (body.to_string(), face);
@@ -4328,8 +4328,8 @@ pub fn planar_face(s: &Session, body: &str, face: usize) -> Option<(Vec3, Vec3)>
 }
 
 /// [`planar_face`] of one body, without the cache.
-fn face_plane(b: &solidcraft_engine::doc::ModelBody, face: usize) -> Option<(Vec3, Vec3)> {
-    use solidcraft_kernel::api::record::brep::Surface;
+fn face_plane(b: &gensolid_engine::doc::ModelBody, face: usize) -> Option<(Vec3, Vec3)> {
+    use gensolid_kernel::api::record::brep::Surface;
     if let Some(plane) = b.body.planar_face(face) {
         return Some((plane.origin, plane.normal()));
     }
@@ -4361,7 +4361,7 @@ fn face_plane(b: &solidcraft_engine::doc::ModelBody, face: usize) -> Option<(Vec
 /// Only New Sketch's picker asks this; the other inputs keep [`planar_face`]. A stop or re-entry
 /// of the kernel is not kept.
 ///
-/// [`Body::sketch_plane_of_face`]: solidcraft_engine::kernel::Body::sketch_plane_of_face
+/// [`Body::sketch_plane_of_face`]: gensolid_engine::kernel::Body::sketch_plane_of_face
 pub(crate) fn sketch_plane_face(s: &Session, body: &str, face: usize) -> Option<(Vec3, Vec3)> {
     let st = crate::open_meshing::session_world(s);
     let key = (body.to_string(), face);
@@ -4385,23 +4385,23 @@ pub(crate) fn sketch_plane_face(s: &Session, body: &str, face: usize) -> Option<
 }
 
 /// [`sketch_plane_face`] of one body, without the cache. The outer `None` is an undecided answer.
-fn sketch_plane(b: &solidcraft_engine::doc::ModelBody, face: usize) -> Option<Option<(Vec3, Vec3)>> {
+fn sketch_plane(b: &gensolid_engine::doc::ModelBody, face: usize) -> Option<Option<(Vec3, Vec3)>> {
     if b.body.is_mesh() {
         return Some(face_plane(b, face));
     }
     match b.body.sketch_plane_of_face(face) {
-        solidcraft_engine::kernel::SketchPlane::Flat(plane) => Some(Some((plane.origin, plane.normal()))),
-        solidcraft_engine::kernel::SketchPlane::NotFlat => Some(None),
-        solidcraft_engine::kernel::SketchPlane::Undecided => None,
+        gensolid_engine::kernel::SketchPlane::Flat(plane) => Some(Some((plane.origin, plane.normal()))),
+        gensolid_engine::kernel::SketchPlane::NotFlat => Some(None),
+        gensolid_engine::kernel::SketchPlane::Undecided => None,
     }
 }
 
 /// The fillet or chamfer feature whose blend a body face is (a piece or copy of one too).
 pub fn blend_feature(s: &Session, body: &str, face: usize) -> Option<u64> {
-    use solidcraft_engine::doc::persistent_name;
+    use gensolid_engine::doc::persistent_name;
     let st = crate::open_meshing::session_world(s);
     let b = st.body(body)?;
-    let names = solidcraft_engine::doc::naming::face_names(b);
+    let names = gensolid_engine::doc::naming::face_names(b);
     let name = names.get(face).filter(|n| persistent_name::is_blend(n))?;
     let f = s.doc.feature(persistent_name::made_by(name)?)?;
     matches!(f.kind, FeatureKind::Fillet { .. } | FeatureKind::Chamfer { .. }).then_some(f.id)
@@ -4413,14 +4413,14 @@ thread_local! {
     /// query, and an open Section Analysis on a face asks for its plane several times a frame.
     #[allow(clippy::type_complexity)]
     static FACE_PLANES: std::cell::RefCell<(
-        std::sync::Weak<solidcraft_engine::doc::ModelState>,
+        std::sync::Weak<gensolid_engine::doc::ModelState>,
         std::collections::HashMap<(String, usize), Option<(Vec3, Vec3)>>,
     )> = std::cell::RefCell::new((std::sync::Weak::new(), std::collections::HashMap::new()));
     /// [`sketch_plane_face`]'s faces, kept apart from [`FACE_PLANES`]: the two answer a blend or
     /// revolution differently.
     #[allow(clippy::type_complexity)]
     static SKETCH_PLANES: std::cell::RefCell<(
-        std::sync::Weak<solidcraft_engine::doc::ModelState>,
+        std::sync::Weak<gensolid_engine::doc::ModelState>,
         std::collections::HashMap<(String, usize), Option<(Vec3, Vec3)>>,
     )> = std::cell::RefCell::new((std::sync::Weak::new(), std::collections::HashMap::new()));
 }
@@ -4447,7 +4447,7 @@ pub(crate) fn put(p: &mut Value, list: &[(&str, &str)]) {
 }
 
 fn tr(text: &str) -> &str {
-    solidcraft_ui_text::tr_label(text)
+    gensolid_ui_text::tr_label(text)
 }
 
 /// The dialog's heading for `k`: a message id or label the header translates.
@@ -4650,7 +4650,7 @@ pub(crate) fn feature_of_face(s: &Session, body: &str, index: usize, p: Vec3) ->
     }) {
         return hit;
     }
-    let on_model = |st: &solidcraft_engine::doc::ModelState| {
+    let on_model = |st: &gensolid_engine::doc::ModelState| {
         st.bodies.iter().any(|b| {
             let m = b.mesh();
             let bb = m.bounds();
@@ -4964,7 +4964,7 @@ pub(crate) fn body_placement_path(s: &Session, body: &str) -> Option<Vec<u64>> {
 /// goes stale.
 pub(crate) struct PlacementPaths<'a> {
     s: &'a Session,
-    world: std::sync::Arc<solidcraft_engine::doc::ModelState>,
+    world: std::sync::Arc<gensolid_engine::doc::ModelState>,
     /// World body name to its first row's full placement path (as `find` takes the first row).
     rows: Option<std::collections::HashMap<String, Vec<u64>>>,
 }
@@ -5060,7 +5060,7 @@ pub(crate) fn component_origin_label(s: &Session, names: crate::prefs::OriginPla
     if s.doc.find_feature(name).is_some() {
         return None;
     }
-    let (path, item) = solidcraft_engine::origins::item(name)?;
+    let (path, item) = gensolid_engine::origins::item(name)?;
     let placement =
         path.iter().filter_map(|id| s.doc.occurrences.iter().find(|o| o.id == *id).map(|o| o.name.as_str())).collect::<Vec<_>>().join(" / ");
     Some(tr!("dialog.component_origin", placement = &placement, item = names.label(item)))
@@ -5222,23 +5222,23 @@ fn unresolved_coil_axis(d: &Dialog, s: &Session) -> bool {
 
 /// An explicit axis as its dialog holds it, in the world: the origin evaluated with the
 /// parameters (an untouched axis is restored as saved, expressions included:
-/// `solidcraft_engine::frames::to_local`). An origin that cannot be evaluated is kept as saved.
-pub(crate) fn line_axis_value(s: &Session, frame: &solidcraft_engine::doc::Mat, origin: &solidcraft_engine::doc::PointExpr, dir: Vec3) -> Value {
-    let dir_world = pt(solidcraft_engine::doc::apply_vector(frame, dir));
+/// `gensolid_engine::frames::to_local`). An origin that cannot be evaluated is kept as saved.
+pub(crate) fn line_axis_value(s: &Session, frame: &gensolid_engine::doc::Mat, origin: &gensolid_engine::doc::PointExpr, dir: Vec3) -> Value {
+    let dir_world = pt(gensolid_engine::doc::apply_vector(frame, dir));
     match s.doc.eval_point(origin) {
-        Ok(at) => json!({"origin": pt(solidcraft_engine::doc::apply_point(frame, at)), "dir": dir_world}),
+        Ok(at) => json!({"origin": pt(gensolid_engine::doc::apply_point(frame, at)), "dir": dir_world}),
         Err(_) => json!({"origin": origin, "dir": dir_world}),
     }
 }
 
 /// A Coil's saved axis line in world coordinates, its origin still written as the expressions it
 /// was given so that editing another field leaves it following its parameters.
-fn coil_line_axis_value(frame: &solidcraft_engine::doc::Mat, origin: &solidcraft_engine::doc::PointExpr, dir: Vec3) -> Value {
+fn coil_line_axis_value(frame: &gensolid_engine::doc::Mat, origin: &gensolid_engine::doc::PointExpr, dir: Vec3) -> Value {
     let mut origin = origin.clone();
-    if !solidcraft_engine::doc::is_identity(frame) {
-        solidcraft_engine::doc::map_point_expr(frame, &mut origin);
+    if !gensolid_engine::doc::is_identity(frame) {
+        gensolid_engine::doc::map_point_expr(frame, &mut origin);
     }
-    json!({"origin": origin, "dir": pt(solidcraft_engine::doc::apply_vector(frame, dir))})
+    json!({"origin": origin, "dir": pt(gensolid_engine::doc::apply_vector(frame, dir))})
 }
 
 fn stored_revolve_axis(kind: &Kind) -> Option<&Value> {
@@ -5324,7 +5324,7 @@ fn pick_text(
     let selected_text = text.strip_prefix("↖ ").unwrap_or(&text);
     let prompt = if filled { selected_text } else { empty_field_prompt(d, inp).unwrap_or(selected_text) };
     let input_hint =
-        || inp.tip.map_or_else(|| format!("{} (click to pick into this input)", hint(inp)), |id| solidcraft_ui_text::tr_by_id(id).to_string());
+        || inp.tip.map_or_else(|| format!("{} (click to pick into this input)", hint(inp)), |id| gensolid_ui_text::tr_by_id(id).to_string());
     let help = if let Some(reference) = stored_reference {
         if alignment.is_some() && !selected_text.is_empty() {
             format!("{selected_text}\n{}", input_hint())
@@ -5402,7 +5402,7 @@ impl PickEvents {
     fn note(
         &mut self,
         at: PickAt,
-        outcome: &solidcraft_panel_layout::form::PickOutcome,
+        outcome: &gensolid_panel_layout::form::PickOutcome,
         single: Option<&Sel>,
         gone: usize,
         item_at: impl Fn(usize) -> Option<Sel>,
@@ -5578,8 +5578,8 @@ pub(crate) fn input_rows_range(d: &mut Dialog, ui: &mut egui::Ui, s: &Session, n
         };
         let count = gone + faces.map_or_else(|| listing.as_ref().map_or(0, |rows| rows.len()), <[Sel]>::len);
         let turn_at = |index: usize| item_at(index).and_then(|item| crate::dialogs_frame::row_turn(s, &d.kind, i, item));
-        let mut outcome = solidcraft_panel_layout::form::PickOutcome::default();
-        let pick = solidcraft_panel_layout::form::GeometryPick {
+        let mut outcome = gensolid_panel_layout::form::PickOutcome::default();
+        let pick = gensolid_panel_layout::form::GeometryPick {
             label: inp.label,
             prompt: &text.prompt,
             help: &text.help,
@@ -5589,11 +5589,11 @@ pub(crate) fn input_rows_range(d: &mut Dialog, ui: &mut egui::Ui, s: &Session, n
             clearable: text.clearable,
             expanded,
             chain: inp.chain,
-            listed: (count != 0).then_some(solidcraft_panel_layout::form::PickList { count, label: &label_at, missing: gone, turn: Some(&turn_at) }),
+            listed: (count != 0).then_some(gensolid_panel_layout::form::PickList { count, label: &label_at, missing: gone, turn: Some(&turn_at) }),
         };
         let id = format!("pick_{i}");
         let field = crate::tool_form::Field::accessory(&id, crate::tool_form::Accessory::GeometryPick(&pick, &mut outcome));
-        let field = if let Some(tip) = inp.tip { field.with_help(solidcraft_ui_text::tr_by_id(tip)) } else { field };
+        let field = if let Some(tip) = inp.tip { field.with_help(gensolid_ui_text::tr_by_id(tip)) } else { field };
         crate::tool_form::render(ui, [field]);
         let single = if inp.multi { None } else { inp.items.first() };
         surrender |= events.note((i, inp.label), &outcome, single, gone, |row| item_at(row).cloned());
@@ -5624,8 +5624,8 @@ struct PickSlot {
 }
 
 impl PickSlot {
-    fn pick(&self) -> solidcraft_panel_layout::form::GeometryPick<'_> {
-        solidcraft_panel_layout::form::GeometryPick {
+    fn pick(&self) -> gensolid_panel_layout::form::GeometryPick<'_> {
+        gensolid_panel_layout::form::GeometryPick {
             label: self.at.1,
             prompt: &self.text.prompt,
             help: &self.text.help,
@@ -5635,7 +5635,7 @@ impl PickSlot {
             clearable: self.text.clearable,
             expanded: self.expanded,
             chain: self.chain,
-            listed: (!self.listed.is_empty()).then_some(solidcraft_panel_layout::form::PickList {
+            listed: (!self.listed.is_empty()).then_some(gensolid_panel_layout::form::PickList {
                 count: self.listed.len(),
                 label: &*self.list_label,
                 missing: 0,
@@ -5646,11 +5646,11 @@ impl PickSlot {
 
     fn field<'a>(
         &'a self,
-        pick: &'a solidcraft_panel_layout::form::GeometryPick<'a>,
-        outcome: &'a mut solidcraft_panel_layout::form::PickOutcome,
+        pick: &'a gensolid_panel_layout::form::GeometryPick<'a>,
+        outcome: &'a mut gensolid_panel_layout::form::PickOutcome,
     ) -> crate::tool_form::Field<'a> {
         let field = crate::tool_form::Field::accessory(&self.id, crate::tool_form::Accessory::GeometryPick(pick, outcome));
-        if let Some(tip) = self.tip { field.with_help(solidcraft_ui_text::tr_by_id(tip)) } else { field }
+        if let Some(tip) = self.tip { field.with_help(gensolid_ui_text::tr_by_id(tip)) } else { field }
     }
 }
 
@@ -5737,7 +5737,7 @@ impl PickSlots {
         Some(self.slots.swap_remove(at))
     }
 
-    fn put(&mut self, slot: PickSlot, outcome: &solidcraft_panel_layout::form::PickOutcome) {
+    fn put(&mut self, slot: PickSlot, outcome: &gensolid_panel_layout::form::PickOutcome) {
         let PickSlot { at, single, listed, .. } = slot;
         if outcome.shown {
             self.shown.push(at.1);
@@ -5759,7 +5759,7 @@ impl PickSlots {
         }
         let taken: Vec<Option<PickSlot>> = labels.iter().map(|label| self.take(label)).collect();
         let picks: Vec<_> = taken.iter().map(|slot| slot.as_ref().map(PickSlot::pick)).collect();
-        let mut outcomes: Vec<solidcraft_panel_layout::form::PickOutcome> = labels.iter().map(|_| Default::default()).collect();
+        let mut outcomes: Vec<gensolid_panel_layout::form::PickOutcome> = labels.iter().map(|_| Default::default()).collect();
         let result = {
             let mut extra =
                 taken.iter().zip(&picks).zip(outcomes.iter_mut()).map(|((slot, pick), outcome)| Some(slot.as_ref()?.field(pick.as_ref()?, outcome)));
@@ -5788,7 +5788,7 @@ impl PickSlots {
         crate::scenario::publish_count("dialog:unplaced_picks", unplaced.len() as f64);
         for label in unplaced {
             if let Some(slot) = self.take(label) {
-                let mut outcome = solidcraft_panel_layout::form::PickOutcome::default();
+                let mut outcome = gensolid_panel_layout::form::PickOutcome::default();
                 let pick = slot.pick();
                 host.show([slot.field(&pick, &mut outcome)]);
                 self.put(slot, &outcome);
@@ -5868,7 +5868,7 @@ pub(crate) fn pattern_distance(extra: &serde_json::Map<String, Value>, index: us
 /// One rectangular pattern direction's values (`k` "1" or "2") as its distance type uses them:
 /// the count, the spacing, the extent and the spacing list as typed.
 fn pattern_values(
-    doc: &solidcraft_engine::doc::Document,
+    doc: &gensolid_engine::doc::Document,
     p: &mut Value,
     k: &str,
     distance: PatternDistance,
@@ -5895,20 +5895,20 @@ fn default_spacing_list(s: &Session) -> String {
 
 /// The gaps of a spacing list typed in the dialog (separated by semicolons, so a decimal comma
 /// stays in its number), each with the design unit made explicit as other length fields are.
-pub(crate) fn spacing_list_values(doc: &solidcraft_engine::doc::Document, text: &str) -> Vec<String> {
+pub(crate) fn spacing_list_values(doc: &gensolid_engine::doc::Document, text: &str) -> Vec<String> {
     text.split(';').map(str::trim).filter(|gap| !gap.is_empty()).map(|gap| crate::length_input::expression(doc, gap, ValueKind::Length)).collect()
 }
 
 /// A saved spacing list as the dialog shows it; a bare number reads as millimetres in a design
 /// with another unit, as other length fields do.
-fn spacing_list_text(doc: &solidcraft_engine::doc::Document, list: &[solidcraft_engine::doc::Expr]) -> String {
+fn spacing_list_text(doc: &gensolid_engine::doc::Document, list: &[gensolid_engine::doc::Expr]) -> String {
     let shown = |gap: &str| if crate::length_input::unit(doc) != "mm" { crate::length_input::stored(doc, gap) } else { gap.to_string() };
     list.iter().map(|gap| shown(gap)).collect::<Vec<_>>().join("; ")
 }
 
 /// Solid patterns use the same source-fixed slot ordering and controls as sketch patterns.
 fn solid_pattern_alignment_row(host: &mut impl tool_body::ToolBody, extra: &mut serde_json::Map<String, Value>, index: usize) {
-    use solidcraft_engine::sketch::PatternAlignment;
+    use gensolid_engine::sketch::PatternAlignment;
     let (label, alignment_key, reversed_key) =
         if index == 0 { ("Alignment", "alignment", "reversed") } else { ("Alignment 2", "alignment2", "reversed2") };
     let alignment = extra.get(alignment_key).cloned().and_then(|v| serde_json::from_value::<PatternAlignment>(v).ok()).unwrap_or_default();
@@ -5961,7 +5961,7 @@ fn already_linked(error: &str) -> bool {
 /// command this dialog runs, so the sketch ended or the mode changed under it.
 fn command_disabled(app: &SolveApp, d: &Dialog, error: &str) -> bool {
     let Some(id) = d.command() else { return false };
-    let Some(spec) = solidcraft_engine_app::find_command(id) else { return false };
+    let Some(spec) = gensolid_engine_app::find_command(id) else { return false };
     spec.disabled_refusal(&app.session).is_some_and(|refusal| refusal == error)
 }
 
@@ -6006,7 +6006,7 @@ pub(crate) fn error_rows(app: &mut SolveApp, ctx: &egui::Context, d: &mut Dialog
     // Under the fold in a short window, a new note scrolls into view once, as a refusal does.
     let note_shown_id = egui::Id::unique("sc_dialog_pick_refused_shown");
     if let Some(id) = d.pick_refused.filter(|_| d.error.is_none() && app.preview.error.is_none()) {
-        let note = render_region(ui, [Field::hint("pick_refused", solidcraft_ui_text::tr_by_id(id)).target("dialog:pick_refused")]);
+        let note = render_region(ui, [Field::hint("pick_refused", gensolid_ui_text::tr_by_id(id)).target("dialog:pick_refused")]);
         if ui.data(|m| m.get_temp::<&'static str>(note_shown_id)) != Some(id) {
             ui.scroll_to_rect(note, None);
             ui.data_mut(|m| m.insert_temp(note_shown_id, id));
@@ -6035,7 +6035,7 @@ pub(crate) fn error_rows(app: &mut SolveApp, ctx: &egui::Context, d: &mut Dialog
                 dialog_commands(app, d).ok().and_then(|c| c.iter().find_map(|(_, p)| p.get("operation").and_then(Value::as_str).map(str::to_string)));
             let message = crate::refused_part::message(&part, operation.as_deref());
             let (mut repair, mut show) = (false, false);
-            let enabled = solidcraft_engine_app::find_command(crate::refused_part::REPAIR).is_some_and(|c| c.info(&app.session).enabled);
+            let enabled = gensolid_engine_app::find_command(crate::refused_part::REPAIR).is_some_and(|c| c.info(&app.session).enabled);
             let mut fields = vec![
                 Field::content("error", Content::Error(&message)),
                 Field::action("repair_part", tr!("refused.repair"), enabled, &mut repair).target("dialog:repair_part"),
@@ -6135,7 +6135,7 @@ pub(crate) fn error_rows(app: &mut SolveApp, ctx: &egui::Context, d: &mut Dialog
             }
             if !matches!(plain, Some(FilletRefusal::InField)) {
                 if repair_operand.is_some() {
-                    let enabled = solidcraft_engine_app::find_command(crate::refused_part::REPAIR).is_some_and(|c| c.info(&app.session).enabled);
+                    let enabled = gensolid_engine_app::find_command(crate::refused_part::REPAIR).is_some_and(|c| c.info(&app.session).enabled);
                     fields.push(Field::action("repair_part", tr!("refused.repair"), enabled, &mut repair).target("dialog:repair_part"));
                 }
                 fields.push(Field::action("issue", "Create Issue…", true, &mut report).target("dialog:create_issue"));
@@ -6200,7 +6200,7 @@ pub(crate) fn fillet_plain_error(error: &str, setback_in_field: bool) -> Option<
         return Some(FilletRefusal::InField);
     }
     // A setback too short for its corner's patch: the least that builds, as the kernel names it
-    if let Some((_, rest)) = error.split_once(solidcraft_engine::kernel::SETBACK_AT_LEAST)
+    if let Some((_, rest)) = error.split_once(gensolid_engine::kernel::SETBACK_AT_LEAST)
         && let Some(least) = rest.split_once(" mm").map(|(n, _)| n.trim()).filter(|n| n.parse::<f64>().is_ok())
     {
         return Some(FilletRefusal::Plain(tr!("ui.fillet_error_setback_short", least = &format!("{least} mm"))));
@@ -6212,7 +6212,7 @@ pub(crate) fn fillet_plain_error(error: &str, setback_in_field: bool) -> Option<
     // The kernel says no size builds at all (a convex and a concave round meeting at a vertex,
     // #10876; a face narrowing to a point): another radius is no advice either (#28674).
     let any_size = error.contains("at any size") || error.contains("of any size fits");
-    let fit_mm = solidcraft_engine::kernel::named_blend_fit(error).and_then(solidcraft_engine::kernel::BlendFit::length_mm);
+    let fit_mm = gensolid_engine::kernel::named_blend_fit(error).and_then(gensolid_engine::kernel::BlendFit::length_mm);
     let corner = error.contains("setback") || error.contains("G2 corner") || error.contains("corner patch");
     let kernel = error.contains("SMLib")
         || error.contains("the operation failed")
@@ -6253,7 +6253,7 @@ fn reveal_refusal(on_ok: bool, typing: bool, shown: Option<&str>, error: &str) -
 /// message is in the catalogs.
 fn shown_error(error: &str) -> String {
     let msg = error.strip_prefix("invalid parameters for `").and_then(|rest| rest.split_once("`: ")).map_or(error, |(_, msg)| msg);
-    crate::i18n::tr_diagnostic(solidcraft_ui_text::tr_label(msg))
+    crate::i18n::tr_diagnostic(gensolid_ui_text::tr_label(msg))
 }
 
 /// Find the Boundary Fill cells again when the tool bodies changed (keeping the choices of
@@ -6279,13 +6279,13 @@ fn update_fill_cells(app: &SolveApp, d: &mut Dialog) {
 
 /// The cells a set of tool bodies makes: each region inside some of them and outside the rest,
 /// as a point inside it and which tools hold it. Found by sampling a grid over the tools.
-pub(crate) fn fill_cells(st: &solidcraft_engine::doc::ModelState, tools: &[String], planes: &[(String, cad_values::Plane)]) -> Vec<(Vec3, String)> {
+pub(crate) fn fill_cells(st: &gensolid_engine::doc::ModelState, tools: &[String], planes: &[(String, cad_values::Plane)]) -> Vec<(Vec3, String)> {
     let bodies: Vec<_> = tools.iter().filter_map(|n| st.body(n).map(|b| (n.clone(), b.mesh()))).take(16).collect();
     if bodies.is_empty() {
         return Vec::new();
     }
     let indexes: Vec<_> = bodies.iter().map(|(_, m)| m.inside_index()).collect();
-    let bb = bodies.iter().fold(solidcraft_engine::geom::Aabb3::EMPTY, |b, (_, m)| b.union(&m.bounds()));
+    let bb = bodies.iter().fold(gensolid_engine::geom::Aabb3::EMPTY, |b, (_, m)| b.union(&m.bounds()));
     let n = 20;
     if !planes.is_empty() {
         let names: Vec<&str> = bodies.iter().map(|(name, _)| name.as_str()).collect();
@@ -6354,7 +6354,7 @@ pub(crate) fn fill_plane_names(tools: &[Sel]) -> Vec<String> {
 /// when the pick carries one (another feature can share its name, #28984), else by name.
 pub(crate) fn plane_of_pick(s: &Session, name: &str, feature: Option<u64>) -> Option<cad_values::Plane> {
     match feature {
-        Some(id) => solidcraft_engine::view::construction_planes(s).into_iter().find(|(f, ..)| *f == id).map(|(_, _, pl)| pl),
+        Some(id) => gensolid_engine::view::construction_planes(s).into_iter().find(|(f, ..)| *f == id).map(|(_, _, pl)| pl),
         None => plane_by_name(s, name),
     }
 }
@@ -6364,13 +6364,13 @@ pub(crate) fn plane_of_pick(s: &Session, name: &str, feature: Option<u64>) -> Op
 fn point_of_pick(s: &Session, name: &str, feature: Option<u64>) -> Option<Vec3> {
     let Some(id) = feature else { return point_by_name(s, name) };
     crate::open_meshing::session_world(s).construct.iter().find(|c| c.feature == id).and_then(|c| match &c.geom {
-        solidcraft_engine::doc::construct::ConstructGeom::Point(p) => Some(*p),
+        gensolid_engine::doc::construct::ConstructGeom::Point(p) => Some(*p),
         _ => None,
     })
 }
 
 /// Which tools hold a point (the low bits) and which side of each plane it is on (from bit 16).
-fn fill_signature(indexes: &[solidcraft_engine::geom::InsideIndex<'_>], planes: &[(String, cad_values::Plane)], p: Vec3) -> u32 {
+fn fill_signature(indexes: &[gensolid_engine::geom::InsideIndex<'_>], planes: &[(String, cad_values::Plane)], p: Vec3) -> u32 {
     let held = indexes.iter().enumerate().fold(0u32, |acc, (t, ix)| if ix.contains(p) { acc | (1 << t) } else { acc });
     planes.iter().enumerate().fold(held, |acc, (t, (_, pl))| if pl.height(p) > 0.0 { acc | (1 << (16 + t)) } else { acc })
 }
@@ -6379,7 +6379,7 @@ fn fill_signature(indexes: &[solidcraft_engine::geom::InsideIndex<'_>], planes: 
 /// (the tools that hold it and its side of each plane), the nearest of those to the point. A point
 /// in no found cell takes the nearest cell.
 pub(crate) fn fill_cells_holding(
-    st: &solidcraft_engine::doc::ModelState,
+    st: &gensolid_engine::doc::ModelState,
     tools: &[String],
     planes: &[(String, cad_values::Plane)],
     stored: &[Vec3],
@@ -6411,7 +6411,7 @@ pub(crate) fn fill_cells_holding(
 /// (the tools and planes close it off).
 fn fill_cells_between(
     names: &[&str],
-    indexes: &[solidcraft_engine::geom::InsideIndex<'_>],
+    indexes: &[gensolid_engine::geom::InsideIndex<'_>],
     bb: &Aabb3,
     planes: &[(String, cad_values::Plane)],
     n: usize,
@@ -6575,7 +6575,7 @@ fn sync_reach(app: &SolveApp, d: &mut Dialog) {
         // Where the plane meets the line along the extrusion through the profiles' origin.
         Some(Sel::Plane { name, feature }) if plain => profiles()
             .zip(plane_of_pick(&app.session, name, *feature))
-            .and_then(|(plane, to)| solidcraft_engine::doc::kernel::level_on_plane(&plane, plane.origin, &to).ok()),
+            .and_then(|(plane, to)| gensolid_engine::doc::kernel::level_on_plane(&plane, plane.origin, &to).ok()),
         _ => None,
     };
     let Kind::Extrude { smart, distance, direction, .. } = &mut d.kind else { return };
@@ -6627,7 +6627,7 @@ fn auto_operation(app: &SolveApp, d: &mut Dialog) {
     }
     // Showing or hiding a body changes what the extrude meets: the latch was decided among the
     // bodies shown before (#9919).
-    let shown = solidcraft_engine::shown_scope(&app.session);
+    let shown = gensolid_engine::shown_scope(&app.session);
     if let Kind::Extrude { smart, .. } = &mut d.kind
         && smart.shown != shown
     {
@@ -6636,7 +6636,7 @@ fn auto_operation(app: &SolveApp, d: &mut Dialog) {
     }
     // To an object, the extrude goes to it on whichever side it is: that is the side (#1633).
     if params.get("to").is_some()
-        && let Some(reach) = solidcraft_engine::extrude_reach(&app.session, &params)
+        && let Some(reach) = gensolid_engine::extrude_reach(&app.session, &params)
     {
         side = crate::smart_extrude::side(reach, 0);
     }
@@ -6668,7 +6668,7 @@ fn auto_operation(app: &SolveApp, d: &mut Dialog) {
             None => {
                 #[cfg(test)]
                 AUTO_OPERATION_ASKED.with(|n| n.set(n.get() + 1));
-                let op = solidcraft_engine::auto_operation(&app.session, &params).ok().flatten();
+                let op = gensolid_engine::auto_operation(&app.session, &params).ok().flatten();
                 if let Kind::Extrude { smart, .. } = &mut d.kind {
                     smart.auto = Some((key, op));
                 }
@@ -6693,7 +6693,7 @@ fn point_cut_into_body(app: &SolveApp, d: &mut Dialog) {
     }
     let cuts = |d: &Dialog| {
         let params = dialog_commands(app, d).ok().and_then(|c| c.into_iter().next()).map(|(_, p)| p)?;
-        solidcraft_engine::auto_operation(&app.session, &params).ok().flatten()
+        gensolid_engine::auto_operation(&app.session, &params).ok().flatten()
     };
     if cuts(d) == Some("cut") {
         return;
@@ -6709,7 +6709,7 @@ fn point_cut_into_body(app: &SolveApp, d: &mut Dialog) {
     }
 }
 
-/// What [`solidcraft_engine::auto_operation`] depends on besides its parameters: the design
+/// What [`gensolid_engine::auto_operation`] depends on besides its parameters: the design
 /// (its revision counts every change, shown bodies too), which design it is, and the active
 /// component the extrude goes into.
 fn auto_operation_key(app: &SolveApp, params: &Value) -> u64 {
@@ -6779,7 +6779,7 @@ pub(crate) fn sync_feature_edit(app: &mut SolveApp) {
         | FeatureKind::SheetBase { sketch, .. }
         | FeatureKind::SheetContour { sketch, .. }
         | FeatureKind::SheetTab { sketch, .. }
-        | FeatureKind::Hole { points: Some(solidcraft_engine::doc::SketchPoints { sketch, single: false, .. }), .. } => Some(**sketch),
+        | FeatureKind::Hole { points: Some(gensolid_engine::doc::SketchPoints { sketch, single: false, .. }), .. } => Some(**sketch),
         _ => None,
     });
     // A new Extrude or Revolve remembers the sketch of the first profile picked in it (#27727).
@@ -6905,7 +6905,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     }
     crate::sketch_text::sync_path(&mut d);
     auto::sync(app, &mut d);
-    let _language = solidcraft_ui_text::scope(&app.preferences.language);
+    let _language = gensolid_ui_text::scope(&app.preferences.language);
     if let Kind::TextMove(k) = &d.kind
         && !crate::sketch_text_move::valid(app, k)
     {
@@ -7054,9 +7054,9 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     );
     // A Press Pull's extrude shows the Press Pull command, not Extrude (#11705).
     let spec = if press_pull_extrude(&d) {
-        solidcraft_engine_app::find_command("solid.press_pull")
+        gensolid_engine_app::find_command("solid.press_pull")
     } else {
-        dense::command(&d.kind).and_then(solidcraft_engine::find_command)
+        dense::command(&d.kind).and_then(gensolid_engine::find_command)
     };
     let icon = spec.as_ref().map_or("", |s| s.icon);
     let label = spec.as_ref().map_or(heading.as_str(), |s| tr(s.label));
@@ -8186,8 +8186,8 @@ pub(crate) fn object_place(s: &Session, inputs: &[SelInput], label: &str) -> Opt
 
 /// The pick that stands for a stored To / From Object reference (#8527): an origin or
 /// construction plane, or a construction point. `None` for one the dialog does not offer.
-fn reference_pick(s: &Session, r: &solidcraft_engine::doc::ObjectRef) -> Option<Sel> {
-    use solidcraft_engine::doc::{PlaneRef, construct::GeoRef};
+fn reference_pick(s: &Session, r: &gensolid_engine::doc::ObjectRef) -> Option<Sel> {
+    use gensolid_engine::doc::{PlaneRef, construct::GeoRef};
     match &r.0 {
         GeoRef::Plane { plane: PlaneRef::Origin { name } } => Some(Sel::Plane { name: name.clone(), feature: None }),
         // A part's origin plane, by the key the view picks it by (`o:2/origin/XY`).
@@ -8378,7 +8378,7 @@ pub(crate) fn stored_length(s: &Session, e: &str) -> String {
 /// bare number inside an expression is, so it shows with that unit written out. Any other radius
 /// shows as stored, on Radius.
 fn round_size(s: &Session, radius: &str) -> (&'static str, String) {
-    use solidcraft_engine::doc::expr::is_bare_number;
+    use gensolid_engine::doc::expr::is_bare_number;
     match crate::length_input::diameter_of(radius) {
         Some(diameter) if is_bare_number(diameter) => ("diameter", crate::length_input::default(&s.doc, diameter)),
         Some(diameter) => ("diameter", diameter.to_string()),
@@ -8396,7 +8396,7 @@ pub(crate) fn shown_expr(e: &str, kind: ValueKind) -> String {
         ValueKind::Angle => "deg",
         _ => return e.to_string(),
     };
-    if solidcraft_engine::doc::expr::is_bare_number(e) { format!("{} {unit}", e.trim()) } else { e.to_string() }
+    if gensolid_engine::doc::expr::is_bare_number(e) { format!("{} {unit}", e.trim()) } else { e.to_string() }
 }
 
 fn hole_defaults(s: &Session) -> Kind {
@@ -8488,7 +8488,7 @@ fn shown_origin_plane_for(app: &SolveApp, name: &str, component: u64) -> Option<
     // A construction feature named exactly like a datum item keeps its precedence, the order every
     // other resolver pins: the datum branch only runs when no feature carries the name.
     if app.session.doc.find_feature(name).is_none()
-        && let Some((path, item)) = solidcraft_engine::origins::item(name)
+        && let Some((path, item)) = gensolid_engine::origins::item(name)
     {
         let target = if component == app.session.active_component {
             app.session.active_occurrence_path.clone().unwrap_or_else(|| app.session.doc.first_path(component))
@@ -8500,7 +8500,7 @@ fn shown_origin_plane_for(app: &SolveApp, name: &str, component: u64) -> Option<
         }
     }
     let p = cad_values::Plane::named(name)?;
-    if app.session.doc.find_feature(name).is_some() || solidcraft_engine::doc::is_identity(&feature_frame(&app.session, component)) {
+    if app.session.doc.find_feature(name).is_some() || gensolid_engine::doc::is_identity(&feature_frame(&app.session, component)) {
         return None;
     }
     Some(json!({"origin": [0.0, 0.0, 0.0], "x_dir": pt(p.x), "y_dir": pt(p.y)}))
@@ -8509,7 +8509,7 @@ fn shown_origin_plane_for(app: &SolveApp, name: &str, component: u64) -> Option<
 /// The world place of a construction point by name, where it is shown.
 fn point_by_name(s: &Session, name: &str) -> Option<Vec3> {
     crate::open_meshing::session_world(s).construct.iter().find(|c| c.name == name).and_then(|c| match &c.geom {
-        solidcraft_engine::doc::construct::ConstructGeom::Point(p) => Some(*p),
+        gensolid_engine::doc::construct::ConstructGeom::Point(p) => Some(*p),
         _ => None,
     })
 }
@@ -8526,12 +8526,12 @@ pub(crate) fn plane_by_name(s: &Session, name: &str) -> Option<cad_values::Plane
         .iter()
         .find(|c| c.name == name)
         .and_then(|c| match &c.geom {
-            solidcraft_engine::doc::construct::ConstructGeom::Plane(pl) => Some(*pl),
+            gensolid_engine::doc::construct::ConstructGeom::Plane(pl) => Some(*pl),
             _ => None,
         })
         // With occurrences the world state leaves construction geometry out; the viewport's
         // planes are evaluated in place.
-        .or_else(|| solidcraft_engine::view::construction_planes(s).into_iter().find(|(_, n, _)| n == name).map(|(_, _, pl)| pl))
+        .or_else(|| gensolid_engine::view::construction_planes(s).into_iter().find(|(_, n, _)| n == name).map(|(_, _, pl)| pl))
         // A component origin item key (`o:2/origin/XY`) last: a feature of the same name wins —
         // the lookup case-insensitive, as `find_feature` answers, so a case-only spelling of a
         // feature's name is still the feature's (#7313 review) — and a datum follows the
@@ -8582,7 +8582,7 @@ fn look_at_sketch_from(app: &mut SolveApp, again: bool) {
 /// be (#9029). Facing the plane alone left a sketch on a turned component tilted on screen.
 /// Along world up/down, yaw turns the image (roll stays 0, as Top/Bottom views do); elsewhere
 /// roll squares the axes.
-pub(crate) fn square_sketch_axes(mut cam: solidcraft_viewport::Camera, sketch_x: Vec3, sketch_y: Vec3) -> solidcraft_viewport::Camera {
+pub(crate) fn square_sketch_axes(mut cam: gensolid_viewport::Camera, sketch_x: Vec3, sketch_y: Vec3) -> gensolid_viewport::Camera {
     let b = cam.back();
     let in_view = |v: Vec3| v - b * v.dot(b);
     let Some(mut x) = in_view(sketch_x).normalized() else {
@@ -8614,7 +8614,7 @@ pub(crate) fn square_sketch_axes(mut cam: solidcraft_viewport::Camera, sketch_x:
 /// zoomed out when that would not fit in the view; it never zooms in, so a zoom the user chose
 /// stays. A sketch without geometry keeps its plane's origin. Centring on the origin alone left a
 /// sketch drawn away from it (a part placed far from the origin, as imports often are) out of view.
-pub(crate) fn onto_sketch(mut to: solidcraft_viewport::Camera, ss: &solidcraft_engine::doc::SolvedSketch) -> solidcraft_viewport::Camera {
+pub(crate) fn onto_sketch(mut to: gensolid_viewport::Camera, ss: &gensolid_engine::doc::SolvedSketch) -> gensolid_viewport::Camera {
     let Some((lo, hi)) = ss.sketch.bounds() else {
         to.target = ss.plane.origin;
         return to;
@@ -8624,7 +8624,7 @@ pub(crate) fn onto_sketch(mut to: solidcraft_viewport::Camera, ss: &solidcraft_e
         b.add(ss.plane.to_world(p));
     }
     let keep = to.distance;
-    to.fit(&solidcraft_engine::render::view_bounds(&b));
+    to.fit(&gensolid_engine::render::view_bounds(&b));
     if keep.is_finite() && keep > to.distance {
         to.distance = keep;
     }
@@ -8674,7 +8674,7 @@ fn fillet_face_params(s: &Session, p: &mut Value, picks: &[Sel], owner: Option<&
             Sel::Face { body, index, .. } if selected(body) => Some(
                 state
                     .body(body)
-                    .and_then(|b| solidcraft_engine::doc::naming::face_names(b).get(*index).filter(|n| !n.is_empty()).cloned())
+                    .and_then(|b| gensolid_engine::doc::naming::face_names(b).get(*index).filter(|n| !n.is_empty()).cloned())
                     .map(Value::String)
                     .ok_or_else(|| "select faces first".to_string()),
             ),
@@ -8877,8 +8877,8 @@ fn link_status(app: &SolveApp, cmd: &str, reply: &Value) -> Option<String> {
         None if curves.is_empty() => points.len(),
         None => 0,
     };
-    let command = solidcraft_ui_text::tr_by_id(if cmd == "sketch.intersect" { "ui.intersect" } else { "ui.project" });
-    let counted = |id: &str, n: usize| solidcraft_ui_text::format(id, &[("command", command), ("count", &n.to_string())]);
+    let command = gensolid_ui_text::tr_by_id(if cmd == "sketch.intersect" { "ui.intersect" } else { "ui.project" });
+    let counted = |id: &str, n: usize| gensolid_ui_text::format(id, &[("command", command), ("count", &n.to_string())]);
     let mut text = match (curves.len(), lone) {
         (0, 0) => return None,
         (1, 0) => counted("ui.sketch_links_added_curve", 1),
@@ -8925,7 +8925,7 @@ pub fn edit_section_plane(app: &mut SolveApp, plane: Option<u64>) {
 /// Load one plane of the section (`plane`, else its last) into an open Section Analysis dialog,
 /// as Edit opens it.
 pub(crate) fn load_section_plane(app: &SolveApp, d: &mut Dialog, plane: Option<u64>) {
-    let mut planes: Vec<solidcraft_engine::SectionPlane> = app.session.section.iter().chain(&app.session.section_hidden).copied().collect();
+    let mut planes: Vec<gensolid_engine::SectionPlane> = app.session.section.iter().chain(&app.session.section_hidden).copied().collect();
     planes.sort_by_key(|c| c.id);
     let Some(plane) = (match plane {
         Some(id) => planes.iter().find(|c| c.id == id),
@@ -8991,7 +8991,7 @@ fn set_section_slice(d: &mut Dialog, t: f64) {
 }
 
 /// What the dialog that made this plane left (none: the plane was made some other way, or moved).
-pub(crate) fn section_draft(app: &SolveApp, plane: solidcraft_engine::SectionPlane) -> Option<&SectionDraft> {
+pub(crate) fn section_draft(app: &SolveApp, plane: gensolid_engine::SectionPlane) -> Option<&SectionDraft> {
     app.tree.section_dialog.iter().rev().find(|last| last.id == plane.id && same_cut((plane.origin, plane.normal), last.cut))
 }
 
@@ -9000,13 +9000,13 @@ pub(crate) fn section_draft(app: &SolveApp, plane: solidcraft_engine::SectionPla
 /// sketch x and y, a face's or a reloaded plane's as `Plane::from_normal` picks them. X Angle
 /// turns it about that x, then Y Angle about its y as X Angle left it (right-handed); the
 /// offset then runs along the turned normal.
-pub(crate) fn section_cut(s: &Session, d: &Dialog) -> Result<(solidcraft_kernel::api::Plane, bool), String> {
+pub(crate) fn section_cut(s: &Session, d: &Dialog) -> Result<(gensolid_kernel::api::Plane, bool), String> {
     let base = section_base(s, d)?;
     let [a, b] = section_angles(s, d)?;
     let m = crate::gizmo::mul(&crate::gizmo::rotation(base.x, a), &crate::gizmo::rotation(base.y, b));
     let x = crate::gizmo::apply(&m, base.x);
     let y = crate::gizmo::apply(&m, base.y);
-    Ok((solidcraft_kernel::api::Plane { x, y, ..base }, a != 0.0 || b != 0.0))
+    Ok((gensolid_kernel::api::Plane { x, y, ..base }, a != 0.0 || b != 0.0))
 }
 
 /// The dialog's X and Y Angle, in radians.
@@ -9021,8 +9021,8 @@ fn section_angles(s: &Session, d: &Dialog) -> Result<[f64; 2], String> {
 }
 
 /// The plane picked (or reloaded) for the section, before its angles.
-fn section_base(s: &Session, d: &Dialog) -> Result<solidcraft_kernel::api::Plane, String> {
-    let on = |o: Vec3, n: Vec3| solidcraft_kernel::api::Plane::from_normal(o, n).ok_or_else(|| "the plane needs a normal".to_string());
+fn section_base(s: &Session, d: &Dialog) -> Result<gensolid_kernel::api::Plane, String> {
+    let on = |o: Vec3, n: Vec3| gensolid_kernel::api::Plane::from_normal(o, n).ok_or_else(|| "the plane needs a normal".to_string());
     match sels(d, 0).first() {
         None => {
             let p = d.extra.get("plane").ok_or("select a plane first")?;
@@ -9030,13 +9030,13 @@ fn section_base(s: &Session, d: &Dialog) -> Result<solidcraft_kernel::api::Plane
             on(v("origin").unwrap_or(Vec3::ZERO), v("normal").ok_or("select a plane first")?)
         }
         // The construction plane picked, by its feature id: another can share its name (#28984).
-        Some(Sel::Plane { feature: Some(id), .. }) => solidcraft_engine::view::construction_planes(s)
+        Some(Sel::Plane { feature: Some(id), .. }) => gensolid_engine::view::construction_planes(s)
             .into_iter()
             .find(|(f, ..)| f == id)
             .map(|(_, _, pl)| pl)
             .ok_or_else(|| "unknown plane".into()),
         Some(Sel::Plane { name, .. }) if matches!(name.as_str(), "XY" | "XZ" | "YZ") => {
-            solidcraft_kernel::api::Plane::named(name).ok_or_else(|| "unknown plane".into())
+            gensolid_kernel::api::Plane::named(name).ok_or_else(|| "unknown plane".into())
         }
         Some(Sel::Face { body, index, point }) => {
             let (_, n) = planar_face(s, body, *index).ok_or("the face must be planar")?;
@@ -9045,7 +9045,7 @@ fn section_base(s: &Session, d: &Dialog) -> Result<solidcraft_kernel::api::Plane
         // A construction plane keeps the reach it always had here: a feature answers to its own
         // name before the world planes do (an older design can hold a plane named `Top`), then a
         // datum key, then the origin aliases (#7313 review).
-        Some(Sel::Plane { name, .. }) => solidcraft_engine::view::construction_planes(s)
+        Some(Sel::Plane { name, .. }) => gensolid_engine::view::construction_planes(s)
             .into_iter()
             .find(|(_, n, _)| n == name)
             .map(|(_, _, pl)| pl)
@@ -9090,7 +9090,7 @@ pub(crate) fn section_shown(app: &SolveApp, d: &Dialog) -> Option<(Vec3, Vec3)> 
         None => preview.iter().find(|c| !before(c.id)),
     }?;
     let p = section_pivot(d).unwrap_or(app.cam.target);
-    Some((p - c.normal * solidcraft_kernel::affine::distance_along(c.origin.into(), c.normal.into(), p.into()), c.normal))
+    Some((p - c.normal * gensolid_kernel::affine::distance_along(c.origin.into(), c.normal.into(), p.into()), c.normal))
 }
 
 /// The point the section's plane turns about, once set.
@@ -9108,7 +9108,7 @@ pub(crate) fn section_pivot_drag(app: &SolveApp, d: &mut Dialog, g: crate::gizmo
     let Some((c, n)) = section_shown(app, d) else { return };
     let (eye, dir) = ray;
     // Where the pointer's ray meets the plane (the kernel's distances along its normal).
-    let along = |from: Vec3, to: Vec3| solidcraft_kernel::affine::distance_along(from.into(), n.into(), to.into());
+    let along = |from: Vec3, to: Vec3| gensolid_kernel::affine::distance_along(from.into(), n.into(), to.into());
     let towards = along(Vec3::ZERO, dir);
     if towards.abs() < 1e-9 {
         return;
@@ -9152,7 +9152,7 @@ pub(crate) fn section_ring_drag(app: &SolveApp, d: &mut Dialog, g: crate::gizmo:
     if let Some(p) = section_pivot(d)
         && let Ok((cut, _)) = section_cut(&app.session, d)
     {
-        let to = solidcraft_kernel::affine::distance_along(p.into(), cut.normal().into(), cut.origin.into());
+        let to = gensolid_kernel::affine::distance_along(p.into(), cut.normal().into(), cut.origin.into());
         if let Kind::Section { offset, .. } = &mut d.kind
             && crate::length_input::eval(&app.session.doc, offset, ValueKind::Length).map_or(true, |v| (v - to).abs() > 1e-6)
         {
@@ -9176,7 +9176,7 @@ pub(crate) fn load_shown_section(app: &SolveApp, d: &mut Dialog) {
     section_from_geometry(d, *plane, app.session.section_hatch, edit);
 }
 
-fn section_from_geometry(d: &mut Dialog, plane: solidcraft_engine::SectionPlane, hatch: bool, edit: Option<u64>) {
+fn section_from_geometry(d: &mut Dialog, plane: gensolid_engine::SectionPlane, hatch: bool, edit: Option<u64>) {
     let o = [plane.origin.x, plane.origin.y, plane.origin.z];
     let n = [plane.normal.x, plane.normal.y, plane.normal.z];
     let Some((_, distance, canonical)) = crate::viewport_status::section_coordinates(o, n) else { return };
@@ -9209,17 +9209,17 @@ pub(crate) fn next_section_name(s: &Session) -> String {
 }
 
 /// Whether a plane of the section is a saved one: the same cut, and the same slice if any.
-fn same_plane(app: &SolveApp, c: &solidcraft_engine::SectionPlane, p: &solidcraft_engine::doc::SavedSectionPlane) -> bool {
+fn same_plane(app: &SolveApp, c: &gensolid_engine::SectionPlane, p: &gensolid_engine::doc::SavedSectionPlane) -> bool {
     same_cut((c.origin, c.normal), (p.origin, p.normal)) && app.session.section_slices.get(&c.id).copied() == p.slice
 }
 
 /// The saved section a plane of the section is (one of its planes is that cut), if any.
-pub(crate) fn saved_section_of(app: &SolveApp, c: &solidcraft_engine::SectionPlane) -> Option<String> {
+pub(crate) fn saved_section_of(app: &SolveApp, c: &gensolid_engine::SectionPlane) -> Option<String> {
     app.session.doc.saved_sections.iter().find(|x| x.planes.iter().any(|p| !p.hidden && same_plane(app, c, p))).map(|x| x.name.clone())
 }
 
 /// The planes of the section a saved section is, on show or hidden.
-pub(crate) fn saved_section_planes(app: &SolveApp, name: &str) -> Vec<solidcraft_engine::SectionPlane> {
+pub(crate) fn saved_section_planes(app: &SolveApp, name: &str) -> Vec<gensolid_engine::SectionPlane> {
     let Some(saved) = app.session.doc.saved_sections.iter().find(|x| x.name == name) else { return Vec::new() };
     app.session
         .section
@@ -9256,7 +9256,7 @@ pub fn edit_saved_section(app: &mut SolveApp, name: &str) {
     app.start_section_edit();
     let Some(mut d) = app.dialog.take() else { return };
     if matches!(d.kind, Kind::Section { .. }) {
-        section_from_geometry(&mut d, solidcraft_engine::SectionPlane { id: 0, origin: p.origin, normal: p.normal }, saved.hatch, None);
+        section_from_geometry(&mut d, gensolid_engine::SectionPlane { id: 0, origin: p.origin, normal: p.normal }, saved.hatch, None);
         if let Some(t) = p.slice {
             set_section_slice(&mut d, t);
         }
@@ -9287,7 +9287,7 @@ fn same_cut(a: (Vec3, Vec3), b: (Vec3, Vec3)) -> bool {
 }
 
 /// Placement used to edit a definition in the selected authoring occurrence.
-pub(crate) fn feature_frame(s: &Session, component: u64) -> solidcraft_engine::doc::Mat {
+pub(crate) fn feature_frame(s: &Session, component: u64) -> gensolid_engine::doc::Mat {
     if component == s.active_component { s.active_component_frame() } else { s.placed_document().component_transform(component) }
 }
 
@@ -9425,7 +9425,7 @@ fn feature_dialog_rename(app: &SolveApp, d: &mut Dialog) -> Result<Option<String
                 // goes into the active component.
                 let component = app.session.active_component;
                 if !extrude
-                    && app.session.doc.features.iter().any(|f| f.component == component && solidcraft_engine::doc::same_feature_name(&f.name, &name))
+                    && app.session.doc.features.iter().any(|f| f.component == component && gensolid_engine::doc::same_feature_name(&f.name, &name))
                 {
                     return Err(format!("another feature is called `{name}`"));
                 }
@@ -9443,7 +9443,7 @@ fn feature_dialog_rename(app: &SolveApp, d: &mut Dialog) -> Result<Option<String
                 .doc
                 .features
                 .iter()
-                .any(|f| f.id != id && f.component == feature.component && solidcraft_engine::doc::same_feature_name(&f.name, &name))
+                .any(|f| f.id != id && f.component == feature.component && gensolid_engine::doc::same_feature_name(&f.name, &name))
             {
                 return Err(format!("another feature is called `{name}`"));
             }
@@ -9576,9 +9576,9 @@ pub(crate) fn emboss_plane_of(app: &SolveApp, dialog: &Dialog, sketch: u64) -> R
     let plane = sketch.plane;
     let frame = face.sketch_frame(&app.session.doc, feature.component, owner, body).map_err(|error| error.to_string())?;
     cad_values::Plane::new(
-        solidcraft_engine::doc::apply_point(&frame, plane.origin),
-        solidcraft_engine::doc::apply_vector(&frame, plane.x),
-        solidcraft_engine::doc::apply_vector(&frame, plane.y),
+        gensolid_engine::doc::apply_point(&frame, plane.origin),
+        gensolid_engine::doc::apply_vector(&frame, plane.x),
+        gensolid_engine::doc::apply_vector(&frame, plane.y),
     )
     .map(Some)
     .ok_or_else(|| "the Emboss author frame is degenerate".into())
@@ -9619,10 +9619,10 @@ fn put_path(app: &SolveApp, picks: &[Sel], p: &mut Value) -> Result<(), String> 
 /// the sketch's curves (#16084).
 fn path_sels(
     s: &Session,
-    path_sketch: &solidcraft_engine::doc::SketchId,
+    path_sketch: &gensolid_engine::doc::SketchId,
     path: &[String],
-    path_body: &Option<solidcraft_engine::doc::BodyName>,
-    path_edges: &[solidcraft_engine::doc::Position],
+    path_body: &Option<gensolid_engine::doc::BodyName>,
+    path_edges: &[gensolid_engine::doc::Position],
 ) -> Vec<Sel> {
     match path_body {
         Some(body) => path_edges.iter().filter_map(|p| edge_sel_on(s, Some(body.0.as_str()), p.0)).collect(),
@@ -10148,7 +10148,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
             // Connectors and end leaves set with the canvas handles (#16528).
             crate::loft_handles::shape_params(&d.extra, count, &mut p);
             // Each end's continuity, as the dialog shows it (#20545).
-            p["continuity"] = json!(continuity.map(solidcraft_engine::kernel::Continuity::as_str));
+            p["continuity"] = json!(continuity.map(gensolid_engine::kernel::Continuity::as_str));
             ("solid.loft", p)
         }
         Kind::Sweep { operation, opts } => {
@@ -10686,7 +10686,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
                 .map(|sel| {
                     let Sel::Face { body, index, .. } = sel else { return None };
                     let body = state.body(body)?;
-                    solidcraft_engine::doc::naming::face_names(body).get(*index).filter(|name| !name.is_empty()).cloned()
+                    gensolid_engine::doc::naming::face_names(body).get(*index).filter(|name| !name.is_empty()).cloned()
                 })
                 .collect();
             let faces = faces.ok_or("select faces first")?;
@@ -10728,7 +10728,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
             for pick in sels(d, 0) {
                 let Sel::Face { body, index, point } = pick else { continue };
                 if *index == usize::MAX {
-                    return Err(solidcraft_engine::doc::DocError::reselect("face").to_string());
+                    return Err(gensolid_engine::doc::DocError::reselect("face").to_string());
                 }
                 if seen.insert((body, index)) {
                     faces.push(json!({"body": body, "point": pt(*point)}));
@@ -10856,7 +10856,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
                     // A clearance hole: the bolt size and fit, and the diameter only when it is
                     // not the table's.
                     let (_, fit) = crate::dialogs_hole::CLEARANCE_FITS.get(opts.clearance_fit).copied().ok_or("select a clearance fit")?;
-                    solidcraft_engine::cmd::clearance_diameter(&opts.clearance_size, fit).ok_or("select a bolt size from M1.6 to M64")?;
+                    gensolid_engine::cmd::clearance_diameter(&opts.clearance_size, fit).ok_or("select a bolt size from M1.6 to M64")?;
                     params["clearance"] = json!(opts.clearance_size.trim());
                     params["fit"] = json!(fit);
                     if let Some(d) = opts.clearance_diameter.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
@@ -10909,7 +10909,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
                     if !opts.thread_full_depth {
                         params["thread_depth"] = json!(opts.thread_depth.trim());
                     }
-                    if opts.hand != solidcraft_engine::doc::thread_forms::ThreadHand::Right {
+                    if opts.hand != gensolid_engine::doc::thread_forms::ThreadHand::Right {
                         params["hand"] = json!(opts.hand);
                     }
                     if opts.modeled {
@@ -11147,7 +11147,7 @@ fn feature_commands(app: &SolveApp, d: &Dialog) -> Result<Vec<(String, Value)>, 
         }
         Kind::FingerJoint { count, clearance, inverted, edge_offset } => {
             let bodies = sels(d, 0).body_names();
-            if bodies.len() < 2 || bodies.len() > solidcraft_engine::doc::MAX_FINGER_JOINT_BODIES {
+            if bodies.len() < 2 || bodies.len() > gensolid_engine::doc::MAX_FINGER_JOINT_BODIES {
                 return Err(tr!("ui.finger_joint_select_bodies").into());
             }
             let mut seen = std::collections::BTreeSet::new();
@@ -11332,9 +11332,9 @@ fn box_corner(s: &Session, fields: &[(&'static str, String)], p: Vec3, normal: O
         // A plain length ("20 mm", "2 in"; a bare number has the design's unit by now) gives a
         // plain number (mm).
         // A size typed as `l = 20` is placed by its value: `l` exists only once the box does.
-        let size = solidcraft_engine::doc::expr::definition(&size).map_or(size.clone(), |(_, rhs)| rhs.to_string());
-        let plain = solidcraft_engine::doc::expr::is_literal(&size)
-            .then(|| solidcraft_engine::doc::Document::eval_in(&Default::default(), &size, ValueKind::Length).ok())
+        let size = gensolid_engine::doc::expr::definition(&size).map_or(size.clone(), |(_, rhs)| rhs.to_string());
+        let plain = gensolid_engine::doc::expr::is_literal(&size)
+            .then(|| gensolid_engine::doc::Document::eval_in(&Default::default(), &size, ValueKind::Length).ok())
             .flatten();
         match plain.filter(|v| v.is_finite()) {
             Some(v) => json!(c - back * v),
@@ -11510,7 +11510,7 @@ pub(crate) fn curves_sketch_in(s: &Session, ids: &[String], not: Option<u64>) ->
 
 /// Whether the sketch `sketch` still holds the curve `id` (a 3D wire counts): a curve deleted
 /// or renamed in that sketch leaves a pick of it naming nothing the app can use (#17550).
-fn sketch_holds_curve(st: &solidcraft_engine::doc::ModelState, sketch: u64, id: &str) -> bool {
+fn sketch_holds_curve(st: &gensolid_engine::doc::ModelState, sketch: u64, id: &str) -> bool {
     st.sketch(sketch).is_some_and(|ss| ss.sketch.curve_index(id).is_some() || ss.sketch.wire_index(id).is_some())
 }
 
@@ -11531,7 +11531,7 @@ pub fn axis_of(app: &SolveApp, sel: &Sel) -> Option<(Vec3, Vec3)> {
     match sel {
         // The construction axis picked, by its feature id: another can share its name (#28984).
         Sel::Axis { feature: Some(id), .. } => {
-            solidcraft_engine::view::construction_axes(&app.session).into_iter().find(|(f, ..)| f == id).map(|(_, _, o, d)| (o, d))
+            gensolid_engine::view::construction_axes(&app.session).into_iter().find(|(f, ..)| f == id).map(|(_, _, o, d)| (o, d))
         }
         Sel::Axis { name, .. } => match name.as_str() {
             "X" => Some((Vec3::ZERO, Vec3::X)),
@@ -11543,7 +11543,7 @@ pub fn axis_of(app: &SolveApp, sel: &Sel) -> Option<(Vec3, Vec3)> {
             // order is pinned) and its Origin folder is shown (a disabled folder's axis is
             // neither drawn nor offered; one picked by its Browser row reaches a dialog's command
             // through `picked_axis`).
-            n => solidcraft_engine::view::construction_axes(&app.session)
+            n => gensolid_engine::view::construction_axes(&app.session)
                 .into_iter()
                 .find(|(_, an, _, _)| an == n)
                 .map(|(_, _, o, d)| (o, d))
@@ -11557,7 +11557,7 @@ pub fn axis_of(app: &SolveApp, sel: &Sel) -> Option<(Vec3, Vec3)> {
             let ss = st.sketch(sid)?;
             let (pa, pb) = if let Some(i) = ss.sketch.curve_index(id) {
                 let c = ss.sketch.curves.get(i)?;
-                let solidcraft_engine::sketch::CurveKind::Line { a, b } = c.kind else { return None };
+                let gensolid_engine::sketch::CurveKind::Line { a, b } = c.kind else { return None };
                 (ss.plane.to_world(ss.sketch.point(a)?), ss.plane.to_world(ss.sketch.point(b)?))
             } else {
                 let w = ss.sketch.wires.get(ss.sketch.wire_index(id)?)?;
@@ -11597,9 +11597,9 @@ pub(crate) fn edge_circle(s: &Session, body: &str, index: usize) -> Option<(Vec3
 }
 
 /// [`edge_circle`] in a given model state (a dialog editing a feature looks at the model before it).
-pub(crate) fn edge_circle_in(st: &solidcraft_engine::doc::ModelState, body: &str, index: usize) -> Option<(Vec3, Vec3, f64)> {
+pub(crate) fn edge_circle_in(st: &gensolid_engine::doc::ModelState, body: &str, index: usize) -> Option<(Vec3, Vec3, f64)> {
     let b = st.body(body)?;
-    let c = solidcraft_engine::kernel::edge_circle(&b.body, index)?;
+    let c = gensolid_engine::kernel::edge_circle(&b.body, index)?;
     let tol = (b.body.size() * 1e-6).max(1e-9) * 10.0;
     let on = |p: &Vec3| (p.dist(c.center) - c.radius).abs() <= tol && (*p - c.center).dot(*c.axis).abs() <= tol;
     b.mesh().edges.get(index)?.iter().all(on).then_some((c.center, *c.axis, c.radius))
@@ -11609,7 +11609,7 @@ pub(crate) fn edge_circle_in(st: &solidcraft_engine::doc::ModelState, body: &str
 /// torus face, pointing the way the command will find it (`construct::canonical_dir`). `None`
 /// for any other pick: those have no axis of their own.
 pub(crate) fn round_axis(s: &Session, sel: &Sel) -> Option<(Vec3, Vec3)> {
-    use solidcraft_engine::kernel::{self, FaceSurface};
+    use gensolid_engine::kernel::{self, FaceSurface};
     let (o, d) = match sel {
         Sel::Edge { body, index, .. } => edge_circle(s, body, *index).map(|(c, n, _)| (c, n))?,
         Sel::Face { body, index, .. } => {
@@ -11624,7 +11624,7 @@ pub(crate) fn round_axis(s: &Session, sel: &Sel) -> Option<(Vec3, Vec3)> {
         }
         _ => return None,
     };
-    o.is_finite().then(|| (o, solidcraft_engine::doc::construct::canonical_dir(d)))
+    o.is_finite().then(|| (o, gensolid_engine::doc::construct::canonical_dir(d)))
 }
 
 /// An axis pick that the command keeps as a reference to the model (`{edge: [x,y,z]}`, or a face
@@ -11647,7 +11647,7 @@ fn clicked_face_ref(app: &SolveApp, body: &str, index: usize, point: Vec3) -> Va
     let name = state
         .body(body)
         .filter(|b| !b.body.is_mesh())
-        .and_then(|b| solidcraft_engine::doc::naming::face_names(b).get(index).cloned())
+        .and_then(|b| gensolid_engine::doc::naming::face_names(b).get(index).cloned())
         .filter(|name| !name.is_empty());
     match name {
         Some(name) => json!({"type": "face", "at": pt(point), "name": name}),
@@ -11688,7 +11688,7 @@ fn coil_end_face(s: &Session, sel: &Sel) -> Option<(Vec3, Vec3, Option<f64>)> {
     let Sel::Face { body, index, point } = sel else { return None };
     planar_face(s, body, *index)?;
     let st = crate::open_meshing::session_world(s);
-    solidcraft_engine::kernel::guard("coil end face", || Ok(solidcraft_engine::doc::construct::coil_end_face(&st, *point, &None).ok().flatten()))
+    gensolid_engine::kernel::guard("coil end face", || Ok(gensolid_engine::doc::construct::coil_end_face(&st, *point, &None).ok().flatten()))
         .ok()
         .flatten()
 }
@@ -11702,11 +11702,11 @@ fn coil_diameter_from_pick(s: &Session, kind: &mut Kind, sel: &Sel) {
         Sel::Face { body, index, .. } => coil_end_face(s, sel).and_then(|(_, _, d)| d).or_else(|| {
             let st = crate::open_meshing::session_world(s);
             let b = st.body(body)?;
-            match solidcraft_engine::kernel::guard("coil face diameter", || Ok(solidcraft_engine::kernel::face_surface(&b.body, *index)))
+            match gensolid_engine::kernel::guard("coil face diameter", || Ok(gensolid_engine::kernel::face_surface(&b.body, *index)))
                 .ok()
                 .flatten()?
             {
-                solidcraft_engine::kernel::FaceSurface::Cylinder { radius, .. } => Some(2.0 * radius),
+                gensolid_engine::kernel::FaceSurface::Cylinder { radius, .. } => Some(2.0 * radius),
                 _ => None,
             }
         }),
@@ -11768,9 +11768,9 @@ fn coil_axis_param(app: &SolveApp, sel: &Sel, profile_sketch: Option<u64>) -> Re
                 return axis_param(app, sel);
             }
             let name =
-                solidcraft_engine::doc::naming::edge_names(source_body).into_iter().nth(*index).filter(|name| !name.is_empty()).ok_or(AXIS_PICK)?;
-            let inverse = solidcraft_kernel::affine::inverse(&frame).map_err(|_| AXIS_PICK)?;
-            let at = solidcraft_kernel::affine::apply_point(&inverse, (*point).into());
+                gensolid_engine::doc::naming::edge_names(source_body).into_iter().nth(*index).filter(|name| !name.is_empty()).ok_or(AXIS_PICK)?;
+            let inverse = gensolid_kernel::affine::inverse(&frame).map_err(|_| AXIS_PICK)?;
+            let at = gensolid_kernel::affine::apply_point(&inverse, (*point).into());
             Ok(json!({"type":"placed_edge", "body":source, "path":path, "at":at, "name":name}))
         }
         Sel::Face { body, index, point } if round_axis(&app.session, sel).is_none() && coil_end_face(&app.session, sel).is_some() => {
@@ -11797,7 +11797,7 @@ pub(crate) fn coil_axis_preview(app: &SolveApp, sel: &Sel) -> Option<(Vec3, Vec3
     }
     let (origin, dir) = axis_of(app, sel)?;
     let dir = match sel {
-        Sel::Edge { body, .. } if !is_mesh_body(&app.session, body) => solidcraft_engine::doc::construct::canonical_dir(dir),
+        Sel::Edge { body, .. } if !is_mesh_body(&app.session, body) => gensolid_engine::doc::construct::canonical_dir(dir),
         _ => dir,
     };
     Some((origin, dir))
@@ -11808,7 +11808,7 @@ fn profile_axis_line(app: &SolveApp, sketch: u64, id: &str) -> Option<(Vec3, Vec
     let st = app.session.world_state().ok()?;
     let ss = st.sketch(sketch)?;
     let c = ss.sketch.curves.get(ss.sketch.curve_index(id)?)?;
-    let solidcraft_engine::sketch::CurveKind::Line { a, b } = c.kind else { return None };
+    let gensolid_engine::sketch::CurveKind::Line { a, b } = c.kind else { return None };
     let pa = ss.plane.to_world(ss.sketch.point(a)?);
     let pb = ss.plane.to_world(ss.sketch.point(b)?);
     let dir = (pb - pa).normalized()?;
@@ -11843,7 +11843,7 @@ const AXIS_PICK: &str =
     "the axis must be an origin or construction axis, a sketch line, a straight or circular edge, or a cylinder, cone or torus face";
 
 /// Which profiles of a sketch a profile selection means.
-pub(crate) fn profile_indices(ss: &solidcraft_engine::doc::SolvedSketch, sel: &ProfileSel) -> Vec<usize> {
+pub(crate) fn profile_indices(ss: &gensolid_engine::doc::SolvedSketch, sel: &ProfileSel) -> Vec<usize> {
     let ps = &ss.profiles;
     let mut indices: Vec<usize> = match sel {
         ProfileSel::All => (0..ps.len()).collect(),
@@ -11851,11 +11851,11 @@ pub(crate) fn profile_indices(ss: &solidcraft_engine::doc::SolvedSketch, sel: &P
         ProfileSel::OffsetBoundaries { .. }
         | ProfileSel::WholeBoundaries { .. }
         | ProfileSel::TextRegions { .. }
-        | ProfileSel::LinkedFaces { .. } => solidcraft_engine::doc::profile_selection_indices(ss, sel).unwrap_or_default(),
+        | ProfileSel::LinkedFaces { .. } => gensolid_engine::doc::profile_selection_indices(ss, sel).unwrap_or_default(),
         // The regions the feature builds, also those a change of the regions left to the closest
         // match (#22548): re-saving the dialog must not drop them.
         ProfileSel::SidedCurves { .. } | ProfileSel::Mixed { .. } => {
-            solidcraft_engine::doc::profile_selection_indices_lenient(ss, sel).map(|(found, _)| found).unwrap_or_default()
+            gensolid_engine::doc::profile_selection_indices_lenient(ss, sel).map(|(found, _)| found).unwrap_or_default()
         }
         ProfileSel::Curves { loops, sides } => loops
             .iter()
@@ -11865,14 +11865,14 @@ pub(crate) fn profile_indices(ss: &solidcraft_engine::doc::SolvedSketch, sel: &P
                 // twin bounded by the same curves (#23291).
                 let sides = if sides.len() == loops.len() { sides.get(k).cloned().into_iter().collect() } else { Vec::new() };
                 // A loop no region has exactly any more shows what the feature builds from it (#29098).
-                match solidcraft_engine::doc::profile_selection_indices_lenient(ss, &ProfileSel::Curves { loops: vec![l.clone()], sides }) {
+                match gensolid_engine::doc::profile_selection_indices_lenient(ss, &ProfileSel::Curves { loops: vec![l.clone()], sides }) {
                     Ok((found, notes)) if notes.is_empty() => found.into_iter().take(1).collect(),
                     Ok((found, _)) => found,
                     Err(_) => Vec::new(),
                 }
             })
             .collect(),
-        ProfileSel::Points { points } => points.iter().filter_map(|q| solidcraft_engine::doc::sketch::profile_at_point(ps, *q)).collect(),
+        ProfileSel::Points { points } => points.iter().filter_map(|q| gensolid_engine::doc::sketch::profile_at_point(ps, *q)).collect(),
     };
     // Saved places or curve references can converge on one region after a sketch changes.
     // Refill bypasses SelInput::toggle, so keep each resolved region only once here.
@@ -11922,13 +11922,13 @@ impl Drop for WorldRefill {
 /// A point stored in a feature, as it shows on world body `body`: features keep their picks in
 /// the frame of the body they were on, so each body's placement takes the point to the world
 /// (a moved component, a pasted instance). Other points are the world already.
-fn stored_on(frames: &Option<Vec<(String, solidcraft_engine::doc::Mat)>>, body: &str, p: Vec3) -> Vec3 {
-    frames.as_ref().and_then(|f| f.iter().find(|(n, _)| n == body)).map(|(_, m)| solidcraft_engine::doc::apply_point(m, p)).unwrap_or(p)
+fn stored_on(frames: &Option<Vec<(String, gensolid_engine::doc::Mat)>>, body: &str, p: Vec3) -> Vec3 {
+    frames.as_ref().and_then(|f| f.iter().find(|(n, _)| n == body)).map(|(_, m)| gensolid_engine::doc::apply_point(m, p)).unwrap_or(p)
 }
 
 /// Body placements while filling a dialog from a feature (when anything is placed).
-fn stored_frames(s: &Session) -> Option<Vec<(String, solidcraft_engine::doc::Mat)>> {
-    if !REFILL.with(std::cell::Cell::get) || !solidcraft_engine::frames::placed(s) {
+fn stored_frames(s: &Session) -> Option<Vec<(String, gensolid_engine::doc::Mat)>> {
+    if !REFILL.with(std::cell::Cell::get) || !gensolid_engine::frames::placed(s) {
         return None;
     }
     let st = s.model.state();
@@ -11980,14 +11980,14 @@ pub(crate) fn face_sel(s: &Session, p0: Vec3) -> Option<Sel> {
 
 /// [`face_sel`], searching only the body called `only` when given (a pick saved on that body).
 pub(crate) fn face_sel_on(s: &Session, only: Option<&str>, p0: Vec3) -> Option<Sel> {
-    use solidcraft_engine::kernel::{self, FaceSurface};
+    use gensolid_engine::kernel::{self, FaceSurface};
 
     if !p0.is_finite() {
         return None;
     }
     let st = crate::open_meshing::session_world(s);
     let frames = stored_frames(s);
-    let mut best: Option<(f64, &solidcraft_engine::doc::ModelBody, usize, Vec3)> = None;
+    let mut best: Option<(f64, &gensolid_engine::doc::ModelBody, usize, Vec3)> = None;
     let bodies: Vec<_> = st.bodies.iter().filter(|b| only.is_none_or(|n| b.name == n)).map(|b| (b, stored_on(&frames, &b.name, p0))).collect();
     // No face further than the tolerance below is taken (at most a body's chord tolerance and
     // rounding): twice the widest one. A body whose box lies further holds no such face, so its
@@ -12038,7 +12038,7 @@ pub(crate) fn named_refill_on_body(s: &Session, body: &str, name: &str, point: V
 }
 
 fn named_refill_in(s: &Session, body: Option<&str>, name: &str, point: Vec3, edge: bool, strict: bool) -> Option<Sel> {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
 
     if name.is_empty() {
         return None;
@@ -12069,9 +12069,9 @@ fn named_refill_in(s: &Session, body: Option<&str>, name: &str, point: Vec3, edg
 /// three edges meet, or another edge, and the dialog could not be confirmed.
 fn blend_edge_refill(
     s: &Session,
-    f: &solidcraft_engine::doc::Feature,
+    f: &gensolid_engine::doc::Feature,
     body: Option<&str>,
-    edges: &[solidcraft_engine::doc::Position],
+    edges: &[gensolid_engine::doc::Position],
     i: usize,
 ) -> Option<Sel> {
     let st = s.model.state();
@@ -12080,7 +12080,7 @@ fn blend_edge_refill(
         .bodies
         .iter()
         .filter(|b| body.is_none_or(|name| b.name == name))
-        .filter_map(|b| solidcraft_engine::doc::blend_edge_by_name(b, f, edges, i).map(|hit| (b, hit)))
+        .filter_map(|b| gensolid_engine::doc::blend_edge_by_name(b, f, edges, i).map(|hit| (b, hit)))
         .min_by(|(_, a), (_, b)| a.point.dist(point).total_cmp(&b.point.dist(point)))?;
     world_sel(s, &st, b, hit.edge, hit.point, true)
 }
@@ -12089,8 +12089,8 @@ fn blend_edge_refill(
 /// the world's frame.
 fn world_sel(
     s: &Session,
-    st: &solidcraft_engine::doc::ModelState,
-    source: &solidcraft_engine::doc::ModelBody,
+    st: &gensolid_engine::doc::ModelState,
+    source: &gensolid_engine::doc::ModelBody,
     index: usize,
     point: Vec3,
     edge: bool,
@@ -12100,7 +12100,7 @@ fn world_sel(
         .body_frames_with_source(st)
         .into_iter()
         .find(|(_, definition, _, _, _)| definition == source.definition_name())
-        .map(|(world, _, _, _, frame)| (world, solidcraft_engine::doc::apply_point(&frame, point)))
+        .map(|(world, _, _, _, frame)| (world, gensolid_engine::doc::apply_point(&frame, point)))
         .unwrap_or_else(|| (source.name.clone(), point));
     crate::open_meshing::session_world(s).body(&body)?;
     Some(if edge { Sel::Edge { body, index, point } } else { Sel::Face { body, index, point } })
@@ -12111,19 +12111,19 @@ fn world_sel(
 /// body, a point stored in a component's frame also lies on a body whose own frame puts the same
 /// face there, such as a second placement or a root body at the component's origin, and the
 /// nearest of them could be that other body (#15903).
-fn body_face_sels(s: &Session, body: Option<&str>, faces: &[solidcraft_engine::doc::FacePick]) -> Vec<Sel> {
+fn body_face_sels(s: &Session, body: Option<&str>, faces: &[gensolid_engine::doc::FacePick]) -> Vec<Sel> {
     let only = body.filter(|name| crate::open_meshing::session_world(s).body(name).is_some());
     faces.iter().filter_map(|p| face_sel_on(s, only, p.0)).collect()
 }
 
-fn emboss_face_sel(s: &Session, component: u64, face: &solidcraft_engine::doc::EmbossFace, persistent: &str) -> Option<Sel> {
+fn emboss_face_sel(s: &Session, component: u64, face: &gensolid_engine::doc::EmbossFace, persistent: &str) -> Option<Sel> {
     let source = s.model.state();
     let body = source.body(&face.body)?;
-    let index = solidcraft_engine::doc::naming::face_names(body).iter().position(|name| name == persistent)?;
+    let index = gensolid_engine::doc::naming::face_names(body).iter().position(|name| name == persistent)?;
     let owner = s.doc.model_body_component(body);
     let world_name = s.doc.world_body_name(&source, &face.body, owner, &face.path);
-    let author = solidcraft_engine::doc::EmbossFace::component_frame(&s.doc, component, &face.author_path).ok()?;
-    let point = solidcraft_engine::doc::apply_point(&author, face.at.0);
+    let author = gensolid_engine::doc::EmbossFace::component_frame(&s.doc, component, &face.author_path).ok()?;
+    let point = gensolid_engine::doc::apply_point(&author, face.at.0);
     crate::open_meshing::session_world(s).body(&world_name)?;
     Some(Sel::Face { body: world_name, index, point })
 }
@@ -12241,8 +12241,8 @@ pub(crate) fn construct_ref(app: &SolveApp, sel: &Sel) -> Result<Value, String> 
 /// A snap point picked for a construction (#11228), as a reference that follows the model: a
 /// centre or middle as `{type: snap}` on the edge, face or sketch curve that offered it, an end
 /// as the vertex or sketch point there.
-fn snap_ref(app: &SolveApp, item: &Sel, snap: &solidcraft_engine::snap::SnapPoint) -> Result<Value, String> {
-    use solidcraft_engine::snap::SnapKind;
+fn snap_ref(app: &SolveApp, item: &Sel, snap: &gensolid_engine::snap::SnapPoint) -> Result<Value, String> {
+    use gensolid_engine::snap::SnapKind;
     let kind = match snap.kind {
         SnapKind::Centre => "centre",
         SnapKind::Middle => "middle",
@@ -12362,7 +12362,7 @@ pub(crate) fn angle_axis(app: &SolveApp, d: &Dialog) -> Option<(Vec3, Vec3)> {
         // A sketch line goes to the command as a reference (#28545), and the command turns about
         // it in the direction the model gives every followed axis: the handle turns the same way.
         if matches!(sel, Sel::SketchCurve { .. }) && round_axis(&app.session, sel).is_none() {
-            return axis_of(app, sel).map(|(origin, dir)| (origin, solidcraft_engine::doc::construct::canonical_dir(dir)));
+            return axis_of(app, sel).map(|(origin, dir)| (origin, gensolid_engine::doc::construct::canonical_dir(dir)));
         }
         return axis_of(app, sel);
     }
@@ -12377,7 +12377,7 @@ pub(crate) fn angle_axis(app: &SolveApp, d: &Dialog) -> Option<(Vec3, Vec3)> {
     let sel = match stored {
         Value::String(name) => Some(Sel::Axis { name: name.clone(), feature: None }),
         other => {
-            use solidcraft_engine::doc::construct::GeoRef;
+            use gensolid_engine::doc::construct::GeoRef;
             let reference = serde_json::from_value::<GeoRef>(other.clone()).ok()?;
             match &reference {
                 GeoRef::Axis { feature } => construction_pick(&app.session, feature.0, gone_axis),
@@ -12390,8 +12390,8 @@ pub(crate) fn angle_axis(app: &SolveApp, d: &Dialog) -> Option<(Vec3, Vec3)> {
 }
 
 /// A stored point reference back into a dialog pick: a body vertex, sketch point or construction point.
-fn point_sel(s: &Session, g: &solidcraft_engine::doc::construct::GeoRef) -> Option<Sel> {
-    use solidcraft_engine::doc::construct::GeoRef;
+fn point_sel(s: &Session, g: &gensolid_engine::doc::construct::GeoRef) -> Option<Sel> {
+    use gensolid_engine::doc::construct::GeoRef;
     match g {
         GeoRef::Vertex { at, .. } => match face_sel(s, *at)? {
             Sel::Face { body, .. } => Some(Sel::Vertex { body, point: *at }),
@@ -12411,7 +12411,7 @@ fn point_sel(s: &Session, g: &solidcraft_engine::doc::construct::GeoRef) -> Opti
 /// it has now (#28953). A feature that is gone is the pick `gone` makes, by the name it had and
 /// its id: the reference stays until another pick replaces it, and the command refuses it.
 fn construction_pick(s: &Session, feature: u64, gone: fn(String, Option<u64>) -> Sel) -> Option<Sel> {
-    Some(s.doc.feature(feature).map_or_else(|| gone(s.doc.feature_label(feature), Some(feature)), solidcraft_engine::browser_find::construction_sel))
+    Some(s.doc.feature(feature).map_or_else(|| gone(s.doc.feature_label(feature), Some(feature)), gensolid_engine::browser_find::construction_sel))
 }
 
 /// [`construction_pick`]'s pick for an axis that is gone.
@@ -12426,8 +12426,8 @@ fn gone_point(name: String, feature: Option<u64>) -> Sel {
 
 /// A feature's axis on an edge or round face of the model back into a dialog pick: the edge or
 /// face where it is now.
-pub(crate) fn model_axis_sel(s: &Session, g: &solidcraft_engine::doc::construct::GeoRef) -> Option<Sel> {
-    use solidcraft_engine::doc::construct::GeoRef;
+pub(crate) fn model_axis_sel(s: &Session, g: &gensolid_engine::doc::construct::GeoRef) -> Option<Sel> {
+    use gensolid_engine::doc::construct::GeoRef;
     let at = g.picked_point(&crate::open_meshing::session_world(s))?;
     match g {
         GeoRef::Edge { .. } => edge_sel(s, at),
@@ -12442,7 +12442,7 @@ pub(crate) fn axis_reference_pick(s: &Session, axis: &AxisRef, profile_sketch: O
         AxisRef::World { axis } => Some(Sel::Axis { name: axis.to_ascii_uppercase(), feature: None }),
         AxisRef::SketchAxis { axis } => Some(Sel::Axis { name: axis.to_ascii_lowercase(), feature: None }),
         AxisRef::SketchLine { curve, sketch } => Some(crate::selection::curve_pick(curve, sketch.or(profile_sketch)?, s.active_sketch)),
-        AxisRef::Model { geo: solidcraft_engine::doc::construct::GeoRef::Datum { datum } } => Some(Sel::Axis { name: datum.key(), feature: None }),
+        AxisRef::Model { geo: gensolid_engine::doc::construct::GeoRef::Datum { datum } } => Some(Sel::Axis { name: datum.key(), feature: None }),
         AxisRef::Model { geo } => model_axis_sel(s, geo),
         AxisRef::Construction { feature } => construction_pick(s, feature.0, gone_axis),
         AxisRef::Line { .. } => None,
@@ -12451,8 +12451,8 @@ pub(crate) fn axis_reference_pick(s: &Session, axis: &AxisRef, profile_sketch: O
 
 /// A saved construction reference shown as the pick it stands for. Edit Feature keeps the
 /// reference itself until a new pick replaces it, so a fixed point or the origin has a pick too.
-fn saved_pick(s: &Session, reference: &solidcraft_engine::doc::construct::GeoRef) -> Option<Sel> {
-    use solidcraft_engine::doc::construct::GeoRef;
+fn saved_pick(s: &Session, reference: &gensolid_engine::doc::construct::GeoRef) -> Option<Sel> {
+    use gensolid_engine::doc::construct::GeoRef;
     Some(match reference {
         GeoRef::World { axis } => Sel::Axis { name: axis.clone(), feature: None },
         GeoRef::Axis { feature } => construction_pick(s, feature.0, gone_axis)?,
@@ -12470,16 +12470,16 @@ fn saved_pick(s: &Session, reference: &solidcraft_engine::doc::construct::GeoRef
 
 /// A stored point reference as the pick it stands for, the vertex on its body where it can be
 /// found. Never none: a dialog that keeps the reference itself shows something for each one.
-pub(crate) fn point_pick(s: &Session, g: &solidcraft_engine::doc::construct::GeoRef) -> Sel {
+pub(crate) fn point_pick(s: &Session, g: &gensolid_engine::doc::construct::GeoRef) -> Sel {
     // ponytail: a component O (`Datum`) shows at the origin; its reference is kept as saved.
     point_sel(s, g).or_else(|| saved_pick(s, g)).unwrap_or(Sel::Vertex { body: String::new(), point: Vec3::ZERO })
 }
 
 /// A stored construction reference back into a dialog pick.
-fn geo_sel(s: &Session, g: &solidcraft_engine::doc::construct::GeoRef) -> Option<Sel> {
+fn geo_sel(s: &Session, g: &gensolid_engine::doc::construct::GeoRef) -> Option<Sel> {
     match g {
-        solidcraft_engine::doc::construct::GeoRef::Plane { plane } => plane_sel(s, plane),
-        solidcraft_engine::doc::construct::GeoRef::Face { at, .. } => face_sel(s, *at),
+        gensolid_engine::doc::construct::GeoRef::Plane { plane } => plane_sel(s, plane),
+        gensolid_engine::doc::construct::GeoRef::Face { at, .. } => face_sel(s, *at),
         _ => None,
     }
 }
@@ -12506,9 +12506,9 @@ fn refill_plane_input(s: &Session, d: &mut Dialog, component: u64, base: &PlaneR
             d.extra.insert(
                 extra_key.into(),
                 json!({
-                    "origin": pt(solidcraft_engine::doc::apply_point(&frame, plane.origin)),
-                    "x_dir": pt(solidcraft_engine::doc::apply_vector(&frame, plane.x)),
-                    "y_dir": pt(solidcraft_engine::doc::apply_vector(&frame, plane.y))
+                    "origin": pt(gensolid_engine::doc::apply_point(&frame, plane.origin)),
+                    "x_dir": pt(gensolid_engine::doc::apply_vector(&frame, plane.x)),
+                    "y_dir": pt(gensolid_engine::doc::apply_vector(&frame, plane.y))
                 }),
             );
             None
@@ -12528,7 +12528,7 @@ fn refill_plane_input(s: &Session, d: &mut Dialog, component: u64, base: &PlaneR
                 "RIGHT" => "YZ",
                 _ => name,
             };
-            Some(Sel::Plane { name: if path.is_empty() { name.clone() } else { solidcraft_engine::origins::key(&path, item) }, feature: None })
+            Some(Sel::Plane { name: if path.is_empty() { name.clone() } else { gensolid_engine::origins::key(&path, item) }, feature: None })
         }
         PlaneRef::Datum { datum } => {
             d.extra.insert(extra_key.into(), json!(datum.key()));
@@ -12580,10 +12580,10 @@ fn pt3(v: Vec3) -> Value {
 fn stand_on_face(
     app: &SolveApp,
     d: &mut Dialog,
-    f: &solidcraft_engine::doc::Feature,
-    base: &solidcraft_engine::doc::PointExpr,
-    axis: &solidcraft_engine::doc::DirExpr,
-    references: &[solidcraft_engine::doc::HoleReference],
+    f: &gensolid_engine::doc::Feature,
+    base: &gensolid_engine::doc::PointExpr,
+    axis: &gensolid_engine::doc::DirExpr,
+    references: &[gensolid_engine::doc::HoleReference],
 ) {
     let s = &app.session;
     let [x, y, z] = base.clone().map(|c| c.parse::<f64>().ok());
@@ -12592,7 +12592,7 @@ fn stand_on_face(
         && let Sel::Face { body, index, .. } = &face
         && let Some(now) = axis_now(s, &pt_expr(axis))
         && planar_face(s, body, *index)
-            .is_some_and(|(_, n)| solidcraft_kernel::affine::distance_along([0.0; 3], [n.x, n.y, n.z], [now.x, now.y, now.z]) > 1.0 - 1e-9)
+            .is_some_and(|(_, n)| gensolid_kernel::affine::distance_along([0.0; 3], [n.x, n.y, n.z], [now.x, now.y, now.z]) > 1.0 - 1e-9)
         && let Kind::Primitive { at, .. } = &mut d.kind
     {
         *at = Some((Vec3::new(x, y, z), Some(now)));
@@ -12621,7 +12621,7 @@ fn cylinder_references_now(s: &Session, id: u64) -> Option<Vec<Value>> {
         let found = match (x, y, z, axis_now(s, &pt_expr(axis))) {
             (Some(x), Some(y), Some(z), Some(dir)) => {
                 let name = f.edge_names.first().map(String::as_str);
-                solidcraft_engine::doc::hole_reference::circle_frame(&st, Vec3::new(x, y, z), -dir, (r.edge.0, name), false).ok()
+                gensolid_engine::doc::hole_reference::circle_frame(&st, Vec3::new(x, y, z), -dir, (r.edge.0, name), false).ok()
             }
             _ => None,
         };
@@ -12631,7 +12631,7 @@ fn cylinder_references_now(s: &Session, id: u64) -> Option<Vec<Value>> {
     let edges: Vec<(Vec3, Option<&str>)> = references.iter().enumerate().map(|(k, r)| (r.edge.0, f.edge_names.get(k).map(String::as_str))).collect();
     let found = match (x, y, z, axis_now(s, &pt_expr(axis))) {
         (Some(x), Some(y), Some(z), Some(dir)) => {
-            solidcraft_engine::doc::hole_reference::reference_frame(&st, Vec3::new(x, y, z), -dir, &edges, false).ok()
+            gensolid_engine::doc::hole_reference::reference_frame(&st, Vec3::new(x, y, z), -dir, &edges, false).ok()
         }
         _ => None,
     };
@@ -12652,11 +12652,11 @@ pub(crate) fn axis_now(s: &Session, axis: &Value) -> Option<Vec3> {
         Value::String(e) => s.doc.eval(e, ValueKind::Unitless).ok(),
         _ => None,
     };
-    solidcraft_engine::doc::unit_direction(Vec3::new(v(0)?, v(1)?, v(2)?))
+    gensolid_engine::doc::unit_direction(Vec3::new(v(0)?, v(1)?, v(2)?))
 }
 
 /// A point of expressions: numbers as numbers, expressions as strings.
-pub(crate) fn pt_expr(p: &solidcraft_engine::doc::PointExpr) -> Value {
+pub(crate) fn pt_expr(p: &gensolid_engine::doc::PointExpr) -> Value {
     Value::Array(p.iter().map(|e| e.parse::<f64>().ok().filter(|x| x.is_finite()).map_or_else(|| json!(e), |x| json!(x))).collect())
 }
 
@@ -12666,9 +12666,9 @@ pub(crate) fn pt_expr(p: &solidcraft_engine::doc::PointExpr) -> Value {
 /// another edge is picked. A reference that finds no edge keeps an empty pick in its place.
 /// The saved point is in the frame of the feature's `component`, and `st` is the model placed in
 /// the world, as the handle reads it.
-fn saved_path_pick(s: &Session, st: &solidcraft_engine::doc::ModelState, component: u64, at: Vec3, name: &Option<String>) -> Sel {
-    let at = if component == 0 { at } else { solidcraft_engine::doc::apply_point(&feature_frame(s, component), at) };
-    match solidcraft_engine::doc::construct::saved_edge(st, at, name) {
+fn saved_path_pick(s: &Session, st: &gensolid_engine::doc::ModelState, component: u64, at: Vec3, name: &Option<String>) -> Sel {
+    let at = if component == 0 { at } else { gensolid_engine::doc::apply_point(&feature_frame(s, component), at) };
+    match gensolid_engine::doc::construct::saved_edge(st, at, name) {
         Some((body, index)) => {
             let point = st.body(&body).and_then(|b| b.mesh().edges.get(index).map(|e| polyline_mid(e))).unwrap_or(at);
             Sel::Edge { body, index, point }
@@ -12742,7 +12742,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     if let Some(input) = d.inputs.iter_mut().find(|i| i.label == label) {
                         let pick = reference.and_then(|r| reference_pick(s, r));
                         input.items =
-                            vec![pick.unwrap_or(Sel::Vertex { body: String::new(), point: solidcraft_engine::doc::apply_point(&frame, point.0) })];
+                            vec![pick.unwrap_or(Sel::Vertex { body: String::new(), point: gensolid_engine::doc::apply_point(&frame, point.0) })];
                     }
                 }
             }
@@ -12802,7 +12802,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     // A plane or construction point To Object shows as itself (#8527).
                     let pick = to_ref.as_ref().and_then(|r| reference_pick(s, r));
                     input.items =
-                        vec![pick.unwrap_or(Sel::Vertex { body: String::new(), point: solidcraft_engine::doc::apply_point(&frame, point.0) })];
+                        vec![pick.unwrap_or(Sel::Vertex { body: String::new(), point: gensolid_engine::doc::apply_point(&frame, point.0) })];
                 }
             }
             let items = st.sketch(sketch.0).map(|ss| profile_indices(ss, profiles)).unwrap_or_default();
@@ -12850,7 +12850,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             }
             // the fillet's own turn, so editing it keeps it: Auto, the dialog's default, is not sent
             if let FeatureKind::Fillet { turn, .. } = &f.kind {
-                use solidcraft_engine::doc::FilletTurn;
+                use gensolid_engine::doc::FilletTurn;
                 match turn {
                     // Auto is the default, so it is not sent.
                     FilletTurn::Auto => {
@@ -12866,7 +12866,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             }
             // A fillet that reduces or tapers a radius too large for its edges.
             if let FeatureKind::Fillet { fit, .. } = &f.kind {
-                use solidcraft_engine::doc::FilletFit;
+                use gensolid_engine::doc::FilletFit;
                 let mode = match fit {
                     FilletFit::Exact => None,
                     FilletFit::Reduce => Some("reduce"),
@@ -12924,7 +12924,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             // not looked up by its point here: the nearest edge would stand in for it, at any
             // distance, and OK would round that one or be refused for all. It is listed apart, in
             // red, with its point, and the list opens to show it (#26245).
-            let lost = solidcraft_engine::doc::lost_blend_picks(&s.doc, &s.model.state_before(f.id), &f).unwrap_or_default();
+            let lost = gensolid_engine::doc::lost_blend_picks(&s.doc, &s.model.state_before(f.id), &f).unwrap_or_default();
             d.missing_edges = lost.iter().filter_map(|i| edges.get(*i).map(|p| p.0)).collect();
             if !d.missing_edges.is_empty() {
                 d.listed = Some(0);
@@ -13013,7 +13013,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 let st = crate::open_meshing::session_world(s);
                 let frames = stored_frames(s);
                 let world = |p: Vec3| {
-                    let near = |b: &solidcraft_engine::doc::ModelBody| {
+                    let near = |b: &gensolid_engine::doc::ModelBody| {
                         let q = stored_on(&frames, &b.name, p);
                         let d = b.mesh().edges.iter().flatten().map(|v| v.dist(q)).fold(f64::INFINITY, f64::min);
                         (d, q)
@@ -13108,7 +13108,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
         } => {
             let mut d = start("solid.hole")?;
             let free_start = *from_position || *position_in_component;
-            let frame = if *position_in_component { feature_frame(s, f.component) } else { solidcraft_engine::doc::IDENTITY };
+            let frame = if *position_in_component { feature_frame(s, f.component) } else { gensolid_engine::doc::IDENTITY };
             if free_start {
                 d.extra.insert("from_position".into(), json!(from_position));
             }
@@ -13116,12 +13116,12 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             if let Kind::Hole { diameter: dia, depth: dep, kind, cb_diameter, cb_depth, cs_diameter, cs_angle, opts } = &mut k {
                 *dia = diameter.to_string();
                 match far {
-                    Some(solidcraft_engine::doc::HoleSeat::Counterbore { cb_diameter: a, cb_depth: b }) => {
+                    Some(gensolid_engine::doc::HoleSeat::Counterbore { cb_diameter: a, cb_depth: b }) => {
                         opts.far = 1;
                         opts.far_diameter = a.to_string();
                         opts.far_depth = b.to_string();
                     }
-                    Some(solidcraft_engine::doc::HoleSeat::Countersink { cs_diameter: a, cs_angle: b }) => {
+                    Some(gensolid_engine::doc::HoleSeat::Countersink { cs_diameter: a, cs_angle: b }) => {
                         opts.far = 2;
                         opts.far_diameter = a.to_string();
                         opts.far_angle = b.to_string();
@@ -13154,11 +13154,11 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 // made; a tapped hole is tapped whatever it was drilled to.
                 // A record of a size or fit the window doesn't list (a hand-edited file, a later
                 // build's) is left out: the hole reopens from its numbers, as before.
-                let fit_of = |c: &solidcraft_engine::doc::HoleClearance| crate::dialogs_hole::CLEARANCE_FITS.iter().position(|fit| fit.1 == c.fit);
+                let fit_of = |c: &gensolid_engine::doc::HoleClearance| crate::dialogs_hole::CLEARANCE_FITS.iter().position(|fit| fit.1 == c.fit);
                 let clearance = clearance
                     .as_ref()
                     .filter(|_| thread.is_none())
-                    .filter(|c| fit_of(c).is_some() && solidcraft_engine::cmd::clearance_sizes().contains(&c.size));
+                    .filter(|c| fit_of(c).is_some() && gensolid_engine::cmd::clearance_sizes().contains(&c.size));
                 if let Some(c) = clearance {
                     opts.clearance = true;
                     opts.clearance_size.clone_from(&c.size);
@@ -13166,7 +13166,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     // The table's diameter is a plain number equal to it; one that names
                     // parameters is the hole's own, and stays one.
                     let table = crate::dialogs_hole::clearance_table_diameter(opts);
-                    let plain = solidcraft_engine::doc::expr::references(diameter.as_str()).is_empty();
+                    let plain = gensolid_engine::doc::expr::references(diameter.as_str()).is_empty();
                     let saved = s.doc.eval(diameter, ValueKind::Length).ok();
                     if !plain || !table.zip(saved).is_some_and(|(t, d)| (t - d).abs() <= 1e-9) {
                         opts.clearance_diameter = Some(diameter.to_string());
@@ -13252,7 +13252,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     }
                 }
                 None => {
-                    let original = solidcraft_engine::doc::apply_point(&frame, position.0);
+                    let original = gensolid_engine::doc::apply_point(&frame, position.0);
                     let pick = if free_start {
                         Sel::Face { body: String::new(), index: 0, point: original }
                     } else {
@@ -13260,7 +13260,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                         // direction when the body moves; seed the Face pick there too (#10689).
                         // Keep `position_exprs.point` as the stored value so expressions stay only
                         // when the pick is still that point (a moved face drops them for numbers).
-                        let on_face = solidcraft_engine::doc::hole_start(
+                        let on_face = gensolid_engine::doc::hole_start(
                             &crate::open_meshing::session_world(s),
                             &f,
                             position.0,
@@ -13275,16 +13275,16 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     }
                     // A free position's direction is kept in the feature's component frame.
                     let mut direction = direction.clone();
-                    if frame != solidcraft_engine::doc::IDENTITY {
-                        solidcraft_engine::doc::map_dir_expr(&frame, &mut direction);
+                    if frame != gensolid_engine::doc::IDENTITY {
+                        gensolid_engine::doc::map_dir_expr(&frame, &mut direction);
                     }
                     d.extra.insert("direction".into(), pt_expr(&direction));
                     // A position given as expressions (#1678) is sent again while the pick
                     // stays where the hole is; a new pick places it by the point picked.
                     if let Some(exprs) = at {
                         let mut exprs = exprs.clone();
-                        if frame != solidcraft_engine::doc::IDENTITY {
-                            solidcraft_engine::doc::map_point_expr(&frame, &mut exprs);
+                        if frame != gensolid_engine::doc::IDENTITY {
+                            gensolid_engine::doc::map_point_expr(&frame, &mut exprs);
                         }
                         let exprs: Vec<&str> = exprs.iter().map(|e| e.as_str()).collect();
                         d.extra.insert("position_exprs".into(), json!({"at": exprs, "point": pt3(original)}));
@@ -13305,7 +13305,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 } else if *position_in_component {
                     set_to_object(&mut d.inputs, &mut d.active, true);
                     if let Some(input) = d.inputs.iter_mut().find(|i| i.label == TO_OBJECT) {
-                        let point = solidcraft_engine::doc::apply_point(&frame, to.0);
+                        let point = gensolid_engine::doc::apply_point(&frame, to.0);
                         input.items = vec![Sel::Vertex { body: String::new(), point }];
                     }
                 } else {
@@ -13419,7 +13419,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             operation,
             targets: _,
         } => {
-            use solidcraft_engine::doc::construct::GeoRef;
+            use gensolid_engine::doc::construct::GeoRef;
 
             let mut d = start("solid.coil")?;
             // An edit starts from the saved Coil, including when the new dialog uses preselection.
@@ -13452,11 +13452,11 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 let profile_sketch = sketch.map(|id| id.0);
                 let pick = match reference {
                     AxisRef::Model { geo: geo @ GeoRef::PlacedEdge { .. } } => {
-                        solidcraft_engine::doc::construct::placed_edge_pick(&s.placed_document(), &s.model.state(), geo)
+                        gensolid_engine::doc::construct::placed_edge_pick(&s.placed_document(), &s.model.state(), geo)
                             .map(|(body, index, point)| Sel::Edge { body, index, point })
                     }
                     AxisRef::Model { geo: GeoRef::Edge { at, name: Some(name) } } => {
-                        solidcraft_engine::doc::construct::named_edge_pick(&st, *at, name).map(|(body, index, point)| Sel::Edge {
+                        gensolid_engine::doc::construct::named_edge_pick(&st, *at, name).map(|(body, index, point)| Sel::Edge {
                             body,
                             index,
                             point,
@@ -13494,13 +13494,13 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 d.extra.insert("reversed".into(), json!(true));
             }
             match section {
-                solidcraft_engine::doc::CoilSection::Square => {
+                gensolid_engine::doc::CoilSection::Square => {
                     d.extra.insert("section".into(), json!("square"));
                 }
-                solidcraft_engine::doc::CoilSection::Triangle => {
+                gensolid_engine::doc::CoilSection::Triangle => {
                     d.extra.insert("section".into(), json!("triangle"));
                 }
-                solidcraft_engine::doc::CoilSection::Circular => {}
+                gensolid_engine::doc::CoilSection::Circular => {}
             }
             match position {
                 ..0 => d.extra.insert("section_position".into(), json!("inside")),
@@ -13513,7 +13513,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             if *clockwise {
                 d.extra.insert("clockwise".into(), json!(true));
             }
-            if *end_cut == solidcraft_engine::doc::CoilEndCut::Square {
+            if *end_cut == gensolid_engine::doc::CoilEndCut::Square {
                 d.extra.insert("end_cut".into(), json!("square"));
             }
             d
@@ -13548,7 +13548,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 PlaneRef::Datum { datum } => Some(Sel::Plane { name: datum.key(), feature: None }),
                 other => plane_sel(s, other),
             }));
-            let tool_names = solidcraft_engine::doc::plain(tools);
+            let tool_names = gensolid_engine::doc::plain(tools);
             let fill_on = fill_planes(s, &items);
             let found = fill_cells(&before, &tool_names, &fill_on);
             let stored: Vec<Vec3> = cells.iter().map(|c| c.0).collect();
@@ -13572,7 +13572,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 operation: op_index(operation).max(1),
                 keep_tools: *keep_tools,
                 offset: offset.as_ref().map_or_else(|| "0 mm".to_string(), |e| e.as_str().to_string()),
-                round_edges: *offset_edges == solidcraft_engine::doc::OffsetEdges::Round,
+                round_edges: *offset_edges == gensolid_engine::doc::OffsetEdges::Round,
                 picked_faces: !offset_faces.is_empty(),
                 radius: offset_radius.as_ref().map(|e| e.as_str().to_string()).unwrap_or_default(),
                 // The tool's placement (#23542), sent back as it was saved.
@@ -13831,7 +13831,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
         }
         FeatureKind::Loft { sections, operation, rails, rail_fit, centerline, connectors, leave, continuity, .. } => {
             let mut d = start("solid.loft")?;
-            let tangent = sections.iter().any(|sec| sec.point.is_some() && sec.tip == solidcraft_engine::doc::LoftTip::Tangent);
+            let tangent = sections.iter().any(|sec| sec.point.is_some() && sec.tip == gensolid_engine::doc::LoftTip::Tangent);
             d.kind = Kind::Loft {
                 operation: op_index(operation),
                 rail_fit: crate::dialogs_sweep::rail_fit_index(*rail_fit),
@@ -13925,7 +13925,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                     .into_iter()
                     .map(|mut pick| {
                         if let Sel::Vertex { point, .. } = &mut pick {
-                            *point = solidcraft_engine::doc::apply_point(&frame, *point);
+                            *point = gensolid_engine::doc::apply_point(&frame, *point);
                         }
                         pick
                     })
@@ -13942,10 +13942,10 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
         FeatureKind::ConstructionPlane { plane: PlaneRef::AlongPath { path, t, chain, lie_along } } => {
             let mut d = start("construct.plane.along_path")?;
             let (item, sketch) = match path.as_ref() {
-                solidcraft_engine::doc::construct::GeoRef::SketchCurve { sketch, curve } => {
+                gensolid_engine::doc::construct::GeoRef::SketchCurve { sketch, curve } => {
                     (crate::selection::curve_pick(curve, *sketch, s.active_sketch), Some(*sketch))
                 }
-                solidcraft_engine::doc::construct::GeoRef::Edge { at, name } => {
+                gensolid_engine::doc::construct::GeoRef::Edge { at, name } => {
                     // Preserve the saved named reference until a replacement is picked.
                     d.extra.insert("path".into(), json!({"type":"edge","at":pt3(*at),"name":name}));
                     (saved_path_pick(s, &st, f.component, *at, name), None)
@@ -13959,13 +13959,13 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             d
         }
         // Point along a path reopens with its path and position, like Plane along a path (#17154).
-        FeatureKind::ConstructionPoint { def: solidcraft_engine::doc::construct::PointDef::AlongPath { path, t, chain } } => {
+        FeatureKind::ConstructionPoint { def: gensolid_engine::doc::construct::PointDef::AlongPath { path, t, chain } } => {
             let mut d = start("construct.point.along_path")?;
             let item = match path {
-                solidcraft_engine::doc::construct::GeoRef::SketchCurve { sketch, curve } => {
+                gensolid_engine::doc::construct::GeoRef::SketchCurve { sketch, curve } => {
                     crate::selection::curve_pick(curve, *sketch, s.active_sketch)
                 }
-                solidcraft_engine::doc::construct::GeoRef::Edge { at, name } => {
+                gensolid_engine::doc::construct::GeoRef::Edge { at, name } => {
                     // Preserve the saved named reference until a replacement is picked.
                     d.extra.insert("path".into(), json!({"type":"edge","at":pt3(*at),"name":name}));
                     saved_path_pick(s, &st, f.component, *at, name)
@@ -13986,7 +13986,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             let mut world = f.kind.clone();
             world.transform_geometry(&feature_frame(s, f.component));
             let FeatureKind::ConstructionPlane { plane } = &world else { return None };
-            let (command, refs) = solidcraft_engine::cmd::picked_plane_refs(plane)?;
+            let (command, refs) = gensolid_engine::cmd::picked_plane_refs(plane)?;
             let mut d = start(command)?;
             let keys = match &d.kind {
                 Kind::Construct { keys, .. } => keys.clone(),
@@ -14009,7 +14009,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             let mut world = f.kind.clone();
             world.transform_geometry(&feature_frame(s, f.component));
             let FeatureKind::ConstructionAxis { def } = &world else { return None };
-            let (command, refs) = solidcraft_engine::cmd::picked_axis_refs(def);
+            let (command, refs) = gensolid_engine::cmd::picked_axis_refs(def);
             let mut d = start(command)?;
             // An edit starts from the saved axis, including when the new dialog uses preselection.
             for input in &mut d.inputs {
@@ -14044,7 +14044,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             let mut world = f.kind.clone();
             world.transform_geometry(&feature_frame(s, f.component));
             let FeatureKind::ConstructionPoint { def } = &world else { return None };
-            let (command, refs) = solidcraft_engine::cmd::picked_point_refs(def)?;
+            let (command, refs) = gensolid_engine::cmd::picked_point_refs(def)?;
             let mut d = start(command)?;
             for input in &mut d.inputs {
                 input.items.clear();
@@ -14119,7 +14119,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                 axis_origin.iter().map(|e| e.trim().parse::<f64>().map_or_else(|_| json!(e.to_string()), |v| json!(v))).collect();
             let pick = match line.as_deref() {
                 // A plane from one sketch line shows that line (#17274).
-                Some(solidcraft_engine::doc::construct::GeoRef::SketchCurve { sketch, curve }) => {
+                Some(gensolid_engine::doc::construct::GeoRef::SketchCurve { sketch, curve }) => {
                     Some(crate::selection::curve_pick(curve, *sketch, s.active_sketch))
                 }
                 Some(g) => model_axis_sel(s, g),
@@ -14187,9 +14187,9 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
                         json!({
                             "body": body, "index": index,
                             "fixed_plane": {
-                                "origin": pt(solidcraft_engine::doc::apply_point(&frame, plane.origin)),
-                                "x_dir": pt(solidcraft_engine::doc::apply_vector(&frame, plane.x)),
-                                "y_dir": pt(solidcraft_engine::doc::apply_vector(&frame, plane.y))
+                                "origin": pt(gensolid_engine::doc::apply_point(&frame, plane.origin)),
+                                "x_dir": pt(gensolid_engine::doc::apply_vector(&frame, plane.x)),
+                                "y_dir": pt(gensolid_engine::doc::apply_vector(&frame, plane.y))
                             }
                         }),
                     );
@@ -14199,9 +14199,9 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             // face's name in the feature's face names.
             if let Some(t) = tool {
                 let sheet = match tool_sheet {
-                    solidcraft_engine::doc::SplitSheet::Extended => 0,
-                    solidcraft_engine::doc::SplitSheet::Faces => 1,
-                    solidcraft_engine::doc::SplitSheet::Body => 2,
+                    gensolid_engine::doc::SplitSheet::Extended => 0,
+                    gensolid_engine::doc::SplitSheet::Faces => 1,
+                    gensolid_engine::doc::SplitSheet::Body => 2,
                 };
                 d.kind = Kind::Split { sheet };
                 if sheet == 1 {
@@ -14232,10 +14232,10 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             }
             // It keeps what it scales about: the bodies' centre, its reference, or a fixed point.
             match about {
-                Some(solidcraft_engine::doc::ScaleAbout::Centre) => {
+                Some(gensolid_engine::doc::ScaleAbout::Centre) => {
                     d.extra.insert("about".into(), json!("centre"));
                 }
-                Some(solidcraft_engine::doc::ScaleAbout::Pick { at }) => {
+                Some(gensolid_engine::doc::ScaleAbout::Pick { at }) => {
                     if let Ok(v) = serde_json::to_value(at) {
                         d.extra.insert("about".into(), v);
                     }
@@ -14359,7 +14359,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
             // feature's component. Refill the world distances that the command accepts.
             let frame = copy_frames
                 .first()
-                .map(|m| solidcraft_engine::doc::mat_mul(&feature_frame(s, f.component), m))
+                .map(|m| gensolid_engine::doc::mat_mul(&feature_frame(s, f.component), m))
                 .or_else(|| {
                     bodies.first().and_then(|body| {
                         s.placed_document()
@@ -14432,7 +14432,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
     }
     // The name the feature gave its body, if it gave one: shown in Body Name, kept on OK. A cut
     // names the material it keeps there (#29393), never a piece it split a body into.
-    let names = if solidcraft_engine::doc::keeps_removed_material(&f.kind) { &f.kept_names } else { &f.body_names };
+    let names = if gensolid_engine::doc::keeps_removed_material(&f.kind) { &f.kept_names } else { &f.body_names };
     if body_name_slot(&d.kind).is_some()
         && let Some(name) = names.first().filter(|name| !name.trim().is_empty())
     {
@@ -14455,7 +14455,7 @@ pub fn for_feature(app: &SolveApp, id: u64, marker: Option<usize>) -> Option<Dia
 #[cfg(test)]
 mod param_refusal_tests {
     use super::*;
-    use solidcraft_engine::Session;
+    use gensolid_engine::Session;
 
     #[test]
     fn scale_strokes_accepts_the_range_shown_by_the_dialog() {
@@ -14469,7 +14469,7 @@ mod param_refusal_tests {
     fn a_refused_parameter_change_shows_why() {
         // A triangle whose sides are parameters: a side longer than the other two together
         // has no solution, so the change is refused and the table shows the reason.
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("sketch.create", &json!({"plane": "XY", "name": "Tri"})).unwrap();
         s.execute("sketch.line", &json!({"points": [[0, 0], [40, 0], [20, 30]], "closed": true})).unwrap();
         for l in ["l1", "l2", "l3"] {
@@ -14534,7 +14534,7 @@ mod refused_ok_tests {
 
     #[test]
     fn corner_join_dialog_sends_named_sources_not_viewport_picks() {
-        let mut app = corner_join_app(solidcraft_engine_app::session());
+        let mut app = corner_join_app(gensolid_engine_app::session());
         let body = app.session.model.state().surface_sheets[0].body.to_string();
         let mut dialog = Dialog::for_command(&app, "sheet.corner_join").unwrap();
         assert_eq!(dialog.command(), Some("sheet.corner_join"));
@@ -14583,7 +14583,7 @@ mod refused_ok_tests {
     #[test]
     fn corner_join_dialog_uses_definition_names_for_rotated_component_picks() {
         for (translate, axis, angle) in [([140, -25, 35], [0, 0, 1], "90 deg"), ([-80, 45, 12], [1, 0, 0], "37 deg")] {
-            let mut session = solidcraft_engine_app::session();
+            let mut session = gensolid_engine_app::session();
             let component = session.execute("component.create", &json!({"name": "Part", "grounded": false})).unwrap();
             let occurrence = component["occurrence"].as_u64().unwrap();
             let mut app = corner_join_app(session);
@@ -14598,7 +14598,7 @@ mod refused_ok_tests {
             let sources = joints.map(|joint| sheet.bend_source_edge(joint, definition_body).unwrap().to_string());
             let world = crate::open_meshing::session_world(&app.session);
             let body = world.bodies.iter().find(|body| body.source_name.as_deref() == Some(definition.as_str())).unwrap();
-            let points = local_points.map(|point| solidcraft_engine::doc::apply_point(&body.source_transform, point));
+            let points = local_points.map(|point| gensolid_engine::doc::apply_point(&body.source_transform, point));
             assert_ne!(points, local_points, "the selection must use transformed world points");
             for order in [[0, 1], [1, 0]] {
                 let mut dialog = Dialog::for_command(&app, "sheet.corner_join").unwrap();
@@ -14630,7 +14630,7 @@ mod refused_ok_tests {
 
     #[test]
     fn corner_join_dialog_refills_expressions_and_swaps_named_sources_without_picks() {
-        let app = corner_join_app(solidcraft_engine_app::session());
+        let app = corner_join_app(gensolid_engine_app::session());
         let state = app.session.model.state();
         let sheet = &state.surface_sheets[0];
         let body = state.body(&sheet.body).unwrap();
@@ -14663,12 +14663,12 @@ mod refused_ok_tests {
 
     #[test]
     fn flange_corner_join_dialog_refills_and_swaps_without_losing_edge_overrides() {
-        let reference = corner_join_app(solidcraft_engine_app::session());
+        let reference = corner_join_app(gensolid_engine_app::session());
         let state = reference.session.model.state();
         let sheet = &state.surface_sheets[0];
         let body = state.body(&sheet.body).unwrap();
         let sources = [sheet.bend_source_edge(0, body).unwrap(), sheet.bend_source_edge(1, body).unwrap()];
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         for (command, params) in [
             ("sketch.create", json!({"plane": "XY", "name": "Base"})),
             ("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [100, 60]})),
@@ -14745,7 +14745,7 @@ mod refused_ok_tests {
     #[test]
     fn flange_corner_join_dialog_discovers_only_actual_new_corner_sources() {
         for existing_flange in [false, true] {
-            let mut session = solidcraft_engine_app::session();
+            let mut session = gensolid_engine_app::session();
             for (command, params) in [
                 ("sketch.create", json!({"plane": "XY", "name": "Base"})),
                 ("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [100, 60]})),
@@ -14809,7 +14809,7 @@ mod refused_ok_tests {
     fn flange_corner_discovery_ignores_preview_toggle_and_discards_unmatched_overrides() {
         use crate::dialogs_sheet::{FlangeCorner, Sm, discover_flange_corners};
 
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         for (command, params) in [
             ("sketch.create", json!({"plane": "XY", "name": "Base"})),
             ("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [100, 60]})),
@@ -14930,7 +14930,7 @@ mod refused_ok_tests {
         for text in ["1 mm + 0.5 mm".to_string(), "Overlap".to_string(), format!("{thickness} mm")] {
             assert!(crate::dialogs_sheet::corner_overlap_error(&harness.app.session.doc, 1, &text, Some(thickness)).is_none());
         }
-        let inch_doc = solidcraft_engine::doc::Document { units: "in".into(), ..Default::default() };
+        let inch_doc = gensolid_engine::doc::Document { units: "in".into(), ..Default::default() };
         assert!(crate::dialogs_sheet::corner_overlap_error(&inch_doc, 1, "0.05", Some(thickness)).is_none());
         assert!(crate::dialogs_sheet::corner_overlap_error(&inch_doc, 1, "0.2", Some(thickness)).unwrap().contains("in"));
         for kind in [0, 2] {
@@ -15053,7 +15053,7 @@ mod refused_ok_tests {
     /// and axis do: the plane through the line, square to its sketch at 0 degrees, drawn see-through.
     #[test]
     fn one_sketch_line_builds_the_tilted_preview_plane() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         let sketch = session.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].as_u64().unwrap();
         session.execute("sketch.line", &json!({"points":[[0,0],[30,0]],"ids":["hinge"]})).unwrap();
         session.execute("sketch.finish", &json!({})).unwrap();
@@ -15070,7 +15070,7 @@ mod refused_ok_tests {
         let preview = app.session.preview(&commands).expect("the plane previews");
         let new: Vec<_> = preview.after.construct.iter().filter(|c| !preview.before.construct.contains(c)).collect();
         let [construct] = new.as_slice() else { panic!("one new plane: {new:?}") };
-        let solidcraft_engine::doc::construct::ConstructGeom::Plane(plane) = construct.geom else { panic!("{construct:?}") };
+        let gensolid_engine::doc::construct::ConstructGeom::Plane(plane) = construct.geom else { panic!("{construct:?}") };
         assert!(plane.origin.len() < 1e-9 && plane.normal().dist(Vec3::new(0.0, -r, -r)) < 1e-9, "{plane:?}");
         let colors = crate::preview::Colors {
             body: [1; 4],
@@ -15098,7 +15098,7 @@ mod refused_ok_tests {
     /// nor an edge it still asks for a plane.
     #[test]
     fn an_edge_alone_builds_a_plane_at_angle() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         session.execute("solid.box", &serde_json::json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let app = SolveApp::new(session, Default::default());
         let mut dialog = Dialog::for_command(&app, "construct.plane.at_angle").expect("the command has a dialog");
@@ -15118,7 +15118,7 @@ mod refused_ok_tests {
     /// Feature shows the line again.
     #[test]
     fn a_plane_and_a_sketch_line_build_a_plane_that_keeps_the_line() {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         let sketch = session.execute("sketch.create", &json!({"plane":"XY"})).unwrap()["sketch"].as_u64().unwrap();
         session.execute("sketch.line", &json!({"points":[[0,10],[30,10]],"ids":["hinge"]})).unwrap();
         session.execute("sketch.line", &json!({"points":[[30,20],[0,20]],"ids":["back"]})).unwrap();
@@ -15133,11 +15133,11 @@ mod refused_ok_tests {
         assert_eq!(params["base"], json!("XZ"), "{params}");
         app.session.execute(id, params).expect("the command makes the plane");
         let made = app.session.doc.features.last().unwrap();
-        let FeatureKind::ConstructionPlane { plane: solidcraft_engine::doc::PlaneRef::AtAngle { line, .. } } = &made.kind else {
+        let FeatureKind::ConstructionPlane { plane: gensolid_engine::doc::PlaneRef::AtAngle { line, .. } } = &made.kind else {
             panic!("{:?}", made.kind)
         };
         assert!(
-            matches!(line.as_deref(), Some(solidcraft_engine::doc::construct::GeoRef::SketchCurve { curve, .. }) if curve == "hinge"),
+            matches!(line.as_deref(), Some(gensolid_engine::doc::construct::GeoRef::SketchCurve { curve, .. }) if curve == "hinge"),
             "the feature keeps the line: {line:?}"
         );
         let edit = for_feature(&app, made.id, None).expect("the plane edits");
@@ -15179,11 +15179,11 @@ mod refused_ok_tests {
         params["sketch"] = json!(sketches[0]);
         h.app.run(command, params).unwrap();
         let feature = h.app.session.doc.features.last().unwrap().id;
-        assert!(!solidcraft_engine::view::sketch_shown(&h.app.session, sketches[0]));
+        assert!(!gensolid_engine::view::sketch_shown(&h.app.session, sketches[0]));
         h.app.edit_feature(feature);
         h.frames(1);
         assert_eq!(h.app.session.feature_edit_sketch, Some(sketches[0]), "{command}");
-        assert!(solidcraft_engine::view::sketch_shown(&h.app.session, sketches[0]), "{command}");
+        assert!(gensolid_engine::view::sketch_shown(&h.app.session, sketches[0]), "{command}");
         (h, sketches[0])
     }
 
@@ -15207,7 +15207,7 @@ mod refused_ok_tests {
                 assert_eq!(h.app.session.feature_edit_sketch, None, "{command} {how}");
                 // A new design has no such sketch; in the edited one it is hidden again.
                 if h.app.session.doc.feature(sketch).is_some() {
-                    assert!(!solidcraft_engine::view::sketch_shown(&h.app.session, sketch), "{command} {how}");
+                    assert!(!gensolid_engine::view::sketch_shown(&h.app.session, sketch), "{command} {how}");
                 }
             }
         }
@@ -15407,7 +15407,7 @@ mod refused_ok_tests {
             let st = h.app.session.model.state();
             let b = &st.body(body).unwrap().body;
             (0..b.face_count())
-                .any(|f| matches!(solidcraft_engine::kernel::face_surface(b, f), Some(solidcraft_engine::kernel::FaceSurface::Cylinder { .. })))
+                .any(|f| matches!(gensolid_engine::kernel::face_surface(b, f), Some(gensolid_engine::kernel::FaceSurface::Cylinder { .. })))
         };
         let target_names =
             |h: &Harness| h.app.dialog.as_ref().and_then(|d| d.inputs.iter().find(|i| i.label == targets::TARGETS)).map(|i| i.items.body_names());
@@ -16103,7 +16103,7 @@ mod awaiting_selection_tests {
             h.step(&serde_json::json!({"key":"Enter"})).unwrap();
             h.frames(2);
             assert_eq!(h.app.dialog.as_ref().and_then(|d| d.error.as_deref()), Some(english), "{command}");
-            let _japanese = solidcraft_ui_text::scope("ja");
+            let _japanese = gensolid_ui_text::scope("ja");
             let shown = super::shown_error(english);
             assert!(shown != english && !shown.is_ascii(), "{command} shows {shown:?}");
         }
@@ -16148,7 +16148,7 @@ mod extrude_mixed_pick_tests {
         h.step(&json!({"key":"Enter"})).unwrap();
         assert!(h.app.dialog.is_none(), "OK: {:?}", h.app.dialog.as_ref().and_then(|d| d.error.clone()));
         let st = crate::open_meshing::session_world(&h.app.session);
-        let volume: f64 = st.bodies.iter().map(|b| solidcraft_engine::doc::kernel::measure(&b.body).unwrap().volume).sum();
+        let volume: f64 = st.bodies.iter().map(|b| gensolid_engine::doc::kernel::measure(&b.body).unwrap().volume).sum();
         assert!((volume - 8000.0).abs() < 1e-6, "the box grown to 20 mm: {volume}");
     }
 }
@@ -16377,7 +16377,7 @@ mod construct_ask_tests {
         h.frames(2);
         assert!(h.app.dialog.is_none(), "Create closes the dialog: {:?}", status_error(&h.app));
         assert!(status_error(&h.app).is_none(), "{:?}", status_error(&h.app));
-        let axes = solidcraft_engine::view::construction_axes(&h.app.session);
+        let axes = gensolid_engine::view::construction_axes(&h.app.session);
         assert!(axes.iter().any(|(_, _, _, dir)| dir.z.abs() > 1.0 - 1e-6), "an axis along the cylinder: {axes:?}");
     }
 
@@ -16394,7 +16394,7 @@ mod construct_ask_tests {
         h.frames(2);
         assert!(h.app.dialog.is_none(), "Create closes the dialog: {:?}", status_error(&h.app));
         assert!(status_error(&h.app).is_none(), "{:?}", status_error(&h.app));
-        assert!(!solidcraft_engine::view::construction_planes(&h.app.session).is_empty(), "the tangent plane is created");
+        assert!(!gensolid_engine::view::construction_planes(&h.app.session).is_empty(), "the tangent plane is created");
     }
 
     /// #8822: a reference plane and an angle place the tangent plane, and editing it brings both back.
@@ -16414,7 +16414,7 @@ mod construct_ask_tests {
         h.step(&json!({"key": "Enter"})).unwrap();
         h.frames(2);
         assert!(h.app.dialog.is_none(), "Create closes the dialog: {:?}", status_error(&h.app));
-        let planes = solidcraft_engine::view::construction_planes(&h.app.session);
+        let planes = gensolid_engine::view::construction_planes(&h.app.session);
         let (id, _, pl) = planes.last().expect("the tangent plane is created");
         // XZ faces ±Y; turned 30° about the axis (Z), on the side of the pick (+X).
         let n = Vec3::new(0.5, -(3f64.sqrt()) / 2.0, 0.0);
@@ -16527,7 +16527,7 @@ mod section_plane_tests {
     /// feature-first lookup only takes a construction plane that really carries the name.
     #[test]
     fn section_still_reaches_datums_and_origin_aliases() {
-        use solidcraft_engine::origins;
+        use gensolid_engine::origins;
         let mut h = Harness::new();
         h.app.run("component.create", json!({"name":"Part","grounded":false})).unwrap();
         let occurrence = h.app.session.doc.occurrences.iter().find(|o| o.component != 0).unwrap().id;

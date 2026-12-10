@@ -1,17 +1,17 @@
-//! SolidCraft's control channel identity for the shared token files (`solidcraft_control::auth`):
-//! its name, data folder, `SOLIDCRAFT_` environment and default port (docs/control-protocol.md).
+//! GenSolid's control channel identity for the shared token files (`gensolid_control::auth`):
+//! its name, data folder, `GENSOLID_` environment and default port (docs/control-protocol.md).
 
-use solidcraft_control::auth::App;
+use gensolid_control::auth::App;
 
-/// SolidCraft's control channel: token files in `<data folder>/control` (`SOLIDCRAFT_CONTROL_DIR`
-/// replaces it), `SOLIDCRAFT_CONTROL_TOKEN`, and 27878 first when the launch names no port.
+/// GenSolid's control channel: token files in `<data folder>/control` (`GENSOLID_CONTROL_DIR`
+/// replaces it), `GENSOLID_CONTROL_TOKEN`, and 27878 first when the launch names no port.
 pub const APP: App =
-    App { name: "SolidCraft", data_dir: crate::recovery::data_dir, env: solidcraft_geom::env::var_os, utc: crate::crash::utc, default_port: 27878 };
+    App { name: "GenSolid", data_dir: crate::recovery::data_dir, env: gensolid_geom::env::var_os, utc: crate::crash::utc, default_port: 27878 };
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_control::auth::{ClientToken, TokenSource};
+    use gensolid_control::auth::{ClientToken, TokenSource};
     use std::path::PathBuf;
     use std::time::UNIX_EPOCH;
 

@@ -1,10 +1,10 @@
 //! Exact points on the fitted CAD representation, with source chart provenance.
 use super::*;
-use solidcraft_feature_forms::fitting::{EdgeChart, PatchChart};
-use solidcraft_geom::bspline::CurveN;
-use solidcraft_geom::bspline::NurbsSurface;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_kernel::api::curves::{RationalCurveRef, RimPiece};
+use gensolid_feature_forms::fitting::{EdgeChart, PatchChart};
+use gensolid_geom::bspline::CurveN;
+use gensolid_geom::bspline::NurbsSurface;
+use gensolid_kernel::api::Vec3;
+use gensolid_kernel::api::curves::{RationalCurveRef, RimPiece};
 use std::sync::Arc;
 
 /// A fitted restriction as the kernel's rim gap proofs borrow it.
@@ -45,7 +45,7 @@ pub struct EdgeCurve {
     pub edge: [usize; 2],
     pieces: Vec<Piece>,
     placement: Placement,
-    bounds: solidcraft_geom::Aabb3,
+    bounds: gensolid_geom::Aabb3,
 }
 fn invalid(message: impl Into<String>) -> DocError {
     DocError::Invalid(message.into())
@@ -127,13 +127,13 @@ impl EdgeCurve {
     /// Exact oriented rational B-spline restrictions in world homogeneous
     /// coordinates. Each range is in this logical edge's normalized parameter.
     /// Overlapping incident-chart restrictions are retained, not averaged.
-    pub fn rational_pieces(&self) -> Result<Vec<([f64; 2], solidcraft_geom::bspline::CurveN<4>)>> {
+    pub fn rational_pieces(&self) -> Result<Vec<([f64; 2], gensolid_geom::bspline::CurveN<4>)>> {
         let mut remaining = usize::MAX;
         self.rational_pieces_bounded(&mut remaining)
     }
     /// Share the extractor's work budget across the actual restrictions of
     /// this logical edge. Constant parameter coordinates stay constant.
-    pub fn rational_pieces_bounded(&self, remaining: &mut usize) -> Result<Vec<([f64; 2], solidcraft_geom::bspline::CurveN<4>)>> {
+    pub fn rational_pieces_bounded(&self, remaining: &mut usize) -> Result<Vec<([f64; 2], gensolid_geom::bspline::CurveN<4>)>> {
         self.pieces
             .iter()
             .map(|piece| {
@@ -147,7 +147,7 @@ impl EdgeCurve {
                         [xyz.x, xyz.y, xyz.z, point.w]
                     })
                     .collect();
-                Ok((piece.active, solidcraft_geom::bspline::CurveN { degree, knots, ctrl }))
+                Ok((piece.active, gensolid_geom::bspline::CurveN { degree, knots, ctrl }))
             })
             .collect()
     }
@@ -178,7 +178,7 @@ impl EdgeCurve {
         let traversal = [reversed(self, directed)?, !reversed(other, other_directed)?];
         let first = self.rational_pieces_bounded(remaining)?;
         let second = other.rational_pieces_bounded(remaining)?;
-        solidcraft_kernel::curves::rational_rim_gap(&mut rim_pieces(&first), &mut rim_pieces(&second), traversal, tolerance, remaining)
+        gensolid_kernel::curves::rational_rim_gap(&mut rim_pieces(&first), &mut rim_pieces(&second), traversal, tolerance, remaining)
             .map_err(|error| invalid(error.to_string()))
     }
     pub fn with_placement(&self, placement: &Placement) -> Result<Self> {
@@ -197,7 +197,7 @@ impl EdgeCurve {
         Ok(placed)
     }
 
-    pub fn bounds(&self) -> solidcraft_geom::Aabb3 {
+    pub fn bounds(&self) -> gensolid_geom::Aabb3 {
         self.bounds
     }
     /// Normalized source parameter; zero is the lower logical vertex ID.
@@ -265,7 +265,7 @@ pub(super) fn assemble(
         let uv = piece.active_uv();
         let restriction = if let Some(fixed) = (0..2).find(|&axis| piece.chart.uv[0][axis] == piece.chart.uv[1][axis]) {
             let varying = 1 - fixed;
-            let direction = if varying == 0 { solidcraft_geom::bspline::Dir::S } else { solidcraft_geom::bspline::Dir::T };
+            let direction = if varying == 0 { gensolid_geom::bspline::Dir::S } else { gensolid_geom::bspline::Dir::T };
             let [a, b] = uv.map(|point| point[varying]);
             piece.surface.iso_curve_segment(direction, uv[0][fixed], [a.min(b), a.max(b)])
         } else {
@@ -377,9 +377,9 @@ fn curves_in_patches(
 #[cfg(test)]
 mod rim_tests {
     use super::*;
-    use solidcraft_geom::bspline::{HPoint, bezier_segment};
-    use solidcraft_kernel::api::Vec3;
-    use solidcraft_kernel::curves::RimError;
+    use gensolid_geom::bspline::{HPoint, bezier_segment};
+    use gensolid_kernel::api::Vec3;
+    use gensolid_kernel::curves::RimError;
 
     fn rim_gap(
         first: &[([f64; 2], CurveN<4>)],
@@ -388,7 +388,7 @@ mod rim_tests {
         tolerance: f64,
         work: &mut usize,
     ) -> std::result::Result<Option<f64>, RimError> {
-        solidcraft_kernel::curves::rational_rim_gap(&mut rim_pieces(first), &mut rim_pieces(second), reversed, tolerance, work)
+        gensolid_kernel::curves::rational_rim_gap(&mut rim_pieces(first), &mut rim_pieces(second), reversed, tolerance, work)
     }
 
     fn native_rim_gap(
@@ -398,7 +398,7 @@ mod rim_tests {
         tolerance: f64,
         work: &mut usize,
     ) -> std::result::Result<Option<f64>, RimError> {
-        solidcraft_kernel::curves::rational_rim_to_native_gap(&mut rim_pieces(fitted), rim_curve(native), reversed, tolerance, work)
+        gensolid_kernel::curves::rational_rim_to_native_gap(&mut rim_pieces(fitted), rim_curve(native), reversed, tolerance, work)
     }
 
     fn packed_rim_piece(controls: &[HPoint], range: [f64; 2], cuts: &[f64], reverse: bool, elevate: bool) -> ([f64; 2], CurveN<4>) {
@@ -483,7 +483,7 @@ mod rim_tests {
         let mut work = 2_000_000;
         let exact = rim_gap(&first, &same, [false, true], 1e-7, &mut work).unwrap().unwrap();
         assert!(exact < 1e-8);
-        solidcraft_geom::note!("mixed partitions and degrees: upper bound {exact:e} mm, work {}", 2_000_000 - work);
+        gensolid_geom::note!("mixed partitions and degrees: upper bound {exact:e} mm, work {}", 2_000_000 - work);
         assert!(rim_gap(&first, &same, [true, false], 1e-7, &mut 2_000_000).unwrap().unwrap() < 1e-8);
         assert_eq!(rim_gap(&first, &same, [false, false], 1e-7, &mut 2_000_000).unwrap(), None);
 
@@ -492,7 +492,7 @@ mod rim_tests {
         let expected = offset.into_iter().map(|x| x * x).sum::<f64>().sqrt();
         let gap = rim_gap(&first, &moved, [false, true], 0.0006, &mut 2_000_000).unwrap().unwrap();
         assert!(gap >= expected - 1e-12 && gap < expected + 1e-8, "gap={gap}");
-        solidcraft_geom::note!("known translated rim: exact {expected:e} mm, certified upper {gap:e} mm");
+        gensolid_geom::note!("known translated rim: exact {expected:e} mm, certified upper {gap:e} mm");
         assert_eq!(rim_gap(&first, &moved, [false, true], 0.0005, &mut 2_000_000).unwrap(), None);
     }
 

@@ -12,12 +12,12 @@
 //! outward normal and the edge, so a tool can keep the point by name and turn a frame to the face.
 
 use serde::Serialize;
-use solidcraft_geom::UnitVec3;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::eval::{CurveEval as _, RecordEval as _};
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::api::record::brep::{Brep, Curve, Loop};
-use solidcraft_kernel::{Body, EdgeCircle};
+use gensolid_geom::UnitVec3;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::eval::{CurveEval as _, RecordEval as _};
+use gensolid_kernel::api::record::Vec3;
+use gensolid_kernel::api::record::brep::{Brep, Curve, Loop};
+use gensolid_kernel::{Body, EdgeCircle};
 
 use crate::cmd::Shape;
 use crate::{Sel, Session};
@@ -167,7 +167,7 @@ fn edge_points(s: &Session, sel: &Sel) -> Vec<(Vec3, SnapKind)> {
 }
 
 /// Where a picked edge's body runs one piece of an edge on into the next
-/// ([`solidcraft_kernel::running_on_vertices`]), as its display edges' ends there.
+/// ([`gensolid_kernel::running_on_vertices`]), as its display edges' ends there.
 fn running_on_points(s: &Session, sel: &Sel) -> Vec<Vec3> {
     let Sel::Edge { body, .. } = sel else { return Vec::new() };
     let Ok(st) = s.world_state() else { return Vec::new() };
@@ -186,7 +186,7 @@ fn whole_arc(s: &Session, sel: &Sel, center: Vec3, axis: UnitVec3, radius: f64) 
     let tol = (radius * 1e-6).max(1e-9);
     let on = |e: &Vec<Vec3>| e.iter().all(|p| (p.dist(center) - radius).abs() <= tol * 10.0 && (*p - center).dot(axis).abs() <= tol * 10.0);
     let mut left: Vec<usize> =
-        m.tangent_chain(*index, solidcraft_geom::TANGENT_CHAIN).into_iter().filter(|&i| i != *index && m.edges.get(i).is_some_and(on)).collect();
+        m.tangent_chain(*index, gensolid_geom::TANGENT_CHAIN).into_iter().filter(|&i| i != *index && m.edges.get(i).is_some_and(on)).collect();
     let mut arc = m.edges.get(*index).filter(|e| on(e))?.clone();
     // Add pieces at either end while one starts or ends there (capped by the pieces there are).
     while let Some((k, at_end, rev)) = left.iter().enumerate().find_map(|(k, &i)| {
@@ -249,11 +249,11 @@ fn face_points(s: &Session, sel: &Sel) -> Vec<Found> {
     let verts: Vec<Vec3> = tris.iter().flat_map(|t| t.iter().copied()).collect();
     let on = SnapSource { face: Some(*point), ..SnapSource::default() };
     let tagged = |points: Vec<(Vec3, SnapKind)>| -> Vec<Found> { points.into_iter().map(|(at, kind)| (at, kind, on.clone())).collect() };
-    match solidcraft_kernel::face_surface(&b.body, *index) {
-        Some(solidcraft_kernel::FaceSurface::Sphere { center, .. } | solidcraft_kernel::FaceSurface::Torus { center, .. }) => {
+    match gensolid_kernel::face_surface(&b.body, *index) {
+        Some(gensolid_kernel::FaceSurface::Sphere { center, .. } | gensolid_kernel::FaceSurface::Torus { center, .. }) => {
             return tagged(vec![(center, SnapKind::Centre)]);
         }
-        Some(solidcraft_kernel::FaceSurface::Cone { apex, axis, .. }) => return ends_out(axis_ends(apex, axis, &verts), axis, &on),
+        Some(gensolid_kernel::FaceSurface::Cone { apex, axis, .. }) => return ends_out(axis_ends(apex, axis, &verts), axis, &on),
         _ => {}
     }
     match shape {
@@ -282,10 +282,10 @@ fn outline_points(body: &Body, face: usize) -> Vec<(Vec3, SnapKind, Vec3)> {
         let Loop::Edges { edges } = l else { continue };
         let edges = &edges[..edges.len().min(left)];
         left -= edges.len();
-        let circles: Vec<Option<EdgeCircle>> = edges.iter().map(|oe| solidcraft_kernel::edge_circle(body, oe.edge as usize)).collect();
+        let circles: Vec<Option<EdgeCircle>> = edges.iter().map(|oe| gensolid_kernel::edge_circle(body, oe.edge as usize)).collect();
         for (i, oe) in edges.iter().enumerate() {
             let Some(e) = record.edges.get(oe.edge as usize) else { continue };
-            let Some(c) = solidcraft_kernel::record_eval().curve(e.parameters()).ok() else { continue };
+            let Some(c) = gensolid_kernel::record_eval().curve(e.parameters()).ok() else { continue };
             let [t0, t1] = e.interval;
             let Some(inside) = c.point((t0 + t1) * 0.5) else { continue };
             match (circles.get(i).and_then(Option::as_ref), &e.curve) {

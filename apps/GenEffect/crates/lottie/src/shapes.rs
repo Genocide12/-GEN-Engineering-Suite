@@ -6,10 +6,10 @@ use craft_lottie::model::{
     RepeaterTransform, RoundCorners, Shape, ShapeKind, Stroke, Transform, Trim, Twist, ZigZag,
 };
 use craft_lottie::{Animated, Bezier, Json};
-use effectcraft_color::BlendMode;
-use effectcraft_keyframe::{Gradient, ShapePath, Value};
-use effectcraft_project::build::{self, EXTRA_DASHES, Ids};
-use effectcraft_project::{Node, ParamUi, PropGroup};
+use geneffect_color::BlendMode;
+use geneffect_keyframe::{Gradient, ShapePath, Value};
+use geneffect_project::build::{self, EXTRA_DASHES, Ids};
+use geneffect_project::{Node, ParamUi, PropGroup};
 use serde_json::json;
 
 use crate::anim::{self, Ex, Im, export_prop, import_prop};
@@ -346,7 +346,7 @@ pub(crate) fn export_items(ex: &mut Ex, contents: &PropGroup, label: &str) -> Ve
             }),
             "repeater" => {
                 let (copies, offset) = (o.put("copies", &anim::num), o.put("offset", &anim::num));
-                // Lottie: 1 = Above, 2 = Below; EffectCraft: 0 = Below, 1 = Above.
+                // Lottie: 1 = Above, 2 = Below; GenEffect: 0 = Below, 1 = Above.
                 let composite = Some(if o.e("composite") == 1 { 1 } else { 2 });
                 let transform = g.sub("transform").map(|t| repeater_transform(shape_transform(o.ex, t, &lbl)));
                 ShapeKind::Repeater(Repeater { copies, offset, composite, transform })

@@ -2,7 +2,7 @@ use super::clock::{AppClock, monotonic_ms};
 use super::services::Services;
 use super::state::{GestureFrame, InjectedDrop, InjectedPress};
 use super::{
-    AiModel, Caches, CommandError, ControlRequest, ControlResponse, ErrorKind, GESTURE_TIMEOUT_MS, LightcraftApp, MAX_PENDING_GESTURES,
+    AiModel, Caches, CommandError, ControlRequest, ControlResponse, ErrorKind, GESTURE_TIMEOUT_MS, GenLightApp, MAX_PENDING_GESTURES,
     MAX_PENDING_SHOTS, MAX_SHOT_BYTES, MAX_SHOT_TOTAL_BYTES, MAX_TEXTURE_SIDE, PendingGesture, PendingShot, Perf, Receiver, SCREEN_PROFILE,
     SCREENSHOT_FALLBACK_MS, SCREENSHOT_SETTLE_MS, SHOT_FORCE_BUSY_MS, SHOT_SETTLE_FRAMES, SHOT_SETTLE_MS, Sender, Session, ShotGeometry,
     TOAST_SECONDS, UiState, Value, docking, drop_overlay, export_task, focus_scan, frame_rate, headless, i18n, import, lightroom_import, menus,
@@ -33,24 +33,24 @@ pub(crate) fn install_runtime(ctx: &egui::Context) -> Result<(), String> {
     ctx.add_plugin(crate::panels::scroll_focus::FocusWalkKeys);
     match craft::ui::install(ctx, spec) {
         Ok(()) | Err(craft::ui::InstallError::AlreadyInstalled) => Ok(()),
-        Err(error) => Err(format!("Cannot install the LightCraft UI runtime: {error}")),
+        Err(error) => Err(format!("Cannot install the GenLight UI runtime: {error}")),
     }
 }
 
-impl LightcraftApp {
+impl GenLightApp {
     /// Installs the framework runtime before this context's first pass and supplies the shell's
-    /// presentation values. It does not replace LightCraft's fonts, commands or saved workspace.
+    /// presentation values. It does not replace GenLight's fonts, commands or saved workspace.
     pub fn install_framework(&self, ctx: &egui::Context) {
         // A host that cannot install the runtime cannot draw the app at all; `assert!` reports it,
         // since the crate denies `expect` and `panic!`.
         let installed = self.try_install_framework(ctx);
-        assert!(installed.is_ok(), "LightCraft requires the UI runtime before the first pass: {installed:?}");
+        assert!(installed.is_ok(), "GenLight requires the UI runtime before the first pass: {installed:?}");
     }
 
     /// A host must not report successful startup with an unsensed SDK shell or About dialog.
     pub fn try_install_framework(&self, ctx: &egui::Context) -> Result<(), String> {
         install_runtime(ctx)?;
-        // (before LightCraft's own fonts reach the context in its first pass)
+        // (before GenLight's own fonts reach the context in its first pass)
         theme::tell_framework_fonts(ctx);
         completion::install(ctx);
         shell::prepare(self, ctx);
@@ -280,7 +280,7 @@ impl LightcraftApp {
         self.run_typed(id, params).map_err(|e| e.message)
     }
 
-    /// [`LightcraftApp::run`], keeping what kind of error a refusal is: for code that decides on it
+    /// [`GenLightApp::run`], keeping what kind of error a refusal is: for code that decides on it
     /// (offer a model's download, treat a cancel as one) instead of reading the message.
     pub fn run_typed(&mut self, id: &str, params: Value) -> Result<Value, CommandError> {
         // a brush stroke being painted belongs to the mask and photo it started on: picking another (also by
@@ -325,7 +325,7 @@ impl LightcraftApp {
         let params = if id == "crop.aspect"
             && params.get("aspect").and_then(Value::as_str) == Some("toggle")
             && self.crop_tool_aspect().is_some()
-            && self.session.active().and_then(|id| self.session.develop_of(id)).is_some_and(|d| d.crop == lightcraft_develop::Crop::default())
+            && self.session.active().and_then(|id| self.session.develop_of(id)).is_some_and(|d| d.crop == genlight_develop::Crop::default())
         {
             serde_json::json!({"aspect": "free"})
         } else {
@@ -384,7 +384,7 @@ impl LightcraftApp {
         }
         if r.is_ok() && matches!(id, "photo.label" | "photo.clearLabel") {
             // Clear Color Label takes no colour: whatever `label` it is given, the photo's label is cleared
-            let label = params.get("label").and_then(Value::as_str).and_then(lightcraft_catalog::ColorLabel::parse).filter(|_| id == "photo.label");
+            let label = params.get("label").and_then(Value::as_str).and_then(genlight_catalog::ColorLabel::parse).filter(|_| id == "photo.label");
             let text = match label {
                 Some(label) => {
                     let name =
@@ -422,7 +422,7 @@ impl LightcraftApp {
     pub(crate) fn crop_tool_aspect(&self) -> Option<(u32, u32)> {
         let photo = self.session.active()?;
         let d = self.session.develop_of(photo)?;
-        if d.crop != lightcraft_develop::Crop::default() {
+        if d.crop != genlight_develop::Crop::default() {
             return d.crop.aspect;
         }
         // nothing chosen yet: locked to the photo's own shape, as Lightroom starts (#991); one
@@ -447,10 +447,10 @@ impl LightcraftApp {
 
     /// The box the crop tool shows on an untouched photo with a remembered ratio (issue #3029): fitted
     /// as `begin_crop` (and Return) will apply it, so the box matches the dropdown before any edit.
-    pub(crate) fn crop_tool_preview(&self) -> Option<lightcraft_geom::CropGeometry> {
+    pub(crate) fn crop_tool_preview(&self) -> Option<genlight_geom::CropGeometry> {
         let photo = self.session.active()?;
         let d = self.session.develop_of(photo)?;
-        if d.crop != lightcraft_develop::Crop::default() || !matches!(self.ui.crop_default_aspect, Some(Value::Array(_))) {
+        if d.crop != genlight_develop::Crop::default() || !matches!(self.ui.crop_default_aspect, Some(Value::Array(_))) {
             return None;
         }
         let (aw, ah) = self.crop_tool_aspect()?;
@@ -459,7 +459,7 @@ impl LightcraftApp {
         let (w, h) = if d.orientation.swaps_axes() { (h, w) } else { (w, h) };
         // turned like the photo's full-frame crop, as `crop.aspect` with `orientation: "crop"` does
         let (aw, ah) = if (aw >= ah) != (w >= h) { (ah, aw) } else { (aw, ah) };
-        Some(lightcraft_geom::crop_fit_angle(w, h, d.crop.geometry.angle, Some(f64::from(aw) / f64::from(ah.max(1)))))
+        Some(genlight_geom::crop_fit_angle(w, h, d.crop.geometry.angle, Some(f64::from(aw) / f64::from(ah.max(1)))))
     }
 
     /// Return on an untouched photo crops it to the remembered ratio's box the tool showed.
@@ -477,7 +477,7 @@ impl LightcraftApp {
         // nothing chosen yet: the photo's own shape, as `crop_tool_aspect` shows it
         let aspect = self.ui.crop_default_aspect.clone().unwrap_or_else(|| serde_json::json!("original"));
         if self.session.interaction.is_some()
-            && self.session.active().and_then(|id| self.session.develop_of(id)).is_some_and(|d| d.crop == lightcraft_develop::Crop::default())
+            && self.session.active().and_then(|id| self.session.develop_of(id)).is_some_and(|d| d.crop == genlight_develop::Crop::default())
             && aspect != serde_json::json!("free")
             // the remembered ratio, turned like the new photo's crop (as a named ratio is)
             && let Err(e) = self.session.execute("crop.aspect", &serde_json::json!({"aspect": aspect, "orientation": "crop"}))
@@ -549,7 +549,7 @@ impl LightcraftApp {
     }
 
     /// How a finished Build Previews run ended, as the toast words it.
-    fn build_message(b: &lightcraft_engine::cmd::previews::PreviewBuild) -> String {
+    fn build_message(b: &genlight_engine::cmd::previews::PreviewBuild) -> String {
         use std::sync::atomic::Ordering;
         let (done, failed) = (b.done.load(Ordering::Relaxed), b.failed.load(Ordering::Relaxed));
         let plural = if done == 1 { "" } else { "s" };
@@ -576,7 +576,7 @@ impl LightcraftApp {
                 let t = self.tick_now();
                 self.ui.toast = Some((
                     crate::i18n::tr_format!(
-                        "{n} change{} saved in memory but not written to disk: {e} — LightCraft will retry",
+                        "{n} change{} saved in memory but not written to disk: {e} — GenLight will retry",
                         if n == 1 { "" } else { "s" },
                         n = n,
                         e = e
@@ -618,7 +618,7 @@ impl LightcraftApp {
 
     /// Reverse geocoding: say how a place-names download ended (a failure stays readable, with what to do).
     fn place_names_outcome(&mut self, ctx: &egui::Context) {
-        use lightcraft_engine::cmd::geocode::DownloadOutcome;
+        use genlight_engine::cmd::geocode::DownloadOutcome;
         match self.session.place_names.take_outcome() {
             Some(DownloadOutcome::Done(_)) => self.toast(ctx, crate::i18n::tr("Place names downloaded")),
             Some(DownloadOutcome::Cancelled) => self.toast(ctx, crate::i18n::tr("Place names download cancelled")),
@@ -641,7 +641,7 @@ impl LightcraftApp {
         }
     }
 
-    /// Preparing photos in the background ([`lightcraft_engine::prep`]): the whole view's previews
+    /// Preparing photos in the background ([`genlight_engine::prep`]): the whole view's previews
     /// once the user is culling in the loupe, built from the photo on screen in the direction of travel.
     /// Advanced on every logic pass, the hidden ones too (a minimised window keeps preparing).
     pub(crate) fn background_prep(&mut self, ctx: &egui::Context) {
@@ -727,7 +727,7 @@ impl LightcraftApp {
     /// ([`ErrorKind::ModelMissing`]), not its words.
     pub fn ai_error(&mut self, ctx: &egui::Context, e: impl Into<CommandError>, then: Option<(&str, &str)>) {
         let e = e.into();
-        if lightcraft_engine::segment::Segmenter::AVAILABLE && e.kind == ErrorKind::ModelMissing(AiModel::Sam3) {
+        if genlight_engine::segment::Segmenter::AVAILABLE && e.kind == ErrorKind::ModelMissing(AiModel::Sam3) {
             self.offer_sam_download(then);
         } else {
             self.toast_error(ctx, e.message);
@@ -755,20 +755,20 @@ impl LightcraftApp {
     /// up on, so it is waited for past `timeout`, up to [`WARM_UP_EXIT_WAIT`]. `false`: a deadline
     /// passed first (the host exits anyway). The app renders nothing afterwards.
     pub fn shutdown(&mut self, timeout: std::time::Duration) -> bool {
-        lightcraft_engine::gpu::begin_shutdown();
+        genlight_engine::gpu::begin_shutdown();
         #[cfg(not(target_arch = "wasm32"))]
         let t0 = std::time::Instant::now();
         let stopped = self.renderer.shutdown(timeout);
         #[cfg(not(target_arch = "wasm32"))]
         let timeout = timeout.saturating_sub(t0.elapsed());
-        let idle = lightcraft_engine::gpu::wait_idle(timeout);
+        let idle = genlight_engine::gpu::wait_idle(timeout);
         // The device warm-up is not a render that can be given up on: it can't be called off once
         // it is inside the driver, and a process that ends meanwhile blocks in the Vulkan loader's
         // teardown until it leaves, then crashes there (issue #620: a quit while a slow device
         // start-up was still loading the driver). So it gets the time it needs, past `timeout`
         // (bounded), as dropping the app gives it when the process ends without this.
         #[cfg(not(target_arch = "wasm32"))]
-        let idle = lightcraft_engine::gpu::wait_warm_up(WARM_UP_EXIT_WAIT) && idle;
+        let idle = genlight_engine::gpu::wait_warm_up(WARM_UP_EXIT_WAIT) && idle;
         stopped && idle
     }
 
@@ -871,21 +871,21 @@ impl LightcraftApp {
 
 /// The app's first frame starts the GPU device warm-up (`app.gpu`), on a thread that loads the
 /// driver. A process that ends while it does crashes inside the driver (issue #620; in CI, tests
-/// killed by SIGSEGV after they had passed). The window ends through [`LightcraftApp::shutdown`],
+/// killed by SIGSEGV after they had passed). The window ends through [`GenLightApp::shutdown`],
 /// which decides that itself; any other end (a test returning, a headless run) passes through here
 /// first, so it waits for the warm-up, bounded. (Native only: there is no warm-up thread on the web,
 /// and the web host moves fields out of the app.)
 #[cfg(not(target_arch = "wasm32"))]
-impl Drop for LightcraftApp {
+impl Drop for GenLightApp {
     fn drop(&mut self) {
-        if !lightcraft_engine::gpu::shutting_down() {
-            let _ = lightcraft_engine::gpu::wait_warm_up(WARM_UP_EXIT_WAIT);
+        if !genlight_engine::gpu::shutting_down() {
+            let _ = genlight_engine::gpu::wait_warm_up(WARM_UP_EXIT_WAIT);
         }
     }
 }
 
 /// How long ending the process waits for a device warm-up still inside the driver
-/// ([`LightcraftApp::shutdown`], and dropping the app without it).
+/// ([`GenLightApp::shutdown`], and dropping the app without it).
 #[cfg(not(target_arch = "wasm32"))]
 const WARM_UP_EXIT_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -905,7 +905,7 @@ pub(crate) fn detect_summary(v: &Value) -> String {
 
 /// What to say when a SAM 3 download ended while its dialog was closed: the text, and whether it is
 /// shown as an error toast. A cancel is told by `cancelled`, not by the error's words.
-pub(crate) fn sam_download_ended(download: &lightcraft_engine::segment::DownloadStatus) -> Option<(String, bool)> {
+pub(crate) fn sam_download_ended(download: &genlight_engine::segment::DownloadStatus) -> Option<(String, bool)> {
     match &download.error {
         Some(_) if download.cancelled => {
             Some((crate::i18n::tr("SAM 3 download stopped: it resumes where it left off next time.").to_string(), false))
@@ -916,7 +916,7 @@ pub(crate) fn sam_download_ended(download: &lightcraft_engine::segment::Download
     }
 }
 
-/// Commands that end a Brush stroke being painted before they run ([`LightcraftApp::run_typed`]): the ones that pick
+/// Commands that end a Brush stroke being painted before they run ([`GenLightApp::run_typed`]): the ones that pick
 /// another mask or photo, and Undo / Redo, which change the strokes under it.
 pub(crate) fn brush_stroke_ends_before(id: &str) -> bool {
     matches!(

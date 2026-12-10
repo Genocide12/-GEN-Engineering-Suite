@@ -93,7 +93,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1207"
+      "tangency-labs/gensolid#1207"
     ],
     "volume_mm3": 7957.505202,
     "what": "an edge that runs on tangentially into a round left out of the blend (tangent chain off) is rounded on past the round's end arc until it leaves the material"
@@ -130,7 +130,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1207"
+    "tangency-labs/gensolid#1207"
   ],
   "traced_ops": [
     "extrude",
@@ -144,7 +144,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an edge that runs on tangentially into a round left out of the blend (tangent chain off) is rounded on past the round's end arc until it leaves the material",
   "why_not": []

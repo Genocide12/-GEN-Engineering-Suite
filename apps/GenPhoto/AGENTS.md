@@ -63,12 +63,12 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-PhotoCraft is a native image editor in Rust (egui/eframe on wgpu; the web build is the same code compiled to WebAssembly). Product name: PhotoCraft; crates, binaries and ids stay lowercase (`photocraft-*`). Shared components are pinned from storytold/craft-libs by git revision.
+GenPhoto is a native image editor in Rust (egui/eframe on wgpu; the web build is the same code compiled to WebAssembly). Product name: GenPhoto; crates, binaries and ids stay lowercase (`genphoto-*`). Shared components are pinned from storytold/craft-libs by git revision.
 
 Layout, by layer (`cargo xtask layers` checks it; register new crates in `xtask/src/layers.rs`):
 
 - `crates/geom color raster`: L0, with the standalone L0 crates `ipp raw` (no workspace dependencies). `doc`: L1. `ops paint algo text vector`: L2. `compose gpu format`: L3. `io plugins`: L4. `engine`: L5, the session and command registry. `ui-egui automation`: L6, the egui shell and MCP server. `testkit` and `oil-round-proof` are test helpers.
-- `apps/photocraft` (desktop), `apps/photocraft-cli` (headless CLI, MCP), `apps/photocraft-web`, `xtask/`.
+- `apps/genphoto` (desktop), `apps/genphoto-cli` (headless CLI, MCP), `apps/genphoto-web`, `xtask/`.
 - Every action is an engine command; ids match `crates/ui-egui/src/menu_catalog.rs`, which makes the menu item live. Panels dispatch command ids.
 
 Checks for the crates you changed:
@@ -80,17 +80,17 @@ cargo xtask layers
 cargo xtask panel-commands   # ui-egui
 cargo xtask wasm             # L0-L6
 cargo xtask parity           # new commands; commit docs/parity-checklist.md
-cargo test -p photocraft-engine --test panic_hunt -- --ignored   # command sweep
+cargo test -p genphoto-engine --test panic_hunt -- --ignored   # command sweep
 cargo xtask test-corpus      # psd, io, codecs, compose, gpu, text, format
 ```
 
 Conventions and paths:
 
 - No crate in the workspace allows `unsafe`; the workspace sets `unsafe_code = "forbid"`. Pen tablet input comes from craft-libs' `craft-tablet`, whose platform calls live in craft-libs' `craft-appkit`, `craft-win32` and `craft-wayland`. The example plug-in in `examples/plugins/` is outside the workspace and uses `unsafe` for the WebAssembly host calls. Every new crate sets `[lints] workspace = true`.
-- Parity headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): `cargo xtask parity` marks a catalog item `headless: yes` only when `photocraft_engine::commands::find` has its id, the registry `photocraft-cli` and the MCP server load. Panel toggles, workspaces and tool shortcuts that are live only in the desktop app are `no` (window). Other ids take a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, or read `unknown`. Never write `yes` there; stale marks fail `headless_marks_are_current`.
-- MCP for agents: install the CLI onto `PATH` (`cargo install --path apps/photocraft-cli --locked`; `cargo build --release -p photocraft-cli` leaves it in `target/release`, not on `PATH`), then register it in your agent tool as a stdio MCP server that the tool starts as `photocraft-cli mcp --headless --automation-read-root <dir> --automation-write-root <dir>` (or the binary's absolute path), with absolute folders; file access stays inside them. Client config and flags: `docs/mcp.md`. Scripts and tests that drive a running app use `photocraft --control <port>` with `mcp --bridge` (`docs/development.md` › MCP).
+- Parity headless column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): `cargo xtask parity` marks a catalog item `headless: yes` only when `genphoto_engine::commands::find` has its id, the registry `genphoto-cli` and the MCP server load. Panel toggles, workspaces and tool shortcuts that are live only in the desktop app are `no` (window). Other ids take a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach from `HEADLESS` in `crates/ui-egui/src/menus/parity.rs`, or read `unknown`. Never write `yes` there; stale marks fail `headless_marks_are_current`.
+- MCP for agents: install the CLI onto `PATH` (`cargo install --path apps/genphoto-cli --locked`; `cargo build --release -p genphoto-cli` leaves it in `target/release`, not on `PATH`), then register it in your agent tool as a stdio MCP server that the tool starts as `genphoto-cli mcp --headless --automation-read-root <dir> --automation-write-root <dir>` (or the binary's absolute path), with absolute folders; file access stays inside them. Client config and flags: `docs/mcp.md`. Scripts and tests that drive a running app use `genphoto --control <port>` with `mcp --bridge` (`docs/development.md` › MCP).
 - Attribution file: `ATTRIBUTION.md`. Fonts come from storytold/craft-fonts through `CRAFT_FONTS_DIR` (`docs/development.md` > Fonts).
-- Test corpora: storytold/photocraft-corpus, fetched into `corpus/` by `cargo xtask corpus --all` at the pins in `xtask/src/corpus_pins.rs`. `cargo xtask test-corpus` runs each directory's fixed sample; `PHOTOCRAFT_FULL_SWEEP=1` runs every file (CI: samples on pull requests and main, every file nightly).
+- Test corpora: storytold/genphoto-corpus, fetched into `corpus/` by `cargo xtask corpus --all` at the pins in `xtask/src/corpus_pins.rs`. `cargo xtask test-corpus` runs each directory's fixed sample; `GENPHOTO_FULL_SWEEP=1` runs every file (CI: samples on pull requests and main, every file nightly).
 - Feature names are recorded in `docs/feature-names.md`.
 - Contributor credits: `docs/contributors.md`.
 - Dev log: `log/devlog.md` (local, gitignored). `plan/` is an optional local notebook.

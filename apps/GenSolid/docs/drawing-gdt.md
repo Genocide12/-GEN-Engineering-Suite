@@ -8,7 +8,7 @@
 > annotation. Passing tests establishes the supported behavior and geometry
 > invariants, not normative conformity.
 
-`solidcraft_geom::gdt` supplies single-row feature-control frames and boxed datum
+`gensolid_geom::gdt` supplies single-row feature-control frames and boxed datum
 identifiers as data, text transcriptions and local vector geometry. It depends
 only on the existing geometry, serde and error types, with no UI, operating-system
 API, font or new dependency. It can be used on wasm.

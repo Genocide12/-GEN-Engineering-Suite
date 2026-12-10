@@ -1,6 +1,6 @@
 //! The preview orb of the smart mask and smart material previews, baked on first use
 
-use texturecraft_engine::orb_preview::OrbPreview;
+use gentexture_engine::orb_preview::OrbPreview;
 
 /// Whether the preview orb is baked
 #[derive(Default)]

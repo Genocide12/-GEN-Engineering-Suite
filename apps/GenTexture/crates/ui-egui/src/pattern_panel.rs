@@ -3,11 +3,11 @@
 use egui::{RichText, Ui};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     OutputResolution, Procedural, ProceduralKind, ResolutionMode, TileBlending, TileGenerator, TileInputDistribution, TileShape, TileSizeMode, TileSymmetry,
 };
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::dock::{image_drop, image_menu};
 use crate::i18n::{tr, trf};
 use crate::pattern_target::PatternTarget;
@@ -21,7 +21,7 @@ const SCALE_RANGE: std::ops::RangeInclusive<f32> = 0.1..=100.0;
 const CONTRAST_RANGE: std::ops::RangeInclusive<f32> = 0.0..=8.0;
 
 /// The settings of `pattern`: its attributes, resolution, parameters and, for the Tile Generator, its image inputs
-pub(crate) fn pattern_properties(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
+pub(crate) fn pattern_properties(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
     let id = |name: &str| format!("pattern_{name}_{}", target.salt);
     section(ui, &id("attributes"), tr("Attributes"), false, |ui| attributes(ui, pattern.kind));
     section(ui, &id("resolution"), tr("Resolution"), false, |ui| resolution(app, ui, target, pattern));
@@ -39,7 +39,7 @@ pub(crate) fn pattern_properties(app: &mut TextureCraftApp, ui: &mut Ui, target:
 }
 
 /// A Tile Generator under a slot whose rows already show its scale, contrast, seed and resolution: its own parameters and image inputs
-pub(crate) fn tile_generator_sections(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
+pub(crate) fn tile_generator_sections(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
     let id = |name: &str| format!("pattern_{name}_{}", target.salt);
     section(ui, &id("parameters"), tr("Parameters"), true, |ui| {
         tile_parameters(app, ui, target, pattern, tile);
@@ -49,7 +49,7 @@ pub(crate) fn tile_generator_sections(app: &mut TextureCraftApp, ui: &mut Ui, ta
 }
 
 /// Restore defaults, on the right
-fn restore_row(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
+fn restore_row(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button(tr("Restore defaults")).clicked() {
@@ -60,7 +60,7 @@ fn restore_row(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, p
 }
 
 /// Sends `pattern` again (its kind, scale, seed, contrast, balance and invert) with `extra` to its fill
-pub(crate) fn send(app: &mut TextureCraftApp, target: &PatternTarget, pattern: &Procedural, extra: Value) {
+pub(crate) fn send(app: &mut GenTextureApp, target: &PatternTarget, pattern: &Procedural, extra: Value) {
     let mut params = target.base.clone();
     let fields = json!({
         "procedural": pattern.kind.label(),
@@ -94,7 +94,7 @@ fn attributes(ui: &mut Ui, kind: ProceduralKind) {
 }
 
 /// What the pattern's resolution is based on, the factor applied to it, and the size it comes to
-fn resolution(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
+fn resolution(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
     let tokens = Tokens::get(ui.ctx());
     let current = pattern.resolution;
     combo(ui, tr("Resolution"), tr(current.mode.label()), |ui| {
@@ -132,7 +132,7 @@ fn resolution(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pa
 }
 
 /// The seed with a button that picks a new one and a pencil that opens a field to type it
-fn seed_row(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
+fn seed_row(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
     let typing_id = ui.make_persistent_id(("pattern_seed_typing", &target.salt));
     let mut typing = ui.data(|data| data.get_temp::<bool>(typing_id)).unwrap_or(false);
     ui.horizontal(|ui| {
@@ -157,7 +157,7 @@ fn seed_row(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, patt
 }
 
 /// Scale, contrast and invert of a pattern other than the Tile Generator
-fn pattern_parameters(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
+fn pattern_parameters(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural) {
     let mut edited = pattern.clone();
     let invert_edit = ui.checkbox(&mut edited.invert, tr("Invert")).changed().then_some(false);
     let scale_edit = slider_edit(ui, tr("Pattern scale"), &mut edited.scale, SCALE_RANGE, 1);
@@ -168,7 +168,7 @@ fn pattern_parameters(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTa
 }
 
 /// Puts the pattern's parameters and resolution back to the defaults of its kind; its image inputs stay
-fn restore_defaults(app: &mut TextureCraftApp, target: &PatternTarget, pattern: &Procedural) {
+fn restore_defaults(app: &mut GenTextureApp, target: &PatternTarget, pattern: &Procedural) {
     let defaults = Procedural::new(pattern.kind);
     let mut extra = json!({
         "resolution": format!("{:?}", defaults.resolution.mode),
@@ -185,7 +185,7 @@ fn restore_defaults(app: &mut TextureCraftApp, target: &PatternTarget, pattern: 
 }
 
 /// The Tile Generator's settings, in the reference app's sections
-fn tile_parameters(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
+fn tile_parameters(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
     let mut edits = TileEdits::default();
     let mut invert = pattern.invert;
     if ui.checkbox(&mut invert, tr("Invert")).changed() {
@@ -327,7 +327,7 @@ fn color_section(ui: &mut Ui, edits: &mut TileEdits, tile: &TileGenerator) {
 }
 
 /// The images the Tile Generator can draw in its tiles, and the one under them
-fn image_inputs(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
+fn image_inputs(app: &mut GenTextureApp, ui: &mut Ui, target: &PatternTarget, pattern: &Procedural, tile: &TileGenerator) {
     let tokens = Tokens::get(ui.ctx());
     let mut inputs = tile.inputs.clone();
     let mut changed = false;
@@ -363,7 +363,7 @@ fn image_inputs(app: &mut TextureCraftApp, ui: &mut Ui, target: &PatternTarget, 
 }
 
 /// One image input: its name and image, a menu to pick another and a button that empties it. `Some(pick)` when changed (`None`: emptied)
-fn input_slot(app: &mut TextureCraftApp, ui: &mut Ui, label: &str, current: Option<&str>) -> Option<Option<String>> {
+fn input_slot(app: &mut GenTextureApp, ui: &mut Ui, label: &str, current: Option<&str>) -> Option<Option<String>> {
     let tokens = Tokens::get(ui.ctx());
     let mut picked = None;
     let group = ui.group(|ui| {

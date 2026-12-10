@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{BoardItem, Document, NodeId};
+use genfig_doc::{BoardItem, Document, NodeId};
 use serde_json::{Value, json};
 
 use super::super::{Result, Session, bad, boolean, get, is_board, opt_id, owner_of_text, require, textedit};

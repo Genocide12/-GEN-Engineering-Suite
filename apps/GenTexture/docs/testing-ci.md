@@ -9,7 +9,7 @@ folder's `main.rs` so Cargo runs it.
 Run a feature module with a test-name filter, for example:
 
 ```sh
-cargo test -p texturecraft-engine --test it bake::
+cargo test -p gentexture-engine --test it bake::
 ```
 
 For faster optimized local verification, run the same workspace tests and doctests
@@ -77,7 +77,7 @@ A project-wide refactor starts with a retrospective audit of the existing
 workspace, including crates, apps, shaders, public commands, portability
 paths, tests and build tooling outside the current diff. Record what was
 investigated and give each subsystem a disposition. Use the portable playbook
-for the pass and the TextureCraft baseline workloads for concrete replays.
+for the pass and the GenTexture baseline workloads for concrete replays.
 Use the PR #1000 reports as the model for the outputs. Include a coverage
 inventory, a review guide, replay instructions and raw results or a recipe
 to reproduce them, paired measurements and output checks, and verification by
@@ -85,7 +85,7 @@ revision and environment. Identify earlier-revision results, checks that
 did not exercise the expected path, and hardware that remains unmeasured.
 Give the calculation for headline results so a reviewer can reproduce them
 from the per-run observations, including which runs formed each pair.
-[Project-wide playbook](optimization-playbook/README.md) · [Evidence expectations](optimization-playbook/evidence-package.md#deliverables) · [TextureCraft baseline workloads](optimization-refactor/optimization-verification.md#baseline-workloads) · [PR #1000 reports](optimization-refactor/README.md)
+[Project-wide playbook](optimization-playbook/README.md) · [Evidence expectations](optimization-playbook/evidence-package.md#deliverables) · [GenTexture baseline workloads](optimization-refactor/optimization-verification.md#baseline-workloads) · [PR #1000 reports](optimization-refactor/README.md)
 
 | Target | Evidence to collect where the path applies |
 | --- | --- |
@@ -132,7 +132,7 @@ the same work. Count costly calls and copies. The [CPU paint benchmark](../crate
 checks brush coverage and reports median rasterization time.
 
 ```sh
-cargo test --locked -p texturecraft-paint --release --lib -- --ignored --exact raster::tests::benchmark_silhouette_stamps --nocapture
+cargo test --locked -p gentexture-paint --release --lib -- --ignored --exact raster::tests::benchmark_silhouette_stamps --nocapture
 ```
 
 For a viewport compositor change, trace live preview and commit through GPU
@@ -154,7 +154,7 @@ prints GPU and CPU times at 2K and 4K. Look for its `BENCH` output to
 confirm the measurements were collected.
 
 ```sh
-cargo test -p texturecraft-render --release --lib bench_gather_filters -- --ignored --nocapture --test-threads=1
+cargo test -p gentexture-render --release --lib bench_gather_filters -- --ignored --nocapture --test-threads=1
 ```
 
 The [headless benchmarks](../crates/automation/tests/perf.rs) cover bake and
@@ -198,7 +198,7 @@ migrations and binary payloads. Record peak memory and bytes read or
 written alongside latency. [Project I/O workloads](optimization-refactor/optimization-verification.md#baseline-workloads)
 
 To exercise Windows SMB writes, point the test process's `TMP` and `TEMP` at a disposable
-directory on a writable share. Run the `texturecraft-formats` tests `save_and_load_through_files`,
+directory on a writable share. Run the `gentexture-formats` tests `save_and_load_through_files`,
 `write_files_is_atomic_and_refuses_paths` and `folder_templates_write_their_folders_inside_the_output_directory`.
 Run them once using the UNC path and again using its mapped drive letter. They exercise project
 replacement and reopen, export publication, nested folders and temporary-file cleanup.
@@ -225,7 +225,7 @@ that may already address the cost. Summarize each upstream recommendation
 with the dependency, affected workload, available evidence, anticipated
 benefit and any relevant format, error or resource constraints. Mark
 unmeasured opportunities as hypotheses.
-[Upstream recommendations](optimization-playbook/dependencies-and-upstream.md) · [TextureCraft craft-libs candidates](optimization-refactor/craft-libs-optimization.md)
+[Upstream recommendations](optimization-playbook/dependencies-and-upstream.md) · [GenTexture craft-libs candidates](optimization-refactor/craft-libs-optimization.md)
 
 ### Memory optimization and leak detection
 
@@ -279,7 +279,7 @@ undo history after each cancellation. It also logs process resident memory.
 Allocators can retain pages after buffers are freed.
 
 ```sh
-cargo test -p texturecraft-engine --release --test it -- --ignored --exact path_perf::path_preview_memory_soak --nocapture
+cargo test -p gentexture-engine --release --test it -- --ignored --exact path_perf::path_preview_memory_soak --nocapture
 ```
 
 ### User data and state transitions
@@ -296,7 +296,7 @@ document replacement when identifiers are local to a document.
 
 For saved data, reopen distinctive content in a fresh session. Where GUI and
 automation promise the same result, compare their observable outputs.
-The [CLI integration tests](../apps/texturecraft-cli/tests/it/process.rs),
+The [CLI integration tests](../apps/gentexture-cli/tests/it/process.rs),
 [engine session tests](../crates/engine/tests/session.rs) and
 [UI integration tests](../crates/ui-egui/tests/it) exercise the normal entry
 points.

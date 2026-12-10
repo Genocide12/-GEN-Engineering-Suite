@@ -5,13 +5,13 @@
 //! link only says so.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
-use figcraft_engine::live::{Access, Event as LiveEvent, Status};
+use genfig_engine::live::{Access, Event as LiveEvent, Status};
 use serde_json::json;
 
 use crate::live_tests::{Harness, has_text};
 use crate::present_tests::id;
 
-const LINK: &str = "figcraft://join?host=127.0.0.1:47900&file=f&token=t";
+const LINK: &str = "genfig://join?host=127.0.0.1:47900&file=f&token=t";
 
 /// Embed the file behind `link` with `access`, its prototype if `play`; joined and synced.
 fn embed(h: &mut Harness, link: &str, access: Access, play: bool) {

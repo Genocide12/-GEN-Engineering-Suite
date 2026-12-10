@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use filmcraft_time::Tick;
+use genfilm_time::Tick;
 
 use crate::{ItemId, Label, MediaIdentity};
 

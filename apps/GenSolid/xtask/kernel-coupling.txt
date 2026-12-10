@@ -1,5 +1,5 @@
 # The kernel-coupling ratchet: what each app crate used of solidcore at a snapshot of main. The goal is that
-# SolidCraft builds and runs with solidcore removed: app crates reach a kernel only through
+# GenSolid builds and runs with solidcore removed: app crates reach a kernel only through
 # crates/kernel-api (docs/design/kernel-layer.md §3). App crates are every crate outside solidcore/,
 # crates/kernel-api and the solidcore adapter (crates/kernel, crates/smlib). Lines:
 #   dep <crate path> <solidcore crate>   a direct Cargo.toml dependency, of any kind
@@ -9,7 +9,7 @@
 # and main's own drift never does. This file is only the baseline for a tree with no git history,
 # a snapshot of main that is not kept current: `--kernel-coupling-shrink` lowers its lines and
 # `--kernel-coupling-print` prints today's.
-dep apps/solidcraft-cli solidcore-record
+dep apps/gensolid-cli solidcore-record
 dep crates/doc solidcore-record
 dep crates/exchange solidcore-record
 dep crates/geom solidcore-record
@@ -21,7 +21,7 @@ dep crates/viewport solidcore-record
 dep crates/viewport solidcore-tess
 dep crates/viewport-gpu solidcore-record
 dep crates/viewport-gpu solidcore-tess
-refs apps/solidcraft-cli 20
+refs apps/gensolid-cli 20
 refs crates/doc 837
 refs crates/exchange 15
 refs crates/geom 223

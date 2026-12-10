@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use solidcraft_sketch::Sketch;
+use gensolid_sketch::Sketch;
 
 use crate::expr::{self, Kind, Value};
 use crate::{DocError, Result};

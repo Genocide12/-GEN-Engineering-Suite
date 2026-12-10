@@ -299,7 +299,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "contact.edit renaming one set and deleting another",
   "why_not": []

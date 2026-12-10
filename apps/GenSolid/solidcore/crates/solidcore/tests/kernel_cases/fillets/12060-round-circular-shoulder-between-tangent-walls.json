@@ -2,7 +2,7 @@
   "case": "12060-round-circular-shoulder-between-tangent-walls",
   "area": "fillets",
   "sources": [
-    "tangency-labs/solidcraft#12060"
+    "tangency-labs/gensolid#12060"
   ],
   "what": "A cylindrical boss of radius 3 mm and height 17 mm sits on a 22 × 6 × 9 mm plate. Both plate side planes y = ±3 are tangent to its foot. The constant 2 mm round follows all three shoulder edges and ends flush with both planes.",
   "calls": [

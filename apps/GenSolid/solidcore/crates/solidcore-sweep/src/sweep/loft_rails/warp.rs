@@ -1,4 +1,4 @@
-//! The warp of a station guided by three or more rails: SolidCraft's `warp_station`, `solve` and
+//! The warp of a station guided by three or more rails: GenSolid's `warp_station`, `solve` and
 //! `refine` (PR #12188), on the kernel's plain curves.
 //!
 //! With three or more guided points, one affine move across the station's plane fits the

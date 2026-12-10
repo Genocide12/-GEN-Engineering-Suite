@@ -6,9 +6,9 @@
 //! the cases that weren't measured, keep today's maths bit for bit.
 
 use crate::{Buffer, adjust};
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::Adjustment;
-use photocraft_geom::Rect;
+use genphoto_color::{ColorMode, SampleType};
+use genphoto_doc::Adjustment;
+use genphoto_geom::Rect;
 
 fn vibrance(vibrance: f32, saturation: f32, use_legacy: bool) -> Adjustment {
     Adjustment::Vibrance { vibrance, saturation, temperature: 0.0, tint: 0.0, use_legacy }

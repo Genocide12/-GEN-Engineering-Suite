@@ -1,12 +1,12 @@
 //! The text engine's newer features combined through commands: Auto Size and Shrink Text to Fit
 //! with inline graphics, per-paragraph attributes, the paragraph composer and vertical
 //! alignment; editing and undo across them; and a save round trip with all of them on.
-//! (`vectorcraft_text`'s `tests_combos` covers the layout side.)
+//! (`genvector_text`'s `tests_combos` covers the layout side.)
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_doc::text::INLINE_CHAR;
-use vectorcraft_doc::{AreaFit, Composer, Justify, NodeKind, TextKind, TextObject, VerticalAlign};
+use genvector_doc::text::INLINE_CHAR;
+use genvector_doc::{AreaFit, Composer, Justify, NodeKind, TextKind, TextObject, VerticalAlign};
 
 use crate::*;
 
@@ -50,8 +50,8 @@ fn frame(s: &Session, id: NodeId) -> Rect {
     }
 }
 
-fn lay(t: &TextObject) -> vectorcraft_text::TextLayout {
-    vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t)
+fn lay(t: &TextObject) -> genvector_text::TextLayout {
+    genvector_text::layout(genvector_text::FontDb::global(), t)
 }
 
 /// Auto Size's frame is tight: the text fits, and a point less overflows.
@@ -299,7 +299,7 @@ fn every_feature_saves_and_reopens() {
     assert!(!l.overflow && l.fit_scale < 1.0, "{}", l.fit_scale);
     assert_eq!(l.inlines.len(), 1);
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = genvector_format::load(&genvector_format::save(&doc, false)).unwrap();
     let NodeKind::Text(t2) = &back.node(id).unwrap().kind else { panic!("not text") };
     let mut t2 = (**t2).clone();
     // Resolved art bounds and layout caches aren't saved: resolve them as opening does.

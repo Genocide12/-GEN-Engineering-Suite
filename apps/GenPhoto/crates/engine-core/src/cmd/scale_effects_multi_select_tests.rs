@@ -7,7 +7,7 @@
 //! effects, or no document, keeps it greyed. A call that names its `layer` (scripts, agents) is
 //! not measured and keeps today's behaviour.
 
-use photocraft_doc::{Effect, LayerId};
+use genphoto_doc::{Effect, LayerId};
 
 use super::*;
 

@@ -3,8 +3,8 @@
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::paint::{BrushAlpha, BrushSettings, alphas};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::paint::{BrushAlpha, BrushSettings, alphas};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, STARTUP_FRAMES, TEXTURE_RESOLUTION, click_widget};
 
@@ -18,12 +18,12 @@ const SLOT_CLICK_FRAMES: usize = 6;
 const SCROLL_FRAMES: usize = 60;
 
 /// The app showing the Alpha section of Properties, with `brush`
-fn app_with_brush(brush: BrushSettings) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn app_with_brush(brush: BrushSettings) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().session.tool.brush = brush;
     harness.run_steps(STARTUP_FRAMES);
@@ -32,13 +32,13 @@ fn app_with_brush(brush: BrushSettings) -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     click_widget(harness, role, label);
     harness.run_steps(SLOT_CLICK_FRAMES);
 }
 
 /// The × of the slot showing `slot`: the Clear button on its row
-fn click_clear(harness: &mut Harness<'_, TextureCraftApp>, slot: &str) {
+fn click_clear(harness: &mut Harness<'_, GenTextureApp>, slot: &str) {
     let row = harness.get_by_role_and_label(Role::ComboBox, slot).rect();
     let clear = harness
         .query_all_by_role_and_label(Role::Button, "Clear")
@@ -50,7 +50,7 @@ fn click_clear(harness: &mut Harness<'_, TextureCraftApp>, slot: &str) {
 }
 
 /// Clicks the built-in shape `label`: the Shapes come first, above a library alpha of the same name
-fn click_shape(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click_shape(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     let tile = harness
         .query_all_by_role_and_label(Role::ListBoxOption, label)
         .map(|node| node.rect())
@@ -96,7 +96,7 @@ fn the_picker_offers_the_library_alphas() {
 
 #[test]
 fn roundness_shows_only_for_the_round_shape() {
-    let roundness = |harness: &Harness<'_, TextureCraftApp>| harness.query_all_by_role_and_label(Role::Slider, "Roundness").count();
+    let roundness = |harness: &Harness<'_, GenTextureApp>| harness.query_all_by_role_and_label(Role::Slider, "Roundness").count();
 
     let round = app_with_brush(BrushSettings::default());
     assert_eq!(roundness(&round), 1, "the Round shape has a roundness");

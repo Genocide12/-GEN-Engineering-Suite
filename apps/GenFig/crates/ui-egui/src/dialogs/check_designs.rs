@@ -11,8 +11,8 @@
 use std::sync::{Arc, Weak};
 
 use egui::{Align2, Id, RichText, Sense, pos2, vec2};
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeId};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use crate::FigApp;

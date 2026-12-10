@@ -1,7 +1,7 @@
 //! The curve where a surface meets a plane between two points known on both, traced on the
 //! plane's equation.
 //!
-//! Upstream: the SolidCraft fork's `source/SMLib/src/SmFilletGeom.cpp`
+//! Upstream: the GenSolid fork's `source/SMLib/src/SmFilletGeom.cpp`
 //! (tangency-labs/smlib@5bdcddf, with @14a6daa's quarter points and start direction; WR-682).
 //!
 //! | Rust                  | Upstream               |
@@ -48,7 +48,7 @@
 //! is counted from that point. A plane is evaluated with its uv clamped to its domain, so on
 //! a plane whose domain misses (0, 0) every uv came out short by the clamped point's (a
 //! chamfer's plane over u in [40, 120] gave uv 40 short, and an End's rib on it 40 mm off its
-//! curve). Not the fork's (SolidCraft #26813): an end placed just past a parameter value where
+//! curve). Not the fork's (GenSolid #26813): an end placed just past a parameter value where
 //! the surface's parameter speed jumps (two spans of a blend's spine meet there with different
 //! speeds; `onto_plane_nearest` lands within rounding of it, on either side) is taken on the
 //! curve's side of that value: the side the curve leaves its start to (its start tangent's
@@ -982,7 +982,7 @@ mod tests {
         assert!(end.angle_between(way).unwrap() < 0.1, "{end:?}");
     }
 
-    /// SolidCraft #26813: an end a rounding error past a parameter value where the surface's
+    /// GenSolid #26813: an end a rounding error past a parameter value where the surface's
     /// parameter speed jumps. The sheet `z = 0` over `[0, 3] x [0, 1]` has `x = u` up to
     /// `u = 1` and `x = 1 + (u - 1) / 2` past it, `y = v`: one plane, its `u` half as fast
     /// past 1. The plane `x = y` crosses it in the line `u = v` up to `(1, 1, 0)`. Given the
@@ -1543,7 +1543,7 @@ mod tests {
         }
     }
 
-    /// SolidCraft #2797: a rational ruled surface whose rail weights differ 25-fold (`w = 25` at
+    /// GenSolid #2797: a rational ruled surface whose rail weights differ 25-fold (`w = 25` at
     /// `v = 0` vs `w = 1` at `v = 1`) has `dv/ds ≈ 25` at `v = 0`, so the march's first linear
     /// UV step (`h = 0.0625 * chord`) predicts `v ≈ 1.57 > 1.0`. Halving `h` keeps the trace
     /// inside `[0, 1]` and produces the exact crossing from `v = 0` to `v = 1`, both with

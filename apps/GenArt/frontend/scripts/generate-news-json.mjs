@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const NEWS_DIR = path.resolve(__dirname, '../libs/markdown-content/src/lib/content/news');
-const OUTPUT_FILE = path.resolve(__dirname, '../apps/artcraft-website/public/news.json');
+const OUTPUT_FILE = path.resolve(__dirname, '../apps/genart-website/public/news.json');
 
 const parseFrontmatter = (raw) => {
   const text = raw.replace(/\r\n/g, "\n");

@@ -4,8 +4,8 @@
 //! without an image fill, or several layers, are refused with a reason and nothing changes.
 
 use base64::Engine as _;
-use figcraft_color::{ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::NodeId;
+use genfig_color::{ImageScaleMode, Paint, PaintKind};
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -39,7 +39,7 @@ fn set_mode(s: &mut Session, id: NodeId, mode: ImageScaleMode) {
 }
 
 fn pixels(s: &Session, id: NodeId) -> Vec<u8> {
-    figcraft_render::render_node(s.doc().unwrap(), id, 1.0).unwrap().data().to_vec()
+    genfig_render::render_node(s.doc().unwrap(), id, 1.0).unwrap().data().to_vec()
 }
 
 fn undo_steps(s: &Session) -> usize {
@@ -80,7 +80,7 @@ fn crop_image_takes_the_top_visible_image_fill_or_the_one_named() {
     let mut hidden = image.clone();
     hidden.visible = false;
     // Bottom to top: image, image, solid, hidden image.
-    f = vec![image.clone(), image, Paint::solid(figcraft_color::Color::BLACK), hidden];
+    f = vec![image.clone(), image, Paint::solid(genfig_color::Color::BLACK), hidden];
     ex(&mut s, "node.set", json!({"ids": [layer], "props": {"fills": f}}));
     assert_eq!(ex(&mut s, "image.crop", json!({"ids": [layer]}))["index"], 1, "the top visible image fill");
     let modes =
@@ -184,7 +184,7 @@ fn replacing_an_image_in_a_style_or_a_text_range_keeps_its_settings() {
     let user = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 400, "width": 40, "height": 40}))["id"]).unwrap();
     ex(&mut s, "node.set", json!({"ids": [user], "props": {"fillStyle": style}}));
     let style_paint = |s: &Session| match &s.doc().unwrap().style(&style).unwrap().kind {
-        figcraft_doc::StyleKind::Paint { paints } => paints[0].clone(),
+        genfig_doc::StyleKind::Paint { paints } => paints[0].clone(),
         _ => panic!("a paint style"),
     };
     let steps = undo_steps(&s);
@@ -212,7 +212,7 @@ fn replacing_an_image_in_a_style_or_a_text_range_keeps_its_settings() {
         i.scale_mode = ImageScaleMode::Tile;
         i.filters.contrast = -0.5;
     }
-    let over = Paint::solid(figcraft_color::Color::BLACK);
+    let over = Paint::solid(genfig_color::Color::BLACK);
     ex(&mut s, "text.style", json!({"id": text, "start": 2, "end": 5, "textFills": [tiled.clone(), over.clone()]}));
     let first = range_fill(&s, 0).unwrap();
     let slot = json!([{"id": text, "fills": true, "index": 0, "range": [0, 5]}]);

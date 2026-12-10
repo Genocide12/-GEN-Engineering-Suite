@@ -1,10 +1,10 @@
 use super::{MergedHigh, StreamedBake, StreamedMap};
 use crate::{EngineError, Result};
 use std::sync::Arc;
-use texturecraft_bake::{BakeOutput, BakePaintMap, BakePasses, BakeRequest, HighPoly, Progress, RegionBake, TexelBox, bake_tiles_in, tracing::Tracer};
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{BakeSettings, BakedMap};
-use texturecraft_geom::{Bvh, Mesh};
+use gentexture_bake::{BakeOutput, BakePaintMap, BakePasses, BakeRequest, HighPoly, Progress, RegionBake, TexelBox, bake_tiles_in, tracing::Tracer};
+use gentexture_compose::BakedMaps;
+use gentexture_core::{BakeSettings, BakedMap};
+use gentexture_geom::{Bvh, Mesh};
 
 /// A self-contained bake task that can run on another thread
 pub struct BakeTask {
@@ -28,7 +28,7 @@ pub struct BakeTask {
     /// The GPU ray tracer, if installed and not turned off (`bake.run {cpu: true}`)
     pub tracer: Option<Arc<dyn Tracer>>,
     /// What each map this task makes is baked from, taken when the task was made
-    pub sources: std::collections::BTreeMap<BakedMap, texturecraft_core::BakeSource>,
+    pub sources: std::collections::BTreeMap<BakedMap, gentexture_core::BakeSource>,
     /// The newest skew or cage stroke when the task was made; a later stroke still needs a rebake
     pub painted_stroke: u64,
     /// Sample only these texels and take the rest from `previous_maps` (the same size); `None` samples every texel
@@ -139,9 +139,9 @@ impl BakeTask {
     }
 }
 
-fn bake_error(error: texturecraft_bake::BakeError) -> EngineError {
+fn bake_error(error: gentexture_bake::BakeError) -> EngineError {
     match error {
-        texturecraft_bake::BakeError::Cancelled => EngineError::BakeCancelled,
+        gentexture_bake::BakeError::Cancelled => EngineError::BakeCancelled,
         error => EngineError::Other(format!("bake failed: {error}")),
     }
 }
@@ -151,7 +151,7 @@ mod tests {
     use super::*;
     use crate::{Session, execute};
     use serde_json::json;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     const PREVIOUS_MAPS: [BakedMap; 3] = [BakedMap::Normal, BakedMap::AmbientOcclusion, BakedMap::Height];
     const SELECTED_MAPS: [BakedMap; 2] = [BakedMap::AmbientOcclusion, BakedMap::Height];
@@ -176,7 +176,7 @@ mod tests {
         );
 
         let mut task = session.bake_map_preview_task(0, selected).unwrap();
-        task.settings.common.resolution = texturecraft_core::BakeResolution::from_pixels(PREVIEW_TILE_PIXELS).unwrap();
+        task.settings.common.resolution = gentexture_core::BakeResolution::from_pixels(PREVIEW_TILE_PIXELS).unwrap();
         task.settings.common.dilation = 0;
         task.tracer = None;
         super::super::preserve_tiles::take_retained_allocations();

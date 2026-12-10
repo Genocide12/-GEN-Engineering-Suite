@@ -2,8 +2,8 @@
 //! leave the artwork under them visible; translucent ones stay filled bands (#3439).
 
 use egui::{Color32, Shape};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
@@ -31,7 +31,7 @@ fn drawn(a: f64) -> (usize, usize) {
     for _ in 0..3 {
         out = Some(u.frame_output(vec![]));
     }
-    let green = crate::theme::doc_c32(&u.ctx, figcraft_color::Color::new(0.0, 1.0, 0.0, a as f32));
+    let green = crate::theme::doc_c32(&u.ctx, genfig_color::Color::new(0.0, 1.0, 0.0, a as f32));
     let shapes = flat(&out.unwrap().shapes);
     let rects = || shapes.iter().filter_map(|s| if let Shape::Rect(r) = s { Some(r) } else { None });
     let filled = rects().filter(|r| r.fill == green).count();

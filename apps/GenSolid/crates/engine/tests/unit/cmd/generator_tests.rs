@@ -80,7 +80,7 @@ fn parameters_are_kept_by_the_link_and_saved_with_the_design() {
     let c = again.doc.components.iter().find(|c| c.id != 0).unwrap();
     let metadata = serde_json::to_value(&c.metadata).unwrap();
     let saved = metadata.to_string();
-    assert!(saved.contains("org.solidcraft.generator"), "{saved}");
+    assert!(saved.contains("org.gensolid.generator"), "{saved}");
     assert!(saved.contains("metric-t-nut") && saved.contains("M6"), "{saved}");
     let component = run(&mut again, "component.links", json!({}))["links"][0]["component"].as_u64().unwrap();
     // Update Links builds it again with the saved values.

@@ -10,9 +10,9 @@ use craft_pathops as po;
 use craft_pathops::{BoolOp, Cap, Join, SimplifyOptions};
 use kurbo::{CubicBez, ParamCurve, ParamCurveNearest};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AngleProfile, Appearance, Document, Node, NodeId, NodeKind, PressureProfile, Selection};
-use vectorcraft_tools::draw2::{eraser_area, eraser_tip};
+use genvector_color::{Color, Paint};
+use genvector_doc::{AngleProfile, Appearance, Document, Node, NodeId, NodeKind, PressureProfile, Selection};
+use genvector_tools::draw2::{eraser_area, eraser_tip};
 
 use super::create::{add_look, insert_look};
 use super::newart::NewArt;

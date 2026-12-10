@@ -1,7 +1,7 @@
 //! A renderer can rasterize the paint camera's depth on the GPU without the engine depending on wgpu.
 
-use texturecraft_geom::{Mesh, OrbitCamera};
-use texturecraft_paint::EyeDepth;
+use gentexture_geom::{Mesh, OrbitCamera};
+use gentexture_paint::EyeDepth;
 
 pub trait DepthDevice: Send + Sync {
     /// [`EyeDepth::rasterize`] of `mesh` seen by `camera` at `size` (width, height): only the
@@ -44,8 +44,8 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{Bvh, primitives};
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::{Bvh, primitives};
 
     use super::*;
     use crate::stroke_view::StrokeView;

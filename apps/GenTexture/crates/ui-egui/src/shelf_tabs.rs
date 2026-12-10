@@ -2,7 +2,7 @@
 
 use egui::{Ui, vec2};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::shelf::{TABS, Tab};
 use crate::widgets::{icon_button, icon_dropdown_button};
@@ -21,7 +21,7 @@ const SHOW_ALL: &str = n_("Show all");
 pub(crate) const NO_TYPE: usize = TABS.len();
 
 /// The row, then `trailing` at its right end; `counts[i]` is how many assets of `TABS[i]` match the search
-pub(crate) fn row(app: &mut TextureCraftApp, ui: &mut Ui, counts: &[usize], trailing: impl FnOnce(&mut TextureCraftApp, &mut Ui, f32)) {
+pub(crate) fn row(app: &mut GenTextureApp, ui: &mut Ui, counts: &[usize], trailing: impl FnOnce(&mut GenTextureApp, &mut Ui, f32)) {
     let size = ui.spacing().interact_size.y;
 
     // Reserve a slot for the thumbnail size control after the type buttons

@@ -31,12 +31,12 @@ use craft_geom::{Affine, FillRule, PathData, Rect, shapes};
 use craft_pathops as po;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_color::blend::{cmyk_planes, composite, planes_cmyk};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::appearance::{AppearanceItem, FillLayer};
-use vectorcraft_doc::cmyk::Inks;
-use vectorcraft_doc::{Appearance, ColorMode, Document, Effect, ImageBlob, ImageObject, Knockout, Node, NodeId, NodeKind};
-use vectorcraft_render::effects;
+use genvector_color::blend::{cmyk_planes, composite, planes_cmyk};
+use genvector_color::{BlendMode, Color, Paint};
+use genvector_doc::appearance::{AppearanceItem, FillLayer};
+use genvector_doc::cmyk::Inks;
+use genvector_doc::{Appearance, ColorMode, Document, Effect, ImageBlob, ImageObject, Knockout, Node, NodeId, NodeKind};
+use genvector_render::effects;
 
 use super::edit::roots_of;
 use super::menucmds::{MAX_PIXELS, isolated_doc, unique_key};

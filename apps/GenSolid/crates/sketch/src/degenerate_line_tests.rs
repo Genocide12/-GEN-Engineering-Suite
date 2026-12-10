@@ -9,7 +9,7 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::{Analysis, ConstraintKind, Hold, Sketch, move_point_towards, solve_with};
 
@@ -17,7 +17,7 @@ fn v(x: f64, y: f64) -> Vec2 {
     Vec2::new(x, y)
 }
 
-/// The reporter's sketch, at the pose saved in `Sketch bug.solidcraft`: `l3` is a construction
+/// The reporter's sketch, at the pose saved in `Sketch bug.gensolid`: `l3` is a construction
 /// line whose ends are ~1e-6 apart at the origin.
 fn collapsed_construction_sketch() -> Sketch {
     let mut sk = Sketch::new();

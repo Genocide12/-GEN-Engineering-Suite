@@ -1711,7 +1711,7 @@ mod tests {
     /// touching point for a start point that then traced nothing, so upstream found
     /// no curve. The touching point is now the answer, certified on both surfaces and
     /// within the intersector's tolerance. The cases ran at the default tolerance before
-    /// tangency-labs/solidcraft#17720, a thousandth of the first surface's size
+    /// tangency-labs/gensolid#17720, a thousandth of the first surface's size
     /// `|P(min) P(mid)| + |P(mid) P(max)|` over its domain (`first_surface_tolerance`);
     /// they are asked for at that tolerance here, since the default is now sized from
     /// both surfaces and far finer.
@@ -1786,7 +1786,7 @@ mod tests {
     }
 
     /// At the first surface's size over its unbounded domain (the default tolerance
-    /// before tangency-labs/solidcraft#17720, here asked for explicitly: the default is
+    /// before tangency-labs/gensolid#17720, here asked for explicitly: the default is
     /// now sized from both surfaces' generators and far finer), this case returns a
     /// coarse touching point; its finite status and coordinates must remain observable
     /// despite NOW weights.
@@ -1939,7 +1939,7 @@ mod tests {
         }
     }
 
-    /// The default tolerance before tangency-labs/solidcraft#17720: a thousandth of
+    /// The default tolerance before tangency-labs/gensolid#17720: a thousandth of
     /// `|P(min) P(mid)| + |P(mid) P(max)|` of `s` over `d` (upstream's, from the first
     /// surface alone).
     fn first_surface_tolerance(k: &Kernel, s: &Surface, d: &Extent2d) -> f64 {
@@ -2802,11 +2802,11 @@ mod tests {
         ([this, other], [d, od], r)
     }
 
-    /// tangency-labs/solidcraft#17720: the rows whose curve count the default from both
+    /// tangency-labs/gensolid#17720: the rows whose curve count the default from both
     /// surfaces moved, replayed through the tube certificate: each curve is one
     /// component. `gen0197`, `gen0401`, `gen0467`, `gen0510` and `gen0188` cross a
     /// degree-1 knot line, of the profile or of the other surface, where the intersection
-    /// turns a corner: it stays one curve across it (tangency-labs/solidcraft#18488).
+    /// turns a corner: it stays one curve across it (tangency-labs/gensolid#18488).
     /// `gen0353`'s count did not move, but it crosses such lines too: its six curves were
     /// four components, and are four curves.
     ///

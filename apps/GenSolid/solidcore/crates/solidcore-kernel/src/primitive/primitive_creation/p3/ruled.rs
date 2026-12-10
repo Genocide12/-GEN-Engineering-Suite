@@ -112,7 +112,7 @@ pub(crate) struct RuledWall {
     /// The generator as it came, where the surface's rail at its maximum `u` is that curve
     /// only refined (knots inserted, degree raised) onto the offset's knots
     /// ([`is_refinement`]): the same curve at the same parameters, with the profile's own
-    /// spans (SolidCraft change, #26829).
+    /// spans (GenSolid change, #26829).
     pub rim: Option<BSplineCurve>,
 }
 
@@ -203,7 +203,7 @@ pub(crate) fn ruled_wall_from_offset(
             .get_mut(index)
             .ok_or_else(|| out_of_range(map.curve, len))? = false;
     }
-    // SolidCraft change (#25333): an offset whose reduction is not kept is ruled with its
+    // GenSolid change (#25333): an offset whose reduction is not kept is ruled with its
     // generator as two cubics on one knot vector
     let mut rim = second_is_generator.then(|| second.clone());
     if refused && first_is_offset && second_is_generator {
@@ -268,7 +268,7 @@ pub(crate) fn ruled_wall_from_offset(
     if first_is_offset {
         *offset_curve = first.clone();
     }
-    // SolidCraft change (#26829): the generator kept for the wall's edge only where its rail is
+    // GenSolid change (#26829): the generator kept for the wall's edge only where its rail is
     // that curve refined
     // (a check that fails to run keeps the rail, as before)
     let rim = rim.filter(|rim| {
@@ -368,7 +368,7 @@ fn net_distance(a: &[CPoint], b: &[CPoint]) -> Option<f64> {
 const REDUCED_TURN: f64 = 1e-10;
 
 /// The offset `curve` reduced in degree as far as `tol` lets (`DegreeReduction` with
-/// `max_reduce`), unless the reduction bends its tangents (SolidCraft change, #25333); returns
+/// `max_reduce`), unless the reduction bends its tangents (GenSolid change, #25333); returns
 /// whether a reduction was refused so. The offset is a piecewise cubic Hermite fit of the exact
 /// offset, tangent continuous at its joints and with the exact end tangents, and the exact
 /// offset of a tangent-continuous closed profile is tangent continuous across its seam. The
@@ -457,7 +457,7 @@ const RAIL_SAMPLES: usize = 7;
 
 /// The offset `offset` (its unreduced fit) and its generator `generator`, both over the
 /// generator's interval, refitted as polynomial cubics on one knot vector and within `tol` of
-/// them at equal parameters (SolidCraft change, #25333); `None` where the intervals differ or
+/// them at equal parameters (GenSolid change, #25333); `None` where the intervals differ or
 /// no such fit is found within [`MAX_RAIL_SPANS`] spans per span of the generator.
 ///
 /// The unreduced offset is a Hermite fit with a knot of multiplicity two at each of its many

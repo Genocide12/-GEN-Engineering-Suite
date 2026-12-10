@@ -26,7 +26,7 @@ pub const ROUTER_MAX_CHARS: usize = 5600;
 pub const SKILL_MAX_CHARS: usize = 3600;
 /// Skills written before the size cap (the modelling skills carry their command shapes).
 const LONG_SKILLS: &[&str] =
-    &["solidcraft-checking", "solidcraft-contributing", "solidcraft-editing", "solidcraft-mechanisms", "solidcraft-modeling", "solidcraft-reporting"];
+    &["gensolid-checking", "gensolid-contributing", "gensolid-editing", "gensolid-mechanisms", "gensolid-modeling", "gensolid-reporting"];
 const SKIPPED_ROOTS: &[&str] = &["plan", "target", "target-wasm"];
 /// The skill folders: the dev skills, then the in-app skills.
 pub const SKILL_DIRS: [&str; 2] = [".agents/skills", "skills"];
@@ -415,7 +415,7 @@ mod tests {
         check(docs, &Repo { exists: &exists, roots: &roots, commands: &commands })
     }
 
-    const SKILL: &str = "---\nname: solidcraft-a\ndescription: Use when a.\n---\n# A\n";
+    const SKILL: &str = "---\nname: gensolid-a\ndescription: Use when a.\n---\n# A\n";
 
     fn router(table: &str) -> Doc {
         doc("AGENTS.md", &format!("# Router\n\n| Working on | Read |\n|---|---|\n{table}\n"))
@@ -454,28 +454,28 @@ mod tests {
     fn dev_and_in_app_skills_are_routed_listed_and_named_once() {
         let dev = SKILL.replace("-a", "-d");
         let docs = [
-            router("| a | `skills/solidcraft-a/SKILL.md` |\n| d | `.agents/skills/solidcraft-d/SKILL.md` |"),
-            doc("skills/solidcraft-a/SKILL.md", SKILL),
-            doc(".agents/skills/solidcraft-d/SKILL.md", &format!("{dev}See `.agents/skills/solidcraft-d/SKILL.md` and skills/solidcraft-a.")),
-            doc("skills/README.md", "| [`solidcraft-a`](solidcraft-a/SKILL.md) | a |\n"),
-            doc(".agents/skills/README.md", "| [`solidcraft-d`](solidcraft-d/SKILL.md) | d |\n"),
+            router("| a | `skills/gensolid-a/SKILL.md` |\n| d | `.agents/skills/gensolid-d/SKILL.md` |"),
+            doc("skills/gensolid-a/SKILL.md", SKILL),
+            doc(".agents/skills/gensolid-d/SKILL.md", &format!("{dev}See `.agents/skills/gensolid-d/SKILL.md` and skills/gensolid-a.")),
+            doc("skills/README.md", "| [`gensolid-a`](gensolid-a/SKILL.md) | a |\n"),
+            doc(".agents/skills/README.md", "| [`gensolid-d`](gensolid-d/SKILL.md) | d |\n"),
         ];
-        let files = ["skills/solidcraft-a/SKILL.md", ".agents/skills/solidcraft-d/SKILL.md", "skills/README.md", ".agents/skills/README.md"];
+        let files = ["skills/gensolid-a/SKILL.md", ".agents/skills/gensolid-d/SKILL.md", "skills/README.md", ".agents/skills/README.md"];
         assert_eq!(problems(&docs, &files), Vec::<String>::new());
         // A dev skill cited at its old place, a README that misses one, and one name in both folders.
         let docs = [
             router(
-                "| a | `skills/solidcraft-a/SKILL.md` |\n| d | `.agents/skills/solidcraft-d/SKILL.md` |\n| a2 | `.agents/skills/solidcraft-a/SKILL.md` |",
+                "| a | `skills/gensolid-a/SKILL.md` |\n| d | `.agents/skills/gensolid-d/SKILL.md` |\n| a2 | `.agents/skills/gensolid-a/SKILL.md` |",
             ),
-            doc("skills/solidcraft-a/SKILL.md", "---\nname: solidcraft-a\ndescription: Use when a.\n---\nSee skills/solidcraft-d.\n"),
-            doc(".agents/skills/solidcraft-d/SKILL.md", &dev),
-            doc(".agents/skills/solidcraft-a/SKILL.md", SKILL),
-            doc("skills/README.md", "| [`solidcraft-a`](solidcraft-a/SKILL.md) | a |\n"),
-            doc(".agents/skills/README.md", "| [`solidcraft-d`](solidcraft-d/SKILL.md) | d |\n"),
+            doc("skills/gensolid-a/SKILL.md", "---\nname: gensolid-a\ndescription: Use when a.\n---\nSee skills/gensolid-d.\n"),
+            doc(".agents/skills/gensolid-d/SKILL.md", &dev),
+            doc(".agents/skills/gensolid-a/SKILL.md", SKILL),
+            doc("skills/README.md", "| [`gensolid-a`](gensolid-a/SKILL.md) | a |\n"),
+            doc(".agents/skills/README.md", "| [`gensolid-d`](gensolid-d/SKILL.md) | d |\n"),
         ];
-        let p = problems(&docs, &[&files[..], &[".agents/skills/solidcraft-a/SKILL.md"]].concat());
-        assert!(p.contains(&"skills/solidcraft-a/SKILL.md: `skills/solidcraft-d` does not exist".to_string()), "{p:?}");
-        assert!(p.contains(&".agents/skills/README.md: the table does not list solidcraft-a".to_string()), "{p:?}");
+        let p = problems(&docs, &[&files[..], &[".agents/skills/gensolid-a/SKILL.md"]].concat());
+        assert!(p.contains(&"skills/gensolid-a/SKILL.md: `skills/gensolid-d` does not exist".to_string()), "{p:?}");
+        assert!(p.contains(&".agents/skills/README.md: the table does not list gensolid-a".to_string()), "{p:?}");
         assert!(p.iter().any(|m| m.contains("also in the other skill folder")), "{p:?}");
     }
 
@@ -486,80 +486,80 @@ mod tests {
 
     #[test]
     fn a_consistent_router_passes() {
-        let docs = [router("| a | `skills/solidcraft-a/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", SKILL)];
-        assert_eq!(problems(&docs, &["skills/solidcraft-a/SKILL.md"]), Vec::<String>::new());
+        let docs = [router("| a | `skills/gensolid-a/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", SKILL)];
+        assert_eq!(problems(&docs, &["skills/gensolid-a/SKILL.md"]), Vec::<String>::new());
     }
 
     #[test]
     fn a_missing_path_is_reported_and_placeholders_are_not() {
         let text = "See `docs/gone.md`, `docs/here.md`, `crates/doc/src/format/v<N>/`, `crates/*/x.rs`, `plan/STATUS.md`, `~/.claude/skills/x`, `src/lib.rs`, `lib.rs`.";
-        let docs = [router("| a | `skills/solidcraft-a/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}{text}"))];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md", "docs/here.md"]);
-        assert_eq!(p, ["skills/solidcraft-a/SKILL.md: `docs/gone.md` does not exist"]);
+        let docs = [router("| a | `skills/gensolid-a/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}{text}"))];
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md", "docs/here.md"]);
+        assert_eq!(p, ["skills/gensolid-a/SKILL.md: `docs/gone.md` does not exist"]);
     }
 
     #[test]
     fn links_resolve_from_the_file_and_fences_are_skipped() {
         let text = "[ok](../../docs/here.md#top) [bad](../../docs/no.md) [web](https://x.io/docs/no.md)\n```\n`docs/in-fence.md`\n```\n";
-        let docs = [router("| a | `skills/solidcraft-a/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}{text}"))];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md", "docs/here.md"]);
-        assert_eq!(p, ["skills/solidcraft-a/SKILL.md: `../../docs/no.md` does not exist"]);
+        let docs = [router("| a | `skills/gensolid-a/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}{text}"))];
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md", "docs/here.md"]);
+        assert_eq!(p, ["skills/gensolid-a/SKILL.md: `../../docs/no.md` does not exist"]);
     }
 
     #[test]
     fn a_skills_own_relative_path_resolves_from_its_folder() {
         let docs = [
-            router("| a | `skills/solidcraft-a/SKILL.md` |"),
-            doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}`docs/scripts/x.py` `docs/other/y.py`")),
+            router("| a | `skills/gensolid-a/SKILL.md` |"),
+            doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}`docs/scripts/x.py` `docs/other/y.py`")),
         ];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md", "skills/solidcraft-a/docs/scripts/x.py"]);
-        assert_eq!(p, ["skills/solidcraft-a/SKILL.md: `docs/other/y.py` does not exist"]);
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md", "skills/gensolid-a/docs/scripts/x.py"]);
+        assert_eq!(p, ["skills/gensolid-a/SKILL.md: `docs/other/y.py` does not exist"]);
     }
 
     #[test]
     fn a_line_number_suffix_is_ignored() {
-        let docs = [router("| a | `skills/solidcraft-a/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}`docs/here.md:12-30`"))];
-        assert!(problems(&docs, &["skills/solidcraft-a/SKILL.md", "docs/here.md"]).is_empty());
+        let docs = [router("| a | `skills/gensolid-a/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}`docs/here.md:12-30`"))];
+        assert!(problems(&docs, &["skills/gensolid-a/SKILL.md", "docs/here.md"]).is_empty());
     }
 
     #[test]
     fn an_unknown_xtask_command_is_reported() {
         let docs = [
-            router("| a | `skills/solidcraft-a/SKILL.md` |"),
-            doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}Run `cargo xtask lists --fix` then `cargo xtask nope`.")),
+            router("| a | `skills/gensolid-a/SKILL.md` |"),
+            doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}Run `cargo xtask lists --fix` then `cargo xtask nope`.")),
         ];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md"]);
-        assert_eq!(p, ["skills/solidcraft-a/SKILL.md: `cargo xtask nope` is not an xtask command"]);
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md"]);
+        assert_eq!(p, ["skills/gensolid-a/SKILL.md: `cargo xtask nope` is not an xtask command"]);
     }
 
     #[test]
     fn a_skill_that_does_not_exist_is_reported() {
         let docs =
-            [router("| a | `skills/solidcraft-a/SKILL.md` |\n| b | `skills/solidcraft-b/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", SKILL)];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md"]);
-        assert!(p.contains(&"AGENTS.md: `skills/solidcraft-b` does not exist".to_string()), "{p:?}");
-        assert!(p.contains(&"AGENTS.md: the router table lists skills/solidcraft-b/SKILL.md, which has no SKILL.md".to_string()), "{p:?}");
+            [router("| a | `skills/gensolid-a/SKILL.md` |\n| b | `skills/gensolid-b/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", SKILL)];
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md"]);
+        assert!(p.contains(&"AGENTS.md: `skills/gensolid-b` does not exist".to_string()), "{p:?}");
+        assert!(p.contains(&"AGENTS.md: the router table lists skills/gensolid-b/SKILL.md, which has no SKILL.md".to_string()), "{p:?}");
     }
 
     #[test]
     fn a_skill_missing_from_the_table_is_reported() {
         let docs = [
-            router("| a | `skills/solidcraft-a/SKILL.md` |"),
-            doc("skills/solidcraft-a/SKILL.md", SKILL),
-            doc("skills/solidcraft-c/SKILL.md", &SKILL.replace("-a", "-c")),
+            router("| a | `skills/gensolid-a/SKILL.md` |"),
+            doc("skills/gensolid-a/SKILL.md", SKILL),
+            doc("skills/gensolid-c/SKILL.md", &SKILL.replace("-a", "-c")),
         ];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md", "skills/solidcraft-c/SKILL.md"]);
-        assert_eq!(p, ["AGENTS.md: the router table does not list skills/solidcraft-c/SKILL.md"]);
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md", "skills/gensolid-c/SKILL.md"]);
+        assert_eq!(p, ["AGENTS.md: the router table does not list skills/gensolid-c/SKILL.md"]);
     }
 
     #[test]
     fn prose_mentions_of_skills_outside_the_table_do_not_route() {
-        let docs = [doc("AGENTS.md", "Install into `~/.claude/skills/` or see skills/solidcraft-a.\n"), doc("skills/solidcraft-a/SKILL.md", SKILL)];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md"]);
+        let docs = [doc("AGENTS.md", "Install into `~/.claude/skills/` or see skills/gensolid-a.\n"), doc("skills/gensolid-a/SKILL.md", SKILL)];
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md"]);
         assert_eq!(
             p,
             [
-                "AGENTS.md: the router table does not list skills/solidcraft-a/SKILL.md",
+                "AGENTS.md: the router table does not list skills/gensolid-a/SKILL.md",
                 "AGENTS.md: no router table (rows naming `skills/<name>/SKILL.md`)"
             ]
         );
@@ -568,19 +568,19 @@ mod tests {
     #[test]
     fn front_matter_must_match_the_folder() {
         let docs =
-            [router("| a | `skills/solidcraft-a/SKILL.md` |"), doc("skills/solidcraft-a/SKILL.md", "---\nname: other\ndescription: \"\"\n---\n")];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md"]);
+            [router("| a | `skills/gensolid-a/SKILL.md` |"), doc("skills/gensolid-a/SKILL.md", "---\nname: other\ndescription: \"\"\n---\n")];
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md"]);
         assert_eq!(
             p,
             [
-                "skills/solidcraft-a/SKILL.md: front matter name `other` is not the folder name `solidcraft-a`",
-                "skills/solidcraft-a/SKILL.md: front matter has no description"
+                "skills/gensolid-a/SKILL.md: front matter name `other` is not the folder name `gensolid-a`",
+                "skills/gensolid-a/SKILL.md: front matter has no description"
             ]
         );
         assert_eq!(front_matter("no front matter"), None);
         assert_eq!(
-            front_matter("---\r\nname: solidcraft-a\r\ndescription: Windows checkout\r\n---\r\n"),
-            Some(("solidcraft-a".into(), "Windows checkout".into()))
+            front_matter("---\r\nname: gensolid-a\r\ndescription: Windows checkout\r\n---\r\n"),
+            Some(("gensolid-a".into(), "Windows checkout".into()))
         );
     }
 
@@ -588,14 +588,14 @@ mod tests {
     fn sizes_are_capped_except_for_the_older_skills() {
         let long = "x".repeat(SKILL_MAX_CHARS);
         let docs = [
-            doc("AGENTS.md", &format!("| `skills/solidcraft-a/SKILL.md` |{}", "y".repeat(ROUTER_MAX_CHARS))),
-            doc("skills/solidcraft-a/SKILL.md", &format!("{SKILL}{long}")),
-            doc("skills/solidcraft-modeling/SKILL.md", &format!("{}{long}", SKILL.replace("-a", "-modeling"))),
+            doc("AGENTS.md", &format!("| `skills/gensolid-a/SKILL.md` |{}", "y".repeat(ROUTER_MAX_CHARS))),
+            doc("skills/gensolid-a/SKILL.md", &format!("{SKILL}{long}")),
+            doc("skills/gensolid-modeling/SKILL.md", &format!("{}{long}", SKILL.replace("-a", "-modeling"))),
         ];
-        let p = problems(&docs, &["skills/solidcraft-a/SKILL.md", "skills/solidcraft-modeling/SKILL.md"]);
+        let p = problems(&docs, &["skills/gensolid-a/SKILL.md", "skills/gensolid-modeling/SKILL.md"]);
         assert!(p.iter().any(|m| m.starts_with("AGENTS.md is ")), "{p:?}");
-        assert!(p.iter().any(|m| m.starts_with("skills/solidcraft-a/SKILL.md: ") && m.contains("split it")), "{p:?}");
-        assert!(!p.iter().any(|m| m.contains("solidcraft-modeling/SKILL.md: ") && m.contains("split it")), "{p:?}");
+        assert!(p.iter().any(|m| m.starts_with("skills/gensolid-a/SKILL.md: ") && m.contains("split it")), "{p:?}");
+        assert!(!p.iter().any(|m| m.contains("gensolid-modeling/SKILL.md: ") && m.contains("split it")), "{p:?}");
     }
 
     /// A SKILL.md filled to the size cap, read from a CRLF checkout: its front matter is found
@@ -604,13 +604,13 @@ mod tests {
     fn a_crlf_checkout_is_checked_as_git_stores_it() {
         let root = std::env::temp_dir().join(format!("xtask-skills-crlf-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("skills/solidcraft-a")).unwrap();
+        std::fs::create_dir_all(root.join("skills/gensolid-a")).unwrap();
         let lines = "x\n".repeat((SKILL_MAX_CHARS - SKILL.len()) / 2);
         let skill = format!("{SKILL}{lines}{}", "x".repeat(SKILL_MAX_CHARS - SKILL.len() - lines.len()));
         let crlf = |t: &str| t.replace('\n', "\r\n");
-        std::fs::write(root.join("AGENTS.md"), crlf("# Router\n\n| a | `skills/solidcraft-a/SKILL.md` |\n")).unwrap();
-        std::fs::write(root.join("skills/solidcraft-a/SKILL.md"), crlf(&skill)).unwrap();
-        std::fs::write(root.join("skills/README.md"), crlf("| [`solidcraft-a`](solidcraft-a/SKILL.md) | a |\n")).unwrap();
+        std::fs::write(root.join("AGENTS.md"), crlf("# Router\n\n| a | `skills/gensolid-a/SKILL.md` |\n")).unwrap();
+        std::fs::write(root.join("skills/gensolid-a/SKILL.md"), crlf(&skill)).unwrap();
+        std::fs::write(root.join("skills/README.md"), crlf("| [`gensolid-a`](gensolid-a/SKILL.md) | a |\n")).unwrap();
         std::fs::create_dir_all(root.join(".agents/skills")).unwrap();
         std::fs::write(root.join(".agents/skills/README.md"), crlf("# Dev skills\n")).unwrap();
         // The discovery link as a checkout without symlinks writes it.
@@ -626,8 +626,8 @@ mod tests {
         assert_eq!(command_mentions("run cargo xtask ci, cargo xtask lists --fix; `cargo xtask`"), ["ci", "lists"]);
         assert_eq!(skill_mentions("skills/a-b/SKILL.md, ~/.claude/skills/x, skills/<name>, skills/README.md."), ["skills/a-b", "skills/README.md"]);
         assert_eq!(
-            skill_mentions("`.agents/skills/solidcraft-x/SKILL.md`, x.agents/skills/y, skills/z"),
-            [".agents/skills/solidcraft-x", "skills/z"]
+            skill_mentions("`.agents/skills/gensolid-x/SKILL.md`, x.agents/skills/y, skills/z"),
+            [".agents/skills/gensolid-x", "skills/z"]
         );
     }
 

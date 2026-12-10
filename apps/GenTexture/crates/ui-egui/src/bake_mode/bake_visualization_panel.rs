@@ -1,13 +1,13 @@
 use egui::collapsing_header::CollapsingState;
 use egui::{Rect, Ui, vec2};
 use egui_phosphor::regular as icon;
-use texturecraft_engine::core::{BakeResolution, BakedMap};
-use texturecraft_render::BakeOverlay;
+use gentexture_engine::core::{BakeResolution, BakedMap};
+use gentexture_render::BakeOverlay;
 
 use super::BakeVisualizationToggles;
 use super::map_preview_fold::MapPreviewFold;
 use super::section_opening::SectionOpening;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr, trf};
 use crate::screen_color_pick::eyedropper;
 use crate::theme::Tokens;
@@ -42,7 +42,7 @@ const QUALITIES: [(u32, &str); 6] = [
 ];
 
 /// The Baking Visualization panel in the top-left corner of bake mode's 3D view `view`
-pub(crate) fn bake_visualization_panel(app: &mut TextureCraftApp, ui: &Ui, view: Rect) {
+pub(crate) fn bake_visualization_panel(app: &mut GenTextureApp, ui: &Ui, view: Rect) {
     let matching_error_applies = super::matching_error_applies(&app.session);
     let (shown, selected) = (app.live_preview.shown(), super::live_preview::map_settings_shown(app).map(|target| target.map));
     let toggles = &mut app.ui.bake_visualization;

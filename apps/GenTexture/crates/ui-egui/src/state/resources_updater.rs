@@ -1,4 +1,4 @@
-use texturecraft_engine::{ResourceState, ResourceStatus};
+use gentexture_engine::{ResourceState, ResourceStatus};
 
 /// The Resources Updater window: the project's image resources as last checked, and the filters
 #[derive(Clone, Debug, PartialEq, Default)]

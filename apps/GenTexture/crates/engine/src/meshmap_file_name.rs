@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use texturecraft_core::{BakedMap, UDIM_RANGE};
+use gentexture_core::{BakedMap, UDIM_RANGE};
 
 /// Mesh maps named by two words anywhere in the file name; they win over the one-word names
 const TWO_WORD_NAMES: &[(&str, &[&str], BakedMap)] = &[

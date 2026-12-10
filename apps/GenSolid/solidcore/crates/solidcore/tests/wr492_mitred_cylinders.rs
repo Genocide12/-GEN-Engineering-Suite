@@ -2,7 +2,7 @@
 //! has no end at the mate of the other edge's vertex. Two r 2.75 cylinders whose axes meet at
 //! a small turn, each cut back to the mitre plane that halves it, meet face to face there; in
 //! C++ SMLib v1.0.1 their union fails for turns up to about 0.3 degrees (0.1, 0.25 and 0.3
-//! fail, 0.4 and up succeed). SolidCraft's tube corners (a52 `lead-out-minus`) are the
+//! fail, 0.4 and up succeed). GenSolid's tube corners (a52 `lead-out-minus`) are the
 //! repro. Since the proto-edge self-loop on a vertex is always degenerate (WR-214 addendum
 //! 2026-11-16) the small turns unite too: a Level 2 clean, manifold solid whose volume is the
 //! closed form `pi r^2 (10 + 12)` (see the WR-492 addendum of the same day).

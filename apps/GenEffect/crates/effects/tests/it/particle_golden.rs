@@ -8,9 +8,9 @@
 //! change to the CPU output of these effects, however small, fails the test.
 
 use crate::golden::{H, TEX, W, check, fnv, layer, other, tables};
-use effectcraft_effects::{Buf, EffectCtx, EffectEnv, EffectHost, LayerPixels, Params, apply, default_value, find};
-use effectcraft_keyframe::Value;
-use effectcraft_raster::Image;
+use geneffect_effects::{Buf, EffectCtx, EffectEnv, EffectHost, LayerPixels, Params, apply, default_value, find};
+use geneffect_keyframe::Value;
+use geneffect_raster::Image;
 
 /// Layer ids served by [`Host`]: a texture and a luminance map.
 const MAP: u64 = 8;

@@ -1,7 +1,7 @@
 //! Levels handles over a histogram; a handle opens labelled fields for exact values
 
 use egui::{Color32, CursorIcon, Id, Pos2, Rect, Response, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
-use texturecraft_engine::core::Levels;
+use gentexture_engine::core::Levels;
 
 use crate::exact_entry_open::ExactEntryOpen;
 use crate::i18n::tr;

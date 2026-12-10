@@ -230,7 +230,7 @@ impl Session {
     /// keeps it instead, while that preview is the last one. A later edit of an undo group keeps
     /// none.
     pub(crate) fn edit_effect<T>(&mut self, effect: &str, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        let id = vectorcraft_render::effects::built_in_effect(effect).map(|(id, _)| id);
+        let id = genvector_render::effects::built_in_effect(effect).map(|(id, _)| id);
         let previewed = self.previewing && self.depth == 1;
         let outer = std::mem::replace(&mut self.doc_mut()?.effect_step, id);
         let v = f(self);
@@ -416,7 +416,7 @@ impl Session {
     /// back first ([`Session::put_back_interaction`]), as it found it.
     pub(crate) fn outside_interaction(&mut self, id: &str, params: &Value, f: impl FnOnce(&mut Self) -> Result<Value>) -> Result<Value> {
         let dialog = self.active().and_then(|st| st.interaction.as_ref()).is_some_and(|it| it.dialog);
-        if cmd::typing_in_progress(self) || (!dialog && self.tool_id() == vectorcraft_tools::quickpen::ID) {
+        if cmd::typing_in_progress(self) || (!dialog && self.tool_id() == genvector_tools::quickpen::ID) {
             return f(self);
         }
         let Some(st) = self.active_mut() else { return f(self) };
@@ -503,7 +503,7 @@ impl Session {
         // parts it left alone keep the interaction's. The pattern lists every field, so a field
         // added to `PaintDefaults` does not compile until it is handled here. The paints a preview
         // took its new-art paints over from take the change as well.
-        let vectorcraft_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = &self.paint;
+        let genvector_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = &self.paint;
         for start in std::iter::once(&mut it.paint).chain(it.inherited_preview_paint.as_mut()) {
             if *fill != paint.fill {
                 start.fill.clone_from(fill);
@@ -923,8 +923,8 @@ impl Session {
         st.keep_interaction(it);
         // The drag drew an object on, or attached one to, the plane Automatic Plane Positioning
         // held: the plane is back in its place now, as view state (undoing the drag holds it again).
-        if plane_placed && changed && vectorcraft_tools::distort::perspective::PerspectiveGrid::positioning(&st.doc) {
-            vectorcraft_tools::distort::perspective::PerspectiveGrid::end_positioning(Arc::make_mut(&mut st.doc));
+        if plane_placed && changed && genvector_tools::distort::perspective::PerspectiveGrid::positioning(&st.doc) {
+            genvector_tools::distort::perspective::PerspectiveGrid::end_positioning(Arc::make_mut(&mut st.doc));
             st.revision += 1;
         }
         if preview.0 == "object.transform" && changed {
@@ -1049,11 +1049,11 @@ impl Session {
 /// Copy into `target` each field of `now` that differs from `left`. The pattern lists every field,
 /// so a field added to `PaintDefaults` does not compile until it is handled here.
 fn take_changed_paints(
-    target: &mut vectorcraft_tools::PaintDefaults,
-    left: &vectorcraft_tools::PaintDefaults,
-    now: &vectorcraft_tools::PaintDefaults,
+    target: &mut genvector_tools::PaintDefaults,
+    left: &genvector_tools::PaintDefaults,
+    now: &genvector_tools::PaintDefaults,
 ) {
-    let vectorcraft_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = now;
+    let genvector_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = now;
     if left.fill != *fill {
         target.fill.clone_from(fill);
     }
@@ -1135,7 +1135,7 @@ fn drag_targets(params: &mut Value, began: &Document, doc: &Document) -> bool {
         return true;
     }
     let (was, now) = (began.editable(), doc.editable());
-    ids.retain(|v| v.as_u64().map(vectorcraft_doc::NodeId).is_none_or(|id| doc.node(id).is_some() && (now(id) || !was(id))));
+    ids.retain(|v| v.as_u64().map(genvector_doc::NodeId).is_none_or(|id| doc.node(id).is_some() && (now(id) || !was(id))));
     !ids.is_empty()
 }
 
@@ -1144,7 +1144,7 @@ fn drag_targets(params: &mut Value, began: &Document, doc: &Document) -> bool {
 /// order (Reverse Path Direction) or reshaped, or a subpath opened or closed. A path the command
 /// moved as a whole keeps its numbers.
 fn renumbered(selection: &Selection, began: &Document, doc: &Document) -> bool {
-    fn path(d: &Document, id: vectorcraft_doc::NodeId) -> Option<&[craft_geom::SubPath]> {
+    fn path(d: &Document, id: genvector_doc::NodeId) -> Option<&[craft_geom::SubPath]> {
         d.node(id).and_then(|n| n.path_data()).map(|p| p.subpaths.as_slice())
     }
     selection.anchors.keys().chain(selection.segments.keys()).any(|&id| match (path(began, id), path(doc, id)) {
@@ -1175,8 +1175,8 @@ fn selection_steps(
     selection: &Selection,
     made: &Selection,
     doc: &Document,
-    layer: Option<vectorcraft_doc::NodeId>,
-    rows: &[vectorcraft_doc::NodeId],
+    layer: Option<genvector_doc::NodeId>,
+    rows: &[genvector_doc::NodeId],
 ) -> Vec<(String, Value)> {
     let mut steps = object_steps(selection, doc);
     // `layer.target` on a layer makes it current; any other change to the selected objects makes
@@ -1217,7 +1217,7 @@ fn object_steps(selection: &Selection, doc: &Document) -> Vec<(String, Value)> {
     }
     // A target is selected again only while targeting it selects the same objects: when a command
     // added art to a targeted layer, `select.set` selects the drag's objects.
-    let targets = |t: vectorcraft_doc::NodeId| match doc.node(t) {
+    let targets = |t: genvector_doc::NodeId| match doc.node(t) {
         Some(n) if n.is_layer() => n.layer_art(true) == selection.objects,
         _ => selection.objects == [t],
     };

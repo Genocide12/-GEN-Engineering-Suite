@@ -12,7 +12,7 @@ fn session() -> Session {
 }
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    genvector_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 /// The JPEG's SOF marker and the number of components in its frame header.
@@ -104,7 +104,7 @@ fn jpe_and_jfif_files_open_and_place() {
     let mut s = session();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     let jpg = b64(&s.execute("document.export", &json!({"format": "jpg"})).unwrap());
-    let data = vectorcraft_format::base64_encode(&jpg);
+    let data = genvector_format::base64_encode(&jpg);
     for name in ["art.jpe", "ART.JPE", "art.jfif", "ART.JFIF", "art.jfi", "art.Jif"] {
         assert_eq!(readable_format_for_name(name).map(|f| f.id), Some("jpg"), "{name}");
         let r = s.execute("document.open", &json!({"name": name, "dataBase64": data})).unwrap();

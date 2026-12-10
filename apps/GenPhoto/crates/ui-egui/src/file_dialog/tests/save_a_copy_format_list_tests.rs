@@ -1,6 +1,6 @@
 use super::*;
 
-fn new_document(app: &mut PhotocraftApp, mode: &str, depth: u8) {
+fn new_document(app: &mut GenPhotoApp, mode: &str, depth: u8) {
     app.run("file.new", json!({"width": 4, "height": 4, "name": "Sample", "mode": mode, "depth": depth, "background": "transparent"})).unwrap();
 }
 
@@ -78,7 +78,7 @@ fn explicit_path_save_copy_still_writes_a_converting_format() {
     new_document(&mut app, "rgb", 32);
     app.session.execute("file.saveACopy", json!({"path": jpg})).unwrap();
     let bytes = std::fs::read(jpg).unwrap();
-    assert_eq!(photocraft_codecs::detect(&bytes), Some(photocraft_codecs::Format::Jpeg));
+    assert_eq!(genphoto_codecs::detect(&bytes), Some(genphoto_codecs::Format::Jpeg));
     assert!(files.requests().is_empty());
 }
 

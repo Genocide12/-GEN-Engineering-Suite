@@ -46,10 +46,10 @@ use std::sync::Arc;
 
 use craft_geom::{BezPath, PathData, Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::objects_on_path::{
+use genvector_doc::objects_on_path::{
     CENTER, Measured, Member, ObjectsOnPath, attachable, attachable_path, is_objects_on_path, layout, nth_length,
 };
-use vectorcraft_doc::{Document, Node, NodeId, Selection};
+use genvector_doc::{Document, Node, NodeId, Selection};
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
 
@@ -136,7 +136,7 @@ impl Kept {
         let n = doc.node(self.group)?;
         let rec = n.extras().objects_on_path.as_deref()?;
         let node = n.children()?.iter().find(|c| c.id == rec.path)?;
-        if let vectorcraft_doc::NodeKind::Path { path, guide: false, .. } = &node.kind
+        if let genvector_doc::NodeKind::Path { path, guide: false, .. } = &node.kind
             && *path == self.path
         {
             return Some(Arc::clone(&self.measured));
@@ -358,7 +358,7 @@ pub fn over_space(cx: &ToolContext, p: Point) -> bool {
 }
 
 /// The distance along the path of the Objects on Path group of `w`, `measured`, to the point nearest
-/// `p` ([`vectorcraft_doc::blend::Spine::nearest`]: past the ends of an open path, along the lines
+/// `p` ([`genvector_doc::blend::Spine::nearest`]: past the ends of an open path, along the lines
 /// of its end segments), staying near `from` when the pointer is following the path from there. The
 /// line from the last object's attachment point through the widget counts as the path too, as far
 /// as the pointer is ahead of that object along it, so a widget beyond a corner measures from where
@@ -921,15 +921,15 @@ impl MemberDrag {
 
 /// The path a click at `p` attaches the selected objects to: the path object hit there, when it can
 /// take objects, is in no Objects on Path group, is not a clipping path or part of a compound path,
-/// blend, envelope, repeat or Intertwine group ([`vectorcraft_doc::objects_on_path::held`]), and
+/// blend, envelope, repeat or Intertwine group ([`genvector_doc::objects_on_path::held`]), and
 /// something else is selected.
 pub fn target(cx: &ToolContext, p: Point) -> Option<(NodeId, BezPath)> {
-    let h = vectorcraft_doc::hit::hit_test(cx.doc, p, cx.hit_options())?;
+    let h = genvector_doc::hit::hit_test(cx.doc, p, cx.hit_options())?;
     let n = cx.doc.node(h.leaf)?;
     if h.ancestry.iter().filter(|a| **a != h.leaf).any(|a| cx.doc.node(*a).is_some_and(is_objects_on_path)) {
         return None;
     }
-    if vectorcraft_doc::objects_on_path::held(cx.doc, h.leaf).is_some() || !cx.selection.objects.iter().any(|id| *id != h.leaf) {
+    if genvector_doc::objects_on_path::held(cx.doc, h.leaf).is_some() || !cx.selection.objects.iter().any(|id| *id != h.leaf) {
         return None;
     }
     attachable_path(n).map(|path| (h.leaf, path.to_bezpath()))
@@ -1177,7 +1177,7 @@ mod tests {
     use std::sync::Arc;
 
     use craft_geom::{Rect, shapes};
-    use vectorcraft_doc::{Appearance, Node, NodeKind};
+    use genvector_doc::{Appearance, Node, NodeKind};
 
     use super::*;
     use crate::testutil::{cx, paint};
@@ -1286,7 +1286,7 @@ mod tests {
         let line = Node::path(line, shapes::line(Point::new(0.0, 300.0), Point::new(400.0, 300.0)), Appearance::default_art());
         let a = Node::path(a, shapes::rectangle(Rect::new(50.0, 50.0, 70.0, 70.0)), Appearance::default_art());
         let b = Node::path(b, shapes::rectangle(Rect::new(100.0, 50.0, 120.0, 70.0)), Appearance::default_art());
-        let mut rec = vectorcraft_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a, &b], CENTER, rotate);
+        let mut rec = genvector_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a, &b], CENTER, rotate);
         if let Some(f) = frame {
             for m in &mut rec.members {
                 m.frame = f;
@@ -1294,7 +1294,7 @@ mod tests {
         }
         let mut group = Node::new(g, NodeKind::Group { children: vec![Arc::new(line), Arc::new(a), Arc::new(b)], clip: false });
         group.extras_mut().objects_on_path = Some(Box::new(rec));
-        vectorcraft_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
+        genvector_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
         d.insert(Some(l), 0, group).unwrap();
         let mut sel = Selection::default();
         sel.set([g]);
@@ -1474,8 +1474,8 @@ mod tests {
         let symbols = empty.symbol_boxes();
         let n = d.node_mut(g).unwrap();
         let rec = n.extras().objects_on_path.as_deref().cloned().unwrap();
-        n.extras_mut().objects_on_path = Some(Box::new(vectorcraft_doc::objects_on_path::ObjectsOnPath { spacing, start, ..rec }));
-        vectorcraft_doc::objects_on_path::place(n, &symbols);
+        n.extras_mut().objects_on_path = Some(Box::new(genvector_doc::objects_on_path::ObjectsOnPath { spacing, start, ..rec }));
+        genvector_doc::objects_on_path::place(n, &symbols);
         (d, g, sel)
     }
 
@@ -1615,11 +1615,11 @@ mod tests {
         let line = Node::path(line, path, Appearance::default_art());
         let a = Node::path(a, shapes::rectangle(Rect::new(50.0, 50.0, 70.0, 70.0)), Appearance::default_art());
         let b = Node::path(b, shapes::rectangle(Rect::new(100.0, 50.0, 120.0, 70.0)), Appearance::default_art());
-        let rec = vectorcraft_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a, &b], CENTER, 0.0);
-        let rec = vectorcraft_doc::objects_on_path::ObjectsOnPath { spacing, ..rec };
+        let rec = genvector_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a, &b], CENTER, 0.0);
+        let rec = genvector_doc::objects_on_path::ObjectsOnPath { spacing, ..rec };
         let mut group = Node::new(g, NodeKind::Group { children: vec![Arc::new(line), Arc::new(a), Arc::new(b)], clip: false });
         group.extras_mut().objects_on_path = Some(Box::new(rec));
-        vectorcraft_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
+        genvector_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
         d.insert(Some(l), 0, group).unwrap();
         let mut sel = Selection::default();
         sel.set([g]);
@@ -1694,10 +1694,10 @@ mod tests {
         let (line, a, g) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
         let line = Node::path(line, shapes::line(Point::new(0.0, 300.0), Point::new(400.0, 300.0)), Appearance::default_art());
         let a = Node::path(a, shapes::rectangle(Rect::new(50.0, 50.0, 70.0, 70.0)), Appearance::default_art());
-        let rec = vectorcraft_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a], CENTER, 0.0);
+        let rec = genvector_doc::objects_on_path::ObjectsOnPath::new(line.id, &[&a], CENTER, 0.0);
         let mut group = Node::new(g, NodeKind::Group { children: vec![Arc::new(line), Arc::new(a)], clip: false });
         group.extras_mut().objects_on_path = Some(Box::new(rec));
-        vectorcraft_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
+        genvector_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
         d.insert(Some(l), 0, group).unwrap();
         let mut sel = Selection::default();
         sel.set([g]);
@@ -1899,15 +1899,15 @@ mod tests {
             })
             .collect();
         let ids: Vec<NodeId> = squares.iter().map(|s| s.id).collect();
-        let rec = vectorcraft_doc::objects_on_path::ObjectsOnPath {
+        let rec = genvector_doc::objects_on_path::ObjectsOnPath {
             spacing,
-            ..vectorcraft_doc::objects_on_path::ObjectsOnPath::new(line.id, &squares.iter().collect::<Vec<_>>(), CENTER, 0.0)
+            ..genvector_doc::objects_on_path::ObjectsOnPath::new(line.id, &squares.iter().collect::<Vec<_>>(), CENTER, 0.0)
         };
         let mut children = vec![Arc::new(line)];
         children.extend(squares.into_iter().map(Arc::new));
         let mut group = Node::new(g, NodeKind::Group { children, clip: false });
         group.extras_mut().objects_on_path = Some(Box::new(rec));
-        vectorcraft_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
+        genvector_doc::objects_on_path::place(&mut group, &Document::new(1.0, 1.0).symbol_boxes());
         d.insert(Some(l), 0, group).unwrap();
         let mut sel = Selection::default();
         sel.set([g]);
@@ -2228,9 +2228,9 @@ mod tests {
 
     /// What `f` returns, and how many times it flattened a path.
     fn flattenings<T>(f: impl FnOnce() -> T) -> (T, usize) {
-        let before = vectorcraft_doc::blend::spines_built();
+        let before = genvector_doc::blend::spines_built();
         let out = f();
-        (out, vectorcraft_doc::blend::spines_built() - before)
+        (out, genvector_doc::blend::spines_built() - before)
     }
 
     /// Space 100 from 50 on the line from (0, 300) to (400, 300): the objects attach at (50, 300)

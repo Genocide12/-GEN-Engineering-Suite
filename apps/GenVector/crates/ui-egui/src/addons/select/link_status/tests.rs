@@ -5,14 +5,14 @@ use serde_json::{Value, json};
 
 use super::{COMMAND, KIND, LinkStatusDialog, STATUSES, choose_shown, message, refresh, shown, states, with_shift};
 use crate::addons::select::tests::{confirm, host, new_app, set};
-use crate::{VectorcraftApp, menus};
+use crate::{GenVectorApp, menus};
 
 /// A fresh folder for one test (removed when dropped).
 struct Folder(std::path::PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-ui-select-links-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genvector-ui-select-links-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -73,10 +73,10 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 
 /// A document with `river.png` linked, `harbour.png` linked and then deleted (missing), and
 /// `stamp.png` embedded → (app, river, harbour, stamp).
-fn app(dir: &Folder) -> (VectorcraftApp, u64, u64, u64) {
+fn app(dir: &Folder) -> (GenVectorApp, u64, u64, u64) {
     let mut app = new_app();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let place = |app: &mut VectorcraftApp, path: &str, at: [u32; 2], link: bool| {
+    let place = |app: &mut GenVectorApp, path: &str, at: [u32; 2], link: bool| {
         app.run("file.place", json!({"path": path, "at": at, "link": link})).unwrap()["ids"][0].as_u64().unwrap()
     };
     let (a, b, c) = (dir.file("river.png", &png(40, 30)), dir.file("harbour.png", &png(30, 20)), dir.file("stamp.png", &png(20, 20)));
@@ -89,7 +89,7 @@ fn app(dir: &Folder) -> (VectorcraftApp, u64, u64, u64) {
 }
 
 /// The selected objects' ids, sorted.
-fn selected(app: &VectorcraftApp) -> Vec<u64> {
+fn selected(app: &GenVectorApp) -> Vec<u64> {
     let mut ids: Vec<u64> = app.session.active().unwrap().selection.objects.iter().map(|id| id.0).collect();
     ids.sort_unstable();
     ids
@@ -180,7 +180,7 @@ fn menu_items_are_on_for_the_statuses_present_and_shift_adds() {
     }
     // The Links panel's rows follow the statuses present, per status, and each row and its Shift alternate is named
     // for its status.
-    let enabled_of = |app: &VectorcraftApp, shift: bool| {
+    let enabled_of = |app: &GenVectorApp, shift: bool| {
         let mut all = CommandStates::new();
         states(app, &mut all);
         STATUSES.map(|(status, ..)| {
@@ -193,7 +193,7 @@ fn menu_items_are_on_for_the_statuses_present_and_shift_adds() {
     assert_eq!(enabled_of(&app, false), want);
     assert_eq!(enabled_of(&app, true), want, "the Shift alternates");
     // The item's params run as the menu runs them: Shift's alternate is `with_shift` of them.
-    let run = |app: &mut VectorcraftApp, status: &str, shift: bool| {
+    let run = |app: &mut GenVectorApp, status: &str, shift: bool| {
         let p = json!({ "status": status });
         menus::invoke(app, COMMAND, if shift { with_shift(p) } else { p });
     };

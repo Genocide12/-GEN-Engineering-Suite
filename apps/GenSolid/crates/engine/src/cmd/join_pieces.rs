@@ -54,7 +54,7 @@ impl crate::Ahead {
             join.stop();
             return (None, None);
         };
-        let tools: Vec<&solidcraft_doc::ModelBody> = tools.after.bodies.iter().filter(|b| tools.before.body(&b.name).is_none()).collect();
+        let tools: Vec<&gensolid_doc::ModelBody> = tools.after.bodies.iter().filter(|b| tools.before.body(&b.name).is_none()).collect();
         // Every body the Join could take part in (its scope is narrower): none touched, none joined.
         let named: Vec<String> = joined
             .iter()
@@ -63,7 +63,7 @@ impl crate::Ahead {
                 crate::params::string_list_or_default(p, "targets").into_iter().chain(crate::params::string_list_or_default(p, "participants"))
             })
             .collect();
-        let candidates: Vec<&solidcraft_doc::ModelBody> = before
+        let candidates: Vec<&gensolid_doc::ModelBody> = before
             .bodies
             .iter()
             .filter(|b| named.is_empty() || named.iter().any(|n| n == "*" || *n == b.name))
@@ -76,7 +76,7 @@ impl crate::Ahead {
         let Some(after) = join.finish() else { return (None, None) };
         let state = after.model.state();
         // A Join with nothing to join makes a new body.
-        if state.bodies.iter().any(|b| before.body(&b.name).is_none()) || !solidcraft_doc::join_pieces_added(&before, &state).is_empty() {
+        if state.bodies.iter().any(|b| before.body(&b.name).is_none()) || !gensolid_doc::join_pieces_added(&before, &state).is_empty() {
             return (Some(Addition::Apart), None);
         }
         if inside && adds_nothing(&before, &state, &tools) {
@@ -93,7 +93,7 @@ impl crate::Ahead {
 /// (one after the other where there are no threads).
 struct Joining {
     #[cfg(not(target_arch = "wasm32"))]
-    running: Option<(std::sync::mpsc::Receiver<Option<crate::Session>>, std::sync::Arc<solidcraft_doc::progress::Progress>)>,
+    running: Option<(std::sync::mpsc::Receiver<Option<crate::Session>>, std::sync::Arc<gensolid_doc::progress::Progress>)>,
     #[cfg(target_arch = "wasm32")]
     waiting: Option<(crate::Session, Vec<(String, Value)>)>,
 }
@@ -102,12 +102,12 @@ impl Joining {
     #[cfg(not(target_arch = "wasm32"))]
     fn start(s: crate::Session, joined: Vec<(String, Value)>) -> Joining {
         let (tx, rx) = std::sync::mpsc::channel();
-        let progress = std::sync::Arc::new(solidcraft_doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(gensolid_doc::progress::Progress::default());
         let watching = progress.clone();
         let spawned = std::thread::Builder::new().name("join ahead".into()).spawn(move || {
             let stop = s.stop.clone();
             let after = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                stop.within(|| solidcraft_doc::progress::watch(watching, || s.preview_in_place(&joined, None).ok().map(|(after, _)| after)))
+                stop.within(|| gensolid_doc::progress::watch(watching, || s.preview_in_place(&joined, None).ok().map(|(after, _)| after)))
             }))
             .ok()
             .flatten();
@@ -139,7 +139,7 @@ impl Joining {
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return None,
                 // The check this runs in was stopped (its window closed, or its inputs changed):
                 // the Join stops with it.
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) if solidcraft_doc::progress::cancelled() => progress.cancel(),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) if gensolid_doc::progress::cancelled() => progress.cancel(),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             }
         }
@@ -154,8 +154,8 @@ impl Joining {
 
 /// Whether the Join from `before` to `after` added (next to) no volume: its material lies inside
 /// the bodies.
-fn adds_nothing(before: &solidcraft_doc::ModelState, after: &solidcraft_doc::ModelState, tools: &[&solidcraft_doc::ModelBody]) -> bool {
-    let vol = |b: &solidcraft_doc::ModelBody| b.body.volume_at(0.0).unwrap_or(0.0);
+fn adds_nothing(before: &gensolid_doc::ModelState, after: &gensolid_doc::ModelState, tools: &[&gensolid_doc::ModelBody]) -> bool {
+    let vol = |b: &gensolid_doc::ModelBody| b.body.volume_at(0.0).unwrap_or(0.0);
     let (mut had, mut have) = (0.0, 0.0);
     for was in &before.bodies {
         match after.body(&was.name) {

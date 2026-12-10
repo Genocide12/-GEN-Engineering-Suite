@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3368"
+      "tangency-labs/gensolid#3368"
     ],
     "volume_mm3": 32169.6971,
     "what": "two finely faceted bodies (1000-sided prisms, flat faces only): a faceted stud cut out of a faceted disc, then a faceted cap joined on top touching in a plane; both booleans must finish in bounded time with the exact result"
@@ -145,7 +145,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3368"
+    "tangency-labs/gensolid#3368"
   ],
   "traced_ops": [
     "extrude",

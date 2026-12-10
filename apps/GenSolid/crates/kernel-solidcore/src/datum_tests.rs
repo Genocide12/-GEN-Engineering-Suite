@@ -4,9 +4,9 @@
 use solidcore_ops::datum::DatumRefusal;
 use solidcore_record::brep::Curve;
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::UnitVec3;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::datum::{DatumRefused, Datums};
+use gensolid_geom::UnitVec3;
+use gensolid_geom::prelude::*;
+use gensolid_kernel_api::datum::{DatumRefused, Datums};
 
 use crate::backend::Solidcore;
 use crate::point_path::{SpaceBezier, record_curves};

@@ -2,9 +2,9 @@ use craft::automation::ControlChannel;
 use craft::automation::screenshot::{DocumentId, Finished, settle_ms};
 use craft::ui::runtime::windows::WindowHost;
 use serde_json::json;
-use vectorcraft_engine::file_access::AutomationRoots;
+use genvector_engine::file_access::AutomationRoots;
 
-use super::{VectorcraftApp, file_access};
+use super::{GenVectorApp, file_access};
 use crate::control;
 use crate::services::WriteFn;
 
@@ -27,7 +27,7 @@ fn write_automation_file(
     })
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// Once per host iteration: answers the finished captures and runs the control requests the
     /// transport queued, each inside the automation roots. The requests that wait for injected
     /// input are answered by [`Self::poll_input`].
@@ -126,7 +126,7 @@ impl VectorcraftApp {
     pub(crate) fn with_control_origin<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> Result<T, String> {
         let roots = self.automation_roots.clone();
         let answering_control = std::mem::replace(&mut self.ui.answering_control, true);
-        let answer = file_access::confine(roots.as_ref(), || vectorcraft_engine::guard::catch_panic(|| run(self)));
+        let answer = file_access::confine(roots.as_ref(), || genvector_engine::guard::catch_panic(|| run(self)));
         self.ui.answering_control = answering_control;
         answer
     }

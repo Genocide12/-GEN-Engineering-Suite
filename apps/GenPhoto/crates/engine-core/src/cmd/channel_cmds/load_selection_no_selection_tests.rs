@@ -1,8 +1,8 @@
 //! #19599: loading layer transparency/masks starts a selection when none exists.
 
 use super::*;
-use photocraft_color::SampleType;
-use photocraft_doc::{LayerId, LayerMask};
+use genphoto_color::SampleType;
+use genphoto_doc::{LayerId, LayerMask};
 
 #[derive(Clone, Copy, Debug)]
 enum Source {

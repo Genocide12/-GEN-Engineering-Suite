@@ -1,6 +1,6 @@
-use super::{Icon, LightcraftApp, PhotoId, Sense, Tokens, divider, header, json, padded, register, text_button, vec2};
+use super::{Icon, GenLightApp, PhotoId, Sense, Tokens, divider, header, json, padded, register, text_button, vec2};
 
-pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn info(app: &mut GenLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let Some(p) = app.session.catalog.photo(id).cloned() else { return };
     header(ui, "Info");
     let t = Tokens::get(ui.ctx());
@@ -30,7 +30,7 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         ui.add_space(6.0);
         // colour label: one swatch per label (hover shows its name); clicking the current one clears it
         ui.horizontal(|ui| {
-            for l in lightcraft_catalog::ColorLabel::ALL {
+            for l in genlight_catalog::ColorLabel::ALL {
                 let (_, r) = ui.allocate_space(vec2(22.0, 22.0));
                 let key = format!("{l:?}").to_lowercase();
                 let on = p.label == Some(l);
@@ -107,13 +107,13 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         small(ui, "File Path");
         ui.horizontal(|ui| {
             let path = match &p.source {
-                lightcraft_catalog::Source::File { path } => path.clone(),
-                lightcraft_catalog::Source::Demo { .. } => crate::i18n::tr("Generated demo photo").into(),
+                genlight_catalog::Source::File { path } => path.clone(),
+                genlight_catalog::Source::Demo { .. } => crate::i18n::tr("Generated demo photo").into(),
             };
             // Selectable so the source path can still be copied (#1885 turned plain labels off).
             ui.add(egui::Label::new(egui::RichText::new(path).size(12.0).color(t.text_label)).truncate().selectable(true));
             // this photo's path only: the menu's Show in File Manager takes the whole selection
-            let has_file = matches!(p.source, lightcraft_catalog::Source::File { .. });
+            let has_file = matches!(p.source, genlight_catalog::Source::File { .. });
             if has_file && crate::menus::ui_enabled(app, "app.showInFinder") {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if crate::widgets::icon_button(ui, "infoReveal", Icon::Folder, vec2(20.0, 20.0), false, true, crate::menus::reveal_label())
@@ -167,7 +167,7 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         // the map of the shown (active) photo's place, also while the selected photos' places
         // differ; a click on it opens the Map view there
         let gps = app.session.catalog.photo(id).and_then(|ph| ph.meta.gps);
-        if let Some(pos) = lightcraft_engine::map::from_gps(gps) {
+        if let Some(pos) = genlight_engine::map::from_gps(gps) {
             // inside a private saved location: no map (and so no tiles of the place fetched) until asked
             // (the approval is for this photo in this location: in another one it asks again, also in a
             // different place that reuses a deleted location's id)
@@ -231,12 +231,12 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         }
         // offline originals / smart previews
         // (cached answers, checked off the UI thread: unknown counts as online / no smart preview)
-        if let lightcraft_catalog::Source::File { path } = &p.source {
+        if let genlight_catalog::Source::File { path } = &p.source {
             let avail = &app.session.media.availability;
             let online = !avail.is_offline(path);
             let smart = app.session.media.smart_dir.as_ref().is_some_and(|d| {
-                let shard = lightcraft_engine::smart::sharded_file_path(d, &p);
-                let legacy = d.join(lightcraft_engine::smart::file_name(&p));
+                let shard = genlight_engine::smart::sharded_file_path(d, &p);
+                let legacy = d.join(genlight_engine::smart::file_name(&p));
                 avail.exists(&shard.to_string_lossy()) == Some(true) || avail.exists(&legacy.to_string_lossy()) == Some(true)
             });
             if !online || smart {
@@ -261,7 +261,7 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 
 /// The camera card at the top of Info: camera, lens, size · file size and format, then the
 /// capture settings.
-fn camera_card(ui: &mut egui::Ui, p: &lightcraft_catalog::Photo) {
+fn camera_card(ui: &mut egui::Ui, p: &genlight_catalog::Photo) {
     let t = Tokens::get(ui.ctx());
     let m = &p.meta;
     egui::Frame::NONE.fill(t.canvas).corner_radius(6.0).inner_margin(egui::Margin::symmetric(12, 10)).show(ui, |ui| {
@@ -313,7 +313,7 @@ fn camera_card(ui: &mut egui::Ui, p: &lightcraft_catalog::Photo) {
 
 /// The camera's focus mode, AF area and tracking in the interface language ("AF-C · Wide · Animal Eye
 /// Tracking"), or `None` when the photo has no focus point.
-pub(crate) fn focus_text(f: Option<&lightcraft_meta::FocusPoint>) -> Option<String> {
+pub(crate) fn focus_text(f: Option<&genlight_meta::FocusPoint>) -> Option<String> {
     let f = f?;
     let words: Vec<&str> = f.words().into_iter().map(crate::i18n::tr).collect();
     Some(if words.is_empty() { crate::i18n::tr("Focus point").to_string() } else { words.join(" · ") })
@@ -378,7 +378,7 @@ const META_TEXT_KEYS: [&str; 12] = [
 ];
 
 /// The value of one of [`META_TEXT_KEYS`].
-fn meta_text<'a>(m: &'a lightcraft_catalog::Meta, key: &str) -> Option<&'a str> {
+fn meta_text<'a>(m: &'a genlight_catalog::Meta, key: &str) -> Option<&'a str> {
     Some(match key {
         "title" => &m.title,
         "caption" => &m.caption,
@@ -400,11 +400,11 @@ fn meta_text<'a>(m: &'a lightcraft_catalog::Meta, key: &str) -> Option<&'a str> 
 /// (Selected Photos) the active photo's when it is one of the `selected` photos, else the first
 /// selected photo's.
 pub(crate) fn shown_meta(
-    catalog: &lightcraft_catalog::Catalog,
-    p: &lightcraft_catalog::Photo,
+    catalog: &genlight_catalog::Catalog,
+    p: &genlight_catalog::Photo,
     selected: &[PhotoId],
     for_selected: bool,
-) -> lightcraft_catalog::Meta {
+) -> genlight_catalog::Meta {
     if !for_selected || selected.contains(&p.id) {
         return p.meta.clone();
     }
@@ -413,7 +413,7 @@ pub(crate) fn shown_meta(
 
 /// The Info panel fields (`photo.setMeta` keys, plus `copyrightStatus` and `gps`) where one of
 /// the photos `ids` has a value other than `shown`'s, the metadata the panel draws.
-pub(crate) fn mixed_meta(catalog: &lightcraft_catalog::Catalog, ids: &[PhotoId], shown: &lightcraft_catalog::Meta) -> Vec<&'static str> {
+pub(crate) fn mixed_meta(catalog: &genlight_catalog::Catalog, ids: &[PhotoId], shown: &genlight_catalog::Meta) -> Vec<&'static str> {
     let mut mixed = Vec::new();
     for m in ids.iter().filter_map(|&id| catalog.photo(id)).map(|p| &p.meta) {
         for key in META_TEXT_KEYS {
@@ -436,7 +436,7 @@ pub(crate) fn mixed_meta(catalog: &lightcraft_catalog::Catalog, ids: &[PhotoId],
 
 /// Target Photo / Selected Photos: whose metadata the fields below show while several photos
 /// are selected (`view.infoSelectedPhotos`).
-fn metadata_for(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn metadata_for(app: &mut GenLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     ui.label(egui::RichText::new(crate::i18n::tr("Show Metadata For")).size(11.5).color(t.text_dim));
     ui.horizontal_wrapped(|ui| {
@@ -475,7 +475,7 @@ fn copyright_status(app: &mut LightcraftApp, ui: &mut egui::Ui, current: lightcr
         ui.add_space(6.0);
         return;
     }
-    // Keep LightCraft's translated Mixed label without replacing the SDK's mixed binding.
+    // Keep GenLight's translated Mixed label without replacing the SDK's mixed binding.
     let words = WordRows::new().row(Word::keyed("select.mixed", MIXED), crate::i18n::tr(MIXED));
     let shown = with_env(
         ui,
@@ -529,7 +529,7 @@ fn draft(ctx: &egui::Context, id: egui::Id) -> Option<FieldEdit> {
 /// differ, so the field starts empty and says so, and is saved only when it was typed in (left
 /// empty, it clears the field on every selected photo). The edit is saved to the photos `targets`.
 #[allow(clippy::too_many_arguments)]
-fn meta_field(app: &mut LightcraftApp, ui: &mut egui::Ui, label: &str, key: &str, value: &str, lines: usize, mixed: bool, targets: &[PhotoId]) {
+fn meta_field(app: &mut GenLightApp, ui: &mut egui::Ui, label: &str, key: &str, value: &str, lines: usize, mixed: bool, targets: &[PhotoId]) {
     let t = Tokens::get(ui.ctx());
     ui.label(egui::RichText::new(crate::i18n::tr(label)).size(11.5).color(t.text_dim));
     let id = egui::Id::unique(("info-field", key));

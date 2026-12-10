@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::CREATE;
 use crate::Session;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 
 fn id(v: Value) -> LayerId {
     LayerId(v["layer"].as_u64().unwrap())
@@ -76,7 +76,7 @@ fn two_empty_layers_put_the_fill_above_the_upper_one_and_keep_both() {
     assert_only_selected(&s, fill);
     let doc = &s.active().unwrap().doc;
     for l in [lower, upper] {
-        assert!(matches!(doc.layer(l).map(|l| &l.content), Some(photocraft_doc::LayerContent::Raster(_))), "{l:?} stays a pixel layer");
+        assert!(matches!(doc.layer(l).map(|l| &l.content), Some(genphoto_doc::LayerContent::Raster(_))), "{l:?} stays a pixel layer");
     }
 
     // One undo takes the fill layer away and leaves the stack as it was.

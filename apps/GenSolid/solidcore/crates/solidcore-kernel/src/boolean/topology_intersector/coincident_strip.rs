@@ -33,7 +33,7 @@
 //! about its shape. A face is compact, so the supremum of an affine function over it is
 //! reached on its boundary (inner loops included: they are checked too, and need not be).
 //! Each boundary edge lies in the convex hull of its hull points (a line's ends, a
-//! B-spline's control points; tangency-labs/solidcraft#16146's enclosures, with their
+//! B-spline's control points; tangency-labs/gensolid#16146's enclosures, with their
 //! coordinate errors). So when every hull point of every edge of the face is closer to the
 //! other plane than the tolerance on that side, with its error and the distance's rounding
 //! added, every point of the face is. Holes, reentrant notches and bowed edges cannot break
@@ -1006,7 +1006,7 @@ mod tests {
         ))
     }
 
-    /// From tangency-labs/solidcraft#16146: a boundary whose start, midpoint and end lie in
+    /// From tangency-labs/gensolid#16146: a boundary whose start, midpoint and end lie in
     /// the band but which bows far off it in between is no bound (the samples pass, the
     /// enclosure does not), so the crossing is kept.
     #[test]
@@ -1029,7 +1029,7 @@ mod tests {
         assert_eq!(sides_of(&curve), Some((false, false)));
     }
 
-    /// From tangency-labs/solidcraft#16146: a B-spline whose control points lie on one line in
+    /// From tangency-labs/gensolid#16146: a B-spline whose control points lie on one line in
     /// the band, and a line segment, bound the strip, each hull point within the band.
     #[test]
     fn a_straight_spline_or_line_bounds_the_strip() {

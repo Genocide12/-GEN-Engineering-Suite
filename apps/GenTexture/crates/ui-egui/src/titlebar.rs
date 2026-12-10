@@ -8,7 +8,7 @@
 //! Who draws the frame is decided once at startup ([`TitleBar::decide`]): Windows draws no OS
 //! frame, macOS keeps its traffic lights over the strip (a full-size content view with a hidden
 //! title), Linux and the BSDs follow craft-window's probe (the app draws the frame where the
-//! compositor leaves it to the app, as GNOME does). `TEXTURECRAFT_TITLEBAR=app` or `=system`
+//! compositor leaves it to the app, as GNOME does). `GENTEXTURE_TITLEBAR=app` or `=system`
 //! overrides that, and Settings › Interface › System title bar brings the OS frame back on the
 //! next start. The web build has no window frame: the strip is the menu bar.
 
@@ -19,7 +19,7 @@ use craft_window::{Frame, Layout};
 use egui::emath::GuiRounding as _;
 use egui::{Color32, CursorIcon, Id, LayerId, Order, PointerButton, Rect, ResizeDirection, Sense, Ui, ViewportCommand, pos2, vec2};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::theme::Tokens;
 
 /// Who draws the window's title bar.
@@ -45,15 +45,15 @@ const CORNER: f32 = 12.0;
 /// The app icon's PNGs (`assets/app-icon/hicolor`), smallest first: the strip draws the one that
 /// fills [`ICON`] points at the screen's scale without being stretched.
 const ICONS: [(f32, &[u8]); 5] = [
-    (16.0, include_bytes!("../../../assets/app-icon/hicolor/16x16/apps/ai.storyteller.texturecraft.png")),
-    (24.0, include_bytes!("../../../assets/app-icon/hicolor/24x24/apps/ai.storyteller.texturecraft.png")),
-    (32.0, include_bytes!("../../../assets/app-icon/hicolor/32x32/apps/ai.storyteller.texturecraft.png")),
-    (48.0, include_bytes!("../../../assets/app-icon/hicolor/48x48/apps/ai.storyteller.texturecraft.png")),
-    (64.0, include_bytes!("../../../assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png")),
+    (16.0, include_bytes!("../../../assets/app-icon/hicolor/16x16/apps/ai.storyteller.gentexture.png")),
+    (24.0, include_bytes!("../../../assets/app-icon/hicolor/24x24/apps/ai.storyteller.gentexture.png")),
+    (32.0, include_bytes!("../../../assets/app-icon/hicolor/32x32/apps/ai.storyteller.gentexture.png")),
+    (48.0, include_bytes!("../../../assets/app-icon/hicolor/48x48/apps/ai.storyteller.gentexture.png")),
+    (64.0, include_bytes!("../../../assets/app-icon/hicolor/64x64/apps/ai.storyteller.gentexture.png")),
 ];
 
-/// The override variable's prefix: `TEXTURECRAFT_TITLEBAR`.
-const PREFIX: craft_window::Prefix = craft_window::Prefix::new("TEXTURECRAFT");
+/// The override variable's prefix: `GENTEXTURE_TITLEBAR`.
+const PREFIX: craft_window::Prefix = craft_window::Prefix::new("GENTEXTURE");
 
 /// The Nightly strip's icon PNGs, same sizes: the deeper background tells the two windows apart at
 /// a glance and matches the packaged Nightly icon.
@@ -86,7 +86,7 @@ impl TitleBar {
         }
     }
 
-    /// `TEXTURECRAFT_TITLEBAR` (`overridden`) wins, then the System title bar setting. Otherwise
+    /// `GENTEXTURE_TITLEBAR` (`overridden`) wins, then the System title bar setting. Otherwise
     /// Windows draws its own caption, macOS integrates the traffic lights and the other systems
     /// take craft-window's `frame`.
     fn from_choice(frame: &Frame, overridden: Option<bool>, system: bool) -> TitleBar {
@@ -128,7 +128,7 @@ pub fn height(ui: &Ui) -> f32 {
 /// The strip: the app icon, then the menus. Where the system draws the frame it is the menu bar;
 /// otherwise it is the window's title bar (craft-ui's), with the caption buttons where the frame
 /// has them and resize zones along the window's edges.
-pub fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     let frame = WindowHost::of(ui.ctx()).frame();
     if matches!(frame, craft_window::policy::Frame::Native) {

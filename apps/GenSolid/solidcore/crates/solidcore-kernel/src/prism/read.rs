@@ -18,7 +18,7 @@
 //!   conic, a Bézier), its ends the edge's; with `each_span`, a curve of several spans is read
 //!   span by span.
 //!
-//! Not upstream: SolidCraft's planar prism boundary reading (`prism_curve.rs`), moved into the
+//! Not upstream: GenSolid's planar prism boundary reading (`prism_curve.rs`), moved into the
 //! kernel and read off the kernel's curves (docs/layers.md §1).
 //!
 //! References: Farin, *Curves and Surfaces for CAGD* (5th ed.), §5.2 (Bernstein products and
@@ -438,7 +438,7 @@ pub fn planar_pieces(
 
 /// A line kind no longer than `tol`, which [`planar_pieces`] refuses, read as the line between
 /// its ends: a sheet whose strip is no wider than the tolerance has one across the strip's end
-/// (SolidCraft #24489). `None` for any other run, one whose ends are not its vertices within
+/// (GenSolid #24489). `None` for any other run, one whose ends are not its vertices within
 /// `tol` or not at one level within it, or one whose ends are one point to rounding.
 #[must_use]
 pub fn short_line(k: &Kernel, run: &Run, frame: &Frame, tol: f64) -> Option<Seg2> {

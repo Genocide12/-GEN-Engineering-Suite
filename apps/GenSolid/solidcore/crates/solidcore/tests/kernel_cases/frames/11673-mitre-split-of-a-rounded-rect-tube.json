@@ -654,7 +654,7 @@
     ],
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#11673"
+      "tangency-labs/gensolid#11673"
     ],
     "volume_mm3": 2166030.95,
     "what": "a 45 degree Split Body through a rounded 100 x 100 x 5 rect_tube frame member, at the mitre of a frame corner 50 mm from the member's end: refused on 0.40.0-rc.1 as 'Edgeuses out of tolerance' (gap 3.24e-5 against 2e-5), depending on where the member sits"
@@ -695,7 +695,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#11673"
+    "tangency-labs/gensolid#11673"
   ],
   "traced_ops": [
     "extrude",
@@ -717,7 +717,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "a 45 degree Split Body through a rounded 100 x 100 x 5 rect_tube frame member, at the mitre of a frame corner 50 mm from the member's end: refused on 0.40.0-rc.1 as 'Edgeuses out of tolerance' (gap 3.24e-5 against 2e-5), depending on where the member sits",
   "why_not": []

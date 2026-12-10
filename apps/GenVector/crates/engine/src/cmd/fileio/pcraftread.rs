@@ -50,7 +50,7 @@ pub(super) fn image(bytes: &[u8]) -> Result<RasterImage> {
     let Some(preview) = composite else {
         return Err(err(format!("the .pcraft document has no full-size image or preview, and its layers can't be combined: {reason}")));
     };
-    let (pw, ph) = vectorcraft_doc::header_size(&preview.bytes).ok_or_else(|| err("the .pcraft document's preview isn't a PNG image"))?;
+    let (pw, ph) = genvector_doc::header_size(&preview.bytes).ok_or_else(|| err("the .pcraft document's preview isn't a PNG image"))?;
     // The preview covers the canvas: its resolution is the document's (72 ppi without a usable
     // one) scaled by its size, and at least 1 ppi, the least a stored image's resolution reads as.
     let (x, y) = canvas.ppi().unwrap_or((72.0, 72.0));
@@ -285,7 +285,7 @@ fn combine(bytes: &[u8], canvas: &Canvas, limits: &Limits) -> Result<std::result
         Some(_) => craft_doc::pcraft_icc_profile(bytes, limits).map_err(err)?,
         None => None,
     };
-    if icc.as_deref().is_some_and(|icc| vectorcraft_doc::cmyk::icc_color_space(icc) != Some(*b"RGB ")) {
+    if icc.as_deref().is_some_and(|icc| genvector_doc::cmyk::icc_color_space(icc) != Some(*b"RGB ")) {
         return no("the document's color profile isn't an RGB profile");
     }
     let n = usize::try_from(pixels).map_err(err)?;

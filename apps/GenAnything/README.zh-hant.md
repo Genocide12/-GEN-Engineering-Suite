@@ -1,14 +1,14 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/genart-logo-white.svg">
+      <img alt="GenArt" src="docs/brand/genart-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 圖示：藍色方塊上一隻版畫風格的渡鴉">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.genanything.png" width="128" height="128" alt="Craft Anything 圖示：藍色方塊上一隻版畫風格的渡鴉">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,12 +31,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 ArtCraft 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 GenArt 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#downloads"><b>下載 Craft Anything</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
+  <a href="https://getartcraft.com/">GenArt</a> ·
   <a href="https://getartcraft.com/apps">所有 Crafting Apps</a>
 </p>
 
@@ -49,7 +49,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft 是由各行各業的藝術創作者組成的社群。** 畫家、攝影師、
+> **GenArt 是由各行各業的藝術創作者組成的社群。** 畫家、攝影師、
 > 電影工作者、插畫家、設計師、動畫師、業餘愛好者，還有上週才剛拿起鉛筆的人。
 > 只要你在創作，你就是我們的一員。**[來 Discord 打聲招呼吧](https://discord.gg/artcraft)。**
 
@@ -169,13 +169,13 @@ OpenAI 相容伺服器可用於提問與分析（設定 → AI）。
 就能研究目標或執行完整的重建流程：
 
 ```sh
-craft-anything-cli commands                                   # every tool, by toolset
-craft-anything-cli mcp                                        # serve them to any MCP client
-craft-anything-cli rebuild https://example.com "Recreate this website"
+genanything-cli commands                                   # every tool, by toolset
+genanything-cli mcp                                        # serve them to any MCP client
+genanything-cli rebuild https://example.com "Recreate this website"
 ```
 
 結果是附有信心度、涵蓋範圍與限制的證據紀錄；較大的結果會先回傳摘要，
-再用 `core_evidence_browse` 分頁瀏覽。`craft-anything-cli setup`
+再用 `core_evidence_browse` 分頁瀏覽。`genanything-cli setup`
 會把 Craft Anything 連接到程式設計代理的應用程式。
 
 ## <a id="under-the-hood"></a>底層技術
@@ -199,20 +199,20 @@ sudo apt-get install build-essential libxkbcommon-dev libxkbcommon-x11-0 libwayl
 接著：
 
 ```sh
-git clone https://github.com/storytold/craft-anything && cd craft-anything
-cargo run --release -p craft-anything                # the desktop app
-cargo install --path apps/craft-anything-cli         # the CLI, as `craft-anything-cli`
-craft-anything-cli doctor                            # checks the install, coding agents and engines
+git clone https://github.com/storytold/craft-anything && cd genanything
+cargo run --release -p genanything                # the desktop app
+cargo install --path apps/genanything-cli         # the CLI, as `genanything-cli`
+genanything-cli doctor                            # checks the install, coding agents and engines
 ```
 
 建置需要你的電腦上有已登入的程式設計代理（見 [AI](#ai)）；`doctor` 會告訴你還缺什麼。
 從命令列重建的方式如下（問題會在終端機中詢問）：
 
 ```sh
-craft-anything-cli rebuild https://example.com "Recreate this website"
-craft-anything-cli rebuild - "A snake game in Rust" --rounds 1
-craft-anything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
-craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
+genanything-cli rebuild https://example.com "Recreate this website"
+genanything-cli rebuild - "A snake game in Rust" --rounds 1
+genanything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
+genanything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
 ```
 
 新專案會放在 `Documents/Craft Anything`（可在「設定 → 一般」中更改）。每個專案資料夾裡有
@@ -266,9 +266,9 @@ npm 預設會執行每個套件的安裝腳本，Rust 的建置腳本與 Python 
 
 | 建置 | 安裝程式 | 免安裝版 |
 |---|---|---|
-| x64（64 位元 Intel/AMD） | `craft-anything-<ver>-windows-x64.msi` | `craft-anything-<ver>-windows-x64-portable.zip` |
-| arm64（Snapdragon 與其他 ARM 電腦） | `craft-anything-<ver>-windows-arm64.msi` | `craft-anything-<ver>-windows-arm64-portable.zip` |
-| x86（32 位元） | `craft-anything-<ver>-windows-x86.msi` | `craft-anything-<ver>-windows-x86-portable.zip` |
+| x64（64 位元 Intel/AMD） | `genanything-<ver>-windows-x64.msi` | `genanything-<ver>-windows-x64-portable.zip` |
+| arm64（Snapdragon 與其他 ARM 電腦） | `genanything-<ver>-windows-arm64.msi` | `genanything-<ver>-windows-arm64-portable.zip` |
+| x86（32 位元） | `genanything-<ver>-windows-x86.msi` | `genanything-<ver>-windows-x86-portable.zip` |
 
 安裝程式與執行檔都有程式碼簽章。免安裝版 zip 會把設定存放在應用程式旁邊。
 
@@ -276,29 +276,29 @@ npm 預設會執行每個套件的安裝腳本，Rust 的建置腳本與 Python 
 
 | 建置 | 檔案 | 說明 |
 |---|---|---|
-| 應用程式，通用版（Apple 晶片 + Intel） | `craft-anything-<ver>-macos-universal.dmg` | 已簽章並經過公證 |
-| 命令列工具，通用版 | `craft-anything-cli-<ver>-macos-universal.zip` | 已簽章並經過公證；若 macOS 擋下它，請見下方 |
+| 應用程式，通用版（Apple 晶片 + Intel） | `genanything-<ver>-macos-universal.dmg` | 已簽章並經過公證 |
+| 命令列工具，通用版 | `genanything-cli-<ver>-macos-universal.zip` | 已簽章並經過公證；若 macOS 擋下它，請見下方 |
 
 0.2.0 之後的版本已在應用程式中附上命令列工具，所以這些版本不需要另外下載 zip。
 只有在不透過應用程式、單獨使用命令列時才需要它。
 
-用瀏覽器下載 zip 時，可能會被 macOS 擋下，顯示 Apple 無法驗證 craft-anything-cli 的訊息
-（英文為 "Apple could not verify craft-anything-cli"；單一程式無法隨身攜帶公證資料，所以 macOS 必須上網查詢）。
+用瀏覽器下載 zip 時，可能會被 macOS 擋下，顯示 Apple 無法驗證 genanything-cli 的訊息
+（英文為 "Apple could not verify genanything-cli"；單一程式無法隨身攜帶公證資料，所以 macOS 必須上網查詢）。
 從終端機下載不會經過這種檢查，所以請改用以下方式：
 
 ```sh
 ver=0.2.0   # change this to the version you want
 curl -fLO "https://github.com/storytold/craft-anything/releases/download/v$ver/craft-anything-cli-$ver-macos-universal.zip"
-ditto -x -k "craft-anything-cli-$ver-macos-universal.zip" .
+ditto -x -k "genanything-cli-$ver-macos-universal.zip" .
 mkdir -p ~/.local/bin
-mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
-~/.local/bin/craft-anything-cli --version
+mv "genanything-cli-$ver-macos-universal/genanything-cli" ~/.local/bin/
+~/.local/bin/genanything-cli --version
 ```
 
-若要直接以 `craft-anything-cli` 執行，請把 `~/.local/bin` 加進你的 `PATH`。
+若要直接以 `genanything-cli` 執行，請把 `~/.local/bin` 加進你的 `PATH`。
 
 如果你已經有被擋下的那一份，請按「完成」（Done，不要按「丟到垃圾桶」Move to Bin），然後執行
-`xattr -d com.apple.quarantine <path to craft-anything-cli>`，或到「系統設定 →
+`xattr -d com.apple.quarantine <path to genanything-cli>`，或到「系統設定 →
 隱私權與安全性」按下「強制打開」（Open Anyway）允許它。
 
 #### <a id="checking-that-a-mac-download-is-signed-and-notarized"></a>檢查 Mac 下載檔是否已簽章並經過公證
@@ -308,17 +308,17 @@ mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
 
 ```sh
 # The disk image: "accepted" and "source=Notarized Developer ID" mean it passed
-spctl --assess --type open --context context:primary-signature -v "craft-anything-<ver>-macos-universal.dmg"
+spctl --assess --type open --context context:primary-signature -v "genanything-<ver>-macos-universal.dmg"
 # The notarization ticket is attached: prints "The validate action worked!"
-xcrun stapler validate "craft-anything-<ver>-macos-universal.dmg"
+xcrun stapler validate "genanything-<ver>-macos-universal.dmg"
 
 # The app, after you open the disk image: the signature must verify
 codesign --verify --deep --strict --verbose=2 "/Volumes/<disk image name>/Craft Anything.app"
 spctl --assess --type execute --verbose "/Volumes/<disk image name>/Craft Anything.app"
 
 # The command-line tool: a bare program can't carry a ticket, so macOS checks it online
-codesign --verify --strict --verbose=2 ~/.local/bin/craft-anything-cli
-codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
+codesign --verify --strict --verbose=2 ~/.local/bin/genanything-cli
+codesign -dv --verbose=4 ~/.local/bin/genanything-cli 2>&1 | grep Authority
 ```
 
 `Authority` 那幾行應該是「Developer ID Application」憑證。如果有任何一項檢查失敗，
@@ -328,34 +328,34 @@ codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
 
 | 格式 | x86_64 | aarch64（ARM64） | 說明 |
 |---|---|---|---|
-| AppImage | `craft-anything-<ver>-linux-x86_64.AppImage` | `craft-anything-<ver>-linux-aarch64.AppImage` | 可在任何地方執行；可透過 [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) 自行更新（`.zsync` 檔） |
-| Flatpak | `craft-anything-<ver>-linux-x86_64.flatpak` | `craft-anything-<ver>-linux-aarch64.flatpak` | 在沙盒中執行； `flatpak install --user <file>` |
-| Debian/Ubuntu | `craft-anything-<ver>-linux-x86_64.deb` | `craft-anything-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `craft-anything-<ver>-linux-x86_64.rpm` | `craft-anything-<ver>-linux-aarch64.rpm` | |
-| Tarball | `craft-anything-<ver>-linux-x86_64.tar.gz` | `craft-anything-<ver>-linux-aarch64.tar.gz` | 解壓縮到任何位置即可 |
+| AppImage | `genanything-<ver>-linux-x86_64.AppImage` | `genanything-<ver>-linux-aarch64.AppImage` | 可在任何地方執行；可透過 [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) 自行更新（`.zsync` 檔） |
+| Flatpak | `genanything-<ver>-linux-x86_64.flatpak` | `genanything-<ver>-linux-aarch64.flatpak` | 在沙盒中執行； `flatpak install --user <file>` |
+| Debian/Ubuntu | `genanything-<ver>-linux-x86_64.deb` | `genanything-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `genanything-<ver>-linux-x86_64.rpm` | `genanything-<ver>-linux-aarch64.rpm` | |
+| Tarball | `genanything-<ver>-linux-x86_64.tar.gz` | `genanything-<ver>-linux-aarch64.tar.gz` | 解壓縮到任何位置即可 |
 
-RISC-V（riscv64）：`craft-anything-<ver>-linux-riscv64.tar.gz`，只提供 tarball。
+RISC-V（riscv64）：`genanything-<ver>-linux-riscv64.tar.gz`，只提供 tarball。
 
 AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶端可用
-`<AppImage> --cli mcp`），或建立一個名為 `craft-anything-cli` 的連結指向 AppImage，
+`<AppImage> --cli mcp`），或建立一個名為 `genanything-cli` 的連結指向 AppImage，
 然後執行它。
 
 ### <a id="freebsd"></a>FreeBSD
 
 | 建置 | 檔案 |
 |---|---|
-| x86_64 | `craft-anything-<ver>-freebsd-x86_64.tar.gz` |
+| x86_64 | `genanything-<ver>-freebsd-x86_64.tar.gz` |
 
 ### <a id="web-webassembly"></a>Web（WebAssembly）
 
 | 建置 | 檔案 | 說明 |
 |---|---|---|
-| 瀏覽器檢視器 | `craft-anything-web-<ver>.zip` | 在瀏覽器裡告訴你一個檔案是什麼（檔案不會離開瀏覽器）；可把資料夾放到任何靜態網頁伺服器上（[packaging/web/README.md](packaging/web/README.md)） |
+| 瀏覽器檢視器 | `genanything-web-<ver>.zip` | 在瀏覽器裡告訴你一個檔案是什麼（檔案不會離開瀏覽器）；可把資料夾放到任何靜態網頁伺服器上（[packaging/web/README.md](packaging/web/README.md)） |
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 ArtCraft 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 GenArt 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">一起來創作吧</h3>
@@ -368,8 +368,8 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
+  <a href="https://discord.gg/artcraft"><b>discord.gg/genart</b></a> ·
+  <a href="https://getartcraft.com/">getgenart.com</a> ·
   <a href="https://getartcraft.com/apps">Crafting Apps</a> ·
   <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
@@ -380,23 +380,23 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
 
 | | 應用程式 | 用途 | 原始碼 | 了解更多 |
 |:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | 影像編輯：圖層、遮色片、文字與真正的 PSD 檔案 | [GitHub](https://github.com/storytold/photocraft) | [網站](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | 向量插畫 | [GitHub](https://github.com/storytold/vectorcraft) | [網站](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | 影片剪輯、調色與音訊 | [GitHub](https://github.com/storytold/filmcraft) | [網站](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | 相片圖庫與 RAW 檔顯影 | [GitHub](https://github.com/storytold/lightcraft) | [網站](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | 閱讀、整理與保護 PDF | [GitHub](https://github.com/storytold/pdfcraft) | [網站](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | 動態圖像與視覺特效 | [GitHub](https://github.com/storytold/effectcraft) | [網站](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | 頁面排版與出版 | [GitHub](https://github.com/storytold/designcraft) | [網站](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | 介面設計與原型製作 | [GitHub](https://github.com/storytold/figcraft) | [網站](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | 文書處理與文件 | [GitHub](https://github.com/storytold/wordcraft) | [網站](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | 音訊錄製與編輯 | [GitHub](https://github.com/storytold/soundcraft) | [網站](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | 簡報與投影片 | [GitHub](https://github.com/storytold/deckcraft) | [網站](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | 電腦輔助設計 | [GitHub](https://github.com/storytold/cadcraft) | [網站](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | 試算表與資料 | [GitHub](https://github.com/storytold/gridcraft) | [網站](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D 材質繪製 | [GitHub](https://github.com/storytold/texturecraft) | [網站](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **GenPhoto** | 影像編輯：圖層、遮色片、文字與真正的 PSD 檔案 | [GitHub](https://github.com/storytold/photocraft) | [網站](https://getartcraft.com/apps/photocraft) |
+| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **GenVector** | 向量插畫 | [GitHub](https://github.com/storytold/vectorcraft) | [網站](https://getartcraft.com/apps/vectorcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **GenFilm** | 影片剪輯、調色與音訊 | [GitHub](https://github.com/storytold/filmcraft) | [網站](https://getartcraft.com/apps/filmcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **GenLight** | 相片圖庫與 RAW 檔顯影 | [GitHub](https://github.com/storytold/lightcraft) | [網站](https://getartcraft.com/apps/lightcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **GenPDF** | 閱讀、整理與保護 PDF | [GitHub](https://github.com/storytold/pdfcraft) | [網站](https://getartcraft.com/apps/pdfcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **GenEffect** | 動態圖像與視覺特效 | [GitHub](https://github.com/storytold/effectcraft) | [網站](https://getartcraft.com/apps/effectcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **GenDesign** | 頁面排版與出版 | [GitHub](https://github.com/storytold/designcraft) | [網站](https://getartcraft.com/apps/designcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **GenFig** | 介面設計與原型製作 | [GitHub](https://github.com/storytold/figcraft) | [網站](https://getartcraft.com/apps/figcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **GenWord** | 文書處理與文件 | [GitHub](https://github.com/storytold/wordcraft) | [網站](https://getartcraft.com/apps/wordcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **GenSound** | 音訊錄製與編輯 | [GitHub](https://github.com/storytold/soundcraft) | [網站](https://getartcraft.com/apps/soundcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **GenDeck** | 簡報與投影片 | [GitHub](https://github.com/storytold/deckcraft) | [網站](https://getartcraft.com/apps/deckcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **GenCAD** | 電腦輔助設計 | [GitHub](https://github.com/storytold/cadcraft) | [網站](https://getartcraft.com/apps/cadcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GenGrid** | 試算表與資料 | [GitHub](https://github.com/storytold/gridcraft) | [網站](https://getartcraft.com/apps/gridcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **GenTexture** | 3D 材質繪製 | [GitHub](https://github.com/storytold/texturecraft) | [網站](https://getartcraft.com/apps/texturecraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | 基於節點的程式化材質 | [GitHub](https://github.com/storytold/materialcraft) | [網站](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | 看懂任何軟體如何運作，再打造你自己的版本 | [GitHub](https://github.com/storytold/craft-anything) | [網站](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Tangency Labs 出品的參數式 3D CAD（社群應用程式） | [GitHub](https://github.com/tangency-labs/solidcraft) | |
+| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **GenSolid** | Tangency Labs 出品的參數式 3D CAD（社群應用程式） | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
 
 ## <a id="license-and-credits"></a>授權與致謝
@@ -408,14 +408,14 @@ Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. 必要的�
 
 截圖中展示的是為截圖製作的範例專案：example.com、一個貪食蛇遊戲，以及一個小型計算機程式。
 
-[`docs/brand/`](docs/brand/) 中的 ArtCraft 名稱、文字標誌與標誌圖案是 ArtCraft Team 的商標，
+[`docs/brand/`](docs/brand/) 中的 GenArt 名稱、文字標誌與標誌圖案是 GenArt Team 的商標，
 不在本授權範圍內。它們只能在未經修改的情況下，作為本儲存庫與 Craft Anything 的一部分使用，
 並須遵守 [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)。
 分支（fork）與修改版本必須移除它們。
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>由 <a href="https://getartcraft.com/">ArtCraft</a> 團隊與社群製作。</sub>
+  <a href="https://getartcraft.com/"><img alt="GenArt" src="docs/brand/genart-mark.svg" width="28"></a><br>
+  <sub>由 <a href="https://getartcraft.com/">GenArt</a> 團隊與社群製作。</sub>
 </p>
 
 ---

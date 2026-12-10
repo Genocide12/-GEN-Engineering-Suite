@@ -2,8 +2,8 @@
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_engine::autosave::leftovers;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_engine::autosave::leftovers;
+use gensound_ui_egui::{Services, SoundApp};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -15,7 +15,7 @@ fn one_at_a_time() -> MutexGuard<'static, ()> {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("soundcraft-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensound-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -38,7 +38,7 @@ fn autosaved(root: &Path) -> String {
 }
 
 fn launch(root: &Path) -> SoundApp {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     app.autosave_dir = Some(root.to_path_buf());
     app.leftovers = leftovers(root);
     app
@@ -61,7 +61,7 @@ fn an_exit_without_quit_offers_unsaved_changes_at_the_next_launch() {
     drop(first);
 
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -87,7 +87,7 @@ fn every_change_is_autosaved_within_a_second() {
     let dir = folder("recovery-changes");
     let root = dir.join("Autosave");
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

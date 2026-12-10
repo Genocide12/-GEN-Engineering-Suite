@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-media"
-description = "Footage import: probing, stills, image sequences, video and audio via FilmCraft's pure-Rust codecs, memory-budgeted frame cache"
+name = "geneffect-media"
+description = "Footage import: probing, stills, image sequences, video and audio via GenFilm's pure-Rust codecs, memory-budgeted frame cache"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,17 +12,17 @@ workspace = true
 [dependencies]
 craft-doc = { workspace = true, features = ["pcraft-pixels"] }
 craft-docpath = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-psd = { workspace = true }
-effectcraft-svg = { workspace = true }
-effectcraft-pdf = { workspace = true }
-effectcraft-model = { workspace = true }
-filmcraft-codecs = { workspace = true }
-filmcraft-media = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-color = { workspace = true }
+geneffect-project = { workspace = true }
+geneffect-raster = { workspace = true }
+geneffect-render = { workspace = true }
+geneffect-psd = { workspace = true }
+geneffect-svg = { workspace = true }
+geneffect-pdf = { workspace = true }
+geneffect-model = { workspace = true }
+genfilm-codecs = { workspace = true }
+genfilm-media = { workspace = true }
 craft-dpx = { workspace = true }
 craft-exr = { workspace = true, features = ["decode"] }
 craft-gif = { workspace = true, features = ["frames"] }
@@ -34,9 +34,9 @@ craft-media = { workspace = true, features = ["mpegts", "avi", "mxf"] }
 craft-media-source = { workspace = true, features = ["y4m"] }
 craft-time = { workspace = true }
 craft-video = { workspace = true, features = ["h264-decode", "hevc-decode", "vp9-decode", "vp8-decode", "av1-decode", "prores", "dnx", "mpeg2-decode", "ffv1", "apv-decode", "threads"] }
-filmcraft-frame = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-time = { workspace = true }
+genfilm-frame = { workspace = true }
+genfilm-color = { workspace = true }
+genfilm-time = { workspace = true }
 half = { workspace = true }
 image = { workspace = true, features = ["gif", "webp", "tiff", "bmp", "exr", "tga", "hdr"] }
 rayon = { workspace = true }
@@ -49,8 +49,8 @@ exr = { workspace = true }
 # Writes the animated GIFs of the tests.
 gif = { workspace = true }
 tempfile = { workspace = true }
-# (tests render comps that read layers through effects; already a dependency of effectcraft-render)
-effectcraft-effects = { workspace = true }
+# (tests render comps that read layers through effects; already a dependency of geneffect-render)
+geneffect-effects = { workspace = true }
 # Pure-Rust AAC and FLAC fixture encoding.
 craft-audio = { workspace = true, features = ["aac-encode", "flac-encode"] }
 # APV import parity fixtures use the existing shared encoder.

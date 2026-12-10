@@ -1,9 +1,9 @@
 //! Swapping a filter effect's type in place through `effect.set {filter}`
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BlendMode, Effect, EffectKind, Filter, LayerId, SourceWarp, WarpMode, WarpSourceMode};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget, execute};
+use gentexture_engine::core::{BlendMode, Effect, EffectKind, Filter, LayerId, SourceWarp, WarpMode, WarpSourceMode};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, StackTarget, execute};
 
 use crate::filter_support::set;
 
@@ -302,7 +302,7 @@ fn invalid_swap_parameters_report_effect_set_and_preserve_history() {
 
     let error = execute(&mut s, "effect.set", &json!({"effect": id.0, "filter": "colorBalance", "shadows": "invalid", "name": "Changed"})).unwrap_err();
 
-    assert!(matches!(error, texturecraft_engine::EngineError::BadParams { ref cmd, .. } if cmd == "effect.set"), "{error}");
+    assert!(matches!(error, gentexture_engine::EngineError::BadParams { ref cmd, .. } if cmd == "effect.set"), "{error}");
     assert_eq!(effect(&s, id), before);
     assert_eq!(s.history_labels(), history);
 }

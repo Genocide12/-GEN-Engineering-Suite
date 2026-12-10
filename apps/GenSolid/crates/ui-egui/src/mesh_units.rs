@@ -11,7 +11,7 @@
 //! calls the commands with their own `units`, or none for millimetres, and never meets a dialog.
 
 use serde_json::json;
-use solidcraft_engine::doc::point_cloud::UNITS;
+use gensolid_engine::doc::point_cloud::UNITS;
 
 use crate::import_options::{Prompt, enqueue};
 use crate::ui_kit::BackingTooltipExt as _;
@@ -58,7 +58,7 @@ pub fn ask(app: &mut SolveApp, path: &str, insert: bool) -> bool {
 /// and not as the point cloud every other way of inserting a PLY makes. Returns whether it was
 /// held for the answer; another file goes on as the extension says.
 pub fn ask_ply_as_mesh(app: &mut SolveApp, path: &str) -> bool {
-    if !solidcraft_engine::io::is_ply_path(path) {
+    if !gensolid_engine::io::is_ply_path(path) {
         return false;
     }
     let tab = Some(app.docs.active_tab());
@@ -71,7 +71,7 @@ pub fn ask_ply_as_mesh(app: &mut SolveApp, path: &str) -> bool {
 pub fn insert_chosen(app: &mut SolveApp, paths: Vec<String>) {
     let mut units = Vec::new();
     for path in paths {
-        if needs_unit(&path) || solidcraft_engine::io::is_ply_path(&path) {
+        if needs_unit(&path) || gensolid_engine::io::is_ply_path(&path) {
             units.push(path);
         } else {
             app.insert_path_async(&path);
@@ -86,7 +86,7 @@ pub fn insert_chosen(app: &mut SolveApp, paths: Vec<String>) {
 fn ask_batch(app: &mut SolveApp, mut paths: Vec<String>) {
     let Some(first) = paths.first().cloned() else { return };
     paths.remove(0);
-    let mesh = solidcraft_engine::io::is_ply_path(&first);
+    let mesh = gensolid_engine::io::is_ply_path(&first);
     if !mesh && !needs_unit(&first) {
         return;
     }
@@ -173,7 +173,7 @@ fn request_path(path: &str, insert: bool, mesh: bool, ask: &Ask) -> file_load::R
 fn requests(ask: &Ask) -> Vec<file_load::Request> {
     let mut out = vec![request(ask)];
     for path in &ask.also {
-        out.push(request_path(path, true, solidcraft_engine::io::is_ply_path(path), ask));
+        out.push(request_path(path, true, gensolid_engine::io::is_ply_path(path), ask));
     }
     out
 }
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn a_ply_asks_only_when_it_is_inserted_as_a_mesh() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         // Open and Insert keep sending a PLY to the point cloud: no dialog.
         assert!(!ask(&mut app, "scan.ply", true) && !ask(&mut app, "scan.PLY", false));
         assert!(app.mesh_units.is_none());
@@ -214,12 +214,12 @@ mod tests {
 
     #[test]
     fn an_stl_waits_for_its_unit_and_the_control_channel_does_not() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         file_load::begin(&mut app, "part.stl", true);
         let ask = app.mesh_units.clone().expect("asked");
         assert_eq!((ask.path.as_str(), ask.insert, unit_at(ask.choice)), ("part.stl", true, "mm"));
         let tab = app.docs.current_tab();
-        crate::documents::open_tab(&mut app, solidcraft_engine::Session::default()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine::Session::default()).unwrap();
         assert_ne!(app.docs.current_tab(), tab);
         assert_eq!(request(&ask).tab, Some(tab), "the destination was chosen before the question");
         assert!(app.file_load.idle(), "nothing is imported until OK");
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn move_to_origin_is_off_until_ticked_and_then_sent() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         assert!(ask(&mut app, "part.stl", true));
         let mut held = app.mesh_units.clone().expect("asked");
         assert!(!held.origin, "off by default");
@@ -241,7 +241,7 @@ mod tests {
     /// A minimal valid ASCII STL in a temporary file: one triangle. The format states no unit,
     /// so an imported file waits for the answer.
     fn ascii_stl(name: &str) -> std::path::PathBuf {
-        let path = std::env::temp_dir().join(format!("solidcraft-mesh-units-{}-{name}.stl", std::process::id()));
+        let path = std::env::temp_dir().join(format!("gensolid-mesh-units-{}-{name}.stl", std::process::id()));
         std::fs::write(
             &path,
             "solid part\n  facet normal 0 0 1\n    outer loop\n      vertex 0 0 0\n      vertex 10 0 0\n      vertex 0 10 0\n    endloop\n  endfacet\nendsolid part\n",
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn several_meshes_share_one_unit() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         insert_chosen(&mut app, vec!["a.stl".into(), "b.obj".into(), "c.ply".into()]);
         let held = app.mesh_units.clone().expect("one dialog for the files that have no unit");
         assert_eq!(held.path, "a.stl");
@@ -301,7 +301,7 @@ mod tests {
 
     #[test]
     fn a_ply_chosen_with_other_meshes_stays_a_mesh() {
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         insert_chosen(&mut app, vec!["scan.ply".into(), "part.stl".into()]);
         let held = app.mesh_units.clone().expect("asked");
         assert!(held.mesh, "the PLY is inserted as a mesh");

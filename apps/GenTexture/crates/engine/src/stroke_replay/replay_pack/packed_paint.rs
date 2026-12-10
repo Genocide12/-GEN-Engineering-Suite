@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use texturecraft_core::Channel;
+use gentexture_core::Channel;
 
 use super::packed_placement::PackedPlacement;
 

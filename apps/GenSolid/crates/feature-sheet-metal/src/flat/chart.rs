@@ -1,5 +1,5 @@
 //! How a panel's parameters flatten: the kernel's chart of the panel's surface at the depth of
-//! its neutral surface, asked for through the kernel interface (`solidcraft_kernel::developables`),
+//! its neutral surface, asked for through the kernel interface (`gensolid_kernel::developables`),
 //! read in the sheet's parameters. A panel keeps its region in its own surface's parameters, so
 //! the surface's flow (its parameter lines) maps exactly to the flat and back.
 //!
@@ -10,7 +10,7 @@
 //! `(-y, s cos α)`, and its flat is the kernel's. A plane's chart in its own orthonormal
 //! coordinates is the identity, so a planar panel's region is its flat as drawn.
 //!
-//! Not upstream (SolidCraft's sheet development, docs/layers.md §1).
+//! Not upstream (GenSolid's sheet development, docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion.
 
@@ -18,10 +18,10 @@ use cad_geom::det::DetMath;
 use std::f64::consts::FRAC_PI_2;
 
 use cad_values::{Loop2, Region2, Seg2, Vec2};
-use solidcraft_kernel::api::record::brep::{Curve2, Frame, Surface as Placed};
-use solidcraft_kernel::developables::{DevelopRefused, FlatEdge, chart_jacobian, chart_param, chart_point, flatten_curves};
-use solidcraft_kernel::profiles::seg_spans;
-use solidcraft_math::prelude::*;
+use gensolid_kernel::api::record::brep::{Curve2, Frame, Surface as Placed};
+use gensolid_kernel::developables::{DevelopRefused, FlatEdge, chart_jacobian, chart_param, chart_point, flatten_curves};
+use gensolid_kernel::profiles::seg_spans;
+use gensolid_math::prelude::*;
 
 use super::{PanelRefusal, Sheet, Surface};
 
@@ -270,7 +270,7 @@ mod tests {
     use crate::flat::{PanelRefusal, Sheet, Surface};
     use cad_geom::det;
     use cad_geom::det::DetMath;
-    use solidcraft_math::prelude::*;
+    use gensolid_math::prelude::*;
 
     fn from_angle(a: f64) -> Vec2 {
         Vec2::from_angle(a)

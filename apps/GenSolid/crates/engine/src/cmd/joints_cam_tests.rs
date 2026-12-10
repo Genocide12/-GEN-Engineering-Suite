@@ -6,10 +6,10 @@
 
 use super::*;
 use cad_geom::det::DetMath;
-use solidcraft_derive::json;
-use solidcraft_doc::joints::Coupling;
-use solidcraft_doc::joints::Size;
-use solidcraft_doc::joints::cam::{CamProfile, Follower};
+use gensolid_derive::json;
+use gensolid_doc::joints::Coupling;
+use gensolid_doc::joints::Size;
+use gensolid_doc::joints::cam::{CamProfile, Follower};
 
 /// The cam's eccentricity and radius (mm).
 const E: f64 = 10.0;
@@ -387,13 +387,13 @@ fn hostile_cams_are_refused() {
     assert!(s.doc.assembly.links.is_empty());
     // A table edited by hand: NaN leaves the follower where it is, any length reads.
     run(&mut s, "joint.cam", json!({"a": "Cam", "b": "Tappet", "profile": {"sketch": "CamSketch"}}));
-    let before = solidcraft_doc::joints::joint_values(&s.doc.assembly);
+    let before = gensolid_doc::joints::joint_values(&s.doc.assembly);
     for lift in [vec![f64::NAN; 360], vec![1.0, 2.0, 3.0], vec![f64::INFINITY]] {
         let mut d = (*s.doc).clone();
         if let Some(l) = d.assembly.links.first_mut() {
             l.lift = lift;
         }
-        let vals = solidcraft_doc::joints::joint_values(&d.assembly);
+        let vals = gensolid_doc::joints::joint_values(&d.assembly);
         assert!(vals.values().flatten().all(|v| v.is_finite()), "{vals:?}");
         // The follower keeps where it is.
         assert_eq!(vals.get(&joint_id(&s, "Tappet")), d.assembly.joints.iter().find(|j| j.name == "Tappet").map(|j| &j.values), "{before:?}");
@@ -403,7 +403,7 @@ fn hostile_cams_are_refused() {
     if let Some(l) = d.assembly.links.first_mut() {
         (l.coupling, l.ratio, l.offset) = (None, 0.0, 3.0);
     }
-    assert_eq!(solidcraft_doc::joints::joint_values(&d.assembly).get(&joint_id(&s, "Tappet")).and_then(|q| q.first()).copied(), Some(3.0));
+    assert_eq!(gensolid_doc::joints::joint_values(&d.assembly).get(&joint_id(&s, "Tappet")).and_then(|q| q.first()).copied(), Some(3.0));
     // A roller's picked face must turn about an axis parallel to the cam's, a tip given or not.
     run(&mut s, "component.activate", json!({"component": "root"}));
     run(&mut s, "component.create", json!({"name": "Pin"}));
@@ -424,7 +424,7 @@ fn cams_save_and_open_with_their_table() {
     run(&mut s, "joint.cam", json!({"a": "Cam", "b": "Tappet", "profile": {"sketch": "CamSketch"}, "follower": "roller", "radius": 2}));
     run(&mut s, "joint.drive", json!({"joint": "Cam", "value": 30}));
     let text = s.doc.to_json();
-    let back = solidcraft_doc::format::read(&text).unwrap_or_else(|e| panic!("{e}"));
+    let back = gensolid_doc::format::read(&text).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(back.assembly.links, s.doc.assembly.links);
     assert_eq!(back.assembly.links.first().map(|l| l.lift.len()), Some(360));
     let l = run(&mut s, "joint.list", json!({}));
@@ -435,7 +435,7 @@ fn cams_save_and_open_with_their_table() {
     for l in v["assembly"]["links"].as_array_mut().into_iter().flatten() {
         l.as_object_mut().map(|o| (o.remove("coupling"), o.remove("lift")));
     }
-    let old = solidcraft_doc::format::read(&v.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    let old = gensolid_doc::format::read(&v.to_string()).unwrap_or_else(|e| panic!("{e}"));
     assert!(old.assembly.links.iter().all(|l| l.coupling.is_none() && l.lift.is_empty()));
 }
 
@@ -482,8 +482,8 @@ fn a_cam_writes_no_mimic_in_urdf_and_warns_naming_it() {
     let tip = knife(0.0, 0.0, R);
     tappet(&mut s, 0.0, tip);
     run(&mut s, "joint.cam", json!({"a": "Cam", "b": "Tappet", "profile": {"sketch": "CamSketch"}}));
-    let options = solidcraft_io::UrdfOptions { mimic: true, ..Default::default() };
-    let p = solidcraft_io::urdf(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap_or_else(|e| panic!("{e}"));
+    let options = gensolid_io::UrdfOptions { mimic: true, ..Default::default() };
+    let p = gensolid_io::urdf(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap_or_else(|e| panic!("{e}"));
     assert!(!p.xml.contains("<mimic"), "{}", p.xml);
     assert!(p.warnings.iter().any(|w| w.contains("cam") && w.contains("Tappet")), "{:?}", p.warnings);
 }
@@ -687,7 +687,7 @@ fn a_flexible_occurrence_of_a_linked_design_has_its_cam() {
     let mut made = cam_on_base();
     tappet(&mut made, h, tip);
     run(&mut made, "joint.cam", json!({"a": "Cam", "b": "Tappet", "profile": {"sketch": "CamSketch"}}));
-    let dir = std::env::temp_dir().join(format!("solidcraft-linked-cam-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-linked-cam-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("press.sc");

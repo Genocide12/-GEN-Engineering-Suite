@@ -1,5 +1,5 @@
 //! #2009 group C: statuses the sweeps, extrusions and their topology sweep drop in SMLib
-//! and the SolidCraft fork passes on (tangency-labs/smlib c8f6a31, WR-662), as the port now
+//! and the GenSolid fork passes on (tangency-labs/smlib c8f6a31, WR-662), as the port now
 //! always does (#14246 batch S5 retired `UpstreamFixes::sweep_statuses_pass_on`). Each test
 //! fails one callee and checks that its status reaches the caller.
 

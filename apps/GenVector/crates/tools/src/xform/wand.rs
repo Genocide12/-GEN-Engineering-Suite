@@ -10,8 +10,8 @@ use std::collections::BTreeSet;
 
 use craft_geom::Point;
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::hit_test;
-use vectorcraft_doc::{AnchorRef, NodeId, NodeKind};
+use genvector_doc::hit::hit_test;
+use genvector_doc::{AnchorRef, NodeId, NodeKind};
 
 use super::paint_owner;
 use crate::meshedit::{MeshEdit, grid_of};
@@ -194,7 +194,7 @@ impl Tool for LassoTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     #[test]
     fn magic_wand_emits_the_engine_command() {
@@ -269,8 +269,8 @@ mod tests {
     fn lasso_keeps_picking_the_anchors_of_an_envelopes_path() {
         use craft_geom::{Affine, Rect};
         use std::sync::Arc;
-        use vectorcraft_doc::Node;
-        use vectorcraft_doc::live::{EnvelopeKind, EnvelopeOptions, grid_points};
+        use genvector_doc::Node;
+        use genvector_doc::live::{EnvelopeKind, EnvelopeOptions, grid_points};
         let (mut d, a) = doc_with_rect();
         let rect = d.node(a).cloned().unwrap();
         let kind = EnvelopeKind::Mesh { rows: 1, cols: 1, points: grid_points(Rect::new(100.0, 100.0, 200.0, 200.0), 1, 1), handles: vec![] };

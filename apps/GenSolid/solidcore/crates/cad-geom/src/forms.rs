@@ -26,8 +26,8 @@
 //! axis; a sphere the arcs times arcs of latitude (from `−π/2` to `π/2`); a torus the arcs times
 //! the arcs of its tube. A line is the degree-1 B-spline on its own parameter.
 //!
-//! Moved from SolidCraft's kernel services (`brep::form`) operation for operation: dot, cross and
-//! length are [`crate::vector`]'s and normalizing is [`UnitVec3::new`]'s, which SolidCraft's tests
+//! Moved from GenSolid's kernel services (`brep::form`) operation for operation: dot, cross and
+//! length are [`crate::vector`]'s and normalizing is [`UnitVec3::new`]'s, which GenSolid's tests
 //! pin bit for bit to the maths the forms were written on.
 
 use crate::UnitVec3;

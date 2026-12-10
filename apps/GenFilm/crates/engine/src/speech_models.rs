@@ -1,10 +1,10 @@
-//! FilmCraft's speech-model folder: what is on disk for a craft-asr catalogue model, removing it,
+//! GenFilm's speech-model folder: what is on disk for a craft-asr catalogue model, removing it,
 //! the licences the download notice discloses, and the download job's fetch with byte progress and
 //! Cancel.
 //!
 //! The catalogue, the consent gate and the verified download are craft-asr's
 //! ([`craft_asr::transcribe::models`], [`craft_asr::download_with`]). The model folder is
-//! FilmCraft's: `<data dir>/models/<id>/`, as [`crate::transcript::models_dir`] names it.
+//! GenFilm's: `<data dir>/models/<id>/`, as [`crate::transcript::models_dir`] names it.
 
 use std::path::Path;
 
@@ -138,7 +138,7 @@ pub fn remove(models_dir: &Path, m: &ModelInfo) -> std::io::Result<u64> {
 /// reporting bytes to `prog` as they arrive and stopping when `prog.cancel` is set. The download
 /// job is the consent: the notice (or the agent) showed the size, source and licences first.
 #[cfg(feature = "speech-download")]
-pub(crate) fn fetch(models_dir: &Path, m: &ModelInfo, prog: &filmcraft_export::Progress) -> std::result::Result<(), String> {
+pub(crate) fn fetch(models_dir: &Path, m: &ModelInfo, prog: &genfilm_export::Progress) -> std::result::Result<(), String> {
     use std::sync::atomic::Ordering;
     let manifest = m.manifest();
     let mut consent = craft_asr::Consent::new();
@@ -162,7 +162,7 @@ pub(crate) fn fetch(models_dir: &Path, m: &ModelInfo, prog: &filmcraft_export::P
 #[cfg(feature = "speech-download")]
 struct Progressive<'a> {
     inner: craft_asr::HttpTransport,
-    prog: &'a filmcraft_export::Progress,
+    prog: &'a genfilm_export::Progress,
     /// Bytes of the files before this one.
     base: std::cell::Cell<u64>,
 }
@@ -184,7 +184,7 @@ impl craft_asr::Transport for Progressive<'_> {
 #[cfg(feature = "speech-download")]
 struct Counted<'a, 'b> {
     sink: &'b mut dyn std::io::Write,
-    prog: &'a filmcraft_export::Progress,
+    prog: &'a genfilm_export::Progress,
     base: u64,
     written: u64,
 }

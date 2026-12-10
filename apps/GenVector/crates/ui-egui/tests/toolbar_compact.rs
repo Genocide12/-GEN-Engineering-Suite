@@ -7,9 +7,9 @@ use std::sync::Mutex;
 use craft::ui::shell::embed;
 use egui::{Pos2, Rect, vec2};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::i18n::LangExt;
-use vectorcraft_ui_egui::{UiState, VectorcraftApp, i18n, workspaces};
+use genvector_engine::Session;
+use genvector_ui_egui::i18n::LangExt;
+use genvector_ui_egui::{UiState, GenVectorApp, i18n, workspaces};
 
 static CASE: Mutex<()> = Mutex::new(());
 
@@ -35,8 +35,8 @@ fn same(a: egui::Vec2, b: egui::Vec2) -> bool {
     near(a.x, b.x) && near(a.y, b.y)
 }
 
-fn main_toolbar_app(double: bool, compact: Option<bool>) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn main_toolbar_app(double: bool, compact: Option<bool>) -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "profile": null})).unwrap();
     app.run("prefs.set", json!({"key": "toolGroupLabels", "value": false})).unwrap();
     app.run("window.toolbarColumns", json!({ "double": double })).unwrap();
@@ -73,7 +73,7 @@ fn tool_cells(nodes: &[egui::accesskit::Node]) -> Vec<(String, Rect)> {
         .filter(|n| n.role() == egui::accesskit::Role::Button && n.toggled().is_some())
         .filter_map(|n| {
             let label = n.label()?;
-            let id = vectorcraft_tools::TOOL_GROUPS
+            let id = genvector_tools::TOOL_GROUPS
                 .iter()
                 .flat_map(|group| group.iter())
                 .find_map(|tool| (label == tool.label || label.starts_with(&format!("{} (", tool.label))).then(|| tool.id.to_string()))?;
@@ -101,16 +101,16 @@ fn assert_same(a: &ToolbarGeometry, b: &ToolbarGeometry) {
 }
 
 struct ToolbarFrames {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     time: f64,
     height: f32,
     nodes: Vec<egui::accesskit::Node>,
 }
 impl ToolbarFrames {
-    fn new(app: VectorcraftApp, height: f32) -> Self {
+    fn new(app: GenVectorApp, height: f32) -> Self {
         let ctx = egui::Context::default();
-        embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        embed::install(&ctx, craft::ui::testing::install_spec(), &genvector_ui_egui::ui_fonts()).unwrap();
         ctx.enable_accesskit();
         Self { app, ctx, time: 0.0, height, nodes: vec![] }
     }

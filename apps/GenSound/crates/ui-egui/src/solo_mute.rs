@@ -6,7 +6,7 @@
 
 use egui::{Modifiers, Response, Stroke, Ui, pos2};
 use serde_json::json;
-use soundcraft_model::{TrackId, TrackKind};
+use gensound_model::{TrackId, TrackKind};
 
 use crate::{SoundApp, theme::Tokens};
 

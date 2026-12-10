@@ -22,8 +22,8 @@
     "method": "spherical cap R=50 from polar angle 30 deg: rim radius 25, h = R - R cos30 = 6.69873; V = pi h^2 (3R - h)/3 = 6733.8522; A = 2 pi R h + pi 25^2 = 4067.9634; 2 faces; bbox z from 43.3013 to 50",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3806",
-      "tangency-labs/solidcraft#3813"
+      "tangency-labs/gensolid#3806",
+      "tangency-labs/gensolid#3813"
     ],
     "volume_mm3": 6733.8522,
     "what": "a dome: an IGES surface of revolution (120) of a 60-to-90 degree circular arc (100) of radius 50 centred on the axis, trimmed by a circle at the rim, over a flat base disc; the cap must be 50 mm across and 6.7 mm tall, not a whole sphere"
@@ -54,13 +54,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3806",
-    "tangency-labs/solidcraft#3813"
+    "tangency-labs/gensolid#3806",
+    "tangency-labs/gensolid#3813"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a dome: an IGES surface of revolution (120) of a 60-to-90 degree circular arc (100) of radius 50 centred on the axis, trimmed by a circle at the rim, over a flat base disc; the cap must be 50 mm across and 6.7 mm tall, not a whole sphere",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

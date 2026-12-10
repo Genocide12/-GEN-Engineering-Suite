@@ -4,9 +4,9 @@ use crate::SoundApp;
 use crate::theme::{Tokens, mono, rgb};
 use egui::{Color32, Sense, vec2};
 use serde_json::{Value, json};
-use soundcraft_model::{AutomationMode, ClipContent, SESSION_EXTENSION};
-use soundcraft_playback::AudioConfig;
-use soundcraft_playback::devices::{AudioSystem, DeviceInfo};
+use gensound_model::{AutomationMode, ClipContent, SESSION_EXTENSION};
+use gensound_playback::AudioConfig;
+use gensound_playback::devices::{AudioSystem, DeviceInfo};
 use std::sync::Arc;
 
 pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
@@ -136,7 +136,7 @@ fn color_palette(app: &mut SoundApp, ctx: &egui::Context) {
     win(ctx, &mut open, "Color Palette", vec2(300.0, 140.0), |ui| {
         ui.label(crate::localization::text("Apply to selected tracks (Shift: selected clips)"));
         ui.horizontal_wrapped(|ui| {
-            for (i, c) in soundcraft_model::TRACK_COLORS.iter().enumerate() {
+            for (i, c) in gensound_model::TRACK_COLORS.iter().enumerate() {
                 let (r, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
                 ui.painter().rect_filled(r, 3.0, rgb(*c));
                 if resp.clicked() {
@@ -225,7 +225,7 @@ fn metadata(app: &mut SoundApp, ctx: &egui::Context) {
                 ("Clips", s.tracks.iter().map(|t| t.clips().len()).sum::<usize>().to_string()),
                 ("Audio files", s.sources.len().to_string()),
                 ("Markers", s.markers.len().to_string()),
-                ("Length", s.format_position(s.content_end(), soundcraft_time::TimeFormat::MinSecs)),
+                ("Length", s.format_position(s.content_end(), gensound_time::TimeFormat::MinSecs)),
             ] {
                 ui.label(crate::localization::text(k));
                 ui.label(v);
@@ -263,7 +263,7 @@ fn event_list(app: &mut SoundApp, ctx: &egui::Context) {
                 ui.end_row();
                 for (i, n) in notes.iter().enumerate() {
                     ui.label(egui::RichText::new(n.start.to_string()).font(mono(11.0)));
-                    ui.label(soundcraft_midi::note_name(n.pitch));
+                    ui.label(gensound_midi::note_name(n.pitch));
                     let mut v = i64::from(n.velocity);
                     if ui.add(egui::DragValue::new(&mut v).range(1..=127)).accessible_name(crate::localization::text("Note velocity")).changed() {
                         let _ = app.engine.execute("midi.note_edit", &json!({"clip": cid.0, "index": i, "velocity": v}));
@@ -319,7 +319,7 @@ fn midi_keyboard(app: &mut SoundApp, ctx: &egui::Context) {
             let s = app.engine.session();
             let (clip_start, at) = (s.find_clip(cid).map_or(0, |(_, c)| c.start), s.edit.selection.start);
             let rel = s.tempo.samples_to_ticks(at, s.sample_rate) - s.tempo.samples_to_ticks(clip_start, s.sample_rate);
-            let len = soundcraft_time::TICKS_PER_QUARTER / 2;
+            let len = gensound_time::TICKS_PER_QUARTER / 2;
             let _ = app.run("midi.note_add", json!({"clip": cid.0, "pitch": p, "start_ticks": rel.max(0), "length_ticks": len}));
             let s = app.engine.session();
             let next = s.tempo.tick_to_samples(s.tempo.samples_to_ticks(at, s.sample_rate) + len, s.sample_rate);
@@ -462,7 +462,7 @@ fn audio_systems(ctx: &egui::Context, refresh: bool) -> Arc<Vec<AudioSystem>> {
     if !refresh && let Some(s) = ctx.data(|d| d.get_temp::<Arc<Vec<AudioSystem>>>(id)) {
         return s;
     }
-    let s = Arc::new(soundcraft_playback::devices::audio_systems());
+    let s = Arc::new(gensound_playback::devices::audio_systems());
     ctx.data_mut(|d| d.insert_temp(id, Arc::clone(&s)));
     s
 }
@@ -510,12 +510,12 @@ fn number_combo(ui: &mut egui::Ui, id: &str, name: &str, value: &mut Option<u32>
 }
 
 /// What a MIDI message is, for the "last received" readout.
-fn midi_event_text(e: &soundcraft_mix::LiveMidi) -> String {
+fn midi_event_text(e: &gensound_mix::LiveMidi) -> String {
     let ch = e.channel() + 1;
     match e.status & 0xF0 {
-        0x90 if e.data2 > 0 => format!("note {} on, velocity {}, channel {ch}", soundcraft_midi::note_name(e.data1), e.data2),
-        0x80 | 0x90 => format!("note {} off, channel {ch}", soundcraft_midi::note_name(e.data1)),
-        0xA0 => format!("aftertouch {} on note {}, channel {ch}", e.data2, soundcraft_midi::note_name(e.data1)),
+        0x90 if e.data2 > 0 => format!("note {} on, velocity {}, channel {ch}", gensound_midi::note_name(e.data1), e.data2),
+        0x80 | 0x90 => format!("note {} off, channel {ch}", gensound_midi::note_name(e.data1)),
+        0xA0 => format!("aftertouch {} on note {}, channel {ch}", e.data2, gensound_midi::note_name(e.data1)),
         0xB0 => format!("controller {} = {}, channel {ch}", e.data1, e.data2),
         0xC0 => format!("program {}, channel {ch}", u16::from(e.data1) + 1),
         0xD0 => format!("aftertouch {}, channel {ch}", e.data1),
@@ -674,7 +674,7 @@ pub fn playback_engine(app: &mut SoundApp, ctx: &egui::Context) {
             ui.label(crate::localization::text("Buffer size"));
             // The combo lists standard power-of-two sizes. `setup.playback_engine` does not round
             // onto this list: it keeps any integer 16..=8192, the same as `ui.audio_device`.
-            let buffers = out.map(DeviceInfo::buffer_sizes).unwrap_or_else(|| soundcraft_playback::devices::STANDARD_BUFFERS.to_vec());
+            let buffers = out.map(DeviceInfo::buffer_sizes).unwrap_or_else(|| gensound_playback::devices::STANDARD_BUFFERS.to_vec());
             number_combo(ui, "pe-buffer", "Buffer size", &mut draft.buffer_size, &buffers, "samples");
             ui.end_row();
         });
@@ -808,15 +808,15 @@ pub fn audio_device_command(app: &mut SoundApp, p: &serde_json::Value) -> Result
     });
     let mut out = json!({"config": app.ui.audio, "device": device, "buffer_note": buffer_note(app).map(|n| n.english())});
     if p.get("list").and_then(Value::as_bool).unwrap_or(false) {
-        out["systems"] = json!(soundcraft_playback::devices::audio_systems());
+        out["systems"] = json!(gensound_playback::devices::audio_systems());
     }
     Ok(out)
 }
 
 /// Why the open output does not run at the chosen buffer, when it does not (#1757).
-fn buffer_note(app: &SoundApp) -> Option<soundcraft_playback::devices::BufferNote> {
+fn buffer_note(app: &SoundApp) -> Option<gensound_playback::devices::BufferNote> {
     let player = app.player.as_ref().filter(|p| !p.silent)?;
-    soundcraft_playback::devices::buffer_note(
+    gensound_playback::devices::buffer_note(
         app.ui.audio.buffer_size,
         player.device_buffer,
         player.device_buffer_range,
@@ -824,9 +824,9 @@ fn buffer_note(app: &SoundApp) -> Option<soundcraft_playback::devices::BufferNot
     )
 }
 
-/// The window's wording of a [`soundcraft_playback::devices::BufferNote`].
-fn buffer_note_text(note: soundcraft_playback::devices::BufferNote) -> String {
-    use soundcraft_playback::devices::BufferNote;
+/// The window's wording of a [`gensound_playback::devices::BufferNote`].
+fn buffer_note_text(note: gensound_playback::devices::BufferNote) -> String {
+    use gensound_playback::devices::BufferNote;
     match note {
         BufferNote::OutsideRange { min, max, .. } if min == max => crate::localized_format!("The device runs only at {} samples.", min),
         BufferNote::OutsideRange { min, max, running: Some(n) } => {
@@ -931,7 +931,7 @@ pub fn io_setup(app: &mut SoundApp, ctx: &egui::Context) {
             let main_label = ui.label(crate::localization::text("Main output"));
             let format =
                 egui::ComboBox::from_id_salt("main_output_format").selected_text(crate::localization::text(main.label())).show_ui(ui, |ui| {
-                    for f in soundcraft_model::ChannelFormat::ALL.into_iter().filter(|f| (2..=16).contains(&f.channels())) {
+                    for f in gensound_model::ChannelFormat::ALL.into_iter().filter(|f| (2..=16).contains(&f.channels())) {
                         if ui.selectable_label(f == main, crate::localization::text(f.label())).clicked() && f != main {
                             let _ = app.run("setup.main_format", json!({"format": f.label()}));
                         }
@@ -954,7 +954,7 @@ pub fn shortcuts_window(app: &mut SoundApp, ctx: &egui::Context) {
     win(ctx, &mut open, "Keyboard Shortcuts", vec2(520.0, 480.0), |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             egui::Grid::new("sc").num_columns(3).striped(true).show(ui, |ui| {
-                let engine = soundcraft_engine::command_specs().iter().map(|c| (c.shortcut, c.label, c.menu.join(" › ")));
+                let engine = gensound_engine::command_specs().iter().map(|c| (c.shortcut, c.label, c.menu.join(" › ")));
                 let windows = crate::menus::UI_COMMANDS.iter().map(|c| (c.3, c.1, c.2.replace(" > ", " › ")));
                 for (shortcut, label, menu) in engine.chain(windows) {
                     let Some(shortcut) = shortcut else { continue };
@@ -1006,7 +1006,7 @@ pub fn clip_effects(app: &mut SoundApp, ctx: &egui::Context) {
             ui.columns(2, |cols| {
                 for (col, (title, plugin, prefix)) in cols.iter_mut().zip([("EQ", "eq_7band", "eq."), ("Dynamics", "compressor", "comp.")]) {
                     col.label(egui::RichText::new(title).strong());
-                    let Some(info) = soundcraft_dsp::plugin_info(plugin) else { continue };
+                    let Some(info) = gensound_dsp::plugin_info(plugin) else { continue };
                     for p in info.params {
                         let key = format!("{prefix}{}", p.id);
                         let mut v = get(app, &key, p.default);
@@ -1014,7 +1014,7 @@ pub fn clip_effects(app: &mut SoundApp, ctx: &egui::Context) {
                         let mut wide = f64::from(v);
                         crate::widgets::FineSlider::new(&mut wide, f64::from(p.min)..=f64::from(p.max))
                             .text(p.name)
-                            .logarithmic(p.taper == soundcraft_dsp::Taper::Log && p.min > 0.0)
+                            .logarithmic(p.taper == gensound_dsp::Taper::Log && p.min > 0.0)
                             .default_value(f64::from(p.default))
                             .show(col);
                         v = wide as f32;
@@ -1062,7 +1062,7 @@ mod audio_health_tests {
 
     #[test]
     fn window_command_renders_report_and_close_clears_snapshot() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, crate::Services::default());
         app.run("window.audio_health", json!({"value": true})).unwrap();
         let ctx = egui::Context::default();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| audio_health(&mut app, ui.ctx()));

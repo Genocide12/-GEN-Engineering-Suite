@@ -249,7 +249,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "assembly.mass_properties of two boxes in one rigid group",
   "why_not": []

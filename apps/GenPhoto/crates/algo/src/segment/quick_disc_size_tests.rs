@@ -5,7 +5,7 @@
 //! `(left, top, right, bottom)` with `right`/`bottom` exclusive, then fully selected pixels and
 //! partly selected pixels:
 //!
-//! | brush | Photoshop | PhotoCraft on `main` | the click trim | margin + one pixel rim |
+//! | brush | Photoshop | GenPhoto on `main` | the click trim | margin + one pixel rim |
 //! |---|---|---|---|---|
 //! | 5 | `396, 96, 403, 103` (7 px wide) - 9 full - 13 partial | 10 - 36 - 64 | 6 - 4 - 32 | 7 - 9 - 28 |
 //! | 30 | `383, 83, 416, 116` (33) - 619 - 68 | 38 - 996 - 288 | 30 - 580 - 224 | 33 - 657 - 140 |
@@ -37,7 +37,7 @@
 //! the boundary between four pixels sits one document pixel off that grid at every size, which
 //! [`quick_select_a_click_on_a_pixel_boundary`] pins.
 
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 
 use super::quick::{CLICK_MARGIN, Tuning, quick_select, stroke_mask};
 use super::{ImageSampler, Region, RgbImage, Rng};

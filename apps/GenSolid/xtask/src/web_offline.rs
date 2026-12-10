@@ -1,7 +1,7 @@
 //! `cargo xtask web-offline [DIR]`: let a web build work offline and update itself.
 //!
-//! Runs as Trunk's post_build hook (apps/solidcraft-web/Trunk.toml) on the staging directory
-//! (`TRUNK_STAGING_DIR`), or on DIR. It writes `sw.js` from apps/solidcraft-web/sw.js with this
+//! Runs as Trunk's post_build hook (apps/gensolid-web/Trunk.toml) on the staging directory
+//! (`TRUNK_STAGING_DIR`), or on DIR. It writes `sw.js` from apps/gensolid-web/sw.js with this
 //! build's version and files (each with its SHA-256, which the worker checks every download
 //! against, so a deployment that changes mid-download never mixes into a kept build), and the
 //! same as `build.json` (which launches check to find a newly deployed build). The version is the
@@ -20,7 +20,7 @@ const MARKER: &str = "/* @build */";
 const SW: &str = "sw.js";
 const BUILD: &str = "build.json";
 /// Files the app fetches only when it needs them (Japanese ~4.7 MB and the Chinese and Korean
-/// subsets under `fonts/` in apps/solidcraft-web): not kept for offline use, so not every user
+/// subsets under `fonts/` in apps/gensolid-web): not kept for offline use, so not every user
 /// downloads them. The worker leaves them to the network.
 const ON_DEMAND: &[&str] = &["fonts/"];
 /// The version that makes sw.js retire (the template's own).
@@ -73,7 +73,7 @@ pub fn retire(root: &Path, dir: &Path) -> Result<(), String> {
 }
 
 fn template(root: &Path) -> Result<String, String> {
-    let path = root.join("apps/solidcraft-web").join(SW);
+    let path = root.join("apps/gensolid-web").join(SW);
     std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn the_template_has_the_marker() {
-        let t = std::fs::read_to_string(crate::root().join("apps/solidcraft-web").join(SW)).unwrap_or_default();
+        let t = std::fs::read_to_string(crate::root().join("apps/gensolid-web").join(SW)).unwrap_or_default();
         assert!(render(&t, "v", &json!(["x"])).is_ok_and(|s| s.contains("FILES = [\"x\"]")));
     }
 
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn generate_lists_every_file_with_its_digest() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-web-offline-unit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-web-offline-unit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let ok = std::fs::create_dir_all(dir.join("snippets"))
             .and_then(|()| std::fs::create_dir_all(dir.join("fonts")))
@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn the_release_web_build_uses_the_smaller_download_profile() {
         let read = |path: &str| std::fs::read_to_string(crate::root().join(path)).unwrap();
-        let page = read("apps/solidcraft-web/index.html");
+        let page = read("apps/gensolid-web/index.html");
         // One wasm: the app, which also runs the Forms compute worker (compute-worker.js).
         let links: Vec<&str> = page.lines().filter(|line| line.contains("data-trunk rel=\"rust\"")).collect();
         assert_eq!(links.len(), 1, "{links:?}");
@@ -189,7 +189,7 @@ mod tests {
         assert_eq!(web["inherits"].as_str(), Some("release"));
         assert_eq!(web["opt-level"].as_str(), Some("s"));
         // Geometry, the sketch solver and drawing stay optimised for speed.
-        for name in ["solidcore", "solidcraft-kernel", "solidcraft-sketch", "solidcraft-render"] {
+        for name in ["solidcore", "gensolid-kernel", "gensolid-sketch", "gensolid-render"] {
             assert_eq!(web["package"][name]["opt-level"].as_integer(), Some(3), "{name}");
         }
     }

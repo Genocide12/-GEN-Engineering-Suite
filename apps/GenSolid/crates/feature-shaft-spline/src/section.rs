@@ -10,7 +10,7 @@
 //! tolerance, never refused), and where two pieces of one curve meet is given with the profile
 //! ("joints"), so that a caller can sweep a run of them into one face.
 //!
-//! Not upstream: SolidCraft's shaft spline, a kernel primitive because it computes geometry any
+//! Not upstream: GenSolid's shaft spline, a kernel primitive because it computes geometry any
 //! client could use (docs/layers.md §1). No recursion. Inputs are hostile: a count of teeth no
 //! outline has, a curve that is not a spline, numbers that are not finite give a refusal or a
 //! plain answer, never a panic.
@@ -24,7 +24,7 @@ pub use crate::shaft_spline_data::{ChamferRefusal, ChamferSection, CutterSection
 use crate::teeth_error::{PlanRefusal, ProfileWhy, TeethFailure, Why};
 use crate::{MAX_LENGTH, MAX_TEETH, fit};
 use cad_values::{MAX_BEZIER_CTRL, Plane, Seg2, Vec2};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// The widest tooth space (radians, 170 degrees) one cutter's section reaches round: the
 /// section's walls stand on the space's two corners along its middle line, which a space near

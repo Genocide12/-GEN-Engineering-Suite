@@ -66,7 +66,7 @@
 //!   `StepBackFromSingularity` places the singular parameter along the curve's tangent
 //!   (part 1).
 //! - **An end of a grazing curve that cannot be classified (not upstream,
-//!   solidcraft#27907).** `DoBoundaryPlaneTest` types a shared boundary curve from the
+//!   gensolid#27907).** `DoBoundaryPlaneTest` types a shared boundary curve from the
 //!   types of its two ends and ignores the status of their `ComputePointValues`. Here an
 //!   end the singularity handling refuses as a tangent contact it cannot trace through
 //!   counts as a point of a tangent curve (`SurfaceIntersector::grazing_end_type`): the
@@ -481,7 +481,7 @@ impl SurfaceIntersector<'_> {
     /// The type of the point at `uv_values`, an end of a boundary curve that
     /// [`SurfaceIntersector::do_boundary_plane_test`] found lying on both surfaces
     /// ([`SurfaceIntersector::compute_point_values`] with no previous point). Not upstream
-    /// (solidcraft#27907): an end where the normals are parallel and the singularity
+    /// (gensolid#27907): an end where the normals are parallel and the singularity
     /// handling finds no direction to pursue ([`IntersectFailure::Tangent`]) is a point of
     /// a tangent curve. That refusal says a curve cannot be traced through the contact,
     /// and none is traced here: the curve through the point is the boundary the two
@@ -1514,7 +1514,7 @@ impl SurfaceIntersector<'_> {
     /// tangent to the other surface (the first part of
     /// `ClassifyBoundaryStartPointIntersection`).
     ///
-    /// Not upstream (solidcraft#19692): on the seam of a closed direction the boundary is
+    /// Not upstream (gensolid#19692): on the seam of a closed direction the boundary is
     /// tangent only where it runs along the intersection curve, its tangent parallel to
     /// the crossing point's curve direction (`n1 x n2`); an end of the domain keeps
     /// upstream's test, the boundary's tangent perpendicular to the other surface's normal.
@@ -1837,7 +1837,7 @@ pub(crate) struct BoundaryPointClass {
     /// `ClassifyBoundaryStartPointIntersection`'s answer: the point is degenerate, not part
     /// of an intersection curve because of tangency or boundary effects.
     pub(crate) degenerate: bool,
-    /// Not upstream (solidcraft#19261): the point is where the seam of a closed direction
+    /// Not upstream (gensolid#19261): the point is where the seam of a closed direction
     /// comes closest to the other surface without meeting it. Its two surface points are
     /// apart by more than their rounding, and walking along the seam to either side the
     /// gap grows from there, monotonically and faster than linearly, in the direction it

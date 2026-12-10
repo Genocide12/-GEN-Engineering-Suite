@@ -4,8 +4,8 @@ use super::open::raw_stage;
 use craft::imaging::raw::RawDevelopSettings as CameraRaw;
 #[cfg(test)]
 use craft::imaging::ui::raw_develop::RawPreviewRequest;
-use photocraft_algo::camera_raw::DevelopInputs;
-use photocraft_io::raw::Tone;
+use genphoto_algo::camera_raw::DevelopInputs;
+use genphoto_io::raw::Tone;
 use std::sync::{Arc, Mutex};
 
 /// What every develop of one open raw shares: the proxy and the inputs the source keeps between
@@ -48,7 +48,7 @@ impl ProxyBase {
         }
         let (pw, ph) = self.size;
         let mut px = self.proxy.to_vec();
-        photocraft_io::raw::retone(&mut px, pw, ph, curve, tone);
+        genphoto_io::raw::retone(&mut px, pw, ph, curve, tone);
         let r = Retoned { tone, curve: curve.clone(), px: Arc::new(px), key: crate::camera_raw_gpu::source_key() };
         let out = (r.px.clone(), r.key);
         *kept = Some(r);
@@ -74,8 +74,8 @@ pub(crate) struct ProxyFrame {
 
 /// `px` (straight RGBA, `w` × `h`) as the canvas shows it, converted in bands across cores (#4682),
 /// not as a whole copy on one thread.
-pub(crate) fn display_pixels(px: &[[f32; 4]], w: usize, h: usize, display: &photocraft_engine::display_color::CanvasDisplay) -> egui::ColorImage {
-    crate::dialogs::camera_raw_detail_ui::display_image(photocraft_geom::Rect::new(0, 0, w as i32, h as i32), display, |r, out| {
+pub(crate) fn display_pixels(px: &[[f32; 4]], w: usize, h: usize, display: &genphoto_engine::display_color::CanvasDisplay) -> egui::ColorImage {
+    crate::dialogs::camera_raw_detail_ui::display_image(genphoto_geom::Rect::new(0, 0, w as i32, h as i32), display, |r, out| {
         let start = (r.y0.max(0) as usize).saturating_mul(w);
         if let Some(src) = px.get(start..start.saturating_add(out.len())) {
             out.copy_from_slice(src);
@@ -118,7 +118,7 @@ impl ProxyJob {
                 Some(out) => (out, "gpu"),
                 None => {
                     let mut px = input.to_vec();
-                    if !photocraft_algo::camera_raw::develop_until(&mut px, pw, ph, &p, &inputs, float, stop) {
+                    if !genphoto_algo::camera_raw::develop_until(&mut px, pw, ph, &p, &inputs, float, stop) {
                         return None;
                     }
                     (px, "cpu")

@@ -24,11 +24,11 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use texturecraft_compose::cache_budget::LedgerShare;
-use texturecraft_compose::{BakedMaps, ImageStore, Inputs, PixelStore, THUMB_TEXELS, ThumbImage, ThumbOutput, ThumbPlan, ThumbTarget};
-use texturecraft_core::{LayerId, Project};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Mesh, UvGBuffer};
+use gentexture_compose::cache_budget::LedgerShare;
+use gentexture_compose::{BakedMaps, ImageStore, Inputs, PixelStore, THUMB_TEXELS, ThumbImage, ThumbOutput, ThumbPlan, ThumbTarget};
+use gentexture_core::{LayerId, Project};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::{Mesh, UvGBuffer};
 
 use crate::Session;
 use crate::composite_device::{CompositeDevice, CompositeJob};
@@ -62,8 +62,8 @@ mod paint_changes;
 use paint_changes::PaintChanges;
 
 fn changed_image_keys<'a, K: Eq + std::hash::Hash>(
-    previous: &'a HashMap<K, texturecraft_texel::TileImage>,
-    current: &'a HashMap<K, texturecraft_texel::TileImage>,
+    previous: &'a HashMap<K, gentexture_texel::TileImage>,
+    current: &'a HashMap<K, gentexture_texel::TileImage>,
 ) -> impl Iterator<Item = &'a K> {
     let modified = previous.iter().filter_map(|(key, image)| (current.get(key).is_none_or(|other| image.table_id() != other.table_id())).then_some(key));
     modified.chain(current.keys().filter(|key| !previous.contains_key(key)))
@@ -646,8 +646,8 @@ mod tests {
     use thumb_device::ThumbDevice;
 
     use super::*;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::primitives;
+    use gentexture_core::Channel;
+    use gentexture_geom::primitives;
 
     fn test_session() -> crate::Result<Session> {
         Session::new_project("thumb", primitives::plane(1.0, 1), "builtin:plane", None, 128)
@@ -667,12 +667,12 @@ mod tests {
         let mut session = test_session().unwrap();
         let baked = session.doc.baked.entry(0).or_default();
         baked.resolution = 1;
-        baked.maps.insert(texturecraft_core::BakedMap::Height, Arc::new(vec![f32::NAN]));
+        baked.maps.insert(gentexture_core::BakedMap::Height, Arc::new(vec![f32::NAN]));
         let snapshot = ThumbSnapshot::new(&session, 0, &mut GbufCache::default(), None).unwrap();
 
         assert!(snapshot.paint_changes(&session, 0).is_some_and(|changes| changes.is_empty()), "unchanged shared data must not invalidate every frame");
 
-        let map = session.doc.baked.get_mut(&0).unwrap().maps.get_mut(&texturecraft_core::BakedMap::Height).unwrap();
+        let map = session.doc.baked.get_mut(&0).unwrap().maps.get_mut(&gentexture_core::BakedMap::Height).unwrap();
         Arc::make_mut(map)[0] = 0.5;
 
         assert!(!snapshot.paint_changes(&session, 0).is_some_and(|changes| changes.is_empty()), "a copy-on-write edit must invalidate the snapshot");
@@ -684,8 +684,8 @@ mod tests {
         let mut session = test_session().unwrap();
         let baked = session.doc.baked.entry(0).or_default();
         baked.resolution = 4096;
-        baked.maps.insert(texturecraft_core::BakedMap::Normal, Arc::new(vec![0.5; 4096 * 4096 * 3]));
-        baked.maps.insert(texturecraft_core::BakedMap::AmbientOcclusion, Arc::new(vec![0.5; 4096 * 4096]));
+        baked.maps.insert(gentexture_core::BakedMap::Normal, Arc::new(vec![0.5; 4096 * 4096 * 3]));
+        baked.maps.insert(gentexture_core::BakedMap::AmbientOcclusion, Arc::new(vec![0.5; 4096 * 4096]));
         let snapshot = ThumbSnapshot::new(&session, 0, &mut GbufCache::default(), None).unwrap();
         let start = std::time::Instant::now();
 
@@ -867,7 +867,7 @@ mod tests {
     #[test]
     fn a_target_the_document_lacks_is_not_rendered() {
         let session = test_session().unwrap();
-        let removed_anchor = ThumbTarget::Stage { effect: texturecraft_core::LayerId(u64::MAX), channel: Channel::Height };
+        let removed_anchor = ThumbTarget::Stage { effect: gentexture_core::LayerId(u64::MAX), channel: Channel::Height };
         let (mut service, jobs, _results) = held_worker();
         service.begin_frame(&session, 0.0);
 
@@ -986,7 +986,7 @@ mod tests {
         eprintln!("2,000 edits: {} queued jobs, {retained} live snapshots, {retained_pixel_bytes} retained pixel bytes", queued.len());
         assert!(queued.len() <= IN_FLIGHT, "{} queued jobs bypassed the worker limit", queued.len());
         assert!(retained <= IN_FLIGHT + 1, "{retained} document snapshots retained across edits");
-        assert!(retained_pixel_bytes <= (IN_FLIGHT + 1) * texturecraft_texel::TILE_AREA * 4 * std::mem::size_of::<u16>());
+        assert!(retained_pixel_bytes <= (IN_FLIGHT + 1) * gentexture_texel::TILE_AREA * 4 * std::mem::size_of::<u16>());
 
         // Finishing stale work frees a slot for the newest document, without caching old results
         for job in queued {

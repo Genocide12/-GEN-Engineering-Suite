@@ -1,9 +1,9 @@
 [package]
-name = "vectorcraft-testkit"
+name = "genvector-testkit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft test helpers: fixtures, generators, render comparison, geometry assertions"
+description = "GenVector test helpers: fixtures, generators, render comparison, geometry assertions"
 publish = false
 
 [lints]
@@ -12,12 +12,12 @@ workspace = true
 [dependencies]
 craft-geom = { workspace = true }
 craft-testkit = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-engine = { workspace = true, features = ["bundled-fonts"] }
-vectorcraft-render = { workspace = true }
-vectorcraft-format = { workspace = true }
-vectorcraft-svg = { workspace = true }
+genvector-color = { workspace = true }
+genvector-doc = { workspace = true }
+genvector-engine = { workspace = true, features = ["bundled-fonts"] }
+genvector-render = { workspace = true }
+genvector-format = { workspace = true }
+genvector-svg = { workspace = true }
 kurbo = { workspace = true }
 serde_json = { workspace = true }
 proptest = { workspace = true }

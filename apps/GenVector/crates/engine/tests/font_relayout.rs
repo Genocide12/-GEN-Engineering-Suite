@@ -10,10 +10,10 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, TextKind, TextObject};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_text::FontDb;
-use vectorcraft_text::test_fonts::{layouts_on_this_thread, named_copy};
+use genvector_doc::{NodeId, NodeKind, TextKind, TextObject};
+use genvector_engine::{Session, ViewInfo};
+use genvector_text::FontDb;
+use genvector_text::test_fonts::{layouts_on_this_thread, named_copy};
 
 /// Held by each test while it runs, so `cargo test`, which runs a binary's tests as threads of one
 /// process, runs them one at a time.
@@ -54,7 +54,7 @@ fn width(t: &TextObject) -> f64 {
 
 /// Whether `t` was measured in the fonts available now.
 fn measured_now(t: &TextObject) -> bool {
-    t.cached_bounds == Some(vectorcraft_text::layout(FontDb::global(), t).bounds)
+    t.cached_bounds == Some(genvector_text::layout(FontDb::global(), t).bounds)
 }
 
 fn point_type(s: &mut Session, y: f64, family: &str) -> u64 {
@@ -485,7 +485,7 @@ fn the_symbol_being_edited_follows_its_editing_layer() {
     install(&mut s, FAMILY);
     let d = &s.doc().unwrap().doc;
     let layer = d.symbol_edit.as_ref().unwrap().layer;
-    let wraps = |n: &vectorcraft_doc::Node| {
+    let wraps = |n: &genvector_doc::Node| {
         let mut out = vec![];
         n.walk(&mut |n| {
             if let NodeKind::Text(t) = &n.kind

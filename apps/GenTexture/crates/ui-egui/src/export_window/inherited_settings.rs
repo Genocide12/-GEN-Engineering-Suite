@@ -1,6 +1,6 @@
-use texturecraft_engine::formats::FileFormat;
+use gentexture_engine::formats::FileFormat;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::state::{FileType, SIZE_OF_LARGEST_SET};
 
 use super::{file_type_name, largest_set};
@@ -14,7 +14,7 @@ pub(super) struct InheritedSettings {
 }
 
 impl InheritedSettings {
-    pub(super) fn for_texture_set(app: &TextureCraftApp, native_size: u32) -> Self {
+    pub(super) fn for_texture_set(app: &GenTextureApp, native_size: u32) -> Self {
         let e = &app.ui.export;
         let format = if e.format.is_empty() { FileFormat::Png.name().to_string() } else { file_type_name(&e.format) };
         let (bit_depth, dithering) = match FileFormat::from_extension(&format) {

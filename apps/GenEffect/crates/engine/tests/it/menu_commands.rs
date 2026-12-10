@@ -1,8 +1,8 @@
 //! Layer and Composition menu commands whose effect no other test checks: Pre-compose copies the
 //! composition's settings, and the Layer ▸ Switches rows unlock every layer and turn expressions
 //! off and on, each as one undo step.
-use effectcraft_engine::Session;
-use effectcraft_project::{ItemId, Layer, LayerId, Renderer};
+use geneffect_engine::Session;
+use geneffect_project::{ItemId, Layer, LayerId, Renderer};
 use serde_json::json;
 
 fn solid(s: &mut Session) -> u64 {

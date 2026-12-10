@@ -5,9 +5,9 @@ use std::ops::RangeInclusive;
 use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Stroke, StrokeKind, TextureId, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::session::StencilState;
+use gentexture_engine::session::StencilState;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::picker_group::PickerGroup;
 use crate::picker_tab::PickerTab;
@@ -37,7 +37,7 @@ const TILE_CELL_FRACTION: f32 = 0.42;
 const TILE_CELL_GAP: f32 = 2.0;
 
 /// The Stencil section under its caption, whose reset puts the stencil back in the middle of the view
-pub(crate) fn stencil_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+pub(crate) fn stencil_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let moved = app.session.tool.stencil.as_ref().is_some_and(|stencil| placement(stencil) != placement(&StencilState::new(&stencil.image)));
     if sheet.section_reset(tr("Stencil"), moved)
         && let Some(stencil) = &app.session.tool.stencil
@@ -71,7 +71,7 @@ fn placement(stencil: &StencilState) -> ([f32; 2], f32, f32) {
 }
 
 /// The slot showing the stencil's image; a click opens the picker of images, × takes the stencil away
-fn stencil_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+fn stencil_slot(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let ctx = sheet.ui.ctx().clone();
     let current = app.session.tool.stencil.as_ref().map(|stencil| StencilChoice::Image(stencil.image.clone()));
     let texture = match &current {
@@ -122,7 +122,7 @@ fn stencil_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
 }
 
 /// Scale, Rotation and Position X / Y beside a picture of the view with the stencil placed in it
-fn placement_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, stencil: &StencilState) {
+fn placement_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, stencil: &StencilState) {
     let ctx = sheet.ui.ctx().clone();
     let tokens = Tokens::get(&ctx);
     let image = app.session.images.get(&stencil.image).cloned();
@@ -233,7 +233,7 @@ mod tests {
     fn a_tiny_offset_tiled_stencil_repeats_across_the_placement_picture() {
         let ctx = egui::Context::default();
         let view = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 200.0));
-        let image = std::sync::Arc::new(texturecraft_engine::compose::ImageRes::new(2, 8, vec![[1.0; 4]; 16], false));
+        let image = std::sync::Arc::new(gentexture_engine::compose::ImageRes::new(2, 8, vec![[1.0; 4]; 16], false));
         let stencil = StencilState { center: [2.0, 2.0], scale: 0.05, rotation: 90.0, tile: true, ..StencilState::new("offset") };
         let texture = crate::thumbs::Thumbs::default().stencil(&ctx, "offset", &image);
 

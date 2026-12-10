@@ -2,18 +2,18 @@
 //! continuous collision detection. A joint drive decides on the exact bodies whether they pass
 //! into each other at a sample ([`ContactGeometry::overlaps`]) and closes in on where they first
 //! touch through placements known to be clear ([`ContactGeometry::gap`]), flat parts such as plates
-//! and pins on their outlines ([`solidcraft_feature_contact`]); gaps and interference
+//! and pins on their outlines ([`gensolid_feature_contact`]); gaps and interference
 //! depths are measured on the bodies' contact meshes.
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
 
-use solidcraft_doc::joints;
-use solidcraft_doc::{Document, IDENTITY, Mat, apply_point, mat_mul};
-use solidcraft_feature_contact::{FlatPair, MetLayers, Outline, outlines};
-use solidcraft_geom::{Aabb3, Bvh, Mesh};
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_doc::joints;
+use gensolid_doc::{Document, IDENTITY, Mat, apply_point, mat_mul};
+use gensolid_feature_contact::{FlatPair, MetLayers, Outline, outlines};
+use gensolid_geom::{Aabb3, Bvh, Mesh};
+use gensolid_kernel::api::record::Vec3;
 
 use crate::params::bad;
 use crate::{Result, Session};
@@ -67,7 +67,7 @@ struct CachedBody {
     path: Vec<u64>,
     offset: Mat,
     /// The body itself, for the exact checks, and its exact box in its own frame.
-    body: solidcraft_kernel::Body,
+    body: gensolid_kernel::Body,
     exact_box: Aabb3,
     mesh: Arc<Mesh>,
     size: f64,
@@ -99,7 +99,7 @@ pub(crate) struct ContactMesh {
     outlines: Outlines,
 }
 
-/// Contact meshes by the body's geometry ([`solidcraft_doc::ModelBody::geometry_key`]), shared
+/// Contact meshes by the body's geometry ([`gensolid_doc::ModelBody::geometry_key`]), shared
 /// by a session and its scratch copies: driving a joint again meshes no body that did not change.
 #[derive(Default)]
 pub(crate) struct ContactMeshes(HashMap<u64, ContactMesh>);
@@ -131,9 +131,9 @@ impl BodySetup {
 }
 
 /// Tessellate `body` for contact checks and measure how thin it is.
-fn contact_mesh(body: &solidcraft_doc::ModelBody, setup: BodySetup) -> Result<ContactMesh> {
+fn contact_mesh(body: &gensolid_doc::ModelBody, setup: BodySetup) -> Result<ContactMesh> {
     let tolerance = (body.body.size() * 1e-3).max(1e-3);
-    let mesh = body.body.mesh(&solidcraft_kernel::MeshTolerance::chord(tolerance))?;
+    let mesh = body.body.mesh(&gensolid_kernel::MeshTolerance::chord(tolerance))?;
     if mesh.triangles.len() > MAX_TRIANGLES || mesh.positions.len().saturating_add(mesh.triangles.len().saturating_mul(4)) > 200_000 {
         return Err(setup.refused("body exceeds contact sweep tessellation budget", "body exceeds the route check tessellation budget"));
     }
@@ -361,7 +361,7 @@ pub(super) struct AgainstBody {
     pub(super) path: Vec<u64>,
     pub(super) offset: Mat,
     /// The body itself, for the exact checks.
-    pub(super) body: solidcraft_kernel::Body,
+    pub(super) body: gensolid_kernel::Body,
     /// Its exact box in its own frame.
     pub(super) exact_box: Aabb3,
 }
@@ -396,7 +396,7 @@ pub(super) fn world_box(local: Aabb3, frame: &Mat) -> Aabb3 {
     for c in 0..8 {
         let pick = |bit: usize, lo: f64, hi: f64| if c & bit == 0 { lo } else { hi };
         let corner = Vec3::new(pick(1, local.min.x, local.max.x), pick(2, local.min.y, local.max.y), pick(4, local.min.z, local.max.z));
-        world.add(solidcraft_doc::apply_point(frame, corner));
+        world.add(gensolid_doc::apply_point(frame, corner));
     }
     world
 }
@@ -625,7 +625,7 @@ impl ContactGeometry {
     /// [`ContactGeometry::overlaps`] of the pairs of bodies `among` takes, where `frames` has them.
     fn overlaps_among(&self, frames: &[Mat], spent: &mut Spent, all: bool, among: impl Fn((usize, usize)) -> bool) -> Result<Vec<Overlap>> {
         let boxes: Vec<Aabb3> = self.bodies.iter().zip(frames).map(|(b, f)| placed_box(&b.exact_box, f)).collect();
-        let mut placed: Vec<Option<solidcraft_kernel::Body>> = vec![None; self.bodies.len()];
+        let mut placed: Vec<Option<gensolid_kernel::Body>> = vec![None; self.bodies.len()];
         let mut out = Vec::new();
         for (a, b, oa, ob) in self.pairs.iter().filter(|(a, b, ..)| among((*a, *b))) {
             let (Some(xa), Some(xb)) = (boxes.get(*a), boxes.get(*b)) else {
@@ -652,15 +652,15 @@ impl ContactGeometry {
             };
             let (pa, pb) = (self.placed_body(*a, frames, &mut placed)?, self.placed_body(*b, frames, &mut placed)?);
             // SMLib's check of the shared part runs here: a part it refuses leaves the pair undecided.
-            let Some(shared) = solidcraft_kernel::validating(solidcraft_kernel::Validation::EachStep, || {
-                solidcraft_kernel::boolean(&pa, &pb, solidcraft_kernel::BoolOp::Intersect)
+            let Some(shared) = gensolid_kernel::validating(gensolid_kernel::Validation::EachStep, || {
+                gensolid_kernel::boolean(&pa, &pb, gensolid_kernel::BoolOp::Intersect)
             })
             .0
             .map_err(|e| undecided(&e))?
             else {
                 continue;
             };
-            if solidcraft_kernel::measure_mass(&shared).map_err(|e| undecided(&e))?.volume > 0.0 {
+            if gensolid_kernel::measure_mass(&shared).map_err(|e| undecided(&e))?.volume > 0.0 {
                 out.push(Overlap { a: oa.1.clone(), b: ob.1.clone(), bodies: (*a, *b), met: None });
                 if !all {
                     break;
@@ -706,12 +706,12 @@ impl ContactGeometry {
 
     /// The least gap between the bodies of `pairs` where `frames` has them clear of each other: of flat
     /// parts between the layers that were found overlapping, else their
-    /// exact distance ([`solidcraft_kernel::body_distance`]), less the meshes' chord tolerances
+    /// exact distance ([`gensolid_kernel::body_distance`]), less the meshes' chord tolerances
     /// where it could only be measured on the meshes, so the gap is never more than the bodies'.
     /// Between bodies that pass into each other it means nothing (a distance does not tell them
     /// from touching ones): it is asked only of placements known to be clear.
     pub(super) fn gap(&self, frames: &[Mat], pairs: &[Overlap]) -> Result<f64> {
-        let mut placed: Vec<Option<solidcraft_kernel::Body>> = vec![None; self.bodies.len()];
+        let mut placed: Vec<Option<gensolid_kernel::Body>> = vec![None; self.bodies.len()];
         let mut least = f64::INFINITY;
         for pair in pairs {
             let (a, b) = pair.bodies;
@@ -731,8 +731,8 @@ impl ContactGeometry {
                 ..Mesh::default()
             };
             let (ma, mb) = (mesh(ca, fa), mesh(cb, fb));
-            let (sa, sb) = (solidcraft_kernel::DistanceShape::new(&pa, &ma, ca.chord), solidcraft_kernel::DistanceShape::new(&pb, &mb, cb.chord));
-            let Some(d) = solidcraft_kernel::body_distance(&sa, &sb, f64::INFINITY)? else {
+            let (sa, sb) = (gensolid_kernel::DistanceShape::new(&pa, &ma, ca.chord), gensolid_kernel::DistanceShape::new(&pb, &mb, cb.chord));
+            let Some(d) = gensolid_kernel::body_distance(&sa, &sb, f64::INFINITY)? else {
                 return Err(limit("invalid contact geometry pair"));
             };
             let gap = if d.exact { d.distance } else { d.distance - ca.chord - cb.chord };
@@ -773,14 +773,14 @@ impl ContactGeometry {
     }
 
     /// Body `i` placed by `frames`, made once per check.
-    fn placed_body(&self, i: usize, frames: &[Mat], placed: &mut [Option<solidcraft_kernel::Body>]) -> Result<solidcraft_kernel::Body> {
+    fn placed_body(&self, i: usize, frames: &[Mat], placed: &mut [Option<gensolid_kernel::Body>]) -> Result<gensolid_kernel::Body> {
         if let Some(Some(done)) = placed.get(i) {
             return Ok(done.clone());
         }
         let (Some(body), Some(frame)) = (self.bodies.get(i), frames.get(i)) else {
             return Err(limit("invalid contact geometry pair"));
         };
-        let moved = solidcraft_kernel::transform_matrix(&body.body, *frame)?;
+        let moved = gensolid_kernel::transform_matrix(&body.body, *frame)?;
         if let Some(slot) = placed.get_mut(i) {
             *slot = Some(moved.clone());
         }
@@ -874,16 +874,16 @@ impl ContactGeometry {
             *booleans = booleans.checked_sub(1).ok_or_else(|| format!("the check's {max_booleans} body intersections ran out"))?;
             let failed = |e: &dyn std::fmt::Display| format!("the intersection of {} and {} could not be made ({e})", ba.name, bb.name);
             let (pa, pb) = (
-                solidcraft_kernel::transform_matrix(&ba.body, fa).map_err(|e| failed(&e))?,
-                solidcraft_kernel::transform_matrix(&bb.body, fb).map_err(|e| failed(&e))?,
+                gensolid_kernel::transform_matrix(&ba.body, fa).map_err(|e| failed(&e))?,
+                gensolid_kernel::transform_matrix(&bb.body, fb).map_err(|e| failed(&e))?,
             );
             // SMLib's check of the shared part runs here: a part it refuses is not measured.
-            let shared = solidcraft_kernel::validating(solidcraft_kernel::Validation::EachStep, || {
-                solidcraft_kernel::boolean(&pa, &pb, solidcraft_kernel::BoolOp::Intersect)
+            let shared = gensolid_kernel::validating(gensolid_kernel::Validation::EachStep, || {
+                gensolid_kernel::boolean(&pa, &pb, gensolid_kernel::BoolOp::Intersect)
             })
             .0;
             if let Some(shared) = shared.map_err(|e| failed(&e))? {
-                total += solidcraft_kernel::measure(&shared).map_err(|e| failed(&e))?.volume;
+                total += gensolid_kernel::measure(&shared).map_err(|e| failed(&e))?.volume;
             }
         }
         Ok(total)

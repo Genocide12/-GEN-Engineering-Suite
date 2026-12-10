@@ -1,17 +1,17 @@
 //! OpenUSD (`.usd`, `.usda`, `.usdc`, `.usdz`) through cadmpeg's USD codec, both ways.
 //!
 //! Export ([`super::export`]): the design is written by `crates/cadmpeg` into cadmpeg's neutral model
-//! ([`solidcraft_cadmpeg::export`]: components, placements, bodies with their exact B-rep and the
-//! mesh SolidCraft draws them with, and their looks), and cadmpeg's USD writer writes the model:
+//! ([`gensolid_cadmpeg::export`]: components, placements, bodies with their exact B-rep and the
+//! mesh GenSolid draws them with, and their looks), and cadmpeg's USD writer writes the model:
 //! each component an `Xform` prim named after its occurrence, holding its bodies, each named after
-//! it, as the exact B-rep (a `BrepArray` prim) and SolidCraft's `Mesh` of it; a part placed more
+//! it, as the exact B-rep (a `BrepArray` prim) and GenSolid's `Mesh` of it; a part placed more
 //! than once written once under the abstract `Prototypes` prim and referenced at each placement
 //! (a part of one body placed so has its body's prim named after the part, as cadmpeg 0.6.12
 //! names it). A mesh body, a body whose exact shape cadmpeg's model cannot hold yet, and every
 //! body of a meshes-only export (`exact_brep: false`) have their `Mesh` alone, no `BrepArray`;
 //! and looks as `UsdPreviewSurface` materials with their colour, opacity, metallic, roughness and
 //! index of refraction, a face with a look of its own bound through a `GeomSubset`. The layer is
-//! in metres with Z up and says so. SolidCraft's colours are sRGB, and USD's are linear, so the
+//! in metres with Z up and says so. GenSolid's colours are sRGB, and USD's are linear, so the
 //! colours are converted on the way.
 //!
 //! Import (read in `crates/cadmpeg`): cadmpeg reads the layer (text, binary, or the root layer of a
@@ -39,15 +39,15 @@ pub fn is_usd_path(path: &str) -> bool {
 pub(super) fn read(bytes: &[u8], file: &str) -> Result<(GltfImport, bool), String> {
     let name = std::path::Path::new(file).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| file.to_string());
     crate::limits::check(crate::limits::Kind::Step, bytes.len() as u64).map_err(|e| format!("{name}: {e}"))?;
-    let options = solidcraft_cadmpeg::ImportOptions { bodies: false, meshes: true, ..super::cadmpeg_options(file) };
-    let imported = solidcraft_cadmpeg::import(bytes, solidcraft_cadmpeg::Format::Usd, &options).map_err(|e| e.to_string())?;
+    let options = gensolid_cadmpeg::ImportOptions { bodies: false, meshes: true, ..super::cadmpeg_options(file) };
+    let imported = gensolid_cadmpeg::import(bytes, gensolid_cadmpeg::Format::Usd, &options).map_err(|e| e.to_string())?;
     let read = imported.meshes.unwrap_or_else(|| Err(format!("{name}: no meshes were read")))?;
     let plan = MeshPlan {
         slots: read.slots,
         places: read.places.into_iter().map(|p| PlanPlace { slot: p.slot, parent: p.parent, transform: p.transform, name: None }).collect(),
         bodies: read.bodies,
     };
-    let kind = solidcraft_doc::FeatureKind::MeshImport { file: name.clone(), meshes: read.meshes.clone() };
+    let kind = gensolid_doc::FeatureKind::MeshImport { file: name.clone(), meshes: read.meshes.clone() };
     let feature_name = match read.meshes.as_slice() {
         [only] if !only.name.trim().is_empty() => only.name.clone(),
         _ => read.stem,

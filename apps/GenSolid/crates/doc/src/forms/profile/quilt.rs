@@ -1,10 +1,10 @@
 //! Derived guide routing on the native quilt, preserving original rim provenance.
 use super::*;
 use kernel::history::{BodyHistory, EdgeOrigin, History};
-use solidcraft_geom::tess::{from_kernel, from_kernel3, to_kernel, uv};
-use solidcraft_kernel::api::record::brep;
-use solidcraft_kernel::api::topology::TopoLoop;
-use solidcraft_kernel::curves::pcurve_eval;
+use gensolid_geom::tess::{from_kernel, from_kernel3, to_kernel, uv};
+use gensolid_kernel::api::record::brep;
+use gensolid_kernel::api::topology::TopoLoop;
+use gensolid_kernel::curves::pcurve_eval;
 
 fn unsupported(reason: &str) -> DocError {
     invalid(format!("not supported yet: co-sampled Surface quilt: {reason}"))

@@ -6,7 +6,7 @@
 
 use crate::{MainWindow, SoundApp};
 use serde_json::{Value, json};
-use soundcraft_engine::catalog;
+use gensound_engine::catalog;
 
 /// UI-layer commands: (id, label, catalog path or "", shortcut).
 pub const UI_COMMANDS: &[(&str, &str, &str, Option<&str>)] = &[
@@ -27,7 +27,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, Option<&str>)] = &[
     ("window.narrow_mix", "Narrow Mix", "View > Narrow Mix", Some("Cmd+Alt+M")),
     ("window.session_info", "Session Info", "", None),
     ("window.audio_health", "Session Audio Health", "", None),
-    ("window.about", "About SoundCraft", "", None),
+    ("window.about", "About GenSound", "", None),
     ("window.close", "Close Window", "Window > Close Window", Some("Cmd+W")),
     ("window.hide_floating", "Hide All Floating Windows", "Window > Hide All Floating Windows", Some("Cmd+Ctrl+W")),
     ("window.midi_editor", "MIDI Editor", "Window > MIDI Editor", None),
@@ -221,7 +221,7 @@ fn display_menu_label(path: &str, fallback: &str) -> String {
         return fallback.to_string();
     }
     if let Some((_, process)) = AUDIOSUITE.iter().find(|(key, _)| *key == path) {
-        if let Some(info) = soundcraft_dsp::plugin_info(process) {
+        if let Some(info) = gensound_dsp::plugin_info(process) {
             return info.name.to_string();
         }
         let label = match *process {
@@ -232,7 +232,7 @@ fn display_menu_label(path: &str, fallback: &str) -> String {
         };
         return label.to_string();
     }
-    soundcraft_engine::feature_names::display_label(fallback).to_string()
+    gensound_engine::feature_names::display_label(fallback).to_string()
 }
 
 pub fn tree() -> Vec<MenuNode> {
@@ -286,15 +286,15 @@ pub fn menu_bar(app: &mut SoundApp, ui: &mut egui::Ui) {
         ui,
         |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
-                ui.menu_button(crate::localization::text("SoundCraft"), |ui| {
+                ui.menu_button(crate::localization::text("GenSound"), |ui| {
                     ui.add_enabled_ui(menu_entries_enabled, |ui| {
-                        if ui.button(crate::localization::text("About SoundCraft")).clicked() {
+                        if ui.button(crate::localization::text("About GenSound")).clicked() {
                             app.ui.show_about = true;
                         }
                         if ui.add_enabled(preferences_enabled, egui::Button::new(crate::localization::text("Preferences..."))).clicked() {
                             let _ = app.run("setup.preferences", json!({"value": true}));
                         }
-                        // Nightly has no in-app updater: ArtCraft Launcher installs and updates it.
+                        // Nightly has no in-app updater: GenArt Launcher installs and updates it.
                         if app.update_services_allowed() && ui.button(crate::localization::text("Check for Updates…")).clicked() {
                             let _ = app.run("app.checkForUpdates", json!({}));
                         }
@@ -384,8 +384,8 @@ fn instrument_menu(app: &mut SoundApp, ui: &mut egui::Ui) {
 }
 
 /// The first selected instrument track, in track order.
-fn instrument_track(s: &soundcraft_model::Session) -> Option<soundcraft_model::TrackId> {
-    s.tracks.iter().find(|t| t.kind == soundcraft_model::TrackKind::Instrument && s.edit.selected_tracks.contains(&t.id)).map(|t| t.id)
+fn instrument_track(s: &gensound_model::Session) -> Option<gensound_model::TrackId> {
+    s.tracks.iter().find(|t| t.kind == gensound_model::TrackKind::Instrument && s.edit.selected_tracks.contains(&t.id)).map(|t| t.id)
 }
 
 fn menu_node(app: &mut SoundApp, ui: &mut egui::Ui, n: &MenuNode, extra: &[(&str, &str)]) {
@@ -435,7 +435,7 @@ pub fn item_state(app: &SoundApp, path: &str, id: Option<&str>) -> (bool, bool) 
             {
                 true
             }
-            Some(i) => soundcraft_engine::find_command(i).is_some_and(|c| (c.enabled)(&app.engine).is_ok() && !app.engine.blocked_while_recording(i)),
+            Some(i) => gensound_engine::find_command(i).is_some_and(|c| (c.enabled)(&app.engine).is_ok() && !app.engine.blocked_while_recording(i)),
             None => false,
         }
     };
@@ -542,7 +542,7 @@ fn params_for(path: &str, id: &str) -> Value {
 fn agent_settings(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
     // Agent folders in force: an agent's request, or input it queued (clicks through Preferences).
     // The agent settings choose those folders, so only the person changes them.
-    if p.as_object().is_some_and(|p| !p.is_empty()) && soundcraft_engine::file_access::current().is_some() {
+    if p.as_object().is_some_and(|p| !p.is_empty()) && gensound_engine::file_access::current().is_some() {
         return Err("the agent settings choose the folders agents may use; only the person can change them, in Preferences › AI Agents".into());
     }
     // Who lets agents in is the person's own choice: never a control request (`--control` has no
@@ -556,7 +556,7 @@ fn agent_settings(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
     }
     match app.agents_mut() {
         Some(agents) => agents.command(p),
-        None => Err("this window doesn't take agents: only a Stable SoundCraft window with preferences does".into()),
+        None => Err("this window doesn't take agents: only a Stable GenSound window with preferences does".into()),
     }
 }
 
@@ -565,7 +565,7 @@ fn agent_settings(_: &mut SoundApp, _: &Value) -> Result<Value, String> {
     Err("agents work in the desktop app, not in the browser".into())
 }
 
-/// Menu items that open a SoundCraft window when clicked (programmatic calls still run the command).
+/// Menu items that open a GenSound window when clicked (programmatic calls still run the command).
 const MENU_WINDOWS: &[(&str, &str)] = &[
     ("Setup > Appearance", "window.ui_customization"),
     ("File > Import > Session Data...", "file.import_aaf"),
@@ -584,7 +584,7 @@ const MENU_WINDOWS: &[(&str, &str)] = &[
 
 /// The shortcut of an engine or window command.
 pub fn shortcut_for(id: &str) -> Option<&'static str> {
-    soundcraft_engine::find_command(id).map_or_else(|| UI_COMMANDS.iter().find(|c| c.0 == id).and_then(|c| c.3), |c| c.shortcut)
+    gensound_engine::find_command(id).map_or_else(|| UI_COMMANDS.iter().find(|c| c.0 == id).and_then(|c| c.3), |c| c.shortcut)
 }
 
 /// Undo and Redo name the step they would undo or redo; other items keep their catalog label.
@@ -696,7 +696,7 @@ pub fn run_ui_command(app: &mut SoundApp, id: &str, p: &Value) -> Option<Result<
             // A Nightly launch has no in-app updater, so say where its updates come from instead of
             // reporting a check that will never run.
             if !app.update_services_allowed() {
-                let message = "SoundCraft Nightly is updated by ArtCraft Launcher; this build has no update check".to_owned();
+                let message = "GenSound Nightly is updated by GenArt Launcher; this build has no update check".to_owned();
                 app.ui.status = message.clone();
                 return Some(Err(message));
             }
@@ -849,7 +849,7 @@ pub fn run_ui_command(app: &mut SoundApp, id: &str, p: &Value) -> Option<Result<
         }
         "view.scroll_into_view" => {
             // `track` (id or name), else the first selected track: the palette passes no params.
-            let track = match soundcraft_engine::cmd::track_param(&app.engine, id, p, "track") {
+            let track = match gensound_engine::cmd::track_param(&app.engine, id, p, "track") {
                 Ok(Some(t)) => t,
                 Ok(None) => match app.engine.session().edit.selected_tracks.first() {
                     Some(t) => *t,
@@ -956,7 +956,7 @@ mod tests {
     /// Preferences menu entries follow transport safety and the modal window locks every menu.
     #[test]
     fn preferences_menu_state_tracks_transport_and_modality() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         assert!(item_state(&app, "Setup > Preferences...", Some("setup.preferences")).0);
 
         app.engine.transport.playing = true;
@@ -976,14 +976,14 @@ mod tests {
     /// of reporting a check that can never run, whichever surface (menu, palette, automation) sent it.
     #[test]
     fn a_nightly_launch_refuses_the_update_check_command() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         // Stable, the tests' launch identity, still queues the check.
         assert!(app.run("app.checkForUpdates", json!({})).is_ok());
 
         app.set_update_services_for_test(false);
         let refused = app.run("app.checkForUpdates", json!({}));
         let message = refused.unwrap_err();
-        assert!(message.contains("ArtCraft Launcher"), "unexpected refusal: {message}");
+        assert!(message.contains("GenArt Launcher"), "unexpected refusal: {message}");
         assert_eq!(app.ui.status, message);
         assert!(app.run("help.checkForUpdates", json!({})).is_err());
     }
@@ -991,7 +991,7 @@ mod tests {
     /// Re-selecting Preferences through either menu keeps its modal window open.
     #[test]
     fn preferences_menu_always_opens_instead_of_toggling() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         invoke_menu(&mut app, "setup.preferences", "Setup > Preferences...");
         assert!(app.ui.show_preferences);
         invoke_menu(&mut app, "setup.preferences", "Setup > Preferences...");
@@ -1001,7 +1001,7 @@ mod tests {
     /// Generic UI-state updates clamp and immediately synchronize the engine history limit.
     #[test]
     fn ui_set_synchronizes_undo_levels_immediately() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
 
         let result = app.run("ui.set", json!({"undo_levels": 0})).unwrap();
         assert_eq!(result["ui"]["undo_levels"], 1);
@@ -1016,7 +1016,7 @@ mod tests {
     #[test]
     fn sends_default_sets_reads_and_rejects_unknown_levels() {
         use crate::preferences::SendsDefault;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         assert_eq!(app.run("ui.sends_default", json!({})).unwrap(), json!({"level": "-inf"}));
         assert_eq!(app.run("ui.sends_default", json!({"level": "0"})).unwrap(), json!({"level": "0"}));
         assert_eq!(app.ui.sends_default, SendsDefault::Unity);
@@ -1032,7 +1032,7 @@ mod tests {
     #[test]
     fn sends_default_rejects_a_non_string_level() {
         use crate::preferences::SendsDefault;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         for bad in [json!(0), json!(null), json!(false), json!(["0"])] {
             assert!(app.run("ui.sends_default", json!({"level": bad})).is_err(), "{bad} accepted");
             assert_eq!(app.ui.sends_default, SendsDefault::NegativeInfinity, "{bad} changed the setting");
@@ -1043,7 +1043,7 @@ mod tests {
     #[test]
     fn ui_set_takes_the_same_sends_default_levels() {
         use crate::preferences::SendsDefault;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let result = app.run("ui.set", json!({"sends_default": "0"})).unwrap();
         assert_eq!((result["ui"]["sends_default"].clone(), app.ui.sends_default), (json!("0"), SendsDefault::Unity));
         let result = app.run("ui.set", json!({"sends_default": "-inf"})).unwrap();
@@ -1063,7 +1063,7 @@ mod tests {
     #[test]
     fn ui_set_keeps_at_most_ten_recent_sessions() {
         use crate::dialogs::recent::MAX_RECENT;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         for count in [MAX_RECENT + 1, 1000] {
             let result = app.run("ui.set", json!({"recent_sessions": recent_paths(count)})).unwrap();
             assert_eq!(app.ui.recent_sessions, recent_paths(MAX_RECENT), "{count} entries: the first ten, in order");
@@ -1075,7 +1075,7 @@ mod tests {
     #[test]
     fn ui_set_leaves_a_recent_list_within_the_limit_alone() {
         use crate::dialogs::recent::MAX_RECENT;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         for count in [MAX_RECENT, MAX_RECENT - 1, 1, 0] {
             let result = app.run("ui.set", json!({"recent_sessions": recent_paths(count)})).unwrap();
             assert_eq!(app.ui.recent_sessions, recent_paths(count), "{count} entries");
@@ -1087,7 +1087,7 @@ mod tests {
     #[test]
     fn ui_set_applies_other_fields_beside_a_capped_recent_list() {
         use crate::dialogs::recent::MAX_RECENT;
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let result = app.run("ui.set", json!({"recent_sessions": recent_paths(25), "undo_levels": 7})).unwrap();
         assert_eq!((app.ui.recent_sessions.len(), app.ui.undo_levels, app.engine.history_limit), (MAX_RECENT, 7, 7));
         assert_eq!(result["ui"]["undo_levels"], 7);
@@ -1099,7 +1099,7 @@ mod tests {
     /// A list that is not an array of strings is refused, however long, and nothing changes.
     #[test]
     fn ui_set_refuses_a_recent_list_of_the_wrong_type() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         app.run("ui.set", json!({"recent_sessions": recent_paths(3), "undo_levels": 7})).unwrap();
         let numbers: Vec<u32> = (0..25).collect();
         for bad in [json!("a.scraft"), json!(5), json!(null), json!({"0": "a.scraft"}), json!(["a.scraft", 5]), json!(numbers)] {
@@ -1121,7 +1121,7 @@ mod tests {
 
     #[test]
     fn programmatic_dialog_commands_stay_closed_and_the_menu_opens_them() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let err = app.run("ui.new_tracks_dialog", json!({})).unwrap_err();
         assert!(err.contains("track.new"), "{err}");
         let err = app.run("ui.bounce_dialog", json!({})).unwrap_err();
@@ -1137,14 +1137,14 @@ mod tests {
 
     #[test]
     fn save_asks_for_a_path_until_the_session_has_one() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         invoke_menu(&mut app, "session.save", "File > Save Session");
         assert!(matches!(&app.dialogs.open, Some(crate::dialogs::Dialog::PathPrompt { cmd, .. }) if cmd == "session.save_as"));
         app.dialogs.open = None;
         assert!(invoke_shortcut_dialog(&mut app, "session.save"));
         app.dialogs.open = None;
 
-        let dir = std::env::temp_dir().join(format!("soundcraft-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-save-{}", std::process::id()));
         let path = dir.join("Song.scraft");
         app.run("session.save_as", json!({"path": path.to_string_lossy()})).unwrap();
         app.run("track.new", json!({})).unwrap();
@@ -1157,7 +1157,7 @@ mod tests {
 
     #[test]
     fn track_instrument_menu_targets_the_selected_instrument_track() {
-        let mut e = soundcraft_engine::Engine::default();
+        let mut e = gensound_engine::Engine::default();
         let audio = e.execute("track.new", &json!({"kind": "audio"})).unwrap()["tracks"][0].as_u64().unwrap();
         assert_eq!(instrument_track(e.session()), None);
         let inst = e.execute("track.new", &json!({"kind": "instrument"})).unwrap()["tracks"][0].as_u64().unwrap();
@@ -1169,11 +1169,11 @@ mod tests {
 
     #[test]
     fn audiosuite_sci_fi_opens_the_ring_modulator() {
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         invoke_menu(&mut app, "audiosuite.process", "AudioSuite > Modulation > Sci-Fi");
         assert_eq!(app.ui.audiosuite.as_deref(), Some("ring_mod"));
-        let info = soundcraft_dsp::plugin_info("ring_mod").unwrap();
-        assert!(info.audiosuite && info.category == soundcraft_dsp::Category::Modulation);
+        let info = gensound_dsp::plugin_info("ring_mod").unwrap();
+        assert!(info.audiosuite && info.category == gensound_dsp::Category::Modulation);
     }
 
     #[test]
@@ -1184,7 +1184,7 @@ mod tests {
             if DEFERRED_LABELS.contains(path) {
                 continue;
             }
-            if let Some(info) = soundcraft_dsp::plugin_info(process) {
+            if let Some(info) = gensound_dsp::plugin_info(process) {
                 assert_eq!(display_menu_label(path, "ignored"), info.name);
             }
         }
@@ -1193,7 +1193,7 @@ mod tests {
         assert_eq!(offline.label, "AudioSuite");
         let dynamics = offline.children.iter().find(|node| node.path == "AudioSuite > Dynamics").unwrap();
         assert_eq!(dynamics.children.iter().filter(|node| node.label == "Compressor/Limiter").count(), 1);
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let command = command_for_path("Event > Beat Detective", &ui_aliases()).unwrap();
         invoke_menu(&mut app, &command, "Event > Beat Detective");
         assert!(app.ui.show_beat_detective);
@@ -1284,17 +1284,17 @@ mod tests {
         for (_, label, _, _) in UI_COMMANDS {
             assert_eq!(retired_feature_label(label), None, "UI command: {label}");
         }
-        for command in soundcraft_engine::cmd::command_specs() {
+        for command in gensound_engine::cmd::command_specs() {
             assert_eq!(retired_feature_label(command.label), None, "{}: {}", command.id, command.label);
         }
-        for plugin in soundcraft_dsp::plugins() {
+        for plugin in gensound_dsp::plugins() {
             assert_eq!(retired_feature_label(plugin.name), None, "{}: {}", plugin.id, plugin.name);
             assert_eq!(retired_feature_label(plugin.short_name), None, "{}: {}", plugin.id, plugin.short_name);
         }
         // The guard only checks built-in display values. Paths, processor ids and user text stay unchanged.
         assert!(AUDIOSUITE.iter().any(|(path, _)| *path == "AudioSuite > Harmonic > Lo-Fi"));
-        assert!(soundcraft_dsp::plugin_info("lofi").is_some());
-        assert_eq!(soundcraft_engine::feature_names::display_label("A future descriptive feature"), "A future descriptive feature");
+        assert!(gensound_dsp::plugin_info("lofi").is_some());
+        assert_eq!(gensound_engine::feature_names::display_label("A future descriptive feature"), "A future descriptive feature");
     }
 
     /// A placeholder keeps the incumbent's catalog place with an honest label, and is never
@@ -1312,7 +1312,7 @@ mod tests {
             }
             None
         }
-        let app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let tree = tree();
         for (path, label) in [
             ("View > Transport > Ableton Link", "Tempo Sync"),
@@ -1329,7 +1329,7 @@ mod tests {
         }
         // The flag command behind Tempo Sync is still registered (ids stay), only its menu item is a
         // placeholder: nothing claims a synchronization protocol we do not implement.
-        assert!(soundcraft_engine::find_command("view.transport_ableton_link").is_some());
+        assert!(gensound_engine::find_command("view.transport_ableton_link").is_some());
     }
 
     #[test]

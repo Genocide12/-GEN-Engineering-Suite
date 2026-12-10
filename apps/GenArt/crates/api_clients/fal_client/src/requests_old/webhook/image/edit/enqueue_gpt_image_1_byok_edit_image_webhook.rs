@@ -136,10 +136,10 @@ mod tests {
   #[ignore]
   async fn test() -> AnyhowResult<()> {
     // XXX: Don't commit secrets!
-    let fal_secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let fal_secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let fal_api_key = FalApiKey::from_str(&fal_secret);
 
-    let openai_secret = read_to_string("/Users/bt/Artcraft/credentials/openai_api_key.txt")?;
+    let openai_secret = read_to_string("/Users/bt/GenArt/credentials/openai_api_key.txt")?;
     let openai_api_key = OpenAiApiKey::from_str(&openai_secret);
 
     let args = GptEditImageByokArgs {

@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{BakedMap, KindControls};
-use texturecraft_geom::{Mesh, UvGBuffer};
+use gentexture_compose::BakedMaps;
+use gentexture_core::{BakedMap, KindControls};
+use gentexture_geom::{Mesh, UvGBuffer};
 
 use super::field_request::FieldRequest;
 

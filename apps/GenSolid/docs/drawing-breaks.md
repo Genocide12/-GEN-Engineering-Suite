@@ -48,19 +48,19 @@ an empty list to restore the full view.
 ## Try the developer example
 
 ```sh
-cargo run --profile ci -p solidcraft --example broken_view
+cargo run --profile ci -p gensolid --example broken_view
 ```
 
 For the reproducible oblique sample, append `-- --oblique-sample`. Its two holes
 and both long edges remain horizontally aligned. The cut angle controls the
 boundary lines; this horizontal fixture always shortens along X.
 
-`cargo test --profile ci -p solidcraft-ui-egui --test broken_view_preview`
+`cargo test --profile ci -p gensolid-ui-egui --test broken_view_preview`
 renders that actual preview UI without a desktop window to
 `target/broken-view-review/aligned-oblique.png` for visual review.
 
 To render a saved rail in the Drawing workspace at two window sizes, run
-`cargo test --profile ci -p solidcraft-ui-egui --test broken_view_preview render_saved_broken_view_on_sheet -- --ignored --exact`.
+`cargo test --profile ci -p gensolid-ui-egui --test broken_view_preview render_saved_broken_view_on_sheet -- --ignored --exact`.
 The sheet images and a native design, `broken-rail.sc`, are written to
 `target/broken-view-review/`. Open the design and its drawing to try changing
 the break on the same dimensioned part.
@@ -92,7 +92,7 @@ ignored. The example uses temporary state and has no save/load.
 
 ## Geometry contract
 
-`solidcraft_geom::drawing_break::BreakMap::new(angle_rad, shortening_axis, scale, bands)` takes
+`gensolid_geom::drawing_break::BreakMap::new(angle_rad, shortening_axis, scale, bands)` takes
 parallel bands in original view-plane model millimetres. The line angle is
 anticlockwise; its normal is `(-sin(angle), cos(angle))`. Each band's `start` and
 `end` are coordinates along that normal. The independent shortening vector is

@@ -2,24 +2,24 @@
 //! comp goes to an unlocked viewer (a new one when every viewer is locked); a click on another
 //! viewer makes it the active one; closing a viewer forgets it.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::ItemId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::dock::WorkspaceExt as _;
-use effectcraft_ui_egui::panels::viewers;
+use geneffect_engine::Session;
+use geneffect_engine::project::ItemId;
+use geneffect_ui_egui::GenEffectApp;
+use geneffect_ui_egui::dock::PanelKind;
+use geneffect_ui_egui::dock::WorkspaceExt as _;
+use geneffect_ui_egui::panels::viewers;
 use egui::{Event, pos2};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-fn invoke(h: &mut Harness<'_, EffectcraftApp>, id: &str, p: Value) {
+fn invoke(h: &mut Harness<'_, GenEffectApp>, id: &str, p: Value) {
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, id, p).unwrap();
+    geneffect_ui_egui::menus::invoke(h.state_mut(), &ctx, id, p).unwrap();
     h.run_steps(3);
 }
 
 /// Hover element `id`; returns its centre.
-fn hover(h: &mut Harness<'_, EffectcraftApp>, id: &str) -> egui::Pos2 {
+fn hover(h: &mut Harness<'_, GenEffectApp>, id: &str) -> egui::Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}")).clone();
     let p = pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
     h.input_mut().events.push(Event::PointerMoved(p));
@@ -27,13 +27,13 @@ fn hover(h: &mut Harness<'_, EffectcraftApp>, id: &str) -> egui::Pos2 {
     p
 }
 
-fn button(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2, pressed: bool) {
+fn button(h: &mut Harness<'_, GenEffectApp>, pos: egui::Pos2, pressed: bool) {
     h.input_mut().events.push(Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
 }
 
 /// Click element `id`, the release a frame after the press (as a hand does: a press in a tab
 /// strip focuses the shown panel first, the click then the tab).
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, GenEffectApp>, id: &str) {
     let p = hover(h, id);
     button(h, p, true);
     h.step();
@@ -43,7 +43,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
 
 /// Double-click element `id`, one press per step as the runtime takes them: the releases are one
 /// step (0.25 s) apart, within egui's double-click interval (0.3 s).
-fn double_click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn double_click(h: &mut Harness<'_, GenEffectApp>, id: &str) {
     let p = hover(h, id);
     for pressed in [true, false, true, false] {
         button(h, p, pressed);
@@ -54,7 +54,7 @@ fn double_click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(3);
 }
 
-fn shows(h: &Harness<'_, EffectcraftApp>, viewer: u32) -> Option<u64> {
+fn shows(h: &Harness<'_, GenEffectApp>, viewer: u32) -> Option<u64> {
     viewers::comp_of(h.state(), viewer).map(|c| c.0)
 }
 
@@ -70,8 +70,8 @@ fn new_viewers_lock_route_comps_and_activate_on_click() {
     let a = new_comp(&mut s, "A");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(|_| GenEffectApp::new(s));
     h.run_steps(3);
     invoke(&mut h, "view.newViewer", json!({}));
     assert!(h.state().ui.dock.is_docked(PanelKind::Viewer(1)));
@@ -125,8 +125,8 @@ fn a_locked_viewer_keeps_its_comp_when_the_project_panel_opens_another() {
     let a = new_comp(&mut s, "A");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(|_| GenEffectApp::new(s));
     h.run_steps(3);
     // Viewer 0 locked to A, and B in viewer 1 (a tab next to it).
     invoke(&mut h, "view.newViewer", json!({}));

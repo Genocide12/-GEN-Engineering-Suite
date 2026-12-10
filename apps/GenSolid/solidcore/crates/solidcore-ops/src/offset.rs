@@ -65,7 +65,7 @@ fn ring_failed(e: Error) -> Option<Error> {
 /// An offset's kernel error as the operation's: its offset refusal where it is one
 /// ([`typed`]); a face's surface the kernel refuses to extend as far as the faces beside it
 /// need, its `ExtendRefused` as it reaches the operation unwrapped, as
-/// [`OffsetRefusal::NotExtended`] (solidcraft#18802: [`crate::error::status`] gives it no type,
+/// [`OffsetRefusal::NotExtended`] (gensolid#18802: [`crate::error::status`] gives it no type,
 /// so it read as a bare `SM_ERR`); else as [`crate::error::status`].
 fn status(e: SolidError, index: &dyn Fn(EntityRef) -> Option<RecordEntity>) -> Error {
     match typed(&e, index) {
@@ -91,7 +91,7 @@ fn status(e: SolidError, index: &dyn Fn(EntityRef) -> Option<RecordEntity>) -> E
 /// A kernel error as ops' offset refusal, for a caller that holds no [`Order`] of the body (any
 /// entity it names is unnamed): what the offset operations give for it ([`typed`]), `None` where
 /// they give the kernel's status instead, and for a surface extension the kernel refuses, which
-/// only the operations' own [`status`] types (SolidCraft's fillets read this too).
+/// only the operations' own [`status`] types (GenSolid's fillets read this too).
 #[must_use]
 pub fn refusal(e: &SolidError) -> Option<Error> {
     typed(e, &|_| None)
@@ -612,7 +612,7 @@ pub fn shell(body: &Body, order: &Order, open: &[usize], thickness: f64) -> Resu
 /// [`Contract::Closed`] the input counts as a solid by its topology, its orientation taken as
 /// given (the room test proves nothing of it, as a boolean under Closed proves nothing of its
 /// operands), and the result is given by the topology test alone ([`finish_closed`]), for a
-/// caller that checks the result itself (SolidCraft checks every wall it tries once): the proof
+/// caller that checks the result itself (GenSolid checks every wall it tries once): the proof
 /// is not made a second time.
 ///
 /// # Errors
@@ -688,7 +688,7 @@ pub fn offset_faces(body: &Body, order: &Order, faces: &[usize], distance: f64) 
 /// [`Contract::Closed`] the input counts as a solid by its topology, its orientation taken as
 /// given (as [`shell_with`] and a boolean under Closed take theirs), and the result is given by
 /// the topology test alone ([`finish_closed`]), for a caller that checks the result itself
-/// (SolidCraft checks every feature's body once): no proof is made of either.
+/// (GenSolid checks every feature's body once): no proof is made of either.
 ///
 /// # Errors
 /// Those of [`offset_faces`], the result's under `contract`; under [`Contract::Closed`] a
@@ -1066,7 +1066,7 @@ pub fn offset_solid(body: &Body, distance: f64, round: bool) -> Result<()> {
     })?
 }
 
-/// The largest draft angle a draft takes, radians, not included (SolidCraft's: a turn short of
+/// The largest draft angle a draft takes, radians, not included (GenSolid's: a turn short of
 /// square to the pull, where a face's line on the neutral plane would carry it off to infinity).
 const MAX_DRAFT_ANGLE: f64 = 1.569_796_326_794_896_6;
 
@@ -1076,7 +1076,7 @@ const MAX_NEUTRAL_ORIGIN: f64 = 1e9;
 /// Marks each face of `picked` as moved, with the kernel's draft mark ([`ids::DRAFT_MOVED`]): the
 /// mark rides on the face, copied to what the kernel's local operation makes of it
 /// (`Behavior::Copy`), so a face the operation keeps or replaces still carries it. A merge keeping an unpicked face over a picked one hands that
-/// survivor the mark, as SolidCraft's marks do.
+/// survivor the mark, as GenSolid's marks do.
 fn mark_moved(b: &mut Brep, picked: &[FaceId]) -> solidcore::Result<()> {
     for &f in picked {
         b.add_attribute(

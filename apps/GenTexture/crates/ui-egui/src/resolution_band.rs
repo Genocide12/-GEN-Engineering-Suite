@@ -1,7 +1,7 @@
 //! The Resolution of a cooked source, Relative (follows the texture set) or Fixed, each size pictured against the texture set's: a material's band, a procedural slot's row
 
 use egui::{CornerRadius, Painter, Rect, Stroke, StrokeKind, vec2};
-use texturecraft_engine::core::{CookResolution, MAX_RESOLUTION};
+use gentexture_engine::core::{CookResolution, MAX_RESOLUTION};
 
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;

@@ -2,7 +2,7 @@
 //! prefixed `fxd_`): 3D Channel Extract, Cryptomatte, Depth Matte, Depth of Field, EXtractoR,
 //! Fog 3D, ID Matte and IDentifier.
 //!
-//! The layer's auxiliary channels ([`effectcraft_raster::AuxChannels`]) go to the GPU as an
+//! The layer's auxiliary channels ([`geneffect_raster::AuxChannels`]) go to the GPU as an
 //! extra texture at the aux resolution: the planes an effect reads are packed into its four
 //! channels (alpha = 1 marks "inside the aux image"). `fxd_lookup` resamples it nearest-neighbour
 //! onto the buffer grid with the CPU's exact index arithmetic (layer position × aux scale,
@@ -14,10 +14,10 @@
 
 use std::sync::Arc;
 
-use effectcraft_effects::{Buf, CryptoOutput, CryptoPlane, EffectCtx};
-use effectcraft_keyframe::Value;
-use effectcraft_raster::channels3d::BACKGROUND_DEPTH;
-use effectcraft_raster::{AuxChannels, Image};
+use geneffect_effects::{Buf, CryptoOutput, CryptoPlane, EffectCtx};
+use geneffect_keyframe::Value;
+use geneffect_raster::channels3d::BACKGROUND_DEPTH;
+use geneffect_raster::{AuxChannels, Image};
 
 use crate::context::{Enc, GpuImage, Params};
 use crate::effects::{GBuf, gaussian_blur, op};
@@ -28,7 +28,7 @@ pub(crate) mod matte_cache;
 pub(crate) const KERNELS: &[&str] = &["fxd_lookup", "fxd_point", "fxd_dof_f", "fxd_dof_level", "fxd_avg"];
 
 /// Effect ids implemented here.
-pub(crate) const IDS: &[&str] = effectcraft_effects::gpu_ids::DEPTH;
+pub(crate) const IDS: &[&str] = geneffect_effects::gpu_ids::DEPTH;
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
@@ -154,7 +154,7 @@ fn fog(e: &mut Enc, ctx: &EffectCtx, b: GBuf, a: &AuxChannels) -> Option<GBuf> {
     let grad = if contrib > 0.0 && matches!(pr.get("gradientLayer"), Some(Value::Layer(Some(_)))) {
         ctx.layer_param("gradientLayer", true).map(|o| {
             let cpu = Buf { img: Image::new(b.img.width, b.img.height), offset: b.offset, scale: b.scale };
-            effectcraft_effects::util::fit_layer(ctx, &cpu, &o, true)
+            geneffect_effects::util::fit_layer(ctx, &cpu, &o, true)
         })
     } else {
         None
@@ -254,9 +254,9 @@ fn identifier(e: &mut Enc, ctx: &EffectCtx, b: GBuf, a: &AuxChannels) -> Option<
 
 fn cryptomatte(e: &mut Enc, ctx: &EffectCtx, b: GBuf, a: &Arc<AuxChannels>) -> Option<GBuf> {
     let pr = ctx.params;
-    let Some(layer) = effectcraft_effects::crypto_layer_named(a, pr.s("layerName"), pr.e("layer") as usize) else { return Some(b) };
+    let Some(layer) = geneffect_effects::crypto_layer_named(a, pr.s("layerName"), pr.e("layer") as usize) else { return Some(b) };
     let manifest = a.manifest(&layer);
-    let sel = effectcraft_effects::selection_hashes(pr.s("selection"), manifest);
+    let sel = geneffect_effects::selection_hashes(pr.s("selection"), manifest);
     // The finished output, made on the CPU from the unscaled ID and coverage channels at source
     // resolution and box-filtered below render scale 1 (#3334): the matte alone for Matte,
     // Preview and Matte Only, the finished pixels for Colors. Kept per footage frame, layer,
@@ -267,7 +267,7 @@ fn cryptomatte(e: &mut Enc, ctx: &EffectCtx, b: GBuf, a: &Arc<AuxChannels>) -> O
     let tex = upload_plane(e, &finished)?;
     let plane = lookup(e, &b, finished.scale, &tex, [0.5, 0.5], [0.0; 4]);
     let mut p = op(7);
-    p.u[0] = [7, pr.e("display"), pr.b("matteOnly") as u32, pr.b(effectcraft_effects::MATTE_ONLY_IN_ALPHA) as u32];
+    p.u[0] = [7, pr.e("display"), pr.b("matteOnly") as u32, pr.b(geneffect_effects::MATTE_ONLY_IN_ALPHA) as u32];
     point(e, &p, b, &plane)
 }
 
@@ -319,8 +319,8 @@ fn extractor(e: &mut Enc, ctx: &EffectCtx, b: GBuf, a: Option<&AuxChannels>) -> 
     let (bp, wp) = (pr.f("blackPoint") as f32, pr.f("whitePoint") as f32);
     let unmult = pr.b("unMult");
     // `(copy)`: the input's own channel of the same position, never an aux channel.
-    let own = |k: usize, n: &str| effectcraft_effects::extractor_own_channel(k, n).and_then(|c| u32::try_from(c).ok());
-    let src_ch = names.map(|n| a.and_then(|a| effectcraft_effects::extractor_aux_channel(a, n)));
+    let own = |k: usize, n: &str| geneffect_effects::extractor_own_channel(k, n).and_then(|c| u32::try_from(c).ok());
+    let src_ch = names.map(|n| a.and_then(|a| geneffect_effects::extractor_aux_channel(a, n)));
     if src_ch.iter().all(Option::is_none) && bp == 0.0 && wp == 1.0 && !unmult && names.iter().enumerate().all(|(k, n)| own(k, n) == Some(k as u32)) {
         return Some(b);
     }

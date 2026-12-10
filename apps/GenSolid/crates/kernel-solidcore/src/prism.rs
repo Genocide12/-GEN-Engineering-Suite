@@ -6,7 +6,7 @@
 //! swept along a direction.
 
 use solidcore_record::{Plane, Region2, Seg2, Vec2};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 pub use solidcore_record::{BoundaryLoop, InputBoundary, RegionWithHistory};
 
@@ -41,9 +41,9 @@ pub fn planar_regions_boolean_with_history(a: &[Region2], b: &[Region2], op: Boo
 /// Where `p` lies against `region`, decided exactly by each loop's even–odd test; on a loop or
 /// within rounding of it is the boundary. solidcore's
 /// ([`solidcore_ops::prism::region_place`]).
-pub fn region_place(region: &Region2, p: Vec2) -> Result<solidcraft_kernel_api::RegionPlace> {
+pub fn region_place(region: &Region2, p: Vec2) -> Result<gensolid_kernel_api::RegionPlace> {
     use solidcore_ops::prism::RegionPlace as Place;
-    use solidcraft_kernel_api::RegionPlace;
+    use gensolid_kernel_api::RegionPlace;
     let place = crate::guard("region place", || {
         solidcore_ops::prism::region_place(region, p).map_err(|e| match e {
             solidcore_ops::Error::Argument => KernelError::Invalid("region place: a point that is not finite".into()),
@@ -59,10 +59,10 @@ pub fn region_place(region: &Region2, p: Vec2) -> Result<solidcraft_kernel_api::
 
 /// A certified lower bound of how far `region`'s outer loop reaches from `from` along `along`
 /// (its support along a direction); `None` where the kernel has no bound. solidcore's
-/// ([`solidcraft_kernel_api::Regions::region_reach_lower`]).
+/// ([`gensolid_kernel_api::Regions::region_reach_lower`]).
 #[must_use]
-pub fn region_reach_lower(region: &Region2, from: Vec2, along: solidcraft_kernel_api::PlaneDirection) -> Option<f64> {
-    solidcraft_kernel_api::Regions::region_reach_lower(&crate::backend::Solidcore, region, from, along)
+pub fn region_reach_lower(region: &Region2, from: Vec2, along: gensolid_kernel_api::PlaneDirection) -> Option<f64> {
+    gensolid_kernel_api::Regions::region_reach_lower(&crate::backend::Solidcore, region, from, along)
 }
 
 /// Every planar face of `body` lying in `plane` within `tolerance`, with its outward unit normal
@@ -251,7 +251,7 @@ mod sheets {
     use solidcore_record::Vec3;
     use solidcore_record::brep::Loop;
     use solidcore_record::brep::Surface;
-    use solidcraft_smlib::{BooleanOp, Brep};
+    use gensolid_smlib::{BooleanOp, Brep};
 
     use super::*;
     use crate::prism_curve::{Run, projected};

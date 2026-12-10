@@ -3,14 +3,14 @@ use super::*;
 use crate::headless::HeadlessView;
 
 struct Settings {
-    app: LightcraftApp,
+    app: GenLightApp,
     view: HeadlessView,
     time: f64,
 }
 
 impl Settings {
     fn new(params: Value) -> Self {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+        let mut app = GenLightApp::new(genlight_engine::Session::new(), crate::Services::default());
         app.session.execute("print.set", &params).unwrap();
         let view = HeadlessView::new();
         app.install_framework(&view.ctx);

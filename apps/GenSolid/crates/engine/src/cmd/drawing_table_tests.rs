@@ -1,5 +1,5 @@
 use cad_values::Vec2;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::*;
 use crate::schema::tests::conforms;
@@ -116,7 +116,7 @@ fn a_new_table_has_its_defaults_and_saves() {
 /// in the scene, and the scene and an export both say each one is drawn.
 #[test]
 fn a_table_draws_where_its_record_says() {
-    use solidcraft_geom::paper::ObjectKind;
+    use gensolid_geom::paper::ObjectKind;
 
     let mut s = assembly();
     let sheet = sheet_of(&s);
@@ -290,7 +290,7 @@ fn a_list_of_a_linked_design_is_never_filled_from_this_one() {
     let table = id_of(&run(&mut s, ADD, json!({"sheet": sheet, "kind": "parts_list"})));
     let mut d = (**s.drawing("test").unwrap()).clone();
     let linked = d.sources.iter().map(|source| source.id).max().unwrap() + 1;
-    d.sources.push(solidcraft_doc::drawing::Source { id: linked, path: Some("plate.solidcraft".into()) });
+    d.sources.push(gensolid_doc::drawing::Source { id: linked, path: Some("plate.gensolid".into()) });
     s.doc_mut().put_drawing(Arc::new(d));
     put_table(&mut s, table, |table| {
         if let Kind::PartsList(list) = &mut table.kind {
@@ -389,8 +389,8 @@ fn the_window_keeps_a_table_until_what_it_reads_changes() {
 /// each one, and a redraw gives the same scene.
 #[test]
 fn a_tables_words_stand_where_their_cells_say() {
-    use solidcraft_geom::cell::HAlign;
-    use solidcraft_geom::paper::Item;
+    use gensolid_geom::cell::HAlign;
+    use gensolid_geom::paper::Item;
 
     let mut s = assembly();
     let sheet = s.drawing("test").unwrap().sheets[0].id;
@@ -429,7 +429,7 @@ fn a_tables_words_stand_where_their_cells_say() {
 /// still draw. Here an override puts an unassigned code point in one cell.
 #[test]
 fn a_word_no_font_can_set_is_left_off_and_says_why() {
-    use solidcraft_geom::paper::Item;
+    use gensolid_geom::paper::Item;
 
     let mut s = assembly();
     let sheet = s.drawing("test").unwrap().sheets[0].id;
@@ -671,7 +671,7 @@ fn a_view_that_cant_be_numbered_still_places_its_list() {
     let mut doc = (*s.doc).clone();
     let Some(first) = doc.occurrences.first().cloned() else { panic!("an occurrence") };
     doc.occurrences =
-        (0..=solidcraft_doc::MAX_PLACEMENTS as u64).map(|i| solidcraft_doc::Occurrence { id: 1_000_000 + i, ..first.clone() }).collect();
+        (0..=gensolid_doc::MAX_PLACEMENTS as u64).map(|i| gensolid_doc::Occurrence { id: 1_000_000 + i, ..first.clone() }).collect();
     s.doc = Arc::new(doc);
     let reply = run(&mut s, ADD, json!({"sheet": sheet, "kind": "parts_list"}));
     assert!(reply["warnings"][0].as_str().is_some_and(|w| w.contains("can still move")), "{reply}");
@@ -706,10 +706,10 @@ fn listed_rows(s: &Session, hardware: bool) -> Vec<(String, String, String, Stri
         hardware,
     };
     let state = s.model.state();
-    let mut tree = solidcraft_doc::bom::Tree::new(&s.doc, &state);
-    let bom = solidcraft_doc::bom::list_with(&mut tree, &list.request(), true).unwrap();
+    let mut tree = gensolid_doc::bom::Tree::new(&s.doc, &state);
+    let bom = gensolid_doc::bom::list_with(&mut tree, &list.request(), true).unwrap();
     let counted = if hardware { tree.press_in_hardware(&bom) } else { Vec::new() };
-    let field = |row: &solidcraft_geom::table::Row, key: &str| row.fields.get(key).cloned().unwrap_or_default();
+    let field = |row: &gensolid_geom::table::Row, key: &str| row.fields.get(key).cloned().unwrap_or_default();
     list.rows_with(&bom, "mm", &counted)
         .iter()
         .map(|row| (row.key.clone(), field(row, "name"), field(row, "description"), field(row, "part_number"), field(row, "count")))
@@ -790,8 +790,8 @@ fn w23_add_parts_list(s: &mut Session, sheet: Value) -> Value {
 /// Check the fixture's hand-counted fields and the actual words placed in their cells.
 /// The W23 parts list explicitly prints its part-number column.
 fn w23_assert_table_on_paper(s: &Session, table: u64, columns: &[&str], expected: &[Vec<String>]) {
-    use solidcraft_geom::cell::HAlign;
-    use solidcraft_geom::paper::Item;
+    use gensolid_geom::cell::HAlign;
+    use gensolid_geom::paper::Item;
 
     let d = s.drawing("test").unwrap().clone();
     let built = crate::drawing_scene::build(s, &d, d.sheets[0].id).unwrap();
@@ -844,8 +844,8 @@ fn w23_assert_table_on_paper(s: &Session, table: u64, columns: &[&str], expected
 
 /// The two balloons and revision tag are on the very sheet being exported.
 fn w23_assert_assembly_annotations(s: &Session, balloons: &[u64; 2], tag: u64) {
-    use solidcraft_geom::paper::{Item, ObjectKind};
-    use solidcraft_kernel::api::Seg2;
+    use gensolid_geom::paper::{Item, ObjectKind};
+    use gensolid_kernel::api::Seg2;
 
     let d = s.drawing("test").unwrap().clone();
     let built = crate::drawing_scene::build(s, &d, d.sheets[0].id).unwrap();
@@ -1017,7 +1017,7 @@ fn the_assembly_sheet_keeps_its_parts_list_revisions_and_tag_through_the_model()
     w23_assert_assembly_annotations(&s, &balloons, tag_id);
     // Saved, the design takes its file's name, which its title block shows (#19009): the sheet is
     // exported once it has its name.
-    let mut opened = crate::drawing_scene::tests::reopened(&mut s, drawing, "assembly.solidcraft");
+    let mut opened = crate::drawing_scene::tests::reopened(&mut s, drawing, "assembly.gensolid");
     let before = svg(&mut s);
     for object in [list_id, revision_table, balloons[0], balloons[1], tag_id] {
         let marker = format!("data-object=\"{object}\"");

@@ -6,14 +6,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_color::{BlendMode, Color, Paint};
-use figcraft_doc::{
+use genfig_color::{BlendMode, Color, Paint};
+use genfig_doc::{
     AutoLayout, BOARD_COLORS, BoardItem, BoardShape, Connector, Constraints, CrossAlign, DocError, Document, Effect, EffectKind, End, FileKind,
     HConstraint, LayoutMode, MainAlign, Node, NodeId, NodeKind, Routing, STAMP_SIZE, Shadow, Side, Sizing, Stamp, StrokeAlign, StrokeCap, StrokeJoin,
     TextAlignH, TextAutoResize, TextData, VConstraint, VectorNetwork, board_color,
 };
-use figcraft_geom::kurbo::PathEl;
-use figcraft_geom::{Affine, BezPath, Point, Rect, Shape};
+use genfig_geom::kurbo::PathEl;
+use genfig_geom::{Affine, BezPath, Point, Rect, Shape};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -47,7 +47,7 @@ pub use derived::{cuts_text, route};
 pub(crate) use derived::{refit_after_layout, settle_routes, settle_stamps, settle_text, shape_widths};
 pub use emote::{EMOTE_SECS, Emote, EmoteBurst};
 pub(crate) use emote::{record as record_emote, session_emote_cmd};
-pub(crate) use figcraft_doc::stamp_target;
+pub(crate) use genfig_doc::stamp_target;
 pub(crate) use ink_shape::{InkHold, preview_points};
 pub use link::web_address;
 pub(crate) use pens::read as read_pens;
@@ -198,7 +198,7 @@ pub struct BoardTool {
     pub shape: BoardShape,
     pub stamp: Stamp,
     /// The sticker the Stamp tool places instead of a stamp, when one was picked.
-    pub sticker: Option<figcraft_doc::Sticker>,
+    pub sticker: Option<genfig_doc::Sticker>,
     pub routing: Routing,
     pub marker: Color,
     pub highlighter: Color,
@@ -208,7 +208,7 @@ pub struct BoardTool {
     pub eraser: EraserMode,
     pub eraser_size: f64,
     /// The pattern and colour the tape tool lays.
-    pub tape: figcraft_doc::TapePattern,
+    pub tape: genfig_doc::TapePattern,
     pub tape_color: Color,
 }
 
@@ -246,7 +246,7 @@ impl Default for BoardTool {
             highlighter_weight: HIGHLIGHTER.0,
             eraser: EraserMode::Stroke,
             eraser_size: ERASER_SIZES[1].1,
-            tape: figcraft_doc::TapePattern::default(),
+            tape: genfig_doc::TapePattern::default(),
             tape_color: board_color("pink").unwrap_or(Color::WHITE),
         }
     }

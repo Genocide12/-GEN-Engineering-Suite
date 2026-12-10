@@ -2,8 +2,8 @@
 //! and several shapes united, so the renderer and the SVG and PDF writers clip alike.
 
 use craft_geom::{BezPath, FillRule, PathData};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeKind};
+use genvector_doc::color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeKind};
 
 /// The clipping path `clip` of a clip group as one path and fill rule: compound paths keep their
 /// holes, even-odd paths their rule, text clips by its glyph outlines and a group by the union of
@@ -32,7 +32,7 @@ pub fn reshaped_clip_outline(clip: &Node) -> Option<Option<(BezPath, FillRule)>>
 /// geometry effects becomes a group of one path per fill and stroke, reshaped by the path's effects
 /// and then by that fill's or stroke's, as an export bakes it; [`clip_outline`] clips by their
 /// union, and the group is marked as such pieces
-/// ([`vectorcraft_doc::NodeExtras::clip_pieces`]), so a clipping path that paints still paints
+/// ([`genvector_doc::NodeExtras::clip_pieces`]), so a clipping path that paints still paints
 /// them ([`Node::clip_paint`]). `None` when nothing in it has a geometry effect. Effects on the
 /// clip group or around it then reshape the result, after its own.
 pub(crate) fn with_clip_effects_applied(n: &Node) -> Option<Node> {
@@ -188,7 +188,7 @@ pub fn knockout_silhouette(n: &Node, color: Color) -> Option<Node> {
 /// image's pixels are scanned once. Pieces of an opaque image overlap without showing it, so the SVG
 /// and PDF writers draw them one over another without masks.
 pub fn warp_pieces_translucent(doc: &Document, pieces: &[&Node]) -> bool {
-    let mut scanned: Vec<*const vectorcraft_doc::ImageBlob> = vec![];
+    let mut scanned: Vec<*const genvector_doc::ImageBlob> = vec![];
     for n in pieces {
         let Some(image) = n.warp_piece_image() else { continue };
         let NodeKind::Image(im) = &image.kind else { continue };
@@ -235,7 +235,7 @@ impl WarpSeams {
     /// The overlaps of `pieces` (pieces of a mesh-warped image, in paint order), with the pixels of
     /// their images looked up in `doc`. Each distinct image is decoded once.
     pub fn new(doc: &Document, pieces: &[&Node]) -> Self {
-        let mut images: Vec<*const vectorcraft_doc::ImageBlob> = vec![];
+        let mut images: Vec<*const genvector_doc::ImageBlob> = vec![];
         let mut alphas = vec![];
         let pieces = pieces
             .iter()
@@ -364,7 +364,7 @@ fn convex_intersection(subject: &[craft_geom::Point], clip: &[craft_geom::Point]
 /// Text as one path of its glyph outlines, in document space.
 fn outline_text(n: &Node) -> Option<Node> {
     let NodeKind::Text(t) = &n.kind else { return None };
-    let mut bp = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).to_bezpath();
+    let mut bp = genvector_text::layout(genvector_text::FontDb::global(), t).to_bezpath();
     bp.apply_affine(t.xf);
     Some(Node::path(n.id, PathData::from_bezpath(&bp), Appearance::default()))
 }

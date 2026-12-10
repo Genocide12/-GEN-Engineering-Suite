@@ -77,10 +77,10 @@ use std::sync::Arc;
 use super::measure::{self, AngleFrom, Cone, Cylinder, LinearDirection, Measured, Reading, SilhouetteSide, Sphere};
 use cad_values::{Plane, Seg2, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::drawing_view::{Invalid, is_paper_coordinate};
-use solidcraft_geom::paper::MAX_SIDE_MM;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::brep::{Curve, Frame};
+use gensolid_geom::drawing_view::{Invalid, is_paper_coordinate};
+use gensolid_geom::paper::MAX_SIDE_MM;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::brep::{Curve, Frame};
 
 use super::coverage::{edge_makers, face_maker};
 use super::length_format::{LengthFormat, fractional_inches};
@@ -94,9 +94,9 @@ use crate::tolerance::{
     DimensionStyle, DimensionValue, DimensionWarning, Repeat, Role, Tolerance, TolerancePresentation, ToleranceText, format_dimension,
     format_limits_pair,
 };
-use solidcraft_feature_drawing::arc_span::{CircleArc, arcs_span_across};
-use solidcraft_feature_drawing::line_intersection::{self, Line3};
-use solidcraft_kernel::{EdgeCircle, FaceSurface, PointClass, edge_circle, face_surface};
+use gensolid_feature_drawing::arc_span::{CircleArc, arcs_span_across};
+use gensolid_feature_drawing::line_intersection::{self, Line3};
+use gensolid_kernel::{EdgeCircle, FaceSurface, PointClass, edge_circle, face_surface};
 
 use crate::appearance::{face_index_at, pick_tolerance};
 pub use crate::model_ref::{
@@ -278,7 +278,7 @@ pub(crate) const DIAMETER_SIGN: &str = "Ø";
 
 /// A tolerance or ISO 286 fit code on a single dimension (#26390): the one type sketch dimensions,
 /// model annotations and drawing dimensions share (RFC 0025, §4.3), saved as drawings always saved it.
-pub use solidcraft_sketch::DimensionTolerance;
+pub use gensolid_sketch::DimensionTolerance;
 
 /// One dimension of a drawing.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -771,7 +771,7 @@ impl Document {
     /// ends (#22195). `None` when the edge isn't found as one edge, or has no length.
     pub fn along_edge(&self, model: &Model, edge: &ModelEdge, at: Vec3) -> Option<f64> {
         let found = Lookup::new(self, model).edges(edge).ok().filter(|found| found.whole)?;
-        found.pieces.first().and_then(|(_, line)| solidcraft_kernel::polyline_fraction_at(line, at))
+        found.pieces.first().and_then(|(_, line)| gensolid_kernel::polyline_fraction_at(line, at))
     }
 
     /// The face `pick` names, by its persistent name, as [`Document::edge_reference`] names an edge:
@@ -795,7 +795,7 @@ impl Document {
         let b = picker.state.bodies.get(body).ok_or_else(|| DocError::Invalid("the body picked no longer exists".into()))?;
         let not_straight = || DocError::Invalid(format!("edge {edge} of `{}` isn't straight: give a straight edge", b.name));
         // The model's edges are listed in the record's order, so the pick's index is the record's.
-        if !b.body.edge_exact(edge).is_some_and(|e| matches!(e.curve, solidcraft_kernel::api::record::brep::Curve::Line { .. })) {
+        if !b.body.edge_exact(edge).is_some_and(|e| matches!(e.curve, gensolid_kernel::api::record::brep::Curve::Line { .. })) {
             return Err(not_straight());
         }
         let ends = b.body.topology().edge_vertices(edge).ok_or_else(not_straight)?;
@@ -913,7 +913,7 @@ impl Document {
         let mut square: Vec<(usize, f64)> = Vec::new();
         for f in 0..b.body.face_count() {
             let Some(plane) = b.body.planar_face(f) else { continue };
-            match solidcraft_kernel::affine::square_plane_offset(&frame, plane.origin.into(), plane.normal().into(), axis) {
+            match gensolid_kernel::affine::square_plane_offset(&frame, plane.origin.into(), plane.normal().into(), axis) {
                 Ok(Some(offset)) => square.push((f, offset)),
                 Ok(None) => {}
                 Err(why) => return Err(axis_refusal(why)),
@@ -999,7 +999,7 @@ impl Document {
         }
         for (i, (surface, faces)) in rounds.iter().enumerate() {
             if let Curved::Sphere(sphere) = surface {
-                let offset = |point: Vec3| solidcraft_kernel::affine::distance_along([0.0; 3], along.into(), point.into());
+                let offset = |point: Vec3| gensolid_kernel::affine::distance_along([0.0; 3], along.into(), point.into());
                 if let Some(from) = sphere_tangent(b, frame, *sphere, faces, -along, tol).map(offset)
                     && low.is_none_or(|(_, at, _)| from < at - tol)
                 {
@@ -1013,7 +1013,7 @@ impl Document {
                 continue;
             }
             let Curved::Cylinder(c) = surface else { continue };
-            let round = solidcraft_feature_drawing::round_reach::Round {
+            let round = gensolid_feature_drawing::round_reach::Round {
                 origin: apply_point(frame, c.origin),
                 axis: apply_vector(frame, c.axis),
                 radius: c.radius,
@@ -1067,11 +1067,11 @@ impl Document {
         let tol = surface_tolerance(b);
         let fits = |radius: f64| (2.0 * radius - extent).abs() <= tol * 10.0;
         // Worked in the body's own frame, which the occurrence carries rigidly to the design's.
-        let local = |d: Vec3| solidcraft_kernel::affine::line_in_frame(frame, [0.0; 3], d.into()).ok().map(|(_, d)| d);
+        let local = |d: Vec3| gensolid_kernel::affine::line_in_frame(frame, [0.0; 3], d.into()).ok().map(|(_, d)| d);
         let way = local(if vertical { basis.y } else { basis.x })?;
         let view = local(basis.normal())?;
         // How nearly `a` runs along `b`, either way (the kernel's cosine).
-        let along = |a: Vec3, b: [f64; 3]| solidcraft_kernel::direction_cosine(a.into(), b).map(f64::abs);
+        let along = |a: Vec3, b: [f64; 3]| gensolid_kernel::direction_cosine(a.into(), b).map(f64::abs);
         let pick = |index: usize| EdgePick::Index { body: b.name.clone(), index };
         let mut lookup = Lookup::new(self, model);
         for f in 0..b.body.face_count() {
@@ -1116,7 +1116,7 @@ impl Document {
         let state = model.state();
         let b = state.bodies.iter().find(|b| b.name == body && !b.body.is_mesh())?;
         let frame = self.body_frame_at(b, path).ok()?;
-        let along_one = solidcraft_kernel::affine::along_own_axes(&frame, axis.into()).ok()?;
+        let along_one = gensolid_kernel::affine::along_own_axes(&frame, axis.into()).ok()?;
         if along_one { body_extent(b, &frame, axis.into()).ok() } else { None }
     }
 
@@ -1459,7 +1459,7 @@ impl OnPlane {
 /// one of the trimmed faces on the sphere. The occurrence frame is rigid.
 fn sphere_tangent(b: &ModelBody, frame: &Mat, sphere: Sphere, faces: &[usize], way: Vec3, tol: f64) -> Option<Vec3> {
     let local_way = apply_vector(&mat_inverse(frame)?, way);
-    let local_way = Vec3::from(solidcraft_kernel::affine::directed_unit(local_way.into())?);
+    let local_way = Vec3::from(gensolid_kernel::affine::directed_unit(local_way.into())?);
     let point = sphere.center + local_way * sphere.radius;
     faces.iter().any(|&f| b.body.point_lies_on_face(f, point, tol).is_ok_and(|p| p.is_some())).then(|| apply_point(frame, point))
 }
@@ -1508,7 +1508,7 @@ impl Bound {
             }
             Bound::Round(on) => {
                 let Cylinder { origin, axis, radius } = on.cylinder;
-                let round = solidcraft_feature_drawing::round_reach::Round { origin, axis, radius };
+                let round = gensolid_feature_drawing::round_reach::Round { origin, axis, radius };
                 let (way, point) = round.tangent_away(along, other.origin(), on.tol).map_err(|e| Status::Unmeasurable(e.reason.to_string()))?;
                 if !on.covers(way) {
                     return Err(Status::Unmeasurable(format!("face `{}`'s tangent square to the direction in this view isn't on it", face.name)));
@@ -1518,7 +1518,7 @@ impl Bound {
             Bound::Sphere(on, sphere) => {
                 let b = state.bodies.get(on.body).ok_or_else(|| Status::lost("its body no longer exists"))?;
                 let tangent = |way| sphere_tangent(b, &on.frame, *sphere, &on.faces, way, on.tol).map(|point| (point, way));
-                let gap = solidcraft_kernel::affine::distance_along(self.origin().into(), along.into(), other.origin().into());
+                let gap = gensolid_kernel::affine::distance_along(self.origin().into(), along.into(), other.origin().into());
                 // A trim can leave just one tangent, even when the other face is level with
                 // the centre or lies between that centre and the surviving tangent.
                 let side = match (tangent(-along), tangent(along)) {
@@ -1756,7 +1756,7 @@ impl<'a> Lookup<'a> {
                     set.farthest.foreshortened = true;
                 }
                 // A zero-distance ordinate is implied by the origin's 0 on paper. A baseline needs a span for each member.
-                if baseline && set.members.iter().any(|m| m.value <= solidcraft_geom::EPS) {
+                if baseline && set.members.iter().any(|m| m.value <= gensolid_geom::EPS) {
                     return Err(Status::Unmeasurable("a target in line with its origin has no distance to dimension".into()));
                 }
                 Ok(Found { members: set.members, ..Found::new(set.farthest, points, exact) })
@@ -1824,7 +1824,7 @@ impl<'a> Lookup<'a> {
         match self.edges(edge) {
             Ok(found) if !found.whole => (Status::Ambiguous(edge_candidates(&edge.body, &found)), None, false),
             Ok(found) => {
-                let point = found.pieces.first().and_then(|(_, line)| solidcraft_kernel::polyline_point_at(line, along.unwrap_or(0.5)));
+                let point = found.pieces.first().and_then(|(_, line)| gensolid_kernel::polyline_point_at(line, along.unwrap_or(0.5)));
                 let status = if point.is_some() { Status::Ok } else { Status::lost(format!("edge `{}` has no length", edge.name)) };
                 (status, point, found.exact)
             }
@@ -2335,7 +2335,7 @@ impl<'a> Lookup<'a> {
 /// frame (any length), by solidcore's `extent_along`. Tight when `axis` runs along the body's own axes.
 fn body_extent(b: &ModelBody, frame: &Mat, axis: [f64; 3]) -> Result<f64> {
     let bounds = b.body.exact_bounds().map_err(|e| DocError::Invalid(e.to_string()))?;
-    solidcraft_kernel::affine::extent_along(bounds.min.into(), bounds.max.into(), frame, axis).map_err(axis_refusal)
+    gensolid_kernel::affine::extent_along(bounds.min.into(), bounds.max.into(), frame, axis).map_err(axis_refusal)
 }
 
 /// How far body `b`, placed by `frame`, reaches along the view through `basis`: along its height
@@ -2345,7 +2345,7 @@ fn body_extent(b: &ModelBody, frame: &Mat, axis: [f64; 3]) -> Result<f64> {
 /// drawn square to it has a box that is loose along the view's axes.
 fn body_extent_in_view(b: &ModelBody, frame: &Mat, basis: &Plane, vertical: bool) -> Result<f64> {
     let axis: [f64; 3] = (if vertical { basis.y } else { basis.x }).into();
-    if solidcraft_kernel::affine::along_own_axes(frame, axis).map_err(axis_refusal)? {
+    if gensolid_kernel::affine::along_own_axes(frame, axis).map_err(axis_refusal)? {
         return body_extent(b, frame, axis);
     }
     // Rows: the view's width, height and normal, so the turn takes the design's frame to the view's.
@@ -2355,15 +2355,15 @@ fn body_extent_in_view(b: &ModelBody, frame: &Mat, basis: &Plane, vertical: bool
         [at(rows[0]), at(rows[1]), at(rows[2]), 0.0]
     };
     let turn: Mat = [column(0), column(1), column(2), [0.0, 0.0, 0.0, 1.0]];
-    let turned = solidcraft_kernel::transform_matrix(&b.body, crate::mat_mul(&turn, frame)).map_err(|e| DocError::Invalid(e.to_string()))?;
+    let turned = gensolid_kernel::transform_matrix(&b.body, crate::mat_mul(&turn, frame)).map_err(|e| DocError::Invalid(e.to_string()))?;
     let bounds = turned.exact_bounds().map_err(|e| DocError::Invalid(e.to_string()))?;
     let extent = if vertical { bounds.max.y - bounds.min.y } else { bounds.max.x - bounds.min.x };
-    if extent.is_finite() { Ok(extent) } else { Err(axis_refusal(solidcraft_kernel::affine::AxisRefusal::NotFinite)) }
+    if extent.is_finite() { Ok(extent) } else { Err(axis_refusal(gensolid_kernel::affine::AxisRefusal::NotFinite)) }
 }
 
 /// The refusal of one of solidcore's axis ops, in the words of a dimension on a view.
-fn axis_refusal(why: solidcraft_kernel::affine::AxisRefusal) -> DocError {
-    use solidcraft_kernel::affine::AxisRefusal;
+fn axis_refusal(why: gensolid_kernel::affine::AxisRefusal) -> DocError {
+    use gensolid_kernel::affine::AxisRefusal;
     DocError::Invalid(
         match why {
             AxisRefusal::ZeroAxis => "the view's axis is zero",
@@ -2754,7 +2754,7 @@ fn straddles(angles: [f64; 3], slack: f64) -> bool {
 /// ends of its edges' curves by up to that tolerance, so `p` can be any of them; every edge that
 /// uses the vertex is then at the corner, whichever end was given. Also says whether one of those
 /// points lies within `tol` itself, not only within a vertex's tolerance.
-fn edges_at_vertex(body: &solidcraft_kernel::Body, p: Vec3, tol: f64) -> (Vec<usize>, bool) {
+fn edges_at_vertex(body: &gensolid_kernel::Body, p: Vec3, tol: f64) -> (Vec<usize>, bool) {
     let topology = body.topology();
     let edges = body.edge_count();
     let ends = |e: usize| -> Option<[(u32, Vec3); 2]> {

@@ -2,9 +2,9 @@
 //! weight, the "+" cell saves the ink in hand as a pen, and a pen brings back its tool and ink.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
-use figcraft_engine::Session;
-use figcraft_engine::ToolId;
-use figcraft_engine::board::{MAX_PENS, ink_widths};
+use genfig_engine::Session;
+use genfig_engine::ToolId;
+use genfig_engine::board::{MAX_PENS, ink_widths};
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

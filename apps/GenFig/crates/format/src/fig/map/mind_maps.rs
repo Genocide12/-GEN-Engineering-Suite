@@ -3,29 +3,29 @@
 //! (`diagramParentIndex`: the parent's GUID and a fractional index, ordered as `parentIndex` orders
 //! layers). The shared mapper draws each node as the layer its record is (a text, or a frame
 //! holding its text) and any connector between them as a connector. This adapter makes every map whose
-//! nodes all sit in one parent FigCraft's own: each node a mind map node, a frame hugging its text
-//! (its characters and colour kept, in FigCraft's node text), and each branch a board connector from
+//! nodes all sit in one parent GenFig's own: each node a mind map node, a frame hugging its text
+//! (its characters and colour kept, in GenFig's node text), and each branch a board connector from
 //! the parent to the child (`branch`), growing the way the first node's children lie from it: right,
 //! left, both sides, or down as an org chart when they are all below it. Nothing in a connector's
 //! record says it is a map's branch, so every connector the file draws between two nodes stays as
 //! it is (its label, ends, dashes and colour kept) beside the branch, with a note. The
-//! nodes are put in their order about where FigCraft's layout puts them; the editor lays the map out
+//! nodes are put in their order about where GenFig's layout puts them; the editor lays the map out
 //! exactly when the file opens. A map that can't be read (a broken tree, a node that is its own
 //! parent, a node without a text or turned, a node holding more than its text, nodes in different
 //! parents, past the layer limit) keeps its layers, with a note.
 
 use std::collections::{HashMap, HashSet};
 
-use figcraft_doc::color::Color;
-use figcraft_doc::geom::{Point, Rect};
-use figcraft_doc::{MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox, NodeId, VectorNetwork, mind_layout, mind_layout_down};
+use genfig_doc::color::Color;
+use genfig_doc::geom::{Point, Rect};
+use genfig_doc::{MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox, NodeId, VectorNetwork, mind_layout, mind_layout_down};
 use serde_json::{Value, json};
 
 use super::board_items::{layer_count, size_of, solid};
 use super::{Kv, each_tree_layer, layer_origin, origin, translation, tree_layer_count, warn};
 
 /// The first node's text size and the other nodes', their line height (percent) and letter
-/// spacing (percent of the size), as a mind map made in FigCraft has them.
+/// spacing (percent of the size), as a mind map made in GenFig has them.
 const ROOT_SIZE: f64 = 24.0;
 const NODE_SIZE: f64 = 16.0;
 const LINE_HEIGHT: f64 = 150.0;
@@ -35,7 +35,7 @@ const NODE_TRACKING: f64 = -1.1;
 const MIN_W: f64 = 8.0;
 /// A node's text colour when the file gives none: the board's ink.
 const INK: Color = Color::from_rgb8_const(0x1E, 0x1E, 0x1E);
-/// A branch's look, as FigCraft draws one.
+/// A branch's look, as GenFig draws one.
 const BRANCH: Color = Color::from_rgb8_const(0x75, 0x75, 0x75);
 const BRANCH_WEIGHT: f64 = 4.0;
 /// Average advance of a glyph as a share of the text size: a node is sized before its text is
@@ -235,7 +235,7 @@ pub(super) fn native_mind_maps(msg: &Kv, json: &mut Value, warnings: &mut Vec<St
     warn("mind maps whose layers are damaged or in different frames import as frames with their text", damaged, warnings);
     warn("mind maps whose nodes hold more than their text import as frames with their layers", rich, warnings);
     warn("mind maps past the file's layer limit import as frames with their layers", over, warnings);
-    warn("mind maps take FigCraft's node text sizes and branch lines", native, warnings);
+    warn("mind maps take GenFig's node text sizes and branch lines", native, warnings);
 }
 
 /// One node as the file drew it.
@@ -301,7 +301,7 @@ fn estimate(chars: &str, size: f64) -> (f64, f64) {
     ((longest * size * ADVANCE).max(MIN_W), lines.len().max(1) as f64 * size * LINE_HEIGHT / 100.0)
 }
 
-/// The map's nodes in FigCraft's form (one for each of `slots`, the nodes' places in `children`)
+/// The map's nodes in GenFig's form (one for each of `slots`, the nodes' places in `children`)
 /// and its branches; an error when a node's layer isn't one [`saved`] reads, or the layout leaves a
 /// node out.
 fn build(children: &[Value], map: &Map, slots: &[usize]) -> Result<(Vec<Value>, Vec<Value>), Fault> {
@@ -353,7 +353,7 @@ fn lay_out(map: &Map, read: &[Saved]) -> Option<(Vec<Value>, Vec<Value>)> {
     Some((nodes, branches))
 }
 
-/// A node's layer as FigCraft makes one: a frame hugging its text with no padding, the text on
+/// A node's layer as GenFig makes one: a frame hugging its text with no padding, the text on
 /// one line growing as it is typed, the first node's larger and bold. The file's text, its colour,
 /// the layer's id, source and visibility are kept.
 fn node_layer(saved: &Saved, rect: Rect, root: bool) -> Option<Value> {

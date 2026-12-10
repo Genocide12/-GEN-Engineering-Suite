@@ -96,7 +96,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3175"
+      "tangency-labs/gensolid#3175"
     ],
     "volume_mm3": 107882.68287918373,
     "what": "a cut over the bottom edge of a revolved cylinder that holds a sealed spherical void on its axis: the body must not come out empty or refused"
@@ -133,7 +133,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3175"
+    "tangency-labs/gensolid#3175"
   ],
   "traced_ops": [
     "revolve",

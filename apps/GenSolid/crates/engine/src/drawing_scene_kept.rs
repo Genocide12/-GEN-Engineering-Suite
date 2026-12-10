@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use solidcraft_doc::ModelState;
+use gensolid_doc::ModelState;
 
 use super::{DimensionEntry, DrawnFill, DrawnSketch, Entry, SketchContext, SourceInputs};
 

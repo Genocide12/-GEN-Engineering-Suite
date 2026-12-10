@@ -9,11 +9,11 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, atomic::Ordering::Relaxed},
 };
-use texturecraft_bake::Progress;
-use texturecraft_compose::{MaskGray, PaintTarget, PixelStore};
-use texturecraft_core::Channel;
-use texturecraft_geom::{UvGBuffer, glam::Vec2};
-use texturecraft_paint::{BrushSettings, CommitSource, Staging, StrokeCanvas, UvStamp, commit_layer, commit_mask};
+use gentexture_bake::Progress;
+use gentexture_compose::{MaskGray, PaintTarget, PixelStore};
+use gentexture_core::Channel;
+use gentexture_geom::{UvGBuffer, glam::Vec2};
+use gentexture_paint::{BrushSettings, CommitSource, Staging, StrokeCanvas, UvStamp, commit_layer, commit_mask};
 
 use crate::brush_device::{BrushSurface, BrushTiles};
 use crate::gpu_failure::GpuFailure;

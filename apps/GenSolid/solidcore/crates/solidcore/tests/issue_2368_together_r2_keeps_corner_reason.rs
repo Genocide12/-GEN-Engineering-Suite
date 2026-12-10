@@ -1,9 +1,9 @@
-//! SolidCraft's `report-drafted-peg-front-and-concave-rounds-together-r2` (#2368's PR rig):
+//! GenSolid's `report-drafted-peg-front-and-concave-rounds-together-r2` (#2368's PR rig):
 //! the drafted peg (a bar 40 x 16 whose far end is a half disc R8 about (40, 8), extruded
 //! 10 with a 5 degree inward taper, its top's end circle extruded 10 more up with the same
 //! taper and joined), its front top edge and the top's concave arc, which meet tangentially,
-//! rounded r 2 in one fillet. The input is the body SolidCraft passed to the fillet
-//! (`data/issue_2368_solidcraft_together_r2.smb`, the rig's dump of that call).
+//! rounded r 2 in one fillet. The input is the body GenSolid passed to the fillet
+//! (`data/issue_2368_gensolid_together_r2.smb`, the rig's dump of that call).
 //!
 //! The corner at the arc's vertex refuses itself in `MakeCornerTopology`, noting
 //! `SM_FILERR_NO_ROOM`: the blends continue each other across more than one edge on a side.
@@ -38,9 +38,9 @@ use solidcore::topology::topology::NotifyRecords;
 use solidcore::topology::{loopuse, EdgeId};
 use solidcore::Brep;
 
-const INPUT: &[u8] = include_bytes!("data/issue_2368_solidcraft_together_r2.smb");
+const INPUT: &[u8] = include_bytes!("data/issue_2368_gensolid_together_r2.smb");
 
-/// SolidCraft's rig set: every fix on.
+/// GenSolid's rig set: every fix on.
 fn kernel() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),
@@ -48,7 +48,7 @@ fn kernel() -> Kernel {
     }
 }
 
-/// A SolidCraft file, read under the notification naming as SolidCraft reads it.
+/// A GenSolid file, read under the notification naming as GenSolid reads it.
 fn read(k: &mut Kernel, bytes: &[u8]) -> Brep {
     let mut attributes = AttributeStore::default();
     let mut records = NotifyRecords::new();
@@ -82,7 +82,7 @@ fn pick(k: &Kernel, b: &Brep, p: [f64; 3]) -> EdgeId {
 /// draft: (40, 0, 10) moved in by the 5 degree taper over the 10 mm height.
 const V: [f64; 3] = [40.0, 0.874_886_635_259_24, 10.0];
 
-/// What the session noted when the two edges, rounded r 2 together as SolidCraft drives
+/// What the session noted when the two edges, rounded r 2 together as GenSolid drives
 /// it, were refused: its code, comment and location.
 fn refusal() -> (i32, String, Option<Point3>) {
     let mut k = kernel();

@@ -166,9 +166,9 @@ const GAUSS6: [(f64, f64); 6] = [
 /// The curve itself runs on [0, 1].
 pub type QuadCapPiece = ([f64; 2], crate::bspline::CurveN<4>);
 
-pub use solidcraft_kernel_services::form_fill::quad_cap::CapSupport;
+pub use gensolid_kernel_services::form_fill::quad_cap::CapSupport;
 
-const CAP_MAX_PIECES: usize = solidcraft_kernel_services::form_fill::quad_cap::MAX_PIECES;
+const CAP_MAX_PIECES: usize = gensolid_kernel_services::form_fill::quad_cap::MAX_PIECES;
 
 /// A single G0 tensor cap for four explicit, ordered source sides. Its directed
 /// ranges and homogeneous source coefficients are transferred to the kernel;
@@ -189,7 +189,7 @@ pub fn quad_cap_support(sides: [&[QuadCapPiece]; 4]) -> SplineResult<CapSupport<
     }
     let sides = sides.map(|side| {
         side.iter()
-            .map(|(range, curve)| solidcraft_kernel_services::form_fill::quad_cap::Piece {
+            .map(|(range, curve)| gensolid_kernel_services::form_fill::quad_cap::Piece {
                 range: *range,
                 degree: curve.degree,
                 knots: &curve.knots,
@@ -198,9 +198,9 @@ pub fn quad_cap_support(sides: [&[QuadCapPiece]; 4]) -> SplineResult<CapSupport<
             .collect::<Vec<_>>()
     });
     let [bottom, right, top, left] = &sides;
-    let support = solidcraft_kernel_services::form_fill::quad_cap::support([bottom, right, top, left])
+    let support = gensolid_kernel_services::form_fill::quad_cap::support([bottom, right, top, left])
         .map_err(|error| SplineError::Invalid(error.to_string()))?;
-    let surface = |tensor: solidcraft_kernel_services::form_fill::Tensor| {
+    let surface = |tensor: gensolid_kernel_services::form_fill::Tensor| {
         let controls = tensor.controls.into_iter().map(|[x, y, z, w]| HPoint { x, y, z, w }).collect();
         NurbsSurface::from_homogeneous(tensor.degree, tensor.knots, controls)
     };

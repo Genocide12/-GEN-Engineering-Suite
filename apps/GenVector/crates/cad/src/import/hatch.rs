@@ -4,7 +4,7 @@
 
 use craft_geom::{Affine, Point, Vec2};
 use kurbo::{BezPath, PathEl};
-use vectorcraft_color::{GradientGeom, GradientKind};
+use genvector_color::{GradientGeom, GradientKind};
 
 use craft_dxf::model::{self, PatternLine};
 
@@ -411,7 +411,7 @@ fn col(c: model::Color) -> Col {
 
 /// The fill of gradient `g` over `boundary` (in the hatch's plane; `ocs` takes it to world
 /// coordinates), `own` standing in for colors the gradient lacks. The gradient runs at its angle
-/// across the boundary's extent in that direction. VectorCraft draws the named gradients this way:
+/// across the boundary's extent in that direction. GenVector draws the named gradients this way:
 /// `LINEAR` the first color to the second; `CYLINDER` the second color in the middle of the first;
 /// `SPHERICAL` a circle from the second color at the center to the first; `HEMISPHERICAL` the same
 /// circle centered on the bottom edge; `CURVED` the second color at the bottom to the first at the

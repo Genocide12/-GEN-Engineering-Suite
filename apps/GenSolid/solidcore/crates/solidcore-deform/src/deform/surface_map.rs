@@ -985,7 +985,7 @@ impl<'a> SurfaceToSurfaceMap<'a> {
     }
 
     /// Prove that for every `P ∈ x` the hit [`Self::project_direction`] returns lies by the
-    /// root the Krawczyk box `y` holds (tangency-labs/solidcraft#27930).
+    /// root the Krawczyk box `y` holds (tangency-labs/gensolid#27930).
     ///
     /// `map_point` takes the root Newton reaches from the nearest node of its grid, which
     /// across a tie between nodes need not be the root `enclose_base_uv` proved from the

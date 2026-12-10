@@ -1,4 +1,4 @@
-//! Read-only access to the skill documents shipped with SolidCraft.
+//! Read-only access to the skill documents shipped with GenSolid.
 
 use serde_json::{Map, Value};
 
@@ -10,46 +10,46 @@ struct Skill {
 // Exact names only: these are embedded documents, never filesystem paths to open.
 const SKILLS: &[Skill] = &[
     Skill {
-        name: "solidcraft-checking",
+        name: "gensolid-checking",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/SKILL.md"))),
-            ("reference/check-loop.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/check-loop.md"))),
-            ("reference/porting.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-checking/reference/porting.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-checking/SKILL.md"))),
+            ("reference/check-loop.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-checking/reference/check-loop.md"))),
+            ("reference/porting.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-checking/reference/porting.md"))),
         ],
     },
     Skill {
-        name: "solidcraft-editing",
-        files: &[("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-editing/SKILL.md")))],
+        name: "gensolid-editing",
+        files: &[("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-editing/SKILL.md")))],
     },
     Skill {
-        name: "solidcraft-mechanisms",
+        name: "gensolid-mechanisms",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/SKILL.md"))),
-            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-mechanisms/reference.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-mechanisms/SKILL.md"))),
+            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-mechanisms/reference.md"))),
         ],
     },
     Skill {
-        name: "solidcraft-modeling",
+        name: "gensolid-modeling",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/SKILL.md"))),
-            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-modeling/reference.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-modeling/SKILL.md"))),
+            ("reference.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-modeling/reference.md"))),
         ],
     },
     Skill {
-        name: "solidcraft-reporting",
+        name: "gensolid-reporting",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/SKILL.md"))),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-reporting/SKILL.md"))),
             (
                 "reference/report-template.md",
-                include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-reporting/reference/report-template.md")),
+                include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-reporting/reference/report-template.md")),
             ),
         ],
     },
     Skill {
-        name: "solidcraft-sheetmetal",
+        name: "gensolid-sheetmetal",
         files: &[
-            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/solidcraft-sheetmetal/SKILL.md"))),
-            ("reference.md", solidcraft_engine::doc::develop::SHEETMETAL_REFERENCE),
+            ("SKILL.md", include_str!(concat!(env!("OUT_DIR"), "/package-inputs/skills/gensolid-sheetmetal/SKILL.md"))),
+            ("reference.md", gensolid_engine::doc::develop::SHEETMETAL_REFERENCE),
         ],
     },
 ];

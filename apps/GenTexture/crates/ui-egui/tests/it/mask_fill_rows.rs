@@ -4,9 +4,9 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, ProceduralKind, Projection, ResolutionMode, Source};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::move_on_model::MoveOnModel;
+use gentexture_engine::core::{Channel, EffectKind, LayerId, ProceduralKind, Projection, ResolutionMode, Source};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::move_on_model::MoveOnModel;
 
 use crate::{BAKE_RESOLUTION, DRAG_STEP_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -20,16 +20,16 @@ const DRAG_MOVES: usize = 40;
 const MOVE_DRAG: egui::Vec2 = egui::vec2(-60.0, 0.0);
 
 /// The app with a paint layer whose mask holds one fill effect, that effect selected; the layer's and the effect's ids
-fn app_with_mask_fill(projection: &str) -> (Harness<'static, TextureCraftApp>, LayerId, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
-    let layer = LayerId(texturecraft_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].as_u64().unwrap());
-    let added = texturecraft_engine::execute(&mut session, "effect.add.fill", &json!({"layer": layer.0, "target": "mask", "projection": projection})).unwrap();
+fn app_with_mask_fill(projection: &str) -> (Harness<'static, GenTextureApp>, LayerId, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let layer = LayerId(gentexture_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].as_u64().unwrap());
+    let added = gentexture_engine::execute(&mut session, "effect.add.fill", &json!({"layer": layer.0, "target": "mask", "projection": projection})).unwrap();
     let effect = LayerId(added["effect"].as_u64().unwrap());
-    texturecraft_engine::execute(&mut session, "layer.select", &json!({"layer": layer.0, "target": effect.0})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.select", &json!({"layer": layer.0, "target": effect.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -37,20 +37,20 @@ fn app_with_mask_fill(projection: &str) -> (Harness<'static, TextureCraftApp>, L
     (harness, layer, effect)
 }
 
-fn mask_fill(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> (Source, Projection) {
+fn mask_fill(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> (Source, Projection) {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Fill { source, projection, .. } => (source.clone(), projection.clone()),
         other => panic!("not a mask fill: {other:?}"),
     }
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     harness.get_by_role_and_label(role, label).click();
     harness.run_steps(SETTLE_FRAMES);
 }
 
 /// Scrolls the `role` named `label` into view first, then clicks it
-fn click_below(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click_below(harness: &mut Harness<'_, GenTextureApp>, role: Role, label: &str) {
     harness.get_by_role_and_label(role, label).scroll_to_me();
     harness.run_steps(SETTLE_FRAMES);
     click(harness, role, label);
@@ -81,7 +81,7 @@ fn a_mask_fill_has_fill_symmetry_and_grayscale_tabs_and_its_slot_picks_the_sourc
     }
 
     // Resolution: the pattern is made at the texture set's size until another is picked
-    let resolution = |harness: &Harness<'_, TextureCraftApp>| match mask_fill(harness, effect).0 {
+    let resolution = |harness: &Harness<'_, GenTextureApp>| match mask_fill(harness, effect).0 {
         Source::Procedural { pattern, .. } => (pattern.resolution.mode, pattern.resolution.custom, pattern.resolution.factor),
         other => panic!("a procedural: {other:?}"),
     };
@@ -105,7 +105,7 @@ fn a_mask_fill_has_fill_symmetry_and_grayscale_tabs_and_its_slot_picks_the_sourc
 }
 
 /// A drag as a mouse sends it: press, hold still a frame, then small moves one per frame until released; `watch` looks at the app after each move
-fn mouse_drag_watching(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2, mut watch: impl FnMut(&Harness<'_, TextureCraftApp>)) {
+fn mouse_drag_watching(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2, mut watch: impl FnMut(&Harness<'_, GenTextureApp>)) {
     let button = |pos: Pos2, pressed: bool| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     harness.event(Event::PointerMoved(from));
     harness.run_steps(1);
@@ -142,17 +142,17 @@ fn a_mask_fills_projection_moves_on_the_model_and_resets_with_its_section() {
 /// A mask fill reading a content anchor point picks the channel it reads in its Grayscale card
 #[test]
 fn a_mask_fill_reading_a_content_anchor_picks_its_channel() {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
-    let low = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.2})).unwrap()["layer"].clone();
-    let anchor = texturecraft_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": low, "target": "content"})).unwrap()["effect"].clone();
-    let top = texturecraft_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].clone();
-    let added = texturecraft_engine::execute(&mut session, "effect.add.fill", &json!({"layer": top, "target": "mask", "anchor": anchor})).unwrap();
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let low = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({"roughness": 0.2})).unwrap()["layer"].clone();
+    let anchor = gentexture_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": low, "target": "content"})).unwrap()["effect"].clone();
+    let top = gentexture_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].clone();
+    let added = gentexture_engine::execute(&mut session, "effect.add.fill", &json!({"layer": top, "target": "mask", "anchor": anchor})).unwrap();
     let effect = LayerId(added["effect"].as_u64().unwrap());
-    texturecraft_engine::execute(&mut session, "layer.select", &json!({"layer": top, "target": effect.0})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.select", &json!({"layer": top, "target": effect.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     let Source::Anchor { channel, .. } = mask_fill(&harness, effect).0 else { panic!("an anchor source") };
@@ -169,23 +169,23 @@ fn a_mask_fill_reading_a_content_anchor_picks_its_channel() {
 #[test]
 fn an_inherited_mask_fill_lists_only_anchors_below_its_owner() {
     const BETWEEN: &str = "Edge wear between";
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     const BELOW: &str = "Edge wear below";
-    let low = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
-    texturecraft_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": low, "target": "content", "name": BELOW})).unwrap();
-    let source = texturecraft_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].clone();
-    let added = texturecraft_engine::execute(&mut session, "effect.add.fill", &json!({"layer": source, "target": "mask"})).unwrap();
+    let low = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
+    gentexture_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": low, "target": "content", "name": BELOW})).unwrap();
+    let source = gentexture_engine::execute(&mut session, "layer.add.paint", &json!({})).unwrap()["layer"].clone();
+    let added = gentexture_engine::execute(&mut session, "effect.add.fill", &json!({"layer": source, "target": "mask"})).unwrap();
     let effect = LayerId(added["effect"].as_u64().unwrap());
-    let between = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
-    let anchor = texturecraft_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": between, "target": "content"})).unwrap()["effect"].clone();
-    texturecraft_engine::execute(&mut session, "effect.set", &json!({"effect": anchor, "name": BETWEEN})).unwrap();
-    let instance = texturecraft_engine::execute(&mut session, "layer.instance", &json!({"layer": source})).unwrap()["layer"].clone();
-    texturecraft_engine::execute(&mut session, "layer.select", &json!({"layer": instance})).unwrap();
-    session.target = texturecraft_engine::StackTarget::Effect(effect);
+    let between = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
+    let anchor = gentexture_engine::execute(&mut session, "effect.add.anchor", &json!({"layer": between, "target": "content"})).unwrap()["effect"].clone();
+    gentexture_engine::execute(&mut session, "effect.set", &json!({"effect": anchor, "name": BETWEEN})).unwrap();
+    let instance = gentexture_engine::execute(&mut session, "layer.instance", &json!({"layer": source})).unwrap()["layer"].clone();
+    gentexture_engine::execute(&mut session, "layer.select", &json!({"layer": instance})).unwrap();
+    session.target = gentexture_engine::StackTarget::Effect(effect);
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
 

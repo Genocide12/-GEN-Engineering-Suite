@@ -1236,7 +1236,7 @@ impl UnitDiff for Runner {
 mod tests {
     use super::*;
 
-    /// The answer of a plane-first case of tangency-labs/solidcraft#17720.
+    /// The answer of a plane-first case of tangency-labs/gensolid#17720.
     #[derive(Clone, Copy)]
     enum Crossing {
         /// Two open arcs, one each side of the xz plane, from the bottom rim to the top.
@@ -1247,7 +1247,7 @@ mod tests {
         ArcOnTopRim([[f64; 3]; 2]),
     }
 
-    /// The four plane-first cases of tangency-labs/solidcraft#17720, with their answers. In
+    /// The four plane-first cases of tangency-labs/gensolid#17720, with their answers. In
     /// each the plane crosses a revolution about the z axis whose profile rises strictly in z.
     /// - `near-axis-parallel`: the plane `x = 1/2 + 1e-6 z` (to rounding) meets every
     ///   parallel circle of the barrel (radius 1 to 1.375) twice, at `cos(theta) = (1/2 +
@@ -1542,7 +1542,7 @@ mod tests {
     /// axis of a revolution about 2 across) is bigger than the default tolerance 5.15e-3
     /// but far smaller than `t`, a thousandth of the plane's size over its natural domain
     /// `[-1234567, 1234567]^2` (`|P(min) P(mid)| + |P(mid) P(max)|` along the diagonal,
-    /// `2 sqrt(2) 1234567`), the plane-first default before tangency-labs/solidcraft#17720.
+    /// `2 sqrt(2) 1234567`), the plane-first default before tangency-labs/gensolid#17720.
     /// Asked for at that tolerance, the plane-first intersection gives one touching point,
     /// deviation 0.2, past the default tolerance and within the caller's: an answer at the
     /// size the caller asked for, which `intersect_surfaces_within` keeps.
@@ -1595,7 +1595,7 @@ mod tests {
         assert_eq!(curves.len(), r.curves_3d.len(), "{name}");
     }
 
-    /// tangency-labs/solidcraft#17720 (replaces
+    /// tangency-labs/gensolid#17720 (replaces
     /// `wr51_plane_first_pairs_report_their_touching_point`, which asserted the lone touching
     /// point): with the plane first and the default tolerance, the intersection finds the
     /// crossing curves of [`PLANE_FIRST`], as the revolution-first order does, and
@@ -1646,7 +1646,7 @@ mod tests {
         ]
     }
 
-    /// tangency-labs/solidcraft#17720: the default tolerance is the same in either order
+    /// tangency-labs/gensolid#17720: the default tolerance is the same in either order
     /// (before, it was a thousandth of the first surface's size: 3.49e3 with a plane over
     /// its natural domain first). The revolutions are bounded and an extrusion's sweep is
     /// unbounded, so the plane, unbounded both ways, leaves the other surface's scale.
@@ -1665,7 +1665,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17720: the plane `x = 45/32` misses the barrel of
+    /// tangency-labs/gensolid#17720: the plane `x = 45/32` misses the barrel of
     /// `ssi-revolution-plane-near-profile-extremum`, whose profile is the cubic Bezier
     /// `x = 1 + 1.5 t (1 - t) <= 11/8` (`y = 0` at every control point), by `45/32 - 11/8 =
     /// 1/32`. Both orders report no intersection; the plane first used to report one
@@ -1684,7 +1684,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17720: the plane of `ssi-extrusion-plane-oblique` (normal
+    /// tangency-labs/gensolid#17720: the plane of `ssi-extrusion-plane-oblique` (normal
     /// `(0, -0.6, 0.8)`, so `z = 2 + 0.75 y`) is not parallel to the sweep `(0, 0, 5)`, and
     /// the sweep runs over `[-1234567, 1234567]`: every profile point `(x, y, 0)` lifts
     /// onto the plane at `z = 2 + 0.75 y`, one curve from `(0, 0, 2)` to `(3, 0, 2)` (the
@@ -1755,7 +1755,7 @@ mod tests {
     }
 
     /// The surfaces, natural domains and answer of a surface-pair case of
-    /// tangency-labs/solidcraft#17720 at the tolerance `tol` (`None`: the default), and
+    /// tangency-labs/gensolid#17720 at the tolerance `tol` (`None`: the default), and
     /// the API's curve count, which the case records.
     fn global_answer(
         name: &str,
@@ -1811,7 +1811,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17720: the rows whose curve count the default from both
+    /// tangency-labs/gensolid#17720: the rows whose curve count the default from both
     /// surfaces moved, replayed through the tube certificate: each curve is one
     /// component.
     #[test]
@@ -1832,7 +1832,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17720: `ssi-revolution-revolution-offset-axis` keeps its
+    /// tangency-labs/gensolid#17720: `ssi-revolution-revolution-offset-axis` keeps its
     /// one tangent curve, and the 4 touching points the first surface's default (5.15e-3)
     /// also returned are no contacts: a box about 2e-3 across in space around each holds
     /// no zero of `S1 - S2` (`certify::tube::no_zero`).

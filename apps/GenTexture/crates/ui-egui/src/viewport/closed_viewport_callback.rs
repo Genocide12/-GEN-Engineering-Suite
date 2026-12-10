@@ -1,5 +1,5 @@
 use eframe::egui_wgpu::{CallbackResources, CallbackTrait};
-use texturecraft_render::wgpu;
+use gentexture_render::wgpu;
 
 /// Let a deferred cache sample finish without a scene to draw.
 pub(super) struct ClosedViewportCallback;

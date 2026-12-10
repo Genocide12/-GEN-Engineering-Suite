@@ -2388,7 +2388,7 @@
     "shells": 64,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3455"
+      "tangency-labs/gensolid#3455"
     ],
     "volume_mm3": 801.9529,
     "what": "one combine of 64 separate pegs that do not touch: 36 s on truck, growing 4-9x per doubling; must finish in seconds"
@@ -2425,7 +2425,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3455"
+    "tangency-labs/gensolid#3455"
   ],
   "traced_ops": [
     "extrude",

@@ -26,13 +26,13 @@ use craft::ui::sections::{FooterAction, FooterBar, FooterOutput};
 use craft::ui::style::{DataColor, UiTokens};
 use egui::{Color32, Painter, Rect, Response, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, GradientKind, Paint, Swatch};
-use vectorcraft_doc::Document;
+use genvector_color::swatch::REGISTRATION;
+use genvector_color::{Color, GradientKind, Paint, Swatch};
+use genvector_doc::Document;
 
 use super::library_panel::{self, LibraryKind};
 use super::{active_paint, apply_click, color_json, proxy_cmd};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panel_drag::PanelDrag;
 
 mod actions;
@@ -142,7 +142,7 @@ pub(crate) struct Model {
 }
 
 impl Model {
-    fn art(app: &VectorcraftApp) -> Option<SelectedArt> {
+    fn art(app: &GenVectorApp) -> Option<SelectedArt> {
         app.session.active().map(|st| (st.uid, st.selection.objects.iter().map(|id| id.0).collect()))
     }
 
@@ -159,7 +159,7 @@ impl Model {
 
     /// Whether the selection is still the one the panel showed last: neither another document nor other art has been
     /// selected since, which [`Model::focus`] clears it for on the next pass.
-    fn selection_is_current(&self, app: &VectorcraftApp) -> bool {
+    fn selection_is_current(&self, app: &GenVectorApp) -> bool {
         let art = Self::art(app);
         self.seen.as_ref().is_none_or(|(last, _)| *last == art)
     }
@@ -167,7 +167,7 @@ impl Model {
     /// The swatch highlighted for the active paint (`active`): with art selected, its swatch; once the art is
     /// deselected, still that swatch, until another document shows or the paints for new art change (a swatch or
     /// colour picked with nothing selected). Deselecting doesn't jump to the swatch of the paint new art gets (White).
-    fn kept(&mut self, app: &VectorcraftApp, active: Option<String>) -> Option<String> {
+    fn kept(&mut self, app: &GenVectorApp, active: Option<String>) -> Option<String> {
         let Some(st) = app.session.active() else { return active };
         let p = &app.session.paint;
         let defaults = format!("{}|{:?}|{:?}|{}", st.uid, p.fill, p.stroke, app.session.fill_active);
@@ -187,7 +187,7 @@ impl Model {
 
     /// The swatch the browser scrolls to this pass, once: the active paint's swatch when it changed, or when other art
     /// was selected. Selecting other art also clears the panel's own selection, so its swatch is the one highlighted.
-    fn focus(&mut self, app: &VectorcraftApp, active: Option<&str>) -> Option<String> {
+    fn focus(&mut self, app: &GenVectorApp, active: Option<&str>) -> Option<String> {
         let art = Self::art(app);
         let reselected = self.seen.as_ref().is_some_and(|(last, _)| *last != art);
         if reselected {
@@ -240,7 +240,7 @@ pub(crate) struct BodyInputs {
 }
 
 impl BodyInputs {
-    pub(crate) fn of(app: &VectorcraftApp) -> Self {
+    pub(crate) fn of(app: &GenVectorApp) -> Self {
         let model = &app.ui.swatches_panel;
         let state = &model.state;
         let browser = &state.browser;
@@ -270,7 +270,7 @@ fn name_of(key: &SwatchKey) -> &str {
 
 /// The swatches and colour groups selected in the panel, in click order, without names that no longer exist
 /// (deleted, renamed or undone).
-pub(crate) fn selected(app: &VectorcraftApp) -> Vec<String> {
+pub(crate) fn selected(app: &GenVectorApp) -> Vec<String> {
     if app.ui.swatches_panel.state.selection.items.is_empty() {
         return vec![];
     }
@@ -278,13 +278,13 @@ pub(crate) fn selected(app: &VectorcraftApp) -> Vec<String> {
 }
 
 /// The names of the active document ([`Model::index`]); an empty index without a document.
-pub(crate) fn index_of(app: &VectorcraftApp) -> Arc<SwatchIndex> {
+pub(crate) fn index_of(app: &GenVectorApp) -> Arc<SwatchIndex> {
     app.session.active().map_or_else(Default::default, |st| app.ui.swatches_panel.index(&st.doc))
 }
 
 /// The swatches and color groups selected in `model`, as [`selected`] reads them from the app's panel, looked up in
 /// `index`, the active document's names.
-fn selected_in(app: &VectorcraftApp, model: &Model, index: &SwatchIndex) -> Vec<String> {
+fn selected_in(app: &GenVectorApp, model: &Model, index: &SwatchIndex) -> Vec<String> {
     let Some(st) = app.session.active() else { return vec![] };
     let mut names = model.names();
     names.retain(|n| n == REGISTRATION || index.name_taken(&st.doc, n));
@@ -359,7 +359,7 @@ fn registration_entry() -> SwatchEntry {
 /// The panel's groups for the kind filter and the find field's `query` (a case-insensitive name match; a colour
 /// group whose name matches shows all its swatches). The first group holds the swatches outside any colour group:
 /// None first, then Registration, then the rest (the reference app's order). `index` holds the active document's names.
-fn groups(app: &VectorcraftApp, index: &SwatchIndex, kind: Kind, query: &str) -> Vec<SwatchGroup> {
+fn groups(app: &GenVectorApp, index: &SwatchIndex, kind: Kind, query: &str) -> Vec<SwatchGroup> {
     let Some(st) = app.session.active() else { return vec![] };
     let d = &st.doc;
     let q = query.trim().to_lowercase();
@@ -388,11 +388,11 @@ fn groups(app: &VectorcraftApp, index: &SwatchIndex, kind: Kind, query: &str) ->
 /// The swatch the active paint comes from: a linked colour's global swatch (a tint's tint swatch when there is one),
 /// a process colour's swatch of that colour (a colour no swatch has: none, so text in a colour of its own highlights
 /// nothing), a gradient's gradient swatch, or None; nothing for selected images.
-fn active_swatch(app: &VectorcraftApp) -> Option<String> {
+fn active_swatch(app: &GenVectorApp) -> Option<String> {
     // Images and placed files have no fill or stroke: no swatch (not None).
     let st = app.session.active()?;
-    let unpainted = |id: &vectorcraft_doc::NodeId| {
-        st.doc.node(*id).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_) | vectorcraft_doc::NodeKind::PlacedDocument(_)))
+    let unpainted = |id: &genvector_doc::NodeId| {
+        st.doc.node(*id).is_some_and(|n| matches!(n.kind, genvector_doc::NodeKind::Image(_) | genvector_doc::NodeKind::PlacedDocument(_)))
     };
     if !st.selection.objects.is_empty() && st.selection.objects.iter().all(unpainted) {
         return None;
@@ -423,7 +423,7 @@ fn swatch_params(d: &Document, name: &str) -> Value {
 /// stop selected recolors the stop as dropping the swatch on it does, and with a freeform gradient point selected it
 /// recolors the point. A color swatch also becomes the Color Guide's base color, linked to the spot color it is or is a
 /// tint of.
-fn apply(app: &mut VectorcraftApp, name: &str, alt: bool) {
+fn apply(app: &mut GenVectorApp, name: &str, alt: bool) {
     let Some(d) = app.session.active().map(|st| &st.doc) else { return };
     let mut params = swatch_params(d, name);
     let color = if name == REGISTRATION { Paint::registration().color() } else { d.swatch(name).and_then(|s| s.paint.color()) };
@@ -446,7 +446,7 @@ const POPOVER_COLUMNS: u16 = 8;
 
 /// The panel's body: the proxy, Recent Colors, the browser and the footer. `columns` is the grid's width in swatches
 /// where the body takes its width from its content (a popover); 0 where it is given its width (the panel).
-fn body(app: &mut VectorcraftApp, ui: &mut Ui, columns: u16) {
+fn body(app: &mut GenVectorApp, ui: &mut Ui, columns: u16) {
     if app.session.active().is_none() {
         super::empty_state(ui, "swatch-book", tl!("No document"), tl!("Open a document to see its swatches."));
         return;
@@ -499,7 +499,7 @@ fn body(app: &mut VectorcraftApp, ui: &mut Ui, columns: u16) {
     let document = st.uid;
     let reverts = st.reverts;
     let foot = Footer::of(app, &model, &index, held);
-    let shown_app: &VectorcraftApp = app;
+    let shown_app: &GenVectorApp = app;
     let search = model.show_find;
     let state = &mut model.state;
     // The browser fills the room the footer leaves, so the footer stays in view under the swatches. The body can run
@@ -570,7 +570,7 @@ fn shown_keys(groups: &[SwatchGroup]) -> Vec<SwatchKey> {
 
 /// Runs a browser event over the `shown` rows (a click on a swatch comes as the panel's `used`): a double click opens
 /// its editor, a row menu item runs on its row, and drops and reorders change the document.
-fn on_event(app: &mut VectorcraftApp, shown: &[SwatchKey], event: PresetEvent<SwatchKey>) {
+fn on_event(app: &mut GenVectorApp, shown: &[SwatchKey], event: PresetEvent<SwatchKey>) {
     match event {
         PresetEvent::Activate { key, .. } => activate(app, &key),
         PresetEvent::Menu { target, command, .. } => menu_command(app, &target, &command),
@@ -586,7 +586,7 @@ fn on_event(app: &mut VectorcraftApp, shown: &[SwatchKey], event: PresetEvent<Sw
 }
 
 /// A double click or Enter: Swatch Options for a swatch, Edit or Apply Color Group for a group.
-fn activate(app: &mut VectorcraftApp, key: &SwatchKey) {
+fn activate(app: &mut GenVectorApp, key: &SwatchKey) {
     match key {
         SwatchKey::Group(g) => actions::edit_group(app, g),
         // PLAN: the sheet sends a pattern swatch to `object.pattern.edit`; production opens Swatch Options for it.
@@ -600,7 +600,7 @@ fn activate(app: &mut VectorcraftApp, key: &SwatchKey) {
 /// The row menu's items for `key`: item actions target the clicked swatch or color group, independently of the paint
 /// or other selected rows. A swatch or group can be deleted while its menu is open, so the document is asked each pass.
 /// `index` holds the active document's names.
-fn row_items(app: &VectorcraftApp, index: &SwatchIndex, key: &SwatchKey) -> Vec<Entry<String>> {
+fn row_items(app: &GenVectorApp, index: &SwatchIndex, key: &SwatchKey) -> Vec<Entry<String>> {
     let (items, enabled) = match key {
         SwatchKey::Swatch(name) => (
             vec![("options", tl!("Swatch Options…")), ("duplicate", tl!("Duplicate Swatch")), ("delete", tl!("Delete Swatch"))],
@@ -621,7 +621,7 @@ fn row_items(app: &VectorcraftApp, index: &SwatchIndex, key: &SwatchKey) -> Vec<
 }
 
 /// Runs row menu item `command` on the clicked row `key`.
-fn menu_command(app: &mut VectorcraftApp, key: &SwatchKey, command: &str) {
+fn menu_command(app: &mut GenVectorApp, key: &SwatchKey, command: &str) {
     match (key, command) {
         (SwatchKey::Swatch(name), "options") => {
             app.run("ui.swatchOptions", json!({"name": name})).ok();
@@ -726,7 +726,7 @@ fn pattern_thumb_in(doc: &Document, cx: &ContentPainterCx<'_>, r: Rect, paint: &
 
 /// The swatch image of pattern `name` in `doc`, `px` pixels square; `None` when `doc` has no such pattern.
 fn pattern_image(doc: &Document, name: &str, px: u32) -> Option<egui::ColorImage> {
-    vectorcraft_render::render_pattern_swatch_words(doc, name, px).map(crate::canvas::color_image_owned)
+    genvector_render::render_pattern_swatch_words(doc, name, px).map(crate::canvas::color_image_owned)
 }
 
 /// The red of None's slash on a swatch tile and of a disabled opacity mask's cross, drawn on the document's white or
@@ -868,7 +868,7 @@ pub(super) fn kind_icons(paint: &Paint, global: bool, spot: bool) -> Vec<(IconSp
 }
 
 /// The kind icons of swatch row `name`, looked up in `index`, the active document's names.
-fn row_icons(app: &VectorcraftApp, index: &SwatchIndex, name: &str) -> Vec<(IconSpec<'static>, String)> {
+fn row_icons(app: &GenVectorApp, index: &SwatchIndex, name: &str) -> Vec<(IconSpec<'static>, String)> {
     let Some(st) = app.session.active() else { return vec![] };
     let Some(s) = index.swatch(&st.doc, name) else { return vec![] };
     let (paint, global, spot) = shown(&st.doc, index, s);
@@ -919,7 +919,7 @@ struct Footer {
 impl Footer {
     /// The footer's state for the panel `model`, which is out of the app while the swatch browser borrows it, with
     /// `held` from the drag check ([`Footer::held`]); `index` holds the active document's names.
-    fn of(app: &VectorcraftApp, model: &Model, index: &SwatchIndex, held: bool) -> Self {
+    fn of(app: &GenVectorApp, model: &Model, index: &SwatchIndex, held: bool) -> Self {
         let sel = selected_in(app, model, index);
         let del = actions::deletable_in(app, index, &sel);
         let opts = actions::editable(app, &sel);
@@ -966,7 +966,7 @@ impl Footer {
 }
 
 /// Runs what the footer reported: a pressed action, a drop on New Swatch or Delete, or a menu it opened.
-fn on_footer(app: &mut VectorcraftApp, ui: &mut Ui, footer: Footer, out: FooterOutput) {
+fn on_footer(app: &mut GenVectorApp, ui: &mut Ui, footer: Footer, out: FooterOutput) {
     let Footer { sel, kind, del, opts, group, .. } = footer;
     match out.picked {
         Some(DELETE) if !del.is_empty() => actions::delete(app, del, out.mods.alt),
@@ -1002,12 +1002,12 @@ fn on_footer(app: &mut VectorcraftApp, ui: &mut Ui, footer: Footer, out: FooterO
     popup(ui, tl!("Swatch Libraries"), out.responses.get(LIBRARIES), |ui| library_panel::library_menu::<SwatchLibraries>(app, ui));
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     body(app, ui, 0);
 }
 
 /// The color group selected alone in the panel (what Color Group Options opens on), if any.
-pub(crate) fn sole_selected_group(app: &VectorcraftApp) -> Option<String> {
+pub(crate) fn sole_selected_group(app: &GenVectorApp) -> Option<String> {
     if !app.ui.swatches_panel.selection_is_current(app) {
         return None;
     }
@@ -1020,7 +1020,7 @@ pub(crate) fn sole_selected_group(app: &VectorcraftApp) -> Option<String> {
 /// such a name is not selected in its place. The steps of a `command.batch` are followed in order up to the first step
 /// that is not one of [`KEEPS_GROUPS`]: such a step may switch documents or replace a group, and the selection stays as
 /// it is from there.
-pub(crate) fn after_command(app: &mut VectorcraftApp, id: &str, params: &Value, reply: &Value) {
+pub(crate) fn after_command(app: &mut GenVectorApp, id: &str, params: &Value, reply: &Value) {
     match id {
         "swatch.renameGroup" | "swatch.editGroup" => {
             if let (Some(old), Some(new)) = (params["group"].as_str(), reply["name"].as_str()) {
@@ -1078,7 +1078,7 @@ const KEEPS_GROUPS: &[&str] = &[
 /// The panel in a Fill/Stroke chip popover (the Control bar's and Properties'): the same body, under the popover's own
 /// scope so it can be open beside the panel. The grid is [`POPOVER_COLUMNS`] swatches wide, so the popover is as tall
 /// as its swatches at that width and scrolls only when they need more room than the window has.
-pub(crate) fn popover(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn popover(app: &mut GenVectorApp, ui: &mut Ui) {
     body(app, ui, POPOVER_COLUMNS);
 }
 

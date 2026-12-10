@@ -357,7 +357,7 @@ fn rounds_of(b: &Brep) -> Vec<(FaceId, Surface)> {
 }
 
 /// The body reopened: each round rebuilt from its record (re-certified), as a design read
-/// back from SolidCraft's record is. Returns the rebuilt rounds.
+/// back from GenSolid's record is. Returns the rebuilt rounds.
 ///
 /// Each rebuilt round is owned by its face, as every face surface is upstream
 /// (`SmFace::SetSurface` sets it). The surface keeps the face's identity and its edge uses'
@@ -816,8 +816,8 @@ fn a_reopened_round_measurably_off_its_net_is_the_operand_on_s() {
     assert!((v0 - v1).abs() <= 1e-12 * v0, "volumes {v0} and {v1}");
 }
 
-/// The kernel SolidCraft runs: every fix on.
-fn solidcraft_kernel() -> Kernel {
+/// The kernel GenSolid runs: every fix on.
+fn gensolid_kernel() -> Kernel {
     let mut fixes = UpstreamFixes::default();
     for &name in UpstreamFixes::NAMES {
         *fixes.flag_mut(name).unwrap() = true;
@@ -846,7 +846,7 @@ fn solidcraft_kernel() -> Kernel {
 #[test]
 fn a_round_on_a_reopened_round_lies_on_it() {
     {
-        let mut k = solidcraft_kernel();
+        let mut k = gensolid_kernel();
         let mut b = chamfered_box(&mut k);
         let rounds: Vec<(FaceId, Surface)> = reopen(&k, &mut b);
         assert_eq!(rounds.len(), 2, "the rounds");

@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-formats"
-description = "TextureCraft file formats: mesh import (glTF, FBX, COLLADA, USD, OBJ, PLY, STL), glTF/USD/OBJ mesh export, texture export presets, the .tcraft project file"
+name = "gentexture-formats"
+description = "GenTexture file formats: mesh import (glTF, FBX, COLLADA, USD, OBJ, PLY, STL), glTF/USD/OBJ mesh export, texture export presets, the .tcraft project file"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,10 +17,10 @@ craft-mesh = { workspace = true }
 craft-mcmat = { workspace = true }
 craft-tcraft = { workspace = true }
 craft-zip = { workspace = true }
-texturecraft-core = { workspace = true }
-texturecraft-texel = { workspace = true }
-texturecraft-geom = { workspace = true }
-texturecraft-compose = { workspace = true }
+gentexture-core = { workspace = true }
+gentexture-texel = { workspace = true }
+gentexture-geom = { workspace = true }
+gentexture-compose = { workspace = true }
 image = { workspace = true }
 png = "0.18"
 bytemuck = { workspace = true, features = ["extern_crate_alloc"] }

@@ -2,10 +2,10 @@
 //! stroke paints what lies beneath the filter, so the new paint goes through it.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget, execute};
+use gentexture_engine::core::{Channel, EffectKind, LayerId};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, StackTarget, execute};
 
 const RES: f32 = 256.0;
 
@@ -41,7 +41,7 @@ fn add_filter(s: &mut Session, filter: &str, target: &str) -> LayerId {
     e
 }
 
-fn kinds(effects: &[texturecraft_engine::core::Effect]) -> Vec<&'static str> {
+fn kinds(effects: &[gentexture_engine::core::Effect]) -> Vec<&'static str> {
     effects.iter().map(|e| if matches!(e.kind, EffectKind::Paint) { "paint" } else { "other" }).collect()
 }
 

@@ -1,7 +1,7 @@
 //! The rounds that overflow go first, and the rounds that go second meet them as one blend:
 //! [`solidcore_ops::blend`] hands its second pass the faces its first made (the kernel's
 //! `FilletSession::add_earlier_pass_face`), so a round running on into a first round's end
-//! is not capped at a smooth vertex. On SolidCraft's own inputs (the kernel's issue 2364
+//! is not capped at a smooth vertex. On GenSolid's own inputs (the kernel's issue 2364
 //! files, its rig's blend-call dumps): the plate (fillets/5158) and the notched block
 //! (fillets/1080). Each value is the kernel's own two-pass build of the same rounds
 //! (`crates/solidcore/tests/issue_2364_alpha1_ends.rs`); with the cap the plate has 2 pi - 16/3
@@ -11,8 +11,8 @@
 
 /// #16735's leak checks on a body read into the kernel: test code measuring geometry, which
 /// this crate itself does not (docs/layers.md §4).
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 #[path = "../../solidcore/tests/support/volume_leak.rs"]
 #[allow(clippy::disallowed_methods)]
@@ -29,11 +29,11 @@ use solidcore::Vec3;
 use solidcore_ops::{blend, session, Blend, Body, CheckLevel, Corners};
 
 const PLATE: &[u8] =
-    include_bytes!("../../solidcore/tests/data/issue_2364_solidcraft_5158_plate.smb");
+    include_bytes!("../../solidcore/tests/data/issue_2364_gensolid_5158_plate.smb");
 const NOTCHED: &[u8] =
-    include_bytes!("../../solidcore/tests/data/issue_2364_solidcraft_1080_notched_block.smb");
+    include_bytes!("../../solidcore/tests/data/issue_2364_gensolid_1080_notched_block.smb");
 
-/// SolidCraft's rig set at the time of the kernel's check: every fix but those listed.
+/// GenSolid's rig set at the time of the kernel's check: every fix but those listed.
 fn fixes() {
     let off = ["fillet_round_on_round_as_definition"];
     let on = solidcore::kernel::UpstreamFixes::NAMES
@@ -132,7 +132,7 @@ fn the_notched_block_s_second_rounds_meet_the_first() {
 }
 
 /// A 60 x 40 plate with corners of radius 8, `h` thick, and its top outline: its four sides and
-/// four corner arcs, one tangent chain (tangency-labs/solidcraft#10843: a mask's 1.1 rim with a
+/// four corner arcs, one tangent chain (tangency-labs/gensolid#10843: a mask's 1.1 rim with a
 /// 1.3 round round its top).
 fn rounded_plate(h: f64) -> (Body, Vec<usize>) {
     use solidcore_ops::sweep::{extrude, Curve, DraftCorner};
@@ -213,7 +213,7 @@ fn rounded_plate_volume(r: f64, h: f64) -> f64 {
     h * (2400.0 - (4.0 - PI) * 64.0) - 136.0 * area - 2.0 * PI * (8.0 * area - moment)
 }
 
-/// tangency-labs/solidcraft#10843: the 1.1 plate's top outline rounded past its thickness in one
+/// tangency-labs/gensolid#10843: the 1.1 plate's top outline rounded past its thickness in one
 /// call. Each round overflows the wall below it, whose foot is a cliff: the round is built on the
 /// walls continued and trimmed where it crosses the bottom face, so the walls go and the sharp
 /// edge moves down to the bottom (generic-blend.md §3.4). Each of the eight edges is first
@@ -225,7 +225,7 @@ fn rounded_plate_volume(r: f64, h: f64) -> f64 {
 /// at each radius (`rounded_plate_volume`; MEASURED within 1e-15 of it).
 #[test]
 fn a_plate_s_whole_top_rounded_past_its_thickness_is_trimmed_at_its_bottom() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let h = 1.1;
     for r in [1.0, 1.1, 1.3, 2.0] {
         let (b, edges) = rounded_plate(h);
@@ -247,7 +247,7 @@ fn a_plate_s_whole_top_rounded_past_its_thickness_is_trimmed_at_its_bottom() {
 #[test]
 fn a_plate_s_side_alone_rounded_past_its_thickness_is_refused_naming_its_thickness() {
     use solidcore_ops::{Error, FitKind};
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let h = 1.1;
     let (b, edges) = rounded_plate(h);
     let front = edges[0];
@@ -275,7 +275,7 @@ fn a_plate_s_side_alone_rounded_past_its_thickness_is_refused_naming_its_thickne
 #[test]
 fn a_plate_s_corner_arc_alone_reports_the_radius_that_fits() {
     use solidcore_ops::{Error, FitKind, RoomReason};
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let h = 1.1;
     let (b, edges) = rounded_plate(h);
     let arc = edges[4];
@@ -302,7 +302,7 @@ fn a_bore_near_the_corner_blocks_the_wall_height_certificate() {
     use solidcore_ops::boolean::boolean;
     use solidcore_ops::{make_cylinder, BooleanOp, Error, FitKind};
 
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let (plate, _) = rounded_plate(1.1);
     let diagonal = std::f64::consts::FRAC_1_SQRT_2;
     let z = 7.4 * diagonal;
@@ -325,7 +325,7 @@ fn a_bore_near_the_corner_blocks_the_wall_height_certificate() {
 }
 
 /// A round whose G^n section certificate starts with every first span unproved builds within
-/// its work budget (SolidCraft's fuzz `atomic_commands`, seed 2: its body `b27` as the rig's
+/// its work budget (GenSolid's fuzz `atomic_commands`, seed 2: its body `b27` as the rig's
 /// export gives it, edges 28 and 22 of the five-edge tangent chain at their record indices,
 /// rounded 2.99). Edge 28's face is a 3 mm round already in the body, so the ball's offset tube
 /// is 0.01 across, near the focal distance. Before the certificate kept the offset's
@@ -342,7 +342,7 @@ fn a_bore_near_the_corner_blocks_the_wall_height_certificate() {
 fn the_fuzz_round_near_a_focal_distance_builds_within_its_budget() {
     use solidcore_ops::blend::{blend_ordered, BlendOptions};
     use std::io::Read;
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let gz: &[u8] = include_bytes!("data/atomic_seed2_b27.bodies.json.gz");
     let mut text = String::new();
     flate2::read::GzDecoder::new(gz)

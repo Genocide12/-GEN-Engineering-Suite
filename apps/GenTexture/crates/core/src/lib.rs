@@ -1,8 +1,8 @@
-//! # texturecraft-core
+//! # gentexture-core
 //!
-//! The TextureCraft document model: a [`Project`] holds texture sets (one per mesh material),
+//! The GenTexture document model: a [`Project`] holds texture sets (one per mesh material),
 //! each with a stack of [`Layer`]s (paint, fill, group) whose channels blend with one of
-//! the [`BlendMode`]s. Pure data with serde; pixels live in `texturecraft-texel` images
+//! the [`BlendMode`]s. Pure data with serde; pixels live in `gentexture-texel` images
 //! owned by the engine. [`blend`] is the CPU reference for every blend mode.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -179,6 +179,6 @@ pub enum CoreError {
 pub type Result<T> = std::result::Result<T, CoreError>;
 
 /// Product name for user-facing text.
-pub const APP_NAME: &str = "TextureCraft";
+pub const APP_NAME: &str = "GenTexture";
 /// Native project file extension.
 pub const PROJECT_EXT: &str = "tcraft";

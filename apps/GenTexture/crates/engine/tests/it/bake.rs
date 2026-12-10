@@ -1,9 +1,9 @@
 //! Bake commands, mesh assets and project persistence
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BackfaceMode, BakedMap, CurvatureMethod, PositionMode, RayDistribution, RaySettings, SelfOcclusion};
-use texturecraft_engine::geom::{Mesh, primitives};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{BackfaceMode, BakedMap, CurvatureMethod, PositionMode, RayDistribution, RaySettings, SelfOcclusion};
+use gentexture_engine::geom::{Mesh, primitives};
+use gentexture_engine::{Session, execute};
 
 fn plane_session() -> Session {
     let mesh = primitives::builtin("plane").unwrap();
@@ -25,7 +25,7 @@ fn obj(mesh: &Mesh, offset_y: f32, max_x: f32, rgb: [f32; 3]) -> String {
 }
 
 fn temp_file(name: &str, text: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("texturecraft-bake-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-bake-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, text).unwrap();
@@ -173,7 +173,7 @@ fn bake_settings_apply_atomically() {
     assert_eq!(result.as_array().map(Vec::len), Some(2));
 
     for texture_set in &session.doc.project.texture_sets {
-        assert_eq!(texture_set.bake.common.antialiasing, texturecraft_core::BakeAntialiasing::Subsampling4x4);
+        assert_eq!(texture_set.bake.common.antialiasing, gentexture_core::BakeAntialiasing::Subsampling4x4);
         assert_eq!(texture_set.bake.maps.enabled().collect::<Vec<_>>(), [BakedMap::BentNormal, BakedMap::Opacity]);
     }
 
@@ -209,7 +209,7 @@ fn bake_settings_apply_atomically() {
 fn current_ui_parameters_preserve_nested_model_settings() {
     let mut session = plane_session();
     let settings = &mut session.doc.project.texture_sets[0].bake;
-    settings.common.resolution_height = Some(texturecraft_core::BakeResolution::R1024);
+    settings.common.resolution_height = Some(gentexture_core::BakeResolution::R1024);
     settings.common.apply_diffusion = false;
     settings.high_poly.ignore_backface_suffix = "_open".into();
     settings.cage.relative_to_bounding_box = false;
@@ -242,7 +242,7 @@ fn current_ui_parameters_preserve_nested_model_settings() {
 
 #[test]
 fn complete_model_edits_round_trip_and_preserve_texture_set_selection() {
-    use texturecraft_core::{BakeResolution, HeightNormalization, IdColorGenerator, IdColorSource};
+    use gentexture_core::{BakeResolution, HeightNormalization, IdColorGenerator, IdColorSource};
 
     let mut session = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
     execute(&mut session, "bake.settings", &json!({"ts": 1, "enabled": false})).unwrap();
@@ -437,8 +437,8 @@ fn textured_glb(mesh: &Mesh, dy: f32, png: &[u8]) -> Vec<u8> {
 
 #[test]
 fn reimporting_a_low_poly_texture_changes_opacity_provenance() {
-    use texturecraft_engine::core::BakeChange;
-    use texturecraft_engine::formats::MeshFile;
+    use gentexture_engine::core::BakeChange;
+    use gentexture_engine::formats::MeshFile;
 
     let mesh = primitives::builtin("plane").unwrap();
     let name = "painted.glb";
@@ -484,7 +484,7 @@ fn opacity_samples_a_textured_gltf_high_poly() {
 /// USDZ opacity uses the UsdPreviewSurface texture alpha
 #[test]
 fn opacity_samples_a_textured_usdz_high_poly() {
-    use texturecraft_engine::formats::{ExportedFile, UsdFormat, usd_bytes};
+    use gentexture_engine::formats::{ExportedFile, UsdFormat, usd_bytes};
     let mut session = plane_session();
     let mut high = session.mesh.as_ref().clone();
     for p in &mut high.positions {
@@ -502,8 +502,8 @@ fn opacity_samples_a_textured_usdz_high_poly() {
 /// External glTF and USD textures remain available after saving the project
 #[test]
 fn opacity_samples_textures_next_to_a_high_poly() {
-    use texturecraft_engine::formats::{ExportedFile, UsdFormat, usd_bytes};
-    let dir = std::env::temp_dir().join(format!("texturecraft-bake-external-{}", std::process::id()));
+    use gentexture_engine::formats::{ExportedFile, UsdFormat, usd_bytes};
+    let dir = std::env::temp_dir().join(format!("gentexture-bake-external-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("tex")).unwrap();
     let low = plane_session().mesh.as_ref().clone();
 
@@ -559,7 +559,7 @@ fn opacity_samples_textures_next_to_a_high_poly() {
 pub(super) fn leaning_session(lean: bool) -> Session {
     let mut mesh = primitives::builtin("plane").unwrap();
     if lean {
-        mesh.normals = vec![texturecraft_engine::geom::glam::Vec3::new(0.6, 0.8, 0.0); mesh.positions.len()];
+        mesh.normals = vec![gentexture_engine::geom::glam::Vec3::new(0.6, 0.8, 0.0); mesh.positions.len()];
         mesh.compute_tangents();
     }
 
@@ -569,7 +569,7 @@ pub(super) fn leaning_session(lean: bool) -> Session {
     // Tests run in parallel, so each call needs its own folder
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("texturecraft-lean-test-{}-{call}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-lean-test-{}-{call}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let high = dir.join("high.obj");
     std::fs::write(&high, high_text).unwrap();
@@ -599,10 +599,10 @@ fn the_skew_map_is_saved_with_the_project() {
 
     // Invalid saved skew is skipped without preventing project load
     let mut pf = s.project_file();
-    pf.bake_paint.insert((0, texturecraft_core::BakePaintTarget::Skew), texturecraft_formats::BakePaintData { width: 1, height: 1, values: vec![f32::NAN] });
+    pf.bake_paint.insert((0, gentexture_core::BakePaintTarget::Skew), gentexture_formats::BakePaintData { width: 1, height: 1, values: vec![f32::NAN] });
     let opened = Session::from_project_file(pf).unwrap();
     assert!(
-        !opened.doc.bake_paint.contains_key(&(0, texturecraft_core::BakePaintTarget::Skew))
+        !opened.doc.bake_paint.contains_key(&(0, gentexture_core::BakePaintTarget::Skew))
             && opened.log.iter().any(|line| line.contains("skipped bake paint map")),
         "{:?}",
         opened.log
@@ -620,7 +620,7 @@ fn the_skew_map_steers_only_a_distance_cage_with_averaged_normals() {
     s.doc.project.texture_sets[0].bake.cage.average_normals = true;
     let cage = obj(&s.mesh.clone(), 0.05, f32::MAX, [1.0; 3]);
     s.set_cage_bytes("cage.obj", cage.into_bytes()).unwrap();
-    s.doc.project.texture_sets[0].bake.cage.kind = texturecraft_core::CageType::CustomFile;
+    s.doc.project.texture_sets[0].bake.cage.kind = gentexture_core::CageType::CustomFile;
     assert!(s.bake_task(0).unwrap().skew.is_none(), "a cage file sets the rays itself");
 }
 
@@ -631,25 +631,25 @@ fn painting_skew_widens_a_map_and_bad_strokes_change_nothing() {
     // The first stroke creates a black map at the requested size
     let r = execute(&mut s, "bake.skew.paint", &json!({ "points": [[0.5, 0.5]], "radius": 0.1, "size": 64 })).unwrap();
     assert_eq!(r["skew"]["width"], 64);
-    let map = s.doc.bake_paint.get(&(0, texturecraft_core::BakePaintTarget::Skew)).cloned().unwrap();
+    let map = s.doc.bake_paint.get(&(0, gentexture_core::BakePaintTarget::Skew)).cloned().unwrap();
     assert!(map.values.iter().any(|v| *v > 0.99) && map.values.contains(&0.0));
     let rev = s.revision;
 
     // Erasing retains the map size
     execute(&mut s, "bake.skew.paint", &json!({ "points": [[0.5, 0.5]], "radius": 0.2, "value": 0.0, "hardness": 1.0 })).unwrap();
-    let after = s.doc.bake_paint.get(&(0, texturecraft_core::BakePaintTarget::Skew)).cloned().unwrap();
+    let after = s.doc.bake_paint.get(&(0, gentexture_core::BakePaintTarget::Skew)).cloned().unwrap();
     assert_eq!(after.width, 64);
     assert!(after.values.iter().all(|v| *v < 0.01) && s.revision > rev);
 
     // Resizing preserves untouched constant values
     execute(&mut s, "bake.skew.set", &json!({ "value": 0.5 })).unwrap();
     execute(&mut s, "bake.skew.paint", &json!({ "points": [[0.1, 0.1]], "radius": 0.05, "size": 32 })).unwrap();
-    let wide = s.doc.bake_paint.get(&(0, texturecraft_core::BakePaintTarget::Skew)).cloned().unwrap();
+    let wide = s.doc.bake_paint.get(&(0, gentexture_core::BakePaintTarget::Skew)).cloned().unwrap();
     assert_eq!(wide.width, 32);
     assert!((wide.values[wide.values.len() / 2] - 0.5).abs() < 1e-5, "{}", wide.values[wide.values.len() / 2]);
 
     // Invalid strokes leave the map unchanged
-    let before = s.doc.bake_paint.get(&(0, texturecraft_core::BakePaintTarget::Skew)).cloned();
+    let before = s.doc.bake_paint.get(&(0, gentexture_core::BakePaintTarget::Skew)).cloned();
     for bad in [
         json!({}),
         json!({ "points": [] }),
@@ -663,7 +663,7 @@ fn painting_skew_widens_a_map_and_bad_strokes_change_nothing() {
     ] {
         assert!(execute(&mut s, "bake.skew.paint", &bad).is_err(), "{bad}");
     }
-    assert_eq!(s.doc.bake_paint.get(&(0, texturecraft_core::BakePaintTarget::Skew)).cloned(), before);
+    assert_eq!(s.doc.bake_paint.get(&(0, gentexture_core::BakePaintTarget::Skew)).cloned(), before);
 
     // Painted skew survives a project round trip
     let back = Session::from_project_bytes(&s.to_project_bytes().unwrap()).unwrap();
@@ -672,7 +672,7 @@ fn painting_skew_widens_a_map_and_bad_strokes_change_nothing() {
 
 #[test]
 fn bake_brush_strokes_are_undoable_and_continuations_merge() {
-    use texturecraft_core::BakePaintTarget;
+    use gentexture_core::BakePaintTarget;
     let mut session = plane_session();
     let key = (0, BakePaintTarget::Skew);
     execute(&mut session, "bake.skew.paint", &json!({"points": [[0.2, 0.2]], "radius": 0.1, "size": 64})).unwrap();
@@ -686,7 +686,7 @@ fn bake_brush_strokes_are_undoable_and_continuations_merge() {
 
 #[test]
 fn cage_paint_is_scoped_saved_and_undoable() {
-    use texturecraft_core::BakePaintTarget;
+    use gentexture_core::BakePaintTarget;
     let mut session = plane_session();
     let mut second_set = session.doc.project.texture_sets[0].clone();
     second_set.stack.clear();
@@ -726,7 +726,7 @@ fn a_failed_multi_set_bake_restores_settings_pixels_and_history() {
     let mut session = leaning_session(false);
     let mut second = session.doc.project.texture_sets[0].clone();
     second.stack.clear();
-    second.bake.cage.kind = texturecraft_core::CageType::CustomFile;
+    second.bake.cage.kind = gentexture_core::CageType::CustomFile;
     session.doc.project.texture_sets.push(second);
     let original = session.doc.clone();
     let history = session.history_labels();
@@ -739,7 +739,7 @@ fn a_failed_multi_set_bake_restores_settings_pixels_and_history() {
 
 #[test]
 fn obj_submesh_id_separates_objects_with_the_same_name_and_material() {
-    use texturecraft_engine::{core::IdColorSource, formats::import_mesh_bytes};
+    use gentexture_engine::{core::IdColorSource, formats::import_mesh_bytes};
     let file = b"o Part\nusemtl Shared\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 0.45 0\nvt 0 1\nf 1/1 2/2 3/3\no Part\nusemtl Shared\nv 2 0 0\nv 3 0 0\nv 2 1 0\nvt 0.5 0\nvt 0.95 0\nvt 0.5 1\nf 4/4 5/5 6/6";
     let mesh = import_mesh_bytes("parts.obj", file).unwrap().mesh;
     assert_eq!(mesh.materials.len(), 1);
@@ -787,7 +787,7 @@ fn changing_the_mesh_keeps_the_bake_setup_and_marks_the_project_changed() {
 
     assert_ne!(s.mesh_id, mesh_id, "the session is on a new mesh");
     assert_eq!(s.doc.bake_meshes.high.len(), 1, "the high poly stays");
-    assert!(s.doc.bake_paint.keys().any(|(_, target)| *target == texturecraft_engine::core::BakePaintTarget::Skew), "the skew map stays");
+    assert!(s.doc.bake_paint.keys().any(|(_, target)| *target == gentexture_engine::core::BakePaintTarget::Skew), "the skew map stays");
     assert!(s.modified, "the project differs from the saved one");
     assert_eq!(s.images.len(), 1, "image resources are decoded in the new session");
 }

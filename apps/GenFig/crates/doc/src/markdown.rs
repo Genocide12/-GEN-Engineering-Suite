@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_color::Color;
+use genfig_color::Color;
 
 use crate::{CodeLanguage, MAX_LIST_INDENT, NodeId};
 
@@ -29,9 +29,9 @@ pub const MD_LINK: Color = Color::from_rgb8_const(0x0A, 0x55, 0xC8);
 /// A link to a layer or variable that is gone: 6.5:1 on the paper, and struck through, so colour
 /// is not the only sign.
 pub const MD_BROKEN: Color = Color::from_rgb8_const(0xB3, 0x26, 0x1E);
-/// What a link to a variable starts with: `figcraft://variable/<id>` (a layer's is
+/// What a link to a variable starts with: `genfig://variable/<id>` (a layer's is
 /// [`NodeId::LINK_PREFIX`]).
-pub const MD_VARIABLE_LINK: &str = "figcraft://variable/";
+pub const MD_VARIABLE_LINK: &str = "genfig://variable/";
 
 /// What a document's link points at in its own file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub enum MdTarget {
     Bad,
 }
 
-/// The layer or variable link `url` is (`figcraft://node/<id>`, `figcraft://variable/<id>`); None
+/// The layer or variable link `url` is (`genfig://node/<id>`, `genfig://variable/<id>`); None
 /// for any other address.
 pub fn md_target(url: &str) -> Option<MdTarget> {
     if let Some(id) = url.strip_prefix(NodeId::LINK_PREFIX) {

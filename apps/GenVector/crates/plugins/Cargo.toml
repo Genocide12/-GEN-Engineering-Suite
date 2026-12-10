@@ -1,6 +1,6 @@
 [package]
-name = "vectorcraft-plugins"
-description = "Sandboxed plug-ins for VectorCraft: a resource-limited wasmi host for object filters and live effects, and JavaScript object filters"
+name = "genvector-plugins"
+description = "Sandboxed plug-ins for GenVector: a resource-limited wasmi host for object filters and live effects, and JavaScript object filters"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,8 +10,8 @@ workspace = true
 
 [dependencies]
 craft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
+genvector-color = { workspace = true }
+genvector-doc = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -22,7 +22,7 @@ craft-vectorcraft-format = { workspace = true }
 sha2 = { version = "0.10", default-features = false }
 thiserror = { workspace = true }
 # The interpreter of JavaScript plug-ins (`js.rs`).
-vectorcraft-js = { workspace = true }
+genvector-js = { workspace = true }
 wasmi = { workspace = true }
 wasmparser = { workspace = true }
 # The monotonic clock of run deadlines and the first-view budget: `std::time::Instant` on the
@@ -37,10 +37,10 @@ rustix = { workspace = true, features = ["std", "fs"] }
 
 [dev-dependencies]
 wat = { workspace = true }
-# The `steady` gate vectorcraft-engine's tests turn on, also when this crate is tested without
-# vectorcraft-engine (`cargo xtask ci shard`).
-vectorcraft-plugins = { path = ".", features = ["test-steady"] }
+# The `steady` gate genvector-engine's tests turn on, also when this crate is tested without
+# genvector-engine (`cargo xtask ci shard`).
+genvector-plugins = { path = ".", features = ["test-steady"] }
 
 [features]
-# `vectorcraft_plugins::steady` for other crates' tests (dev-dependencies only).
+# `genvector_plugins::steady` for other crates' tests (dev-dependencies only).
 test-steady = []

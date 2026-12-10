@@ -13,9 +13,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use effectcraft_project::render_queue::AudioOutput;
-use effectcraft_project::render_queue::RenderQueueItem;
-use effectcraft_project::{Comp, Footage, FootageKind, Item, ItemId, ItemKind, Layer, LayerId, LayerSource, Value};
+use geneffect_project::render_queue::AudioOutput;
+use geneffect_project::render_queue::RenderQueueItem;
+use geneffect_project::{Comp, Footage, FootageKind, Item, ItemId, ItemKind, Layer, LayerId, LayerSource, Value};
 
 use super::availability;
 use crate::Session;
@@ -97,7 +97,7 @@ impl Session {
     /// Replacement controls that the instance overrides). The render shows these in place of the
     /// footage of the nested composition's layers.
     fn replaced_media(&self, layer: &Layer, nested: ItemId) -> Replaced {
-        use effectcraft_project::essential::{self, EgKind};
+        use geneffect_project::essential::{self, EgKind};
         let over = essential::overridden(layer);
         let Some(g) = essential::group(layer).filter(|_| !over.is_empty()) else { return Vec::new() };
         let Some(eg) = self.project.comp(nested).and_then(|c| c.essential.as_ref()) else { return Vec::new() };
@@ -156,7 +156,7 @@ impl Session {
             && match queued.output.audio {
                 AudioOutput::On => true,
                 AudioOutput::Off => false,
-                AudioOutput::Auto => effectcraft_render::audio::comp_has_audio(&self.project, queued.comp),
+                AudioOutput::Auto => geneffect_render::audio::comp_has_audio(&self.project, queued.comp),
             }
     }
 

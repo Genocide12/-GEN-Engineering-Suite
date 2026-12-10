@@ -255,10 +255,10 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#18284"
+      "tangency-labs/gensolid#18284"
     ],
     "volume_mm3": 79175.056296548,
-    "what": "a closed shell (no face removed, 2 mm wall) of a 100x100x50 block with two r 10 h 20 bosses on top whose centres stand 10 mm apart, so their insets r 8 still overlap: the inset arc's end crosses the cylinders' seam (SolidCraft's 35.13 deg), where the shell once refused it (LoopGapUncertified)"
+    "what": "a closed shell (no face removed, 2 mm wall) of a 100x100x50 block with two r 10 h 20 bosses on top whose centres stand 10 mm apart, so their insets r 8 still overlap: the inset arc's end crosses the cylinders' seam (GenSolid's 35.13 deg), where the shell once refused it (LoopGapUncertified)"
   },
   "expressible": true,
   "operation_expressible": true,
@@ -292,7 +292,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#18284"
+    "tangency-labs/gensolid#18284"
   ],
   "traced_ops": [
     "extrude",
@@ -305,6 +305,6 @@
     "shell"
   ],
   "ungraded": [],
-  "what": "a closed shell (no face removed, 2 mm wall) of a 100x100x50 block with two r 10 h 20 bosses on top whose centres stand 10 mm apart, so their insets r 8 still overlap: the inset arc's end crosses the cylinders' seam (SolidCraft's 35.13 deg), where the shell once refused it (LoopGapUncertified)",
+  "what": "a closed shell (no face removed, 2 mm wall) of a 100x100x50 block with two r 10 h 20 bosses on top whose centres stand 10 mm apart, so their insets r 8 still overlap: the inset arc's end crosses the cylinders' seam (GenSolid's 35.13 deg), where the shell once refused it (LoopGapUncertified)",
   "why_not": []
 }

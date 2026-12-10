@@ -6,7 +6,7 @@ use super::*;
 fn context() -> egui::Context {
     install_tables();
     let ctx = egui::Context::default();
-    solidcraft_look::fonts::install(&ctx);
+    gensolid_look::fonts::install(&ctx);
     ctx
 }
 
@@ -22,12 +22,12 @@ fn frame(ctx: &egui::Context, gallery: &mut Gallery, events: Vec<egui::Event>) -
 
 #[test]
 fn described_ui_page_presents_the_gallery_snapshot() {
-    let snapshot: solidcraft_ui_intent::Described = serde_json::from_str(include_str!("pages/described.json")).unwrap();
-    solidcraft_ui_intent::validate(&snapshot.root).unwrap();
+    let snapshot: gensolid_ui_intent::Described = serde_json::from_str(include_str!("pages/described.json")).unwrap();
+    gensolid_ui_intent::validate(&snapshot.root).unwrap();
     let ctx = context();
     let mut gallery = Gallery::new(&ctx);
     gallery.page = PAGES.iter().position(|page| page.id == "described-ui").unwrap();
-    assert_eq!(solidcraft_ui_text::tr_by_id(PAGES[gallery.page].title), "Described UI");
+    assert_eq!(gensolid_ui_text::tr_by_id(PAGES[gallery.page].title), "Described UI");
     frame(&ctx, &mut gallery, vec![]);
     let mut visible = std::collections::BTreeSet::new();
     for i in 0..45 {
@@ -91,7 +91,7 @@ fn reports_gallery_has_four_crash_cards_one_expanded_and_translated_actions() {
     gallery.page = PAGES.iter().position(|page| page.id == "reports").unwrap();
     let titles = [
         "Fillet stopped unexpectedly",
-        "SolidCraft closed unexpectedly",
+        "GenSolid closed unexpectedly",
         "Sketch offset failed, your design was restored",
         "Extrude stopped unexpectedly",
     ];
@@ -164,7 +164,7 @@ fn pages_name_only_public_kit_items() {
                 Some((module, name)) => sources.iter().any(|(file, source)| file == module && declares(source, name)),
                 None => sources.iter().any(|(_, source)| declares(source, item)),
             };
-            assert!(found, "{}: `{item}` is not a public item of solidcraft-ui-kit", page.id);
+            assert!(found, "{}: `{item}` is not a public item of gensolid-ui-kit", page.id);
         }
     }
 }
@@ -177,15 +177,15 @@ fn an_edited_accent_reaches_the_examples_and_exports_as_a_theme_file() {
     gallery.theme.tokens.accent = accent;
     assert!(gallery.theme.edited());
     frame(&ctx, &mut gallery, Vec::new());
-    solidcraft_theme::set_dark(gallery.theme.dark);
+    gensolid_theme::set_dark(gallery.theme.dark);
     {
         // As the gallery's frame does around every example.
-        let _tokens = solidcraft_theme::scoped_tokens(gallery.theme.tokens);
+        let _tokens = gensolid_theme::scoped_tokens(gallery.theme.tokens);
         assert_eq!(Tokens::get().accent, accent, "the examples draw with the edited tokens");
     }
     assert_ne!(Tokens::get().accent, accent, "the override ends with the frame");
-    let file = solidcraft_ui_kit::theme_files::parse(&gallery.theme.export()).expect("the export is a theme file");
-    assert_eq!(solidcraft_ui_kit::theme_files::resolve(&file).accent, accent);
+    let file = gensolid_ui_kit::theme_files::parse(&gallery.theme.export()).expect("the export is a theme file");
+    assert_eq!(gensolid_ui_kit::theme_files::resolve(&file).accent, accent);
     gallery.theme.tokens = gallery.theme.shipped();
     assert!(!gallery.theme.edited(), "Reset gives back the theme as it ships");
 }
@@ -208,11 +208,11 @@ fn an_edited_colour_carries_the_tokens_that_share_it() {
 
 #[test]
 fn described_replace_clears_the_collapsed_sketch_selection() {
-    use solidcraft_ui_intent::{Act, Described, Intent, NodeKind, Phase, SelectMode};
+    use gensolid_ui_intent::{Act, Described, Intent, NodeKind, Phase, SelectMode};
     let mut d: Described = serde_json::from_str(include_str!("pages/described.json")).unwrap();
     let mut hidden = Vec::new();
-    fn tree(node: &mut solidcraft_ui_intent::Node) -> Option<&mut solidcraft_ui_intent::Node> {
-        if matches!(&node.kind, NodeKind::Collection(c) if c.shape == solidcraft_ui_intent::CollectionShape::Tree) {
+    fn tree(node: &mut gensolid_ui_intent::Node) -> Option<&mut gensolid_ui_intent::Node> {
+        if matches!(&node.kind, NodeKind::Collection(c) if c.shape == gensolid_ui_intent::CollectionShape::Tree) {
             return Some(node);
         }
         let NodeKind::Group { children, .. } = &mut node.kind else { return None };

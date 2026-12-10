@@ -1,5 +1,5 @@
 use super::{BrushInput, GpuBrushStroke, Renderer, Stamp, TileImage, UvStamp, brush_device, wgpu};
-use texturecraft_engine::gpu_failure::GpuFailure;
+use gentexture_engine::gpu_failure::GpuFailure;
 
 /// Frees the compositor's cached GPU inputs before a readback's or a smudge append's one retry
 /// after running out of GPU memory
@@ -32,7 +32,7 @@ impl DeviceStroke {
 
         // One more try after freeing the compositor's cached inputs when the GPU ran out of memory
         let stroke = match begin(renderer, surface.clone()) {
-            Err(error) if texturecraft_render::gpu_memory::is_out_of_memory(&error) => {
+            Err(error) if gentexture_render::gpu_memory::is_out_of_memory(&error) => {
                 log::warn!("GPU brush start ran out of memory, freeing cached GPU inputs and retrying: {error}");
                 renderer.release_all_composite_inputs();
                 begin(renderer, surface)
@@ -46,7 +46,7 @@ impl DeviceStroke {
                 }
                 Ok(Box::new(Self { stroke: std::sync::Arc::new(stroke), release }))
             }
-            Err(error) if texturecraft_render::gpu_memory::is_device_error(&error) => Err(GpuFailure::Device(error)),
+            Err(error) if gentexture_render::gpu_memory::is_device_error(&error) => Err(GpuFailure::Device(error)),
             Err(reason) => Err(GpuFailure::Refused(reason)),
         }
     }
@@ -54,7 +54,7 @@ impl DeviceStroke {
     /// `read`, once more after freeing the compositor's cached inputs when the GPU ran out of memory
     fn read<T>(&self, mut read: impl FnMut(&GpuBrushStroke) -> Result<T, String>) -> Result<T, String> {
         match read(&self.stroke) {
-            Err(error) if texturecraft_render::gpu_memory::is_out_of_memory(&error) && self.release.is_some() => {
+            Err(error) if gentexture_render::gpu_memory::is_out_of_memory(&error) && self.release.is_some() => {
                 log::warn!("GPU brush readback ran out of memory, freeing cached GPU inputs and retrying: {error}");
                 if let Some(release) = &self.release {
                     release();
@@ -91,18 +91,18 @@ impl brush_device::DeviceStroke for DeviceStroke {
     fn read_carried(
         &self,
         tiles: &brush_device::BrushTiles,
-    ) -> Result<(TileImage, std::collections::BTreeMap<texturecraft_engine::core::Channel, TileImage>), String> {
+    ) -> Result<(TileImage, std::collections::BTreeMap<gentexture_engine::core::Channel, TileImage>), String> {
         self.read(|stroke| stroke.read_carried(tiles))
     }
 
     fn read_channel_alphas(
         &self,
         tiles: &brush_device::BrushTiles,
-    ) -> Result<std::collections::BTreeMap<texturecraft_engine::core::Channel, TileImage>, String> {
+    ) -> Result<std::collections::BTreeMap<gentexture_engine::core::Channel, TileImage>, String> {
         self.read(|stroke| stroke.read_channel_alphas(tiles))
     }
 
-    fn read_smudge_lanes(&self, tiles: &brush_device::BrushTiles) -> Result<Vec<texturecraft_engine::paint::SmudgeLane>, String> {
+    fn read_smudge_lanes(&self, tiles: &brush_device::BrushTiles) -> Result<Vec<gentexture_engine::paint::SmudgeLane>, String> {
         self.read(|stroke| stroke.read_smudge_lanes(tiles))
     }
 

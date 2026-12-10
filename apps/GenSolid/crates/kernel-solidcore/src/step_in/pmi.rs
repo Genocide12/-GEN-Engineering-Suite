@@ -2,8 +2,8 @@
 //! tolerances and dimensions `step_out::pmi` writes, on the faces, edges and vertices of the bodies
 //! the same file imports as.
 //!
-//! This is the entity reading only, the writer's mirror: which SolidCraft annotation each record
-//! becomes is decided above the kernel (`solidcraft-io`'s `step_pmi`). A record this reader does
+//! This is the entity reading only, the writer's mirror: which GenSolid annotation each record
+//! becomes is decided above the kernel (`gensolid-io`'s `step_pmi`). A record this reader does
 //! not understand, or whose faces and edges did not come in, is listed in [`ReadPmi::not_read`]
 //! with why, and the rest is still read.
 //!
@@ -38,7 +38,7 @@ pub struct ReadPmi {
 /// ([`crate::step_import`]'s bodies). A file with none reads as an empty [`ReadPmi`]; refused only
 /// when the text does not parse.
 pub fn step_read_pmi(text: &str, bodies: &[ImportedBody]) -> Result<ReadPmi> {
-    let _span = solidcraft_profile::span("kernel", "step_read_pmi");
+    let _span = gensolid_profile::span("kernel", "step_read_pmi");
     let ex = p21::parse(text).map_err(|e| KernelError::Invalid(format!("STEP PMI: the file does not read: {e}")))?;
     let (by_id, mut not_read) = read_ids(&ex);
     let found = Found::new(&ex, bodies);

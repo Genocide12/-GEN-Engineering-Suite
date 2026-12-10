@@ -1,9 +1,9 @@
 //! The camera's local tone mapping: a raw's DNG `ProfileGainTableMap`, backed by `craft_develop::local_tone`.
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_geom::Point;
-use lightcraft_raster::Rgb32f;
-use lightcraft_raw::gaintable::{GainTableMap, SourcePlacement};
+use genlight_develop::DevelopSettings;
+use genlight_geom::Point;
+use genlight_raster::Rgb32f;
+use genlight_raw::gaintable::{GainTableMap, SourcePlacement};
 
 use crate::{Plan, SourceInfo};
 
@@ -37,14 +37,14 @@ pub(crate) fn apply_in(img: &mut Rgb32f, info: &SourceInfo, s: &DevelopSettings,
         placement: craft_develop::sensor::gaintable::SourcePlacement {
             rect: lt.placement.rect,
             orientation: match lt.placement.orientation {
-                lightcraft_geom::Orientation::Normal => craft_geom::Orientation::Normal,
-                lightcraft_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
-                lightcraft_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
-                lightcraft_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
-                lightcraft_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
-                lightcraft_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
-                lightcraft_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
-                lightcraft_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
+                genlight_geom::Orientation::Normal => craft_geom::Orientation::Normal,
+                genlight_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
+                genlight_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
+                genlight_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
+                genlight_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
+                genlight_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
+                genlight_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
+                genlight_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
             },
         },
     };

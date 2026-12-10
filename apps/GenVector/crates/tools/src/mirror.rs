@@ -2,7 +2,7 @@
 //! gestures preview the existing Repeat Options command and commit as one undo step.
 use craft_geom::{Point, Vec2};
 use serde_json::json;
-use vectorcraft_doc::{Document, NodeId, NodeKind, Selection, pattern::RepeatKind};
+use genvector_doc::{Document, NodeId, NodeKind, Selection, pattern::RepeatKind};
 
 use crate::{Action, Cursor, Mods, ToolContext};
 
@@ -157,7 +157,7 @@ mod tests {
     use super::*;
     use crate::testutil::{cx, doc_with_rect, paint};
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::RepeatSpec;
+    use genvector_doc::pattern::RepeatSpec;
 
     #[test]
     fn mirror_axis_hit_targets_match_zoom_and_reject_invalid_geometry() {

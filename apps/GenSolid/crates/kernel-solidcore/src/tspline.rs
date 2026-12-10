@@ -1,4 +1,4 @@
-//! T-spline sheets: a T-spline surface (`solidcraft_geom::tspline`) as a surface body of NURBS
+//! T-spline sheets: a T-spline surface (`gensolid_geom::tspline`) as a surface body of NURBS
 //! faces. A T-mesh without T-junctions becomes one clamped tensor face; otherwise each Bézier
 //! element is a face, and the faces share their edges and vertices — a side that meets two
 //! neighbours is split at the T-point between them — so the sheet is one sewn open shell.
@@ -10,8 +10,8 @@ use cad_geom::det::DetMath;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use solidcore_record::brep as b;
-use solidcraft_geom::bspline::{BezierPatch, HPoint, NurbsSurface, SplineError, bezier_segment};
-use solidcraft_geom::tspline::TSpline;
+use gensolid_geom::bspline::{BezierPatch, HPoint, NurbsSurface, SplineError, bezier_segment};
+use gensolid_geom::tspline::TSpline;
 
 use crate::body::Body;
 use crate::surfaces::{Parts, spline_curve, spline_surface, surface_body, uv_line};
@@ -102,7 +102,7 @@ fn nurbs_region_sheet_with_budget(surface: &NurbsSurface, boundaries: &[Vec<[f64
     let mut vertices = HashMap::<Key, u32>::new();
     let mut loops = Vec::with_capacity(boundaries.len());
     let mut domain = [[f64::INFINITY, f64::NEG_INFINITY]; 2];
-    let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+    let mut bounds = gensolid_geom::Aabb3::EMPTY;
     let mut trim_coefficients = 1_000_000usize;
     for wire in boundaries {
         let mut uses = Vec::with_capacity(wire.len());
@@ -118,7 +118,7 @@ fn nurbs_region_sheet_with_budget(surface: &NurbsSurface, boundaries: &[Vec<[f64
                 None
             };
             let (knots, controls, from, to, forward) = if let Some(varying) = varying {
-                let dir = if varying == 0 { solidcraft_geom::bspline::Dir::S } else { solidcraft_geom::bspline::Dir::T };
+                let dir = if varying == 0 { gensolid_geom::bspline::Dir::S } else { gensolid_geom::bspline::Dir::T };
                 let range = [a[varying].min(z[varying]), a[varying].max(z[varying])];
                 let (knots, controls) = surface.iso_curve_segment(dir, a[1 - varying], range).map_err(spline_err)?;
                 if a[varying] < z[varying] { (knots, controls, a, z, true) } else { (knots, controls, z, a, false) }
@@ -288,7 +288,7 @@ fn patch_faces(patches: &[BezierPatch]) -> Result<Parts> {
             true,
         ));
     }
-    let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+    let mut bounds = gensolid_geom::Aabb3::EMPTY;
     for c in &corners {
         bounds.add(solidcore_record::Vec3::new(c[0], c[1], c[2]));
     }
@@ -303,9 +303,9 @@ fn patch_faces(patches: &[BezierPatch]) -> Result<Parts> {
 #[cfg(test)]
 mod tests {
     use solidcore_record::Vec3;
-    use solidcraft_geom::bspline::NurbsSurface;
-    use solidcraft_geom::prelude::*;
-    use solidcraft_geom::tspline::{Cut, TSpline};
+    use gensolid_geom::bspline::NurbsSurface;
+    use gensolid_geom::prelude::*;
+    use gensolid_geom::tspline::{Cut, TSpline};
 
     use super::tspline_sheet;
     use crate::fuzz::Rng;
@@ -436,8 +436,8 @@ mod tests {
         use solidcore_ops::eval_curve::ExactCurve;
         use solidcore_ops::eval_surface::ExactSurface;
         use solidcore_record::brep::{self as b, Curve2};
-        use solidcraft_feature_forms::primitives::Parameters;
-        use solidcraft_geom::bspline::HPoint;
+        use gensolid_feature_forms::primitives::Parameters;
+        use gensolid_geom::bspline::HPoint;
         let cage = Parameters { kind: "plane".into(), dimensions: [10.0; 3], segments: [1; 3], ..Default::default() }.build().unwrap();
         let fitted = cage.fit_patches(0.05).unwrap().patches.remove(0);
         let controls = fitted
@@ -473,11 +473,11 @@ mod tests {
                     }
                 }
             }
-            let native = solidcraft_smlib::Brep::from_record(r, true).unwrap();
-            assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+            let native = gensolid_smlib::Brep::from_record(r, true).unwrap();
+            assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
             let (sewn, closed) = native.stitch(1e-7).unwrap();
             assert!(!closed);
-            assert!(sewn.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+            assert!(sewn.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
         }
     }
 
@@ -545,7 +545,7 @@ mod tests {
 
     #[test]
     fn sculpted_open_subdivision_charts_retain_their_rim_and_pass_native_checks() {
-        use solidcraft_feature_forms::primitives::Parameters;
+        use gensolid_feature_forms::primitives::Parameters;
         for picked in [2, 4] {
             let mut cage = Parameters { kind: "face".into(), dimensions: [10.0; 3], segments: [2; 3], ..Default::default() }.build().unwrap();
             cage.points[picked].z = 2.0;
@@ -556,8 +556,8 @@ mod tests {
                 let (sheet, deviation) = super::fitted_nurbs_sheet(patch, 0.05 - fit.sampled_deviation).unwrap();
                 assert!(fit.sampled_deviation + deviation <= 0.05);
                 assert_eq!(deviation, 0.0, "exact pole charts must retain the original fitting error");
-                let native = solidcraft_smlib::Brep::from_record(sheet.record(), true).unwrap();
-                assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+                let native = gensolid_smlib::Brep::from_record(sheet.record(), true).unwrap();
+                assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
                 // Every original rim point remains on an exact output edge;
                 // the alternative chart changes only the surface's interior fit.
                 let old = crate::face_geometry(&exact, 0).unwrap();
@@ -589,8 +589,8 @@ mod tests {
             assert!(sewn.is_surface());
             assert_eq!(sewn.face_count(), 20);
             assert_eq!(sewn.edge_count(), 44);
-            let native = solidcraft_smlib::Brep::from_record(sewn.record(), true).unwrap();
-            assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+            let native = gensolid_smlib::Brep::from_record(sewn.record(), true).unwrap();
+            assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
         }
     }
 
@@ -599,7 +599,7 @@ mod tests {
         use solidcore_ops::eval_curve::ExactCurve;
         use solidcore_ops::eval_surface::ExactSurface;
         use solidcore_record::brep;
-        use solidcraft_feature_forms::primitives::Parameters;
+        use gensolid_feature_forms::primitives::Parameters;
         let cube = Parameters { segments: [1; 3], dimensions: [10.0; 3], ..Default::default() }.build().unwrap();
         let cage = cube.dissolve_edge([cube.faces[0][0], cube.faces[0][1]]).unwrap();
         assert!(cage.faces.iter().any(|face| face.len() > 4));
@@ -609,8 +609,8 @@ mod tests {
             let (sheet, additional_error) = super::fitted_nurbs_sheet(patch, 0.05 - fit.sampled_deviation).unwrap();
             assert_eq!(additional_error, 0.0, "pole composition must preserve the source exactly");
             let record = sheet.record();
-            let native = solidcraft_smlib::Brep::from_record(record, true).unwrap();
-            assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+            let native = gensolid_smlib::Brep::from_record(record, true).unwrap();
+            assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
             for face in &record.faces {
                 let support = ExactSurface::new(face.parameters()).unwrap();
                 for boundary in &face.loops {
@@ -632,8 +632,8 @@ mod tests {
         assert!(!sewn.is_surface());
         assert!(sewn.validity().is_empty());
         assert_eq!(sewn.face_count(), 38);
-        let native = solidcraft_smlib::Brep::from_record(sewn.record(), true).unwrap();
-        assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+        let native = gensolid_smlib::Brep::from_record(sewn.record(), true).unwrap();
+        assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
     }
 
     #[test]
@@ -641,7 +641,7 @@ mod tests {
         use solidcore_ops::eval_curve::ExactCurve;
         use solidcore_ops::eval_surface::ExactSurface;
         use solidcore_record::brep;
-        use solidcraft_feature_forms::primitives::Parameters;
+        use gensolid_feature_forms::primitives::Parameters;
         let mut cage = Parameters { kind: "face".into(), dimensions: [10.0; 3], segments: [2; 3], ..Default::default() }.build().unwrap();
         cage.points[2].z = 2.0;
         let source = cage.fit_patches(0.05).unwrap().patches.remove(0);
@@ -690,14 +690,14 @@ mod tests {
                     }
                 }
             }
-            let native = solidcraft_smlib::Brep::from_record(record, true).unwrap();
-            assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+            let native = gensolid_smlib::Brep::from_record(record, true).unwrap();
+            assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
         }
     }
 
     #[test]
     fn sharp_thickened_subdivision_sheet_sews_without_singular_planar_supports() {
-        use solidcraft_feature_forms::primitives::Parameters;
+        use gensolid_feature_forms::primitives::Parameters;
         let cage = Parameters { kind: "face".into(), dimensions: [10.0; 3], segments: [2; 3], ..Default::default() }
             .build()
             .unwrap()
@@ -708,8 +708,8 @@ mod tests {
         let solid = crate::stitch(&sheets.iter().collect::<Vec<_>>(), 1e-7).unwrap();
         assert!(!solid.is_surface());
         assert!(solid.validity().is_empty());
-        let native = solidcraft_smlib::Brep::from_record(solid.record(), true).unwrap();
-        assert!(native.check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+        let native = gensolid_smlib::Brep::from_record(solid.record(), true).unwrap();
+        assert!(native.check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
         let (lo, hi) = native.bounds().unwrap();
         assert!(lo[2].abs() < 1e-10 && (hi[2] - 2.0).abs() < 1e-10);
     }

@@ -47,7 +47,7 @@ fn validate(metadata: &Value) -> Result<(), String> {
         let name = package["name"].as_str().unwrap_or("");
         let active = nodes.iter().any(|node| node["id"] == package["id"]);
         if active && matches!(name, "hayro" | "hayro-interpret" | "hayro-cmap" | "krilla") {
-            return Err(format!("{name}: EffectCraft must use craft-pdf with only the read and fonts features"));
+            return Err(format!("{name}: GenEffect must use craft-pdf with only the read and fonts features"));
         }
     }
     Ok(())

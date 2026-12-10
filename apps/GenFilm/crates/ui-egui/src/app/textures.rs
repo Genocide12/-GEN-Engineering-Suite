@@ -1,6 +1,6 @@
 use super::*;
 
-impl FilmcraftApp {
+impl GenFilmApp {
     // ---------------------------------------------------------------- textures
 
     /// Upload a rendered frame into a named texture (only when the key changed), opaque: the
@@ -73,14 +73,14 @@ impl FilmcraftApp {
 
     /// Cache revision of a project item's own frames. Media, and a subclip through the chain of
     /// subclips it ends in, change only when the media's pictures do
-    /// ([`filmcraft_engine::MediaPool::picture_key`]), so their frames survive unrelated edits;
+    /// ([`genfilm_engine::MediaPool::picture_key`]), so their frames survive unrelated edits;
     /// other items (sequences) follow the project revision.
-    pub fn item_revision(&self, item: filmcraft_project::ItemId) -> u64 {
+    pub fn item_revision(&self, item: genfilm_project::ItemId) -> u64 {
         self.session.media.picture_key(&self.session.project, item).unwrap_or(self.session.revision)
     }
 
     /// Get a thumbnail texture for an item at a media time (requested at low priority).
-    pub fn thumbnail(&mut self, ctx: &egui::Context, item: filmcraft_project::ItemId, t: Tick, width: u32) -> Option<(egui::TextureId, egui::Vec2)> {
+    pub fn thumbnail(&mut self, ctx: &egui::Context, item: genfilm_project::ItemId, t: Tick, width: u32) -> Option<(egui::TextureId, egui::Vec2)> {
         self.thumbnail_in(ctx, self.session.project.clone(), item, t, width, self.item_revision(item))
     }
 
@@ -88,16 +88,16 @@ impl FilmcraftApp {
     pub(crate) fn thumbnail_in(
         &mut self,
         ctx: &egui::Context,
-        project: Arc<filmcraft_project::Project>,
-        item: filmcraft_project::ItemId,
+        project: Arc<genfilm_project::Project>,
+        item: genfilm_project::ItemId,
         t: Tick,
         width: u32,
         rev: u64,
     ) -> Option<(egui::TextureId, egui::Vec2)> {
         let pi = project.item(item)?;
         let src_w = match &pi.kind {
-            filmcraft_project::ItemKind::Media(m) => m.info.video.as_ref()?.width,
-            filmcraft_project::ItemKind::Sequence(s) => s.settings.width,
+            genfilm_project::ItemKind::Media(m) => m.info.video.as_ref()?.width,
+            genfilm_project::ItemKind::Sequence(s) => s.settings.width,
             _ => return None,
         };
         let rate = pi.frame_rate();
@@ -147,9 +147,9 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
 
-    use filmcraft_engine::{FsServices, Services};
-    use filmcraft_project::{ItemId, ItemKind, Label, MediaRef};
-    use filmcraft_time::TimeRange;
+    use genfilm_engine::{FsServices, Services};
+    use genfilm_project::{ItemId, ItemKind, Label, MediaRef};
+    use genfilm_time::TimeRange;
 
     use super::*;
 
@@ -157,7 +157,7 @@ mod tests {
     /// `session`, then a subclip of it and a subclip of that subclip, in an app. The subclips are
     /// added to the project directly: Make Subclip always parents on the media, and a loaded
     /// project can hold a subclip of a subclip. The folder holds the still until dropped.
-    fn chain_over(mut session: Session, name: &str, still: &image::RgbaImage) -> (FilmcraftApp, [ItemId; 3], tempfile::TempDir) {
+    fn chain_over(mut session: Session, name: &str, still: &image::RgbaImage) -> (GenFilmApp, [ItemId; 3], tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(name);
         still.save(&path).unwrap();
@@ -168,15 +168,15 @@ mod tests {
         let subclip = project.add_item("Subclip", Label::Iris, ItemKind::Subclip { parent: media, range, restrict_trims: false }, None);
         let nested = project.add_item("Nested", Label::Iris, ItemKind::Subclip { parent: subclip, range, restrict_trims: false }, None);
         session.project = Arc::new(project);
-        (FilmcraftApp::new(session, &egui::Context::default()), [media, subclip, nested], dir)
+        (GenFilmApp::new(session, &egui::Context::default()), [media, subclip, nested], dir)
     }
 
     /// [`chain_over`] a small PNG.
-    fn subclip_chain() -> (FilmcraftApp, [ItemId; 3], tempfile::TempDir) {
+    fn subclip_chain() -> (GenFilmApp, [ItemId; 3], tempfile::TempDir) {
         chain_over(Session::default(), "still.png", &image::RgbaImage::new(16, 9))
     }
 
-    fn revisions(app: &FilmcraftApp, items: [ItemId; 3]) -> [u64; 3] {
+    fn revisions(app: &GenFilmApp, items: [ItemId; 3]) -> [u64; 3] {
         items.map(|i| app.item_revision(i))
     }
 
@@ -211,7 +211,7 @@ mod tests {
     fn a_different_proxy_reaches_the_frames_of_media_and_every_subclip_over_it_only_while_proxies_are_on() {
         let (mut app, items, dir) = subclip_chain();
         assert!(!app.session.media.use_proxies(), "the premise: proxies start off");
-        let attach = |app: &mut FilmcraftApp, name: &str| {
+        let attach = |app: &mut GenFilmApp, name: &str| {
             let path = dir.path().join(name);
             app.session.execute("media.attachProxies", json!({"item": items[0].0, "path": path.to_string_lossy(), "force": true})).unwrap();
         };
@@ -230,7 +230,7 @@ mod tests {
     }
 
     /// The file media `item` reads.
-    fn file_of(app: &FilmcraftApp, item: ItemId) -> PathBuf {
+    fn file_of(app: &GenFilmApp, item: ItemId) -> PathBuf {
         let Some((_, m, _)) = app.session.project.resolve_media(item) else { panic!("{item:?} has no media") };
         let MediaRef::File { path } = &m.media else { panic!("{item:?} reads no file") };
         PathBuf::from(path)
@@ -247,13 +247,13 @@ mod tests {
 
     /// The watcher looks once, which only remembers the files' stamps, then another app saves
     /// `picture` over the chain's still.
-    fn save_over_the_still(app: &mut FilmcraftApp, items: [ItemId; 3], picture: &image::RgbaImage) {
+    fn save_over_the_still(app: &mut GenFilmApp, items: [ItemId; 3], picture: &image::RgbaImage) {
         app.session.execute("media.refreshChanged", json!({})).unwrap();
         save_over(&file_of(app, items[0]), picture);
     }
 
     /// The watcher looks again and must read the files of exactly `items` again.
-    fn assert_read_again(app: &mut FilmcraftApp, items: &[ItemId]) {
+    fn assert_read_again(app: &mut GenFilmApp, items: &[ItemId]) {
         let refreshed = app.session.execute("media.refreshChanged", json!({})).unwrap();
         assert_eq!(refreshed, json!({"refreshed": items.iter().map(|i| i.0).collect::<Vec<_>>()}), "the items the watcher read again");
     }
@@ -266,9 +266,9 @@ mod tests {
     const BLUE: [u8; 4] = [0, 0, 255, 255];
 
     /// The picture media `item`'s pool source holds at its first frame, as a view decodes it.
-    fn picture_of(app: &FilmcraftApp, item: ItemId) -> Vec<u8> {
+    fn picture_of(app: &GenFilmApp, item: ItemId) -> Vec<u8> {
         let src = app.session.media.source_for(&app.session.project, item, &*app.session.services).expect("the item has a source");
-        src.video_frame(filmcraft_media::FrameRequest { time: Tick::ZERO, scale: 1.0 }).expect("the first frame").to_rgba8()
+        src.video_frame(genfilm_media::FrameRequest { time: Tick::ZERO, scale: 1.0 }).expect("the first frame").to_rgba8()
     }
 
     /// A save that changes only a row in the middle of an uncompressed still of over 2 MiB keeps the
@@ -283,7 +283,7 @@ mod tests {
             middle.put_pixel(x, black.height() / 2, image::Rgba(RED));
         }
         let (mut app, items, _dir) = chain_over(Session::default(), "still.bmp", &black);
-        let identity = |app: &FilmcraftApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.identity);
+        let identity = |app: &GenFilmApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.identity);
         let (before, recorded) = (revisions(&app, items), identity(&app));
         save_over_the_still(&mut app, items, &middle);
         assert_read_again(&mut app, &items[..1]);
@@ -389,7 +389,7 @@ mod tests {
     fn an_undo_that_brings_back_a_read_files_old_details_does_not_keep_the_frames_decoded_with_its_new_ones() {
         let (mut app, items, _dir) = subclip_chain();
         let size =
-            |app: &FilmcraftApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.info.video.as_ref()).map(|v| (v.width, v.height));
+            |app: &GenFilmApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.info.video.as_ref()).map(|v| (v.width, v.height));
         let old = size(&app);
         app.session.execute("file.newBin", json!({"name": "Before the save"})).unwrap();
         save_over_the_still(&mut app, items, &image::RgbaImage::new(32, 18));
@@ -423,7 +423,7 @@ mod tests {
     }
 
     /// Opens the source of each of `items` as the views do when they show it.
-    fn show(app: &FilmcraftApp, items: impl IntoIterator<Item = ItemId>) {
+    fn show(app: &GenFilmApp, items: impl IntoIterator<Item = ItemId>) {
         for item in items {
             assert!(app.session.media.source_for(&app.session.project, item, &*app.session.services).is_some(), "{item:?} has a source");
         }
@@ -468,7 +468,7 @@ mod tests {
         let online = revisions(&app, items);
         app.session.execute("media.makeOffline", json!({"items": [items[0].0]})).unwrap();
         show(&app, items);
-        let made_offline = app.session.media.offline_status(items[0]).is_some_and(|s| s.reason == filmcraft_render::offline::OfflineReason::MadeOffline);
+        let made_offline = app.session.media.offline_status(items[0]).is_some_and(|s| s.reason == genfilm_render::offline::OfflineReason::MadeOffline);
         assert!(made_offline, "the premise: the views show the slate of media made offline");
         save_over(&still, &plain(RED));
         assert!(app.session.undo().is_some(), "Make Offline is taken back");
@@ -574,10 +574,10 @@ mod tests {
         let still = file_of(&app, items[0]);
         let imported = app.session.execute("file.import", json!({"paths": [still.to_string_lossy()]})).unwrap();
         let other = ItemId(imported["items"][0].as_u64().unwrap());
-        let clip = |app: &FilmcraftApp, item: ItemId| app.session.project.resolve_media(item).unwrap().1.clone();
+        let clip = |app: &GenFilmApp, item: ItemId| app.session.project.resolve_media(item).unwrap().1.clone();
         assert!(other != items[0] && clip(&app, other) == clip(&app, items[0]), "the premise: other media on the same file, with the same clip");
         app.session.media.clear();
-        let subclip_of = |app: &mut FilmcraftApp, media: ItemId| {
+        let subclip_of = |app: &mut GenFilmApp, media: ItemId| {
             ItemId(app.session.execute("clip.makeSubclip", json!({"item": media.0})).unwrap()["item"].as_u64().unwrap())
         };
         let first = subclip_of(&mut app, items[0]);

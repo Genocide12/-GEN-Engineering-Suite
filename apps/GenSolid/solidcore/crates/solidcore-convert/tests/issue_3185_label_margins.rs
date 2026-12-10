@@ -24,8 +24,8 @@
 )] // test (the turn's cos and sin)
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use std::fmt::Write as _;
 use std::io::Read as _;
@@ -47,10 +47,10 @@ fn corpus() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../solidcore/tests/kernel_cases")
 }
 
-/// The corpus's kernel, its fixes on (as the parity run and SolidCraft run it).
+/// The corpus's kernel, its fixes on (as the parity run and GenSolid run it).
 fn kernel() -> Kernel {
     let mut k = Kernel::new(&KernelOptions::default());
-    k.fixes = solidcraft_fixes::solidcraft_fixes();
+    k.fixes = gensolid_fixes::gensolid_fixes();
     k
 }
 

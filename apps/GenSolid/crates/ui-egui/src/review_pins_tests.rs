@@ -143,7 +143,7 @@ fn an_edge_marks_an_edge_empty_space_marks_the_view_and_go_there_reads_degrees()
     assert_eq!(m.anchor["kind"], "edge", "{}", m.anchor);
     assert_eq!(m.found.state, "anchored", "marked on the edge, found on it");
     select(&mut h.app, &m);
-    assert!(matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Edge { .. }]), "{:?}", h.app.session.selection);
+    assert!(matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Edge { .. }]), "{:?}", h.app.session.selection);
     // Empty space with that edge still selected: the markup is on the view, as its card said.
     let rect = h.app.viewport.rect.unwrap();
     let proj = crate::viewport::projection(&h.app, rect);
@@ -176,7 +176,7 @@ fn select_finds_a_renamed_body_and_a_lost_screenshot_frame_gives_the_list_back()
     h.app.run("select.clear", json!({})).unwrap();
     select(&mut h.app, &m);
     assert!(
-        matches!(h.app.session.selection.as_slice(), [solidcraft_engine::Sel::Face { body, .. }] if body == "Lid"),
+        matches!(h.app.session.selection.as_slice(), [gensolid_engine::Sel::Face { body, .. }] if body == "Lid"),
         "{:?}",
         h.app.session.selection
     );
@@ -212,7 +212,7 @@ fn cancel_and_esc_leave_nothing_in_the_set() {
     h.frames(3);
     assert!(h.app.review.draft.is_none());
     assert!(listed(&h).is_empty());
-    let set = solidcraft_engine::io::markups::beside(h.app.session.path.as_deref().unwrap());
+    let set = gensolid_engine::io::markups::beside(h.app.session.path.as_deref().unwrap());
     assert!(!std::path::Path::new(&set).exists(), "no set file was made");
 }
 
@@ -253,8 +253,8 @@ fn reply_resolve_and_reopen_from_the_card_and_an_agents_write_shows() {
     crate::test_support::click(&mut h, "review:reopen");
     assert_eq!(listed(&h)[0].status, "open");
     // Another program (an agent through the CLI) closes it on the disk: the window shows it.
-    let set = solidcraft_engine::io::markups::beside(h.app.session.path.as_deref().unwrap());
-    let mut agent = solidcraft_engine::Session::default();
+    let set = gensolid_engine::io::markups::beside(h.app.session.path.as_deref().unwrap());
+    let mut agent = gensolid_engine::Session::default();
     agent.execute("markup.reject", &json!({"set": set, "markup": id, "reason": "It is a fillet already"})).unwrap();
     for _ in 0..90 {
         h.frame();
@@ -336,11 +336,11 @@ fn a_screenshot_is_cut_to_the_view_and_attached() {
     assert!(m.images[0].in_design);
     // The bytes are the design's entry, and the file they came through is gone.
     let bytes = h.app.session.doc.markup_images[&m.images[0].file].as_bytes().to_vec();
-    assert_eq!(solidcraft_engine::io::markups::image_kind(&bytes), Some("png"));
-    let temp = solidcraft_engine::io::vfs::temp_dir();
+    assert_eq!(gensolid_engine::io::markups::image_kind(&bytes), Some("png"));
+    let temp = gensolid_engine::io::vfs::temp_dir();
     let left = std::fs::read_dir(&temp).into_iter().flatten().flatten().any(|e| {
         e.file_name().to_string_lossy().ends_with(&format!("-{}.png", shot.token))
-            && e.file_name().to_string_lossy().starts_with("solidcraft-review-")
+            && e.file_name().to_string_lossy().starts_with("gensolid-review-")
     });
     assert!(!left, "the screenshot's passing file is removed");
     // Cut to the view: the window's own bar is left out.

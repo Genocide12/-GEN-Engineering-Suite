@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::{
+use gendesign_doc::{
     AnchorPosition, AnchoredObject, AnchoredSel, Content, Document, Item, ItemId, OBJECT_MARK, SpreadRef, StoryId, TextSel, anchored::AnchorAlign,
 };
-use designcraft_geom::Affine;
+use gendesign_geom::Affine;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, cmd, has_doc, str_param};
@@ -176,7 +176,7 @@ fn transform_content(s: &mut Session, p: &Value) -> Result<Value> {
         if edited.xf.determinant().abs() < 1e-12 {
             return Err(bad("anchored.contentTransform", "singular frame transform"));
         }
-        let inner_delta = edited.xf.inverse() * designcraft_geom::Point::new(dx, dy) - edited.xf.inverse() * designcraft_geom::Point::ORIGIN;
+        let inner_delta = edited.xf.inverse() * gendesign_geom::Point::new(dx, dy) - edited.xf.inverse() * gendesign_geom::Point::ORIGIN;
         graphic.xf = Affine::translate(inner_delta) * graphic.xf * Affine::translate((cx, cy)) * Affine::scale(scale) * Affine::translate((-cx, -cy));
         if !valid_graphic_transform(graphic.xf) {
             return Err(bad("anchored.contentTransform", "invalid resulting graphic transform"));
@@ -211,7 +211,7 @@ fn position_param(p: &Value, base: &AnchorPosition) -> Result<AnchorPosition> {
             AnchorPosition::AboveLine { align, space_before: f("spaceBefore", sb0), space_after: f("spaceAfter", sa0) }
         }
         ("custom", b) => {
-            use designcraft_doc::anchored::AnchorRelative as R;
+            use gendesign_doc::anchored::AnchorRelative as R;
             let (xr0, yr0, xo0, yo0, op0, rp0, k0, sr0) = match b {
                 AnchorPosition::Custom {
                     x_relative,
@@ -256,7 +256,7 @@ fn check_anchored(d: &Document, cmd: &str) -> Result<()> {
 /// Anchor copies of `items` (in spread coordinates) at `pos` of `sid`; returns the end position.
 pub(crate) fn anchor_items(d: &mut Document, sid: StoryId, pos: usize, items: Vec<Item>, position: &AnchorPosition) -> Result<usize> {
     let count = items.len();
-    let st = d.story_mut(sid).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+    let st = d.story_mut(sid).ok_or(gendesign_doc::DocError::NoStory(sid))?;
     let mut at = pos.min(st.len());
     for it in items {
         st.insert_object(at, AnchoredObject::new(it, position.clone()));
@@ -303,7 +303,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
         if has_text {
             check_anchored(d, "anchored.insert")?;
         }
-        *sel = designcraft_doc::Selection::text(TextSel { story: sid, anchor: end, focus: end, frame: None, cell: None });
+        *sel = gendesign_doc::Selection::text(TextSel { story: sid, anchor: end, focus: end, frame: None, cell: None });
         Ok(json!({"story": sid.0, "pos": end}))
     })
 }
@@ -312,7 +312,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
 /// frame holding it, is locked or on a locked layer (as for other page items).
 fn is_locked(s: &Session, sid: StoryId, k: usize) -> Result<bool> {
     let d = &s.doc()?.doc;
-    let locked = |it: &designcraft_doc::Item| it.hidden || it.locked || d.layer(it.layer).is_some_and(|l| !l.visible || l.locked);
+    let locked = |it: &gendesign_doc::Item| it.hidden || it.locked || d.layer(it.layer).is_some_and(|l| !l.visible || l.locked);
     let o = d.story(sid).and_then(|st| st.objects.get(k)).ok_or_else(|| bad("anchored", "no such anchored object"))?;
     if locked(&o.item) {
         return Ok(true);
@@ -320,7 +320,7 @@ fn is_locked(s: &Session, sid: StoryId, k: usize) -> Result<bool> {
     // The frame composition placed it in; before it is placed, any of the story's frames.
     let cs = s.cache.get(d, sid, None);
     let host = cs.frames.iter().find(|ft| ft.objects.iter().any(|x| x.index == k)).map(|ft| ft.frame);
-    let frames: Vec<designcraft_doc::ItemId> = match host {
+    let frames: Vec<gendesign_doc::ItemId> = match host {
         Some(f) => vec![f],
         None => d.story(sid).map(|st| st.frames.clone()).unwrap_or_default(),
     };
@@ -377,7 +377,7 @@ fn select(s: &mut Session, p: &Value) -> Result<Value> {
     }
     check_unlocked(s, sid, k, "anchored.select")?;
     let st = s.doc_mut()?;
-    st.selection = designcraft_doc::Selection { anchored: Some(AnchoredSel { story: sid, index: k }), ..Default::default() };
+    st.selection = gendesign_doc::Selection { anchored: Some(AnchoredSel { story: sid, index: k }), ..Default::default() };
     st.bump_revision();
     Ok(Value::Null)
 }
@@ -391,7 +391,7 @@ fn resize(s: &mut Session, p: &Value) -> Result<Value> {
     check_unlocked(s, sid, k, "anchored.resize")?;
     let from = super::rect_param(p, "from").ok_or_else(|| bad("anchored.resize", "missing from"))?;
     let to = super::rect_param(p, "to").ok_or_else(|| bad("anchored.resize", "missing to"))?;
-    let finite = |r: designcraft_geom::Rect| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite());
+    let finite = |r: gendesign_geom::Rect| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite());
     if !finite(from) || !finite(to) || from.width().abs() < 1e-9 || from.height().abs() < 1e-9 {
         return Err(bad("anchored.resize", "degenerate or non-finite rect"));
     }
@@ -407,7 +407,7 @@ fn resize(s: &mut Session, p: &Value) -> Result<Value> {
     let content = p.get("content").and_then(Value::as_bool).unwrap_or(false);
     let strokes = s.prefs.scale_strokes;
     s.edit(|d, _| {
-        let st = d.story_mut(sid).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+        let st = d.story_mut(sid).ok_or(gendesign_doc::DocError::NoStory(sid))?;
         let o = st.objects.get_mut(k).ok_or_else(|| bad("anchored.resize", "no such anchored object"))?;
         let o = Arc::make_mut(o);
         let it = &mut o.item;
@@ -443,9 +443,9 @@ pub(crate) fn delete(s: &mut Session, a: AnchoredSel) -> Result<Value> {
         st.text.match_indices(OBJECT_MARK).nth(a.index).map(|(i, _)| i).ok_or_else(|| bad("edit.clear", "no such anchored object"))?
     };
     s.edit(|d, sel| {
-        let st = d.story_mut(a.story).ok_or(designcraft_doc::DocError::NoStory(a.story))?;
+        let st = d.story_mut(a.story).ok_or(gendesign_doc::DocError::NoStory(a.story))?;
         st.delete(pos..pos + OBJECT_MARK.len_utf8());
-        *sel = designcraft_doc::Selection::default();
+        *sel = gendesign_doc::Selection::default();
         Ok(json!({"deleted": 1}))
     })
 }
@@ -456,7 +456,7 @@ fn options(s: &mut Session, p: &Value) -> Result<Value> {
     let cur = s.doc()?.doc.story(sid).and_then(|st| st.objects.get(k).cloned()).ok_or_else(|| bad("anchored.options", "no such anchored object"))?;
     let position = position_param(p, &cur.position)?;
     s.edit(|d, _| {
-        let st = d.story_mut(sid).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+        let st = d.story_mut(sid).ok_or(gendesign_doc::DocError::NoStory(sid))?;
         let o = st.objects.get_mut(k).ok_or_else(|| bad("anchored.options", "no such anchored object"))?;
         Arc::make_mut(o).position = position.clone();
         st.rev = st.rev.wrapping_add(1);
@@ -480,7 +480,7 @@ fn release(s: &mut Session, p: &Value) -> Result<Value> {
             let (spread, parent) = if let Some(loc) = d0.find(fid) {
                 (loc.spread, d0.parent_xf(&loc))
             } else {
-                let placement = designcraft_compose::frame_placement_with(&d0, sid, fid, &mut |host| s.cache.get(&d0, host, None))
+                let placement = gendesign_compose::frame_placement_with(&d0, sid, fid, &mut |host| s.cache.get(&d0, host, None))
                     .ok_or_else(|| bad("anchored.release", "frame not found"))?;
                 (placement.spread, placement.xf)
             };
@@ -503,11 +503,11 @@ fn release(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         let id = d.insert_item(spread, it, None)?;
-        let st = d.story_mut(sid).ok_or(designcraft_doc::DocError::NoStory(sid))?;
+        let st = d.story_mut(sid).ok_or(gendesign_doc::DocError::NoStory(sid))?;
         let len = OBJECT_MARK.len_utf8();
         st.delete(pos..pos + len);
         d.adjust_text_ranges(sid, pos..pos + len, 0);
-        *sel = designcraft_doc::Selection::items(vec![id]);
+        *sel = gendesign_doc::Selection::items(vec![id]);
         Ok(json!({"id": id.0}))
     })
 }
@@ -529,15 +529,15 @@ mod tests {
 
     #[test]
     fn native_resize_keeps_rotated_non_origin_graphic_content_and_stroke_scale() {
-        use designcraft_geom::{Point, Rect, shapes};
+        use gendesign_geom::{Point, Rect, shapes};
         let (mut s, sid) = inline_box();
         s.edit(|d, _| {
             let object = Arc::make_mut(&mut d.story_mut(sid).unwrap().objects[0]);
             object.item.path = shapes::rectangle(Rect::new(17.0, 23.0, 117.0, 83.0));
             object.item.xf = Affine::rotate(0.4);
             object.item.stroke.weight = 3.0;
-            object.item.content = Content::Graphic(designcraft_doc::Graphic {
-                asset: designcraft_doc::AssetId(1),
+            object.item.content = Content::Graphic(gendesign_doc::Graphic {
+                asset: gendesign_doc::AssetId(1),
                 size: (100.0, 60.0),
                 xf: Affine::translate((17.0, 23.0)),
                 clip: None,
@@ -575,8 +575,8 @@ mod tests {
         s.edit(|d, _| {
             let item = &mut Arc::make_mut(&mut d.story_mut(sid).unwrap().objects[0]).item;
             let bounds = item.inner_bounds();
-            item.content = Content::Graphic(designcraft_doc::Graphic {
-                asset: designcraft_doc::AssetId(1),
+            item.content = Content::Graphic(gendesign_doc::Graphic {
+                asset: gendesign_doc::AssetId(1),
                 size: (24.0, 40.0),
                 xf: Affine::translate((bounds.x0, bounds.y0)),
                 clip: None,
@@ -616,8 +616,8 @@ mod tests {
         let (mut s, sid) = inline_box();
         s.edit(|d, _| {
             let obj = Arc::make_mut(&mut d.story_mut(sid).unwrap().objects[0]);
-            obj.item.content = Content::Graphic(designcraft_doc::Graphic {
-                asset: designcraft_doc::AssetId(1),
+            obj.item.content = Content::Graphic(gendesign_doc::Graphic {
+                asset: gendesign_doc::AssetId(1),
                 size: (24.0, 40.0),
                 xf: Affine::IDENTITY,
                 clip: None,
@@ -656,8 +656,8 @@ mod tests {
 
     /// A real graphic and a valid text-frame caption for command rejection and edit tests.
     fn review_fixture() -> (Session, StoryId, ItemId, ItemId) {
-        use designcraft_doc::{AssetId, Graphic, Shape};
-        use designcraft_geom::{Rect, shapes};
+        use gendesign_doc::{AssetId, Graphic, Shape};
+        use gendesign_geom::{Rect, shapes};
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let host = s.execute("frame.create", &json!({"rect": [72,72,400,500], "content":"text", "text":"Body"})).unwrap();
@@ -718,11 +718,11 @@ mod tests {
                 .unwrap();
             }
             let len = s.doc().unwrap().doc.story(sid).unwrap().len();
-            s.doc_mut().unwrap().selection.text = Some(designcraft_doc::TextSel { story: sid, anchor: 0, focus: len, frame: None, cell: None });
+            s.doc_mut().unwrap().selection.text = Some(gendesign_doc::TextSel { story: sid, anchor: 0, focus: len, frame: None, cell: None });
             s.execute("edit.copy", &json!({})).unwrap();
             let target = s.execute("frame.create", &json!({"rect":[420,72,700,500],"content":"text"})).unwrap()["story"].as_u64().unwrap();
             let target = StoryId(target);
-            s.doc_mut().unwrap().selection.text = Some(designcraft_doc::TextSel { story: target, anchor: 0, focus: 0, frame: None, cell: None });
+            s.doc_mut().unwrap().selection.text = Some(gendesign_doc::TextSel { story: target, anchor: 0, focus: 0, frame: None, cell: None });
             s.execute("edit.paste", &json!({})).unwrap();
             let d = &s.doc().unwrap().doc;
             let mut copied = d.story(target).unwrap();
@@ -734,7 +734,7 @@ mod tests {
             assert_ne!(objects[1].item.id, caption);
             assert_eq!(objects[0].caption_id, Some(objects[1].item.id));
             d.check().unwrap();
-            designcraft_format::load(&designcraft_format::save(d).unwrap()).unwrap();
+            gendesign_format::load(&gendesign_format::save(d).unwrap()).unwrap();
         }
     }
 
@@ -784,7 +784,7 @@ mod tests {
         s.execute("anchored.insert", &json!({"ids": [r["id"]], "story": sid.0, "pos": 0})).unwrap();
         // The selected object is now the second.
         let st = s.doc_mut().unwrap();
-        st.selection = designcraft_doc::Selection { anchored: Some(AnchoredSel { story: sid, index: 1 }), ..Default::default() };
+        st.selection = gendesign_doc::Selection { anchored: Some(AnchoredSel { story: sid, index: 1 }), ..Default::default() };
         assert_eq!(id(&s, 1), selected);
         // An edit that inserts an object before it: the selection moves with it.
         s.edit(|d, _| {
@@ -802,9 +802,9 @@ mod tests {
         s.execute("anchored.resize", &json!({"from": [0, 0, 24, 40], "to": [0, 0, 30, 40]})).unwrap();
         assert_eq!(s.doc().unwrap().selection.anchored.map(|a| a.index), Some(2));
         // Its text deleted with the object: nothing stays selected, rather than another object.
-        let pos = s.doc().unwrap().doc.story(sid).unwrap().text.match_indices(designcraft_doc::OBJECT_MARK).nth(2).unwrap().0;
+        let pos = s.doc().unwrap().doc.story(sid).unwrap().text.match_indices(gendesign_doc::OBJECT_MARK).nth(2).unwrap().0;
         s.edit(|d, _| {
-            d.story_mut(sid).unwrap().delete(pos..pos + designcraft_doc::OBJECT_MARK.len_utf8());
+            d.story_mut(sid).unwrap().delete(pos..pos + gendesign_doc::OBJECT_MARK.len_utf8());
             Ok(())
         })
         .unwrap();
@@ -818,7 +818,7 @@ mod tests {
     /// released: it stays in the text with its marker.
     #[test]
     fn locked_anchored_objects_are_left_alone() {
-        type Lock = fn(&mut designcraft_doc::Document, StoryId);
+        type Lock = fn(&mut gendesign_doc::Document, StoryId);
         let lock_object: Lock = |d, sid| Arc::make_mut(&mut d.story_mut(sid).unwrap().objects[0]).item.locked = true;
         let lock_object_layer: Lock = |d, sid| {
             let layer = d.story(sid).unwrap().objects[0].item.layer;
@@ -900,8 +900,8 @@ mod tests {
     #[test]
     fn a_left_or_top_handle_crops_that_side_of_the_picture() {
         let (mut s, sid) = inline_box();
-        let graphic = designcraft_doc::Graphic {
-            asset: designcraft_doc::AssetId(1),
+        let graphic = gendesign_doc::Graphic {
+            asset: gendesign_doc::AssetId(1),
             size: (24.0, 40.0),
             xf: Affine::IDENTITY,
             clip: None,
@@ -916,7 +916,7 @@ mod tests {
             let it = &mut Arc::make_mut(&mut d.story_mut(sid).unwrap().objects[0]).item;
             // At the frame's top-left, in its inner space.
             let inner = it.inner_bounds();
-            it.content = Content::Graphic(designcraft_doc::Graphic { xf: Affine::translate((inner.x0, inner.y0)), ..graphic.clone() });
+            it.content = Content::Graphic(gendesign_doc::Graphic { xf: Affine::translate((inner.x0, inner.y0)), ..graphic.clone() });
             Ok(Value::Null)
         })
         .unwrap();
@@ -925,7 +925,7 @@ mod tests {
             let it = s.doc().unwrap().doc.story(sid).unwrap().objects[0].item.clone();
             let Content::Graphic(g) = &it.content else { panic!() };
             let b = it.bounds();
-            ((it.xf * g.xf) * designcraft_geom::Point::ORIGIN - designcraft_geom::Point::new(b.x0, b.y0), b)
+            ((it.xf * g.xf) * gendesign_geom::Point::ORIGIN - gendesign_geom::Point::new(b.x0, b.y0), b)
         };
         s.execute("anchored.select", &json!({"story": sid.0, "index": 0})).unwrap();
         // The left handle 10 pt right and the top handle 20 pt down: the picture stayed put while
@@ -1047,7 +1047,7 @@ mod custom_tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Side note here"})).unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = gendesign_doc::StoryId(r["story"].as_u64().unwrap());
         let end_before = s.cache.get(&s.doc().unwrap().doc, sid, None).frames[0].lines[0].end_x;
         let box_id = s.execute("frame.create", &json!({"rect": [0, 0, 30, 20], "content": "unassigned"})).unwrap()["id"].clone();
         // To the left of the page margin, top of the box on the anchor's baseline.
@@ -1065,10 +1065,10 @@ mod custom_tests {
         let margin_x = d.spreads[0].pages[0].margin_rect().x0;
         assert!((o.origin.x + o.size.0 - (margin_x - 6.0)).abs() < 1e-6, "right edge 6 pt left of the margin: {:?}", o.origin);
         assert!((o.origin.y - ft.lines[0].baseline).abs() < 1e-6);
-        let back = designcraft_idml::import_idml(&designcraft_idml::export_idml(&d)).unwrap();
+        let back = gendesign_idml::import_idml(&gendesign_idml::export_idml(&d)).unwrap();
         let obj = back.stories.values().flat_map(|st| st.objects.iter()).next().unwrap();
         assert!(
-            matches!(obj.position, designcraft_doc::AnchorPosition::Custom { x_offset, object_point: 2, .. } if x_offset == -6.0),
+            matches!(obj.position, gendesign_doc::AnchorPosition::Custom { x_offset, object_point: 2, .. } if x_offset == -6.0),
             "IDML Anchored position"
         );
         // Relative to Spine keeps the other custom settings.
@@ -1076,26 +1076,26 @@ mod custom_tests {
         let st = s.doc().unwrap().doc.story(sid).unwrap().clone();
         assert!(matches!(
             st.objects[0].position,
-            designcraft_doc::AnchorPosition::Custom { spine_relative: true, x_offset, object_point: 2, .. } if x_offset == -6.0
+            gendesign_doc::AnchorPosition::Custom { spine_relative: true, x_offset, object_point: 2, .. } if x_offset == -6.0
         ));
     }
 }
 
 #[cfg(test)]
 mod text_frame_tests {
-    use designcraft_doc::{ParaFormat, StoryId};
-    use designcraft_geom::Rect;
+    use gendesign_doc::{ParaFormat, StoryId};
+    use gendesign_geom::Rect;
     use serde_json::json;
 
     use super::*;
 
     /// Anchor, at `pos` of `host`, a 200 × 40 pt text frame showing a new story with `text`.
-    fn anchor(d: &mut Document, host: StoryId, pos: usize, text: &str) -> designcraft_doc::Result<(StoryId, ItemId)> {
+    fn anchor(d: &mut Document, host: StoryId, pos: usize, text: &str) -> gendesign_doc::Result<(StoryId, ItemId)> {
         let layer = d.default_layer();
         let (fid, sid) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(0.0, 0.0, 200.0, 40.0), layer, text, ParaFormat::default())?;
-        let item = d.item(fid).ok_or(designcraft_doc::DocError::NoItem(fid))?.clone();
-        d.spread_mut(SpreadRef::Doc(0)).ok_or(designcraft_doc::DocError::NoItem(fid))?.items.retain(|i| i.id != fid);
-        d.story_mut(host).ok_or(designcraft_doc::DocError::NoStory(host))?.insert_object(pos, AnchoredObject::new(item, AnchorPosition::default()));
+        let item = d.item(fid).ok_or(gendesign_doc::DocError::NoItem(fid))?.clone();
+        d.spread_mut(SpreadRef::Doc(0)).ok_or(gendesign_doc::DocError::NoItem(fid))?.items.retain(|i| i.id != fid);
+        d.story_mut(host).ok_or(gendesign_doc::DocError::NoStory(host))?.insert_object(pos, AnchoredObject::new(item, AnchorPosition::default()));
         Ok((sid, fid))
     }
 
@@ -1123,7 +1123,7 @@ mod text_frame_tests {
     fn shown(s: &Session) -> Vec<String> {
         let d = &s.doc().unwrap().doc;
         d.check().unwrap();
-        designcraft_format::load(&designcraft_format::save(d).unwrap()).unwrap();
+        gendesign_format::load(&gendesign_format::save(d).unwrap()).unwrap();
         let stories: Vec<StoryId> = d.anchored_items().iter().filter_map(|(_, i)| i.text_frame()).map(|t| t.story).collect();
         let distinct: std::collections::HashSet<_> = stories.iter().collect();
         assert_eq!(distinct.len(), stories.len(), "a story of its own each");
@@ -1167,7 +1167,7 @@ mod text_frame_tests {
         // Text dragged with a copy.
         s.execute("text.select", &json!({"story": host.0, "anchor": 0, "focus": 9})).unwrap();
         s.edit(|d, _| {
-            let st = d.story_mut(host).ok_or(designcraft_doc::DocError::NoStory(host))?;
+            let st = d.story_mut(host).ok_or(gendesign_doc::DocError::NoStory(host))?;
             let piece = st.extract(0..9);
             st.insert_story(0, &piece);
             Ok(())
@@ -1267,11 +1267,11 @@ mod text_frame_tests {
     }
 
     /// Place a 4 × 4 pt graphic of grey `v`; returns its frame and its asset.
-    fn place(s: &mut Session, v: u8) -> (ItemId, designcraft_doc::AssetId) {
-        let png = designcraft_render::Rendered { width: 4, height: 4, pixels: vec![v; 64] }.to_png();
+    fn place(s: &mut Session, v: u8) -> (ItemId, gendesign_doc::AssetId) {
+        let png = gendesign_render::Rendered { width: 4, height: 4, pixels: vec![v; 64] }.to_png();
         let r =
             s.execute("file.place", &json!({"base64": crate::cmd::file::base64_encode(&png), "name": format!("{v}.png"), "x": 72, "y": 72})).unwrap();
-        (ItemId(r["id"].as_u64().unwrap()), designcraft_doc::AssetId(r["asset"].as_u64().unwrap()))
+        (ItemId(r["id"].as_u64().unwrap()), gendesign_doc::AssetId(r["asset"].as_u64().unwrap()))
     }
 
     /// The files the graphics anchored in the active document show (in its anchored text frames'
@@ -1428,7 +1428,7 @@ mod anchored_text_frame_tests {
         let st = d.story(note_sid).unwrap();
         assert_eq!(st.char_format_at(0).over.size, Some(18.0));
         assert_eq!(st.char_format_at(0).over.font_style.as_deref(), Some("Bold"));
-        assert_eq!(st.paras[0].para.align, Some(designcraft_doc::Align::Center));
+        assert_eq!(st.paras[0].para.align, Some(gendesign_doc::Align::Center));
         assert_eq!(after.corners, before.corners, "corner options");
         assert_eq!(after.fill, before.fill, "fill");
         assert_eq!(after.stroke, before.stroke, "stroke");
@@ -1456,15 +1456,15 @@ mod anchored_text_frame_tests {
         );
         let placement = |s: &Session| {
             let d = &s.doc().unwrap().doc;
-            designcraft_compose::frame_placement(d, note_sid, note).expect("the note is placed by its host")
+            gendesign_compose::frame_placement(d, note_sid, note).expect("the note is placed by its host")
         };
         let first = placement(&s);
-        assert_eq!(first.spread, designcraft_doc::SpreadRef::Doc(0));
+        assert_eq!(first.spread, gendesign_doc::SpreadRef::Doc(0));
         // Four extra lines push "Two" into the second frame on the next page.
         s.execute("text.select", &json!({"story": host_sid.0, "anchor": 0, "focus": 0})).unwrap();
         s.execute("text.insert", &json!({"text": "A\nB\nC\nD\n"})).unwrap();
         let moved = placement(&s);
-        assert_eq!(moved.spread, designcraft_doc::SpreadRef::Doc(1));
+        assert_eq!(moved.spread, gendesign_doc::SpreadRef::Doc(1));
         // Undo and redo restore the anchored position on the page it was on.
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(placement(&s), first);
@@ -1667,7 +1667,7 @@ mod anchored_text_frame_tests {
         anchor(&mut s, outer, host, 7, json!({"position": "inline"}));
         anchor(&mut s, inner, outer_sid, 0, json!({"position": "inline"}));
         let d = s.doc().unwrap().doc.clone();
-        let placement = designcraft_compose::frame_placement(&d, inner_sid, inner).unwrap();
+        let placement = gendesign_compose::frame_placement(&d, inner_sid, inner).unwrap();
         let expected_xf = placement.xf * d.anchored_item(inner).unwrap().xf;
         let pdf = s.execute("file.exportPdf", &json!({})).unwrap();
         let bytes = crate::cmd::base64_decode(pdf["base64"].as_str().unwrap());
@@ -1707,7 +1707,7 @@ mod anchored_text_frame_tests {
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         let st = d.story_mut(host_sid).unwrap();
         let mark = st.text.find(OBJECT_MARK).unwrap();
-        st.format_chars(mark..mark + OBJECT_MARK.len_utf8(), |f| f.over.change = Some(designcraft_doc::ChangeMark::Inserted));
+        st.format_chars(mark..mark + OBJECT_MARK.len_utf8(), |f| f.over.change = Some(gendesign_doc::ChangeMark::Inserted));
         s.execute("changes.track", &json!({"on": true})).unwrap();
         s.execute("text.select", &json!({"story": host_sid.0, "anchor": mark, "focus": mark + OBJECT_MARK.len_utf8()})).unwrap();
         s.execute("text.delete", &json!({})).unwrap();
@@ -1736,7 +1736,7 @@ mod anchored_text_frame_tests {
 
     #[test]
     fn korean_text_in_an_anchored_frame_has_no_missing_glyphs_and_renders() {
-        designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::font_with("DC Test Anchored Korean", &['한']).unwrap());
+        gendesign_fonts::FontDb::global().add_font(gendesign_fonts::testing::font_with("DC Test Anchored Korean", &['한']).unwrap());
         let (mut s, _host, host_sid) = setup("Latin body only.");
         let r = s.execute("frame.create", &json!({"rect": [0, 0, 30, 30], "content": "text", "text": "한"})).unwrap();
         let note = ItemId(r["id"].as_u64().unwrap());
@@ -1759,9 +1759,9 @@ mod anchored_text_frame_tests {
         let report = s.execute("preflight.run", &json!({})).unwrap();
         assert!(!report["issues"].as_array().unwrap().iter().any(|i| i["kind"] == "missingGlyphs"), "{report}");
         // It is drawn where the frame is placed, clear of the body text.
-        let placed = designcraft_compose::frame_placement(&d, note_sid, note).unwrap();
+        let placed = gendesign_compose::frame_placement(&d, note_sid, note).unwrap();
         let bounds = placed.xf.transform_rect_bbox(d.anchored_item(note).unwrap().bounds());
-        let image = designcraft_render::Renderer::new().render_page(&d, &s.cache, 0, 1.0, false, &Default::default()).unwrap();
+        let image = gendesign_render::Renderer::new().render_page(&d, &s.cache, 0, 1.0, false, &Default::default()).unwrap();
         let dark = (bounds.x0.max(0.0) as u32..bounds.x1.max(0.0) as u32)
             .flat_map(|x| (bounds.y0.max(0.0) as u32..bounds.y1.max(0.0) as u32).map(move |y| (x, y)))
             .filter(|&(x, y)| x < image.width && y < image.height && image.pixel(x, y)[0] < 128)
@@ -1845,8 +1845,8 @@ mod anchored_text_frame_tests {
 
     #[test]
     fn the_business_plan_case_round_trips_through_pdfx4_and_idml() {
-        designcraft_fonts::FontDb::global()
-            .add_font(designcraft_fonts::testing::font_with("DC Test Business Korean", &['성', '장', '한', '국', '어']).unwrap());
+        gendesign_fonts::FontDb::global()
+            .add_font(gendesign_fonts::testing::font_with("DC Test Business Korean", &['성', '장', '한', '국', '어']).unwrap());
         let mut s = Session::new();
         s.execute("file.new", &json!({"pages": 2, "facingPages": false, "width": 400, "height": 400})).unwrap();
         let sections: Vec<String> = (1..=10)
@@ -1875,8 +1875,8 @@ mod anchored_text_frame_tests {
         anchor(&mut s, card, host_sid, at as u64, json!({"position": "aboveLine", "align": "right", "spaceAfter": 6.0}));
         let d = s.doc().unwrap().doc.clone();
         d.check().unwrap();
-        let placed = designcraft_compose::frame_placement(&d, card_sid, card).unwrap();
-        assert_eq!(placed.spread, designcraft_doc::SpreadRef::Doc(1));
+        let placed = gendesign_compose::frame_placement(&d, card_sid, card).unwrap();
+        assert_eq!(placed.spread, gendesign_doc::SpreadRef::Doc(1));
         let cs = s.cache.get(&d, card_sid, None);
         assert!(!cs.is_overset());
         assert!(cs.frames[0].lines.iter().flat_map(|l| &l.glyphs).any(|g| g.rendered_char == '성' && g.gid != 0));
@@ -1885,13 +1885,13 @@ mod anchored_text_frame_tests {
         // PDF/X-4 keeps its real text and hyperlink.
         let r = s.execute("file.exportPdf", &json!({"standard": "x4"})).unwrap();
         let pdf = crate::cmd::base64_decode(r["base64"].as_str().unwrap());
-        assert_eq!(designcraft_pdf::check_pdfx4(&pdf), Vec::<String>::new());
+        assert_eq!(gendesign_pdf::check_pdfx4(&pdf), Vec::<String>::new());
         let text = crate::tests::pdf_text(&pdf).join("\n");
         assert!(text.contains('성') && text.contains("+120%"), "{text}");
         let raw = String::from_utf8_lossy(&pdf);
         assert!(raw.contains("/Subtype/Link") && raw.contains("https://example.com/plan"));
         // IDML reopens the threaded host and the anchored frame with its text and corners.
-        let back = designcraft_idml::import_idml(&designcraft_idml::export_idml(&d)).unwrap();
+        let back = gendesign_idml::import_idml(&gendesign_idml::export_idml(&d)).unwrap();
         back.check().unwrap();
         let host = back.stories.values().find(|st| !st.objects.is_empty()).unwrap();
         assert_eq!(host.frames.len(), 2, "the host stays threaded");
@@ -1909,11 +1909,11 @@ mod anchored_text_frame_tests {
         anchor(&mut s, note, host_sid, 7, json!({"position": "inline"}));
         let d = s.doc().unwrap().doc.clone();
         let corners = d.anchored_item(note).unwrap().corners;
-        let pdf = designcraft_pdf::export_pdf(&d, &s.cache, &Default::default()).unwrap();
+        let pdf = gendesign_pdf::export_pdf(&d, &s.cache, &Default::default()).unwrap();
         let text = crate::tests::pdf_text(&pdf).join("\n");
         assert!(text.contains("Before") && text.contains("after"), "{text}");
         assert!(text.contains("Note"), "{text}");
-        let back = designcraft_idml::import_idml(&designcraft_idml::export_idml(&d)).unwrap();
+        let back = gendesign_idml::import_idml(&gendesign_idml::export_idml(&d)).unwrap();
         back.check().unwrap();
         let host = back.stories.values().find(|st| !st.objects.is_empty()).unwrap();
         assert_eq!(host.objects.len(), 1);
@@ -1939,6 +1939,6 @@ mod anchored_text_frame_tests {
         let raw = String::from_utf8_lossy(&bytes);
         assert!(raw.contains("/Subtype/Link"), "the hyperlink annotation is written");
         assert!(raw.contains("https://example.com/anchored"), "the hyperlink target is written");
-        assert_eq!(designcraft_pdf::check_pdfx4(&bytes), Vec::<String>::new());
+        assert_eq!(gendesign_pdf::check_pdfx4(&bytes), Vec::<String>::new());
     }
 }

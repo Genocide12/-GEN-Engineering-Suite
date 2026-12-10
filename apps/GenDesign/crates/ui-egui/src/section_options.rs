@@ -2,7 +2,7 @@
 //! numbering of the section that starts at the current page, then the document's chapter
 //! numbering. OK applies `layout.section` and `layout.chapterNumbering`.
 
-use designcraft_doc::{ChapterSource, NumberStyle};
+use gendesign_doc::{ChapterSource, NumberStyle};
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -28,7 +28,7 @@ const STYLES: [(NumberStyle, &str); 8] = [
 
 /// Open the dialog for the section at the page in view.
 pub(crate) fn open(app: &mut DesignApp) {
-    let Ok(chapter) = designcraft_engine::cmd::chapter_numbering(&app.session) else { return };
+    let Ok(chapter) = gendesign_engine::cmd::chapter_numbering(&app.session) else { return };
     let current = crate::canvas::current_page(app).unwrap_or(0);
     let Some(st) = app.session.active() else { return };
     let doc = &st.doc;
@@ -378,19 +378,19 @@ mod tests {
     use std::sync::Arc;
 
     type Window = (DesignApp, Option<Arc<Recorded>>, bool, bool, bool);
-    type HistoryState = Vec<(String, Arc<designcraft_doc::Document>, designcraft_doc::Selection)>;
+    type HistoryState = Vec<(String, Arc<gendesign_doc::Document>, gendesign_doc::Selection)>;
     #[derive(Clone)]
     struct Effects {
         revision: u64,
         undo: usize,
         redo: usize,
-        document: Arc<designcraft_doc::Document>,
-        saved: Arc<designcraft_doc::Document>,
+        document: Arc<gendesign_doc::Document>,
+        saved: Arc<gendesign_doc::Document>,
         journal: Vec<(String, Value)>,
         undo_entries: HistoryState,
         redo_entries: HistoryState,
         history_limit: usize,
-        selection: designcraft_doc::Selection,
+        selection: gendesign_doc::Selection,
         uid: u64,
         epoch: u64,
         saved_revision: u64,
@@ -398,7 +398,7 @@ mod tests {
     }
     fn app_effects(app: &DesignApp) -> Effects {
         let st = app.session.active().unwrap();
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> HistoryState {
+        let history = |entries: &[gendesign_engine::HistoryEntry]| -> HistoryState {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         Effects {
@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(app.session.documents().len(), 1);
         assert!(app.session.book.is_none());
         assert!(app.session.active().unwrap().doc.settings.primary_story.is_none());
-        let mut session = designcraft_engine::Session::new();
+        let mut session = gendesign_engine::Session::new();
         session.prefs = app.session.prefs.clone();
         session.cache = app.session.cache.clone();
         session.add_document(app.session.active().unwrap().clone());
@@ -593,7 +593,7 @@ mod tests {
 
     /// A four-page document with Numbering & Section Options open (on page 1).
     fn open_app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 4})).unwrap();
         crate::menus::activate(&mut app, "layout.section", &Value::Null);
         app
@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn framework_number_drafts_choose_explicit_modes_before_blur_and_apply_atomically() {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": 4})).unwrap();
         crate::menus::activate(&mut app, "layout.section", &Value::Null);
@@ -797,7 +797,7 @@ mod tests {
     fn focus_and_page_cancel_keep_the_draft(
         h: &mut Harness<'_, Window>,
         source: ChapterSource,
-    ) -> (Effects, Arc<designcraft_doc::Document>, usize, Dialog) {
+    ) -> (Effects, Arc<gendesign_doc::Document>, usize, Dialog) {
         let app = &mut h.state_mut().0;
         app.run("layout.chapterNumbering", json!({"source": source})).unwrap();
         open(app);
@@ -846,7 +846,7 @@ mod tests {
         h: &mut Harness<'_, Window>,
         source: ChapterSource,
         quiet: &Effects,
-        unchanged: &Arc<designcraft_doc::Document>,
+        unchanged: &Arc<gendesign_doc::Document>,
         history: usize,
         opening: &Dialog,
     ) {
@@ -890,7 +890,7 @@ mod tests {
     /// Redo take both numbering choices back and forward. The state after the redo, and the Undo length.
     fn atomic_edits_accept_undo_and_redo(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<gendesign_doc::Document>,
     ) -> (Effects, DesignApp, Effects, usize) {
         let app = &mut h.state_mut().0;
         app.run("layout.chapterNumbering", json!({"source": ChapterSource::Automatic})).unwrap();
@@ -953,7 +953,7 @@ mod tests {
     /// drafts. The draft an accepted OK would send.
     fn refused_drafts_keep_the_modal(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<gendesign_doc::Document>,
         prior: &Effects,
         atomic_opening: &Dialog,
         invalid_page: &Dialog,
@@ -1016,7 +1016,7 @@ mod tests {
     /// The native expectation app and the state after the redo.
     fn accept_undo_and_redo(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<gendesign_doc::Document>,
         prior: &Effects,
         history: usize,
         intended: &Dialog,
@@ -1073,7 +1073,7 @@ mod tests {
     /// populated redo entry exactly, through the real footer button and one Escape.
     fn cancels_keep_the_checkpoint(
         h: &mut Harness<'_, Window>,
-        before: &Arc<designcraft_doc::Document>,
+        before: &Arc<gendesign_doc::Document>,
         prior: &Effects,
         native: &mut DesignApp,
         redone: &Effects,
@@ -1138,7 +1138,7 @@ mod tests {
     }
 
     fn section_app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app.run("file.new", json!({"pages": 4})).unwrap();
         open(&mut app);

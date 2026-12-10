@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive TextureCraft's Nightly icons from the committed stable renders.
+"""Derive GenTexture's Nightly icons from the committed stable renders.
 
 The Nightly icon is the same artwork on a deeper background — no badge, crescent or letter. Each
 pixel is fitted as a blend of the tile's background and one of the two engraved foregrounds (ink,
@@ -23,7 +23,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "assets" / "app-icon"
-STABLE_ID = "ai.storyteller.texturecraft"
+STABLE_ID = "ai.storyteller.gentexture"
 
 # The palette the artwork is drawn in, read from the tile itself (the three colours it is made of).
 INK = (11, 11, 12)
@@ -229,28 +229,28 @@ def nightly_frames(container):
 def targets():
     """Every Nightly asset the app and its packaging use, as (path, bytes)."""
     assets = []
-    icon_frames = nightly_frames((ICONS / "texturecraft.icns").read_bytes())
-    assets.append((ICONS / "texturecraft-nightly.icns", write_icns([(name, png) for _kind, name, _size, png in icon_frames])))
-    ico_frames = nightly_frames((ICONS / "texturecraft.ico").read_bytes())
-    assets.append((ICONS / "texturecraft-nightly.ico", write_ico([(size, png) for _kind, _name, size, png in ico_frames])))
+    icon_frames = nightly_frames((ICONS / "gentexture.icns").read_bytes())
+    assets.append((ICONS / "gentexture-nightly.icns", write_icns([(name, png) for _kind, name, _size, png in icon_frames])))
+    ico_frames = nightly_frames((ICONS / "gentexture.ico").read_bytes())
+    assets.append((ICONS / "gentexture-nightly.ico", write_ico([(size, png) for _kind, _name, size, png in ico_frames])))
     for size in NIGHTLY_SIZES:
         source = ICONS / "hicolor" / f"{size}x{size}" / "apps" / f"{STABLE_ID}.png"
         width, height, rgba = decode_png(source.read_bytes())
         assets.append((ICONS / "nightly" / f"{size}.png", encode_png(width, height, recolour(rgba))))
-    width, height, rgba = decode_png((ICONS / "texturecraft-1024.png").read_bytes())
-    assets.append((ICONS / "texturecraft-nightly-1024.png", encode_png(width, height, recolour(rgba))))
+    width, height, rgba = decode_png((ICONS / "gentexture-1024.png").read_bytes())
+    assets.append((ICONS / "gentexture-nightly-1024.png", encode_png(width, height, recolour(rgba))))
     # The window icon is the same 256 render the Nightly set carries.
     window = ICONS / "nightly" / "256.png"
-    assets.append((ICONS / "texturecraft-nightly.png", next(data for path, data in assets if path == window)))
+    assets.append((ICONS / "gentexture-nightly.png", next(data for path, data in assets if path == window)))
     return assets
 
 
 def provenance(assets):
-    inputs = [ICONS / "texturecraft.icns", ICONS / "texturecraft.ico", ICONS / "texturecraft-1024.png"]
+    inputs = [ICONS / "gentexture.icns", ICONS / "gentexture.ico", ICONS / "gentexture-1024.png"]
     inputs += [ICONS / "hicolor" / f"{size}x{size}" / "apps" / f"{STABLE_ID}.png" for size in NIGHTLY_SIZES]
     digest = lambda data: hashlib.sha256(data).hexdigest()
     return {
-        "title": "TextureCraft nightly deep-background icons",
+        "title": "GenTexture nightly deep-background icons",
         "license": "MIT OR Apache-2.0",
         "generator": "packaging/nightly-icons.py",
         "generator_sha256": digest(Path(__file__).read_bytes()),

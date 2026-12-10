@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::io::Cursor;
 use std::sync::Arc;
 
-use figcraft_doc::{Document, ImageData};
+use genfig_doc::{Document, ImageData};
 
 use super::*;
 

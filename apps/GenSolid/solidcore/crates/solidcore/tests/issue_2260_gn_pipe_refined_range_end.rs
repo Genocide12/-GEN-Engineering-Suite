@@ -1,5 +1,5 @@
 //! The #2252 pipe-on-plate G2 round (r 2, order 2, w 0) by WR-685's G^n section on
-//! SolidCraft's flag profile (tangency-labs/solidcraft#8526
+//! GenSolid's flag profile (tangency-labs/gensolid#8526
 //! at c494a18, `crates/smlib/src/core.rs` `fixes()`, 292 flags), reported on #2260.
 //!
 //! Passing on the statuses SMLib drops (WR-663, tangency-labs/smlib 8311f8e),
@@ -43,8 +43,8 @@ use solidcore::query::api_queries::edge_closest_point;
 use solidcore::topology::brep::validation::{check_brep, CheckLevel};
 use solidcore::Kernel;
 
-/// The flags SolidCraft's `fixes()` turns on at tangency-labs/solidcraft c494a18.
-const SOLIDCRAFT_C494A18: &[&str] = &[
+/// The flags GenSolid's `fixes()` turns on at tangency-labs/gensolid c494a18.
+const GENSOLID_C494A18: &[&str] = &[
     "edgeuse_convexity_propagates_step_off_failure",
     "fillet_chamfer_cone_on_arc",
     "fillet_exact_round_classes",
@@ -128,11 +128,11 @@ fn check_round(names: &[&str]) {
     );
 }
 
-/// SolidCraft's whole profile plus the G^n section: the round completes with the fork's
+/// GenSolid's whole profile plus the G^n section: the round completes with the fork's
 /// volume.
 #[test]
-fn solidcraft_profile_pipe_gn_round_completes() {
-    check_round(SOLIDCRAFT_C494A18);
+fn gensolid_profile_pipe_gn_round_completes() {
+    check_round(GENSOLID_C494A18);
 }
 
 /// The default kernel: the failure needed, together with the passed-on query statuses, the

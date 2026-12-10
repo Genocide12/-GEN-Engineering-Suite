@@ -3,8 +3,8 @@
 
 use crate::*;
 use craft_geom::shapes;
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, Node};
+use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, Node};
 
 const W: u32 = 400;
 const H: u32 = 40;
@@ -137,7 +137,7 @@ fn a_dithered_gradient_without_stops_draws_nothing_and_samples_nothing() {
 }
 
 /// Blue to yellow across the document, mixed `method`'s way, dithered or not.
-fn blue_yellow(method: vectorcraft_color::GradientMethod, dither: bool) -> Paint {
+fn blue_yellow(method: genvector_color::GradientMethod, dither: bool) -> Paint {
     let mut g = Gradient::new(
         GradientKind::Linear,
         vec![GradientStop::new(0.0, Color::rgb(0.0, 0.0, 1.0)), GradientStop::new(1.0, Color::rgb(1.0, 1.0, 0.0))],
@@ -148,7 +148,7 @@ fn blue_yellow(method: vectorcraft_color::GradientMethod, dither: bool) -> Paint
 
 #[test]
 fn a_dithered_perceptual_gradient_is_the_perceptual_mix_with_noise() {
-    use vectorcraft_color::GradientMethod::{Classic, Perceptual};
+    use genvector_color::GradientMethod::{Classic, Perceptual};
     // Classic first: the two share stops and box, and must not share a dithered grid.
     let classic = render(&doc(blue_yellow(Classic, true), Paint::None), Affine::IDENTITY);
     let dithered = render(&doc(blue_yellow(Perceptual, true), Paint::None), Affine::IDENTITY);

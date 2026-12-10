@@ -24,13 +24,13 @@ use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::style::TypeRole;
 use craft::ui::text::SelectableText;
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::cmd::perspgrid::{PRESET_EXTS, PRESET_FORMAT};
-use vectorcraft_tools::distort::perspective::GridDefinition;
-use vectorcraft_tools::distort::perspective::define::{BUILTINS, is_builtin};
+use genvector_doc::Unit;
+use genvector_engine::cmd::perspgrid::{PRESET_EXTS, PRESET_FORMAT};
+use genvector_tools::distort::perspective::GridDefinition;
+use genvector_tools::distort::perspective::define::{BUILTINS, is_builtin};
 
 use super::perspective_grid::word;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::file_asks::{self, Owner};
 use crate::menus::{Node, c, cp};
 use crate::panels::label_or_name;
@@ -250,7 +250,7 @@ impl StackDialog for PresetsDialog {
 }
 
 /// Open the presets manager on `selected` (default: the first preset).
-pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
+pub fn open(app: &mut GenVectorApp, selected: Option<&str>) {
     let dialog = PresetsDialog::new(selected.unwrap_or(BUILTINS[0].0), app.session.perspective_presets());
     match app.dialogs() {
         Some(dialogs) => {
@@ -261,17 +261,17 @@ pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
 }
 
 /// Runs `f` on the open presets manager.
-fn with_dialog<R>(app: &VectorcraftApp, f: impl FnOnce(&mut PresetsDialog) -> R) -> Option<R> {
+fn with_dialog<R>(app: &GenVectorApp, f: impl FnOnce(&mut PresetsDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|host| host.get_mut::<PresetsDialog>().map(f))
 }
 
-fn select(app: &VectorcraftApp, name: &str) {
+fn select(app: &GenVectorApp, name: &str) {
     with_dialog(app, |d| d.selected = name.to_owned());
 }
 
 /// Once a frame: gives the open manager the app's presets and runs the button it was pressed with, outside the
 /// host's lock.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, _ctx: &egui::Context) {
     if app.dialogs().is_none_or(|dialogs| dialogs.with(|host| host.get::<PresetsDialog>().is_none())) {
         return;
     }
@@ -287,7 +287,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     }
 }
 
-pub(super) fn run(app: &mut VectorcraftApp, act: Action, current: &str) -> Result<(), String> {
+pub(super) fn run(app: &mut GenVectorApp, act: Action, current: &str) -> Result<(), String> {
     match act {
         Action::Select(name) => select(app, &name),
         // The editor replaces this dialog; its OK comes back here.
@@ -333,7 +333,7 @@ pub(super) fn run(app: &mut VectorcraftApp, act: Action, current: &str) -> Resul
 // ---------- the One/Two/Three Point Perspective menus ----------
 
 /// The saved preset a slot id (`ui.perspectiveUserPreset2.1`) stands for.
-pub fn slot_preset(app: &VectorcraftApp, id: &str) -> Option<String> {
+pub fn slot_preset(app: &GenVectorApp, id: &str) -> Option<String> {
     let (kind, n) = id.strip_prefix(SLOT)?.split_once('.')?;
     let (kind, n): (u8, usize) = (kind.parse().ok()?, n.parse().ok()?);
     app.session.prefs.perspective_presets.iter().filter(|p| p.kind == kind).nth(n.checked_sub(1)?).map(|p| p.name.clone())

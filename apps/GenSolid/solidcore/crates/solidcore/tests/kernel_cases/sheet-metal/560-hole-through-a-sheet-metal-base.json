@@ -8,8 +8,8 @@
     "method": "T = 2: V = 60*40*2 - pi*2.5^2*2 = 4800 - 12.5*pi",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#560",
-      "tangency-labs/solidcraft#656"
+      "tangency-labs/gensolid#560",
+      "tangency-labs/gensolid#656"
     ],
     "volume_mm3": 4760.730091830128,
     "what": "solid.hole square to a flat sheet metal panel was refused as sheet machining that cannot be preserved"
@@ -40,8 +40,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#560",
-    "tangency-labs/solidcraft#656"
+    "tangency-labs/gensolid#560",
+    "tangency-labs/gensolid#656"
   ],
   "traced_ops": [
     "extrude",
@@ -70,6 +70,6 @@
   "ungraded": [],
   "what": "solid.hole square to a flat sheet metal panel was refused as sheet machining that cannot be preserved",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

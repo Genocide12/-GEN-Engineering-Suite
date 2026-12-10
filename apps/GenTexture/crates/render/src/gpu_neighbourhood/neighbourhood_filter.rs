@@ -180,7 +180,7 @@ impl NeighbourhoodFilter {
         }
 
         // The reads along the line (neighbourhood.wgsl `gathered`)
-        let samples = u64::from(texturecraft_compose::eval::line_reads(self.radius as f32));
+        let samples = u64::from(gentexture_compose::eval::line_reads(self.radius as f32));
         match self.kind {
             Kind::DIRECTIONAL_BLUR => 1 + 4 * (2 * samples + 1),
             Kind::SLOPE_BLUR => 5 + 4 * (samples + 1),

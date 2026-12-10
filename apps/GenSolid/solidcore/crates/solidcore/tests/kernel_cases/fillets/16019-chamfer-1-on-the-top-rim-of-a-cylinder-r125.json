@@ -93,7 +93,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16019"
+      "tangency-labs/gensolid#16019"
     ],
     "tolerance": {
       "rel": 1e-06
@@ -147,7 +147,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#16019"
+    "tangency-labs/gensolid#16019"
   ],
   "ungraded": [],
   "what": "a 1 mm chamfer on the top rim of a cylinder r 125, h 12: narrower than about r / 40, it must build like a wider one",

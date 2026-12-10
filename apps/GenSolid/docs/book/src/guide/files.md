@@ -11,7 +11,7 @@ design · **3** Save · **4** Export: meshes, STEP, a DXF of the view, URDF, JSO
 
 | Format | Read | Write |
 |---|---|---|
-| `.sc` (versioned container or JSON design; `.solidcraft` files from earlier releases still open) | yes | yes |
+| `.sc` (versioned container or JSON design; `.gensolid` files from earlier releases still open) | yes | yes |
 | `.scprt` part and `.scasm` assembly (the same design file as `.sc`, under another name) | yes | yes |
 | `.scdwg` drawing file (a drawing beside the design it draws) | yes | yes |
 | `.json` (self-contained plain JSON design) | yes | yes |
@@ -44,7 +44,7 @@ no bodies chosen, each component placement is an `Xform` prim named after the oc
 component's bodies; a component placed more than once is written once, under the abstract `Prototypes`
 prim, and referenced at each placement. Chosen bodies are written where the design shows them, under one
 prim named after the design. Each body is a prim named after it, holding its exact B-rep (a `BrepArray`
-prim) and the mesh SolidCraft draws it with, made at the export's Mesh quality (`quality`: standard, fine
+prim) and the mesh GenSolid draws it with, made at the export's Mesh quality (`quality`: standard, fine
 or finest, as for STL). A mesh body has its mesh alone, and so has a body whose shape cadmpeg's model
 cannot hold exactly yet, with a warning naming it. Looks become `UsdPreviewSurface` materials named after them, with their colour,
 opacity (a transparent look stays transparent), metallic, roughness and index of refraction; a face with a
@@ -79,10 +79,10 @@ colour. A face's own colour is not written. The reply's warnings name each body 
 FreeCAD files cannot be exported yet: cadmpeg only writes back a FreeCAD file it read. Rhino export is
 not available in the browser yet.
 
-STEP and IGES are written by SolidCraft's own writers. To compare them with cadmpeg's, turn on
+STEP and IGES are written by GenSolid's own writers. To compare them with cadmpeg's, turn on
 Preferences › General › Export STEP and IGES with cadmpeg (off by default), or pass `writer: "cadmpeg"`
 to `file.export` (`writer` applies to STEP and IGES only). cadmpeg then writes the file from the design:
-STEP AP242 (edition 1, as SolidCraft's writer declares) with the components and placements, each
+STEP AP242 (edition 1, as GenSolid's writer declares) with the components and placements, each
 body's colour and each face's own colour, but without the bodies' names, and IGES 5.3 with each body where the design shows it,
 named and in its colour, as cadmpeg's IGES writer writes no assemblies. The reply's warnings say what
 the file leaves out.
@@ -100,12 +100,12 @@ for projection and tolerance settings.
 
 Opening a STEP, IGES, FreeCAD or Rhino file creates a design with the file's bodies as a base feature, and
 inserting one adds them to the current design. Later features build on them. A FreeCAD file's
-sketches and features are rebuilt as SolidCraft features instead, so its dimensions can be edited;
+sketches and features are rebuilt as GenSolid features instead, so its dimensions can be edited;
 when one cannot be, its bodies come in as a base feature with its sketches beside them, and a
 warning says why (Preferences ›
 General › FreeCAD files turns the rebuild off). Preferences › General › Import with cadmpeg (off
 by default) reads STEP, IGES, FreeCAD and Rhino files with cadmpeg straight into B-rep instead of
-through SolidCraft's own STEP and IGES readers, to compare the two. Mesh bodies render,
+through GenSolid's own STEP and IGES readers, to compare the two. Mesh bodies render,
 measure, move and export, but solid features need B-rep bodies.
 
 A FreeCAD or Rhino object whose shape lists loose edges or points beside its faces (a compound
@@ -121,7 +121,7 @@ keyed by the file's SHA-256, import options and application build. It uses the s
 validated model cache as saved designs; a missing, damaged or incompatible entry imports
 again. Later edits and stand-up rotations are never stored in it, and your remembered
 stand-up answer still applies when you reopen. The cache keeps at most 512 MiB and 500 entries,
-removing the oldest first, in SolidCraft's data folder across updates. Preferences › Design ›
+removing the oldest first, in GenSolid's data folder across updates. Preferences › Design ›
 **Reuse imports I've opened before** is on by default; turn it off to import every time,
 or use **Clear** beside it to remove cached imports without forgetting stand-up answers.
 
@@ -160,7 +160,7 @@ and references to other files are left out with a warning.
 With the `geometry: "exact"` parameter (on the `doc.open` and `file.insert_mesh` commands, and the
 MCP tools that call them), an OpenUSD file comes in by its exact geometry instead, as a FreeCAD or
 Rhino file read with cadmpeg does: each B-rep (a `BrepArray` prim's solids and shells, such as
-SolidCraft's own exports carry) becomes a B-rep body of one Import feature, with exact faces and edges
+GenSolid's own exports carry) becomes a B-rep body of one Import feature, with exact faces and edges
 to pick, fillet and measure, and only a mesh with no B-rep beside it becomes a mesh body of that
 feature. A mesh that only shows a B-rep (its fallback mesh) is not read a second time, unless that
 B-rep cannot be built: the body then comes in as its fallback mesh, with a warning saying why. A
@@ -201,7 +201,7 @@ and sends it to a slicer. It always asks which one and pre-selects the slicer yo
 so the usual case is one click or Enter. The list shows the slicers found on the computer with their
 icons; **Custom…** adds any other program to the top of the list (kept between runs; hover an entry
 you added and press Delete to remove it). On Linux only, a program whose desktop entry says it opens
-3MF or STL files is listed even if SolidCraft doesn't know it by name. Windows and macOS list the
+3MF or STL files is listed even if GenSolid doesn't know it by name. Windows and macOS list the
 known slicers only, found in the usual program folders and on `PATH`. It falls back to an STL if the
 3MF can't be written. Scripts and the control channel use `file.send_to_slicer`
 with a `slicer`, which sends without a dialog. They can start only the slicers in the
@@ -226,24 +226,24 @@ marked, as no sketch can be attached to one either; this needs kernel work in so
 The list also has a plain **EasyPrint (Printables, in the browser)** row, and it is the one entry
 that works in the browser build too. EasyPrint is Printables' slicer, so choosing it uploads the
 selected bodies (a 3MF, 100 MB at most) to Printables' servers and opens the model there in your
-browser. The link expires after 30 minutes, and you need to be signed in to Printables. SolidCraft
+browser. The link expires after 30 minutes, and you need to be signed in to Printables. GenSolid
 asks once before the first upload and remembers that you agreed. Nothing is uploaded unless you pick
-this row. SolidCraft isn't affiliated with Printables. Scripts use `file.open_in_easyprint`, which refuses unless it gets `consent: true`,
+this row. GenSolid isn't affiliated with Printables. Scripts use `file.open_in_easyprint`, which refuses unless it gets `consent: true`,
 and an AI agent's request to use it asks first.
 
 Files sent to a slicer go to a folder only you can
-read: `~/.cache/solidcraft/slicer` on Linux, `~/Library/Caches/SolidCraft/slicer` on macOS and
-`%LOCALAPPDATA%\SolidCraft\slicer` on Windows. The name stays the same for the same design and
+read: `~/.cache/gensolid/slicer` on Linux, `~/Library/Caches/GenSolid/slicer` on macOS and
+`%LOCALAPPDATA%\GenSolid\slicer` on Windows. The name stays the same for the same design and
 the same bodies, so sending again **replaces the file the slicer has open**: use the slicer's
 Reload from disk to pick it up. If Windows won't let the file be replaced because the slicer holds
 it, the new copy gets a number (`name-2.3mf`) and the status line says so. Files older than seven days are
-deleted the next time SolidCraft starts.
+deleted the next time GenSolid starts.
 
 To keep the file with your other parts instead, tick **Keep in a folder** in the Send
 window (the desktop app only) and **Choose…** a folder. The file is then saved there, named after the
 design with the next free version (`Mount plate-v1.3mf`, `Mount plate-v2.3mf`, …), and the slicer
 opens that file. Tick **Replace file** to keep one file (`Mount plate.3mf`)
-instead. SolidCraft remembers the folder for each saved design (a design that was never saved asks again), so the next send of it starts with
+instead. GenSolid remembers the folder for each saved design (a design that was never saved asks again), so the next send of it starts with
 the folder already chosen; untick the box to go back to the slicer folder. Scripts pass `copy_to`
 (the folder) and, to replace the file, `copy_overwrite: true` to `file.send_to_slicer`; the reply has
 `copy: true` and the `version`.
@@ -255,10 +255,10 @@ second window. You can turn this off in
 Preferences → General, except for PrusaSlicer 3.0, whose launcher can't hand a file to a running
 window without it. Scripts pass `single_instance: false` to `file.send_to_slicer` or `file.save_mesh`.
 
-PrusaSlicer 2 and 3 behave differently, so SolidCraft reads which one an install is from the
+PrusaSlicer 2 and 3 behave differently, so GenSolid reads which one an install is from the
 version in its installed metadata (a Flatpak's own files, or the `metainfo` file of a package); it
 never runs the program to ask. PrusaSlicer 2 is sent the file with `--single-instance`. PrusaSlicer 3
-is started on its own first, SolidCraft waits up to ten seconds for it to be ready, and then sends the
+is started on its own first, GenSolid waits up to ten seconds for it to be ready, and then sends the
 file. If the version can't be read, the command decides: the `slic3r-app-launcher` launcher is
 treated as PrusaSlicer 3, and any other entry is left as it is.
 
@@ -267,7 +267,7 @@ treated as PrusaSlicer 3, and any other entry is left as it is.
 **Insert → Files → Send to App** sends the
 design to any program you add, in a format that program takes. Unlike Send to Slicer, the list is
 yours: choose **Add app…**, pick the program, give it a name, and say which formats it takes (3MF,
-3MF with face tags, STEP, STL, or **SolidCraft design (.sc)**, a copy of the whole design) and which
+3MF with face tags, STEP, STL, or **GenSolid design (.sc)**, a copy of the whole design) and which
 is the default. The window shows the command with sample values before you add it, and every send
 shows the real command in the status line. **Remove** takes an app off the list and leaves the program
 alone. The desktop app only: a browser can't start a program, so there Send to App says so and you
@@ -369,7 +369,7 @@ cfMesh make a boundary patch of each. It is command-only for now. The naming rul
 
 **File → Export URDF…** (`file.export` with a `.urdf` path) writes the assembly for robot
 simulators and ROS: a link per component placement with its mesh, mass and inertia, and the
-assembly's joints, so the parts move in the simulator as they do in SolidCraft. The meshes are
+assembly's joints, so the parts move in the simulator as they do in GenSolid. The meshes are
 written as STL files next to the `.urdf`. See [`docs/urdf.md`](https://github.com/tangency-labs/solidcraft/blob/main/docs/urdf.md).
 
 Saves are atomic: a crash at any moment leaves either the old file or the new one, and the
@@ -403,13 +403,13 @@ with `preview: true`. Unsupported or mismatched caches are ignored. Browser open
 still rebuilds synchronously.
 A save also includes a picture of the design, from the window, the command line or a script. It
 travels with the file, so Home and the parts library can show the design without rebuilding it.
-It shows the model alone from the isometric view. SolidCraft draws a grid under it in your theme's
+It shows the model alone from the isometric view. GenSolid draws a grid under it in your theme's
 3D view colours, and the model lifts off the grid while the pointer is on its card. If your system
 turns animations off, it stays still. A missing picture is drawn again, and saving with
 `cache: false` omits it.
 The repository's `docs/design-container.md` describes limits and encoding details.
 
-Designs are saved in the newest format this version of SolidCraft knows (`"format": "solidcraft/N"`
+Designs are saved in the newest format this version of GenSolid knows (`"format": "gensolid/N"`
 in the file). It opens designs of every older format and upgrades them as they open. A design
 from a newer version opens too, with a notice saying so: what this version can read is read, and
 a feature it can't read stays on the timeline with an error saying so, so you can see what is
@@ -467,7 +467,7 @@ points up (+Z), a positive angle lowers the leading edge: the usual washout at t
 There are two ways of working, and they mix freely:
 
 - **Unified design:** one `.sc` file holds everything, its parts, assemblies and drawings. This is
-  the default, and how SolidCraft has always saved.
+  the default, and how GenSolid has always saved.
 - **Linked design:** parts, assemblies and drawings are files of their own that link each other. A
   part is saved as `.scprt`, an assembly as `.scasm`, and a drawing as `.scdwg`.
 
@@ -477,7 +477,7 @@ file as a `.sc`, byte for byte: any of them may hold bodies, components, links t
 offers all three; it starts on the type of the file open.
 
 A `.scdwg` drawing file keeps one drawing beside the part or assembly it draws, and names that file
-relative to its own folder. Opening it (File > Open, a double-click, dragging it in, `solidcraft
+relative to its own folder. Opening it (File > Open, a double-click, dragging it in, `gensolid
 bracket.scdwg` or `doc.open`) opens the design it draws, in the tab that already has it open if there
 is one, with the drawing open in Drawing. Saving the design then writes the drawing back to its
 `.scdwg`, not into the design's own file. In Drawing, **Save As** writes the drawing to a new
@@ -485,26 +485,26 @@ is one, with the drawing open in Drawing. Saving the design then writes the draw
 file leaves it out from its next save. In the web app a drawing opened from a `.scdwg` is saved with
 its design.
 
-## Opening a file while SolidCraft runs
+## Opening a file while GenSolid runs
 
-Opening a design from your file manager, or with `solidcraft part.sc`, while SolidCraft is already
+Opening a design from your file manager, or with `gensolid part.sc`, while GenSolid is already
 running opens it in that window, as File > Open does, and no second app starts. The two launches
 talk through a socket in your settings folder (a named pipe on Windows) that only you can reach;
 nothing listens on the network, and only file paths are sent, with whether they open read-only.
 If the running window does not answer within a moment, the new launch starts normally.
-`solidcraft --new-instance part.sc` always starts a separate app.
+`gensolid --new-instance part.sc` always starts a separate app.
 
-`solidcraft --read-only part.sc` opens the design read-only, as **Open Read-Only** does (see
+`gensolid --read-only part.sc` opens the design read-only, as **Open Read-Only** does (see
 [Designs in shared or synced folders](#designs-in-shared-or-synced-folders)): you can change it,
 and Save asks for a new file. It covers every file named on that command line, in a new window or
-in the running one. A design that another SolidCraft has open opens without asking. A SolidCraft
+in the running one. A design that another GenSolid has open opens without asking. A GenSolid
 from before this option doesn't take read-only files from a new launch; that launch opens them in
 a window of its own. STEP, mesh and other imported files always open as new, unsaved designs, so
 the option changes nothing for them. Without a file it does nothing.
 
 ## Large files
 
-SolidCraft opens STEP, IGES and the other CAD files it imports up to **512 MB**, and design files
+GenSolid opens STEP, IGES and the other CAD files it imports up to **512 MB**, and design files
 up to **256 MB**. Mesh files (3MF, STL, OBJ, PLY) and point cloud files (PLY, PCD, E57, XYZ, PTS,
 ASC) follow the limit for import files: a point cloud file is read up to 1 GB, and more when that
 limit is raised.
@@ -514,11 +514,11 @@ desktop app you can raise both:
 - **Preferences › General › Largest file to open** sets each limit in MB, from its default up to
   16 GB (16384 MB). It is kept between runs; Restore page defaults on the General page puts back 512 MB
   and 256 MB.
-- **`--max-file-size SIZE`** at launch (`solidcraft --max-file-size 2GB big-assembly.step`) raises
+- **`--max-file-size SIZE`** at launch (`gensolid --max-file-size 2GB big-assembly.step`) raises
   both limits for that run only, over the preference, without saving anything. SIZE is a number
   with MB or GB (`2GB`, `1.5GB`, `1500MB`; 1 GB is 1024 MB), at most 16GB. A size below a default
   leaves that limit at its default. A size the app can't read stops it from starting, with the
-  reason. `solidcraft-cli` takes the same flag with any command.
+  reason. `gensolid-cli` takes the same flag with any command.
 
 Neither setting changes the **64 MB** limit for DXF and SVG drawings inserted into a sketch. A
 larger drawing is refused with its size and that limit.
@@ -583,7 +583,7 @@ in the folder of the open design.
 
 - **Designs folder**: **Save** and **Save As** open here for a design that has never been saved.
   **Save As** for a design that is already saved still opens in that design's folder.
-- **Exports folder**: **File → Export**, **Save As Mesh**, drawings and the other files SolidCraft
+- **Exports folder**: **File → Export**, **Save As Mesh**, drawings and the other files GenSolid
   saves open here. When you choose another folder in one of these dialogs, the next one opens in
   that folder until you quit or change the setting.
 
@@ -630,8 +630,8 @@ none, and is saved exactly as before:
 }
 ```
 
-- **SolidCraft's keys are unprefixed** and hold text. Every other unprefixed key is reserved for
-  later SolidCraft versions.
+- **GenSolid's keys are unprefixed** and hold text. Every other unprefixed key is reserved for
+  later GenSolid versions.
 - **`cache_level`** is the one key that holds a number, 1 to 9: how hard a save of this design
   compresses its saved model (1 is the fastest save, 9 the smallest file), unless that save is
   given a `cache_level` of its own. Without it a save from the window does as Preferences says,
@@ -640,7 +640,7 @@ none, and is saved exactly as before:
 - **Other tools keep their data under one reverse-DNS key** of their own (`com.example.tool`:
   two or more dot-separated labels of letters, digits, `-` and `_`), holding an object. A tool
   writes only under its own key and leaves the others alone.
-- **SolidCraft keeps every key as it is** through open, edit and save, in both the container
+- **GenSolid keeps every key as it is** through open, edit and save, in both the container
   and plain JSON, and never checks what another tool wrote: a well-known key holding something
   other than text (`"author": 42`) is kept, reads as absent, and never stops the design from
   opening. Typing over it in Design Properties replaces it.
@@ -658,9 +658,9 @@ copy its properties; Save As keeps them. A command script of the design
 A design kept on a network share or in a synced folder (Dropbox, OneDrive, Syncthing, Google
 Drive) can be open on two computers at once. The desktop app watches for two writers:
 
-- **Open elsewhere.** While a design is open, SolidCraft keeps a small lock file next to it,
-  `.~<file>.lock` (computer, user, SolidCraft version, when it was opened), refreshes it every
-  minute and removes it when the design closes. Opening a design that another SolidCraft has open
+- **Open elsewhere.** While a design is open, GenSolid keeps a small lock file next to it,
+  `.~<file>.lock` (computer, user, GenSolid version, when it was opened), refreshes it every
+  minute and removes it when the design closes. Opening a design that another GenSolid has open
   says so: **Open Read-Only** (look at it; Save asks for a new file), **Open Anyway** or
   **Cancel**. A lock not refreshed for three minutes (left by a crash or a lost connection) is
   ignored (unless it is this computer's and user's and its process is still the one running: it
@@ -672,7 +672,7 @@ Drive) can be open on two computers at once. The desktop app watches for two wri
   opens. `file.locks {folder, prune_stale?}` lists the lock files directly in a folder with their
   owner and status (`live`, `stale` with its reason, or `unknown` for another computer's or
   user's); with `prune_stale: true` it deletes the stale ones only.
-- **Changed on disk.** If a sync service changes only the file's modification time, SolidCraft
+- **Changed on disk.** If a sync service changes only the file's modification time, GenSolid
   checks the contents and saves normally when they match. If another program edits the file,
   Save offers **Save a Copy** (the default), **Overwrite** and **Cancel**.
 
@@ -680,8 +680,8 @@ Scripts, the CLI and the control channel never get these questions. `doc.open` o
 and reports `open_elsewhere` in its result (`read_only: true` opens it read-only), and `file.save`
 over a file that changed on disk fails with an error until it is given `overwrite: true`.
 
-`solidcraft-cli run SCRIPT --save FILE` still saves when a fresh lock shows the design is open
-in another SolidCraft window. It prints a warning to standard error, even with `--quiet`.
+`gensolid-cli run SCRIPT --save FILE` still saves when a fresh lock shows the design is open
+in another GenSolid window. It prints a warning to standard error, even with `--quiet`.
 The other window keeps showing the design it opened. Its next save uses the changed-on-disk
 check described above.
 
@@ -697,28 +697,28 @@ that save on its own.
 
 A `.sc` design, a `.scdwg` drawing or a `.scdwgt` drawing template is a container (a ZIP file),
 which Git shows only as changed binary data. To see its changes as text in `git diff`,
-`git log -p` and `git show`, have Git run `solidcraft-cli textconv` on it. Add these lines to the repository's `.gitattributes` and commit
+`git log -p` and `git show`, have Git run `gensolid-cli textconv` on it. Add these lines to the repository's `.gitattributes` and commit
 them.
 
 ```text
-*.sc diff=solidcraft
-*.scprt diff=solidcraft
-*.scasm diff=solidcraft
-*.solidcraft diff=solidcraft
-*.scdwg diff=solidcraft
-*.scdwgt diff=solidcraft
+*.sc diff=gensolid
+*.scprt diff=gensolid
+*.scasm diff=gensolid
+*.gensolid diff=gensolid
+*.scdwg diff=gensolid
+*.scdwgt diff=gensolid
 ```
 
 Then run this once on each computer.
 
 ```text
-git config --global diff.solidcraft.textconv "solidcraft-cli textconv"
+git config --global diff.gensolid.textconv "gensolid-cli textconv"
 ```
 
 Git never runs a program that a repository names, which is why the second step is needed on each
-computer. If `solidcraft-cli` is not on your `PATH`, put its full path in the quotes, with forward
+computer. If `gensolid-cli` is not on your `PATH`, put its full path in the quotes, with forward
 slashes. A path with a space needs single quotes of its own inside the double quotes, for example
-`"'C:/Program Files/SolidCraft/solidcraft-cli.exe' textconv"`. `git diff --no-textconv` shows the
+`"'C:/Program Files/GenSolid/gensolid-cli.exe' textconv"`. `git diff --no-textconv` shows the
 raw change again. The Snap and Flatpak builds can't read the files Git hands to textconv, so use
 the AppImage, a `.deb` or `.rpm` package, or a release download for this.
 
@@ -758,15 +758,15 @@ downloaded.
 
 By default, closing or reloading the tab while a design has unsaved changes shows your browser's
 own "Leave site?" box. To keep your work instead, turn on **Preferences → General → Saving →
-Keep unsaved work in this browser**. SolidCraft then keeps a copy of each open design's unsaved
+Keep unsaved work in this browser**. GenSolid then keeps a copy of each open design's unsaved
 changes in this browser's private storage, updated about a second after each change and again
 when the tab is hidden. Turning it on alone doesn't skip the box: it is skipped only when **Still
 ask when the tab closes** is also off and every kept copy is current. A change made in the last
 moment before closing can still bring the box up while its copy is written. On your next visit,
-SolidCraft asks **Restore unsaved design: <name>, changed <time>?** (one window lists them all when
+GenSolid asks **Restore unsaved design: <name>, changed <time>?** (one window lists them all when
 there are several). **Restore** opens the design with its changes, still unsaved, **Open saved
 version** opens its file as last saved, and **Discard** drops the copy. A copy older than the
-design's last save isn't offered. Closing a design inside SolidCraft (its tab's ×, **File → Close**
+design's last save isn't offered. Closing a design inside GenSolid (its tab's ×, **File → Close**
 or Ctrl+W) still asks **Save changes to <name>?**, and **Don't Save** drops its copy.
 
 ## Reference images (canvases)

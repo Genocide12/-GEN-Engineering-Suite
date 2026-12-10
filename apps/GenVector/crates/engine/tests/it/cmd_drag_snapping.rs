@@ -2,9 +2,9 @@
 //! selection tool for the gesture does not.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_doc::NodeId;
+use genvector_engine::{Session, ViewInfo};
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap()

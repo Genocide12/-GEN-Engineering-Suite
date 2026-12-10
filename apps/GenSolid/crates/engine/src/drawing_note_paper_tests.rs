@@ -1,7 +1,7 @@
-use solidcraft_doc::drawing::note::Anchor;
-use solidcraft_geom::cell::{Content, HAlign, Part};
-use solidcraft_geom::paper::text::TextRun;
-use solidcraft_sketch::{TextMetrics, TextStyle, font_data};
+use gensolid_doc::drawing::note::Anchor;
+use gensolid_geom::cell::{Content, HAlign, Part};
+use gensolid_geom::paper::text::TextRun;
+use gensolid_sketch::{TextMetrics, TextStyle, font_data};
 
 use super::*;
 
@@ -85,7 +85,7 @@ fn a_note_starts_at_is_centred_on_or_ends_at_its_place() {
 /// A note saved before alignments (no `align` in its file) has none and draws exactly as it did: its text centred on its place, however long, and what it saves again has no `align`.
 #[test]
 fn a_note_saved_before_alignments_is_still_centred() {
-    let old = solidcraft_derive::json!({"id": "0000000000009", "anchor": {"sheet": "0000000000001"}, "at": [15.0, 60.0], "content": [{"text": "2 x 8.5mm Holes - Smooth Bore"}]});
+    let old = gensolid_derive::json!({"id": "0000000000009", "anchor": {"sheet": "0000000000001"}, "at": [15.0, 60.0], "content": [{"text": "2 x 8.5mm Holes - Smooth Bore"}]});
     let note: Note = serde_json::from_value(old.clone()).unwrap();
     assert_eq!(note.align, None);
     assert_eq!(serde_json::to_value(&note).unwrap(), old);
@@ -101,7 +101,7 @@ fn a_note_saved_before_alignments_is_still_centred() {
 #[test]
 fn a_multi_line_note_saved_before_alignments_draws_as_it_did() {
     let (long, short) = ("TAPPED M8 THROUGH ALL", "M8");
-    let old = solidcraft_derive::json!({"id": "0000000000009", "anchor": {"sheet": "0000000000001"}, "at": [100.0, 60.0], "content": [{"text": format!("{long}\n{short}")}]});
+    let old = gensolid_derive::json!({"id": "0000000000009", "anchor": {"sheet": "0000000000001"}, "at": [100.0, 60.0], "content": [{"text": format!("{long}\n{short}")}]});
     let note: Note = serde_json::from_value(old).unwrap();
     let on = drawn(&note, &format!("{long}\n{short}"), None);
     let lines = runs(&on.group);
@@ -191,7 +191,7 @@ fn leaders_from_one_side_meet_at_its_landing() {
     let knee = |side: f64| Vec2::new(side * (half + landing), 0.0);
     let text = |side: f64| Vec2::new(side * half, 0.0);
     // Each line starts at its arrowhead's base, an arrowhead's length from the tip towards the knee.
-    let solidcraft_geom::paper::annotate::Terminator::Arrow { length_mm: arrow, .. } = ARROW else { panic!("a dimension's arrowhead") };
+    let gensolid_geom::paper::annotate::Terminator::Arrow { length_mm: arrow, .. } = ARROW else { panic!("a dimension's arrowhead") };
     let base = |tip: Vec2, to: Vec2| tip + (to - tip) * (arrow / tip.dist(to));
     let expected = [
         vec![base(tips[0], knee(-1.0)), knee(-1.0), text(-1.0)],
@@ -293,7 +293,7 @@ fn hole_table(lines: usize) -> String {
 #[test]
 fn a_long_note_is_drawn_every_line() {
     let text = hole_table(50);
-    assert!(text.chars().count() > solidcraft_sketch::MAX_TEXT_CHARS);
+    assert!(text.chars().count() > gensolid_sketch::MAX_TEXT_CHARS);
     let on = drawn(&note([20.0, 260.0], Some(1.0)), &text, Some(Vec2::new(-40.0, 0.0)));
     assert_eq!(on.why, None);
     let read: Vec<&str> = runs(&on.group).iter().map(|run| run.text.as_str()).collect();
@@ -305,7 +305,7 @@ fn a_long_note_is_drawn_every_line() {
 /// it out rather than drawing a blank note (B22). Past what text on paper holds is one such text.
 #[test]
 fn a_note_whose_text_cant_be_set_draws_nothing_and_says_why() {
-    let text = "A".repeat(solidcraft_sketch::MAX_PAPER_TEXT_CHARS + 1);
+    let text = "A".repeat(gensolid_sketch::MAX_PAPER_TEXT_CHARS + 1);
     let on = drawn(&note([20.0, 260.0], None), &text, Some(Vec2::new(-40.0, 0.0)));
     assert!(on.group.items.is_empty(), "{:?}", on.group.items.len());
     assert!(on.why.as_deref().is_some_and(|why| why.contains("a text on paper is at most 4096 characters")), "{:?}", on.why);
@@ -315,7 +315,7 @@ fn a_note_whose_text_cant_be_set_draws_nothing_and_says_why() {
 /// 6.0 mm for ASME (ASME Y14.2-2014 Table 1).
 #[test]
 fn view_label_cap_height_follows_drafting_standard() {
-    use solidcraft_geom::gdt::Standard;
+    use gensolid_geom::gdt::Standard;
     let fonts = PaperFonts::new("", "en", true);
     for (standard, want) in [(Standard::Iso1101_2017Iso5459_2024, 5.0), (Standard::AsmeY14_5_2018, 6.0)] {
         let cap = label_cap_mm(standard);

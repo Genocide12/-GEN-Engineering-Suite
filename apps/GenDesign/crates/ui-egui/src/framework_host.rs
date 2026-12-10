@@ -1,7 +1,7 @@
-//! The craft UI framework's `Host` for DesignCraft, and the words its components read in the app's language.
+//! The craft UI framework's `Host` for GenDesign, and the words its components read in the app's language.
 //!
 //! The Keyboard Shortcuts dialog (`craft_menu::shortcuts`) asks the scope for its words and the `Host` for command labels.
-//! DesignCraft's translations are `i18n::tr` tables keyed by English text, so this module builds both from them: a `Host`
+//! GenDesign's translations are `i18n::tr` tables keyed by English text, so this module builds both from them: a `Host`
 //! whose `Commands` translate a command's label, and a `Words` whose lookup translates every word of a component by its
 //! English text. Both are built once per language, because a new `Host` or `Words` is a new generation to the framework,
 //! which then builds every view that reads them again.
@@ -30,7 +30,7 @@ pub(crate) fn host(lang: &str) -> Arc<Host> {
     if let Some((_, host)) = hosts.iter().find(|(code, _)| code == lang) {
         return host.clone();
     }
-    let info = AppInfo { id: "designcraft", name: "DesignCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "gendesign", name: "GenDesign", version: env!("CARGO_PKG_VERSION") };
     let host = Arc::new(Host::builder(info).commands(Arc::new(DcCommands { lang: lang.to_owned() })).build());
     hosts.push((lang.to_owned(), host.clone()));
     host

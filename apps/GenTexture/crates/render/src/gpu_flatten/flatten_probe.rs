@@ -1,4 +1,4 @@
-use texturecraft_core::{BlendMode, Channel, Layer, LayerId, Mask, MaskBackground, Project};
+use gentexture_core::{BlendMode, Channel, Layer, LayerId, Mask, MaskBackground, Project};
 
 use super::probe_stack::ProbeStack;
 use super::{CompositeProgram, FlattenInputs};
@@ -91,7 +91,7 @@ fn with_mask(project: &mut Project, id: LayerId) {
 /// reads its pixels (`aliases`).
 fn isolated_target(project: &mut Project, (target, content): (LayerId, LayerId), channels: &[Channel], aliases: &mut Vec<(LayerId, LayerId)>) -> LayerId {
     let Some(copy) = project.layers.get(&content).cloned() else { return target };
-    let paint = matches!(copy.kind, texturecraft_core::LayerKind::Paint);
+    let paint = matches!(copy.kind, gentexture_core::LayerKind::Paint);
     let drawn = insert_copy(project, copy);
     if paint {
         aliases.push((drawn, content));
@@ -104,7 +104,7 @@ fn isolated_target(project: &mut Project, (target, content): (LayerId, LayerId),
 
     // An instance, through any other instances, draws the content's copy
     let Some(mut copy) = project.layers.get(&target).cloned() else { return drawn };
-    copy.kind = texturecraft_core::LayerKind::Instance { source: drawn };
+    copy.kind = gentexture_core::LayerKind::Instance { source: drawn };
     let copy = insert_copy(project, copy);
     shown_layer(project, copy)
 }
@@ -129,7 +129,7 @@ pub(super) fn insert_copy(project: &mut Project, mut copy: Layer) -> LayerId {
 fn holding_folders(project: &Project, id: LayerId) -> Result<Vec<LayerId>, String> {
     let mut holding = Vec::new();
     let mut parent = project.locate(id).ok_or("The layer is not in a stack.")?.1;
-    for _ in 0..=texturecraft_core::project::MAX_DEPTH {
+    for _ in 0..=gentexture_core::project::MAX_DEPTH {
         let Some(folder) = parent else { break };
         holding.push(folder);
         parent = project.locate(folder).and_then(|(_, parent, _)| parent);

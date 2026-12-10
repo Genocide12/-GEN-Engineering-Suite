@@ -92,8 +92,8 @@
     "outcome": "solid",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#15505",
-      "tangency-labs/solidcraft#14558"
+      "tangency-labs/gensolid#15505",
+      "tangency-labs/gensolid#14558"
     ],
     "what": "a 1 mm chamfer on the concave edge between a cone (z 1.5..3) and a plane through the Z axis; the edge's outer end lies on the wall where two faces of one cylinder (r 20.4 about Z) meet, at a seam across the chamfer's end. The chamfer must end on the cylinder, without a face of its own there"
   },
@@ -143,8 +143,8 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#15505",
-    "tangency-labs/solidcraft#14558"
+    "tangency-labs/gensolid#15505",
+    "tangency-labs/gensolid#14558"
   ],
   "ungraded": [],
   "what": "a 1 mm chamfer on the concave edge between a cone (z 1.5..3) and a plane through the Z axis; the edge's outer end lies on the wall where two faces of one cylinder (r 20.4 about Z) meet, at a seam across the chamfer's end. The chamfer must end on the cylinder, without a face of its own there",

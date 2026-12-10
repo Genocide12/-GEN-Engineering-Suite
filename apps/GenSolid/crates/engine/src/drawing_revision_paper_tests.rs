@@ -1,7 +1,7 @@
-use solidcraft_geom::paper::Scene;
-use solidcraft_geom::paper::text::TextRun;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Seg2;
+use gensolid_geom::paper::Scene;
+use gensolid_geom::paper::text::TextRun;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Seg2;
 
 use super::*;
 
@@ -119,7 +119,7 @@ fn a_tag_too_small_for_its_revision_says_the_side_that_holds_it() {
     assert!(why.starts_with("its side is too short for its text"), "{why}");
     let fits = drawn(&tag([50.0, 50.0], side), "C");
     assert!(fits.why.is_none() && !parts(&fits.group).1.is_empty(), "{side}: {:?}", fits.why);
-    assert!(cap(&fits) >= solidcraft_doc::drawing::note::CAP_MM.start() - 1e-9);
+    assert!(cap(&fits) >= gensolid_doc::drawing::note::CAP_MM.start() - 1e-9);
     assert!(drawn(&tag([50.0, 50.0], side - 0.1), "C").why.is_some(), "{side} is the least that holds it");
     let empty = drawn(&tag([50.0, 50.0], 5.0), "");
     assert!(empty.why.is_none() && parts(&empty.group).1.is_empty() && parts(&empty.group).0.len() == 3);

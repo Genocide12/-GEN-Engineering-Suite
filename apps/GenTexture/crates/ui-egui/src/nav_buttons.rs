@@ -1,7 +1,7 @@
 //! Orbit, pan and zoom buttons in the corner of the 3D and 2D views. Pressing one with the primary button (mouse or pen tip) and
 //! dragging moves the view like the mouse shortcuts do, without painting, so a pen and tablet can navigate without a keyboard or wheel.
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 pub use crate::nav_button::NavButton;
 pub use crate::nav_view::NavView;
@@ -42,12 +42,12 @@ pub fn button_rect(rect: Rect, view: NavView, button: NavButton) -> Option<Rect>
 }
 
 /// Whether `point` is over the shown buttons of a view of `rect`
-pub(crate) fn covers(app: &TextureCraftApp, rect: Rect, view: NavView, point: egui::Pos2) -> bool {
+pub(crate) fn covers(app: &GenTextureApp, rect: Rect, view: NavView, point: egui::Pos2) -> bool {
     app.ui.nav_buttons && strip_rect(rect, view).is_some_and(|strip| strip.expand(BUTTON_GAP).contains(point))
 }
 
 /// Draws the buttons over the view `rect` and applies a drag on one to the view's camera
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &Ui, rect: Rect, view: NavView) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &Ui, rect: Rect, view: NavView) {
     if !app.ui.nav_buttons {
         return;
     }
@@ -85,7 +85,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ui: &Ui, rect: Rect, view: NavView
 }
 
 /// Moves the view by a drag of `delta` points on `button`, at the speeds and in the directions of the mouse shortcuts
-fn apply(app: &mut TextureCraftApp, rect: Rect, view: NavView, button: NavButton, delta: Vec2) {
+fn apply(app: &mut GenTextureApp, rect: Rect, view: NavView, button: NavButton, delta: Vec2) {
     let size = rect.size();
     match (view, button) {
         (NavView::Scene, NavButton::Orbit) => crate::viewport::orbit(app, delta),

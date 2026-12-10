@@ -206,7 +206,7 @@ fn a_pass_maps_the_timeline_once_not_for_each_key() {
     assert!(pass <= 1, "the pass mapped the timeline {pass} times, more than once");
 }
 
-/// `cargo test -p solidcraft-doc --lib eval_key_components_bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-doc --lib eval_key_components_bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn eval_key_components_bench() {

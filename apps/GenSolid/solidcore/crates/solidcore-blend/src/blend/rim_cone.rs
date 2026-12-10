@@ -2,7 +2,7 @@
 //! for an application that builds the chamfer the blend executives refuse there as the cut
 //! of the chamfer's cone, a triangle turned about the bore's axis.
 //!
-//! Not upstream (solidcore's; tangency-labs/solidcraft#12993). A modelled thread's helical
+//! Not upstream (solidcore's; tangency-labs/gensolid#12993). A modelled thread's helical
 //! groove meets the flat face round a bore (or a boss's flat end) in curves that leave the
 //! crest's circle almost tangentially and run out to the groove's root, so the rim is not one
 //! circle but a chain, and the flat face narrows to a point where the groove's curves leave

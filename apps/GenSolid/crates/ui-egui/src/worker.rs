@@ -34,7 +34,7 @@ pub fn spawn_or_run(name: &str, work: impl FnOnce() + Send + 'static) -> Option<
     }
 }
 
-/// [`spawn`] on a thread with the window thread's 8 MiB of stack (`apps/solidcraft/build.rs`), for
+/// [`spawn`] on a thread with the window thread's 8 MiB of stack (`apps/gensolid/build.rs`), for
 /// work that recurses as deep as the window's code does.
 pub fn spawn_with_main_stack(name: &str, work: impl FnOnce() + Send + 'static) -> std::io::Result<()> {
     start(name, Some(8 * 1024 * 1024), work).map(drop)

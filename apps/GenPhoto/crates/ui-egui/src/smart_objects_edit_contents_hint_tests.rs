@@ -4,17 +4,17 @@
 use craft::ui::dialog::{DialogId, StackDialog as _, StandardPrompt};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::dialogs::alerts;
 use crate::smart_objects_edit_contents_hint::PREF;
 
-fn app(linked: bool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(linked: bool) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     app.session
         .edit("setup", |doc, active| {
-            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(2, 2, 10, 10), &[1.0, 0.0, 0.0, 1.0]);
+            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(2, 2, 10, 10), &[1.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();
@@ -26,12 +26,12 @@ fn app(linked: bool) -> Box<PhotocraftApp> {
     app
 }
 
-fn hint(app: &PhotocraftApp) -> Option<DialogId> {
+fn hint(app: &GenPhotoApp) -> Option<DialogId> {
     alerts::prompt_tagged::<alerts::AlertOnce>(app)
 }
 
 /// Closes the open hint as OK, leaving its box as the prompt has it.
-fn ok(app: &mut PhotocraftApp) {
+fn ok(app: &mut GenPhotoApp) {
     let id = hint(app).expect("the hint is open");
     let ctx = egui::Context::default();
     crate::dialogs::confirm(app, &ctx, id).unwrap();
@@ -39,7 +39,7 @@ fn ok(app: &mut PhotocraftApp) {
 }
 
 /// The parent document: edit its contents again after the contents document was closed.
-fn edit_again(app: &mut PhotocraftApp) {
+fn edit_again(app: &mut GenPhotoApp) {
     app.run("file.close", json!({})).unwrap();
     app.run("layer.smartObjects.editContents", json!({})).unwrap();
 }
@@ -68,8 +68,8 @@ fn a_kept_box_silences_later_edits_and_reset_all_warning_dialogs_brings_it_back(
     edit_again(&mut app);
     assert!(hint(&app).is_none(), "no hint the second time");
 
-    assert!(photocraft_engine::prefs::WARNING_DIALOG_KEYS.contains(&PREF));
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    assert!(genphoto_engine::prefs::WARNING_DIALOG_KEYS.contains(&PREF));
+    app.run(genphoto_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     edit_again(&mut app);
     assert!(hint(&app).is_some(), "Reset All Warning Dialogs shows it again");
 }

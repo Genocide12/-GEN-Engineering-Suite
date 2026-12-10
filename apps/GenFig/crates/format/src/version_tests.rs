@@ -1,9 +1,9 @@
-//! The version history in `.figcraft` files: round trips, files without versions, damaged entries.
+//! The version history in `.genfig` files: round trips, files without versions, damaged entries.
 
 use std::io::Write;
 use std::sync::Arc;
 
-use figcraft_doc::{Document, NodeKind};
+use genfig_doc::{Document, NodeKind};
 
 use super::*;
 

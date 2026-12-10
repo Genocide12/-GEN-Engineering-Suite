@@ -7,7 +7,7 @@
 use egui::{Rect, Ui, pos2, vec2};
 use serde::Serialize;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::theme::Tokens;
 
@@ -30,14 +30,14 @@ const BORDER_WIDTH: f32 = 1.0;
 
 /// The notice's widget: one, whichever views are open
 fn notice_id() -> egui::Id {
-    egui::Id::unique("texturecraft-shader-compile-notice")
+    egui::Id::unique("gentexture-shader-compile-notice")
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl TextureCraftApp {
+impl GenTextureApp {
     /// Select the desktop profile before either the viewport or a separate baking device is created.
     pub fn configure_shader_cache(app_version: &str) {
-        texturecraft_render::pipeline_cache::set_profile(crate::shader_cache_folder(), app_version);
+        gentexture_render::pipeline_cache::set_profile(crate::shader_cache_folder(), app_version);
     }
 
     /// Write the pipelines compiled since the cache file was last written (at exit)
@@ -49,7 +49,7 @@ impl TextureCraftApp {
 }
 
 /// Read live compile progress and keep the hint for the first round that draws it.
-pub(crate) fn current(app: &TextureCraftApp) -> Option<ShaderCompileNotice> {
+pub(crate) fn current(app: &GenTextureApp) -> Option<ShaderCompileNotice> {
     if !app.session.project_open {
         return None;
     }
@@ -66,7 +66,7 @@ fn text(notice: ShaderCompileNotice) -> String {
 }
 
 /// The notice at the bottom of the viewport `view`, while pipelines compile
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &Ui, view: Rect) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &Ui, view: Rect) {
     let Some(notice) = app.shader_compile else { return };
 
     app.ui.shader_compile_hint_shown |= notice.hint;
@@ -94,7 +94,7 @@ mod tests {
 
     use egui_kittest::kittest::{NodeT, Queryable};
 
-    use crate::TextureCraftApp;
+    use crate::GenTextureApp;
 
     /// While pipelines compile the viewport says how many are done, announced politely and in
     /// `ui.inspect`; the line on what this is shows through the first round only; the notice goes
@@ -102,16 +102,16 @@ mod tests {
     #[test]
     fn the_viewport_counts_compiling_shaders_and_explains_them_once() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let session = gentexture_engine::sample_session(256, 64).unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
-        let compiles = Arc::new(texturecraft_render::PipelineCompiles::default());
+            .build_eframe(|context| GenTextureApp::new(context, session));
+        let compiles = Arc::new(gentexture_render::PipelineCompiles::default());
         let mut link = crate::gpu::tests::link();
         link.compiles = compiles.clone();
         harness.state_mut().gpu = Some(link);
-        let inspect = |harness: &mut egui_kittest::Harness<'_, TextureCraftApp>| {
+        let inspect = |harness: &mut egui_kittest::Harness<'_, GenTextureApp>| {
             let ctx = harness.ctx.clone();
             crate::control::handle(harness.state_mut(), &ctx, "ui.inspect", &serde_json::Value::Null)["result"]["shaderCompile"].clone()
         };

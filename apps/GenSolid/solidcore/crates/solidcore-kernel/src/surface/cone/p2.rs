@@ -19,7 +19,7 @@
 //! | [`Cone::base_mut`]                           | `GetGwNurbPointer` (non-`const`, inherited)      |
 //!
 //! Deviations:
-//! - **Inversion answers apart** (WR-662, the SolidCraft fork's tangency-labs/smlib
+//! - **Inversion answers apart** (WR-662, the GenSolid fork's tangency-labs/smlib
 //!   dfc7cb6): the ellipse-trim classification passes a failed cone inversion on
 //!   instead of reading it as exterior.
 //! - **Out-params** become return values: the offset is `None` where upstream succeeds
@@ -55,7 +55,7 @@
 //!   the radius's span, `height / (old_top_radius - old_bot_radius)`, so a truncated
 //!   cone's offset keeps its slope and stays `S + d n` at the same parameters; full apex
 //!   cones give the same value.
-//! - **Shallow cones (tangency-labs/solidcraft#18005).** `IsNurbSurfaceCone` refuses
+//! - **Shallow cones (tangency-labs/gensolid#18005).** `IsNurbSurfaceCone` refuses
 //!   any cone whose end circles' centres are less than `EFF_ZERO_SQRT` apart as a disk.
 //!   Here [`Cone::is_nurb_surface_cone`] refuses one only when its height is under
 //!   `EFF_ZERO`, or when its height and the difference of its end radii are both under
@@ -615,7 +615,7 @@ fn twisted(top: &IsoArc, bot: &IsoArc, ang_tol: f64) -> Result<bool> {
 }
 
 impl Cone {
-    /// Not upstream (SolidCraft's draft of a cylindrical wall): this cylinder turned into the
+    /// Not upstream (GenSolid's draft of a cylindrical wall): this cylinder turned into the
     /// cone whose radius, the cylinder's at the height `neutral_height` (from the frame's
     /// origin along its axis), changes by `slope` per unit of height. The NURB's control
     /// points move radially, each row by the radius ratio at its height (a rational circle
@@ -1251,9 +1251,9 @@ impl Cone {
     /// The height (the distance between its end circles' centres) below which
     /// [`Self::rebuild_step_from_nurb_parameters`] refuses to rebuild a cone, and
     /// [`Self::is_nurb_surface_cone`] refuses a NURB as a disk, not a cone, when its end
-    /// radii also differ by less than this (tangency-labs/solidcraft#18005). Named so that the
+    /// radii also differ by less than this (tangency-labs/gensolid#18005). Named so that the
     /// rotational sweep, which builds no analytic cone lower than this, and these tests use
-    /// the same number (tangency-labs/solidcraft#17085). Above it a form can still be refused
+    /// the same number (tangency-labs/gensolid#17085). Above it a form can still be refused
     /// by the other tests.
     pub(crate) const MIN_HEIGHT: f64 = EFF_ZERO_SQRT;
 
@@ -1374,7 +1374,7 @@ impl Cone {
 
         // not a cone - height of cone is degenerate (cone is a disk): no height at all, or
         // a height and a radial span both under the floor. A shallow cone whose radii differ
-        // by more keeps its cone (tangency-labs/solidcraft#18005).
+        // by more keeps its cone (tangency-labs/gensolid#18005).
         if height < EFF_ZERO || height.max((top.radius - bot.radius).abs()) < Self::MIN_HEIGHT {
             return Ok(None);
         }
@@ -2305,7 +2305,7 @@ impl Cone {
 /// than `SM_LT_EXTERIOR`; they are `SM_UNDEF_DOUBLE` where a failure sets that location.
 /// Only the answer "off the generator" reads as exterior; any other failure (a failed
 /// start-plane transform) is returned, where upstream read some as exterior (WR-662;
-/// the SolidCraft fork, tangency-labs/smlib dfc7cb6, in `sm_GetEllipseTrimIntervals`
+/// the GenSolid fork, tangency-labs/smlib dfc7cb6, in `sm_GetEllipseTrimIntervals`
 /// and `sm_IsConePointInTrimDomain`).
 fn cone_inversion(
     k: &Kernel,
@@ -2644,7 +2644,7 @@ mod tests {
 
     /// The r 40 corner of the battery case's plan outline (#13536): a 0.156 rad arc about
     /// (-133.12369073537272, -163.5) extruded along z from -1 to 93, its NURBS form as the
-    /// record holds it, which SolidCraft's import recognises. The cylinder recogniser finds the
+    /// record holds it, which GenSolid's import recognises. The cylinder recogniser finds the
     /// cylinder on the form at bound 0, with the extrusion's axis. (Their end circles were
     /// fitted through samples: its axis tilted 1.44e-13 rad, 1.35e-11 mm
     /// off the form at the top, so the case wall had no exact class and its shell was
@@ -3709,7 +3709,7 @@ mod tests {
     /// part of this NURB domain, anchored at the end that survives (an inside-out cone's
     /// NURB runs the generator backwards), so a point of the kept cone keeps its
     /// parameter and the face's UV trims lift onto the offset unchanged
-    /// (tangency-labs/solidcraft#11774: the part sat at the domain's other end, the
+    /// (tangency-labs/gensolid#11774: the part sat at the domain's other end, the
     /// rim's UV moved, and a shell's edge-use mapping could not pair the rim, so the
     /// shell refused a cone with an apex).
     #[test]
@@ -3917,7 +3917,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#15165: a truncated cone (bot 1, top 2, height 3) offset
+    /// tangency-labs/gensolid#15165: a truncated cone (bot 1, top 2, height 3) offset
     /// inward by 1.2 collapses at its bot end. Its radii move by `cos(semi) d` with
     /// `tan(semi) = 1 / 3`, so the offset top radius is `2 - 1.2 * 3 / sqrt(10)` =
     /// 0.86158 and, at the original's slope (the radius grows 1 over 3 of height), the

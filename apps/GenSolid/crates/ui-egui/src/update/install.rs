@@ -2,24 +2,24 @@
 //! installation, verify it, and put it in place.
 //!
 //! Verification is never skipped. The package's SHA-256 must match the release's
-//! `SHA256SUMS.txt`, fetched over HTTPS from the same release. When SolidCraft is built with an
+//! `SHA256SUMS.txt`, fetched over HTTPS from the same release. When GenSolid is built with an
 //! update signing key ([`PUBLIC_KEY`]), `SHA256SUMS.txt.minisig` must also be a valid minisign
 //! signature by that key whose trusted comment names the release, so a compromised download host
 //! alone can't push a package. Anything that doesn't verify is deleted and nothing is replaced.
 //!
 //! What "put in place" means per installation:
 //! - AppImage: the new AppImage is written next to the old one and renamed over it (atomic on
-//!   one file system; the running copy keeps its old inode), then SolidCraft offers a restart.
+//!   one file system; the running copy keeps its old inode), then GenSolid offers a restart.
 //! - Windows installer: the `.msi` uses `msiexec /i … /passive REBOOT=ReallySuppress`
-//!   as SolidCraft exits, preventing an unattended system restart (#18774). A "just for me"
+//!   as GenSolid exits, preventing an unattended system restart (#18774). A "just for me"
 //!   install adds `ALLUSERS=2 MSIINSTALLPERUSER=1`, so the update stays in the user's own context.
-//! - Windows portable `.zip` / standalone `.exe`: the running `solidcraft.exe` is renamed to
-//!   `solidcraft.exe.old` (Windows allows renaming a running executable), the new one takes its
-//!   name, and SolidCraft offers a restart; the `.old` file is deleted at the next start. A
-//!   standalone `.exe` takes the new `solidcraft.exe` out of the portable zip (a smaller
+//! - Windows portable `.zip` / standalone `.exe`: the running `gensolid.exe` is renamed to
+//!   `gensolid.exe.old` (Windows allows renaming a running executable), the new one takes its
+//!   name, and GenSolid offers a restart; the `.old` file is deleted at the next start. A
+//!   standalone `.exe` takes the new `gensolid.exe` out of the portable zip (a smaller
 //!   download), or the release's raw `.exe` when it has no zip; its CLI is not added beside it.
 //! - macOS: the `.dmg` is verified and held until the user chooses Quit and update. The
-//!   disk image opens after SolidCraft exits, then the user drags the app to Applications.
+//!   disk image opens after GenSolid exits, then the user drags the app to Applications.
 //!   The bundle is never replaced in place from the background (#18844).
 //! - Flatpak, Snap, `.deb`, `.rpm`, `.tar.gz`: never replaced; the window shows the command.
 
@@ -47,7 +47,7 @@ const MAX_UNZIPPED: u64 = 1 << 30;
 
 /// The host's HTTPS download to a file: calls `progress(done, total)` as it goes and stops when
 /// that returns false.
-pub use solidcraft_engine::plugin::github::HttpDownload;
+pub use gensolid_engine::plugin::github::HttpDownload;
 
 /// How an installation is updated in place.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,7 +59,7 @@ pub enum Method {
     /// Swap the running executable (at this path) for the portable zip's one.
     PortableZip(PathBuf),
     /// Swap the running executable (at this path) for the downloaded `.exe`, or for the
-    /// `solidcraft.exe` in the downloaded portable zip.
+    /// `gensolid.exe` in the downloaded portable zip.
     Exe(PathBuf),
     /// Open the downloaded disk image.
     Dmg,
@@ -81,9 +81,9 @@ pub fn method(kind: &InstallKind, exe: Option<&Path>) -> Option<Method> {
 /// What to do once the package is verified and in place.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    /// The new version replaced this one: start `program` after SolidCraft exits.
+    /// The new version replaced this one: start `program` after GenSolid exits.
     Restart(PathBuf),
-    /// Start this installer (program, arguments) after SolidCraft exits.
+    /// Start this installer (program, arguments) after GenSolid exits.
     Installer(PathBuf, Vec<String>),
     /// A verified disk image, waiting until the user quits to open in Finder (#18844).
     DmgReady(PathBuf),
@@ -142,7 +142,7 @@ pub fn open_dmg_after_exit(dmg: &Path, parent_pid: u32) -> (PathBuf, Vec<String>
         vec![
             "-c".into(),
             "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$2\"".into(),
-            "solidcraft-dmg-update".into(),
+            "gensolid-dmg-update".into(),
             parent_pid.to_string(),
             dmg.to_string_lossy().to_string(),
         ],
@@ -153,7 +153,7 @@ pub fn open_dmg_after_exit(dmg: &Path, parent_pid: u32) -> (PathBuf, Vec<String>
 pub fn verify_signature(sums: &[u8], signature: &str, key: &str, tag: &str) -> Result<(), String> {
     let key = minisign_verify::PublicKey::from_base64(key.trim()).map_err(|e| format!("update signing key: {e}"))?;
     let sig = minisign_verify::Signature::decode(signature).map_err(|e| format!("{SUMS_SIG}: {e}"))?;
-    key.verify(sums, &sig, false).map_err(|e| format!("{SUMS} isn't signed by SolidCraft's release key: {e}"))?;
+    key.verify(sums, &sig, false).map_err(|e| format!("{SUMS} isn't signed by GenSolid's release key: {e}"))?;
     // The comment is covered by the signature: an older release's signed list can't stand in.
     let comment = sig.trusted_comment();
     if !comment.split_whitespace().any(|w| w == tag) {
@@ -181,7 +181,7 @@ impl Progress {
         let selected = self.selected.lock().unwrap_or_else(|e| e.into_inner());
         match selected.as_ref() {
             None => tr!("update.refresh_checking").to_string(),
-            Some((release, fallback)) => solidcraft_ui_text::format(
+            Some((release, fallback)) => gensolid_ui_text::format(
                 if *fallback { "update.refresh_fallback" } else { "update.refresh_selected" },
                 &[("version", release.version())],
             ),
@@ -315,13 +315,13 @@ pub fn run(
 }
 
 /// Where an AppImage called `path` goes once it holds `version`: if its name is a release name
-/// (`solidcraft-<version>-linux-<arch>.AppImage`), the new release's name
+/// (`gensolid-<version>-linux-<arch>.AppImage`), the new release's name
 /// in the same folder; any other name (renamed by the user, or without a version) is kept.
 pub fn release_named(path: &Path, version: &str, arch: &str) -> PathBuf {
     let name = path.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    let rest = name.strip_prefix("solidcraft-");
+    let rest = name.strip_prefix("gensolid-");
     if rest.is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()) && r.contains("-linux-") && r.ends_with(".appimage")) {
-        path.with_file_name(format!("solidcraft-{}-linux-{arch}.AppImage", version.trim_start_matches('v')))
+        path.with_file_name(format!("gensolid-{}-linux-{arch}.AppImage", version.trim_start_matches('v')))
     } else {
         path.to_path_buf()
     }
@@ -337,8 +337,8 @@ pub fn apply(method: &Method, package: &Path) -> Result<Outcome, String> {
         }
         Method::Exe(exe) if is_zip(package) => {
             let new = sibling(exe, ".new")?;
-            if !unzip_one(package, "solidcraft.exe", &new)? {
-                return Err("the portable zip has no solidcraft.exe".into());
+            if !unzip_one(package, "gensolid.exe", &new)? {
+                return Err("the portable zip has no gensolid.exe".into());
             }
             let _ = std::fs::remove_file(package);
             swap(exe, &new).inspect_err(|_| {
@@ -352,8 +352,8 @@ pub fn apply(method: &Method, package: &Path) -> Result<Outcome, String> {
         }
         Method::PortableZip(exe) => {
             let dir = exe.parent().ok_or_else(|| format!("{} has no folder", exe.display()))?;
-            let name = exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "solidcraft.exe".into());
-            let files = [name.as_str(), "solidcraft-cli.exe"];
+            let name = exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "gensolid.exe".into());
+            let files = [name.as_str(), "gensolid-cli.exe"];
             let mut extracted = Vec::new();
             for file in files {
                 let to = dir.join(format!("{file}.update"));
@@ -376,7 +376,7 @@ pub fn apply(method: &Method, package: &Path) -> Result<Outcome, String> {
             Ok(Outcome::Restart(exe.clone()))
         }
         // /passive is non-interactive. Without REBOOT=ReallySuppress, Windows Installer may
-        // restart the user's computer to replace a still-running solidcraft-cli.exe (#18774).
+        // restart the user's computer to replace a still-running gensolid-cli.exe (#18774).
         // Windows Installer finds the installed version only in its own context, so a per-user
         // install is updated per-user; without the two properties the MSI defaults to all users.
         Method::Msi { per_user } => {
@@ -462,9 +462,9 @@ fn make_executable(_: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// At start: delete the executable a previous update moved aside (`solidcraft.exe.old`).
+/// At start: delete the executable a previous update moved aside (`gensolid.exe.old`).
 pub fn clean_up_after_update(exe: Option<&Path>) {
-    for file in [exe.map(Path::to_path_buf), exe.and_then(|e| e.parent()).map(|d| d.join("solidcraft-cli.exe"))].into_iter().flatten() {
+    for file in [exe.map(Path::to_path_buf), exe.and_then(|e| e.parent()).map(|d| d.join("gensolid-cli.exe"))].into_iter().flatten() {
         if let Ok(old) = sibling(&file, ".old")
             && old.exists()
         {

@@ -1,14 +1,14 @@
 //! The slit a tear bend relief cuts in the flat: a cut of no width along the end of a bend's
 //! zone, where the panel that runs on past the bend's end parts from the bend.
 //!
-//! Not upstream (SolidCraft's sheet metal, moved into the kernel so that the application computes
+//! Not upstream (GenSolid's sheet metal, moved into the kernel so that the application computes
 //! no geometry, docs/layers.md §1).
 //!
 //! It also cuts the slit that parts two flanges an Edge Flange makes together at an inside corner
 //! of a panel, a hole's or one its outline turns in at (#11903), and finds an edge again once the
 //! slit has shortened it.
 //!
-//! | Rust                   | SolidCraft (`crates/doc`)                         |
+//! | Rust                   | GenSolid (`crates/doc`)                         |
 //! |------------------------|---------------------------------------------------|
 //! | [`tear_slit`]          | `sheet_surface_convert::tear_slits`               |
 //! | [`inside_corner_slit`] | `sheet_surface_features::slit_inside_corners`     |
@@ -25,8 +25,8 @@ use super::{Anchor, Bend, Rigid2};
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
 use cad_values::{Loop2, Seg2};
-use solidcraft_kernel::affine::loop_holds;
-use solidcraft_math::prelude::*;
+use gensolid_kernel::affine::loop_holds;
+use gensolid_math::prelude::*;
 
 /// A corner of a panel's outline this close (mm) to the line square to its anchor at the bend's
 /// end lies on that line.

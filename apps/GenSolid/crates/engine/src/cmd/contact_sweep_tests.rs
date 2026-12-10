@@ -3,10 +3,10 @@ use std::collections::BTreeSet;
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Mat, apply_point};
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom};
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_derive::json;
+use gensolid_doc::{Mat, apply_point};
+use gensolid_geom::{Aabb3, Mesh, MeshGeom};
+use gensolid_kernel::api::record::Vec3;
 
 use super::{ContactGeometry, MEASURED, Member, MemberKey, OUT_OF_COLLISION_WORK, limit, member_pair};
 use crate::{Result, Session};
@@ -106,7 +106,7 @@ fn revolute_cannot_cross_a_blocker_between_clear_endpoints() {
     assert!(result["stopped_by_contact"].is_object(), "{result}");
     let angle = s.doc.assembly.joints.iter().find(|j| j.name == "Pivot").unwrap().values[0];
     assert!(angle > 60_f64.to_radians() && angle < 90_f64.to_radians(), "angle={angle}");
-    let arm = solidcraft_doc::apply_point(&solidcraft_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
+    let arm = gensolid_doc::apply_point(&gensolid_doc::joints::occurrence_world(&s.doc, occurrence(&s, "Arm")), Vec3::new(22.0, 0.0, 0.0));
     assert!(arm.y > 20.0 && arm.x > 2.0, "{arm:?}");
 }
 
@@ -154,7 +154,7 @@ fn over_budget_sweep_errors_and_restores_document() {
 #[test]
 fn thin_tilted_plates_cannot_cross_between_axis_bound_samples() {
     let mut s = Session::default();
-    let normal = solidcraft_doc::apply_vector(&solidcraft_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 55_f64.to_radians()), Vec3::Z);
+    let normal = gensolid_doc::apply_vector(&gensolid_doc::rigid(Vec3::ZERO, Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0), 55_f64.to_radians()), Vec3::Z);
     for name in ["Plate A", "Plate B"] {
         run(&mut s, "component.activate", json!({"component": 0}));
         run(&mut s, "component.create", json!({"name": name}));
@@ -967,7 +967,7 @@ fn still_pairs_are_measured_once_over_a_drive() {
 
 // ---- Bench ----
 
-/// `cargo test -p solidcraft-engine --lib cmd::motion::contact_sweep::tests::bench_still_pairs -- --ignored --nocapture`
+/// `cargo test -p gensolid-engine --lib cmd::motion::contact_sweep::tests::bench_still_pairs -- --ignored --nocapture`
 #[test]
 #[ignore = "bench: prints the measures before and after"]
 fn bench_still_pairs() {

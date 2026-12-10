@@ -4,8 +4,8 @@
 use super::{Group, Page};
 use crate::state;
 use egui::vec2;
-use solidcraft_theme::Tokens;
-use solidcraft_ui_kit as ui_kit;
+use gensolid_theme::Tokens;
+use gensolid_ui_kit as ui_kit;
 
 pub const MENU: Page = Page {
     id: "menu",

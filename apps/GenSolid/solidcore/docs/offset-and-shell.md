@@ -187,7 +187,7 @@ job (§5.1).
 | refusal | when | what it names | checked | file |
 |---|---|---|---|---|
 | `OffsetFailure::Collapses` | a NURB-based face's least radius on the displaced side is within the input's tolerance of \|d\| | the face, the distance and the radius | always, before the face's offset is built | `offset_executive/p2.rs`, `refuse_singular_or_folding_offset`; `sheets.rs`, `proved_singular` (`least_wall`) |
-| `OffsetFailure::Collapses` | a face of a thickened sheet whose offset is no surface (an analytic face or a round moved to its spine or past it, `Surface::offset_collapses`: a bend thickened to its axis, a half sphere to its centre) and that has an open edge: that edge has no offset to rule its side wall to, and the sheet would be left open along it (solidcraft#13704). Such a face without an open edge is taken out and its neighbours mated across it (§5.1) | the face, the distance and the radius (a sphere's from its definition, else sampled) | in the extended inset that makes the offset solid, as the face's offset is asked for | `offset_executive/p2.rs`, `offset_face_prefix` |
+| `OffsetFailure::Collapses` | a face of a thickened sheet whose offset is no surface (an analytic face or a round moved to its spine or past it, `Surface::offset_collapses`: a bend thickened to its axis, a half sphere to its centre) and that has an open edge: that edge has no offset to rule its side wall to, and the sheet would be left open along it (gensolid#13704). Such a face without an open edge is taken out and its neighbours mated across it (§5.1) | the face, the distance and the radius (a sphere's from its definition, else sampled) | in the extended inset that makes the offset solid, as the face's offset is asked for | `offset_executive/p2.rs`, `offset_face_prefix` |
 | `OffsetFailure::Folds`, `NotCertified` | the offset of a NURB-based face is not certified regular over its parameter box; `NotCertified` when neither regularity nor a fold is proved within the patch budget (a fold counts only once proved on the face's own partials, in interval arithmetic), or no radius on the displaced side bounds the wall | the face, the distance and, for `Folds`, `largest`, the least radius on the displaced side | always but in the local operation, after the collapse test, naming the radius the collapse test found | `p2.rs`, `refuse_singular_or_folding_offset`; `sheets.rs`, `certify_regular_knowing` |
 | `OffsetFailure::TubeFolds`, `TubeNotCertified` | a rounded offset's cap is the tube of radius \|d\| about a convex edge, `c + d u` with `u` on the arc between the faces' normals turned to the offset's side; it folds where `d (u · k) ≥ 1` (`k` the edge's curvature vector); `TubeNotCertified` when that is neither proved nor ruled out (#13685) | the edge, the distance and, for `TubeFolds`, `largest`, the largest distance at which the edge's tube is proved not to fold (none if none is; only the tube is proved there, so other defects can still appear at or near it) | on the first cap built for each edge, in every offset but the local operation (not a closing wall) | `offset_executive/p1.rs`, `refuse_folding_tube`; `query/tangent_edge.rs`, `tube_regularity` |
 | `DistanceUnresolved`, `ToleranceUnresolved` | \|d\| below the input's tolerance; an approximation tolerance in (0, 1e-12] | the distance and the tolerance | always | `p2.rs`, `check_resolvable` |
@@ -280,7 +280,7 @@ passes the kernel's status. That mapping is open.
 Before an inward shell or faces moved inward, ops asks `shell_wall_room` (`offset/wall_room.rs`)
 for a witness: a point inside the solid certified farther than the wall plus 5 tol from every
 offset face, so a cavity at least 10 tol (1e-4 mm) across, whatever the part's size or the wall
-(solidcraft#27213; the margin was max(10 tol, 1e-3 wall), which refused a 0.02 mm cavity under a
+(gensolid#27213; the margin was max(10 tol, 1e-3 wall), which refused a 0.02 mm cavity under a
 12.49 mm wall). The search starts from 5 × 5 samples per face: a direct step of the wall plus
 10 tol inward, then a climb away from the nearest offset face that halves a step that would not
 go deeper, so it closes in on the middle of a slab or the centre of a ball. A witness is
@@ -574,7 +574,7 @@ crosses the meeting inside the other wall, the cut in that wall runs to a vertex
 joint and on from it. Walls tangent to each other through the vertex (a cylinder touching a block's side along a
 line) keep the one vertex: their offsets meet in one point.
 
-**A wall the moved face passes** (solidcraft#18252). A notch through a side's rim, the side
+**A wall the moved face passes** (gensolid#18252). A notch through a side's rim, the side
 drafted: leaning in, the drafted side passes inside the notch's wall near the top (a cone or
 cylinder inside its 8.8 from the axis there), leaning out it passes outside it; the vertex where
 the side, the top and the wall met has no image, and the right body drops the notch's edges on the
@@ -765,7 +765,7 @@ seam left on the turned ruling. An inward closed shell refused for a thin featur
 (`offset/thin_features.rs`) takes off together every feature with a face whose inset collapses,
 then each other feature on its own. Each cap's rim is taken out where the cap and the face beside
 it lie on one plane (`remove_cap_rims`), so that face runs on across the footprint; left in, a
-footprint touching the face's outer edge pinched the face, and the offset refused it (solidcraft#22785).
+footprint touching the face's outer edge pinched the face, and the offset refused it (gensolid#22785).
 
 On a closed spline extrusion, a blind bore parallel to the rulings can break through the wall
 at its seam. The edge above the bore floor belongs to the spline and the bore; both uses of

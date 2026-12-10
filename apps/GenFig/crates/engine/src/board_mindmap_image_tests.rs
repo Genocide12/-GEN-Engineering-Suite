@@ -5,8 +5,8 @@
 use std::io::Cursor;
 
 use base64::Engine as _;
-use figcraft_doc::{Document, NodeId};
-use figcraft_geom::Rect;
+use genfig_doc::{Document, NodeId};
+use genfig_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -128,8 +128,8 @@ fn a_picture_saves_and_reaches_everyone_in_a_live_session() {
     let mut s = board();
     let (_, kids, _) = map(&mut s);
     let hash = picture(&mut s, kids[2], 64, 32)["hash"].as_str().unwrap().to_string();
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (back, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = genfig_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (back, _) = genfig_format::load_bytes(&bytes).unwrap();
     let pic = mind_image_of(&back, kids[2]).expect("the picture is saved");
     assert!(back.images.contains_key(&hash) && back.node(pic).is_some_and(|n| !n.fills.is_empty()));
     // A picture already in the file goes on another node by its hash, in a live session.

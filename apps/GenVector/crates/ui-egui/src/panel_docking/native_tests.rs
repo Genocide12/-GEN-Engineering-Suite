@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui::{Event, Key, Pos2, Rect, ViewportCommand, ViewportId, pos2, vec2};
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::*;
 
@@ -148,7 +148,7 @@ impl Host {
 }
 
 struct Harness {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     host: Rc<RefCell<Host>>,
 }
@@ -160,7 +160,7 @@ impl Harness {
         egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Host::render(&shared, ctx, viewport));
         let ctx = crate::testing::ui_context();
         ctx.set_embed_viewports(false);
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let mut h = Self { app, ctx, host };
         h.frames(3);
@@ -392,7 +392,7 @@ fn native_undo_and_redo_from_a_floating_window_change_the_document_once() {
         };
         let [first, second] = [10, 80].map(|x| {
             let id = h.app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 50, "height": 40})).unwrap()["id"].as_u64().unwrap();
-            vectorcraft_doc::NodeId(id)
+            genvector_doc::NodeId(id)
         });
         h.frames(2);
         let host = craft::ui::runtime::windows::WindowHost::of(&h.ctx);
@@ -470,8 +470,8 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 
 #[test]
 fn canvas_alternates_refresh_an_already_floating_glyphs_panel() {
-    use vectorcraft_text::FontDb;
-    use vectorcraft_text::test_fonts::{alternates_family, alternates_font};
+    use genvector_text::FontDb;
+    use genvector_text::test_fonts::{alternates_family, alternates_font};
 
     let mut h = Harness::new();
     let db = FontDb::global();
@@ -480,7 +480,7 @@ fn canvas_alternates_refresh_an_already_floating_glyphs_panel() {
     h.app.session.select_tool("type", Default::default()).unwrap();
     let id = h.app.run("text.create", json!({"x": 120, "y": 80, "text": "xay"})).unwrap()["id"].clone();
     h.app.run("text.setRangeStyle", json!({"id": id, "font": alternates_family(true)})).unwrap();
-    h.app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    h.app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     h.app.session.set_tool_option("select", &json!({"start": 1, "end": 2}));
     let viewport = h.float("glyphs");
     h.host.borrow_mut().focus = ViewportId::ROOT;
@@ -550,7 +550,7 @@ fn art_dragged_from_the_canvas_onto_a_native_panel_window_drops_there() {
     let mut h = Harness::new();
     h.ctx.enable_accesskit();
     let id = h.app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap()["id"].as_u64().unwrap();
-    let id = vectorcraft_doc::NodeId(id);
+    let id = genvector_doc::NodeId(id);
     let viewport = h.float("graphicStyles");
     h.host.borrow_mut().focus = ViewportId::ROOT;
     h.frames(2);
@@ -755,7 +755,7 @@ fn a_window_menu_panel_stays_shown_while_art_is_selected_and_moved() {
         h.app.ui.view.snap_to_grid = false;
         h.app.ui.view.snap_to_pixel = false;
         let id = h.app.run("shape.rectangle", json!({"x": 280, "y": 180, "width": 60, "height": 50})).unwrap()["id"].as_u64().unwrap();
-        let id = vectorcraft_doc::NodeId(id);
+        let id = genvector_doc::NodeId(id);
         h.app.run("select.none", json!({})).unwrap();
         h.app.run(command, params).unwrap();
         h.frames(4);

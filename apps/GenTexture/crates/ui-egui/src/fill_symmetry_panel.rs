@@ -4,9 +4,9 @@ use std::ops::RangeInclusive;
 
 use egui::{Painter, Rect};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{FillSymmetry, Projection, Sampling, SymmetryKind};
+use gentexture_engine::core::{FillSymmetry, Projection, Sampling, SymmetryKind};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_panel::run_projection;
 use crate::fill_pictures::ring_picture;
 use crate::i18n::{n_, tr};
@@ -24,9 +24,9 @@ const COUNT_TRACK: RangeInclusive<f32> = *FillSymmetry::COUNTS.start() as f32..=
 const COUNT_TYPED: RangeInclusive<f32> = *FillSymmetry::COUNTS.start() as f32..=*FillSymmetry::COUNTS.end() as f32;
 
 /// The Symmetry section under the Fill section: its switch on the caption, then Type, Axis, the radial copies beside their picture, Flip copy and Axis position
-pub(crate) fn symmetry_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, projection: &Projection, sampling: Sampling, base: &Value) {
+pub(crate) fn symmetry_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, projection: &Projection, sampling: Sampling, base: &Value) {
     let symmetry = sampling.symmetry;
-    let run = |app: &mut TextureCraftApp, fields: Value| run_projection(app, base, fields);
+    let run = |app: &mut GenTextureApp, fields: Value| run_projection(app, base, fields);
 
     if !projection.takes_symmetry() {
         let reason = match projection {
@@ -82,7 +82,7 @@ pub(crate) fn symmetry_section(app: &mut TextureCraftApp, sheet: &mut PropertySh
 }
 
 /// Count and Angle span beside the ring of copies, seen along the axis
-fn radial_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, symmetry: &FillSymmetry, base: &Value) {
+fn radial_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, symmetry: &FillSymmetry, base: &Value) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let axis_color = AXIS_COLORS[symmetry.axis_index()];
     let picture = |painter: &Painter, rect: Rect| ring_picture(painter, rect, symmetry, axis_color, &tokens);

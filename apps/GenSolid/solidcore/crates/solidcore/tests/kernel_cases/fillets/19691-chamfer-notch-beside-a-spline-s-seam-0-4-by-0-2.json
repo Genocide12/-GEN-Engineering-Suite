@@ -392,7 +392,7 @@
   "outcome": "solid",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#19691"
+   "tangency-labs/gensolid#19691"
   ],
   "tolerance": {
    "abs_mm": 0.002
@@ -409,7 +409,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#19691"
+  "tangency-labs/gensolid#19691"
  ],
  "ungraded": [],
  "what": "an unequal chamfer, 0.4 mm on the top face and 0.2 mm down the walls, of the top rim of a 1 mm extrusion of a closed periodic spline outline (fit through 8 points, its seam at (500, 0)), after a notch R0.24, 0.5 mm deep, is cut down from the top through the seam's line 0.0001 mm clear of it: the rim is the spline edge most of the way round, a 0.0001 mm piece of it past the seam, and the notch's arc. The seam cuts that piece off the chain shorter than the chamfer reaches; the side face's seam is moved into the notch's gap first, so the rim is one spline edge and the arc, both between the same two vertices, and the chamfers mitre at both",

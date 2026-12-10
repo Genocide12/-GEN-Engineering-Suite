@@ -14,7 +14,7 @@
 //! origin. Output curves are `Seg2` pieces in screen millimetres with the accuracy vocabulary of
 //! [`crate::section`]. See `docs/drawing-hlr.md` for the contract and its measured limits.
 
-// Moved from SolidCraft's `crates/geom/src/hlr` as it was, so the move reads line for line against
+// Moved from GenSolid's `crates/geom/src/hlr` as it was, so the move reads line for line against
 // it: the pedantic restyling these would ask for waits for a change of its own. A comparison that
 // is not true takes the refusing branch, so a NaN is refused too.
 #![allow(

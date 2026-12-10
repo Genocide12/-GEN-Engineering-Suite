@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, FillRule, Point, Rect, shapes};
 use kurbo::{ParamCurve, Shape};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Justify, LineCap, Node, NodeKind, TextObject, Unit};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Justify, LineCap, Node, NodeKind, TextObject, Unit};
 
 use super::*;
 
@@ -953,7 +953,7 @@ fn gradient_hatch(name: &'static str, angle: &'static str, tint: Option<&'static
     e
 }
 
-fn gradient_of(n: &Node) -> vectorcraft_color::GradientPaint {
+fn gradient_of(n: &Node) -> genvector_color::GradientPaint {
     match n.appearance.fill().map(|f| &f.paint) {
         Some(Paint::Gradient(g)) => (**g).clone(),
         other => panic!("not a gradient: {other:?}"),
@@ -967,7 +967,7 @@ fn gradient_hatches_keep_their_gradient() {
     let [area] = &r.document.layers[0].children().unwrap()[..] else { panic!("one hatch") };
     let g = gradient_of(area);
     let colors: Vec<[u8; 4]> = g.gradient.stops.iter().map(|s| s.color.to_rgba8(1.0)).collect();
-    assert_eq!(g.gradient.kind, vectorcraft_color::GradientKind::Linear);
+    assert_eq!(g.gradient.kind, genvector_color::GradientKind::Linear);
     assert_eq!(colors, [[255, 0, 0, 255], [0, 0, 255, 255]], "the true color, then color 5");
     // Level, across the square from left to right through its middle.
     let (h, geom) = (height(&r.document), g.geom.unwrap());
@@ -980,7 +980,7 @@ fn gradient_hatches_keep_their_gradient() {
     let r = open(&entities(&gradient_hatch("SPHERICAL", "0", Some("1"))), &points());
     let g = gradient_of(&r.document.layers[0].children().unwrap()[0]);
     let colors: Vec<[u8; 4]> = g.gradient.stops.iter().map(|s| s.color.to_rgba8(1.0)).collect();
-    assert_eq!((g.gradient.kind, colors), (vectorcraft_color::GradientKind::Radial, vec![[255; 4], [255, 0, 0, 255]]));
+    assert_eq!((g.gradient.kind, colors), (genvector_color::GradientKind::Radial, vec![[255; 4], [255, 0, 0, 255]]));
     assert!(g.geom.unwrap().start.distance(Point::new(50.0, h - 50.0)) < 1e-9);
 }
 
@@ -1021,7 +1021,7 @@ fn gradient_hatches_far_out_keep_their_fill() {
     let r = open(&entities(&e), &ImportOptions { center: true, ..points() });
     assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     let [area] = &r.document.layers[0].children().unwrap()[..] else { panic!("one hatch") };
-    assert_eq!(gradient_of(area).gradient.kind, vectorcraft_color::GradientKind::Radial);
+    assert_eq!(gradient_of(area).gradient.kind, genvector_color::GradientKind::Radial);
     assert_eq!(bounds(area).width().round(), 10.0);
 }
 
@@ -1211,7 +1211,7 @@ fn text_and_multiline_text() {
 
 /// Where the first line's baseline starts and ends, in document coordinates.
 fn baseline_ends(t: &TextObject) -> (Point, Point) {
-    let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let layout = genvector_text::layout(genvector_text::FontDb::global(), t);
     let l = &layout.lines[0];
     (t.xf * Point::new(l.x0, l.baseline), t.xf * Point::new(l.x1, l.baseline))
 }
@@ -1414,11 +1414,11 @@ fn an_insert_is_measured_clicked_and_marqueed_by_its_blocks_art() {
     assert!(close(b, Rect::new(100.0, h - 70.0, 100.0, h - 50.0), 1e-9), "{b:?}");
     // A click 25 pt right of the line, inside that square's box, selects nothing; one on the line
     // selects the insert.
-    let hit = |x: f64| vectorcraft_doc::hit::hit_test(&doc, Point::new(x, h - 60.0), vectorcraft_doc::hit::HitOptions::default()).map(|h| h.leaf);
+    let hit = |x: f64| genvector_doc::hit::hit_test(&doc, Point::new(x, h - 60.0), genvector_doc::hit::HitOptions::default()).map(|h| h.leaf);
     assert_eq!(hit(125.0), None);
     assert_eq!(hit(100.0), Some(inst.id));
     // A marquee beside the line leaves it out; one across it takes it.
-    let marquee = |r: Rect| vectorcraft_doc::hit::marquee(&doc, r, None, false);
+    let marquee = |r: Rect| genvector_doc::hit::marquee(&doc, r, None, false);
     assert!(marquee(Rect::new(115.0, h - 65.0, 125.0, h - 55.0)).is_empty());
     assert_eq!(marquee(Rect::new(90.0, h - 62.0, 110.0, h - 58.0)), vec![inst.id]);
 }
@@ -3193,7 +3193,7 @@ fn a_text_style_naming_an_overlong_font_family_takes_the_default() {
             families.extend(t.runs.iter().map(|r| r.style.font_family.clone()));
         }
     });
-    assert_eq!(families, [vectorcraft_doc::CharStyle::default().font_family]);
+    assert_eq!(families, [genvector_doc::CharStyle::default().font_family]);
 }
 
 #[test]

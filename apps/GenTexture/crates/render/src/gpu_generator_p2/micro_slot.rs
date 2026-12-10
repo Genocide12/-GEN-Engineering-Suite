@@ -1,4 +1,4 @@
-use texturecraft_core::{LayerId, NormalFormat, Source};
+use gentexture_core::{LayerId, NormalFormat, Source};
 
 /// What a micro details slot reads, as compose's `Slot::of` reads it
 #[derive(Clone, Debug, PartialEq)]

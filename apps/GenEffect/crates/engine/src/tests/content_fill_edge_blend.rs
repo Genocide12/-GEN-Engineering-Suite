@@ -2,8 +2,8 @@
 
 use super::{FPS, Image, LayerId, Session, Tick, json, setup};
 use crate::cmd::content_fill::{FillPlan, run_plan};
-use effectcraft_raster::inpaint::{FillInput, FillMethod, FillOpts, Frames, HoleMask, dilate, fill_sequence};
-use effectcraft_render::{FootageSource, LayerCache, passes::block_on};
+use geneffect_raster::inpaint::{FillInput, FillMethod, FillOpts, Frames, HoleMask, dilate, fill_sequence};
+use geneffect_render::{FootageSource, LayerCache, passes::block_on};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 

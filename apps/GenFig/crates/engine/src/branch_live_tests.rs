@@ -6,9 +6,9 @@
 //! styles, variables or comments merges under new ids in the merging person's own space. Plus a
 //! fuzz test with random real commands, on branches made in and outside the session.
 
-use figcraft_collab::sim::Rng;
-use figcraft_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_number, id_space, space_of};
-use figcraft_doc::{Document, NodeId};
+use genfig_collab::sim::Rng;
+use genfig_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_number, id_space, space_of};
+use genfig_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
 
 use crate::Session;
@@ -124,10 +124,10 @@ fn update_from_main_takes_in_peers_edits_and_shows_in_the_branch_history() {
 fn view_and_comment_links_still_refuse_merging() {
     for (access, reason) in [(Access::View, VIEW_ONLY), (Access::Comment, COMMENT_ONLY)] {
         let (mut s, script) = session();
-        s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+        s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
         let mut doc = Document::new("Shared");
         let page = doc.first_page().unwrap();
-        let card = doc.create(page, figcraft_doc::NodeKind::Rectangle, "Card", 0.0, 0.0, 10.0, 10.0).unwrap();
+        let card = doc.create(page, genfig_doc::NodeKind::Rectangle, "Card", 0.0, 0.0, 10.0, 10.0).unwrap();
         let (_server, id, welcome) = serve_as(&doc, access);
         let mut you = info(Role::Guest, id);
         you.access = access;
@@ -173,7 +173,7 @@ fn a_branch_made_outside_the_session_merges_its_edits_and_new_layers() {
     let doc = server.document();
     assert_eq!(doc.node(r).unwrap().name, "Edited before the session");
     assert!(!doc.contains(offline));
-    let ellipse = doc.nodes().find(|n| matches!(n.kind, figcraft_doc::NodeKind::Ellipse { .. })).expect("the ellipse merged");
+    let ellipse = doc.nodes().find(|n| matches!(n.kind, genfig_doc::NodeKind::Ellipse { .. })).expect("the ellipse merged");
     assert_eq!(space_of(ellipse.id.0), me(&s));
     assert!(*s.doc().unwrap() == *doc);
 }
@@ -181,7 +181,7 @@ fn a_branch_made_outside_the_session_merges_its_edits_and_new_layers() {
 /// A branch of `main` made outside any session: a frame with a pinned comment and a prototype
 /// link to it, a component and an instance of it, a new variable collection with a variable bound
 /// to a new layer, and a style from that layer.
-fn offline_branch_that_adds_everything(main: &Document) -> figcraft_format::Branch {
+fn offline_branch_that_adds_everything(main: &Document) -> genfig_format::Branch {
     let (mut o, uid) = offline_branch_session(main);
     ok(&mut o, "doc.switch", json!({"index": 0}));
     crate::branches::current(&o, uid).remove(0)
@@ -239,7 +239,7 @@ fn an_offline_branch_that_adds_layers_styles_variables_and_comments_merges_into_
     // Parents, the instance's main, the binding, the style, the prototype link and the comment
     // follow the new ids.
     assert_eq!(card.parent, Some(screen.id));
-    assert!(doc.nodes().any(|n| matches!(&n.kind, figcraft_doc::NodeKind::Instance { component, .. } if *component == tile.id)));
+    assert!(doc.nodes().any(|n| matches!(&n.kind, genfig_doc::NodeKind::Instance { component, .. } if *component == tile.id)));
     let var = doc.variables.variables.iter().find(|v| v.name == "accent").expect("the variable merged");
     let coll = doc.variables.collections.iter().find(|c| c.name == "Offline brand").expect("the collection merged");
     assert_eq!(id_space(&var.id, VARIABLE_ID_PREFIX), you);
@@ -316,12 +316,12 @@ fn renaming_an_offline_branchs_ids_leaves_names_text_comments_variables_and_plug
     assert!(doc.nodes().any(|n| n.name == frame.0.to_string()), "a name like a layer id stays");
     let like_style = doc.nodes().find(|n| n.name == style).expect("a name like a style id stays");
     assert_eq!(like_style.plugin_data.get("ids"), Some(&said), "plugin data stays");
-    let text = doc.nodes().find(|n| matches!(n.kind, figcraft_doc::NodeKind::Text(_)) && !base().contains(n.id)).unwrap();
+    let text = doc.nodes().find(|n| matches!(n.kind, genfig_doc::NodeKind::Text(_)) && !base().contains(n.id)).unwrap();
     assert!(serde_json::to_string(&text.kind).unwrap().contains(&said), "text stays");
     let comment = doc.comments.iter().find(|c| c.anchor == Some(screen.id)).expect("the comment's pin follows");
     assert_eq!(comment.first.text, said, "the comment's text stays");
     let var = doc.variables.variables.iter().find(|v| v.name == "said").unwrap();
-    assert!(var.values.values().all(|v| *v == figcraft_doc::VariableValue::String(said.clone())), "{:?}", var.values);
+    assert!(var.values.values().all(|v| *v == genfig_doc::VariableValue::String(said.clone())), "{:?}", var.values);
 }
 
 #[test]
@@ -474,10 +474,10 @@ fn a_pattern_fill_on_a_text_range_follows_its_source_layers_new_id() {
     let tile = NodeId(ok(&mut o, "shape.ellipse", json!({"x": 900, "y": 0, "width": 20, "height": 20, "name": "Tile"}))["id"].as_u64().unwrap());
     let text = NodeId(ok(&mut o, "text.create", json!({"text": "Tiled words", "x": 900, "y": 100}))["id"].as_u64().unwrap());
     // The first five characters filled with a pattern of the new layer.
-    if let figcraft_doc::NodeKind::Text(t) = &mut o.doc_mut().unwrap().node_mut(text).unwrap().kind {
+    if let genfig_doc::NodeKind::Text(t) = &mut o.doc_mut().unwrap().node_mut(text).unwrap().kind {
         let mut style = t.style.clone();
-        style.fills = Some(vec![figcraft_color::Paint::pattern(tile.0)]);
-        t.runs = vec![figcraft_doc::StyleRun { start: 0, end: 5, style }];
+        style.fills = Some(vec![genfig_color::Paint::pattern(tile.0)]);
+        t.runs = vec![genfig_doc::StyleRun { start: 0, end: 5, style }];
     }
     ok(&mut o, "doc.switch", json!({"index": 0}));
     let id = bring(&mut room, 1, &o, uid);
@@ -490,7 +490,7 @@ fn a_pattern_fill_on_a_text_range_follows_its_source_layers_new_id() {
     let t = doc
         .nodes()
         .find_map(|n| match &n.kind {
-            figcraft_doc::NodeKind::Text(t) if t.characters == "Tiled words" => Some(t),
+            genfig_doc::NodeKind::Text(t) if t.characters == "Tiled words" => Some(t),
             _ => None,
         })
         .unwrap();
@@ -498,7 +498,7 @@ fn a_pattern_fill_on_a_text_range_follows_its_source_layers_new_id() {
         .runs
         .iter()
         .flat_map(|r| r.style.fills.iter().flatten())
-        .filter_map(|p| if let figcraft_color::PaintKind::Pattern(pt) = &p.kind { Some(pt.source) } else { None })
+        .filter_map(|p| if let genfig_color::PaintKind::Pattern(pt) = &p.kind { Some(pt.source) } else { None })
         .collect();
     assert_eq!(sources, [merged.0], "the range's pattern tiles the merged layer");
 }
@@ -511,7 +511,7 @@ fn a_pattern_paint_style_follows_its_source_layers_new_id() {
     let tile = NodeId(ok(&mut o, "shape.ellipse", json!({"x": 900, "y": 0, "width": 20, "height": 20, "name": "Tile"}))["id"].as_u64().unwrap());
     let swatch =
         NodeId(ok(&mut o, "shape.rectangle", json!({"x": 950, "y": 0, "width": 40, "height": 40, "name": "Swatch"}))["id"].as_u64().unwrap());
-    o.doc_mut().unwrap().node_mut(swatch).unwrap().fills = vec![figcraft_color::Paint::pattern(tile.0)];
+    o.doc_mut().unwrap().node_mut(swatch).unwrap().fills = vec![genfig_color::Paint::pattern(tile.0)];
     ok(&mut o, "style.create", json!({"type": "paint", "name": "Tiles", "from": swatch}));
     ok(&mut o, "doc.switch", json!({"index": 0}));
     let id = bring(&mut room, 1, &o, uid);
@@ -522,9 +522,9 @@ fn a_pattern_paint_style_follows_its_source_layers_new_id() {
     let merged = doc.nodes().find(|n| n.name == "Tile").unwrap().id;
     assert_ne!(merged, tile, "the source layer has a new id");
     let style = doc.styles.iter().find(|st| st.name == "Tiles").unwrap();
-    let figcraft_doc::StyleKind::Paint { paints } = &style.kind else { panic!("a paint style") };
+    let genfig_doc::StyleKind::Paint { paints } = &style.kind else { panic!("a paint style") };
     let sources: Vec<u64> =
-        paints.iter().filter_map(|p| if let figcraft_color::PaintKind::Pattern(pt) = &p.kind { Some(pt.source) } else { None }).collect();
+        paints.iter().filter_map(|p| if let genfig_color::PaintKind::Pattern(pt) = &p.kind { Some(pt.source) } else { None }).collect();
     assert_eq!(sources, [merged.0], "the style's pattern tiles the merged layer");
 }
 
@@ -565,7 +565,7 @@ fn review_shows_the_conflicts_merging_or_updating_an_offline_branch_goes_by() {
             let main_uid = s.docs[crate::branches::file_tab(s)].uid;
             let head = crate::branches::current(s, main_uid).into_iter().find(|b| b.id == id).unwrap().head;
             let frames: Vec<NodeId> =
-                head.nodes().filter(|n| !base().contains(n.id) && matches!(n.kind, figcraft_doc::NodeKind::Frame)).map(|n| n.id).collect();
+                head.nodes().filter(|n| !base().contains(n.id) && matches!(n.kind, genfig_doc::NodeKind::Frame)).map(|n| n.id).collect();
             assert_eq!(frames.len(), 2, "both frames are on the branch");
             let own = frames.iter().find(|f| f.0 != theirs.as_u64().unwrap()).unwrap();
             assert!(serde_json::to_string(&head.node(r).unwrap().interactions).unwrap().contains(&own.0.to_string()));
@@ -576,7 +576,7 @@ fn review_shows_the_conflicts_merging_or_updating_an_offline_branch_goes_by() {
         room.check();
         let doc = room.server.document();
         let frames: Vec<NodeId> =
-            doc.nodes().filter(|n| !base().contains(n.id) && matches!(n.kind, figcraft_doc::NodeKind::Frame)).map(|n| n.id).collect();
+            doc.nodes().filter(|n| !base().contains(n.id) && matches!(n.kind, genfig_doc::NodeKind::Frame)).map(|n| n.id).collect();
         assert_eq!(frames.len(), 2, "{cmd}: both frames are there");
         let link = serde_json::to_string(&doc.node(r).unwrap().interactions).unwrap();
         let new_frame = frames.iter().find(|f| f.0 != theirs.as_u64().unwrap()).unwrap();
@@ -811,7 +811,7 @@ fn concurrent_conflicting_renames_on_a_shared_branch_converge_to_server_order() 
 
 #[test]
 fn rejected_merge_batch_leaves_shared_branch_active() {
-    let limits = figcraft_collab::Limits { max_changes: 2, ..figcraft_collab::Limits::default() };
+    let limits = genfig_collab::Limits { max_changes: 2, ..genfig_collab::Limits::default() };
     let mut room = Room::new_with_limits(base(), 2, 37, limits);
     room.settle();
     let (main0, _) = (room.s(0).active, room.s(1).active);
@@ -842,7 +842,7 @@ fn refused_branch_create_clears_shared_flag_and_surfaces_reason() {
     room.settle();
     let main0 = room.s(0).active;
     // Fill up to MAX_SHARED_BRANCHES on the server.
-    for i in 0..figcraft_collab::message::MAX_SHARED_BRANCHES {
+    for i in 0..genfig_collab::message::MAX_SHARED_BRANCHES {
         ok(room.s(0), "doc.switch", json!({"index": main0}));
         ok(room.s(0), "branch.create", json!({"name": format!("B{i}")}));
         room.settle();
@@ -942,7 +942,7 @@ fn branch_versions_saved_while_disconnected_reach_everyone_on_reconnect() {
 }
 
 /// Branch `id`'s versions as `s` has them (its tab's when open).
-fn branch_versions(s: &Session, id: &str) -> Vec<figcraft_format::Version> {
+fn branch_versions(s: &Session, id: &str) -> Vec<genfig_format::Version> {
     let main = s.docs[crate::branches::file_tab(s)].uid;
     crate::branches::current(s, main).into_iter().find(|b| b.id == id).unwrap().versions
 }
@@ -997,7 +997,7 @@ fn a_version_saved_while_a_peer_updates_the_branch_from_main_keeps_what_it_held(
 
 #[test]
 fn a_history_too_large_for_one_message_comes_back_whole_after_a_reconnect() {
-    let limits = figcraft_collab::Limits { max_message_bytes: 6_000, ..figcraft_collab::Limits::default() };
+    let limits = genfig_collab::Limits { max_message_bytes: 6_000, ..genfig_collab::Limits::default() };
     let mut room = Room::new_with_limits(base(), 2, 67, limits);
     room.settle();
     let (f, _) = frame_and_rect(room.server.document());
@@ -1044,7 +1044,7 @@ fn branch_with_a_large_version(room: &mut Room) -> String {
 
 #[test]
 fn a_rename_that_would_outgrow_a_message_is_refused_and_the_version_survives_a_reconnect() {
-    let limits = figcraft_collab::Limits { max_message_bytes: 4_000, ..figcraft_collab::Limits::default() };
+    let limits = genfig_collab::Limits { max_message_bytes: 4_000, ..genfig_collab::Limits::default() };
     let mut room = Room::new_with_limits(base(), 2, 71, limits);
     room.settle();
     let id = branch_with_a_large_version(&mut room);

@@ -1,9 +1,9 @@
 //! Clone and Smudge strokes on a layer mask read and write the mask's own values
 
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 const SIZE: u32 = 256;
 
@@ -26,7 +26,7 @@ fn paint_white_blob(session: &mut Session, uv: [f32; 2]) {
 
 fn mask_at(session: &Session, layer: u64, uv: [f32; 2]) -> f32 {
     let texel = ((uv[0] * SIZE as f32) as u32, (uv[1] * SIZE as f32) as u32);
-    session.mask_at(texturecraft_engine::core::LayerId(layer), &[texel]).unwrap()[0]
+    session.mask_at(gentexture_engine::core::LayerId(layer), &[texel]).unwrap()[0]
 }
 
 /// A stroke of `tool` that changes the mask next to the white blob at u = 0.25: clone copies the

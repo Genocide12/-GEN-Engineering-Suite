@@ -1,4 +1,4 @@
-// Single platform-abstraction surface the host (artcraft Tauri app or
+// Single platform-abstraction surface the host (genart Tauri app or
 // any future web host) injects into PageScene. Mirrors the shape of
 // PageDrawAdapter — methods for Tauri-specific generation/upload, slot
 // renderers for host-owned modals, and optional event hooks for
@@ -179,7 +179,7 @@ export interface PageSceneAdapter {
   getMediaUrlsByTokens?(tokens: string[]): Promise<Record<string, string>>;
 
   // Visual viewport dimensions. Used by DnD asset-drop hit-testing
-  // to detect "is this drop over the 3D canvas?" — the artcraft host
+  // to detect "is this drop over the 3D canvas?" — the genart host
   // wires its `pageWidth`/`pageHeight` signals through; web hosts
   // without those signals can omit, and the lib falls back to
   // window.innerWidth/innerHeight.
@@ -309,7 +309,7 @@ export interface PageSceneAdapter {
   onSceneDirty?(dirty: boolean): void;
   onError?(err: { title: string; message: string }): void;
   onSceneSaved?(token: string): void;
-  // Wraps the host's `signalScene(...)` so the artcraft TopBar (and
+  // Wraps the host's `signalScene(...)` so the genart TopBar (and
   // other app-wide consumers) keeps seeing scene title/owner/dirty
   // state without the lib importing the host signal.
   onSceneTitleChange?(meta: {
@@ -325,12 +325,12 @@ export interface PageSceneAdapter {
     timestamp: number;
   }): void;
 
-  // Tab-cache integration. The host (artcraft useTabStore) reads/
+  // Tab-cache integration. The host (genart useTabStore) reads/
   // writes the serialized scene JSON between tab switches; the library
   // is single-instance and tab-agnostic.
   cacheJsonString?: string;
   onSceneSerialized?(json: string): void;
 
-  // Initial scene to load on mount (the route param in artcraft).
+  // Initial scene to load on mount (the route param in genart).
   initialSceneToken?: string;
 }

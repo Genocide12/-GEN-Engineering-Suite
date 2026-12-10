@@ -1,6 +1,6 @@
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::render_settings::RenderSetup;
+use gensolid_derive::json;
+use gensolid_doc::render_settings::RenderSetup;
 
 use super::{GetParams, RenderSettingsGot, RenderSettingsSaved, SETUP_FIELDS, SetParams};
 use crate::Session;

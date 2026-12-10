@@ -1,7 +1,7 @@
 //! The UV Random Color generator on a cube: one value per UV island, reshuffled by the seed, or picked along a gradient
 
-use texturecraft_core::{Generator, GeneratorKind, KindControls, UvRandomColorParameters};
-use texturecraft_geom::{TrianglePartition, primitives};
+use gentexture_core::{Generator, GeneratorKind, KindControls, UvRandomColorParameters};
+use gentexture_geom::{TrianglePartition, primitives};
 
 use super::generator_fixture::GeneratorFixture;
 

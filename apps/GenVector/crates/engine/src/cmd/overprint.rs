@@ -1,14 +1,14 @@
 //! Overprinting (Attributes panel → Overprint Fill / Overprint Stroke, Edit → Edit Colors →
 //! Overprint Black): each fill and stroke, and each character's fill and stroke, can overprint
-//! ([`vectorcraft_doc::FillLayer::overprint`]). Overprint Preview and Separations Preview show it.
+//! ([`genvector_doc::FillLayer::overprint`]). Overprint Preview and Separations Preview show it.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use craft_geom::FillRule;
 use serde_json::{Value, json};
-use vectorcraft_doc::overprint::OverprintBlack;
-use vectorcraft_doc::{Document, ImageMap, Node, NodeId, NodeKind};
+use genvector_doc::overprint::OverprintBlack;
+use genvector_doc::{Document, ImageMap, Node, NodeId, NodeKind};
 
 use super::appearance::{ItemTarget, item_target};
 use super::edit::selected_roots;
@@ -109,7 +109,7 @@ fn flags(n: &Node, fill: bool, index: Option<usize>) -> Vec<bool> {
 }
 
 /// Is `n` an image colorized with a color, whose fill overprint is its color's
-/// ([`vectorcraft_doc::NodeExtras::colorize_overprint`])?
+/// ([`genvector_doc::NodeExtras::colorize_overprint`])?
 fn colorized(n: &Node) -> bool {
     matches!(n.kind, NodeKind::Image(_)) && n.extras().colorize.as_deref().is_some_and(|p| !p.is_none())
 }

@@ -5,12 +5,12 @@ use std::sync::Arc;
 
 use egui::{Pos2, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
-use vectorcraft_testkit::pdf::{PdfPage, pdf};
+use genvector_doc::NodeKind;
+use genvector_engine::Session;
+use genvector_testkit::pdf::{PdfPage, pdf};
 
 use super::picks::{answer_dialog, open_dialogs, poll, scripted};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::place::{DropAt, DropSpot, DropTarget};
 use crate::tests_folder::Folder;
 
@@ -57,29 +57,29 @@ fn png(w: u32, h: u32, ppi: f64) -> Vec<u8> {
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
-    vectorcraft_engine::cmd::fileio::ppi::with_png_resolution(&out, (ppi, ppi))
+    genvector_engine::cmd::fileio::ppi::with_png_resolution(&out, (ppi, ppi))
 }
 
 /// An app reading files from disk, as the desktop host's does, in a window with no document.
-fn reading() -> VectorcraftApp {
+fn reading() -> GenVectorApp {
     let services = crate::Services { read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))), ..Default::default() };
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+    crate::testing::windowed(GenVectorApp::new(Session::new(), services))
 }
 
 /// [`reading`] with a 400×300 document.
-fn app() -> VectorcraftApp {
+fn app() -> GenVectorApp {
     let mut app = reading();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
 /// The context of `app`'s window, which every frame of a test runs on.
-fn window(app: &VectorcraftApp) -> egui::Context {
+fn window(app: &GenVectorApp) -> egui::Context {
     app.ui_ctx.clone().expect("the app has a window")
 }
 
 /// File → Place… with `paths` chosen in the file picker.
-fn place_picked_all(app: &mut VectorcraftApp, ctx: &egui::Context, paths: &[&str]) {
+fn place_picked_all(app: &mut GenVectorApp, ctx: &egui::Context, paths: &[&str]) {
     let picker = scripted(app);
     app.run("file.place", json!({})).unwrap();
     picker.answer(paths);
@@ -87,33 +87,33 @@ fn place_picked_all(app: &mut VectorcraftApp, ctx: &egui::Context, paths: &[&str
 }
 
 /// File → Place… with `path` chosen in the file picker.
-fn place_picked(app: &mut VectorcraftApp, ctx: &egui::Context, path: &str) {
+fn place_picked(app: &mut GenVectorApp, ctx: &egui::Context, path: &str) {
     place_picked_all(app, ctx, &[path]);
 }
 
 /// The top open dialog's key, if a dialog is open.
-fn dialog_kind(app: &VectorcraftApp) -> Option<String> {
+fn dialog_kind(app: &GenVectorApp) -> Option<String> {
     open_dialogs(app).pop().and_then(|d| d.key)
 }
 
 /// The values of the top open dialog.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &GenVectorApp) -> Value {
     open_dialogs(app).pop().and_then(|d| d.fields).expect("a dialog with values is open")
 }
 
 /// Whether boolean `key` of the top dialog is on.
-fn flag(app: &VectorcraftApp, key: &str) -> bool {
+fn flag(app: &GenVectorApp, key: &str) -> bool {
     fields(app)[key].as_bool().unwrap_or(false)
 }
 
 /// Sets `values` on the top dialog and presses OK.
-fn answer(app: &mut VectorcraftApp, values: &[(&str, Value)]) {
+fn answer(app: &mut GenVectorApp, values: &[(&str, Value)]) {
     let id = open_dialogs(app).pop().expect("a dialog is open").id;
     answer_dialog(app, id, values, true);
 }
 
 /// Cancels every open dialog.
-fn dismiss(app: &mut VectorcraftApp) {
+fn dismiss(app: &mut GenVectorApp) {
     // PLAN: assumed `ui_ctx: Option<egui::Context>` (lib.rs:203) and `cancel_by_id` of the host
     let (Some(ctx), Some(dialogs)) = (app.ui_ctx.clone(), app.dialogs()) else { return };
     for d in open_dialogs(app).into_iter().rev() {
@@ -281,12 +281,12 @@ fn off() -> Vec<egui::Event> {
 /// One headless frame of the whole window (800×600) with `events` and `dropped` files. A drop is
 /// three passes: the files hover with the pointer where `events` put it, they drop, and the
 /// target under the pointer takes them in the pass the drop asks for.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>, dropped: &[&str], shift: bool) {
+fn frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<egui::Event>, dropped: &[&str], shift: bool) {
     let files = dropped.iter().map(|p| Arc::new(Dropped(p.into())) as egui::DroppedFileHandle).collect();
     frame_files(app, ctx, events, files, shift);
 }
 
-fn frame_files(app: &mut VectorcraftApp, ctx: &egui::Context, mut events: Vec<egui::Event>, dropped: Vec<egui::DroppedFileHandle>, shift: bool) {
+fn frame_files(app: &mut GenVectorApp, ctx: &egui::Context, mut events: Vec<egui::Event>, dropped: Vec<egui::DroppedFileHandle>, shift: bool) {
     let mods = egui::Event::ModifiersChanged(egui::Modifiers { shift, ..Default::default() });
     events.push(mods.clone());
     if dropped.is_empty() {
@@ -313,11 +313,11 @@ fn raw_input(events: Vec<egui::Event>, hovered_files: Vec<egui::HoveredFile>, dr
     }
 }
 
-fn pass(app: &mut VectorcraftApp, ctx: &egui::Context, raw: egui::RawInput) {
+fn pass(app: &mut GenVectorApp, ctx: &egui::Context, raw: egui::RawInput) {
     crate::testing::app_frame(app, ctx, raw);
 }
 
-fn selected_image(app: &VectorcraftApp) -> vectorcraft_doc::Node {
+fn selected_image(app: &GenVectorApp) -> genvector_doc::Node {
     let st = app.session.active().unwrap();
     let n = st.doc.node(st.selection.objects[0]).unwrap().clone();
     assert!(matches!(n.kind, NodeKind::Image(_)), "{:?}", n.kind);
@@ -332,7 +332,7 @@ fn browser_place_keeps_same_named_files_and_their_cursor_thumbnails_distinct() {
     let ctx = window(&app);
     let picker = scripted(&mut app);
     let (a, b) = (png(8, 5, 72.0), png(3, 2, 72.0));
-    let load = |app: &mut VectorcraftApp| {
+    let load = |app: &mut GenVectorApp| {
         app.run("file.place", json!({})).unwrap();
         picker.answer_contents(&[("same.png", &a), ("same.png", &b)]);
         poll(app, &ctx);
@@ -343,12 +343,12 @@ fn browser_place_keeps_same_named_files_and_their_cursor_thumbnails_distinct() {
         answer(app, &[("link", json!(false)), ("showImportOptions", json!(false))]);
         assert_eq!(app.session.tool_options()["count"], 2);
     };
-    let thumbnail = |app: &VectorcraftApp| {
+    let thumbnail = |app: &GenVectorApp| {
         let options = app.session.tool_options();
         let (source, image) = app.place.cursor_thumbnail(&options).expect("the selected entry has its own thumbnail");
         (source, image.size)
     };
-    let placed = |app: &VectorcraftApp, size| {
+    let placed = |app: &GenVectorApp, size| {
         let node = selected_image(app);
         assert_eq!(node.name.as_deref(), Some("same.png"));
         let NodeKind::Image(image) = node.kind else { panic!("Place selects the raster just placed") };
@@ -356,11 +356,11 @@ fn browser_place_keeps_same_named_files_and_their_cursor_thumbnails_distinct() {
     };
     load(&mut app);
     let first = thumbnail(&app);
-    tool_key(&mut app, vectorcraft_tools::ToolKey::Right);
+    tool_key(&mut app, genvector_tools::ToolKey::Right);
     let second = thumbnail(&app);
     assert_eq!((first.0, second.0), (0, 1));
     assert_ne!(first.1, second.1, "the distinct image proportions have distinct thumbnails");
-    tool_key(&mut app, vectorcraft_tools::ToolKey::Left);
+    tool_key(&mut app, genvector_tools::ToolKey::Left);
     click(&mut app);
     placed(&app, (8, 5));
     assert_eq!(thumbnail(&app), second, "removing the first entry must not shift the thumbnail identity");
@@ -368,7 +368,7 @@ fn browser_place_keeps_same_named_files_and_their_cursor_thumbnails_distinct() {
     placed(&app, (3, 2));
 
     load(&mut app);
-    tool_key(&mut app, vectorcraft_tools::ToolKey::Escape);
+    tool_key(&mut app, genvector_tools::ToolKey::Escape);
     assert_eq!(thumbnail(&app), second, "discarding the first entry preserves the second thumbnail");
     click(&mut app);
     placed(&app, (3, 2));
@@ -402,8 +402,8 @@ fn an_automated_place_queue_keeps_same_named_file_bytes_in_order() {
     app.run(
         "file.place.queue",
         json!({"link": false, "files": [
-            {"name": "same.png", "dataBase64": vectorcraft_format::base64_encode(&a)},
-            {"name": "same.png", "dataBase64": vectorcraft_format::base64_encode(&b)}
+            {"name": "same.png", "dataBase64": genvector_format::base64_encode(&a)},
+            {"name": "same.png", "dataBase64": genvector_format::base64_encode(&b)}
         ]}),
     )
     .unwrap();
@@ -424,13 +424,13 @@ fn the_loaded_place_cursor_shows_its_file_and_the_files_left_beside_the_pointer(
     ctx.enable_accesskit();
     let canvas = laid_out(&mut app, &ctx);
     let pointer = canvas.center();
-    let load = |app: &mut VectorcraftApp, names: &[&str]| {
-        let data = vectorcraft_format::base64_encode(&png(8, 5, 72.0));
+    let load = |app: &mut GenVectorApp, names: &[&str]| {
+        let data = genvector_format::base64_encode(&png(8, 5, 72.0));
         let files: Vec<Value> = names.iter().map(|name| json!({"name": name, "dataBase64": data})).collect();
         app.run("file.place.queue", json!({"link": false, "files": files})).unwrap();
     };
     // The thumbnails named `name` and the counts (`n/m`) shown on the canvas in one frame with the pointer at `at`.
-    let shown = |app: &mut VectorcraftApp, at: Option<Pos2>, name: &str| -> (Vec<egui::Rect>, Vec<(String, egui::Rect)>) {
+    let shown = |app: &mut GenVectorApp, at: Option<Pos2>, name: &str| -> (Vec<egui::Rect>, Vec<(String, egui::Rect)>) {
         let event = at.map_or(egui::Event::PointerGone, egui::Event::PointerMoved);
         let out = crate::testing::app_frame(app, &ctx, raw_input(vec![event], vec![], vec![]));
         let nodes: Vec<(String, egui::accesskit::Role, egui::Rect)> = out
@@ -481,7 +481,7 @@ fn the_loaded_place_cursor_shows_its_file_and_the_files_left_beside_the_pointer(
     click(&mut app);
     let (thumbs, counts) = shown(&mut app, Some(pointer), "second.png");
     beside(&thumbs, &counts, Some("2/3"));
-    tool_key(&mut app, vectorcraft_tools::ToolKey::Escape);
+    tool_key(&mut app, genvector_tools::ToolKey::Escape);
     let (thumbs, counts) = shown(&mut app, Some(pointer), "third.png");
     beside(&thumbs, &counts, Some("1/3"));
     click(&mut app);
@@ -509,7 +509,7 @@ fn the_loaded_place_cursor_shows_its_file_and_the_files_left_beside_the_pointer(
 const SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40"><path d="M5 5 L45 5 L30 30 Z"/></svg>"#;
 
 /// Two frames: fonts, then the canvas lays out → the canvas.
-fn laid_out(app: &mut VectorcraftApp, ctx: &egui::Context) -> egui::Rect {
+fn laid_out(app: &mut GenVectorApp, ctx: &egui::Context) -> egui::Rect {
     frame(app, ctx, vec![], &[], false);
     frame(app, ctx, vec![], &[], false);
     // PLAN: assumed `CanvasView::rect` is an `egui::Rect` (`ScreenRect`)
@@ -526,7 +526,7 @@ fn a_drop_with_a_position_places_on_the_canvas_and_opens_off_it() {
     let pos = rect.center() + vec2(60.0, -40.0);
     let want = app.canvas_view().unwrap().to_doc(pos);
     let uid = app.session.active().unwrap().uid;
-    for name in ["a.png", "a.svg", "a.ai", "a.vectorcraft"] {
+    for name in ["a.png", "a.svg", "a.ai", "a.genvector"] {
         assert_eq!(
             app.drop_target(name, DropSpot::Canvas(want), true),
             DropTarget::Place(DropAt { doc: uid, reverts: 0, at: want, embed: true }),
@@ -545,7 +545,7 @@ fn a_drop_without_a_position_opens_documents_and_places_pictures() {
     laid_out(&mut app, &ctx);
     let center = app.view().unwrap().center;
     let uid = app.session.active().unwrap().uid;
-    for name in ["a.svg", "a.svgz", "a.pdf", "a.ai", "a.eps", "a.vectorcraft", "a.drawcraft", "a.vctemplate", "a.dxf", "a.emf"] {
+    for name in ["a.svg", "a.svgz", "a.pdf", "a.ai", "a.eps", "a.genvector", "a.drawcraft", "a.vctemplate", "a.dxf", "a.emf"] {
         assert_eq!(app.drop_target(name, DropSpot::Unknown, false), DropTarget::Open, "{name}");
     }
     for name in ["a.png", "a.jpg", "a.tiff", "a.webp", "a.txt"] {
@@ -564,7 +564,7 @@ fn a_drop_without_a_position_opens_documents_and_places_pictures() {
 fn a_dropped_file_of_each_library_kind_opens_in_its_destination() {
     let set = "/Menus {\n /Acme\\ Undo { /Modifiers 11 /Key 902 }\n}\n";
     let library = json!({"name": "Dropped", "colors": [{"name": "Red", "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}}]}).to_string();
-    type Opened = fn(&VectorcraftApp, &str) -> bool;
+    type Opened = fn(&GenVectorApp, &str) -> bool;
     let kinds: [(&str, Vec<u8>, Opened); 4] = [
         ("dropped.gpl", b"GIMP Palette\nName: Dropped\n#\n255   0   0\tRed\n".to_vec(), |app, path| {
             crate::panels::library_panel::last_open(&app.ui).is_some_and(|o| o.id == format!("loaded/{path}"))
@@ -698,7 +698,7 @@ fn a_native_svg_drop_uses_file_open_even_with_a_path_only_handle() {
 
     let mut opened = app();
     opened.run("file.open", json!({ "path": path })).unwrap();
-    let anchors = |app: &VectorcraftApp| {
+    let anchors = |app: &GenVectorApp| {
         let mut count = 0;
         app.session.active().unwrap().doc.walk(|n| {
             if let NodeKind::Path { path, .. } = &n.kind {
@@ -781,7 +781,7 @@ fn files_dropped_with_no_document_open_open_and_are_recent() {
 }
 
 /// The images in open document `i`.
-fn images(app: &VectorcraftApp, i: usize) -> usize {
+fn images(app: &GenVectorApp, i: usize) -> usize {
     let mut n = 0;
     app.session.documents()[i].doc.walk(|node| n += usize::from(matches!(node.kind, NodeKind::Image(_))));
     n
@@ -850,7 +850,7 @@ fn a_file_read_after_another_document_became_active_lands_where_it_was_dropped()
     let ctx = window(&app);
     let rect = laid_out(&mut app, &ctx);
     let want = app.canvas_view().unwrap().to_doc(rect.center() + vec2(60.0, -40.0));
-    let drop_on_active = |app: &VectorcraftApp| match app.drop_target("late.png", DropSpot::Canvas(want), false) {
+    let drop_on_active = |app: &GenVectorApp| match app.drop_target("late.png", DropSpot::Canvas(want), false) {
         DropTarget::Place(d) => d,
         t => panic!("{t:?}"),
     };
@@ -948,7 +948,7 @@ fn the_control_bar_label_follows_edits_undo_documents_and_selection() {
     let dir = Folder::new("ui-place-label");
     let path = dir.file("label.png", &png(30, 30, 72.0));
     app.run("file.place", json!({"path": path})).unwrap();
-    let text = |app: &mut VectorcraftApp| crate::tests_labels::painted_text(app, crate::chrome::control_bar);
+    let text = |app: &mut GenVectorApp| crate::tests_labels::painted_text(app, crate::chrome::control_bar);
     assert!(text(&mut app).contains("Linked File"));
     app.run("links.embed", json!({})).unwrap();
     let embedded = text(&mut app);
@@ -965,13 +965,13 @@ fn the_control_bar_label_follows_edits_undo_documents_and_selection() {
 }
 
 /// Where the Control bar draws `label`; menu items are drawn after the space a check mark takes.
-fn label_at(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) -> egui::Pos2 {
+fn label_at(app: &mut GenVectorApp, ctx: &egui::Context, label: &str) -> egui::Pos2 {
     let texts = crate::tests_removeanchors::control_frame(app, ctx, vec![]);
     texts.iter().find(|(t, _)| t.trim() == label).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("no `{label}` in {texts:?}"))
 }
 
 /// Click the Control bar's `label`.
-fn click_label(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) {
+fn click_label(app: &mut GenVectorApp, ctx: &egui::Context, label: &str) {
     let p = label_at(app, ctx, label);
     crate::tests_removeanchors::click_control(app, ctx, p);
 }
@@ -984,7 +984,7 @@ fn the_control_bars_file_name_relinks_the_image() {
     use crate::tests_removeanchors::click_control;
     let item = label_at;
     let mut app = app();
-    let data = vectorcraft_format::base64_encode(&png(30, 30, 72.0));
+    let data = genvector_format::base64_encode(&png(30, 30, 72.0));
     app.run("file.place", json!({"name": "red.png", "dataBase64": data, "link": false})).unwrap();
     let before = selected_image(&app).geometric_bounds().unwrap();
     let ctx = window(&app);
@@ -1014,7 +1014,7 @@ fn the_control_bars_file_name_relinks_the_image() {
 
 /// The centre of the Control bar's control whose accessible name starts with `name`, read from the accessibility tree
 /// of one Control bar frame.
-fn control_named(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str) -> Pos2 {
+fn control_named(app: &mut GenVectorApp, ctx: &egui::Context, name: &str) -> Pos2 {
     ctx.enable_accesskit();
     let screen = egui::Rect::from_min_size(Pos2::ZERO, crate::tests_removeanchors::CONTROL_ROOM);
     let raw = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -1033,10 +1033,10 @@ fn control_named(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str) -> P
 #[test]
 fn the_control_bar_and_properties_trace_a_selected_image() {
     use crate::panels::image_trace::selected_trace;
-    let selected_preset = |app: &VectorcraftApp| selected_trace(app).map(|t| t.0);
+    let selected_preset = |app: &GenVectorApp| selected_trace(app).map(|t| t.0);
     use crate::tests_removeanchors::{at, click_control, control_frame, has, properties_frame};
     let mut app = app();
-    let data = vectorcraft_format::base64_encode(&png(30, 30, 72.0));
+    let data = genvector_format::base64_encode(&png(30, 30, 72.0));
     app.run("file.place", json!({"name": "red.png", "dataBase64": data, "link": false})).unwrap();
     let ctx = window(&app);
     let bar = control_frame(&mut app, &ctx, vec![]);
@@ -1069,7 +1069,7 @@ fn the_control_bar_and_properties_trace_a_selected_image() {
     let traced = app.session.active().unwrap().selection.objects.clone();
     click_control(&mut app, &ctx, at(&bar, "Tracing Result"));
     click_label(&mut app, &ctx, "Outlines with Source Image");
-    assert_eq!(selected_trace(&app).map(|t| t.1), Some(vectorcraft_doc::TraceView::OutlinesWithSource));
+    assert_eq!(selected_trace(&app).map(|t| t.1), Some(genvector_doc::TraceView::OutlinesWithSource));
     assert_eq!(app.session.active().unwrap().selection.objects, traced, "the same object");
     let bar = control_frame(&mut app, &ctx, vec![]);
     click_control(&mut app, &ctx, at(&bar, "Default"));
@@ -1084,7 +1084,7 @@ fn the_control_bar_and_properties_trace_a_selected_image() {
 #[test]
 fn the_control_bars_mask_clips_the_image_and_selects_the_clipping_path() {
     let mut app = app();
-    let data = vectorcraft_format::base64_encode(&png(30, 30, 72.0));
+    let data = genvector_format::base64_encode(&png(30, 30, 72.0));
     let img = app.run("file.place", json!({"name": "red.png", "dataBase64": data, "link": false})).unwrap()["ids"][0].as_u64().unwrap();
     let ctx = window(&app);
     click_label(&mut app, &ctx, "Mask");
@@ -1096,22 +1096,22 @@ fn the_control_bars_mask_clips_the_image_and_selects_the_clipping_path() {
 }
 
 #[test]
-fn a_vectorcraft_document_places_linked_and_edit_original_opens_it() {
+fn a_genvector_document_places_linked_and_edit_original_opens_it() {
     let mut app = app();
     let ctx = window(&app);
     // A one-artboard document with a rectangle.
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 50})).unwrap();
-    let bytes = vectorcraft_format::save_file(&src.active().unwrap().doc);
+    let bytes = genvector_format::save_file(&src.active().unwrap().doc);
     let dir = Folder::new("ui-place-document");
-    let path = dir.file("badge.vectorcraft", &bytes);
+    let path = dir.file("badge.genvector", &bytes);
     place_picked(&mut app, &ctx, &path);
     assert!(flag(&app, "link") && flag(&app, "__documents") && !flag(&app, "__others"), "Link on, for a document");
     answer(&mut app, &[]);
     let st = app.session.active().unwrap();
     let id = st.selection.objects[0];
-    let vectorcraft_doc::NodeKind::PlacedDocument(p) = &st.doc.node(id).unwrap().kind else { panic!("not a placed document") };
+    let genvector_doc::NodeKind::PlacedDocument(p) = &st.doc.node(id).unwrap().kind else { panic!("not a placed document") };
     assert_eq!(p.link.path, path);
     // Edit Original opens the document in a new tab.
     let tabs = app.session.documents().len();
@@ -1136,13 +1136,13 @@ fn the_place_dialog_links_a_pdf_page_and_embeds_it_with_link_off() {
     src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 50})).unwrap();
     let pdf = src.execute("document.serialize", &json!({"format": "pdf", "preserveEditing": false})).unwrap();
     let dir = Folder::new("ui-place-pdf");
-    let path = dir.file("flyer.pdf", &vectorcraft_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap());
+    let path = dir.file("flyer.pdf", &genvector_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap());
     // Link on (the default): one locked object, linked to the file.
     place_picked(&mut app, &ctx, &path);
     assert!(flag(&app, "link") && flag(&app, "__documents") && !flag(&app, "__others"), "Link places it as one locked object");
     answer(&mut app, &[]);
     let st = app.session.active().unwrap();
-    let vectorcraft_doc::NodeKind::PlacedDocument(p) = &st.doc.node(st.selection.objects[0]).unwrap().kind else { panic!("not a placed document") };
+    let genvector_doc::NodeKind::PlacedDocument(p) = &st.doc.node(st.selection.objects[0]).unwrap().kind else { panic!("not a placed document") };
     assert_eq!(p.link.path, path);
     // Link off: the page's art is embedded.
     place_picked(&mut app, &ctx, &path);
@@ -1179,12 +1179,12 @@ fn the_place_dialog_offers_a_postscript_ai_and_an_eps_file_as_a_locked_object() 
     }));
     place_picked(&mut app, &ctx, &dir.file("headed.eps", ps));
     assert!(flag(&app, "__documents"));
-    assert_eq!(asked.get(), vectorcraft_engine::cmd::place::DCS_HEAD_BYTES + 1);
+    assert_eq!(asked.get(), genvector_engine::cmd::place::DCS_HEAD_BYTES + 1);
     dismiss(&mut app);
     // A DCS file is placed as a linked image, from its start alone too: past the start the
     // PostScript goes on longer than what is read.
     let mut dcs = b"%!PS-Adobe-2.0 EPSF-1.2\n%%BoundingBox: 0 0 20 10\n%%CyanPlate: pic.C\n%%EndComments\n".to_vec();
-    dcs.resize(vectorcraft_engine::cmd::place::DCS_HEAD_BYTES + 100, b'\n');
+    dcs.resize(genvector_engine::cmd::place::DCS_HEAD_BYTES + 100, b'\n');
     // The same PostScript behind a binary EPS header (no preview).
     let mut binary = vec![0xC5, 0xD0, 0xD3, 0xC6];
     binary.extend(30u32.to_le_bytes());
@@ -1207,16 +1207,16 @@ fn the_place_dialog_offers_a_postscript_ai_and_an_eps_file_as_a_locked_object() 
 }
 
 /// Tool key `key` as the Control bar's Apply (Enter) and Cancel (Escape) send it.
-fn tool_key(app: &mut VectorcraftApp, key: vectorcraft_tools::ToolKey) {
+fn tool_key(app: &mut GenVectorApp, key: genvector_tools::ToolKey) {
     let view = app.view_info();
-    let r = app.session.tool_key(key, vectorcraft_tools::Mods::default(), view);
+    let r = app.session.tool_key(key, genvector_tools::Mods::default(), view);
     crate::canvas::apply_requests(app, r);
 }
 
 /// A press at (10, 10) of the place cursor, dragged and released at `to` (document points), as
 /// the canvas sends it to the tool; what the tool asks for is acted on as the canvas acts on it.
-fn cursor_gesture(app: &mut VectorcraftApp, mods: vectorcraft_tools::Mods, to: (f64, f64)) {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+fn cursor_gesture(app: &mut GenVectorApp, mods: genvector_tools::Mods, to: (f64, f64)) {
+    use genvector_tools::{PointerEvent, PointerKind};
     let view = app.view_info();
     for (kind, (x, y)) in [(PointerKind::Down, (10.0, 10.0)), (PointerKind::Drag, to), (PointerKind::Up, to)] {
         crate::canvas::dispatch(app, &PointerEvent::new(kind, x, y).with_mods(mods), view);
@@ -1224,8 +1224,8 @@ fn cursor_gesture(app: &mut VectorcraftApp, mods: vectorcraft_tools::Mods, to: (
 }
 
 /// A click of the place cursor at (10, 10).
-fn click(app: &mut VectorcraftApp) {
-    cursor_gesture(app, vectorcraft_tools::Mods::default(), (10.0, 10.0));
+fn click(app: &mut GenVectorApp) {
+    cursor_gesture(app, genvector_tools::Mods::default(), (10.0, 10.0));
 }
 
 /// Holding Escape with the place cursor loaded discards one file for the press. The repeats discard
@@ -1287,7 +1287,7 @@ fn holding_a_chord_bound_to_a_command_repeats_it_with_the_place_cursor_loaded() 
 /// leaves the image whole, and both go back to the Selection tool.
 #[test]
 fn crop_image_shows_a_box_that_apply_crops_to() {
-    use vectorcraft_tools::ToolKey;
+    use genvector_tools::ToolKey;
     let mut app = app();
     let dir = Folder::new("ui-place-crop");
     app.run("file.place", json!({"path": dir.file("crop.png", &png(100, 50, 72.0)), "link": false})).unwrap();
@@ -1338,12 +1338,12 @@ fn crop_and_rasterize_say_in_the_status_bar_when_an_image_could_not_be_decoded()
     const WARNING: &str = "an image couldn't be decoded and is missing from the picture";
     // A PNG whose header reads but whose pixel data is cut short.
     let mut app = app();
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png(100, 50, 72.0), json!({}));
+    genvector_testkit::fixtures::place_cut_png(&mut app.session, &png(100, 50, 72.0), json!({}));
     let whole = selected_image(&app).geometric_bounds().unwrap();
     app.run("ui.cropImage", json!({})).unwrap();
     app.run("tool.setOption", json!({"key": "rect", "value": [whole.x0, whole.y0, whole.width() / 2.0, whole.height()]})).unwrap();
     app.status("");
-    tool_key(&mut app, vectorcraft_tools::ToolKey::Enter);
+    tool_key(&mut app, genvector_tools::ToolKey::Enter);
     assert_eq!(app.ui.status, WARNING, "Crop Image's Apply");
     // Undo puts the image back as placed; then Rasterize runs on it.
     app.run("edit.undo", json!({})).unwrap();
@@ -1354,7 +1354,7 @@ fn crop_and_rasterize_say_in_the_status_bar_when_an_image_could_not_be_decoded()
 
 /// One headless frame of the whole window at `time` → how long the app asked to wait before the
 /// next one.
-fn frame_at(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> std::time::Duration {
+fn frame_at(app: &mut GenVectorApp, ctx: &egui::Context, time: f64) -> std::time::Duration {
     // The app's background work (the link-watch look) runs on host time; drive it with this test's
     // simulated seconds rather than the real monotonic clock, as the window loop would.
     app.now_override = Some(time);
@@ -1365,7 +1365,7 @@ fn frame_at(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> std::ti
 
 /// The window sits idle for `secs` from `*time` (a frame now, then only the frames the app asks
 /// for) or until `done` → whether it was.
-fn idle(app: &mut VectorcraftApp, ctx: &egui::Context, time: &mut f64, secs: f64, done: &dyn Fn(&VectorcraftApp) -> bool) -> bool {
+fn idle(app: &mut GenVectorApp, ctx: &egui::Context, time: &mut f64, secs: f64, done: &dyn Fn(&GenVectorApp) -> bool) -> bool {
     let end = *time + secs;
     loop {
         let wait = frame_at(app, ctx, *time);
@@ -1388,19 +1388,19 @@ fn idle(app: &mut VectorcraftApp, ctx: &egui::Context, time: &mut f64, secs: f64
 }
 
 /// The text of the one selected type object.
-fn selected_text(app: &VectorcraftApp) -> String {
+fn selected_text(app: &GenVectorApp) -> String {
     let st = app.session.active().unwrap();
     let NodeKind::Text(t) = &st.doc.node(st.selection.objects[0]).unwrap().kind else { panic!("not type") };
     t.plain_text()
 }
 
 /// The undo steps of the active document.
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// The first selected object's width.
-fn selected_width(app: &VectorcraftApp) -> f64 {
+fn selected_width(app: &GenVectorApp) -> f64 {
     let st = app.session.active().unwrap();
     st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap().width()
 }
@@ -1458,7 +1458,7 @@ fn browser_place_hpgl_click_keeps_native_size_without_import_options() {
     for child in children {
         let b = child.visual_bounds().unwrap();
         assert!((b.width() - 708_661.0).abs() < 2.0, "{b:?}");
-        assert!([b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= vectorcraft_doc::MAX_COORD));
+        assert!([b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.abs() <= genvector_doc::MAX_COORD));
     }
     assert!(app.ui.status.contains("don't fit on the canvas"), "{}", app.ui.status);
 }
@@ -1475,7 +1475,7 @@ fn browser_place_same_named_pdfs_keep_an_exact_size_drag_box() {
     picker.answer_contents(&[("same.pdf", &first), ("same.pdf", &second)]);
     poll(&mut app, &ctx);
     answer(&mut app, &[("link", json!(false)), ("showImportOptions", json!(true))]);
-    cursor_gesture(&mut app, vectorcraft_tools::Mods::default(), (110.0, 110.0));
+    cursor_gesture(&mut app, genvector_tools::Mods::default(), (110.0, 110.0));
     assert_eq!(dialog_kind(&app).as_deref(), Some(PDF_IMPORT));
     answer(&mut app, &[("page", json!(2))]);
     let st = app.session.active().unwrap();
@@ -1496,7 +1496,7 @@ fn browser_place_same_named_pdfs_keep_password_checks_separate() {
     poll(&mut app, &ctx);
     answer(&mut app, &[("link", json!(false)), ("showImportOptions", json!(false))]);
     // The unlocked file's 100-by-100 drag is deliberate. It is not the locked file's click.
-    cursor_gesture(&mut app, vectorcraft_tools::Mods::default(), (110.0, 110.0));
+    cursor_gesture(&mut app, genvector_tools::Mods::default(), (110.0, 110.0));
     assert_eq!(dialog_kind(&app), None);
     assert_eq!(selected_width(&app).round(), 100.0);
     click(&mut app);
@@ -1538,7 +1538,7 @@ fn show_import_options_is_a_place_option_saved_with_the_preferences() {
 #[test]
 fn with_show_import_options_off_a_file_takes_the_options_confirmed_last() {
     let mut app = app();
-    let b64 = vectorcraft_format::base64_encode;
+    let b64 = genvector_format::base64_encode;
     // Nothing confirmed yet: file.place's defaults.
     app.run("file.place", json!({"name": "a.txt", "dataBase64": b64(NOTES), "showImportOptions": false})).unwrap();
     assert_eq!(dialog_kind(&app), None);
@@ -1609,7 +1609,7 @@ fn the_place_cursors_files_ask_for_their_import_options_when_show_import_options
     app.run("file.place", json!({"paths": [notes, a]})).unwrap();
     answer(&mut app, &[]);
     assert_eq!(app.session.tool_options()["count"], 2);
-    cursor_gesture(&mut app, vectorcraft_tools::Mods::default(), (210.0, 110.0));
+    cursor_gesture(&mut app, genvector_tools::Mods::default(), (210.0, 110.0));
     assert_eq!(dialog_kind(&app).as_deref(), Some(TEXT_IMPORT));
     answer(&mut app, &[]);
     assert!(selected_text(&app).contains("three"));
@@ -1626,7 +1626,7 @@ fn the_place_cursors_files_ask_for_their_import_options_when_show_import_options
     assert_eq!((b.width().round(), b.center()), (300.0, craft_geom::Point::new(60.0, 60.0)));
     app.run("file.place", json!({"paths": [two, a]})).unwrap();
     answer(&mut app, &[("link", json!(false))]);
-    cursor_gesture(&mut app, vectorcraft_tools::Mods::default(), (60.0, 60.0));
+    cursor_gesture(&mut app, genvector_tools::Mods::default(), (60.0, 60.0));
     assert_eq!(dialog_kind(&app).as_deref(), Some(PDF_IMPORT));
     dismiss(&mut app);
     // Off: the cursor's files are placed at once, with the options confirmed last.
@@ -1653,9 +1653,9 @@ fn a_shift_click_of_the_place_cursor_asks_for_the_files_import_options() {
     let a = dir.file("a.png", &png(10, 10, 72.0));
     let notes = dir.file("notes.txt", NOTES);
     let line = dir.file("line.dxf", LINE_DXF);
-    let shift = vectorcraft_tools::Mods { shift: true, ..Default::default() };
-    let count = |app: &VectorcraftApp| app.session.tool_options()["count"].as_u64();
-    let load = |app: &mut VectorcraftApp, paths: Value, show: bool| {
+    let shift = genvector_tools::Mods { shift: true, ..Default::default() };
+    let count = |app: &GenVectorApp| app.session.tool_options()["count"].as_u64();
+    let load = |app: &mut GenVectorApp, paths: Value, show: bool| {
         app.run("file.place", json!({ "paths": paths })).unwrap();
         answer(app, &[("showImportOptions", json!(show))]);
     };
@@ -1718,7 +1718,7 @@ fn an_encrypted_pdf_in_the_place_cursor_asks_for_its_password_when_clicked() {
     let locked = dir.file("locked.pdf", &pdf(&pages, Some("pw")));
     // The click gives the box of the size the cursor holds it at, a letter page.
     let center = craft_geom::Point::new(316.0, 406.0);
-    let placed = |app: &VectorcraftApp| {
+    let placed = |app: &GenVectorApp| {
         let st = app.session.active().unwrap();
         let b = st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap();
         (b.width().round(), b.center())
@@ -1779,7 +1779,7 @@ fn a_place_cursor_loaded_again_no_longer_asks_for_import_options() {
 /// read. One inside them is placed.
 #[test]
 fn the_import_options_a_place_cursor_asks_for_place_within_its_roots() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use genvector_engine::file_access::{AutomationRoots, confine, unconfined};
     let mut app = app();
     let dir = Folder::new("ui-place-cursor-ask-roots");
     std::fs::create_dir_all(dir.join("in")).unwrap();
@@ -1791,7 +1791,7 @@ fn the_import_options_a_place_cursor_asks_for_place_within_its_roots() {
     let roots = AutomationRoots::new(&[&dir.join("in")], &[]).unwrap();
     let narrower = AutomationRoots::new(&[&dir.join("b")], &[]).unwrap();
     // The cursor loaded within the roots with `file` first, and the first file clicked.
-    let ask = |app: &mut VectorcraftApp, file: &str| {
+    let ask = |app: &mut GenVectorApp, file: &str| {
         confine(roots.as_ref(), || {
             app.run("file.place", json!({"paths": [file, a]})).unwrap();
             answer(app, &[("link", json!(false))]);
@@ -1866,8 +1866,8 @@ fn a_file_placed_while_idle_follows_its_changes() {
     // The rewritten file is dated 2 s later, however fast it was written.
     let later = std::fs::FileTimes::new().set_modified(stamp + std::time::Duration::from_secs(2));
     std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_times(later).unwrap();
-    let hash = vectorcraft_doc::links::hash_bytes(&changed);
-    let updated = |app: &VectorcraftApp| {
+    let hash = genvector_doc::links::hash_bytes(&changed);
+    let updated = |app: &GenVectorApp| {
         let st = app.session.active().unwrap();
         matches!(&st.doc.node(id).unwrap().kind, NodeKind::Image(im) if im.link.as_ref().and_then(|l| l.hash.as_deref()) == Some(hash.as_str()))
     };
@@ -1895,7 +1895,7 @@ fn a_look_whose_worker_stopped_does_not_stop_later_looks() {
     app.session.wait_link_scan();
     frame_at(&mut app, &ctx, time);
     assert!(app.session.link_scan.is_none());
-    let scan = vectorcraft_engine::link_watch::LinkScan::default();
+    let scan = genvector_engine::link_watch::LinkScan::default();
     scan.2.store(true, std::sync::atomic::Ordering::SeqCst);
     app.session.link_scan = Some(scan);
     // Half a second later, before the next look is due.
@@ -1909,8 +1909,8 @@ fn a_look_whose_worker_stopped_does_not_stop_later_looks() {
     // The rewritten file is dated 2 s later, however fast it was written.
     let later = std::fs::FileTimes::new().set_modified(stamp + std::time::Duration::from_secs(2));
     std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_times(later).unwrap();
-    let hash = vectorcraft_doc::links::hash_bytes(&changed);
-    let updated = |app: &VectorcraftApp| {
+    let hash = genvector_doc::links::hash_bytes(&changed);
+    let updated = |app: &GenVectorApp| {
         let st = app.session.active().unwrap();
         matches!(&st.doc.node(id).unwrap().kind, NodeKind::Image(im) if im.link.as_ref().and_then(|l| l.hash.as_deref()) == Some(hash.as_str()))
     };

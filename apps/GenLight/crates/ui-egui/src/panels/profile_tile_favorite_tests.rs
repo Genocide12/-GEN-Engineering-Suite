@@ -14,7 +14,7 @@ enum Pass {
 }
 
 struct Frames {
-    app: LightcraftApp,
+    app: GenLightApp,
     ctx: egui::Context,
     photo: PhotoId,
     now: f64,
@@ -35,7 +35,7 @@ impl Frames {
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = GenLightApp::new(genlight_engine::Session::with_demo(), crate::Services::default());
         app.install_framework(&ctx);
         let photo = app.session.visible_cloned()[0];
         app.run("library.select", json!({"ids": [photo.0], "active": photo.0})).unwrap();

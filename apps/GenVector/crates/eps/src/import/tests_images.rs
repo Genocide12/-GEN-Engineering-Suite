@@ -10,8 +10,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use fax::{BitWriter, Bits};
-use vectorcraft_doc::cmyk::Inks;
-use vectorcraft_doc::{ImageBlob, Node, NodeKind};
+use genvector_doc::cmyk::Inks;
+use genvector_doc::{ImageBlob, Node, NodeKind};
 
 use super::import;
 use super::tests::{all, eps, fastest_png, read};
@@ -274,7 +274,7 @@ fn images_and_their_masks_are_stored_with_fast_compression() {
 /// samples with `[1 0 1 0 1 0 1 0]`, the ink amounts themselves with `[0 1 0 1 0 1 0 1]`.
 #[test]
 fn cmyk_jpegs_keep_their_ink_amounts() {
-    use vectorcraft_render::encode::jpeg::{ColorModel, JpegOptions, encode};
+    use genvector_render::encode::jpeg::{ColorModel, JpegOptions, encode};
     let want: Vec<u8> = [[0, 0, 0, 0], [255, 0, 0, 0], [10, 20, 30, 40], [0, 102, 255, 0]].concat();
     // The encoder stores Adobe's inverted samples of the ink amounts it is given.
     let jpeg = |inks: &[u8]| {
@@ -628,7 +628,7 @@ fn the_data_of_an_image_too_large_to_read_is_skipped() {
         assert!(r.warnings.iter().any(|w| w.contains("too large to read") || w.contains("lower resolution")), "{program}: {:?}", r.warnings);
         let o = super::tests::objects(&r.document);
         let last = o.last().expect("the art after the image");
-        assert_eq!(super::tests::fill(last), Some(&vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0))), "{program}");
+        assert_eq!(super::tests::fill(last), Some(&genvector_color::Paint::solid(genvector_color::Color::rgb(0.0, 0.0, 1.0))), "{program}");
     }
 }
 
@@ -737,7 +737,7 @@ fn the_data_of_an_image_too_large_to_hold_is_skipped() {
         assert!(r.warnings.iter().any(|w| w.contains("too large to read")), "{text}: {:?}", r.warnings);
         let o = super::tests::objects(&r.document);
         assert_eq!(o.len(), 1, "{text}: {:?}", r.warnings);
-        assert_eq!(super::tests::fill(&o[0]), Some(&vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0))), "{text}");
+        assert_eq!(super::tests::fill(&o[0]), Some(&genvector_color::Paint::solid(genvector_color::Color::rgb(0.0, 0.0, 1.0))), "{text}");
     }
 }
 
@@ -786,7 +786,7 @@ fn the_mask_data_of_an_image_left_out_is_skipped() {
         assert!(r.warnings.iter().any(|w| w.contains("too large to read")), "{program}: {:?}", r.warnings);
         let o = super::tests::objects(&r.document);
         assert_eq!(o.len(), 1, "{program}: {:?}", r.warnings);
-        assert_eq!(super::tests::fill(&o[0]), Some(&vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0))), "{program}");
+        assert_eq!(super::tests::fill(&o[0]), Some(&genvector_color::Paint::solid(genvector_color::Color::rgb(0.0, 0.0, 1.0))), "{program}");
     }
 }
 

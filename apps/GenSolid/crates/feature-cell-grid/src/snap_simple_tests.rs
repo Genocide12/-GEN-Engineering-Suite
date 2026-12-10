@@ -388,7 +388,7 @@ fn a_loop_that_fails_late_still_fails() {
     assert!(!same(&mixed));
 }
 
-/// `cargo test -p solidcraft-feature-cell-grid --profile goldens --lib bench_simple_pairs -- --ignored --nocapture`
+/// `cargo test -p gensolid-feature-cell-grid --profile goldens --lib bench_simple_pairs -- --ignored --nocapture`
 #[test]
 #[ignore = "prints counts for the review"]
 fn bench_simple_pairs() {

@@ -29,7 +29,7 @@ pub(crate) fn insert_design_options(keep: bool, flexible: bool) -> Vec<(&'static
 /// design has components (an assembly of one part has one body, and a part can have several),
 /// and a menu reads no file to find out. The command does, and says when the design has none
 /// ([`change_mode`]).
-pub(crate) fn link_mode_item(doc: &solidcraft_engine::doc::Document, component: u64, occurrence: u64) -> Option<(&'static str, serde_json::Value)> {
+pub(crate) fn link_mode_item(doc: &gensolid_engine::doc::Document, component: u64, occurrence: u64) -> Option<(&'static str, serde_json::Value)> {
     let link = doc.links.get(&component)?;
     Some(match link.tree.as_ref() {
         None => ("Keep Its Components", json!({"component": component, "structure": true})),
@@ -59,7 +59,7 @@ pub(crate) fn change_mode(app: &mut SolveApp, params: Value) {
 pub(crate) fn start_selected(app: &mut SolveApp) {
     let mut components = app.tree.picked_components.clone();
     for selection in &app.session.selection {
-        if let solidcraft_engine::Sel::Occurrence { path } = selection
+        if let gensolid_engine::Sel::Occurrence { path } = selection
             && let Ok(placement) = app.session.occurrence_placement(path)
         {
             components.push(placement.component);
@@ -91,7 +91,7 @@ pub(crate) fn start_configuration(app: &mut SolveApp, component: u64, occurrence
     if !app.session.doc.occurrences.iter().any(|placement| placement.id == occurrence && placement.component == component) {
         return;
     }
-    let path = solidcraft_engine::cmd::resolve_design_link_path(app.session.path.as_deref(), &link.path).to_string_lossy().into_owned();
+    let path = gensolid_engine::cmd::resolve_design_link_path(app.session.path.as_deref(), &link.path).to_string_lossy().into_owned();
     crate::network_prompt::change_configuration(app, path, component, occurrence);
 }
 
@@ -110,7 +110,7 @@ pub(crate) fn start_with(app: &mut SolveApp, component: u64, occurrence: Option<
     }
     let document = app.session.doc.clone();
     // A design of any release, or a plain JSON design: what Insert Design takes.
-    let mut extensions = solidcraft_engine::io::DESIGN_EXTS.to_vec();
+    let mut extensions = gensolid_engine::io::DESIGN_EXTS.to_vec();
     extensions.push("json");
     app.pick_open_for(&extensions, move |app, path| {
         let Some(path) = path else { return };
@@ -121,7 +121,7 @@ pub(crate) fn start_with(app: &mut SolveApp, component: u64, occurrence: Option<
             return;
         }
         // Picked in the file dialog: its server is the user's choice.
-        let hosts: Vec<String> = solidcraft_engine::io::vfs::network_host(&path).into_iter().collect();
+        let hosts: Vec<String> = gensolid_engine::io::vfs::network_host(&path).into_iter().collect();
         let mut params = json!({"component": component, "path": path});
         if let Some(occurrence) = occurrence {
             params["occurrence"] = json!(occurrence);
@@ -129,7 +129,7 @@ pub(crate) fn start_with(app: &mut SolveApp, component: u64, occurrence: Option<
         if sync {
             params["names"] = json!("sync");
         }
-        let relinked = solidcraft_engine::io::vfs::allowing_hosts(&hosts, || app.run("component.relink", params));
+        let relinked = gensolid_engine::io::vfs::allowing_hosts(&hosts, || app.run("component.relink", params));
         if let Ok(result) = relinked {
             let done = if occurrence.is_some() { app.tr_label("ui.relink_one_done") } else { app.tr_label("ui.relink_done") }.to_string();
             let warnings: Vec<&str> = result["warnings"].as_array().into_iter().flatten().filter_map(|w| w.as_str()).collect();
@@ -151,7 +151,7 @@ pub(crate) fn extract(app: &mut SolveApp, component: u64) {
     }
     let Some(name) = app.session.doc.components.iter().find(|c| c.id == component).map(|c| c.name.clone()) else { return };
     let document = app.session.doc.clone();
-    let ext = solidcraft_engine::io::DESIGN_EXT;
+    let ext = gensolid_engine::io::DESIGN_EXT;
     app.pick_save(&format!("{name}.{ext}"), &[ext], move |app, path| {
         let Some(mut path) = path else { return };
         if !Arc::ptr_eq(&document, &app.session.doc) {
@@ -184,7 +184,7 @@ pub(crate) fn save_part(app: &mut SolveApp, component: u64) {
     }
     let Some(name) = app.session.doc.components.iter().find(|c| c.id == component).map(|c| c.name.clone()) else { return };
     let document = app.session.doc.clone();
-    let ext = solidcraft_engine::io::PART_EXT;
+    let ext = gensolid_engine::io::PART_EXT;
     app.pick_save(&format!("{name}.{ext}"), &[ext], move |app, path| {
         let Some(mut path) = path else { return };
         if !Arc::ptr_eq(&document, &app.session.doc) {
@@ -211,7 +211,7 @@ pub(crate) fn split_all(app: &mut SolveApp) {
     report(app, &result, "ui.split_part_files_done");
     let Some(assembly) = result["assembly"].as_str().map(str::to_string) else { return };
     let name = std::path::Path::new(&assembly).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(assembly);
-    let ext = solidcraft_engine::io::ASSEMBLY_EXT;
+    let ext = gensolid_engine::io::ASSEMBLY_EXT;
     app.pick_save(&name, &[ext], move |app, path| {
         let Some(mut path) = path else { return };
         if std::path::Path::new(&path).extension().is_none() {
@@ -251,7 +251,7 @@ pub(crate) type Stamp = Option<(std::time::SystemTime, u64)>;
 
 /// Run `component.links` once when disk link tracking is active (`on`, non-wasm, and the design
 /// has links).
-fn query_links(session: &mut solidcraft_engine::Session, on: bool) -> Option<Value> {
+fn query_links(session: &mut gensolid_engine::Session, on: bool) -> Option<Value> {
     if cfg!(target_arch = "wasm32") || !on || session.doc.links.is_empty() {
         return None;
     }
@@ -260,7 +260,7 @@ fn query_links(session: &mut solidcraft_engine::Session, on: bool) -> Option<Val
 
 /// Extract `(component, Stamp)` entries from a `component.links` reply using the exact file
 /// stamps captured by the engine in the same pass that decided `changed`.
-fn stamps_from(session: &solidcraft_engine::Session, links: &Value) -> Vec<(u64, Stamp)> {
+fn stamps_from(session: &gensolid_engine::Session, links: &Value) -> Vec<(u64, Stamp)> {
     links["links"]
         .as_array()
         .into_iter()
@@ -294,7 +294,7 @@ fn disk_stamps(app: &mut SolveApp) -> Vec<(u64, Stamp)> {
 }
 
 /// [`disk_stamps`] for any open design (`on`: the preference `update_changed_links`).
-pub(crate) fn stamps_of(session: &mut solidcraft_engine::Session, on: bool) -> Vec<(u64, Stamp)> {
+pub(crate) fn stamps_of(session: &mut gensolid_engine::Session, on: bool) -> Vec<(u64, Stamp)> {
     query_links(session, on).as_ref().map(|links| stamps_from(session, links)).unwrap_or_default()
 }
 
@@ -410,15 +410,15 @@ pub(crate) fn update_changed(app: &mut SolveApp) {
 /// Remember the links in `after` that `before` did not have, or that name another file now, as
 /// brought in within `scope`: a model that reaches files only through the app inserted or relinked
 /// them, so they are read again later within its folders, as links a plugin brings in are
-/// (`solidcraft_engine::plugin::link_read_scope`).
+/// (`gensolid_engine::plugin::link_read_scope`).
 pub(crate) fn remember_links_brought_in(
-    before: &std::collections::BTreeMap<u64, solidcraft_engine::doc::DesignLink>,
-    after: &std::collections::BTreeMap<u64, solidcraft_engine::doc::DesignLink>,
-    scope: &solidcraft_engine::io::vfs::PathScope,
+    before: &std::collections::BTreeMap<u64, gensolid_engine::doc::DesignLink>,
+    after: &std::collections::BTreeMap<u64, gensolid_engine::doc::DesignLink>,
+    scope: &gensolid_engine::io::vfs::PathScope,
 ) {
     for (c, link) in after {
         if before.get(c).is_none_or(|was| was.path != link.path) {
-            solidcraft_engine::plugin::remember_link_scope(&link.path, scope.clone());
+            gensolid_engine::plugin::remember_link_scope(&link.path, scope.clone());
         }
     }
 }
@@ -439,7 +439,7 @@ fn read_unasked(app: &mut SolveApp, components: Vec<u64>) {
             .docs
             .link_scope
             .is_none()
-            .then(|| app.session.doc.links.get(&c).and_then(|l| solidcraft_engine::plugin::link_read_scope(&l.path)))
+            .then(|| app.session.doc.links.get(&c).and_then(|l| gensolid_engine::plugin::link_read_scope(&l.path)))
             .flatten();
         match plugin {
             Some(scope) => scoped.push((vec![c], scope)),
@@ -456,7 +456,7 @@ fn read_unasked(app: &mut SolveApp, components: Vec<u64>) {
 }
 
 /// One Update Links run for `components`, within `scope` when given (otherwise the caller's own).
-fn begin_read(app: &mut SolveApp, components: Vec<u64>, scope: Option<solidcraft_engine::io::vfs::PathScope>) {
+fn begin_read(app: &mut SolveApp, components: Vec<u64>, scope: Option<gensolid_engine::io::vfs::PathScope>) {
     let mut request = crate::file_load::Request::new("", crate::file_load::Kind::UpdateLinks);
     if scope.is_some() {
         request.scope = scope;
@@ -570,7 +570,7 @@ pub(crate) fn read_again(app: &mut SolveApp, options: &serde_json::Map<String, V
 #[derive(Clone, Debug)]
 pub struct Copies {
     linked: u64,
-    document: Arc<solidcraft_engine::doc::Document>,
+    document: Arc<gensolid_engine::doc::Document>,
     copies: Vec<(u64, String)>,
 }
 
@@ -592,7 +592,7 @@ pub fn show_copies(app: &mut SolveApp, ctx: &egui::Context) {
     let Some(c) = app.menu.link_copies.clone() else { return };
     let name = app.session.doc.components.iter().find(|x| x.id == c.linked).map(|x| x.name.clone()).unwrap_or_default();
     let (closed, action) =
-        crate::ui_kit::Confirm::new(egui::Id::unique("sc_link_copies"), "help", solidcraft_ui_text::tr_label("Link Identical Copies"))
+        crate::ui_kit::Confirm::new(egui::Id::unique("sc_link_copies"), "help", gensolid_ui_text::tr_label("Link Identical Copies"))
             .actions("Link", "Keep", None)
             .show(ctx, true, |ui| {
                 let text = tr!("ui.link_copies_text", name = &name);
@@ -614,15 +614,15 @@ pub fn show_copies(app: &mut SolveApp, ctx: &egui::Context) {
 mod tests {
     use super::*;
     use crate::context_menu::{self, Target};
-    use solidcraft_engine::Session;
+    use gensolid_engine::Session;
     use std::path::PathBuf;
 
     fn fixture(name: &str) -> (SolveApp, u64, u64, PathBuf, PathBuf) {
-        let folder = std::env::temp_dir().join(format!("solidcraft-relink-ui-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-relink-ui-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let source = folder.join("source.solidcraft");
-        let moved = folder.join("moved.solidcraft");
-        let mut part = solidcraft_engine_app::session();
+        let source = folder.join("source.gensolid");
+        let moved = folder.join("moved.gensolid");
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         part.execute("file.save", &json!({"path": source})).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
@@ -641,7 +641,7 @@ mod tests {
         app.services.pick_open = Some(Box::new(move |groups| {
             assert_eq!(
                 crate::OpenFilter::every(groups),
-                ["sc", "scprt", "scasm", "solidcraft", "json"],
+                ["sc", "scprt", "scasm", "gensolid", "json"],
                 "a design of any release, or a plain JSON design"
             );
             let result = path.clone();
@@ -665,25 +665,25 @@ mod tests {
     fn insert_designs_panel_asks_how_a_picked_design_comes_in() {
         let mut h = crate::scenario::Harness::new();
         let dir = h.dir.clone();
-        let plate = dir.join("plate.solidcraft");
-        let mut part = solidcraft_engine_app::session();
+        let plate = dir.join("plate.gensolid");
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         part.execute("file.save", &json!({"path": plate})).unwrap();
         // The unit: the plate twice, the second on a slider from the first.
-        let mut design = solidcraft_engine_app::session();
+        let mut design = gensolid_engine_app::session();
         design.execute("component.insert_design", &json!({"path": plate})).unwrap();
         design.execute("component.insert_design", &json!({"path": plate, "reuse": true, "translate": [40, 0, 0]})).unwrap();
         let origin = |occurrence: &str| json!({"occurrence": occurrence, "point": [0, 0, 0], "z": [0, 0, 1]});
         design
             .execute("joint.create", &json!({"type": "slider", "name": "Slide", "flip": true, "a": origin("plate:1"), "b": origin("plate:2")}))
             .unwrap();
-        design.execute("file.save", &json!({"path": dir.join("unit.solidcraft")})).unwrap();
+        design.execute("file.save", &json!({"path": dir.join("unit.gensolid")})).unwrap();
         let panel = |h: &crate::scenario::Harness| match h.app.dialog.as_ref().map(|d| d.kind.clone()) {
             Some(crate::dialogs::Kind::InsertDesign(f)) => Some(f),
             _ => None,
         };
         let pick = |h: &mut crate::scenario::Harness| {
-            h.step(&json!({"choose_file": "unit.solidcraft"})).unwrap();
+            h.step(&json!({"choose_file": "unit.gensolid"})).unwrap();
             h.app.start("component.insert_design");
             h.frames(3);
         };
@@ -694,7 +694,7 @@ mod tests {
         // Picked: the panel waits, both off, and nothing is read yet.
         pick(&mut h);
         let f = panel(&h).expect("the options panel");
-        assert!(f.path.ends_with("unit.solidcraft") && !f.keep && !f.flexible, "{f:?}");
+        assert!(f.path.ends_with("unit.gensolid") && !f.keep && !f.flexible, "{f:?}");
         assert!(!h.app.file_load.busy() && h.app.session.doc.links.is_empty());
         // Flexible is greyed until the components are kept.
         click(&mut h, "dialog:insert_design:flexible");
@@ -727,16 +727,16 @@ mod tests {
     /// flexible, and a component it gave opens the design it is changed in.
     #[test]
     fn a_linked_assemblys_menu_makes_it_flexible_and_rigid_again() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-link-mode-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-link-mode-ui-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let (plate, unit) = (folder.join("plate.sc"), folder.join("unit.sc"));
-        let mut part = solidcraft_engine_app::session();
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         part.execute("file.save", &json!({"path": plate})).unwrap();
         // The unit: the plate twice, the second on a slider from the first. An occurrence is
         // flexible by the joints it has from its linked design, so the unit needs one.
-        let mut design = solidcraft_engine_app::session();
+        let mut design = gensolid_engine_app::session();
         design.execute("component.insert_design", &json!({"path": plate})).unwrap();
         design.execute("component.insert_design", &json!({"path": plate, "reuse": true, "translate": [40, 0, 0]})).unwrap();
         let origin = |occurrence: &str| json!({"occurrence": occurrence, "point": [0, 0, 0], "z": [0, 0, 1]});
@@ -801,15 +801,15 @@ mod tests {
     /// keeps what the design has, so the offer is not made again.
     #[test]
     fn keep_its_components_is_offered_whatever_the_link_holds() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-keep-components-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-keep-components-ui-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let (plate, unit) = (folder.join("plate.sc"), folder.join("unit.sc"));
-        let mut part = solidcraft_engine_app::session();
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         part.execute("file.save", &json!({"path": plate})).unwrap();
         // The unit: an assembly of the one plate.
-        let mut design = solidcraft_engine_app::session();
+        let mut design = gensolid_engine_app::session();
         design.execute("component.insert_design", &json!({"path": plate})).unwrap();
         design.execute("file.save", &json!({"path": unit})).unwrap();
 
@@ -852,7 +852,7 @@ mod tests {
         assert!(Arc::ptr_eq(&before, &app.session.doc), "choosing is not an edit");
         crate::file_picker::tick(&mut app, &egui::Context::default());
         assert!(!app.file_picker_busy());
-        assert!(app.session.doc.links[&component].path.ends_with("moved.solidcraft"));
+        assert!(app.session.doc.links[&component].path.ends_with("moved.gensolid"));
         assert_eq!(app.session.doc.occurrences, occurrences);
         assert!(app.status.as_ref().is_some_and(|(s, _, error)| s.contains("all instances") && !error));
         app.run("edit.undo", json!({})).unwrap();
@@ -883,7 +883,7 @@ mod tests {
         let shows = |app: &SolveApp, o: u64| app.session.doc.occurrences.iter().find(|x| x.id == o).unwrap().component;
         assert_eq!(shows(&app, occurrence), component);
         assert_ne!(shows(&app, second), component);
-        assert!(app.session.doc.links[&shows(&app, second)].path.ends_with("moved.solidcraft"));
+        assert!(app.session.doc.links[&shows(&app, second)].path.ends_with("moved.gensolid"));
         assert!(app.status.as_ref().is_some_and(|(s, _, error)| s.contains("this instance") && !error), "{:?}", app.status);
         let _ = std::fs::remove_dir_all(folder);
     }
@@ -930,7 +930,7 @@ mod tests {
         assert!(Arc::ptr_eq(&h.app.session.doc, &before));
         assert_eq!(h.app.session.undo.len(), undo);
 
-        h.app.run("select.set", json!({"items": [solidcraft_engine::Sel::Occurrence { path: vec![first] }]})).unwrap();
+        h.app.run("select.set", json!({"items": [gensolid_engine::Sel::Occurrence { path: vec![first] }]})).unwrap();
         let selection = h.app.session.selection.clone();
         context_menu::run_item(&mut h.app, &item, egui::Pos2::ZERO);
         h.settle();
@@ -967,7 +967,7 @@ mod tests {
         crate::file_picker::tick(&mut app, &egui::Context::default());
         assert_eq!(serde_json::to_value(&*app.session.doc).unwrap(), before);
         assert_eq!(app.session.undo.len(), undo);
-        answer(&mut app, Some(folder.join("missing.solidcraft").to_string_lossy().into_owned()));
+        answer(&mut app, Some(folder.join("missing.gensolid").to_string_lossy().into_owned()));
         start(&mut app, component, None);
         crate::file_picker::tick(&mut app, &egui::Context::default());
         assert_eq!(serde_json::to_value(&*app.session.doc).unwrap(), before);
@@ -992,11 +992,11 @@ mod tests {
         app.start("component.relink");
         assert!(!app.file_picker_busy());
         assert!(app.status.as_ref().is_some_and(|(s, _, error)| s.contains("Select one linked") && *error));
-        app.session.selection = vec![solidcraft_engine::Sel::Occurrence { path: vec![occurrence] }];
+        app.session.selection = vec![gensolid_engine::Sel::Occurrence { path: vec![occurrence] }];
         app.start("component.relink");
         assert!(app.file_picker_busy());
         crate::file_picker::tick(&mut app, &egui::Context::default());
-        assert!(app.session.doc.links[&component].path.ends_with("moved.solidcraft"));
+        assert!(app.session.doc.links[&component].path.ends_with("moved.gensolid"));
         let _ = std::fs::remove_dir_all(folder);
     }
 
@@ -1004,7 +1004,7 @@ mod tests {
     fn relink_picks_a_plain_json_design_as_insert_design_does() {
         let (mut app, component, _, folder, _) = fixture("json");
         let plain = folder.join("plain.json");
-        let mut part = solidcraft_engine_app::session();
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 45})).unwrap();
         part.execute("file.save", &json!({"path": plain})).unwrap();
         answer(&mut app, Some(plain.to_string_lossy().into_owned()));
@@ -1016,7 +1016,7 @@ mod tests {
 
     #[test]
     fn extract_menu_asks_where_to_save_and_links_the_component_there() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-extract-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-extract-ui-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
         let made = app.run("component.create", json!({"name": "Bracket", "grounded": false})).unwrap();
@@ -1060,7 +1060,7 @@ mod tests {
 
     #[test]
     fn extract_offers_to_link_identical_copies() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-extract-copies-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-extract-copies-ui-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
         let made = app.run("component.create", json!({"name": "Bracket"})).unwrap();
@@ -1069,7 +1069,7 @@ mod tests {
         app.run("component.activate", json!({"component": 0})).unwrap();
         let copy = app.run("component.paste_new", json!({"component": component, "occurrence": occurrence, "translate": [50, 0, 0]})).unwrap();
         let (copy, copy_occurrence) = (copy["component"].as_u64().unwrap(), copy["occurrence"].as_u64().unwrap());
-        let chosen = folder.join("bracket.solidcraft").to_string_lossy().into_owned();
+        let chosen = folder.join("bracket.gensolid").to_string_lossy().into_owned();
         app.services.pick_save = Some(Box::new(move |_, _| {
             let result = Some(chosen.clone());
             Box::pin(async move { result })
@@ -1091,10 +1091,10 @@ mod tests {
 
     #[test]
     fn changed_linked_designs_update_the_assembly_when_its_tab_returns() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-changed-link-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-changed-link-ui-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let file = folder.join("plate.solidcraft");
-        let mut part = solidcraft_engine_app::session();
+        let file = folder.join("plate.gensolid");
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30})).unwrap();
         part.execute("file.save", &json!({"path": file})).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
@@ -1103,7 +1103,7 @@ mod tests {
             crate::open_meshing::session_world(&app.session)
                 .bodies
                 .iter()
-                .map(|b| solidcraft_engine::kernel::measure(&b.body).unwrap().volume)
+                .map(|b| gensolid_engine::kernel::measure(&b.body).unwrap().volume)
                 .sum::<f64>()
         };
         let ctx = egui::Context::default();
@@ -1122,7 +1122,7 @@ mod tests {
             crate::documents::switch(app, 0);
         };
         assert!((volume(&app) - 6000.0).abs() < 1e-6);
-        let mut opened = solidcraft_engine_app::session();
+        let mut opened = gensolid_engine_app::session();
         opened.execute("doc.open", &json!({"path": file})).unwrap();
         crate::documents::open_tab(&mut app, opened).unwrap();
         assert_eq!(app.docs.active, 1);
@@ -1140,7 +1140,7 @@ mod tests {
         // The part's own tab now refuses to save over that change, so it stays out of the rest
         let saved_elsewhere = |app: &mut SolveApp| {
             crate::documents::switch(app, 1);
-            let mut elsewhere = solidcraft_engine_app::session();
+            let mut elsewhere = gensolid_engine_app::session();
             elsewhere.execute("doc.open", &json!({"path": file})).unwrap();
             elsewhere.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10, "operation": "new"})).unwrap();
             elsewhere.execute("file.save", &json!({})).unwrap();
@@ -1161,24 +1161,24 @@ mod tests {
     /// second tab to step away to; the helpers save a part, settle the background work and
     /// measure the assembly.
     fn two_links(name: &str) -> (SolveApp, std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
-        let folder = std::env::temp_dir().join(format!("solidcraft-two-links-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-two-links-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
-        let (plate, cube) = (folder.join("plate.solidcraft"), folder.join("cube.solidcraft"));
+        let (plate, cube) = (folder.join("plate.gensolid"), folder.join("cube.gensolid"));
         save_part(&plate, [10.0, 20.0, 30.0], false);
         save_part(&cube, [10.0, 10.0, 10.0], false);
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": plate})).unwrap();
         app.run("component.insert_design", json!({"path": cube, "translate": [100, 0, 0]})).unwrap();
-        app.run("file.save", json!({"path": folder.join("case.solidcraft")})).unwrap();
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        app.run("file.save", json!({"path": folder.join("case.gensolid")})).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         crate::documents::switch(&mut app, 0);
         (app, folder, plate, cube)
     }
 
     /// A box design at `path`; `extra` adds a 5x5x10 box on top (250 mm³).
     fn save_part(path: &std::path::Path, size: [f64; 3], extra: bool) {
-        let mut s = solidcraft_engine_app::session();
+        let mut s = gensolid_engine_app::session();
         s.execute("solid.box", &json!({"length": size[0], "width": size[1], "height": size[2]})).unwrap();
         if extra {
             s.execute("solid.box", &json!({"length": 5, "width": 5, "height": 10, "corner": [0, 0, size[2]], "operation": "join"})).unwrap();
@@ -1197,7 +1197,7 @@ mod tests {
     }
 
     fn volume(app: &SolveApp) -> f64 {
-        crate::open_meshing::session_world(&app.session).bodies.iter().map(|b| solidcraft_engine::kernel::measure(&b.body).unwrap().volume).sum()
+        crate::open_meshing::session_world(&app.session).bodies.iter().map(|b| gensolid_engine::kernel::measure(&b.body).unwrap().volume).sum()
     }
 
     /// Away to the blank tab and back to the assembly.
@@ -1289,12 +1289,12 @@ mod tests {
         let (app, folder, plate, _) = two_links("adopted");
         drop(app);
         let mut app = SolveApp::new(Session::default(), Default::default());
-        let mut opened = solidcraft_engine_app::session();
-        opened.execute("doc.open", &json!({"path": folder.join("case.solidcraft")})).unwrap();
+        let mut opened = gensolid_engine_app::session();
+        opened.execute("doc.open", &json!({"path": folder.join("case.gensolid")})).unwrap();
         crate::documents::adopt(&mut app, opened);
         assert_eq!(app.docs.count(), 1);
         save_part(&plate, [10.0, 20.0, 30.0], true);
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         crate::documents::switch(&mut app, 0);
         settle(&mut app);
         assert!((volume(&app) - 7250.0).abs() < 1e-6, "{}", volume(&app));
@@ -1307,13 +1307,13 @@ mod tests {
     fn a_design_changed_while_the_assembly_was_closed_is_read_when_it_opens() {
         let (app, folder, plate, _) = two_links("closed");
         drop(app);
-        let case = folder.join("case.solidcraft");
+        let case = folder.join("case.gensolid");
         let open = |in_tab: bool| {
             let mut app = SolveApp::new(Session::default(), Default::default());
             if in_tab {
                 app.run("solid.box", json!({"length": 1, "width": 1, "height": 1})).unwrap();
             }
-            let mut opened = solidcraft_engine_app::session();
+            let mut opened = gensolid_engine_app::session();
             opened.execute("doc.open", &json!({"path": case})).unwrap();
             crate::documents::adopt(&mut app, opened);
             assert_eq!(app.docs.count(), if in_tab { 2 } else { 1 });
@@ -1336,28 +1336,28 @@ mod tests {
     /// Links, so a received design can't copy another of the user's designs into itself.
     #[test]
     fn opening_a_design_reads_unasked_only_links_inside_its_folder() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-links-outside-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-links-outside-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(folder.join("received")).unwrap();
-        let outside = folder.join("housing.solidcraft");
+        let outside = folder.join("housing.gensolid");
         save_part(&outside, [10.0, 20.0, 30.0], false);
-        let case = folder.join("received").join("case.solidcraft");
+        let case = folder.join("received").join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": outside})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
         drop(app);
         save_part(&outside, [10.0, 20.0, 30.0], true);
         let mut app = SolveApp::new(Session::default(), Default::default());
-        let mut opened = solidcraft_engine_app::session();
+        let mut opened = gensolid_engine_app::session();
         opened.execute("doc.open", &json!({"path": case})).unwrap();
         crate::documents::adopt(&mut app, opened);
         assert!(app.file_load.idle(), "a link out of the design's folder is not read unasked");
         assert!((volume(&app) - 6000.0).abs() < 1e-6, "{}", volume(&app));
         let links = app.session.execute("component.links", &json!({})).unwrap();
         assert_eq!(links["links"][0]["changed"], true, "it stays marked out of date");
-        let base = folder.join("received").join("case.solidcraft").to_string_lossy().into_owned();
+        let base = folder.join("received").join("case.gensolid").to_string_lossy().into_owned();
         assert!(inside_design_folder(Some(&base), "part.sc") && inside_design_folder(Some(&base), "sub/../parts/a.sc"));
-        assert!(!inside_design_folder(Some(&base), "../housing.solidcraft") && !inside_design_folder(Some(&base), "parts/../../x.sc"));
+        assert!(!inside_design_folder(Some(&base), "../housing.gensolid") && !inside_design_folder(Some(&base), "parts/../../x.sc"));
         assert!(!inside_design_folder(Some(&base), &outside.to_string_lossy()) && !inside_design_folder(None, "part.sc"));
         // A design opened through a symlinked folder: its links, kept with symlinks resolved, are
         // still inside; one out of the real folder is still out.
@@ -1365,10 +1365,10 @@ mod tests {
         {
             let alias = folder.join("alias");
             std::os::unix::fs::symlink(folder.join("received"), &alias).unwrap();
-            let through = alias.join("case.solidcraft").to_string_lossy().into_owned();
+            let through = alias.join("case.gensolid").to_string_lossy().into_owned();
             let real = folder.join("received").canonicalize().unwrap();
             assert!(inside_design_folder(Some(&through), &real.join("part.sc").to_string_lossy()));
-            assert!(!inside_design_folder(Some(&through), &real.join("../housing.solidcraft").to_string_lossy()));
+            assert!(!inside_design_folder(Some(&through), &real.join("../housing.gensolid").to_string_lossy()));
         }
         let _ = std::fs::remove_dir_all(folder);
     }
@@ -1378,32 +1378,32 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn resolves_like_the_reader_for_relative_links() {
-        let top = std::env::temp_dir().join(format!("solidcraft-links-reader-{}", std::process::id()));
+        let top = std::env::temp_dir().join(format!("gensolid-links-reader-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&top);
         let real = top.join("a").join("r");
         std::fs::create_dir_all(real.join("sub")).unwrap();
         std::fs::create_dir_all(top.join("a").join("view")).unwrap();
-        let up = top.join("x.solidcraft");
-        let beside = top.join("a").join("view").join("x.solidcraft");
+        let up = top.join("x.gensolid");
+        let beside = top.join("a").join("view").join("x.gensolid");
         save_part(&up, [10.0, 20.0, 30.0], false);
         save_part(&beside, [10.0, 20.0, 30.0], false);
-        let case = real.join("case.solidcraft");
+        let case = real.join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": up})).unwrap();
         app.run("component.insert_design", json!({"path": beside})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
         drop(app);
         // How the design keeps the links.
-        let (saved, _) = solidcraft_engine::io::read_design_file(&case.to_string_lossy(), None::<fn(solidcraft_engine::io::DesignPreview)>).unwrap();
+        let (saved, _) = gensolid_engine::io::read_design_file(&case.to_string_lossy(), None::<fn(gensolid_engine::io::DesignPreview)>).unwrap();
         let mut kept: Vec<&str> = saved.links.values().map(|l| l.path.as_str()).collect();
         kept.sort_unstable();
-        assert_eq!(kept, ["../../x.solidcraft", "../view/x.solidcraft"], "how the design keeps the links");
+        assert_eq!(kept, ["../../x.gensolid", "../view/x.gensolid"], "how the design keeps the links");
         save_part(&up, [10.0, 20.0, 30.0], true);
         save_part(&beside, [10.0, 20.0, 30.0], true);
         let view = real.join("sub").join("view");
         std::os::unix::fs::symlink(&real, &view).unwrap();
-        let through = view.join("case.solidcraft");
-        let mut opened = solidcraft_engine_app::session();
+        let through = view.join("case.gensolid");
+        let mut opened = gensolid_engine_app::session();
         opened.execute("doc.open", &json!({"path": through})).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
         crate::documents::adopt(&mut app, opened);
@@ -1420,16 +1420,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(top);
     }
 
-    /// A received design in `<root>/received` linking `<root>/parts/housing.solidcraft`, whose file
+    /// A received design in `<root>/received` linking `<root>/parts/housing.gensolid`, whose file
     /// changed after the design last read it (6000 mm³ when read, 6250 now).
     fn outside_link(name: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {
-        let root = std::env::temp_dir().join(format!("solidcraft-link-folders-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-link-folders-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("received")).unwrap();
         std::fs::create_dir_all(root.join("parts")).unwrap();
-        let housing = root.join("parts").join("housing.solidcraft");
+        let housing = root.join("parts").join("housing.gensolid");
         save_part(&housing, [10.0, 20.0, 30.0], false);
-        let case = root.join("received").join("case.solidcraft");
+        let case = root.join("received").join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": housing})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
@@ -1442,7 +1442,7 @@ mod tests {
     /// `dir` as the engine names it in a question: symlinks in it resolved, without the `\\?\`
     /// that `canonicalize` adds on Windows.
     fn engine_folder(dir: &std::path::Path) -> String {
-        solidcraft_engine::agent_setup::plain_path(&dir.canonicalize().unwrap())
+        gensolid_engine::agent_setup::plain_path(&dir.canonicalize().unwrap())
     }
 
     /// Open `case` as File › Open does, or (`program`) as a control-channel caller does.
@@ -1490,13 +1490,13 @@ mod tests {
     /// no bodies until Load reads its file, which is the same question a changed file asks.
     #[test]
     fn a_design_saved_without_linked_bodies_asks_before_it_reads_a_link_in_another_folder() {
-        let root = std::env::temp_dir().join(format!("solidcraft-link-folders-left-out-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-link-folders-left-out-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("received")).unwrap();
         std::fs::create_dir_all(root.join("parts")).unwrap();
-        let housing = root.join("parts").join("housing.solidcraft");
+        let housing = root.join("parts").join("housing.gensolid");
         save_part(&housing, [10.0, 20.0, 30.0], false);
-        let case = root.join("received").join("case.solidcraft");
+        let case = root.join("received").join("case.gensolid");
         let mut saved = SolveApp::new(Session::default(), Default::default());
         saved.run("component.insert_design", json!({"path": housing})).unwrap();
         saved.run("file.save", json!({"path": case, "linked_bodies": false})).unwrap();
@@ -1521,25 +1521,25 @@ mod tests {
     /// another folder that the autosaved copy has no bodies of is not read until Load.
     #[test]
     fn recovering_a_design_saved_without_linked_bodies_asks_before_it_reads_a_link_in_another_folder() {
-        let root = std::env::temp_dir().join(format!("solidcraft-link-folders-left-out-recover-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-link-folders-left-out-recover-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("received")).unwrap();
         std::fs::create_dir_all(root.join("parts")).unwrap();
-        let housing = root.join("parts").join("housing.solidcraft");
+        let housing = root.join("parts").join("housing.gensolid");
         save_part(&housing, [10.0, 20.0, 30.0], false);
-        let case = root.join("received").join("case.solidcraft");
-        let mut saved = solidcraft_engine_app::session();
+        let case = root.join("received").join("case.gensolid");
+        let mut saved = gensolid_engine_app::session();
         saved.execute("component.insert_design", &json!({"path": housing})).unwrap();
         saved.execute("file.save", &json!({"path": case, "linked_bodies": false})).unwrap();
         // The design as the app had it when it stopped: the link not read yet, and a change.
-        let mut stopped = solidcraft_engine_app::session();
+        let mut stopped = gensolid_engine_app::session();
         stopped.execute("doc.open", &json!({"path": case, "linked_bodies": "folder"})).unwrap();
         stopped.execute("solid.box", &json!({"length": 5, "width": 5, "height": 5, "corner": [100, 0, 0]})).unwrap();
         let recovery = root.join("recovery");
-        let mut autosaver = solidcraft_engine::recovery::Autosaver::new(&recovery, std::time::Duration::ZERO).unwrap();
+        let mut autosaver = gensolid_engine::recovery::Autosaver::new(&recovery, std::time::Duration::ZERO).unwrap();
         assert!(autosaver.save(&stopped).unwrap());
         drop(autosaver);
-        let entry = solidcraft_engine::recovery::orphans(&recovery).pop().unwrap();
+        let entry = gensolid_engine::recovery::orphans(&recovery).pop().unwrap();
         let folder = engine_folder(&root.join("parts"));
 
         let mut app = SolveApp::new(Session::default(), Default::default());
@@ -1571,7 +1571,7 @@ mod tests {
         assert!(app.preferences.linked_file_folders.is_empty());
         // The file changes again while the design is open: coming back to its tab still reads
         // nothing, as the user hasn't allowed the folder.
-        let housing = root.join("parts").join("housing.solidcraft");
+        let housing = root.join("parts").join("housing.gensolid");
         save_part(&housing, [10.0, 20.0, 40.0], false);
         update_changed(&mut app);
         assert!(app.file_load.idle() && app.link_folders_prompt.is_empty(), "not read, not asked again");
@@ -1634,7 +1634,7 @@ mod tests {
     fn a_design_cannot_allow_a_folder_itself() {
         let (root, case, folder) = outside_link("design");
         // The same design as plain JSON beside it, with the folder named in it.
-        let mut read = solidcraft_engine_app::session();
+        let mut read = gensolid_engine_app::session();
         read.execute("doc.open", &json!({"path": case})).unwrap();
         let mut text = serde_json::to_value(&*read.doc).unwrap();
         text["linked_file_folders"] = json!([folder]);
@@ -1656,7 +1656,7 @@ mod tests {
     #[test]
     fn removing_an_allowed_folder_stops_reading_its_links_by_themselves() {
         let (root, case, folder) = outside_link("removed");
-        let housing = root.join("parts").join("housing.solidcraft");
+        let housing = root.join("parts").join("housing.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.preferences.linked_file_folders = vec![folder];
         open(&mut app, &case, false);
@@ -1720,13 +1720,13 @@ mod tests {
     /// The folders the opener was limited to, then a link folder of the saved design `a/case`
     /// made a link to a folder outside them, where its part changed (`a/b` → `elsewhere`).
     #[cfg(unix)]
-    fn design_whose_link_moved_outside(name: &str) -> (std::path::PathBuf, std::path::PathBuf, solidcraft_engine::io::vfs::PathScope) {
-        let root = std::env::temp_dir().join(format!("solidcraft-links-scope-{name}-{}", std::process::id()));
+    fn design_whose_link_moved_outside(name: &str) -> (std::path::PathBuf, std::path::PathBuf, gensolid_engine::io::vfs::PathScope) {
+        let root = std::env::temp_dir().join(format!("gensolid-links-scope-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("a").join("b")).unwrap();
-        let part = root.join("a").join("b").join("part.solidcraft");
+        let part = root.join("a").join("b").join("part.gensolid");
         save_part(&part, [10.0, 20.0, 30.0], false);
-        let case = root.join("a").join("case.solidcraft");
+        let case = root.join("a").join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": part})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
@@ -1734,7 +1734,7 @@ mod tests {
         std::fs::rename(root.join("a").join("b"), root.join("elsewhere")).unwrap();
         std::os::unix::fs::symlink(root.join("elsewhere"), root.join("a").join("b")).unwrap();
         save_part(&part, [10.0, 20.0, 30.0], true);
-        let scope = solidcraft_engine::io::vfs::PathScope::new([root.join("a").canonicalize().unwrap()]);
+        let scope = gensolid_engine::io::vfs::PathScope::new([root.join("a").canonicalize().unwrap()]);
         (root, case, scope)
     }
 
@@ -1755,7 +1755,7 @@ mod tests {
         assert!((volume(&app) - 6250.0).abs() < 1e-6, "the changed link is read: {}", volume(&app));
         assert!(!app.status.as_ref().is_some_and(|(_, _, error)| *error), "{:?}", app.status);
         // So does a design an MCP client puts in the tab with a command of its own.
-        let _ = solidcraft_engine::io::vfs::scoped(Some(solidcraft_engine::io::vfs::PathScope::new([root.join("a")])), || {
+        let _ = gensolid_engine::io::vfs::scoped(Some(gensolid_engine::io::vfs::PathScope::new([root.join("a")])), || {
             app.run("doc.open", json!({"path": case}))
         });
         assert!(app.docs.link_scope.is_none(), "an MCP client's command leaves no folders behind");
@@ -1780,7 +1780,7 @@ mod tests {
         assert!((volume(&app) - 6000.0).abs() < 1e-6, "the file outside the folders is not read: {}", volume(&app));
         // The same model putting a design in the tab with a command of its own keeps them too.
         app.docs.app_only_caller = true;
-        let _ = solidcraft_engine::io::vfs::scoped(Some(scope), || app.run("doc.open", json!({"path": case})));
+        let _ = gensolid_engine::io::vfs::scoped(Some(scope), || app.run("doc.open", json!({"path": case})));
         app.docs.app_only_caller = false;
         assert!(app.docs.link_scope.is_some(), "the model's own command keeps its folders");
         // A design the user opens in that tab (the Browser runs `doc.open` in it) reads its links
@@ -1801,23 +1801,23 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn links_a_plugin_inserted_are_read_within_its_folders() {
-        let root = std::env::temp_dir().join(format!("solidcraft-links-plugin-scope-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-links-plugin-scope-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("a").join("b")).unwrap();
-        let part = root.join("a").join("b").join("part.solidcraft");
+        let part = root.join("a").join("b").join("part.gensolid");
         save_part(&part, [10.0, 20.0, 30.0], false);
-        let case = root.join("a").join("case.solidcraft");
+        let case = root.join("a").join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("component.insert_design", json!({"path": part})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
         drop(app);
-        let mut opened = solidcraft_engine_app::session();
+        let mut opened = gensolid_engine_app::session();
         opened.execute("doc.open", &json!({"path": case})).unwrap();
         let link = opened.doc.links.values().next().unwrap().path.clone();
         // As the plugin host records it when a plugin inserts the link, reading only `a/b`.
-        solidcraft_engine::plugin::remember_link_scope(
+        gensolid_engine::plugin::remember_link_scope(
             &link,
-            solidcraft_engine::io::vfs::PathScope::new([root.join("a").join("b").canonicalize().unwrap()]),
+            gensolid_engine::io::vfs::PathScope::new([root.join("a").join("b").canonicalize().unwrap()]),
         );
         std::fs::rename(root.join("a").join("b"), root.join("elsewhere")).unwrap();
         std::os::unix::fs::symlink(root.join("elsewhere"), root.join("a").join("b")).unwrap();
@@ -1835,12 +1835,12 @@ mod tests {
         let (assembly, folder, plate, _) = two_links("cancelled");
         drop(assembly);
         // An unsaved design, a blank tab (shown) and the assembly after it
-        let mut unsaved = solidcraft_engine_app::session();
+        let mut unsaved = gensolid_engine_app::session();
         unsaved.execute("solid.box", &json!({"length": 1, "width": 1, "height": 1})).unwrap();
         let mut app = SolveApp::new(unsaved, Default::default());
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
-        let mut opened = solidcraft_engine_app::session();
-        opened.execute("doc.open", &json!({"path": folder.join("case.solidcraft")})).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
+        let mut opened = gensolid_engine_app::session();
+        opened.execute("doc.open", &json!({"path": folder.join("case.gensolid")})).unwrap();
         crate::documents::open_tab(&mut app, opened).unwrap();
         settle(&mut app);
         crate::documents::switch(&mut app, 1);
@@ -1851,7 +1851,7 @@ mod tests {
         assert!(app.file_load.idle());
         crate::documents::answer_prompt(&mut app, crate::documents::Answer::Cancel);
         settle(&mut app);
-        assert!(app.session.path.as_deref().is_some_and(|p| p.ends_with("case.solidcraft")));
+        assert!(app.session.path.as_deref().is_some_and(|p| p.ends_with("case.gensolid")));
         assert!((volume(&app) - 7250.0).abs() < 1e-6, "{}", volume(&app));
         let _ = std::fs::remove_dir_all(folder);
     }
@@ -1862,10 +1862,10 @@ mod tests {
         drop(app);
         std::fs::remove_file(&plate).unwrap();
         let mut app = SolveApp::new(Session::default(), Default::default());
-        let mut opened = solidcraft_engine_app::session();
-        opened.execute("doc.open", &json!({"path": folder.join("case.solidcraft")})).unwrap();
+        let mut opened = gensolid_engine_app::session();
+        opened.execute("doc.open", &json!({"path": folder.join("case.gensolid")})).unwrap();
         crate::documents::adopt(&mut app, opened);
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         crate::documents::switch(&mut app, 0);
         assert!(app.file_load.idle(), "a missing file is not read");
         save_part(&plate, [10.0, 20.0, 30.0], true);
@@ -1901,7 +1901,7 @@ mod tests {
             json!({"name": "Seat", "type": "rigid", "a": {"occurrence": 0, "point": [0,0,0]}, "b": {"occurrence": occurrence, "point": [0,0,0]}}),
         )
         .unwrap();
-        let mut changed = solidcraft_engine_app::session();
+        let mut changed = gensolid_engine_app::session();
         changed.execute("solid.box", &json!({"length": 10, "width": 20, "height": 45})).unwrap();
         changed.execute("file.save", &json!({"path": moved})).unwrap();
         answer(&mut app, Some(moved.to_string_lossy().into_owned()));
@@ -1916,8 +1916,8 @@ mod tests {
     #[test]
     fn relink_source_and_use_its_names_takes_the_new_sources_body_names() {
         let (mut app, component, _, folder, _) = fixture("names");
-        let named = folder.join("named.solidcraft");
-        let mut part = solidcraft_engine_app::session();
+        let named = folder.join("named.gensolid");
+        let mut part = gensolid_engine_app::session();
         part.execute("solid.box", &json!({"length": 10, "width": 20, "height": 30, "body_name": "Plate"})).unwrap();
         part.execute("file.save", &json!({"path": named})).unwrap();
         let names = |app: &SolveApp| -> Vec<String> {
@@ -1949,9 +1949,9 @@ mod tests {
     #[test]
     fn the_two_relink_rows_differ_at_the_start_in_german() {
         crate::i18n::install();
-        let _de = solidcraft_ui_text::scope("de");
-        let all = solidcraft_ui_text::tr_command("ui.relinkSource", "Relink Source (All Instances)…");
-        let names = solidcraft_ui_text::tr_command("ui.relinkSourceNames", "Relink Source and Use Its Names…");
+        let _de = gensolid_ui_text::scope("de");
+        let all = gensolid_ui_text::tr_command("ui.relinkSource", "Relink Source (All Instances)…");
+        let names = gensolid_ui_text::tr_command("ui.relinkSourceNames", "Relink Source and Use Its Names…");
         assert_eq!(names, "Mit Quellnamen neu verknüpfen…");
         let start = |s: &str| s.chars().take(8).collect::<String>();
         assert_ne!(start(all), start(names), "{all:?} and {names:?} read alike when cut");
@@ -1963,18 +1963,18 @@ mod tests {
     /// design, which has no folder).
     #[test]
     fn a_saved_designs_step_link_outside_its_folder_asks_on_tab_return_and_reads_nothing() {
-        let root = std::env::temp_dir().join(format!("solidcraft-step-link-folders-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-step-link-folders-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("received")).unwrap();
         std::fs::create_dir_all(root.join("parts")).unwrap();
         let source = root.join("parts").join("bracket.step");
         let export = |length: u32| {
-            let mut part = solidcraft_engine_app::session();
+            let mut part = gensolid_engine_app::session();
             part.execute("solid.box", &json!({"length": length, "width": 10, "height": 10})).unwrap();
             part.execute("file.export", &json!({"path": source})).unwrap();
         };
         export(10);
-        let case = root.join("received").join("case.solidcraft");
+        let case = root.join("received").join("case.gensolid");
         let mut app = SolveApp::new(Session::default(), Default::default());
         app.run("file.insert_step", json!({"path": source})).unwrap();
         app.run("file.save", json!({"path": case})).unwrap();
@@ -1982,7 +1982,7 @@ mod tests {
         assert!((volume(&app) - 1000.0).abs() < 1e-6, "{}", volume(&app));
         let folder = engine_folder(&root.join("parts"));
         // Away to another tab; the source is replaced there by a longer part.
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         export(30);
         crate::documents::switch(&mut app, 0);
         let prompt = app.link_folders_prompt.first().cloned().expect("asked about the folder on tab return");
@@ -1998,22 +1998,22 @@ mod tests {
 
     #[test]
     fn a_link_read_by_an_importer_plugin_waits_for_update_links_on_tab_return() {
-        let folder = std::env::temp_dir().join(format!("solidcraft-importer-links-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-importer-links-ui-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let source = folder.join("bracket.step");
         let export = |length| {
-            let mut part = solidcraft_engine_app::session();
+            let mut part = gensolid_engine_app::session();
             part.execute("solid.box", &json!({"length": length, "width": 10, "height": 10})).unwrap();
             part.execute("file.export", &json!({"path": source})).unwrap();
         };
         export(10);
         let mut app = SolveApp::new(Session::default(), Default::default());
         let linked = app.run("file.insert_step", json!({"path": source})).unwrap()["component"].as_u64().unwrap();
-        let named = solidcraft_engine::doc::LinkImporter { format: "smp.convert".into(), ..Default::default() };
+        let named = gensolid_engine::doc::LinkImporter { format: "smp.convert".into(), ..Default::default() };
         app.session.doc_mut().links.get_mut(&linked).unwrap().importer = Some(named);
         // Its folder is allowed, so that only the plugin's turn is left to wait for.
         app.session.plugin_state.link_folders.push(folder.clone());
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         export(20);
         crate::documents::switch(&mut app, 0);
         assert!(app.file_load.idle(), "no plugin runs on its own when the tab comes back");
@@ -2024,12 +2024,12 @@ mod tests {
     #[test]
     fn step_links_refresh_on_tab_return_obey_preferences_and_offer_link_actions() {
         let shot = |app: &mut SolveApp, name: &str| {
-            if let Some(folder) = solidcraft_engine::geom::env::var("SCENARIO_SHOTS") {
+            if let Some(folder) = gensolid_engine::geom::env::var("SCENARIO_SHOTS") {
                 #[cfg(not(target_arch = "wasm32"))]
-                if solidcraft_engine::capture::installed().is_none() {
-                    solidcraft_engine::capture::install(Arc::new(|scene, cam, width, height| {
-                        let (rgba, renderer) = solidcraft_gpu::env::headless_rgba(scene, cam, width, height)?;
-                        Ok(solidcraft_engine::capture::Picture { rgba, renderer })
+                if gensolid_engine::capture::installed().is_none() {
+                    gensolid_engine::capture::install(Arc::new(|scene, cam, width, height| {
+                        let (rgba, renderer) = gensolid_gpu::env::headless_rgba(scene, cam, width, height)?;
+                        Ok(gensolid_engine::capture::Picture { rgba, renderer })
                     }));
                 }
                 std::fs::create_dir_all(&folder).unwrap();
@@ -2045,11 +2045,11 @@ mod tests {
                 }
             }
         };
-        let folder = std::env::temp_dir().join(format!("solidcraft-step-links-ui-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-step-links-ui-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let source = folder.join("bracket.step");
         let export = |length| {
-            let mut part = solidcraft_engine_app::session();
+            let mut part = gensolid_engine_app::session();
             part.execute("solid.box", &json!({"length": length, "width": 10, "height": 10})).unwrap();
             part.execute("file.export", &json!({"path": source})).unwrap();
         };
@@ -2074,14 +2074,14 @@ mod tests {
         crate::file_load::begin_request(&mut app, request).unwrap();
         settle(&mut app);
         assert_eq!(app.session.doc.links.len(), 1);
-        crate::documents::open_tab(&mut app, solidcraft_engine_app::session()).unwrap();
+        crate::documents::open_tab(&mut app, gensolid_engine_app::session()).unwrap();
         export(20);
         app.preferences.update_changed_links = false;
         crate::documents::switch(&mut app, 0);
         assert!(app.file_load.idle());
         let feature = app.session.doc.links[&linked].feature;
         let volume = |app: &SolveApp| {
-            solidcraft_engine::kernel::measure(&app.session.model.state().bodies.iter().find(|b| b.feature == feature).unwrap().body).unwrap().volume
+            gensolid_engine::kernel::measure(&app.session.model.state().bodies.iter().find(|b| b.feature == feature).unwrap().body).unwrap().volume
         };
         assert!((volume(&app) - 1000.0).abs() < 1e-6);
         app.preferences.update_changed_links = true;
@@ -2114,7 +2114,7 @@ mod tests {
     fn note_unread_and_update_changed_query_component_links_once() {
         use std::sync::atomic::{AtomicUsize, Ordering};
         let (root, case, folder) = outside_link("single-query");
-        let mut opened = solidcraft_engine_app::session();
+        let mut opened = gensolid_engine_app::session();
         opened.execute("doc.open", &json!({"path": &case})).unwrap();
         let mut app = SolveApp::new(opened, Default::default());
         let link_queries = Arc::new(AtomicUsize::new(0));
@@ -2149,11 +2149,11 @@ mod tests {
     /// open or `document.activate`, so it stays clean and closes cleanly via `document.close` (#30071).
     #[test]
     fn a_read_only_design_never_updates_changed_links_on_open_or_activate_and_closes_cleanly() {
-        let root = std::env::temp_dir().join(format!("solidcraft-links-ro-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-links-ro-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
-        let part = root.join("part.solidcraft");
-        let assy = root.join("assembly.solidcraft");
+        let part = root.join("part.gensolid");
+        let assy = root.join("assembly.gensolid");
         save_part(&part, [10.0, 20.0, 30.0], false);
         let mut maker = SolveApp::new(Session::default(), Default::default());
         maker.run("component.insert_design", json!({"path": part})).unwrap();
@@ -2194,11 +2194,11 @@ mod tests {
     /// before switching to it, so `update_changed` does not fire and dirty the tab (#30071).
     #[test]
     fn reusing_a_clean_open_tab_as_read_only_does_not_auto_update_changed_links() {
-        let root = std::env::temp_dir().join(format!("solidcraft-links-ro-reuse-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gensolid-links-ro-reuse-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
-        let part = root.join("part.solidcraft");
-        let assy = root.join("assembly.solidcraft");
+        let part = root.join("part.gensolid");
+        let assy = root.join("assembly.gensolid");
         save_part(&part, [10.0, 20.0, 30.0], false);
         let mut maker = SolveApp::new(Session::default(), Default::default());
         maker.run("component.insert_design", json!({"path": part})).unwrap();

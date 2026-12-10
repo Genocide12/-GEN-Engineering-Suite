@@ -2,9 +2,9 @@
 
 use crate::*;
 use craft_geom::{Point, shapes};
-use vectorcraft_color::freeform::spread_scale;
-use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{Appearance, Node};
+use genvector_color::freeform::spread_scale;
+use genvector_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+use genvector_doc::{Appearance, Node};
 
 /// Red at the top left, blue at the bottom right, a half-transparent green at the top right.
 fn freeform() -> Freeform {

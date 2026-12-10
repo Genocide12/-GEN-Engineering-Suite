@@ -30,8 +30,8 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::Document;
-use figcraft_doc::geom::{Affine, Shape};
+use genfig_doc::Document;
+use genfig_doc::geom::{Affine, Shape};
 use serde_json::{Map, Value, json};
 
 use crate::FormatError;
@@ -57,7 +57,7 @@ const COLOR_ASSET: &str = "application/vnd.adobe.element.color+dcx";
 const TEXT_ASSET: &str = "application/vnd.adobe.element.characterstyle+dcx";
 /// Point text is anchored at its first baseline; the import places its top this share of the font
 /// size above it. The editor measures the real ascent when fonts are at hand and moves the text by
-/// the difference (`figcraft_engine`'s XD load).
+/// the difference (`genfig_engine`'s XD load).
 pub const POINT_ASCENT: f64 = 0.8;
 
 /// Read the `.xd` file `bytes` into a document named `name`, with notes on what was left out.
@@ -95,7 +95,7 @@ pub fn import(bytes: &[u8], name: &str) -> Result<(Document, Vec<String>), Forma
     let page = json!({"id": "0:1", "name": "Page 1", "type": "CANVAS", "children": layers});
     let json = json!({"name": name, "document": {"id": "0:0", "type": "DOCUMENT", "children": [page]}, "styleDefinitions": definitions});
     let zip = RefCell::new(zip);
-    let image_max = figcraft_doc::ImageData::MAX_BYTES;
+    let image_max = genfig_doc::ImageData::MAX_BYTES;
     let images = |uid: &str| is_safe_name(uid).then(|| zip.borrow_mut().read(&format!("resources/{uid}"), image_max).ok().flatten()).flatten();
     let (doc, more) = crate::rest::import_with_networks_plain(&json, &images, Vec::new(), max_nodes)?;
     let mut warnings = cx.warnings;
@@ -335,7 +335,7 @@ impl Cx<'_> {
 
     /// A vector layer from SVG path data in the layer's space, its box fitted to the path.
     fn vector(&mut self, d: &str, m: Affine) -> Option<Map<String, Value>> {
-        let path = (d.len() <= MAX_PATH).then(|| figcraft_doc::geom::svg_path(d).ok()).flatten();
+        let path = (d.len() <= MAX_PATH).then(|| genfig_doc::geom::svg_path(d).ok()).flatten();
         let Some(mut path) = path.filter(|p| !p.elements().is_empty()) else {
             self.warn("shapes with invalid or oversized path data were skipped");
             return None;

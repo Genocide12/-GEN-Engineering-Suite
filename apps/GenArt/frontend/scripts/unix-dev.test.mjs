@@ -13,12 +13,12 @@ import WebSocket from "ws";
 import { fileURLToPath } from "node:url";
 
 const rootDir = fileURLToPath(new URL("../../", import.meta.url));
-const launcher = path.join(rootDir, "script/artcraft/unix_dev.sh");
+const launcher = path.join(rootDir, "script/genart/unix_dev.sh");
 
 test("skips occupied ports, pairs Tauri with real Vite/HMR, and cleans up on Ctrl-C", { timeout: 40000 }, async (t) => {
   const occupied = await occupyPort(t);
   const startingPort = occupied.address().port;
-  const run = await fixture(t, { ARTCRAFT_DEV_PORT: String(startingPort) });
+  const run = await fixture(t, { GENART_DEV_PORT: String(startingPort) });
   const record = await run.record();
   const config = overrides(record);
   const url = config.build.devUrl;
@@ -27,7 +27,7 @@ test("skips occupied ports, pairs Tauri with real Vite/HMR, and cleans up on Ctr
   assert.equal(config.build.beforeDevCommand, "");
   assert.ok(!record.args.includes("--no-watch"));
   assert.ok(!record.args.includes("--no-dev-server-wait"));
-  assert.equal(record.env.TAURI_APP_PATH, path.join(rootDir, "crates/desktop/artcraft"));
+  assert.equal(record.env.TAURI_APP_PATH, path.join(rootDir, "crates/desktop/genart"));
   assert.equal(record.env.TAURI_FRONTEND_PATH, path.join(rootDir, "frontend"));
   assert.ok(config.app.security.devCsp["connect-src"].includes(url.replace("http:", "ws:")));
   assert.match(await (await fetch(url)).text(), /\/src\/index\.tsx/);
@@ -58,14 +58,14 @@ test("SIGTERM shuts down the complete process tree", { timeout: 40000 }, async (
 });
 
 test("invalid ports fail before starting Tauri", { timeout: 40000 }, async (t) => {
-  const run = await fixture(t, { ARTCRAFT_DEV_PORT: "65536" });
+  const run = await fixture(t, { GENART_DEV_PORT: "65536" });
   assert.deepEqual(await run.exited, [1, null]);
-  assert.match(run.output(), /ARTCRAFT_DEV_PORT must be an integer/);
+  assert.match(run.output(), /GENART_DEV_PORT must be an integer/);
 });
 
 test("concurrent launchers use different ports without replacing either frontend", { timeout: 40000 }, async (t) => {
   const occupied = await occupyPort(t);
-  const env = { ARTCRAFT_DEV_PORT: String(occupied.address().port) };
+  const env = { GENART_DEV_PORT: String(occupied.address().port) };
   const first = await fixture(t, env);
   const second = await fixture(t, env);
   const [a, b] = await Promise.all([first.record(), second.record()]);
@@ -84,7 +84,7 @@ test("a React source edit sends HMR on the selected port without restarting Rust
   const run = await fixture(t);
   const record = await run.record();
   const url = overrides(record).build.devUrl;
-  const probeDir = await mkdtemp(path.join(rootDir, "frontend/apps/artcraft/app/src/dev-probe-"));
+  const probeDir = await mkdtemp(path.join(rootDir, "frontend/apps/genart/app/src/dev-probe-"));
   t.after(() => rm(probeDir, { recursive: true, force: true }));
   const probe = path.join(probeDir, "Probe.tsx");
   const moduleUrl = `/src/${path.basename(probeDir)}/Probe.tsx`;
@@ -112,8 +112,8 @@ test("Rust watcher arguments include SQLx inputs and preserve caller overrides",
   assert.equal(record.env.SQLX_OFFLINE, "false");
   assert.equal(record.env.RUSTFLAGS, "-C debuginfo=1");
   assert.ok(record.args.includes(path.join(rootDir, ".sqlx")));
-  assert.ok(record.args.includes(path.join(rootDir, "_database/sql/artcraft_migrations")));
-  const ignores = await readFile(path.join(rootDir, "crates/desktop/artcraft/.taurignore"), "utf8");
+  assert.ok(record.args.includes(path.join(rootDir, "_database/sql/genart_migrations")));
+  const ignores = await readFile(path.join(rootDir, "crates/desktop/genart/.taurignore"), "utf8");
   assert.doesNotMatch(ignores, /^(crates\/|Cargo\.toml|Cargo\.lock)$/m);
 });
 
@@ -127,7 +127,7 @@ async function until(check) {
 }
 
 async function fixture(t, env = {}) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "artcraft-dev-test-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "genart-dev-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(path.join(dir, "cargo"), `#!/usr/bin/env node
 const fs = require("node:fs");

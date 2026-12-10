@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::check::schema_keys;
 use super::features::{BoxParams, ExtrudeParams};
@@ -777,7 +777,7 @@ fn recorder_lines_have_the_documented_shape() {
     assert_eq!(outcome_text(Some(&Ok(json!({})))), "ok");
     assert_eq!(outcome_text(Some(&Err(crate::EngineError::Other("boom".into())))), "error: boom");
     // The recorder is on exactly when built with `param-audit` and the variable names a directory.
-    let set = std::env::var_os("SOLIDCRAFT_PARAM_AUDIT").is_some_and(|v| !v.is_empty());
+    let set = std::env::var_os("GENSOLID_PARAM_AUDIT").is_some_and(|v| !v.is_empty());
     assert_eq!(super::record::enabled(), cfg!(feature = "param-audit") && set);
 }
 
@@ -1439,7 +1439,7 @@ fn step_and_component_link_schema_keys_and_replies() {
         ("component.links", json!({"links": [], "param_warnings": ["unknown parameter"]})),
         (
             "file.insert_step",
-            json!({"path": "part.step", "feature": 1, "name": "Import", "component": 1, "component_name": "Part", "occurrence": 1, "bodies": ["Box"], "created_bodies": ["Box"], "warnings": [], "system": "SolidCraft", "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}),
+            json!({"path": "part.step", "feature": 1, "name": "Import", "component": 1, "component_name": "Part", "occurrence": 1, "bodies": ["Box"], "created_bodies": ["Box"], "warnings": [], "system": "GenSolid", "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"}),
         ),
     ];
     for (id, reply) in examples {
@@ -1536,7 +1536,7 @@ const LENGTH_FIELDS: &str = include_str!("../../../../tests/units/length_fields.
 
 /// Every length and point field any command takes is listed in `tests/units/length_fields.txt`,
 /// with its schema type, so that a new one (or a changed type) shows in review and the units rule
-/// (#23215) has the whole list to decide on. `LENGTH_FIELDS_BLESS=1 cargo test -p solidcraft-engine
+/// (#23215) has the whole list to decide on. `LENGTH_FIELDS_BLESS=1 cargo test -p gensolid-engine
 /// every_length_and_point_field_is_listed` rewrites the list.
 #[test]
 fn every_length_and_point_field_is_listed() {
@@ -1575,7 +1575,7 @@ fn every_length_and_point_field_is_listed() {
 // the check says when that changes.
 //
 // A change in what a field reads is a change in what scripts build: it belongs to the versioned units
-// rule, with a reason. `UNITS_RECIPES_BLESS=1 cargo test -p solidcraft-engine units_recipes` runs every
+// rule, with a reason. `UNITS_RECIPES_BLESS=1 cargo test -p gensolid-engine units_recipes` runs every
 // recipe again (with `"2v in"` and `"3v in"` as well, to work out the rule) and rewrites the records.
 
 /// Shards, so the test runner spreads the recipes over its threads.

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use egui::{RichText, Ui};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::shelf_entry::{LIBRARIES, ShelfEntry};
 use crate::theme::Tokens;
@@ -54,7 +54,7 @@ pub(crate) fn name(level: usize, segment: &str) -> &str {
 }
 
 /// "› All libraries › …": each arrow lists the folders at its level, the names are plain text, a last arrow lists the folders inside
-pub(crate) fn breadcrumb(app: &mut TextureCraftApp, ui: &mut Ui, paths: &[Vec<String>]) {
+pub(crate) fn breadcrumb(app: &mut GenTextureApp, ui: &mut Ui, paths: &[Vec<String>]) {
     let tokens = Tokens::get(ui.ctx());
     let size = ui.spacing().interact_size.y * ARROW_SCALE;
     let mut picked: Option<Vec<String>> = None;

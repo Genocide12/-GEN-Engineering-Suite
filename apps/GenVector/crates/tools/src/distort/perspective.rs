@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, PerspectiveAttachment};
+use genvector_doc::{Document, Node, NodeId, NodeKind, PerspectiveAttachment};
 
 use crate::bbox::{Handle as BoxHandle, scale_for_drag};
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
@@ -1004,7 +1004,7 @@ fn drag_handle(press: &Press, p: Point, mods: Mods) -> PerspectiveGrid {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     fn grid(kind: u8) -> PerspectiveGrid {
         PerspectiveGrid::preset(kind, Rect::new(0.0, 0.0, 800.0, 600.0))
@@ -1255,10 +1255,10 @@ mod tests {
             d.insert(
                 Some(layer),
                 0,
-                vectorcraft_doc::Node::path(
+                genvector_doc::Node::path(
                     id,
                     craft_geom::shapes::rectangle(Rect::new(from.x - 20.0, from.y - 20.0, from.x + 20.0, from.y + 20.0)),
-                    vectorcraft_doc::Appearance::default_art(),
+                    genvector_doc::Appearance::default_art(),
                 ),
             )
             .unwrap();

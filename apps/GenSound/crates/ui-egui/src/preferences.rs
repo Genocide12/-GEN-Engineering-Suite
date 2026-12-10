@@ -1,4 +1,4 @@
-//! SoundCraft / Setup › Preferences: the complete settings surface, including placeholders for features whose
+//! GenSound / Setup › Preferences: the complete settings surface, including placeholders for features whose
 //! underlying behaviour does not exist yet. A placeholder is never interactive: enabling a row
 //! requires a real command and persistence policy first.
 
@@ -28,7 +28,7 @@ pub enum PreferencesPage {
     Collaboration,
     Synchronization,
     /// AI Agents: the shared Agents page of the Craft apps, listed after the reference pages while
-    /// this window takes agents. With the suite's `AI-MCP` flag the ArtCraft Launcher's switch
+    /// this window takes agents. With the suite's `AI-MCP` flag the GenArt Launcher's switch
     /// decides; without it the page's *Let AI agents use this window* lets agents in. Not in [`Self::ALL`]: it has
     /// no page shortcut.
     Agents,
@@ -809,7 +809,7 @@ pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
         ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
     });
 
-    let mut window = egui::Window::new(crate::localization::text("SoundCraft Preferences"))
+    let mut window = egui::Window::new(crate::localization::text("GenSound Preferences"))
         .id(egui::Id::unique("preferences_window"))
         .open(&mut open)
         .order(egui::Order::Foreground)
@@ -933,7 +933,7 @@ fn agents_page_shown(_: &SoundApp) -> bool {
 }
 
 /// The AI Agents page over the saved agent settings. A change runs `ui.agent_settings`, which saves
-/// it where `soundcraft-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page
+/// it where `gensound-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page
 /// says so.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
@@ -950,7 +950,7 @@ fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
     );
     ui.add_space(4.0);
     if !mcp_flag {
-        // SoundCraft's own consent (`connectAgents`, off by default): without the `AI-MCP` flag it
+        // GenSound's own consent (`connectAgents`, off by default): without the `AI-MCP` flag it
         // lets agents into this window, on the Control Port below (0 picks a free one).
         let mut on = connect_agents;
         if ui.checkbox(&mut on, crate::localization::text("Let AI agents use this window")).changed()
@@ -974,10 +974,10 @@ fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
         && let Some(problem) = status.problem.as_ref().filter(|p| !matches!(p, craft_automation::agents::LinkProblem::NotAllowed))
     {
         let words = craft_ui::runtime::env::Env::of(ui).words::<craft_automation::ui::agents::AgentsWords>();
-        ui.label(RichText::new(words.problem(problem, "SoundCraft")).color(Tokens::current().text));
+        ui.label(RichText::new(words.problem(problem, "GenSound")).color(Tokens::current().text));
     }
     if out.browsing.is_some() {
-        // SoundCraft gives the shared page no file service: say so rather than do nothing.
+        // GenSound gives the shared page no file service: say so rather than do nothing.
         app.ui.status = crate::localization::text("Browse… isn't available on this page yet: type the folder's path.").to_owned();
     }
     if !out.changed {
@@ -1232,7 +1232,7 @@ mod tests {
     use super::*;
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
-    use soundcraft_engine::Engine;
+    use gensound_engine::Engine;
 
     /// Whether a preference value is a plain number or unit amount that needs no translation.
     fn is_numeric(value: &str) -> bool {
@@ -1603,7 +1603,7 @@ mod tests {
 
     /// The application menu invokes the same Preferences command as Setup.
     #[test]
-    fn soundcraft_menu_opens_preferences_through_the_same_command() {
+    fn gensound_menu_opens_preferences_through_the_same_command() {
         let app = SoundApp::new(Engine::default(), None, crate::Services::default());
         let mut harness =
             Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
@@ -1614,7 +1614,7 @@ mod tests {
                 app,
             );
         harness.run_steps(4);
-        harness.get_by_label("SoundCraft").click();
+        harness.get_by_label("GenSound").click();
         harness.run_steps(2);
         harness.get_by_label("Preferences...").click();
         harness.run_steps(2);
@@ -1623,7 +1623,7 @@ mod tests {
 
     /// The in-window application menu visibly disables Preferences during playback.
     #[test]
-    fn soundcraft_menu_disables_preferences_during_playback() {
+    fn gensound_menu_disables_preferences_during_playback() {
         let mut app = SoundApp::new(Engine::default(), None, crate::Services::default());
         app.engine.transport.playing = true;
         let mut harness =
@@ -1635,7 +1635,7 @@ mod tests {
                 app,
             );
         harness.run_steps(4);
-        harness.get_by_label("SoundCraft").click();
+        harness.get_by_label("GenSound").click();
         harness.run_steps(2);
         assert!(harness.get_by_label("Preferences...").accesskit_node().is_disabled());
     }

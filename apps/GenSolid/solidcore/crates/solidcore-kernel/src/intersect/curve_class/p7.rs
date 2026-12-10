@@ -5259,7 +5259,7 @@ mod tests {
             .is_some());
     }
 
-    /// solidcraft#28439: on a large, off-origin, obliquely oriented cylinder (`r = 5000`,
+    /// gensolid#28439: on a large, off-origin, obliquely oriented cylinder (`r = 5000`,
     /// `height = 30000`), `ruling_frame` derives the exact analytic meridian plane so
     /// `native_curve_in_strip` proves the seam line lies within `1e-9` and still disproves
     /// a line displaced across the seam by `5e-9`.

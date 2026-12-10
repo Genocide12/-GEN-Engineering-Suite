@@ -18,7 +18,7 @@
 //! up to more than the file (scans that share their points would be read again and again).
 
 use cad_geom::det::DetMath;
-use solidcraft_doc::point_cloud::{Column, Complex, Floats, MAX_POINTS, On};
+use gensolid_doc::point_cloud::{Column, Complex, Floats, MAX_POINTS, On};
 
 use crate::ply_complex::PlyCloud;
 use crate::{IoError, Result};

@@ -8,7 +8,7 @@
 use cad_geom::det::DetMath;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::Vec3;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::blend::{Faces, too_large, unsupported};
 use crate::body::Body;
@@ -50,7 +50,7 @@ fn edge_frame(rec: &Faces, e: usize) -> Result<EdgeFrame> {
 
 /// Fillet one straight edge with radius `r0` at its end nearest `start` and `r1` at the other.
 pub fn fillet_variable(body: &Body, edge_at: Vec3, start: Vec3, r0: f64, r1: f64) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "fillet_variable");
+    let _span = gensolid_profile::span("kernel", "fillet_variable");
     fillet_variable_points(body, edge_at, start, &[(0.0, r0), (1.0, r1)], false)
 }
 
@@ -116,7 +116,7 @@ impl RadiusSpline {
 
     /// The radius at position `t`.
     pub fn eval(&self, t: f64) -> f64 {
-        use solidcraft_geom::bspline::{Side, local_basis};
+        use gensolid_geom::bspline::{Side, local_basis};
         let t = t.clamp(0.0, 1.0);
         // At the end of the domain the closing span's left limit holds.
         let side = if t >= 1.0 { Side::Left } else { Side::Right };
@@ -199,14 +199,14 @@ impl RadiusSpline {
     }
 }
 
-impl From<&RadiusSpline> for solidcraft_kernel_api::RadiusLaw {
+impl From<&RadiusSpline> for gensolid_kernel_api::RadiusLaw {
     fn from(s: &RadiusSpline) -> Self {
-        solidcraft_kernel_api::RadiusLaw { degree: s.degree, knots: s.knots.clone(), radii: s.radii.clone() }
+        gensolid_kernel_api::RadiusLaw { degree: s.degree, knots: s.knots.clone(), radii: s.radii.clone() }
     }
 }
 
-impl From<solidcraft_kernel_api::RadiusLaw> for RadiusSpline {
-    fn from(l: solidcraft_kernel_api::RadiusLaw) -> Self {
+impl From<gensolid_kernel_api::RadiusLaw> for RadiusSpline {
+    fn from(l: gensolid_kernel_api::RadiusLaw) -> Self {
         RadiusSpline { degree: l.degree, knots: l.knots, radii: l.radii }
     }
 }
@@ -215,7 +215,7 @@ impl From<solidcraft_kernel_api::RadiusLaw> for RadiusSpline {
 /// positions 0 (the end nearest `start`) to 1 (the other end) and any between, the radius
 /// straight between them or `smooth`. One end's radius may be zero.
 pub fn fillet_variable_points(body: &Body, edge_at: Vec3, start: Vec3, points: &[(f64, f64)], smooth: bool) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "fillet_variable_points");
+    let _span = gensolid_profile::span("kernel", "fillet_variable_points");
     fillet_variable_spline(body, edge_at, start, &RadiusSpline::of_points(points, smooth)?)
 }
 
@@ -223,7 +223,7 @@ pub fn fillet_variable_points(body: &Body, edge_at: Vec3, start: Vec3, points: &
 /// `start`. One end's radius may be zero. A law whose round would leave the faces beside the
 /// edge is SMLib's refusal ([`KernelError::TooLarge`]).
 pub fn fillet_variable_spline(body: &Body, edge_at: Vec3, start: Vec3, spline: &RadiusSpline) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "fillet_variable_spline");
+    let _span = gensolid_profile::span("kernel", "fillet_variable_spline");
     let checked = || crate::checks::fillet_variable(edge_at, start, spline);
     body.require_brep("fillet")?;
     checked()?;
@@ -236,7 +236,7 @@ pub fn fillet_variable_spline(body: &Body, edge_at: Vec3, start: Vec3, spline: &
 /// agrees where two edges meet. One end's radius may be zero. A closed chain, or edges that do
 /// not join end to end, are not supported, and a round SMLib's check refuses is refused.
 pub fn fillet_variable_spline_chain(body: &Body, edges: &[Vec3], start: Vec3, spline: &RadiusSpline) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "fillet_variable_spline_chain");
+    let _span = gensolid_profile::span("kernel", "fillet_variable_spline_chain");
     let checked = || crate::checks::fillet_variable_chain(edges, start, spline);
     body.require_brep("fillet")?;
     checked()?;
@@ -478,7 +478,7 @@ pub fn taper(body: &Body, edge_at: Vec3, radius: f64) -> Result<Taper> {
 /// on alone gets a [`taper`], and the rest the constant radius. The result and the taper of each
 /// edge (in `edges`' order; None where the radius is constant).
 pub fn fillet_tapered(body: &Body, edges: &[Vec3], radius: f64) -> Result<(Body, Vec<Option<Taper>>)> {
-    let _span = solidcraft_profile::span("kernel", "fillet_tapered");
+    let _span = gensolid_profile::span("kernel", "fillet_tapered");
     let why = match crate::fillet(body, edges, radius) {
         Err(KernelError::TooLarge(why)) => why,
         other => return other.map(|b| (b, vec![None; edges.len()])),
@@ -515,7 +515,7 @@ pub fn fillet_tapered(body: &Body, edges: &[Vec3], radius: f64) -> Result<(Body,
 /// angle along the edge. The chord round of a single concave edge whose contact line runs off
 /// the flat face it rolls on is built by carrying that face on ([`crate::blend::or_carried_on`]).
 pub fn fillet_chord(body: &Body, edges: &[Vec3], chord: f64) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "fillet_chord");
+    let _span = gensolid_profile::span("kernel", "fillet_chord");
     let checked = || crate::checks::fillet_chord(edges, chord);
     body.require_brep("fillet")?;
     checked()?;

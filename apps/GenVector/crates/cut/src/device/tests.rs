@@ -167,7 +167,7 @@ fn a_bad_serial_speed_or_an_empty_file_is_refused_before_opening() {
 
 #[test]
 fn a_file_port_writes_over_the_file_and_answers_nothing() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-port-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-port-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("job.plt");
     std::fs::write(&path, b"an older and longer job").unwrap();
@@ -199,7 +199,7 @@ fn a_file_or_device_that_does_not_take_the_job_fails_instead_of_holding_the_send
 
 #[test]
 fn a_serial_port_stays_taken_while_a_send_or_its_drain_holds_it() {
-    let path = std::env::temp_dir().join(format!("vectorcraft-cut-serial-taken-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genvector-cut-serial-taken-{}", std::process::id()));
     let serial = || Connection::Serial { path: path.to_string_lossy().into_owned(), baud: 9600 }.open().map(drop).map_err(|e| e.kind());
     // A drain that timed out holds the claim, so the port is refused before it is opened again.
     let busy = Arc::new(InUse::claim(&path).unwrap());
@@ -210,7 +210,7 @@ fn a_serial_port_stays_taken_while_a_send_or_its_drain_holds_it() {
 
 #[test]
 fn a_file_stays_taken_while_its_port_or_a_timed_out_write_holds_it() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-taken-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-taken-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("job.plt");
     let open = || Connection::File { path: path.clone() }.open().map(drop).map_err(|e| e.kind());
@@ -304,7 +304,7 @@ fn discarding_input_stops_when_the_peer_keeps_sending() {
 #[cfg(unix)]
 #[test]
 fn a_file_is_taken_by_every_path_that_leads_to_it() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-links-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-links-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("job.plt");
     std::fs::write(&path, b"").unwrap();
@@ -331,7 +331,7 @@ fn a_file_is_taken_by_every_path_that_leads_to_it() {
 
 #[test]
 fn two_hard_links_to_one_file_do_not_both_open_it() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-hard-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-hard-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (path, hard) = (dir.join("job.plt"), dir.join("hard.plt"));
     std::fs::write(&path, b"kept").unwrap();
@@ -347,7 +347,7 @@ fn two_hard_links_to_one_file_do_not_both_open_it() {
 #[cfg(unix)]
 #[test]
 fn two_paths_that_lead_to_one_new_file_do_not_both_open_it() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-dangling-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-dangling-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (path, link) = (dir.join("job.plt"), dir.join("link.plt"));
     // A link to a file not made yet: the two paths are taken as different places.
@@ -362,7 +362,7 @@ fn two_paths_that_lead_to_one_new_file_do_not_both_open_it() {
 
 #[test]
 fn a_hard_link_to_a_file_in_use_is_refused() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-cut-file-hard-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-cut-file-hard-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (path, hard) = (dir.join("job.plt"), dir.join("hard.plt"));
     std::fs::write(&path, b"").unwrap();

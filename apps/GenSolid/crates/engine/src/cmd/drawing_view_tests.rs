@@ -2,15 +2,15 @@ use cad_geom::det::DetMath;
 use std::sync::Arc;
 
 use cad_values::Vec3;
-use solidcraft_derive::json;
-use solidcraft_doc::MAX_PLACEMENT_DEPTH;
-use solidcraft_doc::drawing::DEFAULT_DPI;
-use solidcraft_doc::drawing::fold::Axonometry;
-use solidcraft_doc::drawing::view::{Diagonal, QuarterTurn};
-use solidcraft_geom::cell::Projection;
-use solidcraft_geom::drawing_view::ProjectedSide;
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::paper::{NoPictures, ObjectKind};
+use gensolid_derive::json;
+use gensolid_doc::MAX_PLACEMENT_DEPTH;
+use gensolid_doc::drawing::DEFAULT_DPI;
+use gensolid_doc::drawing::fold::Axonometry;
+use gensolid_doc::drawing::view::{Diagonal, QuarterTurn};
+use gensolid_geom::cell::Projection;
+use gensolid_geom::drawing_view::ProjectedSide;
+use gensolid_geom::paper::line::{LineGroup, LineKind};
+use gensolid_geom::paper::{NoPictures, ObjectKind};
 
 use super::*;
 use crate::drawing_scene::tests::{
@@ -66,7 +66,7 @@ pub(crate) fn three_views() -> (Session, [u64; 3]) {
 pub(crate) fn three_views_of(mut s: Session) -> (Session, [u64; 3]) {
     run(&mut s, "drawing.create", json!({}));
     let mut d = (**s.drawing("test").unwrap()).clone();
-    let mut id_source = solidcraft_doc::ids::IdSource::seeded(4816);
+    let mut id_source = gensolid_doc::ids::IdSource::seeded(4816);
     let (sheet, source) = (d.sheets[0].id, d.sources[0].id);
     let mut add = |d: &mut Drawing, kind: ViewKind, place: ViewPlace, settings: ViewOverrides| {
         let id = d.allocate_id(&mut id_source).unwrap();
@@ -119,7 +119,7 @@ fn set_projection(s: &mut Session, projection: Projection) {
 fn nest(s: &mut Session, level: u64) {
     let (component, parent) = (1000 + level, if level == 0 { 0 } else { 1000 + level - 1 });
     let doc = s.doc_mut();
-    doc.components.push(solidcraft_doc::Component { id: component, name: format!("L{level}"), parent, ..Default::default() });
+    doc.components.push(gensolid_doc::Component { id: component, name: format!("L{level}"), parent, ..Default::default() });
     let name = format!("L{level}");
     // From JSON, so a field another change adds to occurrences takes its default here.
     let occurrence = json!({"id": 5000 + level, "component": component, "parent": parent, "name": name});
@@ -969,7 +969,7 @@ fn a_base_view_fits_around_the_sheets_block() {
     assert_eq!(free["scale"]["text"], "1:3", "the border's room a band in: 137 x 7 mm, 6.7 high at 1:3, 10 at 1:2: {free}");
     let tiny = bare(&mut s, [45.0, 30.0], [22.5, 15.0]).unwrap_err().to_string();
     assert!(tiny.contains("drawing area, 21.5 mm from its border, at no preset scale"), "25 x 10 mm of room has none a band in: {tiny}");
-    let mut big = solidcraft_geom::title_block::default_block();
+    let mut big = gensolid_geom::title_block::default_block();
     big.size_mm = Vec2::new(5000.0, 49.0);
     let refused = s.execute("drawing.sheet.set", &json!({"sheet": "Sheet 1", "title_block": big})).unwrap_err().to_string();
     assert!(refused.contains("a title block"), "{refused}");
@@ -1507,7 +1507,7 @@ fn a_cylinders_sides_meet_its_rims_from_every_corner() {
 
 /// `s` with a 20 mm cube inserted as a mesh body (from an STL), its corner at `corner`.
 fn with_mesh_cube(s: &mut Session, corner: [f64; 3], tag: &str) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-view-mesh-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-view-mesh-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cube.stl");
@@ -1661,7 +1661,7 @@ fn each_copys_lines_name_its_occurrence() {
 fn a_view_cancelled_while_its_lines_are_made_says_so_on_a_drawing() {
     use std::sync::atomic::{AtomicBool, Ordering};
     struct CancelAt(&'static str, AtomicBool);
-    impl solidcraft_kernel::watch::Watch for CancelAt {
+    impl gensolid_kernel::watch::Watch for CancelAt {
         fn cancelled(&self) -> bool {
             self.1.load(Ordering::Relaxed)
         }
@@ -1675,7 +1675,7 @@ fn a_view_cancelled_while_its_lines_are_made_says_so_on_a_drawing() {
     with_mesh_cube(&mut mesh, [0.0, 0.0, 0.0], "cancel");
     for (mut s, stage) in [(block(), "hidden_lines"), (mesh, "dxf_occlusion")] {
         let watch = Arc::new(CancelAt(stage, AtomicBool::new(false)));
-        let e = solidcraft_kernel::watch::watching(watch, || s.execute(CMD, &json!({}))).err().map(|e| e.to_string()).unwrap_or_default();
+        let e = gensolid_kernel::watch::watching(watch, || s.execute(CMD, &json!({}))).err().map(|e| e.to_string()).unwrap_or_default();
         assert!(e.contains("drawing the view was cancelled") && !e.contains("DXF"), "{stage}: {e}");
     }
 }
@@ -1693,7 +1693,7 @@ fn the_meshs_chord_follows_the_scale() {
     assert!(e.contains("finer than 0.0001 mm") && e.contains("chord_mm 0.1"), "{e}");
     let v = snap(&mut s, json!({"scale": "1000:1", "chord_mm": 0.2}));
     assert!((v["status"]["model_chord_mm"].as_f64().unwrap() - 2e-4).abs() < 1e-15, "{v}");
-    let dxf = s.execute("file.export_view_dxf", &json!({"camera": solidcraft_viewport::Camera::default(), "tolerance": 2})).unwrap_err().to_string();
+    let dxf = s.execute("file.export_view_dxf", &json!({"camera": gensolid_viewport::Camera::default(), "tolerance": 2})).unwrap_err().to_string();
     assert!(dxf.contains("tolerance must be 0.0001..1 mm"), "{dxf}");
 }
 
@@ -1806,7 +1806,7 @@ fn seeded_views_of_the_sample_stay_in_bounds_and_apart() {
         assert!(!visible.is_empty(), "{p}");
         assert!(visible.iter().chain(&hidden).all(|seg| reach(seg).iter().all(inside)), "{p}: a line leaves the boundary");
         assert!(!hidden.iter().any(|h| visible.iter().any(|w| share_a_stretch(h, w))), "{p}: a stretch is both visible and hidden");
-        let scene: solidcraft_geom::paper::Scene = serde_json::from_value(v["scene"].clone()).unwrap();
+        let scene: gensolid_geom::paper::Scene = serde_json::from_value(v["scene"].clone()).unwrap();
         assert!(scene.validate().is_ok(), "{p}");
         let pieces = v["lines"].as_array().unwrap().iter().flat_map(|l| l["pieces"].as_array().unwrap()).count();
         assert_eq!(strokes(&v).len(), pieces, "{p}: a stroke per piece");
@@ -1971,7 +1971,7 @@ fn each_placements_hole_is_its_own_exact_circle() {
 
 /// Every stroke of `v`'s paper scene: its path, whether it is closed, and its width.
 fn strokes(v: &Value) -> Vec<(Vec<cad_values::Seg2>, bool, f64)> {
-    use solidcraft_geom::paper::{Item, Scene};
+    use gensolid_geom::paper::{Item, Scene};
     let scene: Scene = serde_json::from_value(v["scene"].clone()).unwrap();
     let items = scene.groups.into_iter().flat_map(|g| g.items);
     items
@@ -1999,8 +1999,8 @@ fn a_views_scene_is_its_visible_lines_as_strokes() {
     assert!(strokes.iter().all(|(_, closed, width)| !closed && *width == 0.5), "{v}");
     let length: f64 = strokes.iter().flat_map(|(path, _, _)| path).map(|seg| seg.start().dist(seg.end())).sum();
     assert!((length - 120.0).abs() < 1e-6, "{v}");
-    let scene: solidcraft_geom::paper::Scene = serde_json::from_value(v["scene"].clone()).unwrap();
-    let (svg, _) = solidcraft_io::paper::paper_svg(&scene.prepare().unwrap(), &NoPictures, DEFAULT_DPI).unwrap();
+    let scene: gensolid_geom::paper::Scene = serde_json::from_value(v["scene"].clone()).unwrap();
+    let (svg, _) = gensolid_io::paper::paper_svg(&scene.prepare().unwrap(), &NoPictures, DEFAULT_DPI).unwrap();
     let svg = String::from_utf8(svg).unwrap();
     let counts = (svg.matches("<g data-object=\"0\" data-kind=\"view\">").count(), svg.matches("<path").count());
     assert_eq!(counts, (1, strokes.len()), "{svg}");
@@ -2011,7 +2011,7 @@ fn a_views_scene_is_its_visible_lines_as_strokes() {
 /// those and only those. In `visible` the same view has no dashes.
 #[test]
 fn a_views_hidden_lines_are_dashed_strokes_under_its_outline() {
-    use solidcraft_geom::paper::{Dashes, Item, Scene};
+    use gensolid_geom::paper::{Dashes, Item, Scene};
     let mut s = block();
     run(&mut s, "solid.box", json!({"length": 40, "width": 10, "height": 10, "corner": [30, 40, 5], "operation": "cut", "targets": ["Block"]}));
     let v = snap(&mut s, json!({"scale": "1:1", "scene": true, "visual_style": "visible_hidden"}));
@@ -2037,7 +2037,7 @@ fn a_views_hidden_lines_are_dashed_strokes_under_its_outline() {
     }
     assert_eq!(dashed.0, 4, "{v}");
     assert!((dashed.1 - 100.0).abs() < 1e-6 && (solid - 240.0).abs() < 1e-6, "{dashed:?} {solid}");
-    let (svg, _) = solidcraft_io::paper::paper_svg(&scene.prepare().unwrap(), &NoPictures, DEFAULT_DPI).unwrap();
+    let (svg, _) = gensolid_io::paper::paper_svg(&scene.prepare().unwrap(), &NoPictures, DEFAULT_DPI).unwrap();
     let svg = String::from_utf8(svg).unwrap();
     // Under the round caps each dash is stroked a line width shorter about its middle: 2.75 and 1,
     // from 3.75 - 0.125 into the pattern.
@@ -2387,7 +2387,7 @@ fn a_reference_parts_arcs_stay_exact_inside_the_view_and_are_cut_at_its_edge() {
 /// dashed, 0.25 mm wide, before every solid stroke; with the reference parts in `visible`, not at all.
 #[test]
 fn a_scenes_hidden_reference_lines_are_dashed_by_their_own_style() {
-    use solidcraft_geom::paper::{Item, Scene};
+    use gensolid_geom::paper::{Item, Scene};
     let (mut s, _) = plate_and_block(-10.0);
     let mut dashed = |style: &str| {
         let v = snap(&mut s, json!({"view": "top", "scale": "1:1", "scene": true, "reference_style": style, "reference_shown_percent": 100}));
@@ -2854,9 +2854,9 @@ fn two_views_one_exploded_draw_differently_and_both_come_back() {
     let folder = crate::tests::Folder::new("exploded-views");
     let drawing = ids::encode(s.open_drawing.unwrap());
     run(&mut s, "drawing.close", json!({}));
-    run(&mut s, "file.save", json!({"path": folder.path("pair.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("pair.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("pair.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("pair.gensolid")}));
     assert_eq!(opened.doc.drawings, s.doc.drawings);
     run(&mut opened, "drawing.open", json!({"drawing": drawing}));
     assert!((width(&mut opened, assembled) - 40.0).abs() < 1e-6);
@@ -3255,7 +3255,7 @@ fn a_row_that_cant_be_put_on_the_design_is_a_placeholder() {
     run(&mut s, "drawing.close", json!({}));
     let row = std::sync::Arc::make_mut(s.doc_mut().configs.rows.iter_mut().find(|row| row.id == long).unwrap());
     row.cells[0] = "1/".into();
-    assert!(solidcraft_doc::format::read(&s.doc.to_json()).is_ok());
+    assert!(gensolid_doc::format::read(&s.doc.to_json()).is_ok());
     run(&mut s, "drawing.open", json!({"drawing": drawing}));
     assert_eq!(inspect_view(&mut s, front)["extents"]["provenance"], json!("not_configured"));
     assert_eq!(scene_entry(&mut s, front), (json!("placeholder"), json!("its configuration can't be applied to the design")));
@@ -3435,9 +3435,9 @@ fn two_views_one_posed_draw_differently_and_both_come_back() {
     let folder = crate::tests::Folder::new("posed-views");
     let drawing = ids::encode(s.open_drawing.unwrap());
     run(&mut s, "drawing.close", json!({}));
-    run(&mut s, "file.save", json!({"path": folder.path("hinge.solidcraft")}));
+    run(&mut s, "file.save", json!({"path": folder.path("hinge.gensolid")}));
     let mut opened = Session::default();
-    run(&mut opened, "doc.open", json!({"path": folder.path("hinge.solidcraft")}));
+    run(&mut opened, "doc.open", json!({"path": folder.path("hinge.gensolid")}));
     assert_eq!(opened.doc.drawings, s.doc.drawings);
     run(&mut opened, "drawing.open", json!({"drawing": drawing}));
     assert!((height(&mut opened, designed) - 40.0).abs() < 1e-6);
@@ -3758,7 +3758,7 @@ fn a_study_holds_only_the_values_it_keys_and_a_closed_loop_moves_the_rest() {
     let mut played = s.scratch();
     run(&mut played, "motion.play", json!({"study": "Swing", "step": 10}));
     let id = |name: &str| played.doc.assembly.joints.iter().find(|j| j.name == name).map(|j| j.id).unwrap();
-    let values = solidcraft_doc::joints::joint_values(&played.doc.assembly);
+    let values = gensolid_doc::joints::joint_values(&played.doc.assembly);
     let (want, yaw) = (values.get(&id("Slot")).cloned().unwrap(), values.get(&id("Yaw")).and_then(|v| v.first().copied()).unwrap());
     // Play moved the loop: the slot turned to 20° and the pin slid out to the fixture's closed form for the
     // clamp's turn, √(26² + 52² − 2·26·52 cos θ), 26.80 mm here, off the 26 mm it starts at.
@@ -3989,8 +3989,8 @@ fn a_change_of_paper_lists_the_views_it_leaves_outside_and_moves_none() {
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.undo", json!({}));
     let paper = s.drawing("test").unwrap().sheets[0].sheet;
-    assert_eq!(paper.size, solidcraft_geom::drawing_sheet::SheetSize::Custom { sides_mm: [322.5, 297.0] });
-    let rounding = sheet_set(&mut s, sheet, json!({"size": {"custom": {"sides_mm": [322.5 - solidcraft_geom::EPS / 2.0, 297.0]}}}));
+    assert_eq!(paper.size, gensolid_geom::drawing_sheet::SheetSize::Custom { sides_mm: [322.5, 297.0] });
+    let rounding = sheet_set(&mut s, sheet, json!({"size": {"custom": {"sides_mm": [322.5 - gensolid_geom::EPS / 2.0, 297.0]}}}));
     assert!(rounding.get("outside").is_none(), "within a rounding of the border is inside: {rounding}");
     run(&mut s, "edit.undo", json!({}));
     let added = run(&mut s, "drawing.sheet.add", json!({"size": {"standard": "a4"}, "orientation": "portrait"}));
@@ -4273,7 +4273,7 @@ fn a_position_on_the_views_own_sheet_is_a_move() {
 /// A section view of the front view of [`three_views`], cut along a horizontal line through the
 /// block's middle, its arrows down.
 fn with_section(s: &mut Session, front: u64) -> u64 {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     section_of(s, front, SectionKind::Full, &[[-40.0, 10.0], [40.0, 10.0]], ArrowSide::Right)
 }
 
@@ -4281,13 +4281,13 @@ fn with_section(s: &mut Session, front: u64) -> u64 {
 fn section_of(
     s: &mut Session,
     parent: u64,
-    kind: solidcraft_doc::drawing::cutting_line::SectionKind,
+    kind: gensolid_doc::drawing::cutting_line::SectionKind,
     points: &[[f64; 2]],
-    arrows: solidcraft_doc::drawing::cutting_line::ArrowSide,
+    arrows: gensolid_doc::drawing::cutting_line::ArrowSide,
 ) -> u64 {
-    use solidcraft_doc::drawing::cutting_line::CuttingLine;
+    use gensolid_doc::drawing::cutting_line::CuttingLine;
     let mut d = (**s.drawing("test").unwrap()).clone();
-    let id = d.allocate_id(&mut solidcraft_doc::ids::IdSource::seeded(13046)).unwrap();
+    let id = d.allocate_id(&mut gensolid_doc::ids::IdSource::seeded(13046)).unwrap();
     let line = CuttingLine::new(kind, points.iter().map(|p| Vec2::new(p[0], p[1])).collect(), arrows).unwrap();
     let (sheet, place) = (d.sheets[0].id, ViewPlace::At([150.0, 60.0]));
     let view = View {
@@ -4372,9 +4372,9 @@ fn a_section_view_inspects_copies_and_draws() {
     let half = section_of(
         &mut s,
         front,
-        solidcraft_doc::drawing::cutting_line::SectionKind::Half,
+        gensolid_doc::drawing::cutting_line::SectionKind::Half,
         &[[-40.0, 10.0], [50.0, 10.0], [50.0, 30.0]],
-        solidcraft_doc::drawing::cutting_line::ArrowSide::Right,
+        gensolid_doc::drawing::cutting_line::ArrowSide::Right,
     );
     edit_view(&mut s, cut, json!({"visual_style": "shaded"}));
     for undrawn in [cut, half] {
@@ -4428,7 +4428,7 @@ fn upright(lines: &crate::drawing_view::Lines, visibility: Visibility) -> BTreeS
 /// [`three_views_of`] them, and a section of the front view along an upright line through the hole,
 /// its arrows to the right.
 fn drilled_with_tab() -> (Session, [u64; 3], u64) {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let mut s = block();
     run(&mut s, "solid.cylinder", json!({"diameter": 10, "height": 22, "base": [50, 25, -1], "operation": "cut", "targets": ["Block"]}));
     run(&mut s, "solid.box", json!({"corner": [0, 0, 20], "length": 20, "width": 50, "height": 40, "body_name": "Tab"}));
@@ -4466,7 +4466,7 @@ fn a_full_section_view_draws_the_bodies_cut_along_its_line() {
 /// its own, while the parent's view still shares one copy's geometry between them.
 #[test]
 fn copies_of_a_part_are_cut_apart() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let (s, _) = two_cubes();
     let (mut s, [front, ..]) = three_views_of(s);
     let cut = section_of(&mut s, front, SectionKind::Full, &[[5.0, -10.0], [5.0, 20.0]], ArrowSide::Right);
@@ -4484,7 +4484,7 @@ fn copies_of_a_part_are_cut_apart() {
 /// plate is cut where the line crosses it, and the block over it, a reference part, isn't.
 #[test]
 fn reference_parts_are_not_cut() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let (s, _) = plate_and_block(5.0);
     let (mut s, [front, ..]) = three_views_of(s);
     let cut = section_of(&mut s, front, SectionKind::Full, &[[35.0, -10.0], [35.0, 30.0]], ArrowSide::Right);
@@ -4500,7 +4500,7 @@ fn reference_parts_are_not_cut() {
 /// A mesh body has no faces to cut: a section draws it whole beside the cut block, and says so.
 #[test]
 fn a_mesh_body_is_drawn_uncut_and_said_so() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let mut s = block();
     with_mesh_cube(&mut s, [60.0, 10.0, 30.0], "section");
     let (mut s, [front, ..]) = three_views_of(s);
@@ -4512,7 +4512,7 @@ fn a_mesh_body_is_drawn_uncut_and_said_so() {
 /// A line that keeps none of the parts gives the placeholder, and says why.
 #[test]
 fn a_line_that_keeps_none_of_the_parts_shows_the_placeholder() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let (mut s, [front, ..]) = three_views();
     let cut = section_of(&mut s, front, SectionKind::Full, &[[-40.0, 0.0], [40.0, 0.0]], ArrowSide::Right);
     let view = crate::drawing_view::drawn_view(&s, s.drawing("test").unwrap(), cut).unwrap();
@@ -4525,7 +4525,7 @@ fn a_line_that_keeps_none_of_the_parts_shows_the_placeholder() {
 /// and their sheet draws its other views.
 #[test]
 fn other_sections_and_shaded_ones_wait() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let (mut s, [front, ..]) = three_views();
     let half = section_of(&mut s, front, SectionKind::Half, &[[-40.0, 10.0], [50.0, 10.0], [50.0, 30.0]], ArrowSide::Right);
     let full = with_section(&mut s, front);
@@ -4766,8 +4766,8 @@ fn flat_strokes(s: &Session, id: u64) -> (Vec<(Vec<cad_values::Seg2>, Option<Vec
     let built = crate::drawing_scene::build(s, d, sheet).unwrap();
     let status = built.views.iter().find(|v| v.view == id).unwrap().status.clone();
     let items = built.scene.groups.iter().filter(|g| g.object == id).flat_map(|g| &g.items);
-    let stroke = |item: &solidcraft_geom::paper::Item| match item {
-        solidcraft_geom::paper::Item::Stroke { path, pattern, .. } => Some((path.clone(), pattern.as_ref().map(|p| p.lengths_mm.clone()))),
+    let stroke = |item: &gensolid_geom::paper::Item| match item {
+        gensolid_geom::paper::Item::Stroke { path, pattern, .. } => Some((path.clone(), pattern.as_ref().map(|p| p.lengths_mm.clone()))),
         _ => None,
     };
     (items.filter_map(stroke).collect(), status)
@@ -4858,12 +4858,12 @@ fn a_flat_pattern_view_is_never_exploded_posed_or_configured() {
     let e = edit_refused(&mut s, id, json!({"shows": "design"}));
     assert!(e.contains("whatever the browser shows"), "{e}");
     assert_eq!((s.drawing("test").unwrap().clone(), s.undo.len()), (record.clone(), steps));
-    let cases: [(fn(&mut solidcraft_doc::drawing_view::ViewOverrides), &str); 4] = [
+    let cases: [(fn(&mut gensolid_doc::drawing_view::ViewOverrides), &str); 4] = [
         (|o| o.exploded = Some(Exploded::View(1)), "a flat pattern view is never exploded: it draws one body's flat"),
         (|o| o.pose = Some(Pose::Study(StudyStep { id: 1, step: 0 })), "a flat pattern view has no position: it draws one body's flat"),
         (|o| o.configuration = Some(ViewConfiguration::Row(1)), configured),
         (
-            |o| o.shows = Some(solidcraft_doc::drawing_view::Shows::Design),
+            |o| o.shows = Some(gensolid_doc::drawing_view::Shows::Design),
             "a flat pattern view draws its body's flat whatever the browser shows: it can't show only what the design shows",
         ),
     ];
@@ -4927,13 +4927,13 @@ fn nothing_on_a_flat_pattern_view_points_at_the_model() {
         let at = d.dimensions.iter().position(|r| r.id == dimension).unwrap();
         Arc::make_mut(&mut d.dimensions[at]).view = flat;
         let at = d.notes.index_of(noted).unwrap();
-        if let Some(solidcraft_doc::drawing::note::Anchor::Edge { view, .. }) = d.notes.get_mut(at).map(|note| &mut Arc::make_mut(note).anchor) {
+        if let Some(gensolid_doc::drawing::note::Anchor::Edge { view, .. }) = d.notes.get_mut(at).map(|note| &mut Arc::make_mut(note).anchor) {
             *view = flat;
         }
         // No command puts a balloon there, and this design has no placed part: one saved by hand.
-        let id = d.allocate_id(&mut solidcraft_doc::ids::IdSource::seeded(13030)).unwrap();
-        let edge = solidcraft_doc::drawing::dimension::ModelEdge { body: "Plate".into(), origin_feature: 1, name: "F1:side".into(), path: vec![7] };
-        d.balloons.add([Arc::new(solidcraft_doc::drawing::balloon::Balloon {
+        let id = d.allocate_id(&mut gensolid_doc::ids::IdSource::seeded(13030)).unwrap();
+        let edge = gensolid_doc::drawing::dimension::ModelEdge { body: "Plate".into(), origin_feature: 1, name: "F1:side".into(), path: vec![7] };
+        d.balloons.add([Arc::new(gensolid_doc::drawing::balloon::Balloon {
             id,
             view: flat,
             edge,
@@ -4973,7 +4973,7 @@ fn nothing_on_a_flat_pattern_view_points_at_the_model() {
 /// stroke the scene takes across an A0 sheet.
 #[test]
 fn bend_lines_are_long_dashes_with_one_and_two_dots_in_every_group() {
-    use solidcraft_geom::paper::{Dashes, Group, Item, ObjectKind, Scene};
+    use gensolid_geom::paper::{Dashes, Group, Item, ObjectKind, Scene};
     let groups = [LineGroup::Mm0_25, LineGroup::Mm0_35, LineGroup::Mm0_5, LineGroup::Mm0_7, LineGroup::Mm1, LineGroup::Mm1_4, LineGroup::Mm2];
     let path = vec![cad_values::Seg2::Line { a: Vec2::new(10.0, 10.0), b: Vec2::new(1180.0, 830.0) }];
     for group in groups {
@@ -5007,7 +5007,7 @@ fn a_bend_line_has_its_long_dash_at_its_middle() {
     let built = crate::drawing_scene::build(&s, d, d.view(id).unwrap().sheet).unwrap();
     let mut bends = 0;
     for item in built.scene.groups.iter().filter(|g| g.object == id).flat_map(|g| &g.items) {
-        let solidcraft_geom::paper::Item::Stroke { path, pattern: Some(dashes), .. } = item else { continue };
+        let gensolid_geom::paper::Item::Stroke { path, pattern: Some(dashes), .. } = item else { continue };
         let period: f64 = dashes.lengths_mm.iter().sum();
         let length: f64 = path.iter().map(cad_values::Seg2::length).sum();
         let off = ((dashes.phase_mm + length / 2.0).rem_euclid(period) - dashes.lengths_mm[0] / 2.0).abs();
@@ -5565,8 +5565,8 @@ fn flat_texts(s: &Session, id: u64) -> Vec<(String, Vec2, f64)> {
     let d = s.drawing("test").unwrap();
     let built = crate::drawing_scene::build(s, d, d.view(id).unwrap().sheet).unwrap();
     let items = built.scene.groups.iter().filter(|g| g.object == id).flat_map(|g| &g.items);
-    let text = |item: &solidcraft_geom::paper::Item| match item {
-        solidcraft_geom::paper::Item::Text(run) => Some((run.text.clone(), run.origin, run.angle)),
+    let text = |item: &gensolid_geom::paper::Item| match item {
+        gensolid_geom::paper::Item::Text(run) => Some((run.text.clone(), run.origin, run.angle)),
         _ => None,
     };
     items.filter_map(text).collect()
@@ -5606,9 +5606,9 @@ fn a_flat_view_is_the_same_after_saving_and_opening() {
     let mut s = sheet_plate();
     let (id, _) = flat_view(&mut s, json!({"sheet": "Sheet 1", "scale": "1:1", "turn": 90}));
     let drawing = json!({"drawing": ids::encode(s.open_drawing.unwrap())});
-    let dir = std::env::temp_dir().join(format!("solidcraft-flat-view-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-flat-view-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(format!("part.{}", solidcraft_io::DESIGN_EXT));
+    let path = dir.join(format!("part.{}", gensolid_io::DESIGN_EXT));
     run(&mut s, "file.save_as", json!({"path": path}));
     let mut opened = Session::default();
     run(&mut opened, "doc.open", json!({"path": path}));
@@ -5640,7 +5640,7 @@ fn a_drawn_section_keeps_a_parent_views_centre_line() {
 /// draws as the same view written into the drawing by hand does.
 #[test]
 fn a_section_view_is_made_along_its_line() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, CuttingLine, SectionKind};
     let (mut s, [front, ..], by_hand) = drilled_with_tab();
     let line = json!({"kind": "full", "points": [[50.0, -10.0], [50.0, 70.0]], "arrows": "right"});
     let (made, id) = create(&mut s, SECTION, json!({"parent": ids::encode(front), "line": line, "place": {"at": [150.0, 60.0]}}));
@@ -6169,7 +6169,7 @@ fn an_offset_shaft_thread_has_a_limit_line_at_each_end() {
 /// `s`'s front view at 1:2 ([`three_views_of`]) and a full section of it along the line through
 /// `points` on its plane (x along the model's x, y up its z), its arrows to the right.
 fn front_section(s: Session, points: &[[f64; 2]]) -> (Session, u64) {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let (mut s, [front, ..]) = three_views_of(s);
     let cut = section_of(&mut s, front, SectionKind::Full, points, ArrowSide::Right);
     (s, cut)
@@ -6395,7 +6395,7 @@ fn a_full_section_through_a_bore_and_pocket_hatches_only_material() {
 /// drill, so the root lines lie on it, as ISO 6410 draws a cut internal thread.
 #[test]
 fn a_cut_tapped_hole_draws_its_thread_over_the_hatching() {
-    use solidcraft_doc::drawing::thread_lines::ThreadStroke;
+    use gensolid_doc::drawing::thread_lines::ThreadStroke;
     let (s, cut) = front_section(tapped_block(), &[[20.0, -10.0], [20.0, 30.0]]);
     let (_, _, lines) = drawn_lines(&s, cut);
     let edges = upright(&lines, Visibility::Visible);
@@ -6471,9 +6471,9 @@ fn a_cut_along_a_mating_face_hatches_no_uncut_face() {
 /// `s`'s bodies written to STEP and read back as the one feature of a new design, as an imported
 /// part arrives: no modelling history of its own.
 fn imported(s: &Session) -> Session {
-    let step = solidcraft_io::export(&s.model.state(), &[], solidcraft_io::Format::Step, "Parts").unwrap();
-    let imported = solidcraft_io::step_import_feature(&step, "parts.step").unwrap();
-    let mut doc = solidcraft_doc::Document::new("Imported parts");
+    let step = gensolid_io::export(&s.model.state(), &[], gensolid_io::Format::Step, "Parts").unwrap();
+    let imported = gensolid_io::step_import_feature(&step, "parts.step").unwrap();
+    let mut doc = gensolid_doc::Document::new("Imported parts");
     let import = doc.add_feature(imported.kind, None).unwrap();
     doc.feature_mut(import).unwrap().body_names = imported.body_names;
     Session::new(doc)
@@ -6698,7 +6698,7 @@ fn a_turned_views_notes_and_balloons_turn_with_it() {
 fn a_view_with_an_auxiliary_view_isnt_turned() {
     let (mut s, [front, _, _]) = three_views();
     let mut d = (**s.drawing("test").unwrap()).clone();
-    let id = d.allocate_id(&mut solidcraft_doc::ids::IdSource::seeded(13044)).unwrap();
+    let id = d.allocate_id(&mut gensolid_doc::ids::IdSource::seeded(13044)).unwrap();
     let kind = ViewKind::Auxiliary { parent: front, toward: [0.0, 1.0] };
     let sheet = d.sheets[0].id;
     let settings = ViewOverrides::default();
@@ -6748,7 +6748,7 @@ fn a_detail_view_and_a_turned_view_are_kept_apart() {
 /// cut edges are drawn visible.
 #[test]
 fn a_section_drawn_from_the_mesh_draws_the_cut_body() {
-    use solidcraft_doc::drawing::cutting_line::{ArrowSide, SectionKind};
+    use gensolid_doc::drawing::cutting_line::{ArrowSide, SectionKind};
     let mut s = block();
     run(&mut s, "solid.cylinder", json!({"diameter": 8.5, "height": 22, "base": [50, 25, -1], "operation": "cut", "targets": ["Block"]}));
     run(&mut s, "solid.thread", json!({"face": [54.25, 25, 10], "designation": "M10", "modeled": true}));
@@ -6942,7 +6942,7 @@ fn a_view_of_a_linked_design_cant_follow_its_eyes() {
     let (_, view) = create(&mut s, BASE, json!({"sheet": sheet, "scale": "1:1", "position_mm": [200, 150]}));
     let mut d = (**s.drawing("test").unwrap()).clone();
     let linked = d.sources.iter().map(|source| source.id).max().unwrap() + 1;
-    d.sources.push(solidcraft_doc::drawing::Source { id: linked, path: Some("plate.solidcraft".into()) });
+    d.sources.push(gensolid_doc::drawing::Source { id: linked, path: Some("plate.gensolid".into()) });
     let mut record = View::clone(d.view(view).unwrap());
     if let ViewKind::Base { source, .. } = &mut record.kind {
         *source = linked;
@@ -7045,7 +7045,7 @@ fn the_assembly_sheets_views_keep_what_they_show_through_the_model() {
     expect(&mut s, "delete undone", as_made);
 
     // Saved and opened again: the same record and the same sizes.
-    let mut opened = crate::drawing_scene::tests::reopened(&mut s, drawing, "assembly.solidcraft");
+    let mut opened = crate::drawing_scene::tests::reopened(&mut s, drawing, "assembly.gensolid");
     assert_eq!(opened.drawing("test").unwrap().to_json().unwrap(), authored, "opened again");
     expect(&mut opened, "opened again", as_made);
 }

@@ -1,25 +1,25 @@
 //! The About dialog's resize grip: dragging it keeps the dialog's corner under the pointer, the arrow
 //! keys keep resizing while the grip is focused, and a short window scrolls the About tab so Close
 //! stays in view.
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp};
+use geneffect_engine::Session;
+use geneffect_ui_egui::{Dialog, GenEffectApp};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
-fn about(size: egui::Vec2) -> Harness<'static, EffectcraftApp> {
+fn about(size: egui::Vec2) -> Harness<'static, GenEffectApp> {
     let mut session = Session::default();
     session.prefs.disk.disk_cache_enabled = false;
     let mut h =
-        Harness::builder().with_size(size).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| EffectcraftApp::new(session));
+        Harness::builder().with_size(size).with_context_setup(geneffect_ui_egui::framework::install_headless).build_eframe(|_| GenEffectApp::new(session));
     h.run_steps(3);
     h.state_mut().dialog = Some(Dialog::About);
     h.run_steps(4);
     h
 }
 
-fn grip(h: &Harness<'_, EffectcraftApp>) -> Pos2 {
+fn grip(h: &Harness<'_, GenEffectApp>) -> Pos2 {
     h.get_by_role_and_label(Role::Button, "Resize dialog").rect().center()
 }
 

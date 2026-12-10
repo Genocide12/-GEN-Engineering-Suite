@@ -6,9 +6,9 @@
 use craft::menu::{LanguageChoice, ThemeChoice};
 use serde_json::{Value, json};
 
-use filmcraft_project::{ClipId, marked_end};
+use genfilm_project::{ClipId, marked_end};
 
-use crate::FilmcraftApp;
+use crate::GenFilmApp;
 use crate::dock::PanelKind;
 use crate::state::{Mode, Tool};
 
@@ -191,15 +191,15 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("mode.import", "Import", [], None),
     uic!("mode.edit", "Edit", [], None),
     uic!("mode.export", "Export", ["File", "Export"], Some("Cmd+M")),
-    uic!("help.discord", "Join the ArtCraft Discord…", ["Help"], None),
-    uic!("help.website", "ArtCraft Website", ["Help"], None),
-    uic!("help.appPage", "FilmCraft on getartcraft.com", ["Help"], None),
-    uic!("help.github", "FilmCraft on GitHub", ["Help"], None),
+    uic!("help.discord", "Join the GenArt Discord…", ["Help"], None),
+    uic!("help.website", "GenArt Website", ["Help"], None),
+    uic!("help.appPage", "GenFilm on getgenart.com", ["Help"], None),
+    uic!("help.github", "GenFilm on GitHub", ["Help"], None),
     uic!("help.reportIssue", "Report an Issue…", ["Help"], None),
     uic!("help.revealLogFiles", "Reveal Log Files…", ["Help"], None),
     uic!("help.systemCompatibilityReport", "System Compatibility Report…", ["Help"], None),
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
-    uic!("app.about", "About FilmCraft", ["Help"], None),
+    uic!("app.about", "About GenFilm", ["Help"], None),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -253,7 +253,7 @@ pub fn panel_command_id(p: PanelKind) -> String {
 }
 
 /// Explicit monitor parameters override keyboard focus.
-pub fn targets_source(app: &FilmcraftApp, params: &Value) -> bool {
+pub fn targets_source(app: &GenFilmApp, params: &Value) -> bool {
     match params.get("monitor").and_then(Value::as_str) {
         Some("source") => true,
         Some(_) => false,
@@ -265,8 +265,8 @@ pub fn targets_source(app: &FilmcraftApp, params: &Value) -> bool {
 /// frame, opens that marker's Edit Marker dialog instead of stacking a second marker there.
 /// `markers.add` sent through `engine.execute` always adds, so scripts and agents get the marker
 /// they ask for.
-fn open_marker_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Value> {
-    let color_command = filmcraft_engine::marker_color_commands::color_of(id).is_some();
+fn open_marker_at_playhead(app: &mut GenFilmApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Value> {
+    let color_command = genfilm_engine::marker_color_commands::color_of(id).is_some();
     if id != "markers.add" && !color_command {
         return None;
     }
@@ -283,7 +283,7 @@ fn open_marker_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str
 }
 
 /// Run the command `id`: the one entry point of menus, shortcuts and the control channel.
-pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke(app: &mut GenFilmApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     invoke_with_paste(app, ctx, id, params, None)
 }
 
@@ -291,7 +291,7 @@ pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Val
 /// `clip_dialogs::route`, `menu_dialogs::route`, `media_browser::route`, `graphics_templates::route`,
 /// then the area arms and the engine. `pasted` is the clipboard content a paste fired with.
 pub fn invoke_with_paste(
-    app: &mut FilmcraftApp,
+    app: &mut GenFilmApp,
     ctx: &egui::Context,
     id: &str,
     params: Value,
@@ -314,7 +314,7 @@ fn text_field_chord(id: &str) -> Option<craft::keymap::Chord> {
 }
 
 /// The selected clips, in selection order, each with its link before a `clip.link`.
-fn selected_links(app: &FilmcraftApp) -> Vec<(ClipId, Option<u64>)> {
+fn selected_links(app: &GenFilmApp) -> Vec<(ClipId, Option<u64>)> {
     let Some(seq) = app.session.active_sequence() else { return Vec::new() };
     app.session.state.selection.iter().map(|c| (*c, seq.find_item(*c).and_then(|(_, i)| i.link))).collect()
 }
@@ -324,7 +324,7 @@ fn selected_links(app: &FilmcraftApp) -> Vec<(ClipId, Option<u64>)> {
 /// with any unlinked clip that was selected too. That is the clip that was clicked (linked
 /// selection adds its partners after it), so the break shows and a drag moves it alone. The
 /// command itself leaves the selection alone, for scripts and agents (`engine.execute`).
-fn keep_one_clip_per_broken_link(app: &mut FilmcraftApp, before: &[(ClipId, Option<u64>)]) {
+fn keep_one_clip_per_broken_link(app: &mut GenFilmApp, before: &[(ClipId, Option<u64>)]) {
     let (mut links, mut keep) = (Vec::new(), Vec::new());
     for (clip, link) in before {
         if let Some(l) = link {
@@ -341,7 +341,7 @@ fn keep_one_clip_per_broken_link(app: &mut FilmcraftApp, before: &[(ClipId, Opti
 /// After an Unlink, make `keep` the clip selection without linked selection (a partner that shares
 /// a group would come back) and without touching the selected captions (replacing the selection
 /// would clear them): deselect the other clips and add any of `keep` not yet selected.
-fn select_clips_exactly(app: &mut FilmcraftApp, keep: &[ClipId]) {
+fn select_clips_exactly(app: &mut GenFilmApp, keep: &[ClipId]) {
     let ids = |v: Vec<ClipId>| v.into_iter().map(|c| c.0).collect::<Vec<_>>();
     let selected = app.session.state.selection.clone();
     let off = ids(selected.iter().copied().filter(|c| !keep.contains(c)).collect());
@@ -362,7 +362,7 @@ fn select_clips_exactly(app: &mut FilmcraftApp, keep: &[ClipId]) {
 }
 
 /// Export owns the transport even if Source had focus before changing workspaces.
-fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -> Option<&'a str> {
+fn export_preview_command<'a>(app: &GenFilmApp, id: &'a str, params: &Value) -> Option<&'a str> {
     if id.starts_with("export.preview.") {
         return Some(id);
     }
@@ -380,12 +380,12 @@ fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -
 }
 
 /// Execute a UI or engine command by id.
-pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke_command(app: &mut GenFilmApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     route(app, ctx, id, params, None)
 }
 
 /// The generation of the command catalog: it moves with the shortcuts and the interface language.
-pub(crate) fn catalog_generation(app: &FilmcraftApp) -> u64 {
+pub(crate) fn catalog_generation(app: &GenFilmApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     app.session.shortcuts.revision().hash(&mut hash);
@@ -399,13 +399,13 @@ pub(crate) fn catalog_generation(app: &FilmcraftApp) -> u64 {
 
 /// The one command catalog: ids, labels, menu paths and kinds from the menu tables, bindings and
 /// scopes from the shortcuts catalog; its revision moves with the shortcuts and the language.
-pub(crate) fn catalog(app: &FilmcraftApp) -> Result<craft::ui::runtime::commands::AppCatalog, craft::ui::runtime::commands::CommandDefError> {
+pub(crate) fn catalog(app: &GenFilmApp) -> Result<craft::ui::runtime::commands::AppCatalog, craft::ui::runtime::commands::CommandDefError> {
     use craft::keymap::{CommandDef, CommandRef, Scope};
     use craft::ui::runtime::commands::{AppCatalog, TypingRule};
     let mut defs = app.session.shortcuts.catalog();
     let mut known: std::collections::HashSet<String> = defs.iter().map(|d| d.command.id.clone()).collect();
     let tables = || {
-        let engine = filmcraft_engine::command_specs().iter().map(|c| (c.id, c.menu));
+        let engine = genfilm_engine::command_specs().iter().map(|c| (c.id, c.menu));
         engine.chain(UI_COMMANDS.iter().chain(crate::panels::keyboard::COMMANDS).map(|c| (c.id, c.menu)))
     };
     let paths: std::collections::HashMap<&str, &[&str]> = tables().filter(|(_, menu)| !menu.is_empty()).collect();
@@ -438,7 +438,7 @@ pub(crate) fn catalog(app: &FilmcraftApp) -> Result<craft::ui::runtime::commands
     // them out; without a definition the panel would show the command's id
     let caption_tools = crate::panels::text::CAPTION_GLYPHS.iter().map(|(id, _)| id);
     for &id in crate::panels::lumetri::PANEL_COMMANDS.iter().chain(crate::panels::text::PANEL_COMMANDS).chain(caption_tools) {
-        if let Some(spec) = filmcraft_engine::find_command(id)
+        if let Some(spec) = genfilm_engine::find_command(id)
             && known.insert(id.to_string())
         {
             defs.push(CommandDef::new(CommandRef::new(id), spec.label, Scope::app()));
@@ -484,7 +484,7 @@ pub(crate) fn text_keeps_enabled(id: &str, field: bool) -> bool {
 }
 
 /// Whether the command `id` can run now, and its check mark when it is a toggle or a choice.
-pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
+pub(crate) fn state_of(app: &GenFilmApp, id: &str) -> (bool, Option<bool>) {
     let st = &app.session.state;
     let timeline = &app.ui.timeline;
     let checked = match id {
@@ -509,7 +509,7 @@ pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
         // imported onto Home), with the app's settings and help.
         _ if !app.project_open() && !runs_without_project(id) => false,
         // the one source the Text panel's action, the menu and the control channel read
-        "transcript.generate" => crate::panels::text::transcript::filmcraft_speech_available(app),
+        "transcript.generate" => crate::panels::text::transcript::genfilm_speech_available(app),
         // the clip the Color Grading panel shows, with its grade on: what Export .cube… exports
         "lumetri.exportCube" => crate::panels::lumetri::graded_clip(app).is_some(),
         "file.clearRecent" => !app.session.prefs.general.recent_projects.is_empty(),
@@ -523,7 +523,7 @@ pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
             crate::panels::script::history_enabled(app, id).unwrap_or(false)
         }
         "source.insert" | "source.overwrite" if crate::panels::script::example_visible(app) => false,
-        _ if filmcraft_engine::find_command(id).is_some() => app.session.is_enabled(id),
+        _ if genfilm_engine::find_command(id).is_some() => app.session.is_enabled(id),
         _ => true,
     };
     (enabled, checked)
@@ -531,11 +531,11 @@ pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
 
 /// The enabled, checked and toggle state of every command, including `mixer.meterInputOnly` and
 /// the Media Browser's commands.
-pub(crate) fn command_states(app: &FilmcraftApp) -> craft::ui::runtime::commands::CommandStates {
+pub(crate) fn command_states(app: &GenFilmApp) -> craft::ui::runtime::commands::CommandStates {
     use craft::keymap::CommandRef;
     use craft::ui::runtime::commands::{CommandState, CommandStates};
     let mut states = CommandStates::new();
-    let ids = filmcraft_engine::command_specs()
+    let ids = genfilm_engine::command_specs()
         .iter()
         .map(|c| c.id)
         .chain(UI_COMMANDS.iter().chain(crate::panels::keyboard::COMMANDS).map(|c| c.id))
@@ -560,7 +560,7 @@ pub(crate) fn command_states(app: &FilmcraftApp) -> craft::ui::runtime::commands
 }
 
 /// The interface language `language`, saved as `pref` (`"system"` for Automatic).
-fn set_language(app: &mut FilmcraftApp, ctx: &egui::Context, code: &str, pref: &str) -> Result<Value, String> {
+fn set_language(app: &mut GenFilmApp, ctx: &egui::Context, code: &str, pref: &str) -> Result<Value, String> {
     if !crate::appearance::covers_language(ctx, code) {
         if code == "hi" {
             let message =
@@ -589,7 +589,7 @@ fn saved_theme(id: &craft::theme::ThemeId, dark: bool) -> Option<&'static str> {
 
 /// The Lined Script's hold on Source (#5364): a take's Play or Record pass, and Help's private example monitor. Gives
 /// the result of a command it ran; `None` leaves the command to `route`, with `params` aimed at Source while a pass runs.
-fn route_script_transport(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &mut Value) -> Option<Result<Value, String>> {
+fn route_script_transport(app: &mut GenFilmApp, ctx: &egui::Context, id: &str, params: &mut Value) -> Option<Result<Value, String>> {
     // A take's Play or Record pass owns Source's transport: Space in the Lined Script stops or restarts that pass.
     if id == "playback.toggle"
         && params.get("monitor").is_none()
@@ -608,7 +608,7 @@ fn route_script_transport(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str,
     }
     let source_target = targets_source(app, params);
     let source_marker =
-        filmcraft_engine::source_monitor::source_command(id) && params.get("target").and_then(Value::as_str).map_or(source_target, |target| target == "source");
+        genfilm_engine::source_monitor::source_command(id) && params.get("target").and_then(Value::as_str).map_or(source_target, |target| target == "source");
     let example_transport = id.starts_with("source.playback.")
         || id == "source.setPlayhead"
         || source_marker
@@ -663,7 +663,7 @@ pub(crate) fn runs_without_project(id: &str) -> bool {
 }
 
 fn route(
-    app: &mut FilmcraftApp,
+    app: &mut GenFilmApp,
     ctx: &egui::Context,
     id: &str,
     params: Value,
@@ -685,7 +685,7 @@ fn route(
 }
 
 fn route_command(
-    app: &mut FilmcraftApp,
+    app: &mut GenFilmApp,
     ctx: &egui::Context,
     id: &str,
     mut params: Value,
@@ -705,7 +705,7 @@ fn route_command(
     }
     if id == "script.openPanel" {
         let item = params.get("item").and_then(Value::as_u64).ok_or("script.openPanel needs an item")?;
-        if app.session.project.item(filmcraft_project::ItemId(item)).and_then(|item| item.as_script()).is_none() {
+        if app.session.project.item(genfilm_project::ItemId(item)).and_then(|item| item.as_script()).is_none() {
             return Err("that project item is not a script".into());
         }
         crate::panels::script::activate_tab(app, Some(item));
@@ -715,7 +715,7 @@ fn route_command(
     if id == "script.findInScript" {
         let source =
             params.get("item").and_then(Value::as_u64).or_else(|| app.session.state.project_selection.first().map(|id| id.0)).ok_or("select a project clip")?;
-        return crate::panels::script::find_source(app, filmcraft_project::ItemId(source));
+        return crate::panels::script::find_source(app, genfilm_project::ItemId(source));
     }
     if id == "script.addMarkAtSelection" {
         return crate::panels::script::add_mark_at_selection(app);
@@ -824,7 +824,7 @@ fn route_command(
     // Sequence Settings… answers the settings it would have shown.
     let menu = !app.engine_call;
     if !menu && id == "sequence.settings" && (params.is_null() || params.as_object().is_some_and(|m| m.is_empty())) {
-        filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+        genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
         let seq = app.session.execute("sequence.inspect", json!({})).map_err(|e| e.to_string())?;
         return Ok(json!({"settings": seq["settings"]}));
     }
@@ -845,7 +845,7 @@ fn route_command(
     {
         object.insert("bin".into(), json!(bin));
     }
-    if filmcraft_engine::source_monitor::source_command(id) && targets_source(app, &params) && params.get("target").is_none() {
+    if genfilm_engine::source_monitor::source_command(id) && targets_source(app, &params) && params.get("target").is_none() {
         let object = params.as_object_mut().ok_or("command parameters must be an object")?;
         object.insert("target".into(), json!("source"));
     }
@@ -1031,7 +1031,7 @@ fn route_command(
         "playhead.stepBack" | "playhead.stepForward" | "playhead.stepBack5" | "playhead.stepForward5" if targets_source(app, &params) => {
             app.stop_source();
             let item = app.session.state.source_item.ok_or("Open a Source clip first")?;
-            let view = filmcraft_engine::clip_ops::source_view(&app.session, item).ok_or("Source clip is unavailable")?;
+            let view = genfilm_engine::clip_ops::source_view(&app.session, item).ok_or("Source clip is unavailable")?;
             let count = if id.ends_with('5') { i64::from(app.session.prefs.playback.step_many_frames) } else { 1 };
             let direction = if id.contains("Back") { -1 } else { 1 };
             let time = if view.rate.frame_duration().0 == 0 {
@@ -1193,52 +1193,52 @@ fn route_command(
         "help.shortcuts" | "app.keyboardShortcuts" => return crate::panels::shortcuts::open(app, ctx),
         // File ▸ Export ▸ AAF… / OMF… open their settings dialogs; with a path they export directly.
         "file.exportAaf" | "file.exportOmf" if menu && params.get("path").is_none() => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::interchange_export::open(app, ctx, id);
         }
         // File ▸ Export ▸ Captions… (and the Text panel's Export captions…) opens the caption export
         // settings (#3365); with a path it exports directly.
         "captions.export" if menu && params.get("path").is_none() => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::caption_export::open(app, ctx, &params);
         }
         // File ▸ Export ▸ Media… opens the Export mode, like ⌘M (#382); with a path it exports directly.
         "file.exportMedia" if menu && params.get("path").is_none() => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             app.set_mode(Mode::Export);
             return Ok(json!({"mode": "export"}));
         }
         // Audio Gain from the menu or G opens the dialog; with params it applies directly.
         "clip.audioGain" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command("clip.audioGain").map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command("clip.audioGain").map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::dialogs::open_audio_gain(app, ctx);
         }
         // Colour dialogs from the menus; with params the engine command applies directly.
         "clip.interpretFootage" if menu && params.get("colorSpace").is_none() && params.get("pixelAspect").is_none() => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::color_dialogs::open_interpret(app, ctx, &params);
         }
         // Remix Properties… from the menu opens the dialog; with params it applies directly.
         "clip.remix.properties" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::remix::open(app, ctx);
         }
         // Add Tracks… from the menu opens the dialog (new tracks after the last ones, as Premiere
         // offers); with params it adds the tracks directly.
         "sequence.addTracks" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             crate::panels::track_dialogs::open_add(app, ctx);
             return Ok(json!({"dialog": "addTracks"}));
         }
         "sequence.deleteTracks" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             crate::panels::track_dialogs::open_delete(app, ctx);
             return Ok(json!({"dialog": "deleteTracks"}));
         }
         // Sequence Settings… from the menu opens the dialog; with params the engine command applies
         // them directly.
         "sequence.settings" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             crate::panels::sequence_settings::open(app, ctx);
             return Ok(json!({"dialog": "sequenceSettings"}));
         }
@@ -1249,7 +1249,7 @@ fn route_command(
             return Ok(json!({"dialog": "newSequence"}));
         }
         "sequence.colorSettings" if menu && params.as_object().is_none_or(|m| m.is_empty()) => {
-            filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
+            genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::color_dialogs::open_sequence(app, ctx);
         }
         // New Bin from menus, shortcuts and the Project panel asks for the name (inline rename);
@@ -1364,13 +1364,13 @@ fn route_command(
 
 // Keep the write outcome for apply_language, which runs when the in-memory preference takes
 // effect in the UI. An unrelated status message is not necessarily about this write.
-fn execute_engine(app: &mut FilmcraftApp, id: &str, params: Value) -> Result<Value, filmcraft_engine::EngineError> {
+fn execute_engine(app: &mut GenFilmApp, id: &str, params: Value) -> Result<Value, genfilm_engine::EngineError> {
     let writes_language = id == "prefs.set" && (params["key"] == "general.interfaceLanguage" || params["values"].get("general.interfaceLanguage").is_some());
     let executed = app.session.execute(id, params);
     if writes_language {
         match &executed {
             Ok(_) => app.hindi_pref_save_error = None,
-            Err(filmcraft_engine::EngineError::Other(error))
+            Err(genfilm_engine::EngineError::Other(error))
                 if app.session.prefs.general.interface_language == "hi"
                     && app.applied_prefs.as_ref().is_none_or(|prefs| prefs.general.interface_language != "hi") =>
             {
@@ -1399,7 +1399,7 @@ fn parks_playhead(id: &str) -> bool {
 }
 
 /// Tell the status bar where a project save went (File ▸ Save, Save As, Save a Copy).
-pub(crate) fn saved_status(app: &mut FilmcraftApp, id: &str, path: &str) {
+pub(crate) fn saved_status(app: &mut GenFilmApp, id: &str, path: &str) {
     match id {
         "file.save" | "file.saveAs" | "file.saveAll" => app.ui.status = tlf!("Project saved to {path}", path),
         "file.saveCopy" => app.ui.status = tlf!("Copy of the project saved to {path}", path),
@@ -1417,7 +1417,7 @@ enum Media {
 /// system clipboard holds text (an empty clipboard sends no paste at all, #199). Put the copied
 /// clip names there, like other editors put their own data on the clipboard, so Ctrl+V pastes the
 /// clips right after a copy.
-fn put_clip_names_on_system_clipboard(app: &FilmcraftApp, ctx: &egui::Context) {
+fn put_clip_names_on_system_clipboard(app: &GenFilmApp, ctx: &egui::Context) {
     let names: Vec<&str> = app.session.state.clipboard.iter().map(|(_, _, c)| c.name.as_str()).collect();
     if names.is_empty() {
         return;
@@ -1432,10 +1432,10 @@ fn put_clip_names_on_system_clipboard(app: &FilmcraftApp, ctx: &egui::Context) {
 /// holds the clip names Copy put there. `pasted` is the content the platform delivered with the
 /// paste event (the web); elsewhere the clipboard is read here.
 ///
-/// A Paste key whose command FilmCraft's own clipboard leaves disabled still reaches this in the panels it serves
+/// A Paste key whose command GenFilm's own clipboard leaves disabled still reaches this in the panels it serves
 /// ([`pastes_system_media`]).
 fn paste_clipboard_media(
-    app: &mut FilmcraftApp,
+    app: &mut GenFilmApp,
     ctx: &egui::Context,
     insert: bool,
     pasted: Option<craft::ui::runtime::commands::ClipContent>,
@@ -1467,7 +1467,7 @@ fn paste_clipboard_media(
     let paths = match media {
         Media::Files(paths) => paths,
         Media::Image { width, height, rgba } => match encode_png(width, height, rgba)
-            .and_then(|png| filmcraft_engine::paste_media::save_pasted_image(&mut app.session, &png).map_err(|e| e.to_string()))
+            .and_then(|png| genfilm_engine::paste_media::save_pasted_image(&mut app.session, &png).map_err(|e| e.to_string()))
         {
             Ok(path) => vec![path],
             Err(e) => return Some(Err(e)),
@@ -1485,7 +1485,7 @@ fn paste_clipboard_media(
 
 /// Whether the command `id` pastes files or an image from the system clipboard in the focused panel, so its key runs
 /// it even while the command is disabled.
-pub(crate) fn pastes_system_media(app: &FilmcraftApp, id: &str) -> bool {
+pub(crate) fn pastes_system_media(app: &GenFilmApp, id: &str) -> bool {
     matches!(id, "edit.paste" | "edit.pasteInsert") && matches!(app.ui.focused, PanelKind::Timeline | PanelKind::Project)
 }
 
@@ -1496,7 +1496,7 @@ const MAX_CLIPBOARD_IMAGE_BYTES: usize = 128 * 1024 * 1024;
 
 /// Explicit navigation reveals the playhead even when its time has not changed (#1188), in the
 /// lane width the Timeline showed last frame.
-fn reveal_playhead(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn reveal_playhead(app: &mut GenFilmApp, ctx: &egui::Context) {
     let Some(width) = app.tl.rows.first().map(|row| row.rect.right() - row.lane_left) else { return };
     if let Some(start) = app.ui.timeline.time.scroll_to_reveal(app.session.playhead(), width) {
         app.ui.timeline.time.start = start;
@@ -1555,8 +1555,8 @@ pub fn shortcut_text(s: &str) -> String {
 
 /// Frontend-owned commands, registered with the engine's shortcut set so they can be listed,
 /// rebound and resolved alongside engine commands (the `shortcuts.` commands).
-pub fn external_commands() -> Vec<filmcraft_engine::shortcuts::CommandInfo> {
-    use filmcraft_engine::shortcuts::CommandInfo;
+pub fn external_commands() -> Vec<genfilm_engine::shortcuts::CommandInfo> {
+    use genfilm_engine::shortcuts::CommandInfo;
     let mut v: Vec<CommandInfo> =
         UI_COMMANDS.iter().chain(crate::panels::keyboard::COMMANDS).map(|c| CommandInfo::new(c.id, c.label, c.menu, c.shortcut)).collect();
     for p in PanelKind::ALL {
@@ -1599,7 +1599,7 @@ pub fn checked_entry(ui: &mut egui::Ui, label: &str, enabled: bool, checked: Opt
 }
 
 /// A menu tree entry for display / `ui.menu.list`.
-// Kept for readers not yet migrated: menus::MenuItem (HostHooks::menu_changed, apps/filmcraft/src/native_menu.rs); remove when they migrate
+// Kept for readers not yet migrated: menus::MenuItem (HostHooks::menu_changed, apps/genfilm/src/native_menu.rs); remove when they migrate
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct MenuItem {
     pub id: String,

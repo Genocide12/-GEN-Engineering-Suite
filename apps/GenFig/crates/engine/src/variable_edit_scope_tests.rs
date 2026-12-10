@@ -2,7 +2,7 @@
 //! dragged on a variable edits it every frame, and redoing every bound layer of a large file each
 //! time froze the app for seconds.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::json;
 
 use crate::Session;

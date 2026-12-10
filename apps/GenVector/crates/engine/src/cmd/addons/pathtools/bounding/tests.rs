@@ -5,7 +5,7 @@
 
 use craft_geom::{CubicBez, Point, Rect, Vec2, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, Node, NodeId, NodeKind};
+use genvector_doc::{LiveShape, Node, NodeId, NodeKind};
 
 use super::{CIRCLE, COMPACT_AT, Gathered, RECTANGLE, Splits};
 use crate::Session;
@@ -531,7 +531,7 @@ fn a_selected_symbol_part_dims_the_commands() {
     for command in [RECTANGLE, CIRCLE] {
         assert!(enabled(&s, command).is_ok(), "{command}");
     }
-    s.doc_mut().unwrap().selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: a, path: vec![0] });
+    s.doc_mut().unwrap().selection.symbol_part = Some(genvector_doc::SymbolPart { instance: a, path: vec![0] });
     for command in [RECTANGLE, CIRCLE] {
         assert!(enabled(&s, command).is_err(), "{command} with a symbol part selected");
     }

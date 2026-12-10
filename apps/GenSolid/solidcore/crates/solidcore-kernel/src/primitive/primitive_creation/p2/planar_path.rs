@@ -17,7 +17,7 @@
 //! caller's context body and a transferred result are never released. The path
 //! plane normal is computed only at a mitre (a straight path needs none). A failed
 //! mitre intersection search (`BrepIntersect`, `GlobalCurveSolve`) is returned too,
-//! as the SolidCraft fork does (tangency-labs/smlib c8f6a31, WR-662).
+//! as the GenSolid fork does (tangency-labs/smlib c8f6a31, WR-662).
 //! Not upstream
 //! (WR-400, tangency-labs/solidcore#837): `SweepProfilesAlongPath` asks for caps only for a profile that closes.
 //! Not upstream (WR-780, #13687): the reference points of a mitre trim stay within the

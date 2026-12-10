@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use texturecraft_core::{BakeSource, BakedMap};
+use gentexture_core::{BakeSource, BakedMap};
 
 /// The result of a streamed bake: the finished maps stay shared (`Arc`) with whoever was shown them,
 /// so the preview and the document hold one buffer per map, never two

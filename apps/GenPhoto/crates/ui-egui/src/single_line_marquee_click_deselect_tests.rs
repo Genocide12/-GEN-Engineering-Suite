@@ -1,10 +1,10 @@
 //! #18174: plain New-mode clicks on selected lines deselect; other gestures keep their route.
 
 use egui::Modifiers;
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
@@ -19,8 +19,8 @@ fn line(tool: Tool, at: u32, mode: &str) -> serde_json::Value {
     }
 }
 
-fn app(tool: Tool) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(tool: Tool) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": W, "height": H})).unwrap();
     app.run("select.rect", line(tool, 30, "replace")).unwrap();
     app.run("select.rect", line(tool, 70, "add")).unwrap();
@@ -34,17 +34,17 @@ fn point(tool: Tool, at: f64) -> [f64; 2] {
     if tool == Tool::SingleRowMarquee { [150.0, at] } else { [at, 100.0] }
 }
 
-fn history(app: &PhotocraftApp) -> (usize, Option<String>) {
+fn history(app: &GenPhotoApp) -> (usize, Option<String>) {
     let history = &app.session.active().unwrap().history;
     (history.past_len(), history.undo_label().map(str::to_owned))
 }
 
-fn mask(app: &PhotocraftApp) -> Vec<f32> {
+fn mask(app: &GenPhotoApp) -> Vec<f32> {
     let doc = &app.session.active().unwrap().doc;
-    photocraft_algo::selection::mask_from_surface(doc.selection.as_ref(), doc.bounds())
+    genphoto_algo::selection::mask_from_surface(doc.selection.as_ref(), doc.bounds())
 }
 
-fn click(app: &mut PhotocraftApp, tool: Tool, at: f64, mods: Modifiers) {
+fn click(app: &mut GenPhotoApp, tool: Tool, at: f64, mods: Modifiers) {
     crate::canvas::testing::click(app, point(tool, at), mods);
 }
 

@@ -2,9 +2,9 @@
 
 use cad_values::Vec2;
 use serde_json::{Value, json};
-use solidcraft_doc::frame_cope::{End, MAX_CUTTERS, MAX_TEMPLATE_SEGMENTS};
-use solidcraft_doc::{BodyName, FeatureKind};
-use solidcraft_io::{DxfEntity, DxfLayer, DxfShape};
+use gensolid_doc::frame_cope::{End, MAX_CUTTERS, MAX_TEMPLATE_SEGMENTS};
+use gensolid_doc::{BodyName, FeatureKind};
+use gensolid_io::{DxfEntity, DxfLayer, DxfShape};
 
 use crate::params::{bad, expr, str_, string_list};
 use crate::schema::frame::CopeDxfResult;
@@ -46,7 +46,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::Number(v)) => v.as_f64().ok_or_else(|| bad(cmd, "invalid seam angle"))?,
         Some(_) => {
             let e = expr(p, "seam").ok_or_else(|| bad(cmd, "invalid seam angle"))?;
-            s.doc.eval(&e, solidcraft_doc::expr::Kind::Angle)?
+            s.doc.eval(&e, gensolid_doc::expr::Kind::Angle)?
         }
     };
     let tolerance = match p.get("tolerance") {
@@ -58,7 +58,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(_) => Some(str_(p, "path").filter(|p| !p.trim().is_empty() && p.len() < 4096).ok_or_else(|| bad(cmd, "invalid path"))?),
     };
     if let Some(path) = path {
-        solidcraft_io::vfs::check(path).map_err(|e| bad(cmd, e.to_string()))?;
+        gensolid_io::vfs::check(path).map_err(|e| bad(cmd, e.to_string()))?;
     }
     let state = s.model.state();
     let mb = state.body(member).ok_or_else(|| bad(cmd, format!("unknown member `{member}`")))?;
@@ -86,7 +86,7 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let seam_direction = unwrapped.seam_direction;
     let labels = [
         format!(
-            "SolidCraft | {member} | {} end | mm | 1:1 | OD {:.6} | circumference {:.6} mm",
+            "GenSolid | {member} | {} end | mm | 1:1 | OD {:.6} | circumference {:.6} mm",
             end.label(),
             unwrapped.outer_diameter,
             circumference
@@ -109,8 +109,8 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         DxfLayer::new("SCALE_CHECK", 5),
         DxfLayer::new("NOTES", 8),
     ];
-    let dxf = solidcraft_io::write_dxf_drawing_units(&layers, &entities, 4)?;
-    if solidcraft_doc::kernel::watch::current().is_some_and(|w| w.cancelled()) {
+    let dxf = gensolid_io::write_dxf_drawing_units(&layers, &entities, 4)?;
+    if gensolid_doc::kernel::watch::current().is_some_and(|w| w.cancelled()) {
         return Err(bad(cmd, "cope template cancelled"));
     }
     let mut result = CopeDxfResult {
@@ -134,8 +134,8 @@ pub(super) fn export(s: &mut Session, p: &Value) -> Result<Value> {
         path: path.map(str::to_owned),
     };
     if let Some(path) = path {
-        solidcraft_io::vfs::check(path).map_err(|e| bad(cmd, e.to_string()))?;
-        solidcraft_io::write_atomic(std::path::Path::new(path), dxf.as_bytes(), false).map_err(|e| bad(cmd, e.to_string()))?;
+        gensolid_io::vfs::check(path).map_err(|e| bad(cmd, e.to_string()))?;
+        gensolid_io::write_atomic(std::path::Path::new(path), dxf.as_bytes(), false).map_err(|e| bad(cmd, e.to_string()))?;
     } else {
         result.dxf = Some(dxf);
     }

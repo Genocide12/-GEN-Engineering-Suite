@@ -1,7 +1,7 @@
 //! Auto-rebake: the one mesh map per texture set that is baked again whenever what it is baked from changes
 
 use serde_json::{Value, json};
-use texturecraft_core::{BakeSource, BakedMap};
+use gentexture_core::{BakeSource, BakedMap};
 
 use crate::commands::{CommandSpec, always, bad, strp, u64p};
 use crate::{Result, Session, cmd};

@@ -2,46 +2,46 @@
 
 use craft::ui::dialog::{DialogHost, HeldOk, dialog_id};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_tools::distort::perspective::PerspectiveGrid;
+use genvector_engine::Session;
+use genvector_tools::distort::perspective::PerspectiveGrid;
 
 use super::perspective_grid::GridDialog;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// One whole app frame, then the pump of the dialogs, which takes the answers the dialogs filed.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut GenVectorApp) {
     let ctx = window(app);
     crate::tests::synthetic::key_frame(app, &ctx, vec![]);
     super::host::pump(app, &ctx);
 }
 
-fn window(app: &VectorcraftApp) -> egui::Context {
+fn window(app: &GenVectorApp) -> egui::Context {
     app.ui_ctx.clone().expect("the test app has a window context")
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app
 }
 
 /// Runs `f` on the window's dialog host.
-fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+fn host<R>(app: &GenVectorApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().expect("the test app has a window").with(f)
 }
 
 /// The kind of the dialog on top.
-fn kind(app: &VectorcraftApp) -> Option<String> {
+fn kind(app: &GenVectorApp) -> Option<String> {
     host(app, |h| h.open_dialogs().pop().and_then(|d| d.key))
 }
 
 /// A field of the dialog on top.
-fn field(app: &VectorcraftApp, k: &str) -> Value {
+fn field(app: &GenVectorApp, k: &str) -> Value {
     host(app, |h| h.open_dialogs().pop().and_then(|d| d.fields).and_then(|f| f.get(k).cloned())).unwrap_or_default()
 }
 
 /// Sets a field of the dialog on top, as a script does.
-fn set(app: &mut VectorcraftApp, k: &str, v: Value) -> Result<(), String> {
+fn set(app: &mut GenVectorApp, k: &str, v: Value) -> Result<(), String> {
     let ctx = window(app);
     host(app, |h| {
         let id = h.open_dialogs().pop().ok_or("no dialog is open")?.id;
@@ -50,7 +50,7 @@ fn set(app: &mut VectorcraftApp, k: &str, v: Value) -> Result<(), String> {
 }
 
 /// OK on the dialog on top: files its answer, which the pump runs and a later pass closes the dialog with.
-fn ok(app: &mut VectorcraftApp) {
+fn ok(app: &mut GenVectorApp) {
     let ctx = window(app);
     host(app, |h| {
         let id = h.open_dialogs().pop().expect("a dialog is open").id;
@@ -60,7 +60,7 @@ fn ok(app: &mut VectorcraftApp) {
     frame(app);
 }
 
-fn grid(app: &VectorcraftApp) -> PerspectiveGrid {
+fn grid(app: &GenVectorApp) -> PerspectiveGrid {
     PerspectiveGrid::effective(&app.session.active().unwrap().doc)
 }
 
@@ -140,11 +140,11 @@ fn define_grid_applies_only_to_the_document_where_it_opened() {
 #[test]
 fn define_grid_requires_a_fresh_opening_after_native_revert() {
     let mut app = app();
-    let dir = vectorcraft_testkit::TempDir::new("define-grid-revert");
+    let dir = genvector_testkit::TempDir::new("define-grid-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app.run("perspective.grid.define", json!({"rightColor": "#123456"})).unwrap();
-    app.run("file.saveAs", json!({"path": dir.join("Grid.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Grid.genvector")})).unwrap();
     app.run("perspective.grid.define", json!({"rightColor": "#765432"})).unwrap();
     let source = app.session.active().unwrap();
     let (uid, reverts) = (source.uid, source.reverts);
@@ -214,7 +214,7 @@ fn define_grid_loads_and_saves_presets() {
 }
 
 /// Enter pressed in the field that has the focus, then the passes that run the filed answer and close the dialog.
-fn enter(app: &mut VectorcraftApp) {
+fn enter(app: &mut GenVectorApp) {
     let ctx = window(app);
     let key = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
     crate::tests::synthetic::key_frame(app, &ctx, vec![key(true)]);
@@ -232,7 +232,7 @@ fn a_highlighted_define_grid_choice_applies_only_once_it_is_chosen() {
 
     use crate::tests::panel_harness::Panel;
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
     panel.room(egui::vec2(1280.0, 1100.0));
@@ -268,7 +268,7 @@ fn a_canceled_define_grid_number_edit_restores_the_value_before_it() {
 
     use crate::tests::panel_harness::Panel;
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.run("perspective.grid.preset", json!({"kind": 3})).unwrap();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -328,7 +328,7 @@ fn the_presets_manager_creates_edits_and_deletes_presets() {
     let mut app = app();
     app.run("ui.perspectivePresetsDialog", json!({"selected": "[3P-Normal View]"})).unwrap();
     frame(&mut app);
-    let press = |app: &mut VectorcraftApp, act: Action, current: &str| {
+    let press = |app: &mut GenVectorApp, act: Action, current: &str| {
         perspective_presets::run(app, act, current).unwrap();
         frame(app);
     };
@@ -376,11 +376,11 @@ const CONTROL_PRESETS: [&str; 3] = [
 fn the_documented_perspective_preset_requests_save_and_rename_presets() {
     use super::perspective_presets::{self, Action};
     crate::testing::assert_documented("docs/control-protocol.md", include_str!("../../../../docs/control-protocol.md"), &CONTROL_PRESETS);
-    let send = |app: &mut VectorcraftApp, method: &str, params: Value| {
+    let send = |app: &mut GenVectorApp, method: &str, params: Value| {
         let r = crate::testing::control_reply(app, method, params.clone());
         assert_eq!(r["ok"], true, "{method} {params} is refused: {r}");
     };
-    let listed = |app: &VectorcraftApp| {
+    let listed = |app: &GenVectorApp| {
         let ctx = window(app);
         crate::control::inspect(app, &ctx)["dialogs"].as_array().and_then(|d| d.last().cloned()).expect("a dialog is listed")
     };
@@ -437,7 +437,7 @@ fn the_presets_manager_exports_to_a_file_named_after_the_preset() {
 #[test]
 fn the_presets_manager_imports_browser_contents_and_desktop_paths() {
     use super::perspective_presets::{self, Action};
-    use vectorcraft_engine::cmd::perspgrid::PRESET_FORMAT;
+    use genvector_engine::cmd::perspgrid::PRESET_FORMAT;
 
     let mut app = app();
     let picker = crate::tests_picks::scripted(&mut app);
@@ -452,7 +452,7 @@ fn the_presets_manager_imports_browser_contents_and_desktop_paths() {
     assert!(app.session.perspective_preset("Browser").is_some(), "the selected browser file adds its preset");
     assert_eq!(field(&app, "selected"), json!("Browser"));
 
-    let dir = vectorcraft_testkit::TempDir::new("perspective-presets-picker");
+    let dir = genvector_testkit::TempDir::new("perspective-presets-picker");
     let file = dir.join("Desktop.vcperspective");
     std::fs::write(&file, fixture("Desktop")).unwrap();
     perspective_presets::run(&mut app, Action::Import, "Browser").unwrap();
@@ -471,7 +471,7 @@ fn the_presets_manager_imports_browser_contents_and_desktop_paths() {
 #[test]
 fn a_late_perspective_import_leaves_the_reopened_managers_selection_alone() {
     use super::perspective_presets::{self, Action, KIND};
-    use vectorcraft_engine::cmd::perspgrid::PRESET_FORMAT;
+    use genvector_engine::cmd::perspgrid::PRESET_FORMAT;
 
     let mut app = app();
     let picker = crate::tests_picks::scripted(&mut app);
@@ -554,7 +554,7 @@ fn digit_keys_switch_planes_and_the_widget_follows_the_window() {
     let ctx = window(&app);
     // The keymap builds in the first pass.
     crate::tests::synthetic::key_frame(&mut app, &ctx, vec![]);
-    let key = |app: &mut VectorcraftApp, k: egui::Key| {
+    let key = |app: &mut GenVectorApp, k: egui::Key| {
         let press = |pressed| egui::Event::Key { key: k, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
         crate::tests::synthetic::key_frame(app, &ctx, vec![press(true)]);
         crate::tests::synthetic::key_frame(app, &ctx, vec![press(false)]);

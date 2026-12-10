@@ -2,9 +2,9 @@
 //! wgpu. The CPU flattens when no device is set or the device has no usable GPU; a GPU that cannot
 //! flatten a layer, or fails, stops the flatten with its reason.
 
-use texturecraft_compose::FlattenFolderError;
-use texturecraft_compose::eval::{FlatTile, FlattenedFolder};
-use texturecraft_core::LayerId;
+use gentexture_compose::FlattenFolderError;
+use gentexture_compose::eval::{FlatTile, FlattenedFolder};
+use gentexture_core::LayerId;
 
 mod device_error;
 mod flatten_request;

@@ -10,8 +10,8 @@ pub(crate) use prepared_skew::PreparedSkew;
 mod tests {
     use super::prepared_skew::{hard_edges, segment_distance};
     use super::*;
-    use texturecraft_geom::glam::{Vec2, Vec3};
-    use texturecraft_geom::{Mesh, Surface};
+    use gentexture_geom::glam::{Vec2, Vec3};
+    use gentexture_geom::{Mesh, Surface};
 
     fn fold() -> Mesh {
         Mesh { positions: vec![Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z, Vec3::new(1.0, 1.0, 0.0)], indices: vec![0, 1, 2, 0, 3, 1, 1, 4, 2], ..Mesh::default() }
@@ -57,7 +57,7 @@ mod tests {
                 map,
                 &mesh,
                 1.0,
-                texturecraft_core::SkewSettings { edge_protection: edge_distance > 0.0, edge_distance, edge_contrast: 1.0, ..Default::default() },
+                gentexture_core::SkewSettings { edge_protection: edge_distance > 0.0, edge_distance, edge_contrast: 1.0, ..Default::default() },
             )
             .unwrap()
             .correct(&mesh, &s, up)

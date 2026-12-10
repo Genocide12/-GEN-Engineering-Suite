@@ -114,7 +114,7 @@ fn pdf16_accepts_rgb_icc(icc: &[u8]) -> bool {
 /// Adobe RGB), so tagging raw pixels with `SRGB_ICC` without converting them would shift colour.
 fn needs_srgb_conversion(icc: &[u8]) -> bool {
     is_rgb_icc(icc)
-        && icc.len() <= designcraft_images::colour::MAX_ICC_BYTES
+        && icc.len() <= gendesign_images::colour::MAX_ICC_BYTES
         && craft_cms::Profile::parse(icc)
             .is_ok_and(|p| p.color_space == craft_cms::ColorSpace::Rgb && !p.same_colors(craft_cms::Builtin::Srgb.profile()))
 }
@@ -156,14 +156,14 @@ pub(super) fn jpeg(data: krilla::Data, icc: impl FnOnce() -> Option<Vec<u8>>, mo
         Some(craft_image_codecs::RasterColorType::Gray | craft_image_codecs::RasterColorType::Bitmap | craft_image_codecs::RasterColorType::Cmyk)
     );
     if is_rgb && let Some(p) = own.as_deref().filter(|p| needs_srgb_conversion(p)) {
-        let rgba = designcraft_images::decode_rgb_to_srgb(data.as_ref(), p)?;
+        let rgba = gendesign_images::decode_rgb_to_srgb(data.as_ref(), p)?;
         return SrgbImage::new(rgba).and_then(|img| Image::from_custom(img, mode.interpolate).ok());
     }
     Image::from_jpeg_with_icc(data, Some(SRGB_ICC.into()), mode.interpolate).ok()
 }
 
 pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<craft_image_codecs::Format>, mode: RasterMode) -> Option<OrientedImage> {
-    if designcraft_images::too_large_to_decode(data) {
+    if gendesign_images::too_large_to_decode(data) {
         return None;
     }
     let i = mode.interpolate;
@@ -174,9 +174,9 @@ pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<craft_image_codecs::Form
     // export when the PDF is written. Decoding it first means it is skipped, like any other
     // image that can't be decoded.
     let rgba = if will_tag_srgb && let Some(icc) = own_icc.as_deref().filter(|p| needs_srgb_conversion(p)) {
-        designcraft_images::decode_rgb_to_srgb(data, icc)?
+        gendesign_images::decode_rgb_to_srgb(data, icc)?
     } else {
-        designcraft_images::decode_rgba(data)?
+        gendesign_images::decode_rgba(data)?
     };
     let direct = match fmt {
         Some(craft_image_codecs::Format::Png | craft_image_codecs::Format::Gif | craft_image_codecs::Format::WebP) if will_tag_srgb => None,
@@ -186,7 +186,7 @@ pub(super) fn lossless(data: &Arc<Vec<u8>>, fmt: Option<craft_image_codecs::Form
         _ => None,
     };
     if let Some(image) = direct {
-        return Some(OrientedImage { image, orientation: designcraft_images::orientation(data) });
+        return Some(OrientedImage { image, orientation: gendesign_images::orientation(data) });
     }
     decoded(data, rgba, mode, own_icc.as_deref().filter(|_| !will_tag_srgb)).map(OrientedImage::upright)
 }
@@ -201,7 +201,7 @@ fn decoded(data: &[u8], rgba: image::RgbaImage, mode: RasterMode, own_icc: Optio
     // TIFF, BMP, PSD composites… and, with `tag_rgb`, untagged RGB.
     if mode.tag_rgb {
         let rgba =
-            if let Some(icc) = own_icc.filter(|p| needs_srgb_conversion(p)) { designcraft_images::decode_rgb_to_srgb(data, icc)? } else { rgba };
+            if let Some(icc) = own_icc.filter(|p| needs_srgb_conversion(p)) { gendesign_images::decode_rgb_to_srgb(data, icc)? } else { rgba };
         return SrgbImage::new(rgba).and_then(|img| Image::from_custom(img, i).ok());
     }
     let (w, h) = rgba.dimensions();
@@ -233,11 +233,11 @@ pub(super) struct GreyImage {
 /// the output intent's press, and tagging them with another CMYK profile would let a RIP
 /// convert 100% K to four-colour black.
 #[derive(Clone, Hash)]
-pub(super) struct CmykImage(pub(super) Arc<designcraft_images::CmykRaster>);
+pub(super) struct CmykImage(pub(super) Arc<gendesign_images::CmykRaster>);
 
 /// A CMYK TIFF as a DeviceCMYK image. `None` when it can't be read as CMYK.
 pub(super) fn cmyk_tiff(data: &[u8], mode: RasterMode) -> Option<OrientedImage> {
-    let r = designcraft_images::decode_cmyk_tiff(data)?;
+    let r = gendesign_images::decode_cmyk_tiff(data)?;
     // krilla panics when the channel lengths don't match the size.
     let pixels = usize::try_from(r.width).ok()?.checked_mul(usize::try_from(r.height).ok()?)?;
     if r.cmyk.len() != pixels.checked_mul(4)? || r.alpha.as_ref().is_some_and(|a| a.len() != pixels) {
@@ -256,7 +256,7 @@ thread_local! {
 /// can't be decoded. With `tag_rgb`, the JPEG keeps the source's profile when PDF 1.6 accepts it,
 /// or converts/tags to sRGB.
 pub(super) fn recompress(data: &[u8], mode: RasterMode) -> Option<Image> {
-    if designcraft_images::too_large_to_decode(data) {
+    if gendesign_images::too_large_to_decode(data) {
         return None;
     }
     #[cfg(test)]
@@ -280,7 +280,7 @@ pub(super) fn recompress(data: &[u8], mode: RasterMode) -> Option<Image> {
         && let Some(icc) = icc.filter(|p| !pdf16_accepts_rgb_icc(p) && needs_srgb_conversion(p))
     {
         let rgba_img = image::RgbaImage::from_raw(img.width(), img.height(), rgba)?;
-        let converted = designcraft_images::colour::convert_rgb_to_srgb(rgba_img, icc, &designcraft_images::colour::DisplayColour::active())?;
+        let converted = gendesign_images::colour::convert_rgb_to_srgb(rgba_img, icc, &gendesign_images::colour::DisplayColour::active())?;
         let pixels = usize::try_from(converted.width()).ok()?.checked_mul(usize::try_from(converted.height()).ok()?)?;
         let mut rgb = Vec::with_capacity(pixels.checked_mul(3)?);
         for p in converted.pixels() {
@@ -309,7 +309,7 @@ pub(super) fn recompress(data: &[u8], mode: RasterMode) -> Option<Image> {
 #[cfg(test)]
 mod image_content_cache_tests {
     use super::*;
-    use designcraft_doc::Asset;
+    use gendesign_doc::Asset;
 
     fn png(w: u32, h: u32, color: [u8; 4]) -> Vec<u8> {
         let image = image::RgbaImage::from_pixel(w, h, image::Rgba(color));
@@ -325,7 +325,7 @@ mod image_content_cache_tests {
                 id,
                 name: name.into(),
                 mime: "image/png".into(),
-                data: designcraft_doc::AssetData::embedded(bytes),
+                data: gendesign_doc::AssetData::embedded(bytes),
                 ..Default::default()
             }),
         );
@@ -388,7 +388,7 @@ mod image_content_cache_tests {
         let mut page = writer.document_mut().start_page_with(PageSettings::new(Size::from_wh(100.0, 100.0).unwrap()));
         let mut surface = page.surface();
         for (id, hidden, count) in [(a, None, 1), (a, None, 1), (a, Some(vec!["Hidden".into()]), 2), (b, None, 3), (a, None, 3)] {
-            let graphic = designcraft_doc::Graphic {
+            let graphic = gendesign_doc::Graphic {
                 asset: id,
                 size: (100.0, 100.0),
                 xf: Affine::IDENTITY,
@@ -483,9 +483,9 @@ mod image_content_cache_tests {
     #[test]
     fn successful_cmyk_fallback_replays_each_asset_name_once_and_converts_once() {
         let bytes = crate::image_fixtures::cmyk_tiff(None, true);
-        assert!(designcraft_images::is_cmyk_tiff(&bytes));
-        assert!(designcraft_images::decode_cmyk_tiff(&bytes).is_none());
-        assert!(designcraft_images::decode_rgba(&bytes).is_some());
+        assert!(gendesign_images::is_cmyk_tiff(&bytes));
+        assert!(gendesign_images::decode_cmyk_tiff(&bytes).is_none());
+        assert!(gendesign_images::decode_rgba(&bytes).is_some());
         let mut d = Document::new(&Default::default());
         let a = asset(&mut d, bytes.clone(), "ink-a.tif");
         let b = asset(&mut d, bytes, "ink-b.tif");
@@ -510,7 +510,7 @@ mod image_content_cache_tests {
             let bytes = crate::image_fixtures::cmyk_tiff(alpha, false);
             // RGB-only exports get the RGB the screen shows.
             let screen_rgb: Vec<u8> =
-                designcraft_images::decode_rgba(&bytes).map_or_else(Vec::new, |img| img.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect());
+                gendesign_images::decode_rgba(&bytes).map_or_else(Vec::new, |img| img.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect());
             let a = asset(&mut d, bytes.clone(), "a.tif");
             let b = asset(&mut d, bytes, "b.tif");
             for standard in [Standard::None, Standard::PdfA2b, Standard::PdfX4, Standard::PdfA2b, Standard::None] {
@@ -601,29 +601,29 @@ mod eps_tests {
         eps.extend([0xFF, 0xFF]);
         eps.extend_from_slice(ps);
         eps.extend_from_slice(&tiff);
-        assert_eq!(designcraft_images::eps_proxy(&eps).unwrap().0, tiff);
-        let mut doc = Document::new(&designcraft_doc::build::NewDocument::default());
+        assert_eq!(gendesign_images::eps_proxy(&eps).unwrap().0, tiff);
+        let mut doc = Document::new(&gendesign_doc::build::NewDocument::default());
         let aid = AssetId(doc.alloc());
         doc.assets.insert(
             aid,
-            Arc::new(designcraft_doc::Asset {
+            Arc::new(gendesign_doc::Asset {
                 id: aid,
                 name: "cmyk.eps".into(),
                 mime: "application/postscript".into(),
                 link: None,
-                data: designcraft_doc::AssetData::embedded(eps),
+                data: gendesign_doc::AssetData::embedded(eps),
                 pixels: Some((2, 1)),
                 page: 0,
                 ..Default::default()
             }),
         );
         let mut item = Item::new(
-            designcraft_doc::ItemId(doc.alloc()),
+            gendesign_doc::ItemId(doc.alloc()),
             doc.default_layer(),
-            designcraft_doc::Shape::Rectangle,
-            designcraft_geom::shapes::rectangle(Rect::new(72.0, 72.0, 272.0, 172.0)),
+            gendesign_doc::Shape::Rectangle,
+            gendesign_geom::shapes::rectangle(Rect::new(72.0, 72.0, 272.0, 172.0)),
         );
-        item.content = Content::Graphic(designcraft_doc::Graphic {
+        item.content = Content::Graphic(gendesign_doc::Graphic {
             layer_options: None,
             asset: aid,
             size: (2.0, 1.0),
@@ -635,7 +635,7 @@ mod eps_tests {
             wrap: Default::default(),
             fill: Default::default(),
         });
-        doc.insert_item(designcraft_doc::SpreadRef::Doc(0), item, None).unwrap();
+        doc.insert_item(gendesign_doc::SpreadRef::Doc(0), item, None).unwrap();
         for standard in [Standard::None, Standard::PdfX4] {
             let report = export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard, ..Default::default() }).unwrap();
             assert!(report.warnings.is_empty(), "{:?}", report.warnings);
@@ -700,7 +700,7 @@ mod recompress_tests {
         let sos = bad_scan.windows(2).position(|w| w == [0xFF, 0xDA]).unwrap();
         let sos_len = usize::from(u16::from_be_bytes([bad_scan[sos + 2], bad_scan[sos + 3]]));
         bad_scan.truncate(sos + 2 + sos_len);
-        assert!(designcraft_images::decode_rgba(&bad_scan).is_none());
+        assert!(gendesign_images::decode_rgba(&bad_scan).is_none());
 
         let mode = RasterMode { interpolate: false, tag_rgb: true };
         let p3 = craft_cms::Builtin::DisplayP3.profile().clone().with_encoded_bytes().to_bytes().to_vec();

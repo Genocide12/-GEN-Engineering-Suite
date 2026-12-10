@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use craft_geom::Vec2;
 use serde_json::{Value, json};
-use vectorcraft_doc::{CharStyle, Guide, Node, NodeId, NodeKind, SavedSelection, Selection, TextKind};
+use genvector_doc::{CharStyle, Guide, Node, NodeId, NodeKind, SavedSelection, Selection, TextKind};
 
 use super::edit::selected_roots;
 use super::panelcmds::artboard_at;
@@ -112,13 +112,13 @@ pub fn specs() -> Vec<CommandSpec> {
             "{} objects whose topmost stroke has a bristle brush (type bristle in brush.list), whatever the brush is named → {count}",
             has_doc,
             |s, _| {
-                let brushes = vectorcraft_brush::library(&s.doc()?.doc);
+                let brushes = genvector_brush::library(&s.doc()?.doc);
                 by_kind(s, |n| {
                     n.appearance
                         .stroke()
                         .and_then(|st| st.brush.as_deref())
                         .and_then(|name| brushes.iter().find(|b| b.name == name))
-                        .is_some_and(|b| matches!(b.kind, vectorcraft_brush::BrushKind::Bristle(_)))
+                        .is_some_and(|b| matches!(b.kind, genvector_brush::BrushKind::Bristle(_)))
                 })
             }
         ),
@@ -679,7 +679,7 @@ fn make_guides(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({ "count": n }))
 }
 
-fn guide_paths(d: &vectorcraft_doc::Document) -> Vec<NodeId> {
+fn guide_paths(d: &genvector_doc::Document) -> Vec<NodeId> {
     let mut v = vec![];
     d.walk(|n| {
         if matches!(n.kind, NodeKind::Path { guide: true, .. }) {
@@ -753,7 +753,7 @@ fn release_guides(s: &mut Session, p: &Value) -> Result<Value> {
         let mut made = Vec::with_capacity(lines.len());
         for &(_, parent, a, b) in &lines {
             let id = d.alloc_id();
-            let look = vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::None, 0.0);
+            let look = genvector_doc::Appearance::basic(genvector_color::Paint::None, genvector_color::Paint::None, 0.0);
             d.insert(parent, usize::MAX, Node::path(id, craft_geom::shapes::line(a, b), look))?;
             made.push(id);
         }
@@ -808,13 +808,13 @@ fn guide_add(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The ids of the active document's ruler guides by index: the order of `guide.list` (ascending
 /// id).
-pub(crate) fn guide_ids(d: &vectorcraft_doc::Document) -> Vec<NodeId> {
+pub(crate) fn guide_ids(d: &genvector_doc::Document) -> Vec<NodeId> {
     d.ruler_guides().into_iter().filter_map(|g| g.id).collect()
 }
 
 /// The `guide.list` indexes of ruler guides `ids`, in the order of `ids` (an id that is not a ruler
 /// guide is left out).
-pub fn guide_indexes(d: &vectorcraft_doc::Document, ids: &[NodeId]) -> Vec<usize> {
+pub fn guide_indexes(d: &genvector_doc::Document, ids: &[NodeId]) -> Vec<usize> {
     let all = guide_ids(d);
     ids.iter().filter_map(|id| all.binary_search(id).ok()).collect()
 }

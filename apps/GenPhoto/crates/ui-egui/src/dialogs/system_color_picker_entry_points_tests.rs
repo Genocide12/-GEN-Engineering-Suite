@@ -10,18 +10,18 @@ use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
 use super::Answer;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::color_picker_ui;
 
 /// The whole app on a 160 x 120 document, with `setup` run on the session first. `system`: the system picker is
 /// chosen in Preferences.
-fn app_harness(system: bool, setup: impl FnOnce(&mut photocraft_engine::Session) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut session = photocraft_engine::Session::new();
+fn app_harness(system: bool, setup: impl FnOnce(&mut genphoto_engine::Session) + 'static) -> Harness<'static, Box<GenPhotoApp>> {
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width":160,"height":120})).unwrap();
     setup(&mut session);
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, Default::default())
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), session, Default::default())
     });
     let picker = if system { "system" } else { "adobe" };
     h.state_mut().run("prefs.set", json!({"values": {"general.colorPicker": picker}})).unwrap();
@@ -31,23 +31,23 @@ fn app_harness(system: bool, setup: impl FnOnce(&mut photocraft_engine::Session)
 }
 
 /// The starting colours of the system dialogs opened so far.
-fn asked(h: &Harness<'static, Box<PhotocraftApp>>) -> Vec<[u8; 3]> {
+fn asked(h: &Harness<'static, Box<GenPhotoApp>>) -> Vec<[u8; 3]> {
     h.state().system_picks.fake.as_ref().map(|fake| fake.iter().map(|(start, _)| *start).collect()).unwrap_or_default()
 }
 
 /// The last system dialog answers `answer`, and the app runs a few passes.
-fn answer(h: &mut Harness<'static, Box<PhotocraftApp>>, answer: Answer) {
+fn answer(h: &mut Harness<'static, Box<GenPhotoApp>>, answer: Answer) {
     let (_, sender) = h.state().system_picks.fake.as_ref().and_then(|fake| fake.last()).expect("a system dialog is open");
     sender.send(answer).expect("the app waits for the answer");
     h.run_steps(4);
 }
 
 /// The app's own picker is drawn.
-fn own_picker_shown(h: &Harness<'static, Box<PhotocraftApp>>) -> bool {
+fn own_picker_shown(h: &Harness<'static, Box<GenPhotoApp>>) -> bool {
     h.query_by_label("Only Web Colors").is_some()
 }
 
-fn picker_open(h: &Harness<'static, Box<PhotocraftApp>>, id: DialogId) -> bool {
+fn picker_open(h: &Harness<'static, Box<GenPhotoApp>>, id: DialogId) -> bool {
     h.state().framework.dialogs.get_by_id::<ColorPickerDialog>(id).is_some()
 }
 
@@ -56,11 +56,11 @@ fn rgb8(c: [f32; 4]) -> [u8; 3] {
 }
 
 /// The open Layer Style dialog's draft style.
-fn layer_style_draft(app: &PhotocraftApp, parent: DialogId) -> craft::imaging::layer_style::LayerStyle {
+fn layer_style_draft(app: &GenPhotoApp, parent: DialogId) -> craft::imaging::layer_style::LayerStyle {
     app.framework.dialogs.get_by_id::<HostedLayerStyle>(parent).expect("the Layer Style dialog is open").draft().style.clone()
 }
 
-fn history_len(app: &PhotocraftApp) -> usize {
+fn history_len(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -127,7 +127,7 @@ fn the_text_swatch_sets_the_text_colour_with_the_own_pickers_history_name() {
             h.run_steps(4);
         }
         let st = h.state().session.active().unwrap();
-        let photocraft_doc::LayerContent::Text(text) = &st.doc.layer(photocraft_doc::LayerId(layer.get())).unwrap().content else { panic!("not text") };
+        let genphoto_doc::LayerContent::Text(text) = &st.doc.layer(genphoto_doc::LayerId(layer.get())).unwrap().content else { panic!("not text") };
         assert_eq!(text.color.to_rgba8(), [255, 0, 0, 255], "system {system}");
         names.push(st.history.undo_label().map(str::to_owned));
     }
@@ -171,7 +171,7 @@ fn a_text_style_colour_opens_the_system_dialog() {
     answer(&mut h, Ok(Some([0, 0, 255])));
     let st = h.state().session.active().unwrap();
     let attrs = &st.doc.text_styles.char_style(style.get()).expect("the style").attrs;
-    let color: photocraft_doc::Color = serde_json::from_value(attrs["color"].clone()).expect("a colour");
+    let color: genphoto_doc::Color = serde_json::from_value(attrs["color"].clone()).expect("a colour");
     assert_eq!(color.to_rgb().map(|v| (v * 255.0).round() as u8), [0, 0, 255]);
 }
 

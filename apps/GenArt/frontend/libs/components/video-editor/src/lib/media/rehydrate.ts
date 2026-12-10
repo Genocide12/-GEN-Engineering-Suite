@@ -5,7 +5,7 @@ import type { MediaAssetData } from "../services/storage/types";
 import { processMediaAssets, type ProcessedMediaAsset } from "./processing";
 
 // Rebuilds the in-memory media bin from a persisted document's media
-// manifest. Each manifest entry's id is a MediaHandle id (in Artcraft
+// manifest. Each manifest entry's id is a MediaHandle id (in GenArt
 // hosts, a media_file_token): resolve it to a URL, download the bytes
 // into a File, then run the normal import pipeline with the handle and
 // resolution pre-supplied so nothing re-uploads. Entries that fail to

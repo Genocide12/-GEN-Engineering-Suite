@@ -6,11 +6,11 @@ use egui::epaint::Shape;
 use egui::{Modifiers, Pos2, Rect};
 use egui_kittest::Harness;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn flatten(shape: &Shape, out: &mut Vec<Shape>) {
     match shape {
@@ -81,7 +81,7 @@ const HALO: f32 = 8.0;
 /// builds it: the Pencil's tip cell, or the Block's square that the zoom sizes, its corners through the view.
 fn cell_width(h: &H, tool: Tool) -> f32 {
     let (size, block) = super::aliased(h.state(), tool).expect("a tool whose tip is a pixel cell");
-    let square = if block { photocraft_engine::paint::block_square } else { photocraft_engine::paint::grid_square };
+    let square = if block { genphoto_engine::paint::block_square } else { genphoto_engine::paint::grid_square };
     let [x0, y0, x1, y1] = square(100.0, 150.0, size);
     let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)].map(|(x, y)| screen(h, x as f32, y as f32));
     Rect::from_points(&corners).width()

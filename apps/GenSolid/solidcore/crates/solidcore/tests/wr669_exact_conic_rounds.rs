@@ -1,4 +1,4 @@
-//! WR-669 (`fixes.fillet_exact_round_classes`), the SolidCraft fork's tangency-labs/smlib@0061c41
+//! WR-669 (`fixes.fillet_exact_round_classes`), the GenSolid fork's tangency-labs/smlib@0061c41
 //! and 1b5f1e7: a constant round whose spine is a plane conic is the exact rational surface
 //! of the ball's arcs, where upstream (and the flag before these commits) traces and fits it.
 //!
@@ -657,7 +657,7 @@ fn spine_distance(spine: &dyn Fn(f64) -> Point3, x: Point3) -> f64 {
     dist(0.5 * (lo + hi))
 }
 
-/// tangency-labs/solidcraft#25065: the offset of a round on a conic spine is the round of the
+/// tangency-labs/gensolid#25065: the offset of a round on a conic spine is the round of the
 /// moved radius about the same centre line, a net of the round's own spans. It was the
 /// offset surface of the round's net, with no NURBS form, which a shell then fitted with a
 /// net of hundreds of spans. The peg's r1 rim rounds (a plane and a cylinder at a slant)
@@ -715,7 +715,7 @@ fn the_offset_of_a_conic_round_is_the_round_of_the_moved_radius() {
     assert_eq!(seen, 2, "the rim's two rounds");
 }
 
-/// tangency-labs/solidcraft#19077: offset inward by its radius or more, a conic round
+/// tangency-labs/gensolid#19077: offset inward by its radius or more, a conic round
 /// collapses onto its spine (no surface), and `offset_collapses`, asked before the offset is
 /// made, says so. The round's kind is its B-spline net, whose offset alone never collapses: a
 /// shell as thick as the rounds' radius found the collapse only when it built the offset, and
@@ -751,7 +751,7 @@ fn offset_collapses_knows_a_conic_round_offset_past_its_radius() {
     assert_eq!(seen, 2, "the rim's two rounds");
 }
 
-/// tangency-labs/solidcraft#25065: the same for the conic-pair class, the round where the
+/// tangency-labs/gensolid#25065: the same for the conic-pair class, the round where the
 /// tilted cone leaves the pole: its offset by 0.25 either way is its round of the moved
 /// radius ([`assert_offsets_as_its_round`]).
 #[test]
@@ -774,7 +774,7 @@ fn the_offset_of_a_conic_pair_round_is_the_round_of_the_moved_radius() {
     assert_eq!(seen, 2, "the conic's two rounds");
 }
 
-/// tangency-labs/solidcraft#14000, #15037: a boss r5 standing 10 out of a 40 x 40 x 10 block
+/// tangency-labs/gensolid#14000, #15037: a boss r5 standing 10 out of a 40 x 40 x 10 block
 /// (sunk 5 into it), its axis turned a few degrees off square, its root rounded r1. The
 /// supports are a plane and a cylinder not square to it: a conic round on an ellipse
 /// spine that is proved on both offsets once the plane's section is computed without

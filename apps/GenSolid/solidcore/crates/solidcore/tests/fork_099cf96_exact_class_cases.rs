@@ -1,4 +1,4 @@
-//! The SolidCraft fork's tangency-labs/smlib@099cf96 (the first commit of smlib#77, #2244):
+//! The GenSolid fork's tangency-labs/smlib@099cf96 (the first commit of smlib#77, #2244):
 //! constant rounds whose rolling ball's centre line (the spine, where the faces' offsets by
 //! the radius meet) is a rational curve, so the round is an exact rational surface, and one
 //! whose spine is not, which is a B-spline within the fillet's tolerance.
@@ -28,7 +28,7 @@
 //! builds `sphere_plane` (its End at a smooth vertex, as the fork since smlib#124) and, on
 //! the default kernel with the exact classes but no other fix, builds the pipes (traced, and
 //! failing a validity test), so neither profile has these marks now. Since #2864 the ball's
-//! half rim's round runs on across the sphere's seam into the whole rim. With SolidCraft's
+//! half rim's round runs on across the sphere's seam into the whole rim. With GenSolid's
 //! current section fixes, a fitted round is a
 //! `ProceduralBlend` (#2274): check its definition's ball contact to 1e-9, and its stored net
 //! against the unchanged fitted tolerance. The historical 1.47e-3 mark describes the
@@ -614,7 +614,7 @@ fn check_all(mark: fn(&str) -> Mark, kernel: fn() -> Kernel, fitted_kind: RoundK
 }
 
 /// All current fixes, including the later procedural representation.
-fn solidcraft_kernel() -> Kernel {
+fn gensolid_kernel() -> Kernel {
     let mut k = Kernel::new(&KernelOptions::default());
     let mut f = UpstreamFixes::default();
     for &name in UpstreamFixes::NAMES {
@@ -631,10 +631,10 @@ fn exact_kernel() -> Kernel {
 }
 
 #[test]
-fn with_solidcraft_s_fixes_the_fitted_round_is_its_definition() {
+fn with_gensolid_s_fixes_the_fitted_round_is_its_definition() {
     check_all(
         mark_with_section_fixes,
-        solidcraft_kernel,
+        gensolid_kernel,
         RoundKind::Procedural,
     );
 }
@@ -678,7 +678,7 @@ fn the_ball_s_half_rim_runs_on_across_the_seam() {
         .find(|c| c.name == "sphere_plane")
         .unwrap();
     case.points.truncate(1);
-    let got = grade(&case, &mut solidcraft_kernel());
+    let got = grade(&case, &mut gensolid_kernel());
     assert!(holds(Mark::Passes, &got), "{got:?}");
 }
 
@@ -720,11 +720,11 @@ fn the_grading_distinguishes_a_definition_from_a_fitted_surface() {
     };
     assert!(holds(
         Mark::Passes,
-        &graded(&mut solidcraft_kernel(), RoundKind::Procedural, 1.0)
+        &graded(&mut gensolid_kernel(), RoundKind::Procedural, 1.0)
     ));
     for got in [
-        graded(&mut solidcraft_kernel(), RoundKind::Fitted, 1.0),
-        graded(&mut solidcraft_kernel(), RoundKind::Procedural, 1.00001),
+        graded(&mut gensolid_kernel(), RoundKind::Fitted, 1.0),
+        graded(&mut gensolid_kernel(), RoundKind::Procedural, 1.00001),
     ] {
         assert!(!holds(Mark::Passes, &got), "{got:?}");
     }

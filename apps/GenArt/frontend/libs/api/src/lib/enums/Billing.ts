@@ -1,6 +1,6 @@
 export enum SubscriptionNamespace {
   FAKEYOU = "fakeyou",
-  ARTCRAFT = "artcraft",
+  GENART = "genart",
 }
 export enum SubscriptionProduct {
   PLUS = "fakeyou_plus",

@@ -1,8 +1,8 @@
 //! Zoom Toggle: zoom in on the edit selection, then back out to the view before. Cancel Zoom Toggle turns it off
 //! and keeps the current view.
 use super::{CommandSpec, always, f64_or};
-use soundcraft_model::{TrackHeight, ZoomToggle};
-use soundcraft_time::MAX_POSITION;
+use gensound_model::{TrackHeight, ZoomToggle};
+use gensound_time::MAX_POSITION;
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
@@ -50,8 +50,8 @@ fn toggle(e: &mut Engine, p: &Value) -> Result<Value> {
 mod tests {
     use super::TrackHeight::{Fit, Large, Medium};
     use super::*;
-    use soundcraft_model::TrackId;
-    use soundcraft_time::Samples;
+    use gensound_model::TrackId;
+    use gensound_time::Samples;
 
     fn engine(select: Value) -> Engine {
         let mut e = Engine::default();

@@ -117,7 +117,7 @@
     "stitch"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "three r5 rounds at a corner with the g2 corner patch",
   "why_not": []

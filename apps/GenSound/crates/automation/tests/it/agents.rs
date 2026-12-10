@@ -1,4 +1,4 @@
-//! Plain `soundcraft-cli mcp` in the open window: the agents channel is signed in with the
+//! Plain `gensound-cli mcp` in the open window: the agents channel is signed in with the
 //! window's token through the challenge handshake (a listener without the token gets nothing), the
 //! live backend goes to the window the connection file names and to a headless session otherwise,
 //! and a headless session made with the app's agent folders stays inside them.
@@ -11,10 +11,10 @@ use std::sync::mpsc::{Receiver, channel};
 use craft_automation::security::{self, AuthStep, ServerHandshake};
 use craft_control::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
 use serde_json::{Value, json};
-use soundcraft_automation::agents::{self, LiveConfig};
-use soundcraft_automation::mcp::Server;
-use soundcraft_automation::{Backend, Headless, Remote};
-use soundcraft_engine::Engine;
+use gensound_automation::agents::{self, LiveConfig};
+use gensound_automation::mcp::Server;
+use gensound_automation::{Backend, Headless, Remote};
+use gensound_engine::Engine;
 
 /// A fresh, empty folder for one test.
 /// Writes `token` to `path` readable by its owner only, as the window writes it: a token others
@@ -130,7 +130,7 @@ fn plain_mcp_works_in_the_window_the_connection_file_names() {
     let token = security::generate_token().unwrap();
     write_token(&dir.join(TOKEN_FILE), &token);
     let (port, seen) = fake_window(token, json!({"read_folder": "R", "write_folder": "W"}));
-    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "SoundCraft test")).unwrap();
+    write_connection(&dir, &Connection::new(port, dir.join(TOKEN_FILE), "GenSound test")).unwrap();
     let mut server = live(&dir, yes, None);
     let (failed, text) = tool(&mut server, "inspect_session", json!({}));
     assert!(!failed, "{text}");
@@ -183,7 +183,7 @@ fn no_agent_folder_reaches_the_agent_settings() {
     let mut folders = craft_control::agents::AgentFolders::default();
     folders.write = Some(base.clone());
     let roots = agents::roots_for(&folders, Some(&settings)).unwrap();
-    let write = soundcraft_engine::file_access::Access::Write;
+    let write = gensound_engine::file_access::Access::Write;
     let refused = roots.check(settings.join(agents::SETTINGS_FILE), write).unwrap_err();
     assert!(refused.contains("settings folder"), "{refused}");
     assert!(roots.check(base.join("song.scraft"), write).is_ok());
@@ -221,7 +221,7 @@ fn agent_folders_lists_every_root_of_a_kind() {
     for d in [&a, &b] {
         std::fs::create_dir_all(d).unwrap();
     }
-    let roots = soundcraft_engine::file_access::AutomationRoots::new(&[], &[a.as_path(), b.as_path()]).unwrap().unwrap();
+    let roots = gensound_engine::file_access::AutomationRoots::new(&[], &[a.as_path(), b.as_path()]).unwrap().unwrap();
     let answer = agents::folders_answer(Some(&roots));
     assert_eq!(answer["write_folders"].as_array().map(Vec::len), Some(2), "{answer}");
     assert!(answer["write_folder"].is_string(), "{answer}");

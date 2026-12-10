@@ -28,9 +28,9 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 use super::fields::{PrefPages, RECENT_FONTS, RESET_WARNING_DIALOGS_ROW, choice_label};
-use super::{PhotocraftApp, prefs};
+use super::{GenPhotoApp, prefs};
 use craft::ui::patterns::preferences::{CustomSettings, PreferencesWords, SettingsDraft};
-use photocraft_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
+use genphoto_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
 
 pub(super) mod artboard_guides;
 
@@ -76,7 +76,7 @@ pub(super) struct PrefsCustom {
     /// The agent link's state, for the Agents page.
     #[cfg(not(target_arch = "wasm32"))]
     agent_status: craft::automation::agents::AgentLinkStatus,
-    /// The suite's `AI-MCP` flag: the Agents page points to the ArtCraft Launcher's switch.
+    /// The suite's `AI-MCP` flag: the Agents page points to the GenArt Launcher's switch.
     #[cfg(not(target_arch = "wasm32"))]
     mcp_flag: bool,
 }
@@ -88,7 +88,7 @@ impl PrefsCustom {
 
     /// The rows for the next pass. `picker_open` is the dialog host's answer: whether a Color Picker opened from the
     /// window is open.
-    pub(super) fn new(app: &PhotocraftApp, picker_open: bool) -> Self {
+    pub(super) fn new(app: &GenPhotoApp, picker_open: bool) -> Self {
         let mut gpu_info = app.perf.gpu_info.lines();
         gpu_info.extend(gpu_memory_lines(app));
         PrefsCustom {
@@ -162,7 +162,7 @@ pub(super) fn reset_warning_dialogs_id() -> egui::Id {
 }
 
 /// The GPU memory budget lines of Performance › Graphics.
-fn gpu_memory_lines(app: &PhotocraftApp) -> Vec<String> {
+fn gpu_memory_lines(app: &GenPhotoApp) -> Vec<String> {
     let mut v = Vec::new();
     if app.perf.gpu_budget_mb > 0 {
         let budget = crate::chrome_ui::fmt_bytes(app.perf.gpu_budget_mb.saturating_mul(1 << 20));
@@ -269,7 +269,7 @@ pub(super) struct RangeNotice {
 }
 
 pub(super) fn range_alert_id() -> egui::Id {
-    egui::Id::unique("photocraft.preferences.range-alert")
+    egui::Id::unique("genphoto.preferences.range-alert")
 }
 
 fn recent_fonts_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
@@ -317,7 +317,7 @@ fn raw_resolution_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         // The sentence of a value with a unit: the reference words this field's alert with "A value".
         let (low, high) = (env.units().number(lo, 0..=0), env.units().number(hi, 0..=0));
         let message = env.words::<TextWords>().range_value.fill(&[("low", low.as_str()), ("high", high.as_str())]);
-        ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "PhotoCraft".into(), message, ..Default::default() }));
+        ui.data_mut(|data| data.insert_temp(range_alert_id(), RangeNotice { title: "GenPhoto".into(), message, ..Default::default() }));
     }
 }
 
@@ -671,7 +671,7 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         // out of reach.
         #[cfg(not(target_arch = "wasm32"))]
         if path.trim() == SYSTEM_TEMP {
-            let dir = photocraft_engine::system_temp_dir().display().to_string();
+            let dir = genphoto_engine::system_temp_dir().display().to_string();
             Text::new(crate::i18n::fmt(tl!("System temp folder: {path}"), &[("path", &dir)]))
                 .role(TypeRole::Caption)
                 .elide(craft::ui::display::Elide::Middle)
@@ -683,12 +683,12 @@ fn scratch_disks_row(ui: &mut egui::Ui, draft: &mut SettingsDraft) {
         disks.push(json!({"enabled": true, "path": ""}));
         draft.set(SCRATCH_DISKS, &disks);
     }
-    let scratch = photocraft_raster::spill::stats();
+    let scratch = genphoto_raster::spill::stats();
     if scratch.free_space_unmeasured {
         let dir = scratch.dir.as_deref().map(|p| p.display().to_string()).unwrap_or_else(|| tl!("Unknown").into());
         let warning = crate::i18n::fmt(
             tl!(
-                "The current scratch directory ({path}) doesn't report its free space, so PhotoCraft can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
+                "The current scratch directory ({path}) doesn't report its free space, so GenPhoto can't stop before it fills up, and large files get no extra room from it without a Scratch Size Limit. This warning applies to the current configuration; changes above take effect on Apply or OK. Set a limit or use a local disk."
             ),
             &[("path", &dir)],
         );

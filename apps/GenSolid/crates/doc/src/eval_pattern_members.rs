@@ -201,7 +201,7 @@ pub fn pattern_member_catalogue(
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use solidcraft_sketch::Sketch;
+    use gensolid_sketch::Sketch;
 
     #[test]
     fn distinct_tools_with_the_same_whole_profile_identity_are_not_selectable() {

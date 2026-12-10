@@ -2,9 +2,9 @@
 
 use craft_geom::{Anchor, AnchorKind, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_doc::{Node, NodeId};
+use genvector_engine::{Session, ViewInfo};
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap()
@@ -269,7 +269,7 @@ fn direct_handle_corner_with_collapsed_partner_is_reversible_without_changing_ki
     handles(anchor(&s, id), Point::new(100.0, 100.0), q, AnchorKind::Corner);
     pointer(&mut s, PointerKind::Drag, q, cmd());
     assert_mirrored(anchor(&s, id), q, AnchorKind::Corner);
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
+    s.tool_key(genvector_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
     assert_eq!(snapshot(&s), before);
 }
 
@@ -308,7 +308,7 @@ fn direct_handle_escape_restores_document_selection_and_existing_redo() {
     let q = Point::new(180.0, 160.0);
     pointer(&mut s, PointerKind::Drag, q, cmd());
     assert_mirrored(anchor(&s, id), q, AnchorKind::Smooth);
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
+    s.tool_key(genvector_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
     assert!(!s.in_interaction());
     assert_eq!(snapshot(&s), before);
     pointer(&mut s, PointerKind::Up, q, Mods::default());
@@ -434,14 +434,14 @@ fn direct_handle_cmd_held_through_a_pen_lent_drag_leaves_the_opposite_length() {
 
 fn text_anchor(s: &Session, id: NodeId) -> Anchor {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
+    let genvector_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
     t.type_path().unwrap().subpaths[0].anchors[1]
 }
 
 fn text_properties(s: &Session, id: NodeId) -> Value {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
-    let vectorcraft_doc::TextKind::OnPath { start, end, .. } = &t.kind else { panic!("path text") };
+    let genvector_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
+    let genvector_doc::TextKind::OnPath { start, end, .. } = &t.kind else { panic!("path text") };
     json!({"runs": t.runs, "para": t.para, "paras": t.paras, "xf": t.xf, "start": start, "end": end,
         "effect": t.path_effect, "align": t.path_align, "spacing": t.path_spacing, "appearance": n.appearance})
 }
@@ -493,9 +493,9 @@ fn direct_handle_affine_path_text_mirrors_in_drawn_space_and_keeps_brackets() {
 
 fn blend_state(s: &Session, id: NodeId) -> (Anchor, Value, Vec<u32>) {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
+    let genvector_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
     assert!(spec.spine.is_some(), "the fixture uses an already pinned spine");
-    let path = vectorcraft_doc::live::blend_spine(&children, &spec).unwrap().0;
+    let path = genvector_doc::live::blend_spine(&children, &spec).unwrap().0;
     (path.subpaths[0].anchors[1], json!(children), spec.key_anchors.clone())
 }
 
@@ -642,8 +642,8 @@ fn symmetric_leaves_the_other_handle_retracted_at_an_open_end() {
     let blend_id = blend(&mut s);
     let end = |s: &Session| {
         let n = node(s, blend_id);
-        let vectorcraft_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
-        vectorcraft_doc::live::blend_spine(&children, &spec).unwrap().0.subpaths[0].anchors[0]
+        let genvector_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
+        genvector_doc::live::blend_spine(&children, &spec).unwrap().0.subpaths[0].anchors[0]
     };
     let start = end(&s);
     run(&mut s, "object.blend.spine.moveAnchor", json!({"id": blend_id.0, "anchor": 0, "handle": "out", "x": 60, "y": 60, "symmetric": true}));

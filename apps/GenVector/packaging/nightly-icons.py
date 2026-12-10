@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Render VectorCraft's Nightly art from the committed app icon.
+"""Render GenVector's Nightly art from the committed app icon.
 
-The field (the VectorCraft colour) goes a few shades deeper; the figure (ink and paper) is left
+The field (the GenVector colour) goes a few shades deeper; the figure (ink and paper) is left
 exactly as it is. The palette keeps the figure neutral (r = g = b), so the field's contribution to
 each pixel is solved exactly instead of guessed per channel:
 
     w = ((r-g)(Br-Bg) + (g-b)(Bg-Bb)) / |(Br-Bg, Bg-Bb)|^2
     out = pixel + w * (B' - B)
 
-Writes assets/app-icon/vectorcraft-nightly-1024.png (the padded macOS master, Apple's 824/1024 tile),
-vectorcraft-nightly.png (the full tile), vectorcraft-nightly.ico and vectorcraft-nightly.icns.
+Writes assets/app-icon/genvector-nightly-1024.png (the padded macOS master, Apple's 824/1024 tile),
+genvector-nightly.png (the full tile), genvector-nightly.ico and genvector-nightly.icns.
 Needs ffmpeg for scaling. Run from any folder: python3 packaging/nightly-icons.py
 """
 import os
@@ -208,17 +208,17 @@ def ico(tile_1024, out):
 
 
 def main() -> int:
-    width, height, rgba = read_png(ART / "vectorcraft-1024.png")
+    width, height, rgba = read_png(ART / "genvector-1024.png")
     if (width, height) != (1024, 1024):
         raise SystemExit("the mastered tile must be 1024 square")
     nightly = deepen(width, height, rgba)
-    tile = ART / "vectorcraft-nightly.png"
+    tile = ART / "genvector-nightly.png"
     write_png(tile, width, height, nightly)
-    master = ART / "vectorcraft-nightly-1024.png"
+    master = ART / "genvector-nightly-1024.png"
     padded_master(tile, master)
-    icns(master, ART / "vectorcraft-nightly.icns")
-    ico(tile, ART / "vectorcraft-nightly.ico")
-    for name in ("vectorcraft-nightly.png", "vectorcraft-nightly-1024.png", "vectorcraft-nightly.ico", "vectorcraft-nightly.icns"):
+    icns(master, ART / "genvector-nightly.icns")
+    ico(tile, ART / "genvector-nightly.ico")
+    for name in ("genvector-nightly.png", "genvector-nightly-1024.png", "genvector-nightly.ico", "genvector-nightly.icns"):
         print(f"{name}: {(ART / name).stat().st_size} bytes")
     return 0
 

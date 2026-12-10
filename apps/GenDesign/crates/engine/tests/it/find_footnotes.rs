@@ -1,5 +1,5 @@
 //! Find/Change with document scope also searches and changes footnote text.
-use designcraft_engine::Session;
+use gendesign_engine::Session;
 use serde_json::json;
 
 fn session() -> Session {

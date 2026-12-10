@@ -12,14 +12,14 @@ mod view_overlay;
 
 use egui::Ui;
 use egui_phosphor::regular as ic;
-use texturecraft_engine::Tool;
-use texturecraft_engine::paint::Symmetry;
+use gentexture_engine::Tool;
+use gentexture_engine::paint::Symmetry;
 
 pub(crate) use plane_pick::input as plane_pick_input;
 pub use symmetry_display::SymmetryDisplay;
 pub(crate) use view_overlay::{manipulator_hovered, manipulator_input, overlay, scene_overlay};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::widgets::{icon_badge_dropdown_button, icon_button};
 
@@ -32,7 +32,7 @@ pub(crate) fn applies_to(tool: Tool) -> bool {
 }
 
 /// Whether the 3D view shows symmetry now: not while the active tool can't act on the selection
-pub(crate) fn shown(app: &TextureCraftApp) -> bool {
+pub(crate) fn shown(app: &GenTextureApp) -> bool {
     let tool = app.session.tool.tool;
     app.ui.mode == crate::state::Mode::Painting && applies_to(tool) && app.session.tool_usable(tool) && app.session.tool.brush.symmetry.any()
 }
@@ -58,7 +58,7 @@ fn toggle(symmetry: &mut Symmetry) {
 }
 
 /// Apply changed symmetry settings through the same command used by scripts and agents
-fn apply(app: &mut TextureCraftApp, symmetry: Symmetry) {
+fn apply(app: &mut GenTextureApp, symmetry: Symmetry) {
     if symmetry == app.session.tool.brush.symmetry {
         return;
     }
@@ -79,7 +79,7 @@ fn apply(app: &mut TextureCraftApp, symmetry: Symmetry) {
 }
 
 /// The Symmetry toggle and the settings button with its popup
-pub(crate) fn toolbar_controls(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn toolbar_controls(app: &mut GenTextureApp, ui: &mut Ui) {
     let button_size = ui.spacing().interact_size.y;
     if icon_button(ui, ic::FLIP_HORIZONTAL, tr("Symmetry"), app.session.tool.brush.symmetry.any(), button_size).clicked() {
         let mut symmetry = app.session.tool.brush.symmetry;

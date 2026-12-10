@@ -394,7 +394,7 @@ How faces relate to it:
 
 A thread selected as "the thread" is today a set of faces whose walls share one motion; there is
 no object above the faces that names them as one thread. Consolidating a multi-turn thread into
-one screw wall over its whole length is step 4 of #2724 (tangency-labs/solidcraft#11737).
+one screw wall over its whole length is step 4 of #2724 (tangency-labs/gensolid#11737).
 
 ## 8. Invariants
 

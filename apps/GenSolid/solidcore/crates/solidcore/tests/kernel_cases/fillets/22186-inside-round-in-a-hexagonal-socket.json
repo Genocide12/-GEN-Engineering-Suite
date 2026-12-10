@@ -59,7 +59,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22186"
+      "tangency-labs/gensolid#22186"
     ],
     "tolerance": {
       "abs_mm": 0.001
@@ -76,7 +76,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#22186"
+    "tangency-labs/gensolid#22186"
   ],
   "ungraded": [],
   "what": "A single R2 at the 120 degree inside corner of a regular hexagonal socket in a rounded hexagonal prism.",

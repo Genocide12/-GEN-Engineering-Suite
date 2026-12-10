@@ -673,7 +673,7 @@ mod tests {
         let side = edge_at(&sheet, &order, [0.0, 10.0, 10.0]);
         let out = extend_sheet(&sheet, &order, side, 3.0, Continuation::Tangent).unwrap();
         // the kernel's Tangent run-off round the axis is the quarter's B-spline with its end
-        // span mirrored, straight along the axis; given back its analytic kind (as SolidCraft's
+        // span mirrored, straight along the axis; given back its analytic kind (as GenSolid's
         // Extend Sheet does) it is that spline section extruded along the axis, on the same
         // parameters, not the cylinder: the mirrored arc turns about another axis
         let kind = step_box(&out).0;

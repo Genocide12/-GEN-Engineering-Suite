@@ -70,7 +70,7 @@
     "method": "three quarters of the ball: V = 3/4 * 4/3 pi 6^3 = 678.58. Area: 3/4 of the sphere, 3/4 * 4 pi 36 = 339.29, plus two half-disc end faces (the planes at 0 and 270 degrees are perpendicular, so two faces) of pi 36 / 2 each, 113.10 together: A = 452.39. Faces: the spherical part and the two flat ends = 3.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2667"
+      "tangency-labs/gensolid#2667"
     ],
     "volume_mm3": 678.5840131753953,
     "what": "the same half disc revolved 270 degrees (mutation survivor: full_circle test of the sweep angle)"
@@ -106,7 +106,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2667"
+    "tangency-labs/gensolid#2667"
   ],
   "traced_ops": [
     "revolve"

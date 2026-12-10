@@ -2,10 +2,10 @@
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
-use texturecraft_engine::core::Channel;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::{UiState, ViewLayout};
-use texturecraft_ui_egui::ui_state_store::UiStateStore;
+use gentexture_engine::core::Channel;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::{UiState, ViewLayout};
+use gentexture_ui_egui::ui_state_store::UiStateStore;
 
 /// Narrowest a split view may get, as in `viewport.rs`
 const MIN_VIEW_WIDTH: f32 = 16.0;
@@ -34,12 +34,12 @@ impl eframe::Storage for MemoryStorage {
 }
 
 /// The sample project in the default split layout at 1600 x 960
-fn split_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn split_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The Layers tab is found by its English name, whatever the OS language is
     harness.state_mut().ui.prefs.language = "en".into();
@@ -48,7 +48,7 @@ fn split_app() -> Harness<'static, TextureCraftApp> {
 }
 
 /// Drag with `button` from `from` to `to` in a few moves
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, from: Pos2, to: Pos2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, button: PointerButton, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: from, button, pressed: true, modifiers: Modifiers::NONE });
@@ -64,7 +64,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, from:
 }
 
 /// The views' right edge: where the 3D view ends when it is the only view, filling the views' area
-fn views_right(harness: &mut Harness<'_, TextureCraftApp>) -> f32 {
+fn views_right(harness: &mut Harness<'_, GenTextureApp>) -> f32 {
     let layout = harness.state().ui.layout;
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(2);
@@ -75,32 +75,32 @@ fn views_right(harness: &mut Harness<'_, TextureCraftApp>) -> f32 {
 }
 
 /// The divider's x position: the 3D view ends 1 point left of it
-fn divider_x(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn divider_x(harness: &Harness<'_, GenTextureApp>) -> f32 {
     harness.state().viewport_rect.right() + 1.0
 }
 
 /// Allocated tiles in the selected layer's base color
-fn painted_tiles(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn painted_tiles(harness: &Harness<'_, GenTextureApp>) -> usize {
     let session = &harness.state().session;
     let layer = session.selected_layer().expect("a selected layer");
     session.doc.pixels.layer(layer, Channel::BaseColor).map_or(0, |image| image.allocated_count())
 }
 
 /// The 2D view's texture as drawn: its centre's offset from the view's centre and its half width and height, in pixels at 1 point per pixel
-fn uv_texture_on_screen(harness: &Harness<'_, TextureCraftApp>, views_right: f32) -> [f32; 4] {
+fn uv_texture_on_screen(harness: &Harness<'_, GenTextureApp>, views_right: f32) -> [f32; 4] {
     let app = harness.state();
 
     // egui draws the view's frame into its rect rounded to whole pixels
     let width = views_right.round() - (divider_x(harness) + 1.0).round();
     let height = app.viewport_rect.bottom().round() - app.viewport_rect.top().round();
     let texture_size = app.session.doc.project.texture_sets[app.session.ts()].size();
-    let [scale_x, scale_y] = texturecraft_render::uv_view_scale(width / height, app.ui.uv_zoom, texture_size);
+    let [scale_x, scale_y] = gentexture_render::uv_view_scale(width / height, app.ui.uv_zoom, texture_size);
     let [pan_x, pan_y] = app.ui.uv_pan;
     [pan_x * width * 0.5, pan_y * height * 0.5, scale_x * width * 0.5, scale_y * height * 0.5]
 }
 
 /// The 3D camera's yaw and pitch
-fn camera_angles(harness: &Harness<'_, TextureCraftApp>) -> (f32, f32) {
+fn camera_angles(harness: &Harness<'_, GenTextureApp>) -> (f32, f32) {
     let camera = &harness.state().session.camera;
     (camera.yaw, camera.pitch)
 }
@@ -110,15 +110,15 @@ fn swapping_waits_for_the_active_stroke_to_finish() {
     let mut harness = split_app();
     let context = harness.ctx.clone();
     let app = harness.state_mut();
-    app.session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+    app.session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
 
-    texturecraft_ui_egui::menus::invoke(app, &context, "ui.layout.swap");
+    gentexture_ui_egui::menus::invoke(app, &context, "ui.layout.swap");
 
     assert!(!app.ui.swap_views);
     assert!(app.session.stroke_active());
     app.session.end_stroke().unwrap();
 
-    texturecraft_ui_egui::menus::invoke(app, &context, "ui.layout.swap");
+    gentexture_ui_egui::menus::invoke(app, &context, "ui.layout.swap");
 
     assert!(app.ui.swap_views);
 }
@@ -229,7 +229,7 @@ fn dragging_the_divider_keeps_the_uv_texture_size_and_offset_on_screen() {
         let y = harness.state().viewport_rect.center().y;
         let before = uv_texture_on_screen(&harness, views_right);
 
-        let assert_unchanged = |harness: &Harness<'_, TextureCraftApp>| {
+        let assert_unchanged = |harness: &Harness<'_, GenTextureApp>| {
             let after = uv_texture_on_screen(harness, views_right);
             for (was, is) in before.iter().zip(after) {
                 assert!((was - is).abs() < 0.5, "zoom {zoom}, divider at {}: {before:?} became {after:?}", divider_x(harness));
@@ -263,14 +263,14 @@ fn dragging_the_divider_keeps_the_uv_texture_size_and_offset_on_screen() {
         // Inside the wheel's zoom range, so the next scroll in the narrow view can't snap the zoom
         let stopped_zoom = harness.state().ui.uv_zoom;
         assert!(
-            (texturecraft_render::UV_VIEW_MIN_ZOOM..=texturecraft_render::UV_VIEW_MAX_ZOOM).contains(&stopped_zoom),
+            (gentexture_render::UV_VIEW_MIN_ZOOM..=gentexture_render::UV_VIEW_MAX_ZOOM).contains(&stopped_zoom),
             "zoom {zoom} stopped at {stopped_zoom}"
         );
     }
 }
 
 /// Press F4, the default key of Swap 3D/2D
-fn press_f4(harness: &mut Harness<'_, TextureCraftApp>) {
+fn press_f4(harness: &mut Harness<'_, GenTextureApp>) {
     harness.event(Event::Key { key: egui::Key::F4, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     harness.run_steps(3);
     harness.event(Event::Key { key: egui::Key::F4, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE });

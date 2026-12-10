@@ -4,7 +4,7 @@
 //!
 //! Fields: `files` (`[{path} | {name}]`), `link`, `template`, `replace`, `showImportOptions` (each
 //! PDF, DXF or text file asks for its import options before it is placed), and `__replace` (one file
-//! and one selected object: Replace applies), `__documents` and `__others` (VectorCraft documents
+//! and one selected object: Replace applies), `__documents` and `__others` (GenVector documents
 //! from files are picked, other files are: what Link's tooltip explains), `__info` (a line per
 //! file; on the desktop the lines are read off the UI thread and are empty until they are read,
 //! [`crate::place::fill_lines`]).
@@ -17,7 +17,7 @@ use craft::ui::layout_components::Row;
 use craft::ui::patterns::form_dialogs::FormDialog;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
+use genvector_engine::cmd::fileio;
 
 use crate::place::PlaceOptions;
 // PLAN: assumed craft_ui paths for Checkbox and the other components, as in place.rs.
@@ -48,7 +48,7 @@ pub(crate) struct PlaceDialog {
     options: PlaceOptions,
     /// One file and one selected object: Replace applies.
     replace_enabled: bool,
-    /// VectorCraft documents are among the files.
+    /// GenVector documents are among the files.
     documents: bool,
     /// Other files are among them.
     others: bool,
@@ -156,7 +156,7 @@ impl StackDialog for PlaceDialog {
     }
 }
 
-/// Link's tooltip: what it does for the files picked (images, VectorCraft documents, or both), a
+/// Link's tooltip: what it does for the files picked (images, GenVector documents, or both), a
 /// line each.
 pub(crate) fn link_tip(documents: bool, others: bool) -> String {
     let lines = match (documents, others) {
@@ -169,7 +169,7 @@ pub(crate) fn link_tip(documents: bool, others: bool) -> String {
         (true, true) => {
             vec![
                 tl!("Images: link to the file instead of only embedding it."),
-                tl!("VectorCraft documents: one locked object, updated when the file changes."),
+                tl!("GenVector documents: one locked object, updated when the file changes."),
             ]
         }
         _ => vec![tl!("Keep a link to an image file instead of only embedding it")],

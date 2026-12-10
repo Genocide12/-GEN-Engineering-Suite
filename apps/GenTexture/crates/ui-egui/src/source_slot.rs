@@ -1,7 +1,7 @@
 //! What a source slot card edits: one channel of a fill's material, a mask fill's one grayscale source, or a filter's image input
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, ChannelKind, ImageInput};
+use gentexture_engine::core::{Channel, ChannelKind, ImageInput};
 
 use crate::i18n::tr;
 

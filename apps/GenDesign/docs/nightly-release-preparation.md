@@ -5,10 +5,10 @@ signer (`nightly-sign.yml`, on the dedicated `nightly-signer` branch) keep only 
 guards and run when one of the reviewed manual actors dispatches them. There is no schedule and no
 automatic dispatch transport yet. The installed policy
 [`.github/nightly-signing-policy.json`](../.github/nightly-signing-policy.json) is the v3 policy for
-DesignCraft. Its `producer_workflow_id` is `nightly.yml`'s registration on `main`:
+GenDesign. Its `producer_workflow_id` is `nightly.yml`'s registration on `main`:
 
 ```bash
-gh api repos/storytold/designcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/gendesign/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
@@ -71,23 +71,23 @@ moved (including SonarCloud debt/conditions) before `nightly-signer` is advanced
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1400018213` | `gh api repos/storytold/designcraft --jq .id` |
-| `producer_workflow_id` | `429745945` | `gh api repos/storytold/designcraft/actions/workflows/nightly.yml --jq .id` on `main` |
+| `repository_id` | `1400018213` | `gh api repos/storytold/gendesign --jq .id` |
+| `producer_workflow_id` | `429745945` | `gh api repos/storytold/gendesign/actions/workflows/nightly.yml --jq .id` on `main` |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (the exact-analysis admission, #371 after #370 and #369, following #364 on #363) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135818`), `gate / gate (ubuntu-24.04)` | Workflow list API and recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_designcraft`, app `12526` | `sonar-project.properties` |
+| `candidate_policy.sonar` | `storytold` / `storytold_gendesign`, app `12526` | `sonar-project.properties` |
 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `DesignCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `GenDesign unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch on
   `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual branch,
-  including same-name tags. Its constant whole-run concurrency (`designcraft-nightly-release`,
+  including same-name tags. Its constant whole-run concurrency (`gendesign-nightly-release`,
   `cancel-in-progress: false`) is distinct from stable. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
@@ -96,7 +96,7 @@ moved (including SonarCloud debt/conditions) before `nightly-signer` is advanced
 
 ## Local regression checks
 
-`python3 packaging/nightly-release-tests.py` verifies the DesignCraft nightly callers and policy
+`python3 packaging/nightly-release-tests.py` verifies the GenDesign nightly callers and policy
 contract locally: exact context guards, manual-actor parity, no registered schedule, no-cache and
 no-platform-secret boundaries, signer root concurrency serialization, shared tooling pin parity,
 and v3 policy structure/identities. It also checks that the signer runs on `nightly-signer` with the

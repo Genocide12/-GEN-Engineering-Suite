@@ -738,7 +738,7 @@ fn concave_corner_is_the_setback_fill() {
 
 /// [`blend_box`] with the setback `ask` set on the made corner only (`add_set_back_vertex`,
 /// then `set_corner_setback` and `set_corner_ease` once the corners are made: the door
-/// SolidCraft and `solidcore-ops` use), no fill asked (`set_set_back_fill`).
+/// GenSolid and `solidcore-ops` use), no fill asked (`set_set_back_fill`).
 fn blend_box_on_corner(
     k: &mut Kernel,
     dims: [f64; 3],

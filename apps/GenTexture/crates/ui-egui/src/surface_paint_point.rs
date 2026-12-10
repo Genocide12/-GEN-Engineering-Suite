@@ -1,4 +1,4 @@
-use texturecraft_engine::{Session, geom::glam::Vec3};
+use gentexture_engine::{Session, geom::glam::Vec3};
 
 /// A 3D stroke's endpoint as a point on the model, scoped to its project, mesh and texture set
 ///

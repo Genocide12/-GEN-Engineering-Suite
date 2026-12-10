@@ -14,7 +14,7 @@ use craft::ui::text::{NumberField, NumberPick};
 use egui::Ui;
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::{links, transform};
 
 /// Two equal columns: a pair of buttons side by side.
@@ -22,7 +22,7 @@ pub(super) const HALVES: [ColumnWidth; 2] = [ColumnWidth::fill(1.0); 2];
 
 /// The one selected image or placed document: its file (or Embedded), its color mode and
 /// resolution or its format and page, and the Links panel's actions for it.
-pub(super) fn image_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn image_section(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(file) = crate::place::selected_file(app) else { return };
     let actions = file.actions(app);
     let can_replace = file.can_replace(app);
@@ -50,7 +50,7 @@ pub(super) fn image_section(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The one selected Image Trace object: its preset (choosing another traces it again with that
 /// one), view, a button to reveal the tracing controls, Expand and Release.
-pub(super) fn trace_section(app: &mut VectorcraftApp, ui: &mut Ui, preset: &str, view: vectorcraft_doc::TraceView) {
+pub(super) fn trace_section(app: &mut GenVectorApp, ui: &mut Ui, preset: &str, view: genvector_doc::TraceView) {
     super::section(tl!("Image Trace")).show(ui, |ui, _| {
         Field::new(tl!("Preset")).show(ui, |ui, _| crate::panels::image_trace::preset_dropdown(app, ui, preset));
         crate::panels::image_trace::view_row(app, ui, view);
@@ -79,7 +79,7 @@ pub(super) struct ObjectsOnPathSelection {
 
 /// The selection as Objects on Path groups ([`ObjectsOnPathSelection`]), when every selected
 /// object is one.
-pub(super) fn selected_objects_on_path(app: &VectorcraftApp) -> Option<ObjectsOnPathSelection> {
+pub(super) fn selected_objects_on_path(app: &GenVectorApp) -> Option<ObjectsOnPathSelection> {
     let st = app.session.active()?;
     let mut out: Option<ObjectsOnPathSelection> = None;
     for id in &st.selection.objects {
@@ -111,7 +111,7 @@ pub(super) fn selected_objects_on_path(app: &VectorcraftApp) -> Option<ObjectsOn
 type EditTarget = Option<(u64, u64, u64, u64, Vec<u64>)>;
 
 /// The [`EditTarget`] of the groups `oop` in the active document.
-fn edit_target(app: &VectorcraftApp, oop: &ObjectsOnPathSelection) -> EditTarget {
+fn edit_target(app: &GenVectorApp, oop: &ObjectsOnPathSelection) -> EditTarget {
     let st = app.session.active()?;
     let mut ids = oop.ids.clone();
     ids.sort_unstable();
@@ -125,8 +125,8 @@ fn edit_target(app: &VectorcraftApp, oop: &ObjectsOnPathSelection) -> EditTarget
 /// not yet entered is dropped when its [`EditTarget`] changes. Detach takes the object
 /// chosen with its Select/Move widget off the path (`object.objectsOnPath.detach`), and is dimmed
 /// until one is chosen.
-pub(super) fn objects_on_path_section(app: &mut VectorcraftApp, ui: &mut Ui, oop: &ObjectsOnPathSelection) {
-    let set = |app: &mut VectorcraftApp, mut p: serde_json::Value| {
+pub(super) fn objects_on_path_section(app: &mut GenVectorApp, ui: &mut Ui, oop: &ObjectsOnPathSelection) {
+    let set = |app: &mut GenVectorApp, mut p: serde_json::Value| {
         p["ids"] = json!(oop.ids);
         if let Err(e) = app.run("object.objectsOnPath.options", p) {
             app.status(e);

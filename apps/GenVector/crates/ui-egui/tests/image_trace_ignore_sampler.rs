@@ -7,14 +7,14 @@ use std::time::Duration;
 use craft_geom::Point;
 use egui::{Event, PointerButton, Pos2, RawInput, Rect, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId, NodeKind, TraceView};
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
-use vectorcraft_ui_egui::{CacheKey, VectorcraftApp, canvas, trace_runs};
+use genvector_doc::{Node, NodeId, NodeKind, TraceView};
+use genvector_engine::Session;
+use genvector_tools::{PointerEvent, PointerKind};
+use genvector_ui_egui::{CacheKey, GenVectorApp, canvas, trace_runs};
 
 const SAMPLE_TIP: &str = "Eyedropper: click the source image to sample the ignored color";
 
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
+fn frame(app: &mut GenVectorApp, ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
     let raw = RawInput { events, focused: true, screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1400.0))), ..Default::default() };
     // `before_input` already begins the host iteration; do not begin a second one.
     craft::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
@@ -36,7 +36,7 @@ fn pointer_events(events: &[Event]) -> usize {
 /// the framework gives a pass one press, as its last pointer event, and holds the events after it for the next frame
 /// ("Input pacing", one press per pass). The lifecycle reports one phase a pass: a pass that brings a release and the
 /// next press reports the press's Down in the next pass, and the release that follows it one pass later still.
-fn run_ui(app: &mut VectorcraftApp, ctx: &egui::Context, mut raw: RawInput) -> egui::FullOutput {
+fn run_ui(app: &mut GenVectorApp, ctx: &egui::Context, mut raw: RawInput) -> egui::FullOutput {
     let (sent, time, screen_rect) = (pointer_events(&raw.events), raw.time, raw.screen_rect);
     let mut frames = Vec::new();
     let (mut arrived, mut owed) = (0, 0);
@@ -88,7 +88,7 @@ fn frame_event(ctx: &egui::Context, event: impl Fn(&egui::InputState) -> bool) -
 
 /// Frames until no background trace runs, waiting for the traces running to end between them, then two more. A
 /// trace that ended is applied by the next frame's poll, so a few frames are enough.
-fn settle(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn settle(app: &mut GenVectorApp, ctx: &egui::Context) {
     for _ in 0..4 {
         trace_runs::poll(app);
         frame(app, ctx, vec![]).textures_delta.clear();
@@ -103,7 +103,7 @@ fn settle(app: &mut VectorcraftApp, ctx: &egui::Context) {
     panic!("a background trace that ended was not applied");
 }
 
-fn click_control(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) {
+fn click_control(app: &mut GenVectorApp, ctx: &egui::Context, label: &str) {
     let mut found = None;
     for _ in 0..3 {
         let mut out = frame(app, ctx, vec![]);
@@ -124,13 +124,13 @@ fn click_control(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) {
     settle(app, ctx);
 }
 
-fn fixture(live_trace: bool, rgb: [u8; 3], preview: bool) -> (VectorcraftApp, egui::Context) {
+fn fixture(live_trace: bool, rgb: [u8; 3], preview: bool) -> (GenVectorApp, egui::Context) {
     fixture_with_transparent_edge(live_trace, rgb, preview, false)
 }
 
-fn fixture_with_transparent_edge(live_trace: bool, rgb: [u8; 3], preview: bool, transparent: bool) -> (VectorcraftApp, egui::Context) {
-    vectorcraft_ui_egui::i18n::set_current(vectorcraft_ui_egui::i18n::Lang::EN);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn fixture_with_transparent_edge(live_trace: bool, rgb: [u8; 3], preview: bool, transparent: bool) -> (GenVectorApp, egui::Context) {
+    genvector_ui_egui::i18n::set_current(genvector_ui_egui::i18n::Lang::EN);
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let pixels: Vec<u8> = (0..400)
         .flat_map(|i| {
@@ -148,7 +148,7 @@ fn fixture_with_transparent_edge(live_trace: bool, rgb: [u8; 3], preview: bool, 
     let png = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
     app.run(
         "file.place",
-        json!({"name": "sampler-original.png", "dataBase64": vectorcraft_format::base64_encode(&png), "link": false, "at": [200, 150]}),
+        json!({"name": "sampler-original.png", "dataBase64": genvector_format::base64_encode(&png), "link": false, "at": [200, 150]}),
     )
     .unwrap();
     if live_trace {
@@ -169,7 +169,7 @@ fn fixture_with_transparent_edge(live_trace: bool, rgb: [u8; 3], preview: bool, 
     app.run("window.panel.dock", json!({"panel": "imageTrace", "side": "End", "collapsed": false})).unwrap();
     app.run("window.panel.activate", json!({"panel": "imageTrace"})).unwrap();
     let ctx = egui::Context::default();
-    craft::ui::shell::embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+    craft::ui::shell::embed::install(&ctx, craft::ui::testing::install_spec(), &genvector_ui_egui::ui_fonts()).unwrap();
     ctx.enable_accesskit();
     for _ in 0..8 {
         frame(&mut app, &ctx, vec![]).textures_delta.clear();
@@ -178,23 +178,23 @@ fn fixture_with_transparent_edge(live_trace: bool, rgb: [u8; 3], preview: bool, 
     (app, ctx)
 }
 
-fn selected(app: &VectorcraftApp) -> Node {
+fn selected(app: &GenVectorApp) -> Node {
     let state = app.session.active().unwrap();
     state.doc.node(state.selection.objects[0]).unwrap().clone()
 }
 
-fn settings(app: &VectorcraftApp) -> Value {
+fn settings(app: &GenVectorApp) -> Value {
     selected(app).extras().trace.as_deref().unwrap().clone()
 }
 
-fn source_point(app: &VectorcraftApp, x: f64) -> Point {
+fn source_point(app: &GenVectorApp, x: f64) -> Point {
     let selected = selected(app);
     let original = selected.children().and_then(|children| children.first()).map_or(&selected, |child| child.as_ref());
     let NodeKind::Image(image) = &original.kind else { panic!("selected source image") };
     image.xf * Point::new(f64::from(image.width) * x, f64::from(image.height) * 0.5)
 }
 
-fn sample(app: &mut VectorcraftApp, ctx: &egui::Context, point: Point) {
+fn sample(app: &mut GenVectorApp, ctx: &egui::Context, point: Point) {
     click_control(app, ctx, SAMPLE_TIP);
     assert_eq!(app.session.tool_id(), "eyedropper", "the actual panel button arms sampling");
     let view = app.view_info();
@@ -202,7 +202,7 @@ fn sample(app: &mut VectorcraftApp, ctx: &egui::Context, point: Point) {
     settle(app, ctx);
 }
 
-fn press_armed_canvas(app: &mut VectorcraftApp, ctx: &egui::Context, point: Point) {
+fn press_armed_canvas(app: &mut GenVectorApp, ctx: &egui::Context, point: Point) {
     assert_eq!(app.session.tool_id(), "eyedropper", "this is a continuation of the existing armed pick");
     let view = app.view_info();
     canvas::dispatch(app, &PointerEvent::new(PointerKind::Down, point.x, point.y), view);
@@ -479,7 +479,7 @@ fn a_consumed_stale_sampler_press_does_not_complete_a_double_click() {
     check_sampler_double_click(true);
 }
 
-fn frame_at(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<Event>) {
+fn frame_at(app: &mut GenVectorApp, ctx: &egui::Context, time: f64, events: Vec<Event>) {
     let raw = RawInput {
         time: Some(time),
         events,
@@ -493,7 +493,7 @@ fn frame_at(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Ve
     assert_eq!(ctx.time(), time, "the real UI frame uses the supplied gesture time");
 }
 
-fn check_next_ordinary_double_click(app: &mut VectorcraftApp, ctx: &egui::Context, at: Pos2, group: NodeId, next: f64, step: f64) {
+fn check_next_ordinary_double_click(app: &mut GenVectorApp, ctx: &egui::Context, at: Pos2, group: NodeId, next: f64, step: f64) {
     let press = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
     frame_at(app, ctx, next, vec![Event::PointerMoved(at), press(true)]);
     frame_at(app, ctx, next + step, vec![press(false)]);
@@ -577,7 +577,7 @@ fn check_sampler_double_click(sampler: bool) {
     }
 }
 
-fn capture_canvas(app: &mut VectorcraftApp, ctx: &egui::Context) -> (vectorcraft_render::Rendered, CacheKey) {
+fn capture_canvas(app: &mut GenVectorApp, ctx: &egui::Context) -> (genvector_render::Rendered, CacheKey) {
     app.canvas.key = None; // force a complete upload, not a partial delta requiring reconstruction
     let mut out = frame(app, ctx, vec![]);
     let id = app.canvas.texture.as_ref().expect("real canvas texture").id();
@@ -585,7 +585,7 @@ fn capture_canvas(app: &mut VectorcraftApp, ctx: &egui::Context) -> (vectorcraft
         out.textures_delta.set.iter().find(|(texture, _)| **texture == id).and_then(|(_, updates)| updates.last()).expect("CPU canvas upload");
     assert!(upload.pos.is_none());
     let egui::ImageData::Color(image) = &upload.image;
-    let rendered = vectorcraft_render::Rendered {
+    let rendered = genvector_render::Rendered {
         width: image.width() as u32,
         height: image.height() as u32,
         pixels: image.pixels.iter().flat_map(|c| c.to_array()).collect(),
@@ -595,7 +595,7 @@ fn capture_canvas(app: &mut VectorcraftApp, ctx: &egui::Context) -> (vectorcraft
     (rendered, key)
 }
 
-fn pixel_at(image: &vectorcraft_render::Rendered, key: &CacheKey, point: Point) -> [u8; 4] {
+fn pixel_at(image: &genvector_render::Rendered, key: &CacheKey, point: Point) -> [u8; 4] {
     assert!(key.pixel.is_none() && key.rot == 0.0, "fixture uses the ordinary unrotated canvas");
     let x = (f64::from(image.width) * 0.5 + (point.x - key.cx) * key.zoom * f64::from(key.ppp)).floor();
     let y = (f64::from(image.height) * 0.5 + (point.y - key.cy) * key.zoom * f64::from(key.ppp)).floor();
@@ -655,13 +655,13 @@ fn actual_canvas_keeps_its_displayed_view_while_the_original_pixels_are_sampled(
 /// Cancelling while Cmd/Ctrl borrows Selection also clears the parked eyedropper's one-shot.
 #[test]
 fn cancelling_a_borrowed_sampler_clears_the_restored_eyedropper() {
-    fn loan_frame(app: &mut VectorcraftApp, ctx: &egui::Context, mut events: Vec<Event>) -> egui::FullOutput {
+    fn loan_frame(app: &mut GenVectorApp, ctx: &egui::Context, mut events: Vec<Event>) -> egui::FullOutput {
         events.insert(0, Event::ModifiersChanged(egui::Modifiers { ctrl: true, command: true, ..Default::default() }));
         frame(app, ctx, events)
     }
 
-    fn borrow_and_release(app: &mut VectorcraftApp, ctx: &egui::Context, point: Point, stale: bool) {
-        let modifiers = vectorcraft_tools::Mods { cmd: true, ..Default::default() };
+    fn borrow_and_release(app: &mut GenVectorApp, ctx: &egui::Context, point: Point, stale: bool) {
+        let modifiers = genvector_tools::Mods { cmd: true, ..Default::default() };
         assert_eq!(app.session.lent_tool_id(&modifiers), Some("selection"), "exercise the real engine loan");
         let view = app.canvas_view().unwrap();
         let at = view.to_screen(point);
@@ -695,7 +695,7 @@ fn cancelling_a_borrowed_sampler_clears_the_restored_eyedropper() {
         assert_eq!(app.session.tool_id(), "eyedropper", "ordinary engine loan restoration is retained");
     }
 
-    fn ordinary_sample(app: &mut VectorcraftApp, ctx: &egui::Context, point: Point) -> (usize, usize, u64) {
+    fn ordinary_sample(app: &mut GenVectorApp, ctx: &egui::Context, point: Point) -> (usize, usize, u64) {
         app.run("select.none", json!({})).unwrap();
         app.run("paint.setFill", json!({"color": "#e020c0"})).unwrap();
         assert!(app.session.fill_active);
@@ -704,13 +704,13 @@ fn cancelling_a_borrowed_sampler_clears_the_restored_eyedropper() {
         let history = (state.history.undo.len(), state.history.redo.len());
         let old_paint = app.session.paint.clone();
         let view = app.view_info();
-        let down = PointerEvent::new(PointerKind::Down, point.x, point.y).with_mods(vectorcraft_tools::Mods { shift: true, ..Default::default() });
+        let down = PointerEvent::new(PointerKind::Down, point.x, point.y).with_mods(genvector_tools::Mods { shift: true, ..Default::default() });
         canvas::dispatch(app, &down, view);
         canvas::dispatch(app, &PointerEvent::new(PointerKind::Up, point.x, point.y), view);
         frame(app, ctx, vec![]).textures_delta.clear();
         assert_eq!(app.session.tool_id(), "eyedropper", "a normal sample does not consume a stale one-shot or switch tools");
         assert_ne!(app.session.paint, old_paint, "the normal color sample actually runs");
-        assert_eq!(app.session.paint.fill, vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK));
+        assert_eq!(app.session.paint.fill, genvector_color::Paint::solid(genvector_color::Color::BLACK));
         let state = app.session.active().unwrap();
         assert_eq!(state.doc, document, "with no selection a normal sample changes only paint defaults");
         assert_eq!(state.selection, selection);
@@ -759,7 +759,7 @@ fn cancelling_a_borrowed_sampler_clears_the_restored_eyedropper() {
     }
 }
 
-fn review_gesture_group_fixture() -> (VectorcraftApp, egui::Context, Point, NodeId) {
+fn review_gesture_group_fixture() -> (GenVectorApp, egui::Context, Point, NodeId) {
     let (mut app, ctx) = fixture(true, [37, 83, 149], false);
     let source = selected(&app).id;
     app.session.prefs.double_click_to_isolate = true;
@@ -775,7 +775,7 @@ fn review_gesture_group_fixture() -> (VectorcraftApp, egui::Context, Point, Node
     (app, ctx, point, group)
 }
 
-fn review_gesture_screen(app: &VectorcraftApp, point: Point) -> Pos2 {
+fn review_gesture_screen(app: &GenVectorApp, point: Point) -> Pos2 {
     let view = app.canvas_view().unwrap();
     let at = view.to_screen(point);
     assert!(view.rect.contains(at), "the real canvas contains the gesture point");
@@ -788,17 +788,17 @@ fn review_gesture_times(ctx: &egui::Context) -> (f64, f64) {
     (ctx.time() + delay + 1.0, delay.min(hold) / 8.0)
 }
 
-fn review_gesture_press(app: &mut VectorcraftApp, ctx: &egui::Context, at: Pos2, time: f64) {
+fn review_gesture_press(app: &mut GenVectorApp, ctx: &egui::Context, at: Pos2, time: f64) {
     let event = Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Default::default() };
     frame_at(app, ctx, time, vec![Event::PointerMoved(at), event]);
 }
 
-fn review_gesture_release(app: &mut VectorcraftApp, ctx: &egui::Context, at: Pos2, time: f64) {
+fn review_gesture_release(app: &mut GenVectorApp, ctx: &egui::Context, at: Pos2, time: f64) {
     let event = Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: false, modifiers: Default::default() };
     frame_at(app, ctx, time, vec![event]);
 }
 
-fn review_gesture_state(app: &VectorcraftApp) -> impl PartialEq + std::fmt::Debug + use<> {
+fn review_gesture_state(app: &GenVectorApp) -> impl PartialEq + std::fmt::Debug + use<> {
     let state = app.session.active().unwrap();
     (
         state.doc.clone(),
@@ -810,7 +810,7 @@ fn review_gesture_state(app: &VectorcraftApp) -> impl PartialEq + std::fmt::Debu
     )
 }
 
-fn review_gesture_observation(app: &VectorcraftApp, ctx: &egui::Context) -> (bool, bool, Vec<NodeId>, Option<NodeId>) {
+fn review_gesture_observation(app: &GenVectorApp, ctx: &egui::Context) -> (bool, bool, Vec<NodeId>, Option<NodeId>) {
     let state = app.session.active().unwrap();
     (
         frame_event(ctx, |i| i.pointer.button_double_clicked(PointerButton::Primary)),
@@ -820,7 +820,7 @@ fn review_gesture_observation(app: &VectorcraftApp, ctx: &egui::Context) -> (boo
     )
 }
 
-fn review_gesture_ordinary_pair(app: &mut VectorcraftApp, ctx: &egui::Context, first: Pos2, second: Pos2, group: NodeId) {
+fn review_gesture_ordinary_pair(app: &mut GenVectorApp, ctx: &egui::Context, first: Pos2, second: Pos2, group: NodeId) {
     let (start, step) = review_gesture_times(ctx);
     review_gesture_press(app, ctx, first, start);
     review_gesture_release(app, ctx, first, start + step);
@@ -898,7 +898,7 @@ fn review_followup_consumed_prefix_keeps_two_fresh_clicks_single_then_double() {
     );
 }
 
-fn review_gesture_enclose_source(app: &mut VectorcraftApp, source: NodeId) -> NodeId {
+fn review_gesture_enclose_source(app: &mut GenVectorApp, source: NodeId) -> NodeId {
     let background = app.run("shape.rectangle", json!({"x": 50, "y": 30, "width": 300, "height": 240})).unwrap()["id"].clone();
     app.run("paint.setFill", json!({"ids": [background.clone()], "color": "#e020c0"})).unwrap();
     app.run("select.set", json!({"ids": [source.0, background]})).unwrap();
@@ -907,7 +907,7 @@ fn review_gesture_enclose_source(app: &mut VectorcraftApp, source: NodeId) -> No
     group
 }
 
-fn review_gesture_original_pixels(app: &VectorcraftApp) {
+fn review_gesture_original_pixels(app: &GenVectorApp) {
     let trace = selected(app);
     let original = trace.children().unwrap()[0].as_ref();
     let NodeKind::Image(image) = &original.kind else { panic!("the fixture retains its original image") };
@@ -921,7 +921,7 @@ fn review_gesture_original_pixels(app: &VectorcraftApp) {
     );
 }
 
-fn review_gesture_close_pair(app: &VectorcraftApp, ctx: &egui::Context, miss: Point, hit: Point) -> (Pos2, Pos2) {
+fn review_gesture_close_pair(app: &GenVectorApp, ctx: &egui::Context, miss: Point, hit: Point) -> (Pos2, Pos2) {
     let miss = review_gesture_screen(app, miss);
     let hit = review_gesture_screen(app, hit);
     let distance = ctx.options(|o| o.input_options.max_click_dist);
@@ -930,7 +930,7 @@ fn review_gesture_close_pair(app: &VectorcraftApp, ctx: &egui::Context, miss: Po
     (miss, hit)
 }
 
-fn review_gesture_completion_fixture() -> (VectorcraftApp, egui::Context, Point, Point, NodeId) {
+fn review_gesture_completion_fixture() -> (GenVectorApp, egui::Context, Point, Point, NodeId) {
     let (mut app, ctx) = fixture_with_transparent_edge(true, [37, 83, 149], false, true);
     let source = selected(&app).id;
     review_gesture_original_pixels(&app);
@@ -975,7 +975,7 @@ fn review_followup_valid_sampler_down_completes_without_lending_its_release() {
     assert_eq!(settings(&app)["params"]["ignoreWhite"], true);
 }
 
-fn review_preset_checkbox(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) -> bool {
+fn review_preset_checkbox(app: &mut GenVectorApp, ctx: &egui::Context, label: &str) -> bool {
     for _ in 0..3 {
         let mut output = frame(app, ctx, vec![]);
         let checked = output.platform_output.accesskit_update.as_ref().and_then(|update| {
@@ -995,7 +995,7 @@ fn review_preset_checkbox(app: &mut VectorcraftApp, ctx: &egui::Context, label: 
     panic!("fixture: missing accessible Image Trace checkbox state: {label}");
 }
 
-fn review_preset_assert_shown(app: &mut VectorcraftApp, ctx: &egui::Context, preset: &str) {
+fn review_preset_assert_shown(app: &mut GenVectorApp, ctx: &egui::Context, preset: &str) {
     fn texts(shape: &egui::Shape, out: &mut Vec<String>) {
         match shape {
             egui::Shape::Text(drawn) => out.push(drawn.galley.text().to_string()),
@@ -1015,7 +1015,7 @@ fn review_preset_assert_shown(app: &mut VectorcraftApp, ctx: &egui::Context, pre
     assert!(shown.iter().any(|text| *text == preset || *text == built_in), "fixture: the real Preset control must show {preset}; shown: {near:?}");
 }
 
-fn review_preset_click_opaque_source(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn review_preset_click_opaque_source(app: &mut GenVectorApp, ctx: &egui::Context) {
     let point = source_point(app, 0.25);
     let source = selected(app);
     let original = source.children().and_then(|children| children.first()).unwrap();
@@ -1220,7 +1220,7 @@ fn review_596866_second_corrected_release_uses_its_release_position() {
     );
 }
 
-fn review_596866_bound_point(app: &VectorcraftApp, target: NodeId) -> Point {
+fn review_596866_bound_point(app: &GenVectorApp, target: NodeId) -> Point {
     let state = app.session.active().unwrap();
     let node = state.doc.node(target).unwrap();
     let original = node.children().and_then(|children| children.first()).map_or(node, |child| child.as_ref());
@@ -1228,7 +1228,7 @@ fn review_596866_bound_point(app: &VectorcraftApp, target: NodeId) -> Point {
     image.xf * Point::new(f64::from(image.width) * 0.25, f64::from(image.height) * 0.5)
 }
 
-fn review_596866_source_image(app: &VectorcraftApp, target: NodeId) -> NodeId {
+fn review_596866_source_image(app: &GenVectorApp, target: NodeId) -> NodeId {
     let state = app.session.active().unwrap();
     let node = state.doc.node(target).unwrap();
     let original = node.children().and_then(|children| children.first()).map_or(node, |child| child.as_ref());
@@ -1236,7 +1236,7 @@ fn review_596866_source_image(app: &VectorcraftApp, target: NodeId) -> NodeId {
     original.id
 }
 
-fn review_596866_pick_binding(app: &mut VectorcraftApp, ctx: &egui::Context) -> NodeId {
+fn review_596866_pick_binding(app: &mut GenVectorApp, ctx: &egui::Context) -> NodeId {
     click_control(app, ctx, SAMPLE_TIP);
     let target = app.ui.trace_ignore_sampler.as_ref().unwrap().target;
     let source = review_596866_source_image(app, target);
@@ -1250,7 +1250,7 @@ fn review_596866_pick_binding(app: &mut VectorcraftApp, ctx: &egui::Context) -> 
     source
 }
 
-fn review_596866_ignore_color(app: &VectorcraftApp, source: NodeId) -> Value {
+fn review_596866_ignore_color(app: &GenVectorApp, source: NodeId) -> Value {
     let doc = &app.session.active().unwrap().doc;
     assert!(matches!(doc.node(source).unwrap().kind, NodeKind::Image(_)), "retrace retains the original source image identity");
     let trace = doc.node(doc.parent_of(source).unwrap()).unwrap();
@@ -1258,7 +1258,7 @@ fn review_596866_ignore_color(app: &VectorcraftApp, source: NodeId) -> Value {
     trace.extras().trace.as_ref().expect("the source's current parent is an Image Trace")["params"]["ignoreColor"].clone()
 }
 
-fn review_596866_nested_trace_selection() -> (VectorcraftApp, egui::Context, NodeId, NodeId) {
+fn review_596866_nested_trace_selection() -> (GenVectorApp, egui::Context, NodeId, NodeId) {
     let (mut app, ctx) = fixture(true, [37, 83, 149], true);
     let first = selected(&app).id;
     let parent = review_gesture_enclose_source(&mut app, first);
@@ -1270,7 +1270,7 @@ fn review_596866_nested_trace_selection() -> (VectorcraftApp, egui::Context, Nod
     };
     app.run(
         "file.place",
-        json!({"name": "second-sampler-source.png", "dataBase64": vectorcraft_format::base64_encode(&bytes), "link": false, "at": [280, 150]}),
+        json!({"name": "second-sampler-source.png", "dataBase64": genvector_format::base64_encode(&bytes), "link": false, "at": [280, 150]}),
     )
     .unwrap();
     app.run("imageTrace.make", json!({"preset": "Default", "params": {"mode": "blackAndWhite", "threshold": 127, "noise": 1, "ignoreWhite": true}}))
@@ -1315,11 +1315,11 @@ fn review_596866_preview_retraces_the_retained_sampler_binding() {
     );
 }
 
-fn review_596866_grid_visible(app: &VectorcraftApp) -> bool {
-    vectorcraft_tools::distort::perspective::PerspectiveGrid::current(&app.session.active().unwrap().doc).visible
+fn review_596866_grid_visible(app: &GenVectorApp) -> bool {
+    genvector_tools::distort::perspective::PerspectiveGrid::current(&app.session.active().unwrap().doc).visible
 }
 
-fn review_596866_hidden_grid_fixture() -> (VectorcraftApp, egui::Context) {
+fn review_596866_hidden_grid_fixture() -> (GenVectorApp, egui::Context) {
     let (mut app, ctx) = fixture(true, [37, 83, 149], false);
     app.select_tool("perspectiveGrid");
     assert!(review_596866_grid_visible(&app), "CONTROL: a deliberate fresh tool choice shows the grid");
@@ -1528,19 +1528,19 @@ fn review_597048_a_later_drag_release_does_not_replace_a_qualified_double_click(
     assert_eq!(app.session.active().unwrap().isolation, Some(group), "the qualified Double belongs to the earlier group release");
 }
 
-fn review_9086_camera(app: &VectorcraftApp) -> (Point, f64, f64) {
+fn review_9086_camera(app: &GenVectorApp) -> (Point, f64, f64) {
     let v = app.view().unwrap();
     (v.center, v.zoom, v.rotation)
 }
 
-fn review_9086_assert_camera(app: &VectorcraftApp, expected: (Point, f64, f64), label: &str) {
+fn review_9086_assert_camera(app: &GenVectorApp, expected: (Point, f64, f64), label: &str) {
     let actual = review_9086_camera(app);
     assert!(actual.0.distance(expected.0) < 1e-6, "{label}: center {:?}, expected {:?}", actual.0, expected.0);
     assert!((actual.1 - expected.1).abs() < 1e-9, "{label}: zoom {}, expected {}", actual.1, expected.1);
     assert!((actual.2 - expected.2).abs() < 1e-9, "{label}: navigation does not rotate the view");
 }
 
-fn review_9086_valid_down(app: &mut VectorcraftApp, ctx: &egui::Context, hit: Point) -> (Pos2, Pos2, f64, f64) {
+fn review_9086_valid_down(app: &mut GenVectorApp, ctx: &egui::Context, hit: Point) -> (Pos2, Pos2, f64, f64) {
     let expected = review_gesture_state(app);
     let camera = review_9086_camera(app);
     let target = selected(app).id;

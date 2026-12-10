@@ -1,14 +1,14 @@
-//! Agents in the open window: while the person lets agents use VectorCraft, the window serves its
-//! control channel to agents on loopback. Without the suite's `AI-MCP` flag that is VectorCraft's
+//! Agents in the open window: while the person lets agents use GenVector, the window serves its
+//! control channel to agents on loopback. Without the suite's `AI-MCP` flag that is GenVector's
 //! own consent, “Let AI agents use this window” in Preferences › AI Integrations ([`CONNECT_AGENTS`]); with the flag,
-//! the ArtCraft Launcher's *Settings › AI agents* switch naming VectorCraft. Allow Agent Control off
+//! the GenArt Launcher's *Settings › AI agents* switch naming GenVector. Allow Agent Control off
 //! refuses agents either way.
 //!
-//! The switch, the control server, its token and the connection file `vectorcraft-cli mcp` finds
+//! The switch, the control server, its token and the connection file `genvector-cli mcp` finds
 //! the window by are the framework's (`craft::automation::agents::AgentSwitch` and `AgentLink`).
-//! VectorCraft supplies its agent settings (saved by `prefs.agents`), answers the requests with its
+//! GenVector supplies its agent settings (saved by `prefs.agents`), answers the requests with its
 //! own control methods ([`crate::control`]) and confines every file they open or save to the agent
-//! folders: those set in Preferences › AI Integrations, or `Documents/ArtCraft/Agents/VectorCraft`
+//! folders: those set in Preferences › AI Integrations, or `Documents/GenArt/Agents/GenVector`
 //! for an empty one. Without a folder of a kind, that kind of access is refused.
 
 use std::path::PathBuf;
@@ -19,30 +19,30 @@ use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, Agent
 use craft::control::agents::{AgentFolders, folders_answer};
 use craft::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::{self, Access, AutomationRoots};
+use genvector_engine::file_access::{self, Access, AutomationRoots};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
-/// The id the ArtCraft Launcher's app list names VectorCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "vectorcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/VectorCraft`).
-pub const APP_NAME: &str = "VectorCraft";
+/// The id the GenArt Launcher's app list names GenVector by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "genvector";
+/// The app's name in messages and its default agent folder (`Documents/GenArt/Agents/GenVector`).
+pub const APP_NAME: &str = "GenVector";
 /// The Preferences page of the agent settings, and the key they sit under in its draft.
 pub const PAGE: &str = "integrations";
-/// The page's title in Preferences, as PhotoCraft names it.
+/// The page's title in Preferences, as GenPhoto names it.
 pub const PAGE_TITLE: &str = "AI Integrations";
 
 /// The key of “Let AI agents use this window” in the saved agent settings and in `prefs.agents`: without the suite's
 /// `AI-MCP` flag, agents may use the open window (off by default). With the flag the launcher's
-/// switch decides instead. `vectorcraft-cli mcp` reads the same key, so both agree.
+/// switch decides instead. `genvector-cli mcp` reads the same key, so both agree.
 pub const CONNECT_AGENTS: &str = "connectAgents";
 
-/// Saves the agent settings and “Let AI agents use this window” ([`CONNECT_AGENTS`]) where `vectorcraft-cli mcp`
+/// Saves the agent settings and “Let AI agents use this window” ([`CONNECT_AGENTS`]) where `genvector-cli mcp`
 /// reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings, bool) -> Result<(), String>>;
 
 /// Reads the saved agent settings and “Let AI agents use this window” again when they changed
-/// since the last read (another VectorCraft window on the same settings folder may have saved
+/// since the last read (another GenVector window on the same settings folder may have saved
 /// them); `None` when nothing changed.
 pub type ReloadFn = Box<dyn Fn() -> Option<(AgentSettings, bool)>>;
 
@@ -123,7 +123,7 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether agents may use VectorCraft now: with the `AI-MCP` flag the launcher's switch,
+    /// Whether agents may use GenVector now: with the `AI-MCP` flag the launcher's switch,
     /// without it “Let AI agents use this window” ([`CONNECT_AGENTS`]). Allow Agent Control off still refuses them
     /// either way.
     pub fn allowed(&self) -> bool {
@@ -183,8 +183,8 @@ pub(crate) fn folders(roots: Option<&AutomationRoots>) -> Value {
 
 /// Once per pass: brings the link in line with the agents' consent and the saved settings. The
 /// control server starts, moves or stops; while it runs, its requests are the app's control channel
-/// and run inside the agent folders ([`VectorcraftApp::run_control`]).
-pub(crate) fn sync(app: &mut VectorcraftApp, ctx: &egui::Context) {
+/// and run inside the agent folders ([`GenVectorApp::run_control`]).
+pub(crate) fn sync(app: &mut GenVectorApp, ctx: &egui::Context) {
     let Some(agents) = app.agents.as_mut() else { return };
     if let Some((settings, connect_agents)) = agents.reload.as_ref().and_then(|reload| reload()) {
         agents.settings = settings;
@@ -222,10 +222,10 @@ const KEYS: [&str; 6] = [CONNECT_AGENTS, "allowAgentControl", "controlPort", "re
 /// settings first. Agents can't change them: their requests run confined to the agent folders, and
 /// widening those is the person's choice. A control client started without automation roots can't
 /// change them either.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut GenVectorApp, p: &Value) -> Result<Value, String> {
     let automated = app.automation_is_acting() || file_access::current().is_some();
     let Some(agents) = app.agents.as_mut() else {
-        return Err("agents can't use this window: it keeps no preferences (VECTORCRAFT_NO_PREFS), or it is a nightly".into());
+        return Err("agents can't use this window: it keeps no preferences (GENVECTOR_NO_PREFS), or it is a nightly".into());
     };
     let given = p.as_object().filter(|o| !o.is_empty());
     if let Some(given) = given {
@@ -255,12 +255,12 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 }
 
 /// The agent settings as Preferences shows them: under [`PAGE`] in its draft.
-pub(crate) fn draft_value(app: &VectorcraftApp) -> Option<Value> {
+pub(crate) fn draft_value(app: &GenVectorApp) -> Option<Value> {
     Some(app.agents.as_ref()?.saved())
 }
 
 /// What Preferences' Agents page needs each pass: the link's status and the suite's `AI-MCP` flag.
-pub(crate) fn page_state(app: &VectorcraftApp) -> Option<(AgentLinkStatus, bool)> {
+pub(crate) fn page_state(app: &GenVectorApp) -> Option<(AgentLinkStatus, bool)> {
     let agents = app.agents.as_ref()?;
     Some((agents.status().clone(), agents.mcp_flag()))
 }

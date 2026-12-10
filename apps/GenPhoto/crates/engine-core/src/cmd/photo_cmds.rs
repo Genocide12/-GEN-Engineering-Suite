@@ -1,23 +1,23 @@
 //! Computational-photography automation: File › Automate › Photomerge, Merge to HDR Pro and
 //! Crop and Straighten Photos. The registration and blending code
-//! ([`photocraft_algo::panorama`]) is shared with Edit › Auto-Align / Auto-Blend Layers
+//! ([`genphoto_algo::panorama`]) is shared with Edit › Auto-Align / Auto-Blend Layers
 //! (`align_cmds`).
 //!
 //! Inputs are files (`"paths"`: an array or a folder) or, with `"useOpenDocuments": true`, the
 //! open documents (Photoshop's *Add Open Files*). Each command creates new documents; the
 //! sources are untouched.
 
-use photocraft_algo::exif;
-use photocraft_algo::hdr::{self, MergeOptions, ToneMethod};
-use photocraft_algo::panorama::{self, AlignOptions, Alignment, Layout, Placement, RoiImage};
-use photocraft_algo::scancrop;
-use photocraft_algo::tone::HdrToning;
-use photocraft_algo::transform::{Homography, Interp, warp_surface};
-use photocraft_algo::warp::warp_mesh_surface;
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerMask, Size};
-use photocraft_geom::{Rect, TILE_SIZE};
-use photocraft_raster::{Surface, to_rgba};
+use genphoto_algo::exif;
+use genphoto_algo::hdr::{self, MergeOptions, ToneMethod};
+use genphoto_algo::panorama::{self, AlignOptions, Alignment, Layout, Placement, RoiImage};
+use genphoto_algo::scancrop;
+use genphoto_algo::tone::HdrToning;
+use genphoto_algo::transform::{Homography, Interp, warp_surface};
+use genphoto_algo::warp::warp_mesh_surface;
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Document, Layer, LayerContent, LayerMask, Size};
+use genphoto_geom::{Rect, TILE_SIZE};
+use genphoto_raster::{Surface, to_rgba};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -201,8 +201,8 @@ impl SourceLoad {
     /// The importer options that lower this import to what is left after the retained sources
     /// and the encoded buffer: the importer's own PSD/TIFF preflight, or a flat decode limit.
     /// The decoded document and the flatten are still charged by [`Self::admit`].
-    fn import_options(&self, s: &Session, name: &str, bytes: &[u8], available: usize, cmd: &str) -> Result<photocraft_io::ImportOptions> {
-        use photocraft_io::ImportPreflight;
+    fn import_options(&self, s: &Session, name: &str, bytes: &[u8], available: usize, cmd: &str) -> Result<genphoto_io::ImportOptions> {
+        use genphoto_io::ImportPreflight;
         let mut opts = crate::jobs::import_options(s.prefs());
         if available == 0 {
             return Err(crate::allocation::error(
@@ -211,7 +211,7 @@ impl SourceLoad {
             ));
         }
         let limit = u64::try_from(available).unwrap_or(u64::MAX);
-        match photocraft_io::import_preflight(name, bytes) {
+        match genphoto_io::import_preflight(name, bytes) {
             ImportPreflight::Psd => opts.psd_max_pixel_bytes = limit,
             ImportPreflight::Tiff => {
                 self.admit_tiff_header(name, bytes, available, cmd)?;
@@ -244,7 +244,7 @@ impl SourceLoad {
     /// Refuses a TIFF whose default page alone would not fit in `available`; a layered TIFF is
     /// also bounded by the importer's own PSD-style preflight.
     fn admit_tiff_header(&self, name: &str, bytes: &[u8], available: usize, cmd: &str) -> Result<()> {
-        let info = photocraft_codecs::tiff_info(bytes).map_err(|e| bad(cmd, format!("{name}: {e}")))?;
+        let info = genphoto_codecs::tiff_info(bytes).map_err(|e| bad(cmd, format!("{name}: {e}")))?;
         let page = info.default_page().and_then(|i| info.pages.get(i)).ok_or_else(|| bad(cmd, format!("{name}: the TIFF has no readable page")))?;
         let bpp = u64::from(page.samples_per_pixel).saturating_mul(u64::from(page.bits_per_sample).div_ceil(8));
         let needed = u64::from(page.width).saturating_mul(u64::from(page.height)).saturating_mul(bpp);
@@ -283,11 +283,11 @@ fn jpeg_source_tile_bytes(paths: &[String], budget: usize) -> Option<usize> {
         }
         header.clear();
         std::fs::File::open(path).ok()?.take(budget.min(MAX_HEADER_BYTES) as u64).read_to_end(&mut header).ok()?;
-        if photocraft_formats::detect(&file_name(name), &header) != Some(photocraft_formats::Format::Jpeg) {
+        if genphoto_formats::detect(&file_name(name), &header) != Some(genphoto_formats::Format::Jpeg) {
             return None;
         }
-        let info = photocraft_codecs::jpeg_info(&header)?;
-        if info.layout != photocraft_codecs::ChannelLayout::Rgb || info.width == 0 || info.height == 0 {
+        let info = genphoto_codecs::jpeg_info(&header)?;
+        if info.layout != genphoto_codecs::ChannelLayout::Rgb || info.width == 0 || info.height == 0 {
             return None;
         }
         // The importer retains at least four bytes per pixel for RGB plus alpha. Swapping
@@ -436,15 +436,15 @@ const DIRECT_MIN_CORRELATION: f64 = 0.5;
 pub const NO_DETAIL: &str = "Auto-Align couldn't find enough matching detail between the layers";
 
 /// Registers `images` (surface, content area, all of one size) by intensity
-/// ([`photocraft_algo::direct`]), for layers that nearly coincide (a focus or exposure bracket,
+/// ([`genphoto_algo::direct`]), for layers that nearly coincide (a focus or exposure bracket,
 /// a burst): outward from the reference, each layer to the previous one aligned, starting from
 /// its pose. The luminance planes are built at the search scale (≤ [`DIRECT_SIDE`] across), so
 /// nothing full-resolution is held or warped. A layer whose best pose overlaps its neighbour
 /// too little or explains too little of it is no fit, and fails with [`NO_DETAIL`]. Planar
 /// layouts only; Auto means a similarity (Collage).
 pub fn register_direct(images: &[(&Surface, Rect)], layout: Layout, reference: usize) -> std::result::Result<Alignment, String> {
-    use photocraft_algo::direct::{self, Plane, Pose};
-    use photocraft_algo::transform::Homography;
+    use genphoto_algo::direct::{self, Plane, Pose};
+    use genphoto_algo::transform::Homography;
     let (motion, layout) = match layout {
         Layout::Reposition => (panorama::Motion::Translation, Layout::Reposition),
         Layout::Auto | Layout::Collage => (panorama::Motion::Similarity, Layout::Collage),
@@ -534,12 +534,12 @@ pub fn plane_matrix(pl: &Placement, origin: (f64, f64)) -> Option<Homography> {
 }
 
 /// Photomerge's working-memory budget in bytes, from [`budget_from`]: the `memoryBudget` param,
-/// else `PHOTOCRAFT_PHOTOMERGE_BUDGET_MB`, else half of physical memory bounded by the available
+/// else `GENPHOTO_PHOTOMERGE_BUDGET_MB`, else half of physical memory bounded by the available
 /// RAM on Linux. The shared detector includes the process's memory cgroup.
 fn photomerge_memory_budget(p: &Value) -> usize {
-    let env_mb = std::env::var("PHOTOCRAFT_PHOTOMERGE_BUDGET_MB").ok();
+    let env_mb = std::env::var("GENPHOTO_PHOTOMERGE_BUDGET_MB").ok();
     budget_from(p.get("memoryBudget").and_then(Value::as_u64), env_mb.as_deref(), crate::memory::physical_memory(), || {
-        if cfg!(target_os = "linux") { photocraft_raster::memory::system::current().available_ram } else { None }
+        if cfg!(target_os = "linux") { genphoto_raster::memory::system::current().available_ram } else { None }
     })
 }
 
@@ -553,7 +553,7 @@ fn budget_from(param: Option<u64>, env_mb: Option<&str>, ram: Option<u64>, avail
         return usize::try_from(mb.saturating_mul(1 << 20)).unwrap_or(usize::MAX);
     }
     let default = (ram.unwrap_or(4 << 30) / 2).max(1 << 30);
-    let budget = available_ram().map_or(default, |available| default.min(available.saturating_sub(photocraft_io::memory::RESERVE)));
+    let budget = available_ram().map_or(default, |available| default.min(available.saturating_sub(genphoto_io::memory::RESERVE)));
     usize::try_from(budget).unwrap_or(usize::MAX)
 }
 
@@ -851,7 +851,7 @@ fn lab_f_inv(f: f32) -> f32 {
 /// Lab's encoded L (0..1 for L* 0..100) as the sRGB-encoded luminance the vignette is fitted to and divided out of, as
 /// RGB's encoded values are.
 fn lab_light(l: f32) -> f32 {
-    photocraft_color::convert::linear_to_srgb(lab_f_inv((l * 100.0 + 16.0) / 116.0).max(0.0))
+    genphoto_color::convert::linear_to_srgb(lab_f_inv((l * 100.0 + 16.0) / 116.0).max(0.0))
 }
 
 /// Lab pixel `q` with its light ([`lab_light`]) brightened by the factor `f`: X, Y and Z grow by the same ratio, as they
@@ -864,8 +864,8 @@ fn brighten_lab(q: &mut [f32], f: f32, fmt: PixelFormat) {
     if xyz[1] <= 0.0 {
         return;
     }
-    let light = scale_sample(photocraft_color::convert::linear_to_srgb(xyz[1]), f, fmt);
-    let grow = photocraft_color::convert::srgb_to_linear(light) / xyz[1];
+    let light = scale_sample(genphoto_color::convert::linear_to_srgb(xyz[1]), f, fmt);
+    let grow = genphoto_color::convert::srgb_to_linear(light) / xyz[1];
     let [fx, fy, fz] = xyz.map(|t| lab_f(t * grow));
     let lab = [(116.0 * fy - 16.0) / 100.0, (500.0 * (fx - fy) + 128.0) / 255.0, (200.0 * (fy - fz) + 128.0) / 255.0];
     for (v, n) in q.iter_mut().zip(lab) {
@@ -1280,7 +1280,7 @@ fn open_photomerge_result(s: &mut Session, doc: Document, unblended: Option<Docu
         (true, false) => "Auto-Blend Layers",
         (false, _) => "Move",
     };
-    let all: Vec<photocraft_doc::LayerId> = doc.layers.iter().map(|l| l.id).collect();
+    let all: Vec<genphoto_doc::LayerId> = doc.layers.iter().map(|l| l.id).collect();
     let bottom = doc.layers.first().map(|l| l.id);
     let idx = s.add_document(doc, None);
     if let Some(st) = s.active_mut() {
@@ -1305,7 +1305,7 @@ fn open_photomerge_result(s: &mut Session, doc: Document, unblended: Option<Docu
 /// Fills the transparent areas of a composite (inside its bounding rectangle) with
 /// content-aware fill, at a reduced scale for large panoramas.
 fn content_aware_fill(comp: &Surface, canvas: Rect) -> Surface {
-    use photocraft_algo::content_aware::{FillOptions, fill};
+    use genphoto_algo::content_aware::{FillOptions, fill};
     let fmt = comp.format();
     let n = fmt.channels();
     let (w, h) = (canvas.width() as usize, canvas.height() as usize);
@@ -1499,7 +1499,7 @@ fn merge_to_hdr(s: &mut Session, p: &Value) -> Result<Value> {
     let n = fmt.channels();
     let mut data = vec![0.0f32; w * h * n];
     for (q, o) in px.iter().zip(data.chunks_exact_mut(n)) {
-        photocraft_raster::from_rgba_into(&fmt, *q, o);
+        genphoto_raster::from_rgba_into(&fmt, *q, o);
     }
     let mut surf = Surface::new(fmt);
     surf.write_region(area, &data);

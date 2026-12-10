@@ -5,18 +5,18 @@
 use craft::layers::ui::panel::MenuTarget;
 use craft::layers::ui::tree::LayerRowKey;
 use craft::ui::contract::Entry;
-use photocraft_doc::{Layer, LayerContent, LayerId, ShapeLayer};
-use photocraft_engine::Session;
+use genphoto_doc::{Layer, LayerContent, LayerId, ShapeLayer};
+use genphoto_engine::Session;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::panels::layers_tree::{PhotoLayers, row_menu};
 
 const COPY: &str = "layer.copyShapeAttributes";
 const PASTE: &str = "layer.pasteShapeAttributes";
 
 struct Doc {
-    app: Box<PhotocraftApp>,
+    app: Box<GenPhotoApp>,
     /// Red, with a dashed black stroke outside the path.
     stroked: LayerId,
     /// Green, no stroke, layer opacity 50 %.
@@ -30,7 +30,7 @@ fn made(v: Value) -> LayerId {
 }
 
 fn setup() -> Doc {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 120, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Pixels"})).unwrap();
     let pixel = app.session.active().unwrap().active_layer.unwrap();
@@ -42,12 +42,12 @@ fn setup() -> Doc {
     Doc { app, stroked, plain, pixel, text }
 }
 
-fn select(app: &mut PhotocraftApp, ids: &[LayerId]) {
+fn select(app: &mut GenPhotoApp, ids: &[LayerId]) {
     app.run("layer.select", json!({"layers": ids.iter().map(|id| id.0).collect::<Vec<_>>()})).unwrap();
 }
 
 /// The menu a right-click on `on` opens with `selected` selected.
-fn menu(app: &mut PhotocraftApp, selected: &[LayerId], on: LayerId) -> Vec<Entry<String>> {
+fn menu(app: &mut GenPhotoApp, selected: &[LayerId], on: LayerId) -> Vec<Entry<String>> {
     select(app, selected);
     let mut target = MenuTarget::new(Some(LayerRowKey::Layer(on)));
     target.on_selection = selected.len() > 1;
@@ -60,23 +60,23 @@ fn entry<'a>(menu: &'a [Entry<String>], id: &str) -> Option<&'a Entry<String>> {
     menu.iter().find(|e| e.value().is_some_and(|v| v == id))
 }
 
-fn layer(app: &PhotocraftApp, id: LayerId) -> Layer {
+fn layer(app: &GenPhotoApp, id: LayerId) -> Layer {
     app.session.active().unwrap().doc.layer(id).unwrap().clone()
 }
 
-fn shape(app: &PhotocraftApp, id: LayerId) -> ShapeLayer {
+fn shape(app: &GenPhotoApp, id: LayerId) -> ShapeLayer {
     match layer(app, id).content {
         LayerContent::Shape(shape) => shape,
         _ => panic!("layer {} is not a shape layer", id.0),
     }
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.entries().len()
 }
 
 /// Runs the entry `id` of the row menu at `on` as the panel does, failing when the menu lacks it or greys it.
-fn click(app: &mut PhotocraftApp, selected: &[LayerId], on: LayerId, id: &str) {
+fn click(app: &mut GenPhotoApp, selected: &[LayerId], on: LayerId, id: &str) {
     let m = menu(app, selected, on);
     let e = entry(&m, id).unwrap_or_else(|| panic!("{id} is in the menu"));
     assert!(e.is_enabled(), "{id} is live");
@@ -227,8 +227,8 @@ fn a_paste_into_another_document_brings_the_fills_pattern() {
     let s = &mut app.session;
     let mut pattern = None;
     s.edit("pattern", |doc, _| {
-        let made = photocraft_doc::Pattern::new("Dots", photocraft_raster::Surface::new(doc.pixel_format()), 4, 4);
-        let fill = photocraft_doc::Fill::Pattern { name: made.name.clone(), scale: 1.0, id: made.id.clone(), angle: 0.0, link: true, phase: (0.0, 0.0) };
+        let made = genphoto_doc::Pattern::new("Dots", genphoto_raster::Surface::new(doc.pixel_format()), 4, 4);
+        let fill = genphoto_doc::Fill::Pattern { name: made.name.clone(), scale: 1.0, id: made.id.clone(), angle: 0.0, link: true, phase: (0.0, 0.0) };
         if let Some(LayerContent::Shape(shape)) = doc.layer_mut(stroked).map(|l| &mut l.content) {
             shape.fill = Some(fill);
         }
@@ -248,7 +248,7 @@ fn a_paste_into_another_document_brings_the_fills_pattern() {
     }
     let doc = &s.active().unwrap().doc;
     assert_eq!(doc.patterns.iter().filter(|p| p.id == pattern.id).count(), 1, "the pattern comes along once");
-    assert!(matches!(&shape(&app, target).fill, Some(photocraft_doc::Fill::Pattern { id, .. }) if *id == pattern.id));
+    assert!(matches!(&shape(&app, target).fill, Some(genphoto_doc::Fill::Pattern { id, .. }) if *id == pattern.id));
 }
 
 /// Asking whether a paste naming its `layer` can run checks that layer, not the active one: a named unlocked
@@ -269,13 +269,13 @@ fn the_enabled_query_checks_the_named_layer() {
 
 /// Puts a 4 x 4 "Dots" pattern fill on `id` and the pattern into the document; `by_name` stores the fill as a
 /// fill made by name does, with no id.
-fn give_pattern_fill(app: &mut PhotocraftApp, id: LayerId, by_name: bool) -> photocraft_doc::Pattern {
+fn give_pattern_fill(app: &mut GenPhotoApp, id: LayerId, by_name: bool) -> genphoto_doc::Pattern {
     let mut pattern = None;
     app.session
         .edit("pattern", |doc, _| {
-            let made = photocraft_doc::Pattern::new("Dots", photocraft_raster::Surface::new(doc.pixel_format()), 4, 4);
+            let made = genphoto_doc::Pattern::new("Dots", genphoto_raster::Surface::new(doc.pixel_format()), 4, 4);
             let fill_id = if by_name { String::new() } else { made.id.clone() };
-            let fill = photocraft_doc::Fill::Pattern { name: made.name.clone(), scale: 1.0, id: fill_id, angle: 0.0, link: true, phase: (0.0, 0.0) };
+            let fill = genphoto_doc::Fill::Pattern { name: made.name.clone(), scale: 1.0, id: fill_id, angle: 0.0, link: true, phase: (0.0, 0.0) };
             if let Some(LayerContent::Shape(shape)) = doc.layer_mut(id).map(|l| &mut l.content) {
                 shape.fill = Some(fill);
             }
@@ -287,9 +287,9 @@ fn give_pattern_fill(app: &mut PhotocraftApp, id: LayerId, by_name: bool) -> pho
     pattern.unwrap()
 }
 
-fn fill_pattern_id(app: &PhotocraftApp, id: LayerId) -> String {
+fn fill_pattern_id(app: &GenPhotoApp, id: LayerId) -> String {
     match shape(app, id).fill {
-        Some(photocraft_doc::Fill::Pattern { id, .. }) => id,
+        Some(genphoto_doc::Fill::Pattern { id, .. }) => id,
         other => panic!("layer {} has no pattern fill: {other:?}", id.0),
     }
 }
@@ -318,9 +318,9 @@ fn a_paste_keeps_the_copied_pattern_when_its_id_is_taken() {
     let s = &mut app.session;
     s.execute(COPY, json!({"layer": stroked.0})).unwrap();
     s.execute("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
-    let other = photocraft_doc::Pattern {
+    let other = genphoto_doc::Pattern {
         id: pattern.id.clone(),
-        ..photocraft_doc::Pattern::new("Dots", photocraft_raster::Surface::new(s.active().unwrap().doc.pixel_format()), 8, 8)
+        ..genphoto_doc::Pattern::new("Dots", genphoto_raster::Surface::new(s.active().unwrap().doc.pixel_format()), 8, 8)
     };
     assert_ne!(other, pattern);
     s.edit("pattern", |doc, _| {

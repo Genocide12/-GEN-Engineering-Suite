@@ -4,8 +4,8 @@
 use std::cell::Cell;
 
 use cad_values::Vec3;
-use solidcraft_doc::joints::{Joint, JointKind, JointOrigin, Snap};
-use solidcraft_doc::{Component, Document, IDENTITY, Occurrence};
+use gensolid_doc::joints::{Joint, JointKind, JointOrigin, Snap};
+use gensolid_doc::{Component, Document, IDENTITY, Occurrence};
 
 use super::{MAX_MOVED, PROBES, refused};
 use crate::{Result, Session};
@@ -376,7 +376,7 @@ fn a_drag_stops_at_the_cap_on_the_chain() {
 }
 
 #[test]
-#[ignore = "prints the counts: cargo test -p solidcraft-engine --lib component_drag::perf_tests::bench -- --ignored --nocapture"]
+#[ignore = "prints the counts: cargo test -p gensolid-engine --lib component_drag::perf_tests::bench -- --ignored --nocapture"]
 fn bench_five_thousand_placements_a_thousand_joints() {
     let (before, after) = counts(5000, 988, 12);
     println!("| Scenario | Before | After | Speedup |");

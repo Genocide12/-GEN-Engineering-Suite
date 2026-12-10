@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn a_failed_compositor_reports_retiring_uploads_until_their_release() {
-        use texturecraft_core::{Channel, Fill, Layer, LayerKind, Project, Source, TextureSet};
+        use gentexture_core::{Channel, Fill, Layer, LayerKind, Project, Source, TextureSet};
 
         let Some(mut gpu) = oracle::headless() else { return };
         let mut project = Project::new("Cache recovery", "builtin:plane");

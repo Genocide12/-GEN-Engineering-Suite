@@ -1,9 +1,9 @@
 [package]
-name = "deckcraft-engine"
+name = "gendeck-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DeckCraft engine: sessions, undo history, selection, the command registry every frontend dispatches through, and pointer tools"
+description = "GenDeck engine: sessions, undo history, selection, the command registry every frontend dispatches through, and pointer tools"
 
 [lints]
 workspace = true
@@ -12,17 +12,17 @@ workspace = true
 craft-mime = { workspace = true }
 # Tells EMF from WMF when a picture is inserted (#2392).
 craft-metafile = { workspace = true }
-deckcraft-geom = { workspace = true }
-deckcraft-color = { workspace = true }
-deckcraft-model = { workspace = true }
-deckcraft-fonts = { workspace = true }
-deckcraft-text = { workspace = true }
-deckcraft-render = { workspace = true }
-deckcraft-pdf = { workspace = true }
-deckcraft-format = { workspace = true }
-deckcraft-pptx = { workspace = true }
-deckcraft-ppt = { workspace = true }
-deckcraft-media = { workspace = true }
+gendeck-geom = { workspace = true }
+gendeck-color = { workspace = true }
+gendeck-model = { workspace = true }
+gendeck-fonts = { workspace = true }
+gendeck-text = { workspace = true }
+gendeck-render = { workspace = true }
+gendeck-pdf = { workspace = true }
+gendeck-format = { workspace = true }
+gendeck-pptx = { workspace = true }
+gendeck-ppt = { workspace = true }
+gendeck-media = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 i_overlay = { workspace = true }
@@ -33,7 +33,7 @@ chrono = { workspace = true }
 unicode-properties = { workspace = true }
 
 [dev-dependencies]
-deckcraft-anim = { workspace = true }
+gendeck-anim = { workspace = true }
 memory-stats = "1.2.0"
 zip = { workspace = true }
 craft-metafile = { workspace = true, features = ["write"] }

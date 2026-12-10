@@ -28,10 +28,10 @@ pub(crate) fn memory_locations(app: &mut SoundApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         // Both open the memory-location dialog; the location is added on its OK.
         if ui.button(crate::localization::text("+ Marker")).clicked() {
-            app.dialogs.open_new_marker(&app.engine, soundcraft_model::MarkerKind::Marker, None, 1);
+            app.dialogs.open_new_marker(&app.engine, gensound_model::MarkerKind::Marker, None, 1);
         }
         if ui.button(crate::localization::text("+ Selection")).clicked() {
-            app.dialogs.open_new_marker(&app.engine, soundcraft_model::MarkerKind::Selection, None, 1);
+            app.dialogs.open_new_marker(&app.engine, gensound_model::MarkerKind::Selection, None, 1);
         }
     });
     let rows: Vec<(u32, String, String, String, String)> = {
@@ -41,11 +41,11 @@ pub(crate) fn memory_locations(app: &mut SoundApp, ui: &mut Ui) {
             .iter()
             .map(|m| {
                 let kind = match m.kind {
-                    soundcraft_model::MarkerKind::Marker => "marker",
-                    soundcraft_model::MarkerKind::Selection => "selection",
-                    soundcraft_model::MarkerKind::None => "none",
+                    gensound_model::MarkerKind::Marker => "marker",
+                    gensound_model::MarkerKind::Selection => "selection",
+                    gensound_model::MarkerKind::None => "none",
                 };
-                let len = if m.kind == soundcraft_model::MarkerKind::Selection { f(m.end - m.start) } else { String::new() };
+                let len = if m.kind == gensound_model::MarkerKind::Selection { f(m.end - m.start) } else { String::new() };
                 (m.number, m.name.clone(), f(m.start), len, kind.to_string())
             })
             .collect()

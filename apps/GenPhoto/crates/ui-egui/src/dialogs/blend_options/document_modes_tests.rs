@@ -2,20 +2,20 @@
 //! depth can't use, and a remembered mode that is greyed there opens as Normal.
 
 use craft::ui::patterns::form_dialogs::{DialogFields, ParamDialog, ParamKind};
-use photocraft_color::BlendMode;
+use genphoto_color::BlendMode;
 use serde_json::json;
 
 use super::blending_rows;
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
-fn app(mode: &str, depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(mode: &str, depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 16, "height": 12, "mode": mode, "depth": depth})).unwrap();
     app
 }
 
 /// The labels of the Mode row's disabled entries in the Fill and Stroke rows of `app`.
-fn greyed(app: &PhotocraftApp) -> Vec<&'static str> {
+fn greyed(app: &GenPhotoApp) -> Vec<&'static str> {
     let rows = blending_rows(app, None, true);
     let row = rows.iter().find(|p| p.key == "mode").unwrap();
     let ParamKind::Blend { modes, .. } = &row.kind else { panic!("Mode is a blend row") };
@@ -57,7 +57,7 @@ fn the_mode_row_greys_what_the_document_cannot_use() {
 
 #[test]
 fn without_a_document_nothing_is_greyed() {
-    let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     assert!(greyed(&app).is_empty());
 }
 

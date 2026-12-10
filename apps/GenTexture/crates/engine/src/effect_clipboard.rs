@@ -2,7 +2,7 @@
 //! clipboard: it holds a layer or an effect.
 
 use serde_json::{Value, json};
-use texturecraft_core::{EffectKind, LayerId, Mask, MaskBackground};
+use gentexture_core::{EffectKind, LayerId, Mask, MaskBackground};
 
 use crate::commands::{CommandSpec, bad, has_layer, layer_param, strp};
 use crate::layer_ops::{empty_texel, fit};
@@ -114,7 +114,7 @@ fn paste(session: &mut Session, params: &Value) -> Result<Value> {
             &mut owner_layer.mask.get_or_insert_with(|| Mask::new(background)).effects
         };
         let index = selected.and_then(|selected| stack.iter().position(|effect| effect.id == selected)).map_or(stack.len(), |position| position + 1);
-        stack.insert(index, texturecraft_core::Effect { id: pasted, ..effect.clone() });
+        stack.insert(index, gentexture_core::Effect { id: pasted, ..effect.clone() });
 
         // Painted pixels come along, resampled to the set's size (a mask's paint stays a mask's)
         if let Some(image) = copied.pixels.masks.get(&copied_id).filter(|_| !content) {

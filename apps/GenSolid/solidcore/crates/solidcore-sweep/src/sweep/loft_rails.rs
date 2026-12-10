@@ -2,24 +2,24 @@
 //! moved so the points the rails guide land on them, skinned, with every guided edge certified
 //! within the caller's tolerance of its rail.
 //!
-//! Upstream: none (not in SMLib). The station maps are SolidCraft's (`crates/kernel/src/
+//! Upstream: none (not in SMLib). The station maps are GenSolid's (`crates/kernel/src/
 //! loft_rails.rs` at 52afe21: `railed`, `station_map`, `rail`, `centroid`), moved into the
 //! kernel so no application builds them; the certificate and the placement of the stations are
 //! new (tangency-labs/solidcore#3140, its hull case).
 //!
 //! | Rust                 | Upstream |
 //! |----------------------|----------|
-//! | [`loft_rails`]       | (none; SolidCraft's `railed`, then the loft) |
+//! | [`loft_rails`]       | (none; GenSolid's `railed`, then the loft) |
 //! | [`sweep_two_rails`]  | (none; the two-rail sweep, The NURBS Book §10.4) |
-//! | [`RailSection`]      | (none; SolidCraft's `Section`) |
+//! | [`RailSection`]      | (none; GenSolid's `Section`) |
 //! | [`RailLoftOptions`]  | (none) |
-//! | `station_map` (private) | (none; SolidCraft's `station_map`) |
+//! | `station_map` (private) | (none; GenSolid's `station_map`) |
 //! | [`side_planes()`]    | (none) |
-//! | [`move_rail_station`] | (none; SolidCraft's `station_map` applied) |
-//! | `warp` (private)     | (none; SolidCraft's `warp_station`/`refine`, PR #12188) |
+//! | [`move_rail_station`] | (none; GenSolid's `station_map` applied) |
+//! | `warp` (private)     | (none; GenSolid's `warp_station`/`refine`, PR #12188) |
 //! | [`certificate`]      | (none) |
 //!
-//! **The stations (SolidCraft's construction, carried over).** The sections are at loft
+//! **The stations (GenSolid's construction, carried over).** The sections are at loft
 //! parameters in proportion to the mean distance between their curves' starts. The plain loft
 //! at a parameter `v` moves each control point of each section curve along the curve through
 //! its counterparts in every section (a line between two sections; the kernel's interpolation
@@ -36,7 +36,7 @@
 //! shifted along the loft as far as the rail leads or lags; with two it moves with the first,
 //! turns and sizes with the line between them, and leans to follow the second. The loft's
 //! direction at a station is the central difference of the plain loft's middles over `1e-4`
-//! of the loft parameter, SolidCraft's convention. A side of the loft whose edge lies in one
+//! of the loft parameter, GenSolid's convention. A side of the loft whose edge lies in one
 //! plane in every section, a plane one of its one or two rails lies in, keeps it: the station is
 //! sized along and across the plane instead of turned ([`mod@side_planes`]), so a half
 //! body's face on its symmetry plane stays flat there. Which move a station gets is decided
@@ -65,10 +65,10 @@
 //!
 //! **Refused**, naming why: no section or one, no rail or more than sixteen; sections whose curves
 //! do not pair (counts, degrees, knots or weights differing by more than `1e-9` relative,
-//! SolidCraft's convention); two sections on top of each other; a rail not crossing a section's
+//! GenSolid's convention); two sections on top of each other; a rail not crossing a section's
 //! plane exactly once, or crossing it farther than the body tolerance from its curves; two
 //! rails at one point of a section; a rail through the stations' middle, or two rails meeting
-//! (the station shrinks to nothing, within `1e-6` of the loft's size, SolidCraft's convention);
+//! (the station shrinks to nothing, within `1e-6` of the loft's size, GenSolid's convention);
 //! a tolerance not finite and positive.
 //!
 //! **One profile along two rails ([`sweep_two_rails`]).** The two-rail sweep (Piegl and
@@ -88,9 +88,9 @@
 //! starts, rails starting the opposite ways, rails meeting (the chord within `1e-6` of the
 //! size), the mean tangent along the chord.
 //!
-//! Deviations: SolidCraft crosses a rail's polyline from the previous crossing on; here a rail
+//! Deviations: GenSolid crosses a rail's polyline from the previous crossing on; here a rail
 //! is a kernel curve crossed exactly ([`crate::sweep::stations`]), so a rail crossing a station's
-//! or section's plane more than once is refused instead of taking the next crossing. SolidCraft
+//! or section's plane more than once is refused instead of taking the next crossing. GenSolid
 //! places a fixed count of stations evenly and does not bound the skin between them; here they
 //! are placed where the certificate asks. No recursion: the refinement is a loop.
 
@@ -305,7 +305,7 @@ impl Plain {
             .is_some_and(|w| w.iter().any(|x| (x - 1.0).abs() > 1e-12))
     }
 
-    /// Whether `other` pairs with it (SolidCraft's `pairs`): the same degree, counts, and
+    /// Whether `other` pairs with it (GenSolid's `pairs`): the same degree, counts, and
     /// knots and weights within `1e-9` relative.
     fn pairs(&self, other: &Self) -> bool {
         let near = |x: f64, y: f64| (x - y).abs() <= 1e-9 * (1.0 + x.abs());
@@ -871,7 +871,7 @@ fn unique(knots: &[f64]) -> (Vec<f64>, Vec<usize>) {
     (values, mults)
 }
 
-/// The eight-point Gauss-Legendre rule on `[-1, 1]` (SolidCraft's centroid's).
+/// The eight-point Gauss-Legendre rule on `[-1, 1]` (GenSolid's centroid's).
 const GAUSS_8: [(f64, f64); 8] = [
     (-0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
     (-0.796_666_477_413_626_7, 0.222_381_034_453_374_47),
@@ -884,7 +884,7 @@ const GAUSS_8: [(f64, f64); 8] = [
 ];
 
 /// The middle of a station (its curves): the centroid of its curves by length, each knot
-/// span by eight-point Gauss-Legendre (SolidCraft's `centroid`).
+/// span by eight-point Gauss-Legendre (GenSolid's `centroid`).
 fn centroid(curves: &[(Plain, NurbCurve)]) -> Result<Point3> {
     let (mut sum, mut length) = (Vec3::ZERO, 0.0);
     for (plain, nurb) in curves {
@@ -922,7 +922,7 @@ fn centroid(curves: &[(Plain, NurbCurve)]) -> Result<Point3> {
 }
 
 /// A wire parameter `f` of the way from `g0` to `g1`; round a closed wire of `n` curves the
-/// shorter way (SolidCraft's `interpolate_g`).
+/// shorter way (GenSolid's `interpolate_g`).
 fn interpolate_g(g0: f64, g1: f64, f: f64, n: usize, closed: bool) -> f64 {
     #[allow(clippy::cast_precision_loss)] // at most MAX_CURVES
     let n = n as f64;
@@ -983,7 +983,7 @@ fn station_map(
 }
 
 /// The station turned about the loft's direction `dir` and sized about its middle (one rail) or
-/// with the line between the rails (two), leaning along `dir` (SolidCraft's `station_map`;
+/// with the line between the rails (two), leaning along `dir` (GenSolid's `station_map`;
 /// module docs).
 fn turn_map(
     pairs: &[(Point3, Point3)],
@@ -1282,7 +1282,7 @@ impl<'a> Loft<'a> {
         blend(&self.sections, &self.across, v)
     }
 
-    /// The plain loft's middle at `v` and its unit direction there (SolidCraft's central
+    /// The plain loft's middle at `v` and its unit direction there (GenSolid's central
     /// difference over `1e-4`).
     fn middle(&self, v: f64) -> Result<(Point3, Vec3)> {
         let h = 1e-4;

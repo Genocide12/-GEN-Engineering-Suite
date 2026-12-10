@@ -16,8 +16,8 @@ use craft_geom::{Affine, BezPath, PathData, Point, Vec2};
 use craft_pathops::addons::pathtools::shapes::fingerprint;
 pub use craft_pathops::addons::pathtools::shapes::{MAX_COUNT, MAX_SIZE, MIN_COUNT, MIN_SIZE, ParametricShape, ShapeKind};
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::hit_test;
-use vectorcraft_doc::{Node, NodeId, NodeKind};
+use genvector_doc::hit::hit_test;
+use genvector_doc::{Node, NodeId, NodeKind};
 
 use crate::guides::DrawSnap;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
@@ -25,7 +25,7 @@ use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, Tool
 /// The tool's id.
 pub const ID: &str = "parametricShape";
 /// The object data entry that holds a parametric shape's numbers (JSON). The `vc-` prefix marks it
-/// as VectorCraft's own, which SVG export leaves out of the `data-*` attributes it writes.
+/// as GenVector's own, which SVG export leaves out of the `data-*` attributes it writes.
 pub const KEY: &str = "vc-pathtools-shape";
 /// The longest entry read back (a damaged file's longer one is no shape).
 const MAX_STORED: usize = 4096;
@@ -517,7 +517,7 @@ impl Tool for ParametricShapeTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{Appearance, Document, Selection};
+    use genvector_doc::{Appearance, Document, Selection};
 
     fn ev(kind: PointerKind, x: f64, y: f64) -> PointerEvent {
         PointerEvent::new(kind, x, y)

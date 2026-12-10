@@ -89,7 +89,7 @@ pub struct Prefs {
     /// kept as recovery copies and open again, still unsaved, at the next start (off: quitting
     /// asks to save them).
     pub keep_unsaved: bool,
-    /// `figcraft://` invite links open this app (`collab.registerLinks`); `None`: on for installed
+    /// `genfig://` invite links open this app (`collab.registerLinks`); `None`: on for installed
     /// builds, off for development builds.
     pub invite_links: Option<bool>,
     /// Installed plugins (Plugins menu), in menu order.
@@ -191,20 +191,20 @@ pub struct Prefs {
     pub shortcuts: BTreeMap<String, Vec<String>>,
     /// What agents in the open window may do (`pref.agents`, the Agents page of Preferences): Allow
     /// Agent Control, the port they connect on, the folders they open from and save to, and what
-    /// `figcraft-cli mcp` does while FigCraft is closed. `figcraft-cli` reads the same key from the
+    /// `genfig-cli mcp` does while GenFig is closed. `genfig-cli` reads the same key from the
     /// saved preferences.
     #[serde(skip_serializing_if = "is_default_agents", deserialize_with = "read_agents")]
     pub agents: AgentSettings,
     /// The collaboration servers agents in the open window may reach (`pref.agents`
     /// `allowedServers`, the AI agents page of Preferences), as `--automation-allow-server` gives
-    /// them to `figcraft-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
+    /// them to `genfig-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
     /// reach no server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub agent_servers: Vec<String>,
     /// Without the suite's `AI-MCP` flag, the person lets agents into the open window (`pref.agents`
-    /// `connectAgents`, the Agents page of Preferences; saved as `connectAgents`, the key PhotoCraft
+    /// `connectAgents`, the Agents page of Preferences; saved as `connectAgents`, the key GenPhoto
     /// saves it under). `None` when never set, which is off ([`agents_consent`]): a saved Control
-    /// Port is never consent. With the flag the ArtCraft Launcher's switch decides instead.
+    /// Port is never consent. With the flag the GenArt Launcher's switch decides instead.
     #[serde(rename = "connectAgents", skip_serializing_if = "Option::is_none", deserialize_with = "read_connect_agents")]
     pub connect_agents: Option<bool>,
     /// When the person last changed `connect_agents` (`pref.agents`), in milliseconds since the
@@ -337,25 +337,25 @@ pub struct DefaultProps {
 #[derive(Clone, Debug, Default)]
 pub struct Clipboard {
     /// Copied subtrees: (root, nodes) in z-order.
-    pub nodes: Vec<(NodeId, Vec<figcraft_doc::Node>)>,
-    pub images: std::collections::BTreeMap<String, figcraft_doc::ImageData>,
+    pub nodes: Vec<(NodeId, Vec<genfig_doc::Node>)>,
+    pub images: std::collections::BTreeMap<String, genfig_doc::ImageData>,
     /// Copied properties (Copy properties / Paste properties).
     pub props: Option<Value>,
     /// The file the copied properties came from: their style and variable ids name its styles and
     /// variables, and in another file the same ids can name unrelated ones.
     pub props_source_doc: u64,
     /// A copied fill or stroke row (`fill.copy`, `stroke.copy`): whether it's a fill, and the paint.
-    pub paint: Option<(bool, figcraft_color::Paint)>,
+    pub paint: Option<(bool, genfig_color::Paint)>,
     /// The stroke settings (`weight`, alignment, sides…) copied with a stroke's paint.
-    pub stroke: Option<figcraft_doc::StrokeProps>,
+    pub stroke: Option<genfig_doc::StrokeProps>,
     /// The image data the copied paint names, carried so a paste into another file has it.
-    pub paint_images: std::collections::BTreeMap<String, figcraft_doc::ImageData>,
+    pub paint_images: std::collections::BTreeMap<String, genfig_doc::ImageData>,
     /// The file the copied paint came from: a pattern's node id only means anything there.
     pub paint_source_doc: u64,
     /// A copied effect row (`effect.copy`).
-    pub effect: Option<figcraft_doc::Effect>,
+    pub effect: Option<genfig_doc::Effect>,
     /// The page-space bounds of the copied selection.
-    pub bounds: Option<figcraft_geom::Rect>,
+    pub bounds: Option<genfig_geom::Rect>,
     pub source_doc: u64,
     /// Copied component/set roots, excluding cuts and originals discarded by undo (ids are reused).
     pub copied_components: std::collections::BTreeSet<NodeId>,

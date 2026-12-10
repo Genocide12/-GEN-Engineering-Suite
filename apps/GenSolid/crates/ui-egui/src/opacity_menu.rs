@@ -44,7 +44,7 @@ impl Targets {
 
     /// The percentage they all have, if they have one.
     fn percent(&self, app: &SolveApp) -> Option<u8> {
-        solidcraft_engine::cmd::state::common_opacity(&app.session, &self.bodies, &self.paths)
+        gensolid_engine::cmd::state::common_opacity(&app.session, &self.bodies, &self.paths)
     }
 
     /// The command's parameters for them, without the percentage.
@@ -104,7 +104,7 @@ pub fn ask_for_selection(app: &mut SolveApp) {
         .session
         .selection
         .iter()
-        .filter_map(|s| if let solidcraft_engine::Sel::Occurrence { path } = s { Some(path.clone()) } else { None })
+        .filter_map(|s| if let gensolid_engine::Sel::Occurrence { path } = s { Some(path.clone()) } else { None })
         .collect();
     let mut bodies = if app.session.all_bodies_selected() { crate::context_menu::sel_bodies(app) } else { crate::context_menu::touched_bodies(app) };
     for component in app.tree.picked_components.clone() {
@@ -131,14 +131,14 @@ fn open(app: &mut SolveApp, targets: Targets) {
     if targets.is_empty() || crate::render_workspace::active(app) {
         return;
     }
-    let text = targets.percent(app).unwrap_or(solidcraft_engine::doc::display_opacity::OPAQUE).to_string();
+    let text = targets.percent(app).unwrap_or(gensolid_engine::doc::display_opacity::OPAQUE).to_string();
     app.menu.opacity = Some(Prompt { session: app.session.uid, targets, text, selected: false });
 }
 
 /// A typed percentage: a whole number from 0 to 100, its sign optional.
 fn typed(text: &str) -> Option<u8> {
     let text = text.trim();
-    text.strip_suffix('%').unwrap_or(text).trim_end().parse::<u8>().ok().filter(|p| *p <= solidcraft_engine::doc::display_opacity::OPAQUE)
+    text.strip_suffix('%').unwrap_or(text).trim_end().parse::<u8>().ok().filter(|p| *p <= gensolid_engine::doc::display_opacity::OPAQUE)
 }
 
 /// Is the card open? It owns the keyboard.
@@ -154,7 +154,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     }
     let valid = typed(&prompt.text).is_some();
     let (closed, action) =
-        ui_kit::Confirm::new(egui::Id::unique("sc_custom_opacity"), "style_translucent", solidcraft_ui_text::tr_label("Custom Opacity"))
+        ui_kit::Confirm::new(egui::Id::unique("sc_custom_opacity"), "style_translucent", gensolid_ui_text::tr_label("Custom Opacity"))
             .actions("OK", "Cancel", None)
             .show(ctx, valid, |ui| {
                 ui_kit::row(ui, "Custom opacity %", |ui| ui_kit::focused_text_field(ui, &mut prompt.text, "0–100"));

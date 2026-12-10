@@ -1,16 +1,16 @@
 //! Opening files from disk: File › Open, Open Recent, drag-and-drop onto the window (except onto
 //! a document's canvas, which places the file as a layer), command-line paths at launch
 //! and the OS's "open these documents" requests (macOS Finder double-click, Open With, drops on the
-//! Dock icon) all go through [`PhotocraftApp::open_file`], so each one names the document after the
+//! Dock icon) all go through [`GenPhotoApp::open_file`], so each one names the document after the
 //! file, remembers its path (File › Save writes back to it) and adds it to Open Recent. Failures
 //! are shown as modal alerts and in the status bar; import warnings as a notice.
 
-use crate::{PhotocraftApp, notices};
+use crate::{GenPhotoApp, notices};
 use craft::ui::dialog::{Alert, DialogId, DialogResult, DialogStack, HostedAlert, StackDialog};
 use craft::ui::runtime::drag::OsFile;
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use photocraft_doc::DocId;
-use photocraft_engine::file_cmds::{is_template, untitled_name};
+use genphoto_doc::DocId;
+use genphoto_engine::file_cmds::{is_template, untitled_name};
 
 /// A request from the operating system, delivered by the platform shell through
 /// [`Services::os_events`](crate::Services::os_events).
@@ -87,7 +87,7 @@ pub(crate) fn folder_error(path: &std::path::Path) -> Option<String> {
 
 /// Log, once per drag, that files are being dragged over the window (`hovering` of them). Together
 /// with the line `open_dropped` logs for a drop, it shows how far a drag got: nothing logged
-/// means the operating system never offered the files to PhotoCraft (a window running as
+/// means the operating system never offered the files to GenPhoto (a window running as
 /// administrator is not offered files from a File Explorer that isn't, #10492).
 pub(crate) fn log_drag_over(ctx: &egui::Context, hovering: usize) {
     let id = egui::Id::unique("log-drag-over");
@@ -105,7 +105,7 @@ pub(crate) fn log_drag_over(ctx: &egui::Context, hovering: usize) {
 /// Place Embedded's dialog, waiting its turn in the document the command was given in.
 pub(crate) enum DropPlace {
     /// Destination captured when the file is dropped, before a later pointer move.
-    At { source: Box<DropPlace>, frame: Option<photocraft_doc::LayerId> },
+    At { source: Box<DropPlace>, frame: Option<genphoto_doc::LayerId> },
     /// Dropped onto the window (desktop): read from its path, or from the bytes the OS gave.
     File(OsFile),
     /// Read by the shell itself (the browser reads dropped files asynchronously): its name and
@@ -164,7 +164,7 @@ pub fn place_inbox_takes(files: usize, bytes: usize, incoming: usize) -> bool {
 /// `warnings` from an import, plus one for each font family the active document's type uses that
 /// isn't installed (#4559): Photoshop warns about missing fonts as a file opens, and the CLI and
 /// automation already report them; the type would otherwise silently render in a fallback face.
-pub(crate) fn with_missing_fonts(app: &PhotocraftApp, warnings: Vec<String>) -> Vec<String> {
+pub(crate) fn with_missing_fonts(app: &GenPhotoApp, warnings: Vec<String>) -> Vec<String> {
     match app.session.active() {
         Some(st) => with_missing_fonts_of(&st.doc, warnings),
         None => warnings,
@@ -173,8 +173,8 @@ pub(crate) fn with_missing_fonts(app: &PhotocraftApp, warnings: Vec<String>) -> 
 
 /// [`with_missing_fonts`] for `doc` itself: a file held back for its profile prompt
 /// (`open_prompt`) isn't the active document yet.
-pub(crate) fn with_missing_fonts_of(doc: &photocraft_doc::Document, mut warnings: Vec<String>) -> Vec<String> {
-    for w in photocraft_engine::type_extra_cmds::missing_font_warnings(doc) {
+pub(crate) fn with_missing_fonts_of(doc: &genphoto_doc::Document, mut warnings: Vec<String>) -> Vec<String> {
+    for w in genphoto_engine::type_extra_cmds::missing_font_warnings(doc) {
         if !warnings.contains(&w) {
             warnings.push(w);
         }
@@ -261,11 +261,11 @@ impl StackDialog for OpenFailureAlert {
 }
 
 /// Acknowledgements contain no command; drain every completed occurrence without reopening it.
-pub(crate) fn take_open_alerts(app: &mut PhotocraftApp, _ctx: &egui::Context) {
+pub(crate) fn take_open_alerts(app: &mut GenPhotoApp, _ctx: &egui::Context) {
     while app.framework.dialogs.take_keyed::<OpenFailureAlert>().is_some() {}
 }
 
-impl PhotocraftApp {
+impl GenPhotoApp {
     /// Open `bytes` read from the file at `path`: the document is named after the file, keeps
     /// `path` for File › Save unless it is a derivative preview, and `path` goes to the top of Open Recent. Returns the import
     /// warnings (also shown to the user).
@@ -346,13 +346,13 @@ impl PhotocraftApp {
                 self,
                 &display_name(path),
                 Some(path.to_string()),
-                photocraft_engine::jobs::OpenSource::Path(path.to_string()),
+                genphoto_engine::jobs::OpenSource::Path(path.to_string()),
                 slot,
                 order,
             )?;
             return Ok(Vec::new());
         }
-        let bytes = photocraft_format::read_file(std::path::Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
+        let bytes = genphoto_format::read_file(std::path::Path::new(path)).map_err(|e| format!("{path}: {e}"))?;
         self.open_file_placed(path, &bytes, slot, order)
     }
 
@@ -445,7 +445,7 @@ impl PhotocraftApp {
             .or_else(|| err.strip_prefix(&name_prefix))
             .unwrap_or(err);
         let msg = if unrecognized_open_reason(reason) {
-            crate::i18n::fmt(tl!("Could not open \"{name}\" because PhotoCraft does not recognize this type of file."), &[("name", &name)])
+            crate::i18n::fmt(tl!("Could not open \"{name}\" because GenPhoto does not recognize this type of file."), &[("name", &name)])
         } else {
             let template = "Couldn't open {name}: {error}";
             crate::i18n::fmt(tl!(template), &[("name", &name), ("error", reason)])
@@ -454,7 +454,7 @@ impl PhotocraftApp {
         self.ui.status = msg.clone();
         self.ui.status_error = true;
         let id = crate::jobs_ui::open_failure_id(self);
-        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoCraft", msg)) });
+        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("GenPhoto", msg)) });
     }
 
     /// Show "Couldn't place <name>: <error>" as an error (status bar + notice).
@@ -472,7 +472,7 @@ impl PhotocraftApp {
     /// gradients) always go to their libraries. A native drop carries an absolute path, read in
     /// bounded reads (#375); a drop without a path carries its bytes.
     pub(crate) fn open_dropped(&mut self, ctx: &egui::Context, files: Vec<OsFile>, to: DropTo) {
-        // Files dragged in from another app's window bring PhotoCraft to the front and give it the keyboard, as
+        // Files dragged in from another app's window bring GenPhoto to the front and give it the keyboard, as
         // Photoshop does, instead of leaving it behind the source (#5687). A drop on a floating panel's window
         // brings the main window.
         ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
@@ -645,7 +645,7 @@ impl PhotocraftApp {
                     (name, placed)
                 }
                 DropPlace::Path(path) => {
-                    let placed = photocraft_format::read_file(std::path::Path::new(&path))
+                    let placed = genphoto_format::read_file(std::path::Path::new(&path))
                         .map_err(|e| e.to_string())
                         .and_then(|bytes| self.place_bytes_with(&path, bytes, None, &params));
                     (display_name(&path), placed)
@@ -750,13 +750,13 @@ impl PhotocraftApp {
         self.place_bytes_with(name, bytes, linked, &params)
     }
 
-    /// [`PhotocraftApp::place_bytes`] with the command's `params` (a frame to fill): a job where
+    /// [`GenPhotoApp::place_bytes`] with the command's `params` (a frame to fill): a job where
     /// places run in the background, else synchronously.
     fn place_bytes_with(&mut self, name: &str, bytes: Vec<u8>, linked: Option<String>, params: &serde_json::Value) -> Result<serde_json::Value, String> {
         let r = if crate::jobs_ui::place_in_background(self) {
             crate::jobs_ui::start_place_bytes(self, name, bytes, linked, params)
         } else {
-            photocraft_engine::file_cmds::place_bytes(&mut self.session, name, bytes, linked, params).map_err(|e| e.to_string())
+            genphoto_engine::file_cmds::place_bytes(&mut self.session, name, bytes, linked, params).map_err(|e| e.to_string())
         };
         self.sync_views();
         r
@@ -786,13 +786,13 @@ impl PhotocraftApp {
 /// whole canvas is in view, and in the cases not measured in the reference application: a
 /// rotated view, or one that shows the canvas whole on one axis. `None` too when the place fills
 /// the active layer's frame, whose `center` is in the frame's own space.
-fn visible_canvas_centre(app: &PhotocraftApp) -> Option<[f64; 2]> {
+fn visible_canvas_centre(app: &GenPhotoApp) -> Option<[f64; 2]> {
     let view = crate::canvas::document_display::active_view(app)?;
     if view.rotation.abs() > 1e-6 {
         return None;
     }
     let st = app.session.active()?;
-    if st.active_layer.is_some_and(|id| photocraft_engine::frame_cmds::frame_of(&st.doc, id).is_some()) {
+    if st.active_layer.is_some_and(|id| genphoto_engine::frame_cmds::frame_of(&st.doc, id).is_some()) {
         return None;
     }
     let size = st.doc.size;

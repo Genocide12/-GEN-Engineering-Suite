@@ -2459,7 +2459,7 @@ fn compact_refused_trim(
 ///
 /// It runs while a boolean's cleanup tests two faces for a cover that grows no tolerance
 /// (`Caches::refit_raising_trims`), and while a boolean runs on an edge whose tolerance is
-/// above [`LOOSE_EDGE`] (`Caches::refit_loose_trims`; tangency-labs/solidcraft#26422): a
+/// above [`LOOSE_EDGE`] (`Caches::refit_loose_trims`; tangency-labs/gensolid#26422): a
 /// trim built outside a boolean (a read, a transform, an offset) is fitted once, as before.
 /// Fitted at the edge's own tolerance, a trim lies up to that tolerance from the edge, and
 /// `SetUVTrimCurve` raises the edge to twice its distance: each further trim of a loose edge,
@@ -5928,7 +5928,7 @@ mod tests {
             .fold(0.0, f64::max)
     }
 
-    /// #22596 (`CodeRabbit` on solidcraft#26342): a temporary move's move back proves a changed
+    /// #22596 (`CodeRabbit` on gensolid#26342): a temporary move's move back proves a changed
     /// edge twice, first against its trims from before the move away (the round trip), then
     /// against its trims from before the move back, which hold the uses the operation in
     /// between made. Where the first proof raised the edge, the second used to see a tolerance

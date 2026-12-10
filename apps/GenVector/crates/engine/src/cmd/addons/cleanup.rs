@@ -12,7 +12,7 @@ mod text;
 use craft_geom::{PathData, SubPath};
 use craft_pathops::addons as po;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, LockedArtboards, Node, NodeId, NodeKind};
+use genvector_doc::{Document, LockedArtboards, Node, NodeId, NodeKind};
 
 use self::checks::{Kind, MAX_OBJECTS, Outcome, Scope, set_path};
 use super::super::edit::selected_roots;

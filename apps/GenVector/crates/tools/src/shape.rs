@@ -37,7 +37,7 @@
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::OrientedBox;
+use genvector_doc::OrientedBox;
 
 use crate::bbox::{Handle, move_delta, rotate_for_drag, scale_for_drag};
 use crate::corners::{self, CornerDrag};
@@ -53,11 +53,11 @@ use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, Tool
 pub const MAX_CORNER_RADIUS: f64 = 1296.0;
 
 /// How far (screen points) the pointer travels with Backtick held between two copies a shape drag
-/// leaves: VectorCraft's own spacing.
+/// leaves: GenVector's own spacing.
 pub const COPY_SPACING: f64 = 8.0;
 
 /// The most copies one shape drag with Backtick held leaves, besides the shape it ends with:
-/// VectorCraft's own limit.
+/// GenVector's own limit.
 pub const MAX_COPIES: usize = 128;
 
 /// How far (screen points, along each axis) from a bounding-box handle's centre a shape tool's
@@ -317,7 +317,7 @@ impl ShapeTool {
 
     /// The selection's box, while this tool shows it (the tools that draw a box, with a selection
     /// and no anchors picked on their own).
-    fn box_of(&self, cx: &ToolContext) -> Option<vectorcraft_doc::OrientedBox> {
+    fn box_of(&self, cx: &ToolContext) -> Option<genvector_doc::OrientedBox> {
         shows_shape_widgets(self.id).then(|| shown_box(cx)).flatten()
     }
 
@@ -361,7 +361,7 @@ impl ShapeTool {
             return None;
         }
         self.selection = if let Some((handle, bx)) = self.over_handle(cx, ev.pos) {
-            let is_area = |id: &vectorcraft_doc::NodeId| cx.doc.node(*id).is_some_and(is_area_type);
+            let is_area = |id: &genvector_doc::NodeId| cx.doc.node(*id).is_some_and(is_area_type);
             let areas = cx.selection.objects.iter().any(is_area);
             Some(SelectionDrag::Scale { handle, bx, areas, snap: Box::new(PointSnap::scaling_selection(cx)), last: None })
         } else {

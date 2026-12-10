@@ -1,21 +1,21 @@
 [package]
-name = "lightcraft-gpu"
+name = "genlight-gpu"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft GPU develop pipeline: wgpu compute (WGSL) twin of the CPU pipeline, which stays the reference (L3)"
+description = "GenLight GPU develop pipeline: wgpu compute (WGSL) twin of the CPU pipeline, which stays the reference (L3)"
 
 [lints]
 workspace = true
 
 [dependencies]
-lightcraft-denoise = { workspace = true, optional = true }
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-develop = { workspace = true }
-lightcraft-faces = { workspace = true }
-lightcraft-pipeline = { workspace = true }
+genlight-denoise = { workspace = true, optional = true }
+genlight-geom = { workspace = true }
+genlight-color = { workspace = true }
+genlight-raster = { workspace = true }
+genlight-develop = { workspace = true }
+genlight-faces = { workspace = true }
+genlight-pipeline = { workspace = true }
 log = { workspace = true }
 
 # Native only: Metal / Vulkan / DX12 through wgpu (pure Rust; the drivers are the system's).
@@ -24,25 +24,25 @@ log = { workspace = true }
 wgpu = { workspace = true }
 pollster = { workspace = true }
 bytemuck = { workspace = true }
-# the SAM 3 backbone kernels (`sam` feature) implement `lightcraft_segment::BackboneAccel`
-lightcraft-segment = { workspace = true, optional = true }
+# the SAM 3 backbone kernels (`sam` feature) implement `genlight_segment::BackboneAccel`
+genlight-segment = { workspace = true, optional = true }
 
 [features]
 default = []
-denoise = ["dep:lightcraft-denoise", "lightcraft-denoise/runtime"]
+denoise = ["dep:genlight-denoise", "genlight-denoise/runtime"]
 # SAM 3's vision backbone on the GPU (`sam3`); the engine's `sam` feature turns it on
-sam = ["dep:lightcraft-segment"]
+sam = ["dep:genlight-segment"]
 # `shared_device`, for other crates' tests: only ever turned on from [dev-dependencies] (it overrides
 # the switch that keeps the GPU off, so the app must not have it)
 test-support = []
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
-lightcraft-scenes = { workspace = true }
-lightcraft-raw = { workspace = true }
+genlight-testkit = { workspace = true }
+genlight-scenes = { workspace = true }
+genlight-raw = { workspace = true }
 # this crate's integration tests use `shared_device` too (tests/shared_device.rs)
-lightcraft-gpu = { workspace = true, features = ["test-support"] }
+genlight-gpu = { workspace = true, features = ["test-support"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 # the SAM 3 backbone test and benchmark compare against the candle backbone

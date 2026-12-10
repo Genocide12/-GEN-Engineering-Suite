@@ -5,9 +5,9 @@ name: ast-grep
 on:
   push:
     branches: [main]
-    paths: ["lint/ast-grep/**", "apps/soundcraft-cli/**", "crates/automation/src/args.rs", "apps/soundcraft/src/launch_args.rs", "apps/soundcraft/src/main.rs", ".github/workflows/ast-grep.yml"]
+    paths: ["lint/ast-grep/**", "apps/gensound-cli/**", "crates/automation/src/args.rs", "apps/gensound/src/launch_args.rs", "apps/gensound/src/main.rs", ".github/workflows/ast-grep.yml"]
   pull_request:
-    paths: ["lint/ast-grep/**", "apps/soundcraft-cli/**", "crates/automation/src/args.rs", "apps/soundcraft/src/launch_args.rs", "apps/soundcraft/src/main.rs", ".github/workflows/ast-grep.yml"]
+    paths: ["lint/ast-grep/**", "apps/gensound-cli/**", "crates/automation/src/args.rs", "apps/gensound/src/launch_args.rs", "apps/gensound/src/main.rs", ".github/workflows/ast-grep.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,4 +23,4 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/ast-grep.yml@main
     with:
       config: lint/ast-grep/sgconfig.yml
-      paths: apps/soundcraft-cli crates/automation/src/args.rs apps/soundcraft/src/launch_args.rs apps/soundcraft/src/main.rs
+      paths: apps/gensound-cli crates/automation/src/args.rs apps/gensound/src/launch_args.rs apps/gensound/src/main.rs

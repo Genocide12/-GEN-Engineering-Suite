@@ -1,14 +1,14 @@
 //! Free occurrences (`inspect.free_occurrences`, #24111): the top-level occurrences that are not
 //! grounded and that the joints leave free (`dof > 0`, or no joint at all), each with its nearest
 //! neighbour and whether it is a library fastener that no joint seats. The degrees of freedom
-//! are the joint solve's ([`solidcraft_doc::joints::solve`], as `joint.list` reports them), the
+//! are the joint solve's ([`gensolid_doc::joints::solve`], as `joint.list` reports them), the
 //! neighbours are `inspect.clearance`'s nearest bodies (boxes first, then the exact distance), so
 //! nothing here measures geometry itself. It changes nothing.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::{Value, json};
-use solidcraft_doc::Document;
+use gensolid_doc::Document;
 
 use super::CommandSpec;
 use crate::params::{MAX_STRING_LIST, bad};
@@ -79,7 +79,7 @@ fn free_occurrences(s: &mut Session, p: &Value) -> Result<Value> {
 
     // The joint solve, as joint.list reports it: remaining degrees of freedom per occurrence.
     let model_state = s.model.state();
-    let solution = solidcraft_doc::joints::solve(&s.doc, &model_state);
+    let solution = gensolid_doc::joints::solve(&s.doc, &model_state);
 
     // (id, name, component) of the free top-level occurrences, in document order.
     let free: Vec<(u64, String, u64)> = s

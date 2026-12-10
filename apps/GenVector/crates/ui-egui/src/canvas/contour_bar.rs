@@ -17,9 +17,9 @@ use craft::ui::style::SurfaceKind;
 use craft::ui::text::NumberField;
 use egui::{Ui, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_doc::{Node, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The live effect a Contour is made of.
 const EFFECT: &str = "path.offsetPath";
@@ -46,7 +46,7 @@ fn standing(n: &Node) -> Option<Standing> {
 }
 
 /// The Contour bar, over the selection's top edge (under it when the top is off the canvas).
-pub(super) fn contour_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(super) fn contour_bar(app: &mut GenVectorApp, ui: &mut Ui, space: &CanvasSpace) {
     if app.session.tool_id() != "contour" {
         return;
     }

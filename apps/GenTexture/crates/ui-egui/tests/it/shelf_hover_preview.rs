@@ -4,9 +4,9 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::materials::{MATERIALS, SmartMaterial};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::shelf_preview::ShelfPreview;
+use gentexture_engine::materials::{MATERIALS, SmartMaterial};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::shelf_preview::ShelfPreview;
 
 /// The shelf's Materials tab
 const MATERIALS_TAB: usize = 0;
@@ -21,14 +21,14 @@ const REST: f32 = 0.1;
 const WORKER_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Open the Materials tab and find the first two labels (the grid is sorted by name) unique to shelf tiles
-fn materials_shelf(step_seconds: f32, pixels_per_point: f32) -> (Harness<'static, TextureCraftApp>, Vec<&'static SmartMaterial>) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn materials_shelf(step_seconds: f32, pixels_per_point: f32) -> (Harness<'static, GenTextureApp>, Vec<&'static SmartMaterial>) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_step_dt(step_seconds)
         .with_pixels_per_point(pixels_per_point)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = MATERIALS_TAB;
     harness.run_steps(4);
 
@@ -40,7 +40,7 @@ fn materials_shelf(step_seconds: f32, pixels_per_point: f32) -> (Harness<'static
 }
 
 /// Largest drawn texture in pixels, excluding fonts and images below `min_side` points on either side (a wide strip is not a big preview)
-fn largest_drawn_texture(h: &Harness<'_, TextureCraftApp>, min_side: f32) -> Option<[usize; 2]> {
+fn largest_drawn_texture(h: &Harness<'_, GenTextureApp>, min_side: f32) -> Option<[usize; 2]> {
     let textures = h.ctx.tex_manager();
     let textures = textures.read();
     h.output()
@@ -52,7 +52,7 @@ fn largest_drawn_texture(h: &Harness<'_, TextureCraftApp>, min_side: f32) -> Opt
 }
 
 /// Check the cache without submitting a preview request
-fn big_preview_ready(h: &mut Harness<'static, TextureCraftApp>, material: &SmartMaterial) -> bool {
+fn big_preview_ready(h: &mut Harness<'static, GenTextureApp>, material: &SmartMaterial) -> bool {
     let ctx = h.ctx.clone();
     h.state_mut().thumbs.rendered_big(&ctx, &ShelfPreview::Material(material.id), BIG_PREVIEW_SIZE as usize).is_some()
 }
@@ -149,7 +149,7 @@ fn scrolling_with_a_stationary_pointer_defers_the_big_preview() {
 
 #[test]
 fn high_dpi_smart_mask_hover_stays_within_the_renderer_limit() {
-    use texturecraft_engine::smart_masks::SMART_MASKS;
+    use gentexture_engine::smart_masks::SMART_MASKS;
 
     check_high_dpi_orb_hover(2, SMART_MASKS[0].label);
 }
@@ -169,7 +169,7 @@ fn high_dpi_worker_timeout() -> Duration {
 }
 
 fn check_high_dpi_orb_hover(shelf_tab: usize, label: &str) {
-    use texturecraft_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
+    use gentexture_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
 
     let (mut harness, _) = materials_shelf(1.0 / 4.0, 3.0);
     harness.state_mut().ui.shelf_tab = shelf_tab;

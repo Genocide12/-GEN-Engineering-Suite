@@ -30,7 +30,7 @@
 //! | [`SurfaceIntersector::test_span_accuracy`], [`SpanAccuracy`] | `TestSpanAccuracy`                    |
 //! | [`SurfaceIntersector::add_point_to_curve`]        | `AddPointToCurve`                                |
 //! | [`SurfaceIntersector::add_start_point`]           | `AddStartPoint`                                  |
-//! | [`SurfaceIntersector::is_same_tangent_cluster`], [`IntersectionPointType::is_tangent_type`], `tangent_start_rank` (private) | the SolidCraft fork's `IsSameTangentCluster`, `sm_IsTangentType`, `sm_TangentStartRank` (WR-76) |
+//! | [`SurfaceIntersector::is_same_tangent_cluster`], [`IntersectionPointType::is_tangent_type`], `tangent_start_rank` (private) | the GenSolid fork's `IsSameTangentCluster`, `sm_IsTangentType`, `sm_TangentStartRank` (WR-76) |
 //! | [`SurfaceIntersector::add_through_point`]         | `AddThroughPoint`                                |
 //! | [`SurfaceIntersector::reverse_curve_direction`]   | `ReverseCurveDirection`                          |
 //! | [`SurfaceIntersector::is_point_on_curve`]         | `IsPointOnCurve`                                 |
@@ -74,7 +74,7 @@
 //! - **Fix (WR-76, #392).** `AddStartPoint` keeps one start point per tangent cluster
 //!   ([`SurfaceIntersector::is_same_tangent_cluster`]): a candidate in a cluster
 //!   replaces the start point it clusters with when it ranks better and is dropped
-//!   otherwise (the SolidCraft fork's tangency-labs/smlib@0ce09f2); upstream keeps
+//!   otherwise (the GenSolid fork's tangency-labs/smlib@0ce09f2); upstream keeps
 //!   every start point of the cluster.
 //! - **WR-51.** `IsPointOnStartPoint` compares each distance with the tolerance;
 //!   upstream compares the squared distance with the tolerance itself.
@@ -695,7 +695,7 @@ pub struct SurfaceIntersector<'s> {
     /// surface of revolution round its axis keeps half the gap of its turn either end
     /// (WR-650).
     pub extension_closed: bool,
-    /// Not upstream (#2500, SolidCraft #19684): the curve parameter of the trace's last
+    /// Not upstream (#2500, GenSolid #19684): the curve parameter of the trace's last
     /// through point, once the trace has reached it (the traced curve's end, where its
     /// extension past the end begins); `None` before. The half of the gap an extension
     /// past the end keeps when it comes back onto the start
@@ -802,7 +802,7 @@ fn polyline_length(k: &Kernel, surface: &Surface, uvs: [Point2; 3]) -> Result<Op
     Ok((length.is_finite() && length > 0.0).then_some(length))
 }
 
-/// Not upstream (tangency-labs/solidcraft#17720): the size and scale of `surface` over
+/// Not upstream (tangency-labs/gensolid#17720): the size and scale of `surface` over
 /// `domain` for the default tolerance of [`SurfaceIntersector::new`]. A domain with an
 /// inverted range (the inside-out extent among them) gives neither. A parameter range is
 /// unbounded when it is at least [`INFINITE_PARAMETER`] long. With exactly one
@@ -1828,7 +1828,7 @@ impl<'s> SurfaceIntersector<'s> {
 
     /// True when two tangent-type boundary start points are two samples of one
     /// tangential contact crossing a boundary, not two intersection branches
-    /// (`IsSameTangentCluster`, fix WR-76, #392; the SolidCraft fork's
+    /// (`IsSameTangentCluster`, fix WR-76, #392; the GenSolid fork's
     /// tangency-labs/smlib@0ce09f2): they lie on a common boundary side of both
     /// surfaces, within `10 sqrt(this_approx_tol_3d (1 + size))` of each other, and
     /// the surfaces stay within `this_approx_tol_3d` of each other at three points of
@@ -1903,7 +1903,7 @@ impl<'s> SurfaceIntersector<'s> {
     /// first or the last curve point, when those differ: the trace reaches the
     /// boundary within tolerance but not necessarily at the cluster's representative
     /// start point, which would otherwise be traced again from that end (the
-    /// SolidCraft fork's `DoIntersection` block before `FlushCurve`, fix
+    /// GenSolid fork's `DoIntersection` block before `FlushCurve`, fix
     /// WR-76, #392; tangency-labs/smlib@0ce09f2).
     ///
     /// # Errors
@@ -3183,7 +3183,7 @@ mod tests {
         )
     }
 
-    /// tangency-labs/solidcraft#17720: two planes over their natural domains have no
+    /// tangency-labs/gensolid#17720: two planes over their natural domains have no
     /// scale (both ranges unbounded), so the default falls back to the smaller size,
     /// `2 sqrt(2) 1234567 / 1000 = 3491.9`, upstream's value, in either order.
     #[test]
@@ -3199,7 +3199,7 @@ mod tests {
         assert_near(got, 2.0 * 2.0f64.sqrt() * INFINITE_PARAMETER / 1000.0);
     }
 
-    /// tangency-labs/solidcraft#17720: a cone with no height runs over `[apex, 1234567]`
+    /// tangency-labs/gensolid#17720: a cone with no height runs over `[apex, 1234567]`
     /// in v (`[-1234567, apex]` for a negative semi-angle, WR-713), unbounded, so its
     /// scale is its cross-section at height 0, the base circle, `4 r` along its u range.
     /// Against a plane over its natural domain (no scale) the default is `4 r / 1000` in
@@ -3220,7 +3220,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#17720: swapped, the cone's unbounded range is u, and its
+    /// tangency-labs/gensolid#17720: swapped, the cone's unbounded range is u, and its
     /// scale is taken along v at the u nearest 0: the same default as unswapped.
     #[test]
     fn a_swapped_cone_scales_as_the_unswapped_one() {
@@ -3239,7 +3239,7 @@ mod tests {
         assert_near(tol(true), unswapped[0]);
     }
 
-    /// tangency-labs/solidcraft#17720: an extrusion's scale is its profile (length 3)
+    /// tangency-labs/gensolid#17720: an extrusion's scale is its profile (length 3)
     /// whenever its sweep range is unbounded, `[-1234567, 1234567]` or the half-infinite
     /// `[0, 1234567]`. A range one shorter is bounded, and the scale is then the size
     /// along the diagonal, `2 sqrt(1.5^2 + 617283^2)`: the default jumps by about 4e5 at
@@ -3268,7 +3268,7 @@ mod tests {
         );
     }
 
-    /// tangency-labs/solidcraft#17720: a surface counts for the default only over a domain
+    /// tangency-labs/gensolid#17720: a surface counts for the default only over a domain
     /// of positive area and where all its evaluations succeed; otherwise the other surface
     /// decides, in either order. Here the unit plane (size `sqrt 2`) over the inside-out
     /// extent, and a STEP surface with no base surface (every evaluation `InvalidInput`),

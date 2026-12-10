@@ -1,27 +1,27 @@
-//! Tests of `solidcraft_engine::cmd` that need only its public API.
+//! Tests of `gensolid_engine::cmd` that need only its public API.
 
 #[allow(unused_imports)]
-pub use solidcraft_engine::cmd::*;
+pub use gensolid_engine::cmd::*;
 
-/// [`solidcraft_engine::cmd::command_specs`], with every command family installed first (a test
+/// [`gensolid_engine::cmd::command_specs`], with every command family installed first (a test
 /// that lists the commands before making a session would otherwise see the lookup panic).
 #[allow(dead_code)]
 pub(crate) fn command_specs() -> Vec<&'static CommandSpec> {
-    solidcraft_engine_app::install();
-    solidcraft_engine::cmd::command_specs()
+    gensolid_engine_app::install();
+    gensolid_engine::cmd::command_specs()
 }
 
-/// [`solidcraft_engine::cmd::find_command`], with every command family installed first.
+/// [`gensolid_engine::cmd::find_command`], with every command family installed first.
 #[allow(dead_code)]
 pub(crate) fn find_command(id: &str) -> Option<&'static CommandSpec> {
-    solidcraft_engine_app::install();
-    solidcraft_engine::cmd::find_command(id)
+    gensolid_engine_app::install();
+    gensolid_engine::cmd::find_command(id)
 }
 
 #[path = "."]
 pub(crate) mod assembly_stability {
     #[allow(unused_imports)]
-    pub use solidcraft_engine::cmd::assembly_stability::*;
+    pub use gensolid_engine::cmd::assembly_stability::*;
     #[path = "assembly_stability_tests.rs"]
     mod tests;
 }
@@ -217,7 +217,7 @@ pub(crate) mod sketch {
 #[path = "."]
 pub(crate) mod sketch_clipboard {
     #[allow(unused_imports)]
-    pub use solidcraft_engine::cmd::sketch_clipboard::*;
+    pub use gensolid_engine::cmd::sketch_clipboard::*;
     #[path = "sketch_clipboard_tests.rs"]
     mod tests;
 }

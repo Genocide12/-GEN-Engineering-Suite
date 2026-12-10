@@ -1,41 +1,41 @@
 {
-  "id": "effectcraft",
-  "name": "EffectCraft",
+  "id": "geneffect",
+  "name": "GenEffect",
   "upgradeCode": "AACA8593-C6ED-40A8-BA6C-CB325D8529F9",
   "sources": [
-    "effectcraft.wxs",
+    "geneffect.wxs",
     "installer-ui.wxs"
   ],
-  "icon": "assets/app-icon/effectcraft.ico",
+  "icon": "assets/app-icon/geneffect.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
     "NOTICE",
-    "effectcraft-cli.exe",
-    "effectcraft.exe"
+    "geneffect-cli.exe",
+    "geneffect.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\geneffect.exe",
       "",
-      "[#EffectcraftExe]"
+      "[#GenEffectExe]"
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\geneffect.exe",
       "Path",
       "[INSTALLFOLDER]"
     ],
     [
       "-1",
-      "Software\\EffectCraft",
+      "Software\\GenEffect",
       "DesktopShortcut",
       "[DESKTOPSHORTCUT]"
     ],
     [
       "-1",
-      "Software\\EffectCraft",
+      "Software\\GenEffect",
       "DesktopShortcut",
       "1"
     ]

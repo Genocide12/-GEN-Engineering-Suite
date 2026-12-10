@@ -1,5 +1,5 @@
 use serde_json::json;
-use solidcraft_ui_intent::*;
+use gensolid_ui_intent::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn id(path: &str) -> NodeId {

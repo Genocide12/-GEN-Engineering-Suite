@@ -3,8 +3,8 @@ use crate::scenario::Harness;
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{ConstraintKind, CurveKind};
+use gensolid_engine::geom::prelude::*;
+use gensolid_engine::sketch::{ConstraintKind, CurveKind};
 
 fn start(command: &str) -> Harness {
     let mut h = Harness::new();
@@ -52,7 +52,7 @@ fn typed_arc_radius_and_signed_sweep_survive_stages_parameter_edit_and_reopen() 
     assert!(kinds.iter().any(|k| matches!(k, ConstraintKind::Radius{value,..} if (*value-5.0).abs()<1e-7)));
     assert!(kinds.iter().any(|k| matches!(k, ConstraintKind::ArcSweep{value,..} if (*value+std::f64::consts::FRAC_PI_2).abs()<1e-7)));
     h.app.run("parameters.change", json!({"name":"arc_radius","expression":"8 mm"})).unwrap();
-    let path = h.dir.join("typed-arc.solidcraft");
+    let path = h.dir.join("typed-arc.gensolid");
     h.app.run("file.save", json!({"path":path})).unwrap();
     h.app.run("doc.open", json!({"path":path})).unwrap();
     let state = h.app.session.world_state().unwrap();

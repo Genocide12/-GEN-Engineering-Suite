@@ -1,6 +1,6 @@
 use super::TargetId;
 use serde::{Deserialize, Serialize};
-use texturecraft_core::Channel;
+use gentexture_core::Channel;
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct ArchivedTarget<Operation> {

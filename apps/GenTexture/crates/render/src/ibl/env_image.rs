@@ -1,6 +1,6 @@
 use rayon::prelude::*;
-use texturecraft_compose::environment_sky::{self, dir_of, uv_of};
-use texturecraft_geom::glam::Vec3;
+use gentexture_compose::environment_sky::{self, dir_of, uv_of};
+use gentexture_geom::glam::Vec3;
 
 /// Widest imported environment kept (2K equirect: about 5.6 texels per degree).
 pub const MAX_IMPORT_WIDTH: u32 = 2048;

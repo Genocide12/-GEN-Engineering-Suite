@@ -2,9 +2,9 @@
 #![allow(clippy::unwrap_used)]
 use cad_values::{Vec2, Vec3};
 use serde_json::json;
-use solidcraft_engine::doc::point_cloud::{ColorBy, Colors, PointCloud, Points};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_viewport::Camera;
+use gensolid_engine::doc::point_cloud::{ColorBy, Colors, PointCloud, Points};
+use gensolid_engine::geom::prelude::*;
+use gensolid_viewport::Camera;
 
 use crate::scenario::Harness;
 use crate::viewport::Proj;
@@ -37,7 +37,7 @@ fn cloud_of(points: &[[f32; 3]], visible: bool) -> PointCloud {
         source_points: points.len() as u64,
         units: "mm".into(),
         up: Default::default(),
-        transform: solidcraft_engine::doc::IDENTITY,
+        transform: gensolid_engine::doc::IDENTITY,
         point_size: 4.0,
         color_by: ColorBy::File,
         color: None,
@@ -169,12 +169,12 @@ fn a_traced_point_shows_its_offset_and_stays_put_when_the_cloud_moves_or_goes() 
     assert_eq!(point_near(&h, PROJECTED), Some(placed), "redo puts it back where it was");
 
     // Saved and opened again, the point is where it was placed.
-    let dir = std::env::temp_dir().join(format!("solidcraft-cloud-snap-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-cloud-snap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("traced.solidcraft");
+    let path = dir.join("traced.gensolid");
     h.app.run("file.save_as", json!({"path": path})).unwrap();
     let sketch = h.app.session.active_sketch.unwrap();
-    let mut reopened = solidcraft_engine::Session::default();
+    let mut reopened = gensolid_engine::Session::default();
     reopened.execute("doc.open", &json!({"path": path.to_string_lossy()})).unwrap();
     let st = reopened.world_state().unwrap();
     let points = &st.sketch(sketch).expect("the sketch is saved").sketch.points;
@@ -202,7 +202,7 @@ fn a_traced_point_shows_its_offset_and_stays_put_when_the_cloud_moves_or_goes() 
 /// A sample a cloud's filter hides can't take the snap (#14352).
 #[test]
 fn a_filtered_sample_takes_no_snap() {
-    use solidcraft_engine::doc::point_cloud::{Column, Complex, Filter, Floats, Keep, On};
+    use gensolid_engine::doc::point_cloud::{Column, Complex, Filter, Floats, Keep, On};
     let mut c = cloud(true);
     c.complex = Complex {
         columns: vec![Column { name: "intensity".into(), on: On::Point, integer: false, values: Floats(vec![0.2].into()) }],

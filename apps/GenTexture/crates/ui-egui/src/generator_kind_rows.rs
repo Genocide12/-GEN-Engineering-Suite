@@ -2,12 +2,12 @@
 
 use egui::{Painter, Rect};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     BorderDistanceParameters, DistanceParameters, DrippingRustParameters, Generator, GeneratorGrayscale, GrayscaleConversionParameters, KindControls,
     LinearGradientParameters, UvCheckerParameters, UvRandomColorParameters,
 };
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::take_color_pick;
 use crate::generator_params::{DRIPS_AXES, kind_params, merged};
 use crate::generator_point_pick::GeneratorPointPick;
@@ -22,7 +22,7 @@ fn first_edit<const N: usize>(edits: [Option<bool>; N]) -> Option<bool> {
 
 /// The rows of generator effect `id`, whose own controls are `controls`; `picture` draws the preview
 pub(crate) fn kind_rows(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     id: u64,
     generator: &Generator,
@@ -180,7 +180,7 @@ fn rust_rows(sheet: &mut PropertySheet<'_>, shown: DrippingRustParameters, pictu
 }
 
 /// UV Random Color: where its colors come from; a custom gradient shows the gradient editor (as the Gradient filter's)
-fn random_color_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, shown: UvRandomColorParameters) -> KindEdit {
+fn random_color_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, shown: UvRandomColorParameters) -> KindEdit {
     let mut edited = shown.clone();
     let mode = usize::from(edited.custom_gradient);
     if let Some(picked) = sheet.switch(tr("Color Source Mode"), &[tr("Random"), tr("Custom Gradient")], mode) {
@@ -249,7 +249,7 @@ fn gradient_places(random: &UvRandomColorParameters, used: &[f32]) -> Value {
 }
 
 /// UV Checker: its color mode with the uniform color, Checker Grid Tile, Checker Grid Opacity and UV Borders Width beside the preview, then UV Borders Color
-fn checker_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, shown: UvCheckerParameters, picture: &dyn Fn(&Painter, Rect)) -> KindEdit {
+fn checker_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, shown: UvCheckerParameters, picture: &dyn Fn(&Painter, Rect)) -> KindEdit {
     let mut edited = shown;
     let mut edit = None;
     if let Some(picked) = sheet.switch(tr("Checker Color Mode"), &[tr("Uniform"), tr("Random")], usize::from(edited.random_colors)) {

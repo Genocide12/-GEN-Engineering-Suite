@@ -23,7 +23,7 @@ macro_rules! page {
 }
 
 page!(General {
-    /// Interface language: `system` (the operating system's, where EffectCraft has it, else
+    /// Interface language: `system` (the operating system's, where GenEffect has it, else
     /// English), or a language code from `LANGUAGES`.
     language: String = "system".into(),
     /// Levels of Undo (1–99).
@@ -77,7 +77,7 @@ page!(AutoSave {
     enabled: bool = true,
     interval_minutes: u32 = 20,
     max_versions: u32 = 5,
-    /// `nextToProject` (an "EffectCraft Auto-Save" folder beside the project) or `custom`.
+    /// `nextToProject` (an "GenEffect Auto-Save" folder beside the project) or `custom`.
     location: String = "nextToProject".into(),
     folder: String = String::new(),
     save_on_render_start: bool = false,
@@ -214,12 +214,12 @@ page!(Disk {
 });
 
 page!(Memory {
-    /// RAM Reserved for Other Applications (GB): EffectCraft's caches share most of the rest
+    /// RAM Reserved for Other Applications (GB): GenEffect's caches share most of the rest
     /// (see [`crate::prefs::Prefs::memory_budget`]).
     ram_reserved_gb: u32 = 6,
     reduce_cache_when_low: bool = true,
     /// GPU Frames Rendered at Once (Render Queue): `auto` (from the GPU memory a frame
-    /// measured, 1 to 3) or `1`, `2`, `3`. `EFFECTCRAFT_GPU_INFLIGHT` overrides it.
+    /// measured, 1 to 3) or `1`, `2`, `3`. `GENEFFECT_GPU_INFLIGHT` overrides it.
     gpu_frames_in_flight: String = "auto".into(),
 });
 
@@ -256,7 +256,7 @@ page!(
     /// Settings ▸ Roto Brush.
     RotoPrefs {
         /// The segmentation model Roto Brush 2.0 / 3.0 use: `classical` (built in) or a model id
-        /// from `effectcraft_segment::MODELS` (once installed).
+        /// from `geneffect_segment::MODELS` (once installed).
         model: String = "classical".into(),
     }
 );
@@ -265,7 +265,7 @@ page!(
     /// Settings ▸ Face Tracking.
     FacePrefs {
         /// The model Track Mask ▸ Face Tracking uses: `classical` (built in) or a model id from
-        /// `effectcraft_segment::MODELS` (once installed).
+        /// `geneffect_segment::MODELS` (once installed).
         model: String = "classical".into(),
     }
 );

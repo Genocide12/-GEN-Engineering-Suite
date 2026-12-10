@@ -7,10 +7,10 @@
 // The adapter's own tests and examples, written against the router's name for it.
 use cad_geom::det::DetMath;
 
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate gensolid_kernel_solidcore as gensolid_kernel;
 
 use solidcore_record::Vec3;
-use solidcraft_kernel::{BoolOp, boolean, cylinder, measure_mass, step_export, step_import};
+use gensolid_kernel::{BoolOp, boolean, cylinder, measure_mass, step_export, step_import};
 
 #[test]
 fn a_tube_measures_the_same_after_a_step_round_trip() {

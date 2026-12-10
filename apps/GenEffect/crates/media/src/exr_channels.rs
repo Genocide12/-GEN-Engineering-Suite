@@ -13,8 +13,8 @@
 //! This module holds the naming and picture rules they share, and whole-file reads of bytes.
 
 use craft_exr::decode::PartInfo;
-use effectcraft_raster::{AuxChannels, Image};
-use effectcraft_render::reads::FileStamp;
+use geneffect_raster::{AuxChannels, Image};
+use geneffect_render::reads::FileStamp;
 
 use crate::convert::{AlphaOp, float_to_image};
 use crate::exr_index::ExrIndex;
@@ -212,7 +212,7 @@ pub(crate) fn add_decodes(n: [u64; 2]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use effectcraft_raster::channels3d::BACKGROUND_DEPTH;
+    use geneffect_raster::channels3d::BACKGROUND_DEPTH;
     use std::sync::Arc;
 
     /// An EXR file of `layers` (with their display window `display`).
@@ -313,16 +313,16 @@ mod tests {
         assert!(read_exr_channels(&bytes).is_none());
         let pool = crate::MediaPool::new();
         pool.add_bytes("/474-too-large.exr", bytes.as_slice().into());
-        let f = effectcraft_project::Footage {
+        let f = geneffect_project::Footage {
             path: "/474-too-large.exr".into(),
-            kind: effectcraft_project::FootageKind::Still,
+            kind: geneffect_project::FootageKind::Still,
             has_video: true,
             width: 16384,
             height: 16384,
             ..Default::default()
         };
-        use effectcraft_render::FootageSource;
-        assert!(pool.aux(effectcraft_project::ItemId(1), &f, effectcraft_time::Tick::ZERO).is_none());
+        use geneffect_render::FootageSource;
+        assert!(pool.aux(geneffect_project::ItemId(1), &f, geneffect_time::Tick::ZERO).is_none());
     }
 
     /// #2141: one pixel of data in a 60000² display window is refused, not allocated per channel.
@@ -351,14 +351,14 @@ mod tests {
         image.write().to_buffered(&mut bytes).unwrap();
         let b: Arc<[u8]> = bytes.into_inner().into();
         let f = crate::probe_bytes("/layers.exr", b.clone()).unwrap();
-        assert_eq!((f.width, f.height, f.alpha), (4, 2, effectcraft_project::AlphaMode::Ignore));
+        assert_eq!((f.width, f.height, f.alpha), (4, 2, geneffect_project::AlphaMode::Ignore));
         let pool = crate::MediaPool::new();
         pool.add_bytes("/layers.exr", b.clone());
-        let img = pool.frame_at(&f, effectcraft_time::Tick::ZERO).unwrap();
+        let img = pool.frame_at(&f, geneffect_time::Tick::ZERO).unwrap();
         assert_eq!((img.width, img.height), (4, 2));
         assert_eq!(img.get(1, 1), [0.0, 0.0, 0.0, 1.0], "black, opaque");
-        use effectcraft_render::FootageSource;
-        let effects = pool.aux(effectcraft_project::ItemId(1), &f, effectcraft_time::Tick::ZERO).expect("the layers, for effects");
+        use geneffect_render::FootageSource;
+        let effects = pool.aux(geneffect_project::ItemId(1), &f, geneffect_time::Tick::ZERO).expect("the layers, for effects");
         assert_eq!(effects.get("diffuse.R").unwrap(), [1.0; 8].as_slice());
         assert_eq!(effects.get("depth.Z").unwrap(), [7.0; 8].as_slice());
         let aux = read_exr_channels(&b).unwrap();

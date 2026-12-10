@@ -1,14 +1,14 @@
-//! What a hardware callout (#20112, [`solidcraft_doc::drawing::hardware_callout`]) says and points at
+//! What a hardware callout (#20112, [`gensolid_doc::drawing::hardware_callout`]) says and points at
 //! now, for the sheet and for `drawing.note.inspect`: its text read from the hardware record in the
 //! drawing's unit and language, and, on a flat pattern view, where its hole is in the flat. Both are
 //! none when the hole is lost, so the note keeps its saved text and draws no leader there.
 
-use solidcraft_doc::drawing::hardware_callout::{self, HardwareRef};
-use solidcraft_doc::drawing::hole_callout::{DEFAULT_DECIMALS, TextStyle};
-use solidcraft_doc::drawing::note::Note;
-use solidcraft_doc::drawing::{Drawing, Units};
-use solidcraft_doc::expr;
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_doc::drawing::hardware_callout::{self, HardwareRef};
+use gensolid_doc::drawing::hole_callout::{DEFAULT_DECIMALS, TextStyle};
+use gensolid_doc::drawing::note::Note;
+use gensolid_doc::drawing::{Drawing, Units};
+use gensolid_doc::expr;
+use gensolid_kernel::api::record::Vec2;
 
 use crate::Session;
 

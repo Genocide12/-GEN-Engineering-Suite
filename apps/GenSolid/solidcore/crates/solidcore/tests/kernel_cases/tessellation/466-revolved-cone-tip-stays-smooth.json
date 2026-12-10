@@ -130,7 +130,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#466"
+      "tangency-labs/gensolid#466"
     ],
     "volume_mm3": 9424.778,
     "what": "a six-line profile revolved a full turn about its first line, with a cone ending in a point: the tip came out with dents every 120 degrees instead of a smooth cone (rebuilt as a pencil-like profile with a collinear frustum and tip; the original design is not in the report)"
@@ -166,7 +166,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#466"
+    "tangency-labs/gensolid#466"
   ],
   "traced_ops": [
     "revolve"

@@ -96,8 +96,8 @@
     "shells": 1,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4877",
-      "tangency-labs/solidcraft#5413"
+      "tangency-labs/gensolid#4877",
+      "tangency-labs/gensolid#5413"
     ],
     "volume_mm3": 20403.0482,
     "what": "a 0.6 mm pocket cut from the top of a tab joined to a disc with a chamfered bottom edge (the join fell back to truck's tool nudge, which lifted the tab's top by 5e-5 mm): the pocket never opened, it left a sealed void under a 0.00005 mm skin"
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4877",
-    "tangency-labs/solidcraft#5413"
+    "tangency-labs/gensolid#4877",
+    "tangency-labs/gensolid#5413"
   ],
   "traced_ops": [
     "extrude",

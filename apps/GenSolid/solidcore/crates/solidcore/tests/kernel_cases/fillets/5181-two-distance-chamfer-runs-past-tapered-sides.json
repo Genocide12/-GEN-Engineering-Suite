@@ -97,7 +97,7 @@
     "method": "the plate (profile 100x85 + the trapezoid to 61.351 at 222.5) x 23. The first face is the big face (it faces up most: horizontal, the bottom faces down): 220 up it, 11 into the bottom face. The chamfer plane cuts the wedge 11 (1 - z/220) deep across the full width w(z) (100, then tapering past z = 85): Int_0^220 w(z) 11 (1 - z/220) dz, the tapered sides simply trimmed",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5181"
+      "tangency-labs/gensolid#5181"
     ],
     "volume_mm3": 335399.749,
     "what": "a 220 x 11 two-distance chamfer along the bottom edge of a 23 mm plate 100 wide whose sides run straight for 85 mm and then taper to 61.4 at 222.5: it builds, the chamfer plane running on past the straight sides into the tapered ones, which it trims"
@@ -134,7 +134,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5181"
+    "tangency-labs/gensolid#5181"
   ],
   "traced_ops": [
     "extrude",
@@ -144,7 +144,7 @@
     "chamfer_sides"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a 220 x 11 two-distance chamfer along the bottom edge of a 23 mm plate 100 wide whose sides run straight for 85 mm and then taper to 61.4 at 222.5: it builds, the chamfer plane running on past the straight sides into the tapered ones, which it trims",
   "why_not": []

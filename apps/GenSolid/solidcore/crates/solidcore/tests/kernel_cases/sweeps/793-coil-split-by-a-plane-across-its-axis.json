@@ -188,7 +188,7 @@
     "method": "the wire is a circle of radius 1 turned by a screw motion about Z (section in a plane through the axis): V = pi r^2 * 2 pi R * N = pi * 2 pi 20 * 6 = 2368.7. Splitting does not change the total, the plane cuts the helix obliquely and each half stays one connected spiral: two bodies whose volumes add up to the coil.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#793"
+      "tangency-labs/gensolid#793"
     ],
     "volume_mm3": 2368.705056261446,
     "what": "a 6-turn coil (centre diameter 40, wire 2 mm, pitch 4) split by the plane z = 12.5 square to its axis (\"boolean Intersect: no result\")"
@@ -229,7 +229,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#793"
+    "tangency-labs/gensolid#793"
   ],
   "traced_ops": [
     "screw_sweep",

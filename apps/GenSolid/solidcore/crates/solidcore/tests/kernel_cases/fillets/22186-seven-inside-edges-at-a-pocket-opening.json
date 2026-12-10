@@ -185,7 +185,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22186"
+      "tangency-labs/gensolid#22186"
     ],
     "tolerance": {
       "abs_mm": 0.001
@@ -202,7 +202,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#22186"
+    "tangency-labs/gensolid#22186"
   ],
   "ungraded": [],
   "what": "R5 on four floor edges and three longitudinal edges of the 65 mm square pocket in the rounded block.",

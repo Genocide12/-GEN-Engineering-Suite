@@ -1,6 +1,6 @@
 use std::sync::{Arc, mpsc};
 
-use texturecraft_engine::{Result, file_cmds::SaveOutput, formats::project_file::SaveProgress};
+use gentexture_engine::{Result, file_cmds::SaveOutput, formats::project_file::SaveProgress};
 
 pub(crate) struct SaveJob {
     pub(super) progress: Arc<SaveProgress>,

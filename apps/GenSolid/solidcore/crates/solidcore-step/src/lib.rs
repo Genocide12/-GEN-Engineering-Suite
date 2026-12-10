@@ -7,7 +7,7 @@
 //! centre a file states for its parts and checks them against the bodies an importer built.
 //! Nothing here names an application: a file's header says what its caller gives.
 //!
-//! Origin: SolidCraft's `crates/step` (MIT OR Apache-2.0), moved here with its history (RFC 0003,
+//! Origin: GenSolid's `crates/step` (MIT OR Apache-2.0), moved here with its history (RFC 0003,
 //! 1.5). Curves and surfaces of the record are evaluated, and their exact forms made, by the
 //! kernel's `solidcore::eval`, converting through `solidcore-convert` (the private `kernel`
 //! module).

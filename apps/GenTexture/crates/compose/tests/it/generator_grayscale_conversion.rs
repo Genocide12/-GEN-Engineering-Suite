@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use texturecraft_compose::ImageRes;
-use texturecraft_core::{Generator, GeneratorGrayscale, GeneratorKind, GrayscaleConversionParameters, KindControls, Source};
-use texturecraft_geom::primitives;
+use gentexture_compose::ImageRes;
+use gentexture_core::{Generator, GeneratorGrayscale, GeneratorKind, GrayscaleConversionParameters, KindControls, Source};
+use gentexture_geom::primitives;
 
 use super::generator_fixture::GeneratorFixture;
 

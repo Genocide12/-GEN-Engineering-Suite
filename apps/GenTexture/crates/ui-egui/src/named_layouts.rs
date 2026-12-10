@@ -4,7 +4,7 @@
 //! how big). Switching to one touches nothing else: not the mode, the zoom, the wireframes, the
 //! windows or the shelf. The layouts persist with `UiState`, so they work in the browser too.
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 pub use crate::layout_dialog::LayoutDialog;
 pub use crate::name_error::NameError;
@@ -81,7 +81,7 @@ impl UiState {
 }
 
 /// The save, overwrite and manage dialogs
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     forget_finished_focus(app, ctx);
     let Some(shown) = app.ui.layout_dialog.clone() else { return };
 
@@ -97,7 +97,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
 /// The next Save or rename focuses its field again. Also runs while no dialog is shown, since
 /// loading or resetting the layout closes a dialog from outside.
-fn forget_finished_focus(app: &TextureCraftApp, ctx: &egui::Context) {
+fn forget_finished_focus(app: &GenTextureApp, ctx: &egui::Context) {
     ctx.data_mut(|data| {
         if !matches!(app.ui.layout_dialog, Some(LayoutDialog::Save(_))) {
             data.remove_temp::<String>(egui::Id::unique(SAVE_FOCUS));
@@ -125,7 +125,7 @@ fn focus_once(ui: &egui::Ui, edit: &egui::Response, key: &'static str, what: Str
     }
 }
 
-fn save_dialog(app: &mut TextureCraftApp, ctx: &egui::Context, open: &mut bool, mut name: String) -> Option<LayoutDialog> {
+fn save_dialog(app: &mut GenTextureApp, ctx: &egui::Context, open: &mut bool, mut name: String) -> Option<LayoutDialog> {
     let mut done = None;
     dialog(ctx, "save_layout", tr("Save Layout"), open).show(ctx, |ui| {
         ui.label(tr("Name of the layout"));
@@ -156,7 +156,7 @@ fn save_dialog(app: &mut TextureCraftApp, ctx: &egui::Context, open: &mut bool, 
     }
 }
 
-fn overwrite_dialog(app: &mut TextureCraftApp, ctx: &egui::Context, open: &mut bool, name: String) -> Option<LayoutDialog> {
+fn overwrite_dialog(app: &mut GenTextureApp, ctx: &egui::Context, open: &mut bool, name: String) -> Option<LayoutDialog> {
     let mut answer = None;
     dialog(ctx, "overwrite_layout", tr("Replace Layout"), open).show(ctx, |ui| {
         ui.label(trf("A layout named {name} already exists. Replace it?", &[("name", &name)]));
@@ -183,7 +183,7 @@ fn overwrite_dialog(app: &mut TextureCraftApp, ctx: &egui::Context, open: &mut b
 }
 
 fn manage_dialog(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ctx: &egui::Context,
     open: &mut bool,
     mut renaming: Option<(String, String)>,

@@ -1,7 +1,7 @@
 //! tangency-labs/solidcore#422 (WR-212): an R4 round over a through hole returned success
-//! with a body that is not a closed manifold solid (SolidCraft rig case fillets/324). The
+//! with a body that is not a closed manifold solid (GenSolid rig case fillets/324). The
 //! round's rail on the top face runs over the hole, a cliff: since the cliff overflow is
-//! the only path (tangency-labs/solidcraft#13841) the round is built as if the top went
+//! the only path (tangency-labs/gensolid#13841) the round is built as if the top went
 //! on, and only what lies in the block is removed, as the issue's "Expected" asks. Before
 //! that, keep features (the default since #2426) refused it.
 //!

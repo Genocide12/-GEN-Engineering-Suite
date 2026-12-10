@@ -1,8 +1,8 @@
 //! Evaluator tests for math and trigonometry functions.
 
-use gridcraft_dax::model::DataModel;
-use gridcraft_dax::value::Scalar;
-use gridcraft_dax::{Binder, Evaluator, parse_expression};
+use gengrid_dax::model::DataModel;
+use gengrid_dax::value::Scalar;
+use gengrid_dax::{Binder, Evaluator, parse_expression};
 
 fn model() -> DataModel {
     DataModel { tables: vec![], relationships: vec![], measures: vec![] }

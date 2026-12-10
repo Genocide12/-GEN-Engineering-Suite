@@ -1,13 +1,13 @@
 //! Embed codes: the page each target opens on keeps the view link in the fragment, and the
 //! `<iframe>` can't be broken out of by a file's name or a server's answer. End to end against a
-//! server: `apps/figcraft-server/src/embed_tests.rs`.
+//! server: `apps/genfig-server/src/embed_tests.rs`.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::json;
 
 use super::{Target, embed_url, iframe};
 
-const VIEW: &str = "figcraft://join?server=wss://team.example/&file=f1&token=t0k";
+const VIEW: &str = "genfig://join?server=wss://team.example/&file=f1&token=t0k";
 
 #[test]
 fn the_view_link_rides_in_the_fragment_of_the_embed_page() {

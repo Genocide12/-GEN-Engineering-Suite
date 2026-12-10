@@ -21,7 +21,7 @@ import {
 // Capabilities Scene needs from outside its own state. Editor wires
 // these in inline at construction (Phase 2 idiom — same shape as
 // SceneUtilsDeps, SaveManagerDeps, etc.). Scene does NOT import the
-// Zustand store directly and has no Tauri imports; the host (artcraft
+// Zustand store directly and has no Tauri imports; the host (genart
 // wrapper) supplies fetchAsset (CORS-bypassed binary fetch) and
 // getMediaUrlByToken (resolves a media_file_token to its CDN URL).
 export type SceneDeps = {
@@ -279,7 +279,7 @@ class Scene {
         obj.userData["media_file_type"] = MediaFileType.Video;
       } else {
         const loader = new THREE.TextureLoader();
-        // NB(bt,2025-08-26): Images loaded throughout the rest of ArtCraft with the <img> tag set
+        // NB(bt,2025-08-26): Images loaded throughout the rest of GenArt with the <img> tag set
         // the "sec-fetch-mode: no-cors" header. On Safari (Mac), this is cached and makes the image
         // permanently impossible to use in Three.js. We bypass this by appending a query parameter
         // to the URL.

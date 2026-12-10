@@ -69,7 +69,7 @@ impl FilletSession<'_> {
 }
 
 impl FilletSession<'_> {
-    /// Not the fork's (SolidCraft #27668): a cliff overflow whose trim at its creases failed
+    /// Not the fork's (GenSolid #27668): a cliff overflow whose trim at its creases failed
     /// or refused it (`trimmed`), where a chamfer of it overflows a face into the body's
     /// material at an end of mixed convexity
     /// ([`FilletExecutive::end_runs`](crate::blend::fillet_executive::p3::FilletExecutive::end_runs)):

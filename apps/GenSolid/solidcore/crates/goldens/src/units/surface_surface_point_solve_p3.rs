@@ -524,10 +524,10 @@ pub(crate) mod witness {
     /// `Surface::global_point_solve` sends a maximise to the older solver
     /// (`global_point_solve_0`), so these answers come from a path no kernel caller takes
     /// for that operation.
-    pub(crate) const MAXIMUM_ISSUE: &str = "tangency-labs/solidcraft#13684";
+    pub(crate) const MAXIMUM_ISSUE: &str = "tangency-labs/gensolid#13684";
     /// The issue a refuted minimise or directed maximise is listed under: the router sends
     /// these operations to this solver, so the kernel's callers reach these answers.
-    pub(crate) const REACHED_ISSUE: &str = "tangency-labs/solidcraft#20483";
+    pub(crate) const REACHED_ISSUE: &str = "tangency-labs/gensolid#20483";
 
     /// Points per side of the global grid, less one.
     const GRID: u32 = 200;

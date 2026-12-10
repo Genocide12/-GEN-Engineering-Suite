@@ -5,7 +5,7 @@ use serde_json::json;
 
 use super::tests_export::{app, cancel, confirm, frame, kind, names, set, try_confirm, try_set};
 use super::tests_raster_formats::fields;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
@@ -115,7 +115,7 @@ fn the_cnc_cam_preset_sets_the_fields_and_a_change_shows_custom() {
 #[test]
 fn include_placed_images_and_fill_hatches_follow_the_preset_and_a_change_shows_custom() {
     let (mut app, written) = app(1);
-    let shown = |app: &VectorcraftApp| {
+    let shown = |app: &GenVectorApp| {
         let d = fields(app);
         (show(&d, "dxfPreset"), d.bool("includeImages") == Some(true), d.bool("includeHatches") == Some(true))
     };
@@ -218,7 +218,7 @@ fn a_bad_export_selection_flag_is_refused_and_not_remembered() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn export_as_dwg_shows_dwg_options_then_writes_a_dwg() {
-    vectorcraft_engine::dwg::allow_in_process();
+    genvector_engine::dwg::allow_in_process();
     let (mut app, written) = app(1);
     // A version used last that a DWG isn't written as: DWG Options start on 2018, the other options carry over.
     app.ui.dxf_options = json!({"version": "R12", "unit": "Inches"});

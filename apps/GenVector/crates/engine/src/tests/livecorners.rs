@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use craft_geom::shapes::CornerKind;
 use craft_geom::{Affine, ParamCurve, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::{AnchorRef, LiveCorners, LiveShape, NodeKind};
+use genvector_doc::{AnchorRef, LiveCorners, LiveShape, NodeKind};
 
 use crate::*;
 
@@ -688,7 +688,7 @@ fn invert_pie_and_make_sides_equal_refuse_a_boolean_given_as_text() {
 /// double-click on a widget makes the ellipse whole again in one step.
 #[test]
 fn dragging_and_double_clicking_the_pie_widgets() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use genvector_tools::{Mods, PointerEvent, PointerKind};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 300})).unwrap();
     let id = NodeId(s.execute("shape.ellipse", &json!({"x": 50, "y": 100, "width": 200, "height": 100})).unwrap()["id"].as_u64().unwrap());
@@ -1016,7 +1016,7 @@ fn shape_edits_take_a_linked_mask_and_placed_gradient_along() {
         let to_doc = frame(n.live_shape().unwrap());
         let to_local = to_doc.inverse();
         let mask = n.extras().mask.as_deref().unwrap().art.geometric_bounds().unwrap().center();
-        let vectorcraft_color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("a gradient fill") };
+        let genvector_color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("a gradient fill") };
         let geom = g.geom.unwrap();
         let along = geom.end - geom.start;
         let t = |x: f64, y: f64| (to_doc * Point::new(x, y) - geom.start).dot(along) / along.hypot2();
@@ -1105,13 +1105,13 @@ fn a_pixel_aligned_line_takes_its_pattern_through_the_snap() {
     let line = |s: &mut Session, aligned: bool| {
         let id = NodeId(s.execute("shape.line", &json!({"x1": 0, "y1": 0.5, "x2": 100, "y2": 0.5})).unwrap()["id"].as_u64().unwrap());
         let n = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap();
-        n.appearance.set_stroke(vectorcraft_color::Paint::Pattern { pattern: "P".into(), xf: Affine::default() });
+        n.appearance.set_stroke(genvector_color::Paint::Pattern { pattern: "P".into(), xf: Affine::default() });
         n.extras_mut().pixel_aligned = aligned;
         id
     };
     let node = |s: &Session, id: NodeId| s.doc().unwrap().doc.node(id).unwrap().clone();
     let pattern = |s: &Session, id: NodeId| match node(s, id).appearance.stroke_paint() {
-        vectorcraft_color::Paint::Pattern { xf, .. } => xf,
+        genvector_color::Paint::Pattern { xf, .. } => xf,
         p => panic!("a pattern stroke: {p:?}"),
     };
     let origin = |s: &Session, id: NodeId| node(s, id).geometric_bounds().unwrap().origin();
@@ -1206,13 +1206,13 @@ fn a_relative_radius_that_stores_the_same_fraction_adds_no_undo_step() {
 /// inverted round, chamfer, in turn) along with the radius, as one undo step with the drag.
 #[test]
 fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     s.select_tool("selection", v).unwrap();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let steps = |s: &Session| s.doc().unwrap().history.undo.len();
     let ptr = |s: &mut Session, kind: PointerKind, x: f64, y: f64| {
@@ -1232,7 +1232,7 @@ fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
     // A press and Down without a drag: the previous kind, the radius kept, one more step. A
     // pointer move within the drag threshold after the press leaves the radii alone too.
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
+    let w = genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
     let at = w.visible().next().unwrap();
     ptr(&mut s, PointerKind::Down, at.x, at.y);
     s.tool_key(ToolKey::Down, Mods::default(), v).unwrap();
@@ -1250,7 +1250,7 @@ fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
 /// keep each their own (#2898 review).
 #[test]
 fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let (mut s, id) = session();
     run(&mut s, json!({"id": id.0, "corners": [0], "radius": 5}));
     run(&mut s, json!({"id": id.0, "corners": [2], "radius": 15}));
@@ -1259,7 +1259,7 @@ fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
     s.select_tool("selection", v).unwrap();
     let before = corners(&s, id).0;
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
+    let w = genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
     let at = w.visible().next().unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Down, at.x, at.y).with_mods(Mods::default()), v).unwrap();
     s.tool_key(ToolKey::Up, Mods::default(), v).unwrap();
@@ -1273,13 +1273,13 @@ fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
 /// panel, and leaves the document, its undo history, the selection and the tool as they were.
 #[test]
 fn a_double_click_on_a_corner_widget_with_a_shape_tool_asks_for_the_transform_panel() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use genvector_tools::{Mods, PointerEvent, PointerKind};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     s.select_tool("rectangle", v).unwrap();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let (doc, selection, steps) = (st.doc.clone(), st.selection.clone(), st.history.undo.len());
     let mut asked = vec![];
@@ -1300,12 +1300,12 @@ fn a_double_click_on_a_corner_widget_with_a_shape_tool_asks_for_the_transform_pa
 /// selection and the tool as they were; with Direct Selection it still opens Corners.
 #[test]
 fn a_double_click_on_a_corner_widget_with_the_selection_tool_asks_for_the_transform_panel() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use genvector_tools::{Mods, PointerEvent, PointerKind};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let (doc, selection, steps) = (st.doc.clone(), st.selection.clone(), st.history.undo.len());
     let double_click = |s: &mut Session, tool: &str| {
@@ -1325,7 +1325,7 @@ fn a_double_click_on_a_corner_widget_with_the_selection_tool_asks_for_the_transf
     assert_eq!(s.tool_id(), "selection");
     // Direct Selection opens Corners for the corner it picked with the first click.
     let asked = double_click(&mut s, "directSelection");
-    assert!(matches!(asked.as_slice(), [UiRequest::Dialog(k, _)] if k == vectorcraft_tools::corners::DIALOG), "{asked:?}");
+    assert!(matches!(asked.as_slice(), [UiRequest::Dialog(k, _)] if k == genvector_tools::corners::DIALOG), "{asked:?}");
 }
 
 /// Live radii of every corner of path `id`, or `None` when it has no Live Corners left.

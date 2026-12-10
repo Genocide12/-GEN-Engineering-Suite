@@ -122,10 +122,10 @@ fn tags_cover(tags: &[&str], script: &str) -> bool {
 /// `crates/text/web-fonts.txt`) and fetches when its text needs one of their scripts.
 fn interface_face_scripts() -> Vec<&'static [&'static str]> {
     #[cfg(target_arch = "wasm32")]
-    let served = vectorcraft_text::SERVED_FONTS.iter().map(|f| f.scripts);
+    let served = genvector_text::SERVED_FONTS.iter().map(|f| f.scripts);
     #[cfg(not(target_arch = "wasm32"))]
     let served = std::iter::empty();
-    vectorcraft_text::CRAFT_FONTS.iter().map(|f| f.scripts).chain(served).collect()
+    genvector_text::CRAFT_FONTS.iter().map(|f| f.scripts).chain(served).collect()
 }
 
 /// The one catalog set of the process, built on first use. A catalog is unpacked on the first
@@ -136,7 +136,7 @@ fn shared_cell() -> &'static Arc<I18n> {
         let offered = offered_codes(cfg!(target_arch = "wasm32"), &interface_face_scripts());
         let (i18n, problems) = I18n::from_sources(sources(CATALOGS, unpack), &offered);
         for problem in problems {
-            log::warn!("vectorcraft: interface language catalog: {problem}");
+            log::warn!("genvector: interface language catalog: {problem}");
         }
         Arc::new(i18n)
     })
@@ -245,8 +245,8 @@ pub fn system_lang() -> Lang {
         return Lang::EN;
     }
     *SYSTEM.get_or_init(|| {
-        // `VECTORCRAFT_LOCALE` (a `:` list) overrides everything, also handy for screenshots.
-        let forced = std::env::var("VECTORCRAFT_LOCALE")
+        // `GENVECTOR_LOCALE` (a `:` list) overrides everything, also handy for screenshots.
+        let forced = std::env::var("GENVECTOR_LOCALE")
             .ok()
             .and_then(|list| list.split(':').filter(|tag| !is_c_locale(tag)).find_map(|tag| i18n().match_tag(tag)));
         forced.unwrap_or_else(|| i18n().system_lang())
@@ -359,7 +359,7 @@ pub fn t_id<'a>(id: &str, label: &'a str) -> &'a str {
 pub fn effect_menu_label(lang: Lang, id: &str) -> Option<String> {
     match built_in_effect_label(id) {
         Some(label) => Some(tr_id(lang, id, label).to_string()),
-        None => vectorcraft_plugins::effect::plugin_id(id).and_then(|_| vectorcraft_effects::effect_info(id)).map(|info| info.label.to_string()),
+        None => genvector_plugins::effect::plugin_id(id).and_then(|_| genvector_effects::effect_info(id)).map(|info| info.label.to_string()),
     }
 }
 
@@ -376,7 +376,7 @@ pub fn has_effect_name(lang: Lang, id: &str) -> bool {
 
 /// The English Effect menu label of built-in effect `id`.
 fn built_in_effect_label(id: &str) -> Option<&'static str> {
-    vectorcraft_effects::built_in_effect(id).map(|(_, label)| label)
+    genvector_effects::built_in_effect(id).map(|(_, label)| label)
 }
 
 /// Fill `{name}` placeholders in one pass: a value that holds `{name}` text stays as it is.

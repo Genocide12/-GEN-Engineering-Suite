@@ -1,4 +1,4 @@
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::*;
 use crate::schema::tests::{assert_keys, drawing_session};

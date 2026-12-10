@@ -2,7 +2,7 @@
 //! is swapped to another main): the new main's layers show at the instance's scale, not the
 //! main's, inside its scaled box.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::json;
 
 use crate::Session;
@@ -84,7 +84,7 @@ fn a_scaled_instance_of_a_library_set_keeps_its_scale_in_another_variant() {
     let (mut kit, _, kit_variants) = scaled_icon();
     ex(&mut kit, "library.publish", json!({}));
     let dir = own_temp_dir("variant-scale");
-    let path = dir.join("icons.figcraft");
+    let path = dir.join("icons.genfig");
     ex(&mut kit, "file.saveAs", json!({"path": path}));
     let mut s = Session::new();
     let lib = ex(&mut s, "library.add", json!({"path": path}))["id"].clone();
@@ -125,9 +125,9 @@ fn after_main_edit(library: bool, factor_kept: bool) -> Vec<Layer> {
     let dir = if library { own_temp_dir("variant-scale-update") } else { std::path::PathBuf::new() };
     let (mut s, i) = if library {
         ex(&mut kit, "library.publish", json!({}));
-        ex(&mut kit, "file.saveAs", json!({"path": dir.join("icons.figcraft")}));
+        ex(&mut kit, "file.saveAs", json!({"path": dir.join("icons.genfig")}));
         let mut s = Session::new();
-        let lib = ex(&mut s, "library.add", json!({"path": dir.join("icons.figcraft")}))["id"].clone();
+        let lib = ex(&mut s, "library.add", json!({"path": dir.join("icons.genfig")}))["id"].clone();
         let i = id_of(&ex(&mut s, "library.place", json!({"library": lib, "component": kit_variants[0], "x": 0, "y": 0}))["id"]).unwrap();
         ex(&mut s, "transform.scale", json!({"ids": [i], "factor": 0.75}));
         (s, i)
@@ -286,7 +286,7 @@ fn slot_content_keeps_a_shader_period_past_the_limit_over_the_scale_in_another_v
 /// The period of node `id`'s first shader effect.
 fn shader_period(s: &Session, id: NodeId) -> Option<f64> {
     s.doc().unwrap().node(id).unwrap().effects.iter().find_map(|e| match &e.kind {
-        figcraft_doc::EffectKind::Shader(sh) => Some(sh.scale),
+        genfig_doc::EffectKind::Shader(sh) => Some(sh.scale),
         _ => None,
     })
 }
@@ -294,7 +294,7 @@ fn shader_period(s: &Session, id: NodeId) -> Option<f64> {
 /// The frost of node `id`'s first glass effect.
 fn glass_frost(s: &Session, id: NodeId) -> Option<f64> {
     s.doc().unwrap().node(id).unwrap().effects.iter().find_map(|e| match &e.kind {
-        figcraft_doc::EffectKind::Glass(g) => Some(g.frost),
+        genfig_doc::EffectKind::Glass(g) => Some(g.frost),
         _ => None,
     })
 }
@@ -303,7 +303,7 @@ fn glass_frost(s: &Session, id: NodeId) -> Option<f64> {
 /// so removing it after removes nothing else.
 fn own_temp_dir(tag: &str) -> std::path::PathBuf {
     (0..1000)
-        .map(|n| std::env::temp_dir().join(format!("figcraft-{tag}-{}-{n}", std::process::id())))
+        .map(|n| std::env::temp_dir().join(format!("genfig-{tag}-{}-{n}", std::process::id())))
         .find(|d| std::fs::create_dir(d).is_ok())
         .expect("a new temp folder")
 }

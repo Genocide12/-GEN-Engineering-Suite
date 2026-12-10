@@ -1,10 +1,10 @@
 //! Decoded `.fig` message → REST API file JSON, which [`crate::rest`] then imports. The mapping
-//! is `craft_fig::rest`; FigCraft gives it its own connector routing and text measure, so an
+//! is `craft_fig::rest`; GenFig gives it its own connector routing and text measure, so an
 //! imported connector runs as one drawn here, and takes the networks it hands over.
 
 use craft_fig::rest::{self, Geometry, RouteEnd, Routing, SavedRuns, Side};
-use figcraft_doc::geom::{Affine, Point, measure};
-use figcraft_doc::{BoardShape, ConnectorPath, VectorNetwork};
+use genfig_doc::geom::{Affine, Point, measure};
+use genfig_doc::{BoardShape, ConnectorPath, VectorNetwork};
 use serde_json::Value;
 
 use super::kiwi::Kv;
@@ -16,55 +16,55 @@ mod mind_maps;
 
 pub(crate) use guides::layer_guides;
 
-/// FigCraft's board routing and text measure, for the mapping.
+/// GenFig's board routing and text measure, for the mapping.
 struct FigGeometry;
 
-fn end(e: RouteEnd) -> figcraft_doc::RouteEnd {
+fn end(e: RouteEnd) -> genfig_doc::RouteEnd {
     match e {
-        RouteEnd::Point(p) => figcraft_doc::RouteEnd::Point(p),
-        RouteEnd::Box(b, s) => figcraft_doc::RouteEnd::Box(b, side(s)),
+        RouteEnd::Point(p) => genfig_doc::RouteEnd::Point(p),
+        RouteEnd::Box(b, s) => genfig_doc::RouteEnd::Box(b, side(s)),
     }
 }
 
-fn side(s: Side) -> figcraft_doc::Side {
+fn side(s: Side) -> genfig_doc::Side {
     match s {
-        Side::Auto => figcraft_doc::Side::Auto,
-        Side::Top => figcraft_doc::Side::Top,
-        Side::Right => figcraft_doc::Side::Right,
-        Side::Bottom => figcraft_doc::Side::Bottom,
-        Side::Left => figcraft_doc::Side::Left,
+        Side::Auto => genfig_doc::Side::Auto,
+        Side::Top => genfig_doc::Side::Top,
+        Side::Right => genfig_doc::Side::Right,
+        Side::Bottom => genfig_doc::Side::Bottom,
+        Side::Left => genfig_doc::Side::Left,
     }
 }
 
-fn side_back(s: figcraft_doc::Side) -> Side {
+fn side_back(s: genfig_doc::Side) -> Side {
     match s {
-        figcraft_doc::Side::Auto => Side::Auto,
-        figcraft_doc::Side::Top => Side::Top,
-        figcraft_doc::Side::Right => Side::Right,
-        figcraft_doc::Side::Bottom => Side::Bottom,
-        figcraft_doc::Side::Left => Side::Left,
+        genfig_doc::Side::Auto => Side::Auto,
+        genfig_doc::Side::Top => Side::Top,
+        genfig_doc::Side::Right => Side::Right,
+        genfig_doc::Side::Bottom => Side::Bottom,
+        genfig_doc::Side::Left => Side::Left,
     }
 }
 
 impl Geometry for FigGeometry {
     fn route(&self, from: RouteEnd, to: RouteEnd, routing: Routing, saved: Option<&SavedRuns>) -> Option<Vec<Point>> {
         let routing = match routing {
-            Routing::Straight => figcraft_doc::Routing::Straight,
-            Routing::Elbow => figcraft_doc::Routing::Elbow,
-            Routing::Curved => figcraft_doc::Routing::Curved,
+            Routing::Straight => genfig_doc::Routing::Straight,
+            Routing::Elbow => genfig_doc::Routing::Elbow,
+            Routing::Curved => genfig_doc::Routing::Curved,
         };
         let path = saved.map(|s| ConnectorPath::Runs { across: s.across, at: s.at.clone() });
-        figcraft_doc::route_along(end(from), end(to), routing, path.as_ref())
+        genfig_doc::route_along(end(from), end(to), routing, path.as_ref())
     }
 
     fn attach(&self, from: RouteEnd, to: RouteEnd) -> ((Point, Option<Side>), (Point, Option<Side>)) {
         let (a, b) = (end(from), end(to));
-        let ((p0, p1), (s0, s1)) = (figcraft_doc::attach_points(a, b), figcraft_doc::attached_sides(a, b));
+        let ((p0, p1), (s0, s1)) = (genfig_doc::attach_points(a, b), genfig_doc::attached_sides(a, b));
         ((p0, s0.map(side_back)), (p1, s1.map(side_back)))
     }
 
     fn text_path_measurable(&self, d: &str) -> bool {
-        let path = figcraft_doc::geom::svg_path(d).unwrap_or_default();
+        let path = genfig_doc::geom::svg_path(d).unwrap_or_default();
         measure::polylines(&path).and_then(|lines| lines.first().map(|line| line.length() > 1e-9)).unwrap_or(false)
     }
 }
@@ -259,7 +259,7 @@ fn far_padding(msg: &Kv, json: &mut Value, sides: [bool; 2]) {
 }
 
 /// Where [`video_fills`] keeps a video paint's still frame (not a field of the format).
-const VIDEO_STILL: &str = "figcraftVideoStill";
+const VIDEO_STILL: &str = "genfigVideoStill";
 
 /// Turn every video paint in `msg` into an image paint of its video, before the layers are mapped:
 /// the editor keeps a video fill as an image fill whose bytes are the video, so the shared mapper
@@ -314,7 +314,7 @@ pub(super) fn video_fills(msg: &mut Kv) -> std::collections::BTreeMap<String, St
 /// Where [`video_interactions`] parks a video action for the shared mapper: an open-link action
 /// to this address, a number that makes it one no link of the file starts with, `:` and the
 /// action's number.
-const VIDEO_ACTION: &str = "figcraft-video-action-";
+const VIDEO_ACTION: &str = "genfig-video-action-";
 
 /// The video actions [`video_interactions`] parked, and the address prefix it parked them under.
 pub(super) struct ParkedVideoActions {
@@ -1097,8 +1097,8 @@ fn span(boundaries: &[f64], start: f64, end: Option<f64>) -> (usize, usize) {
     (first, last)
 }
 
-/// FigJam shapes whose generated records are complete are native board items in FigCraft. The
-/// shared mapper owns the neutral generated layers; this adapter supplies only FigCraft's board
+/// FigJam shapes whose generated records are complete are native board items in GenFig. The
+/// shared mapper owns the neutral generated layers; this adapter supplies only GenFig's board
 /// shape model, outline, and layout semantics.
 fn native_board_shapes(msg: &Kv, json: &mut Value, warnings: &mut Vec<String>) {
     let Some(changes) = msg.get("nodeChanges") else { return };
@@ -1118,7 +1118,7 @@ fn native_board_shapes(msg: &Kv, json: &mut Value, warnings: &mut Vec<String>) {
         };
         let kind = node.get("shapeWithTextType").and_then(Kv::str).unwrap_or("SQUARE");
         let Some(shape) = board_shape(kind) else {
-            warnings.push(format!("shape with text kind {} has no FigCraft outline; kept as a frame", crate::rest::props::clip_str(kind)));
+            warnings.push(format!("shape with text kind {} has no GenFig outline; kept as a frame", crate::rest::props::clip_str(kind)));
             continue;
         };
         // An outer text fallback means the generated body was absent or invalid. Keep the shared
@@ -1290,7 +1290,7 @@ fn page_transform(records: &std::collections::HashMap<String, &Kv>, id: &str) ->
 }
 
 /// A whiteboard file's connectors are native board connectors: the line the shared mapper drew
-/// stays, and the connector is attached to the layers it joins, so FigCraft routes it again when
+/// stays, and the connector is attached to the layers it joins, so GenFig routes it again when
 /// they move. A free end's point is in the connector's parent's space and becomes a page point;
 /// a labelled connector (a frame holding its line and label) becomes the line and a board label.
 /// Its saved control points go along on the page ([`crate::rest::connector_path`]), so a path
@@ -1307,7 +1307,7 @@ fn native_board_connectors(msg: &Kv, json: &mut Value, warnings: &mut Vec<String
         let Some(id) = node.get("guid").and_then(origin) else { continue };
         let parent = node.get("parentIndex").and_then(|p| p.get("guid")).and_then(origin);
         let Some(to_page) = parent.and_then(|p| page_transform(&records, &p)) else { continue };
-        let kept = kept_by_figcraft(node);
+        let kept = kept_by_genfig(node);
         let end = |key: &str, side_key: &str| -> Option<Value> {
             let e = node.get(key)?;
             let Some(target) = e.get("endpointNodeID").and_then(origin) else {
@@ -1330,8 +1330,8 @@ fn native_board_connectors(msg: &Kv, json: &mut Value, warnings: &mut Vec<String
                 && let Some((x, y)) = r.get("x").and_then(Kv::f64).zip(r.get("y").and_then(Kv::f64))
             {
                 out["at"] = serde_json::json!([x, y]);
-                // The side it leaves by, which FigCraft keeps for an end placed by hand.
-                if let Some(side) = kept.get(side_key).and_then(Value::as_str).filter(|s| figcraft_doc::Side::from_id(s).is_some()) {
+                // The side it leaves by, which GenFig keeps for an end placed by hand.
+                if let Some(side) = kept.get(side_key).and_then(Value::as_str).filter(|s| genfig_doc::Side::from_id(s).is_some()) {
                     out["side"] = Value::String(side.to_ascii_lowercase());
                 }
             }
@@ -1401,16 +1401,16 @@ fn native_board_connectors(msg: &Kv, json: &mut Value, warnings: &mut Vec<String
     attached
 }
 
-/// The plugin id and key under which a connector written by FigCraft keeps what the format has no
+/// The plugin id and key under which a connector written by GenFig keeps what the format has no
 /// field for: `reversedCaps` (`[start, end]`, which of its triangle caps are reversed) and
 /// `fromSide` / `toSide` (the side an end placed on its layer by hand leaves by).
-pub(crate) const CONNECTOR_STASH: (&str, &str) = ("figcraft", "connector");
+pub(crate) const CONNECTOR_STASH: (&str, &str) = ("genfig", "connector");
 /// Longest such plugin data read.
 const MAX_CONNECTOR_STASH: usize = 1024;
 
-/// What connector record `node` keeps for FigCraft ([`CONNECTOR_STASH`]); an empty object when
+/// What connector record `node` keeps for GenFig ([`CONNECTOR_STASH`]); an empty object when
 /// nothing, or nothing readable.
-fn kept_by_figcraft(node: &Kv) -> Value {
+fn kept_by_genfig(node: &Kv) -> Value {
     let entry = node
         .get("pluginData")
         .map(Kv::list)
@@ -1434,7 +1434,7 @@ fn control_points(node: &Kv, to_page: Affine) -> Vec<Value> {
     let points: Option<Vec<Value>> = list
         .list()
         .iter()
-        .take(figcraft_doc::MAX_RUNS)
+        .take(genfig_doc::MAX_RUNS)
         .map(|c| {
             let p = to_page * Point::from(xy(c.get("position")?)?);
             let mut out = serde_json::json!({"x": p.x, "y": p.y});
@@ -1551,7 +1551,7 @@ fn uncount(warnings: &mut Vec<String>, what: &str, n: usize) {
 }
 
 /// The shared snapshot mapper omits a generated text child whose characters are blank (empty, or
-/// only spaces and line breaks). FigCraft still keeps that child on a native shape or sticky, with
+/// only spaces and line breaks). GenFig still keeps that child on a native shape or sticky, with
 /// those characters: they are returned when the body is complete and blank.
 fn generated_blank_body(node: &Kv) -> Option<String> {
     let bounds = node.get("derivedImmutableFrameData");
@@ -1615,7 +1615,7 @@ pub(super) const SHAPE_KINDS: [&str; 30] = [
     "OR",
 ];
 
-/// FigJam's `shapeWithTextType` values that have a corresponding FigCraft board outline.
+/// FigJam's `shapeWithTextType` values that have a corresponding GenFig board outline.
 pub(super) fn board_shape(kind: &str) -> Option<BoardShape> {
     Some(match kind {
         "SQUARE" => BoardShape::Rectangle,
@@ -1663,7 +1663,7 @@ pub(super) fn adapt_warning(w: String) -> Option<String> {
 #[cfg(test)]
 mod glass_settings_tests {
     use super::*;
-    use figcraft_doc::EffectKind;
+    use genfig_doc::EffectKind;
 
     fn guid(local: u64) -> Kv<'static> {
         Kv::Object(vec![("sessionID", Kv::Uint(1)), ("localID", Kv::Uint(local))])

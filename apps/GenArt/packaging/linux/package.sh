@@ -4,9 +4,9 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 arch="${1:?architecture required}"
 target="${2:?Rust target required}"
-version="$(jq -r .version crates/desktop/artcraft/tauri.conf.json)"
+version="$(jq -r .version crates/desktop/genart/tauri.conf.json)"
 case "$arch" in x86_64|aarch64|riscv64) ;; *) exit 2 ;; esac
-base="artcraft-$version-linux-$arch"
+base="genart-$version-linux-$arch"
 bundle="target/$target/release/bundle"
 mkdir -p dist/release
 for format in deb rpm AppImage; do
@@ -26,20 +26,20 @@ mkdir -p "$work/$base"
 cp -a "$work/deb/usr/." "$work/$base/"
 mapfile -t desktops < <(find "$work/$base/share/applications" -name '*.desktop')
 [[ ${#desktops[@]} == 1 ]] || { echo 'Expected one desktop entry' >&2; exit 1; }
-if [[ "${desktops[0]}" != "$work/$base/share/applications/ai.artcraft.app.desktop" ]]; then
-  mv "${desktops[0]}" "$work/$base/share/applications/ai.artcraft.app.desktop"
+if [[ "${desktops[0]}" != "$work/$base/share/applications/ai.genart.app.desktop" ]]; then
+  mv "${desktops[0]}" "$work/$base/share/applications/ai.genart.app.desktop"
 fi
-install -Dm644 "$script_dir/ai.artcraft.app.metainfo.xml" "$work/$base/share/metainfo/ai.artcraft.app.metainfo.xml"
-sed -i 's/^Name=.*/Name=ArtCraft Studio/' "$work/$base/share/applications/ai.artcraft.app.desktop"
-[[ -x "$work/$base/bin/artcraft" ]]
+install -Dm644 "$script_dir/ai.genart.app.metainfo.xml" "$work/$base/share/metainfo/ai.genart.app.metainfo.xml"
+sed -i 's/^Name=.*/Name=GenArt Studio/' "$work/$base/share/applications/ai.genart.app.desktop"
+[[ -x "$work/$base/bin/genart" ]]
 case "$arch" in
   x86_64) machine='Advanced Micro Devices X86-64' ;;
   aarch64) machine='AArch64' ;;
   riscv64) machine='RISC-V' ;;
 esac
-readelf -h "$work/$base/bin/artcraft" | grep -F "$machine"
+readelf -h "$work/$base/bin/genart" | grep -F "$machine"
 if [[ "$arch" == "$(uname -m)" ]]; then
-  dependencies="$(ldd "$work/$base/bin/artcraft")"
+  dependencies="$(ldd "$work/$base/bin/genart")"
   if grep -q 'not found' <<< "$dependencies"; then
     printf '%s\n' "$dependencies" >&2
     exit 1

@@ -3,21 +3,21 @@
 use egui::{Event, Key, Modifiers, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::settings_window::{
+use gentexture_engine::Session;
+use gentexture_ui_egui::settings_window::{
     DEFAULT_LIBRARY_NOTE, GPU_RAYTRACING_UNAVAILABLE, PROJECT_OPEN_NOTE, SHORTCUT_ERRORS, SettingsPage, gpu_raytracing_check,
 };
-use texturecraft_ui_egui::state::{LibraryLocation, Prefs, UiState};
-use texturecraft_ui_egui::unavailable::NOT_AVAILABLE;
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_ui_egui::state::{LibraryLocation, Prefs, UiState};
+use gentexture_ui_egui::unavailable::NOT_AVAILABLE;
+use gentexture_ui_egui::{GenTextureApp, menus};
 
 use crate::memory_storage::MemoryStorage;
 
-fn harness(session: Session) -> Harness<'static, TextureCraftApp> {
+fn harness(session: Session) -> Harness<'static, GenTextureApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The exact-text checks need English, whatever the OS language is
     h.state_mut().ui.prefs.language = "en".into();
@@ -25,30 +25,30 @@ fn harness(session: Session) -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn open_settings(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_settings(h: &mut Harness<'_, GenTextureApp>) {
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "ui.settings");
     h.run_steps(4);
 }
 
-fn page(h: &Harness<'_, TextureCraftApp>) -> Option<SettingsPage> {
+fn page(h: &Harness<'_, GenTextureApp>) -> Option<SettingsPage> {
     h.state().ui.windows.settings_draft.as_ref().map(|draft| draft.page)
 }
 
 /// Scroll the page to the widget labelled `label`, then click it.
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_by_label(label).scroll_to_me();
     h.run_steps(3);
     h.get_by_label(label).click();
     h.run_steps(4);
 }
 
-fn toggled(h: &Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn toggled(h: &Harness<'_, GenTextureApp>, label: &str) -> bool {
     h.get_by_label(label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
 /// The text field labelled `label`, focused and given `text`.
-fn type_into(h: &mut Harness<'_, TextureCraftApp>, label: &str, text: &str) {
+fn type_into(h: &mut Harness<'_, GenTextureApp>, label: &str, text: &str) {
     h.get_by_role_and_label(Role::TextInput, label).focus();
     h.run_steps(2);
     h.get_by_role_and_label(Role::TextInput, label).type_text(text);
@@ -57,7 +57,7 @@ fn type_into(h: &mut Harness<'_, TextureCraftApp>, label: &str, text: &str) {
 
 #[test]
 fn the_left_column_switches_between_the_three_pages() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
 
     let tab_center = |label| h.get_by_role_and_label(Role::Tab, label).rect().center();
@@ -87,7 +87,7 @@ fn the_left_column_switches_between_the_three_pages() {
 
 #[test]
 fn the_general_page_starts_at_the_reference_defaults() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
 
     // Keep the app in English while the draft displays first-run defaults
@@ -114,10 +114,10 @@ fn the_general_page_starts_at_the_reference_defaults() {
 
     let local_cache = h.get_by_role_and_label(Role::TextInput, "Local cache directory");
     assert!(!local_cache.accesskit_node().is_disabled(), "the local cache directory can be edited");
-    assert_ne!(texturecraft_ui_egui::local_cache_folder(&Prefs::default().local_cache_directory), std::env::temp_dir());
+    assert_ne!(gentexture_ui_egui::local_cache_folder(&Prefs::default().local_cache_directory), std::env::temp_dir());
 
     let prefs = Prefs::default();
-    assert_eq!(prefs.language, texturecraft_ui_egui::i18n::SYSTEM_LANGUAGE, "the default follows the system language");
+    assert_eq!(prefs.language, gentexture_ui_egui::i18n::SYSTEM_LANGUAGE, "the default follows the system language");
     assert_eq!((prefs.rotation_speed, prefs.zoom_speed, prefs.wheel_speed), (2.0, 1.0, 1.0));
 }
 
@@ -152,7 +152,7 @@ fn gpu_budget_can_be_set_and_restored_to_auto_by_keyboard() {
 
 #[test]
 fn plus_leaves_a_saved_auto_cache_budget_for_a_cap() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     h.state_mut().ui.windows.settings_draft.as_mut().unwrap().prefs.cache_budget_mib = Some(0);
     h.run_steps(3);
@@ -165,7 +165,7 @@ fn plus_leaves_a_saved_auto_cache_budget_for_a_cap() {
 
 #[test]
 fn confirming_settings_keeps_a_texture_resolution_chosen_in_display_settings() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     let old_display = h.state().session.doc.project.display.clone();
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "ui.view.display");
@@ -198,7 +198,7 @@ fn the_general_page_keeps_the_reference_sections_and_moves_data_folder_and_recen
         assert!(h.query_by_label_contains(hint).is_none(), "the hint \"{hint}\" is gone");
     }
 
-    let top = |h: &Harness<'_, TextureCraftApp>, label: &str| h.get_by_label(label).rect().top();
+    let top = |h: &Harness<'_, GenTextureApp>, label: &str| h.get_by_label(label).rect().top();
     let data_folder = h.get_by_role_and_label(Role::TextInput, "Data folder").rect().top();
     assert!(top(&h, "FILES") < data_folder && data_folder < top(&h, "SPARSE VIRTUAL TEXTURE"), "Data folder is in Files");
     let recent = h.get_by_role_and_label(Role::SpinButton, "Recent projects limit").rect().top();
@@ -224,7 +224,7 @@ fn the_resource_sliders_step_by_one_and_follow_the_arrow_keys() {
     }
     assert_eq!(h.query_all_by_label(&format!("{cores} cores in total")).count(), 2, "both core sliders name the total");
 
-    let ram_percent = |h: &Harness<'_, TextureCraftApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.save_ram_percent;
+    let ram_percent = |h: &Harness<'_, GenTextureApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.save_ram_percent;
     let before = ram_percent(&h);
     h.get_by_role_and_label(Role::Slider, "Max RAM for file work").scroll_to_me();
     h.run_steps(3);
@@ -243,8 +243,8 @@ fn the_resource_sliders_step_by_one_and_follow_the_arrow_keys() {
 
 #[test]
 fn show_world_axes_draws_the_3d_view_axes_and_off_hides_them() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
-    let painted_z = |h: &Harness<'_, TextureCraftApp>| {
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
+    let painted_z = |h: &Harness<'_, GenTextureApp>| {
         h.output().shapes.iter().filter(|clipped| matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == "Z")).count()
     };
 
@@ -263,7 +263,7 @@ fn show_world_axes_draws_the_3d_view_axes_and_off_hides_them() {
 fn the_enabled_interface_options_answer_the_keyboard() {
     let mut h = harness(Session::closed().unwrap());
     open_settings(&mut h);
-    let draft = |h: &Harness<'_, TextureCraftApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.clone();
+    let draft = |h: &Harness<'_, GenTextureApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.clone();
     let before = draft(&h);
 
     for label in ["Show keyboard helper", "Show world axes", "Only display the selected material when painting"] {
@@ -283,7 +283,7 @@ fn the_local_cache_directory_takes_a_folder_and_r_goes_back_to_the_default() {
     let mut h = harness(Session::closed().unwrap());
     open_settings(&mut h);
     let folder = std::env::temp_dir().join("tc-settings-local-cache").display().to_string();
-    let stored = |h: &Harness<'_, TextureCraftApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.local_cache_directory.clone();
+    let stored = |h: &Harness<'_, GenTextureApp>| h.state().ui.windows.settings_draft.as_ref().unwrap().prefs.local_cache_directory.clone();
 
     type_into(&mut h, "Local cache directory", &folder);
     let typed = stored(&h);
@@ -296,7 +296,7 @@ fn the_local_cache_directory_takes_a_folder_and_r_goes_back_to_the_default() {
 
 #[test]
 fn a_control_the_app_lacks_is_disabled_and_says_so_on_hover() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     h.ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     open_settings(&mut h);
     let away = h.get_by_role_and_label(Role::Tab, "Libraries").rect().center();
@@ -322,7 +322,7 @@ fn a_control_the_app_lacks_is_disabled_and_says_so_on_hover() {
 
 #[test]
 fn cancel_drops_the_changes_and_ok_applies_and_keeps_them() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     let before = h.state().ui.prefs.clone();
     open_settings(&mut h);
     h.get_by_role_and_label(Role::SpinButton, "Autosave every").set_value_accesskit(25.0);
@@ -358,7 +358,7 @@ fn cancel_drops_the_changes_and_ok_applies_and_keeps_them() {
     assert!(!h.state().ui.windows.settings, "OK closes the window");
 
     // The slider's end stores 0, which is the only step on a one-core machine
-    let (cores, _) = texturecraft_engine::formats::available_save_resources();
+    let (cores, _) = gentexture_engine::formats::available_save_resources();
     let expected_work_threads = if cores <= 1 { 0 } else { 1 };
     assert_eq!((prefs.autosave_minutes, prefs.work_threads, prefs.project_open_limit_gib), (25, expected_work_threads, 12));
     assert!(prefs.zoom_inverse && !prefs.wheel_inverse && !prefs.show_world_axes);
@@ -394,10 +394,10 @@ fn settings_footer_is_clickable_in_a_short_zoomed_window() {
 
 #[test]
 fn a_shortcut_edited_on_the_shortcuts_page_applies_on_ok() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Shortcuts");
-    let save = texturecraft_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
+    let save = gentexture_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
     click(&mut h, &format!("Edit the shortcut of {}", save.label));
     assert!(h.query_by_label("Press a key...").is_some(), "the row waits for a key");
     h.event(Event::Key { key: Key::F7, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
@@ -448,7 +448,7 @@ fn a_library_location_is_added_removed_and_kept() {
 
 #[test]
 fn library_locations_cannot_change_while_a_project_is_open() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Libraries");
     assert!(h.query_by_role_and_label(Role::TextInput, "Name").is_none());
@@ -458,7 +458,7 @@ fn library_locations_cannot_change_while_a_project_is_open() {
 
 #[test]
 fn changing_the_layout_through_control_keeps_pending_edits() {
-    let mut harness = harness(texturecraft_engine::Session::closed().unwrap());
+    let mut harness = harness(gentexture_engine::Session::closed().unwrap());
     open_settings(&mut harness);
     click(&mut harness, "Libraries");
     type_into(&mut harness, "Name", "Studio");
@@ -466,7 +466,7 @@ fn changing_the_layout_through_control_keeps_pending_edits() {
     let context = harness.ctx.clone();
 
     let parameters = serde_json::json!({"layout": "Only3D"});
-    let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &context, "ui.set", &parameters);
+    let reply = gentexture_ui_egui::control::handle(harness.state_mut(), &context, "ui.set", &parameters);
     harness.run_steps(2);
 
     assert_eq!(reply["ok"], true);
@@ -477,34 +477,34 @@ fn changing_the_layout_through_control_keeps_pending_edits() {
 
 #[test]
 fn closing_the_window_from_elsewhere_stops_waiting_for_a_key() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Shortcuts");
-    let save = texturecraft_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
+    let save = gentexture_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
     click(&mut h, &format!("Edit the shortcut of {}", save.label));
-    assert!(texturecraft_ui_egui::keymap::capturing(&h.ctx), "the row waits for a key");
+    assert!(gentexture_ui_egui::keymap::capturing(&h.ctx), "the row waits for a key");
 
     // Reset UI, a layout or the control channel can close the window
     h.state_mut().ui.windows.settings = false;
     h.state_mut().ui.windows.settings_draft = None;
     h.run_steps(3);
 
-    assert!(!texturecraft_ui_egui::keymap::capturing(&h.ctx), "shortcuts work again");
+    assert!(!gentexture_ui_egui::keymap::capturing(&h.ctx), "shortcuts work again");
     assert!(h.state().ui.windows.settings_draft.is_none());
 }
 
-fn draft_keymap(h: &Harness<'_, TextureCraftApp>) -> texturecraft_ui_egui::keymap::Keymap {
+fn draft_keymap(h: &Harness<'_, GenTextureApp>) -> gentexture_ui_egui::keymap::Keymap {
     h.state().ui.windows.settings_draft.as_ref().unwrap().keymap.clone()
 }
 
-fn press_key(h: &mut Harness<'_, TextureCraftApp>, key: Key) {
+fn press_key(h: &mut Harness<'_, GenTextureApp>, key: Key) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.run_steps(3);
 }
 
 #[test]
 fn the_shortcuts_page_has_the_three_sections_and_reset_all_to_default() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Shortcuts");
     for text in ["Actions", "Mouse shortcuts", "Modifiers shortcuts"] {
@@ -518,7 +518,7 @@ fn the_shortcuts_page_has_the_three_sections_and_reset_all_to_default() {
     }
 
     h.state_mut().ui.keymap.insert("ui.about".into(), "F9".into());
-    let save = texturecraft_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
+    let save = gentexture_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
     click(&mut h, &format!("Edit the shortcut of {}", save.label));
     press_key(&mut h, Key::F7);
     assert_eq!(draft_keymap(&h).get("file.save").map(String::as_str), Some("F7"));
@@ -533,27 +533,27 @@ fn the_shortcuts_page_has_the_three_sections_and_reset_all_to_default() {
 
 #[test]
 fn delete_clears_the_binding_that_waits_for_a_key() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Shortcuts");
-    let save = texturecraft_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
+    let save = gentexture_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
     click(&mut h, &format!("Edit the shortcut of {}", save.label));
     press_key(&mut h, Key::Delete);
     assert_eq!(draft_keymap(&h).get("file.save").map(String::as_str), Some(""), "the shortcut is cleared");
     click(&mut h, "OK");
-    assert_eq!(texturecraft_ui_egui::keymap::shortcut_of(&h.state().ui.keymap, "file.save"), None);
+    assert_eq!(gentexture_ui_egui::keymap::shortcut_of(&h.state().ui.keymap, "file.save"), None);
 }
 
 #[test]
 fn a_shared_shortcut_warns_by_name_and_keeps_ok_disabled_until_it_is_gone() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     h.ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     open_settings(&mut h);
     click(&mut h, "Shortcuts");
     assert!(h.query_by_label(SHORTCUT_ERRORS).is_none() && !h.get_by_label("OK").accesskit_node().is_disabled());
 
     // "Ctrl+Z" is Undo's
-    let save = texturecraft_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
+    let save = gentexture_ui_egui::keymap::bindings().iter().find(|b| b.id == "file.save").unwrap();
     click(&mut h, &format!("Edit the shortcut of {}", save.label));
     h.event(Event::Key { key: Key::Z, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND });
     h.run_steps(4);
@@ -567,7 +567,7 @@ fn a_shared_shortcut_warns_by_name_and_keeps_ok_disabled_until_it_is_gone() {
     assert!(warnings >= 2, "both rows carry a warning: {warnings}");
 
     // Hovering a warning shows the other action's name next to its own row
-    let names = |h: &Harness<'_, TextureCraftApp>| h.query_all_by_label("Undo").count() + h.query_all_by_label(save.label).count();
+    let names = |h: &Harness<'_, GenTextureApp>| h.query_all_by_label("Undo").count() + h.query_all_by_label(save.label).count();
     let before = names(&h);
     h.query_all_by_label(egui_phosphor::regular::WARNING).next().unwrap().hover();
     h.run_steps(6);
@@ -582,7 +582,7 @@ fn a_shared_shortcut_warns_by_name_and_keeps_ok_disabled_until_it_is_gone() {
 
 #[test]
 fn the_window_reopens_on_the_page_that_was_open() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
     click(&mut h, "Libraries");
     click(&mut h, "Cancel");
@@ -596,7 +596,7 @@ fn the_window_reopens_on_the_page_that_was_open() {
 
 #[test]
 fn the_libraries_page_hides_the_add_row_with_a_project_open_and_explains_the_default_library() {
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     h.ctx.all_styles_mut(|style| style.interaction.tooltip_delay = 0.0);
     open_settings(&mut h);
     click(&mut h, "Libraries");
@@ -622,12 +622,12 @@ fn gpu_raytracing_is_on_and_checkable_with_a_gpu_and_off_and_disabled_without() 
     assert_eq!(gpu_raytracing_check(true, true), (with_gpu, with_gpu), "supported hardware keeps it on and checkable");
     assert_eq!(gpu_raytracing_check(true, false), (with_gpu, false), "supported hardware shows the stored choice");
     assert_eq!(gpu_raytracing_check(false, true), (false, false), "without support it is off and disabled");
-    assert!(texturecraft_ui_egui::settings_window::gpu_note_shown(None));
+    assert!(gentexture_ui_egui::settings_window::gpu_note_shown(None));
 
     // The baker selects its own adapter independently of the window
-    let mut h = harness(texturecraft_engine::sample_session(128, 32).unwrap());
+    let mut h = harness(gentexture_engine::sample_session(128, 32).unwrap());
     open_settings(&mut h);
-    let supported = texturecraft_render::gpu_bake::raytracing_available();
+    let supported = gentexture_render::gpu_bake::raytracing_available();
 
     let check = h.get_by_label("Enable GPU raytracing");
     assert_eq!(!check.accesskit_node().is_disabled(), supported, "it can be changed exactly when there is a GPU");
@@ -650,15 +650,15 @@ fn recent_project_limit_applies_on_ok_and_persists() {
     h.state_mut().ui.windows.settings_draft.as_mut().unwrap().prefs.recent_projects_limit = 3;
     click(&mut h, "OK");
     assert_eq!(h.state().ui.recent, ["/projects/0.tcraft", "/projects/1.tcraft", "/projects/2.tcraft"]);
-    texturecraft_ui_egui::windows::remember(h.state_mut(), "/projects/new.tcraft");
+    gentexture_ui_egui::windows::remember(h.state_mut(), "/projects/new.tcraft");
     assert_eq!(h.state().ui.recent, ["/projects/new.tcraft", "/projects/0.tcraft", "/projects/1.tcraft"]);
     let mut storage = MemoryStorage::default();
     eframe::App::save(h.state_mut(), &mut storage);
     let restored: UiState = serde_json::from_str(&storage.values["ui.json"]).unwrap();
     assert_eq!(restored.prefs.recent_projects_limit, 3);
     let ctx = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &ctx, "ui.set", &serde_json::json!({"prefs":{"recent_projects_limit":0}}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &ctx, "ui.set", &serde_json::json!({"prefs":{"recent_projects_limit":0}}));
     assert_eq!(reply["ok"], true);
-    texturecraft_ui_egui::windows::remember(h.state_mut(), "/projects/another.tcraft");
+    gentexture_ui_egui::windows::remember(h.state_mut(), "/projects/another.tcraft");
     assert!(h.state().ui.recent.is_empty());
 }

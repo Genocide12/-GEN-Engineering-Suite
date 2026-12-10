@@ -1,19 +1,19 @@
 //! The fork's smlib#130 (`v1.1.0-alpha.1`) fixes to the End at a smooth vertex (smlib#124,
-//! WR-697), on SolidCraft's own inputs: the bodies its rig handed the
-//! fillet (`data/issue_2364_solidcraft_*.smb`, the rig's blend-call dumps, perf-inputs
+//! WR-697), on GenSolid's own inputs: the bodies its rig handed the
+//! fillet (`data/issue_2364_gensolid_*.smb`, the rig's blend-call dumps, perf-inputs
 //! 2364-ends).
 //!
 //! - a763ac1: an edge whose faces meet tangentially (the slotted bar's flat top running onto
-//!   its round end, SolidCraft fillets/3369) ends no tangent chain, and the round ends on the
+//!   its round end, GenSolid fillets/3369) ends no tangent chain, and the round ends on the
 //!   end face past it. Before, its R2 round ended there with two smooth-vertex caps on the
 //!   slot's walls: 13 faces, the same volume. Now 11 faces.
-//! - 9822462: a round that goes second (SolidCraft's `overflow_first`: the rounds that
+//! - 9822462: a round that goes second (GenSolid's `overflow_first`: the rounds that
 //!   overflow their faces go first, then what is left of the others) meets the rounds that
 //!   went first as one blend. The caller hands the second pass the faces the first made
 //!   (`FilletSession::add_earlier_pass_face`, the fork's `AddEarlierPassFace`), and
 //!   `EndAtSmoothVertex` takes no edge of theirs. Before, the second round was capped where
 //!   it ran on into the first round's end arc, leaving a shoulder of r^3 (pi/4 - 2/3) more
-//!   material at each such corner. SolidCraft fillets/5158 (the plate's two edges rounded
+//!   material at each such corner. GenSolid fillets/5158 (the plate's two edges rounded
 //!   r 2, the plate's own thickness) and fillets/1080 (the notched block's top outline R8).
 //!
 //! Every value is the fork's at 9822462 (`alpha-1-fixes`, built with `-ffp-contract=off`),
@@ -43,11 +43,11 @@ use solidcore::topology::topology::NotifyRecords;
 use solidcore::topology::{loopuse, EdgeId, FaceId};
 use solidcore::Brep;
 
-const SLOT_BAR: &[u8] = include_bytes!("data/issue_2364_solidcraft_3369_slot_bar.smb");
-const PLATE: &[u8] = include_bytes!("data/issue_2364_solidcraft_5158_plate.smb");
-const NOTCHED: &[u8] = include_bytes!("data/issue_2364_solidcraft_1080_notched_block.smb");
+const SLOT_BAR: &[u8] = include_bytes!("data/issue_2364_gensolid_3369_slot_bar.smb");
+const PLATE: &[u8] = include_bytes!("data/issue_2364_gensolid_5158_plate.smb");
+const NOTCHED: &[u8] = include_bytes!("data/issue_2364_gensolid_1080_notched_block.smb");
 
-/// SolidCraft's rig set: every fix.
+/// GenSolid's rig set: every fix.
 fn kernel() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),
@@ -55,7 +55,7 @@ fn kernel() -> Kernel {
     }
 }
 
-/// A SolidCraft file, read under the notification naming as SolidCraft reads it.
+/// A GenSolid file, read under the notification naming as GenSolid reads it.
 fn read(k: &mut Kernel, bytes: &[u8]) -> Brep {
     let mut attributes = AttributeStore::default();
     let mut records = NotifyRecords::new();
@@ -154,7 +154,7 @@ fn simpson(f: impl Fn(f64) -> f64, a: f64, b: f64, n: u32) -> f64 {
     s * h / 3.0
 }
 
-/// SolidCraft fillets/5158's closed form (its `expected.method`): the 30 x 31 x 2 plate less
+/// GenSolid fillets/5158's closed form (its `expected.method`): the 30 x 31 x 2 plate less
 /// its two holes r 3.175, less the rounds r = t = 2 along its edges x = -15 (31 long) and
 /// y = 15.5 (30 long), each (1 - pi/4) r^2 per length; the two mitred rounds overlap at the
 /// corner by the integral over 0 < s < r of (r - sqrt(r^2 - s^2))^2, 40/3 - 4 pi; and the
@@ -178,7 +178,7 @@ fn plate_closed_form() -> f64 {
     30.0 * 31.0 * 2.0 - 2.0 * PI * hole * hole * 2.0 - rounds
 }
 
-/// SolidCraft fillets/1080's closed form (its `expected.method`): the 40 x 30 x 10 block less
+/// GenSolid fillets/1080's closed form (its `expected.method`): the 40 x 30 x 10 block less
 /// the 5 x 5 x 3 notch, less the top outline's mitred round R8, (1 - pi/4) r^2 (140 - 8 c)
 /// with c = r (10 - 3 pi) / (3 (4 - pi)) its section's centroid off the walls, plus what of
 /// it lay in the notch (it reaches z = 2): the integral over 0 < t < 1 of the two strips'

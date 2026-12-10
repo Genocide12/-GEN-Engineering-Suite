@@ -3,9 +3,9 @@
 //! pressure 0.01, while 0.02 and up paint a thin line; the lightest measurement below is 0.05,
 //! which keeps the widths the item records.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba};
+use genphoto_color::PixelFormat;
+use genphoto_geom::Rect;
+use genphoto_raster::{Surface, from_rgba};
 
 use crate::bg_erase::{BgEraseSettings, apply_background_eraser};
 use crate::replace::{Limits, Sampling};

@@ -3,16 +3,16 @@
 use egui::{Event, Key, Modifiers, OutputCommand};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::ViewLayout;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
@@ -21,7 +21,7 @@ fn press(key: Key, modifiers: Modifiers, repeat: bool) -> Event {
     Event::Key { key, physical_key: None, pressed: true, repeat, modifiers }
 }
 
-fn hidden(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn hidden(h: &Harness<'_, GenTextureApp>) -> bool {
     h.state().ui.hide_ui
 }
 
@@ -58,7 +58,7 @@ fn a_held_key_runs_its_command_again() {
 
 #[test]
 fn browser_capture_follows_redo_changes_in_the_stored_keymap() {
-    use texturecraft_ui_egui::keymap::{Keymap, captured, sync_captured};
+    use gentexture_ui_egui::keymap::{Keymap, captured, sync_captured};
 
     let mut keymap = Keymap::from([("edit.undo".into(), String::new())]);
     let redo_modifiers = Modifiers::COMMAND | Modifiers::SHIFT;
@@ -86,7 +86,7 @@ fn browser_capture_follows_redo_changes_in_the_stored_keymap() {
 #[test]
 fn ctrl_shift_z_redoes_the_undone_step() {
     let mut harness = harness();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &serde_json::Value::Null).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &serde_json::Value::Null).unwrap();
     let labels_after_add = harness.state().session.history_labels();
 
     harness.state_mut().session.undo().unwrap();
@@ -120,8 +120,8 @@ fn copy_with_a_log_line_selected_puts_its_text_on_the_clipboard() {
     h.state_mut().session.log.push("a line to copy".into());
     h.state_mut().ui.dock.focus(Panel::Log);
     h.run_steps(4);
-    let line = h.get_all_by_label("[TextureCraft] a line to copy").next().unwrap().rect();
-    h.get_all_by_label("[TextureCraft] a line to copy").next().unwrap().click();
+    let line = h.get_all_by_label("[GenTexture] a line to copy").next().unwrap().rect();
+    h.get_all_by_label("[GenTexture] a line to copy").next().unwrap().click();
     h.run_steps(2);
     h.hover_at(line.center());
     h.step();
@@ -131,7 +131,7 @@ fn copy_with_a_log_line_selected_puts_its_text_on_the_clipboard() {
         OutputCommand::CopyText(text) => Some(text.clone()),
         _ => None,
     });
-    assert_eq!(last_copied.as_deref(), Some("[TextureCraft] a line to copy"), "the selected line is the last text copied");
+    assert_eq!(last_copied.as_deref(), Some("[GenTexture] a line to copy"), "the selected line is the last text copied");
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn ctrl_shift_v_pastes_the_copied_layer_as_an_instance_only_when_one_is_copied()
 
     assert_eq!(h.state().session.doc.project.layers.len(), layers_before, "nothing is copied, so the key does nothing");
 
-    texturecraft_engine::execute(&mut h.state_mut().session, "layer.copy", &serde_json::Value::Null).unwrap();
+    gentexture_engine::execute(&mut h.state_mut().session, "layer.copy", &serde_json::Value::Null).unwrap();
     h.run_steps(2);
     h.event(press(Key::V, paste_instance, false));
     h.run_steps(2);

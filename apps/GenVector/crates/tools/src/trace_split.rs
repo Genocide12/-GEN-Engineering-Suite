@@ -4,7 +4,7 @@
 //! undo step.
 use craft_geom::{Affine, Point};
 use serde_json::json;
-use vectorcraft_doc::{Document, NodeId, NodeKind, Selection, TraceView};
+use genvector_doc::{Document, NodeId, NodeKind, Selection, TraceView};
 
 use crate::{Action, Cursor, Mods, ToolContext};
 
@@ -162,7 +162,7 @@ mod tests {
     use super::*;
     use crate::testutil::{cx, paint};
     use std::sync::Arc;
-    use vectorcraft_doc::{ImageObject, Node};
+    use genvector_doc::{ImageObject, Node};
 
     /// A document with an Image Trace object over a 100 × 50 image placed by `xf`, in `view`.
     fn traced(xf: Affine, view: &str, split: f64) -> (Document, NodeId) {
@@ -247,7 +247,7 @@ mod tests {
     /// object; the rest of the divider still takes a press.
     #[test]
     fn the_center_point_keeps_its_drag_on_the_divider() {
-        use vectorcraft_doc::{Appearance, LiveShape};
+        use genvector_doc::{Appearance, LiveShape};
         let paint = paint();
         let mut selection = Selection::default();
         let (mut doc, id) = traced(Affine::translate((10.0, 20.0)), "split", 0.5);

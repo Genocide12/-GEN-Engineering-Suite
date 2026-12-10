@@ -5,11 +5,11 @@
 //! faces' own surfaces, whose caches resolve through their faces. Before #1963 (tdamsma)
 //! the port intersected them without the B-rep's face services and stopped on `Unported`
 //! (a trimmed cache of a face-owned surface, `TrimSrfCache::build_tree_with_face`, with
-//! SolidCraft's fixes; the face handle of a surface's cache with the defaults). #1963
-//! tests shell/566 and shell/1525; this is the third case of #1950. SolidCraft's plate: the profile
+//! GenSolid's fixes; the face handle of a surface's cache with the defaults). #1963
+//! tests shell/566 and shell/1525; this is the third case of #1950. GenSolid's plate: the profile
 //! (0, 0)-(42.5, 0)-(42.5, 20)-(0, 20) closed by a half circle r 10 on the x < 0 side,
 //! extruded 27.5, less a blind hole r 5 along x through the arc side, shelled 2 inward
-//! open at x = 42.5. SolidCraft's rig gives V 10400.2131 without the flag; with it the
+//! open at x = 42.5. GenSolid's rig gives V 10400.2131 without the flag; with it the
 //! fork's C++ fails its plate with 1001 (#1950), which this reconstruction (the
 //! `issue_1795` operand) does not reproduce: the port shells it, within 1e-7 of its
 //! volume without the flag.
@@ -23,8 +23,8 @@
 
 #[path = "support/offset_fixture.rs"]
 mod offset_fixture;
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 #[path = "support/volume_leak.rs"]
 mod volume_leak;
@@ -39,9 +39,9 @@ use solidcore::query::api_queries::brep_is_manifold_solid;
 use solidcore::sweep::api_brep as sweeps;
 use solidcore::topology::proto_topology::p1::api_transform::{api_rotate, TransformObject};
 use solidcore::{Brep, Kernel};
-use solidcraft_fixes::solidcraft_fixes;
+use gensolid_fixes::gensolid_fixes;
 
-/// SolidCraft's volume of the shelled plate (without the flag).
+/// GenSolid's volume of the shelled plate (without the flag).
 const RIG_VOLUME: f64 = 10400.2131;
 
 /// The shelled plate's closed form: the plate (profile area 850 + 50 pi, height 27.5) less
@@ -113,7 +113,7 @@ fn check(v: f64, want: f64) {
     );
 }
 
-/// With SolidCraft's fixes (the reported configuration; the trimmed cache stub before).
+/// With GenSolid's fixes (the reported configuration; the trimmed cache stub before).
 /// The shell runs `make_edges_on_analytics_exact` through the face-owned surfaces; "with
 /// the flag" below is that path, the only one since the flag was retired (WR-545), and
 /// "without" the marched edges it replaced. Pinned since #2890 (precise properties integrate from the trims' base): against the
@@ -126,8 +126,8 @@ fn check(v: f64, want: f64) {
 /// from the closed form with and without the flag (it was 10400.212799740975 and
 /// 10400.212799756418, +4.26e-4: the old integrator's leak, each move checked on the body).
 #[test]
-fn shelled_plate_with_solidcraft_fixes() {
-    let mut fixes = solidcraft_fixes();
+fn shelled_plate_with_gensolid_fixes() {
+    let mut fixes = gensolid_fixes();
     // Off, as in the list this test copied before: with it the extruded half circle is a
     // cylinder rather than a surface of extrusion, so the operand is not the one pinned below
     // (its shell measures 10400.213233570486, +8.6e-4 against the closed form, 8.3e-8

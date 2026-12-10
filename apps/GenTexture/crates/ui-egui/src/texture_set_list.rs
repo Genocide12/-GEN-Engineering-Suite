@@ -3,9 +3,9 @@
 use egui::{Align2, CornerRadius, FontId, Popup, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::project::{MAX_RESOLUTION, MIN_RESOLUTION};
+use gentexture_engine::core::project::{MAX_RESOLUTION, MIN_RESOLUTION};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 use crate::layer_toolbar::{AddItem, ItemIcon, MENU_PADDING, MenuIcon, Pick, menu_button, menu_frame, menu_row, menu_width};
 use crate::property_sheet::option_row;
@@ -80,7 +80,7 @@ const FOCUS_INSET: f32 = 2.0;
 /// Space between a dropdown and its list
 const MENU_GAP: f32 = 1.0;
 
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     // The empty state lists nothing
     if !app.session.project_open {
         return;
@@ -179,7 +179,7 @@ pub(crate) fn take_keys(ctx: &egui::Context, rename: bool, menu: bool) {
 }
 
 /// Visibility menu and solo at the left, the descriptions menu at the right
-fn toolbar(app: &mut TextureCraftApp, ui: &mut Ui, state: &mut ListState, rows: &[SetRow], active: usize, tokens: &Tokens) {
+fn toolbar(app: &mut GenTextureApp, ui: &mut Ui, state: &mut ListState, rows: &[SetRow], active: usize, tokens: &Tokens) {
     let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_HEIGHT), Sense::hover());
     let visibility = Rect::from_min_size(pos2(bar.left() + BAR_PADDING, bar.center().y - MENU_BUTTON.y * 0.5), MENU_BUTTON);
     let items = || {
@@ -237,7 +237,7 @@ fn toolbar(app: &mut TextureCraftApp, ui: &mut Ui, state: &mut ListState, rows: 
 }
 
 /// One texture set: eye, fold caret for UV tiles, name (or its field), size and shader dropdowns, description line
-fn set_row(app: &mut TextureCraftApp, ui: &mut Ui, state: &mut ListState, index: usize, row: &SetRow, selected: bool, tokens: &Tokens) -> Option<RowAction> {
+fn set_row(app: &mut GenTextureApp, ui: &mut Ui, state: &mut ListState, index: usize, row: &SetRow, selected: bool, tokens: &Tokens) -> Option<RowAction> {
     let editing_description = matches!(state.edit, Some((set, RowEdit::Description, ..)) if set == index);
     let description_line = editing_description || state.descriptions.shows(&row.description);
     let height = if description_line { ROW_HEIGHT + DESCRIPTION_HEIGHT } else { ROW_HEIGHT };
@@ -563,21 +563,21 @@ mod tests {
 
     use super::*;
 
-    fn harness(mesh: &str) -> Harness<'static, TextureCraftApp> {
+    fn harness(mesh: &str) -> Harness<'static, GenTextureApp> {
         let mesh_ref = format!("builtin:{mesh}");
-        let geometry = texturecraft_engine::geom::primitives::builtin(mesh).unwrap();
-        let session = texturecraft_engine::Session::new_project("Texture set list", geometry, &mesh_ref, None, 128).unwrap();
+        let geometry = gentexture_engine::geom::primitives::builtin(mesh).unwrap();
+        let session = gentexture_engine::Session::new_project("Texture set list", geometry, &mesh_ref, None, 128).unwrap();
         let mut harness = Harness::builder()
             // Tall enough that every row clears the panel under the list
             .with_size(vec2(1600.0, 2400.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         harness.run_steps(4);
         harness
     }
 
     /// Presses and lets go on `label`'s node through the real pointer path, as a person's click lands on a control drawn over its row
-    fn click(harness: &mut Harness<'static, TextureCraftApp>, role: egui::Role, label: &str, button: egui::PointerButton) {
+    fn click(harness: &mut Harness<'static, GenTextureApp>, role: egui::Role, label: &str, button: egui::PointerButton) {
         let rect = harness.get_by_role_and_label(role, label).rect();
 
         // A row's middle is under its size dropdown in a narrow panel: aim at its name
@@ -620,7 +620,7 @@ mod tests {
         let app = harness.state_mut();
 
         for (width, height, picked_width) in [(256, 128, MIN_RESOLUTION), (128, 256, MAX_RESOLUTION)] {
-            texturecraft_engine::execute(&mut app.session, "textureSet.resolution", &json!({"resolution": width, "height": height})).unwrap();
+            gentexture_engine::execute(&mut app.session, "textureSet.resolution", &json!({"resolution": width, "height": height})).unwrap();
 
             app.start_resize(0, picked_width);
 
@@ -762,8 +762,8 @@ mod tests {
         harness.run_steps(1);
 
         // Another project with the same texture sets takes this one's place mid-edit
-        let geometry = texturecraft_engine::geom::primitives::builtin("material_ball").unwrap();
-        harness.state_mut().session = texturecraft_engine::Session::new_project("Other", geometry, "builtin:material_ball", None, 128).unwrap();
+        let geometry = gentexture_engine::geom::primitives::builtin("material_ball").unwrap();
+        harness.state_mut().session = gentexture_engine::Session::new_project("Other", geometry, "builtin:material_ball", None, 128).unwrap();
         harness.run_steps(3);
         harness.key_press(egui::Key::Enter);
         harness.run_steps(3);

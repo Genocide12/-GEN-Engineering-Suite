@@ -1,6 +1,6 @@
 //! Language packs in the window (#4936): Preferences › Language Packs lists the packs that spell-check and
 //! hyphenate languages other than English, with Install and Remove, and the missing-pack bar over the canvas offers
-//! the pack for a language the document's type is in. The engine does the work ([`vectorcraft_engine::packs`]):
+//! the pack for a language the document's type is in. The engine does the work ([`genvector_engine::packs`]):
 //! installs run on its thread, and the buttons go through `proof.installPack`, `proof.removePack` and
 //! `proof.packs {refresh}`, as an agent's would.
 //!
@@ -19,7 +19,7 @@ use craft::ui::layout_components::Stack;
 use craft::ui::notices::Notice;
 use egui::Ui;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop;
@@ -34,15 +34,15 @@ pub const PAGE: &str = "Language Packs";
 
 /// Once a frame: nothing on the web.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn tick(_app: &mut VectorcraftApp, _ctx: &egui::Context) {}
+pub(crate) fn tick(_app: &mut GenVectorApp, _ctx: &egui::Context) {}
 
 /// The missing-pack bar: never on the web, which can't install packs.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn bar(_app: &mut VectorcraftApp, _ui: &mut Ui, _area: egui::Rect) {}
+pub(crate) fn bar(_app: &mut GenVectorApp, _ui: &mut Ui, _area: egui::Rect) {}
 
 /// Preferences › Language Packs: what packs are, then (on the desktop) whether downloading is on, the installed packs
 /// with Remove, and the packs of the list with Install, each with its progress or its last failure.
-pub(crate) fn page(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn page(app: &mut GenVectorApp, ui: &mut Ui) {
     Stack::new().show(ui, |ui, _| {
         Text::new(tl!("Language packs add spelling and hyphenation for languages other than English. They are shared with the other Craft apps."))
             .show(ui);

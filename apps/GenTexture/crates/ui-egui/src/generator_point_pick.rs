@@ -1,7 +1,7 @@
 //! Picking a 3D generator's point on the mesh: its crosshair button arms it, the next click in the 3D view sets the point, Esc or the button again cancels
 
-use texturecraft_engine::core::{EffectKind, GeneratorKind, LayerId};
-use texturecraft_engine::{Session, StackTarget};
+use gentexture_engine::core::{EffectKind, GeneratorKind, LayerId};
+use gentexture_engine::{Session, StackTarget};
 
 /// Which point of which generator effect the next click in the 3D view sets
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

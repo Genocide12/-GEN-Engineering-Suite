@@ -4,14 +4,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use egui::ColorImage;
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::compose::ImageStore;
-use texturecraft_engine::core::{CurvatureMode, Generator, GeneratorKind, ProceduralKind, Source};
-use texturecraft_engine::materials;
-use texturecraft_engine::paint::BrushSettings;
-use texturecraft_engine::paint::alphas::LibraryAlpha;
-use texturecraft_engine::paint::presets::BrushPreset;
-use texturecraft_engine::preview;
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::compose::ImageStore;
+use gentexture_engine::core::{CurvatureMode, Generator, GeneratorKind, ProceduralKind, Source};
+use gentexture_engine::materials;
+use gentexture_engine::paint::BrushSettings;
+use gentexture_engine::paint::alphas::LibraryAlpha;
+use gentexture_engine::paint::presets::BrushPreset;
+use gentexture_engine::preview;
 
 use crate::preview_image::{alpha_image, environment_image, image_preview, procedural_image, sphere_image, stroke_preview};
 
@@ -150,7 +150,7 @@ impl ShelfPreview {
 pub(crate) fn filter_image(
     id: &str,
     size: usize,
-    device: Option<&dyn texturecraft_engine::composite_device::CompositeDevice>,
+    device: Option<&dyn gentexture_engine::composite_device::CompositeDevice>,
     cancel: Option<&std::sync::atomic::AtomicBool>,
 ) -> Option<ColorImage> {
     match preview::filter_with_cancel(id, size, device, cancel) {
@@ -181,7 +181,7 @@ pub(crate) fn read_saved_brush(path: &std::path::Path) -> Option<Arc<BrushSettin
         return None;
     }
 
-    serde_json::from_slice::<texturecraft_engine::brush_preset_cmds::UserBrush>(&bytes)
+    serde_json::from_slice::<gentexture_engine::brush_preset_cmds::UserBrush>(&bytes)
         .map(|preset| preset.brush)
         .or_else(|_| serde_json::from_slice::<BrushSettings>(&bytes))
         .ok()
@@ -208,11 +208,11 @@ fn settings_hash(generator: &Generator, images: &[(String, Arc<ImageRes>)]) -> u
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::TextureLayer;
-    use texturecraft_engine::filter_lib::FILTERS;
-    use texturecraft_engine::materials::MATERIALS;
-    use texturecraft_engine::paint::alphas;
-    use texturecraft_engine::paint::presets::PRESETS;
+    use gentexture_engine::core::TextureLayer;
+    use gentexture_engine::filter_lib::FILTERS;
+    use gentexture_engine::materials::MATERIALS;
+    use gentexture_engine::paint::alphas;
+    use gentexture_engine::paint::presets::PRESETS;
 
     use super::*;
 
@@ -236,7 +236,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn named_brush_files_render_their_saved_settings() {
-        use texturecraft_engine::brush_preset_cmds::UserBrush;
+        use gentexture_engine::brush_preset_cmds::UserBrush;
 
         let path = std::env::temp_dir().join(format!("tc-named-preview-{}.tcbrush", std::process::id()));
         let mut brush = BrushSettings::default();
@@ -262,7 +262,7 @@ mod tests {
             ShelfPreview::Alpha(&alphas::library()[0]),
             ShelfPreview::Brush(&PRESETS[0]),
             ShelfPreview::Image("image".into(), Arc::new(image)),
-            ShelfPreview::Environment(texturecraft_engine::core::project::ENVIRONMENTS[0]),
+            ShelfPreview::Environment(gentexture_engine::core::project::ENVIRONMENTS[0]),
         ];
         for preview in previews {
             let key = preview.key();

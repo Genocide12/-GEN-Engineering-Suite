@@ -20,14 +20,14 @@
 //! | [`BSplineCurve::assert_valid`]                    | `AssertValid`                          |
 //! | [`BSplineCurve::assert_no_periodic_jump`], [`assert_no_periodic_jump_of`] | `AssertNoPeriodicJump` |
 //! | `is_zero_speed_tangent_end`, `zero_speed_radius_stretch` (private; fork, WR-668) | `sm_IsZeroSpeedTangentEnd`, `sm_ZeroSpeedRadiusStretch` |
-//! | `span_bounds`, `SpanBounds` (crate; not upstream, tangency-labs/solidcraft#11574) | none |
+//! | `span_bounds`, `SpanBounds` (crate; not upstream, tangency-labs/gensolid#11574) | none |
 //! | `enclosed_bounds` (private; not upstream, #11574 for every degree) | none |
 //!
 //! The other members of the file belong to `nurbs.b_spline_curve_p1`, `_p2` and
 //! `nurbs.b_spline_curve_n_lib`.
 //!
 //! Deviations:
-//! - **Searches a bound settles** (not upstream, tangency-labs/solidcraft#11574).
+//! - **Searches a bound settles** (not upstream, tangency-labs/gensolid#11574).
 //!   `AssertValid`'s first-derivative and radius-of-curvature searches (tests 11 to 14)
 //!   are not run on a curve of degree 1 or 2 made of Bezier spans whose closed-form lower
 //!   bounds (`span_bounds`: the rational Bezier hodograph for the speed, and the conic's
@@ -104,7 +104,7 @@
 //!   ([`crate::nurbs::b_spline_curve::trim_image`]; at most 4096 pieces, each halved at
 //!   most 64 times, per call, no recursion): the constant metric WR-560 maps the trim by is exact only on a
 //!   plane, and near a pole the exact trim of a smooth curve turns sharply in (u, v).
-//!   Not upstream (WR-560 extended, tangency-labs/solidcraft#23062): test 11 of a UV
+//!   Not upstream (WR-560 extended, tangency-labs/gensolid#23062): test 11 of a UV
 //!   trim measured on its surface passes over a solution below the tolerance where the
 //!   trim's image `S(c(t))` is proved by the same kind of bound
 //!   ([`crate::nurbs::b_spline_curve::trim_image::speed_clears_on_surface`]) to move at
@@ -1073,7 +1073,7 @@ pub(crate) struct SpanBounds {
     pub radius: f64,
 }
 
-/// Not upstream (tangency-labs/solidcraft#11574): closed-form lower bounds of the speed
+/// Not upstream (tangency-labs/gensolid#11574): closed-form lower bounds of the speed
 /// and of the radius of curvature of a B-spline of degree 1 or 2 whose interior knots all
 /// have multiplicity equal to the degree, so that each span is a rational Bezier segment
 /// of that degree: a straight segment, or a conic arc (a circle drawn as a NURB is one).
@@ -1195,7 +1195,7 @@ fn bound_clears(bound: f64, tol: f64) -> bool {
 /// enclosure does not clear the goal).
 const ENCLOSED_PIECES: usize = 8;
 
-/// Not upstream (tangency-labs/solidcraft#11574, for every degree): lower bounds of the speed
+/// Not upstream (tangency-labs/gensolid#11574, for every degree): lower bounds of the speed
 /// and of the radius of curvature of `curve` over `domain`, proved in rounded interval
 /// arithmetic, for a curve [`span_bounds`] does not cover (degree 3 and up, or knots under
 /// the degree's multiplicity). On each knot span the curve is a rational polynomial, whose
@@ -2363,7 +2363,7 @@ impl BSplineCurve {
     /// [`BSplineCurve::assert_valid`] of a UV trim on `trim_surface`, its face's
     /// surface: the first derivative (11), radius of curvature (13) and coincident
     /// control point (15) tests measure the trim on that surface (WR-560; test 11,
-    /// tangency-labs/solidcraft#23062).
+    /// tangency-labs/gensolid#23062).
     ///
     /// # Errors
     ///
@@ -3830,7 +3830,7 @@ mod tests {
         )
     }
 
-    /// tangency-labs/solidcraft#11574: [`span_bounds`] is a lower bound of the speed
+    /// tangency-labs/gensolid#11574: [`span_bounds`] is a lower bound of the speed
     /// and of the radius of curvature over the whole curve, sampled at 2001 parameters of
     /// each case; and it is `None` for a curve that is not made of rational quadratic
     /// Bezier segments.
@@ -3952,7 +3952,7 @@ mod tests {
         assert!(enclosed_bounds(&cusp, &cusp.natural_interval(), 0.0, 0.0).is_none());
     }
 
-    /// tangency-labs/solidcraft#11574: no solution of the first-derivative or of the
+    /// tangency-labs/gensolid#11574: no solution of the first-derivative or of the
     /// radius-of-curvature search has a value below [`span_bounds`]'s bound, so a curve
     /// whose bound clears the test's tolerance has no solution the test could fail, and
     /// skipping the search changes no verdict.

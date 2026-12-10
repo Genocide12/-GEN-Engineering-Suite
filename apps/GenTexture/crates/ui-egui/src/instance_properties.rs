@@ -3,17 +3,17 @@
 use egui::epaint::RectShape;
 use egui::{Color32, CornerRadius, Painter, Rect, TextureId, Ui, pos2};
 use serde_json::json;
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::{Channel, Layer, LayerId, Project};
+use gentexture_engine::compose::ThumbTarget;
+use gentexture_engine::core::{Channel, Layer, LayerId, Project};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
 use crate::slot_thumbnail::{THUMB_RADIUS, paint_empty_slot};
 use crate::theme::Tokens;
 
 /// The properties of instance `layer`: where it draws from
-pub(crate) fn instance_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
+pub(crate) fn instance_properties(app: &mut GenTextureApp, ui: &mut Ui, layer: &Layer) {
     let Some(source) = layer.instance_source() else { return };
     let project = &app.session.doc.project;
     let missing = !project.layers.contains_key(&source);
@@ -67,8 +67,8 @@ mod tests {
     use std::time::Duration;
 
     use serde_json::json;
-    use texturecraft_engine::compose::ThumbTarget;
-    use texturecraft_engine::core::{Channel, LayerId};
+    use gentexture_engine::compose::ThumbTarget;
+    use gentexture_engine::core::{Channel, LayerId};
 
     use crate::docking::Panel;
 

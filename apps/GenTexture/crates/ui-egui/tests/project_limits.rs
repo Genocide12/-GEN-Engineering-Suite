@@ -1,8 +1,8 @@
 use eframe::App as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::{Session, formats, geom};
-use texturecraft_ui_egui::{TextureCraftApp, UiState, control, state::Prefs};
+use gentexture_engine::{Session, formats, geom};
+use gentexture_ui_egui::{GenTextureApp, UiState, control, state::Prefs};
 
 #[path = "../src/ui_state_store/memory_storage.rs"]
 mod memory_storage;
@@ -27,17 +27,17 @@ fn resource_settings_follow_hardware_persist_and_apply_before_control_requests()
         .with_size(egui::vec2(1200.0, 900.0))
         .with_step_dt(1.0 / 60.0)
         .with_accessibility_check(false)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
         .build_eframe(|context| {
             context.egui_ctx.data_mut(|data| data.insert_temp(egui::Id::unique("settings_resources"), (0.0_f64, available_cores, 16_u64 << 30)));
             let mut creation = eframe::CreationContext::_new_kittest(context.egui_ctx.clone());
             creation.storage = Some(&storage);
-            TextureCraftApp::new(&creation, session)
+            GenTextureApp::new(&creation, session)
         });
 
     assert_eq!(formats::project_open_limit_gib(), 16, "saved preferences apply during startup");
     harness.run_steps(3);
-    let edited = |harness: &Harness<'_, TextureCraftApp>| harness.state().ui.windows.settings_draft.as_ref().unwrap().prefs.clone();
+    let edited = |harness: &Harness<'_, GenTextureApp>| harness.state().ui.windows.settings_draft.as_ref().unwrap().prefs.clone();
     assert_eq!(edited(&harness).reserved_cores, available_cores, "preferences from a larger machine are clamped");
 
     harness.get_by_role_and_label(egui::Role::Slider, "Cores kept for the UI").set_value_accesskit(f64::from(u32::MAX));

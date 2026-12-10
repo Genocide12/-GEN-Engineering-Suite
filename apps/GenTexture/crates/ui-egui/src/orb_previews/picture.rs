@@ -1,7 +1,7 @@
 use std::sync::Weak;
 
 use egui::TextureHandle;
-use texturecraft_engine::compose::ImageRes;
+use gentexture_engine::compose::ImageRes;
 
 /// A cached picture
 pub(super) struct Picture {

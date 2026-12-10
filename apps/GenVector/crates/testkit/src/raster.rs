@@ -1,8 +1,8 @@
 //! Rendering helpers and image comparison with a perceptual tolerance.
 
 use craft_geom::{Affine, Rect};
-use vectorcraft_doc::Document;
-use vectorcraft_render::{RenderOptions, Rendered, Renderer};
+use genvector_doc::Document;
+use genvector_render::{RenderOptions, Rendered, Renderer};
 
 /// A straight-alpha RGBA8 image.
 #[derive(Clone, Debug, PartialEq)]

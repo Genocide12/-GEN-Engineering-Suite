@@ -3,8 +3,8 @@
 use crate::hole_stacks::Bore;
 use crate::hole_stacks_api::HoleStacksRefused;
 use crate::hole_stacks_data::{Options, Stacks};
-use solidcraft_kernel::Body;
-use solidcraft_kernel::api::record::brep::Brep;
+use gensolid_kernel::Body;
+use gensolid_kernel::api::record::brep::Brep;
 
 /// The hole stacks among `records`: every set of coaxial holes through two or more touching
 /// bodies, and the holes in no stack, shaped by `o`.
@@ -34,8 +34,8 @@ mod tests {
 
     #[test]
     fn routed_hole_stacks_are_solidcores() {
-        let a = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 2.0)).unwrap();
-        let b = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 2.0), Vec3::new(10.0, 10.0, 4.0)).unwrap();
+        let a = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 2.0)).unwrap();
+        let b = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 2.0), Vec3::new(10.0, 10.0, 4.0)).unwrap();
         let records = [a.record(), b.record()];
         let o = Options { touching: 0.1, axis_tolerance: 0.01, slots: true, diameters: Vec::new() };
         let routed = hole_stacks(&records, &o).unwrap();
@@ -45,7 +45,7 @@ mod tests {
 
     #[test]
     fn routed_hole_bores_are_the_crates() {
-        let a = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 2.0)).unwrap();
+        let a = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 2.0)).unwrap();
         let routed = hole_bores(&a).unwrap();
         assert_eq!(routed, crate::hole_stacks::bores(a.record()).unwrap());
         assert!(routed.is_empty(), "a plain block has no bores: {routed:?}");

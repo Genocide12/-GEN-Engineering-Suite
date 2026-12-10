@@ -4,7 +4,7 @@
 use egui::{Color32, Response, RichText, Ui, vec2};
 use egui_phosphor::regular as ic;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{LANGUAGES, SYSTEM_LANGUAGE, n_, tr, trf};
@@ -51,7 +51,7 @@ const PAGE_BUTTON: egui::Vec2 = vec2(84.0, 80.0);
 const PAGE_ICON_SIZE: f32 = 44.0;
 
 /// The Settings window, while `windows.settings` is set.
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     if !app.ui.windows.settings {
         app.ui.windows.settings_draft = None;
         crate::keymap::stop_settings_capture(ctx);
@@ -193,27 +193,27 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 /// Whether Edit > Settings shows the AI Agents page: on the desktop, where the window can take agents (not a Nightly
 /// profile or a run without saved settings).
 #[cfg(not(target_arch = "wasm32"))]
-fn agents_page_shown(app: &TextureCraftApp) -> bool {
+fn agents_page_shown(app: &GenTextureApp) -> bool {
     app.agents.is_some()
 }
 
-/// Under the AI Agents page without the suite's `AI-MCP` flag: TextureCraft's own consent (`connectAgents`, off by
+/// Under the AI Agents page without the suite's `AI-MCP` flag: GenTexture's own consent (`connectAgents`, off by
 /// default), what it does, and where the link stands (the shared page shows its status only with the flag).
 #[cfg(not(target_arch = "wasm32"))]
 fn own_consent(ui: &mut Ui, draft: &mut craft_ui::patterns::preferences::SettingsDraft, status: &craft_automation::agents::AgentLinkStatus) {
-    let key = format!("{AGENTS}.{}", texturecraft_automation::agents::CONNECT_AGENTS);
+    let key = format!("{AGENTS}.{}", gentexture_automation::agents::CONNECT_AGENTS);
     let mut on = draft.get::<bool>(&key).unwrap_or(false);
     ui.add_space(6.0);
     if ui.checkbox(&mut on, tr("Let AI agents use this window")).changed() {
         draft.set(&key, &on);
     }
-    ui.label(tr("AI apps on this computer then reach this window through texturecraft-cli mcp, which finds it by itself."));
+    ui.label(tr("AI apps on this computer then reach this window through gentexture-cli mcp, which finds it by itself."));
     let env = craft_ui::runtime::env::Env::of(ui);
     let words = env.words::<craft_automation::ui::agents::AgentsWords>();
     let line = if status.launch_flags {
         words.managed.as_str().to_owned()
     } else if let Some(problem) = &status.problem {
-        words.problem(problem, texturecraft_automation::agents::APP_NAME)
+        words.problem(problem, gentexture_automation::agents::APP_NAME)
     } else if let Some(port) = status.port {
         words.listening.fill(&[("port", &port.to_string())])
     } else {
@@ -225,14 +225,14 @@ fn own_consent(ui: &mut Ui, draft: &mut craft_ui::patterns::preferences::Setting
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agents_page_shown(_: &TextureCraftApp) -> bool {
+fn agents_page_shown(_: &GenTextureApp) -> bool {
     false
 }
 
-/// OK on the AI Agents page: the agent settings saved where `texturecraft-cli mcp` reads them and applied to the
+/// OK on the AI Agents page: the agent settings saved where `gentexture-cli mcp` reads them and applied to the
 /// agent link. A save that fails keeps the settings in use and says why.
 #[cfg(not(target_arch = "wasm32"))]
-fn apply_agent_settings(app: &mut TextureCraftApp, draft: &SettingsDraft) {
+fn apply_agent_settings(app: &mut GenTextureApp, draft: &SettingsDraft) {
     let Some(agents) = app.agents.as_mut() else { return };
     let Some(next) = draft.agent_settings() else { return };
     let connect_agents = draft.connect_agents().unwrap_or(agents.connect_agents());
@@ -246,7 +246,7 @@ fn apply_agent_settings(app: &mut TextureCraftApp, draft: &SettingsDraft) {
 }
 
 /// OK: the working copy becomes the settings in use.
-fn apply(app: &mut TextureCraftApp, draft: SettingsDraft) {
+fn apply(app: &mut GenTextureApp, draft: SettingsDraft) {
     #[cfg(not(target_arch = "wasm32"))]
     apply_agent_settings(app, &draft);
 
@@ -275,7 +275,7 @@ fn apply(app: &mut TextureCraftApp, draft: SettingsDraft) {
 
 /// The folder dialog of the data folder or of the Libraries page's Path, answered into the working copy.
 #[cfg(not(target_arch = "wasm32"))]
-fn ask_folder(app: &mut TextureCraftApp, pick: SettingsFolder) {
+fn ask_folder(app: &mut GenTextureApp, pick: SettingsFolder) {
     let Some(draft) = &app.ui.windows.settings_draft else { return };
 
     let bound = Bound::Settings(draft.id);
@@ -503,7 +503,7 @@ fn general(
         let toggle = ui.checkbox(&mut automatic, tr("Auto"));
         toggle.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, toggle.enabled(), automatic, tr("Auto GPU memory budget")));
         toggle.on_hover_text(tr(
-            "This session uses the graphics driver's allocation limits. Auto frees cached layer inputs and retries when a GPU allocation fails. The budget in megabytes applies only to cached layer inputs. When the cache exceeds the budget, TextureCraft frees inputs from other texture sets, least recently used first. The active texture set keeps its inputs even if they exceed the budget.",
+            "This session uses the graphics driver's allocation limits. Auto frees cached layer inputs and retries when a GPU allocation fails. The budget in megabytes applies only to cached layer inputs. When the cache exceeds the budget, GenTexture frees inputs from other texture sets, least recently used first. The active texture set keeps its inputs even if they exceed the budget.",
         ));
         prefs.gpu_memory_budget_mb = match (automatic, prefs.gpu_memory_budget_mb) {
             (true, _) => 0,
@@ -556,7 +556,7 @@ fn general(
     text_check(ui, n_("Enable live preview baking process"), &mut prefs.live_preview_baking);
 
     #[cfg(not(target_arch = "wasm32"))]
-    let gpu_bake_supported = texturecraft_render::gpu_bake::raytracing_available();
+    let gpu_bake_supported = gentexture_render::gpu_bake::raytracing_available();
     #[cfg(target_arch = "wasm32")]
     let gpu_bake_supported = false;
     let (gpu_raytracing_enabled, mut gpu_raytracing_ticked) = gpu_raytracing_check(gpu_bake_supported, prefs.gpu_raytracing);
@@ -618,7 +618,7 @@ fn general(
         let name = format!("+, {}", tr("Larger cache budget"));
         larger.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
         if larger.clicked() {
-            let held_mib = texturecraft_engine::compose::cache_budget::ledger().held_bytes().div_ceil(1 << 20);
+            let held_mib = gentexture_engine::compose::cache_budget::ledger().held_bytes().div_ceil(1 << 20);
             let held_mib = u32::try_from(held_mib).unwrap_or(u32::MAX).max(1);
 
             // A saved 0 is Auto too
@@ -637,7 +637,7 @@ fn general(
                     .custom_parser(move |text| if text.trim().eq_ignore_ascii_case(auto) { Some(0.0) } else { text.trim().parse().ok() }),
             )
             .labelled_by(label)
-            .on_hover_text(tr("Memory for maps TextureCraft can rebuild: generator fields, curvature and micro details, layers below the painted one, path tiles and thumbnails. On Auto they are kept while the system has memory to spare and the least recently used go first when it gets tight or they pass Max RAM for file work. A number caps them in MB as well."))
+            .on_hover_text(tr("Memory for maps GenTexture can rebuild: generator fields, curvature and micro details, layers below the painted one, path tiles and thumbnails. On Auto they are kept while the system has memory to spare and the least recently used go first when it gets tight or they pass Max RAM for file work. A number caps them in MB as well."))
             .changed();
         if changed {
             prefs.cache_budget_mib = (mib > 0).then_some(mib);
@@ -665,7 +665,7 @@ fn general(
         if crate::has_data_root() {
             ui.label(RichText::new(crate::data_dir().display().to_string()).small().color(tokens.text_dim))
                 .labelled_by(label)
-                .on_hover_text(tr("TextureCraft Nightly keeps its data in its own profile."));
+                .on_hover_text(tr("GenTexture Nightly keeps its data in its own profile."));
             return;
         }
 
@@ -705,7 +705,7 @@ fn general(
             ui.add(egui::Slider::new(&mut prefs.save_ram_percent, 0..=100).step_by(1.0).suffix(" %"))
                 .labelled_by(label)
                 .on_hover_text(tr("Share of free memory that saving and imports may use. 0 % uses at least 1 %"));
-            let budget_bytes = texturecraft_engine::formats::save_ram_budget(available_ram_bytes, prefs.save_ram_percent);
+            let budget_bytes = gentexture_engine::formats::save_ram_budget(available_ram_bytes, prefs.save_ram_percent);
             ui.label(format!("≈ {:.2} GiB", budget_bytes as f64 / (1_u64 << 30) as f64));
         });
     }
@@ -735,7 +735,7 @@ fn general(
 }
 
 /// The built-in library locations as (name, path): the user's assets in the data folder, the
-/// assets built into TextureCraft, and the font folders text alphas read.
+/// assets built into GenTexture, and the font folders text alphas read.
 pub fn built_in_locations() -> Vec<(String, String)> {
     let starter = ("starter_assets".to_owned(), tr("(built in)").to_owned());
     #[cfg(target_arch = "wasm32")]
@@ -744,7 +744,7 @@ pub fn built_in_locations() -> Vec<(String, String)> {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let (system, user) = texturecraft_engine::formats::fonts::font_folders();
+        let (system, user) = gentexture_engine::formats::fonts::font_folders();
         let joined = |dirs: Vec<std::path::PathBuf>| dirs.iter().map(|dir| dir.display().to_string()).collect::<Vec<_>>().join("; ");
         vec![
             ("your_assets".to_owned(), crate::data_dir().display().to_string()),
@@ -878,7 +878,7 @@ fn settings_resources(ctx: &egui::Context) -> (u32, u64) {
         return (cores, available_ram_bytes);
     }
 
-    let (cores, available_ram_bytes) = texturecraft_engine::formats::available_save_resources();
+    let (cores, available_ram_bytes) = gentexture_engine::formats::available_save_resources();
     let cores = u32::try_from(cores).unwrap_or(u32::MAX);
     ctx.data_mut(|data| data.insert_temp(id, (now, cores, available_ram_bytes)));
     (cores, available_ram_bytes)
@@ -891,8 +891,8 @@ mod tests {
     #[test]
     fn feedback_control_preferences_survive_confirming_an_open_draft() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::Session::closed().unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
+        let session = gentexture_engine::Session::closed().unwrap();
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
         let mut draft = SettingsDraft::of(&app);
         draft.keymap.insert("file.save".into(), "Ctrl+Alt+S".into());
         draft.library_name = "Studio".into();
@@ -919,8 +919,8 @@ mod tests {
     #[test]
     fn feedback_control_refreshes_changed_preferences_in_an_open_draft() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::Session::closed().unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
+        let session = gentexture_engine::Session::closed().unwrap();
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
         app.ui.prefs.language = "fr".into();
         let mut draft = SettingsDraft::of(&app);
         draft.prefs.autosave_minutes = 30;
@@ -946,8 +946,8 @@ mod tests {
     #[test]
     fn feedback_changing_the_autosave_interval_reschedules_the_deadline() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::sample_session(128, 32).unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context), session);
+        let session = gentexture_engine::sample_session(128, 32).unwrap();
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(context), session);
         app.session.modified = true;
         app.ui.prefs.autosave_minutes = 120;
         app.last_time = 10.0;
@@ -976,9 +976,9 @@ mod tests {
 
     #[test]
     fn a_folder_answer_cannot_edit_a_reopened_settings_window() {
-        let session = texturecraft_engine::Session::closed().unwrap();
+        let session = gentexture_engine::Session::closed().unwrap();
         let context = egui::Context::default();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context), session);
+        let mut app = GenTextureApp::new(&eframe::CreationContext::_new_kittest(context), session);
         let folder = std::path::PathBuf::from("chosen-folder");
         app.file_dialogs.set_override(Some(Box::new(move |_| crate::file_dialogs::Answer::Paths(vec![folder.clone()]))));
         app.ui.windows.settings = true;

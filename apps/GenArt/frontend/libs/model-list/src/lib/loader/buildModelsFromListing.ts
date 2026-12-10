@@ -200,7 +200,7 @@ const mergedImageModel = (
 
     // Desktop-native provider knowledge.
     providers: ["midjourney_7", "midjourney_7_niji", "midjourney_8"].includes(tauriId)
-      ? [GenerationProvider.Artcraft, GenerationProvider.Midjourney]
+      ? [GenerationProvider.GenArt, GenerationProvider.Midjourney]
       : o?.getProviders(),
 
     // Capabilities — served by the API, overlay only as a transitional
@@ -369,7 +369,7 @@ const resolutionLabel = (value: string): string => {
 };
 
 // Guess a creator from the API's `model_creator`, then the overlay, then the
-// model-id prefix, then ArtCraft.
+// model-id prefix, then GenArt.
 const creatorFor = (
   raw: string | null | undefined,
   modelId: string,
@@ -381,5 +381,5 @@ const creatorFor = (
   for (const [prefix, creator] of MODEL_ID_PREFIX_CREATORS) {
     if (modelId.startsWith(prefix)) return creator;
   }
-  return ModelCreator.ArtCraft;
+  return ModelCreator.GenArt;
 };

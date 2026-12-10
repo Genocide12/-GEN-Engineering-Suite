@@ -1,12 +1,12 @@
 //! The router's offset of faces picked by index ([`offset_faces`]), as
-//! `solidcraft_kernel::surfaces`: the rest of the module is solidcore's adapter's, re-exported
+//! `gensolid_kernel::surfaces`: the rest of the module is solidcore's adapter's, re-exported
 //! under the path it always had. This is not the body's face offset ([`crate::offset_faces`],
 //! the faces nearest some points moved along their normals with their neighbours following): it
 //! offsets the faces picked by index on their own and stitches the offsets within a tolerance.
 //! solidcore's version stays the one implementation, and the stub build keeps its stand-in
 //! (`stub::body::surfaces`).
 
-pub use solidcraft_kernel_solidcore::surfaces::*;
+pub use gensolid_kernel_solidcore::surfaces::*;
 
 use crate::{Body, Result};
 
@@ -18,5 +18,5 @@ use crate::{Body, Result};
 /// # Errors
 /// The kernel's refusal (a face it cannot offset, offsets it cannot stitch).
 pub fn offset_faces(body: &Body, picked: &[usize], distance: f64, tolerance: f64) -> Result<Body> {
-    solidcraft_kernel_solidcore::surfaces::offset_faces(body, picked, distance, tolerance)
+    gensolid_kernel_solidcore::surfaces::offset_faces(body, picked, distance, tolerance)
 }

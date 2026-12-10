@@ -7,25 +7,25 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
 
-fn press(h: &mut Harness<'_, TextureCraftApp>, key: Key) {
+fn press(h: &mut Harness<'_, GenTextureApp>, key: Key) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.run_steps(2);
 }
 
 /// Drag with the left button and `modifiers` from `from` by `by` in a few moves.
-fn drag(h: &mut Harness<'_, TextureCraftApp>, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
+fn drag(h: &mut Harness<'_, GenTextureApp>, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
     h.event(Event::ModifiersChanged(modifiers));
     h.hover_at(from);
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers });
@@ -109,19 +109,19 @@ fn alt_shift_drag_orbits_in_quarter_turns() {
 }
 
 /// A harness whose frames are 10 ms apart, so a 0.35 s glide spans about 35 frames and a drag fits inside it.
-fn slow_glide_harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn slow_glide_harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_step_dt(0.01)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
 
 /// Start the glide to the front view from a turned camera.
-fn start_front_glide(h: &mut Harness<'_, TextureCraftApp>) {
+fn start_front_glide(h: &mut Harness<'_, GenTextureApp>) {
     h.state_mut().run("camera.set", json!({"yaw": 70, "pitch": 30}));
     h.run_steps(2);
     h.state_mut().run("camera.view.front", json!({}));
@@ -167,7 +167,7 @@ fn a_camera_command_from_the_control_channel_during_a_glide_is_not_overwritten_b
     let mut h = slow_glide_harness();
     start_front_glide(&mut h);
     let context = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.set", "params": {"yaw": 20, "pitch": 10}}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.set", "params": {"yaw": 20, "pitch": 10}}));
     assert_eq!(reply["ok"], true, "{reply}");
     h.run_steps(60);
     let camera = h.state().session.camera;
@@ -184,7 +184,7 @@ fn a_control_command_that_leaves_the_camera_alone_does_not_stop_the_glide() {
     let mut h = slow_glide_harness();
     start_front_glide(&mut h);
     let context = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.get", "params": {}}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.get", "params": {}}));
     assert_eq!(reply["ok"], true, "{reply}");
     h.run_steps(60);
     let camera = h.state().session.camera;
@@ -201,7 +201,7 @@ fn a_control_view_command_naming_the_current_camera_ends_a_glide_started_in_the_
     // At the front: the UI starts a glide to the back, then a script asks for the front before a frame runs
     h.state_mut().run("camera.view.back", json!({}));
     let context = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.view.front", "params": {}}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.view.front", "params": {}}));
     assert_eq!(reply["ok"], true, "{reply}");
     h.run_steps(60);
     let camera = h.state().session.camera;
@@ -224,7 +224,7 @@ fn a_projection_switch_from_the_control_channel_during_a_glide_lets_the_glide_fi
     let mut h = slow_glide_harness();
     start_front_glide(&mut h);
     let context = h.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.orthographic", "params": {}}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &context, "command.run", &json!({"id": "camera.orthographic", "params": {}}));
     assert_eq!(reply["ok"], true, "{reply}");
     h.run_steps(60);
     let camera = h.state().session.camera;
@@ -315,7 +315,7 @@ fn constrained_rotation_keeps_the_horizon_on_the_same_drag() {
 fn snap_rotate_and_next_camera_are_bindable_and_a_bound_key_runs_them() {
     let ids = ["camera.snapRotate.right", "camera.next", "camera.previous", "camera.rotation.free", "camera.rotation.constrained"];
     for id in ids {
-        assert!(texturecraft_ui_egui::keymap::bindings().iter().any(|binding| binding.id == id), "{id} can be bound");
+        assert!(gentexture_ui_egui::keymap::bindings().iter().any(|binding| binding.id == id), "{id} can be bound");
     }
     let mut h = harness();
     h.state_mut().run("camera.set", json!({"yaw": 0, "pitch": 0}));

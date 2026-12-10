@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::{FeatureKind, apply_point};
-use solidcraft_engine::geom::Aabb3;
+use gensolid_engine::Sel;
+use gensolid_engine::doc::{FeatureKind, apply_point};
+use gensolid_engine::geom::Aabb3;
 
 use crate::SolveApp;
 
@@ -186,7 +186,7 @@ impl EntityIndex {
         }
 
         // 6. Open document tabs (background tabs as fallback when no active-doc entity matches).
-        let localized_untitled = solidcraft_ui_text::Locale::for_language(&app.preferences.language).text("ui.untitled");
+        let localized_untitled = gensolid_ui_text::Locale::for_language(&app.preferences.language).text("ui.untitled");
         for index in 0..app.docs.count() {
             if index == app.docs.active {
                 continue;
@@ -382,7 +382,7 @@ pub(crate) fn apply_hover(app: &mut SolveApp, entity: &EntityRef) {
         EntityTarget::Feature { id } | EntityTarget::Sketch { id } => {
             if let Some(feature) = app.session.doc.feature(*id) {
                 if feature.kind.is_construction() {
-                    match solidcraft_engine::browser_find::construction_sel(feature) {
+                    match gensolid_engine::browser_find::construction_sel(feature) {
                         Sel::Plane { name, .. } => {
                             app.viewport.hover_plane = Some(name.clone());
                             app.agent_chat.link_hover.plane = Some(name);

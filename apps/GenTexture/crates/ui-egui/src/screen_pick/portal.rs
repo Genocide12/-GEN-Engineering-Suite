@@ -24,7 +24,7 @@ const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const REQUEST_INTERFACE: &str = "org.freedesktop.portal.Request";
 /// The token that names this app's request, so its answer can be awaited before the call is made
-const TOKEN: &str = "texturecraft_eyedropper";
+const TOKEN: &str = "gentexture_eyedropper";
 /// The portal's answer code for a pick the user made
 const RESPONSE_SUCCESS: u32 = 0;
 /// The portal's answer code for a pick the user cancelled; any other code is the desktop's own failure

@@ -1,4 +1,4 @@
-//! Edit › Keyboard Shortcuts: the framework's dialog (`craft_menu::shortcuts`) over DesignCraft's keymap and the user's
+//! Edit › Keyboard Shortcuts: the framework's dialog (`craft_menu::shortcuts`) over GenDesign's keymap and the user's
 //! named shortcut sets.
 //!
 //! The dialog edits `DesignApp::keymap` and `UiState::shortcut_sets` in place, so menus show new
@@ -29,7 +29,7 @@ use crate::i18n::tr;
 /// The `app.ui.dialog` id while the dialog is open.
 pub const DIALOG_ID: &str = "keyboardShortcuts";
 
-/// DesignCraft's built-in shortcut set: its default keys.
+/// GenDesign's built-in shortcut set: its default keys.
 pub static BUILTINS: [(&str, Overrides); 1] = [("Default", Overrides::new())];
 
 /// The name edits of the built-in set are saved under (translated, made unique).
@@ -322,7 +322,7 @@ mod tests {
     use crate::menus::shortcut_of;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".to_owned();
         app
     }

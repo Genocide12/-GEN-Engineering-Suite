@@ -8,7 +8,7 @@
 //! `w(z) = sqrt(9 - (z - z_axis)^2)` (3 below the axis), its corners mitred, so
 //! V = integral of (34 + 2w)(24 + 2w) dz over 0..10 + d.
 //!
-//! With SolidCraft's flags (183 `UpstreamFixes`, among them the fork's cliff-overflow
+//! With GenSolid's flags (183 `UpstreamFixes`, among them the fork's cliff-overflow
 //! and side-edge run-on fixes), every depth builds. Below the floor the rails meet the
 //! side edges' lines past the moved side edges' lower ends; each rail's search runs the
 //! side edge on along its line as far as the rail's base surface's domain is extended
@@ -19,7 +19,7 @@
 //! widened interval, and the put-back was refused as the fork's since 779cb9b. -9 now
 //! builds the fork's 2fc375f body (6 faces), with the closed form's volume to 8e-12: the
 //! shrink keeps the rounds' exact trims (WR-700), where the fork's 1006.320632128887
-//! through SolidCraft's capi is 4.8e-9 over it.
+//! through GenSolid's capi is 4.8e-9 over it.
 //!
 //! On the default kernel the depths below the floor build too (#13841): the rounds' rails
 //! on the walls lie below the floor there, so each round leaves its wall across the floor's
@@ -151,10 +151,10 @@ fn analytic_volume_matches_the_issue() {
 }
 
 #[test]
-fn solidcraft_flags_build_the_depths_below_the_rounds() {
+fn gensolid_flags_build_the_depths_below_the_rounds() {
     for (d, faces) in [(-6.9, 10), (-7.0, 6), (-7.5, 6), (-8.0, 6), (-9.5, 6)] {
         let k = &mut Kernel::default();
-        solidcraft_flags(k);
+        gensolid_flags(k);
         let (mut b, ex, r) = moved(k, d);
         assert!(
             r.is_ok(),
@@ -179,9 +179,9 @@ fn solidcraft_flags_build_the_depths_below_the_rounds() {
 /// (#2769), each rail's search reaches that point, not only the one whose solver's trace
 /// reach was set: it builds, as the fork's 2fc375f did.
 #[test]
-fn solidcraft_flags_build_minus_nine_as_the_fork() {
+fn gensolid_flags_build_minus_nine_as_the_fork() {
     let k = &mut Kernel::default();
-    solidcraft_flags(k);
+    gensolid_flags(k);
     let (mut b, ex, r) = moved(k, -9.0);
     assert!(r.is_ok(), "{r:?}: {:?} {}", ex.refusal(), ex.reason());
     assert_eq!(ex.refusal(), OffsetFacesRefusal::None);
@@ -243,8 +243,8 @@ fn default_kernel_builds_the_depths_below_the_floor() {
     }
 }
 
-/// SolidCraft's `UpstreamFixes` preset.
-fn solidcraft_flags(k: &mut Kernel) {
+/// GenSolid's `UpstreamFixes` preset.
+fn gensolid_flags(k: &mut Kernel) {
     k.fixes.fillet_chamfer_cone_on_arc = true;
     k.fixes.fillet_knife_edge_rounds = true;
     k.fixes.fillet_patch_keeps_fillet_edges = true;

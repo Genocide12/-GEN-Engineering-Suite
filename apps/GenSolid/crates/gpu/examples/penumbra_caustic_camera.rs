@@ -1,11 +1,11 @@
 //! Native opt-in CAD camera and certified receiver. The external optics pass
 //! provides its fixed one-watt fixture map, not any saved project setting.
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_gpu::wavefront;
+use gensolid_engine::Session;
+use gensolid_gpu::wavefront;
 #[cfg(target_os = "linux")]
-use solidcraft_render::job::{CancelToken, ErrorCode, JobError};
-use solidcraft_render::job::{CpuHost, JobId};
+use gensolid_render::job::{CancelToken, ErrorCode, JobError};
+use gensolid_render::job::{CpuHost, JobId};
 #[cfg(target_os = "linux")]
 #[path = "penumbra_caustic_camera/oidn_preview_backend.rs"]
 mod oidn_preview_backend;
@@ -34,7 +34,7 @@ fn filter_if_useful(
     preview: &wavefront::MatchedMattePreview,
     cancel: &CancelToken,
     executable: &Path,
-) -> solidcraft_render::job::Result<Vec<[f32; 4]>> {
+) -> gensolid_render::job::Result<Vec<[f32; 4]>> {
     cancel.check()?;
     if !matte_shadow::has_resolvable_rgb_variation(preview.master()) {
         return Ok(preview.master().to_vec());
@@ -46,7 +46,7 @@ fn filter_if_useful(
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     let [flux, out] = args.as_slice() else {
         return Err("Usage: penumbra_caustic_camera MAP.f32 NEW_OUTPUT_DIR".into());
@@ -67,18 +67,18 @@ fn main() -> Result<(), Box<dyn Error>> {
         }),
     )?;
     scene.execute("appearance.assign", &json!({"bodies":["Penumbra receiver"],"color":"#d3d3d3","opacity":1.0}))?;
-    let request: solidcraft_render::job::ImageRequest = serde_json::from_value(json!({
+    let request: gensolid_render::job::ImageRequest = serde_json::from_value(json!({
         "width": 208, "height": 208, "background": [0,0,0], "transparent_background": true,
         "camera": {"target":[14.34129,0.0,0.0],"yaw":std::f64::consts::FRAC_PI_2,
                    "pitch":0.0,"distance":0.65,"fov":0.0}
     }))?;
-    let captured = solidcraft_engine::product_scene::extract(&scene)?;
+    let captured = gensolid_engine::product_scene::extract(&scene)?;
     let guide = wavefront::capture_matte_guides(&captured, &request, Default::default(), &Default::default())?;
     let expected_hits = 168 * 168;
     assert_eq!(guide.len(), 208 * 208);
     assert_eq!(guide.iter().filter(|p| p.surface != 0).count(), expected_hits);
     assert!(guide.iter().filter(|p| p.surface != 0).all(|p| (p.depth - 0.65).abs() < 1e-5 && p.normal[0] < -0.99999 && p.surface == 1));
-    let cancelled = solidcraft_render::job::CancelToken::default();
+    let cancelled = gensolid_render::job::CancelToken::default();
     cancelled.cancel();
     assert!(wavefront::capture_matte_guides(&captured, &request, Default::default(), &cancelled,).unwrap_err().to_string().contains("cancelled"));
     fs::write(
@@ -87,7 +87,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "hit_count":expected_hits, "projection":"orthographic", "width":208, "height":208
         }))?,
     )?;
-    let mat = solidcraft_render::job::JobOptions { samples: 4, max_depth: 2, ..Default::default() };
+    let mat = gensolid_render::job::JobOptions { samples: 4, max_depth: 2, ..Default::default() };
     let matched = wavefront::capture_matched_matte_preview(&captured, &request, mat, &Default::default())?;
     let immutable = matched.master().to_vec();
     let identity = matched.protected_derivative(&Default::default(), |size, raw| {
@@ -100,10 +100,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert_eq!(matched.master(), immutable);
     assert_ne!(separate, immutable);
     fs::write(out.join("matched-preview.json"), b"{\"immutable_master\":true,\"coverage_bitwise\":true}\n")?;
-    let saved = solidcraft_io::write_design_container(&scene.doc)?;
-    fs::write(out.join("receiver.solidcraft"), &saved)?;
+    let saved = gensolid_io::write_design_container(&scene.doc)?;
+    fs::write(out.join("receiver.gensolid"), &saved)?;
     for (name, flux) in [("control", vec![0.0; 128 * 128]), ("caustic", flux)] {
-        let mut session = Session::new(solidcraft_io::read_design(&saved)?);
+        let mut session = Session::new(gensolid_io::read_design(&saved)?);
         session.set_render_job_host(Some(CpuHost::cooperative()))?;
         let fixture_host = wavefront::caustic_fixture_host(flux)?;
         session.register_render_job_host(fixture_host.clone())?;
@@ -114,7 +114,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "settings":{"width":208,"height":208,"camera":{"target":[14.34129,0.0,0.0],
             "yaw":std::f64::consts::FRAC_PI_2,"pitch":0.0,"distance":0.65,"fov":0.0}}});
         if name == "control" {
-            let mut foreign = Session::new(solidcraft_io::read_design(&saved)?);
+            let mut foreign = Session::new(gensolid_io::read_design(&saved)?);
             foreign.set_render_job_host(Some(CpuHost::cooperative()))?;
             foreign.register_render_job_host(fixture_host)?;
             foreign.execute(

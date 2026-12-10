@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use deckcraft_model::{Master, Presentation, Slide};
-use deckcraft_render::Image;
+use gendeck_model::{Master, Presentation, Slide};
+use gendeck_render::Image;
 use egui::{ColorImage, TextureFilter, TextureHandle, TextureOptions, TextureWrapMode};
 
 /// Snap `rect` onto the physical pixel grid.

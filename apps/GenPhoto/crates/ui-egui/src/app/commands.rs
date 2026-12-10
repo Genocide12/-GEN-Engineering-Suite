@@ -1,9 +1,9 @@
 use super::{
-    DocId, PhotocraftApp, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui,
+    DocId, GenPhotoApp, Value, actions, canvas, delete_layer_prompt, gpu_canvas, jobs_ui, json, mask_trash_prompt, notices, panel_docking, smart_svg_ui,
     state, transform_tool, type_transform, vector_ui,
 };
 
-impl PhotocraftApp {
+impl GenPhotoApp {
     /// Run an engine command, reporting errors in the status bar.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         let params = if id == "select.findLayers" { crate::layer_filter_ui::find::params_for_run(self, params) } else { params };
@@ -19,7 +19,7 @@ impl PhotocraftApp {
             && self.ui.tool == state::Tool::SelectionBrush
             && self.session.tools.brush.tip.bitmap().is_some()
         {
-            let next = photocraft_engine::brush_key_cmds::hardness_step(self.session.tools.brush.hardness, id == "tools.increaseBrushHardness");
+            let next = genphoto_engine::brush_key_cmds::hardness_step(self.session.tools.brush.hardness, id == "tools.increaseBrushHardness");
             return self.run_command("tools.setBrush", json!({"hardness": next}));
         }
         if let Some(result) = crate::delete_group_alert::intercept(self, id, &params) {
@@ -59,7 +59,7 @@ impl PhotocraftApp {
         // ⌘2 after the mask was targeted goes back to the layer's pixels.
         if result.is_ok() && id.starts_with("channel.target") {
             if let Some(t) = self.session.active().map(|st| st.channel_view.target) {
-                use photocraft_engine::channel_cmds::ChannelTarget;
+                use genphoto_engine::channel_cmds::ChannelTarget;
                 self.ui.mask_target = t == ChannelTarget::LayerMask;
                 self.ui.vector_mask_target = t == ChannelTarget::VectorMask;
             }
@@ -125,7 +125,7 @@ impl PhotocraftApp {
         // (#5667): History reads the transform (or Place Embedded), then New Layer. Only for a
         // command that can run; a transform refused or still being applied keeps the box open and
         // the command doesn't run.
-        if photocraft_engine::PRECHECKED.contains(&id) && self.ui.transform.is_some() {
+        if genphoto_engine::PRECHECKED.contains(&id) && self.ui.transform.is_some() {
             // Bad params or a command that can't run leave the box as it is.
             self.session.precheck(id, &params).map_err(|e| e.to_string())?;
             transform_tool::commit(self);
@@ -171,7 +171,7 @@ impl PhotocraftApp {
         let t0 = gpu_canvas::now_ms();
         // Reject an ordinary Paste with no target before reading the operating system clipboard.
         if id == "edit.paste" && self.session.active().is_none() {
-            return Err(photocraft_engine::EngineError::NoDocument.to_string());
+            return Err(genphoto_engine::EngineError::NoDocument.to_string());
         }
         // The OS clipboard is read only on an explicit paste, never in the background (privacy, CPU).
         if matches!(id, "edit.paste" | "edit.pasteSpecial.pasteInPlace" | "file.newFromClipboard") {
@@ -260,7 +260,7 @@ impl PhotocraftApp {
         };
         let r = if id == "actions.play" {
             actions::play(self, &params)
-        } else if photocraft_engine::actions_cmds::shell_view_command(id) {
+        } else if genphoto_engine::actions_cmds::shell_view_command(id) {
             actions::runner::run_view(self, id, params)
         } else {
             jobs_ui::run(self, id, params)
@@ -291,10 +291,10 @@ impl PhotocraftApp {
                 }
             }
             Err(e) => {
-                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by PhotoCraft." {
+                if id == "file.scripts.imageProcessor" && e == "There were no source files that could be opened by GenPhoto." {
                     crate::dialogs::alerts::alert(self, e.clone());
                 }
-                let quick_mask_refusal = photocraft_engine::channel_cmds::BITMAP_QUICK_MASK_REFUSAL;
+                let quick_mask_refusal = genphoto_engine::channel_cmds::BITMAP_QUICK_MASK_REFUSAL;
                 if id == crate::panels::QUICK_MASK && e == quick_mask_refusal {
                     crate::dialogs::alerts::alert(self, tl!(quick_mask_refusal));
                 }
@@ -302,7 +302,7 @@ impl PhotocraftApp {
                 self.ui.status_error = true;
                 // The reference application refuses a locked type layer (#14499) and a missing
                 // replacement file (#14500) with an alert; the alert names no layer or file.
-                let alert = [photocraft_engine::DATA_SET_LAYER_LOCKED, photocraft_engine::DATA_SET_FILE_MISSING]
+                let alert = [genphoto_engine::DATA_SET_LAYER_LOCKED, genphoto_engine::DATA_SET_FILE_MISSING]
                     .into_iter()
                     .find(|a| e == *a || e.strip_prefix(a).is_some_and(|rest| rest.starts_with(" (")));
                 if id == "image.applyDataSet"
@@ -371,7 +371,7 @@ impl PhotocraftApp {
             let _ = panel_docking::show_panel(self, "properties", Some(true));
         }
         // Showing an overlay from View › Show turns Extras back on.
-        if id == photocraft_engine::artboard_cmds::SHOW_NAMES_COMMAND && matches!(result, Ok(Value::Bool(true))) {
+        if id == genphoto_engine::artboard_cmds::SHOW_NAMES_COMMAND && matches!(result, Ok(Value::Bool(true))) {
             self.ui.view.extras = true;
         }
         // Making a new selection reveals its outline after View > Extras was hidden (#5597).
@@ -615,11 +615,11 @@ fn without_wrapper(before: &str) -> &str {
 /// constants and are looked up as they are.
 pub(crate) fn translated_refusal(error: &str) -> Option<String> {
     use crate::shortcut_dispatch::LAYER_LOCKED;
-    use photocraft_engine::adjust_cmds::{BRIGHTNESS_CONTRAST_EMPTY, BRIGHTNESS_CONTRAST_UNAVAILABLE};
-    use photocraft_engine::commands::GROUP_LOCKED;
-    use photocraft_engine::edit_menu_cmds::{CAF_LOCKED_GROUP, CAF_LOCKED_OUTPUT};
-    use photocraft_engine::layer_menu_cmds::GLOBAL_LIGHT_BACKGROUND_ONLY;
-    use photocraft_engine::smart_cmds::SMART_CONTENTS_OPEN;
+    use genphoto_engine::adjust_cmds::{BRIGHTNESS_CONTRAST_EMPTY, BRIGHTNESS_CONTRAST_UNAVAILABLE};
+    use genphoto_engine::commands::GROUP_LOCKED;
+    use genphoto_engine::edit_menu_cmds::{CAF_LOCKED_GROUP, CAF_LOCKED_OUTPUT};
+    use genphoto_engine::layer_menu_cmds::GLOBAL_LIGHT_BACKGROUND_ONLY;
+    use genphoto_engine::smart_cmds::SMART_CONTENTS_OPEN;
     [
         BRIGHTNESS_CONTRAST_UNAVAILABLE,
         BRIGHTNESS_CONTRAST_EMPTY,
@@ -655,7 +655,7 @@ mod image_processor_empty_source_tests {
     #[test]
     fn confirming_image_processor_with_no_source_replaces_the_form_with_an_alert() {
         let input = tempfile::tempdir().unwrap();
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         crate::menus::invoke(&mut app, &ctx, "file.scripts.imageProcessor", json!({})).unwrap();
         let id = app.framework.dialogs.stack().top().unwrap();
@@ -666,7 +666,7 @@ mod image_processor_empty_source_tests {
         crate::dialogs::confirm(&mut app, &ctx, id).unwrap();
         assert!(app.framework.dialogs.get_dyn(id).is_none());
         assert_eq!(crate::dialogs::alerts::alerts(&app).len(), 1);
-        assert_eq!(app.ui.status, "There were no source files that could be opened by PhotoCraft.");
+        assert_eq!(app.ui.status, "There were no source files that could be opened by GenPhoto.");
         assert!(!output.exists());
     }
 }

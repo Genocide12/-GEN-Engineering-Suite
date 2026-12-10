@@ -1,7 +1,7 @@
 //! The line touching two walls from one side, and the walls cut back to it: the channel a flare
 //! makes between two rounds, or between a round and a corner.
 //!
-//! Not upstream: SolidCraft's own (#18500, T50). Generic geometry for any client: two walls,
+//! Not upstream: GenSolid's own (#18500, T50). Generic geometry for any client: two walls,
 //! each one line or one circular arc in a plane's coordinates, and the side `up` the channel
 //! opens to. [`bridge`] finds the line touching both walls from that side (all of both walls on
 //! or below it), where it touches each (the *toes*), and where the walls meet or come nearest

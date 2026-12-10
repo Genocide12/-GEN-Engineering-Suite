@@ -2,7 +2,7 @@
 use super::FAIL_TO_BYTES;
 use super::{Document, EngineError, Result};
 
-/// The document as `.designcraft` bytes, or an error when it can't be written; never an empty file.
+/// The document as `.gendesign` bytes, or an error when it can't be written; never an empty file.
 pub fn to_bytes(d: &Document) -> Result<Vec<u8>> {
     save_bytes(d, None)
 }
@@ -13,31 +13,31 @@ fn save_bytes(d: &Document, preview: Option<&[u8]>) -> Result<Vec<u8>> {
     if FAIL_TO_BYTES.with(std::cell::Cell::get) {
         return Err(EngineError::Other("could not write the document: injected failure".into()));
     }
-    designcraft_format::save_with_preview(d, preview).map_err(|e| EngineError::Other(format!("could not write the document: {e}")))
+    gendesign_format::save_with_preview(d, preview).map_err(|e| EngineError::Other(format!("could not write the document: {e}")))
 }
 
-/// `path` ending in `.designcraft`: the extension is added when it is missing or another one, so
+/// `path` ending in `.gendesign`: the extension is added when it is missing or another one, so
 /// the file opens from the file manager. A path without a file name is left for the write to fail.
 pub fn with_document_extension(path: &str) -> String {
     let p = std::path::Path::new(path);
     let ext = p.extension().and_then(std::ffi::OsStr::to_str);
-    if p.file_name().is_none() || ext.is_some_and(|e| craft_file_formats::from_extension(e) == Some(craft_file_formats::Format::DesignCraft)) {
+    if p.file_name().is_none() || ext.is_some_and(|e| craft_file_formats::from_extension(e) == Some(craft_file_formats::Format::GenDesign)) {
         return path.to_string();
     }
-    format!("{path}.{}", designcraft_format::EXTENSION)
+    format!("{path}.{}", gendesign_format::EXTENSION)
 }
 
-/// `name` without a trailing `.designcraft` (any case): the title of a document opened from bytes
+/// `name` without a trailing `.gendesign` (any case): the title of a document opened from bytes
 /// under its file name. Save, Save As and the File Name variable add the extension back, so a title
-/// that kept it would name the file `Brochure.designcraft.designcraft`. A bare `.designcraft` stays.
+/// that kept it would name the file `Brochure.gendesign.gendesign`. A bare `.gendesign` stays.
 pub(super) fn without_native_extension(name: &str) -> &str {
     match name.rsplit_once('.') {
-        Some((stem, ext)) if !stem.is_empty() && craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::DesignCraft) => stem,
+        Some((stem, ext)) if !stem.is_empty() && craft_file_formats::from_extension(ext) == Some(craft_file_formats::Format::GenDesign) => stem,
         _ => name,
     }
 }
 
-/// The document title for a saved file at `path`: its file name without a trailing `.designcraft`
+/// The document title for a saved file at `path`: its file name without a trailing `.gendesign`
 /// or `.idml` extension (any case). `None` when `path` has no file name.
 pub(super) fn title_from_path(path: &std::path::Path) -> Option<String> {
     let name = path.file_name()?.to_string_lossy();
@@ -46,7 +46,7 @@ pub(super) fn title_from_path(path: &std::path::Path) -> Option<String> {
             if !stem.is_empty()
                 && matches!(
                     craft_file_formats::from_extension(ext),
-                    Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::Idml)
+                    Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::Idml)
                 ) =>
         {
             stem
@@ -56,13 +56,13 @@ pub(super) fn title_from_path(path: &std::path::Path) -> Option<String> {
     (!stem.is_empty()).then(|| stem.to_string())
 }
 
-/// Whether `bytes` are a document `file.open` reads: a DesignCraft package or an IDML package.
+/// Whether `bytes` are a document `file.open` reads: a GenDesign package or an IDML package.
 /// The first [`DOCUMENT_SNIFF_BYTES`] of a file are enough for packages that start with their
 /// `mimetype` entry, as both formats write them.
 pub fn is_document(bytes: &[u8]) -> bool {
     matches!(
         craft_file_formats::detect("", bytes),
-        Some(craft_file_formats::Format::DesignCraft | craft_file_formats::Format::DesignCraftJson | craft_file_formats::Format::Idml)
+        Some(craft_file_formats::Format::GenDesign | craft_file_formats::Format::GenDesignJson | craft_file_formats::Format::Idml)
     )
 }
 
@@ -84,7 +84,7 @@ pub(super) fn to_bytes_with_preview(d: &Document, cache: &crate::Cache) -> Resul
         (side.is_finite() && side > 0.0).then_some(PREVIEW_PX / side)
     });
     let png =
-        preview.and_then(|scale| designcraft_render::Renderer::new().render_page(d, cache, 0, scale, false, &Default::default())).map(|r| r.to_png());
+        preview.and_then(|scale| gendesign_render::Renderer::new().render_page(d, cache, 0, scale, false, &Default::default())).map(|r| r.to_png());
     let bytes = save_bytes(d, png.as_deref())?;
     // `file.open` and `file.revert` refuse a longer file, so don't write one the app can't read back.
     if bytes.len() as u64 > crate::io::MAX_FILE_BYTES {
@@ -94,7 +94,7 @@ pub(super) fn to_bytes_with_preview(d: &Document, cache: &crate::Cache) -> Resul
 }
 
 /// The bytes a save to `path` writes: an IDML package (images embedded) for a `.idml` name, else
-/// DesignCraft's own format with its first-page picture (Preferences › File Handling › Save
+/// GenDesign's own format with its first-page picture (Preferences › File Handling › Save
 /// documents as). An IDML save that would lose content IDML can't hold (editorial notes,
 /// endnotes, hyphenation exceptions) is refused unless `allow_loss`: the save marks the document saved and drops its
 /// recovery copy, so the loss would be silent and for good. Also → the warnings an IDML export
@@ -103,26 +103,26 @@ pub(super) fn to_bytes_with_preview(d: &Document, cache: &crate::Cache) -> Resul
 pub fn bytes_for_path(d: &Document, path: &str, cache: &crate::Cache, allow_loss: bool) -> Result<(Vec<u8>, Vec<String>)> {
     match crate::SaveFormat::of_path(path) {
         crate::SaveFormat::Idml => {
-            let lost = designcraft_idml::unwritten(d);
+            let lost = gendesign_idml::unwritten(d);
             if !allow_loss && !lost.is_empty() {
                 return Err(EngineError::Other(format!(
                     "{LOSSY_IDML_SAVE}: IDML does not keep {} editorial note(s) or {} hyphenation exception(s), and {} endnote(s) become plain text; pass allowLoss to save anyway",
                     lost.editorial_notes, lost.hyphenation_exceptions, lost.endnotes
                 )));
             }
-            crate::cmd::interchange::idml_bytes(d, &designcraft_idml::ExportOptions::default())
+            crate::cmd::interchange::idml_bytes(d, &gendesign_idml::ExportOptions::default())
         }
-        crate::SaveFormat::Designcraft => Ok((to_bytes_with_preview(d, cache)?, Vec::new())),
+        crate::SaveFormat::GenDesign => Ok((to_bytes_with_preview(d, cache)?, Vec::new())),
     }
 }
 
 /// The path a save writes to: a `.idml` name as given (written as IDML, see [`bytes_for_path`]),
-/// any other with the `.designcraft` extension added when it lacks it
+/// any other with the `.gendesign` extension added when it lacks it
 /// ([`with_document_extension`]).
 pub fn with_save_extension(path: &str) -> String {
     match crate::SaveFormat::of_path(path) {
         crate::SaveFormat::Idml => path.to_string(),
-        crate::SaveFormat::Designcraft => with_document_extension(path),
+        crate::SaveFormat::GenDesign => with_document_extension(path),
     }
 }
 
@@ -130,10 +130,10 @@ pub fn from_bytes(b: &[u8]) -> Result<Document> {
     load_bytes(b).map(|(d, _)| d)
 }
 
-/// Read `.designcraft` bytes and repair what a hand-edited file can get wrong without failing the
+/// Read `.gendesign` bytes and repair what a hand-edited file can get wrong without failing the
 /// open, with a warning for each repair.
 pub(super) fn load_bytes(b: &[u8]) -> Result<(Document, Vec<String>)> {
-    let mut d = designcraft_format::load(b).map_err(|e| EngineError::Other(e.to_string()))?;
+    let mut d = gendesign_format::load(b).map_err(|e| EngineError::Other(e.to_string()))?;
     let warnings = d.fix_parent_bases();
     Ok((d, warnings))
 }
@@ -172,10 +172,10 @@ mod extension_tests {
 
     #[test]
     fn the_document_extension_is_added_when_missing_or_different() {
-        assert_eq!(with_document_extension("/a/Brochure"), "/a/Brochure.designcraft");
-        assert_eq!(with_document_extension("/a/Brochure.idml"), "/a/Brochure.idml.designcraft");
-        assert_eq!(with_document_extension("/a/v1.2 Brochure"), "/a/v1.2 Brochure.designcraft");
-        assert_eq!(with_document_extension("/a/Brochure.DesignCraft"), "/a/Brochure.DesignCraft");
+        assert_eq!(with_document_extension("/a/Brochure"), "/a/Brochure.gendesign");
+        assert_eq!(with_document_extension("/a/Brochure.idml"), "/a/Brochure.idml.gendesign");
+        assert_eq!(with_document_extension("/a/v1.2 Brochure"), "/a/v1.2 Brochure.gendesign");
+        assert_eq!(with_document_extension("/a/Brochure.GenDesign"), "/a/Brochure.GenDesign");
         assert_eq!(with_document_extension("/a/.."), "/a/..");
     }
 
@@ -188,13 +188,13 @@ mod extension_tests {
         s.execute("file.new", &json!({})).unwrap();
 
         let bare = dir.join("Brochure");
-        let written = dir.join("Brochure.designcraft");
+        let written = dir.join("Brochure.gendesign");
         let r = s.execute("file.saveAs", &json!({"path": bare.to_string_lossy()})).unwrap();
         assert_eq!(r["path"], json!(written.to_string_lossy()), "{r}");
         assert!(written.is_file() && !bare.exists());
         assert_eq!(s.doc().unwrap().path.as_deref(), written.to_str());
         let r = s.execute("file.saveACopy", &json!({"path": dir.join("Copy").to_string_lossy()})).unwrap();
-        assert_eq!(r["path"], json!(dir.join("Copy.designcraft").to_string_lossy()), "{r}");
+        assert_eq!(r["path"], json!(dir.join("Copy.gendesign").to_string_lossy()), "{r}");
 
         // A native file without the extension opens, and Save writes back to that same file.
         std::fs::rename(&written, &bare).unwrap();
@@ -206,7 +206,7 @@ mod extension_tests {
 
         // An IDML package without the extension opens as IDML, unsaved.
         let idml = dir.join("Package");
-        std::fs::write(&idml, designcraft_idml::export_idml(&s.doc().unwrap().doc)).unwrap();
+        std::fs::write(&idml, gendesign_idml::export_idml(&s.doc().unwrap().doc)).unwrap();
         assert!(is_document(&std::fs::read(&idml).unwrap()) && is_document(&std::fs::read(&bare).unwrap()));
         // The start of the file is enough.
         for path in [&idml, &bare] {
@@ -220,7 +220,7 @@ mod extension_tests {
         std::fs::write(&notes, b"plain text").unwrap();
         assert!(!is_document(b"plain text"));
         let e = t.execute("file.open", &json!({"path": notes.to_string_lossy()})).unwrap_err();
-        assert!(e.to_string().contains("not a DesignCraft or IDML file"), "{e}");
+        assert!(e.to_string().contains("not a GenDesign or IDML file"), "{e}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

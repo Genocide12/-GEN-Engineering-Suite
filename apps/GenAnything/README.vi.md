@@ -3,14 +3,14 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/genart-logo-white.svg">
+      <img alt="GenArt" src="docs/brand/genart-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Biểu tượng Craft Anything: một con quạ khắc trên ô gạch xanh">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.genanything.png" width="128" height="128" alt="Biểu tượng Craft Anything: một con quạ khắc trên ô gạch xanh">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -33,12 +33,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng ArtCraft trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng GenArt trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#tai-xuong"><b>Tải Craft Anything</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
+  <a href="https://getartcraft.com/">GenArt</a> ·
   <a href="https://getartcraft.com/apps">Tất cả ứng dụng Crafting</a>
 </p>
 
@@ -51,7 +51,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft là cộng đồng nghệ sĩ thuộc mọi lĩnh vực.** Họa sĩ, nhiếp ảnh gia,
+> **GenArt là cộng đồng nghệ sĩ thuộc mọi lĩnh vực.** Họa sĩ, nhiếp ảnh gia,
 > nhà làm phim, họa sĩ minh họa, nhà thiết kế, họa sĩ hoạt hình, người yêu thích,
 > và cả những người mới cầm bút tuần trước. Nếu bạn làm ra thứ gì đó, bạn là một trong số chúng tôi. **[Hãy ghé chào chúng tôi trên Discord](https://discord.gg/artcraft).**
 
@@ -172,13 +172,13 @@ Mỗi công cụ cũng là một lệnh con của CLI và một MCP tool, để 
 toàn bộ quá trình tái dựng mà không cần ứng dụng:
 
 ```sh
-craft-anything-cli commands                                   # every tool, by toolset
-craft-anything-cli mcp                                        # serve them to any MCP client
-craft-anything-cli rebuild https://example.com "Recreate this website"
+genanything-cli commands                                   # every tool, by toolset
+genanything-cli mcp                                        # serve them to any MCP client
+genanything-cli rebuild https://example.com "Recreate this website"
 ```
 
 Kết quả là các bản ghi bằng chứng kèm độ tin cậy, độ bao phủ và giới hạn của chúng; kết quả lớn trả về
-bản tóm tắt trước rồi phân trang bằng `core_evidence_browse`. `craft-anything-cli setup`
+bản tóm tắt trước rồi phân trang bằng `core_evidence_browse`. `genanything-cli setup`
 kết nối Craft Anything với các ứng dụng coding-agent.
 
 ## <a id="ben-trong"></a>Bên trong
@@ -202,20 +202,20 @@ sudo apt-get install build-essential libxkbcommon-dev libxkbcommon-x11-0 libwayl
 Sau đó:
 
 ```sh
-git clone https://github.com/storytold/craft-anything && cd craft-anything
-cargo run --release -p craft-anything                # the desktop app
-cargo install --path apps/craft-anything-cli         # the CLI, as `craft-anything-cli`
-craft-anything-cli doctor                            # checks the install, coding agents and engines
+git clone https://github.com/storytold/craft-anything && cd genanything
+cargo run --release -p genanything                # the desktop app
+cargo install --path apps/genanything-cli         # the CLI, as `genanything-cli`
+genanything-cli doctor                            # checks the install, coding agents and engines
 ```
 
 Việc dựng cần một coding agent đã đăng nhập trên máy tính của bạn (xem [AI](#ai)); `doctor` sẽ cho biết
 còn thiếu gì. Tái dựng từ dòng lệnh (câu hỏi được hỏi trong terminal):
 
 ```sh
-craft-anything-cli rebuild https://example.com "Recreate this website"
-craft-anything-cli rebuild - "A snake game in Rust" --rounds 1
-craft-anything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
-craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
+genanything-cli rebuild https://example.com "Recreate this website"
+genanything-cli rebuild - "A snake game in Rust" --rounds 1
+genanything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
+genanything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
 ```
 
 Dự án mới nằm trong `Documents/Craft Anything` (đổi trong Cài đặt → Chung). Mỗi thư mục dự án
@@ -269,9 +269,9 @@ Trên GitHub, [bản phát hành mới nhất](https://github.com/storytold/craf
 
 | Bản dựng | Trình cài đặt | Bản portable |
 |---|---|---|
-| x64 (64-bit Intel/AMD) | `craft-anything-<ver>-windows-x64.msi` | `craft-anything-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon và các máy tính ARM khác) | `craft-anything-<ver>-windows-arm64.msi` | `craft-anything-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `craft-anything-<ver>-windows-x86.msi` | `craft-anything-<ver>-windows-x86-portable.zip` |
+| x64 (64-bit Intel/AMD) | `genanything-<ver>-windows-x64.msi` | `genanything-<ver>-windows-x64-portable.zip` |
+| arm64 (Snapdragon và các máy tính ARM khác) | `genanything-<ver>-windows-arm64.msi` | `genanything-<ver>-windows-arm64-portable.zip` |
+| x86 (32-bit) | `genanything-<ver>-windows-x86.msi` | `genanything-<ver>-windows-x86-portable.zip` |
 
 Trình cài đặt và tệp thực thi đều được ký mã. Bản zip portable giữ cài đặt ngay cạnh ứng dụng.
 
@@ -279,29 +279,29 @@ Trình cài đặt và tệp thực thi đều được ký mã. Bản zip porta
 
 | Bản dựng | Tệp | Ghi chú |
 |---|---|---|
-| Ứng dụng, universal (Apple silicon + Intel) | `craft-anything-<ver>-macos-universal.dmg` | Đã ký và notarized |
-| Công cụ dòng lệnh, universal | `craft-anything-cli-<ver>-macos-universal.zip` | Đã ký và notarized; xem bên dưới nếu macOS chặn nó |
+| Ứng dụng, universal (Apple silicon + Intel) | `genanything-<ver>-macos-universal.dmg` | Đã ký và notarized |
+| Công cụ dòng lệnh, universal | `genanything-cli-<ver>-macos-universal.zip` | Đã ký và notarized; xem bên dưới nếu macOS chặn nó |
 
 Các phiên bản sau 0.2.0 đã gồm công cụ dòng lệnh trong ứng dụng, nên bản dựng không cần tệp
 zip riêng. Bạn chỉ cần nó khi muốn dùng dòng lệnh mà không cần ứng dụng.
 
-Tải zip từ trình duyệt có thể dừng lại với lỗi "Apple could not verify craft-anything-cli" (một chương trình đơn lẻ
+Tải zip từ trình duyệt có thể dừng lại với lỗi "Apple could not verify genanything-cli" (một chương trình đơn lẻ
 không mang theo được phiếu notarization, nên macOS phải tra cứu trực tuyến). Tải từ terminal không bị kiểm tra kiểu này,
 vì vậy hãy dùng cách sau:
 
 ```sh
 ver=0.2.0   # change this to the version you want
 curl -fLO "https://github.com/storytold/craft-anything/releases/download/v$ver/craft-anything-cli-$ver-macos-universal.zip"
-ditto -x -k "craft-anything-cli-$ver-macos-universal.zip" .
+ditto -x -k "genanything-cli-$ver-macos-universal.zip" .
 mkdir -p ~/.local/bin
-mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
-~/.local/bin/craft-anything-cli --version
+mv "genanything-cli-$ver-macos-universal/genanything-cli" ~/.local/bin/
+~/.local/bin/genanything-cli --version
 ```
 
-Để chạy nó chỉ bằng `craft-anything-cli`, hãy thêm `~/.local/bin` vào `PATH` của bạn.
+Để chạy nó chỉ bằng `genanything-cli`, hãy thêm `~/.local/bin` vào `PATH` của bạn.
 
 Nếu bạn đã có bản sao bị chặn, hãy nhấn Done (không phải Move to Bin), rồi chạy
-`xattr -d com.apple.quarantine <path to craft-anything-cli>`, hoặc cho phép nó trong Cài đặt hệ thống →
+`xattr -d com.apple.quarantine <path to genanything-cli>`, hoặc cho phép nó trong Cài đặt hệ thống →
 Quyền riêng tư & Bảo mật → Mở bằng mọi cách.
 
 #### Kiểm tra bản tải về trên Mac đã được ký và notarized
@@ -311,17 +311,17 @@ chạy các lệnh sau trong Terminal (thay `<ver>` bằng phiên bản và đư
 
 ```sh
 # The disk image: "accepted" and "source=Notarized Developer ID" mean it passed
-spctl --assess --type open --context context:primary-signature -v "craft-anything-<ver>-macos-universal.dmg"
+spctl --assess --type open --context context:primary-signature -v "genanything-<ver>-macos-universal.dmg"
 # The notarization ticket is attached: prints "The validate action worked!"
-xcrun stapler validate "craft-anything-<ver>-macos-universal.dmg"
+xcrun stapler validate "genanything-<ver>-macos-universal.dmg"
 
 # The app, after you open the disk image: the signature must verify
 codesign --verify --deep --strict --verbose=2 "/Volumes/<disk image name>/Craft Anything.app"
 spctl --assess --type execute --verbose "/Volumes/<disk image name>/Craft Anything.app"
 
 # The command-line tool: a bare program can't carry a ticket, so macOS checks it online
-codesign --verify --strict --verbose=2 ~/.local/bin/craft-anything-cli
-codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
+codesign --verify --strict --verbose=2 ~/.local/bin/genanything-cli
+codesign -dv --verbose=4 ~/.local/bin/genanything-cli 2>&1 | grep Authority
 ```
 
 Các dòng `Authority` nên nêu tên chứng chỉ "Developer ID Application". Nếu kiểm tra thất bại, đừng
@@ -331,34 +331,34 @@ chạy tệp đó; hãy báo cáo kèm đầu ra và thẻ phát hành.
 
 | Định dạng | x86_64 | aarch64 (ARM64) | Ghi chú |
 |---|---|---|---|
-| AppImage | `craft-anything-<ver>-linux-x86_64.AppImage` | `craft-anything-<ver>-linux-aarch64.AppImage` | Chạy ở mọi nơi; tự cập nhật bằng [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (tệp `.zsync`) |
-| Flatpak | `craft-anything-<ver>-linux-x86_64.flatpak` | `craft-anything-<ver>-linux-aarch64.flatpak` | Chạy trong sandbox, nên không thể mở trình duyệt trên máy tính của bạn, mà việc nghiên cứu website lại cần (dùng gói khác cho việc đó); `flatpak install --user <tệp>` |
-| Debian/Ubuntu | `craft-anything-<ver>-linux-x86_64.deb` | `craft-anything-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `craft-anything-<ver>-linux-x86_64.rpm` | `craft-anything-<ver>-linux-aarch64.rpm` | |
-| Tarball | `craft-anything-<ver>-linux-x86_64.tar.gz` | `craft-anything-<ver>-linux-aarch64.tar.gz` | Giải nén ở bất cứ đâu |
+| AppImage | `genanything-<ver>-linux-x86_64.AppImage` | `genanything-<ver>-linux-aarch64.AppImage` | Chạy ở mọi nơi; tự cập nhật bằng [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (tệp `.zsync`) |
+| Flatpak | `genanything-<ver>-linux-x86_64.flatpak` | `genanything-<ver>-linux-aarch64.flatpak` | Chạy trong sandbox, nên không thể mở trình duyệt trên máy tính của bạn, mà việc nghiên cứu website lại cần (dùng gói khác cho việc đó); `flatpak install --user <tệp>` |
+| Debian/Ubuntu | `genanything-<ver>-linux-x86_64.deb` | `genanything-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `genanything-<ver>-linux-x86_64.rpm` | `genanything-<ver>-linux-aarch64.rpm` | |
+| Tarball | `genanything-<ver>-linux-x86_64.tar.gz` | `genanything-<ver>-linux-aarch64.tar.gz` | Giải nén ở bất cứ đâu |
 
-RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, chỉ có tarball.
+RISC-V (riscv64): `genanything-<ver>-linux-riscv64.tar.gz`, chỉ có tarball.
 
 AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 `<AppImage> --cli mcp` cho MCP client), hoặc tạo một liên kết tới AppImage với tên
-`craft-anything-cli` rồi chạy liên kết đó.
+`genanything-cli` rồi chạy liên kết đó.
 
 ### FreeBSD
 
 | Bản dựng | Tệp |
 |---|---|
-| x86_64 | `craft-anything-<ver>-freebsd-x86_64.tar.gz` |
+| x86_64 | `genanything-<ver>-freebsd-x86_64.tar.gz` |
 
 ### Web (WebAssembly)
 
 | Bản dựng | Tệp | Ghi chú |
 |---|---|---|
-| Trình xem trên trình duyệt | `craft-anything-web-<ver>.zip` | Cho biết một tệp là gì, ngay trong trình duyệt (tệp không bao giờ rời khỏi trình duyệt); lưu trữ thư mục trên bất kỳ máy chủ web tĩnh nào ([packaging/web/README.md](packaging/web/README.md)) |
+| Trình xem trên trình duyệt | `genanything-web-<ver>.zip` | Cho biết một tệp là gì, ngay trong trình duyệt (tệp không bao giờ rời khỏi trình duyệt); lưu trữ thư mục trên bất kỳ máy chủ web tĩnh nào ([packaging/web/README.md](packaging/web/README.md)) |
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng ArtCraft trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng GenArt trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">Cùng làm ra thứ gì đó với chúng tôi</h3>
@@ -371,8 +371,8 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
+  <a href="https://discord.gg/artcraft"><b>discord.gg/genart</b></a> ·
+  <a href="https://getartcraft.com/">getgenart.com</a> ·
   <a href="https://getartcraft.com/apps">Các ứng dụng Crafting</a> ·
   <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
@@ -383,29 +383,29 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 
 | | Ứng dụng | Dùng để làm gì | Mã nguồn | Tìm hiểu thêm |
 |:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Chỉnh sửa ảnh: layer, mặt nạ, chữ và tệp PSD thật | [GitHub](https://github.com/storytold/photocraft) | [Trang web](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Minh họa vector | [GitHub](https://github.com/storytold/vectorcraft) | [Trang web](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Chỉnh sửa video, màu sắc và âm thanh | [GitHub](https://github.com/storytold/filmcraft) | [Trang web](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Thư viện ảnh và phát triển ảnh raw | [GitHub](https://github.com/storytold/lightcraft) | [Trang web](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Đọc, sắp xếp và bảo vệ PDF | [GitHub](https://github.com/storytold/pdfcraft) | [Trang web](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Đồ họa chuyển động và hiệu ứng hình ảnh | [GitHub](https://github.com/storytold/effectcraft) | [Trang web](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Dàn trang và xuất bản | [GitHub](https://github.com/storytold/designcraft) | [Trang web](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Thiết kế giao diện và tạo mẫu | [GitHub](https://github.com/storytold/figcraft) | [Trang web](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Soạn thảo văn bản và tài liệu | [GitHub](https://github.com/storytold/wordcraft) | [Trang web](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Ghi âm và chỉnh sửa âm thanh | [GitHub](https://github.com/storytold/soundcraft) | [Trang web](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Thuyết trình và slide | [GitHub](https://github.com/storytold/deckcraft) | [Trang web](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Thiết kế có sự hỗ trợ của máy tính | [GitHub](https://github.com/storytold/cadcraft) | [Trang web](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Bảng tính và dữ liệu | [GitHub](https://github.com/storytold/gridcraft) | [Trang web](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | Vẽ texture 3D | [GitHub](https://github.com/storytold/texturecraft) | [Trang web](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **GenPhoto** | Chỉnh sửa ảnh: layer, mặt nạ, chữ và tệp PSD thật | [GitHub](https://github.com/storytold/photocraft) | [Trang web](https://getartcraft.com/apps/photocraft) |
+| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **GenVector** | Minh họa vector | [GitHub](https://github.com/storytold/vectorcraft) | [Trang web](https://getartcraft.com/apps/vectorcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **GenFilm** | Chỉnh sửa video, màu sắc và âm thanh | [GitHub](https://github.com/storytold/filmcraft) | [Trang web](https://getartcraft.com/apps/filmcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **GenLight** | Thư viện ảnh và phát triển ảnh raw | [GitHub](https://github.com/storytold/lightcraft) | [Trang web](https://getartcraft.com/apps/lightcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **GenPDF** | Đọc, sắp xếp và bảo vệ PDF | [GitHub](https://github.com/storytold/pdfcraft) | [Trang web](https://getartcraft.com/apps/pdfcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **GenEffect** | Đồ họa chuyển động và hiệu ứng hình ảnh | [GitHub](https://github.com/storytold/effectcraft) | [Trang web](https://getartcraft.com/apps/effectcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **GenDesign** | Dàn trang và xuất bản | [GitHub](https://github.com/storytold/designcraft) | [Trang web](https://getartcraft.com/apps/designcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **GenFig** | Thiết kế giao diện và tạo mẫu | [GitHub](https://github.com/storytold/figcraft) | [Trang web](https://getartcraft.com/apps/figcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **GenWord** | Soạn thảo văn bản và tài liệu | [GitHub](https://github.com/storytold/wordcraft) | [Trang web](https://getartcraft.com/apps/wordcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **GenSound** | Ghi âm và chỉnh sửa âm thanh | [GitHub](https://github.com/storytold/soundcraft) | [Trang web](https://getartcraft.com/apps/soundcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **GenDeck** | Thuyết trình và slide | [GitHub](https://github.com/storytold/deckcraft) | [Trang web](https://getartcraft.com/apps/deckcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **GenCAD** | Thiết kế có sự hỗ trợ của máy tính | [GitHub](https://github.com/storytold/cadcraft) | [Trang web](https://getartcraft.com/apps/cadcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GenGrid** | Bảng tính và dữ liệu | [GitHub](https://github.com/storytold/gridcraft) | [Trang web](https://getartcraft.com/apps/gridcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **GenTexture** | Vẽ texture 3D | [GitHub](https://github.com/storytold/texturecraft) | [Trang web](https://getartcraft.com/apps/texturecraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | Vật liệu thủ tục dựa trên node | [GitHub](https://github.com/storytold/materialcraft) | [Trang web](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | Xem bất kỳ phần mềm nào hoạt động ra sao, rồi tự dựng của riêng bạn | [GitHub](https://github.com/storytold/craft-anything) | [Trang web](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | CAD 3D tham số của Tangency Labs (ứng dụng cộng đồng) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
+| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **GenSolid** | CAD 3D tham số của Tangency Labs (ứng dụng cộng đồng) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
 
 ## <a id="giay-phep-va-ghi-cong"></a>Giấy phép và ghi công
 
 Craft Anything được cấp phép kép theo [MIT](LICENSE-MIT) hoặc [Apache-2.0](LICENSE-APACHE), tùy bạn chọn.
-Bản quyền (c) 2026 ArtCraft Team và các contributor của Craft Anything. Các thông báo bắt buộc có trong [NOTICE](NOTICE).
+Bản quyền (c) 2026 GenArt Team và các contributor của Craft Anything. Các thông báo bắt buộc có trong [NOTICE](NOTICE).
 
 Phông chữ, biểu tượng, hình ảnh và tài sản khác đi kèm giữ giấy phép mở riêng của chúng; từng tài sản được liệt kê
 kèm tác giả, nguồn và giấy phép trong [ATTRIBUTION.md](ATTRIBUTION.md).
@@ -413,14 +413,14 @@ kèm tác giả, nguồn và giấy phép trong [ATTRIBUTION.md](ATTRIBUTION.md)
 Ảnh chụp màn hình cho thấy các dự án mẫu được tạo ra cho chúng: example.com, một trò chơi rắn và một chương trình
 máy tính nhỏ.
 
-Tên ArtCraft, wordmark và logo trong [`docs/brand/`](docs/brand/) là thương hiệu của
-ArtCraft Team và không thuộc giấy phép này. Chúng chỉ được dùng nguyên vẹn, và chỉ như
+Tên GenArt, wordmark và logo trong [`docs/brand/`](docs/brand/) là thương hiệu của
+GenArt Team và không thuộc giấy phép này. Chúng chỉ được dùng nguyên vẹn, và chỉ như
 một phần của kho lưu trữ này và Craft Anything, theo [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Fork và phiên bản sửa đổi phải gỡ bỏ chúng.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Được thực hiện bởi đội ngũ <a href="https://getartcraft.com/">ArtCraft</a> và cộng đồng.</sub>
+  <a href="https://getartcraft.com/"><img alt="GenArt" src="docs/brand/genart-mark.svg" width="28"></a><br>
+  <sub>Được thực hiện bởi đội ngũ <a href="https://getartcraft.com/">GenArt</a> và cộng đồng.</sub>
 </p>
 
 ---

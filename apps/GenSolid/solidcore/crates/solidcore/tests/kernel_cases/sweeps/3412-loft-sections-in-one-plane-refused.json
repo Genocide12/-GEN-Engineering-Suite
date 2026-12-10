@@ -9,7 +9,7 @@
     "refusal": "loft sections 1 and 2 lie in the same plane",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#3412"
+      "tangency-labs/gensolid#3412"
     ],
     "what": "a loft through two circles drawn on the same plane (no volume between them; it built a flat zero-volume body and reported success)"
   },
@@ -28,7 +28,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3412"
+    "tangency-labs/gensolid#3412"
   ],
   "traced_ops": [],
   "ungraded": [],

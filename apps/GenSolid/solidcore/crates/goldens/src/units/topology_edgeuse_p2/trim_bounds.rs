@@ -454,7 +454,7 @@ fn gaps(name: &str) -> BTreeMap<u32, Gap> {
 /// The metric is the same-parameter gap: the surface at the trim's point for `t` against
 /// the edge's curve at the same `t`. It is stricter than what an edge tolerance bounds,
 /// the distance of the trim's image from the edge's curve, which the read's kept-trim cover
-/// (tangency-labs/solidcraft#19295, `topology::brep::p2::cover_kept_uv_trim_curves`)
+/// (tangency-labs/gensolid#19295, `topology::brep::p2::cover_kept_uv_trim_curves`)
 /// encloses for every kept trim, raising the edge's tolerance to it where it is farther.
 /// "Out of tolerance" here is by the same-parameter metric only: a trim pinned out below
 /// can lie within its edge's tolerance as a curve (`LShape_I.smb`'s trims of edge uses 242

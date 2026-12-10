@@ -74,7 +74,7 @@ From the repository root:
 ```sh
 cd frontend
 npm ci
-npm run perf:desktop -- --output /tmp/artcraft-perf-current --smoke-imports
+npm run perf:desktop -- --output /tmp/genart-perf-current --smoke-imports
 ```
 
 The default browser is an installed Google Chrome (`--channel chrome`). The
@@ -88,12 +88,12 @@ For this particular two-module change, reproduce the original implementation
 without replacing local source files:
 
 ```sh
-npm run perf:desktop -- --output /tmp/artcraft-perf-before \
+npm run perf:desktop -- --output /tmp/genart-perf-before \
   --baseline-ref 780e4494e995163fed1d677b88c3cf03b3fca63c
-npm run perf:desktop -- --output /tmp/artcraft-perf-after --smoke-imports
+npm run perf:desktop -- --output /tmp/genart-perf-after --smoke-imports
 node tools/performance/compare.mjs \
-  /tmp/artcraft-perf-before/results.json \
-  /tmp/artcraft-perf-after/results.json
+  /tmp/genart-perf-before/results.json \
+  /tmp/genart-perf-after/results.json
 ```
 
 `--baseline-ref` overlays **only** `MainApp.tsx` and `pages/Stores/TabState.ts`
@@ -110,14 +110,14 @@ Useful options:
 
 ```sh
 # Build in a restricted shell, then run where browser/server use is allowed.
-npm run perf:desktop -- --output /tmp/artcraft-perf-current --build-only
-npm run perf:desktop -- --output /tmp/artcraft-perf-current --skip-build
+npm run perf:desktop -- --output /tmp/genart-perf-current --build-only
+npm run perf:desktop -- --output /tmp/genart-perf-current --skip-build
 
 # More samples; seven is the default.
-npm run perf:desktop -- --output /tmp/artcraft-perf-current --runs 15
+npm run perf:desktop -- --output /tmp/genart-perf-current --runs 15
 
 # Correctness checks for the navigation change.
-npx vitest run --config apps/artcraft/vitest.config.ts
+npx vitest run --config apps/genart/vitest.config.ts
 ```
 
 Do not use `--skip-build` after changing app code; it intentionally measures
@@ -163,7 +163,7 @@ until the destination heading/canvas exists and two animation frames have
 passed. This is a **rendering-opportunity proxy**, not proof of GPU presentation
 or of every asynchronous image decode completing. In particular, the old
 return path could still be decoding images after the canvas first appeared.
-Tab measurements also create `artcraft:tab:APPS` and `artcraft:tab:2D` User
+Tab measurements also create `genart:tab:APPS` and `genart:tab:2D` User
 Timing entries in the benchmark page.
 
 The runner calls the same store action used by navigation UI. It excludes

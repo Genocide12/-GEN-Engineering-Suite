@@ -5,21 +5,21 @@ use egui::accesskit::Role;
 use egui::{Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::Path;
+use genphoto_doc::Path;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 const SAVED: &str = "Path 1";
 
 /// The issue's document: 800 x 600, a pixel layer 100,100-300,250 (active), and the saved path "Path 1" (a square
 /// 100,300-300,500 and a triangle 400,300 / 600,300 / 500,500) shown in the Paths panel, with Path Selection.
 fn harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Pixels"})).unwrap();
     app.run("select.rect", json!({"x": 100, "y": 100, "width": 200, "height": 150})).unwrap();
@@ -34,8 +34,8 @@ fn harness() -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(800.0, 1600.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::properties::panel(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::panels::properties::panel(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }
@@ -125,7 +125,7 @@ fn a_typed_width_of_zero_keeps_at_least_one_pixel() {
 
 /// A pixel layer whose vector mask is the square and the triangle, the mask targeted, with Path Selection.
 fn masked_harness() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.run("layer.new.layer", json!({"name": "Masked"})).unwrap();
     let square = json!({"closed": true, "knots": [[100, 300], [300, 300], [300, 500], [100, 500]]});
@@ -137,8 +137,8 @@ fn masked_harness() -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(800.0, 1600.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::properties::panel(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::panels::properties::panel(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

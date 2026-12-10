@@ -1,4 +1,4 @@
-//! Registration hub of the GPU port packages (texturecraft #713: nothing the viewport composites
+//! Registration hub of the GPU port packages (gentexture #713: nothing the viewport composites
 //! stays on the CPU). Package 0 created this file and it is frozen: a package edits its own
 //! module and WGSL file, never this one. Every hook below already calls each package, so a
 //! package's work lands in its own file only.
@@ -36,7 +36,7 @@
 
 use std::ops::Range;
 
-use texturecraft_core::{Effect, Filter, TextureSet};
+use gentexture_core::{Effect, Filter, TextureSet};
 
 use super::{CompositeProgram, NEIGHBOURHOOD_OPCODE, NOOP_EFFECT_OPCODE, Operation, ProceduralInputs, brush, fill_projection, lighting, point, stack, udim};
 use crate::gpu_neighbourhood::{box_family, gather};
@@ -207,7 +207,7 @@ pub(super) fn check_set(set: &TextureSet, mask_preview: bool) -> Result<(), &'st
     }
 
     if set.iter_formats().any(|(channel, format)| {
-        use texturecraft_core::ChannelFormat;
+        use gentexture_core::ChannelFormat;
         !channel.is_shaded()
             || (channel.components() == 3 && format.is_grey())
             || matches!(format, ChannelFormat::L8 | ChannelFormat::Rgb8 | ChannelFormat::Srgb8)
@@ -295,8 +295,8 @@ pub(super) fn library_still_on_cpu() -> Vec<(&'static str, &'static str)> {
 mod tests {
     use std::collections::BTreeMap;
 
-    use texturecraft_compose::PixelStore;
-    use texturecraft_core::{
+    use gentexture_compose::PixelStore;
+    use gentexture_core::{
         BlendMode, Channel, ChannelBlend, ContentsOffset, EffectKind, Fill, Filter, Layer, LayerKind, Mask, MaskBackground, Project, Source, TextureSet,
     };
 
@@ -415,7 +415,7 @@ mod tests {
         let mut layer = Layer::new(owner, "Surface", LayerKind::Fill(Fill { sources, ..Default::default() }), &channels);
         layer.content_effects.push(effect(EffectKind::Filter(Filter::HighPass {
             radius: 64.0,
-            space: texturecraft_core::HighpassSpace::Working,
+            space: gentexture_core::HighpassSpace::Working,
             alpha: false,
         })));
         let mut mask = Mask::new(MaskBackground::White);
@@ -457,11 +457,11 @@ mod tests {
     fn a_wrapping_stage_over_a_lower_stage_matches_the_cpu_at_the_corner() {
         use std::sync::Arc;
 
-        use texturecraft_compose::eval::{Composite, Inputs, composite_tiles, mask_image};
-        use texturecraft_compose::{BakedMaps, DisplayKind, ImageRes, ImageStore, tile_bytes};
-        use texturecraft_core::{BakedMap, Effect, GeneratorKind};
-        use texturecraft_geom::{UvGBuffer, primitives};
-        use texturecraft_texel::{TILE, TileImage, to_u16};
+        use gentexture_compose::eval::{Composite, Inputs, composite_tiles, mask_image};
+        use gentexture_compose::{BakedMaps, DisplayKind, ImageRes, ImageStore, tile_bytes};
+        use gentexture_core::{BakedMap, Effect, GeneratorKind};
+        use gentexture_geom::{UvGBuffer, primitives};
+        use gentexture_texel::{TILE, TileImage, to_u16};
 
         use crate::gpu_composite::CompositeRegion;
         use crate::gpu_composite::oracle::headless;
@@ -552,7 +552,7 @@ mod tests {
         gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, &program).unwrap();
         let full = read(&gpu);
         for &(tx, ty) in &tiles {
-            let expected = tile_bytes(&oracle, &baked, texturecraft_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
+            let expected = tile_bytes(&oracle, &baked, gentexture_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
             for (y, row) in expected.as_chunks::<{ TILE as usize * 4 }>().0.iter().enumerate() {
                 let start = ((ty * TILE + y as u32) * SIZE + tx * TILE) as usize * 4;
                 for (x, (gpu, cpu)) in full[start..start + row.len()].as_chunks::<4>().0.iter().zip(row.as_chunks::<4>().0).enumerate() {
@@ -586,11 +586,11 @@ mod tests {
     fn whole_set_stages_match_the_cpu_through_the_pre_pass() {
         use std::sync::Arc;
 
-        use texturecraft_compose::eval::{Composite, Inputs, composite_tiles, mask_image};
-        use texturecraft_compose::{BakedMaps, DisplayKind, ImageStore, tile_bytes};
-        use texturecraft_core::Effect;
-        use texturecraft_geom::{UvGBuffer, primitives};
-        use texturecraft_texel::{TILE, TileImage, to_u16};
+        use gentexture_compose::eval::{Composite, Inputs, composite_tiles, mask_image};
+        use gentexture_compose::{BakedMaps, DisplayKind, ImageStore, tile_bytes};
+        use gentexture_core::Effect;
+        use gentexture_geom::{UvGBuffer, primitives};
+        use gentexture_texel::{TILE, TileImage, to_u16};
 
         use crate::gpu_composite::CompositeRegion;
         use crate::gpu_composite::oracle::headless;
@@ -680,7 +680,7 @@ mod tests {
             gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, &compile(None, false)).unwrap();
             let full = read(&gpu);
             for &(tx, ty) in &tiles {
-                let expected = tile_bytes(&oracle, &baked, texturecraft_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
+                let expected = tile_bytes(&oracle, &baked, gentexture_core::AoMixing::Multiply, DisplayKind::BaseColor, tx, ty);
                 for (y, row) in expected.as_chunks::<{ TILE as usize * 4 }>().0.iter().enumerate() {
                     let start = ((ty * TILE + y as u32) * SIZE + tx * TILE) as usize * 4;
                     for (x, (gpu, cpu)) in full[start..start + row.len()].as_chunks::<4>().0.iter().zip(row.as_chunks::<4>().0).enumerate() {
@@ -711,9 +711,9 @@ mod tests {
         use std::sync::Arc;
         use std::time::Instant;
 
-        use texturecraft_core::Effect;
-        use texturecraft_geom::{UvGBuffer, primitives};
-        use texturecraft_texel::to_u16;
+        use gentexture_core::Effect;
+        use gentexture_geom::{UvGBuffer, primitives};
+        use gentexture_texel::to_u16;
 
         use crate::gpu_composite::oracle::headless;
         use crate::gpu_neighbourhood::{NeighbourhoodFilter, WHOLE_SET_TEST_REACH};
@@ -745,7 +745,7 @@ mod tests {
                     paint.set(x, y, &[to_u16(0.8), to_u16(0.25), to_u16(0.4), u16::MAX]);
                 }
             }
-            let reach = NeighbourhoodFilter::new(&blur, size, size, 1.0, Some(texturecraft_core::ChannelKind::Color)).unwrap().reach();
+            let reach = NeighbourhoodFilter::new(&blur, size, size, 1.0, Some(gentexture_core::ChannelKind::Color)).unwrap().reach();
             gpu.renderer.set_texture_sets(&gpu.device, &gpu.queue, &[((size, size), 0)], 1);
             for whole in [false, true] {
                 WHOLE_SET_TEST_REACH.set(whole.then_some(reach));
@@ -776,9 +776,9 @@ mod tests {
     fn a_large_halo_stack_composites_at_4k_with_the_adapter_limits() {
         use std::sync::Arc;
 
-        use texturecraft_core::Effect;
-        use texturecraft_geom::{UvGBuffer, primitives};
-        use texturecraft_texel::to_u16;
+        use gentexture_core::Effect;
+        use gentexture_geom::{UvGBuffer, primitives};
+        use gentexture_texel::to_u16;
 
         use crate::gpu_composite::oracle::headless;
 
@@ -810,9 +810,9 @@ mod tests {
     fn stack_reads_images_and_inputs_reach_the_shader() {
         use std::sync::Arc;
 
-        use texturecraft_compose::{BakedMaps, DisplayKind, ImageRes, ImageStore};
-        use texturecraft_core::{Effect, Projection, Sampling};
-        use texturecraft_geom::{UvGBuffer, primitives};
+        use gentexture_compose::{BakedMaps, DisplayKind, ImageRes, ImageStore};
+        use gentexture_core::{Effect, Projection, Sampling};
+        use gentexture_geom::{UvGBuffer, primitives};
 
         use crate::gpu_composite::oracle::headless;
         use crate::readback::Readback;
@@ -915,10 +915,10 @@ mod tests {
     fn late_bound_hooks_reach_the_shader() {
         use std::sync::Arc;
 
-        use texturecraft_compose::environment_sh::EnvironmentSh;
-        use texturecraft_compose::{BakedMaps, ImageStore};
-        use texturecraft_core::{BakedMap, Effect};
-        use texturecraft_geom::{Mesh, UvGBuffer, primitives};
+        use gentexture_compose::environment_sh::EnvironmentSh;
+        use gentexture_compose::{BakedMaps, ImageStore};
+        use gentexture_core::{BakedMap, Effect};
+        use gentexture_geom::{Mesh, UvGBuffer, primitives};
 
         use crate::gpu_composite::oracle::headless;
         use crate::readback::Readback;
@@ -1009,14 +1009,14 @@ mod tests {
         inputs(&plane, &mut program, None);
         let (reference, _) = project_with(EffectKind::Fill {
             source: Source::Uniform([0.6; 3]),
-            projection: texturecraft_core::Projection::default(),
-            sampling: texturecraft_core::Sampling::SAVED_BEFORE,
+            projection: gentexture_core::Projection::default(),
+            sampling: gentexture_core::Sampling::SAVED_BEFORE,
         });
         let mut expected = CompositeProgram::try_compile_region(&reference, &PixelStore::default(), 0, None).unwrap();
         inputs(&plane, &mut expected, None);
         let base_color = |gpu: &mut crate::headless::Headless, program: &CompositeProgram| {
             gpu.renderer.composite_on_gpu(&gpu.device, &gpu.queue, 0, program).unwrap();
-            let texture = gpu.renderer.display_textures()[0][texturecraft_compose::DisplayKind::BaseColor as usize];
+            let texture = gpu.renderer.display_textures()[0][gentexture_compose::DisplayKind::BaseColor as usize];
             Readback::blocking(&gpu.device, &gpu.queue, texture).unwrap().2
         };
         let expected = base_color(&mut gpu, &expected);
@@ -1046,17 +1046,17 @@ mod tests {
         }
 
         // A 2 × 2 image read bilinearly without wrapping, as the CPU's BilinearSharp single image
-        let image = Arc::new(texturecraft_compose::ImageRes::new(2, 2, [51.0, 102.0, 204.0, 153.0].map(|v: f32| [v / 255.0, 0.0, 0.0, 1.0]).to_vec(), false));
+        let image = Arc::new(gentexture_compose::ImageRes::new(2, 2, [51.0, 102.0, 204.0, 153.0].map(|v: f32| [v / 255.0, 0.0, 0.0, 1.0]).to_vec(), false));
         let images = ImageStore::from([("probe".into(), image.clone())]);
         let mut program = build(9, 0.0, 0.0);
         let gbuf = Arc::new(UvGBuffer::new(&plane, 0, SIZE, SIZE));
         program.set_surface_inputs(&plane, &gbuf, None).unwrap();
         program.set_tile_images(&images);
         let gray = mask_gray(&mut gpu, &program);
-        let sampling = texturecraft_core::Sampling {
-            filtering: texturecraft_core::Filtering::BilinearSharp,
-            wrap: texturecraft_core::UvWrap::None,
-            ..texturecraft_core::Sampling::SAVED_BEFORE
+        let sampling = gentexture_core::Sampling {
+            filtering: gentexture_core::Filtering::BilinearSharp,
+            wrap: gentexture_core::UvWrap::None,
+            ..gentexture_core::Sampling::SAVED_BEFORE
         };
         for (index, &actual) in gray.iter().enumerate() {
             let (x, y) = (index as u32 % SIZE, index as u32 / SIZE);
@@ -1069,7 +1069,7 @@ mod tests {
     /// layer's content stacks; any other mask stays before them.
     #[test]
     fn a_mask_reading_its_layer_follows_the_content_stacks() {
-        use texturecraft_core::Effect;
+        use gentexture_core::Effect;
 
         let stages = |own: bool| {
             let mut project = Project::new("Order", "builtin:plane");
@@ -1109,8 +1109,8 @@ mod tests {
     fn bake_rows_only_when_asked_and_pbr_validate_in_masks() {
         use std::sync::Arc;
 
-        use texturecraft_compose::BakedMaps;
-        use texturecraft_core::{BakedMap, Effect, PbrValidate};
+        use gentexture_compose::BakedMaps;
+        use gentexture_core::{BakedMap, Effect, PbrValidate};
 
         let mut baked = BakedMaps { resolution: 4, ..Default::default() };
         baked.maps.insert(BakedMap::AmbientOcclusion, Arc::new(vec![0.7; 16]));

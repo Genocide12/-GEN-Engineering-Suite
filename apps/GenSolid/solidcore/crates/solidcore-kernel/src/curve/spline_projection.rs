@@ -1,6 +1,6 @@
 //! Exact interval extraction and control-budget splitting for projected splines.
 //!
-//! Not upstream: moved from SolidCraft's spline projection. Boehm insertion keeps
+//! Not upstream: moved from GenSolid's spline projection. Boehm insertion keeps
 //! both blend factors as knot differences, retaining small factors beside heavy weights.
 //! References: Piegl and Tiller, The NURBS Book, A5.1 and §5.3.
 //! Deviations: no upstream counterpart. No recursion; degree and net sizes are bounded.

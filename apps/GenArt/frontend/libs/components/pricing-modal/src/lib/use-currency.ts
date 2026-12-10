@@ -25,8 +25,8 @@ interface FrankfurterResponse {
 // Constants
 // ---------------------------------------------------------------------------
 
-const LOCAL_STORAGE_KEY = "artcraft_preferred_currency";
-const RATES_CACHE_KEY = "artcraft_currency_rates";
+const LOCAL_STORAGE_KEY = "genart_preferred_currency";
+const RATES_CACHE_KEY = "genart_currency_rates";
 const RATES_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
 
 export const CURRENCY_OPTIONS: CurrencyOption[] = [

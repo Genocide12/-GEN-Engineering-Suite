@@ -157,7 +157,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "timeline.group of a sketch and its cut into a folder changes no geometry",
   "why_not": []

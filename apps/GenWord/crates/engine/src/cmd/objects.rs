@@ -4,11 +4,11 @@
 //! caret). Picture adjustments re-encode the bitmap (originals are kept for Reset Picture).
 
 use serde_json::{Value, json};
-use wordcraft_doc::graphic::GraphicKind;
-use wordcraft_doc::para::{Float, InlineObject, Wrap, WrapText};
-use wordcraft_doc::props::{Rgb, TextVert, VAlign};
-use wordcraft_doc::{Pos, StoryRef, TextBody};
-use wordcraft_geom::Spin;
+use genword_doc::graphic::GraphicKind;
+use genword_doc::para::{Float, InlineObject, Wrap, WrapText};
+use genword_doc::props::{Rgb, TextVert, VAlign};
+use genword_doc::{Pos, StoryRef, TextBody};
+use genword_geom::Spin;
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};

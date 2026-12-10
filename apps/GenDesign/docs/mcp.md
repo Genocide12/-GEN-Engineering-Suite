@@ -1,43 +1,43 @@
 # MCP server
 
-`designcraft-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude and
-other agents drive DesignCraft: create documents, lay out frames and text, apply styles, place images, and look at
+`gendesign-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude and
+other agents drive GenDesign: create documents, lay out frames and text, apply styles, place images, and look at
 the result as PNG images. It speaks newline-delimited JSON-RPC 2.0 on stdin/stdout (protocol `2025-06-18`, also
-`2025-03-26` and `2024-11-05`); logs go to stderr. The implementation is the `designcraft-mcp` crate.
+`2025-03-26` and `2024-11-05`); logs go to stderr. The implementation is the `gendesign-mcp` crate.
 
 ## Set it up
 
 Install the CLI, then register it with your agent tool as a stdio MCP server. The MCP client starts the server
-itself; don't run `designcraft-cli mcp` in a terminal, where it would only wait for input. There are two setups:
-the agent works in the DesignCraft window you have open, or in a session of its own without a window.
+itself; don't run `gendesign-cli mcp` in a terminal, where it would only wait for input. There are two setups:
+the agent works in the GenDesign window you have open, or in a session of its own without a window.
 
 ```sh
-cargo install --path apps/designcraft-cli --locked     # copies designcraft-cli into ~/.cargo/bin
+cargo install --path apps/gendesign-cli --locked     # copies gendesign-cli into ~/.cargo/bin
 ```
 
-### In the open DesignCraft window
+### In the open GenDesign window
 
-1. In DesignCraft, open *Preferences › AI Agents* and turn on **Let AI agents use this window** (it is off until you turn
-   it on). With the suite's AI-MCP flag on, that page doesn't show the setting: the ArtCraft Launcher's
-   *Settings › AI agents* switch lets agents in instead, so turn it on there for DesignCraft. The window then listens on loopback behind a token only you can read, and publishes where in its
+1. In GenDesign, open *Preferences › AI Agents* and turn on **Let AI agents use this window** (it is off until you turn
+   it on). With the suite's AI-MCP flag on, that page doesn't show the setting: the GenArt Launcher's
+   *Settings › AI agents* switch lets agents in instead, so turn it on there for GenDesign. The window then listens on loopback behind a token only you can read, and publishes where in its
    settings folder (`agent-connection.json`, with the token in `agent-control.token` beside it). Turning it off,
    or closing the window, stops it and removes the file. **Allow Agent Control** on the same page (on by default) must stay on; off keeps agents out. **Control Port** picks the port (0: any free port).
-2. Register `designcraft-cli mcp` by the absolute path of the installed binary, with `--automation-read-root` and
+2. Register `gendesign-cli mcp` by the absolute path of the installed binary, with `--automation-read-root` and
    `--automation-write-root` set to a folder that holds the window's agent folders (by default
-   `Documents/ArtCraft/Agents/DesignCraft`, or a folder above it):
+   `Documents/GenArt/Agents/GenDesign`, or a folder above it):
 
 ```sh
-claude mcp add designcraft -- /absolute/install/root/bin/designcraft-cli mcp --automation-read-root ~/Documents/ArtCraft/Agents/DesignCraft --automation-write-root ~/Documents/ArtCraft/Agents/DesignCraft
+claude mcp add gendesign -- /absolute/install/root/bin/gendesign-cli mcp --automation-read-root ~/Documents/GenArt/Agents/GenDesign --automation-write-root ~/Documents/GenArt/Agents/GenDesign
 ```
 
 ```json
 {
   "mcpServers": {
-    "designcraft": {
-      "command": "/absolute/install/root/bin/designcraft-cli",
+    "gendesign": {
+      "command": "/absolute/install/root/bin/gendesign-cli",
       "args": ["mcp",
-               "--automation-read-root", "/home/you/Documents/ArtCraft/Agents/DesignCraft",
-               "--automation-write-root", "/home/you/Documents/ArtCraft/Agents/DesignCraft"]
+               "--automation-read-root", "/home/you/Documents/GenArt/Agents/GenDesign",
+               "--automation-write-root", "/home/you/Documents/GenArt/Agents/GenDesign"]
     }
   }
 }
@@ -51,35 +51,35 @@ and says so on stderr.
 Before every tool call the server reads `agent-connection.json` and works in the open window, so what the agent
 does shows up live; it signs in with a challenge handshake, so the token never crosses the wire, and a file a
 crashed window left behind is ignored. Agents in the window open and save files only inside the agent folders,
-by default `Documents/ArtCraft/Agents/DesignCraft` (the `agent_folders` tool says which), and can't change the agent settings
-themselves. With DesignCraft closed, the server does what *When DesignCraft Is Closed* in *Preferences › AI Agents*
-says (shown with the AI-MCP flag; by default it starts DesignCraft, when the app is installed beside the CLI, and waits
+by default `Documents/GenArt/Agents/GenDesign` (the `agent_folders` tool says which), and can't change the agent settings
+themselves. With GenDesign closed, the server does what *When GenDesign Is Closed* in *Preferences › AI Agents*
+says (shown with the AI-MCP flag; by default it starts GenDesign, when the app is installed beside the CLI, and waits
 for it): start it, work headless in those folders, or answer with an error. `--when-closed launch|headless|error`
 overrides that choice for one run; a headless session works inside the roots. While agents may not use the window (Let AI agents use this window off, or
-**Allow Agent Control** off), `designcraft-cli mcp` works headless inside the roots. Once a session works
+**Allow Agent Control** off), `gendesign-cli mcp` works headless inside the roots. Once a session works
 headless it stays headless, so documents don't move under the agent: turning the setting on or opening the window
-later doesn't move it, so restart the MCP server (reconnect it in your client) to work in the window. A window started with `designcraft --control PORT` keeps
-that channel for the whole run instead and takes no agents this way, and a DesignCraft Nightly window doesn't take agents.
+later doesn't move it, so restart the MCP server (reconnect it in your client) to work in the window. A window started with `gendesign --control PORT` keeps
+that channel for the whole run instead and takes no agents this way, and a GenDesign Nightly window doesn't take agents.
 
-Without both roots, `designcraft-cli mcp` refuses to start and asks for both flags, whatever *Preferences › AI Agents*
-or the ArtCraft Launcher's switch says. If agents are shut out during a session, its calls answer with an error
+Without both roots, `gendesign-cli mcp` refuses to start and asks for both flags, whatever *Preferences › AI Agents*
+or the GenArt Launcher's switch says. If agents are shut out during a session, its calls answer with an error
 instead of working in a session without folders.
 
 ### In the open window, by its agent port
 
-`designcraft-cli mcp --connect PORT` works in the window that takes agents on `PORT` (*Preferences › AI Agents ›
+`gendesign-cli mcp --connect PORT` works in the window that takes agents on `PORT` (*Preferences › AI Agents ›
 Control Port*, set to a fixed port), inside the agent folders that window keeps them to, so it needs no roots of its
 own. It finds the window and its token as plain `mcp` does, and the window holds every call to its agent folders the
 same way. With `--automation-read-root` and `--automation-write-root` as well, the window's agent folders must lie
 inside them.
 
 ```sh
-claude mcp add designcraft -- /absolute/install/root/bin/designcraft-cli mcp --connect 7979
+claude mcp add gendesign -- /absolute/install/root/bin/gendesign-cli mcp --connect 7979
 ```
 
 It refuses to start, and says why, when no window takes agents on that port: agents may not use the window (Let
 AI agents use this window or **Allow Agent Control** off), the window takes them on another port, or the app on
-that port was started with `designcraft --control PORT`, which keeps agents inside no folders. It doesn't fall
+that port was started with `gendesign --control PORT`, which keeps agents inside no folders. It doesn't fall
 back to a headless session, and it doesn't look for the window again: if the window quits, calls answer with an
 error until you restart the MCP server.
 
@@ -88,8 +88,8 @@ error until you restart the MCP server.
 ```json
 {
   "mcpServers": {
-    "designcraft": {
-      "command": "designcraft-cli",
+    "gendesign": {
+      "command": "gendesign-cli",
       "args": ["mcp", "--headless",
                "--automation-read-root", "/work/project",
                "--automation-write-root", "/work/project/out"]
@@ -101,7 +101,7 @@ error until you restart the MCP server.
 The server runs its own in-process engine, without a window, whatever the app's settings say. A file a command opens by path must lie inside a read
 root, and one it writes inside a write root; each flag may be given more than once. Fixed paths that are not agent
 input, such as the installed fonts `file.package` copies, are not checked
-([Confining file access](#confining-file-access)). If the MCP client can't find `designcraft-cli` on `PATH`, put
+([Confining file access](#confining-file-access)). If the MCP client can't find `gendesign-cli` on `PATH`, put
 the absolute path to the installed binary in `command` ([below](#register-it)).
 
 ## Register it
@@ -111,7 +111,7 @@ the absolute path to the installed binary in `command` ([below](#register-it)).
 With Rust and Cargo installed, run this from the repository root:
 
 ```sh
-cargo install --path apps/designcraft-cli --locked
+cargo install --path apps/gendesign-cli --locked
 ```
 
 Cargo copies the executable into its installation root's `bin` directory, normally
@@ -124,7 +124,7 @@ Ensure that directory is on `PATH`. For a default install in a POSIX shell:
 
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"
-designcraft-cli --help
+gendesign-cli --help
 ```
 
 Persist the PATH setting in your shell configuration (on Windows, add the directory
@@ -138,45 +138,45 @@ installed binary in its registration instead of the bare name.
 Register the CLI by its name with the arguments from [Set it up](#set-it-up) (`mcp` with both roots for the open window, `mcp --connect PORT` for the window by its agent port, `mcp --headless` with both roots for a session of its own), for example from a command line:
 
 ```sh
-claude mcp add designcraft -- designcraft-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
+claude mcp add gendesign -- gendesign-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
-`designcraft-cli mcp --connect PORT` takes no roots: it works inside the agent folders of the window that takes agents
+`gendesign-cli mcp --connect PORT` takes no roots: it works inside the agent folders of the window that takes agents
 on that port ([above](#in-the-open-window-by-its-agent-port)), and refuses to start when no window keeps agents to
-folders there. A window started with `designcraft --control PORT` keeps agents inside none, so `mcp --connect`
-refuses it; `designcraft-cli script --connect` and `designcraft-cli app` still drive such a window from a terminal.
+folders there. A window started with `gendesign --control PORT` keeps agents inside none, so `mcp --connect`
+refuses it; `gendesign-cli script --connect` and `gendesign-cli app` still drive such a window from a terminal.
 
 If the client cannot find the CLI on PATH, substitute the absolute installed path
 (not a path under `target/`), for example:
 
 ```sh
-claude mcp add designcraft -- /absolute/install/root/bin/designcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
+claude mcp add gendesign -- /absolute/install/root/bin/gendesign-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
 ```
 
 ### From an installed release
 
-The release packages ship `designcraft-cli` alongside the desktop app, so no build is needed:
+The release packages ship `gendesign-cli` alongside the desktop app, so no build is needed:
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\DesignCraft\designcraft-cli.exe` by default (`C:\Program Files\ArtCraft\DesignCraft\designcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/designcraft-cli` |
-| macOS (DMG) | `/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli` after installing the app; the separate CLI ZIP is also available |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\GenArt\GenDesign\gendesign-cli.exe` by default (`C:\Program Files\GenArt\GenDesign\gendesign-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Linux (deb, rpm) | `/usr/bin/gendesign-cli` |
+| macOS (DMG) | `/Applications/GenDesign.app/Contents/MacOS/gendesign-cli` after installing the app; the separate CLI ZIP is also available |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add designcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\DesignCraft\designcraft-cli.exe" mcp --headless --automation-read-root DIR --automation-write-root DIR
+claude mcp add gendesign -- "$env:LOCALAPPDATA\Programs\GenArt\GenDesign\gendesign-cli.exe" mcp --headless --automation-read-root DIR --automation-write-root DIR
 # macOS, app installed in Applications
-claude mcp add designcraft -- "/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" mcp --headless --automation-read-root DIR --automation-write-root DIR
+claude mcp add gendesign -- "/Applications/GenDesign.app/Contents/MacOS/gendesign-cli" mcp --headless --automation-read-root DIR --automation-write-root DIR
 # Linux, or the separate CLI unzipped onto PATH
-claude mcp add designcraft -- designcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
+claude mcp add gendesign -- gendesign-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
 ```
 
 The bundled macOS CLI can also run headless jobs directly, without an MCP client or a window:
 
 ```sh
-"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" --version
-"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" commands frame.create
+"/Applications/GenDesign.app/Contents/MacOS/gendesign-cli" --version
+"/Applications/GenDesign.app/Contents/MacOS/gendesign-cli" commands frame.create
 ```
 
 If the app lives elsewhere, use its actual path. Updating the app updates its bundled CLI; moving
@@ -186,24 +186,24 @@ CLI too. An independently installed CLI is unaffected, and the DMG adds nothing 
 ## Confining file access
 
 ```sh
-designcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
-designcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
+gendesign-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+gendesign-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
   --automation-write-root /work/project/out --automation-write-root /tmp/scratch
 ```
 
 ```json
-{"mcpServers": {"designcraft": {"command": "designcraft-cli",
+{"mcpServers": {"gendesign": {"command": "gendesign-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags (VectorCraft, PhotoCraft and the other Craft apps take the same ones, so one client
+The two flags (GenVector, GenPhoto and the other Craft apps take the same ones, so one client
 config works across the suite) keep the agent to the folders you give it:
 
 - Every file a command reads must lie inside a **read root**: `open_document`, `file.open`,
   `file.openIdml`, `place_image` and `file.place` / `place.load` / `media.options` with a `path`,
   `links.relink`, `links.relinkFolder`, `color.loadProfile`, `swatch.load`, `library.open`,
   `book.open`, `data.source.select`, `data.merge` and `file.importXml` / `xml.loadDtd` with a `path`,
-  and `file.recovery.list` / `file.recovery.open` with a `dir`. A DesignCraft document names more
+  and `file.recovery.list` / `file.recovery.open` with a `dir`. A GenDesign document names more
   files than the agent does: linked images, data sources, book chapters, the `Document Fonts` folder
   beside a document, an IDML package's linked images and the files an image cell of a merge names.
   Those are read through the same checks, so a path in a document that leads outside the read roots
@@ -240,15 +240,15 @@ config works across the suite) keep the agent to the folders you give it:
   contact that host, unless a root is on the same server and share (or the same verbatim prefix). A link whose
   target is one of those is refused from the link's text, before it is followed. A \\?\ path with a `..` in it is refused, since Windows opens such a path as written and would follow a link before the `..`. On Windows a name that ends in a period or a space, in a path or as a link's target, is refused too, since Windows trims it where it looks a name up.
 - A refused path is an ordinary tool error the agent can read and correct, for example
-  `automation path rejected: outside the write root /work/project/out: /etc/x.designcraft` (with
+  `automation path rejected: outside the write root /work/project/out: /etc/x.gendesign` (with
   several, `outside the write roots /work/project/out, /tmp/scratch: ...`) or
-  `automation filesystem access is not granted: write authority is absent: /work/project/out/x.designcraft`.
+  `automation filesystem access is not granted: write authority is absent: /work/project/out/x.gendesign`.
 - The roots must be existing folders; a missing one stops the server with an error. Each flag takes
   one folder per use (`--flag <dir>` or `--flag=<dir>`) and may be used again for more.
 
 With the flags a headless session works inside exactly the roots it
-was given, and the open window is used only while its agent folders lie inside them ([In the open DesignCraft
-window](#in-the-open-designcraft-window)); the window keeps its agents to those folders. A window started with `designcraft --control` is not confined. `--sample` is the operator's own
+was given, and the open window is used only while its agent folders lie inside them ([In the open GenDesign
+window](#in-the-open-gendesign-window)); the window keeps its agents to those folders. A window started with `gendesign --control` is not confined. `--sample` is the operator's own
 choice, is opened before the roots apply, and makes the session headless.
 
 What the roots do not cover: commands that take no path still read and change the open document,
@@ -271,8 +271,8 @@ files it was given rather than guarding against other software on the computer.
 
 | | Headless (`mcp --headless`, or `mcp` while agents may not use the window, Let AI agents use this window or Allow Agent Control off, or while its agent folders lie outside the roots) | Connected (`mcp` with Let AI agents use this window and Allow Agent Control both on and the window's agent folders inside the roots) |
 |---|---|---|
-| Engine | In-process `designcraft_engine::Session`, starts with an empty Letter document (`--sample` opens the sample magazine) | The app's session, through its loopback control channel ([control-protocol.md](control-protocol.md)) |
-| Rendering | `designcraft-render` (CPU) | The app's renderer |
+| Engine | In-process `gendesign_engine::Session`, starts with an empty Letter document (`--sample` opens the sample magazine) | The app's session, through its loopback control channel ([control-protocol.md](control-protocol.md)) |
+| Rendering | `gendesign-render` (CPU) | The app's renderer |
 | Window tools (`screenshot`, `click`, `drag`, `menu_list`, `ui_inspect`, `ui_set`, `dialog_*`) | Return an error explaining how to connect | Work |
 | UI-only commands via `execute` (`view.*`, `window.*`, `help.*`, `edit.dynamicSpelling`, and `app.*` except `app.links`) | Error | Work |
 
@@ -357,7 +357,7 @@ Use `execute` with `object.fit` to fit a selected graphic frame (or pass `ids`):
 | `get_story` | Text, frames, paragraphs, lines, overset of a story (`story` or text `frame`) |
 | `set_story_text` | Replace a story's text (`\n` = new paragraph) |
 | `new_document` | `file.new` (preset, intent, units [ruler units only], width, height, pages, startPage, facingPages, binding, columns, gutter, margins, bleed, slug, title, primaryTextFrame — all sizes in pt) or `sample: true` |
-| `open_document` / `save_document` | Native `.designcraft` files |
+| `open_document` / `save_document` | Native `.gendesign` files |
 | `place_image` | Image from `path` or `base64` into `frame`, the selected frame, or a new frame at x, y, width |
 | `render_page` | Render a page → MCP image content (PNG, base64); optional `path` to also save it |
 | `export_png` | Write a page as PNG (or JPEG by extension) |
@@ -373,7 +373,7 @@ Use `execute` with `object.fit` to fit a selected graphic frame (or pass `ids`):
 | `dialog_set` / `dialog_confirm` / `dialog_cancel` | Fill in and close the open dialog (connected only) |
 
 Tool failures come back as results with `isError: true` and a message the model can act on; protocol errors use
-JSON-RPC error codes. Resources: `designcraft://document` (document.inspect) and `designcraft://commands`.
+JSON-RPC error codes. Resources: `gendesign://document` (document.inspect) and `gendesign://commands`.
 
 Every input schema is closed (`additionalProperties: false`), and the server checks keys at every level it lists
 them: a misspelt key in a `batch` step, a `pointer` event or `mods` is a `-32602` error naming its path, e.g.
@@ -411,4 +411,4 @@ key        {"key": "Escape"}
 
 ## Community links
 
-`app.links` returns the ArtCraft Discord (https://discord.gg/artcraft), the website (https://getartcraft.com), DesignCraft's app page (https://getartcraft.com/apps/designcraft), its GitHub repository (https://github.com/storytold/designcraft) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.
+`app.links` returns the GenArt Discord (https://discord.gg/artcraft), the website (https://getartcraft.com), GenDesign's app page (https://getartcraft.com/apps/designcraft), its GitHub repository (https://github.com/storytold/designcraft) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.

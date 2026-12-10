@@ -1,8 +1,8 @@
 //! A fill holding one whole built-in material: set, saved, cleared back to its channels' defaults, on a fill layer or a content fill effect
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, LayerKind, Source};
-use texturecraft_engine::{Session, execute, geom::primitives};
+use gentexture_engine::core::{Channel, EffectKind, LayerId, LayerKind, Source};
+use gentexture_engine::{Session, execute, geom::primitives};
 
 fn session() -> Session {
     Session::new_project("Whole material", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()
@@ -12,7 +12,7 @@ fn layer(v: Value) -> u64 {
     v["layer"].as_u64().unwrap()
 }
 
-fn fill(s: &Session, id: u64) -> texturecraft_engine::core::Fill {
+fn fill(s: &Session, id: u64) -> gentexture_engine::core::Fill {
     match &s.doc.project.layer(LayerId(id)).unwrap().kind {
         LayerKind::Fill(fill) => fill.clone(),
         _ => panic!("not a fill"),
@@ -85,7 +85,7 @@ fn a_fill_takes_one_whole_material_names_it_and_forgets_it_once_a_channel_is_set
 
 #[test]
 fn a_fill_in_another_texture_set_takes_the_channels_of_its_own_set() {
-    let mut s = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
     let other = layer(execute(&mut s, "layer.add.fill", &Value::Null).unwrap());
     s.doc.project.texture_sets[1].channels.retain(|(channel, _)| *channel != Channel::Metallic);
@@ -98,7 +98,7 @@ fn a_fill_in_another_texture_set_takes_the_channels_of_its_own_set() {
 }
 
 /// The fill of content fill effect `effect`
-fn effect_fill(s: &Session, effect: u64) -> texturecraft_engine::core::Fill {
+fn effect_fill(s: &Session, effect: u64) -> gentexture_engine::core::Fill {
     match &s.doc.project.effect(LayerId(effect)).unwrap().1.kind {
         EffectKind::Material(fill) => fill.clone(),
         other => panic!("not a content fill: {other:?}"),

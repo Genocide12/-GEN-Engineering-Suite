@@ -28,8 +28,8 @@ use craft_ui_widgets::runtime::env::{LengthUnits, UnitKind};
 use craft_ui_widgets::style::UiTokens;
 use craft_ui_widgets::style::Variant;
 use craft_ui_widgets::text::{NumberField, NumberPick, StepArrows, TextField};
-use designcraft_geom::Unit;
-use designcraft_geom::units::{format_measure, parse_measure};
+use gendesign_geom::Unit;
+use gendesign_geom::units::{format_measure, parse_measure};
 use egui::{Rect, pos2, vec2};
 use serde_json::{Map, Value, json};
 use std::ops::RangeInclusive;
@@ -528,7 +528,7 @@ fn select<T: craft_behavior::Value>(ui: &mut egui::Ui, at: Option<Rect>, id: egu
 }
 
 /// A swatch's colour as a framework icon: its colour, a gradient's first stop, or the empty swatch for None.
-pub(crate) fn swatch_icon(doc: &designcraft_doc::Document, name: &str) -> IconSpec<'static> {
+pub(crate) fn swatch_icon(doc: &gendesign_doc::Document, name: &str) -> IconSpec<'static> {
     let (color, gradient) = crate::widgets::swatch_colors(doc, name, 1.0);
     match color.or(gradient.map(|(first, _)| first)) {
         Some(c) => IconSpec::swatch(Srgba::rgb(f32::from(c.r()) / 255.0, f32::from(c.g()) / 255.0, f32::from(c.b()) / 255.0)),
@@ -543,7 +543,7 @@ pub(crate) fn swatch_select(
     at: Option<Rect>,
     id: egui::Id,
     label: &str,
-    doc: &designcraft_doc::Document,
+    doc: &gendesign_doc::Document,
     current: Option<&str>,
     placeholder: Option<&str>,
 ) -> Option<String> {
@@ -572,7 +572,7 @@ pub(crate) fn font_style_select_in(
     ui: &mut egui::Ui,
     at: Option<Rect>,
     id: egui::Id,
-    fonts: &designcraft_fonts::ScopedFonts<'_>,
+    fonts: &gendesign_fonts::ScopedFonts<'_>,
     scope: u32,
     family: &str,
     current: &str,

@@ -1,10 +1,10 @@
 //! A layer's mask copied and pasted on a layer of another texture set, through engine commands.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{EffectKind, LayerId, MaskBackground};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_texel::TileImage;
+use gentexture_engine::core::{EffectKind, LayerId, MaskBackground};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
+use gentexture_texel::TileImage;
 
 fn layer(s: &mut Session) -> LayerId {
     LayerId(execute(s, "layer.add.fill", &Value::Null).unwrap()["layer"].as_u64().unwrap())
@@ -56,8 +56,8 @@ fn a_mask_reading_an_image_the_session_lacks_is_refused_without_a_change() {
     let target = layer(&mut s);
 
     // As in another project, where the copied mask's image was never imported
-    let alpha = texturecraft_engine::paint::alphas::find("scratches").unwrap();
-    s.images.remove(&texturecraft_engine::fill_alpha::resource_name(alpha));
+    let alpha = gentexture_engine::paint::alphas::find("scratches").unwrap();
+    s.images.remove(&gentexture_engine::fill_alpha::resource_name(alpha));
     let pasted = execute(&mut s, "mask.paste", &json!({"layer": target.0}));
 
     assert!(pasted.is_err_and(|error| error.to_string().contains("import it first")));

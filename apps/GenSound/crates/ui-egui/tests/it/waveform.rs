@@ -1,9 +1,9 @@
 use craft_audio::AudioBuffer;
 use egui::{Color32, Pos2, RawInput, Rect, Shape, vec2};
 use serde_json::json;
-use soundcraft_model::{Clip, ClipId, Session, SourceAudio, SourceId};
-use soundcraft_time::SampleRate;
-use soundcraft_ui_egui::{Services, SoundApp, waveform};
+use gensound_model::{Clip, ClipId, Session, SourceAudio, SourceId};
+use gensound_time::SampleRate;
+use gensound_ui_egui::{Services, SoundApp, waveform};
 
 const WAVE: Color32 = Color32::from_rgb(12, 12, 14);
 
@@ -81,13 +81,13 @@ fn waveforms(ctx: &egui::Context, app: &mut SoundApp, name: &str, below: f32) ->
 
 #[test]
 fn blocks_hide_waveforms_and_playlist_lanes_show_them() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.engine.execute("track.playlist_duplicate", &json!({"track": "Bass"})).unwrap();
     app.engine.execute("track.view", &json!({"tracks": ["Bass"], "view": "playlists"})).unwrap();
     app.engine.execute("track.view", &json!({"tracks": ["Snare"], "view": "blocks"})).unwrap();
     let main = app.engine.session().track_by_name("Bass").unwrap().height.points();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     assert!(waveforms(&ctx, &mut app, "Kick", 0.0) > 0);
     assert_eq!(waveforms(&ctx, &mut app, "Snare", 0.0), 0);
     assert!(waveforms(&ctx, &mut app, "Bass", main) > 0, "the alternate playlist's lane");
@@ -95,12 +95,12 @@ fn blocks_hide_waveforms_and_playlist_lanes_show_them() {
 
 #[test]
 fn overlapped_crossfades_show_the_outgoing_clip_too() {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     app.engine.execute("edit.fades_create", &json!({"tracks": ["Bass"], "start": {"seconds": 18.2}, "end": {"seconds": 18.7}})).unwrap();
     app.engine.execute("view.zoom_set", &json!({"samples_per_px": 64})).unwrap();
     app.engine.execute("view.scroll", &json!({"to": {"seconds": 18.0}})).unwrap();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     let plain = waveforms(&ctx, &mut app, "Bass", 0.0);
     app.engine.execute("view.waveform_overlapped_crossfades", &json!({"value": true})).unwrap();
     assert_eq!(waveforms(&ctx, &mut app, "Bass", 0.0), plain + 1);

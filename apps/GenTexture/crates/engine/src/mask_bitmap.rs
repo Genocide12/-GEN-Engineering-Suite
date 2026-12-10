@@ -23,6 +23,6 @@ impl MaskBitmap {
 
     /// A 16-bit grayscale PNG
     pub fn to_png16(&self) -> Result<Vec<u8>> {
-        texturecraft_formats::gray16_png(self.width, self.height, self.values.iter().copied()).map_err(|error| EngineError::Other(error.to_string()))
+        gentexture_formats::gray16_png(self.width, self.height, self.values.iter().copied()).map_err(|error| EngineError::Other(error.to_string()))
     }
 }

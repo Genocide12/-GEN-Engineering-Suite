@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use craft_geom::Rect;
 use serde_json::Value;
-use vectorcraft_doc::color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, FillLayer, Node};
-use vectorcraft_three_d::{Bevel, ClassicShading, ClassicSurface, Extrude, Facet, Light};
+use genvector_doc::color::{BlendMode, Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, FillLayer, Node};
+use genvector_three_d::{Bevel, ClassicShading, ClassicSurface, Extrude, Facet, Light};
 
 use super::graphics::map_art::{self, MapArt, MapBudget, SolidLayout};
 use crate::util::{flag, num, text};
@@ -83,8 +83,8 @@ fn lights(p: &Value) -> Vec<([f64; 3], f64)> {
         return list.iter().map(|l| (l.direction(), l.intensity)).collect();
     }
     let light = Light {
-        rotation: num(p, "lightRotation", vectorcraft_three_d::DEFAULT_LIGHT.0),
-        height: num(p, "lightHeight", vectorcraft_three_d::DEFAULT_LIGHT.1),
+        rotation: num(p, "lightRotation", genvector_three_d::DEFAULT_LIGHT.0),
+        height: num(p, "lightHeight", genvector_three_d::DEFAULT_LIGHT.1),
         behind: flag(p, "lightBehind", false),
         ..Light::default()
     };
@@ -344,7 +344,7 @@ pub(crate) fn surface(
     if let Some(mask) = mask {
         let bounds = group.visual_bounds().unwrap_or(Rect::ZERO).inflate(1.0, 1.0);
         let coverage = Node::path(n.id, craft_geom::shapes::rectangle(bounds), Appearance::basic(mask, Paint::None, 0.0));
-        group.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(coverage, true)));
+        group.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(coverage, true)));
     }
     (group, invisible, dropped)
 }

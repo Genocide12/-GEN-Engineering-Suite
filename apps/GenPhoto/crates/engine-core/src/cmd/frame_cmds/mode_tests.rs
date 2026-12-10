@@ -3,8 +3,8 @@
 //! Multichannel were not measured, so they keep today's behaviour.
 
 use super::*;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::Size;
+use genphoto_color::{Color, ColorMode, SampleType};
+use genphoto_doc::Size;
 
 fn session(mode: ColorMode, depth: SampleType) -> Session {
     let mut s = crate::session();

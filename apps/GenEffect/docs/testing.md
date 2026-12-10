@@ -9,16 +9,16 @@ cargo xtask ci --lint      # every check except running the tests (CI's `lint` l
 
 The After Effects test projects of `crates/aep` are not in the repository; without them the
 `crates/aep`, engine and ui-egui tests that need one print `SKIPPED: fixture <name> missing` and
-pass. They live in [storytold/effectcraft-corpus](https://github.com/storytold/effectcraft-corpus).
+pass. They live in [storytold/geneffect-corpus](https://github.com/storytold/effectcraft-corpus).
 `cargo xtask aep-corpus` fetches them at the commit pinned in `crates/aep/tests/fixtures/corpus.lock`,
 checks every file against the SHA-256 listed there (any mismatch fails and installs nothing) and
-installs them in `corpus/aep`. Point `EFFECTCRAFT_AEP_FIXTURES` at that folder to run those tests
-too, and set `EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1` as well to make a missing project fail its test
+installs them in `corpus/aep`. Point `GENEFFECT_AEP_FIXTURES` at that folder to run those tests
+too, and set `GENEFFECT_AEP_FIXTURES_REQUIRED=1` as well to make a missing project fail its test
 instead of skipping (a corpus run that must not pass by skipping):
 
 ```sh
 cargo xtask aep-corpus
-EFFECTCRAFT_AEP_FIXTURES=corpus/aep EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1 cargo test -p effectcraft-aep
+GENEFFECT_AEP_FIXTURES=corpus/aep GENEFFECT_AEP_FIXTURES_REQUIRED=1 cargo test -p geneffect-aep
 ```
 
 The PR gate (ci.yml) and the macOS leg on main (ci-macos.yml) fetch the corpus this way, cache it
@@ -29,7 +29,7 @@ which reads the same corpus from `CRAFT_AEP_FIXTURES` (and `CRAFT_AEP_FIXTURES_R
 
 The `dev` profile keeps debug info to line tables (fast builds, readable backtraces). To debug
 interactively — local variables, parameters, column breakpoints — build with the `dev-full`
-profile: `cargo run --profile dev-full -p effectcraft -- --demo` (see `CONTRIBUTING.md`).
+profile: `cargo run --profile dev-full -p geneffect -- --demo` (see `CONTRIBUTING.md`).
 The CI gate and the macOS leg build their tests without debug info or symbols (`dev-debug`/`dev-strip`
 in `.github/workflows/ci.yml` and `.github/workflows/ci-macos.yml`): a failing test still names its file
 and line, but backtrace frames there have no names; reproduce locally for a readable backtrace.
@@ -42,7 +42,7 @@ runs `missing_translations_report` with `--nocapture`, which prints the interfac
 language has no translation for. Those strings show in English; the report always passes.
 
 Direct nextest runs, including archived coverage shards, serialise the tests that make a wgpu device
-through the `gpu` test group in `.config/nextest.toml`: `effectcraft-gpu`, `effectcraft-sam2`, the
+through the `gpu` test group in `.config/nextest.toml`: `geneffect-gpu`, `geneffect-sam2`, the
 CLI's `cli::gpu_adapter` module, the ui-egui lib modules `display_gpu` and `frames`, and every ui-egui `it`
 module with a test that uses `gpu_test` (`.wgpu()`, `wgpu_setup`, `Gpu::headless`,
 `render_serialized`). Their process-local mutexes cannot coordinate nextest's separate processes;
@@ -53,10 +53,10 @@ A ui-egui `it` test that can make a device (even only when a snapshot variable i
 `#[ignore]`d) in a module not yet listed adds its module to that filter. `gpu_test::lock` fails a
 test that takes it outside the group; a device test that does not take it gets no such check. The other UI tests run in parallel. `cargo xtask ci` still runs the GPU
 library suite in one process to reuse its device. On CI (`CI` set) `cargo xtask ci` runs its build
-and test commands with `EFFECTCRAFT_REQUIRE_GPU=1`; a job that sets the variable itself keeps its
+and test commands with `GENEFFECT_REQUIRE_GPU=1`; a job that sets the variable itself keeps its
 value, and jobs that run nextest directly (FreeBSD, the nightly tests) do not get it. A runner that
 loses its GPU adapter then fails the GPU tests instead of passing them as skips, and with them the
-gate: the `effectcraft-gpu` tests; ui-egui's lib `display_gpu` and `frames` GPU tests (through
+gate: the `geneffect-gpu` tests; ui-egui's lib `display_gpu` and `frames` GPU tests (through
 `gpu_test::require_gpu`); ui-egui's `it` modules `ui_gpu`, `ui_env_light_gpu`, `ui_web_job_gpu`,
 `ui_web_gpu_storage` and `ui_crypto_pick::picks_on_the_gpu_viewer`; and the sam2 GPU tests (`gpu::tests`
 and the GPU tests in `tests/it/reference.rs`). A sam2 GPU test still skips under the variable when
@@ -77,7 +77,7 @@ re-runs itself in a child process of the `it` binary (see `crates/text/tests/it/
 or `cargo nextest run -p <crate> -E 'binary(it) and test(/^<module>::/)'`.
 
 A ui-egui integration test that builds the app in an `egui_kittest::Harness` installs the headless runtime before its first frame:
-`.with_context_setup(effectcraft_ui_egui::framework::install_headless)` on the harness builder.
+`.with_context_setup(geneffect_ui_egui::framework::install_headless)` on the harness builder.
 
 ## Affected-only CI
 
@@ -132,7 +132,7 @@ commands.
 `--tests --shard K/N` (or `--shard=K/N`, with or without `--affected`) runs leg K's share of N legs that
 together run the same tests, for CI runners that each build from the cache and run a part. Nextest
 splits its tests, after the package filter, by name hash (`--partition hash:K/N`). When the GPU library
-suite runs (the full gate, or a change that reaches `effectcraft-gpu`), leg N runs it with the
+suite runs (the full gate, or a change that reaches `geneffect-gpu`), leg N runs it with the
 translation report and the doctests, and nextest splits over legs 1 to N-1 instead
 (`--partition hash:K/(N-1)`), so leg N runs no nextest tests. Otherwise every leg runs a nextest share
 and leg N also runs the rest. With N=1 the only leg runs everything, as an unsharded gate does
@@ -231,15 +231,15 @@ annotation giving the reason. Adding or removing either label re-runs the gate; 
 - **Export** (`crates/export/tests`): every format is encoded and decoded back, checking frame
   count, size and pixels. When `ffmpeg`/`ffprobe` are installed they are used as an outside
   check; they are never linked or shipped. Without them (or a codec a check needs) those checks
-  skip; `EFFECTCRAFT_FFMPEG_REQUIRED=1` makes them fail instead. The PR gate has no ffmpeg:
+  skip; `GENEFFECT_FFMPEG_REQUIRED=1` makes them fail instead. The PR gate has no ffmpeg:
   `nightly-tests.yml` runs the export and media tests with it nightly.
 - **Media** (`crates/media/tests`): the footage, downmix and open-in-place tests decode movies
   that `ffmpeg` makes on the fly, so they skip the same way without it (or without an H.264
-  encoder) and honour `EFFECTCRAFT_FFMPEG_REQUIRED` too.
+  encoder) and honour `GENEFFECT_FFMPEG_REQUIRED` too.
 - **Windows-only** (`crates/engine`): the cfg(windows) output-guard unit tests (overwrite
   protection for drive-letter, UNC and `\\?\` paths naming a source file) compile on no Linux or
   macOS leg; `nightly-tests.yml` runs them nightly on a Windows runner.
-- **Automation** (`crates/automation`, `apps/effectcraft-cli/tests`): MCP protocol round trips and
+- **Automation** (`crates/automation`, `apps/geneffect-cli/tests`): MCP protocol round trips and
   the command-line tool's JSON output.
 - **Interface** (`crates/ui-egui`): headless egui_kittest tests for panels and dialogs.
 
@@ -256,7 +256,7 @@ follow the platform's libm (`sin`, `cos`, `powf`…), so each platform has its o
   determinism only and print a note. The gate sets `GOLDEN_GLIBC_STRICT=1` (ci.yml), and there
   a different glibc fails instead, so the gate cannot stop checking when its runner image
   moves. The gate runs these tests whenever a change can
-  affect `effectcraft-effects` (affected-only, see above) and on every full gate.
+  affect `geneffect-effects` (affected-only, see above) and on every full gate.
 - `macos-aarch64`: checked by the macOS legs, which run on main at most every 120 minutes
   (`ci-macos.yml`) and on a pull request only when that workflow changes.
 
@@ -270,7 +270,7 @@ To re-pin after an intended change, write the new tables and commit them with th
 them; a case that renders one of its variants keeps its pinned hash, and a comment stays above
 its case.
 
-- macOS: `GOLDEN_BLESS=1 cargo test -p effectcraft-effects --test it golden` on an Apple-silicon
+- macOS: `GOLDEN_BLESS=1 cargo test -p geneffect-effects --test it golden` on an Apple-silicon
   Mac.
 - Linux: the same command on x86_64 Linux whose glibc is the gate's (Ubuntu 24.04, glibc 2.39,
   for example an `ubuntu:24.04` container on an x86_64 host). It records that glibc in the
@@ -287,7 +287,7 @@ Review a table diff like code: only the cases the change should affect may move.
 ## Looking at the interface without a window
 
 ```sh
-cargo run -p effectcraft-ui-egui --example snapshot -- --out ui.png \
+cargo run -p geneffect-ui-egui --example snapshot -- --out ui.png \
   --step '{"method":"engine.execute","params":{"command":"layer.select","params":{"layers":["#2"]}}}'
 ```
 
@@ -297,7 +297,7 @@ intermediate image.
 ## Benchmarks
 
 ```sh
-cargo run --release -p effectcraft-cli -- bench --n 10 --play 30
+cargo run --release -p geneffect-cli -- bench --n 10 --play 30
 ```
 
 prints per-layer and per-effect timings for one frame, and playback timings with and without the
@@ -306,12 +306,12 @@ layer cache.
 ### Render benchmark (`cargo xtask bench`)
 
 ```sh
-nice -n 10 cargo xtask bench --bin target/release/effectcraft-cli   # or no --bin: one `--release` build into target/bench
+nice -n 10 cargo xtask bench --bin target/release/geneffect-cli   # or no --bin: one `--release` build into target/bench
 nice -n 10 cargo xtask bench --quick --compare before.jsonl        # 8 frames instead of 60, % change against an earlier run
 cargo xtask bench --project F.ecproj --comp "Main"                 # any project's comp
 ```
 
-measures memory, CPU and wall time of whole `effectcraft-cli` runs, so every optimisation has a
+measures memory, CPU and wall time of whole `geneffect-cli` runs, so every optimisation has a
 before and after number. It generates four deterministic scenarios into `target/bench/projects`
 with engine commands (no committed media): `demo` (the built-in demo comp), `layers` (1080p,
 100 solid, text and shape layers with Gaussian Blur, Glow, Levels, Curves, Drop Shadow and
@@ -377,7 +377,7 @@ No threshold is treated as proof of memory exhaustion. Typed wgpu OOM, internal/
 errors and device-loss notifications are observations; device destruction is distinguished
 from unknown loss, and neither establishes why the process later exited.
 
-Run `cargo test -p effectcraft crash_report::tests` for bounded protocol, normal shutdown,
+Run `cargo test -p geneffect crash_report::tests` for bounded protocol, normal shutdown,
 actual subprocess abort, unrelated child handles, concurrent sessions, missing log/helper,
 log rotation, bounded retained events, live-GUI pipe loss, and report-write failure coverage.
 Windows also tests a real subprocess exit with explicit `0xC0000017` bits, without exhausting

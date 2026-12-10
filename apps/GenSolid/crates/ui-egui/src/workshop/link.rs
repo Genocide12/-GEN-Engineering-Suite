@@ -1,9 +1,9 @@
-//! The `solidcraft://` link a Workshop page's Open in SolidCraft button carries
+//! The `gensolid://` link a Workshop page's Open in GenSolid button carries
 //! (workshop docs/link-scheme.md):
 //!
 //! ```text
-//! solidcraft://workshop/<kind>/<owner>/<name>[@<major.minor.patch>]
-//! solidcraft://workshop/<kind>/<id>[@<major.minor.patch>]        (the first format)
+//! gensolid://workshop/<kind>/<owner>/<name>[@<major.minor.patch>]
+//! gensolid://workshop/<kind>/<id>[@<major.minor.patch>]        (the first format)
 //! ```
 //!
 //! `kind` is `model`, `plugin` or `part` (`library` is the same as `part`). Owner, name and id are
@@ -15,7 +15,7 @@
 /// The longest link read, in bytes.
 pub const MAX_LINK: usize = 512;
 /// The scheme and host every link starts with.
-const PREFIX: &str = "solidcraft://workshop/";
+const PREFIX: &str = "gensolid://workshop/";
 /// The longest address segment.
 const MAX_SEGMENT: usize = 128;
 
@@ -26,7 +26,7 @@ pub enum Kind {
     Model,
     /// A plugin package, installed through Install plugin….
     Plugin,
-    /// A parts library from the solidcraft-parts index (`library` in the Workshop index).
+    /// A parts library from the gensolid-parts index (`library` in the Workshop index).
     Part,
 }
 
@@ -64,7 +64,7 @@ pub enum Target {
 pub struct Link {
     pub kind: Kind,
     pub target: Target,
-    /// `None`: the newest version this SolidCraft can run.
+    /// `None`: the newest version this GenSolid can run.
     pub version: Option<semver::Version>,
 }
 

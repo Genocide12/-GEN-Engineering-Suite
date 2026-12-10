@@ -2,7 +2,7 @@ use super::{BakeDevice, GpuScene, err};
 use crate::gpu_memory::StagingBudget;
 use crate::gpu_trace::{STACK, append_bvh_rows, bvh_row_counts};
 use std::sync::{OnceLock, atomic::AtomicBool};
-use texturecraft_bake::{
+use gentexture_bake::{
     BakeError, Progress,
     tracing::{ANY, RayScene, TraceMesh, Tracer},
 };
@@ -91,8 +91,8 @@ impl GpuBaker {
 mod tests {
     use super::*;
     use std::sync::atomic::Ordering;
-    use texturecraft_bake::tracing::Ray;
-    use texturecraft_geom::{Bvh, glam::Vec3, primitives};
+    use gentexture_bake::tracing::Ray;
+    use gentexture_geom::{Bvh, glam::Vec3, primitives};
 
     #[test]
     fn cancelling_small_scenes_before_dispatch_releases_gpu_memory() {

@@ -1,8 +1,8 @@
 use super::*;
 use crate::ProductMesh;
 use crate::job::{AnisotropicFaceOptions, AnisotropicOrientation, ReflectionBody, ReflectionMode, ReflectionOptions};
-use solidcraft_geom::Mesh;
-use solidcraft_viewport::StandardView;
+use gensolid_geom::Mesh;
+use gensolid_viewport::StandardView;
 use std::sync::Arc;
 
 fn scene() -> ProductScene {
@@ -42,7 +42,7 @@ fn scene() -> ProductScene {
 }
 
 fn request(orientation: AnisotropicOrientation, reflect: bool) -> ImageRequest {
-    let mut camera = solidcraft_viewport::Camera { distance: 50.0, ..Default::default() };
+    let mut camera = gensolid_viewport::Camera { distance: 50.0, ..Default::default() };
     camera.set_view(StandardView::Front);
     let target = AnisotropicFaceOptions {
         body_index: 0,

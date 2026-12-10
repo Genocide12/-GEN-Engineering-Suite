@@ -1,7 +1,7 @@
 //! tangency-labs/solidcore#1818 under WR-344's mated extended edges (always on):
 //! a ruled loft from a 40 x 40 square at z = 0 to a circle r 15 at z = 60 (four curves a
 //! section, `create_skin_primitive`), shelled 1 inward open at its top with extended convex
-//! edges, merged results and the offset solid made (as SolidCraft's `smlib_shell` calls
+//! edges, merged results and the offset solid made (as GenSolid's `smlib_shell` calls
 //! `SmApiShellBrepFull`).
 //!
 //! Pinned upstream refuses the shell: the merge fails with `SM_ERR` (1001) in
@@ -27,8 +27,8 @@ use solidcore::math::det;
 
 #[path = "support/offset_fixture.rs"]
 mod offset_fixture;
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use offset_fixture::{offset_full, planar_faces_at, volume, Notifications};
 use solidcore::curve::curve::Curve;
@@ -46,7 +46,7 @@ use solidcore::sweep::api_surfaces::create_skin_primitive;
 use solidcore::topology::brep::is_outward_solid;
 use solidcore::topology::brep::validation::{check_brep, CheckLevel};
 use solidcore::{Brep, Kernel};
-use solidcraft_fixes::solidcraft_fixes;
+use gensolid_fixes::gensolid_fixes;
 
 /// The issue's loft: a 40 x 40 square (or, for the control, a circle r 15) at z = 0 to a
 /// circle r 15 at z = 60, each section four curves, the circle's quarter arcs starting at
@@ -183,11 +183,11 @@ fn assert_sound(k: &mut Kernel, mut wall: Brep, label: &str) {
     );
 }
 
-/// SolidCraft's fixes (`support/solidcraft_fixes.rs`): the same sound body, with loop-gap closure unconditional.
+/// GenSolid's fixes (`support/gensolid_fixes.rs`): the same sound body, with loop-gap closure unconditional.
 #[test]
-fn solidcraft_fixes_shell_the_square_to_circle_loft() {
-    let (mut k, result) = shell(&solidcraft_fixes(), true);
-    assert_sound(&mut k, result.result.unwrap(), "SolidCraft fixes");
+fn gensolid_fixes_shell_the_square_to_circle_loft() {
+    let (mut k, result) = shell(&gensolid_fixes(), true);
+    assert_sound(&mut k, result.result.unwrap(), "GenSolid fixes");
 }
 
 /// The control: the circle-to-circle loft (a cone frustum, here a cylinder r 15) shells

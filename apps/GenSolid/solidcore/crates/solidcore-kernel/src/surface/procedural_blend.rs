@@ -3,7 +3,7 @@
 //! the leader that fixes its parameter. Its net, a certified B-spline approximation, is
 //! what bounds, seeds, the surface cache and tessellation use.
 //!
-//! Not in the pinned upstream: the SolidCraft fork's `source/SMLib/inc/SmProceduralBlend.h`,
+//! Not in the pinned upstream: the GenSolid fork's `source/SMLib/inc/SmProceduralBlend.h`,
 //! `source/SMLib/src/SmProceduralBlend.cpp` and `source/SMLib/inc/SmBlendNetScope.h`
 //! (tangency-labs/smlib@014f66f, c6d9b9a and bb9f45e, smlib#79, merged at 5e8c9c1).
 //!

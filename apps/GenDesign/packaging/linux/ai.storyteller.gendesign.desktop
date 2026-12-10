@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GenDesign
+GenericName=Page Layout
+Comment=Lay out magazines, books and print documents
+Exec=gendesign %F
+TryExec=gendesign
+Icon=ai.storyteller.gendesign
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.gendesign
+Categories=Graphics;Publishing;
+MimeType=application/x-gendesign;application/vnd.adobe.indesign-idml-package;
+Keywords=layout;page;desktop publishing;dtp;magazine;book;indesign;idml;typesetting;

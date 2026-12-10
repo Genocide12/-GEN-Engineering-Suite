@@ -5,8 +5,8 @@
 use craft::pdf::syntax::object::{Array, Dict, Name, ObjectIdentifier};
 use craft_geom::{Point, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Document, LayerColor, Node, NodeKind, TextObject};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, CharStyle, Document, LayerColor, Node, NodeKind, TextObject};
 
 use crate::*;
 
@@ -140,8 +140,8 @@ fn a_hidden_layer_places_symbol_art_effects_when_a_long_page_raises_the_version(
     let mut d = Document::new(17_000.0, 300.0);
     d.layers.clear();
     let mut square = rect(&mut d, 10.0, RED);
-    square.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: json!({"moveH": 100.0}), visible: true });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: square.into() });
+    square.appearance.effects.push(genvector_doc::Effect { id: "distort.transform".into(), params: json!({"moveH": 100.0}), visible: true });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Moved".into(), art: square.into() });
     let instance = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Moved".into(), xf: craft_geom::Affine::IDENTITY });
     let mut l = Node::layer(d.alloc_id(), "Hidden", LayerColor::Preset(0));
     l.visible = false;
@@ -356,7 +356,7 @@ fn white_overprint_is_discarded_as_the_document_setup_says() {
 fn a_white_spot_ink_keeps_overprinting_under_discard_white_overprint() {
     let white = Color::cmyk(0.0, 0.0, 0.0, 0.0);
     let mut d = overprinting(white);
-    d.swatches.push(vectorcraft_color::Swatch { name: "Opaque White".into(), paint: Paint::solid(white), global: true, spot: true });
+    d.swatches.push(genvector_color::Swatch { name: "Opaque White".into(), paint: Paint::solid(white), global: true, spot: true });
     let paint = |d: &mut Document, p: &Paint| {
         for n in std::sync::Arc::make_mut(&mut d.layers[0]).children_mut().into_iter().flatten() {
             let n = std::sync::Arc::make_mut(n);

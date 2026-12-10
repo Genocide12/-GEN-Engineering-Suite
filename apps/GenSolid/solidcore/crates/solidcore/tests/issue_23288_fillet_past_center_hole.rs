@@ -1,4 +1,4 @@
-//! GitHub tangency-labs/solidcraft#23288: a 100 mm cube with a 50 mm through hole
+//! GitHub tangency-labs/gensolid#23288: a 100 mm cube with a 50 mm through hole
 //! refuses a 26 mm round on a top edge. 25 mm stops on the hole's rim and builds.
 //! 26 mm crosses that rim, so the round is kept and trimmed where it meets the hole
 //! wall. The result is a closed solid.

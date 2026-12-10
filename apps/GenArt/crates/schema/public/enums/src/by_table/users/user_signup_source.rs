@@ -18,29 +18,29 @@ use utoipa::ToSchema;
 #[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum UserSignupSource {
-  #[deprecated(since = "2026-01-30", note = "Use other Artcraft* enum variants instead")]
-  #[serde(rename = "artcraft")]
-  ArtCraft,
+  #[deprecated(since = "2026-01-30", note = "Use other GenArt* enum variants instead")]
+  #[serde(rename = "genart")]
+  GenArt,
 
-  /// ArtCraft Tauri App Onboard Flow
-  #[serde(rename = "artcraft_app")]
-  ArtCraftApp,
+  /// GenArt Tauri App Onboard Flow
+  #[serde(rename = "genart_app")]
+  GenArtApp,
 
-  /// artcraft.ai normal onboard flow
-  #[serde(rename = "artcraft_ai_web")]
-  ArtCraftAiWeb,
+  /// genart.ai normal onboard flow
+  #[serde(rename = "genart_ai_web")]
+  GenArtAiWeb,
 
-  /// artcraft.ai stripe checkout flow
-  #[serde(rename = "artcraft_ai_s")]
-  ArtCraftAiStripe,
+  /// genart.ai stripe checkout flow
+  #[serde(rename = "genart_ai_s")]
+  GenArtAiStripe,
 
-  /// getartcraft.com normal onboard flow
-  #[serde(rename = "artcraft_get_web")]
-  ArtCraftGetWeb,
+  /// getgenart.com normal onboard flow
+  #[serde(rename = "genart_get_web")]
+  GenArtGetWeb,
 
-  /// getartcraft.com stripe checkout flow
-  #[serde(rename = "artcraft_get_s")]
-  ArtCraftGetStripe,
+  /// getgenart.com stripe checkout flow
+  #[serde(rename = "genart_get_s")]
+  GenArtGetStripe,
 
   #[serde(rename = "fakeyou")]
   FakeYou,
@@ -58,12 +58,12 @@ impl_mysql_from_row!(UserSignupSource);
 impl UserSignupSource {
   pub fn to_str(&self) -> &'static str {
     match self {
-      Self::ArtCraft => "artcraft",
-      Self::ArtCraftApp => "artcraft_app",
-      Self::ArtCraftAiWeb => "artcraft_ai_web",
-      Self::ArtCraftAiStripe => "artcraft_ai_s",
-      Self::ArtCraftGetWeb => "artcraft_get_web",
-      Self::ArtCraftGetStripe => "artcraft_get_s",
+      Self::GenArt => "genart",
+      Self::GenArtApp => "genart_app",
+      Self::GenArtAiWeb => "genart_ai_web",
+      Self::GenArtAiStripe => "genart_ai_s",
+      Self::GenArtGetWeb => "genart_get_web",
+      Self::GenArtGetStripe => "genart_get_s",
       Self::FakeYou => "fakeyou",
       Self::Storyteller => "storyteller",
     }
@@ -71,12 +71,12 @@ impl UserSignupSource {
 
   pub fn from_str(value: &str) -> Result<Self, String> {
     match value {
-      "artcraft" => Ok(Self::ArtCraft),
-      "artcraft_app" => Ok(Self::ArtCraftApp),
-      "artcraft_ai_web" => Ok(Self::ArtCraftAiWeb),
-      "artcraft_ai_s" => Ok(Self::ArtCraftAiStripe),
-      "artcraft_get_web" => Ok(Self::ArtCraftGetWeb),
-      "artcraft_get_s" => Ok(Self::ArtCraftGetStripe),
+      "genart" => Ok(Self::GenArt),
+      "genart_app" => Ok(Self::GenArtApp),
+      "genart_ai_web" => Ok(Self::GenArtAiWeb),
+      "genart_ai_s" => Ok(Self::GenArtAiStripe),
+      "genart_get_web" => Ok(Self::GenArtGetWeb),
+      "genart_get_s" => Ok(Self::GenArtGetStripe),
       "fakeyou" => Ok(Self::FakeYou),
       "storyteller" => Ok(Self::Storyteller),
       _ => Err(format!("invalid value: {:?}", value)),
@@ -87,12 +87,12 @@ impl UserSignupSource {
     // NB: BTreeSet is sorted
     // NB: BTreeSet::from() isn't const, but not worth using LazyStatic, etc.
     BTreeSet::from([
-      Self::ArtCraft,
-      Self::ArtCraftApp,
-      Self::ArtCraftAiWeb,
-      Self::ArtCraftAiStripe,
-      Self::ArtCraftGetWeb,
-      Self::ArtCraftGetStripe,
+      Self::GenArt,
+      Self::GenArtApp,
+      Self::GenArtAiWeb,
+      Self::GenArtAiStripe,
+      Self::GenArtGetWeb,
+      Self::GenArtGetStripe,
       Self::FakeYou,
       Self::Storyteller,
     ])
@@ -109,12 +109,12 @@ mod tests {
 
     #[test]
     fn test_serialization() {
-      assert_serialization(UserSignupSource::ArtCraft, "artcraft");
-      assert_serialization(UserSignupSource::ArtCraftApp, "artcraft_app");
-      assert_serialization(UserSignupSource::ArtCraftAiWeb, "artcraft_ai_web");
-      assert_serialization(UserSignupSource::ArtCraftAiStripe, "artcraft_ai_s");
-      assert_serialization(UserSignupSource::ArtCraftGetWeb, "artcraft_get_web");
-      assert_serialization(UserSignupSource::ArtCraftGetStripe, "artcraft_get_s");
+      assert_serialization(UserSignupSource::GenArt, "genart");
+      assert_serialization(UserSignupSource::GenArtApp, "genart_app");
+      assert_serialization(UserSignupSource::GenArtAiWeb, "genart_ai_web");
+      assert_serialization(UserSignupSource::GenArtAiStripe, "genart_ai_s");
+      assert_serialization(UserSignupSource::GenArtGetWeb, "genart_get_web");
+      assert_serialization(UserSignupSource::GenArtGetStripe, "genart_get_s");
       assert_serialization(UserSignupSource::FakeYou, "fakeyou");
       assert_serialization(UserSignupSource::Storyteller, "storyteller");
     }
@@ -125,23 +125,23 @@ mod tests {
 
     #[test]
     fn to_str() {
-      assert_eq!(UserSignupSource::ArtCraft.to_str(), "artcraft");
-      assert_eq!(UserSignupSource::ArtCraftApp.to_str(), "artcraft_app");
-      assert_eq!(UserSignupSource::ArtCraftAiWeb.to_str(), "artcraft_ai_web");
-      assert_eq!(UserSignupSource::ArtCraftAiStripe.to_str(), "artcraft_ai_s");
-      assert_eq!(UserSignupSource::ArtCraftGetWeb.to_str(), "artcraft_get_web");
+      assert_eq!(UserSignupSource::GenArt.to_str(), "genart");
+      assert_eq!(UserSignupSource::GenArtApp.to_str(), "genart_app");
+      assert_eq!(UserSignupSource::GenArtAiWeb.to_str(), "genart_ai_web");
+      assert_eq!(UserSignupSource::GenArtAiStripe.to_str(), "genart_ai_s");
+      assert_eq!(UserSignupSource::GenArtGetWeb.to_str(), "genart_get_web");
       assert_eq!(UserSignupSource::FakeYou.to_str(), "fakeyou");
       assert_eq!(UserSignupSource::Storyteller.to_str(), "storyteller");
     }
 
     #[test]
     fn from_str() {
-      assert_eq!(UserSignupSource::from_str("artcraft").unwrap(), UserSignupSource::ArtCraft);
-      assert_eq!(UserSignupSource::from_str("artcraft_app").unwrap(), UserSignupSource::ArtCraftApp);
-      assert_eq!(UserSignupSource::from_str("artcraft_ai_web").unwrap(), UserSignupSource::ArtCraftAiWeb);
-      assert_eq!(UserSignupSource::from_str("artcraft_ai_s").unwrap(), UserSignupSource::ArtCraftAiStripe);
-      assert_eq!(UserSignupSource::from_str("artcraft_get_web").unwrap(), UserSignupSource::ArtCraftGetWeb);
-      assert_eq!(UserSignupSource::from_str("artcraft_get_s").unwrap(), UserSignupSource::ArtCraftGetStripe);
+      assert_eq!(UserSignupSource::from_str("genart").unwrap(), UserSignupSource::GenArt);
+      assert_eq!(UserSignupSource::from_str("genart_app").unwrap(), UserSignupSource::GenArtApp);
+      assert_eq!(UserSignupSource::from_str("genart_ai_web").unwrap(), UserSignupSource::GenArtAiWeb);
+      assert_eq!(UserSignupSource::from_str("genart_ai_s").unwrap(), UserSignupSource::GenArtAiStripe);
+      assert_eq!(UserSignupSource::from_str("genart_get_web").unwrap(), UserSignupSource::GenArtGetWeb);
+      assert_eq!(UserSignupSource::from_str("genart_get_s").unwrap(), UserSignupSource::GenArtGetStripe);
       assert_eq!(UserSignupSource::from_str("fakeyou").unwrap(), UserSignupSource::FakeYou);
       assert_eq!(UserSignupSource::from_str("storyteller").unwrap(), UserSignupSource::Storyteller);
       assert!(UserSignupSource::from_str("foo").is_err());
@@ -155,12 +155,12 @@ mod tests {
     fn all_variants() {
       let mut variants = UserSignupSource::all_variants();
       assert_eq!(variants.len(), 8);
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraft));
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraftApp));
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraftAiWeb));
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraftAiStripe));
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraftGetWeb));
-      assert_eq!(variants.pop_first(), Some(UserSignupSource::ArtCraftGetStripe));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArt));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArtApp));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArtAiWeb));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArtAiStripe));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArtGetWeb));
+      assert_eq!(variants.pop_first(), Some(UserSignupSource::GenArtGetStripe));
       assert_eq!(variants.pop_first(), Some(UserSignupSource::FakeYou));
       assert_eq!(variants.pop_first(), Some(UserSignupSource::Storyteller));
       assert_eq!(variants.pop_first(), None);

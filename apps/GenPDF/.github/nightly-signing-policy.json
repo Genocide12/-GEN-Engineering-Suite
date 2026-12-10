@@ -1,6 +1,6 @@
 {
   "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/pdfcraft",
+  "repository": "storytold/genpdf",
   "repository_id": 1398086162,
   "producer_workflow_id": 434362399,
   "producer_workflow_path": ".github/workflows/nightly.yml",
@@ -19,8 +19,8 @@
   "max_age_seconds": 86400,
   "candidate_policy": {
     "schema": "craft-nightly-candidate-policy/v3",
-    "epoch": "pdfcraft-nightly-20261129-initial",
-    "repository": "storytold/pdfcraft",
+    "epoch": "genpdf-nightly-20261129-initial",
+    "repository": "storytold/genpdf",
     "branch": "main",
     "required_workflows": [
       {
@@ -37,7 +37,7 @@
     ],
     "sonar": {
       "organization": "storytold",
-      "project": "storytold_pdfcraft",
+      "project": "storytold_genpdf",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
       "details_url": "https://sonarcloud.io/dashboard?id=storytold_pdfcraft&branch=main",

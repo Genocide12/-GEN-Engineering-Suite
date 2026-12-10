@@ -376,7 +376,7 @@ impl SideRow {
         SideRow {
             key: id.clone(),
             id,
-            label: lightcraft_catalog::keywords::one_line(&label.into()).into_owned(),
+            label: genlight_catalog::keywords::one_line(&label.into()).into_owned(),
             spoken: None,
             icon: Some(icon),
             count: None,

@@ -1,6 +1,6 @@
 # Localization
 
-SoundCraft's interface ships in English and 简体中文 (Simplified Chinese), and English source text
+GenSound's interface ships in English and 简体中文 (Simplified Chinese), and English source text
 is the key: the strings in the code are what the catalogs translate, so a missing translation falls
 back to readable English instead of an empty label. Catalogs are compiled into the binary; a
 release has no catalog files to install or find, and the web build carries them too.
@@ -50,7 +50,7 @@ python3 docs/i18n/tools/gen_zh_hans_locale.py --check  # fail when it is out of 
 ```
 
 The TSV is also the file `storytold/craft-i18n`'s `tools/sync_app.py` reads, so the catalog can move
-to the shared repository when SoundCraft takes that step.
+to the shared repository when GenSound takes that step.
 
 ## Choosing the language
 
@@ -58,7 +58,7 @@ to the shared repository when SoundCraft takes that step.
 the choice is a global preference saved with the UI state:
 
 ```sh
-soundcraft-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'
+gensound-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'
 ```
 
 With no parameter, `ui.language` reports the current language; an unknown tag is an error. In the
@@ -72,7 +72,7 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
 
 - Native builds append the operating system's own Han face after every family, resolved through
   fontconfig (`lang=zh-cn`) with a list of per-platform candidates; nothing is redistributed.
-- The web build cannot reach system fonts, so it embeds `assets/fonts/NotoSansSC-SoundCraftSubset.ttf`,
+- The web build cannot reach system fonts, so it embeds `assets/fonts/NotoSansSC-GenSoundSubset.ttf`,
   a Noto Sans SC (OFL-1.1) subset at weight 400 covering the UI glyph set. Regenerate it after a
   catalog change with
 
@@ -90,7 +90,7 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
 
 ## Tests and gates
 
-`cargo test -p soundcraft-ui-egui` covers the catalog and the fonts:
+`cargo test -p gensound-ui-egui` covers the catalog and the fonts:
 
 - every catalog entry parses, keys are unique and translations keep the English placeholders;
 - every string passed to `localization::text` / `localized_format!` in `crates/ui-egui/src` has an
@@ -116,6 +116,6 @@ egui's bundled faces carry no Han glyphs, so the interface needs a CJK fallback
 ## Relation to `storytold/craft-i18n`
 
 The org keeps shared translations in `craft-i18n` and reads them through an optional `CRAFT_I18N_DIR`
-build input. SoundCraft has not cut over (roadmap stage 3d): like pt-BR, this catalog lives in the
+build input. GenSound has not cut over (roadmap stage 3d): like pt-BR, this catalog lives in the
 repository, and its TSV is the pre-cutover file the sync script consumes, so a later migration only
 moves data.

@@ -533,7 +533,7 @@ fn a_seam_cut_at_a_span_end_keeps_its_exact_pcurve() {
     }
 }
 
-/// A large arc's drafted wall keeps its seams' pcurves (tangency-labs/solidcraft#16003).
+/// A large arc's drafted wall keeps its seams' pcurves (tangency-labs/gensolid#16003).
 ///
 /// The segment of R 746.6148 about the origin between -17.4 and 17.4 degrees, closed by its
 /// chord at x = d = R cos 17.4, drafted `deg` degrees over 10: the arc's wall is the cone about
@@ -627,7 +627,7 @@ fn a_large_arcs_drafted_wall_keeps_its_seams() {
     }
 }
 
-/// A horn whose tip is where its line touches its arc builds (tangency-labs/solidcraft#16003).
+/// A horn whose tip is where its line touches its arc builds (tangency-labs/gensolid#16003).
 ///
 /// The issue's window: the arc of radius r = 746.6148 about c = (-340.6148, 0) touches the
 /// line x = 406 at t = (c + r, 0), and the app splits the region there into two horns. The
@@ -725,7 +725,7 @@ fn a_large_crescent_drafted_from_its_touching_tip_is_refused() {
 }
 
 /// A horn drafted outward from the tip where its line touches its arc is refused at that
-/// tip (tangency-labs/solidcraft#16003).
+/// tip (tangency-labs/gensolid#16003).
 ///
 /// The horn outside the circle of radius 10 about the origin and left of the line x = 10,
 /// which touches it at t = (10, 0): the arc clockwise from (5, 5 sqrt 3) to t, the line up

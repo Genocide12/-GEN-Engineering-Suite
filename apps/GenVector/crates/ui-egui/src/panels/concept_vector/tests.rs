@@ -7,9 +7,9 @@ use std::sync::Arc;
 use craft_geom::{PathData, Point, SubPath};
 use egui::{Color32, Pos2, Rect, vec2};
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::concept_vector::{Capabilities, Provider, ProviderError, Request, Steps, Style, Variation, VectorPath, offline};
+use genvector_doc::NodeKind;
+use genvector_engine::Session;
+use genvector_engine::concept_vector::{Capabilities, Provider, ProviderError, Request, Steps, Style, Variation, VectorPath, offline};
 
 use super::{
     CANCEL, GENERATE, ID, OPEN, PREVIEW_H, PREVIEW_POINTS, Work, art_rect, cancel, elements, finish, generate, insert, poll, preview, preview_width,
@@ -17,10 +17,10 @@ use super::{
 };
 use crate::tests_labels::painted_text;
 use crate::tests_removeanchors::{at, click_control, control_frame, has, properties_frame};
-use crate::{VectorcraftApp, menus};
+use crate::{GenVectorApp, menus};
 
 /// Waits for the run on its thread to end and keeps its results, as `poll` does once they are there.
-fn wait(app: &mut VectorcraftApp) {
+fn wait(app: &mut GenVectorApp) {
     let Some(r) = app.concept_runs.running.take() else { return };
     let Work::Thread(rx) = &r.work else { panic!("the run is not on a thread") };
     let done = rx.recv().ok();
@@ -28,7 +28,7 @@ fn wait(app: &mut VectorcraftApp) {
 }
 
 /// The styles made so far of a run made one part a frame.
-fn made_so_far(app: &VectorcraftApp) -> Option<usize> {
+fn made_so_far(app: &GenVectorApp) -> Option<usize> {
     match &app.concept_runs.running.as_ref()?.work {
         Work::Frames(_, made) => Some(made.styles_done()),
         Work::Thread(_) | Work::Queued(_) => None,
@@ -52,19 +52,19 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 }
 
 /// An app with a 400 × 300 document and one embedded image of 40 × 30 pixels, selected.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let data = vectorcraft_format::base64_encode(&png(40, 30));
+    let data = genvector_format::base64_encode(&png(40, 30));
     app.run("file.place", json!({"name": "art.png", "dataBase64": data, "link": false, "at": [60, 60]})).unwrap();
     app
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn root_count(app: &VectorcraftApp) -> usize {
+fn root_count(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum()
 }
 
@@ -87,10 +87,10 @@ fn the_panel_is_registered_with_a_bundled_icon_and_opens_from_window() {
 #[test]
 fn object_and_context_menus_open_it_for_one_image_only() {
     let mut app = app();
-    let object = |app: &VectorcraftApp| {
+    let object = |app: &GenVectorApp| {
         menus::menu_entries(app).into_iter().find(|e| e.path == ["Object"] && e.label == "Concept to Vector…").expect("Object item")
     };
-    let in_context = |app: &VectorcraftApp| menus::context_entries(app).iter().any(|e| e.label == "Concept to Vector…");
+    let in_context = |app: &GenVectorApp| menus::context_entries(app).iter().any(|e| e.label == "Concept to Vector…");
     assert!(object(&app).enabled && in_context(&app));
     let item = object(&app);
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -263,7 +263,7 @@ fn generate_after_cancel_waits_for_the_canceled_thread() {
     generate(&mut app).unwrap();
     cancel(&mut app);
     generate(&mut app).unwrap();
-    let queued = |app: &VectorcraftApp| matches!(app.concept_runs.running.as_ref().map(|r| &r.work), Some(Work::Queued(_)));
+    let queued = |app: &GenVectorApp| matches!(app.concept_runs.running.as_ref().map(|r| &r.work), Some(Work::Queued(_)));
     assert!(queued(&app), "the new run waits");
     poll(&mut app);
     assert!(queued(&app), "while the canceled thread is still going");
@@ -359,7 +359,7 @@ fn the_cancel_command_stops_a_run_as_the_button_does() {
     assert!(menus::enabled(&app, CANCEL));
     assert_eq!(app.run(CANCEL, json!({})).unwrap(), json!({"canceled": 1}));
     assert!(!app.concept_runs.busy() && !menus::enabled(&app, CANCEL));
-    assert_eq!(app.ui.status, vectorcraft_engine::EngineError::Cancelled.to_string());
+    assert_eq!(app.ui.status, genvector_engine::EngineError::Cancelled.to_string());
     poll(&mut app);
     assert!(app.concept_runs.shown.is_none());
 }

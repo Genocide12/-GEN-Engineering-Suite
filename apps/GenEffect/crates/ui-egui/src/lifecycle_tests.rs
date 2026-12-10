@@ -5,13 +5,13 @@
 //! prepared input. Nothing may depend on `current_pass_index`, which is zero in both.
 
 use super::*;
-use effectcraft_engine::config::{ConfigStore, MemoryConfig};
+use geneffect_engine::config::{ConfigStore, MemoryConfig};
 
-fn app_with_comp() -> EffectcraftApp {
+fn app_with_comp() -> GenEffectApp {
     let mut session = Session::default();
     session.execute("comp.new", json!({"name": "Lifecycle", "width": 64, "height": 36, "duration": 1})).unwrap();
     session.execute("layer.newSolid", json!({"color": "#ff0000"})).unwrap();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = GenEffectApp::new(session);
     app.ui.start_screen = false;
     app.ui.show_menu_bar = false;
     app.use_manual_clock();
@@ -22,7 +22,7 @@ fn raw(size: egui::Vec2) -> egui::RawInput {
     egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() }
 }
 
-fn tick_with(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame, raw: &egui::RawInput) -> egui::LogicOutput {
+fn tick_with(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame, raw: &egui::RawInput) -> egui::LogicOutput {
     ctx.run_logic(raw, |ctx| app.logic_pass(ctx, frame))
 }
 
@@ -33,19 +33,19 @@ fn headless() -> egui::Context {
     ctx
 }
 
-fn hidden_tick(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame) {
+fn hidden_tick(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame) {
     let _ = tick_with(app, ctx, frame, &raw(egui::vec2(800.0, 480.0)));
 }
 
 /// One host iteration that ends in a UI pass (the forced hidden pass, or a visible frame).
-fn pass(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame, raw: &mut egui::RawInput) -> egui::FullOutput {
+fn pass(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame, raw: &mut egui::RawInput) -> egui::FullOutput {
     eframe::App::raw_input_hook(app, ctx, raw);
     let mut out = ctx.run_ui(raw.take(), |ui| app.draw(ui, frame));
     out.textures_delta.clear();
     out
 }
 
-fn ready(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame) -> DrawGeometry {
+fn ready(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame) -> DrawGeometry {
     // The first pass installs the fonts, the second draws with them.
     for _ in 0..3 {
         let mut raw = raw(egui::vec2(800.0, 480.0));
@@ -55,7 +55,7 @@ fn ready(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame) -
     app.draw_geometry().expect("a completed pass records its geometry")
 }
 
-fn send(app: &mut EffectcraftApp, method: &str, params: serde_json::Value) -> std::sync::mpsc::Receiver<serde_json::Value> {
+fn send(app: &mut GenEffectApp, method: &str, params: serde_json::Value) -> std::sync::mpsc::Receiver<serde_json::Value> {
     let (request, reply) = ControlRequest::new(method, params);
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(request).unwrap();
@@ -99,11 +99,11 @@ fn queue_comp(
 }
 
 /// The names of the project's comps, oldest first.
-fn comp_names(app: &EffectcraftApp) -> Vec<String> {
+fn comp_names(app: &GenEffectApp) -> Vec<String> {
     app.session.project.items.values().filter(|i| i.as_comp().is_some()).map(|i| i.name.clone()).collect()
 }
 
-fn has_comp(app: &EffectcraftApp, name: &str) -> bool {
+fn has_comp(app: &GenEffectApp, name: &str) -> bool {
     comp_names(app).iter().any(|n| n == name)
 }
 
@@ -267,7 +267,7 @@ fn playback_advances_on_a_logic_only_tick() {
     let frame = eframe::Frame::_new_kittest();
     let mut app = app_with_comp();
     app.playback.playing = true;
-    app.playback.plan = Some(effectcraft_engine::preview::PreviewPlan {
+    app.playback.plan = Some(geneffect_engine::preview::PreviewPlan {
         start: 1,
         end: 1,
         first: 1,
@@ -291,7 +291,7 @@ fn playback_advances_on_a_logic_only_tick() {
 #[test]
 fn workspace_layout_autosave_writes_on_a_hidden_tick() {
     let store = Arc::new(MemoryConfig::default());
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let mut app = GenEffectApp::new(Session { config: Some(store.clone()), ..Default::default() });
     app.ui.start_screen = false;
     app.use_manual_clock();
     app.ui.focused = PanelKind::Timeline;
@@ -346,7 +346,7 @@ fn restart_to_update_with_the_startup_prompt_open_leaves_the_window_open() {
     app.updates_rt.updater.offer(craft_update::Release {
         tag: "v99.0.0".into(),
         version: craft_update::parse_version("99.0.0"),
-        name: "EffectCraft 99.0.0".into(),
+        name: "GenEffect 99.0.0".into(),
         html_url: "https://github.com/storytold/effectcraft/releases/tag/v99.0.0".into(),
         ..Default::default()
     });
@@ -396,7 +396,7 @@ fn the_update_result_dialog_shows_every_status_but_idle() {
 
 // ---------------------------------------------------------------- screenshots
 
-fn screenshot_request(app: &mut EffectcraftApp, ctx: &egui::Context, path: Option<&str>, target: ShotTarget) -> std::sync::mpsc::Receiver<serde_json::Value> {
+fn screenshot_request(app: &mut GenEffectApp, ctx: &egui::Context, path: Option<&str>, target: ShotTarget) -> std::sync::mpsc::Receiver<serde_json::Value> {
     let (tx, rx) = std::sync::mpsc::channel();
     app.admit_screenshot(ctx, path.map(str::to_string), target, tx);
     rx
@@ -414,11 +414,11 @@ fn shot_callbacks(out: &egui::LogicOutput) -> Vec<egui::ScreenshotCallback> {
 }
 
 /// Three settled passes and the settle delay, then the tick that issues the capture.
-fn issue_shot(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame) -> egui::ScreenshotCallback {
+fn issue_shot(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame) -> egui::ScreenshotCallback {
     issue_shot_at(app, ctx, frame, egui::vec2(800.0, 480.0))
 }
 
-fn issue_shot_at(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame, size: egui::Vec2) -> egui::ScreenshotCallback {
+fn issue_shot_at(app: &mut GenEffectApp, ctx: &egui::Context, frame: &eframe::Frame, size: egui::Vec2) -> egui::ScreenshotCallback {
     for _ in 0..SCREENSHOT_SETTLE_PASSES {
         let mut raw = raw(size);
         pass(app, ctx, frame, &mut raw);
@@ -439,7 +439,7 @@ fn image(width: usize, height: usize) -> Arc<egui::ColorImage> {
 /// nothing waiting stays quiet.
 #[test]
 fn a_script_file_dialog_asks_for_a_pass_while_the_window_is_hidden() {
-    use effectcraft_engine::scriptui::{FileDialogKind, ScriptFileDialog};
+    use geneffect_engine::scriptui::{FileDialogKind, ScriptFileDialog};
     let ctx = headless();
     let frame = eframe::Frame::_new_kittest();
     let mut app = app_with_comp();
@@ -473,7 +473,7 @@ fn a_screenshot_is_issued_only_after_settled_passes_and_writes_from_the_tick() {
     let frame = eframe::Frame::_new_kittest();
     let mut app = app_with_comp();
     ready(&mut app, &ctx, &frame);
-    let path = std::env::temp_dir().join(format!("effectcraft-shot-{}-ok.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("geneffect-shot-{}-ok.png", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let reply = screenshot_request(&mut app, &ctx, path.to_str(), ShotTarget::Window);
     // Not settled: a tick issues nothing and asks for passes instead.
@@ -499,7 +499,7 @@ fn a_resize_between_issue_and_completion_rejects_the_pixels_and_retries() {
     let frame = eframe::Frame::_new_kittest();
     let mut app = app_with_comp();
     ready(&mut app, &ctx, &frame);
-    let path = std::env::temp_dir().join(format!("effectcraft-shot-{}-retry.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("geneffect-shot-{}-retry.png", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let reply = screenshot_request(&mut app, &ctx, path.to_str(), ShotTarget::Window);
     let first = issue_shot(&mut app, &ctx, &frame);
@@ -552,7 +552,7 @@ fn a_late_callback_after_cancellation_writes_nothing_and_replies_once() {
     let frame = eframe::Frame::_new_kittest();
     let mut app = app_with_comp();
     ready(&mut app, &ctx, &frame);
-    let path = std::env::temp_dir().join(format!("effectcraft-shot-{}-late.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("geneffect-shot-{}-late.png", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let reply = screenshot_request(&mut app, &ctx, path.to_str(), ShotTarget::Window);
     let late = issue_shot(&mut app, &ctx, &frame);
@@ -619,7 +619,7 @@ fn a_downscaled_capture_is_cropped_with_the_images_own_scale() {
         Arc::new(egui::ColorImage::new([400, 240], (0..400 * 240).map(|i| if i % 400 < 200 { egui::Color32::RED } else { egui::Color32::BLUE }).collect()));
     let dir = std::env::temp_dir();
     for (name, crop, want) in [("left", [0.0, 0.0, 400.0, 240.0], egui::Color32::RED), ("right", [400.0, 0.0, 400.0, 240.0], egui::Color32::BLUE)] {
-        let path = dir.join(format!("effectcraft-shot-{}-scale-{name}.png", std::process::id()));
+        let path = dir.join(format!("geneffect-shot-{}-scale-{name}.png", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let reply = screenshot_request(&mut app, &ctx, path.to_str(), ShotTarget::Rect(crop));
         let cb = issue_shot(&mut app, &ctx, &frame);
@@ -699,7 +699,7 @@ fn an_element_that_moves_while_the_ui_settles_is_captured_where_it_is() {
 // ---------------------------------------------------------------- agents in the open window
 
 /// What an agent may do when its folder is `root`: commands and files that name a `path` only
-/// inside it (the desktop app builds the real one from `effectcraft_automation::confine`).
+/// inside it (the desktop app builds the real one from `geneffect_automation::confine`).
 fn agent_scope(root: &std::path::Path) -> Arc<control::AgentScope> {
     let root = root.canonicalize().unwrap();
     let inside = {
@@ -707,14 +707,14 @@ fn agent_scope(root: &std::path::Path) -> Arc<control::AgentScope> {
         move |path: &str| if std::path::Path::new(path).starts_with(&root) { Ok(()) } else { Err(format!("cannot write `{path}`: outside the agent folders")) }
     };
     let gate_inside = inside.clone();
-    let gate: effectcraft_engine::CommandGate =
+    let gate: geneffect_engine::CommandGate =
         Arc::new(move |_: &mut Session, _: &str, params: &serde_json::Value| params.get("path").and_then(|p| p.as_str()).map_or(Ok(()), &gate_inside));
     Arc::new(control::AgentScope { gate, check_write: Box::new(inside), folders: json!({"write_folder": root}), footage: Arc::new(|f| f) })
 }
 
 /// Queues an agent's request with `scope`; its reply.
 fn send_agent(
-    app: &mut EffectcraftApp,
+    app: &mut GenEffectApp,
     scope: &Arc<control::AgentScope>,
     method: &str,
     params: serde_json::Value,
@@ -736,7 +736,7 @@ fn a_project_an_agent_opens_reads_footage_through_its_folders_and_the_persons_ne
     let project = agent_dir.path().canonicalize().unwrap().join("agent.ecproj");
     app.session.execute("file.saveAs", json!({"path": project.to_string_lossy()})).unwrap();
     // The agent's footage source stands in for the desktop app's `ConfinedFootage`.
-    let confined: Arc<dyn effectcraft_engine::render::FootageSource> = Arc::new(effectcraft_engine::render::NoFootage);
+    let confined: Arc<dyn geneffect_engine::render::FootageSource> = Arc::new(geneffect_engine::render::NoFootage);
     let wrapped = confined.clone();
     let mut scope = Arc::into_inner(agent_scope(agent_dir.path())).unwrap();
     scope.footage = Arc::new(move |_| wrapped.clone());
@@ -844,7 +844,7 @@ fn agents_turned_off(dir: &std::path::Path) -> crate::agents::Agents {
     settings.control_port = 0;
     crate::agents::Agents::new(
         Some(dir.to_path_buf()),
-        "EffectCraft test".into(),
+        "GenEffect test".into(),
         craft_automation::agents::AgentSwitch::fixed(true, false),
         settings,
         Box::new(|_| Ok(())),

@@ -90,9 +90,9 @@
     "method": "axis through (5,0,0) parallel to Z; the 10 x 15 rectangle at x 10..20 is 5..15 from it: a tube, V = pi (15^2 - 5^2) 15 = 9424.8; faces: outer wall, bore, two annular ends.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3796",
-      "tangency-labs/solidcraft#3619",
-      "tangency-labs/solidcraft#2516"
+      "tangency-labs/gensolid#3796",
+      "tangency-labs/gensolid#3619",
+      "tangency-labs/gensolid#2516"
     ],
     "volume_mm3": 9424.77796076938,
     "what": "a rectangle revolved about a construction axis picked by name (\"unknown sketch line `Axis1`\")"
@@ -128,9 +128,9 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3796",
-    "tangency-labs/solidcraft#3619",
-    "tangency-labs/solidcraft#2516"
+    "tangency-labs/gensolid#3796",
+    "tangency-labs/gensolid#3619",
+    "tangency-labs/gensolid#2516"
   ],
   "traced_ops": [
     "revolve"

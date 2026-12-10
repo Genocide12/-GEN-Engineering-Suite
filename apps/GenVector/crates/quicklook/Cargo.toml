@@ -1,16 +1,16 @@
 [package]
-name = "vectorcraft-quicklook"
+name = "genvector-quicklook"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "Bounded reading of the preview a .vectorcraft file embeds, scaled to a thumbnail without loading the document"
+description = "Bounded reading of the preview a .genvector file embeds, scaled to a thumbnail without loading the document"
 
 [lints]
 workspace = true
 
 [dependencies]
-vectorcraft-format = { workspace = true }
+genvector-format = { workspace = true }
 image = { workspace = true }
 thiserror = { workspace = true }
 
@@ -18,5 +18,5 @@ thiserror = { workspace = true }
 rustix = { workspace = true, features = ["std", "fs"] }
 
 [dev-dependencies]
-vectorcraft-doc = { workspace = true }
+genvector-doc = { workspace = true }
 craft-geom = { workspace = true }

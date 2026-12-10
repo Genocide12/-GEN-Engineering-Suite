@@ -2,8 +2,8 @@
 
 use proptest::prelude::*;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::{Location, ParamsPlace, key_location, location_keys};
-use vectorcraft_engine::{CommandSpec, Session, command_specs};
+use genvector_engine::cmd::{Location, ParamsPlace, key_location, location_keys};
+use genvector_engine::{CommandSpec, Session, command_specs};
 
 use crate::fixtures::{art_nodes, top_level_ids};
 
@@ -188,7 +188,7 @@ pub fn arb_ops(len: std::ops::Range<usize>) -> impl Strategy<Value = Vec<Op>> {
     prop::collection::vec(arb_op(), len)
 }
 
-fn pick(ids: &[vectorcraft_doc::NodeId], i: usize) -> Option<u64> {
+fn pick(ids: &[genvector_doc::NodeId], i: usize) -> Option<u64> {
     if ids.is_empty() { None } else { Some(ids[i % ids.len()].0) }
 }
 
@@ -204,7 +204,7 @@ impl Op {
                 art_nodes(d)
                     .iter()
                     .filter(|n| {
-                        !d.parent_of(n.id).and_then(|p| d.node(p)).is_some_and(|p| matches!(p.kind, vectorcraft_doc::NodeKind::Compound { .. }))
+                        !d.parent_of(n.id).and_then(|p| d.node(p)).is_some_and(|p| matches!(p.kind, genvector_doc::NodeKind::Compound { .. }))
                     })
                     .map(|n| n.id)
                     .collect()
@@ -339,7 +339,7 @@ impl Op {
     }
 
     /// Apply this op to the session.
-    pub fn apply(&self, s: &mut Session) -> vectorcraft_engine::Result<Value> {
+    pub fn apply(&self, s: &mut Session) -> genvector_engine::Result<Value> {
         let (id, p) = self.command(s);
         s.execute(&id, &p)
     }
@@ -347,7 +347,7 @@ impl Op {
 
 /// Keep the unused-import lint quiet when only some helpers are used.
 #[doc(hidden)]
-pub fn _top_level(s: &Session) -> Vec<vectorcraft_doc::NodeId> {
+pub fn _top_level(s: &Session) -> Vec<genvector_doc::NodeId> {
     s.active().map(|d| top_level_ids(&d.doc)).unwrap_or_default()
 }
 
@@ -395,10 +395,10 @@ pub fn all_param_keys() -> Vec<String> {
 }
 
 /// Keys of a params doc string like `{x, y, width?, radius?: pt} → {id}` (only the part before `→`),
-/// with every key the engine reads in it ([`vectorcraft_engine::cmd::params::doc_keys`]: `path | name`,
+/// with every key the engine reads in it ([`genvector_engine::cmd::params::doc_keys`]: `path | name`,
 /// `folder? (…)`).
 pub fn param_keys(doc: &str) -> Vec<String> {
-    let described = vectorcraft_engine::cmd::params::doc_keys(doc).map(|p| p.keys).unwrap_or_default();
+    let described = genvector_engine::cmd::params::doc_keys(doc).map(|p| p.keys).unwrap_or_default();
     let doc = doc.split('→').next().unwrap_or("");
     let chars: Vec<char> = doc.chars().collect();
     let mut out = vec![];
@@ -486,7 +486,7 @@ pub fn safe_value(k: &str, v: &Value, safe_path: &str) -> Value {
     redirect_under(ParamsPlace::top(None), k, v, safe_path)
 }
 
-/// `v` as [`safe_value`] makes it for command `spec` ([`vectorcraft_engine::cmd::location_in`]): a key that names part of
+/// `v` as [`safe_value`] makes it for command `spec` ([`genvector_engine::cmd::location_in`]): a key that names part of
 /// the document in it keeps its strings, at the top level and below.
 pub fn safe_value_for_command(spec: &CommandSpec, k: &str, v: &Value, safe_path: &str) -> Value {
     redirect_under(ParamsPlace::top(Some(spec)), k, v, safe_path)
@@ -502,7 +502,7 @@ pub fn junk_params(doc: &str, safe_path: &str) -> Vec<Value> {
 
 /// [`junk_params`] for command `spec`, with the keys of its schema and its file and folder keys too
 /// ([`command_param_keys`]), and a string under each key that names a file or folder in it
-/// ([`vectorcraft_engine::cmd::location_in`]) a temp location, as are the strings in an array of them and under the path
+/// ([`genvector_engine::cmd::location_in`]) a temp location, as are the strings in an array of them and under the path
 /// keys of objects in one (`paths: [{ids, path}]`), which it also sends.
 pub fn junk_params_for_command(spec: &CommandSpec, safe_path: &str) -> Vec<Value> {
     junk_params_with(&command_param_keys(spec), ParamsPlace::top(Some(spec)), safe_path)

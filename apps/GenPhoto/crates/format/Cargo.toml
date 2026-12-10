@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-format"
+name = "genphoto-format"
 description = "Native .pcraft document bundle: manifest + content-addressed zstd tiles"
 version.workspace = true
 edition.workspace = true
@@ -10,11 +10,11 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-codecs = { workspace = true }
+genphoto-geom = { workspace = true }
+genphoto-color = { workspace = true }
+genphoto-raster = { workspace = true }
+genphoto-doc = { workspace = true }
+genphoto-codecs = { workspace = true }
 craft-pcraft-format = { workspace = true }
 craft-pcraft-bundle = { workspace = true }
 craft-zip = { workspace = true }

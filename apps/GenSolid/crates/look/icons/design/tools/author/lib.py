@@ -1,7 +1,7 @@
 import math, os, re, tomllib
 OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),'svg','model')
 _DESIGN=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-# A design folder's own palette.toml wins (test fixtures carry one); else solidcraft-color's.
+# A design folder's own palette.toml wins (test fixtures carry one); else gensolid-color's.
 _LOCAL=os.path.join(_DESIGN, 'palette.toml')
 PALETTE=tomllib.load(open(_LOCAL if os.path.isfile(_LOCAL) else os.path.join(_DESIGN, '..', '..', '..', 'color', 'inputs', 'palette.toml'),'rb'))
 def source(role): return PALETTE['roles'][role].get('source', PALETTE['roles'][role]['light'])

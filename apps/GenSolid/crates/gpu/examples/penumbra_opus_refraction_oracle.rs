@@ -3,16 +3,16 @@
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
 use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_geom::{MeshGeom, Vec3Geom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_geom::{MeshGeom, Vec3Geom};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductMesh, ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use gensolid_viewport::surface::OpaqueSurface;
 use std::{
     error::Error,
     fs,
@@ -222,14 +222,14 @@ fn capture(
     Ok(())
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let a: Vec<_> = std::env::args_os().collect();
     if a.len() != 4 {
         return Err("usage: probe recovered-design master-setup output".into());
     }
     let out = Path::new(&a[3]);
     fs::create_dir(out)?;
-    let mut s = Session::new(solidcraft_io::read_design(&fs::read(&a[1])?)?);
+    let mut s = Session::new(gensolid_io::read_design(&fs::read(&a[1])?)?);
     let original = s.doc.to_json();
     let inv = s.execute("render.scene", &json!({}))?;
     let mesh = product_scene::extract(&s)?;

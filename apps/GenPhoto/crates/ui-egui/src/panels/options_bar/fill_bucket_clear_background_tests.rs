@@ -1,22 +1,22 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_doc::{BlendMode, LayerId};
+use genphoto_doc::{BlendMode, LayerId};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::brush_mode_menu::{self, Item};
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
-fn app(behind: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(behind: bool) -> (Box<GenPhotoApp>, LayerId, LayerId) {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300, "background": "white"})).unwrap();
     let background = app.session.active().unwrap().active_layer.unwrap();
     let top = LayerId(app.run("layer.new.layer", json!({"name": "Top"})).unwrap()["layer"].as_u64().unwrap());
     app.session
         .edit("fixture", |doc, _| {
-            doc.layer_mut(top).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(100, 100, 200, 200), &[1.0, 0.0, 0.0, 1.0]);
+            doc.layer_mut(top).unwrap().surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(100, 100, 200, 200), &[1.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();
@@ -29,11 +29,11 @@ fn app(behind: bool) -> (Box<PhotocraftApp>, LayerId, LayerId) {
     (app, background, top)
 }
 
-fn select(app: &mut PhotocraftApp, layer: LayerId) {
+fn select(app: &mut GenPhotoApp, layer: LayerId) {
     app.run("layer.select", json!({"layer": layer.0})).unwrap();
 }
 
-fn stored(app: &PhotocraftApp, behind: bool) {
+fn stored(app: &GenPhotoApp, behind: bool) {
     assert_eq!(app.ui.tool_options.bucket_clear, !behind);
     assert_eq!(app.ui.tool_options.bucket_behind, behind);
 }
@@ -174,7 +174,7 @@ fn the_options_bar_shows_normal_and_picking_it_keeps_clear() {
     crate::theme::install_fonts(app.ctx());
     crate::theme::apply(app.ctx(), &crate::theme::AppTheme::pro());
     let mut harness = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1800.0, 300.0)).build_ui_state(
-        |ui, app: &mut Box<PhotocraftApp>| {
+        |ui, app: &mut Box<GenPhotoApp>| {
             crate::panels::options_bar(app, ui);
         },
         app,
@@ -202,7 +202,7 @@ fn unmeasured_modes_depths_and_mask_targets_keep_the_previous_display() {
     select(&mut app, background);
     app.session
         .edit("mask fixture", |doc, _| {
-            doc.layer_mut(background).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+            doc.layer_mut(background).unwrap().mask = Some(genphoto_doc::LayerMask::reveal_all());
             Ok(())
         })
         .unwrap();

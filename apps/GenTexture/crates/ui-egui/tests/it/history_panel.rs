@@ -6,30 +6,30 @@ use egui::{Event, Key, Modifiers, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::{Session, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::{Dock, Panel, permissions};
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::{Session, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::{Dock, Panel, permissions};
 
 /// Show document history so row clicks exercise the same command dispatch as the application
-fn history_harness(session: Session) -> Harness<'static, TextureCraftApp> {
+fn history_harness(session: Session) -> Harness<'static, GenTextureApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.dock.focus(Panel::History);
     harness.run_steps(4);
     harness
 }
 
 /// Undo or redo one step from the keyboard, as the Edit menu's shortcuts do
-fn press(harness: &mut Harness<'_, TextureCraftApp>, key: Key) {
+fn press(harness: &mut Harness<'_, GenTextureApp>, key: Key) {
     harness.key_press_modifiers(Modifiers::COMMAND, key);
     harness.run_steps(3);
 }
 
 /// The labels and bounds of the rows marked as current
-fn current_rows(harness: &Harness<'_, TextureCraftApp>) -> Vec<(String, Rect)> {
+fn current_rows(harness: &Harness<'_, GenTextureApp>) -> Vec<(String, Rect)> {
     let session = &harness.state().session;
     let undone = session.redo_labels().into_iter().map(|label| format!("{label} (undone)"));
     let names: Vec<String> = session.history_labels().into_iter().chain(undone).chain(["Project opened".to_owned()]).collect();
@@ -43,7 +43,7 @@ fn current_rows(harness: &Harness<'_, TextureCraftApp>) -> Vec<(String, Rect)> {
 
 /// Three document rows provide an intermediate target that detects both short and excessive jumps
 fn renamed_session() -> Session {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     for name in ["Step A", "Step B", "Step C"] {
         execute(&mut session, "layer.rename", &json!({"name": name})).unwrap();
     }
@@ -125,7 +125,7 @@ fn history_jump_accounts_for_stored_point_edits_without_changing_single_steps() 
 /// Incomplete filled curves keep point redo separate from the document redo rows
 #[test]
 fn history_redo_jump_accounts_for_point_steps_without_changing_single_steps() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = session.selected_layer().unwrap();
     let report =
         execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.5, 0.3], [0.8, 0.5]], "closed": true, "fill": true, "commit": true})).unwrap();
@@ -168,7 +168,7 @@ fn history_redo_jump_accounts_for_point_steps_without_changing_single_steps() {
 /// Returning to the current document row cancels a draft without undoing a document step
 #[test]
 fn clicking_the_current_history_row_cancels_a_draft() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = session.selected_layer().unwrap();
     let effect_count = session.doc.project.layer(layer).unwrap().content_effects.len();
     execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]]})).unwrap();
@@ -185,19 +185,19 @@ fn clicking_the_current_history_row_cancels_a_draft() {
 
 #[test]
 fn clicking_a_history_step_returns_to_it() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = session.selected_layer().unwrap();
     for name in ["Step A", "Step B", "Step C"] {
-        texturecraft_engine::execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": name})).unwrap();
+        gentexture_engine::execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": name})).unwrap();
     }
     let done = session.history_labels().len();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.dock.focus(Panel::History);
     h.run_steps(4);
-    let name = |h: &Harness<'_, TextureCraftApp>| h.state().session.doc.project.layers[&layer].name.clone();
+    let name = |h: &Harness<'_, GenTextureApp>| h.state().session.doc.project.layers[&layer].name.clone();
     // The first state: everything undone, and listed as undone.
     h.get_by_label("Project opened").click();
     h.run_steps(3);
@@ -243,7 +243,7 @@ const STEPS_PAST_THE_PANEL: usize = 100;
 
 /// A session `steps` renames long, so its History list is taller than the panel
 fn long_session(steps: usize) -> Session {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     for step in 0..steps {
         execute(&mut session, "layer.rename", &json!({"name": format!("Step {step}")})).unwrap();
     }
@@ -251,14 +251,14 @@ fn long_session(steps: usize) -> Session {
 }
 
 /// Whether the entire current row is within the History list's viewport
-fn current_shown(harness: &Harness<'_, TextureCraftApp>, name: &str) -> bool {
+fn current_shown(harness: &Harness<'_, GenTextureApp>, name: &str) -> bool {
     let track = harness.get_by_role_and_label(egui::accesskit::Role::ScrollBar, "History scrollbar").rect();
 
     current_rows(harness).iter().any(|(label, row)| label == name && track.top() <= row.top() && row.bottom() <= track.bottom())
 }
 
 /// Scroll the History list back to its first rows with the mouse wheel
-fn scroll_to_top(harness: &mut Harness<'_, TextureCraftApp>) {
+fn scroll_to_top(harness: &mut Harness<'_, GenTextureApp>) {
     let (_, row) = current_rows(harness)[0];
     harness.hover_at(row.center());
     harness.event(Event::MouseWheel {
@@ -296,7 +296,7 @@ fn scrolling_up_is_not_pulled_back() {
 /// Once the history is full, a new step keeps the step count and still comes into view
 #[test]
 fn the_newest_step_shows_past_the_history_cap() {
-    let steps = texturecraft_engine::history_limit::DEFAULT_HISTORY_STEPS as usize + 60;
+    let steps = gentexture_engine::history_limit::DEFAULT_HISTORY_STEPS as usize + 60;
     let mut harness = history_harness(long_session(steps));
     let capped = harness.state().session.history_labels().len();
     assert!(capped < steps, "the history is full");
@@ -314,7 +314,7 @@ fn the_newest_step_shows_past_the_history_cap() {
 /// A full history with a new step named like the newest one keeps its counts and names, and still comes into view
 #[test]
 fn a_repeated_step_shows_past_the_history_cap() {
-    let mut harness = history_harness(long_session(texturecraft_engine::history_limit::DEFAULT_HISTORY_STEPS as usize));
+    let mut harness = history_harness(long_session(gentexture_engine::history_limit::DEFAULT_HISTORY_STEPS as usize));
     let capped = harness.state().session.history_labels();
     scroll_to_top(&mut harness);
     assert!(!current_shown(&harness, "Rename layer"));
@@ -330,7 +330,7 @@ fn a_repeated_step_shows_past_the_history_cap() {
 const SHORT_HEIGHT: f32 = 220.0;
 
 /// Show History in a floating window `height` points tall, as dragging its bottom edge does
-fn set_history_height(harness: &mut Harness<'_, TextureCraftApp>, height: f32) {
+fn set_history_height(harness: &mut Harness<'_, GenTextureApp>, height: f32) {
     let rect = Rect::from_min_size(pos2(960.0, 190.0), vec2(300.0, height));
     let mut workspace = harness.state().ui.dock.workspace().clone();
     workspace.apply_all([Action::float(Panel::History, rect)], false, permissions).unwrap();
@@ -371,8 +371,8 @@ fn an_undocked_history_shows_the_newest_step() {
     let session = long_session(STEPS_PAST_THE_PANEL);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.run_steps(4);
     let icon = harness.get_all_by_role(egui::accesskit::Role::Button).find(|button| {
         let label = button.accesskit_node().label().unwrap_or_default();
@@ -396,7 +396,7 @@ fn the_keyboard_reaches_rows_scrolled_out_of_view() {
     harness.get_all_by_label("Rename layer").find(|node| node.rect() == row).unwrap().focus();
     harness.run_steps(2);
 
-    let first_row_focused = |harness: &Harness<'_, TextureCraftApp>| {
+    let first_row_focused = |harness: &Harness<'_, GenTextureApp>| {
         let screen = harness.ctx.content_rect();
         harness.query_by_label("Project opened").is_some_and(|row| row.accesskit_node().is_focused() && screen.y_range().contains(row.rect().top()))
     };

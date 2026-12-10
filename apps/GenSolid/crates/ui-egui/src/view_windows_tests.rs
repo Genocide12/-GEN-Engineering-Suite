@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::Sel;
+use gensolid_engine::Sel;
 
 use crate::dialogs::{Kind, face_sel};
 use crate::scenario::Harness;
@@ -287,7 +287,7 @@ fn a_right_click_in_the_popped_out_browser_opens_its_menu_in_that_window() {
 #[test]
 fn a_collapsed_native_assistant_header_opens_an_interactive_export_dialog() {
     use egui::accesskit::{Action, Role, Toggled};
-    use solidcraft_engine::panels::InstanceId;
+    use gensolid_engine::panels::InstanceId;
     use std::rc::Rc;
 
     SEEN.with(|seen| seen.borrow_mut().clear());
@@ -417,7 +417,7 @@ fn find_in_timeline_from_the_popped_out_browser_shows_the_history_tab() {
 #[test]
 fn a_macos_pop_out_window_keeps_its_native_frame_in_both_top_bar_modes_and_hides_the_traffic_lights_with_the_bar() {
     use crate::view_windows::{os_title_bar_is_custom, traffic_lights_hidden};
-    use solidcraft_views::TopBar;
+    use gensolid_views::TopBar;
     // The OS window never changes with the mode, so it is never recreated (round corners, traffic lights).
     assert!(!os_title_bar_is_custom(true), "macOS keeps its frame and traffic lights");
     assert!(os_title_bar_is_custom(false), "other systems draw their own caption buttons");

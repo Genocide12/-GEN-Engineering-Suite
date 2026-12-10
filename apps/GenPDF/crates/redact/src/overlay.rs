@@ -74,9 +74,9 @@ pub(super) fn content(marks: &[&Mark], remaining: &mut usize) -> Result<Vec<u8>,
         }
         // Keep upstream's standard-14 metrics when preparing the bounded appearance.
         let (res, face) = match look.font {
-            pdfcraft_annot::OverlayFont::Helvetica => ("PCHelv", pdfcraft_fonts::Std14::Helvetica),
-            pdfcraft_annot::OverlayFont::Times => ("PCTimes", pdfcraft_fonts::Std14::TimesRoman),
-            pdfcraft_annot::OverlayFont::Courier => ("PCCour", pdfcraft_fonts::Std14::Courier),
+            genpdf_annot::OverlayFont::Helvetica => ("PCHelv", genpdf_fonts::Std14::Helvetica),
+            genpdf_annot::OverlayFont::Times => ("PCTimes", genpdf_fonts::Std14::TimesRoman),
+            genpdf_annot::OverlayFont::Courier => ("PCCour", genpdf_fonts::Std14::Courier),
         };
         let width = move |s: &str, size: f64| face.text_width(s, size);
         let [cr, cg, cb] = look.color.map(|v| v.clamp(0.0, 1.0));
@@ -100,7 +100,7 @@ pub(super) fn content(marks: &[&Mark], remaining: &mut usize) -> Result<Vec<u8>,
                 (Cow::Borrowed(m.overlay.as_str()), 1)
             };
             // Every row is identical: measure and encode it once, without a Vec of copies.
-            let encoded = pdfcraft_fonts::literal(&pdfcraft_fonts::win_ansi(&line));
+            let encoded = genpdf_fonts::literal(&genpdf_fonts::win_ansi(&line));
             if encoded.len().checked_add(4).and_then(|n| n.checked_mul(count)).is_none_or(|n| n > *c.remaining) {
                 return Err(RedactError::OverlayLimit);
             }

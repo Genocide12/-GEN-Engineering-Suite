@@ -4,9 +4,9 @@
 use std::path::{Path, PathBuf};
 
 use craft::host::PickRequest;
-use photocraft_color::{ColorMode, SampleType};
+use genphoto_color::{ColorMode, SampleType};
 
-/// Everything File › Open reads: PhotoCraft, Photoshop, OpenRaster, Krita and Affinity documents, flat images, and
+/// Everything File › Open reads: GenPhoto, Photoshop, OpenRaster, Krita and Affinity documents, flat images, and
 /// Photoshop brushes (.abr), gradients (.grd), layer styles (.asl), swatches (.aco, .act, .ase) and keyboard shortcut sets
 /// (.kys), which go to the preset libraries and Edit › Keyboard Shortcuts.
 pub(super) const OPEN_EXTS: &[&str] = &[
@@ -25,7 +25,7 @@ const SVG_EXTS: &[&str] = &["svg", "svgz"];
 pub(super) const OPEN_FILTERS: &[(&str, &[&str])] = &[
     ("Photoshop", &["psd", "psdt"]),
     ("Large Document Format", &["psb"]),
-    ("PhotoCraft", &["pcraft"]),
+    ("GenPhoto", &["pcraft"]),
     ("Affinity", &["af", "afdesign", "afphoto", "afpub"]),
     ("Amiga IFF", &["iff", "lbm", "ilbm"]),
     ("BMP", &["bmp", "dib"]),
@@ -64,7 +64,7 @@ pub(super) const OPEN_FILTERS: &[(&str, &[&str])] = &[
     ("Keyboard Shortcuts", &["kys"]),
 ];
 
-pub(super) use photocraft_engine::prefs::save_formats::SAVE_FILTERS;
+pub(super) use genphoto_engine::prefs::save_formats::SAVE_FILTERS;
 
 /// Save a Copy has measured type lists for these mode/depth combinations.
 #[derive(Clone, Copy)]
@@ -90,9 +90,9 @@ impl SaveCopyFormats {
             // JPEG XL can read floats, but its writer reduces them to integer samples.
             Self::Rgb32 => {
                 matches!(ext, "psd" | "psb" | "pcraft")
-                    || photocraft_codecs::from_extension(ext).is_some_and(|format| {
+                    || genphoto_codecs::from_extension(ext).is_some_and(|format| {
                         let caps = format.caps();
-                        caps.write && caps.depths.contains(&photocraft_codecs::SampleType::F32) && caps.layouts.iter().any(|layout| layout.is_rgb())
+                        caps.write && caps.depths.contains(&genphoto_codecs::SampleType::F32) && caps.layouts.iter().any(|layout| layout.is_rgb())
                     })
             }
             Self::Cmyk8 => matches!(ext, "psd" | "psb" | "pcraft" | "jpg" | "pdf" | "tif"),
@@ -106,7 +106,7 @@ impl SaveCopyFormats {
     pub(super) fn allows_path(self, path: &Path) -> bool {
         let Some(ext) = path.extension().and_then(|ext| ext.to_str()) else { return false };
         // A typed extension can also name a supported codec via an alias, such as .fts for FITS.
-        self.lists_extension(ext) || photocraft_codecs::from_extension(ext).is_some_and(|format| format.caps().write && self.includes(format.extensions()[0]))
+        self.lists_extension(ext) || genphoto_codecs::from_extension(ext).is_some_and(|format| format.caps().write && self.includes(format.extensions()[0]))
     }
 }
 

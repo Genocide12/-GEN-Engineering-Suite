@@ -3,8 +3,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_render::{Renderer, renderer::PreparedEnvironment, wgpu};
+use gentexture_engine::compose::ImageRes;
+use gentexture_render::{Renderer, renderer::PreparedEnvironment, wgpu};
 
 type Request = (String, Option<Arc<ImageRes>>);
 
@@ -72,7 +72,7 @@ impl EnvironmentJob {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
-    use texturecraft_render::headless::Headless;
+    use gentexture_render::headless::Headless;
 
     #[test]
     fn reselecting_the_visible_light_discards_an_in_flight_change() {

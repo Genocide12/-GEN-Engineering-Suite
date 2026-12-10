@@ -3,10 +3,10 @@
 //! (#1167): the history is rolled back, the view of it is not. A body the sketch is built on stays.
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_sketch::LinkSource;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Vec3;
+use gensolid_sketch::LinkSource;
 
 use crate::Session;
 
@@ -122,7 +122,7 @@ fn a_body_the_sketch_sits_on_stays_shown() {
     };
     run(&mut s, "sketch.create", json!({"plane": top, "name": "Edited"}));
     let anchored = match s.doc.find_feature("Edited").map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { anchor, .. }, .. }) => anchor.is_some(),
+        Some(gensolid_doc::FeatureKind::Sketch { plane: gensolid_doc::PlaneRef::Face { anchor, .. }, .. }) => anchor.is_some(),
         other => panic!("not attached to a face: {other:?}"),
     };
     assert!(anchored, "the face attachment names its body");

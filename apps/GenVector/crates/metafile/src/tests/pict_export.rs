@@ -304,7 +304,7 @@ fn a_brushed_stroke_reports_its_blending_mode() {
     let mut line = plain.clone();
     if let Some(s) = line.appearance.stroke_mut() {
         s.brush = Some("3 pt. Round".into());
-        s.blend = vectorcraft_color::BlendMode::Multiply;
+        s.blend = genvector_color::BlendMode::Multiply;
     }
     let out = pict(&doc_with(100.0, 100.0, vec![line]));
     assert!(!fills(&read(&out)).is_empty(), "the brush's art is written");
@@ -312,7 +312,7 @@ fn a_brushed_stroke_reports_its_blending_mode() {
     let mut unresolved = plain;
     if let Some(s) = unresolved.appearance.stroke_mut() {
         s.brush = Some("missing".into());
-        s.blend = vectorcraft_color::BlendMode::Multiply;
+        s.blend = genvector_color::BlendMode::Multiply;
     }
     let fallback = pict(&doc_with(100.0, 100.0, vec![unresolved]));
     assert_ne!(out.bytes, fallback.bytes, "the brush resolves, so its art is written rather than the fallback outline");

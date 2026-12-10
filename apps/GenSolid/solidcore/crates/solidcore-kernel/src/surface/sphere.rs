@@ -75,7 +75,7 @@
 //!   `STEPInversion` returns `SM_ERR` after setting its outputs (a point off the
 //!   sphere); that is [`SphereStepInversion::on_surface`] `false`, not an error, so the
 //!   outputs stay available to the callers that ignore the status.
-//!   As the SolidCraft fork's tangency-labs/smlib dfc7cb6 (WR-662), the intersections pass
+//!   As the GenSolid fork's tangency-labs/smlib dfc7cb6 (WR-662), the intersections pass
 //!   on an inversion that did not answer ([`SphereStepInversion::answered`]), and
 //!   `Surface::step_inversion` returns a point off the sphere as
 //!   `SM_ERR_NOT_WITHIN_TOLERANCE`.
@@ -113,7 +113,7 @@
 //!   point a whole radius from them. A circle whose cap lies within the tolerance is
 //!   still a touch for a B-rep at that tolerance: `FaceIntersect` makes it one
 //!   (`topology::face::p3`). No input-driven recursion.
-//! - **Found spheres keep the tested NURB** (WR-493, the SolidCraft fork's
+//! - **Found spheres keep the tested NURB** (WR-493, the GenSolid fork's
 //!   tangency-labs/smlib@7ea6a96): the sphere `IsNurbSurfaceSphere` finds keeps the
 //!   tested NURB (`SetFromGwNurb`), its sweep and generator intervals the polar and
 //!   generator curves'.
@@ -227,7 +227,7 @@ pub struct SphereStepInversion {
     /// surface (`SM_ERR` for a point farther, or at the sphere's centre, where the
     /// outputs are `(0, 0)` and exterior).
     pub on_surface: bool,
-    /// The inversion answered (`SmSurface::STEPInversionAnswered` of the SolidCraft
+    /// The inversion answered (`SmSurface::STEPInversionAnswered` of the GenSolid
     /// fork's status, tangency-labs/smlib dfc7cb6): `false` only for the centre of a
     /// sphere no larger than the tolerance, which is on it but has no parameters
     /// (`SM_ERR`); a point off the sphere is an answer
@@ -2822,7 +2822,7 @@ impl Sphere {
 
     /// The location [`Self::step_inversion`] gives `point`, read by an intersection
     /// that ignores the status upstream. An inversion that did not answer
-    /// (`!STEPInversionAnswered`) is passed on (`SER`, the SolidCraft fork's
+    /// (`!STEPInversionAnswered`) is passed on (`SER`, the GenSolid fork's
     /// tangency-labs/smlib dfc7cb6, WR-662) instead of reading its exterior location.
     ///
     /// # Errors

@@ -3,10 +3,10 @@
 //! keeps a second value: each pass reads the current photo's real DevelopSettings.
 
 use craft::behavior::EditEvent;
-use lightcraft_develop::{ControlSpec, DevelopSettings, controls};
+use genlight_develop::{ControlSpec, DevelopSettings, controls};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::GenLightApp;
 
 const TONAL: [&str; 6] = ["light.exposure", "light.contrast", "light.highlights", "light.shadows", "light.whites", "light.blacks"];
 const TRACKS: &str = "lc-sdk-light-tracks";
@@ -14,11 +14,11 @@ const NUDGES: &str = "lc-sdk-light-nudges";
 
 #[derive(Clone)]
 struct Nudges {
-    photo: lightcraft_catalog::PhotoId,
+    photo: genlight_catalog::PhotoId,
     steps: [i32; 6],
 }
 
-fn available(app: &LightcraftApp) -> bool {
+fn available(app: &GenLightApp) -> bool {
     app.ui.right == crate::state::RightPanel::Edit
         && !app.ui.fullscreen
         && app.ui.section_open("light")
@@ -32,10 +32,10 @@ fn available(app: &LightcraftApp) -> bool {
         && crate::docking::exposed(app, crate::docking::Panel::Tools)
 }
 
-/// Preserve LightCraft's hovered-or-focused Up/Down policy (Shift = five steps). This reads
+/// Preserve GenLight's hovered-or-focused Up/Down policy (Shift = five steps). This reads
 /// host input before SDK hooks; it queues only bounded deltas, never edits a photo in a hidden
 /// logic tick. SDK typing, pointer gestures, wheel and all other shortcuts stay untouched.
-pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn prepare_keys(app: &GenLightApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     // A delta belongs to this one host pass. If Tools disappeared before its UI phase, never
     // replay the old key when the user opens it again (including Up+F8 in one input batch).
     ctx.data_mut(|data| data.remove::<Nudges>(egui::Id::unique(NUDGES)));
@@ -50,7 +50,7 @@ pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut e
     }
     let Some(photo) = app.session.active() else { return };
     let focused = craft::ui::runtime::focus::focused_rec(ctx);
-    // LightCraft has always accepted both decimal separators, independently of UI locale.
+    // GenLight has always accepted both decimal separators, independently of UI locale.
     // Limit normalization to a genuine currently registered tonal numeric editor; other
     // text fields and all shortcuts keep their original input.
     if let Some(rec) = focused.as_ref().filter(|rec| rec.stop.text) {
@@ -122,7 +122,7 @@ pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut e
 /// for real: a sizing pass or the SDK's measuring run writes nothing, and the nudge waits for that pass. Where
 /// there is nothing to nudge — the panel is gone, the photo changed, or the Light controls are disabled — the
 /// input is dropped instead of being held for a later pass.
-pub(super) fn apply_pending(app: &mut LightcraftApp, ui: &egui::Ui) {
+pub(super) fn apply_pending(app: &mut GenLightApp, ui: &egui::Ui) {
     let ctx = ui.ctx();
     let key = egui::Id::unique(NUDGES);
     let Some(pending) = ctx.data(|data| data.get_temp::<Nudges>(key)) else { return };
@@ -160,7 +160,7 @@ pub(super) fn apply_pending(app: &mut LightcraftApp, ui: &egui::Ui) {
 
 /// One of the six tonal controls in the existing Light section, on the shared develop slider row. HDR-specific
 /// controls keep their current implementation; this adapter does not alter the section or control specs.
-pub(super) fn control(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &DevelopSettings, id: &str, enabled: bool) {
+pub(super) fn control(app: &mut GenLightApp, ui: &mut egui::Ui, settings: &DevelopSettings, id: &str, enabled: bool) {
     let Some(spec) = controls::find(id) else { return };
     let value = controls::get(settings, id).unwrap_or(spec.default);
     let row = crate::widgets::SliderRow { spec, value, enabled, label: None, salt: egui::Id::unique(app.session.active()), record: None };
@@ -189,14 +189,14 @@ pub(super) fn control(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &Dev
     }
 }
 
-fn set(app: &mut LightcraftApp, spec: &ControlSpec, value: f64) -> Result<(), String> {
+fn set(app: &mut GenLightApp, spec: &ControlSpec, value: f64) -> Result<(), String> {
     app.run("develop.set", json!({"control": spec.id, "value": value})).map(|_| ())
 }
 
-/// SDK events are the same begin → live update → end transaction already used by LightCraft's
+/// SDK events are the same begin → live update → end transaction already used by GenLight's
 /// sliders. A typed commit or arrow-key Set is one complete transaction; Escape cancels the
 /// engine interaction, restoring its captured settings instead of creating an undo step.
-fn apply(app: &mut LightcraftApp, ctx: &egui::Context, spec: &ControlSpec, event: &EditEvent<f64>) {
+fn apply(app: &mut GenLightApp, ctx: &egui::Context, spec: &ControlSpec, event: &EditEvent<f64>) {
     let result = match event {
         EditEvent::Begin { .. } => app.run("develop.beginInteraction", json!({"label": spec.label})).map(|_| {
             app.ui.dragging_control = Some(spec.id.to_owned());
@@ -237,14 +237,14 @@ mod tests {
 
     use super::*;
     use crate::headless::{Headless, HeadlessView};
-    use crate::{LightcraftApp, Services};
+    use crate::{GenLightApp, Services};
 
     const SETTLE: Duration = Duration::from_secs(120);
     const TIMEOUT: Duration = Duration::from_secs(20);
 
     /// The demo library in Detail with the Edit panel showing and its Light section open.
     fn light_panel() -> Headless {
-        let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+        let app = GenLightApp::new(genlight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
         let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
         let id = h.app.session.visible_cloned()[0].0;
         let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id]}}), TIMEOUT);
@@ -281,7 +281,7 @@ mod tests {
     }
 
     /// One pass of the app's own context, handing the panel's `Ui` to `run`.
-    fn pass(h: &mut Headless, time: f64, run: impl FnOnce(&mut LightcraftApp, &mut egui::Ui)) {
+    fn pass(h: &mut Headless, time: f64, run: impl FnOnce(&mut GenLightApp, &mut egui::Ui)) {
         let ctx = h.view.ctx.clone();
         let app = &mut h.app;
         // egui may run the pass again; the body runs once, on the first

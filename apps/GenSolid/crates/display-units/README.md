@@ -1,9 +1,9 @@
-# solidcraft-display-units
+# gensolid-display-units
 
 Length display: a value stored in millimetres shown in one of the five design units (`mm`, `cm`,
 `m`, `in`, `ft`) with a number of decimal places. Plain functions with no dependencies, so any
-application or UI component can show lengths as SolidCraft does without its document model.
-`solidcraft-doc` re-exports them from `display_units`.
+application or UI component can show lengths as GenSolid does without its document model.
+`gensolid-doc` re-exports them from `display_units`.
 
 | Function | What it does |
 |---|---|

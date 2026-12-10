@@ -1,6 +1,6 @@
 use craft_psd::atn;
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{Session, actions_cmds::ActionStep, paint::tile::b64_encode};
+use genphoto_engine::actions_cmds::ActionsExt;
+use genphoto_engine::{Session, actions_cmds::ActionStep, paint::tile::b64_encode};
 use serde_json::json;
 
 /// Legacy descriptor syntax must reach the same commands and parameters as version 16.

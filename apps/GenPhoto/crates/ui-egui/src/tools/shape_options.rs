@@ -12,31 +12,31 @@ use craft::ui::display::Divider;
 use craft::ui::form::Field;
 use craft::ui::runtime::env::{Env, Label};
 use craft::ui::text::RangeAlert;
-use photocraft_doc::{Fill, LayerContent};
-use photocraft_engine::presets::PresetsExt;
+use genphoto_doc::{Fill, LayerContent};
+use genphoto_engine::presets::PresetsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::shape_gradient_ui::{self as shape_gradient, ShapeGradients};
 use crate::shape_paint_ui::{ChipLibrary, PaintChange, decorate_chip, gradient_fill, paint_of, paint_param, rgba, srgba};
 use crate::shape_stroke_ui::StrokeOptions;
 use crate::state::Tool;
 use crate::vector_ui::enabled_stroke_width;
 
-fn solid(color: [f32; 4]) -> photocraft_doc::Fill {
-    photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(color[0], color[1], color[2], color[3]))
+fn solid(color: [f32; 4]) -> genphoto_doc::Fill {
+    genphoto_doc::Fill::Solid(genphoto_doc::Color::rgba(color[0], color[1], color[2], color[3]))
 }
 
 /// The shape layer the options bar edits.
 struct SelectedShape {
-    doc: photocraft_doc::DocId,
-    layer: photocraft_doc::LayerId,
-    fill: Option<photocraft_doc::Fill>,
-    stroke: Option<photocraft_doc::ShapeStroke>,
-    live: Option<photocraft_doc::LiveShape>,
+    doc: genphoto_doc::DocId,
+    layer: genphoto_doc::LayerId,
+    fill: Option<genphoto_doc::Fill>,
+    stroke: Option<genphoto_doc::ShapeStroke>,
+    live: Option<genphoto_doc::LiveShape>,
 }
 
-fn selected_shape(session: &photocraft_engine::Session) -> Option<SelectedShape> {
+fn selected_shape(session: &genphoto_engine::Session) -> Option<SelectedShape> {
     let st = session.active()?;
     let layer = st.active_layer?;
     match &st.doc.layer(layer)?.content {
@@ -57,8 +57,8 @@ fn kind_of(tool: Tool, target: Option<&SelectedShape>) -> Option<ShapeKind> {
         Tool::Line => ShapeKind::Line,
         Tool::CustomShape => ShapeKind::Custom,
         Tool::PathSelection | Tool::DirectSelection => match target.and_then(|s| s.live.as_ref()) {
-            Some(photocraft_doc::LiveShape::Rect { .. }) => ShapeKind::Rectangle,
-            Some(photocraft_doc::LiveShape::Ellipse { .. }) => ShapeKind::Ellipse,
+            Some(genphoto_doc::LiveShape::Rect { .. }) => ShapeKind::Rectangle,
+            Some(genphoto_doc::LiveShape::Ellipse { .. }) => ShapeKind::Ellipse,
             _ => ShapeKind::Custom,
         },
         _ => return None,
@@ -118,7 +118,7 @@ fn paint_change(paint: &craft::color_ui::ui::Paint, gradient: &Fill) -> Option<P
 }
 
 /// Applies a paint change to the tool defaults; false when the engine refused it.
-fn apply_tool_paint(app: &mut PhotocraftApp, stroke: bool, change: &PaintChange) -> bool {
+fn apply_tool_paint(app: &mut GenPhotoApp, stroke: bool, change: &PaintChange) -> bool {
     match set_tool_paint(app, stroke, change.clone()) {
         Ok(()) => true,
         Err(e) => {
@@ -148,11 +148,11 @@ fn paint_edit(stroke: bool, change: &PaintChange, width: f32) -> Value {
 /// and `ShapeBar` reports an edit only in the pass that read the input, so a second pass in the
 /// same frame sees the stored result and writes nothing.
 /// The bar's number fields: the next shape's, or the selected rectangle's own radius when the bar edits it.
-fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&photocraft_doc::LiveShape>, rect_target: bool) -> ShapeToolSettings {
+fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&genphoto_doc::LiveShape>, rect_target: bool) -> ShapeToolSettings {
     let mut settings = ShapeToolSettings::default();
     settings.fill_on = o.shape_fill;
     settings.corner_radius = match live {
-        Some(photocraft_doc::LiveShape::Rect { radii, .. }) if rect_target => radii[0],
+        Some(genphoto_doc::LiveShape::Rect { radii, .. }) if rect_target => radii[0],
         _ => f64::from(o.corner_radius),
     };
     // The Triangle tool's own radius (#13355).
@@ -166,7 +166,7 @@ fn tool_settings(o: &crate::state::ToolOptions, kind: ShapeKind, live: Option<&p
 
 /// What the bar shows after the framework's cells for one tool: the Polygon's own corner radius.
 /// (Align Edges, every shape tool's, sits at the bar's right end: `vector_ui::alignment`.)
-fn tool_extras(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) {
+fn tool_extras(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool) {
     if tool == Tool::Polygon {
         // The tool's own corner radius for the next polygon, after Sides (#13302); the active shape is not touched.
         // A value typed past the Rectangle Radius's range takes the closest one and says so.
@@ -202,7 +202,7 @@ fn star_points(n: u32, shown: u32, committed: bool) -> (Option<u32>, bool) {
 
 /// Stores the Star tool's points from a Sides change of `n` ([`star_points`]); true when it was a value past 20 the
 /// user is told about.
-fn set_star_points(app: &mut PhotocraftApp, n: u32, shown: u32, committed: bool) -> bool {
+fn set_star_points(app: &mut GenPhotoApp, n: u32, shown: u32, committed: bool) -> bool {
     let (points, alert) = star_points(n, shown, committed);
     if let Some(points) = points {
         app.ui.tool_options.star_points = points;
@@ -235,7 +235,7 @@ fn bar_range_alert(kind: ShapeKind, range: RangeAlert, env: &Env) -> Alert<'stat
         ShapeKind::Polygon | ShapeKind::Star => range.whole,
         _ => false,
     };
-    if is_geometry { Alert::range(range_title(kind), &star_range(kind, range), env) } else { Alert::range(tl!("PhotoCraft"), &range, env) }
+    if is_geometry { Alert::range(range_title(kind), &star_range(kind, range), env) } else { Alert::range(tl!("GenPhoto"), &range, env) }
 }
 
 /// The title of the alert for a geometry field typed outside its range.
@@ -290,7 +290,7 @@ fn number_proposal(event: &EditEvent<Option<f64>>) -> Option<f64> {
 /// arrowhead settings for the next line stay as they are. What the link does was not measured: it
 /// shows off and changes nothing. Each takes 1 to 300000 px, decimals kept (#19759); a typed value past that
 /// becomes the closest end, and its range alert comes back for the bar to show.
-fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, target: Option<&SelectedShape>) -> Option<RangeAlert> {
+fn line_size_fields(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool, target: Option<&SelectedShape>) -> Option<RangeAlert> {
     use craft::ui::contract::{ShowContainer as _, SideLabel};
     use craft::ui::form::Field;
     use craft::ui::runtime::env::{Label, UnitKind};
@@ -300,7 +300,7 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
         return None;
     }
     let live = target.and_then(|s| s.live.as_ref().map(|l| (s.doc, s.layer, l.clone())));
-    let size = live.as_ref().and_then(|(_, _, l)| photocraft_engine::vector_cmds::line_frame_size(l));
+    let size = live.as_ref().and_then(|(_, _, l)| genphoto_engine::vector_cmds::line_frame_size(l));
     let (w, h) = size.unwrap_or((0.0, 0.0));
     let field = |ui: &mut egui::Ui, key: &str, caption: &str, value: f64| {
         let caption = Label::from(caption.to_owned());
@@ -332,8 +332,8 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
             let Some(value) = number_proposal(event) else { continue };
             let (length, thickness) = if axis == "w" { (value, h) } else { (w, value) };
             // A cleared, zero, negative or non-finite value is not a size: no edit.
-            let Some(m) = photocraft_engine::vector_cmds::line_frame_scale(&live, length, thickness) else { continue };
-            if m == photocraft_geom::Affine::IDENTITY {
+            let Some(m) = genphoto_engine::vector_cmds::line_frame_scale(&live, length, thickness) else { continue };
+            if m == genphoto_geom::Affine::IDENTITY {
                 continue;
             }
             let key = crate::history_keys::coalesce(&format!("line-size-{doc:?}-{}-{axis}", layer.0), event);
@@ -348,7 +348,7 @@ fn line_size_fields(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, targ
     alert
 }
 
-pub(crate) fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, paint: bool) {
+pub(crate) fn options_bar(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool, paint: bool) {
     // Path mode edits only the next outline: an active shape layer is not the target.
     let target = if paint { selected_shape(&app.session) } else { None };
     let Some(kind) = kind_of(tool, target.as_ref()) else { return };
@@ -368,7 +368,7 @@ pub(crate) fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool
     // The Rectangle tool's Radius is the next rectangle's (#13338); the active shape is edited only from the
     // selection tools, whose Radius is its own.
     let rect_target = matches!(tool, Tool::PathSelection | Tool::DirectSelection)
-        && matches!(target.as_ref().and_then(|s| s.live.as_ref()), Some(photocraft_doc::LiveShape::Rect { .. }));
+        && matches!(target.as_ref().and_then(|s| s.live.as_ref()), Some(genphoto_doc::LiveShape::Rect { .. }));
     let settings = tool_settings(o, kind, target.as_ref().and_then(|s| s.live.as_ref()), rect_target);
     let style = stroke.as_ref().map_or_else(|| o.shape_stroke.clone(), StrokeOptions::from);
     let locked = target.as_ref().is_some_and(|s| {
@@ -531,7 +531,7 @@ fn paint_proposal(event: &EditEvent<Paint>) -> Option<&Paint> {
 /// stroke defaults — the paints `vector_ui::shapes` gives the next Pen shape — and runs no
 /// document command: as in the Shape tools' bar with no shape layer selected, only the tool
 /// changes.
-pub(crate) fn pen_paint_swatches(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn pen_paint_swatches(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let o = &app.ui.tool_options;
     // The same tool-default paints the Shape tools' bar shows when no shape layer is selected.
@@ -607,11 +607,11 @@ pub(crate) fn pen_paint_swatches(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// Tool-bar paint changes affect the next shape; Properties edits the selected shape instead.
-pub(crate) fn set_tool_paint(app: &mut PhotocraftApp, stroke: bool, change: PaintChange) -> Result<(), String> {
+pub(crate) fn set_tool_paint(app: &mut GenPhotoApp, stroke: bool, change: PaintChange) -> Result<(), String> {
     set_tool_paint_with_inks(app, stroke, change, None)
 }
 
-pub(crate) fn set_tool_paint_with_inks(app: &mut PhotocraftApp, stroke: bool, change: PaintChange, inks: Option<[f32; 4]>) -> Result<(), String> {
+pub(crate) fn set_tool_paint_with_inks(app: &mut GenPhotoApp, stroke: bool, change: PaintChange, inks: Option<[f32; 4]>) -> Result<(), String> {
     // A colour takes the place of a gradient; No Color keeps it for when the paint comes back.
     let o = &mut app.ui.tool_options;
     let gradient = if stroke { &mut o.shape_stroke_gradient } else { &mut o.shape_fill_gradient };

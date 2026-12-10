@@ -13,9 +13,9 @@
 
 use std::collections::HashMap;
 
-use effectcraft_project::sequence::{frame_number, missing_frame_ranges, sequence_name, split_frame_number};
-use effectcraft_project::{Footage, FootageKind};
-use effectcraft_time::FrameRate;
+use geneffect_project::sequence::{frame_number, missing_frame_ranges, sequence_name, split_frame_number};
+use geneffect_project::{Footage, FootageKind};
+use geneffect_time::FrameRate;
 
 use crate::{Importer, Services};
 
@@ -100,7 +100,7 @@ fn extension(path: &str) -> String {
 /// Stills that can form a sequence (not layered or vector documents, which import as comps).
 fn sequenceable(path: &str) -> bool {
     crate::media_browser::kind_of(path) == Some("image")
-        && !matches!(extension(path).as_str(), "svg" | "psd" | "psb" | "pcraft" | "pdf" | "ai" | "eps" | "epsf" | "epsi" | "vectorcraft")
+        && !matches!(extension(path).as_str(), "svg" | "psd" | "psb" | "pcraft" | "pdf" | "ai" | "eps" | "epsf" | "epsi" | "genvector")
 }
 
 /// The run a still belongs to: (folder, name prefix, extension); alphabetical runs ignore the
@@ -383,15 +383,15 @@ mod tests {
         }
     }
 
-    /// VectorCraft documents list as media in the Media Browser and import from a folder, each on
+    /// GenVector documents list as media in the Media Browser and import from a folder, each on
     /// its own, as SVG files do: numbered ones don't form a sequence.
     #[test]
-    fn vectorcraft_documents_are_media_but_not_sequences() {
-        assert_eq!(crate::media_browser::kind_of("/art/Poster.VECTORCRAFT"), Some("image"));
-        let t = Table(vec!["/art/frame_0001.vectorcraft", "/art/frame_0002.vectorcraft"]);
+    fn genvector_documents_are_media_but_not_sequences() {
+        assert_eq!(crate::media_browser::kind_of("/art/Poster.GENVECTOR"), Some("image"));
+        let t = Table(vec!["/art/frame_0001.genvector", "/art/frame_0002.genvector"]);
         let on = SequenceOptions::default();
-        assert_eq!(group(&t, &strs(&["/art/frame_0001.vectorcraft"]), on), [Source::File("/art/frame_0001.vectorcraft".into())]);
-        assert_eq!(group(&t, &strs(&["/art"]), on), [Source::File("/art/frame_0001.vectorcraft".into()), Source::File("/art/frame_0002.vectorcraft".into())]);
+        assert_eq!(group(&t, &strs(&["/art/frame_0001.genvector"]), on), [Source::File("/art/frame_0001.genvector".into())]);
+        assert_eq!(group(&t, &strs(&["/art"]), on), [Source::File("/art/frame_0001.genvector".into()), Source::File("/art/frame_0002.genvector".into())]);
     }
 
     /// Hundreds of files picked one by one from one folder: the folder is listed once, not

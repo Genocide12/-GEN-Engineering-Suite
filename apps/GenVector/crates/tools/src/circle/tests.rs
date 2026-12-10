@@ -1,6 +1,6 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
+use genvector_doc::Selection;
 
 fn ev(kind: PointerKind, (x, y): (f64, f64), mods: Mods) -> PointerEvent {
     PointerEvent::new(kind, x, y).with_mods(mods)
@@ -364,9 +364,9 @@ fn an_alt_click_places_the_second_point_where_it_is_shown() {
     // In inches the ticks are farther apart, and the rounding can move the point more than the
     // 3 screen points a click reaches: the second click of a double-click, where the first let go,
     // still draws the circle on the two points, at the rounded point.
-    let inches = ToolContext { unit: vectorcraft_doc::Unit::Inches, ..cx };
+    let inches = ToolContext { unit: genvector_doc::Unit::Inches, ..cx };
     let d = 94.4;
-    let rounded = vectorcraft_doc::Unit::Inches.snap_to_ruler_tick(d, 1.0);
+    let rounded = genvector_doc::Unit::Inches.snap_to_ruler_tick(d, 1.0);
     assert!((rounded - d).abs() > 3.0, "{rounded}");
     click(&mut t, &inches, (300.0, 300.0));
     t.pointer(&inches, &ev(PointerKind::Down, (300.0 + d, 300.0), alt));

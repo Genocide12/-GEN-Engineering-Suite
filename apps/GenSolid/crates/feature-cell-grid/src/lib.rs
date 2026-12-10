@@ -46,7 +46,7 @@
 //! exactly. It clips with [`Clip::Whole`] or [`Clip::Free`]; [`Clip::Snap`] is refused. See
 //! [`SketchCell`].
 //!
-//! Not upstream: SolidCraft's cell grid planner, a kernel primitive because it computes
+//! Not upstream: GenSolid's cell grid planner, a kernel primitive because it computes
 //! geometry any client could use (docs/layers.md §1). The field is the kernel's own planar profile
 //! ([`Loop2`]); a curve that is neither a line nor an arc is flattened, as
 //! the kernel has no exact clip of a free-form loop against a cell. No recursion.
@@ -74,7 +74,7 @@ mod tests;
 
 use cad_values::Vec2;
 use cad_values::{Loop2, MAX_BEZIER_DEGREE, Region2, Seg2};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 use free::Cell as FreeCell;
 use lattice::Lattice;
@@ -192,7 +192,7 @@ impl GridCell {
         let mut holes: Vec<&Loop2> = Vec::new();
         for lp in &self.loops {
             let area =
-                solidcraft_kernel::affine::loop_signed_area(lp).map_err(|e| CellGridError::Field(format!("a cell's loop has no area: {e}")))?;
+                gensolid_kernel::affine::loop_signed_area(lp).map_err(|e| CellGridError::Field(format!("a cell's loop has no area: {e}")))?;
             match area.sign() {
                 Some(true) => regions.push(Region2 { outer: lp.clone(), holes: Vec::new() }),
                 Some(false) => holes.push(lp),
@@ -203,16 +203,16 @@ impl GridCell {
             let probe = hole
                 .segs
                 .first()
-                .map(|s| solidcraft_kernel::affine::segment_point(s, 0.5))
+                .map(|s| gensolid_kernel::affine::segment_point(s, 0.5))
                 .ok_or_else(|| CellGridError::Field("a cell's hole is empty".into()))?;
             // The innermost outer loop that holds it: an island inside a hole has holes of its
             // own, and they lie inside the outer loops around it as well.
             let mut owner: Option<(f64, &mut Region2)> = None;
             for r in &mut regions {
-                if solidcraft_kernel::affine::loop_holds(&r.outer, probe) != Some(true) {
+                if gensolid_kernel::affine::loop_holds(&r.outer, probe) != Some(true) {
                     continue;
                 }
-                let area = solidcraft_kernel::affine::loop_signed_area(&r.outer)
+                let area = gensolid_kernel::affine::loop_signed_area(&r.outer)
                     .map_err(|e| CellGridError::Field(format!("a cell's loop has no area: {e}")))?
                     .value;
                 if owner.as_ref().is_none_or(|(best, _)| area < *best) {
@@ -529,7 +529,7 @@ fn flatten(seg: &Seg2, tol: f64) -> Option<Vec<Vec2>> {
         Seg2::Line { a, b } => return Some(vec![a, b]),
         Seg2::Arc { .. } => 8,
     };
-    Some((0..=n).map(|i| solidcraft_kernel::affine::segment_point(seg, i as f64 / n as f64)).collect())
+    Some((0..=n).map(|i| gensolid_kernel::affine::segment_point(seg, i as f64 / n as f64)).collect())
 }
 
 /// A conic (the rational quadratic Bézier from `a` to `b` with control `apex`, end weights 1 and

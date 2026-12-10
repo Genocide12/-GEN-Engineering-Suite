@@ -1,7 +1,7 @@
 //! Parity of `collide_set` (one tessellation per body) with the former per-pair version.
 
 use super::*;
-use solidcraft_kernel::box_solid;
+use gensolid_kernel::box_solid;
 use std::cell::Cell;
 
 thread_local! {
@@ -13,8 +13,8 @@ thread_local! {
 fn old_overlap(a: &Body, b: &Body) -> Option<f64> {
     OLD_MESHED.with(|c| c.set(c.get() + 2));
     let (ma, mb) = (
-        a.mesh(&solidcraft_kernel::MeshTolerance::chord((a.size() * 1e-3).max(1e-3))).ok()?,
-        b.mesh(&solidcraft_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).ok()?,
+        a.mesh(&gensolid_kernel::MeshTolerance::chord((a.size() * 1e-3).max(1e-3))).ok()?,
+        b.mesh(&gensolid_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).ok()?,
     );
     mesh_overlap(&ma, &mb, 1e-4 * a.size().max(b.size()).max(1.0))
 }
@@ -126,7 +126,7 @@ fn each_body_is_tessellated_once_not_once_per_pair() {
     assert!(before >= 20 * after, "{before} -> {after}");
 }
 
-/// `cargo test -p solidcraft-engine --lib --profile goldens -- --ignored --nocapture collide_counts`
+/// `cargo test -p gensolid-engine --lib --profile goldens -- --ignored --nocapture collide_counts`
 #[test]
 #[ignore]
 fn collide_counts() {
@@ -144,10 +144,10 @@ mod exact_boxes_first {
     /// Turned, filleted and tilted shapes, each within 25 mm of the origin.
     fn shapes() -> Vec<Body> {
         vec![
-            solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
-            solidcraft_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
-            solidcraft_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 4.0, 1.0).unwrap(),
-            solidcraft_kernel::fillet(&cube(0.0, 0.0, 0.0, 10.0).unwrap(), &[Vec3::new(10.0, 5.0, 10.0)], 2.0).unwrap(),
+            gensolid_kernel::cylinder(Vec3::ZERO, Vec3::new(0.3, -0.4, 1.0), 3.0, 8.0).unwrap(),
+            gensolid_kernel::sphere(Vec3::new(-12.0, 4.0, 2.0), 3.5).unwrap(),
+            gensolid_kernel::torus(Vec3::new(5.0, -15.0, 1.0), 4.0, 1.0).unwrap(),
+            gensolid_kernel::fillet(&cube(0.0, 0.0, 0.0, 10.0).unwrap(), &[Vec3::new(10.0, 5.0, 10.0)], 2.0).unwrap(),
         ]
     }
 
@@ -162,11 +162,11 @@ mod exact_boxes_first {
     fn a_mesh_lies_in_its_exact_box_grown_by_a_quarter_of_the_tolerance() {
         for s in shapes() {
             for (t, turned) in [([0.0; 3], false), ([1e4, -3e3, 250.0], false), ([40.0, 7.0, -3.0], true), ([-2e4, 5e3, 1e3], true)] {
-                let b = solidcraft_kernel::transform_matrix(&s, placement(t, turned)).unwrap();
+                let b = gensolid_kernel::transform_matrix(&s, placement(t, turned)).unwrap();
                 let exact = b.exact_bounds().unwrap();
                 // The least margin a pair gives: this body's own tolerance (a pair takes the larger).
                 let grown = exact.inflated(1e-4 * b.size().max(1.0) * 0.25);
-                let mesh = b.mesh(&solidcraft_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).unwrap();
+                let mesh = b.mesh(&gensolid_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).unwrap();
                 assert!(!mesh.positions.is_empty());
                 let out = mesh.positions.iter().filter(|p| !grown.contains(**p)).count();
                 assert_eq!(out, 0, "{out} of {} vertices outside the grown exact box {grown:?}", mesh.positions.len());
@@ -199,12 +199,12 @@ mod exact_boxes_first {
     fn only_the_bodies_of_pairs_near_each_other_are_tessellated() {
         let shapes = shapes();
         let mut bodies: Vec<Body> = (0..24)
-            .map(|k| solidcraft_kernel::transform_matrix(&shapes[k % 4], placement([100.0 * k as f64, 0.0, 0.0], k % 8 >= 4)).unwrap())
+            .map(|k| gensolid_kernel::transform_matrix(&shapes[k % 4], placement([100.0 * k as f64, 0.0, 0.0], k % 8 >= 4)).unwrap())
             .collect();
         // A plate under the filleted cube at x = 300, face to face: apart.
         bodies.extend(box_solid(Vec3::new(295.0, -5.0, -10.0), Vec3::new(315.0, 15.0, 0.0)).ok());
         // A second tilted cylinder through the first: the one pair that is tessellated.
-        bodies.push(solidcraft_kernel::transform_matrix(&shapes[0], placement([1.0, 0.0, 0.0], false)).unwrap());
+        bodies.push(gensolid_kernel::transform_matrix(&shapes[0], placement([1.0, 0.0, 0.0], false)).unwrap());
         let ids: Vec<u64> = (0..bodies.len() as u64).collect();
         let n = bodies.len();
         let (before, after) = same(&bodies, &ids);

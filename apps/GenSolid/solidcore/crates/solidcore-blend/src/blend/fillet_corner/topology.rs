@@ -763,7 +763,7 @@ impl FilletCorner {
         // tangent into a round) nothing lies across the rail's end on that face, which
         // only touches the blend. The rail ends on the seam as on any edge of opposite
         // convexity, and the end face is the one past the other side edge (#2843).
-        // One wall held as two faces is no face between them (SolidCraft #24512): where the
+        // One wall held as two faces is no face between them (GenSolid #24512): where the
         // face across the seam meets the other side edge's face along the one edge between
         // them at the vertex, tangentially there, and its surface continued holds the other
         // side edge, the seam closes the corner as on one face (`wall_in_two_faces`).

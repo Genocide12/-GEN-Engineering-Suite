@@ -11,7 +11,7 @@ use solidcore_record::brep::{self, Brep};
 /// The records the STEP reader assembles from `text`, kept as an import.
 fn kept(text: &str) -> ImportRecords {
     let ex = solidcore_step::p21::parse(text).unwrap();
-    let read = solidcore_step::topology::read_solids_with(&ex, &solidcraft_smlib::pcurves::SmlibImportTrims);
+    let read = solidcore_step::topology::read_solids_with(&ex, &gensolid_smlib::pcurves::SmlibImportTrims);
     assert!(read.failures.is_empty(), "{:?}", read.failures);
     let bodies: Vec<RecordBody> = read
         .solids
@@ -373,7 +373,7 @@ fn coarse_accuracy_import(record: &Brep, accuracy: f64, spline_top: Option<usize
         // reader constructs pcurves from those edges, as in the STEP unit regression.
         ex.entities.get_mut(&written.faces[top]).unwrap().records[0].params[2] = Param::Ref(surface);
     }
-    let read = solidcore_step::topology::read_solids_with(&ex, &solidcraft_smlib::pcurves::SmlibTrims);
+    let read = solidcore_step::topology::read_solids_with(&ex, &gensolid_smlib::pcurves::SmlibTrims);
     assert!(read.failures.is_empty(), "{:?}", read.failures);
     assert_eq!(read.solids.len(), 1);
     let solid = read.solids.into_iter().next().unwrap();
@@ -955,7 +955,7 @@ fn records_from_bodies_checks_a_ready_record_once_not_again() {
 }
 
 /// A and B: the old path and the new one on the same bodies, times printed (profiling profile,
-/// never release). `cargo test -p solidcraft-kernel --lib --profile profiling -- --ignored
+/// never release). `cargo test -p gensolid-kernel --lib --profile profiling -- --ignored
 /// import_path_bench --nocapture`
 #[test]
 #[ignore = "bench: prints times"]

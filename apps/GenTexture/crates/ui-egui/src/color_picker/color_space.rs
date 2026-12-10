@@ -1,4 +1,4 @@
-use texturecraft_engine::texel::{linear_to_srgb, srgb_to_linear};
+use gentexture_engine::texel::{linear_to_srgb, srgb_to_linear};
 
 /// The space the picker shows a colour's values in; the fill always stores linear values
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

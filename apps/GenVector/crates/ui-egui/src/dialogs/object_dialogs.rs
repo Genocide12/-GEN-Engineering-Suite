@@ -7,7 +7,7 @@ use super::{
     path_ops, perspective_grid, perspective_presets, saved_names, shapes, simplify_slider, smooth_slider, step_repeat, transform, transform_each,
     width_point,
 };
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// What the object dialogs keep between frames. Held OK records are `app.held`, not here.
 #[derive(Default)]
@@ -41,13 +41,13 @@ pub(crate) struct ObjectDialogs {
 }
 
 /// Pushes app data into the open dialogs that read it, so a caller reaching an open dialog sees it current.
-pub(crate) fn sync(app: &mut VectorcraftApp) {
+pub(crate) fn sync(app: &mut GenVectorApp) {
     object_mosaic::sync(app);
     width_point::sync(app);
 }
 
 /// One frame of every object dialog's own step. Each module takes the host itself.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &egui::Context) {
     sync(app);
     transform::pump(app, ctx);
     transform_each::pump(app, ctx);
@@ -72,7 +72,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Opens the dialog of menu command `id` when it is an object dialog; `false` when `id` is not one.
 /// An opener's failure goes to the status line and still counts as handled.
-pub(crate) fn open_from_menu(app: &mut VectorcraftApp, id: &str) -> bool {
+pub(crate) fn open_from_menu(app: &mut GenVectorApp, id: &str) -> bool {
     if let Some(kind) = transform::Kind::of_command(id) {
         transform::open(app, kind, &serde_json::Value::Null);
         return true;

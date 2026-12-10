@@ -1,6 +1,6 @@
 use super::*;
 use crate::stroke::outline as raster_stroke_outline;
-use vectorcraft_doc::{LineCap, LineJoin, StrokeLayer};
+use genvector_doc::{LineCap, LineJoin, StrokeLayer};
 
 /// How many lines a fill of `path` takes once flattened at `tol`.
 fn lines_at(path: &BezPath, tol: f64) -> usize {

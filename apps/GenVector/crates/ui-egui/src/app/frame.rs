@@ -1,10 +1,10 @@
-use super::VectorcraftApp;
+use super::GenVectorApp;
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// The canvas on screen in document coordinates (none before it is laid out).
-    pub fn screen_frame(&self) -> Option<vectorcraft_tools::ScreenFrame> {
+    pub fn screen_frame(&self) -> Option<genvector_tools::ScreenFrame> {
         let view = self.canvas_view()?;
-        Some(vectorcraft_tools::ScreenFrame {
+        Some(genvector_tools::ScreenFrame {
             origin: view.to_doc(view.rect.left_top()),
             right: view.unmap_vec(egui::vec2(1.0, 0.0)),
             down: view.unmap_vec(egui::vec2(0.0, 1.0)),

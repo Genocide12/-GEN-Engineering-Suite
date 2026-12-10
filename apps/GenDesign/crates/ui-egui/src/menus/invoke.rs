@@ -117,14 +117,14 @@ fn activate_inner(app: &mut DesignApp, id: &str, params: &Value) {
         && let Some(st) = app.session.active()
         && st.selection.text.is_none()
         && let [one] = st.selection.items[..]
-        && let Some((latex, size)) = designcraft_engine::math::equation(&st.doc, one)
+        && let Some((latex, size)) = gendesign_engine::math::equation(&st.doc, one)
     {
         app.ui.dialog = Some(crate::dialogs::Dialog::new("cmd:math.insert", json!({"id": one.0, "latex": latex, "size": size.to_string()})));
         return;
     }
     if params.is_null()
         && ui_label(id).is_none()
-        && let Some(c) = designcraft_engine::find_command(id)
+        && let Some(c) = gendesign_engine::find_command(id)
         && !crate::dialogs::command_fields(c.params).is_empty()
         && (c.label.ends_with('…') || crate::dialogs::command_fields(c.params).iter().any(|f| !f.optional))
     {
@@ -156,9 +156,9 @@ pub(super) fn guide_spread(app: &DesignApp) -> Option<Value> {
     let st = app.session.active()?;
     let page = crate::canvas::current_page(app).unwrap_or(0);
     Some(if st.editing_parents {
-        let layout = designcraft_tools::CanvasLayout::new(&st.doc, true);
+        let layout = gendesign_tools::CanvasLayout::new(&st.doc, true);
         let shown = crate::canvas::current_slot(app, &layout).and_then(|i| layout.slots.get(i)).map(|s| s.spread);
-        json!(shown.unwrap_or(designcraft_doc::SpreadRef::Parent(0)))
+        json!(shown.unwrap_or(gendesign_doc::SpreadRef::Parent(0)))
     } else {
         json!(st.doc.page_loc(page).map_or(0, |l| l.0))
     })

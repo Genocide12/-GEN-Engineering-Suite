@@ -31,7 +31,7 @@
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self as b, Brep};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::body::{Body, SurfaceKind};
 use crate::{Continuity, KernelError, Result};
@@ -107,7 +107,7 @@ pub struct Hole {
 }
 
 /// Why a repair that found nothing to do does nothing ([`KernelError::Repair`]): the interface's.
-pub use solidcraft_kernel_api::RepairRefusal;
+pub use gensolid_kernel_api::RepairRefusal;
 
 /// What a repair did.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -174,7 +174,7 @@ fn v3(p: [f64; 3]) -> Vec3 {
 /// applies: SMLib takes it and it has no free edges, or its only free edges bound holes and
 /// `patch_holes` is off (the report's holes are then in the message).
 pub fn repair(body: &Body, opts: &RepairOptions) -> Result<(Body, RepairReport)> {
-    let _span = solidcraft_profile::span("kernel", "repair");
+    let _span = gensolid_profile::span("kernel", "repair");
     body.require_brep("repair")?;
     if !(opts.gap.is_finite() && opts.gap > 0.0 && opts.gap <= 1.0) {
         return Err(invalid("the gap to sew must be more than 0 and at most 1 mm"));
@@ -501,7 +501,7 @@ fn largest_tolerance(r: &Brep) -> f64 {
 /// Whether SMLib takes face `f` of `r` on its own; `Err` with SMLib's reason when it does not.
 fn alone(r: &Brep, f: usize) -> Result<std::result::Result<(), String>> {
     let one = crate::surfaces::Parts::of(r, &[(f, false)])?.canonical()?;
-    Ok(solidcraft_smlib::Brep::from_record(&one.brep, true).map(|_| ()).map_err(|e| e.to_string()))
+    Ok(gensolid_smlib::Brep::from_record(&one.brep, true).map(|_| ()).map_err(|e| e.to_string()))
 }
 
 /// Every face of `record` SMLib refuses on its own, rebuilt where its surface allows (into
@@ -539,7 +539,7 @@ fn rebuild_refused(record: &mut Brep, report: &mut RepairReport) -> Result<()> {
 
 /// Face `f` of `r` rebuilt on its own surface: a cylinder, cone, sphere or torus face on a
 /// NURBS form of the surface laid on arcs from where the face starts
-/// ([`solidcraft_kernel_services::brep::form::surface_on_own_arcs`]) instead of its frame's quarter grid, the same surface
+/// ([`gensolid_kernel_services::brep::form::surface_on_own_arcs`]) instead of its frame's quarter grid, the same surface
 /// exactly, with SMLib's own trims of the face's edges on it (`SmlibTrims`, with #18166's proved
 /// raise: a repair keeps it, unlike a file's translation, which samples it). The face's edges and
 /// loops stay as they were. `None` for a face on another surface.
@@ -598,7 +598,7 @@ fn rebuilt_face(r: &Brep, f: usize) -> Result<Option<b::Face>> {
     let extent = solidcore_ops::eval_surface::extent(&face.surface, &boundary, reach)
         .map_err(|e| invalid(e.to_string()))?
         .ok_or_else(|| invalid("its boundary does not lie on its surface"))?;
-    let (form, domain) = solidcraft_kernel_services::brep::form::surface_on_own_arcs(&face.surface, extent, reach)
+    let (form, domain) = gensolid_kernel_services::brep::form::surface_on_own_arcs(&face.surface, extent, reach)
         .ok_or_else(|| invalid("no NURBS form of its surface over its boundary"))?;
     // No vertex reach: the repaired face keeps its edges' tolerances, so SMLib may not move an
     // edge's end farther than they cover.
@@ -612,7 +612,7 @@ fn rebuilt_face(r: &Brep, f: usize) -> Result<Option<b::Face>> {
         loops,
         tolerance: r.tolerance,
     };
-    let pcurves = solidcraft_smlib::pcurves::SmlibTrims.trims(&trim).map_err(KernelError::Failed)?;
+    let pcurves = gensolid_smlib::pcurves::SmlibTrims.trims(&trim).map_err(KernelError::Failed)?;
     let mut out = face.clone();
     out.nurbs = Some(form);
     out.domain = domain;
@@ -1106,7 +1106,7 @@ mod tests {
         assert!(bad.smlib_refusal().is_none(), "SMLib takes the part");
         assert!(bad.record().edges.iter().all(|e| e.uses.len() == 2), "it is closed");
         assert_eq!((bad.face_count(), bad.edge_count(), bad.vertex_count()), (6, 12, 8), "a box's topology");
-        let check = bad.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+        let check = bad.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
         let failure = crate::validation::check_failure_of(&check).expect("the check fails it");
         let err = repair(&bad, &RepairOptions { gap: 0.2, patch_holes: true, heal_first: true }).unwrap_err();
         let refused = match &err {

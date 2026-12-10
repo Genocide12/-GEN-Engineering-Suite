@@ -10,10 +10,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
-use solidcraft_doc::joints::{JointKind, RigidGroup};
-use solidcraft_doc::kernel::{StepImport, StepMetadata, StepNode};
-use solidcraft_doc::{Document, FeatureKind, IDENTITY, Mat};
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_doc::joints::{JointKind, RigidGroup};
+use gensolid_doc::kernel::{StepImport, StepMetadata, StepNode};
+use gensolid_doc::{Document, FeatureKind, IDENTITY, Mat};
+use gensolid_kernel::api::record::Vec3;
 
 use crate::{EngineError, Result, Session};
 
@@ -65,7 +65,7 @@ struct PlacementNames {
 }
 
 impl PlacementNames {
-    fn new(occurrences: &[solidcraft_doc::Occurrence]) -> Self {
+    fn new(occurrences: &[gensolid_doc::Occurrence]) -> Self {
         Self { used: occurrences.iter().map(|o| o.name.clone()).collect(), next: HashMap::new() }
     }
 
@@ -99,7 +99,7 @@ impl PlacementNames {
 /// What an import's file says about its structure.
 pub(crate) enum Tree<'a> {
     /// Every body in the import's component, optionally already built by the reader.
-    Flat(Option<solidcraft_doc::PreparedMeshImport>),
+    Flat(Option<gensolid_doc::PreparedMeshImport>),
     /// A STEP file's products and placements.
     Step(&'a StepImport),
     /// A STEP file brought in flat (`file.insert_step`'s `flatten`): every solid a body of the
@@ -108,13 +108,13 @@ pub(crate) enum Tree<'a> {
     StepFlat(&'a StepImport),
     /// A mesh file's components (glTF nodes), bodies already in their component's frame
     /// (checked with [`mesh_plan_fits`] first).
-    Mesh(&'a solidcraft_io::MeshPlan),
+    Mesh(&'a gensolid_io::MeshPlan),
 }
 
 /// Add a STEP file's solids to an existing component: the exact part of an import whose other
 /// bodies are meshes (a KiCad board's substrate next to its copper).
 pub(crate) fn add_step_in_component(s: &mut Session, component: u64, file: &str, step: String, feature_name: &str) -> Result<u64> {
-    let imp = solidcraft_kernel::step_import_shared(&step).map_err(|e| EngineError::Other(format!("import: {e}")))?;
+    let imp = gensolid_kernel::step_import_shared(&step).map_err(|e| EngineError::Other(format!("import: {e}")))?;
     let kind = FeatureKind::Import {
         file: file.to_string(),
         step: step.into(),
@@ -141,14 +141,14 @@ pub(crate) fn add_step_in_component(s: &mut Session, component: u64, file: &str,
 }
 
 /// Can the components of `plan` be made as it says? (Otherwise its bodies are built in place.)
-pub(crate) fn mesh_plan_fits(plan: &solidcraft_io::MeshPlan) -> bool {
+pub(crate) fn mesh_plan_fits(plan: &gensolid_io::MeshPlan) -> bool {
     Plan::of_mesh(plan).is_some()
 }
 
 impl Plan {
     /// A glTF file's node plan, as it is; `None` when an occurrence can't hold it (a placement
     /// that isn't rigid, or components out of order), so the caller builds the bodies in place.
-    fn of_mesh(plan: &solidcraft_io::MeshPlan) -> Option<Plan> {
+    fn of_mesh(plan: &gensolid_io::MeshPlan) -> Option<Plan> {
         let mut made = 0usize;
         let mut places = Vec::with_capacity(plan.places.len());
         for p in &plan.places {
@@ -193,8 +193,8 @@ impl Plan {
         if !has_bodies(node, 0) {
             return;
         }
-        let world = solidcraft_doc::mat_mul(parent_world, &node.transform);
-        let inverse = solidcraft_doc::mat_inverse(&world);
+        let world = gensolid_doc::mat_mul(parent_world, &node.transform);
+        let inverse = gensolid_doc::mat_inverse(&world);
         // Too deep, too many, or placed in a way an occurrence can't be: the bodies stay where
         // the parent is (they are built in place, so nothing moves).
         let (Some(inverse), true, true, true) = (inverse, depth < MAX_DEPTH, self.slots.len() < MAX_COMPONENTS, subtree_rigid(node, depth)) else {
@@ -224,7 +224,7 @@ impl Plan {
     /// Every body below `node` goes to `parent`.
     fn flatten(&mut self, node: &StepNode, parent: Option<usize>, parent_world: &Mat) {
         let Some(parent) = parent else { return };
-        let Some(inverse) = solidcraft_doc::mat_inverse(parent_world) else { return };
+        let Some(inverse) = gensolid_doc::mat_inverse(parent_world) else { return };
         let mut all = Vec::new();
         collect_bodies(node, &mut all, 0);
         self.bodies.extend(all.into_iter().map(|b| (b as usize, parent, inverse)));
@@ -393,7 +393,7 @@ fn matched_bodies(stored: &[StepNode], imp: &StepImport, stored_names: &[String]
 /// name goes to no other body and comes back with the solid when a reader reads it again.
 /// Returns whether anything changed; the feature is left as it is when the trees can't be
 /// matched.
-pub(crate) fn realign_import(f: &mut solidcraft_doc::Feature, imp: &StepImport) -> bool {
+pub(crate) fn realign_import(f: &mut gensolid_doc::Feature, imp: &StepImport) -> bool {
     let FeatureKind::Import { components, skip, .. } = &f.kind else { return false };
     if components.is_empty() || *components == imp.tree {
         return false;
@@ -477,7 +477,7 @@ fn by_new_index<T: Clone + Default>(matched: &[Option<usize>], stored: &[T]) -> 
 /// [`realign_import`] for every Import feature of `doc` that is not suppressed, read with the
 /// reader that will build it. The reads are returned so the caller can hold them while it
 /// evaluates `doc`: the evaluation then finds each file read already instead of reading it again.
-pub(crate) fn realign_imports(doc: &mut solidcraft_doc::Document) -> Vec<std::sync::Arc<StepImport>> {
+pub(crate) fn realign_imports(doc: &mut gensolid_doc::Document) -> Vec<std::sync::Arc<StepImport>> {
     let targets: Vec<usize> = doc
         .features
         .iter()
@@ -499,10 +499,10 @@ pub(crate) fn realign_imports(doc: &mut solidcraft_doc::Document) -> Vec<std::sy
     let cores = std::thread::available_parallelism().map(usize::from).unwrap_or(1);
     #[cfg(target_arch = "wasm32")]
     let cores = 1usize;
-    if targets.len() > 1 && cores > 1 && !solidcraft_doc::progress::cancelled() {
+    if targets.len() > 1 && cores > 1 && !gensolid_doc::progress::cancelled() {
         enum RealignPayload {
             Step(std::sync::Arc<str>),
-            Records(solidcraft_doc::SharedRecords),
+            Records(gensolid_doc::SharedRecords),
         }
         // Deduplicate identical STEP or records payloads so shared imports decode once across worker threads.
         let mut unique: Vec<RealignPayload> = Vec::new();
@@ -542,13 +542,13 @@ pub(crate) fn realign_imports(doc: &mut solidcraft_doc::Document) -> Vec<std::sy
         let decoded: Vec<Option<std::sync::Arc<StepImport>>> = if unique.len() > 1 {
             let outer = cores.min(16).min(unique.len());
             let inner = (cores / outer.max(1)).clamp(1, 8);
-            solidcraft_kernel::map_on_threads(&unique, outer, |payload| {
-                if solidcraft_kernel::watch::cancelled() {
+            gensolid_kernel::map_on_threads(&unique, outer, |payload| {
+                if gensolid_kernel::watch::cancelled() {
                     return None;
                 }
                 match payload {
-                    RealignPayload::Step(step) => solidcraft_doc::kernel::step_import_shared_with_workers(step, inner).ok(),
-                    RealignPayload::Records(r) => solidcraft_doc::kernel::records_import_shared_with_workers(r, inner).ok(),
+                    RealignPayload::Step(step) => gensolid_doc::kernel::step_import_shared_with_workers(step, inner).ok(),
+                    RealignPayload::Records(r) => gensolid_doc::kernel::records_import_shared_with_workers(r, inner).ok(),
                 }
             })
             .into_iter()
@@ -558,8 +558,8 @@ pub(crate) fn realign_imports(doc: &mut solidcraft_doc::Document) -> Vec<std::sy
             unique
                 .iter()
                 .map(|payload| match payload {
-                    RealignPayload::Step(step) => solidcraft_doc::kernel::step_import_shared(step).ok(),
-                    RealignPayload::Records(r) => solidcraft_doc::kernel::records_import_shared(r).ok(),
+                    RealignPayload::Step(step) => gensolid_doc::kernel::step_import_shared(step).ok(),
+                    RealignPayload::Records(r) => gensolid_doc::kernel::records_import_shared(r).ok(),
                 })
                 .collect()
         };
@@ -581,8 +581,8 @@ pub(crate) fn realign_imports(doc: &mut solidcraft_doc::Document) -> Vec<std::sy
         let FeatureKind::Import { step, records, .. } = &f.kind else { continue };
         // A file that doesn't read fails the feature when it is evaluated, which reports it.
         let Ok(imp) = (match records {
-            Some(r) => solidcraft_doc::kernel::records_import_shared(r),
-            None => solidcraft_doc::kernel::step_import_shared(step),
+            Some(r) => gensolid_doc::kernel::records_import_shared(r),
+            None => gensolid_doc::kernel::step_import_shared(step),
         }) else {
             continue;
         };
@@ -685,7 +685,7 @@ pub(crate) fn add_into_component(
     // The occurrences made: what the import's rigid group holds.
     let mut made: Vec<u64> = Vec::with_capacity(plan.places.len());
     let mut names = PlacementNames::new(&s.doc.occurrences);
-    let mut batch = solidcraft_doc::OccurrenceBatch::new(&s.doc);
+    let mut batch = gensolid_doc::OccurrenceBatch::new(&s.doc);
     for place in &plan.places {
         let parent_comp = place.parent.and_then(|p| comps.get(p).copied()).unwrap_or(top);
         let occ = if let Some(&comp) = comps.get(place.slot) {
@@ -724,7 +724,7 @@ pub(crate) fn add_into_component(
     }
     // The bodies' names, as the feature will give them (checked once it is built).
     let names = match (&kind, imp) {
-        (FeatureKind::Import { skip, .. }, Some(imp)) => solidcraft_doc::import_body_names(&s.model.state(), &body_names, imp, skip),
+        (FeatureKind::Import { skip, .. }, Some(imp)) => gensolid_doc::import_body_names(&s.model.state(), &body_names, imp, skip),
         // Mesh bodies keep their names unless taken (then they are put right once built).
         (FeatureKind::MeshImport { .. }, _) => body_names.iter().cloned().map(Some).collect(),
         _ => Vec::new(),
@@ -787,7 +787,7 @@ pub(crate) fn add_into_component(
     Ok((id, Placed { component: top, occurrence: top_occ, name, components: comps.len(), rigid_group }))
 }
 
-/// Seed a component with the product metadata the STEP file gave it: SolidCraft's known keys in
+/// Seed a component with the product metadata the STEP file gave it: GenSolid's known keys in
 /// `metadata`, and the free properties in `properties` and under `metadata["step.properties"]`.
 fn seed_component_metadata(doc: &mut Document, component: u64, meta: &StepMetadata) {
     let Some(c) = doc.components.iter_mut().find(|c| c.id == component) else { return };
@@ -803,13 +803,13 @@ fn seed_component_metadata(doc: &mut Document, component: u64, meta: &StepMetada
             map.insert(key.to_string(), serde_json::Value::String(value.clone()));
         }
     }
-    let mut metadata = solidcraft_doc::Metadata(map);
+    let mut metadata = gensolid_doc::Metadata(map);
     if !meta.properties.is_empty() {
         let props: serde_json::Map<String, serde_json::Value> =
             meta.properties.iter().map(|(k, v)| (k.clone(), serde_json::Value::String(v.clone()))).collect();
         // The mirror is a namespaced object, so it is limited to 64 KiB; a larger one is left out
         // and the free properties stay on the component.
-        let _ = metadata.set(solidcraft_doc::metadata::Owner::Component, "step.properties", serde_json::Value::Object(props));
+        let _ = metadata.set(gensolid_doc::metadata::Owner::Component, "step.properties", serde_json::Value::Object(props));
         c.properties = meta.properties.clone();
     }
     c.metadata = metadata;
@@ -833,7 +833,7 @@ fn put_in_folders(s: &mut Session, feature: u64, layered: &[(&str, &str)]) -> Re
         .collect();
     for (name, component, layer) in placed {
         let mut parent = None;
-        for part in layer.split('/').map(str::trim).filter(|p| !p.is_empty()).take(solidcraft_doc::MAX_GROUP_NESTING) {
+        for part in layer.split('/').map(str::trim).filter(|p| !p.is_empty()).take(gensolid_doc::MAX_GROUP_NESTING) {
             let part: String = part.chars().take(128).collect();
             let found = s
                 .doc
@@ -846,7 +846,7 @@ fn put_in_folders(s: &mut Session, feature: u64, layered: &[(&str, &str)]) -> Re
                 None => {
                     let d = s.doc_mut();
                     let id = d.allocate_id()?;
-                    d.browser_groups.push(solidcraft_doc::BrowserGroup {
+                    d.browser_groups.push(gensolid_doc::BrowserGroup {
                         id,
                         name: part,
                         component,
@@ -862,7 +862,7 @@ fn put_in_folders(s: &mut Session, feature: u64, layered: &[(&str, &str)]) -> Re
         if let Some(g) = parent.and_then(|id| s.doc_mut().browser_groups.iter_mut().find(|g| g.id == id))
             && !g.has_item(name)
         {
-            g.items.push(solidcraft_doc::BrowserEntry::item(name));
+            g.items.push(gensolid_doc::BrowserEntry::item(name));
         }
     }
     Ok(())
@@ -880,7 +880,7 @@ pub(crate) fn move_to_origin(s: &mut Session, placed: &Placed) -> Result<Option<
     // The frame the import was placed in: the origin it goes to.
     let parent = s.doc.path_transform(s.active_component, &active).unwrap_or(IDENTITY);
     let to_parent =
-        solidcraft_doc::mat_inverse(&parent).ok_or_else(|| EngineError::Other("the active component's placement can't be inverted".into()))?;
+        gensolid_doc::mat_inverse(&parent).ok_or_else(|| EngineError::Other("the active component's placement can't be inverted".into()))?;
     // This placement of the import only: the bodies whose path runs through its occurrence
     // where it sits in the active component.
     let ours: Vec<String> = s
@@ -891,14 +891,14 @@ pub(crate) fn move_to_origin(s: &mut Session, placed: &Placed) -> Result<Option<
         .map(|(name, ..)| name)
         .collect();
     let world = s.world_state()?;
-    let mut bounds = solidcraft_geom::Aabb3::EMPTY;
+    let mut bounds = gensolid_geom::Aabb3::EMPTY;
     for body in world.bodies.iter().filter(|b| ours.contains(&b.name)) {
         // Each body's own box in the active component's frame: a turned component's frame would
         // only take a larger box around the world box's corners, leaving the mesh off Z = 0.
-        let b = if solidcraft_doc::is_identity(&to_parent) {
+        let b = if gensolid_doc::is_identity(&to_parent) {
             body.body.exact_bounds()?
         } else {
-            solidcraft_doc::kernel::place_matrix(&body.body, to_parent)?.exact_bounds()?
+            gensolid_doc::kernel::place_matrix(&body.body, to_parent)?.exact_bounds()?
         };
         if b.is_empty() {
             continue;
@@ -915,8 +915,8 @@ pub(crate) fn move_to_origin(s: &mut Session, placed: &Placed) -> Result<Option<
     let mut by = IDENTITY;
     by[3] = [shift.x, shift.y, shift.z, 1.0];
     if let Some(o) = s.doc_mut().occurrences.iter_mut().find(|o| o.id == occ) {
-        let moved = solidcraft_doc::mat_mul(&by, &o.transform);
-        if !solidcraft_doc::is_placement(&moved) {
+        let moved = gensolid_doc::mat_mul(&by, &o.transform);
+        if !gensolid_doc::is_placement(&moved) {
             return Err(EngineError::Other("moving the import to the origin takes it out of a placement within 1e9 mm".into()));
         }
         o.transform = moved;
@@ -929,7 +929,7 @@ pub(crate) fn move_to_origin(s: &mut Session, placed: &Placed) -> Result<Option<
 /// features that use them) inside a new component named `name`. Each sketch dimension gets a
 /// parameter of its own, and a body named like one the design already has is numbered.
 /// Evaluates the design. Returns the features made and the component.
-pub(crate) fn add_design(s: &mut Session, design: &solidcraft_io::NativeDesign, name: &str) -> Result<(Vec<u64>, Placed)> {
+pub(crate) fn add_design(s: &mut Session, design: &gensolid_io::NativeDesign, name: &str) -> Result<(Vec<u64>, Placed)> {
     let (top, top_occ) = new_component(s, name)?;
     let made = add_design_in(s, design, top)?;
     let name = s.doc.components.iter().find(|c| c.id == top).map(|c| c.name.clone()).unwrap_or_default();
@@ -938,7 +938,7 @@ pub(crate) fn add_design(s: &mut Session, design: &solidcraft_io::NativeDesign, 
 
 /// Add a design rebuilt from a file (as [`add_design`] does) inside component `top`, which
 /// already exists. Evaluates the design. Returns the features made.
-pub(crate) fn add_design_in(s: &mut Session, design: &solidcraft_io::NativeDesign, top: u64) -> Result<Vec<u64>> {
+pub(crate) fn add_design_in(s: &mut Session, design: &gensolid_io::NativeDesign, top: u64) -> Result<Vec<u64>> {
     let source = &design.doc;
     let mut sketches: BTreeMap<u64, u64> = BTreeMap::new();
     let mut names: BTreeMap<String, String> = BTreeMap::new();
@@ -964,7 +964,7 @@ pub(crate) fn add_design_in(s: &mut Session, design: &solidcraft_io::NativeDesig
             .body_names
             .iter()
             .map(|b| {
-                let n = if used.contains(b) { solidcraft_doc::copy_name(b, |n| used.contains(n)) } else { b.clone() };
+                let n = if used.contains(b) { gensolid_doc::copy_name(b, |n| used.contains(n)) } else { b.clone() };
                 used.insert(n.clone());
                 bodies.insert(b.clone(), n.clone());
                 n
@@ -977,8 +977,8 @@ pub(crate) fn add_design_in(s: &mut Session, design: &solidcraft_io::NativeDesig
                 s.refresh();
                 let st = s.model.state();
                 (
-                    solidcraft_doc::edge_refs(&st, body, &solidcraft_doc::plain(edges)),
-                    solidcraft_doc::edge_names_for(&st, body, &solidcraft_doc::plain(edges)),
+                    gensolid_doc::edge_refs(&st, body, &gensolid_doc::plain(edges)),
+                    gensolid_doc::edge_names_for(&st, body, &gensolid_doc::plain(edges)),
                 )
             }
             _ => (Vec::new(), Vec::new()),
@@ -987,7 +987,7 @@ pub(crate) fn add_design_in(s: &mut Session, design: &solidcraft_io::NativeDesig
         // The features after it reach it by id or through `names`, so they follow the new name.
         // The copies of a file are numbered in the whole design, each in its own component.
         let feature_name = if s.doc.name_clash_anywhere(&kind, &f.name) {
-            solidcraft_doc::copy_name(&f.name, |n| s.doc.name_clash_anywhere(&kind, n))
+            gensolid_doc::copy_name(&f.name, |n| s.doc.name_clash_anywhere(&kind, n))
         } else {
             f.name.clone()
         };
@@ -1022,7 +1022,7 @@ fn put_bodies(s: &mut Session, names: &[Option<String>], moves: &[(usize, u64, M
     for (b, comp, offset) in moves {
         let Some(Some(name)) = names.get(*b) else { continue };
         d.body_components.insert(name.clone(), *comp);
-        if !solidcraft_doc::is_identity(offset) {
+        if !gensolid_doc::is_identity(offset) {
             d.body_offsets.insert(name.clone(), *offset);
         }
     }

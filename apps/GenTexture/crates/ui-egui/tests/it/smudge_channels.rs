@@ -4,41 +4,41 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, Tool, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, Tool, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 /// Frames egui's scroll animation takes to bring a row into view
 const SCROLL_FRAMES: usize = 30;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
+fn harness() -> Harness<'static, GenTextureApp> {
     let session = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.run_steps(4);
     run(&mut harness, "tool.smudge", Value::Null);
     harness
 }
 
-fn run(harness: &mut Harness<'_, TextureCraftApp>, command: &str, params: Value) {
+fn run(harness: &mut Harness<'_, GenTextureApp>, command: &str, params: Value) {
     execute(&mut harness.state_mut().session, command, &params).unwrap();
     harness.run_steps(4);
 }
 
 /// The Smudge panel's chip for `channel` (the Material section's pill below it is a checkbox)
-fn smudge_chip<'a>(harness: &'a Harness<'_, TextureCraftApp>, channel: Channel) -> egui_kittest::Node<'a> {
+fn smudge_chip<'a>(harness: &'a Harness<'_, GenTextureApp>, channel: Channel) -> egui_kittest::Node<'a> {
     harness.get_by_role_and_label(Role::Button, channel.short())
 }
 
-fn chip_is_on(harness: &Harness<'_, TextureCraftApp>, channel: Channel) -> bool {
+fn chip_is_on(harness: &Harness<'_, GenTextureApp>, channel: Channel) -> bool {
     smudge_chip(harness, channel).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
 /// Channels whose chip is on, in the order of `Channel::ALL`
-fn chips_on(harness: &Harness<'_, TextureCraftApp>) -> Vec<Channel> {
+fn chips_on(harness: &Harness<'_, GenTextureApp>) -> Vec<Channel> {
     Channel::ALL
         .iter()
         .copied()
@@ -46,7 +46,7 @@ fn chips_on(harness: &Harness<'_, TextureCraftApp>) -> Vec<Channel> {
         .collect()
 }
 
-fn enabled(harness: &Harness<'_, TextureCraftApp>) -> Vec<Channel> {
+fn enabled(harness: &Harness<'_, GenTextureApp>) -> Vec<Channel> {
     let tool = &harness.state().session.tool;
     Channel::ALL.iter().copied().filter(|channel| tool.enabled.contains(channel)).collect()
 }

@@ -112,7 +112,7 @@ class RustcWrapperTests(unittest.TestCase):
             os.close(fd)
 
     def test_a_large_crate_compiles_alone(self):
-        self.start("--crate-name", "vectorcraft_engine", "--test")
+        self.start("--crate-name", "genvector_engine", "--test")
         self.assertFalse(self.can_lock(fcntl.LOCK_SH))
 
     def test_a_relative_target_dir_uses_the_same_lock_from_different_working_directories(self):
@@ -148,7 +148,7 @@ class RustcWrapperTests(unittest.TestCase):
     def test_without_a_target_dir_the_lock_is_in_a_private_folder_in_an_absolute_tmpdir(self):
         temp = Path(self.dir.name) / "tmp"
         temp.mkdir()
-        self.start("--crate-name", "vectorcraft_engine", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
+        self.start("--crate-name", "genvector_engine", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
         folder = temp / f"rustc-wrapper-{os.geteuid()}"
         self.assertEqual(stat.S_IMODE(os.lstat(folder).st_mode), 0o700)
         self.assertFalse(self.can_lock(fcntl.LOCK_SH, folder / LOCK_NAME))
@@ -172,13 +172,13 @@ class RustcWrapperTests(unittest.TestCase):
         target = temp / f"rustc-wrapper-{os.geteuid()}"
         target.mkdir(parents=True)
         target.chmod(0o755)
-        self.start("--crate-name", "vectorcraft_geom", env={"CARGO_TARGET_DIR": str(target), "TMPDIR": str(temp)})
+        self.start("--crate-name", "genvector_geom", env={"CARGO_TARGET_DIR": str(target), "TMPDIR": str(temp)})
         self.assertEqual(stat.S_IMODE(os.lstat(target).st_mode), 0o755)
 
     def test_the_lock_file_in_the_private_folder_is_created_for_its_owner_only(self):
         temp = Path(self.dir.name) / "tmp"
         temp.mkdir()
-        self.start("--crate-name", "vectorcraft_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
+        self.start("--crate-name", "genvector_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
         lock = temp / f"rustc-wrapper-{os.geteuid()}" / LOCK_NAME
         self.assertEqual(stat.S_IMODE(os.lstat(lock).st_mode), 0o600)
 
@@ -187,7 +187,7 @@ class RustcWrapperTests(unittest.TestCase):
         folder = temp / f"rustc-wrapper-{os.geteuid()}"
         folder.mkdir(parents=True)
         folder.chmod(0o755)
-        result = self.run_once("--crate-name", "vectorcraft_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
+        result = self.run_once("--crate-name", "genvector_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("compiled", result.stdout)
         self.assertIn(f"{folder} has mode 0755", result.stderr)
@@ -199,7 +199,7 @@ class RustcWrapperTests(unittest.TestCase):
         temp.mkdir()
         elsewhere.mkdir()
         (temp / f"rustc-wrapper-{os.geteuid()}").symlink_to(elsewhere)
-        result = self.run_once("--crate-name", "vectorcraft_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
+        result = self.run_once("--crate-name", "genvector_geom", env={"CARGO_TARGET_DIR": "", "TMPDIR": str(temp)})
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("compiled", result.stdout)
         self.assertFalse((elsewhere / LOCK_NAME).exists())
@@ -216,13 +216,13 @@ class RustcWrapperTests(unittest.TestCase):
         elsewhere = Path(self.dir.name) / "elsewhere"
         self.target.mkdir()
         (self.target / LOCK_NAME).symlink_to(elsewhere)
-        result = self.run_once("--crate-name", "vectorcraft_geom")
+        result = self.run_once("--crate-name", "genvector_geom")
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("compiled", result.stdout)
         self.assertFalse(elsewhere.exists())
 
     def test_other_crates_compile_together_but_not_beside_a_large_one(self):
-        self.start("--crate-name", "vectorcraft_geom", "--crate-type", "lib")
+        self.start("--crate-name", "genvector_geom", "--crate-type", "lib")
         self.assertTrue(self.can_lock(fcntl.LOCK_SH))
         self.assertFalse(self.can_lock(fcntl.LOCK_EX))
 
@@ -231,7 +231,7 @@ class RustcWrapperTests(unittest.TestCase):
         self.assertFalse((self.target / LOCK_NAME).exists())
 
     def test_the_lock_ends_with_the_compiler(self):
-        process, _, _ = self.start("--crate-name", "vectorcraft_ui_egui")
+        process, _, _ = self.start("--crate-name", "genvector_ui_egui")
         self.finish(process)
         self.assertEqual(process.returncode, 0)
         self.assertTrue(self.can_lock(fcntl.LOCK_EX))
@@ -243,29 +243,29 @@ class RustcWrapperTests(unittest.TestCase):
     def test_a_large_crate_gets_a_token_for_every_job_but_its_own(self):
         # Cargo's own jobserver has no free token, as when the other job slots wait for the lock.
         flags, fds = self.cargo_jobserver(0)
-        _, _, tokens = self.start("--crate-name", "vectorcraft_engine", env={"CARGO_BUILD_JOBS": "4", "CARGO_MAKEFLAGS": flags}, pass_fds=fds)
+        _, _, tokens = self.start("--crate-name", "genvector_engine", env={"CARGO_BUILD_JOBS": "4", "CARGO_MAKEFLAGS": flags}, pass_fds=fds)
         self.assertEqual(tokens, "3")
 
     def test_a_negative_job_count_counts_back_from_the_cpus(self):
         cpus = os.cpu_count() or 1
-        _, _, tokens = self.start("--crate-name", "vectorcraft_ui_egui", "--test", env={"CARGO_BUILD_JOBS": "-1"})
+        _, _, tokens = self.start("--crate-name", "genvector_ui_egui", "--test", env={"CARGO_BUILD_JOBS": "-1"})
         self.assertEqual(tokens, str(max(1, cpus - 1) - 1))
 
     def test_a_large_crate_keeps_cargos_jobserver_without_a_job_count(self):
         flags, fds = self.cargo_jobserver(1)
-        _, _, tokens = self.start("--crate-name", "vectorcraft_engine", env={"CARGO_MAKEFLAGS": flags}, pass_fds=fds)
+        _, _, tokens = self.start("--crate-name", "genvector_engine", env={"CARGO_MAKEFLAGS": flags}, pass_fds=fds)
         self.assertEqual(tokens, "1")
 
     def test_other_crates_keep_cargos_jobserver(self):
         flags, fds = self.cargo_jobserver(2)
-        _, _, tokens = self.start("--crate-name", "vectorcraft_geom", env={"CARGO_BUILD_JOBS": "4", "CARGO_MAKEFLAGS": flags}, pass_fds=fds)
+        _, _, tokens = self.start("--crate-name", "genvector_geom", env={"CARGO_BUILD_JOBS": "4", "CARGO_MAKEFLAGS": flags}, pass_fds=fds)
         self.assertEqual(tokens, "2")
 
     def test_a_bad_job_count_stops_a_large_compile(self):
         for value in ("0", "four"):
             with self.subTest(value=value):
                 result = subprocess.run(
-                    [sys.executable, str(WRAPPER), sys.executable, "-c", "print('compiled')", "--crate-name", "vectorcraft_engine"],
+                    [sys.executable, str(WRAPPER), sys.executable, "-c", "print('compiled')", "--crate-name", "genvector_engine"],
                     env=dict(os.environ, CARGO_TARGET_DIR=str(self.target), CARGO_BUILD_JOBS=value),
                     capture_output=True,
                     text=True,

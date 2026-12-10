@@ -74,7 +74,7 @@
 //! What the turn refuses (a rail through the station's middle, rails coming together) is
 //! refused first, by the turn, in its words.
 //!
-//! Upstream: none (SMLib has no loft along rails; SolidCraft's station map turned the station).
+//! Upstream: none (SMLib has no loft along rails; GenSolid's station map turned the station).
 
 use super::Affine;
 use crate::math::{Point3, Vec3};

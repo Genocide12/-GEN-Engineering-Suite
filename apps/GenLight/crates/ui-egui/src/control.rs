@@ -18,7 +18,7 @@ use std::sync::mpsc::Sender;
 
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::GenLightApp;
 
 pub type ControlResponse = Value;
 
@@ -63,11 +63,11 @@ pub enum Outcome {
     Later,
     /// A capture was admitted: `target` pins the destination identity until the write.
     Screenshot {
-        target: Option<lightcraft_engine::originals::WriteTarget>,
+        target: Option<genlight_engine::originals::WriteTarget>,
         headless: bool,
     },
     /// A synthetic-input request that must wait for a fresh layout and for its last event to be
-    /// consumed before it is answered (see `LightcraftApp::admit_gesture`).
+    /// consumed before it is answered (see `GenLightApp::admit_gesture`).
     Gesture {
         method: String,
         params: Value,
@@ -95,7 +95,7 @@ fn wrap(r: Result<Value, String>) -> Outcome {
     }
 }
 
-pub fn all_commands(app: &LightcraftApp) -> Value {
+pub fn all_commands(app: &GenLightApp) -> Value {
     let keymap = &app.ui.settings.keymap;
     let mut v: Vec<Value> = app
         .session
@@ -120,7 +120,7 @@ fn rect_json(r: egui::Rect) -> Value {
     json!([r.left(), r.top(), r.width(), r.height()])
 }
 
-pub fn inspect(app: &LightcraftApp, ctx: &egui::Context) -> Value {
+pub fn inspect(app: &GenLightApp, ctx: &egui::Context) -> Value {
     let r = ctx.content_rect();
     json!({
         "ui": serde_json::to_value(&app.ui).unwrap_or_default(),
@@ -133,7 +133,7 @@ pub fn inspect(app: &LightcraftApp, ctx: &egui::Context) -> Value {
         "selection": app.session.selection.ids.iter().map(|p| p.0).collect::<Vec<_>>(),
         "activeMask": app.session.active_mask,
         "widgetCount": app.widgets.len(),
-        "perf": {"viewFollowed": app.session.view_followed, "viewWorkedOut": app.session.view_worked_out, "frameMs": app.perf.frame_ms, "logicMs": app.perf.logic_ms, "updateMs": app.perf.update_ms, "maxUpdateMs": app.perf.max_update_ms, "fps": app.perf.fps, "lastRenderMs": app.renderer.last_main_ms, "renderQueue": app.renderer.queued(), "rendersInFlight": app.renderer.in_flight(), "pendingSlots": app.renderer.pending_slots(), "mergeRunning": app.merge.busy(), "lastMerge": app.merge.last_result, "rendersDone": app.renderer.completed, "thumbTextures": app.renderer.thumb_textures(), "thumbsMade": app.renderer.thumbs_made, "variantTextures": app.renderer.variant_textures(), "gpu": (lightcraft_engine::gpu::ready() && lightcraft_engine::gpu::available()).then(lightcraft_engine::gpu::adapter_name).flatten(), "gpuReason": lightcraft_engine::gpu::unavailable_reason(), "gpuFallback": lightcraft_engine::gpu::last_fallback(), "gpuWindowDevice": lightcraft_engine::gpu::on_window_device(), "screenTextures": app.renderer.has_screen_textures(), "mainOnGpu": app.renderer.textures.get(&crate::render::Slot::Main).is_some_and(|t| t.native.is_some()), "loupeSteps": app.loupe_timing.to_json(), "previewCache": preview_cache_json(app)},
+        "perf": {"viewFollowed": app.session.view_followed, "viewWorkedOut": app.session.view_worked_out, "frameMs": app.perf.frame_ms, "logicMs": app.perf.logic_ms, "updateMs": app.perf.update_ms, "maxUpdateMs": app.perf.max_update_ms, "fps": app.perf.fps, "lastRenderMs": app.renderer.last_main_ms, "renderQueue": app.renderer.queued(), "rendersInFlight": app.renderer.in_flight(), "pendingSlots": app.renderer.pending_slots(), "mergeRunning": app.merge.busy(), "lastMerge": app.merge.last_result, "rendersDone": app.renderer.completed, "thumbTextures": app.renderer.thumb_textures(), "thumbsMade": app.renderer.thumbs_made, "variantTextures": app.renderer.variant_textures(), "gpu": (genlight_engine::gpu::ready() && genlight_engine::gpu::available()).then(genlight_engine::gpu::adapter_name).flatten(), "gpuReason": genlight_engine::gpu::unavailable_reason(), "gpuFallback": genlight_engine::gpu::last_fallback(), "gpuWindowDevice": genlight_engine::gpu::on_window_device(), "screenTextures": app.renderer.has_screen_textures(), "mainOnGpu": app.renderer.textures.get(&crate::render::Slot::Main).is_some_and(|t| t.native.is_some()), "loupeSteps": app.loupe_timing.to_json(), "previewCache": preview_cache_json(app)},
         "loupe": app.loupe_shown.map(|(p, src)| json!({
             "photo": p.0,
             "source": src,
@@ -169,17 +169,17 @@ pub fn inspect(app: &LightcraftApp, ctx: &egui::Context) -> Value {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn agents_json(app: &LightcraftApp) -> Value {
+fn agents_json(app: &GenLightApp) -> Value {
     app.agents.inspect()
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agents_json(_: &LightcraftApp) -> Value {
+fn agents_json(_: &GenLightApp) -> Value {
     Value::Null
 }
 
 /// Bytes held by the engine's caches and the renderer's (`ui.inspect` → `memory`).
-pub fn memory(app: &LightcraftApp) -> Value {
+pub fn memory(app: &GenLightApp) -> Value {
     let mut v = serde_json::to_value(app.session.memory_report()).unwrap_or_default();
     if let (Some(o), Value::Object(r)) = (v.as_object_mut(), app.renderer.memory()) {
         o.extend(r);
@@ -258,7 +258,7 @@ impl GestureOutcome {
     }
 }
 
-fn push_drag(app: &mut LightcraftApp, a: egui::Pos2, b: egui::Pos2, steps: u64, m: egui::Modifiers) {
+fn push_drag(app: &mut GenLightApp, a: egui::Pos2, b: egui::Pos2, steps: u64, m: egui::Modifiers) {
     app.synthetic.push(egui::Event::PointerMoved(a));
     app.synthetic.push(egui::Event::PointerButton { pos: a, button: egui::PointerButton::Primary, pressed: true, modifiers: m });
     for i in 1..=steps.max(1) {
@@ -270,13 +270,13 @@ fn push_drag(app: &mut LightcraftApp, a: egui::Pos2, b: egui::Pos2, steps: u64, 
 
 /// The rectangle registered for automation id `id` in the latest completed pass. The last
 /// registration wins, so a redrawn widget's current geometry is returned.
-pub(crate) fn widget_rect(app: &LightcraftApp, id: &str) -> Option<egui::Rect> {
+pub(crate) fn widget_rect(app: &GenLightApp, id: &str) -> Option<egui::Rect> {
     app.widgets.iter().rev().find(|(w, _)| w == id).map(|(_, r)| *r)
 }
 
 /// The real egui widget that owns automation id `id` in the latest completed pass (the last
 /// registration wins, as [`widget_rect`] does).
-pub(crate) fn widget_hit(app: &LightcraftApp, id: &str) -> Option<crate::widgets::WidgetHit> {
+pub(crate) fn widget_hit(app: &GenLightApp, id: &str) -> Option<crate::widgets::WidgetHit> {
     app.widget_hits.iter().rev().find(|(w, _)| w == id).map(|(_, hit)| *hit)
 }
 
@@ -352,7 +352,7 @@ pub(crate) fn widget_target_visible(ctx: &egui::Context, hit: Option<crate::widg
 /// Dispatch one control request: run engine commands, list menus/widgets, inspect state, queue
 /// file drops and synthetic input, capture screenshots, or return an error for an unknown or
 /// invalid request. Requests that need fresh widget geometry are queued as `Outcome` values.
-pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context, req: &ControlRequest) -> Outcome {
+pub fn handle(app: &mut GenLightApp, ctx: &egui::Context, req: &ControlRequest) -> Outcome {
     let p = &req.params;
     let s = |k: &str| p.get(k).and_then(Value::as_str);
     let f = |k: &str| p.get(k).and_then(Value::as_f64);
@@ -419,7 +419,7 @@ pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context, req: &ControlRequest
                 Err(e) => return err(e),
             };
             let mut v = serde_json::to_value(&app.ui).unwrap_or_default();
-            lightcraft_develop::presets::deep_merge(&mut v, p);
+            genlight_develop::presets::deep_merge(&mut v, p);
             match serde_json::from_value::<crate::UiState>(v) {
                 Ok(mut u) => {
                     if let Err(error) = crate::docking::set_widths(&mut u, p) {
@@ -544,7 +544,7 @@ pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context, req: &ControlRequest
         "ui.render" => {
             let id = match p.get("id").filter(|v| !v.is_null()) {
                 Some(v) => match v.as_u64() {
-                    Some(n) => Some(lightcraft_catalog::PhotoId(n)),
+                    Some(n) => Some(genlight_catalog::PhotoId(n)),
                     None => return err("`id` must be a photo id (a whole number)"),
                 },
                 None => app.session.active(),
@@ -579,20 +579,20 @@ pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context, req: &ControlRequest
 /// Shown when an export has nowhere to go (no folder typed or chosen, and no home folder to default to).
 pub const NO_EXPORT_FOLDER: &str = "Choose an export folder first.";
 
-/// Default export folder: `~/Pictures/LightCraft Exports` (`%USERPROFILE%\Pictures\LightCraft Exports`
+/// Default export folder: `~/Pictures/GenLight Exports` (`%USERPROFILE%\Pictures\GenLight Exports`
 /// on Windows, where `HOME` usually isn't set). Empty when no home folder is known.
 pub fn default_export_dir() -> String {
     let home = if cfg!(windows) { std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) } else { std::env::var_os("HOME") };
     home.filter(|h| !h.is_empty())
-        .map(|h| std::path::PathBuf::from(h).join("Pictures").join("LightCraft Exports").to_string_lossy().into_owned())
+        .map(|h| std::path::PathBuf::from(h).join("Pictures").join("GenLight Exports").to_string_lossy().into_owned())
         .unwrap_or_default()
 }
 
 /// Export the selected photos (UI command `app.export`). Params: see
-/// [`lightcraft_engine::export::ExportOptions::from_json`], plus `dir` (output folder) or `path`
+/// [`genlight_engine::export::ExportOptions::from_json`], plus `dir` (output folder) or `path`
 /// (exact output file, single photo), `ids` (default: the selection, else the active photo).
-pub fn export_active(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
-    use lightcraft_engine::export::{Destination, ExportOptions, export_batch};
+pub fn export_active(app: &mut GenLightApp, p: &Value) -> Result<Value, String> {
+    use genlight_engine::export::{Destination, ExportOptions, export_batch};
     let p = &app.session.export_params(p)?;
     // the format follows `path` (JPEG when it names none), and `bitDepth` is checked against it
     let opts = ExportOptions::from_params(p).map_err(|e| e.to_string())?;
@@ -602,7 +602,7 @@ pub fn export_active(app: &mut LightcraftApp, p: &Value) -> Result<Value, String
             .as_array()
             .ok_or("app.export: `ids` must be a list of photo ids")?
             .iter()
-            .map(|v| v.as_u64().map(lightcraft_catalog::PhotoId).ok_or("app.export: `ids` must be photo ids (whole numbers)"))
+            .map(|v| v.as_u64().map(genlight_catalog::PhotoId).ok_or("app.export: `ids` must be photo ids (whole numbers)"))
             .collect::<Result<_, _>>()?,
         None if !app.session.selection.ids.is_empty() => {
             // Batch order (and `{seq}`) follows the grid order.
@@ -631,7 +631,7 @@ pub fn export_active(app: &mut LightcraftApp, p: &Value) -> Result<Value, String
             last_dir.map(str::to_string).unwrap_or_else(default_export_dir)
         }
     };
-    let own_folders = opts.destination_mode == lightcraft_engine::export::DestinationMode::SameAsOriginal;
+    let own_folders = opts.destination_mode == genlight_engine::export::DestinationMode::SameAsOriginal;
     if dir.is_empty() && exact.is_none() && !own_folders {
         return Err(NO_EXPORT_FOLDER.into());
     }
@@ -641,9 +641,9 @@ pub fn export_active(app: &mut LightcraftApp, p: &Value) -> Result<Value, String
     let background = p.get("background").and_then(Value::as_bool).unwrap_or(false) && app.services.write_shared.is_some();
     // `{album}` in the subfolder that comes out empty: in the result, and in what the background export says when
     // it ends (the Export dialog, Export with Previous, Export with Preset)
-    let warning = lightcraft_engine::export::subfolder_album_warning(&app.session, &opts, Some(&to), ids.len());
+    let warning = genlight_engine::export::subfolder_album_warning(&app.session, &opts, Some(&to), ids.len());
     let mut out = if background {
-        let items = lightcraft_engine::export::prepare_batch(&mut app.session, &ids, &opts)?;
+        let items = genlight_engine::export::prepare_batch(&mut app.session, &ids, &opts)?;
         crate::export_task::start(app, items, opts, to, after, warning.clone())?
     } else {
         let w = app.services.write.as_mut().ok_or("no writer")?;
@@ -703,7 +703,7 @@ pub(crate) struct ClipboardFacts {
     focused: bool,
 }
 impl ClipboardFacts {
-    pub(crate) fn capture(app: &LightcraftApp, ctx: &egui::Context) -> Self {
+    pub(crate) fn capture(app: &GenLightApp, ctx: &egui::Context) -> Self {
         let barrier = if crate::panels::notices::blocks_input(app) {
             Some("a modal prompt")
         } else if crate::panels::library_problem::blocks_dialog_input(app) {
@@ -759,13 +759,13 @@ pub(crate) enum PasteDispatch {
 /// and the image rect therefore come from that pass; nothing is retargeted. A successful return
 /// has pushed the events onto `app.synthetic`; the app answers the request once the UI consumed
 /// them.
-pub(crate) fn gesture_events(app: &mut LightcraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Result<GestureOutcome, String> {
+pub(crate) fn gesture_events(app: &mut GenLightApp, ctx: &egui::Context, method: &str, p: &Value) -> Result<GestureOutcome, String> {
     let clipboard = ClipboardFacts::capture(app, ctx);
     gesture_events_at(app, ctx, method, p, clipboard, PasteDispatch::Context)
 }
 
 pub(crate) fn gesture_events_at(
-    app: &mut LightcraftApp,
+    app: &mut GenLightApp,
     ctx: &egui::Context,
     method: &str,
     p: &Value,
@@ -967,7 +967,7 @@ pub(crate) fn gesture_events_at(
 /// protocol's JSON result. The destination is revalidated before encoding; a new path is written
 /// with create-new semantics (never replacing a file that appeared), and a missing encoder or
 /// writer is an error. `None` only reports the image size without writing.
-pub fn save_screenshot(app: &mut LightcraftApp, image: &egui::ColorImage, target: Option<&lightcraft_engine::originals::WriteTarget>) -> Value {
+pub fn save_screenshot(app: &mut GenLightApp, image: &egui::ColorImage, target: Option<&genlight_engine::originals::WriteTarget>) -> Value {
     let [w, h] = image.size;
     let Some(target) = target else {
         return json!({"ok": true, "result": {"width": w, "height": h}});
@@ -980,7 +980,7 @@ pub fn save_screenshot(app: &mut LightcraftApp, image: &egui::ColorImage, target
     // Rgba8's buffer is the only extra full-image allocation while encoding (the PNG bytes are
     // the second transient; see MAX_SHOT_WORKING_SET_BYTES in `lib.rs`). Building it straight from
     // the `Color32` pixels avoids the former flat `Vec<u8>` copy of the same image.
-    let Some(img) = lightcraft_raster::Rgba8::from_pixels(w, h, image.pixels.iter().map(|c| c.to_array())) else {
+    let Some(img) = genlight_raster::Rgba8::from_pixels(w, h, image.pixels.iter().map(|c| c.to_array())) else {
         return json!({"ok": false, "error": "bad screenshot buffer"});
     };
     let Some(png) = app.services.png.as_ref() else { return json!({"ok": false, "error": "no encoder"}) };
@@ -1009,7 +1009,7 @@ pub fn save_screenshot(app: &mut LightcraftApp, image: &egui::ColorImage, target
 
 /// The preview cache's numbers for `ui.inspect` → `perf.previewCache`: what memory holds, and the
 /// disk cache's hits, misses and writes this session (notes 47 and 48: are built previews used?).
-fn preview_cache_json(app: &crate::LightcraftApp) -> serde_json::Value {
+fn preview_cache_json(app: &crate::GenLightApp) -> serde_json::Value {
     use std::sync::atomic::Ordering;
     let (entries, bytes) = app.session.media.rendered.mem_usage();
     let disk = app.session.media.rendered.disk();
@@ -1029,7 +1029,7 @@ mod completion_clipboard_tests {
     #[test]
     fn captured_clipboard_eligibility_and_exact_witness_do_not_revalidate_or_reemit() {
         let ctx = egui::Context::default();
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::GenLightApp::new(genlight_engine::Session::new(), crate::Services::default());
         let own = super::ClipboardFacts { barrier: None, focused: true };
         app.notices.push("newer prompt".into());
         let params = serde_json::json!({"action": "paste"});

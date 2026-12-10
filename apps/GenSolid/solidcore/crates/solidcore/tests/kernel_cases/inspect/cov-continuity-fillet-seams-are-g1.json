@@ -167,7 +167,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the order where a round meets the faces either side",
   "why_not": []

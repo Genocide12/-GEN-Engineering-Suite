@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::Document;
+use genphoto_color::ColorMode;
+use genphoto_doc::Document;
 use serde_json::Value;
 
 use crate::{DocState, EngineError, Result, history_source_cmds};
@@ -32,7 +32,7 @@ pub enum SourceRefusal {
     /// No `state` or `snapshot` passed, and the History panel's source was deleted.
     NoSource,
     /// The source has another canvas size than the document.
-    CanvasSize { source: photocraft_geom::Size },
+    CanvasSize { source: genphoto_geom::Size },
 }
 
 /// [`paint_source`] with the refusal left to the caller: bad params and a `state` or `snapshot`

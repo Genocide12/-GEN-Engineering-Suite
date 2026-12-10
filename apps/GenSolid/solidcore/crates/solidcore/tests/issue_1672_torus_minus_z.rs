@@ -1,4 +1,4 @@
-//! tangency-labs/solidcore#1672 (SolidCraft rig sweeps/4007): the outer half of a disc
+//! tangency-labs/solidcore#1672 (GenSolid rig sweeps/4007): the outer half of a disc
 //! of radius 14 centred 14 from the z axis, revolved 270 degrees about -z, has an
 //! `SmTorus` face that `orient_body`
 //! swaps (`SwapUV`). Upstream's swap rebuilt the torus from its NURB; the swap now keeps

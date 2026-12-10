@@ -8,7 +8,7 @@ use crate::widgets::{
 };
 use egui::{Align2, Color32, CornerRadius, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
-use soundcraft_model::{ChannelFormat, Route, Session, SurroundPan, Track, TrackId, TrackKind};
+use gensound_model::{ChannelFormat, Route, Session, SurroundPan, Track, TrackId, TrackKind};
 
 mod output;
 mod plugin_menu;
@@ -39,7 +39,7 @@ pub fn show(app: &mut SoundApp, ui: &mut Ui) {
 pub fn show_separate(app: &mut SoundApp, ctx: &egui::Context) {
     let title = format!("{}  —  {}", app.engine.session().name, crate::localization::text("Mix"));
     let builder = egui::ViewportBuilder::default().with_title(title).with_inner_size([1100.0, 720.0]).with_min_inner_size([480.0, 320.0]);
-    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("soundcraft.mix"), builder, |ui, _class| {
+    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("gensound.mix"), builder, |ui, _class| {
         ui.set_style(ui.ctx().global_style());
         if std::mem::take(&mut app.focus_mix) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -249,12 +249,12 @@ pub(crate) fn surround_panned(app: &SoundApp, track: &Track) -> bool {
 /// Speaker dots of a format, placed on the panner square.
 fn panner_speakers(fmt: ChannelFormat) -> Vec<PannerSpeaker> {
     let sp = fmt.speakers();
-    let layout: Vec<soundcraft_dsp::pan::SpeakerPos> =
-        sp.iter().map(|s| soundcraft_dsp::pan::SpeakerPos { az: s.azimuth(), el: s.elevation(), lfe: s.is_lfe() }).collect();
+    let layout: Vec<gensound_dsp::pan::SpeakerPos> =
+        sp.iter().map(|s| gensound_dsp::pan::SpeakerPos { az: s.azimuth(), el: s.elevation(), lfe: s.is_lfe() }).collect();
     sp.iter()
         .filter(|s| !s.is_lfe())
         .map(|s| {
-            let (x, y) = soundcraft_dsp::pan::azimuth_to_puck(&layout, s.azimuth());
+            let (x, y) = gensound_dsp::pan::azimuth_to_puck(&layout, s.azimuth());
             PannerSpeaker { label: s.label(), x, y, height: s.is_height() }
         })
         .collect()
@@ -493,9 +493,9 @@ fn eq_section(ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32) -> f32 {
             let freqs: Vec<f32> = (0..n).map(|i| 20.0 * 1000f32.powf(i as f32 / (n - 1) as f32)).collect();
             let params: Vec<(&str, f32)> = ins.params.iter().map(|(k, v)| (k.as_str(), *v)).collect();
             let resp = if ins.plugin == "eq_7band" {
-                soundcraft_dsp::eq7_response(&params, &freqs, 48_000.0)
+                gensound_dsp::eq7_response(&params, &freqs, 48_000.0)
             } else {
-                soundcraft_dsp::eq1_response(&params, &freqs, 48_000.0)
+                gensound_dsp::eq1_response(&params, &freqs, 48_000.0)
             };
             let pts: Vec<egui::Pos2> = resp
                 .iter()
@@ -601,15 +601,15 @@ fn io_section(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32) ->
         ui.painter().text(pos2(am_r.center().x, am_r.min.y - 1.0), Align2::CENTER_BOTTOM, "", regular(9.0), t.text_dim);
         let mut c = ui.new_child(egui::UiBuilder::new().max_rect(am_r));
         let mode = track.mixer.automation_mode;
-        let col = if mode == soundcraft_model::AutomationMode::Read {
+        let col = if mode == gensound_model::AutomationMode::Read {
             t.auto_read
-        } else if mode == soundcraft_model::AutomationMode::Off {
+        } else if mode == gensound_model::AutomationMode::Off {
             t.text_dim
         } else {
             t.auto_write
         };
         let full_label = crate::localized_format!("auto {}", crate::localization::text(mode.label()));
-        let label = if mode == soundcraft_model::AutomationMode::TouchLatch {
+        let label = if mode == gensound_model::AutomationMode::TouchLatch {
             if narrow { "t/l" } else { crate::localization::text(mode.label()) }
         } else if narrow {
             crate::localization::text(mode.label())
@@ -625,7 +625,7 @@ fn io_section(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, mut y: f32) ->
             SelectorLabels { name: &crate::localized_format!("Automation mode for {}", track.name), value: &full_label, tooltip: &full_label },
         );
         egui::Popup::menu(&resp).show(|ui| {
-            for m in soundcraft_model::AutomationMode::ALL {
+            for m in gensound_model::AutomationMode::ALL {
                 if ui.selectable_label(m == mode, crate::localization::text(m.label())).clicked() {
                     let _ = app.run("mix.automation_mode", json!({"track": id.0, "mode": m.label()}));
                 }
@@ -788,7 +788,7 @@ fn fader_and_meter(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>, y: f32) {
         meter_scale(ui.painter(), mr, mr.min.x - 1.0);
     }
     let strip_fmt = if track.kind == TrackKind::Master { app.engine.session().main_format() } else { track.format };
-    let all_chans = strip_fmt.channels().min(soundcraft_mix::MAX_CHANNELS);
+    let all_chans = strip_fmt.channels().min(gensound_mix::MAX_CHANNELS);
     let chans = if track.kind == TrackKind::Master { 2 } else { track.channels().min(2) };
     if all_chans > 2 {
         // One bar per channel, labelled (L R C LFE …).
@@ -869,7 +869,7 @@ fn name_and_readout(app: &mut SoundApp, ui: &mut Ui, cx: &StripCtx<'_>) {
 mod tests {
     use super::{Readout, dragged_send_db, editable_readout, parse_db, parse_pan};
     use egui::{Event, Modifiers, PointerButton, Rect, pos2, vec2};
-    use soundcraft_model::TrackKind;
+    use gensound_model::TrackKind;
 
     #[test]
     fn master_strip_has_no_input_selector() {

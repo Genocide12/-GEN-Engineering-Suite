@@ -1,5 +1,5 @@
 //! Curve presets: the Curves dialog's gear menu (Save Preset…, Load Preset…, separator, Delete
-//! Current Preset — photocraft #14379).
+//! Current Preset — genphoto #14379).
 //!
 //! A preset is a name plus the curves in the form [`image.adjustments.curves`] already takes
 //! (`points`, the channel keys `red`/`green`/`blue`, `cyan`/`magenta`/`yellow`/`black` or
@@ -9,7 +9,7 @@
 //! is what rejects a malformed, truncated or nonsensical curve:
 //!
 //! ```text
-//! { "photoCraftCurvePreset": 1, "name": "My Curve", "curves": { "points": [[0,0],[100,150],[255,255]], … } }
+//! { "GenPhotoCurvePreset": 1, "name": "My Curve", "curves": { "points": [[0,0],[100,150],[255,255]], … } }
 //! ```
 //!
 //! The presets the user saved or loaded are the [`PresetState::curves_presets`] list and the one the
@@ -26,9 +26,9 @@ use super::{PresetsExt, always, bad, presets_changed};
 use crate::adjust_params;
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
-use photocraft_doc::adjust::ToneSpace;
+use genphoto_doc::adjust::ToneSpace;
 
-/// The extension of PhotoCraft's curve preset file.
+/// The extension of GenPhoto's curve preset file.
 pub const EXT: &str = "pcrv";
 /// The file format this reads and writes.
 const VERSION: u32 = 1;
@@ -72,7 +72,7 @@ pub struct CurvePreset {
 /// The file's JSON shape.
 #[derive(Serialize, Deserialize)]
 struct File {
-    #[serde(rename = "photoCraftCurvePreset")]
+    #[serde(rename = "GenPhotoCurvePreset")]
     version: u32,
     #[serde(default)]
     name: Option<String>,
@@ -111,7 +111,7 @@ fn named_space(curves: &Value) -> Result<Option<ToneSpace>> {
 /// `curves`, checked the way the Curves command checks its parameters, in the form the command
 /// writes them back. An object naming no curve is refused: a preset of nothing to apply.
 fn normalized(curves: &Value) -> Result<Value> {
-    if curves.get("photoCraftCurvePreset").is_some() {
+    if curves.get("GenPhotoCurvePreset").is_some() {
         return Err(EngineError::BadParams { cmd: "curve preset".into(), msg: "`curves` holds the curves, not a whole preset file".into() });
     }
     let object = curves.as_object().ok_or_else(|| EngineError::BadParams { cmd: "curve preset".into(), msg: "`curves` must be an object".into() })?;
@@ -119,7 +119,7 @@ fn normalized(curves: &Value) -> Result<Value> {
         return Err(EngineError::BadParams { cmd: "curve preset".into(), msg: "`curves` must name at least one curve".into() });
     }
     named_space(curves)?;
-    let parsed = adjust_params::from_params("curves", curves, None, photocraft_doc::ColorMode::Rgb)?;
+    let parsed = adjust_params::from_params("curves", curves, None, genphoto_doc::ColorMode::Rgb)?;
     Ok(adjust_params::to_params(&parsed))
 }
 
@@ -181,7 +181,7 @@ fn moves_composite(curves: &Value) -> bool {
     if curves.get("pencil").and_then(Value::as_bool).unwrap_or(false) {
         return false;
     }
-    let Ok(plain) = adjust_params::default_for("curves", photocraft_doc::ColorMode::Rgb) else {
+    let Ok(plain) = adjust_params::default_for("curves", genphoto_doc::ColorMode::Rgb) else {
         return false;
     };
     match (curves.get("points"), adjust_params::to_params(&plain).get("points")) {
@@ -192,11 +192,11 @@ fn moves_composite(curves: &Value) -> bool {
 }
 
 /// The colour mode whose Curves dialog works in `space`.
-fn space_mode(space: ToneSpace) -> photocraft_doc::ColorMode {
+fn space_mode(space: ToneSpace) -> genphoto_doc::ColorMode {
     match space {
-        ToneSpace::Rgb => photocraft_doc::ColorMode::Rgb,
-        ToneSpace::Cmyk => photocraft_doc::ColorMode::Cmyk,
-        ToneSpace::Lab => photocraft_doc::ColorMode::Lab,
+        ToneSpace::Rgb => genphoto_doc::ColorMode::Rgb,
+        ToneSpace::Cmyk => genphoto_doc::ColorMode::Cmyk,
+        ToneSpace::Lab => genphoto_doc::ColorMode::Lab,
     }
 }
 
@@ -489,7 +489,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let mut out = json!({"name": name, "count": s.presets().curves_presets.len()});
     match path {
         Some(path) => out["path"] = json!(path),
-        None => out["data"] = json!(photocraft_paint::tile::b64_encode(&bytes)),
+        None => out["data"] = json!(genphoto_paint::tile::b64_encode(&bytes)),
     }
     if record {
         select(s, preset);

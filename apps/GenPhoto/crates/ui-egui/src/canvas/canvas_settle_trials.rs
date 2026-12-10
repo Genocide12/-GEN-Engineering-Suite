@@ -8,10 +8,10 @@ use egui::{Event, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::panels::region_versions;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// The canvas's parts: the components a run of the document area shows for a settled document.
 const PARTS: [&str; 4] = ["RasterDisplay<", "Pasteboard<", "CanvasScrollbars<", "DocTab>"];
@@ -19,10 +19,10 @@ const PARTS: [&str; 4] = ["RasterDisplay<", "Pasteboard<", "CanvasScrollbars<", 
 /// The whole app on a new document, with the pointer away from the window.
 fn harness() -> H {
     let mut h = Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut session = photocraft_engine::Session::new();
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut session = genphoto_engine::Session::new();
         session.execute("file.new", json!({"width": 400, "height": 300})).unwrap();
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     h.run_steps(8);
     h.event(Event::PointerGone);
@@ -105,9 +105,9 @@ fn a_queued_view_command_runs_the_document_area() {
 /// that missed one would replay a stale canvas.
 #[test]
 fn what_the_canvas_shows_moves_its_version() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
-    let moved = |app: &mut PhotocraftApp, change: &dyn Fn(&mut PhotocraftApp)| {
+    let moved = |app: &mut GenPhotoApp, change: &dyn Fn(&mut GenPhotoApp)| {
         let before = region_versions::canvas(app);
         change(app);
         region_versions::canvas(app) != before
@@ -116,8 +116,8 @@ fn what_the_canvas_shows_moves_its_version() {
     assert!(moved(&mut app, &|app| app.ui.views[0].center[0] += 4.0), "a pan");
     assert!(moved(&mut app, &|app| app.ui.views[0].request(craft::ui::canvas::ViewCommands::ZoomIn)), "a queued view command");
     assert!(moved(&mut app, &|app| app.redraw_landed += 1), "a redraw block landed");
-    assert!(moved(&mut app, &|app| app.hover_layer = Some(photocraft_doc::LayerId(1))), "a layer hovered in the Layers panel");
-    assert!(moved(&mut app, &|app| app.live_adjust = Some((photocraft_doc::LayerId(1), json!({"brightness": 10})))), "an adjustment's live preview");
+    assert!(moved(&mut app, &|app| app.hover_layer = Some(genphoto_doc::LayerId(1))), "a layer hovered in the Layers panel");
+    assert!(moved(&mut app, &|app| app.live_adjust = Some((genphoto_doc::LayerId(1), json!({"brightness": 10})))), "an adjustment's live preview");
     assert!(moved(&mut app, &|app| app.ui.tool_options.fill_opacity = 50.0), "a tool option");
     assert!(!moved(&mut app, &|app| app.hover_doc = Some([3.0, 4.0])), "the pointer's document point, which the canvas does not draw");
 }

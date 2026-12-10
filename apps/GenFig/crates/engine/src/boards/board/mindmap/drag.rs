@@ -7,8 +7,8 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{BoardItem, Document, MIND_MAX_NODES, NodeId};
-use figcraft_geom::{Point, Rect, Vec2};
+use genfig_doc::{BoardItem, Document, MIND_MAX_NODES, NodeId};
+use genfig_geom::{Point, Rect, Vec2};
 use serde_json::json;
 
 use super::super::{Result, Session, is_board};

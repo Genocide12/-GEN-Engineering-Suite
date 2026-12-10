@@ -2,8 +2,8 @@
 //! reference application, instead of being offered and then refused. A Lock All on the layer itself and the other
 //! lock kinds on a group were not measured and keep the entry enabled.
 
-use photocraft_doc::{Group, Layer, LayerContent, LayerId, Locks};
-use photocraft_geom::Rect;
+use genphoto_doc::{Group, Layer, LayerContent, LayerId, Locks};
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

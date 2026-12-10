@@ -1,8 +1,8 @@
 //! Filter image inputs: Bevel Smooth's and Directional Distance's Distance Map and Warp's Custom Noise read a source set on the effect
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Effect, LayerId, Source};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Effect, LayerId, Source};
+use gentexture_engine::{Session, execute};
 
 use crate::filter_shape::shape_edge;
 use crate::filter_support::{SIZE, add_filter, roughness, session, set};
@@ -25,9 +25,9 @@ fn a_library_alpha_input_uses_its_own_image_when_the_project_already_has_its_nam
     let mut session = session();
     let effect = add_filter(&mut session, json!({"filter": "bevelSmooth"}));
     let alpha_id = "round_soft";
-    let alpha = texturecraft_engine::paint::alphas::find(alpha_id).unwrap();
-    let reserved_name = texturecraft_engine::fill_alpha::resource_name(alpha);
-    let imported_pixels = texturecraft_engine::formats::mcmat::mesh_map_png(2, 1, &[0.25; 4]).unwrap();
+    let alpha = gentexture_engine::paint::alphas::find(alpha_id).unwrap();
+    let reserved_name = gentexture_engine::fill_alpha::resource_name(alpha);
+    let imported_pixels = gentexture_engine::formats::mcmat::mesh_map_png(2, 1, &[0.25; 4]).unwrap();
     session.doc.resources.insert(reserved_name.clone(), imported_pixels.clone().into());
     session.sync_images();
 

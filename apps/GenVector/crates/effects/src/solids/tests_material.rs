@@ -1,7 +1,7 @@
 use craft_geom::BezPath;
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_doc::color::BlendMode;
+use genvector_doc::NodeId;
+use genvector_doc::color::BlendMode;
 
 use super::*;
 
@@ -335,7 +335,7 @@ fn finite_art_colors(n: &Node, counts: &mut [usize; 2]) {
 #[test]
 fn issue_2126_bevel_facets_are_finite_and_continuous() {
     use craft_geom::{Shape, kurbo::RoundedRect};
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use genvector_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
 
     // #2126: a curved outline with a Classic bevel shape keeps finite colors and joined highlights.
     let path = PathData::from_bezpath(&RoundedRect::new(100.0, 100.0, 240.0, 200.0, 20.0).to_path(0.1));

@@ -192,7 +192,7 @@ impl TextObject {
     /// Keep the ruby spans over the text after replacing plain-text bytes `start..end` with
     /// `inserted` bytes of text: spans after the edit move with the text, ones the edit runs into
     /// keep their start and end up where the replaced part ended. Call it after every edit of the
-    /// runs (`vectorcraft_text::edit`), then [`Self::normalize_ruby`] has the last word.
+    /// runs (`genvector_text::edit`), then [`Self::normalize_ruby`] has the last word.
     pub fn ruby_after_replace(&mut self, start: usize, end: usize, inserted: usize) {
         let (start, end) = (start.min(end), start.max(end));
         let delta = inserted as i64 - (end.saturating_sub(start)) as i64;

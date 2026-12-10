@@ -11,7 +11,7 @@ use craft_geom::shapes::{self, CornerKind, EllipseMode};
 use craft_geom::{Affine, PathData, Point, Rect, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, Node, NodeKind};
+use genvector_doc::{LiveShape, Node, NodeKind};
 
 use crate::guides::{DrawSnap, Leave};
 use crate::shape::{box_params, space_moves, turned_box};
@@ -141,7 +141,7 @@ impl CustomShape {
         match self {
             CustomShape::Rectangle { w, h, radii, kinds, radii_relative, xf, pie, arc_mode } => {
                 let base = shapes::rectangle(Rect::new(0.0, 0.0, *w, *h));
-                let resolved = vectorcraft_doc::corners::resolve_stored_radii(&base, radii, *radii_relative);
+                let resolved = genvector_doc::corners::resolve_stored_radii(&base, radii, *radii_relative);
                 let r = std::array::from_fn(|i| resolved.get(i).copied().unwrap_or(0.0));
                 let rect_path = shapes::rectangle_with_corners(Rect::new(0.0, 0.0, *w, *h), r, *kinds);
                 let cut = shapes::apply_shape_arc(rect_path, Point::new(*w / 2.0, *h / 2.0), pie.0, pie.1, *arc_mode);
@@ -161,7 +161,7 @@ impl CustomShape {
                 };
                 let outline = raw.transformed(*xf);
                 let cornered = if rounded.abs() < 1e-9 && !radii.is_empty() {
-                    let resolved = vectorcraft_doc::corners::resolve_stored_radii(&outline, radii, *radii_relative);
+                    let resolved = genvector_doc::corners::resolve_stored_radii(&outline, radii, *radii_relative);
                     cut_corners(&outline, &resolved, kinds).0
                 } else {
                     outline
@@ -873,7 +873,7 @@ mod tests {
         *kinds = vec![CornerKind::Round; 2000];
         *pie = (0.0, 90.0);
         *mode = arc_mode;
-        let mut node = Node::path(vectorcraft_doc::NodeId(1), PathData::default(), vectorcraft_doc::Appearance::default_art());
+        let mut node = Node::path(genvector_doc::NodeId(1), PathData::default(), genvector_doc::Appearance::default_art());
         star.write_to_node(&mut node);
         CustomShape::read(&node).unwrap_or_else(|| panic!("a shape"))
     }

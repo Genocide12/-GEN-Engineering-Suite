@@ -145,7 +145,7 @@ fn the_evaluations_fall_by_the_number_of_origins() {
 }
 
 /// The counts before and after, on a pass of 600 plane and axis origins:
-/// `cargo test -p solidcraft-doc --lib joints::params_tests::bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-doc --lib joints::params_tests::bench -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn bench_param_evaluations_for_a_pass() {

@@ -132,7 +132,7 @@
 //!   remainder over them, `floor_terms`) is over the target, where they could not bring
 //!   the level to it. The levels are steered by the fork's terms as above, so the
 //!   verdicts go only from reject to accept.
-//! - **Supports' ends (not the fork's, tangency-labs/solidcraft#14284).** The fork refuses
+//! - **Supports' ends (not the fork's, tangency-labs/gensolid#14284).** The fork refuses
 //!   every feet's box past a face's knots, so a round ending flush with its support's end
 //!   (a foot on the net's domain edge) proves nothing on its last pieces. Here a support whose
 //!   kind is a line along one of its NURB directions continues that direction past the net:
@@ -151,7 +151,7 @@
 //!   cone's part reaching its apex, and a direction of degree above 1 are refused past their end by name
 //!   ([`crate::error::Reason::FootPastDomainEnd`]), the one refusal `SM_GN_TRY` passes on;
 //!   any other failed evaluation still proves nothing.
-//! - **Knot lines below `C^2` (not the fork's, tangency-labs/solidcraft#14284 follow-up).**
+//! - **Knot lines below `C^2` (not the fork's, tangency-labs/gensolid#14284 follow-up).**
 //!   The fork refuses a feet's box across a face's knot line below `FEET_BOX_CONTINUITY` by
 //!   count. A pointwise use of the feet (order 1 in s or less, a piecewise enclosure without
 //!   definitions) takes them cell by cell there instead: each piece the box touches,
@@ -159,7 +159,7 @@
 //!   decided, or two feet apart, is refused by name ([`gn_enclose_over`]). A rational
 //!   circle's doubled quarter knot is such a line (`C^0` by count, `C^1` only to rounding).
 //!   Every other box takes the fork's one solve unchanged.
-//! - **The contraction's norm (not the fork's, tangency-labs/solidcraft#13692).** The fork
+//! - **The contraction's norm (not the fork's, tangency-labs/gensolid#13692).** The fork
 //!   requires the plain row sums of `C = I - Y J` below 1. The four unknowns can be on
 //!   scales thousands apart (a torus's parameters a whole turn per unit beside a plane's in
 //!   millimetres), and those row sums then add an entry in millimetres per turn to one in
@@ -665,7 +665,7 @@ const FOOT_PAST_END: &str =
     "a feet's box past the face's domain end, in a direction its kind does not continue";
 
 /// Which of a support's NURB directions continue past its net's ends for a feet's box
-/// (not the fork's, tangency-labs/solidcraft#14284), decided by the support's kind alone: a
+/// (not the fork's, tangency-labs/gensolid#14284), decided by the support's kind alone: a
 /// direction in which the kind is a line, so the net's degree-1 end span continued is the
 /// support there. See the module docs.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -984,7 +984,7 @@ pub(crate) fn span_at(faces_n: [&Nurbs; 2], a: &GnStation, b: &GnStation) -> Spa
 /// nothing is proved). The centre's residual is evaluated once: the iterations keep the
 /// centre.
 ///
-/// **Across a knot line below `C^2` (not the fork's, tangency-labs/solidcraft#14284).** The
+/// **Across a knot line below `C^2` (not the fork's, tangency-labs/gensolid#14284).** The
 /// piecewise enclosure ([`SpanAt::piecewise`], no definitions) for a use of order 1 or less
 /// (`order_s` here; `gn_enclose_over_using`'s `use_order` where the caller asks for more
 /// orders than its own use takes, as the definition box's centred form does) whose box (the
@@ -6940,7 +6940,7 @@ mod tests {
         }
     }
 
-    /// The C1 quarter knot (#14611's pipe, tangency-labs/solidcraft#14284 follow-up), a
+    /// The C1 quarter knot (#14611's pipe, tangency-labs/gensolid#14284 follow-up), a
     /// closed form: the ball of #14284's cone test between z = 0 and an upright cone of
     /// semi-angle a, rolled from 60 to 120 degrees, its cone foot `(rho - r cos a, theta,
     /// r (1 - sin a))` crossing the cone net's quarter knot `u = 0.25` (multiplicity 2,

@@ -5,8 +5,8 @@ use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, Vec2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Dock;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Dock;
 
 use crate::{BAKE_RESOLUTION, DRAG_STEP_FRAMES, PROPERTIES_WINDOW, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -19,15 +19,15 @@ const DRAG_MOVES: usize = 6;
 const STROKE: Vec2 = vec2(-60.0, 40.0);
 
 /// The app started on `storage` (its saved arrangement, if any) with the paint tool's Properties showing
-fn app(storage: &MemoryStorage) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn app(storage: &MemoryStorage) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
 
     // The view has no accessible name of its own; these tests drive it by position
     let builder = Harness::builder().with_size(PROPERTIES_WINDOW).with_accessibility_check(false);
-    let mut harness = builder.with_context_setup(texturecraft_ui_egui::framework::install_headless).build_eframe(|context| {
+    let mut harness = builder.with_context_setup(gentexture_ui_egui::framework::install_headless).build_eframe(|context| {
         let mut creation = eframe::CreationContext::_new_kittest(context.egui_ctx.clone());
         creation.storage = Some(storage);
-        TextureCraftApp::new(&creation, session)
+        GenTextureApp::new(&creation, session)
     });
 
     // The labels below are English; a first run would speak the system's language
@@ -37,7 +37,7 @@ fn app(storage: &MemoryStorage) -> Harness<'static, TextureCraftApp> {
 }
 
 /// Properties swapped with Assets (now left of the view), saved and the app started again from that save
-fn restarted_rearranged() -> Harness<'static, TextureCraftApp> {
+fn restarted_rearranged() -> Harness<'static, GenTextureApp> {
     let mut storage = MemoryStorage::default();
     let mut first = app(&storage);
     let saved = serde_json::to_string(&first.state().ui.dock).unwrap();
@@ -53,13 +53,13 @@ fn restarted_rearranged() -> Harness<'static, TextureCraftApp> {
     restarted
 }
 
-fn press(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2, pressed: bool, modifiers: Modifiers) {
+fn press(harness: &mut Harness<'_, GenTextureApp>, at: Pos2, pressed: bool, modifiers: Modifiers) {
     harness.event(Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers });
     harness.run_steps(DRAG_STEP_FRAMES);
 }
 
 /// A primary press at `from` dragged by `by` in small moves, then released
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, by: Vec2, modifiers: Modifiers) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, by: Vec2, modifiers: Modifiers) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(from);
     harness.run_steps(1);
@@ -74,7 +74,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, by: Vec2, modifi
 }
 
 /// A plain press and release at `at`
-fn click(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) {
     harness.hover_at(at);
     harness.run_steps(1);
     press(harness, at, true, Modifiers::NONE);
@@ -83,13 +83,13 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
 }
 
 /// A stroke on the model, clear of the panels and the popups that open beside them
-fn stroke_on_model(harness: &mut Harness<'_, TextureCraftApp>, modifiers: Modifiers) {
+fn stroke_on_model(harness: &mut Harness<'_, GenTextureApp>, modifiers: Modifiers) {
     let view = harness.state().viewport_rect;
     drag(harness, view.center(), STROKE, modifiers);
 }
 
 /// Opens the brush presets from the ≡ on the paint tool's Brush caption
-fn open_brush_presets(harness: &mut Harness<'_, TextureCraftApp>) {
+fn open_brush_presets(harness: &mut Harness<'_, GenTextureApp>) {
     let menu = harness.get_by_role_and_label(Role::Button, "Brush presets").rect();
     click(harness, menu.center());
     assert!(egui::Popup::is_any_open(&harness.ctx), "the ≡ opens the brush presets");
@@ -97,7 +97,7 @@ fn open_brush_presets(harness: &mut Harness<'_, TextureCraftApp>) {
 
 #[test]
 fn a_stroke_on_the_model_closes_the_brush_presets_in_the_default_and_a_restored_rearranged_layout() {
-    let check_stroke = |mut harness: Harness<'_, TextureCraftApp>, layout: &str| {
+    let check_stroke = |mut harness: Harness<'_, GenTextureApp>, layout: &str| {
         open_brush_presets(&mut harness);
         let history = harness.state().session.history_labels().len();
 

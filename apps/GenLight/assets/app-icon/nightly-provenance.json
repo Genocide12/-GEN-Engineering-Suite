@@ -1,25 +1,25 @@
 {
-  "title": "LightCraft Nightly deep-background icons",
+  "title": "GenLight Nightly deep-background icons",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.lightcraft.png",
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.genlight.png",
       "sha256": "57e58898ea1a1012ebafe1472e2438db2f02886a0e022c6abf88bcb71b690fc3",
       "purpose": "Windows/Linux full-bleed 256 px master"
     },
     {
-      "path": "assets/app-icon/lightcraft-macos-512.png",
+      "path": "assets/app-icon/genlight-macos-512.png",
       "sha256": "650dfc3a821e70e47d806e9eb4a4065de46bb518d78052708b4ed9722307151e",
       "purpose": "padded macOS 512 px master; the 16/32/64 px icns slots are downsampled from it, never upscaled"
     },
     {
-      "path": "assets/app-icon/lightcraft.ico",
+      "path": "assets/app-icon/genlight.ico",
       "sha256": "ef198753b4eca2e252553890a345cba48884998d6515fc36a67fb441c583999b",
       "purpose": "the nine committed full-bleed frames"
     },
     {
-      "path": "assets/app-icon/lightcraft.icns",
+      "path": "assets/app-icon/genlight.icns",
       "sha256": "73b594f33963d14ba8533cd9e5bf96fd8d37a1ac2a2cf78e81ba180235692f3b",
       "purpose": "the committed padded macOS frames"
     }
@@ -38,10 +38,10 @@
     "generator_sha256": "dff74f2a243d205c1babb8ebfa2d528bb8696b13839215f5f824447b09bf89f8"
   },
   "outputs": {
-    "assets/app-icon/lightcraft-nightly.png": "b92530460f2fc49cb768fd8b12be957b5d1cbaf2f82e89b335bc64193283d4c3",
-    "assets/app-icon/lightcraft-nightly.ico": "69a0c3f003dbf74d7ecb29252c1fbae4ca594a2744ee67cdbb2f3a8c85db0304",
-    "assets/app-icon/lightcraft-nightly-1024.png": "caa27ef797c22e6a2a95928341a717c6c5784acd5c09ce5547cefcf482617ddb",
-    "assets/app-icon/lightcraft-nightly.icns": "e738bbb001f347459c7ef1994c2c38f42570992238ad4bcf6d041ec7335a3767"
+    "assets/app-icon/genlight-nightly.png": "b92530460f2fc49cb768fd8b12be957b5d1cbaf2f82e89b335bc64193283d4c3",
+    "assets/app-icon/genlight-nightly.ico": "69a0c3f003dbf74d7ecb29252c1fbae4ca594a2744ee67cdbb2f3a8c85db0304",
+    "assets/app-icon/genlight-nightly-1024.png": "caa27ef797c22e6a2a95928341a717c6c5784acd5c09ce5547cefcf482617ddb",
+    "assets/app-icon/genlight-nightly.icns": "e738bbb001f347459c7ef1994c2c38f42570992238ad4bcf6d041ec7335a3767"
   },
   "ico_frame_sizes": [
     16,

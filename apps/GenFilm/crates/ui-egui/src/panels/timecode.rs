@@ -3,16 +3,16 @@
 use craft::timeline::ui::{TimecodePanel, TimecodePanelSettings, TimecodeShown, TimecodeSource, TimecodeText};
 use craft::ui::contract::Bind;
 use egui::Rect;
-use filmcraft_engine::clip_ops::source_view;
-use filmcraft_project::{MediaClip, marked_end};
-use filmcraft_time::{FrameRate, Tick, TimeDisplay, format_time};
+use genfilm_engine::clip_ops::source_view;
+use genfilm_project::{MediaClip, marked_end};
+use genfilm_time::{FrameRate, Tick, TimeDisplay, format_time};
 
-use crate::FilmcraftApp;
+use crate::GenFilmApp;
 use crate::dock::PanelKind;
 use crate::panels::panel_state::{TcMode, TcSource, TimecodeRow};
 
 /// Resolves the monitor and media under its playhead for one readout.
-pub fn row_text(app: &FilmcraftApp, row: &TimecodeRow) -> TimecodeShown {
+pub fn row_text(app: &GenFilmApp, row: &TimecodeRow) -> TimecodeShown {
     let s = &app.session;
     let source = match row.source {
         TcSource::Active if matches!(app.ui.focused, PanelKind::Source) && s.state.source_item.is_some() => TcSource::Source,
@@ -90,7 +90,7 @@ pub fn row_text(app: &FilmcraftApp, row: &TimecodeRow) -> TimecodeShown {
 }
 
 /// Shows and saves the timecode panel's settings.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut GenFilmApp, ui: &mut egui::Ui, rect: Rect) {
     let mut settings = TimecodePanelSettings::new(app.ui.panels.timecode.rows.iter().copied().map(Into::into).collect());
     settings.captions = app.ui.panels.timecode.show_name;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));

@@ -4,7 +4,7 @@ use super::{CompositeDevice, CompositeJob, GpuFailure, Ordering, ThumbImage, Thu
 pub(super) struct ThumbDevice(pub(super) Option<GpuFailure>);
 
 impl CompositeDevice for ThumbDevice {
-    fn display_maps(&self, _job: &CompositeJob, _kinds: &[texturecraft_compose::DisplayKind]) -> Result<crate::composite_device::DisplayMaps, GpuFailure> {
+    fn display_maps(&self, _job: &CompositeJob, _kinds: &[gentexture_compose::DisplayKind]) -> Result<crate::composite_device::DisplayMaps, GpuFailure> {
         Err(GpuFailure::Refused("thumbnails only".into()))
     }
 

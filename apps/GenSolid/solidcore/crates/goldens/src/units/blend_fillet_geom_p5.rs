@@ -1198,7 +1198,7 @@ mod tests {
     /// them refused by the same `set_min_max`). Each end point of the rail drops back
     /// onto the rail before its start point, so the trim interval `[param1, param2]` has
     /// `param1 > param2` and is not an interval. `Extent1d::set_min_max` refused it
-    /// (`SM_ERR_INVALID_INPUT`); since solidcraft#25137 the trim names that reversal first,
+    /// (`SM_ERR_INVALID_INPUT`); since gensolid#25137 the trim names that reversal first,
     /// `BlendFailure::RailEndsCross` with how far the ends pass each other, at the same
     /// status. Upstream ignored that status and trimmed the rail to its previous interval,
     /// but set the vertex uses at the reversed parameters.
@@ -1366,7 +1366,7 @@ mod tests {
         "gen0299",
     ];
 
-    /// solidcraft#10850 item 3: every rail trim of this unit's cases that builds leaves each
+    /// gensolid#10850 item 3: every rail trim of this unit's cases that builds leaves each
     /// trimmed rail's UV line on the fillet surface exactly on its interval. `TrimRailCurves`
     /// (and `TrimCliffRails`, for a plain rail) makes that line the iso-v line of the side
     /// of the fillet surface the rail follows, and trims it with the rail. Knot insertion
@@ -1452,7 +1452,7 @@ mod tests {
     }
 
     /// The cases of [`trimmed_rail_lines_end_exactly_on_their_intervals`] whose rail lines
-    /// ended one ulp off their intervals before solidcraft#10850.
+    /// ended one ulp off their intervals before gensolid#10850.
     const RAIL_LINES_OFF_THEIR_INTERVALS: &[&str] = &[
         "gen0003", "gen0004", "gen0040", "gen0045", "gen0057", "gen0077", "gen0079", "gen0086",
         "gen0090", "gen0103", "gen0112", "gen0125", "gen0126", "gen0161", "gen0197", "gen0213",

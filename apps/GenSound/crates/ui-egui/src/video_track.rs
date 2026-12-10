@@ -9,9 +9,9 @@ use crate::SoundApp;
 use crate::edit_window::{sample_at, x_of};
 use crate::theme::regular;
 use egui::{Color32, Painter, Rect, pos2};
-use soundcraft_model::{Clip, ClipContent, Session, SourceId};
-use soundcraft_time::Samples;
-use soundcraft_video::{Frame, Movie, MovieInfo};
+use gensound_model::{Clip, ClipContent, Session, SourceId};
+use gensound_time::Samples;
+use gensound_video::{Frame, Movie, MovieInfo};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -93,7 +93,7 @@ fn open_movie(path: &str) -> Result<Movie, String> {
     // The last check before the file system: the path came from a session file, so the read
     // roots apply, and only a regular file is opened (a pipe would hold the video worker
     // forever).
-    soundcraft_engine::file_access::check_read(path)?;
+    gensound_engine::file_access::check_read(path)?;
     if !std::fs::metadata(path).map_err(|e| format!("{path}: {e}"))?.is_file() {
         return Err(format!("{path}: not a regular file"));
     }
@@ -414,7 +414,7 @@ pub fn movie_secs(s: &Session, clip_start: Samples, offset: Samples, at: Samples
 /// The picture at `at`: the topmost active Video track with an unmuted clip there. The path is
 /// the movie's, or why it is offline.
 pub fn picture_at(s: &Session, at: Samples) -> Option<(MovieKey, Result<String, String>, f64, f64)> {
-    for t in s.tracks.iter().filter(|t| t.kind == soundcraft_model::TrackKind::Video && !t.inactive) {
+    for t in s.tracks.iter().filter(|t| t.kind == gensound_model::TrackKind::Video && !t.inactive) {
         for c in t.clips() {
             if c.muted || !c.range().contains(at) {
                 continue;
@@ -534,7 +534,7 @@ mod tests {
 
     #[test]
     fn only_a_regular_movie_file_is_opened() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-open-movie-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-open-movie-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (folder, missing, junk, movie) = (dir.to_string_lossy().to_string(), dir.join("none.mp4"), dir.join("junk.mp4"), dir.join("a.mp4"));
@@ -543,7 +543,7 @@ mod tests {
         std::fs::write(&junk, b"not a movie").unwrap();
         let err = open_movie(&junk.to_string_lossy()).err().unwrap_or_default();
         assert!(!err.is_empty() && !err.contains("not a regular file"), "{err}");
-        std::fs::write(&movie, soundcraft_video::synth::h264_mp4(2, 2).unwrap()).unwrap();
+        std::fs::write(&movie, gensound_video::synth::h264_mp4(2, 2).unwrap()).unwrap();
         assert!(open_movie(&movie.to_string_lossy()).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, Point, Rect};
-use vectorcraft_doc::live::{EnvelopeOptions, set_type_ink, warp_grid};
-use vectorcraft_doc::{CharStyle, EnvelopeKind, Node, NodeId, NodeKind, TextObject};
+use genvector_doc::live::{EnvelopeOptions, set_type_ink, warp_grid};
+use genvector_doc::{CharStyle, EnvelopeKind, Node, NodeId, NodeKind, TextObject};
 
 /// A measure that gives every type the same box, well away from its laid-out box.
 fn fixed_ink(_: &TextObject, _: Affine, _: Option<(craft_geom::Homography, Affine)>) -> Option<Rect> {

@@ -37,7 +37,7 @@ const L: f64 = 100.0;
 const T: f64 = 10.0;
 const W: f64 = 100.0;
 
-/// Every flag on, as SolidCraft's backend runs blends.
+/// Every flag on, as GenSolid's backend runs blends.
 fn kernel() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),
@@ -60,7 +60,7 @@ fn pick(k: &Kernel, b: &Brep, q: [f64; 3]) -> EdgeId {
         .0
 }
 
-/// A round (`fillet_edges` with SolidCraft's arguments: G1, thumbweight 1) of the edge
+/// A round (`fillet_edges` with GenSolid's arguments: G1, thumbweight 1) of the edge
 /// through `at`.
 fn round(k: &mut Kernel, b: &mut Brep, at: [f64; 3], r: f64) -> solidcore::Result<()> {
     let e = pick(k, b, at);
@@ -177,7 +177,7 @@ fn a_round_breaking_into_a_hollow_is_refused() {
 
 /// A 10 x 20 x 30 block with a hole of radius 12 about (5, 30) cut into its far end, its top
 /// edge x = 10, z = 30 rounded past the 10 mm top. The round ends on the cylindrical end,
-/// which cuts it by its cylinder continued past the block (#26203): with SolidCraft's
+/// which cuts it by its cylinder continued past the block (#26203): with GenSolid's
 /// arguments it builds one sound solid (its volume, in closed form, is
 /// `issue_2401_refusal_sizes`' `an_overflow_past_a_cylindrical_end_is_cut_by_the_cylinder_continued`).
 #[test]

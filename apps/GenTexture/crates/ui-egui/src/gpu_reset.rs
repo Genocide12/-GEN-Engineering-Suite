@@ -1,17 +1,17 @@
 //! After a driver reset the viewport's GPU device is gone and the window cannot draw again. The
 //! next frame saves the open project without the GPU (the engine works on the CPU) to its autosave
 //! copy, never over the user's own file, and leaves a [`GpuReset`] for the host: it tells the user
-//! in a native message box and starts TextureCraft again with the project.
+//! in a native message box and starts GenTexture again with the project.
 //!
-//! A window holds one project; another TextureCraft window is a process of its own with its own
+//! A window holds one project; another GenTexture window is a process of its own with its own
 //! device, and recovers by itself.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use texturecraft_engine::formats::RamReservation;
+use gentexture_engine::formats::RamReservation;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 
 /// What the host does after a driver reset: tell the user, then restart with `reopen`
@@ -23,7 +23,7 @@ pub struct GpuReset {
     pub reopen: Option<PathBuf>,
 }
 
-impl TextureCraftApp {
+impl GenTextureApp {
     /// Set once the driver reset the GPU: the window cannot draw any more, and the host should
     /// tell the user, restart and exit
     pub fn gpu_reset(&self) -> Option<&GpuReset> {
@@ -38,7 +38,7 @@ impl TextureCraftApp {
 }
 
 /// Marks a process started by [`relaunch`]
-const RELAUNCHED_ENV: &str = "TEXTURECRAFT_RESTARTED_AFTER_GPU_RESET";
+const RELAUNCHED_ENV: &str = "GENTEXTURE_RESTARTED_AFTER_GPU_RESET";
 
 /// Start this program again with `arguments`, without waiting for it. An AppImage starts its
 /// image, not the mounted copy that goes away when this process exits. A process that was itself
@@ -46,7 +46,7 @@ const RELAUNCHED_ENV: &str = "TEXTURECRAFT_RESTARTED_AFTER_GPU_RESET";
 /// memory opening the same project), and restarts must not repeat without end
 pub fn relaunch(arguments: &[std::ffi::OsString]) -> Result<(), String> {
     if std::env::var_os(RELAUNCHED_ENV).is_some() {
-        return Err(tr("TextureCraft already restarted once after the graphics driver reset the GPU").to_owned());
+        return Err(tr("GenTexture already restarted once after the graphics driver reset the GPU").to_owned());
     }
 
     let program = match std::env::var_os("APPIMAGE").filter(|image| !image.is_empty()) {
@@ -60,7 +60,7 @@ pub fn relaunch(arguments: &[std::ffi::OsString]) -> Result<(), String> {
 
 /// Save the project to its recovery folder once the viewport's device was reset. Whether the GPU is gone, so
 /// the frame must not use it
-fn poll<P: AsRef<Path>>(app: &mut TextureCraftApp, recovery_folder: impl FnOnce() -> P) -> bool {
+fn poll<P: AsRef<Path>>(app: &mut GenTextureApp, recovery_folder: impl FnOnce() -> P) -> bool {
     if app.device_lost.swap(false, Ordering::AcqRel) {
         log::error!("The graphics driver reset the GPU: saving the project to restart");
 
@@ -77,7 +77,7 @@ fn poll<P: AsRef<Path>>(app: &mut TextureCraftApp, recovery_folder: impl FnOnce(
     app.gpu_reset.is_some()
 }
 
-fn recover(app: &mut TextureCraftApp, folder: &Path) -> GpuReset {
+fn recover(app: &mut GenTextureApp, folder: &Path) -> GpuReset {
     // Finish a pending user save before the host exits, even if the project has closed
     let failed_save = app.finish_save_before_restart();
     let mut reset = recover_project(app, folder);
@@ -90,16 +90,16 @@ fn recover(app: &mut TextureCraftApp, folder: &Path) -> GpuReset {
     reset
 }
 
-fn recover_project(app: &mut TextureCraftApp, folder: &Path) -> GpuReset {
+fn recover_project(app: &mut GenTextureApp, folder: &Path) -> GpuReset {
     if !app.session.project_open {
-        return GpuReset { message: tr("The graphics driver reset the GPU. TextureCraft will restart.").to_owned(), reopen: None };
+        return GpuReset { message: tr("The graphics driver reset the GPU. GenTexture will restart.").to_owned(), reopen: None };
     }
 
     // Even a clean session cannot establish what its old path will open after relaunch
     match save_copy(app, folder) {
         Ok(copy) => GpuReset {
             message: trf(
-                "The graphics driver reset the GPU. The project was saved to {file}. TextureCraft will restart and open it.",
+                "The graphics driver reset the GPU. The project was saved to {file}. GenTexture will restart and open it.",
                 &[("file", &copy.display())],
             ),
             reopen: Some(copy),
@@ -107,11 +107,11 @@ fn recover_project(app: &mut TextureCraftApp, folder: &Path) -> GpuReset {
         Err(error) => {
             let message = match app.session.path.as_deref() {
                 Some(file) => trf(
-                    "The graphics driver reset the GPU, and the recovery copy could not be saved: {error}. TextureCraft will restart without the project. Check the previous project path at {file}.",
+                    "The graphics driver reset the GPU, and the recovery copy could not be saved: {error}. GenTexture will restart without the project. Check the previous project path at {file}.",
                     &[("error", &error), ("file", &file)],
                 ),
                 None => trf(
-                    "The graphics driver reset the GPU, and the project could not be saved: {error}. TextureCraft will restart without it.",
+                    "The graphics driver reset the GPU, and the project could not be saved: {error}. GenTexture will restart without it.",
                     &[("error", &error)],
                 ),
             };
@@ -123,7 +123,7 @@ fn recover_project(app: &mut TextureCraftApp, folder: &Path) -> GpuReset {
 /// Drop the results of finished MaterialCraft cooks and imports that nobody applied yet: each
 /// owns the RAM allowance until it is dropped, and a save cannot start while one does. The cooks
 /// are stopped by now, so every worker answers at once
-fn release_cook_results(app: &mut TextureCraftApp) {
+fn release_cook_results(app: &mut GenTextureApp) {
     for cook in std::mem::take(&mut app.link_cooks) {
         drop(cook.rx.recv());
     }
@@ -134,13 +134,13 @@ fn release_cook_results(app: &mut TextureCraftApp) {
 }
 
 /// Write the project to its autosave copy in `folder`, as autosave does but at once
-fn save_copy(app: &mut TextureCraftApp, folder: &Path) -> Result<PathBuf, String> {
-    save_copy_after(app, folder, texturecraft_engine::link_cmds::stop_running_cooks)
+fn save_copy(app: &mut GenTextureApp, folder: &Path) -> Result<PathBuf, String> {
+    save_copy_after(app, folder, gentexture_engine::link_cmds::stop_running_cooks)
 }
 
 /// [`save_copy`] with the way to stop the MaterialCraft cooks given (the tests must not end the
 /// process-wide cook service)
-fn save_copy_after(app: &mut TextureCraftApp, folder: &Path, stop_cooks: impl FnOnce()) -> Result<PathBuf, String> {
+fn save_copy_after(app: &mut GenTextureApp, folder: &Path, stop_cooks: impl FnOnce()) -> Result<PathBuf, String> {
     // Waits for a save or autosave in progress; a MaterialCraft cook holding the allowance is stopped, as at exit
     let mut reservation = match RamReservation::for_save() {
         Ok(reservation) => reservation,
@@ -159,8 +159,8 @@ fn save_copy_after(app: &mut TextureCraftApp, folder: &Path, stop_cooks: impl Fn
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::Session;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::Session;
+    use gentexture_engine::geom::primitives;
 
     use super::*;
 
@@ -182,12 +182,12 @@ mod tests {
         false
     }
 
-    fn app(session: Session) -> TextureCraftApp {
-        TextureCraftApp::new(&eframe::CreationContext::_new_kittest(egui::Context::default()), session)
+    fn app(session: Session) -> GenTextureApp {
+        GenTextureApp::new(&eframe::CreationContext::_new_kittest(egui::Context::default()), session)
     }
 
     /// What wgpu does when the viewport device is lost: run the callback `gpu::init` installs
-    fn lose_device(app: &TextureCraftApp, reason: texturecraft_render::wgpu::DeviceLostReason) {
+    fn lose_device(app: &GenTextureApp, reason: gentexture_render::wgpu::DeviceLostReason) {
         crate::gpu::device_lost_callback(app.device_lost.clone(), egui::Context::default())(reason, "test".into());
     }
 
@@ -201,7 +201,7 @@ mod tests {
         let autosave = folder.path().join("autosave");
 
         assert!(!poll(&mut app, || &autosave), "nothing happens while the device works");
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         let stopped = poll(&mut app, || &autosave);
 
         assert!(stopped, "the frame must not use the lost device");
@@ -210,7 +210,7 @@ mod tests {
         assert!(copy.starts_with(&autosave) && copy.is_file(), "the project is saved to its autosave copy: {copy:?}");
         assert!(!own.exists(), "the user's own file is not overwritten");
         assert!(reset.message.contains(&copy.display().to_string()), "the message names the copy: {}", reset.message);
-        let reopened = texturecraft_engine::file_cmds::open_path(&copy.display().to_string()).unwrap();
+        let reopened = gentexture_engine::file_cmds::open_path(&copy.display().to_string()).unwrap();
         assert_eq!(reopened.doc.project.name, app.session.doc.project.name);
         assert!(poll(&mut app, || &autosave) && std::fs::read_dir(&autosave).unwrap().count() == 1, "the project is saved once");
     }
@@ -220,7 +220,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let own = folder.path().join("own.tcraft");
         let path = own.to_str().unwrap();
-        let open = texturecraft_engine::file_cmds::open_path;
+        let open = gentexture_engine::file_cmds::open_path;
         let original = Session::new_project("Original", primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
         original.save_task(path, false).run(None).unwrap();
         let mut app = app(open(path).unwrap());
@@ -228,7 +228,7 @@ mod tests {
         assert!(!app.session.modified);
         let autosave = folder.path().join("autosave");
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || &autosave));
 
         let copy = app.gpu_reset().unwrap().reopen.as_deref().unwrap();
@@ -242,7 +242,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("own.tcraft");
         let path_text = path.to_str().unwrap();
-        let open = texturecraft_engine::file_cmds::open_path;
+        let open = gentexture_engine::file_cmds::open_path;
         let original = Session::new_project("Original", primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
         original.save_task(path_text, false).run(None).unwrap();
         let mut app = app(open(path_text).unwrap());
@@ -251,7 +251,7 @@ mod tests {
         assert!(!app.session.modified);
         let autosave = folder.path().join("autosave");
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || &autosave));
 
         let reopened = app.gpu_reset().unwrap().reopen.as_deref().unwrap();
@@ -267,11 +267,11 @@ mod tests {
         let path = previous.to_str().unwrap();
         let original = Session::new_project("Original", primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
         original.save_task(path, false).run(None).unwrap();
-        let mut app = app(texturecraft_engine::file_cmds::open_path(path).unwrap());
+        let mut app = app(gentexture_engine::file_cmds::open_path(path).unwrap());
         let blocked = folder.path().join("autosave");
         std::fs::write(&blocked, []).unwrap();
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || &blocked));
 
         let reset = app.gpu_reset().unwrap();
@@ -289,7 +289,7 @@ mod tests {
         let autosave = folder.path().join("autosave");
 
         assert!(app.start_save(blocked.to_str().unwrap(), true, false, false));
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || &autosave));
 
         let reset = app.gpu_reset().cloned().expect("a restart is requested");
@@ -308,11 +308,11 @@ mod tests {
         app.session.modified = false;
         assert!(app.start_save(&new.display().to_string(), true, false, false));
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || folder.path().join("autosave")));
 
         let reset = app.gpu_reset().cloned().expect("a restart is requested");
-        let open = texturecraft_engine::file_cmds::open_path;
+        let open = gentexture_engine::file_cmds::open_path;
         assert_eq!(open(new.to_str().unwrap()).unwrap().doc.project.name, "hero");
         let copy = reset.reopen.unwrap();
         assert!(copy.starts_with(folder.path().join("autosave")));
@@ -329,7 +329,7 @@ mod tests {
         assert!(app.start_save(&new.display().to_string(), true, false, false));
         app.session.project_open = false;
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Unknown);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Unknown);
         assert!(poll(&mut app, || folder.path().join("autosave")));
 
         assert!(app.save_job.is_none() && new.is_file(), "the restart does not leave the user's save behind");
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn a_recovery_save_drops_a_finished_cook_result_that_holds_the_allowance() {
-        use texturecraft_engine::link_cmds::CookedMaterial;
+        use gentexture_engine::link_cmds::CookedMaterial;
 
         if !in_private_process() {
             return;
@@ -349,7 +349,7 @@ mod tests {
         let interface = serde_json::from_value(serde_json::json!({"name": "cooked", "graph": "", "parameters": [], "inputs": [], "presets": []})).unwrap();
         let (sender, rx) = std::sync::mpsc::channel();
         app.link_cooks.push(crate::LinkCook {
-            layer: texturecraft_engine::core::LayerId(0),
+            layer: gentexture_engine::core::LayerId(0),
             project: app.session.project_id,
             mesh: app.session.mesh_id,
             size: 128,
@@ -376,7 +376,7 @@ mod tests {
         let mut app = app(Session::new_project("hero", primitives::cube(1.0), "builtin:cube", None, 128).unwrap());
         app.session.modified = true;
 
-        lose_device(&app, texturecraft_render::wgpu::DeviceLostReason::Destroyed);
+        lose_device(&app, gentexture_render::wgpu::DeviceLostReason::Destroyed);
 
         assert!(!poll(&mut app, || folder.path()) && app.gpu_reset().is_none(), "closing the app destroys its device without a restart");
     }

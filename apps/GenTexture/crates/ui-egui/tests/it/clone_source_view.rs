@@ -5,33 +5,33 @@ use egui::{Pos2, Shape};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 /// Radius of the crosshair's circle, and the stroke width of its coloured pass
 const MARKER_RADIUS: f32 = 7.0;
 const MARKER_STROKE: f32 = 1.2;
 
-fn clone_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn clone_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.layout = ViewLayout::Only2D;
     execute(&mut harness.state_mut().session, "tool.clone", &serde_json::Value::Null).unwrap();
     harness.run_steps(4);
     harness
 }
 
-fn set_source(harness: &mut Harness<'_, TextureCraftApp>, uv: [f32; 2]) {
+fn set_source(harness: &mut Harness<'_, GenTextureApp>, uv: [f32; 2]) {
     execute(&mut harness.state_mut().session, "tool.cloneSource", &json!({ "uv": uv })).unwrap();
     harness.run_steps(3);
 }
 
 /// Centres of the crosshair circles in the last frame
-fn markers(harness: &Harness<'_, TextureCraftApp>) -> Vec<Pos2> {
+fn markers(harness: &Harness<'_, GenTextureApp>) -> Vec<Pos2> {
     fn walk(shape: &Shape, out: &mut Vec<Pos2>) {
         match shape {
             Shape::Vec(shapes) => shapes.iter().for_each(|shape| walk(shape, out)),
@@ -44,7 +44,7 @@ fn markers(harness: &Harness<'_, TextureCraftApp>) -> Vec<Pos2> {
     out
 }
 
-fn marker_at(harness: &Harness<'_, TextureCraftApp>) -> Pos2 {
+fn marker_at(harness: &Harness<'_, GenTextureApp>) -> Pos2 {
     let found = markers(harness);
     assert_eq!(found.len(), 1, "one crosshair: {found:?}");
     found[0]

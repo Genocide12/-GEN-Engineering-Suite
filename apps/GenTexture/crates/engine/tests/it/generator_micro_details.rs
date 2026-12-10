@@ -1,11 +1,11 @@
 //! A generator's micro details through `effect.add.generator` and `effect.set`: their controls per kind, their images as the `microHeight` and `microNormal` inputs, and the kinds without them
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{EffectKind, Generator, LayerId, MicroCurvatureType, Source};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{EffectKind, Generator, LayerId, MicroCurvatureType, Source};
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
-    let mut session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 64).unwrap();
     execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "mask.add.black", &Value::Null).unwrap();
     session

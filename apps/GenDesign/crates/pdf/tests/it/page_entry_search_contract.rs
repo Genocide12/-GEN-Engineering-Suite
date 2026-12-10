@@ -1,7 +1,7 @@
 //! Page and catalog updates find objects where the cross-reference table places them, never by
 //! searching the bytes: a file attached to the PDF or a form value that contains `3 0 obj` must
 //! not be taken for page 3.
-use designcraft_pdf::{add_catalog_entries, add_page_entries, first_page_ref};
+use gendesign_pdf::{add_catalog_entries, add_page_entries, first_page_ref};
 
 /// A PDF with a correct classic cross-reference table: a catalog, a page tree listing `kids`, and
 /// `objects` (number, body) in that order.

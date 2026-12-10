@@ -1,6 +1,6 @@
 //! What one image input of a generator replaces or holds
 
-use texturecraft_engine::core::{BakedMap, Generator, KindControls, Source};
+use gentexture_engine::core::{BakedMap, Generator, KindControls, Source};
 
 use crate::i18n::{baked_map_label, tr};
 
@@ -24,8 +24,8 @@ impl GeneratorInputSlot {
             GeneratorInputSlot::Map(map) => map.id(),
             GeneratorInputSlot::Texture => "texture",
             GeneratorInputSlot::Grunge => "grunge",
-            GeneratorInputSlot::MicroHeight => texturecraft_engine::micro_params::MICRO_HEIGHT_INPUT,
-            GeneratorInputSlot::MicroNormal => texturecraft_engine::micro_params::MICRO_NORMAL_INPUT,
+            GeneratorInputSlot::MicroHeight => gentexture_engine::micro_params::MICRO_HEIGHT_INPUT,
+            GeneratorInputSlot::MicroNormal => gentexture_engine::micro_params::MICRO_NORMAL_INPUT,
             GeneratorInputSlot::Image => "image",
         }
     }

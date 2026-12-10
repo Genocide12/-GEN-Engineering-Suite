@@ -29,7 +29,7 @@ impl ThumbSource<DemoPoster> for PosterSource {
 /// The demo sequence's opening frame as a 16:9 picture, its width at most `side` pixels: a sequence of another shape
 /// is cropped about its centre, never letterboxed or stretched.
 pub(super) fn render(side: u32) -> Option<egui::ColorImage> {
-    let mut session = filmcraft_engine::Session::default();
+    let mut session = genfilm_engine::Session::default();
     session.execute("file.openDemoProject", json!({})).ok()?;
     let settings = &session.active_sequence()?.settings;
     let (crop_w, _) = crop_16_9(settings.width as usize, settings.height as usize);

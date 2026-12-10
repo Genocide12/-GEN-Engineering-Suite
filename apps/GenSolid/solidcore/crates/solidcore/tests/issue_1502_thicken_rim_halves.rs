@@ -16,7 +16,7 @@
 //! 2/3 π (`r_out³` − `r_in³`), to the accuracy the volume integration is asked for (1e-6;
 //! the results come within 1.4e-6 relative).
 //!
-//! The last cases (tangency-labs/solidcraft#15282) thicken a sheet of two loft faces that are
+//! The last cases (tangency-labs/gensolid#15282) thicken a sheet of two loft faces that are
 //! tangent at the ends of their shared edge and creased between them; see the section's
 //! comment.
 #![allow(
@@ -223,7 +223,7 @@ fn stitched_hemisphere_quarters_thickened_out() {
 
 // ---- #15282: two loft faces tangent at the ends of their shared edge ------------------------
 //
-// The HoodCorner sheet of tangency-labs/solidcraft#15282 (its STEP's two rational patches,
+// The HoodCorner sheet of tangency-labs/gensolid#15282 (its STEP's two rational patches,
 // degree 1 by 2): face A is ruled between a conic at y = 30 and a line at y = 60, face B
 // between a conic at y = 30 and a quarter circle at y = 60, and they share the ruling from
 // (31.68, 30, 23.59) to (94, 60, 70). Their normals agree at both ends of that edge and
@@ -231,7 +231,7 @@ fn stitched_hemisphere_quarters_thickened_out() {
 // normal side. Each face's own offset edge then ends where the other's does, but leaves it
 // in between (by up to 0.032 at a thickness of 2), and the mated edge is the intersection of
 // the two offset surfaces. The shell kept each face's own edge because the intersection's
-// ends matched it, and SolidCraft's thicken by 2 or -2 refused the result as not closed.
+// ends matched it, and GenSolid's thicken by 2 or -2 refused the result as not closed.
 //
 // The volume is graded against a reference built without the kernel: each face's offset
 // solid is the union of its normal segments, of volume
@@ -461,7 +461,7 @@ fn hood_corner(k: &mut Kernel) -> Brep {
     sheet
 }
 
-/// SolidCraft's thicken (`smlib_thicken`, not symmetric): `SmApiShellBrepFull` with an
+/// GenSolid's thicken (`smlib_thicken`, not symmetric): `SmApiShellBrepFull` with an
 /// offset solid, extended convex edges, merged results and merged sheet side walls.
 fn thicken_hood_corner(d: f64) -> (Kernel, Brep) {
     let mut k = kernel();

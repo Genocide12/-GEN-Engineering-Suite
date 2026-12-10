@@ -2,7 +2,7 @@
 //! opens without evaluating its timeline again (docs/design-container.md, "Model cache").
 //!
 //! The records are JSON; the kernel bodies they hold are a separate list ([`SavedModel::bodies`]),
-//! which the file stores in SolidCraft's exact native B-rep encoding. A body that several states
+//! which the file stores in GenSolid's exact native B-rep encoding. A body that several states
 //! hold (one that later features pass through unchanged) is recorded once, as are its face names
 //! and the solved sketches the states share. Face names are kept as worked out, not as the
 //! history they were worked out from: a model taken from a file names every face as the model
@@ -674,10 +674,10 @@ impl Writer {
                 }
             };
             let turn = match turn {
-                solidcraft_kernel::FilletTurn::Mitre => "mitre",
-                solidcraft_kernel::FilletTurn::Swept => "swept",
-                solidcraft_kernel::FilletTurn::Auto => "auto",
-                solidcraft_kernel::FilletTurn::MitreFirst => "mitre_first",
+                gensolid_kernel::FilletTurn::Mitre => "mitre",
+                gensolid_kernel::FilletTurn::Swept => "swept",
+                gensolid_kernel::FilletTurn::Auto => "auto",
+                gensolid_kernel::FilletTurn::MitreFirst => "mitre_first",
             };
             self.rounds.push(json!({"body": of, "before": i, "edges": edges, "turn": turn}));
             if !new {
@@ -1138,7 +1138,7 @@ impl SavedModel {
             names.push(Arc::new(Names { faces: Arc::new(faces), info }));
         }
         let sketches: Vec<Arc<SolvedSketch>> = kernel::map_on_threads(list("sketches")?, 16, |s: &Json| -> Result<Arc<SolvedSketch>> {
-            let sketch: solidcraft_sketch::Sketch = serde_json::from_value(parse(s.get("sketch"))?).map_err(|_| bad("saved model: sketch"))?;
+            let sketch: gensolid_sketch::Sketch = serde_json::from_value(parse(s.get("sketch"))?).map_err(|_| bad("saved model: sketch"))?;
             let plane: Plane = serde_json::from_value(parse(s.get("plane"))?).map_err(|_| bad("saved model: sketch"))?;
             Ok(Arc::new(SolvedSketch {
                 feature: s.get("feature").and_then(Json::as_u64).ok_or_else(|| bad("saved model: sketch"))?,
@@ -1146,8 +1146,8 @@ impl SavedModel {
                 plane,
                 report: serde_json::from_value(parse(s.get("report"))?).map_err(|_| bad("saved model: sketch"))?,
                 profiles: find_profiles(&sketch),
-                profiles_3d: solidcraft_sketch::find_planar_3d_profiles(&sketch, plane),
-                ends: solidcraft_sketch::loose_ends(&sketch),
+                profiles_3d: gensolid_sketch::find_planar_3d_profiles(&sketch, plane),
+                ends: gensolid_sketch::loose_ends(&sketch),
                 sketch,
             }))
         })
@@ -1217,7 +1217,7 @@ impl SavedModel {
                 let faces: Vec<(String, [f32; 3], f32)> = serde_json::from_value(parse(look.get("faces"))?).map_err(|_| bad("saved model: look"))?;
                 let colour_name = |v: Option<&Json>| -> Result<Option<String>> {
                     let name: Option<String> = serde_json::from_value(v.cloned().unwrap_or(Json::Null)).map_err(|_| bad("saved model: look"))?;
-                    Ok(name.as_deref().and_then(solidcraft_kernel::colour_name))
+                    Ok(name.as_deref().and_then(gensolid_kernel::colour_name))
                 };
                 let face_names: BTreeMap<String, String> =
                     serde_json::from_value(look.get("face_names").cloned().unwrap_or_else(|| json!({}))).map_err(|_| bad("saved model: look"))?;
@@ -1226,7 +1226,7 @@ impl SavedModel {
                     opacity: serde_json::from_value(parse(look.get("opacity"))?).map_err(|_| bad("saved model: look"))?,
                     faces: faces.into_iter().map(|(name, color, opacity)| (name, (color, opacity))).collect(),
                     name: colour_name(look.get("name"))?,
-                    face_names: face_names.into_iter().filter_map(|(face, name)| Some((face, solidcraft_kernel::colour_name(&name)?))).collect(),
+                    face_names: face_names.into_iter().filter_map(|(face, name)| Some((face, gensolid_kernel::colour_name(&name)?))).collect(),
                 }));
             }
             if let Some(issue) = r.get("repair_issue") {
@@ -1241,9 +1241,9 @@ impl SavedModel {
                 let faces: Vec<(usize, String)> =
                     serde_json::from_value(names.get("faces").cloned().unwrap_or_else(|| json!([]))).map_err(|_| bad("saved model: paint"))?;
                 let mut paint = paint.clone();
-                paint.name = body.as_deref().and_then(solidcraft_kernel::colour_name);
+                paint.name = body.as_deref().and_then(gensolid_kernel::colour_name);
                 for f in &mut paint.faces {
-                    f.name = faces.iter().rfind(|(face, _)| *face == f.face).and_then(|(_, name)| solidcraft_kernel::colour_name(name));
+                    f.name = faces.iter().rfind(|(face, _)| *face == f.face).and_then(|(_, name)| gensolid_kernel::colour_name(name));
                 }
                 b.body = b.body.clone().with_paint(Some(paint));
             }
@@ -1498,17 +1498,17 @@ impl SavedModel {
         let list = self.records.get("rounds").and_then(Json::as_array).filter(|l| l.len() <= self.bodies.len()).ok_or_else(refused)?;
         let place = |v: Option<&Json>| v.and_then(Json::as_u64).and_then(|i| usize::try_from(i).ok()).filter(|i| *i < self.bodies.len());
         // Per body, the body its rounds were made on, their edges, and their turn choice.
-        let mut made: Vec<Option<(usize, Vec<(usize, f64)>, solidcraft_kernel::FilletTurn)>> = vec![None; self.bodies.len()];
+        let mut made: Vec<Option<(usize, Vec<(usize, f64)>, gensolid_kernel::FilletTurn)>> = vec![None; self.bodies.len()];
         for r in list {
             let (body, before) = (place(r.get("body")).ok_or_else(refused)?, place(r.get("before")).ok_or_else(refused)?);
             let edges: Vec<(usize, f64)> = serde_json::from_value(r.get("edges").cloned().ok_or_else(refused)?).map_err(|_| refused())?;
             let turn = match r.get("turn") {
-                None => solidcraft_kernel::FilletTurn::Mitre,
+                None => gensolid_kernel::FilletTurn::Mitre,
                 Some(v) => match v.as_str() {
-                    Some("mitre") => solidcraft_kernel::FilletTurn::Mitre,
-                    Some("swept") => solidcraft_kernel::FilletTurn::Swept,
-                    Some("auto") => solidcraft_kernel::FilletTurn::Auto,
-                    Some("mitre_first") => solidcraft_kernel::FilletTurn::MitreFirst,
+                    Some("mitre") => gensolid_kernel::FilletTurn::Mitre,
+                    Some("swept") => gensolid_kernel::FilletTurn::Swept,
+                    Some("auto") => gensolid_kernel::FilletTurn::Auto,
+                    Some("mitre_first") => gensolid_kernel::FilletTurn::MitreFirst,
                     _ => return Err(refused()),
                 },
             };
@@ -2430,13 +2430,13 @@ fn has_modelled_tap(doc: &Document) -> bool {
 mod tests {
     use super::*;
     use cad_values::Vec2;
-    use solidcraft_sketch::Sketch;
+    use gensolid_sketch::Sketch;
 
     #[test]
     fn sketch_text_starting_with_a_question_mark_keeps_the_saved_model() {
         let mut doc = Document::new("sketch text");
         let mut sketch = Sketch::default();
-        let source = solidcraft_sketch::LinkSource::Text {
+        let source = gensolid_sketch::LinkSource::Text {
             text: "?A".into(),
             at: Vec2::ZERO,
             height: 8.0,
@@ -2445,8 +2445,8 @@ mod tests {
             style: Default::default(),
             exprs: Default::default(),
         };
-        let outline = solidcraft_sketch::text_geometry("?A", Vec2::ZERO, 8.0, 0.0).unwrap();
-        sketch.add_link(solidcraft_sketch::LinkKind::Text, source, &outline).unwrap();
+        let outline = gensolid_sketch::text_geometry("?A", Vec2::ZERO, 8.0, 0.0).unwrap();
+        sketch.add_link(gensolid_sketch::LinkKind::Text, source, &outline).unwrap();
         doc.add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch }, None).unwrap();
         let mut model = Model::new();
         model.evaluate(&doc);
@@ -2578,7 +2578,7 @@ mod tests {
         let orig = st.bodies.first().expect("filleted block");
         let (_, orig_edges, orig_turn) = orig.body.rounds().expect("rounds recorded on filleted body");
         // Auto is the kernel's mitre-first turn, saved as `mitre_first`
-        assert_eq!(orig_turn, solidcraft_kernel::FilletTurn::MitreFirst);
+        assert_eq!(orig_turn, gensolid_kernel::FilletTurn::MitreFirst);
 
         let saved = model.saved(&doc).expect("saved model");
         let adopted = Model::adopt(&doc, &saved).expect("adopt with turn");
@@ -2586,7 +2586,7 @@ mod tests {
         let restored = st_restored.bodies.first().expect("restored block");
         let (_, restored_edges, restored_turn) = restored.body.rounds().expect("restored rounds");
         assert_eq!(restored_edges, orig_edges);
-        assert_eq!(restored_turn, solidcraft_kernel::FilletTurn::MitreFirst);
+        assert_eq!(restored_turn, gensolid_kernel::FilletTurn::MitreFirst);
 
         // Older saved models without a `"turn"` key in `"rounds"` default cleanly to Mitre.
         let mut legacy = SavedModel { records: saved.records.clone(), bodies: saved.bodies.clone() };
@@ -2597,7 +2597,7 @@ mod tests {
         let st_legacy = legacy_adopted.state();
         let legacy_block = st_legacy.bodies.first().expect("legacy block");
         let (_, _, legacy_turn) = legacy_block.body.rounds().expect("legacy rounds");
-        assert_eq!(legacy_turn, solidcraft_kernel::FilletTurn::Mitre);
+        assert_eq!(legacy_turn, gensolid_kernel::FilletTurn::Mitre);
     }
 
     /// Each feature's saved result keeps the kernel families its evaluation used, with this build's
@@ -2737,7 +2737,7 @@ mod tests {
             sk.add_line_pts(p[0], p[1], None).unwrap();
             sk.add_line_pts(p[1], p[2], None).unwrap();
             sk.add_curve(
-                solidcraft_sketch::CurveKind::Spline {
+                gensolid_sketch::CurveKind::Spline {
                     pts: vec![p[2], p[3], p[4], p[5], p[6]],
                     control: false,
                     degree: 3,

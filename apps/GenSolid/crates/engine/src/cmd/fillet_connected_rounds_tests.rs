@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::*;
 use crate::Session;
@@ -313,7 +313,7 @@ fn a_refused_fillet_carries_the_kernel_calls_code() {
 /// could be shown inside the body", kind 0, `NoRoom`); solidcore classes only its own errors, so
 /// the class is `unclassed`, in the command's error and in the timeline JSON, in full and in
 /// short. (The
-/// kernel's classes reach the code through the same copy: `solidcraft_kernel::failure`'s tests.)
+/// kernel's classes reach the code through the same copy: `gensolid_kernel::failure`'s tests.)
 #[test]
 fn a_failures_class_reaches_the_timeline_json() {
     let mut s = Session::default();
@@ -340,7 +340,7 @@ fn a_failures_class_reaches_the_timeline_json() {
     }
     // a kernel class reaches the reply as the code names it, never as `unclassed`
     for class in ["refusal", "defect", "port_failure"] {
-        let code = solidcraft_kernel::ErrorCode { call: "blend".into(), kind: 6, operation: "blend::op".into(), class: class.into() };
+        let code = gensolid_kernel::ErrorCode { call: "blend".into(), kind: 6, operation: "blend::op".into(), class: class.into() };
         let reply = crate::schema::inspect::ErrorCodeReply::from(&code);
         assert_eq!(json!(reply)["class"], class);
     }
@@ -471,7 +471,7 @@ fn combine_cut_with_rounded_rod_tongue_tab_certifies_and_matches_mirror() {
         (body["volume_mm3"].as_f64().unwrap(), body["faces"].as_u64().unwrap(), body["closed"].as_bool().unwrap())
     };
 
-    solidcraft_kernel::rigor::following_designs(|| {
+    gensolid_kernel::rigor::following_designs(|| {
         let (vol, faces, closed) = build_and_cut(false);
         let (mir_vol, mir_faces, mir_closed) = build_and_cut(true);
         assert!(closed, "cut result must be closed");
@@ -620,11 +620,11 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
             _ => Ok(i),
         }
     };
-    let identity = |i: usize, b: &solidcraft_doc::ModelBody| PickRow {
+    let identity = |i: usize, b: &gensolid_doc::ModelBody| PickRow {
         body: i,
         name: b.name.clone(),
-        frame: solidcraft_doc::IDENTITY,
-        inverse: solidcraft_doc::IDENTITY,
+        frame: gensolid_doc::IDENTITY,
+        inverse: gensolid_doc::IDENTITY,
     };
     // Mesh bodies have no edges to pick: rounding one is refused later, saying why.
     let local: Vec<PickRow> = st.bodies.iter().enumerate().filter(|(_, b)| !b.body.is_mesh()).map(|(i, b)| identity(i, b)).collect();
@@ -638,7 +638,7 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
                 .iter()
                 .filter_map(|(name, own, frame)| {
                     let body = *index.get(own.as_str())?;
-                    let inverse = solidcraft_doc::mat_inverse(frame)?;
+                    let inverse = gensolid_doc::mat_inverse(frame)?;
                     (!st.bodies.get(body)?.body.is_mesh()).then(|| PickRow { body, name: name.clone(), frame: *frame, inverse })
                 })
                 .collect()
@@ -712,7 +712,7 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
             _ => (pt, local.iter().collect()),
         };
         let q_of = |r: &PickRow| {
-            let q = solidcraft_doc::apply_point(&r.inverse, w);
+            let q = gensolid_doc::apply_point(&r.inverse, w);
             (q.x.is_finite() && q.y.is_finite() && q.z.is_finite()).then_some(q)
         };
         // Only bodies whose box (grown by the reach) holds the pick: an edge lies in its body's box.
@@ -746,7 +746,7 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
                     // there is nothing to blend, so nobody means the edge by the pick (#12215).
                     // Decided only for the edges near the pick: it reads the faces' normals.
                     let seam =
-                        seams.get(i).copied().unwrap_or(false) || mesh.as_ref().is_some_and(|m| m.tangent_join(i, solidcraft_geom::TANGENT_CHAIN));
+                        seams.get(i).copied().unwrap_or(false) || mesh.as_ref().is_some_and(|m| m.tangent_join(i, gensolid_geom::TANGENT_CHAIN));
                     near.push((i, d, seam, leaving(points, q)));
                     candidates.push((i, d, seam));
                 }
@@ -774,7 +774,7 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
             let (d, edge) = candidates
                 .iter()
                 .filter(|(_, d)| *d <= polyline + 2.0 * chord)
-                .map(|(i, d)| (foots.get(i).map_or(*d, |(_, foot)| solidcraft_doc::apply_point(&r.frame, *foot).dist(w)), *i))
+                .map(|(i, d)| (foots.get(i).map_or(*d, |(_, foot)| gensolid_doc::apply_point(&r.frame, *foot).dist(w)), *i))
                 .fold((f64::INFINITY, None), |best, (d, i)| if d < best.0 { (d, Some(i)) } else { best });
             hits.push(RowHit { row: k, q, d, edge, edge_like, near });
         }
@@ -839,7 +839,7 @@ fn edge_points_before(s: &Session, p: &Value, cmd: &str) -> Result<EdgePicks> {
         // count. Directions come from the polylines' end chords, which lean off a curve's
         // tangent: within about 45° of opposite counts as carrying on (edges at a real corner are
         // far from opposite). The pieces a seam splits one edge into are one edge, decided from
-        // the exact record ([`solidcraft_doc::ModelBody::whole_edge`]): on a large body a short
+        // the exact record ([`gensolid_doc::ModelBody::whole_edge`]): on a large body a short
         // piece is a single chord, which can lean far from the curve's tangent (#24659).
         let nearest = hit.near.iter().map(|(d, ..)| *d).fold(f64::INFINITY, f64::min);
         let mut meeting: Vec<Option<Vec3>> = Vec::new();

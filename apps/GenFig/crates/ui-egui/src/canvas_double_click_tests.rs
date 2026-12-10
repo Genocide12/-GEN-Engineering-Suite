@@ -2,8 +2,8 @@
 //! began is dropped, so the tool is idle once the button is up.
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -31,7 +31,7 @@ fn double_click_at(u: &mut Ui, p: Pos2) {
 fn double_clicking_a_selected_shape_enters_vector_edit_like_enter() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-    let r: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.none", &json!({})).unwrap();
     let mut u = Ui::new(s);
     let p = u.app.to_screen(250.0, 200.0);
@@ -50,7 +50,7 @@ fn double_clicking_a_selected_shape_enters_vector_edit_like_enter() {
 fn a_slower_double_click_still_edits_the_points() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 200, "height": 200})).unwrap();
-    let r: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.set", &json!({"ids": [r]})).unwrap();
     let mut u = Ui::new(s);
     let p = u.app.to_screen(200.0, 200.0);
@@ -74,7 +74,7 @@ fn a_slower_double_click_still_edits_the_points() {
 fn double_clicking_an_unselected_shape_edits_its_points() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-    let r: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.none", &json!({})).unwrap();
     let mut u = Ui::new(s);
     let p = u.app.to_screen(250.0, 200.0);
@@ -88,7 +88,7 @@ fn double_clicking_an_unselected_shape_edits_its_points() {
 fn a_double_click_on_empty_canvas_right_after_entering_leaves_vector_edit() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-    let r: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.none", &json!({})).unwrap();
     let mut u = Ui::new(s);
     let shape = u.app.to_screen(250.0, 200.0);
@@ -104,7 +104,7 @@ fn a_double_click_on_empty_canvas_right_after_entering_leaves_vector_edit() {
 fn a_click_on_empty_canvas_keeps_vector_edit_until_a_double_click() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-    let r: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.set", &json!({"ids": [r]})).unwrap();
     let mut u = Ui::new(s);
     let shape = u.app.to_screen(250.0, 200.0);
@@ -151,7 +151,7 @@ fn a_double_click_leaves_the_shape_tool_idle() {
 fn a_shift_double_click_keeps_the_selection_handles() {
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-    let r = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let r = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("select.set", &json!({"ids": [r]})).unwrap();
     let mut u = Ui::new(s);
     let handles = |u: &Ui| u.app.inspect()["tool"]["shapeHandles"].as_array().map_or(0, Vec::len);
@@ -167,13 +167,13 @@ fn a_shift_double_click_keeps_the_selection_handles() {
 fn two_islands() -> (Ui, NodeId) {
     let mut s = Session::new();
     let r = s.execute("vector.create", &json!({"path": "M 0 0 L 100 0 L 100 100 Z M 200 0 L 300 0 L 300 100 Z", "x": 100, "y": 100})).unwrap();
-    let id: NodeId = figcraft_engine::params::id_of(&r["id"]).unwrap();
+    let id: NodeId = genfig_engine::params::id_of(&r["id"]).unwrap();
     s.execute("vector.edit.begin", &json!({"id": id})).unwrap();
     (Ui::new(s), id)
 }
 
 fn vertices(u: &Ui, id: NodeId) -> usize {
-    figcraft_engine::vectoredit::network(u.app.session.doc().unwrap(), id).unwrap().vertices.len()
+    genfig_engine::vectoredit::network(u.app.session.doc().unwrap(), id).unwrap().vertices.len()
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn double_clicking_a_segments_midpoint_selects_its_island_and_adds_no_point() {
         let history = u.app.session.undo_depth();
         let dirty = u.app.session.ds().unwrap().is_dirty();
         let w = u.app.session.doc().unwrap().world_transform(id);
-        let m = w * figcraft_geom::Point::new(250.0, 0.0);
+        let m = w * genfig_geom::Point::new(250.0, 0.0);
         let p = u.app.to_screen(m.x, m.y);
         let button = |pressed| Event::PointerButton { pos: p, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
         u.frame(vec![Event::PointerMoved(p)]);
@@ -214,7 +214,7 @@ fn a_single_click_on_a_midpoint_keeps_its_point_once_the_double_click_time_is_ov
     let (mut u, id) = two_islands();
     let depth = u.app.session.undo_depth().0;
     let w = u.app.session.doc().unwrap().world_transform(id);
-    let m = w * figcraft_geom::Point::new(250.0, 0.0);
+    let m = w * genfig_geom::Point::new(250.0, 0.0);
     let p = u.app.to_screen(m.x, m.y);
     u.frame(vec![Event::PointerMoved(p)]);
     for pressed in [true, false] {

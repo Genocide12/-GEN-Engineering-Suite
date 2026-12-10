@@ -25,7 +25,7 @@ Stories need locations. They're a first class citizen in storytelling.
 
 # Location and Blocking
 
-We're all filmmakers at ArtCraft. The old school, photons-on-glass kind.
+We're all filmmakers at GenArt. The old school, photons-on-glass kind.
 
 One of the biggest problems we've had over the past few years with AI video is giving our characters room to occupy. 
 Setting them up on set, precisely controlling what's on screen, and maintaining consistency with their location. 
@@ -218,9 +218,9 @@ Image-to-image, 3D, and World Models make an entirely new form of Machinima poss
 @youtube(tAAiiKteM-U)
 
 
-# ArtCraft: Free and Open 3D Filmmaking
+# GenArt: Free and Open 3D Filmmaking
 
-ArtCraft is a crafting engine and is available in its entirety on [Github (please star us!)](https://github.com/storytold/artcraft), or try it today on [Mac or Windows](/download).
+GenArt is a crafting engine and is available in its entirety on [Github (please star us!)](https://github.com/storytold/artcraft), or try it today on [Mac or Windows](/download).
 
 You generate images and videos in app using a wide selection of models and providers
 such as Midjourney, Google, Sora, Grok, WorldLabs, and more - or you can bring your own keys!
@@ -228,9 +228,9 @@ such as Midjourney, Google, Sora, Grok, WorldLabs, and more - or you can bring y
 Over the coming weeks, we'll be adding FAL, Replicate, and Google Gemini. Local GPU support and RunPod support 
 is also coming soon (subscribe to stay updated, or better yet, [join our Discord](https://discord.gg/artcraft)).
 
-If you're a blogger, podcaster, or creator we've got a [ton of CC-BY-SA content here](/press-kit#top) if you'd like to help us let people know about ArtCraft.
+If you're a blogger, podcaster, or creator we've got a [ton of CC-BY-SA content here](/press-kit#top) if you'd like to help us let people know about GenArt.
 
-If you're a creative, please enjoy ArtCraft. We built it for ourselves and for you. Please join the community and let us know if there's any way we can help. 
+If you're a creative, please enjoy GenArt. We built it for ourselves and for you. Please join the community and let us know if there's any way we can help. 
 
 &mdash; Brandon Thomas
 

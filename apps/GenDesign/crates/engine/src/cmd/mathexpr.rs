@@ -2,21 +2,21 @@
 //! text insertion point (an anchored object) or as a frame. The LaTeX is kept as the object's
 //! alt text, so it can be edited and exports accessibly.
 
-use designcraft_doc::{Asset, AssetId, Content, Graphic, Item, ItemId, Shape};
-use designcraft_geom::{Affine, Rect, shapes};
+use gendesign_doc::{Asset, AssetId, Content, Graphic, Item, ItemId, Shape};
+use gendesign_geom::{Affine, Rect, shapes};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, cmd, has_doc, str_param};
 use crate::{Result, Session};
 
-fn math_item(d: &mut designcraft_doc::Document, latex: &str, size: f64, lid: designcraft_doc::LayerId, at: (f64, f64)) -> Item {
+fn math_item(d: &mut gendesign_doc::Document, latex: &str, size: f64, lid: gendesign_doc::LayerId, at: (f64, f64)) -> Item {
     let (svg, (w, h)) = crate::math::to_svg(latex, size);
     let fresh = AssetId(d.alloc());
     let aid = d.add_asset(Asset {
         id: fresh,
         name: "math.svg".into(),
         mime: "image/svg+xml".into(),
-        data: designcraft_doc::AssetData::embedded(svg),
+        data: gendesign_doc::AssetData::embedded(svg),
         ..Default::default()
     });
     let id = ItemId(d.alloc());
@@ -95,7 +95,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
             }
             d.adjust_text_ranges(t.story, del, 0);
             let end = super::anchored::anchor_items(d, t.story, r.start, vec![it], &Default::default())?;
-            sel.text = Some(designcraft_doc::TextSel { anchor: end, focus: end, ..t });
+            sel.text = Some(gendesign_doc::TextSel { anchor: end, focus: end, ..t });
             return Ok(json!({"inline": true, "pos": end}));
         }
         let pr = d.spread(spread).and_then(|sp| sp.pages.first()).map(|pg| pg.margin_rect()).unwrap_or(Rect::new(36.0, 36.0, 300.0, 300.0));
@@ -138,13 +138,13 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("math.insert", &json!({"latex": r"\frac{a}{b} + \sqrt{x}", "x": 100, "y": 100})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
         let d = s.doc().unwrap().doc.clone();
         let it = d.item(id).unwrap();
         assert_eq!(it.alt_text, r"\frac{a}{b} + \sqrt{x}");
         assert!(it.bounds().height() > 20.0, "a fraction is tall");
         // It draws: dark pixels inside the frame.
-        let mut rr = designcraft_render::Renderer::new();
+        let mut rr = gendesign_render::Renderer::new();
         rr.threads = 0;
         let img = rr.render_page(&d, &s.cache, 0, 2.0, false, &Default::default()).unwrap();
         let b = it.bounds();
@@ -160,16 +160,16 @@ mod tests {
         let f = s.execute("frame.create", &json!({"rect": [72, 300, 400, 400], "content": "text", "text": "Area: "})).unwrap();
         s.execute("text.select", &json!({"story": f["story"], "anchor": 6, "focus": 6})).unwrap();
         assert_eq!(s.execute("math.insert", &json!({"latex": r"\pi r^2"})).unwrap()["inline"], true);
-        let st = &s.doc().unwrap().doc.stories[&designcraft_doc::StoryId(f["story"].as_u64().unwrap())];
+        let st = &s.doc().unwrap().doc.stories[&gendesign_doc::StoryId(f["story"].as_u64().unwrap())];
         assert_eq!(st.objects.len(), 1);
     }
 
     /// The item's top-left corner in spread space (inner path corner through its transform).
-    fn origin(s: &Session, id: designcraft_doc::ItemId) -> designcraft_geom::Point {
+    fn origin(s: &Session, id: gendesign_doc::ItemId) -> gendesign_geom::Point {
         let d = &s.doc().unwrap().doc;
         let it = d.item(id).unwrap();
         let r = it.path.bounds().unwrap();
-        it.xf * designcraft_geom::Point::new(r.x0, r.y0)
+        it.xf * gendesign_geom::Point::new(r.x0, r.y0)
     }
 
     #[test]
@@ -178,7 +178,7 @@ mod tests {
             let mut s = Session::new();
             s.execute("file.new", &json!({})).unwrap();
             let r = s.execute("math.insert", &json!({"latex": r"\frac{a}{b}", "x": 100, "y": 100})).unwrap();
-            let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+            let id = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
             match step {
                 "move" => s.execute("transform.move", &json!({"ids": [id.0], "dx": 50, "dy": 40})),
                 "rotate" => s.execute("transform.rotate", &json!({"ids": [id.0], "angle": 30})),
@@ -197,15 +197,15 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("math.insert", &json!({"latex": r"\frac{a}{b}", "size": 30})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
         let f = s.execute("frame.create", &json!({"rect": [300, 300, 400, 400]})).unwrap();
         let d = &s.doc().unwrap().doc;
         assert_eq!(crate::math::equation(d, id), Some((r"\frac{a}{b}".to_string(), 30.0)));
-        assert_eq!(crate::math::equation(d, designcraft_doc::ItemId(f["id"].as_u64().unwrap())), None);
-        assert_eq!(crate::math::equation(d, designcraft_doc::ItemId(u64::MAX)), None);
+        assert_eq!(crate::math::equation(d, gendesign_doc::ItemId(f["id"].as_u64().unwrap())), None);
+        assert_eq!(crate::math::equation(d, gendesign_doc::ItemId(u64::MAX)), None);
         // Below the minimum rule thickness the height is not linear in the size.
         let r = s.execute("math.insert", &json!({"latex": r"\sqrt{x}", "size": 4})).unwrap();
-        let small = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let small = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
         let (_, size) = crate::math::equation(&s.doc().unwrap().doc, small).unwrap();
         assert!((size - 4.0).abs() < 0.011, "{size}");
     }
@@ -215,7 +215,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("math.insert", &json!({"latex": "x", "x": 100, "y": 100})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = gendesign_doc::ItemId(r["id"].as_u64().unwrap());
         s.execute("transform.move", &json!({"ids": [id.0], "dx": 50, "dy": 40})).unwrap();
         let before = s.doc().unwrap().doc.item(id).unwrap().bounds();
         s.execute("math.insert", &json!({"id": id.0, "latex": "x"})).unwrap();

@@ -1,5 +1,5 @@
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::cell::Cell;
 use std::f64::consts::PI;
 
@@ -221,7 +221,7 @@ fn chamfer_and_step() {
     let b = box_solid(Vec3::ZERO, Vec3::new(20.0, 20.0, 20.0)).unwrap();
     let c = chamfer(&b, &[Vec3::new(20.0, 10.0, 20.0)], 2.0).unwrap();
     assert!(rel(measure(&c).unwrap().volume, 8000.0 - 2.0 * 20.0) < 1e-4);
-    let s = step_export(&[&c], "SolidCraft").unwrap();
+    let s = step_export(&[&c], "GenSolid").unwrap();
     assert!(s.starts_with("ISO-10303-21;"));
     assert!(s.contains("MANIFOLD_SOLID_BREP") || s.contains("CLOSED_SHELL"));
 }
@@ -761,7 +761,7 @@ fn tapered_extrude_swallows_a_short_tip() {
             vec![meet(left, low), meet(low, high), meet(high, left)]
         }
     };
-    let area = |z: f64| solidcraft_geom::Ring::from(section(z)).signed_area();
+    let area = |z: f64| gensolid_geom::Ring::from(section(z)).signed_area();
     let simpson = |z0: f64, z1: f64| (z1 - z0) / 6.0 * (area(z0) + 4.0 * area(0.5 * (z0 + z1)) + area(z1));
     let v = simpson(0.0, z_closes) + simpson(z_closes, h);
     let m = measure(&b).unwrap();
@@ -874,7 +874,7 @@ fn a_block_shelled_closed_keeps_a_cavity_of_two_hundredths() {
     // proves there is no room, so all four share the one heading that says the wall may be too
     // thick, the sizes, and the remedy; only what the search found differs.
     let words = |deepest, unproved| {
-        let e = solidcraft_smlib::Error::WallLeavesNoRoom { wall: 2.0, needs: 2.00005, deepest, unproved };
+        let e = gensolid_smlib::Error::WallLeavesNoRoom { wall: 2.0, needs: 2.00005, deepest, unproved };
         crate::offset_backend::refused("shell", Some(2.0), e).to_string()
     };
     let full = |found: &str| {
@@ -890,7 +890,7 @@ fn a_block_shelled_closed_keeps_a_cavity_of_two_hundredths() {
     assert_eq!(words(Some(2.00002), false), full("the deepest point the search found is 2.00002 mm in"));
     assert_eq!(words(None, false), full("the search reached no point inside the body"));
     // the bare refusals (no sizes) keep the same claim: "may", with the remedy
-    let bare = |op: &str| crate::offset_backend::refused(op, None, solidcraft_smlib::Error::NoRoom).to_string();
+    let bare = |op: &str| crate::offset_backend::refused(op, None, gensolid_smlib::Error::NoRoom).to_string();
     assert_eq!(
         bare("thicken"),
         "invalid input: thicken: the wall may be too thick: no room for a cavity could be shown inside the body; try a thinner wall"
@@ -1259,7 +1259,7 @@ fn connected_logo_join_preserves_exact_faces_at_edge_contact() {
     let tops =
         logo.faces(0.01).unwrap().iter().filter(|f| f.plane_normal.is_some_and(|n| n.z > 0.999999) && (f.centroid.z - 20.0).abs() < 1e-9).count();
     assert_eq!(tops, 1);
-    let text = step_export(&[&logo], "SolidCraft").unwrap();
+    let text = step_export(&[&logo], "GenSolid").unwrap();
     let imported = step_import(&text).unwrap();
     assert_eq!(imported.bodies.len(), 1);
     let roundtrip = &imported.bodies.first().unwrap().body;
@@ -1320,7 +1320,7 @@ fn sphere_booleans() {
 
 #[test]
 fn similar_spheres_meet() {
-    // bherbruck/solidcraft#232: the contact test compared every pair of nearby triangles of the
+    // bherbruck/gensolid#232: the contact test compared every pair of nearby triangles of the
     // two fine sphere meshes and gave up past its work limit, so their join was refused.
     let a = sphere(Vec3::ZERO, 10.0).unwrap();
     for (x, meet) in [(12.0, true), (4.0, true), (20.0, true), (20.5, false)] {
@@ -1343,7 +1343,7 @@ fn chamfer_top_loop_mitres() {
 /// accepted. The action-matrix baseline records every `edge.chamfer` of that body as passing.
 /// Each edge is chamfered alone at the matrix distance
 /// `round3((min(own length, lengths of the edges that share an endpoint) * 0.1).max(0.01))`
-/// (`apps/solidcraft-cli/tests/action_matrix.rs`), the length being the display polyline.
+/// (`apps/gensolid-cli/tests/action_matrix.rs`), the length being the display polyline.
 ///
 /// The square's side is 40, and the creases that meet it are longer (`√(2500 − 400√2)`, from a
 /// corner `(±20, ±20, 0)` to the circle point in that direction `(±10/√2, ±10/√2, 40)`), so a
@@ -2883,7 +2883,7 @@ fn partial_revolve_on_the_axis() {
 /// #17528: a profile corner 0.0000119 mm from the axis, as a sketch leaves it when nothing holds
 /// the corner on the axis line. It goes onto the axis, so the turn has no hair-thin cone face along
 /// the axis. That face went to STEP with its apex kilometres away: slicers hung on the file and
-/// SolidCraft read the body back open.
+/// GenSolid read the body back open.
 #[test]
 fn revolve_puts_a_corner_next_to_the_axis_on_it() {
     let off = 1.19e-5;
@@ -3026,7 +3026,7 @@ fn measure_of_a_body_with_many_faces() {
 }
 
 /// The time it takes (run alone, the suite's other tests share the machine):
-/// `cargo test --release -p solidcraft-kernel perf_measure_5000_faces -- --ignored`.
+/// `cargo test --release -p gensolid-kernel perf_measure_5000_faces -- --ignored`.
 #[test]
 #[ignore]
 fn perf_measure_5000_faces() {
@@ -3809,7 +3809,7 @@ fn loft_through_sections_whose_match_is_past_the_skins_bound_builds() {
     let given: Vec<_> = secs.iter().map(|(p, l)| solidcore_ops::sweep::LoftSection { plane: *p, segs: l.segs.clone() }).collect();
     let matched: Vec<usize> = solidcore_ops::sweep::match_loft_sections(&given, 20_000).unwrap().unwrap().iter().map(|m| m.segs.len()).collect();
     assert_eq!(matched, vec![8203, 8203], "the 200 lone vertices cut the other section");
-    assert!(matched.iter().sum::<usize>() > solidcraft_smlib::sweeps::MAX_CURVES);
+    assert!(matched.iter().sum::<usize>() > gensolid_smlib::sweeps::MAX_CURVES);
     let m = measure(&loft(&secs).unwrap()).unwrap();
     assert!(rel(m.volume, 40.0 * 0.001 * 10.0) < 1e-9, "{}", m.volume);
     assert!(m.bbox.min.dist(Vec3::ZERO) < 1e-9 && m.bbox.max.dist(Vec3::new(40.0, 0.001, 10.0)) < 1e-9, "{:?}", m.bbox);
@@ -3862,7 +3862,7 @@ fn a_box_cut_round_a_small_hole_of_a_long_plate_keeps_the_hole() {
 #[test]
 fn a_stopped_job_does_not_decide_which_face_a_refusal_names() {
     let body = crate::build::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 10.0)).unwrap();
-    let why = solidcraft_smlib::Error::Argument;
+    let why = gensolid_smlib::Error::Argument;
     let plain = crate::body::Refusal::of(body.record(), &why);
     assert_eq!(plain.face, None, "every face of a box is taken on its own");
     let stop = crate::Stop::new();
@@ -3875,7 +3875,7 @@ fn a_stopped_job_does_not_decide_which_face_a_refusal_names() {
 /// degrees off square to the block's top, its root rounded 1. Turned, the supports are a plane
 /// and a cylinder not square to it: a canal round, its spine an ellipse, whose net the
 /// definition's certificate cannot always prove on the offsets to rounding
-/// (tangency-labs/solidcraft#14000). The round is built as with the axis square, keeping a
+/// (tangency-labs/gensolid#14000). The round is built as with the axis square, keeping a
 /// definition where it is proved and none where it is not. Square, it adds by Pappus
 /// 2 pi (R + x) r^2 (1 - pi / 4), x = r (10 - 3 pi) / (12 - 3 pi). Turned by a, the corner's
 /// angle round the root is 90 degrees + a cos t, so the change in its area is first order in a
@@ -4712,12 +4712,12 @@ fn a_curve_chain_by_edge_index_starts_from_that_edge() {
     let b = box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 20.0, 30.0)).unwrap();
     let at_corner: Vec<usize> = [Vec3::new(5.0, 0.0, 0.0), Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 0.0, 15.0)].map(|p| edge_near(&b, p)).to_vec();
     for &e in &at_corner {
-        let chain = crate::curve_chain_of_edges(&b, &[e], solidcraft_geom::TANGENT_CHAIN).unwrap();
+        let chain = crate::curve_chain_of_edges(&b, &[e], gensolid_geom::TANGENT_CHAIN).unwrap();
         assert_eq!(chain, vec![e], "edge {e}");
     }
     let count = b.record().edges.len();
-    assert!(crate::curve_chain_of_edges(&b, &[count], solidcraft_geom::TANGENT_CHAIN).is_err());
-    assert!(crate::curve_chain_of_edges(&b, &[], solidcraft_geom::TANGENT_CHAIN).is_err());
+    assert!(crate::curve_chain_of_edges(&b, &[count], gensolid_geom::TANGENT_CHAIN).is_err());
+    assert!(crate::curve_chain_of_edges(&b, &[], gensolid_geom::TANGENT_CHAIN).is_err());
 }
 
 /// A face chain picked by face index runs round a slot's side: from a flat side, across the
@@ -4733,7 +4733,7 @@ fn a_face_chain_by_face_index_runs_round_a_slots_tangent_side() {
     }
     let face = |p: Vec3| b.face_at_point(p).unwrap().unwrap();
     let side = face(Vec3::new(10.0, 0.0, 6.0));
-    let chain = crate::tangent_face_chain_of_faces(&b, &[side], solidcraft_geom::TANGENT_CHAIN).unwrap();
+    let chain = crate::tangent_face_chain_of_faces(&b, &[side], gensolid_geom::TANGENT_CHAIN).unwrap();
     assert_eq!(chain.first(), Some(&side));
     for p in [Vec3::new(-10.0, 0.0, 6.0), Vec3::new(0.0, 25.0, 6.0), Vec3::new(0.0, -25.0, 6.0)] {
         assert!(chain.contains(&face(p)), "{p:?} in {chain:?}");
@@ -4742,8 +4742,8 @@ fn a_face_chain_by_face_index_runs_round_a_slots_tangent_side() {
         assert!(!chain.contains(&face(p)), "{p:?} not in {chain:?}");
     }
     let count = b.record().faces.len();
-    assert!(crate::tangent_face_chain_of_faces(&b, &[count], solidcraft_geom::TANGENT_CHAIN).is_err());
-    assert!(crate::tangent_face_chain_of_faces(&b, &[], solidcraft_geom::TANGENT_CHAIN).is_err());
+    assert!(crate::tangent_face_chain_of_faces(&b, &[count], gensolid_geom::TANGENT_CHAIN).is_err());
+    assert!(crate::tangent_face_chain_of_faces(&b, &[], gensolid_geom::TANGENT_CHAIN).is_err());
 }
 
 /// Whether a path of body edges lies in one plane is decided over each free-form span's whole
@@ -4756,7 +4756,7 @@ fn a_face_chain_by_face_index_runs_round_a_slots_tangent_side() {
 #[test]
 fn a_free_form_span_that_bows_out_of_plane_between_samples_has_no_plane() {
     use crate::build::PathSeg;
-    use solidcraft_geom::bspline::HPoint;
+    use gensolid_geom::bspline::HPoint;
     const N: usize = 9;
     let binomial = |n: usize, k: usize| (0..k).fold(1.0, |acc, i| acc * (n - i) as f64 / (i + 1) as f64);
     // The height's derivative, power basis, lowest first: zero at t = 1/8 … 1.
@@ -4835,7 +4835,7 @@ fn polyline_fraction_and_point_measure_by_length() {
 #[test]
 fn offset_face_refusal_names_known_limits_and_smaller_distance_advice() {
     use solidcore_ops::{Error, OffsetRefusal};
-    use solidcraft_smlib::Error as SmError;
+    use gensolid_smlib::Error as SmError;
     let refusal = |why| SmError::Refused(Error::OffsetRefused { face: Some(2), why });
     let cases = [
         (OffsetRefusal::Collapses { distance: -5.0, radius: 4.0 }, "less than 4 mm"),

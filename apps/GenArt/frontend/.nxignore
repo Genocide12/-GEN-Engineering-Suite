@@ -4,5 +4,5 @@
 # installs with pnpm into its own node_modules. Nx must NOT infer it as a
 # project — otherwise `nx run-many`/`nx affected` would try to build it with the
 # workspace's React 18 toolchain and root node_modules. It builds standalone
-# (see apps/artcraft-dashboard/netlify.toml).
-apps/artcraft-dashboard
+# (see apps/genart-dashboard/netlify.toml).
+apps/genart-dashboard

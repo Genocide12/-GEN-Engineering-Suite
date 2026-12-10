@@ -2,10 +2,10 @@
 
 use egui::{Sense, Stroke, Ui};
 use egui_phosphor::regular as ic;
-use texturecraft_engine::core::project::{DisplaySettings, ENV_RESOURCE_PREFIX};
-use texturecraft_render::ibl::ENVIRONMENTS;
+use gentexture_engine::core::project::{DisplaySettings, ENV_RESOURCE_PREFIX};
+use gentexture_render::ibl::ENVIRONMENTS;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::query_field;
 use crate::shelf_preview::ShelfPreview;
@@ -23,7 +23,7 @@ const CURRENT_OUTLINE_WIDTH: f32 = 1.5;
 const TILE_ROUNDING: f32 = 3.0;
 
 /// The label, the slot and the picker; true when Import HDR was picked
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings) -> bool {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &mut Ui, display: &mut DisplaySettings) -> bool {
     let tokens = Tokens::get(ui.ctx());
     let shown = display.environment_resource().unwrap_or(&display.environment).to_owned();
     let mut import_hdr = false;
@@ -67,7 +67,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut Display
 }
 
 /// The query field and the environments matching it as thumbnails; Import HDR under them
-fn grid(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings, popup_id: egui::Id) -> bool {
+fn grid(app: &mut GenTextureApp, ui: &mut Ui, display: &mut DisplaySettings, popup_id: egui::Id) -> bool {
     let tokens = Tokens::get(ui.ctx());
     let words = query_field::words(&query_field::show(ui, popup_id.with("query"), ENVIRONMENT_QUERY), ENVIRONMENT_QUERY);
     let mut hdrs: Vec<String> = app.session.images.iter().filter(|(_, image)| !image.srgb).map(|(name, _)| name.clone()).collect();

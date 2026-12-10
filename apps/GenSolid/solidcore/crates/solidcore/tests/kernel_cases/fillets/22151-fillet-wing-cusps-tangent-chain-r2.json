@@ -391,7 +391,7 @@
     "method": "the Roll-over's corner is a rolling ball's surface between the lines' rounds and the cone; no closed form gives its volume. Graded on the outcome and the body; solidcore-ops' blend test a_wing_through_its_cusps_rolls_over_alike_on_either_side checks that the mirror-image wing removes the same volume to rounding and that no face is a Mixed corner's (the Coons fill this replaced removed 46.650 and 46.625 on the two wings)",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#22151"
+      "tangency-labs/gensolid#22151"
     ],
     "what": "the right wing of a drafted plate (centre arc R25, wings R15 at x = +-45, tangent lines, extruded 20 at -2 deg) under a drafted boss whose foot circle is the centre arcs' top edge, its cone and the plate's centre-arc sides one face: its four top edges rounded r 2 as one tangent chain. Each straight edge runs tangentially into the boss's concave foot edge, so the top face narrows to zero width at two cusps, where the rounds meet as the blend corner's Roll-over (convex first, then the concave round with the lines' rounds' ends on the cone as one chain)"
   },
@@ -427,7 +427,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#22151"
+    "tangency-labs/gensolid#22151"
   ],
   "traced_ops": [
     "extrude",

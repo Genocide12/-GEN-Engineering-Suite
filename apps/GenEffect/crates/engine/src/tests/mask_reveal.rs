@@ -1,5 +1,5 @@
 use crate::{Event, Session};
-use effectcraft_project::{LayerId, Project};
+use geneffect_project::{LayerId, Project};
 use serde_json::json;
 
 /// The frontend notification must remain separate from document history and saved mask values.
@@ -54,7 +54,7 @@ fn mask_reveal_failed_creation_emits_no_notice_and_keeps_document() {
 /// Mask creation must use the same notification contract for still and video footage.
 #[test]
 fn mask_reveal_image_and_video_layers_keep_their_source_and_mask() {
-    use effectcraft_project::{Footage, FootageKind, ItemKind, LayerSource};
+    use geneffect_project::{Footage, FootageKind, ItemKind, LayerSource};
     for kind in [FootageKind::Still, FootageKind::Video] {
         for command in ["layer.addMask", "mask.new"] {
             let mut s = Session::default();
@@ -81,8 +81,8 @@ fn mask_reveal_image_and_video_layers_keep_their_source_and_mask() {
 
 #[test]
 fn fitted_ellipse_uses_footage_pixels_and_preserves_layer_transform() {
-    use effectcraft_keyframe::{ShapePath, Value};
-    use effectcraft_project::{Footage, FootageKind, ItemKind, LayerSource};
+    use geneffect_keyframe::{ShapePath, Value};
+    use geneffect_project::{Footage, FootageKind, ItemKind, LayerSource};
 
     let mut s = Session::default();
     s.execute("comp.new", json!({"width": 1920, "height": 1080})).unwrap();

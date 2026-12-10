@@ -89,7 +89,7 @@ impl BridgeClient {
             .next()
             .ok_or_else(|| Error::Bridge(format!("cannot resolve {}", self.addr)))?;
         let s = TcpStream::connect_timeout(&sa, Duration::from_secs(5))
-            .map_err(|e| Error::Bridge(format!("cannot connect to {} ({e}); start the app with `effectcraft --control <port>`", self.addr)))?;
+            .map_err(|e| Error::Bridge(format!("cannot connect to {} ({e}); start the app with `geneffect --control <port>`", self.addr)))?;
         s.set_read_timeout(Some(READ_TIMEOUT)).ok();
         s.set_nodelay(true).ok();
         let r = s.try_clone().map_err(|e| Error::Bridge(e.to_string()))?;
@@ -101,7 +101,7 @@ impl BridgeClient {
                 let port = self.addr.rsplit_once(':').and_then(|(_, p)| p.parse::<u16>().ok()).unwrap_or(0);
                 let Some(found) = app.client_token(port, None) else {
                     return Err(Error::Bridge(format!(
-                        "no control token for port {port}: EffectCraft writes one when started with `effectcraft --control {port}` by this user (or set EFFECTCRAFT_CONTROL_TOKEN for both)"
+                        "no control token for port {port}: GenEffect writes one when started with `geneffect --control {port}` by this user (or set GENEFFECT_CONTROL_TOKEN for both)"
                     )));
                 };
                 self.sign_in(&mut conn, &found.token, "control token").map_err(|e| match e {
@@ -126,11 +126,11 @@ impl BridgeClient {
             return Err(Error::Bridge(format!("{} answered the challenge without a proof; the {what} was not used", self.addr)));
         };
         if !security::proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-            return Err(Error::Bridge(format!("{} could not prove it holds EffectCraft's {what}; nothing was sent to it", self.addr)));
+            return Err(Error::Bridge(format!("{} could not prove it holds GenEffect's {what}; nothing was sent to it", self.addr)));
         }
         let proof = security::handshake_proof(token, ProofRole::Client, &client_nonce, &server_nonce).map_err(failed)?;
         round_trip(conn, security::AUTH_METHOD, json!({"proof": proof}))?
-            .map_err(|e| Error::Bridge(format!("unauthorized: EffectCraft refused the {what}: {e}")))?;
+            .map_err(|e| Error::Bridge(format!("unauthorized: GenEffect refused the {what}: {e}")))?;
         Ok(())
     }
 

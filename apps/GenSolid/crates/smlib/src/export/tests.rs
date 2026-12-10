@@ -459,7 +459,7 @@ mod native_tests {
     }
 }
 
-/// `mapped`: SMLib's UV trim moved onto the edge record's parameter (solidcraft#12365).
+/// `mapped`: SMLib's UV trim moved onto the edge record's parameter (gensolid#12365).
 mod mapped_tests {
     use super::*;
     use cad_geom::det::DetMath;
@@ -484,7 +484,7 @@ mod mapped_tests {
 
     /// The trim SMLib hands over can end a rounding past the edge record's interval with a dead
     /// span there (its last span 3e-11 long after the edge's end, knots `5 x4, 5.00000000003 x4`:
-    /// the slot of a sloped bar, solidcraft#12365). Moving its end knots onto the edge's end
+    /// the slot of a sloped bar, gensolid#12365). Moving its end knots onto the edge's end
     /// used to leave a run of 8 at 5, which the record refuses as "knot multiplicity", and the
     /// body was lost. The remap drops the dead span: the record is valid and the curve on the
     /// edge is unchanged.
@@ -501,7 +501,7 @@ mod mapped_tests {
         same_curve_on(&out, &base(), [3.0, 5.0]);
     }
 
-    /// The other form seen in solidcraft#12365: the last interior knot run a rounding past the
+    /// The other form seen in gensolid#12365: the last interior knot run a rounding past the
     /// end knots (`3.0000000000000004 x3, 3 x4`), an unordered knot vector by one ulp. Knots past
     /// an end by rounding are that end, and the dead span they leave is dropped.
     #[test]
@@ -546,7 +546,7 @@ mod mapped_tests {
     }
 
     /// A 1.26 µm edge at the start of a straight Bézier whose knots span 1.02e-7 (Siemens NX
-    /// writes both, solidcraft#15065) lies on [0, 6.4e-12], and the rest of the curve's edge
+    /// writes both, gensolid#15065) lies on [0, 6.4e-12], and the rest of the curve's edge
     /// starts there, its trim a rounding before it (SMLib's, as handed over). A floor of 1 on the
     /// rounding (10⁻⁹ absolute) snapped every knot of the micro edge's trim onto its start, an
     /// empty domain the record refuses, and the solid was lost. Each trim maps onto its edge as
@@ -575,7 +575,7 @@ mod mapped_tests {
     /// An edge on an interval of at most `SM_EFF_ZERO` (10⁻¹²) is below SMLib's knot resolution:
     /// SMLib's check takes its trim's end knots for one ("Bad Knot Count") and its mass properties
     /// find a trim of fewer than two knots. Such a trim is refused, its interval named, even when
-    /// it lies exactly on the edge (a 1.283 nm edge on solidcraft#15065's Bézier, [0, 6.549e-15]);
+    /// it lies exactly on the edge (a 1.283 nm edge on gensolid#15065's Bézier, [0, 6.549e-15]);
     /// an interval just above the resolution maps.
     #[test]
     fn a_trim_on_an_interval_below_smlibs_knot_resolution_is_refused() {
@@ -680,7 +680,7 @@ mod mapped_tests {
     }
 
     /// SMLib gives the trim of an edge that runs off its face further than it tolerates on the unit
-    /// interval, whatever the edge's own parameter (solidcraft#20530). That trim is the edge's
+    /// interval, whatever the edge's own parameter (gensolid#20530). That trim is the edge's
     /// where it is carried onto the edge's interval and lies along the edge there: the face's
     /// point at each of its parameters is the edge's point at the same parameter. A [0, 1] trim
     /// on an edge [0, 0.5] that is not the edge's unit trim is refused as it was, naming its end.

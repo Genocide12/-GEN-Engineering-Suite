@@ -152,7 +152,7 @@ fn subcommand_help_requests() {
                 &["mcp", "--help"],
                 0,
                 Line(
-                    "Run the MCP server on stdio: the open GenCAD window while ArtCraft Launcher › Settings › AI agents lets agents use it, otherwise a headless drawing session",
+                    "Run the MCP server on stdio: the open GenCAD window while GenArt Launcher › Settings › AI agents lets agents use it, otherwise a headless drawing session",
                 ),
                 Empty,
             ),

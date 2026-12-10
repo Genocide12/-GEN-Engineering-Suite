@@ -135,8 +135,8 @@
     "method": "the rolling ball of R2 fits on every one of these edges and where they meet; the corner between rounds that end in each other has no closed form here: one closed valid solid whose display mesh closes. Each round meets the faces it rolls on G1: graded at its seams' middles (the top front round's at z = 8 on the front and y = -19 on the top; the arc's at rho 23 on the top and rho 21, z = 8 on the wall; the uprights' at their contacts, z = 5). Where a round ends on a face or on another round the seam is a crease by construction and is not graded.",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#851",
-      "tangency-labs/solidcraft#854"
+      "tangency-labs/gensolid#851",
+      "tangency-labs/gensolid#854"
     ],
     "watertight": true,
     "what": "on #851's knife-edge part (tessellation/1263): the arc's top edge and the front upright at the arc, R2 together"
@@ -173,8 +173,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#851",
-    "tangency-labs/solidcraft#854"
+    "tangency-labs/gensolid#851",
+    "tangency-labs/gensolid#854"
   ],
   "traced_ops": [
     "extrude",
@@ -200,8 +200,8 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it",
-    "watertight: SolidCraft computes it"
+    "continuity: GenSolid computes it",
+    "watertight: GenSolid computes it"
   ],
   "what": "on #851's knife-edge part (tessellation/1263): the arc's top edge and the front upright at the arc, R2 together",
   "why_not": []

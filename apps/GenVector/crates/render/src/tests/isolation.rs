@@ -3,9 +3,9 @@
 
 use crate::*;
 use craft_geom::shapes;
-use vectorcraft_color::blend::{blend_rgb, composite};
-use vectorcraft_color::{BlendMode as Blend, Color, Paint};
-use vectorcraft_doc::{Appearance, Knockout, Node};
+use genvector_color::blend::{blend_rgb, composite};
+use genvector_color::{BlendMode as Blend, Color, Paint};
+use genvector_doc::{Appearance, Knockout, Node};
 
 /// The backdrop colour (a full-page rectangle) and the blended child's colour.
 const B: [f32; 3] = [0.8, 0.6, 0.2];
@@ -145,7 +145,7 @@ fn a_masked_object_blends_with_the_backdrop() {
         let mut g = group(d, vec![m], 1.0, Blend::Normal, false);
         // A 50% grey mask over the whole group.
         let art = rect(d, Rect::new(0.0, 0.0, 100.0, 100.0), [0.5; 3]);
-        g.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+        g.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(art, true)));
         g
     });
     assert_near(render(&d).pixel(50, 50), lerp(B, blend_rgb(Blend::Multiply, B, S), 0.5), "masked multiply");
@@ -277,7 +277,7 @@ fn objects_apart(with: impl Fn(usize) -> bool) -> Document {
     let gray = multiply_in(&mut d, Rect::new(220.0, 20.0, 250.0, 50.0), [0.5; 3]);
     let half = group(&mut d, vec![gray], 0.5, Blend::Normal, false);
     let art = group(&mut d, vec![white, half], 1.0, Blend::Normal, false);
-    masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+    masked.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(art, true)));
     objects.push(masked);
     // Object 3 is a knockout group of two Multiply rectangles that overlap.
     let lower = multiply_in(&mut d, Rect::new(10.0, 110.0, 45.0, 160.0), S);
@@ -423,7 +423,7 @@ fn isolation_mode_dims_the_art_around_the_isolated_group() {
 /// layer isolated (an export), the instance draws.
 #[test]
 fn symbol_editing_does_not_draw_the_instance_it_was_entered_from() {
-    use vectorcraft_doc::{Effect, Symbol, SymbolEdit};
+    use genvector_doc::{Effect, Symbol, SymbolEdit};
     let editing = |effects: &[Effect], clipped: bool, with_instance: bool| {
         let mut d = Document::new(100.0, 100.0);
         let mut art = rect(&mut d, Rect::new(20.0, 20.0, 80.0, 80.0), S);

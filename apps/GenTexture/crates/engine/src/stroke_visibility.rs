@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use texturecraft_geom::{Bvh, glam::Vec2};
-use texturecraft_paint::EyeDepth;
+use gentexture_geom::{Bvh, glam::Vec2};
+use gentexture_paint::EyeDepth;
 
 use crate::{Session, stroke_view::StrokeView};
 
@@ -52,7 +52,7 @@ mod tests {
 
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use texturecraft_geom::{Mesh, OrbitCamera, primitives};
+    use gentexture_geom::{Mesh, OrbitCamera, primitives};
 
     use super::*;
     use crate::depth_device::DepthDevice;

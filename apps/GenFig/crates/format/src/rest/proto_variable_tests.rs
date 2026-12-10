@@ -3,11 +3,11 @@
 
 use super::tests::pointers;
 use super::*;
-use figcraft_doc::proto::{
+use genfig_doc::proto::{
     Action, DeviceRotation, Direction, Easing, MAX_VIDEO_SECS, Overflow, OverlayPosition, PrototypeSettings, ScrollPosition, Transition, Trigger,
     VideoOp,
 };
-use figcraft_doc::{VariableType, VariableValue};
+use genfig_doc::{VariableType, VariableValue};
 use serde_json::json;
 
 pub(super) const THEME: &str = "VariableCollectionId:1:1";
@@ -452,7 +452,7 @@ fn junk_in_prototypes_and_variables_never_panics() {
                 assert!(doc.validate().is_empty(), "{p} = {j}");
                 for n in doc.nodes() {
                     for it in &n.interactions {
-                        assert!(figcraft_doc::proto::walk(&it.actions).filter_map(Action::dest).all(|d| doc.contains(d)), "{p} = {j}");
+                        assert!(genfig_doc::proto::walk(&it.actions).filter_map(Action::dest).all(|d| doc.contains(d)), "{p} = {j}");
                     }
                     assert!(n.bound.values().all(|v| doc.variables.get(v).is_some()), "{p} = {j}");
                 }
@@ -589,11 +589,11 @@ fn media_triggers_and_actions_import() {
             Action::Video { dest: player.id, op: VideoOp::SkipTo, secs: 120.0 },
             Action::Conditional {
                 blocks: vec![
-                    figcraft_doc::proto::ConditionalBlock {
-                        condition: Some(figcraft_doc::proto::Expr::Value(VariableValue::Boolean(true))),
+                    genfig_doc::proto::ConditionalBlock {
+                        condition: Some(genfig_doc::proto::Expr::Value(VariableValue::Boolean(true))),
                         actions: vec![Action::Video { dest: other, op: VideoOp::Pause, secs: 0.0 }],
                     },
-                    figcraft_doc::proto::ConditionalBlock {
+                    genfig_doc::proto::ConditionalBlock {
                         condition: None,
                         actions: vec![Action::Video { dest: player.id, op: VideoOp::Play, secs: 0.0 }],
                     },

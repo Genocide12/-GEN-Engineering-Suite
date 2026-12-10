@@ -4,9 +4,9 @@
 //! the document's inks through the document's CMYK profile. Hue, Saturation and Luminosity in CMYK,
 //! and CMYK at 16 bits, were not measured and keep the RGB blend of [#11913]'s other items.
 
-use photocraft_color::BlendMode;
-use photocraft_color::blend::{blend_rgb, lum};
-use photocraft_color::convert::{CmykSpace, rgb_to_cmyk, with_cmyk_space};
+use genphoto_color::BlendMode;
+use genphoto_color::blend::{blend_rgb, lum};
+use genphoto_color::convert::{CmykSpace, rgb_to_cmyk, with_cmyk_space};
 use serde_json::json;
 
 use super::*;
@@ -87,7 +87,7 @@ fn clear_profile(s: &mut Session) {
 }
 
 /// The inks the document stores at one pixel (0..1 per channel), from a session or a live preview.
-fn inks_of(doc: &photocraft_doc::Document, layer: photocraft_doc::LayerId, x: i32, y: i32) -> [f32; 4] {
+fn inks_of(doc: &genphoto_doc::Document, layer: genphoto_doc::LayerId, x: i32, y: i32) -> [f32; 4] {
     let surf = doc.layer(layer).unwrap().surface().unwrap();
     let px = surf.pixel(x, y);
     std::array::from_fn(|i| px.get(i).copied().unwrap_or(0.0))

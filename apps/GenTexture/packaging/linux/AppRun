@@ -1,24 +1,24 @@
 #!/bin/sh
-# TextureCraft AppImage entry point (packaging/linux/AppRun; installed by package.sh).
+# GenTexture AppImage entry point (packaging/linux/AppRun; installed by package.sh).
 #
 # On Wayland the compositor resolves a window's dock icon by taking the window's
-# app_id (ai.storyteller.texturecraft) and looking up an installed .desktop file.
+# app_id (ai.storyteller.gentexture) and looking up an installed .desktop file.
 # An AppImage installs nothing, so every AppImage run would otherwise show the
 # generic "Wayland" icon. Best-effort desktop integration: on first run
 # (and whenever the AppImage's path changes) install the .desktop entry and the
 # hicolor icons into $XDG_DATA_HOME, then launch. Every failure here must leave
-# the launch untouched. Opt out with TEXTURECRAFT_NO_DESKTOP_INTEGRATION=1.
+# the launch untouched. Opt out with GENTEXTURE_NO_DESKTOP_INTEGRATION=1.
 
 set -u
 
 APPDIR="$(dirname "$(readlink -f "$0")")"
-DESK_ID=ai.storyteller.texturecraft
+DESK_ID=ai.storyteller.gentexture
 # package.sh rewrites this line for a Nightly AppImage, which starts the app with the Launcher's
 # private profile exactly as the deb, rpm, Arch, Flatpak and tarball launchers do.
 CHANNEL=stable
 
 integrate() {
-  case "${TEXTURECRAFT_NO_DESKTOP_INTEGRATION:-}" in
+  case "${GENTEXTURE_NO_DESKTOP_INTEGRATION:-}" in
     1 | true | yes) return 0 ;;
   esac
   # The AppImage runtime exports $APPIMAGE; without it (an extracted AppDir) there
@@ -76,10 +76,10 @@ integrate
 # The Launcher's own protocol, and a bare version query, pass through untouched: the first already
 # names its profile, and the second must answer without one.
 case "${1-}" in
-  --launch-profile | --profile-root | --version | -V) exec "$APPDIR/usr/bin/texturecraft" "$@" ;;
+  --launch-profile | --profile-root | --version | -V) exec "$APPDIR/usr/bin/gentexture" "$@" ;;
 esac
 if [ "$CHANNEL" = nightly-v1 ]; then
-  exec "$APPDIR/usr/bin/texturecraft" --launch-profile nightly-v1 \
-    --profile-root "${XDG_DATA_HOME:-${HOME:-}/.local/share}/TextureCraft-Nightly" -- "$@"
+  exec "$APPDIR/usr/bin/gentexture" --launch-profile nightly-v1 \
+    --profile-root "${XDG_DATA_HOME:-${HOME:-}/.local/share}/GenTexture-Nightly" -- "$@"
 fi
-exec "$APPDIR/usr/bin/texturecraft" "$@"
+exec "$APPDIR/usr/bin/gentexture" "$@"

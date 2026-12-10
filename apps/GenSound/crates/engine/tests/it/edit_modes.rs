@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_engine::edit::SHUFFLE_LOCK;
-use soundcraft_model::{AutoParam, Clip, ClipId, EditMode, Source, SourceId, TrackId};
+use gensound_engine::Engine;
+use gensound_engine::edit::SHUFFLE_LOCK;
+use gensound_model::{AutoParam, Clip, ClipId, EditMode, Source, SourceId, TrackId};
 
 fn source(id: u64, frames: u64) -> Source {
     Source {
@@ -11,7 +11,7 @@ fn source(id: u64, frames: u64) -> Source {
         channels: 1,
         frames,
         sample_rate: 48_000,
-        format: soundcraft_model::FileFormat::Wav,
+        format: gensound_model::FileFormat::Wav,
         time_reference: 0,
         unsaved: false,
     }
@@ -163,7 +163,7 @@ fn shuffle_lock_keeps_shuffle_mode_out() {
 #[test]
 fn snap_to_grid_rides_along_with_the_other_modes() {
     let (mut e, _, _) = engine("slip");
-    let snap = |e: &Engine| e.session().edit.flag(soundcraft_engine::edit::SNAP_TO_GRID);
+    let snap = |e: &Engine| e.session().edit.flag(gensound_engine::edit::SNAP_TO_GRID);
     run(&mut e, "edit.snap_to_grid", json!({}));
     assert!(snap(&e));
     run(&mut e, "edit.mode", json!({"mode": "spot", "snap_to_grid": true}));
@@ -235,7 +235,7 @@ fn relative_grid_cut_pastes_back_at_its_insertion_boundary() {
 #[test]
 fn clips_markers_grid_ignores_every_clip_being_moved() {
     let (mut e, _, ids) = long("grid", &[(1_000, 1_000, 0), (4_000, 500, 2_000)]);
-    e.session_mut().add_marker("Target", soundcraft_model::MarkerKind::Marker, 2_500, 2_500);
+    e.session_mut().add_marker("Target", gensound_model::MarkerKind::Marker, 2_500, 2_500);
     run(&mut e, "view.grid", json!({"format": "clips_markers", "follow_main": false}));
     run(&mut e, "edit.move_clips", json!({"clips": [ids[0].0, ids[1].0], "to": 1_000}));
     assert_eq!([start(&e, ids[0]), start(&e, ids[1])], [1_000, 4_000]);
@@ -291,7 +291,7 @@ fn stationary_nudges_and_quantization_preserve_overlaps() {
 /// Every Nudge scale shifts clips and insertion across a tempo change and drop-frame rates.
 #[test]
 fn every_nudge_scale_moves_by_its_selected_increment() {
-    use soundcraft_time::{FrameRate, SampleRate, TICKS_PER_QUARTER};
+    use gensound_time::{FrameRate, SampleRate, TICKS_PER_QUARTER};
     for rate in [FrameRate::Fps30, FrameRate::Fps29_97Drop, FrameRate::Fps59_94Drop] {
         for at in [48_000, 144_000] {
             let cases = [
@@ -332,7 +332,7 @@ fn separate_on_grid_refuses_dense_markers_before_changing_clips() {
     let (mut e, track, _) = long("grid", &[(0, 100_000, 0)]);
     let s = e.session_mut();
     for at in 1..=10_001 {
-        s.add_marker("Boundary", soundcraft_model::MarkerKind::Marker, at, at);
+        s.add_marker("Boundary", gensound_model::MarkerKind::Marker, at, at);
     }
     run(&mut e, "view.grid", json!({"format": "clips_markers", "follow_main": false}));
     let before = e.session().clone();
@@ -471,7 +471,7 @@ fn imported_time_stamps_count_at_the_session_rate() {
     let mut e = Engine::default();
     let opts = EncodeOptions::default().with_bwf(BwfInfo::default().with_time_reference(1_587_600_000));
     let bytes = craft_audio::encode(&AudioBuffer::new(44_100, 1, 441), &opts).unwrap();
-    soundcraft_engine::io::import_audio_bytes(&mut e, "stamped.wav", &bytes, None, None, 0).unwrap();
+    gensound_engine::io::import_audio_bytes(&mut e, "stamped.wav", &bytes, None, None, 0).unwrap();
     assert_eq!(e.session().sources[0].time_reference, 1_728_000_000);
 }
 
@@ -619,7 +619,7 @@ fn event_time_edits_split_and_move_locked_clips() {
             run(&mut e, command, json!({"start": 12_000, "end": 36_000}));
             let actual: Vec<_> = e.session().track(t).unwrap().clips().iter().map(|c| (c.start, c.length, c.source_offset())).collect();
             assert_eq!(actual, expected, "{lock} {command}");
-            assert!(e.session().track(t).unwrap().clips().iter().all(soundcraft_engine::edit::locked));
+            assert!(e.session().track(t).unwrap().clips().iter().all(gensound_engine::edit::locked));
         }
     }
 }
@@ -677,7 +677,7 @@ fn wav_24k() -> Vec<u8> {
 /// the new clip away again.
 #[test]
 fn placing_over_a_locked_clip_overlaps_it() {
-    let dir = std::env::temp_dir().join(format!("soundcraft-locked-place-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensound-locked-place-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let take = dir.join("Take_01.wav");
     std::fs::write(&take, wav_24k()).unwrap();
@@ -691,9 +691,9 @@ fn placing_over_a_locked_clip_overlaps_it() {
             let before = clips(&e, t);
             match path {
                 "import" => {
-                    soundcraft_engine::io::import_audio_bytes(&mut e, "new.wav", &wav_24k(), None, Some(t), 12_000).unwrap();
+                    gensound_engine::io::import_audio_bytes(&mut e, "new.wav", &wav_24k(), None, Some(t), 12_000).unwrap();
                 }
-                "record" => assert_eq!(soundcraft_engine::io::add_recording(&mut e, 12_000, vec![(t, take.clone())], None).len(), 1),
+                "record" => assert_eq!(gensound_engine::io::add_recording(&mut e, 12_000, vec![(t, take.clone())], None).len(), 1),
                 "place_source" => run(&mut e, "clip.place_source", json!({"source": 9, "track": t.0, "at": 12_000})),
                 _ => {
                     run(&mut e, "edit.copy", json!({"tracks": [t.0], "start": 200_000, "end": 224_000}));
@@ -780,7 +780,7 @@ fn cut_leaves_a_locked_clip_off_the_clipboard() {
                         vec![(10_000, 10_000), (25_000, 3_000), (29_000, 5_000)]
                     };
                     assert_eq!(left, kept, "{ctx}: locked clips stay in place");
-                    let locks: Vec<_> = pasted.iter().map(soundcraft_engine::edit::locked).collect();
+                    let locks: Vec<_> = pasted.iter().map(gensound_engine::edit::locked).collect();
                     assert_eq!(locks, want.iter().map(|&(s, _)| s != 225_000).collect::<Vec<_>>(), "{ctx}: copies stay locked");
                 }
             }

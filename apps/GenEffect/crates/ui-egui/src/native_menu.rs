@@ -1,9 +1,9 @@
 //! The native (macOS) menu bar as a plain, serializable spec. The desktop app turns it into an
-//! `NSMenu` with `muda` (`apps/effectcraft/src/native_menu.rs`); everything that decides *what*
+//! `NSMenu` with `muda` (`apps/geneffect/src/native_menu.rs`); everything that decides *what*
 //! the menu contains lives here, so it is tested without creating real menus and builds for the
 //! web (where the in-window menu bar is used).
 //!
-//! The spec mirrors the engine's After Effects menu tree ([`effectcraft_engine::menus`]):
+//! The spec mirrors the engine's After Effects menu tree ([`geneffect_engine::menus`]):
 //! submenus, separators, labels (Undo/Redo and label names are live), check marks, enabled
 //! state, and the active shortcut preset's keys as accelerators. File ▸ Open Recent lists the
 //! recent projects. The application menu's Hide / Hide Others / Show All are macOS'
@@ -18,8 +18,8 @@ use std::hash::{Hash, Hasher};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::EffectcraftApp;
-use effectcraft_engine::menus::{MenuNode, menu_bar};
+use crate::GenEffectApp;
+use geneffect_engine::menus::{MenuNode, menu_bar};
 
 /// What macOS performs itself (no command dispatch).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -63,7 +63,7 @@ pub struct NativeItem {
     pub command: String,
     #[serde(skip_serializing_if = "Value::is_null")]
     pub params: Value,
-    /// The shortcut in EffectCraft notation (`Cmd+Shift+S`).
+    /// The shortcut in GenEffect notation (`Cmd+Shift+S`).
     pub shortcut: Option<String>,
     /// The menu key equivalent in `muda` accelerator notation, when the shortcut can be one (see
     /// [`accelerator`]).
@@ -136,8 +136,8 @@ impl NativeMenu {
 /// takes ([`edits_text`]) enabled while one has the keyboard ([`text_field_window`]). Paste
 /// otherwise follows the project clipboard and would be greyed out with nothing copied there,
 /// while the field can paste.
-pub fn build_now(app: &EffectcraftApp, ctx: &egui::Context) -> NativeMenu {
-    fn enable(app: &EffectcraftApp, nodes: &mut [NativeNode]) {
+pub fn build_now(app: &GenEffectApp, ctx: &egui::Context) -> NativeMenu {
+    fn enable(app: &GenEffectApp, nodes: &mut [NativeNode]) {
         for node in nodes {
             match node {
                 NativeNode::Item(item) if edits_text(&item.command) => {
@@ -192,9 +192,9 @@ pub fn build_now(app: &EffectcraftApp, ctx: &egui::Context) -> NativeMenu {
 }
 
 /// Build the native menu spec for the app's current state.
-pub fn build(app: &EffectcraftApp) -> NativeMenu {
+pub fn build(app: &GenEffectApp) -> NativeMenu {
     /// Append the native nodes of `nodes` to `out`; item ids start with `path`.
-    fn rec(app: &EffectcraftApp, nodes: &[MenuNode], path: &str, out: &mut Vec<NativeNode>) {
+    fn rec(app: &GenEffectApp, nodes: &[MenuNode], path: &str, out: &mut Vec<NativeNode>) {
         let mut services_added = false;
         for (i, n) in nodes.iter().enumerate() {
             let id = format!("{path}.{i}");
@@ -204,7 +204,7 @@ pub fn build(app: &EffectcraftApp) -> NativeMenu {
                     // Recent projects / footage / presets, undo history, shortcut slots, viewers,
                     // saved workspaces.
                     let saved = app.saved_workspace_names();
-                    let (nodes, empty) = effectcraft_engine::menus::dynamic_nodes(&app.session, name, &crate::menus::dyn_ctx(&app.ui.workspace, &saved));
+                    let (nodes, empty) = geneffect_engine::menus::dynamic_nodes(&app.session, name, &crate::menus::dyn_ctx(&app.ui.workspace, &saved));
                     if nodes.is_empty()
                         && let Some(e) = empty
                     {
@@ -247,7 +247,7 @@ pub fn build(app: &EffectcraftApp) -> NativeMenu {
                         crate::i18n::submenu(
                             app,
                             label,
-                            effectcraft_engine::menus::submenu_label(&app.session, label, &crate::menus::dyn_ctx(&app.ui.workspace, &[])),
+                            geneffect_engine::menus::submenu_label(&app.session, label, &crate::menus::dyn_ctx(&app.ui.workspace, &[])),
                         )
                     });
                     out.push(NativeNode::Submenu { label: shown, children: kids });
@@ -318,7 +318,7 @@ pub fn build(app: &EffectcraftApp) -> NativeMenu {
     NativeMenu { menus }
 }
 
-/// The `muda` accelerator for an EffectCraft shortcut, or `None` when it must stay a plain
+/// The `muda` accelerator for an GenEffect shortcut, or `None` when it must stay a plain
 /// keyboard shortcut. Only shortcuts with Cmd or Ctrl (and function keys) become menu key
 /// equivalents: a single-key shortcut (`V`, `Space`, `U`) or an Alt/Shift-only one would be
 /// swallowed by the menu while typing into a text field. Those still work through the
@@ -376,7 +376,7 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
 
 /// Cheap per-frame fingerprint of everything menu labels, check marks and enabled state depend
 /// on (project revision, selection, history, settings, executed commands, viewer toggles).
-pub fn state_key(app: &EffectcraftApp) -> u64 {
+pub fn state_key(app: &GenEffectApp) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     let s = &app.session;
     s.revision.hash(&mut h);
@@ -428,13 +428,13 @@ pub struct MenuSync {
 
 impl MenuSync {
     /// The frame's sync, before its commands run.
-    pub fn before(&mut self, app: &mut EffectcraftApp, update: impl FnOnce(&mut EffectcraftApp)) {
+    pub fn before(&mut self, app: &mut GenEffectApp, update: impl FnOnce(&mut GenEffectApp)) {
         update(app);
         self.dialogs = app.file_dialogs.count();
     }
 
     /// After the frame's commands: sync again if a file dialog opened or closed meanwhile.
-    pub fn after(&mut self, app: &mut EffectcraftApp, update: impl FnOnce(&mut EffectcraftApp)) {
+    pub fn after(&mut self, app: &mut GenEffectApp, update: impl FnOnce(&mut GenEffectApp)) {
         if app.file_dialogs.count() != self.dialogs {
             self.before(app, update);
         }
@@ -484,7 +484,7 @@ fn text_field_event(command: &str) -> Option<Vec<egui::Event>> {
 /// floating panel's OS window gets each command as the key equivalent the platform's menu took
 /// from it (Copy and Cut as egui's copy and cut events, the rest as the key's tap), and the
 /// clipboard text as typed text on Cmd+V.
-fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egui::ViewportId, events: Vec<egui::Event>) {
+fn send_to_text_field(app: &mut GenEffectApp, ctx: &egui::Context, window: egui::ViewportId, events: Vec<egui::Event>) {
     if window == egui::ViewportId::ROOT {
         for event in events {
             match event {
@@ -525,7 +525,7 @@ fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egu
 /// Run a native menu item (by id) the way the in-window menu bar does. While a text field has
 /// the keyboard ([`text_field_window`]), Edit ▸ Cut/Copy/Paste/Select All/Undo/Redo edit the
 /// text instead.
-pub fn activate(app: &mut EffectcraftApp, ctx: &egui::Context, menu: &NativeMenu, id: &str) -> Result<Value, String> {
+pub fn activate(app: &mut GenEffectApp, ctx: &egui::Context, menu: &NativeMenu, id: &str) -> Result<Value, String> {
     let item = menu.find(id).ok_or_else(|| format!("no native menu item `{id}`"))?;
     let (command, params) = (item.command.clone(), item.params.clone());
     // The menu bar takes Cmd+D and Cmd+R before the window sees them: while a confirmation that
@@ -560,12 +560,12 @@ pub fn activate(app: &mut EffectcraftApp, ctx: &egui::Context, menu: &NativeMenu
 mod tests {
     use super::*;
 
-    fn app() -> EffectcraftApp {
-        let mut s = effectcraft_engine::Session::default();
+    fn app() -> GenEffectApp {
+        let mut s = geneffect_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
         // The default is "Match System": pin English so the tests do not follow the machine's locale.
         s.execute("prefs.set", json!({"key": "general.language", "value": "en"})).unwrap();
-        EffectcraftApp::new(s)
+        GenEffectApp::new(s)
     }
 
     /// A file dialog opened by the frame's commands syncs the menu a second time (#1986); a
@@ -580,7 +580,7 @@ mod tests {
         let mut sync = MenuSync::default();
         // A fake menu: records the dialog count each update sees.
         let mut updates = Vec::new();
-        let mut frame = |app: &mut EffectcraftApp, command: Option<&str>| {
+        let mut frame = |app: &mut GenEffectApp, command: Option<&str>| {
             sync.before(app, |a| updates.push(a.file_dialogs.count()));
             if let Some(id) = command {
                 crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
@@ -613,7 +613,7 @@ mod tests {
         }
         let mut got = vec![];
         commands(&spec.menus, &mut got);
-        let want: Vec<(String, String)> = effectcraft_engine::menus::entries().into_iter().map(|(_, e)| (e.command.clone(), e.params.to_string())).collect();
+        let want: Vec<(String, String)> = geneffect_engine::menus::entries().into_iter().map(|(_, e)| (e.command.clone(), e.params.to_string())).collect();
         assert_eq!(got, want, "native menu must mirror the engine tree entry for entry");
         // Top-level menus in order.
         let tops: Vec<&str> = spec
@@ -624,7 +624,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(tops, effectcraft_engine::menus::top_level());
+        assert_eq!(tops, geneffect_engine::menus::top_level());
         // Ids are unique.
         let ids: std::collections::BTreeSet<&str> = spec.items().iter().map(|i| i.id.as_str()).collect();
         assert_eq!(ids.len(), spec.items().len());
@@ -637,10 +637,10 @@ mod tests {
     #[test]
     fn saved_workspaces_are_in_the_native_workspace_menu() {
         let mut app = app();
-        app.session.config = Some(std::sync::Arc::new(effectcraft_engine::config::MemoryConfig::default()));
+        app.session.config = Some(std::sync::Arc::new(geneffect_engine::config::MemoryConfig::default()));
         let ctx = egui::Context::default();
         crate::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "My Layout"})).unwrap();
-        let entry = |app: &EffectcraftApp| build(app).items().into_iter().find(|i| i.label == "My Layout").cloned();
+        let entry = |app: &GenEffectApp| build(app).items().into_iter().find(|i| i.label == "My Layout").cloned();
         let it = entry(&app).expect("the saved workspace is listed");
         assert_eq!((it.command.as_str(), &it.params, it.checked), ("window.workspace", &json!({"name": "My Layout"}), Some(true)));
         crate::menus::invoke(&mut app, &ctx, "window.workspace", json!({"name": "Default"})).unwrap();
@@ -652,7 +652,7 @@ mod tests {
         if !cfg!(target_os = "macos") {
             return;
         }
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = GenEffectApp::new(geneffect_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "general.language", "value": "uk"})).unwrap();
         fn labels(nodes: &[NativeNode], out: &mut Vec<String>) {
             for node in nodes {
@@ -665,7 +665,7 @@ mod tests {
         }
         let mut translated = vec![];
         labels(&build(&app).menus, &mut translated);
-        assert_eq!(translated, ["Служби", "Приховати EffectCraft", "Приховати решту", "Показати все"]);
+        assert_eq!(translated, ["Служби", "Приховати GenEffect", "Приховати решту", "Показати все"]);
     }
 
     #[test]
@@ -750,7 +750,7 @@ mod tests {
     fn window_menu_checks_the_panels_on_screen() {
         use crate::dock::PanelKind;
         let mut app = app();
-        let checked = |app: &EffectcraftApp, panel: &str| {
+        let checked = |app: &GenEffectApp, panel: &str| {
             build(app).items().into_iter().find(|i| i.command == "window.panel" && i.params["panel"] == panel).and_then(|i| i.checked)
         };
         assert_eq!(checked(&app, "timeline"), Some(true));
@@ -798,7 +798,7 @@ mod tests {
     fn a_changed_shortcut_changes_the_state_key() {
         let mut app = app();
         let script = json!({"name": "Rename Layers.jsx"});
-        let b = app.session.shortcuts().find(&effectcraft_engine::shortcuts::binding_key("file.runScript", &script)).cloned().unwrap();
+        let b = app.session.shortcuts().find(&geneffect_engine::shortcuts::binding_key("file.runScript", &script)).cloned().unwrap();
         app.session.keymaps.set(&b, &["Cmd+Alt+Shift+F7".to_string()]).unwrap();
         app.session.shortcuts_changed();
         let k0 = state_key(&app);
@@ -816,7 +816,7 @@ mod tests {
         use crate::dock::PanelKind;
         let mut app = app();
         let ctx = egui::Context::default();
-        let choose = |app: &mut EffectcraftApp| {
+        let choose = |app: &mut GenEffectApp| {
             let spec = build(app);
             let id = spec.items().into_iter().find(|i| i.command == "window.panel" && i.params["panel"] == "align").unwrap().id.clone();
             activate(app, &ctx, &spec, &id).unwrap();

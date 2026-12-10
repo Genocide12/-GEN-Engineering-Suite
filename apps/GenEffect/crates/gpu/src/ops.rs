@@ -1,10 +1,10 @@
-//! Compositing primitives: each mirrors a CPU operation in `effectcraft-raster` /
-//! `effectcraft-render` and returns a new image (GPU images are immutable).
+//! Compositing primitives: each mirrors a CPU operation in `geneffect-raster` /
+//! `geneffect-render` and returns a new image (GPU images are immutable).
 
-use effectcraft_color::{BlendMode, Conversion};
-use effectcraft_geom::{Mat3, Rect, vec2};
-use effectcraft_project::MatteKind;
-use effectcraft_raster::Sampling;
+use geneffect_color::{BlendMode, Conversion};
+use geneffect_geom::{Mat3, Rect, vec2};
+use geneffect_project::MatteKind;
+use geneffect_raster::Sampling;
 
 use crate::context::{Enc, GpuImage, Params};
 
@@ -167,8 +167,8 @@ pub fn quantize(e: &mut Enc, img: &GpuImage, levels: f32) -> GpuImage {
     out
 }
 
-pub(crate) fn curve_id(s: Option<effectcraft_color::ColorSpace>) -> u32 {
-    use effectcraft_color::space::Curve;
+pub(crate) fn curve_id(s: Option<geneffect_color::ColorSpace>) -> u32 {
+    use geneffect_color::space::Curve;
     match s.map(|s| s.curve()) {
         None | Some(Curve::Linear) => 0,
         Some(Curve::Srgb) => 1,

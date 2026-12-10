@@ -12,8 +12,8 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3730",
-      "tangency-labs/solidcraft#3872"
+      "tangency-labs/gensolid#3730",
+      "tangency-labs/gensolid#3872"
     ],
     "vertices": 16,
     "volume_mm3": 14400.0,
@@ -45,13 +45,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3730",
-    "tangency-labs/solidcraft#3872"
+    "tangency-labs/gensolid#3730",
+    "tangency-labs/gensolid#3872"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a block with a closed cavity written as BREP_WITH_VOIDS whose void shell (outward-facing faces) is turned by ORIENTED_CLOSED_SHELL .F.; the cavity must be taken out, not added",
   "why_not": [
-    "body \"Hollow\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Hollow\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

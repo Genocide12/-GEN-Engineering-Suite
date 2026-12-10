@@ -3,7 +3,7 @@
 //!
 //! Only an app that keeps the library between runs ([`Projects::kept`], the desktop app) takes
 //! these commands; elsewhere (the CLI, headless MCP) they refuse rather than change a library
-//! nothing keeps. A FigCraft window's control channel and MCP link reach its library.
+//! nothing keeps. A GenFig window's control channel and MCP link reach its library.
 
 use std::path::Path;
 
@@ -17,7 +17,7 @@ use crate::{EngineError, Result, Session, bad, spec};
 
 /// The design files a library keeps (what Open opens as a document of its own).
 pub fn is_project_file(path: &Path) -> bool {
-    matches!(path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).as_deref(), Some("figcraft" | "fig" | "sketch"))
+    matches!(path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).as_deref(), Some("genfig" | "fig" | "sketch"))
 }
 
 /// The library, when an app keeps it.
@@ -25,7 +25,7 @@ fn kept<'a>(cmd: &str, s: &'a mut Session) -> Result<&'a mut Projects> {
     if !s.projects.kept {
         return Err(EngineError::Disabled(
             cmd.into(),
-            "the project library is kept by the desktop app: run this in a FigCraft window or through its control channel".into(),
+            "the project library is kept by the desktop app: run this in a GenFig window or through its control channel".into(),
         ));
     }
     Ok(&mut s.projects)
@@ -177,7 +177,7 @@ fn relink(s: &mut Session, p: &Value) -> Result<Value> {
 /// Said by every command: where the library is.
 macro_rules! kept_doc {
     ($text:literal) => {
-        concat!($text, ". Refused without a FigCraft window, which keeps the library")
+        concat!($text, ". Refused without a GenFig window, which keeps the library")
     };
 }
 

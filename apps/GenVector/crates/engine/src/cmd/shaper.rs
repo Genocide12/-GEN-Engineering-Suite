@@ -9,9 +9,9 @@ use craft_geom::{FillRule, PathData, Point, Rect, Shape as _};
 use craft_pathops as po;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
-use vectorcraft_doc::shaper::{EdgeEdit, FILL_PREFIX, FaceEdit, FaceSelector, SOURCES, STROKE_PREFIX, ShaperSpec};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, changed_nodes};
-use vectorcraft_tools::builder::{self as b, BuilderMap};
+use genvector_doc::shaper::{EdgeEdit, FILL_PREFIX, FaceEdit, FaceSelector, SOURCES, STROKE_PREFIX, ShaperSpec};
+use genvector_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, changed_nodes};
+use genvector_tools::builder::{self as b, BuilderMap};
 
 const MAX_SOURCES: usize = 64;
 const MAX_POINTS: usize = 4096;
@@ -728,7 +728,7 @@ fn group_at(d: &Document, point: Point, construction: bool, within: Option<NodeI
 /// The topmost editable Shaper Group that is selected, or has a face selected, with a visible,
 /// unlocked original shape whose outline lies within `tolerance` of `point`, and the topmost such
 /// shape in it; `None` when a Shaper Group that [`group_at`] finds at `point` lies above it.
-fn outline_at(d: &Document, selection: &vectorcraft_doc::Selection, point: Point, tolerance: f64) -> Option<(NodeId, NodeId)> {
+fn outline_at(d: &Document, selection: &genvector_doc::Selection, point: Point, tolerance: f64) -> Option<(NodeId, NodeId)> {
     let mut hit = None;
     let editable = d.editable();
     d.walk(|n| {

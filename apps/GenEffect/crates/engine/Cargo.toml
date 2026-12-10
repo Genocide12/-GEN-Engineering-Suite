@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-engine"
-description = "The EffectCraft engine: session, undo history, editor state and the command registry every frontend (UI, CLI, control channel, MCP) dispatches through"
+name = "geneffect-engine"
+description = "The GenEffect engine: session, undo history, editor state and the command registry every frontend (UI, CLI, control channel, MCP) dispatches through"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,26 +12,26 @@ workspace = true
 [dependencies]
 craft-doc = { workspace = true }
 craft-docpath = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-path = { workspace = true }
-effectcraft-text = { workspace = true }
-effectcraft-effects = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-segment = { workspace = true }
-effectcraft-track = { workspace = true }
-effectcraft-model = { workspace = true }
-effectcraft-lottie = { workspace = true }
-effectcraft-interchange = { workspace = true }
-effectcraft-psd = { workspace = true }
-effectcraft-aep = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-geom = { workspace = true }
+geneffect-color = { workspace = true }
+geneffect-keyframe = { workspace = true }
+geneffect-project = { workspace = true }
+geneffect-raster = { workspace = true }
+geneffect-path = { workspace = true }
+geneffect-text = { workspace = true }
+geneffect-effects = { workspace = true }
+geneffect-render = { workspace = true }
+geneffect-segment = { workspace = true }
+geneffect-track = { workspace = true }
+geneffect-model = { workspace = true }
+geneffect-lottie = { workspace = true }
+geneffect-interchange = { workspace = true }
+geneffect-psd = { workspace = true }
+geneffect-aep = { workspace = true }
 kurbo = { workspace = true }
-effectcraft-svg = { workspace = true }
-effectcraft-pdf = { workspace = true }
+geneffect-svg = { workspace = true }
+geneffect-pdf = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.10"
@@ -44,11 +44,11 @@ web-time = { workspace = true }
 exr = { workspace = true }
 
 [dev-dependencies]
-effectcraft-media = { workspace = true }
+geneffect-media = { workspace = true }
 
 # Native file identity and SAM 2 inference; browsers keep the built-in engines.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 memory-stats = { workspace = true }
 same-file = { workspace = true }
 tempfile = { workspace = true }
-effectcraft-sam2 = { workspace = true }
+geneffect-sam2 = { workspace = true }

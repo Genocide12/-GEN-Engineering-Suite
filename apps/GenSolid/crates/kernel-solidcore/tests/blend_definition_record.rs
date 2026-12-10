@@ -3,12 +3,12 @@
 //! read back and rebuilt as the same record, and a later operation on the body builds.
 
 // The adapter's own tests and examples, written against the router's name for it.
-extern crate solidcraft_kernel_solidcore as solidcraft_kernel;
+extern crate gensolid_kernel_solidcore as gensolid_kernel;
 
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Surface};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::*;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::*;
 
 /// The faces of a record that are blends by their definition.
 fn blends(record: &Brep) -> Vec<usize> {

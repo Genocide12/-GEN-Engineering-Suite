@@ -17,7 +17,7 @@ use crate::theme::Brightness;
 #[derive(Clone, Debug, PartialEq)]
 pub struct TraceIgnoreSampler {
     pub doc: u64,
-    pub target: vectorcraft_doc::NodeId,
+    pub target: genvector_doc::NodeId,
     pub revision: u64,
     pub back: String,
 }
@@ -81,12 +81,12 @@ pub struct View {
     pub outline: bool,
     /// The density of the display the view was last shown on ([`crate::Services::screen_ppi`]),
     /// which its zoom percentage counts from with Display Print Size at 100% Zoom; `None` until
-    /// the view was first shown ([`crate::VectorcraftApp::settle_screen_ppi`]).
+    /// the view was first shown ([`crate::GenVectorApp::settle_screen_ppi`]).
     #[serde(skip)]
     pub(crate) shown_ppi: Option<crate::ScreenPpi>,
     /// The zoom a fit to the window, or the document's saved view, gave the view. While the view
     /// still has it, the first reading of its display leaves the zoom alone; a zoom chosen as a
-    /// percentage keeps its percentage then ([`crate::VectorcraftApp::settle_screen_ppi`]).
+    /// percentage keeps its percentage then ([`crate::GenVectorApp::settle_screen_ppi`]).
     #[serde(skip)]
     pub(crate) fit_zoom: Option<f64>,
     /// The fit that gave [`Self::fit_zoom`] was made while the view's display was being read: the
@@ -142,9 +142,9 @@ impl View {
     }
 
     /// The view a document opens at: the one it was saved with, else fitted on first display, on
-    /// the artboard the opened file names as its active one ([`vectorcraft_doc::Document::opened_artboard`]),
+    /// the artboard the opened file names as its active one ([`genvector_doc::Document::opened_artboard`]),
     /// else the first.
-    pub fn of(st: &vectorcraft_engine::DocState) -> Self {
+    pub fn of(st: &genvector_engine::DocState) -> Self {
         let artboard = st.doc.opened_artboard.and_then(|id| st.doc.artboards.iter().position(|a| a.id == id)).unwrap_or(0);
         Self { artboard, ..st.view.as_ref().and_then(Self::saved).unwrap_or_default() }
     }
@@ -152,7 +152,7 @@ impl View {
     /// The view `v` saved (the one a document was saved with, or a View → New View… one), within
     /// the zoom range; `None` when the canvas can't show it (a zoom or centre that isn't finite, a
     /// zoom of 0 or less).
-    pub fn saved(v: &vectorcraft_engine::doc::SavedView) -> Option<Self> {
+    pub fn saved(v: &genvector_engine::doc::SavedView) -> Option<Self> {
         let zoom = v.zoom.clamp(0.0313, 640.0);
         v.is_usable().then(|| Self {
             zoom,
@@ -351,7 +351,7 @@ pub const ICON_PANELS: &[(&str, &str, &str)] = &[
     (crate::panels::variables::ID, "Variables", "chart-column"),
     (crate::panels::script_console::ID, "Script Console", "message-circle"),
     (crate::panels::learn::ID, "Learn", "graduation-cap"),
-    (crate::panels::discover::ID, "VectorCraft Help…", "search"),
+    (crate::panels::discover::ID, "GenVector Help…", "search"),
     (crate::panels::retype::ID, "Retype", "type"),
     (crate::addons::cleanup::ID, "Artwork Cleanup", "sparkles"),
     (crate::addons::color::ID, "Color Effects", "sun"),
@@ -492,7 +492,7 @@ pub struct ContextSpelling {
     /// The document's `uid`.
     pub uid: u64,
     /// The type object.
-    pub id: vectorcraft_doc::NodeId,
+    pub id: genvector_doc::NodeId,
     /// The word's bytes in the object's plain text, which `text.editRange` replaces.
     pub start: usize,
     pub end: usize,
@@ -666,14 +666,14 @@ pub struct UiState {
     /// document's `uid`: the context menu's Unlock submenu lists them while the menu is open. Not
     /// saved.
     #[serde(skip)]
-    pub context_locked: Option<(u64, Vec<vectorcraft_doc::NodeId>)>,
+    pub context_locked: Option<(u64, Vec<genvector_doc::NodeId>)>,
     /// What the last right-click on the canvas with the Intertwine tool arranges, with the
     /// document's `uid`: the Intertwine group, the point and the object nearest to it where three
-    /// or more objects overlap ([`vectorcraft_tools::intertwine::menu_target`]). The context menu
+    /// or more objects overlap ([`genvector_tools::intertwine::menu_target`]). The context menu
     /// lists Bring to Front, Bring Forward, Send Backward and Send to Back for that object while it
     /// is open. Not saved.
     #[serde(skip)]
-    pub context_intertwine: Option<(u64, vectorcraft_doc::NodeId, craft_geom::Point, vectorcraft_doc::NodeId)>,
+    pub context_intertwine: Option<(u64, genvector_doc::NodeId, craft_geom::Point, genvector_doc::NodeId)>,
     /// What the last right-click on the canvas with the Artboard tool measured, for the context menu
     /// while it is open ([`crate::panels::artboards::MenuFacts`]). Not saved.
     #[serde(skip)]
@@ -737,7 +737,7 @@ pub struct UiState {
     /// saved.
     #[serde(skip)]
     pub palette_start_failed: Option<u64>,
-    /// How many times [`crate::VectorcraftApp::status`] has set `status`, so that work finishing
+    /// How many times [`crate::GenVectorApp::status`] has set `status`, so that work finishing
     /// later can tell whether the line it started with is still the latest one. Not saved.
     #[serde(skip)]
     pub status_sets: u64,
@@ -793,7 +793,7 @@ pub struct UiState {
     pub status_kept: Option<(String, String, String)>,
     /// The status and structured plug-in event failure translated when shown. Not saved.
     #[serde(skip)]
-    pub status_plugin_event: Option<(String, vectorcraft_engine::plugin_events::Notice)>,
+    pub status_plugin_event: Option<(String, genvector_engine::plugin_events::Notice)>,
     pub palette_open: bool,
     pub palette_query: String,
     /// Set when the palette's shortcut, its command or the search icon opens or closes the palette,
@@ -870,7 +870,7 @@ pub struct UiState {
     pub recording_base: Option<usize>,
     /// The bytes that the steps recorded so far add to that file, at most, as last counted: (the
     /// journal's rewrites, the recording's first entry, the journal's length, the bytes)
-    /// ([`vectorcraft_engine::Journal::rewrites`]).
+    /// ([`genvector_engine::Journal::rewrites`]).
     #[serde(skip)]
     pub recording_tail: Option<(u64, usize, usize, usize)>,
     /// The journal as the recording in progress last checked it against the limits of an action
@@ -921,7 +921,7 @@ pub struct UiState {
     pub original_editor: crate::OriginalEditorChoice,
     /// Color Guide panel: variation kind, steps and amount (Color Guide Options).
     #[serde(default)]
-    pub color_guide: vectorcraft_color::harmony::GuideOptions,
+    pub color_guide: genvector_color::harmony::GuideOptions,
     /// The library panels' settings (Window → Swatch Libraries, Graphic Style Libraries): of each
     /// library opened, and of the persistent ones, which reopen at startup, also once closed
     /// ([`crate::panels::library_panel`], `ui.libraryPanel`).
@@ -946,7 +946,7 @@ pub struct UiState {
     /// panel or the Color Picker and by the panel's base chip (none: the current color). Not
     /// saved.
     #[serde(skip)]
-    pub color_guide_base: Option<vectorcraft_color::Color>,
+    pub color_guide_base: Option<genvector_color::Color>,
     /// Color Guide panel: the spot color swatch the base is a tint of, when it was chosen from one
     /// ([`crate::panels::color_guide::SpotBase`]). Not saved.
     #[serde(skip)]
@@ -1068,9 +1068,9 @@ pub struct UiState {
     #[serde(skip)]
     pub home: Option<(Option<u64>, usize)>,
     /// The Image Trace objects the canvas draws with the Source Image view while the Image Trace
-    /// panel's eye button is held down ([`vectorcraft_render::RenderOptions::trace_source`]).
+    /// panel's eye button is held down ([`genvector_render::RenderOptions::trace_source`]).
     #[serde(skip)]
-    pub trace_hold_source: Option<std::sync::Arc<Vec<vectorcraft_doc::NodeId>>>,
+    pub trace_hold_source: Option<std::sync::Arc<Vec<genvector_doc::NodeId>>>,
     /// Ignore Color's one-shot canvas sampler; independent of the eye button's press lifetime.
     #[serde(skip)]
     pub trace_ignore_sampler: Option<TraceIgnoreSampler>,
@@ -1294,7 +1294,7 @@ impl FloatingFlyout {
     pub fn sanitize(strips: &mut Vec<FloatingFlyout>) {
         let mut seen = std::collections::BTreeSet::new();
         strips.retain_mut(|f| {
-            f.tools.retain(|id| vectorcraft_tools::tool_info(id).is_some());
+            f.tools.retain(|id| genvector_tools::tool_info(id).is_some());
             f.tools.first().is_some_and(|k| seen.insert(k.clone()))
         });
     }
@@ -1467,7 +1467,7 @@ impl UiState {
         self.palette_open = false;
         self.status.clear();
         self.open_panel = None;
-        if self.group_tool.len() != vectorcraft_tools::TOOL_GROUPS.len() {
+        if self.group_tool.len() != genvector_tools::TOOL_GROUPS.len() {
             self.group_tool = UiState::default().group_tool;
         }
         sanitize_toolbar_pos(&mut self.control_bar_float_pos);
@@ -1583,7 +1583,7 @@ impl Default for UiState {
             brush_key_color_pick: None,
             rearrange_placement: None,
             answering_control: false,
-            group_tool: vectorcraft_tools::TOOL_GROUPS.iter().map(|g| g[0].id.to_string()).collect(),
+            group_tool: genvector_tools::TOOL_GROUPS.iter().map(|g| g[0].id.to_string()).collect(),
             touch_drawing_tool: None,
             status: String::new(),
             palette_start_failed: None,
@@ -1725,7 +1725,7 @@ fn no_rect() -> egui::Rect {
     egui::Rect::NOTHING
 }
 
-/// Seconds between two in-line looks at the system clipboard for `VectorcraftApp::system_paste`,
+/// Seconds between two in-line looks at the system clipboard for `GenVectorApp::system_paste`,
 /// where no probe thread looks for the app.
 pub(crate) const SYSTEM_CLIPBOARD_POLL: f64 = 0.25;
 
@@ -1738,7 +1738,7 @@ pub(crate) const FONT_INSTALL_POLL: std::time::Duration = std::time::Duration::f
 mod tests {
     use super::*;
 
-    /// storytold/vectorcraft#2719: 100% in the zoom field matches Actual Size when Display Print Size is on.
+    /// storytold/genvector#2719: 100% in the zoom field matches Actual Size when Display Print Size is on.
     #[test]
     fn zoom_percent_honors_display_print_size_baseline() {
         let print = zoom_baseline(print_ppi(true, None));
@@ -1780,13 +1780,13 @@ mod tests {
 
     #[test]
     fn a_document_opens_on_the_artboard_its_file_names_as_active() {
-        let mut doc = vectorcraft_doc::Document::new(100.0, 100.0);
+        let mut doc = genvector_doc::Document::new(100.0, 100.0);
         let first = doc.artboards[0].clone();
         for id in [2, 3] {
             let x0 = f64::from(id - 1) * 150.0;
-            doc.artboards.push(vectorcraft_doc::Artboard { id, rect: craft_geom::Rect::new(x0, 0.0, x0 + 100.0, 100.0), ..first.clone() });
+            doc.artboards.push(genvector_doc::Artboard { id, rect: craft_geom::Rect::new(x0, 0.0, x0 + 100.0, 100.0), ..first.clone() });
         }
-        let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), crate::Services::default());
         for (opened, active) in [(Some(3), 2), (None, 0), (Some(9), 0)] {
             let mut d = doc.clone();
             d.opened_artboard = opened;
@@ -1796,7 +1796,7 @@ mod tests {
         }
         // With the view the document was saved with too.
         doc.opened_artboard = Some(2);
-        doc.last_view = Some(vectorcraft_doc::SavedView { name: String::new(), center: Point::new(400.0, 50.0), zoom: 2.0, rotation: 0.0 });
+        doc.last_view = Some(genvector_doc::SavedView { name: String::new(), center: Point::new(400.0, 50.0), zoom: 2.0, rotation: 0.0 });
         app.session.add_document(doc, None);
         app.sync_views();
         assert_eq!(app.view().map(|v| (v.artboard, v.zoom)), Some((1, 2.0)));

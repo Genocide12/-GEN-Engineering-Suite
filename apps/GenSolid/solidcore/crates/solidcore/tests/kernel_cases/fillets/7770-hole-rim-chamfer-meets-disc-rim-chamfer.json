@@ -256,7 +256,7 @@
     "method": "Disc pi 50^2 10 = 78539.816340, hole pi 5^2 10 = 785.398163, hole chamfer (the frustum r 5 to 11 over 6 less the hole's part) pi 6/3 (25 + 55 + 121) - pi 25 6 = 252 pi = 791.681349, rim chamfer (the ring outside the frustum r 44 to 50 over 6) pi 50^2 6 - pi 6/3 (44^2 + 44 50 + 50^2) = 1728 pi = 5428.672105. Both remove the region where they overlap: at height z in [4, 10] the hole chamfer's disc (centre 35 from the axis, radius z + 1) outside the rim chamfer's circle (radius 54 - z), pi (z + 1)^2 less the closed-form lens of the two circles, integrated over z by 8-point Gauss-Legendre on 4000 panels: 7.749069260. V = 78539.816340 - 785.398163 - 791.681349 - 5428.672105 + 7.749069 = 71541.813791. Faces: bottom, outer wall below the rim chamfer, rim chamfer cone, top, hole chamfer cone, hole wall = 6.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#7770"
+      "tangency-labs/gensolid#7770"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -296,7 +296,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#7770"
+    "tangency-labs/gensolid#7770"
   ],
   "traced_ops": [
     "extrude",

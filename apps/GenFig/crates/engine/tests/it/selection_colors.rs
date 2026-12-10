@@ -1,6 +1,6 @@
-use figcraft_color::Paint;
-use figcraft_doc::NodeId;
-use figcraft_engine::{
+use genfig_color::Paint;
+use genfig_doc::NodeId;
+use genfig_engine::{
     Session,
     selection_colors::{self, SelectionColor, collect},
 };
@@ -29,7 +29,7 @@ fn aggregate_descendants_deduplicate_roots_and_ignore_images_and_hidden_paints()
     let colors = collect(s.doc().unwrap(), &[parent, a]);
     assert_eq!(colors.len(), 2);
     assert_eq!(group(&s, &[parent, a], "FF0000").targets.len(), 2);
-    run(&mut s, "fill.add", json!({"id":a,"paint":Paint::image("synthetic",figcraft_color::ImageScaleMode::Fill)}));
+    run(&mut s, "fill.add", json!({"id":a,"paint":Paint::image("synthetic",genfig_color::ImageScaleMode::Fill)}));
     run(&mut s, "fill.add", json!({"id":a,"paint":{"type":"solid","color":"#0000ff","visible":false}}));
     assert_eq!(collect(s.doc().unwrap(), &[parent]).len(), 2);
     run(&mut s, "select.set", json!({"ids":[parent]}));
@@ -190,7 +190,7 @@ fn equal_resolved_colors_from_different_styles_or_variables_stay_separate() {
 
 #[test]
 fn gradients_and_multiple_paints_are_edited_without_replacing_other_slots() {
-    use figcraft_color::{Color, Gradient, GradientKind};
+    use genfig_color::{Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let paint = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
@@ -381,7 +381,7 @@ fn detaching_a_selection_color_keeps_its_value() {
 
 #[test]
 fn color_variables_refuse_gradients_other_types_and_unknown_names() {
-    use figcraft_color::{Color, Gradient, GradientKind};
+    use genfig_color::{Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let gradient = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
@@ -416,7 +416,7 @@ fn scopes_filter_the_menu_but_the_command_binds_anyway() {
     let fill_slot: Vec<_> = red.targets.iter().filter(|t| t.fills).cloned().collect();
     let stroke_slot: Vec<_> = red.targets.iter().filter(|t| !t.fills).cloned().collect();
     let doc = s.doc().unwrap();
-    let offered = |targets: &[figcraft_engine::selection_colors::PaintTarget], v: &str| figcraft_engine::selection_colors::in_scope(doc, targets, v);
+    let offered = |targets: &[genfig_engine::selection_colors::PaintTarget], v: &str| genfig_engine::selection_colors::in_scope(doc, targets, v);
     assert!(offered(&stroke_slot, "Line"));
     assert!(!offered(&red.targets, "Line") && !offered(&fill_slot, "Line") && !offered(&stroke_slot, "Hidden"));
     run(&mut s, "selection.bindColorVariable", json!({"targets":stroke_slot,"variable":"Line"}));
@@ -439,7 +439,7 @@ fn a_style_created_from_a_row_links_its_fills_and_strokes_in_one_undo_step() {
     let doc = s.doc().unwrap();
     let style = doc.style(id.as_str().unwrap()).unwrap();
     assert_eq!(style.name, "Brand/Red");
-    assert!(matches!(&style.kind, figcraft_doc::StyleKind::Paint { paints } if paints.len() == 1 && paints[0] == red.paint));
+    assert!(matches!(&style.kind, genfig_doc::StyleKind::Paint { paints } if paints.len() == 1 && paints[0] == red.paint));
     assert_eq!(doc.node(a).unwrap().styles.fill.as_deref(), id.as_str());
     assert_eq!(doc.node(b).unwrap().styles.stroke.as_deref(), id.as_str());
     assert_eq!(doc.node(b).unwrap().styles.fill, None);
@@ -459,7 +459,7 @@ fn a_style_created_from_a_row_links_its_fills_and_strokes_in_one_undo_step() {
 
 #[test]
 fn a_created_style_keeps_the_rows_gradient_opacity_and_blend_mode() {
-    use figcraft_color::{BlendMode, Color, Gradient, GradientKind};
+    use genfig_color::{BlendMode, Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let b = rectangle(&mut s, "#0000ff");
@@ -473,7 +473,7 @@ fn a_created_style_keeps_the_rows_gradient_opacity_and_blend_mode() {
     assert_eq!(row.targets.len(), 2);
     let id = run(&mut s, "selection.createColorStyle", json!({"targets":row.targets,"name":"Shade"}))["id"].clone();
     let doc = s.doc().unwrap();
-    assert!(matches!(&doc.style("Shade").unwrap().kind, figcraft_doc::StyleKind::Paint { paints } if paints == &vec![paint.clone()]));
+    assert!(matches!(&doc.style("Shade").unwrap().kind, genfig_doc::StyleKind::Paint { paints } if paints == &vec![paint.clone()]));
     for n in [a, b] {
         assert_eq!(doc.node(n).unwrap().fills, vec![paint.clone()]);
         assert_eq!(doc.node(n).unwrap().styles.fill.as_deref(), id.as_str());
@@ -550,7 +550,7 @@ fn a_style_created_from_a_variable_bound_row_keeps_following_the_variable() {
 
 #[test]
 fn a_style_created_from_a_gradient_keeps_its_stop_variables() {
-    use figcraft_color::{Color, Gradient, GradientKind, PaintKind};
+    use genfig_color::{Color, Gradient, GradientKind, PaintKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let paint = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
@@ -614,10 +614,10 @@ impl Drop for Fixture {
 /// with the color style "_Draft" left unpublished; the fixture, the file and the library's id.
 #[allow(clippy::disallowed_methods)]
 fn color_library(tag: &str) -> (Fixture, std::path::PathBuf, Value) {
-    let fixture = Fixture(std::env::temp_dir().join(format!("figcraft-selection-colors-{tag}-{}", std::process::id())));
+    let fixture = Fixture(std::env::temp_dir().join(format!("genfig-selection-colors-{tag}-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&fixture.0);
     std::fs::create_dir(&fixture.0).unwrap();
-    let path = fixture.0.join("library.figcraft");
+    let path = fixture.0.join("library.genfig");
     let mut publisher = Session::new();
     run(&mut publisher, "style.create", json!({"type":"paint","name":"Brand","value":"#0000ff"}));
     run(&mut publisher, "style.create", json!({"type":"paint","name":"_Draft","value":"#00ff00"}));
@@ -642,7 +642,7 @@ fn a_row_applies_a_published_library_style_as_a_linked_copy_in_one_undo_step() {
     run(&mut s, "selection.applyColorStyle", json!({"targets":red.targets,"style":"Brand","library":library}));
     let doc = s.doc().unwrap();
     let copy = doc.node(a).unwrap().styles.fill.clone().unwrap();
-    assert!(figcraft_engine::library::is_remote_style(doc, &copy));
+    assert!(genfig_engine::library::is_remote_style(doc, &copy));
     assert_eq!(doc.node(b).unwrap().styles.stroke.as_deref(), Some(copy.as_str()));
     assert_eq!(fill(&s, a), "0000FF");
     assert_eq!(fill(&s, b), "00FF00");
@@ -696,10 +696,10 @@ fn a_library_that_is_not_a_string_is_refused_rather_than_linking_a_local_style()
 #[test]
 #[allow(clippy::disallowed_methods)]
 fn a_row_binds_a_published_library_color_variable_copied_in_in_one_undo_step() {
-    let fixture = Fixture(std::env::temp_dir().join(format!("figcraft-selection-colors-variable-{}", std::process::id())));
+    let fixture = Fixture(std::env::temp_dir().join(format!("genfig-selection-colors-variable-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&fixture.0);
     std::fs::create_dir(&fixture.0).unwrap();
-    let path = fixture.0.join("library.figcraft");
+    let path = fixture.0.join("library.genfig");
     let mut publisher = Session::new();
     run(&mut publisher, "variable.createCollection", json!({"name":"Palette"}));
     run(&mut publisher, "variable.create", json!({"collection":"Palette","name":"Sea","type":"color","value":"#008080"}));
@@ -715,7 +715,7 @@ fn a_row_binds_a_published_library_color_variable_copied_in_in_one_undo_step() {
     run(&mut s, "selection.bindColorVariable", json!({"targets":red.targets,"variable":"Sea","library":library}));
     let doc = s.doc().unwrap();
     let bound = doc.node(a).unwrap().bound.get("fills/0/color").cloned().expect("the fill is bound");
-    assert!(figcraft_engine::library::is_remote_variable(doc, &bound), "a linked copy of the library's variable");
+    assert!(genfig_engine::library::is_remote_variable(doc, &bound), "a linked copy of the library's variable");
     assert_eq!(fill(&s, a), "008080");
     assert_eq!(fill(&s, b), "00FF00");
     assert_eq!(s.undo_depth().0, before.0 + 1);
@@ -746,7 +746,7 @@ fn a_variable_created_from_a_row_binds_its_fills_and_strokes_in_one_undo_step() 
     let made = run(&mut s, "selection.createColorVariable", json!({"targets":red.targets}));
     let doc = s.doc().unwrap();
     let v = doc.variables.get_by_id(made["id"].as_str().unwrap()).unwrap();
-    assert_eq!(v.kind, figcraft_doc::VariableType::Color);
+    assert_eq!(v.kind, genfig_doc::VariableType::Color);
     assert_eq!(doc.variables.collection("Theme").map(|c| c.id.as_str()), made["collection"].as_str(), "the first local collection");
     assert_eq!(v.name, "Color 2", "the next free name in the collection");
     assert_eq!(doc.node(a).unwrap().bound.get("fills/0/color").map(String::as_str), made["id"].as_str());
@@ -781,7 +781,7 @@ fn a_created_variable_takes_a_typed_colors_alpha_and_the_layer_looks_the_same() 
     assert!((was.a - now.a).abs() < 1e-3 && was.to_hex() == now.to_hex(), "the layer looks the same: {was:?} vs {now:?}");
     let doc = s.doc().unwrap();
     let id = doc.node(a).unwrap().bound.get("fills/0/color").cloned().unwrap();
-    let Some(figcraft_doc::VariableValue::Color(c)) = doc.variables.get_by_id(&id).unwrap().values.values().next().cloned() else { panic!() };
+    let Some(genfig_doc::VariableValue::Color(c)) = doc.variables.get_by_id(&id).unwrap().values.values().next().cloned() else { panic!() };
     assert!(c.a < 1.0, "the typed alpha is the variable's");
 }
 
@@ -808,12 +808,12 @@ fn a_created_variable_goes_in_a_chosen_or_a_new_collection_with_a_value_in_every
     assert_eq!(made["collection"].as_str(), Some(theme.id.as_str()));
     let v = doc.variables.get_by_id(made["id"].as_str().unwrap()).unwrap();
     assert_eq!(v.values.len(), 2);
-    assert!(v.values.values().all(|x| matches!(x, figcraft_doc::VariableValue::Color(c) if c.to_hex() == "0000FF")));
+    assert!(v.values.values().all(|x| matches!(x, genfig_doc::VariableValue::Color(c) if c.to_hex() == "0000FF")));
 }
 
 #[test]
 fn creating_a_variable_refuses_gradients_stale_rows_taken_names_and_unknown_collections() {
-    use figcraft_color::{Color, Gradient, GradientKind};
+    use genfig_color::{Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let b = rectangle(&mut s, "#ff0000");
@@ -862,7 +862,7 @@ fn a_variable_created_from_a_translucent_bound_row_keeps_its_alpha() {
     let made = run(&mut s, "selection.createColorVariable", json!({"targets":row.targets}));
     let doc = s.doc().unwrap();
     assert_eq!(doc.node(a).unwrap().bound.get("fills/0/color").map(String::as_str), made["id"].as_str());
-    let Some(figcraft_doc::VariableValue::Color(c)) = doc.variables.get_by_id(made["id"].as_str().unwrap()).unwrap().values.values().next().cloned()
+    let Some(genfig_doc::VariableValue::Color(c)) = doc.variables.get_by_id(made["id"].as_str().unwrap()).unwrap().values.values().next().cloned()
     else {
         panic!("a color value")
     };

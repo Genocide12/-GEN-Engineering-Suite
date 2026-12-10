@@ -9,8 +9,8 @@ use serde_json::json;
 use crate::context_menu::{self, Target};
 use crate::scenario::Harness;
 use crate::test_support::click;
-use solidcraft_engine::doc::weld_symbol_place::{Resolved, weld_tie};
-use solidcraft_engine::kernel::Body;
+use gensolid_engine::doc::weld_symbol_place::{Resolved, weld_tie};
+use gensolid_engine::kernel::Body;
 
 /// What `joint_glyphs` paints for the design as it stands.
 fn joint_shapes(h: &Harness) -> Vec<egui::Shape> {
@@ -62,7 +62,7 @@ fn joint_styles_draw_badges_or_the_old_ring_and_axis() {
 /// Every joint type draws something, and no two types share a pictogram.
 #[test]
 fn every_joint_type_has_its_own_symbol() {
-    use solidcraft_engine::doc::joints::JointKind;
+    use gensolid_engine::doc::joints::JointKind;
     let types = crate::dialogs_assembly::TYPES;
     let symbols: Vec<_> = types.iter().map(|t| crate::joint_symbols::symbol(JointKind::parse(t).unwrap())).collect();
     for (i, (name, symbol)) in types.iter().zip(&symbols).enumerate() {
@@ -75,7 +75,7 @@ fn every_joint_type_has_its_own_symbol() {
 /// freedom, only the joints with the limits.
 #[test]
 fn bright_joints_are_the_ones_that_let_their_parts_move() {
-    use solidcraft_engine::doc::joints::{Joint, JointKind};
+    use gensolid_engine::doc::joints::{Joint, JointKind};
     use std::collections::BTreeMap;
     let h = harness();
     let template = h.app.session.doc.assembly.joints[0].clone();
@@ -129,7 +129,7 @@ fn parts_locked_together_on_a_moving_axis_go_quiet() {
 
     h.app.run("joint.as_built", json!({"type": "rigid", "name": "Lock", "a": "B:1", "b": "C:1", "at": {"point": [60, 10, 2]}})).unwrap();
     h.frames(2);
-    let solved = solidcraft_engine::doc::joints::solve(&h.app.session.doc, &h.app.session.model.state());
+    let solved = gensolid_engine::doc::joints::solve(&h.app.session.doc, &h.app.session.model.state());
     let c = occurrence(&h, "C:1");
     assert_eq!(solved.dof.get(&c), Some(&1), "C still rides on the first axis");
     assert_eq!(bright(&h), [axis], "and it is locked to B, so their slider has nothing left to do");
@@ -200,7 +200,7 @@ fn a_limit_that_holds_a_linked_joint_changes_how_free_its_parts_are() {
 /// against each other (even when limited), plus cross-joint motion-link drivers whose target moves.
 #[test]
 fn drivable_joints_exclude_rigid_suppressed_self_and_zero_dof_pairs() {
-    use solidcraft_engine::doc::joints::{Joint, JointKind, MotionLink};
+    use gensolid_engine::doc::joints::{Joint, JointKind, MotionLink};
     use std::collections::BTreeMap;
     let h = harness();
     let template = h.app.session.doc.assembly.joints[0].clone();
@@ -384,7 +384,7 @@ fn hovering_a_joint_row_lights_its_glyph_until_the_pointer_leaves() {
     assert_eq!(h.app.viewport.hover_joint, Some(hinge));
     assert!(h.app.tree.picked_joints.is_empty(), "hovering doesn't pick");
     // Lit as a hovered body's edges are: the dark core over the light halo.
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let strokes = |h: &Harness, picked| crate::dialogs_assembly::glyph_strokes(&h.app, hinge, picked, false);
     let (core, rim) = strokes(&h, false);
     assert_eq!((core.color, rim.map(|r| r.color)), (t.hover_edge, Some(t.hover_edge_halo)));
@@ -498,8 +498,8 @@ fn a_joint_lights_the_faces_it_was_picked_on() {
     let mut h = harness();
     let hinge = id(&h, "Hinge");
     let joint = h.app.session.doc.assembly.joints.iter().find(|j| j.id == hinge).cloned().unwrap();
-    let face_of = |side: &solidcraft_engine::doc::joints::JointOrigin| match &side.snap {
-        solidcraft_engine::doc::joints::Snap::FaceCenter { face: Some(f), .. } => f.clone(),
+    let face_of = |side: &gensolid_engine::doc::joints::JointOrigin| match &side.snap {
+        gensolid_engine::doc::joints::Snap::FaceCenter { face: Some(f), .. } => f.clone(),
         other => panic!("Hinge was picked on faces: {other:?}"),
     };
     let (face_a, face_b) = (face_of(&joint.a), face_of(&joint.b));
@@ -507,18 +507,18 @@ fn a_joint_lights_the_faces_it_was_picked_on() {
     let lit = crate::joint_references::references(&h.app, hinge);
     assert_eq!(lit.len(), 2, "one face for each side: {lit:?}");
     let st = crate::open_meshing::shown_world(&h.app);
-    let named = |sel: &solidcraft_engine::Sel| match sel {
-        solidcraft_engine::Sel::Face { body, index, .. } => {
+    let named = |sel: &gensolid_engine::Sel| match sel {
+        gensolid_engine::Sel::Face { body, index, .. } => {
             let b = st.bodies.iter().find(|b| b.name == *body).unwrap();
-            solidcraft_engine::doc::naming::face_names(b)[*index].clone()
+            gensolid_engine::doc::naming::face_names(b)[*index].clone()
         }
         other => panic!("a face, not {other:?}"),
     };
     assert_eq!((named(&lit[0]), named(&lit[1])), (face_a, face_b), "each face is the one the joint stores");
     let a_bodies = h.app.session.occurrence_bodies(&[occurrence(&h, "A:1")], false).unwrap();
     let b_bodies = h.app.session.occurrence_bodies(&[occurrence(&h, "B:1")], false).unwrap();
-    let body = |sel: &solidcraft_engine::Sel| match sel {
-        solidcraft_engine::Sel::Face { body, .. } => body.clone(),
+    let body = |sel: &gensolid_engine::Sel| match sel {
+        gensolid_engine::Sel::Face { body, .. } => body.clone(),
         _ => String::new(),
     };
     assert!(a_bodies.contains(&body(&lit[0])) && b_bodies.contains(&body(&lit[1])), "on A's body and B's body");
@@ -546,14 +546,14 @@ fn a_joint_lights_the_faces_it_was_picked_on() {
 /// A joint picked on edges lights those edges while its row is hovered, not only its faces.
 #[test]
 fn a_hovered_joint_lights_the_edges_it_was_picked_on() {
-    use solidcraft_engine::doc::joints::Snap;
+    use gensolid_engine::doc::joints::Snap;
     let mut h = harness();
     let hinge = id(&h, "Hinge");
     let st = crate::open_meshing::shown_world(&h.app);
     let edge_on = |occ: &str| {
         let bodies = h.app.session.occurrence_bodies(&[occurrence(&h, occ)], false).unwrap();
         let b = st.bodies.iter().find(|b| bodies.contains(&b.name)).unwrap();
-        solidcraft_engine::doc::naming::edge_names(b)[0].clone()
+        gensolid_engine::doc::naming::edge_names(b)[0].clone()
     };
     let (edge_a, edge_b) = (edge_on("A:1"), edge_on("B:1"));
     drop(st);
@@ -563,7 +563,7 @@ fn a_hovered_joint_lights_the_edges_it_was_picked_on() {
         side.snap = Snap::Edge { pick: cad_values::Vec3::new(0.0, 0.0, 0.0), edge: Some(edge), face: None, corner: None, axis: None };
     }
     let lit = crate::joint_references::references(&h.app, hinge);
-    assert!(lit.len() == 2 && lit.iter().all(|x| matches!(x, solidcraft_engine::Sel::Edge { .. })), "one edge for each side: {lit:?}");
+    assert!(lit.len() == 2 && lit.iter().all(|x| matches!(x, gensolid_engine::Sel::Edge { .. })), "one edge for each side: {lit:?}");
 
     let lines = |h: &Harness| crate::viewport::build_highlight(&h.app).merged().lines.len();
     let dark = lines(&h);
@@ -625,7 +625,7 @@ mod delete {
             let feature = h.app.session.doc.features.last().unwrap();
             let (id, name) = (feature.id, feature.name.clone());
             click(&mut h, &format!("timeline:{name}"));
-            assert!(h.app.session.selection.iter().any(|s| matches!(s, solidcraft_engine::Sel::Feature { id: f } if *f == id)));
+            assert!(h.app.session.selection.iter().any(|s| matches!(s, gensolid_engine::Sel::Feature { id: f } if *f == id)));
             click(&mut h, "timeline-joint:Hinge");
             assert_eq!(h.app.tree.picked_joints, [hinge], "the clicked joint is the selection; left={left}");
             assert!(h.app.session.selection.is_empty(), "the old feature must not remain a Delete target");
@@ -947,7 +947,7 @@ fn with_mate() -> Harness {
 /// tooltip; a plain joint keeps the joint icon and names its kind.
 #[test]
 fn a_constraint_row_shows_its_rule() {
-    use solidcraft_engine::doc::joints::{Constraint, JointKind};
+    use gensolid_engine::doc::joints::{Constraint, JointKind};
     let (icon, tip) = crate::dialogs_assembly::joint_look(JointKind::Planar, Some(Constraint::Mate));
     assert_eq!(icon, "constraint_mate");
     assert_eq!(tip, tr!("constrain.row_tip", rule = crate::dialogs_constrain::label(Constraint::Mate)));
@@ -956,7 +956,7 @@ fn a_constraint_row_shows_its_rule() {
     let mut icons = std::collections::BTreeSet::new();
     for c in Constraint::ALL {
         let (icon, _) = crate::dialogs_assembly::joint_look(JointKind::Rigid, Some(c));
-        assert!(!solidcraft_look::icons::SET.resolve(icon).placeholder, "{c:?}: no icon {icon}");
+        assert!(!gensolid_look::icons::SET.resolve(icon).placeholder, "{c:?}: no icon {icon}");
         icons.insert(icon);
     }
     assert_eq!(icons.len(), Constraint::ALL.len(), "each rule has its own icon");
@@ -1557,7 +1557,7 @@ fn a_weld_with_no_symbol_keeps_no_tie() {
 }
 
 /// Prints the time `worked` takes after a change that touches no weld, with the ties kept and with
-/// them forgotten each time: `cargo test -p solidcraft-ui-egui --lib weld_symbols_bench -- --ignored
+/// them forgotten each time: `cargo test -p gensolid-ui-egui --lib weld_symbols_bench -- --ignored
 /// --nocapture`. Run it in a `profiling` build for times that mean something.
 #[test]
 #[ignore = "a measure, not a check"]

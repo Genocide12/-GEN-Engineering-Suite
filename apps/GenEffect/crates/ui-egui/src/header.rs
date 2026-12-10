@@ -9,18 +9,18 @@ use crate::icons::{self, Icon};
 use crate::state::Tool;
 use crate::theme::Tokens;
 use crate::widgets;
-use crate::{Dialog, EffectcraftApp};
-use effectcraft_color::BlendMode;
-use effectcraft_engine::commands::shape_tool::{PaintKind, ToolPaint};
-use effectcraft_engine::geom::vec2 as gv2;
-use effectcraft_engine::project::{LayerId, LayerSource, PropGroup};
-use effectcraft_engine::viewer as vw;
+use crate::{Dialog, GenEffectApp};
+use geneffect_color::BlendMode;
+use geneffect_engine::commands::shape_tool::{PaintKind, ToolPaint};
+use geneffect_engine::geom::vec2 as gv2;
+use geneffect_engine::project::{LayerId, LayerSource, PropGroup};
+use geneffect_engine::viewer as vw;
 
 /// Draws the Tools bar into `rect`: brand (About), Home, the tool slots with their fly-out
 /// menus and press-and-hold picks, options for the active tool (shape paint, puppet, roto),
 /// Snapping, then Discord, GitHub, website, appearance and workspace controls. Clicks apply
 /// tool, dialog, theme and workspace changes to `app` or run their commands.
-pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut GenEffectApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let p = ui.painter().clone();
     p.rect_filled(rect, 0.0, t.header_bg);
@@ -35,14 +35,14 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// The brand mark (About) and the Home button; returns the x after them.
-fn brand_and_home(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
+fn brand_and_home(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let brand = Rect::from_min_size(pos2(x, cy - 12.0), vec2(24.0, 24.0));
     paint_logo(p, brand);
     let bresp = ui.interact(brand, egui::Id::unique("brand"), Sense::click());
-    app.auto.add_response("header.about", &bresp, "About EffectCraft");
+    app.auto.add_response("header.about", &bresp, "About GenEffect");
     widgets::focus_outline(ui, &bresp, &t);
-    if bresp.on_hover_text(tr("About EffectCraft")).clicked() {
+    if bresp.on_hover_text(tr("About GenEffect")).clicked() {
         app.dialog = Some(Dialog::About);
     }
     x += 32.0;
@@ -59,7 +59,7 @@ fn brand_and_home(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
 }
 
 /// The tool slots (with group separators after camera tools and pan-behind); returns the x after them.
-fn tool_slots(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
+fn tool_slots(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let held_id = egui::Id::unique("tool-slot-held");
     if ui.input(|i| i.pointer.any_pressed()) {
@@ -79,7 +79,7 @@ fn tool_slots(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mu
 }
 
 /// One tool slot button in `r`: select on click, Ctrl+double-click Pan Behind, and the fly-out.
-fn tool_slot(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, si: usize, slot: &[Tool], r: Rect, held_id: egui::Id) {
+fn tool_slot(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, si: usize, slot: &[Tool], r: Rect, held_id: egui::Id) {
     let t = app.tokens;
     let cur = app.ui.slot_tools.get(si).copied().unwrap_or(slot[0]);
     let active = slot.contains(&app.ui.tool);
@@ -169,7 +169,7 @@ fn tool_slot(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, si:
 }
 
 /// The fly-out menu of a multi-tool slot: right-click or press-and-hold opens it.
-fn slot_flyout(app: &mut EffectcraftApp, ui: &mut egui::Ui, si: usize, slot: &[Tool], resp: &egui::Response, held_id: egui::Id) {
+fn slot_flyout(app: &mut GenEffectApp, ui: &mut egui::Ui, si: usize, slot: &[Tool], resp: &egui::Response, held_id: egui::Id) {
     let id = resp.id;
     let held = ui.data(|d| d.get_temp::<egui::Id>(held_id)) == Some(id);
     let held_for = resp.is_pointer_button_down_on().then(|| ui.input(|i| i.pointer.press_start_time().map(|s| i.time - s))).flatten();
@@ -206,7 +206,7 @@ fn slot_flyout(app: &mut EffectcraftApp, ui: &mut egui::Ui, si: usize, slot: &[T
 }
 
 /// The ids of the selected shape layers: the options show their paint and edit it.
-fn selected_shape_layers(app: &EffectcraftApp) -> Vec<u64> {
+fn selected_shape_layers(app: &GenEffectApp) -> Vec<u64> {
     app.session
         .active_comp()
         .map(|c| {
@@ -216,16 +216,16 @@ fn selected_shape_layers(app: &EffectcraftApp) -> Vec<u64> {
 }
 
 /// Mirrors the first selected shape layer's paint into the shape tool (as in After Effects).
-fn sync_layer_paint(app: &mut EffectcraftApp, shape_layers: &[u64]) {
+fn sync_layer_paint(app: &mut GenEffectApp, shape_layers: &[u64]) {
     let Some(comp) = app.session.active_comp() else { return };
     let Some(layer) = shape_layers.first().and_then(|id| comp.layer(LayerId(*id))) else { return };
     let mut tool = app.session.state.shape_tool.clone();
-    effectcraft_engine::commands::shape_stroke::sync_tool_paint(&mut tool, layer, layer.layer_time(app.session.time()));
+    geneffect_engine::commands::shape_stroke::sync_tool_paint(&mut tool, layer, layer.layer_time(app.session.time()));
     app.session.state.shape_tool = tool;
 }
 
 /// Options for the active tool (shape creation, fill and stroke, puppet, roto); returns the x after them.
-fn tool_options_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
+fn tool_options_bar(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     // Selected shape layers: the options show their paint and edit it (as in After Effects).
     let shape_layers = selected_shape_layers(app);
     sync_layer_paint(app, &shape_layers);
@@ -254,7 +254,7 @@ fn tool_options_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Paint
 }
 
 /// The Snapping checkbox, its label and options menu; returns the x where it started.
-fn snapping_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, x: f32, cy: f32) -> f32 {
+fn snapping_toggle(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let snap = Rect::from_min_size(pos2(x, cy - 10.0), vec2(20.0, 20.0));
     // The engine owns snapping (View ▸ Snapping); the checkbox mirrors it.
@@ -272,7 +272,7 @@ fn snapping_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
 }
 
 /// Right side: community buttons, appearance and workspaces; `left` is where the tools end.
-fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, rect: Rect, left: f32, cy: f32) {
+fn right_side(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, rect: Rect, left: f32, cy: f32) {
     let t = app.tokens;
     let rx = community_buttons(app, ui, p, rect.max.x - 10.0, cy);
     let mut rx = appearance_button(app, ui, rx, cy);
@@ -284,7 +284,7 @@ fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, re
 }
 
 /// The Discord pill and the GitHub and website buttons, right to left from `rx`; returns the new `rx`.
-fn community_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut rx: f32, cy: f32) -> f32 {
+fn community_buttons(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
     // The pill fits its label (icon, gap, text) with even padding: it was a fixed 104 px with the
     // text at its left, which left a wide gap on the right (#581).
@@ -295,13 +295,13 @@ fn community_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Pain
     p.rect_filled(discord, 13.0, if dresp.hovered() { dc.gamma_multiply(1.2) } else { dc });
     icons::paint(p, Rect::from_center_size(pos2(discord.min.x + 17.0, cy), vec2(14.0, 14.0)), Icon::Chat, Color32::WHITE);
     p.galley(pos2(discord.min.x + 30.0, cy - label.size().y / 2.0), label, Color32::WHITE);
-    app.auto.add("header.discord", discord, "Join the ArtCraft Discord");
-    if dresp.on_hover_text(tr("Join the ArtCraft community on Discord")).clicked() {
+    app.auto.add("header.discord", discord, "Join the GenArt Discord");
+    if dresp.on_hover_text(tr("Join the GenArt community on Discord")).clicked() {
         let _ = app.session.execute("help.discord", json!({}));
     }
     rx = discord.min.x - 6.0;
     for (id, icon, tip, cmd) in
-        [("hdr-github", Icon::Code, "EffectCraft on GitHub", "help.github"), ("hdr-web", Icon::Globe, "EffectCraft on getartcraft.com", "help.appPage")]
+        [("hdr-github", Icon::Code, "GenEffect on GitHub", "help.github"), ("hdr-web", Icon::Globe, "GenEffect on getgenart.com", "help.appPage")]
     {
         let r = Rect::from_min_max(pos2(rx - 26.0, cy - 13.0), pos2(rx, cy + 13.0));
         if widgets::icon_button(ui, r, icon, false, &t, egui::Id::unique(id)).on_hover_text(tip).clicked() {
@@ -315,7 +315,7 @@ fn community_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Pain
 
 /// Appearance: Sync with System, Light, Dark (a monitor, sun or moon), one click to the next;
 /// returns the new `rx`.
-fn appearance_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, rx: f32, cy: f32) -> f32 {
+fn appearance_button(app: &mut GenEffectApp, ui: &mut egui::Ui, rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let (icon, mode) = match app.session.prefs.appearance.appearance_mode.as_str() {
         "auto" => (Icon::Monitor, tr("Sync with System")),
@@ -334,7 +334,7 @@ fn appearance_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, rx: f32, cy: f
 }
 
 /// The appearance button's context menu: settings and the favorite themes.
-fn appearance_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui) {
+fn appearance_menu(app: &mut GenEffectApp, ui: &mut egui::Ui) {
     let settings = ui.button(tr("Appearance Settings…"));
     app.auto.add("header.appearanceSettings", settings.rect, "Appearance Settings…");
     if settings.clicked() {
@@ -342,7 +342,7 @@ fn appearance_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui) {
         ui.close();
     }
     let favorites = app.session.prefs.appearance.favorite_themes.clone();
-    for options in [effectcraft_engine::prefs::LIGHT_THEMES, effectcraft_engine::prefs::DARK_THEMES] {
+    for options in [geneffect_engine::prefs::LIGHT_THEMES, geneffect_engine::prefs::DARK_THEMES] {
         let group: Vec<_> = options.iter().filter(|(_, id)| favorites.iter().any(|saved| saved == id)).collect();
         if !group.is_empty() {
             ui.separator();
@@ -361,7 +361,7 @@ fn appearance_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui) {
 }
 
 /// The » button with the menu of all workspaces; returns the new `rx`.
-fn workspace_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, rx: f32, cy: f32) -> f32 {
+fn workspace_menu(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let more = Rect::from_min_max(pos2(rx - 20.0, cy - 11.0), pos2(rx, cy + 11.0));
     let mresp = ui.interact(more, egui::Id::unique("ws-more"), Sense::click());
@@ -387,7 +387,7 @@ fn workspace_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
 
 /// Workspace tabs, right to left from `rx`, stopping 120 px right of `left`.
 /// After Effects 2026's order (right to left here): Default, Review, Learn, Small Screen, Standard.
-fn workspace_tabs(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut rx: f32, left: f32, cy: f32) {
+fn workspace_tabs(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut rx: f32, left: f32, cy: f32) {
     let t = app.tokens;
     let shown = ["Standard", "Small Screen", "Learn", "Review", "Default"];
     for name in shown {
@@ -426,7 +426,7 @@ fn workspace_tabs(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
 /// After Effects (#1072): a text layer from the Type tools; from the shape tools, a shape that
 /// fills the comp — into the selected shape layer's Contents, as a mask on the selected layer
 /// (any non-shape layer, or Tool Creates Mask), or as a new shape layer when neither applies.
-fn create_on_double_click(app: &EffectcraftApp, tool: Tool) -> Option<(&'static str, serde_json::Value)> {
+fn create_on_double_click(app: &GenEffectApp, tool: Tool) -> Option<(&'static str, serde_json::Value)> {
     match tool {
         // `invoke` turns empty params into an insertion point in the comp centre that starts
         // editing (#866), which is what double-clicking the Type tool should do.
@@ -454,8 +454,8 @@ fn create_on_double_click(app: &EffectcraftApp, tool: Tool) -> Option<(&'static 
                 // The box in layer space, so a moved, scaled or rotated layer still gets a
                 // comp-filling mask: all four corners are mapped, and their bounds are the
                 // smallest axis-aligned box around the comp box.
-                let ctx = effectcraft_engine::render::EvalCtx::new(&app.session.project, app.session.active_comp_id()?, comp, app.session.time());
-                let inv = ctx.layer_to_comp(l).0.inverse().unwrap_or(effectcraft_engine::geom::Mat3::IDENTITY);
+                let ctx = geneffect_engine::render::EvalCtx::new(&app.session.project, app.session.active_comp_id()?, comp, app.session.time());
+                let inv = ctx.layer_to_comp(l).0.inverse().unwrap_or(geneffect_engine::geom::Mat3::IDENTITY);
                 let (x0, y0, x1, y1) = (cw / 2.0 - w / 2.0, ch / 2.0 - h / 2.0, cw / 2.0 + w / 2.0, ch / 2.0 + h / 2.0);
                 let pts = [gv2(x0, y0), gv2(x1, y0), gv2(x1, y1), gv2(x0, y1)].map(|p| inv.apply(p));
                 let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
@@ -476,7 +476,7 @@ fn create_on_double_click(app: &EffectcraftApp, tool: Tool) -> Option<(&'static 
 
 /// The Snapping options menu beside the checkbox: After Effects' Snap Edges Extended and Snap to
 /// Features in Collapsed Compositions and Text Layers (`view.snappingOptions`).
-fn snapping_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect) {
+fn snapping_options(app: &mut GenEffectApp, ui: &mut egui::Ui, r: Rect) {
     let t = app.tokens;
     let pop = egui::Id::unique("snap-options");
     if widgets::icon_button(ui, r, Icon::ChevronDown, false, &t, egui::Id::unique("snap-options-button")).on_hover_text(tr("Snapping options")).clicked() {
@@ -496,7 +496,7 @@ fn snapping_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect) {
 }
 
 /// Set the shape tools' options (`shape.toolOptions`).
-fn tool_options(app: &mut EffectcraftApp, v: serde_json::Value) {
+fn tool_options(app: &mut GenEffectApp, v: serde_json::Value) {
     if let Err(e) = app.session.execute("shape.toolOptions", v) {
         app.ui.status = e.to_string();
     }
@@ -505,7 +505,7 @@ fn tool_options(app: &mut EffectcraftApp, v: serde_json::Value) {
 /// The Colors property of the first Gradient Fill (`gfill`) or Gradient Stroke (`gstroke`) on the
 /// shape `layers`, in contents order through nested groups: (layer, property uid). The toolbar's
 /// gradient swatch edits it in the Gradient Editor.
-fn gradient_colors(app: &EffectcraftApp, layers: &[u64], paint: &str) -> Option<(u64, u64)> {
+fn gradient_colors(app: &GenEffectApp, layers: &[u64], paint: &str) -> Option<(u64, u64)> {
     fn find(g: &PropGroup, paint: &str, depth: usize) -> Option<u64> {
         if depth >= 16 {
             return None;
@@ -527,7 +527,7 @@ fn picker_id(key: &str) -> egui::Id {
 
 /// Tool Creates Shape / Tool Creates Mask: with a shape layer selected, whether the shape tools
 /// and the Pen draw shapes into it or masks on it. Returns the next x.
-fn creates_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: f32) -> f32 {
+fn creates_buttons(app: &mut GenEffectApp, ui: &mut egui::Ui, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     for (mask, icon, tip, key) in [(false, Icon::ShapeLayer, "Tool Creates Shape", "createsShape"), (true, Icon::MaskVis, "Tool Creates Mask", "createsMask")] {
         let r = Rect::from_min_size(pos2(x, cy - 13.0), vec2(26.0, 26.0));
@@ -543,11 +543,11 @@ fn creates_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: 
 
 /// Fill and Stroke (the words open Fill Options / Stroke Options), their swatches and the
 /// Stroke Width: for new shapes, and for the selected shape layers. Returns the next x.
-fn fill_stroke_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, shape_layers: &[u64], mut x: f32, cy: f32) -> f32 {
+fn fill_stroke_options(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, shape_layers: &[u64], mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     // The selected shape layers take the colours and the width too, one undo step per picker
     // session or drag.
-    let paint = |app: &mut EffectcraftApp, key: &str, v: serde_json::Value| {
+    let paint = |app: &mut GenEffectApp, key: &str, v: serde_json::Value| {
         if shape_layers.is_empty() {
             return;
         }
@@ -626,7 +626,7 @@ fn fill_stroke_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Pa
 
 /// A Fill or Stroke kind: for new shapes, and (as in After Effects) for the selected shape
 /// layers' fills or strokes, which None switches off (#732).
-fn paint_kind(app: &mut EffectcraftApp, shape_layers: &[u64], key: &str, kind: PaintKind) {
+fn paint_kind(app: &mut GenEffectApp, shape_layers: &[u64], key: &str, kind: PaintKind) {
     let k_type = format!("{key}Type");
     tool_options(app, json!({&k_type: kind.id()}));
     if shape_layers.is_empty() {
@@ -645,7 +645,7 @@ fn paint_kind(app: &mut EffectcraftApp, shape_layers: &[u64], key: &str, kind: P
 
 /// Fill Options / Stroke Options: None, Solid Color, Linear Gradient or Radial Gradient, and the
 /// blend mode and opacity new shapes get (After Effects' dialogs, applied as they change).
-fn paint_options_popup(app: &mut EffectcraftApp, ui: &mut egui::Ui, shape_layers: &[u64], key: &str, title: &str, pos: egui::Pos2) {
+fn paint_options_popup(app: &mut GenEffectApp, ui: &mut egui::Ui, shape_layers: &[u64], key: &str, title: &str, pos: egui::Pos2) {
     let id = egui::Id::unique(("tool-paint-options", key));
     if !widgets::popup_is_open(ui, id) {
         return;
@@ -752,7 +752,7 @@ fn paint_swatch(p: &egui::Painter, r: Rect, paint: &ToolPaint, hovered: bool, t:
 
 /// Roto Brush / Refine Edge tool options: the brush Diameter (⌘/Ctrl-drag in the Layer panel
 /// sets it too, as in After Effects). Returns the next x.
-fn roto_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
+fn roto_options(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let refine = app.ui.tool.roto_kind(false).is_some_and(|k| k.starts_with("refine"));
     let o = &app.session.state.roto;
@@ -779,7 +779,7 @@ fn roto_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, 
 
 /// Puppet tool options: Mesh: Show, Expansion, Density (for new meshes and the selected
 /// layer's meshes). Returns the next x.
-fn puppet_options(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
+fn puppet_options(app: &mut GenEffectApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let o = app.session.state.puppet.clone();
     p.text(pos2(x, cy), Align2::LEFT_CENTER, tr("Mesh:"), Tokens::ui(12.0), t.text_dim);
@@ -848,7 +848,7 @@ fn workspace_label(name: &str) -> &str {
     if crate::dock::WORKSPACES.contains(&name) { crate::i18n::command_label("window.workspace", name) } else { name }
 }
 
-fn ws_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, target: &str) {
+fn ws_menu(app: &mut GenEffectApp, ui: &mut egui::Ui, target: &str) {
     for w in app.workspace_names() {
         if ui.selectable_label(app.ui.workspace == w, workspace_label(&w)).clicked() {
             app.set_workspace(&w);
@@ -885,26 +885,26 @@ fn ws_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, target: &str) {
 }
 
 /// Runs a workspace command, showing a failure in the status line as the menu bar does.
-fn run_workspace_command(app: &mut EffectcraftApp, ui: &egui::Ui, id: &str) {
+fn run_workspace_command(app: &mut GenEffectApp, ui: &egui::Ui, id: &str) {
     if let Err(e) = crate::menus::invoke(app, ui.ctx(), id, json!({})) {
         app.ui.status = e;
     }
 }
 
-/// The ArtCraft mark as supplied in `docs/brand` (the README's and getartcraft.com's logo; used
+/// The GenArt mark as supplied in `docs/brand` (the README's and getgenart.com's logo; used
 /// unmodified, see `docs/brand/LICENSE-brand.txt`).
-static ARTCRAFT_MARK: &[u8] = include_bytes!("../../../docs/brand/artcraft-mark.png");
+static GENART_MARK: &[u8] = include_bytes!("../../../docs/brand/genart-mark.png");
 
-/// The ArtCraft mark in `r` (decoded once into a mipmapped texture, so it stays crisp from the
+/// The GenArt mark in `r` (decoded once into a mipmapped texture, so it stays crisp from the
 /// 24 px Tools bar to the About dialog). Nothing is drawn if it can't be decoded.
 pub fn paint_logo(p: &egui::Painter, r: Rect) {
     let ctx = p.ctx();
-    let id = egui::Id::unique("artcraft-mark");
+    let id = egui::Id::unique("genart-mark");
     let tex = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)).unwrap_or_else(|| {
-        let tex = image::load_from_memory_with_format(ARTCRAFT_MARK, image::ImageFormat::Png).ok().map(|img| {
+        let tex = image::load_from_memory_with_format(GENART_MARK, image::ImageFormat::Png).ok().map(|img| {
             let img = img.to_rgba8();
             let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
-            ctx.load_texture("artcraft-mark", ci, egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)))
+            ctx.load_texture("genart-mark", ci, egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)))
         });
         ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
         tex
@@ -918,7 +918,7 @@ pub fn paint_logo(p: &egui::Painter, r: Rect) {
 mod tests {
     use super::*;
 
-    fn frame(app: &mut EffectcraftApp, ctx: &egui::Context, time: f64, events: Vec<egui::Event>) {
+    fn frame(app: &mut GenEffectApp, ctx: &egui::Context, time: f64, events: Vec<egui::Event>) {
         app.auto.begin_frame();
         let mut out = ctx.run_ui(
             egui::RawInput { time: Some(time), events, screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 500.0))), ..Default::default() },
@@ -940,7 +940,7 @@ mod tests {
 
     #[test]
     fn long_press_type_keeps_the_tool_until_vertical_is_selected() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = GenEffectApp::new(geneffect_engine::Session::default());
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
@@ -967,7 +967,7 @@ mod tests {
 
     #[test]
     fn every_camera_tool_is_picked_from_its_flyout() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = GenEffectApp::new(geneffect_engine::Session::default());
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
@@ -1000,7 +1000,7 @@ mod tests {
     /// Alt/Option-click cycles a Tools-bar flyout slot without opening the menu.
     #[test]
     fn alt_click_cycles_the_type_slot() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = GenEffectApp::new(geneffect_engine::Session::default());
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
@@ -1030,9 +1030,9 @@ mod tests {
     /// create a text layer: the first click was modified.
     #[test]
     fn mixed_modifier_same_frame_double_click_does_not_create() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
@@ -1060,16 +1060,16 @@ mod tests {
     /// Tools that create nothing stay quiet.
     #[test]
     fn double_clicking_creation_tools_makes_instances() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
         frame(&mut app, &ctx, 0.1, vec![]);
         let pointer = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
         // Both click pairs in one frame, as egui counts a double-click.
-        let double_click = |app: &mut EffectcraftApp, ctx: &egui::Context, t: f64, id: &str| {
+        let double_click = |app: &mut GenEffectApp, ctx: &egui::Context, t: f64, id: &str| {
             let e = app.auto.elements.iter().find(|w| w.id == id).unwrap_or_else(|| panic!("no {id}"));
             let at = egui::pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
             frame(app, ctx, t, vec![egui::Event::PointerMoved(at), pointer(at, true), pointer(at, false), pointer(at, true), pointer(at, false)]);
@@ -1112,7 +1112,7 @@ mod tests {
             assert_eq!(comp.layers.len(), 2, "a mask, not a layer");
             let p = comp.layers[0].props.prop("masks/Mask 1/path").expect("Mask 1");
             let sh = p.value.as_path().expect("a mask path");
-            let b = effectcraft_path::bounds(&[effectcraft_path::to_kurbo(sh)]).expect("bounds");
+            let b = geneffect_path::bounds(&[geneffect_path::to_kurbo(sh)]).expect("bounds");
             // The text layer is anchored top-left and centred in the comp: layer = comp - centre.
             for (got, want) in [(b.x0, -320.0), (b.y0, -180.0), (b.x1, 320.0), (b.y1, 180.0)] {
                 assert!((got - want).abs() < 1.0, "the mask fills the comp: {got} vs {want}");
@@ -1123,7 +1123,7 @@ mod tests {
         assert_eq!(app.session.active_comp().unwrap().layers.len(), 2, "the Hand tool creates nothing");
         assert!(app.ui.status.is_empty(), "{}", app.ui.status);
         // Without a comp the command fails with the status line, never a panic.
-        let mut bare = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut bare = GenEffectApp::new(geneffect_engine::Session::default());
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &bare.tokens, crate::i18n::language(&bare));
         frame(&mut bare, &ctx, 0.0, vec![]);
@@ -1136,9 +1136,9 @@ mod tests {
     /// the size of the comp, as the Rectangle does.
     #[test]
     fn double_click_ellipse_with_no_selection_makes_a_layer() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
@@ -1162,15 +1162,15 @@ mod tests {
     /// layer instead of adding to its Contents.
     #[test]
     fn double_click_masks_a_shape_layer_while_tool_creates_mask() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
         frame(&mut app, &ctx, 0.1, vec![]);
         let pointer = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-        let double_click = |app: &mut EffectcraftApp, ctx: &egui::Context, t: f64, id: &str| {
+        let double_click = |app: &mut GenEffectApp, ctx: &egui::Context, t: f64, id: &str| {
             let e = app.auto.elements.iter().find(|w| w.id == id).unwrap_or_else(|| panic!("no {id}"));
             let at = egui::pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
             frame(app, ctx, t, vec![egui::Event::PointerMoved(at), pointer(at, true), pointer(at, false), pointer(at, true), pointer(at, false)]);
@@ -1196,20 +1196,20 @@ mod tests {
 
     #[test]
     fn double_click_shape_tool_geometry_defaults() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
         frame(&mut app, &ctx, 0.1, vec![]);
         let pointer = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-        let double_click = |app: &mut EffectcraftApp, ctx: &egui::Context, t: f64, id: &str| {
+        let double_click = |app: &mut GenEffectApp, ctx: &egui::Context, t: f64, id: &str| {
             let e = app.auto.elements.iter().find(|w| w.id == id).unwrap_or_else(|| panic!("no {id}"));
             let at = egui::pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
             frame(app, ctx, t, vec![egui::Event::PointerMoved(at), pointer(at, true), pointer(at, false), pointer(at, true), pointer(at, false)]);
         };
-        let deselected = |app: &mut EffectcraftApp, ctx: &egui::Context, t: f64| {
+        let deselected = |app: &mut GenEffectApp, ctx: &egui::Context, t: f64| {
             app.session.execute("edit.deselectAll", json!({})).unwrap();
             frame(app, ctx, t, vec![]);
         };
@@ -1253,15 +1253,15 @@ mod tests {
     /// has its Stroke off.
     #[test]
     fn double_click_paints_with_the_shape_tools_fill_and_stroke() {
-        let mut s = effectcraft_engine::Session::default();
+        let mut s = geneffect_engine::Session::default();
         s.execute("comp.new", json!({"width": 640, "height": 360, "duration": 2})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = GenEffectApp::new(s);
         let ctx = egui::Context::default();
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         frame(&mut app, &ctx, 0.0, vec![]);
         frame(&mut app, &ctx, 0.1, vec![]);
         let pointer = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-        let double_click = |app: &mut EffectcraftApp, ctx: &egui::Context, t: f64, id: &str| {
+        let double_click = |app: &mut GenEffectApp, ctx: &egui::Context, t: f64, id: &str| {
             let e = app.auto.elements.iter().find(|w| w.id == id).unwrap_or_else(|| panic!("no {id}"));
             let at = egui::pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
             frame(app, ctx, t, vec![egui::Event::PointerMoved(at), pointer(at, true), pointer(at, false), pointer(at, true), pointer(at, false)]);

@@ -63,7 +63,7 @@ pub(super) fn image_session() -> Session {
     }
     .unwrap();
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "dot.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
+    s.execute("document.open", &json!({"name": "dot.png", "dataBase64": genvector_format::base64_encode(&png)})).unwrap();
     s
 }
 
@@ -88,7 +88,7 @@ fn every_option_changes_the_output() {
     changed(&mut s, json!({"responsive": true}), &|o| !o.contains(" width=\"200\"") && o.contains("viewBox=\"0 0 200 100\""));
     changed(&mut s, json!({"useArtboards": false}), &|o| !o.contains("viewBox=\"0 0 200 100\""));
     changed(&mut s, json!({"metadata": true}), &|o| o.contains("<metadata>") && o.contains("<dc:format>image/svg+xml</dc:format>"));
-    changed(&mut s, json!({"preserveEditing": true}), &|o| o.contains(vectorcraft_svg::EDITING_NS));
+    changed(&mut s, json!({"preserveEditing": true}), &|o| o.contains(genvector_svg::EDITING_NS));
     s.execute("text.create", &json!({"x": 20, "y": 80, "text": "Hi"})).unwrap();
     let with_text = svg(&mut s, json!({}));
     assert!(with_text.contains("<text"));
@@ -141,7 +141,7 @@ fn svg_export_writes_width_height_with_the_requested_unit() {
             for p in [json!({"units": unit, "decimals": decimals}), json!({"svg": {"units": unit, "decimals": decimals}})] {
                 let out = svg(&mut s, p);
                 assert!(out.contains(&format!("{unit}\"")) && out.contains("viewBox=\"0 0 200 100\""), "{unit}:\n{out}");
-                let back = vectorcraft_svg::import(&out).unwrap();
+                let back = genvector_svg::import(&out).unwrap();
                 let rect = back.artboards[0].rect;
                 assert!((rect.width() - 200.0).abs() < 0.001 && (rect.height() - 100.0).abs() < 0.001, "{unit}: {rect:?}\n{out}");
             }
@@ -152,7 +152,7 @@ fn svg_export_writes_width_height_with_the_requested_unit() {
     assert!(svg(&mut s, json!({"units": "mm", "decimals": 1})).contains("x=\"10.1\""), "coordinate precision is unchanged");
     // Omitted units retain main's document-unit save behavior, including serialized defaults.
     s.execute("document.setUnits", &json!({"units": "millimeters"})).unwrap();
-    let defaults = serde_json::to_value(vectorcraft_svg::ExportOptions::default()).unwrap();
+    let defaults = serde_json::to_value(genvector_svg::ExportOptions::default()).unwrap();
     assert!(svg(&mut s, json!({"svg": defaults})).contains("mm\""));
     for p in [json!({"units": "px"}), json!({"svg": {"units": "px"}})] {
         assert_eq!(svg(&mut s, p), plain, "explicit pixels override physical document units");
@@ -221,7 +221,7 @@ fn preserve_editing_reopens_the_native_document() {
     let mut s = session(2);
     s.execute("artboard.setProps", &json!({"index": 1, "name": "Back"})).unwrap();
     let text = svg(&mut s, json!({"preserveEditing": true}));
-    let r = s.execute("document.open", &json!({"name": "both.svg", "dataBase64": vectorcraft_format::base64_encode(text.as_bytes())})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "both.svg", "dataBase64": genvector_format::base64_encode(text.as_bytes())})).unwrap();
     assert_eq!(r["format"], "svg");
     let doc = &s.doc().unwrap().doc;
     assert_eq!(doc.artboards.len(), 2, "both artboards came back");
@@ -229,7 +229,7 @@ fn preserve_editing_reopens_the_native_document() {
     assert_eq!(doc.title, "both.svg");
     // Without it the SVG is imported (one artboard).
     let text = svg(&mut s, json!({}));
-    s.execute("document.open", &json!({"name": "plain.svg", "dataBase64": vectorcraft_format::base64_encode(text.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "plain.svg", "dataBase64": genvector_format::base64_encode(text.as_bytes())})).unwrap();
     assert_eq!(s.doc().unwrap().doc.artboards.len(), 1);
 }
 
@@ -306,12 +306,12 @@ fn save_writes_svg_and_remembers_its_options() {
     s.execute("shape.ellipse", &json!({"x": 100, "y": 10, "width": 30, "height": 30})).unwrap();
     s.execute("document.save", &json!({})).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains("<style>") && vectorcraft_testkit::svg_shapes(&text) == 2, "Save reuses the options: {text}");
+    assert!(text.contains("<style>") && genvector_testkit::svg_shapes(&text) == 2, "Save reuses the options: {text}");
     assert!(s.execute("document.save", &json!({"path": dir.join("x.png").to_string_lossy()})).is_err(), "PNG is an export");
     // A native save switches back.
-    let native = dir.join("doc.vectorcraft").to_string_lossy().to_string();
+    let native = dir.join("doc.genvector").to_string_lossy().to_string();
     s.execute("document.save", &json!({"path": native})).unwrap();
-    assert!(vectorcraft_format::sniff(&std::fs::read(&native).unwrap()));
+    assert!(genvector_format::sniff(&std::fs::read(&native).unwrap()));
     assert_eq!(
         Value::Object(s.doc().unwrap().save_options.clone()),
         json!({"pdfCompatible":true}),
@@ -325,7 +325,7 @@ fn formats_list_the_svg_options_with_their_defaults() {
     let mut s = Session::new();
     let r = s.execute("document.formats", &json!({})).unwrap();
     let svg = r["formats"].as_array().unwrap().iter().find(|f| f["id"] == "svg").unwrap();
-    let defaults = serde_json::to_value(vectorcraft_svg::ExportOptions::default()).unwrap();
+    let defaults = serde_json::to_value(genvector_svg::ExportOptions::default()).unwrap();
     for (k, v) in defaults.as_object().unwrap() {
         assert_eq!(&svg["options"][k]["default"], v, "{k}");
     }
@@ -338,7 +338,7 @@ fn formats_list_the_svg_options_with_their_defaults() {
 fn fewer_tspans_reaches_the_writer() {
     let mut s = Session::new();
     let src = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text x="10" y="40" font-size="12">plain <tspan fill="#ff0000">red</tspan> plain</text></svg>"##;
-    s.execute("document.open", &json!({"name": "two-runs.svg", "dataBase64": vectorcraft_format::base64_encode(src.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "two-runs.svg", "dataBase64": genvector_format::base64_encode(src.as_bytes())})).unwrap();
     let placed = |svg: &str| svg.matches("<tspan x=").count();
     assert_eq!(placed(&svg(&mut s, json!({}))), 3, "a tspan per style run");
     assert_eq!(placed(&svg(&mut s, json!({"fewerTspans": true}))), 1, "a tspan per line");
@@ -346,8 +346,8 @@ fn fewer_tspans_reaches_the_writer() {
 
 /// Gunzip SVGZ bytes.
 fn gunzip(bytes: &[u8]) -> String {
-    assert!(vectorcraft_svg::is_svgz(bytes), "gzip magic");
-    vectorcraft_svg::text_of(bytes).unwrap().into_owned()
+    assert!(genvector_svg::is_svgz(bytes), "gzip magic");
+    genvector_svg::text_of(bytes).unwrap().into_owned()
 }
 
 #[test]
@@ -356,7 +356,7 @@ fn svgz_is_the_svg_export_gzipped() {
     let opts = json!({"styling": "css", "range": "2"});
     let mut p = opts.clone();
     p["format"] = json!("svgz");
-    let svgz = vectorcraft_format::base64_decode(s.execute("document.serialize", &p).unwrap()["dataBase64"].as_str().unwrap()).unwrap();
+    let svgz = genvector_format::base64_decode(s.execute("document.serialize", &p).unwrap()["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(gunzip(&svgz), svg(&mut s, opts));
     // The format comes from the extension too, and Save writes it.
     let dir = tmp_dir("svgz");
@@ -376,25 +376,25 @@ fn svgz_opens_and_pastes_like_svg() {
     s.execute("shape.ellipse", &json!({"x": 100, "y": 20, "width": 40, "height": 30})).unwrap();
     let text = svg(&mut s, json!({}));
     let open = |s: &mut Session, name: &str, bytes: &[u8]| {
-        s.execute("document.open", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+        s.execute("document.open", &json!({"name": name, "dataBase64": genvector_format::base64_encode(bytes)})).unwrap();
         let mut doc = (*s.doc().unwrap().doc).clone();
         doc.title.clear();
-        vectorcraft_format::save(&doc, false)
+        genvector_format::save(&doc, false)
     };
     let plain = open(&mut s, "a.svg", text.as_bytes());
     // Detected by the magic bytes whatever the name says.
-    assert_eq!(open(&mut s, "a.svg", &vectorcraft_svg::compress(&text)), plain);
-    assert_eq!(open(&mut s, "a.svgz", &vectorcraft_svg::compress(&text)), plain);
-    let r = s.execute("clipboard.importSvg", &json!({"dataBase64": vectorcraft_format::base64_encode(&vectorcraft_svg::compress(&text))})).unwrap();
+    assert_eq!(open(&mut s, "a.svg", &genvector_svg::compress(&text)), plain);
+    assert_eq!(open(&mut s, "a.svgz", &genvector_svg::compress(&text)), plain);
+    let r = s.execute("clipboard.importSvg", &json!({"dataBase64": genvector_format::base64_encode(&genvector_svg::compress(&text))})).unwrap();
     assert_eq!(r["count"], 2);
-    assert!(s.execute("document.open", &json!({"name": "bad.svgz", "dataBase64": vectorcraft_format::base64_encode(&[0x1f, 0x8b, 1, 2])})).is_err());
+    assert!(s.execute("document.open", &json!({"name": "bad.svgz", "dataBase64": genvector_format::base64_encode(&[0x1f, 0x8b, 1, 2])})).is_err());
 }
 
 #[test]
 fn svg_darkness_preserves_source_model_and_gradient_appearance() {
     use craft_geom::Rect;
-    use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-    use vectorcraft_doc::{ColorMode, Effect};
+    use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+    use genvector_doc::{ColorMode, Effect};
     for kind in ["rgb", "cmykSource", "gradient", "cmykDocument"] {
         let mut s = session(1);
         s.edit("paint source", |d, _| {
@@ -427,10 +427,10 @@ fn svg_darkness_preserves_source_model_and_gradient_appearance() {
         } else {
             assert!(text.contains("<image"), "{kind}: the shadow must preserve rendered appearance");
         }
-        let back = vectorcraft_svg::import(&text).unwrap();
+        let back = genvector_svg::import(&text).unwrap();
         let region = Rect::new(0.0, 0.0, 200.0, 100.0);
-        let expected = vectorcraft_render::Renderer::new().render_region(&native, region, 1.0, true);
-        let actual = vectorcraft_render::Renderer::new().render_region(&back, region, 1.0, true);
+        let expected = genvector_render::Renderer::new().render_region(&native, region, 1.0, true);
+        let actual = genvector_render::Renderer::new().render_region(&back, region, 1.0, true);
         for x in 80..115 {
             let (a, b) = (actual.pixel(x, 30), expected.pixel(x, 30));
             let diffs: Vec<u8> = a.iter().zip(b).map(|(a, b)| a.abs_diff(b)).collect();
@@ -446,7 +446,7 @@ fn svg_darkness_uses_rendered_shadow_in_non_srgb_working_space() {
     if !crate::tests::in_own_process("cmd::fileio::tests_svg::svg_darkness_uses_rendered_shadow_in_non_srgb_working_space") {
         return;
     }
-    use vectorcraft_color::{Color, Paint, cms};
+    use genvector_color::{Color, Paint, cms};
     let settings = cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..Default::default() };
     cms::set_active(&settings).unwrap();
     assert!(!cms::active().rgb_is_srgb());
@@ -456,7 +456,7 @@ fn svg_darkness_uses_rendered_shadow_in_non_srgb_working_space() {
         let n = d.node_mut(id).unwrap();
         n.appearance.fill_mut().unwrap().paint = Paint::solid(Color::rgb(0.8, 0.4, 0.2));
         n.appearance.items.retain(|i| i.is_fill());
-        n.appearance.effects = vec![vectorcraft_doc::Effect {
+        n.appearance.effects = vec![genvector_doc::Effect {
             id: "stylize.dropShadow".into(),
             visible: true,
             params: json!({"shade":"darkness","darkness":25,"x":60,"y":0,"blur":0,"opacity":100,"mode":"normal"}),
@@ -465,12 +465,12 @@ fn svg_darkness_uses_rendered_shadow_in_non_srgb_working_space() {
     })
     .unwrap();
     let region = craft_geom::Rect::new(0.0, 0.0, 200.0, 100.0);
-    let expected = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 1.0, true);
+    let expected = genvector_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 1.0, true);
     let text = svg(&mut s, json!({}));
     assert!(text.contains("<image"), "a non-sRGB source must preserve its adjusted rendered colors");
     cms::set_active(&cms::ColorSettings::default()).unwrap();
-    let back = vectorcraft_svg::import(&text).unwrap();
-    let actual = vectorcraft_render::Renderer::new().render_region(&back, region, 1.0, true);
+    let back = genvector_svg::import(&text).unwrap();
+    let actual = genvector_render::Renderer::new().render_region(&back, region, 1.0, true);
     for x in 80..115 {
         let (a, b) = (actual.pixel(x, 30), expected.pixel(x, 30));
         let diffs: Vec<u8> = a.iter().zip(b).map(|(a, b)| a.abs_diff(b)).collect();
@@ -485,13 +485,13 @@ fn svg_darkness_uses_rendered_shadow_in_non_srgb_working_space() {
 #[test]
 fn svg_round_trip_preserves_document_units() {
     // (unit name the engine accepts, expected unit after re-import)
-    let cases: &[(&str, vectorcraft_doc::Unit)] = &[
-        ("millimeters", vectorcraft_doc::Unit::Millimeters),
-        ("centimeters", vectorcraft_doc::Unit::Centimeters),
-        ("inches", vectorcraft_doc::Unit::Inches),
-        ("picas", vectorcraft_doc::Unit::Picas),
+    let cases: &[(&str, genvector_doc::Unit)] = &[
+        ("millimeters", genvector_doc::Unit::Millimeters),
+        ("centimeters", genvector_doc::Unit::Centimeters),
+        ("inches", genvector_doc::Unit::Inches),
+        ("picas", genvector_doc::Unit::Picas),
         // Points and pixels both serialise as bare user-unit numbers, so both import as Pixels.
-        ("pixels", vectorcraft_doc::Unit::Pixels),
+        ("pixels", genvector_doc::Unit::Pixels),
     ];
     for (name, expected) in cases {
         let mut s = Session::new();
@@ -500,13 +500,13 @@ fn svg_round_trip_preserves_document_units() {
         let r = s.execute("document.serialize", &json!({"format": "svg"})).unwrap();
         let svg_text = r["text"].as_str().unwrap();
         match *expected {
-            vectorcraft_doc::Unit::Millimeters => assert!(svg_text.contains("mm\""), "mm suffix missing: {svg_text}"),
-            vectorcraft_doc::Unit::Centimeters => assert!(svg_text.contains("cm\""), "cm suffix missing: {svg_text}"),
-            vectorcraft_doc::Unit::Inches => assert!(svg_text.contains("in\""), "in suffix missing: {svg_text}"),
-            vectorcraft_doc::Unit::Picas => assert!(svg_text.contains("pc\""), "pc suffix missing: {svg_text}"),
+            genvector_doc::Unit::Millimeters => assert!(svg_text.contains("mm\""), "mm suffix missing: {svg_text}"),
+            genvector_doc::Unit::Centimeters => assert!(svg_text.contains("cm\""), "cm suffix missing: {svg_text}"),
+            genvector_doc::Unit::Inches => assert!(svg_text.contains("in\""), "in suffix missing: {svg_text}"),
+            genvector_doc::Unit::Picas => assert!(svg_text.contains("pc\""), "pc suffix missing: {svg_text}"),
             _ => {}
         }
-        let b64 = vectorcraft_format::base64_encode(svg_text.as_bytes());
+        let b64 = genvector_format::base64_encode(svg_text.as_bytes());
         s.execute("document.open", &json!({"name": "test.svg", "dataBase64": b64})).unwrap();
         let doc_state = s.doc().unwrap();
         assert_eq!(doc_state.doc.units, *expected, "unit mismatch after round-trip for '{name}'");
@@ -519,7 +519,7 @@ fn svg_round_trip_preserves_document_units() {
     let r = s.execute("document.serialize", &json!({"format": "svg"})).unwrap();
     let svg_text = r["text"].as_str().unwrap();
     assert!(svg_text.contains("width=\"200\" height=\"100\""), "{svg_text}");
-    let b64 = vectorcraft_format::base64_encode(svg_text.as_bytes());
+    let b64 = genvector_format::base64_encode(svg_text.as_bytes());
     s.execute("document.open", &json!({"name": "test.svg", "dataBase64": b64})).unwrap();
-    assert_eq!(s.doc().unwrap().doc.units, vectorcraft_doc::Unit::Pixels);
+    assert_eq!(s.doc().unwrap().doc.units, genvector_doc::Unit::Pixels);
 }

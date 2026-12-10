@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use craft_geom::{Anchor, FillRule, PathData, SubPath, shapes};
 use kurbo::{Affine, BezPath, Point, Rect};
-use vectorcraft_doc::{Node, NodeId, NodeKind};
+use genvector_doc::{Node, NodeId, NodeKind};
 
 use super::*;
 
@@ -75,17 +75,17 @@ fn paths_inside_groups_and_compound_paths_are_collected_and_other_kinds_are_name
 
     // A path with a live effect is cut along its own line, with a warning; a hidden effect counts for nothing.
     let mut roughened = square(14, 0.0, 0.0, 10.0);
-    let effect = |visible| vectorcraft_doc::Effect { id: "distort.roughen".into(), params: serde_json::Value::Null, visible };
-    roughened.appearance = vectorcraft_doc::Appearance { effects: vec![effect(false)], ..Default::default() }.into();
+    let effect = |visible| genvector_doc::Effect { id: "distort.roughen".into(), params: serde_json::Value::Null, visible };
+    roughened.appearance = genvector_doc::Appearance { effects: vec![effect(false)], ..Default::default() }.into();
     assert!(collect(&[&roughened], 0.1).unwrap().warnings.is_empty());
-    roughened.appearance = vectorcraft_doc::Appearance { effects: vec![effect(true)], ..Default::default() }.into();
+    roughened.appearance = genvector_doc::Appearance { effects: vec![effect(true)], ..Default::default() }.into();
     let design = collect(&[&roughened], 0.1).unwrap();
     assert_eq!(design.paths.len(), 1);
     assert!(design.warnings.iter().any(|w| w.starts_with("effects")), "{:?}", design.warnings);
 
     // An enabled opacity mask leaves the path whole, with one warning for all masked paths.
     let mut masked = square(15, 0.0, 0.0, 10.0);
-    let mut mask = vectorcraft_doc::OpacityMask::new(square(16, 2.0, 2.0, 4.0), true);
+    let mut mask = genvector_doc::OpacityMask::new(square(16, 2.0, 2.0, 4.0), true);
     masked.extras_mut().mask = Some(Box::new(mask.clone()));
     let mut other_masked = square(17, 20.0, 0.0, 10.0);
     other_masked.extras_mut().mask = Some(Box::new(mask.clone()));

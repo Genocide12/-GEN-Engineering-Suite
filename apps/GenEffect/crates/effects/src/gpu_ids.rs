@@ -1,4 +1,4 @@
-//! Effect ids the GPU compositor (`effectcraft-gpu`) implements, one group per kernel module
+//! Effect ids the GPU compositor (`geneffect-gpu`) implements, one group per kernel module
 //! (`fx_color` uses [`COLOR`], and so on; [`DIRECT`] are dispatched in `effects.rs` itself).
 //! The registry's GPU badges come from these groups ([`crate::is_gpu_effect`]).
 

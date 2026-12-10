@@ -181,7 +181,7 @@ impl Session {
         let inv = pw.inverse();
         // Anchors and handles into the parent's space.
         let pts: Vec<(Point, Point, Point)> = pen.points.iter().map(|(p, i, o)| (inv * *p, inv * (*p + *i), inv * (*p + *o))).collect();
-        let mut path = figcraft_geom::BezPath::new();
+        let mut path = genfig_geom::BezPath::new();
         for (k, (p, _, _)) in pts.iter().enumerate() {
             if k == 0 {
                 path.move_to(*p);
@@ -195,7 +195,7 @@ impl Session {
             path.curve_to(last.2, first.1, first.0);
             path.close_path();
         }
-        use figcraft_geom::Shape;
+        use genfig_geom::Shape;
         let bb = path.bounding_box();
         path.apply_affine(Affine::translate((-bb.x0, -bb.y0)));
         let mut net = VectorNetwork::from_path(&path);
@@ -220,7 +220,7 @@ impl Session {
                 let id = doc.alloc_id();
                 let mut n = Node::new(id, NodeKind::Vector { network: VectorNetwork::default().into() }, "Vector", 0.0, 0.0);
                 n.fills.clear();
-                n.strokes = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+                n.strokes = vec![genfig_color::Paint::solid(genfig_color::Color::BLACK)];
                 n.stroke.align = StrokeAlign::Center;
                 doc.insert(n, parent, None)?;
                 id
@@ -232,7 +232,7 @@ impl Session {
         n.height = bb.height();
         n.transform = Affine::translate((bb.x0, bb.y0));
         if pen.closed && n.fills.is_empty() {
-            n.fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::DEFAULT_SHAPE)];
+            n.fills = vec![genfig_color::Paint::solid(genfig_color::Color::DEFAULT_SHAPE)];
         }
         ds.selection = vec![id];
         ds.revision += 1;
@@ -349,7 +349,7 @@ impl Session {
     /// The tip the ink cursor (`Cursor::Ink`) shows at page point `p` at `zoom` (screen pixels per page
     /// unit): the colour a stroke started there takes and its width on screen, or for the Eraser no
     /// colour and the width it reaches. `None` for the other tools.
-    pub fn ink_tip(&self, p: figcraft_geom::Point, zoom: f64) -> Option<(Option<figcraft_color::Color>, f64)> {
+    pub fn ink_tip(&self, p: genfig_geom::Point, zoom: f64) -> Option<(Option<genfig_color::Color>, f64)> {
         let tool = self.tool.tool;
         if tool == ToolId::Eraser {
             return Some((None, 2.0 * self.tool.board.eraser_reach()));
@@ -361,7 +361,7 @@ impl Session {
 
     /// The colour a Pencil stroke starting at `p` will have: the one chosen for it, else (it goes
     /// into the frame under `p`, else the page) white when that is dark (`pencil_color`).
-    pub(super) fn pencil_color_at(&self, p: figcraft_geom::Point) -> Result<figcraft_color::Color> {
+    pub(super) fn pencil_color_at(&self, p: genfig_geom::Point) -> Result<genfig_color::Color> {
         if let Some(c) = self.tool.pencil_ink.color {
             return Ok(c);
         }
@@ -383,7 +383,7 @@ const INK_ACCURACY_PX: f64 = 0.75;
 /// A smooth curve through the samples of an ink stroke drawn at `zoom` (screen pixels per page
 /// unit), the hand's tremor and the pixel grid taken out so they leave no kinks (#3224), its sharp
 /// turns kept and nothing shooting off where the stroke turns back or runs nearly straight (#1741).
-pub(super) fn fitted_ink_path(points: &[Point], zoom: f64) -> figcraft_geom::BezPath {
+pub(super) fn fitted_ink_path(points: &[Point], zoom: f64) -> genfig_geom::BezPath {
     let px = 1.0 / if zoom.is_finite() && zoom > 1e-6 { zoom } else { 1.0 };
-    figcraft_geom::smooth_stroke(points, INK_SPACING_PX * px, INK_SMOOTHING_PX * px, INK_ACCURACY_PX * px)
+    genfig_geom::smooth_stroke(points, INK_SPACING_PX * px, INK_SMOOTHING_PX * px, INK_ACCURACY_PX * px)
 }

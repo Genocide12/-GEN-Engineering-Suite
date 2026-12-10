@@ -2,7 +2,7 @@
 //! moved a depth through the sheet, end to end again; and a closed profile moved the same way,
 //! which also joins the corner where it closes (a lip's band edge).
 //!
-//! Not upstream (SolidCraft's contour flange orientation, #6790, moved into the kernel,
+//! Not upstream (GenSolid's contour flange orientation, #6790, moved into the kernel,
 //! docs/layers.md §1).
 //!
 //! References: W. Tiller, E. G. Hanson, "Offsets of Two-Dimensional Profiles", IEEE Computer
@@ -18,7 +18,7 @@ use std::f64::consts::TAU;
 
 use cad_values::Seg2;
 use cad_values::Vec2;
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// Why a contour profile has no surfaces at the depth asked: an application words it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

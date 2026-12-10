@@ -46,7 +46,7 @@
   "sources": [],
   "traced_ops": [],
   "ungraded": [
-    "construction: SolidCraft computes it"
+    "construction: GenSolid computes it"
   ],
   "what": "the point where three slanted planes meet",
   "why_not": [

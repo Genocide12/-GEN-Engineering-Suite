@@ -2356,7 +2356,7 @@ mod tests {
     use super::*;
     use solidcore::blend::fillet_executive::p2::{with_temporary_radius_change, TemporaryRadiusChange};
 
-    /// tangency-labs/solidcraft#18634: `set_params_short_box_regression`'s 1e-3 box at
+    /// tangency-labs/gensolid#18634: `set_params_short_box_regression`'s 1e-3 box at
     /// (1e6, -1e6, 0) was refused by its constructor (status 1001), as main's
     /// position-scaled degeneracy floor refused sides up to about 1e-9 times the
     /// coordinate. It now builds, and the case's result is the one the same box gets at

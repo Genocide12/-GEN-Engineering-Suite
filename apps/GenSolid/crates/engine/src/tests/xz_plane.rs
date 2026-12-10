@@ -3,7 +3,7 @@
 //! normal −Y; opening one keeps its geometry exactly where it was saved.
 
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::run;
 use crate::*;
@@ -64,9 +64,9 @@ fn positive_extrude_from_xz_goes_plus_y() {
 
 #[test]
 fn format_5_xz_design_opens_where_it_was_saved() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-xz78-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-xz78-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("old-xz.solidcraft");
+    let path = dir.join("old-xz.gensolid");
     let mut s = Session::default();
     build(&mut s);
     // This fixture edits the historical JSON metadata directly; request JSON explicitly.
@@ -75,7 +75,7 @@ fn format_5_xz_design_opens_where_it_was_saved() {
     // normal −Y), which is what a build before format 6 wrote and evaluated.
     let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert!(v.to_string().contains("\"XZ\""), "the saved design names the XZ plane");
-    v["format"] = Value::from("solidcraft/5");
+    v["format"] = Value::from("gensolid/5");
     std::fs::write(&path, v.to_string()).unwrap();
 
     let mut old = Session::default();
@@ -88,10 +88,10 @@ fn format_5_xz_design_opens_where_it_was_saved() {
     expect(&bodies(&mut old), &want);
 
     // Saving the migrated design writes the current format and keeps the geometry.
-    let resaved = dir.join("resaved.solidcraft");
+    let resaved = dir.join("resaved.gensolid");
     run(&mut old, "file.save_as", json!({"path": resaved.to_string_lossy(), "format": "json"}));
     let text = std::fs::read_to_string(&resaved).unwrap();
-    assert!(text.contains(&format!("\"solidcraft/{}\"", solidcraft_doc::format::FORMAT)), "resaved at the current format");
+    assert!(text.contains(&format!("\"gensolid/{}\"", gensolid_doc::format::FORMAT)), "resaved at the current format");
     let mut again = Session::default();
     run(&mut again, "doc.open", json!({"path": resaved.to_string_lossy()}));
     expect(&bodies(&mut again), &want);

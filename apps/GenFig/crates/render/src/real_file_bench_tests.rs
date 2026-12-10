@@ -1,14 +1,14 @@
-//! Navigation timings in a real file named by `FIGCRAFT_BENCH_FILE` (a `.fig` or anything
-//! `figcraft-format` opens), page by page, through `Retained` as the canvas renders. Run in release:
-//! `FIGCRAFT_BENCH_FILE=big.fig cargo test --release -p figcraft-render --lib real_file_timings -- --ignored --nocapture`.
-//! `FIGCRAFT_BENCH_PAGES` (names separated by `|`) picks the pages; the default is the file's
+//! Navigation timings in a real file named by `GENFIG_BENCH_FILE` (a `.fig` or anything
+//! `genfig-format` opens), page by page, through `Retained` as the canvas renders. Run in release:
+//! `GENFIG_BENCH_FILE=big.fig cargo test --release -p genfig-render --lib real_file_timings -- --ignored --nocapture`.
+//! `GENFIG_BENCH_PAGES` (names separated by `|`) picks the pages; the default is the file's
 //! largest six. Each page is shown fitted, then zoomed in twice, panned and zoomed out, like the
 //! canvas's Shift+1, Ctrl+= and arrow keys; then fitted again (the images decoded by then).
 
 use std::sync::Arc;
 use std::time::Instant;
 
-use figcraft_doc::{Document, NodeId};
+use genfig_doc::{Document, NodeId};
 
 use crate::image_stats::{self, Step};
 use crate::{Options, Retained, View};
@@ -42,17 +42,17 @@ fn ms(t: Instant) -> f64 {
 }
 
 #[test]
-#[ignore = "timing: needs FIGCRAFT_BENCH_FILE; run in release with --ignored --nocapture"]
+#[ignore = "timing: needs GENFIG_BENCH_FILE; run in release with --ignored --nocapture"]
 fn real_file_timings() {
-    let Ok(path) = std::env::var("FIGCRAFT_BENCH_FILE") else {
-        println!("FIGCRAFT_BENCH_FILE is not set: nothing to time");
+    let Ok(path) = std::env::var("GENFIG_BENCH_FILE") else {
+        println!("GENFIG_BENCH_FILE is not set: nothing to time");
         return;
     };
     let t = Instant::now();
     let bytes = std::fs::read(&path).unwrap();
     let read_ms = ms(t);
     let t = Instant::now();
-    let (doc, notes) = figcraft_format::fig::import(&bytes, "bench").unwrap();
+    let (doc, notes) = genfig_format::fig::import(&bytes, "bench").unwrap();
     let import_ms = ms(t);
     drop(bytes);
     println!(
@@ -65,7 +65,7 @@ fn real_file_timings() {
     let doc = Arc::new(doc);
     let named: Vec<(String, NodeId, usize)> =
         doc.pages.iter().filter_map(|p| doc.node(*p).map(|n| (n.name.clone(), *p, doc.subtree(*p).len()))).collect();
-    let wanted: Vec<(String, NodeId, usize)> = match std::env::var("FIGCRAFT_BENCH_PAGES") {
+    let wanted: Vec<(String, NodeId, usize)> = match std::env::var("GENFIG_BENCH_PAGES") {
         Ok(list) => list.split('|').filter_map(|name| named.iter().find(|(n, _, _)| n == name).cloned()).collect(),
         Err(_) => {
             let mut by_size = named.clone();

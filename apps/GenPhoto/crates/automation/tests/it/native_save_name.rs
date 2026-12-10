@@ -1,6 +1,6 @@
 //! Save As must store the new filename in the native manifest, not just the in-session tab name.
 
-use photocraft_automation::{Headless, files};
+use genphoto_automation::{Headless, files};
 use serde_json::json;
 
 #[test]
@@ -56,7 +56,7 @@ fn native_save_preserves_backslashes_in_the_written_filename() {
 
     files::save(doc, &path, None, &Default::default(), None).unwrap();
 
-    let manifest = photocraft_format::read_manifest(&std::fs::read(&path).unwrap()).unwrap();
+    let manifest = genphoto_format::read_manifest(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(manifest.document.name, filename);
     assert_eq!(files::open(&path).unwrap().document.name, filename);
     assert_eq!(doc.name, "Original", "saving a snapshot must not rename the source");

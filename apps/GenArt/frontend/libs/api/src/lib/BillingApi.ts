@@ -46,7 +46,7 @@ export class BillingApi extends ApiManager {
     maybeReferralUsername?: string;
     maybeReferralCode?: string;
   }): Promise<ApiResponse<{ stripeCheckoutRedirectUrl: string }>> {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_artcraft/user_signup_subscription_checkout`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_genart/user_signup_subscription_checkout`;
 
     return await this.post<
       {
@@ -97,7 +97,7 @@ export class BillingApi extends ApiManager {
     plan: string;
     cadence: "yearly" | "monthly";
   }): Promise<ApiResponse<{ stripeCheckoutRedirectUrl: string }>> {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_artcraft/checkout/subscription`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_genart/checkout/subscription`;
 
     return await this.post<
       { plan: string; cadence: string },
@@ -135,7 +135,7 @@ export class BillingApi extends ApiManager {
     plan: string;
     cadence: "yearly" | "monthly";
   }): Promise<ApiResponse<{ stripePortalUrl: string }>> {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_artcraft/portal/switch_plan`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_genart/portal/switch_plan`;
 
     return await this.post<
       { plan: string; cadence: string },
@@ -171,7 +171,7 @@ export class BillingApi extends ApiManager {
   }: {
     creditsPack: string;
   }): Promise<ApiResponse<{ stripeCheckoutRedirectUrl: string }>> {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_artcraft/checkout/credits_pack`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_genart/checkout/credits_pack`;
 
     return await this.post<
       { credits_pack: string },
@@ -204,7 +204,7 @@ export class BillingApi extends ApiManager {
   public async GetPortalUrl(): Promise<
     ApiResponse<{ stripePortalUrl: string }>
   > {
-    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_artcraft/portal/manage_plan`;
+    const endpoint = `${this.getApiSchemeAndHost()}/v1/stripe_genart/portal/manage_plan`;
 
     return await this.post<
       Record<string, never>,

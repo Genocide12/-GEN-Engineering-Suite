@@ -7,9 +7,9 @@
 
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Vec2;
 
 use crate::Session;
 
@@ -20,7 +20,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
     }
 }
 
-fn sketch(s: &Session) -> solidcraft_sketch::Sketch {
+fn sketch(s: &Session) -> gensolid_sketch::Sketch {
     s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
 }
 
@@ -157,13 +157,13 @@ fn a_tube_keeps_its_bore_when_its_inner_diameter_changes() {
         assert!((volume / (100.0 * area) - 1.0).abs() < 0.001, "{m}");
         let body = &s.model.state().bodies[0].body;
         assert_eq!(
-            body.classify_point(solidcraft_kernel::api::record::Vec3::new(0.0, 0.0, 50.0)).unwrap(),
-            solidcraft_kernel::PointClass::Outside,
+            body.classify_point(gensolid_kernel::api::record::Vec3::new(0.0, 0.0, 50.0)).unwrap(),
+            gensolid_kernel::PointClass::Outside,
             "the bore stays empty"
         );
         assert_eq!(
-            body.classify_point(solidcraft_kernel::api::record::Vec3::new(inner + 5.0, 0.0, 50.0)).unwrap(),
-            solidcraft_kernel::PointClass::Inside,
+            body.classify_point(gensolid_kernel::api::record::Vec3::new(inner + 5.0, 0.0, 50.0)).unwrap(),
+            gensolid_kernel::PointClass::Inside,
             "the wall stays solid"
         );
     }
@@ -186,7 +186,7 @@ fn a_tube_keeps_its_bore_when_its_inner_diameter_changes() {
         check(&mut s, 10.0);
         run(&mut s, "edit.redo", json!({}));
         check(&mut s, 25.0);
-        let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         check(&mut reopened, 25.0);
         run(&mut reopened, "parameters.change", json!({"name": name, "expression": "6 mm"}));
         check(&mut reopened, 3.0);
@@ -218,7 +218,7 @@ fn the_dimensions_undo_and_reopen() {
     run(&mut s, "sketch.dimension", json!({"entities": ["pt", "c1"], "value": 9}));
     let saved = s.doc.to_json();
     assert!(saved.contains("\"point_circle_distance\"") && saved.contains("\"circle_circle_distance\""), "not saved");
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "sketch.edit", json!({"sketch": "Sketch1"}));
     near(&reopened, "c2.center", [24.0, 10.0]);
     near(&reopened, "pt", [10.0, 24.0]);
@@ -316,7 +316,7 @@ fn far_edges_save_reopen_and_undo() {
     run(&mut s, "sketch.dimension", json!({"entities": ["c1", "c2"], "far": ["c1", "c2"], "value": 30}));
     let saved = s.doc.to_json();
     assert!(saved.contains("\"overall\""), "not saved");
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "sketch.edit", json!({"sketch": "Sketch1"}));
     near(&reopened, "c2.center", [32.0, 10.0]);
     let kinds = |s: &Session| sketch(s).constraints.iter().map(|c| c.kind.clone()).collect::<Vec<_>>();
@@ -328,7 +328,7 @@ fn far_edges_save_reopen_and_undo() {
     run(&mut s, "sketch.dimension", json!({"entities": ["l1", "c1"], "far": ["c1"], "value": 30}));
     let saved = s.doc.to_json();
     assert!(saved.contains("\"far\":true") || saved.contains("\"far\": true"), "not saved");
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "sketch.edit", json!({"sketch": "Sketch1"}));
     near(&reopened, "c1.center", [20.0, 25.0]);
 }

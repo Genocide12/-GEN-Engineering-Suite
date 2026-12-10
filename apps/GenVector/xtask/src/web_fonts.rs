@@ -54,7 +54,7 @@ fn serve(list_path: &Path, dir: &Path, site: &Path, required: Option<bool>) -> R
     // build.rs's table is the one the app uses; this copy, and Embed's hash cache beside it, go.
     // A private folder this call creates (random name, created exclusively, owner-only on Unix)
     // and removes when `scratch` drops, so nothing another process made is reused or removed.
-    let scratch = tempfile::Builder::new().prefix("vectorcraft-web-fonts-").tempdir().map_err(|e| format!("scratch folder: {e}"))?;
+    let scratch = tempfile::Builder::new().prefix("genvector-web-fonts-").tempdir().map_err(|e| format!("scratch folder: {e}"))?;
     let embed = craft_fonts_build::Embed::new().dir(dir);
     let embed = match required {
         Some(required) => embed.required(required),

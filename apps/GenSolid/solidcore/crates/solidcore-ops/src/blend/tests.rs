@@ -50,7 +50,7 @@ fn a_certificate_past_its_budget_is_refused_as_not_certified() {
     )
     .into_error();
     assert_eq!(e.sm_status(), Some(solidcore::error::SM_ERR));
-    // the same refusal for a caller that runs the kernel's blend itself (SolidCraft's)
+    // the same refusal for a caller that runs the kernel's blend itself (GenSolid's)
     assert_eq!(
         failure(&e),
         Some(Error::BlendNotCertified {

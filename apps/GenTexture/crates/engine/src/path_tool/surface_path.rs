@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_paint::{PickCtx, SurfaceHit, nearest_surface_filtered, pick_filtered, spline_segments_3d_stream, spline_segments_stream};
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_paint::{PickCtx, SurfaceHit, nearest_surface_filtered, pick_filtered, spline_segments_3d_stream, spline_segments_stream};
 
 use super::{MIN_BRUSH_SCALE, SurfaceSample, to_pixels};
 

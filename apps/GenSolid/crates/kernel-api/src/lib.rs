@@ -1,11 +1,11 @@
-//! SolidCraft's kernel interface (`docs/design/kernel-layer.md`).
+//! GenSolid's kernel interface (`docs/design/kernel-layer.md`).
 //!
-//! SolidCraft asks a kernel for bodies through one trait, [`Backend`]. A kernel joins SolidCraft
-//! through an adapter that implements it; `solidcraft-kernel` is the router that picks which
+//! GenSolid asks a kernel for bodies through one trait, [`Backend`]. A kernel joins GenSolid
+//! through an adapter that implements it; `gensolid-kernel` is the router that picks which
 //! adapter runs each operation, and the rest of the application calls only the router.
 //!
-//! solidcore's adapter, over `solidcore-ops`, is the one SolidCraft maintains, and the default.
-//! Which kernels a build holds is decided at compile time, by features of `solidcraft-kernel`.
+//! solidcore's adapter, over `solidcore-ops`, is the one GenSolid maintains, and the default.
+//! Which kernels a build holds is decided at compile time, by features of `gensolid-kernel`.
 //!
 //! This crate holds the contract only: the trait, the operations it covers ([`OpKind`]), their
 //! inputs, and the typed error every adapter maps its kernel's failures into ([`BackendError`]).
@@ -403,7 +403,7 @@ pub enum BackendError {
     Exchange(String),
 }
 
-/// One kernel, as SolidCraft uses it, implemented by its adapter.
+/// One kernel, as GenSolid uses it, implemented by its adapter.
 ///
 /// The router holds each compiled-in adapter in a closed enum, so a build with solidcore only
 /// makes exactly the call it would make without the router.

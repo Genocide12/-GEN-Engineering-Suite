@@ -1,9 +1,9 @@
-//! Blocking HTTP for the provider adapters: rustls, no async runtime (the shape `figcraft-mcp`
+//! Blocking HTTP for the provider adapters: rustls, no async runtime (the shape `genfig-mcp`
 //! and `collab-net` already use).
 //!
-//! Certificates are trusted the way live sessions trust them (`figcraft-collab-net`'s `tls.rs`):
+//! Certificates are trusted the way live sessions trust them (`genfig-collab-net`'s `tls.rs`):
 //! Mozilla's public roots (compiled in), the authorities this computer trusts (its certificate
-//! store, unless `FIGCRAFT_NO_SYSTEM_ROOTS` is set) and any in the PEM file `FIGCRAFT_CA_FILE`
+//! store, unless `GENFIG_NO_SYSTEM_ROOTS` is set) and any in the PEM file `GENFIG_CA_FILE`
 //! names, so a model server behind a private or company authority works once that authority is
 //! installed or named. Certificates are always verified.
 
@@ -19,14 +19,14 @@ use ureq::tls::{Certificate, PemItem, RootCerts, TlsConfig};
 
 /// The variable naming a PEM file of extra certificate authorities to trust (the one live
 /// sessions read too).
-pub const CA_FILE: &str = "FIGCRAFT_CA_FILE";
+pub const CA_FILE: &str = "GENFIG_CA_FILE";
 
 /// The variable that, set, leaves the operating system's certificate store out.
-pub const NO_SYSTEM_ROOTS: &str = "FIGCRAFT_NO_SYSTEM_ROOTS";
+pub const NO_SYSTEM_ROOTS: &str = "GENFIG_NO_SYSTEM_ROOTS";
 
 pub struct Http {
     agent: ureq::Agent,
-    /// Why the authorities couldn't be set up (an unreadable `FIGCRAFT_CA_FILE`): every request
+    /// Why the authorities couldn't be set up (an unreadable `GENFIG_CA_FILE`): every request
     /// answers with it instead of quietly trusting less than asked.
     trust_error: Option<String>,
 }
@@ -200,7 +200,7 @@ mod trust_tests {
     }
 
     fn temp_file(name: &str, text: &str) -> std::path::PathBuf {
-        let p = std::env::temp_dir().join(format!("figcraft-agent-{}-{name}", std::process::id()));
+        let p = std::env::temp_dir().join(format!("genfig-agent-{}-{name}", std::process::id()));
         std::fs::write(&p, text).unwrap();
         p
     }
@@ -224,7 +224,7 @@ mod trust_tests {
 
     #[test]
     fn an_unreadable_or_empty_file_is_an_error_naming_the_variable() {
-        let missing = std::env::temp_dir().join("figcraft-agent-no-such-ca.pem");
+        let missing = std::env::temp_dir().join("genfig-agent-no-such-ca.pem");
         let e = root_certs_from(Some(missing.as_os_str()), false).expect_err("a missing file is an error");
         assert!(e.contains(CA_FILE), "{e}");
         let p = temp_file("empty.pem", "not a certificate\n");

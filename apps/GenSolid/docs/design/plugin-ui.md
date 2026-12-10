@@ -10,7 +10,7 @@ kit itself. The rest of RFC 0015 stays: data binding with `set-data`, `repeat` a
 A plugin panel should look and behave exactly like a built-in one. Today the widget kinds are a
 second, hand-written list (`craft_plugin::ui::Widget`) with its own mapping onto kit calls in
 `crates/ui-egui/src/panel_runtime/plugin.rs`. Each new plugin need grows that list, or a JSON
-Schema annotation (`x-solidcraft-choice`, #23421, since reverted), one widget at a time. Each is a contract
+Schema annotation (`x-gensolid-choice`, #23421, since reverted), one widget at a time. Each is a contract
 we keep forever, and each drifts a little from the kit control it imitates.
 
 So the kit becomes the vocabulary. A plugin names the kit control it wants and gives its props.
@@ -231,10 +231,10 @@ disagree. So the CLI and the app refuse exactly the same trees.
 
 From the same table, the xtask also writes the kit crate's `plugin-ui/` folder (inside the crate, so it builds on its own):
 
-1. `solidcraft-ui.v<N>.schema.json`, a JSON Schema per version, for editors and authors. It
+1. `gensolid-ui.v<N>.schema.json`, a JSON Schema per version, for editors and authors. It
    describes shapes and values; the rules a schema can't express (unique ids, caps, declared
    entries) are the validator's.
-2. `solidcraft_ui.rs`: Rust builders with the `panel!` macro (`Button::new("post").label("Post").tone("primary").on_press("post")`). A kit test
+2. `gensolid_ui.rs`: Rust builders with the `panel!` macro (`Button::new("post").label("Post").tone("primary").on_press("post")`). A kit test
    compiles the Rust file.
 3. `controls.md`, the reference page: each control with its summary, props, defaults, events, the
    version it arrived in, and its JSON and `panel!` forms.
@@ -259,7 +259,7 @@ the real gate.
   `ui_version != UI_VERSION`; that becomes "newer than the host", so v1 panels keep drawing.
 - **An older host never refuses a plugin for its version.** A plugin built for a newer version
   installs and loads. Each part of a tree the host doesn't know is drawn as the "needs a newer
-  SolidCraft" placeholder, with `ui.unknown-control` (naming the plugin's and the host's versions)
+  GenSolid" placeholder, with `ui.unknown-control` (naming the plugin's and the host's versions)
   in the log; the rest of the panel works. A host can't know which version brought a control it has
   never seen, so it reports the two numbers, not a guess.
 - **A tree that claims a version the host has, yet names something unknown** (a typo, or a
@@ -309,9 +309,9 @@ for it. Some controls are new kit-backed entries; the table names the kit functi
 `input_schema` still makes its dialog. Underneath, the host builds the dialog as a control tree from
 the schema (a `number` property is a `number`, a string `oneOf` a `choice`, and so on), so dialogs
 and panels share one vocabulary and one renderer. A row of icon buttons for a choice is a
-presentation of the kit's own choice control, not a schema annotation (`x-solidcraft-choice`,
+presentation of the kit's own choice control, not a schema annotation (`x-gensolid-choice`,
 #23421, was reverted before it shipped). New
-presentations are chosen by naming a control, never by a new `x-solidcraft-*` annotation. Later an
+presentations are chosen by naming a control, never by a new `x-gensolid-*` annotation. Later an
 entry may ship an optional `dialog` layout (a control tree bound to its schema's properties) for a
 dialog that wants sections or another order.
 

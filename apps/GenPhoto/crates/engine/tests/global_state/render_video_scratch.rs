@@ -1,18 +1,18 @@
 //! Render Video never writes a frame whose scratch tiles can't be read (#14163): a PNG sequence
 //! flattens each frame for its Alpha Channel choice before the checked export pipeline sees it, so
 //! the placeholder pixels a failed read gives would otherwise be encoded as real pixels.
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer};
-use photocraft_engine::Session;
-use photocraft_geom::{Size, TileCoord};
-use photocraft_raster::spill;
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Document, Layer};
+use genphoto_engine::Session;
+use genphoto_geom::{Size, TileCoord};
+use genphoto_raster::spill;
 use serde_json::{Value, json};
 use std::io::{Read, Seek, SeekFrom, Write};
 
 /// How many frames Render Video handed its writer for `params`, and whether it succeeded.
 fn render(session: &Session, params: &Value) -> (usize, bool) {
     let mut written = 0;
-    let r = photocraft_engine::render_video_with(
+    let r = genphoto_engine::render_video_with(
         session,
         params,
         |_, _| {
@@ -26,13 +26,13 @@ fn render(session: &Session, params: &Value) -> (usize, bool) {
 
 #[test]
 fn render_video_refuses_unreadable_scratch_tiles() {
-    photocraft_raster::spill::use_test_volume_space();
+    genphoto_raster::spill::use_test_volume_space();
     let _scratch = crate::lock(&crate::PROCESS);
-    let scratch = std::env::temp_dir().join(format!("photocraft-render-video-scratch-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("genphoto-render-video-scratch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&scratch);
     let mut session = Session::new();
     session.edit_prefs(|p| {
-        p.scratch_disks.disks = vec![photocraft_engine::prefs::ScratchDisk { path: scratch.to_string_lossy().into(), enabled: true }];
+        p.scratch_disks.disks = vec![genphoto_engine::prefs::ScratchDisk { path: scratch.to_string_lossy().into(), enabled: true }];
         p.performance.memory_usage_mb = 1;
     });
     assert!(spill::enabled());

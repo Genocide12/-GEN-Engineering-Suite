@@ -2,13 +2,13 @@
 //! through `layer.fill.set {colors}`, undo, inspect and a project round trip.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, LayerId, LayerKind, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = gentexture_engine::geom::glam::Vec2::new(400.0, 400.0);
     s.camera.yaw = 0.0;
     s.camera.pitch = 0.0;
     s.update();
@@ -18,7 +18,7 @@ fn session() -> Session {
 /// Composited value of `c` under the viewport center.
 fn center(s: &mut Session, c: Channel) -> [f32; 3] {
     s.update();
-    let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let hit = s.pick(gentexture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     s.caches[0].composite.value(c, (hit.uv.x * 256.0) as u32, (hit.uv.y * 256.0) as u32)
 }
 
@@ -135,7 +135,7 @@ fn a_scalar_channel_drops_stuck_stops_when_its_source_is_set() {
     // Replacing a scalar source must discard color stops hidden by the panel
     let stuck = |s: &mut Session| {
         let LayerKind::Fill(fill) = &mut s.doc.project.layer_mut(LayerId(layer)).unwrap().kind else { panic!("not a fill layer") };
-        let pattern = texturecraft_engine::core::Procedural::new(texturecraft_engine::core::ProceduralKind::Clouds);
+        let pattern = gentexture_engine::core::Procedural::new(gentexture_engine::core::ProceduralKind::Clouds);
         fill.sources.insert(Channel::Roughness, Source::Procedural { pattern, low: [0.0; 3], high: [1.0; 3], ramp: RGB.to_vec() });
     };
     let roughness_ramp = |s: &Session| match &s.doc.project.layer(LayerId(layer)).unwrap().kind {
@@ -168,9 +168,9 @@ fn removing_stops_from_an_absent_channel_adds_no_channel() {
 
     // Turning the channel on still adds it
     execute(&mut s, "layer.fill.set", &json!({"effect": effect, "channel": "baseColor", "enabled": true})).unwrap();
-    let (_, x) = s.doc.project.effect(texturecraft_engine::core::LayerId(effect)).unwrap();
+    let (_, x) = s.doc.project.effect(gentexture_engine::core::LayerId(effect)).unwrap();
     match &x.kind {
-        texturecraft_engine::core::EffectKind::Material(f) => assert!(f.sources.contains_key(&Channel::BaseColor), "enabled adds the channel"),
+        gentexture_engine::core::EffectKind::Material(f) => assert!(f.sources.contains_key(&Channel::BaseColor), "enabled adds the channel"),
         _ => panic!("not a content fill effect"),
     }
 }

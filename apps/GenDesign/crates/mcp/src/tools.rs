@@ -96,7 +96,7 @@ fn tool(name: &str, title: &str, desc: &str, schema: Value, read_only: bool) -> 
 }
 
 const APP_ONLY: &str =
-    " Needs the open DesignCraft window (plain `designcraft-cli mcp` while the ArtCraft Launcher's AI agents switch lets agents in).";
+    " Needs the open GenDesign window (plain `gendesign-cli mcp` while the GenArt Launcher's AI agents switch lets agents in).";
 
 /// All tools, in `tools/list` order.
 pub fn tool_definitions() -> Vec<Value> {
@@ -107,7 +107,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "list_commands",
             "List commands",
-            "List DesignCraft commands: id, label, menu path, shortcut, parameter description and whether it can run right now. \
+            "List GenDesign commands: id, label, menu path, shortcut, parameter description and whether it can run right now. \
              Every user-visible action is a command (frame.create, text.insert, type.char, style.paragraph.apply, layout.pages.insert, \
              object.fill, transform.move, edit.undo…); run them with execute or batch.",
             obj(
@@ -122,7 +122,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "execute",
             "Execute command",
-            "Run any DesignCraft command by id with JSON params (ids and params from list_commands). Examples: \
+            "Run any GenDesign command by id with JSON params (ids and params from list_commands). Examples: \
              {\"command\":\"frame.create\",\"params\":{\"rect\":[36,36,576,300],\"content\":\"text\",\"text\":\"Hello\"}} → {id, story}; \
              {\"command\":\"type.char\",\"params\":{\"size\":24}}; {\"command\":\"edit.undo\"}. All lengths and coordinates are in points \
              (72 pt = 1 in, 72/25.4 pt = 1 mm) in spread space. In the desktop app the UI-only commands (view.*, window.*, help.*, \
@@ -200,7 +200,7 @@ pub fn tool_definitions() -> Vec<Value> {
                     "bleed": {"description": "Bleed on all sides (pt) or [top, bottom, inside, outside]", "anyOf": [{"type": "number"}, {"type": "array", "items": {"type": "number"}}]},
                     "title": string("Document title"),
                     "intent": {"type": "string", "enum": ["print", "web", "mobile"], "description": "Document intent"},
-                    "units": {"type": "string", "enum": designcraft_geom::Unit::ALL, "description": "Document ruler units only (does not convert width, height, gutter, margins, bleed, or slug, which are always in points)"},
+                    "units": {"type": "string", "enum": gendesign_geom::Unit::ALL, "description": "Document ruler units only (does not convert width, height, gutter, margins, bleed, or slug, which are always in points)"},
                     "startPage": {"type": "integer", "minimum": 1, "description": "Number of the first page"},
                     "slug": {"description": "Slug on all sides (pt) or [top, bottom, inside, outside]", "anyOf": [{"type": "number"}, {"type": "array", "items": {"type": "number"}}]},
                     "primaryTextFrame": boolean("Put a primary text frame on the parent page"),
@@ -213,14 +213,14 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "open_document",
             "Open document",
-            "Open a .designcraft file as a new, active document.",
+            "Open a .gendesign file as a new, active document.",
             obj(json!({"path": string("File path")}), &["path"]),
             false,
         ),
         tool(
             "save_document",
             "Save document",
-            "Save the active document in the native .designcraft format.",
+            "Save the active document in the native .gendesign format.",
             obj(json!({"path": string("Destination (default: the document's current path)")}), &[]),
             false,
         ),
@@ -506,7 +506,7 @@ fn filter_commands(all: Value, a: &Args) -> Value {
 }
 
 fn batch(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
-    use designcraft_engine::script;
+    use gendesign_engine::script;
     let steps = match (a.get("commands").and_then(Value::as_array), a.get("script").and_then(Value::as_str)) {
         (Some(c), _) if !c.is_empty() => script::parse(&Value::Array(c.clone()).to_string())?,
         (_, Some(t)) => script::parse(t)?,
@@ -534,7 +534,7 @@ fn render_page(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
     let b64 = r.get("pngBase64").and_then(Value::as_str).ok_or("renderer returned no image")?.to_string();
     let path = a.get("path").and_then(Value::as_str);
     if let Some(path) = path {
-        let png = designcraft_engine::cmd::base64_decode(&b64);
+        let png = gendesign_engine::cmd::base64_decode(&b64);
         b.write_file(path, &png)?;
     }
     Ok(ToolResult::image(b64, &json!({"width": r.get("width"), "height": r.get("height"), "path": path})))
@@ -555,7 +555,7 @@ fn screenshot(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
     // else can read (the temporary folder may be shared with other users).
     let private = match keep {
         Some(_) => None,
-        None => Some(private_temp_dir("designcraft-mcp")?),
+        None => Some(private_temp_dir("gendesign-mcp")?),
     };
     let target = match (keep, &private) {
         (Some(p), _) => p.to_string(),
@@ -569,7 +569,7 @@ fn screenshot(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
         std::fs::remove_dir(dir).ok();
     }
     let (r, png) = (r?, png.transpose()?.unwrap_or_default());
-    Ok(ToolResult::image(designcraft_engine::cmd::base64_encode(&png), &json!({"width": r.get("width"), "height": r.get("height"), "path": keep})))
+    Ok(ToolResult::image(gendesign_engine::cmd::base64_encode(&png), &json!({"width": r.get("width"), "height": r.get("height"), "path": keep})))
 }
 
 /// A new folder under the temporary folder that only this user can read, named after `prefix`.
@@ -713,6 +713,6 @@ pub fn call_tool(b: &mut dyn Backend, name: &str, args: &Value) -> ToolResult {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dispatch(b, name, a))) {
         Ok(Ok(r)) => r,
         Ok(Err(e)) => ToolResult::error(format!("{name}: {e}")),
-        Err(payload) => ToolResult::error(format!("{name}: internal error: {}", designcraft_engine::guard::panic_message(payload.as_ref()))),
+        Err(payload) => ToolResult::error(format!("{name}: internal error: {}", gendesign_engine::guard::panic_message(payload.as_ref()))),
     }
 }

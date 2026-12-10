@@ -164,7 +164,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "equal pipes R8 tee, rounded 1",
   "why_not": []

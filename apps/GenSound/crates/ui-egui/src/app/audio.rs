@@ -5,14 +5,14 @@ impl SoundApp {
     pub(crate) fn meters_live(&self) -> bool {
         self.engine.transport.playing
             || (self.recorder.is_some() && self.engine.session().tracks.iter().any(|t| t.mixer.input_monitor || t.mixer.record_arm))
-            || (self.midi_connected() && self.engine.session().tracks.iter().any(|t| t.kind.is_midi() && soundcraft_mix::midi_thru(t)))
+            || (self.midi_connected() && self.engine.session().tracks.iter().any(|t| t.kind.is_midi() && gensound_mix::midi_thru(t)))
     }
 
     /// Reopens the audio devices with `cfg` (Setup › Playback Engine › Apply), keeping the
     /// transport position, and keeps it as `ui.audio`. Plugin instances and their editors are
     /// recreated with the new player. Refused while recording, which would lose the take; `ui.audio`
     /// then stays the configuration of the open device.
-    pub fn apply_audio_config(&mut self, cfg: soundcraft_playback::AudioConfig) -> Result<(), String> {
+    pub fn apply_audio_config(&mut self, cfg: gensound_playback::AudioConfig) -> Result<(), String> {
         if self.engine.transport.recording {
             return Err(crate::localization::text("stop recording before changing the audio device").into());
         }
@@ -27,7 +27,7 @@ impl SoundApp {
         // The input reopens on the next record or monitor with the new choice.
         self.recorder = None;
         self.recorder_failed = false;
-        let player = reopen(&mut self.player, &self.ui.audio, || soundcraft_playback::Player::with_config(self.engine.session_arc(), &self.ui.audio));
+        let player = reopen(&mut self.player, &self.ui.audio, || gensound_playback::Player::with_config(self.engine.session_arc(), &self.ui.audio));
         self.attach_midi(&player);
         player.locate(at);
         self.player = Some(player);
@@ -39,7 +39,7 @@ impl SoundApp {
         if self.recorder.is_some() || self.recorder_failed || self.player.is_none() {
             return;
         }
-        match soundcraft_playback::record::Recorder::open_with(&self.ui.audio) {
+        match gensound_playback::record::Recorder::open_with(&self.ui.audio) {
             Ok(r) => {
                 if let Some(p) = &self.player {
                     p.set_input(std::sync::Arc::clone(&r.monitor));
@@ -61,7 +61,7 @@ impl SoundApp {
         let (cause, then) = match trouble {
             OutputTrouble::Bug => (
                 crate::localization::text("the audio engine hit an internal error (see the log)").to_string(),
-                crate::localization::text("Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft."),
+                crate::localization::text("Use Reconnect audio device in Setup › Playback Engine, or restart GenSound."),
             ),
             OutputTrouble::Gone => (
                 format!("“{}” {}", name, crate::localization::text("is unavailable")),
@@ -143,7 +143,7 @@ pub(super) const METER_STALE_SECS: f64 = 0.5;
 /// when the last block came in `last_block`, and clear `snap`'s readings once none has come for
 /// [`METER_STALE_SECS`]. Otherwise the last block's levels would be fed to the meters every frame
 /// and never fall.
-pub(super) fn age_meters(snap: &mut soundcraft_playback::MeterSnapshot, fresh: bool, now: f64, last_block: &mut f64) {
+pub(super) fn age_meters(snap: &mut gensound_playback::MeterSnapshot, fresh: bool, now: f64, last_block: &mut f64) {
     if fresh {
         *last_block = now;
     } else if now - *last_block >= METER_STALE_SECS {
@@ -160,7 +160,7 @@ pub(super) fn age_meters(snap: &mut soundcraft_playback::MeterSnapshot, fresh: b
 /// (#1864). Elsewhere (Core Audio, WASAPI, ALSA, JACK) a device opens whatever else is open, and the
 /// old one stays open until the new one is there, as before: closing first there would only make the
 /// new device start cold, which on Core Audio holds Apply on the UI thread for about half a second.
-fn reopen<T>(slot: &mut Option<T>, cfg: &soundcraft_playback::AudioConfig, open: impl FnOnce() -> T) -> T {
+fn reopen<T>(slot: &mut Option<T>, cfg: &gensound_playback::AudioConfig, open: impl FnOnce() -> T) -> T {
     if one_driver_per_process(cfg) {
         drop(slot.take());
     }
@@ -169,7 +169,7 @@ fn reopen<T>(slot: &mut Option<T>, cfg: &soundcraft_playback::AudioConfig, open:
 
 /// Whether `cfg`'s audio system opens one driver per process (ASIO in cpal 0.18.2), so the device in
 /// use must close before another (or the same one again) can be found.
-fn one_driver_per_process(cfg: &soundcraft_playback::AudioConfig) -> bool {
+fn one_driver_per_process(cfg: &gensound_playback::AudioConfig) -> bool {
     cfg.system.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("ASIO"))
 }
 
@@ -276,14 +276,14 @@ mod tests {
 /// Whether a track needs the audio input opened: an audio track (or an aux) that is
 /// record-enabled or input-monitored. A MIDI or instrument track listens to MIDI devices, so
 /// arming one does not open an audio device or complain that there is none.
-pub(super) fn wants_audio_input(s: &soundcraft_model::Session) -> bool {
+pub(super) fn wants_audio_input(s: &gensound_model::Session) -> bool {
     s.tracks.iter().any(|t| !t.kind.is_midi() && (t.mixer.input_monitor || t.mixer.record_arm))
 }
 
 #[cfg(test)]
 mod reopen_tests {
     use super::reopen;
-    use soundcraft_playback::AudioConfig;
+    use gensound_playback::AudioConfig;
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -361,7 +361,7 @@ mod reopen_tests {
 #[cfg(test)]
 mod audio_input_tests {
     use super::wants_audio_input;
-    use soundcraft_model::{ChannelFormat, Session, TrackKind};
+    use gensound_model::{ChannelFormat, Session, TrackKind};
 
     #[test]
     fn only_audio_tracks_ask_for_the_audio_input() {
@@ -384,9 +384,9 @@ mod audio_input_tests {
 #[cfg(test)]
 mod meter_tests {
     use super::{METER_STALE_SECS, MeterDisplay, age_meters, feed_meter};
-    use soundcraft_mix::StripMeter;
-    use soundcraft_model::TrackId;
-    use soundcraft_playback::MeterSnapshot;
+    use gensound_mix::StripMeter;
+    use gensound_model::TrackId;
+    use gensound_playback::MeterSnapshot;
 
     /// Runs the UI's meter loop for `secs` at 60 frames a second, polling at 20 Hz as the Edit
     /// window does; `blocks(prev, now)` says whether a block (with `peak`) arrived since the

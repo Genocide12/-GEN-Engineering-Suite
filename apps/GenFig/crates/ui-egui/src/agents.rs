@@ -1,15 +1,15 @@
-//! Agents in the open window (#2963): agents reach this window through `figcraft-cli mcp` while the
+//! Agents in the open window (#2963): agents reach this window through `genfig-cli mcp` while the
 //! person lets them in. Without the suite's `AI-MCP` flag that is their own choice in Preferences ›
-//! AI agents (`connectAgents`, `figcraft_engine::agents_consent`, as in PhotoCraft); with the flag,
-//! the ArtCraft Launcher's *Let AI agents use Craft apps* naming FigCraft. Allow Agent Control off
+//! AI agents (`connectAgents`, `genfig_engine::agents_consent`, as in GenPhoto); with the flag,
+//! the GenArt Launcher's *Let AI agents use Craft apps* naming GenFig. Allow Agent Control off
 //! refuses agents either way.
 //!
 //! The switch, the control server, its token, the challenge handshake and the connection file the
 //! CLI finds the window by are the framework's (`craft_automation::agents::AgentSwitch` and
-//! `AgentLink`). FigCraft supplies its agent settings (`Prefs::agents`, `pref.agents`, the Agents
+//! `AgentLink`). GenFig supplies its agent settings (`Prefs::agents`, `pref.agents`, the Agents
 //! section of Preferences), runs the requests that arrive with its own control methods (the app's
 //! forwarder, [`Forward`]), and confines every one of them to the agent folders: the folders set in
-//! Preferences, or `Documents/ArtCraft/Agents/FigCraft` for an empty one. The only collaboration
+//! Preferences, or `Documents/GenArt/Agents/GenFig` for an empty one. The only collaboration
 //! servers they reach are the ones allowed there (`Prefs::agent_servers`; none by default).
 
 use std::any::Any;
@@ -20,17 +20,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
 use craft_automation::control::ControlRequest;
 use craft_ui::runtime::windows::WindowHost;
-use figcraft_engine::file_access::Roots;
+use genfig_engine::file_access::Roots;
 
-/// FigCraft's id in the ArtCraft Launcher's catalog and app list.
-pub const LAUNCHER_APP_ID: &str = "figcraft";
+/// GenFig's id in the GenArt Launcher's catalog and app list.
+pub const LAUNCHER_APP_ID: &str = "genfig";
 /// The app's name in its default agent folder.
-const APP_NAME: &str = "FigCraft";
+const APP_NAME: &str = "GenFig";
 
 /// The folders agent requests may use now, read by the forwarder for each request.
 pub type Folders = Arc<Mutex<Arc<Roots>>>;
 
-/// Hands the requests of a control server the link started to FigCraft's control methods, each
+/// Hands the requests of a control server the link started to GenFig's control methods, each
 /// confined to the folders [`Folders`] holds when it arrives. What it returns lives while that
 /// server runs: dropping it cancels the requests still waiting for the UI.
 pub type Forward = Box<dyn FnMut(Receiver<ControlRequest>, Folders) -> Option<Box<dyn Any>>>;
@@ -98,8 +98,8 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether agents may use FigCraft now: with the suite's `AI-MCP` flag the launcher's switch,
-    /// without it the person's own `consent` ([`figcraft_engine::agents_consent`]).
+    /// Whether agents may use GenFig now: with the suite's `AI-MCP` flag the launcher's switch,
+    /// without it the person's own `consent` ([`genfig_engine::agents_consent`]).
     pub fn allowed(&self, consent: bool) -> bool {
         self.switch.allows(consent)
     }

@@ -1,10 +1,10 @@
 //! Ordered paint operations and the raster images they completely describe.
 
-use texturecraft_compose::{PaintTarget, PixelStore};
-use texturecraft_core::{Channel, EffectKind, LayerKind, Project};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::UvStamp;
-use texturecraft_texel::{TileIdentity, TileImage};
+use gentexture_compose::{PaintTarget, PixelStore};
+use gentexture_core::{Channel, EffectKind, LayerKind, Project};
+use gentexture_geom::glam::Vec2;
+use gentexture_paint::UvStamp;
+use gentexture_texel::{TileIdentity, TileImage};
 
 mod archived_target;
 mod fingerprint;
@@ -112,8 +112,8 @@ mod tests {
     use tile_stroke::TileStroke;
 
     use serde_json::json;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::{glam::Vec2, primitives};
+    use gentexture_core::Channel;
+    use gentexture_geom::{glam::Vec2, primitives};
 
     use crate::{Session, execute};
 
@@ -132,7 +132,7 @@ mod tests {
             session.brush_device =
                 device.map(|fail| crate::brush_device::BrushBackend { device: std::sync::Arc::new(TileBrush { fail }), surface: std::sync::Weak::new() });
 
-            let resized = session.resize_task(0, 256).unwrap().run(&texturecraft_bake::Progress::new());
+            let resized = session.resize_task(0, 256).unwrap().run(&gentexture_bake::Progress::new());
 
             if device == Some(true) {
                 let error = resized.err().map(|error| error.to_string()).unwrap_or_default();
@@ -189,7 +189,7 @@ mod tests {
         let reopened = Session::from_project_file(crate::formats::load_project_bytes(&bytes).unwrap()).unwrap();
 
         assert!(saved.stroke_replay.is_some(), "the save carries the recorded stroke");
-        let target = texturecraft_compose::PaintTarget::Layer(session.selected_layer().unwrap());
+        let target = gentexture_compose::PaintTarget::Layer(session.selected_layer().unwrap());
         let operation = &reopened.doc.stroke_replays.0.targets[&target].operations[0];
         let super::PaintPlacement::Uv { samples, .. } = &operation.placement else { panic!("expected a UV stroke") };
         assert!(samples.len() > PREVIOUS_SAMPLE_LIMIT, "the complete sample history survives reopening");
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn the_packed_archive_restores_the_recorded_strokes() {
         use crate::formats::StrokeReplayData;
-        use texturecraft_geom::glam::Vec3;
+        use gentexture_geom::glam::Vec3;
 
         let mut session = Session::new_project("Packed replay", primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         execute(&mut session, "layer.add.paint", &json!({})).unwrap();

@@ -143,8 +143,8 @@ impl PointSnap {
     pub fn scaling_selection(cx: &ToolContext) -> Self {
         let mut snap = Self::scaling(cx, || Targets::for_scale(cx));
         if snap.targets.is_some() && cx.smart_guides && cx.preview_bounds {
-            let geometric = vectorcraft_effects::preview::Measure { preview: false, ..cx.bounds_measure() };
-            snap.edges = vectorcraft_effects::preview::oriented_bounds_with(cx.doc, &cx.selection.objects, geometric);
+            let geometric = genvector_effects::preview::Measure { preview: false, ..cx.bounds_measure() };
+            snap.edges = genvector_effects::preview::oriented_bounds_with(cx.doc, &cx.selection.objects, geometric);
         }
         snap
     }
@@ -598,7 +598,7 @@ impl HandleSnap {
     pub fn snap(&mut self, cx: &ToolContext, (id, si, ai): (NodeId, usize, usize), p: Point, shift: bool) -> (Point, Vec<Overlay>) {
         // A path's anchor, or one of type on a path's path (#3565), in document space.
         let anchor = cx.doc.node(id).and_then(|n| match &n.kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.type_path()?.subpaths.get(si)?.anchors.get(ai).copied(),
+            genvector_doc::NodeKind::Text(t) => t.type_path()?.subpaths.get(si)?.anchors.get(ai).copied(),
             _ => n.path_data()?.subpaths.get(si)?.anchors.get(ai).copied(),
         });
         if shift && let Some(a) = anchor {

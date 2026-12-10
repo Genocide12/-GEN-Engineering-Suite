@@ -2,7 +2,7 @@
 //! the plane, the arrows nudge in perspective.
 
 use serde_json::{Value, json};
-use vectorcraft_tools::distort::perspective::{self as persp, PerspectiveGrid, Plane};
+use genvector_tools::distort::perspective::{self as persp, PerspectiveGrid, Plane};
 
 use crate::{Headless, call_tool};
 
@@ -21,10 +21,10 @@ fn perspective_selection_takes_5_and_the_arrows_over_mcp() {
     run(&mut h, "perspective.grid.preset", json!({"kind": 2}));
     let id = run(&mut h, "shape.rectangle", json!({"x": 330, "y": 500, "width": 60, "height": 60}))["id"].as_u64().unwrap();
     run(&mut h, "perspective.attach", json!({"ids": [id], "plane": "right"}));
-    let depth = |h: &Headless| persp::attachment(h.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap()).unwrap();
+    let depth = |h: &Headless| persp::attachment(h.session.doc().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap()).unwrap();
     let doc = &h.session.doc().unwrap().doc;
     let g = PerspectiveGrid::from_doc(doc).unwrap();
-    let (_, _, rect) = g.plane_bounds(doc, &[vectorcraft_doc::NodeId(id)]).unwrap();
+    let (_, _, rect) = g.plane_bounds(doc, &[genvector_doc::NodeId(id)]).unwrap();
     let from = g.homography_at(Plane::Right, 0.0).unwrap().apply(rect.center()).unwrap();
     let to = g.homography_at(Plane::Right, 30.0).unwrap().apply(rect.center()).unwrap();
     let ev = |kind: &str, p: craft_geom::Point| json!({"kind": kind, "x": p.x, "y": p.y});

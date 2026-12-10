@@ -1,6 +1,6 @@
 //! A control request naming its `document` acts on that file, and the tab in front stays in front.
 
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::{FigApp, NoServices};
@@ -36,8 +36,8 @@ fn a_call_naming_the_back_file_edits_it_and_leaves_the_front_one_alone() {
     assert_eq!(listed[0]["id"], json!(back));
     assert!(handle(&mut app, "ui.render", json!({"document": back})).is_ok());
     // An open file's path names it too.
-    app.session.docs[0].path = Some("/work/back.figcraft".into());
-    let doc = handle(&mut app, "document.inspect", json!({"depth": 0, "document": "/work/back.figcraft"})).unwrap();
+    app.session.docs[0].path = Some("/work/back.genfig".into());
+    let doc = handle(&mut app, "document.inspect", json!({"depth": 0, "document": "/work/back.genfig"})).unwrap();
     assert_eq!(doc["id"], json!(back));
     assert_eq!(app.session.active, 1);
 }
@@ -63,9 +63,9 @@ fn a_command_that_opens_a_file_still_brings_it_to_the_front() {
 
 #[test]
 fn reopening_a_closed_tab_brings_it_into_view_from_the_home_screen() {
-    let dir = std::env::temp_dir().join(format!("figcraft-control-reopen-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-control-reopen-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("closed.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("closed.genfig").to_string_lossy().into_owned();
     let mut app = FigApp::new(Session::new(), Box::new(NoServices));
     handle(&mut app, "engine.execute", json!({"command": "file.save", "params": {"path": path}})).unwrap();
     handle(&mut app, "engine.execute", json!({"command": "file.close"})).unwrap();
@@ -217,9 +217,9 @@ fn a_failed_direct_group_rolls_back_ui_requests_and_document_selection() {
     let frame = handle(&mut app, "engine.execute", json!({"command": "frame.create", "params": {}})).unwrap()["id"].clone();
     let revision = app.session.document_selection_revision();
     app.session.request_ui("panel.assets", json!({}));
-    let result: Result<(), figcraft_engine::EngineError> = app.session.grouped("failed presentation", |session| {
+    let result: Result<(), genfig_engine::EngineError> = app.session.grouped("failed presentation", |session| {
         session.execute("proto.present", &json!({"start": frame}))?;
-        Err(figcraft_engine::EngineError::Other("abort".into()))
+        Err(genfig_engine::EngineError::Other("abort".into()))
     });
     assert!(result.is_err());
     assert_eq!(app.session.document_selection_revision(), revision);

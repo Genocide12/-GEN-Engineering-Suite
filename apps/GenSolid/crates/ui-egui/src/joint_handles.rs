@@ -2,7 +2,7 @@
 //! and angles are relative to the current drag, and each drag is one cancellable undo step.
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -10,7 +10,7 @@ use std::{
 
 use egui::{Pos2, Shape, Stroke, vec2};
 use serde_json::json;
-use solidcraft_engine::{
+use gensolid_engine::{
     DragPreview, Sel,
     doc::{Document, Mat, ModelState, apply_point, joints, mat_inverse, mat_mul},
 };
@@ -20,7 +20,7 @@ use crate::{
     ui_kit::{Container, Surface},
     viewport::Proj,
 };
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Mode {
@@ -128,7 +128,7 @@ pub(crate) fn selected_path(app: &SolveApp) -> Option<Vec<u64>> {
 
 /// Where the world shows occurrence `occurrence`: at the placement `path` when one is given,
 /// else at its first.
-fn placed_world(doc: &solidcraft_engine::doc::Document, occurrence: u64, path: &[u64]) -> solidcraft_engine::doc::Mat {
+fn placed_world(doc: &gensolid_engine::doc::Document, occurrence: u64, path: &[u64]) -> gensolid_engine::doc::Mat {
     let at_path = if path.is_empty() { None } else { doc.path_placement(path).map(|(_, world)| world) };
     at_path.unwrap_or_else(|| joints::occurrence_world(doc, occurrence))
 }
@@ -608,7 +608,7 @@ pub(crate) fn to(app: &mut SolveApp, proj: &Proj, p: Pos2) {
                     let changed = values.get(d.axis.index).is_some_and(|v| (v - wanted).abs() > 1e-10);
                     if changed {
                         let (reached, stopped_by_loop) =
-                            solidcraft_engine::cmd::drive_preview(&mut sh.pose, &app.session.model.state(), d.axis.joint, d.axis.index, wanted);
+                            gensolid_engine::cmd::drive_preview(&mut sh.pose, &app.session.model.state(), d.axis.joint, d.axis.index, wanted);
                         sh.last_value = Some(reached);
                         app.session.drag_preview = Some(DragPreview { design: sh.design.clone(), moves: moves(&sh.design, &sh.pose) });
                         if let Some(joint_name) = stopped_by_loop {
@@ -662,7 +662,7 @@ pub(crate) fn to(app: &mut SolveApp, proj: &Proj, p: Pos2) {
             if let Some(inv) = mat_inverse(&d.last_world) {
                 let delta = mat_mul(&now, &inv);
                 let (u, v) = basis(d.axis.axis).unwrap_or((Vec3::X, Vec3::Y));
-                let turn = solidcraft_engine::doc::apply_vector(&delta, u);
+                let turn = gensolid_engine::doc::apply_vector(&delta, u);
                 d.actual += turn.dot(v).det_atan2(turn.dot(u));
             }
         } else {
@@ -895,7 +895,7 @@ mod tests {
         let (mut h, _) = assembly("revolute", Vec3::Z, false);
         assert!(!visible(&h.app));
         assert!(
-            crate::workspace::layout("ASSEMBLE", "POSITION", &solidcraft_engine_app::command_specs())
+            crate::workspace::layout("ASSEMBLE", "POSITION", &gensolid_engine_app::command_specs())
                 .unwrap()
                 .0
                 .iter()
@@ -1374,16 +1374,16 @@ mod tests {
     /// turns on a base about Z through (0, 10). Returns the two occurrences, the arm's own
     /// occurrence, which is in both, and the folder of the design files.
     fn two_hinges(name: &str) -> (Harness, u64, u64, u64, std::path::PathBuf) {
-        let folder = std::env::temp_dir().join(format!("solidcraft-joint-handles-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-joint-handles-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let (base_file, arm_file, hinge_file) = (folder.join("base.sc"), folder.join("arm.sc"), folder.join("hinge.sc"));
         for (file, size, body) in [(&base_file, [40, 20, 5], "Base"), (&arm_file, [30, 4, 4], "Arm")] {
-            let mut part = solidcraft_engine_app::session();
+            let mut part = gensolid_engine_app::session();
             part.execute("solid.box", &json!({"length": size[0], "width": size[1], "height": size[2], "body_name": body})).unwrap();
             part.execute("file.save", &json!({"path": file})).unwrap();
         }
-        let mut design = solidcraft_engine_app::session();
+        let mut design = gensolid_engine_app::session();
         design.execute("component.insert_design", &json!({"path": base_file})).unwrap();
         design.execute("component.insert_design", &json!({"path": arm_file, "translate": [0, 8, 5]})).unwrap();
         let origin = |part: &str| json!({"occurrence": part, "point": [0, 10, 7], "z": [0, 0, 1]});

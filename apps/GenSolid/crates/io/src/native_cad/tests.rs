@@ -42,7 +42,7 @@ const PLATE_FCSTD: &[u8] = include_bytes!("fixtures/plate.FCStd");
 const STEP_TEXT: &str = "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n";
 
 /// Both readers of a FreeCAD or Rhino file: the STEP route (the default) and the records.
-const READERS: [crate::StepReader; 2] = [crate::StepReader::SolidCraft, crate::StepReader::Cadmpeg];
+const READERS: [crate::StepReader; 2] = [crate::StepReader::GenSolid, crate::StepReader::Cadmpeg];
 
 /// `bytes` (a file called `file`) read into an Import feature by `reader`.
 fn read(bytes: &[u8], file: &str, reader: crate::StepReader) -> crate::StepFeature {
@@ -57,16 +57,16 @@ fn imports_the_block(bytes: &[u8], file: &str) {
     assert!(step.contains("MANIFOLD_SOLID_BREP"), "{file}: no solid in the restated STEP");
     let default = crate::step_import_feature(bytes, &format!("dir/{file}")).unwrap();
     assert!(
-        matches!(&default.kind, solidcraft_doc::FeatureKind::Import { step, records: None, .. } if step.contains("MANIFOLD_SOLID_BREP")),
+        matches!(&default.kind, gensolid_doc::FeatureKind::Import { step, records: None, .. } if step.contains("MANIFOLD_SOLID_BREP")),
         "{file}: by default the feature keeps the restated STEP"
     );
     for reader in READERS {
         let sf = read(bytes, &format!("dir/{file}"), reader);
         assert_eq!(sf.import.bodies.len(), 1, "{file} ({reader:?})");
-        let solidcraft_doc::FeatureKind::Import { file: held, step, records, .. } = &sf.kind else { panic!("not an Import feature") };
+        let gensolid_doc::FeatureKind::Import { file: held, step, records, .. } = &sf.kind else { panic!("not an Import feature") };
         assert_eq!(held, file);
         match reader {
-            crate::StepReader::SolidCraft => {
+            crate::StepReader::GenSolid => {
                 assert!(step.contains("MANIFOLD_SOLID_BREP"), "{file}: the feature keeps the restated STEP");
                 assert!(!step.contains("cadmpeg_model"), "{file}");
                 assert!(records.is_none(), "{file}: no records on the STEP route");
@@ -76,7 +76,7 @@ fn imports_the_block(bytes: &[u8], file: &str) {
                 assert_eq!(records.as_ref().map(|r| r.bodies.len()), Some(1), "{file}: the feature keeps the records");
             }
         }
-        let v = solidcraft_kernel::measure(&sf.import.bodies[0].body).unwrap().volume;
+        let v = gensolid_kernel::measure(&sf.import.bodies[0].body).unwrap().volume;
         assert!((v - 6000.0).abs() < 1e-6, "{file} ({reader:?}): volume {v}");
         // A Rhino object keeps its name; FreeCAD's object label does not come through cadmpeg, so
         // the body is named after the file.
@@ -111,11 +111,11 @@ fn surfaces_of_revolution_and_extrusion_keep_their_faces() {
     for entity in ["SURFACE_OF_REVOLUTION", "SURFACE_OF_LINEAR_EXTRUSION", "SURFACE_REPLICA"] {
         assert!(step.contains(entity), "no {entity}");
     }
-    let sf = read(SWEPT_FCSTD, "dir/swept.FCStd", crate::StepReader::SolidCraft);
+    let sf = read(SWEPT_FCSTD, "dir/swept.FCStd", crate::StepReader::GenSolid);
     assert!(sf.warnings.iter().all(|w| !w.contains("left out") && !w.contains("open")), "{:?}", sf.warnings);
     assert_eq!(sf.import.bodies.len(), 4, "{:?}", sf.warnings);
     let mut volumes: Vec<f64> =
-        sf.import.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume).unwrap_or_else(|e| panic!("{e}"))).collect();
+        sf.import.bodies.iter().map(|b| gensolid_kernel::measure(&b.body).map(|m| m.volume).unwrap_or_else(|e| panic!("{e}"))).collect();
     volumes.sort_by(f64::total_cmp);
     for (v, want) in volumes.iter().zip([3945.430093, 3945.430093, 10461.076454, 10461.076454]) {
         assert!((v - want).abs() < 1e-3, "volumes {volumes:?}");
@@ -134,7 +134,7 @@ fn a_compound_with_other_loose_edges_and_points_imports_the_solid() {
     for reader in READERS {
         let sf = read(LOOSE_BLOCK_FCSTD, "dir/loose.FCStd", reader);
         assert_eq!(sf.import.bodies.len(), 1, "{reader:?}");
-        let v = sf.import.bodies.first().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume));
+        let v = sf.import.bodies.first().map(|b| gensolid_kernel::measure(&b.body).map(|m| m.volume));
         assert!(matches!(v, Some(Ok(v)) if (v - 6000.0).abs() < 1e-6), "{reader:?}: volume {v:?}");
     }
 }
@@ -147,7 +147,7 @@ fn a_compound_listing_its_solids_edges_again_imports_the_solid() {
     for reader in READERS {
         let sf = read(EDGED_BLOCK_FCSTD, "dir/edged.FCStd", reader);
         assert_eq!(sf.import.bodies.len(), 1, "{reader:?}");
-        let v = sf.import.bodies.first().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume));
+        let v = sf.import.bodies.first().map(|b| gensolid_kernel::measure(&b.body).map(|m| m.volume));
         assert!(matches!(v, Some(Ok(v)) if (v - 6000.0).abs() < 1e-6), "{reader:?}: volume {v:?}");
     }
 }
@@ -225,7 +225,7 @@ fn hostile_native_cad_never_panics() {
 fn decoding_is_capped() {
     assert_eq!(cadmpeg_limit(), crate::MAX_STEP_BYTES as u64);
     assert_eq!(cadmpeg_options("x.FCStd").max_bytes, cadmpeg_limit());
-    assert_eq!(solidcraft_cadmpeg::DEFAULT_MAX_BYTES, crate::MAX_STEP_BYTES as u64);
+    assert_eq!(gensolid_cadmpeg::DEFAULT_MAX_BYTES, crate::MAX_STEP_BYTES as u64);
 }
 
 /// A raised "Largest file to open" limit is the limit cadmpeg reads with on every route
@@ -234,7 +234,7 @@ fn decoding_is_capped() {
 #[test]
 fn a_raised_limit_raises_the_decode_caps() {
     const TEST: &str = "native_cad::tests::a_raised_limit_raises_the_decode_caps";
-    const CHILD: &str = "SOLIDCRAFT_IO_RAISED_LIMIT_CHILD";
+    const CHILD: &str = "GENSOLID_IO_RAISED_LIMIT_CHILD";
     // The limit is process-wide, so it is raised in a child process of its own.
     if std::env::var_os(CHILD).is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -289,8 +289,8 @@ fn types(d: &NativeDesign) -> Vec<&'static str> {
     d.doc.features.iter().map(|f| f.kind.type_name()).collect()
 }
 
-fn measured(d: &NativeDesign) -> Vec<solidcraft_kernel::BodyMeasure> {
-    design::evaluate(&d.doc).unwrap().iter().map(|b| solidcraft_kernel::measure(b).unwrap()).collect()
+fn measured(d: &NativeDesign) -> Vec<gensolid_kernel::BodyMeasure> {
+    design::evaluate(&d.doc).unwrap().iter().map(|b| gensolid_kernel::measure(b).unwrap()).collect()
 }
 
 /// A FreeCAD body's history comes in as features: its sketches, with every constraint FreeCAD
@@ -304,8 +304,8 @@ fn freecad_history_rebuilds_as_features() {
     assert_eq!(names, ["Profile", "Pad", "HoleSketch", "Pocket", "Fillet"]);
     assert_eq!(d.doc.features[1].body_names, ["Bracket"], "the pad makes the body FreeCAD calls Bracket");
     assert!(d.warnings.is_empty(), "every constraint came over: {:?}", d.warnings);
-    let solidcraft_doc::FeatureKind::Sketch { sketch, .. } = &d.doc.features[0].kind else { panic!("not a sketch") };
-    assert_eq!(solidcraft_doc::sketch::solve(&mut sketch.clone()).dof, 0, "the rectangle is fully constrained, as in FreeCAD");
+    let gensolid_doc::FeatureKind::Sketch { sketch, .. } = &d.doc.features[0].kind else { panic!("not a sketch") };
+    assert_eq!(gensolid_doc::sketch::solve(&mut sketch.clone()).dof, 0, "the rectangle is fully constrained, as in FreeCAD");
     assert_eq!(sketch.constraints.iter().filter(|c| c.param.is_some()).count(), 2, "its 40 and 20 mm dimensions are parameters");
     let m = measured(&d);
     assert_eq!(m.len(), 1);
@@ -342,14 +342,14 @@ fn freecad_primitives_rebuild_and_rhino_has_no_history() {
 fn freecad_hidden_intermediate_shapes_are_not_imported() {
     for reader in READERS {
         let sf = read(BRACKET_FCSTD, "bracket.FCStd", reader);
-        let solidcraft_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
+        let gensolid_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
         let built: Vec<_> = sf.import.bodies.iter().zip(0u64..).filter(|(_, i)| !skip.contains(i)).map(|(b, _)| b).collect();
         assert_eq!(built.len(), 1, "{reader:?}: {} bodies in the file, {} skipped", sf.import.bodies.len(), skip.len());
-        let v = solidcraft_kernel::measure(&built[0].body).unwrap().volume;
+        let v = gensolid_kernel::measure(&built[0].body).unwrap().volume;
         assert!((v - (7840.0 - 50.0 * std::f64::consts::PI)).abs() < 0.05, "{reader:?}: volume {v}");
         // A Part workbench file has nothing hidden.
         let sf = read(BLOCK_FCSTD, "block.FCStd", reader);
-        assert!(matches!(&sf.kind, solidcraft_doc::FeatureKind::Import { skip, .. } if skip.is_empty()), "{reader:?}");
+        assert!(matches!(&sf.kind, gensolid_doc::FeatureKind::Import { skip, .. } if skip.is_empty()), "{reader:?}");
     }
 }
 
@@ -367,7 +367,7 @@ fn hidden_items_follow_the_detected_format_not_the_file_name() {
     // Both routes, on the files.
     for reader in READERS {
         let skipped = |bytes: &[u8], file: &str| match read(bytes, file, reader).kind {
-            solidcraft_doc::FeatureKind::Import { skip, .. } => skip.len(),
+            gensolid_doc::FeatureKind::Import { skip, .. } => skip.len(),
             _ => panic!("not an Import feature"),
         };
         assert_eq!(skipped(BRACKET_FCSTD, "bracket.FCStd"), 7, "{reader:?}: a FreeCAD body's hidden shapes are left out");
@@ -382,10 +382,10 @@ fn hidden_items_follow_the_detected_format_not_the_file_name() {
 fn a_placed_freecad_body_imports_where_freecad_shows_it() {
     for reader in READERS {
         let sf = read(KNOB_FCSTD, "knob.FCStd", reader);
-        let solidcraft_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
+        let gensolid_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
         let built: Vec<_> = sf.import.bodies.iter().zip(0u64..).filter(|(_, i)| !skip.contains(i)).map(|(b, _)| b).collect();
         assert_eq!(built.len(), 1, "{reader:?}");
-        let m = solidcraft_kernel::measure(&built[0].body).unwrap();
+        let m = gensolid_kernel::measure(&built[0].body).unwrap();
         assert!((m.bbox.min.x - 38.0).abs() < 1e-6 && (m.bbox.min.y + 12.0).abs() < 1e-6, "{reader:?}: {:?}", m.bbox);
         assert!((m.volume - 2564.8775).abs() < 1e-3, "{reader:?}: volume {}", m.volume);
     }
@@ -436,22 +436,22 @@ fn freecad_patterns_and_mirrors_rebuild() {
 fn freecad_shown_tip_and_binders_are_not_imported_twice() {
     for reader in READERS {
         let sf = read(PLATE_FCSTD, "plate.FCStd", reader);
-        let solidcraft_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
+        let gensolid_doc::FeatureKind::Import { skip, .. } = &sf.kind else { panic!("not an Import feature") };
         let built: Vec<_> = sf.import.bodies.iter().zip(0u64..).filter(|(_, i)| !skip.contains(i)).map(|(b, _)| b).collect();
         assert_eq!(built.len(), 1, "{reader:?}: {} bodies in the file, {} skipped", sf.import.bodies.len(), skip.len());
-        let v = solidcraft_kernel::measure(&built[0].body).unwrap().volume;
+        let v = gensolid_kernel::measure(&built[0].body).unwrap().volume;
         assert!((v - 7818.009).abs() < 0.05, "{reader:?}: volume {v}");
     }
 }
 
 /// What an import built, body by body, ordered by volume: whether it is whole (not a surface body
 /// of the faces that read), its faces, volume and bounding box.
-fn built(imp: &solidcraft_kernel::StepImport) -> Vec<(bool, usize, f64, [f64; 6])> {
+fn built(imp: &gensolid_kernel::StepImport) -> Vec<(bool, usize, f64, [f64; 6])> {
     let mut out: Vec<_> = imp
         .bodies
         .iter()
         .map(|b| {
-            let m = solidcraft_kernel::measure(&b.body).unwrap();
+            let m = gensolid_kernel::measure(&b.body).unwrap();
             (b.refused.is_none(), m.faces, m.volume, [m.bbox.min.x, m.bbox.min.y, m.bbox.min.z, m.bbox.max.x, m.bbox.max.y, m.bbox.max.z])
         })
         .collect();
@@ -479,17 +479,17 @@ fn same_bodies(a: &[(bool, usize, f64, [f64; 6])], b: &[(bool, usize, f64, [f64;
         })
 }
 
-/// An IGES file read by either reader: by SolidCraft's the Import feature keeps the file restated
+/// An IGES file read by either reader: by GenSolid's the Import feature keeps the file restated
 /// as STEP text, by cadmpeg's (its IGES decoder) the records the neutral model was read into,
 /// with no STEP text in between, as a STEP file read by cadmpeg is kept.
 fn read_iges(bytes: &[u8], file: &str, reader: crate::StepReader) -> crate::StepFeature {
     let sf = read(bytes, file, reader);
-    let solidcraft_doc::FeatureKind::Import { file: held, step, records, .. } = &sf.kind else { panic!("{file}: not an Import feature") };
+    let gensolid_doc::FeatureKind::Import { file: held, step, records, .. } = &sf.kind else { panic!("{file}: not an Import feature") };
     assert_eq!(held, std::path::Path::new(file).file_name().unwrap().to_str().unwrap());
     match reader {
-        crate::StepReader::SolidCraft => {
+        crate::StepReader::GenSolid => {
             assert!(step.starts_with("ISO-10303-21"), "{file}: the feature keeps the IGES file restated as STEP");
-            assert!(records.is_none(), "{file}: no records with SolidCraft's reader");
+            assert!(records.is_none(), "{file}: no records with GenSolid's reader");
         }
         crate::StepReader::Cadmpeg => {
             assert!(step.is_empty(), "{file}: no STEP text in between");
@@ -509,30 +509,30 @@ struct KnownSolid {
 }
 
 /// Three manifold solid B-reps (186) of known size, each with its name and the first two with a
-/// colour (314), as SolidCraft's IGES export writes them: a 10 × 20 × 30 mm box (V = 6000,
+/// colour (314), as GenSolid's IGES export writes them: a 10 × 20 × 30 mm box (V = 6000,
 /// A = 2(200 + 300 + 600) = 2200), a cylinder of radius 5 and height 12 on the XY plane
 /// (V = 300π, A = 2π·5·12 + 2·25π = 170π) and a ball of radius 10 at (50, 0, 0) (V = 4000π/3,
 /// A = 400π). Each colour definition is made as IGES 5.3 (4.77) has it, which cadmpeg's decoder
-/// requires and SolidCraft's export does not yet write: its status a definition (use flag 02),
+/// requires and GenSolid's export does not yet write: its status a definition (use flag 02),
 /// and its empty name left out rather than written as a zero-length Hollerith string (`0H`).
 fn known_solids_iges() -> (String, [KnownSolid; 3]) {
     use cad_values::Vec3;
     use std::f64::consts::PI;
-    let block = solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 20.0, 30.0)).unwrap();
-    let pin = solidcraft_kernel::cylinder(Vec3::new(30.0, 0.0, 0.0), Vec3::Z, 5.0, 12.0).unwrap();
-    let ball = solidcraft_kernel::sphere(Vec3::new(50.0, 0.0, 0.0), 10.0).unwrap();
+    let block = gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 20.0, 30.0)).unwrap();
+    let pin = gensolid_kernel::cylinder(Vec3::new(30.0, 0.0, 0.0), Vec3::Z, 5.0, 12.0).unwrap();
+    let ball = gensolid_kernel::sphere(Vec3::new(50.0, 0.0, 0.0), 10.0).unwrap();
     let known = [
         KnownSolid { name: "Block", color: Some([1.0, 0.5, 0.0]), volume: 6000.0, area: 2200.0, bbox: [0.0, 0.0, 0.0, 10.0, 20.0, 30.0] },
         KnownSolid { name: "Pin", color: Some([0.0, 0.0, 1.0]), volume: 300.0 * PI, area: 170.0 * PI, bbox: [25.0, -5.0, 0.0, 35.0, 5.0, 12.0] },
         KnownSolid { name: "Ball", color: None, volume: 4000.0 * PI / 3.0, area: 400.0 * PI, bbox: [40.0, -10.0, -10.0, 60.0, 10.0, 10.0] },
     ];
-    let bodies: Vec<solidcraft_kernel::ExportBody> = [&block, &pin, &ball]
+    let bodies: Vec<gensolid_kernel::ExportBody> = [&block, &pin, &ball]
         .iter()
         .zip(&known)
-        .map(|(body, k)| solidcraft_kernel::ExportBody { name: k.name.into(), body, color: k.color })
+        .map(|(body, k)| gensolid_kernel::ExportBody { name: k.name.into(), body, color: k.color })
         .collect();
-    let header = solidcraft_kernel::StepHeader { file_name: "solids.igs".into(), ..Default::default() };
-    let text = solidcraft_kernel::iges_export_bodies(&bodies, &header).unwrap();
+    let header = gensolid_kernel::StepHeader { file_name: "solids.igs".into(), ..Default::default() };
+    let text = gensolid_kernel::iges_export_bodies(&bodies, &header).unwrap();
     let text: String = text
         .lines()
         .map(|l| {
@@ -552,7 +552,7 @@ fn known_solids_iges() -> (String, [KnownSolid; 3]) {
 }
 
 /// IGES solids come in with their names, colours, volumes, areas and boxes through either reader,
-/// the reader chosen as for STEP: SolidCraft's keeps the STEP it restates the file as, cadmpeg's
+/// the reader chosen as for STEP: GenSolid's keeps the STEP it restates the file as, cadmpeg's
 /// IGES decoder the records.
 #[test]
 fn iges_solids_keep_their_names_colours_and_sizes_with_either_reader() {
@@ -566,7 +566,7 @@ fn iges_solids_keep_their_names_colours_and_sizes_with_either_reader() {
             let b = &sf.import.bodies[i];
             assert!(b.refused.is_none(), "{what}: a whole solid");
             assert_eq!(b.body.color(), k.color, "{what}: {:?}", sf.warnings);
-            let m = solidcraft_kernel::measure(&b.body).unwrap();
+            let m = gensolid_kernel::measure(&b.body).unwrap();
             assert!((m.volume - k.volume).abs() < 1e-3 * k.volume, "{what}: volume {} vs {}", m.volume, k.volume);
             assert!((m.area - k.area).abs() < 1e-3 * k.area, "{what}: area {} vs {}", m.area, k.area);
             let got = [m.bbox.min.x, m.bbox.min.y, m.bbox.min.z, m.bbox.max.x, m.bbox.max.y, m.bbox.max.z];
@@ -589,7 +589,7 @@ const IGES_CASES: [&str; 7] = [
     "3972-iges-two-separate-closed-boxes",
 ];
 
-/// Each IGES kernel case read by SolidCraft's reader builds what the case expects (its bodies,
+/// Each IGES kernel case read by GenSolid's reader builds what the case expects (its bodies,
 /// faces, area, volume and, where given, box). cadmpeg's IGES decoder (0.6.12) projects none of
 /// these hand-written trimmed surfaces (144): it takes a composite curve's pieces and a trimmed
 /// surface's carrier only when their directory entries mark them physically dependent, and does
@@ -603,8 +603,8 @@ fn iges_kernel_cases_with_either_reader() {
         let expected: serde_json::Value = serde_json::from_slice(&std::fs::read(cases.join(c).join("expected.json")).unwrap()).unwrap();
         let bytes = std::fs::read(cases.join(c).join("input.igs")).unwrap();
         let file = format!("dir/{c}.igs");
-        let sf = read_iges(&bytes, &file, crate::StepReader::SolidCraft);
-        let measured: Vec<_> = sf.import.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap()).collect();
+        let sf = read_iges(&bytes, &file, crate::StepReader::GenSolid);
+        let measured: Vec<_> = sf.import.bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap()).collect();
         let what = format!("{c}: {:?}", sf.warnings);
         assert_eq!(measured.len() as u64, expected["body_count"].as_u64().unwrap(), "{what}");
         assert_eq!(measured.iter().map(|m| m.faces as u64).sum::<u64>(), expected["faces"].as_u64().unwrap(), "{what}");
@@ -635,7 +635,7 @@ fn a_byte_counted_legacy_file_name_preserves_the_iges_producer_and_solid() {
     let mut bytes = box_iges("Example CAD").into_bytes();
     let start = bytes.windows(9).position(|w| w == b"7Hbox.igs").unwrap() + 2;
     bytes[start..start + 7].copy_from_slice(&[0xa5, 0x44, 0xb6, 0x62, b'.', b'i', b'g']);
-    let feature = read_iges(&bytes, "box.igs", crate::StepReader::SolidCraft);
+    let feature = read_iges(&bytes, "box.igs", crate::StepReader::GenSolid);
     assert_eq!(feature.import.bodies.len(), 1);
     assert_eq!(feature.import.system, "Example CAD");
 }
@@ -650,7 +650,7 @@ fn an_iges_body_keeps_a_utf8_character_split_between_parameter_cards() {
     let next = cards.next().unwrap();
     assert_eq!(next[0], b'X');
     next[0] = 0xa9;
-    let feature = read_iges(&bytes, "box.igs", crate::StepReader::SolidCraft);
+    let feature = read_iges(&bytes, "box.igs", crate::StepReader::GenSolid);
     assert_eq!(feature.body_names, [format!("{prefix}é end")]);
 }
 
@@ -667,25 +667,25 @@ fn the_cadmpeg_iges_reader_refuses_what_is_not_iges() {
     assert!(cadmpeg_step_records(iges.as_bytes(), "solids.step").is_err(), "IGES contents are not STEP");
 }
 
-/// A 10 × 20 × 30 mm box as SolidCraft's STEP export writes it, its header saying it is from
+/// A 10 × 20 × 30 mm box as GenSolid's STEP export writes it, its header saying it is from
 /// `description` (FILE_DESCRIPTION), `preprocessor` and `system` (FILE_NAME's preprocessor version
 /// and originating system), each written as it stands between the quotes.
 fn box_step(description: &str, preprocessor: &str, system: &str) -> String {
-    let block = solidcraft_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
-    let text = solidcraft_kernel::step_export(&[&block], "").unwrap();
-    let (described, named) = ("FILE_DESCRIPTION(('SolidCraft model')", "'SolidCraft','SolidCraft'");
+    let block = gensolid_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
+    let text = gensolid_kernel::step_export(&[&block], "").unwrap();
+    let (described, named) = ("FILE_DESCRIPTION(('GenSolid model')", "'GenSolid','GenSolid'");
     assert!(text.contains(described) && text.contains(named), "{text}");
     text.replacen(described, &format!("FILE_DESCRIPTION(('{description}')"), 1).replacen(named, &format!("'{preprocessor}','{system}'"), 1)
 }
 
 fn named_box_iges(name: &str) -> String {
-    let block = solidcraft_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
-    let body = solidcraft_kernel::ExportBody { name: name.into(), body: &block, color: None };
-    let header = solidcraft_kernel::StepHeader { file_name: "box.igs".into(), ..Default::default() };
-    solidcraft_kernel::iges_export_bodies(&[body], &header).unwrap()
+    let block = gensolid_kernel::box_solid(cad_values::Vec3::ZERO, cad_values::Vec3::new(10.0, 20.0, 30.0)).unwrap();
+    let body = gensolid_kernel::ExportBody { name: name.into(), body: &block, color: None };
+    let header = gensolid_kernel::StepHeader { file_name: "box.igs".into(), ..Default::default() };
+    gensolid_kernel::iges_export_bodies(&[body], &header).unwrap()
 }
 
-/// The same box as SolidCraft's IGES export writes it, its global section's native system ID
+/// The same box as GenSolid's IGES export writes it, its global section's native system ID
 /// (field 5) `native` as a Hollerith string (left out when empty). The global section is
 /// rewritten whole: its fields run on from line to line, 72 columns each.
 fn box_iges(native: &str) -> String {
@@ -693,7 +693,7 @@ fn box_iges(native: &str) -> String {
     let section = |l: &str| l.get(72..73).unwrap_or("").to_string();
     let global: String = text.lines().filter(|l| section(l) == "G").map(|l| l[..72].trim_end()).collect();
     // Field 4 (the file name) then field 5 (the native system ID) then 6 (the preprocessor).
-    let field = "7Hbox.igs,10HSolidCraft,19H";
+    let field = "7Hbox.igs,10HGenSolid,19H";
     assert!(global.contains(field), "{global}");
     let holl = if native.is_empty() { String::new() } else { format!("{}H{native}", native.len()) };
     let global: Vec<char> = global.replacen(field, &format!("7Hbox.igs,{holl},19H"), 1).chars().collect();
@@ -715,14 +715,14 @@ fn box_iges(native: &str) -> String {
     out
 }
 
-/// The program that wrote a STEP file is read by the cadmpeg route as SolidCraft's reader reads
+/// The program that wrote a STEP file is read by the cadmpeg route as GenSolid's reader reads
 /// it, so a file from a Y-up program is offered the same stand-up: the originating system and
 /// preprocessor version of FILE_NAME and the FILE_DESCRIPTION text, from the headers written here,
 /// a doubled quote, an escaped character and an `ENDSEC;` inside a string included.
 #[test]
 fn both_readers_name_the_program_that_wrote_a_step_file() {
     let cases = [
-        (("SolidCraft model", "SolidCraft", "SolidCraft"), ("SolidCraft model", "SolidCraft", "SolidCraft")),
+        (("GenSolid model", "GenSolid", "GenSolid"), ("GenSolid model", "GenSolid", "GenSolid")),
         (("Part", "SwSTEP 2.0", "SolidWorks 2021"), ("Part", "SwSTEP 2.0", "SolidWorks 2021")),
         (("SolidWorks export", "Example CAD", "Example CAD"), ("SolidWorks export", "Example CAD", "Example CAD")),
         (("Part", "Example CAD", "Example CAD"), ("Part", "Example CAD", "Example CAD")),
@@ -764,7 +764,7 @@ fn keyword_text_in_a_header_comment_does_not_hide_the_header_end() {
 }
 
 /// Every STEP file of the conformance set and the import kernel cases: its header read alone is
-/// the header SolidCraft's parser reads with the whole file.
+/// the header GenSolid's parser reads with the whole file.
 #[test]
 fn a_step_header_read_alone_is_the_whole_files() {
     let mut files: Vec<std::path::PathBuf> = Vec::new();
@@ -782,14 +782,14 @@ fn a_step_header_read_alone_is_the_whole_files() {
     assert!(files.len() > 30, "{} files", files.len());
     for p in files {
         let bytes = std::fs::read(&p).unwrap();
-        let Ok(ex) = solidcraft_kernel::api::record::step::p21::parse(&crate::step_text(&bytes)) else { continue };
+        let Ok(ex) = gensolid_kernel::api::record::step::p21::parse(&crate::step_text(&bytes)) else { continue };
         let got = super::step_producer(&bytes);
         assert_eq!((got.system, got.preprocessor, got.description), (ex.originating_system, ex.preprocessor, ex.description), "{}", p.display());
     }
 }
 
 /// The program that wrote an IGES file (its global section's native system ID) is read by the
-/// cadmpeg route, from the cards cadmpeg keeps, as SolidCraft's reader reads it: a Y-up program,
+/// cadmpeg route, from the cards cadmpeg keeps, as GenSolid's reader reads it: a Y-up program,
 /// another one, a name with a backslash and spaces around it (ASCII without control characters, a
 /// backslash a space, trimmed), one that runs on to the next line, and none.
 #[test]
@@ -799,7 +799,7 @@ fn both_readers_name_the_program_that_wrote_an_iges_file() {
         [("SolidWorks 2021", "SolidWorks 2021"), ("Example CAD", "Example CAD"), ("  Solid\\Works 2019 ", "Solid Works 2019"), (long, long), ("", "")]
     {
         let text = box_iges(native);
-        assert_eq!(solidcraft_kernel::iges_native_system(&text), want, "{native:?}: {text}");
+        assert_eq!(gensolid_kernel::iges_native_system(&text), want, "{native:?}: {text}");
         for reader in READERS {
             let sf = read_iges(text.as_bytes(), "dir/box.igs", reader);
             assert_eq!(sf.import.system, want, "{native:?} ({reader:?}): {:?}", sf.warnings);
@@ -831,10 +831,10 @@ fn hostile_headers_never_panic_either_reader() {
     let at = latin.windows(4).position(|w| w == b"Caf_").unwrap() + 3;
     latin[at] = 0xe9;
     steps.push(latin);
-    let header = |i: &solidcraft_kernel::StepImport| (i.system.clone(), i.preprocessor.clone(), i.description.clone());
+    let header = |i: &gensolid_kernel::StepImport| (i.system.clone(), i.preprocessor.clone(), i.description.clone());
     for b in &steps {
         let _ = super::step_producer(b);
-        let ours = crate::step_import_feature_read(b, "x.step", crate::StepNames::default(), crate::StepReader::SolidCraft);
+        let ours = crate::step_import_feature_read(b, "x.step", crate::StepNames::default(), crate::StepReader::GenSolid);
         let theirs = crate::step_import_feature_read(b, "x.step", crate::StepNames::default(), crate::StepReader::Cadmpeg);
         if let (Ok(o), Ok(t)) = (ours, theirs) {
             assert_eq!(header(&o.import), header(&t.import));
@@ -844,8 +844,8 @@ fn hostile_headers_never_panic_either_reader() {
     let no_global: String = igs[2].lines().filter(|l| l.get(72..73) != Some("G")).map(|l| format!("{l}\n")).collect();
     igs.push(no_global);
     for text in &igs {
-        let _ = solidcraft_kernel::iges_native_system(text);
-        let ours = crate::step_import_feature_read(text.as_bytes(), "x.igs", crate::StepNames::default(), crate::StepReader::SolidCraft);
+        let _ = gensolid_kernel::iges_native_system(text);
+        let ours = crate::step_import_feature_read(text.as_bytes(), "x.igs", crate::StepNames::default(), crate::StepReader::GenSolid);
         let theirs = crate::step_import_feature_read(text.as_bytes(), "x.igs", crate::StepNames::default(), crate::StepReader::Cadmpeg);
         if let (Ok(o), Ok(t)) = (ours, theirs) {
             assert_eq!(o.import.system, t.import.system);
@@ -853,13 +853,13 @@ fn hostile_headers_never_panic_either_reader() {
     }
     for garbage in [b"".as_slice(), b"ENDSEC;ENDSEC;", b"ISO-10303-21;\nHEADER;FILE_NAME('", &[0xff; 300]] {
         assert_eq!(super::step_producer(garbage), super::Producer::default());
-        let _ = solidcraft_kernel::iges_native_system(&String::from_utf8_lossy(garbage));
+        let _ = gensolid_kernel::iges_native_system(&String::from_utf8_lossy(garbage));
     }
 }
 
 /// A header followed by one line longer than the bytes read for it (a file written without line
 /// breaks after its first) is read, and so is one where the limit splits a UTF-8 character: the
-/// program is the one SolidCraft's reader names from the whole file.
+/// program is the one GenSolid's reader names from the whole file.
 #[test]
 fn a_step_header_before_a_long_line_is_read() {
     let text = box_step("Part", "SwSTEP 2.0", "SolidWorks 2021");
@@ -879,7 +879,7 @@ fn a_step_header_before_a_long_line_is_read() {
         }
         let got = super::step_producer(long.as_bytes());
         assert_eq!((got.system.as_str(), got.preprocessor.as_str(), got.description.as_str()), ("SolidWorks 2021", "SwSTEP 2.0", "Part"), "{pad:?}");
-        let ours = solidcraft_kernel::step_import(&long).unwrap();
+        let ours = gensolid_kernel::step_import(&long).unwrap();
         assert_eq!(got.system, ours.system, "{pad:?}");
     }
 }
@@ -909,8 +909,8 @@ fn washer_stating(volume: f64, centre: [f64; 3]) -> String {
 #[test]
 fn a_part_that_measures_other_than_its_file_says_is_named() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/step-conformance");
-    let ours = solidcraft_kernel::step_import(&std::fs::read_to_string(dir.join("washer.step")).unwrap()).unwrap();
-    let m = solidcraft_kernel::measure(&ours.bodies[0].body).unwrap();
+    let ours = gensolid_kernel::step_import(&std::fs::read_to_string(dir.join("washer.step")).unwrap()).unwrap();
+    let m = gensolid_kernel::measure(&ours.bodies[0].body).unwrap();
     let (v, c) = (m.volume, [m.centroid.x, m.centroid.y, m.centroid.z]);
     let checked = |text: String| {
         let f = crate::step_import_feature_read(text.as_bytes(), "washer.step", crate::StepNames::default(), crate::StepReader::Cadmpeg).unwrap();
@@ -919,14 +919,14 @@ fn a_part_that_measures_other_than_its_file_says_is_named() {
             .report
             .issues
             .iter()
-            .filter(|i| i.kind == solidcraft_kernel::IssueKind::File && i.detail.contains("the file states"))
+            .filter(|i| i.kind == gensolid_kernel::IssueKind::File && i.detail.contains("the file states"))
             .map(|i| i.detail.clone())
             .collect();
         let warned: Vec<&String> = f.warnings.iter().filter(|w| w.contains("the file states")).collect();
         assert_eq!(warned, issues.iter().collect::<Vec<_>>(), "the open's warnings say each once");
         // The design keeps it with its records: an evaluation of them reports it too.
-        let solidcraft_doc::FeatureKind::Import { records: Some(records), .. } = &f.kind else { panic!("an import kept as records") };
-        assert_eq!(solidcraft_kernel::records_import(records).unwrap().report, f.import.report);
+        let gensolid_doc::FeatureKind::Import { records: Some(records), .. } = &f.kind else { panic!("an import kept as records") };
+        assert_eq!(gensolid_kernel::records_import(records).unwrap().report, f.import.report);
         issues
     };
     assert_eq!(checked(washer_stating(v, c)), Vec::<String>::new(), "the washer as its file states it");
@@ -943,8 +943,8 @@ fn a_placed_parts_centre_is_checked_in_its_own_coordinates() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/step-conformance");
     let text = std::fs::read_to_string(dir.join("cylinder_placed.step")).unwrap();
     // Our reader's world centre, taken back through our reader's placement of the part.
-    let ours = solidcraft_kernel::step_import(&text).unwrap();
-    let m = solidcraft_kernel::measure(&ours.bodies[0].body).unwrap();
+    let ours = gensolid_kernel::step_import(&text).unwrap();
+    let m = gensolid_kernel::measure(&ours.bodies[0].body).unwrap();
     let t = ours.tree[0].children[0].transform;
     let p = [m.centroid.x - t[3][0], m.centroid.y - t[3][1], m.centroid.z - t[3][2]];
     let own: [f64; 3] = std::array::from_fn(|i| (0..3).map(|j| t[i][j] * p[j]).sum());
@@ -978,18 +978,18 @@ fn a_placed_parts_centre_is_checked_in_its_own_coordinates() {
 }
 
 // Export through cadmpeg. Expected boxes, volumes, names and colours come from the designs'
-// own dimensions and looks; nothing is taken from SolidCraft's output.
+// own dimensions and looks; nothing is taken from GenSolid's output.
 
 /// A box `size` with its corner at `at`, as a new body in component `component`.
-fn add_box(doc: &mut solidcraft_doc::Document, at: cad_values::Vec3, size: [f64; 3], component: u64) {
+fn add_box(doc: &mut gensolid_doc::Document, at: cad_values::Vec3, size: [f64; 3], component: u64) {
     let id = doc
         .add_feature(
-            solidcraft_doc::FeatureKind::Box {
-                corner: solidcraft_doc::point_expr(at),
+            gensolid_doc::FeatureKind::Box {
+                corner: gensolid_doc::point_expr(at),
                 length: size[0].to_string().into(),
                 width: size[1].to_string().into(),
                 height: size[2].to_string().into(),
-                operation: solidcraft_doc::Operation::NewBody,
+                operation: gensolid_doc::Operation::NewBody,
                 centred: false,
                 turn: None,
             },
@@ -1000,14 +1000,14 @@ fn add_box(doc: &mut solidcraft_doc::Document, at: cad_values::Vec3, size: [f64;
 }
 
 /// A 6 mm cylinder 15 mm high standing at x = 80 mm, as a new body.
-fn add_cylinder(doc: &mut solidcraft_doc::Document) {
+fn add_cylinder(doc: &mut gensolid_doc::Document) {
     doc.add_feature(
-        solidcraft_doc::FeatureKind::Cylinder {
-            base: solidcraft_doc::point_expr(cad_values::Vec3::new(80.0, 0.0, 0.0)),
-            axis: solidcraft_doc::dir_expr(cad_values::Vec3::Z),
+        gensolid_doc::FeatureKind::Cylinder {
+            base: gensolid_doc::point_expr(cad_values::Vec3::new(80.0, 0.0, 0.0)),
+            axis: gensolid_doc::dir_expr(cad_values::Vec3::Z),
             radius: "6".into(),
             height: "15".into(),
-            operation: solidcraft_doc::Operation::NewBody,
+            operation: gensolid_doc::Operation::NewBody,
             references: Vec::new(),
         },
         None,
@@ -1015,16 +1015,16 @@ fn add_cylinder(doc: &mut solidcraft_doc::Document) {
     .unwrap();
 }
 
-fn evaluated(doc: &solidcraft_doc::Document) -> solidcraft_doc::Model {
-    let mut model = solidcraft_doc::Model::new();
+fn evaluated(doc: &gensolid_doc::Document) -> gensolid_doc::Model {
+    let mut model = gensolid_doc::Model::new();
     model.evaluate(doc);
     model
 }
 
 /// `doc` exported through cadmpeg as `file` in `format`, every body, at standard quality.
-fn exported(doc: &solidcraft_doc::Document, file: &str, format: crate::Format) -> Result<(Vec<u8>, Vec<String>), String> {
+fn exported(doc: &gensolid_doc::Document, file: &str, format: crate::Format) -> Result<(Vec<u8>, Vec<String>), String> {
     let model = evaluated(doc);
-    let world = solidcraft_doc::world_state(doc, &model.state()).unwrap();
+    let world = gensolid_doc::world_state(doc, &model.state()).unwrap();
     cadmpeg_export(doc, &model.state(), &world, &[], &crate::CadmpegOptions::default(), file, crate::MeshQuality::Standard, format)
 }
 
@@ -1035,7 +1035,7 @@ fn solids(sf: &crate::StepFeature) -> Vec<(i64, [i64; 6])> {
         .bodies
         .iter()
         .map(|b| {
-            let m = solidcraft_kernel::measure(&b.body).unwrap();
+            let m = gensolid_kernel::measure(&b.body).unwrap();
             let bb = [m.bbox.min.x, m.bbox.min.y, m.bbox.min.z, m.bbox.max.x, m.bbox.max.y, m.bbox.max.z];
             ((m.volume * 1e3).round() as i64, bb.map(|v| (v * 1e3).round() as i64))
         })
@@ -1049,24 +1049,24 @@ fn solid(volume: f64, bb: [f64; 6]) -> (i64, [i64; 6]) {
 }
 
 /// An imported body's box, in micrometres.
-fn body_box(b: &solidcraft_kernel::ImportedBody) -> [i64; 6] {
-    let bb = solidcraft_kernel::measure(&b.body).unwrap().bbox;
+fn body_box(b: &gensolid_kernel::ImportedBody) -> [i64; 6] {
+    let bb = gensolid_kernel::measure(&b.body).unwrap().bbox;
     [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map(|v| (v * 1e3).round() as i64)
 }
 
 /// A frame holding a needle placed twice: the first needle turned a quarter about Z and moved
 /// 100 mm along X, the second moved 50 mm along Y. Each box is 10 × 20 × 30 mm; the needle's
 /// corner is at x = 5 mm in its component.
-fn galvanometer() -> solidcraft_doc::Document {
+fn galvanometer() -> gensolid_doc::Document {
     use cad_values::Vec3;
-    let mut doc = solidcraft_doc::Document::new("Galvanometer");
+    let mut doc = gensolid_doc::Document::new("Galvanometer");
     let frame = doc.add_component(Some("Frame"), 0).unwrap();
     let needle = doc.add_component(Some("Needle"), frame).unwrap();
     add_box(&mut doc, Vec3::ZERO, [10.0, 20.0, 30.0], frame);
     add_box(&mut doc, Vec3::new(5.0, 0.0, 0.0), [10.0, 20.0, 30.0], needle);
-    let turned = solidcraft_doc::rigid(Vec3::new(100.0, 0.0, 0.0), Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2);
+    let turned = gensolid_doc::rigid(Vec3::new(100.0, 0.0, 0.0), Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2);
     doc.occurrences.iter_mut().find(|o| o.component == needle).unwrap().transform = turned;
-    doc.add_occurrence(needle, frame, solidcraft_doc::rigid(Vec3::new(0.0, 50.0, 0.0), Vec3::ZERO, Vec3::Z, 0.0)).unwrap();
+    doc.add_occurrence(needle, frame, gensolid_doc::rigid(Vec3::new(0.0, 50.0, 0.0), Vec3::ZERO, Vec3::Z, 0.0)).unwrap();
     doc
 }
 
@@ -1083,10 +1083,10 @@ fn galvanometer_solids() -> Vec<(i64, [i64; 6])> {
 }
 
 /// A 10 × 20 × 30 mm box exports to Rhino as an exact solid, named after the body, and reads back
-/// through both of SolidCraft's Rhino readers as that box, with nothing reported lost.
+/// through both of GenSolid's Rhino readers as that box, with nothing reported lost.
 #[test]
 fn a_box_exports_to_rhino_and_reads_back() {
-    let mut doc = solidcraft_doc::Document::new("Block");
+    let mut doc = gensolid_doc::Document::new("Block");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     let (bytes, warnings) = exported(&doc, "block.3dm", crate::Format::Rhino).unwrap();
     assert!(bytes.starts_with(b"3D Geometry File Format "), "{:?}", bytes.get(..32));
@@ -1105,30 +1105,30 @@ fn a_box_exports_to_rhino_and_reads_back() {
     }
 }
 
-/// A body's look is its colour in the Rhino file, sRGB as SolidCraft keeps it (a Rhino colour is
+/// A body's look is its colour in the Rhino file, sRGB as GenSolid keeps it (a Rhino colour is
 /// the bytes themselves); a cylinder, whose round faces cadmpeg's Rhino writer cannot write
 /// exactly yet, is written as its mesh, with warnings naming it, and that mesh spans the
 /// cylinder: radius 6 mm, 15 mm high, at x = 80 mm.
 #[test]
 fn rhino_export_keeps_colours_and_writes_a_cylinder_as_its_mesh() {
-    let mut doc = solidcraft_doc::Document::new("Parts");
+    let mut doc = gensolid_doc::Document::new("Parts");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     add_cylinder(&mut doc);
     let names: Vec<String> = evaluated(&doc).state().bodies.iter().map(|b| b.name.clone()).collect();
-    doc.appearances.bodies.insert(names[0].clone(), solidcraft_doc::appearance::Look::custom([255, 128, 0], 1.0));
-    doc.appearances.bodies.insert(names[1].clone(), solidcraft_doc::appearance::Look::custom([0, 64, 255], 1.0));
+    doc.appearances.bodies.insert(names[0].clone(), gensolid_doc::appearance::Look::custom([255, 128, 0], 1.0));
+    doc.appearances.bodies.insert(names[1].clone(), gensolid_doc::appearance::Look::custom([0, 64, 255], 1.0));
     let (bytes, warnings) = exported(&doc, "parts.3dm", crate::Format::Rhino).unwrap();
     let cylinder = &names[1];
     assert!(warnings.iter().any(|w| w.starts_with(&format!("{cylinder}: written as its mesh only"))), "{warnings:?}");
     assert!(warnings.iter().any(|w| w.starts_with(&format!("{cylinder}: written as a mesh without its name or colour"))), "{warnings:?}");
-    // The box reads back through SolidCraft's readers. The mesh is not a solid: SolidCraft's own
+    // The box reads back through GenSolid's readers. The mesh is not a solid: GenSolid's own
     // Rhino reader leaves it out, and cadmpeg's brings it in as a mesh body spanning the cylinder.
     for reader in READERS {
         let sf = read(&bytes, "parts.3dm", reader);
         let mut got = solids(&sf);
         if reader == crate::StepReader::Cadmpeg {
             let mesh = sf.import.bodies.iter().position(|b| b.body.is_mesh()).unwrap_or_else(|| panic!("no mesh body: {got:?}"));
-            let m = solidcraft_kernel::measure(&sf.import.bodies[mesh].body).unwrap();
+            let m = gensolid_kernel::measure(&sf.import.bodies[mesh].body).unwrap();
             let bb = [m.bbox.min.x, m.bbox.min.y, m.bbox.min.z, m.bbox.max.x, m.bbox.max.y, m.bbox.max.z];
             for (got, want) in bb.iter().zip([74.0, -6.0, 0.0, 86.0, 6.0, 15.0]) {
                 assert!((got - want).abs() < 0.01, "{bb:?}");
@@ -1143,12 +1143,12 @@ fn rhino_export_keeps_colours_and_writes_a_cylinder_as_its_mesh() {
 /// cadmpeg's Rhino writer writes as a mesh with no visibility, is said to be written shown.
 #[test]
 fn a_hidden_body_rhino_writes_as_a_mesh_is_said_to_be_shown() {
-    let mut doc = solidcraft_doc::Document::new("Parts");
+    let mut doc = gensolid_doc::Document::new("Parts");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     add_cylinder(&mut doc);
     let model = evaluated(&doc);
     let names: Vec<String> = model.state().bodies.iter().map(|b| b.name.clone()).collect();
-    let world = solidcraft_doc::world_state(&doc, &model.state()).unwrap();
+    let world = gensolid_doc::world_state(&doc, &model.state()).unwrap();
     let options =
         crate::CadmpegOptions { hidden: crate::Hidden { bodies: names.iter().cloned().collect(), ..Default::default() }, ..Default::default() };
     let (_, warnings) =
@@ -1175,7 +1175,7 @@ fn an_assembly_exports_to_rhino_where_the_design_shows_it() {
 /// odd names and placements never panic.
 #[test]
 fn cadmpeg_export_refuses_what_it_cannot_write() {
-    let mut doc = solidcraft_doc::Document::new("Block");
+    let mut doc = gensolid_doc::Document::new("Block");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     let e = exported(&doc, "block.FCStd", crate::Format::FreeCad).unwrap_err();
     assert!(e.contains("FreeCAD files cannot be exported yet"), "{e}");
@@ -1188,7 +1188,7 @@ fn cadmpeg_export_refuses_what_it_cannot_write() {
     assert!(e.contains("FreeCAD files cannot be exported yet"), "{e}");
     let e = crate::export(&painted, &[], crate::Format::Rhino, "Block").unwrap_err().to_string();
     assert!(e.contains("use file.export"), "{e}");
-    assert!(exported(&solidcraft_doc::Document::new("Empty"), "empty.3dm", crate::Format::Rhino).is_err());
+    assert!(exported(&gensolid_doc::Document::new("Empty"), "empty.3dm", crate::Format::Rhino).is_err());
     let model = evaluated(&doc);
     let st = model.state();
     assert!(
@@ -1204,7 +1204,7 @@ fn cadmpeg_export_refuses_what_it_cannot_write() {
         )
         .is_err()
     );
-    let mut odd = solidcraft_doc::Document::new("\0\u{7}  ");
+    let mut odd = gensolid_doc::Document::new("\0\u{7}  ");
     add_box(&mut odd, cad_values::Vec3::new(1e9, -1e9, 0.0), [1e-3, 1e6, 1.0], 0);
     let r = std::panic::catch_unwind(|| exported(&odd, "\0.3dm", crate::Format::Rhino));
     assert!(r.is_ok(), "an odd design panicked");
@@ -1218,7 +1218,7 @@ fn iges_by_cadmpeg(bytes: &[u8]) -> crate::StepFeature {
 
 /// An imported body's colour: its own, else the one colour every face of it has (cadmpeg's STEP
 /// writer styles a body's faces, each with the body's colour).
-fn colour_of(b: &solidcraft_kernel::ImportedBody) -> Option<[f32; 3]> {
+fn colour_of(b: &gensolid_kernel::ImportedBody) -> Option<[f32; 3]> {
     b.color.or_else(|| {
         let faces = &b.body.paint()?.faces;
         let first = faces.first()?.color;
@@ -1228,21 +1228,21 @@ fn colour_of(b: &solidcraft_kernel::ImportedBody) -> Option<[f32; 3]> {
 
 /// A 10 × 20 × 30 mm box and a cylinder of radius 6 mm, 15 mm high at x = 80 mm (volume
 /// π·36·15), coloured #0040FF.
-fn box_and_cylinder() -> (solidcraft_doc::Document, Vec<(i64, [i64; 6])>) {
-    let mut doc = solidcraft_doc::Document::new("Parts");
+fn box_and_cylinder() -> (gensolid_doc::Document, Vec<(i64, [i64; 6])>) {
+    let mut doc = gensolid_doc::Document::new("Parts");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     add_cylinder(&mut doc);
     let names: Vec<String> = evaluated(&doc).state().bodies.iter().map(|b| b.name.clone()).collect();
-    doc.appearances.bodies.insert(names[1].clone(), solidcraft_doc::appearance::Look::custom([0, 64, 255], 1.0));
+    doc.appearances.bodies.insert(names[1].clone(), gensolid_doc::appearance::Look::custom([0, 64, 255], 1.0));
     let mut want =
         vec![solid(6000.0, [0.0, 0.0, 0.0, 10.0, 20.0, 30.0]), solid(std::f64::consts::PI * 36.0 * 15.0, [74.0, -6.0, 0.0, 86.0, 6.0, 15.0])];
     want.sort();
     (doc, want)
 }
 
-/// cadmpeg writes STEP (AP242 edition 1, as SolidCraft's own writer declares) and IGES 5.3 from
+/// cadmpeg writes STEP (AP242 edition 1, as GenSolid's own writer declares) and IGES 5.3 from
 /// the design: a box with a coloured cylinder, and the galvanometer (a part placed twice). Each
-/// file reads back through SolidCraft's own reader and through cadmpeg's, every solid with the
+/// file reads back through GenSolid's own reader and through cadmpeg's, every solid with the
 /// volume and box the design's dimensions give, the cylinder in its colour. STEP keeps the
 /// assembly: each needle under Galvanometer › Frame › Needle; IGES has none here, so its bodies
 /// are where the design shows them, with a warning.
@@ -1260,8 +1260,8 @@ fn cadmpeg_writes_step_and_iges_that_both_readers_read_back() {
             let unnamed = warnings.iter().any(|w| w.contains("the bodies' names are not written"));
             assert_eq!(unnamed, format == crate::Format::Step, "{label} {file}: {warnings:?}");
             assert_eq!(warnings.len(), usize::from(flattened) + usize::from(unnamed), "{label} {file}: {warnings:?}");
-            let ours = crate::step_import_feature_read(&bytes, file, crate::StepNames::default(), crate::StepReader::SolidCraft).unwrap();
-            assert_eq!(solids(&ours), want, "{label} {file}: SolidCraft's reader");
+            let ours = crate::step_import_feature_read(&bytes, file, crate::StepNames::default(), crate::StepReader::GenSolid).unwrap();
+            assert_eq!(solids(&ours), want, "{label} {file}: GenSolid's reader");
             let theirs = match format {
                 crate::Format::Step => {
                     crate::step_import_feature_read(&bytes, file, crate::StepNames::default(), crate::StepReader::Cadmpeg).unwrap()
@@ -1274,7 +1274,7 @@ fn cadmpeg_writes_step_and_iges_that_both_readers_read_back() {
                 assert!(ours.import.schema.contains("AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF"), "{}", ours.import.schema);
             }
             let ours: Vec<_> = ours.import.bodies.iter().map(|b| (colour_of(b), b.path.clone(), body_box(b))).collect();
-            for (reader, bodies) in [("SolidCraft", ours), ("cadmpeg", theirs)] {
+            for (reader, bodies) in [("GenSolid", ours), ("cadmpeg", theirs)] {
                 if !assembly {
                     // Names need not survive a writer: the cylinder is the body with its box.
                     let cylinder = bodies
@@ -1304,21 +1304,21 @@ fn cadmpeg_writes_step_and_iges_that_both_readers_read_back() {
 /// face and the others grey.
 #[test]
 fn cadmpeg_step_keeps_a_faces_own_colour() {
-    let mut doc = solidcraft_doc::Document::new("Block");
+    let mut doc = gensolid_doc::Document::new("Block");
     add_box(&mut doc, cad_values::Vec3::ZERO, [10.0, 20.0, 30.0], 0);
     let body = evaluated(&doc).state().bodies[0].name.clone();
-    doc.appearances.bodies.insert(body.clone(), solidcraft_doc::appearance::Look::custom([128, 128, 128], 1.0));
-    doc.appearances.faces.push(solidcraft_doc::appearance::FaceLook {
+    doc.appearances.bodies.insert(body.clone(), gensolid_doc::appearance::Look::custom([128, 128, 128], 1.0));
+    doc.appearances.faces.push(gensolid_doc::appearance::FaceLook {
         body,
         point: cad_values::Vec3::new(5.0, 10.0, 30.0),
-        look: solidcraft_doc::appearance::Look::custom([255, 0, 0], 1.0),
+        look: gensolid_doc::appearance::Look::custom([255, 0, 0], 1.0),
         name: None,
         strict_name: false,
         certificate: None,
     });
     let (bytes, warnings) = exported(&doc, "x.step", crate::Format::Step).unwrap();
     assert!(warnings.iter().all(|w| w.contains("the bodies' names are not written")), "{warnings:?}");
-    for reader in [crate::StepReader::SolidCraft, crate::StepReader::Cadmpeg] {
+    for reader in [crate::StepReader::GenSolid, crate::StepReader::Cadmpeg] {
         let read = crate::step_import_feature_read(&bytes, "x.step", crate::StepNames::default(), reader).unwrap();
         let [b] = read.import.bodies.as_slice() else { panic!("{reader:?}: one body") };
         let faces = &b.body.paint().unwrap_or_else(|| panic!("{reader:?}: no paint")).faces;
@@ -1347,11 +1347,11 @@ ENDSEC;\nEND-ISO-10303-21;\n";
 #[test]
 fn a_part_given_as_triangles_comes_in_as_a_mesh_body() {
     let super::RecordsRead { records, warnings, .. } = cadmpeg_step_records(TETRAHEDRON_PART.as_bytes(), "tetrahedron.step").unwrap();
-    let imp = solidcraft_kernel::records_import(&records).unwrap();
+    let imp = gensolid_kernel::records_import(&records).unwrap();
     assert_eq!(imp.bodies.len(), 1, "{warnings:?} {:?}", imp.warnings);
     let b = &imp.bodies[0];
     assert!(b.body.is_mesh() && b.closed, "{b:?}");
-    let m = solidcraft_kernel::measure(&b.body).unwrap();
+    let m = gensolid_kernel::measure(&b.body).unwrap();
     assert_eq!(m.faces, 4);
     assert!((m.volume - 1000.0 / 6.0).abs() < 1e-6, "{}", m.volume);
     let (lo, hi) = ([m.bbox.min.x, m.bbox.min.y, m.bbox.min.z], [m.bbox.max.x, m.bbox.max.y, m.bbox.max.z]);
@@ -1365,24 +1365,24 @@ fn a_broken_mesh_record_is_left_out_with_why() {
     let super::RecordsRead { records, .. } = cadmpeg_step_records(TETRAHEDRON_PART.as_bytes(), "tetrahedron.step").unwrap();
     for (breaking, why) in [
         (
-            Box::new(|m: &mut solidcraft_kernel::RecordMesh| m.triangles[0][0] = 99) as Box<dyn Fn(&mut solidcraft_kernel::RecordMesh)>,
+            Box::new(|m: &mut gensolid_kernel::RecordMesh| m.triangles[0][0] = 99) as Box<dyn Fn(&mut gensolid_kernel::RecordMesh)>,
             "names a vertex",
         ),
-        (Box::new(|m: &mut solidcraft_kernel::RecordMesh| m.positions[0][0] = f64::NAN), "not finite"),
-        (Box::new(|m: &mut solidcraft_kernel::RecordMesh| m.positions.resize(1_000_001, [0.0; 3])), "at most"),
-        (Box::new(|m: &mut solidcraft_kernel::RecordMesh| m.triangles.clear()), "at most"),
+        (Box::new(|m: &mut gensolid_kernel::RecordMesh| m.positions[0][0] = f64::NAN), "not finite"),
+        (Box::new(|m: &mut gensolid_kernel::RecordMesh| m.positions.resize(1_000_001, [0.0; 3])), "at most"),
+        (Box::new(|m: &mut gensolid_kernel::RecordMesh| m.triangles.clear()), "at most"),
     ] {
         let mut r = records.clone();
         if let Some(mesh) = r.bodies[0].mesh.as_mut() {
             breaking(mesh);
         }
-        let imp = solidcraft_kernel::records_import(&r).unwrap();
+        let imp = gensolid_kernel::records_import(&r).unwrap();
         assert!(imp.bodies.is_empty() && imp.warnings.iter().any(|w| w.contains(why)), "{why}: {:?}", imp.warnings);
     }
 }
 
 /// A part on a layer the file hides (INVISIBILITY naming a PRESENTATION_LAYER_ASSIGNMENT) comes in
-/// hidden, as with SolidCraft's reader; on a layer that is not hidden it comes in shown.
+/// hidden, as with GenSolid's reader; on a layer that is not hidden it comes in shown.
 #[test]
 fn a_part_on_a_hidden_layer_comes_in_hidden() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/step-conformance");
@@ -1408,7 +1408,7 @@ fn box_step_with_schema(file_schema_stmt: &str) -> String {
 }
 
 /// cadmpeg's STEP reader accepts STEP files whose `FILE_SCHEMA` header carries a non-OID `{...}`
-/// suffix such as `{UNKNOWN IMPLEMENTATION LEVEL}`, matching SolidCraft's own STEP reader: single
+/// suffix such as `{UNKNOWN IMPLEMENTATION LEVEL}`, matching GenSolid's own STEP reader: single
 /// entries (`AUTOMOTIVE_DESIGN`, `CONFIG_CONTROL_DESIGN`), multiple entries, lowercase keywords,
 /// comments and multiline headers.
 #[test]
@@ -1423,9 +1423,9 @@ fn cadmpeg_step_accepts_non_oid_file_schema_suffixes() {
         let text = box_step_with_schema(stmt);
         let read_rec = cadmpeg_step_records(text.as_bytes(), "box.step").unwrap_or_else(|e| panic!("{stmt}: {e}"));
         assert_eq!(read_rec.records.bodies.len(), 1, "{stmt}");
-        let imp = solidcraft_kernel::records_import(&read_rec.records).unwrap_or_else(|e| panic!("{stmt}: {e}"));
+        let imp = gensolid_kernel::records_import(&read_rec.records).unwrap_or_else(|e| panic!("{stmt}: {e}"));
         assert_eq!(imp.bodies.len(), 1, "{stmt}");
-        let v = solidcraft_kernel::measure(&imp.bodies[0].body).unwrap().volume;
+        let v = gensolid_kernel::measure(&imp.bodies[0].body).unwrap().volume;
         assert!((v - 6000.0).abs() < 1e-6, "{stmt}: volume {v}");
         for reader in READERS {
             let sf = read(text.as_bytes(), "box.step", reader);
@@ -1506,7 +1506,7 @@ fn step_file_schema_normalization_leaves_valid_headers_and_data_untouched() {
 fn a_file_with_no_face_gives_its_sketches_alone() {
     let design = native_cad_shapeless_sketches(SKETCH_ONLY_FCSTD, "dir/sketch_only.FCStd").expect("no face").unwrap_or_else(|e| panic!("{e}"));
     let sketches: Vec<&str> =
-        design.doc.features.iter().filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. })).map(|f| f.name.as_str()).collect();
+        design.doc.features.iter().filter(|f| matches!(f.kind, gensolid_doc::FeatureKind::Sketch { .. })).map(|f| f.name.as_str()).collect();
     assert_eq!((sketches, design.doc.features.len()), (vec!["Outline"], 1));
     let Some(Err(e)) = native_cad_shapeless_sketches(EMPTY_BODY_FCSTD, "empty_body.FCStd") else { panic!("no face and no sketch") };
     assert!(e.contains("no sketch"), "{e}");

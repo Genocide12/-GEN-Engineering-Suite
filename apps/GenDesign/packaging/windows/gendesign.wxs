@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?ifndef HasCraftFontLicences ?>
+  <?define HasCraftFontLicences=0 ?>
+  <?endif?>
+  <Package Name="GenDesign" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="49E87D30-BB68-4896-AA1D-F45C833CFC3C" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="GenDesign page layout and publishing" Manufacturer="Learning Machines LLC" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of GenDesign is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="GenDesignIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="GenDesignIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/designcraft" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/designcraft" />
+    <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
+
+    <!-- Shared native setup UI, including install/uninstall completion. -->
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="CraftSuiteFolder" Name="GenArt">
+        <Directory Id="INSTALLFOLDER" Name="GenDesign" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="GenDesign" Level="1">
+      <?if $(var.HasCraftFontLicences) = 1 ?>
+      <ComponentGroupRef Id="CraftFontLicences" />
+      <?endif?>
+      <ComponentGroupRef Id="GenDesignFiles" />
+      <ComponentGroupRef Id="CraftInstallerSettings" />
+    </Feature>
+    <!-- Shared full UI; app installation policy remains below. -->
+    <UIRef Id="CraftInstallerUI" />
+  </Package>
+
+  <Fragment>
+    <?if $(var.HasCraftFontLicences) = 1 ?>
+    <ComponentGroup Id="CraftFontLicences" Directory="INSTALLFOLDER">
+      <Files Include="$(var.DocsDir)\**" />
+    </ComponentGroup>
+    <?endif?>
+    <ComponentGroup Id="GenDesignFiles" Directory="INSTALLFOLDER">
+      <Component Id="GenDesignNotice">
+        <File Id="GenDesignNoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
+      </Component>
+      <Component Id="GenDesignApp" Guid="DE018EF3-EE87-4E36-9F76-0B7B060A195E">
+        <File Id="GenDesignExe" Source="$(var.BinDir)\gendesign.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="GenDesign" Description="GenDesign page layout and publishing" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="GenDesignIcon.ico" IconIndex="0" />
+        </File>
+
+        <!-- .gendesign: GenDesign's own format; GenDesign is its default app. -->
+        <ProgId Id="GenDesign.Document" Description="GenDesign Document" Icon="GenDesignExe" IconIndex="0">
+          <Extension Id="gendesign" ContentType="application/x-gendesign">
+            <Verb Id="open" Command="Open" TargetFile="GenDesignExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- IDML: offered under "Open with", never forced as the default. -->
+        <ProgId Id="GenDesign.Idml" Description="IDML Document" Icon="GenDesignExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\GenDesign.Idml\shell\open\command" Value="&quot;[#GenDesignExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.idml\OpenWithProgids" Name="GenDesign.Idml" Value="" Type="string" />
+
+        <!-- "Open with" app list and the Run dialog (Win+R "gendesign"). -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gendesign.exe" Name="FriendlyAppName" Value="GenDesign" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gendesign.exe\shell\open\command" Value="&quot;[#GenDesignExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gendesign.exe\SupportedTypes" Name=".gendesign" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gendesign.exe\SupportedTypes" Name=".idml" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\gendesign.exe" Value="[#GenDesignExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\GenDesign" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="GenDesignCli">
+        <File Id="GenDesignCliExe" Source="$(var.BinDir)\gendesign-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

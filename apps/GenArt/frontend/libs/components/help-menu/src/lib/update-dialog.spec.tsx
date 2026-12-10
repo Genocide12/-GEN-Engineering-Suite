@@ -30,7 +30,7 @@ describe("manual updates", () => {
     expect(CheckForUpdates).not.toHaveBeenCalled();
     view.rerender(<UpdateDialog isOpen onClose={close} />);
     await screen.findByText("0.42.1 is available.");
-    expect(screen.getByText("ArtCraft 0.42.0")).toBeTruthy();
+    expect(screen.getByText("GenArt 0.42.0")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(close).toHaveBeenCalledOnce();
     expect(InstallUpdate).not.toHaveBeenCalled();

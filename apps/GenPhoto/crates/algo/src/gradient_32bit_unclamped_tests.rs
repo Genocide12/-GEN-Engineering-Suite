@@ -2,8 +2,8 @@
 //! clamped: Linear Dodge `b + s`, Subtract `b − s`, Divide `b / s` (a source of exactly 0 gives `b × 2^39`, a base of 0
 //! gives 0), and Hue, Saturation, Color and Luminosity without ClipColor. 8-bit documents keep today's clamped results.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_raster::Surface;
 
 use super::{BlendMode, FillMode, GradientShape, Rect, paint_gradient};
 

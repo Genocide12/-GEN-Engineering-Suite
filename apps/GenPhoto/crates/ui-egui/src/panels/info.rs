@@ -9,10 +9,10 @@ use craft::ui::layout_components::{Grid, Stack};
 use craft::ui::notices::{Notice, NoticeLayout};
 use craft::ui::runtime::env::{Env, Label};
 use egui::Ui;
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::prefs::{Unit, UnitsAndRulers};
+use genphoto_engine::color_cmds::ColorExt;
+use genphoto_engine::prefs::{Unit, UnitsAndRulers};
 
-use super::{PhotocraftApp, Value, json};
+use super::{GenPhotoApp, Value, json};
 use crate::canvas::document_display::CanvasHost;
 
 #[cfg(test)]
@@ -30,7 +30,7 @@ const DASH: &str = "–";
 const HALVES: [ColumnWidth; 2] = [ColumnWidth::fill(1.0), ColumnWidth::fill(1.0)];
 
 /// The active document's pixel under the pointer, if the pointer is over the image.
-pub(crate) fn hover_pixel(app: &PhotocraftApp) -> Option<(i32, i32)> {
+pub(crate) fn hover_pixel(app: &GenPhotoApp) -> Option<(i32, i32)> {
     let size = app.session.active()?.doc.size;
     app.hover_doc.map(|p| (p[0].floor() as i32, p[1].floor() as i32)).filter(|(x, y)| *x >= 0 && *y >= 0 && *x < size.width as i32 && *y < size.height as i32)
 }
@@ -38,7 +38,7 @@ pub(crate) fn hover_pixel(app: &PhotocraftApp) -> Option<(i32, i32)> {
 /// The colour the Info panel reads at document pixel `(x, y)`, straight RGBA 0..1: averaged over
 /// the Eyedropper's Sample Size over the box it reads at the view zoom, as in Photoshop (#1649,
 /// #11751), and cached per pixel, revision, size and zoom.
-pub(crate) fn pointer_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
+pub(crate) fn pointer_sample(app: &mut GenPhotoApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
     let st = app.session.active()?;
     let (doc, rev) = (st.doc.id, st.revision);
     let sample_size = app.ui.tool_options.eyedropper.size.pixels();
@@ -56,7 +56,7 @@ pub(crate) fn pointer_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Opt
     Some(v)
 }
 
-fn pointer_cmyk_sample(app: &mut PhotocraftApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
+fn pointer_cmyk_sample(app: &mut GenPhotoApp, (x, y): (i32, i32)) -> Option<[f32; 4]> {
     let st = app.session.active()?;
     let size = app.ui.tool_options.eyedropper.size;
     let key = (st.doc.id, x, y, st.revision, size.pixels(), app.current_zoom().to_bits());
@@ -108,14 +108,14 @@ pub(crate) struct RulerRows {
 /// [`RulerRows`] for the active document, or `None` with another tool or no ruler. Lengths are in
 /// the ruler unit with 2 decimals and the angle has 1 decimal and "°"; the options bar's Use
 /// Measurement Scale never changes them, as measured.
-pub(crate) fn ruler_rows(app: &PhotocraftApp) -> Option<RulerRows> {
+pub(crate) fn ruler_rows(app: &GenPhotoApp) -> Option<RulerRows> {
     if app.ui.tool != crate::state::Tool::Ruler {
         return None;
     }
     let doc = &app.session.active()?.doc;
     let r = doc.measurement.ruler?;
     // A unit scale: the Info panel reads pixels converted to the ruler unit, never the scale.
-    let info = photocraft_engine::analysis_cmds::ruler_info(&r, &Default::default());
+    let info = genphoto_engine::analysis_cmds::ruler_info(&r, &Default::default());
     let g = |k: &str| info[k].as_f64();
     let units = &app.session.prefs().units_and_rulers;
     let dpi = f64::from(doc.resolution_dpi);
@@ -136,7 +136,7 @@ fn byte(v: f32) -> u8 {
 }
 
 /// Resolve a custom ICC file only when its working-space setting changes, not every pointer frame.
-fn working_cmyk_converter(app: &PhotocraftApp) -> craft::cms::convert::CmykConverter {
+fn working_cmyk_converter(app: &GenPhotoApp) -> craft::cms::convert::CmykConverter {
     let spec = &app.session.color().settings.working_cmyk;
     let key = egui::Id::unique("Info working CMYK converter");
     if let Some((stored, converter)) = app.ctx().data(|data| data.get_temp::<(String, craft::cms::convert::CmykConverter)>(key))
@@ -144,13 +144,13 @@ fn working_cmyk_converter(app: &PhotocraftApp) -> craft::cms::convert::CmykConve
     {
         return converter;
     }
-    let converter = photocraft_engine::sampler_cmds::working_cmyk(&app.session);
+    let converter = genphoto_engine::sampler_cmds::working_cmyk(&app.session);
     app.ctx().data_mut(|data| data.insert_temp(key, (spec.clone(), converter.clone())));
     converter
 }
 
 /// The Quick Mask channel under the pointer as an 8-bit K value, or `None` out of Quick Mask or off the image.
-pub(crate) fn quick_mask_k(app: &PhotocraftApp, (x, y): (i32, i32)) -> Option<u8> {
+pub(crate) fn quick_mask_k(app: &GenPhotoApp, (x, y): (i32, i32)) -> Option<u8> {
     let mask = app.session.active()?.doc.quick_mask.as_ref()?;
     Some(byte(mask.surface.sample_channel(x, y, 0)))
 }
@@ -165,7 +165,7 @@ pub(crate) enum FirstColorReadout {
 }
 
 /// The first colour readout [`readings`] carries for the active document.
-pub(crate) fn first_color_readout(app: &PhotocraftApp, color: Option<InfoColor>) -> Option<FirstColorReadout> {
+pub(crate) fn first_color_readout(app: &GenPhotoApp, color: Option<InfoColor>) -> Option<FirstColorReadout> {
     let color = color?;
     if app.session.active().is_some_and(|st| st.doc.quick_mask.is_some()) {
         Some(FirstColorReadout::K(color.rgb[0]))
@@ -177,19 +177,19 @@ pub(crate) fn first_color_readout(app: &PhotocraftApp, color: Option<InfoColor>)
 /// CMYK percent for the pointer sample `c`, through the same path as out of Quick Mask. With `working_cmyk` (an RGB
 /// document) the selected working CMYK converts it, as in the Color Picker.
 fn pointer_cmyk(
-    app: &mut PhotocraftApp,
+    app: &mut GenPhotoApp,
     pointer: Option<(i32, i32)>,
     c: [f32; 4],
-    cmyk_space: Option<&std::sync::Arc<photocraft_color::convert::CmykSpace>>,
+    cmyk_space: Option<&std::sync::Arc<genphoto_color::convert::CmykSpace>>,
     working_cmyk: bool,
 ) -> [u8; 4] {
     let native = pointer.and_then(|point| pointer_cmyk_sample(app, point));
     let cmyk = native.map(|inks| inks.map(|v| (v.clamp(0.0, 1.0) * 100.0).round() as i32)).unwrap_or_else(|| {
         if !working_cmyk {
-            photocraft_color::convert::with_cmyk_space(cmyk_space, || photocraft_engine::sampler_cmds::device_cmyk(c[0], c[1], c[2]))
+            genphoto_color::convert::with_cmyk_space(cmyk_space, || genphoto_engine::sampler_cmds::device_cmyk(c[0], c[1], c[2]))
         } else {
             let working = working_cmyk_converter(app);
-            photocraft_engine::sampler_cmds::device_cmyk_in(&working, [c[0], c[1], c[2]])
+            genphoto_engine::sampler_cmds::device_cmyk_in(&working, [c[0], c[1], c[2]])
         }
     });
     cmyk.map(|v| v.clamp(0, 100) as u8)
@@ -200,8 +200,8 @@ enum GradientReadout {
     Live { start: (i32, i32) },
 }
 
-fn gradient_readout(app: &PhotocraftApp, unit: Unit) -> Option<GradientReadout> {
-    use photocraft_doc::ColorMode;
+fn gradient_readout(app: &GenPhotoApp, unit: Unit) -> Option<GradientReadout> {
+    use genphoto_doc::ColorMode;
 
     let drag = &app.canvas_tools.gradient;
     let doc = &app.session.active()?.doc;
@@ -225,7 +225,7 @@ fn gradient_readout(app: &PhotocraftApp, unit: Unit) -> Option<GradientReadout> 
     Some(GradientReadout::Classic { from, to: drag.to.map(f64::from) })
 }
 
-fn classic_gradient_measure(app: &PhotocraftApp, from: [f64; 2], to: [f64; 2]) -> InfoMeasure {
+fn classic_gradient_measure(app: &GenPhotoApp, from: [f64; 2], to: [f64; 2]) -> InfoMeasure {
     let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     // Document Y points down. A horizontal drag to the left is shown as positive 180 degrees.
     let angle = (0.0 - dy).atan2(dx).to_degrees();
@@ -240,13 +240,13 @@ fn classic_gradient_measure(app: &PhotocraftApp, from: [f64; 2], to: [f64; 2]) -
 /// document size and the Color Sampler `samplers`. A guide being dragged (#5728) shows its position on its own axis
 /// only, even when the pointer is outside the canvas. Without a document the readings are empty, which the panel
 /// shows as its no-document notice.
-pub(crate) fn readings<'a>(app: &mut PhotocraftApp, samplers: &'a [(SamplerReadout, [Label; 2])]) -> InfoReadings<'a> {
+pub(crate) fn readings<'a>(app: &mut GenPhotoApp, samplers: &'a [(SamplerReadout, [Label; 2])]) -> InfoReadings<'a> {
     let Some(st) = app.session.active() else { return InfoReadings::new() };
     let in_quick_mask = st.doc.quick_mask.is_some();
     let (size, origin, dpi, idx) = (st.doc.size, st.doc.ruler_origin, f64::from(st.doc.resolution_dpi), app.session.active_index());
-    let cmyk_space = photocraft_compose::cmyk_space(&st.doc);
-    let working_cmyk = st.doc.mode == photocraft_doc::ColorMode::Rgb;
-    let selection = st.doc.selection.as_ref().map(photocraft_compose::bounds::content_bounds).map(|r| [r.width() as f64, r.height() as f64]);
+    let cmyk_space = genphoto_compose::cmyk_space(&st.doc);
+    let working_cmyk = st.doc.mode == genphoto_doc::ColorMode::Rgb;
+    let selection = st.doc.selection.as_ref().map(genphoto_compose::bounds::content_bounds).map(|r| [r.width() as f64, r.height() as f64]);
     // Positions and sizes in the ruler unit (Preferences › Units & Rulers).
     let units = app.session.prefs().units_and_rulers.clone();
     let extent = [f64::from(size.width), f64::from(size.height)];
@@ -314,7 +314,7 @@ fn channels<const N: usize>(v: &Value) -> Option<[u8; N]> {
 /// The Color Sampler points (#1046) as the panel shows them: each with its position in the current ruler
 /// unit and the same RGB/CMYK readout as the pointer (one composite pixel each). A point with no colour
 /// to read is left out.
-pub(crate) fn sampler_rows(app: &mut PhotocraftApp) -> Vec<(SamplerReadout, [Label; 2])> {
+pub(crate) fn sampler_rows(app: &mut GenPhotoApp) -> Vec<(SamplerReadout, [Label; 2])> {
     if app.ui.analysis.hide_color_samplers {
         return Vec::new();
     }
@@ -341,7 +341,7 @@ pub(crate) fn sampler_rows(app: &mut PhotocraftApp) -> Vec<(SamplerReadout, [Lab
 /// Whether the foreground or background Color Picker is open and samples the image (#19717). The system colour dialog
 /// that stands in for it (an external picker, #19868) never samples, so it does not count; the app's own picker shown
 /// when the system dialog cannot open does.
-pub(crate) fn tool_color_picker_open(app: &PhotocraftApp) -> bool {
+pub(crate) fn tool_color_picker_open(app: &GenPhotoApp) -> bool {
     use crate::color_picker_ui::PickTarget;
     crate::color_picker_ui::find(app, |target| matches!(target, PickTarget::Foreground | PickTarget::Background))
         .is_some_and(|(id, _)| app.framework.dialogs.get_by_id::<craft::color_ui::ui::ColorPickerDialog>(id).is_some_and(|picker| !picker.is_external()))
@@ -349,13 +349,13 @@ pub(crate) fn tool_color_picker_open(app: &PhotocraftApp) -> bool {
 
 /// The Info panel's hint line: while the foreground or background Color Picker is open, a click on the image picks
 /// its new colour (#19717). The longer text the 32-bit picker first shows is not measured, so it is left out.
-pub(crate) fn hint(app: &PhotocraftApp) -> Option<Label> {
+pub(crate) fn hint(app: &GenPhotoApp) -> Option<Label> {
     tool_color_picker_open(app).then(|| Label::from(tl!("Click image to choose new color")))
 }
 
 /// Photoshop's Info panel: colour under the pointer (RGB and CMYK, or one K row in Quick Mask), position, selection size,
 /// and the hint line.
-pub(super) fn info_panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(super) fn info_panel(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     let in_quick_mask = app.session.active().is_some_and(|st| st.doc.quick_mask.is_some());
     let samplers = sampler_rows(app);
     let readings = readings(app, &samplers);
@@ -499,13 +499,13 @@ fn show_quick_mask_info(ui: &mut Ui, readings: &InfoReadings<'_>, first_readout:
 /// What the Zoom tool's Info hint reads from the app rather than the pointer and keys: the options bar's direction,
 /// which it changes without a command, and whether a canvas drag is on, whose end shows the hint for the keys held
 /// then. The Info panel's version holds it, so the panel does not replay a stale hint.
-pub(crate) fn zoom_hint_inputs(app: &PhotocraftApp) -> Option<(bool, bool)> {
+pub(crate) fn zoom_hint_inputs(app: &GenPhotoApp) -> Option<(bool, bool)> {
     (app.ui.tool == crate::state::Tool::Zoom).then(|| (app.ui.tool_options.zoom_in, crate::canvas::tools::in_gesture(app)))
 }
 
 /// Whether a Zoom tool click in direction `inward` changes the active view's zoom: not at the greatest zoom inward
 /// or at the document's least zoom outward (#17964).
-fn zoom_can_step(app: &PhotocraftApp, inward: bool) -> bool {
+fn zoom_can_step(app: &GenPhotoApp, inward: bool) -> bool {
     use craft::behavior::{canvas::ZoomScheme, kurbo::Size};
 
     let Some(document) = app.session.active() else { return true };
@@ -521,7 +521,7 @@ fn zoom_can_step(app: &PhotocraftApp, inward: bool) -> bool {
 /// general line off the image and when the click cannot zoom further (#17964). Space alone is the temporary Hand tool
 /// and shows its hint (#17965); Ctrl is the temporary Move tool, whose hint is its own item. While the mouse button is
 /// down the hint stays what it was at the press.
-fn zoom_hint(app: &PhotocraftApp, ui: &egui::Ui, key: egui::Id) -> Option<&'static str> {
+fn zoom_hint(app: &GenPhotoApp, ui: &egui::Ui, key: egui::Id) -> Option<&'static str> {
     use craft::ui::runtime::{keys, pointer};
 
     let ctx = ui.ctx();
@@ -571,7 +571,7 @@ fn zoom_hint(app: &PhotocraftApp, ui: &egui::Ui, key: egui::Id) -> Option<&'stat
 /// The Info panel hint for the Type tool (#17908): the spacebar while it is idle, and how an open
 /// text edit ends while a type layer is being edited. The other type tools (vertical, mask) are not
 /// measured and keep today's behaviour of no hint line.
-fn type_hint(app: &PhotocraftApp) -> [Option<&'static str>; 2] {
+fn type_hint(app: &GenPhotoApp) -> [Option<&'static str>; 2] {
     let spacebar = tl!("The spacebar switches to the navigation tools.");
     if let Some(edit) = app.ui.text_edit.as_ref() {
         // Escape ends the open edit as a commit only when Preferences > Type > "Use Escape to
@@ -595,7 +595,7 @@ fn type_hint(app: &PhotocraftApp) -> [Option<&'static str>; 2] {
     }
 }
 
-fn tool_hint(app: &PhotocraftApp, ui: &mut egui::Ui, has_document: bool) {
+fn tool_hint(app: &GenPhotoApp, ui: &mut egui::Ui, has_document: bool) {
     use craft::ui::contract::{Politeness, Show as _, announce};
     use craft::ui::display::{Divider, Text};
     use craft::ui::runtime::pointer;
@@ -707,18 +707,18 @@ mod info_type_hint_tests;
 
 /// The Info panel's Color Sampler readouts and the (document, revision, Sample Size, working CMYK) they were
 /// composited for.
-pub(crate) type SamplerReadouts = ((photocraft_doc::DocId, u64, u32, String), std::sync::Arc<Vec<Value>>);
+pub(crate) type SamplerReadouts = ((genphoto_doc::DocId, u64, u32, String), std::sync::Arc<Vec<Value>>);
 
 /// The Color Sampler readouts of the active document, composited once per revision (#4528):
 /// adding, moving or deleting a sampler and every pixel edit bump the revision, so between them
 /// the Info panel reuses them instead of compositing each point through the stack every frame.
 /// They average over the Sample Size shared with the Eyedropper (#11732), which is part of the
 /// key, so changing it re-reads every sampler at once.
-pub(crate) fn sampler_readouts(app: &mut PhotocraftApp) -> std::sync::Arc<Vec<Value>> {
+pub(crate) fn sampler_readouts(app: &mut GenPhotoApp) -> std::sync::Arc<Vec<Value>> {
     let size = app.ui.tool_options.eyedropper.size.pixels();
     let Some(st) = app.session.active() else { return std::sync::Arc::default() };
     // Working-space edits leave document revision unchanged, but must refresh the CMYK cells.
-    let working = if st.doc.mode == photocraft_doc::ColorMode::Rgb { app.session.color().settings.working_cmyk.clone() } else { String::new() };
+    let working = if st.doc.mode == genphoto_doc::ColorMode::Rgb { app.session.color().settings.working_cmyk.clone() } else { String::new() };
     let key = (st.doc.id, st.revision, size, working);
     if let Some((k, v)) = &app.info_samplers
         && *k == key
@@ -743,7 +743,7 @@ mod tests {
     /// edit recomputes them (#4528).
     #[test]
     fn sampler_readouts_are_reused_until_the_document_changes() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 32, "height": 32, "background": "white"})).unwrap();
         app.run("view.colorSamplers.add", json!({"x": 4, "y": 4})).unwrap();
         let a = sampler_readouts(&mut app);
@@ -767,7 +767,7 @@ mod tests {
         use crate::canvas::document_display::CanvasHost;
         use crate::state::{Tool, View};
 
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
         let ctx = app.ctx().clone();
         app.run("file.new", json!({"width": 100, "height": 100, "background": "white"})).unwrap();
         app.run("prefs.set", json!({"path": "unitsAndRulers.rulers", "value": "pixels"})).unwrap();
@@ -776,7 +776,7 @@ mod tests {
             .edit("blue half", |doc, active| {
                 let id = active.unwrap();
                 let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-                surf.fill_rect(photocraft_geom::Rect::new(50, 0, 100, 100), &[0.0, 0.0, 1.0, 1.0]);
+                surf.fill_rect(genphoto_geom::Rect::new(50, 0, 100, 100), &[0.0, 0.0, 1.0, 1.0]);
                 Ok(())
             })
             .unwrap();
@@ -785,7 +785,7 @@ mod tests {
         let mut view = View { zoom: 1.0, center: [50.0, 50.0], doc_size: [100, 100], ..Default::default() };
         view.clear_pending();
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0));
-        let step = |app: &mut PhotocraftApp, events: Vec<Event>| {
+        let step = |app: &mut GenPhotoApp, events: Vec<Event>| {
             let input = RawInput { screen_rect: Some(rect), events, ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 crate::canvas::canvas_view(app, ui, CanvasHost::main(0), rect, view.clone(), true);

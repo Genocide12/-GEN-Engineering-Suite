@@ -2,7 +2,7 @@
 use super::{Cage, Result, bad, key};
 use cad_values::Vec3;
 #[cfg(test)]
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Cage {
@@ -67,7 +67,7 @@ impl Cage {
     pub fn extrude_faces(&self, selected: &[usize], delta: Vec3) -> Result<Self> {
         self.validate()?;
         let selected = self.selected_faces(selected)?;
-        if !solidcraft_geom::form_services::form_subdivision::extrusion_delta(delta) {
+        if !gensolid_geom::form_services::form_subdivision::extrusion_delta(delta) {
             return Err(bad("extrusion needs a finite nonzero displacement"));
         }
         let mut out = self.clone();
@@ -78,7 +78,7 @@ impl Cage {
             for &v in face {
                 if let std::collections::btree_map::Entry::Vacant(entry) = duplicates.entry(v) {
                     entry.insert(out.points.len());
-                    out.points.push(solidcraft_geom::form_services::form_cage::displaced(self.point(v)?, delta).map_err(|e| bad(&e.to_string()))?);
+                    out.points.push(gensolid_geom::form_services::form_cage::displaced(self.point(v)?, delta).map_err(|e| bad(&e.to_string()))?);
                 }
             }
             for (&a, &b) in face.iter().zip(face.iter().cycle().skip(1)).take(face.len()) {
@@ -96,7 +96,7 @@ impl Cage {
     }
     pub fn extrude_edges(&self, selected: &[[usize; 2]], delta: Vec3) -> Result<Self> {
         let topology = self.topology()?;
-        if selected.is_empty() || selected.len() > self.points.len() || !solidcraft_geom::form_services::form_subdivision::extrusion_delta(delta) {
+        if selected.is_empty() || selected.len() > self.points.len() || !gensolid_geom::form_services::form_subdivision::extrusion_delta(delta) {
             return Err(bad("select boundary edges and a nonzero extrusion"));
         }
         let mut out = self.clone();
@@ -114,7 +114,7 @@ impl Cage {
             for v in [a, b] {
                 if let std::collections::btree_map::Entry::Vacant(entry) = duplicates.entry(v) {
                     entry.insert(out.points.len());
-                    out.points.push(solidcraft_geom::form_services::form_cage::displaced(self.point(v)?, delta).map_err(|e| bad(&e.to_string()))?);
+                    out.points.push(gensolid_geom::form_services::form_cage::displaced(self.point(v)?, delta).map_err(|e| bad(&e.to_string()))?);
                 }
             }
             let face = &self.faces[edge.faces[0]];
@@ -225,7 +225,7 @@ impl Cage {
         }
         let first = *set.first().ok_or_else(|| bad("empty weld"))?;
         let controls = set.iter().map(|&id| self.point(id)).collect::<Result<Vec<_>>>()?;
-        let center = solidcraft_geom::form_services::form_subdivision::centroid(controls.into_iter()).map_err(|e| bad(&e.to_string()))?;
+        let center = gensolid_geom::form_services::form_subdivision::centroid(controls.into_iter()).map_err(|e| bad(&e.to_string()))?;
         let mut out = self.clone();
         out.points[first] = center;
         for f in &mut out.faces {
@@ -299,7 +299,7 @@ impl Cage {
         if self.points.len().saturating_mul(2) > super::MAX_POINTS || self.faces.len().saturating_mul(2) + walls > super::MAX_FACES {
             return Err(bad("thickened cage exceeds the editing budget"));
         }
-        let moved = solidcraft_geom::form_services::form_cage::offset_controls(&self.points, &self.faces, distance)
+        let moved = gensolid_geom::form_services::form_cage::offset_controls(&self.points, &self.faces, distance)
             .map_err(|error| bad(&error.to_string()))?;
         let mut out = self.clone();
         let n = self.points.len();
@@ -464,12 +464,12 @@ mod tests {
 
         let far = source.faces.iter().position(|f| f.iter().all(|&v| source.points[v].x > 7.0)).unwrap();
         let basis = RootBasis { level: 2, indices: (0..=4).collect() };
-        let before = solidcraft_geom::tess::nurbs_surface(&basis.fit(&source).unwrap()[far]);
-        let after = solidcraft_geom::tess::nurbs_surface(&basis.fit(&result).unwrap()[far]);
+        let before = gensolid_geom::tess::nurbs_surface(&basis.fit(&source).unwrap()[far]);
+        let after = gensolid_geom::tess::nurbs_surface(&basis.fit(&result).unwrap()[far]);
         for u in [0.0, 0.5, 1.0] {
             for v in [0.0, 0.5, 1.0] {
-                let a = solidcraft_geom::tess::SurfaceJet::from_kernel(before.jet(u, v).unwrap());
-                let b = solidcraft_geom::tess::SurfaceJet::from_kernel(after.jet(u, v).unwrap());
+                let a = gensolid_geom::tess::SurfaceJet::from_kernel(before.jet(u, v).unwrap());
+                let b = gensolid_geom::tess::SurfaceJet::from_kernel(after.jet(u, v).unwrap());
                 for (p, q) in [a.point, a.du, a.dv, a.duu, a.duv, a.dvv].into_iter().zip([b.point, b.du, b.dv, b.duu, b.duv, b.dvv]) {
                     assert!(p.dist(q) < 1e-10);
                 }
@@ -692,8 +692,8 @@ mod tests {
         let wall = attachment.ruled_patch(source, delta).unwrap();
         let [[a, b], _] = wall.domain();
         let [begin, end] = attachment.uv;
-        let skin = solidcraft_geom::tess::nurbs_surface(source);
-        let surface = solidcraft_geom::tess::nurbs_surface(&wall);
+        let skin = gensolid_geom::tess::nurbs_surface(source);
+        let surface = gensolid_geom::tess::nurbs_surface(&wall);
         let vary = usize::from(begin[0] == end[0]);
         let head = source.eval(begin[0], begin[1]).unwrap();
         let tail = source.eval(end[0], end[1]).unwrap();
@@ -703,9 +703,9 @@ mod tests {
             let fraction = i as f64 / 16.0;
             let u = a + (b - a) * fraction;
             let uv = [end[0] + (begin[0] - end[0]) * fraction, end[1] + (begin[1] - end[1]) * fraction];
-            let parent = solidcraft_geom::tess::SurfaceJet::from_kernel(skin.jet(uv[0], uv[1]).unwrap());
+            let parent = gensolid_geom::tess::SurfaceJet::from_kernel(skin.jet(uv[0], uv[1]).unwrap());
             for v in [0.0, 0.25, 0.5, 1.0] {
-                let child = solidcraft_geom::tess::SurfaceJet::from_kernel(surface.jet(u, v).unwrap());
+                let child = gensolid_geom::tess::SurfaceJet::from_kernel(surface.jet(u, v).unwrap());
                 assert!(child.point.dist(parent.point + delta * v) < 1e-10);
                 assert!(child.dv.dist(delta) < 1e-10);
                 let tangent = if vary == 0 { parent.du } else { parent.dv };
@@ -744,7 +744,7 @@ mod tests {
     fn trimmed_ribbon_retains_rational_weights_through_subranges_and_reversal() {
         use super::super::hierarchy::TrimAttachment;
         use cad_values::Vec3;
-        use solidcraft_geom::bspline::NurbsSurface;
+        use gensolid_geom::bspline::NurbsSurface;
         let row = [Vec3::X, Vec3::X + Vec3::Y, Vec3::Y];
         let points: Vec<_> = row.into_iter().chain(row.map(|p| p + Vec3::Z)).collect();
         let weights = [1.0, std::f64::consts::FRAC_1_SQRT_2, 1.0].repeat(2);
@@ -866,12 +866,12 @@ mod tests {
 
         let far = source.faces.iter().position(|f| f.iter().all(|&v| source.points[v].x < -14.0 && source.points[v].y < -14.0)).unwrap();
         let basis = RootBasis { level: 2, indices: (0..=4).collect() };
-        let before = solidcraft_geom::tess::nurbs_surface(&basis.fit(&source).unwrap()[far]);
-        let after = solidcraft_geom::tess::nurbs_surface(&basis.fit(&result.cage).unwrap()[far]);
+        let before = gensolid_geom::tess::nurbs_surface(&basis.fit(&source).unwrap()[far]);
+        let after = gensolid_geom::tess::nurbs_surface(&basis.fit(&result.cage).unwrap()[far]);
         for u in [0.0, 0.3, 0.5, 0.7, 1.0] {
             for v in [0.0, 0.3, 0.5, 0.7, 1.0] {
-                let a = solidcraft_geom::tess::SurfaceJet::from_kernel(before.jet(u, v).unwrap());
-                let b = solidcraft_geom::tess::SurfaceJet::from_kernel(after.jet(u, v).unwrap());
+                let a = gensolid_geom::tess::SurfaceJet::from_kernel(before.jet(u, v).unwrap());
+                let b = gensolid_geom::tess::SurfaceJet::from_kernel(after.jet(u, v).unwrap());
                 for (x, y) in [a.point, a.du, a.dv, a.duu, a.duv, a.dvv].into_iter().zip([b.point, b.du, b.dv, b.duu, b.duv, b.dvv]) {
                     assert!(x.dist(y) < 1e-10);
                 }
@@ -967,7 +967,7 @@ mod tests {
     #[test]
     fn matched_openings_are_checked_between_constraints_and_keep_editable_topology() {
         use super::super::matching::{Config, Target, Tolerances, match_opening, quadratic_extension};
-        use solidcraft_geom::tess::{EvalSurface, SurfaceJet, to_kernel};
+        use gensolid_geom::tess::{EvalSurface, SurfaceJet, to_kernel};
         for order in 0..=2 {
             let mut cage = if order == 2 {
                 let box_cage = Parameters { dimensions: [2.0; 3], segments: [3; 3], ..Default::default() }.build().unwrap();
@@ -1040,7 +1040,7 @@ mod tests {
     fn smooth_g2_match_uses_a_noneditable_quadratic_ring_and_checks_the_fitted_surface_jets() {
         use super::super::matching::{Config, Target, Tolerances, match_opening, quadratic_extension};
         use cad_values::Vec3;
-        use solidcraft_geom::tess::{EvalSurface, SurfaceJet, to_kernel};
+        use gensolid_geom::tess::{EvalSurface, SurfaceJet, to_kernel};
         let source = Parameters { kind: "cylinder".into(), dimensions: [2.0; 3], segments: [4, 3, 1], ..Default::default() }.build().unwrap();
         let top: Vec<_> =
             source.faces.iter().enumerate().filter(|(_, f)| f.iter().all(|&i| (source.points[i].z - 1.0).abs() < 1e-10)).map(|(i, _)| i).collect();
@@ -1082,7 +1082,7 @@ mod tests {
                 Ok(Target { corner: false, point, tangent: Vec3::new(-s, c, 0.0), normal: jet.normal().unwrap(), support: jet })
             };
             let result = match_opening(&cage, &config, target, 0.01).unwrap_or_else(|e| panic!("curved={curved}: {e}"));
-            solidcraft_geom::note!("G2 curved={curved}: {:?}", result.report);
+            gensolid_geom::note!("G2 curved={curved}: {:?}", result.report);
             assert!(result.report.position_mm <= 0.001);
             assert!(result.report.tangent_deg <= 0.1);
             assert!(result.report.curvature_relative <= 0.01);
@@ -1105,12 +1105,12 @@ mod tests {
             let before = basis.fit(&before).unwrap();
             let after = basis.fit(&after).unwrap();
             for (old, new) in before.iter().zip(&after).take(refined.faces.len()) {
-                let old = solidcraft_geom::tess::nurbs_surface(old);
-                let new = solidcraft_geom::tess::nurbs_surface(new);
+                let old = gensolid_geom::tess::nurbs_surface(old);
+                let new = gensolid_geom::tess::nurbs_surface(new);
                 for u in [0.0, 0.25, 0.5, 0.75, 1.0] {
                     for v in [0.0, 0.25, 0.5, 0.75, 1.0] {
-                        let old = solidcraft_geom::tess::SurfaceJet::from_kernel(old.jet(u, v).unwrap());
-                        let new = solidcraft_geom::tess::SurfaceJet::from_kernel(new.jet(u, v).unwrap());
+                        let old = gensolid_geom::tess::SurfaceJet::from_kernel(old.jet(u, v).unwrap());
+                        let new = gensolid_geom::tess::SurfaceJet::from_kernel(new.jet(u, v).unwrap());
                         for (a, b) in [old.point, old.du, old.dv, old.duu, old.duv, old.dvv]
                             .into_iter()
                             .zip([new.point, new.du, new.dv, new.duu, new.duv, new.dvv])

@@ -3,9 +3,9 @@ use super::{CommandSpec, always, bad, clip_ids_param, f32_or, f64_or, has_select
 
 use crate::{Engine, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_midi::ops::{DurationOp, QuantizeOptions, VelocityOp};
-use soundcraft_model::{ClipContent, MarkerKind};
-use soundcraft_time::TICKS_PER_QUARTER;
+use gensound_midi::ops::{DurationOp, QuantizeOptions, VelocityOp};
+use gensound_model::{ClipContent, MarkerKind};
+use gensound_time::TICKS_PER_QUARTER;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -36,7 +36,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!("event.transpose", "Transpose...", ["Event", "MIDI Operations"], Some("Alt+T"), "{semitones, clips?}", has_selection, |e, p| {
             let st = i64_or(p, "semitones", 0).clamp(-127, 127) as i32;
-            midi_op(e, p, move |n| soundcraft_midi::ops::transpose(n, st))
+            midi_op(e, p, move |n| gensound_midi::ops::transpose(n, st))
         }),
         cmd!(
             "event.change_velocity",
@@ -223,7 +223,7 @@ fn cut_time(e: &mut Engine, p: &Value) -> Result<Value> {
     Ok(json!({"removed": r.len()}))
 }
 
-fn midi_op(e: &mut Engine, p: &Value, f: impl Fn(&mut [soundcraft_midi::Note])) -> Result<Value> {
+fn midi_op(e: &mut Engine, p: &Value, f: impl Fn(&mut [gensound_midi::Note])) -> Result<Value> {
     let ids = clip_ids_param(e, p);
     let s = e.session_mut();
     let mut n = 0;
@@ -265,7 +265,7 @@ fn quantize(e: &mut Engine, p: &Value) -> Result<Value> {
         swing: (f32_or(p, "swing", 0.0) / 100.0).clamp(0.0, 1.0),
         ..QuantizeOptions::default()
     };
-    midi_op(e, p, move |n| soundcraft_midi::ops::quantize(n, &opts))
+    midi_op(e, p, move |n| gensound_midi::ops::quantize(n, &opts))
 }
 
 fn velocity(e: &mut Engine, p: &Value) -> Result<Value> {
@@ -278,7 +278,7 @@ fn velocity(e: &mut Engine, p: &Value) -> Result<Value> {
     } else {
         VelocityOp::Limit { min: i64_or(p, "min", 1).clamp(1, 127) as u8, max: i64_or(p, "max", 127).clamp(1, 127) as u8 }
     };
-    midi_op(e, p, move |n| soundcraft_midi::ops::change_velocity(n, op))
+    midi_op(e, p, move |n| gensound_midi::ops::change_velocity(n, op))
 }
 
 fn duration(e: &mut Engine, p: &Value) -> Result<Value> {
@@ -291,13 +291,13 @@ fn duration(e: &mut Engine, p: &Value) -> Result<Value> {
     } else {
         DurationOp::Legato { gap: i64_or(p, "legato", 0).max(0) }
     };
-    midi_op(e, p, move |n| soundcraft_midi::ops::change_duration(n, op))
+    midi_op(e, p, move |n| gensound_midi::ops::change_duration(n, op))
 }
 
 fn add_note(e: &mut Engine, p: &Value) -> Result<Value> {
     let ids = clip_ids_param(e, p);
     let id = *ids.first().ok_or_else(|| bad("event.midi_note", "`clip` required"))?;
-    let note = soundcraft_midi::Note {
+    let note = gensound_midi::Note {
         pitch: i64_or(p, "pitch", 60).clamp(0, 127) as u8,
         velocity: i64_or(p, "velocity", 100).clamp(1, 127) as u8,
         release_velocity: 64,
@@ -467,7 +467,7 @@ fn color_param(p: &Value, cmd: &str) -> Result<Option<Option<[u8; 3]>>> {
 
 /// The optional memory-location number in `key`: a whole number from 1 that no other location
 /// (other than `own`, the one being edited) already has.
-fn number_param(e: &Engine, p: &Value, key: &str, cmd: &str, own: Option<soundcraft_model::MarkerId>) -> Result<Option<u32>> {
+fn number_param(e: &Engine, p: &Value, key: &str, cmd: &str, own: Option<gensound_model::MarkerId>) -> Result<Option<u32>> {
     let Some(v) = p.get(key) else { return Ok(None) };
     let n = v
         .as_u64()
@@ -486,8 +486,8 @@ fn recall_marker(e: &mut Engine, p: &Value) -> Result<Value> {
     let Some(m) = s.markers.get(i).cloned() else { return Err(bad("markers.recall", "gone")) };
     let s = e.session_mut();
     match m.kind {
-        MarkerKind::Marker => s.edit.selection = soundcraft_time::Range::point(m.start),
-        MarkerKind::Selection => s.edit.selection = soundcraft_time::Range::new(m.start, m.end),
+        MarkerKind::Marker => s.edit.selection = gensound_time::Range::point(m.start),
+        MarkerKind::Selection => s.edit.selection = gensound_time::Range::new(m.start, m.end),
         MarkerKind::None => {}
     }
     s.edit.playhead = m.start;
@@ -505,7 +505,7 @@ fn step_marker(e: &mut Engine, dir: i64) -> Result<Value> {
     };
     let Some(t) = target else { return Ok(json!({"moved": false})) };
     let s = e.session_mut();
-    s.edit.selection = soundcraft_time::Range::point(t);
+    s.edit.selection = gensound_time::Range::point(t);
     s.edit.playhead = t;
     e.transport_requests.push(crate::TransportRequest::Locate(t));
     Ok(json!({"at": t}))
@@ -524,7 +524,7 @@ mod tests {
 
     #[test]
     fn tempo_constant_with_an_empty_range_sets_the_tempo_at_its_start() {
-        use soundcraft_time::Range;
+        use gensound_time::Range;
         let mut e = demo_engine();
         e.session_mut().edit.selection = Range::point(96_000);
         let r = e.execute("event.tempo_constant", &json!({"bpm": 90.0, "end": 96_000})).unwrap();
@@ -537,7 +537,7 @@ mod tests {
     /// `start` is optional for insert/cut time: it defaults to the selection start, then `end`/`length` apply.
     #[test]
     fn insert_and_cut_time_without_start_use_selection_start() {
-        use soundcraft_time::Range;
+        use gensound_time::Range;
         let mut e = demo_engine();
         let a = e.session().edit.selection.start;
         let run = |e: &mut crate::Engine, sel: Range, id: &str, params: serde_json::Value| {
@@ -577,7 +577,7 @@ mod tests {
     /// Changing the initial meter keeps a later meter change at its bar (issue #250).
     #[test]
     fn earlier_meter_change_keeps_later_meter_on_its_bar() {
-        use soundcraft_time::BarBeat;
+        use gensound_time::BarBeat;
         let mut e = crate::Engine::default();
         assert_eq!(e.session().sample_rate.hz(), 48_000);
         e.execute("event.meter", &json!({"numerator": 3, "denominator": 4, "at": 192_000})).unwrap();
@@ -684,9 +684,9 @@ mod tests {
         let pre = e.execute("markers.add", &json!({"name": "Pre", "kind": "none", "at": 2000})).unwrap();
         let kind_of =
             |e: &crate::Engine, r: &serde_json::Value| e.session().markers.iter().find(|m| Some(m.id.0) == r["id"].as_u64()).map(|m| m.kind);
-        assert_eq!(kind_of(&e, &plain), Some(soundcraft_model::MarkerKind::Marker));
-        assert_eq!(kind_of(&e, &verse), Some(soundcraft_model::MarkerKind::Marker));
-        assert_eq!(kind_of(&e, &pre), Some(soundcraft_model::MarkerKind::None));
+        assert_eq!(kind_of(&e, &plain), Some(gensound_model::MarkerKind::Marker));
+        assert_eq!(kind_of(&e, &verse), Some(gensound_model::MarkerKind::Marker));
+        assert_eq!(kind_of(&e, &pre), Some(gensound_model::MarkerKind::None));
     }
 
     /// Constant replaces the tempo over [start, end) only; the tempo at the old end tick carries on after it.
@@ -708,7 +708,7 @@ mod tests {
         assert_eq!(after, 140.0);
     }
 
-    fn marker(e: &crate::Engine, r: &serde_json::Value) -> soundcraft_model::MemoryLocation {
+    fn marker(e: &crate::Engine, r: &serde_json::Value) -> gensound_model::MemoryLocation {
         e.session().markers.iter().find(|m| Some(m.id.0) == r["id"].as_u64()).cloned().expect("marker")
     }
 
@@ -738,12 +738,12 @@ mod tests {
         let id = r["id"].clone();
         e.execute("markers.edit", &json!({"id": id, "kind": "selection", "start": 2000, "end": 5000})).unwrap();
         let m = marker(&e, &r);
-        assert_eq!((m.kind, m.start, m.end), (soundcraft_model::MarkerKind::Selection, 2000, 5000));
+        assert_eq!((m.kind, m.start, m.end), (gensound_model::MarkerKind::Selection, 2000, 5000));
         assert!(e.execute("markers.edit", &json!({"id": id, "end": 1000})).is_err());
         assert_eq!(marker(&e, &r), m, "a refused edit changes nothing");
         e.execute("markers.edit", &json!({"id": id, "kind": "marker"})).unwrap();
         let m = marker(&e, &r);
-        assert_eq!(m.kind, soundcraft_model::MarkerKind::Marker);
+        assert_eq!(m.kind, gensound_model::MarkerKind::Marker);
         assert_eq!(m.end, m.start, "a marker is a point");
     }
 
@@ -794,7 +794,7 @@ mod tests {
     fn markers_edit_keeps_a_ranged_markers_range_until_its_kind_is_named() {
         let mut e = crate::Engine::default();
         let r = e.execute("markers.add", &json!({"name": "Long", "start": 1000, "end": 5000})).unwrap();
-        assert_eq!(marker(&e, &r).kind, soundcraft_model::MarkerKind::Marker);
+        assert_eq!(marker(&e, &r).kind, gensound_model::MarkerKind::Marker);
         e.execute("markers.edit", &json!({"id": r["id"], "rename": "Longer", "comments": "x", "renumber": 3, "ruler": 2})).unwrap();
         let m = marker(&e, &r);
         assert_eq!((m.start, m.end), (1000, 5000), "a rename keeps the range");

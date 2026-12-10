@@ -4,22 +4,22 @@
 
 use egui::{Event, Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use craft::ui::menu::bar;
 
 /// The window as on Windows, where the menus are in the window, with General › Alt Key Selects the Menu Bar set to
 /// `alt_keys`, and a 400 × 300 document when `document`.
 struct Window {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     time: f64,
 }
 
 impl Window {
     fn new(document: bool, alt_keys: bool) -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         if document {
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         }

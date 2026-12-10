@@ -1,7 +1,7 @@
 //! The per-generator terms of the wear, section and light controls, for the GPU compositor to evaluate them as compose does
 
-use texturecraft_core::{GeneratorKind, SectionParameters, WearParameters};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::{GeneratorKind, SectionParameters, WearParameters};
+use gentexture_geom::glam::Vec3;
 
 use crate::curvature_sizes::LEVEL_RADII;
 use crate::{sections, wear};

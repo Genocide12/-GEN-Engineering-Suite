@@ -433,7 +433,7 @@ impl BodyGuard<'_> {
     }
 }
 
-/// A temporary bridge for SolidCraft's kernel wrapper (`crates/smlib`), which still calls the
+/// A temporary bridge for GenSolid's kernel wrapper (`crates/smlib`), which still calls the
 /// kernel crate itself for the operation families not yet moved onto this crate: it makes a
 /// body from a kernel B-rep and locks a body for its B-rep. Not part of the API: no other
 /// client may use it, and it is deleted with the last family (tangency-labs/solidcore#3304).
@@ -904,7 +904,7 @@ pub struct TurnedOver {
 }
 
 /// The conditioning a body's motion must be proved above, its smallest scale against its
-/// largest (a choice of ops: SolidCraft's station maps take the same): a map flattening a body
+/// largest (a choice of ops: GenSolid's station maps take the same): a map flattening a body
 /// more than this is refused as singular.
 pub const REGULAR_RATIO: f64 = 1e-9;
 
@@ -1405,7 +1405,7 @@ fn level2(k: &mut Kernel, b: &mut Brep) -> solidcore::Result<Option<BrepCheck>> 
 
 /// A caller's judge of a blend's result as the caller keeps it, in place of the level-2 check
 /// of the result ([`crate::BlendOptions::judge`]). An application that keeps every result as a
-/// record and checks the body it builds from that record (SolidCraft) checks the same result
+/// record and checks the body it builds from that record (GenSolid) checks the same result
 /// twice otherwise: once here, on the B-rep the blend made, and once on the body it keeps,
 /// whose trims and curves the round trip through the record rebuilds. Judged on the kept body
 /// instead, its check is the one the application makes next, and the kernel's check memo

@@ -13,7 +13,7 @@
 use craft_geom::kurbo::{Line, ParamCurveNearest};
 use craft_geom::{Affine, ArcPath, Point, Vec2};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, TextKind};
+use genvector_doc::{NodeId, NodeKind, TextKind};
 
 use crate::{Action, Overlay, PointerEvent, ToolContext};
 
@@ -309,7 +309,7 @@ mod tests {
     use super::*;
     use crate::testutil::*;
     use crate::{Cursor, Mods, PointerKind, Tool};
-    use vectorcraft_doc::{Document, Selection};
+    use genvector_doc::{Document, Selection};
 
     fn selected(id: NodeId) -> Selection {
         let mut s = Selection::default();
@@ -367,7 +367,7 @@ mod tests {
         let add = |d: &mut Document, s: &mut Selection, n: usize| {
             for _ in 0..n {
                 let copy = d.alloc_id();
-                d.insert(Some(l), usize::MAX, vectorcraft_doc::Node::new(copy, kind.clone())).unwrap();
+                d.insert(Some(l), usize::MAX, genvector_doc::Node::new(copy, kind.clone())).unwrap();
                 s.add(copy);
             }
         };
@@ -423,7 +423,7 @@ mod tests {
     #[test]
     fn dragging_the_center_bracket_slides_type_that_starts_before_the_path() {
         let (mut d, id) = doc_with_path_type();
-        if let Some(vectorcraft_doc::NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind)
+        if let Some(genvector_doc::NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind)
             && let TextKind::OnPath { start, .. } = &mut t.kind
         {
             *start = -0.25;

@@ -1,9 +1,9 @@
-# EffectCraft plug-ins
+# GenEffect plug-ins
 
 The community catalog of WebAssembly effect plug-ins for
-[EffectCraft](https://github.com/storytold/effectcraft). The app's Plug-in Library
+[GenEffect](https://github.com/storytold/effectcraft). The app's Plug-in Library
 (Settings ▸ Plug-in Library) reads [`index.json`](index.json) from this repository, then
-downloads, checks and installs the packages people pick. Plug-ins run in EffectCraft's sandbox:
+downloads, checks and installs the packages people pick. Plug-ins run in GenEffect's sandbox:
 they can't read files, open the network or crash the app.
 
 This repository holds only the catalog. Each plug-in's code and `.wasm` live in its author's
@@ -17,12 +17,12 @@ repository, attached to a GitHub release.
    shows every field; [`schema.json`](schema.json) is the exact format. To publish a new version,
    add a release to your package's `versions` rather than editing an old one.
 3. Check it locally: `scripts/validate.sh` (needs bash, jq, curl, sha256sum and Node; set
-   `EFFECTCRAFT_CLI` to an `effectcraft-cli` build to also install it with the real loader).
+   `GENEFFECT_CLI` to an `geneffect-cli` build to also install it with the real loader).
 4. Open a pull request. CI runs the same script; a maintainer reviews the rest.
 
 ## Review checklist (maintainers)
 
-CI checks the format, unique ids, each download's size and SHA-256, and that EffectCraft installs
+CI checks the format, unique ids, each download's size and SHA-256, and that GenEffect installs
 and loads the package. Before merging, also check:
 
 - [ ] The id is new, stable and names the author (reverse domain style: `io.github.user.name`).
@@ -41,9 +41,9 @@ and loads the package. Before merging, also check:
 
 ## Create this repository from the template
 
-The template lives in EffectCraft at `examples/plugin-catalog/`.
+The template lives in GenEffect at `examples/plugin-catalog/`.
 
-1. Create the empty public repository `storytold/effectcraft-plugins` (branch `main`, so the app's
+1. Create the empty public repository `storytold/geneffect-plugins` (branch `main`, so the app's
    catalog URL `https://raw.githubusercontent.com/storytold/effectcraft-plugins/main/index.json`
    resolves).
 2. Copy `README.md`, `index.json`, `example-entry.json`, `schema.json` and `scripts/` to its root,

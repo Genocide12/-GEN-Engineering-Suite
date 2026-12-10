@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn six_hundred_files_are_cut_into_runs_windows_can_start() {
         let files: Vec<PathBuf> = (0..600)
-            .map(|i| PathBuf::from(format!(r"C:\Users\someone\solidcraft\solidcore\crates\solidcore\tests\issue_{i:04}_a_long_test_name.rs")))
+            .map(|i| PathBuf::from(format!(r"C:\Users\someone\gensolid\solidcore\crates\solidcore\tests\issue_{i:04}_a_long_test_name.rs")))
             .collect();
         assert!(files.iter().map(|f| argument_chars(f)).sum::<usize>() > 32_767, "one run would fit; this no longer covers the fault");
         let runs = batches(&files, ARGS_MAX);

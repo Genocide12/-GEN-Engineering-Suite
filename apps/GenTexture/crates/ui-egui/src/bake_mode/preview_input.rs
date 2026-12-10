@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bake_scene::SharedHandle;
-use texturecraft_engine::bake::BakePaintMap;
-use texturecraft_engine::core::{BakeResolution, BakeSettings};
-use texturecraft_engine::geom::Mesh;
+use gentexture_engine::bake::BakePaintMap;
+use gentexture_engine::core::{BakeResolution, BakeSettings};
+use gentexture_engine::geom::Mesh;
 
 /// What a map preview picture is made from, everything its bake reads: when any of it changes, the picture is out of date
 #[derive(Clone, Debug, PartialEq)]

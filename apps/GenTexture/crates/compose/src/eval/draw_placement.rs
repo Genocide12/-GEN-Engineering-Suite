@@ -1,6 +1,6 @@
 //! Where a layer is drawn inside the current texture set.
 
-use texturecraft_core::{ContentsOffset, Layer, LayerId};
+use gentexture_core::{ContentsOffset, Layer, LayerId};
 
 use super::EvaluationInputs;
 

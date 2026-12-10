@@ -1,10 +1,10 @@
 //! Stroke effects on shape layers: the outline, the vector stroke's place, gradient frames.
 
 use super::*;
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::vector::{Path, ShapeLayer, ShapeStroke, StrokeAlign, Subpath};
-use photocraft_doc::{Contour, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, LayerContent, LayerMask, Shadow, StrokeFx, StrokePosition};
-use photocraft_geom::Size;
+use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::vector::{Path, ShapeLayer, ShapeStroke, StrokeAlign, Subpath};
+use genphoto_doc::{Contour, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, LayerContent, LayerMask, Shadow, StrokeFx, StrokePosition};
+use genphoto_geom::Size;
 
 const E: f32 = 2.0 / 255.0;
 
@@ -32,7 +32,7 @@ fn blue() -> FxPaint {
 fn shape(x0: f64, x1: f64, fill: Fill, stroke: Option<ShapeStroke>) -> Layer {
     let path = Path::new(vec![Subpath::polygon(&[(x0, x0), (x1, x0), (x1, x1), (x0, x1)])]);
     let mut sh = ShapeLayer { path, fill: Some(fill), stroke, live: None, cache: None, psd_raw: None, ..ShapeLayer::default() };
-    sh.cache = Some(photocraft_vector::render_shape(&sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+    sh.cache = Some(genphoto_vector::render_shape(&sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
     Layer::new("shape", LayerContent::Shape(sh))
 }
 
@@ -54,7 +54,7 @@ fn split_stroked_gradient_with_effect_keeps_document_precision() {
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
         let mut d = Document::with_background("t", Size::new(4000, 40), ColorMode::Rgb, depth, Color::WHITE);
         let mut sh = gradient_shape(4000, 40);
-        sh.cache = Some(photocraft_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
+        sh.cache = Some(genphoto_vector::render_shape(&sh, d.pixel_format(), d.bounds()));
         let mut layer = Layer::new("gradient shape", LayerContent::Shape(sh));
         layer.effects.items = vec![stroke(1.0, StrokePosition::Outside, blue())];
         d.layers.push(layer);
@@ -75,13 +75,13 @@ fn split_cache_keeps_same_shape_separate_at_each_document_depth() {
     let canvas = Rect::new(0, 0, 64, 8);
     let mut sh = gradient_shape(64, 8);
     // Keep the shape and cached tile identities identical while only the document depth changes.
-    sh.cache = Some(photocraft_vector::render_shape(&sh, PixelFormat::RGBA32F, canvas));
+    sh.cache = Some(genphoto_vector::render_shape(&sh, PixelFormat::RGBA32F, canvas));
     let mut layer = Layer::new("same shape", LayerContent::Shape(sh.clone()));
     layer.effects.items = vec![stroke(1.0, StrokePosition::Outside, blue())];
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32, SampleType::U8] {
         let mut d = Document::with_background("t", Size::new(64, 8), ColorMode::Rgb, depth, Color::WHITE);
         d.layers.push(layer.clone());
-        let expected = photocraft_vector::render_shape(&sh, PixelFormat::RGBA8.with_sample(depth), canvas).pixel(17, 4)[0];
+        let expected = genphoto_vector::render_shape(&sh, PixelFormat::RGBA8.with_sample(depth), canvas).pixel(17, 4)[0];
         let actual = px(&d, 17, 4)[0];
         assert!((actual - expected).abs() < 1e-6, "{depth:?}: got {actual}, expected {expected}; split cache must include document depth");
     }
@@ -156,7 +156,7 @@ fn cached_pattern_interior_takes_fill_without_fading_the_vector_stroke() {
     // Model the combined fill and stroke pixels stored by a pattern-filled PSD.
     let path = Path::new(vec![Subpath::polygon(&[(10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0)])]);
     let mut sh = ShapeLayer { path, fill: Some(Fill::Solid(Color::rgb(1.0, 0.0, 0.0))), stroke: Some(stroke), ..ShapeLayer::default() };
-    sh.cache = Some(photocraft_vector::render_shape(&sh, PixelFormat::RGBA8, d.bounds()));
+    sh.cache = Some(genphoto_vector::render_shape(&sh, PixelFormat::RGBA8, d.bounds()));
     sh.fill = Some(Fill::Pattern { name: "pattern".into(), id: "pattern".into(), scale: 1.0, angle: 0.0, link: true, phase: (0.0, 0.0) });
     let mut layer = Layer::new("shape", LayerContent::Shape(sh));
     layer.fill_opacity = 0.0;
@@ -181,7 +181,7 @@ fn layer_fill_scales_the_interior_while_opacity_and_mask_scale_the_vector_stroke
     layer.fill_opacity = 0.5;
     layer.opacity = 0.5;
     let mut mask = LayerMask::reveal_all();
-    mask.surface = photocraft_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
+    mask.surface = genphoto_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
     layer.mask = Some(mask);
     d.layers.push(layer);
 
@@ -300,7 +300,7 @@ fn a_stroked_shapes_mask_applies_to_fill_and_stroke_together() {
     let vs = ShapeStroke { width: 4.0, align: StrokeAlign::Inside, paint: Fill::Solid(Color::rgb(0.0, 1.0, 0.0)), ..ShapeStroke::default() };
     let mut l = shape(10.0, 30.0, Fill::Solid(Color::rgb(1.0, 0.0, 0.0)), Some(vs));
     let mut m = LayerMask::reveal_all();
-    m.surface = photocraft_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
+    m.surface = genphoto_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
     l.mask = Some(m);
     let mut clip = Layer::raster("clip", PixelFormat::RGBA8);
     clip.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 40, 40), &[0.0, 0.0, 1.0, 1.0]);
@@ -375,7 +375,7 @@ fn hairline_vector_stroke_keeps_the_files_edge_pixel_colour() {
         let mut d = Document::with_background("t", Size::new(40, 40), ColorMode::Rgb, sample, Color::WHITE);
         let vs = ShapeStroke { width: 0.25, paint: Fill::Solid(Color::rgb(0.48, 0.48, 0.48)), ..ShapeStroke::default() };
         let path = Path::new(vec![Subpath::polygon(&[(10.3, 10.3), (29.7, 10.3), (29.7, 29.7), (10.3, 29.7)])]);
-        let mut cache = photocraft_raster::Surface::new(fmt);
+        let mut cache = genphoto_raster::Surface::new(fmt);
         cache.fill_rect(Rect::new(10, 10, 30, 30), &[edge, edge, edge, 1.0]);
         cache.fill_rect(Rect::new(11, 11, 29, 29), &[fill, fill, fill, 1.0]);
         let sh = ShapeLayer {
@@ -403,7 +403,7 @@ fn hairline_vector_stroke_keeps_the_files_edge_pixel_colour() {
 #[test]
 fn outside_stroke_on_raster_layer_does_not_paint_inside_opaque_pixels() {
     let mut d = doc(40, 40);
-    let mut pixels = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut pixels = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     pixels.fill_rect(Rect::new(15, 15, 25, 25), &[1.0, 0.0, 0.0, 1.0]);
     let mut l = Layer::new("raster", LayerContent::Raster(pixels));
     l.effects.items = vec![stroke(3.0, StrokePosition::Outside, blue())];
@@ -420,7 +420,7 @@ fn outside_stroke_on_raster_layer_does_not_paint_inside_opaque_pixels() {
 /// raster layer and a filled shape alike.
 #[test]
 fn outside_stroke_under_multiply_layer_leaves_interior_to_backdrop() {
-    let mut pixels = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut pixels = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     pixels.fill_rect(Rect::new(15, 15, 25, 25), &[1.0, 0.0, 0.0, 1.0]);
     let layers = [("raster", Layer::new("raster", LayerContent::Raster(pixels))), ("shape", shape(15.0, 25.0, Fill::Solid(Color::rgb(1.0, 0.0, 0.0)), None))];
     for (what, mut l) in layers {
@@ -439,7 +439,7 @@ fn outside_stroke_under_multiply_layer_leaves_interior_to_backdrop() {
 #[test]
 fn outside_stroke_on_zero_fill_raster_layer_keeps_interior_clear() {
     let mut d = Document::new("t", Size::new(40, 40), ColorMode::Rgb, SampleType::U8);
-    let mut pixels = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut pixels = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     pixels.fill_rect(Rect::new(15, 15, 25, 25), &[1.0, 0.0, 0.0, 1.0]);
     let mut l = Layer::new("raster", LayerContent::Raster(pixels));
     l.fill_opacity = 0.0;
@@ -454,7 +454,7 @@ fn outside_stroke_on_zero_fill_raster_layer_keeps_interior_clear() {
 #[test]
 fn outside_stroke_on_partial_fill_raster_layer_keeps_interior_free_of_stroke() {
     let mut d = Document::new("t", Size::new(40, 40), ColorMode::Rgb, SampleType::U8);
-    let mut pixels = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut pixels = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     pixels.fill_rect(Rect::new(15, 15, 25, 25), &[1.0, 0.0, 0.0, 1.0]);
     let mut l = Layer::new("raster", LayerContent::Raster(pixels));
     l.fill_opacity = 0.5;
@@ -475,15 +475,15 @@ fn inverted_shape_effects_have_no_edge_at_the_canvas_border() {
     let mut l = shape(12.0, 28.0, Fill::Solid(Color::BLACK), None);
     if let LayerContent::Shape(sh) = &mut l.content {
         sh.path.inverted = true;
-        sh.cache = Some(photocraft_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+        sh.cache = Some(genphoto_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
     }
     l.fill_opacity = 0.0;
     l.effects.items = vec![stroke(4.0, StrokePosition::Outside, FxPaint::Color(Color::BLACK))];
     let mut g = Layer::group("g", vec![l]);
-    g.effects.items = vec![Effect::BevelEmboss(photocraft_doc::Bevel {
+    g.effects.items = vec![Effect::BevelEmboss(genphoto_doc::Bevel {
         enabled: true,
-        style: photocraft_doc::BevelStyle::OuterBevel,
-        technique: photocraft_doc::BevelTechnique::Smooth,
+        style: genphoto_doc::BevelStyle::OuterBevel,
+        technique: genphoto_doc::BevelTechnique::Smooth,
         depth: 1.5,
         up: true,
         size: 6.0,
@@ -491,7 +491,7 @@ fn inverted_shape_effects_have_no_edge_at_the_canvas_border() {
         angle: 58.0,
         altitude: 25.0,
         use_global_light: false,
-        gloss_contour: photocraft_doc::Contour::Linear,
+        gloss_contour: genphoto_doc::Contour::Linear,
         gloss_anti_alias: false,
         highlight: FxCommon::new(BlendMode::Screen, 0.75),
         highlight_color: Color::WHITE,
@@ -520,10 +520,10 @@ fn inverted_shapes_masked_vector_stroke_is_masked_once() {
     let mut l = shape(10.0, 30.0, Fill::Solid(Color::rgb(1.0, 0.0, 0.0)), Some(vs));
     if let LayerContent::Shape(sh) = &mut l.content {
         sh.path.inverted = true;
-        sh.cache = Some(photocraft_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+        sh.cache = Some(genphoto_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
     }
     let mut m = LayerMask::reveal_all();
-    m.surface = photocraft_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
+    m.surface = genphoto_raster::Surface::with_default(PixelFormat::GRAY8, &[0.5]);
     l.mask = Some(m);
     l.effects.items = vec![Effect::ColorOverlay { common: FxCommon::new(BlendMode::Normal, 1.0), color: Color::rgb(1.0, 1.0, 1.0) }];
     d.layers.push(l);
@@ -542,7 +542,7 @@ fn soft_inverted_shapes_hole_has_no_edge_at_the_canvas_border() {
         let mut path = Path::new(vec![Subpath::polygon(&[(12.0, -20.0), (28.0, -20.0), (28.0, 20.0), (12.0, 20.0)])]);
         path.inverted = true;
         let mut sh = ShapeLayer { path, fill: Some(Fill::Solid(Color::BLACK)), density, ..ShapeLayer::default() };
-        sh.cache = Some(photocraft_vector::render_shape(&sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+        sh.cache = Some(genphoto_vector::render_shape(&sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
         let mut l = Layer::new("shape", LayerContent::Shape(sh));
         l.fill_opacity = 0.0;
         l.effects.items = vec![stroke(4.0, StrokePosition::Inside, FxPaint::Color(Color::WHITE))];
@@ -605,7 +605,7 @@ fn inverted_shapes_inside_stroke_has_no_edge_at_the_canvas_border() {
     let mut l = shape(12.0, 28.0, Fill::Solid(Color::BLACK), None);
     if let LayerContent::Shape(sh) = &mut l.content {
         sh.path.inverted = true;
-        sh.cache = Some(photocraft_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+        sh.cache = Some(genphoto_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
     }
     l.effects.items = vec![stroke(3.0, StrokePosition::Inside, blue())];
     d.layers.push(l);
@@ -640,7 +640,7 @@ fn inverted_shape_masked_short_of_the_border_strokes_the_mask_edge() {
     let mut l = shape(14.0, 26.0, Fill::Solid(Color::BLACK), None);
     if let LayerContent::Shape(sh) = &mut l.content {
         sh.path.inverted = true;
-        sh.cache = Some(photocraft_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
+        sh.cache = Some(genphoto_vector::render_shape(sh, PixelFormat::RGBA8, Rect::new(0, 0, 40, 40)));
     }
     let mut m = LayerMask::hide_all();
     for y in 6..34 {

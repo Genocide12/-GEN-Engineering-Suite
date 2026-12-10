@@ -1,6 +1,6 @@
 //! Shared CPU/GPU extent of Perspective Pin's extrapolated source rectangle.
 
-use effectcraft_geom::{Mat3, vec2};
+use geneffect_geom::{Mat3, vec2};
 
 /// Relative source-plane rounding allowance, shared with the GPU uniform. Four f32
 /// epsilons cover storage and the two products/additions of the three-term plane dot.

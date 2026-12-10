@@ -3,14 +3,14 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::bake::{BakeHighState, BakeLogHigh, BakeLogMap, BakeLogMatching, BakeMapState, NamePair};
-use texturecraft_engine::core::{BakeResolution, BakedMap};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::bake::{BakeHighState, BakeLogHigh, BakeLogMap, BakeLogMatching, BakeMapState, NamePair};
+use gentexture_engine::core::{BakeResolution, BakedMap};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     for texture_set in &mut session.doc.project.texture_sets {
         texture_set.bake = Default::default();
         texture_set.bake.common.resolution = BakeResolution::R64;
@@ -19,21 +19,21 @@ fn harness() -> Harness<'static, TextureCraftApp> {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness
 }
 
 /// Run frames until the bake ends, then a few more for its result to show
-fn run_to_the_end(harness: &mut Harness<'static, TextureCraftApp>) {
+fn run_to_the_end(harness: &mut Harness<'static, GenTextureApp>) {
     super::step_until(harness, "the end of the bake", |app| app.bake.is_none());
     harness.run_steps(super::SETTLE_FRAMES);
 }
 
 /// Bake sets 0 and 1, where set 1 has no tile left to bake, so its bake fails
-fn bake_with_set_1_failing(harness: &mut Harness<'static, TextureCraftApp>, failed_set_maps: &[BakedMap]) {
+fn bake_with_set_1_failing(harness: &mut Harness<'static, GenTextureApp>, failed_set_maps: &[BakedMap]) {
     let set = &mut harness.state_mut().session.doc.project.texture_sets[1];
     set.uv_tiles = vec![1001];
     set.bake_excluded_tiles.insert(1001);
@@ -93,7 +93,7 @@ fn a_canceled_bake_keeps_the_maps_it_finished_and_warns_only_on_the_rest() {
 
     // Leaving Bake mode closes the preview; the bake and the maps it finishes go on
     harness.state_mut().ui.mode = Mode::Painting;
-    let state = |app: &TextureCraftApp, set: usize, map: BakedMap| {
+    let state = |app: &GenTextureApp, set: usize, map: BakedMap| {
         app.session.bake_log.maps.iter().find(|row| row.texture_set == set && row.map == map).map(|row| row.state.clone())
     };
     super::step_until(&mut harness, "set 0's first map", |app| state(app, 0, BakedMap::Id) == Some(BakeMapState::Baked));
@@ -148,7 +148,7 @@ fn a_failed_maps_arrow_opens_its_settings() {
 }
 
 /// Put a finished bake of set 0's ID and Position maps in the log, the Position map ending as `position`
-fn log_a_bake(harness: &mut Harness<'static, TextureCraftApp>, position: BakeMapState) -> String {
+fn log_a_bake(harness: &mut Harness<'static, GenTextureApp>, position: BakeMapState) -> String {
     let set_name = harness.state().session.doc.project.texture_sets[0].name.clone();
     let row = |map, state| BakeLogMap { texture_set: 0, set_name: set_name.clone(), map, state };
     harness.state_mut().session.bake_log.maps = vec![row(BakedMap::Id, BakeMapState::Baked), row(BakedMap::Position, position)];
@@ -269,8 +269,8 @@ fn on_a_narrow_dock_the_tabs_scroll_clear_of_the_issues_filter() {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(NARROW_WINDOW_WIDTH, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, texturecraft_engine::sample_session(256, 64).unwrap()));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, gentexture_engine::sample_session(256, 64).unwrap()));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
 

@@ -1,6 +1,6 @@
 // Shared ray casting of the GPU path tracer (trace.wgsl) and the GPU baker (bake.wgsl), each
 // concatenated after this file: the BVH buffers (gpu_trace.rs `bvh_rows` layout), Möller–Trumbore
-// with the CPU's edge slack, and the stack traversal of `texturecraft_geom::Bvh`. The including
+// with the CPU's edge slack, and the stack traversal of `gentexture_geom::Bvh`. The including
 // shader defines `fn accept(i: u32, d: vec3<f32>) -> bool`, which filters the triangles a ray
 // may hit (BVH order index, ray direction).
 

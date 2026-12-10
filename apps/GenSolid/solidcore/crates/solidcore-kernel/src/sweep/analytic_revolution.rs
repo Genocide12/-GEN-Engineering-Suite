@@ -1,7 +1,7 @@
 //! The analytic surface a revolved profile curve sweeps: a cylinder, cone, sphere or
-//! torus bounded to the curve and the turn (SolidCraft change).
+//! torus bounded to the curve and the turn (GenSolid change).
 //!
-//! Upstream: none. SolidCraft fix tangency-labs/smlib 0b143f7 (branch
+//! Upstream: none. GenSolid fix tangency-labs/smlib 0b143f7 (branch
 //! `port-revolve-analytic`, tangency-labs/solidcore#545). At `c9c5979`
 //! `SmPrimitiveCreation::CreateRotationalSweep` makes analytic faces only for a
 //! one-curve profile (`sm_CreateAnalyticRotationalSweep`). Each curve of a longer
@@ -12,7 +12,7 @@
 //!
 //! | Rust                    | Upstream      |
 //! |-------------------------|---------------|
-//! | [`analytic_revolution`] | (SolidCraft)  |
+//! | [`analytic_revolution`] | (GenSolid)  |
 //!
 //! Deviations: not in upstream. The surface is laid out as `sm_CreateRotSrf`'s B-spline
 //! surface of revolution: `u` the turn (`0` at the curve, rising with the rotation about
@@ -24,7 +24,7 @@
 //! caller can swap it in for the B-spline and keep the trims and loop the B-spline
 //! layout gives. Any other curve, or a construction that fails, gives `None` and the
 //! caller keeps the upstream surface. A cone lower than `Cone::MIN_HEIGHT` along the axis
-//! gives `None` too (tangency-labs/solidcraft#17085): `Cone::is_nurb_surface_cone` refuses a
+//! gives `None` too (tangency-labs/gensolid#17085): `Cone::is_nurb_surface_cone` refuses a
 //! cone that low as a disk, so a body that kept it would not read back. A whole turn then
 //! keeps its surface of revolution; a partial turn keeps its B-spline surface, run through
 //! `copy_and_add_analytics` when analytics are asked for. No recursion.
@@ -330,7 +330,7 @@ fn candidate(
         let origin = base_pt + axis * low_h;
         let cylinder = (start_dist - end_dist).abs() <= tol;
         // a cone lower than `Cone::is_nurb_surface_cone` recognises would not read back: the
-        // caller keeps its own surface (tangency-labs/solidcraft#17085)
+        // caller keeps its own surface (tangency-labs/gensolid#17085)
         if !cylinder && height.abs() < Cone::MIN_HEIGHT {
             return Ok(None);
         }
@@ -938,7 +938,7 @@ mod tests {
         );
     }
 
-    /// tangency-labs/solidcraft#17085: a line almost square to the axis that rises less along
+    /// tangency-labs/gensolid#17085: a line almost square to the axis that rises less along
     /// it than `Cone::MIN_HEIGHT` gives no analytic surface, so the caller keeps its own (a
     /// whole turn's surface of revolution): `Cone::is_nurb_surface_cone` refuses a cone that
     /// low, and a body with one does not read back. A rise of 1e-9 is under the fit tolerance
@@ -960,7 +960,7 @@ mod tests {
         // still refuse some of these cones: by its other tests, and at the floor because it
         // measures the height between the NURB's circle centres, not as the sweep does, so
         // a cone just at the floor here can be just under it there (tracked in
-        // tangency-labs/solidcraft#18226). This does not assert that they read back.
+        // tangency-labs/gensolid#18226). This does not assert that they read back.
         for rise in [1e-6, 1.000_000_1e-6, 1.5e-6, 2e-6, 1e-5] {
             let s = sweep(rise);
             assert_eq!(s.as_ref().map_or("none", kind), "cone", "{rise:e}");

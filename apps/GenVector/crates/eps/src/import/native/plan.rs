@@ -713,7 +713,7 @@ fn fill_hidden(infos: &[SlotInfo], stories: &[Option<Arc<Story>>], content: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_doc::{CharStyle, TextObject};
+    use genvector_doc::{CharStyle, TextObject};
 
     fn text(id: u64, s: &str) -> Node {
         let style = CharStyle { size: 12.0, ..CharStyle::default() };

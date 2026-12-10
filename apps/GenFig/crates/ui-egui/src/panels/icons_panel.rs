@@ -14,10 +14,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use figcraft_color::{Color, Paint};
-use figcraft_engine::fonts::Download;
-use figcraft_engine::icons::sketch::SketchError;
-use figcraft_engine::icons::{self, LIBRARIES, Library};
+use genfig_color::{Color, Paint};
+use genfig_engine::fonts::Download;
+use genfig_engine::icons::sketch::SketchError;
+use genfig_engine::icons::{self, LIBRARIES, Library};
 use serde_json::json;
 
 use crate::FigApp;
@@ -450,7 +450,7 @@ fn thumbnail(ctx: &egui::Context, lib: &Library, variant: &str, name: &str, tint
     if side <= 0.0 {
         return None;
     }
-    let pix = figcraft_render::render_node(&doc, id, f64::from(GLYPH * ctx.pixels_per_point()) / side)?;
+    let pix = genfig_render::render_node(&doc, id, f64::from(GLYPH * ctx.pixels_per_point()) / side)?;
     let img = crate::render_worker::screen_image(&pix, doc.color_profile);
     Some(ctx.load_texture(format!("icon-{}-{variant}-{name}", lib.id), img, egui::TextureOptions::LINEAR))
 }

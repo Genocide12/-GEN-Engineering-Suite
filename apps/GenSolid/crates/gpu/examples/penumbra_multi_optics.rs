@@ -1,8 +1,8 @@
 //! Independent disjoint-volume acceptance through the experimental CAD image host.
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CpuHost, JobId, Phase};
+use gensolid_engine::Session;
+use gensolid_gpu::wavefront;
+use gensolid_render::job::{CpuHost, JobId, Phase};
 use std::{error::Error, fs, path::Path, time::Duration};
 
 fn capture(s: &mut Session, params: &Value, out: &Path, name: &str) -> Result<(), Box<dyn Error>> {
@@ -61,7 +61,7 @@ fn scene() -> Result<Session, Box<dyn Error>> {
     Ok(scene)
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let output = std::env::args_os().nth(1).ok_or("usage: penumbra_multi_optics NEW_OUTPUT_DIR")?;
     fs::create_dir(&output)?;
     let out = fs::canonicalize(output)?;
@@ -144,6 +144,6 @@ fn main() -> Result<(), Box<dyn Error>> {
          {"center":[45,35,52],"u":[0,13,0],"v":[14,0,0],"radiance":[3.2,4.1,5.7]}]});
     capture(&mut s, &beauty, &out, "two-finishes")?;
     fs::write(out.join("parameters.json"), serde_json::to_vec_pretty(&beauty)?)?;
-    fs::write(out.join("OPUS-Optics-Study.solidcraft"), solidcraft_io::write_design_container(&s.doc)?)?;
+    fs::write(out.join("OPUS-Optics-Study.gensolid"), gensolid_io::write_design_container(&s.doc)?)?;
     Ok(())
 }

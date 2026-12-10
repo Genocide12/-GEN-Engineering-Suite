@@ -1,7 +1,7 @@
 use craft::layers::ui::thumbs::{LayerThumb, LayerThumbKind}; // PLAN: assumed path of craft-layers' thumbnail key
 use craft::ui::primitives::textures::{LoadFailure, LoadedPicture, Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
 use craft_geom::PathData;
-use vectorcraft_doc::{NodeKind, TextKind};
+use genvector_doc::{NodeKind, TextKind};
 
 use super::model::RowId; // PLAN: assumed document-panels-w7's `RowId::{Node(NodeId), Guide(usize), Spine(NodeId)}`
 use super::{Arc, Document, Node, NodeId};
@@ -58,7 +58,7 @@ const PAPER: [u8; 4] = [255, 255, 255, 255];
 
 /// What document `st`'s Layers panel thumbnails show art on: white paper, or nothing (`None`, so the
 /// panel's checkerboard shows through) while the canvas shows the transparency grid.
-pub(crate) fn layer_paper(st: &vectorcraft_engine::DocState) -> Option<[u8; 4]> {
+pub(crate) fn layer_paper(st: &genvector_engine::DocState) -> Option<[u8; 4]> {
     (!crate::canvas::shows_transparency_grid(st)).then_some(PAPER)
 }
 
@@ -138,7 +138,7 @@ pub(crate) fn render(node: Arc<Node>, doc: Arc<Document>, request: &ThumbRequest
     let side = request.side;
     if light {
         thread_local! {
-            static RENDERER: std::cell::RefCell<vectorcraft_render::Renderer> = std::cell::RefCell::new(vectorcraft_render::Renderer::new());
+            static RENDERER: std::cell::RefCell<genvector_render::Renderer> = std::cell::RefCell::new(genvector_render::Renderer::new());
         }
         return match RENDERER.with(|r| render_thumb(&mut r.borrow_mut(), &doc, &node, side, paper)) {
             Some(img) => ThumbRender::Ready(crate::canvas::color_image_owned(img)),
@@ -150,7 +150,7 @@ pub(crate) fn render(node: Arc<Node>, doc: Arc<Document>, request: &ThumbRequest
         if cancel.is_cancelled() {
             return Err(cancelled());
         }
-        let img = render_thumb(&mut vectorcraft_render::Renderer::new(), &doc, &node, side, paper);
+        let img = render_thumb(&mut genvector_render::Renderer::new(), &doc, &node, side, paper);
         if cancel.is_cancelled() {
             return Err(cancelled());
         }
@@ -187,8 +187,8 @@ const MAX_THUMB_NESTING: usize = 8;
 const THUMB_COUNT_STEPS: usize = 20_000;
 
 /// How row thumbnails render: images far smaller than they are sample their mip levels.
-pub(crate) fn thumb_options() -> vectorcraft_render::RenderOptions {
-    vectorcraft_render::RenderOptions { image_mips: true, ..Default::default() }
+pub(crate) fn thumb_options() -> genvector_render::RenderOptions {
+    genvector_render::RenderOptions { image_mips: true, ..Default::default() }
 }
 
 /// Has `n` at most `nodes` objects inside it, and at most `anchors` anchors in its paths and the
@@ -294,7 +294,7 @@ fn weigh(n: &Node, nodes: usize, anchors: usize, masks: bool, doc: Option<&Docum
             NodeKind::Mesh(m) => left.take(m.points.len().saturating_mul(MESH_POINT_ANCHORS)),
             NodeKind::Image(im) => left.take((im.width as usize).saturating_mul(im.height as usize) / IMAGE_PIXELS_PER_ANCHOR),
             NodeKind::PlacedDocument(p) => {
-                left.look_up(&p.key) && vectorcraft_doc::placed_document::read_cached(p).is_some_and(|e| inside(&e.art, &e.doc, left, depth))
+                left.look_up(&p.key) && genvector_doc::placed_document::read_cached(p).is_some_and(|e| inside(&e.art, &e.doc, left, depth))
             }
             _ => true,
         }
@@ -324,12 +324,12 @@ fn light_row(n: &Node, quick: Option<bool>, doc: &Document) -> bool {
 /// The thumbnail of `n` (`px` pixels square, over solid color `paper` when given) as `r` renders
 /// it, on the UI thread or a lane.
 fn render_thumb(
-    r: &mut vectorcraft_render::Renderer,
+    r: &mut genvector_render::Renderer,
     doc: &Document,
     n: &Node,
     px: u32,
     paper: Option<[u8; 4]>,
-) -> Option<vectorcraft_render::Rendered<Vec<u32>>> {
+) -> Option<genvector_render::Rendered<Vec<u32>>> {
     r.render_node_thumbnail_words_with(doc, n, px, paper, &thumb_options())
 }
 
@@ -337,8 +337,8 @@ fn render_thumb(
 mod tests {
     use craft::host::queue::Cancel; // PLAN: assumed path of craft-host's `Cancel`
     use craft_geom::{Affine, Point, SubPath};
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, CharStyle, LayerColor, NodeKind, OpacityMask, TextKind, TextObject};
+    use genvector_color::{Color, Paint};
+    use genvector_doc::{Appearance, CharStyle, LayerColor, NodeKind, OpacityMask, TextKind, TextObject};
 
     use super::*;
 
@@ -431,13 +431,13 @@ mod tests {
 
     /// A gradient mesh `id` of `rows` x `rows` patches.
     fn mesh(id: u64, rows: u32) -> Node {
-        let m = vectorcraft_doc::GradientMesh::from_surface(rows, rows, &|u, v| Point::new(u * 100.0, v * 100.0), &|_, _| Color::BLACK);
+        let m = genvector_doc::GradientMesh::from_surface(rows, rows, &|u, v| Point::new(u * 100.0, v * 100.0), &|_, _| Color::BLACK);
         Node::new(NodeId(id), NodeKind::Mesh(m))
     }
 
     /// An image `id` of `w` x `h` pixels.
     fn image(id: u64, w: u32, h: u32) -> Node {
-        let im = vectorcraft_doc::ImageObject {
+        let im = genvector_doc::ImageObject {
             key: "im".into(),
             width: w,
             height: h,
@@ -457,14 +457,14 @@ mod tests {
     /// A document whose symbol `name` is `art`.
     fn with_symbol(name: &str, art: Node) -> Document {
         let mut doc = Document::new(200.0, 200.0);
-        doc.symbols.push(vectorcraft_doc::Symbol { name: name.into(), art: Arc::new(art), dynamic: false });
+        doc.symbols.push(genvector_doc::Symbol { name: name.into(), art: Arc::new(art), dynamic: false });
         doc
     }
 
     /// A placed document `id` showing file `key`, read already when `art` is given.
     fn placed(id: u64, key: &str, art: Option<Node>) -> Node {
-        let p = vectorcraft_doc::PlacedDocument {
-            link: vectorcraft_doc::LinkInfo::new("/art/placed.vectorcraft"),
+        let p = genvector_doc::PlacedDocument {
+            link: genvector_doc::LinkInfo::new("/art/placed.genvector"),
             key: key.into(),
             bounding: false,
             page_box: Default::default(),
@@ -475,7 +475,7 @@ mod tests {
         };
         if let Some(art) = art {
             let frame = craft_geom::Rect::new(0.0, 0.0, 100.0, 100.0);
-            vectorcraft_doc::placed_document::prime(&p, Arc::new(key.as_bytes().to_vec()), (Document::new(100.0, 100.0), art, frame));
+            genvector_doc::placed_document::prime(&p, Arc::new(key.as_bytes().to_vec()), (Document::new(100.0, 100.0), art, frame));
         }
         Node::new(NodeId(id), NodeKind::PlacedDocument(Box::new(p)))
     }
@@ -514,7 +514,7 @@ mod tests {
         assert!(!small_in(&many, &instance(1, "Group")), "a symbol of more objects than the limit");
         // Inline graphics in type draw their symbol too.
         let mut t = TextObject::point(Point::ZERO, "a", CharStyle::default());
-        t.runs[0].inline = Some(vectorcraft_doc::InlineArt { symbol: "Long".into(), scale: 1.0, baseline_shift: 0.0, bounds: None });
+        t.runs[0].inline = Some(genvector_doc::InlineArt { symbol: "Long".into(), scale: 1.0, baseline_shift: 0.0, bounds: None });
         let long = with_symbol("Long", path(10, LIGHT_THUMB_ANCHORS + 1));
         assert!(!small_in(&long, &Node::new(NodeId(1), NodeKind::Text(Box::new(t)))), "type showing a long symbol inline");
 
@@ -533,11 +533,11 @@ mod tests {
         let mut doc = with_symbol("S0", rect(10));
         for i in 1..MAX_THUMB_NESTING {
             let art = Node::group(NodeId(10 + i as u64), vec![Arc::new(instance(100 + i as u64, &format!("S{}", i - 1)))]);
-            doc.symbols.push(vectorcraft_doc::Symbol { name: format!("S{i}"), art: Arc::new(art), dynamic: false });
+            doc.symbols.push(genvector_doc::Symbol { name: format!("S{i}"), art: Arc::new(art), dynamic: false });
         }
         assert!(small_in(&doc, &instance(1, &format!("S{}", MAX_THUMB_NESTING - 1))), "symbols as deep as counted");
         let art = Node::group(NodeId(9), vec![Arc::new(instance(99, &format!("S{}", MAX_THUMB_NESTING - 1)))]);
-        doc.symbols.push(vectorcraft_doc::Symbol { name: "Deeper".into(), art: Arc::new(art), dynamic: false });
+        doc.symbols.push(genvector_doc::Symbol { name: "Deeper".into(), art: Arc::new(art), dynamic: false });
         assert!(!small_in(&doc, &instance(1, "Deeper")), "one level deeper");
     }
 
@@ -555,7 +555,7 @@ mod tests {
                 })
                 .collect();
             id += 1;
-            doc.symbols.push(vectorcraft_doc::Symbol { name: format!("L{level}"), art: Arc::new(Node::group(NodeId(id), kids)), dynamic: false });
+            doc.symbols.push(genvector_doc::Symbol { name: format!("L{level}"), art: Arc::new(Node::group(NodeId(id), kids)), dynamic: false });
         }
         doc
     }
@@ -586,11 +586,11 @@ mod tests {
         let fewer = Node::path(NodeId(1), PathData::new(vec![SubPath::default(); 100]), style);
         assert!(small_in(&doc, &fewer), "a path of a few");
         let mut t = TextObject::point(Point::ZERO, "", CharStyle::default());
-        t.runs = vec![vectorcraft_doc::TextRun::new("", CharStyle::default()); THUMB_COUNT_STEPS];
+        t.runs = vec![genvector_doc::TextRun::new("", CharStyle::default()); THUMB_COUNT_STEPS];
         assert!(!small_in(&doc, &Node::new(NodeId(2), NodeKind::Text(Box::new(t)))), "type of many empty runs");
         let mut doc = with_symbol("S", rect(10));
         for i in 0..THUMB_COUNT_STEPS {
-            doc.symbols.push(vectorcraft_doc::Symbol { name: format!("Other {i}"), art: Arc::new(rect(11)), dynamic: false });
+            doc.symbols.push(genvector_doc::Symbol { name: format!("Other {i}"), art: Arc::new(rect(11)), dynamic: false });
         }
         assert!(small_in(&doc, &instance(1, "S")), "the first of many symbols");
         assert!(!small_in(&doc, &instance(1, &format!("Other {}", THUMB_COUNT_STEPS - 1))), "the last of many symbols");
@@ -617,7 +617,7 @@ mod tests {
         let request = ThumbRequest::for_cell(24.0, 1.0);
         let ThumbRender::Later(job) = rendered(doc, n, &request) else { panic!("a heavy node is made on a lane") };
         let Ok(LoadedPicture::Image(there)) = job(&Cancel::new()) else { panic!("the job draws the node") };
-        let here = render_thumb(&mut vectorcraft_render::Renderer::new(), doc, n, request.side, None).expect("this thread draws the node");
+        let here = render_thumb(&mut genvector_render::Renderer::new(), doc, n, request.side, None).expect("this thread draws the node");
         let here = crate::canvas::color_image_owned(here);
         assert!(here.pixels.iter().any(|p| p.a() > 0), "the thumbnail shows the art");
         assert_eq!((there.size, &there.pixels), (here.size, &here.pixels), "the same pixels");
@@ -685,7 +685,7 @@ mod tests {
 
     #[test]
     fn layer_thumbnails_show_art_on_white_paper_unless_the_canvas_shows_the_transparency_grid() {
-        let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default());
         app.run("file.new", serde_json::json!({"width": 200, "height": 200})).unwrap();
         // A thin black line down the middle: the thumbnail's corners are outside its art.
         let (doc, n) = doc_with(|id| path(id.0, 3));

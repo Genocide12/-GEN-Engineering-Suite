@@ -9,11 +9,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use figcraft_collab::delta_snapshot::DEFAULT_MAX_MATERIALIZED_BYTES;
-use figcraft_collab::message::{self, CatchUp, ClientMsg, ImageBytes, ImageRef, ServerMsg};
-use figcraft_collab::{Client, Limits, Outgoing, Server};
-use figcraft_doc::{Document, ImageData};
-use figcraft_engine::live::Event;
+use genfig_collab::delta_snapshot::DEFAULT_MAX_MATERIALIZED_BYTES;
+use genfig_collab::message::{self, CatchUp, ClientMsg, ImageBytes, ImageRef, ServerMsg};
+use genfig_collab::{Client, Limits, Outgoing, Server};
+use genfig_doc::{Document, ImageData};
+use genfig_engine::live::Event;
 
 use crate::driver::{Driver, IMAGE_BATCH, IMAGES_IN_FLIGHT, ImageStore, LOOKUP_TIMEOUT, Lookup, MAX_HELD, Socket};
 use crate::inbox::Inbox;
@@ -161,7 +161,7 @@ impl Session {
         let mut edited = self.server.document().clone();
         edited.set_client_id(bo);
         edited.add_page("Notes");
-        let changes = figcraft_collab::diff(self.server.replica(), &edited).unwrap().changes;
+        let changes = genfig_collab::diff(self.server.replica(), &edited).unwrap().changes;
         let outs = self.server.receive(bo, ClientMsg::Changes { base_seq: self.server.seq(), batch_id: 1, changes });
         self.deliver(d, outs, now);
     }

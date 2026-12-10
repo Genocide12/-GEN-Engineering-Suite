@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-10-11 · **Last updated:** 2026-12-02 · **Change:** minor (Estonian document language and hyphenation; clarified the Japanese unit-name observation and which labels have shipped) · **Target:** Adobe InDesign 2026 (21.6)
 
-Per-language status of the DesignCraft interface and of document typesetting in each script.
+Per-language status of the GenDesign interface and of document typesetting in each script.
 Script-specific typesetting detail: [cjk.md](cjk.md), [cjk-typography.md](cjk-typography.md),
 [arabic-typography.md](arabic-typography.md). Overall numbers: [target-app-parity.md](target-app-parity.md).
 
@@ -16,7 +16,7 @@ Untranslated strings fall back to English. A script (2026-10-10) built the set o
 interface strings as the union of every catalog's keys, every engine command label and every
 literal passed to `tr`/`t` in the UI crate: **1,724 strings**. A further ~145 capitalized literals
 in the UI crate appear in no catalog (some are test data or proper names), so the true total is
-somewhat higher and every percentage below is a slight overestimate. Help: DesignCraft has no
+somewhat higher and every percentage below is a slight overestimate. Help: GenDesign has no
 help content in any language (Help ▸ opens the project's pages).
 
 Missing translations normally fall back to English and are reported without blocking a build.
@@ -59,7 +59,7 @@ Preferences › Units & Increments listing ruler units as ポイント, パイ�
 ミリメートル, センチメートル, シセロ, アゲート, ピクセル and 歯, and offering 級 for text size.
 The current parity target is InDesign 2026 (21.6). See [#2583](https://github.com/storytold/designcraft/pull/2583).
 
-DesignCraft's Japanese interface displays パイカ for Picas and デシマルインチ for Inches Decimal.
+GenDesign's Japanese interface displays パイカ for Picas and デシマルインチ for Inches Decimal.
 The remaining unit labels still fall back to English. Their Japanese translations are pending in
 [#1507](https://github.com/storytold/designcraft/pull/1507).
 
@@ -105,13 +105,13 @@ for a story.
 | Georgian | ka | 1,724 (~100%: every catalog key plus the command labels the others lack), count captions as `noun: n` | partial (reviewed by a native speaker) |
 | Swedish | sv | 2,857 of 2,891 (99%, 2026-11-01 missing-translations report): menus, panels, dialogs and messages; singular for a count of one; AI-drafted with Claude Code from the English source, spot-checked by a native speaker (not every string) | partial |
 
-DesignCraft ships **8** interface languages beyond the twelve; InDesign ships 17 beyond its
+GenDesign ships **8** interface languages beyond the twelve; InDesign ships 17 beyond its
 eight of the twelve (cs, da, el, en_GB, fi, hu, it, nb, nl, pl, ro, ru, sq, sv, tr, uk, zh_TW).
 
 ## Document languages
 
 InDesign 2026 hyphenates and spell-checks ~40 languages (Hunspell and Duden dictionaries).
-DesignCraft hyphenates **English, Croatian, Danish, Dutch, Estonian, French, German (2006 reform), Greek, Italian, Norwegian, Portuguese and Spanish**, as well as **Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada and Malayalam**, and spell-checks **English** only. Text language
+GenDesign hyphenates **English, Croatian, Danish, Dutch, Estonian, French, German (2006 reform), Greek, Italian, Norwegian, Portuguese and Spanish**, as well as **Hindi, Marathi, Bengali, Assamese, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada and Malayalam**, and spell-checks **English** only. Text language
 can be set per paragraph and character (Properties, Character panel) and drives quotes and
 locale shaping; Esperanto is offered too (not hyphenated yet, #1201). See
 [typography-parity.md](typography-parity.md).

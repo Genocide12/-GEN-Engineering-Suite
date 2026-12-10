@@ -3,10 +3,10 @@
 use egui::{Event, Modifiers, PointerButton, Role};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{BakeResolution, BakedMap};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::core::{BakeResolution, BakedMap};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
 /// How long a preview bake may take on a busy CI machine running every test at once
 const PREVIEW_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
@@ -15,8 +15,8 @@ const PREVIEW_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 const WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(10);
 
 /// Bake mode on the sample with Ambient Occlusion's settings in front
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.doc.project.texture_sets[0].bake = Default::default();
     session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R1024;
 
@@ -24,8 +24,8 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     session.doc.baked.clear();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.state_mut().ui.bake_visualization.map_preview_size = BakeResolution::R256;
     harness.run_steps(4);
@@ -36,7 +36,7 @@ fn harness() -> Harness<'static, TextureCraftApp> {
 }
 
 /// Run frames until `done` holds, letting the worker run between them; false when the preview limit passes first
-fn run_until(harness: &mut Harness<'static, TextureCraftApp>, mut done: impl FnMut(&Harness<'static, TextureCraftApp>) -> bool) -> bool {
+fn run_until(harness: &mut Harness<'static, GenTextureApp>, mut done: impl FnMut(&Harness<'static, GenTextureApp>) -> bool) -> bool {
     let started = std::time::Instant::now();
     while started.elapsed() < PREVIEW_LIMIT {
         harness.run_steps(1);
@@ -50,12 +50,12 @@ fn run_until(harness: &mut Harness<'static, TextureCraftApp>, mut done: impl FnM
 }
 
 /// The size of the picture the preview shows for the first set
-fn shown_size(harness: &Harness<'static, TextureCraftApp>) -> Option<u32> {
+fn shown_size(harness: &Harness<'static, GenTextureApp>) -> Option<u32> {
     harness.state().session.bake_preview_baked(0).and_then(|baked| baked.maps.contains_key(&BakedMap::AmbientOcclusion).then_some(baked.resolution))
 }
 
 /// The size of the picture the preview shows for the first set, once it is `wanted`
-fn wait_for_preview(harness: &mut Harness<'static, TextureCraftApp>, wanted: impl Fn(u32) -> bool) -> Option<u32> {
+fn wait_for_preview(harness: &mut Harness<'static, GenTextureApp>, wanted: impl Fn(u32) -> bool) -> Option<u32> {
     run_until(harness, |harness| shown_size(harness).is_some_and(&wanted)).then(|| shown_size(harness)).flatten()
 }
 
@@ -65,13 +65,13 @@ fn the_selected_map_shows_on_the_model_and_common_settings_hide_it_at_once() {
 
     let shown = wait_for_preview(&mut harness, |_| true);
     assert!(shown.is_some(), "selecting a map's settings shows it");
-    assert_eq!(harness.state().session.view, texturecraft_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
+    assert_eq!(harness.state().session.view, gentexture_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
 
     harness.state_mut().ui.dock.focus(Panel::CommonSettings);
     harness.run_steps(1);
 
     assert!(!harness.state().session.bake_preview_active(), "no lingering picture");
-    assert_ne!(harness.state().session.view, texturecraft_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
+    assert_ne!(harness.state().session.view, gentexture_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn disabling_live_preview_in_preferences_releases_the_picture_and_can_be_reenabl
         eprintln!("preview resolution: {resolution:?}, published bytes: {bytes}, owners after disabling: {remaining_owners}");
         assert!(!harness.state().session.bake_preview_active());
         assert_eq!(remaining_owners, 0, "disabling the preview releases its image");
-        assert_ne!(harness.state().session.view, texturecraft_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
+        assert_ne!(harness.state().session.view, gentexture_engine::ViewMode::MeshMap(BakedMap::AmbientOcclusion));
     }
 }
 
@@ -142,7 +142,7 @@ fn pictures_keep_coming_while_the_slider_is_still_moving() {
     assert!(wait_for_preview(&mut harness, |size| size == 128).is_some(), "initial preview arrives");
     let track = harness.get_by_role_and_label(Role::Slider, "Spread Angle").rect();
     let from = track.left_center() + egui::vec2(track.width() * 0.05, 0.0);
-    let picture = |harness: &Harness<'static, TextureCraftApp>| {
+    let picture = |harness: &Harness<'static, GenTextureApp>| {
         harness.state().session.bake_preview_baked(0).and_then(|baked| baked.maps.get(&BakedMap::AmbientOcclusion).cloned())
     };
 
@@ -178,7 +178,7 @@ fn pictures_keep_coming_while_the_slider_is_still_moving() {
 fn a_new_resolution_or_a_settings_change_from_anywhere_bakes_the_preview_again() {
     let mut harness = harness();
     let first = wait_for_preview(&mut harness, |_| true).unwrap();
-    let picture = |harness: &Harness<'static, TextureCraftApp>| {
+    let picture = |harness: &Harness<'static, GenTextureApp>| {
         harness.state().session.bake_preview_baked(0).and_then(|baked| baked.maps.get(&BakedMap::AmbientOcclusion).cloned())
     };
 

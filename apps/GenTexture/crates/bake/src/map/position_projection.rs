@@ -1,5 +1,5 @@
-use texturecraft_core::{PositionAxis, PositionMode, PositionNormalizationScale, PositionSettings};
-use texturecraft_geom::{Mesh, glam::Vec3};
+use gentexture_core::{PositionAxis, PositionMode, PositionNormalizationScale, PositionSettings};
+use gentexture_geom::{Mesh, glam::Vec3};
 
 pub(super) struct PositionProjection {
     settings: PositionSettings,

@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_io::urdf::UrdfOptions;
+use gensolid_derive::json;
+use gensolid_io::urdf::UrdfOptions;
 
 use crate::Session;
 
@@ -19,7 +19,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 
 /// A fresh folder for one test's files.
 fn temp(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("solidcraft-sdf-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("gensolid-sdf-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap_or_else(|e| panic!("{e}"));
     d
@@ -289,7 +289,7 @@ fn each_placement_of_a_linked_subassembly_moves_as_the_design_moves_it() {
             .collect();
         revolute.sort();
         let options = UrdfOptions { jointed_copies: true, ..UrdfOptions::default() };
-        let model = solidcraft_io::urdf(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap_or_else(|e| panic!("{e}")).model;
+        let model = gensolid_io::urdf(&s.doc, &s.doc.painted(&s.model.state()), "t", &options).unwrap_or_else(|e| panic!("{e}")).model;
         super::urdf_tests::assert_fk(&model, s, tag);
         (r, revolute)
     };

@@ -22,8 +22,8 @@
     "method": "V = 3000 pi = 9424.7780; A = 2 pi r h + 2 pi r^2 = 2513.2741; 3 faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1721",
-      "tangency-labs/solidcraft#3880"
+      "tangency-labs/gensolid#1721",
+      "tangency-labs/gensolid#3880"
     ],
     "volume_mm3": 9424.778,
     "what": "a cylinder r=10 h=30 whose side is a closed (rational B-spline) tube face wrapping all the way round a closed non-periodic surface: it must mesh and measure as the full tube"
@@ -54,13 +54,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1721",
-    "tangency-labs/solidcraft#3880"
+    "tangency-labs/gensolid#1721",
+    "tangency-labs/gensolid#3880"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a cylinder r=10 h=30 whose side is a closed (rational B-spline) tube face wrapping all the way round a closed non-periodic surface: it must mesh and measure as the full tube",
   "why_not": [
-    "body \"cylinder_nurbs\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"cylinder_nurbs\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

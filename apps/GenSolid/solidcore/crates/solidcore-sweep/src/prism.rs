@@ -5,7 +5,7 @@
 //! certified section of a body that is a uniform prism, and straight members: a section run
 //! along a line, its ends where trims and butt joints put them.
 //!
-//! Not upstream: SolidCraft's planar regions and prism measures (`prism_curve.rs`,
+//! Not upstream: GenSolid's planar regions and prism measures (`prism_curve.rs`,
 //! `prism_measure.rs` and the geometry of `prism.rs`), moved into the kernel so the layers above
 //! compute no geometry (docs/layers.md §1). Their recipes (the planar boolean and extrusion) are
 //! `solidcore-ops`'.

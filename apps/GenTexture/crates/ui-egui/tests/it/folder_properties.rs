@@ -4,9 +4,9 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{Channel, ContentsOffset, LayerId, LayerKind, Source};
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Channel, ContentsOffset, LayerId, LayerKind, Source};
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, DRAG_STEP_FRAMES, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, SLIDER_END_INSET, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -18,8 +18,8 @@ const ROTATION_TOLERANCE_DEGREES: f32 = 3.0;
 const DRAG_MOVES: usize = 3;
 
 /// A folder holding a Clouds fill (or nothing), the folder selected: (harness, folder, fill)
-fn folder_harness(with_fill: bool) -> (Harness<'static, TextureCraftApp>, LayerId, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn folder_harness(with_fill: bool) -> (Harness<'static, GenTextureApp>, LayerId, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let fill = LayerId(execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].as_u64().unwrap());
     execute(&mut session, "layer.fill.set", &json!({"layer": fill.0, "channel": "baseColor", "procedural": "Clouds", "seed": 7})).unwrap();
     let folder = if with_fill {
@@ -31,19 +31,19 @@ fn folder_harness(with_fill: bool) -> (Harness<'static, TextureCraftApp>, LayerI
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     (harness, folder, fill)
 }
 
-fn offset(harness: &Harness<'_, TextureCraftApp>, folder: LayerId) -> ContentsOffset {
+fn offset(harness: &Harness<'_, GenTextureApp>, folder: LayerId) -> ContentsOffset {
     harness.state().session.doc.project.contents_offset(folder)
 }
 
 /// Drags the slider labelled `label` from its middle to `to` (0 = its left end, 1 = its right end), hovering on the way
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, label: &str, to: f32) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, label: &str, to: f32) {
     let track = harness.get_by_role_and_label(Role::Slider, label).rect();
     let at = |t: f32| egui::pos2(track.left() + SLIDER_END_INSET + (track.width() - 2.0 * SLIDER_END_INSET) * t, track.center().y);
     harness.drag_at(at(0.5));
@@ -82,7 +82,7 @@ fn scale_and_rotation_drags_are_one_undo_step_each_and_the_reset_drops_them() {
 #[test]
 fn randomize_seeds_is_one_undo_step_the_contents_reset_puts_them_back_and_an_empty_folder_has_no_properties() {
     let (mut harness, _, fill) = folder_harness(true);
-    let seed = |harness: &Harness<'_, TextureCraftApp>| match &harness.state().session.doc.project.layer(fill).unwrap().kind {
+    let seed = |harness: &Harness<'_, GenTextureApp>| match &harness.state().session.doc.project.layer(fill).unwrap().kind {
         LayerKind::Fill(fill_layer) => match fill_layer.sources.get(&Channel::BaseColor) {
             Some(Source::Procedural { pattern, .. }) => pattern.seed,
             other => panic!("not a pattern: {other:?}"),

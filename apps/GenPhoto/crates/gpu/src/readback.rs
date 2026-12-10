@@ -1,7 +1,7 @@
 use std::fmt;
 
-use photocraft_color::SampleType;
-use photocraft_raster::Interrupt;
+use genphoto_color::SampleType;
+use genphoto_raster::Interrupt;
 
 use super::textures::Stats;
 use super::{Compositor, Document, Rect, Unsupported};

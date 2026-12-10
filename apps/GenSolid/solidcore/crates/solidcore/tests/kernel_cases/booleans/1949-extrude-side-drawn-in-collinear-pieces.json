@@ -87,7 +87,7 @@
     "method": "polyline 0,0 -> 10,0 -> 20,0 -> 20,10 -> 0,10 -> 0,0 is the rectangle 20x10 with a point on the bottom side; extruded 5: V = 1000; merged faces = 6 (the collinear pieces are one side), edges 12, vertices 8",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1949"
+      "tangency-labs/gensolid#1949"
     ],
     "vertices": 8,
     "volume_mm3": 1000.0,
@@ -124,7 +124,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1949"
+    "tangency-labs/gensolid#1949"
   ],
   "traced_ops": [
     "extrude"

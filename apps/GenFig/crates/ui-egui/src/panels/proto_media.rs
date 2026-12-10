@@ -2,10 +2,10 @@
 //! settings of video actions. Edits run `proto.videoPlayback` and `proto.action.set`.
 
 use egui::Ui;
-use figcraft_color::VideoPlayback;
-use figcraft_doc::proto::{Action, VideoOp};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::cmd::proto_video::{has_video, video_fills};
+use genfig_color::VideoPlayback;
+use genfig_doc::proto::{Action, VideoOp};
+use genfig_doc::{Document, NodeId};
+use genfig_engine::cmd::proto_video::{has_video, video_fills};
 use serde_json::json;
 
 use crate::FigApp;
@@ -61,7 +61,7 @@ pub(crate) fn video_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, slot: 
                 widgets::number_field(ui, slot.id("proto_video_secs"), Lead::None, Some(secs), "s", 96.0, 0.5)
                 && v.is_finite()
             {
-                set_action(app, slot, Action::Video { dest, op, secs: v.clamp(0.0, figcraft_doc::proto::MAX_VIDEO_SECS) });
+                set_action(app, slot, Action::Video { dest, op, secs: v.clamp(0.0, genfig_doc::proto::MAX_VIDEO_SECS) });
             }
         });
     }
@@ -78,7 +78,7 @@ pub(crate) fn playback_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, se
     widgets::separator(ui);
     widgets::section_header(ui, tr("Video playback"), &[], false);
     let options = |id: NodeId, k: usize| match doc.node(id).and_then(|n| n.fills.get(k)).map(|p| &p.kind) {
-        Some(figcraft_color::PaintKind::Image(img)) => Some(img.video.clone()),
+        Some(genfig_color::PaintKind::Image(img)) => Some(img.video.clone()),
         _ => None,
     };
     let fills = match sel {
@@ -95,7 +95,7 @@ pub(crate) fn playback_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, se
         let Some(v) = sel.first().and_then(|i| options(*i, *video_fills(doc, *i).first()?)) else { return };
         playback_rows(app, ui, &v, json!({"ids": sel}));
     }
-    widgets::note(ui, tr("Videos play without sound in FigCraft: Mute is saved, but nothing is heard either way."), t.text_secondary);
+    widgets::note(ui, tr("Videos play without sound in GenFig: Mute is saved, but nothing is heard either way."), t.text_secondary);
 }
 
 /// Autoplay, Loop and Mute checkboxes showing `v`; a click runs `proto.videoPlayback` with `target`

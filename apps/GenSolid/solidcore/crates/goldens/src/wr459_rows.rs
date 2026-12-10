@@ -34,7 +34,7 @@
 //! and the `stubs3-union-` rows `inset-side-step-edges16-22-r1`, `inset-side-step-edges17-22-r1`,
 //! `overhang-corner-edges14-22-r1` and `overhang-corner-edges15-22-r1` carry the values of an
 //! ellipse point's angle read at its nearest point (`curve::ellipse::p2::foot_angle`,
-//! tangency-labs/solidcraft#24194). Each fillet corner trims a cone/plane section at its points at
+//! tangency-labs/gensolid#24194). Each fillet corner trims a cone/plane section at its points at
 //! 45 and 135 degrees, whose angles that moves by 1 to 8 ulp (both values within the points' own
 //! rounding of the exact angle), and the result follows by 1e-9 to 1.5e-8 relative in the mass and
 //! the geometry blocks, with one topology hash (`edges6-13`). The values are a Linux run's, as this
@@ -47,7 +47,7 @@
 //! face first, with the same geometry, so only the topology hash and the weighted sum of
 //! geometry block 1 move. Linux values; the trim-count checks stay.
 //! Eight lines carry the step-off trim refit (`topology::edgeuse::p3::evaluate_binormal_in`,
-//! tangency-labs/solidcraft#28605): the stitch no longer raises an edge for a trim fitted
+//! tangency-labs/gensolid#28605): the stitch no longer raises an edge for a trim fitted
 //! loosely within the edge's tolerance, so the corner3x2 and stubs3 rows keep their round's
 //! edges at 4e-5 where they were raised to between 6e-5 and 8e-5, and their mass and geometry
 //! blocks follow by 1e-8 relative; `issue_2176_tabbed_plate_disc_wall_r0_5`'s near-zero

@@ -1,7 +1,7 @@
 use craft_psd::atn::{self, AtnAction, AtnEvent, AtnFile, AtnItem};
 use craft_psd::descriptor::{Class, Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
-use photocraft_engine::actions_cmds::ActionsExt;
-use photocraft_engine::{
+use genphoto_engine::actions_cmds::ActionsExt;
+use genphoto_engine::{
     Session,
     actions_cmds::{Action, ActionList, ActionStep, ActionsFile},
     atn_cmds,
@@ -211,7 +211,7 @@ fn indexed_moves_follow_the_measured_boundary_table() {
         };
         let doc = &s.active().unwrap().doc;
         assert_eq!(doc.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), expected, "target {target}");
-        let children = doc.layer(photocraft_doc::LayerId(layer(&s, "G"))).unwrap().children().unwrap();
+        let children = doc.layer(genphoto_doc::LayerId(layer(&s, "G"))).unwrap().children().unwrap();
         assert_eq!(
             children.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
             match target {
@@ -272,12 +272,12 @@ fn nested_empty_group_boundaries_reparent_at_the_correct_level() {
         let outer_id = layer(&s, "Outer");
         s.execute("layer.setExpanded", json!({"layer":outer_id,"expanded":false})).unwrap();
         s.execute("layer.new.layer", json!({"name":"Top"})).unwrap();
-        let outer = photocraft_doc::LayerId(layer(&s, "Outer"));
-        let inner = photocraft_doc::LayerId(layer(&s, "Inner"));
+        let outer = genphoto_doc::LayerId(layer(&s, "Outer"));
+        let inner = genphoto_doc::LayerId(layer(&s, "Inner"));
         let action = moved(index("Lyr ", 5), index("Lyr ", target));
         replay(&mut s, &action);
         let doc = &s.active().unwrap().doc;
-        let parent = doc.path_of(photocraft_doc::LayerId(layer(&s, "Top"))).unwrap();
+        let parent = doc.path_of(genphoto_doc::LayerId(layer(&s, "Top"))).unwrap();
         assert_eq!(
             parent.len(),
             match target {
@@ -526,7 +526,7 @@ fn forward_ordinal_precondition_checks_the_resolved_layer() {
     let pick = json!({"layer":layer(&s,"A")});
     s.execute("layer.select", pick).unwrap();
     s.execute("channel.target", json!({"colors":[0]})).unwrap();
-    let b = photocraft_doc::LayerId(layer(&s, "B"));
+    let b = genphoto_doc::LayerId(layer(&s, "B"));
     let before = s.active().unwrap().doc.layer(b).cloned();
     s.execute("edit.clear", json!({"layer":{"ordinal":"Frwr"}})).unwrap();
     assert_ne!(s.active().unwrap().doc.layer(b).cloned(), before);

@@ -139,13 +139,13 @@ pub(super) fn pucker_bloat(_cx: &EffectCx, _fields: &DialogFields) -> Vec<Param>
 /// The id of the Settings preset the values match, `custom` when none does.
 fn scribble_setting(fields: &DialogFields) -> &'static str {
     let values: Map<String, Value> = fields.iter().filter_map(|(k, v)| Some((k.to_owned(), serde_json::to_value(v).ok()?))).collect();
-    vectorcraft_effects::scribble_setting_id(&Value::Object(values)).unwrap_or("custom")
+    genvector_effects::scribble_setting_id(&Value::Object(values)).unwrap_or("custom")
 }
 
 /// Scribble: a Settings menu whose pick fills the other rows, then the effect's own rows.
 pub(super) fn scribble(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
     let settings = Param::custom("__scribbleSetting", lbl!("Settings"), |ui, fields, _| {
-        let presets = vectorcraft_effects::scribble_settings();
+        let presets = genvector_effects::scribble_settings();
         let entries: Vec<Entry<String>> = presets
             .iter()
             .map(|p| Entry::new(p.id.to_owned(), data_label(p.label)))
@@ -215,12 +215,12 @@ pub(super) fn film_grain(_cx: &EffectCx, _fields: &DialogFields) -> Vec<Param> {
 /// Glass, Texturizer and Rough Pastels: the Texture menu with the loaded texture's size, a path to load one from,
 /// then the other rows. The list does not depend on the values, so one list serves the dialog and the gallery.
 pub(super) fn textured(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
-    use vectorcraft_effects::pixel::{TEXTURE_IMAGE, texture};
+    use genvector_effects::pixel::{TEXTURE_IMAGE, texture};
     let menu: fn(bool) -> form::Choices = if cx.id == GLASS { glass_textures } else { texturizer_textures };
-    let exts: Vec<String> = vectorcraft_engine::cmd::fileio::FORMATS
+    let exts: Vec<String> = genvector_engine::cmd::fileio::FORMATS
         .iter()
         .filter(|f| f.read && f.raster)
-        .flat_map(|f| vectorcraft_engine::cmd::fileio::read_extensions(f).iter().map(|e| e.to_string()))
+        .flat_map(|f| genvector_engine::cmd::fileio::read_extensions(f).iter().map(|e| e.to_string()))
         .collect();
     let exts: Vec<&str> = exts.iter().map(String::as_str).collect();
     let picker = Param::custom("texture", lbl!("Texture:"), move |ui, fields, cx| {
@@ -257,7 +257,7 @@ pub(super) fn pathfinder(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
     let own: Vec<Param> = if super::effect::has_only_pathfinder_options(&cx.id) {
         Vec::new()
     } else {
-        generic(cx, fields).into_iter().filter(|p| !vectorcraft_effects::PATHFINDER_OPTION_KEYS.contains(&p.key.as_str())).collect()
+        generic(cx, fields).into_iter().filter(|p| !genvector_effects::PATHFINDER_OPTION_KEYS.contains(&p.key.as_str())).collect()
     };
     own.into_iter().chain(super::pathfinder_options::params()).collect()
 }
@@ -359,9 +359,9 @@ mod tests {
     use craft::ui::dialog::DialogId;
     use egui::{Key, Modifiers, Ui};
     use serde_json::{Value, json};
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
 
-    fn draw(app: &mut crate::VectorcraftApp, ui: &mut Ui) {
+    fn draw(app: &mut crate::GenVectorApp, ui: &mut Ui) {
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
         }
@@ -370,7 +370,7 @@ mod tests {
 
     /// The dialog of `effect` opened live over a new rectangle, with the rectangle's id.
     fn open(effect: &str) -> (Panel, DialogId, NodeId) {
-        let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let mut panel = Panel::new(app, draw);
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn blur_center_cancel_restores_a_stored_center_without_rounding_it() {
-        let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap());
         app.run("effect.apply", json!({"effect": RADIAL_BLUR, "params": {"centerX": 0.123456, "centerY": 0.654321}})).unwrap();

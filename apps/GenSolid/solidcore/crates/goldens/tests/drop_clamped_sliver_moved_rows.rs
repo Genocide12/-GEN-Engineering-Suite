@@ -26,7 +26,7 @@
 //! `drop_clamped_sliver_moved_mass_rows.rs`. The rows in [`KEPT`] must keep main's
 //! values, and are checked bit for bit.
 //!
-//! `gen0119` left the moved rows with tangency-labs/solidcraft#22201: the drop's end span now
+//! `gen0119` left the moved rows with tangency-labs/gensolid#22201: the drop's end span now
 //! starts with the curve's speed ahead of the knot, so the rule leaves out no span on gen0119,
 //! and its row is back within the goldens' comparator of the line from before the rule. It
 //! was the ledger's only row whose dropped curve (not a failed trace's polygon) lost its tail

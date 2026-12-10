@@ -112,7 +112,7 @@ pub fn morph_by_surface(
 /// closed target proved a valid solid facing out, and its result proved so too. Under
 /// [`Contract::Closed`] a closed target counts as a solid by its topology and the result is
 /// given by the topology test alone ([`finish_under`]), for a caller that checks the result
-/// itself (SolidCraft checks every feature's body once): no proof is made of either.
+/// itself (GenSolid checks every feature's body once): no proof is made of either.
 ///
 /// # Errors
 /// Those of [`morph_by_surface`], the result's under `contract`.

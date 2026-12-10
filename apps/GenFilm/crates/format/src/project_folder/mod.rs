@@ -4,7 +4,7 @@
 //! a developer CLI over this module. See docs/project-files.md.
 use crate::{Loaded, MAX_PROJECT_BYTES, atomic_write_new};
 use craft_fcproj_format::records::ProjectRecords;
-use filmcraft_media::reader::read_regular_file_bounded;
+use genfilm_media::reader::read_regular_file_bounded;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -29,7 +29,7 @@ pub use revisions::{checkout, publish, save, save_records, save_with};
 
 /// The manifest file inside a project folder. Publishing it commits a conversion or revision.
 pub const ROOT: &str = "project.fcmod";
-const FORMAT: &str = "filmcraft.project-folder";
+const FORMAT: &str = "genfilm.project-folder";
 const MANIFEST_LIMIT: u64 = 16 << 20;
 const RECORD_LIMIT: usize = 100_000;
 

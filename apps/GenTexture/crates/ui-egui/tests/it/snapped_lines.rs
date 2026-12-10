@@ -3,9 +3,9 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, Vec2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::core::Channel;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 /// Where the first, plain click lands in the 2D view
 const FIRST_2D: Pos2 = pos2(700.0, 420.0);
@@ -25,12 +25,12 @@ const MIN_DIFFERENCE: f32 = 0.05;
 /// The snapped line may differ at most this much from the reference (share of its alpha)
 const MAX_DIFFERENCE: f32 = 0.01;
 
-fn app(layout: ViewLayout) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app(layout: ViewLayout) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.layout = layout;
     harness.run_steps(4);
     harness
@@ -41,7 +41,7 @@ fn ctrl_shift() -> Modifiers {
 }
 
 /// A primary click at `pos` with `modifiers` held
-fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2, modifiers: Modifiers) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, pos: Pos2, modifiers: Modifiers) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(pos);
     harness.run_steps(1);
@@ -59,7 +59,7 @@ fn away(from: Pos2, degrees: f32, length: f32) -> Pos2 {
 }
 
 /// The selected layer's base color alpha in every texture set, set after set
-fn alpha(harness: &mut Harness<'_, TextureCraftApp>) -> Vec<f32> {
+fn alpha(harness: &mut Harness<'_, GenTextureApp>) -> Vec<f32> {
     let sets = harness.state().session.doc.project.texture_sets.len();
     let mut all = Vec::new();
     for set in 0..sets {

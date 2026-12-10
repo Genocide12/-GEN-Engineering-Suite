@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 use craft_geom::{PathData, Point, Rect};
 use craft_pathops::addons as po;
-use vectorcraft_color::BlendMode;
-use vectorcraft_doc::appearance::AppearanceItem;
-use vectorcraft_doc::{Appearance, Document, Knockout, Node, NodeExtras, NodeId, NodeKind, Selection, SymbolBoxes};
+use genvector_color::BlendMode;
+use genvector_doc::appearance::AppearanceItem;
+use genvector_doc::{Appearance, Document, Knockout, Node, NodeExtras, NodeId, NodeKind, Selection, SymbolBoxes};
 
 use super::super::super::edit::outermost;
 use super::super::super::layer::{empty_artboards, remove_artboards};

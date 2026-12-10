@@ -215,7 +215,7 @@
     "outcome": "solid",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#25734"
+      "tangency-labs/gensolid#25734"
     ],
     "what": "a 32.5 mm square closed on its left by an arc bulging 10 (radius 18.203, centre (8.203, 16.25)), extruded 20, the arc face's bottom edge rounded r3, shelled 1.5 mm with the top open. SMLib refuses it as 'an edge of the wall closes to nothing (a thin crest)', though no part of the body is under 20 mm thick; with the round at r3 a wall of 1 or 0.375 mm builds and 0.75 or 0.5 mm fails with a bare status 1001; rounds of r1, 3.5 and 4 build at 1.5 mm, r2 and 2.5 do not, and the same plate with straight sides in place of the arc builds (robustness fuzzer seed 288)"
   },
@@ -236,7 +236,7 @@
     "status": "fail"
   },
   "sources": [
-    "tangency-labs/solidcraft#25734"
+    "tangency-labs/gensolid#25734"
   ],
   "traced_ops": [
     "extrude",

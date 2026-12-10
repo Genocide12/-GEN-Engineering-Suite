@@ -84,9 +84,9 @@ pub(crate) fn egui_default_definitions() -> egui::FontDefinitions {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        texturecraft_engine::text_cmds::provide_built_in_fonts(engine_fonts);
+        gentexture_engine::text_cmds::provide_built_in_fonts(engine_fonts);
         let mut fonts = craft_ui::fonts::deflated_default_definitions();
-        // craft-ui's Inter: TextureCraft adds its own (`theme::font_definitions`) and its own semibold family.
+        // craft-ui's Inter: GenTexture adds its own (`theme::font_definitions`) and its own semibold family.
         for name in ["Inter-Regular", "Inter-SemiBold"] {
             fonts.font_data.remove(name);
         }

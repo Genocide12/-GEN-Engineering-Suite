@@ -4,14 +4,14 @@
 //!
 //! The holes are read from the exact faces of the bodies as they are now, after mirrors,
 //! patterns and moves, whatever made them (a hole feature, a cut, a combine). Each body's round
-//! bores come from the kernel through [`solidcraft_feature_holes::hole_stacks_route::hole_stacks`] (the same reading that
+//! bores come from the kernel through [`gensolid_feature_holes::hole_stacks_route::hole_stacks`] (the same reading that
 //! finds the holes lining up through touching parts), one body at a time; here the bores that
 //! share an axis and meet end to end (a counterbore and the hole under it) are one hole, an end
 //! is open or closed by classifying points along the axis just past it (material within a
 //! radius or so means a floor, flat, rounded or pointed; a drill point's cone closes it too), a
 //! countersink is a coaxial cone found on the body's faces, and the host face's normal is the
 //! plane face the hole starts on. Dot products, offsets from a line, cone radii and the angle
-//! between directions come from the kernel ([`solidcraft_kernel::affine`] and the measure
+//! between directions come from the kernel ([`gensolid_kernel::affine`] and the measure
 //! helpers `angle_between_deg`, `distance_to_line`, `cone_radius`); what stays here is
 //! choosing which faces and bores to compare, and bucketing. Nothing here meshes a body.
 //! The wall's face name traces the hole to its feature, whose thread it reports.
@@ -22,13 +22,13 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use serde_json::Value;
-use solidcraft_doc::persistent_name::FaceName;
-use solidcraft_doc::{Document, FeatureKind, ModelBody};
-use solidcraft_feature_holes::hole_stacks_data::Options;
-use solidcraft_geom::Aabb3;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec3;
-use solidcraft_kernel::{Body, FaceSurface, Members, PointClass, affine};
+use gensolid_doc::persistent_name::FaceName;
+use gensolid_doc::{Document, FeatureKind, ModelBody};
+use gensolid_feature_holes::hole_stacks_data::Options;
+use gensolid_geom::Aabb3;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Vec3;
+use gensolid_kernel::{Body, FaceSurface, Members, PointClass, affine};
 
 use super::CommandSpec;
 use crate::params::{bad, num, str_};
@@ -109,7 +109,7 @@ impl BodyFaces {
     fn of(body: &Body) -> Self {
         let mut out = BodyFaces { cones: Vec::new(), planes: Vec::new(), boxes: OnceCell::new() };
         for face in 0..body.face_count() {
-            match solidcraft_kernel::face_surface(body, face) {
+            match gensolid_kernel::face_surface(body, face) {
                 Some(FaceSurface::Cone { apex, axis, half_angle }) => out.cones.push(ConeFace { face, apex, axis: axis.vec(), half: half_angle }),
                 Some(FaceSurface::Plane { normal, point }) => out.planes.push(PlaneFace { face, normal: normal.vec(), point }),
                 _ => {}
@@ -141,7 +141,7 @@ fn cosine(a: Vec3, b: Vec3) -> f64 {
 
 /// How far `p` lies from the line through `origin` along the unit `dir`.
 fn off_line(origin: Vec3, dir: Vec3, p: Vec3) -> f64 {
-    solidcraft_kernel::distance_to_line(arr(origin), arr(dir), arr(p))
+    gensolid_kernel::distance_to_line(arr(origin), arr(dir), arr(p))
 }
 
 /// Millimetres to a nanometre, with no negative zero: readable output, far finer than any fit.
@@ -231,7 +231,7 @@ fn holes(s: &mut Session, p: &Value) -> Result<Value> {
 /// The holes of one body, in coordinate order; the reason when the kernel can't read it.
 fn body_holes(doc: &Document, b: &ModelBody, tolerance: f64) -> std::result::Result<Vec<Found>, String> {
     let options = Options { touching: 0.05, axis_tolerance: 0.1, slots: false, diameters: Vec::new() };
-    let read = solidcraft_feature_holes::hole_stacks_route::hole_stacks(&[b.body.record()], &options).map_err(|e| e.to_string())?;
+    let read = gensolid_feature_holes::hole_stacks_route::hole_stacks(&[b.body.record()], &options).map_err(|e| e.to_string())?;
     // One body makes no stack: every bore is a lone one.
     let bores: Vec<Bore> = read.lone.iter().map(|l| Bore { at: l.at, axis: l.axis, d: l.d, depth: l.depth }).collect();
     if bores.is_empty() {
@@ -470,7 +470,7 @@ fn end_probes(faces: &BodyFaces, end: Vec3, out: Vec3, radius: f64) -> Option<[V
         cosine(c.axis, out).abs() >= PARALLEL
             && off_line(end, out, c.apex) <= COAXIAL_MM
             && apex_out > 0.0
-            && (solidcraft_kernel::cone_radius(apex_out, c.half) - radius).abs() <= 0.02 * radius + 1e-6
+            && (gensolid_kernel::cone_radius(apex_out, c.half) - radius).abs() <= 0.02 * radius + 1e-6
     });
     if drill_point {
         return None;
@@ -545,7 +545,7 @@ fn countersink_at(b: &ModelBody, faces: &BodyFaces, entry: Vec3, into: Vec3, rad
         if apex_in <= 0.0 || !(slope > 1e-6) {
             continue;
         }
-        let wide = solidcraft_kernel::cone_radius(apex_in, c.half);
+        let wide = gensolid_kernel::cone_radius(apex_in, c.half);
         if wide <= radius * (1.0 + WIDER) {
             continue;
         }
@@ -569,7 +569,7 @@ fn host_deviation(b: &ModelBody, faces: &BodyFaces, entry: Vec3, into: Vec3, rad
     let exact = |p: &PlaneFace| {
         #[cfg(test)]
         EXACT_CALLS.with(|n| n.set(n.get() + 1));
-        solidcraft_kernel::point_closest(entry, &b.body, Members::Faces(&[p.face])).ok().flatten().map_or(f64::INFINITY, |d| d.distance)
+        gensolid_kernel::point_closest(entry, &b.body, Members::Faces(&[p.face])).ok().flatten().map_or(f64::INFINITY, |d| d.distance)
     };
     // A face whose box lies further than `reach * 2` from the entry is further than that itself,
     // so the filter after the exact distance would drop it: it is not measured (#28826).
@@ -588,7 +588,7 @@ fn host_deviation(b: &ModelBody, faces: &BodyFaces, entry: Vec3, into: Vec3, rad
         .filter(|(_, d)| *d <= reach * 2.0)
         .min_by(|(_, a), (_, c)| a.total_cmp(c))?;
     let inward = -face.normal;
-    Some(solidcraft_kernel::angle_between_deg(arr(into), arr(inward)))
+    Some(gensolid_kernel::angle_between_deg(arr(into), arr(inward)))
 }
 
 // The exact distances `host_deviation` asks the kernel for, to prove its cost in tests.
@@ -606,7 +606,7 @@ fn beyond(x: &Aabb3, p: Vec3, r: f64) -> bool {
 #[derive(Default)]
 struct Sources {
     names: Option<Arc<Vec<String>>>,
-    values: Option<BTreeMap<String, solidcraft_doc::expr::Value>>,
+    values: Option<BTreeMap<String, gensolid_doc::expr::Value>>,
 }
 
 /// The feature the narrowest bore's wall traces to by its face name, and its thread when that is
@@ -614,7 +614,7 @@ struct Sources {
 fn source_of(doc: &Document, b: &ModelBody, bore: &Bore, sources: &mut Sources) -> Option<(SourceFeature, Option<HoleThread>)> {
     let probe = bore.at + bore.axis * (bore.depth * 0.5) + bore.axis.any_perp() * (bore.d * 0.5);
     let (_, face) = b.body.face_and_dist_at(probe, ON_FACE_MM)?;
-    let names = sources.names.get_or_insert_with(|| solidcraft_doc::naming::face_names(b));
+    let names = sources.names.get_or_insert_with(|| gensolid_doc::naming::face_names(b));
     let name = FaceName::parse(names.get(face)?).ok()?;
     let id = name.made_by().or_else(|| name.feature())?.0;
     let feature = doc.feature(id)?;
@@ -624,12 +624,12 @@ fn source_of(doc: &Document, b: &ModelBody, bore: &Bore, sources: &mut Sources) 
             // to now, and left-hand where its designation ends in `LH`, whatever hand is saved.
             let values = sources.values.get_or_insert_with(|| doc.param_values().0);
             let designation = doc.eval_thread_designation(source, values);
-            let left = solidcraft_doc::read_thread(&designation).is_ok_and(|t| t.left_hand);
+            let left = gensolid_doc::read_thread(&designation).is_ok_and(|t| t.left_hand);
             let hand = match hand {
                 _ if left => "left",
-                solidcraft_doc::thread_forms::ThreadHand::Right => "right",
-                solidcraft_doc::thread_forms::ThreadHand::Left => "left",
-                solidcraft_doc::thread_forms::ThreadHand::Both => "both",
+                gensolid_doc::thread_forms::ThreadHand::Right => "right",
+                gensolid_doc::thread_forms::ThreadHand::Left => "left",
+                gensolid_doc::thread_forms::ThreadHand::Both => "both",
             };
             Some(HoleThread { designation, hand: hand.into(), class: thread_class.clone(), modeled: *modeled })
         }
@@ -761,7 +761,7 @@ mod backing_face_tests {
         let reach = radius * 1.001 + 1e-6;
         let exact = |p: &PlaneFace| {
             EXACT_CALLS.with(|n| n.set(n.get() + 1));
-            solidcraft_kernel::point_closest(entry, &b.body, Members::Faces(&[p.face])).ok().flatten().map_or(f64::INFINITY, |d| d.distance)
+            gensolid_kernel::point_closest(entry, &b.body, Members::Faces(&[p.face])).ok().flatten().map_or(f64::INFINITY, |d| d.distance)
         };
         let (face, _) = faces
             .planes
@@ -770,7 +770,7 @@ mod backing_face_tests {
             .map(|p| (p, exact(p)))
             .filter(|(_, d)| *d <= reach * 2.0)
             .min_by(|(_, a), (_, c)| a.total_cmp(c))?;
-        Some(solidcraft_kernel::angle_between_deg(arr(into), arr(-face.normal)))
+        Some(gensolid_kernel::angle_between_deg(arr(into), arr(-face.normal)))
     }
 
     /// The exact distances asked for since the last call.

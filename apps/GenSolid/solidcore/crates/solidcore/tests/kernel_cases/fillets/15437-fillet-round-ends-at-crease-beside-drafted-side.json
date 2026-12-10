@@ -364,8 +364,8 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#15437",
-      "tangency-labs/solidcraft#15212"
+      "tangency-labs/gensolid#15437",
+      "tangency-labs/gensolid#15212"
     ],
     "tolerance": {
       "rel": 1e-9
@@ -384,8 +384,8 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#15437",
-    "tangency-labs/solidcraft#15212"
+    "tangency-labs/gensolid#15437",
+    "tangency-labs/gensolid#15212"
   ],
   "ungraded": [],
   "what": "a round R2.6 on the long piece of a block's bottom side edge, ending at the 3 deg crease where the bottom changes plane, the side face beside it drafted 3 deg in plan; the short piece across the crease left sharp (an End at a smooth vertex beside a drafted face)",

@@ -1,10 +1,10 @@
-//! The Crash Reports window (Help > Crash Reports…): the reports `solidcraft_engine::crash`
+//! The Crash Reports window (Help > Crash Reports…): the reports `gensolid_engine::crash`
 //! keeps on this computer, each with a reviewed issue draft. It opens by itself after a crash.
 //! After a graphics failure (a lost device, a start that died in the graphics driver) it also
 //! offers to start again on another graphics API ([`retry_api`]), the Graphics preference's
 //! choice, through the same restart as Preferences › Graphics.
 
-use solidcraft_engine::crash::{self, Summary};
+use gensolid_engine::crash::{self, Summary};
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -85,7 +85,7 @@ impl CrashUi {
 }
 
 fn kind_label(kind: &str) -> &'static str {
-    solidcraft_ui_text::tr_by_id(match kind {
+    gensolid_ui_text::tr_by_id(match kind {
         "command_panic" => "crash.kind_command",
         "kernel_panic_recovered" => "crash.kind_kernel",
         "unclean_exit" => "crash.kind_unclean",
@@ -114,13 +114,13 @@ fn short_time(time: &str) -> String {
     let month = date.next().unwrap_or_default();
     let Some(clock) = clock.get(..5) else { return time.to_owned() };
     let month_key = format!("home.month_{month}");
-    let month = solidcraft_ui_text::Locale::for_language("en").text(&month_key);
+    let month = gensolid_ui_text::Locale::for_language("en").text(&month_key);
     format!("{day} {month}, {clock}")
 }
 
 fn command_name(report: &Summary) -> Option<&str> {
     let id = report.command.as_deref()?;
-    Some(solidcraft_engine::find_command(id).map_or(id, |spec| solidcraft_ui_text::tr_command(id, spec.label)))
+    Some(gensolid_engine::find_command(id).map_or(id, |spec| gensolid_ui_text::tr_command(id, spec.label)))
 }
 
 fn card_title(report: &Summary, message: &str) -> String {
@@ -128,7 +128,7 @@ fn card_title(report: &Summary, message: &str) -> String {
         return tr!("ui.crash_card.closed").to_owned();
     }
     match command_name(report) {
-        Some(command) => solidcraft_ui_text::format(
+        Some(command) => gensolid_ui_text::format(
             if report.kind == "kernel_panic_recovered" { "ui.crash_card.restored" } else { "ui.crash_card.panic" },
             &[("command", command)],
         ),
@@ -166,7 +166,7 @@ pub fn announce(app: &mut SolveApp, fresh: &[Summary]) {
     app.crashes.retry = retry_api(fresh, crate::prefs::GRAPHICS_BACKENDS, running);
     app.crashes.open = true;
     app.crashes.refresh();
-    let locale = solidcraft_ui_text::Locale::for_language(&app.preferences.language);
+    let locale = gensolid_ui_text::Locale::for_language(&app.preferences.language);
     app.set_status(tr!(locale, "crash.previous_session"), true);
 }
 
@@ -211,11 +211,11 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     }
     let mut report: Option<String> = None;
     let mut delete: Option<Option<String>> = None;
-    let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_crash_reports"), "bug_report", solidcraft_ui_text::tr_label("Crash Reports"))
+    let (closed, action) = ui_kit::Window::new(egui::Id::unique("sc_crash_reports"), "bug_report", gensolid_ui_text::tr_label("Crash Reports"))
         .cards(2.0)
         .actions("", tr!("ui.close"), None)
         .show(ctx, true, |ui| {
-            ui.spacing_mut().item_spacing.y = solidcraft_theme::Tokens::get().space_10;
+            ui.spacing_mut().item_spacing.y = gensolid_theme::Tokens::get().space_10;
             let intro = ui_kit::text(ui, tr!("crash.intro"), ui_kit::Text::Hint("intro"));
             crate::scenario::publish_rect("dialog:note:intro", intro.rect);
             retry_offer(app, ui);
@@ -233,10 +233,10 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                 egui::Rect::from_min_size(ui.next_widget_position(), egui::vec2(ui.available_width(), 1.0)),
             );
             if app.crashes.reports.is_empty() {
-                ui_kit::empty_box(ui, "none", solidcraft_ui_text::tr_label("No crash reports."));
+                ui_kit::empty_box(ui, "none", gensolid_ui_text::tr_label("No crash reports."));
             }
             if !app.crashes.reports.is_empty() {
-                let t = solidcraft_theme::Tokens::get();
+                let t = gensolid_theme::Tokens::get();
                 let output = egui::ScrollArea::vertical()
                     .id_salt(("report_list", "reports"))
                     .content_margin(egui::Margin::ZERO)
@@ -251,7 +251,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                             let subtitle = card_subtitle(r);
                             let fields = [
                                 ("version", tr!("app_bar.version"), details.version.as_str()),
-                                ("command", solidcraft_ui_text::tr_label("Command"), r.command.as_deref().unwrap_or_default()),
+                                ("command", gensolid_ui_text::tr_label("Command"), r.command.as_deref().unwrap_or_default()),
                                 ("system", tr!("ui.system"), details.system.as_str()),
                             ];
                             let code = if r.kind != "unclean_exit" && !details.location.is_empty() {
@@ -323,7 +323,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
             if !app.crashes.note.is_empty() {
                 ui_kit::text(ui, &app.crashes.note, ui_kit::Text::Note("note"));
             }
-            if ui_kit::icon_label_button(ui, solidcraft_ui_text::tr_label("Delete all"), "delete", !app.crashes.reports.is_empty(), true).clicked() {
+            if ui_kit::icon_label_button(ui, gensolid_ui_text::tr_label("Delete all"), "delete", !app.crashes.reports.is_empty(), true).clicked() {
                 delete = Some(None);
             }
         });
@@ -357,13 +357,13 @@ mod tests {
     use serde_json::json;
 
     fn folder(tag: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("solidcraft-crash-ui-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("gensolid-crash-ui-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let id = "20261012-162341-bb60791ed6692f1d";
         std::fs::create_dir_all(d.join(id)).unwrap();
         let report = json!({
-            "format": "solidcraft-crash/1", "id": id, "kind": "unclean_exit", "count": 2,
-            "first_seen": "2026-10-12T16:23:41Z", "message": "SolidCraft ended without a clean exit while running `solid.fillet`",
+            "format": "gensolid-crash/1", "id": id, "kind": "unclean_exit", "count": 2,
+            "first_seen": "2026-10-12T16:23:41Z", "message": "GenSolid ended without a clean exit while running `solid.fillet`",
             "location": "unclean exit in solid.fillet", "thread": "(unknown)", "backtrace": [],
             "command": {"command": "solid.fillet", "params": {"radius": 2}},
             "recent_commands": [{"command": "solid.box", "ok": true}],
@@ -384,17 +384,17 @@ mod tests {
         let id = "20261012-162341-bb60791ed6692f1d";
         let path = d.join(id).join("report.json");
         let mut report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        report["message"] = json!("SolidCraft 0.3.2 (started 2026-10-01T10:00:00Z) ended without a clean exit between commands");
+        report["message"] = json!("GenSolid 0.3.2 (started 2026-10-01T10:00:00Z) ended without a clean exit between commands");
         report["command"] = serde_json::Value::Null;
         std::fs::write(&path, report.to_string()).unwrap();
-        super::announce(&mut h.app, &solidcraft_engine::crash::list(&d));
+        super::announce(&mut h.app, &gensolid_engine::crash::list(&d));
         h.frames(6);
         assert!(h.app.crashes.open, "unclean exits still alert the user");
         let status = &h.app.status.as_ref().unwrap().0;
-        assert!(status.contains("earlier SolidCraft session"), "{status}");
+        assert!(status.contains("earlier GenSolid session"), "{status}");
         assert!(status.contains("detected at startup"), "{status}");
         assert!(crate::scenario::handle_at("dialog:cell:Detected 2026-10-12 16:23:41 UTC  Closed unexpectedly  ×2").is_some());
-        assert!(h.widget("SolidCraft closed unexpectedly").is_some());
+        assert!(h.widget("GenSolid closed unexpectedly").is_some());
         assert!(h.widget("12 Oct, 16:23 · happened 2 times").is_some());
         h.step(&json!({"click":{"handle":format!("dialog:card:{id}:toggle")}})).unwrap();
         h.frames(2);
@@ -412,7 +412,7 @@ mod tests {
         let mut report: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         report["kind"] = json!("command_panic");
         std::fs::write(&path, report.to_string()).unwrap();
-        super::announce(&mut h.app, &solidcraft_engine::crash::list(&d));
+        super::announce(&mut h.app, &gensolid_engine::crash::list(&d));
         h.frames(6);
         assert!(h.app.crashes.open);
         assert!(h.widget("Fillet stopped unexpectedly").is_some());
@@ -427,7 +427,7 @@ mod tests {
         let d = folder("draft");
         let mut h = crate::scenario::Harness::new();
         h.app.crashes.folder = Some(d.clone());
-        let fresh = solidcraft_engine::crash::list(&d);
+        let fresh = gensolid_engine::crash::list(&d);
         assert_eq!(fresh.len(), 1);
         super::announce(&mut h.app, &fresh);
         assert!(h.app.crashes.open, "a real crash opens the window");
@@ -436,12 +436,12 @@ mod tests {
         h.step(&json!({"widget": "Report"})).unwrap();
         h.frames(2);
         let draft = h.app.issue_report.draft.as_ref().expect("Report opens the draft");
-        assert!(draft.title.starts_with("Crash: SolidCraft ended without a clean exit"), "{}", draft.title);
+        assert!(draft.title.starts_with("Crash: GenSolid ended without a clean exit"), "{}", draft.title);
         for want in [
             "while running `solid.fillet`",
             "\"radius\": 2",
             "solid.box",
-            "solidcraft-cli crashes replay 20261012-162341-bb60791ed6692f1d",
+            "gensolid-cli crashes replay 20261012-162341-bb60791ed6692f1d",
             "Renderer: test",
             "Recorded 2 time(s)",
         ] {
@@ -452,7 +452,7 @@ mod tests {
         h.frames(2);
         h.step(&json!({"widget": "Delete all"})).unwrap();
         h.frames(2);
-        assert!(solidcraft_engine::crash::list(&d).is_empty());
+        assert!(gensolid_engine::crash::list(&d).is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -469,8 +469,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    fn summary(kind: &str, renderer: Option<&str>, graphics_failure: bool) -> solidcraft_engine::crash::Summary {
-        solidcraft_engine::crash::Summary {
+    fn summary(kind: &str, renderer: Option<&str>, graphics_failure: bool) -> gensolid_engine::crash::Summary {
+        gensolid_engine::crash::Summary {
             id: "20261127-100000-0000000000000001".into(),
             kind: kind.into(),
             time: "2026-11-27T10:00:00Z".into(),
@@ -508,7 +508,7 @@ mod tests {
     /// saves the API as Preferences › Graphics does and restarts. Without the failure, no offer.
     #[test]
     fn the_offer_after_a_graphics_failure_saves_the_api_and_restarts() {
-        let d = std::env::temp_dir().join(format!("solidcraft-crash-ui-retry-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("gensolid-crash-ui-retry-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         let mut h = crate::scenario::Harness::new();
@@ -516,7 +516,7 @@ mod tests {
         h.app.crashes.folder = Some(d.clone());
         std::fs::write(d.join("graphics.json"), br#"{"backend":"auto"}"#).unwrap();
         h.app.services.graphics_path = Some(d.join("graphics.json").to_string_lossy().into_owned());
-        h.app.services.graphics_restart = Some(("solidcraft".into(), Vec::new()));
+        h.app.services.graphics_restart = Some(("gensolid".into(), Vec::new()));
         let want = super::retry_api(
             &[summary("device_lost", Some("Renderer: Vulkan Test GPU (IntegratedGpu, driver 1)"), true)],
             crate::prefs::GRAPHICS_BACKENDS,
@@ -542,7 +542,7 @@ mod tests {
         // Another crash, not the graphics: no offer.
         let mut h = crate::scenario::Harness::new();
         h.app.crashes.folder = Some(d.clone());
-        h.app.services.graphics_restart = Some(("solidcraft".into(), Vec::new()));
+        h.app.services.graphics_restart = Some(("gensolid".into(), Vec::new()));
         super::announce(&mut h.app, &[summary("command_panic", None, false)]);
         assert_eq!(h.app.crashes.retry, None);
         h.frames(4);
@@ -572,7 +572,7 @@ mod tests {
     #[test]
     fn recovered_kernel_errors_do_not_interrupt() {
         let mut h = crate::scenario::Harness::new();
-        let quiet = solidcraft_engine::crash::Summary {
+        let quiet = gensolid_engine::crash::Summary {
             id: "x".into(),
             kind: "kernel_panic_recovered".into(),
             time: String::new(),
@@ -607,7 +607,7 @@ mod tests {
                 let badge = crate::scenario::rect_of("prefs:crash_count").unwrap();
                 assert!((badge.height() - 18.0).abs() < 0.5);
                 assert!(crate::scenario::rect_of("prefs:page_body").unwrap().contains_rect(badge));
-                let t = solidcraft_theme::Tokens::get();
+                let t = gensolid_theme::Tokens::get();
                 let fill = if count == 0 { t.dialog_footer } else { t.pref_note_fill };
                 assert!(
                     h.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Rect(rect) if rect.rect == badge && rect.fill == fill)),
@@ -652,13 +652,13 @@ mod tests {
         }
         let card = crate::scenario::rect_of("dialog:card:20261012-162341-bb60791ed6692f1d").unwrap();
         assert!(crate::scenario::rect_of("dialog:table:reports:viewport").is_none(), "crashes use cards rather than table rows");
-        let t = solidcraft_theme::Tokens::get();
+        let t = gensolid_theme::Tokens::get();
         let expected_height = t.control_height + t.space_4 + 2.0 * (t.space_4 + t.container_border(t.border).width);
         assert!((card.height() - expected_height).abs() <= 3.0);
         let id = "20261012-162341-bb60791ed6692f1d";
         assert!(!h.app.crashes.expanded.contains(id));
         assert!(crate::scenario::rect_of(&format!("dialog:card:{id}:version")).is_none());
-        assert!(h.widget("SolidCraft closed unexpectedly").is_some());
+        assert!(h.widget("GenSolid closed unexpectedly").is_some());
         assert!(h.widget("12 Oct, 16:23 · happened 2 times · while running Fillet").is_some());
         h.step(&json!({"click":{"handle":format!("dialog:card:{id}:toggle")}})).unwrap();
         h.frames(3);

@@ -1,14 +1,14 @@
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::services::tess::EvaluateMesh as _;
-use solidcraft_kernel::{Body, BoolOp};
-use solidcraft_kernel_api::Vec3;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::services::tess::EvaluateMesh as _;
+use gensolid_kernel::{Body, BoolOp};
+use gensolid_kernel_api::Vec3;
 
-use solidcraft_kernel::api::TessPlan;
-use solidcraft_kernel::services::tess::EvalSurface;
-use solidcraft_viewport_gpu::{GpuError, PackedPlans, SHADER, TessGpu, VERTEX_STRIDE, open_headless};
+use gensolid_kernel::api::TessPlan;
+use gensolid_kernel::services::tess::EvalSurface;
+use gensolid_viewport_gpu::{GpuError, PackedPlans, SHADER, TessGpu, VERTEX_STRIDE, open_headless};
 
 /// The adapter policy this crate's GPU tests run under: the host's, from its environment.
-pub(crate) fn policy() -> solidcraft_viewport_gpu::select::Policy {
+pub(crate) fn policy() -> gensolid_viewport_gpu::select::Policy {
     crate::env::policy().unwrap_or_else(|e| panic!("{e}"))
 }
 
@@ -16,16 +16,16 @@ pub(crate) fn policy() -> solidcraft_viewport_gpu::select::Policy {
 type GeomPlan = TessPlan;
 
 /// A plan written out in solidcore-tess's form, for plans built from literal numbers.
-type KernelPlan = solidcraft_kernel::services::tess::TessPlan;
+type KernelPlan = gensolid_kernel::services::tess::TessPlan;
 
-/// `plan` as the model hands it to the GPU ([`solidcraft_engine::doc::gpu_plan`]).
+/// `plan` as the model hands it to the GPU ([`gensolid_engine::doc::gpu_plan`]).
 fn gpu_form(plan: &GeomPlan) -> TessPlan {
-    solidcraft_engine::doc::gpu_plan::gpu_plan(plan)
+    gensolid_engine::doc::gpu_plan::gpu_plan(plan)
 }
 
 /// The GPU, or `None` with a note when the machine has no adapter (CI runners without a GPU).
 /// A device that cannot build the pipeline fails the test: that is a shader the device rejects
-/// (as D3D12's FXC once did), not a missing GPU. `SOLIDCRAFT_REQUIRE_GPU=1` (the Windows CI job,
+/// (as D3D12's FXC once did), not a missing GPU. `GENSOLID_REQUIRE_GPU=1` (the Windows CI job,
 /// on the WARP software adapter) fails without an adapter too.
 fn gpu() -> Option<TessGpu> {
     match TessGpu::headless(crate::tests::policy()) {
@@ -34,7 +34,7 @@ fn gpu() -> Option<TessGpu> {
             Some(g)
         }
         Err(e @ GpuError::Pipeline(_)) => panic!("{e}"),
-        Err(e) if std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_some() => panic!("a GPU is required here: {e}"),
+        Err(e) if std::env::var_os("GENSOLID_REQUIRE_GPU").is_some() => panic!("a GPU is required here: {e}"),
         Err(e) => {
             eprintln!("skipping the GPU comparison: {e}");
             None
@@ -45,7 +45,7 @@ fn gpu() -> Option<TessGpu> {
 /// Native teardown can fail after the test body returns, so verify a fresh process's exit too.
 #[test]
 fn fresh_headless_devices_finish_and_their_process_exits() {
-    const CHILD: &str = "SOLIDCRAFT_GPU_LIFETIME_TEST_CHILD";
+    const CHILD: &str = "GENSOLID_GPU_LIFETIME_TEST_CHILD";
     const COMPLETE: &str = "headless GPU lifetimes completed: 10";
     const UNAVAILABLE: &str = "headless GPU lifetimes unavailable";
     if std::env::var_os(CHILD).as_deref() == Some(std::ffi::OsStr::new("1")) {
@@ -85,7 +85,7 @@ fn fresh_headless_devices_finish_and_their_process_exits() {
             };
             [ok(first.join()), ok(second.join())]
         });
-        if made == [0, 0] && std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_none() {
+        if made == [0, 0] && std::env::var_os("GENSOLID_REQUIRE_GPU").is_none() {
             println!("{UNAVAILABLE}");
             return;
         }
@@ -178,7 +178,7 @@ fn fresh_headless_devices_finish_and_their_process_exits() {
         "native GPU child timed_out={timed_out}, status={status:?}, poll={poll_error:?}, kill={kill_error:?}, stdout={stdout_read:?}, stderr={stderr_read:?}, truncated=({stdout_truncated},{stderr_truncated}):\n{stdout}\n{stderr}"
     );
     assert!(
-        stdout.contains(COMPLETE) || (std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_none() && stdout.contains(UNAVAILABLE)),
+        stdout.contains(COMPLETE) || (std::env::var_os("GENSOLID_REQUIRE_GPU").is_none() && stdout.contains(UNAVAILABLE)),
         "the child must execute the scoped GPU lifetimes: {stdout}\n{stderr}"
     );
 }
@@ -202,7 +202,7 @@ fn a_pipeline_the_device_rejects_is_an_error_not_a_crash() {
     let (adapter, device, queue) = match open_headless(crate::tests::policy()) {
         Ok(d) => d,
         Err(e) => {
-            assert!(std::env::var_os("SOLIDCRAFT_REQUIRE_GPU").is_none(), "a GPU is required here: {e}");
+            assert!(std::env::var_os("GENSOLID_REQUIRE_GPU").is_none(), "a GPU is required here: {e}");
             eprintln!("skipping: {e}");
             return;
         }
@@ -217,8 +217,8 @@ fn a_pipeline_the_device_rejects_is_an_error_not_a_crash() {
     assert!(matches!(TessGpu::with_shader(name.clone(), device.clone(), queue.clone(), "fn main( {"), Err(GpuError::Pipeline(_))));
     // The same device then builds the real pipeline and evaluates on it.
     let gpu = ok(TessGpu::new(name, device, queue));
-    let body = ok(solidcraft_kernel::torus(Vec3::ZERO, 6.0, 1.5));
-    let plan = ok(body.mesh_plan(&solidcraft_kernel::MeshTolerance::chord(0.01)));
+    let body = ok(gensolid_kernel::torus(Vec3::ZERO, 6.0, 1.5));
+    let plan = ok(body.mesh_plan(&gensolid_kernel::MeshTolerance::chord(0.01)));
     assert_eq!(ok(gpu.evaluate(&gpu_form(&plan))).positions.len(), plan.evaluate_mesh().positions.len());
 }
 
@@ -230,7 +230,7 @@ fn a_pipeline_the_device_rejects_is_an_error_not_a_crash() {
 /// the CPU evaluates the GPU evaluates too.
 #[test]
 fn the_shader_takes_every_degree_the_cpu_evaluator_does() {
-    let slots = format!("const W: u32 = {}u;", solidcraft_geom::bspline::MAX_SPLINE_DEGREE + 1);
+    let slots = format!("const W: u32 = {}u;", gensolid_geom::bspline::MAX_SPLINE_DEGREE + 1);
     assert!(SHADER.contains(&slots), "tess.wgsl must declare `{slots}`");
 }
 
@@ -358,20 +358,20 @@ fn ok<T, E: std::fmt::Debug>(r: std::result::Result<T, E>) -> T {
 }
 
 fn bodies() -> Vec<(&'static str, Body)> {
-    let bx = ok(solidcraft_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 4.0)));
-    let pin = ok(solidcraft_kernel::cylinder(Vec3::new(5.0, 5.0, -1.0), Vec3::Z, 2.0, 6.0));
-    let cross = ok(solidcraft_kernel::cylinder(Vec3::new(5.0, -1.0, 2.0), Vec3::Y, 1.0, 12.0));
-    let cut = |a: &Body, b: &Body| ok(solidcraft_kernel::boolean(a, b, BoolOp::Cut)).unwrap_or_else(|| a.clone());
+    let bx = ok(gensolid_kernel::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 4.0)));
+    let pin = ok(gensolid_kernel::cylinder(Vec3::new(5.0, 5.0, -1.0), Vec3::Z, 2.0, 6.0));
+    let cross = ok(gensolid_kernel::cylinder(Vec3::new(5.0, -1.0, 2.0), Vec3::Y, 1.0, 12.0));
+    let cut = |a: &Body, b: &Body| ok(gensolid_kernel::boolean(a, b, BoolOp::Cut)).unwrap_or_else(|| a.clone());
     let edges = [Vec3::new(5.0, 0.0, 4.0), Vec3::new(10.0, 5.0, 4.0), Vec3::new(5.0, 10.0, 4.0), Vec3::new(0.0, 5.0, 4.0)];
     vec![
         ("box with a hole", cut(&bx, &pin)),
         ("cross hole", cut(&pin, &cross)),
-        ("torus", ok(solidcraft_kernel::torus(Vec3::ZERO, 6.0, 1.5))),
-        ("fillets", ok(solidcraft_kernel::fillet(&bx, &edges, 1.5))),
-        ("sphere", ok(solidcraft_kernel::sphere(Vec3::ZERO, 12.0))),
+        ("torus", ok(gensolid_kernel::torus(Vec3::ZERO, 6.0, 1.5))),
+        ("fillets", ok(gensolid_kernel::fillet(&bx, &edges, 1.5))),
+        ("sphere", ok(gensolid_kernel::sphere(Vec3::ZERO, 12.0))),
         (
             "mirrored",
-            ok(solidcraft_kernel::transform_matrix(&pin, [[-1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [3.0, 0.0, 1.0, 1.0]])),
+            ok(gensolid_kernel::transform_matrix(&pin, [[-1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [3.0, 0.0, 1.0, 1.0]])),
         ),
     ]
 }
@@ -382,7 +382,7 @@ fn higher_order_rational_pole_normals_match_their_exact_plane_on_the_gpu() {
     let mut plan = KernelPlan::default();
     let mut expected_normals = Vec::new();
 
-    for degree in [2, 6, solidcraft_geom::bspline::MAX_SPLINE_DEGREE] {
+    for degree in [2, 6, gensolid_geom::bspline::MAX_SPLINE_DEGREE] {
         for scale in [1e-7, 1.0, 1e7] {
             for rational in [false, true] {
                 for reverse in [false, true] {
@@ -411,7 +411,7 @@ fn higher_order_rational_pole_normals_match_their_exact_plane_on_the_gpu() {
                             let uv = if swap { [t, pole] } else { [pole, t] };
                             let surface_id = plan.surfaces.len() as u32;
                             plan.surfaces.push(surface.clone());
-                            plan.faces.push(solidcraft_kernel::services::tess::FacePlan {
+                            plan.faces.push(gensolid_kernel::services::tess::FacePlan {
                                 face: surface_id,
                                 surface: Some(surface_id),
                                 uv: vec![uv],
@@ -437,20 +437,20 @@ fn higher_order_rational_pole_normals_match_their_exact_plane_on_the_gpu() {
 #[test]
 fn rational_sphere_pole_normals_follow_rigid_placements_on_cpu_and_gpu() {
     let Some(gpu) = gpu() else { return };
-    let body = ok(solidcraft_kernel::sphere(Vec3::new(0.0, 1.0, 2.0), 3.0));
-    let plan = ok(body.mesh_plan(&solidcraft_kernel::MeshTolerance { chord: (body.size() * 1e-3).max(1e-3), angle: Some(20f64.to_radians()) }));
+    let body = ok(gensolid_kernel::sphere(Vec3::new(0.0, 1.0, 2.0), 3.0));
+    let plan = ok(body.mesh_plan(&gensolid_kernel::MeshTolerance { chord: (body.size() * 1e-3).max(1e-3), angle: Some(20f64.to_radians()) }));
     let local = plan.evaluate_mesh();
     for matrix in [
-        solidcraft_engine::doc::rigid(Vec3::new(10.0, 20.0, 30.0), Vec3::ZERO, Vec3::Z, 0.7),
-        solidcraft_engine::doc::rigid(Vec3::new(-4.0, 5.0, 1.0), Vec3::new(1.0, 1.0, 0.0), Vec3::X, 1.1),
+        gensolid_engine::doc::rigid(Vec3::new(10.0, 20.0, 30.0), Vec3::ZERO, Vec3::Z, 0.7),
+        gensolid_engine::doc::rigid(Vec3::new(-4.0, 5.0, 1.0), Vec3::new(1.0, 1.0, 0.0), Vec3::X, 1.1),
     ] {
-        let placed = solidcraft_kernel::transformed_plan(&plan, &matrix);
+        let placed = gensolid_kernel::transformed_plan(&plan, &matrix);
         let cpu = placed.evaluate_mesh();
         let gpu = ok(gpu.evaluate(&gpu_form(&placed)));
         assert_eq!(cpu.normals.len(), local.normals.len());
         assert_eq!(gpu.normals.len(), local.normals.len());
         for (index, ((local, cpu), gpu)) in local.normals.iter().zip(&cpu.normals).zip(&gpu.normals).enumerate() {
-            let expected = solidcraft_engine::doc::apply_vector(&matrix, *local);
+            let expected = gensolid_engine::doc::apply_vector(&matrix, *local);
             assert!(expected.dist(*cpu) < 1e-9, "CPU pole placement vertex{index}: expected{expected:?}, actual{cpu:?}");
             assert!(expected.dist(*gpu) < 2e-3, "GPU pole placement vertex{index}: expected{expected:?}, actual{gpu:?}");
         }
@@ -460,7 +460,7 @@ fn rational_sphere_pole_normals_follow_rigid_placements_on_cpu_and_gpu() {
 fn gpu_evaluation_matches_the_cpu() {
     let Some(gpu) = gpu() else { return };
     for (name, body) in bodies() {
-        let plan = ok(body.mesh_plan(&solidcraft_kernel::MeshTolerance::chord(0.01)));
+        let plan = ok(body.mesh_plan(&gensolid_kernel::MeshTolerance::chord(0.01)));
         let cpu = plan.evaluate_mesh();
         let got = ok(gpu.evaluate(&gpu_form(&plan)));
         assert_eq!(got.triangles, cpu.triangles, "{name}");
@@ -491,8 +491,8 @@ fn gpu_evaluation_matches_the_cpu() {
 #[test]
 fn a_spheres_pole_normal_is_the_surfaces_normal_on_the_gpu() {
     let Some(gpu) = gpu() else { return };
-    let body = ok(solidcraft_kernel::sphere(Vec3::ZERO, 12.0));
-    let plan = ok(body.mesh_plan(&solidcraft_kernel::MeshTolerance::chord(0.01)));
+    let body = ok(gensolid_kernel::sphere(Vec3::ZERO, 12.0));
+    let plan = ok(body.mesh_plan(&gensolid_kernel::MeshTolerance::chord(0.01)));
     let got = ok(gpu.evaluate(&gpu_form(&plan)));
     let mut poles = 0;
     for (p, n) in got.positions.iter().zip(&got.normals) {
@@ -512,11 +512,11 @@ fn a_spheres_pole_normal_is_the_surfaces_normal_on_the_gpu() {
 #[test]
 fn a_cones_apex_has_each_triangles_normal_on_the_gpu() {
     let Some(gpu) = gpu() else { return };
-    let mut session = solidcraft_engine_app::session();
+    let mut session = gensolid_engine_app::session();
     ok(session.execute("solid.cone", &serde_json::json!({"radius": 10, "height": 20})));
     let state = session.model.state();
     let body = ok(state.bodies.first().ok_or("no cone"));
-    let plan = ok(body.body.mesh_plan(&solidcraft_kernel::MeshTolerance::chord(0.01)));
+    let plan = ok(body.body.mesh_plan(&gensolid_kernel::MeshTolerance::chord(0.01)));
     let cpu = plan.evaluate_mesh();
     let got = ok(gpu.evaluate(&gpu_form(&plan)));
     let (mut corners, mut across) = (0, std::collections::BTreeSet::new());
@@ -537,7 +537,7 @@ fn a_cones_apex_has_each_triangles_normal_on_the_gpu() {
 fn a_resident_mesh_matches_the_cpu() {
     let Some(gpu) = gpu() else { return };
     for (name, body) in bodies() {
-        let plan = ok(body.mesh_plan(&solidcraft_kernel::MeshTolerance { chord: 0.01, angle: Some(std::f64::consts::PI / 9.0) }));
+        let plan = ok(body.mesh_plan(&gensolid_kernel::MeshTolerance { chord: 0.01, angle: Some(std::f64::consts::PI / 9.0) }));
         let cpu = plan.evaluate_mesh();
         let mesh = ok(gpu.prepare(&gpu_form(&plan)));
         assert_eq!(mesh.vertex_count as usize, cpu.positions.len(), "{name}");
@@ -580,10 +580,10 @@ fn a_scene_in_one_dispatch_matches_each_body_on_the_cpu() {
     let Some(gpu) = gpu() else { return };
     let plans: Vec<GeomPlan> = bodies()
         .iter()
-        .map(|(_, b)| ok(b.mesh_plan(&solidcraft_kernel::MeshTolerance { chord: 0.01, angle: Some(std::f64::consts::PI / 9.0) })))
+        .map(|(_, b)| ok(b.mesh_plan(&gensolid_kernel::MeshTolerance { chord: 0.01, angle: Some(std::f64::consts::PI / 9.0) })))
         .collect();
     let gpu_plans: Vec<TessPlan> = plans.iter().map(gpu_form).collect();
-    let refs: Vec<&dyn solidcraft_viewport_gpu::DisplayPlan> = gpu_plans.iter().map(|p| p as &dyn solidcraft_viewport_gpu::DisplayPlan).collect();
+    let refs: Vec<&dyn gensolid_viewport_gpu::DisplayPlan> = gpu_plans.iter().map(|p| p as &dyn gensolid_viewport_gpu::DisplayPlan).collect();
     let mesh = ok(gpu.prepare_many(&refs));
     assert_eq!(mesh.parts.len(), plans.len());
     let d = gpu.device();
@@ -615,11 +615,11 @@ fn a_scene_in_one_dispatch_matches_each_body_on_the_cpu() {
 }
 
 /// Display meshing of a 400-hole plate (#303's benchmark): reference mesher, plan, CPU and GPU
-/// evaluation. `cargo test --release -p solidcraft-gpu bench_plate -- --ignored --nocapture`.
+/// evaluation. `cargo test --release -p gensolid-gpu bench_plate -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn bench_plate() {
-    use solidcraft_kernel_api::{Loop2, Plane, Region2, Seg2, Vec2};
+    use gensolid_kernel_api::{Loop2, Plane, Region2, Seg2, Vec2};
     let rect = |w: f64| Loop2 {
         segs: vec![
             Seg2::Line { a: Vec2::new(0.0, 0.0), b: Vec2::new(w, 0.0) },
@@ -634,7 +634,7 @@ fn bench_plate() {
             Loop2 { segs: vec![Seg2::Arc { center: c, radius: 3.0, start: 0.0, sweep: -std::f64::consts::TAU }] }
         })
         .collect();
-    let plate = ok(solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(200.0), holes }], 0.0, 5.0)).remove(0);
+    let plate = ok(gensolid_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(200.0), holes }], 0.0, 5.0)).remove(0);
     let gpu = gpu();
     let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1e3;
     let median = |mut v: Vec<f64>| {
@@ -648,11 +648,11 @@ fn bench_plate() {
         let (mut nr, mut np) = (0, 0);
         for _ in 0..5 {
             let t = std::time::Instant::now();
-            let m = ok(plate.mesh(&solidcraft_kernel::MeshTolerance::chord(tol)));
+            let m = ok(plate.mesh(&gensolid_kernel::MeshTolerance::chord(tol)));
             r.push(ms(t));
             nr = m.triangles.len();
             let t = std::time::Instant::now();
-            let plan = ok(plate.mesh_plan(&solidcraft_kernel::MeshTolerance::chord(tol)));
+            let plan = ok(plate.mesh_plan(&gensolid_kernel::MeshTolerance::chord(tol)));
             p.push(ms(t));
             let t = std::time::Instant::now();
             let m = plan.evaluate_mesh();
@@ -672,7 +672,7 @@ fn bench_plate() {
 /// Plans that use every packed field: a plane face with a pinned node, a flipped rational NURBS
 /// face closed along u, and a revolved face with its parameters swapped under a mirroring transform.
 fn synthetic_plans() -> Vec<KernelPlan> {
-    use solidcraft_kernel::services::tess::{EvalCurve, EvalSurface, FacePlan, to_kernel};
+    use gensolid_kernel::services::tess::{EvalCurve, EvalSurface, FacePlan, to_kernel};
     let plane = EvalSurface::Plane {
         origin: to_kernel(Vec3::new(1.0, 2.0, 3.0)),
         du: to_kernel(Vec3::new(0.5, 0.0, 0.0)),
@@ -719,7 +719,7 @@ fn synthetic_plans() -> Vec<KernelPlan> {
 /// FNV-1a over what the shader reads of packed plans (surface headers, data, vertices) and what
 /// the blocking evaluation restores (the pinned nodes), so packing is pinned byte for byte.
 fn packed_digest(plans: &[&TessPlan]) -> u64 {
-    let plans: Vec<&dyn solidcraft_viewport_gpu::DisplayPlan> = plans.iter().map(|p| *p as &dyn solidcraft_viewport_gpu::DisplayPlan).collect();
+    let plans: Vec<&dyn gensolid_viewport_gpu::DisplayPlan> = plans.iter().map(|p| *p as &dyn gensolid_viewport_gpu::DisplayPlan).collect();
     let packed = ok(PackedPlans::of(&plans));
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     let mut eat = |bytes: &[u8]| {
@@ -751,7 +751,7 @@ fn packed_digest(plans: &[&TessPlan]) -> u64 {
 /// x86-64 and arm64, so real bodies are only required to pack, and to pack the same way twice.
 #[test]
 fn plans_pack_to_the_same_bytes() {
-    let tol = solidcraft_kernel::MeshTolerance::chord(0.05);
+    let tol = gensolid_kernel::MeshTolerance::chord(0.05);
     let real: Vec<TessPlan> = bodies().into_iter().map(|(_, b)| gpu_form(&ok(b.mesh_plan(&tol)))).collect();
     for plan in &real {
         assert_eq!(packed_digest(&[plan]), packed_digest(&[plan]), "packing a plan twice gives the same bytes");
@@ -772,7 +772,7 @@ fn plans_pack_to_the_same_bytes() {
 fn a_plan_with_pole_nodes_is_refused_by_name() {
     let mut plan = gpu_form(&synthetic_plans()[0].to_data());
     let face = plan.faces.get_mut(1).map(|f| {
-        f.poles.push(solidcraft_kernel::services::tess::PoleNode { node: 0, rule: solidcraft_kernel::services::tess::PoleRule::Averaged });
+        f.poles.push(gensolid_kernel::services::tess::PoleNode { node: 0, rule: gensolid_kernel::services::tess::PoleRule::Averaged });
         f.face
     });
     assert_eq!(face, Some(1));

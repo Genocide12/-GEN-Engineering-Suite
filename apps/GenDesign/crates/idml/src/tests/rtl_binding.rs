@@ -1,4 +1,4 @@
-use designcraft_doc::PageSide::{self, Left, Right};
+use gendesign_doc::PageSide::{self, Left, Right};
 
 use super::*;
 

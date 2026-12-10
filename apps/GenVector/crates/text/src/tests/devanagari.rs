@@ -7,7 +7,7 @@ use crate::*;
 use craft_geom::PathData;
 use kurbo::{BezPath, Point};
 use std::sync::Arc;
-use vectorcraft_doc::{CharStyle, TextKind};
+use genvector_doc::{CharStyle, TextKind};
 
 pub(super) fn devanagari_test_face(test: &str) -> Option<Arc<FontFace>> {
     let db = FontDb::global();

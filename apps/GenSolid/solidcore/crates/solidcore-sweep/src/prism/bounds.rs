@@ -1,7 +1,7 @@
 //! Conservative planar bounds: of points, of a whole circle, of a whole ellipse and of a
 //! polyline with bulged edges, each rounded outwards.
 //!
-//! Not upstream. Moved from SolidCraft's DXF writer with the original outward bounds and
+//! Not upstream. Moved from GenSolid's DXF writer with the original outward bounds and
 //! explicit refusal domains unchanged. No recursion.
 
 use super::arc_conversion::PathRefusal;

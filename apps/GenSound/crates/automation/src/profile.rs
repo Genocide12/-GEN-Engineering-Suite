@@ -1,7 +1,7 @@
-//! SoundCraft's settings folder, found the same way by the desktop app and by `soundcraft-cli mcp`:
+//! GenSound's settings folder, found the same way by the desktop app and by `gensound-cli mcp`:
 //! the CLI reads the agent settings and the connection file the app keeps there
 //! ([`crate::agents`]). A validated Nightly profile, which only the app knows about, comes first
-//! in the app (`apps/soundcraft/src/config.rs`); the CLI serves the Stable app.
+//! in the app (`apps/gensound/src/config.rs`); the CLI serves the Stable app.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 /// Portable mode (#268): this file beside the executable keeps settings, autosaves, presets and
 /// logs in [`PORTABLE_DATA_DIR`] next to it instead of the user profile.
 pub const PORTABLE_MARKER: &str = "portable.txt";
-pub const PORTABLE_DATA_DIR: &str = "SoundCraftData";
+pub const PORTABLE_DATA_DIR: &str = "GenSoundData";
 /// The variable that overrides the settings folder.
-pub const CONFIG_DIR_VAR: &str = "SOUNDCRAFT_CONFIG_DIR";
+pub const CONFIG_DIR_VAR: &str = "GENSOUND_CONFIG_DIR";
 
 /// The platform whose default settings folder applies.
 #[derive(Clone, Copy, Debug)]
@@ -35,17 +35,17 @@ impl Platform {
 }
 
 /// The Stable settings folder from the process environment, beside this executable: what
-/// `soundcraft-cli mcp` reads the app's agent settings and connection file from.
+/// `gensound-cli mcp` reads the app's agent settings and connection file from.
 pub fn config_dir() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok();
     config_dir_with(Platform::current(), |name| std::env::var_os(name), exe.as_deref().and_then(Path::parent))
 }
 
 /// The Stable settings folder, resolved from the variable lookup `env`. A nonempty
-/// `$SOUNDCRAFT_CONFIG_DIR` overrides the platform default and is the complete directory; no
+/// `$GENSOUND_CONFIG_DIR` overrides the platform default and is the complete directory; no
 /// application-name suffix is appended. An explicitly empty value means no settings folder instead
 /// of a fallback to a personal profile (the documented exception to RFC-0012 rule 1.7). Otherwise
-/// `portable.txt` beside the executable (in `exe_dir`) selects `<exe dir>/SoundCraftData`, when
+/// `portable.txt` beside the executable (in `exe_dir`) selects `<exe dir>/GenSoundData`, when
 /// that folder can be written (a read-only medium falls back to the platform default).
 pub fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> Option<PathBuf> {
     if let Some(dir) = env(CONFIG_DIR_VAR) {
@@ -59,10 +59,10 @@ pub fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString
         }
     }
     match platform {
-        Platform::Mac => env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/SoundCraft")),
-        Platform::Windows => env("APPDATA").map(|a| PathBuf::from(a).join("SoundCraft")),
+        Platform::Mac => env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/GenSound")),
+        Platform::Windows => env("APPDATA").map(|a| PathBuf::from(a).join("GenSound")),
         Platform::Other => {
-            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("soundcraft"))
+            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("gensound"))
         }
     }
 }

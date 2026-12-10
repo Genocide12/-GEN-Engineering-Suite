@@ -1,5 +1,5 @@
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 
@@ -9,7 +9,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 
 fn volume(s: &Session) -> f64 {
     let st = s.model.state();
-    st.bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).unwrap().volume).sum()
+    st.bodies.iter().map(|b| gensolid_kernel::measure(&b.body).unwrap().volume).sum()
 }
 
 /// A `side` x `side` plate, `thick` thick, and a sketch of the same square on its bottom face.
@@ -120,7 +120,7 @@ fn an_angle_driven_by_a_parameter_turns_the_grid_and_the_cut_follows() {
 #[test]
 fn the_command_help_reads_the_real_cap_and_names_the_diamond_layout() {
     let help = crate::cmd::find_command("solid.cell_grid").map(|c| c.params).unwrap_or_default();
-    assert!(help.contains(&format!("at most {} cells", solidcraft_doc::MAX_CUT_CELLS)), "{help}");
+    assert!(help.contains(&format!("at most {} cells", gensolid_doc::MAX_CUT_CELLS)), "{help}");
     assert!(!help.contains("10,000"), "{help}");
     assert!(help.contains("45 deg") && help.contains("diamond"), "{help}");
 }
@@ -271,14 +271,14 @@ fn a_grid_over_the_warning_size_says_it_is_slow() {
     run(&mut s, "sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [146, 122]}));
     run(&mut s, "sketch.finish", json!({}));
     let r = cut(&mut s, json!({"through_all": true, "size": 8, "web": 4, "anchor": [6, 6, 0]})).unwrap();
-    assert!(r["warning"].as_str().is_some_and(|w| w.contains("cells") && w.contains(&solidcraft_doc::SLOW_CUT_CELLS.to_string())), "{r}");
+    assert!(r["warning"].as_str().is_some_and(|w| w.contains("cells") && w.contains(&gensolid_doc::SLOW_CUT_CELLS.to_string())), "{r}");
 }
 
 #[test]
 fn more_cells_than_the_cap_are_refused_with_the_count_and_the_limit() {
     let mut s = plate(62.0, 3.0);
     let e = cut(&mut s, json!({"through_all": true, "size": 0.5, "web": 0.1})).unwrap_err().to_string();
-    assert!(e.contains(&solidcraft_doc::MAX_CUT_CELLS.to_string()) && e.contains("cells") && e.contains("larger cells"), "{e}");
+    assert!(e.contains(&gensolid_doc::MAX_CUT_CELLS.to_string()) && e.contains("cells") && e.contains("larger cells"), "{e}");
     assert!((volume(&s) - 62.0 * 62.0 * 3.0).abs() < 1e-6, "a refused grid cuts nothing");
 }
 
@@ -310,7 +310,7 @@ fn bad_parameters_are_refused_before_a_feature_is_made() {
     ] {
         assert!(cut(&mut s, p.clone()).is_err(), "{p}");
     }
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -360,7 +360,7 @@ fn raised_cells_stand_as_deep_as_depth_and_never_through_all() {
     let e = cut(&mut s, json!({"mode": "raised", "through_all": true})).unwrap_err().to_string();
     assert!(e.contains("through_all") && e.contains("depth"), "{e}");
     assert!(cut(&mut s, json!({"mode": "raised"})).is_err(), "raised needs a depth");
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
     // Symmetric: half the depth each side of the plane, so half of it stands outside the plate.
     cut(&mut s, json!({"mode": "raised", "depth": 2, "direction": "symmetric"})).unwrap();
     assert!((volume(&s) - (62.0 * 62.0 * 3.0 + 25.0 * 100.0)).abs() < 1e-6, "{}", volume(&s));
@@ -385,7 +385,7 @@ fn two_plates(a: f64, b_from: f64) -> Session {
 fn volume_of(s: &Session, name: &str) -> f64 {
     let st = s.model.state();
     let b = st.bodies.iter().find(|b| b.name == name).unwrap_or_else(|| panic!("no body {name}"));
-    solidcraft_kernel::measure(&b.body).unwrap().volume
+    gensolid_kernel::measure(&b.body).unwrap().volume
 }
 
 #[test]
@@ -412,7 +412,7 @@ fn a_raised_cell_that_bridges_two_plates_joins_them() {
 
 /// Cuts grids of square cells (10 mm on a 12 mm pitch) through a 3 mm plate, from 250 to 1000
 /// cells (a tool of more than 1024 cells fails in the kernel: 39 x 38 ended in "shell count"), and prints what each took. Cells are whole, so a `cols` x `rows` plate cuts exactly that many.
-/// Run by hand, on a quiet machine: `cargo test --profile ci -p solidcraft-engine cell_grid_speed -- --ignored --nocapture`.
+/// Run by hand, on a quiet machine: `cargo test --profile ci -p gensolid-engine cell_grid_speed -- --ignored --nocapture`.
 /// `CELL_GRID_SPEED=cols x rows,...` (for example `16x16,45x44`) picks other grids.
 #[test]
 #[ignore = "timing: run by hand"]
@@ -438,7 +438,7 @@ fn cell_grid_speed() {
 }
 
 /// Cuts hexagons of 5 mm through a 3 mm plate, from a few to about 300, and prints what it took.
-/// Run by hand, on a quiet machine: `cargo test --profile ci -p solidcraft-engine cell_grid_hex_speed -- --ignored --nocapture`.
+/// Run by hand, on a quiet machine: `cargo test --profile ci -p gensolid-engine cell_grid_hex_speed -- --ignored --nocapture`.
 #[test]
 #[ignore = "timing: run by hand"]
 fn cell_grid_hex_speed() {
@@ -461,7 +461,7 @@ fn a_grid_over_the_old_cap_is_cut_and_one_over_the_cap_is_refused() {
     cut(&mut s, json!({"through_all": true})).unwrap();
     assert!((volume(&s) - (192.0 * 192.0 * 3.0 - 256.0 * 100.0 * 3.0)).abs() < 1e-6, "{}", volume(&s));
 
-    let over = solidcraft_doc::MAX_CUT_CELLS + 1;
+    let over = gensolid_doc::MAX_CUT_CELLS + 1;
     let len = 12.0 * over as f64;
     let mut s = crate::session();
     run(&mut s, "solid.box", json!({"length": len, "width": 12, "height": 3, "body_name": "Plate"}));
@@ -469,7 +469,7 @@ fn a_grid_over_the_old_cap_is_cut_and_one_over_the_cap_is_refused() {
     run(&mut s, "sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [len, 12]}));
     run(&mut s, "sketch.finish", json!({}));
     let e = cut(&mut s, json!({"through_all": true})).unwrap_err().to_string();
-    assert!(e.contains(&format!("{over} cells")) && e.contains(&solidcraft_doc::MAX_CUT_CELLS.to_string()), "{e}");
+    assert!(e.contains(&format!("{over} cells")) && e.contains(&gensolid_doc::MAX_CUT_CELLS.to_string()), "{e}");
 }
 
 #[test]
@@ -569,9 +569,9 @@ fn with(mut base: Value, extra: Value) -> Value {
     base
 }
 
-fn cell_grid_clip(s: &Session) -> Option<solidcraft_feature_cell_grid::data::Clip> {
+fn cell_grid_clip(s: &Session) -> Option<gensolid_feature_cell_grid::data::Clip> {
     s.doc.features.iter().find_map(|f| match &f.kind {
-        solidcraft_doc::FeatureKind::CellGrid { clip, .. } => Some(*clip),
+        gensolid_doc::FeatureKind::CellGrid { clip, .. } => Some(*clip),
         _ => None,
     })
 }
@@ -589,7 +589,7 @@ fn a_sketched_l_cell_cut_on_a_staggered_lattice_removes_exactly_its_volume() {
     sketched(&mut s, json!({"depth": 1.5})).unwrap();
     let expect = 100.0 * 100.0 * 3.0 - 25.0 * l_area() * 1.5;
     assert!((volume(&s) - expect).abs() < 1e-3, "{} vs {expect}", volume(&s));
-    assert_eq!(cell_grid_clip(&s), Some(solidcraft_feature_cell_grid::data::Clip::Whole), "a sketched cell defaults to whole");
+    assert_eq!(cell_grid_clip(&s), Some(gensolid_feature_cell_grid::data::Clip::Whole), "a sketched cell defaults to whole");
 }
 
 #[test]
@@ -631,7 +631,7 @@ fn a_cell_sketch_must_hold_exactly_one_closed_profile() {
     run(&mut s, "sketch.finish", json!({}));
     let e = sketched(&mut s, json!({"depth": 1, "cell_sketch": "Open"})).unwrap_err().to_string();
     assert!(e.contains("Open"), "{e}");
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -649,7 +649,7 @@ fn a_cell_sketch_bounded_by_an_ellipse_or_a_spline_is_refused_naming_the_curve_k
     run(&mut s, "sketch.finish", json!({}));
     let e = sketched(&mut s, json!({"depth": 1, "cell_sketch": "Blob"})).unwrap_err().to_string();
     assert!(e.contains("Blob") && e.contains("a spline"), "{e}");
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -690,7 +690,7 @@ fn a_pitch_too_tight_for_the_cell_and_the_web_is_refused_as_a_layout() {
     // A pitch smaller than the cell's width overlaps outright.
     let e = sketched(&mut s, json!({"depth": 1, "pitch_x": 5, "pitch_y": 40, "stagger": 0})).unwrap_err().to_string();
     assert!(e.contains("the layout"), "{e}");
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -701,7 +701,7 @@ fn snap_is_refused_for_a_sketched_cell_and_free_is_allowed() {
         assert!(e.contains("snap") && e.contains("whole or free"), "{p}: {e}");
     }
     sketched(&mut s, json!({"depth": 1, "clip": "free"})).unwrap();
-    assert_eq!(cell_grid_clip(&s), Some(solidcraft_feature_cell_grid::data::Clip::Free));
+    assert_eq!(cell_grid_clip(&s), Some(gensolid_feature_cell_grid::data::Clip::Free));
     // No cell of this lattice crosses the field's edge, so free keeps the same 25 whole cells.
     assert!((volume(&s) - (100.0 * 100.0 * 3.0 - 25.0 * l_area())).abs() < 1e-3, "{}", volume(&s));
 }
@@ -774,7 +774,7 @@ fn hostile_sketched_cell_parameters_are_refused_without_a_feature() {
     ] {
         assert!(sketched(&mut s, with(json!({"depth": 1}), p.clone())).is_err(), "{p}");
     }
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -801,7 +801,7 @@ fn the_voronoi_parameters_are_refused_with_any_other_shape() {
     let e = s.execute("solid.cell_grid", &p).unwrap_err().to_string();
     assert!(e.contains("`seed` is for `shape: voronoi`"), "{e}");
     assert!((volume(&s) - 62.0 * 62.0 * 3.0).abs() < 1e-6, "a refused grid cuts nothing");
-    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })));
+    assert!(s.doc.features.iter().all(|f| !matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })));
 }
 
 #[test]
@@ -820,7 +820,7 @@ fn voronoi_cells_take_their_three_parameters() {
         .doc
         .features
         .iter()
-        .any(|f| matches!(&f.kind, solidcraft_doc::FeatureKind::CellGrid { seed: Some(_), irregularity: Some(_), corner_radius: Some(_), .. }));
+        .any(|f| matches!(&f.kind, gensolid_doc::FeatureKind::CellGrid { seed: Some(_), irregularity: Some(_), corner_radius: Some(_), .. }));
     assert!(kept, "the feature keeps the three values");
 }
 
@@ -848,11 +848,11 @@ fn adding_the_voronoi_parameters_keeps_the_margin_and_depth_names() {
     let mut s = plate(62.0, 3.0);
     cut(&mut s, json!({"depth": 1.5, "margin": 1, "shape": "voronoi"})).unwrap();
     let names = |s: &Session| -> std::collections::BTreeMap<&'static str, String> {
-        let f = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })).unwrap();
+        let f = s.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })).unwrap();
         f.kind.inputs().into_iter().zip(&f.param_names).map(|((label, _, _), name)| (label, name.clone())).collect()
     };
     let before = names(&s);
-    let grid = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::CellGrid { .. })).unwrap().name.clone();
+    let grid = s.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::CellGrid { .. })).unwrap().name.clone();
     let params = json!({"sketch": "Field", "shape": "voronoi", "size": 10, "web": 2, "clip": "whole", "anchor": [6, 6, 0],
         "depth": 1.5, "margin": 1, "seed": 7, "irregularity": 0.4, "corner_radius": "0.5 mm"});
     run(&mut s, "timeline.redefine", json!({"feature": grid, "command": "solid.cell_grid", "params": params}));

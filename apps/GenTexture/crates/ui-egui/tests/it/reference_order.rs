@@ -1,23 +1,23 @@
 //! The order of the menus, the tool shelf and the right bar, and what is enabled with no project open,
-//! follow the reference app's measured layout. Items TextureCraft has no equivalent of are absent.
+//! follow the reference app's measured layout. Items GenTexture has no equivalent of are absent.
 
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_engine::Session;
+use gentexture_ui_egui::{GenTextureApp, menus};
 
-fn harness(session: Session) -> Harness<'static, TextureCraftApp> {
+fn harness(session: Session) -> Harness<'static, GenTextureApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness
 }
 
-fn buttons_in(harness: &Harness<'static, TextureCraftApp>, x: std::ops::Range<f32>) -> Vec<(f32, String, bool)> {
+fn buttons_in(harness: &Harness<'static, GenTextureApp>, x: std::ops::Range<f32>) -> Vec<(f32, String, bool)> {
     let mut found: Vec<(f32, String, bool)> = harness
         .get_all_by_role(Role::Button)
         .filter(|button| x.contains(&button.rect().min.x))
@@ -126,7 +126,7 @@ fn the_blank_screen_menus_match_the_measured_enabled_states() {
 
 #[test]
 fn opening_a_project_enables_the_same_items() {
-    let harness = harness(texturecraft_engine::sample_session(256, 64).unwrap());
+    let harness = harness(gentexture_engine::sample_session(256, 64).unwrap());
     let app = harness.state();
     for id in [
         "file.close",

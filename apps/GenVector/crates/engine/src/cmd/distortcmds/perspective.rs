@@ -374,7 +374,7 @@ pub(super) fn persp_move(s: &mut Session, p: &Value) -> Result<Value> {
                 let h = g.homography_at(plane, depth)?;
                 let start = h.inverse()?.apply(from)?;
                 let delta = g.plane_delta(plane, depth, from, to)?;
-                h.apply(start + vectorcraft_tools::distort::perspective::constrain_move_delta(delta).1)
+                h.apply(start + genvector_tools::distort::perspective::constrain_move_delta(delta).1)
             })
             .unwrap_or(to)
     } else {
@@ -392,7 +392,7 @@ pub(super) fn persp_move(s: &mut Session, p: &Value) -> Result<Value> {
     let snapped = move |pl: Plane, raw: craft_geom::Vec2| {
         let raw = fix.filter(|f| f.0 == pl).map_or(raw, |f| f.1);
         let (direction, dv) =
-            if constrain { vectorcraft_tools::distort::perspective::constrain_move_delta(raw) } else { (craft_geom::Vec2::ZERO, raw) };
+            if constrain { genvector_tools::distort::perspective::constrain_move_delta(raw) } else { (craft_geom::Vec2::ZERO, raw) };
         dv + fix.filter(|f| f.0 == pl).map_or(craft_geom::Vec2::ZERO, |f| {
             if !constrain {
                 return f.2;

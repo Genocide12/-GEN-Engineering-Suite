@@ -1,5 +1,5 @@
 //! Exact convex parallel boundaries with persistent extinct arc identities.
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::TAU;
 

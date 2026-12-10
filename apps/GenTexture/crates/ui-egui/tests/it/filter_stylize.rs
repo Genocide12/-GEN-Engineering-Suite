@@ -3,10 +3,10 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AnisotropicKuwahara, ColorMatch, Filter, HeightToNormal, LayerId, PbrValidate, SourceColorMode, TargetColorMode, ValidationMode,
 };
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::filter_support::{TALL_WINDOW_HEIGHT, WINDOW_HEIGHT, along, app_with, click_at, filter_of, lowest, pick, undo_depth};
 
@@ -116,7 +116,7 @@ fn height_to_normal_rows() {
 }
 
 /// The Color Match settings effect `effect` holds now
-fn color_match_of(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> ColorMatch {
+fn color_match_of(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> ColorMatch {
     let Filter::ColorMatch(matcher) = filter_of(harness, effect) else { panic!("still Color Match") };
     matcher
 }
@@ -127,7 +127,7 @@ fn color_match_rows() {
     let (mut harness, effect) = app_with("colorMatch", "content", TALL_WINDOW_HEIGHT);
 
     // Target Color Mode's control: its switch's segment, or its list where the words don't fit
-    let target_mode = |harness: &Harness<'_, TextureCraftApp>, shown: &str| {
+    let target_mode = |harness: &Harness<'_, GenTextureApp>, shown: &str| {
         harness
             .query_all_by(|node| matches!(node.role(), Role::RadioButton | Role::ComboBox) && node.label().as_deref() == Some(shown))
             .map(|node| node.rect())

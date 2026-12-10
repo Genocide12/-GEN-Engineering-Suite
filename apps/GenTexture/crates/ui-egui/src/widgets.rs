@@ -321,7 +321,7 @@ impl IconButtonStyle {
     }
 }
 
-/// An icon-only button painted in TextureCraft's own colours. The label is its accessible name; the caller paints
+/// An icon-only button painted in GenTexture's own colours. The label is its accessible name; the caller paints
 /// the icon, attaches a tooltip and acts on the response. Selection is the caller's.
 struct IconButton<'a> {
     label: &'a str,
@@ -549,7 +549,7 @@ pub fn chip(ui: &mut Ui, text: &str, on: bool) -> Response {
 /// the color changed.
 pub fn color_swatch(ui: &mut Ui, id: &str, linear: &mut [f32; 3], width: f32) -> bool {
     let tk = Tokens::get(ui.ctx());
-    let srgb = linear.map(|v| (texturecraft_engine::texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
+    let srgb = linear.map(|v| (gentexture_engine::texel::linear_to_srgb(v) * 255.0 + 0.5) as u8);
     let mut c = Color32::from_rgb(srgb[0], srgb[1], srgb[2]);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
     ui.painter().rect(rect, 4.0, c, Stroke::new(1.0, tk.field_border), egui::StrokeKind::Inside);
@@ -562,7 +562,7 @@ pub fn color_swatch(ui: &mut Ui, id: &str, linear: &mut [f32; 3], width: f32) ->
     egui::Popup::from_response(&resp).id(popup).open_memory(None).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         // Wider than the R, G, B row at any value, so the popup keeps one size and place.
         if color_picker(ui, popup.with("picker"), &mut c, 275.0) {
-            let lin = [c.r(), c.g(), c.b()].map(|v| texturecraft_engine::texel::srgb_to_linear(v as f32 / 255.0));
+            let lin = [c.r(), c.g(), c.b()].map(|v| gentexture_engine::texel::srgb_to_linear(v as f32 / 255.0));
             *linear = lin;
             changed = true;
         }

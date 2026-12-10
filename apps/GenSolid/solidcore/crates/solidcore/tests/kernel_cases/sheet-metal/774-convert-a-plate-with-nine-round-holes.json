@@ -8,8 +8,8 @@
     "method": "the plate keeps its thickness 2: V = (30*30 - 9*pi*2^2)*2 = 1800 - 72*pi",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#774",
-      "tangency-labs/solidcraft#977"
+      "tangency-labs/gensolid#774",
+      "tangency-labs/gensolid#977"
     ],
     "volume_mm3": 1573.805328941535,
     "what": "a 30 x 30 x 2 plate with nine 4 mm holes converted to sheet metal (refused as not a plate of even thickness: the holes were read as polygons)"
@@ -40,8 +40,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#774",
-    "tangency-labs/solidcraft#977"
+    "tangency-labs/gensolid#774",
+    "tangency-labs/gensolid#977"
   ],
   "traced_ops": [
     "extrude",
@@ -275,6 +275,6 @@
   "ungraded": [],
   "what": "a 30 x 30 x 2 plate with nine 4 mm holes converted to sheet metal (refused as not a plate of even thickness: the holes were read as polygons)",
   "why_not": [
-    "body \"Plate\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Plate\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

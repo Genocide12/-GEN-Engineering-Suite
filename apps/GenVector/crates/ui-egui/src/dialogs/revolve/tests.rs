@@ -2,17 +2,17 @@
 use craft::ui::patterns::form_dialogs::FieldValue;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use serde_json::{Value, json};
-use vectorcraft_effects::{CLASSIC_EXTRUDE, CLASSIC_REVOLVE, CLASSIC_ROTATE, EXTRUDE, INFLATE, REVOLVE, ROTATE, ROTATION_PRESETS, merged_params};
-use vectorcraft_engine::Session;
+use genvector_effects::{CLASSIC_EXTRUDE, CLASSIC_REVOLVE, CLASSIC_ROTATE, EXTRUDE, INFLATE, REVOLVE, ROTATE, ROTATION_PRESETS, merged_params};
+use genvector_engine::Session;
 
 use super::super::effect;
 use super::super::three_d::tests_support::ThreeD;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 const SQUARE: &str = "M100 100 L200 100 L200 200 L100 200 Z";
 
-fn app_with(d: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(d: &str) -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":300,"height":300})).unwrap();
     app.run("path.create", json!({"d": d})).unwrap();
     app.run("paint.setFill", json!({"color":"#338ad6"})).unwrap();
@@ -20,7 +20,7 @@ fn app_with(d: &str) -> VectorcraftApp {
 }
 
 /// The dialog `effect.dialog` opens with `p` over `app`'s document.
-fn opened(app: VectorcraftApp, p: Value) -> ThreeD {
+fn opened(app: GenVectorApp, p: Value) -> ThreeD {
     let mut h = ThreeD::new(app);
     // The first frames give the app its window.
     h.settle();
@@ -43,8 +43,8 @@ fn drawn(d: &str, effect: &str) -> ThreeD {
 }
 
 /// An app with a one-surface symbol "Mark" and a path drawn from `d`, selected.
-fn with_symbol(d: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn with_symbol(d: &str) -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":300,"height":300})).unwrap();
     let mark = app.run("path.create", json!({"d":"M250 250L260 250L260 270L250 270Z"})).unwrap()["id"].clone();
     app.run("threeD.addGraphic", json!({"name":"Mark","ids":[mark]})).unwrap();
@@ -52,12 +52,12 @@ fn with_symbol(d: &str) -> VectorcraftApp {
     app
 }
 
-fn doc(h: &ThreeD) -> std::sync::Arc<vectorcraft_doc::Document> {
+fn doc(h: &ThreeD) -> std::sync::Arc<genvector_doc::Document> {
     h.app().session.doc().unwrap().doc.clone()
 }
 
 /// The document as the dialog found it: the snapshot of the interaction its preview runs in, else the document.
-fn source(h: &ThreeD) -> std::sync::Arc<vectorcraft_doc::Document> {
+fn source(h: &ThreeD) -> std::sync::Arc<genvector_doc::Document> {
     let app = h.app();
     let state = app.session.doc().unwrap();
     state.interaction.as_ref().map_or_else(|| state.doc.clone(), |it| it.doc.clone())
@@ -74,8 +74,8 @@ fn undo(h: &ThreeD) {
     h.app().run("edit.undo", json!({})).unwrap();
 }
 
-fn maps(h: &ThreeD) -> Vec<vectorcraft_effects::SurfaceMap> {
-    vectorcraft_effects::surface_maps(&json!({"mapArt": h.json("mapArt")}))
+fn maps(h: &ThreeD) -> Vec<genvector_effects::SurfaceMap> {
+    genvector_effects::surface_maps(&json!({"mapArt": h.json("mapArt")}))
 }
 
 fn number(h: &ThreeD, key: &str) -> f64 {
@@ -164,7 +164,7 @@ fn map_art_maps_a_symbol_onto_a_surface_of_extrude_and_bevel_classic() {
     let app = h.app();
     let state = app.session.doc().unwrap();
     let params = &state.doc.node(state.selection.objects[0]).unwrap().appearance.effects[0].params;
-    assert_eq!(vectorcraft_effects::surface_maps(params).len(), 1, "{params}");
+    assert_eq!(genvector_effects::surface_maps(params).len(), 1, "{params}");
     assert!(params.get("__mapArt").is_none() && params.get("__mapSurface").is_none(), "the dialog's own state stays out of the effect");
 }
 
@@ -178,7 +178,7 @@ fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
     use super::super::three_d;
     use crate::tests::panel_harness::Panel;
 
-    fn whole_frame(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn whole_frame(app: &mut GenVectorApp, ui: &mut egui::Ui) {
         app.tick(ui.ctx());
         app.ui(ui);
     }
@@ -205,7 +205,7 @@ fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
         (maps, app.session.doc().unwrap().doc.clone())
     };
     let before = state(&panel);
-    assert!(vectorcraft_effects::surface_maps(&json!({"mapArt": before.0})).is_empty(), "no surface has a map yet");
+    assert!(genvector_effects::surface_maps(&json!({"mapArt": before.0})).is_empty(), "no surface has a map yet");
     panel.click_role("Symbol", Role::COMBO_BOX);
     panel.key(Key::ArrowDown, Modifiers::NONE);
     settle(&mut panel);
@@ -219,7 +219,7 @@ fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
     panel.key(Key::Enter, Modifiers::NONE);
     settle(&mut panel);
     assert!(panel.app().three_d_dialog.is_some(), "Enter in the list keeps the dialog open");
-    let maps = vectorcraft_effects::surface_maps(&json!({"mapArt": state(&panel).0}));
+    let maps = genvector_effects::surface_maps(&json!({"mapArt": state(&panel).0}));
     assert_eq!(maps.iter().map(|m| (m.surface, m.symbol.as_str())).collect::<Vec<_>>(), [(1, "Mark")], "Enter maps the symbol");
 }
 
@@ -254,7 +254,7 @@ fn map_art_surface_preview_takes_the_themes_plot_size() {
 
 #[test]
 fn map_art_maps_no_more_surfaces_than_an_object_takes() {
-    let max = vectorcraft_effects::MAX_MAPS;
+    let max = genvector_effects::MAX_MAPS;
     // A star with 36 points has 72 corners, so its solid has two caps and 72 walls.
     let corners: Vec<String> = (0..72)
         .map(|i| {
@@ -278,7 +278,7 @@ fn map_art_maps_no_more_surfaces_than_an_object_takes() {
 
 #[test]
 fn map_art_surfaces_follow_the_active_document() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     for d in ["M50 50L150 50L150 150L50 150Z", "M50 50L80 50L80 200L50 200Z"] {
         app.run("file.new", json!({"width":300,"height":300})).unwrap();
         app.run("path.create", json!({"d": d})).unwrap();
@@ -311,7 +311,7 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
     let gradients = |h: &ThreeD| {
         let app = h.app();
         let state = app.session.doc().unwrap();
-        let art = vectorcraft_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap();
+        let art = genvector_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap();
         let mut count = 0;
         art.walk(&mut |face| {
             count += face
@@ -319,7 +319,7 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
                 .items
                 .iter()
                 .filter(
-                    |item| matches!(item, vectorcraft_doc::AppearanceItem::Fill(f) if matches!(f.paint, vectorcraft_doc::color::Paint::Gradient(_))),
+                    |item| matches!(item, genvector_doc::AppearanceItem::Fill(f) if matches!(f.paint, genvector_doc::color::Paint::Gradient(_))),
                 )
                 .count();
         });
@@ -343,9 +343,9 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
             let app = h.app();
             let state = app.session.doc().unwrap();
             let node = state.doc.node(state.selection.objects[0]).unwrap();
-            let loaded = vectorcraft_format::load(&vectorcraft_format::save(&state.doc, false)).unwrap();
+            let loaded = genvector_format::load(&genvector_format::save(&state.doc, false)).unwrap();
             assert!(!node.appearance.effects[0].params.as_object().unwrap().contains_key("smoothShading"));
-            assert_eq!(vectorcraft_effects::revolve_art(loaded.node(node.id).unwrap()), vectorcraft_effects::revolve_art(node));
+            assert_eq!(genvector_effects::revolve_art(loaded.node(node.id).unwrap()), genvector_effects::revolve_art(node));
             drop(app);
             undo(&h);
         } else {
@@ -361,7 +361,7 @@ fn advanced_visibility_option_is_saved_resettable_and_leaves_preview_geometry_co
     let art = |h: &ThreeD| {
         let app = h.app();
         let state = app.session.doc().unwrap();
-        vectorcraft_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap()
+        genvector_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap()
     };
     let before = art(&h);
     h.set("expandVisibleOnly", json!(false));
@@ -372,7 +372,7 @@ fn advanced_visibility_option_is_saved_resettable_and_leaves_preview_geometry_co
     h.ok();
     let app = h.app();
     let state = app.session.doc().unwrap();
-    let loaded = vectorcraft_format::load(&vectorcraft_format::save(&state.doc, false)).unwrap();
+    let loaded = genvector_format::load(&genvector_format::save(&state.doc, false)).unwrap();
     assert_eq!(loaded.node(state.selection.objects[0]).unwrap().appearance.effects[0].params["expandVisibleOnly"], json!(true));
 }
 
@@ -456,7 +456,7 @@ fn the_bevel_reset_restores_the_bevel_settings_and_keeps_the_others() {
     h.set("__page", json!("object"));
     // PLAN: assumed the button's name "Reset" (the bevel group's)
     h.press("Reset");
-    let defaults = vectorcraft_effects::default_params(EXTRUDE).unwrap();
+    let defaults = genvector_effects::default_params(EXTRUDE).unwrap();
     let fields = h.fields();
     for key in ["bevel", "bevelWidth", "bevelHeight", "bevelRepeat", "bevelSpace", "bevelInside", "bevelBothSides"] {
         assert!(same(&h.json(key), &defaults[key]), "reset: {key}");
@@ -492,7 +492,7 @@ fn the_bevel_heading_is_a_section_between_cap_and_bevel_shape() {
 fn the_bevel_repeat_and_the_revolve_segments_show_no_unit() {
     use craft::ui::patterns::form_dialogs::DialogFields;
     use craft::ui::runtime::env::UnitKind;
-    let app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let app = GenVectorApp::new(Session::new(), crate::Services::default());
     let unit = |effect: &str, page: &str, key: &str| {
         let data = super::super::three_d::data(&app, Some(effect), &serde_json::Map::new());
         let mut fields = DialogFields::new();
@@ -510,8 +510,8 @@ fn the_bevel_repeat_and_the_revolve_segments_show_no_unit() {
 fn the_3d_length_rows_show_the_document_unit() {
     use craft::ui::patterns::form_dialogs::DialogFields;
     use craft::ui::runtime::env::UnitKind;
-    use vectorcraft_doc::Unit;
-    let app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    use genvector_doc::Unit;
+    let app = GenVectorApp::new(Session::new(), crate::Services::default());
     let unit = |general: Unit, effect: &str, page: &str, key: &str| {
         let mut data = super::super::three_d::data(&app, Some(effect), &serde_json::Map::new());
         data.unit = general;
@@ -557,7 +557,7 @@ fn a_3d_dialog_in_a_millimeters_document_shows_its_lengths_in_millimeters() {
         (REVOLVE, "rotation", "offset", "Offset"),
     ];
     for (effect, page, key, name) in rows {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width":300,"height":300,"units":"Millimeters"})).unwrap();
         app.run("path.create", json!({"d": SQUARE})).unwrap();
         let mut h = opened(app, json!({"effect": effect, "item": null}));

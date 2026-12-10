@@ -8,12 +8,12 @@
 //! them).
 
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::cmd::flatten::{PRESET_EXTS, PRESET_FORMAT};
-use vectorcraft_engine::cmd::{FlattenOptions, FlattenerPreset};
+use genvector_engine::cmd::flatten::{PRESET_EXTS, PRESET_FORMAT};
+use genvector_engine::cmd::{FlattenOptions, FlattenerPreset};
 
 use super::preset_manager::{self, Detail, ManagerAction, ManagerEvent, ManagerRow, Source};
 use super::{flatten, form};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog key of Transparency Flattener Presets.
 const KEY: &str = "flattenerPresets";
@@ -32,25 +32,25 @@ pub(super) static SOURCE: Source = Source {
 };
 
 /// Open the presets manager on `selected` (default: the first preset), showing its name and options.
-pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
+pub fn open(app: &mut GenVectorApp, selected: Option<&str>) {
     let first = FlattenOptions::preset_label(FlattenOptions::PRESETS[0]).unwrap_or_default();
     preset_manager::open(app, &SOURCE, selected.unwrap_or(first));
 }
 
 /// The presets, the built-in ones first.
-fn rows(app: &VectorcraftApp) -> Vec<ManagerRow> {
+fn rows(app: &GenVectorApp) -> Vec<ManagerRow> {
     let built_ins = FlattenOptions::PRESETS.len();
     app.session.flattener_presets().iter().enumerate().map(|(i, preset)| ManagerRow::new(preset.name.clone(), i < built_ins)).collect()
 }
 
 /// The stored preset `name`.
-fn stored(app: &VectorcraftApp, name: &str) -> Value {
+fn stored(app: &GenVectorApp, name: &str) -> Value {
     let found = app.session.flattener_presets().into_iter().find(|preset| preset.name == name);
     found.and_then(|preset| serde_json::to_value(preset).ok()).unwrap_or_default()
 }
 
 /// The details of the preset `name`: its options, read only on a built-in preset.
-fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
+fn detail(app: &GenVectorApp, name: &str) -> Vec<Detail> {
     let presets = app.session.flattener_presets();
     let Some((at, preset)) = presets.iter().enumerate().find(|(_, preset)| preset.name == name) else { return Vec::new() };
     let built_in = at < FlattenOptions::PRESETS.len();
@@ -71,14 +71,14 @@ fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
 }
 
 /// The saved or built-in preset `name`, with whether it is a built-in one.
-fn find(app: &VectorcraftApp, name: &str) -> Option<(FlattenerPreset, bool)> {
+fn find(app: &GenVectorApp, name: &str) -> Option<(FlattenerPreset, bool)> {
     let presets = app.session.flattener_presets();
     let (at, preset) = presets.into_iter().enumerate().find(|(_, preset)| preset.name == name)?;
     Some((preset, at < FlattenOptions::PRESETS.len()))
 }
 
 /// Carries out `event` on the preset `current`.
-fn run(app: &mut VectorcraftApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
+fn run(app: &mut GenVectorApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
     let select = |saved: Value| saved["name"].as_str().map(str::to_owned);
     match event {
         ManagerEvent::Select(_) | ManagerEvent::Action(ManagerAction::Edit) => Ok(None),
@@ -110,41 +110,41 @@ fn run(app: &mut VectorcraftApp, event: &ManagerEvent, current: &str) -> Result<
 mod tests {
     use super::*;
     use craft::ui::dialog::{StackDialog as _, dialog_id};
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     use super::super::preset_manager::PresetManager;
 
     /// An app with a window, whose dialog host the manager opens on.
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> GenVectorApp {
+        crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()))
     }
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &GenVectorApp) -> egui::Context {
         app.ui_ctx.clone().expect("a window")
     }
 
-    fn host(app: &VectorcraftApp) -> craft::ui::shell::WindowDialogs {
+    fn host(app: &GenVectorApp) -> craft::ui::shell::WindowDialogs {
         app.dialogs().expect("a window")
     }
 
     /// One app frame: the host's pump carries out what the manager queued, and answered panels are taken.
-    fn frame(app: &mut VectorcraftApp) {
+    fn frame(app: &mut GenVectorApp) {
         let ctx = ctx(app);
         crate::testing::app_frame(app, &ctx, egui::RawInput::default());
     }
 
     /// Press a manager button as the user does: the manager queues it and the pump carries it out.
-    fn press(app: &mut VectorcraftApp, action: ManagerAction) {
+    fn press(app: &mut GenVectorApp, action: ManagerAction) {
         host(app).with(|h| h.get_mut_by_id::<PresetManager>(dialog_id(KEY)).expect("manager is open").queue(ManagerEvent::Action(action)));
         frame(app);
     }
 
-    fn fields(app: &mut VectorcraftApp) -> Value {
+    fn fields(app: &mut GenVectorApp) -> Value {
         host(app).with(|h| h.get_by_id::<PresetManager>(dialog_id(KEY)).and_then(|m| m.json_fields())).expect("manager is open")
     }
 
     /// `ui.dialog.set` on the open manager, then a frame.
-    fn set(app: &mut VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set(app: &mut GenVectorApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = ctx(app);
         let set = host(app).with(|h| h.set_json_field(&ctx, dialog_id(KEY), field, value));
         frame(app);
@@ -186,14 +186,14 @@ mod tests {
 
     #[test]
     fn saved_presets_persist_with_the_ui_state_and_preferences_still_apply() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("flattener.presets.save", json!({"name": "Kept", "lineArtPpi": 600})).unwrap();
         // Preferences OK with saved presets around (they aren't preference fields).
         app.run("edit.preferences", json!({})).unwrap();
         crate::prefs_dialog::confirm(&mut app).unwrap();
         crate::prefs_dialog::snapshot(&mut app);
         let saved = serde_json::to_vec(&app.ui).unwrap();
-        let mut back = VectorcraftApp::new(Session::new(), Default::default());
+        let mut back = GenVectorApp::new(Session::new(), Default::default());
         back.ui = serde_json::from_slice::<crate::UiState>(&saved).unwrap().sanitized();
         crate::prefs_dialog::restore(&mut back);
         assert_eq!(back.session.prefs.flattener_presets, app.session.prefs.flattener_presets);
@@ -207,7 +207,7 @@ mod tests {
         let file = dir.join("mine.vcflattener").to_string_lossy().to_string();
         let services =
             crate::Services { write: Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string()))), ..Default::default() };
-        let mut app = VectorcraftApp::new(Session::new(), services);
+        let mut app = GenVectorApp::new(Session::new(), services);
         app.run("flattener.presets.save", json!({"name": "Mine", "balance": 20})).unwrap();
         // The scripted file service gives the app its window too.
         let picker = crate::tests::picks::scripted(&mut app);

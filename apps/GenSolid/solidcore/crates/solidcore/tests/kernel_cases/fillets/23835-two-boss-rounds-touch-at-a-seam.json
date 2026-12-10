@@ -443,7 +443,7 @@
   "outcome": "solid",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#23835"
+   "tangency-labs/gensolid#23835"
   ],
   "volume_mm3": 60799.48436557467,
   "what": "two R5 bosses from sketched circles at (-6, 0) and (6, 0) on the floor of a 40 x 24 x 5 pocket in a 90 x 90 x 8 plate, their feet rounded r 1: the rounds touch at (0, 0, 3), the seam vertex of the left boss's floor rail (its circle starts at angle 0) and the middle of the right one's",
@@ -461,7 +461,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#23835"
+  "tangency-labs/gensolid#23835"
  ],
  "ungraded": [],
  "what": "two R5 bosses from sketched circles at (-6, 0) and (6, 0) on the floor of a 40 x 24 x 5 pocket in a 90 x 90 x 8 plate, their feet rounded r 1: the rounds touch at (0, 0, 3), the seam vertex of the left boss's floor rail (its circle starts at angle 0) and the middle of the right one's",

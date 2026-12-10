@@ -1,6 +1,6 @@
 use super::*;
 
-impl EffectcraftApp {
+impl GenEffectApp {
     /// Feed this frame's share of the queued synthetic input (control channel `ui.click`,
     /// `ui.drag`…) into `raw_input`. Pointer events go one per frame so egui sees press → moves
     /// → release as a real gesture.
@@ -37,7 +37,7 @@ impl EffectcraftApp {
 
     /// Clear the single-pending-batch guard: a UI pass has applied the injected batch.
     ///
-    /// [`EffectcraftApp::draw`] calls this itself; harnesses that feed synthetic input
+    /// [`GenEffectApp::draw`] calls this itself; harnesses that feed synthetic input
     /// themselves (the headless kittest tests) call it after each pass they ran.
     pub fn mark_synthetic_applied(&mut self) {
         self.synthetic_in_flight_events.clear();
@@ -56,9 +56,9 @@ impl EffectcraftApp {
     }
 }
 
-impl EffectcraftApp {
+impl GenEffectApp {
     /// Input an agent queued that no UI pass has applied yet doesn't apply once agents may no
-    /// longer use EffectCraft, or the agent folders changed: only the agent's own events are
+    /// longer use GenEffect, or the agent folders changed: only the agent's own events are
     /// dropped (the person's queued input stays), and the agent's replies are answered with why.
     /// A gesture an applied batch started keeps its release, so no button stays down. The gate
     /// stays until that release and any batch already handed to egui have been applied.
@@ -77,7 +77,7 @@ impl EffectcraftApp {
         self.synthetic.drain(keep..end);
         self.agent_pending = keep;
         for waiter in self.agent_waiters.drain(..) {
-            let _ = waiter.send(serde_json::json!({"ok": false, "error": "agents may no longer use EffectCraft: the queued input was not applied"}));
+            let _ = waiter.send(serde_json::json!({"ok": false, "error": "agents may no longer use GenEffect: the queued input was not applied"}));
         }
         if keep == 0 && !self.agent_in_flight {
             self.agent_input = None;
@@ -87,7 +87,7 @@ impl EffectcraftApp {
     }
 
     /// Runs `f` as the person: without the gate and footage wrapper of an agent whose queued
-    /// input waits, both put back afterwards ([`effectcraft_engine::Session::without_gate`] for
+    /// input waits, both put back afterwards ([`geneffect_engine::Session::without_gate`] for
     /// what needs the whole app, such as a native-menu command).
     pub(crate) fn as_person<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
         let gate = self.session.command_gate.take();

@@ -69,6 +69,6 @@
   "ungraded": [],
   "what": "a 100 x 60 base flange, 2 mm sheet",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

@@ -10,7 +10,7 @@
     "method": "one trimmed face: A = 10*10 - 4*4 = 84; a sheet, so valid is false",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3912"
+      "tangency-labs/gensolid#3912"
     ],
     "valid": false,
     "what": "a 10 x 10 trimmed patch with a 4 x 4 square hole whose composite trim curve starts with a reversed piece: the hole stays a hole"
@@ -41,12 +41,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3912"
+    "tangency-labs/gensolid#3912"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a 10 x 10 trimmed patch with a 4 x 4 square hole whose composite trim curve starts with a reversed piece: the hole stays a hole",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

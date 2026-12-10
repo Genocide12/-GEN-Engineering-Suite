@@ -1,7 +1,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use texturecraft_engine::Session;
-use texturecraft_engine::bake::{HighPolyReach, high_poly_missed};
+use gentexture_engine::Session;
+use gentexture_engine::bake::{HighPolyReach, high_poly_missed};
 
 use super::cage_shell_key::CageShellKey;
 use crate::gpu::SceneSync;
@@ -69,7 +69,7 @@ impl ReachLink {
             self.reach.clear();
 
             let inputs: Vec<_> = (0..set_count).map(|texture_set| session.bake_cage_inputs(texture_set).ok().flatten()).collect();
-            self.job = Some(crate::spawn_worker("texturecraft-bake-reach", move || {
+            self.job = Some(crate::spawn_worker("gentexture-bake-reach", move || {
                 inputs.iter().map(|inputs| inputs.as_ref().and_then(|inputs| inputs.high_poly_reach().ok())).collect()
             }));
             (self.keys, self.high_id) = (keys, high_id);
@@ -98,9 +98,9 @@ mod tests {
     use super::*;
     use std::sync::{Arc, mpsc};
     use std::time::Duration;
-    use texturecraft_engine::bake::BakePaintMap;
-    use texturecraft_engine::core::BakePaintTarget;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::bake::BakePaintMap;
+    use gentexture_engine::core::BakePaintTarget;
+    use gentexture_engine::geom::primitives;
 
     #[test]
     fn switching_projects_waits_for_old_work_and_discards_its_result() {

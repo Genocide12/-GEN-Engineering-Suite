@@ -7,14 +7,14 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::app::framework::BuildApp as _;
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
-fn new_app() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn new_app() -> Box<GenPhotoApp> {
+    GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default())
 }
 
 /// The options bar of `tool` over a new document, with the marquee's Style and pair set to `style`, `w` and `h`.

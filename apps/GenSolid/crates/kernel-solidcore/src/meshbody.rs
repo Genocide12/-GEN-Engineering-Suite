@@ -1,12 +1,12 @@
 //! Mesh bodies: triangles without a B-rep (imported 3MF/STL). They render, measure, move and
 //! export; B-rep features refuse them.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use solidcore_record::Vec3;
-use solidcraft_geom::Mesh;
+use gensolid_geom::Mesh;
 
 use crate::body::Body;
 use crate::{KernelError, Result};
@@ -57,7 +57,7 @@ impl TriMesh {
     }
 
     /// Measured properties of a mesh body.
-    pub(crate) fn measure(&self) -> (solidcraft_geom::MeshMeasure, solidcraft_geom::Aabb3) {
+    pub(crate) fn measure(&self) -> (gensolid_geom::MeshMeasure, gensolid_geom::Aabb3) {
         let m = self.to_mesh();
         (m.measure(), m.bounds())
     }
@@ -124,7 +124,7 @@ pub fn reduce_mesh(body: &Body, target: usize) -> Result<(Body, usize)> {
     let points: Vec<[f64; 3]> = positions.iter().map(|p| [p.x, p.y, p.z]).collect();
     let normals: Vec<[f64; 3]> = body.triangle_corner_normals().unwrap_or_default().iter().flatten().map(|n| [n.x, n.y, n.z]).collect();
     let run = || solidcore_ops::reduce_mesh(&points, triangles.as_flattened(), (!normals.is_empty()).then_some(normals.as_slice()), target);
-    let reduction = match solidcraft_smlib::stop::token() {
+    let reduction = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, run),
         None => run(),
     }
@@ -164,7 +164,7 @@ fn build_mesh(
     normals: impl ExactSizeIterator<Item = [Vec3; 3]> + Clone,
     fan_diagonals: &[[u32; 2]],
 ) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "mesh_body");
+    let _span = gensolid_profile::span("kernel", "mesh_body");
     weld_mesh(positions, triangles, normals, fan_diagonals).and_then(finish_mesh)
 }
 
@@ -287,7 +287,7 @@ impl Body {
     /// Make a flat imported body and the same source with shared vertex indices. The source
     /// retains its facet order and winding, so it can be rebuilt or shaded the usual way.
     pub fn from_packed_flat_mesh_indexed(positions: std::sync::Arc<[f64]>, triangles: std::sync::Arc<[u32]>) -> Result<(Self, Vec<f64>, Vec<u32>)> {
-        let _span = solidcraft_profile::span("kernel", "mesh_body");
+        let _span = gensolid_profile::span("kernel", "mesh_body");
         let mesh = weld_mesh(positions.as_chunks::<3>().0.iter().copied().map(Vec3::from), triangles.as_chunks::<3>().0, std::iter::empty(), &[])?;
         drop(positions);
         drop(triangles);
@@ -376,7 +376,7 @@ mod reduction_tests {
         let stop = crate::Stop::new();
         stop.stop();
         let typed = stop.within(|| {
-            let token = solidcraft_smlib::stop::token().unwrap();
+            let token = gensolid_smlib::stop::token().unwrap();
             solidcore_ops::cancel::within(&token, || {
                 solidcore_ops::reduce_mesh(
                     &[[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 2.0, 0.0], [0.0, 2.0, 0.0], [1.0, 1.0, 0.0]],

@@ -9,7 +9,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, ParamDi
 use egui::Context;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 // PLAN: assumed `crate::dialogs::preview::LivePreview` (widgets-w11 owns wg.A20, the module is not given)
 use crate::dialogs::preview::LivePreview;
 
@@ -31,7 +31,7 @@ pub(crate) struct Spec {
 }
 
 impl Spec {
-    fn params(&self, app: &VectorcraftApp, fields: &DialogFields) -> Result<Value, String> {
+    fn params(&self, app: &GenVectorApp, fields: &DialogFields) -> Result<Value, String> {
         let mut params = (self.params)(fields);
         if self.command == "addon.arrange.artboardGuides" {
             super::arrange::resolve_guides_artboard(app, &mut params)?;
@@ -63,23 +63,23 @@ struct Open {
 }
 
 impl Open {
-    fn on_document(self, app: &VectorcraftApp) -> bool {
+    fn on_document(self, app: &GenVectorApp) -> bool {
         self.document == active_document(app)
     }
 
     /// Whether the active document is the opening one, reverted since the dialog opened.
-    fn reverted(self, app: &VectorcraftApp) -> bool {
+    fn reverted(self, app: &GenVectorApp) -> bool {
         matches!((self.document, active_document(app)), (Some((uid, reverts)), Some((now, again))) if uid == now && reverts != again)
     }
 }
 
 /// The active document's uid and revert count.
-fn active_document(app: &VectorcraftApp) -> Option<(u64, u64)> {
+fn active_document(app: &GenVectorApp) -> Option<(u64, u64)> {
     app.session.active().map(|state| (state.uid, state.reverts))
 }
 
 /// Runs the open dialog's command with its opening artboard, then restores the saved artboard.
-pub(crate) fn with_opening_artboard<T>(app: &mut VectorcraftApp, command: &str, run: impl FnOnce(&mut VectorcraftApp) -> T) -> T {
+pub(crate) fn with_opening_artboard<T>(app: &mut GenVectorApp, command: &str, run: impl FnOnce(&mut GenVectorApp) -> T) -> T {
     let saved =
         app.addon_dialogs.open.filter(|open| open.spec.pin_opening_artboard && open.spec.command == command && open.on_document(app)).and_then(
             |open| {
@@ -103,9 +103,9 @@ pub(crate) fn with_opening_artboard<T>(app: &mut VectorcraftApp, command: &str, 
     answer
 }
 
-pub(crate) fn artboard_deletion_guard(app: &VectorcraftApp) -> Option<vectorcraft_engine::ArtboardDeletionGuard> {
+pub(crate) fn artboard_deletion_guard(app: &GenVectorApp) -> Option<genvector_engine::ArtboardDeletionGuard> {
     let open = app.addon_dialogs.open.filter(|open| open.spec.pin_opening_artboard)?;
-    Some(vectorcraft_engine::ArtboardDeletionGuard {
+    Some(genvector_engine::ArtboardDeletionGuard {
         document: open.document?,
         artboard: open.artboard?,
         message: "Close Create Font Sheet before deleting its opening artboard.".to_owned(),
@@ -113,7 +113,7 @@ pub(crate) fn artboard_deletion_guard(app: &VectorcraftApp) -> Option<vectorcraf
 }
 
 /// Closes the open add-on dialog without an answer and rolls its preview back.
-pub(crate) fn close_open(app: &mut VectorcraftApp) {
+pub(crate) fn close_open(app: &mut GenVectorApp) {
     let Some(open) = app.addon_dialogs.open.take() else { return };
     app.addon_dialogs.preview_error = None;
     let id = open.id;
@@ -132,7 +132,7 @@ pub(crate) fn close_open(app: &mut VectorcraftApp) {
 
 /// Opens the dialog `spec` describes over `fields`, built each pass by `build`.
 pub(crate) fn open(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     spec: &'static Spec,
     fields: DialogFields,
     build: impl for<'b> Fn(&'b mut DialogFields) -> ParamDialog<'b> + Send + 'static,
@@ -142,7 +142,7 @@ pub(crate) fn open(
 
 /// [`open`], with the Preview box on at the start when `previewing`, else off.
 pub(crate) fn open_with(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     spec: &'static Spec,
     fields: DialogFields,
     build: impl for<'b> Fn(&'b mut DialogFields) -> ParamDialog<'b> + Send + 'static,
@@ -170,9 +170,9 @@ pub(crate) fn open_with(
 }
 
 /// The dialog the menu item of command `id` opens, with no params; `None` for another command.
-pub(crate) fn open_from_menu(app: &mut VectorcraftApp, id: &str) -> Option<Result<Value, String>> {
+pub(crate) fn open_from_menu(app: &mut GenVectorApp, id: &str) -> Option<Result<Value, String>> {
     use super::{cleanup, color, document, pathtools, select, typetools};
-    let open: fn(&mut VectorcraftApp) -> Result<Value, String> = match id {
+    let open: fn(&mut GenVectorApp) -> Result<Value, String> = match id {
         cleanup::release::COMMAND => cleanup::release::open,
         document::FLOOD_FILL => document::open_flood_fill,
         pathtools::set_corners::COMMAND => pathtools::set_corners::open,
@@ -197,7 +197,7 @@ pub(crate) fn open_from_menu(app: &mut VectorcraftApp, id: &str) -> Option<Resul
 /// Once per frame: runs the preview of the open add-on dialog, commits or cancels it when the dialog has
 /// answered, then lets the dialogs that take their own answer do the same. Each takes its dialog by id, never
 /// by type: two hosted parameter dialogs would take each other's answers.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &Context) {
     pump_commit(app);
     super::pathtools::tangent_circle_radius::pump(app, ctx);
     super::color::nearest::pump(app, ctx);
@@ -205,7 +205,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
     super::select::link_status::pump(app, ctx);
 }
 
-fn pump_commit(app: &mut VectorcraftApp) {
+fn pump_commit(app: &mut GenVectorApp) {
     let Some(open) = app.addon_dialogs.open else { return };
     let Some(host) = app.dialogs() else { return };
     let Open { id, spec, .. } = open;
@@ -228,7 +228,7 @@ fn pump_commit(app: &mut VectorcraftApp) {
         && let Some((previewing, params)) = &live
     {
         let mut preview = mem::take(&mut app.addon_dialogs.preview);
-        let label = vectorcraft_engine::find_command(spec.command).map_or(spec.command, |command| command.label);
+        let label = genvector_engine::find_command(spec.command).map_or(spec.command, |command| command.label);
         let answer = match params {
             Ok(params) => preview.run(app, *previewing, label, spec.command, params),
             Err(error) => {
@@ -301,7 +301,7 @@ fn pump_commit(app: &mut VectorcraftApp) {
     }
 }
 
-fn clear_preview_error(app: &mut VectorcraftApp) {
+fn clear_preview_error(app: &mut GenVectorApp) {
     if let Some((sets, error)) = app.addon_dialogs.preview_error.take()
         && app.ui.status_sets == sets
         && app.ui.status == error

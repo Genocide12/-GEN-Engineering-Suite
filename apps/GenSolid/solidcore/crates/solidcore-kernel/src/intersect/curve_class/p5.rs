@@ -52,7 +52,7 @@
 //! With tangency ignored, `sm_InsertSolutions` drops a run shorter than a twentieth of
 //! the classified interval as a tangent touch; a run that reaches an end of the
 //! classified interval or of the edge at each of its ends is inserted instead: the curve
-//! runs along the edge there ([`run_reaches_ends`]; SolidCraft #17345's lobes).
+//! runs along the edge there ([`run_reaches_ends`]; GenSolid #17345's lobes).
 //! `p5_closed` errors on an unresolved curve, where upstream returns FALSE.
 //! The differential runner's face zone tolerance of zero is not compared against C++.
 

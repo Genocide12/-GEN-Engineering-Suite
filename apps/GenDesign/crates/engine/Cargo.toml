@@ -1,36 +1,36 @@
 [package]
-name = "designcraft-engine"
+name = "gendesign-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft engine: session, documents, history, selection, command registry, tool hosting"
+description = "GenDesign engine: session, documents, history, selection, command registry, tool hosting"
 
 [lints]
 workspace = true
 
 [features]
-# Recovery-writer handshakes for other crates' tests (`designcraft_engine::recovery::testing`).
+# Recovery-writer handshakes for other crates' tests (`gendesign_engine::recovery::testing`).
 testing = []
 
 [dependencies]
 craft-mime = { workspace = true }
 craft-print = { workspace = true }
 craft-docpath = { workspace = true }
-designcraft-images = { workspace = true }
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-fonts = { workspace = true }
-designcraft-compose = { workspace = true }
-designcraft-render = { workspace = true }
-designcraft-format = { workspace = true }
-designcraft-epub = { workspace = true }
-designcraft-pptx = { workspace = true }
-designcraft-textimport = { workspace = true }
-designcraft-pdf = { workspace = true }
+gendesign-images = { workspace = true }
+gendesign-geom = { workspace = true }
+gendesign-color = { workspace = true }
+gendesign-doc = { workspace = true }
+gendesign-fonts = { workspace = true }
+gendesign-compose = { workspace = true }
+gendesign-render = { workspace = true }
+gendesign-format = { workspace = true }
+gendesign-epub = { workspace = true }
+gendesign-pptx = { workspace = true }
+gendesign-textimport = { workspace = true }
+gendesign-pdf = { workspace = true }
 craft-prepress = { workspace = true }
-designcraft-tools = { workspace = true }
-designcraft-idml = { workspace = true }
+gendesign-tools = { workspace = true }
+gendesign-idml = { workspace = true }
 craft-file-formats = { workspace = true }
 craft-csv = { workspace = true }
 craft-indd = { workspace = true }
@@ -53,7 +53,7 @@ tempfile = { workspace = true }
 same-file = { workspace = true }
 
 [dev-dependencies]
-designcraft-fonts = { workspace = true, features = ["testing"] }
+gendesign-fonts = { workspace = true, features = ["testing"] }
 zip = { workspace = true }
 hayro-syntax = "0.7.2"
 hayro-interpret = { version = "0.7.0", default-features = false, features = ["embed-fonts"] }

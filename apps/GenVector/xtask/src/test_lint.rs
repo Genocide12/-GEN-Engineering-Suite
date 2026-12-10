@@ -9707,7 +9707,7 @@ const PLATFORM_TARGETS: &[(&str, Target)] = &[
 ];
 
 fn windows_runs(path: &str) -> bool {
-    path.starts_with("apps/vectorcraft/")
+    path.starts_with("apps/genvector/")
 }
 
 /// The value of the contents of an ordinary Rust string literal: `\x`, `\u{…}` and the single-character
@@ -13550,7 +13550,7 @@ mod tests {
         let any = "#[cfg(any(target_os = \"macos\", target_os = \"linux\"))]\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
         assert_eq!(only("never-run", any), []);
         let win = "#[cfg(windows)]\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
-        assert_eq!(hits_in("apps/vectorcraft/src/printing/tests.rs", win, &ctx()), [], "the printing workflow runs it on Windows");
+        assert_eq!(hits_in("apps/genvector/src/printing/tests.rs", win, &ctx()), [], "the printing workflow runs it on Windows");
         assert_eq!(hits_in("crates/x/src/tests.rs", win, &ctx()), [(3, "never-run")]);
         let other = "#[cfg(target_os = \"macos\")]\nfn helper() {}\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
         assert_eq!(only("never-run", other), [], "a cfg on another item");
@@ -13567,12 +13567,12 @@ mod tests {
         // A touchpad gesture test that egui can only drive on macOS.
         assert!(check("crates/ui-egui/src/tests/quickpenwheel.rs", "target_os = \"macos\"").is_ok(), "macOS");
         // A test of performance counters that only Windows has.
-        assert!(check("apps/vectorcraft-cli/src/perf.rs", "windows").is_ok(), "Windows");
+        assert!(check("apps/genvector-cli/src/perf.rs", "windows").is_ok(), "Windows");
         assert!(check("crates/ui-egui/src/tests/printps.rs", "windows").is_ok(), "Windows-only UI printing tests are advisory");
         assert!(check("crates/x/src/tests.rs", "all(target_os = \"macos\", target_arch = \"aarch64\")").is_ok(), "Apple silicon");
         assert!(check("crates/x/src/tests.rs", "target_os = \"ios\"").is_err(), "no desktop target builds it");
         assert!(check("crates/x/src/tests.rs", "all(windows, unix)").is_err(), "no target builds it");
-        let found = lint_file("apps/vectorcraft-cli/src/perf.rs", &test("windows"), &ctx());
+        let found = lint_file("apps/genvector-cli/src/perf.rs", &test("windows"), &ctx());
         assert!(found[0].note.ends_with("it builds on Windows, so run it there"), "{}", found[0].note);
     }
 

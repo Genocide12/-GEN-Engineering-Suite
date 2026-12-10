@@ -5,14 +5,14 @@ use super::*;
 
 impl Exporter<'_> {
     /// Story `sid` composed for `page` ([`Cache::get`]), asked of the cache once per export.
-    fn composed(&mut self, sid: designcraft_doc::StoryId, page: Option<usize>) -> Arc<designcraft_compose::ComposedStory> {
+    fn composed(&mut self, sid: gendesign_doc::StoryId, page: Option<usize>) -> Arc<gendesign_compose::ComposedStory> {
         let (doc, cache) = (self.doc, self.cache);
         self.composed.entry((sid, page)).or_insert_with(|| cache.get(doc, sid, page)).clone()
     }
 
     /// The parent pages' items on `layer` shown on page `pi` of spread `si`: the parent's bases
     /// first, then the parent.
-    fn parent_items(&mut self, s: &mut Surface, si: usize, pi: usize, layer: &designcraft_doc::Layer, first: usize) {
+    fn parent_items(&mut self, s: &mut Surface, si: usize, pi: usize, layer: &gendesign_doc::Layer, first: usize) {
         for (xf, it) in shown_parent_items(self.doc, si, pi) {
             if it.layer == layer.id {
                 self.top_item(s, it, xf, Some(first + pi), true);
@@ -105,7 +105,7 @@ impl Exporter<'_> {
     /// appearance) and figures, in the order they first appear. The story of an anchored text frame
     /// is read where it is anchored, inside the paragraph that holds its anchor. `links` are the
     /// link annotations of each paragraph.
-    pub(super) fn tag_tree(&mut self, mut links: HashMap<(designcraft_doc::StoryId, usize), Vec<Identifier>>) -> TagTree {
+    pub(super) fn tag_tree(&mut self, mut links: HashMap<(gendesign_doc::StoryId, usize), Vec<Identifier>>) -> TagTree {
         let mut tree = TagTree::new();
         for e in std::mem::take(&mut self.tags) {
             match e {
@@ -136,9 +136,9 @@ impl Exporter<'_> {
     /// (`depth`: how deeply this story is anchored).
     fn story_elements(
         &mut self,
-        sid: designcraft_doc::StoryId,
+        sid: gendesign_doc::StoryId,
         depth: usize,
-        links: &mut HashMap<(designcraft_doc::StoryId, usize), Vec<Identifier>>,
+        links: &mut HashMap<(gendesign_doc::StoryId, usize), Vec<Identifier>>,
     ) -> Vec<TagGroup> {
         // As deep as drawing nests items.
         const NESTING: usize = 64;
@@ -168,7 +168,7 @@ impl Exporter<'_> {
                 && pi > prev + 1
             {
                 let ranges = para_ranges.get_or_insert_with(|| st.para_ranges());
-                let deleted = deleted_paras.get_or_insert_with(|| designcraft_compose::deleted_paras(st, ranges));
+                let deleted = deleted_paras.get_or_insert_with(|| gendesign_compose::deleted_paras(st, ranges));
                 let split = (prev + 1..pi).any(|k| {
                     if deleted.get(k).copied().unwrap_or(false) {
                         return false;
@@ -487,14 +487,14 @@ impl Exporter<'_> {
                 let cs = self.composed(tfr.story, page);
                 if let (Some(ft), Some(pt)) = (cs.frame(it.id), &tfr.options.path) {
                     // Type on a path: the glyphs as outlines along the path.
-                    for (si, gp) in designcraft_compose::path_glyphs(&cs, ft, bp, pt) {
+                    for (si, gp) in gendesign_compose::path_glyphs(&cs, ft, bp, pt) {
                         let st = &cs.styles[si as usize];
                         // A gradient spans the path's box.
-                        let fill = designcraft_doc::Fill {
+                        let fill = gendesign_doc::Fill {
                             swatch: st.fill.clone(),
                             tint: st.fill_tint,
                             overprint: st.overprint_fill,
-                            ..designcraft_doc::Fill::none()
+                            ..gendesign_doc::Fill::none()
                         };
                         if let (Some(paint), Some(p)) = (self.fill_paint(&fill, bp.bounding_box()), to_path(&gp)) {
                             let op = self.overprints(&st.fill, st.fill_tint, st.overprint_fill);
@@ -563,8 +563,8 @@ impl Exporter<'_> {
     pub(crate) fn frame_objects(
         &mut self,
         s: &mut Surface,
-        ft: &designcraft_compose::FrameText,
-        story: designcraft_doc::StoryId,
+        ft: &gendesign_compose::FrameText,
+        story: gendesign_doc::StoryId,
         xf: Affine,
         page: Option<usize>,
     ) {
@@ -572,7 +572,7 @@ impl Exporter<'_> {
         // read there).
         let marks: Vec<usize> = match self.doc.story(story) {
             Some(st) if self.tag_story.is_some() && !ft.objects.is_empty() => {
-                st.text.match_indices(designcraft_doc::OBJECT_MARK).map(|(i, _)| i).collect()
+                st.text.match_indices(gendesign_doc::OBJECT_MARK).map(|(i, _)| i).collect()
             }
             _ => Vec::new(),
         };
@@ -601,7 +601,7 @@ impl Exporter<'_> {
 
 #[derive(PartialEq, Eq)]
 struct ListKey {
-    list_type: designcraft_doc::ListType,
+    list_type: gendesign_doc::ListType,
     list_name: String,
     numbering: krilla::tagging::ListNumbering,
 }
@@ -618,8 +618,8 @@ struct OpenList {
     group: TagGroup,
 }
 
-fn list_numbering(pp: &designcraft_doc::ParaProps) -> krilla::tagging::ListNumbering {
-    use designcraft_doc::{ListType, NumberStyle};
+fn list_numbering(pp: &gendesign_doc::ParaProps) -> krilla::tagging::ListNumbering {
+    use gendesign_doc::{ListType, NumberStyle};
     use krilla::tagging::ListNumbering as L;
     match pp.list_type {
         ListType::None => L::None,
@@ -640,17 +640,17 @@ fn list_numbering(pp: &designcraft_doc::ParaProps) -> krilla::tagging::ListNumbe
     }
 }
 
-fn para_list_spec(doc: &Document, pf: &designcraft_doc::ParaFormat, tag: &str) -> Option<ListSpec> {
+fn para_list_spec(doc: &Document, pf: &gendesign_doc::ParaFormat, tag: &str) -> Option<ListSpec> {
     if pf.table.is_some() || (tag.len() == 2 && tag.starts_with('h')) || tag == "blockquote" {
         return None;
     }
     let (pp, _) = doc.styles.resolve_para(pf);
-    if pp.list_type == designcraft_doc::ListType::None && tag != "li" {
+    if pp.list_type == gendesign_doc::ListType::None && tag != "li" {
         return None;
     }
-    let level = pp.list_level.clamp(1, designcraft_doc::LIST_LEVELS as u32);
-    let list_name = if pp.list_type == designcraft_doc::ListType::Numbers { pp.list_name.clone() } else { String::new() };
-    let restart = pp.list_type == designcraft_doc::ListType::Numbers && pp.start_at.is_some();
+    let level = pp.list_level.clamp(1, gendesign_doc::LIST_LEVELS as u32);
+    let list_name = if pp.list_type == gendesign_doc::ListType::Numbers { pp.list_name.clone() } else { String::new() };
+    let restart = pp.list_type == gendesign_doc::ListType::Numbers && pp.start_at.is_some();
     Some(ListSpec { level, key: ListKey { list_type: pp.list_type, list_name, numbering: list_numbering(&pp) }, restart })
 }
 

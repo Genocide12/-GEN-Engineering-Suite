@@ -1,11 +1,11 @@
 //! Which surface points the paint camera can see: an eye-distance buffer rendered once at the
-//! start of a stroke, on the GPU (`texturecraft_render::gpu_eye_depth`) or here in software.
+//! start of a stroke, on the GPU (`gentexture_render::gpu_eye_depth`) or here in software.
 
 use std::ops::RangeInclusive;
 
 use rayon::prelude::*;
-use texturecraft_geom::glam::{Mat4, Vec2, Vec3, Vec4};
-use texturecraft_geom::{Mesh, NO_TRI, OrbitCamera};
+use gentexture_geom::glam::{Mat4, Vec2, Vec3, Vec4};
+use gentexture_geom::{Mesh, NO_TRI, OrbitCamera};
 
 const BAND: usize = 16;
 
@@ -263,7 +263,7 @@ impl EyeDepth {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     #[test]
     fn foreground_depth_outside_bias_needs_an_exact_test() {

@@ -73,7 +73,7 @@ pub enum Error {
     /// that leaves none is [`Error::WallLeavesNoRoom`].
     NoRoom,
     /// A shell's inward wall for which the kernel's room test shows no cavity, with its sizes
-    /// (solidcraft#27213): the wall; how far in from the faces it is offset from a point of the
+    /// (gensolid#27213): the wall; how far in from the faces it is offset from a point of the
     /// body had to be shown to be (more than this: the wall and half the thinnest cavity kept,
     /// five times the body's tolerance, so a cavity ten tolerances across); the deepest point the
     /// test's search reached (by its closest-point solves, not a proof; `None` where it reached
@@ -1063,7 +1063,7 @@ pub enum OffsetRefusal {
     /// point within `clear` of `vertex`, where their edge ends: their meeting turns back short
     /// of it (a notch's wall passed by a drafted side), so no extension of that face reaches
     /// the moved one there, and it would have to be cut back, a change of topology the
-    /// operation does not make (solidcraft#18252). `side` and `vertex` by their record
+    /// operation does not make (gensolid#18252). `side` and `vertex` by their record
     /// indices, `None` where the call's order does not hold them.
     SideMissesFace {
         /// The face beside it.
@@ -1091,7 +1091,7 @@ pub enum OffsetRefusal {
     },
     /// A closed inset shell at a wall of exactly half a dome's radius (a sphere's cap standing
     /// on a plane): the dome's inset ball, kept as a void of its own above that wall
-    /// (solidcraft#22788), touches the main cavity at one point, `at`, so the two voids would
+    /// (gensolid#22788), touches the main cavity at one point, `at`, so the two voids would
     /// meet there and the body would be no manifold solid. `face` is the dome's index in the
     /// body's record, where known.
     VoidsTouch {
@@ -1102,7 +1102,7 @@ pub enum OffsetRefusal {
     },
     /// The offset of a face loses its surface's periodic seam, and the seam meets the face's
     /// boundary at `ends` ends on `rims` rims: the boundary is rebuilt only where the seam
-    /// meets one closed rim (an edge or a closed chain of edges) at two ends (solidcraft#22792).
+    /// meets one closed rim (an edge or a closed chain of edges) at two ends (gensolid#22792).
     /// `face` is the face's index in the
     /// body's record, where known.
     SeamIncidence {
@@ -2055,7 +2055,7 @@ pub fn is_no_answer(e: &SolidError) -> bool {
 }
 
 /// The status a caller whose own error still has a status variant passes on for the kernel
-/// error `e`, or `None` when it types `e` itself. This is the mapping SolidCraft's
+/// error `e`, or `None` when it types `e` itself. This is the mapping GenSolid's
 /// `smlib::core::blend::status` does with the kernel error in hand, so the caller reads it here
 /// instead of naming `SolidError::Upstream`, `sm_status` and `is_status_answer` (RFC 0024 §7.2
 /// item 3, §7.3 item 4):
@@ -2110,7 +2110,7 @@ pub fn passed_status(e: &SolidError) -> Option<i32> {
 /// True where the kernel error `e` is a profile across its axis: the kernel's
 /// `PrimitiveFailure::AxisInsideFace`, or an upstream status 1025 (`SM_ERR_AXIS_INSIDE_FACE`).
 /// It answers as [`Error::is_axis_inside_face`] does on [`status`]`(e)`, for a caller that maps
-/// the kernel error itself (SolidCraft's `smlib::core::blend::status`), so it can tell the case
+/// the kernel error itself (GenSolid's `smlib::core::blend::status`), so it can tell the case
 /// without naming `SolidError::Upstream` or the status (RFC 0024 §7.2 item 2, §7.3 items 2
 /// and 4).
 #[must_use]
@@ -2129,7 +2129,7 @@ pub fn is_axis_inside_face(e: &SolidError) -> bool {
 }
 
 /// The kernel-to-ops typing of `compute_point_parameters`' ambiguous point solve: the typed
-/// refusal carries its count and keeps its status; the `union_all` retry in SolidCraft fires on
+/// refusal carries its count and keeps its status; the `union_all` retry in GenSolid fires on
 /// it and on nothing else.
 #[cfg(test)]
 mod not_one_foot_tests {
@@ -2152,7 +2152,7 @@ mod not_one_foot_tests {
     }
 }
 
-/// solidcraft#27213: a shell's no-room refusal reads its lengths to six decimals, once, and
+/// gensolid#27213: a shell's no-room refusal reads its lengths to six decimals, once, and
 /// says which of its three answers the search gave; its name stays `NoRoom`.
 #[cfg(test)]
 mod wall_room_tests {
@@ -2569,7 +2569,7 @@ mod no_answer_tests {
         }
     }
 
-    /// [`passed_status`] gives the statuses SolidCraft's `smlib::core::blend::status` passes on
+    /// [`passed_status`] gives the statuses GenSolid's `smlib::core::blend::status` passes on
     /// (its test `a_boolean_failure_from_another_operation_keeps_its_status` pins the same
     /// values, from the kernel's status tables), and nothing for what that mapping types itself.
     #[test]

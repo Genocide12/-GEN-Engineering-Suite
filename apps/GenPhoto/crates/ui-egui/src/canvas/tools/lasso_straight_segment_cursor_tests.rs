@@ -11,11 +11,11 @@ use egui::{Modifiers, PointerButton};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn shown(h: &H) -> Option<Cursor> {
     cursor::current(&h.ctx)

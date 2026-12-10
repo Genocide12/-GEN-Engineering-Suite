@@ -43,7 +43,7 @@ pub enum MediaFileClass {
   /// Gaussian splats: spz, etc.
   Splat,
 
-  /// Internal Artcraft project documents (JSON): 3D editor scenes, mood boards,
+  /// Internal GenArt project documents (JSON): 3D editor scenes, mood boards,
   /// graph workflows, video editor timelines, etc.
   /// The specific kind is stored in `maybe_project_type`.
   Project,

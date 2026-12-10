@@ -73,7 +73,7 @@
 //!   the fork's tangency-labs/smlib@856b54e), a side edge whose faces meet tangentially at the
 //!   filleted edge's vertex (a tangent seam) still runs on past both ends.
 //! - **Exact round classes (WR-669, #2085).** For `fixes.fillet_exact_round_classes`, the
-//!   SolidCraft fork's (tangency-labs/smlib@7ac037e) class builders: the line spine's is the
+//!   GenSolid fork's (tangency-labs/smlib@7ac037e) class builders: the line spine's is the
 //!   cylinder body without its generator and `IsLine` gates; the circle spine's the torus
 //!   body without its generator and `IsArc` gates, its frame from the class axis (no `IsArc`
 //!   start angle: the span from the start section) and no blend-curve section; the point
@@ -660,7 +660,7 @@ fn run_side_edge_on_along_its_line(
     Ok(false)
 }
 
-/// Not the fork's (tangency-labs/solidcraft#17715): a side edge whose faces meet
+/// Not the fork's (tangency-labs/gensolid#17715): a side edge whose faces meet
 /// tangentially at the corner's vertex (a tangent seam T, as in
 /// [`run_side_edge_on_along_its_line`]), and whose UV trim on the rail's surface is a line
 /// of that surface's parameters, runs on past that vertex along the same line, as far as
@@ -746,7 +746,7 @@ fn run_tangent_seam_on_in_its_surface(
 /// The point where the trim's line leaves the box is fixed by the line alone; the parameter
 /// that reaches it is the root of the trim's position along the line, found by Newton's
 /// method from the first-order estimate, so a straight trim whose parameter runs at an uneven
-/// rate stops at the boundary as an even one does (tangency-labs/solidcraft#17715). The chord
+/// rate stops at the boundary as an even one does (tangency-labs/gensolid#17715). The chord
 /// between the interval's ends would not: on a quadratic with control points 0, 0.25 and 1
 /// over [0, 1] it carries the trim to t = 1.5 for a boundary at u = 1.5, where u = 1.875.
 ///
@@ -992,7 +992,7 @@ impl FilletSolver {
     }
 
     /// `CalcLineSpineFilletGeom(crBlend, rTsectPnts, pFilletGeom)` (not upstream: the
-    /// SolidCraft fork's tangency-labs/smlib@7ac037e, opt-in
+    /// GenSolid fork's tangency-labs/smlib@7ac037e, opt-in
     /// `Kernel::fixes.fillet_exact_round_classes`, WR-669): the cylinder of a round whose
     /// spine `blend` classifies as a line, built as [`FilletSolver::calc_cylinder_fillet_geom`]
     /// without its generator and `IsLine` gates.
@@ -1712,7 +1712,7 @@ impl FilletSolver {
     }
 
     /// `CalcCircleSpineFilletGeom(crBlend, rTsectPnts, pFilletGeom)` (not upstream: the
-    /// SolidCraft fork's tangency-labs/smlib@7ac037e, opt-in
+    /// GenSolid fork's tangency-labs/smlib@7ac037e, opt-in
     /// `Kernel::fixes.fillet_exact_round_classes`, WR-669): the section of a round whose
     /// spine `blend` classifies as a circle turned about the faces' common axis (the
     /// class's), built as [`FilletSolver::calc_torus_fillet_geom`] without its generator
@@ -4104,7 +4104,7 @@ mod tests {
         )
     }
 
-    /// WR-643 (the SolidCraft fork's tangency-labs/smlib@7224896): the side edge runs on
+    /// WR-643 (the GenSolid fork's tangency-labs/smlib@7224896): the side edge runs on
     /// past its far end only, never behind the filleted edge's vertex (where the fork's
     /// knife-edge round took the ball's mirror image); a side edge that does not meet the
     /// filleted edge runs on past both ends (WR-610).

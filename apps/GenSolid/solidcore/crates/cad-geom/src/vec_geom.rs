@@ -1,6 +1,6 @@
 //! The geometry of vectors and points ([`Vec2`], [`Vec3`], plain data in the record): dot and
 //! cross products, lengths, distances, directions and interpolation, as methods for an
-//! application's code (`use cad_geom::prelude::*`). Moved here unchanged from SolidCraft's
+//! application's code (`use cad_geom::prelude::*`). Moved here unchanged from GenSolid's
 //! `crates/math`, operation for operation, so its results are bit-identical; the transcendentals
 //! go through [`det`](crate::det), which calls the same `std` functions today.
 use cad_values::{Vec2, Vec3};

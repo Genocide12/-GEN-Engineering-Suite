@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::Paint;
+use genvector_color::Paint;
 
 use crate::Document;
 use crate::appearance::AppearanceItem;

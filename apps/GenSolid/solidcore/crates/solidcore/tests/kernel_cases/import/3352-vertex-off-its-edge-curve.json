@@ -10,8 +10,8 @@
     "method": "one planar face 300 x 300: A = 90000 (the 0.19 mm slip changes it by 0.03%, inside the 1e-3 tolerance); a sheet, not a closed solid, so valid is false; 1 face",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3351",
-      "tangency-labs/solidcraft#3352"
+      "tangency-labs/gensolid#3351",
+      "tangency-labs/gensolid#3352"
     ],
     "valid": false,
     "what": "a 300 mm square surface whose corner vertex sits 0.19 mm off the end of its edge's curve (the file declares 0.01 mm accuracy): the face must be kept, the vertex snapped onto the curve"
@@ -42,13 +42,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3351",
-    "tangency-labs/solidcraft#3352"
+    "tangency-labs/gensolid#3351",
+    "tangency-labs/gensolid#3352"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a 300 mm square surface whose corner vertex sits 0.19 mm off the end of its edge's curve (the file declares 0.01 mm accuracy): the face must be kept, the vertex snapped onto the curve",
   "why_not": [
-    "body \"panel\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"panel\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

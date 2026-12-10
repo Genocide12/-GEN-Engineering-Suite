@@ -15,12 +15,12 @@ const MAX_TEMP_NAMES: u32 = 32;
 /// Most version numbers tried when other sends took them first.
 const MAX_VERSION_TRIES: u32 = 64;
 
-/// The per-user folder: `%LOCALAPPDATA%\SolidCraft\slicer`, `~/Library/Caches/SolidCraft/slicer`
-/// or `$XDG_CACHE_HOME/solidcraft/slicer` (`~/.cache/solidcraft/slicer`).
+/// The per-user folder: `%LOCALAPPDATA%\GenSolid\slicer`, `~/Library/Caches/GenSolid/slicer`
+/// or `$XDG_CACHE_HOME/gensolid/slicer` (`~/.cache/gensolid/slicer`).
 pub fn dir() -> Option<PathBuf> {
     // Tests never touch the user's real folder.
     if cfg!(test) {
-        return Some(solidcraft_io::vfs::temp_dir().join(format!("solidcraft-test-slicer-{}", std::process::id())));
+        return Some(gensolid_io::vfs::temp_dir().join(format!("gensolid-test-slicer-{}", std::process::id())));
     }
     Some(crate::recovery::cache_dir()?.join("slicer"))
 }
@@ -256,17 +256,17 @@ mod tests {
     use super::*;
 
     fn scratch(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("solidcraft-slicer-files-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("gensolid-slicer-files-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }
 
     #[test]
     fn the_name_is_stable_per_design_and_bodies() {
-        let a = |names: &[&str]| stem("Bracket", Some("/d/bracket.solidcraft"), 1, &names.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let a = |names: &[&str]| stem("Bracket", Some("/d/bracket.gensolid"), 1, &names.iter().map(|s| s.to_string()).collect::<Vec<_>>());
         assert_eq!(a(&["Arm", "Base"]), a(&["Base", "Arm"]));
         assert_ne!(a(&["Arm", "Base"]), a(&["Arm"]));
-        assert_ne!(a(&["Arm"]), stem("Bracket", Some("/other/bracket.solidcraft"), 1, &["Arm".to_string()]));
+        assert_ne!(a(&["Arm"]), stem("Bracket", Some("/other/bracket.gensolid"), 1, &["Arm".to_string()]));
         assert!(a(&["Arm", "Base"]).starts_with("Bracket-"));
         assert_eq!(stem("a/b:c", None, 1, &[]).split('-').next(), Some("a_b_c"));
         assert!(stem("", None, 1, &[]).starts_with("design-"));
@@ -276,12 +276,12 @@ mod tests {
     fn one_body_sent_is_named_after_the_body() {
         // #24790: "Base test 2" of "Card clip" goes to the slicer as "Base test 2", made safe.
         let one = ["Base test 2".to_string()];
-        assert!(stem("Card clip", Some("/d/clip.solidcraft"), 1, &one).starts_with("Base test 2-"));
+        assert!(stem("Card clip", Some("/d/clip.gensolid"), 1, &one).starts_with("Base test 2-"));
         assert_eq!(copy_stem("Card clip", &one), "Base test 2");
         assert_eq!(copy_stem("Card clip", &["Arm/1:a".to_string()]), "Arm_1_a");
         assert_eq!(copy_stem("Card clip", &[" ".to_string()]), "design");
         // Two designs with a body of the same name still get different files in the slicer folder.
-        assert_ne!(stem("Card clip", Some("/d/a.solidcraft"), 1, &one), stem("Card clip", Some("/d/b.solidcraft"), 1, &one));
+        assert_ne!(stem("Card clip", Some("/d/a.gensolid"), 1, &one), stem("Card clip", Some("/d/b.gensolid"), 1, &one));
     }
 
     #[test]

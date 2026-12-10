@@ -4,7 +4,7 @@ use super::{Body, FaceSource};
 use crate::{KernelError, Result, guard};
 use solidcore_record::brep::{self, Surface};
 use solidcore_record::{Plane, Vec3};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::HashMap;
 use std::sync::Arc;
 

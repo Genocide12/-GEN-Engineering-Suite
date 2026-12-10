@@ -2,7 +2,7 @@
 //! `app.ron`, and the portable data folder.
 //!
 //! Every section is tolerant by construction (`#[serde(default)]`, each value optional); the
-//! clamps and refusals a value needs live in `PdfCraftApp::apply_settings`, so a hostile
+//! clamps and refusals a value needs live in `GenPDFApp::apply_settings`, so a hostile
 //! `config.toml` and a hostile legacy file reach the same code.
 
 use craft::settings::{LegacyFile, SectionError, Settings};
@@ -117,7 +117,7 @@ impl Behavior {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct View {
-    pub reading_colors: Option<pdfcraft_render::ReadingColors>,
+    pub reading_colors: Option<genpdf_render::ReadingColors>,
     /// Absent follows the system: TOML has no null.
     pub ui_scale: Option<f64>,
     pub date_format: Option<String>,
@@ -244,10 +244,10 @@ impl Session {
     pub const KEY: &'static str = "session";
 }
 
-/// Everything PdfCraft keeps for the user.
+/// Everything GenPDF keeps for the user.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct PdfCraftSettings {
+pub struct GenPDFSettings {
     pub layout: Layout,
     pub print: Print,
     pub behavior: Behavior,
@@ -260,16 +260,16 @@ pub struct PdfCraftSettings {
     pub session: Session,
 }
 
-impl Settings for PdfCraftSettings {
-    const APP_ID: &'static str = "pdfcraft";
-    const FOLDER_NAME: &'static str = "PdfCraft";
+impl Settings for GenPDFSettings {
+    const APP_ID: &'static str = "genpdf";
+    const FOLDER_NAME: &'static str = "GenPDF";
     const SCHEMA_VERSION: u32 = 1;
-    const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "PdfCraft.portable"];
-    const PORTABLE_DIR: &'static str = "PdfCraftData";
+    const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "GenPDF.portable"];
+    const PORTABLE_DIR: &'static str = "GenPDFData";
 }
 
 /// The settings store the app reads its preferences from and writes them to.
-pub type Store = craft::settings::SettingsStore<PdfCraftSettings>;
+pub type Store = craft::settings::SettingsStore<GenPDFSettings>;
 
 #[cfg(not(target_arch = "wasm32"))]
 static NIGHTLY_PROFILE_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -306,12 +306,12 @@ pub fn resolution() -> &'static craft::settings::Resolved {
     use craft::settings::paths::{self, Portable, Probe};
     static RESOLVED: std::sync::OnceLock<craft::settings::Resolved> = std::sync::OnceLock::new();
     RESOLVED.get_or_init(|| {
-        let portable = Portable { markers: PdfCraftSettings::PORTABLE_MARKERS, dir: PdfCraftSettings::PORTABLE_DIR };
+        let portable = Portable { markers: GenPDFSettings::PORTABLE_MARKERS, dir: GenPDFSettings::PORTABLE_DIR };
         let location = match nightly_profile_root() {
             Some(root) => craft::settings::Location::Dir(root.to_path_buf()),
             None => craft::settings::Location::Auto,
         };
-        paths::resolve_named(PdfCraftSettings::APP_ID, PdfCraftSettings::FOLDER_NAME, &portable, &location, &Probe::default())
+        paths::resolve_named(GenPDFSettings::APP_ID, GenPDFSettings::FOLDER_NAME, &portable, &location, &Probe::default())
     })
 }
 
@@ -345,7 +345,7 @@ pub fn open() -> Store {
         if is_nightly() { craft::settings::OpenOptions::new(location) } else { craft::settings::OpenOptions::new(location).legacy(legacy_files()) }
     };
     #[cfg(target_arch = "wasm32")]
-    let options = craft::settings::OpenOptions::new(craft::settings::Location::Dir(PathBuf::from(PdfCraftSettings::APP_ID)))
+    let options = craft::settings::OpenOptions::new(craft::settings::Location::Dir(PathBuf::from(GenPDFSettings::APP_ID)))
         .files(std::sync::Arc::new(craft::settings::LocalStorageFiles::new(4 << 20)));
     Store::open_with(options).0
 }
@@ -372,15 +372,15 @@ fn legacy_folders(resolved: &craft::settings::Resolved) -> Vec<PathBuf> {
             .filter(|d| !d.is_empty())
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
-        folders.extend(config.map(|c| c.join("pdfcraft")));
+        folders.extend(config.map(|c| c.join("genpdf")));
     }
-    folders.extend(eframe::storage_dir("PdfCraft"));
+    folders.extend(eframe::storage_dir("GenPDF"));
     folders.extend(eframe::storage_dir("PrintCraft"));
     folders
 }
 
 /// The old files to import on first run; none on the web, which has no `app.ron`.
-pub fn legacy_files() -> Vec<LegacyFile<PdfCraftSettings>> {
+pub fn legacy_files() -> Vec<LegacyFile<GenPDFSettings>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         legacy_files_in(&legacy_folders(resolution()))
@@ -395,34 +395,34 @@ pub fn legacy_files() -> Vec<LegacyFile<PdfCraftSettings>> {
 #[test]
 fn legacy_search_respects_the_selected_profile() {
     use craft::settings::{Resolved, Rule};
-    let profile = PathBuf::from("PdfCraftData");
+    let profile = PathBuf::from("GenPDFData");
     let resolve = |rule, dir| legacy_folders(&Resolved { dir, rule, warning: None });
-    for rule in [Rule::Portable, Rule::Override, Rule::EnvVar("PDFCRAFT_CONFIG_DIR".into())] {
+    for rule in [Rule::Portable, Rule::Override, Rule::EnvVar("GENPDF_CONFIG_DIR".into())] {
         assert_eq!(resolve(rule, Some(profile.clone())), vec![profile.clone()]);
     }
-    assert!(resolve(Rule::Isolated("PDFCRAFT_CONFIG_DIR".into()), None).is_empty());
+    assert!(resolve(Rule::Isolated("GENPDF_CONFIG_DIR".into()), None).is_empty());
     assert_eq!(resolve(Rule::Platform, Some(profile.clone())).first(), Some(&profile));
 }
 
-/// The `app.ron` of each folder, a PdfCraft entry then a PrintCraft entry, in folder order.
-pub fn legacy_files_in(folders: &[PathBuf]) -> Vec<LegacyFile<PdfCraftSettings>> {
+/// The `app.ron` of each folder, a GenPDF entry then a PrintCraft entry, in folder order.
+pub fn legacy_files_in(folders: &[PathBuf]) -> Vec<LegacyFile<GenPDFSettings>> {
     folders
         .iter()
         .flat_map(|folder| {
             let path = folder.join("app.ron");
-            [LegacyFile { path: path.clone(), parse: parse_app_ron_pdfcraft }, LegacyFile { path, parse: parse_app_ron_printcraft }]
+            [LegacyFile { path: path.clone(), parse: parse_app_ron_genpdf }, LegacyFile { path, parse: parse_app_ron_printcraft }]
         })
         .collect()
 }
 
-type Parsed = Result<(PdfCraftSettings, Vec<SectionError>), String>;
+type Parsed = Result<(GenPDFSettings, Vec<SectionError>), String>;
 
-/// An `app.ron` written by PdfCraft: the JSON string under `pdfcraft`.
-fn parse_app_ron_pdfcraft(bytes: &[u8]) -> Parsed {
-    parse_app_ron(bytes, "pdfcraft")
+/// An `app.ron` written by GenPDF: the JSON string under `genpdf`.
+fn parse_app_ron_genpdf(bytes: &[u8]) -> Parsed {
+    parse_app_ron(bytes, "genpdf")
 }
 
-/// An `app.ron` written by PrintCraft, PdfCraft's former name: the JSON string under `printcraft`.
+/// An `app.ron` written by PrintCraft, GenPDF's former name: the JSON string under `printcraft`.
 fn parse_app_ron_printcraft(bytes: &[u8]) -> Parsed {
     parse_app_ron(bytes, "printcraft")
 }
@@ -578,17 +578,17 @@ fn legacy_sign_graphic(v: &Value) -> Option<crate::sign_ui::SignGraphic> {
 
 /// The last release's settings JSON as typed settings. Values that fail to read stay at their
 /// default and are listed; the text itself failing to parse gives the defaults and one entry.
-pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
+pub fn import_json(text: &str) -> (GenPDFSettings, Vec<SectionError>) {
     let mut errors = Vec::new();
     let root = match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(map)) => map,
         Ok(_) => {
             errors.push(SectionError { section: String::new(), message: "expected an object".to_string() });
-            return (PdfCraftSettings::default(), errors);
+            return (GenPDFSettings::default(), errors);
         }
         Err(e) => {
             errors.push(SectionError { section: String::new(), message: e.to_string() });
-            return (PdfCraftSettings::default(), errors);
+            return (GenPDFSettings::default(), errors);
         }
     };
 
@@ -763,7 +763,7 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
 
     let session = Session { last_session: root.get("last_session").and_then(session_text) };
 
-    (PdfCraftSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
+    (GenPDFSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }, errors)
 }
 
 /// A saved session as the JSON text of the current [`craft::platform::session::Session`]. The last

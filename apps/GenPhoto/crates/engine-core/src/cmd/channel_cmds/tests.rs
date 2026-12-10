@@ -1,6 +1,6 @@
 use super::*;
 use crate::color_cmds::ColorExt;
-use photocraft_color::SampleType;
+use genphoto_color::SampleType;
 
 fn session_depth(depth: u32) -> Session {
     let mut s = crate::session();
@@ -555,8 +555,8 @@ fn apply_image_rejects_an_unknown_key_and_preserves_both_source_forms() {
     s.execute("file.new", json!({"width": 40, "height": 20, "background": "white"})).unwrap();
     s.edit("Paint source", |doc, active| {
         let surface = doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap();
-        let red = photocraft_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
-        surface.fill_rect(photocraft_geom::Rect::new(0, 0, 20, 20), &red);
+        let red = genphoto_raster::from_rgba(&surface.format(), [1.0, 0.0, 0.0, 1.0]);
+        surface.fill_rect(genphoto_geom::Rect::new(0, 0, 20, 20), &red);
         Ok(())
     })
     .unwrap();
@@ -699,7 +699,7 @@ fn thumbnail_selection_shape_without_pixel_cache_uses_its_transparency() {
         s.execute("file.new", json!({"width":100,"height":80,"depth":depth,"background":"transparent"})).unwrap();
         let id = s.execute("shape.create", json!({"kind":"rect","rect":[20,10,40,30],"fill":"#cc3333"})).unwrap()["layer"].as_u64().unwrap();
         s.edit("Drop render cache", |doc, _| {
-            let l = doc.layer_mut(photocraft_doc::LayerId(id)).unwrap();
+            let l = doc.layer_mut(genphoto_doc::LayerId(id)).unwrap();
             if let LayerContent::Shape(shape) = &mut l.content {
                 shape.cache = None;
             }
@@ -768,12 +768,12 @@ fn layers_panel_mask_target_isolates_the_curve_channel() {
 /// hides its alpha channels; a Multichannel document's inks are its composite, so their eyes stay off.
 #[test]
 fn opened_documents_show_their_spot_channels() {
-    use photocraft_color::{Color, ColorMode, PixelFormat};
+    use genphoto_color::{Color, ColorMode, PixelFormat};
     for mode in [ColorMode::Rgb, ColorMode::Cmyk, ColorMode::Multichannel] {
-        let mut d = Document::new("spots", photocraft_doc::Size::new(4, 4), mode, SampleType::U8);
+        let mut d = Document::new("spots", genphoto_doc::Size::new(4, 4), mode, SampleType::U8);
         let fmt = PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false);
-        d.channels.push(AlphaChannel::new("Alpha 1", photocraft_raster::Surface::new(fmt)));
-        d.channels.push(AlphaChannel { spot: Some((Color::rgb(0.0, 0.6, 0.65), 0.0)), ..AlphaChannel::new("teal", photocraft_raster::Surface::new(fmt)) });
+        d.channels.push(AlphaChannel::new("Alpha 1", genphoto_raster::Surface::new(fmt)));
+        d.channels.push(AlphaChannel { spot: Some((Color::rgb(0.0, 0.6, 0.65), 0.0)), ..AlphaChannel::new("teal", genphoto_raster::Surface::new(fmt)) });
         let mut s = crate::session();
         s.open_document(d, None);
         let v = &s.active().unwrap().channel_view;
@@ -812,8 +812,8 @@ fn loading_a_layers_transparency_reads_only_its_tiles_with_the_same_result() {
     let id = s.active().unwrap().active_layer.unwrap();
     s.edit("paint", |doc, _| {
         let surf = doc.layer_mut(id).unwrap().surface_mut().unwrap();
-        surf.fill_rect(photocraft_geom::Rect::new(10, 10, 50, 30), &[1.0, 0.0, 0.0, 0.5]);
-        surf.fill_rect(photocraft_geom::Rect::new(300, 100, 420, 250), &[0.0, 1.0, 0.0, 1.0]);
+        surf.fill_rect(genphoto_geom::Rect::new(10, 10, 50, 30), &[1.0, 0.0, 0.0, 0.5]);
+        surf.fill_rect(genphoto_geom::Rect::new(300, 100, 420, 250), &[0.0, 1.0, 0.0, 1.0]);
         Ok(())
     })
     .unwrap();

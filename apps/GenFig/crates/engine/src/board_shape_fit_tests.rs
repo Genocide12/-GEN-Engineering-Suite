@@ -3,8 +3,8 @@
 //! fitted again. Text metrics depend on the fonts at hand, so these compare heights
 //! with each other instead of with numbers.
 
-use figcraft_doc::{BoardItem, NodeId, TextAutoResize};
-use figcraft_geom::Rect;
+use genfig_doc::{BoardItem, NodeId, TextAutoResize};
+use genfig_geom::Rect;
 use serde_json::json;
 
 use crate::board::cuts_text;
@@ -278,7 +278,7 @@ fn a_shape_shortened_by_hand_keeps_its_height_when_another_persons_grown_height_
     // shape to arrives on its own, this shape's fit (made shorter by hand) unchanged.
     let before = s.doc().unwrap().clone();
     let mut merged = before.clone();
-    figcraft_layout::set_size(&mut merged, sh, 160.0, grown + 50.0);
+    genfig_layout::set_size(&mut merged, sh, 160.0, grown + 50.0);
     crate::normalize(&mut merged, &before);
     assert_eq!(merged.node(sh).unwrap().height, 40.0, "it stays as short as it was made");
     assert!(cuts_text(&merged, sh), "its text still cut off");

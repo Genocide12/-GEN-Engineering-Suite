@@ -85,7 +85,7 @@ fn save_part(s: &mut Session, p: &Value) -> Result<Value> {
         Some(given) => given.to_string(),
         None => {
             let name = s.doc.components.iter().find(|c| c.id == comp).map(|c| c.name.clone()).unwrap_or_default();
-            folder_for(s, cmd, None)?.join(format!("{}.{}", file_stem(&name), solidcraft_io::PART_EXT)).to_string_lossy().into_owned()
+            folder_for(s, cmd, None)?.join(format!("{}.{}", file_stem(&name), gensolid_io::PART_EXT)).to_string_lossy().into_owned()
         }
     };
     super::component_link::extract_component(s, &json!({"component": comp, "path": path})).map_err(|e| renamed(e, cmd))
@@ -129,7 +129,7 @@ fn split_all(s: &mut Session, p: &Value) -> Result<Value> {
         let stem = file_stem(&c.name);
         let mut n = 1;
         let file = loop {
-            let name = if n == 1 { format!("{stem}.{}", solidcraft_io::PART_EXT) } else { format!("{stem} ({n}).{}", solidcraft_io::PART_EXT) };
+            let name = if n == 1 { format!("{stem}.{}", gensolid_io::PART_EXT) } else { format!("{stem} ({n}).{}", gensolid_io::PART_EXT) };
             let file = folder.join(name);
             if taken.insert(file.to_string_lossy().to_lowercase()) && own.as_ref() != Some(&file) {
                 break file;
@@ -163,7 +163,7 @@ fn split_all(s: &mut Session, p: &Value) -> Result<Value> {
         parts.push(SplitPart { component, name, path });
     }
     let stem = own.as_ref().and_then(|own| own.file_stem()).map(|x| x.to_string_lossy().into_owned()).unwrap_or_else(|| file_stem(&s.doc.name));
-    let assembly = folder.join(format!("{stem}.{}", solidcraft_io::ASSEMBLY_EXT)).to_string_lossy().into_owned();
+    let assembly = folder.join(format!("{stem}.{}", gensolid_io::ASSEMBLY_EXT)).to_string_lossy().into_owned();
     reply(cmd, SplitAllResult { parts, kept, assembly, warnings, param_warnings: Vec::new() })
 }
 

@@ -31,7 +31,7 @@ fn images(ui: &egui::Ui, plugin: &Listed, field: &Field) -> Vec<Option<String>> 
 }
 
 /// Whether a number field is a length in millimetres: its own unit is `mm`, not one a sibling
-/// choice sets (`x-solidcraft-unit-from`), where the plugin reads the number in the chosen unit.
+/// choice sets (`x-gensolid-unit-from`), where the plugin reads the number in the chosen unit.
 pub(super) fn is_length(field: &Field) -> bool {
     field.layout.unit_from.is_none() && matches!(&field.kind, Kind::Number { unit: Some(unit), .. } if unit.trim() == "mm")
 }
@@ -185,7 +185,7 @@ pub(super) fn describe_field(
             let before = text.clone();
             let families = host.font_families();
             let names =
-                || std::iter::once(solidcraft_engine::sketch::DEFAULT_FONT_FAMILY).chain(families.iter().flat_map(|f| f.iter().map(String::as_str)));
+                || std::iter::once(gensolid_engine::sketch::DEFAULT_FONT_FAMILY).chain(families.iter().flat_map(|f| f.iter().map(String::as_str)));
             let targets = names().map(|name| format!("plugin_dialog:font:{}:{name}", field.key)).collect::<Vec<_>>();
             show(
                 host,

@@ -7,7 +7,7 @@ use crate::ui_kit::BackingTooltipExt as _;
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use solidcraft_engine::{CommandSpec, command_specs};
+use gensolid_engine::{CommandSpec, command_specs};
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -248,7 +248,7 @@ pub(crate) fn reserved_for(id: &str, key: &str) -> bool {
     // Undo and Redo own the undo keys: they are ordinary bindings that can be moved or removed.
     (RESERVED.contains(&key) || interface_zoom_key(key))
         && !(matches!(id, "edit.undo" | "edit.redo") && matches!(key, "Ctrl+Z" | "Ctrl+Y" | "Ctrl+Shift+Z"))
-        && !(solidcraft_engine::panels::ContextualPanelAction::from_command_id(id).is_some()
+        && !(gensolid_engine::panels::ContextualPanelAction::from_command_id(id).is_some()
             && key.rsplit('+').next().is_some_and(|name| matches!(name, "Left" | "Right" | "Up" | "Down")))
 }
 
@@ -260,8 +260,8 @@ fn interface_zoom_key(key: &str) -> bool {
 }
 
 /// Effective registered chords for the host's deferred, focus-checked input path.
-pub(crate) fn panel_shortcuts(app: &SolveApp) -> Vec<(solidcraft_engine::panels::ContextualPanelAction, egui::KeyboardShortcut)> {
-    use solidcraft_engine::panels::ContextualPanelAction;
+pub(crate) fn panel_shortcuts(app: &SolveApp) -> Vec<(gensolid_engine::panels::ContextualPanelAction, egui::KeyboardShortcut)> {
+    use gensolid_engine::panels::ContextualPanelAction;
     ContextualPanelAction::ALL
         .into_iter()
         .flat_map(|action| {
@@ -472,7 +472,7 @@ fn keys_with(keymap: &Keymap, preferences: &crate::prefs::Prefs, id: &str) -> Ve
 /// The keys a command has until the user changes them: the chosen keyboard profile's (#15302),
 /// else its registered keys.
 fn base_keys_with<'a>(keymap: &'a Keymap, preferences: &'a crate::prefs::Prefs, id: &str) -> Vec<&'a str> {
-    let registered = || default_keys(id, solidcraft_engine::find_command(id).and_then(|c| c.shortcut));
+    let registered = || default_keys(id, gensolid_engine::find_command(id).and_then(|c| c.shortcut));
     crate::keyboard_profiles::find(&preferences.keyboard_profile).and_then(|p| p.keys_of_keymap(keymap, id)).unwrap_or_else(registered)
 }
 
@@ -488,7 +488,7 @@ pub(crate) fn user_key_holder_in(keymap: &Keymap, id: &str, key: &str) -> Option
         .iter()
         .filter(|(other, keys)| other.as_str() != id && clash(other, id) && keys.iter().any(|k| k == key))
         // A saved key can name a command that no longer exists; it holds nothing.
-        .find_map(|(other, _)| solidcraft_engine::find_command(other).map(|c| c.id))
+        .find_map(|(other, _)| gensolid_engine::find_command(other).map(|c| c.id))
 }
 
 /// The keys a command has with no keyboard profile: its registered shortcut, and for Redo also
@@ -570,7 +570,7 @@ pub(crate) fn scope(id: &str) -> Scope {
     if id.starts_with("render.") || matches!(id, "appearance.paint" | "appearance.pick_up") {
         return Scope::Render;
     }
-    match solidcraft_engine::find_command(id).map(|c| c.tab) {
+    match gensolid_engine::find_command(id).map(|c| c.tab) {
         Some("SKETCH") => Scope::Sketch,
         Some(tab) if tab.starts_with("RENDER") => Scope::Render,
         Some("") | None => Scope::Everywhere,
@@ -619,8 +619,8 @@ pub fn command_for(app: &SolveApp, key: &str) -> Option<&'static str> {
             };
             // Shared panel bindings run only in the host's late input path.
             available
-                && solidcraft_engine::panels::ContextualPanelAction::from_command_id(id).is_none()
-                && solidcraft_engine::find_command(id).is_some_and(|c| crate::render_workspace::interactive_command_info(app, c).enabled)
+                && gensolid_engine::panels::ContextualPanelAction::from_command_id(id).is_none()
+                && gensolid_engine::find_command(id).is_some_and(|c| crate::render_workspace::interactive_command_info(app, c).enabled)
         })
         .collect();
     let brush_shortcut = enabled.iter().any(|&id| matches!(id, crate::brush_3d::COMMAND | crate::brush_3d::ERASE));
@@ -743,7 +743,7 @@ fn sketch_tool_for(app: &SolveApp, key: &str) -> Option<&'static str> {
         return None;
     }
     commands_for(app, key).into_iter().find(|id| {
-        solidcraft_engine::find_command(id).is_some_and(|c| {
+        gensolid_engine::find_command(id).is_some_and(|c| {
             c.tab == "SKETCH"
                 && c.panel != "FINISH SKETCH"
                 && (c.panel != "MODIFY" || c.id == "sketch.offset")
@@ -762,11 +762,11 @@ pub fn bind(app: &mut SolveApp, id: &str, key: &str, replace: bool) -> Result<()
 /// other commands use the key unless `replace` (they lose that key and keep their others). A
 /// sketch tool and a model command may share a key: each runs in its own mode.
 pub fn bind_at(app: &mut SolveApp, id: &str, slot: Option<usize>, key: &str, replace: bool) -> Result<(), String> {
-    let spec = solidcraft_engine::find_command(id).ok_or_else(|| format!("no command `{id}`"))?;
+    let spec = gensolid_engine::find_command(id).ok_or_else(|| format!("no command `{id}`"))?;
     let canonical = if key.is_empty() { String::new() } else { canonical_key(key).ok_or("unknown shortcut key")? };
     let key = canonical.as_str();
     if reserved_for(id, key) {
-        return Err(format!("{key} is used by SolidCraft itself"));
+        return Err(format!("{key} is used by GenSolid itself"));
     }
     let mut list = keys(app, id);
     if slot.is_some_and(|n| n >= list.len()) && list.len() >= MAX_KEYS {
@@ -775,7 +775,7 @@ pub fn bind_at(app: &mut SolveApp, id: &str, slot: Option<usize>, key: &str, rep
     if !key.is_empty() {
         let others: Vec<&'static str> = commands_for(app, key).into_iter().filter(|o| *o != id && clash(o, id)).collect();
         if !others.is_empty() && !replace {
-            let names: Vec<&str> = others.iter().filter_map(|o| solidcraft_engine::find_command(o).map(|c| c.label)).collect();
+            let names: Vec<&str> = others.iter().filter_map(|o| gensolid_engine::find_command(o).map(|c| c.label)).collect();
             return Err(format!("{key} is already used by {}", names.join(", ")));
         }
         for o in others {
@@ -807,7 +807,7 @@ pub fn bind_at(app: &mut SolveApp, id: &str, slot: Option<usize>, key: &str, rep
 fn set_keys(app: &mut SolveApp, id: &str, keys: Vec<String>) {
     // Against the profile's whole list, not `base_keys`: that one leaves out keys other commands'
     // own keys hold now, and a key chosen to match it would be lost when they change.
-    let registered = || default_keys(id, solidcraft_engine::find_command(id).and_then(|c| c.shortcut));
+    let registered = || default_keys(id, gensolid_engine::find_command(id).and_then(|c| c.shortcut));
     let stable: Vec<&str> = match crate::keyboard_profiles::chosen(app).and_then(|p| p.base.get(id)) {
         Some(list) => list.iter().map(String::as_str).collect(),
         None => registered(),
@@ -854,7 +854,7 @@ fn profile_picker(app: &mut SolveApp, ui: &mut egui::Ui) {
         crate::scenario::publish_handle("prefs:keyboard_profile", combo.inner.rect.center());
     });
     let Some(profile) = chosen(app) else { return };
-    let command = |id: &'static str| -> &'static str { solidcraft_engine::find_command(id).map_or(id, |c| app.tr_command(c.id, c.label)) };
+    let command = |id: &'static str| -> &'static str { gensolid_engine::find_command(id).map_or(id, |c| app.tr_command(c.id, c.label)) };
     let lines: Vec<String> = profile
         .left_out(app)
         .iter()
@@ -871,7 +871,7 @@ fn profile_picker(app: &mut SolveApp, ui: &mut egui::Ui) {
     }
 }
 
-/// Where a shortcut row's keys come from, when not from SolidCraft's registered keys: the user, or
+/// Where a shortcut row's keys come from, when not from GenSolid's registered keys: the user, or
 /// the keyboard profile (#15302).
 fn key_source(app: &SolveApp, id: &str) -> Option<String> {
     if app.keymap.custom.contains_key(id) {
@@ -978,7 +978,7 @@ pub fn page(app: &mut SolveApp, ui: &mut egui::Ui) {
     let mut action: Option<(String, &str)> = None;
     ui_kit::scope(ui, |ui| {
         if !filtering {
-            let t = solidcraft_theme::Tokens::get();
+            let t = gensolid_theme::Tokens::get();
             let actions_width = ui_kit::icon_label_width(ui, tr!(app, "prefs.profile_export"), Some("export_tray"), false)
                 + ui_kit::icon_label_width(ui, tr!(app, "prefs.shortcuts_import"), Some("import_tray"), false)
                 + t.space_8 * 2.0;
@@ -991,7 +991,7 @@ pub fn page(app: &mut SolveApp, ui: &mut egui::Ui) {
                             ui,
                             egui::Id::unique("sc_keymap_filter"),
                             &mut app.keymap.filter,
-                            solidcraft_ui_text::tr_label("Filter commands or keys"),
+                            gensolid_ui_text::tr_label("Filter commands or keys"),
                         )
                     })
                     .inner;
@@ -1079,7 +1079,7 @@ pub fn page(app: &mut SolveApp, ui: &mut egui::Ui) {
                     ui_kit::text(ui, app.tr_by_id(hint), ui_kit::Text::Hint("shortcut_capture_state"));
                 }
             }
-            let t = solidcraft_theme::Tokens::get();
+            let t = gensolid_theme::Tokens::get();
             let bindings_width = groups
                 .iter()
                 .flat_map(|(_, rows)| rows)
@@ -1187,10 +1187,10 @@ pub fn page(app: &mut SolveApp, ui: &mut egui::Ui) {
         Some((id, "reset")) => reset(app, Some(&id)),
         Some((_, "export")) => {
             let text = crate::toolbar_custom::export(app).to_string();
-            app.pick_save("SolidCraft shortcuts.json", &["json"], move |app, path| {
+            app.pick_save("GenSolid shortcuts.json", &["json"], move |app, path| {
                 if let Some(path) = path {
                     // Through `vfs`, like every other save: the web app hands it out as a download.
-                    app.keymap.message = solidcraft_engine::io::vfs::write(&path, text.as_bytes()).err().map(|e| format!("export: {e}"));
+                    app.keymap.message = gensolid_engine::io::vfs::write(&path, text.as_bytes()).err().map(|e| format!("export: {e}"));
                 }
             });
         }
@@ -1198,7 +1198,7 @@ pub fn page(app: &mut SolveApp, ui: &mut egui::Ui) {
             app.pick_open(|app, path| {
                 let Some(path) = path else { return };
                 // Through `vfs`, like every other import: in the web app a picked file is there.
-                let r = solidcraft_engine::io::vfs::read_to_string(&path, crate::toolbar_custom::MAX_IMPORT_BYTES)
+                let r = gensolid_engine::io::vfs::read_to_string(&path, crate::toolbar_custom::MAX_IMPORT_BYTES)
                     .map_err(|e| e.to_string())
                     .and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()))
                     .and_then(|v| crate::toolbar_custom::import(app, &v));
@@ -1260,12 +1260,12 @@ fn shortcut_width(ui: &egui::Ui, app: &SolveApp, command: &CommandSpec, slots: &
             }
         })
         .sum::<f32>()
-        + slots.len().saturating_sub(1) as f32 * solidcraft_theme::Tokens::get().space_16
+        + slots.len().saturating_sub(1) as f32 * gensolid_theme::Tokens::get().space_16
 }
 
 /// Keep the recorder and its automation targets inside the shared table's cells.
 fn shortcut_row(app: &SolveApp, row: &mut ui_kit::TableRow<'_>, command: &CommandSpec, keys: &[&str], label: &str) -> Option<(String, &'static str)> {
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let capturing = app.keymap.capturing.as_deref() == Some(command.id);
     let unassigned = tr!(app, "prefs.shortcuts_not_assigned");
     let mut action = None;
@@ -1373,7 +1373,7 @@ fn outcome(app: &SolveApp, ui: &mut egui::Ui) -> Option<&'static str> {
     if let Some((id, key, _, holders)) = app.keymap.conflict.clone() {
         // Says what the one click does (#24303): the key leaves the commands that hold it and
         // goes to the one being changed.
-        let name = |c: &str| solidcraft_engine::find_command(c).map(|spec| app.tr_command(spec.id, spec.label).to_string());
+        let name = |c: &str| gensolid_engine::find_command(c).map(|spec| app.tr_command(spec.id, spec.label).to_string());
         let from: Vec<String> = holders.iter().filter(|o| o.as_str() != id && clash(o, &id)).filter_map(|o| name(o)).collect();
         let label =
             tr!("keymap.move_key", key = &crate::ui_kit::chord_label(&key), from = &from.join(", "), to = &name(&id).unwrap_or_else(|| id.clone()));
@@ -1393,7 +1393,7 @@ fn outcome(app: &SolveApp, ui: &mut egui::Ui) -> Option<&'static str> {
 
 /// Opens Preferences › Keyboard Shortcuts on one command, already waiting for its new key.
 pub fn open_for(app: &mut SolveApp, id: &str) {
-    if solidcraft_engine::find_command(id).is_none() {
+    if gensolid_engine::find_command(id).is_none() {
         return;
     }
     app.prefs_window.shell.clear_search();
@@ -1445,7 +1445,7 @@ mod tests {
 
     #[test]
     fn shortcut_recording_row_uses_selection_and_editable_rows_hover() {
-        let t = solidcraft_theme::Tokens::get();
+        let t = gensolid_theme::Tokens::get();
         for recording in [false, true] {
             let mut a = app();
             a.keymap.capturing = recording.then(|| "solid.extrude".to_owned());
@@ -1512,7 +1512,7 @@ mod tests {
 
     #[test]
     fn panel_bindings_preserve_contextual_arrows_and_rebind_clear_conflict_and_reset() {
-        use solidcraft_engine::panels::ContextualPanelAction;
+        use gensolid_engine::panels::ContextualPanelAction;
         let mut a = app();
         let defaults = panel_shortcuts(&a);
         assert_eq!(defaults.len(), 4);
@@ -1650,7 +1650,7 @@ mod tests {
         h.call("ui.palette", json!({"open": false}));
         h.frames(2);
         h.step(&json!({"key": "A", "cmd": true})).unwrap();
-        assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Body { name: "Block".into() }]);
+        assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Body { name: "Block".into() }]);
     }
 
     /// #20639: Undo and Redo are ordinary bindings. The exact chord decides, so Ctrl+Shift+Z
@@ -1697,7 +1697,7 @@ mod tests {
     }
 
     fn app() -> SolveApp {
-        SolveApp::new(solidcraft_engine::Session::default(), Default::default())
+        SolveApp::new(gensolid_engine::Session::default(), Default::default())
     }
 
     #[test]
@@ -1786,7 +1786,7 @@ mod tests {
         assert_eq!(keys(&a, "solid.extrude"), ["Shift"], "legacy modifier-only keys survive");
         assert!(keys(&a, "solid.sphere").is_empty());
         let mut imported = app();
-        crate::toolbar_custom::import(&mut imported, &json!({"format":"solidcraft-shortcuts/1", "shortcuts":saved})).unwrap();
+        crate::toolbar_custom::import(&mut imported, &json!({"format":"gensolid-shortcuts/1", "shortcuts":saved})).unwrap();
         assert_eq!(imported.keymap.prefs(), a.keymap.prefs());
         let mut h = crate::scenario::Harness::new();
         let profile = json!({"format":crate::settings_profiles::FORMAT, "name":"Text keys", "shortcuts":saved});
@@ -2084,7 +2084,7 @@ mod tests {
         let mut h = box_harness();
         for key in ["Ctrl+0", "Ctrl+Minus", "Ctrl+Plus", "Ctrl+Equals", "Ctrl+Shift+Minus", "Ctrl+Alt+0"] {
             let e = bind(&mut h.app, "edit.undo", key, true).unwrap_err();
-            assert!(e.contains("SolidCraft itself"), "{key}: {e}");
+            assert!(e.contains("GenSolid itself"), "{key}: {e}");
             assert_eq!(saved_keys("edit.undo", &json!(key)), Some(Vec::new()), "{key}");
         }
         // The same digit or sign without Ctrl is still free.
@@ -2339,7 +2339,7 @@ mod tests {
         assert_eq!(conflict, Some(("sketch.constraint.fix", "P")), "{:?}", h.app.keymap.message);
         // The search shows why, and the choice, above the shortcuts it found.
         let message = h.app.keymap.message.clone().unwrap_or_default();
-        let label = |id: &str| solidcraft_engine_app::find_command(id).map(|c| c.label).unwrap_or_default();
+        let label = |id: &str| gensolid_engine_app::find_command(id).map(|c| c.label).unwrap_or_default();
         let holders: Vec<&str> = commands_for(&h.app, "P").into_iter().filter(|o| clash(o, "sketch.constraint.fix")).map(label).collect();
         let button = format!("Move P from {} to {}", holders.join(", "), label("sketch.constraint.fix"));
         assert!(h.widget(&message).is_some() && h.widget(&button).is_some(), "{message} / {button}");
@@ -2915,14 +2915,14 @@ mod tests {
         }
         let mut restored = app();
         restored.preferences.preview_reselect_modifier = PreviewModifier::Alt;
-        crate::toolbar_custom::import(&mut restored, &json!({"format":"solidcraft-shortcuts/1", "shortcuts":{}})).unwrap();
+        crate::toolbar_custom::import(&mut restored, &json!({"format":"gensolid-shortcuts/1", "shortcuts":{}})).unwrap();
         assert_eq!(restored.preferences.preview_reselect_modifier, PreviewModifier::Alt);
         let before = crate::toolbar_custom::export(&restored);
         assert!(
             crate::toolbar_custom::import(
                 &mut restored,
                 &json!({
-                    "format":"solidcraft-shortcuts/1", "preview_reselect_modifier":"unknown", "shortcuts":{"solid.extrude":"Shift+E"},
+                    "format":"gensolid-shortcuts/1", "preview_reselect_modifier":"unknown", "shortcuts":{"solid.extrude":"Shift+E"},
                     "navigation_bar": source.preferences.navigation_bar
                 })
             )
@@ -2932,7 +2932,7 @@ mod tests {
         assert!(
             crate::toolbar_custom::import(
                 &mut restored,
-                &json!({"format":"solidcraft-shortcuts/1", "preview_reselect_modifier":"shift", "navigation_bar":"invalid"})
+                &json!({"format":"gensolid-shortcuts/1", "preview_reselect_modifier":"shift", "navigation_bar":"invalid"})
             )
             .is_err()
         );
@@ -2942,14 +2942,14 @@ mod tests {
 
     #[test]
     fn every_keyboard_profile_reads_names_real_commands_and_shares_no_key() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         use crate::keyboard_profiles::{self, BUILTIN};
         assert_eq!(keyboard_profiles::all().len(), BUILTIN.len(), "every shipped profile reads");
         for (id, text) in BUILTIN {
             let file: Value = serde_json::from_str(text).unwrap();
             let profile = keyboard_profiles::find(id).unwrap();
             for (command, keys) in file["keys"].as_object().unwrap() {
-                assert!(solidcraft_engine_app::find_command(command).is_some(), "{id}: `{command}` is a command");
+                assert!(gensolid_engine_app::find_command(command).is_some(), "{id}: `{command}` is a command");
                 let names: Vec<&str> =
                     keys.as_str().map(|k| vec![k]).unwrap_or_else(|| keys.as_array().unwrap().iter().filter_map(Value::as_str).collect());
                 for name in names {
@@ -2971,7 +2971,7 @@ mod tests {
                 }
                 if let Some(first) = keys.first() {
                     assert_eq!(
-                        keys_for_spec(&a, solidcraft_engine_app::find_command(command).unwrap()).first(),
+                        keys_for_spec(&a, gensolid_engine_app::find_command(command).unwrap()).first(),
                         Some(&first.as_str()),
                         "{id}: {command}"
                     );
@@ -2996,12 +2996,12 @@ mod tests {
     #[test]
     fn a_keyboard_profile_sits_under_the_users_own_keys_and_survives_save_and_switching() {
         let mut a = app();
-        assert_eq!(a.preferences.keyboard_profile, "solidcraft", "SolidCraft's keys by default");
+        assert_eq!(a.preferences.keyboard_profile, "gensolid", "GenSolid's keys by default");
         // Before choosing NX, the user put F8 on Home View.
         bind(&mut a, "view.home", "F8", false).unwrap();
         a.preferences.keyboard_profile = "nx".into();
         assert_eq!(keys(&a, "view.fit"), ["Ctrl+F"], "End went to Isometric View");
-        assert_eq!(keys(&a, "view.isometric"), ["End", "Ctrl+7"], "the profile's key first, SolidCraft's kept");
+        assert_eq!(keys(&a, "view.isometric"), ["End", "Ctrl+7"], "the profile's key first, GenSolid's kept");
         assert_eq!(command_for(&a, "End"), Some("view.isometric"));
         assert_eq!(keys(&a, "file.save_as"), ["Ctrl+Shift+A", "Ctrl+Shift+S"]);
         assert!(keys(&a, "ui.assistant").is_empty(), "Save As took Ctrl+Shift+A from Assistant");
@@ -3037,8 +3037,8 @@ mod tests {
         crate::toolbar_custom::import(&mut imported, &exported).unwrap();
         assert_eq!(imported.preferences.keyboard_profile, "nx");
         assert_eq!(keys(&imported, "view.fit"), ["F9"]);
-        // Back to SolidCraft: the standard keys, and the user's own keys stay.
-        a.preferences.keyboard_profile = "solidcraft".into();
+        // Back to GenSolid: the standard keys, and the user's own keys stay.
+        a.preferences.keyboard_profile = "gensolid".into();
         assert_eq!(keys(&a, "view.isometric"), ["Ctrl+7"]);
         assert_eq!(keys(&a, "file.save_as"), ["Ctrl+Shift+S"]);
         assert_eq!(keys(&a, "ui.assistant"), ["Ctrl+Shift+A"]);
@@ -3081,9 +3081,9 @@ mod tests {
     }
 
     #[test]
-    fn older_preferences_and_unknown_profiles_keep_solidcrafts_keys() {
+    fn older_preferences_and_unknown_profiles_keep_gensolids_keys() {
         let older: crate::prefs::Prefs = serde_json::from_value(json!({"nav": "nx", "sketch_keys_only": true})).unwrap();
-        assert_eq!(older.keyboard_profile, "solidcraft", "a saved NX mouse preset applies no keys");
+        assert_eq!(older.keyboard_profile, "gensolid", "a saved NX mouse preset applies no keys");
         let mut a = app();
         a.preferences = older;
         assert_eq!(keys(&a, "view.fit"), ["End"]);
@@ -3093,7 +3093,7 @@ mod tests {
         assert_eq!(keys(&a, "solid.fillet"), ["F"]);
         // An older shortcuts file has no profile: importing it keeps the one chosen.
         a.preferences.keyboard_profile = "solidworks".into();
-        crate::toolbar_custom::import(&mut a, &json!({"format": "solidcraft-shortcuts/1", "shortcuts": {}})).unwrap();
+        crate::toolbar_custom::import(&mut a, &json!({"format": "gensolid-shortcuts/1", "shortcuts": {}})).unwrap();
         assert_eq!(a.preferences.keyboard_profile, "solidworks");
         assert_eq!(keys(&a, "view.fit"), ["F", "End"]);
         assert!(keys(&a, "solid.fillet").is_empty(), "Fit took F from Fillet");
@@ -3107,15 +3107,15 @@ mod tests {
         assert_eq!(keys(&a, "view.fit"), ["End"], "the user's End, not NX's Ctrl+F");
         a.preferences.keyboard_profile = "solidworks".into();
         reset(&mut a, None);
-        assert!(crate::toolbar_custom::import(&mut a, &json!({"format": "solidcraft-shortcuts/1", "keyboard_profile": 7})).is_err());
+        assert!(crate::toolbar_custom::import(&mut a, &json!({"format": "gensolid-shortcuts/1", "keyboard_profile": 7})).is_err());
         let long = "x".repeat(65);
-        assert!(crate::toolbar_custom::import(&mut a, &json!({"format": "solidcraft-shortcuts/1", "keyboard_profile": long})).is_err());
+        assert!(crate::toolbar_custom::import(&mut a, &json!({"format": "gensolid-shortcuts/1", "keyboard_profile": long})).is_err());
         assert_eq!(a.preferences.keyboard_profile, "solidworks", "a refused file changes nothing");
     }
 
     #[test]
     fn a_hostile_profile_file_never_applies_a_reserved_or_unknown_key() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         let many: Vec<&str> = vec!["X"; 20];
         let file = json!({"label": " Test ", "provenance": "test", "keys": {
             "view.fit": ["Ctrl+S", "Escape", "Shift+F9", "Shift+F9", "Hyper+Q", ""],
@@ -3145,7 +3145,7 @@ mod tests {
                     egui::UiBuilder::new().max_rect(egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(500.0, 100.0))),
                     |ui| {
                         ui_kit::scope(ui, |ui| {
-                            let t = solidcraft_theme::Tokens::get();
+                            let t = gensolid_theme::Tokens::get();
                             let columns = [
                                 ui_kit::Column::new("Command", 1.0).flex().min_content_width(t.form_label_width),
                                 ui_kit::Column::new("Shortcuts", 1.0).flex(),
@@ -3185,13 +3185,13 @@ mod tests {
         let source_of = |a: &SolveApp| row_of(a, "view.isometric", "Isometric View");
         let mut a = app();
         let (plain, _, rows, _) = source_of(&a).unwrap();
-        assert_eq!((plain.as_str(), rows), ("Isometric View", 1), "SolidCraft's own keys say nothing");
+        assert_eq!((plain.as_str(), rows), ("Isometric View", 1), "GenSolid's own keys say nothing");
         a.preferences.keyboard_profile = "nx".into();
         let (text, x, rows, last) = source_of(&a).unwrap();
         assert_eq!(text, "Isometric View\nFrom NX");
         assert_eq!(rows, 2, "on its own line");
         assert!(x > 20.0, "the name and provenance follow the table's inset and command icon: {x}");
-        assert!(last > 20.0 + solidcraft_theme::Tokens::get().font_label, "below the name: {last}");
+        assert!(last > 20.0 + gensolid_theme::Tokens::get().font_label, "below the name: {last}");
         // A name shorter than its note: the note still keeps to one line.
         let (text, _, rows, _) = row_of(&a, "view.fit", "Fit").unwrap();
         assert_eq!((text.as_str(), rows), ("Fit\nFrom NX", 2), "a short name doesn't wrap its note");
@@ -3210,14 +3210,14 @@ mod tests {
         h.frames(2);
         let nx = crate::scenario::handle_at("prefs:keyboard_profile:nx").expect("NX is offered");
         assert!(nx.y > picker.y, "the list opens below the drop-down");
-        for id in ["solidcraft", "fusion", "inventor", "onshape", "solidworks"] {
+        for id in ["gensolid", "fusion", "inventor", "onshape", "solidworks"] {
             assert!(crate::scenario::handle_at(&format!("prefs:keyboard_profile:{id}")).is_some(), "{id} is offered");
         }
         h.step(&json!({"click": {"handle": "prefs:keyboard_profile:nx"}})).unwrap();
         h.frames(3);
         assert_eq!(h.app.preferences.keyboard_profile, "nx");
         // The note names the key as this platform writes it (the Command key on macOS).
-        let note = format!("{} for Show/Hide Selection is not used: SolidCraft keeps this key for itself.", crate::ui_kit::chord_label("Ctrl+W"));
+        let note = format!("{} for Show/Hide Selection is not used: GenSolid keeps this key for itself.", crate::ui_kit::chord_label("Ctrl+W"));
         assert!(h.widget(&note).is_some(), "the left-out key is reported: {note}");
         h.app.keymap.filter = "view.fit".into();
         h.frames(3);
@@ -3283,7 +3283,7 @@ mod card_tests {
                                 .job
                                 .sections
                                 .iter()
-                                .all(|section| section.format.font_id.size == solidcraft_theme::Tokens::get().font_page_heading);
+                                .all(|section| section.format.font_id.size == gensolid_theme::Tokens::get().font_page_heading);
                     }
                 });
             }
@@ -3367,7 +3367,7 @@ mod card_tests {
         let viewport = scenario::rect_of("dialog:table:shortcuts:viewport").unwrap();
         assert!(scenario::count_of("dialog:table:shortcuts:content_width").unwrap() > f64::from(viewport.width()));
         let last = scenario::rect_of("keymap:capture:solid.extrude:7").unwrap();
-        let distance = viewport.right() - solidcraft_theme::Tokens::get().space_8 - last.right();
+        let distance = viewport.right() - gensolid_theme::Tokens::get().space_8 - last.right();
         let speed = h.ctx.options(|options| options.input_options.line_scroll_speed).max(1.0);
         h.frame_with(vec![
             // The clip viewport may be taller than a short table: scroll over its actual row.
@@ -3422,7 +3422,7 @@ mod card_tests {
         h.app.keymap.filter = "there-is-no-such-shortcut".into();
         h.frames(3);
         assert!(scenario::handle_at(capture).is_none());
-        assert!(h.widget(solidcraft_ui_text::tr("keymap.empty")).is_some());
+        assert!(h.widget(gensolid_ui_text::tr("keymap.empty")).is_some());
     }
 
     #[test]
@@ -3472,7 +3472,7 @@ mod card_tests {
     /// it is written refuses a path outside it, which shows the write goes through `vfs`.
     #[test]
     fn shortcut_export_writes_through_vfs() {
-        use solidcraft_engine::io::vfs;
+        use gensolid_engine::io::vfs;
         let mut h = Harness::new();
         h.app.home.open = false;
         h.call("ui.prefs", json!({"open":"Keyboard Shortcuts"}));
@@ -3518,7 +3518,7 @@ mod card_tests {
             h.step(&json!({"click":{"handle":"keymap:capture:solid.extrude"}})).unwrap();
             assert_eq!(h.app.keymap.capturing.as_deref(), Some("solid.extrude"), "{open}");
             assert_eq!(scenario::count_of("shortcut_recording"), Some(1.0));
-            assert!(h.widget(solidcraft_ui_text::tr("prefs.shortcuts_press")).is_some(), "{open}: recording is visible before any key is pressed");
+            assert!(h.widget(gensolid_ui_text::tr("prefs.shortcuts_press")).is_some(), "{open}: recording is visible before any key is pressed");
             h.step(&json!({"key":"Escape"})).unwrap();
             assert!(h.app.prefs_window.shell.open && h.app.keymap.capturing.is_none());
         }
@@ -3530,7 +3530,7 @@ mod card_tests {
     /// read goes through `vfs`.
     #[test]
     fn shortcut_import_reads_through_vfs() {
-        use solidcraft_engine::io::vfs;
+        use gensolid_engine::io::vfs;
         let mut h = Harness::new();
         h.app.home.open = false;
         bind(&mut h.app, "solid.extrude", "Shift+E", true).unwrap();
@@ -3587,7 +3587,7 @@ mod card_tests {
         let first = scenario::rect_of("keymap:capture:solid.extrude").unwrap();
         let second = scenario::rect_of("keymap:capture:solid.extrude:1").unwrap();
         let cell = scenario::rect_of("keymap:bindings:solid.extrude").unwrap();
-        assert!(second.left() - first.right() >= solidcraft_theme::Tokens::get().space_8);
+        assert!(second.left() - first.right() >= gensolid_theme::Tokens::get().space_8);
         assert!((first.union(second).center().x - cell.center().x).abs() <= 1.0, "multiple chords are centred as a group");
         let reset = scenario::rect_of("keymap:reset:solid.extrude").unwrap();
         let clear = scenario::rect_of("keymap:clear:solid.extrude").unwrap();
@@ -3632,7 +3632,7 @@ mod card_tests {
         h.call("ui.prefs", json!({"open":"Shortcuts"}));
         let requested = crate::icon_svg::audit::take();
         crate::icon_svg::audit::stop();
-        let command = solidcraft_engine_app::find_command("solid.extrude").unwrap();
+        let command = gensolid_engine_app::find_command("solid.extrude").unwrap();
         let icon = command.info(&h.app.session).icon;
         assert!(!icon.is_empty());
         assert!(requested.iter().any(|r| r.name == icon && !r.placeholder));
@@ -3640,7 +3640,7 @@ mod card_tests {
         let no_icon = CommandSpec::new("test.no_icon", "No icon", command.run);
         let mut output = h.ctx.run_ui(Default::default(), |ui| {
             ui_kit::scope(ui, |ui| {
-                let t = solidcraft_theme::Tokens::get();
+                let t = gensolid_theme::Tokens::get();
                 let columns = [
                     ui_kit::Column::new("Command", 1.0),
                     ui_kit::Column::new("Shortcuts", 1.0).flex(),

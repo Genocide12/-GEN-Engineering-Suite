@@ -145,14 +145,14 @@ pub fn set_current(q: DisplayQuality) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solidcraft_kernel::api::DisplayPlan as _;
+    use gensolid_kernel::api::DisplayPlan as _;
 
     #[test]
     fn normal_is_the_application_tolerance_and_levels_get_finer() {
         let n = DisplayQuality::Normal;
         assert_eq!(n.chord(200.0), 0.2);
         assert_eq!(n.chord(0.5), 1e-3);
-        assert!((n.angle() - solidcraft_kernel::DISPLAY_ANGLE).abs() < 1e-12);
+        assert!((n.angle() - gensolid_kernel::DISPLAY_ANGLE).abs() < 1e-12);
         for w in DisplayQuality::ALL.windows(2) {
             assert!(w[1].chord(100.0) < w[0].chord(100.0) && w[1].angle() < w[0].angle());
         }
@@ -164,19 +164,19 @@ mod tests {
 
     /// Normal quality, and the reference mesh, plan at exactly the kernel's display tolerance: an
     /// imported part's check plans it there and keeps the plan, which both then take
-    /// ([`solidcraft_kernel::Body::keeping_plans`]). A tolerance a bit off would plan it again.
+    /// ([`gensolid_kernel::Body::keeping_plans`]). A tolerance a bit off would plan it again.
     #[test]
     fn normal_and_the_reference_mesh_take_the_kernels_display_tolerance() {
         use cad_values::Vec3;
         for size in [0.2, 1.0, 37.5, 1200.0] {
             let n = DisplayQuality::Normal;
-            let normal = solidcraft_kernel::MeshTolerance { chord: n.chord(size), angle: Some(n.angle()) };
-            assert_eq!(normal.key(), solidcraft_kernel::display_tolerance(size).key(), "size {size}");
+            let normal = gensolid_kernel::MeshTolerance { chord: n.chord(size), angle: Some(n.angle()) };
+            assert_eq!(normal.key(), gensolid_kernel::display_tolerance(size).key(), "size {size}");
         }
-        let body = solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::Z, 20.0, 50.0).unwrap();
+        let body = gensolid_kernel::cylinder(Vec3::ZERO, Vec3::Z, 20.0, 50.0).unwrap();
         let mb = crate::ModelBody::new("Body1".into(), body.clone(), 1);
-        let reference = solidcraft_kernel::MeshTolerance { chord: mb.display_tol(), angle: Some(solidcraft_kernel::DISPLAY_ANGLE) };
-        assert_eq!(reference.key(), solidcraft_kernel::display_tolerance(body.size()).key());
+        let reference = gensolid_kernel::MeshTolerance { chord: mb.display_tol(), angle: Some(gensolid_kernel::DISPLAY_ANGLE) };
+        assert_eq!(reference.key(), gensolid_kernel::display_tolerance(body.size()).key());
     }
 
     /// Each level keeps its own plan: finer levels draw a round body with more triangles and
@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn each_level_has_its_own_plan_and_the_reference_mesh_stays() {
         use cad_values::Vec3;
-        let body = solidcraft_kernel::cylinder(Vec3::ZERO, Vec3::Z, 20.0, 50.0).unwrap();
+        let body = gensolid_kernel::cylinder(Vec3::ZERO, Vec3::Z, 20.0, 50.0).unwrap();
         let mb = crate::ModelBody::new("Body1".into(), body, 1);
         let reference = mb.mesh();
         let mut last = 0;
@@ -198,7 +198,7 @@ mod tests {
                 .zip(&mesh.tri_face)
                 // The side wall's own triangles: the flat caps have corners on the rim too.
                 .filter(|(_, f)| {
-                    matches!(solidcraft_kernel::face_surface(&mb.body, **f as usize), Some(solidcraft_kernel::FaceSurface::Cylinder { .. }))
+                    matches!(gensolid_kernel::face_surface(&mb.body, **f as usize), Some(gensolid_kernel::FaceSurface::Cylinder { .. }))
                 })
                 .map(|(t, _)| t.map(|i| mesh.positions[i as usize]))
                 .filter(|t| t.iter().all(|p| (r(*p) - 20.0).abs() < 1e-9))
@@ -213,9 +213,9 @@ mod tests {
         assert_eq!(mb.display_plan_at(DisplayQuality::Normal).unwrap().vertex_count(), {
             let plan = mb
                 .body
-                .mesh_plan(&solidcraft_kernel::MeshTolerance {
+                .mesh_plan(&gensolid_kernel::MeshTolerance {
                     chord: (mb.body.size() * 1e-3).max(1e-3),
-                    angle: Some(solidcraft_kernel::DISPLAY_ANGLE),
+                    angle: Some(gensolid_kernel::DISPLAY_ANGLE),
                 })
                 .unwrap();
             plan.vertex_count()

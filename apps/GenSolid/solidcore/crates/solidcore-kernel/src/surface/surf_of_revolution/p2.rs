@@ -90,7 +90,7 @@ use crate::error::surface::SurfaceFailure;
 /// The error of [`SurfOfRevolution::step_inversion_with_outputs`] for a point whose
 /// rotation into the generator's plane does not drop onto the generator (upstream
 /// `SM_ERR` after setting `SM_LT_EXTERIOR`): an answer, not a failure, in the
-/// SolidCraft fork (tangency-labs/smlib dfc7cb6, `SM_ERR_NOT_WITHIN_TOLERANCE`). Its
+/// GenSolid fork (tangency-labs/smlib dfc7cb6, `SM_ERR_NOT_WITHIN_TOLERANCE`). Its
 /// cause, [`SurfaceFailure::PointNotOnGenerator`], from this inversion.
 pub(crate) fn is_off_generator(e: &SolidError) -> bool {
     matches!(
@@ -141,7 +141,7 @@ impl SolutionObject for CurveHandle {
     }
 }
 
-/// Not upstream (solidcraft#28696): the stretch of an offset generator `curve` over
+/// Not upstream (gensolid#28696): the stretch of an offset generator `curve` over
 /// `domain` to keep where it meets the axis more than once (`crossings`, its
 /// intersections with the axis). Those within `tol` of an end of the curve are where the
 /// curve starts or ends on the axis (the offset of a smooth pole) and cut nothing; the
@@ -421,7 +421,7 @@ impl SurfOfRevolution {
     ///
     /// `SM_ERR_OUTSIDE_OF_DOMAIN` for a point outside the sweep interval and
     /// `SM_ERR_NOT_WITHIN_TOLERANCE` for one not on the generator (answers apart from
-    /// failures, as the SolidCraft fork's dfc7cb6, WR-662; upstream returns `SM_ERR` for
+    /// failures, as the GenSolid fork's dfc7cb6, WR-662; upstream returns `SM_ERR` for
     /// both); those of
     /// the conversions, the start-plane transform and the generator solve;
     /// [`SolidError::Unported`] from [`BSplineSurface::step_inversion`] (non-planar
@@ -1028,7 +1028,7 @@ impl SurfOfRevolution {
                 self.position.x_axis(),
                 approx_tol_3d,
             )? {
-                // (not upstream, solidcraft#28696) a generator from the axis back to the
+                // (not upstream, gensolid#28696) a generator from the axis back to the
                 // axis (one face from nose to tip) has an offset that meets the axis at its
                 // pole end and crosses it once more before the other; it is cut there too
                 domain = kept;
@@ -1491,7 +1491,7 @@ mod tests {
         }
     }
 
-    /// solidcraft#28696: a generator from the axis back to the axis, the quadratic Bézier
+    /// gensolid#28696: a generator from the axis back to the axis, the quadratic Bézier
     /// (0, 0, 0), (4, 0, 0), (0, 0, 8) in the x-z plane about +z: it leaves the axis square
     /// to it (a smooth pole, curvature radius 4 there) and comes back to it at a sharp tip
     /// whose tangent (-4, 0, 8) makes the half angle a with sin(a) = 1/sqrt(5). Offset by 1

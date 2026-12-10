@@ -152,7 +152,7 @@ pub enum NoRoomReason {
     /// the blended edge never reaches its surface and no section of it ends the round. Noted
     /// only after the End's vertices or edges failed. The fit is the largest ball whose rail
     /// still ends on the end face, less the fit margin, on the blended edge (not the fork's,
-    /// SolidCraft #19454).
+    /// GenSolid #19454).
     EndPassesOverEndFace,
     /// An End's rail runs past its side edge's far end, onto the faces beyond (the fork's
     /// `RefuseEndPastSideEdge`). Named for the typed failure record

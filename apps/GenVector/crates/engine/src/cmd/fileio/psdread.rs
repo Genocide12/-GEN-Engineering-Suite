@@ -15,7 +15,7 @@
 use std::io::Read;
 
 use craft_geom::{Anchor, AnchorKind, PathData, Point, SubPath};
-use vectorcraft_color::cms::{Lab, lab::lab_to_srgb};
+use genvector_color::cms::{Lab, lab::lab_to_srgb};
 
 /// Photoshop's colour modes (the header's numbers), as far as the merged image is concerned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -510,7 +510,7 @@ pub(super) fn decode_cmyk(bytes: &[u8], max_alloc: u64) -> Result<Option<craft_i
         return Ok(None);
     }
     let pixels = u64::from(h.width) * u64::from(h.height);
-    if pixels > vectorcraft_doc::cmyk::MAX_CMYK_PIXELS {
+    if pixels > genvector_doc::cmyk::MAX_CMYK_PIXELS {
         return Ok(None);
     }
     let sample_bytes = usize::from(h.depth / 8);
@@ -518,7 +518,7 @@ pub(super) fn decode_cmyk(bytes: &[u8], max_alloc: u64) -> Result<Option<craft_i
     let icc = resources(h.resources, false)
         .find(|(id, _, _)| *id == 1039)
         .map(|(_, _, data)| data)
-        .filter(|data| data.len() <= 16 << 20 && vectorcraft_doc::cmyk::icc_color_space(data) == Some(*b"CMYK"));
+        .filter(|data| data.len() <= 16 << 20 && genvector_doc::cmyk::icc_color_space(data) == Some(*b"CMYK"));
     if samples.saturating_mul(2).saturating_add(icc.map_or(0, |p| p.len() as u64)) > max_alloc {
         return Ok(None);
     }

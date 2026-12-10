@@ -3,12 +3,12 @@
 use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::Tool;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::shelf::{Asset, ShelfDrag};
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::Tool;
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::shelf::{Asset, ShelfDrag};
+use gentexture_ui_egui::state::ViewLayout;
 
 /// Distance between the view points searched for a set or the background
 const SEARCH_STEP: f32 = 8.0;
@@ -17,19 +17,19 @@ const SEARCH_STEP: f32 = 8.0;
 const MENU_REACH: f32 = 60.0;
 
 /// The sample project (Ball = set 0, Base = set 1) with the Ball selected, at 1600 x 960
-fn sample_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn sample_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(4);
     assert_eq!(harness.state().session.ts(), 0);
     harness
 }
 
 /// The first point of the 3D view showing texture set `set`, or the background when `None`
-fn point_over(harness: &Harness<'_, TextureCraftApp>, set: Option<usize>) -> Pos2 {
+fn point_over(harness: &Harness<'_, GenTextureApp>, set: Option<usize>) -> Pos2 {
     let app = harness.state();
     let rect = app.viewport_rect;
     let steps = |length: f32| (1..(length / SEARCH_STEP) as usize).map(|step| step as f32 * SEARCH_STEP);
@@ -42,12 +42,12 @@ fn point_over(harness: &Harness<'_, TextureCraftApp>, set: Option<usize>) -> Pos
 }
 
 /// Drop a built-in shelf material at `position`, as a drag from the shelf ends there
-fn drop_material(harness: &mut Harness<'_, TextureCraftApp>, position: Pos2) {
+fn drop_material(harness: &mut Harness<'_, GenTextureApp>, position: Pos2) {
     drop_asset(harness, Asset::Material("iron_rusted"), position);
 }
 
 /// Drop shelf `asset` at `position`, as a drag from the shelf ends there
-fn drop_asset(harness: &mut Harness<'_, TextureCraftApp>, asset: Asset, position: Pos2) {
+fn drop_asset(harness: &mut Harness<'_, GenTextureApp>, asset: Asset, position: Pos2) {
     egui::DragAndDrop::set_payload(&harness.ctx, ShelfDrag { asset, label: "Dragged".into(), thumb: None });
     harness.hover_at(position);
     harness.run_steps(2);
@@ -57,7 +57,7 @@ fn drop_asset(harness: &mut Harness<'_, TextureCraftApp>, asset: Asset, position
 }
 
 /// Top-level layer count of each texture set
-fn stack_sizes(harness: &Harness<'_, TextureCraftApp>) -> Vec<usize> {
+fn stack_sizes(harness: &Harness<'_, GenTextureApp>) -> Vec<usize> {
     harness.state().session.doc.project.texture_sets.iter().map(|set| set.stack.len()).collect()
 }
 
@@ -87,7 +87,7 @@ fn a_material_dropped_on_the_background_changes_nothing() {
 }
 
 /// Import a small white image and return its resource name
-fn import_white_image(harness: &mut Harness<'_, TextureCraftApp>) -> String {
+fn import_white_image(harness: &mut Harness<'_, GenTextureApp>) -> String {
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 255, 255, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let name = harness.state_mut().session.import_resource_bytes("logo.png", png).unwrap();
@@ -96,7 +96,7 @@ fn import_white_image(harness: &mut Harness<'_, TextureCraftApp>) -> String {
 }
 
 /// The sample app in English with a white image dropped on texture set `position_over` (the background when `None`)
-fn drop_image(position_over: Option<usize>) -> (Harness<'static, TextureCraftApp>, Pos2) {
+fn drop_image(position_over: Option<usize>) -> (Harness<'static, GenTextureApp>, Pos2) {
     let mut harness = sample_app();
     harness.state_mut().ui.prefs.language = "en".into();
     let name = import_white_image(&mut harness);
@@ -126,12 +126,12 @@ fn an_image_dropped_on_another_set_asks_for_a_channel_then_goes_to_that_set() {
 }
 
 /// Whether the drop menu is open at `position` (its Mask item near there)
-fn menu_open(harness: &Harness<'_, TextureCraftApp>, position: Pos2) -> bool {
+fn menu_open(harness: &Harness<'_, GenTextureApp>, position: Pos2) -> bool {
     harness.query_all_by_label("Mask").any(|node| node.rect().center().distance(position) < MENU_REACH)
 }
 
 /// Press and release the primary button at `position`
-fn click(harness: &mut Harness<'_, TextureCraftApp>, position: Pos2) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, position: Pos2) {
     harness.hover_at(position);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: position, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -293,12 +293,12 @@ fn image_drop_menu_snapshots() {
     let Some(directory) = std::env::var_os("TC_UI_SNAPSHOTS").map(std::path::PathBuf::from) else { return };
 
     std::fs::create_dir_all(&directory).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     let image = import_white_image(&mut harness);
@@ -314,12 +314,12 @@ fn image_drop_menu_snapshots() {
     harness.run_steps(6);
 
     assert_eq!(harness.state().session.ts(), 1);
-    assert!(matches!(harness.state().session.target, texturecraft_engine::StackTarget::Effect(_)));
+    assert!(matches!(harness.state().session.target, gentexture_engine::StackTarget::Effect(_)));
     harness.render().unwrap().save(directory.join("image-drop-mask.png")).unwrap();
 }
 
 /// The names of the Ball's top-level layers, bottom to top
-fn ball_stack_names(harness: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn ball_stack_names(harness: &Harness<'_, GenTextureApp>) -> Vec<String> {
     let project = &harness.state().session.doc.project;
     project.texture_sets[0].stack.iter().map(|id| project.layer(*id).unwrap().name.clone()).collect()
 }
@@ -328,7 +328,7 @@ fn ball_stack_names(harness: &Harness<'_, TextureCraftApp>) -> Vec<String> {
 fn a_material_dropped_on_the_view_becomes_a_fill_layer_at_the_top_whatever_is_selected() {
     let mut harness = sample_app();
     let bottom = harness.state().session.doc.project.texture_sets[0].stack[0];
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.select", &serde_json::json!({"layer": bottom.0})).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.select", &serde_json::json!({"layer": bottom.0})).unwrap();
     harness.run_steps(2);
     let before = ball_stack_names(&harness);
 
@@ -340,7 +340,7 @@ fn a_material_dropped_on_the_view_becomes_a_fill_layer_at_the_top_whatever_is_se
     assert_eq!(after.last().map(String::as_str), Some("Copper"), "the new layer is on top: {after:?}");
     let app = harness.state();
     let layer = app.session.doc.project.layer(*app.session.doc.project.texture_sets[0].stack.last().unwrap()).unwrap();
-    assert!(matches!(layer.kind, texturecraft_engine::core::LayerKind::Fill(_)));
+    assert!(matches!(layer.kind, gentexture_engine::core::LayerKind::Fill(_)));
     assert!(layer.mask.is_none(), "no mask");
 }
 

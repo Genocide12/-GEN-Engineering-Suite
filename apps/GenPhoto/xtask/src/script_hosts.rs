@@ -32,7 +32,7 @@ pub struct Allowed {
 }
 
 pub const ALLOWLIST: &[Allowed] = &[Allowed {
-    file: "apps/photocraft/src/monitor_profile.rs",
+    file: "apps/genphoto/src/monitor_profile.rs",
     what: "osascript",
     reason: "macOS display profiles through AppKit by AppleScriptObjC, until craft-appkit offers the call; endpoint protection flags it (#12980)",
 }];
@@ -347,7 +347,7 @@ fn after() {}
         assert!(scan(source).is_empty(), "{:?}", scan(source));
         assert!(skipped(Path::new("crates/a/tests/it/x.rs")) && skipped(Path::new("crates/a/src/print_cmds_tests.rs")));
         assert!(skipped(Path::new("crates/engine/examples/abr_memory.rs")));
-        assert!(!skipped(Path::new("apps/photocraft/src/monitor_profile.rs")));
+        assert!(!skipped(Path::new("apps/genphoto/src/monitor_profile.rs")));
     }
 
     #[test]

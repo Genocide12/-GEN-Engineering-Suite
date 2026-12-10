@@ -1058,7 +1058,7 @@ mod tests {
     fn escape_cancels_a_stroke_or_a_brush_size_drag() {
         use crate::testutil::{cx, doc_with_rect, paint};
         let (d, id) = doc_with_rect();
-        let s = vectorcraft_doc::Selection { objects: vec![id], ..Default::default() };
+        let s = genvector_doc::Selection { objects: vec![id], ..Default::default() };
         let p = paint();
         let c = cx(&d, &s, &p);
         let alt = Mods { alt: true, ..Default::default() };

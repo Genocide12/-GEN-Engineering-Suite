@@ -3,17 +3,17 @@
 //! Text offsets in parameters and results are **character** indices (Unicode scalar values),
 //! so JSON clients never split a UTF-8 sequence. Sizes, leading, indents and spacing are in
 //! points (converted with the document resolution); tracking is in 1/1000 em; positions and
-//! boxes are document pixels. Every edit re-renders the layer with `photocraft-text` and
+//! boxes are document pixels. Every edit re-renders the layer with `genphoto-text` and
 //! regenerates its PSD `TySh` data, so the layer saves as editable text.
 
 use std::sync::Arc;
 
-use photocraft_color::{Color, ColorMode, PixelFormat};
-use photocraft_doc::text::{
+use genphoto_color::{Color, ColorMode, PixelFormat};
+use genphoto_doc::text::{
     AntiAlias, Caps, CharStyle, Digits, FontBaseline, FontFeature, FontVariation, Kerning, Orientation, ParagraphRun, ParagraphStyle, TextAlign, TextDirection,
     TextRun, TextShape,
 };
-use photocraft_doc::{Affine, Document, Layer, LayerContent, LayerId, TextLayer};
+use genphoto_doc::{Affine, Document, Layer, LayerContent, LayerId, TextLayer};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -163,7 +163,7 @@ pub fn check_size_tracking(p: &Value) -> std::result::Result<(), String> {
 /// nearby face would override the requested weight (a variable font's axis, a weight between two
 /// faces) or italic. Without an exact face the style keeps no name and layout matches as before.
 fn installed_postscript(family: &str, weight: u16, italic: bool) -> Option<String> {
-    let mut shared = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let mut shared = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let faces = shared.fonts.faces(family);
     let face = faces.iter().find(|f| f.italic == italic && f.weight.round() as u16 == weight)?;
     face.postscript_name.clone()
@@ -265,7 +265,7 @@ fn apply_font_props(s: &mut CharStyle, p: &Value) -> bool {
         s.postscript_name = None;
         // Photoshop accepts either a family name or a face's PostScript name in the font field.
         // Resolve only exact PostScript matches here so an unknown family remains untouched.
-        let mut text = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+        let mut text = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
         if !text.fonts.has_family(v) {
             let resolved = text.fonts.resolve_postscript(v);
             if resolved.exact {
@@ -286,9 +286,9 @@ fn apply_font_props(s: &mut CharStyle, p: &Value) -> bool {
         s.variations.retain(|f| f.axis != "wght");
         let l = v.to_lowercase();
         s.italic = l.contains("italic") || l.contains("oblique");
-        let g = photocraft_text::fonts::guess_from_postscript(&format!("X-{}", v.replace(' ', "")));
+        let g = genphoto_text::fonts::guess_from_postscript(&format!("X-{}", v.replace(' ', "")));
         s.weight = g.weight;
-        if let Some(face) = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner()).fonts.named_face(&s.font_family, v) {
+        if let Some(face) = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner()).fonts.named_face(&s.font_family, v) {
             s.weight = face.weight.round() as u16;
             s.italic = face.italic;
             s.postscript_name = face.postscript_name;
@@ -566,7 +566,7 @@ pub fn style_paragraphs(t: &mut TextLayer, a: usize, b: usize, f: &dyn Fn(&mut P
     let style_at = |off: usize| old[starts.iter().rposition(|&s| s <= off).unwrap_or(0)].style.clone();
     let mut out: Vec<(usize, ParagraphStyle)> = Vec::new();
     let trailing_break = t.text.ends_with(['\r', '\n']);
-    for pr in photocraft_text::layout::split_paragraphs(&t.text) {
+    for pr in genphoto_text::layout::split_paragraphs(&t.text) {
         let mut st = style_at(pr.start);
         let terminal_empty = pr.start == pr.end;
         let touches =
@@ -684,10 +684,10 @@ pub fn refresh(doc: &Document, t: &mut TextLayer) {
 /// pixel format. A caller holding the layer mutably reads them first instead of cloning the whole
 /// document to pass it, once per keystroke and pointer move while typing (#7092).
 pub fn refresh_at(dpi: f32, format: PixelFormat, t: &mut TextLayer) {
-    let mut eng = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let mut eng = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let (layout, r) = eng.render(t, dpi, format);
     t.cache = Some(r.surface);
-    t.psd_raw = photocraft_text::psd::build_tysh(t, dpi, layout.bounds()).map(Arc::new);
+    t.psd_raw = genphoto_text::psd::build_tysh(t, dpi, layout.bounds()).map(Arc::new);
 }
 
 /// Makes `t` paragraph text in the box `[x, y, width, height]`: the box sits at the text-space
@@ -714,9 +714,9 @@ pub(crate) fn refresh_record(doc: &Document, t: &mut TextLayer) {
         return;
     }
     let dpi = doc.resolution_dpi;
-    let mut eng = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+    let mut eng = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
     let bounds = eng.layout(t, dpi).bounds();
-    t.psd_raw = photocraft_text::psd::build_tysh(t, dpi, bounds).map(Arc::new);
+    t.psd_raw = genphoto_text::psd::build_tysh(t, dpi, bounds).map(Arc::new);
 }
 
 /// Refuses to change a type layer under Lock All (its own or an enclosing group's), with
@@ -821,7 +821,7 @@ pub(crate) fn with_text_targets(
     }
     let damage = s.edit(label, |doc, _| {
         let (dpi, format) = (doc.resolution_dpi, doc.pixel_format());
-        let mut damage = Some(photocraft_geom::Rect::EMPTY);
+        let mut damage = Some(genphoto_geom::Rect::EMPTY);
         for id in &ids {
             let Some(LayerContent::Text(t)) = doc.layer_mut(*id).map(|l| &mut l.content) else { return Err(EngineError::NoLayer(*id)) };
             let before = t.cache.as_ref().map(|c| c.tile_bounds());
@@ -926,7 +926,7 @@ fn info(s: &Session, p: &Value) -> Result<Value> {
             v
         })
         .collect();
-    let layout = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner()).layout(t, d.doc.resolution_dpi);
+    let layout = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner()).layout(t, d.doc.resolution_dpi);
     let lines: Vec<Value> = layout
         .lines
         .iter()
@@ -973,7 +973,7 @@ pub fn new_text_layer(s: &Session, p: &Value, cmd: &str) -> Result<TextLayer> {
     let (mut style, mut para) = s
         .type_defaults
         .clone()
-        .unwrap_or_else(|| (CharStyle { font_family: photocraft_text::fonts::DEFAULT_FAMILY.into(), ..Default::default() }, ParagraphStyle::default()));
+        .unwrap_or_else(|| (CharStyle { font_family: genphoto_text::fonts::DEFAULT_FAMILY.into(), ..Default::default() }, ParagraphStyle::default()));
     let fg = s.tools.foreground;
     style.color = Color::rgba(fg[0], fg[1], fg[2], fg[3]);
     apply_char_props(&mut style, p);
@@ -1174,7 +1174,7 @@ pub fn specs() -> Vec<CommandSpec> {
                         let a = byte_at(&t.text, at - 1);
                         let b = byte_at(&t.text, at);
                         let now = {
-                            let mut eng = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+                            let mut eng = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
                             eng.pair_kerning(t, dpi, a)
                         }
                         .ok_or_else(|| bad("type.edit", "no kerning pair at the caret (line break or line end)"))?;
@@ -1304,7 +1304,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     if t.cache.is_none() {
                         refresh_at(dpi, format, t);
                     }
-                    let surface = t.cache.take().unwrap_or_else(|| photocraft_raster::Surface::new(format));
+                    let surface = t.cache.take().unwrap_or_else(|| genphoto_raster::Surface::new(format));
                     let surface = if surface.format() == format { surface } else { surface.convert(format) };
                     l.content = LayerContent::Raster(surface);
                     l.psd_blocks.retain(|(k, _)| k != b"TySh");
@@ -1332,7 +1332,7 @@ pub fn specs() -> Vec<CommandSpec> {
             enabled: |_| Ok(()),
             journal: false,
             run: |_, p| {
-                let mut eng = photocraft_text::shared().lock().unwrap_or_else(|e| e.into_inner());
+                let mut eng = genphoto_text::shared().lock().unwrap_or_else(|e| e.into_inner());
                 match p.get("family").and_then(Value::as_str) {
                     Some(f) => {
                         let faces: Vec<Value> = eng.fonts.faces(f).into_iter().map(|x| json!({ "family": x.family, "style": x.style, "postscriptName": x.postscript_name, "weight": x.weight, "italic": x.italic, "axes": x.axes })).collect();

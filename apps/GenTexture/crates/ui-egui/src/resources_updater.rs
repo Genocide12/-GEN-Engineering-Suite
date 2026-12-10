@@ -8,9 +8,9 @@ mod row_request;
 use std::collections::BTreeSet;
 
 use serde_json::json;
-use texturecraft_engine::{ResourceState, ResourceStatus};
+use gentexture_engine::{ResourceState, ResourceStatus};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{tr, trf};
 use crate::state::ResourcesUpdater;
@@ -41,14 +41,14 @@ const NOTICE_SECONDS: f64 = 12.0;
 const RECHECK_SECONDS: f64 = 0.5;
 
 /// Opens the window, or closes it when it is open (the shelf button)
-pub(crate) fn toggle(app: &mut TextureCraftApp) {
+pub(crate) fn toggle(app: &mut GenTextureApp) {
     if app.ui.windows.resources_updater.take().is_none() {
         open(app);
     }
 }
 
 /// Opens the window with the resources checked now (an open window is checked again)
-pub(crate) fn open(app: &mut TextureCraftApp) {
+pub(crate) fn open(app: &mut GenTextureApp) {
     let window = app.ui.windows.resources_updater.take().unwrap_or_default();
     app.ui.windows.resources_updater =
         Some(ResourcesUpdater { rows: app.session.resource_states(), project: app.session.project_id, checked_at: app.last_time, ..window });
@@ -56,7 +56,7 @@ pub(crate) fn open(app: &mut TextureCraftApp) {
 
 /// Check once when another project is open (files may have changed while it was closed), and
 /// forget what was announced for the last one
-pub(crate) fn follow_project(app: &mut TextureCraftApp) {
+pub(crate) fn follow_project(app: &mut GenTextureApp) {
     if !app.session.project_open || app.resources_project == Some(app.session.project_id) {
         return;
     }
@@ -68,7 +68,7 @@ pub(crate) fn follow_project(app: &mut TextureCraftApp) {
 
 /// Check the files again (the app has the focus back, or a project opened) and, when other
 /// resources than last time are outdated, show a notice whose button updates them
-pub(crate) fn check_files(app: &mut TextureCraftApp) {
+pub(crate) fn check_files(app: &mut GenTextureApp) {
     if !app.session.project_open {
         return;
     }
@@ -97,7 +97,7 @@ pub(crate) fn check_files(app: &mut TextureCraftApp) {
 
 /// Read the files of `names` again (every outdated resource when None), one undo step, and say
 /// what happened
-pub(crate) fn update(app: &mut TextureCraftApp, names: Option<Vec<String>>) {
+pub(crate) fn update(app: &mut GenTextureApp, names: Option<Vec<String>>) {
     let params = match names {
         Some(names) => json!({ "names": names }),
         None => json!({}),
@@ -126,7 +126,7 @@ pub(crate) fn update(app: &mut TextureCraftApp, names: Option<Vec<String>>) {
 }
 
 /// Ask for another file for resource `name`; the resource takes its pixels and follows it
-fn select_new_resource(app: &mut TextureCraftApp, name: String) {
+fn select_new_resource(app: &mut GenTextureApp, name: String) {
     let dialog = FileDialog::open().filter(tr("Images"), IMAGE_EXTS);
     app.ask_file(dialog, Bound::Project, move |app, paths| {
         let Some(path) = paths.first() else { return };
@@ -144,7 +144,7 @@ fn select_new_resource(app: &mut TextureCraftApp, name: String) {
 }
 
 /// Show the folder holding `path` in the system's file manager
-fn show_in_folder(app: &mut TextureCraftApp, path: &str) {
+fn show_in_folder(app: &mut GenTextureApp, path: &str) {
     let folder = std::path::Path::new(path).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
     if let Err(error) = app.file_dialogs.show_folder(&folder) {
         app.toast(trf("Could not show {folder}: {error}", &[("folder", &folder.display()), ("error", &error)]), true);
@@ -164,7 +164,7 @@ fn summary(rows: &[ResourceState]) -> String {
     trf("({count} resources, {outdated} outdated)", &[("count", &rows.len()), ("outdated", &outdated)])
 }
 
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(mut window) = app.ui.windows.resources_updater.take() else { return };
 
     // Drop the window state when its project closes or changes
@@ -305,7 +305,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
 /// One resource: its thumbnail, number, name, file and status, and its buttons. Outdated rows are
 /// tinted, and their status says so in words too.
-fn row_ui(app: &mut TextureCraftApp, ui: &mut egui::Ui, tokens: &Tokens, number: usize, row: &ResourceState) -> Option<RowRequest> {
+fn row_ui(app: &mut GenTextureApp, ui: &mut egui::Ui, tokens: &Tokens, number: usize, row: &ResourceState) -> Option<RowRequest> {
     let outdated = row.status == ResourceStatus::Outdated;
     let (fill, stroke) = if outdated {
         (tokens.danger.gamma_multiply(OUTDATED_TINT), egui::Stroke::new(1.0, tokens.danger))
@@ -389,7 +389,7 @@ mod tests {
 
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT as _, Queryable as _};
-    use texturecraft_engine::Session;
+    use gentexture_engine::Session;
 
     use super::*;
 
@@ -397,7 +397,7 @@ mod tests {
         image::RgbaImage::from_pixel(size, size, image::Rgba([10, 200, 30, 255])).save(path).unwrap();
     }
 
-    fn notices(app: &TextureCraftApp) -> Vec<ToastAction> {
+    fn notices(app: &GenTextureApp) -> Vec<ToastAction> {
         app.toasts.iter().filter_map(|toast| toast.action).collect()
     }
 
@@ -407,8 +407,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("notice.png");
         write_png(&path, 4);
-        let session = Session::new_project("Test", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
-        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| TextureCraftApp::new(cc, session));
+        let session = Session::new_project("Test", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| GenTextureApp::new(cc, session));
         harness.state_mut().ui.prefs.language = "en".into();
         harness.run_steps(2);
         let app = harness.state_mut();

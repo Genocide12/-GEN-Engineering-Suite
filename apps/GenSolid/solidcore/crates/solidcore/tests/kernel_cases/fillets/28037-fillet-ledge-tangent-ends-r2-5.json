@@ -217,7 +217,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#28037"
+      "tangency-labs/gensolid#28037"
     ],
     "tolerance": {
       "rel": 1e-07
@@ -239,7 +239,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#28037"
+    "tangency-labs/gensolid#28037"
   ],
   "ungraded": [],
   "what": "#28037: the same part with an R2.5 round, which the issue reports refused the same way. The round ends on each side plane where its section is tangent to it (a tangent-end rib).",

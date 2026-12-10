@@ -16,7 +16,7 @@
 //! made outside the tool.
 //!
 //! The tool's options (Curvature Circle Tool Options, `tool.setOption`; kept with the
-//! preferences): `snapTolerance` is the 5 screen points above (VectorCraft's own range of 1 to 40);
+//! preferences): `snapTolerance` is the 5 screen points above (GenVector's own range of 1 to 40);
 //! `snapWithoutGuides` off makes the pointer reach no further than Selection & Anchor Display ›
 //! Tolerance while Smart Guides are off (when that tolerance is as large as the reach, the reach
 //! stays the same); `annotateRadius` off hides the radius label;
@@ -30,7 +30,7 @@ use std::collections::HashSet;
 use craft_geom::curvature::{CurvatureCircle, NoCircle, curvature_circle_on_with};
 use craft_geom::{PathData, Point, Rect, Vec2, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_COORD, NodeId};
+use genvector_doc::{MAX_COORD, NodeId};
 
 use crate::option_check;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

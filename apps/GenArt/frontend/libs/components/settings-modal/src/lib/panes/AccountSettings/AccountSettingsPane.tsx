@@ -1,4 +1,4 @@
-import { ArtcraftAccountBlock } from "./ArtcraftAccountBlock";
+import { GenArtAccountBlock } from "./GenArtAccountBlock";
 import { ProviderAccountBlock } from "./ProviderAccountBlock";
 import { GrokGetCredentialInfo, MidjourneyGetCredentialInfo } from "@storyteller/tauri-api";
 
@@ -11,7 +11,7 @@ export const AccountSettingsPane = ({
 }: AccountSettingsPaneProps) => {
   return (
     <div className="flex flex-col gap-5 pt-3 text-base-fg">
-      <ArtcraftAccountBlock
+      <GenArtAccountBlock
         globalAccountLogoutCallback={globalAccountLogoutCallback}
       />
       <hr className="border-ui-panel-border" />

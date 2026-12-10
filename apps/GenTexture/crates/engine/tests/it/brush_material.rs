@@ -2,11 +2,11 @@
 //! next stroke paints it. Shelf drops place new layers with `below` and `top`.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::materials::{MATERIALS, brush_values};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, LayerId};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::materials::{MATERIALS, brush_values};
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();

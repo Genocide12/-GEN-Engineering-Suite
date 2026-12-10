@@ -364,14 +364,14 @@ fn a_flat_face_given_its_own_plane_leaves_the_body_unchanged() {
     );
 }
 
-/// Sam-47515301's quarter revolution on #13722, as SolidCraft built it: the profile
+/// Sam-47515301's quarter revolution on #13722, as GenSolid built it: the profile
 /// `r = B(15, 21, 20, 15)`, `z = 90 t` (a cubic Bézier over `t` in [0, 1]) closed along the
 /// axis and by the caps `z = 0` and `z = 90`, turned 90° about z. Its five faces: the
 /// surface of revolution (no analytic label: a net), the two caps and the two half-planes
 /// at either end of the turn.
 const REVOLVED_QUARTER: &[u8] = include_bytes!("data/issue_13722_revolved_bezier_quarter.smb");
 
-/// [`REVOLVED_QUARTER`], read as SolidCraft reads it.
+/// [`REVOLVED_QUARTER`], read as GenSolid reads it.
 fn revolved_quarter(k: &mut Kernel) -> Brep {
     let mut attributes = AttributeStore::default();
     let mut records = NotifyRecords::new();
@@ -876,7 +876,7 @@ fn closed_fit_spline(points: &[(f64, f64)]) -> solidcore::curve::curve::Curve {
     ))
 }
 
-/// tangency-labs/solidcraft#18510: the top of a 1 mm extrusion of a closed fit spline
+/// tangency-labs/gensolid#18510: the top of a 1 mm extrusion of a closed fit spline
 /// through eight points, 1000 wide, offset up 0.4. The wall is the spline's extrusion, a
 /// net closed round its seam; the top's reach beside it is the plane's trace meeting it,
 /// proved by Krawczyk's boxes. Near the seam Newton's root, carried from piece to piece,

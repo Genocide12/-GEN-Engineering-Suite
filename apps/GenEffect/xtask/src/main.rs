@@ -4,7 +4,7 @@
 //!   listed same-layer edges, no UI/OS crates below L5).
 //! - `wasm`: `cargo check --target wasm32-unknown-unknown` for every crate in L0–L4, the egui UI
 //!   and the web app.
-//! - `web [--dev] [--serve PORT]`: build the web app (`apps/effectcraft-web`) into
+//! - `web [--dev] [--serve PORT]`: build the web app (`apps/geneffect-web`) into
 //!   `<target>/web/dist` with `wasm-bindgen` (docs/web.md); `--serve` serves it on localhost.
 //! - `test-binaries`: every crate's integration tests are one binary, `tests/it/main.rs`
 //!   (`test_binaries.rs`).
@@ -16,8 +16,8 @@
 //! - `ico <out.ico> <in.png>…`: pack PNGs into a Windows `.ico` (used by `packaging/icons.sh`).
 //! - `ci`: fmt check, clippy -D warnings, tests (`cargo nextest run` when installed) and doctests,
 //!   PDF dependency policy, lock patches, layers, assets, test binaries, wasm. Everything builds in the dev profile.
-//!   On CI (`CI` set) the tests run with `EFFECTCRAFT_REQUIRE_GPU=1`, so a runner without a GPU
-//!   adapter fails the GPU tests (effectcraft-gpu, ui-egui and sam2) instead of passing them as skips;
+//!   On CI (`CI` set) the tests run with `GENEFFECT_REQUIRE_GPU=1`, so a runner without a GPU
+//!   adapter fails the GPU tests (geneffect-gpu, ui-egui and sam2) instead of passing them as skips;
 //!   sam2's still skip on an adapter SAM 2 refuses, such as lavapipe (`ci_required_env`, docs/testing.md).
 //! - `ci --affected [--base REV] [--dry-run]`: the same gates for only the crates the change since
 //!   REV (default: the merge-base with `main`) can affect; see `affected.rs` and docs/testing.md. With
@@ -44,7 +44,7 @@ use std::process::{Command, ExitCode};
 
 use serde_json::Value;
 
-/// (crate name without the `effectcraft-` prefix, layer). See `docs/architecture.md` §1.
+/// (crate name without the `geneffect-` prefix, layer). See `docs/architecture.md` §1.
 const LAYERS: &[(&str, u8)] = &[
     ("time", 0),
     ("geom", 0),
@@ -79,7 +79,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("host", 4),
     ("ui-egui", 5),
     ("automation", 5),
-    ("effectcraft", 6),
+    ("geneffect", 6),
     ("cli", 6),
     ("web", 6),
 ];
@@ -105,14 +105,14 @@ const SAME_LAYER: &[(&str, &str)] = &[
     ("host", "engine"),
     ("script", "engine"),
     ("host", "script"),
-    ("cli", "effectcraft"),
+    ("cli", "geneffect"),
 ];
 
 /// Crates that must not appear below L5 (UI toolkits, windowing, OS audio/menus).
 const UI_ONLY: &[&str] = &["craft-ui", "egui", "eframe", "egui-wgpu", "winit", "rfd", "cpal", "muda"];
 
 fn short(name: &str) -> &str {
-    name.strip_prefix("effectcraft-").unwrap_or(name)
+    name.strip_prefix("geneffect-").unwrap_or(name)
 }
 
 fn layer_of(name: &str) -> Option<u8> {
@@ -158,7 +158,7 @@ fn layers() -> Result<(), String> {
             if l < 5 && UI_ONLY.contains(&d.as_str()) {
                 errors.push(format!("{name} (L{l}) depends on UI/OS crate `{d}`"));
             }
-            if !d.starts_with("effectcraft-") {
+            if !d.starts_with("geneffect-") {
                 continue;
             }
             let Some(dl) = layer_of(d) else { continue };
@@ -249,12 +249,12 @@ fn assets() -> Result<(), String> {
 /// `run` and `run_recording`: every build, test and doctest command. Commands it spawns directly
 /// (`cargo metadata`, git, the `--no-run` build that finds a lib test binary) run no tests and do
 /// not get them. GitHub Actions and most CI services set `CI`. A variable the job sets itself wins, so a
-/// workflow can still opt a runner out (`EFFECTCRAFT_REQUIRE_GPU=0`).
+/// workflow can still opt a runner out (`GENEFFECT_REQUIRE_GPU=0`).
 ///
-/// Not here: `EFFECTCRAFT_FFMPEG_REQUIRED` (the Linux gate installs no FFmpeg; the nightly sets it),
-/// `EFFECTCRAFT_AEP_FIXTURES_REQUIRED` (only jobs that fetch the corpus can satisfy it, so ci.yml
+/// Not here: `GENEFFECT_FFMPEG_REQUIRED` (the Linux gate installs no FFmpeg; the nightly sets it),
+/// `GENEFFECT_AEP_FIXTURES_REQUIRED` (only jobs that fetch the corpus can satisfy it, so ci.yml
 /// sets it) and `CRAFT_FONTS_REQUIRED` (the shared gate sets it when it checks out craft-fonts).
-const CI_REQUIRED_ENV: &[(&str, &str)] = &[("EFFECTCRAFT_REQUIRE_GPU", "1")];
+const CI_REQUIRED_ENV: &[(&str, &str)] = &[("GENEFFECT_REQUIRE_GPU", "1")];
 
 /// The `CI_REQUIRED_ENV` entries to add, given a lookup of xtask's own environment.
 fn ci_required_env(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Vec<(&'static str, &'static str)> {
@@ -273,7 +273,7 @@ fn run(cmd: &mut Command) -> Result<(), String> {
 }
 
 /// Crates above L4 that must also build for the web.
-const WEB_CRATES: &[&str] = &["effectcraft-ui-egui", "effectcraft-web"];
+const WEB_CRATES: &[&str] = &["geneffect-ui-egui", "geneffect-web"];
 
 fn wasm() -> Result<(), String> {
     let md = metadata()?;
@@ -307,7 +307,7 @@ fn web(args: &[String]) -> Result<(), String> {
     let serve = args.iter().position(|a| a == "--serve").map(|i| args.get(i + 1).and_then(|p| p.parse::<u16>().ok()).unwrap_or(8765));
     let profile = if dev { "dev" } else { "release" };
     let mut build = Command::new(env!("CARGO"));
-    build.args(["build", "--target", "wasm32-unknown-unknown", "-p", "effectcraft-web", "--profile", profile]);
+    build.args(["build", "--target", "wasm32-unknown-unknown", "-p", "geneffect-web", "--profile", profile]);
     run(&mut build)?;
     let out = Command::new("wasm-bindgen")
         .arg("--version")
@@ -321,15 +321,15 @@ fn web(args: &[String]) -> Result<(), String> {
         ));
     }
     let dir = if dev { "debug" } else { "release" };
-    let wasm = target_dir().join("wasm32-unknown-unknown").join(dir).join("effectcraft_web.wasm");
+    let wasm = target_dir().join("wasm32-unknown-unknown").join(dir).join("geneffect_web.wasm");
     let dist = target_dir().join("web").join("dist");
     let _ = std::fs::remove_dir_all(&dist);
     std::fs::create_dir_all(&dist).map_err(|e| e.to_string())?;
     run(Command::new("wasm-bindgen").args(["--target", "web", "--no-typescript", "--out-dir"]).arg(&dist).arg(&wasm))?;
-    let bg = dist.join("effectcraft_web_bg.wasm");
+    let bg = dist.join("geneffect_web_bg.wasm");
     if !dev && Command::new("wasm-opt").arg("--version").output().is_ok() {
         // optional: smaller and faster (binaryen); skipped when not installed
-        let opt = dist.join("effectcraft_web_opt.wasm");
+        let opt = dist.join("geneffect_web_opt.wasm");
         run(Command::new("wasm-opt")
             .args(["-O2", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-mutable-globals"])
             .arg(&bg)
@@ -337,7 +337,7 @@ fn web(args: &[String]) -> Result<(), String> {
             .arg(&opt))?;
         std::fs::rename(&opt, &bg).map_err(|e| e.to_string())?;
     }
-    let web = std::path::Path::new("apps/effectcraft-web/web");
+    let web = std::path::Path::new("apps/geneffect-web/web");
     for e in std::fs::read_dir(web).map_err(|e| e.to_string())?.flatten() {
         let name = e.file_name().to_string_lossy().to_string();
         if !name.ends_with(".attribution") {
@@ -346,7 +346,7 @@ fn web(args: &[String]) -> Result<(), String> {
     }
     // PWA icons: the app icon (assets/app-icon, attributed there).
     for n in [256, 512] {
-        let src = format!("assets/app-icon/hicolor/{n}x{n}/apps/ai.storyteller.effectcraft.png");
+        let src = format!("assets/app-icon/hicolor/{n}x{n}/apps/ai.storyteller.geneffect.png");
         std::fs::copy(&src, dist.join(format!("icon-{n}.png"))).map_err(|e| format!("{src}: {e}"))?;
     }
     service_worker(&dist)?;
@@ -517,7 +517,7 @@ fn audio_backend() -> Result<(), String> {
 /// Lib, bin and integration tests (examples aren't linked; clippy checked them), then doctests,
 /// which nextest doesn't run.
 ///
-/// `effectcraft-gpu`'s tests share one device and serialise on a lock inside their process (several
+/// `geneffect-gpu`'s tests share one device and serialise on a lock inside their process (several
 /// devices at once crash software Vulkan and GL), so they run in one `cargo test` process instead of
 /// nextest's process per test.
 ///
@@ -617,7 +617,7 @@ impl TestPlan {
 
     /// Whether the GPU library suite runs, in one process beside nextest.
     fn gpu_suite(&self) -> bool {
-        self.nextest && self.includes("effectcraft-gpu")
+        self.nextest && self.includes("geneffect-gpu")
     }
 
     /// This leg's nextest partition: Some(None) runs every nextest test, None none of them.
@@ -645,7 +645,7 @@ impl TestPlan {
 
     /// The nextest filter: the selected packages, without the GPU suite, which runs separately.
     fn filter(&self) -> String {
-        const NOT_GPU: &str = "not package(effectcraft-gpu)";
+        const NOT_GPU: &str = "not package(geneffect-gpu)";
         if self.packages.is_empty() {
             return NOT_GPU.into();
         }
@@ -712,10 +712,10 @@ impl TestPlan {
         }
         let build = shown(Command::new(env!("CARGO")).arg("test").args(self.build_selection()).args(["--lib", "--bins", "--tests", "--no-run"]));
         if self.gpu_suite() {
-            v.push(format!("effectcraft-gpu lib test binary from `{build}`, in one process"));
+            v.push(format!("geneffect-gpu lib test binary from `{build}`, in one process"));
         }
-        if self.includes("effectcraft-ui-egui") {
-            v.push(format!("effectcraft-ui-egui lib test binary from `{build}` missing_translations_report --ignored --nocapture"));
+        if self.includes("geneffect-ui-egui") {
+            v.push(format!("geneffect-ui-egui lib test binary from `{build}` missing_translations_report --ignored --nocapture"));
         }
         if self.doctests {
             v.push(shown(&self.doctest_command(false)));
@@ -755,13 +755,13 @@ impl TestPlan {
             let selection = self.build_selection();
             if self.gpu_suite() {
                 // GPU tests share one device, so reuse the selected build in one libtest process.
-                runs.push(lib_test_binary("effectcraft-gpu", &selection, record).and_then(|mut c| run(&mut c)));
+                runs.push(lib_test_binary("geneffect-gpu", &selection, record).and_then(|mut c| run(&mut c)));
             }
             // The always-passing report is #[ignore]d, so no test run runs it; it runs here, from the
             // binary already built, with --nocapture so its output shows.
-            if self.includes("effectcraft-ui-egui") {
+            if self.includes("geneffect-ui-egui") {
                 runs.push(
-                    lib_test_binary("effectcraft-ui-egui", &selection, record)
+                    lib_test_binary("geneffect-ui-egui", &selection, record)
                         .and_then(|mut c| run(c.args(["missing_translations_report", "--ignored", "--nocapture"]))),
                 );
             }
@@ -956,7 +956,7 @@ fn main() -> ExitCode {
         "ci" => {
             let rest: Vec<String> = std::env::args().skip(2).collect();
             for (k, v) in ci_required_env(|k| std::env::var_os(k)) {
-                println!("ci: CI is set, so {k}={v}: the effectcraft-gpu tests fail instead of skipping without a GPU");
+                println!("ci: CI is set, so {k}={v}: the geneffect-gpu tests fail instead of skipping without a GPU");
             }
             match (Part::from_args(&rest), Shard::from_args(&rest)) {
                 (Err(e), _) | (_, Err(e)) => Err(e),
@@ -1027,15 +1027,15 @@ mod ci_env_tests {
         // (environment, what xtask adds)
         let cases: &[(&[(&str, &str)], &[(&str, &str)])] = &[
             (&[], &[]),
-            (&[("CI", "true")], &[("EFFECTCRAFT_REQUIRE_GPU", "1")]),
-            (&[("CI", "1")], &[("EFFECTCRAFT_REQUIRE_GPU", "1")]),
+            (&[("CI", "true")], &[("GENEFFECT_REQUIRE_GPU", "1")]),
+            (&[("CI", "1")], &[("GENEFFECT_REQUIRE_GPU", "1")]),
             (&[("CI", "")], &[]),
             (&[("CI", "false")], &[]),
             (&[("CI", "0")], &[]),
             // the job's own choice wins
-            (&[("CI", "true"), ("EFFECTCRAFT_REQUIRE_GPU", "0")], &[]),
-            (&[("CI", "true"), ("EFFECTCRAFT_REQUIRE_GPU", "1")], &[]),
-            (&[("EFFECTCRAFT_REQUIRE_GPU", "1")], &[]),
+            (&[("CI", "true"), ("GENEFFECT_REQUIRE_GPU", "0")], &[]),
+            (&[("CI", "true"), ("GENEFFECT_REQUIRE_GPU", "1")], &[]),
+            (&[("GENEFFECT_REQUIRE_GPU", "1")], &[]),
         ];
         for (vars, want) in cases {
             assert_eq!(ci_required_env(env(vars)), *want, "{vars:?}");

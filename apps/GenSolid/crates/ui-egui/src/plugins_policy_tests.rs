@@ -4,8 +4,8 @@
 
 use super::{apply_policy, host_limits};
 use crate::prefs::Prefs;
-use solidcraft_engine::Session;
-use solidcraft_engine::plugin::{FileGrant, Grants, HostLimits};
+use gensolid_engine::Session;
+use gensolid_engine::plugin::{FileGrant, Grants, HostLimits};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -215,7 +215,7 @@ fn a_frame_that_changes_nothing_copies_nothing() {
 }
 
 /// Bench, in the dev profile the tests use:
-/// `cargo test -p solidcraft-ui-egui --lib plugins::policy_tests::bench -- --ignored --nocapture`
+/// `cargo test -p gensolid-ui-egui --lib plugins::policy_tests::bench -- --ignored --nocapture`
 /// Entries `apply_policy` copies over `FRAMES` frames with `K` approvals and 20 plugins turned off,
 /// when nothing changes and when one approval changes every tenth frame.
 #[test]

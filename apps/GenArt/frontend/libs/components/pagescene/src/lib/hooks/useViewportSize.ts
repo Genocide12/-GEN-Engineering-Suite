@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { EngineContext } from "../contexts/EngineContext/EngineContext";
 
 // Reactive viewport dimensions. Reads from the host adapter's
-// `getViewportSize` when supplied (e.g. artcraft threads its
+// `getViewportSize` when supplied (e.g. genart threads its
 // `pageWidth`/`pageHeight` signals through), otherwise falls back to
 // `window.innerWidth`/`innerHeight` and refreshes on resize so the
 // lib remains usable in plain web hosts.

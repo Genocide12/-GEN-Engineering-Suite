@@ -1,4 +1,4 @@
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::PlateParams;
 use crate::schema::features::FeatureResult;

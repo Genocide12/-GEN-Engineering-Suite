@@ -2,7 +2,7 @@
 //! the frames and whose click interactions are links, and says what it left out.
 
 use base64::Engine as _;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -335,7 +335,7 @@ fn hover_triggers_play_in_the_page_script() {
     let page = html.replace(script, "");
     let source =
         format!("const PAGE = {};\nconst SCRIPT = {};\n{STUB}", serde_json::to_string(&page).unwrap(), serde_json::to_string(script).unwrap());
-    let path = std::env::temp_dir().join(format!("figcraft-proto-html-{}.js", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-proto-html-{}.js", std::process::id()));
     std::fs::write(&path, source).unwrap();
     let run = std::process::Command::new("node").arg(&path).output();
     let _ = std::fs::remove_file(&path);
@@ -519,7 +519,7 @@ fn hovering_over_a_section_link_shows_the_screen_shown_last_in_it() {
 }
 
 /// A 100 by 100 frame whose content reaches 300 down, with a link at the bottom and a fixed header.
-fn tall_content(s: &mut Session) -> figcraft_doc::NodeId {
+fn tall_content(s: &mut Session) -> genfig_doc::NodeId {
     let a = idv(&ex(s, "frame.create", json!({"x": 0, "y": 0, "width": 100, "height": 100, "name": "Feed"})));
     let b = idv(&ex(s, "frame.create", json!({"x": 200, "y": 0, "width": 100, "height": 100})));
     ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 300, "parent": a}));
@@ -827,7 +827,7 @@ fn play_with(html: &str, scenario: &str, motion: bool) -> Option<Value> {
     use std::io::Write as _;
     use std::process::{Command, Stdio};
 
-    let dir = crate::plugins_tests::TempDir(std::env::temp_dir().join(format!("figcraft-proto-html-{}-{}", std::process::id(), html.len())));
+    let dir = crate::plugins_tests::TempDir(std::env::temp_dir().join(format!("genfig-proto-html-{}-{}", std::process::id(), html.len())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let page = dir.0.join("prototype.html");
     std::fs::write(&page, html).unwrap();
@@ -1082,7 +1082,7 @@ fn springs_play_sampled_over_their_settle_time_and_repeats_share_a_class() {
     let css = style(&html);
     let home = screen(&html, 0);
     assert_eq!(home.matches("data-t=\"0\"").count(), 2, "the same transition is one class: {home}");
-    let secs = (figcraft_doc::proto::Easing::Bouncy.seconds(300) * 1000.0).round() / 1000.0;
+    let secs = (genfig_doc::proto::Easing::Bouncy.seconds(300) * 1000.0).round() / 1000.0;
     assert!(css.contains(&format!("transition:transform {secs}s ease-out,")), "a fallback for browsers without linear(): {css}");
     assert!(css.contains(&format!("transition:transform {secs}s linear(0,")), "{css}");
     assert!(css.contains(".t0.from .in .m{transform:translate(0%,-100%)}"), "moving in downward starts above: {css}");
@@ -1168,8 +1168,8 @@ fn if_else_prototype(s: &mut Session) -> (NodeId, [NodeId; 3]) {
 
 /// The frame the presenter's actions navigate to when `node` is clicked, run on `doc` as the
 /// presenter runs them on its copy.
-fn presenter_click(doc: &mut figcraft_doc::Document, node: NodeId) -> Option<NodeId> {
-    use figcraft_doc::proto::Action;
+fn presenter_click(doc: &mut genfig_doc::Document, node: NodeId) -> Option<NodeId> {
+    use genfig_doc::proto::Action;
     let mut to = None;
     for a in doc.node(node).unwrap().interactions[0].actions.clone() {
         match a {
@@ -1432,9 +1432,9 @@ fn text_order_and_big_numbers_match_the_presenters_expressions() {
     assert_eq!(ex(&mut s, "proto.evaluate", json!({"expression": order}))["value"]["value"], true);
     let mut doc = s.doc().unwrap().clone();
     let text = doc.variables.get("text").unwrap().id.clone();
-    let expr = figcraft_doc::proto::Expr::parse("\"\" + big", &doc.variables).unwrap();
+    let expr = genfig_doc::proto::Expr::parse("\"\" + big", &doc.variables).unwrap();
     assert!(crate::proto_run::set_variable(&mut doc, home, &text, &Value::Null, Some(&expr)));
-    assert_eq!(doc.variables.resolve(&text, &Default::default()), Some(figcraft_doc::VariableValue::String("15000000000000000000000".into())));
+    assert_eq!(doc.variables.resolve(&text, &Default::default()), Some(genfig_doc::VariableValue::String("15000000000000000000000".into())));
 
     let layer = |s: &mut Session, y: i64, name: &str| {
         idv(&ex(s, "shape.rectangle", json!({"x": 10, "y": y, "width": 20, "height": 20, "parent": home, "name": name})))

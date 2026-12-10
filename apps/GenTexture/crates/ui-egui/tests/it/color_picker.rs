@@ -4,7 +4,7 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::{theme, widgets};
+use gentexture_ui_egui::{theme, widgets};
 
 /// A swatch at the right edge of the window, like the Properties panel's, with its picker open.
 fn open_picker(color: [f32; 3]) -> Harness<'static, [f32; 3]> {

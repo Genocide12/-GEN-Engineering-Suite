@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use egui::accesskit::Live;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Removes the test's folder, also when an assertion fails
 struct TempFolder(PathBuf);
@@ -18,13 +18,13 @@ impl Drop for TempFolder {
     }
 }
 
-fn notices(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn notices(harness: &Harness<'_, GenTextureApp>) -> usize {
     // Other loaders name the broken data folder too: only the autosave's own notice counts
     harness.state().toasts.iter().filter(|toast| toast.text.starts_with("Autosave to ") && toast.text.contains("autosave-notice")).count()
 }
 
 /// Run frames until `done`, giving the autosave worker real time to finish.
-fn run_until(harness: &mut Harness<'_, TextureCraftApp>, done: impl Fn(&Harness<'_, TextureCraftApp>) -> bool) {
+fn run_until(harness: &mut Harness<'_, GenTextureApp>, done: impl Fn(&Harness<'_, GenTextureApp>) -> bool) {
     let started = Instant::now();
     while !done(harness) {
         assert!(started.elapsed() < Duration::from_secs(60), "the autosave did not report");
@@ -40,14 +40,14 @@ fn a_failing_autosave_is_announced_once_until_it_works_again() {
     let root = folder.0.join("data");
     // A file where the data folder should be, so the autosave folder cannot be created
     std::fs::write(&root, b"not a folder").unwrap();
-    texturecraft_ui_egui::set_data_root(root.clone());
+    gentexture_ui_egui::set_data_root(root.clone());
 
-    let session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let session = gentexture_engine::sample_session(128, 32).unwrap();
     // Each frame is longer than the shortest autosave period, so every frame is due
     let mut harness = Harness::builder()
         .with_step_dt(61.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     // The notice is matched by its English text, whatever the system's language
     harness.state_mut().ui.prefs.language = "en".into();
     // One frame applies the language before any autosave reports

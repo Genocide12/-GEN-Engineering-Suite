@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Stroke, Visuals};
 
-/// WordCraft's app colour (and its darker ink for text on light backgrounds).
+/// GenWord's app colour (and its darker ink for text on light backgrounds).
 pub const APP_COLOR: Color32 = Color32::from_rgb(0x3B, 0x5B, 0xDB);
 pub const APP_INK: Color32 = Color32::from_rgb(0x2B, 0x47, 0xB5);
 
@@ -86,7 +86,7 @@ impl From<Appearance> for String {
 /// setting and never changes with it.
 ///
 /// `Auto` (the default) keeps the display scale the system reports. A chosen size is absolute, as in
-/// PhotoCraft and PdfCraft (#822): "100%" is one screen pixel per point whatever the display reports,
+/// GenPhoto and GenPDF (#822): "100%" is one screen pixel per point whatever the display reports,
 /// so a system that guesses 200 % (a bare window manager on X11, where winit falls back to the
 /// monitor's DPI) doesn't make "100%" draw at 200 %. The display's scale is divided back out in
 /// [`InterfaceSize::zoom_factor`].
@@ -99,7 +99,7 @@ impl InterfaceSize {
     pub const MAX: u16 = 300;
     /// Follow the display scale the system reports.
     pub const AUTO: InterfaceSize = InterfaceSize(None);
-    /// The sizes File › Options offers after Auto, in percent (PhotoCraft's and PdfCraft's).
+    /// The sizes File › Options offers after Auto, in percent (GenPhoto's and GenPDF's).
     pub const PRESETS: [u16; 12] = [75, 80, 85, 90, 95, 100, 125, 150, 175, 200, 250, 300];
 
     /// A chosen size from any number: rounded and clamped to 50–300 %; `None` for NaN or infinity.
@@ -479,7 +479,7 @@ impl Tokens {
 }
 
 /// Add `faces` after every other font of the interface families.
-pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<wordcraft_fonts::FontFace>]) {
+pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<genword_fonts::FontFace>]) {
     for f in faces {
         let name = format!("fallback {} {} {}", f.family, f.style, f.id());
         let mut data = FontData::from_owned(f.data().to_vec());
@@ -497,7 +497,7 @@ pub fn add_fallback_faces(fonts: &mut FontDefinitions, faces: &[Arc<wordcraft_fo
 /// the interface faces cover, or CJK, which uses the CJK UI font ([`install_fonts`]) rather
 /// than a document face. System CJK collections are larger than [`faces_for_preedit`] will load.
 pub fn caption_char_covered(c: char) -> bool {
-    (c as u32) < 0x250 || wordcraft_fonts::is_cjk(c)
+    (c as u32) < 0x250 || genword_fonts::is_cjk(c)
 }
 
 /// Document faces needed to draw `text` (the input method's composition, or a file name in the
@@ -506,11 +506,11 @@ pub fn caption_char_covered(c: char) -> bool {
 /// (system CJK collections) are left to the CJK fallback.
 pub fn faces_for_preedit(
     text: &str,
-    have: &[Arc<wordcraft_fonts::FontFace>],
+    have: &[Arc<genword_fonts::FontFace>],
     covered: impl Fn(char) -> bool,
-    lookup: impl Fn(char) -> Option<Arc<wordcraft_fonts::FontFace>>,
-) -> Vec<Arc<wordcraft_fonts::FontFace>> {
-    let mut out: Vec<Arc<wordcraft_fonts::FontFace>> = Vec::new();
+    lookup: impl Fn(char) -> Option<Arc<genword_fonts::FontFace>>,
+) -> Vec<Arc<genword_fonts::FontFace>> {
+    let mut out: Vec<Arc<genword_fonts::FontFace>> = Vec::new();
     for c in text.chars().filter(|c| !c.is_ascii() && !c.is_whitespace() && !covered(*c)) {
         if have.iter().chain(&out).any(|f| f.covers(c)) {
             continue;
@@ -763,7 +763,7 @@ fn visuals(t: &Tokens) -> Visuals {
     v
 }
 
-pub fn c32(c: wordcraft_doc::Rgb) -> Color32 {
+pub fn c32(c: genword_doc::Rgb) -> Color32 {
     Color32::from_rgb(c.0, c.1, c.2)
 }
 
@@ -922,7 +922,7 @@ mod tests {
     }
 
     /// The test root declares egui's `default_fonts` and `monochrome_emoji_fonts` features
-    /// explicitly (kittest's own dev-dependencies do not propagate). WordCraft inserts Inter at
+    /// explicitly (kittest's own dev-dependencies do not propagate). GenWord inserts Inter at
     /// the front and SourceSans after egui's complete default fallback block, including the
     /// monochrome emoji faces. Production keeps only `default_fonts` through eframe.
     #[test]
@@ -940,7 +940,7 @@ mod tests {
     /// once, and not for characters the interface fonts draw.
     #[test]
     fn preedit_gets_document_fallback_faces() {
-        let face = wordcraft_fonts::FontDb::global().face("Source Sans 3", "Regular");
+        let face = genword_fonts::FontDb::global().face("Source Sans 3", "Regular");
         let lookup = |_: char| Some(face.clone());
         let bangla = "\u{0986}\u{09AE}\u{09BF}";
         let got = super::faces_for_preedit(bangla, &[], |_| false, lookup);
@@ -961,7 +961,7 @@ mod tests {
     /// add here.
     #[test]
     fn caption_borrows_one_fallback_face_for_hebrew() {
-        let face = wordcraft_fonts::FontDb::global().face("Source Sans 3", "Regular");
+        let face = genword_fonts::FontDb::global().face("Source Sans 3", "Regular");
         let lookup = |c: char| {
             assert!(!super::caption_char_covered(c), "{c} is already drawn by the interface fonts");
             Some(face.clone())

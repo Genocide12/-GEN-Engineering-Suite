@@ -2,8 +2,8 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::paint::{Alignment, BrushAlpha, BrushSettings, StampBlending, Symmetry};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::paint::{Alignment, BrushAlpha, BrushSettings, StampBlending, Symmetry};
+use gentexture_ui_egui::GenTextureApp;
 
 /// The default window; Properties shows only the top of the brush there, so lower bands are scrolled to
 const WINDOW_SIZE: egui::Vec2 = egui::vec2(1600.0, 960.0);
@@ -63,12 +63,12 @@ fn changed_brush() -> BrushSettings {
 }
 
 /// The app showing the brush in Properties, set to `brush`
-fn app_with_brush(brush: BrushSettings) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app_with_brush(brush: BrushSettings) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -79,7 +79,7 @@ fn app_with_brush(brush: BrushSettings) -> Harness<'static, TextureCraftApp> {
 }
 
 /// The band titled `title` in Properties: the rightmost, as the top bar has a Size too
-fn band<'tree>(harness: &'tree Harness<'_, TextureCraftApp>, title: &str) -> egui_kittest::Node<'tree> {
+fn band<'tree>(harness: &'tree Harness<'_, GenTextureApp>, title: &str) -> egui_kittest::Node<'tree> {
     harness
         .query_all_by_role(egui::Role::Button)
         .filter(|node| node.accesskit_node().label().as_deref() == Some(title))
@@ -88,7 +88,7 @@ fn band<'tree>(harness: &'tree Harness<'_, TextureCraftApp>, title: &str) -> egu
 }
 
 /// The reset on the band titled `title`
-fn reset_icon<'tree>(harness: &'tree Harness<'_, TextureCraftApp>, title: &str) -> egui_kittest::Node<'tree> {
+fn reset_icon<'tree>(harness: &'tree Harness<'_, GenTextureApp>, title: &str) -> egui_kittest::Node<'tree> {
     let band = band(harness, title).rect();
     harness
         .query_all_by_role(egui::Role::Button)
@@ -97,7 +97,7 @@ fn reset_icon<'tree>(harness: &'tree Harness<'_, TextureCraftApp>, title: &str) 
 }
 
 /// Scrolls the band titled `title` into view and clicks its reset
-fn click_reset(harness: &mut Harness<'_, TextureCraftApp>, title: &str) {
+fn click_reset(harness: &mut Harness<'_, GenTextureApp>, title: &str) {
     band(harness, title).scroll_to_me();
     harness.run_steps(SETTLE_FRAMES);
 
@@ -131,7 +131,7 @@ fn each_reset_puts_back_only_its_own_section() {
 }
 
 /// Scrolls the band titled `title` into view and clicks it, folding or unfolding it
-fn click_header(harness: &mut Harness<'_, TextureCraftApp>, title: &str) {
+fn click_header(harness: &mut Harness<'_, GenTextureApp>, title: &str) {
     band(harness, title).scroll_to_me();
     harness.run_steps(SETTLE_FRAMES);
 
@@ -218,12 +218,12 @@ fn enter_and_space_on_the_focused_reset_icon_reset_only_its_section() {
 
 #[test]
 fn narrow_headers_keep_title_clicks_separate_from_reset() {
-    use texturecraft_ui_egui::widgets::section_with_reset;
+    use gentexture_ui_egui::widgets::section_with_reset;
 
     for right_to_left in [false, true] {
         for width in [120.0, 180.0, 300.0] {
             let title = "Lazy mouse";
-            let mut harness = Harness::builder().with_size(egui::vec2(width, 180.0)).with_context_setup(texturecraft_ui_egui::theme::install).build_ui_state(
+            let mut harness = Harness::builder().with_size(egui::vec2(width, 180.0)).with_context_setup(gentexture_ui_egui::theme::install).build_ui_state(
                 |ui, resets| {
                     let alignment = if right_to_left { egui::Align::RIGHT } else { egui::Align::LEFT };
                     ui.with_layout(egui::Layout::top_down(alignment), |ui| {
@@ -262,10 +262,10 @@ fn narrow_headers_keep_title_clicks_separate_from_reset() {
 
 #[test]
 fn tab_visits_changed_resets_and_skips_default_resets() {
-    use texturecraft_ui_egui::widgets::section_with_reset;
+    use gentexture_ui_egui::widgets::section_with_reset;
 
     for at_default in [false, true] {
-        let mut harness = Harness::builder().with_size(egui::vec2(300.0, 180.0)).with_context_setup(texturecraft_ui_egui::theme::install).build_ui(|ui| {
+        let mut harness = Harness::builder().with_size(egui::vec2(300.0, 180.0)).with_context_setup(gentexture_ui_egui::theme::install).build_ui(|ui| {
             let _ = ui.button("Before section");
             section_with_reset(ui, "tab_section", "Size", false, at_default, |_| {});
             let _ = ui.button("After section");
@@ -293,11 +293,11 @@ fn tab_visits_changed_resets_and_skips_default_resets() {
 
 #[test]
 fn overflowing_contents_do_not_push_resets_outside_the_panel() {
-    use texturecraft_ui_egui::widgets::section_with_reset;
+    use gentexture_ui_egui::widgets::section_with_reset;
 
     for right_to_left in [false, true] {
         let width = 120.0;
-        let mut harness = Harness::builder().with_size(egui::vec2(width, 180.0)).with_context_setup(texturecraft_ui_egui::theme::install).build_ui_state(
+        let mut harness = Harness::builder().with_size(egui::vec2(width, 180.0)).with_context_setup(gentexture_ui_egui::theme::install).build_ui_state(
             |ui, resets| {
                 let alignment = if right_to_left { egui::Align::RIGHT } else { egui::Align::LEFT };
                 ui.with_layout(egui::Layout::top_down(alignment), |ui| {

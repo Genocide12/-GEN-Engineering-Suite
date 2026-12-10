@@ -1,6 +1,6 @@
 //! The server's ordering and validation, and the client's reconciliation, message by message.
 
-use figcraft_doc::{Document, Node, NodeId, NodeKind};
+use genfig_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::change::{Change, DocProp, Entry, Json, Prop};
 use crate::message::{CatchUp, ClientMsg, Hello, PROTOCOL, Presence, ServerMsg, client_version, reads_design_review};
@@ -298,7 +298,7 @@ fn remote_batches_apply_under_pending_ones() {
     let mut b = join(&mut s);
     // a renames the frame and b moves it, at the same time; b's lands first.
     let rename = edit(&mut a, |d| d.get_mut(frame).unwrap().name = "A's name".into());
-    let mv = edit(&mut b, |d| d.get_mut(frame).unwrap().transform = figcraft_geom::Affine::translate((50.0, 0.0)));
+    let mv = edit(&mut b, |d| d.get_mut(frame).unwrap().transform = genfig_geom::Affine::translate((50.0, 0.0)));
     let out_b = s.receive(b.id(), mv);
     for m in for_client(&out_b, a.id()) {
         a.receive(m, &NoRecompute).unwrap();
@@ -603,13 +603,13 @@ fn plugin_data_reaches_only_the_peers_that_read_it() {
 
     // Junk is refused: a key with a control character, a value past the limit.
     let id = "org.example.sync".to_string();
-    for (batch_id, key, value) in [(9, "bad\u{7}", "v".to_string()), (10, "big", "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE + 1))] {
+    for (batch_id, key, value) in [(9, "bad\u{7}", "v".to_string()), (10, "big", "x".repeat(genfig_doc::plugin_store::MAX_PLUGIN_VALUE + 1))] {
         let changes = vec![Change::Put { entry: Entry::PluginData(id.clone(), key.into()), value: Json::of(&value).unwrap() }];
         let out = s.receive(capable.id(), ClientMsg::Changes { base_seq: s.seq(), batch_id, changes });
         assert!(for_client(&out, capable.id()).iter().any(|m| matches!(m, ServerMsg::Reject { .. })), "{key}");
     }
     // So is a batch whose keys together pass what one plugin may keep.
-    let full = "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE);
+    let full = "x".repeat(genfig_doc::plugin_store::MAX_PLUGIN_VALUE);
     let put = |k: usize| Change::Put { entry: Entry::PluginData("org.example.full".into(), format!("k{k}")), value: Json::of(&full).unwrap() };
     let out = s.receive(capable.id(), ClientMsg::Changes { base_seq: s.seq(), batch_id: 11, changes: (0..4).map(put).collect() });
     assert!(for_client(&out, capable.id()).iter().any(|m| matches!(m, ServerMsg::Reject { .. })));

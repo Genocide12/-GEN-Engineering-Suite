@@ -87,13 +87,13 @@ const SortableItem = ({
 };
 
 const ProviderItemMap = {
-  [Provider.ArtCraft]: { id: Provider.ArtCraft, name: "ArtCraft" },
+  [Provider.GenArt]: { id: Provider.GenArt, name: "GenArt" },
   [Provider.Fal]: { id: Provider.Fal, name: "Fal" },
   [Provider.Sora]: { id: Provider.Sora, name: "Sora / ChatGPT" },
 };
 
 const PROVIDER_TO_CREATOR: Partial<Record<Provider, ModelCreator>> = {
-  [Provider.ArtCraft]: ModelCreator.ArtCraft,
+  [Provider.GenArt]: ModelCreator.GenArt,
   [Provider.Fal]: ModelCreator.Fal,
   [Provider.Sora]: ModelCreator.OpenAi,
 };

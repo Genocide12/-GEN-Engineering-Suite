@@ -30,7 +30,7 @@ fn file(role: &str, url: &str) -> Value {
 
 fn index_json(key_id: &str) -> Value {
     json!({
-        "format": "solidcraft-workshop-index/1",
+        "format": "gensolid-workshop-index/1",
         "issuer": "https://workshop.solidcraft.io",
         "key_id": key_id,
         "sequence": 42,
@@ -106,22 +106,22 @@ fn good_links_parse() {
     let v = |s: &str| Some(semver::Version::parse(s).unwrap());
     let address = |kind, owner: &str, slug: &str, version| Link { kind, target: Target::Address { owner: owner.into(), slug: slug.into() }, version };
     assert_eq!(
-        link::parse("solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0"),
+        link::parse("gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0"),
         Some(address(Kind::Model, "bherbruck", "wall-mount-shelf-bracket", v("1.2.0")))
     );
-    assert_eq!(link::parse("solidcraft://workshop/plugin/maker/gears"), Some(address(Kind::Plugin, "maker", "gears", None)));
-    assert_eq!(link::parse("solidcraft://workshop/plugin/maker/gears/"), Some(address(Kind::Plugin, "maker", "gears", None)));
+    assert_eq!(link::parse("gensolid://workshop/plugin/maker/gears"), Some(address(Kind::Plugin, "maker", "gears", None)));
+    assert_eq!(link::parse("gensolid://workshop/plugin/maker/gears/"), Some(address(Kind::Plugin, "maker", "gears", None)));
     assert_eq!(
-        link::parse("solidcraft://workshop/part/tangency-labs/fasteners@1.2.0"),
+        link::parse("gensolid://workshop/part/tangency-labs/fasteners@1.2.0"),
         Some(address(Kind::Part, "tangency-labs", "fasteners", v("1.2.0")))
     );
     // The first format: a stable id, `library` for parts libraries.
     assert_eq!(
-        link::parse("solidcraft://workshop/plugin/gears@2.0.1"),
+        link::parse("gensolid://workshop/plugin/gears@2.0.1"),
         Some(Link { kind: Kind::Plugin, target: Target::Id("gears".into()), version: v("2.0.1") })
     );
     assert_eq!(
-        link::parse("solidcraft://workshop/library/tangency-labs.fasteners"),
+        link::parse("gensolid://workshop/library/tangency-labs.fasteners"),
         Some(Link { kind: Kind::Part, target: Target::Id("tangency-labs.fasteners".into()), version: None })
     );
 }
@@ -130,45 +130,45 @@ fn good_links_parse() {
 fn bad_links_are_refused() {
     for bad in [
         "",
-        "solidcraft://",
-        "solidcraft://workshop/",
-        "solidcraft://workshop/model",
-        "solidcraft://workshop/theme/maker/gears",
-        "solidcraft://other/model/maker/gears",
+        "gensolid://",
+        "gensolid://workshop/",
+        "gensolid://workshop/model",
+        "gensolid://workshop/theme/maker/gears",
+        "gensolid://other/model/maker/gears",
         "https://workshop.solidcraft.io/model/maker/gears",
         "file:///etc/passwd",
-        "solidcraft://workshop/model/maker/gears/extra",
-        "solidcraft://workshop/model/maker//gears",
-        "solidcraft://workshop/model/../gears",
-        "solidcraft://workshop/model/maker/..",
-        "solidcraft://workshop/model/maker/Gears",
-        "solidcraft://workshop/model/maker/-gears",
-        "solidcraft://workshop/model/maker/gears-",
-        "solidcraft://workshop/model/maker/gears@1.2",
-        "solidcraft://workshop/model/maker/gears@1.2.3.4",
-        "solidcraft://workshop/model/maker/gears@1.2.3-rc.1",
-        "solidcraft://workshop/model/maker/gears@v1.2.3",
-        "solidcraft://workshop/model/maker/gears@",
-        "solidcraft://workshop/model/maker/gears@1.2.3@1.2.3",
-        "solidcraft://workshop/model/maker/gears?url=https://evil.example",
-        "solidcraft://workshop/model/maker/gears#x",
-        "solidcraft://workshop/model/maker/ge%2Fars",
-        "solidcraft://workshop/model/maker/gears//",
-        "solidcraft://workshop/model/maker/gé",
-        "solidcraft://workshop/model/maker/ge ars",
-        "solidcraft://workshop/model/maker/gears\n",
-        "solidcraft://workshop/model\\maker\\gears",
-        "solidcraft://user@workshop/model/maker/gears",
-        "SOLIDCRAFT://workshop/model/maker/gears",
+        "gensolid://workshop/model/maker/gears/extra",
+        "gensolid://workshop/model/maker//gears",
+        "gensolid://workshop/model/../gears",
+        "gensolid://workshop/model/maker/..",
+        "gensolid://workshop/model/maker/Gears",
+        "gensolid://workshop/model/maker/-gears",
+        "gensolid://workshop/model/maker/gears-",
+        "gensolid://workshop/model/maker/gears@1.2",
+        "gensolid://workshop/model/maker/gears@1.2.3.4",
+        "gensolid://workshop/model/maker/gears@1.2.3-rc.1",
+        "gensolid://workshop/model/maker/gears@v1.2.3",
+        "gensolid://workshop/model/maker/gears@",
+        "gensolid://workshop/model/maker/gears@1.2.3@1.2.3",
+        "gensolid://workshop/model/maker/gears?url=https://evil.example",
+        "gensolid://workshop/model/maker/gears#x",
+        "gensolid://workshop/model/maker/ge%2Fars",
+        "gensolid://workshop/model/maker/gears//",
+        "gensolid://workshop/model/maker/gé",
+        "gensolid://workshop/model/maker/ge ars",
+        "gensolid://workshop/model/maker/gears\n",
+        "gensolid://workshop/model\\maker\\gears",
+        "gensolid://user@workshop/model/maker/gears",
+        "GENSOLID://workshop/model/maker/gears",
     ] {
         assert_eq!(link::parse(bad), None, "{bad:?}");
     }
-    let long = std::format!("solidcraft://workshop/model/maker/{}", "a".repeat(129));
+    let long = std::format!("gensolid://workshop/model/maker/{}", "a".repeat(129));
     assert_eq!(link::parse(&long), None);
-    let huge = std::format!("solidcraft://workshop/model/{}", "a/".repeat(400));
+    let huge = std::format!("gensolid://workshop/model/{}", "a/".repeat(400));
     assert_eq!(link::parse(&huge), None);
-    assert!(link::looks_like_link("solidcraft://workshop/x"));
-    assert!(!link::looks_like_link("/home/me/solidcraft://workshop/part.sc"));
+    assert!(link::looks_like_link("gensolid://workshop/x"));
+    assert!(!link::looks_like_link("/home/me/gensolid://workshop/part.sc"));
 }
 
 #[test]
@@ -182,8 +182,8 @@ fn the_built_in_key_id_is_its_hash() {
 
 #[test]
 fn a_good_index_resolves_the_newest_version_that_runs() {
-    let item = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
-    // 2.0.0 needs SolidCraft 99; 1.2.0 runs on this 0.48 nightly.
+    let item = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/maker/gears", None).unwrap();
+    // 2.0.0 needs GenSolid 99; 1.2.0 runs on this 0.48 nightly.
     assert_eq!(item.version, semver::Version::new(1, 2, 0));
     assert_eq!(item.tier, Tier::Community);
     assert_eq!(item.author, "A Maker (@maker)");
@@ -191,10 +191,10 @@ fn a_good_index_resolves_the_newest_version_that_runs() {
     assert_eq!(item.file.url, "https://workshop.solidcraft.io/api/files/1/download");
     assert_eq!(item.warning.as_deref(), Some("Slow on big sketches"));
     // The old id link finds the same item.
-    let by_id = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/gears@1.2.0", None).unwrap();
+    let by_id = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/gears@1.2.0", None).unwrap();
     assert_eq!(by_id, item);
     // A library's file may come from its GitHub release.
-    let part = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/part/tangency-labs/fasteners@1.2.0", None).unwrap();
+    let part = run(signed(&index_json(&test_key().0)), "gensolid://workshop/part/tangency-labs/fasteners@1.2.0", None).unwrap();
     assert_eq!((part.kind, part.id.as_str(), part.tier), (Kind::Part, "tangency-labs.fasteners", Tier::Official));
 }
 
@@ -205,27 +205,27 @@ fn a_failed_signature_is_refused() {
     let mut tampered = good.clone();
     let at = tampered.body.iter().position(|b| *b == b'4').unwrap();
     tampered.body[at] = b'5';
-    assert_eq!(run(tampered, "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
+    assert_eq!(run(tampered, "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
     // No signature header.
-    assert_eq!(run(Signed { signature: None, ..good.clone() }, "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
-    // A key SolidCraft doesn't carry.
+    assert_eq!(run(Signed { signature: None, ..good.clone() }, "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
+    // A key GenSolid doesn't carry.
     assert_eq!(
-        run(Signed { key_id: Some("0000000000000000".into()), ..good.clone() }, "solidcraft://workshop/plugin/maker/gears", None),
+        run(Signed { key_id: Some("0000000000000000".into()), ..good.clone() }, "gensolid://workshop/plugin/maker/gears", None),
         Err(Refusal::Untrusted)
     );
     // Not hex, or the wrong length.
     assert_eq!(
-        run(Signed { signature: Some("zz".repeat(64)), ..good.clone() }, "solidcraft://workshop/plugin/maker/gears", None),
+        run(Signed { signature: Some("zz".repeat(64)), ..good.clone() }, "gensolid://workshop/plugin/maker/gears", None),
         Err(Refusal::Untrusted)
     );
     // Signed, but the body names another key.
-    assert_eq!(run(signed(&index_json("5247b5af3f50dbc4")), "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
+    assert_eq!(run(signed(&index_json("5247b5af3f50dbc4")), "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::Untrusted));
     // The production key does not verify a test signature.
     assert_eq!(index::verify(&good.body, good.signature.as_deref(), Some("5247b5af3f50dbc4")).err(), Some(Refusal::Untrusted));
     // Unreachable is said, not guessed around.
     let keys = keys();
     let keys: Vec<(&str, &str)> = keys.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-    let link = link::parse("solidcraft://workshop/plugin/maker/gears").unwrap();
+    let link = link::parse("gensolid://workshop/plugin/maker/gears").unwrap();
     let offline = lookup(&keys, &|_| Err("offline".into()), &link, None, NOW, &semver::Version::new(0, 48, 0));
     assert_eq!(offline, Err(Refusal::Unreachable("offline".into())));
 }
@@ -234,27 +234,27 @@ fn a_failed_signature_is_refused() {
 fn revoked_and_delisted_items_are_refused() {
     let index = signed(&index_json(&test_key().0));
     assert_eq!(
-        run(index.clone(), "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0", None),
+        run(index.clone(), "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0", None),
         Err(Refusal::Revoked(Some("Malware".into())))
     );
     // Without a version, the newest one that isn't revoked.
-    let newest = run(index.clone(), "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket", None).unwrap();
+    let newest = run(index.clone(), "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket", None).unwrap();
     assert_eq!(newest.version, semver::Version::new(1, 1, 0));
-    assert_eq!(run(index.clone(), "solidcraft://workshop/model/old-thing", None), Err(Refusal::Delisted(Some("Author asked".into()))));
+    assert_eq!(run(index.clone(), "gensolid://workshop/model/old-thing", None), Err(Refusal::Delisted(Some("Author asked".into()))));
     // Every version revoked, and a file whose content is revoked under any item.
     let mut all = index_json(&test_key().0);
     all["revoked"] = json!([{"id": "gears", "version": null, "severity": "block", "reason": "Malware", "sha256": []}]);
-    assert_eq!(run(signed(&all), "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Revoked(Some("Malware".into()))));
+    assert_eq!(run(signed(&all), "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::Revoked(Some("Malware".into()))));
     let mut by_hash = index_json(&test_key().0);
     by_hash["revoked"] = json!([{"id": "other", "version": "1.0.0", "severity": "block", "sha256": [SHA]}]);
-    assert_eq!(run(signed(&by_hash), "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::Revoked(None)));
+    assert_eq!(run(signed(&by_hash), "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::Revoked(None)));
     // Unknown, missing and too-new versions, and a file from another host.
-    assert!(matches!(run(index.clone(), "solidcraft://workshop/plugin/maker/nope", None), Err(Refusal::NotListed(_))));
-    assert_eq!(run(index.clone(), "solidcraft://workshop/plugin/maker/gears@1.0.0", None), Err(Refusal::NoSuchVersion("1.0.0".into())));
-    assert_eq!(run(index.clone(), "solidcraft://workshop/plugin/maker/gears@2.0.0", None), Err(Refusal::NeedsNewerApp("99.0.0".into())));
-    assert!(matches!(run(index.clone(), "solidcraft://workshop/model/x/evil", None), Err(Refusal::BadItem(_))));
+    assert!(matches!(run(index.clone(), "gensolid://workshop/plugin/maker/nope", None), Err(Refusal::NotListed(_))));
+    assert_eq!(run(index.clone(), "gensolid://workshop/plugin/maker/gears@1.0.0", None), Err(Refusal::NoSuchVersion("1.0.0".into())));
+    assert_eq!(run(index.clone(), "gensolid://workshop/plugin/maker/gears@2.0.0", None), Err(Refusal::NeedsNewerApp("99.0.0".into())));
+    assert!(matches!(run(index.clone(), "gensolid://workshop/model/x/evil", None), Err(Refusal::BadItem(_))));
     // The kind is part of the address.
-    assert!(matches!(run(index, "solidcraft://workshop/model/maker/gears", None), Err(Refusal::NotListed(_))));
+    assert!(matches!(run(index, "gensolid://workshop/model/maker/gears", None), Err(Refusal::NotListed(_))));
 }
 
 #[test]
@@ -264,24 +264,24 @@ fn a_block_matches_the_version_as_semver_reads_it() {
         let mut index = index_json(&test_key().0);
         index["revoked"] = json!([{"id": "gears", "version": listed, "severity": "block", "reason": "Malware", "sha256": []}]);
         assert_eq!(
-            run(signed(&index), "solidcraft://workshop/plugin/maker/gears@1.2.0", None),
+            run(signed(&index), "gensolid://workshop/plugin/maker/gears@1.2.0", None),
             Err(Refusal::Revoked(Some("Malware".into()))),
             "{listed}"
         );
         // Without a version, the blocked one is skipped too: 2.0.0 needs a newer app, so nothing runs.
-        assert_eq!(run(signed(&index), "solidcraft://workshop/plugin/maker/gears", None), Err(Refusal::NeedsNewerApp("99.0.0".into())), "{listed}");
+        assert_eq!(run(signed(&index), "gensolid://workshop/plugin/maker/gears", None), Err(Refusal::NeedsNewerApp("99.0.0".into())), "{listed}");
     }
     // Another version stays usable, and a record whose version doesn't parse blocks every version.
     let mut other = index_json(&test_key().0);
     other["revoked"] = json!([{"id": "k3x9", "version": "1.2.1", "severity": "block", "sha256": []}]);
     assert_eq!(
-        run(signed(&other), "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0", None).unwrap().version,
+        run(signed(&other), "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket@1.2.0", None).unwrap().version,
         semver::Version::new(1, 2, 0)
     );
     let mut garbled = index_json(&test_key().0);
     garbled["revoked"] = json!([{"id": "k3x9", "version": "1.2.x", "severity": "block", "reason": "Malware", "sha256": []}]);
     assert_eq!(
-        run(signed(&garbled), "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket@1.1.0", None),
+        run(signed(&garbled), "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket@1.1.0", None),
         Err(Refusal::Revoked(Some("Malware".into())))
     );
 }
@@ -291,7 +291,7 @@ fn an_older_or_expired_index_is_refused() {
     let dir = std::env::temp_dir().join(std::format!("sc-workshop-seq-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let seen = dir.join("index-sequence");
-    let link = "solidcraft://workshop/plugin/maker/gears";
+    let link = "gensolid://workshop/plugin/maker/gears";
     assert!(run(signed(&index_json(&test_key().0)), link, Some(&seen)).is_ok());
     assert_eq!(std::fs::read_to_string(&seen).unwrap(), "42");
     let mut older = index_json(&test_key().0);
@@ -313,8 +313,8 @@ fn an_older_or_expired_index_is_refused() {
 #[test]
 fn the_question_shows_what_is_installed() {
     crate::i18n::install();
-    let _language = solidcraft_ui_text::scope("en");
-    let plugin = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
+    let _language = gensolid_ui_text::scope("en");
+    let plugin = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/maker/gears", None).unwrap();
     let q = question(&plugin);
     assert_eq!(q.title, "Install plugin from the Workshop");
     assert_eq!(q.ok, "Install");
@@ -329,7 +329,7 @@ fn the_question_shows_what_is_installed() {
     assert!(q.warnings.iter().any(|w| w.contains("Slow on big sketches")), "{:?}", q.warnings);
     assert!(q.next.contains("permissions"), "{}", q.next);
 
-    let model = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket", None).unwrap();
+    let model = run(signed(&index_json(&test_key().0)), "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket", None).unwrap();
     let q = question(&model);
     assert_eq!((q.title.as_str(), q.ok.as_str()), ("Open from the Workshop", "Open"));
     assert!(q.permissions.is_empty());
@@ -337,7 +337,7 @@ fn the_question_shows_what_is_installed() {
     assert!(q.rows.iter().any(|(label, value)| label == "Author" && value == "@bherbruck"));
     assert_eq!(q.tone, Tone::Warning, "an unverified item is shown as such");
 
-    let part = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/part/tangency-labs/fasteners", None).unwrap();
+    let part = run(signed(&index_json(&test_key().0)), "gensolid://workshop/part/tangency-labs/fasteners", None).unwrap();
     let q = question(&part);
     assert_eq!(q.title, "Install parts library from the Workshop");
     assert!(q.rows.iter().any(|(label, value)| label == "Tier" && value == "Official"));
@@ -365,7 +365,7 @@ fn the_question_shows_what_is_installed() {
 
 #[test]
 fn a_download_that_does_not_match_is_dropped() {
-    let item = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
+    let item = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/maker/gears", None).unwrap();
     let dir = download_dir().unwrap();
     let download: crate::update::install::HttpDownload = Arc::new(|_url: &str, to: &Path, _progress: &dyn Fn(u64, Option<u64>) -> bool| {
         std::fs::write(to, b"not the package").unwrap();
@@ -469,10 +469,10 @@ fn a_link_from_the_browser_build_or_while_busy_opens_nothing() {
     let mut h = crate::scenario::Harness::new();
     let ctx = egui::Context::default();
     // Not a link: refused with words, nothing started.
-    open_link(&mut h.app, &ctx, "solidcraft://workshop/model/a/b?x=1");
+    open_link(&mut h.app, &ctx, "gensolid://workshop/model/a/b?x=1");
     assert!(h.app.workshop.job.is_none() && h.app.workshop.ask.is_none());
     // Without the host's services (the browser, tests) a good link starts nothing either.
-    open_link(&mut h.app, &ctx, "solidcraft://workshop/model/a/b");
+    open_link(&mut h.app, &ctx, "gensolid://workshop/model/a/b");
     assert!(h.app.workshop.job.is_none() && h.app.workshop.ask.is_none());
 }
 
@@ -496,7 +496,7 @@ fn counted_services() -> (crate::scenario::Harness, Arc<std::sync::atomic::Atomi
 fn a_plugin_link_is_looked_up_in_every_other_build() {
     let (mut h, _) = counted_services();
     let ctx = egui::Context::default();
-    open_link(&mut h.app, &ctx, "solidcraft://workshop/plugin/maker/gears");
+    open_link(&mut h.app, &ctx, "gensolid://workshop/plugin/maker/gears");
     assert!(h.app.workshop.job.is_some(), "the lookup started");
 }
 
@@ -509,32 +509,32 @@ fn the_store_build_refuses_workshop_plugin_installs() {
     crate::i18n::install();
     let (mut h, asked) = counted_services();
     let ctx = egui::Context::default();
-    for link in ["solidcraft://workshop/plugin/maker/gears", "solidcraft://workshop/plugin/gears@1.2.0"] {
+    for link in ["gensolid://workshop/plugin/maker/gears", "gensolid://workshop/plugin/gears@1.2.0"] {
         open_link(&mut h.app, &ctx, link);
         assert!(h.app.workshop.job.is_none() && h.app.workshop.ask.is_none(), "{link}");
         assert_eq!(h.app.status.as_ref().map(|s| s.0.as_str()), Some("Install plugins from a file in this version."), "{link}");
     }
     assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0, "nothing was looked up");
     // A downloaded plugin is deleted, not reviewed.
-    let item = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
+    let item = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/maker/gears", None).unwrap();
     let path = h.dir.join("gears-1.2.0.zip");
     std::fs::write(&path, b"PK").unwrap();
     downloaded(&mut h.app, &item, &path, None);
     assert!(!path.exists() && h.app.plugin_install.ask.is_none() && !crate::plugins::busy(&h.app));
     // A model link is looked up as before.
-    open_link(&mut h.app, &ctx, "solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket");
+    open_link(&mut h.app, &ctx, "gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket");
     assert!(h.app.workshop.job.is_some(), "a model link is looked up");
 }
 
 /// The question as it draws: what it shows, and pictures for review with
-/// `SOLIDCRAFT_WORKSHOP_EVIDENCE=<folder>`.
+/// `GENSOLID_WORKSHOP_EVIDENCE=<folder>`.
 #[test]
 fn the_question_draws_its_rows_and_buttons() {
     let index = signed(&index_json(&test_key().0));
     for (link, name) in [
-        ("solidcraft://workshop/plugin/maker/gears", "plugin"),
-        ("solidcraft://workshop/model/bherbruck/wall-mount-shelf-bracket", "model"),
-        ("solidcraft://workshop/part/tangency-labs/fasteners", "part"),
+        ("gensolid://workshop/plugin/maker/gears", "plugin"),
+        ("gensolid://workshop/model/bherbruck/wall-mount-shelf-bracket", "model"),
+        ("gensolid://workshop/part/tangency-labs/fasteners", "part"),
     ] {
         let item = run(index.clone(), link, None).unwrap();
         for size in [egui::vec2(1280.0, 720.0), egui::vec2(640.0, 480.0)] {
@@ -558,7 +558,7 @@ fn the_question_draws_its_rows_and_buttons() {
                     if name == "plugin" {
                         assert!(text.contains("commands:sketch") && text.contains("Install"), "{text}");
                     }
-                    if let Ok(directory) = std::env::var("SOLIDCRAFT_WORKSHOP_EVIDENCE") {
+                    if let Ok(directory) = std::env::var("GENSOLID_WORKSHOP_EVIDENCE") {
                         let image = crate::ui_kit::test_raster(&ctx, output.shapes, output.pixels_per_point, bounds, &textures);
                         std::fs::create_dir_all(&directory).unwrap();
                         image.save(Path::new(&directory).join(std::format!("workshop-{name}-{}x{}.png", size.x, size.y))).unwrap();
@@ -574,7 +574,7 @@ fn the_question_draws_its_rows_and_buttons() {
 /// same key a moment later does.
 #[test]
 fn the_question_ignores_keys_for_its_first_second() {
-    let item = run(signed(&index_json(&test_key().0)), "solidcraft://workshop/plugin/maker/gears", None).unwrap();
+    let item = run(signed(&index_json(&test_key().0)), "gensolid://workshop/plugin/maker/gears", None).unwrap();
     let mut h = crate::scenario::Harness::new();
     h.app.workshop.ask = Some(item);
     let ctx = crate::fonts::test_context();

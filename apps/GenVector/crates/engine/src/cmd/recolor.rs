@@ -8,12 +8,12 @@ use std::collections::{BTreeSet, HashMap};
 
 use craft_geom::{Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::{
+use genvector_color::recolor::{
     ColorKey, GlobalAdjust, Method, Preserve, Rng, RowMap, WeighUnit, cluster, row_shares, same_ink, weigh as weigh_rows,
 };
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::swatches::{node_colors, node_paints, override_paints};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_color::{Color, Paint, Swatch};
+use genvector_doc::swatches::{node_colors, node_paints, override_paints};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use super::colorcmds::{NotChanged, Recolor, Scope, edit_if_changed, keeping_series_paint, left_out};
 use super::{CommandSpec, Result, Session, always, bad, checked_ids_param, cmd, color_value, has_doc, index, str_param, switch_or, text_param};
@@ -79,7 +79,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Prominent Colors",
             [],
             None,
-            "{map: rows [{from, to, …}] or {current: new} as recolor.apply, weights?: [numbers ≥ 0, one per row; an excluded row's is ignored, and at least one other must be above 0], ids?: as recolor.colors} → {map: the rows as given, each with its current colours (from) moved as below, shares: [one per row: its percent of the uses (recolor.colors' count) of the current colours of the rows that aren't excluded; 0 for an excluded row]} for Recolor Artwork's Prominent Colors (VectorCraft's own rule): without weights the rows stay as they are. With weights, current colours move one at a time between the rows that aren't excluded and have a new colour (to), while a move brings each row's share of the uses nearer its share of the weights, first the colour nearest in Lab to the first colour of the row it goes to compared with the row it leaves; a row's first colour stays in it, the tints of one global swatch in a row move together, a colour that another row with a new colour lists first stays where it is, the other rows with a new colour drop their entries for a colour that moves, and a use counts for the row recolor.apply recolors it with (rows with a new colour first, an exact colour before a hex one, the first row that lists it), else for the first other row that isn't excluded and lists it. The colours that can move are compared with the rows at most 50,000,000 times in all, and when they times the rows that aren't excluded pass that, none move. Changes nothing",
+            "{map: rows [{from, to, …}] or {current: new} as recolor.apply, weights?: [numbers ≥ 0, one per row; an excluded row's is ignored, and at least one other must be above 0], ids?: as recolor.colors} → {map: the rows as given, each with its current colours (from) moved as below, shares: [one per row: its percent of the uses (recolor.colors' count) of the current colours of the rows that aren't excluded; 0 for an excluded row]} for Recolor Artwork's Prominent Colors (GenVector's own rule): without weights the rows stay as they are. With weights, current colours move one at a time between the rows that aren't excluded and have a new colour (to), while a move brings each row's share of the uses nearer its share of the weights, first the colour nearest in Lab to the first colour of the row it goes to compared with the row it leaves; a row's first colour stays in it, the tints of one global swatch in a row move together, a colour that another row with a new colour lists first stays where it is, the other rows with a new colour drop their entries for a colour that moves, and a use counts for the row recolor.apply recolors it with (rows with a new colour first, an exact colour before a hex one, the first row that lists it), else for the first other row that isn't excluded and lists it. The colours that can move are compared with the rows at most 50,000,000 times in all, and when they times the rows that aren't excluded pass that, none move. Changes nothing",
             has_doc,
             weigh
         ),
@@ -134,11 +134,11 @@ type Region = (craft_geom::BezPath, craft_geom::FillRule);
 
 /// An image the Color Theme Picker reads: its pixels, where it lies, the marquee it is read in
 /// (`None`: all of it) and the region the clip groups around it show (`None`: unclipped). An
-/// image its colorize paint applies to ([`vectorcraft_doc::ImageBlob::takes_colorize`]) gives that
+/// image its colorize paint applies to ([`genvector_doc::ImageBlob::takes_colorize`]) gives that
 /// paint's colours where a pixel read shows ink (opaque and darker than white).
 #[derive(Clone)]
 struct ImageRead<'a> {
-    blob: &'a vectorcraft_doc::ImageBlob,
+    blob: &'a genvector_doc::ImageBlob,
     /// Pixel space to the page: the image's transform, or a distorted image's projective map.
     map: craft_geom::Homography,
     size: (f64, f64),
@@ -154,12 +154,12 @@ type PatternRead<'a> = (Vec<Color>, Vec<ImageRead<'a>>, Option<usize>);
 /// The colours the Color Theme Picker has read: each object weighs 1, shared among its colours.
 struct Theme<'a> {
     d: &'a Document,
-    boxes: vectorcraft_doc::SymbolBoxes<'a>,
+    boxes: genvector_doc::SymbolBoxes<'a>,
     samples: Vec<(Color, f32)>,
     /// The images to read, each image decoded once for all its reads ([`Self::read_images`]),
     /// and the images they read.
     images: Vec<ImageRead<'a>>,
-    blobs: std::collections::HashSet<*const vectorcraft_doc::ImageBlob>,
+    blobs: std::collections::HashSet<*const genvector_doc::ImageBlob>,
     /// What the clip groups being read show, in document space: the union of these regions
     /// (none: nothing shows); `None` outside clip groups.
     clip: Option<Vec<Region>>,
@@ -171,8 +171,8 @@ struct Theme<'a> {
     cut: bool,
     /// The region tests [`Self::shows`] has made.
     work: std::cell::Cell<usize>,
-    /// The objects the symbol instances read have placed, of [`vectorcraft_doc::MAX_SYMBOL_NODES`]
-    /// ([`vectorcraft_doc::charge_symbol_art`]).
+    /// The objects the symbol instances read have placed, of [`genvector_doc::MAX_SYMBOL_NODES`]
+    /// ([`genvector_doc::charge_symbol_art`]).
     symbol_nodes: u64,
     /// The object isolated in isolation mode.
     scope: Option<NodeId>,
@@ -230,9 +230,9 @@ impl<'a> Theme<'a> {
     fn read_images(&mut self) -> usize {
         let reads = std::mem::take(&mut self.images);
         // The reads of each image, in the order its first read came.
-        let mut by_image: Vec<(*const vectorcraft_doc::ImageBlob, Vec<&ImageRead>)> = vec![];
+        let mut by_image: Vec<(*const genvector_doc::ImageBlob, Vec<&ImageRead>)> = vec![];
         for r in &reads {
-            let key: *const vectorcraft_doc::ImageBlob = r.blob;
+            let key: *const genvector_doc::ImageBlob = r.blob;
             match by_image.iter().position(|(k, _)| *k == key) {
                 Some(i) => by_image[i].1.push(r),
                 None if by_image.len() < MAX_THEME_IMAGES => by_image.push((key, vec![r])),
@@ -281,7 +281,7 @@ impl<'a> Theme<'a> {
                     }) as Box<dyn Fn(f64, f64) -> bool + '_>
                 })
                 .collect();
-            let picks: Vec<vectorcraft_doc::PixelPick> = group
+            let picks: Vec<genvector_doc::PixelPick> = group
                 .iter()
                 .zip(&keeps)
                 .map(|(r, keep)| {
@@ -428,17 +428,17 @@ impl<'a> Theme<'a> {
                     // it has them, else by the instance's transform. All the instances read share
                     // one limit on the objects they place, counted as the renderer counts them: an
                     // instance whose art would pass it shows nothing and is left out.
-                    let dynamic = (!n.extras().symbol_overrides.is_empty()).then(|| vectorcraft_doc::symbol_overrides::dynamic_art(&s.art, n));
+                    let dynamic = (!n.extras().symbol_overrides.is_empty()).then(|| genvector_doc::symbol_overrides::dynamic_art(&s.art, n));
                     let (d, art) = (self.d, dynamic.as_ref().unwrap_or(&s.art));
                     let placed = match d.symbol_slice_map(symbol, *xf) {
-                        Some(m) => vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, m.most_placed(art, d), || {
+                        Some(m) => genvector_doc::charge_symbol_art(&mut self.symbol_nodes, m.most_placed(art, d), || {
                             let placed = d.place_symbol_art(symbol, art, *xf);
                             let n = placed.as_ref().map_or(0, |a| a.count_with_masks() as u64);
                             (placed, n)
                         }),
                         None => {
                             let count = art.count() as u64;
-                            vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, count, || (d.place_symbol_art(symbol, art, *xf), count))
+                            genvector_doc::charge_symbol_art(&mut self.symbol_nodes, count, || (d.place_symbol_art(symbol, art, *xf), count))
                         }
                     };
                     let Some(Some(placed)) = placed else { return };
@@ -489,7 +489,7 @@ impl<'a> Theme<'a> {
             self.read(first, area, depth + 1);
         }
         let inner = match area {
-            Some(r) => match vectorcraft_doc::hit::marquee_in(n, r) {
+            Some(r) => match genvector_doc::hit::marquee_in(n, r) {
                 Some(inner) => Some(inner),
                 None => return,
             },
@@ -501,7 +501,7 @@ impl<'a> Theme<'a> {
         if n.clips()
             && let Some(first) = n.children().and_then(|c| c.first())
         {
-            let regions: Vec<Region> = vectorcraft_doc::hit::clip_regions(first);
+            let regions: Vec<Region> = genvector_doc::hit::clip_regions(first);
             self.clip = Some(match &outer {
                 None => regions,
                 Some(o) => intersect_regions(o, &regions),
@@ -509,7 +509,7 @@ impl<'a> Theme<'a> {
         }
         // A Shaper Group's original shapes, which the group keeps but does not show, are left out.
         for (i, c) in n.children().into_iter().flatten().enumerate().skip(usize::from(clip_child.is_some())) {
-            if !vectorcraft_doc::hit::shaper_hides(n, i, self.scope) {
+            if !genvector_doc::hit::shaper_hides(n, i, self.scope) {
                 self.read(c, inner, depth + 1);
             }
         }
@@ -650,7 +650,7 @@ impl<'a> Theme<'a> {
 }
 
 /// The regions where opacity mask art `art` lets the masked object show: the regions
-/// ([`vectorcraft_doc::hit::clip_regions`]) of its visible paths and compound paths filled lighter
+/// ([`genvector_doc::hit::clip_regions`]) of its visible paths and compound paths filled lighter
 /// than black (a solid color, a gradient with a stop lighter than black, or a pattern), the
 /// outlines of the strokes lighter than black they have (dashes read as solid), the frames of its
 /// images, the boxes of its type painted lighter than black, the boxes of art with effects (with
@@ -680,8 +680,8 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
         // whole, as a clipping path would.
         let effects = !n.appearance.effects.is_empty()
             || n.appearance.items.iter().any(|it| match it {
-                vectorcraft_doc::AppearanceItem::Fill(l) => l.visible && !l.effects.is_empty(),
-                vectorcraft_doc::AppearanceItem::Stroke(l) => l.visible && !l.effects.is_empty(),
+                genvector_doc::AppearanceItem::Fill(l) => l.visible && !l.effects.is_empty(),
+                genvector_doc::AppearanceItem::Stroke(l) => l.visible && !l.effects.is_empty(),
             });
         if effects {
             if let Some(b) = n.visual_bounds() {
@@ -693,13 +693,13 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
             .appearance
             .items
             .iter()
-            .any(|it| matches!(it, vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && light(&l.paint)));
+            .any(|it| matches!(it, genvector_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && light(&l.paint)));
         let stroke = n
             .appearance
             .items
             .iter()
             .filter_map(|it| match it {
-                vectorcraft_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 && light(&l.paint) => Some(l.width / 2.0),
+                genvector_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 && light(&l.paint) => Some(l.width / 2.0),
                 _ => None,
             })
             .fold(None, |a: Option<f64>, w| Some(a.map_or(w, |a| a.max(w))));
@@ -711,7 +711,7 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
         match &n.kind {
             NodeKind::Path { .. } | NodeKind::Compound { .. } => {
                 if lit {
-                    out.extend(vectorcraft_doc::hit::clip_regions(n));
+                    out.extend(genvector_doc::hit::clip_regions(n));
                 }
                 // A stroke shows the art along it: its outline with round ends and corners, a
                 // dashed stroke read as solid (the most it can show).
@@ -739,7 +739,7 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
                     }
                 }
             }
-            NodeKind::Image(_) => out.extend(vectorcraft_doc::hit::clip_regions(n)),
+            NodeKind::Image(_) => out.extend(genvector_doc::hit::clip_regions(n)),
             NodeKind::Text(t) => {
                 if lit || stroke.is_some() || t.runs.iter().any(|r| light(&r.style.fill) || r.style.stroke_width > 0.0 && light(&r.style.stroke)) {
                     boxed(out);
@@ -748,13 +748,13 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
             NodeKind::Group { clip: false, .. } | NodeKind::Layer { clip: false, .. } => {
                 // A Shaper Group's original shapes are kept but not drawn.
                 for (i, c) in n.children().into_iter().flatten().enumerate() {
-                    if !vectorcraft_doc::hit::shaper_hides(n, i, None) {
+                    if !genvector_doc::hit::shaper_hides(n, i, None) {
                         walk(c, depth + 1, out, budget);
                     }
                 }
             }
             // Clip groups, live objects and placed documents count by the regions they clip to.
-            _ => out.extend(vectorcraft_doc::hit::clip_regions(n)),
+            _ => out.extend(genvector_doc::hit::clip_regions(n)),
         }
     }
     let mut out = vec![];
@@ -767,17 +767,17 @@ fn has_fill(n: &Node) -> bool {
     n.appearance
         .items
         .iter()
-        .any(|it| matches!(it, vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None)))
+        .any(|it| matches!(it, genvector_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None)))
 }
 
 /// How far `n`'s widest painting stroke reaches from its path: half its width (0 without one).
 fn stroke_reach(n: &Node) -> f64 {
-    let paints = |l: &vectorcraft_doc::StrokeLayer| l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None) && l.width.is_finite();
+    let paints = |l: &genvector_doc::StrokeLayer| l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None) && l.width.is_finite();
     n.appearance
         .items
         .iter()
         .filter_map(|it| match it {
-            vectorcraft_doc::AppearanceItem::Stroke(l) if paints(l) => Some(l.width.max(0.0) / 2.0),
+            genvector_doc::AppearanceItem::Stroke(l) if paints(l) => Some(l.width.max(0.0) / 2.0),
             _ => None,
         })
         .fold(0.0, f64::max)
@@ -791,8 +791,8 @@ fn shown_paints(m: &Node) -> impl Iterator<Item = &Paint> {
         _ => &[],
     };
     let items = m.appearance.items.iter().filter_map(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 => Some(&l.paint),
-        vectorcraft_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 => Some(&l.paint),
+        genvector_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 => Some(&l.paint),
+        genvector_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 => Some(&l.paint),
         _ => None,
     });
     let text = runs.iter().flat_map(|r| std::iter::once(&r.style.fill).chain((r.style.stroke_width > 0.0).then_some(&r.style.stroke)));
@@ -825,7 +825,7 @@ impl<'a> Theme<'a> {
         if self.images.len() >= MAX_THEME_READS || r.clip.as_ref().is_some_and(Vec::is_empty) {
             return;
         }
-        let key: *const vectorcraft_doc::ImageBlob = r.blob;
+        let key: *const genvector_doc::ImageBlob = r.blob;
         if !self.blobs.contains(&key) {
             if self.blobs.len() >= MAX_THEME_IMAGES {
                 return;
@@ -929,10 +929,10 @@ fn pick_theme(s: &mut Session, p: &Value) -> Result<Value> {
             Pick::At(pt) => {
                 // In isolation mode only the isolated art (and the groups around it) can be hit;
                 // isolated Shaper Group originals are hittable then.
-                let opt = vectorcraft_doc::hit::HitOptions { scope: st.isolation, ..Default::default() };
+                let opt = genvector_doc::hit::HitOptions { scope: st.isolation, ..Default::default() };
                 let hit = match &scope {
-                    Some(allowed) => vectorcraft_doc::hit::hit_test_visible_skipping(d, pt, opt, &|id| !allowed.contains(&id)),
-                    None => vectorcraft_doc::hit::hit_test_visible(d, pt, opt),
+                    Some(allowed) => genvector_doc::hit::hit_test_visible_skipping(d, pt, opt, &|id| !allowed.contains(&id)),
+                    None => genvector_doc::hit::hit_test_visible(d, pt, opt),
                 };
                 if let Some(n) = hit.and_then(|h| d.node(h.top_object(st.isolation))) {
                     theme.read(n, None, 0);
@@ -950,7 +950,7 @@ fn pick_theme(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     theme.read_images();
-    let colors = vectorcraft_color::recolor::theme_palette(&theme.samples, index(n));
+    let colors = genvector_color::recolor::theme_palette(&theme.samples, index(n));
     Ok(json!({"colors": colors.iter().map(key_str).collect::<Vec<_>>(), "objects": theme.objects}))
 }
 
@@ -2053,7 +2053,7 @@ mod tests {
     use std::sync::Arc;
 
     use craft_geom::{Affine, BezPath, FillRule, shapes};
-    use vectorcraft_doc::{Appearance, ImageBlob, MAX_SYMBOL_NODES, PatternDef, Symbol};
+    use genvector_doc::{Appearance, ImageBlob, MAX_SYMBOL_NODES, PatternDef, Symbol};
 
     use super::*;
 
@@ -2118,7 +2118,7 @@ mod tests {
     fn an_instance_is_counted_without_its_mask_art() {
         let mut d = Document::new(100.0, 100.0);
         let leaf = square(&mut d, 0.0, Paint::solid(BLUE));
-        let mut mask = vectorcraft_doc::OpacityMask::new(Node::group(d.alloc_id(), vec![leaf; 5]), true);
+        let mut mask = genvector_doc::OpacityMask::new(Node::group(d.alloc_id(), vec![leaf; 5]), true);
         mask.disabled = true;
         let mut red = (*square(&mut d, 0.0, Paint::solid(RED))).clone();
         red.extras_mut().mask = Some(Box::new(mask));

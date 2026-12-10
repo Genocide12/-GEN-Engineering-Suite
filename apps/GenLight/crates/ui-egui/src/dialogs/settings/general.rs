@@ -1,9 +1,9 @@
 use super::widgets::{check, choices, field, heading, hint, path_label, row};
-use super::{LightcraftApp, RichText, StartupView, Tokens, json};
+use super::{GenLightApp, RichText, StartupView, Tokens, json};
 
 // ------------------------------------------------------------------------------------- General
 
-pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(super) fn general_tab(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens) {
     row(ui, t, "Language", |ui| {
         // each language by its own name (the catalogs keep the names as they are), keyed by its code
         let languages: Vec<_> = crate::i18n::Locale::for_picker().into_iter().map(|language| (language, language.name(), language.code())).collect();
@@ -46,20 +46,20 @@ pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
     heading(ui, t, "Dialogs");
     check(ui, "settings.closeDialogsOutside", &mut app.ui.settings.close_dialogs_outside, "Close a dialog by clicking outside it");
     heading(ui, t, "External Editing");
-    row(ui, t, crate::i18n::tr("PhotoCraft"), |ui| {
+    row(ui, t, crate::i18n::tr("GenPhoto"), |ui| {
         field(
             ui,
-            crate::text_field::TextField::singleline("field:photocraftPath", &mut app.ui.settings.photocraft_path)
+            crate::text_field::TextField::singleline("field:genphotoPath", &mut app.ui.settings.genphoto_path)
                 .hint(crate::i18n::tr("Found automatically"))
                 .width(220.0),
         );
     });
-    edit_file_rows(ui, t, "photocraftFile", &mut app.ui.settings.photocraft_file);
+    edit_file_rows(ui, t, "genphotoFile", &mut app.ui.settings.genphoto_file);
     hint(
         ui,
         t,
         crate::i18n::tr(
-            "Photo → Edit In → Edit in PhotoCraft (⇧⌘E, or right-click a photo) renders a copy with your edits, stacks it with the original and opens it in PhotoCraft. Save there and the copy updates here. As PSD, PhotoCraft saves straight back to it. Leave the location empty unless you use a portable copy.",
+            "Photo → Edit In → Edit in GenPhoto (⇧⌘E, or right-click a photo) renders a copy with your edits, stacks it with the original and opens it in GenPhoto. Save there and the copy updates here. As PSD, GenPhoto saves straight back to it. Leave the location empty unless you use a portable copy.",
         ),
     );
     row(ui, t, crate::i18n::tr("Other editor"), |ui| {
@@ -84,7 +84,7 @@ pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
 }
 
 /// The live General Library/launch section. Host UI state still owns the launch preference.
-fn library_launch_section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+fn library_launch_section(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens) {
     heading(ui, t, "Library");
     let location = match &app.session.library {
         Some(l) => l.dir.display().to_string(),
@@ -149,15 +149,15 @@ mod general_library_launch_flow_tests;
 /// Lens profiles: whether the lens database is here, a button that downloads it (nothing is fetched without a
 /// click: the first launch offers it once, [`crate::lens_db`]), and the startup offer turned back on or off.
 #[cfg(not(target_arch = "wasm32"))]
-fn lens_profiles(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
-    use lightcraft_engine::lensfun_download::{self, Offer};
+fn lens_profiles(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens) {
+    use genlight_engine::lensfun_download::{self, Offer};
     heading(ui, t, "Lens profiles");
     let running = app.session.lensfun.running();
-    // (the user's own folder, LIGHTCRAFT_LENSFUN_DIR, is read instead and never replaced)
-    let own = std::env::var_os(lightcraft_engine::lens_profiles::ENV).is_some_and(|v| !v.is_empty());
+    // (the user's own folder, GENLIGHT_LENSFUN_DIR, is read instead and never replaced)
+    let own = std::env::var_os(genlight_engine::lens_profiles::ENV).is_some_and(|v| !v.is_empty());
     let installed = lensfun_download::default_dir().is_some_and(|d| lensfun_download::installed(&d));
     let status = if own {
-        crate::i18n::tr("Lens profiles are read from the folder LIGHTCRAFT_LENSFUN_DIR names.").to_string()
+        crate::i18n::tr("Lens profiles are read from the folder GENLIGHT_LENSFUN_DIR names.").to_string()
     } else if running {
         crate::i18n::tr("Downloading the lens database…").to_string()
     } else if installed {
@@ -174,7 +174,7 @@ fn lens_profiles(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         }
     });
     let mut offer = app.ui.settings.lens_database != Offer::Declined;
-    if check(ui, "settings.lensDatabaseOffer", &mut offer, "Offer the lens database download when LightCraft starts") {
+    if check(ui, "settings.lensDatabaseOffer", &mut offer, "Offer the lens database download when GenLight starts") {
         app.ui.settings.lens_database = if offer { Offer::Ask } else { Offer::Declined };
     }
     hint(
@@ -208,7 +208,7 @@ fn edit_file_rows(ui: &mut egui::Ui, t: &Tokens, id: &str, file: &mut crate::sta
 
 /// A preset picker: `None` = `none_label`. Returns the new choice when it changed.
 pub(super) fn preset_combo(
-    app: &LightcraftApp,
+    app: &GenLightApp,
     ui: &mut egui::Ui,
     id: &str,
     label: &str,
@@ -274,12 +274,12 @@ pub(super) fn preset_combo(
 mod import_default_preset_flow_tests;
 
 /// Cameras of the raws in the library plus those with a stored default, sorted.
-pub(super) fn cameras(app: &LightcraftApp) -> Vec<String> {
+pub(super) fn cameras(app: &GenLightApp) -> Vec<String> {
     let mut v: Vec<String> = app
         .session
         .catalog
         .photos()
-        .filter(|p| p.kind == lightcraft_catalog::MediaKind::Raw && !p.meta.camera.is_empty())
+        .filter(|p| p.kind == genlight_catalog::MediaKind::Raw && !p.meta.camera.is_empty())
         .map(|p| p.meta.camera.clone())
         .chain(app.session.import_defaults.cameras.iter().map(|c| c.camera.clone()))
         .collect();

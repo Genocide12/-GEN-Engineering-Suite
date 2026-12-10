@@ -5,8 +5,8 @@ use super::{
 };
 use std::sync::Arc;
 
-use vectorcraft_doc::Document;
-use vectorcraft_plugins::effect::{Overlay, Paints};
+use genvector_doc::Document;
+use genvector_plugins::effect::{Overlay, Paints};
 
 /// Context the geometry effects may need from the object's appearance.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -30,9 +30,9 @@ pub struct GeomContext<'a> {
     /// pieces are looked up in. Without one, a result that names any is refused.
     pub doc: Option<&'a Document>,
     /// The object, fill or stroke and effect index a deferred live-effect plug-in is listed by
-    /// ([`vectorcraft_plugins::deferred`]). When `None`, it is the object `seed` names, `item` and
+    /// ([`genvector_plugins::deferred`]). When `None`, it is the object `seed` names, `item` and
     /// the effect's index in the list being applied.
-    pub stage: Option<vectorcraft_plugins::deferred::Stage>,
+    pub stage: Option<genvector_plugins::deferred::Stage>,
 }
 
 impl<'a> GeomContext<'a> {
@@ -57,7 +57,7 @@ impl<'a> GeomContext<'a> {
     pub(crate) fn at(self, list: &[Effect], e: &Effect) -> Self {
         let stage = self.stage.or_else(|| {
             let effect = list.iter().position(|x| std::ptr::eq(x, e))?;
-            Some(vectorcraft_plugins::deferred::Stage { object: self.seed, effect, item: self.item })
+            Some(genvector_plugins::deferred::Stage { object: self.seed, effect, item: self.item })
         });
         Self { stage, ..self }
     }
@@ -219,9 +219,9 @@ pub struct Carry(Vec<CarryStep>, Vec<usize>);
 /// Does `m` fix a gradient fitted to the object to its fit before mapping it? It does when a refit
 /// would not reproduce the map (a turn, a reflection or an uneven scale) and `m` keeps area: a map
 /// that flattens the geometry to a line (a scale of 0) leaves the gradient fitted, since mapping it
-/// would flatten it to one color ([`vectorcraft_doc::node::flattens`]).
+/// would flatten it to one color ([`genvector_doc::node::flattens`]).
 pub(crate) fn fixes_fit(m: craft_geom::Affine) -> bool {
-    !vectorcraft_doc::node::flattens(m) && !vectorcraft_doc::node::keeps_gradient_fit(m)
+    !genvector_doc::node::flattens(m) && !genvector_doc::node::keeps_gradient_fit(m)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -326,7 +326,7 @@ impl Carry {
     pub(crate) fn unapply_placed(&self, ap: &mut Appearance) -> Option<()> {
         for step in self.0.iter().rev() {
             for item in &mut ap.items {
-                if !matches!(item.paint(), vectorcraft_doc::color::Paint::Gradient(_)) {
+                if !matches!(item.paint(), genvector_doc::color::Paint::Gradient(_)) {
                     continue;
                 }
                 let map = match *step {
@@ -336,14 +336,14 @@ impl Carry {
                         AppearanceItem::Stroke(s) => crate::reshape::box_map(s.paint_bounds(from), s.paint_bounds(to)),
                     },
                 };
-                if vectorcraft_doc::node::flattens(map) {
+                if genvector_doc::node::flattens(map) {
                     return None;
                 }
                 let inverse = map.inverse();
                 if !inverse.is_finite() {
                     return None;
                 }
-                if let vectorcraft_doc::color::Paint::Gradient(g) = item.paint_mut() {
+                if let genvector_doc::color::Paint::Gradient(g) = item.paint_mut() {
                     g.transform(inverse);
                 }
             }
@@ -464,7 +464,7 @@ pub(crate) type Showing<'a> = (&'a mut Vec<Arc<Overlay>>, &'a mut Steps);
 
 /// [`apply_geometry_carrying_within`]. Given `showing`, it gathers what its live-effect plug-ins
 /// show besides geometry into its overlays and takes their results from their cache alone
-/// ([`vectorcraft_plugins::effect::cached`]): `None` when one isn't there. The other effects' results
+/// ([`genvector_plugins::effect::cached`]): `None` when one isn't there. The other effects' results
 /// then come from its [`Steps`] when they ran on the same input before.
 pub(crate) fn chain(
     effects: &[Effect],
@@ -501,9 +501,9 @@ pub(crate) fn chain(
         }
         let p = merged_params(&e.id, &e.params);
         let limit = *limit.get_or_insert_with(|| budget.at_least(Budget::of(path)));
-        let next = match (showing.as_mut(), vectorcraft_plugins::effect::plugin_id(&e.id)) {
+        let next = match (showing.as_mut(), genvector_plugins::effect::plugin_id(&e.id)) {
             (Some((out, _)), Some(plugin)) => {
-                let ran = vectorcraft_plugins::effect::cached(plugin, &p, &cur, b, ctx.rule, ctx.paints())?;
+                let ran = genvector_plugins::effect::cached(plugin, &p, &cur, b, ctx.rule, ctx.paints())?;
                 // Kept as `apply_one` keeps a plug-in's geometry: only when it fits. The overlay goes
                 // with it, so that the canvas shows nothing for geometry drawing left out.
                 if limit.fits(Budget::of(&ran.path)) {
@@ -570,10 +570,10 @@ fn builds_within(id: &str) -> bool {
 /// [`apply_one`] whose result may pass `max` when the effect doesn't build within it.
 fn apply_unchecked(id: &str, p: &Value, path: &PathData, b: Rect, ctx: &GeomContext, max: usize) -> PathData {
     use util::{join, num};
-    if let Some(plugin) = vectorcraft_plugins::effect::plugin_id(id) {
+    if let Some(plugin) = genvector_plugins::effect::plugin_id(id) {
         crate::params::check_returned_effects();
         let paints = Paints { at: ctx.stage, ..ctx.paints() };
-        return vectorcraft_plugins::effect::apply(plugin, p, path, b, ctx.rule, paints, ctx.doc).unwrap_or_else(|| path.clone());
+        return genvector_plugins::effect::apply(plugin, p, path, b, ctx.rule, paints, ctx.doc).unwrap_or_else(|| path.clone());
     }
     match id {
         "distort.freeDistort" => distort::free_distort(path, b, p, max),
@@ -600,7 +600,7 @@ fn apply_unchecked(id: &str, p: &Value, path: &PathData, b: Rect, ctx: &GeomCont
             let base = match ctx.stroke {
                 Some(s) => s,
                 None => {
-                    fallback = StrokeLayer::new(vectorcraft_doc::color::Paint::None, 1.0);
+                    fallback = StrokeLayer::new(genvector_doc::color::Paint::None, 1.0);
                     &fallback
                 }
             };

@@ -29,7 +29,7 @@ use super::{Block, Layout, State, Vec2, max_abs, set_point, system};
 use crate::linalg::Reduced;
 use crate::model::Sketch;
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 /// What moving a group's axis ends costs LM's damping for the members left out of the solve.
 /// With `w = u + iv` (complex) a point's place in the frame, the point moves `(1 − w)·δO + w·δX`,

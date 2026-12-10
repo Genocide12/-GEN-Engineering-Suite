@@ -50,11 +50,11 @@ pub(crate) use swatch_color::SwatchColor;
 pub use swatch_picture::{swatch_reach, swatch_unit};
 pub use swatch_side::SwatchSide;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::color_picker::ColorPick;
 
 /// Starts or ends the wait for a click outside the app with the eyedropper pick, and hands a colour picked there to its bar
-pub(crate) fn sync(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut GenTextureApp, ctx: &egui::Context) {
     if app.eyedropper_project_id != app.session.project_id {
         if let Some(bar) = app.picking_color.take() {
             ColorPick::delivered(ctx, bar);

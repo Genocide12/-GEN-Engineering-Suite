@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-raster"
+name = "genphoto-raster"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,8 +8,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
+genphoto-geom = { workspace = true }
+genphoto-color = { workspace = true }
 serde = { workspace = true }
 # Plain data (the engine holds documents in a `Tracked`): the marker and its derive, without the UI.
 craft-tracked = { workspace = true }
@@ -39,7 +39,7 @@ winsafe = { version = "=0.0.29", default-features = false, features = ["kernel"]
 # on its `sysinfoapi` feature, but only in a build that includes those packages' tests. Turned on
 # here always, so a pull request's Windows CI build, which leaves unreached packages out, compiles
 # the same winapi as main's build and reuses main's cached crates above it instead of rebuilding
-# sysinfo, the craft-libs crates and every PhotoCraft crate from photocraft-raster up.
+# sysinfo, the craft-libs crates and every GenPhoto crate from genphoto-raster up.
 winapi = { version = "0.3", default-features = false, features = ["sysinfoapi"] }
 
 [dev-dependencies]

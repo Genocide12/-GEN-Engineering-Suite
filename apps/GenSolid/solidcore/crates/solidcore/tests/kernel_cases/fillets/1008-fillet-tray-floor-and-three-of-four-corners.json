@@ -231,7 +231,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1008"
+      "tangency-labs/gensolid#1008"
     ],
     "volume_mm3": 145545.2817,
     "what": "an R10 round on the four inside floor edges and three of the four inside vertical corners of an open tray, so one corner keeps a sharp vertical edge where two floor rounds meet (rebuilt from the report's edge picks: the original design is not in the report)"
@@ -268,7 +268,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1008"
+    "tangency-labs/gensolid#1008"
   ],
   "traced_ops": [
     "extrude",
@@ -286,7 +286,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "an R10 round on the four inside floor edges and three of the four inside vertical corners of an open tray, so one corner keeps a sharp vertical edge where two floor rounds meet (rebuilt from the report's edge picks: the original design is not in the report)",
   "why_not": []

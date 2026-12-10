@@ -1,8 +1,8 @@
 //! Pixel tests of the local (mask) adjustment sliders.
 
-use lightcraft_develop::{DevelopSettings, LocalAdjustments, Mask, MaskComponent, MaskOp, MaskShape};
-use lightcraft_geom::Point;
-use lightcraft_raster::{Rgb32f, Rgba8};
+use genlight_develop::{DevelopSettings, LocalAdjustments, Mask, MaskComponent, MaskOp, MaskShape};
+use genlight_geom::Point;
+use genlight_raster::{Rgb32f, Rgba8};
 
 use crate::{RenderRequest, SourceInfo, render};
 

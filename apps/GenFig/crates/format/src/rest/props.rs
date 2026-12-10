@@ -1,12 +1,12 @@
 //! Property mapping for the REST file JSON: JSON readers, enums, paints, effects, strokes,
 //! corners, constraints, auto layout, layout grids and export settings.
 
-use figcraft_doc::color::{
+use genfig_doc::color::{
     BlendMode, Color, ColorStop, Gradient, GradientKind, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternAlign, PatternPaint,
     PatternTile,
 };
-use figcraft_doc::geom::Affine;
-use figcraft_doc::{
+use genfig_doc::geom::Affine;
+use genfig_doc::{
     AutoLayout, Blur, BlurType, CellAlign, ChildLayout, Constraints, ContentAlign, CrossAlign, Effect, EffectKind, ExportFormat, ExportSetting,
     ExportSize, Glass, GridAlign, GridKind, GridTrack, HConstraint, LayoutGrid, LayoutMode, MainAlign, Noise, NoiseMode, Shadow, Sizing, StrokeAlign,
     StrokeCap, StrokeJoin, StrokeProps, Texture, VConstraint, WidthPoint, WidthProfile,
@@ -201,7 +201,7 @@ fn image(cx: &mut Ctx, p: &Value) -> ImagePaint {
     }
     let fig = cx.fig_sources.is_some();
     if has_filters && fig {
-        cx.warn("image filters use FigCraft's approximate renderer");
+        cx.warn("image filters use GenFig's approximate renderer");
     }
     ImagePaint {
         image: cx.image_key(text(p, "imageRef").unwrap_or("")),
@@ -209,7 +209,7 @@ fn image(cx: &mut Ctx, p: &Value) -> ImagePaint {
         scale: num(p, "scalingFactor").filter(|s| *s > 0.0).map_or(1.0, |s| s.min(1e3)),
         rotation: (num(p, "rotation").unwrap_or(0.0).clamp(-1e6, 1e6) / 90.0).round().rem_euclid(4.0) as i32,
         crop,
-        tile_transform: figcraft_doc::color::IDENTITY6,
+        tile_transform: genfig_doc::color::IDENTITY6,
         filters: ImageFilters {
             exposure: filter("exposure"),
             contrast: filter("contrast"),
@@ -412,9 +412,9 @@ pub(super) fn stroke_props(v: &Value, sp: &mut StrokeProps) {
     }
 }
 
-/// `[tl, tr, br, bl]` radii, smoothing and (FigCraft's own `cornerStyle`, which `.sketch` import
+/// `[tl, tr, br, bl]` radii, smoothing and (GenFig's own `cornerStyle`, which `.sketch` import
 /// writes) the corner style, when the node sets them.
-pub(super) fn corners(v: &Value, c: &mut figcraft_doc::Corners) {
+pub(super) fn corners(v: &Value, c: &mut genfig_doc::Corners) {
     if let Some(r) = len(v, "cornerRadius") {
         c.radii = [r; 4];
     }

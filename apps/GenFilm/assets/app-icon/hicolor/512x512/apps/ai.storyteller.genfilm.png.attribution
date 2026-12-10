@@ -1,0 +1,8 @@
+asset:        ai.storyteller.genfilm.png
+title:        GenFilm app icon, Linux hicolor theme 512 px
+author:       Brandon Thomas (GenFilm owner), for the GenFilm project
+source:       original work (drawn by the owner in GenArt, then vectorised)
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-10-02 by Claude (agent) for Brandon Thomas
+notes:        Rendered from genfilm.svg with resvg by packaging/icons.sh.

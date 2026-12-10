@@ -1,6 +1,6 @@
 //! Exact planar fit-spline conversion and certified line-image extents.
 //!
-//! Upstream: none; SolidCraft's natural and cyclic interpolation and projection construction.
+//! Upstream: none; GenSolid's natural and cyclic interpolation and projection construction.
 //! References: Piegl & Tiller, *The NURBS Book*, §§1.4, 5.2 (convex hulls and knot insertion).
 //! Deviations: compact chord-knot controls are accepted only after a whole-Bézier coefficient
 //! certificate; ill-conditioned joins retain the defining Bézier spans. Extent subdivision has

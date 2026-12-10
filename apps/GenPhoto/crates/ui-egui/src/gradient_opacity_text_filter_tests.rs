@@ -9,12 +9,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::Tool;
 
 /// The options bar of the Classic gradient at Opacity 50.
-fn bar() -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn bar() -> Harness<'static, Box<GenPhotoApp>> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = Tool::Gradient;
     app.ui.tool_options.gradient_classic = true;
@@ -25,13 +25,13 @@ fn bar() -> Harness<'static, Box<PhotocraftApp>> {
         .with_context(app.ctx().clone())
         .with_size(vec2(1800.0, 300.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(move |ui, app: &mut Box<PhotocraftApp>| crate::panels::options_bar(app, ui), app);
+        .build_ui_state(move |ui, app: &mut Box<GenPhotoApp>| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
     h
 }
 
 /// Types `text` into the Opacity field and commits it with Enter.
-fn type_opacity(h: &mut Harness<'static, Box<PhotocraftApp>>, text: &str) {
+fn type_opacity(h: &mut Harness<'static, Box<GenPhotoApp>>, text: &str) {
     h.query_all_by_role(Role::SpinButton)
         .find(|n| n.accesskit_node().label().as_deref().is_some_and(|l| l.trim_end_matches(':') == "Opacity"))
         .expect("the Opacity field")

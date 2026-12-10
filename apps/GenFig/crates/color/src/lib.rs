@@ -1,4 +1,4 @@
-//! FigCraft colour and paint.
+//! GenFig colour and paint.
 //!
 //! [`Color`] is non-premultiplied sRGB in `0..=1` floats (what a design panel shows as hex + opacity).
 //! [`Paint`] is one entry of a node's fill or stroke list: solid, the four gradient kinds, an
@@ -562,7 +562,7 @@ pub struct VideoPlayback {
     /// Starts over at its end (else it stops on its last frame).
     #[serde(default = "yes", rename = "loop")]
     pub looping: bool,
-    /// Kept as set, but FigCraft plays videos without sound either way.
+    /// Kept as set, but GenFig plays videos without sound either way.
     #[serde(default = "yes")]
     pub muted: bool,
     /// Where the presenter's own copy has the video, after an action played, paused or skipped it.

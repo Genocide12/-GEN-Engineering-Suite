@@ -7,7 +7,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 
@@ -56,7 +56,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn scratch(case: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-link-reads-{case}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-link-reads-{case}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -106,7 +106,7 @@ fn many_plates(dir: &Path, links: usize) -> (Session, Vec<Session>, Vec<PathBuf>
     let mut s = Session::default();
     let (mut parts, mut files) = (Vec::new(), Vec::new());
     for i in 0..links {
-        let path = dir.join(format!("plate{i}.solidcraft"));
+        let path = dir.join(format!("plate{i}.gensolid"));
         parts.push(plate(&path));
         files.push(path.clone());
         pin_plate(&mut s, &path, i);
@@ -184,7 +184,7 @@ fn a_shared_source_goes_to_its_last_link() {
     // entries (#29786).
     let _reads_guard = super::READS_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = scratch("shared-source");
-    let (plate_file, block_file) = (dir.join("plate.solidcraft"), dir.join("block.solidcraft"));
+    let (plate_file, block_file) = (dir.join("plate.gensolid"), dir.join("block.gensolid"));
     save_box(&plate_file, 30.0);
     save_box(&block_file, 10.0);
     let assemble = || {
@@ -214,7 +214,7 @@ fn a_shared_source_goes_to_its_last_link() {
 #[test]
 fn a_shared_source_that_fails_fails_every_link_alike() {
     let dir = scratch("shared-failure");
-    let (plate_file, block_file) = (dir.join("plate.solidcraft"), dir.join("block.solidcraft"));
+    let (plate_file, block_file) = (dir.join("plate.gensolid"), dir.join("block.gensolid"));
     save_box(&plate_file, 30.0);
     save_box(&block_file, 10.0);
     let assemble = || {
@@ -238,7 +238,7 @@ fn a_shared_source_that_fails_fails_every_link_alike() {
 }
 
 /// Bench B of #27260, in the dev profile (the counts are the same in any profile):
-/// `cargo test -p solidcraft-engine --lib bench_update_links_of_many_links -- --ignored --nocapture`
+/// `cargo test -p gensolid-engine --lib bench_update_links_of_many_links -- --ignored --nocapture`
 /// Update Links of `L` links over five plate files that all changed, the first ten of them pinned,
 /// on the old paths and the new ones. The counts are what it measures; the times are only
 /// indicative.
@@ -247,7 +247,7 @@ fn a_shared_source_that_fails_fails_every_link_alike() {
 fn bench_update_links_of_many_links() {
     for links in [10usize, 50, 200] {
         let dir = scratch(&format!("bench-{links}"));
-        let files: Vec<PathBuf> = (0..5).map(|i| dir.join(format!("plate{i}.solidcraft"))).collect();
+        let files: Vec<PathBuf> = (0..5).map(|i| dir.join(format!("plate{i}.gensolid"))).collect();
         let mut parts: Vec<Session> = files.iter().map(|f| plate(f)).collect();
         let assemble = || {
             let mut s = Session::default();
@@ -326,19 +326,19 @@ fn thinned_sc_bytes(source: &Session) -> Vec<u8> {
     let pieces: Vec<Vec<(usize, usize)>> = (0..saved.bodies.len()).map(|i| vec![(i, 1 << 20)]).collect();
     let (thinned, _, _) = saved.thinned_without(&pieces, 0, &[]).expect("thin intermediate states");
     assert_eq!(thinned.records["states"].as_array().unwrap().len(), 1, "only the final state is kept");
-    solidcraft_io::write_design_container_with_cache(&source.doc, solidcraft_io::DesignCompression::Fast, None, Some(&thinned))
+    gensolid_io::write_design_container_with_cache(&source.doc, gensolid_io::DesignCompression::Fast, None, Some(&thinned))
         .expect("write thinned .sc")
 }
 
 #[test]
 fn thinned_cache_linked_design_load_matches_full_and_skips_reevaluation() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-thinned-link-adopt-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-thinned-link-adopt-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
     let source = build_synthetic_multi_feature_assembly(1);
     let thinned_bytes = thinned_sc_bytes(&source);
-    let uncached_bytes = solidcraft_io::write_design_container(&source.doc).expect("write uncached .sc");
+    let uncached_bytes = gensolid_io::write_design_container(&source.doc).expect("write uncached .sc");
 
     let thinned_path = dir.join("thinned_part.sc");
     let uncached_path = dir.join("uncached_part.sc");
@@ -346,8 +346,8 @@ fn thinned_cache_linked_design_load_matches_full_and_skips_reevaluation() {
     std::fs::write(&uncached_path, &uncached_bytes).unwrap();
 
     let shown = thinned_path.display().to_string();
-    let validation = solidcraft_kernel::Validation::default();
-    let (parsed_doc, parsed_saved) = solidcraft_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
+    let validation = gensolid_kernel::Validation::default();
+    let (parsed_doc, parsed_saved) = gensolid_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
     let parsed_saved = parsed_saved.expect("thinned cache must be Current");
 
     let (full_part, full_repairs) = Session::opened_at_validating_with_repairs(parsed_doc.clone(), Some(&parsed_saved), Some(&shown), validation);
@@ -404,7 +404,7 @@ fn thinned_cache_linked_design_load_matches_full_and_skips_reevaluation() {
     assert_eq!(updated["updated"].as_array().map(Vec::len), Some(1), "{updated}");
     let mut top_ref_v2 = Session::default();
     let uncached_v2_path = dir.join("uncached_part_v2.sc");
-    std::fs::write(&uncached_v2_path, solidcraft_io::write_design_container(&source_v2.doc).unwrap()).unwrap();
+    std::fs::write(&uncached_v2_path, gensolid_io::write_design_container(&source_v2.doc).unwrap()).unwrap();
     run(&mut top_ref_v2, "component.insert_design", json!({"path": &uncached_v2_path, "name": "AssemblyPart", "structure": true}));
     let (vol_fast_v2, area_fast_v2) = measure(&mut top_fast);
     let (vol_ref_v2, area_ref_v2) = measure(&mut top_ref_v2);
@@ -416,7 +416,7 @@ fn thinned_cache_linked_design_load_matches_full_and_skips_reevaluation() {
 
 #[test]
 fn thinned_cache_final_only_restores_configuration_body_names() {
-    use solidcraft_doc::config::{Column, ConfigRow};
+    use gensolid_doc::config::{Column, ConfigRow};
 
     let mut source = build_synthetic_multi_feature_assembly(1);
     run(&mut source, "solid.box", json!({"corner": [100, 0, 0], "length": 10, "width": 10, "height": 10, "body_name": "Nut"}));
@@ -443,12 +443,12 @@ fn thinned_cache_final_only_restores_configuration_body_names() {
     source.refresh();
 
     let thinned_bytes = thinned_sc_bytes(&source);
-    let (parsed_doc, parsed_saved) = solidcraft_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
+    let (parsed_doc, parsed_saved) = gensolid_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
     let parsed_saved = parsed_saved.expect("thinned cache must be Current");
     assert!(Session::doc_needs_configuration_body_name_restoration(&parsed_doc));
 
     let shown = "config_restore_thinned.sc";
-    let validation = solidcraft_kernel::Validation::default();
+    let validation = gensolid_kernel::Validation::default();
     let (full_part, full_repairs) = Session::opened_at_validating_with_repairs(parsed_doc.clone(), Some(&parsed_saved), Some(shown), validation);
     let (fast_part, fast_repairs) = Session::opened_at_validating_with_repairs_final_only(parsed_doc, Some(&parsed_saved), Some(shown), validation);
 
@@ -486,12 +486,12 @@ fn thinned_cache_final_only_pins_dropped_link_names_like_full_path() {
     source.refresh();
 
     let thinned_bytes = thinned_sc_bytes(&source);
-    let (parsed_doc, parsed_saved) = solidcraft_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
+    let (parsed_doc, parsed_saved) = gensolid_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
     let parsed_saved = parsed_saved.expect("thinned cache must be Current");
     assert!(Session::doc_has_dropped_link_names(&parsed_doc));
 
     let shown = "dropped_link_thinned.sc";
-    let validation = solidcraft_kernel::Validation::default();
+    let validation = gensolid_kernel::Validation::default();
     let (full_part, full_repairs) = Session::opened_at_validating_with_repairs(parsed_doc.clone(), Some(&parsed_saved), Some(shown), validation);
     let (fast_part, fast_repairs) = Session::opened_at_validating_with_repairs_final_only(parsed_doc, Some(&parsed_saved), Some(shown), validation);
 
@@ -519,12 +519,12 @@ fn thinned_cache_final_only_pins_legacy_unpinned_body_names_like_full_path() {
     source.refresh();
 
     let thinned_bytes = thinned_sc_bytes(&source);
-    let (parsed_doc, parsed_saved) = solidcraft_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
+    let (parsed_doc, parsed_saved) = gensolid_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
     let parsed_saved = parsed_saved.expect("thinned cache must be Current");
     assert!(Session::doc_needs_body_name_pinning(&parsed_doc));
 
     let shown = "legacy_unpinned_thinned.sc";
-    let validation = solidcraft_kernel::Validation::default();
+    let validation = gensolid_kernel::Validation::default();
     let (full_part, full_repairs) = Session::opened_at_validating_with_repairs(parsed_doc.clone(), Some(&parsed_saved), Some(shown), validation);
     let (fast_part, fast_repairs) = Session::opened_at_validating_with_repairs_final_only(parsed_doc, Some(&parsed_saved), Some(shown), validation);
 
@@ -542,9 +542,9 @@ fn thinned_cache_final_only_pins_legacy_unpinned_body_names_like_full_path() {
 fn bench_thinned_cache_linked_load_ab() {
     let source = build_synthetic_multi_feature_assembly(4);
     let thinned_bytes = thinned_sc_bytes(&source);
-    let (doc, saved) = solidcraft_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
+    let (doc, saved) = gensolid_io::read_design_with_model(&thinned_bytes).expect("read thinned .sc");
     let saved = saved.expect("thinned cache must be Current");
-    let validation = solidcraft_kernel::Validation::default();
+    let validation = gensolid_kernel::Validation::default();
     let shown = "synthetic_thinned_part.sc";
 
     // Warmup + correctness check
@@ -623,7 +623,7 @@ mod digests_keep {
     use std::time::{Duration, UNIX_EPOCH};
 
     use serde_json::Value;
-    use solidcraft_derive::json;
+    use gensolid_derive::json;
 
     use super::super::{
         DIGESTS_SIZE, DigestCache, DigestEntry, FILE_DIGEST_TEST_LOCK, FILE_HASH_COMPUTED, FileDigests, LruCache, absolute, clear_file_digests,
@@ -961,7 +961,7 @@ mod digests_keep {
         std::fs::write(&other, b"another length").unwrap();
         std::fs::write(&same, b"8 bytes!").unwrap();
         let all = [&x, &link, &other, &same];
-        let stamp_of = |path: &Path| solidcraft_io::vfs::stamp(&path.to_string_lossy()).unwrap();
+        let stamp_of = |path: &Path| gensolid_io::vfs::stamp(&path.to_string_lossy()).unwrap();
 
         let _digest_guard = FILE_DIGEST_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         clear_file_digests();
@@ -1120,7 +1120,7 @@ mod digests_keep {
         assert!(after >= 3 && before >= 100 * after, "{before} -> {after}");
     }
 
-    /// `cargo test -p solidcraft-engine --lib cmd::component_link::reads_tests::digests_keep::bench -- --ignored --nocapture`
+    /// `cargo test -p gensolid-engine --lib cmd::component_link::reads_tests::digests_keep::bench -- --ignored --nocapture`
     #[test]
     #[ignore = "prints the counts; run by hand"]
     fn bench() {

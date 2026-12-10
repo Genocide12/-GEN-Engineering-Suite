@@ -82,7 +82,7 @@
     "method": "a ball: V = 4/3 pi 6^3 = 904.78, A = 4 pi 36 = 452.39; one spherical face.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2667"
+      "tangency-labs/gensolid#2667"
     ],
     "volume_mm3": 904.7786842338603,
     "what": "a half disc of radius 6 on the axis revolved a full turn (mutation survivor: half_disc area factor)"
@@ -118,7 +118,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2667"
+    "tangency-labs/gensolid#2667"
   ],
   "traced_ops": [
     "revolve"

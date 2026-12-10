@@ -3,7 +3,7 @@
 
 use std::io::Write as _;
 
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_geom::glam::{Vec2, Vec3, Vec4};
 
 use super::tests::hammer;
 use super::*;
@@ -367,7 +367,7 @@ fn fbx_diffuse_colors_and_embedded_textures_reach_high_polys() {
         let hp = import_high_poly_bytes("textured.fbx", &bytes).unwrap_or_else(|e| panic!("{label}: {e}"));
         assert_eq!(hp.mesh.materials, vec!["Red".to_string(), "Blue".to_string()], "{label}");
         let red = hp.base_color[0].as_ref().unwrap();
-        assert_eq!((red.factor, red.width), (texturecraft_geom::glam::Vec4::new(0.25, 0.125, 0.5, 1.0), 0), "{label}");
+        assert_eq!((red.factor, red.width), (gentexture_geom::glam::Vec4::new(0.25, 0.125, 0.5, 1.0), 0), "{label}");
         let blue = hp.base_color[1].as_ref().unwrap();
         assert_eq!((blue.width, blue.height, blue.texels[0], blue.texels[3]), (2, 2, [255, 255, 7, 255], [0, 0, 7, 255]), "{label}");
         assert!(hp.warnings.is_empty(), "{label}: {:?}", hp.warnings);
@@ -389,8 +389,8 @@ fn fbx_retains_white_materials_and_colors_beside_textures() {
     let imported = import_high_poly_bytes("colors.fbx", &binary_fbx(&nodes, 7500, true)).unwrap();
     let white = imported.base_color[0].as_ref().unwrap();
     let textured = imported.base_color[1].as_ref().unwrap();
-    assert_eq!(white.factor, texturecraft_geom::glam::Vec4::ONE);
-    assert_eq!(textured.factor, texturecraft_geom::glam::Vec4::new(0.1, 0.2, 0.3, 1.0));
+    assert_eq!(white.factor, gentexture_geom::glam::Vec4::ONE);
+    assert_eq!(textured.factor, gentexture_geom::glam::Vec4::new(0.1, 0.2, 0.3, 1.0));
     assert_eq!(textured.texels.len(), 4);
 }
 
@@ -870,7 +870,7 @@ fn dae_preserves_multiple_cameras_on_one_node() {
 
 #[test]
 fn glb_export_round_trips_with_textures() {
-    let mesh = texturecraft_geom::primitives::material_ball();
+    let mesh = gentexture_geom::primitives::material_ball();
     let png = |color: image::ColorType| {
         let mut out = std::io::Cursor::new(Vec::new());
         let channels = color.channel_count() as usize;

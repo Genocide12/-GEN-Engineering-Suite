@@ -7,7 +7,7 @@
       "path": "./libs/api"
     },
     {
-      "path": "./apps/artcraft"
+      "path": "./apps/genart"
     },
     {
       "path": "./libs/components/toaster"

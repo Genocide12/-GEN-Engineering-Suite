@@ -1,6 +1,6 @@
 # The fillet rig as a regression gate: a pull request that touches fillet code (the paths below)
 # runs every case in tests/kernel-cases/fillets/ through one release build of
-# solidcraft-cli, and fails on a regression (a case that fails and
+# gensolid-cli, and fails on a regression (a case that fails and
 # tests/kernel-cases/fillets/KNOWN_FAILING does not list) or on a listed case that now passes
 # (it is fixed: remove its line, so the list only shrinks). See tests/kernel-cases/README.md.
 #
@@ -23,7 +23,7 @@ on:
       - "crates/engine/src/cmd/features.rs"
       - "tests/kernel-cases/fillets/**"
       # The rig itself: the grading, the runner and this workflow.
-      - "apps/solidcraft-cli/src/kernel_cases.rs"
+      - "apps/gensolid-cli/src/kernel_cases.rs"
       - "xtask/src/kernel_cases.rs"
       - ".github/workflows/fillet-rig.yml"
   push:
@@ -39,7 +39,7 @@ on:
       - "crates/engine/src/cmd/features.rs"
       - "tests/kernel-cases/fillets/**"
       # The rig itself: the grading, the runner and this workflow.
-      - "apps/solidcraft-cli/src/kernel_cases.rs"
+      - "apps/gensolid-cli/src/kernel_cases.rs"
       - "xtask/src/kernel_cases.rs"
       - ".github/workflows/fillet-rig.yml"
   workflow_dispatch:
@@ -97,11 +97,11 @@ jobs:
         if: steps.sccache.outcome == 'failure'
         run: echo "RUSTC_WRAPPER=" >> "$GITHUB_ENV"
       - name: Build the CLI (release)
-        run: cargo build --release --locked -p solidcraft-cli
+        run: cargo build --release --locked -p gensolid-cli
       - name: Run the fillet cases against the known-failing list
         run: >-
           cargo run -q --locked -p xtask -- kernel-cases --area fillets
-          --cli target/release/solidcraft-cli --out "$RUNNER_TEMP/fillet-rig"
+          --cli target/release/gensolid-cli --out "$RUNNER_TEMP/fillet-rig"
           --known-failing tests/kernel-cases/fillets/KNOWN_FAILING
       - name: Keep the results
         if: always()

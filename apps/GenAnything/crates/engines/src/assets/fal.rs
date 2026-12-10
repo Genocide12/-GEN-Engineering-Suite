@@ -4,8 +4,8 @@
 //! Which models and what they cost come from the asset table (`assets.toml`).
 
 use super::{AssetProvider, AssetRequest, Generated, Shape, SizeBy};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::retry;
+use genanything_evidence::{ErrorCode, ToolError};
+use genanything_platform::retry;
 use serde_json::{Value, json};
 use std::io::Read;
 use std::time::Duration;
@@ -281,7 +281,7 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, ToolError> {
 mod tests {
     use super::*;
     use crate::assets::Catalogue;
-    use craft_anything_platform::sync::Mutex;
+    use genanything_platform::sync::Mutex;
     use std::io::{BufRead, BufReader, Write};
     use std::net::TcpListener;
     use std::sync::Arc;

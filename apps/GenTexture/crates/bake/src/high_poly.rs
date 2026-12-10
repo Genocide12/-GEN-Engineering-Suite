@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use texturecraft_geom::{BaseColor, Bvh, Mesh};
+use gentexture_geom::{BaseColor, Bvh, Mesh};
 
 #[derive(Clone, Copy, Debug)]
 pub struct HighPoly<'a> {

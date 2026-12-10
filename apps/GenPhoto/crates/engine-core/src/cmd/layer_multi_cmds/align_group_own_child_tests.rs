@@ -1,5 +1,5 @@
-use photocraft_doc::{ColorMode, Document, Layer, LayerId, PixelFormat, SampleType, Size};
-use photocraft_geom::Rect;
+use genphoto_doc::{ColorMode, Document, Layer, LayerId, PixelFormat, SampleType, Size};
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

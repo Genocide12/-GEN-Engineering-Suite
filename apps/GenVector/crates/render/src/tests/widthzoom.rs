@@ -2,8 +2,8 @@
 //! thin to see is thickened, and then by what its widest point needs, not all of it at once.
 
 use craft_geom::PathData;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, AppearanceItem, Node, StrokeLayer, WidthProfile};
+use genvector_color::Paint;
+use genvector_doc::{Appearance, AppearanceItem, Node, StrokeLayer, WidthProfile};
 
 use crate::*;
 
@@ -11,7 +11,7 @@ const SIZE: u32 = 200;
 
 /// A line across a 200×200 page, stroked black `weight` pt with `profile`, drawn at `scale`.
 fn render(weight: f64, profile: Option<WidthProfile>, scale: f64) -> Rendered {
-    let mut st = StrokeLayer::new(Paint::solid(vectorcraft_color::Color::BLACK), weight);
+    let mut st = StrokeLayer::new(Paint::solid(genvector_color::Color::BLACK), weight);
     st.profile = profile;
     let mut p = BezPath::new();
     p.move_to((20.0, 100.0));

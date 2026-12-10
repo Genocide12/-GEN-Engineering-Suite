@@ -7,20 +7,20 @@ use std::sync::Arc;
 use craft::ui::dialog::{DialogId, HeldOk, dialog_id};
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::file_access::{Access, AutomationRoots};
+use genvector_engine::Session;
+use genvector_engine::file_access::{Access, AutomationRoots};
 
 use super::*;
 use crate::i18n::LangExt as _;
 use crate::tests_background::{Files, Gate, written};
-use crate::{VectorcraftApp, background};
+use crate::{GenVectorApp, background};
 
 /// A fresh folder for one test (removed when dropped).
 struct Folder(std::path::PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-ui-package-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genvector-ui-package-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -37,8 +37,8 @@ impl Drop for Folder {
 }
 
 /// An app with a window, so its dialogs have a host.
-fn windowed() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn windowed() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     // A window context and a held file service.
     let _ = crate::tests::picks::scripted(&mut app);
     app
@@ -50,19 +50,19 @@ fn package_id() -> DialogId {
 }
 
 /// Runs `f` on the open Package dialog.
-fn with_package<R>(app: &VectorcraftApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
+fn with_package<R>(app: &GenVectorApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|host| host.get_mut_by_id::<HostedParamDialog>(package_id()).map(f))
 }
 
 /// Sets the Package dialog's field `field`, as automation does.
-fn set(app: &VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+fn set(app: &GenVectorApp, field: &str, value: Value) -> Result<(), String> {
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     app.dialogs().unwrap().with(|host| host.set_json_field(&ctx, package_id(), field, value))
 }
 
 /// Presses OK on the dialog `id`: it files its answer, the pump runs the app's OK and answers it, and a second OK
 /// closes the dialog when the answer was accepted. Whether it closed.
-fn press_ok_on(app: &mut VectorcraftApp, id: DialogId) -> bool {
+fn press_ok_on(app: &mut GenVectorApp, id: DialogId) -> bool {
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     let dialogs = app.dialogs().unwrap();
     dialogs.with(|host| host.confirm_by_id(&ctx, id));
@@ -75,34 +75,34 @@ fn press_ok_on(app: &mut VectorcraftApp, id: DialogId) -> bool {
 }
 
 /// [`press_ok_on`] the Package dialog.
-fn press_ok(app: &mut VectorcraftApp) -> bool {
+fn press_ok(app: &mut GenVectorApp) -> bool {
     press_ok_on(app, package_id())
 }
 
-fn held_state(app: &VectorcraftApp) -> Option<HeldOk> {
+fn held_state(app: &GenVectorApp) -> Option<HeldOk> {
     app.dialogs().unwrap().with(|host| host.held_state(package_id()))
 }
 
 /// What OK does with the dialog's values, for a test that reads the reply (the dialog stays open).
-fn reply(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn reply(app: &mut GenVectorApp) -> Result<Value, String> {
     let fields = with_package(app, |d| d.fields().clone()).expect("the Package dialog is open");
     package::confirm(app, &fields)
 }
 
 /// The question the package asked (the one that is not the Package dialog), if one is open.
-fn question_id(app: &VectorcraftApp) -> Option<DialogId> {
+fn question_id(app: &GenVectorApp) -> Option<DialogId> {
     let opened = app.dialogs()?.with(|host| host.open_dialogs());
     opened.into_iter().rev().find(|d| d.id != package_id()).map(|d| d.id)
 }
 
 /// Answers the question the package asked with OK, and runs what it asks for.
-fn answer_question(app: &mut VectorcraftApp) {
+fn answer_question(app: &mut GenVectorApp) {
     let id = question_id(app).expect("a question is open");
     press_ok_on(app, id);
 }
 
 /// Closes every open dialog, as Escape would.
-fn close_all(app: &VectorcraftApp) {
+fn close_all(app: &GenVectorApp) {
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     app.dialogs().unwrap().with(|host| {
         for d in host.open_dialogs().into_iter().rev() {
@@ -112,7 +112,7 @@ fn close_all(app: &VectorcraftApp) {
 }
 
 /// An app writing through `std::fs`, with a saved document holding a placed linked image.
-fn saved(dir: &Folder) -> VectorcraftApp {
+fn saved(dir: &Folder) -> GenVectorApp {
     let mut app = windowed();
     app.services.write = Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
@@ -154,7 +154,7 @@ fn saved(dir: &Folder) -> VectorcraftApp {
     .unwrap();
     std::fs::write(dir.path("pic.png"), &png).unwrap();
     app.run("file.place", json!({"path": dir.path("pic.png")})).unwrap();
-    app.run("document.save", json!({"path": dir.path("card.vectorcraft")})).unwrap();
+    app.run("document.save", json!({"path": dir.path("card.genvector")})).unwrap();
     app
 }
 
@@ -188,7 +188,7 @@ fn package_writes_the_folder_then_offers_to_show_it() {
     assert!(press_ok(&mut app), "the accepted OK closes the dialog");
     assert!(!app.session.active().unwrap().is_dirty());
     let root = std::path::Path::new(&out).join("card Folder");
-    assert!(root.join("card.vectorcraft").is_file() && root.join("Links/pic.png").is_file());
+    assert!(root.join("card.genvector").is_file() && root.join("Links/pic.png").is_file());
     // The offer to show the folder stays open after the Package dialog closes.
     let (_, detail, command) = confirm::open_question(&app).unwrap();
     assert_eq!(command, "file.showPackage");
@@ -206,7 +206,7 @@ fn package_writes_the_folder_then_offers_to_show_it() {
 
 /// [`saved`] with a thread-safe writer, the background thread's, that records the files it is
 /// given once `gate` opens.
-fn saved_with_worker(dir: &Folder, gate: &Gate) -> (VectorcraftApp, Files) {
+fn saved_with_worker(dir: &Folder, gate: &Gate) -> (GenVectorApp, Files) {
     let mut app = saved(dir);
     let (files, g) = (Files::default(), gate.clone());
     let recorded = files.clone();
@@ -219,7 +219,7 @@ fn saved_with_worker(dir: &Folder, gate: &Gate) -> (VectorcraftApp, Files) {
 }
 
 /// Open the Package dialog for a package in `out`.
-fn package_dialog(app: &mut VectorcraftApp, out: &str) {
+fn package_dialog(app: &mut GenVectorApp, out: &str) {
     app.run("ui.packageDialog", json!({})).unwrap();
     set(app, "folder", json!(out)).unwrap();
 }
@@ -231,7 +231,7 @@ fn package_opening_drawing_is_required_before_saving_or_packaging() {
     let source = app.session.active().unwrap().uid;
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let destination = app.session.active().unwrap().uid;
-    let destination_path = dir.path("destination.vectorcraft");
+    let destination_path = dir.path("destination.genvector");
     app.run("document.save", json!({"path": destination_path})).unwrap();
     let saved_destination = std::fs::read(&destination_path).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap();
@@ -251,8 +251,8 @@ fn package_opening_drawing_is_required_before_saving_or_packaging() {
 
     app.run("document.activate", json!({"index": 0})).unwrap();
     assert!(press_ok(&mut app));
-    assert!(package.join("card.vectorcraft").is_file());
-    assert!(!package.join("destination.vectorcraft").exists());
+    assert!(package.join("card.genvector").is_file());
+    assert!(!package.join("destination.genvector").exists());
 }
 
 #[test]
@@ -310,8 +310,8 @@ fn edits_after_ok_do_not_reach_the_package() {
     assert!(with_package(&app, |_| ()).is_some(), "the dialog opened meanwhile stays");
     assert!(app.ui.status.starts_with("Packaged 3 files in "), "{}", app.ui.status);
     let files = files.lock().unwrap();
-    let (_, bytes) = files.iter().find(|(p, _)| p.ends_with("card.vectorcraft")).unwrap();
-    assert_eq!(vectorcraft_format::load(bytes).unwrap().node_count(), nodes, "the document as it was at OK");
+    let (_, bytes) = files.iter().find(|(p, _)| p.ends_with("card.genvector")).unwrap();
+    assert_eq!(genvector_format::load(bytes).unwrap().node_count(), nodes, "the document as it was at OK");
     assert!(files.iter().any(|(p, _)| p.ends_with("pic.png")), "its linked file");
 }
 
@@ -320,7 +320,7 @@ fn a_dirty_documents_save_is_written_before_its_package() {
     let dir = Folder::new("dirty");
     let gate = Gate::default();
     let (mut app, files) = saved_with_worker(&dir, &gate);
-    let (doc, out) = (dir.path("card.vectorcraft"), dir.path("out"));
+    let (doc, out) = (dir.path("card.genvector"), dir.path("out"));
     // With Background Export on, the save and the package both run in the background, and the
     // package starts once the save is written.
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
@@ -357,7 +357,7 @@ fn a_dirty_documents_save_is_written_before_its_package() {
 #[test]
 fn a_failed_save_before_packaging_writes_no_package() {
     let dir = Folder::new("failed-save");
-    let (doc, out) = (dir.path("card.vectorcraft"), dir.path("out"));
+    let (doc, out) = (dir.path("card.genvector"), dir.path("out"));
     let root = std::path::Path::new(&out).join("card Folder");
     for background_export in [true, false] {
         let mut app = saved(&dir);
@@ -412,20 +412,20 @@ fn a_canceled_save_before_packaging_writes_no_package() {
 #[test]
 fn a_package_started_after_its_save_keeps_the_automation_roots() {
     let (dir, elsewhere) = (Folder::new("scope"), Folder::new("scope-elsewhere"));
-    let (doc, out) = (dir.path("card.vectorcraft"), elsewhere.path("out"));
+    let (doc, out) = (dir.path("card.genvector"), elsewhere.path("out"));
     let root = std::path::Path::new(&out).join("card Folder");
     let mut app = saved(&dir);
     let files = Files::default();
     let recorded = files.clone();
     app.services.write_shared = Some(Arc::new(move |p: &str, b: &[u8]| {
-        vectorcraft_engine::file_access::check_write(p)?;
+        genvector_engine::file_access::check_write(p)?;
         recorded.lock().unwrap().push((p.to_string(), b.to_vec()));
         Ok(())
     }));
     let roots = AutomationRoots::new(&[dir.0.as_path()], &[dir.0.as_path()]).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     package_dialog(&mut app, &out);
-    let r = vectorcraft_engine::file_access::confine(roots.as_ref(), || reply(&mut app)).unwrap();
+    let r = genvector_engine::file_access::confine(roots.as_ref(), || reply(&mut app)).unwrap();
     assert_eq!(r["background"], true, "{r}");
     // The save's result is applied outside the request, as the next frame does.
     background::wait_all(&mut app);
@@ -452,7 +452,7 @@ fn a_package_made_at_once_waits_for_one_in_the_background() {
     assert!(waited.get(), "the package made at once waited for the one in the background");
     assert!(app.background.jobs.is_empty(), "the package in the background was written first");
     assert_eq!(written(&files).len(), 3);
-    assert!(std::path::Path::new(&out).join("card Folder/card.vectorcraft").is_file());
+    assert!(std::path::Path::new(&out).join("card Folder/card.genvector").is_file());
 }
 
 #[test]
@@ -605,7 +605,7 @@ fn a_refused_file_is_named_once() {
     let (out, elsewhere, other) = (dir.path("out"), dir.path("elsewhere"), dir.path("other"));
     std::fs::create_dir_all(&elsewhere).unwrap();
     std::fs::create_dir_all(&other).unwrap();
-    let doc = std::path::Path::new(&out).join("card Folder").join("card.vectorcraft").to_string_lossy().into_owned();
+    let doc = std::path::Path::new(&out).join("card Folder").join("card.genvector").to_string_lossy().into_owned();
     let (elsewhere, other) = (std::path::Path::new(&elsewhere), std::path::Path::new(&other));
     for write_roots in [vec![elsewhere], vec![elsewhere, other]] {
         let roots = AutomationRoots::new(&[], &write_roots).unwrap().unwrap();
@@ -664,7 +664,7 @@ fn held_package_approval_does_not_write_output_after_revert() {
     let mut app = saved(&dir);
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.session.execute("prefs.set", &json!({"values": {"backgroundExport": false, "backgroundSave": false}})).unwrap();
-    let before = std::fs::read(dir.path("card.vectorcraft")).unwrap();
+    let before = std::fs::read(dir.path("card.genvector")).unwrap();
     let out = dir.path("out");
     let output = std::path::Path::new(&out).join("card Folder");
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap();
@@ -677,11 +677,11 @@ fn held_package_approval_does_not_write_output_after_revert() {
     app.run("file.revert", json!({"confirmed": true})).unwrap();
     crate::dialogs::host::pump(&mut app, &ctx);
     assert!(!output.exists(), "the old approval writes no output");
-    assert_eq!(std::fs::read(dir.path("card.vectorcraft")).unwrap(), before);
+    assert_eq!(std::fs::read(dir.path("card.genvector")).unwrap(), before);
     assert!(matches!(held_state(&app), Some(HeldOk::Refused(_))));
 
     close_all(&app);
     package_dialog(&mut app, &out);
     assert!(press_ok(&mut app));
-    assert!(output.join("card.vectorcraft").exists());
+    assert!(output.join("card.genvector").exists());
 }

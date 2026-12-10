@@ -9,7 +9,7 @@ use super::*;
 /// Successor of `split_note_splits_the_note_at_the_insertion_point_in_its_text` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime.
 #[test]
 fn split_note_splits_the_note_at_the_insertion_point_in_its_text() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let r = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Draft copy."})).unwrap();
     app.run("text.select", json!({"story": r["story"], "anchor": 5, "focus": 5})).unwrap();

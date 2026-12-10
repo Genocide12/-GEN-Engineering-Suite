@@ -4,7 +4,7 @@
 //! file is resampled while it still holds what the file gave it.
 
 use serde_json::{Value, json};
-use texturecraft_core::ResourceSource;
+use gentexture_core::ResourceSource;
 
 use crate::commands::{CommandSpec, always, bad};
 use crate::resource_state::ResourceState;
@@ -57,7 +57,7 @@ impl Session {
 
     /// The packages of linked MaterialCraft materials (fill layers and material effects) the project holds
     fn material_packages(&self) -> std::collections::BTreeSet<String> {
-        use texturecraft_core::{EffectKind, Fill, LayerKind};
+        use gentexture_core::{EffectKind, Fill, LayerKind};
 
         let package_of = |fill: &Fill| fill.link.as_ref().map(|link| link.package.clone());
         let mut packages = std::collections::BTreeSet::new();
@@ -166,8 +166,8 @@ impl Session {
     fn mesh_map_images(
         &self,
         texture_set: usize,
-        map: texturecraft_core::BakedMap,
-    ) -> Option<std::collections::BTreeMap<u32, std::sync::Arc<texturecraft_compose::ImageRes>>> {
+        map: gentexture_core::BakedMap,
+    ) -> Option<std::collections::BTreeMap<u32, std::sync::Arc<gentexture_compose::ImageRes>>> {
         let mut images = std::collections::BTreeMap::new();
         for (name, source) in &self.doc.project.resource_sources {
             if let Some(slot) = source.mesh_map.filter(|slot| slot.texture_set == texture_set && slot.map == map) {
@@ -179,7 +179,7 @@ impl Session {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn mesh_map_matches(&self, texture_set: usize, map: texturecraft_core::BakedMap) -> bool {
+    fn mesh_map_matches(&self, texture_set: usize, map: gentexture_core::BakedMap) -> bool {
         let Some(current) = self.doc.baked.get(&texture_set).and_then(|baked| baked.maps.get(&map)) else { return false };
         let Some(images) = self.mesh_map_images(texture_set, map) else { return false };
 

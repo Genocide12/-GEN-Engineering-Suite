@@ -7,9 +7,9 @@ use crate::{
 };
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::{Aabb3, Mesh};
-use solidcraft_viewport::surface::OpaqueSurface;
+use gensolid_geom::prelude::*;
+use gensolid_geom::{Aabb3, Mesh};
+use gensolid_viewport::surface::OpaqueSurface;
 use std::{collections::BTreeSet, fmt, sync::Arc};
 
 pub const MAX_STAGE_PANELS: usize = 32;
@@ -111,7 +111,7 @@ impl StagePanel {
         mesh.tri_face.extend([0, 0]);
         // The surface carries exact linear reflectance. This display colour is not
         // used as an additional multiplier by PBR consumers.
-        let color = self.reflectance_linear.map(solidcraft_color::srgb::encode8);
+        let color = self.reflectance_linear.map(gensolid_color::srgb::encode8);
         Ok(ProductMesh {
             name: format!("__render_stage__/{}", self.id),
             mesh: Arc::new(mesh),

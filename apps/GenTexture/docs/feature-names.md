@@ -25,7 +25,7 @@ accumulation rule, **Keep strongest** uses the larger coverage, and **Sum
 coverage** adds coverage up to the full range. The command and saved presets
 still use `normal`, `lighten`, and `add`.
 
-The labels describe TextureCraft's behavior in independent wording. The review
+The labels describe GenTexture's behavior in independent wording. The review
 compared them with the wording recorded in [#663](https://github.com/storytold/texturecraft/issues/663)
 and looked for exact phrase matches in painting software on 2026-12-01.
 Trademark registry coverage remains open.

@@ -1,10 +1,10 @@
 //! Painting a mask with an image: the tool's Grayscale slot set to an image paints its gray per texel
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::LayerId;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 const RESOLUTION: u32 = 256;
 

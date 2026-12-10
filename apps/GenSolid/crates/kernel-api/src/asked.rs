@@ -29,7 +29,7 @@ thread_local! {
 }
 
 /// Registers `kernel` for the whole program and asks it first for every operation it takes
-/// (the route `SOLIDCRAFT_KERNEL=<it>`). The composition root calls this, or [`install`], once,
+/// (the route `GENSOLID_KERNEL=<it>`). The composition root calls this, or [`install`], once,
 /// at start, through the router.
 pub fn register(kernel: Arc<dyn HeldKernel>) {
     let route = Route::first(Some(kernel.backend().0));
@@ -142,7 +142,7 @@ pub enum Fallback {
     #[default]
     Solidcore,
     /// The operation is refused, naming the kernel and why, instead of answered by solidcore:
-    /// a measurement of what the kernel itself makes (`SOLIDCRAFT_KERNEL_FALLBACK=refuse`).
+    /// a measurement of what the kernel itself makes (`GENSOLID_KERNEL_FALLBACK=refuse`).
     Refuse,
 }
 

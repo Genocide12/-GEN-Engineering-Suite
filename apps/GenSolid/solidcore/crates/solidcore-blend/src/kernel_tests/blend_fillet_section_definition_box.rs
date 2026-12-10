@@ -8,7 +8,7 @@ use crate::kernel::Kernel;
 use crate::math::det;
 use crate::surface::surface::Surface;
 
-/// tangency-labs/solidcraft#14284: `wr698`'s `circle_root` (a pipe of radius 10 lying
+/// tangency-labs/gensolid#14284: `wr698`'s `circle_root` (a pipe of radius 10 lying
 /// along a 60 x 40 x 10 plate 4 degrees off x, its root rounded r 2 as its definition)
 /// ends where the pipe ends, so at the round's u end a foot lies on the pipe's net's v end.
 /// Over a box at that end the definition's feet box crosses the pipe's domain end: without

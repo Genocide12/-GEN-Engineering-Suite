@@ -1,11 +1,11 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use texturecraft_engine::compose::{DisplayKind, ThumbImage, ThumbOutput};
-use texturecraft_engine::composite_device::{CompositeDevice, CompositeJob};
-use texturecraft_engine::gpu_failure::GpuFailure;
-use texturecraft_render::gpu_memory::GpuMemoryBudget;
-use texturecraft_render::gpu_preview::{PreparedPreview, PreviewCompositor, PreviewFailure, PreviewInputs, PreviewResult, run_until_ready};
+use gentexture_engine::compose::{DisplayKind, ThumbImage, ThumbOutput};
+use gentexture_engine::composite_device::{CompositeDevice, CompositeJob};
+use gentexture_engine::gpu_failure::GpuFailure;
+use gentexture_render::gpu_memory::GpuMemoryBudget;
+use gentexture_render::gpu_preview::{PreparedPreview, PreviewCompositor, PreviewFailure, PreviewInputs, PreviewResult, run_until_ready};
 
 use super::{egui_wgpu, wgpu};
 use crate::user_activity::UserActivity;
@@ -42,7 +42,7 @@ impl PreviewCompositeDevice {
 }
 
 impl CompositeDevice for PreviewCompositeDevice {
-    fn histogram(&self, job: &CompositeJob, output: ThumbOutput) -> Result<texturecraft_engine::compose::EffectHistogram, GpuFailure> {
+    fn histogram(&self, job: &CompositeJob, output: ThumbOutput) -> Result<gentexture_engine::compose::EffectHistogram, GpuFailure> {
         self.follow_budget();
         let prepared = PreparedPreview::histogram(&inputs(job), output).map_err(failure)?;
         match run((&self.compositor, &self.activity), (&self.render_state.device, &self.render_state.queue), job, &prepared)? {
@@ -51,7 +51,7 @@ impl CompositeDevice for PreviewCompositeDevice {
         }
     }
 
-    fn display_maps(&self, job: &CompositeJob, kinds: &[DisplayKind]) -> Result<texturecraft_engine::composite_device::DisplayMaps, GpuFailure> {
+    fn display_maps(&self, job: &CompositeJob, kinds: &[DisplayKind]) -> Result<gentexture_engine::composite_device::DisplayMaps, GpuFailure> {
         self.follow_budget();
         display_maps((&self.compositor, &self.activity), (&self.render_state.device, &self.render_state.queue), job, kinds)
     }
@@ -112,7 +112,7 @@ pub(super) fn display_maps(
     gpu: (&wgpu::Device, &wgpu::Queue),
     job: &CompositeJob,
     kinds: &[DisplayKind],
-) -> Result<texturecraft_engine::composite_device::DisplayMaps, GpuFailure> {
+) -> Result<gentexture_engine::composite_device::DisplayMaps, GpuFailure> {
     let prepared = PreparedPreview::maps(&inputs(job), kinds).map_err(failure)?;
     match run(target, gpu, job, &prepared)? {
         PreviewResult::Maps(maps) => Ok(maps),

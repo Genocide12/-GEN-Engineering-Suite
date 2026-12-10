@@ -5,7 +5,7 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::{Document, NodeId, NodeKind, OrientedBox, Selection, TextKind};
+use genvector_doc::{Document, NodeId, NodeKind, OrientedBox, Selection, TextKind};
 
 use crate::select::selection_box;
 use crate::{Action, ToolContext};
@@ -84,7 +84,7 @@ pub fn double_click(cx: &ToolContext, p: Point) -> Option<Action> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_doc::{Node, TextObject};
+    use genvector_doc::{Node, TextObject};
 
     use super::*;
     use crate::select::SelectionTool;

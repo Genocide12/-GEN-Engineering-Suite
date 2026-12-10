@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use craft_image_codecs::{DecodeOptions, Format, Limits, SampleType, decode_as_with, png_probe};
-use texturecraft_core::{Channel, NormalFormat};
-use texturecraft_geom::{Mesh, SubMesh};
+use gentexture_core::{Channel, NormalFormat};
+use gentexture_geom::{Mesh, SubMesh};
 
 use crate::export::{cut_to, file_name_key, sanitize_file_stem};
 use crate::presets::{GLTF_BASE_COLOR, GLTF_CLEARCOAT, GLTF_EMISSIVE, GLTF_NORMAL, GLTF_ORM, GLTF_SHEEN, gltf_pbr_maps};
@@ -36,7 +36,7 @@ pub fn obj_with_mtl(mesh: &Mesh, name: &str, stem: &str, textures: &[Vec<Exporte
     let stem = if clean == stem { clean } else { format!("{clean}_{:08x}", name_hash(stem)) };
     let scene = to_craft_scene(mesh, &token(name), mesh.materials.iter().map(|m| craft_mesh::Material::plain(token(m), [1.0; 4])).collect(), Vec::new());
     let (maps, mut files) = usd::material_maps(mesh, &stem, textures);
-    let mut mtl = format!("# {}, exported by TextureCraft\n", token(name));
+    let mut mtl = format!("# {}, exported by GenTexture\n", token(name));
     for (material, maps) in craft_mesh::obj::material_names(&scene).iter().zip(&maps) {
         let _ = writeln!(mtl, "\nnewmtl {material}\nKd 1 1 1");
         for (slot, file) in maps {
@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn obj_writers_report_invalid_corner_indices() {
-        let mut mesh = texturecraft_geom::primitives::cube(1.0);
+        let mut mesh = gentexture_geom::primitives::cube(1.0);
         mesh.indices[0] = u32::MAX;
         for error in [obj_bytes(&mesh, "invalid").unwrap_err(), obj_with_mtl(&mesh, "invalid", "m", &[]).unwrap_err()] {
             assert!(matches!(error, FormatError::Invalid(_)));
@@ -305,11 +305,11 @@ mod tests {
 
     #[test]
     fn glb_writer_rejects_empty_mesh_and_invalid_corner_indices() {
-        let mut empty = texturecraft_geom::primitives::cube(1.0);
+        let mut empty = gentexture_geom::primitives::cube(1.0);
         empty.positions.clear();
         assert!(matches!(glb_bytes(&empty, "empty", &[]).unwrap_err(), FormatError::Invalid(_)));
 
-        let mut invalid = texturecraft_geom::primitives::cube(1.0);
+        let mut invalid = gentexture_geom::primitives::cube(1.0);
         invalid.indices[0] = u32::MAX;
         let error = glb_bytes(&invalid, "invalid", &[]).unwrap_err();
         assert!(matches!(error, FormatError::Invalid(_)));
@@ -318,7 +318,7 @@ mod tests {
 
     #[test]
     fn obj_with_mtl_links_all_material_texture_slots() {
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         let mut png = std::io::Cursor::new(Vec::new());
         image::write_buffer_with_format(&mut png, &[200u8, 200, 200], 1, 1, image::ColorType::Rgb8, image::ImageFormat::Png).unwrap();
         let png_bytes = png.into_inner();
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn name_with_newline_stays_in_the_header_comment() {
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         let name = "a\nv 9 9 9\r\nmtllib x";
         let obj = String::from_utf8(obj_bytes(&mesh, name).unwrap()).unwrap();
         assert!(obj.lines().all(|l| !l.starts_with("v 9 9 9") && !l.starts_with("mtllib x")));
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn materials_whose_names_collide_even_by_case_stay_apart() {
-        let mut mesh = texturecraft_geom::primitives::cube(1.0);
+        let mut mesh = gentexture_geom::primitives::cube(1.0);
         mesh.materials = vec!["Mat A".into(), "mat_a".into()];
         mesh.submeshes = vec![
             SubMesh { name: "a".into(), material: 0, start: 0, count: 18 },
@@ -402,7 +402,7 @@ mod tests {
         for letter in ["a", "\u{8eab}"] {
             let dir = tempfile::tempdir().unwrap();
             let long = letter.repeat(300);
-            let mut mesh = texturecraft_geom::primitives::cube(1.0);
+            let mut mesh = gentexture_geom::primitives::cube(1.0);
             mesh.materials = vec![format!("{long}1"), format!("{long}2")];
             let textures = [vec![png("Clearcoat.png"), png("ClearcoatRoughness.png")], vec![png("BaseColor.png")]];
             let names = |stem: &str| obj_with_mtl(&mesh, "project", stem, &textures).unwrap().1;
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn long_usd_project_names_keep_their_own_texture_files() {
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         let prefix = "身".repeat(67);
         let textures = [vec![ExportedFile { name: "BaseColor.png".into(), bytes: vec![1], width: 1, height: 1, warnings: Vec::new() }]];
         let export = |suffix| usd_bytes(&mesh, &format!("{prefix}{suffix}"), &textures, UsdFormat::Usda).unwrap();
@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn obj_and_mtl_share_material_ids_after_control_character_normalization() {
-        let mut mesh = texturecraft_geom::primitives::cube(1.0);
+        let mut mesh = gentexture_geom::primitives::cube(1.0);
         mesh.materials = vec!["Mat\u{7}A".into(), "Mat_A".into()];
         mesh.submeshes = vec![
             SubMesh { name: "a".into(), material: 0, start: 0, count: 18 },
@@ -480,7 +480,7 @@ mod tests {
 
     #[test]
     fn obj_names_that_sanitize_alike_keep_their_companions_apart() {
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         let png = || vec![ExportedFile { name: "BaseColor.png".into(), bytes: vec![1], width: 1, height: 1, warnings: Vec::new() }];
         let names = |stem: &str| obj_with_mtl(&mesh, "p", stem, &[png()]).unwrap().1.into_iter().map(|f| f.0).collect::<Vec<_>>();
         let (spaced, plain) = (names("ball 1"), names("ball_1"));
@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn obj_round_trips_through_the_importer() {
-        let mesh = texturecraft_geom::primitives::rounded_box(texturecraft_geom::glam::Vec3::splat(1.0), 0.1);
+        let mesh = gentexture_geom::primitives::rounded_box(gentexture_geom::glam::Vec3::splat(1.0), 0.1);
         let bytes = obj_bytes(&mesh, "My box").unwrap();
         let back = crate::import_mesh_bytes("box.obj", &bytes).unwrap().mesh;
         assert_eq!(back.triangle_count(), mesh.triangle_count());
@@ -507,7 +507,7 @@ mod tests {
         let mut png = std::io::Cursor::new(Vec::new());
         image::write_buffer_with_format(&mut png, &[127, 63, 31], 1, 1, image::ColorType::Rgb8, image::ImageFormat::Png).unwrap();
         let textures = GlbTextures { base_color: Some(png.into_inner()), ..GlbTextures::default() };
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         let glb = glb_bytes(&mesh, "Textured cube", &[textures]).unwrap();
 
         let document = gltf::Gltf::from_slice(&glb).unwrap();
@@ -524,7 +524,7 @@ mod tests {
             image::write_buffer_with_format(&mut out, samples, 1, 1, color, image::ImageFormat::Png).unwrap();
             out.into_inner()
         };
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         for (bytes, keep) in [
             (png(image::ColorType::Rgba8, &[0, 0, 0, 255]), false),
             (png(image::ColorType::Rgba8, &[0, 1, 0, 0]), true),
@@ -571,7 +571,7 @@ mod tests {
         };
         let mut impostor = vec![0; 26];
         impostor[25] = 6;
-        let mesh = texturecraft_geom::primitives::cube(1.0);
+        let mesh = gentexture_geom::primitives::cube(1.0);
         for (bytes, expected) in [
             (encode(png::ColorType::Rgba, &[0, 1, 2, 120], false), gltf::material::AlphaMode::Blend),
             (encode(png::ColorType::Rgb, &[0, 0, 0], true), gltf::material::AlphaMode::Opaque),
@@ -595,7 +595,7 @@ mod tests {
             out.into_inner()
         };
         let file = |name: &str, bytes: Vec<u8>| ExportedFile { name: name.into(), bytes, width: 2, height: 2, warnings: vec![] };
-        let mesh = texturecraft_geom::primitives::sphere(1.0, 8, 4);
+        let mesh = gentexture_geom::primitives::sphere(1.0, 8, 4);
         let json_of = |t: GlbTextures| {
             let glb = glb_bytes(&mesh, "Ball", &[t]).unwrap();
             let len = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;

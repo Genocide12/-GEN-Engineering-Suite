@@ -3,16 +3,16 @@
 mod planar_patches;
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::HashMap;
 
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ErrorCode, JobError, Result},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::{OpaqueSurface, srgb8_to_linear};
+use gensolid_viewport::surface::{OpaqueSurface, srgb8_to_linear};
 
 pub(super) struct Triangle {
     pub p: [Vec3; 3],
@@ -79,8 +79,8 @@ pub(super) const FLAKE_PARAMETER_BYTES: usize = MAX_FLAKE_LAYERS * 64;
 /// The shader's paint flake table. Positions reach the shader relative to `origin`, so each
 /// layer also carries `origin` in its own cells: the whole cells modulo the pattern period
 /// and the fraction, so the GPU finds the same world cells as the CPU.
-pub(super) fn flake_parameters(layers: &[solidcraft_viewport::flakes::FlakeLayer], origin: Vec3) -> Result<Vec<u8>> {
-    use solidcraft_viewport::flakes::FLAKE_PERIOD;
+pub(super) fn flake_parameters(layers: &[gensolid_viewport::flakes::FlakeLayer], origin: Vec3) -> Result<Vec<u8>> {
+    use gensolid_viewport::flakes::FLAKE_PERIOD;
     if layers.len() > MAX_FLAKE_LAYERS {
         return Err(invalid("at most 64 distinct paint flake layers are supported"));
     }
@@ -363,7 +363,7 @@ impl<T> PreparedSceneCache<T> {
 pub(super) struct Upload {
     pub geometry: Vec<u8>,
     /// Distinct paint flake layers, indexed by each triangle's `flakes` entry - 1.
-    pub flakes: Vec<solidcraft_viewport::flakes::FlakeLayer>,
+    pub flakes: Vec<gensolid_viewport::flakes::FlakeLayer>,
     pub nodes: Vec<u8>,
     pub epsilon: f32,
     pub active_glass_model: bool,
@@ -403,7 +403,7 @@ pub(super) fn flatten_with_media(scene: &ProductScene, origin: Vec3, cancel: &Ca
     let vertex_count = scene.meshes.iter().map(|m| m.mesh.positions.len()).sum::<usize>();
     let mut vertices = reserved(vertex_count * 32)?;
     let mut vertex_offset = 0u32;
-    let mut media_bounds = reserved::<super::media_hierarchy::Region>(solidcraft_render::job::MAX_GPU_DIELECTRICS)?;
+    let mut media_bounds = reserved::<super::media_hierarchy::Region>(gensolid_render::job::MAX_GPU_DIELECTRICS)?;
     let mut optical_lo = Vec3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
     let mut optical_hi = -optical_lo;
     let mut flake_layers = Vec::new();
@@ -429,7 +429,7 @@ pub(super) fn flatten_with_media(scene: &ProductScene, origin: Vec3, cancel: &Ca
             if !position.is_finite() || [position.x, position.y, position.z].iter().any(|x| x.abs() > 1e7) {
                 return Err(invalid("path geometry must be finite and within 1e7 mm of the camera target"));
             }
-            let normal = solidcraft_viewport::surface::unit_direction(*normal).map_err(|_| invalid("invalid mesh normal"))?;
+            let normal = gensolid_viewport::surface::unit_direction(*normal).map_err(|_| invalid("invalid mesh normal"))?;
             vector(&mut vertices, position, 0.0);
             vector(&mut vertices, normal, 0.0);
         }
@@ -543,7 +543,7 @@ pub(super) fn flatten_with_media(scene: &ProductScene, origin: Vec3, cancel: &Ca
         validate_medium(&triangles[body_start..], cancel)?;
         let body_triangles = &triangles[body_start..];
         if body_triangles.iter().any(|t| t.transmission.is_some()) {
-            if media_bounds.len() >= solidcraft_render::job::MAX_GPU_DIELECTRICS {
+            if media_bounds.len() >= gensolid_render::job::MAX_GPU_DIELECTRICS {
                 return Err(invalid("at most 128 disjoint dielectric bodies are supported"));
             }
             let closed = body_triangles.iter().any(|t| t.transmission.is_some_and(|v| v.thin_wall_thickness_mm().is_none()));

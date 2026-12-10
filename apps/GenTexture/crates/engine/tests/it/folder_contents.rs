@@ -1,9 +1,9 @@
 //! A folder's Scale and Rotation over the fills inside it (stored on the folder, reset drops it) and Randomize seeds as one undo step
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, ContentsOffset, EffectKind, Filter, LayerId, LayerKind, Projection, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, ContentsOffset, EffectKind, Filter, LayerId, LayerKind, Projection, Source};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 /// The test project's texture size
 const RESOLUTION: u32 = 128;
@@ -170,7 +170,7 @@ fn the_contents_reset_puts_back_the_seeds_randomize_seeds_changed_in_one_undo_st
     let (mut s, folder, fill) = folder_with_fill();
     let before = fill_seeds(&s, fill);
     let pictured = base_colors(&s);
-    assert!(!texturecraft_engine::folder_cmds::contents_changed(&s.doc.project, folder), "a new folder's contents are at their defaults");
+    assert!(!gentexture_engine::folder_cmds::contents_changed(&s.doc.project, folder), "a new folder's contents are at their defaults");
 
     // Randomized twice, with a Scale laid on top: the reset still goes back to the seeds from before the first
     execute(&mut s, "folder.randomizeSeeds", &json!({"layer": folder.0})).unwrap();
@@ -178,7 +178,7 @@ fn the_contents_reset_puts_back_the_seeds_randomize_seeds_changed_in_one_undo_st
     execute(&mut s, "folder.contents.set", &json!({"layer": folder.0, "scale": 2.0})).unwrap();
     let randomized = fill_seeds(&s, fill);
     assert!(randomized.0 != before.0 && randomized.2 != before.2, "{before:?} -> {randomized:?}");
-    assert!(texturecraft_engine::folder_cmds::contents_changed(&s.doc.project, folder), "the reset is lit");
+    assert!(gentexture_engine::folder_cmds::contents_changed(&s.doc.project, folder), "the reset is lit");
 
     // A saved positional record from before stable seed targets still resets the original slot
     let mut saved = serde_json::to_value(&s.doc.project).unwrap();
@@ -195,7 +195,7 @@ fn the_contents_reset_puts_back_the_seeds_randomize_seeds_changed_in_one_undo_st
     assert_eq!(s.history_labels().len(), steps + 1, "one undo step");
     assert_eq!(fill_seeds(&s, fill), before, "every seed is back");
     assert!(s.doc.project.contents_offset(folder).is_none(), "the Scale is dropped too");
-    assert!(!texturecraft_engine::folder_cmds::contents_changed(&s.doc.project, folder), "nothing left to reset");
+    assert!(!gentexture_engine::folder_cmds::contents_changed(&s.doc.project, folder), "nothing left to reset");
 
     s.update();
 
@@ -221,7 +221,7 @@ fn a_folder_saved_without_randomized_seeds_opens_and_saves_unchanged() {
 
     assert!(saved.to_string().contains("\"children\"") && !saved.to_string().contains("randomized"), "nothing new is written: {saved}");
 
-    let read: texturecraft_engine::core::Layer = serde_json::from_value(saved.clone()).unwrap();
+    let read: gentexture_engine::core::Layer = serde_json::from_value(saved.clone()).unwrap();
 
     assert!(matches!(&read.kind, LayerKind::Group { randomized, .. } if randomized.is_empty()));
     assert_eq!(serde_json::to_value(&read).unwrap(), saved);
@@ -255,11 +255,11 @@ fn contents_controls_follow_an_instanced_folder_without_randomizing_its_source()
     let project = &mut session.doc.project;
     let folder = project.alloc_id();
     let instance = project.alloc_id();
-    let new_layer = |id, kind| texturecraft_engine::core::Layer::new(id, "Layer", kind, &Channel::DEFAULT_SET);
+    let new_layer = |id, kind| gentexture_engine::core::Layer::new(id, "Layer", kind, &Channel::DEFAULT_SET);
     project.insert_layer(0, new_layer(folder, LayerKind::folder()), None, false).unwrap();
     project.insert_layer(0, new_layer(instance, LayerKind::Instance { source }), Some(folder), true).unwrap();
 
-    assert!(texturecraft_engine::folder_cmds::has_contents(&session.doc.project, folder));
+    assert!(gentexture_engine::folder_cmds::has_contents(&session.doc.project, folder));
     assert_eq!(execute(&mut session, "folder.randomizeSeeds", &json!({"layer": folder.0})).unwrap()["seeds"], 0);
 }
 

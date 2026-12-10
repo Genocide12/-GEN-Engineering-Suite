@@ -1,5 +1,5 @@
 //! The exact volume of a faceted record: every face flat, every edge straight (not upstream;
-//! tangency-labs/solidcraft#18458).
+//! tangency-labs/gensolid#18458).
 //!
 //! Such a body is a polygonal B-rep, and solidcore measures one exactly
 //! ([`solidcore::query::poly_properties::poly_brep_compute_volume`], upstream's

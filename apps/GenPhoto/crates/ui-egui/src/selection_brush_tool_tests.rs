@@ -10,27 +10,27 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::panels::toolbar::TOOL_SECTIONS;
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
 /// An 800 x 600 document with the Selection Brush picked, its brush swapped in as a frame does.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     pick(&mut app);
     app
 }
 
-fn pick(app: &mut PhotocraftApp) {
+fn pick(app: &mut GenPhotoApp) {
     app.ui.tool = Tool::SelectionBrush;
     crate::paint_mouse::sync_tool_brush(app);
     crate::canvas::testing::open_fitted(app);
 }
 
-fn drag(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), mods: Modifiers) {
+fn drag(app: &mut GenPhotoApp, from: (f64, f64), to: (f64, f64), mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: from.0, y: from.1, pressure: 1.0 }, mods);
     if from != to {
         tool_event(app, ToolEvent::Move { x: to.0, y: to.1, pressure: 1.0 }, mods);
@@ -39,16 +39,16 @@ fn drag(app: &mut PhotocraftApp, from: (f64, f64), to: (f64, f64), mods: Modifie
     app.sync_views();
 }
 
-fn at(app: &PhotocraftApp, x: i32, y: i32) -> i32 {
+fn at(app: &GenPhotoApp, x: i32, y: i32) -> i32 {
     app.session.active().unwrap().doc.selection.as_ref().map_or(0, |m| (m.sample_channel(x, y, 0) * 255.0).round() as i32)
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
 /// The messages of the open framework alerts.
-fn alerts(app: &PhotocraftApp) -> Vec<String> {
+fn alerts(app: &GenPhotoApp) -> Vec<String> {
     app.framework.dialogs.open_dialogs().iter().filter_map(|d| d.fields.as_ref()?.get("message")?.as_str().map(str::to_string)).collect()
 }
 
@@ -56,7 +56,7 @@ fn alerts(app: &PhotocraftApp) -> Vec<String> {
 fn it_is_the_first_tool_of_the_lasso_slot() {
     let lasso = [Tool::SelectionBrush, Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso];
     assert!(TOOL_SECTIONS.iter().flat_map(|s| s.iter()).any(|slot| *slot == lasso), "the lasso slot's flyout order");
-    let default = photocraft_engine::prefs::DEFAULT_TOOLBAR;
+    let default = genphoto_engine::prefs::DEFAULT_TOOLBAR;
     assert!(default.contains(&["SelectionBrush", "Lasso", "PolygonLasso", "MagneticLasso"].as_slice()), "the engine's default layout");
     assert_eq!(Tool::SelectionBrush.id(), "selectionBrush");
     assert_eq!(Tool::SelectionBrush.label(), "Selection Brush Tool");
@@ -69,9 +69,9 @@ fn it_is_the_first_tool_of_the_lasso_slot() {
 
 #[test]
 fn l_picks_it_and_shift_l_cycles_the_four_tools() {
-    let mut doc = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut doc = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     doc.run("file.new", json!({"width": 20, "height": 10})).unwrap();
-    let mut h: Harness<'static, Box<PhotocraftApp>> = app_harness(doc);
+    let mut h: Harness<'static, Box<GenPhotoApp>> = app_harness(doc);
     h.state_mut().ui.tool = Tool::Hand;
     tap(&mut h, Key::L, Modifiers::NONE);
     assert_eq!(h.state().ui.tool, Tool::SelectionBrush, "L on a fresh profile");
@@ -85,7 +85,7 @@ fn l_picks_it_and_shift_l_cycles_the_four_tools() {
 
 #[test]
 fn it_starts_with_its_own_200_px_hard_tip() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.ui.tool = Tool::Brush;
     crate::paint_mouse::sync_tool_brush(&mut app);
@@ -126,7 +126,7 @@ fn alt_at_the_press_subtracts_and_the_ring_shows_it() {
     assert_eq!(at(&app, 100, 100), 0);
     assert_eq!(at(&app, 300, 100), 255);
 
-    let ring = |app: &PhotocraftApp, mods: Mods| crate::canvas::cursor_policy::quick_selection_badge(app, mods);
+    let ring = |app: &GenPhotoApp, mods: Mods| crate::canvas::cursor_policy::quick_selection_badge(app, mods);
     assert_eq!(ring(&app, Mods::NONE), Some(CursorBadge::Add), "a plus without Alt");
     assert_eq!(ring(&app, Mods::ALT), Some(CursorBadge::Subtract), "a minus with Alt");
     assert_eq!(ring(&app, Mods::SHIFT), Some(CursorBadge::Add), "Shift doesn't change it");
@@ -177,14 +177,14 @@ fn bitmap_alerts_and_selects_nothing() {
     pick(&mut app);
     let before = steps(&app);
     drag(&mut app, (200.0, 300.0), (400.0, 300.0), Modifiers::NONE);
-    assert_eq!(alerts(&app), [photocraft_engine::selection_brush_cmds::BITMAP_REFUSAL]);
+    assert_eq!(alerts(&app), [genphoto_engine::selection_brush_cmds::BITMAP_REFUSAL]);
     assert!(app.session.active().unwrap().doc.selection.is_none());
     assert_eq!(steps(&app), before);
 }
 
 #[test]
 fn without_a_document_a_stroke_does_nothing() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     pick(&mut app);
     // No document shows no canvas to press on; a stroke that still arrives changes nothing.
     assert!(crate::retouch_ui::finish_stroke(&mut app, Tool::SelectionBrush, &[[10.0, 10.0, 1.0], [40.0, 10.0, 1.0]], Mods::NONE, false));
@@ -197,10 +197,10 @@ fn a_scripted_drag_commits_the_same_selection_as_a_mouse_drag() {
     let mut mouse = app();
     mouse.session.tools.brush.size = 80.0;
     drag(&mut mouse, (150.0, 200.0), (450.0, 260.0), Modifiers::NONE);
-    let area = photocraft_geom::Rect::new(0, 0, 800, 600);
+    let area = genphoto_geom::Rect::new(0, 0, 800, 600);
     let want = mouse.session.active().unwrap().doc.selection.as_ref().unwrap().to_interleaved(area);
 
-    let mut doc = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut doc = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     doc.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     let mut h = app_harness(doc);
     let ctx = h.ctx.clone();

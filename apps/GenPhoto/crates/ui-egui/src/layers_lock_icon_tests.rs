@@ -1,11 +1,11 @@
-//! The Layers panel's lock indicator in PhotoCraft (#20351): the rows hand craft-layers Lock All apart from the
+//! The Layers panel's lock indicator in GenPhoto (#20351): the rows hand craft-layers Lock All apart from the
 //! partial lock sets (the Background's too), and the row's description says fully or partly locked. How the filled
 //! and the outlined lock paint is craft-layers' `panel_lock` test.
 
 use craft::layers::ui::tree::LayerTree;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, harness, layer_id};
@@ -21,7 +21,7 @@ fn locked() -> Session {
     s
 }
 
-/// The row's (any lock, Lock All) as PhotoCraft hands them to the panel.
+/// The row's (any lock, Lock All) as GenPhoto hands them to the panel.
 fn locks(h: &H, name: &str) -> (bool, bool) {
     let app = h.state();
     let st = app.session.active().unwrap();

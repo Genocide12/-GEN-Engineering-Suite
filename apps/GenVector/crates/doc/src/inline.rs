@@ -725,7 +725,7 @@ mod tests {
 
     /// A rectangle `r` filled black, with a 2 pt black stroke.
     fn stroked(d: &mut Document, r: Rect) -> Arc<Node> {
-        use vectorcraft_color::{Color, Paint};
+        use genvector_color::{Color, Paint};
         let look = crate::Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::BLACK), 2.0);
         Arc::new(Node::path(d.alloc_id(), craft_geom::shapes::rectangle(r), look))
     }

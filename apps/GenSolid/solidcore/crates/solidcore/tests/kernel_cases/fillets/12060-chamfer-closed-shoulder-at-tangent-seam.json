@@ -2,7 +2,7 @@
   "case": "12060-chamfer-closed-shoulder-at-tangent-seam",
   "area": "fillets",
   "sources": [
-    "tangency-labs/solidcraft#12060"
+    "tangency-labs/gensolid#12060"
   ],
   "what": "A 17 mm high cylindrical boss of radius R = 3 mm shares the top of a 12 x 12 x 9 mm plate spanning -9 <= x <= 3 and |y| <= 6. Its only tangent wall is x = R, exactly at the cylinder seam, so the shoulder is one closed edge. The equal-distance 0.75 mm chamfer must run around the complete shoulder and terminate flush with that wall.",
   "calls": [

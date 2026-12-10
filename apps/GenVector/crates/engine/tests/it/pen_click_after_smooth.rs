@@ -2,9 +2,9 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_doc::NodeKind;
+use genvector_engine::{Session, ViewInfo};
+use genvector_tools::{PointerEvent, PointerKind};
 
 #[test]
 fn click_after_a_smooth_anchor_curves_from_its_side_only() {

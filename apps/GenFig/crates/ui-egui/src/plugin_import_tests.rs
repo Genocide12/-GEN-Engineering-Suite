@@ -2,7 +2,7 @@
 //! nothing until the user approves the hosts it shows; one that doesn't read the web is imported at
 //! once.
 
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -10,14 +10,14 @@ use crate::plugins_browse_tests::{centre, click, named, shows};
 
 /// A plugin folder in the temp folder whose manifest has `permissions`; its manifest's path.
 fn folder(tag: &str, permissions: serde_json::Value) -> String {
-    let dir = std::env::temp_dir().join(format!("figcraft-import-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-import-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     std::fs::write(dir.join("p.wasm"), wasm).unwrap();
     let manifest =
         json!({"id": format!("org.test.{tag}"), "name": "Catalogue", "version": "1.0.0", "main": "p.wasm", "api": 9, "permissions": permissions});
-    let path = dir.join("figcraft-plugin.json");
+    let path = dir.join("genfig-plugin.json");
     std::fs::write(&path, manifest.to_string()).unwrap();
     path.to_string_lossy().into_owned()
 }
@@ -73,7 +73,7 @@ fn a_plugin_that_enables_team_libraries_is_imported_only_once_approved() {
     let mut u = Ui::new(Session::new());
     u.ctx.enable_accesskit();
     let path = folder("team", json!({}));
-    let link = "figcraft://join?host=design.example.org:47900&file=f1&token=0123456789abcdef";
+    let link = "genfig://join?host=design.example.org:47900&file=f1&token=0123456789abcdef";
     let manifest = json!({"id": "org.test.team", "name": "Team kit", "version": "1.0.0", "main": "p.wasm", "api": 11,
                           "permissions": {"access": "write", "teamLibraries": [link]}});
     std::fs::write(&path, manifest.to_string()).unwrap();

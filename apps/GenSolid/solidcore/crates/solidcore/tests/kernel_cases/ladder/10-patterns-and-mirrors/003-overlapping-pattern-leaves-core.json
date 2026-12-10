@@ -134,7 +134,7 @@
   "ungraded": [],
   "what": "six r5 cuts patterned round a circle r6 in a disk r20: they overlap and cut a core free",
   "why_not": [
-    "body \"Part (1)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Part (1)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

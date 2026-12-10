@@ -11,7 +11,7 @@
 //! with `#play` its prototype, as above. Either follows every edit made in the file.
 
 use egui::Ui;
-use figcraft_engine::live::{Access, SessionId, Status};
+use genfig_engine::live::{Access, SessionId, Status};
 use serde_json::json;
 
 use crate::i18n::{tr, trf};
@@ -205,7 +205,7 @@ fn begin(app: &mut FigApp) {
 /// Present the open file from frame `start`, else (none given, or not a frame of the file) from
 /// where Present starts; why it can't be presented at all.
 fn present(app: &mut FigApp, start: Option<&str>) -> Result<(), String> {
-    let from = start.and_then(|s| figcraft_engine::params::id_of(&json!(s.trim())));
+    let from = start.and_then(|s| genfig_engine::params::id_of(&json!(s.trim())));
     let started = from.is_some_and(|id| app.session.execute("proto.present", &json!({ "start": id })).is_ok());
     if let Some(start) = start.filter(|_| !started) {
         app.show_error(trf("Frame {start} isn't in this file: presenting from the start.", &[("start", &start)]));

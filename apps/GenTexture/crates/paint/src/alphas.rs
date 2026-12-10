@@ -10,7 +10,7 @@ use std::f32::consts::{PI, TAU};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use rayon::prelude::*;
-use texturecraft_texel::noise;
+use gentexture_texel::noise;
 
 pub use crate::alpha_control::AlphaControl;
 pub use crate::alpha_option::AlphaOption;
@@ -897,7 +897,7 @@ mod tests {
         }
     }
 
-    /// Run with `cargo test -p texturecraft-paint --release -- --ignored --nocapture`.
+    /// Run with `cargo test -p gentexture-paint --release -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn bench_library_sampling() {

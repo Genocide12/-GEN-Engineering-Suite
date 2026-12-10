@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use craft_geom::{Anchor, ParamCurve, PathData, Point, SubPath, Vec2};
 use serde_json::json;
-use vectorcraft_doc::{Appearance, Document, Node, NodeId};
+use genvector_doc::{Appearance, Document, Node, NodeId};
 
 use crate::*;
 

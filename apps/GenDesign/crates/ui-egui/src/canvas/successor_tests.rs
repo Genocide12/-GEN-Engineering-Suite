@@ -92,7 +92,7 @@ fn selected(h: &Harness<'_, DesignApp>) -> Vec<u64> {
 /// Successor of `right_clicking_an_object_selects_it_and_its_menu_arranges_it` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn right_clicking_an_object_selects_it_and_its_menu_arranges_it() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("frame.create", json!({"rect": [150, 150, 300, 300]})).unwrap()["id"].as_u64().unwrap();
@@ -117,7 +117,7 @@ fn right_clicking_an_object_selects_it_and_its_menu_arranges_it() {
 /// Successor of `right_clicking_empty_canvas_offers_paste_after_a_copy` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn right_clicking_empty_canvas_offers_paste_after_a_copy() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap()["id"].as_u64().unwrap();
     app.run("edit.copy", json!({})).unwrap();
@@ -150,7 +150,7 @@ fn right_clicking_empty_canvas_offers_paste_after_a_copy() {
 /// Successor of `right_clicking_another_object_while_the_menu_is_open_reopens_it_there` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn right_clicking_another_object_while_the_menu_is_open_reopens_it_there() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("frame.create", json!({"rect": [36, 600, 200, 760]})).unwrap()["id"].as_u64().unwrap();
@@ -168,7 +168,7 @@ fn right_clicking_another_object_while_the_menu_is_open_reopens_it_there() {
 /// Successor of `a_context_menu_in_one_pane_keeps_the_keys_from_the_other` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn a_context_menu_in_one_pane_keeps_the_keys_from_the_other() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("frame.create", json!({"rect": [36, 36, 100, 100]})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("rectangleFrame");
@@ -188,7 +188,7 @@ fn a_context_menu_in_one_pane_keeps_the_keys_from_the_other() {
 /// Successor of `right_clicking_text_keeps_the_selected_text_or_places_the_caret` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn right_clicking_text_keeps_the_selected_text_or_places_the_caret() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [36, 36, 400, 200], "content": "text"})).unwrap();
     app.select_tool("type");
@@ -214,7 +214,7 @@ fn right_clicking_text_keeps_the_selected_text_or_places_the_caret() {
 /// Successor of `rows_hidden_in_the_menu_bar_are_hidden_in_context_menus` on the installed framework: the same steps and checks, in a window whose context has the craft UI runtime; a menu row is a shown MenuItem, MenuItemCheckBox or MenuItemRadio node.
 #[test]
 fn rows_hidden_in_the_menu_bar_are_hidden_in_context_menus() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("frame.create", json!({"rect": [36, 36, 200, 200]})).unwrap();
     app.ui.hidden_menu_items.push(crate::menus::menu_key("Object/Arrange", "Bring to Front"));
@@ -264,14 +264,14 @@ fn preedit(t: &str, c: usize) -> egui::Event {
 #[test]
 #[allow(deprecated)] // `ImeEvent::Enabled` / `Disabled`: egui no longer sends them, other integrations may.
 fn ime_events_compose_in_the_story_with_the_candidate_window_at_the_caret() {
-    let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     let ctx = egui::Context::default();
     let sid = typing_app(&mut app, &ctx, "曲:");
     // At a text caret the IME is allowed, its window on the caret as the canvas draws it.
     let ime = ime_frame(&mut app, &ctx, vec![]).expect("IME allowed at a text caret");
     let (top, bottom) = {
         let st = app.session.active().unwrap();
-        let cs = app.session.cache.get(&st.doc, designcraft_doc::StoryId(sid.as_u64().unwrap()), None);
+        let cs = app.session.cache.get(&st.doc, gendesign_doc::StoryId(sid.as_u64().unwrap()), None);
         let (fi, x, bl, asc, desc) = compose::caret(&cs, "曲:".len()).unwrap();
         let fid = cs.frames[fi].frame;
         let (a, _) = item_canvas_xf(&st.doc, &CanvasLayout::new(&st.doc, st.editing_parents), fid).unwrap();
@@ -323,7 +323,7 @@ fn ime_events_compose_in_the_story_with_the_candidate_window_at_the_caret() {
 fn enter_or_tab_in_a_panel_field_leave_the_selected_text_alone() {
     use egui_kittest::kittest::NodeT as _;
     for key in [egui::Key::Enter, egui::Key::Tab] {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Hello"})).unwrap();
         app.select_tool("type");

@@ -5,7 +5,7 @@ use egui::{Key, Modifiers};
 use serde_json::json;
 
 use crate::WordApp;
-use wordcraft_engine::ImeEditOutcome;
+use genword_engine::ImeEditOutcome;
 
 mod canvas;
 mod ime;

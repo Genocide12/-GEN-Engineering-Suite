@@ -3,7 +3,7 @@
 
 use kurbo::Shape;
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use super::super::super::super::pathops::node_path;
 use crate::*;
@@ -45,7 +45,7 @@ fn id_of(r: &Value) -> NodeId {
     NodeId(r["id"].as_u64().unwrap())
 }
 
-fn node(s: &Session, id: NodeId) -> vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> genvector_doc::Node {
     s.doc().unwrap().doc.node(id).cloned().unwrap()
 }
 
@@ -291,7 +291,7 @@ fn art_too_detailed_to_bridge_is_refused_with_a_message_that_says_so() {
             }
             zigzag.close_path();
             let huge = craft_geom::PathData::from_bezpath(&zigzag);
-            let n = vectorcraft_doc::Node::path(d.alloc_id(), huge, vectorcraft_doc::Appearance::default());
+            let n = genvector_doc::Node::path(d.alloc_id(), huge, genvector_doc::Appearance::default());
             let id = n.id;
             d.insert(parent, usize::MAX, n)?;
             sel.set([id]);

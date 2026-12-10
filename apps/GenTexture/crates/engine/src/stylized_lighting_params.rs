@@ -1,7 +1,7 @@
 //! `effect.set` keys of Baked Lighting Stylized past Baked Lighting's sun and ambient
 
 use serde_json::Value;
-use texturecraft_core::{DirectionalLight, LightingOutput, StylizedLighting};
+use gentexture_core::{DirectionalLight, LightingOutput, StylizedLighting};
 
 use crate::Result;
 use crate::commands::{bad, f32p};

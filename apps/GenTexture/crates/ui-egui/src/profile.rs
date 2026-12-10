@@ -6,9 +6,9 @@
 use std::collections::VecDeque;
 
 use serde_json::{Value, json};
-use texturecraft_engine::geom::glam::Vec2;
+use gentexture_engine::geom::glam::Vec2;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// Frames kept for statistics.
 const KEEP: usize = 600;
@@ -96,7 +96,7 @@ impl Profiler {
 }
 
 /// `debug.paintTest {from: [x, y], to: [x, y], frames?}`: start a scripted stroke.
-pub fn start_paint_test(app: &mut TextureCraftApp, p: &Value) -> Result<(), String> {
+pub fn start_paint_test(app: &mut GenTextureApp, p: &Value) -> Result<(), String> {
     let pt = |k: &str| -> Result<Vec2, String> {
         let a = p.get(k).and_then(Value::as_array).ok_or(format!("`{k}` must be [x, y]"))?;
         let n = |i: usize| a.get(i).and_then(Value::as_f64).map(|v| v as f32).ok_or(format!("`{k}` must be [x, y]"));
@@ -110,7 +110,7 @@ pub fn start_paint_test(app: &mut TextureCraftApp, p: &Value) -> Result<(), Stri
 
 /// Advance the scripted stroke by one frame (called from the frame loop). Like a pointer
 /// release, the frame after the last point commits the stroke.
-pub fn drive(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn drive(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(t) = app.profiler.paint.as_mut() else { return };
     let (i, frames) = (t.i, t.frames);
     let p = t.from + (t.to - t.from) * (i as f32 / (frames - 1) as f32);

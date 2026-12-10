@@ -1,10 +1,10 @@
 //! A content effect's blending per channel and the Blending options commands, through engine commands
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, LayerId};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 const SIZE: u32 = 128;
 
@@ -153,5 +153,5 @@ fn channel_blending_copies_and_pastes_between_effects() {
 
     execute(&mut s, "layer.select", &json!({"layer": layer, "target": levels})).unwrap();
 
-    assert!((texturecraft_engine::commands::find("effect.blending.paste").unwrap().enabled)(&s).is_err(), "greyed for levels");
+    assert!((gentexture_engine::commands::find("effect.blending.paste").unwrap().enabled)(&s).is_err(), "greyed for levels");
 }

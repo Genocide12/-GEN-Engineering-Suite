@@ -5,19 +5,19 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec3};
-use solidcraft_geom::Ring;
-use solidcraft_kernel::affine::loop_crosses_itself;
-pub use solidcraft_kernel::api::LipRefusal;
-use solidcraft_kernel::api::record::brep::{Curve, Frame, Surface};
-use solidcraft_math::prelude::*;
+use gensolid_geom::Ring;
+use gensolid_kernel::affine::loop_crosses_itself;
+pub use gensolid_kernel::api::LipRefusal;
+use gensolid_kernel::api::record::brep::{Curve, Frame, Surface};
+use gensolid_math::prelude::*;
 
-use solidcraft_kernel::Body;
-use solidcraft_kernel::affine::{LoopPlacement, loop_placement};
-use solidcraft_kernel::api::record::brep::history::{Change, FaceOrigin, FaceProv};
-use solidcraft_kernel::api::topology::{TopoLoop, TopoShell};
-use solidcraft_kernel::assemble::{AFace, AUse, Assembly, AssemblyError};
-use solidcraft_kernel::offset::Surf;
-use solidcraft_kernel::{KernelError, Result, guard};
+use gensolid_kernel::Body;
+use gensolid_kernel::affine::{LoopPlacement, loop_placement};
+use gensolid_kernel::api::record::brep::history::{Change, FaceOrigin, FaceProv};
+use gensolid_kernel::api::topology::{TopoLoop, TopoShell};
+use gensolid_kernel::assemble::{AFace, AUse, Assembly, AssemblyError};
+use gensolid_kernel::offset::Surf;
+use gensolid_kernel::{KernelError, Result, guard};
 
 fn fail(m: &str) -> KernelError {
     KernelError::Failed(format!("raising a band: {m}"))
@@ -66,7 +66,7 @@ impl Piece {
 /// the face ([`crate::emboss::face_surf`]), not its record.
 fn face_at(body: &Body, at: Vec3) -> Result<(usize, Vec3)> {
     let size = body.size();
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord((size * 1e-3).max(1e-3)))?;
+    let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord((size * 1e-3).max(1e-3)))?;
     let near = mesh
         .triangles
         .iter()
@@ -91,11 +91,11 @@ fn face_at(body: &Body, at: Vec3) -> Result<(usize, Vec3)> {
 
 /// The face's loop moved `w` into the face (to the left of its edges, as a face's boundary has
 /// its inside on the left), as the kernel moves a closed profile in the face's plane
-/// ([`solidcraft_feature_sheet_metal::ops::offset_closed_contour`]): each line shifted and each arc's radius
+/// ([`gensolid_feature_sheet_metal::ops::offset_closed_contour`]): each line shifted and each arc's radius
 /// changed, the moved pieces meeting again at every corner (at a sharp one beside an arc, where
 /// the moved curves cross).
 fn offset_loop(pieces: &[Piece], n: Vec3, w: f64, tol: f64) -> Result<Vec<Piece>> {
-    use solidcraft_feature_sheet_metal::ops::{ContourRefusal, offset_closed_contour};
+    use gensolid_feature_sheet_metal::ops::{ContourRefusal, offset_closed_contour};
     let origin = pieces.first().map(|p| p.a).ok_or_else(|| fail("piece"))?;
     let plane = Plane::from_normal(origin, n).ok_or_else(|| fail("rim plane"))?;
     // A corner turning through an angle parts the moved ends by about `w` times it: where that
@@ -149,7 +149,7 @@ fn pieces(edges: &[RimEdge], n: Vec3) -> Result<Vec<Piece>> {
         .map(|e| {
             let (a, b) = (e.a, e.b);
             // The arc's angles, on the circle itself (its NURBS form, if any, is parameterised otherwise).
-            let [t0, t1] = solidcraft_kernel::curves::curve_interval(&e.curve, e.form.as_ref(), e.interval).ok_or_else(|| fail("edge"))?;
+            let [t0, t1] = gensolid_kernel::curves::curve_interval(&e.curve, e.form.as_ref(), e.interval).ok_or_else(|| fail("edge"))?;
             match &e.curve {
                 Curve::Line { .. } => Ok(Piece { a, b, arc: None }),
                 Curve::Circle { frame, .. } => {
@@ -450,7 +450,7 @@ pub fn raise_band(body: &Body, at: Vec3, width: f64, height: f64, outside: bool)
         return Err(KernelError::Invalid("the band's width and height must be positive".into()));
     }
     // Solidcore's operation, on its own form of the body.
-    let rec = solidcraft_kernel::shared_brep_record(body)?;
+    let rec = gensolid_kernel::shared_brep_record(body)?;
     if rec.shells.len() != 1 {
         return Err(fail("a body in one piece"));
     }
@@ -563,21 +563,21 @@ pub fn raise_band(body: &Body, at: Vec3, width: f64, height: f64, outside: bool)
         // rises from (the band's inner wall along the edge it runs beside), and the band's top
         // an offset of the face.
         let loop_edges: Vec<Option<usize>> = along.iter().map(|u| asm.edges.get(u.edge as usize).and_then(|e| e.source)).collect();
-        let mut history: Vec<FaceProv> = solidcraft_kernel::api::history::kept_except(rec.faces.len(), fi).collect();
-        history.push(solidcraft_kernel::api::history::from_face(0, fi, Change::Modified));
+        let mut history: Vec<FaceProv> = gensolid_kernel::api::history::kept_except(rec.faces.len(), fi).collect();
+        history.push(gensolid_kernel::api::history::from_face(0, fi, Change::Modified));
         for _ in 0..2 {
             for e in &loop_edges {
                 let e = e.ok_or_else(|| fail("a loop edge the body doesn't have"))?;
-                history.push(solidcraft_kernel::api::history::generated(vec![FaceOrigin::Edge { operand: 0, edge: e }]));
+                history.push(gensolid_kernel::api::history::generated(vec![FaceOrigin::Edge { operand: 0, edge: e }]));
             }
         }
-        history.push(solidcraft_kernel::api::history::generated(vec![FaceOrigin::Offset { operand: 0, face: fi }]));
+        history.push(gensolid_kernel::api::history::generated(vec![FaceOrigin::Offset { operand: 0, face: fi }]));
         asm.face(rest);
         for w in walls {
             asm.face(w);
         }
         asm.face(top);
-        let b = solidcraft_kernel::assemble::body_with_history(&asm, body, history)?;
+        let b = gensolid_kernel::assemble::body_with_history(&asm, body, history)?;
         let problems = b.validity();
         if !problems.is_empty() {
             return Err(fail(&problems.join("; ")));

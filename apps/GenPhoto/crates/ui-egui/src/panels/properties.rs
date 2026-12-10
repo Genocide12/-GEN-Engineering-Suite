@@ -5,11 +5,11 @@ use craft::behavior::IconId;
 use craft::ui::patterns::panels::Inspector;
 use craft::ui::primitives::IconSpec;
 
-use photocraft_doc::{Layer, LayerContent, LayerId};
+use genphoto_doc::{Layer, LayerContent, LayerId};
 #[cfg(test)]
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 pub(super) mod adjustments;
 
@@ -61,8 +61,8 @@ fn kind_label(layer: &Layer) -> String {
 /// thumbnail is targeted, and an adjustment layer's controls. The target (document, active layer,
 /// mask targets, the layer the panel was opened for) keys the inspector, so a field's typing or
 /// scrub state stays with its layer.
-pub(super) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
-    // A run that shows no adjustment layer's controls ends the Reset session kept (`PhotocraftApp::properties_hidden`).
+pub(super) fn panel(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
+    // A run that shows no adjustment layer's controls ends the Reset session kept (`GenPhotoApp::properties_hidden`).
     // What the run shows decides, not whether the controls' code ran: a pass that reuses the inspector's measurement
     // runs none of its content.
     if !body(app, ui) {
@@ -71,7 +71,7 @@ pub(super) fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// The panel's inspector; whether it shows an adjustment layer's controls.
-fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> bool {
+fn body(app: &mut GenPhotoApp, ui: &mut egui::Ui) -> bool {
     let inspector = Inspector::new(tl!("Properties")).empty(tl!("No properties"));
     let Some(st) = app.session.active() else {
         inspector.show(ui, |_, _| {});
@@ -124,7 +124,7 @@ fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> bool {
 }
 
 /// The document's properties, with Align and Distribute above them while several layers are selected.
-fn document_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, selected: usize) {
+fn document_body(app: &mut GenPhotoApp, ui: &mut egui::Ui, selected: usize) {
     if selected > 1 {
         crate::layer_props_ui::selection_align(app, ui);
     }
@@ -133,7 +133,7 @@ fn document_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, selected: usize) {
 
 /// The controls of the active layer by kind. A frame comes before the kind sections. `components`: the Transform
 /// of selected path components is already shown, in place of the layer's.
-fn layer_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, components: bool) {
+fn layer_body(app: &mut GenPhotoApp, ui: &mut egui::Ui, layer: &Layer, components: bool) {
     if let LayerContent::Adjustment(adj) = &layer.content {
         adjustment_controls(app, ui, layer.id, adj);
     } else if layer.artboard().is_some() {
@@ -148,7 +148,7 @@ fn layer_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, layer: &Layer, compone
 
 /// An adjustment layer's controls: its editor, then the row of icon buttons (clip, view previous state, reset,
 /// visibility, delete) the reference application ends them with (#18411).
-fn adjustment_controls(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: LayerId, adj: &photocraft_doc::Adjustment) {
+fn adjustment_controls(app: &mut GenPhotoApp, ui: &mut egui::Ui, id: LayerId, adj: &genphoto_doc::Adjustment) {
     crate::adjust_editors::layer_editor(app, ui, id, adj);
     ui.add_space(6.0);
     super::adjustment_bottom_row::row(app, ui, id, adj);
@@ -159,7 +159,7 @@ mod tests {
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
-    use photocraft_doc::LayerId;
+    use genphoto_doc::LayerId;
 
     use super::*;
 
@@ -168,7 +168,7 @@ mod tests {
     /// align the selection: the Background stays, the other layer lines up with it.
     #[test]
     fn background_in_a_multiple_selection_keeps_align_and_distribute() {
-        let mut s = photocraft_engine::Session::new();
+        let mut s = genphoto_engine::Session::new();
         s.execute("file.new", json!({"width": 300, "height": 200})).unwrap();
         let bg = s.active().unwrap().doc.layers[0].id.0;
         let block = s.execute("layer.new.layer", json!({"name": "Block"})).unwrap()["layer"].as_u64().unwrap();
@@ -177,7 +177,7 @@ mod tests {
         s.execute("select.deselect", json!({})).unwrap();
         // Background alone: the Document properties only.
         s.execute("layer.select", json!({"layer": bg})).unwrap();
-        let mut app = PhotocraftApp::new(s, crate::Services::default());
+        let mut app = GenPhotoApp::new(s, crate::Services::default());
         // The Move tool's options bar has its own Align buttons: a tool without them leaves the Properties panel's the only ones.
         app.ui.tool = crate::state::Tool::Brush;
         let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |_cc| app);

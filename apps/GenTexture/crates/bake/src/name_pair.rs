@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use texturecraft_core::HighPolySettings;
-use texturecraft_geom::Mesh;
+use gentexture_core::HighPolySettings;
+use gentexture_geom::Mesh;
 
 use crate::map::part_key;
 
@@ -58,7 +58,7 @@ impl NamePair {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::SubMesh;
+    use gentexture_geom::SubMesh;
 
     /// A mesh with one empty part per (name, material)
     fn parts(names: &[(&str, usize)]) -> Mesh {

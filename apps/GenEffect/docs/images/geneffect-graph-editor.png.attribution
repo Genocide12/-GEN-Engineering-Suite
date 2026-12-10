@@ -1,0 +1,8 @@
+asset:        geneffect-graph-editor.png
+title:        GenEffect Graph Editor
+author:       GenEffect contributors
+source:       original work (headless render of the GenEffect UI via crates/ui-egui/examples/snapshot.rs)
+license:      MIT OR Apache-2.0
+license-file:
+added:        2026-10-01 by Claude (agent) for Brandon Thomas
+notes:        Screenshot of GenEffect only, showing procedurally generated demo content from crates/engine/src/demo.rs and built-in effects. GenEffect Graph Editor: the value graph of the GENEFFECT text animator Range Start keyframes with easing, and the graph editor button bar.

@@ -92,7 +92,7 @@ def judge_run(run: Path, prompt: str, model: str, cli: str, claude: str, rubric:
     facts = json.loads((run / "facts.json").read_text()) if (run / "facts.json").exists() else {}
     (jd / "facts.json").write_text(json.dumps({k: v for k, v in facts.items() if k != "names_sample"}, indent=1))
     (jd / "summary.md").write_text((run / "summary.md").read_text() if (run / "summary.md").exists() else "(no summary)")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("SOLIDCRAFT")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GENSOLID")}
     cmd = [
         claude, "-p", (RUBRIC if rubric == "v1" else RUBRIC_V2).format(prompt=prompt), "--model", model, "--output-format", "json", "--setting-sources", "project",
         "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--no-session-persistence",
@@ -116,7 +116,7 @@ def main() -> int:
     ap.add_argument("--results", required=True)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--root", default=str(HERE / "work"))
-    ap.add_argument("--cli", default=os.environ.get("SOLIDCRAFT_CLI", str(HERE / "work/bin/solidcraft-cli")))
+    ap.add_argument("--cli", default=os.environ.get("GENSOLID_CLI", str(HERE / "work/bin/gensolid-cli")))
     ap.add_argument("--claude", default=shutil.which("claude") or "claude")
     ap.add_argument("--arms", default="", help="judge only these setups (default: all)")
     ap.add_argument("--rubric", default="v1", choices=["v1", "v2"], help="v2 scores electrical architecture, wiring and sensing apart")

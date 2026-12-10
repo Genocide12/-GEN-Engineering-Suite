@@ -1,7 +1,7 @@
 //! (not upstream) The round between two plane faces that touch at one vertex of a blend's
 //! chain, planned so that it is built before the chain's rounds.
 //!
-//! Upstream: none (SolidCraft #26813). A cone cut by an upright flat that just touches its top
+//! Upstream: none (GenSolid #26813). A cone cut by an upright flat that just touches its top
 //! rim: the flat `A` and the top `B` share no edge, only the vertex `V` where the flat's
 //! outline on the cone touches the rim. Four edges meet at `V`: the two halves of the flat's
 //! outline (between `A` and the cone) and the two pieces of the rim (between `B` and the

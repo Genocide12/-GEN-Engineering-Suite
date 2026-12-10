@@ -18,7 +18,7 @@ export function GenericProviderBillingBlock({
       </h2>
       <p className="text-sm leading-relaxed text-base-fg/60">
         Please set up {serviceProviderName} on their website to use it with
-        ArtCraft.
+        GenArt.
       </p>
     </div>
   );
@@ -52,8 +52,8 @@ function getServiceProviderName(provider: GenerationProvider) : string {
       return "PixVerse";
     case GenerationProvider.Runway:
       return "Runway";
-    case GenerationProvider.Artcraft:
+    case GenerationProvider.GenArt:
     default:
-      return "Artcraft";
+      return "GenArt";
   }
 }

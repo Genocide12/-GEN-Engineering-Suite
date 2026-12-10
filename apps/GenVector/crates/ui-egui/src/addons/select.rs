@@ -23,7 +23,7 @@ use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::menus::{Sep, cp};
 
 pub mod link_status;
@@ -83,7 +83,7 @@ pub(crate) struct ArtboardsDialog {
 }
 
 /// Opens the dialog on the active artboard chosen, Overlapping.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let unit = app.session.general_unit();
     let rows: Vec<(String, String)> = app
         .session
@@ -210,7 +210,7 @@ fn body(ui: &mut Ui, fields: &mut Fields, rows: &[(String, String)], go_to: &mut
 /// Each frame: runs what the dialog asked for. A double click fits that artboard in the window
 /// (`view.goToArtboard`, as a double-click on its number in the Artboards panel does) and the dialog
 /// stays open; OK selects the objects, after the dialog closed.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, _: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     let (answer, go_to) =

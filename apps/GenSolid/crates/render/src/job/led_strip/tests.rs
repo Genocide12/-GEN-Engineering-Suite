@@ -128,8 +128,8 @@ mod consumer {
     use crate::job::{CancelToken, ImageRequest, Integrator, TaskPoll};
     use crate::raytrace::{area::RectangleLight, image::ImageTask};
     use crate::{ProductMesh, ProductScene};
-    use solidcraft_geom::{Aabb3, Mesh};
-    use solidcraft_viewport::{Camera, StandardView, surface::OpaqueSurface};
+    use gensolid_geom::{Aabb3, Mesh};
+    use gensolid_viewport::{Camera, StandardView, surface::OpaqueSurface};
     use std::sync::Arc;
 
     fn light(input: LedStripOptions) -> RectangleLight {

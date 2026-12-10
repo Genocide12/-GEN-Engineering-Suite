@@ -9,8 +9,8 @@
     "refusal": "the bend zone (1.810 mm wide) reaches a corner of the sheet's outline",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#262",
-      "tangency-labs/solidcraft#277"
+      "tangency-labs/gensolid#262",
+      "tangency-labs/gensolid#277"
     ],
     "what": "a fold exactly at a tab's root, where the bend zone (+-BA/2) would reach the blank's outline beside the tab, needs a bend relief"
   },
@@ -29,8 +29,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#262",
-    "tangency-labs/solidcraft#277"
+    "tangency-labs/gensolid#262",
+    "tangency-labs/gensolid#277"
   ],
   "traced_ops": [],
   "ungraded": [],

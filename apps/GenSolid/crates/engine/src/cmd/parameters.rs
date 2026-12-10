@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
-use solidcraft_doc::FeatureKind;
-use solidcraft_doc::expr::{self, Kind};
-use solidcraft_sketch::{Analysis, ConstraintKind, CurveKind, Hold, Sketch, keep_point_order, keep_sides_at_zero, solve_with};
+use gensolid_doc::FeatureKind;
+use gensolid_doc::expr::{self, Kind};
+use gensolid_sketch::{Analysis, ConstraintKind, CurveKind, Hold, Sketch, keep_point_order, keep_sides_at_zero, solve_with};
 
 use super::{CommandSpec, sketch_store};
 use crate::params::{bad, bool_, str_};
@@ -181,10 +181,10 @@ fn text_now(s: &Session, cmd: &str, name: &str, vals: &std::collections::BTreeMa
 
 /// Whether `name` is (or, with this unit, becomes) a text parameter, whose expression is text.
 fn is_text(s: &Session, name: &str, unit: Option<&str>) -> bool {
-    s.doc.text_param(name).is_some() || unit.is_some_and(solidcraft_doc::text_params::is_text_unit)
+    s.doc.text_param(name).is_some() || unit.is_some_and(gensolid_doc::text_params::is_text_unit)
 }
 
-fn pending_move_users(s: &Session, name: &str) -> Vec<solidcraft_doc::ParamUser> {
+fn pending_move_users(s: &Session, name: &str) -> Vec<gensolid_doc::ParamUser> {
     let uses = |e: &str| expr::references(e).iter().any(|r| r == name);
     let mut by_occ: std::collections::BTreeMap<u64, std::collections::BTreeSet<&'static str>> = std::collections::BTreeMap::new();
     for r in &s.pending_move_records {
@@ -211,7 +211,7 @@ fn pending_move_users(s: &Session, name: &str) -> Vec<solidcraft_doc::ParamUser>
         .into_iter()
         .flat_map(|(id, inputs)| {
             let occ_name = s.doc.occurrences.iter().find(|o| o.id == id).map(|o| o.name.clone()).unwrap_or_else(|| id.to_string());
-            inputs.into_iter().map(move |input| solidcraft_doc::ParamUser::Occurrence {
+            inputs.into_iter().map(move |input| gensolid_doc::ParamUser::Occurrence {
                 occurrence: id,
                 name: occ_name.clone(),
                 input: input.to_string(),
@@ -220,7 +220,7 @@ fn pending_move_users(s: &Session, name: &str) -> Vec<solidcraft_doc::ParamUser>
         .collect()
 }
 
-fn pending_joint_base_users(s: &Session, name: &str) -> Vec<solidcraft_doc::ParamUser> {
+fn pending_joint_base_users(s: &Session, name: &str) -> Vec<gensolid_doc::ParamUser> {
     let uses = |e: &str| expr::references(e).iter().any(|r| r == name);
     let mut out = Vec::new();
     for (&jid, (_, exprs)) in &s.pending_joint_bases {
@@ -233,7 +233,7 @@ fn pending_joint_base_users(s: &Session, name: &str) -> Vec<solidcraft_doc::Para
                 && uses(e)
             {
                 let dof = dofs.get(i).copied().unwrap_or("value");
-                out.push(solidcraft_doc::ParamUser::Joint { joint: jid, name: jname.clone(), input: format!("{dof} (before capture)") });
+                out.push(gensolid_doc::ParamUser::Joint { joint: jid, name: jname.clone(), input: format!("{dof} (before capture)") });
             }
         }
     }
@@ -244,7 +244,7 @@ fn check_pending_move_delete(s: &Session, name: &str, cmd: &str) -> Result<()> {
     let mut users = pending_move_users(s, name);
     users.extend(pending_joint_base_users(s, name));
     if !users.is_empty() {
-        let list: Vec<String> = users.iter().map(solidcraft_doc::ParamUser::describe).collect();
+        let list: Vec<String> = users.iter().map(gensolid_doc::ParamUser::describe).collect();
         return Err(bad(cmd, format!("`{name}` is used by {}", list.join(", "))));
     }
     Ok(())
@@ -504,7 +504,7 @@ fn construction_offset_hold(sk: &Sketch, kind: &ConstraintKind) -> Vec<usize> {
 
 /// Each parameter's expression by name, read once per change instead of a `Document::param` scan
 /// per dimension (#28857). The first parameter of a name wins, as in `Document::param`.
-fn param_exprs(doc: &solidcraft_doc::Document) -> HashMap<&str, &str> {
+fn param_exprs(doc: &gensolid_doc::Document) -> HashMap<&str, &str> {
     let mut exprs = HashMap::new();
     for p in &doc.params {
         #[cfg(test)]
@@ -663,7 +663,7 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
         _ => "all".to_string(),
     };
     let live_driven = s.model.state().driven_params();
-    let mut rows: Vec<solidcraft_doc::ParamRow> = s
+    let mut rows: Vec<gensolid_doc::ParamRow> = s
         .doc
         .param_rows_with(Some(&live_driven))
         .into_iter()
@@ -676,7 +676,7 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
         .collect();
     // Favourites first; otherwise the table order (user, sketch, feature).
     rows.sort_by_key(|r| !r.favorite);
-    let cycles = solidcraft_doc::cycles(&s.doc.all_param_exprs());
+    let cycles = gensolid_doc::cycles(&s.doc.all_param_exprs());
     let count = rows.len();
     let parameters = rows.into_iter().map(ParameterRow::from).collect();
     reply(cmd, ParamListResult { parameters, count, cycles: cycles.into_iter().collect(), param_warnings: Vec::new() })
@@ -695,7 +695,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     let live_driven = s.model.state().driven_params();
     let (vals, _) = s.doc.param_values_with(Some(&live_driven));
     let value = match text_now(s, cmd, &name, &vals)? {
-        Some(text) => AddedValue::Text { unit: solidcraft_doc::text_params::TEXT_UNIT.into(), text, value: None },
+        Some(text) => AddedValue::Text { unit: gensolid_doc::text_params::TEXT_UNIT.into(), text, value: None },
         None => AddedValue::Number {
             unit: s.doc.param(&name).map(|x| x.unit.clone()),
             value: vals.get(&name).map(|v| expr::round_reported(expr::reported_value(*v))),
@@ -805,7 +805,7 @@ fn graph(s: &mut Session, _p: &Value) -> Result<Value> {
     let mut nodes: Vec<String> = s.doc.param_defs().into_iter().map(|d| d.name).collect();
     nodes.extend(s.doc.driven_params().into_iter().map(|d| d.name));
     let edges: Vec<[String; 2]> = s.doc.param_graph().into_iter().map(|(a, b)| [a, b]).collect();
-    let cycles = solidcraft_doc::cycles(&s.doc.all_param_exprs());
+    let cycles = gensolid_doc::cycles(&s.doc.all_param_exprs());
     reply(cmd, ParamGraphResult { nodes, edges, cycles: cycles.into_iter().collect(), errors: errs, param_warnings: Vec::new() })
 }
 
@@ -829,7 +829,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
                 .map(|r| {
                     // A text that reads like one built from parameters is written so an import gives it back (#26038).
                     let text = s.doc.text_param(&r.name);
-                    let expression = text.map_or_else(|| r.expression.clone(), |p| solidcraft_doc::text_params::exported(&p.text, p.built));
+                    let expression = text.map_or_else(|| r.expression.clone(), |p| gensolid_doc::text_params::exported(&p.text, p.built));
                     json!({"name": r.name, "expression": expression, "unit": r.unit, "value": r.display_value.or(r.value),
                         "comment": r.comment, "favorite": r.favorite})
                 })
@@ -839,7 +839,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         other => return Err(bad(cmd, format!("unknown format `{other}` (csv or json)"))),
     };
     if let Some(path) = path {
-        solidcraft_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        gensolid_io::vfs::write(path, text.as_bytes()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     }
     reply(cmd, ParamExportResult { format, path: path.map(str::to_string), text, param_warnings: Vec::new() })
 }
@@ -852,7 +852,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let text = match (str_(p, "text"), str_(p, "path")) {
         (Some(t), _) => t.to_string(),
         (None, Some(path)) => {
-            solidcraft_io::vfs::read_to_string(path, MAX_PARAMETER_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?
+            gensolid_io::vfs::read_to_string(path, MAX_PARAMETER_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?
         }
         _ => return Err(bad(cmd, "give `text` or `path`")),
     };
@@ -867,9 +867,9 @@ fn evaluate(s: &mut Session, p: &Value) -> Result<Value> {
     let e = expr_arg(p, "expression").ok_or_else(|| bad(cmd, "`expression` must be text or a number"))?;
     let unit = str_(p, "unit");
     // A text parameter's expression is its text, or a words expression it is built from (#26038).
-    if unit.is_some_and(solidcraft_doc::text_params::is_text_unit) {
-        let body = if solidcraft_doc::text_params::is_built(&e) {
-            let references = solidcraft_doc::text_params::references(&e);
+    if unit.is_some_and(gensolid_doc::text_params::is_text_unit) {
+        let body = if gensolid_doc::text_params::is_built(&e) {
+            let references = gensolid_doc::text_params::references(&e);
             let live_driven = s.model.state().driven_params();
             let (vals, _) = s.doc.param_values_with(Some(&live_driven));
             match s.doc.eval_words(e.trim(), &vals) {
@@ -880,7 +880,7 @@ fn evaluate(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
         } else {
-            ExprEvaluatedBody::Text { ok: true, kind: "text".into(), text: solidcraft_doc::text_params::unquote(&e), references: Vec::new() }
+            ExprEvaluatedBody::Text { ok: true, kind: "text".into(), text: gensolid_doc::text_params::unquote(&e), references: Vec::new() }
         };
         return reply(cmd, ExprEvaluated { body, param_warnings: Vec::new() });
     }
@@ -903,10 +903,10 @@ fn evaluate(s: &mut Session, p: &Value) -> Result<Value> {
     let doc_len = expr::unit_info(s.doc.units.trim()).filter(|(k, _)| *k == Kind::Length).map(|(_, s)| s).unwrap_or(1.0);
     let defaults = expr::Defaults::for_unit(unit.unwrap_or(""), doc_len);
     let refs = expr::references(&e);
-    let lookup = |n: &str| vals.get(n).copied().ok_or_else(|| solidcraft_doc::DocError::Expr(format!("unknown parameter `{n}`")));
+    let lookup = |n: &str| vals.get(n).copied().ok_or_else(|| gensolid_doc::DocError::Expr(format!("unknown parameter `{n}`")));
     let r = expr::eval_with_defaults(&e, &lookup, defaults).and_then(|v| match kind {
         Some(k) => v.to_kind_in(k, defaults).map(|x| (x, k)),
-        None => v.kind().map(|k| (v.v, k)).ok_or_else(|| solidcraft_doc::DocError::Expr(format!("the result is {}", v.describe()))),
+        None => v.kind().map(|k| (v.v, k)).ok_or_else(|| gensolid_doc::DocError::Expr(format!("the result is {}", v.describe()))),
     });
     // `name = expression` is worth its expression, and names what it would define (#4071).
     let defines = expr::definition(&e).map(|(n, _)| n);
@@ -947,13 +947,13 @@ pub fn parameter_completions(s: &Session, prefixes: &[String]) -> Vec<Value> {
 }
 
 /// The design's parameters as [`completions`] reads them, with the sketches' driven values.
-fn completion_rows(s: &Session) -> Vec<solidcraft_doc::ParamRow> {
+fn completion_rows(s: &Session) -> Vec<gensolid_doc::ParamRow> {
     let live_driven = s.model.state().driven_params();
     s.doc.param_completion_rows_with(Some(&live_driven))
 }
 
 /// What `parameters.complete` answers for `text` (the text before the cursor).
-fn completions(all: &[solidcraft_doc::ParamRow], text: &str) -> ExprCompletions {
+fn completions(all: &[gensolid_doc::ParamRow], text: &str) -> ExprCompletions {
     // The identifier being typed: trailing letters, digits and underscores.
     let word: String = text.chars().rev().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<Vec<_>>().into_iter().rev().collect();
     let lower = word.to_ascii_lowercase();
@@ -963,9 +963,9 @@ fn completions(all: &[solidcraft_doc::ParamRow], text: &str) -> ExprCompletions 
     // `tooth_outward_flange_diameter`, #11978); functions, constants and units match from the
     // start.
     let contains = |n: &str| word.is_empty() || n.to_ascii_lowercase().contains(&lower);
-    let within = |n: &str| contains(n) || solidcraft_doc::name_words_match(n, &word);
+    let within = |n: &str| contains(n) || gensolid_doc::name_words_match(n, &word);
     let mut out: Vec<Completion> = Vec::new();
-    let mut rows: Vec<&solidcraft_doc::ParamRow> = all.iter().filter(|r| within(&r.name)).collect();
+    let mut rows: Vec<&gensolid_doc::ParamRow> = all.iter().filter(|r| within(&r.name)).collect();
     // Names that start with the word, then names that contain it, then names matched only by
     // the starts of their words; within each, favourites, then user parameters, then the others.
     rows.sort_by_key(|r| (!starts(&r.name), !contains(&r.name), !r.favorite, r.source != "user"));

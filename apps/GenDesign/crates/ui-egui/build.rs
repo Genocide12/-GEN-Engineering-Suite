@@ -33,8 +33,8 @@ fn main() {
     }
 }
 
-/// The DesignCraft catalog filename under `locales/<locale>/` in `storytold/craft-i18n`.
-const APP_CATALOG: &str = "designcraft.tsv";
+/// The GenDesign catalog filename under `locales/<locale>/` in `storytold/craft-i18n`.
+const APP_CATALOG: &str = "gendesign.tsv";
 
 /// Generates `CRAFT_I18N` from `CRAFT_I18N_DIR` (`storytold/craft-i18n` checkout).
 fn craft_i18n() -> String {
@@ -58,7 +58,7 @@ fn craft_i18n() -> String {
             Vec::new()
         }
     };
-    let mut o = String::from("/// (locale, shared catalog, DesignCraft catalog), one entry per embedded locale; `\"\"` when absent.\n");
+    let mut o = String::from("/// (locale, shared catalog, GenDesign catalog), one entry per embedded locale; `\"\"` when absent.\n");
     o.push_str("pub static CRAFT_I18N: &craft_i18n::Embedded = &[\n");
     let mut sv_app = None;
     let mut sv_shared = None;
@@ -93,8 +93,8 @@ fn craft_i18n() -> String {
 
 type LocaleEntry = (String, Option<std::path::PathBuf>, Option<std::path::PathBuf>);
 
-/// Reads `locales/` under a `craft-i18n` checkout for locales that have `designcraft.tsv` (and
-/// `sv` if `common.tsv` is present before `designcraft.tsv` lands).
+/// Reads `locales/` under a `craft-i18n` checkout for locales that have `gendesign.tsv` (and
+/// `sv` if `common.tsv` is present before `gendesign.tsv` lands).
 fn locales(dir: &std::path::Path) -> Result<Vec<LocaleEntry>, String> {
     if !dir.is_absolute() {
         return Err(format!("{} is not an absolute path", dir.display()));

@@ -1,7 +1,7 @@
-//! The API backend (desktop only): a model behind an endpoint SolidCraft talks to itself, either
+//! The API backend (desktop only): a model behind an endpoint GenSolid talks to itself, either
 //! OpenAI-compatible (Ollama, LM Studio, OpenAI, any URL the user gives) or Anthropic-compatible
-//! (the Anthropic Messages API, or an endpoint that speaks it). SolidCraft runs the tool loop
-//! itself, with the same tools the ACP agents get: it starts the same MCP server (`solidcraft-cli
+//! (the Anthropic Messages API, or an endpoint that speaks it). GenSolid runs the tool loop
+//! itself, with the same tools the ACP agents get: it starts the same MCP server (`gensolid-cli
 //! mcp --connect` to the chat's own endpoint) and is its client, so every tool call passes the
 //! same gate, limits and folder checks. The key, when there is one, comes from the system keychain
 //! for this connection only.
@@ -51,7 +51,7 @@ const TOOL_IMAGES_NOTE: &str = "Images returned by the preceding tool call(s):";
 /// Fallback string when an MCP tool returns only image(s) with no text block.
 const TOOL_IMAGE_FALLBACK_TEXT: &str = "[a picture of the view]";
 /// How long one tool call may take (it may wait for the user's Allow, declined after four
-/// minutes). It does not depend on the endpoint's request timeout: a tool call is SolidCraft's own
+/// minutes). It does not depend on the endpoint's request timeout: a tool call is GenSolid's own
 /// work and the user's answer, never a wait for the model, so a longer request timeout does not
 /// need a longer tool timeout.
 const TOOL_TIMEOUT: Duration = Duration::from_secs(330);
@@ -129,7 +129,7 @@ fn rejected_cache_control(status: u16, body: &Value) -> bool {
 fn new_session_id() -> String {
     let n = GO_SESSION_COUNTER.fetch_add(1, Ordering::Relaxed);
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    format!("solidcraft-{t:x}-{n:x}-{:x}", std::process::id())
+    format!("gensolid-{t:x}-{n:x}-{:x}", std::process::id())
 }
 
 /// Which wire protocol one OpenCode Go model speaks. Go exposes one endpoint per
@@ -980,7 +980,7 @@ impl ApiBackend {
         let mcp = match &ctx.bridge {
             Some(b) => {
                 let argv: Vec<String> = std::iter::once(b.cli.to_string_lossy().into_owned()).chain(b.mcp_args()).collect();
-                Some(AgentProcess::spawn(&argv, &ctx.cwd, &["SOLIDCRAFT_CONTROL_TOKEN"], || {})?)
+                Some(AgentProcess::spawn(&argv, &ctx.cwd, &["GENSOLID_CONTROL_TOKEN"], || {})?)
             }
             None => None,
         };
@@ -1197,7 +1197,7 @@ impl Worker {
 
     /// One MCP request to the server; its `result`.
     fn mcp_call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let Some(m) = self.mcp.as_ref() else { return Err("no SolidCraft tools in this session".into()) };
+        let Some(m) = self.mcp.as_ref() else { return Err("no GenSolid tools in this session".into()) };
         self.next += 1;
         let id = self.next;
         m.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
@@ -1220,9 +1220,9 @@ impl Worker {
                     }
                     return Ok(v.get("result").cloned().unwrap_or(Value::Null));
                 }
-                Ok(FromAgent::Exited(_)) => return Err("the SolidCraft tools stopped".into()),
+                Ok(FromAgent::Exited(_)) => return Err("the GenSolid tools stopped".into()),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) if std::time::Instant::now() < deadline => {}
-                Err(_) => return Err("the SolidCraft tools did not answer".into()),
+                Err(_) => return Err("the GenSolid tools did not answer".into()),
             }
         }
     }
@@ -1233,7 +1233,7 @@ impl Worker {
         }
         self.mcp_call(
             "initialize",
-            json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "solidcraft-agent-chat", "version": env!("CARGO_PKG_VERSION")}}),
+            json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "gensolid-agent-chat", "version": env!("CARGO_PKG_VERSION")}}),
         )?;
         if let Some(m) = &self.mcp {
             m.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
@@ -2951,7 +2951,7 @@ fn api_tool_name(name: &str) -> Option<String> {
 /// tool `<plugin>.<entry>`; any other name is the same in both.
 fn mcp_tool_name(api: &str) -> String {
     match api.split_once("__") {
-        Some((plugin, entry)) if solidcraft_engine::plugin::valid_id(plugin) && solidcraft_engine::plugin::valid_id(entry) => {
+        Some((plugin, entry)) if gensolid_engine::plugin::valid_id(plugin) && gensolid_engine::plugin::valid_id(entry) => {
             format!("{plugin}.{entry}")
         }
         _ => api.to_string(),
@@ -3308,7 +3308,7 @@ pub fn test_endpoint(http: &HttpFn, base_url: &str, key: Option<&str>, model: &s
     }
     let models = model_entries(http, base_url, headers)?;
     let found = model.is_empty() || models.iter().any(|m| m.id == model);
-    Ok(solidcraft_ui_text::format(
+    Ok(gensolid_ui_text::format(
         if found { "ui.ai_test_ok" } else { "ui.ai_test_no_model" },
         &[("count", &models.len().to_string()), ("model", model)],
     ))
@@ -3504,7 +3504,7 @@ mod tests {
     }
 
     /// A scripted endpoint: one answer with a tool call, then a plain answer. The loop runs the
-    /// tool (here without SolidCraft tools: an unknown tool fails) and reports the turn's end.
+    /// tool (here without GenSolid tools: an unknown tool fails) and reports the turn's end.
     #[test]
     fn the_tool_loop_runs_calls_and_ends_the_turn() {
         let answers = std::sync::Mutex::new(vec![
@@ -4506,7 +4506,7 @@ mod tests {
     /// picker says why and asks again later; a list with nothing in it is a list.
     #[test]
     fn an_answer_that_is_no_model_list_is_an_error() {
-        let expected = solidcraft_ui_text::tr_by_id("ui.agent_chat_models_not_a_list").to_string();
+        let expected = gensolid_ui_text::tr_by_id("ui.agent_chat_models_not_a_list").to_string();
         let page: HttpFn = Arc::new(|_: &HttpRequest| Ok((200, b"<!doctype html><html><body>Control UI</body></html>".to_vec())));
         assert_eq!(model_list(&page, "http://localhost:18789/v1", None, false).unwrap_err(), expected);
         assert_eq!(anthropic_model_list(&page, "http://localhost:18789/v1", None).unwrap_err(), expected);
@@ -4736,7 +4736,7 @@ mod tests {
         assert_eq!(bodies[1]["input"][3], call);
         assert_eq!(
             bodies[1]["input"][4],
-            json!({"type": "function_call_output", "call_id": "call_1", "output": "no SolidCraft tools in this session"})
+            json!({"type": "function_call_output", "call_id": "call_1", "output": "no GenSolid tools in this session"})
         );
         let events: Vec<_> = rx.try_iter().collect();
         assert!(events.iter().any(|event| matches!(event, Event::Text { text, .. } if text == "Done")));
@@ -5041,7 +5041,7 @@ mod tests {
     }
 
     /// A scripted Anthropic endpoint: one answer with a tool call, then a plain answer. The loop
-    /// runs the tool (here without SolidCraft tools: an unknown tool fails) and reports the end.
+    /// runs the tool (here without GenSolid tools: an unknown tool fails) and reports the end.
     #[test]
     fn the_anthropic_tool_loop_runs_calls_and_ends_the_turn() {
         let answers = std::sync::Mutex::new(vec![

@@ -4,9 +4,9 @@
 
 use craft::behavior::{Cursor, CursorBadge, CursorIcon, PaintedCursor, PointerGlyph};
 use craft::keymap::Mods;
-use photocraft_engine::prefs::PaintingCursor as PaintingPref;
+use genphoto_engine::prefs::PaintingCursor as PaintingPref;
 
-use super::PhotocraftApp;
+use super::GenPhotoApp;
 use crate::state::Tool;
 
 /// Whether an aliased (Pencil) dab of `size` pixels is round rather than its whole square. The dab
@@ -40,7 +40,7 @@ pub(crate) fn brush_tip_centre(tool: Tool, option: bool, show_crosshair: bool) -
 /// too. The Selection Brush's ring always has a mark: "+", or "−" while ⌥ subtracts, with or
 /// without a selection; ⇧ doesn't change it (#20339). On the bar's Subtract the marks swap, as a
 /// stroke does: ⌥ then adds (#16848). `None` for any other tool.
-pub(crate) fn quick_selection_badge(app: &PhotocraftApp, mods: Mods) -> Option<CursorBadge> {
+pub(crate) fn quick_selection_badge(app: &GenPhotoApp, mods: Mods) -> Option<CursorBadge> {
     if app.ui.tool == Tool::SelectionBrush {
         let subtract = crate::retouch_ui::selection_brush_subtracts(app) != mods.alt;
         return Some(if subtract { CursorBadge::Subtract } else { CursorBadge::Add });
@@ -133,7 +133,7 @@ pub(crate) const MAGIC_ERASER_HOTSPOT: egui::Vec2 = egui::vec2(4.6, 18.4);
 /// one; Precise Other Cursors (or Caps Lock, `precise`) the crosshair. `mods` and `at` are the
 /// press's while a drag runs, so the arrow does not flicker under an ⌥-drag: the components move
 /// away from the pointer only on release.
-pub(crate) fn path_selection_cursor(app: &PhotocraftApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
+pub(crate) fn path_selection_cursor(app: &GenPhotoApp, mods: Mods, at: Option<[f64; 2]>, precise: bool) -> Cursor {
     if precise {
         return Cursor::Painted(PaintedCursor::Crosshair);
     }
@@ -162,7 +162,7 @@ pub(super) fn shape_alt_sets_fill(tool: Tool) -> bool {
 /// Whether an Alt press samples the foreground and Fill for a shape tool. Sampling requires Shape
 /// mode, no active shape layer, and a sampleable pixel. The Star keeps Shift+Alt for drawing a
 /// constrained shape from the centre. Control+Alt is excluded, as in [`alt_samples`].
-pub(crate) fn shape_alt_samples(app: &mut PhotocraftApp, mods: Mods, x: f64, y: f64) -> bool {
+pub(crate) fn shape_alt_samples(app: &mut GenPhotoApp, mods: Mods, x: f64, y: f64) -> bool {
     mods.alt
         && !mods.ctrl
         && (!mods.shift || app.ui.tool != Tool::Star)
@@ -180,8 +180,8 @@ pub(crate) fn alt_loads_mixer(tool: Tool, mods: craft::keymap::Mods) -> bool {
 /// Whether the painting tool shows the not-allowed cursor for its current target. The Color
 /// Replacement tool shows it on a locked layer, group or artboard (#17761, #17788) and on a target
 /// it refuses (#17784).
-pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
-    use photocraft_doc::LayerContent;
+pub(super) fn paint_cursor_blocked(app: &GenPhotoApp) -> bool {
+    use genphoto_doc::LayerContent;
 
     let tool = app.ui.tool;
     // These tools need a raster layer when painting the content of a Smart Object or fill layer
@@ -203,8 +203,8 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
             | Tool::MagicEraser
             | Tool::ColorReplacement
     ) && let Some(state) = app.session.active()
-        && state.doc.mode == photocraft_doc::ColorMode::Rgb
-        && state.doc.depth == photocraft_color::SampleType::U8
+        && state.doc.mode == genphoto_doc::ColorMode::Rgb
+        && state.doc.depth == genphoto_color::SampleType::U8
         && let Some(path) = state.active_layer.and_then(|id| state.doc.layers.index().path(id))
         && state.doc.layer_at(path).is_some_and(|layer| matches!(layer.content, LayerContent::Smart(_) | LayerContent::Fill(_)))
         && state.doc.shown_at(path)
@@ -214,12 +214,12 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
         return true;
     }
     if tool == Tool::ArtHistoryBrush {
-        return app.session.active().is_some_and(|state| matches!(state.doc.mode, photocraft_color::ColorMode::Indexed | photocraft_color::ColorMode::Bitmap));
+        return app.session.active().is_some_and(|state| matches!(state.doc.mode, genphoto_color::ColorMode::Indexed | genphoto_color::ColorMode::Bitmap));
     }
     if tool == Tool::HistoryBrush {
-        use photocraft_color::{ColorMode, SampleType};
-        use photocraft_engine::channel_cmds::{Target, read_target_surface, target_of};
-        use photocraft_engine::history_source::{checked_source, same_mode_and_depth};
+        use genphoto_color::{ColorMode, SampleType};
+        use genphoto_engine::channel_cmds::{Target, read_target_surface, target_of};
+        use genphoto_engine::history_source::{checked_source, same_mode_and_depth};
 
         let Some(state) = app.session.active() else { return false };
         if (state.doc.mode, state.doc.depth) != (ColorMode::Rgb, SampleType::U8) {
@@ -253,12 +253,12 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
     if tool == Tool::BackgroundEraser {
         let Some(state) = app.session.active() else { return false };
         let target = super::paint_target(app);
-        let single = if state.doc.mode == photocraft_doc::ColorMode::Rgb {
+        let single = if state.doc.mode == genphoto_doc::ColorMode::Rgb {
             matches!(target.as_str(), Some("mask" | "quickMask")) || target.get("channel").is_some()
         } else {
             target.as_str() == Some("mask") && !crate::adjustment_layer_active(state)
         };
-        let wide = target.as_str() == Some("pixels") && state.doc.depth == photocraft_color::SampleType::F32;
+        let wide = target.as_str() == Some("pixels") && state.doc.depth == genphoto_color::SampleType::F32;
         return single || wide;
     }
     // The Magic Eraser refuses a pixel, adjustment or fill layer's mask, an alpha channel alone and
@@ -267,7 +267,7 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
     // were not and keep the icon.
     if tool == Tool::MagicEraser {
         let Some(state) = app.session.active() else { return false };
-        if state.doc.mode != photocraft_doc::ColorMode::Rgb {
+        if state.doc.mode != genphoto_doc::ColorMode::Rgb {
             return false;
         }
         let target = super::paint_target(app);
@@ -288,7 +288,7 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
     // adjustment or fill (#19627) layer's mask, an alpha channel, the Quick Mask, one colour channel alone and a
     // smart object. Two colour channels, a group's mask, a disabled mask and a hidden or locked
     // layer were not measured and keep the tip; a vector-mask-only layer paints its pixels.
-    if tool == Tool::ColorReplacement && state.doc.mode == photocraft_doc::ColorMode::Rgb {
+    if tool == Tool::ColorReplacement && state.doc.mode == genphoto_doc::ColorMode::Rgb {
         let locks = state.doc.locks_at(path);
         let settled = state.doc.shown_at(path) && !locks.all && !locks.pixels;
         let target = super::paint_target(app);
@@ -301,7 +301,7 @@ pub(super) fn paint_cursor_blocked(app: &PhotocraftApp) -> bool {
             }
             Some(name) => settled && name == "pixels" && matches!(layer.content, LayerContent::Smart(_)),
             None if target.get("channel").is_some() => true,
-            None => settled && photocraft_engine::color_channels::selected(&app.session).is_some_and(|colors| colors.len() == 1),
+            None => settled && genphoto_engine::color_channels::selected(&app.session).is_some_and(|colors| colors.len() == 1),
         };
         if refused {
             return true;

@@ -1,5 +1,5 @@
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{ControlNet, ControlNetParams, InspectNetParams, InspectNetReply, NetCheckParams, NetCheckReply};
 use crate::Session;

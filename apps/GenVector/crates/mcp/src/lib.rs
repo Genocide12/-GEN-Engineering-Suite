@@ -1,21 +1,21 @@
-//! VectorCraft's MCP server.
+//! GenVector's MCP server.
 //!
 //! [Model Context Protocol](https://modelcontextprotocol.io) over stdio: newline-delimited
-//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes VectorCraft as a set of MCP
+//! JSON-RPC 2.0, hand-written (no async runtime). The server exposes GenVector as a set of MCP
 //! tools and resources and forwards everything to a [`Backend`]:
 //!
-//! - [`agents::LiveBackend`] (plain `vectorcraft-cli mcp`) sends each call to the open window
-//!   while the person lets agents use VectorCraft (its own “Let AI agents use this window”, or the ArtCraft Launcher's
+//! - [`agents::LiveBackend`] (plain `genvector-cli mcp`) sends each call to the open window
+//!   while the person lets agents use GenVector (its own “Let AI agents use this window”, or the GenArt Launcher's
 //!   switch with the suite's `AI-MCP` flag), through the connection file
 //!   the window publishes ([`agents::Window`]). While agents may not use it, calls go to a
-//!   [`Headless`] session; while they may but VectorCraft is closed, the closed-app choice of
+//!   [`Headless`] session; while they may but GenVector is closed, the closed-app choice of
 //!   Preferences › AI Integrations (or `--when-closed`) starts the app, uses a headless session in
 //!   the agent folders, or answers with an error.
 //! - [`Remote`] talks to a running desktop app through its loopback JSON-lines control channel
-//!   (`vectorcraft --control 7979`, `vectorcraft-cli mcp --connect`, deprecated): one
+//!   (`genvector --control 7979`, `genvector-cli mcp --connect`, deprecated): one
 //!   `{"id","method","params"}` line in, one `{"id","ok","result"|"error"}` line out.
-//! - [`Headless`] hosts an in-process [`vectorcraft_engine::Session`] and implements the same
-//!   control-channel method names itself (rendering screenshots with `vectorcraft-render`), so agents
+//! - [`Headless`] hosts an in-process [`genvector_engine::Session`] and implements the same
+//!   control-channel method names itself (rendering screenshots with `genvector-render`), so agents
 //!   can draw and look at the result without a window.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).

@@ -1,6 +1,6 @@
 //! A soft rectangular light of the built-in environments
 
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// A soft rectangular light: azimuth/elevation center (degrees), half sizes (degrees)
 pub(crate) struct SoftBox {

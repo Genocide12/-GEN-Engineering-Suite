@@ -12,11 +12,11 @@ fn mask_type_prop_inspects_and_undoes() {
     let r = id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap()["id"]).unwrap();
     s.execute("object.mask", &json!({"ids": [m, r]})).unwrap();
     s.execute("node.set", &json!({"id": m, "props": {"maskType": "luminance"}})).unwrap();
-    assert_eq!(s.doc().unwrap().node(m).unwrap().mask_type, figcraft_doc::MaskType::Luminance);
+    assert_eq!(s.doc().unwrap().node(m).unwrap().mask_type, genfig_doc::MaskType::Luminance);
     let v = s.execute("node.get", &json!({"id": m})).unwrap();
     assert_eq!(v["maskType"], json!("luminance"), "{v}");
     s.undo().unwrap();
-    assert_eq!(s.doc().unwrap().node(m).unwrap().mask_type, figcraft_doc::MaskType::Alpha);
+    assert_eq!(s.doc().unwrap().node(m).unwrap().mask_type, genfig_doc::MaskType::Alpha);
     for bad in [json!("sparkly"), json!(3), json!(null)] {
         assert!(s.execute("node.set", &json!({"id": m, "props": {"maskType": bad}})).is_err());
     }
@@ -64,7 +64,7 @@ fn shown_mask_inside_a_mask_picks(opacity: f64) {
     s.execute("object.mask", &json!({"ids": [g, green]})).unwrap();
     // At x = 80 the rectangle is masked out of the mask group: nothing shows the green there.
     for (x, shows) in [(10.0, opacity > 0.0), (80.0, false)] {
-        let hit = s.doc().unwrap().hit_test(page, figcraft_geom::Point::new(x, 50.0), 0.0, None);
+        let hit = s.doc().unwrap().hit_test(page, genfig_geom::Point::new(x, 50.0), 0.0, None);
         assert_eq!(hit == Some(green), shows, "opacity {opacity}, x = {x}: {hit:?}");
         let layers = s.execute("select.layersAt", &json!({"x": x, "y": 50})).unwrap();
         let picked = layers["layers"].as_array().unwrap().iter().any(|l| id_of(&l["id"]) == Some(green));

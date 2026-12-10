@@ -1,15 +1,15 @@
 //! Helpers shared by the Move tool's lock tests (#18131, #18138): a document with the Move tool
 //! picked, locks set directly and the alerts a refused move leaves open.
 
-use photocraft_doc::{LayerId, Locks};
+use genphoto_doc::{LayerId, Locks};
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::Tool;
 
 /// A new document made by `file.new` with `args`, the Move tool picked with Auto-Select and snapping off.
-pub(super) fn move_app(args: Value) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+pub(super) fn move_app(args: Value) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", args).unwrap();
     app.sync_views();
     app.ui.tool = Tool::Move;
@@ -18,7 +18,7 @@ pub(super) fn move_app(args: Value) -> Box<PhotocraftApp> {
     app
 }
 
-pub(super) fn set_locks(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut Locks)) {
+pub(super) fn set_locks(app: &mut GenPhotoApp, id: LayerId, f: impl Fn(&mut Locks)) {
     app.session
         .edit("lock", |doc, _| {
             f(&mut doc.layer_mut(id).unwrap().locks);
@@ -28,7 +28,7 @@ pub(super) fn set_locks(app: &mut PhotocraftApp, id: LayerId, f: impl Fn(&mut Lo
 }
 
 /// The messages of the alerts left open, which are then closed.
-pub(super) fn alerts(app: &mut PhotocraftApp) -> Vec<String> {
+pub(super) fn alerts(app: &mut GenPhotoApp) -> Vec<String> {
     use craft::ui::dialog::StackDialog;
     let ctx = app.ctx().clone();
     let dialogs = &mut app.framework.dialogs;

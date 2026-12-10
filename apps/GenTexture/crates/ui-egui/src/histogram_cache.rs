@@ -4,7 +4,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use texturecraft_engine::{HistogramInput, HistogramRequest, OverviewSnapshot, PanelHistogram, Session};
+use gentexture_engine::{HistogramInput, HistogramRequest, OverviewSnapshot, PanelHistogram, Session};
 
 #[cfg(test)]
 pub(crate) const HISTOGRAM_BUCKETS: usize = 64;
@@ -30,7 +30,7 @@ type HistogramSchedule = ();
 
 #[cfg(not(target_arch = "wasm32"))]
 fn schedule_count(count: impl FnOnce() + Send + 'static) -> Result<HistogramSchedule, String> {
-    std::thread::Builder::new().name("texturecraft-histogram".into()).spawn(count).map(|_| ()).map_err(|error| error.to_string())
+    std::thread::Builder::new().name("gentexture-histogram".into()).spawn(count).map(|_| ()).map_err(|error| error.to_string())
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -42,7 +42,7 @@ fn schedule_count(count: impl FnOnce() + 'static) -> Result<HistogramSchedule, S
 mod tests {
     use super::*;
     use serde_json::json;
-    use texturecraft_engine::{
+    use gentexture_engine::{
         core::{Channel, LayerId},
         execute,
         geom::primitives,

@@ -1,18 +1,18 @@
-//! # texturecraft-automation
+//! # gentexture-automation
 //!
 //! Agent-facing automation, L4 (no UI toolkit):
 //!
-//! * [`TexturecraftMcp`]: an MCP server (official `rmcp` SDK). Headless mode drives an in-process
+//! * [`GenTextureMcp`]: an MCP server (official `rmcp` SDK). Headless mode drives an in-process
 //!   [`Headless`] session; bridge mode forwards to a running desktop app over the JSON-lines
 //!   control channel (`docs/control-protocol.md`).
-//! * [`Headless`]: a [`texturecraft_engine::Session`] plus file I/O through an
+//! * [`Headless`]: a [`gentexture_engine::Session`] plus file I/O through an
 //!   [`AuthorizedWorkspace`] and windowless GPU renders. Shared by the MCP server, the RPC server
-//!   and `texturecraft-cli`.
+//!   and `gentexture-cli`.
 //! * [`rpc`]: the control channel's methods (plus `render`) over stdio or loopback TCP, used by
-//!   `texturecraft-cli serve`.
+//!   `gentexture-cli serve`.
 //! * [`BridgeClient`]: the client side of the app's control channel.
-//! * [`agents`] and [`live`]: agents in the open window through the ArtCraft Launcher's switch;
-//!   plain `texturecraft-cli mcp` finds the window by itself.
+//! * [`agents`] and [`live`]: agents in the open window through the GenArt Launcher's switch;
+//!   plain `gentexture-cli mcp` finds the window by itself.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -32,7 +32,7 @@ pub mod workspace;
 pub use bridge::BridgeClient;
 pub use desktop_prefs::DesktopPrefs;
 pub use headless::{Filesystem, Headless, RenderOptions};
-pub use server::{Backend, TexturecraftMcp};
+pub use server::{Backend, GenTextureMcp};
 pub use workspace::AuthorizedWorkspace;
 
 #[derive(Debug, thiserror::Error)]
@@ -42,7 +42,7 @@ pub enum AutomationError {
     #[error("I/O: {0}")]
     Io(String),
     #[error(transparent)]
-    Engine(#[from] texturecraft_engine::EngineError),
+    Engine(#[from] gentexture_engine::EngineError),
     #[error("bridge: {0}")]
     Bridge(String),
     #[error("app: {0}")]

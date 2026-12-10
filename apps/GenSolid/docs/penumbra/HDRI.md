@@ -1,6 +1,6 @@
 # HDRI lighting and reflections
 
-Penumbra accepts the existing SolidCraft HDR source as a captured,
+Penumbra accepts the existing GenSolid HDR source as a captured,
 color-validated environment. Library choice, source rotation and intensity
 stay in the existing editor and saved input contract. No conflicting constant
 environment is added on top of a captured HDRI; absent explicit fixtures, the
@@ -38,7 +38,7 @@ the entire raw EXR bit-identical. The gallery comparison is a separate
 720×432, 192 spp hardware capture; the background was flattened for display.
 
 ```sh
-cargo run -p solidcraft-gpu --example penumbra_hdri -- \
+cargo run -p gensolid-gpu --example penumbra_hdri -- \
   assets/render/starter/environments/exports/neutral-side-softbox.hdr /tmp/penumbra-hdri
 python tools/penumbra/checks/check_hdri.py /tmp/penumbra-hdri
 ```

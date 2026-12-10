@@ -1,7 +1,7 @@
 //! Arrange: align, distribute, tidy, z-order, flips, rotations and numeric transforms.
 
-use figcraft_doc::{Document, EffectKind, LetterSpacing, LineHeight, Node, NodeId, NodeKind, Sizing, TextAutoResize, TextStyle};
-use figcraft_geom::{Affine, Point, Rect};
+use genfig_doc::{Document, EffectKind, LetterSpacing, LineHeight, Node, NodeId, NodeKind, Sizing, TextAutoResize, TextStyle};
+use genfig_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
 
 use super::edit::{roots, z_sorted};
@@ -206,7 +206,7 @@ pub fn move_world(doc: &mut Document, id: NodeId, dx: f64, dy: f64) -> Result<()
 
 pub fn rotate_world(doc: &mut Document, id: NodeId, pivot: Point, deg: f64) -> Result<()> {
     let world = doc.world_transform(id);
-    let nw = figcraft_geom::rotate_about(world, pivot, deg);
+    let nw = genfig_geom::rotate_about(world, pivot, deg);
     doc.set_world_transform(id, nw)?;
     Ok(())
 }
@@ -434,7 +434,7 @@ fn flip(s: &mut Session, p: &Value, horizontal: bool) -> Result<Value> {
 }
 
 fn rotate_by(s: &mut Session, p: &Value, deg: f64) -> Result<Value> {
-    if let Some(r) = crate::vectoredit::transform::transform_in_edit_mode(s, p, |b| figcraft_geom::rotate_about(Affine::IDENTITY, b.center(), deg)) {
+    if let Some(r) = crate::vectoredit::transform::transform_in_edit_mode(s, p, |b| genfig_geom::rotate_about(Affine::IDENTITY, b.center(), deg)) {
         return r;
     }
     let ids = req_targets("rotate", s, p)?;
@@ -525,10 +525,10 @@ pub fn scale_node(doc: &mut Document, id: NodeId, k: f64) -> Result<()> {
     // An instance inside another instance of the subtree is covered by the outer factor through
     // `scale_of`'s product (#2090); only an instance with no instance above it, up to `id`, takes k.
     let covered = covered_by_instance(doc, &sub, id);
-    let tiles = |paints: &mut Vec<figcraft_color::Paint>| {
+    let tiles = |paints: &mut Vec<genfig_color::Paint>| {
         for p in paints {
-            if let figcraft_color::PaintKind::Image(img) = &mut p.kind
-                && img.scale_mode == figcraft_color::ImageScaleMode::Tile
+            if let genfig_color::PaintKind::Image(img) = &mut p.kind
+                && img.scale_mode == genfig_color::ImageScaleMode::Tile
             {
                 img.scale *= k;
                 // The grid's start scales too; its axes turn as they did.
@@ -591,11 +591,11 @@ pub fn scale_node(doc: &mut Document, id: NodeId, k: f64) -> Result<()> {
                 EffectKind::Glass(g) => {
                     g.depth *= k;
                     // From the frost it draws with (an older file's past 100 draws at 100).
-                    g.frost = (g.sanitized().frost * k).min(figcraft_doc::Glass::MAX_FROST);
+                    g.frost = (g.sanitized().frost * k).min(genfig_doc::Glass::MAX_FROST);
                 }
                 EffectKind::Shader(s) => {
                     // From the period it draws with (a stored one past the range draws at its end).
-                    let (lo, hi) = figcraft_doc::Shader::SCALE_RANGE;
+                    let (lo, hi) = genfig_doc::Shader::SCALE_RANGE;
                     s.scale = (s.sanitized().scale * k).clamp(lo, hi);
                 }
             }

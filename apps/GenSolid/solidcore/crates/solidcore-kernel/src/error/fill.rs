@@ -1,6 +1,6 @@
 //! Why a channel fill (`crate::prism::fill`) is refused, in solidcore's terms.
 //!
-//! Not upstream: SolidCraft's own (#15132, #18500). These say why a fill cannot be built as
+//! Not upstream: GenSolid's own (#15132, #18500). These say why a fill cannot be built as
 //! asked. Where a smaller one builds, the failure's [`Fit`](super::Fit) names it. Bad input
 //! (walls that are not lines and arcs, sizes that are not positive) stays
 //! [`SolidError::InvalidInput`](super::SolidError::InvalidInput).

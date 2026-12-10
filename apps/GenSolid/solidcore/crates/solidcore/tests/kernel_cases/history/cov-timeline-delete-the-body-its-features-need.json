@@ -68,7 +68,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "timeline.delete of the block the round and the notch are made on",
   "why_not": [

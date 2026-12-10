@@ -191,9 +191,9 @@ pub fn envelope_ink(t: &TextObject, m: Affine, projection: Option<(craft_geom::H
 }
 
 /// Make envelopes map type from [`envelope_ink`], measured again when the fonts or the hyphenation
-/// exceptions change (the first registration stays, see `vectorcraft_doc::live::set_type_ink`).
+/// exceptions change (the first registration stays, see `genvector_doc::live::set_type_ink`).
 pub fn register_envelope_ink() {
-    vectorcraft_doc::live::set_type_ink(envelope_ink, layout_inputs);
+    genvector_doc::live::set_type_ink(envelope_ink, layout_inputs);
 }
 
 /// A number that changes when the fonts ([`FontDb::generation`]) or the hyphenation exceptions
@@ -545,8 +545,8 @@ fn layout_runs(db: &FontDb, t: &TextObject, opts: &LayoutOptions, set: Option<&T
         TextKind::Point => flow(&mut cx, &paras, t, None),
         TextKind::Area { frame } => {
             let to_lines = line_xf.inverse();
-            let wrap: Vec<vectorcraft_doc::WrapShape> = if vertical {
-                t.wrap.iter().map(|w| vectorcraft_doc::WrapShape { path: w.path.transformed(to_lines), ..w.clone() }).collect()
+            let wrap: Vec<genvector_doc::WrapShape> = if vertical {
+                t.wrap.iter().map(|w| genvector_doc::WrapShape { path: w.path.transformed(to_lines), ..w.clone() }).collect()
             } else {
                 t.wrap.clone()
             };

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=GenEffect
+GenericName=Motion Graphics Editor
+Comment=Motion graphics and visual effects compositor
+Exec=geneffect %F
+TryExec=geneffect
+Icon=ai.storyteller.geneffect
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.geneffect
+Categories=AudioVideo;Video;Graphics;2DGraphics;
+Keywords=motion;graphics;animation;compositor;effects;keyframe;vfx;

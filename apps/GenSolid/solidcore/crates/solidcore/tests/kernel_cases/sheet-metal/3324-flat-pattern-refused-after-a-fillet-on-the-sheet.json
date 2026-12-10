@@ -9,9 +9,9 @@
     "refusal": "the flat pattern of `Body1` can't include Fillet1, which changed the body after its sheet metal features",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#3324",
-      "tangency-labs/solidcraft#3325",
-      "tangency-labs/solidcraft#3418"
+      "tangency-labs/gensolid#3324",
+      "tangency-labs/gensolid#3325",
+      "tangency-labs/gensolid#3418"
     ],
     "what": "a fillet on a sheet metal corner changes the body but not its sheet model, so the flat pattern would be a sharp rectangle: it must refuse"
   },
@@ -30,9 +30,9 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3324",
-    "tangency-labs/solidcraft#3325",
-    "tangency-labs/solidcraft#3418"
+    "tangency-labs/gensolid#3324",
+    "tangency-labs/gensolid#3325",
+    "tangency-labs/gensolid#3418"
   ],
   "traced_ops": [
     "copy",
@@ -43,6 +43,6 @@
   "ungraded": [],
   "what": "a fillet on a sheet metal corner changes the body but not its sheet model, so the flat pattern would be a sharp rectangle: it must refuse",
   "why_not": [
-    "the failure is SolidCraft's, not a kernel operation's: step 7 (sheet.flat_pattern): not supported yet: the flat pattern of `Body1` can't include Fillet1, which changed the body after its sheet metal features, so the flat pattern, DXF and bend table would not match the part; remove or suppress Fillet1, or make that shape with sheet metal features"
+    "the failure is GenSolid's, not a kernel operation's: step 7 (sheet.flat_pattern): not supported yet: the flat pattern of `Body1` can't include Fillet1, which changed the body after its sheet metal features, so the flat pattern, DXF and bend table would not match the part; remove or suppress Fillet1, or make that shape with sheet metal features"
   ]
 }

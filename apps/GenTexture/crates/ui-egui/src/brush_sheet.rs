@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use egui::{Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, vec2};
 use serde_json::json;
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::paint::{Alignment, BrushSettings, StampBlending};
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::paint::{Alignment, BrushSettings, StampBlending};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::brush_pictures::{alignment_picture, dial_ring, jitter_image, stamp_image};
 use crate::brush_stroke_preview::BrushStrokePreview;
 use crate::fill_pictures::backface_picture;
@@ -51,7 +51,7 @@ const PRESETS_WIDTH: f32 = 230.0;
 const PRESETS_MAX_HEIGHT: f32 = 380.0;
 
 /// The Brush section under its caption, whose ≡ button `menu` opens the brush presets
-pub(crate) fn brush_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, menu: Option<Response>) {
+pub(crate) fn brush_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, menu: Option<Response>) {
     if let Some(menu) = menu {
         brush_presets_popover(app, sheet.ui, menu);
     }
@@ -232,7 +232,7 @@ fn pen_percent_slider(sheet: &mut PropertySheet<'_>, label: &str, fraction: &mut
 }
 
 /// The brush presets, listed under the Brush caption's ≡ button
-fn brush_presets_popover(app: &mut TextureCraftApp, ui: &Ui, menu: Response) {
+fn brush_presets_popover(app: &mut GenTextureApp, ui: &Ui, menu: Response) {
     menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Brush presets")));
     let menu = menu.on_hover_text(tr("Brush presets"));
     let popup_id = ui.make_persistent_id("brush_presets_popup");
@@ -244,7 +244,7 @@ fn brush_presets_popover(app: &mut TextureCraftApp, ui: &Ui, menu: Response) {
         ui.set_min_width(PRESETS_WIDTH);
         egui::ScrollArea::vertical().max_height(PRESETS_MAX_HEIGHT).show(ui, |ui| {
             let mut category = "";
-            for preset in texturecraft_engine::paint::presets::PRESETS.iter() {
+            for preset in gentexture_engine::paint::presets::PRESETS.iter() {
                 if preset.category != category {
                     category = preset.category;
                     ui.label(caption(category));

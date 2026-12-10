@@ -1,15 +1,15 @@
-"""What a pull request's Windows legs skip (.github/workflows/ci.yml): photocraft-gpu's tests, and the
+"""What a pull request's Windows legs skip (.github/workflows/ci.yml): genphoto-gpu's tests, and the
 tests of packages with no platform-specific code.
 
 The Windows runners have no GPU: wgpu renders on WARP, the Direct3D 12 software rasterizer, where
-photocraft-gpu's parity tests take about half of the integration leg's test time (#15247). The Linux
+genphoto-gpu's parity tests take about half of the integration leg's test time (#15247). The Linux
 gate runs them on every pull request, and main runs them on Windows too, so a pull request's Windows
 legs skip them unless the pull request changes something they are built from:
 
-- photocraft-gpu or a workspace package it depends on (any dependency kind, from `cargo metadata`,
+- genphoto-gpu or a workspace package it depends on (any dependency kind, from `cargo metadata`,
   so a new dependency is covered without editing this file);
 - any package's `Cargo.toml`: `cargo test --workspace` unifies features across the members, so a
-  feature turned on in another member's manifest can change how photocraft-gpu's dependencies are
+  feature turned on in another member's manifest can change how genphoto-gpu's dependencies are
   built, and `Cargo.lock` does not record features;
 - any file outside the workspace packages, except the documentation-only paths below. That covers
   the shared build inputs (workspace manifest, lockfile, Cargo and nextest config, this workflow,
@@ -20,7 +20,7 @@ any workspace package it depends on has a changed file, and nothing shared chang
 a file outside the packages that is not documentation). They have no `cfg(windows)`, `cfg(unix)` or
 `cfg(target_os ...)` in their sources, so Windows adds no coverage over the Linux gate for them.
 
-The Linux gate skips by the same rule for every package except photocraft-gpu, whose tests the Linux
+The Linux gate skips by the same rule for every package except genphoto-gpu, whose tests the Linux
 gate runs on every pull request (`--skip-linux`).
 
 A package also counts as changed when a changed file is one its build or tests read from outside its
@@ -33,7 +33,7 @@ audit that walks the tree does) runs its own tests when a file under that read c
 dependents are not selected for that read alone.
 
 Usage:
-  ci-windows-gpu-tests.py BASE               prints `true` (run photocraft-gpu's tests) or `false`.
+  ci-windows-gpu-tests.py BASE               prints `true` (run genphoto-gpu's tests) or `false`.
   ci-windows-gpu-tests.py --skip-neutral BASE  prints the neutral packages to skip, space-separated
                                                (nothing when none).
   ci-windows-gpu-tests.py --skip-linux BASE    prints the packages the Linux gate skips, space-separated
@@ -47,7 +47,7 @@ import re
 import subprocess
 import sys
 
-GPU = 'photocraft-gpu'
+GPU = 'genphoto-gpu'
 
 # Outside every workspace package and never read by a build or a test. Anything else outside the
 # packages counts as related, so an unknown new input runs the tests rather than skipping them.
@@ -58,15 +58,15 @@ UNRELATED_SUFFIXES = ('.md',)
 # `grep -rE 'cfg\(.*(windows|unix|target_os|target_family)'` over each package; the only `cfg` in their
 # manifests is `not(target_arch = "wasm32")`). Add a package only after the same check.
 NEUTRAL = (
-    'photocraft-algo',
-    'photocraft-color',
-    'photocraft-compose',
-    'photocraft-doc',
-    'photocraft-geom',
-    'photocraft-ops',
-    'photocraft-paint',
-    'photocraft-raw',
-    'photocraft-vector',
+    'genphoto-algo',
+    'genphoto-color',
+    'genphoto-compose',
+    'genphoto-doc',
+    'genphoto-geom',
+    'genphoto-ops',
+    'genphoto-paint',
+    'genphoto-raw',
+    'genphoto-vector',
 )
 
 
@@ -187,9 +187,9 @@ def inputs_of(name, deps):
 
 
 def gpu_inputs(packages):
-    """The workspace packages photocraft-gpu is built from (itself included).
+    """The workspace packages genphoto-gpu is built from (itself included).
 
-    `packages` is `cargo metadata`'s `packages` list. Raises ValueError when photocraft-gpu is not in
+    `packages` is `cargo metadata`'s `packages` list. Raises ValueError when genphoto-gpu is not in
     the workspace, so a rename cannot silently turn the selection off.
     """
     if GPU not in {p['name'] for p in packages}:
@@ -248,7 +248,7 @@ def neutral_to_skip(changed, packages, root, reads=None):
 
 
 def linux_to_skip(changed, packages, root, reads=None):
-    """Every workspace package but photocraft-gpu whose tests the Linux gate skips for these changed
+    """Every workspace package but genphoto-gpu whose tests the Linux gate skips for these changed
     files, sorted: nothing it depends on (itself included) has a changed file, and nothing shared
     changed."""
     owners = changed_packages(changed, packages, root, reads)
@@ -261,7 +261,7 @@ def linux_to_skip(changed, packages, root, reads=None):
 
 def changed_files(base, cwd=None):
     """The files changed between `base` and HEAD. `--no-renames` lists both sides of a move: by
-    default git names only the destination, so moving a file out of photocraft-gpu would look like a
+    default git names only the destination, so moving a file out of genphoto-gpu would look like a
     change in the package it moved to."""
     if not base or any(c in base for c in '\r\n\0'):
         raise ValueError('expected one Git revision as the base')

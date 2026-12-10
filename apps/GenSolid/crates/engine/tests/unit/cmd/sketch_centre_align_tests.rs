@@ -4,8 +4,8 @@
 //! acceptance criteria the reporter's manual tool path needed.
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_derive::json;
+use gensolid_kernel::api::record::Vec2;
 
 use crate::Session;
 

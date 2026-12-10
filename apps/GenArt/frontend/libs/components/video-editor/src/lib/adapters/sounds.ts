@@ -1,6 +1,6 @@
 // Sounds gallery surface. OpenCut Classic pulls sound effects from a
 // Freesound-backed `/api/sounds/search` endpoint and persists saved
-// sounds via its `storageService`. Artcraft has no equivalent backend
+// sounds via its `storageService`. GenArt has no equivalent backend
 // yet, so we expose a SoundsAdapter and let hosts wire their own
 // search / save / resolve pipelines.
 //

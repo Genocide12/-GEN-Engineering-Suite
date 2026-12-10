@@ -143,7 +143,7 @@ fn extruded_circles_check_the_same_with_and_without_the_shortcuts() {
 }
 
 /// The checks of the bodies at level 2, twice each (a body checked again after an edit
-/// elsewhere, as SolidCraft re-checks), timed, with the shortcuts on or off.
+/// elsewhere, as GenSolid re-checks), timed, with the shortcuts on or off.
 fn time_checks(bodies: &mut [Brep], shortcuts: bool) -> f64 {
     let mut k = kernel(shortcuts);
     let start = Instant::now();

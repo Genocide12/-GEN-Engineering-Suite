@@ -2882,7 +2882,7 @@ impl Surface {
         }
         // the samples only nominate the circle: the whole generatrix is proved on it, a
         // point off it is a witness that it is no arc, and neither is a refusal (no face
-        // is dropped on a sampled arc, solidcraft#17790's review)
+        // is dropped on a sampled arc, gensolid#17790's review)
         match generatrix_on_circle(k, gen, &frame, radius, tol)? {
             OnCircle::Within => {}
             OnCircle::Outside(_) => return Ok(false),
@@ -2976,7 +2976,7 @@ impl Surface {
             });
         }
         // The collapse is decided over the whole generatrix, never from the circle's radius
-        // or one curvature sample (solidcraft#17907's second review): the profile must keep
+        // or one curvature sample (gensolid#17907's second review): the profile must keep
         // off the axis and bend to one side all along (so the side read here holds
         // everywhere), and its radius of curvature less the offset must be below `tol` at
         // every point, or at least `tol` at every point ([`meridian_collapse`]: a tilted
@@ -4109,7 +4109,7 @@ pub(crate) fn convert_domain_from_nurbs_to_step_with(
 /// The fraction of the domain, in `u` and in `v`, a step of `CoverCoincidentSurface`'s
 /// drops may cover before [`crossed_seam_or_pole`] calls it a crossing of a seam or a pole
 /// (`sdMaxStepRatio`, local to `sm_CrossedSeamOrPole` upstream; at file scope in the
-/// SolidCraft fork, tangency-labs/smlib@16bf1cb, so WR-599's seam-jump test reads the
+/// GenSolid fork, tangency-labs/smlib@16bf1cb, so WR-599's seam-jump test reads the
 /// same limit).
 pub(crate) const MAX_STEP_RATIO: f64 = 0.4;
 
@@ -5184,7 +5184,7 @@ fn is_exact_circle(gen: &Curve) -> bool {
 /// The curvature vector, at `point`, of the profile of a surface of revolution about the
 /// axis through `axis_point` along `axis` (the curve its generatrix traces in the
 /// half-plane through the axis and `point`), from the generatrix's first and second
-/// derivatives `d1` and `d2` there. Not upstream (solidcraft#18018's review: the side was
+/// derivatives `d1` and `d2` there. Not upstream (gensolid#18018's review: the side was
 /// read from the generatrix's own curvature, which is not the profile's off a plane through
 /// the axis). With `Y = point - foot` (the foot as [`axis_foot`]), `z = a . Y`, the radial
 /// part `R = Y - a z` and `rho = |R|`: `rho' = e . d1` (`e = R / rho`), `rho'' = (R . d2 +

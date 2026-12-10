@@ -428,7 +428,7 @@ fn log_version() -> String {
     format!("{} ({})", reported_version(), option_env!("GENCAD_BUILD_SHA").unwrap_or("dev"))
 }
 
-/// Agents in the open window: while the ArtCraft Launcher's switch (Settings › AI agents) names
+/// Agents in the open window: while the GenArt Launcher's switch (Settings › AI agents) names
 /// GenCAD, the agent link serves the control channel for `gencad-cli mcp` and publishes
 /// `agent-connection.json` in the settings folder (`gencad_ui_egui::agents`). `--control` manages
 /// its own server for the whole run instead. A Nightly build is not the app the launcher's switch
@@ -466,7 +466,7 @@ fn initialize_nightly_process_identity() -> Result<(), process_identity::Identit
 /// Whether a refusal may also open a native message box. Standard error always carries the reason;
 /// this only adds a box where one renders without the app's event loop. Never on macOS: rfd's alert
 /// there needs the AppKit run loop this start has not reached, so a refused nightly launch hung in
-/// an invisible modal instead of exiting (GridCraft Mac smoke, 2026-11-26).
+/// an invisible modal instead of exiting (GenGrid Mac smoke, 2026-11-26).
 fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, macos: bool) -> bool {
     build_flavor::needs_native_error(flavor, desktop_session) && !macos
 }

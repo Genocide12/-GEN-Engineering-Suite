@@ -2,27 +2,27 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::materials::{brush_values, find};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::materials::{brush_values, find};
+use gentexture_ui_egui::GenTextureApp;
 
 /// The shelf's Materials and Smart materials types
 const MATERIALS_TYPE: usize = 0;
 const SMART_TYPE: usize = 1;
 
 /// The sample project with the shelf on type `tab`, filtered to `label`
-fn shelf(tab: usize, label: &str) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn shelf(tab: usize, label: &str) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1920.0, 1032.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = tab;
     harness.state_mut().ui.shelf_filter = label.to_lowercase();
     harness.run_steps(4);
     harness
 }
 
-fn stack_sizes(harness: &Harness<'_, TextureCraftApp>) -> Vec<usize> {
+fn stack_sizes(harness: &Harness<'_, GenTextureApp>) -> Vec<usize> {
     harness.state().session.doc.project.texture_sets.iter().map(|set| set.stack.len()).collect()
 }
 
@@ -31,7 +31,7 @@ fn a_click_on_a_simple_material_sets_the_brush_material_and_adds_no_layer() {
     let label = find("gold_polished").unwrap().label;
     let mut harness = shelf(MATERIALS_TYPE, label);
     let (stacks, history, values) = (stack_sizes(&harness), harness.state().session.history_labels(), harness.state().session.tool.values.clone());
-    assert_ne!(values[&texturecraft_engine::core::Channel::Metallic], [1.0; 3], "the brush starts non-metallic");
+    assert_ne!(values[&gentexture_engine::core::Channel::Metallic], [1.0; 3], "the brush starts non-metallic");
 
     harness.get_all_by_label(label).next().unwrap().click();
     harness.run_steps(3);

@@ -2,8 +2,8 @@
 //! rendered frame's full range, without the HDR step, so viewer exposure, Compand / Tone Map and
 //! the display colour run on it in the display pass (`crate::display_gpu`), in that order.
 
-use effectcraft_engine::render::Image;
-use effectcraft_engine::viewer::{DisplayPass, FrameEncoding};
+use geneffect_engine::render::Image;
+use geneffect_engine::viewer::{DisplayPass, FrameEncoding};
 use half::f16;
 use half::slice::{HalfBitsSliceExt, HalfFloatSliceExt};
 use rayon::prelude::*;

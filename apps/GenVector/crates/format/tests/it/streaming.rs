@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::io::{Read, Write};
 
 use craft_geom::Affine;
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_format::{BLOB_MAGIC, FormatError, INLINE_MAX, MAX_BLOB, SaveOptions, load, load_file, pdf_content, preview, save_to, save_with};
+use genvector_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use genvector_format::{BLOB_MAGIC, FormatError, INLINE_MAX, MAX_BLOB, SaveOptions, load, load_file, pdf_content, preview, save_to, save_with};
 
 /// A document showing images `(key, mime, len)`.
 fn doc_with(images: &[(&str, &str, usize)]) -> Document {

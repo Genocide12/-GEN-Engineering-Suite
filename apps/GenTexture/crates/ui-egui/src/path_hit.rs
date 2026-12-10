@@ -1,7 +1,7 @@
 //! What a pointer position in a view is over, for the Path tool
 
 use egui::Pos2;
-use texturecraft_engine::core::LayerId;
+use gentexture_engine::core::LayerId;
 
 /// What a pointer position in a view is over, for the Path tool
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use texturecraft_paint::alphas::{self, LibraryAlpha};
+use gentexture_paint::alphas::{self, LibraryAlpha};
 
 use crate::resource_cmds::decoded;
 use crate::{EngineError, Result, Session};
@@ -16,7 +16,7 @@ const SUPERSAMPLING: usize = 2;
 
 /// The resource name a library alpha takes in a project
 pub fn resource_name(alpha: &LibraryAlpha) -> String {
-    texturecraft_formats::sanitize_resource_name(&format!("{PREFIX}{}{EXTENSION}", alpha.id))
+    gentexture_formats::sanitize_resource_name(&format!("{PREFIX}{}{EXTENSION}", alpha.id))
 }
 
 /// Matches a reserved library name, including numbered alternatives for projects with a pre-existing import.
@@ -46,7 +46,7 @@ impl Session {
         }
 
         let bytes = png(alpha)?;
-        let image = texturecraft_formats::decode_image(&bytes).map_err(|error| EngineError::Other(format!("{name}: {error}")))?;
+        let image = gentexture_formats::decode_image(&bytes).map_err(|error| EngineError::Other(format!("{name}: {error}")))?;
 
         self.doc.resources.insert(name.clone(), Arc::new(bytes));
         self.images.insert(name.clone(), decoded(image));
@@ -57,7 +57,7 @@ impl Session {
 }
 
 /// Recognize legacy generated pixels without treating a same-named import as a library picture.
-pub(crate) fn matches_saved_picture(name: &str, image: &texturecraft_formats::DecodedImage) -> bool {
+pub(crate) fn matches_saved_picture(name: &str, image: &gentexture_formats::DecodedImage) -> bool {
     let Some(alpha) = library_alpha_of(name) else { return false };
     if image.width as usize != alphas::BASE || image.height as usize != alphas::BASE || !image.srgb {
         return false;
@@ -66,7 +66,7 @@ pub(crate) fn matches_saved_picture(name: &str, image: &texturecraft_formats::De
     let samples = alpha.render(alphas::BASE, SUPERSAMPLING);
     samples.len() == image.rgba.len()
         && samples.into_iter().zip(&image.rgba).all(|(sample, &[red, green, blue, opacity])| {
-            opacity == 1.0 && red == green && red == blue && texturecraft_texel::to_u16(red) == texturecraft_texel::to_u16(sample)
+            opacity == 1.0 && red == green && red == blue && gentexture_texel::to_u16(red) == gentexture_texel::to_u16(sample)
         })
 }
 
@@ -74,7 +74,7 @@ pub(crate) fn matches_saved_picture(name: &str, image: &texturecraft_formats::De
 fn png(alpha: &LibraryAlpha) -> Result<Vec<u8>> {
     let size = alphas::BASE;
     let side = u32::try_from(size).map_err(|_| EngineError::Other("alpha size out of range".into()))?;
-    texturecraft_formats::mcmat::mesh_map_png(side, 1, &alpha.render(size, SUPERSAMPLING))
+    gentexture_formats::mcmat::mesh_map_png(side, 1, &alpha.render(size, SUPERSAMPLING))
         .map_err(|error| EngineError::Other(format!("alpha {}: {error}", alpha.id)))
 }
 

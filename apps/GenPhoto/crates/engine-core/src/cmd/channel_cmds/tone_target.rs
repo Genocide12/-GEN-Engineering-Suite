@@ -100,8 +100,8 @@ mod tests {
     #[test]
     fn review_missing_pixel_layer_does_not_fall_back_to_composite() {
         let mut doc =
-            photocraft_doc::Document::new("Channels", photocraft_geom::Size::new(8, 8), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
-        doc.channels.push(photocraft_doc::AlphaChannel::new("Saved", photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8)));
+            genphoto_doc::Document::new("Channels", genphoto_geom::Size::new(8, 8), genphoto_color::ColorMode::Rgb, genphoto_color::SampleType::U8);
+        doc.channels.push(genphoto_doc::AlphaChannel::new("Saved", genphoto_raster::Surface::new(genphoto_color::PixelFormat::GRAY8)));
         let mut s = crate::session();
         s.add_document(doc, None);
         assert!(resolve_tone_target(&s, false, &json!({"target":"pixels"})).is_err());

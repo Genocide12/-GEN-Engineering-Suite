@@ -11,7 +11,7 @@ use super::{GeneratorError, Package, RefusalKind};
 use crate::Session;
 
 const MANIFEST: &str = r#"
-format = "solidcraft-generator/2"
+format = "gensolid-generator/2"
 id = "metric-t-nut"
 name = "Metric T-nut"
 description = "A fixture generator"
@@ -170,8 +170,8 @@ fn hostile_packages_are_refused_in_words() {
         MANIFEST.replace("model = \"tnut.sc\"", "model = \"../tnut.sc\""),
         MANIFEST.replace("model = \"tnut.sc\"", "model = \"/etc/passwd\""),
         MANIFEST.replace("model = \"tnut.sc\"", "model = \"missing.sc\""),
-        MANIFEST.replace("solidcraft-generator/2", "solidcraft-generator/1"),
-        MANIFEST.replace("solidcraft-generator/2", "solidcraft-generator/9"),
+        MANIFEST.replace("gensolid-generator/2", "gensolid-generator/1"),
+        MANIFEST.replace("gensolid-generator/2", "gensolid-generator/9"),
         MANIFEST.replace("min = 20", "min = 200"),
         MANIFEST.replace("TN-{size}", "TN-{nope}"),
         MANIFEST.replace("row_from = [\"size\"]", "row_from = [\"nope\"]"),
@@ -185,7 +185,7 @@ fn hostile_packages_are_refused_in_words() {
         let dir = nut_package(Some(m.as_str()));
         assert!(Package::load(dir.path()).is_err(), "{m}");
     }
-    let dir = nut_package(Some(MANIFEST.replace("solidcraft-generator/2", "solidcraft-generator/9").as_str()));
+    let dir = nut_package(Some(MANIFEST.replace("gensolid-generator/2", "gensolid-generator/9").as_str()));
     assert!(matches!(Package::load(dir.path()), Err(GeneratorError::NeedsNewer { .. })));
     // x- keys are notes and are ignored.
     let dir = nut_package(Some(format!("x-note = \"hi\"\n{MANIFEST}").as_str()));
@@ -293,7 +293,7 @@ fn table_directory_read_errors_are_not_treated_as_absent_tables() {
 #[test]
 fn printing_an_overlapping_later_template_is_refused() {
     let manifest = r#"
-format = "solidcraft-generator/2"
+format = "gensolid-generator/2"
 id = "overlapping-series"
 name = "Overlapping series"
 model = "tnut.sc"
@@ -315,7 +315,7 @@ fields = { series = "B" }
 #[test]
 fn script_code_template_uses_the_template_that_matched() {
     let manifest = r#"
-format = "solidcraft-generator/2"
+format = "gensolid-generator/2"
 id = "two-series"
 name = "Two series"
 model = "tnut.sc"
@@ -335,7 +335,7 @@ pattern = "B{size: int 1..9}"
 #[test]
 fn decimal_key_provenance_can_refuse_the_selected_row() {
     let manifest = r#"
-format = "solidcraft-generator/2"
+format = "gensolid-generator/2"
 id = "decimal-keys"
 name = "Decimal keys"
 model = "tnut.sc"

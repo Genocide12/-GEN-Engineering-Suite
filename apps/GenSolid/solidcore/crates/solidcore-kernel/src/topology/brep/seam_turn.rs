@@ -472,7 +472,7 @@ pub fn edge_arcs(
     Ok(Some(arcs))
 }
 
-/// Not upstream (solidcraft#20980): edge `e` of `b` as a seam split on a sphere, as
+/// Not upstream (gensolid#20980): edge `e` of `b` as a seam split on a sphere, as
 /// [`seam_split`] reads one on a cone: an edge between two faces, neither of them `open`, on one
 /// closed sphere (the second face's sphere the first's, its centre and radius within the body's
 /// tolerance, the same way out), each bounded without a seam edge of its own, the edge's two

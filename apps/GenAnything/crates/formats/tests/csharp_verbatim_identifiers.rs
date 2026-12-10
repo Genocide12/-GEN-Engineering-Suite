@@ -1,8 +1,8 @@
 //! Regression tests for C# verbatim `@identifier` scanning and metadata reconciliation.
 
-use craft_anything_formats::dotnet::csharp::{reconcile, scan};
-use craft_anything_formats::dotnet::model::PropertyInfo;
-use craft_anything_formats::dotnet::{FieldInfo, Members, MethodInfo, Param, TypeInfo};
+use genanything_formats::dotnet::csharp::{reconcile, scan};
+use genanything_formats::dotnet::model::PropertyInfo;
+use genanything_formats::dotnet::{FieldInfo, Members, MethodInfo, Param, TypeInfo};
 
 /// Construct a minimal metadata method entry for reconciliation checks.
 fn meta_method(name: &str, params: &[&str], ret: &str) -> MethodInfo {

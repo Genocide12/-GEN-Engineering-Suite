@@ -1,17 +1,17 @@
-//! Export textures › file types (texturecraft #672): the reference's file type list, a bit depth
+//! Export textures › file types (gentexture #672): the reference's file type list, a bit depth
 //! list that follows the file type, dithering and "Dilation + diffusion".
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The Export textures window open on SETTINGS
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h.state_mut().ui.windows.export = true;
@@ -19,28 +19,28 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn combo<'a>(h: &'a Harness<'_, TextureCraftApp>, value: &str) -> egui_kittest::Node<'a> {
+fn combo<'a>(h: &'a Harness<'_, GenTextureApp>, value: &str) -> egui_kittest::Node<'a> {
     h.get_all_by_role(egui::Role::ComboBox).find(|c| c.value().as_deref() == Some(value)).unwrap_or_else(|| panic!("no dropdown at {value:?}"))
 }
 
-fn open_combo(h: &mut Harness<'_, TextureCraftApp>, value: &str) {
+fn open_combo(h: &mut Harness<'_, GenTextureApp>, value: &str) {
     combo(h, value).click();
     h.run_steps(4);
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label}")).click();
     h.run_steps(4);
 }
 
 /// Pick file type `name` in the global File type list showing `from`
-fn pick_type(h: &mut Harness<'_, TextureCraftApp>, from: &str, name: &str) {
+fn pick_type(h: &mut Harness<'_, GenTextureApp>, from: &str, name: &str) {
     open_combo(h, from);
     click(h, name);
 }
 
 /// The entries of the open list, top to bottom
-fn entries(h: &Harness<'_, TextureCraftApp>, labels: &[&str]) -> Vec<String> {
+fn entries(h: &Harness<'_, GenTextureApp>, labels: &[&str]) -> Vec<String> {
     let mut found: Vec<(f32, String)> = labels.iter().filter_map(|l| h.query_all_by_label(l).last().map(|n| (n.rect().top(), (*l).to_string()))).collect();
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
     found.into_iter().map(|(_, l)| l).collect()
@@ -140,11 +140,11 @@ fn export_writes_the_chosen_type_and_depth() {
 
 #[test]
 fn an_old_hidden_bit_depth_is_not_exported() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
 
     // Saved by an older build: "From template" with 16 bits

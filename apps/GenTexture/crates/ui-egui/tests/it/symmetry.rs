@@ -4,9 +4,9 @@ use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::{Value, json};
-use texturecraft_engine::Tool;
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::Tool;
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The settings popup's width and its color square's (points)
 const POPUP_WIDTH: f32 = 340.0;
@@ -25,21 +25,21 @@ const WINDOW_SIZE: egui::Vec2 = egui::vec2(1760.0, 960.0);
 /// A point inside the 3D view near its lower left corner, clear of the mesh and the popup (points from the corner)
 const VIEW_CORNER_INSET: f32 = 40.0;
 
-fn app_harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(1024, 256).unwrap();
+fn app_harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(1024, 256).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().session.tool.tool = Tool::Paint;
     harness.run_steps(4);
     harness
 }
 
 /// Hold a primary-button drag from `from` to `to` without releasing it
-fn hold_drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+fn hold_drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -51,7 +51,7 @@ fn hold_drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
     }
 }
 
-fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
+fn click_at(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) {
     harness.hover_at(at);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -59,24 +59,24 @@ fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
     release(harness, at);
 }
 
-fn release(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
+fn release(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) {
     harness.event(Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
     harness.run_steps(2);
 }
 
 /// The brush settings as agents read them
-fn brush(harness: &mut Harness<'_, TextureCraftApp>) -> Value {
-    texturecraft_engine::execute(&mut harness.state_mut().session, "tool.brush", &json!({})).unwrap()
+fn brush(harness: &mut Harness<'_, GenTextureApp>) -> Value {
+    gentexture_engine::execute(&mut harness.state_mut().session, "tool.brush", &json!({})).unwrap()
 }
 
 /// The number field beside a uniquely labelled slider
-fn number_field<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &str) -> egui_kittest::Node<'a> {
+fn number_field<'a>(harness: &'a Harness<'_, GenTextureApp>, label: &str) -> egui_kittest::Node<'a> {
     let row = harness.get_by_label(label).rect().center().y;
     harness.get_all(by().role(egui::accesskit::Role::TextInput)).find(|node| (node.rect().center().y - row).abs() < 4.0).unwrap()
 }
 
 /// Type a complete value in the number field beside a uniquely labelled slider
-fn set_number(harness: &mut Harness<'_, TextureCraftApp>, label: &str, value: &str) {
+fn set_number(harness: &mut Harness<'_, GenTextureApp>, label: &str, value: &str) {
     let length = number_field(harness, label).value().unwrap().len();
     number_field(harness, label).focus();
     harness.run_steps(2);
@@ -93,7 +93,7 @@ fn set_number(harness: &mut Harness<'_, TextureCraftApp>, label: &str, value: &s
 }
 
 /// Where world `point` is in the 3D view
-fn on_screen(harness: &Harness<'_, TextureCraftApp>, point: Vec3) -> Pos2 {
+fn on_screen(harness: &Harness<'_, GenTextureApp>, point: Vec3) -> Pos2 {
     let rect = harness.state().viewport_rect;
     let ndc = harness.state().session.camera.project(point, rect.width() / rect.height()).unwrap();
     egui::pos2(rect.left() + (ndc.x * 0.5 + 0.5) * rect.width(), rect.top() + (0.5 - ndc.y * 0.5) * rect.height())
@@ -246,7 +246,7 @@ fn the_popup_creates_and_edits_mirror_and_radial_copies_independently() {
     assert_eq!(combined.transforms().len(), 18, "the engine receives both symmetry settings");
     harness.get_by_label("Symmetry").click();
     harness.run_steps(2);
-    assert_eq!(harness.state().session.tool.brush.symmetry, texturecraft_engine::paint::Symmetry { enabled: false, ..combined });
+    assert_eq!(harness.state().session.tool.brush.symmetry, gentexture_engine::paint::Symmetry { enabled: false, ..combined });
 
     harness.get_by_label("Symmetry settings").click();
     harness.run_steps(2);
@@ -326,13 +326,13 @@ fn ctrl_drag_on_a_symmetry_handle_only_adjusts_the_brush() {
 }
 
 /// A point in the 3D view that lies on the model, with the surface point there (the pointer is not at the mesh's center so the picked offset is non-trivial)
-fn point_on_model(harness: &Harness<'_, TextureCraftApp>) -> (Pos2, Vec3) {
+fn point_on_model(harness: &Harness<'_, GenTextureApp>) -> (Pos2, Vec3) {
     let rect = harness.state().viewport_rect;
     let viewport = harness.state().session.viewport;
     let center = rect.center();
     for step in 0..40 {
         let at = center + egui::vec2(step as f32 * 7.0 - 100.0, step as f32 * 3.0 - 40.0);
-        let local = texturecraft_engine::geom::glam::Vec2::new(at.x - rect.left(), at.y - rect.top());
+        let local = gentexture_engine::geom::glam::Vec2::new(at.x - rect.left(), at.y - rect.top());
         if let Some(hit) = harness.state().session.pick(local, viewport) {
             return (at, hit.pos);
         }
@@ -340,7 +340,7 @@ fn point_on_model(harness: &Harness<'_, TextureCraftApp>) -> (Pos2, Vec3) {
     panic!("no model under the view");
 }
 
-fn model_center(harness: &Harness<'_, TextureCraftApp>) -> Vec3 {
+fn model_center(harness: &Harness<'_, GenTextureApp>) -> Vec3 {
     let (lo, hi) = harness.state().session.mesh.bounds();
     (lo + hi) * 0.5
 }

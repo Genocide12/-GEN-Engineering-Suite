@@ -66,12 +66,12 @@ impl Presenter {
         let mut d = self.design.clone();
         if let Some(d) = d.as_mut() {
             if let Some(size) = self.fit {
-                figcraft_engine::cmd::proto::respond(d, self.current, size);
+                genfig_engine::cmd::proto::respond(d, self.current, size);
             }
-            figcraft_engine::proto_run::play_interactions(d);
+            genfig_engine::proto_run::play_interactions(d);
             raise_fixed(d);
         }
-        self.uses_pads = d.as_ref().is_some_and(figcraft_doc::proto::uses_gamepad);
+        self.uses_pads = d.as_ref().is_some_and(genfig_doc::proto::uses_gamepad);
         self.doc = d;
         self.rev += 1;
     }
@@ -81,7 +81,7 @@ impl Presenter {
     /// [`relayout`](Self::relayout).
     pub(super) fn settle(&mut self, before: &Document) {
         if let Some(d) = self.design.as_mut() {
-            figcraft_engine::normalize(d, before);
+            genfig_engine::normalize(d, before);
         }
         self.relayout();
     }
@@ -177,7 +177,7 @@ impl Presenter {
 
     fn arrive(&mut self, now: f64) {
         if let Some(doc) = self.doc.as_ref() {
-            figcraft_engine::proto_run::remember_sections(doc, self.current, &mut self.sections);
+            genfig_engine::proto_run::remember_sections(doc, self.current, &mut self.sections);
         }
         self.arrived = now;
         self.delays_fired.clear();
@@ -288,10 +288,10 @@ pub fn flow_frames(doc: &Document, start: NodeId) -> Vec<NodeId> {
         for id in doc.subtree(root) {
             let Some(n) = doc.node(id) else { continue };
             for it in &n.interactions {
-                for a in figcraft_doc::proto::walk(&it.actions) {
+                for a in genfig_doc::proto::walk(&it.actions) {
                     let (dest, screen) = match a {
                         Action::Navigate { dest, .. } => {
-                            let Some(top) = figcraft_engine::proto_run::navigate_target(doc, *dest, &no_visits) else { continue };
+                            let Some(top) = genfig_engine::proto_run::navigate_target(doc, *dest, &no_visits) else { continue };
                             (top, true)
                         }
                         Action::OpenOverlay { dest, .. } | Action::SwapOverlay { dest } => (*dest, false),

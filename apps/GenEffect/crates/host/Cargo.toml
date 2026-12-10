@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-host"
-description = "Builds a fully wired EffectCraft session: media decoding (FilmCraft codecs), importer, the expression engine and scripting"
+name = "geneffect-host"
+description = "Builds a fully wired GenEffect session: media decoding (GenFilm codecs), importer, the expression engine and scripting"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,32 +10,32 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-engine = { workspace = true }
-effectcraft-project = { workspace = true }
+geneffect-engine = { workspace = true }
+geneffect-project = { workspace = true }
 log = { workspace = true }
-effectcraft-media = { workspace = true }
-effectcraft-expr = { workspace = true }
-effectcraft-script = { workspace = true }
-effectcraft-export = { workspace = true }
-effectcraft-plugin = { workspace = true }
+geneffect-media = { workspace = true }
+geneffect-expr = { workspace = true }
+geneffect-script = { workspace = true }
+geneffect-export = { workspace = true }
+geneffect-plugin = { workspace = true }
 serde_json = { workspace = true }
 
 # WebAssembly effect plug-ins run in wasmi on native builds.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-effectcraft-plugin = { workspace = true, features = ["wasm"] }
+geneffect-plugin = { workspace = true, features = ["wasm"] }
 # External effect helpers: separate processes, so their native code can't take the app down.
-effectcraft-helper-host = { workspace = true }
+geneffect-helper-host = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
 tempfile = { workspace = true }
-effectcraft-psd = { workspace = true }
-effectcraft-svg = { workspace = true }
-effectcraft-pdf = { workspace = true }
+geneffect-psd = { workspace = true }
+geneffect-svg = { workspace = true }
+geneffect-pdf = { workspace = true }
 craft-vectorcraft-format = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-interchange = { workspace = true }
+geneffect-raster = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-interchange = { workspace = true }
 image = { workspace = true }
 gif = { workspace = true }
 exr = { workspace = true }

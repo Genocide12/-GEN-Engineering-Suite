@@ -4,12 +4,12 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use texturecraft_engine::compose::{DisplayKind, kinds_for, tile_bytes};
-use texturecraft_engine::core::{AoMixing, Channel};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::texel::TILE;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::compose::{DisplayKind, kinds_for, tile_bytes};
+use gentexture_engine::core::{AoMixing, Channel};
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::texel::TILE;
+use gentexture_engine::{Session, execute};
 
 // Exercise procedural fills, generators, a blurred mask, a folder and painted layers
 fn stack(resolution: u32) -> Session {
@@ -159,7 +159,7 @@ fn bench_8k() {
 #[test]
 #[ignore]
 fn bench_sample_painting() {
-    let mut s = texturecraft_engine::project_cmds::sample_session(2048, 512).unwrap();
+    let mut s = gentexture_engine::project_cmds::sample_session(2048, 512).unwrap();
     s.viewport = Vec2::new(1000.0, 880.0);
     let bottom = s.doc.project.texture_sets[0].stack[0];
     execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
@@ -243,8 +243,8 @@ fn bench_minimal_stack() {
 #[ignore]
 fn bench_materials() {
     let mut rows = Vec::new();
-    for m in texturecraft_engine::materials::MATERIALS {
-        let mut s = texturecraft_engine::project_cmds::sample_session(1024, 256).unwrap();
+    for m in gentexture_engine::materials::MATERIALS {
+        let mut s = gentexture_engine::project_cmds::sample_session(1024, 256).unwrap();
         let top = s.doc.project.texture_sets[0].stack.clone();
         for id in top {
             let _ = execute(&mut s, "layer.remove", &json!({"layer": id.0}));
@@ -285,7 +285,7 @@ fn bench_single_layers() {
         ("fill + black mask + dirt", &[("layer.add.fill", json!({})), ("mask.add.black", Value::Null), ("effect.add.generator", json!({"generator": "dirt"}))]),
     ];
     for (label, cmds) in cases {
-        let mut s = texturecraft_engine::project_cmds::sample_session(1024, 256).unwrap();
+        let mut s = gentexture_engine::project_cmds::sample_session(1024, 256).unwrap();
         for id in s.doc.project.texture_sets[0].stack.clone() {
             let _ = execute(&mut s, "layer.remove", &json!({"layer": id.0}));
         }
@@ -305,7 +305,7 @@ fn bench_single_layers() {
 #[test]
 #[ignore]
 fn bench_8k_stroke_end() {
-    let mut s = texturecraft_engine::project_cmds::sample_session(2048, 256).unwrap();
+    let mut s = gentexture_engine::project_cmds::sample_session(2048, 256).unwrap();
     s.viewport = Vec2::new(1700.0, 1230.0);
     execute(&mut s, "textureSet.resolution", &json!({"resolution": 8192})).unwrap();
     execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
@@ -392,7 +392,7 @@ fn settle(s: &mut Session) -> Duration {
 /// Undo and redo of one small stroke: the tiles left pending and the time to recomposite them.
 /// `blur` keeps the stack's blurred mask to exercise neighbourhood invalidation.
 fn bench_undo_at(res: u32, blur: bool) {
-    use texturecraft_engine::core::{EffectKind, Filter};
+    use gentexture_engine::core::{EffectKind, Filter};
     let t = Instant::now();
     let mut s = stack(res);
     if !blur {
@@ -436,7 +436,7 @@ fn bench_undo() {
 #[test]
 #[ignore]
 fn bench_8k_resize() {
-    let mut s = texturecraft_engine::project_cmds::sample_session(2048, 256).unwrap();
+    let mut s = gentexture_engine::project_cmds::sample_session(2048, 256).unwrap();
     execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
     execute(&mut s, "tool.stroke", &json!({"points": [[300, 300], [700, 500]]})).unwrap();
     s.update();
@@ -445,22 +445,22 @@ fn bench_8k_resize() {
     println!("[resize] 2K → 8K command {:.2?}", t.elapsed());
     // The UI's way: the worker thread's part, then what the frame that applies it pays.
     let t = Instant::now();
-    let out = s.resize_task(0, 4096).unwrap().run(&texturecraft_engine::bake::Progress::new()).unwrap();
+    let out = s.resize_task(0, 4096).unwrap().run(&gentexture_engine::bake::Progress::new()).unwrap();
     let worker = t.elapsed();
     let t = Instant::now();
     s.apply_resize(out).unwrap();
     println!("[resize] 8K → 4K worker {worker:.2?}, apply {:.2?}", t.elapsed());
     let t = Instant::now();
-    let out = s.resize_task(0, 8192).unwrap().run(&texturecraft_engine::bake::Progress::new()).unwrap();
+    let out = s.resize_task(0, 8192).unwrap().run(&gentexture_engine::bake::Progress::new()).unwrap();
     let worker = t.elapsed();
     let t = Instant::now();
     s.apply_resize(out).unwrap();
     println!("[resize] 4K → 8K worker {worker:.2?}, apply {:.2?}", t.elapsed());
     let t = Instant::now();
-    let gbuf = texturecraft_engine::geom::UvGBuffer::new(&s.mesh, 0, 8192, 8192);
+    let gbuf = gentexture_engine::geom::UvGBuffer::new(&s.mesh, 0, 8192, 8192);
     println!("[resize] gbuffer {:.2?}", t.elapsed());
     let t = Instant::now();
-    let d = texturecraft_engine::texel::DilationMap::in_blocks(&gbuf.coverage_mask(), 8192, 8192, Some(8), 8192);
+    let d = gentexture_engine::texel::DilationMap::in_blocks(&gbuf.coverage_mask(), 8192, 8192, Some(8), 8192);
     println!("[resize] dilation {:.2?}", t.elapsed());
     drop(d);
 }
@@ -469,8 +469,8 @@ fn bench_8k_resize() {
 #[test]
 #[ignore]
 fn bench_layer_thumbs_4k() {
-    use texturecraft_engine::compose::ThumbTarget;
-    use texturecraft_engine::thumbs::{GbufCache, ThumbSnapshot};
+    use gentexture_engine::compose::ThumbTarget;
+    use gentexture_engine::thumbs::{GbufCache, ThumbSnapshot};
 
     let session = stack(4096);
     let texture_set = session.ts();
@@ -598,7 +598,7 @@ fn bench_filtered_mask_edits() {
             let baked = s.doc.baked.get(&0).unwrap_or(&fallback);
             tiles.par_iter().for_each(|&(x, y)| {
                 for kind in kinds_for(&channels) {
-                    std::hint::black_box(tile_bytes(&cache.composite, baked, texturecraft_core::AoMixing::Multiply, kind, x, y));
+                    std::hint::black_box(tile_bytes(&cache.composite, baked, gentexture_core::AoMixing::Multiply, kind, x, y));
                 }
             });
             if i >= 3 {
@@ -652,7 +652,7 @@ fn bench_open_resize_overview() {
 #[test]
 #[ignore = "compositing work size benchmark"]
 fn bench_cold_work_regions() {
-    use texturecraft_engine::compose::{BakedMaps, BelowCache, Composite, Inputs, composite_tiles_cached};
+    use gentexture_engine::compose::{BakedMaps, BelowCache, Composite, Inputs, composite_tiles_cached};
     let session = stack(1024);
     let cache = &session.caches[0];
     let set = &session.doc.project.texture_sets[0];

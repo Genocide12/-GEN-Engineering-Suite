@@ -1,9 +1,9 @@
 //! Tests that run vector commands, moved from the engine-core `type_indexed_mode` tests: 3 test(s).
 
-use photocraft_color::ColorMode;
-use photocraft_doc::LayerContent;
-use photocraft_engine::Session;
-use photocraft_engine::cmd::type_cmds::name_selection_commit;
+use genphoto_color::ColorMode;
+use genphoto_doc::LayerContent;
+use genphoto_engine::Session;
+use genphoto_engine::cmd::type_cmds::name_selection_commit;
 use serde_json::{Value, json};
 
 /// The typing session's coalesce key, as `ui-egui`'s `session_key` gives one.

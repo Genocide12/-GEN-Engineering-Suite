@@ -9,7 +9,7 @@ use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::patterns::preferences::SettingsDraft;
 use craft::ui::pickers::Select;
 use craft::ui::text::TextField;
-use photocraft_engine::prefs::{RawDefaults, RawWorkflowPreset};
+use genphoto_engine::prefs::{RawDefaults, RawWorkflowPreset};
 
 /// The row's key: the chosen preset's name, empty for Custom.
 pub(in super::super) const WORKFLOW_PRESET: &str = "rawDefaults.workflowPreset";
@@ -38,7 +38,7 @@ pub(in super::super) fn forget_prompt(ctx: &egui::Context) {
 }
 
 fn prompt_id() -> egui::Id {
-    egui::Id::unique("photocraft.preferences.raw-workflow-preset-prompt")
+    egui::Id::unique("genphoto.preferences.raw-workflow-preset-prompt")
 }
 
 /// The workflow settings of `raw` under `name`.

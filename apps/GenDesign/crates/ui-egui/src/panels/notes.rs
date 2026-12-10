@@ -156,7 +156,7 @@ mod installed_action_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let made = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Draft copy."})).unwrap();
         app.run("text.select", json!({"story": made["story"], "anchor": 5, "focus": 5})).unwrap();
@@ -418,7 +418,7 @@ mod draft_composition_tests {
     }
 
     fn text_app() -> (DesignApp, Value) {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Draft copy."})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 5, "focus": 5})).unwrap();
@@ -441,13 +441,13 @@ mod draft_composition_tests {
         let regular = "Regular";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let regular = "Book";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the complete Arabic case requires the real existing {family}");
         let face = db.face(family, regular);
         assert!(face.family.eq_ignore_ascii_case(family) && !face.is_placeholder() && face.style.eq_ignore_ascii_case(regular));
         let texts = ["Note text", "New Note at Cursor", "No notes in this document.", "Go To", "Convert to Text", "Split Note", "Delete"];
         for text in texts.into_iter().map(|text| crate::i18n::tr(language, text)).chain(std::iter::once("مرحبا")) {
-            for ch in text.chars().filter(|ch| designcraft_fonts::is_rtl(*ch)) {
+            for ch in text.chars().filter(|ch| gendesign_fonts::is_rtl(*ch)) {
                 assert!(face.covers(ch), "{family} must cover the full actual U+{:04X}", u32::from(ch));
             }
         }
@@ -620,7 +620,7 @@ mod draft_composition_tests {
         }
         panic!("natural Tab failed to reach the actual New action in one real focus cycle");
     }
-    type Mark = (Arc<designcraft_doc::Document>, String, (usize, usize));
+    type Mark = (Arc<gendesign_doc::Document>, String, (usize, usize));
     fn mark(h: &Harness<'_, Window>) -> Mark {
         let st = h.state().app.session.active().unwrap();
         (
@@ -874,7 +874,7 @@ mod draft_composition_tests {
 
     #[test]
     fn notes_draft_no_document_and_real_sizing_parent_do_not_create_or_change_draft() {
-        let app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         let empty = harness(app);
         assert!(empty.state().controls.as_ref().unwrap().elements.is_empty());
         assert_eq!(empty.query_all_by(|n| n.role() == egui::accesskit::Role::MultilineTextInput).count(), 0);

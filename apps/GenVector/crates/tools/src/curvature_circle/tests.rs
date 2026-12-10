@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
 use craft_geom::PathData;
-use vectorcraft_doc::{Appearance, Document, Node, Selection};
+use genvector_doc::{Appearance, Document, Node, Selection};
 
 fn ev(kind: PointerKind, (x, y): (f64, f64), mods: Mods) -> PointerEvent {
     PointerEvent::new(kind, x, y).with_mods(mods)
@@ -167,7 +167,7 @@ fn the_nearest_path_wins_over_a_selected_one() {
 fn a_selected_guide_is_left_out() {
     let mut d = doc_with(&[circle()]);
     let id = d.layers[0].children().unwrap()[0].id;
-    if let Some(vectorcraft_doc::NodeKind::Path { guide, .. }) = d.node_mut(id).map(|n| &mut n.kind) {
+    if let Some(genvector_doc::NodeKind::Path { guide, .. }) = d.node_mut(id).map(|n| &mut n.kind) {
         *guide = true;
     }
     let s = Selection { objects: vec![id], ..Selection::default() };

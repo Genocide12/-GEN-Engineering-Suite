@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// Where the bake's transfer ray for one low-poly point starts
 #[derive(Clone, Copy, Debug, PartialEq)]

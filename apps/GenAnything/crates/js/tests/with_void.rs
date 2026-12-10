@@ -1,4 +1,4 @@
-use craft_anything_js::{
+use genanything_js::{
     Limits,
     recover::{RewriteLevel, pretty_print},
 };

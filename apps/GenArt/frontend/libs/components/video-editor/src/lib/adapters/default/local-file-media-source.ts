@@ -6,8 +6,8 @@ import { kindFromMime } from "../kind-from-mime";
 // blob: URLs. Persists nothing across reloads — projects only stay
 // usable as long as the user keeps the browser tab open.
 //
-// Sufficient for the standalone-lib smoke test. Real hosts (artcraft,
-// artcraft-webapp) swap this for an Artcraft-backed adapter.
+// Sufficient for the standalone-lib smoke test. Real hosts (genart,
+// genart-webapp) swap this for an GenArt-backed adapter.
 
 interface Entry {
   handle: MediaHandle;

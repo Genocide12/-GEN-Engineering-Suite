@@ -1,4 +1,4 @@
-//! How much GPU memory TextureCraft's cached GPU inputs may hold, and how a lack of it is told apart.
+//! How much GPU memory GenTexture's cached GPU inputs may hold, and how a lack of it is told apart.
 //!
 //! Every platform relies on the graphics driver to accept or reject allocations. In Auto the
 //! cached inputs grow until an allocation fails, then the compositor frees its caches and tries

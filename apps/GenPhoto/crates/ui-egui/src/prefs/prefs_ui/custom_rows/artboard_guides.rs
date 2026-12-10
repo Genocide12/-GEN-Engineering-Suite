@@ -9,7 +9,7 @@ use craft::ui::layout_components::Row;
 use craft::ui::patterns::preferences::SettingsDraft;
 use craft::ui::pickers::Select;
 use craft::ui::runtime::requests::ColorRequest;
-use photocraft_engine::prefs::{self, GuideLineStyle};
+use genphoto_engine::prefs::{self, GuideLineStyle};
 
 pub(in super::super) const SHOW_INACTIVE: &str = "guidesGridAndSlices.showInactiveArtboardGuides";
 pub(in super::super) const ACTIVE_COLOR: &str = "guidesGridAndSlices.artboardGuideColor";

@@ -19,7 +19,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
-use solidcraft_doc::FlangeEdge;
+use gensolid_doc::FlangeEdge;
 
 use super::check::whole;
 use super::types::{
@@ -29,7 +29,7 @@ use super::types::{
 /// A persistent central edge name, obtained from the built body's naming engine.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(transparent)]
-pub struct SheetRimName(pub solidcraft_doc::SheetEdgeName);
+pub struct SheetRimName(pub gensolid_doc::SheetEdgeName);
 
 impl JsonSchema for SheetRimName {
     fn schema_name() -> Cow<'static, str> {
@@ -47,7 +47,7 @@ impl JsonSchema for SheetRimName {
 /// The way two flanges meet at a corner.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(transparent)]
-pub struct CornerJoinType(pub solidcraft_doc::CornerJoinKind);
+pub struct CornerJoinType(pub gensolid_doc::CornerJoinKind);
 
 impl JsonSchema for CornerJoinType {
     fn schema_name() -> Cow<'static, str> {
@@ -361,13 +361,13 @@ impl JsonSchema for ContourOrientation {
 /// A corner relief's shape: notch, round, rectangular or tear, in any case and with blanks
 /// around it (read by `ReliefShape::parse`).
 #[derive(Clone, Debug, PartialEq)]
-pub struct ReliefShapeParam(pub solidcraft_doc::sheet::ReliefShape);
+pub struct ReliefShapeParam(pub gensolid_doc::sheet::ReliefShape);
 
 impl<'de> Deserialize<'de> for ReliefShapeParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Value::deserialize(d)?
             .as_str()
-            .and_then(solidcraft_doc::sheet::ReliefShape::parse)
+            .and_then(gensolid_doc::sheet::ReliefShape::parse)
             .map(ReliefShapeParam)
             .ok_or_else(|| D::Error::custom("must be notch, round, rectangular or tear"))
     }
@@ -388,13 +388,13 @@ impl JsonSchema for ReliefShapeParam {
 
 /// A rule's bend relief shape, checked by the same parser as the handler.
 #[derive(Debug)]
-pub struct BendReliefShapeParam(pub solidcraft_doc::sheet::BendReliefShape);
+pub struct BendReliefShapeParam(pub gensolid_doc::sheet::BendReliefShape);
 
 impl<'de> Deserialize<'de> for BendReliefShapeParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Value::deserialize(d)?
             .as_str()
-            .and_then(solidcraft_doc::sheet::BendReliefShape::parse)
+            .and_then(gensolid_doc::sheet::BendReliefShape::parse)
             .map(BendReliefShapeParam)
             .ok_or_else(|| D::Error::custom("must be rectangular, obround or tear"))
     }
@@ -416,13 +416,13 @@ impl JsonSchema for BendReliefShapeParam {
 /// Where an edge flange's height is measured from: outer, inner or tangent, in any case and with
 /// blanks around it (read by `HeightFrom::parse`).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HeightFromParam(pub solidcraft_doc::sheet::HeightFrom);
+pub struct HeightFromParam(pub gensolid_doc::sheet::HeightFrom);
 
 impl<'de> Deserialize<'de> for HeightFromParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Value::deserialize(d)?
             .as_str()
-            .and_then(solidcraft_doc::sheet::HeightFrom::parse)
+            .and_then(gensolid_doc::sheet::HeightFrom::parse)
             .map(HeightFromParam)
             .ok_or_else(|| D::Error::custom("must be outer, inner or tangent"))
     }
@@ -1269,13 +1269,13 @@ impl JsonSchema for RuleName {
 
 /// A rule's bend-note angle display, checked by the same parser as the handler.
 #[derive(Debug)]
-pub struct AngleDisplayParam(pub solidcraft_doc::sheet::AngleDisplay);
+pub struct AngleDisplayParam(pub gensolid_doc::sheet::AngleDisplay);
 
 impl<'de> Deserialize<'de> for AngleDisplayParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Value::deserialize(d)?
             .as_str()
-            .and_then(solidcraft_doc::sheet::AngleDisplay::parse)
+            .and_then(gensolid_doc::sheet::AngleDisplay::parse)
             .map(AngleDisplayParam)
             .ok_or_else(|| D::Error::custom("must be bend or included"))
     }
@@ -1293,13 +1293,13 @@ impl JsonSchema for AngleDisplayParam {
 
 /// A rule's unfold method, checked by the same parser as the handler.
 #[derive(Debug)]
-pub struct UnfoldMethodParam(pub solidcraft_doc::sheet::UnfoldMethod);
+pub struct UnfoldMethodParam(pub gensolid_doc::sheet::UnfoldMethod);
 
 impl<'de> Deserialize<'de> for UnfoldMethodParam {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Value::deserialize(d)?
             .as_str()
-            .and_then(solidcraft_doc::sheet::UnfoldMethod::parse)
+            .and_then(gensolid_doc::sheet::UnfoldMethod::parse)
             .map(UnfoldMethodParam)
             .ok_or_else(|| D::Error::custom("must be k_factor, deduction or allowance"))
     }
@@ -1339,8 +1339,8 @@ pub struct RuleReply {
     pub unfold_value: String,
 }
 
-impl From<&solidcraft_doc::sheet::SheetRule> for RuleReply {
-    fn from(r: &solidcraft_doc::sheet::SheetRule) -> Self {
+impl From<&gensolid_doc::sheet::SheetRule> for RuleReply {
+    fn from(r: &gensolid_doc::sheet::SheetRule) -> Self {
         Self {
             name: r.name.clone(),
             thickness: r.thickness.clone(),
@@ -1378,8 +1378,8 @@ pub struct RuleValuesReply {
     pub angle_display: String,
 }
 
-impl From<solidcraft_doc::sheet::RuleValues> for RuleValuesReply {
-    fn from(r: solidcraft_doc::sheet::RuleValues) -> Self {
+impl From<gensolid_doc::sheet::RuleValues> for RuleValuesReply {
+    fn from(r: gensolid_doc::sheet::RuleValues) -> Self {
         Self {
             thickness: r.thickness,
             k_factor: r.k_factor,
@@ -1684,7 +1684,7 @@ impl JsonSchema for DxfProfileParam {
     }
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "A DXF profile file's path, or the profile itself: {format: \"solidcraft-dxf-profile\", version?, name?, note?, roles?: {<role>: {on?, layer?, color?, linetype?}}}.",
+            "description": "A DXF profile file's path, or the profile itself: {format: \"gensolid-dxf-profile\", version?, name?, note?, roles?: {<role>: {on?, layer?, color?, linetype?}}}.",
             "anyOf": [
                 {"type": "string", "minLength": 1},
                 {"type": "object", "required": ["format"]}

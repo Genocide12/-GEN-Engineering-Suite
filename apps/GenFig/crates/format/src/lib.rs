@@ -1,4 +1,4 @@
-//! The native `.figcraft` format.
+//! The native `.genfig` format.
 //!
 //! A zip archive holding `document.json` (the [`Document`] as JSON, with a `format`/`version`
 //! header; layer fields at their default values are left out and read back as those defaults,
@@ -62,7 +62,7 @@ use std::io::Write;
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::Arc;
 
-use figcraft_doc::{Document, ImageData};
+use genfig_doc::{Document, ImageData};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 #[cfg(test)]
@@ -195,7 +195,7 @@ pub fn image_hash(bytes: &[u8]) -> String {
     d.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Whether decoding image `bytes` keeps their pixels as stored. FigCraft draws a JPEG, PNG or
+/// Whether decoding image `bytes` keeps their pixels as stored. GenFig draws a JPEG, PNG or
 /// TIFF as stored, whatever its EXIF orientation says; a HEIF or AVIF image's rotation, mirror and
 /// crop are part of the picture (the container's `irot`, `imir` and `clap`, which its EXIF only
 /// mirrors), so it decodes as a viewer shows it. Every decode of a document's images and
@@ -560,17 +560,17 @@ pub fn zip_files<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Re
     .map_err(io_err)
 }
 
-/// Write a `.figcraft` archive to bytes.
+/// Write a `.genfig` archive to bytes.
 pub fn save_bytes(doc: &Document, thumbnail_png: Option<&[u8]>) -> Result<Vec<u8>, FormatError> {
     save_bytes_with_versions(doc, thumbnail_png, &[])
 }
 
-/// Write a `.figcraft` archive with a version history (oldest first) to bytes.
+/// Write a `.genfig` archive with a version history (oldest first) to bytes.
 pub fn save_bytes_with_versions(doc: &Document, thumbnail_png: Option<&[u8]>, versions: &[Version]) -> Result<Vec<u8>, FormatError> {
     save_bytes_with_history(doc, thumbnail_png, versions, &[])
 }
 
-/// Write a `.figcraft` archive with a version history (oldest first) and branches to bytes.
+/// Write a `.genfig` archive with a version history (oldest first) and branches to bytes.
 pub fn save_bytes_with_history(
     doc: &Document,
     thumbnail_png: Option<&[u8]>,
@@ -582,7 +582,7 @@ pub fn save_bytes_with_history(
     Ok(z.finish().map_err(io_err)?.into_inner())
 }
 
-/// Read a `.figcraft` archive (or bare JSON) from bytes. Returns the document and any repairs made.
+/// Read a `.genfig` archive (or bare JSON) from bytes. Returns the document and any repairs made.
 pub fn load_bytes(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     load_bytes_with_versions(bytes).map(|l| (l.doc, l.issues))
 }
@@ -605,7 +605,7 @@ pub(crate) fn read_member<R: Read + std::io::Seek>(z: &mut zip::ZipArchive<R>, n
 /// The remaining archive-wide expansion budget while the app maps native records.
 pub(crate) type Unpacked = ReadBudget;
 
-/// Read a `.figcraft` archive (or bare JSON) with its version history.
+/// Read a `.genfig` archive (or bare JSON) with its version history.
 pub fn load_bytes_with_versions(bytes: &[u8]) -> Result<Loaded, FormatError> {
     load_within(bytes, IMAGE_BUDGET)
 }
@@ -941,7 +941,7 @@ pub fn save_file(doc: &Document, path: &std::path::Path, thumbnail_png: Option<&
 
 /// Write `bytes` to `path` through a staging file and one atomic rename, so a reader of `path`
 /// sees either the previous file or the complete new one, never a partial write. The staging file
-/// is a uniquely named sibling (`<path>.tmp-figcraft-<process id>-<counter>`) created exclusively
+/// is a uniquely named sibling (`<path>.tmp-genfig-<process id>-<counter>`) created exclusively
 /// (`create_new`) and written through its own handle: a file or symlink that already exists at a
 /// staging name is never truncated or followed, and separate writers (also of separate processes)
 /// never share a staging file. On failure only the staging file this call created is removed, and
@@ -957,7 +957,7 @@ pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Resul
     // of a dead process that now shares our process id can collide, and the next counter won't.
     for _ in 0..3 {
         let mut name = path.as_os_str().to_os_string();
-        name.push(format!(".tmp-figcraft-{}-{}", std::process::id(), STAGING.fetch_add(1, Relaxed)));
+        name.push(format!(".tmp-genfig-{}-{}", std::process::id(), STAGING.fetch_add(1, Relaxed)));
         let tmp = std::path::PathBuf::from(name);
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
             Ok(mut file) => {
@@ -1003,7 +1003,7 @@ fn read_image_index_dims(text: &str) -> BTreeMap<String, (u32, u32)> {
     impl<'de> serde::de::Visitor<'de> for MapVisitor {
         type Value = BTreeMap<String, (u32, u32)>;
         fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("a FigCraft document object")
+            f.write_str("a GenFig document object")
         }
         fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<Self::Value, A::Error> {
             let mut dims = BTreeMap::new();
@@ -1056,7 +1056,7 @@ impl craft_figcraft_format::NativeArchive for LocalZipArchive {
     }
 }
 
-/// Whether `file` is a native `.figcraft` ZIP archive (contains `document.json` and is not a
+/// Whether `file` is a native `.genfig` ZIP archive (contains `document.json` and is not a
 /// `.fig` or `.sketch` ZIP). Rewinds `file` to the start before returning.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn is_native_archive_file(file: &mut std::fs::File) -> Result<bool, FormatError> {
@@ -1075,7 +1075,7 @@ pub fn is_native_archive_file(file: &mut std::fs::File) -> Result<bool, FormatEr
     Ok(is_native)
 }
 
-/// Read a `.figcraft` file from disk, indexing all `images/` members lazily through a bounded
+/// Read a `.genfig` file from disk, indexing all `images/` members lazily through a bounded
 /// encoded-byte LRU cache so archives with >4 GiB of images open without dropping images or
 /// loading them all into memory (#1313).
 #[cfg(not(target_arch = "wasm32"))]
@@ -1220,7 +1220,7 @@ fn load_archive_lazy(
     drop(raw);
 
     // Hand the already-open ZipArchive<File> straight to ZipImageStore (zero double open, no TOCTOU).
-    let store: Arc<dyn figcraft_doc::ImageLoader> = ZipImageStore::new(path.to_path_buf(), z.0, cache_bytes);
+    let store: Arc<dyn genfig_doc::ImageLoader> = ZipImageStore::new(path.to_path_buf(), z.0, cache_bytes);
 
     let mut images: BTreeMap<String, ImageData> = BTreeMap::new();
     for (hash, declared, verified) in member_entries {
@@ -1321,7 +1321,7 @@ mod video_web_stub;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_doc::NodeKind;
+    use genfig_doc::NodeKind;
 
     fn png() -> Vec<u8> {
         let img = image::RgbaImage::from_pixel(3, 2, image::Rgba([255, 0, 0, 255]));
@@ -1410,7 +1410,7 @@ mod tests {
 
     #[test]
     fn shader_code_that_cant_be_drawn_is_reported_on_open_and_kept() {
-        use figcraft_doc::{Effect, EffectKind, Shader, ShaderPattern};
+        use genfig_doc::{Effect, EffectKind, Shader, ShaderPattern};
         let mut d = Document::new("shaders");
         let p = d.first_page().unwrap();
         let long = vec!["x"; 300].join(" + ");

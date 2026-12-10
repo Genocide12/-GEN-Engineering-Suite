@@ -2,7 +2,7 @@
 //! seen by everyone in that session and kept nowhere (not in the document, not an undo step, not
 //! saved).
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 use web_time::Instant;
 

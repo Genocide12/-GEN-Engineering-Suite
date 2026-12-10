@@ -1,4 +1,4 @@
-//! #2405 (from tangency-labs/solidcraft#10850 and tangency-labs/smlib#97): follow-ups of
+//! #2405 (from tangency-labs/gensolid#10850 and tangency-labs/smlib#97): follow-ups of
 //! the generic blend's corner work, each checked against a closed form.
 //!
 //! - The exact round classes' cylinder (`CalcLineSpineFilletGeom`) is built on its exact

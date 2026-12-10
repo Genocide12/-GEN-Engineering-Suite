@@ -2,10 +2,10 @@
 //! File > Close returns to it.
 
 use serde_json::json;
-use texturecraft_engine::{EngineError, Session, Tool, check_enabled, command_specs, execute, find};
+use gentexture_engine::{EngineError, Session, Tool, check_enabled, command_specs, execute, find};
 
 fn open_project() -> Session {
-    Session::new_project("Open", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap()
+    Session::new_project("Open", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap()
 }
 
 #[test]
@@ -75,5 +75,5 @@ fn the_libraries_and_presets_still_answer_without_a_project() {
     ] {
         execute(&mut session, id, &json!({})).unwrap_or_else(|error| panic!("{id}: {error}"));
     }
-    assert_eq!(texturecraft_engine::inspect::session(&session)["projectOpen"], json!(false));
+    assert_eq!(gentexture_engine::inspect::session(&session)["projectOpen"], json!(false));
 }

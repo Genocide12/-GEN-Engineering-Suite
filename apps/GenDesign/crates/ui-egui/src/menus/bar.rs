@@ -133,7 +133,7 @@ pub(super) fn in_app_env<R>(ui: &mut egui::Ui, lang: &str, body: impl FnOnce(&mu
 /// The menu bar (inside the app bar; macOS uses the native menu instead): the framework's `MenuBar`, one title per menu
 /// of [`menu_tree`], in reading order (a right-to-left interface lays them out from the right).
 ///
-/// The bar leaves F10, Alt and Alt+letter to the app: DesignCraft's keymap has F10 (Stroke panel) and Alt chords of its
+/// The bar leaves F10, Alt and Alt+letter to the app: GenDesign's keymap has F10 (Stroke panel) and Alt chords of its
 /// own, and its menus never took the keyboard.
 pub fn menu_bar(app: &mut DesignApp, ui: &mut egui::Ui) {
     use craft_ui::contract::Show as _;

@@ -3,25 +3,25 @@
 
 use craft::layers::ui::panel::{LayersEvent, MenuTarget};
 use craft::layers::ui::tree::LayerRowKey;
-use photocraft_doc::{LayerContent, LayerId};
-use photocraft_engine::Session;
+use genphoto_doc::{LayerContent, LayerId};
+use genphoto_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::layers_panel_nodes::{menu_position as at, row_menu_values as menu};
 use crate::panels::layers_tree::COLLAPSE_ALL;
 
-fn doc_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn doc_app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 48, "height": 32, "background": "white"})).unwrap();
     app
 }
 
-fn active(app: &PhotocraftApp) -> LayerId {
+fn active(app: &GenPhotoApp) -> LayerId {
     app.session.active().and_then(|st| st.active_layer).expect("a layer is active")
 }
 
-fn background(app: &PhotocraftApp) -> LayerId {
+fn background(app: &GenPhotoApp) -> LayerId {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().map(|(_, _, l)| l.id).find(|id| st.doc.is_background(*id)).expect("Background")
 }
@@ -106,7 +106,7 @@ fn background_and_smart_object_rows_offer_mask_all_objects() {
     app.run("layer.new.layer", json!({"name": "SO"})).unwrap();
     app.session
         .edit("paint", |doc, active| {
-            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(1, 1, 6, 6), &[1.0, 0.0, 0.0, 1.0]);
+            doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(1, 1, 6, 6), &[1.0, 0.0, 0.0, 1.0]);
             Ok(())
         })
         .unwrap();

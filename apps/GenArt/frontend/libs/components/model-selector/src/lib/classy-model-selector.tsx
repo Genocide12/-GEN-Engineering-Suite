@@ -58,7 +58,7 @@ const isSameModel = (a: Model | undefined, b: Model | undefined): boolean =>
   a !== undefined && b !== undefined && a.tauriId === b.tauriId;
 
 const DEFAULT_PROVIDER_OPTIONS: GenerationProvider[] = [
-  GenerationProvider.Artcraft,
+  GenerationProvider.GenArt,
 ];
 
 function ProviderTooltipContent({

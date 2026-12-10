@@ -936,7 +936,7 @@ mod tests {
     fn a_stroked_group_of_type_is_measured_with_its_strokes_in_the_frame() {
         let text = type_node(1, "Group");
         let mut group = Node::group(NodeId(2), vec![text.clone()]);
-        group.appearance = crate::Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 4.0).into();
+        group.appearance = crate::Appearance::basic(genvector_color::Paint::None, genvector_color::Paint::solid(Color::BLACK), 4.0).into();
         let group = Arc::new(group);
         let to = Affine::scale(2.0);
         let mut moved = (*group).clone();
@@ -960,11 +960,11 @@ mod tests {
         let paint = |fill, stroke, w| crate::Appearance::basic(fill, stroke, w);
         let path = |id, r: Rect| {
             let square = craft_geom::shapes::rectangle(r);
-            Arc::new(Node::path(NodeId(id), square, paint(vectorcraft_color::Paint::solid(Color::BLACK), vectorcraft_color::Paint::None, 0.0)))
+            Arc::new(Node::path(NodeId(id), square, paint(genvector_color::Paint::solid(Color::BLACK), genvector_color::Paint::None, 0.0)))
         };
         let text = type_node(1, "Type");
         let mut group = Node::group(NodeId(2), vec![text, path(3, Rect::new(100.0, 100.0, 200.0, 200.0))]);
-        group.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+        group.appearance = paint(genvector_color::Paint::None, genvector_color::Paint::solid(Color::BLACK), 10.0).into();
         assert_eq!(group.appearance.outset(), 50.0, "a 10 pt miter-joined stroke can reach 50 pt");
         let group = Arc::new(group);
         let to = Affine::scale(0.5);
@@ -977,11 +977,11 @@ mod tests {
         // A clip group whose clipping path has a 40 pt stroke, which the group's own strokes grow
         // by their reach, measured with that stroke scaled into the frame.
         let mut clip = (*path(5, Rect::new(300.0, 300.0, 400.0, 400.0))).clone();
-        clip.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 40.0).into();
+        clip.appearance = paint(genvector_color::Paint::None, genvector_color::Paint::solid(Color::BLACK), 40.0).into();
         let clipped =
             Node::new(NodeId(4), NodeKind::Group { children: vec![Arc::new(clip), path(6, Rect::new(320.0, 320.0, 380.0, 380.0))], clip: true });
         let mut group = Node::group(NodeId(2), vec![type_node(1, "Type"), Arc::new(clipped)]);
-        group.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+        group.appearance = paint(genvector_color::Paint::None, genvector_color::Paint::solid(Color::BLACK), 10.0).into();
         let group = Arc::new(group);
         let mut moved = (*group).clone();
         moved.transform(to, true);
@@ -994,7 +994,7 @@ mod tests {
         for i in 0..50 {
             let plain = Arc::new(Node::group(NodeId(100 + 2 * i), vec![nested]));
             let mut stroked = Node::group(NodeId(101 + 2 * i), vec![type_node(1, "Type"), plain]);
-            stroked.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+            stroked.appearance = paint(genvector_color::Paint::None, genvector_color::Paint::solid(Color::BLACK), 10.0).into();
             nested = Arc::new(stroked);
         }
         let mut moved = (*nested).clone();

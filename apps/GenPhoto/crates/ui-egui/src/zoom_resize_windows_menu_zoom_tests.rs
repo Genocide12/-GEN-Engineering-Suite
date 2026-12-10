@@ -4,7 +4,7 @@
 //! not with the view the pass started with. An animated zoom draws the eases in between, and the
 //! window fits the zoom the canvas comes to rest at.
 
-use photocraft_doc::DocId;
+use genphoto_doc::DocId;
 
 use crate::canvas::document_windows::{baseline, records_zoom, settled, wants_wrap};
 use crate::state::View;

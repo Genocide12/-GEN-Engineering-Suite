@@ -7,9 +7,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Weak};
 
 use rayon::prelude::*;
-use texturecraft_compose::{ImageRes, MaskGray, PixelStore};
-use texturecraft_core::{Channel, ChannelKind, LayerId};
-use texturecraft_texel::{TILE, TILE_AREA, TileData, TileImage, from_u16, from_u16_signed, to_u16, to_u16_signed};
+use gentexture_compose::{ImageRes, MaskGray, PixelStore};
+use gentexture_core::{Channel, ChannelKind, LayerId};
+use gentexture_texel::{TILE, TILE_AREA, TileData, TileImage, from_u16, from_u16_signed, to_u16, to_u16_signed};
 
 pub(crate) fn dec(kind: ChannelKind, v: u16) -> f32 {
     if kind == ChannelKind::Signed { from_u16_signed(v) } else { from_u16(v) }
@@ -559,7 +559,7 @@ mod tests {
     #[test]
     fn a_mask_stroke_paints_an_images_gray_per_texel_staged_or_not() {
         use std::sync::Arc;
-        use texturecraft_compose::ImageRes;
+        use gentexture_compose::ImageRes;
 
         // A 2 × 1 image: black on the left half of the texture, white on the right
         let image = |name: &str, left: f32| MaskGray::Image { name: name.into(), image: Arc::new(ImageRes::new(2, 1, vec![[left; 4], [1.0; 4]], false)) };

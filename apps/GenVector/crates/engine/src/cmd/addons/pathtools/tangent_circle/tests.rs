@@ -3,7 +3,7 @@
 
 use craft_geom::Point;
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, NodeId, NodeKind};
+use genvector_doc::{LiveShape, NodeId, NodeKind};
 
 use super::COMMAND;
 use crate::Session;

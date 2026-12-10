@@ -1613,7 +1613,7 @@ impl Torus {
         };
         let mut torus = fitted()?;
 
-        // not upstream (WR-493; the SolidCraft fork's tangency-labs/smlib@7ea6a96): the
+        // not upstream (WR-493; the GenSolid fork's tangency-labs/smlib@7ea6a96): the
         // torus keeps the NURB tested (SetFromGwNurb, whose rebuild's status is ignored).
         // (`test` has a NURB: without one its degrees are 0 and the degree test above
         // returned `None`; the error is kept for a NURB-less surface all the same.)
@@ -2324,7 +2324,7 @@ fn convert_uv_from_nurbs_to_step_exact(
     Ok((Point2::new(step_x, polar_param), exact_x && exact_y))
 }
 
-/// Not upstream (WR-408, tangency-labs/solidcore#1112; the SolidCraft fork's
+/// Not upstream (WR-408, tangency-labs/solidcore#1112; the GenSolid fork's
 /// `sm_TorusGenCurveInterval`): the generating circle's analytic interval, in degrees,
 /// from the NURB's first and last points, each given as `[x, vec]`: its circle's unit X
 /// axis (from the torus axis out to the circle's centre) and the vector from that centre

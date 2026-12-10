@@ -313,7 +313,7 @@ Craft Anything can't build with {engine}, so Unity is the closest match.	Craft A
 Craft Anything or the computer closed while it was working. Everything so far is kept; Continue picks up where it stopped.	Craft Anything oder der Computer wurde während der Arbeit beendet. Alles bisherige bleibt erhalten; „Weiter“ macht dort weiter, wo es aufgehört hat.
 Craft Anything reads its code and files with every tool it has. For your private use.	Craft Anything liest seinen Code und seine Dateien mit allen Werkzeugen, die es hat. Für deinen privaten Gebrauch.
 Craft Anything reads the original's code, files and page source with every tool it has, and with Ghidra when it's installed.	Craft Anything liest Code, Dateien und Seitenquelltext des Originals mit allen Werkzeugen, die es hat, und mit Ghidra, wenn es installiert ist.
-Craft Anything report.md	Craft-Anything-Bericht.md
+Craft Anything report.md	GenAnything-Bericht.md
 Craft Anything's records, checks and anything it built in app/ are deleted. Your own files in the folder stay as they are.	Die Aufzeichnungen und Prüfungen von Craft Anything sowie alles, was es in app/ gebaut hat, werden gelöscht. Deine eigenen Dateien im Ordner bleiben unverändert.
 Crash dump	Absturzabbild
 Create the project	Das Projekt erstellen
@@ -1470,7 +1470,7 @@ It isn't there any more, so {program} runs in its place.	Es ist nicht mehr dort,
 Use it	Verwenden
 
 # Native update checks and verified installation.
-ArtCraft Launcher manages this app's version. Change its version there.	ArtCraft Launcher verwaltet die Version dieser App. Ändere die Version dort.
+GenArt Launcher manages this app's version. Change its version there.	GenArt Launcher verwaltet die Version dieser App. Ändere die Version dort.
 Check again	Erneut prüfen
 Check for Updates	Nach Updates suchen
 Check for Updates…	Nach Updates suchen…

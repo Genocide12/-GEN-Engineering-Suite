@@ -1,8 +1,8 @@
 //! Video triggers and actions, and a video fill's playback options: what the commands take and
 //! refuse, and that the options are saved. The player's side is `ui-egui`'s `present/media_tests`.
 
-use figcraft_color::{ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::NodeId;
+use genfig_color::{ImageScaleMode, Paint, PaintKind};
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -20,9 +20,9 @@ fn rect(s: &mut Session, x: f64) -> NodeId {
 fn setup() -> (Session, NodeId, NodeId) {
     let mut s = Session::new();
     let (video, plain) = (rect(&mut s, 0.0), rect(&mut s, 100.0));
-    let bytes = figcraft_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = genfig_format::video::test_clip(&[30, 220, 120]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = figcraft_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = genfig_format::add_image(doc, bytes).unwrap();
     doc.get_mut(video).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     (s, video, plain)
 }
@@ -63,14 +63,14 @@ fn playback_options_are_saved_and_say_no_sound_is_played() {
     assert!(s.execute("proto.videoPlayback", &json!({"id": plain, "loop": false})).is_err(), "a layer without a video is refused");
     assert!(s.execute("proto.videoPlayback", &json!({"id": video, "loop": "sometimes"})).is_err());
 
-    let text = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = figcraft_format::from_json(&text).unwrap();
+    let text = genfig_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = genfig_format::from_json(&text).unwrap();
     let PaintKind::Image(img) = &back.node(video).unwrap().fills[0].kind else { panic!("an image fill") };
     assert!(!img.video.autoplay && !img.video.looping && !img.video.muted, "the options survive a save: {:?}", img.video);
     // A file saved before the options existed (no `video` key) plays as it did: on, looping, muted.
     let old = text.replace(r#","video":{"autoplay":false,"loop":false,"muted":false}"#, "");
     assert_ne!(old, text, "the saved options are where this test expects them");
-    let (old, _) = figcraft_format::from_json(&old).unwrap();
+    let (old, _) = genfig_format::from_json(&old).unwrap();
     let PaintKind::Image(img) = &old.node(video).unwrap().fills[0].kind else { panic!("an image fill") };
     assert!(img.video.autoplay && img.video.looping && img.video.muted);
 }
@@ -92,12 +92,12 @@ fn reading_playback_options_leaves_the_document_and_its_history_alone() {
 
 #[test]
 fn inherited_video_actions_target_the_instance_not_the_component() {
-    use figcraft_doc::proto::{Action, ConditionalBlock, Easing, Interaction, Transition, Trigger, VideoOp};
+    use genfig_doc::proto::{Action, ConditionalBlock, Easing, Interaction, Transition, Trigger, VideoOp};
 
     let (mut s, comp_video, external_video) = setup();
-    let bytes = figcraft_format::video::test_clip(&[200, 80, 40]).unwrap();
+    let bytes = genfig_format::video::test_clip(&[200, 80, 40]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (ext_hash, ..) = figcraft_format::add_image(doc, bytes).unwrap();
+    let (ext_hash, ..) = genfig_format::add_image(doc, bytes).unwrap();
     doc.get_mut(external_video).unwrap().fills = vec![Paint::image(ext_hash, ImageScaleMode::Fill)];
 
     let comp = id_of(&ex(&mut s, "component.create", json!({"ids": [comp_video]}))["id"]).unwrap();
@@ -133,12 +133,12 @@ fn inherited_video_actions_target_the_instance_not_the_component() {
 
 #[test]
 fn inherited_video_actions_on_child_and_nested_instance_layers_remap_through_source_chains() {
-    use figcraft_doc::proto::{Action, Easing, Interaction, Transition, Trigger, VideoOp};
+    use genfig_doc::proto::{Action, Easing, Interaction, Transition, Trigger, VideoOp};
 
     let (mut s, video_a, external_video) = setup();
-    let bytes = figcraft_format::video::test_clip(&[200, 80, 40]).unwrap();
+    let bytes = genfig_format::video::test_clip(&[200, 80, 40]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (ext_hash, ..) = figcraft_format::add_image(doc, bytes).unwrap();
+    let (ext_hash, ..) = genfig_format::add_image(doc, bytes).unwrap();
     doc.get_mut(external_video).unwrap().fills = vec![Paint::image(ext_hash, ImageScaleMode::Fill)];
 
     // Component A contains a child video layer `video_a` whose interaction targets itself

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use craft_geom::{Anchor, AnchorKind, Anchors, PathData, Point, SubPath, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{AnchorRef, Document, Node, NodeId, NodeKind, Scaling, SegmentRef, Selection};
+use genvector_doc::{AnchorRef, Document, Node, NodeId, NodeKind, Scaling, SegmentRef, Selection};
 
 use super::create::anchor_from_json;
 use super::draw2::usize_opt;
@@ -165,7 +165,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-pub(super) fn path_mut(d: &mut vectorcraft_doc::Document, id: NodeId) -> Result<&mut PathData> {
+pub(super) fn path_mut(d: &mut genvector_doc::Document, id: NodeId) -> Result<&mut PathData> {
     let n = d.node_mut(id).ok_or(EngineError::NoNode(id))?;
     match &mut n.kind {
         NodeKind::Path { path, live, .. } => {
@@ -179,10 +179,10 @@ pub(super) fn path_mut(d: &mut vectorcraft_doc::Document, id: NodeId) -> Result<
 /// Transform `anchors` of path `id` by `xf` when the path has cut Live Corners: the anchors of its
 /// uncut outline move (with `interpolate` and a move, as [`move_interpolating_handles`] moves
 /// them) and the corners are cut again with the same radii, so they stay live
-/// ([`vectorcraft_doc::edit_corner_anchors`]). Returns `None`, changing nothing, for a path
+/// ([`genvector_doc::edit_corner_anchors`]). Returns `None`, changing nothing, for a path
 /// without cut corners.
 fn transform_live_corner_anchors(
-    d: &mut vectorcraft_doc::Document,
+    d: &mut genvector_doc::Document,
     id: NodeId,
     anchors: &BTreeSet<AnchorRef>,
     xf: craft_geom::Affine,
@@ -190,7 +190,7 @@ fn transform_live_corner_anchors(
 ) -> Option<()> {
     let NodeKind::Path { path, live, .. } = &mut d.node_mut(id)?.kind else { return None };
     let c = xf.as_coeffs();
-    vectorcraft_doc::edit_corner_anchors(path, live, anchors, |base, set| {
+    genvector_doc::edit_corner_anchors(path, live, anchors, |base, set| {
         if interpolate && c[..4] == [1.0, 0.0, 0.0, 1.0] {
             move_interpolating_handles(base, set, Vec2::new(c[4], c[5]));
         } else {
@@ -204,10 +204,10 @@ fn transform_live_corner_anchors(
 }
 
 /// For each anchor of path `id` as drawn (per subpath), the anchor of its uncut outline it comes
-/// from ([`vectorcraft_doc::LiveCorners::sources`]), or `None` when `id` is not a path.
+/// from ([`genvector_doc::LiveCorners::sources`]), or `None` when `id` is not a path.
 fn corner_sources(d: &Document, id: NodeId) -> Option<Vec<Vec<usize>>> {
     let NodeKind::Path { path, live, .. } = &d.node(id)?.kind else { return None };
-    Some(vectorcraft_doc::LiveCorners::new(path, live.as_deref())?.sources().to_vec())
+    Some(genvector_doc::LiveCorners::new(path, live.as_deref())?.sources().to_vec())
 }
 
 /// After the anchors of path `id` as drawn changed from `before` to `after` (each listing the
@@ -269,9 +269,9 @@ fn snap_undoes(s: &Session, ids: impl IntoIterator<Item = NodeId>, apply: impl F
         // Relative radii of corners the edit bent and the snap straightened again are converted
         // twice, and can come back off by rounding: an outline back where it was, with the same
         // kinds and those radii, counts as no change.
-        if let Some(vectorcraft_doc::LiveShape::Path { base, radii, kinds, radii_relative: true }) = live.as_deref() {
+        if let Some(genvector_doc::LiveShape::Path { base, radii, kinds, radii_relative: true }) = live.as_deref() {
             if let Some(NodeKind::Path { path: after_path, live: after, .. }) = doc.node_mut(id).map(|n| &mut n.kind)
-                && let Some(vectorcraft_doc::LiveShape::Path { base: b, radii: r, kinds: k, radii_relative: true }) = after.as_deref()
+                && let Some(genvector_doc::LiveShape::Path { base: b, radii: r, kinds: k, radii_relative: true }) = after.as_deref()
                 && b == base
                 && k == kinds
                 && r.len() == radii.len()
@@ -284,14 +284,14 @@ fn snap_undoes(s: &Session, ids: impl IntoIterator<Item = NodeId>, apply: impl F
         }
         // A live path keeps its variant through an anchor edit, so only a rectangle or polygon
         // needs the comparison below.
-        if !matches!(live.as_deref(), Some(vectorcraft_doc::LiveShape::Rectangle { .. } | vectorcraft_doc::LiveShape::Polygon { .. })) {
+        if !matches!(live.as_deref(), Some(genvector_doc::LiveShape::Rectangle { .. } | genvector_doc::LiveShape::Polygon { .. })) {
             continue;
         }
         // The path and live shape the same anchors, left where they are, would turn this path
         // into. The drawn path is cut from the live shape, and a recut can differ from the stored
         // path by rounding, so the live shapes are compared and both fields are restored.
         let (mut converted_path, mut converted) = (path.clone(), live.clone());
-        if vectorcraft_doc::edit_corner_anchors(&mut converted_path, &mut converted, anchors, |_, _| {}).is_none() {
+        if genvector_doc::edit_corner_anchors(&mut converted_path, &mut converted, anchors, |_, _| {}).is_none() {
             continue;
         }
         if let Some(NodeKind::Path { path: after_path, live: after, .. }) = doc.node_mut(id).map(|n| &mut n.kind)
@@ -1078,7 +1078,7 @@ fn selected_paths(s: &Session) -> Result<Vec<NodeId>> {
 }
 
 /// The paths in the subtrees of `ids` (in groups and compound paths too), each once.
-pub(super) fn paths_in(d: &vectorcraft_doc::Document, ids: &[NodeId]) -> Vec<NodeId> {
+pub(super) fn paths_in(d: &genvector_doc::Document, ids: &[NodeId]) -> Vec<NodeId> {
     let mut out = BTreeSet::new();
     for n in ids.iter().filter_map(|id| d.node(*id)) {
         n.walk(&mut |c| {
@@ -1118,7 +1118,7 @@ fn reverse(s: &mut Session, p: &Value) -> Result<Value> {
         if flip.contains(&true)
             && let Some(n) = d.node_mut(c)
         {
-            vectorcraft_doc::blend::reverse_stroke_records(n, &flip);
+            genvector_doc::blend::reverse_stroke_records(n, &flip);
         }
     }
     let mut turned = Vec::new();
@@ -1130,7 +1130,7 @@ fn reverse(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // The stroke's width profile and pen recordings turn with the path, read before it turns.
         if let Some(n) = d.node_mut(*id) {
-            vectorcraft_doc::blend::reverse_stroke_records(n, &flip);
+            genvector_doc::blend::reverse_stroke_records(n, &flip);
         }
         let path = path_mut(&mut d, *id)?;
         for (sp, f) in path.subpaths.iter_mut().zip(&flip) {
@@ -2077,13 +2077,13 @@ fn convert_anchors(s: &mut Session, p: &Value) -> Result<Value> {
             let Some(NodeKind::Blend { children, spec }) = d.node_mut(*id).map(|n| &mut n.kind) else { continue };
             // A spine from Replace Spine keeps its points and its keys spread along it: only the
             // handles change, and the keys are not pinned to points.
-            if vectorcraft_doc::live::blend_spine(children, spec).is_some_and(|(_, anchors)| anchors.is_none()) {
+            if genvector_doc::live::blend_spine(children, spec).is_some_and(|(_, anchors)| anchors.is_none()) {
                 if let Some(sp) = spec.spine.as_mut().and_then(|p| p.subpaths.first_mut()) {
                     convert(sp);
                 }
                 continue;
             }
-            let Some((mut path, anchors)) = vectorcraft_doc::live::pin_spine(children, spec) else { continue };
+            let Some((mut path, anchors)) = genvector_doc::live::pin_spine(children, spec) else { continue };
             let pinned = path.clone();
             let Some(sp) = path.subpaths.first_mut() else { continue };
             convert(sp);
@@ -2731,12 +2731,12 @@ fn insert_anchor(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(EngineError::Other("no such segment".into()));
         }
         // A plain path has no corners to keep, so it skips the Live Corners work.
-        let (before, cut) = match live.as_deref().and_then(|l| vectorcraft_doc::LiveCorners::new(path, Some(l))) {
+        let (before, cut) = match live.as_deref().and_then(|l| genvector_doc::LiveCorners::new(path, Some(l))) {
             Some(lc) => (Some(lc.sources().to_vec()), lc.is_cut()),
             None => (None, false),
         };
         let kept = match (&before, d.node_mut(id).map(|n| &mut n.kind)) {
-            (Some(_), Some(NodeKind::Path { path, live, .. })) => vectorcraft_doc::insert_corner_anchor(path, live, si, seg, t),
+            (Some(_), Some(NodeKind::Path { path, live, .. })) => genvector_doc::insert_corner_anchor(path, live, si, seg, t),
             _ => None,
         };
         let after = if kept.is_some() { corner_sources(d, id) } else { None };
@@ -2872,7 +2872,7 @@ mod tests {
             guides: vec![NodeId(93)],
             key_guide: Some(NodeId(93)),
             key_anchor: Some((NodeId(90), (0, 3))),
-            symbol_part: Some(vectorcraft_doc::SymbolPart { instance: NodeId(94), path: vec![0, 2] }),
+            symbol_part: Some(genvector_doc::SymbolPart { instance: NodeId(94), path: vec![0, 2] }),
             on_path_member: Some(NodeId(95)),
             new_art: Arc::new([NodeId(90), NodeId(97)].into()),
         }

@@ -8,9 +8,9 @@ use std::path::PathBuf;
 
 use cad_values::Vec2;
 use sha2::{Digest, Sha256};
-use solidcraft_geom::paper::text::{Embed, Font, TextRun};
-use solidcraft_geom::paper::{Group, Item, ObjectKind, Scene};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::paper::text::{Embed, Font, TextRun};
+use gensolid_geom::paper::{Group, Item, ObjectKind, Scene};
+use gensolid_geom::prelude::*;
 
 use crate::fonts::fallback::{Han, Query};
 use crate::fonts::font_data;
@@ -60,7 +60,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str, copies: &[&str]) -> Folder {
-        let folder = std::env::temp_dir().join(format!("solidcraft-fallback-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("gensolid-fallback-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         for copy in copies {
@@ -603,7 +603,7 @@ fn hole_callout_symbols_are_searchable_paper_text_without_installed_fonts() {
     let callout = "⌴ Ø12 ↧ 4\n⌵ Ø10 × 90°";
     let style = TextStyle::default();
     let (runs, fonts) = mixed(paper_text_in(&[], callout, None, "", AT, 5.0, 0.0, &style).unwrap().unwrap());
-    let symbols = fonts.iter().find(|font| font.postscript_name == "SolidCraftDrawingSymbols").unwrap();
+    let symbols = fonts.iter().find(|font| font.postscript_name == "GenSolidDrawingSymbols").unwrap();
     assert_eq!(symbols.embed, Embed::Subset);
     assert_eq!(symbols.glyphs.len(), 3);
     assert!(symbols.glyphs.values().all(|glyph| !glyph.outline.is_empty()));
@@ -839,7 +839,7 @@ impl Patched {
     fn new(name: &str, patch: impl FnOnce(&mut Vec<u8>)) -> Patched {
         let mut bytes = std::fs::read(repo_font("ibm-plex-mono/IBMPlexMono-Regular.ttf")).unwrap();
         patch(&mut bytes);
-        let dir = std::env::temp_dir().join(format!("solidcraft-paper-fonts-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-paper-fonts-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("patched.ttf"), bytes).unwrap();
@@ -1372,7 +1372,7 @@ fn source_flow_bounds_text_runs_and_cumulative_fingerprint_work() {
     assert!(matches!(paper_text_with_flow(&"A".repeat(MAX_TEXT_CHARS + 1), None, "", AT, 5.0, 0.0, &plain), Err(SketchError::TooLarge)));
     let (mut runs, _) = set("A", &plain);
     let glyph = runs[0].glyphs[0];
-    runs[0].glyphs.resize(solidcraft_geom::paper::text::MAX_RUN_GLYPHS + 1, glyph);
+    runs[0].glyphs.resize(gensolid_geom::paper::text::MAX_RUN_GLYPHS + 1, glyph);
     assert!(super::PaperTextFlow::issue("A", &runs, std::iter::once(0..1).collect()).is_err());
     runs[0].glyphs.pop();
     let many = vec![runs[0].clone(); 26];

@@ -1283,7 +1283,7 @@ mod tests {
         assert!((flush.volume(1e-10).unwrap() - 1.0).abs() < 1e-9);
     }
 
-    /// solidcraft#28340: an empty-result witness vertex carries its own 3D zone tolerance.
+    /// gensolid#28340: an empty-result witness vertex carries its own 3D zone tolerance.
     /// A vertex whose position lies inside the other operand only within its vertex tolerance
     /// (e.g. a coarse imported corner against a fine analytic cylinder) sits on the boundary
     /// and does not refute `Done::Empty`; a vertex past its vertex tolerance still refutes.

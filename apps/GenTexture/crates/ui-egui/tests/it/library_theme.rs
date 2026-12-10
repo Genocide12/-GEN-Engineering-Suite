@@ -1,10 +1,10 @@
-//! craft-ui's parts (the dock's frames and tab strips) draw in TextureCraft's colours, not the suite's default grey
+//! craft-ui's parts (the dock's frames and tab strips) draw in GenTexture's colours, not the suite's default grey
 
 use craft_ui::style::StyleCx;
 use egui::Color32;
 use egui_kittest::Harness;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::theme::{Brightness, Tokens};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::theme::{Brightness, Tokens};
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, TEXTURE_RESOLUTION};
 
@@ -18,11 +18,11 @@ fn srgba(color: craft_theme::Rgba) -> Color32 {
 
 #[test]
 fn the_dock_strips_and_panel_bodies_take_the_app_theme_colours() {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     for brightness in [Brightness::Dark, Brightness::MediumDark, Brightness::MediumLight, Brightness::Light] {
         harness.state_mut().ui.prefs.brightness = brightness;
         harness.run_steps(SETTLE_FRAMES);

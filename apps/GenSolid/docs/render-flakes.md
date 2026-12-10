@@ -3,7 +3,7 @@
 Metallic car paint scatters small tilted metal flakes in its base layer, under the
 clear coat. Each flake is a tiny mirror at its own angle, so the paint sparkles where
 a flake happens to face both the light and the eye, and the sparkle moves as the view
-turns. `solidcraft_viewport::flakes` is the shading model for this; it is a bounded
+turns. `gensolid_viewport::flakes` is the shading model for this; it is a bounded
 preview model, not a simulation of pigment layers.
 
 ## In the Appearance editor

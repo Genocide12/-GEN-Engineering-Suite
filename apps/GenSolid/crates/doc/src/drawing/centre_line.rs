@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::paper::MAX_SIDE_MM;
+use gensolid_geom::paper::MAX_SIDE_MM;
 
 use super::by_id::Record;
 use super::dimension::{Lookup, ModelPoint, Status, check_point};
@@ -52,7 +52,7 @@ impl Document {
                 let basis = drawing.resolve_view(line.view)?.basis;
                 let found = lookup.point(&line.a, Some(&basis)).and_then(|a| {
                     lookup.point(&line.b, Some(&basis)).and_then(|b| {
-                        if !solidcraft_feature_drawing::ops::paper_gaps::projected_endpoints_are_distinct(basis, [a.at, b.at]) {
+                        if !gensolid_feature_drawing::ops::paper_gaps::projected_endpoints_are_distinct(basis, [a.at, b.at]) {
                             Err(Status::Unmeasurable("the centre-line endpoints coincide in the view".into()))
                         } else {
                             Ok(([a.at, b.at], a.exact && b.exact))

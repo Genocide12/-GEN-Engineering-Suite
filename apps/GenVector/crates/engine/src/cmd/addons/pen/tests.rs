@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 
 use craft_geom::{AnchorKind, PathData, Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use genvector_doc::NodeId;
+use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::{Session, ViewInfo};
 

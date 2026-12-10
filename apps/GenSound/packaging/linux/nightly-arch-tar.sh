@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the SoundCraft Nightly-only handoff for the Arch packager.
+# Stage the GenSound Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.soundcraft-nightly"
-mv "$stage/bin/soundcraft" "$stage/bin/.soundcraft-nightly/soundcraft"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/soundcraft"
-chmod 755 "$stage/bin/soundcraft"
+mkdir "$stage/bin/.gensound-nightly"
+mv "$stage/bin/gensound" "$stage/bin/.gensound-nightly/gensound"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/gensound"
+chmod 755 "$stage/bin/gensound"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

@@ -3,8 +3,8 @@
 //! the menu structure (see `menu_catalog`).
 
 use serde_json::{Value, json};
-use texturecraft_core::{BlendMode, Channel, NormalFormat};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::{BlendMode, Channel, NormalFormat};
+use gentexture_geom::glam::Vec3;
 
 use crate::{EngineError, Result, Session};
 
@@ -200,7 +200,7 @@ fn check_enabled_for(spec: &CommandSpec, s: &mut Session, params: &Value) -> std
         Ok(()) => return Ok(()),
         Err(why) => why,
     };
-    let id_param = |key: &str| u64p(params, key).map(texturecraft_core::LayerId);
+    let id_param = |key: &str| u64p(params, key).map(gentexture_core::LayerId);
     let ts = s.ts();
     let project = &s.doc.project;
     let in_active_set = |id| project.locate(id).is_some_and(|(found, _, _)| found == ts);
@@ -310,10 +310,10 @@ pub(crate) fn strp<'a>(p: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 /// A layer id param (`"layer"`), defaulting to the selected layer.
-pub(crate) fn layer_param(s: &Session, cmd: &str, p: &Value) -> Result<texturecraft_core::LayerId> {
+pub(crate) fn layer_param(s: &Session, cmd: &str, p: &Value) -> Result<gentexture_core::LayerId> {
     match u64p(p, "layer") {
         Some(id) => {
-            let id = texturecraft_core::LayerId(id);
+            let id = gentexture_core::LayerId(id);
             s.doc.project.layer(id).map_err(|_| bad(cmd, format!("no layer {}", id.0)))?;
             Ok(id)
         }
@@ -322,7 +322,7 @@ pub(crate) fn layer_param(s: &Session, cmd: &str, p: &Value) -> Result<texturecr
 }
 
 /// [`layer_param`], following an instance to the layer whose content it draws.
-pub(crate) fn content_param(s: &Session, cmd: &str, p: &Value) -> Result<texturecraft_core::LayerId> {
+pub(crate) fn content_param(s: &Session, cmd: &str, p: &Value) -> Result<gentexture_core::LayerId> {
     let id = layer_param(s, cmd, p)?;
     Ok(s.doc.project.content_layer(id).map_or(id, |l| l.id))
 }
@@ -371,7 +371,7 @@ pub(crate) fn color_of(v: &Value) -> Option<[f32; 3]> {
                 return None;
             }
 
-            let c = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok().map(|v| texturecraft_texel::srgb_to_linear(v as f32 / 255.0));
+            let c = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok().map(|v| gentexture_texel::srgb_to_linear(v as f32 / 255.0));
             Some([c(0)?, c(2)?, c(4)?])
         }
         _ => None,
@@ -507,7 +507,7 @@ mod tests {
     fn no_bindable_command_asks_for_a_parameter() {
         // Effect commands need a selected effect, which this session lacks
         for spec in command_specs().iter().filter(|c| c.bindable() && c.shortcut.is_none() && !c.id.starts_with("effect.")) {
-            let mut session = crate::sample_session(texturecraft_core::MIN_RESOLUTION, 16).unwrap();
+            let mut session = crate::sample_session(gentexture_core::MIN_RESOLUTION, 16).unwrap();
             if (spec.enabled)(&session).is_ok()
                 && let Err(err) = execute(&mut session, spec.id, &Value::Null)
             {

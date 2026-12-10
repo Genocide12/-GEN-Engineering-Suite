@@ -2279,7 +2279,7 @@ mod tests {
             [5.0, 3.0],
         );
         let (d, r) = answer(&k, [&e, &p]);
-        // one curve across both corners (tangency-labs/solidcraft#18488)
+        // one curve across both corners (tangency-labs/gensolid#18488)
         assert_eq!(r.curves_3d.len(), 1, "{:?}", r.curve_types);
         let (_, found) = certified(&k, [&e, &p]);
         assert_eq!(

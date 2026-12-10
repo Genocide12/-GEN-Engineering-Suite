@@ -6,18 +6,18 @@ use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
-use texturecraft_engine::{Session, Tool, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
-use texturecraft_ui_egui::viewport::{view_2d_id, view_3d_id};
+use gentexture_engine::{Session, Tool, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
+use gentexture_ui_egui::viewport::{view_2d_id, view_3d_id};
 
-type AppHarness = Harness<'static, TextureCraftApp>;
+type AppHarness = Harness<'static, GenTextureApp>;
 
 fn harness(session: Session, layout: ViewLayout) -> AppHarness {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.state_mut().ui.layout = layout;
     h.run_steps(4);
@@ -25,7 +25,7 @@ fn harness(session: Session, layout: ViewLayout) -> AppHarness {
 }
 
 fn sample() -> Session {
-    texturecraft_engine::sample_session(256, 64).unwrap()
+    gentexture_engine::sample_session(256, 64).unwrap()
 }
 
 fn focused(h: &AppHarness) -> Option<Id> {
@@ -144,7 +144,7 @@ fn shortcuts_run_with_a_view_focused() {
         h.run_steps(1);
         press(&mut h, Modifiers::COMMAND, Key::A);
         let session = &h.state().session;
-        let every_row = texturecraft_engine::layer_selection::stack_rows(&session.doc.project, 0, true);
+        let every_row = gentexture_engine::layer_selection::stack_rows(&session.doc.project, 0, true);
         assert_eq!(session.selected_layers().len(), every_row.len(), "Ctrl+A over the Layers panel selects every row");
         assert_eq!(focused(&h), Some(view));
     }

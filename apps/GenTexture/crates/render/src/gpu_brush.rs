@@ -5,13 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, Weak};
 
 use bytemuck::{Pod, Zeroable};
-use texturecraft_compose::{ImageRes, Stencil};
-use texturecraft_geom::{
+use gentexture_compose::{ImageRes, Stencil};
+use gentexture_geom::{
     Bvh, Mesh, UvGBuffer,
     glam::{Mat4, Vec2},
 };
-use texturecraft_paint::{BrushAlpha, BrushSettings, CloneSource, EyeDepth, SmudgeSource, Stamp, UvStamp};
-use texturecraft_texel::{TILE, TileImage};
+use gentexture_paint::{BrushAlpha, BrushSettings, CloneSource, EyeDepth, SmudgeSource, Stamp, UvStamp};
+use gentexture_texel::{TILE, TileImage};
 
 use crate::gpu_stencil::{self, GpuStencil};
 
@@ -145,8 +145,8 @@ fn buffer_copy(buffer: &wgpu::Buffer, slot: usize) -> wgpu::TexelCopyBufferInfo<
 mod tests {
     use super::*;
     use crate::headless::Headless;
-    use texturecraft_geom::{OrbitCamera, glam::Vec3, primitives};
-    use texturecraft_paint::{RasterCtx, Shape, StampBlending, StrokeCanvas, rasterize, rasterize_uv};
+    use gentexture_geom::{OrbitCamera, glam::Vec3, primitives};
+    use gentexture_paint::{RasterCtx, Shape, StampBlending, StrokeCanvas, rasterize, rasterize_uv};
 
     #[test]
     fn the_selected_brush_warms_and_a_cold_click_keeps_painting_on_the_gpu() {
@@ -224,11 +224,11 @@ mod tests {
 
     #[test]
     fn gpu_projection_readback_matches_screen_stencil_sampling() {
-        use texturecraft_geom::glam::Vec4;
+        use gentexture_geom::glam::Vec4;
 
         let Ok(mut gpu) = crate::headless::Headless::new() else { return };
         const SIZE: u32 = 128;
-        let mesh = Arc::new(texturecraft_geom::primitives::plane(1.0, 1));
+        let mesh = Arc::new(gentexture_geom::primitives::plane(1.0, 1));
         let uv = Arc::new(UvGBuffer::new(&mesh, 0, SIZE, SIZE));
         let bvh = Arc::new(Bvh::new(&mesh));
         for (tile, srgb) in [(false, true), (true, false)] {
@@ -326,7 +326,7 @@ mod tests {
         for (i, triangle) in grid.tri.iter_mut().enumerate() {
             let (x, y) = (i as u32 % width, i as u32 / width);
             if (x + y) % 37 < 11 {
-                *triangle = texturecraft_geom::NO_TRI;
+                *triangle = gentexture_geom::NO_TRI;
             }
         }
 
@@ -684,8 +684,8 @@ mod tests {
 
     #[test]
     fn symmetry_copies_see_the_texel_from_their_source_stamp() {
-        use texturecraft_geom::glam::Mat3;
-        use texturecraft_paint::StampSource;
+        use gentexture_geom::glam::Mat3;
+        use gentexture_paint::StampSource;
 
         let Ok(mut gpu) = Headless::new() else { return };
         let camera = OrbitCamera { pitch: 1.2, ..OrbitCamera::default() };
@@ -809,8 +809,8 @@ mod tests {
 
     #[test]
     fn symmetry_copies_paint_library_and_image_tips_like_the_cpu() {
-        use texturecraft_geom::glam::Mat3;
-        use texturecraft_paint::StampSource;
+        use gentexture_geom::glam::Mat3;
+        use gentexture_paint::StampSource;
 
         let Ok(mut gpu) = Headless::new() else { return };
         let camera = OrbitCamera { pitch: 1.2, ..OrbitCamera::default() };
@@ -933,8 +933,8 @@ mod tests {
             for x in [42, 85] {
                 let single = first.get(x, 64)[0];
                 assert!(single > 0, "both islands receive the same dab");
-                let a = texturecraft_texel::from_u16(single);
-                let expected = texturecraft_texel::to_u16(stamp_blending.accumulate(a, dab.flow));
+                let a = gentexture_texel::from_u16(single);
+                let expected = gentexture_texel::to_u16(stamp_blending.accumulate(a, dab.flow));
                 let blended = second.get(x, 64)[0];
                 assert!(blended.abs_diff(expected) <= 1, "GPU {stamp_blending:?}: {blended} differs from {expected}");
             }

@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Weak};
 
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::images::ImageKey;
 use crate::placed_document::LayerMode;

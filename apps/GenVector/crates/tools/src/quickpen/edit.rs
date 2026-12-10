@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::{AnchorRef, Node, NodeId, Selection};
+use genvector_doc::{AnchorRef, Node, NodeId, Selection};
 
 use super::{same_node, shared_node};
 use crate::draw2::{anchor_in, segment_in, shown_paths};

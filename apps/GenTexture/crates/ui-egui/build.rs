@@ -15,7 +15,7 @@ use skrifa::{FontRef, GlyphId, MetadataProvider, Tag};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-/// The UI faces TextureCraft embeds (family, style) per manifest: desktop, then web (the web build
+/// The UI faces GenTexture embeds (family, style) per manifest: desktop, then web (the web build
 /// has a download budget: of the CJK faces only the Japanese one, cut to the catalogs' characters
 /// by [`cut_to_catalogs`]).
 const MANIFESTS: &[(&str, Faces, Faces)] = &[
@@ -132,7 +132,7 @@ fn without_private_use(font: &[u8]) -> Result<Vec<u8>, String> {
 /// `font` with only the glyphs for the characters the shipped catalogs use, plus ASCII, Latin-1,
 /// general punctuation (numbers, names and punctuation in the shipped strings), CJK punctuation
 /// (U+3000–303F) and the kana blocks (U+3040–30FF), as craft-libs' `craft-fonts-build` keeps when
-/// WordCraft cuts its interface face. The web build has one face per script. Shipped UI strings
+/// GenWord cuts its interface face. The web build has one face per script. Shipped UI strings
 /// and user-typed ASCII, Latin-1, punctuation and kana still draw; Han ideographs that are not in
 /// the catalogs show as missing glyphs (the desktop build keeps the CJK faces whole, including a
 /// user's Japanese file name). The whole Japanese face would otherwise be 4.5 MB of a download

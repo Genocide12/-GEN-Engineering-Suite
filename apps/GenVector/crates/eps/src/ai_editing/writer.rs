@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, FillRule, PathData, Shape, SubPath, shapes};
 use craft_pathops::BoolOp;
-use vectorcraft_color::cms::Cms;
-use vectorcraft_color::swatch::{REGISTRATION, Swatch};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Document, FillLayer, Knockout, LayerColor, Node, NodeId, NodeKind, OpacityMask, StrokeLayer, TextWrap};
-use vectorcraft_effects::stroke;
+use genvector_color::cms::Cms;
+use genvector_color::swatch::{REGISTRATION, Swatch};
+use genvector_color::{BlendMode, Color, Paint};
+use genvector_doc::{AppearanceItem, Document, FillLayer, Knockout, LayerColor, Node, NodeId, NodeKind, OpacityMask, StrokeLayer, TextWrap};
+use genvector_effects::stroke;
 
 use crate::ai_ops::{self, unit};
 use crate::ps;
@@ -58,7 +58,7 @@ pub(super) use variables::{ACTIVE, BINDINGS, LIMITS, VALUES};
 
 /// How deep symbols, live objects and pattern tiles may nest in one another (deeper art is left
 /// out). Groups and layers need no limit of their own: a document is never deeper than
-/// [`vectorcraft_doc::MAX_DEPTH`].
+/// [`genvector_doc::MAX_DEPTH`].
 pub(super) const MAX_NEST: u32 = 8;
 
 pub(super) const TYPE: &str = "type in opacity masks, pattern tiles, symbols and art cut to a clipping object, mirrored type, area type and type on a path that is turned or unevenly scaled or whose frame or path has several parts, area type in an open frame, type on an open path whose ends meet, area type whose text wrap cannot be preserved from the saved objects, type of only white space, threads of type on a path, threads whose frames differ in orientation or hold a frame written as outlines, type of sizes past what the reader reads, stories past what the reader reads (1,048,576 bytes a story, 16,777,216 bytes in all, and the size of text document it reads), and type with inline graphics, ruby, gradient or pattern paint, or fills, strokes, effects or an opacity mask of the object's own, is written as its outlines in the editing data for other apps";
@@ -186,8 +186,8 @@ pub(super) struct Writer<'a> {
     /// The number the next object named after each XML id tries first.
     next: HashMap<String, u64>,
     /// The document's brushes, read the first time a brushed stroke is written.
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
-    /// The objects of the symbol art written so far, within [`vectorcraft_doc::MAX_SYMBOL_NODES`].
+    brushes: Option<Vec<genvector_brush::Brush>>,
+    /// The objects of the symbol art written so far, within [`genvector_doc::MAX_SYMBOL_NODES`].
     symbol_nodes: u64,
     /// The objects written so far, counted as the reader counts the objects it reads.
     objects: usize,
@@ -247,7 +247,7 @@ pub(super) struct Writer<'a> {
     typed: bool,
     /// The objects bound to variables so far, in the order they are written: each one's id, its XML
     /// id and the variables it is bound to ([`Self::bound_variables`]).
-    bound: Vec<(vectorcraft_doc::NodeId, String, Vec<String>)>,
+    bound: Vec<(genvector_doc::NodeId, String, Vec<String>)>,
     /// The text document: the stories of the type written as text.
     pub(super) texts: texts::TextDoc,
     /// The area type with wrap shapes that may be written as type ([`texts::wraps_held`]).
@@ -297,9 +297,9 @@ pub(super) struct Writer<'a> {
     inner_scale: f64,
     symbol_scales: HashMap<String, f64>,
     /// The entries a symbol's dictionary adds to its art's dictionary, and the art's id.
-    root_entries: Option<(vectorcraft_doc::NodeId, String)>,
+    root_entries: Option<(genvector_doc::NodeId, String)>,
     /// The override dictionary entries prepared by [`Self::live_instance`], and the instance's id.
-    instance_entries: Option<(vectorcraft_doc::NodeId, String)>,
+    instance_entries: Option<(genvector_doc::NodeId, String)>,
     /// The objects that may be written with an art style, as they were before baking, by id
     /// ([`styles::styled_objects`]).
     pub(super) styled: HashMap<NodeId, Arc<Node>>,
@@ -393,7 +393,7 @@ impl<'a> Writer<'a> {
             texts: texts::TextDoc::for_setup(&doc.setup),
             wraps_held: HashSet::new(),
             wrapped_typed: false,
-            cms: vectorcraft_color::cms::active(),
+            cms: genvector_color::cms::active(),
             body: String::new(),
             warnings: vec![],
             state: None,
@@ -549,11 +549,11 @@ impl<'a> Writer<'a> {
     }
 
     /// Whether the art of a symbol, `art`, may be written: the objects of the symbol art written
-    /// so far stay within [`vectorcraft_doc::MAX_SYMBOL_NODES`], as in the PDF part (instances of
+    /// so far stay within [`genvector_doc::MAX_SYMBOL_NODES`], as in the PDF part (instances of
     /// symbols that hold instances multiply). Past it the art is left out, with a warning.
     fn take_symbol(&mut self, art: &Node) -> bool {
         let total = self.symbol_nodes.saturating_add(art.count() as u64);
-        if total > vectorcraft_doc::MAX_SYMBOL_NODES {
+        if total > genvector_doc::MAX_SYMBOL_NODES {
             self.warn(SYMBOL_LIMIT);
             return false;
         }
@@ -828,7 +828,7 @@ impl<'a> Writer<'a> {
                     .mask
                     .as_ref()
                     .filter(|m| m.clip && !m.invert && !m.disabled && self.nest < MAX_NEST)
-                    .and_then(|m| vectorcraft_render::painted_bounds(self.doc, &m.art));
+                    .and_then(|m| genvector_render::painted_bounds(self.doc, &m.art));
                 if let Some(b) = masked {
                     self.shown.push(b.to_path(0.1));
                 }
@@ -859,13 +859,13 @@ impl<'a> Writer<'a> {
                     && self.nest < MAX_NEST
                 {
                     // Stained by the instance's fill, as the canvas draws it.
-                    let stained = vectorcraft_brush::instance_art(&sym.art, n);
+                    let stained = genvector_brush::instance_art(&sym.art, n);
                     // Through the symbol's 9-slice guides when it has them, as the canvas draws it;
                     // placing through them needs room for the most objects it can make, and the
                     // objects it makes count.
                     let map = doc.symbol_slice_map(symbol, *xf);
                     let most = map.map_or(stained.count() as u64, |m| m.most_placed(&stained, doc));
-                    let placed = vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
+                    let placed = genvector_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
                         let art = match map {
                             Some(m) => m.place(&stained, doc),
                             None => {
@@ -967,14 +967,14 @@ impl<'a> Writer<'a> {
 
     /// Distorted image `n` (`im`), of transparency `xy`: the mesh of its pieces while the art may
     /// nest further, else one image at the placement nearest its corners, with a warning.
-    fn distorted_image(&mut self, n: &Node, im: &vectorcraft_doc::ImageObject, xy: Xy) {
+    fn distorted_image(&mut self, n: &Node, im: &genvector_doc::ImageObject, xy: Xy) {
         if self.nest < MAX_NEST {
             return self.drawn_art(n, xy, Some(LIVE), true);
         }
-        let Some(near) = vectorcraft_doc::image_quad::nearest_affine(n) else { return };
+        let Some(near) = genvector_doc::image_quad::nearest_affine(n) else { return };
         self.warn(DEEP_DISTORTED);
         self.windowed = None;
-        self.image(n, &vectorcraft_doc::ImageObject { xf: near, ..self.doc.shown_image(n, im).into_owned() }, xy);
+        self.image(n, &genvector_doc::ImageObject { xf: near, ..self.doc.shown_image(n, im).into_owned() }, xy);
     }
 
     /// Live object `n`, of transparency `xy`, as a group of its art, with `warning` when it is given.
@@ -992,7 +992,7 @@ impl<'a> Writer<'a> {
         // A gradient mesh's drawn look is paths, and a distorted image's is clipped copies of its
         // image, which hold nothing: they are written at any depth.
         if self.nest < MAX_NEST || matches!(n.kind, NodeKind::Mesh(_)) || n.is_distorted_image() {
-            let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+            let g = genvector_effects::expand_live_deep(Some(self.doc), n);
             self.nest += 1;
             self.drawn += 1;
             for c in g.children().map(Vec::as_slice).unwrap_or_default() {
@@ -1009,7 +1009,7 @@ impl<'a> Writer<'a> {
     /// wrap options: the rectangle of `n`'s bounds with them ([`Self::wrap_bounds`]), then lock and
     /// hidden state `state` again. True when the group's dictionary is to leave the options out
     /// ([`Self::wrap_moved`]), so the group wraps type by `n`'s bounds, as `n` does
-    /// ([`vectorcraft_doc::text::resolve_wrap`]), not by its members. Written before the group's
+    /// ([`genvector_doc::text::resolve_wrap`]), not by its members. Written before the group's
     /// members, the rectangle is below any area type among them and does not wrap it. False,
     /// writing nothing, when `n` has no finite bounds, and the group's dictionary keeps the options.
     fn wrap_on_bounds(&mut self, n: &Node, state: Option<(bool, bool)>) -> bool {
@@ -1125,7 +1125,7 @@ impl<'a> Writer<'a> {
     /// `name` as an XML id no layer or object has yet, numbered (`_` and 20 digits, `_`) when one
     /// has it.
     fn take_id(&mut self, name: &str) -> String {
-        let base = vectorcraft_doc::xml_id::from_object_name(name);
+        let base = genvector_doc::xml_id::from_object_name(name);
         let mut id = base.clone();
         let next = self.next.entry(base.clone()).or_insert(0);
         while self.ids.contains(&id) {
@@ -1331,7 +1331,7 @@ impl<'a> Writer<'a> {
         let Some((first, rest)) = children.split_first() else { return };
         self.object_carrier(first);
         // Nothing to clip by hides the clipped art.
-        let Some((outline, rule)) = vectorcraft_effects::clip_outline(first) else { return };
+        let Some((outline, rule)) = genvector_effects::clip_outline(first) else { return };
         let mut paint = first.clip_paint();
         for part in [&mut paint.fill, &mut paint.stroke].into_iter().flatten() {
             part.extras_mut().wrap = None;
@@ -1356,14 +1356,14 @@ impl<'a> Writer<'a> {
     /// variables, text wrap options and opacity mask), when it has one, on an unpainted path (a
     /// compound path for several subpaths), uncut, locked and hidden as `first` is. The path is the
     /// outline area type wraps around when `first` has text wrap options
-    /// ([`vectorcraft_doc::text::wrap_outline`]); else, and without the options when that outline is
+    /// ([`genvector_doc::text::wrap_outline`]); else, and without the options when that outline is
     /// empty, `first`'s clipping outline, or the rectangle of its bounds when it has none. Nothing
     /// is written without such a path, or without room for the path ([`Self::take_objects`]), or
     /// when the dictionary would be empty (an opacity mask left out with nothing else in it).
     fn object_carrier(&mut self, first: &Node) {
         let points = |p: &PathData| p.subpaths.iter().any(|sp| !sp.anchors.is_empty());
         let wrap = first.extras().wrap.filter(|_| self.drawn == 0 && !self.in_look);
-        let wrap_outline = wrap.map(|_| vectorcraft_doc::text::wrap_outline(first)).filter(points);
+        let wrap_outline = wrap.map(|_| genvector_doc::text::wrap_outline(first)).filter(points);
         let named = first.name.as_deref().is_some_and(|s| !s.is_empty());
         let bound = !self.bound_variables(first, false, false).is_empty();
         if wrap_outline.is_none() && !named && !bound && first.extras().mask.is_none() {
@@ -1371,7 +1371,7 @@ impl<'a> Writer<'a> {
         }
         let wrapped = wrap_outline.is_some();
         let outline = wrap_outline
-            .or_else(|| vectorcraft_effects::clip_outline(first).map(|(o, _)| PathData::from_bezpath(&o)).filter(points))
+            .or_else(|| genvector_effects::clip_outline(first).map(|(o, _)| PathData::from_bezpath(&o)).filter(points))
             .or_else(|| finite_bounds(first).map(shapes::rectangle));
         let Some(outline) = outline else { return };
         let (start, state, gs, objects) = (self.body.len(), self.state, self.gs, self.objects);
@@ -1460,9 +1460,9 @@ impl<'a> Writer<'a> {
             return false;
         }
         let doc = self.doc;
-        let brushes = self.brushes.get_or_insert_with(|| vectorcraft_brush::library(doc));
+        let brushes = self.brushes.get_or_insert_with(|| genvector_brush::library(doc));
         let Some(b) = st.brush.as_deref().and_then(|name| brushes.iter().find(|b| b.name == name)) else { return false };
-        let art = vectorcraft_brush::stroke_pieces(doc, b, &path.to_bezpath(), st);
+        let art = genvector_brush::stroke_pieces(doc, b, &path.to_bezpath(), st);
         let state = self.state;
         if !self.open_group("u") {
             return true;
@@ -1643,7 +1643,7 @@ impl<'a> Writer<'a> {
     fn text(&mut self, n: &Node, xy: Xy) {
         let NodeKind::Text(t) = &n.kind else { return };
         // Dynamic Text is written as the sizes its layout draws the type at.
-        let fitted = t.dynamic_text.then(|| vectorcraft_text::drawn(t));
+        let fitted = t.dynamic_text.then(|| genvector_text::drawn(t));
         let t = fitted.as_deref().unwrap_or(&**t);
         let doc = self.doc;
         let thread = doc.text_threads.iter().find(|th| th.contains(&n.id));
@@ -1665,7 +1665,7 @@ impl<'a> Writer<'a> {
             return;
         }
         // The art styles that hold the swatch links of its colors, its thread's too.
-        let members: Vec<&vectorcraft_doc::TextObject> = match thread {
+        let members: Vec<&genvector_doc::TextObject> = match thread {
             Some(thread) => thread
                 .iter()
                 .filter_map(|id| match &doc.node(*id)?.kind {
@@ -1707,7 +1707,7 @@ impl<'a> Writer<'a> {
     }
 
     /// Type `n` as a group of what Type › Create Outlines makes of it
-    /// ([`vectorcraft_effects::outline_text`]): each run's glyphs with their underline and
+    /// ([`genvector_effects::outline_text`]): each run's glyphs with their underline and
     /// strikethrough, its color glyphs, and the object's own fills and strokes; then its inline
     /// graphics as their symbols' art where the layout places them, as the PDF page draws them;
     /// last, with text wrap options, the rectangle of its bounds ([`Self::wrap_bounds`]). The group
@@ -1731,13 +1731,13 @@ impl<'a> Writer<'a> {
             None => n.clone(),
         };
         let state = self.state;
-        let outlined = vectorcraft_effects::outline_text(&node);
+        let outlined = genvector_effects::outline_text(&node);
         let pieces = outlined.as_ref().and_then(|o| o.children()).map(Vec::as_slice).unwrap_or_default();
         // The object's fills and strokes above the Characters row, when they paint, are the last
         // piece: the inline graphics go under it, as the PDF page draws them.
         let above = !node.appearance.split_contents().1.is_empty() && {
             let bare = Node { appearance: Default::default(), ..node.clone() };
-            let glyphs = vectorcraft_effects::outline_text(&bare).and_then(|o| o.children().map(Vec::len)).unwrap_or_default();
+            let glyphs = genvector_effects::outline_text(&bare).and_then(|o| o.children().map(Vec::len)).unwrap_or_default();
             pieces.len() > glyphs
         };
         let (under, over) = pieces.split_at(pieces.len() - usize::from(above));
@@ -1745,7 +1745,7 @@ impl<'a> Writer<'a> {
             self.node(c);
         }
         if let Some(t) = resolved.as_ref().filter(|_| self.nest < MAX_NEST) {
-            let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+            let layout = genvector_text::layout(genvector_text::FontDb::global(), t);
             for ig in &layout.inlines {
                 let Some(art) = t.runs.get(ig.run).and_then(|r| r.inline.as_ref()) else { continue };
                 let Some(sym) = doc.symbols.iter().find(|x| x.name == art.symbol) else { continue };
@@ -1776,7 +1776,7 @@ impl<'a> Writer<'a> {
     }
 
     /// An unpainted closed rectangle at the geometric bounds of type, a symbol instance or a live
-    /// object `n`, the region its text wraps around ([`vectorcraft_doc::text::resolve_wrap`]), with
+    /// object `n`, the region its text wraps around ([`genvector_doc::text::resolve_wrap`]), with
     /// `n`'s lock and hidden state and text wrap options `w` in its dictionary. Nothing
     /// when `n` has no finite bounds, or without room for it ([`Self::take_objects`]).
     fn wrap_bounds(&mut self, n: &Node, w: TextWrap) {
@@ -1914,7 +1914,7 @@ impl<'a> Writer<'a> {
     /// `0 0 0 ([Registration]) 0 1 Xz`; then `([Registration]) Pc`.
     fn registration_cell(&self, s: &mut String) {
         let name = ps::bytes(REGISTRATION.as_bytes());
-        if self.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk {
+        if self.doc.color_mode == genvector_doc::ColorMode::Cmyk {
             let _ = writeln!(s, "1 1 1 1 {name} 0 Xs");
         } else {
             let black = Color::rgb(0.0, 0.0, 0.0);
@@ -1975,7 +1975,7 @@ fn finite_bounds(n: &Node) -> Option<craft_geom::Rect> {
 }
 
 /// The gradient of paint `p`, when it has one.
-fn gradient(p: Option<&Paint>) -> Option<&vectorcraft_color::GradientPaint> {
+fn gradient(p: Option<&Paint>) -> Option<&genvector_color::GradientPaint> {
     match p {
         Some(Paint::Gradient(g)) => Some(g),
         _ => None,
@@ -2063,7 +2063,7 @@ fn clip_path(n: &Node) -> Option<(PathData, FillRule)> {
 }
 
 /// Is `n` a knockout group of the pieces of a mesh-warped image cut by opacity masks
-/// ([`vectorcraft_doc::live::mesh_warp_image`] with Preserve Shape Using Transparency)? Each piece
+/// ([`genvector_doc::live::mesh_warp_image`] with Preserve Shape Using Transparency)? Each piece
 /// knocks out its triangle ([`Node::knockout_outline`]); read from the data, a piece knocks out all
 /// that its image paints instead.
 fn masked_warp_pieces(n: &Node) -> bool {

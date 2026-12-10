@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use solidcraft_sketch::{Analysis, Hold, Sketch, SolveReport};
+use gensolid_sketch::{Analysis, Hold, Sketch, SolveReport};
 
 use crate::expr::{self, Value};
 use crate::{DocError, Document, Result};
@@ -121,7 +121,7 @@ fn moved_by(sk: &Sketch, users: &[(usize, String, String)]) -> BTreeMap<usize, B
                 let kind = c.kind.clone();
                 // A nudge the sketch can't take tells nothing.
                 if nudged.validate(&kind).is_ok()
-                    && solidcraft_sketch::solve_with(&mut nudged, &Hold::default(), None, Analysis::StatusOnly, None).ok()
+                    && gensolid_sketch::solve_with(&mut nudged, &Hold::default(), None, Analysis::StatusOnly, None).ok()
                 {
                     let after = measured(&nudged);
                     moved.extend(

@@ -7,14 +7,14 @@
 //! no proxy, and only to public addresses: a host that resolves to this machine or the local
 //! network is refused when it connects, so a rebinding name can't reach either.
 //!
-//! [`NetRequest::Web`]: figcraft_engine::live::NetRequest::Web
-//! [`NetRequest::Http`]: figcraft_engine::live::NetRequest::Http
+//! [`NetRequest::Web`]: genfig_engine::live::NetRequest::Web
+//! [`NetRequest::Http`]: genfig_engine::live::NetRequest::Http
 
 use std::io::Read;
 use std::net::IpAddr;
 use std::time::Duration;
 
-use figcraft_engine::live::{HttpResponse, MAX_WEB_BYTES, WebPage};
+use genfig_engine::live::{HttpResponse, MAX_WEB_BYTES, WebPage};
 use ureq::ResponseExt;
 
 /// Read `url` (see the module docs).
@@ -23,7 +23,7 @@ pub(crate) fn web(url: &str) -> Result<WebPage, String> {
     if !matches!(scheme.as_deref(), Some("http" | "https")) {
         return Err("only http and https addresses have previews".into());
     }
-    let agent = config(ureq::Agent::config_builder().max_redirects(5).user_agent(concat!("FigCraft/", env!("CARGO_PKG_VERSION"), " (link preview)")))
+    let agent = config(ureq::Agent::config_builder().max_redirects(5).user_agent(concat!("GenFig/", env!("CARGO_PKG_VERSION"), " (link preview)")))
         .new_agent();
     let mut resp = agent.get(url).call().map_err(|e| format!("couldn't reach {}: {e}", host(url)))?;
     let final_url = resp.get_uri().to_string();
@@ -38,7 +38,7 @@ pub(crate) fn web(url: &str) -> Result<WebPage, String> {
 /// [`MAX_WEB_BYTES`] fails rather than arriving cut.
 pub(crate) fn http(url: &str, method: &str, headers: &[(String, String)], body: &[u8]) -> Result<HttpResponse, String> {
     let config = config(ureq::Agent::config_builder().https_only(true).max_redirects(0).http_status_as_error(false).proxy(None).user_agent(concat!(
-        "FigCraft/",
+        "GenFig/",
         env!("CARGO_PKG_VERSION"),
         " (plugin)"
     )));

@@ -4,9 +4,9 @@
 use craft::ui::contract::Role;
 use egui::{Event, Key, Modifiers, Ui};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::chrome;
 use crate::tests::panel_harness::Panel;
 
@@ -16,8 +16,8 @@ fn cmd() -> Modifiers {
 }
 
 /// Two documents, Alpha and Bravo, with nothing selected: Group is dimmed.
-fn two_docs() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn two_docs() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200, "name": "Alpha"})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 200, "name": "Bravo"})).unwrap();
     app.sync_views();
@@ -30,7 +30,7 @@ fn field_id() -> egui::Id {
 }
 
 /// The document tabs with a text field under them.
-fn tabs_and_field(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn tabs_and_field(app: &mut GenVectorApp, ui: &mut Ui) {
     chrome::doc_tabs(app, ui);
     let mut text = ui.data_mut(|d| d.get_temp::<String>(field_id()).unwrap_or_default());
     ui.add(egui::TextEdit::singleline(&mut text).id(field_id()));
@@ -97,11 +97,11 @@ fn a_dimmed_shortcut_says_why_with_a_panel_flyout_showing() {
     let mut app = crate::testing::windowed(two_docs());
     let ctx = app.ui_ctx.clone().expect("a window");
     let mut time = 0.0;
-    let mut frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+    let mut frame = |app: &mut GenVectorApp, events: Vec<Event>| {
         time += 0.05;
         crate::testing::app_frame(app, &ctx, egui::RawInput { time: Some(time), events, ..Default::default() });
     };
-    let group = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>)| {
+    let group = |app: &mut GenVectorApp, frame: &mut dyn FnMut(&mut GenVectorApp, Vec<Event>)| {
         app.ui.status.clear();
         let mods = cmd();
         frame(app, vec![Event::Key { key: Key::G, physical_key: Some(Key::G), pressed: true, repeat: false, modifiers: mods }]);

@@ -8,8 +8,8 @@ use super::{
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::tess::SurfaceJet;
+use gensolid_geom::prelude::*;
+use gensolid_geom::tess::SurfaceJet;
 use std::collections::BTreeSet;
 
 mod continuation;
@@ -25,7 +25,7 @@ pub fn preview(cage: &Cage, order: usize, levels: usize) -> Result<super::Surfac
     surface.vertices.truncate(cage.points.len());
     let edges: BTreeSet<_> = cage.edges()?.into_iter().map(|e| key(e[0], e[1])).collect();
     surface.boundaries.retain(|(e, _)| edges.contains(&key(e[0], e[1])));
-    let mut mesh = solidcraft_geom::Mesh::default();
+    let mut mesh = gensolid_geom::Mesh::default();
     let mut remap = vec![None; surface.mesh.positions.len()];
     for (triangle, &face) in surface.mesh.triangle_indices().iter().zip(&surface.mesh.tri_face) {
         if face as usize >= cage.faces.len() {
@@ -48,7 +48,7 @@ pub fn preview(cage: &Cage, order: usize, levels: usize) -> Result<super::Surfac
         mesh.push_triangle(indices, face);
     }
     surface.mesh = mesh;
-    surface.index = solidcraft_geom::MeshIndex::new(&surface.mesh);
+    surface.index = gensolid_geom::MeshIndex::new(&surface.mesh);
     Ok(surface)
 }
 
@@ -235,7 +235,7 @@ pub fn quadratic_extension(cage: &Cage) -> Result<Cage> {
     let start = out.points.len();
     for ((&v, &a), &b) in ring.iter().zip(&inner).zip(&second) {
         out.points.push(
-            solidcraft_geom::form_services::form_match::quadratic_extension(cage.point(v)?, cage.point(a)?, cage.point(b)?)
+            gensolid_geom::form_services::form_match::quadratic_extension(cage.point(v)?, cage.point(a)?, cage.point(b)?)
                 .map_err(|e| bad(&e.to_string()))?,
         );
     }
@@ -307,8 +307,8 @@ fn jets(cage: &Cage, order: usize, basis: &RootBasis, stations: &[Station]) -> R
     let eval = evaluator(cage, order)?;
     jets_in_patches(&basis.fit(&eval)?, stations)
 }
-fn jets_in_patches(patches: &[solidcraft_geom::bspline::NurbsSurface], stations: &[Station]) -> Result<Vec<SurfaceJet>> {
-    let surfaces: Vec<_> = patches.iter().map(solidcraft_geom::tess::nurbs_surface).collect();
+fn jets_in_patches(patches: &[gensolid_geom::bspline::NurbsSurface], stations: &[Station]) -> Result<Vec<SurfaceJet>> {
+    let surfaces: Vec<_> = patches.iter().map(gensolid_geom::tess::nurbs_surface).collect();
     stations
         .iter()
         .map(|s| {
@@ -361,7 +361,7 @@ fn score(r: &Report, c: &Config) -> f64 {
     score.sqrt()
 }
 fn closest(point: Vec3, station: &Station, at: impl Fn(f64) -> Result<Target>) -> Result<Target> {
-    solidcraft_geom::form_services::form_match::closest(point, station.interval, at, |target| target.point)
+    gensolid_geom::form_services::form_match::closest(point, station.interval, at, |target| target.point)
 }
 struct CheckContext<'a, F> {
     stations: &'a [Station],
@@ -376,13 +376,13 @@ fn measure<F: Fn(f64) -> Result<Target>>(jets: &[SurfaceJet], check: &CheckConte
     let mut out = Report { position_mm: 0.0, tangent_deg: 0.0, curvature_relative: 0.0, iterations, controls: check.controls };
     for ((jet, original_target), station) in jets.iter().zip(check.targets).zip(check.stations) {
         let target = if station.vertex
-            || solidcraft_geom::form_services::form_match::retain_station(jet.point, original_target.point, config.tolerances.position_mm)
+            || gensolid_geom::form_services::form_match::retain_station(jet.point, original_target.point, config.tolerances.position_mm)
         {
             *original_target
         } else {
             closest(jet.point, station, check.at)?
         };
-        let convert = |j: &SurfaceJet| solidcraft_geom::form_services::form_match::Jet {
+        let convert = |j: &SurfaceJet| gensolid_geom::form_services::form_match::Jet {
             point: j.point,
             du: j.du,
             dv: j.dv,
@@ -390,14 +390,14 @@ fn measure<F: Fn(f64) -> Result<Target>>(jets: &[SurfaceJet], check: &CheckConte
             duv: j.duv,
             dvv: j.dvv,
         };
-        let target = solidcraft_geom::form_services::form_match::Target {
+        let target = gensolid_geom::form_services::form_match::Target {
             corner: target.corner,
             point: target.point,
             tangent: target.tangent,
             normal: target.normal,
             support: convert(&target.support),
         };
-        let [position, tangent, curvature] = solidcraft_geom::form_services::form_match::residual(convert(jet), target, config.order, check.diagonal)
+        let [position, tangent, curvature] = gensolid_geom::form_services::form_match::residual(convert(jet), target, config.order, check.diagonal)
             .map_err(|e| bad(&e.to_string()))?;
         out.position_mm = out.position_mm.max(position);
         out.tangent_deg = out.tangent_deg.max(tangent);
@@ -410,7 +410,7 @@ fn measure<F: Fn(f64) -> Result<Target>>(jets: &[SurfaceJet], check: &CheckConte
 pub fn measure_fitted_match(
     domain: Domain<'_>,
     config: &Config,
-    patches: &[solidcraft_geom::bspline::NurbsSurface],
+    patches: &[gensolid_geom::bspline::NurbsSurface],
     target: impl Fn(f64) -> Result<Target>,
 ) -> Result<Report> {
     config.validate_domain(domain)?;
@@ -423,7 +423,7 @@ pub fn measure_fitted_match(
     if targets.iter().any(|t| !t.point.is_finite() || !t.tangent.is_finite() || !t.normal.is_finite()) {
         return Err(bad("fitted Match targets must be finite"));
     }
-    let bounds: solidcraft_geom::Aabb3 = targets.iter().map(|t| t.point).collect();
+    let bounds: gensolid_geom::Aabb3 = targets.iter().map(|t| t.point).collect();
     let diagonal = bounds.size().len();
     if !diagonal.is_finite() || diagonal < 1e-6 {
         return Err(bad("fitted Match target has no bounded extent"));
@@ -532,7 +532,7 @@ pub fn match_domain(
             return Err(bad("Match target geometry must be finite and bounded"));
         }
     }
-    let bounds: solidcraft_geom::Aabb3 = targets.iter().map(|t| t.point).collect();
+    let bounds: gensolid_geom::Aabb3 = targets.iter().map(|t| t.point).collect();
     let diagonal = bounds.size().len();
     if diagonal < 1e-6 {
         return Err(bad("Match target has no boundary extent"));

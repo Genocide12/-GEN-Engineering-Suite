@@ -7,7 +7,7 @@
 //!
 //! Soundness rests on the VST3 contract (the plugin honours the COM vtable signatures and the
 //! documented pointer lifetimes). A plugin that violates it can still crash the process: hosting
-//! in-process can't prevent that. What this module guarantees is that *SoundCraft* never hands
+//! in-process can't prevent that. What this module guarantees is that *GenSound* never hands
 //! the plugin dangling or mis-sized pointers and never reads plugin strings beyond their bounds.
 
 // VST3 enum constants are `c_int` on Windows and `c_uint` elsewhere, so casts that are no-ops on
@@ -15,7 +15,7 @@
 #![allow(clippy::unnecessary_cast)]
 
 use crate::{Vst3Error, scan};
-use soundcraft_dsp::Transport;
+use gensound_dsp::Transport;
 use std::ffi::{c_char, c_int, c_void};
 use std::mem::ManuallyDrop;
 use std::path::{Path, PathBuf};
@@ -38,7 +38,7 @@ mod module;
 mod process;
 /// The `Linux::IRunLoop` a view gets through its frame. X11 plugin editors have no event loop of
 /// their own: they register their display connection's file descriptor and their repaint timers
-/// here, and the host calls them back on the main thread. SoundCraft drives this from the editor
+/// here, and the host calls them back on the main thread. GenSound drives this from the editor
 /// link's `idle`, once per UI frame (the UI repaints at least every 30 ms while an editor is open).
 #[cfg(all(unix, not(target_os = "macos")))]
 mod run_loop;
@@ -72,7 +72,7 @@ const _: () = assert!(PARAM_QUEUE_CAP >= MAX_PARAMS as usize);
 const MAX_STATE_BYTES: usize = 64 << 20;
 /// Most editor parameter edits buffered between two UI frames.
 const EDIT_CAP: usize = 256;
-/// Magic of SoundCraft's state container: `SCV3` + u32 LE component length + component state +
+/// Magic of GenSound's state container: `SCV3` + u32 LE component length + component state +
 /// u32 LE controller length + controller state.
 const STATE_MAGIC: &[u8; 4] = b"SCV3";
 
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn strings_are_bounded() {
         let mut b = [0u16; 4];
-        write_c16("SoundCraft", &mut b);
+        write_c16("GenSound", &mut b);
         assert_eq!(read_c16(&b), "Sou");
         let full: Vec<u16> = "abcd".encode_utf16().collect();
         assert_eq!(read_c16(&full), "abcd");
@@ -305,7 +305,7 @@ mod tests {
             assert_eq!(h.getName(&mut name), sb::kResultOk);
             assert_eq!(h.restartComponent(sv::RestartFlags_::kLatencyChanged as i32), sb::kResultOk);
         }
-        assert_eq!(read_c16(&name), "SoundCraft");
+        assert_eq!(read_c16(&name), "GenSound");
         assert!(h.latency_changed.load(Ordering::Relaxed));
         assert_eq!(hex(&[0xAB; 16]), "AB".repeat(16));
     }

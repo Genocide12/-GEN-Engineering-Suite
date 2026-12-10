@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local regression checks for WordCraft's automated and manual nightly workflows and v3 policy."""
+"""Local regression checks for GenWord's automated and manual nightly workflows and v3 policy."""
 import copy
 import json
 from pathlib import Path
@@ -9,8 +9,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLED_POLICY = ROOT / ".github/nightly-signing-policy.json"
 
-APP_NAME = "wordcraft"
-PRODUCER_WORKFLOW_NAME = "WordCraft unsigned nightly"
+APP_NAME = "genword"
+PRODUCER_WORKFLOW_NAME = "GenWord unsigned nightly"
 
 
 def assert_nightly_serialization(source):
@@ -34,7 +34,7 @@ def assert_nightly_serialization(source):
         if row is None or row[1] in values:
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
-    if values != {"group": "wordcraft-nightly-release", "cancel-in-progress": "false"}:
+    if values != {"group": "genword-nightly-release", "cancel-in-progress": "false"}:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
 
 
@@ -130,7 +130,7 @@ def job_conditions(jobs):
 
 
 NIGHTLY_PLATFORMS = ("windows-x86_64", "linux-x86_64", "macos-aarch64")
-# The pinned shared registry enables Windows, Linux and macOS for WordCraft.
+# The pinned shared registry enables Windows, Linux and macOS for GenWord.
 SIGNER_SECRETS = {
     "AZURE_CERT_PROFILE", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ACCOUNT",
     "AZURE_SIGNING_ENDPOINT", "AZURE_TENANT_ID", "LINUX_SIGNING_KEY", "APPLE_CERTIFICATE",
@@ -269,8 +269,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: true"),
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
-            ("group: wordcraft-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: wordcraft-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: genword-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: genword-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -371,11 +371,11 @@ class NightlyEnabledCallers(unittest.TestCase):
     """Producer, dispatch and signer run only in their exact context, for the reviewed actors."""
 
     GUARDS = {
-        "nightly.yml": "github.repository == 'storytold/wordcraft' && github.ref == 'refs/heads/main' && "
+        "nightly.yml": "github.repository == 'storytold/genword' && github.ref == 'refs/heads/main' && "
                        "github.ref_type == 'branch' && (github.event_name == 'schedule' || "
                        "github.event_name == 'workflow_dispatch')",
-        "nightly-dispatch.yml": "github.repository == 'storytold/wordcraft' && github.event_name == 'workflow_run'",
-        "nightly-sign.yml": "github.repository == 'storytold/wordcraft' && github.event_name == 'workflow_dispatch' && "
+        "nightly-dispatch.yml": "github.repository == 'storytold/genword' && github.event_name == 'workflow_run'",
+        "nightly-sign.yml": "github.repository == 'storytold/genword' && github.event_name == 'workflow_dispatch' && "
                             "github.ref == 'refs/heads/nightly-signer' && github.ref_type == 'branch'",
     }
 
@@ -433,7 +433,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
     def test_exact_v3_fields_and_repository_identity(self):
         self.assertEqual(set(self.policy), self.EXPECTED_KEYS)
         self.assertEqual(self.policy["schema"], "craft-nightly-release-policy/v3")
-        self.assertEqual(self.policy["repository"], "storytold/wordcraft")
+        self.assertEqual(self.policy["repository"], "storytold/genword")
         self.assertEqual(self.policy["release_branch"], SIGNER_BRANCH,
                          "the signer runs on its dedicated branch")
         self.assertIs(type(self.policy["repository_id"]), int)
@@ -472,7 +472,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         candidate = self.policy["candidate_policy"]
         self.assertEqual(set(candidate), {"schema", "epoch", "repository", "branch", "required_workflows", "sonar"})
         self.assertEqual(candidate["schema"], "craft-nightly-candidate-policy/v3")
-        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/wordcraft", "main"))
+        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/genword", "main"))
         self.assertTrue(isinstance(candidate["epoch"], str) and 0 < len(candidate["epoch"]) <= 128)
         rows = candidate["required_workflows"]
         self.assertTrue(rows)

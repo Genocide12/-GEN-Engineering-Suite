@@ -2,10 +2,10 @@
 //! Animations "+" menu: edits write keyframes at the playhead (not the static fill / effect), and
 //! the evaluated node carries the interpolated value the canvas draws.
 
-use figcraft_color::Color;
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{self, AnimProperty, AnimValue, ClipKind};
-use figcraft_engine::Session;
+use genfig_color::Color;
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{self, AnimProperty, AnimValue, ClipKind};
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -96,14 +96,14 @@ fn the_motion_preview_never_replaces_the_document() {
         let ds = u.app.session.ds_mut().unwrap();
         let doc = std::sync::Arc::make_mut(&mut ds.doc);
         let pos = doc.node_mut(layer).unwrap().motion.ensure_track(AnimProperty::Position);
-        pos.set_key(0, AnimValue::Vec2(figcraft_geom::Vec2::new(0.0, 0.0)), None);
-        pos.set_key(1000, AnimValue::Vec2(figcraft_geom::Vec2::new(100.0, 100.0)), None);
+        pos.set_key(0, AnimValue::Vec2(genfig_geom::Vec2::new(0.0, 0.0)), None);
+        pos.set_key(1000, AnimValue::Vec2(genfig_geom::Vec2::new(100.0, 100.0)), None);
     }
     u.app.ui.motion.playhead_ms = 500.0;
     let held = u.app.session.ds().unwrap().doc.clone();
     let steps = u.app.session.undo_labels(100).len();
     let preview = u.app.preview_document().expect("a preview at 500 ms");
-    let x = |doc: &figcraft_doc::Document| doc.node(layer).unwrap().transform.as_coeffs()[4];
+    let x = |doc: &genfig_doc::Document| doc.node(layer).unwrap().transform.as_coeffs()[4];
     assert!((x(&preview) - 50.0).abs() < 1e-6, "the preview shows the page half way: {}", x(&preview));
     assert_eq!(x(&held), 0.0, "the document keeps its own position");
     assert!(std::sync::Arc::ptr_eq(&held, &u.app.session.ds().unwrap().doc), "the session's document is the same one");
@@ -133,26 +133,26 @@ fn a_refusing_document_drops_the_inspectors_edits() {
 
 /// Gives `layer` one fill: a linear gradient from opaque black to white at half alpha.
 fn give_gradient(u: &mut Ui, layer: NodeId) {
-    let paint = figcraft_color::Paint {
-        kind: figcraft_color::PaintKind::Gradient(figcraft_color::Gradient {
-            kind: figcraft_color::GradientKind::Linear,
+    let paint = genfig_color::Paint {
+        kind: genfig_color::PaintKind::Gradient(genfig_color::Gradient {
+            kind: genfig_color::GradientKind::Linear,
             stops: vec![
-                figcraft_color::ColorStop { position: 0.0, color: Color::BLACK },
-                figcraft_color::ColorStop { position: 1.0, color: Color::new(1.0, 1.0, 1.0, 0.5) },
+                genfig_color::ColorStop { position: 0.0, color: Color::BLACK },
+                genfig_color::ColorStop { position: 1.0, color: Color::new(1.0, 1.0, 1.0, 0.5) },
             ],
             from: (0.5, 0.0),
             to: (0.5, 1.0),
             width: (0.0, 0.0),
         }),
-        ..figcraft_color::Paint::solid(Color::BLACK)
+        ..genfig_color::Paint::solid(Color::BLACK)
     };
     u.app.session.execute("fill.set", &json!({"ids": [layer], "index": 0, "paint": paint})).unwrap();
 }
 
-fn first_gradient(doc: &figcraft_doc::Document, layer: NodeId) -> figcraft_color::Gradient {
+fn first_gradient(doc: &genfig_doc::Document, layer: NodeId) -> genfig_color::Gradient {
     let n = doc.node(layer).unwrap();
     match &n.fills[motion::first_gradient(&n.fills).expect("a gradient fill")].kind {
-        figcraft_color::PaintKind::Gradient(g) => g.clone(),
+        genfig_color::PaintKind::Gradient(g) => g.clone(),
         other => panic!("not a gradient: {other:?}"),
     }
 }
@@ -168,8 +168,8 @@ fn gradient_edits_write_keyframes_that_the_preview_draws_half_way() {
         (AnimProperty::GradientStopColor(0), AnimValue::Color(Color::BLACK), AnimValue::Color(red)),
         (AnimProperty::GradientStopColor(1), AnimValue::Color(Color::new(1.0, 1.0, 1.0, 0.5)), AnimValue::Color(Color::new(1.0, 1.0, 1.0, 1.0))),
         (AnimProperty::GradientStopPosition(0), AnimValue::Scalar(0.0), AnimValue::Scalar(0.5)),
-        (AnimProperty::GradientStart, AnimValue::Vec2(figcraft_geom::Vec2::new(0.5, 0.0)), AnimValue::Vec2(figcraft_geom::Vec2::new(0.0, 0.5))),
-        (AnimProperty::GradientEnd, AnimValue::Vec2(figcraft_geom::Vec2::new(0.5, 1.0)), AnimValue::Vec2(figcraft_geom::Vec2::new(1.0, 0.5))),
+        (AnimProperty::GradientStart, AnimValue::Vec2(genfig_geom::Vec2::new(0.5, 0.0)), AnimValue::Vec2(genfig_geom::Vec2::new(0.0, 0.5))),
+        (AnimProperty::GradientEnd, AnimValue::Vec2(genfig_geom::Vec2::new(0.5, 1.0)), AnimValue::Vec2(genfig_geom::Vec2::new(1.0, 0.5))),
     ];
     let steps = u.app.session.undo_labels(100).len();
     for (prop, from, to) in keys {
@@ -206,7 +206,7 @@ fn a_layer_without_a_gradient_refuses_gradient_keys() {
     let steps = u.app.session.undo_labels(100).len();
     u.app.ui.motion.playhead_ms = 0.0;
     crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientStopColor(0), AnimValue::Color(Color::BLACK));
-    crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientStart, AnimValue::Vec2(figcraft_geom::Vec2::ZERO));
+    crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientStart, AnimValue::Vec2(genfig_geom::Vec2::ZERO));
     assert_eq!(track_len(&u, layer, AnimProperty::GradientStopColor(0)), 0, "no stop key");
     assert_eq!(track_len(&u, layer, AnimProperty::GradientStart), 0, "no handle key");
     assert_eq!(u.app.session.undo_labels(100).len(), steps, "and no undo step");
@@ -232,7 +232,7 @@ fn a_refusing_document_drops_gradient_keys() {
     let steps = u.app.session.undo_labels(100).len();
     u.app.session.ds_mut().unwrap().start_preview("v1", "Version 1", 0, std::sync::Arc::new(doc));
     crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientStopColor(1), AnimValue::Color(Color::BLACK));
-    crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientEnd, AnimValue::Vec2(figcraft_geom::Vec2::ZERO));
+    crate::motion::inspector::commit_anim_value(&mut u.app, layer, AnimProperty::GradientEnd, AnimValue::Vec2(genfig_geom::Vec2::ZERO));
     assert_eq!(track_len(&u, layer, AnimProperty::GradientStopColor(1)), 0);
     assert_eq!(track_len(&u, layer, AnimProperty::GradientEnd), 0);
     assert_eq!(u.app.session.undo_labels(100).len(), steps, "no undo step");
@@ -250,7 +250,7 @@ fn keying_every_track_skips_a_gradient_the_layer_lost() {
     // The second stop goes: the gradient stays, with one stop.
     let mut one_stop = first_gradient(u.app.session.doc().unwrap(), layer);
     one_stop.stops.truncate(1);
-    let paint = figcraft_color::Paint { kind: figcraft_color::PaintKind::Gradient(one_stop), ..figcraft_color::Paint::solid(Color::BLACK) };
+    let paint = genfig_color::Paint { kind: genfig_color::PaintKind::Gradient(one_stop), ..genfig_color::Paint::solid(Color::BLACK) };
     u.app.session.execute("fill.set", &json!({"ids": [layer], "index": 0, "paint": paint})).unwrap();
     let added = u.app.session.execute("motion.keyframe", &json!({"ids": [layer], "all": true, "time": 500})).unwrap();
     assert_eq!(added["added"], 2, "the start handle and opacity, not the missing stop: {added}");
@@ -275,10 +275,10 @@ fn the_motion_preview_plays_shaders_reading_time_and_the_canvas_holds_them_still
     let (mut u, layer) = setup();
     let ctx = egui::Context::default();
     u.app.ui.motion.playhead_ms = 500.0;
-    assert_eq!(u.app.motion_live(&ctx), figcraft_render::Live::default(), "no shader reads time");
+    assert_eq!(u.app.motion_live(&ctx), genfig_render::Live::default(), "no shader reads time");
     let shader = json!({"ids": [layer], "effect": {"type": "shader", "pattern": "code", "source": "fract(x + time)"}});
     u.app.session.execute("effect.add", &shader).unwrap();
     assert_eq!(u.app.motion_live(&ctx).time, 0.5, "the playhead, in seconds");
     crate::motion::set_open(&mut u.app, false);
-    assert_eq!(u.app.motion_live(&ctx), figcraft_render::Live::default(), "the editing canvas draws it still");
+    assert_eq!(u.app.motion_live(&ctx), genfig_render::Live::default(), "the editing canvas draws it still");
 }

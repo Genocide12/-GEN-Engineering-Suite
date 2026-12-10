@@ -10,7 +10,7 @@ export const VIDEO_MODELS: VideoModel[] = [
     fullName: "Grok Video",
     category: "video",
     creator: ModelCreator.Grok,
-    providers: [GenerationProvider.Artcraft],
+    providers: [GenerationProvider.GenArt],
     selectorName: "Grok Video",
     selectorDescription: "Fastest video model",
     selectorBadges: ["20 sec."],
@@ -43,9 +43,9 @@ export const VIDEO_MODELS: VideoModel[] = [
     fullName: "Grok Imagine 1.5",
     category: "video",
     creator: ModelCreator.Grok,
-    // Served via Artcraft (storyteller-web / artcraft_router) for now, even
+    // Served via GenArt (storyteller-web / genart_router) for now, even
     // though the model is made by xAI. See generate_video_command.rs.
-    providers: [GenerationProvider.Artcraft],
+    providers: [GenerationProvider.GenArt],
     selectorName: "Grok Imagine 1.5",
     selectorDescription: "Image-to-video by xAI",
     selectorBadges: ["Preview"],
@@ -468,7 +468,7 @@ export const VIDEO_MODELS: VideoModel[] = [
     fullName: "Sora 2",
     category: "video",
     creator: ModelCreator.OpenAi,
-    providers: [GenerationProvider.Artcraft],
+    providers: [GenerationProvider.GenArt],
     selectorName: "Sora 2",
     selectorDescription: "Smart video model",
     selectorBadges: ["2 min."],

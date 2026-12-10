@@ -4,8 +4,8 @@ use crate::{SolveApp, ui_kit};
 use cad_geom::det::DetMath;
 use egui::{Rect, pos2, vec2};
 use serde_json::{Value, json};
-use solidcraft_engine::doc::render_settings::{RenderJob, RenderSettings, RenderSetup, largest_accepted_size};
-use solidcraft_theme::Tokens;
+use gensolid_engine::doc::render_settings::{RenderJob, RenderSettings, RenderSetup, largest_accepted_size};
+use gensolid_theme::Tokens;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Frame {
@@ -183,7 +183,7 @@ pub(super) fn duplicate(app: &mut SolveApp, name: &str) -> Result<(), String> {
     for number in 1..=32 {
         let mut prefix = name.to_string();
         let mut destination = tr!("render.frame_copy_name", name = &prefix, number = &number.to_string());
-        while destination.len() > solidcraft_engine::doc::render_settings::MAX_SETUP_NAME_BYTES && prefix.pop().is_some() {
+        while destination.len() > gensolid_engine::doc::render_settings::MAX_SETUP_NAME_BYTES && prefix.pop().is_some() {
             destination = tr!("render.frame_copy_name", name = &prefix, number = &number.to_string());
         }
         if !app.session.doc.render.setups.contains_key(&destination) {
@@ -289,7 +289,7 @@ pub(super) fn editor(app: &mut SolveApp, ui: &mut egui::Ui, shot: &str) {
 }
 
 /// Controls save immediately; navigation alone keeps Update/Revert.
-pub(super) fn set_camera(app: &mut SolveApp, shot: &str, camera: solidcraft_viewport::Camera) -> Result<(), String> {
+pub(super) fn set_camera(app: &mut SolveApp, shot: &str, camera: gensolid_viewport::Camera) -> Result<(), String> {
     if !camera.is_valid() {
         return Err(tr!(app, "render.shot_invalid_camera").into());
     }
@@ -374,12 +374,12 @@ fn camera(app: &mut SolveApp, ui: &mut egui::Ui, shot: &str) {
 
 pub(super) fn look_at_selection(app: &mut SolveApp, shot: &str) -> Result<(), String> {
     let bounds = crate::viewport::selection_bounds(app).ok_or_else(|| tr!(app, "render.shot_selection_reason").to_string())?;
-    set_camera(app, shot, solidcraft_viewport::Camera { target: bounds.center(), ..app.cam })
+    set_camera(app, shot, gensolid_viewport::Camera { target: bounds.center(), ..app.cam })
 }
 
 /// Change only saved lens intent. Camera updates keep their explicit Update shot action.
-pub(super) fn set_lens(app: &mut SolveApp, shot: &str, lens: Option<solidcraft_engine::render::job::ThinLens>) -> Result<(), String> {
-    use solidcraft_engine::doc::render_settings::RenderJob;
+pub(super) fn set_lens(app: &mut SolveApp, shot: &str, lens: Option<gensolid_engine::render::job::ThinLens>) -> Result<(), String> {
+    use gensolid_engine::doc::render_settings::RenderJob;
     let saved = app.session.doc.render.setups.get(shot).ok_or_else(|| tr!(app, "render.ribbon_no_saved_camera").to_string())?;
     let active = app.render_workspace.view.name == shot;
     let establishing_job = active && saved.job.is_none();
@@ -434,7 +434,7 @@ pub(super) fn set_lens(app: &mut SolveApp, shot: &str, lens: Option<solidcraft_e
 }
 
 fn lens(app: &mut SolveApp, ui: &mut egui::Ui, shot: &str, saved: &RenderSetup) {
-    use solidcraft_engine::doc::render_settings::RenderJob;
+    use gensolid_engine::doc::render_settings::RenderJob;
     // A fresh native CPU default is transient until the first numerical edit.
     // Read its visible method here; opening Frame must not write that job to Studio.
     let current = if app.render_workspace.view.name == shot {
@@ -488,8 +488,8 @@ fn lens(app: &mut SolveApp, ui: &mut egui::Ui, shot: &str, saved: &RenderSetup) 
 }
 
 fn exposure(app: &mut SolveApp, ui: &mut egui::Ui, shot: &str, saved: &RenderSetup) {
-    let limit = if matches!(saved.job, Some(solidcraft_engine::doc::render_settings::RenderJob::CpuRaytrace { .. })) { 16.0 } else { 32.0 };
-    let enabled = !matches!(saved.job, None | Some(solidcraft_engine::doc::render_settings::RenderJob::Raster { .. }));
+    let limit = if matches!(saved.job, Some(gensolid_engine::doc::render_settings::RenderJob::CpuRaytrace { .. })) { 16.0 } else { 32.0 };
+    let enabled = !matches!(saved.job, None | Some(gensolid_engine::doc::render_settings::RenderJob::Raster { .. }));
     if !enabled {
         ui_kit::text(ui, tr!(app, "render.shot_exposure_reason"), ui_kit::Text::Note("render.shot_exposure_reason"));
     }

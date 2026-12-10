@@ -1,7 +1,7 @@
-# solidcraft-space-mouse
+# gensolid-space-mouse
 
 3D mouse input that doesn't depend on how the device is opened or what the motion drives. A host
-opens the device its own way (SolidCraft uses hidapi on Windows and macOS and hidraw on Linux),
+opens the device its own way (GenSolid uses hidapi on Windows and macOS and hidraw on Linux),
 passes the device's HID report descriptor to `Descriptor::parse` and each input report to
 `Layout::decode`, and applies the six axes and the buttons it gets back to its own camera and
 commands.
@@ -12,7 +12,7 @@ send all six axes in one report. The descriptor says where each axis and button 
 
 The crate has no dependencies (`serde` is an optional feature, for saving a calibration with a
 host's preferences) and no `unsafe`. It is shared so that every host reads devices the same way;
-hosts that draw with the UI kit reach it as `solidcraft_ui_kit::space_mouse`.
+hosts that draw with the UI kit reach it as `gensolid_ui_kit::space_mouse`.
 
 ## API
 

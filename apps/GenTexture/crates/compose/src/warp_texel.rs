@@ -1,6 +1,6 @@
 //! What a Warp filter reads for one texel: its source, then the moves its mode makes
 
-use texturecraft_core::{SourceWarp, WarpBlending, WarpMode};
+use gentexture_core::{SourceWarp, WarpBlending, WarpMode};
 
 use crate::warp_source_sample::WarpSourceSample;
 

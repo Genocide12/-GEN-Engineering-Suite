@@ -2,10 +2,10 @@
 //! and without an aspect ratio, and differ from the centred gradient.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{Appearance, Document};
-use vectorcraft_testkit::fixtures::DocBuilder;
-use vectorcraft_testkit::raster::{Image, render_view};
+use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use genvector_doc::{Appearance, Document};
+use genvector_testkit::fixtures::DocBuilder;
+use genvector_testkit::raster::{Image, render_view};
 
 /// A 100 pt square filled with a white-to-black radial on `geom`.
 fn radial(geom: GradientGeom) -> Document {

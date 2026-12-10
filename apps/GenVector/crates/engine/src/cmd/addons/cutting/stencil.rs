@@ -14,7 +14,7 @@ use std::sync::Arc;
 use craft_geom::{FillRule, PathData};
 use craft_pathops::addons::stencil::{BRIDGE_WIDTH_RANGE, BridgeDirection, BridgeSpec, MAX_BRIDGES_PER_ISLAND, stencil_bridges};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use super::super::super::edit::selected_roots;
 use super::super::super::object::choice;

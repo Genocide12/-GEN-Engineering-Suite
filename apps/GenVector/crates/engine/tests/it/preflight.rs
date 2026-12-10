@@ -1,8 +1,8 @@
 //! Production preflight must find actual delivery problems and clear them after repairs.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use genvector_doc::NodeId;
+use genvector_engine::Session;
 
 fn new() -> Session {
     let mut s = Session::new();
@@ -263,7 +263,7 @@ fn save_pdf_warns_only_while_a_cmyk_documents_rgb_image_stays_rgb() {
     };
     let kept = warnings(json!({}));
     assert_eq!(rgb_kept(&kept).len(), 1, "{kept}");
-    let destination = vectorcraft_color::cms::GENERIC_CMYK;
+    let destination = genvector_color::cms::GENERIC_CMYK;
     for p in [json!({ "output": { "conversion": "destination", "destination": destination } }), json!({ "preset": "PDF/X-1a:2001" })] {
         let converted = warnings(p.clone());
         assert!(rgb_kept(&converted).is_empty(), "{p}: {converted}");
@@ -273,7 +273,7 @@ fn save_pdf_warns_only_while_a_cmyk_documents_rgb_image_stays_rgb() {
 struct Folder(std::path::PathBuf);
 impl Folder {
     fn new(name: &str) -> Self {
-        Self(vectorcraft_testkit::temp_dir(name))
+        Self(genvector_testkit::temp_dir(name))
     }
     fn file(&self, name: &str) -> String {
         self.0.join(name).to_string_lossy().into_owned()

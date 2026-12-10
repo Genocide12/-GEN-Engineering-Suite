@@ -1,0 +1,38 @@
+[package]
+name = "genpdf-cli"
+description = "GenPDF command-line tool: inspect, render and robustness-check PDFs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "genpdf-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+genpdf-render = { workspace = true }
+serde_json = { workspace = true }
+genpdf-engine = { workspace = true }
+genpdf-audit = { workspace = true }
+genpdf-cos = { workspace = true }
+genpdf-preflight = { workspace = true }
+genpdf-automation = { workspace = true }
+genpdf-platform = { workspace = true }
+base64 = "0.23"
+craft = { workspace = true, features = ["automation", "atomic", "control-agents", "settings"] }
+
+[dev-dependencies]
+# Decodes `render` output in tests/it/owner_password.rs.
+craft-image-codecs = { workspace = true }
+
+[build-dependencies]
+# VERSIONINFO for genpdf-cli.exe; build.rs only uses it when targeting Windows.
+winresource = "0.1"
+
+[features]
+default = ["mcp"]
+# The opt-in MCP server (`genpdf-cli mcp`). Build with --no-default-features to leave it out.
+mcp = ["genpdf-automation/mcp"]

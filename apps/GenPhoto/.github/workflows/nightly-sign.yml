@@ -1,4 +1,4 @@
-name: PhotoCraft release-ref nightly signer
+name: GenPhoto release-ref nightly signer
 
 # Enabled for supervised manual dispatch on the dedicated nightly-signer branch, which only ever
 # fast-forwards to reviewed main commits (never the stable release branch).
@@ -18,7 +18,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: photocraft-nightly-release
+  group: genphoto-nightly-release
   cancel-in-progress: false
   queue: max
 
@@ -26,7 +26,7 @@ jobs:
   release:
     # Actual context guards: official repository, manual dispatch, real nightly-signer branch.
     if: >-
-      github.repository == 'storytold/photocraft' &&
+      github.repository == 'storytold/genphoto' &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/nightly-signer' && github.ref_type == 'branch'
     permissions:
@@ -38,7 +38,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-release.yml@main
     with:
       tooling-revision: main
-      app-name: photocraft
+      app-name: genphoto
       producer_run_id: ${{ inputs.producer_run_id }}
       producer_run_attempt: ${{ inputs.producer_run_attempt }}
     # Declare only same-name inputs required by the reusable signer. Only native callee

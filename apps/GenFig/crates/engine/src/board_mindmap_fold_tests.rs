@@ -2,8 +2,8 @@
 //! everything under them, the map lays itself out without them, and unfolding brings them back;
 //! one undo step, saved with the board and synced in live sessions.
 
-use figcraft_doc::{BoardItem, NodeId};
-use figcraft_geom::Rect;
+use genfig_doc::{BoardItem, NodeId};
+use genfig_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -102,13 +102,13 @@ fn folding_is_one_undo_step_and_saved_with_the_board() {
     assert!(folded(&s, b) && under.iter().all(|n| !visible(&s, *n)));
     assert_eq!(places(&s, &[a, b, c]), shut);
     // Saved and read back: still folded, still hidden.
-    let text = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = figcraft_format::from_json(&text).unwrap();
+    let text = genfig_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = genfig_format::from_json(&text).unwrap();
     assert!(matches!(back.node(b).unwrap().board, Some(BoardItem::MindNode { folded: true, .. })));
     assert!(under.iter().all(|n| !back.node(*n).unwrap().visible));
     // An unfolded node writes nothing more than before.
     fold(&mut s, b, false);
-    let text = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let text = genfig_format::to_json(s.doc().unwrap()).unwrap().to_string();
     assert!(!text.contains("\"folded\""));
 }
 
@@ -286,8 +286,8 @@ fn a_layer_hidden_by_hand_stays_hidden_when_the_fold_opens() {
     fold(&mut s, b, true);
     assert!(under.iter().all(|n| !visible(&s, *n)));
     // Saved and read back, the fold still knows which one was hidden by hand.
-    let text = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = figcraft_format::from_json(&text).unwrap();
+    let text = genfig_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = genfig_format::from_json(&text).unwrap();
     assert!(matches!(&back.node(b).unwrap().board, Some(BoardItem::MindNode { kept_hidden, .. }) if kept_hidden.contains(&under[1])));
     fold(&mut s, b, false);
     assert!(!visible(&s, under[1]), "hidden by hand before the fold: still hidden");
@@ -365,7 +365,7 @@ fn a_duplicated_page_unfolds_its_copy_as_the_original_does() {
     fold(&mut s, b, true);
     let page = id(&s.execute("page.duplicate", &json!({})).unwrap(), "id");
     let doc = s.doc().unwrap();
-    let on_copy = |doc: &figcraft_doc::Document| -> Vec<NodeId> { doc.nodes().filter(|n| doc.page_of(n.id) == Some(page)).map(|n| n.id).collect() };
+    let on_copy = |doc: &genfig_doc::Document| -> Vec<NodeId> { doc.nodes().filter(|n| doc.page_of(n.id) == Some(page)).map(|n| n.id).collect() };
     let copy = on_copy(doc).into_iter().find(|n| folded(&s, *n)).expect("the folded node is copied folded");
     let kids = |s: &Session| -> Vec<NodeId> {
         let doc = s.doc().unwrap();

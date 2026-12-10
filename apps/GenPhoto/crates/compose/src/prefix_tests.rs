@@ -1,9 +1,9 @@
 //! [`PrefixCache`]: renders through it are the plain render bit for bit, whatever changes between
 //! them, and an edit at the top of the stack resumes from the cached composite below it (#6533).
 use super::*;
-use photocraft_color::{Color, ColorMode, SampleType};
-use photocraft_doc::{Adjustment, Document, Effect, FxCommon, Layer, LayerContent, LayerMask, Shadow};
-use photocraft_geom::Size;
+use genphoto_color::{Color, ColorMode, SampleType};
+use genphoto_doc::{Adjustment, Document, Effect, FxCommon, Layer, LayerContent, LayerMask, Shadow};
+use genphoto_geom::Size;
 
 /// Every sample's bits equal (NaN included).
 fn same_bits(got: &Buffer, want: &Buffer, what: &str) {
@@ -23,7 +23,7 @@ fn levels(gamma: f32) -> Adjustment {
 fn solid(d: &Document, name: &str, rect: Rect, rgba: [f32; 4]) -> Layer {
     let mut l = Layer::raster(name, d.pixel_format());
     if let Some(s) = l.surface_mut() {
-        s.fill_rect(rect, &photocraft_raster::from_rgba(&d.pixel_format(), rgba));
+        s.fill_rect(rect, &genphoto_raster::from_rgba(&d.pixel_format(), rgba));
     }
     l
 }
@@ -37,7 +37,7 @@ fn stack(depth: SampleType) -> Document {
     let mut b = solid(&d, "b", Rect::new(40, 30, 650, 560), [0.1, 0.5, 0.9, 1.0]);
     b.opacity = 0.7;
     b.blend = BlendMode::Multiply;
-    let mut m = photocraft_raster::Surface::new(photocraft_color::PixelFormat::new(ColorMode::Grayscale, depth, false));
+    let mut m = genphoto_raster::Surface::new(genphoto_color::PixelFormat::new(ColorMode::Grayscale, depth, false));
     m.fill_rect(Rect::new(0, 0, 500, 600), &[1.0]);
     m.fill_rect(Rect::new(500, 0, 700, 600), &[0.4]);
     b.mask = Some(LayerMask { surface: m, enabled: true, linked: true, density: 1.0, feather: 0.0 });
@@ -57,7 +57,7 @@ fn stack(depth: SampleType) -> Document {
         distance: 9.0,
         spread: 0.2,
         size: 7.0,
-        contour: photocraft_doc::Contour::Linear,
+        contour: genphoto_doc::Contour::Linear,
         anti_alias: false,
         noise: 0.0,
         knocks_out: true,
@@ -229,7 +229,7 @@ fn the_budget_bounds_the_cache() {
     small.forget(d.id);
     let cache = PrefixCache::default();
     let _ = render_cached(&d, bounds, &cache);
-    cache.forget(photocraft_doc::DocId(d.id.0.wrapping_add(1)));
+    cache.forget(genphoto_doc::DocId(d.id.0.wrapping_add(1)));
     assert!(cache.bytes() > 0, "another document's id");
     cache.forget(d.id);
     assert_eq!(cache.bytes(), 0);

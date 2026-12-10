@@ -1,10 +1,10 @@
 //! Edit › Free Transform / Transform: projective transforms of layers (and the selection).
 
-use photocraft_algo::transform::{Homography, Interp, WARP_REACH, warp_output_clipped, warp_output_size, warp_surface, warp_surface_with};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, Locks};
-use photocraft_geom::{Affine, Rect};
-use photocraft_raster::{Interrupt, Surface};
+use genphoto_algo::transform::{Homography, Interp, WARP_REACH, warp_output_clipped, warp_output_size, warp_surface, warp_surface_with};
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Document, Layer, LayerContent, LayerId, Locks};
+use genphoto_geom::{Affine, Rect};
+use genphoto_raster::{Interrupt, Surface};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -81,10 +81,10 @@ pub(crate) fn whole_layer_bounds(doc: &Document, layer: &Layer) -> Rect {
         LayerContent::Group(g) => g.children.iter().map(|c| whole_layer_bounds(doc, c)).fold(Rect::EMPTY, |a, b| a.union(&b)),
         // A soft shape (Density below 100 % or a Feather) renders past its path, over the whole
         // canvas below 100 %: its frame follows the path and stroke, as in Photoshop (#5846).
-        LayerContent::Shape(sh) if sh.has_soft_mask() => photocraft_compose::soft_shape_frame(sh, doc.pixel_format(), doc.bounds()).unwrap_or(Rect::EMPTY),
-        _ => layer.surface().map_or(Rect::EMPTY, photocraft_compose::bounds::content_bounds),
+        LayerContent::Shape(sh) if sh.has_soft_mask() => genphoto_compose::soft_shape_frame(sh, doc.pixel_format(), doc.bounds()).unwrap_or(Rect::EMPTY),
+        _ => layer.surface().map_or(Rect::EMPTY, genphoto_compose::bounds::content_bounds),
     };
-    if content.is_empty() { layer.mask.as_ref().map_or(Rect::EMPTY, |m| photocraft_compose::bounds::content_bounds(&m.surface)) } else { content }
+    if content.is_empty() { layer.mask.as_ref().map_or(Rect::EMPTY, |m| genphoto_compose::bounds::content_bounds(&m.surface)) } else { content }
 }
 
 /// Warp a surface whose pixels outside the content read as `default` (masks, selections):
@@ -591,7 +591,7 @@ fn apply_transform(
                 // Its saved record takes the change, not `t.transform`: import may have folded the
                 // record's `Txt2` frame into `t.transform`, and reopening applies that frame again.
                 // A record too short to hold a transform is rebuilt by `refresh_text`.
-                t.psd_raw = t.psd_raw.as_deref().and_then(|r| photocraft_text::psd::transform_tysh(r, &a)).map(std::sync::Arc::new);
+                t.psd_raw = t.psd_raw.as_deref().and_then(|r| genphoto_text::psd::transform_tysh(r, &a)).map(std::sync::Arc::new);
                 if let Some(c) = &mut t.cache {
                     let src = c.content_bounds();
                     *c = warp_surface_with(c, src, h, interp.other, ctl)?.ok_or(EngineError::Cancelled)?;
@@ -759,9 +759,9 @@ pub(crate) fn refresh_text(doc: &Document, l: &mut Layer) {
 /// `Arc<Tile>` directly with `dst`, and opaque/transparent pixels on border tiles copy encoded
 /// bytes without a whole-region `f32` round trip.
 pub(crate) fn composite_over(dst: &mut Surface, top: &Surface) {
-    use photocraft_color::{SampleType, read_sample};
-    use photocraft_geom::TileCoord;
-    use photocraft_raster::Tile;
+    use genphoto_color::{SampleType, read_sample};
+    use genphoto_geom::TileCoord;
+    use genphoto_raster::Tile;
     use rayon::prelude::*;
     use std::sync::Arc;
 
@@ -863,7 +863,7 @@ pub(crate) fn composite_over(dst: &mut Surface, top: &Surface) {
                         }
                     }
                     dp[a] = oa;
-                    photocraft_raster::encode_pixel(&fmt, &dp[..n], out_px);
+                    genphoto_raster::encode_pixel(&fmt, &dp[..n], out_px);
                 }
                 Some((tc, Arc::new(out_tile)))
             })

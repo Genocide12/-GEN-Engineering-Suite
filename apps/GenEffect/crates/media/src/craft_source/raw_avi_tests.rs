@@ -92,8 +92,8 @@ fn raw_rgb_avi_preserves_pixels_and_pcm_across_indexed_seeks() -> Result<(), Box
 fn raw_rgb_avi_with_dropped_slot_keeps_legacy_playback() -> Result<(), Box<dyn std::error::Error>> {
     let opened = stream::open_bytes("sparse.avi", fixture(24, true, true)?.into())?;
     let MediaSource::Film(source) = opened else { panic!("expected legacy AVI slot handling") };
-    let time = filmcraft_time::Tick::from_units(1, i64::from(FPS));
-    let frame = source.video_frame(filmcraft_media::FrameRequest { time, scale: 1.0 })?;
+    let time = genfilm_time::Tick::from_units(1, i64::from(FPS));
+    let frame = source.video_frame(genfilm_media::FrameRequest { time, scale: 1.0 })?;
     assert_eq!((frame.width, frame.height), (WIDTH, HEIGHT));
     Ok(())
 }

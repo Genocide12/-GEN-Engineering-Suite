@@ -2,10 +2,10 @@
 
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Drag with `button` from `from` by `by` in a few moves.
-fn drag(h: &mut Harness<'_, TextureCraftApp>, button: PointerButton, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
+fn drag(h: &mut Harness<'_, GenTextureApp>, button: PointerButton, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
     h.event(Event::ModifiersChanged(modifiers));
     h.hover_at(from);
     h.event(Event::PointerButton { pos: from, button, pressed: true, modifiers });
@@ -21,11 +21,11 @@ fn drag(h: &mut Harness<'_, TextureCraftApp>, button: PointerButton, from: Pos2,
 
 #[test]
 fn ctrl_drag_changes_the_brush_instead_of_painting_or_orbiting() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     let c = h.state().viewport_rect.center();
     let (brush, yaw, history) = {
@@ -51,19 +51,19 @@ fn ctrl_drag_changes_the_brush_instead_of_painting_or_orbiting() {
     assert_eq!(h.state().session.tool.brush, b2);
 }
 
-fn app(layout: texturecraft_ui_egui::state::ViewLayout) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app(layout: gentexture_ui_egui::state::ViewLayout) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.layout = layout;
     h.run_steps(4);
     h
 }
 
 /// One wheel notch of `delta_y` points with `modifiers` held, as egui gets it from the system.
-fn wheel(h: &mut Harness<'_, TextureCraftApp>, at: Pos2, delta_y: f32, modifiers: Modifiers) {
+fn wheel(h: &mut Harness<'_, GenTextureApp>, at: Pos2, delta_y: f32, modifiers: Modifiers) {
     h.event(Event::ModifiersChanged(modifiers));
     h.hover_at(at);
     h.event(Event::MouseWheel {
@@ -80,7 +80,7 @@ fn wheel(h: &mut Harness<'_, TextureCraftApp>, at: Pos2, delta_y: f32, modifiers
 
 #[test]
 fn shift_wheel_changes_the_brush_size_in_the_3d_view_and_does_not_zoom() {
-    let mut h = app(texturecraft_ui_egui::state::ViewLayout::Only3D);
+    let mut h = app(gentexture_ui_egui::state::ViewLayout::Only3D);
     let c = h.state().viewport_rect.center();
     let (size, distance) = (h.state().session.tool.brush.size, h.state().session.camera.distance);
     wheel(&mut h, c, 20.0, Modifiers::SHIFT);
@@ -99,7 +99,7 @@ fn shift_wheel_changes_the_brush_size_in_the_3d_view_and_does_not_zoom() {
 
 #[test]
 fn shift_wheel_changes_the_brush_size_in_the_2d_view_and_does_not_zoom() {
-    let mut h = app(texturecraft_ui_egui::state::ViewLayout::Only2D);
+    let mut h = app(gentexture_ui_egui::state::ViewLayout::Only2D);
     let c = egui::pos2(800.0, 480.0);
     let (size, zoom) = (h.state().session.tool.brush.size, h.state().ui.uv_zoom);
     wheel(&mut h, c, 20.0, Modifiers::SHIFT);
@@ -109,7 +109,7 @@ fn shift_wheel_changes_the_brush_size_in_the_2d_view_and_does_not_zoom() {
 
 #[test]
 fn shift_during_a_ctrl_right_drag_changes_size_and_hardness_in_fine_steps() {
-    let mut h = app(texturecraft_ui_egui::state::ViewLayout::Only3D);
+    let mut h = app(gentexture_ui_egui::state::ViewLayout::Only3D);
     let c = h.state().viewport_rect.center();
     let before = h.state().session.tool.brush.clone();
     let history = h.state().session.history_labels().len();
@@ -131,7 +131,7 @@ fn shift_during_a_ctrl_right_drag_changes_size_and_hardness_in_fine_steps() {
 
 #[test]
 fn ctrl_shift_left_drag_does_not_change_flow_or_angle() {
-    let mut h = app(texturecraft_ui_egui::state::ViewLayout::Only3D);
+    let mut h = app(gentexture_ui_egui::state::ViewLayout::Only3D);
     let c = h.state().viewport_rect.center();
     let before = h.state().session.tool.brush.clone();
     drag(&mut h, PointerButton::Primary, c, vec2(-80.0, -40.0), Modifiers::COMMAND | Modifiers::SHIFT);
@@ -141,9 +141,9 @@ fn ctrl_shift_left_drag_does_not_change_flow_or_angle() {
 
 #[test]
 fn ctrl_wheel_sizes_the_brush_in_both_views_up_smaller_and_does_not_zoom() {
-    for layout in [texturecraft_ui_egui::state::ViewLayout::Only3D, texturecraft_ui_egui::state::ViewLayout::Only2D] {
+    for layout in [gentexture_ui_egui::state::ViewLayout::Only3D, gentexture_ui_egui::state::ViewLayout::Only2D] {
         let mut h = app(layout);
-        let c = if layout == texturecraft_ui_egui::state::ViewLayout::Only3D { h.state().viewport_rect.center() } else { egui::pos2(800.0, 480.0) };
+        let c = if layout == gentexture_ui_egui::state::ViewLayout::Only3D { h.state().viewport_rect.center() } else { egui::pos2(800.0, 480.0) };
         let (size, distance, zoom) = (h.state().session.tool.brush.size, h.state().session.camera.distance, h.state().ui.uv_zoom);
         wheel(&mut h, c, 20.0, Modifiers::COMMAND);
         let smaller = h.state().session.tool.brush.size;
@@ -157,7 +157,7 @@ fn ctrl_wheel_sizes_the_brush_in_both_views_up_smaller_and_does_not_zoom() {
 
 #[test]
 fn a_trackpad_pinch_zooms_each_view_and_keeps_the_brush_size() {
-    use texturecraft_ui_egui::state::ViewLayout;
+    use gentexture_ui_egui::state::ViewLayout;
     for layout in [ViewLayout::Only3D, ViewLayout::Only2D] {
         let mut h = app(layout);
         let at = if layout == ViewLayout::Only3D { h.state().viewport_rect.center() } else { egui::pos2(800.0, 480.0) };

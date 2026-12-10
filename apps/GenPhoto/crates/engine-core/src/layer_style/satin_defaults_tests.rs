@@ -101,8 +101,8 @@ fn a_pcraft_satin_keeps_its_stored_values() {
     let mut s = session();
     s.execute("layer.layerStyle.satin", json!({"angle": 45, "distance": 7, "size": 3, "opacity": 20})).unwrap();
     let stored = satin_of(&s);
-    let pc = photocraft_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
-    let again = photocraft_format::load_from_bytes(&pc).unwrap();
+    let pc = genphoto_format::save_to_bytes(&s.active().unwrap().doc, &Default::default()).unwrap();
+    let again = genphoto_format::load_from_bytes(&pc).unwrap();
     let read = again
         .layers
         .iter()

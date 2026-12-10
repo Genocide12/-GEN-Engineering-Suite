@@ -3,10 +3,10 @@
 use std::sync::{Arc, Weak};
 
 use egui_phosphor::regular as icon;
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::Mesh;
+use gentexture_engine::Session;
+use gentexture_engine::geom::Mesh;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::trf;
 use crate::theme::Tokens;
 
@@ -20,7 +20,7 @@ const NAMES_SHOWN: usize = 3;
 const WARNINGS_GAP: f32 = 8.0;
 
 /// The warnings above bake mode's bake bar in the 3D view `viewport`, until a bake starts
-pub(crate) fn bake_warnings(app: &TextureCraftApp, ctx: &egui::Context, viewport: egui::Rect) {
+pub(crate) fn bake_warnings(app: &GenTextureApp, ctx: &egui::Context, viewport: egui::Rect) {
     if app.bake_progress().is_some() {
         return;
     }
@@ -125,7 +125,7 @@ fn listed(names: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::MeshMatchMode;
+    use gentexture_engine::core::MeshMatchMode;
 
     /// Part `index` named `name` (an OBJ object): a quad at x offset `x` whose UVs span `u` to `u` + 0.2
     fn quad(name: &str, index: usize, x: f32, u: f32) -> String {

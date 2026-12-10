@@ -1,4 +1,4 @@
-//! The validity check's work on a plate with round holes (tangency-labs/solidcraft#11574),
+//! The validity check's work on a plate with round holes (tangency-labs/gensolid#11574),
 //! counted by the kernel's profiler scopes (feature `profile`).
 //!
 //! Each hole's wall is a cylinder whose face tests 29, 31 and 36 classify the cylinder's seam

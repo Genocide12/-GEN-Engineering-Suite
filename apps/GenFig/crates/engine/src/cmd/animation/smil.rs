@@ -17,9 +17,9 @@
 use super::LaidOutText;
 use crate::params::{opt_id, string};
 use crate::{EngineError, Result, Session, bad};
-use figcraft_doc::anim::motion::{self, AnimProperty, ClipKind, Ease, EvaluatedNode, TimelineSettings, Track};
-use figcraft_doc::{Document, ExportFormat, ExportSetting, Node, NodeId};
-use figcraft_geom::{Affine, Point};
+use genfig_doc::anim::motion::{self, AnimProperty, ClipKind, Ease, EvaluatedNode, TimelineSettings, Track};
+use genfig_doc::{Document, ExportFormat, ExportSetting, Node, NodeId};
+use genfig_geom::{Affine, Point};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 

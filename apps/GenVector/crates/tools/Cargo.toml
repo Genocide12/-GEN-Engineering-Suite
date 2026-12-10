@@ -1,9 +1,9 @@
 [package]
-name = "vectorcraft-tools"
+name = "genvector-tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft tool state machines: pointer events in, commands and overlays out"
+description = "GenVector tool state machines: pointer events in, commands and overlays out"
 
 [lints]
 workspace = true
@@ -13,20 +13,20 @@ testing = []
 
 [dependencies]
 craft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-brush = { workspace = true }
+genvector-color = { workspace = true }
+genvector-doc = { workspace = true }
+genvector-brush = { workspace = true }
 craft-pathops = { workspace = true }
-vectorcraft-effects = { workspace = true }
-vectorcraft-text = { workspace = true }
+genvector-effects = { workspace = true }
+genvector-text = { workspace = true }
 kurbo = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-vectorcraft-tools = { workspace = true, features = ["testing"] }
+genvector-tools = { workspace = true, features = ["testing"] }
 craft-image-codecs = { workspace = true }
 # The tests lay type out in the bundled fonts (the workspace leaves turning them on to the engine).
-vectorcraft-text = { workspace = true, features = ["test-fonts", "bundled-fonts"] }
+genvector-text = { workspace = true, features = ["test-fonts", "bundled-fonts"] }
 # How many times a path is flattened, and how often art is measured for the locked artboards.
-vectorcraft-doc = { workspace = true, features = ["spine-count", "locked-artboard-count"] }
+genvector-doc = { workspace = true, features = ["spine-count", "locked-artboard-count"] }

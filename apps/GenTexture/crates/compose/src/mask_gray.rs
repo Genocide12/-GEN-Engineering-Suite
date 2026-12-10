@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::{Filtering, Sampling, UvWrap, lum};
+use gentexture_core::{Filtering, Sampling, UvWrap, lum};
 
 use crate::ImageRes;
 

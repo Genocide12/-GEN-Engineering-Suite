@@ -21,8 +21,8 @@ use craft::ui::pickers::Select;
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::UnitKind;
 use craft::ui::text::RangeAlert;
-use photocraft_engine::BrushSettings;
-use photocraft_engine::paint::Control;
+use genphoto_engine::BrushSettings;
+use genphoto_engine::paint::Control;
 
 /// The pen selects' entries, as stored.
 pub const OFF: &str = "off";

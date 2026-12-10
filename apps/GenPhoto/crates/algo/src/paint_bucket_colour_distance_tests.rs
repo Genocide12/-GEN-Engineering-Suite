@@ -3,9 +3,9 @@
 //! Semi-transparent and transparent seeds and pixels, the other modes and depths, the Magic Wand
 //! and the Magic Eraser keep their rule.
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba};
+use genphoto_color::PixelFormat;
+use genphoto_geom::Rect;
+use genphoto_raster::{Surface, from_rgba};
 
 use super::{BucketAlpha, ColorDistance, Region, wand_region, wand_region_bucket, wand_region_by};
 use crate::paint::bucket_fill;

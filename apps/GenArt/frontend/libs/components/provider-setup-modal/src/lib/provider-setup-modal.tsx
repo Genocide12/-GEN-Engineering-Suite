@@ -12,7 +12,7 @@ interface ProviderSetupModalProps {
 export function ProviderSetupModal({
 }: ProviderSetupModalProps) {
   const [showModal, setShowModal] = useState(false);
-  const [provider, setProvider] = useState<GenerationProvider>(GenerationProvider.Artcraft);
+  const [provider, setProvider] = useState<GenerationProvider>(GenerationProvider.GenArt);
 
   useShowProviderLoginModalEvent(async (event) => {
     // Retained native handlers can still emit these events for old tasks.
@@ -30,15 +30,15 @@ export function ProviderSetupModal({
   const serviceProviderName = getServiceProviderName(provider);
 
   const modalTitle = `Set up ${serviceProviderName}`;
-  const modalSubTitle = `Add your ${serviceProviderName} account to ArtCraft!`;
+  const modalSubTitle = `Add your ${serviceProviderName} account to GenArt!`;
 
   let modalDescription;
   switch (provider) {
     case GenerationProvider.Grok:
-      modalDescription = `You can add your ${serviceProviderName} account to ArtCraft by simply logging in. Use can then use it directly within Artcraft. You can add all of your AI accounts to Artcraft to use them all in one place and build the ultimate AI art tool.`;
+      modalDescription = `You can add your ${serviceProviderName} account to GenArt by simply logging in. Use can then use it directly within GenArt. You can add all of your AI accounts to GenArt to use them all in one place and build the ultimate AI art tool.`;
       break;
     default:
-      modalDescription = `You can add your ${serviceProviderName} account to ArtCraft by simply logging in. Use your credits and account directly within Artcraft. You can add all of your AI accounts to Artcraft to use them all in one place and build the ultimate AI art tool.`;
+      modalDescription = `You can add your ${serviceProviderName} account to GenArt by simply logging in. Use your credits and account directly within GenArt. You can add all of your AI accounts to GenArt to use them all in one place and build the ultimate AI art tool.`;
       break;
   }
 
@@ -126,9 +126,9 @@ function getServiceProviderName(provider: GenerationProvider) : string {
       return "PixVerse";
     case GenerationProvider.Runway:
       return "Runway";
-    case GenerationProvider.Artcraft:
+    case GenerationProvider.GenArt:
     default:
-      return "Artcraft";
+      return "GenArt";
   }
 }
 

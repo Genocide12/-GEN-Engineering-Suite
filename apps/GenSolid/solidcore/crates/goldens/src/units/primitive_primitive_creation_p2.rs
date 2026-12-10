@@ -677,11 +677,11 @@ mod moved_rows {
         }
     }
 
-    /// tangency-labs/solidcraft#14425 (WR-448's `revolve_analytic_profile_faces` retired)
+    /// tangency-labs/gensolid#14425 (WR-448's `revolve_analytic_profile_faces` retired)
     /// moved two cone rows from one refusal to another (1007 to 1006): their side face is
     /// now the analytic cylinder, which the sweep's `is_degenerate_curve` check no longer
     /// takes as a surface degenerating to a curve (the B-spline surface of revolution
-    /// was refused there, 1007), so the call refuses one step later (tangency-labs/solidcraft#15350 tracks that test's
+    /// was refused there, 1007), so the call refuses one step later (tangency-labs/gensolid#15350 tracks that test's
     /// dependence on the parametrisation). The cone's height is within the B-rep's
     /// tolerance of zero, so its base and top circles, and each vertex of one with the
     /// vertex above it, are one within tolerance: no solid of that height has a valid
@@ -752,7 +752,7 @@ mod moved_rows {
         ("ub50_taper_two_identical_lines", Reason::Open),
     ];
 
-    /// tangency-labs/solidcraft#18634: partial cones far from the origin whose refusal
+    /// tangency-labs/gensolid#18634: partial cones far from the origin whose refusal
     /// status moved when the degeneracy tests stopped scaling their zero with position.
     /// Main refused each of them too, so no answer is lost. Their status is now the one
     /// the same cone gets at the origin (the row with its frame's origin set to zero and

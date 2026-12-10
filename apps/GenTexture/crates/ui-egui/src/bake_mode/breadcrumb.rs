@@ -1,9 +1,9 @@
 use egui::{Align2, FontId, Rect, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as icon;
 use serde_json::json;
-use texturecraft_engine::core::BakedMap;
+use gentexture_engine::core::BakedMap;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{baked_map_label, tr};
 use crate::theme::{Tokens, semibold};
 
@@ -27,7 +27,7 @@ const RESET_BOX: f32 = 20.0;
 const NAME_SIZE: f32 = 12.0;
 
 /// › texture set › map above Mesh Map Settings, each caret a menu to switch it, with ⟲ (Restore Defaults) at the right when the map has parameters; a long set name is cut with "…"; returns whether ⟲ was clicked
-pub(super) fn show(app: &mut TextureCraftApp, ui: &mut Ui, selected: BakedMap, restorable: bool) -> bool {
+pub(super) fn show(app: &mut GenTextureApp, ui: &mut Ui, selected: BakedMap, restorable: bool) -> bool {
     let tokens = Tokens::get(ui.ctx());
     let active_set = app.session.ts();
     let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE_HEIGHT), Sense::hover());

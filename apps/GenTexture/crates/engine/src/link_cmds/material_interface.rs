@@ -1,5 +1,5 @@
 use super::ImageInput;
-use texturecraft_core::{LinkParam, LinkPreset};
+use gentexture_core::{LinkParam, LinkPreset};
 
 #[derive(Clone, Debug, serde::Deserialize)]
 pub struct MaterialInterface {

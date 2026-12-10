@@ -1,12 +1,12 @@
 //! `cargo xtask kernel-cases`: the kernel regression rig. Runs every case in
-//! `tests/kernel-cases/<area>/<id>/` through `solidcraft-cli kernel-cases`, one process per case
+//! `tests/kernel-cases/<area>/<id>/` through `gensolid-cli kernel-cases`, one process per case
 //! (so a crash or a hang is that case's result, not the run's), and writes its report,
 //! `docs/kernel-cases.md`: results per case, coverage per area and per source, and the issues and
 //! PRs looked at and skipped. Each case is graded against its own answer.
 //!
 //! The run's output folder (`--out`, default `target/kernel-cases`) holds `results.json`, every
 //! case's full result, and `dumps/<area>-<case>/`, the inputs of each kernel call a case's run
-//! failed in (`solidcraft-cli kernel-cases --dumps`), for replay.
+//! failed in (`gensolid-cli kernel-cases --dumps`), for replay.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -36,7 +36,7 @@ pub(crate) struct Options {
     /// `--validation MODE`: when SMLib's full check runs on the cases' features (each_step,
     /// each_feature, off; the CLI's default, each_feature, when not given).
     validation: Option<String>,
-    /// `--export DIR`: each case's corpus entry for solidcore's rig into DIR (`solidcraft-cli
+    /// `--export DIR`: each case's corpus entry for solidcore's rig into DIR (`gensolid-cli
     /// kernel-cases --export`), then DIR/manifest.json; no report is written.
     pub(crate) export: Option<PathBuf>,
     /// `--base-cli PATH`: the base's build (`main`), which every case also runs on for the speed
@@ -57,7 +57,7 @@ pub(crate) struct Options {
     pub(crate) ladder: bool,
     /// This tree's list of accepted slowdowns (`tests/kernel-cases/SLOWDOWNS_ACCEPTED`).
     pub(crate) accepted: PathBuf,
-    /// `--kernel NAME`: every case runs with `SOLIDCRAFT_KERNEL=NAME` (a CLI built with that
+    /// `--kernel NAME`: every case runs with `GENSOLID_KERNEL=NAME` (a CLI built with that
     /// kernel, `--cli`), its results in their own folder, and no report written
     /// (`docs/design/kernel-layer.md` §8, "One comparison table").
     pub(crate) kernel: Option<String>,
@@ -85,10 +85,10 @@ pub(crate) fn options(rest: &[&str], out: &str) -> Result<Options, String> {
     let jobs = arg("--jobs").map(|j| j.parse::<usize>().map_err(|e| format!("--jobs: {e}"))).transpose()?.unwrap_or(4).clamp(1, 32);
     let kernel = arg("--kernel").map(|k| k.trim().to_string()).filter(|k| !k.is_empty() && !k.starts_with("--"));
     if rest.contains(&"--kernel") && kernel.is_none() {
-        return Err("--kernel needs a kernel's name (SOLIDCRAFT_KERNEL's: loopback, probe, …)".into());
+        return Err("--kernel needs a kernel's name (GENSOLID_KERNEL's: loopback, probe, …)".into());
     }
     if kernel.is_some() && arg("--cli").is_none() {
-        return Err("--kernel needs --cli: a solidcraft-cli built with that kernel (the loopback's or the probe's feature)".into());
+        return Err("--kernel needs --cli: a gensolid-cli built with that kernel (the loopback's or the probe's feature)".into());
     }
     if rest.contains(&"--strict") && kernel.is_none() {
         return Err("--strict grades the fallbacks to solidcore of a run on another kernel: give --kernel NAME".into());
@@ -266,7 +266,7 @@ fn run_case(o: &Options, case: &Path) -> Value {
         Some(bin) => Command::new(bin),
         None => {
             let mut c = cargo();
-            c.args(["run", "-q", "--release", "-p", "solidcraft-cli", "--"]);
+            c.args(["run", "-q", "--release", "-p", "gensolid-cli", "--"]);
             c
         }
     };
@@ -274,7 +274,7 @@ fn run_case(o: &Options, case: &Path) -> Value {
     dumps.push(o.out.join("dumps"));
     cmd.current_dir(root()).args(["kernel-cases", "--json"]).arg(dumps);
     if let Some(k) = &o.kernel {
-        cmd.env("SOLIDCRAFT_KERNEL", k);
+        cmd.env("GENSOLID_KERNEL", k);
     }
     if let Some(v) = &o.validation {
         cmd.arg(format!("--validation={v}"));
@@ -306,7 +306,7 @@ fn run_case(o: &Options, case: &Path) -> Value {
     };
     let child = match cmd.spawn() {
         Ok(c) => c,
-        Err(e) => return base("fail", format!("solidcraft-cli: {e}")),
+        Err(e) => return base("fail", format!("gensolid-cli: {e}")),
     };
     // A case may need longer than the run's timeout (`timeout_s`, at most 30 min).
     let timeout = read(&case.join("expected.json"))["timeout_s"].as_u64().map_or(o.timeout, |s| Duration::from_secs(s.min(1800)).max(o.timeout));
@@ -337,9 +337,9 @@ pub(crate) fn run_all(o: &Options, list: &[PathBuf]) -> Vec<Value> {
     // spend their timeout compiling it.
     if o.cli.is_none() {
         let mut c = cargo();
-        c.args(["build", "-q", "--release", "-p", "solidcraft-cli"]);
+        c.args(["build", "-q", "--release", "-p", "gensolid-cli"]);
         if let Err(e) = c.status().map_err(|e| e.to_string()).and_then(|s| if s.success() { Ok(()) } else { Err(s.to_string()) }) {
-            eprintln!("kernel-cases: building solidcraft-cli failed ({e}); each case will say why");
+            eprintln!("kernel-cases: building gensolid-cli failed ({e}); each case will say why");
         }
     }
     let next = Arc::new(Mutex::new(0usize));
@@ -415,7 +415,7 @@ fn source_number(s: &str) -> u64 {
     s.rsplit('#').next().and_then(|n| n.parse().ok()).unwrap_or(u64::MAX)
 }
 
-/// `tangency-labs/solidcraft#123` as a link.
+/// `tangency-labs/gensolid#123` as a link.
 fn link(source: &str) -> String {
     match source.split_once('#') {
         Some((repo, n)) if repo.contains('/') => format!("[{source}](https://github.com/{repo}/issues/{n})"),
@@ -481,7 +481,7 @@ fn write_report(dir: &Path, list: &[PathBuf], results: &[Value], to: &Path) -> R
         );
     }
     let mut md = String::from(
-        "# Kernel regression rig\n\nGenerated by `cargo xtask kernel-cases`. Every geometry case the old kernel (truck) got wrong, as an issue, a PR or a crash report recorded it, is a use case in [`tests/kernel-cases/`](../tests/kernel-cases/) with its own right answer: numbers from analysis or a hand calculation (**analytic**) where the geometry has them, and otherwise the invariants (**invariants**): the operation succeeds, or refuses cleanly where that is the right answer; each body is one closed shell that passes the record's structure and geometry checks and the kernel's own check; the expected face, edge and vertex counts. Never a kernel's output, and never a commercial kernel's.\n\nThe cases run on solidcore, SolidCraft's kernel. A failing case stays failing until the kernel is fixed; there is no workaround on SolidCraft's side. A failed kernel call leaves its inputs for replay in the run's output folder (`target/kernel-cases/dumps/<area>-<case>/`). See [`tests/kernel-cases/README.md`](../tests/kernel-cases/README.md) for the format. Every area is also a regression gate: CI's Kernel rig workflow runs them on every pull request that touches the kernel and fails on a case that fails and its area's `KNOWN_FAILING` (such as [`fillets/KNOWN_FAILING`](../tests/kernel-cases/fillets/KNOWN_FAILING)) does not list, or a listed case that passes.\n\n",
+        "# Kernel regression rig\n\nGenerated by `cargo xtask kernel-cases`. Every geometry case the old kernel (truck) got wrong, as an issue, a PR or a crash report recorded it, is a use case in [`tests/kernel-cases/`](../tests/kernel-cases/) with its own right answer: numbers from analysis or a hand calculation (**analytic**) where the geometry has them, and otherwise the invariants (**invariants**): the operation succeeds, or refuses cleanly where that is the right answer; each body is one closed shell that passes the record's structure and geometry checks and the kernel's own check; the expected face, edge and vertex counts. Never a kernel's output, and never a commercial kernel's.\n\nThe cases run on solidcore, GenSolid's kernel. A failing case stays failing until the kernel is fixed; there is no workaround on GenSolid's side. A failed kernel call leaves its inputs for replay in the run's output folder (`target/kernel-cases/dumps/<area>-<case>/`). See [`tests/kernel-cases/README.md`](../tests/kernel-cases/README.md) for the format. Every area is also a regression gate: CI's Kernel rig workflow runs them on every pull request that touches the kernel and fails on a case that fails and its area's `KNOWN_FAILING` (such as [`fillets/KNOWN_FAILING`](../tests/kernel-cases/fillets/KNOWN_FAILING)) does not list, or a listed case that passes.\n\n",
     );
     md += "## Coverage\n\n| Area | Cases | Results |\n|---|---|---|\n";
     for (area, (n, statuses)) in &areas {
@@ -664,20 +664,20 @@ fn gate(text: &str, cases: &[String], statuses: &[&str]) -> Result<String, Strin
     }
 }
 
-/// The commands of the registry (`solidcraft-cli commands`): each id, with whether it is only
+/// The commands of the registry (`gensolid-cli commands`): each id, with whether it is only
 /// planned (registered, not built yet).
 fn registry(o: &Options) -> Result<Vec<(String, bool)>, String> {
     let mut cmd = match &o.cli {
         Some(bin) => Command::new(bin),
         None => {
             let mut c = cargo();
-            c.args(["run", "-q", "--release", "-p", "solidcraft-cli", "--"]);
+            c.args(["run", "-q", "--release", "-p", "gensolid-cli", "--"]);
             c
         }
     };
-    let out = cmd.current_dir(root()).arg("commands").output().map_err(|e| format!("solidcraft-cli: {e}"))?;
+    let out = cmd.current_dir(root()).arg("commands").output().map_err(|e| format!("gensolid-cli: {e}"))?;
     if !out.status.success() {
-        return Err(format!("solidcraft-cli commands failed:\n{}", String::from_utf8_lossy(&out.stderr)));
+        return Err(format!("gensolid-cli commands failed:\n{}", String::from_utf8_lossy(&out.stderr)));
     }
     let list: Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("commands JSON: {e}"))?;
     let list = list.as_array().ok_or("commands JSON: not a list")?;

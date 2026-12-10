@@ -1,5 +1,5 @@
-use designcraft_color::{Color, Swatch, SwatchValue};
-use designcraft_doc::{CharAttrs, CharacterStyle, ExportTag, GrepStyle, NumberedList, ParaAttrs, ParagraphStyle, Rule, Styles};
+use gendesign_color::{Color, Swatch, SwatchValue};
+use gendesign_doc::{CharAttrs, CharacterStyle, ExportTag, GrepStyle, NumberedList, ParaAttrs, ParagraphStyle, Rule, Styles};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -259,7 +259,7 @@ fn styles_load_from_an_idml_file() {
 #[test]
 fn loading_from_idml_reports_what_the_import_warned_about() {
     use std::io::{Read, Write};
-    let idml = designcraft_idml::export_idml(&new_doc().doc().unwrap().doc);
+    let idml = gendesign_idml::export_idml(&new_doc().doc().unwrap().doc);
     let style = r#"<ParagraphStyle Self="ParagraphStyle/Arrow" Name="Arrow" BulletsAndNumberingListType="BulletList"><Properties><BulletChar BulletCharacterType="GlyphWithFont" BulletCharacterValue="23"/><BulletsFont type="string">No Such Symbol Font</BulletsFont><BulletsFontStyle type="string">Regular</BulletsFontStyle></Properties></ParagraphStyle><ParagraphStyle Self="ParagraphStyle/Clean" Name="Clean"/></RootParagraphStyleGroup>"#;
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(idml)).unwrap();
     let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -288,7 +288,7 @@ fn loading_from_idml_reports_what_the_import_warned_about() {
 
 #[test]
 fn styles_load_from_a_path() {
-    let path = std::env::temp_dir().join(format!("dc-load-styles-{}.designcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("dc-load-styles-{}.gendesign", std::process::id()));
     std::fs::write(&path, super::super::file::to_bytes(&client().doc().unwrap().doc).unwrap()).unwrap();
     let mut s = new_doc();
     let r = s.execute("style.load", &json!({"path": path.to_str().unwrap(), "paragraph": [], "character": ["Small"]}));

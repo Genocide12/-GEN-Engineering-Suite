@@ -6,7 +6,7 @@ use crate::services::brep::eval::CurveEval;
 use solidcore_ops::eval_curve::ExactCurve;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self as b, Curve, Loop};
-use solidcraft_geom::{
+use gensolid_geom::{
     prelude::*,
     tess::{EvalCurve, EvalSurface},
 };
@@ -49,7 +49,7 @@ impl CurveGeometry {
 
     /// Construct the exact tensor between two translated copies of this spline edge.
     pub fn planar_wall_strip(&self, offsets: [Vec3; 2], work: &mut usize) -> Result<Body> {
-        use solidcraft_geom::bspline::{HPoint, NurbsSurface};
+        use gensolid_geom::bspline::{HPoint, NurbsSurface};
         if self.intersection {
             return Err(invalid("unsupported exact planar Form boundary"));
         }
@@ -171,7 +171,7 @@ fn shape(source: &Curve, interval: [f64; 2]) -> Result<(EvalCurve, [f64; 2])> {
                 return shape(leader, interval);
             }
             let (form, shape_range) =
-                solidcraft_kernel_api::forms::curve(source, interval).ok_or_else(|| invalid("edge has no exact rational shape representation"))?;
+                gensolid_kernel_api::forms::curve(source, interval).ok_or_else(|| invalid("edge has no exact rational shape representation"))?;
             let CurveEval::Spline(curve) = CurveEval::new(&form).map_err(invalid)? else {
                 return Err(invalid("invalid rational edge form"));
             };

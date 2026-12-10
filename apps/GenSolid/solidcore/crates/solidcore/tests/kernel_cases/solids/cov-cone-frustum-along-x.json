@@ -62,6 +62,6 @@
   "ungraded": [],
   "what": "a truncated cone (frustum) R10 r5 h20 on the X axis from x=5",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

@@ -253,7 +253,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the overlap of two boxes",
   "why_not": []

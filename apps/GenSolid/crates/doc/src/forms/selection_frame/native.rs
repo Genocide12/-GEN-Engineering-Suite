@@ -1,9 +1,9 @@
 //! Directed stations on the accepted native Form Surface routes and cells.
 use super::*;
 use crate::kernel::{Body, DisplayGuidePoint, RecordEvaluator, RecordSurface};
-use solidcraft_kernel::api::eval::{CurveEval as _, RecordEval as _, SurfaceEval as _, SurfaceForm};
-use solidcraft_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Loop, OrientedEdge, Shell, Surface};
-use solidcraft_kernel::curves::pcurve_eval;
+use gensolid_kernel::api::eval::{CurveEval as _, RecordEval as _, SurfaceEval as _, SurfaceForm};
+use gensolid_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Loop, OrientedEdge, Shell, Surface};
+use gensolid_kernel::curves::pcurve_eval;
 
 const MAX_FACES: usize = 256;
 const MAX_GUIDES: usize = 544;
@@ -73,7 +73,7 @@ pub(super) fn frames(definition: &Definition, body: &Body, owners: Option<&[usiz
 
 fn agrees(normals: &BTreeMap<usize, Vec3>) -> bool {
     normals.values().next().is_some_and(|first| {
-        normals.values().all(|other| solidcraft_kernel::services::form_curves::component_along(*first, *other) >= SAME_DIRECTION)
+        normals.values().all(|other| gensolid_kernel::services::form_curves::component_along(*first, *other) >= SAME_DIRECTION)
     })
 }
 fn agreed_axes(samples: &[EdgeSample]) -> Option<[Vec3; 3]> {
@@ -174,7 +174,7 @@ impl<'a> Eval<'a> {
                 uv
             }
             SurfaceForm::Nurbs { degree, knots, .. } => {
-                let domain = solidcraft_kernel::api::eval::SurfaceEval::domain(surface);
+                let domain = gensolid_kernel::api::eval::SurfaceEval::domain(surface);
                 let [(u0, u1), (v0, v1)] = [domain.range[0]?, domain.range[1]?];
                 let uv = [bounded(uv[0], [u0, u1])?, bounded(uv[1], [v0, v1])?];
                 if !(0..2).all(|d| regular_knot(knots[d], degree[d], uv[d])) {
@@ -268,7 +268,7 @@ impl<'a> Eval<'a> {
             let chart = use_.face as usize;
             let uv = self.station_uv(chart, DisplayGuidePoint::Edge { edge: id, parameter }, false, remaining)?;
             let (on, _, _, normal) = self.surface_jet(chart, uv, remaining)?;
-            if on.dist(station) > tolerance || solidcraft_kernel::services::form_curves::component_along(tangent, normal).abs() > 1e-4 {
+            if on.dist(station) > tolerance || gensolid_kernel::services::form_curves::component_along(tangent, normal).abs() > 1e-4 {
                 return None;
             }
             samples.push(EdgeSample { chart, point: station, tangent, normal });
@@ -300,7 +300,7 @@ impl<'a> Eval<'a> {
             // the guide's directional derivative, not the trim tangent.
             let mut samples = self.intrinsic(segment.face, edge, parameter, 1.0, remaining)?;
             for sample in &mut samples {
-                if solidcraft_kernel::services::form_curves::component_along(tangent, sample.normal).abs() > 1e-4 {
+                if gensolid_kernel::services::form_curves::component_along(tangent, sample.normal).abs() > 1e-4 {
                     return None;
                 }
                 sample.tangent = tangent;

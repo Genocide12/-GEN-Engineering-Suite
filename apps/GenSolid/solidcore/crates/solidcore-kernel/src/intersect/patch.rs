@@ -8,7 +8,7 @@
 //! `SmAdvSurfaceIntersector` on two patches, and [`read`] reads each curve as the C API hands it
 //! out ([`PatchCurve`]).
 //!
-//! Upstream: the SolidCraft fork's `capi/src/smlib_ssi.cpp` (`construct`, `nurbs`, `start`,
+//! Upstream: the GenSolid fork's `capi/src/smlib_ssi.cpp` (`construct`, `nurbs`, `start`,
 //! `smlib_ssi`), on `SmSurface::GlobalSurfaceIntersect` and `SmAdvSurfaceIntersector`.
 
 use crate::math::det;

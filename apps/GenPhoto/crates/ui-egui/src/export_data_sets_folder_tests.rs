@@ -12,20 +12,20 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 const COMMAND: &str = "file.export.dataSetsAsFiles";
 const TITLE: &str = "Export Data Sets as Files";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn opened(saved: Option<PathBuf>) -> (H, DialogId, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let service = files.clone();
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(
             cc.egui_ctx.clone(),
-            photocraft_engine::Session::new(),
+            genphoto_engine::Session::new(),
             Services { files: Some(service.clone()), ..Default::default() },
         );
         app.background_jobs = false;

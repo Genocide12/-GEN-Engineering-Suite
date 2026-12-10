@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::Value;
-use texturecraft_compose::PixelStore;
-use texturecraft_core::{EffectKind, Fill, LayerId, LayerKind, Project, Source, TextureSet};
+use gentexture_compose::PixelStore;
+use gentexture_core::{EffectKind, Fill, LayerId, LayerKind, Project, Source, TextureSet};
 
 use crate::commands::{CommandSpec, always, has_layer};
 use crate::materials::Place;
@@ -32,7 +32,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-fn fe(e: texturecraft_formats::FormatError) -> EngineError {
+fn fe(e: gentexture_formats::FormatError) -> EngineError {
     EngineError::Other(e.to_string())
 }
 
@@ -46,7 +46,7 @@ fn link_images(fill: &Fill, out: &mut Vec<String>) {
 
 /// Image resources a layer subtree uses (fill sources and their patterns, linked materials, mask or content effects and the images its paths paint with)
 pub(crate) fn images_used(project: &Project, id: LayerId, out: &mut Vec<String>, depth: usize) {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return;
     }
 
@@ -107,12 +107,12 @@ impl Session {
 
     /// The smart material file holding `mini` (a document from [`one_set_document`]) and the images layer `root` of it uses.
     pub(crate) fn file_bytes(&self, mini: Document, root: LayerId) -> Result<Vec<u8>> {
-        let mut reservation = texturecraft_formats::RamReservation::for_save().map_err(fe)?;
+        let mut reservation = gentexture_formats::RamReservation::for_save().map_err(fe)?;
         let mut used = Vec::new();
         images_used(&mini.project, root, &mut used, 0);
         let resources = used.into_iter().filter_map(|name| self.doc.resources.get(&name).map(|bytes| (name, Arc::clone(bytes)))).collect();
 
-        let snapshot = texturecraft_formats::ProjectFile::<Arc<Vec<u8>>> {
+        let snapshot = gentexture_formats::ProjectFile::<Arc<Vec<u8>>> {
             project: mini.project,
             pixels: mini.pixels,
             stroke_replay: None,
@@ -137,14 +137,14 @@ impl Session {
     /// [`Session::add_smart_material_bytes`] at `place` (shelf drag and drop). MaterialCraft
     /// portable materials and packages become linked fill layers.
     pub fn add_smart_material_bytes_at(&mut self, bytes: &[u8], place: Place) -> Result<LayerId> {
-        if texturecraft_formats::mcmat::is_mcmat(bytes) || texturecraft_formats::mcmat::is_mcraft(bytes) {
+        if gentexture_formats::mcmat::is_mcmat(bytes) || gentexture_formats::mcmat::is_mcraft(bytes) {
             return self.add_linked_material_bytes_at(bytes, place);
         }
 
-        self.add_smart_material_project(texturecraft_formats::load_project_bytes(bytes).map_err(fe)?, place)
+        self.add_smart_material_project(gentexture_formats::load_project_bytes(bytes).map_err(fe)?, place)
     }
 
-    fn add_smart_material_project(&mut self, project_file: texturecraft_formats::ProjectFile, place: Place) -> Result<LayerId> {
+    fn add_smart_material_project(&mut self, project_file: gentexture_formats::ProjectFile, place: Place) -> Result<LayerId> {
         let root = project_file
             .project
             .texture_sets
@@ -213,7 +213,7 @@ fn load(s: &mut Session, p: &Value) -> Result<Value> {
         None
     } else {
         let file = crate::resource_cmds::open_resource_file("material.load", source)?;
-        texturecraft_formats::project_file::load_smart_material_project(file).map_err(fe)?
+        gentexture_formats::project_file::load_smart_material_project(file).map_err(fe)?
     };
 
     let id = if let Some(project) = project {

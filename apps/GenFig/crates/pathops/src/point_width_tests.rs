@@ -1,7 +1,7 @@
 //! Points' own caps and joins on variable-width strokes: each scaled to the width at its point.
 
-use figcraft_doc::{StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, VectorNetwork, WidthPoint, WidthProfile};
-use figcraft_geom::kurbo::{BezPath, Point, Shape};
+use genfig_doc::{StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, VectorNetwork, WidthPoint, WidthProfile};
+use genfig_geom::kurbo::{BezPath, Point, Shape};
 
 use crate::{stroke_outline, stroke_outline_of};
 
@@ -255,9 +255,9 @@ fn a_points_own_arrowhead_follows_the_width_at_its_end() {
 fn an_open_line_beside_a_filled_loop_ends_at_its_points_own_arrow() {
     // A filled square and, apart from it, an open line from (200, 0) to (300, 0).
     let mut n = net(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0)], true);
-    n.vertices.push(figcraft_doc::Vertex::new(200.0, 0.0));
-    n.vertices.push(figcraft_doc::Vertex::new(300.0, 0.0));
-    n.segments.push(figcraft_doc::Segment::line(4, 5));
+    n.vertices.push(genfig_doc::Vertex::new(200.0, 0.0));
+    n.vertices.push(genfig_doc::Vertex::new(300.0, 0.0));
+    n.segments.push(genfig_doc::Segment::line(4, 5));
     let plain = n.clone();
     n.vertices[5].cap = Some(StrokeCap::TriangleArrow);
     let path = n.stroke_path();

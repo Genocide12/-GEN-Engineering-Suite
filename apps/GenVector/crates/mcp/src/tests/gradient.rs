@@ -3,7 +3,7 @@
 
 use craft_geom::Point;
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{GradientPaint, Paint};
+use genvector_doc::color::{GradientPaint, Paint};
 
 use crate::{Backend, Headless, call_tool};
 

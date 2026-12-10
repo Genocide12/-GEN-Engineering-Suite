@@ -1,6 +1,6 @@
 use super::{BakeMesh, MergedHigh};
 use std::sync::{Arc, OnceLock};
-use texturecraft_geom::{Bvh, Mesh};
+use gentexture_geom::{Bvh, Mesh};
 
 /// The high-definition meshes and the cage; undo and redo restore them with the document
 #[derive(Clone, Debug, Default)]

@@ -1,4 +1,4 @@
-use texturecraft_engine::core::BakedMap;
+use gentexture_engine::core::BakedMap;
 
 use crate::RunningBake;
 

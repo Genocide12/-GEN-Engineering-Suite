@@ -198,7 +198,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the centre of mass of a box and a cylinder together",
   "why_not": []

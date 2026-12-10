@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_engine::Session;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, Services};
@@ -50,16 +50,16 @@ fn app(file: Option<&'static str>) -> (FigApp, Saved) {
 
 #[test]
 fn save_keeps_the_name_the_host_opened() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     app.save();
-    assert_eq!(got.lock().unwrap().as_slice(), ["client.figcraft"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["client.genfig"]);
 }
 
 #[test]
 fn save_as_uses_the_document_s_own_name() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     app.save_as_dialog();
-    assert_eq!(got.lock().unwrap().as_slice(), ["Original.figcraft"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["Original.genfig"]);
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
     for file in [None, Some("design.json"), Some("export.fig")] {
         let (mut app, got) = app(file);
         app.save();
-        assert_eq!(got.lock().unwrap().as_slice(), ["Original.figcraft"], "{file:?}");
+        assert_eq!(got.lock().unwrap().as_slice(), ["Original.genfig"], "{file:?}");
     }
 }
 
@@ -75,7 +75,7 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
 /// the files it was handed wait here; exports still arrive as plain downloads.
 #[derive(Default)]
 struct Confirming {
-    documents: std::rc::Rc<std::cell::RefCell<Vec<(String, figcraft_engine::cmd::file::FileSnapshot)>>>,
+    documents: std::rc::Rc<std::cell::RefCell<Vec<(String, genfig_engine::cmd::file::FileSnapshot)>>>,
     downloads: Saved,
     owner: Owner,
 }
@@ -88,16 +88,16 @@ impl Services for Confirming {
         self.downloads.lock().unwrap().push(name.to_string());
         true
     }
-    fn deliver_document(&mut self, name: &str, _bytes: &[u8], file: figcraft_engine::cmd::file::FileSnapshot) -> crate::Delivery {
+    fn deliver_document(&mut self, name: &str, _bytes: &[u8], file: genfig_engine::cmd::file::FileSnapshot) -> crate::Delivery {
         self.documents.borrow_mut().push((name.to_string(), file));
         crate::Delivery::Pending
     }
     fn host_file(&self, doc: u64) -> Option<String> {
-        (self.owner.get() == Some(doc)).then(|| "client.figcraft".into())
+        (self.owner.get() == Some(doc)).then(|| "client.genfig".into())
     }
 }
 
-type Documents = std::rc::Rc<std::cell::RefCell<Vec<(String, figcraft_engine::cmd::file::FileSnapshot)>>>;
+type Documents = std::rc::Rc<std::cell::RefCell<Vec<(String, genfig_engine::cmd::file::FileSnapshot)>>>;
 
 fn confirming() -> (FigApp, Documents, Saved) {
     let host = Confirming::default();
@@ -124,7 +124,7 @@ fn a_save_the_host_has_not_confirmed_keeps_the_unsaved_changes() {
     let (name, file) = documents.borrow_mut().remove(0);
     app.document_stored(&name, file);
     assert!(!app.session.ds().unwrap().is_dirty());
-    assert_eq!(toast(&app), "Saved Original.figcraft");
+    assert_eq!(toast(&app), "Saved Original.genfig");
 }
 
 #[test]
@@ -145,14 +145,14 @@ fn a_save_the_host_did_not_store_stays_unsaved_and_says_why() {
     app.document_not_stored(&name, "you can only view this file");
     assert!(app.session.ds().unwrap().is_dirty());
     let error = app.ui.last_error.clone().unwrap_or_default();
-    assert!(error.contains("Original.figcraft") && error.contains("you can only view this file"), "{error}");
+    assert!(error.contains("Original.genfig") && error.contains("you can only view this file"), "{error}");
 }
 
 #[test]
 fn exports_are_never_document_saves() {
     let (mut app, documents, downloads) = confirming();
     let id = app.session.ds().unwrap().selection[0];
-    crate::export_panel::save_one(&mut app, &[id], &figcraft_doc::ExportSetting::default(), "Rectangle.png");
+    crate::export_panel::save_one(&mut app, &[id], &genfig_doc::ExportSetting::default(), "Rectangle.png");
     assert!(documents.borrow().is_empty());
     assert_eq!(downloads.lock().unwrap().as_slice(), ["Rectangle.png"]);
     assert!(app.session.ds().unwrap().is_dirty(), "an export saves nothing");
@@ -164,7 +164,7 @@ fn a_host_confirmed_save_says_when_its_font_record_may_be_incomplete() {
     let (mut app, documents, _) = confirming();
     let s = &mut app.session;
     let text = s.execute("text.create", &json!({"text": "Hamburgefonstiv", "x": 0, "y": 0})).unwrap()["id"].clone();
-    let text = figcraft_engine::params::id_of(&text).unwrap();
+    let text = genfig_engine::params::id_of(&text).unwrap();
     // Two collections of 65 modes: more combinations than a save checks.
     let modes: Vec<String> = (0..65).map(|i| format!("M{i}")).collect();
     for (collection, var, key) in [("Families", "Family", "fontFamily"), ("Styles", "Style", "fontStyle")] {
@@ -176,7 +176,7 @@ fn a_host_confirmed_save_says_when_its_font_record_may_be_incomplete() {
     app.save_as_dialog();
     let (name, file) = documents.borrow_mut().remove(0);
     app.document_stored(&name, file);
-    assert!(toast(&app).starts_with("Saved Original.figcraft. Some fonts may be missing"), "{}", toast(&app));
+    assert!(toast(&app).starts_with("Saved Original.genfig. Some fonts may be missing"), "{}", toast(&app));
 }
 
 /// `file.save` with no `path` sent over the control channel, as a page host's script sends it.
@@ -188,11 +188,11 @@ fn control_save(app: &mut FigApp, params: serde_json::Value) -> Result<serde_jso
 /// Save does, instead of asking for a path no browser has.
 #[test]
 fn a_programmatic_save_hands_the_host_opened_document_to_the_host() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     let r = control_save(&mut app, json!({})).unwrap();
-    assert_eq!(got.lock().unwrap().as_slice(), ["client.figcraft"]);
-    assert_eq!(r["name"], "client.figcraft");
+    assert_eq!(got.lock().unwrap().as_slice(), ["client.genfig"]);
+    assert_eq!(r["name"], "client.genfig");
     assert_eq!(r["saved"], true);
     assert!(r.get("data").is_none(), "the file's bytes went to the host, not back to the caller");
     assert!(!app.session.ds().unwrap().is_dirty());
@@ -204,7 +204,7 @@ fn a_programmatic_save_the_host_must_confirm_is_pending() {
     let r = control_save(&mut app, json!({})).unwrap();
     assert_eq!((r["saved"].clone(), r["pending"].clone()), (json!(false), json!(true)));
     assert_eq!(documents.borrow().len(), 1);
-    assert_eq!(documents.borrow()[0].0, "client.figcraft");
+    assert_eq!(documents.borrow()[0].0, "client.genfig");
     assert!(downloads.lock().unwrap().is_empty());
     assert!(app.session.ds().unwrap().is_dirty(), "nothing is saved until the host says so");
     let (name, file) = documents.borrow_mut().remove(0);
@@ -220,7 +220,7 @@ impl Services for Refusing {
         true
     }
     fn host_file(&self, doc: u64) -> Option<String> {
-        (self.0.get() == Some(doc)).then(|| "client.figcraft".into())
+        (self.0.get() == Some(doc)).then(|| "client.genfig".into())
     }
 }
 
@@ -232,7 +232,7 @@ fn a_programmatic_save_the_host_did_not_take_says_so() {
     host_opened(&app, &owner);
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     let error = control_save(&mut app, json!({})).unwrap_err();
-    assert!(error.contains("client.figcraft") && error.contains("wasn't saved"), "{error}");
+    assert!(error.contains("client.genfig") && error.contains("wasn't saved"), "{error}");
     assert!(app.session.ds().unwrap().is_dirty());
 }
 
@@ -248,7 +248,7 @@ fn without_a_host_file_a_programmatic_save_still_needs_a_path() {
 
 #[test]
 fn a_programmatic_save_of_another_tab_is_not_the_host_file() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     let first = app.session.ds().unwrap().uid;
     app.session.execute("file.new", &json!({"name": "Second"})).unwrap();
     let r = crate::control::handle(
@@ -266,18 +266,18 @@ fn a_programmatic_save_of_another_tab_is_not_the_host_file() {
 /// the user's.
 #[test]
 fn a_save_of_another_document_in_front_never_replaces_the_host_file() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     app.session.execute("file.new", &json!({"name": "Second"})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     let error = control_save(&mut app, json!({})).unwrap_err();
     assert!(error.contains("no path yet"), "{error}");
     assert!(got.lock().unwrap().is_empty(), "nothing went to the host");
     app.save();
-    assert_eq!(got.lock().unwrap().as_slice(), ["Second.figcraft"], "the user's Save is a Save As under its own name");
+    assert_eq!(got.lock().unwrap().as_slice(), ["Second.genfig"], "the user's Save is a Save As under its own name");
     // Back on the host's document, a Save is of the host's file again.
     app.session.active = 0;
     control_save(&mut app, json!({})).unwrap();
-    assert_eq!(got.lock().unwrap().last().map(String::as_str), Some("client.figcraft"));
+    assert_eq!(got.lock().unwrap().last().map(String::as_str), Some("client.genfig"));
 }
 
 /// A queued file (as a page host queues the file it sends) learns the tab its own open made, and
@@ -308,7 +308,7 @@ fn a_queued_open_learns_the_tab_it_made_and_no_other() {
     let before: Vec<u64> = u.app.session.docs.iter().map(|d| d.uid).collect();
     queue(&mut u, "Host.svg", svg(40), Some(("host", &learned)));
     queue(&mut u, "Dropped.svg", svg(80), None);
-    queue(&mut u, "Broken.figcraft", b"not a document".to_vec(), Some(("broken", &learned)));
+    queue(&mut u, "Broken.genfig", b"not a document".to_vec(), Some(("broken", &learned)));
     for _ in 0..6 {
         u.frame(vec![]);
     }
@@ -317,16 +317,16 @@ fn a_queued_open_learns_the_tab_it_made_and_no_other() {
     assert_eq!(made.len(), 2, "the two SVGs opened");
     assert_eq!(learned.borrow().as_slice(), [("host", Some(made[0])), ("broken", None)]);
     let host = u.app.session.docs.iter().find(|d| d.uid == made[0]).unwrap();
-    assert!(host.doc.nodes().any(|n| matches!(n.kind, figcraft_doc::NodeKind::Rectangle) && (n.width - 40.0).abs() < 0.5), "the host's own file");
+    assert!(host.doc.nodes().any(|n| matches!(n.kind, genfig_doc::NodeKind::Rectangle) && (n.width - 40.0).abs() < 0.5), "the host's own file");
 }
 
 /// Parameters `file.save` doesn't take are refused as the engine refuses them, before anything
 /// is handed to the host.
 #[test]
 fn a_programmatic_save_with_unknown_parameters_is_refused() {
-    let (mut app, got) = app(Some("client.figcraft"));
+    let (mut app, got) = app(Some("client.genfig"));
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-    for params in [json!({"pth": "a.figcraft"}), json!({"overwrite": true, "force": true})] {
+    for params in [json!({"pth": "a.genfig"}), json!({"overwrite": true, "force": true})] {
         let error = control_save(&mut app, params.clone()).unwrap_err();
         assert!(error.contains("unknown parameter"), "{params}: {error}");
     }

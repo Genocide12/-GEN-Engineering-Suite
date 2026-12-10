@@ -1,7 +1,7 @@
 //! Own synthetic strokes for the measured no-pen Brush Pose pressure behavior (#17319).
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_raster::Surface;
 use serde_json::json;
 
 use crate::dynamics::{DabGenerator, apply_pose};

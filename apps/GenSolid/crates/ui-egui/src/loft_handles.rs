@@ -6,7 +6,7 @@
 //! section curve: one for how strongly the loft leaves the section (its length) and one that
 //! turns the direction it leaves in about the section's tangent (the end's angle).
 //!
-//! The engine says where everything is ([`solidcraft_engine::Session::loft_handles`]): the
+//! The engine says where everything is ([`gensolid_engine::Session::loft_handles`]): the
 //! outlines with their lengths, each dot's place along its outline, and the directions the arrows
 //! stand in; the kernel turns the pointer into the angle arrow's angle. This module only finds the
 //! pointer on those polylines on screen and writes the dialog's `connectors` and `leave`, which go
@@ -25,11 +25,11 @@ use crate::viewport::Proj;
 use cad_geom::det::DetMath;
 use egui::{Color32, Pos2, Stroke, vec2};
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-use solidcraft_engine::doc::{LoftConnector, LoftConnectorPoint, LoftEndLeave, LoftHandleAt, LoftHandleSection, LoftHandles};
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_kernel::api::Vec3;
-use solidcraft_theme::Tokens;
+use gensolid_engine::doc::expr::Kind as ValueKind;
+use gensolid_engine::doc::{LoftConnector, LoftConnectorPoint, LoftEndLeave, LoftHandleAt, LoftHandleSection, LoftHandles};
+use gensolid_engine::geom::prelude::*;
+use gensolid_kernel::api::Vec3;
+use gensolid_theme::Tokens;
 use std::sync::Arc;
 
 /// The dialog parameter that holds the stored connectors, each a list of points
@@ -972,7 +972,7 @@ fn arrows(ui: &mut egui::Ui, painter: &egui::Painter, proj: &Proj, d: &mut Dialo
             // `loft_arrow_angle`).
             let pointer_angle = |p: Pos2| -> Option<f64> {
                 let (origin, ray) = proj.ray(p);
-                solidcraft_kernel::loft_arrow_angle(origin, ray, foot, l, o)
+                gensolid_kernel::loft_arrow_angle(origin, ray, foot, l, o)
             };
             if ar.drag_started_by(egui::PointerButton::Primary)
                 && let Some(p) = ar.interact_pointer_pos()

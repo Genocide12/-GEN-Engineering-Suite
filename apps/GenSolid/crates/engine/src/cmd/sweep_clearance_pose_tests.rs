@@ -380,7 +380,7 @@ fn random_joint_sweeps_match_the_reference() {
     }
 }
 
-/// Positions posed, before and after: `cargo test -p solidcraft-engine --lib
+/// Positions posed, before and after: `cargo test -p gensolid-engine --lib
 /// cmd::sweep_clearance::pose_tests -- --ignored --nocapture`.
 #[test]
 #[ignore = "bench: prints the poses before and after"]
@@ -450,7 +450,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(CMD, format!("at most {MAX_STEPS} positions: raise `step` or bring `from` and `to` closer")));
     }
     let cache: Arc<Mutex<PairCache>> = Arc::default();
-    let cancelled = || solidcraft_kernel::watch::current().is_some_and(|w| w.cancelled());
+    let cancelled = || gensolid_kernel::watch::current().is_some_and(|w| w.cancelled());
 
     let occurrence = crate::cmd::joints::occurrence_id(s, p.get("occurrence"), CMD)?;
     if occurrence == 0 {
@@ -460,7 +460,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
     let motion = match (given("direction"), given("joint")) {
         (true, false) => {
             let direction = p.get("direction").and_then(direction3).ok_or_else(|| bad(CMD, "`direction` must be a direction [x, y, z]"))?;
-            let direction = solidcraft_doc::unit_direction(direction).ok_or_else(|| bad(CMD, "`direction` must not be zero"))?;
+            let direction = gensolid_doc::unit_direction(direction).ok_or_else(|| bad(CMD, "`direction` must not be zero"))?;
             Motion::Slide { occurrence, direction }
         }
         (false, true) => Motion::Joint { id: crate::cmd::joints::joint_id(s, p.get("joint"), CMD)? },
@@ -470,7 +470,7 @@ fn old_sweep_clearance(s: &mut Session, p: &Value) -> Result<Value> {
     // The bodies, in world placement, and the occurrences they sit in.
     let world = s.world_state()?;
     let paths: HashMap<String, Vec<u64>> = s.doc.body_frames(&s.model.state()).into_iter().map(|(name, _, path, _)| (name, path)).collect();
-    let solid: Vec<&solidcraft_doc::ModelBody> = world.bodies.iter().filter(|b| !b.body.is_mesh()).collect();
+    let solid: Vec<&gensolid_doc::ModelBody> = world.bodies.iter().filter(|b| !b.body.is_mesh()).collect();
     if solid.len() > MAX_BODIES {
         return Err(bad(CMD, format!("at most {MAX_BODIES} bodies")));
     }

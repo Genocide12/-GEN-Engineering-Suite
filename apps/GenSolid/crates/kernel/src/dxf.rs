@@ -1,10 +1,10 @@
-//! The router's DXF geometry ([`solidcraft_kernel_api::dxf::Dxf`]), as `solidcraft_kernel::dxf`:
+//! The router's DXF geometry ([`gensolid_kernel_api::dxf::Dxf`]), as `gensolid_kernel::dxf`:
 //! what writing a DXF file asks of the kernel ([`export`]) and what reading one does ([`import`]).
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 
 use crate::{Which, which};
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The kernel that runs DXF geometry.
 fn kernel() -> Solidcore {
@@ -16,13 +16,13 @@ fn kernel() -> Solidcore {
 /// Writing DXF: a path's pieces converted for the file, their bounds, the drawing's scale and
 /// translation, and the checks a written entity must pass.
 pub mod export {
-    use solidcraft_kernel_api::dxf::Dxf;
-    use solidcraft_kernel_api::record::{Seg2, Vec2};
+    use gensolid_kernel_api::dxf::Dxf;
+    use gensolid_kernel_api::record::{Seg2, Vec2};
 
-    pub use solidcraft_kernel_api::dxf::{Bounds, PathRefusal, PathShape, PathStyle, ScalarEncoding, Vertex};
+    pub use gensolid_kernel_api::dxf::{Bounds, PathRefusal, PathShape, PathStyle, ScalarEncoding, Vertex};
 
     use super::kernel;
-    use solidcraft_kernel_solidcore::backend::Solidcore;
+    use gensolid_kernel_solidcore::backend::Solidcore;
 
     /// Export geometry in the record's coordinates.
     pub type Shape = PathShape;
@@ -196,10 +196,10 @@ pub mod export {
 
 /// Reading DXF: a source's unit scale and the checks a read entity must pass.
 pub mod import {
-    use solidcraft_kernel_api::dxf::Dxf;
-    use solidcraft_kernel_api::record::Vec2;
+    use gensolid_kernel_api::dxf::Dxf;
+    use gensolid_kernel_api::record::Vec2;
 
-    pub use solidcraft_kernel_api::dxf::EllipseSupport;
+    pub use gensolid_kernel_api::dxf::EllipseSupport;
 
     use super::kernel;
 

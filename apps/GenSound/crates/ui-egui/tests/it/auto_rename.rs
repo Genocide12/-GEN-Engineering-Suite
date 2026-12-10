@@ -2,21 +2,21 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_engine::io::StripNames;
-use soundcraft_model::{ClipId, TrackId};
-use soundcraft_ui_egui::dialogs::Dialog;
-use soundcraft_ui_egui::{Services, SoundApp, menus};
+use gensound_engine::io::StripNames;
+use gensound_model::{ClipId, TrackId};
+use gensound_ui_egui::dialogs::Dialog;
+use gensound_ui_egui::{Services, SoundApp, menus};
 
 /// Selects the first Kick clip in the Clip List and opens Auto Rename for it.
 fn auto_rename_dialog() -> (Harness<'static, SoundApp>, TrackId, ClipId) {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap();
     let (track, clip) = (kick.id, kick.clips()[0].id);
     app.run("edit.select", json!({"clips": [clip.0]})).unwrap();
     menus::invoke_menu(&mut app, "clip.auto_rename", "");
     assert_eq!(app.dialogs.open_name(), Some("auto_rename"));
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);

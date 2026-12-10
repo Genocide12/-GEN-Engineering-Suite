@@ -9,8 +9,8 @@
     "method": "every neighbour of the rounds is planar; deleting them restores the sharp block: V = 35*25*25 = 21875, 6 faces. The points are the rounds' mid-points at 45 deg",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5368",
-      "tangency-labs/solidcraft#5182"
+      "tangency-labs/gensolid#5368",
+      "tangency-labs/gensolid#5182"
     ],
     "volume_mm3": 21875.0,
     "what": "the four rounds of a block's top edges (r2, sharp vertical edges) deleted, so the planar top and sides extend to close the gap: refused ('only planar neighbours can extend to close the gap yet')"
@@ -41,8 +41,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5368",
-    "tangency-labs/solidcraft#5182"
+    "tangency-labs/gensolid#5368",
+    "tangency-labs/gensolid#5182"
   ],
   "traced_ops": [
     "extrude",
@@ -54,6 +54,6 @@
   "ungraded": [],
   "what": "the four rounds of a block's top edges (r2, sharp vertical edges) deleted, so the planar top and sides extend to close the gap: refused ('only planar neighbours can extend to close the gap yet')",
   "why_not": [
-    "body \"Block\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Block\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

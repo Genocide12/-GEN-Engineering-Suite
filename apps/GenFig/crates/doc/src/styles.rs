@@ -3,7 +3,7 @@
 use crate::anim::motion::ClipStyle;
 use crate::props::{Effect, LayoutGrid};
 use crate::text::{ParagraphStyle, TextStyle};
-use figcraft_color::{Color, Paint};
+use genfig_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

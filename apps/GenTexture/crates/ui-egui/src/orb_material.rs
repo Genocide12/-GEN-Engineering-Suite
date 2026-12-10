@@ -5,12 +5,12 @@ use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
 
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::compose::pattern::{Coords, image_samples, procedural};
-use texturecraft_engine::core::blend::lum;
-use texturecraft_engine::core::{Channel, ChannelKind, Fill, NormalFormat, Projection, Sampling, Source};
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
-use texturecraft_engine::texel::srgb_to_linear;
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::compose::pattern::{Coords, image_samples, procedural};
+use gentexture_engine::core::blend::lum;
+use gentexture_engine::core::{Channel, ChannelKind, Fill, NormalFormat, Projection, Sampling, Source};
+use gentexture_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::texel::srgb_to_linear;
 
 mod hash_writer;
 mod orb_sample;
@@ -141,7 +141,7 @@ impl OrbMaterial {
 
                 // A colour channel's gradient map colours the pattern as the layer stack does
                 if channel.kind() == ChannelKind::Color && !ramp.is_empty() {
-                    texturecraft_engine::core::gradient(ramp, amount).unwrap_or_default()
+                    gentexture_engine::core::gradient(ramp, amount).unwrap_or_default()
                 } else {
                     [0, 1, 2].map(|k| low[k] + (high[k] - low[k]) * amount)
                 }

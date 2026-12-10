@@ -5,14 +5,14 @@ use std::sync::Arc;
 use craft_geom::{BezPath, FillRule, PathData, Point, Rect, Vec2};
 use craft_pathops::BoolOp;
 use serde_json::Value;
-use vectorcraft_doc::color::{BlendMode, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, Node, NodeId, NodeKind, OpacityMask};
-use vectorcraft_three_d::{
+use genvector_doc::color::{BlendMode, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Document, Effect, Node, NodeId, NodeKind, OpacityMask};
+use genvector_three_d::{
     Bevel, BevelProfile, BevelShape, DepthPlane, Extrude, Facet, Inflate, MAX_OBJECT_FACES, Mesh, MeshedSolid, PlanarFace, SolidFaces, View,
 };
 
 #[cfg(test)]
-use vectorcraft_doc::color::Color;
+use genvector_doc::color::Color;
 
 use crate::util::{flag, num, text};
 use crate::{GeomContext, apply_geometry_with, is_geometry};
@@ -36,7 +36,7 @@ pub use graphics::{
     MAX_OFFSET as GRAPHIC_MAX_OFFSET, NOT_TAKEN as GRAPHICS_NOT_TAKEN, SCALE_RANGE as GRAPHIC_SCALE_RANGE, appearance_graphic_symbols,
     fitting as graphic_fitting_scale, rename_appearance_graphic_symbol,
 };
-pub use vectorcraft_three_d::SurfaceKind;
+pub use genvector_three_d::SurfaceKind;
 
 pub(crate) mod shadow;
 
@@ -175,8 +175,8 @@ pub fn view_options(p: &Value) -> View {
         rotation_y: num(p, "rotationY", ROTATION_PRESETS[6].1[1]),
         rotation_z: num(p, "rotationZ", ROTATION_PRESETS[6].1[2]),
         perspective: num(p, "perspectiveAngle", 0.0),
-        light_rotation: num(p, "lightRotation", vectorcraft_three_d::DEFAULT_LIGHT.0),
-        light_height: num(p, "lightHeight", vectorcraft_three_d::DEFAULT_LIGHT.1),
+        light_rotation: num(p, "lightRotation", genvector_three_d::DEFAULT_LIGHT.0),
+        light_height: num(p, "lightHeight", genvector_three_d::DEFAULT_LIGHT.1),
         light_behind: flag(p, "lightBehind", false),
         light_color: crate::lighting::light_color(p),
         lights: crate::lighting::lights(p),
@@ -329,10 +329,10 @@ fn facets(id: &str, path: &PathData, rule: FillRule, bounds: Rect, p: &Value) ->
     }
     let view = view_options(p);
     match id {
-        EXTRUDE => vectorcraft_three_d::extrude(path, rule, bounds, extrude_options(p), view),
-        CLASSIC_EXTRUDE => vectorcraft_three_d::extrude(path, rule, bounds, classic_extrude_options(p), view),
-        INFLATE => vectorcraft_three_d::inflate(path, rule, bounds, inflate_options(p), view),
-        _ => vectorcraft_three_d::plane(path, rule, bounds, view),
+        EXTRUDE => genvector_three_d::extrude(path, rule, bounds, extrude_options(p), view),
+        CLASSIC_EXTRUDE => genvector_three_d::extrude(path, rule, bounds, classic_extrude_options(p), view),
+        INFLATE => genvector_three_d::inflate(path, rule, bounds, inflate_options(p), view),
+        _ => genvector_three_d::plane(path, rule, bounds, view),
     }
 }
 
@@ -341,7 +341,7 @@ fn facets(id: &str, path: &PathData, rule: FillRule, bounds: Rect, p: &Value) ->
 fn side_facets(path: &PathData, rule: FillRule, bounds: Rect, p: &Value) -> Result<Vec<Facet>, String> {
     #[cfg(test)]
     SOLID_GEOMETRY_BUILT.with(|n| n.set(n.get() + 1));
-    vectorcraft_three_d::extrude(path, rule, bounds, Extrude { map_surface: true, ..extrude_options(p) }, view_options(p))
+    genvector_three_d::extrude(path, rule, bounds, Extrude { map_surface: true, ..extrude_options(p) }, view_options(p))
 }
 
 /// [`side_facets`], and with `cast` the faces the solid's shadow is cast from, from the same build
@@ -353,12 +353,12 @@ fn side_facets_and_faces(path: &PathData, rule: FillRule, bounds: Rect, p: &Valu
     #[cfg(test)]
     SOLID_GEOMETRY_BUILT.with(|n| n.set(n.get() + 1));
     let options = Extrude { map_surface: true, ..extrude_options(p) };
-    vectorcraft_three_d::extrude_shadowed(path, rule, bounds, options, view_options(p)).map(|(f, faces)| (f, Some(faces)))
+    genvector_three_d::extrude_shadowed(path, rule, bounds, options, view_options(p)).map(|(f, faces)| (f, Some(faces)))
 }
 
 /// The part of `parts` ([`solid_parts`]) whose solid takes the graphics on Extrude & Bevel's side,
 /// with parameters `p` and built about `bounds`: the first of those with the longest outline
-/// ([`vectorcraft_three_d::extrude_side_size`]). `None` when the effect `id` is not Extrude & Bevel
+/// ([`genvector_three_d::extrude_side_size`]). `None` when the effect `id` is not Extrude & Bevel
 /// or has no graphic on its side, or when no part has a side.
 fn side_carrier(id: &str, p: &Value, parts: &[Part<'_>], bounds: Rect) -> Option<usize> {
     if id != EXTRUDE || !mapped_graphics(p).iter().any(|g| g.face == PlanarFace::Side) {
@@ -368,7 +368,7 @@ fn side_carrier(id: &str, p: &Value, parts: &[Part<'_>], bounds: Rect) -> Option
     parts
         .iter()
         .enumerate()
-        .filter_map(|(k, (_, _, area, rule, _, _))| vectorcraft_three_d::extrude_side_size(area, *rule, bounds, options).map(|(w, ..)| (k, w)))
+        .filter_map(|(k, (_, _, area, rule, _, _))| genvector_three_d::extrude_side_size(area, *rule, bounds, options).map(|(w, ..)| (k, w)))
         .fold(None, |best: Option<(usize, f64)>, (k, w)| if best.is_some_and(|(_, top)| top >= w) { best } else { Some((k, w)) })
         .map(|(k, _)| k)
 }
@@ -381,7 +381,7 @@ fn side_size(p: &Value, shapes: &[Profile]) -> Option<(f64, f64)> {
     let options = extrude_options(p);
     parts
         .iter()
-        .filter_map(|(_, _, area, rule, _, _)| vectorcraft_three_d::extrude_side_size(area, *rule, bounds, options))
+        .filter_map(|(_, _, area, rule, _, _)| genvector_three_d::extrude_side_size(area, *rule, bounds, options))
         .fold(None, |best: Option<(f64, f64, f64)>, size| if best.is_some_and(|top| top.0 >= size.0) { best } else { Some(size) })
         .map(|(_, height, span)| (span, height))
 }
@@ -403,8 +403,8 @@ fn facets_and_faces(
         SOLID_GEOMETRY_BUILT.with(|n| n.set(n.get() + 1));
     }
     let built = match id {
-        EXTRUDE if cast => vectorcraft_three_d::extrude_shadowed(path, rule, bounds, extrude_options(p), view),
-        ROTATE if cast => vectorcraft_three_d::plane_shadowed(path, rule, bounds, view),
+        EXTRUDE if cast => genvector_three_d::extrude_shadowed(path, rule, bounds, extrude_options(p), view),
+        ROTATE if cast => genvector_three_d::plane_shadowed(path, rule, bounds, view),
         _ => return facets(id, path, rule, bounds, p).map(|f| (f, None)),
     };
     built.map(|(f, faces)| (f, Some(faces)))
@@ -546,10 +546,10 @@ fn check_side_graphics(doc: Option<&Document>, n: &Node, id: &str, p: &Value, sh
     let (parts, bounds) = solid_parts(shapes, b);
     // Map Art unrolls its art onto walls and bevels; the caps draw it as it is.
     if id == CLASSIC_EXTRUDE && !surface_maps(p).is_empty() {
-        let options = vectorcraft_three_d::Extrude { map_surfaces: true, ..classic_extrude_options(p) };
+        let options = genvector_three_d::Extrude { map_surfaces: true, ..classic_extrude_options(p) };
         let unrolled: Vec<Option<Point>> = parts
             .iter()
-            .flat_map(|(_, _, area, rule, _, _)| vectorcraft_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default())
+            .flat_map(|(_, _, area, rule, _, _)| genvector_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default())
             .map(|s| (!matches!(s.kind, SurfaceKind::End(_))).then(|| graphics::map_art::flat_center(&s)))
             .collect();
         graphics::validate_unrolled_symbols(doc, p, &|surface| surface.checked_sub(1).and_then(|k| unrolled.get(k).copied().flatten()))?;
@@ -914,14 +914,14 @@ fn surface_with_parts(
     if let Some(mask) = mask {
         let bounds = group.visual_bounds().unwrap_or(Rect::ZERO).inflate(1.0, 1.0);
         let coverage = Node::path(n.id, craft_geom::shapes::rectangle(bounds), Appearance::basic(mask, Paint::None, 0.0));
-        group.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(coverage, true)));
+        group.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(coverage, true)));
     }
     group
 }
 
 /// The parts of `graphics` that fall on each of `facets`, the facets of one of Inflate's solids in
 /// drawing order, built with their front and puffed back carrying the graphics
-/// ([`vectorcraft_three_d::Inflate::map_surface`]): for each facet, the parts of the graphics on
+/// ([`genvector_three_d::Inflate::map_surface`]): for each facet, the parts of the graphics on
 /// its face to draw right after it ([`graphics::surface_parts`]), shaded as a solid color is on
 /// that facet. `copies` counts the bytes of the paint copies of the object's graphics. `None` past
 /// the graphics' limits.
@@ -932,7 +932,7 @@ fn membrane_parts(
     facets: &[Facet],
     copies: &mut usize,
 ) -> Option<Vec<Vec<Arc<Node>>>> {
-    let shade = |f: &graphics::OnFace<'_>, c: vectorcraft_doc::color::Color| Paint::solid(crate::lighting::shade(c, f.facet.illumination));
+    let shade = |f: &graphics::OnFace<'_>, c: genvector_doc::color::Color| Paint::solid(crate::lighting::shade(c, f.facet.illumination));
     let mut out: Vec<Vec<Arc<Node>>> = vec![vec![]; facets.len()];
     for face in [PlanarFace::Front, PlanarFace::Back].into_iter().filter(|face| graphics.iter().any(|g| g.face == *face)) {
         let on: Vec<graphics::OnFace<'_>> = facets.iter().map(|facet| graphics::OnFace { facet, face }).collect();
@@ -1098,7 +1098,7 @@ type SurfacesAndFaces = (Vec<Arc<Node>>, Vec<Option<SolidFaces>>);
 /// [`built_solids`], and with `cast` for Extrude & Bevel or Inflate each solid's faces its shadow
 /// is cast from, from the same build ([`SolidFaces`]). With `membrane`, Inflate's solids are built
 /// with the pieces of their front and puffed back carrying where they lie in the art's plane, for
-/// the graphics drawn on them ([`vectorcraft_three_d::Inflate::map_surface`]). The solid of part
+/// the graphics drawn on them ([`genvector_three_d::Inflate::map_surface`]). The solid of part
 /// `side`, when there is one, is built with the pieces of its side carrying where they lie on it
 /// unrolled, for the graphics on Extrude & Bevel's side ([`side_carrier`]).
 #[allow(clippy::too_many_arguments)] // the build's inputs and the two surfaces that carry graphics
@@ -1117,9 +1117,9 @@ fn built_solids_cast<'a>(
         let shapes: Vec<(&PathData, FillRule)> = parts.iter().map(|(_, _, area, rule, _, _)| (area, *rule)).collect();
         let (o, view) = (Inflate { map_surface: membrane, ..inflate_options(p) }, view_options(p));
         if cast {
-            Box::new(vectorcraft_three_d::inflate_shadowed(&shapes, bounds, o, view).map(|r| r.map(|(f, faces)| (f, Some(faces)))))
+            Box::new(genvector_three_d::inflate_shadowed(&shapes, bounds, o, view).map(|r| r.map(|(f, faces)| (f, Some(faces)))))
         } else {
-            Box::new(vectorcraft_three_d::inflate_each(&shapes, bounds, o, view).map(|r| r.map(|f| (f, None))))
+            Box::new(genvector_three_d::inflate_each(&shapes, bounds, o, view).map(|r| r.map(|f| (f, None))))
         }
     });
     let mut kept = 0usize;
@@ -1142,7 +1142,7 @@ fn built_solids_cast<'a>(
         let result = match built {
             Ok(f) => {
                 kept = kept.saturating_add(f.0.len());
-                if kept > limit { Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()) } else { Ok(Some(f)) }
+                if kept > limit { Err(genvector_three_d::TOO_COMPLEX_SOLID.to_string()) } else { Ok(Some(f)) }
             }
             Err(_) if matches!(item, AppearanceItem::Stroke(_)) => Ok(None),
             Err(e) => Err(e),
@@ -2151,14 +2151,14 @@ fn cast_shadow_with<'a>(
     id: &str,
     p: &Value,
     shapes: &'a [Profile],
-    settings: Option<vectorcraft_three_d::Shadow>,
+    settings: Option<genvector_three_d::Shadow>,
 ) -> Result<Option<Cast<'a>>, String> {
     if id == CLASSIC_EXTRUDE || id == CLASSIC_ROTATE {
         return Ok(None);
     }
     let (Some(settings), Some(b)) = (settings, union_bounds(shapes)) else { return Ok(None) };
     let view = view_options(p);
-    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+    let mut caster = genvector_three_d::ShadowCaster::new();
     // The faces each solid of visible art added, with its member's scopes and its ink (opacity
     // and blending mode), in order. A fill or stroke (or member) that is fully transparent, or whose
     // opacity is not a finite number, casts nothing and does not place the plane ([`shadow::Ink::casts`]).
@@ -2208,7 +2208,7 @@ fn cast_shadow_with<'a>(
             // all the solids together, the shadow is refused.
             let faces = match faces {
                 Ok(faces) => faces,
-                Err(e) if matches!(item, AppearanceItem::Stroke(_)) && e != vectorcraft_three_d::TOO_COMPLEX_SHADOW => continue,
+                Err(e) if matches!(item, AppearanceItem::Stroke(_)) && e != genvector_three_d::TOO_COMPLEX_SHADOW => continue,
                 Err(e) => return Err(e),
             };
             cast.push((*scopes, ink, faces));
@@ -2227,7 +2227,7 @@ fn cast_built<'a>(id: &str, p: &Value, shapes: &'a [Profile], built: Vec<Option<
         return Ok(None);
     }
     let (Some(settings), Some(b)) = (shadow::options(p), union_bounds(shapes)) else { return Ok(None) };
-    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+    let mut caster = genvector_three_d::ShadowCaster::new();
     let mut cast: Vec<shadow::Cast> = vec![];
     let ink = |item: &AppearanceItem, member: f32| {
         let (_, opacity, blend) = paint_of(item, member);
@@ -2260,7 +2260,7 @@ fn cast_built<'a>(id: &str, p: &Value, shapes: &'a [Profile], built: Vec<Option<
         // the solids together, the shadow is refused.
         let faces = match caster.add_solid(kept) {
             Ok(faces) => faces,
-            Err(e) if matches!(item, AppearanceItem::Stroke(_)) && e != vectorcraft_three_d::TOO_COMPLEX_SHADOW => continue,
+            Err(e) if matches!(item, AppearanceItem::Stroke(_)) && e != genvector_three_d::TOO_COMPLEX_SHADOW => continue,
             Err(e) => return Err(e),
         };
         cast.push((*scopes, ink, faces));
@@ -2270,7 +2270,7 @@ fn cast_built<'a>(id: &str, p: &Value, shapes: &'a [Profile], built: Vec<Option<
 
 /// The faces a shadow is cast from, its settings, and the faces of each solid of visible art with
 /// its member's scopes and ink ([`cast_shadow`]).
-type Cast<'a> = (vectorcraft_three_d::ShadowCaster, vectorcraft_three_d::Shadow, Vec<shadow::Cast<'a>>);
+type Cast<'a> = (genvector_three_d::ShadowCaster, genvector_three_d::Shadow, Vec<shadow::Cast<'a>>);
 
 /// The graphics of a 3D effect with parameters `p`, drawn on its faces ([`graphics::face_art`]):
 /// for each planar face with a graphic, the art and the face. `caps` are the faces the viewer sees
@@ -2297,9 +2297,9 @@ fn graphic_art(
         .filter_map(|face| {
             let on: Vec<&Facet> = caps.iter().copied().filter(|f| f.end == Some(face)).collect();
             let map = if effect == ROTATE {
-                vectorcraft_three_d::plane_face_map(bounds, view)
+                genvector_three_d::plane_face_map(bounds, view)
             } else {
-                vectorcraft_three_d::extrude_face_map(bounds, extrude_options(p), view, face)
+                genvector_three_d::extrude_face_map(bounds, extrude_options(p), view, face)
             }?;
             graphics::face_art(doc, id, &list, (face, &map), bounds.center(), &on, elements).map(|mut art| {
                 art.opacity *= opacity;
@@ -2503,7 +2503,7 @@ fn surfaces_with(
         let item: &AppearanceItem = item;
         let layout = map_art.as_ref().map(|_| {
             let options = classic_extrude_options(&p);
-            let surfaces = vectorcraft_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default();
+            let surfaces = genvector_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default();
             let first = surfaces_before;
             surfaces_before += surfaces.len();
             SolidLayout { first, surfaces, ends: Some((bounds, options, view_options(&p))) }
@@ -2657,7 +2657,7 @@ fn surfaces_with(
                 *dropped |= parts.is_none();
                 parts.unwrap_or_default()
             } else if !side_graphics.is_empty() {
-                let shade = |f: &Facet, c: vectorcraft_doc::color::Color| Paint::solid(crate::lighting::shade(c, f.illumination));
+                let shade = |f: &Facet, c: genvector_doc::color::Color| Paint::solid(crate::lighting::shade(c, f.illumination));
                 let parts = graphics::surface_parts(doc, n.id, (&side_graphics, PlanarFace::Side), &f, &shade, &mut graphic_copies);
                 *dropped |= parts.is_none();
                 parts.unwrap_or_default()
@@ -3080,7 +3080,7 @@ fn frame_of(doc: Option<&Document>, n: &Node, item: Option<usize>, pick: &Pick<'
         let (w, h) = shapes
             .iter()
             .filter(|s| crate::revolve::surface_item(&s.items).is_some())
-            .filter_map(|s| vectorcraft_three_d::revolve_surface_size(&s.path, b, options))
+            .filter_map(|s| genvector_three_d::revolve_surface_size(&s.path, b, options))
             .fold((0.0f64, 0.0f64), |best, size| if size.1 > best.1 { size } else { best });
         if w <= 0.0 || h <= 0.0 {
             return None;
@@ -3089,7 +3089,7 @@ fn frame_of(doc: Option<&Document>, n: &Node, item: Option<usize>, pick: &Pick<'
     }
     let view = view_options(&p);
     if fx.id == ROTATE {
-        let plane = vectorcraft_three_d::plane_face_map(b, view);
+        let plane = genvector_three_d::plane_face_map(b, view);
         return Some(graphics::GraphicFrame::new(b, plane, None));
     }
     let (parts, bounds) = solid_parts(&shapes, b);
@@ -3105,7 +3105,7 @@ fn frame_of(doc: Option<&Document>, n: &Node, item: Option<usize>, pick: &Pick<'
         return Some(graphics::GraphicFrame::inflated(bounds, graphics::MembraneFrame::of(&built)));
     }
     let options = extrude_options(&p);
-    let map = |face| vectorcraft_three_d::extrude_face_map(bounds, options, view, face);
+    let map = |face| genvector_three_d::extrude_face_map(bounds, options, view, face);
     let frame = graphics::GraphicFrame::new(bounds, map(PlanarFace::Front), map(PlanarFace::Back));
     // With graphics on the side, the part of it the viewer sees places their handles.
     let side = side_carrier(&fx.id, &p, &parts, bounds)
@@ -3140,7 +3140,7 @@ pub fn map_surfaces_at(doc: Option<&Document>, n: &Node, item: Option<usize>, in
     let b = union_bounds(&shapes)?;
     // The edges of `facets` on each local surface of `surfaces`, in one pass over the facets: every
     // edge of an end, and the edges of the cells that lie along the sides of the flat surface.
-    let seen = |surfaces: &[vectorcraft_three_d::SolidSurface], facets: &[Facet]| -> Vec<Vec<[Point; 2]>> {
+    let seen = |surfaces: &[genvector_three_d::SolidSurface], facets: &[Facet]| -> Vec<Vec<[Point; 2]>> {
         let mut edges: Vec<Vec<[Point; 2]>> = vec![vec![]; surfaces.len()];
         // Each surface laid out flat, and how near a point must be to its side to lie along it.
         let frames: Vec<(Rect, f64)> = surfaces
@@ -3193,7 +3193,7 @@ pub fn map_surfaces_at(doc: Option<&Document>, n: &Node, item: Option<usize>, in
         }
         edges
     };
-    let listed = |surfaces: &[vectorcraft_three_d::SolidSurface], facets: &[Facet], out: &mut Vec<MapSurface>| {
+    let listed = |surfaces: &[genvector_three_d::SolidSurface], facets: &[Facet], out: &mut Vec<MapSurface>| {
         for (s, outline) in surfaces.iter().zip(seen(surfaces, facets)) {
             out.push(MapSurface { kind: s.kind, width: s.width, height: s.height, visible: !outline.is_empty(), outline });
         }
@@ -3203,25 +3203,25 @@ pub fn map_surfaces_at(doc: Option<&Document>, n: &Node, item: Option<usize>, in
         // Revolve (Classic) has one surface: its side, in a group that of the member with the
         // longest profile. A group's members share one sampling of their curves, and a group past
         // those shared limits has no surface.
-        let mut options = vectorcraft_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(&fx.id, &p) };
+        let mut options = genvector_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(&fx.id, &p) };
         if is_container(n) {
             options = crate::revolve::shared_options(&shapes, options).ok()?;
         }
         let shape = shapes.get(crate::revolve::graphics_member(&shapes, b, options)?)?;
-        let (width, height) = vectorcraft_three_d::revolve_surface_size(&shape.path, b, options)?;
-        let surfaces = [vectorcraft_three_d::SolidSurface { kind: SurfaceKind::Side, width, height, center: None }];
-        let facets = vectorcraft_three_d::revolve_facets(&shape.path, b, options).unwrap_or_default();
+        let (width, height) = genvector_three_d::revolve_surface_size(&shape.path, b, options)?;
+        let surfaces = [genvector_three_d::SolidSurface { kind: SurfaceKind::Side, width, height, center: None }];
+        let facets = genvector_three_d::revolve_facets(&shape.path, b, options).unwrap_or_default();
         listed(&surfaces, &facets, &mut out);
         return Some(out);
     }
     let (parts, bounds) = solid_parts(&shapes, b);
-    let options = vectorcraft_three_d::Extrude { map_surfaces: true, ..classic_extrude_options(&p) };
+    let options = genvector_three_d::Extrude { map_surfaces: true, ..classic_extrude_options(&p) };
     let view = view_options(&p);
     // The faces of the solids count together against the limit the art draws within.
     let mut kept = 0usize;
     for (_, _, area, rule, _, _) in &parts {
-        let surfaces = vectorcraft_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default();
-        let facets = vectorcraft_three_d::extrude(area, *rule, bounds, options, view).unwrap_or_default();
+        let surfaces = genvector_three_d::extrude_surfaces(area, *rule, bounds, options).unwrap_or_default();
+        let facets = genvector_three_d::extrude(area, *rule, bounds, options, view).unwrap_or_default();
         kept = kept.saturating_add(facets.len());
         if kept > object_face_limit() {
             return None;
@@ -3317,12 +3317,12 @@ pub struct SolidMesh {
     /// The graphics mapped onto the mesh when it is the part of a solid's planar face that carries
     /// some ([`split_graphics`]); `None` otherwise.
     pub graphics: Option<MeshGraphics>,
-    /// The surface's Roughness and Metallic ([`MATERIAL`]); [`vectorcraft_three_d::Material::DEFAULT`]
+    /// The surface's Roughness and Metallic ([`MATERIAL`]); [`genvector_three_d::Material::DEFAULT`]
     /// for the 3D (Classic) effects.
-    pub material: vectorcraft_three_d::Material,
+    pub material: genvector_three_d::Material,
     /// The projection that takes the mesh's points to where the effect draws them on the page;
     /// `None` when it is not known.
-    pub projection: Option<vectorcraft_three_d::MeshProjection>,
+    pub projection: Option<genvector_three_d::MeshProjection>,
     /// The blending mode of the fill or stroke the solid is painted with.
     pub blend: BlendMode,
 }
@@ -3331,7 +3331,7 @@ impl SolidMesh {
     /// A mesh painted `color` in Normal blending, with no graphics, in the default material, with no
     /// projection.
     pub fn plain(mesh: Mesh, color: [f32; 4]) -> Self {
-        Self { mesh, color, graphics: None, material: vectorcraft_three_d::Material::DEFAULT, projection: None, blend: BlendMode::Normal }
+        Self { mesh, color, graphics: None, material: genvector_three_d::Material::DEFAULT, projection: None, blend: BlendMode::Normal }
     }
 }
 
@@ -3353,9 +3353,9 @@ fn split_graphics(id: &str, p: &Value, bounds: Rect, mesh: Mesh, (color, opacity
             continue;
         }
         let on_mesh = if id == ROTATE {
-            vectorcraft_three_d::plane_mesh_face(bounds, view)
+            genvector_three_d::plane_mesh_face(bounds, view)
         } else {
-            vectorcraft_three_d::extrude_mesh_face(bounds, extrude_options(p), view, face)
+            genvector_three_d::extrude_mesh_face(bounds, extrude_options(p), view, face)
         };
         let Some(on_mesh) = on_mesh else { continue };
         let (mut taken, mut left, mut art) = (Mesh::default(), Mesh::default(), vec![]);
@@ -3450,7 +3450,7 @@ fn meshes_for(fx: &Effect, shapes: &[Profile], total: &mut usize, limit: usize, 
             for item in &s.items {
                 let (paint, opacity, blend) = paint_of(item, s.opacity);
                 let (area, rule) = region(&s.path, s.rule, item);
-                keep(&mut out, vectorcraft_three_d::plane_meshed(&area, rule, b, view)?, (&paint, opacity, blend), b)?;
+                keep(&mut out, genvector_three_d::plane_meshed(&area, rule, b, view)?, (&paint, opacity, blend), b)?;
             }
         }
         return Ok(out);
@@ -3461,7 +3461,7 @@ fn meshes_for(fx: &Effect, shapes: &[Profile], total: &mut usize, limit: usize, 
     // [`built_solids`] does, and its faces before projection make its mesh.
     let mut inflated = (fx.id == INFLATE).then(|| {
         let shapes: Vec<(&PathData, FillRule)> = parts.iter().map(|(_, _, area, rule, _, _)| (area, *rule)).collect();
-        vectorcraft_three_d::inflate_meshed(&shapes, bounds, inflate_options(&p), view)
+        genvector_three_d::inflate_meshed(&shapes, bounds, inflate_options(&p), view)
     });
     let extrude = if fx.id == CLASSIC_EXTRUDE { classic_extrude_options(&p) } else { extrude_options(&p) };
     let mut kept = 0usize;
@@ -3471,7 +3471,7 @@ fn meshes_for(fx: &Effect, shapes: &[Profile], total: &mut usize, limit: usize, 
         SOLIDS_BUILT.with(|n| n.set(n.get() + 1));
         let built = match inflated.as_mut() {
             Some(each) => each.next().unwrap_or_else(|| Ok(MeshedSolid::default())),
-            None => vectorcraft_three_d::extrude_meshed(area, *rule, bounds, extrude, view),
+            None => genvector_three_d::extrude_meshed(area, *rule, bounds, extrude, view),
         };
         // A stroke the art leaves out is left out of the meshes too. The faces of the solids kept
         // count together against the object's limit.
@@ -3482,7 +3482,7 @@ fn meshes_for(fx: &Effect, shapes: &[Profile], total: &mut usize, limit: usize, 
         };
         kept = kept.saturating_add(solid.facets.len());
         if kept > object_face_limit() {
-            return Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string());
+            return Err(genvector_three_d::TOO_COMPLEX_SOLID.to_string());
         }
         match solid.mesh() {
             Ok(mesh) => {

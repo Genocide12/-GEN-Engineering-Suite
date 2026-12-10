@@ -3,26 +3,26 @@
 
 use craft::ui::runtime::keys::{self, Intent};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::locate::{Home, LIFETIME, Target, take_reveal, tidy, wanted};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::toolbar::{self, Owner};
 
-fn app() -> VectorcraftApp {
-    VectorcraftApp::new(Session::new(), Default::default())
+fn app() -> GenVectorApp {
+    GenVectorApp::new(Session::new(), Default::default())
 }
 
 fn ctx() -> egui::Context {
     crate::testing::ui_context()
 }
 
-fn locate(app: &mut VectorcraftApp, tool: &str) -> serde_json::Value {
+fn locate(app: &mut GenVectorApp, tool: &str) -> serde_json::Value {
     app.run("learn.locateTool", json!({"tool": tool})).unwrap()
 }
 
 /// One pass at `time`, then `tidy`.
-fn pass(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<egui::Event>) {
+fn pass(app: &mut GenVectorApp, ctx: &egui::Context, time: f64, events: Vec<egui::Event>) {
     ctx.run_ui(egui::RawInput { time: Some(time), events, ..Default::default() }, |ui| tidy(app, ui.ctx())).textures_delta.clear();
 }
 

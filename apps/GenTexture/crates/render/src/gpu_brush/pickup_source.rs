@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use texturecraft_compose::PaintTarget;
-use texturecraft_core::Channel;
-use texturecraft_paint::PICKUP_SOURCE_REFUSED;
-use texturecraft_paint::pickup::PickupSnapshot;
+use gentexture_compose::PaintTarget;
+use gentexture_core::Channel;
+use gentexture_paint::PICKUP_SOURCE_REFUSED;
+use gentexture_paint::pickup::PickupSnapshot;
 
 use super::smudge::{SourceMaps, source_layout, source_maps};
 use super::{BrushInput, extent, texture};
@@ -18,8 +18,8 @@ use crate::gpu_composite::{CompositeProgram, GpuCompositor};
 const BRUSH_MATERIAL_INPUTS: usize = usize::MAX / 2;
 
 /// The source maps of `input`'s smudge or clone when the GPU composites it (the document's
-/// composite, a mask's values or the brush material's fill, [`texturecraft_paint::SmudgeSource::composited`]
-/// and [`texturecraft_paint::CloneSource::composited`]):
+/// composite, a mask's values or the brush material's fill, [`gentexture_paint::SmudgeSource::composited`]
+/// and [`gentexture_paint::CloneSource::composited`]):
 /// one pass per color channel and per four scalar channels. None for a source the CPU supplies. A
 /// material the compositor refuses is refused with [`PICKUP_SOURCE_REFUSED`] first (the CPU then
 /// evaluates the source); adapter limits the smudge itself needs are refused before compositing
@@ -103,14 +103,14 @@ mod tests {
 
     use std::sync::Arc;
 
-    use texturecraft_compose::{Composite, Inputs, PaintTarget, all_tiles, composite_tiles};
-    use texturecraft_core::{
+    use gentexture_compose::{Composite, Inputs, PaintTarget, all_tiles, composite_tiles};
+    use gentexture_core::{
         Channel, ChannelFormat, Effect, EffectKind, Fill, Layer, LayerKind, Mask, MaskBackground, Procedural, ProceduralKind, Project, Source, TextureSet,
     };
-    use texturecraft_geom::{Bvh, UvGBuffer, primitives};
-    use texturecraft_paint::pickup::PickupSnapshot;
-    use texturecraft_paint::{BrushSettings, SmudgeSource};
-    use texturecraft_texel::{TILE, TileImage};
+    use gentexture_geom::{Bvh, UvGBuffer, primitives};
+    use gentexture_paint::pickup::PickupSnapshot;
+    use gentexture_paint::{BrushSettings, SmudgeSource};
+    use gentexture_texel::{TILE, TileImage};
 
     use super::*;
     use crate::gpu_composite::GpuCompositor;
@@ -188,8 +188,8 @@ mod tests {
         let mut cpu = Composite::with_size(&channels, SIZE, SIZE);
         composite_tiles(&inputs, &mut cpu, &all_tiles(SIZE, SIZE));
         let mut mask_values = TileImage::new(SIZE, SIZE, 1);
-        texturecraft_compose::eval::mask_values_into(&inputs, id, &all_tiles(SIZE, SIZE), &mut mask_values);
-        let mask_channel = texturecraft_compose::MASK_CHANNEL;
+        gentexture_compose::eval::mask_values_into(&inputs, id, &all_tiles(SIZE, SIZE), &mut mask_values);
+        let mask_channel = gentexture_compose::MASK_CHANNEL;
 
         let mut compositor = GpuCompositor::new(&gpu.device);
         for (target, expected) in
@@ -259,9 +259,9 @@ mod tests {
         let mesh = Arc::new(primitives::plane(2.0, 4));
         let uv = Arc::new(UvGBuffer::new(&mesh, 0, SIZE, SIZE));
         let occlusion = Arc::new(vec![0.5; (SIZE * SIZE) as usize]);
-        let document_baked = texturecraft_compose::BakedMaps {
+        let document_baked = gentexture_compose::BakedMaps {
             resolution: SIZE,
-            maps: std::collections::BTreeMap::from([(texturecraft_core::BakedMap::AmbientOcclusion, occlusion.clone())]),
+            maps: std::collections::BTreeMap::from([(gentexture_core::BakedMap::AmbientOcclusion, occlusion.clone())]),
         };
         let mut compositor = GpuCompositor::new(&gpu.device);
         for (target, baked) in [(None, document_baked), (Some(PaintTarget::Layer(id)), Default::default())] {
@@ -275,7 +275,7 @@ mod tests {
                 baked,
                 images: Default::default(),
             };
-            let clone = texturecraft_paint::CloneSource {
+            let clone = gentexture_paint::CloneSource {
                 offset: [0; 2],
                 coverage: None,
                 channels: vec![(Channel::BaseColor, TileImage::new(SIZE, SIZE, 3))],

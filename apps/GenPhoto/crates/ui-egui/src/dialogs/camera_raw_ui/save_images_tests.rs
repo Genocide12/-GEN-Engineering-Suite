@@ -6,25 +6,25 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use super::{PhotocraftApp, describe, filmstrip, menu};
+use super::{GenPhotoApp, describe, filmstrip, menu};
 
 /// An app that opens raws into the open-time dialog's filmstrip, and a small raw file.
-fn raw_app() -> (Box<PhotocraftApp>, Vec<u8>) {
-    use photocraft_raw::testgen::{DngSpec, mosaic, scene};
+fn raw_app() -> (Box<GenPhotoApp>, Vec<u8>) {
+    use genphoto_raw::testgen::{DngSpec, mosaic, scene};
     let services = crate::Services {
-        import: Some(Box::new(|name: &str, b: &[u8], opts: &photocraft_io::ImportOptions| {
-            photocraft_io::import_with_options(name, b, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
+        import: Some(Box::new(|name: &str, b: &[u8], opts: &genphoto_io::ImportOptions| {
+            genphoto_io::import_with_options(name, b, opts).map(|r| (r.document, r.warnings)).map_err(|e| e.to_string())
         })),
         ..Default::default()
     };
     let (w, h) = (48, 32);
     let mut spec = DngSpec::cfa(w, h, mosaic(&scene(w, h), w, [0, 1, 1, 2], 0, 30000));
     spec.as_shot_neutral = Some([0.5, 1.0, 0.7]);
-    (PhotocraftApp::new(photocraft_engine::Session::new(), services), spec.build())
+    (GenPhotoApp::new(genphoto_engine::Session::new(), services), spec.build())
 }
 
 /// Three raws in the filmstrip, the first shown.
-fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
+fn three_raws() -> (Box<GenPhotoApp>, egui::Context) {
     let (mut app, dng) = raw_app();
     let ctx = app.ctx().clone();
     for name in ["one.dng", "two.dng", "three.dng"] {
@@ -35,7 +35,7 @@ fn three_raws() -> (Box<PhotocraftApp>, egui::Context) {
 }
 
 /// A RAW Develop control request, then frames so the workspace reports what it did and the app takes it.
-fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
+fn ui(app: &mut GenPhotoApp, ctx: &egui::Context, request: Value) -> Result<Value, String> {
     let reply = menu(app, ctx, "filter.cameraRaw", &json!({ "ui": request })).expect("RAW Develop answers");
     for _ in 0..3 {
         crate::canvas::testing::frame(app);
@@ -44,7 +44,7 @@ fn ui(app: &mut PhotocraftApp, ctx: &egui::Context, request: Value) -> Result<Va
 }
 
 /// Opens the Save Options window and sets `options` in it.
-fn save_options(app: &mut PhotocraftApp, ctx: &egui::Context, options: Value) {
+fn save_options(app: &mut GenPhotoApp, ctx: &egui::Context, options: Value) {
     ui(app, ctx, json!({"set": {"saveImages": true}})).expect("Save Images opens its window");
     ui(app, ctx, json!({"set": {"saveOptions": options}})).expect("the window takes the options");
 }
@@ -52,8 +52,8 @@ fn save_options(app: &mut PhotocraftApp, ctx: &egui::Context, options: Value) {
 /// The mean brightness of the picture in the file at `path`.
 fn brightness(path: &Path) -> f32 {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let doc = photocraft_io::import("saved.png", &bytes).unwrap().document;
-    let flat = photocraft_compose::flatten(&doc);
+    let doc = genphoto_io::import("saved.png", &bytes).unwrap().document;
+    let flat = genphoto_compose::flatten(&doc);
     flat.px.iter().map(|p| p[0] + p[1] + p[2]).sum::<f32>() / flat.px.len().max(1) as f32
 }
 
@@ -97,7 +97,7 @@ fn a_file_that_cant_be_written_is_reported_and_the_other_raws_are_still_written(
 }
 
 #[test]
-fn the_dialog_offers_the_formats_photocraft_writes() {
+fn the_dialog_offers_the_formats_genphoto_writes() {
     let (mut app, ctx) = three_raws();
     ui(&mut app, &ctx, json!({"set": {}})).unwrap();
     let formats = describe(&app)["saveImages"]["formats"].clone();

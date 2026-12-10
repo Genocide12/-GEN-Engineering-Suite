@@ -5,8 +5,8 @@
 
 use std::io::Write;
 
-use figcraft_doc::Document;
-use figcraft_doc::color::PaintKind;
+use genfig_doc::Document;
+use genfig_doc::color::PaintKind;
 
 use super::kiwi::{Kv, Schema};
 use super::tests::{SCHEMA, arr, canvas, e, g, node, o, png, u, xy};
@@ -107,7 +107,7 @@ fn a_video_fill_comes_in_as_the_video_it_plays() {
     assert_eq!(fills(&doc, "Card clip").len(), 2);
     let clip_layer = doc.nodes().find(|n| n.name == "Clip").unwrap();
     let Some(PaintKind::Image(img)) = clip_layer.fills.first().map(|p| &p.kind) else { panic!("{:?}", clip_layer.fills) };
-    assert_eq!(img.scale_mode, figcraft_doc::color::ImageScaleMode::Fit, "the paint's scale mode is kept");
+    assert_eq!(img.scale_mode, genfig_doc::color::ImageScaleMode::Fit, "the paint's scale mode is kept");
     let data = doc.images.get(&img.image).unwrap();
     assert_eq!((data.width, data.height), (32, 32), "sized as the video's picture");
 }
@@ -251,7 +251,7 @@ fn media_schema() -> Schema {
 
 #[test]
 fn video_triggers_and_actions_come_in_from_fig_files() {
-    use figcraft_doc::proto::{Action, Trigger, VideoOp};
+    use genfig_doc::proto::{Action, Trigger, VideoOp};
     let on = |event: Vec<(&'static str, Kv<'static>)>, actions: Vec<Kv<'static>>| o(vec![("event", o(event)), ("actions", arr(actions))]);
     let back = || vec![o(vec![("connectionType", e("BACK"))])];
     // A video action on layer `dest` (`None`: on its own layer), and how far it skips.
@@ -328,9 +328,9 @@ fn video_triggers_and_actions_come_in_from_fig_files() {
 
 #[test]
 fn a_link_that_looks_like_a_parked_video_action_stays_a_link() {
-    use figcraft_doc::proto::{Action, VideoOp};
+    use genfig_doc::proto::{Action, VideoOp};
     // Links shaped as the first address a video action would be parked under, and the next.
-    let urls = ["figcraft-video-action-0:0", "figcraft-video-action-1:0", "figcraft-video-action-0:1"];
+    let urls = ["genfig-video-action-0:0", "genfig-video-action-1:0", "genfig-video-action-0:1"];
     let link = |url: &str| o(vec![("connectionType", e("URL")), ("connectionURL", Kv::Str(url.into()))]);
     let play = o(vec![("connectionType", e("UPDATE_MEDIA_RUNTIME")), ("mediaAction", e("PLAY"))]);
     let actions = vec![link(urls[0]), play, link(urls[1]), link(urls[2])];

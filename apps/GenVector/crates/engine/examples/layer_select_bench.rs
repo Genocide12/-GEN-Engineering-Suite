@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example layer_select_bench` prints the time of a
+//! `cargo run --release -p genvector-engine --example layer_select_bench` prints the time of a
 //! Shift-click in the Layers panel's selection column (`layer.selectAll {id, add: true}`) on a layer of
 //! 2,000, 20,000 and 50,000 rectangles, with all of its art selected (the click removes it) and with
 //! every other object selected (the click adds the rest). Each case is timed one id at a time (`old`,
@@ -16,9 +16,9 @@ use std::time::Instant;
 
 use craft_geom::{Anchor, PathData, Point, SubPath};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, Selection};
-use vectorcraft_engine::Session;
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeId, Selection};
+use genvector_engine::Session;
 
 fn iters() -> usize {
     std::env::var("ITERS").ok().and_then(|v| v.parse().ok()).unwrap_or(7).max(1)

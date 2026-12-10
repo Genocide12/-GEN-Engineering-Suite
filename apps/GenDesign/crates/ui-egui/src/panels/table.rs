@@ -16,7 +16,7 @@ fn table_control_identity(app: &DesignApp, ui: &egui::Ui, info: &Value, key: &st
     let valid = app.session.active().is_some_and(|st| {
         let (Some(story), Some(table), [Some(r0), Some(r1), Some(c0), Some(c1)]) = (story, table, range) else { return false };
         st.doc
-            .story(designcraft_doc::StoryId(story))
+            .story(gendesign_doc::StoryId(story))
             .and_then(|story| story.tables.get(&table))
             .is_some_and(|table| r0 <= r1 && c0 <= c1 && r1 < table.rows.len() as u64 && c1 < table.columns.len() as u64)
     });
@@ -95,7 +95,7 @@ mod framework {
     use craft_ui_widgets::layout_components::{Row, Stack};
     use craft_ui_widgets::style::TypeRole;
     use craft_ui_widgets::text::{NumberField, TextField};
-    use designcraft_geom::{Unit, format_measure, units::parse_measure};
+    use gendesign_geom::{Unit, format_measure, units::parse_measure};
     use egui::Ui;
     use serde_json::{Value, json};
 
@@ -206,8 +206,8 @@ mod framework {
                 let styles = &st.doc.styles;
                 let tnames: Vec<String> = styles.table.iter().map(|s| s.name.clone()).collect();
                 let cnames: Vec<String> = styles.cell.iter().map(|s| s.name.clone()).collect();
-                let tcur = info["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designcraft_doc::BASIC_TABLE).to_string();
-                let ccur = cell["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(designcraft_doc::NO_CELL_STYLE).to_string();
+                let tcur = info["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(gendesign_doc::BASIC_TABLE).to_string();
+                let ccur = cell["style"].as_str().filter(|s| !s.is_empty()).unwrap_or(gendesign_doc::NO_CELL_STYLE).to_string();
                 for (label, kind, names, cur) in [("Table Style", "table", tnames, tcur), ("Cell Style", "cell", cnames, ccur)] {
                     let choices: Vec<_> = names.into_iter().map(|name| (name.clone(), name)).collect();
                     Row::new().id_salt(("style", kind)).show(ui, |ui, _| {
@@ -396,7 +396,7 @@ mod installed_action_tests {
     }
 
     fn text_app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let frame = app.run("frame.create", json!({"rect": [72, 72, 500, 700], "content": "text", "text": ""})).unwrap();
         app.run("text.select", json!({"story": frame["story"], "anchor": 0, "focus": 0})).unwrap();
@@ -417,8 +417,8 @@ mod installed_action_tests {
         app.run("table.select", json!({"story": made["story"], "table": made["table"], "rows": rows, "cols": cols})).unwrap();
     }
 
-    fn table(app: &DesignApp, made: &Value) -> designcraft_doc::Table {
-        let story = designcraft_doc::StoryId(made["story"].as_u64().unwrap());
+    fn table(app: &DesignApp, made: &Value) -> gendesign_doc::Table {
+        let story = gendesign_doc::StoryId(made["story"].as_u64().unwrap());
         let id = made["table"].as_u64().unwrap();
         (**app.session.active().unwrap().doc.story(story).unwrap().tables.get(&id).unwrap()).clone()
     }
@@ -723,8 +723,8 @@ mod installed_action_tests {
     #[test]
     fn installed_cell_graphic_request_is_nonediting_and_text_conversion_is_undoable() {
         let (mut app, made) = table_app();
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
-        app.run("table.placeGraphic", json!({"base64": designcraft_engine::cmd::base64_encode(&png), "name": "cell.png"})).unwrap();
+        let png = gendesign_render::Rendered { width: 2, height: 2, pixels: [255, 0, 0, 255].repeat(4) }.to_png();
+        app.run("table.placeGraphic", json!({"base64": gendesign_engine::cmd::base64_encode(&png), "name": "cell.png"})).unwrap();
         let mut h = harness(app);
         let before = table(&h.state().app, &made);
         assert!(before.cell(0, 0).unwrap().graphic.is_some());
@@ -818,7 +818,7 @@ mod installed_action_tests {
 mod style_control_tests {
     use super::*;
     use crate::theme::Tokens;
-    use designcraft_doc::{Document, Selection, StoryId, Table};
+    use gendesign_doc::{Document, Selection, StoryId, Table};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -839,7 +839,7 @@ mod style_control_tests {
         app.run("table.select", json!({"story": made["story"], "table": made["table"], "rows": rows, "cols": cols})).unwrap();
     }
     fn fixture() -> (DesignApp, Value, Value) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let made = add_table(&mut app);
         app.run("table.setCell", json!({"row": 1, "col": 1, "insets": [2, 3, 4, 5], "vj": "bottom", "text": "real source cell"})).unwrap();
@@ -880,7 +880,7 @@ mod style_control_tests {
     }
     fn quiet(app: &DesignApp) -> Quiet {
         let st = app.session.active().unwrap();
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+        let history = |entries: &[gendesign_engine::HistoryEntry]| -> History {
             entries.iter().map(|entry| (entry.label.clone(), entry.doc.clone(), entry.selection.clone())).collect()
         };
         Quiet {
@@ -1046,7 +1046,7 @@ mod style_control_tests {
         key(&mut h, Key::Enter);
         assert_eq!(calls(h.state(), journal.len(), "style.cell.apply"), [apply_payload(CELL_STYLE, &made, [1, 2], [1, 2])]);
         let mut expected = table_before(&before, &made);
-        let resolved = designcraft_doc::resolve_cell_style(&before.document.styles.cell, CELL_STYLE);
+        let resolved = gendesign_doc::resolve_cell_style(&before.document.styles.cell, CELL_STYLE);
         for row in 1..=2 {
             for col in 1..=2 {
                 resolved.apply_to(expected.cell_mut(row, col).unwrap());
@@ -1193,7 +1193,7 @@ mod style_control_tests {
             assert_eq!(calls(h.state(), journal, "table.setRowHeight"), [json!({"mode": "exactly"})]);
             let mut expected = table_before(&before, &made);
             for row in &mut expected.rows[1..=2] {
-                row.mode = designcraft_doc::RowHeightMode::Exactly;
+                row.mode = gendesign_doc::RowHeightMode::Exactly;
             }
             assert_eq!(table(h.state(), &made), expected, "only selected row modes change; all heights/cells/columns stay byte-equivalent");
             assert_eq!(table(h.state(), &other), untouched);
@@ -1241,7 +1241,7 @@ mod style_control_tests {
                     let old = h.state().session.active().unwrap();
                     let uid = old.uid;
                     let epoch = old.identity_epoch;
-                    let mut replacement = designcraft_engine::DocState::new(old.doc.as_ref().clone(), None);
+                    let mut replacement = gendesign_engine::DocState::new(old.doc.as_ref().clone(), None);
                     replacement.uid = uid;
                     assert_ne!(replacement.identity_epoch, epoch);
                     *h.state_mut().session.active_mut().unwrap() = replacement;
@@ -1504,7 +1504,7 @@ mod style_control_tests {
                 "one explicit equal-name activation still sends the original complete inclusive payload"
             );
             let mut expected = mixed.clone();
-            let resolved = designcraft_doc::resolve_cell_style(&before.document.styles.cell, DISPLAYED);
+            let resolved = gendesign_doc::resolve_cell_style(&before.document.styles.cell, DISPLAYED);
             for row in 1..=2 {
                 for col in 1..=2 {
                     resolved.apply_to(expected.cell_mut(row, col).unwrap());

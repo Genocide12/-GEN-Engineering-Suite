@@ -18,8 +18,8 @@
 //! differs between builds and operating systems stays far inside the tolerances.
 
 use cad_geom::det::DetMath;
-use solidcraft_doc::{BodyName, Document, FeatureKind, ModelBody, ModelState, SavedModel};
-use solidcraft_geom::Vec3Geom as _;
+use gensolid_doc::{BodyName, Document, FeatureKind, ModelBody, ModelState, SavedModel};
+use gensolid_geom::Vec3Geom as _;
 
 use super::remove_history::{Frozen, FrozenPayload, freeze, moved};
 use crate::{Session, Snapshot};
@@ -44,7 +44,7 @@ pub(crate) fn difference(saved: &ModelBody, rebuilt: Option<&ModelBody>) -> Opti
     if a.is_mesh() || b.is_mesh() {
         return mesh_difference(saved, rebuilt);
     }
-    let counts = |x: &solidcraft_kernel::Body| (x.face_count(), x.edge_count(), x.vertex_count(), x.shell_count());
+    let counts = |x: &gensolid_kernel::Body| (x.face_count(), x.edge_count(), x.vertex_count(), x.shell_count());
     let (ca, cb) = (counts(a), counts(b));
     if ca != cb {
         let mut parts = Vec::new();
@@ -68,7 +68,7 @@ pub(crate) fn difference(saved: &ModelBody, rebuilt: Option<&ModelBody>) -> Opti
 }
 
 /// Points of edge `edge` of `body`, exactly: at a quarter, half and three quarters of it.
-fn edge_points(body: &solidcraft_kernel::Body, edge: usize) -> Vec<[f64; 3]> {
+fn edge_points(body: &gensolid_kernel::Body, edge: usize) -> Vec<[f64; 3]> {
     let Some(curve) = body.edge_curve(edge) else { return Vec::new() };
     let [t0, t1] = curve.interval();
     [0.25, 0.5, 0.75].into_iter().filter_map(|f| curve.point(t0 + f * (t1 - t0))).filter(|p| p.is_finite()).map(|p| [p.x, p.y, p.z]).collect()
@@ -80,9 +80,9 @@ fn edge_points(body: &solidcraft_kernel::Body, edge: usize) -> Vec<[f64; 3]> {
 /// only when none of those holds it: a body that matches costs a few solves a point, however
 /// many members it has, and the answer is always the exact solve's.
 struct Target<'a> {
-    body: &'a solidcraft_kernel::Body,
+    body: &'a gensolid_kernel::Body,
     /// The body made ready for exact queries, once.
-    query: solidcraft_kernel::query::Query<'a>,
+    query: gensolid_kernel::query::Query<'a>,
     faces: bool,
     members: usize,
     cell: f64,
@@ -92,7 +92,7 @@ struct Target<'a> {
 }
 
 impl<'a> Target<'a> {
-    fn faces(body: &'a solidcraft_kernel::Body, edges_of: &[Vec<usize>]) -> Target<'a> {
+    fn faces(body: &'a gensolid_kernel::Body, edges_of: &[Vec<usize>]) -> Target<'a> {
         let samples = (0..body.face_count())
             .map(|f| {
                 let mut marks: Vec<[f64; 3]> = edges_of.get(f).into_iter().flatten().flat_map(|e| edge_points(body, *e)).collect();
@@ -105,12 +105,12 @@ impl<'a> Target<'a> {
         Target::with(body, true, body.face_count(), samples)
     }
 
-    fn edges(body: &'a solidcraft_kernel::Body) -> Target<'a> {
+    fn edges(body: &'a gensolid_kernel::Body) -> Target<'a> {
         let samples = (0..body.edge_count()).map(|e| (e, edge_points(body, e))).collect();
         Target::with(body, false, body.edge_count(), samples)
     }
 
-    fn with(body: &'a solidcraft_kernel::Body, faces: bool, members: usize, samples: Vec<(usize, Vec<[f64; 3]>)>) -> Target<'a> {
+    fn with(body: &'a gensolid_kernel::Body, faces: bool, members: usize, samples: Vec<(usize, Vec<[f64; 3]>)>) -> Target<'a> {
         let mut kept = vec![Vec::new(); members];
         for (m, ps) in &samples {
             if let Some(slot) = kept.get_mut(*m) {
@@ -132,7 +132,7 @@ impl<'a> Target<'a> {
         for (m, p) in points {
             grid.entry(key(p, cell)).or_default().push((m, p));
         }
-        Target { body, query: solidcraft_kernel::query::Query::of(body), faces, members, cell, grid, samples: kept }
+        Target { body, query: gensolid_kernel::query::Query::of(body), faces, members, cell, grid, samples: kept }
     }
 
     /// The members with samples nearest `p`, nearest first: those in the cells around it, a
@@ -214,7 +214,7 @@ thread_local! {
 /// An edge of either body held otherwise than the other's in its place, with a point off all the
 /// other's edges, said in plain words: a straight edge that became an arc between the same
 /// corners, a hole edge moved along its face.
-fn moved_edge(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body, tol: f64) -> Option<String> {
+fn moved_edge(a: &gensolid_kernel::Body, b: &gensolid_kernel::Body, tol: f64) -> Option<String> {
     let same_place = |i: usize| {
         let (pa, pb) = (edge_points(a, i), edge_points(b, i));
         !pa.is_empty() && pa.len() == pb.len() && pa.iter().zip(&pb).all(|(p, q)| dist(*p, *q) <= tol + BASE_TOL)
@@ -249,11 +249,11 @@ fn moved_edge(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body, tol: f64
 /// Points inside face `face` of `body`, exactly: up to 13 points spread between its centre and
 /// its edges' points (a quarter, half and three quarters along each), put on its surface and
 /// kept when they lie on the face itself; its edges' points when none does.
-fn face_points(body: &solidcraft_kernel::Body, face: usize, edges_of: &[Vec<usize>], tol: f64) -> Vec<[f64; 3]> {
+fn face_points(body: &gensolid_kernel::Body, face: usize, edges_of: &[Vec<usize>], tol: f64) -> Vec<[f64; 3]> {
     let rim: Vec<[f64; 3]> = edges_of.get(face).into_iter().flatten().flat_map(|e| edge_points(body, *e)).collect();
     let inside: Vec<[f64; 3]> = on_surface(body, face, edges_of, true)
         .into_iter()
-        .filter_map(|p| body.point_lies_on_face(face, solidcraft_kernel::api::record::Vec3::new(p[0], p[1], p[2]), tol).ok().flatten())
+        .filter_map(|p| body.point_lies_on_face(face, gensolid_kernel::api::record::Vec3::new(p[0], p[1], p[2]), tol).ok().flatten())
         .map(|p| [p.x, p.y, p.z])
         .collect();
     if inside.is_empty() { rim } else { inside }
@@ -263,7 +263,7 @@ fn face_points(body: &solidcraft_kernel::Body, face: usize, edges_of: &[Vec<usiz
 /// on the way from it to edge points spread around the face (`dense`: a third and two thirds of
 /// the way, and points between edge points across it, up to 1 + 2 x 4 + 4; else half way, up to
 /// 1 + 4), each put on the face's surface (not checked against its trim).
-fn on_surface(body: &solidcraft_kernel::Body, face: usize, edges_of: &[Vec<usize>], dense: bool) -> Vec<[f64; 3]> {
+fn on_surface(body: &gensolid_kernel::Body, face: usize, edges_of: &[Vec<usize>], dense: bool) -> Vec<[f64; 3]> {
     let rim: Vec<[f64; 3]> = edges_of.get(face).into_iter().flatten().flat_map(|e| edge_points(body, *e)).collect();
     if rim.is_empty() {
         return Vec::new();
@@ -290,7 +290,7 @@ fn on_surface(body: &solidcraft_kernel::Body, face: usize, edges_of: &[Vec<usize
             guesses.push(between(*p, *q, 0.5));
         }
     }
-    let Ok(surface) = solidcraft_kernel::query::FaceSurface::of(body.record(), face) else { return Vec::new() };
+    let Ok(surface) = gensolid_kernel::query::FaceSurface::of(body.record(), face) else { return Vec::new() };
     let [[u0, u1], [v0, v1]] = surface.domain();
     let mid = [0.5 * (u0 + u1), 0.5 * (v0 + v1)];
     guesses.iter().filter_map(|g| surface.closest_point(*g, mid).ok()).map(|on| on.point).collect()
@@ -298,14 +298,14 @@ fn on_surface(body: &solidcraft_kernel::Body, face: usize, edges_of: &[Vec<usize
 
 /// Whether face `face` of `body` is a plane, cylinder, cone, sphere or torus: one that agrees with
 /// another of its kind at points spread over it is the same surface, and cannot bulge between them.
-fn analytic(body: &solidcraft_kernel::Body, face: usize) -> bool {
-    matches!(solidcraft_kernel::face_surface_kind(body, face), solidcraft_kernel::FaceSurfaceKind::Analytic(_))
+fn analytic(body: &gensolid_kernel::Body, face: usize) -> bool {
+    matches!(gensolid_kernel::face_surface_kind(body, face), gensolid_kernel::FaceSurfaceKind::Analytic(_))
 }
 
 /// Whether face `i` of `a` and face `m` of `b` have the same area by the kernel's exact boundary
 /// integral (kept once measured), to a hundred-thousandth: what catches a face that bulges
 /// another way between the points sampled on it. A face that cannot be measured is not the same.
-fn same_area(a: &solidcraft_kernel::Body, i: usize, b: &solidcraft_kernel::Body, m: usize) -> bool {
+fn same_area(a: &gensolid_kernel::Body, i: usize, b: &gensolid_kernel::Body, m: usize) -> bool {
     match (a.face_area(i), b.face_area(m)) {
         (Ok(Some(x)), Ok(Some(y))) => (x - y).abs() <= 1e-5 * x.abs().max(y.abs()).max(1e-9),
         _ => false,
@@ -323,8 +323,8 @@ fn centre_of(points: &[[f64; 3]]) -> Option<[f64; 3]> {
 }
 
 /// For each face of `body`, its edges.
-fn face_edges(body: &solidcraft_kernel::Body) -> Vec<Vec<usize>> {
-    let query = solidcraft_kernel::query::Query::of(body);
+fn face_edges(body: &gensolid_kernel::Body) -> Vec<Vec<usize>> {
+    let query = gensolid_kernel::query::Query::of(body);
     let mut out = vec![Vec::new(); body.face_count()];
     for e in 0..body.edge_count() {
         for f in query.edge_faces(e) {
@@ -343,13 +343,13 @@ fn dist(p: [f64; 3], q: [f64; 3]) -> f64 {
 }
 
 /// The largest of `body`'s vertex tolerances, and never under [`BASE_TOL`].
-fn body_tolerance(body: &solidcraft_kernel::Body) -> f64 {
+fn body_tolerance(body: &gensolid_kernel::Body) -> f64 {
     (0..body.vertex_count()).filter_map(|i| body.vertex_tolerance(i)).filter(|t| t.is_finite()).fold(BASE_TOL, f64::max)
 }
 
 /// `what` and, when the volumes differ, both of them.
 fn with_volume(what: String, saved: &ModelBody, rebuilt: &ModelBody) -> String {
-    let volume = |b: &ModelBody| solidcraft_kernel::measure(&b.body).ok().map(|m| m.volume);
+    let volume = |b: &ModelBody| gensolid_kernel::measure(&b.body).ok().map(|m| m.volume);
     match (volume(saved), volume(rebuilt)) {
         (Some(x), Some(y)) if (x - y).abs() > 1e-6 * x.abs().max(y.abs()).max(1.0) => format!("{what}; volume {x:.3} mm³ saved, {y:.3} mm³ rebuilt"),
         _ => what,
@@ -357,7 +357,7 @@ fn with_volume(what: String, saved: &ModelBody, rebuilt: &ModelBody) -> String {
 }
 
 fn mesh_difference(saved: &ModelBody, rebuilt: &ModelBody) -> Option<String> {
-    let (Ok(a), Ok(b)) = (solidcraft_kernel::measure(&saved.body), solidcraft_kernel::measure(&rebuilt.body)) else {
+    let (Ok(a), Ok(b)) = (gensolid_kernel::measure(&saved.body), gensolid_kernel::measure(&rebuilt.body)) else {
         return Some("it could not be measured".into());
     };
     let scale = a.bbox.min.dist(a.bbox.max).max(1.0);
@@ -370,8 +370,8 @@ fn mesh_difference(saved: &ModelBody, rebuilt: &ModelBody) -> Option<String> {
 }
 
 /// A vertex of either body with none of the other's within their tolerances, said in plain words.
-fn moved_vertex(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body) -> Option<String> {
-    let points = |x: &solidcraft_kernel::Body| -> Option<Vec<([f64; 3], f64)>> {
+fn moved_vertex(a: &gensolid_kernel::Body, b: &gensolid_kernel::Body) -> Option<String> {
+    let points = |x: &gensolid_kernel::Body| -> Option<Vec<([f64; 3], f64)>> {
         (0..x.vertex_count())
             .map(|i| {
                 let p = x.vertex_point(i)?;
@@ -404,12 +404,12 @@ fn moved_vertex(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body) -> Opt
 
 /// A face of either body held otherwise than the other's in its place, with a point inside it
 /// off all the other's faces, said in plain words: a face moved or bulging another way.
-fn changed_face(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body, tol: f64) -> Option<String> {
+fn changed_face(a: &gensolid_kernel::Body, b: &gensolid_kernel::Body, tol: f64) -> Option<String> {
     let surface_tol = body_tolerance(a);
     let mut targets: Option<(Vec<Vec<usize>>, Vec<Vec<usize>>)> = None;
     let mut on: Option<(Target, Target)> = None;
     for i in 0..a.face_count() {
-        let same_place = a.face_exact(i).zip(b.face_exact(i)).is_some_and(|(x, y)| solidcraft_kernel::same_exact_surface(&x, &y, surface_tol));
+        let same_place = a.face_exact(i).zip(b.face_exact(i)).is_some_and(|(x, y)| gensolid_kernel::same_exact_surface(&x, &y, surface_tol));
         if same_place {
             continue;
         }
@@ -420,13 +420,13 @@ fn changed_face(a: &solidcraft_kernel::Body, b: &solidcraft_kernel::Body, tol: f
             // holds this face's points spread over it, on its surface and inside its loops, by the
             // kernel's exact query (its edges are already known to be the other body's).
             let mine = from.face_exact(i);
-            let v = |p: [f64; 3]| solidcraft_kernel::api::record::Vec3::new(p[0], p[1], p[2]);
+            let v = |p: [f64; 3]| gensolid_kernel::api::record::Vec3::new(p[0], p[1], p[2]);
             let spread: Vec<[f64; 3]> =
                 on_surface(from, i, from_edges, false).into_iter().filter(|p| from_on.query.face_contains(i, v(*p), tol)).collect();
             let mark = from_on.samples.get(i).and_then(|ps| ps.last().copied());
             let elsewhere = mark.is_some_and(|mark| {
                 to.near(mark).into_iter().any(|m| {
-                    mine.as_ref().zip(to.body.face_exact(m)).is_some_and(|(x, y)| solidcraft_kernel::same_exact_surface(x, &y, surface_tol))
+                    mine.as_ref().zip(to.body.face_exact(m)).is_some_and(|(x, y)| gensolid_kernel::same_exact_surface(x, &y, surface_tol))
                         || (!spread.is_empty()
                             && spread.iter().all(|p| to.query.face_contains(m, v(*p), tol + BASE_TOL))
                             && (analytic(from, i) || same_area(from, i, to.body, m)))
@@ -480,7 +480,7 @@ pub(crate) fn keep_saved_model(s: &mut Session, saved: &SavedModel) -> Vec<Strin
     let mut warnings = Vec::new();
     let not_kept = |name: &str, why: &str, how: &str| {
         format!(
-            "{name} came out differently when this version of SolidCraft rebuilt the design ({why}), and its saved shape could not be kept ({how}): it is shown as rebuilt"
+            "{name} came out differently when this version of GenSolid rebuilt the design ({why}), and its saved shape could not be kept ({how}): it is shown as rebuilt"
         )
     };
     // Each body as saved, frozen once.
@@ -546,8 +546,8 @@ pub(crate) fn keep_saved_model(s: &mut Session, saved: &SavedModel) -> Vec<Strin
             if k.map.is_empty() || !text.contains(':') || text.len() > 64 * 1024 {
                 return None;
             }
-            let baseline = solidcraft_doc::remap_topology(text, &none, &none_bodies);
-            let mapped = solidcraft_doc::remap_topology_faces(text, &none, &none_bodies, &k.map).ok()?;
+            let baseline = gensolid_doc::remap_topology(text, &none, &none_bodies);
+            let mapped = gensolid_doc::remap_topology_faces(text, &none, &none_bodies, &k.map).ok()?;
             (mapped != baseline).then_some(mapped)
         };
         for joint in &mut doc.assembly.joints {
@@ -571,7 +571,7 @@ pub(crate) fn keep_saved_model(s: &mut Session, saved: &SavedModel) -> Vec<Strin
     s.trim_undo_history();
     for k in kept {
         warnings.push(format!(
-            "{} came out differently when this version of SolidCraft rebuilt the design ({}). The body as it was saved is kept, as the base feature {}; Undo shows the rebuilt one instead",
+            "{} came out differently when this version of GenSolid rebuilt the design ({}). The body as it was saved is kept, as the base feature {}; Undo shows the rebuilt one instead",
             k.body, k.why, k.base
         ));
     }
@@ -600,7 +600,7 @@ fn keep_body(doc: &mut Document, body: &ModelBody, still_built: bool, frozen: &F
         FrozenPayload::Step(st) => (st.clone(), None),
     };
     let taken = |doc: &Document, n: &str| doc.features.iter().any(|f| f.name == n);
-    let free = |doc: &Document, n: String| if taken(doc, &n) { solidcraft_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
+    let free = |doc: &Document, n: String| if taken(doc, &n) { gensolid_doc::copy_name(&n, |c| taken(doc, c)) } else { n };
     let mut next = doc.clone();
     let mut added = Vec::new();
     if still_built {
@@ -647,7 +647,7 @@ fn keep_body(doc: &mut Document, body: &ModelBody, still_built: bool, frozen: &F
 pub struct Recheck {
     /// The design the rebuild evaluates.
     doc: Arc<Document>,
-    progress: Arc<solidcraft_doc::progress::Progress>,
+    progress: Arc<gensolid_doc::progress::Progress>,
     /// The rebuild once it ended (`Some(None)` when it was cut short), with the bodies of it that
     /// differ from what the design showed (name, feature, how), and its end's signal.
     done: Arc<(Mutex<Option<Option<Rebuilt>>>, Condvar)>,
@@ -675,13 +675,13 @@ fn edited(rebuilt: &Document, now: &Document) -> bool {
 /// what to say.
 #[derive(Clone)]
 struct Rebuilt {
-    model: solidcraft_doc::Model,
+    model: gensolid_doc::Model,
     /// The design as rebuilt, when its imports' stored body names were brought in line with this
     /// version's reader of their files first ([`super::realign_imports`], #13382): what an open
     /// that rebuilt first would have opened.
     realigned: Option<Arc<Document>>,
     differs: Vec<(String, u64, String)>,
-    kept: Option<(Document, solidcraft_doc::Model, Vec<String>)>,
+    kept: Option<(Document, gensolid_doc::Model, Vec<String>)>,
 }
 
 impl Drop for Recheck {
@@ -700,9 +700,9 @@ impl Recheck {
         doc: Arc<Document>,
         saved: Option<SavedModel>,
         shown: Arc<ModelState>,
-        validation: solidcraft_kernel::Validation,
+        validation: gensolid_kernel::Validation,
     ) -> Option<Arc<Recheck>> {
-        let progress = Arc::new(solidcraft_doc::progress::Progress::default());
+        let progress = Arc::new(gensolid_doc::progress::Progress::default());
         let done: Arc<(Mutex<Option<Option<Rebuilt>>>, Condvar)> = Default::default();
         let on_end: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>> = Default::default();
         let (watched, design, ended, slot, against) = (progress.clone(), doc.clone(), on_end.clone(), done.clone(), saved);
@@ -718,7 +718,7 @@ impl Recheck {
             // evaluated whole, which realigns it first.
             let kept = against.as_ref().and_then(SavedModel::up_to_first_changed).filter(|kept| !evaluates_an_import_again(&design, kept));
             let opened =
-                solidcraft_doc::progress::watch(watched.clone(), || Session::opened_validating((*design).clone(), kept.as_ref(), validation));
+                gensolid_doc::progress::watch(watched.clone(), || Session::opened_validating((*design).clone(), kept.as_ref(), validation));
             let realigned = (*opened.doc != *design).then(|| opened.doc.clone());
             let design = opened.doc;
             let model = opened.model;
@@ -732,8 +732,8 @@ impl Recheck {
                 // comparison, freezing each body and evaluating the features that keep it take
                 // seconds on a large design.
                 let kept = against.as_ref().filter(|_| !differs.is_empty()).map(|saved| {
-                    let mut on = Session::with_model(design.clone(), solidcraft_doc::Visibility::default(), model.clone());
-                    let said = solidcraft_doc::progress::watch(watched.clone(), || keep_saved_model(&mut on, saved));
+                    let mut on = Session::with_model(design.clone(), gensolid_doc::Visibility::default(), model.clone());
+                    let said = gensolid_doc::progress::watch(watched.clone(), || keep_saved_model(&mut on, saved));
                     ((*on.doc).clone(), on.model, said)
                 });
                 Rebuilt { model, realigned, differs, kept }
@@ -824,10 +824,10 @@ impl Session {
         // The undo and redo steps taken before now hold the imports as they were read: each one
         // that still holds an import exactly so takes it realigned, so taking the step never
         // brings the old body numbering back (nor makes a design with nothing unsaved unsaved).
-        let moved: Vec<(&solidcraft_doc::Feature, &solidcraft_doc::Feature)> = realigned
+        let moved: Vec<(&gensolid_doc::Feature, &gensolid_doc::Feature)> = realigned
             .features
             .iter()
-            .filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Import { .. }))
+            .filter(|f| matches!(f.kind, gensolid_doc::FeatureKind::Import { .. }))
             .filter_map(|new| self.doc.feature(new.id).filter(|old| *old != new).map(|old| (old, new)))
             .collect();
         let moved_none = moved.is_empty();
@@ -948,7 +948,7 @@ impl Session {
             .into_iter()
             .map(|(body, feature, why)| {
                 let feature = self.doc.feature(feature).map_or_else(|| format!("F{feature}"), |f| f.name.clone());
-                format!("{body} ({feature}) came out differently when this version of SolidCraft rebuilt the design ({why}): it is shown as rebuilt")
+                format!("{body} ({feature}) came out differently when this version of GenSolid rebuilt the design ({why}): it is shown as rebuilt")
             })
             .collect()
     }
@@ -969,8 +969,8 @@ mod tests {
     /// is one lower; the design shows this version's bodies meanwhile.
     #[test]
     fn the_rebuild_beside_the_window_realigns_an_import_with_nothing_unsaved() {
-        use solidcraft_doc::FeatureKind;
-        use solidcraft_doc::kernel::StepNode;
+        use gensolid_doc::FeatureKind;
+        use gensolid_doc::kernel::StepNode;
         let dir = tempfile::tempdir().unwrap();
         let step = dir.path().join("parts.step");
         let mut src = Session::default();
@@ -998,7 +998,7 @@ mod tests {
             renumber(components);
         }
         let first = Session::opened(older.clone(), None);
-        let mut shown = Session::with_model(Arc::new(older), solidcraft_doc::Visibility::default(), s.model.clone());
+        let mut shown = Session::with_model(Arc::new(older), gensolid_doc::Visibility::default(), s.model.clone());
         shown.mark_saved();
         // Steps taken before the rebuild lands (a Show or Hide) hold the import as it was read.
         shown.undo.push(crate::Snapshot::of(&shown, "Hide"));
@@ -1016,7 +1016,7 @@ mod tests {
         assert_eq!(shown.doc.features, first.doc.features, "undo keeps the realigned import");
         assert!(!shown.is_dirty(), "nothing unsaved");
         let volumes = |s: &Session| -> Vec<(String, f64)> {
-            s.model.state().bodies.iter().map(|b| (b.name.clone(), solidcraft_kernel::measure(&b.body).unwrap().volume)).collect()
+            s.model.state().bodies.iter().map(|b| (b.name.clone(), gensolid_kernel::measure(&b.body).unwrap().volume)).collect()
         };
         assert_eq!(volumes(&shown), volumes(&first));
     }
@@ -1050,13 +1050,13 @@ mod tests {
         assert_eq!(difference(pa, Some(pb)), None);
         let (solves, probes) = (SOLVES.with(std::cell::Cell::get), PROBES.with(std::cell::Cell::get));
         let moved = (0..pa.body.face_count())
-            .filter(|i| !pa.body.face_exact(*i).zip(pb.body.face_exact(*i)).is_some_and(|(x, y)| solidcraft_kernel::same_exact_surface(&x, &y, 1e-6)))
+            .filter(|i| !pa.body.face_exact(*i).zip(pb.body.face_exact(*i)).is_some_and(|(x, y)| gensolid_kernel::same_exact_surface(&x, &y, 1e-6)))
             .count();
         assert!(moved > 100, "the faces come back in another order: {moved}");
         assert!(solves <= 2 * probes, "{solves} solves for {probes} points");
     }
 
-    /// Manual timing up to about 2000 reordered faces (44 x 44 holes): `cargo test --profile ci -p solidcraft-engine
+    /// Manual timing up to about 2000 reordered faces (44 x 44 holes): `cargo test --profile ci -p gensolid-engine
     /// --lib reordered_faces_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "manual timing of the comparison on a large reordered body"]

@@ -1,21 +1,21 @@
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
-use texturecraft_engine::core::{BakeResolution, BakeSettings, BakedMap, CageType, CurvatureMethod, HeightNormalization};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::core::{BakeResolution, BakeSettings, BakedMap, CageType, CurvatureMethod, HeightNormalization};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
 /// A bake-mode app with only `map` enabled and Mesh Map Settings in front
-fn harness(map: Option<BakedMap>) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(map: Option<BakedMap>) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.doc.project.texture_sets[0].bake = Default::default();
     session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R64;
     session.doc.project.texture_sets[0].bake.maps.select(map);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::MeshMapSettings);
@@ -24,24 +24,24 @@ fn harness(map: Option<BakedMap>) -> Harness<'static, TextureCraftApp> {
 }
 
 /// The maps the first texture set will bake
-fn enabled_maps(harness: &Harness<'_, TextureCraftApp>) -> Vec<BakedMap> {
+fn enabled_maps(harness: &Harness<'_, GenTextureApp>) -> Vec<BakedMap> {
     harness.state().session.doc.project.texture_sets[0].bake.maps.enabled().collect()
 }
 
 /// Click a map's row in Mesh Map Bakers, which shows its settings
-fn select_map(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn select_map(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     harness.get_by_role_and_label(Role::Button, name).click();
     harness.run_steps(3);
 }
 
 /// Click a checkbox in Mesh Map Bakers: a map's row or Check All
-fn click_checkbox(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn click_checkbox(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     harness.get_by_role_and_label(Role::CheckBox, name).click();
     harness.run_steps(3);
 }
 
 /// Scroll the widget labelled `label` into view and click it
-fn click(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     harness.get_by_label(label).scroll_to_me();
     harness.run_steps(3);
     harness.get_by_label(label).click();
@@ -49,7 +49,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
 }
 
 /// Type `text` as the value of the slider labelled `label`: a click on its value turns it into a field with the value selected
-fn type_slider_value(harness: &mut Harness<'_, TextureCraftApp>, label: &str, text: &str) {
+fn type_slider_value(harness: &mut Harness<'_, GenTextureApp>, label: &str, text: &str) {
     harness.get_by_role_and_label(Role::Label, &format!("{label} value")).click();
     harness.run_steps(2);
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -135,7 +135,7 @@ fn secondary_rays_edit_from_another_set_updates_all_sets() {
     let session = &mut harness.state_mut().session;
     session.doc.project.texture_sets[1].bake = BakeSettings::default();
     session.doc.project.texture_sets[1].bake.maps.ao.parameters.rays.rays = 16;
-    texturecraft_engine::execute(session, "textureSet.select", &serde_json::json!({"ts": 1})).unwrap();
+    gentexture_engine::execute(session, "textureSet.select", &serde_json::json!({"ts": 1})).unwrap();
     harness.run_steps(3);
     select_map(&mut harness, "Ambient Occlusion");
     let history_steps = harness.state().session.history_labels().len();
@@ -205,7 +205,7 @@ fn texture_set_resolution_controls_are_independent_from_bake_output() {
     assert_eq!(harness.state().session.doc.project, before);
 }
 
-fn wait_for_resolution(harness: &mut Harness<'_, TextureCraftApp>, texture_set: usize, resolution: u32) {
+fn wait_for_resolution(harness: &mut Harness<'_, GenTextureApp>, texture_set: usize, resolution: u32) {
     for _ in 0..100 {
         harness.run_steps(1);
         if harness.state().session.doc.project.texture_sets[texture_set].resolution == resolution {
@@ -219,9 +219,9 @@ fn wait_for_resolution(harness: &mut Harness<'_, TextureCraftApp>, texture_set: 
 
 #[test]
 fn tile_resolution_overrides_can_be_changed_and_removed_in_bake_mode() {
-    let session = texturecraft_engine::Session::new_project(
+    let session = gentexture_engine::Session::new_project(
         "Tile resolution controls",
-        texturecraft_engine::geom::primitives::udim_plane(),
+        gentexture_engine::geom::primitives::udim_plane(),
         "builtin:udim_plane",
         None,
         256,
@@ -229,8 +229,8 @@ fn tile_resolution_overrides_can_be_changed_and_removed_in_bake_mode() {
     .unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     let before = harness.state().session.doc.project.clone();
@@ -277,14 +277,14 @@ fn tile_resolution_overrides_can_be_changed_and_removed_in_bake_mode() {
 #[test]
 fn bake_texture_sets_list_uv_tiles_and_their_resolutions() {
     let mut session =
-        texturecraft_engine::Session::new_project("UV tile list", texturecraft_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256)
+        gentexture_engine::Session::new_project("UV tile list", gentexture_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256)
             .unwrap();
-    texturecraft_engine::execute(&mut session, "textureSet.tile.resolution", &serde_json::json!({"tile": 1002, "resolution": 128})).unwrap();
+    gentexture_engine::execute(&mut session, "textureSet.tile.resolution", &serde_json::json!({"tile": 1002, "resolution": 128})).unwrap();
     let before = session.doc.project.clone();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
 
@@ -484,7 +484,7 @@ fn a_long_texture_set_name_leaves_the_map_switcher_and_restore_defaults_in_the_b
 #[test]
 fn curvature_controls_follow_the_method_and_grey_out_by_their_switches() {
     let mut harness = harness(Some(BakedMap::Curvature));
-    let curvature = |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.texture_sets[0].bake.maps.curvature.parameters;
+    let curvature = |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.texture_sets[0].bake.maps.curvature.parameters;
 
     assert_eq!(curvature(&harness).method, CurvatureMethod::Mesh);
     assert!(harness.query_by_label("Details").is_none());
@@ -596,7 +596,7 @@ fn a_loaded_cage_can_be_removed_while_the_cage_does_not_apply() {
     session.add_high_poly_bytes("High.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".to_vec()).unwrap();
     let mesh = session.mesh.clone();
     session.doc.bake_meshes.cage =
-        Some(texturecraft_engine::BakeMesh { name: "Cage.obj".into(), folder: None, bytes: Default::default(), mesh, base_color: Vec::new(), fingerprint: 0 });
+        Some(gentexture_engine::BakeMesh { name: "Cage.obj".into(), folder: None, bytes: Default::default(), mesh, base_color: Vec::new(), fingerprint: 0 });
     let settings = &mut session.doc.project.texture_sets[0].bake;
     (settings.cage.kind, settings.high_poly.use_low_as_high) = (CageType::CustomFile, true);
     harness.run_steps(3);
@@ -702,7 +702,7 @@ fn picking_material_while_painting_keeps_bake_modes_neutral_material() {
 #[test]
 fn a_click_on_the_middle_of_an_out_of_date_row_selects_its_map_and_bakes_nothing() {
     use serde_json::json;
-    use texturecraft_engine::execute;
+    use gentexture_engine::execute;
 
     // Use two sets so the row shows all hover icons alongside the out-of-date clock
     let mut harness = harness(None);
@@ -721,15 +721,15 @@ fn a_click_on_the_middle_of_an_out_of_date_row_selects_its_map_and_bakes_nothing
 #[test]
 fn a_baked_maps_row_shows_out_of_date_once_its_settings_change() {
     use serde_json::json;
-    use texturecraft_engine::execute;
+    use gentexture_engine::execute;
 
-    let mesh = texturecraft_engine::geom::primitives::builtin("plane").unwrap();
-    let mut session = texturecraft_engine::Session::new_project("t", mesh, "builtin:plane", None, 128).unwrap();
+    let mesh = gentexture_engine::geom::primitives::builtin("plane").unwrap();
+    let mut session = gentexture_engine::Session::new_project("t", mesh, "builtin:plane", None, 128).unwrap();
     execute(&mut session, "bake.run", &json!({ "resolution": 64, "maps": ["position"], "dilation": 0 })).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
 

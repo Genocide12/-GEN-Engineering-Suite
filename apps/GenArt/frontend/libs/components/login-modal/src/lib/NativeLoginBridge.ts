@@ -34,5 +34,5 @@ export const passwordLogin = (usernameOrEmail: string, password: string) => invo
   request: { username_or_email: usernameOrEmail, password },
 });
 export const passwordSignup = (username: string, email: string, password: string, passwordConfirmation: string) => invoke<UserInfo>("storyteller_password_signup_command", {
-  request: { username, email_address: email, password, password_confirmation: passwordConfirmation, signup_source: "artcraft" },
+  request: { username, email_address: email, password, password_confirmation: passwordConfirmation, signup_source: "genart" },
 });

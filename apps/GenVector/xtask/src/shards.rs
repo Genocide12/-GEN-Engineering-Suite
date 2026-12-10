@@ -91,10 +91,10 @@ impl Split {
     }
 }
 
-/// vectorcraft-ui-egui's tests, on two shards. The pinned tests took 18 to 44 s each in CI
+/// genvector-ui-egui's tests, on two shards. The pinned tests took 18 to 44 s each in CI
 /// run 46267439238; the last five of part 2 took 13 to 22 s each on part 1 in CI run 47726053201.
 pub static UI_EGUI: Split = Split {
-    crates: &["vectorcraft-ui-egui"],
+    crates: &["genvector-ui-egui"],
     pinned: &[
         &[
             "panels::actions::tests_edits::every_listed_menu_item_runs_from_the_menu_what_its_step_holds",
@@ -120,18 +120,18 @@ pub static UI_EGUI: Split = Split {
 pub const GROUPS: &[Group] = &[
     Group::Part(&UI_EGUI, 1),
     Group::Part(&UI_EGUI, 2),
-    Group::Targets(&[(Targets::All, &["vectorcraft-engine"])]),
+    Group::Targets(&[(Targets::All, &["genvector-engine"])]),
     Group::Targets(&[(
         Targets::All,
         &[
-            "vectorcraft",
-            "vectorcraft-web",
-            "vectorcraft-cli",
-            "vectorcraft-mcp",
+            "genvector",
+            "genvector-web",
+            "genvector-cli",
+            "genvector-mcp",
             "xtask",
-            "vectorcraft-eps",
-            "vectorcraft-render",
-            "vectorcraft-three-d",
+            "genvector-eps",
+            "genvector-render",
+            "genvector-three-d",
         ],
     )]),
     Group::Rest,
@@ -753,9 +753,9 @@ mod tests {
     fn the_workspace_doc_tests_skip_the_cdylib_thumbnail_handler() {
         let ws = members(&crate::metadata().unwrap()).unwrap();
         let doctests = |name: &str| ws.iter().find(|m| m.name == name).map(|m| m.doctests);
-        assert_eq!(doctests("vectorcraft-thumbnail-handler"), Some(false));
-        assert_eq!(doctests("vectorcraft-color"), Some(true));
-        assert_eq!(doctests("vectorcraft-cli"), Some(true));
+        assert_eq!(doctests("genvector-thumbnail-handler"), Some(false));
+        assert_eq!(doctests("genvector-color"), Some(true));
+        assert_eq!(doctests("genvector-cli"), Some(true));
     }
 
     #[test]

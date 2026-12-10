@@ -1,8 +1,8 @@
 //! Autosave ticks and the "Recover unsaved design?" window shown at launch.
 
 use serde_json::json;
-use solidcraft_engine::recovery::{self, Autosaver, Entry};
-use solidcraft_engine::{Result as EngineResult, Session};
+use gensolid_engine::recovery::{self, Autosaver, Entry};
+use gensolid_engine::{Result as EngineResult, Session};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -22,7 +22,7 @@ pub struct Autosaves {
     pub interval: Duration,
     pub(crate) active: Option<Autosaver>,
     last_at: Instant,
-    /// The desktop app's crash restart (`apps/solidcraft/src/watchdog.rs`): every change a design
+    /// The desktop app's crash restart (`apps/gensolid/src/watchdog.rs`): every change a design
     /// takes is copied at once (on the autosave worker, one write at a time), and the design files
     /// open are recorded, so a restart after a crash comes back with nothing lost. Off with
     /// autosave off.
@@ -339,7 +339,7 @@ pub fn close(app: &mut SolveApp) -> Vec<String> {
     unkept
 }
 
-/// The start after a crash (`apps/solidcraft/src/watchdog.rs`): the unsaved designs the crashed
+/// The start after a crash (`apps/gensolid/src/watchdog.rs`): the unsaved designs the crashed
 /// runs (`runs`: the one that crashed and, after repeated crashes, those before it) left are
 /// recovered at once, without the Recover unsaved design?
 /// window; entries other runs left are still offered there. Returns how many are recovered.
@@ -396,24 +396,24 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     let mut act: Option<(Entry, bool)> = None;
     let mut discard_all = false;
     let (closed, action) =
-        ui_kit::Window::new(egui::Id::unique("sc_recover_prompt"), "restore", solidcraft_ui_text::tr_label("Recover unsaved design?"))
-            .actions("", solidcraft_ui_text::tr_label("Later"), None)
+        ui_kit::Window::new(egui::Id::unique("sc_recover_prompt"), "restore", gensolid_ui_text::tr_label("Recover unsaved design?"))
+            .actions("", gensolid_ui_text::tr_label("Later"), None)
             .show_with_left(
                 ctx,
                 true,
                 |ui| {
                     ui_kit::text(
                         ui,
-                        solidcraft_ui_text::tr_label("SolidCraft closed before these designs were saved. Their last autosave can be opened."),
+                        gensolid_ui_text::tr_label("GenSolid closed before these designs were saved. Their last autosave can be opened."),
                         ui_kit::Text::Report("intro", false),
                     );
                     for (index, e) in app.recoverable.iter().take(20).enumerate() {
                         ui_kit::divider(ui, &format!("entry:{index}"));
                         ui_kit::label_actions(ui, &e.name, |ui| {
-                            if ui_kit::button(ui, solidcraft_ui_text::tr_label("Recover"), ui_kit::Button::Normal).clicked() {
+                            if ui_kit::button(ui, gensolid_ui_text::tr_label("Recover"), ui_kit::Button::Normal).clicked() {
                                 act = Some((e.clone(), true));
                             }
-                            if ui_kit::button(ui, solidcraft_ui_text::tr_label("Discard"), ui_kit::Button::Normal).clicked() {
+                            if ui_kit::button(ui, gensolid_ui_text::tr_label("Discard"), ui_kit::Button::Normal).clicked() {
                                 act = Some((e.clone(), false));
                             }
                         });
@@ -513,7 +513,7 @@ pub enum CopyAnswer {
 /// for every copy, each with Restore, Open saved version (when it has a file) and Discard, in the
 /// same words as the desktop's recovery window. Answers which copy and what was chosen.
 pub fn browser_copies_window(ctx: &egui::Context, language: &str, copies: &[BrowserCopy]) -> Option<(usize, CopyAnswer)> {
-    let _language = solidcraft_ui_text::scope(language);
+    let _language = gensolid_ui_text::scope(language);
     copies.first()?;
     let title = match copies {
         [one] => tr!("recovery.restore_title_one", name = &crate::i18n::tr_name(one.name), when = &one.when),
@@ -533,7 +533,7 @@ pub fn browser_copies_window(ctx: &egui::Context, language: &str, copies: &[Brow
                 if c.open_saved {
                     answers.push((CopyAnswer::OpenSaved, tr!("recovery.open_saved")));
                 }
-                answers.push((CopyAnswer::Discard, solidcraft_ui_text::tr_label("Discard")));
+                answers.push((CopyAnswer::Discard, gensolid_ui_text::tr_label("Discard")));
                 for (answer, text) in answers {
                     if ui_kit::button(ui, text, ui_kit::Button::Normal).clicked() {
                         act = Some((index, answer));
@@ -600,7 +600,7 @@ mod tests {
     use std::fs;
 
     fn app(tag: &str, interval: Duration) -> (SolveApp, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("solidcraft-recovery-tabs-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-recovery-tabs-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let mut app = SolveApp::new(Session::default(), Services::default());
         start(&mut app, &dir, interval);
@@ -824,10 +824,10 @@ mod tests {
     /// still offers what other runs left.
     #[test]
     fn a_start_after_a_crash_recovers_that_runs_designs_without_asking() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-recovery-after-crash-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-recovery-after-crash-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         // Another run's entry, from long ago (its id names another process).
-        let mut other = solidcraft_engine_app::session();
+        let mut other = gensolid_engine_app::session();
         other.execute("solid.box", &json!({"length": 1, "width": 1, "height": 1})).unwrap();
         let mut theirs = Autosaver::new(&dir, Duration::ZERO).unwrap();
         theirs.save(&other).unwrap();
@@ -910,13 +910,13 @@ mod tests {
         app.run("form.prototype.create", json!({"size":12,"segments":[1,1,1],"levels":1})).unwrap();
         app.run("form.prototype.set_vertices", json!({"vertices":[0],"positions":[[-6,-6,-8]]})).unwrap();
         let before = app.session.execute("form.prototype.inspect", &json!({})).unwrap()["points"].clone();
-        app.forms_prototype.projected = vec![(0, solidcraft_kernel::api::Vec3::ZERO, egui::pos2(40.0, 40.0))];
+        app.forms_prototype.projected = vec![(0, gensolid_kernel::api::Vec3::ZERO, egui::pos2(40.0, 40.0))];
         documents::new_tab(&mut app);
         assert!(app.forms_prototype.projected.is_empty());
         assert!(app.session.forms_prototype.is_none());
         tick_and_wait(&mut app);
         documents::switch(&mut app, 0);
-        assert_eq!(app.forms_prototype.projected, vec![(0, solidcraft_kernel::api::Vec3::ZERO, egui::pos2(40.0, 40.0))]);
+        assert_eq!(app.forms_prototype.projected, vec![(0, gensolid_kernel::api::Vec3::ZERO, egui::pos2(40.0, 40.0))]);
         drop(app);
 
         let mut recovered = restart(&dir);
@@ -1002,7 +1002,7 @@ mod tests {
         let saved = entries(&dir);
         // Cleanup is immediate, even when the next autosave is far away.
         app.autosave.as_mut().unwrap().interval = Duration::from_secs(3600);
-        app.run("file.save_as", json!({"path": dir.join("saved.solidcraft")})).unwrap();
+        app.run("file.save_as", json!({"path": dir.join("saved.gensolid")})).unwrap();
         tick_and_wait(&mut app);
         assert_eq!(entries(&dir), saved[..2]);
         documents::close(&mut app, 0, false);

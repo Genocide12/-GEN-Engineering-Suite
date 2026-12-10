@@ -14,7 +14,7 @@
 //! - `viewport.screenshot {view?: "3d"|"2d"}`: PNG of a viewport, base64.
 //! - `ui.screenshot`: PNG of the whole window (replies after the next frame).
 //!
-//! Requests from agents (the ArtCraft Launcher's switch, [`crate::agents`]) also have
+//! Requests from agents (the GenArt Launcher's switch, [`crate::agents`]) also have
 //! `agent.folders` and the file tools' methods (`project.open`, `project.save`, `mesh.import`, ...),
 //! which open and save files only below the agent folders; host paths, menu items that write the
 //! project's own file and preference changes are refused for them ([`handle_agent`]).
@@ -24,7 +24,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::state::Prefs;
 
 pub struct ControlRequest {
@@ -69,8 +69,8 @@ fn err(e: impl std::fmt::Display) -> Value {
     json!({ "ok": false, "error": e.to_string() })
 }
 
-pub fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
-    // The `--control` channel and the agent link's server (the ArtCraft Launcher's switch) feed the
+pub fn poll(app: &mut GenTextureApp, ctx: &egui::Context) {
+    // The `--control` channel and the agent link's server (the GenArt Launcher's switch) feed the
     // same method table.
     let own: Vec<ControlRequest> = app.control.as_ref().map(|rx| rx.try_iter().collect()).unwrap_or_default();
     let reqs: Vec<ControlRequest> = own.into_iter().chain(agent_requests(app, ctx)).collect();
@@ -113,7 +113,7 @@ pub fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
 fn png_reply(w: u32, h: u32, png: Vec<u8>, fit: bool) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     let (w, h, png) = if fit {
-        use texturecraft_automation::budgets::{MAX_PNG_SIDE, fit_png};
+        use gentexture_automation::budgets::{MAX_PNG_SIDE, fit_png};
         let png = fit_png(png, MAX_PNG_SIDE).map_err(|e| e.to_string())?;
         // The size from the refit PNG's header (IHDR: width and height, big-endian, at bytes 16 and 20)
         let at = |i: usize| png.get(i..i + 4).and_then(|b| b.try_into().ok()).map(u32::from_be_bytes);
@@ -169,13 +169,13 @@ const UNSAVED: &str = "the open project has unsaved changes, which this would di
 /// could reach files outside the agent folders refused. The person's own `--control` channel is
 /// [`handle`].
 #[cfg(not(target_arch = "wasm32"))]
-pub fn handle_agent(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Value {
+pub fn handle_agent(app: &mut GenTextureApp, ctx: &egui::Context, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Value {
     let id = params.get("id").and_then(Value::as_str).unwrap_or_default();
     match method {
-        texturecraft_automation::agents::FOLDERS_METHOD => ok(texturecraft_automation::agents::folders_answer(&scope.workspace)),
+        gentexture_automation::agents::FOLDERS_METHOD => ok(gentexture_automation::agents::folders_answer(&scope.workspace)),
         m if AGENT_FILE_METHODS.contains(&m) => agent_files(app, m, params, scope).map_or_else(err, ok),
         "command.run" => {
-            if let Err(e) = texturecraft_automation::workspace::authorize_command(id, params.get("params").unwrap_or(&Value::Null)) {
+            if let Err(e) = gentexture_automation::workspace::authorize_command(id, params.get("params").unwrap_or(&Value::Null)) {
                 return err(e);
             }
 
@@ -207,10 +207,10 @@ pub fn handle_agent(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str
 }
 
 /// A file tool's method on the window's project, with file access only below the agent folders:
-/// the headless session's own code ([`texturecraft_automation::Headless`]) runs on the window's
+/// the headless session's own code ([`gentexture_automation::Headless`]) runs on the window's
 /// session for this one request.
 #[cfg(not(target_arch = "wasm32"))]
-fn agent_files(app: &mut TextureCraftApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Result<Value, String> {
+fn agent_files(app: &mut GenTextureApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Result<Value, String> {
     let replaces = matches!(method, "project.open" | "mesh.import");
     if replaces && app.session.modified {
         return Err(UNSAVED.into());
@@ -230,9 +230,9 @@ fn agent_files(app: &mut TextureCraftApp, method: &str, params: &Value, scope: &
         params["path"] = json!(rel);
     }
     let path_before = app.session.path.clone();
-    let closed = texturecraft_engine::Session::closed().map_err(|e| e.to_string())?;
+    let closed = gentexture_engine::Session::closed().map_err(|e| e.to_string())?;
     let session = std::mem::replace(&mut app.session, closed);
-    let mut headless = texturecraft_automation::Headless::confined(session, workspace.clone());
+    let mut headless = gentexture_automation::Headless::confined(session, workspace.clone());
     let result = headless.handle(method, &params);
     app.session = headless.into_session();
     // Workspace paths are relative; the window keeps the file's real path, so Save and the title
@@ -258,7 +258,7 @@ fn relative_in(folder: Option<&std::path::Path>, path: &std::path::Path) -> Opti
 }
 
 /// Work from the old project must not reach its replacement.
-fn project_replaced(app: &mut TextureCraftApp) {
+fn project_replaced(app: &mut GenTextureApp) {
     // A glide still running would carry the old project's camera into the new one
     app.camera_glide = None;
     app.resize = None;
@@ -325,7 +325,7 @@ fn refresh_draft_preferences(draft: &mut Prefs, previous: &Prefs, current: &Pref
     );
 }
 
-pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, params: &Value) -> Value {
+pub fn handle(app: &mut GenTextureApp, ctx: &egui::Context, method: &str, params: &Value) -> Value {
     app.ui.prefs.apply_resource_limits();
 
     // These direct control jobs bypass the engine command availability check
@@ -361,7 +361,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 
             let command_params = params.get("params").unwrap_or(&Value::Null);
             let before = app.session.camera;
-            match texturecraft_engine::execute(&mut app.session, id, command_params) {
+            match gentexture_engine::execute(&mut app.session, id, command_params) {
                 Ok(value) => {
                     if matches!(id, "brush.preset.store" | "brush.preset.rename" | "brush.preset.delete") {
                         app.thumbs.forget_saved_files();
@@ -388,8 +388,8 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
                 Err(error) => err(error),
             }
         }
-        "command.list" => ok(texturecraft_engine::commands::list(&app.session, params.get("filter").and_then(Value::as_str))),
-        "session.inspect" => ok(texturecraft_engine::inspect::session(&app.session)),
+        "command.list" => ok(gentexture_engine::commands::list(&app.session, params.get("filter").and_then(Value::as_str))),
+        "session.inspect" => ok(gentexture_engine::inspect::session(&app.session)),
         "ui.inspect" => {
             let viewport = app.viewport_rect;
             ok(json!({
@@ -400,7 +400,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
                 "titleBar": app.title_bar.name(),
                 "baking": app.bake_progress(),
                 "bakeStatus": app.bake_status(),
-                "bakePreview": texturecraft_engine::bake_preview::preview_json(&app.session),
+                "bakePreview": gentexture_engine::bake_preview::preview_json(&app.session),
                 "toasts": app.toasts.iter().map(|toast| json!({"text": toast.text, "error": toast.error})).collect::<Vec<_>>(),
                 "agents": agents_state(app),
                 "shaderCompile": crate::shader_compile_notice::current(app),
@@ -435,7 +435,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 
             app.ui.mode = crate::state::Mode::Baking;
             app.start_bake(sets);
-            ok(texturecraft_engine::bake_preview::preview_json(&app.session))
+            ok(gentexture_engine::bake_preview::preview_json(&app.session))
         }
         "ui.bake.cancel" => {
             app.cancel_bake();
@@ -528,28 +528,28 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 /// Agents in the open window: where the link stands (`port`, `launchFlags`, `error`), the suite's
 /// `AI-MCP` flag and whether the launcher's switch lets agents in now; `null` without a link.
 #[cfg(not(target_arch = "wasm32"))]
-fn agents_state(app: &TextureCraftApp) -> Value {
+fn agents_state(app: &GenTextureApp) -> Value {
     app.agents.as_ref().map_or(Value::Null, crate::agents::Agents::inspect)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agents_state(_: &TextureCraftApp) -> Value {
+fn agents_state(_: &GenTextureApp) -> Value {
     Value::Null
 }
 
-/// This frame's requests from the agent link (the ArtCraft Launcher's switch).
+/// This frame's requests from the agent link (the GenArt Launcher's switch).
 #[cfg(not(target_arch = "wasm32"))]
-fn agent_requests(app: &mut TextureCraftApp, ctx: &egui::Context) -> Vec<ControlRequest> {
+fn agent_requests(app: &mut GenTextureApp, ctx: &egui::Context) -> Vec<ControlRequest> {
     app.agents.as_mut().map(|agents| agents.sync(ctx)).unwrap_or_default()
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agent_requests(_: &mut TextureCraftApp, _: &egui::Context) -> Vec<ControlRequest> {
+fn agent_requests(_: &mut GenTextureApp, _: &egui::Context) -> Vec<ControlRequest> {
     Vec::new()
 }
 
 /// Encode a rendered view as PNG.
-pub fn screenshot(app: &TextureCraftApp, view: u64) -> Option<(u32, u32, Vec<u8>)> {
+pub fn screenshot(app: &GenTextureApp, view: u64) -> Option<(u32, u32, Vec<u8>)> {
     if !app.session.project_open {
         return None;
     }

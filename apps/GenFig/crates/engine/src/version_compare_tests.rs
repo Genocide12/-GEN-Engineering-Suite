@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::params::id_of;
 use crate::{EngineError, Session};
 
-fn rect(s: &mut Session, x: f64, name: &str) -> figcraft_doc::NodeId {
+fn rect(s: &mut Session, x: f64, name: &str) -> genfig_doc::NodeId {
     let r = s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10, "props": {"name": name}})).unwrap();
     id_of(&r["id"]).unwrap()
 }

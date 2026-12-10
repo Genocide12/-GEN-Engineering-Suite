@@ -22,7 +22,7 @@ define_generation_model_type! {
   /// This forms part of our core data model for generative models.
   ///
   /// This is used in the MySQL database, the HTTP API, and throughout
-  /// ArtCraft (the Tauri app).
+  /// GenArt (the Tauri app).
   ///
   /// Stored in the `prompts` table (`maybe_model_type` column).
   /// Also used by other tables and the sqlite tasks table.

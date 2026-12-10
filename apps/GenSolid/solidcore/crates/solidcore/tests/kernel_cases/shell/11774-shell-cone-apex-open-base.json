@@ -159,10 +159,10 @@
   "method": "half-angle a with cos(a) = 40/sqrt(1825); the wall is the lateral face offset 2 normal to the cone, so the inner cone's radius at x = 0 is r' = 15 - 2/cos(a) = 12.863999063670617 and its apex is 2/sin(a) = 5.696002496903573 before the outer one, at h' = 40 r'/15 = 34.30399750312164. The base is open and the wall keeps 2 across the slant: V = pi/3 (15^2 40 - r'^2 h'). Area: the outer lateral pi 15 sqrt(1825), the inner lateral pi r' sqrt(h'^2 + r'^2), the base ring pi (15^2 - r'^2). Faces: outer cone, inner cone, base ring = 3. Centre of mass on the axis at x = (15^2 40^2/4 - r'^2 h'^2/4) / (15^2 40 - r'^2 h')",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#11774"
+   "tangency-labs/gensolid#11774"
   ],
   "volume_mm3": 3480.1408323900278,
-  "what": "a cone (r 15 at x = 0, apex at x = 40) shelled 2 with its base open: before tangency-labs/solidcraft#11774 was fixed the shell refused with status 1001, because the offset cone truncated at its new apex kept its parameter box at the box's other end, the rim's UV moved, and the executive could not pair the rim edge use with its offset copy"
+  "what": "a cone (r 15 at x = 0, apex at x = 40) shelled 2 with its base open: before tangency-labs/gensolid#11774 was fixed the shell refused with status 1001, because the offset cone truncated at its new apex kept its parameter box at the box's other end, the rim's UV moved, and the executive could not pair the rim edge use with its offset copy"
  },
  "expressible": true,
  "operation_expressible": true,
@@ -196,7 +196,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#11774"
+  "tangency-labs/gensolid#11774"
  ],
  "traced_ops": [
   "revolve",
@@ -206,7 +206,7 @@
   "shell"
  ],
  "ungraded": [],
- "what": "a cone (r 15 at x = 0, apex at x = 40) shelled 2 with its base open: before tangency-labs/solidcraft#11774 was fixed the shell refused with status 1001, because the offset cone truncated at its new apex kept its parameter box at the box's other end, the rim's UV moved, and the executive could not pair the rim edge use with its offset copy",
+ "what": "a cone (r 15 at x = 0, apex at x = 40) shelled 2 with its base open: before tangency-labs/gensolid#11774 was fixed the shell refused with status 1001, because the offset cone truncated at its new apex kept its parameter box at the box's other end, the rim's UV moved, and the executive could not pair the rim edge use with its offset copy",
  "why_not": [],
  "gallery_note": "the shell builds: the truncated offset cone's parameter box is anchored at the rim's end, so the rim pair matches and the mitre circle replaces the rim's raw offset curve"
 }

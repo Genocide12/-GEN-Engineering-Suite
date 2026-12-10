@@ -34,10 +34,10 @@ def icons_match(here) -> bool:
 def main() -> int:
     here = Path(__file__).resolve().parent
     suite = unittest.TestSuite()
-    load(here, "texturecraft_archive_suite", "nightly-archive-tests.py", suite)
-    load(here, "texturecraft_plist_suite", "macos/nightly_plist_tests.py", suite)
-    load(here, "texturecraft_release_dispatch_suite", "nightly-release-tests.py", suite)
-    load(here, "texturecraft_mac_sign_suite", "macos/nightly_sign_tests.py", suite)
+    load(here, "gentexture_archive_suite", "nightly-archive-tests.py", suite)
+    load(here, "gentexture_plist_suite", "macos/nightly_plist_tests.py", suite)
+    load(here, "gentexture_release_dispatch_suite", "nightly-release-tests.py", suite)
+    load(here, "gentexture_mac_sign_suite", "macos/nightly_sign_tests.py", suite)
     passed = unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
     return 0 if passed and icons_match(here) else 1
 

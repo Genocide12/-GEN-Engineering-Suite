@@ -10,8 +10,8 @@
     "method": "box 10 x 20 x 30 of six trimmed bilinear patches: V = 6000; A = 2(200+300+600) = 2200; 6 faces (the 0.01 mm gap changes nothing within tolerance)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3845",
-      "tangency-labs/solidcraft#3846"
+      "tangency-labs/gensolid#3845",
+      "tangency-labs/gensolid#3846"
     ],
     "volume_mm3": 6000.0,
     "what": "a box of six trimmed planes where the edge (0,0,0)-(0,20,0) stops 0.01 mm short of its end corner in both faces that use it: the small gap must be closed, giving a closed box instead of two dropped faces"
@@ -42,13 +42,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3845",
-    "tangency-labs/solidcraft#3846"
+    "tangency-labs/gensolid#3845",
+    "tangency-labs/gensolid#3846"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a box of six trimmed planes where the edge (0,0,0)-(0,20,0) stops 0.01 mm short of its end corner in both faces that use it: the small gap must be closed, giving a closed box instead of two dropped faces",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

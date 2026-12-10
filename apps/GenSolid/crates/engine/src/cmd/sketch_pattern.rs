@@ -1,7 +1,7 @@
 //! Associative sketch patterns. Editing retains ids at surviving instance indices; a changed
 //! seed list rebuilds every copy.
 
-use solidcraft_sketch::{PatternDistance, SketchPattern, SketchPatternKind, SketchPatternRow};
+use gensolid_sketch::{PatternDistance, SketchPattern, SketchPatternKind, SketchPatternRow};
 
 use super::*;
 use crate::cmd::{alignment_param, pattern_distance_param, pattern_length_param, pattern_spacing_list_param, reversed_param};
@@ -10,7 +10,7 @@ use crate::schema::sketch_modify::PatternResult;
 pub(super) fn run(s: &mut Session, p: &Value, circular: bool) -> Result<Value> {
     let cmd = if circular { "sketch.pattern.circular" } else { "sketch.pattern.rectangular" };
     let (out, info) = edit(s, p, cmd, true, |sk, doc| {
-        if sk.patterns.len() >= solidcraft_sketch::limits::max_constraints() {
+        if sk.patterns.len() >= gensolid_sketch::limits::max_constraints() {
             return Err(bad(cmd, "too many sketch patterns"));
         }
         let old_index = str_(p, "pattern").and_then(|id| sk.patterns.iter().position(|x| x.id == id));
@@ -82,9 +82,9 @@ pub(super) fn run(s: &mut Session, p: &Value, circular: bool) -> Result<Value> {
         }
         for (key, expression) in &expressions {
             let kind = match key.as_str() {
-                "count" | "count2" => solidcraft_doc::expr::Kind::Unitless,
-                "angle" => solidcraft_doc::expr::Kind::Angle,
-                _ => solidcraft_doc::expr::Kind::Length,
+                "count" | "count2" => gensolid_doc::expr::Kind::Unitless,
+                "angle" => gensolid_doc::expr::Kind::Angle,
+                _ => gensolid_doc::expr::Kind::Length,
             };
             let value = doc.eval(expression, kind).map_err(|e| bad(cmd, format!("`{key}`: {e}")))?;
             params[key] = json!(if key == "angle" { value.to_degrees() } else { value });
@@ -146,7 +146,7 @@ pub(super) fn run(s: &mut Session, p: &Value, circular: bool) -> Result<Value> {
             let expression =
                 expressions.remove("count").or_else(|| old.as_ref().and_then(|p| p.count_expression.clone()).filter(|_| p.get("count").is_none()));
             if let Some(expression) = &expression {
-                let value = doc.eval(expression, solidcraft_doc::expr::Kind::Unitless)?;
+                let value = doc.eval(expression, gensolid_doc::expr::Kind::Unitless)?;
                 params["count"] = json!(SketchPattern::circular_quantity(value).map_err(|e| bad(cmd, format!("`count`: {e}")))?);
             }
             expression
@@ -236,7 +236,7 @@ pub(super) fn run(s: &mut Session, p: &Value, circular: bool) -> Result<Value> {
         {
             // The parameters as the pattern's other expressions are read above.
             let vals = doc.param_values().0;
-            solidcraft_doc::resolve_sketch_pattern_rows(&vals, &mut kind, &expressions).map_err(|e| bad(cmd, e.to_string()))?;
+            gensolid_doc::resolve_sketch_pattern_rows(&vals, &mut kind, &expressions).map_err(|e| bad(cmd, e.to_string()))?;
         }
         if let SketchPatternKind::Rectangular { count, count2, spacing, spacing2, .. } = &mut kind {
             if follow_spacing {
@@ -280,7 +280,7 @@ pub(super) fn run(s: &mut Session, p: &Value, circular: bool) -> Result<Value> {
 /// spacing's expression. A spacing the call gives changes a driving dimension's parameter. For a
 /// driven one, only the spacing it has is taken. A direction that no longer steps loses its
 /// dimension.
-fn spacing_dimensions(sk: &mut Sketch, doc: &mut solidcraft_doc::Document, index: usize, p: &Value, cmd: &str) -> Result<Vec<String>> {
+fn spacing_dimensions(sk: &mut Sketch, doc: &mut gensolid_doc::Document, index: usize, p: &Value, cmd: &str) -> Result<Vec<String>> {
     let pattern = sk.patterns.get(index).cloned().ok_or_else(|| bad(cmd, "missing sketch pattern"))?;
     let SketchPatternKind::Rectangular { count, count2, spacing, spacing2, row, row2, .. } = &pattern.kind else {
         return Ok(Vec::new());

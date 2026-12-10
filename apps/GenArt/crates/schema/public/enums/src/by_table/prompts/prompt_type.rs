@@ -18,8 +18,8 @@ use utoipa::ToSchema;
 #[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PromptType {
-  /// Artcraft (App)
-  ArtcraftApp,
+  /// GenArt (App)
+  GenArtApp,
 
   /// Stable diffusion
   #[deprecated]
@@ -39,7 +39,7 @@ impl_mysql_from_row!(PromptType);
 impl PromptType {
   pub fn to_str(&self) -> &'static str {
     match self {
-      Self::ArtcraftApp => "artcraft_app",
+      Self::GenArtApp => "genart_app",
       Self::StableDiffusion => "stable_diffusion",
       Self::ComfyUi => "comfy_ui",
     }
@@ -47,7 +47,7 @@ impl PromptType {
 
   pub fn from_str(value: &str) -> Result<Self, String> {
     match value {
-      "artcraft_app" => Ok(Self::ArtcraftApp),
+      "genart_app" => Ok(Self::GenArtApp),
       "stable_diffusion" => Ok(Self::StableDiffusion),
       "comfy_ui" => Ok(Self::ComfyUi),
       _ => Err(format!("invalid value: {:?}", value)),
@@ -58,7 +58,7 @@ impl PromptType {
     // NB: BTreeSet is sorted
     // NB: BTreeSet::from() isn't const, but not worth using LazyStatic, etc.
     BTreeSet::from([
-      Self::ArtcraftApp,
+      Self::GenArtApp,
       Self::StableDiffusion,
       Self::ComfyUi,
     ])
@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn test_serialization() {
-      assert_serialization(PromptType::ArtcraftApp, "artcraft_app");
+      assert_serialization(PromptType::GenArtApp, "genart_app");
       assert_serialization(PromptType::StableDiffusion, "stable_diffusion");
       assert_serialization(PromptType::ComfyUi, "comfy_ui");
     }
@@ -86,14 +86,14 @@ mod tests {
 
     #[test]
     fn to_str() {
-      assert_eq!(PromptType::ArtcraftApp.to_str(), "artcraft_app");
+      assert_eq!(PromptType::GenArtApp.to_str(), "genart_app");
       assert_eq!(PromptType::StableDiffusion.to_str(), "stable_diffusion");
       assert_eq!(PromptType::ComfyUi.to_str(), "comfy_ui");
     }
 
     #[test]
     fn from_str() {
-      assert_eq!(PromptType::from_str("artcraft_app").unwrap(), PromptType::ArtcraftApp);
+      assert_eq!(PromptType::from_str("genart_app").unwrap(), PromptType::GenArtApp);
       assert_eq!(PromptType::from_str("stable_diffusion").unwrap(), PromptType::StableDiffusion);
       assert_eq!(PromptType::from_str("comfy_ui").unwrap(), PromptType::ComfyUi);
       assert!(PromptType::from_str("foo").is_err());
@@ -107,7 +107,7 @@ mod tests {
     fn all_variants() {
       let mut variants = PromptType::all_variants();
       assert_eq!(variants.len(), 3);
-      assert_eq!(variants.pop_first(), Some(PromptType::ArtcraftApp));
+      assert_eq!(variants.pop_first(), Some(PromptType::GenArtApp));
       assert_eq!(variants.pop_first(), Some(PromptType::StableDiffusion));
       assert_eq!(variants.pop_first(), Some(PromptType::ComfyUi));
       assert_eq!(variants.pop_first(), None);

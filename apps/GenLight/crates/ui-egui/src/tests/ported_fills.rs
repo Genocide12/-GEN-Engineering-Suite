@@ -1,6 +1,6 @@
-//! Skylar's four visual classes, checked on LightCraft's ported windows: a region that should carry a
+//! Skylar's four visual classes, checked on GenLight's ported windows: a region that should carry a
 //! panel's fill must be painted with it, not left showing the window through, and no bar may be drawn
-//! without its own background. (DesignCraft found these by eye on the Mac build; these are the guards.)
+//! without its own background. (GenDesign found these by eye on the Mac build; these are the guards.)
 
 use std::time::Duration;
 
@@ -75,7 +75,7 @@ fn the_detail_view_bars_paint_their_fill() {
 
 /// A sweep of the whole window: every point must be covered by some painted shape. A point nothing
 /// covers is a region left unpainted, which is what the window's background showing through looks
-/// like (DesignCraft's black tools rail and its tab bar were exactly this).
+/// like (GenDesign's black tools rail and its tab bar were exactly this).
 #[test]
 fn the_whole_window_is_covered_by_painted_shapes() {
     let library = SyntheticLibrary::new("fills-window");

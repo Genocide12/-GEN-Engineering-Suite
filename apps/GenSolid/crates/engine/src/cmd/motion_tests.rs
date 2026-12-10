@@ -1,8 +1,8 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
 
 use crate::Session;
 use crate::tests::png_size;
@@ -41,7 +41,7 @@ fn deleted_motion_item_ids_are_not_reused_after_reopening() {
         let first = run(&mut s, create, params.clone())[key].as_u64().unwrap();
         let deleting = deletion(delete, key, first);
         run(&mut s, delete, deleting.clone());
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         *s.doc_mut() = doc;
         let second = run(&mut s, create, params)[key].as_u64().unwrap();
         assert!(second > first, "{create}: deleted item {first} was reused as {second}");
@@ -105,7 +105,7 @@ fn ambiguous_motion_item_names_are_refused_without_changing_the_session() {
         let first = run(&mut s, create, params.clone())[key].as_u64().unwrap();
         let second = run(&mut s, create, params)[key].as_u64().unwrap();
         // Old files can already contain duplicate names; opening them must remain possible.
-        let mut s = Session::opened(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap(), None);
+        let mut s = Session::opened(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap(), None);
         run(&mut s, "component.create", json!({"name": "Temporary", "activate": false}));
         run(&mut s, "edit.undo", json!({}));
         assert!(!s.redo.is_empty());
@@ -536,12 +536,12 @@ fn joint_pose_save_and_reopen_keep_definitions_at_new_angles() {
     let mut s = joined_motion_part(PartAuthoring::RootThenTransfer, JoinSelection::Named);
     run(&mut s, "joint.drive", json!({"joint":"Turn","value":5}));
     let directory = std::env::temp_dir().join(format!(
-        "solidcraft-joint-pose-{}-{}",
+        "gensolid-joint-pose-{}-{}",
         std::process::id(),
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
     ));
     std::fs::create_dir(&directory).unwrap();
-    let path = directory.join("part.solidcraft");
+    let path = directory.join("part.gensolid");
     run(&mut s, "file.save", json!({"path":path,"cache":true,"preview":true}));
     let mut opened = Session::default();
     run(&mut opened, "doc.open", json!({"path":path}));
@@ -749,7 +749,7 @@ fn motion_study_plays_and_exports() {
     // The B occurrence's origin moves by the slider value (it starts at 0 offset with value 0 at 10 mm… so 10 → −5).
     assert!((bx(&rows[1]) - bx(&rows[0]) + 3.75).abs() < 1e-6, "{e}");
     assert!(rows[4]["stopped_by_contact"].is_object());
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-motion-{}", std::process::id()));
+    let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-motion-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let csv = dir.join("push.csv");
     run(&mut s, "motion.export", json!({"study": "Push", "samples": 3, "path": csv.to_string_lossy()}));
@@ -758,7 +758,7 @@ fn motion_study_plays_and_exports() {
     // For an agent (#205) the export lands only inside its folders.
     let root = dir.join("root");
     std::fs::create_dir_all(&root).unwrap();
-    solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::new([root.clone()])), || {
+    gensolid_io::vfs::scoped(Some(gensolid_io::vfs::PathScope::new([root.clone()])), || {
         run(&mut s, "motion.export", json!({"study": "Push", "samples": 2, "path": root.join("in.json").to_string_lossy()}));
         let e = s.execute("motion.export", &json!({"study": "Push", "samples": 2, "path": dir.join("out.json").to_string_lossy()})).unwrap_err();
         assert!(e.to_string().contains("outside the folders this agent may use"), "{e}");
@@ -827,7 +827,7 @@ fn a_motion_csv_keeps_each_placement_name_in_its_field() {
     let mut s = rail();
     run(&mut s, "motion.study", json!({"name": "Push", "steps": 100, "keys": [{"joint": "Rail", "points": [[0, 10], [100, -5]]}]}));
     run(&mut s, "component.rename", json!({"component": "B", "name": "=B, \"x\"\ny"}));
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-motion-names-{}", std::process::id()));
+    let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-motion-names-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let csv = dir.join("names.csv");
     run(&mut s, "motion.export", json!({"study": "Push", "samples": 2, "path": csv.to_string_lossy()}));
@@ -1056,13 +1056,13 @@ fn exploded_view_is_greyed_out_until_there_are_two_components() {
 }
 
 /// Pictures drawn by the CPU rasterizer (the engine has no GPU): real views of the scene.
-fn cpu(scene: &solidcraft_viewport::Scene, cam: &solidcraft_viewport::Camera, w: u32, h: u32) -> Result<crate::capture::Picture, String> {
-    Ok(crate::capture::Picture { rgba: solidcraft_viewport::render(scene, cam, w as usize, h as usize).rgba, renderer: "cpu" })
+fn cpu(scene: &gensolid_viewport::Scene, cam: &gensolid_viewport::Camera, w: u32, h: u32) -> Result<crate::capture::Picture, String> {
+    Ok(crate::capture::Picture { rgba: gensolid_viewport::render(scene, cam, w as usize, h as usize).rgba, renderer: "cpu" })
 }
 
 /// A folder of its own for one test's files.
 fn out_dir(test: &str) -> std::path::PathBuf {
-    let dir = solidcraft_io::vfs::temp_dir().join(format!("solidcraft-anim-{test}-{}", std::process::id()));
+    let dir = gensolid_io::vfs::temp_dir().join(format!("gensolid-anim-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -1180,7 +1180,7 @@ fn an_animation_is_drawn_from_the_camera_given() {
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let record = {
         let seen = seen.clone();
-        move |scene: &solidcraft_viewport::Scene, cam: &solidcraft_viewport::Camera, w: u32, h: u32| {
+        move |scene: &gensolid_viewport::Scene, cam: &gensolid_viewport::Camera, w: u32, h: u32| {
             seen.lock().unwrap().push(*cam);
             cpu(scene, cam, w, h)
         }
@@ -1230,7 +1230,7 @@ fn an_exploded_view_animates_apart_and_back_without_moving_the_design() {
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let record = {
         let seen = seen.clone();
-        move |scene: &solidcraft_viewport::Scene, cam: &solidcraft_viewport::Camera, w: u32, h: u32| {
+        move |scene: &gensolid_viewport::Scene, cam: &gensolid_viewport::Camera, w: u32, h: u32| {
             let mut lows: Vec<[i64; 2]> =
                 scene.meshes.iter().map(|m| m.mesh.bounds().min).map(|v| [(v.x * 1e3).round() as i64, (v.z * 1e3).round() as i64]).collect();
             lows.sort();
@@ -1251,7 +1251,7 @@ fn an_exploded_view_animates_apart_and_back_without_moving_the_design() {
         assert_eq!(gif_frames(&std::fs::read(&gif).unwrap()), (24, 16, seen.len()));
         seen
     };
-    let lows = |seen: &[(Vec<[i64; 2]>, solidcraft_viewport::Camera)]| seen.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>();
+    let lows = |seen: &[(Vec<[i64; 2]>, gensolid_viewport::Camera)]| seen.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>();
     // A at x 0, B at x 20: each moves 10 mm out, at a steady pace.
     let at = |x: i64| vec![[x * 1000, 0], [(20 - x) * 1000, 0]];
     let apart = frames(json!({"view": "Apart", "samples": 3}));
@@ -1261,8 +1261,8 @@ fn an_exploded_view_animates_apart_and_back_without_moving_the_design() {
     assert_eq!(lows(&round), [at(0), at(-5), at(-10), at(-5), at(0)]);
     // One camera for the whole clip, framing the parts assembled and exploded alike.
     assert!(round.iter().all(|(_, c)| *c == round[0].1));
-    let mut framed = solidcraft_viewport::Camera::default();
-    framed.fit(&solidcraft_render::view_bounds(&solidcraft_geom::Aabb3 { min: Vec3::new(-10.0, 0.0, 0.0), max: Vec3::new(40.0, 10.0, 10.0) }));
+    let mut framed = gensolid_viewport::Camera::default();
+    framed.fit(&gensolid_render::view_bounds(&gensolid_geom::Aabb3 { min: Vec3::new(-10.0, 0.0, 0.0), max: Vec3::new(40.0, 10.0, 10.0) }));
     assert!(round[0].1.target.dist(framed.target) < 1e-9 && (round[0].1.distance - framed.distance).abs() < 1e-9, "{:?}", round[0].1);
     // Without samples: 41 frames, or 81 with back (the middle one exploded).
     assert_eq!(frames(json!({"view": "Apart"})).len(), 41);
@@ -1352,7 +1352,7 @@ fn hostile_animation_params_are_refused() {
     // An agent's export lands only inside its folders.
     let root = dir.join("root");
     std::fs::create_dir_all(&root).unwrap();
-    solidcraft_io::vfs::scoped(Some(solidcraft_io::vfs::PathScope::new([root.clone()])), || {
+    gensolid_io::vfs::scoped(Some(gensolid_io::vfs::PathScope::new([root.clone()])), || {
         let e = refused(json!({"path": dir.join("out").to_string_lossy()})).unwrap();
         assert!(e.contains("outside the folders this agent may use"), "{e}");
         assert!(refused(json!({"path": root.join("in.gif").to_string_lossy()})).is_none());
@@ -1367,7 +1367,7 @@ fn hostile_animation_params_are_refused() {
         (b, Vec3::new(1e300, 0.0, 0.0)),
         (999, Vec3::new(1.0, 0.0, 0.0)),
     ];
-    s.doc_mut().assembly.exploded.push(solidcraft_doc::motion::ExplodedView { id: 900, name: "Bad".into(), moves });
+    s.doc_mut().assembly.exploded.push(gensolid_doc::motion::ExplodedView { id: 900, name: "Bad".into(), moves });
     let p = json!({"view": "Bad", "path": gif, "samples": 2, "width": 16, "height": 16});
     super::animation::export_with(&s, &p, Some(&cpu)).unwrap();
     run(&mut s, "explode.show", json!({"view": "Bad"}));
@@ -1396,7 +1396,7 @@ fn export_animation_reuses_sequence_with_slot_motions_for_study_and_explode() {
         h: u32,
     }
     impl crate::capture::Sequence for MockSeq {
-        fn render(&mut self, _cam: &solidcraft_viewport::Camera, motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
+        fn render(&mut self, _cam: &gensolid_viewport::Camera, motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
             self.log.lock().unwrap().frames.push(motions.to_vec());
             Ok(crate::capture::Picture { rgba: vec![200; (self.w * self.h * 4) as usize], renderer: "gpu" })
         }
@@ -1463,7 +1463,7 @@ fn export_animation_falls_back_on_sequence_setup_or_frame_error() {
     let fallback_calls = Arc::new(Mutex::new(0usize));
     let counted_cpu = {
         let calls = Arc::clone(&fallback_calls);
-        move |scene: &solidcraft_viewport::Scene, cam: &solidcraft_viewport::Camera, w: u32, h: u32| {
+        move |scene: &gensolid_viewport::Scene, cam: &gensolid_viewport::Camera, w: u32, h: u32| {
             *calls.lock().unwrap() += 1;
             cpu(scene, cam, w, h)
         }
@@ -1487,7 +1487,7 @@ fn export_animation_falls_back_on_sequence_setup_or_frame_error() {
 
     // 1) Sequence creation error (device lost) falls back to CPU renderer for all frames.
     let setup_dir = dir.join("setup_device_lost");
-    let fail_setup = |_scene: &solidcraft_viewport::Scene,
+    let fail_setup = |_scene: &gensolid_viewport::Scene,
                       _w: u32,
                       _h: u32|
      -> std::result::Result<Option<Box<dyn crate::capture::Sequence>>, String> { Err("GPU device lost".into()) };
@@ -1509,13 +1509,13 @@ fn export_animation_falls_back_on_sequence_setup_or_frame_error() {
     impl crate::capture::Sequence for TransparentFrameSeq {
         fn render(
             &mut self,
-            _cam: &solidcraft_viewport::Camera,
+            _cam: &gensolid_viewport::Camera,
             _motions: &[crate::capture::SlotMotion],
         ) -> std::result::Result<crate::capture::Picture, String> {
             Err("GPU picture was fully transparent".into())
         }
     }
-    let fail_transparent = |_scene: &solidcraft_viewport::Scene,
+    let fail_transparent = |_scene: &gensolid_viewport::Scene,
                             _w: u32,
                             _h: u32|
      -> std::result::Result<Option<Box<dyn crate::capture::Sequence>>, String> { Ok(Some(Box::new(TransparentFrameSeq))) };
@@ -1537,7 +1537,7 @@ fn export_animation_falls_back_on_sequence_setup_or_frame_error() {
     impl crate::capture::Sequence for FailSecondFrame {
         fn render(
             &mut self,
-            cam: &solidcraft_viewport::Camera,
+            cam: &gensolid_viewport::Camera,
             motions: &[crate::capture::SlotMotion],
         ) -> std::result::Result<crate::capture::Picture, String> {
             let _ = (cam, motions);
@@ -1553,7 +1553,7 @@ fn export_animation_falls_back_on_sequence_setup_or_frame_error() {
             }
         }
     }
-    let fail_mid = |_scene: &solidcraft_viewport::Scene,
+    let fail_mid = |_scene: &gensolid_viewport::Scene,
                     _w: u32,
                     _h: u32|
      -> std::result::Result<Option<Box<dyn crate::capture::Sequence>>, String> { Ok(Some(Box::new(FailSecondFrame(0)))) };
@@ -1585,13 +1585,13 @@ fn png_dir_sequence_only_section_preserves_existing_frames() {
     impl crate::capture::Sequence for NoopSeq {
         fn render(
             &mut self,
-            _cam: &solidcraft_viewport::Camera,
+            _cam: &gensolid_viewport::Camera,
             _motions: &[crate::capture::SlotMotion],
         ) -> std::result::Result<crate::capture::Picture, String> {
             Ok(crate::capture::Picture { rgba: vec![200u8; 16 * 16 * 4], renderer: "gpu" })
         }
     }
-    let seq_only = |_scene: &solidcraft_viewport::Scene,
+    let seq_only = |_scene: &gensolid_viewport::Scene,
                     _w: u32,
                     _h: u32|
      -> std::result::Result<Option<Box<dyn crate::capture::Sequence>>, String> { Ok(Some(Box::new(NoopSeq))) };
@@ -1627,7 +1627,7 @@ fn export_animation_streams_gif_in_two_passes_above_palette_budget() {
         h: u32,
     }
     impl crate::capture::Sequence for MockSeq {
-        fn render(&mut self, _cam: &solidcraft_viewport::Camera, motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
+        fn render(&mut self, _cam: &gensolid_viewport::Camera, motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
             let mut g = self.log.lock().unwrap();
             let shade = (180 + (g.frames.len() * 7) % 60) as u8;
             g.frames.push(motions.to_vec());
@@ -1662,7 +1662,7 @@ fn export_animation_streams_gif_in_two_passes_above_palette_budget() {
     drop(g);
 
     // Even when the budget holds fewer than 2 full frames, strided sampling preserves later hues (frame 1 blue).
-    let red_to_blue = |_scene: &solidcraft_viewport::Scene, _cam: &solidcraft_viewport::Camera, w: u32, h: u32| {
+    let red_to_blue = |_scene: &gensolid_viewport::Scene, _cam: &gensolid_viewport::Camera, w: u32, h: u32| {
         static CALL: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let idx = CALL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         // Calls: Pass 1 frame 0 (red), Pass 1 frame 1 (blue), Pass 2 frame 0 (red), Pass 2 frame 1 (blue).
@@ -1695,7 +1695,7 @@ fn export_animation_camera_keys_orbit_easing_and_grid_sequence_guard() {
     let dir = out_dir("cam_keys");
     let gif = dir.join("orbit.gif");
 
-    let cams: Arc<Mutex<Vec<solidcraft_viewport::Camera>>> = Arc::new(Mutex::new(Vec::new()));
+    let cams: Arc<Mutex<Vec<gensolid_viewport::Camera>>> = Arc::new(Mutex::new(Vec::new()));
     let cam_rec: Box<crate::capture::Renderer> = Box::new({
         let cams = Arc::clone(&cams);
         move |scene, cam, w, h| {
@@ -1780,7 +1780,7 @@ fn export_animation_camera_keys_orbit_easing_and_grid_sequence_guard() {
         h: u32,
     }
     impl crate::capture::Sequence for DummySeq {
-        fn render(&mut self, _cam: &solidcraft_viewport::Camera, _motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
+        fn render(&mut self, _cam: &gensolid_viewport::Camera, _motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
             Ok(crate::capture::Picture { rgba: vec![200; (self.w * self.h * 4) as usize], renderer: "gpu" })
         }
     }
@@ -1821,7 +1821,7 @@ fn export_animation_camera_keys_exact_time_axes_zoom_and_sequence_upfront() {
     let gif = dir.join("edge.gif");
 
     // 1. Exact key timestamp hit + interior ease_out keeps k0.cam.up strictly before end key.
-    let cams: Arc<Mutex<Vec<solidcraft_viewport::Camera>>> = Arc::new(Mutex::new(Vec::new()));
+    let cams: Arc<Mutex<Vec<gensolid_viewport::Camera>>> = Arc::new(Mutex::new(Vec::new()));
     let cam_rec: Box<crate::capture::Renderer> = Box::new({
         let cams = Arc::clone(&cams);
         move |scene, cam, w, h| {
@@ -1848,10 +1848,10 @@ fn export_animation_camera_keys_exact_time_axes_zoom_and_sequence_upfront() {
     {
         let recorded = cams.lock().unwrap();
         assert_eq!(recorded.len(), 5);
-        assert_eq!(recorded[1].up, solidcraft_viewport::UpAxis::Z);
+        assert_eq!(recorded[1].up, gensolid_viewport::UpAxis::Z);
         assert!((recorded[2].yaw - 1.0).abs() < 1e-9);
-        assert_eq!(recorded[2].up, solidcraft_viewport::UpAxis::Y);
-        assert_eq!(recorded[4].up, solidcraft_viewport::UpAxis::Z);
+        assert_eq!(recorded[2].up, gensolid_viewport::UpAxis::Y);
+        assert_eq!(recorded[4].up, gensolid_viewport::UpAxis::Z);
     }
 
     // 2. axes: true + zooming camera_keys (distance changes) skips sequence reuse, whereas axes: false reuses it.
@@ -1861,7 +1861,7 @@ fn export_animation_camera_keys_exact_time_axes_zoom_and_sequence_upfront() {
         h: u32,
     }
     impl crate::capture::Sequence for DummySeq {
-        fn render(&mut self, _cam: &solidcraft_viewport::Camera, _motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
+        fn render(&mut self, _cam: &gensolid_viewport::Camera, _motions: &[crate::capture::SlotMotion]) -> Result<crate::capture::Picture, String> {
             Ok(crate::capture::Picture { rgba: vec![200; (self.w * self.h * 4) as usize], renderer: "gpu" })
         }
     }
@@ -1917,7 +1917,7 @@ fn export_animation_supports_backgrounds_and_apng_streaming() {
     let apng_path = dir.join("push.apng");
 
     // 1. Dark theme palette populates scene background with Palette::DARK.
-    let seen_bg: Arc<Mutex<Option<solidcraft_viewport::Rgb>>> = Arc::new(Mutex::new(None));
+    let seen_bg: Arc<Mutex<Option<gensolid_viewport::Rgb>>> = Arc::new(Mutex::new(None));
     let bg_rec: Box<crate::capture::Renderer> = Box::new({
         let seen_bg = Arc::clone(&seen_bg);
         move |scene, cam, w, h| {
@@ -1939,7 +1939,7 @@ fn export_animation_supports_backgrounds_and_apng_streaming() {
     assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
 
     // 2. Gradient + middle colour passes through to Scene.
-    let seen_mid: Arc<Mutex<Option<solidcraft_viewport::Rgb>>> = Arc::new(Mutex::new(None));
+    let seen_mid: Arc<Mutex<Option<gensolid_viewport::Rgb>>> = Arc::new(Mutex::new(None));
     let grad_rec: Box<crate::capture::Renderer> = Box::new({
         let seen_mid = Arc::clone(&seen_mid);
         move |scene, cam, w, h| {
@@ -1960,7 +1960,7 @@ fn export_animation_supports_backgrounds_and_apng_streaming() {
         Some(&*grad_rec),
     )
     .unwrap();
-    assert_eq!(*seen_mid.lock().unwrap(), Some(solidcraft_viewport::Rgb(25, 35, 45)));
+    assert_eq!(*seen_mid.lock().unwrap(), Some(gensolid_viewport::Rgb(25, 35, 45)));
 
     // 3. Transparent APNG produces alpha 0 corners in decoded frames; transparent GIF is refused.
     let gif_path = dir.join("nope.gif");
@@ -2031,7 +2031,7 @@ fn pivot(in_context: bool) -> Session {
 }
 
 /// Every body of `model` and `full` the same: names, faces and where their meshes lie.
-fn same_bodies(model: &solidcraft_doc::ModelState, full: &solidcraft_doc::ModelState) {
+fn same_bodies(model: &gensolid_doc::ModelState, full: &gensolid_doc::ModelState) {
     assert_eq!(model.bodies.len(), full.bodies.len());
     for (a, b) in model.bodies.iter().zip(&full.bodies) {
         assert_eq!(a.name, b.name);
@@ -2042,8 +2042,8 @@ fn same_bodies(model: &solidcraft_doc::ModelState, full: &solidcraft_doc::ModelS
 }
 
 /// The model `s` shows, evaluated again from nothing.
-fn rebuilt(s: &Session) -> std::sync::Arc<solidcraft_doc::ModelState> {
-    let mut full = solidcraft_doc::Model::default();
+fn rebuilt(s: &Session) -> std::sync::Arc<gensolid_doc::ModelState> {
+    let mut full = gensolid_doc::Model::default();
     full.no_cache = true;
     full.evaluate(&s.doc);
     full.state()
@@ -2088,9 +2088,9 @@ fn an_in_context_sketch_follows_only_the_parts_it_reads() {
     // The whole assembly moved as one (both occurrences by the same turn and shift): nothing the
     // sketch reads moved relative to it.
     let model = s.model.state();
-    let turn = solidcraft_doc::rigid(Vec3::new(5.0, -3.0, 2.0), Vec3::new(1.0, 2.0, 0.0), Vec3::new(0.3, 0.2, 1.0), 0.7);
+    let turn = gensolid_doc::rigid(Vec3::new(5.0, -3.0, 2.0), Vec3::new(1.0, 2.0, 0.0), Vec3::new(0.3, 0.2, 1.0), 0.7);
     for o in &mut s.doc_mut().occurrences {
-        o.transform = solidcraft_doc::mat_mul(&turn, &o.transform);
+        o.transform = gensolid_doc::mat_mul(&turn, &o.transform);
     }
     s.refresh();
     assert_eq!(s.model.last_recomputed, 0);
@@ -2100,7 +2100,7 @@ fn an_in_context_sketch_follows_only_the_parts_it_reads() {
 
 /// `deepest` as it was before its triangles were indexed: every sample point and edge tested
 /// against every triangle of the other mesh. The reference the indexed one must equal.
-fn deepest_scanning(a: &solidcraft_geom::Mesh, b: &solidcraft_geom::Mesh, tol: f64) -> f64 {
+fn deepest_scanning(a: &gensolid_geom::Mesh, b: &gensolid_geom::Mesh, tol: f64) -> f64 {
     let tb = super::tris(b);
     let bx = b.bounds();
     let mut pts: Vec<Vec3> = a.positions.clone();
@@ -2181,12 +2181,12 @@ impl Rng {
     }
 }
 
-fn mesh_of(positions: Vec<Vec3>, triangles: Vec<[u32; 3]>) -> solidcraft_geom::Mesh {
-    solidcraft_geom::Mesh { positions, triangles, ..Default::default() }
+fn mesh_of(positions: Vec<Vec3>, triangles: Vec<[u32; 3]>) -> gensolid_geom::Mesh {
+    gensolid_geom::Mesh { positions, triangles, ..Default::default() }
 }
 
 /// A closed lumpy sphere: `n` segments round, `n / 2` rings, each vertex's radius jittered.
-fn blob(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> solidcraft_geom::Mesh {
+fn blob(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> gensolid_geom::Mesh {
     let rings = (n / 2).max(2);
     let mut positions = vec![centre + Vec3::new(0.0, 0.0, r), centre - Vec3::new(0.0, 0.0, r)];
     for i in 1..rings {
@@ -2211,7 +2211,7 @@ fn blob(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> solidcraft_geom::Mesh 
 }
 
 /// A closed axis-aligned box (faces square to the axes), its sides split `n` ways.
-fn boxed(lo: Vec3, hi: Vec3, n: usize) -> solidcraft_geom::Mesh {
+fn boxed(lo: Vec3, hi: Vec3, n: usize) -> gensolid_geom::Mesh {
     let mut positions = Vec::new();
     let mut triangles = Vec::new();
     let lerp = |a: f64, b: f64, t: f64| a + (b - a) * t;
@@ -2247,7 +2247,7 @@ fn boxed(lo: Vec3, hi: Vec3, n: usize) -> solidcraft_geom::Mesh {
 
 /// Loose triangles near `centre`: ordinary ones, slivers, repeated and collinear vertices, and
 /// ones lying all but along the parity ray or along an axis.
-fn soup(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> solidcraft_geom::Mesh {
+fn soup(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> gensolid_geom::Mesh {
     let mut positions = Vec::new();
     for k in 0..n {
         let a = rng.point(centre, r);
@@ -2280,7 +2280,7 @@ fn soup(rng: &mut Rng, centre: Vec3, r: f64, n: usize) -> solidcraft_geom::Mesh 
 
 /// Each query of the index answers as a scan of every triangle would: the nearest distance
 /// (bit for bit), ray parity and the multiset of segment hits.
-fn assert_queries_match(rng: &mut Rng, m: &solidcraft_geom::Mesh, label: &str) {
+fn assert_queries_match(rng: &mut Rng, m: &gensolid_geom::Mesh, label: &str) {
     let tb = super::tris(m);
     let surface = super::Surface::new(tb.clone());
     let bx = m.bounds();
@@ -2364,7 +2364,7 @@ fn the_overlap_depth_of_pins_in_each_other_is_the_scan_of_every_triangle() {
         run(&mut s, "solid.cylinder", json!({"base": [0, 0, 0], "axis": [0, 0, 1], "radius": radius, "height": 20, "operation": "new"}));
     }
     let (post, arm) = (occ(&s, "Post"), occ(&s, "Arm"));
-    let mesh = |b: &solidcraft_kernel::Body| b.mesh(&solidcraft_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).unwrap();
+    let mesh = |b: &gensolid_kernel::Body| b.mesh(&gensolid_kernel::MeshTolerance::chord((b.size() * 1e-3).max(1e-3))).unwrap();
     let bodies = super::placed(&s);
     let of = |o: u64| bodies.iter().filter(|(path, _)| path.contains(&o)).map(|(_, b)| (mesh(b), b.size())).collect::<Vec<_>>();
     let (posts, arms) = (of(post), of(arm));
@@ -2824,7 +2824,7 @@ fn motion_study_exprs_survive_save_open_and_reject_mismatched_lengths() {
     let mut s = slider_and_hinge_with_params();
     run(&mut s, "motion.study", json!({"name": "Travel", "steps": 10, "keys": [{"joint": "Rail", "points": [[0, 0], [10, "stroke"]]}]}));
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     let mut s2 = Session::new(reopened);
     run(&mut s2, "parameters.change", json!({"name": "stroke", "expression": "28 mm"}));
     let listed = run(&mut s2, "motion.list", json!({}));
@@ -2835,7 +2835,7 @@ fn motion_study_exprs_survive_save_open_and_reject_mismatched_lengths() {
 
     let mut damaged: Value = serde_json::from_str(&saved).unwrap();
     damaged["assembly"]["studies"][0]["keys"][0]["exprs"] = json!([null, "stroke", "stroke"]);
-    let err = solidcraft_doc::format::read(&damaged.to_string()).unwrap_err().to_string();
+    let err = gensolid_doc::format::read(&damaged.to_string()).unwrap_err().to_string();
     assert!(err.contains("more expressions than points"), "{err}");
 }
 
@@ -3350,7 +3350,7 @@ fn export_animation_recreates_gpu_sequence_on_model_key_change_and_two_pass_gif(
     impl crate::capture::Sequence for MockSeq {
         fn render(
             &mut self,
-            _cam: &solidcraft_viewport::Camera,
+            _cam: &gensolid_viewport::Camera,
             motions: &[crate::capture::SlotMotion],
         ) -> std::result::Result<crate::capture::Picture, String> {
             let mut g = self.log.lock().unwrap();
@@ -3813,9 +3813,9 @@ fn route_check_names_the_mesh_body_it_cannot_measure() {
     let imported = s
         .doc_mut()
         .add_feature(
-            solidcraft_doc::FeatureKind::MeshImport {
+            gensolid_doc::FeatureKind::MeshImport {
                 file: "guard.stl".into(),
-                meshes: vec![solidcraft_doc::MeshData {
+                meshes: vec![gensolid_doc::MeshData {
                     name: "Scanned guard".into(),
                     positions: vec![50.0, 0.0, 0.0, 50.0, 10.0, 0.0, 50.0, 0.0, 10.0].into(),
                     triangles: vec![0, 1, 2].into(),
@@ -3922,7 +3922,7 @@ fn saved_routes_create_list_edit_delete_and_round_trip() {
     assert_eq!(anchors[0]["occurrence"], "A:1", "{listed}");
     assert_eq!(anchors[1]["occurrence"], "B:1", "{listed}");
     // The design's own JSON, which a file saves, keeps the route.
-    let saved = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let saved = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(saved.cable_routes.len(), 1);
     assert_eq!(saved.cable_routes[0].id, id);
     assert_eq!(saved.cable_routes[0].name, "Dress pack");
@@ -4361,7 +4361,7 @@ fn a_deleted_part_breaks_the_routes_anchor_until_undo() {
 /// breaks with the source reason until it is re-attached.
 #[test]
 fn a_resourced_link_breaks_the_routes_anchor() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-route-guard-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-route-guard-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("source.sc");
@@ -4494,7 +4494,7 @@ fn a_saved_cable_holds_its_lengths_directions_and_slides() {
     assert_eq!(route["anchors"][1]["slides"], true, "{listed}");
     assert!(route["anchors"][2]["direction"].is_null(), "{listed}");
     // Saved and read back as they were.
-    let saved = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let saved = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(saved.cable_routes, s.doc.cable_routes);
     // The direction turns with its part.
     run(&mut s, "joint.drive", json!({"joint": "Hinge", "value": 90}));
@@ -4920,7 +4920,7 @@ fn hairpin_accepted() -> (Session, Value) {
     assert!((accepted["length_mm"].as_f64().unwrap_or(f64::NAN) - 60.0).abs() < 1e-9, "{accepted}");
     // The acceptance is what a design file saves: it survives the save and reopen.
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "joint.drive", json!({"joint": "Turn", "value": 0}));
     let listed = run(&mut reopened, "route.list", json!({}));
     assert_eq!(listed["routes"][0]["accepted"]["spans"].as_u64(), Some(1), "{listed}");
@@ -5141,12 +5141,12 @@ fn solved_against_is_refused_where_it_cannot_run() {
     assert!(bare.contains("od"), "{bare}");
 }
 
-fn placed_part(id: u64, component: u64, parent: u64, x: f64) -> solidcraft_doc::Occurrence {
-    let mut transform = solidcraft_doc::IDENTITY;
+fn placed_part(id: u64, component: u64, parent: u64, x: f64) -> gensolid_doc::Occurrence {
+    let mut transform = gensolid_doc::IDENTITY;
     transform[0][0] = 1.0 + x / 7.0;
     transform[0][3] = x;
     transform[1][2] = x * 0.1;
-    solidcraft_doc::Occurrence {
+    gensolid_doc::Occurrence {
         id,
         component,
         parent,
@@ -5161,8 +5161,8 @@ fn placed_part(id: u64, component: u64, parent: u64, x: f64) -> solidcraft_doc::
 
 /// Three levels, the second component placed twice, one id used twice and one parent that does
 /// not exist.
-fn placed_parts() -> solidcraft_doc::Document {
-    solidcraft_doc::Document {
+fn placed_parts() -> gensolid_doc::Document {
+    gensolid_doc::Document {
         occurrences: vec![
             placed_part(1, 1, 0, 10.0),
             placed_part(2, 2, 1, 3.3),
@@ -5171,17 +5171,17 @@ fn placed_parts() -> solidcraft_doc::Document {
             placed_part(4, 5, 2, 9.9),
             placed_part(6, 6, 77, 2.2),
         ],
-        ..solidcraft_doc::Document::default()
+        ..gensolid_doc::Document::default()
     }
 }
 
 /// `positions` against the search for each occurrence's world that it used to make, on `doc`.
-fn positions_same_as_old(doc: solidcraft_doc::Document) {
-    let bits = |m: &solidcraft_doc::Mat| m.iter().flatten().map(|x| x.to_bits()).collect::<Vec<u64>>();
+fn positions_same_as_old(doc: gensolid_doc::Document) {
+    let bits = |m: &gensolid_doc::Mat| m.iter().flatten().map(|x| x.to_bits()).collect::<Vec<u64>>();
     let s = Session::new(doc);
     let got = super::positions(&s);
-    let old_world = |id| solidcraft_doc::joints::occurrence_world(&s.doc, id);
-    let old: Vec<(String, solidcraft_doc::Mat)> = s.doc.occurrences.iter().map(|o| (o.name.clone(), old_world(o.id))).collect();
+    let old_world = |id| gensolid_doc::joints::occurrence_world(&s.doc, id);
+    let old: Vec<(String, gensolid_doc::Mat)> = s.doc.occurrences.iter().map(|o| (o.name.clone(), old_world(o.id))).collect();
     assert!(got.len() >= old.len());
     for ((name, world), (was_name, was)) in got.iter().zip(&old) {
         assert_eq!((name, bits(world)), (was_name, bits(was)));
@@ -5196,7 +5196,7 @@ fn positions_are_where_each_occurrence_is_as_before() {
     // With a flexible occurrence's copy posed, which `positions` lists after the occurrences.
     let mut doc = placed_parts();
     let transform = placed_part(0, 0, 0, 4.4).transform;
-    doc.assembly.poses = vec![solidcraft_doc::joints::PlacedPose { occurrence: 2, through: Vec::new(), inner: 4, transform }];
+    doc.assembly.poses = vec![gensolid_doc::joints::PlacedPose { occurrence: 2, through: Vec::new(), inner: 4, transform }];
     doc.assembly.order_poses();
     positions_same_as_old(doc);
 }
@@ -5232,8 +5232,8 @@ fn a_cable_body_follows_its_route_as_the_hinge_turns_and_keeps_its_length() {
     let (longer, _) = cable_measure(&s);
     assert!((longer - std::f64::consts::PI * 4.0 * 72.2).abs() < 0.01 * tube, "volume {longer} after the edit");
     // Saved and opened again, the body is rebuilt the same.
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
-    assert!(reopened.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::CableBody { route } if route == id)));
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    assert!(reopened.features.iter().any(|f| matches!(f.kind, gensolid_doc::FeatureKind::CableBody { route } if route == id)));
 }
 
 #[test]

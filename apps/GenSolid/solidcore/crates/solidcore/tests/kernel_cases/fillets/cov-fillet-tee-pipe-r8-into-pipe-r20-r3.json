@@ -151,7 +151,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "the saddle edge of a tee: a branch R8 standing on a pipe R20, rounded r3",
   "why_not": []

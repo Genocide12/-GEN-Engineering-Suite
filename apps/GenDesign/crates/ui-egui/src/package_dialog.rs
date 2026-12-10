@@ -513,10 +513,10 @@ mod tests {
 
     /// A document with a text frame and an image whose file has gone, in a temporary folder.
     fn app_with_missing_link(dir: &std::path::Path) -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"title": "Packed"})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 300, 200], "content": "text", "text": "Hello"})).unwrap();
-        let png = designcraft_render::Rendered { width: 4, height: 3, pixels: [30, 90, 180, 255].repeat(12) }.to_png();
+        let png = gendesign_render::Rendered { width: 4, height: 3, pixels: [30, 90, 180, 255].repeat(12) }.to_png();
         let img = dir.join("gone.png");
         std::fs::write(&img, &png).unwrap();
         app.run("file.place", json!({"path": img.to_string_lossy(), "x": 40, "y": 260, "width": 40})).unwrap();
@@ -599,7 +599,7 @@ mod framework_tests {
         atomic::{AtomicUsize, Ordering},
     };
 
-    type History = Vec<(String, Arc<designcraft_doc::Document>, designcraft_doc::Selection)>;
+    type History = Vec<(String, Arc<gendesign_doc::Document>, gendesign_doc::Selection)>;
     #[derive(Clone)]
     struct QuietDoc {
         uid: u64,
@@ -607,11 +607,11 @@ mod framework_tests {
         revision: u64,
         saved_revision: u64,
         history_limit: usize,
-        document: Arc<designcraft_doc::Document>,
-        saved: Arc<designcraft_doc::Document>,
+        document: Arc<gendesign_doc::Document>,
+        saved: Arc<gendesign_doc::Document>,
         undo: History,
         redo: History,
-        selection: designcraft_doc::Selection,
+        selection: gendesign_doc::Selection,
         dirty: bool,
     }
     #[derive(Clone)]
@@ -621,7 +621,7 @@ mod framework_tests {
         journal: Vec<(String, Value)>,
     }
     fn snapshot(app: &DesignApp) -> Quiet {
-        let history = |entries: &[designcraft_engine::HistoryEntry]| -> History {
+        let history = |entries: &[gendesign_engine::HistoryEntry]| -> History {
             entries.iter().map(|e| (e.label.clone(), e.doc.clone(), e.selection.clone())).collect()
         };
         Quiet {
@@ -667,7 +667,7 @@ mod framework_tests {
         }
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = "en".into();
         app.run("file.new", json!({"title": "Package fixture"})).unwrap();
         open(&mut app).unwrap();

@@ -1,14 +1,14 @@
 //! Undo/redo, the timeline, deletion and selection.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use solidcraft_doc::drawing::{self, Drawing};
-use solidcraft_doc::{Document, Feature, FeatureKind, Operation};
-use solidcraft_kernel::api::record::brep::{Loop, OrientedEdge};
+use gensolid_doc::drawing::{self, Drawing};
+use gensolid_doc::{Document, Feature, FeatureKind, Operation};
+use gensolid_kernel::api::record::brep::{Loop, OrientedEdge};
 
 use super::CommandSpec;
 use crate::params::{bad, bool_, name_or_id_values, num, str_};
@@ -505,7 +505,7 @@ fn go_to(s: &mut Session, mut snap: Snapshot, cmd: &str) -> Result<Snapshot> {
         part: snap.part,
         steps: snap.steps,
         section: snap.section.as_ref().map(|_| s.section_state()),
-        evaluated: if snap.part.is_none() && s.keep_step_evaluations() && solidcraft_doc::step_evaluation_bytes() > 0 {
+        evaluated: if snap.part.is_none() && s.keep_step_evaluations() && gensolid_doc::step_evaluation_bytes() > 0 {
             s.model.kept_evaluation()
         } else {
             None
@@ -661,7 +661,7 @@ fn restore_checkpoint(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn compute_all(s: &mut Session, _p: &Value) -> Result<Value> {
     let validation = s.validation();
-    s.model = solidcraft_doc::Model::new();
+    s.model = gensolid_doc::Model::new();
     // and nothing taken from the rows built before (`config.activate`)
     s.row_models.clear();
     if let Ok(mut cache) = s.clearance_cache.lock() {
@@ -684,7 +684,7 @@ pub(super) fn feature_id(s: &Session, v: Option<&Value>, cmd: &str) -> Result<u6
     }
 }
 
-fn cleanup_capture_position_bases(doc: &mut solidcraft_doc::Document, removed_joints: &std::collections::BTreeSet<u64>) -> Vec<u64> {
+fn cleanup_capture_position_bases(doc: &mut gensolid_doc::Document, removed_joints: &std::collections::BTreeSet<u64>) -> Vec<u64> {
     let mut used_occs = std::collections::BTreeSet::new();
     let mut used_joints = std::collections::BTreeSet::new();
     for f in &doc.features {
@@ -713,7 +713,7 @@ fn cleanup_capture_position_bases(doc: &mut solidcraft_doc::Document, removed_jo
                 let dofs = j.kind.dofs().len();
                 let mut q = base;
                 q.resize(dofs, 0.0);
-                solidcraft_doc::joints::clamp(j, &mut q);
+                gensolid_doc::joints::clamp(j, &mut q);
                 j.values = q;
                 let base_exprs = std::mem::take(&mut j.base_exprs);
                 for i in 0..dofs {
@@ -894,7 +894,7 @@ fn group_joints(s: &Session, p: &Value, cmd: &str) -> Result<Vec<u64>> {
     Ok(ids.into_iter().collect())
 }
 
-fn group_joint_ids(doc: &solidcraft_doc::Document, roots: &[u64]) -> Vec<u64> {
+fn group_joint_ids(doc: &gensolid_doc::Document, roots: &[u64]) -> Vec<u64> {
     let folders = group_tree(doc, roots).0;
     let ids: std::collections::BTreeSet<u64> =
         doc.timeline_groups.iter().filter(|group| folders.contains(&group.id)).flat_map(|group| group.joints.iter().copied()).collect();
@@ -945,13 +945,13 @@ fn group_move_would_cycle(s: &Session, target: u64, sources: &[u64]) -> bool {
     false
 }
 
-fn group_feature_ids(doc: &solidcraft_doc::Document, roots: &[u64]) -> std::collections::BTreeSet<u64> {
+fn group_feature_ids(doc: &gensolid_doc::Document, roots: &[u64]) -> std::collections::BTreeSet<u64> {
     group_tree(doc, roots).1
 }
 
 /// The timeline folders `roots` and every folder nested in them, and the features they hold.
-fn group_tree(doc: &solidcraft_doc::Document, roots: &[u64]) -> (std::collections::BTreeSet<u64>, std::collections::BTreeSet<u64>) {
-    let by_id: std::collections::BTreeMap<u64, &solidcraft_doc::TimelineGroup> = doc.timeline_groups.iter().map(|group| (group.id, group)).collect();
+fn group_tree(doc: &gensolid_doc::Document, roots: &[u64]) -> (std::collections::BTreeSet<u64>, std::collections::BTreeSet<u64>) {
+    let by_id: std::collections::BTreeMap<u64, &gensolid_doc::TimelineGroup> = doc.timeline_groups.iter().map(|group| (group.id, group)).collect();
     let mut children = std::collections::BTreeMap::<u64, Vec<u64>>::new();
     for group in &doc.timeline_groups {
         if let Some(parent) = group.parent {
@@ -973,23 +973,23 @@ fn group_tree(doc: &solidcraft_doc::Document, roots: &[u64]) -> (std::collection
     (visited, features)
 }
 
-fn sort_group_features(doc: &mut solidcraft_doc::Document) {
+fn sort_group_features(doc: &mut gensolid_doc::Document) {
     sort_folder_features(&doc.features, &mut doc.timeline_groups);
 }
 
-fn sort_folder_features(features: &[Feature], folders: &mut [solidcraft_doc::TimelineGroup]) {
+fn sort_folder_features(features: &[Feature], folders: &mut [gensolid_doc::TimelineGroup]) {
     let positions: std::collections::BTreeMap<u64, usize> = features.iter().enumerate().map(|(index, feature)| (feature.id, index)).collect();
     for group in folders {
         group.features.sort_by_key(|feature| positions.get(feature).copied().unwrap_or(usize::MAX));
     }
 }
 
-fn require_contiguous_groups(doc: &solidcraft_doc::Document, cmd: &str) -> Result<()> {
-    let Some(id) = solidcraft_doc::non_contiguous_timeline_group(&doc.features, &doc.timeline_groups) else { return Ok(()) };
+fn require_contiguous_groups(doc: &gensolid_doc::Document, cmd: &str) -> Result<()> {
+    let Some(id) = gensolid_doc::non_contiguous_timeline_group(&doc.features, &doc.timeline_groups) else { return Ok(()) };
     Err(not_contiguous(&doc.timeline_groups, id, cmd))
 }
 
-fn not_contiguous(folders: &[solidcraft_doc::TimelineGroup], id: u64, cmd: &str) -> EngineError {
+fn not_contiguous(folders: &[gensolid_doc::TimelineGroup], id: u64, cmd: &str) -> EngineError {
     let name = folders.iter().find(|group| group.id == id).map(|group| group.name.as_str()).unwrap_or("unknown");
     bad(cmd, format!("timeline folder `{name}` must contain one contiguous run of features"))
 }
@@ -998,10 +998,10 @@ fn not_contiguous(folders: &[solidcraft_doc::TimelineGroup], id: u64, cmd: &str)
 /// folder and becoming the parent of the folders `groups` (whose features and joints it then holds
 /// through them), and the first folder that would no longer be one run of features, if any.
 fn folders_with(
-    doc: &solidcraft_doc::Document,
-    mut folder: solidcraft_doc::TimelineGroup,
+    doc: &gensolid_doc::Document,
+    mut folder: gensolid_doc::TimelineGroup,
     groups: &[u64],
-) -> (Vec<solidcraft_doc::TimelineGroup>, Option<u64>) {
+) -> (Vec<gensolid_doc::TimelineGroup>, Option<u64>) {
     let nested = group_feature_ids(doc, groups);
     folder.features.retain(|feature| !nested.contains(feature));
     let nested_joints = group_joint_ids(doc, groups);
@@ -1016,7 +1016,7 @@ fn folders_with(
     }
     next.push(folder);
     sort_folder_features(&doc.features, &mut next);
-    let broken = solidcraft_doc::non_contiguous_timeline_group(&doc.features, &next);
+    let broken = gensolid_doc::non_contiguous_timeline_group(&doc.features, &next);
     (next, broken)
 }
 
@@ -1027,7 +1027,7 @@ pub(crate) fn new_folder(s: &mut Session, name: &str, features: Vec<u64>, joints
     let name: String = name.trim().chars().take(128).collect();
     let name = if name.is_empty() { format!("Folder{}", s.doc.timeline_groups.len() + 1) } else { name };
     let id = s.doc_mut().allocate_id()?;
-    let (folders, broken) = folders_with(&s.doc, solidcraft_doc::TimelineGroup { id, name, parent, features, joints }, &[]);
+    let (folders, broken) = folders_with(&s.doc, gensolid_doc::TimelineGroup { id, name, parent, features, joints }, &[]);
     if let Some(broken) = broken {
         return Err(not_contiguous(&folders, broken, cmd));
     }
@@ -1046,7 +1046,7 @@ impl Session {
         if features.is_empty() {
             return Some("No features are selected".into());
         }
-        let trial = solidcraft_doc::TimelineGroup { id: TRIAL_FOLDER, name: String::new(), parent, features: features.to_vec(), joints: Vec::new() };
+        let trial = gensolid_doc::TimelineGroup { id: TRIAL_FOLDER, name: String::new(), parent, features: features.to_vec(), joints: Vec::new() };
         let (folders, broken) = folders_with(&self.doc, trial, &[]);
         let broken = broken?;
         if broken == TRIAL_FOLDER {
@@ -1060,8 +1060,8 @@ impl Session {
 fn group(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "timeline.group";
     // A design file holds at most this many folders: one more would save and not open again.
-    if s.doc.timeline_groups.len() >= solidcraft_doc::MAX_FEATURES {
-        return Err(bad(cmd, format!("a design holds at most {} timeline folders", solidcraft_doc::MAX_FEATURES)));
+    if s.doc.timeline_groups.len() >= gensolid_doc::MAX_FEATURES {
+        return Err(bad(cmd, format!("a design holds at most {} timeline folders", gensolid_doc::MAX_FEATURES)));
     }
     let features = group_features(s, p, false, cmd)?;
     let joints = group_joints(s, p, cmd)?;
@@ -1081,7 +1081,7 @@ fn group(s: &mut Session, p: &Value) -> Result<Value> {
     {
         return Err(bad(cmd, "a new folder cannot contain an ancestor of its parent"));
     }
-    let folder = solidcraft_doc::TimelineGroup { id, name: name.clone(), parent, features, joints };
+    let folder = gensolid_doc::TimelineGroup { id, name: name.clone(), parent, features, joints };
     let (folders, broken) = folders_with(&s.doc, folder, &groups);
     if let Some(broken) = broken {
         return Err(not_contiguous(&folders, broken, cmd));
@@ -1362,7 +1362,7 @@ fn feature_ids(s: &Session, p: &Value, cmd: &str) -> Result<Vec<u64>> {
     Ok(ids)
 }
 
-type BodyNamePins = (u64, Vec<String>, Vec<usize>, Option<solidcraft_doc::PatternBodyLayout>);
+type BodyNamePins = (u64, Vec<String>, Vec<usize>, Option<gensolid_doc::PatternBodyLayout>);
 
 /// The names the features from the first of `ids` to be suppressed on made, for those that made a
 /// body numbered by the counter (`BodyN`). Counted bodies take the next free number each time the
@@ -1723,7 +1723,7 @@ fn numbers_as_expressions(mut set: Value, before: &Value) -> Value {
 /// `profiles` (also a loft section's) given as the feature commands take it (`"all"`,
 /// `[index]`, `[{curves}]`, `[{point}]`...) becomes the stored form; the stored form passes. A
 /// list that mixes forms is read with its sketch (the one `set` gives, else the feature's), as the
-/// feature commands read it, and becomes a mixed selection of its entries ([`solidcraft_doc::ProfileSel::Mixed`]).
+/// feature commands read it, and becomes a mixed selection of its entries ([`gensolid_doc::ProfileSel::Mixed`]).
 fn command_profiles(s: &mut Session, set: &Value, before: &Value, cmd: &str) -> Result<Value> {
     fn conv(s: &mut Session, v: &mut Value, before: Option<&Value>, cmd: &str) -> Result<()> {
         let Some(pv) = v.get("profiles").filter(|x| x.get("type").is_none()) else { return Ok(()) };
@@ -1786,14 +1786,14 @@ fn typed_like(set: &mut Value, stored: &Value, depth: usize) {
 /// timeline.edit keeps accepting names for pattern and mirror seeds and for construction planes,
 /// axes and points (#1134, #28953): each name in the merged definition resolves to the feature's
 /// id, refused when it finds no feature, as the commands that take names refuse it.
-fn resolve_feature_names(v: &mut Value, doc: &solidcraft_doc::Document, component: u64, cmd: &str) -> Result<()> {
+fn resolve_feature_names(v: &mut Value, doc: &gensolid_doc::Document, component: u64, cmd: &str) -> Result<()> {
     match v {
         Value::Object(o) => {
             // A construction plane or axis (`construction`), or a construction axis or point a
             // construction feature is built from, by its name. An axis called X, Y or Z, or a
             // datum key, is an origin axis, as the commands read it.
             let origin = |name: &str| {
-                matches!(name.to_ascii_uppercase().as_str(), "X" | "Y" | "Z") || solidcraft_doc::construct::DatumRef::parse_key(name).is_some()
+                matches!(name.to_ascii_uppercase().as_str(), "X" | "Y" | "Z") || gensolid_doc::construct::DatumRef::parse_key(name).is_some()
             };
             let wanted: Option<fn(&FeatureKind) -> bool> = match o.get("type").and_then(Value::as_str) {
                 Some("construction") => Some(|k| matches!(k, FeatureKind::ConstructionPlane { .. } | FeatureKind::ConstructionAxis { .. })),
@@ -1921,7 +1921,7 @@ fn inspect_feature(s: &mut Session, p: &Value) -> Result<Value> {
         error: r.and_then(|r| r.error.clone()),
         error_code: r.and_then(|r| r.error_code.as_ref()).map(Into::into),
         warning: r.and_then(|r| r.warning.clone()),
-        note: r.and_then(solidcraft_doc::FeatureResult::info_note),
+        note: r.and_then(gensolid_doc::FeatureResult::info_note),
     };
     reply(cmd, TimelineInspectResult { inspected: Inspected::Feature(Box::new(info)), param_warnings: Vec::new() })
 }
@@ -2074,7 +2074,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     // An older script's `coped_butt` is Butt with the frame's Coped ticked, as `frame.member` reads it. A corner's
     // member of this frame itself is saved without the name; another frame's is refused.
     if let FeatureKind::FrameMember { corner, corners, coped, .. } = &mut nf.kind {
-        solidcraft_doc::frame::read_coped(corner, corners, coped);
+        gensolid_doc::frame::read_coped(corner, corners, coped);
         own_corner_members(corners, &f.name).map_err(|e| bad(cmd, e))?;
         if flips.iter().any(Option::is_some) {
             if unbuilt_before {
@@ -2087,11 +2087,11 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     // never read a symmetric distance.
     if let (FeatureKind::Extrude { extent: old, .. }, FeatureKind::Extrude { extent: new, .. })
     | (FeatureKind::SurfaceExtrude { extent: old, .. }, FeatureKind::SurfaceExtrude { extent: new, .. }) = (&f.kind, &mut nf.kind)
-        && old.direction != solidcraft_doc::Direction::Symmetric
-        && new.direction == solidcraft_doc::Direction::Symmetric
+        && old.direction != gensolid_doc::Direction::Symmetric
+        && new.direction == gensolid_doc::Direction::Symmetric
         && set.get("extent").and_then(|e| e.get("convention")).is_none()
     {
-        new.convention = solidcraft_doc::ExtrudeConvention::TotalDistance;
+        new.convention = gensolid_doc::ExtrudeConvention::TotalDistance;
     }
     if std::mem::discriminant(&nf.kind) != std::mem::discriminant(&f.kind) {
         return Err(bad(cmd, "the feature type cannot change"));
@@ -2130,7 +2130,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
         if took_series {
             let vals = s.doc.param_values().0;
             let words = designation.as_deref().map(|text| s.doc.eval_thread_designation(text, &vals));
-            *series = solidcraft_doc::thread_forms::formless_series(words.as_deref());
+            *series = gensolid_doc::thread_forms::formless_series(words.as_deref());
         }
         *series_from_designation = false;
     }
@@ -2158,7 +2158,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     if let FeatureKind::Hole { thread: Some(_), clearance, .. } = &mut nf.kind {
         *clearance = None;
     }
-    solidcraft_doc::normalise_box_turn(&mut nf.kind).map_err(|e| bad(cmd, e.to_string()))?;
+    gensolid_doc::normalise_box_turn(&mut nf.kind).map_err(|e| bad(cmd, e.to_string()))?;
 
     // A removed pair's id is never given again: `next_pair` can't go down, and every pair's id is
     // a `pair<N>` below it, given once.
@@ -2167,7 +2167,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(bad(cmd, format!("`next_pair` can't go below {was}: a removed pair's id is never given again")));
         }
         let mut seen = std::collections::BTreeSet::new();
-        if let Some(p) = pairs.iter().find(|p| !solidcraft_doc::frame::parse_pair_id(&p.id).is_some_and(|n| n < *next_pair && seen.insert(n))) {
+        if let Some(p) = pairs.iter().find(|p| !gensolid_doc::frame::parse_pair_id(&p.id).is_some_and(|n| n < *next_pair && seen.insert(n))) {
             return Err(bad(cmd, format!("pair id `{}` must be a pair<N> given once, below `next_pair` ({next_pair})", p.id)));
         }
         if let Some(p) = pairs.iter().find(|p| removed_pair_id(&f.kind, &p.id)) {
@@ -2182,7 +2182,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     }
     super::features::normalize_pattern_exclusions(s, &mut nf.kind, nf.component, &s.model.state_before(id), Some(&f.kind), cmd, false)?;
     if let FeatureKind::BodyTransfer { bodies, from, to, transform } = &nf.kind {
-        solidcraft_doc::validate_body_transfer(&s.doc, &solidcraft_doc::plain(bodies), *from, *to, transform)?;
+        gensolid_doc::validate_body_transfer(&s.doc, &gensolid_doc::plain(bodies), *from, *to, transform)?;
         nf.component = *to;
     }
     // Cell Grid refuses what its command refuses: a voronoi field on another shape would be stored
@@ -2228,24 +2228,24 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
         }
         s.flush_deferred_edits();
         let before = s.model.state_before(id);
-        nf.edge_refs = solidcraft_doc::edge_refs(&before, body, &solidcraft_doc::plain(a));
-        nf.edge_names = solidcraft_doc::edge_names_for(&before, body, &solidcraft_doc::plain(a));
+        nf.edge_refs = gensolid_doc::edge_refs(&before, body, &gensolid_doc::plain(a));
+        nf.edge_names = gensolid_doc::edge_names_for(&before, body, &gensolid_doc::plain(a));
     }
     // New or reordered flange edges (or edges re-sent at the same coordinates): their names now, so
     // each edge's own angle and height stay with the edge they were given for.
     if let (FeatureKind::SheetFlange { edges: a, body, .. }, FeatureKind::SheetFlange { edges: b, .. }) = (&nf.kind, &f.kind) {
-        let points = |e: &[solidcraft_doc::FlangeEdge]| e.iter().map(|x| x.point).collect::<Vec<_>>();
+        let points = |e: &[gensolid_doc::FlangeEdge]| e.iter().map(|x| x.point).collect::<Vec<_>>();
         if points(a) != points(b) || sets_path(set, "edges") {
             if unbuilt_before {
                 return Err(picks_past_marker(cmd, &f.name, "picked edges"));
             }
             s.flush_deferred_edits();
-            nf.edge_names = solidcraft_doc::sheet::sheet_edge_names_for(
+            nf.edge_names = gensolid_doc::sheet::sheet_edge_names_for(
                 &s.doc,
                 &s.model.state_before(id),
                 body,
                 nf.component,
-                &solidcraft_doc::plain(&points(a)),
+                &gensolid_doc::plain(&points(a)),
             );
         }
     }
@@ -2260,7 +2260,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             Some(exprs) => {
                 let mut v = [0.0; 3];
                 for (slot, e) in v.iter_mut().zip(exprs.iter()) {
-                    *slot = s.doc.eval(e, solidcraft_doc::expr::Kind::Length).map_err(|err| bad(cmd, format!("`at`: {err}")))?;
+                    *slot = s.doc.eval(e, gensolid_doc::expr::Kind::Length).map_err(|err| bad(cmd, format!("`at`: {err}")))?;
                 }
                 v.into()
             }
@@ -2274,12 +2274,12 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             (false, false) => nf.participants.clone(),
         };
         let st = s.model.state_before(id);
-        let face = solidcraft_doc::hole_direction_at(&st, spot, &scope);
-        *direction = solidcraft_doc::dir_expr(face.ok_or_else(|| bad(cmd, "no face at the hole's position, so it has no normal to drill along"))?);
+        let face = gensolid_doc::hole_direction_at(&st, spot, &scope);
+        *direction = gensolid_doc::dir_expr(face.ok_or_else(|| bad(cmd, "no face at the hole's position, so it has no normal to drill along"))?);
     }
     // New reference edges for a hole (#37), or reference edges re-sent: the names of the edges there now.
     if let (FeatureKind::Hole { references: a, position, .. }, FeatureKind::Hole { references: b, .. }) = (&nf.kind, &f.kind) {
-        let edges = |r: &[solidcraft_doc::HoleReference]| r.iter().map(|x| x.edge.0).collect::<Vec<_>>();
+        let edges = |r: &[gensolid_doc::HoleReference]| r.iter().map(|x| x.edge.0).collect::<Vec<_>>();
         if edges(a) != edges(b) || sets_path(set, "references") {
             if a.is_empty() {
                 nf.edge_names.clear();
@@ -2287,7 +2287,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
                 return Err(picks_past_marker(cmd, &f.name, "reference edges"));
             } else {
                 s.flush_deferred_edits();
-                nf.edge_names = solidcraft_doc::hole_reference::reference_edge_names(&s.model.state_before(id), position.0, &edges(a));
+                nf.edge_names = gensolid_doc::hole_reference::reference_edge_names(&s.model.state_before(id), position.0, &edges(a));
             }
         }
     }
@@ -2296,7 +2296,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     if let (FeatureKind::Cylinder { references: a, base, .. }, FeatureKind::Cylinder { references: b, .. })
     | (FeatureKind::Cone { references: a, base, .. }, FeatureKind::Cone { references: b, .. }) = (&nf.kind, &f.kind)
     {
-        let edges = |r: &[solidcraft_doc::HoleReference]| r.iter().map(|x| x.edge.0).collect::<Vec<_>>();
+        let edges = |r: &[gensolid_doc::HoleReference]| r.iter().map(|x| x.edge.0).collect::<Vec<_>>();
         if edges(a) != edges(b) || sets_path(set, "references") {
             if a.is_empty() {
                 nf.edge_names.clear();
@@ -2304,7 +2304,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
                 return Err(picks_past_marker(cmd, &f.name, "reference edges"));
             } else {
                 s.flush_deferred_edits();
-                nf.edge_names = solidcraft_doc::hole_reference::cylinder_edge_names(&s.model.state_before(id), base, a);
+                nf.edge_names = gensolid_doc::hole_reference::cylinder_edge_names(&s.model.state_before(id), base, a);
             }
         }
     }
@@ -2320,7 +2320,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(picks_past_marker(cmd, &f.name, "bend edges"));
         } else {
             s.flush_deferred_edits();
-            nf.edge_names = solidcraft_doc::sheet::bend_edge_names(&s.model.state_before(id), body, &solidcraft_doc::plain(a));
+            nf.edge_names = gensolid_doc::sheet::bend_edge_names(&s.model.state_before(id), body, &gensolid_doc::plain(a));
         }
     }
     // Profiles picked by index or point are kept by their curves, as when the feature was made.
@@ -2329,7 +2329,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
         s.flush_deferred_edits();
         let st = s.model.state();
         let unbuilt_sketch = nf.kind.profile_sels().into_iter().any(|(sketch, sel)| {
-            !matches!(sel, solidcraft_doc::ProfileSel::All)
+            !matches!(sel, gensolid_doc::ProfileSel::All)
                 && !old_profiles.iter().any(|(old_sk, old_sel)| *old_sk == sketch && *old_sel == sel)
                 && st.sketch(sketch).is_none()
                 && s.doc.feature_index(sketch).is_some_and(|si| s.doc.marker.is_some_and(|m| si >= m))
@@ -2387,7 +2387,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(picks_past_marker(cmd, &f.name, "picked faces"));
         } else {
             s.flush_deferred_edits();
-            nf.face_names = solidcraft_doc::face_point_names(&s.doc, &s.model.state_before(id), &nf.kind, nf.component)?;
+            nf.face_names = gensolid_doc::face_point_names(&s.doc, &s.model.state_before(id), &nf.kind, nf.component)?;
             nf.plain_face_names = false;
         }
     }
@@ -2428,7 +2428,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // A one-sided extrude made symmetric remembers the way it went, so what was picked on its
     // start cap is still found on the cap facing the same way.
-    solidcraft_doc::keep_one_sided_direction(&s.model, &f, &mut nf);
+    gensolid_doc::keep_one_sided_direction(&s.model, &f, &mut nf);
     let copy_sources = super::features::copy_sources_of(&nf.kind);
     let previous_copy_sources: std::collections::HashMap<String, String> = if copy_sources.is_some() {
         super::features::copy_sources_of(&f.kind)
@@ -2442,8 +2442,8 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
     let mut capture_edited = false;
     if let (FeatureKind::CapturePosition { joints: old_joints, .. }, FeatureKind::CapturePosition { moves, joints }) = (&f.kind, &nf.kind) {
         capture_edited = true;
-        if moves.len() > solidcraft_doc::MAX_PLACEMENTS {
-            return Err(bad(cmd, format!("too many moves (at most {})", solidcraft_doc::MAX_PLACEMENTS)));
+        if moves.len() > gensolid_doc::MAX_PLACEMENTS {
+            return Err(bad(cmd, format!("too many moves (at most {})", gensolid_doc::MAX_PLACEMENTS)));
         }
         if joints.len() > 10_000 {
             return Err(bad(cmd, "too many joints (at most 10000)"));
@@ -2454,13 +2454,13 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
                 return Err(bad(cmd, format!("no occurrence `{}`", m.occurrence)));
             }
             if let Some(path) = &m.path {
-                if path.len() > solidcraft_doc::MAX_PLACEMENT_DEPTH + 1 || path.last() != Some(&m.occurrence) {
+                if path.len() > gensolid_doc::MAX_PLACEMENT_DEPTH + 1 || path.last() != Some(&m.occurrence) {
                     return Err(bad(cmd, "invalid occurrence path"));
                 }
                 s.occurrence_placement(path).map_err(|e| bad(cmd, e.to_string()))?;
             }
             if let Some(rot) = &m.rotation
-                && (!solidcraft_doc::is_placement(rot) || rot[3][..3].iter().any(|v| v.abs() >= 1e-9))
+                && (!gensolid_doc::is_placement(rot) || rot[3][..3].iter().any(|v| v.abs() >= 1e-9))
             {
                 return Err(bad(cmd, "invalid rotation matrix"));
             }
@@ -2475,7 +2475,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             let Some(dj) = s.doc.assembly.joints.iter().find(|dj| dj.id == cj.joint) else {
                 return Err(bad(cmd, format!("no joint `{}`", cj.joint)));
             };
-            if dj.kind == solidcraft_doc::joints::JointKind::Rigid {
+            if dj.kind == gensolid_doc::joints::JointKind::Rigid {
                 return Err(bad(cmd, format!("joint `{}` is rigid", dj.name)));
             }
             if cj.values.len() > 64 || cj.exprs.len() > 64 {
@@ -2487,7 +2487,7 @@ fn edit_feature(s: &mut Session, p: &Value) -> Result<Value> {
             if cj.exprs.iter().flatten().any(|e| e.trim().is_empty() || e.len() > 4096) {
                 return Err(bad(cmd, "joint expressions must be non-empty and at most 4096 characters"));
             }
-            solidcraft_doc::eval_captured_joint(&s.doc, &vals, cj).map_err(|e| bad(cmd, e.to_string()))?;
+            gensolid_doc::eval_captured_joint(&s.doc, &vals, cj).map_err(|e| bad(cmd, e.to_string()))?;
         }
         let new_joints: std::collections::BTreeSet<u64> = joints.iter().map(|cj| cj.joint).collect();
         for cj in old_joints {
@@ -2598,7 +2598,7 @@ pub(super) fn selection_item(s: &Session, value: Value) -> Result<Sel> {
     let (index, point) = match (index, point) {
         (Some(index), None) => {
             let point = if face {
-                solidcraft_doc::naming::face_spot(b, index).map(|spot| spot.point)
+                gensolid_doc::naming::face_spot(b, index).map(|spot| spot.point)
             } else {
                 let mesh = b.mesh();
                 mesh.edges.get(index).and_then(|edge| match edge.as_slice() {
@@ -2612,7 +2612,7 @@ pub(super) fn selection_item(s: &Session, value: Value) -> Result<Sel> {
         }
         (None, Some(point)) if point.is_finite() => {
             let index = if face {
-                solidcraft_doc::appearance::face_index_at(b, point)
+                gensolid_doc::appearance::face_index_at(b, point)
             } else {
                 let mesh = b.mesh();
                 mesh.edges
@@ -2621,7 +2621,7 @@ pub(super) fn selection_item(s: &Session, value: Value) -> Result<Sel> {
                     .filter_map(|(index, edge)| {
                         let distance =
                             edge.windows(2).filter_map(|w| Some(point.dist_to_segment(*w.first()?, *w.get(1)?))).fold(f64::INFINITY, f64::min);
-                        (distance <= solidcraft_doc::appearance::pick_tolerance(b)).then_some((index, distance))
+                        (distance <= gensolid_doc::appearance::pick_tolerance(b)).then_some((index, distance))
                     })
                     .min_by(|(_, a), (_, b)| a.total_cmp(b))
                     .map(|(index, _)| index)
@@ -2653,7 +2653,7 @@ pub(super) fn select_set(s: &mut Session, p: &Value) -> Result<Value> {
     let mut sel: Vec<Sel> = Vec::new();
     // The world's body names, read at the first item that names a body and then looked up, not
     // searched, per item (searching cost items × bodies). Nothing changes the session in the loop.
-    let world: std::cell::OnceCell<Arc<solidcraft_doc::ModelState>> = std::cell::OnceCell::new();
+    let world: std::cell::OnceCell<Arc<gensolid_doc::ModelState>> = std::cell::OnceCell::new();
     let names: std::cell::OnceCell<std::collections::HashSet<&str>> = std::cell::OnceCell::new();
     for it in items {
         let one = selection_item(s, it)?;
@@ -2684,7 +2684,7 @@ pub(super) fn select_set(s: &mut Session, p: &Value) -> Result<Value> {
         if let Sel::Drawing { drawing, object } = &one
             && !s.selectable_in_drawing(*drawing, *object)
         {
-            let object = solidcraft_doc::ids::encode(*object);
+            let object = gensolid_doc::ids::encode(*object);
             return Err(bad("select.set", format!("the drawing open has no selectable object {object}")));
         }
         sel.push(one);
@@ -2848,7 +2848,7 @@ fn select_sharp_edges(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(CMD, "`angle_deg` must be 1…179 degrees"));
     }
     let state = s.world_state()?;
-    let bodies: Vec<&solidcraft_doc::ModelBody> = match request.body.as_deref() {
+    let bodies: Vec<&gensolid_doc::ModelBody> = match request.body.as_deref() {
         Some(name) => {
             let body = state.body(name).ok_or_else(|| bad(CMD, format!("no body `{name}`")))?;
             if body.body.is_mesh() {
@@ -3260,7 +3260,7 @@ fn select_boundary(s: &mut Session, p: &Value) -> Result<Value> {
 /// followed by the next use round its face's loop; where that edge is inside the set, the walk
 /// crosses to the edge's other use and goes on round that face's loop. So two loops that only
 /// meet at a vertex are two walks. `uses` holds every use of an edge in the set's loops.
-fn boundary_walks(record: &solidcraft_kernel::api::record::brep::Brep, uses: &BTreeMap<usize, Vec<(usize, usize, usize)>>) -> Vec<Vec<usize>> {
+fn boundary_walks(record: &gensolid_kernel::api::record::brep::Brep, uses: &BTreeMap<usize, Vec<(usize, usize, usize)>>) -> Vec<Vec<usize>> {
     let loop_of = |f: usize, l: usize| match record.faces.get(f).and_then(|face| face.loops.get(l)) {
         Some(Loop::Edges { edges }) => edges.as_slice(),
         _ => &[],
@@ -3309,8 +3309,8 @@ fn boundary_walks(record: &solidcraft_kernel::api::record::brep::Brep, uses: &BT
 /// is true, body patterns that newly leave out a source body they copied before are reported too
 /// (so a timeline reorder cannot silently drop pattern copies with a warning and zero errors).
 pub(super) fn newly_broken(
-    before: &solidcraft_doc::Model,
-    after: &solidcraft_doc::Model,
+    before: &gensolid_doc::Model,
+    after: &gensolid_doc::Model,
     include_left_out: &dyn Fn(u64) -> bool,
 ) -> Vec<(String, String)> {
     after
@@ -3342,29 +3342,29 @@ pub(super) fn newly_broken(
 /// that only show at the end of the timeline (#3471). A change that leaves them the same inputs
 /// needs no such evaluation ([`only_constraints_changed`]).
 pub(super) fn newly_broken_in_history(
-    before_doc: &solidcraft_doc::Document,
-    before: &solidcraft_doc::Model,
-    after_doc: &solidcraft_doc::Document,
-    after: &solidcraft_doc::Model,
+    before_doc: &gensolid_doc::Document,
+    before: &gensolid_doc::Model,
+    after_doc: &gensolid_doc::Document,
+    after: &gensolid_doc::Model,
 ) -> Vec<(String, String)> {
     newly_broken_in_history_with_left_out(before_doc, before, after_doc, after, false)
 }
 
 fn newly_broken_in_history_with_left_out(
-    before_doc: &solidcraft_doc::Document,
-    before: &solidcraft_doc::Model,
-    after_doc: &solidcraft_doc::Document,
-    after: &solidcraft_doc::Model,
+    before_doc: &gensolid_doc::Document,
+    before: &gensolid_doc::Model,
+    after_doc: &gensolid_doc::Document,
+    after: &gensolid_doc::Model,
     include_left_out: bool,
 ) -> Vec<(String, String)> {
     // An Endplate Connector's empty name slots are the ends it skips (saying so) and the face
     // plates it hasn't, not copies a pattern dropped.
     let include_left_out =
-        |id: u64| include_left_out && !after_doc.feature(id).is_some_and(|f| matches!(f.kind, solidcraft_doc::FeatureKind::FrameEndPlate { .. }));
+        |id: u64| include_left_out && !after_doc.feature(id).is_some_and(|f| matches!(f.kind, gensolid_doc::FeatureKind::FrameEndPlate { .. }));
     if (before_doc.marker.is_none() && after_doc.marker.is_none()) || only_constraints_changed(before_doc, before, after_doc, after) {
         return newly_broken(before, after, &include_left_out);
     }
-    let whole = |doc: &solidcraft_doc::Document, model: &solidcraft_doc::Model| {
+    let whole = |doc: &gensolid_doc::Document, model: &gensolid_doc::Model| {
         let mut doc = doc.clone();
         doc.marker = None;
         // A copy keeps nothing on its own: it keeps what the model keeps, so a delete checked
@@ -3390,12 +3390,12 @@ fn newly_broken_in_history_with_left_out(
 /// from the same inputs, so evaluating the whole history twice would find nothing new (#7253):
 /// deleting one dimension of a sketch with a long rolled-back history after it took minutes.
 fn only_constraints_changed(
-    before_doc: &solidcraft_doc::Document,
-    before: &solidcraft_doc::Model,
-    after_doc: &solidcraft_doc::Document,
-    after: &solidcraft_doc::Model,
+    before_doc: &gensolid_doc::Document,
+    before: &gensolid_doc::Model,
+    after_doc: &gensolid_doc::Document,
+    after: &gensolid_doc::Model,
 ) -> bool {
-    let without_constraints = |doc: &solidcraft_doc::Document| {
+    let without_constraints = |doc: &gensolid_doc::Document| {
         let mut doc = doc.clone();
         for f in &mut doc.features {
             if let FeatureKind::Sketch { sketch, .. } = &mut f.kind {
@@ -3413,7 +3413,7 @@ fn only_constraints_changed(
         return false;
     }
     // What a later feature reads of a sketch: the solved geometry, its plane, profiles and ends.
-    let solved = |model: &solidcraft_doc::Model, id: u64| {
+    let solved = |model: &gensolid_doc::Model, id: u64| {
         let r = model.result(id).filter(|r| !r.skipped && r.error.is_none())?;
         let s = r.state.sketch(id)?;
         let mut sketch = s.sketch.clone();
@@ -3533,7 +3533,7 @@ fn active_param(p: &Value, cmd: &str) -> Result<Option<bool>> {
 /// With `active` given, put the history marker of the reordered `next` so the `moving` features
 /// are active (before it) or rolled back (behind it) while every other feature keeps its state, in
 /// the same step as the move. Refused when `position` puts them on the other side of it.
-fn place_marker(s: &Session, next: &mut solidcraft_doc::Document, moving: &[u64], active: Option<bool>, cmd: &str) -> Result<()> {
+fn place_marker(s: &Session, next: &mut gensolid_doc::Document, moving: &[u64], active: Option<bool>, cmd: &str) -> Result<()> {
     let Some(active) = active else { return Ok(()) };
     let n = s.doc.features.len();
     let was_active: std::collections::BTreeSet<u64> = s.doc.features.iter().take(s.doc.marker.unwrap_or(n)).map(|feature| feature.id).collect();
@@ -3569,13 +3569,13 @@ fn reorder_many(s: &mut Session, p: &Value) -> Result<Value> {
 /// (none when neither the order nor the history marker changed), for the caller to keep (#6186).
 fn reorder_features(
     s: &Session,
-    mut next: solidcraft_doc::Document,
+    mut next: gensolid_doc::Document,
     ids: &[u64],
     slot: usize,
     active: Option<bool>,
     allow_errors: bool,
     cmd: &str,
-) -> Result<(solidcraft_doc::Document, Vec<u64>, Vec<(String, String)>, Option<solidcraft_doc::Model>)> {
+) -> Result<(gensolid_doc::Document, Vec<u64>, Vec<(String, String)>, Option<gensolid_doc::Model>)> {
     let n = next.features.len();
     let slot = slot.min(n);
     let selected: std::collections::BTreeSet<u64> = ids.iter().copied().collect();
@@ -3662,7 +3662,7 @@ fn edge_of_key(key: &str) -> Option<&str> {
     matches!(named, "angle" | "height").then_some(edge)
 }
 
-fn input_keys(kind: &FeatureKind, edge_names: &[String]) -> Vec<(String, solidcraft_doc::expr::Kind)> {
+fn input_keys(kind: &FeatureKind, edge_names: &[String]) -> Vec<(String, gensolid_doc::expr::Kind)> {
     let mut keys: Vec<_> = kind.inputs().into_iter().map(|(label, _, unit)| (label.to_string(), unit)).collect();
     if let FeatureKind::Hole { references, .. } | FeatureKind::Cylinder { references, .. } | FeatureKind::Cone { references, .. } = kind {
         // The walk emits each distance, then the two offsets for a circular reference.
@@ -3679,7 +3679,7 @@ fn input_keys(kind: &FeatureKind, edge_names: &[String]) -> Vec<(String, solidcr
     // Rotation labels repeat across groups. Key each to its path and unordered line set, also
     // in the canonical flat form, so deleting an earlier group cannot take the survivor's name.
     if let FeatureKind::FrameMember { path_sketch, .. } = kind {
-        let mut rotations = solidcraft_doc::frame::member_groups(kind).into_iter().filter(|g| g.angle.is_some()).map(|mut g| {
+        let mut rotations = gensolid_doc::frame::member_groups(kind).into_iter().filter(|g| g.angle.is_some()).map(|mut g| {
             g.lines.sort();
             format!("frame.member.rotation.{path_sketch:?}.{:?}", g.lines)
         });
@@ -3713,22 +3713,22 @@ fn input_keys(kind: &FeatureKind, edge_names: &[String]) -> Vec<(String, solidcr
             *key = "fillet.radius".into();
         }
         match style {
-            solidcraft_doc::FilletStyle::Variable { mid, .. } => {
+            gensolid_doc::FilletStyle::Variable { mid, .. } => {
                 for ((key, _), (position, _)) in keys.iter_mut().skip(2).zip(mid) {
                     *key = format!("fillet.mid.{}", position.to_bits());
                 }
             }
-            solidcraft_doc::FilletStyle::Spline { .. } => {
+            gensolid_doc::FilletStyle::Spline { .. } => {
                 for (i, (key, _)) in keys.iter_mut().enumerate().skip(1) {
                     *key = format!("fillet.control.{i}");
                 }
             }
-            solidcraft_doc::FilletStyle::TwoDistance { .. } => {
+            gensolid_doc::FilletStyle::TwoDistance { .. } => {
                 if let Some((key, _)) = keys.get_mut(1) {
                     *key = "fillet.distance2".into();
                 }
             }
-            solidcraft_doc::FilletStyle::Constant | solidcraft_doc::FilletStyle::Chord | solidcraft_doc::FilletStyle::Curvature => {}
+            gensolid_doc::FilletStyle::Constant | gensolid_doc::FilletStyle::Chord | gensolid_doc::FilletStyle::Curvature => {}
         }
     }
     // Every segment's angle and height has the same label ("Segment angle", "Segment height"), so
@@ -3797,7 +3797,7 @@ fn input_keys(kind: &FeatureKind, edge_names: &[String]) -> Vec<(String, solidcr
 /// Whether [`matching_input_names`] resolves missing edge names of `f` against the model before
 /// it, which in a deferred batch run must first evaluate the edits before it.
 fn input_names_read_model(f: &Feature) -> bool {
-    let missing = |refs: &[solidcraft_doc::HoleReference]| (0..refs.len()).any(|i| f.edge_names.get(i).is_none_or(String::is_empty));
+    let missing = |refs: &[gensolid_doc::HoleReference]| (0..refs.len()).any(|i| f.edge_names.get(i).is_none_or(String::is_empty));
     match &f.kind {
         FeatureKind::SheetFlange { .. } => f.edge_names.is_empty(),
         FeatureKind::Hole { references, .. } | FeatureKind::Cylinder { references, .. } | FeatureKind::Cone { references, .. } => missing(references),
@@ -3809,19 +3809,19 @@ fn input_names_read_model(f: &Feature) -> bool {
 pub(super) fn matching_input_names(s: &Session, old: &Feature, new: &Feature) -> Vec<String> {
     // Older designs can have reference picks without stored edge names. Resolve the missing
     // names against the same model as the edit so both sides identify the edge the same way.
-    let edge_names = |f: &solidcraft_doc::Feature| -> Vec<String> {
-        let missing = |refs: &[solidcraft_doc::HoleReference]| (0..refs.len()).any(|i| f.edge_names.get(i).is_none_or(String::is_empty));
+    let edge_names = |f: &gensolid_doc::Feature| -> Vec<String> {
+        let missing = |refs: &[gensolid_doc::HoleReference]| (0..refs.len()).any(|i| f.edge_names.get(i).is_none_or(String::is_empty));
         let mut resolved = match &f.kind {
             FeatureKind::SheetFlange { edges, body, .. } if f.edge_names.is_empty() => {
                 let points: Vec<_> = edges.iter().map(|e| e.point.0).collect();
-                return solidcraft_doc::sheet::sheet_edge_names_for(&s.doc, &s.model.state_before(old.id), body, f.component, &points);
+                return gensolid_doc::sheet::sheet_edge_names_for(&s.doc, &s.model.state_before(old.id), body, f.component, &points);
             }
             FeatureKind::Hole { references, position, .. } if missing(references) => {
                 let points: Vec<_> = references.iter().map(|reference| reference.edge.0).collect();
-                solidcraft_doc::hole_reference::reference_edge_names(&s.model.state_before(old.id), position.0, &points)
+                gensolid_doc::hole_reference::reference_edge_names(&s.model.state_before(old.id), position.0, &points)
             }
             FeatureKind::Cylinder { references, base, .. } | FeatureKind::Cone { references, base, .. } if missing(references) => {
-                solidcraft_doc::hole_reference::cylinder_edge_names(&s.model.state_before(old.id), base, references)
+                gensolid_doc::hole_reference::cylinder_edge_names(&s.model.state_before(old.id), base, references)
             }
             _ => return f.edge_names.clone(),
         };
@@ -3942,7 +3942,7 @@ pub(super) fn matching_input_names(s: &Session, old: &Feature, new: &Feature) ->
 /// `new`'s names must already follow `new`'s picks as they are before the references come back.
 fn keep_object_refs(old: &Feature, new: &mut Feature, given: [bool; 3]) {
     let same =
-        |x: Option<solidcraft_doc::FacePick>, y: Option<solidcraft_doc::FacePick>| matches!((x, y), (Some(x), Some(y)) if x.0.dist(y.0) < 1e-6);
+        |x: Option<gensolid_doc::FacePick>, y: Option<gensolid_doc::FacePick>| matches!((x, y), (Some(x), Some(y)) if x.0.dist(y.0) < 1e-6);
     match (&old.kind, &mut new.kind) {
         (FeatureKind::Extrude { extent: a, .. }, FeatureKind::Extrude { extent: b, .. }) => {
             let named = b.named_picks();
@@ -4003,7 +4003,7 @@ fn keep_from_level_on_the_same_face(s: &Session, before: &Feature, after: &mut F
         return;
     };
     let to_removed = was.to.is_some() && matches!(&after.kind, FeatureKind::Extrude { extent, .. } if extent.to.is_none());
-    let keep = was.from_level && !to_removed && solidcraft_doc::same_extrude_from_face(&s.doc, &s.model.state_before(before.id), before, after);
+    let keep = was.from_level && !to_removed && gensolid_doc::same_extrude_from_face(&s.doc, &s.model.state_before(before.id), before, after);
     if let FeatureKind::Extrude { extent, .. } = &mut after.kind {
         extent.from_level = keep;
     }
@@ -4021,7 +4021,7 @@ fn keep_to_snapped_face_on_the_same_pick(before: &Feature, after: &mut Feature) 
 /// Keep an older curved start through edits that keep the same From face.
 fn keep_from_curved_level_on_the_same_face(s: &Session, before: &Feature, after: &mut Feature) {
     let FeatureKind::Extrude { extent: was, .. } = &before.kind else { return };
-    let keep = was.from_curved_level && solidcraft_doc::same_extrude_from_face(&s.doc, &s.model.state_before(before.id), before, after);
+    let keep = was.from_curved_level && gensolid_doc::same_extrude_from_face(&s.doc, &s.model.state_before(before.id), before, after);
     if let FeatureKind::Extrude { extent, .. } = &mut after.kind {
         extent.from_curved_level = keep;
     }
@@ -4050,7 +4050,7 @@ fn keep_pick_clamped_for_the_same_picks(before: &Feature, after: &mut Feature) {
 /// none of its pairs' now)? Stored references to that tube must not find another one.
 fn removed_pair_id(old: &FeatureKind, id: &str) -> bool {
     let FeatureKind::FrameMember { next_pair, pairs, .. } = old else { return false };
-    solidcraft_doc::frame::parse_pair_id(id).is_some_and(|n| n < *next_pair) && !pairs.iter().any(|p| p.id == id)
+    gensolid_doc::frame::parse_pair_id(id).is_some_and(|n| n < *next_pair) && !pairs.iter().any(|p| p.id == id)
 }
 
 fn removed_pair_message(id: &str) -> String {
@@ -4058,7 +4058,7 @@ fn removed_pair_message(id: &str) -> String {
 }
 
 /// `corners`' members named by the frame's own name (`own`) saved without it; one of another frame refused.
-fn own_corner_members(corners: &mut [solidcraft_doc::frame::CornerOverride], own: &str) -> std::result::Result<(), &'static str> {
+fn own_corner_members(corners: &mut [gensolid_doc::frame::CornerOverride], own: &str) -> std::result::Result<(), &'static str> {
     for m in corners.iter_mut().flat_map(|c| &mut c.members) {
         match &m.feature {
             Some(n) if *n == own => m.feature = None,
@@ -4078,7 +4078,7 @@ fn member_group_name(kind: &FeatureKind, line: &str) -> Option<String> {
     {
         return body_name.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(str::to_string);
     }
-    let groups = solidcraft_doc::frame::member_groups(kind);
+    let groups = gensolid_doc::frame::member_groups(kind);
     let group = groups.iter().find(|g| g.lines.is_empty() || g.lines.iter().any(|l| l == line))?;
     group.body_name.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(str::to_string)
 }
@@ -4181,10 +4181,10 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         && matches!(cid, "solid.extrude" | "surface.extrude")
         && let Some(parameters) = params.as_object_mut()
     {
-        let convention = if extent.direction == solidcraft_doc::Direction::Symmetric {
+        let convention = if extent.direction == gensolid_doc::Direction::Symmetric {
             extent.convention
         } else {
-            solidcraft_doc::ExtrudeConvention::TotalDistance
+            gensolid_doc::ExtrudeConvention::TotalDistance
         };
         parameters.entry("convention").or_insert_with(|| json!(convention));
     }
@@ -4284,7 +4284,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         _ => None,
     };
     if let Some(continuity) = stored_continuity
-        && continuity != [solidcraft_kernel::Continuity::G0; 2]
+        && continuity != [gensolid_kernel::Continuity::G0; 2]
         && let Some(parameters) = params.as_object_mut()
     {
         parameters.entry("continuity").or_insert_with(|| json!(continuity));
@@ -4310,7 +4310,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     };
     if let Some((connectors, leave)) = stored {
         let keep_connectors = !connectors.is_empty() && params.get("connectors").is_none();
-        let keep_leave = solidcraft_doc::LoftEndLeave::any_set(&leave) && params.get("leave").is_none();
+        let keep_leave = gensolid_doc::LoftEndLeave::any_set(&leave) && params.get("leave").is_none();
         if keep_connectors || keep_leave {
             // The sections the redefine gives, read as the command reads them (on a copy: a face
             // section adds its sketch).
@@ -4345,7 +4345,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
             }
             if let Some(parameters) = params.as_object_mut() {
                 if keep_connectors {
-                    let points: Vec<&Vec<solidcraft_doc::LoftConnectorPoint>> = connectors.iter().map(|c| &c.points).collect();
+                    let points: Vec<&Vec<gensolid_doc::LoftConnectorPoint>> = connectors.iter().map(|c| &c.points).collect();
                     parameters.insert("connectors".into(), json!(points));
                 }
                 if keep_leave {
@@ -4433,7 +4433,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     // that frame, as `hole_with` reads it.
     let sent_to = |to: cad_values::Vec3, in_component: bool| {
         if in_component && crate::frames::mapped() {
-            solidcraft_doc::mat_inverse(&s.active_component_frame()).map(|inverse| solidcraft_doc::apply_point(&inverse, to))
+            gensolid_doc::mat_inverse(&s.active_component_frame()).map(|inverse| gensolid_doc::apply_point(&inverse, to))
         } else {
             Some(to)
         }
@@ -4470,7 +4470,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // The Hole window has no depth origin yet: an edit that gives none keeps a hole measured from
     // its position (#21556).
-    if let FeatureKind::Hole { measure_from: solidcraft_doc::HoleMeasure::Position, .. } = &old.kind
+    if let FeatureKind::Hole { measure_from: gensolid_doc::HoleMeasure::Position, .. } = &old.kind
         && cid == "solid.hole"
         && let Some(parameters) = params.as_object_mut()
     {
@@ -4501,7 +4501,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         FeatureKind::Hole { saved_drill_for: Some(size), diameter, thread, auto_thread_diameter, .. } if cid == "solid.hole" => {
             let vals = s.doc.param_values().0;
             let read = |t: &str| super::threads::tapped_thread(&s.doc.eval_thread_designation(t, &vals)).ok();
-            let length = solidcraft_doc::expr::Kind::Length;
+            let length = gensolid_doc::expr::Kind::Length;
             let mm = |e: &str| s.doc.eval(&s.doc.with_design_unit(e, length), length).ok();
             let given = params.get("thread").and_then(Value::as_str).map(str::trim);
             let same_size = given.and_then(read).is_some_and(|t| t.designation == *size);
@@ -4541,7 +4541,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(id) = named.find(|id| removed_pair_id(&old.kind, id)) {
             return Err(bad(cmd, removed_pair_message(id)));
         }
-        let past_ids = pairs.iter().filter_map(|p| solidcraft_doc::frame::parse_pair_id(&p.id)).max().map_or(0, |n| n.saturating_add(1));
+        let past_ids = pairs.iter().filter_map(|p| gensolid_doc::frame::parse_pair_id(&p.id)).max().map_or(0, |n| n.saturating_add(1));
         let given = match parameters.get("next_pair") {
             None | Some(Value::Null) => Some(0),
             // Anything else is `frame.member`'s to refuse.
@@ -4635,7 +4635,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         trial.active_occurrence_path = (!face.author_path.is_empty()).then(|| face.author_path.clone());
     }
     if let FeatureKind::FramePlate { plane, .. } = &old.kind
-        && let Some(anchor) = solidcraft_doc::face_anchor::plane_face_anchor(plane)
+        && let Some(anchor) = gensolid_doc::face_anchor::plane_face_anchor(plane)
     {
         trial.active_occurrence_path = (!anchor.author_path.is_empty()).then(|| anchor.author_path.clone());
     }
@@ -4732,16 +4732,16 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     // before the hole, stays the old position (and its expressions).
     if let (
         FeatureKind::Hole {
-            position: was, at: was_at, direction: was_dir, measure_from: solidcraft_doc::HoleMeasure::Position, points: None, ..
+            position: was, at: was_at, direction: was_dir, measure_from: gensolid_doc::HoleMeasure::Position, points: None, ..
         },
-        FeatureKind::Hole { position, at, measure_from: solidcraft_doc::HoleMeasure::Position, points: None, references, .. },
+        FeatureKind::Hole { position, at, measure_from: gensolid_doc::HoleMeasure::Position, points: None, references, .. },
     ) = (&old.kind, &mut new.kind)
         && references.is_empty()
-        && let Some(dir) = solidcraft_doc::literal_dir(was_dir)
+        && let Some(dir) = gensolid_doc::literal_dir(was_dir)
     {
         let now = s.model.state();
         let is_entry = [&model_before, &now].into_iter().any(|st| {
-            let (a, b) = (solidcraft_doc::hole_start(st, &old, was.0, dir), position.0);
+            let (a, b) = (gensolid_doc::hole_start(st, &old, was.0, dir), position.0);
             (a.x - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4 && (a.z - b.z).abs() < 1e-4
         });
         if is_entry {
@@ -4803,7 +4803,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     keep_scale_thread_records(&old, &mut new);
     keep_pick_clamped_for_the_same_picks(&old, &mut new);
     keep_to_snapped_face_on_the_same_pick(&old, &mut new);
-    solidcraft_doc::keep_one_sided_direction(&s.model, &old, &mut new);
+    gensolid_doc::keep_one_sided_direction(&s.model, &old, &mut new);
     // An old design's Through All keeps the side Direction names through an edit that stays
     // Through All, so the window's preview and arrow show the material that was there (#13198).
     if let (FeatureKind::Extrude { extent: before, .. }, FeatureKind::Extrude { extent: after, .. }) = (&old.kind, &mut new.kind) {
@@ -4838,13 +4838,13 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     if let (FeatureKind::SheetFlange { corners, .. }, Some(mut saved)) = (&mut new.kind, flange_corners) {
         if s.doc.units.trim() != "mm" {
             for corner in &mut saved {
-                if corner.kind == solidcraft_doc::CornerJoinKind::PartialOverlap
+                if corner.kind == gensolid_doc::CornerJoinKind::PartialOverlap
                     && let Some(overlap) = &mut corner.overlap
                 {
-                    *overlap = s.doc.with_design_unit(overlap, solidcraft_doc::expr::Kind::Length).into();
+                    *overlap = s.doc.with_design_unit(overlap, gensolid_doc::expr::Kind::Length).into();
                 }
                 if let Some(gap) = &mut corner.gap {
-                    *gap = s.doc.with_design_unit(gap, solidcraft_doc::expr::Kind::Length).into();
+                    *gap = s.doc.with_design_unit(gap, gensolid_doc::expr::Kind::Length).into();
                 }
             }
         }
@@ -4872,7 +4872,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
     // body's is (#4957), so no other cap is given it and what was set on it stays behind.
     let cap_names = match (&old.kind, &new.kind) {
         (FeatureKind::FrameEndCap { ends: before, .. }, FeatureKind::FrameEndCap { ends: after, .. }) => {
-            let key = |e: &solidcraft_doc::end_cap::End| (e.member.clone(), super::sketch::face::anchor(&e.plane).map(|a| a.target.key()));
+            let key = |e: &gensolid_doc::end_cap::End| (e.member.clone(), super::sketch::face::anchor(&e.plane).map(|a| a.target.key()));
             let names = after
                 .iter()
                 .map(|e| before.iter().position(|b| key(b) == key(e)).and_then(|i| old.body_names.get(i)).cloned().unwrap_or_default())
@@ -4891,7 +4891,7 @@ fn redefine(s: &mut Session, p: &Value) -> Result<Value> {
         trial.doc_mut().reserved_body_names.extend(removed.iter().cloned());
     }
     let left_frame = new.profile_frame;
-    let new_cuts = solidcraft_doc::keeps_removed_material(&new.kind);
+    let new_cuts = gensolid_doc::keeps_removed_material(&new.kind);
     // An edit that leaves `keep_removed` out keeps the feature's own, while it still cuts.
     let keep_removed = if params.get("keep_removed").is_some_and(|v| !v.is_null()) { new.keep_removed } else { old.keep_removed && new_cuts };
     if let Some(slot) = trial.doc_mut().feature_mut(id) {
@@ -5103,7 +5103,7 @@ fn keep_end_plate_ends(
         .map(|(_, p)| p.get("number").is_some_and(|n| !n.is_null()))
         .collect();
     let given = |k: usize| given.get(k).copied().unwrap_or(false);
-    let key = |e: &solidcraft_doc::end_plate::End| (e.member.clone(), super::sketch::face::anchor(&e.plane).map(|a| a.target.key()));
+    let key = |e: &gensolid_doc::end_plate::End| (e.member.clone(), super::sketch::face::anchor(&e.plane).map(|a| a.target.key()));
     let matched: Vec<Option<usize>> = after.iter().map(|e| before.iter().position(|b| key(b) == key(e))).collect();
     // Past the numbers of removed ends too, whose names are kept back.
     let prefix = format!("{mark}.");

@@ -1,6 +1,6 @@
-use super::{CUSTOM, ExportUi, FilmcraftApp, FrameKey, Scaling, Target, Tick, Value, export_params, format_bytes, is_export_busy, json, output_path};
+use super::{CUSTOM, ExportUi, GenFilmApp, FrameKey, Scaling, Target, Tick, Value, export_params, format_bytes, is_export_busy, json, output_path};
 use egui::{Rect, vec2};
-use filmcraft_project::marked_end;
+use genfilm_project::marked_end;
 
 // ---------------------------------------------------------------------------------------------
 // right: preview, range, summary, buttons
@@ -9,7 +9,7 @@ use filmcraft_project::marked_end;
 pub(crate) const RANGES: [(&str, &str); 4] = [("entire", "Entire Source"), ("inOut", "Source In/Out"), ("workArea", "Work Area"), ("custom", "Custom")];
 
 /// First and last visible frames in the export range; invalid ranges still clamp safely.
-pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
+pub(crate) fn preview_bounds(app: &GenFilmApp) -> Option<(i64, i64)> {
     let q = app.session.active_sequence()?;
     let rate = q.settings.frame_rate;
     let (start, end) = range_ticks(&app.ui.export, q);
@@ -20,7 +20,7 @@ pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
 }
 
 /// Navigate the sequence playhead without editing project content or export settings.
-pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn preview_command(app: &mut GenFilmApp, command: &str, params: &Value) -> Result<Value, String> {
     if app.ui.mode != crate::state::Mode::Export {
         return Err("Open Export mode to use its preview controls".into());
     }
@@ -56,7 +56,7 @@ pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Va
 
 /// The export transport: the timecode, the scrubber over the export range and the transport buttons. Each runs an
 /// `export.preview.*` command, so automation does what the controls do.
-fn preview_transport(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn preview_transport(app: &mut GenFilmApp, ui: &mut egui::Ui) {
     use craft::timeline::ui::{TransportBar, TransportButton};
     use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
     use craft::ui::display::Text;
@@ -67,7 +67,7 @@ fn preview_transport(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let rate = app.session.sequence_rate();
     let frame = rate.frame_at(app.session.playhead());
     let drop = app.session.active_sequence().is_some_and(|q| q.settings.drop_frame);
-    let tc = |f| filmcraft_time::format_timecode_frames(f, rate, drop);
+    let tc = |f| genfilm_time::format_timecode_frames(f, rate, drop);
     Text::new(format!("{} / {}", tc(frame), tc(last))).role(TypeRole::Mono).automation_key("export.preview.timecode").show(ui);
     let scrub = Slider::new(Bind::given(frame.clamp(first, last) as f64), first as f64..=last as f64)
         .step(1.0)
@@ -103,7 +103,7 @@ const VIDEO_BLACK: egui::Color32 = egui::Color32::BLACK;
 /// Video has square corners.
 const SQUARE: f32 = 0.0;
 
-pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq_id: filmcraft_engine::project::ItemId) {
+pub(super) fn preview_column(app: &mut GenFilmApp, ui: &mut egui::Ui, seq_id: genfilm_engine::project::ItemId) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::{LeastWidth, Props as _, RowAlign, Show as _, ShowContainer as _, clicked};
     use craft::ui::layout_components::{Row, Stack};
@@ -222,9 +222,9 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq_id: 
 
 /// The preview column's picture, transport, range, scaling, summary and estimate.
 fn preview_details(
-    app: &mut FilmcraftApp,
+    app: &mut GenFilmApp,
     ui: &mut egui::Ui,
-    q: &filmcraft_engine::project::Sequence,
+    q: &genfilm_engine::project::Sequence,
     texture: Option<egui::TextureId>,
     video: bool,
     busy: bool,
@@ -302,7 +302,7 @@ fn preview_details(
             ex.custom_end = end.unwrap_or(ex.custom_end);
         }
         let (start, end) = range_ticks(ex, q);
-        let span = filmcraft_time::TimeRange::from_bounds(start, end);
+        let span = genfilm_time::TimeRange::from_bounds(start, end);
         let frames = rate.frame_at(end - Tick(1)).saturating_add(1).saturating_sub(rate.frame_at(start)).max(0);
         let seconds = format!("{:.3}", span.duration.seconds());
         let duration = if frames == 1 {
@@ -313,7 +313,7 @@ fn preview_details(
         Text::new(duration).shade(Shade::Muted).automation_key("export.range.duration").show(ui);
     });
     let (start, end) = range_ticks(ex, q);
-    if ex.range == "inOut" && filmcraft_engine::export_tools::single_frame_in_out(q, filmcraft_time::TimeRange::from_bounds(start, end)) {
+    if ex.range == "inOut" && genfilm_engine::export_tools::single_frame_in_out(q, genfilm_time::TimeRange::from_bounds(start, end)) {
         Text::new(tl!("Source In/Out is only 1 frame. Choose Entire Source to export the whole sequence."))
             .tone(Tone::Bad)
             .automation_key("export.range.warning")
@@ -362,9 +362,9 @@ fn preview_details(
 }
 
 /// The export range in sequence ticks (for the summary).
-fn range_ticks(ex: &ExportUi, q: &filmcraft_engine::project::Sequence) -> (Tick, Tick) {
+fn range_ticks(ex: &ExportUi, q: &genfilm_engine::project::Sequence) -> (Tick, Tick) {
     let fd = q.settings.frame_rate.frame_duration();
-    // the same ends as `filmcraft_export::export_range` and the engine's `range: "entire"`
+    // the same ends as `genfilm_export::export_range` and the engine's `range: "entire"`
     let end = q.export_end(Tick::ZERO).max(fd);
     match ex.range.as_str() {
         "inOut" => {
@@ -382,10 +382,10 @@ mod preview_tests {
     use super::*;
     use crate::{dock::PanelKind, state::Mode};
 
-    fn app() -> FilmcraftApp {
-        let mut s = filmcraft_engine::Session::default();
+    fn app() -> GenFilmApp {
+        let mut s = genfilm_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(s, &egui::Context::default());
+        let mut app = GenFilmApp::new(s, &egui::Context::default());
         app.ui.mode = Mode::Export;
         app.ui.export.range = "custom".into();
         app.ui.export.custom_start = 2.0;
@@ -584,7 +584,7 @@ mod preview_tests {
         let q = std::sync::Arc::make_mut(&mut app.session.project).sequence_mut(id).unwrap();
         q.mark_in = Some(rate.tick_of(10));
         q.mark_out = Some(rate.tick_of(20));
-        q.work_area = Some(filmcraft_time::TimeRange::new(rate.tick_of(30), rate.tick_of(10)));
+        q.work_area = Some(genfilm_time::TimeRange::new(rate.tick_of(30), rate.tick_of(10)));
         app.ui.export.range = "inOut".into();
         assert_eq!(preview_bounds(&app), Some((10, 20)));
         app.ui.export.range = "workArea".into();
@@ -596,7 +596,7 @@ mod preview_tests {
             let (first, last) = preview_bounds(&app).unwrap();
             assert!(first >= 0 && last >= first);
         }
-        let mut empty = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut empty = GenFilmApp::new(genfilm_engine::Session::default(), &egui::Context::default());
         assert!(preview_command(&mut empty, "export.preview.toggle", &json!({})).is_err());
     }
 }

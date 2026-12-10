@@ -5,24 +5,24 @@ use craft::automation::ui::actions::{ActionSelection, ActionsPanelCommands as C}
 use craft::keymap::CommandRef;
 use craft::ui::runtime::commands::CommandStates;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 use super::edits::DELETE_SETS;
 use super::menu::{menu_states, run};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::dialogs::action_insert_menu_item::InsertMenuItemDialog;
 use crate::dialogs::action_select_object::SelectObjectDialog;
 use crate::dialogs::action_stop::RecordStopDialog;
 
 /// An app without the built-in set: the tests' sets and actions are the only ones, at the indices they give.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.ui.actions.clear_all();
     app
 }
 
 /// An app with sets "S1" and "S2" holding one action each, the second action current and selected.
-fn with_sets() -> VectorcraftApp {
+fn with_sets() -> GenVectorApp {
     let mut app = app();
     for set in ["S1", "S2"] {
         app.ui.actions.new_action(&format!("A in {set}"), Some(set.to_string())).unwrap();
@@ -32,7 +32,7 @@ fn with_sets() -> VectorcraftApp {
     app
 }
 
-fn enabled(app: &VectorcraftApp, command: C) -> bool {
+fn enabled(app: &GenVectorApp, command: C) -> bool {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     states.get(&CommandRef::from(command)).is_some_and(|s| s.is_enabled())
@@ -82,7 +82,7 @@ fn the_panel_menu_states_follow_selection_recording_and_playback() {
 
 #[test]
 fn menu_insert_rows_open_their_dialog_on_the_selected_step_the_action_end_or_the_recording() {
-    let place = |app: &VectorcraftApp| {
+    let place = |app: &GenVectorApp| {
         app.dialogs().unwrap().with(|host| {
             let stop = host.get::<RecordStopDialog>().map(|d| d.target);
             let item = host.get::<InsertMenuItemDialog>().map(|d| d.target);

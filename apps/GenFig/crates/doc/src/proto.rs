@@ -635,7 +635,7 @@ pub enum Action {
         close_on_outside: bool,
         /// Colour drawn behind the overlay (over the frame underneath); None = no background.
         #[serde(default)]
-        background: Option<figcraft_color::Color>,
+        background: Option<genfig_color::Color>,
         /// Manual position: where the overlay's top-left sits from the top-left of the layer that
         /// opened it (x, y). None = right below that layer.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -676,7 +676,7 @@ pub enum Action {
     Conditional {
         blocks: Vec<ConditionalBlock>,
     },
-    /// Play, pause, mute or skip the video of layer `dest` (FigCraft plays no sound: mute is
+    /// Play, pause, mute or skip the video of layer `dest` (GenFig plays no sound: mute is
     /// state only). `secs`: how far a skip goes, or where Skip to goes.
     Video {
         dest: NodeId,
@@ -991,7 +991,7 @@ impl DeviceRotation {
 #[serde(default)]
 pub struct PrototypeSettings {
     pub device: String,
-    pub background: figcraft_color::Color,
+    pub background: genfig_color::Color,
     /// Applies to devices that turn (phones and tablets).
     pub rotation: DeviceRotation,
     /// The device's colour: one of its model's [`Device::colors`] by name (empty or one the model
@@ -1011,7 +1011,7 @@ impl Default for PrototypeSettings {
     fn default() -> Self {
         Self {
             device: "None".into(),
-            background: figcraft_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E),
+            background: genfig_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E),
             rotation: DeviceRotation::Portrait,
             color: String::new(),
             custom_size: PrototypeSettings::CUSTOM_DEFAULT,

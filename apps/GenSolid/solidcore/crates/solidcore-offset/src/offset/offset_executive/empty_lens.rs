@@ -138,7 +138,7 @@ impl OffsetExecutive {
         let mut gone: BTreeSet<FaceId> = BTreeSet::new();
         let mut gone_list: Vec<FaceId> = Vec::new();
         for p in bp1::faces(original, None)? {
-            // (solidcraft#18252) a recess's floor the move covers is no lens: its offset is
+            // (gensolid#18252) a recess's floor the move covers is no lens: its offset is
             // the whole disc (`covered_recess`)
             if self.shell_faces().contains(&p)
                 || self.is_collapsed_face(p)

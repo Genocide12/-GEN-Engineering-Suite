@@ -10,8 +10,8 @@
 //! constraints, or held on a curve (point on curve, midpoint).
 
 use cad_values::{Seg2, Vec2};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::Aabb2;
+use gensolid_geom::prelude::*;
 
 use crate::model::{ConstraintKind, CurveKind, Sketch};
 use crate::union_find::{find, union};

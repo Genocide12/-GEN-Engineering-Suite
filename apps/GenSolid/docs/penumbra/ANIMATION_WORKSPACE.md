@@ -2,21 +2,21 @@
 
 This is a focused companion to Judith's [Animations RFC #8330](https://github.com/tangency-labs/solidcraft/issues/8330), not a change to that discussion or a commitment to implement every idea in it. The first useful workflow is an existing Opus V shot with a moving camera, one or more lights, and independent motion channels for the rotor and vehicle. It does not need a third rendering pipeline or a general-purpose animation editor.
 
-## Product boundary: all motion is authored in SolidCraft
+## Product boundary: all motion is authored in GenSolid
 
 Opus is an acceptance model, not an exception or an animation runtime.
 Every deliverable Opus shot must be authored and editable through
-SolidCraft Animation Workspace and its commands. Reuse native joints,
+GenSolid Animation Workspace and its commands. Reuse native joints,
 motion studies and exploded views. Add generic Workspace tracks for
 camera and lights and, if the car needs a route or suspension control the
 existing joint/study tools cannot express, add a native reusable path or
 driver track. Keep that track integrated with joints and the same shot
 clock. Do not silently substitute scripted object coordinates.
 
-The production boundary is an immutable evaluated SolidCraft frame:
+The production boundary is an immutable evaluated GenSolid frame:
 stable occurrence identities and their joint/assembly poses, a transient
 named exploded view when enabled, the active camera and evaluated light
-values. SolidCraft owns editing, interpolation, constraints, timeline
+values. GenSolid owns editing, interpolation, constraints, timeline
 and persistence. Penumbra consumes the evaluated frame and renders it
 using the same machinery as a still; it has no Opus-specific knowledge
 or animation solver. Preview, scrub, export and automation use the same
@@ -39,7 +39,7 @@ they are not production authoring, playback or export inputs.
 
 The initial Opus output preset is one minute at 24 fps and 3840 × 2160, or 1,440 frames. One active camera may change its parameters and target across shots and editorial cuts; camera selection need not be generalized yet. Compare the opening, optical bench, rotating assembly, car-follow and closing sequence with the existing [storyboard evidence in the development umbrella](https://github.com/tangency-labs/solidcraft/pull/26356). FSR, frame interpolation and dynamics are outside this first slice.
 
-### Existing SolidCraft UI to reuse
+### Existing GenSolid UI to reuse
 
 The [current workspace switcher](https://github.com/tangency-labs/solidcraft/pull/19539)
 intentionally lists only Design, Drawing and Render. Animation already

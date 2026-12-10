@@ -3,9 +3,9 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use super::layers_panel::click_selected_content_thumbnail;
 
@@ -14,12 +14,12 @@ fn id(v: Value, key: &str) -> u64 {
 }
 
 /// The blending the rows show and set: the displayed channel's (base color by default)
-fn base_color_blend(effect: &texturecraft_engine::core::Effect) -> texturecraft_engine::core::ChannelBlend {
-    effect.blend_of(Some(texturecraft_engine::core::Channel::BaseColor))
+fn base_color_blend(effect: &gentexture_engine::core::Effect) -> gentexture_engine::core::ChannelBlend {
+    effect.blend_of(Some(gentexture_engine::core::Channel::BaseColor))
 }
 
 /// Drag the row labelled `from` onto the upper (`below` false) or lower half of the row `to`.
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: &str, to: &str, below: bool) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: &str, to: &str, below: bool) {
     let start = harness.get_by_label(from).rect().center();
     let row_rect = harness.get_by_label(to).rect();
     let end = egui::pos2(row_rect.center().x, if below { row_rect.bottom() - 4.0 } else { row_rect.top() + 4.0 });
@@ -33,7 +33,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: &str, to: &str, below:
 
 #[test]
 fn dragging_an_effect_row_reorders_its_stack() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let mut add =
         |name: &str| id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": name})).unwrap(), "effect");
@@ -41,12 +41,12 @@ fn dragging_an_effect_row_reorders_its_stack() {
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
     let order =
-        |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
+        |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
     assert_eq!(order(&harness), [a, b, c]);
 
     // Rows show C, B, A; dropping A above C moves it to the top
@@ -68,7 +68,7 @@ fn dragging_an_effect_row_reorders_its_stack() {
 /// An effect row's menu moves it one step or to an end of its stack; a move past an end is greyed
 #[test]
 fn an_effect_rows_menu_moves_it_within_its_stack() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let mut add =
         |name: &str| id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": name})).unwrap(), "effect");
@@ -76,13 +76,13 @@ fn an_effect_rows_menu_moves_it_within_its_stack() {
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
     let order =
-        |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
-    let menu_item = |harness: &mut Harness<'_, TextureCraftApp>, row: &str, item: &str| {
+        |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
+    let menu_item = |harness: &mut Harness<'_, GenTextureApp>, row: &str, item: &str| {
         harness.get_by_label(row).click_secondary();
         harness.run_steps(3);
         harness.get_by_label(item).click();
@@ -107,7 +107,7 @@ fn an_effect_rows_menu_moves_it_within_its_stack() {
 /// Alt+Up and Alt+Down move the selected effect one place in its stack; at its end it stays
 #[test]
 fn alt_up_and_down_move_the_selected_effect() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let mut add =
         |name: &str| id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": name})).unwrap(), "effect");
@@ -115,13 +115,13 @@ fn alt_up_and_down_move_the_selected_effect() {
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
     let order =
-        |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
-    let press = |harness: &mut Harness<'_, TextureCraftApp>, key: egui::Key| {
+        |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects.iter().map(|e| e.id.0).collect::<Vec<_>>();
+    let press = |harness: &mut Harness<'_, GenTextureApp>, key: egui::Key| {
         harness.key_press_modifiers(egui::Modifiers::ALT, key);
         harness.run_steps(3);
     };
@@ -141,7 +141,7 @@ fn alt_up_and_down_move_the_selected_effect() {
 /// The cross at an effect row's right end removes that effect alone, in one undo step
 #[test]
 fn an_effect_rows_cross_removes_it() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let mut add =
         |name: &str| id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": name})).unwrap(), "effect");
@@ -150,8 +150,8 @@ fn an_effect_rows_cross_removes_it() {
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
     let undo_steps = harness.state().session.history_labels().len();
@@ -169,17 +169,17 @@ fn an_effect_rows_cross_removes_it() {
 /// An effect row's blend mode menu and opacity field sit at its right and set the displayed channel's blending, as on layer rows
 #[test]
 fn an_effect_row_sets_its_blend_mode_and_opacity() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let effect = id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap(), "effect");
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
-    let effect_of = |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
+    let effect_of = |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
 
     assert_eq!(effect, effect_of(&harness).id.0);
 
@@ -197,10 +197,10 @@ fn an_effect_row_sets_its_blend_mode_and_opacity() {
     harness.get_by_label("Multiply").click();
     harness.run_steps(3);
 
-    assert_eq!(base_color_blend(&effect_of(&harness)).mode, texturecraft_engine::core::BlendMode::Multiply, "the row sets the displayed channel's");
+    assert_eq!(base_color_blend(&effect_of(&harness)).mode, gentexture_engine::core::BlendMode::Multiply, "the row sets the displayed channel's");
 
-    let roughness = effect_of(&harness).blend_of(Some(texturecraft_engine::core::Channel::Roughness)).mode;
-    assert_eq!(roughness, texturecraft_engine::core::BlendMode::Normal, "the other channels keep theirs");
+    let roughness = effect_of(&harness).blend_of(Some(gentexture_engine::core::Channel::Roughness)).mode;
+    assert_eq!(roughness, gentexture_engine::core::BlendMode::Normal, "the other channels keep theirs");
 
     let history = harness.state().session.history_labels().len();
     let opacity_at = egui::pos2(pair_right - 20.0, row.center().y);
@@ -218,18 +218,18 @@ fn an_effect_row_sets_its_blend_mode_and_opacity() {
 /// A drag whose first frame leaves the opacity unchanged still starts its own undo step: undo keeps the blend mode set before it
 #[test]
 fn an_opacity_drag_starting_without_a_change_is_its_own_undo_step() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let effect = id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap(), "effect");
     execute(&mut session, "effect.set", &json!({"effect": effect, "blend": "Multiply"})).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
-    let effect_of = |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
+    let effect_of = |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
 
     let history = harness.state().session.history_labels().len();
     let opacity_at = harness.get_by_label("Opacity of Effect A").rect().center();
@@ -253,30 +253,30 @@ fn an_opacity_drag_starting_without_a_change_is_its_own_undo_step() {
     harness.state_mut().session.undo().unwrap();
 
     assert_eq!(base_color_blend(&effect_of(&harness)).opacity, 1.0);
-    assert_eq!(base_color_blend(&effect_of(&harness)).mode, texturecraft_engine::core::BlendMode::Multiply, "undo leaves the earlier blend change");
+    assert_eq!(base_color_blend(&effect_of(&harness)).mode, gentexture_engine::core::BlendMode::Multiply, "undo leaves the earlier blend change");
 }
 
 /// An effect row's menu holds Blending options: the channel the Layers panel shows lends its blend mode to every channel (none in the Material view), and Paste waits for a Copy
 #[test]
 fn an_effect_rows_blending_options_reach_every_channel() {
-    use texturecraft_engine::core::{BlendMode, Channel};
+    use gentexture_engine::core::{BlendMode, Channel};
 
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let layer = LayerId(id(execute(&mut session, "layer.add.fill", &Value::Null).unwrap(), "layer"));
     let effect = id(execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert", "name": "Effect A"})).unwrap(), "effect");
     execute(&mut session, "effect.set", &json!({"effect": effect, "channel": "baseColor", "blend": "Multiply"})).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     click_selected_content_thumbnail(&mut harness);
-    let effect_of = |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
+    let effect_of = |harness: &Harness<'_, GenTextureApp>| harness.state().session.doc.project.layers[&layer].content_effects[0].clone();
 
     assert_eq!(effect_of(&harness).blend_of(Some(Channel::Roughness)).mode, BlendMode::Normal);
 
-    let open_blending_options = |harness: &mut Harness<'_, TextureCraftApp>| {
+    let open_blending_options = |harness: &mut Harness<'_, GenTextureApp>| {
         harness.get_by_label("Effect A").click_secondary();
         harness.run_steps(3);
         harness.get_by_label("Blending options").click();

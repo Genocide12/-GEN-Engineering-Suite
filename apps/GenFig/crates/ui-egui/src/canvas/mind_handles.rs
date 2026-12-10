@@ -14,9 +14,9 @@
 //! on the node whether it is selected or not; a click on that count unfolds them.
 
 use egui::{Area, Id, Order, Rect, Sense, Vec2, vec2};
-use figcraft_doc::{BoardItem, NodeId};
-use figcraft_engine::ToolId;
-use figcraft_engine::board::{MindFold, is_board, mind_child_sides, mind_fold, mind_folded_nodes, mind_sibling, owner_of_text};
+use genfig_doc::{BoardItem, NodeId};
+use genfig_engine::ToolId;
+use genfig_engine::board::{MindFold, is_board, mind_child_sides, mind_fold, mind_folded_nodes, mind_sibling, owner_of_text};
 use serde_json::json;
 
 use crate::FigApp;
@@ -33,7 +33,7 @@ pub(crate) const SIBLING: &str = "sibling";
 type Handle = (&'static str, &'static str);
 
 /// The mind map node the handles are for, its box on the page and its handles.
-fn target(app: &FigApp) -> Option<(NodeId, figcraft_geom::Rect, Vec<Handle>)> {
+fn target(app: &FigApp) -> Option<(NodeId, genfig_geom::Rect, Vec<Handle>)> {
     let editable = app.session.active_read_only().is_none();
     if app.session.tool.busy() || !editable || app.session.tool.tool != ToolId::Move || !app.session.doc().is_ok_and(is_board) {
         return None;

@@ -7139,7 +7139,7 @@ mod tests {
 
     /// The entry and exit of a ray near a torus's crown (2.5° and 2° off the surface,
     /// 2.75 apart) are two certified crossings: the torus of radii 30 and 5 about z and the
-    /// ray of tangency-labs/solidcraft#20499. The parameters are the roots of the torus's
+    /// ray of tangency-labs/gensolid#20499. The parameters are the roots of the torus's
     /// quartic along the line (100.409930808 and 103.163922132, computed by two parties
     /// in closed form).
     #[test]

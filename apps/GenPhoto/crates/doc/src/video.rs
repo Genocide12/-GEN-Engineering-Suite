@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use photocraft_raster::Surface;
+use genphoto_raster::Surface;
 
 use crate::{Document, Layer, LayerId};
 

@@ -11,11 +11,11 @@
 use std::sync::{Arc, Mutex};
 
 use egui::Pos2;
-use figcraft_engine::Session;
-use figcraft_engine::figcraft_collab::address::team_library;
-use figcraft_engine::figcraft_collab::message::{ClientMsg, PluginEntry, PluginRating, PluginReply, PluginReq};
-use figcraft_engine::live::{Event, HostOptions, LiveLink, NetReply, NetRequest, Presence, SessionInfo};
-use figcraft_engine::plugin_directory::bundle::{Bundle, sha256_hex};
+use genfig_engine::Session;
+use genfig_engine::genfig_collab::address::team_library;
+use genfig_engine::genfig_collab::message::{ClientMsg, PluginEntry, PluginRating, PluginReply, PluginReq};
+use genfig_engine::live::{Event, HostOptions, LiveLink, NetReply, NetRequest, Presence, SessionInfo};
+use genfig_engine::plugin_directory::bundle::{Bundle, sha256_hex};
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -125,10 +125,10 @@ fn deliver_version(wire: &Arc<Mutex<Wire>>, bytes: &[u8], version: &str) -> usiz
 }
 
 /// Services that keep what the app saved.
-struct Saved(Arc<Mutex<Vec<figcraft_engine::Prefs>>>);
+struct Saved(Arc<Mutex<Vec<genfig_engine::Prefs>>>);
 
 impl crate::Services for Saved {
-    fn save_prefs(&mut self, prefs: &figcraft_engine::Prefs) {
+    fn save_prefs(&mut self, prefs: &genfig_engine::Prefs) {
         self.0.lock().unwrap().push(prefs.clone());
     }
 }
@@ -166,7 +166,7 @@ fn bundle_version(version: &str) -> Vec<u8> {
 /// Version `version` of the plugin, asking to call `commands`.
 fn bundle_calling(version: &str, commands: &[&str]) -> Vec<u8> {
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     let manifest =
         json!({"id": ID, "name": "Grid maker", "version": version, "main": "g.wasm", "permissions": {"access": "write", "commands": commands}});
     Bundle { manifest: manifest.to_string(), wasm, assets: Vec::new() }.encode()
@@ -217,7 +217,7 @@ fn install_asks_first_and_then_installs() {
 /// A bundle of the do-nothing module with `manifest`.
 fn bundle_with(manifest: &serde_json::Value) -> Vec<u8> {
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     Bundle { manifest: manifest.to_string(), wasm, assets: Vec::new() }.encode()
 }
 
@@ -267,7 +267,7 @@ fn team_bundle(version: &str, links: &[&str]) -> Vec<u8> {
 }
 
 /// The team-list link of file `f1` (it holds no token).
-const KIT: &str = "figcraft://join?host=127.0.0.1:7878&file=f1&team=1";
+const KIT: &str = "genfig://join?host=127.0.0.1:7878&file=f1&team=1";
 
 #[test]
 fn a_plugin_that_enables_team_libraries_shows_them_before_it_installs() {
@@ -280,7 +280,7 @@ fn a_plugin_that_enables_team_libraries_shows_them_before_it_installs() {
         "It asks permission to enable team libraries from:",
         "ws://127.0.0.1:7878/, file f1",
         "any library on ws://127.0.0.1:7879/",
-        "FigCraft connects to these servers for it",
+        "GenFig connects to these servers for it",
         "SHA-256:",
         "From ws://127.0.0.1:9/",
     ];
@@ -317,7 +317,7 @@ fn a_long_host_list_scrolls_inside_the_confirmation() {
     let label = "a".repeat(60);
     let hosts: Vec<String> = (0..16).map(|i| format!("{label}.{label}.{label}.h{i}.example.org")).collect();
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     let manifest = json!({"id": ID, "name": "Grid maker", "version": "1.0.0", "main": "g.wasm", "api": 9,
                           "permissions": {"access": "write", "commands": ["shape.rectangle"], "network": {"allowedDomains": hosts}}});
     let bytes = Bundle { manifest: manifest.to_string(), wasm, assets: Vec::new() }.encode();
@@ -660,7 +660,7 @@ fn a_pending_rating_stays_with_the_directory_it_was_given_in() {
     use base64::Engine as _;
     let (servers, bytes) = (Arc::new(Mutex::new(Servers::default())), bundle());
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "genfig_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     let manifest = json!({"id": ID, "name": "Grid maker", "version": "1.0.0", "main": "g.wasm", "permissions": {"access": "write", "commands": ["shape.rectangle"]}});
     let mut s = Session::new();
     s.execute("plugin.import", &json!({"manifest": manifest, "wasm": base64::engine::general_purpose::STANDARD.encode(wasm)})).unwrap();

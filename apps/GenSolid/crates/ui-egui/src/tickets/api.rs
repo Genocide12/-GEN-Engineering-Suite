@@ -1,4 +1,4 @@
-//! The ticket server's HTTP API (tickets.solidcraft.io): every path, request and answer the app
+//! The ticket server's HTTP API (tickets.gensolid.io): every path, request and answer the app
 //! uses, in this one module. The rest of the app speaks in [`Request`]s and parsed answers, so a
 //! change on the server's side is a change here only.
 
@@ -9,14 +9,14 @@ use crate::agent_chat::backend::HttpRequest as Request;
 /// Where reports go.
 pub const SERVER: &str = "https://tickets.solidcraft.io";
 /// The client id the server knows the app by.
-const CLIENT_ID: &str = "solidcraft";
+const CLIENT_ID: &str = "gensolid";
 /// The app's slug on the server, preselected in the report.
-pub const DEFAULT_APP: &str = "solidcraft";
+pub const DEFAULT_APP: &str = "gensolid";
 
-/// The server to talk to: [`SERVER`], or `SOLIDCRAFT_TICKETS_URL` on the desktop (a test server).
+/// The server to talk to: [`SERVER`], or `GENSOLID_TICKETS_URL` on the desktop (a test server).
 pub fn server() -> String {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Ok(url) = std::env::var("SOLIDCRAFT_TICKETS_URL")
+    if let Ok(url) = std::env::var("GENSOLID_TICKETS_URL")
         && allowed_url(&url)
         && origin(&url).is_some_and(|o| o.path.is_empty() || o.path == "/")
     {

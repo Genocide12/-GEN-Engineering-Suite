@@ -8,8 +8,8 @@ use std::cell::Cell;
 use std::thread::LocalKey;
 
 use cad_values::{Seg2, Vec2};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::Aabb2;
+use gensolid_geom::prelude::*;
 
 use super::{MERGE_TOL, NearIndex, VertexIndex, touching_groups};
 use crate::thin_wall_regions;
@@ -413,7 +413,7 @@ fn the_scans_do_a_fraction_of_the_comparisons() {
 }
 
 /// The bench of the issue, in the profiling profile:
-/// `cargo test --profile profiling -p solidcraft-sketch --lib thin_scan_bench -- --ignored --nocapture`.
+/// `cargo test --profile profiling -p gensolid-sketch --lib thin_scan_bench -- --ignored --nocapture`.
 /// One long chain of S segments, then C chains of two segments: counts and times, before (the
 /// reference scans) and after, and whether the walls are the same bit for bit.
 #[test]

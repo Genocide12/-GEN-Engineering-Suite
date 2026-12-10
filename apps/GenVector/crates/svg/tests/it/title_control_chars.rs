@@ -1,5 +1,5 @@
-use vectorcraft_doc::Document;
-use vectorcraft_svg::{ExportOptions, export, import};
+use genvector_doc::Document;
+use genvector_svg::{ExportOptions, export, import};
 
 #[test]
 fn title_and_description_control_chars_are_filtered() {

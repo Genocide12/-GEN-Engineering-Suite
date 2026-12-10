@@ -55,11 +55,11 @@ pub const UNGROUPED: &str = "My Brushes";
 /// group is [`UNGROUPED`]), and in each group its folders where their first preset is, depth first
 /// (as the Brushes panel's rows, `brushes::preset_rows`, list them). Every preset is placed; the
 /// panel lists all of them, and [`panel_order`] filters this order for stepping.
-pub fn panel_layout(presets: &[photocraft_paint::BrushPreset]) -> Vec<usize> {
-    fn path(p: &photocraft_paint::BrushPreset) -> &[String] {
+pub fn panel_layout(presets: &[genphoto_paint::BrushPreset]) -> Vec<usize> {
+    fn path(p: &genphoto_paint::BrushPreset) -> &[String] {
         p.folder.get(..p.folder.len().min(crate::brush_preset_cmds::MAX_FOLDER_DEPTH)).unwrap_or_default()
     }
-    fn flatten(presets: &[photocraft_paint::BrushPreset], items: &[usize], depth: usize, out: &mut Vec<usize>) {
+    fn flatten(presets: &[genphoto_paint::BrushPreset], items: &[usize], depth: usize, out: &mut Vec<usize>) {
         let mut folders: HashMap<&str, Vec<usize>> = HashMap::new();
         for &i in items {
             if let Some(name) = path(&presets[i]).get(depth) {
@@ -104,9 +104,9 @@ pub fn panel_layout(presets: &[photocraft_paint::BrushPreset]) -> Vec<usize> {
 /// [`panel_layout`] without the presets their name can't select (an earlier one has the same name
 /// up to case, and `tools.setBrush` picks that one), so stepping never gets stuck. Groups and
 /// folders are placed by every preset first, as the panel places them.
-fn panel_order(presets: &[photocraft_paint::BrushPreset]) -> Vec<usize> {
+fn panel_order(presets: &[genphoto_paint::BrushPreset]) -> Vec<usize> {
     let mut out = panel_layout(presets);
-    out.retain(|&i| presets.get(i).is_some_and(|p| photocraft_paint::presets::find(presets, &p.name).is_some_and(|q| std::ptr::eq(q, p))));
+    out.retain(|&i| presets.get(i).is_some_and(|p| genphoto_paint::presets::find(presets, &p.name).is_some_and(|q| std::ptr::eq(q, p))));
     out
 }
 
@@ -259,10 +259,10 @@ mod tests {
         assert_eq!(s.tools.brush.angle, -15.0);
     }
 
-    fn preset(name: &str, group: &str, folder: &[&str], size: f32) -> photocraft_paint::BrushPreset {
-        photocraft_paint::BrushPreset {
+    fn preset(name: &str, group: &str, folder: &[&str], size: f32) -> genphoto_paint::BrushPreset {
+        genphoto_paint::BrushPreset {
             name: name.into(),
-            brush: photocraft_paint::BrushSettings { size, ..Default::default() },
+            brush: genphoto_paint::BrushSettings { size, ..Default::default() },
             builtin: false,
             group: group.into(),
             folder: folder.iter().map(|f| f.to_string()).collect(),

@@ -8,14 +8,14 @@
 use std::f32::consts::{PI, TAU};
 
 use rayon::prelude::*;
-use texturecraft_compose::environment_sky;
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_compose::environment_sky;
+use gentexture_geom::glam::{Vec2, Vec3};
 
 mod env_image;
 
 pub use env_image::{EnvImage, MAX_IMPORT_WIDTH};
-pub use texturecraft_compose::environment_sky::{dir_of, radiance, sh_basis, uv_of};
-pub use texturecraft_core::project::ENVIRONMENTS;
+pub use gentexture_compose::environment_sky::{dir_of, radiance, sh_basis, uv_of};
+pub use gentexture_core::project::ENVIRONMENTS;
 
 /// Narrowest and widest built-in environment rendered
 const BUILT_IN_WIDTH_RANGE: std::ops::RangeInclusive<u32> = 16..=4096;
@@ -215,7 +215,7 @@ mod tests {
         assert!(mips.iter().all(|m| m.data.iter().all(|c| c.iter().all(|v| v.is_finite()))));
     }
 
-    /// CPU cost of a 2K import: `cargo test -p texturecraft-render --release -- --ignored --nocapture`.
+    /// CPU cost of a 2K import: `cargo test -p gentexture-render --release -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn bench_prefilter_2k() {

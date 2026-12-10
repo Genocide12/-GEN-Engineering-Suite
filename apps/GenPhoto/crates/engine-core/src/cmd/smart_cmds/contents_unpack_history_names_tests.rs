@@ -1,7 +1,7 @@
 //! #18466: saving a smart object's contents, Convert to Layers, Update Modified Content and Embed All Linked add
 //! History states with the names measured in the reference application. The menu labels keep their own wording.
 
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde_json::json;
 
 use crate::Session;

@@ -1,6 +1,6 @@
 //! A soft box of the smart material preview studio (see [`crate::material_preview_image`])
 
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::geom::glam::Vec3;
 
 /// How much roughness widens a soft box's reflection, in radians per unit of roughness
 const BLUR_RAD_PER_ROUGHNESS: f32 = 1.1;

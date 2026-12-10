@@ -22,10 +22,10 @@
     "method": "cone V = pi*r^2*h/3 = pi*100*30/3 = 1000*pi; area = lateral pi*r*s (s=sqrt(100+900)) + base pi*r^2 = 993.459+314.159; bbox [-10,-10,0]..[10,10,30]; faces: cone + base disc",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#258",
-      "tangency-labs/solidcraft#3871",
-      "tangency-labs/solidcraft#3901",
-      "tangency-labs/solidcraft#3880"
+      "tangency-labs/gensolid#258",
+      "tangency-labs/gensolid#3871",
+      "tangency-labs/gensolid#3901",
+      "tangency-labs/gensolid#3880"
     ],
     "volume_mm3": 3141.592653589793,
     "what": "a STEP cone 20 mm across coming to a point 30 mm up (no vertex at the apex): the cone face was meshed flat at its base, so the measured shape was far off"
@@ -56,15 +56,15 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#258",
-    "tangency-labs/solidcraft#3871",
-    "tangency-labs/solidcraft#3901",
-    "tangency-labs/solidcraft#3880"
+    "tangency-labs/gensolid#258",
+    "tangency-labs/gensolid#3871",
+    "tangency-labs/gensolid#3901",
+    "tangency-labs/gensolid#3880"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a STEP cone 20 mm across coming to a point 30 mm up (no vertex at the apex): the cone face was meshed flat at its base, so the measured shape was far off",
   "why_not": [
-    "body \"cone_point\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"cone_point\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

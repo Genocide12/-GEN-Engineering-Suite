@@ -104,7 +104,7 @@ fn previous_field(start: u32, count: u32) -> u32 {
     return 0u;
 }
 
-// Folder levels a stack can open: texturecraft_core::project::MAX_DEPTH + 1 (a render test keeps them equal)
+// Folder levels a stack can open: gentexture_core::project::MAX_DEPTH + 1 (a render test keeps them equal)
 const FOLDER_LEVELS: u32 = 17u;
 
 // The prepare flags encode wrapping and input kind

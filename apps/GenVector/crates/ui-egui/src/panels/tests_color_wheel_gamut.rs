@@ -2,19 +2,19 @@
 //! `ui.colorWheel {gamut}` and the saved setting.
 
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_color::cms::{self, Cms, ColorSettings};
-use vectorcraft_engine::Session;
+use genvector_color::Color;
+use genvector_color::cms::{self, Cms, ColorSettings};
+use genvector_engine::Session;
 
 use super::color_wheel::{Channel, Settings, View};
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::i18n::LangExt as _;
 
 /// An app with a selected rectangle filled with `fill`, its Color Wheel panel on `view` with Show
 /// Out-of-Gamut Colors set to `gamut`.
-fn app(fill: &str, view: &str, gamut: bool) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app(fill: &str, view: &str, gamut: bool) -> GenVectorApp {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": fill})).unwrap();
@@ -59,7 +59,7 @@ fn the_setting_shades_the_wheel_and_the_box() {
 /// translated where messages are.
 #[test]
 fn ui_color_wheel_sets_gamut() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     let with = |v: serde_json::Value| {
         let mut v = v;
         let rest = json!({

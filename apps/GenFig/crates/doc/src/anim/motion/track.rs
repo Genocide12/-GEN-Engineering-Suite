@@ -377,7 +377,7 @@ mod tests {
                 Keyframe { time_ms: 500, value: s(1.0), easing: Ease::Linear },
                 Keyframe { time_ms: 0, value: s(0.0), easing: Ease::Linear },
                 Keyframe { time_ms: 500, value: s(0.5), easing: Ease::Linear },
-                Keyframe { time_ms: 700, value: AnimValue::Vec2(figcraft_geom::Vec2::ZERO), easing: Ease::Linear },
+                Keyframe { time_ms: 700, value: AnimValue::Vec2(genfig_geom::Vec2::ZERO), easing: Ease::Linear },
             ],
             visible: true,
             unit: Default::default(),

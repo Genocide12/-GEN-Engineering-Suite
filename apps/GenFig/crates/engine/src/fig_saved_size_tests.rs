@@ -3,7 +3,7 @@
 //! around it on the next edit. The saved size holds until the text itself changes.
 
 use base64::Engine as _;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn opened(resize: &str) -> (Session, NodeId, NodeId) {
     // One file per call: tests run in parallel.
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("figcraft-saved-size-{}-{k}.fig", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-saved-size-{}-{k}.fig", std::process::id()));
     std::fs::write(&path, base64::engine::general_purpose::STANDARD.decode(exported["data"].as_str().unwrap()).unwrap()).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
@@ -88,9 +88,9 @@ fn canvas_x(s: &Session, id: NodeId) -> f64 {
 /// rectangle, and an edit leaves the rectangle where the file put it.
 #[test]
 fn a_stand_in_font_keeps_an_opened_text_inside_its_box_beside_its_neighbour() {
-    use figcraft_doc::{NodeKind, Sizing, TextAutoResize, TextData};
-    use figcraft_geom::Shape;
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{NodeKind, Sizing, TextAutoResize, TextData};
+    use genfig_geom::Shape;
+    genfig_text::scan_system_fonts();
     let mut s = Session::new();
     let text = id(&s.execute("text.create", &json!({"text": "Lorem ipsum dolor", "x": 0, "y": 0})).unwrap());
     let rect = id(&s.execute("shape.rectangle", &json!({"x": 300, "y": 0, "width": 50, "height": 20})).unwrap());
@@ -99,15 +99,15 @@ fn a_stand_in_font_keeps_an_opened_text_inside_its_box_beside_its_neighbour() {
     // the stand-in sets its two saved lines.
     let n = s.doc_mut().unwrap().node_mut(text).unwrap();
     let NodeKind::Text(t) = &mut n.kind else { panic!("not a text") };
-    t.style.font_family = "Figcraft Missing Test Family".into();
+    t.style.font_family = "GenFig Missing Test Family".into();
     t.auto_resize = TextAutoResize::Truncate;
     let one_line = TextData { characters: "Lorem ipsum".into(), auto_resize: TextAutoResize::WidthAndHeight, ..(**t).clone() };
-    let w = figcraft_text::layout(&one_line, None, None).width * 0.9;
+    let w = genfig_text::layout(&one_line, None, None).width * 0.9;
     if w <= 0.0 {
         return; // No font on this machine.
     }
     t.save_breaks(vec![12], w);
-    let h = figcraft_text::layout(t, Some(w), None).height;
+    let h = genfig_text::layout(t, Some(w), None).height;
     t.save_breaks_in(vec![12], w, h);
     (n.width, n.height) = (w, h);
     (n.child_layout.sizing_h, n.child_layout.sizing_v) = (Sizing::Fixed, Sizing::Fixed);
@@ -117,7 +117,7 @@ fn a_stand_in_font_keeps_an_opened_text_inside_its_box_beside_its_neighbour() {
     assert_eq!(canvas_x(&s, rect), before, "the rectangle stays where it was");
     let n = s.doc().unwrap().node(text).unwrap();
     assert_eq!((n.width, n.height), (w, h), "the box keeps the file's size");
-    let (l, _) = figcraft_text::layout_node(n).unwrap();
+    let (l, _) = genfig_text::layout_node(n).unwrap();
     assert!(!l.truncated, "the file showed every line");
     assert_eq!(l.lines.len(), 2);
     let ink = l.glyphs.iter().map(|g| g.path().bounding_box().x1).fold(f64::NEG_INFINITY, f64::max);
@@ -130,19 +130,19 @@ fn a_stand_in_font_keeps_an_opened_text_inside_its_box_beside_its_neighbour() {
 /// and its ellipsis keep to the width the file saved, so they don't run over the rectangle.
 #[test]
 fn a_stand_in_font_keeps_the_ellipsis_of_opened_auto_width_text_off_its_neighbour() {
-    use figcraft_doc::{NodeKind, TextAutoResize};
-    use figcraft_geom::Shape;
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{NodeKind, TextAutoResize};
+    use genfig_geom::Shape;
+    genfig_text::scan_system_fonts();
     let mut s = Session::new();
     let text = id(&s.execute("text.create", &json!({"text": "Lorem\ndolor sit amet\nconsectetur", "x": 0, "y": 0})).unwrap());
     let rect = id(&s.execute("shape.rectangle", &json!({"x": 300, "y": 0, "width": 50, "height": 20})).unwrap());
     s.execute("layout.add", &json!({"ids": [text, rect], "direction": "horizontal"})).unwrap();
     let n = s.doc_mut().unwrap().node_mut(text).unwrap();
     let NodeKind::Text(t) = &mut n.kind else { panic!("not a text") };
-    t.style.font_family = "Figcraft Missing Test Family".into();
+    t.style.font_family = "GenFig Missing Test Family".into();
     t.auto_resize = TextAutoResize::WidthAndHeight;
     t.max_lines = 2;
-    let own = figcraft_text::layout(t, None, None);
+    let own = genfig_text::layout(t, None, None);
     if own.width <= 0.0 {
         return; // No font on this machine.
     }
@@ -156,7 +156,7 @@ fn a_stand_in_font_keeps_the_ellipsis_of_opened_auto_width_text_off_its_neighbou
     assert_eq!(canvas_x(&s, rect), before, "the rectangle stays where it was");
     let n = s.doc().unwrap().node(text).unwrap();
     assert_eq!((n.width, n.height), (w, h), "the box keeps the file's size");
-    let (l, _) = figcraft_text::layout_node(n).unwrap();
+    let (l, _) = genfig_text::layout_node(n).unwrap();
     assert!(l.truncated, "the text still ends in an ellipsis");
     let ink = l.glyphs.iter().map(|g| g.path().bounding_box().x1).fold(f64::NEG_INFINITY, f64::max);
     assert!(ink <= w + 1.0, "ink to {ink} in a box {w} wide");
@@ -170,9 +170,9 @@ fn a_stand_in_font_keeps_the_ellipsis_of_opened_auto_width_text_off_its_neighbou
 /// over the rectangle, and an edit leaves the rectangle where the file put it.
 #[test]
 fn a_stand_in_font_keeps_opened_auto_size_text_in_its_saved_box_beside_its_neighbour() {
-    use figcraft_doc::{NodeKind, TextAutoResize};
-    use figcraft_geom::Shape;
-    figcraft_text::scan_system_fonts();
+    use genfig_doc::{NodeKind, TextAutoResize};
+    use genfig_geom::Shape;
+    genfig_text::scan_system_fonts();
     for (resize, direction) in [(TextAutoResize::WidthAndHeight, "horizontal"), (TextAutoResize::Height, "vertical")] {
         let mut s = Session::new();
         let text = id(&s.execute("text.create", &json!({"text": "Lorem ipsum dolor sit", "x": 0, "y": 0})).unwrap());
@@ -180,9 +180,9 @@ fn a_stand_in_font_keeps_opened_auto_size_text_in_its_saved_box_beside_its_neigh
         s.execute("layout.add", &json!({"ids": [text, rect], "direction": direction})).unwrap();
         let n = s.doc_mut().unwrap().node_mut(text).unwrap();
         let NodeKind::Text(t) = &mut n.kind else { panic!("not a text") };
-        t.style.font_family = "Figcraft Missing Test Family".into();
+        t.style.font_family = "GenFig Missing Test Family".into();
         t.auto_resize = resize;
-        let own = figcraft_text::layout(t, None, None);
+        let own = genfig_text::layout(t, None, None);
         if own.width <= 0.0 {
             return; // No font on this machine.
         }
@@ -190,7 +190,7 @@ fn a_stand_in_font_keeps_opened_auto_size_text_in_its_saved_box_beside_its_neigh
             TextAutoResize::WidthAndHeight => (own.width * 0.9, own.height),
             _ => {
                 let w = own.width * 0.6;
-                (w, figcraft_text::layout(t, Some(w), None).height * 0.9)
+                (w, genfig_text::layout(t, Some(w), None).height * 0.9)
             }
         };
         t.save_size(w, h);
@@ -205,13 +205,13 @@ fn a_stand_in_font_keeps_opened_auto_size_text_in_its_saved_box_beside_its_neigh
         assert_eq!(place(&s, rect), before, "{resize:?}: the rectangle stays where it was");
         let n = s.doc().unwrap().node(text).unwrap();
         assert_eq!((n.width, n.height), (w, h), "{resize:?}: the box keeps the file's size");
-        let (l, dy) = figcraft_text::layout_node(n).unwrap();
+        let (l, dy) = genfig_text::layout_node(n).unwrap();
         let ink = l
             .glyphs
             .iter()
             .map(|g| g.path().bounding_box())
             .filter(|r| r.width() > 0.0)
-            .fold(None, |a: Option<figcraft_geom::Rect>, r| Some(a.map_or(r, |a| a.union(r))));
+            .fold(None, |a: Option<genfig_geom::Rect>, r| Some(a.map_or(r, |a| a.union(r))));
         let ink = ink.expect("the text draws");
         let (tx, ty) = place(&s, text);
         let (rx, ry) = place(&s, rect);

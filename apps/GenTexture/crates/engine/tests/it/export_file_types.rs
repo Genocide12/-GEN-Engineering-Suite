@@ -1,12 +1,12 @@
 //! `file.exportTextures` writes jng, pgm and psd, dithers 8-bit files on request and pads with
-//! diffusion (texturecraft #672).
+//! diffusion (gentexture #672).
 
 use serde_json::json;
-use texturecraft_engine::execute;
+use gentexture_engine::execute;
 
 #[test]
 fn the_new_file_types_dithering_and_diffusion_export() {
-    let mut s = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(128, 64).unwrap();
     let dir = std::env::temp_dir().join(format!("tc_export_file_types_{}", std::process::id()));
     for (format, depth) in [("jng", 8), ("pgm", 16), ("psd", 16), ("tiff", 32)] {
         let r = execute(
@@ -31,11 +31,11 @@ fn the_new_file_types_dithering_and_diffusion_export() {
 #[test]
 fn in_memory_psd_export_only_renders_the_first_plan_for_each_name() {
     const SMALL_SIDE: u32 = 128;
-    let mesh = texturecraft_engine::geom::primitives::udim_plane();
-    let mut session = texturecraft_engine::Session::new_project("test", mesh, "builtin:udim_plane", None, SMALL_SIDE).unwrap();
+    let mesh = gentexture_engine::geom::primitives::udim_plane();
+    let mut session = gentexture_engine::Session::new_project("test", mesh, "builtin:udim_plane", None, SMALL_SIDE).unwrap();
     let preset =
         json!({"name": "Roughness", "maps": [{"file": "rough", "format": "Psd", "bit_depth": 8, "channels": [["L", {"Channel": {"channel": "Roughness"}}]]}]});
-    let options = |size| texturecraft_engine::file_cmds::export_options(&session, &json!({"preset": preset, "size": size, "padding": "none"}), "test").unwrap();
+    let options = |size| gentexture_engine::file_cmds::export_options(&session, &json!({"preset": preset, "size": size, "padding": "none"}), "test").unwrap();
     let small = options(SMALL_SIDE);
     let large = options(4096);
     let first = session.export_files(&[0], &small).unwrap();
@@ -53,10 +53,10 @@ fn in_memory_psd_export_only_renders_the_first_plan_for_each_name() {
 
 #[test]
 fn a_psd_file_and_another_sets_folder_conflict_during_planning() {
-    use texturecraft_engine::core::Channel;
-    use texturecraft_engine::file_cmds::export_options;
+    use gentexture_engine::core::Channel;
+    use gentexture_engine::file_cmds::export_options;
 
-    let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 32).unwrap();
     let sets = &mut session.doc.project.texture_sets;
     sets[0].name = "Body".into();
     sets[0].channels.retain(|(channel, _)| *channel != Channel::Metallic);
@@ -92,7 +92,7 @@ fn a_psd_file_and_another_sets_folder_conflict_during_planning() {
 
 #[test]
 fn a_map_size_wins_over_the_export_size_in_the_plan() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
 
     let plan = execute(&mut session, "export.plan", &json!({"ts": 0, "size": 512, "maps": [{"map": 0, "size": 128}]})).unwrap();
 
@@ -106,9 +106,9 @@ fn a_map_size_wins_over_the_export_size_in_the_plan() {
 
 #[test]
 fn shader_parameters_write_the_shaders_json_next_to_the_textures() {
-    let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 32).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join(texturecraft_engine::shader_parameters::shader_parameters_file(&session.doc.project.name));
+    let file = dir.path().join(gentexture_engine::shader_parameters::shader_parameters_file(&session.doc.project.name));
 
     let result = execute(&mut session, "file.exportTextures", &json!({"dir": dir.path().display().to_string(), "ts": 1, "shaderParameters": [0, 1]})).unwrap();
 
@@ -122,9 +122,9 @@ fn shader_parameters_write_the_shaders_json_next_to_the_textures() {
 
 #[test]
 fn a_shaders_json_that_cannot_be_written_is_a_warning_after_the_textures() {
-    let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 32).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join(texturecraft_engine::shader_parameters::shader_parameters_file(&session.doc.project.name));
+    let file = dir.path().join(gentexture_engine::shader_parameters::shader_parameters_file(&session.doc.project.name));
     std::fs::create_dir_all(&file).unwrap();
 
     let result = execute(&mut session, "file.exportTextures", &json!({"dir": dir.path().display().to_string(), "ts": 0, "shaderParameters": true})).unwrap();
@@ -140,10 +140,10 @@ fn a_shaders_json_that_cannot_be_written_is_a_warning_after_the_textures() {
 #[test]
 fn a_shaders_json_named_like_an_earlier_commands_folder_is_a_warning() {
     for (project_name, reserved) in [("Ascii", "ASCII_SHADERS.JSON/Color.png"), ("Óxido", "o\u{301}xido_shaders.json/Color.png")] {
-        let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+        let mut session = gentexture_engine::sample_session(128, 32).unwrap();
         session.doc.project.name = project_name.into();
         let dir = tempfile::tempdir().unwrap();
-        let name = texturecraft_engine::shader_parameters::shader_parameters_file(project_name);
+        let name = gentexture_engine::shader_parameters::shader_parameters_file(project_name);
 
         let result =
             execute(&mut session, "file.exportTextures", &json!({"dir": dir.path(), "ts": 0, "shaderParameters": true, "reservedNames": [reserved]})).unwrap();
@@ -156,7 +156,7 @@ fn a_shaders_json_named_like_an_earlier_commands_folder_is_a_warning() {
 
 #[test]
 fn a_psd_warning_outlives_a_reserved_file_that_carried_it() {
-    let mut session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 32).unwrap();
     let dir = tempfile::tempdir().unwrap();
     let roughness = json!([["L", {"Channel": {"channel": "Roughness"}}]]);
     let colour = json!([["R", {"Channel": {"channel": "BaseColor"}}], ["G", {"Channel": {"channel": "BaseColor", "component": 1}}], ["B", {"Channel": {"channel": "BaseColor", "component": 2}}], ["A", {"Constant": 0.5}]]);

@@ -512,10 +512,10 @@ fn an_out_of_canvas_point_over_pixels_past_the_edge_promises_no_error() {
 fn a_type_target_takes_no_area_answer_and_keeps_its_no_pixels_error() {
     let mut s = flat_background_document("#ffffff");
     s.edit("type", |doc, active| {
-        let mut t = photocraft_doc::TextLayer { text: "Hi".into(), ..Default::default() };
+        let mut t = genphoto_doc::TextLayer { text: "Hi".into(), ..Default::default() };
         let fmt = doc.pixel_format();
-        let mut cache = photocraft_raster::Surface::new(fmt);
-        cache.fill_rect(Rect::new(400, 300, 460, 340), &photocraft_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
+        let mut cache = genphoto_raster::Surface::new(fmt);
+        cache.fill_rect(Rect::new(400, 300, 460, 340), &genphoto_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
         t.cache = Some(cache);
         let id = doc.insert_above(None, Layer::new("Type", LayerContent::Text(t)));
         *active = Some(id);

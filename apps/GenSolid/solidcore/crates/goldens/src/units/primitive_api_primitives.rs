@@ -1405,7 +1405,7 @@ mod moved_rows {
         /// tests 3 and 4), so the control points of each edge along it are coincident
         /// to the check and no valid box exists. `create_face`'s surface checks
         /// (`topology::brep::p7`, "surface degenerates to a curve" / "... to a point")
-        /// refuse it at that same resolution (tangency-labs/solidcraft#18634). These
+        /// refuse it at that same resolution (tangency-labs/gensolid#18634). These
         /// rows lose no answer: main's was not the box either (0 faces, a body that
         /// fails level 2, or one face where six were asked; per row in [`BOXES`]).
         BelowResolution,
@@ -1542,7 +1542,7 @@ mod moved_rows {
     /// builds: at (1e6, 1e6, 1e6) the 1e-3 cube is about 1e3 times the level-2 check's
     /// coincidence resolution there (`EFF_ZERO * (1 + 1e6 + 1e-3)`, about 1e-6), so it
     /// is a closed six-face box that passes the level-2 check, as the same cube does at
-    /// the origin (tangency-labs/solidcraft#18634: main's position-scaled thousandfold
+    /// the origin (tangency-labs/gensolid#18634: main's position-scaled thousandfold
     /// floor refused it).
     #[test]
     fn the_1e_3_box_at_1e6_builds() {
@@ -1562,7 +1562,7 @@ mod moved_rows {
 
     /// (row, entry point). The rows that became an `InvalidInput` refusal when the sphere
     /// builders began to refuse a radius that is not above zero
-    /// (tangency-labs/solidcraft#20227): 40 spheres of negative radius. Main built the
+    /// (tangency-labs/gensolid#20227): 40 spheres of negative radius. Main built the
     /// ordinary sphere of the radius's magnitude for them (for -3 the volume +113.097 of
     /// the sphere of 3, clean at check level 2), which is the answer to the positive
     /// radius and not the inside-out sphere a negative radius stood for upstream.
@@ -1643,7 +1643,7 @@ mod moved_rows {
 
     /// The row that became an `InvalidInput` refusal when the torus builders began to
     /// refuse a radius that is not above zero at their entry point
-    /// (tangency-labs/solidcraft#20427): upstream's `torus_minor0`, major radius 5 and
+    /// (tangency-labs/gensolid#20427): upstream's `torus_minor0`, major radius 5 and
     /// minor radius 0. Main refused it too, deeper in, in `Torus::create_canonical` with
     /// status 1001 and a message that named neither radius; its status is now 1007 and
     /// the refusal names `radius_minor`.
@@ -1722,7 +1722,7 @@ mod moved_rows {
     }
 }
 
-/// tangency-labs/solidcraft#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
+/// tangency-labs/gensolid#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
 /// partial cone, cylinder and torus rows it moved. Their walls are now the analytic cone,
 /// cylinder and torus rather than B-spline surfaces of revolution, so the samples taken at
 /// fixed fractions of each edge interval and face domain moved along the same solid, the

@@ -4,14 +4,14 @@
 use craft_psd::file::GlobalLayerMask;
 use craft_psd::testgen;
 use craft_psd::{Compression, PsdFile, Version};
-use photocraft_doc::{Color, MaskOverlay};
-use photocraft_io::*;
+use genphoto_doc::{Color, MaskOverlay};
+use genphoto_io::*;
 
 /// The record the reference application wrote for a document at blue 60 %: colour space 0 (RGB),
 /// 16-bit components, opacity in percent, kind 128 and its filler.
 const BLUE_60: [u8; 16] = [0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 60, 0x80, 0, 0, 0];
 
-fn reopen(f: &PsdFile) -> photocraft_doc::Document {
+fn reopen(f: &PsdFile) -> genphoto_doc::Document {
     psd_to_document(&PsdFile::from_bytes(&f.to_bytes().unwrap()).unwrap()).0
 }
 
@@ -66,7 +66,7 @@ fn a_record_cut_before_its_kind_is_not_read() {
 
 #[test]
 fn a_document_without_layers_keeps_its_overlay() {
-    let mut d = photocraft_doc::Document::new("Flat", photocraft_doc::Size::new(2, 2), photocraft_color::ColorMode::Rgb, photocraft_color::SampleType::U8);
+    let mut d = genphoto_doc::Document::new("Flat", genphoto_doc::Size::new(2, 2), genphoto_color::ColorMode::Rgb, genphoto_color::SampleType::U8);
     assert!(d.layers.is_empty() && d.metadata.psd_global_blocks.is_empty());
     let teal = MaskOverlay { color: Color::rgb(0.0, 0.5, 0.5), opacity: 0.7 };
     d.mask_overlay = Some(teal);

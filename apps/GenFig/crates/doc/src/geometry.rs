@@ -2,7 +2,7 @@
 
 use crate::color::{ImagePaint, Paint, PaintKind};
 use crate::{Document, Node, NodeId, NodeKind};
-use figcraft_geom::{BezPath, Point, Rect, Shape};
+use genfig_geom::{BezPath, Point, Rect, Shape};
 
 /// The node's outline in its local space (`None` for groups, booleans, text and pages, whose
 /// geometry comes from children or glyphs).
@@ -15,12 +15,12 @@ pub fn shape_path(n: &Node) -> Option<BezPath> {
         | NodeKind::Component { .. }
         | NodeKind::ComponentSet { .. }
         | NodeKind::Instance { .. }
-        | NodeKind::Section { .. } => figcraft_geom::styled_rect(w, h, c.radii, c.smoothing, c.style),
-        NodeKind::Slice => figcraft_geom::rounded_rect(w, h, [0.0; 4], 0.0),
-        NodeKind::Ellipse { start, sweep, inner } => figcraft_geom::ellipse(w, h, *start, *sweep, *inner),
-        NodeKind::Polygon { count } => figcraft_geom::smoothed_polygon(&figcraft_geom::polygon_points(w, h, *count), c.radii[0], c.smoothing),
+        | NodeKind::Section { .. } => genfig_geom::styled_rect(w, h, c.radii, c.smoothing, c.style),
+        NodeKind::Slice => genfig_geom::rounded_rect(w, h, [0.0; 4], 0.0),
+        NodeKind::Ellipse { start, sweep, inner } => genfig_geom::ellipse(w, h, *start, *sweep, *inner),
+        NodeKind::Polygon { count } => genfig_geom::smoothed_polygon(&genfig_geom::polygon_points(w, h, *count), c.radii[0], c.smoothing),
         NodeKind::Star { count, inner_ratio } => {
-            figcraft_geom::smoothed_polygon(&figcraft_geom::star_points(w, h, *count, *inner_ratio), c.radii[0], c.smoothing)
+            genfig_geom::smoothed_polygon(&genfig_geom::star_points(w, h, *count, *inner_ratio), c.radii[0], c.smoothing)
         }
         NodeKind::Line => {
             let mut p = BezPath::new();
@@ -33,7 +33,7 @@ pub fn shape_path(n: &Node) -> Option<BezPath> {
             let f = net.fill_path();
             if f.elements().is_empty() { net.stroke_path() } else { f }
         }
-        NodeKind::Text(_) => figcraft_geom::rounded_rect(w, h, [0.0; 4], 0.0),
+        NodeKind::Text(_) => genfig_geom::rounded_rect(w, h, [0.0; 4], 0.0),
         NodeKind::Page { .. } | NodeKind::Group | NodeKind::BooleanOp { .. } => return None,
     })
 }
@@ -164,7 +164,7 @@ fn hits_result(doc: &Document, id: NodeId, n: &Node, pt: Point, tol: f64, result
 }
 
 fn near_path(path: &BezPath, p: Point, dist: f64) -> bool {
-    use figcraft_geom::kurbo::ParamCurveNearest;
+    use genfig_geom::kurbo::ParamCurveNearest;
     path.segments().any(|s| s.nearest(p, 0.01).distance_sq <= dist * dist)
 }
 
@@ -525,7 +525,7 @@ fn marquee_children(doc: &Document, p: &Node, rect: Rect) -> Vec<NodeId> {
 }
 
 /// The outline a rotated shape is touched by. One line: return the turned box instead
-/// (`figcraft_geom::rounded_rect(n.width, n.height, [0.0; 4], 0.0)`) if Figma proves to test that.
+/// (`genfig_geom::rounded_rect(n.width, n.height, [0.0; 4], 0.0)`) if Figma proves to test that.
 fn marquee_outline(n: &Node) -> Option<BezPath> {
     shape_path(n)
 }
@@ -563,8 +563,8 @@ fn marquee_touches(doc: &Document, id: NodeId, n: &Node, rect: Rect) -> bool {
 
 /// Whether the marquee and the shape drawn as local `path` under `xf` share a point: a path end
 /// inside the marquee, a path segment crossing a marquee edge, or the marquee inside the filled shape.
-fn path_touches_rect(n: &Node, path: &BezPath, xf: figcraft_geom::Affine, rect: Rect) -> bool {
-    use figcraft_geom::kurbo::{Line, ParamCurve, PathSeg};
+fn path_touches_rect(n: &Node, path: &BezPath, xf: genfig_geom::Affine, rect: Rect) -> bool {
+    use genfig_geom::kurbo::{Line, ParamCurve, PathSeg};
     let inside = |p: Point| p.x >= rect.x0 && p.x <= rect.x1 && p.y >= rect.y0 && p.y <= rect.y1;
     let mut world = path.clone();
     world.apply_affine(xf);

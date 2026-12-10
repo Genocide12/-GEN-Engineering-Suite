@@ -9,14 +9,14 @@ use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Map, Value, json};
-use vectorcraft_effects::RASTERIZE;
-use vectorcraft_render::AntiAlias;
+use genvector_effects::RASTERIZE;
+use genvector_render::AntiAlias;
 
 use super::effect_params::{EffectCx, own_choices};
 use super::form::{fields_of, json_of};
 use super::halftone::options;
 use super::host::open_held;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 const CMD: &str = "document.rasterEffectsSettings";
 /// The resolution presets: (ppi, label).
@@ -105,7 +105,7 @@ pub(crate) fn params(cx: &EffectCx, effect: bool) -> Vec<Param> {
 }
 
 /// Open the dialog on the active document's settings.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let values = app.session.execute(CMD, &json!({})).map_err(|e| e.to_string())?;
     let mut values = values.as_object().cloned().unwrap_or_default();
@@ -118,7 +118,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
             .footer_note(tl!("Changing these settings changes how raster effects look when exported, flattened or expanded."))
             .values(Bind::bound(fields))
     });
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = move |app: &mut GenVectorApp, result: &ParamResult| {
         let mut params = json_of(&answered, &result.fields);
         resolution_of(&mut params);
         app.run(CMD, Value::Object(params)).map(|_| ())
@@ -132,28 +132,28 @@ mod tests {
     use craft::ui::dialog::{DialogId, StackDialog};
     use craft::ui::patterns::form_dialogs::HostedParamDialog;
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
-    use crate::VectorcraftApp;
+    use crate::GenVectorApp;
 
     /// An app with a window and a 200 × 200 document.
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> GenVectorApp {
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app
     }
 
-    fn pump(app: &mut VectorcraftApp) {
+    fn pump(app: &mut GenVectorApp) {
         let ctx = app.ui_ctx.clone().unwrap();
         crate::dialogs::host::pump(app, &ctx);
     }
 
     /// The text of field `key` of the open dialog `id`.
-    fn text(app: &VectorcraftApp, id: DialogId, key: &str) -> Option<String> {
+    fn text(app: &GenVectorApp, id: DialogId, key: &str) -> Option<String> {
         app.dialogs().unwrap().with(|h| h.get_by_id::<HostedParamDialog>(id).and_then(|d| d.fields().text(key).map(str::to_string)))
     }
 
-    fn set(app: &mut VectorcraftApp, dialog: Option<&str>, field: &str, value: serde_json::Value) {
+    fn set(app: &mut GenVectorApp, dialog: Option<&str>, field: &str, value: serde_json::Value) {
         let mut params = json!({"field": field, "value": value});
         if let Some(dialog) = dialog {
             params["dialog"] = json!(dialog);
@@ -166,7 +166,7 @@ mod tests {
     }
 
     /// OK as the button does it, the pump that answers the held OK, and the close the accepted answer waits for.
-    fn ok(app: &mut VectorcraftApp, id: DialogId) {
+    fn ok(app: &mut GenVectorApp, id: DialogId) {
         let ctx = app.ui_ctx.clone().unwrap();
         app.dialogs().unwrap().with(|h| h.confirm_by_id(&ctx, id));
         pump(app);
@@ -194,8 +194,8 @@ mod tests {
         assert!(app.dialogs().unwrap().with(|h| h.get_by_id::<HostedParamDialog>(id).is_none()), "OK closes the dialog");
         let st = app.session.active().unwrap();
         let r = &st.doc.raster_effects;
-        assert_eq!((st.doc.raster_effects_ppi, r.add_around, r.background), (200.0, 36.0, vectorcraft_doc::Background::White));
-        assert_eq!(r.color_model, vectorcraft_doc::RasterColorModel::Grayscale);
+        assert_eq!((st.doc.raster_effects_ppi, r.add_around, r.background), (200.0, 36.0, genvector_doc::Background::White));
+        assert_eq!(r.color_model, genvector_doc::RasterColorModel::Grayscale);
         assert_eq!(st.history.undo.len(), 1);
         // Rasterize… starts from these settings.
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -205,7 +205,7 @@ mod tests {
         assert_eq!((fields["ppi"].as_f64(), fields["background"].as_str(), fields["addAround"].as_f64()), (Some(200.0), Some("white"), Some(36.0)));
         ok(&mut app, rasterize.id);
         let st = app.session.active().unwrap();
-        assert!(st.selection.objects.iter().any(|id| matches!(st.doc.node(*id).map(|n| &n.kind), Some(vectorcraft_doc::NodeKind::Image(_)))));
+        assert!(st.selection.objects.iter().any(|id| matches!(st.doc.node(*id).map(|n| &n.kind), Some(genvector_doc::NodeKind::Image(_)))));
     }
 
     #[test]
@@ -225,12 +225,12 @@ mod tests {
         pump(&mut app);
         ok(&mut app, dialog);
         let st = app.session.active().unwrap();
-        let n = st.doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = st.doc.node(genvector_doc::NodeId(id)).unwrap();
         let (e, p) = (&n.appearance.effects[0], &n.appearance.effects[0].params);
         assert_eq!((e.id.as_str(), &p["resolution"], &p["background"], &p["antiAlias"]), ("rasterize", &json!(200), &json!("white"), &json!("none")));
         assert_eq!(p["useDocumentResolution"], json!(false));
         assert!(p.get("resolutionPreset").is_none());
-        assert!(matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. }), "the rectangle stays a path");
+        assert!(matches!(n.kind, genvector_doc::NodeKind::Path { .. }), "the rectangle stays a path");
         assert_eq!(st.history.undo.len(), steps + 1);
     }
 

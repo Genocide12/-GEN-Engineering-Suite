@@ -2,7 +2,7 @@
 //! splines and polylines with bulged edges, certified against a caller's scalar encoding; and
 //! the checks that degree-valued arc fields and centre/major/ratio ellipses are representable.
 //!
-//! Not upstream. Moved from SolidCraft's DXF writer and reader without changing arithmetic.
+//! Not upstream. Moved from GenSolid's DXF writer and reader without changing arithmetic.
 //! Admission precedes recognition and conversion. A failed conversion returns no partial path;
 //! piece errors always refer to the original input, including after arc splitting or fitting.
 //! Arc degree conversion is bounded by canonical one-turn arithmetic roundoff before the

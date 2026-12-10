@@ -16,7 +16,7 @@
 //! the body's, reached from a face across convex edges (a feature's own faces meet at convex
 //! edges; the face it stands on meets it at concave ones); the smallest are tried first, one
 //! at a time, until the shell of what is left builds. A set of more than half the faces (a
-//! lofted neck of five faces on a cylinder of three, solidcraft#22790) is a feature only by
+//! lofted neck of five faces on a cylinder of three, gensolid#22790) is a feature only by
 //! an exact certificate that it holds no cavity: it stands on a hole in one planar face and
 //! lies between two planes square to that face, at most twice the wall apart. A single face
 //! is a feature only where its inset collapses and it meets the faces it stands on at creases
@@ -34,7 +34,7 @@
 //! taken off is that face run on across the footprint: the cap's rim, an edge between two
 //! faces on one plane, is taken out before the shell ([`remove_cap_rims`]). Left in, it
 //! pinched the face where the footprint touches the face's outer edge (a boss whose side is
-//! tangent to that edge, or within the contact tolerance of it, solidcraft#22785), and the
+//! tangent to that edge, or within the contact tolerance of it, gensolid#22785), and the
 //! offset, which moves that touching vertex along both loops, refused the edge as vanishing.
 
 use std::collections::BTreeSet;
@@ -86,13 +86,13 @@ pub fn refused_for_a_thin_feature(e: &SolidError) -> bool {
 #[derive(Debug, Clone, Copy)]
 enum DomeInset {
     /// The inset ball misses the inset of every plane the dome stands on: it is a void of its
-    /// own, `radius` about `centre` (solidcraft#22788's ruling).
+    /// own, `radius` about `centre` (gensolid#22788's ruling).
     Void { centre: Point3, radius: f64 },
     /// It touches one of them at `at`: the two voids would meet at one point.
     Touches { at: Point3 },
 }
 
-/// Not upstream (solidcraft#22788, the band from half a dome's radius up to it): the inset by
+/// Not upstream (gensolid#22788, the band from half a dome's radius up to it): the inset by
 /// `wall` of face `f` where `f` is a dome, a sphere's outward face standing only on planes,
 /// and its inset ball (radius r - wall, about the sphere's centre) misses or touches the
 /// inset of each of those planes. Decided exactly from the definitions: the ball's centre
@@ -582,7 +582,7 @@ pub fn shell_brep(
     options: ShellOptions,
     open: &[FaceId],
 ) -> Result<Brep> {
-    // (solidcraft#22788) a dome whose inset ball is a void of its own is decided up front from
+    // (gensolid#22788) a dome whose inset ball is a void of its own is decided up front from
     // the geometry: the shell's own construction keeps the dome's rim edge, which has no image
     // there, and refuses the body as no manifold solid
     let wall = -options.offset.distance;

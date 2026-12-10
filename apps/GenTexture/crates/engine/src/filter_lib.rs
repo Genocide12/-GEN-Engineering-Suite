@@ -3,13 +3,13 @@
 //! by id; `filter.list` lists them with their default parameters.
 //!
 //! The public [Warp] and [Blur Slope] guides describe the controls and inputs.
-//! TextureCraft defines its own command IDs, units, and sampling.
+//! GenTexture defines its own command IDs, units, and sampling.
 //!
 //! [Warp]: https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/filters/standard-filters/warp
 //! [Blur Slope]: https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/filters/standard-filters/blur-slope
 
 use serde_json::{Value, json};
-use texturecraft_core::{
+use gentexture_core::{
     AnisotropicKuwahara, Bevel, BevelBlur, BevelCorner, BevelDirection, BevelSmooth, Channel, ColorMatch, ConversionMode, CurvePreset, DirectionalDistance,
     Effect, EffectKind, Fill, Filter, GradientInput, GrayscaleConversion, GrayscaleMode, HeightToNormal, HighpassSpace, LayerId, Levels, MaskOutline, Mirror,
     MirrorCorner, MirrorMode, OutlinePosition, POSTERIZE_LEVELS_MAX, POSTERIZE_LEVELS_MIN, PbrValidate, Procedural, ProceduralKind, Projection, SlopeBlending,
@@ -623,7 +623,7 @@ fn set_quantity(colors: &mut Vec<[f32; 3]>, positions: &mut Vec<f32>, quantity: 
 
     // At 1 the blend space does not matter: only the rightmost stop counts, which need not be the last in the list
     let used_colors = colors.get(..used).unwrap_or_default();
-    let fill = texturecraft_core::gradient_input::ramp(used_colors, positions, true, 1.0).unwrap_or([1.0; 3]);
+    let fill = gentexture_core::gradient_input::ramp(used_colors, positions, true, 1.0).unwrap_or([1.0; 3]);
     if colors.len() < wanted_len {
         colors.resize(wanted_len, fill);
     }

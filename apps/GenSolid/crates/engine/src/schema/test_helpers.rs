@@ -5,7 +5,7 @@
 
 use schemars::Schema;
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 use crate::schema::{ParamCheck, schema_keys};

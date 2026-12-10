@@ -2,8 +2,8 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)] // test
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -134,7 +134,7 @@ fn a_union_keeps_a_carried_edge_within_the_results_tolerance_limit() {
     }
 }
 
-/// The public repro in solidcraft#20408 joins two swept parts along their matching collars.
+/// The public repro in gensolid#20408 joins two swept parts along their matching collars.
 #[test]
 fn a_union_of_overlapping_collars_keeps_both_input_bodies() {
     all_fixes();
@@ -342,7 +342,7 @@ fn wedges_of_a_grooved_ring_unite_and_wedges_apart_pair_no_faces() {
 }
 
 /// A plate 42 x 42 x 5 at `x0` along x with a pocket 2 deep cut into its top: a 41 x 41 square
-/// with corners rounded to 4, 0.5 in from each side (tangency-labs/solidcraft#22034). Its
+/// with corners rounded to 4, 0.5 in from each side (tangency-labs/gensolid#22034). Its
 /// volume is 42² · 5 − 2 (41² − (4 − π) 4²) = 5586 − 32π.
 fn pocketed_plate(x0: f64) -> Body {
     let v = |x: f64, y: f64| Vec2::new(x0 + x, y);
@@ -375,7 +375,7 @@ fn pocketed_plate(x0: f64) -> Body {
     boolean(plate, tool, BooleanOp::Subtract).unwrap().unwrap()
 }
 
-/// tangency-labs/solidcraft#22034: a join of copies of a pocketed plate side by side. Each union
+/// tangency-labs/gensolid#22034: a join of copies of a pocketed plate side by side. Each union
 /// carries the trims of the faces it copies from the other operand, and proves each carried
 /// trim within its edge's tolerance at equal parameters first (`copy_uv_trim_curves_of_other_face`).
 /// Every such trim is an exact copy with its edge's own structure: an arc of the pocket's
@@ -547,7 +547,7 @@ fn a_join_of_pocketed_plates_proves_its_carried_trims_without_bisecting_them() {
     assert!(near(volume(&u), 4.0 * one), "{}", volume(&u));
 }
 
-/// tangency-labs/solidcraft#22273: a slat, a box 9 x 200 x 3 joined with a cylinder of radius 2
+/// tangency-labs/gensolid#22273: a slat, a box 9 x 200 x 3 joined with a cylinder of radius 2
 /// and length 200 lying along the middle of its top face, its axis in that face, as the issue's
 /// `slat.json` makes it (the cylinder an extruded circle whose seam is 0.6131 rad round from
 /// `-x`, above the top). The union carries the cylinder's trims of its end circles, which it
@@ -1059,7 +1059,7 @@ fn two_large_cylinders_touching_along_a_line_union() {
     }
 }
 
-/// tangency-labs/solidcraft#27195: two cylinders of radius 5 and length 20, 7 apart, the second
+/// tangency-labs/gensolid#27195: two cylinders of radius 5 and length 20, 7 apart, the second
 /// turned by `t` about its base's y line, far from the origin and at it. At (1e5, 0, 0) with
 /// t = 1e-10 and at (3e4, 0, 3e4) with t = 1.5e-12 the walls' two crossing lines were dropped:
 /// the parallel-wall branch checked each line's point, turned onto the other cylinder's
@@ -1105,8 +1105,8 @@ fn two_far_nearly_parallel_cylinders_cut_each_other() {
     }
 }
 
-/// tangency-labs/solidcraft#27201: two cylinders of radius 0.05 and about 0.05, 0.3 long,
-/// crossing at right angles through the origin, built as SolidCraft builds a cylinder (an
+/// tangency-labs/gensolid#27201: two cylinders of radius 0.05 and about 0.05, 0.3 long,
+/// crossing at right angles through the origin, built as GenSolid builds a cylinder (an
 /// extruded circle with its seam at 0.6131 rad, `rod`). With radii that close, the curve where
 /// the walls meet crosses the first cylinder's seam and the second's 8.1e-6 apart. A part this
 /// small is read at the zone tolerance 1e-6 (`sized_tolerances`), so the two crossings are two
@@ -1169,9 +1169,9 @@ fn two_small_crossing_cylinders_with_close_seams_close_their_loop() {
     }
 }
 
-/// tangency-labs/solidcraft#18235: two equal cylinders of radius 5 along z from −30 to 30, at
+/// tangency-labs/gensolid#18235: two equal cylinders of radius 5 along z from −30 to 30, at
 /// x = 26 and x = 36 − ε, so that they overlap by ε, united, with the seam where solidcore puts
-/// a cylinder's (on the touching line) and where SolidCraft does (`rod`). Up to the contact
+/// a cylinder's (on the touching line) and where GenSolid does (`rod`). Up to the contact
 /// tolerance (1e-5), at it too, the walls touch along one line and the coplanar caps' rims at
 /// one point (docs/booleans.md §6). At exactly 1e-5 each cylinder's rim point at the touch lies
 /// the tolerance inside the other's cap, a rounding past it: the face classification took it
@@ -1215,7 +1215,7 @@ fn two_cylinders_overlapping_by_up_to_the_tolerance_unite_as_touching() {
 
 /// Two equal holes of radius 0.9 crossing at right angles in a 25 x 20.9 x 4.5 block, one
 /// along z, the other along y with its axis `d` off the first's along x
-/// (tangency-labs/solidcraft#18475). At d = 0 the walls cross in two ellipses; for nonzero d
+/// (tangency-labs/gensolid#18475). At d = 0 the walls cross in two ellipses; for nonzero d
 /// they cross in one loop. For negative `d`, its crossings of the y cylinder's +x seam are
 /// 2√(2 · 0.9 |d| − d²) apart, and the seam cuts the loop into two arcs with the same two
 /// ends whose midpoints are 2√(2 · 0.9 |d| − d²) apart on the first hole's far side. The second
@@ -1301,7 +1301,7 @@ fn drill(x: f64, z: f64, depth: f64) -> Body {
 /// Two parallel holes of radius 2.5 whose axes are 5 − ε apart, a hair less than tangent: their
 /// walls cross in two lines 2√(2.5 ε) apart and lie within ε of each other between them, and
 /// so do their rims on a face square to the axes. The sketch solver of
-/// tangency-labs/solidcraft#15429 left two drill centres 2.3e-9 closer than their diameter, the
+/// tangency-labs/gensolid#15429 left two drill centres 2.3e-9 closer than their diameter, the
 /// upper one with its wall on the plate's top face, and the second cut failed in the merge;
 /// through holes, and the two cylinders' union, failed as not a solid from ε = 1e-9. The walls
 /// and the rims touch within the contact tolerance, as for holes a hair apart (ε = −1e-9):
@@ -1845,7 +1845,7 @@ fn corpus_case(case: &str) -> (Value, impl Fn(&str) -> Body) {
         "{}/../solidcore/tests/kernel_cases",
         env!("CARGO_MANIFEST_DIR")
     );
-    session::set_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let entry: Value = serde_json::from_str(
         &std::fs::read_to_string(format!("{corpus}/booleans/{case}.json")).unwrap(),
     )
@@ -1892,7 +1892,7 @@ fn counter_wound_sweeps() -> (impl Fn(&str) -> Body, impl Fn(&str, &Body)) {
     (body, graded)
 }
 
-/// The second sweep cut from the rod the first one cut, as SolidCraft does it and the case
+/// The second sweep cut from the rod the first one cut, as GenSolid does it and the case
 /// records it. b14 is the rod cut by the right-handed sweep as the case's run read it back from
 /// its record, b5 the left-handed sweep.
 #[test]
@@ -1918,7 +1918,7 @@ fn a_rod_cut_by_the_union_of_two_counter_wound_channel_sweeps_is_valid() {
     graded("by the union", &r);
 }
 
-/// A dome turned about y from a quarter disc whose arc SolidCraft drew through a point written to
+/// A dome turned about y from a quarter disc whose arc GenSolid drew through a point written to
 /// eight decimals (#13713): the arc's circle has radius 10 + 1.01e-8, and the arc starts 1.01e-9
 /// rad above the x axis, so the dome's base circle lies 1.01e-8 above y = 0. Its seam lies in
 /// z = 0 on +x.
@@ -2006,7 +2006,7 @@ fn a_dome_1e_8_off_its_circle_joins_to_its_mirror() {
 }
 
 /// Cancel stops the full check of a long coil cut (solidcore#3247): a 20-turn square coil cut
-/// from a cylinder, the case of tangency-labs/solidcraft#3962, whose check takes seconds (most
+/// from a cylinder, the case of tangency-labs/gensolid#3962, whose check takes seconds (most
 /// of the cut's time, in the edges' curve analyses). Measured in the token's polls, not in
 /// time: a counting token (`CancelToken::after_polls`) first counts the polls of the whole
 /// check, `whole`; a token cancelled from a quarter of them then stops the check of the same
@@ -2066,7 +2066,7 @@ fn the_check_of_a_long_coil_cut_stops_on_cancel() {
     assert_eq!(token.polls(), Some(n + 1));
 }
 
-/// tangency-labs/solidcraft#22578: a rod along x (0 to 72, radius 4, chamfered ends, relief
+/// tangency-labs/gensolid#22578: a rod along x (0 to 72, radius 4, chamfered ends, relief
 /// grooves of radius 3.25 at x 25 to 25.5 and 46.5 to 47) and a thread cut of pitch 1.25 and
 /// 21.25 turns from x = -1.25 along +x, a 60 degree V with a rounded root, its top on the rod's
 /// radius, so the coil's outer wall is a cylinder on the rod's own. The cut was refused by the
@@ -2075,7 +2075,7 @@ fn the_check_of_a_long_coil_cut_stops_on_cancel() {
 /// line through x = 36, which maps the rod, its seam half-plane (y 0, z above the axis), the
 /// coil's profile and its half turns onto themselves: both cuts are one valid solid with the
 /// same face, edge and vertex counts. The coil comes to the cut through its record, as
-/// SolidCraft's does: its walls are their certified nets, without the screw definitions the
+/// GenSolid's does: its walls are their certified nets, without the screw definitions the
 /// record has no field for (built and cut in memory, with them, it built before too).
 ///
 /// The volume is the rod's (Pappus over its polygon) less the thread's part inside it,
@@ -2168,7 +2168,7 @@ fn a_right_handed_coil_cut_on_a_rod_builds_like_its_twin() {
             None,
             tolerance,
         );
-        // as SolidCraft hands it to the cut: through its record, its walls their nets alone
+        // as GenSolid hands it to the cut: through its record, its walls their nets alone
         let coil = Body::from_record(&swept.unwrap().to_record().unwrap().0, true)
             .unwrap()
             .0;
@@ -2215,7 +2215,7 @@ fn a_right_handed_coil_cut_on_a_rod_builds_like_its_twin() {
 /// tangency-labs/solidcore#3446: a helical groove cut into a shaft from its end face. A circle
 /// of radius 1 on the top face of a cylinder of radius 10 and height 30, centred on the rim at
 /// (10, 0), is carried 6 turns at pitch 3 down the axis by a screw motion (`s = -1`: the axis
-/// -z, right-handed about it, as SolidCraft's reversed coil). The check refused the cut: the
+/// -z, right-handed about it, as GenSolid's reversed coil). The check refused the cut: the
 /// inner arc of the circle on the top face, where the coil's start cap meets its wall, kept a
 /// UV trim on the wall 0.0137 off the wall's boundary line, which the coil's own trim lies on.
 /// Its mirror image in the plane y = 0 (`s = 1`: the axis +z and pitch -3, the same descent
@@ -2246,7 +2246,7 @@ fn a_coil_cut_from_a_circle_on_a_shafts_end_face_builds_like_its_mirror_image() 
     all_fixes();
     let (r, d, big, height) = (1.0_f64, 10.0_f64, 10.0_f64, 30.0_f64);
     let (pitch, turns) = (3.0, 6.0);
-    // SolidCraft's coil tolerance: a ten-thousandth of the pitch
+    // GenSolid's coil tolerance: a ten-thousandth of the pitch
     let tolerance = pitch * 1e-4;
     let lens = r * r * det::acos((d * d + r * r - big * big) / (2.0 * d * r))
         + big * big * det::acos((d * d + big * big - r * r) / (2.0 * d * big))
@@ -2286,7 +2286,7 @@ fn a_coil_cut_from_a_circle_on_a_shafts_end_face_builds_like_its_mirror_image() 
             None,
             tolerance,
         );
-        // as SolidCraft hands it to the cut: through its record, its wall its net alone
+        // as GenSolid hands it to the cut: through its record, its wall its net alone
         let coil = Body::from_record(&swept.unwrap().to_record().unwrap().0, true)
             .unwrap()
             .0;
@@ -2470,7 +2470,7 @@ fn sector_of_rounded_sketch(turn: f64) -> Body {
 }
 
 /// Two copies of the sector of a sketch whose leg points were rounded, turned 120 degrees
-/// apart (SolidCraft, a case joined from three such sectors): the legs that should coincide
+/// apart (GenSolid, a case joined from three such sectors): the legs that should coincide
 /// cross at 3.3e-7 rad along the z axis, so the sectors overlap in a sliver, and the arc of
 /// one runs 2.8e-5 past the other's leg. The imprint splits that arc there; once the leg is
 /// gone the split vertex is redundant and its two arc pieces are joined back. The join kept
@@ -2506,7 +2506,7 @@ fn sectors_of_a_rounded_sketch_turned_120_degrees_union() {
 
 /// A 120° pie slice of height 119 symmetric about +y, turned by `turn` about z: its legs run
 /// from the origin at 90° ∓ (60° + `widen`) to corners `rho` away, its arc is the circle about
-/// (0, `c`) through the corners (SolidCraft draws the arc through its rounded end points, so
+/// (0, `c`) through the corners (GenSolid draws the arc through its rounded end points, so
 /// its centre can miss the apex).
 #[allow(clippy::disallowed_methods)] // the test's operand geometry, not ops computing it
 fn sector(widen: f64, rho: f64, c: f64, turn: f64) -> Body {
@@ -2759,7 +2759,7 @@ fn cut_is_valid_solid(a: Body, b: Body, want: f64, what: &str) -> Option<String>
     }
 }
 
-/// The half roll less the r 6 ball about (0, 50, 20) (SolidCraft's sheet metal, a ball cut
+/// The half roll less the r 6 ball about (0, 50, 20) (GenSolid's sheet metal, a ball cut
 /// centred on a roll's face): the ball's poles (0, 50, 14) and (0, 50, 26) lie on the roll's
 /// outside, and the line where the ball crosses that wall runs into each pole along the ball's
 /// seam meridian, so on the ball the line's trim ends at a corner of its domain, the pole on the
@@ -2888,7 +2888,7 @@ fn a_ball_with_its_poles_on_a_plane_or_a_cone_is_cut() {
     assert!(failed.is_empty(), "{failed:#?}");
 }
 
-/// SolidCraft's cone (#18546): a frustum revolved about +z, radius 3 at z = 0 to 0.5 at
+/// GenSolid's cone (#18546): a frustum revolved about +z, radius 3 at z = 0 to 0.5 at
 /// z = 1000, its seam in the half plane y = 0, x > 0. A round notch, r 0.06, centred on the top
 /// rim and extruded from z = 999.5 to the top, crosses the rim 9.2e-5 rad past the seam. The
 /// curve where the notch's wall meets the cone crosses the seam at a slant of about 2e-4 rad,
@@ -2984,7 +2984,7 @@ fn notch_in_the_seam_cones_rim(c: [f64; 2]) -> f64 {
         / 3.0
 }
 
-/// SolidCraft's cone and notch of #22813, as its `solid.cone` and `solid.cylinder` build them
+/// GenSolid's cone and notch of #22813, as its `solid.cone` and `solid.cylinder` build them
 /// (the operands its boolean was handed, `data/issue_22813_*.smb`): the frustum of
 /// [`a_round_notch_overlapping_a_cones_seam_backwards_is_cut`], revolved so that its side is
 /// parametrised from the top rim down and clockwise, and the r 0.06 notch whose circle reaches
@@ -3032,7 +3032,7 @@ fn a_round_notch_a_tolerance_over_a_revolved_cones_seam_is_cut() {
     }
 }
 
-/// SolidCraft's cone of #22814, as `solid.cone` and `solid.fillet` build it (the operands its
+/// GenSolid's cone of #22814, as `solid.cone` and `solid.fillet` build it (the operands its
 /// boolean was handed, `data/issue_22814_*.smb`): the frustum of
 /// [`a_round_notch_a_tolerance_over_a_revolved_cones_seam_is_cut`], its top rim rounded r 0.05,
 /// less the r 0.06 notch from z = 999.5 to the top, centred on the r 0.5 circle at the angle
@@ -3302,7 +3302,7 @@ fn a_ball_with_its_poles_past_tolerance_of_a_rolls_face_is_cut() {
 /// (#15862). The mirror keeps each of the box's straight edges a line: before, each became the
 /// degree 1 B-spline of the whole line, its control points some 1.8e7 mm out, and the loft
 /// minus the box was nothing, the loft and the box intersected in the whole loft, and their union
-/// was refused (1001). The loft is SolidCraft's, as its record (`data/`).
+/// was refused (1001). The loft is GenSolid's, as its record (`data/`).
 #[test]
 fn a_box_mirrored_into_an_opening_of_a_spline_loft_stays_clear_of_it() {
     all_fixes();
@@ -3312,7 +3312,7 @@ fn a_box_mirrored_into_an_opening_of_a_spline_loft_stays_clear_of_it() {
     .unwrap();
     let loft = || Body::from_record(&record, true).unwrap().0;
     let lofted = volume(&loft());
-    // the box as SolidCraft makes it: its rectangle extruded, read back from its record
+    // the box as GenSolid makes it: its rectangle extruded, read back from its record
     let mirrored = || {
         let corners = [[-24.8, 12.0], [-10.2, 12.0], [-10.2, 25.0], [-24.8, 25.0]];
         let rectangle: Vec<Curve> = (0..4)
@@ -3397,7 +3397,7 @@ fn a_box_mirrored_into_an_opening_of_a_spline_loft_stays_clear_of_it() {
     assert!(near(volume(&mirrored()), boxed), "{}", volume(&mirrored()));
 }
 
-/// Sets the calling thread's fixes: none, or every one (SolidCraft's set).
+/// Sets the calling thread's fixes: none, or every one (GenSolid's set).
 fn with_fixes(all: bool) {
     if all {
         all_fixes();
@@ -3406,17 +3406,17 @@ fn with_fixes(all: bool) {
     }
 }
 
-/// `body` as SolidCraft hands it to the next feature: through its record.
+/// `body` as GenSolid hands it to the next feature: through its record.
 fn round_tripped(body: &Body) -> Body {
     let (record, _) = body.to_record().unwrap();
     Body::from_record(&record, true).unwrap().0
 }
 
-/// solidcraft#12785 (solidcore #13650): a block with a hexagonal pocket through it and a
+/// gensolid#12785 (solidcore #13650): a block with a hexagonal pocket through it and a
 /// round hole drilled from an end face along the pocket's axis plane, ending exactly at a
 /// corner of the pocket, so the hole's bottom meets the two pocket walls along a segment of
 /// the corner edge (a solid touching itself along a line). The cut leaves that segment as one
-/// edge of four faces; a record round trip (`to_record`, `from_record`: SolidCraft's body
+/// edge of four faces; a record round trip (`to_record`, `from_record`: GenSolid's body
 /// between features) writes it as two edges of two faces each, and filling the pocket with
 /// the same hexagon as a join failed there (`topology_intersector::p1::relate`, status 1001,
 /// or a result that is not a closed solid). Without the hole, or without the round trip, the
@@ -3737,7 +3737,7 @@ fn a_cylinder_in_a_stadium_hole_tangent_at_its_vertex_cuts_nothing() {
     }
 }
 
-/// The operand records of one of SolidCraft's failing cuts (`data/<name>.bodies.json.gz`), by
+/// The operand records of one of GenSolid's failing cuts (`data/<name>.bodies.json.gz`), by
 /// name.
 fn traced_operands(name: &str) -> impl Fn(&str) -> Body {
     let path = format!(
@@ -3774,7 +3774,7 @@ fn a_box_notches_a_periodic_spline_loft_and_leaves_valid_trim_curves() {
     assert!(full_check.is_valid(), "{}", full_check.text);
 }
 
-/// #29376's join as SolidCraft passed it: a cylinder of radius 40 and height 6, and a bead
+/// #29376's join as GenSolid passed it: a cylinder of radius 40 and height 6, and a bead
 /// swept along a helix on its side face, the profile starting on the helix. The path is a
 /// spline fitted to 0.01, so the two bead edges that should lie on the cylinder weave about
 /// it by a few thousandths, crossing it several times; the cylinder cut a chain of slivers
@@ -3801,7 +3801,7 @@ fn a_bead_whose_edges_weave_about_a_cylinder_joins_to_it() {
     );
 }
 
-/// #16237's cut as SolidCraft passed it: the block less a stadium sketched with its bottom
+/// #16237's cut as GenSolid passed it: the block less a stadium sketched with its bottom
 /// 3.756e-11 below z = 12, less the rectangle cut from z = 12 up, flush with the block's top and
 /// back. It failed in the merge; it is the closed form of the block, the stadium and the cut.
 #[test]
@@ -3863,7 +3863,7 @@ fn an_intersection_answered_empty_while_a_vertex_lies_in_the_other_operand_is_re
 }
 
 /// A cylinder of radius `r` and height `h` about +Z from base centre `base`, its seam turned
-/// `seam_deg` about its axis (SolidCraft's cylinders put the seam where the sketch put it).
+/// `seam_deg` about its axis (GenSolid's cylinders put the seam where the sketch put it).
 #[allow(clippy::disallowed_methods)] // the test's own placement, not ops computing geometry
 fn cylinder_with_seam(base: [f64; 3], r: f64, h: f64, seam_deg: f64) -> Body {
     let c = solidcore_ops::make_cylinder([0.0, 0.0, 0.0], r, h).unwrap();
@@ -4001,7 +4001,7 @@ fn truly_empty_differences_and_intersections_are_not_refuted() {
         .is_none());
 }
 
-/// #15247's second cut as SolidCraft passed it: a plate already cut by one half of a 0.8 mm
+/// #15247's second cut as GenSolid passed it: a plate already cut by one half of a 0.8 mm
 /// outline wall around an arrow, less the other half, which meets the faces the first cut left.
 /// It failed in the merge. The tool lies inside the plate, so the cut removes exactly its volume.
 #[test]
@@ -4015,7 +4015,7 @@ fn a_traced_cut_meeting_an_earlier_cut_removes_its_tool() {
     one_valid_solid_of_volume(&r, [46, 132, 88], want, 1e-9);
 }
 
-/// #14599's cut as SolidCraft passed it: a 0.3 x 6 x 5 rib less a tool as long as the rib, whose
+/// #14599's cut as GenSolid passed it: a 0.3 x 6 x 5 rib less a tool as long as the rib, whose
 /// profile is the rib's top, its side x = -19.1 down to z = 2.5 and a round of radius 10.5667
 /// tangent to that side at z = 2.5. The rib's side runs along the round's tangent line at the
 /// front and lies 5.8e-10 inside the round at the back, where the two crossed 2.2e-4 apart; the
@@ -4044,7 +4044,7 @@ fn a_traced_cut_whose_round_is_tangent_to_a_thin_ribs_side_removes_its_tool() {
     }
 }
 
-/// #16935's intersect as SolidCraft passed it. Both bodies are a decagon of side 10, 10 tall, with
+/// #16935's intersect as GenSolid passed it. Both bodies are a decagon of side 10, 10 tall, with
 /// a 6 tall top tapered at 45°. The target has a 6 mm groove down the middle of each slope, its
 /// edges rounded at 1 mm; the tool has the ten edges between the slopes rounded at 5 mm. Near the
 /// top each 5 mm round's cylinder runs within the tolerance of a 1 mm round and the corner patch
@@ -4085,7 +4085,7 @@ fn a_traced_intersect_keeps_every_5_mm_round_beside_the_grooves_1_mm_rounds() {
     );
 }
 
-/// #14477's join as SolidCraft passed it: a 14 x 20 x 35 block with a 3.2 mm hole whose rim on
+/// #14477's join as GenSolid passed it: a 14 x 20 x 35 block with a 3.2 mm hole whose rim on
 /// the y = -20 face is chamfered 0.5 mm, joined with that face extruded 10 mm (a slab with a
 /// 4.2 mm hole, the chamfer's outer rim). The two touch on the face; the join is their sum.
 #[test]
@@ -4101,7 +4101,7 @@ fn a_traced_join_onto_a_chamfered_holes_face_is_their_sum() {
     one_valid_solid_of_volume(&r, [9, 19, 12], block + slab, 1e-9);
 }
 
-/// #17118's cut as SolidCraft passed it: the target of #16935 (its 1 mm groove rounds) less one
+/// #17118's cut as GenSolid passed it: the target of #16935 (its 1 mm groove rounds) less one
 /// of the wedges between the plain decagon's sharp sloping edges and their 5 mm rounds. The
 /// wedge's two faces are tangent at its knife edges, so within about 0.01 of them it is thinner
 /// than the tolerance. Near the top, a vertex of the target where a groove round meets its corner
@@ -4135,7 +4135,7 @@ fn a_traced_cut_by_a_wedge_grazing_the_grooves_1_mm_rounds_removes_the_wedge() {
     );
 }
 
-/// #17118's cut repeated with all ten wedges, one at a time in the order SolidCraft cut them
+/// #17118's cut repeated with all ten wedges, one at a time in the order GenSolid cut them
 /// (`wedge0` to `wedge9`), each cut on what the earlier ones left. The wedges are rotated copies,
 /// but the faces are visited in a different order at each: where the sliver of a groove's round
 /// in the wedge's thin edge first meets the wedge's plane before that plane is classified, the
@@ -4627,7 +4627,7 @@ fn rectangle_at(z: f64, size: [f64; 2]) -> Vec<Curve> {
 
 /// #17285: a 40 x 30 x 6 plate with a 4 mm hole at (10, 10) cut through it, joined to a 10 mm
 /// plate on its top whose outline is the same rectangle and the same hole, drawn as two half
-/// arcs split at `split` degrees and joined into one circle clockwise from +X, as SolidCraft
+/// arcs split at `split` degrees and joined into one circle clockwise from +X, as GenSolid
 /// sweeps a circle drawn in pieces. The two bores' rims at z = 6 are one circle run opposite
 /// ways. The join's face of the top bore took the trim of its rim from the top plate's own
 /// rim, which the points at its ends and middle (the same either way round) took for a copy of
@@ -4737,7 +4737,7 @@ fn reversed(l: Loop2) -> Loop2 {
     }
 }
 
-/// The two bodies of tangency-labs/solidcraft#11749. A half pipe along x from -40 to 40: the
+/// The two bodies of tangency-labs/gensolid#11749. A half pipe along x from -40 to 40: the
 /// region 23 ≤ r ≤ 25, z ≥ 0 of the YZ plane, closed by two half discs below z = 0 whose centres
 /// sit at (±24, -0.005) (the sketch's numbers), so their radius is 1.0000125 and they bulge
 /// 1.25e-5 past y = ±25. And a ring from z = -h to h: an 84 × 54 rectangle less a rounded
@@ -4798,7 +4798,7 @@ fn half_pipe_and_ring(h: f64) -> (Body, Body) {
 }
 
 /// A symmetric cut through the half pipe gives the same body for every length past the pipe
-/// (tangency-labs/solidcraft#11749). At each corner (±16, ±25, 0) the ring's corner cylinder
+/// (tangency-labs/gensolid#11749). At each corner (±16, ±25, 0) the ring's corner cylinder
 /// only touches a cap: along x the cap is straight and the corner cylinder curves away from it.
 /// A longer ring once read one of those touches as a 5e-4 crossing curve, which split the
 /// pipe's edge there and kept that corner of the pipe whole (+575.19 mm³ and one face less per
@@ -5236,7 +5236,7 @@ fn insert_with_its_top_tangent_to_the_floor_joins_its_bin(ym: f64) {
 }
 
 /// The upper half (z >= 0) of the torus of radii 1.8 and 0.6 about z, revolved from its
-/// profile circle starting at the circle's outer point (2.4, 0, 0) as SolidCraft revolves it:
+/// profile circle starting at the circle's outer point (2.4, 0, 0) as GenSolid revolves it:
 /// the seam meridian lies in the xz plane on +x and ends at (2.4, 0, 0) on the flat face's
 /// outer edge, which is the profile circle's own seam.
 fn half_torus() -> Body {
@@ -5279,7 +5279,7 @@ fn torus_above(major: f64, tube: f64, bottom: f64) -> Body {
     boolean(torus, below, BooleanOp::Subtract).unwrap().unwrap()
 }
 
-/// A cylinder of `radius` about z from `base` up `height`, its seam at the angle SolidCraft
+/// A cylinder of `radius` about z from `base` up `height`, its seam at the angle GenSolid
 /// gives a cylinder's (0.6131 rad from +x).
 #[allow(clippy::disallowed_methods)] // the test's operand, not ops computing geometry
 fn rod(base: [f64; 3], radius: f64, height: f64) -> Body {
@@ -5319,7 +5319,7 @@ fn seam_vertex_gap(r: &Body, corner: [f64; 3], off_seam: impl Fn([f64; 3]) -> f6
 
 /// #18274: a boss of radius 0.07 and height 0.14 joined under the flat face of a half
 /// torus, centred on the torus's seam meridian, its side `d` beyond the flat face's outer
-/// edge, both through their records as SolidCraft hands them on. The boss's top crosses
+/// edge, both through their records as GenSolid hands them on. The boss's top crosses
 /// that edge 1.2e-3 either side of the seam at 1 degree, a crossing fixed only to the
 /// tolerance over that sine, so the two crossings and the seam's vertex between them are one
 /// point. The vertex the merge kept was a crossing's, 1.2e-3 off the seam, so the seam edge
@@ -5359,9 +5359,9 @@ fn a_boss_overhanging_a_half_torus_flat_face_by_a_tolerance_at_its_seam_joins() 
     }
 }
 
-/// tangency-labs/solidcraft#18235: a half torus of radii 30 and 8 (cut flat at z = 0), and
+/// tangency-labs/gensolid#18235: a half torus of radii 30 and 8 (cut flat at z = 0), and
 /// two pins of radius 0.95 and height 1.9 joined in turn under its flat face at x = 36.4,
-/// their axes 1.9 − ε apart so that they overlap by ε, all through their records as SolidCraft
+/// their axes 1.9 − ε apart so that they overlap by ε, all through their records as GenSolid
 /// hands them on. At ε = 1e-5, exactly the contact tolerance, the second join failed the check
 /// (`SmFace` tests 32 and 39), as the two cylinders of
 /// `two_cylinders_overlapping_by_up_to_the_tolerance_unite_as_touching` did: each pin's rim
@@ -5394,8 +5394,8 @@ fn two_pins_overlapping_by_the_tolerance_join_under_a_half_torus() {
 }
 
 /// The band past `two_cylinders_overlapping_by_up_to_the_tolerance_unite_as_touching`
-/// (tangency-labs/solidcraft#18235): the same two cylinders (radius 5, z −30..30, at x = 26
-/// and x = 36 − ε), with SolidCraft's seam (`rod`, through records), overlapping past
+/// (tangency-labs/gensolid#18235): the same two cylinders (radius 5, z −30..30, at x = 26
+/// and x = 36 − ε), with GenSolid's seam (`rod`, through records), overlapping past
 /// touching by ε more than the contact tolerance (1e-5) and up to the intersection tolerance
 /// (2e-5). The walls cross in two lines √(20ε − ε²) apart, and between them each lies within ε
 /// of the other along a thin strip whose edge points lie on the other cylinder's boundary
@@ -5442,7 +5442,7 @@ fn two_cylinders_overlapping_a_hair_past_the_contact_tolerance_join_as_one_solid
     }
 }
 
-/// The half-torus pair of tangency-labs/solidcraft#18235 (the 0.46.1 regression) in the band
+/// The half-torus pair of tangency-labs/gensolid#18235 (the 0.46.1 regression) in the band
 /// past `two_pins_overlapping_by_the_tolerance_join_under_a_half_torus`: two pins of radius 0.95
 /// and height 1.9 under the flat face of a half torus (radii 30 and 8) at x = 36.4, their axes
 /// 1.9 − ε apart, overlapping past touching by ε, joined one after the other, in either order.
@@ -5481,7 +5481,7 @@ fn two_pins_overlapping_a_hair_past_the_tolerance_join_under_a_half_torus() {
 /// Stress corpus S2170: a boss of radius 0.12 and height 0.24 joined on the top face (z = 3,
 /// a rim of radius 1) of a frustum of radii 2 and 1, at x = 0.88001, so that it overhangs the
 /// rim by exactly the contact tolerance (1e-5); the operands through their records, as
-/// SolidCraft hands them on, the boss's seam where SolidCraft puts a cylinder's (`rod`).
+/// GenSolid hands them on, the boss's seam where GenSolid puts a cylinder's (`rod`).
 /// The boolean met the rim and the boss's bottom circle as the edges' own circles and as
 /// the faces' intersection curves, a few roundings apart, and read the overlap below the
 /// tolerance at some sites (a touch) and above it at others (two crossings 0.0033 apart),
@@ -5511,7 +5511,7 @@ fn a_boss_overhanging_a_frustums_rim_by_exactly_the_tolerance_joins() {
 }
 
 /// #22816 (stress corpus S7573): a frustum of the same radii with its top rim rounded by a variable
-/// radius, 0.14 at (1, 0, 3) rising linearly to 0.28 half way round and back (SolidCraft's
+/// radius, 0.14 at (1, 0, 3) rising linearly to 0.28 half way round and back (GenSolid's
 /// `type: variable` with `mid: [[0.5, 0.28]]`), less a Ø0.2 hole 0.8 deep from the top whose
 /// rim runs across the round. The hole at (0, -0.85) failed ("the traced UV control polygon
 /// is not proved inside the surface domain"): the drop of the round's tangent edge on the top
@@ -5528,7 +5528,7 @@ fn a_boss_overhanging_a_frustums_rim_by_exactly_the_tolerance_joins() {
 #[allow(clippy::disallowed_methods)] // the test's operands and closed form, not ops geometry
 fn a_hole_through_a_variable_round_on_a_frustums_rim_cuts_on_either_side() {
     all_fixes();
-    // the frustum as SolidCraft's cone makes it: its half section turned about -z, which
+    // the frustum as GenSolid's cone makes it: its half section turned about -z, which
     // runs the rim's parameter, and the round's, clockwise from the seam at +x
     let line = |a: [f64; 3], b: [f64; 3]| Curve::Line { start: a, end: b };
     let section = [
@@ -5682,7 +5682,7 @@ fn a_notch_passing_within_a_tolerance_outside_a_balls_seam_corner_cuts_it() {
 
 /// #18689: a ring revolved a whole turn about z from a profile in the yz plane (the r 6
 /// ball's own arc from its equator down to z -2, the line out to r 6 and up to the equator),
-/// joined to that ball, both through their records as SolidCraft hands them on. The revolve
+/// joined to that ball, both through their records as GenSolid hands them on. The revolve
 /// axis is `off` along y from the ball's centre: the arc's centre is that far from the axis,
 /// so the revolve turns the arc into a sphere centred on the axis, the ball's own sphere
 /// moved by `off`. With the axis 3e-9 to 1e-7 off, within tolerance, the join was refused
@@ -5981,7 +5981,7 @@ fn polyhedron(
     }
 }
 
-/// tangency-labs/solidcraft#4102: a part whose corner is one vertex with a tolerance wider than
+/// tangency-labs/gensolid#4102: a part whose corner is one vertex with a tolerance wider than
 /// the body's (an imported corner off its edges' ends, its gap covered, as Repair leaves one),
 /// cut against the same part built with an edge shorter than that tolerance at the corner. The
 /// tolerance says the corner's exact point lies anywhere in its ball, and the short edge lies
@@ -6275,7 +6275,7 @@ fn a_drill_grazing_the_seam_vertex_of_a_cut_balls_rim_cuts_it() {
     }
 }
 
-/// #17527's cut as SolidCraft passed it: a part with a 2.1 mm hole, less a revolved counterbore
+/// #17527's cut as GenSolid passed it: a part with a 2.1 mm hole, less a revolved counterbore
 /// (a 4.25 mm bore, a 45° cone down to the hole's radius, a disc closing it). The sketch's revolve
 /// axis is 1.19e-5 off the hole's axis, so the tool's rim (radius 2.1000073) lies 4.6e-6 to
 /// 1.9e-5 from the hole's wall: in it, within the rim's tolerance, but nowhere within the proto
@@ -6598,7 +6598,7 @@ fn a_rib_with_two_sketch_notches_on_the_bracket_wall_combines_with_it() {
 
 /// #15449: a wall [0, 1] x [0, 10] x [0, 10] and a floor plate [1, 11] x [0, 10] x [-1, 0],
 /// joined into one body that touches itself along the line x = 1, z = 0 only, in two shells. A
-/// record round trip (SolidCraft's body between features) gives each shell vertices of its own,
+/// record round trip (GenSolid's body between features) gives each shell vertices of its own,
 /// so the line comes back as two copies with two vertices at each end, the form the reporter's
 /// imported housing had. A block [0, 1] x [0, 10] x [-5, 0] joined under the wall fills the notch
 /// between the wall and the plate, coinciding with the wall's underside and the plate's side. The
@@ -6817,8 +6817,8 @@ fn a_ball_dipped_twice_the_tolerance_into_a_block_face_joins_it() {
     }
 }
 
-/// The same ball on the block SolidCraft's Box builds: a 50 mm square swept 50 along +z, its
-/// four sides lines, rather than `make_box`'s block (solidcraft#20878, a 0.50 nightly built
+/// The same ball on the block GenSolid's Box builds: a 50 mm square swept 50 along +z, its
+/// four sides lines, rather than `make_box`'s block (gensolid#20878, a 0.50 nightly built
 /// before the parting step above). The ball, r 15 centred at x = 64.99998, dips d = 2e-5 into
 /// the +x face, twice the zone tolerance, so the union is one solid: the block and the ball
 /// less the cap the ball dips in, 125000 + 4500 π − π d² (3R − d) / 3 = 139137.166941.
@@ -6868,7 +6868,7 @@ fn a_ball_dipped_twice_the_tolerance_into_a_swept_block_face_joins_it() {
 
 /// A 40 × 30 × 10 box and an r 5 cylinder lying along its top face, 50 long so that it runs
 /// past both ends, sunk d into it just past the zone tolerance (1e-5 per edge, so t = 2e-5 for
-/// two edges), its seam at five angles from its lowest line (solidcraft#21194's sweep). The
+/// two edges), its seam at five angles from its lowest line (gensolid#21194's sweep). The
 /// cylinder meets the top face in two lines h = √(2 r d − d²) either side of y = 15 (0.0297
 /// apart at d = 2.2e-5), leaving it at asin(h / r) = 0.17°. Between them the plane and the
 /// cylinder's lowest strip part to d at the middle and close again, and the sector search,
@@ -7010,7 +7010,7 @@ fn drilled_cube_chord(x: f64, z: f64) -> f64 {
 /// at a clear angle (36 degrees at the ends), now decides at the edge, before any point is
 /// stepped off.
 ///
-/// The cubes and holes are built as SolidCraft builds them: each hole an extrusion of a circle
+/// The cubes and holes are built as GenSolid builds them: each hole an extrusion of a circle
 /// starting 0.6131 rad round from its plane's x axis (its seam). The volume the cut removes is
 /// the integral over the hole's section of [`drilled_cube_chord`], by the midpoint rule on a
 /// polar grid (2000 rings of 8000 cells); the rule gives 471.3501 on half that grid each way
@@ -7740,7 +7740,7 @@ fn flush_box_join_keeps_a_separate_extruded_cylinder_solid() {
     }
 }
 
-/// solidcraft#19692 (stress corpus S7991): a ball r 1080 less a cylinder r 235, 960 high from
+/// gensolid#19692 (stress corpus S7991): a ball r 1080 less a cylinder r 235, 960 high from
 /// z = -360, whose axis stands at x = 844.9999 or 844.9998, so its far side is 1e-4 or 2e-4
 /// inside the sphere where the sphere's seam meridian (+X) runs. The surfaces cross there at
 /// about 4.3e-4 or 6.1e-4 rad, on the seam at z = +-sqrt(1080^2 - (c + 235)^2). Every
@@ -7766,7 +7766,7 @@ fn a_cylinder_just_inside_a_ball_at_its_seam_is_cut_from_it() {
     ] {
         let sphere = make_sphere([0.0; 3], 1080.0).unwrap();
         let hole = solidcore_ops::make_cylinder([0.0; 3], 235.0, 960.0).unwrap();
-        // the cylinder's seam turned 0.6131 rad about its axis, as SolidCraft's are
+        // the cylinder's seam turned 0.6131 rad about its axis, as GenSolid's are
         let (s, k) = det::sin_cos(0.6131_f64);
         hole.transform(&[
             [k, s, 0.0, 0.0],
@@ -7789,8 +7789,8 @@ fn a_cylinder_just_inside_a_ball_at_its_seam_is_cut_from_it() {
     }
 }
 
-/// #19680's outline: the closed cubic spline SolidCraft fits through the eight points (chord
-/// lengths, C2 all round, closed at its first point (2, 0)), as one B-spline the way SolidCraft's
+/// #19680's outline: the closed cubic spline GenSolid fits through the eight points (chord
+/// lengths, C2 all round, closed at its first point (2, 0)), as one B-spline the way GenSolid's
 /// profiles pass it: the Bézier pieces joined end to end, each span as long as keeps the joint C1.
 #[allow(clippy::disallowed_methods)] // the test's own construction and closed form
 fn issue_19680_outline() -> (Vec<[Vec2; 4]>, Curve) {
@@ -8571,11 +8571,11 @@ fn notch_in_a_torus_s_equator(ring: f64, tube: f64, r: f64) -> f64 {
     v * PI / f64::from(n)
 }
 
-/// tangency-labs/solidcraft#19261: a whole torus of radii 1.8 and 0.6 as SolidCraft revolves
+/// tangency-labs/gensolid#19261: a whole torus of radii 1.8 and 0.6 as GenSolid revolves
 /// it (about −z, from the profile circle's outer point: the seam meridian in the xz plane on
 /// +x, the other seam the outer equator), and a round notch of radius 0.07 cut 0.3 deep under
 /// the equator's plane, its axis through the outer equator at the arc length 0.07 + `d` from
-/// the seam, on either side of it; both through their records, as SolidCraft hands them on.
+/// the seam, on either side of it; both through their records, as GenSolid hands them on.
 /// The notch's wall lies 2.4 sin((0.07 + d) / 2.4) − 0.07 = d − 9.93e-6 from the seam
 /// meridian's plane: it crosses the seam for d = 1e-6 and 5e-6, and passes it without meeting
 /// it 7.14e-8 away for d = 1e-5, 1.01e-5 for 2e-5 and 4.0e-5 for 5e-5. At d = 1e-5 the
@@ -8613,7 +8613,7 @@ fn a_notch_whose_wall_passes_a_torus_s_seam_within_the_tolerance_is_cut() {
         }];
         revolve(&profile, [0.0; 3], [0.0, 0.0, -1.0], TAU, true).unwrap()
     };
-    // the notch as SolidCraft extrudes its sketch circle: the wall's seam on +x of its axis
+    // the notch as GenSolid extrudes its sketch circle: the wall's seam on +x of its axis
     let notch = |x: f64, y: f64| {
         let circle = [Curve::Arc {
             center: [x, y, -depth],
@@ -8657,7 +8657,7 @@ fn a_notch_whose_wall_passes_a_torus_s_seam_within_the_tolerance_is_cut() {
     }
 }
 
-/// SolidCraft #24635: a tilted sketch extrusion cuts the tube close to its seam.
+/// GenSolid #24635: a tilted sketch extrusion cuts the tube close to its seam.
 /// In the cutter's circular cross section, each axial interval runs through the
 /// radial wall from `sqrt(36 − z²)` to `sqrt(144 − z²)`, divided
 /// by the y component of the cutter axis. Where the cutter starts inside the
@@ -8829,7 +8829,7 @@ fn a_ball_ended_hole_cutting_a_hair_across_a_circular_edge_cuts_like_the_touch()
 }
 
 /// #19680, as the hole command drills it (`a_hole_a_hair_inside_a_spline_extrusions_edge_is_cut`
-/// in SolidCraft's hole tests): the same outline and hole, the hole's wall `w` = 4e-5 down to 0
+/// in GenSolid's hole tests): the same outline and hole, the hole's wall `w` = 4e-5 down to 0
 /// inside the outline's seam point (2, 0), its tool running on 0.1 above the top face. At
 /// w = 1e-5 its wall meets the spline wall in a line L1 7.8e-5 from the seam, and the whole
 /// seam line lies within the band of both tolerances (2e-5) of the hole's wall: the strip of
@@ -9642,7 +9642,7 @@ fn corner_round_bar(r: f64) -> Body {
     .unwrap()
 }
 
-/// solidcraft#26813: the bar's cylinder is tangent to the body's flat along a line that
+/// gensolid#26813: the bar's cylinder is tangent to the body's flat along a line that
 /// crosses the flat's hyperbola outline, so the curve the cylinder cuts in the cone arrives
 /// at that crossing tangent to the hyperbola and ends there. The intersector put the touch
 /// 3.9e-5 before the curve's end at radius 4 and 2.6e-4 before it at 3.75, the hyperbola
@@ -9684,7 +9684,7 @@ fn a_cut_tangent_to_a_flat_at_a_point_of_its_spline_outline_makes_one_vertex_the
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// tangency-labs/solidcraft#27975: a blind cylinder cut whose flat end face lands at
+/// tangency-labs/gensolid#27975: a blind cylinder cut whose flat end face lands at
 /// `y = -8.0`, grazing a cavity's cylindrical arc face (`y_min ≈ -8.0000027`, within the
 /// 1e-5 contact tolerance) must split the cavity face cleanly and return a valid solid
 /// whose volume sits monotonically between `height = 28.99` and `height = 29.01`.
@@ -9839,7 +9839,7 @@ fn cylinder_cut_end_face_tangent_to_cavity_cylinder() {
     }
 }
 
-/// solidcraft#28439: two large crossing cylinders whose radii differ by 4 parts in 10^9
+/// gensolid#28439: two large crossing cylinders whose radii differ by 4 parts in 10^9
 /// (5000 mm along X and 4999.99998 mm along Y, both 30000 mm long) intersect and cut cleanly
 /// without failing SMLib's `Test #36` ("Face Surface Seam has suspicious Edge near seam").
 #[test]
@@ -10015,7 +10015,7 @@ fn turned_xy(axis: [f64; 3], degrees: f64) -> ([f64; 3], [f64; 3]) {
     (turn([1.0, 0.0, 0.0]), turn([0.0, 1.0, 0.0]))
 }
 
-/// The x direction SolidCraft's Pipe gives its circle on the plane square to the path's start
+/// The x direction GenSolid's Pipe gives its circle on the plane square to the path's start
 /// direction `n` (`PlaneGeom::from_normal`): z × n, or x where n is within 0.9 of z. This copies
 /// the app's choice so that the tests build what Pipe builds today. The angle itself does not
 /// matter to the kernel: what matters is that the two circles start at different angles, which
@@ -10031,7 +10031,7 @@ fn pipe_reference(n: [f64; 3]) -> [f64; 3] {
     unit([0, 1, 2].map(|i| cand[i] - n[i] * along))
 }
 
-/// tangency-labs/solidcraft#14418: a tube of radius 3 swept from the origin along a path drawn
+/// tangency-labs/gensolid#14418: a tube of radius 3 swept from the origin along a path drawn
 /// on the plane of unit directions `e1` (x) and `e2` (y): `line` straight on along `e1` (none
 /// for 0), then a quarter turn of radius 20 towards `e2`, the profile circle's angle 0 along
 /// `reference` (square to `e1`). Pipe and Sweep make the same body with the circle started
@@ -10068,7 +10068,7 @@ fn tube_14418(e1: [f64; 3], e2: [f64; 3], line: f64, reference: [f64; 3]) -> Bod
         .0
 }
 
-/// The path planes of tangency-labs/solidcraft#14418: XY and the issue's XZ (x along x, y
+/// The path planes of tangency-labs/gensolid#14418: XY and the issue's XZ (x along x, y
 /// along z), both exact, then XY turned about x by 10, 35 and 60 degrees and turned 50 degrees
 /// about (1, 1, 1).
 fn planes_14418() -> Vec<(&'static str, [f64; 3], [f64; 3])> {
@@ -10126,7 +10126,7 @@ fn same_body_booleans(what: &str, make: impl Fn(bool) -> Body, counts: [usize; 3
     }
 }
 
-/// tangency-labs/solidcraft#14418: a pipe of diameter 6 and a sweep of a circle of radius 3
+/// tangency-labs/gensolid#14418: a pipe of diameter 6 and a sweep of a circle of radius 3
 /// along one quarter turn of radius 20 are one body, pi 3^2 (20 pi / 2) = 90 pi^2 =
 /// 888.2644 mm^3 of three faces (two caps, a torus), three edges and two vertices, but Pipe
 /// starts its circle along z x (the path's start direction) and the sweep along its sketch's x
@@ -10162,7 +10162,7 @@ fn a_pipe_and_a_sweep_of_one_arc_off_the_xy_plane_intersect_and_unite_to_the_bod
     );
 }
 
-/// tangency-labs/solidcraft#14418, its cause on its own: on one tilted plane (35 degrees about
+/// tangency-labs/gensolid#14418, its cause on its own: on one tilted plane (35 degrees about
 /// x), a pipe's circle starts along [`pipe_reference`], and a sweep's circle of the same tube
 /// starts 0, 37, 90, 180 or 270 degrees on from it about the path's start direction. Every
 /// pair is one body (90 pi^2 mm^3, three faces, three edges, two vertices): the intersection
@@ -10191,7 +10191,7 @@ fn a_sweep_whose_circle_starts_at_any_angle_intersects_and_unites_with_a_pipe_to
     }
 }
 
-/// tangency-labs/solidcraft#14418's controls: two pipes, or two sweeps, of one arc start their
+/// tangency-labs/gensolid#14418's controls: two pipes, or two sweeps, of one arc start their
 /// circles at one angle and were the body itself on every plane before the fix; they still
 /// are (same closed form as above).
 #[test]
@@ -10210,7 +10210,7 @@ fn two_pipes_or_two_sweeps_of_one_arc_intersect_and_unite_to_the_body_itself() {
     }
 }
 
-/// tangency-labs/solidcraft#27976: a Ø18 cylinder cut ending at `x = -8.0` slices
+/// tangency-labs/gensolid#27976: a Ø18 cylinder cut ending at `x = -8.0` slices
 /// 0.002 mm past the `+X` crest (`x = -7.998`) of an inner R7 cylindrical arc. For the
 /// default `solid.cylinder` seam (`ref = [0, -1, 0], start = 0.6131`), the lower rim leaf
 /// midpoint lands on the stationary penetration extremum between the two 0.439 mm-spaced
@@ -10344,7 +10344,7 @@ fn cylinder_cut_ending_slightly_inside_inner_arc_closes_loop() {
     }
 }
 
-/// tangency-labs/solidcraft#14418 along a path of a line and an arc: 10 straight on, then the
+/// tangency-labs/gensolid#14418 along a path of a line and an arc: 10 straight on, then the
 /// quarter turn of radius 20. A pipe and a sweep of it are one body, pi 3^2 (10 + 10 pi) =
 /// 90 pi + 90 pi^2 mm^3, of four faces (two caps, the cylinder and the torus), five edges (the
 /// three circles, the cylinder's and the torus's seams) and three vertices (one on each
@@ -10367,7 +10367,7 @@ fn a_pipe_and_a_sweep_of_a_line_and_an_arc_off_the_xy_plane_intersect_and_unite_
     }
 }
 
-/// solidcraft#28340: intersecting a plate whose cylindrical hole carries a coarse vertex
+/// gensolid#28340: intersecting a plate whose cylindrical hole carries a coarse vertex
 /// sitting 0.001 mm inside the hole wall (within its own 0.002 mm vertex tolerance, as on an
 /// imported STEP thread crest) with a coaxial fine plug cylinder of the exact hole radius is
 /// empty (`Ok(None)`), not refused with `EmptyRefuted`.
@@ -10457,7 +10457,7 @@ fn empty_boolean_respects_coarse_vertex_tolerance() {
     );
 }
 
-/// tangency-labs/solidcraft#29332: cutting a cylinder whose radius equals the wall
+/// tangency-labs/gensolid#29332: cutting a cylinder whose radius equals the wall
 /// thickness of a hollowed closed spline extrusion (`t = -1.9`, `r = 1.9`) makes the
 /// cutter wall tangent to the inner offset spline wall (`y ≈ 16.1` at `(0, 18, 12.5)` and
 /// symmetrically at `(±30.07319, 1.89631, 12.5)`). Before absorbing grazing face self-loops

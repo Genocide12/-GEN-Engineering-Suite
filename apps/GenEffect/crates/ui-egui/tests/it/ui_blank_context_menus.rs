@@ -1,35 +1,35 @@
 //! Right-click actions in the blank Project and Timeline areas, and on Timeline property and
 //! shape path names.
 use crate::gpu_test::RenderSerial;
-use effectcraft_engine::Session;
-use effectcraft_engine::project::ItemKind;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp, dock::PanelKind};
+use geneffect_engine::Session;
+use geneffect_engine::project::ItemKind;
+use geneffect_ui_egui::{Dialog, GenEffectApp, dock::PanelKind};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, GenEffectApp> {
     let mut session = Session::default();
     session.execute("comp.new", json!({"name":"Empty", "width":640,"height":360,"duration":4})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(geneffect_ui_egui::framework::install_headless)
+        .build_eframe(|_| GenEffectApp::new(session));
     // English whatever the system language: the menu items found below by label are translated.
     h.state_mut().session.prefs.general.language = "en".into();
     h.run_steps(3);
     h
 }
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, GenEffectApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("missing {id}"));
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
-fn snapshot(h: &mut Harness<'_, EffectcraftApp>, name: &str) {
+fn snapshot(h: &mut Harness<'_, GenEffectApp>, name: &str) {
     if let Ok(dir) = std::env::var("BLANK_CONTEXT_MENU_SNAPSHOTS") {
         h.render_serialized().unwrap().save(format!("{dir}/{name}.png")).unwrap();
     }
 }
-fn right_click(h: &mut Harness<'_, EffectcraftApp>, p: Pos2) {
+fn right_click(h: &mut Harness<'_, GenEffectApp>, p: Pos2) {
     for pressed in [true, false] {
         h.input_mut().events.push(Event::PointerMoved(p));
         h.input_mut().events.push(Event::PointerButton { pos: p, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
@@ -55,7 +55,7 @@ fn timeline_blank_outline_and_time_graph_offer_the_new_submenu() {
 /// The blank viewer can create a primitive and still offers composition commands.
 #[test]
 fn blank_viewer_menu_creates_a_3d_primitive() {
-    use effectcraft_engine::project::{LayerSource, PrimitiveKind};
+    use geneffect_engine::project::{LayerSource, PrimitiveKind};
 
     let mut h = harness();
     let p = rect(&h, "viewer.comp").center();
@@ -111,17 +111,17 @@ fn timeline_property_names_have_the_property_menu() {
     let layer = h.state_mut().session.execute("layer.newSolid", json!({"name": "Plate", "color": "#406080"})).unwrap()["layer"].as_u64().unwrap();
     h.state_mut().session.execute("prop.set", json!({"layer": layer, "path": "transform/rotation", "value": 30})).unwrap();
     let props =
-        |h: &Harness<'_, EffectcraftApp>| h.state().session.active_comp().unwrap().layer(effectcraft_engine::project::LayerId(layer)).unwrap().props.clone();
-    let uid = |h: &Harness<'_, EffectcraftApp>, path: &str| props(h).prop(path).unwrap().uid;
+        |h: &Harness<'_, GenEffectApp>| h.state().session.active_comp().unwrap().layer(geneffect_engine::project::LayerId(layer)).unwrap().props.clone();
+    let uid = |h: &Harness<'_, GenEffectApp>, path: &str| props(h).prop(path).unwrap().uid;
     h.state_mut().ui.timeline.open_layers.insert(layer);
     let transform = props(&h).sub("transform").unwrap().uid;
     h.state_mut().ui.timeline.open_groups.insert(transform);
     h.run_steps(3);
-    let menu = |h: &mut Harness<'_, EffectcraftApp>, uid: u64| {
+    let menu = |h: &mut Harness<'_, GenEffectApp>, uid: u64| {
         let p = rect(h, &format!("timeline.prop.{uid}.name")).center();
         right_click(h, p);
     };
-    let choose = |h: &mut Harness<'_, EffectcraftApp>, uid: u64, entry: &str| {
+    let choose = |h: &mut Harness<'_, GenEffectApp>, uid: u64, entry: &str| {
         let p = rect(h, &format!("timeline.prop.{uid}.menu.{entry}")).center();
         for pressed in [true, false] {
             h.input_mut().events.push(Event::PointerMoved(p));
@@ -150,31 +150,31 @@ fn timeline_property_names_have_the_property_menu() {
 /// same and converts the parametric paths inside it.
 #[test]
 fn timeline_parametric_shape_path_menu_converts_to_bezier() {
-    use effectcraft_engine::project::{LayerId, PropGroup};
+    use geneffect_engine::project::{LayerId, PropGroup};
     let mut h = harness();
     let layer = h.state_mut().session.execute("layer.newShape", json!({"kind": "rect", "size": [120, 80]})).unwrap()["layer"].as_u64().unwrap();
     let contents =
-        |h: &Harness<'_, EffectcraftApp>| h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.sub("contents").unwrap().clone();
+        |h: &Harness<'_, GenEffectApp>| h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.sub("contents").unwrap().clone();
     fn groups(g: &PropGroup, out: &mut Vec<(u64, String)>) {
         out.push((g.uid, g.match_id.clone()));
         for c in g.groups() {
             groups(c, out);
         }
     }
-    let all = |h: &Harness<'_, EffectcraftApp>| {
+    let all = |h: &Harness<'_, GenEffectApp>| {
         let mut out = Vec::new();
         groups(&contents(h), &mut out);
         out
     };
-    let find = |h: &Harness<'_, EffectcraftApp>, ids: &[&str]| all(h).into_iter().find(|(_, m)| ids.contains(&m.as_str())).map(|(u, _)| u);
-    let open = |h: &mut Harness<'_, EffectcraftApp>| {
+    let find = |h: &Harness<'_, GenEffectApp>, ids: &[&str]| all(h).into_iter().find(|(_, m)| ids.contains(&m.as_str())).map(|(u, _)| u);
+    let open = |h: &mut Harness<'_, GenEffectApp>| {
         h.state_mut().ui.timeline.open_layers.insert(layer);
         for (uid, _) in all(&*h) {
             h.state_mut().ui.timeline.open_groups.insert(uid);
         }
         h.run_steps(3);
     };
-    let choose = |h: &mut Harness<'_, EffectcraftApp>, row: u64| {
+    let choose = |h: &mut Harness<'_, GenEffectApp>, row: u64| {
         let p = rect(h, &format!("timeline.group.{row}.name")).center();
         right_click(h, p);
         assert!(h.query_by_label("Convert To Bezier Path").is_some(), "the menu offers Convert To Bezier Path");
@@ -307,7 +307,7 @@ fn timeline_layer_context_menu_reveals_the_source_in_project() {
 #[test]
 fn layer_context_menu_adds_a_layer_marker() {
     let mut h = harness();
-    let solid = |h: &mut Harness<'_, EffectcraftApp>, name: &str| -> u64 {
+    let solid = |h: &mut Harness<'_, GenEffectApp>, name: &str| -> u64 {
         h.state_mut().session.execute("layer.newSolid", json!({"name": name, "color": "#406080"})).unwrap()["layer"].as_u64().unwrap()
     };
     let (below, top) = (solid(&mut h, "Below"), solid(&mut h, "Top"));
@@ -323,7 +323,7 @@ fn layer_context_menu_adds_a_layer_marker() {
     h.run_steps(3);
     let now = h.state().session.time().seconds();
     let comp = h.state().session.active_comp().unwrap();
-    let markers = |id: u64| -> Vec<f64> { comp.layer(effectcraft_engine::project::LayerId(id)).unwrap().markers.iter().map(|m| m.time.seconds()).collect() };
+    let markers = |id: u64| -> Vec<f64> { comp.layer(geneffect_engine::project::LayerId(id)).unwrap().markers.iter().map(|m| m.time.seconds()).collect() };
     assert_eq!(markers(top), vec![now]);
     assert!((now - 1.5).abs() < 0.01, "at the current time: {now}");
     assert!(markers(below).is_empty(), "{:?}", markers(below));

@@ -22,9 +22,9 @@ For example, run these commands in the same shell with a fixed Rayon worker coun
 
 ```sh
 export RAYON_NUM_THREADS=8
-cargo run --release --locked -p texturecraft-render --example route_probe -- adapter
-cargo run --release --locked -p texturecraft-render --example route_probe -- bake.closest plane256-mixed-v1 resident 4096 cpu
-cargo run --release --locked -p texturecraft-render --example route_probe -- bake.closest plane256-mixed-v1 resident 4096 gpu
+cargo run --release --locked -p gentexture-render --example route_probe -- adapter
+cargo run --release --locked -p gentexture-render --example route_probe -- bake.closest plane256-mixed-v1 resident 4096 cpu
+cargo run --release --locked -p gentexture-render --example route_probe -- bake.closest plane256-mixed-v1 resident 4096 gpu
 ```
 
 The checkout includes probes for closest-hit rays and full AO bakes. The original profile generator and lookup were local analysis tools. To reproduce an interval, collect the probe output for each size and apply the voting rule below. For another feature, first identify a harness that exercises its two output paths.

@@ -3715,7 +3715,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft"
+name = "genfilm"
 version = "0.21.1"
 dependencies = [
  "chrono",
@@ -3723,15 +3723,15 @@ dependencies = [
  "craft",
  "eframe",
  "egui",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-gpu",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
- "filmcraft-ui-egui",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-format",
+ "genfilm-gpu",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-time",
+ "genfilm-ui-egui",
  "log",
  "objc2-foundation 0.3.2",
  "rfd",
@@ -3742,20 +3742,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-audio-dsp"
+name = "genfilm-audio-dsp"
 version = "0.21.1"
 dependencies = [
- "filmcraft-testkit",
+ "genfilm-testkit",
 ]
 
 [[package]]
-name = "filmcraft-automation"
+name = "genfilm-automation"
 version = "0.21.1"
 dependencies = [
  "base64 0.23.1",
  "craft",
- "filmcraft-engine",
- "filmcraft-time",
+ "genfilm-engine",
+ "genfilm-time",
  "image",
  "rmcp",
  "schemars",
@@ -3767,53 +3767,53 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-bitstream"
+name = "genfilm-bitstream"
 version = "0.21.1"
 dependencies = [
  "craft-media",
 ]
 
 [[package]]
-name = "filmcraft-captions"
+name = "genfilm-captions"
 version = "0.21.1"
 dependencies = [
  "craft-captions",
- "filmcraft-color",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-project",
+ "genfilm-text",
+ "genfilm-time",
 ]
 
 [[package]]
-name = "filmcraft-cfb"
+name = "genfilm-cfb"
 version = "0.21.1"
 dependencies = [
  "craft-cfb",
 ]
 
 [[package]]
-name = "filmcraft-cli"
+name = "genfilm-cli"
 version = "0.21.1"
 dependencies = [
  "craft-media",
- "filmcraft-automation",
- "filmcraft-codecs",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "genfilm-automation",
+ "genfilm-codecs",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-gpu",
+ "genfilm-media",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
  "serde_json",
  "tempfile",
  "tokio",
 ]
 
 [[package]]
-name = "filmcraft-codecs"
+name = "genfilm-codecs"
 version = "0.21.1"
 dependencies = [
  "craft-audio",
@@ -3821,15 +3821,15 @@ dependencies = [
  "craft-media",
  "craft-video",
  "craft-y4m",
- "filmcraft-bitstream",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-matroska",
- "filmcraft-media",
- "filmcraft-testkit",
- "filmcraft-time",
+ "genfilm-bitstream",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-matroska",
+ "genfilm-media",
+ "genfilm-testkit",
+ "genfilm-time",
  "image",
  "log",
  "rayon",
@@ -3841,7 +3841,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-color"
+name = "genfilm-color"
 version = "0.21.1"
 dependencies = [
  "proptest",
@@ -3849,12 +3849,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-dng"
+name = "genfilm-dng"
 version = "0.21.1"
 dependencies = [
  "craft-raw",
  "craft-tiff",
- "filmcraft-dng",
+ "genfilm-dng",
  "image",
  "rayon",
  "serde",
@@ -3863,20 +3863,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-edit"
+name = "genfilm-edit"
 version = "0.21.1"
 dependencies = [
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
  "proptest",
  "serde_json",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "filmcraft-engine"
+name = "genfilm-engine"
 version = "0.21.1"
 dependencies = [
  "chrono",
@@ -3884,26 +3884,26 @@ dependencies = [
  "craft-asr",
  "craft-docpath",
  "craft-media",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-interchange",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-edit",
+ "genfilm-export",
+ "genfilm-format",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-interchange",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-scopes",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
+ "genfilm-tts",
  "image",
  "log",
  "rayon",
@@ -3916,7 +3916,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-export"
+name = "genfilm-export"
 version = "0.21.1"
 dependencies = [
  "craft-audio",
@@ -3928,18 +3928,18 @@ dependencies = [
  "craft-tga",
  "craft-tiff",
  "craft-video",
- "filmcraft-audio-dsp",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
+ "genfilm-audio-dsp",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
  "flate2",
  "image",
  "log",
@@ -3951,15 +3951,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-format"
+name = "genfilm-format"
 version = "0.21.1"
 dependencies = [
  "chrono",
  "craft-docpath",
  "craft-fcproj-format",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
  "log",
  "serde",
  "serde_json",
@@ -3968,17 +3968,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-frame"
+name = "genfilm-frame"
 version = "0.21.1"
 dependencies = [
- "filmcraft-color",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-time",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "filmcraft-geom"
+name = "genfilm-geom"
 version = "0.21.1"
 dependencies = [
  "proptest",
@@ -3986,35 +3986,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-golden"
+name = "genfilm-golden"
 version = "0.21.1"
 dependencies = [
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-gpu",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
  "pollster 1.0.1",
  "wgpu",
 ]
 
 [[package]]
-name = "filmcraft-gpu"
+name = "genfilm-gpu"
 version = "0.21.1"
 dependencies = [
  "bytemuck",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-time",
  "image",
  "log",
  "pollster 1.0.1",
@@ -4024,19 +4024,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-interchange"
+name = "genfilm-interchange"
 version = "0.21.1"
 dependencies = [
  "craft-aaf",
  "craft-audio",
  "craft-prproj",
  "craft-timeline",
- "filmcraft-cfb",
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "genfilm-cfb",
+ "genfilm-color",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
  "proptest",
  "roxmltree",
  "serde",
@@ -4045,26 +4045,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-isobmff"
+name = "genfilm-isobmff"
 version = "0.21.1"
 dependencies = [
  "craft-media",
- "filmcraft-testkit",
+ "genfilm-testkit",
  "proptest",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-matroska"
+name = "genfilm-matroska"
 version = "0.21.1"
 dependencies = [
  "craft-media",
- "filmcraft-testkit",
+ "genfilm-testkit",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-media"
+name = "genfilm-media"
 version = "0.21.1"
 dependencies = [
  "craft-audio",
@@ -4078,11 +4078,11 @@ dependencies = [
  "craft-tga",
  "craft-tiff",
  "exr",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-testkit",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-frame",
+ "genfilm-testkit",
+ "genfilm-time",
  "image",
  "png 0.18.1",
  "rayon",
@@ -4092,21 +4092,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-platform"
+name = "genfilm-platform"
 version = "0.21.1"
 dependencies = [
  "craft-video",
- "filmcraft-bitstream",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "genfilm-bitstream",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
  "libc",
  "libloading",
  "log",
@@ -4123,13 +4123,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-project"
+name = "genfilm-project"
 version = "0.21.1"
 dependencies = [
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-time",
+ "genfilm-color",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-time",
  "proptest",
  "serde",
  "serde_json",
@@ -4138,18 +4138,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-render"
+name = "genfilm-render"
 version = "0.21.1"
 dependencies = [
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-text",
+ "genfilm-time",
  "image",
  "rayon",
  "rustix 1.1.6",
@@ -4158,16 +4158,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-scopes"
+name = "genfilm-scopes"
 version = "0.21.1"
 dependencies = [
- "filmcraft-color",
+ "genfilm-color",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-testkit"
+name = "genfilm-testkit"
 version = "0.21.1"
 dependencies = [
  "chrono",
@@ -4176,11 +4176,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-text"
+name = "genfilm-text"
 version = "0.21.1"
 dependencies = [
  "craft",
- "filmcraft-color",
+ "genfilm-color",
  "harfrust 0.12.0",
  "skrifa 0.44.0",
  "tempfile",
@@ -4190,7 +4190,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-time"
+name = "genfilm-time"
 version = "0.21.1"
 dependencies = [
  "craft-time",
@@ -4198,13 +4198,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-tts"
+name = "genfilm-tts"
 version = "0.21.1"
 dependencies = [
  "candle-core",
  "candle-nn",
- "filmcraft-audio-dsp",
- "filmcraft-tts-text",
+ "genfilm-audio-dsp",
+ "genfilm-tts-text",
  "rustls",
  "rustls-rustcrypto",
  "serde",
@@ -4217,7 +4217,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-tts-text"
+name = "genfilm-tts-text"
 version = "0.21.1"
 dependencies = [
  "chrono",
@@ -4226,7 +4226,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-ui-egui"
+name = "genfilm-ui-egui"
 version = "0.21.1"
 dependencies = [
  "cpu-time",
@@ -4238,27 +4238,27 @@ dependencies = [
  "eframe",
  "egui",
  "egui_kittest",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-interchange",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-edit",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-gpu",
+ "genfilm-interchange",
+ "genfilm-media",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-scopes",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
+ "genfilm-tts",
  "image",
  "log",
  "pollster 1.0.1",
@@ -4272,21 +4272,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-web"
+name = "genfilm-web"
 version = "0.21.1"
 dependencies = [
  "craft",
  "eframe",
  "egui",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-engine",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-time",
- "filmcraft-ui-egui",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-engine",
+ "genfilm-format",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-time",
+ "genfilm-ui-egui",
  "js-sys",
  "log",
  "serde_json",
@@ -10952,7 +10952,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 name = "xtask"
 version = "0.21.1"
 dependencies = [
- "filmcraft-testkit",
+ "genfilm-testkit",
  "serde_json",
 ]
 

@@ -32,7 +32,7 @@ const RANGE: (f64, f64) = (-359.99, 359.99);
 
 /// The Angle field's range, from the command's schema.
 pub fn angle_range() -> (f64, f64) {
-    photocraft_engine::commands::find(COMMAND)
+    genphoto_engine::commands::find(COMMAND)
         .into_iter()
         .flat_map(|c| Param::parse_list(c.params))
         .find_map(|p| match p.kind {

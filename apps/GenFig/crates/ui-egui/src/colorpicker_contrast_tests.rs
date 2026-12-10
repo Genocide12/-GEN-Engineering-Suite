@@ -5,8 +5,8 @@
 
 use egui::accesskit::Node;
 use egui::{Pos2, Rect, Shape, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;
@@ -143,7 +143,7 @@ fn a_variable_from_libraries_binds_the_paint_the_picker_edited() {
     click(&mut u, "accent");
     let doc = u.app.session.doc().unwrap();
     let n = doc.node(r).unwrap();
-    let bound = |paint| figcraft_engine::cmd::lists::paint_binding_key(n, true, paint).and_then(|k| n.bound.get(k));
+    let bound = |paint| genfig_engine::cmd::lists::paint_binding_key(n, true, paint).and_then(|k| n.bound.get(k));
     assert!(bound(1).is_some(), "the second fill, the one edited, is bound: {:?}", n.bound);
     assert!(bound(0).is_none(), "the first fill is left alone: {:?}", n.bound);
 }
@@ -152,7 +152,7 @@ fn a_variable_from_libraries_binds_the_paint_the_picker_edited() {
 // picked in Libraries binds the paint the characters show, not one the layer doesn't have.
 #[test]
 fn a_variable_from_libraries_binds_a_texts_character_fill() {
-    use figcraft_engine::cmd::lists::{character_fills, paint_binding_key};
+    use genfig_engine::cmd::lists::{character_fills, paint_binding_key};
     let mut s = Session::new();
     let t = id(s.execute("text.create", &json!({"text": "Grey", "x": 20, "y": 20, "props": {"fill": "#777777"}})).unwrap());
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 4, "textFills": ["#FF0000", "#0000FF"]})).unwrap();
@@ -176,7 +176,7 @@ fn a_variable_from_libraries_binds_a_texts_character_fill() {
 // The same text: a colour style picked in Libraries is what its characters show.
 #[test]
 fn a_colour_style_from_libraries_shows_on_a_texts_characters() {
-    use figcraft_engine::cmd::lists::character_fills;
+    use genfig_engine::cmd::lists::character_fills;
     let mut s = Session::new();
     let t = id(s.execute("text.create", &json!({"text": "Grey", "x": 20, "y": 20, "props": {"fill": "#777777"}})).unwrap());
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 4, "textFills": ["#FF0000", "#0000FF"]})).unwrap();
@@ -190,7 +190,7 @@ fn a_colour_style_from_libraries_shows_on_a_texts_characters() {
     click(&mut u, "Brand");
     let doc = u.app.session.doc().unwrap();
     let n = doc.node(t).unwrap();
-    let green = figcraft_color::Color::from_hex("#00FF00").unwrap();
+    let green = genfig_color::Color::from_hex("#00FF00").unwrap();
     let shown = character_fills(n).unwrap_or_default();
     assert!(n.styles.fill.is_some(), "the layer links to the style");
     assert_eq!(shown.len(), 1, "the characters show the style's one paint: {shown:?}");
@@ -217,7 +217,7 @@ fn the_dropdown_shows_the_pages_colours_or_the_recent_ones() {
     let mut u = picker_on_grey_text(None, None);
     let recent = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF", "#123456"];
     for hex in recent {
-        u.app.session.recent_colors.push(figcraft_color::Color::from_hex(hex).unwrap());
+        u.app.session.recent_colors.push(genfig_color::Color::from_hex(hex).unwrap());
     }
     nodes(&mut u);
     let page = swatches(&mut u);

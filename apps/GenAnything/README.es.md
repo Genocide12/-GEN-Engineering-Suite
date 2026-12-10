@@ -1,14 +1,14 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/genart-logo-white.svg">
+      <img alt="GenArt" src="docs/brand/genart-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Icono de Craft Anything: un cuervo grabado sobre una loseta azul">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.genanything.png" width="128" height="128" alt="Icono de Craft Anything: un cuervo grabado sobre una loseta azul">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,12 +31,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de ArtCraft en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de GenArt en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="#downloads"><b>Descargar Craft Anything</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
+  <a href="https://getartcraft.com/">GenArt</a> ·
   <a href="https://getartcraft.com/apps">Todas las Crafting Apps</a>
 </p>
 
@@ -49,7 +49,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft es una comunidad de artistas de todo tipo.** Pintores, fotógrafos, cineastas,
+> **GenArt es una comunidad de artistas de todo tipo.** Pintores, fotógrafos, cineastas,
 > ilustradores, diseñadores, animadores, aficionados y gente que tomó un lápiz la semana pasada.
 > Si haces cosas, eres de los nuestros. **[Ven a saludar en Discord](https://discord.gg/artcraft).**
 
@@ -182,13 +182,13 @@ Cada herramienta es también un subcomando de CLI y una herramienta MCP, así qu
 estudiar un objetivo o ejecutar una reconstrucción completa sin la app:
 
 ```sh
-craft-anything-cli commands                                   # every tool, by toolset
-craft-anything-cli mcp                                        # serve them to any MCP client
-craft-anything-cli rebuild https://example.com "Recreate this website"
+genanything-cli commands                                   # every tool, by toolset
+genanything-cli mcp                                        # serve them to any MCP client
+genanything-cli rebuild https://example.com "Recreate this website"
 ```
 
 Los resultados son registros de evidencia con su confianza, cobertura y limitaciones; los grandes
-vuelven primero como resumen y se paginan con `core_evidence_browse`. `craft-anything-cli setup`
+vuelven primero como resumen y se paginan con `core_evidence_browse`. `genanything-cli setup`
 conecta Craft Anything con las apps de agentes de programación.
 
 <a id="under-the-hood"></a>
@@ -217,20 +217,20 @@ sudo apt-get install build-essential libxkbcommon-dev libxkbcommon-x11-0 libwayl
 Después:
 
 ```sh
-git clone https://github.com/storytold/craft-anything && cd craft-anything
-cargo run --release -p craft-anything                # the desktop app
-cargo install --path apps/craft-anything-cli         # the CLI, as `craft-anything-cli`
-craft-anything-cli doctor                            # checks the install, coding agents and engines
+git clone https://github.com/storytold/craft-anything && cd genanything
+cargo run --release -p genanything                # the desktop app
+cargo install --path apps/genanything-cli         # the CLI, as `genanything-cli`
+genanything-cli doctor                            # checks the install, coding agents and engines
 ```
 
 Construir necesita un agente de programación con sesión iniciada en tu computadora (ver [IA](#ai));
 `doctor` dice qué falta. Reconstruye desde la línea de comandos (las preguntas se hacen en la terminal):
 
 ```sh
-craft-anything-cli rebuild https://example.com "Recreate this website"
-craft-anything-cli rebuild - "A snake game in Rust" --rounds 1
-craft-anything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
-craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
+genanything-cli rebuild https://example.com "Recreate this website"
+genanything-cli rebuild - "A snake game in Rust" --rounds 1
+genanything-cli rebuild https://example.com "Make the header blue" --continue-in "<project folder>"
+genanything-cli rebuild - "Add a contact form" --project-folder "<your folder>" --existing edit
 ```
 
 Los proyectos nuevos van en `Documents/Craft Anything` (cámbialo en Settings → General). Cada carpeta
@@ -291,9 +291,9 @@ En GitHub, el [último release](https://github.com/storytold/craft-anything/rele
 
 | Compilación | Instalador | Portable |
 |---|---|---|
-| x64 (Intel/AMD de 64 bits) | `craft-anything-<ver>-windows-x64.msi` | `craft-anything-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon y otras PC ARM) | `craft-anything-<ver>-windows-arm64.msi` | `craft-anything-<ver>-windows-arm64-portable.zip` |
-| x86 (32 bits) | `craft-anything-<ver>-windows-x86.msi` | `craft-anything-<ver>-windows-x86-portable.zip` |
+| x64 (Intel/AMD de 64 bits) | `genanything-<ver>-windows-x64.msi` | `genanything-<ver>-windows-x64-portable.zip` |
+| arm64 (Snapdragon y otras PC ARM) | `genanything-<ver>-windows-arm64.msi` | `genanything-<ver>-windows-arm64-portable.zip` |
+| x86 (32 bits) | `genanything-<ver>-windows-x86.msi` | `genanything-<ver>-windows-x86-portable.zip` |
 
 Los instaladores y ejecutables están firmados. El zip portable guarda sus ajustes junto a la app.
 
@@ -301,30 +301,30 @@ Los instaladores y ejecutables están firmados. El zip portable guarda sus ajust
 
 | Compilación | Archivo | Notas |
 |---|---|---|
-| App, universal (Apple silicon + Intel) | `craft-anything-<ver>-macos-universal.dmg` | Firmada y notarizada |
-| Herramienta de línea de comandos, universal | `craft-anything-cli-<ver>-macos-universal.zip` | Firmada y notarizada; ver abajo si macOS la bloquea |
+| App, universal (Apple silicon + Intel) | `genanything-<ver>-macos-universal.dmg` | Firmada y notarizada |
+| Herramienta de línea de comandos, universal | `genanything-cli-<ver>-macos-universal.zip` | Firmada y notarizada; ver abajo si macOS la bloquea |
 
 Las versiones posteriores a la 0.2.0 incluyen la herramienta de línea de comandos en la app, así que
 las compilaciones no necesitan el zip aparte. Solo lo necesitas para usar la línea de comandos sin la app.
 
 Una descarga del zip desde el navegador puede detenerse con "Apple could not verify
-craft-anything-cli" (un programa suelto no puede llevar su notarización consigo, así que macOS tiene
+genanything-cli" (un programa suelto no puede llevar su notarización consigo, así que macOS tiene
 que consultarla en línea). Una descarga desde la terminal no se comprueba así, de modo que usa esto
 en su lugar:
 
 ```sh
 ver=0.2.0   # change this to the version you want
 curl -fLO "https://github.com/storytold/craft-anything/releases/download/v$ver/craft-anything-cli-$ver-macos-universal.zip"
-ditto -x -k "craft-anything-cli-$ver-macos-universal.zip" .
+ditto -x -k "genanything-cli-$ver-macos-universal.zip" .
 mkdir -p ~/.local/bin
-mv "craft-anything-cli-$ver-macos-universal/craft-anything-cli" ~/.local/bin/
-~/.local/bin/craft-anything-cli --version
+mv "genanything-cli-$ver-macos-universal/genanything-cli" ~/.local/bin/
+~/.local/bin/genanything-cli --version
 ```
 
-Para ejecutarla solo como `craft-anything-cli`, añade `~/.local/bin` a tu `PATH`.
+Para ejecutarla solo como `genanything-cli`, añade `~/.local/bin` a tu `PATH`.
 
 Si ya tienes la copia bloqueada, presiona Done (no Move to Bin) y luego ejecuta
-`xattr -d com.apple.quarantine <ruta a craft-anything-cli>`, o permítela en System Settings →
+`xattr -d com.apple.quarantine <ruta a genanything-cli>`, o permítela en System Settings →
 Privacy & Security → Open Anyway.
 
 #### Comprobar que una descarga de Mac está firmada y notarizada
@@ -334,17 +334,17 @@ descarga tú mismo, ejecuta esto en Terminal (cambia `<ver>` por la versión y l
 
 ```sh
 # The disk image: "accepted" and "source=Notarized Developer ID" mean it passed
-spctl --assess --type open --context context:primary-signature -v "craft-anything-<ver>-macos-universal.dmg"
+spctl --assess --type open --context context:primary-signature -v "genanything-<ver>-macos-universal.dmg"
 # The notarization ticket is attached: prints "The validate action worked!"
-xcrun stapler validate "craft-anything-<ver>-macos-universal.dmg"
+xcrun stapler validate "genanything-<ver>-macos-universal.dmg"
 
 # The app, after you open the disk image: the signature must verify
 codesign --verify --deep --strict --verbose=2 "/Volumes/<disk image name>/Craft Anything.app"
 spctl --assess --type execute --verbose "/Volumes/<disk image name>/Craft Anything.app"
 
 # The command-line tool: a bare program can't carry a ticket, so macOS checks it online
-codesign --verify --strict --verbose=2 ~/.local/bin/craft-anything-cli
-codesign -dv --verbose=4 ~/.local/bin/craft-anything-cli 2>&1 | grep Authority
+codesign --verify --strict --verbose=2 ~/.local/bin/genanything-cli
+codesign -dv --verbose=4 ~/.local/bin/genanything-cli 2>&1 | grep Authority
 ```
 
 Las líneas `Authority` deben nombrar un certificado "Developer ID Application". Si una comprobación
@@ -354,34 +354,34 @@ falla, no ejecutes el archivo; repórtalo con la salida y la etiqueta del releas
 
 | Formato | x86_64 | aarch64 (ARM64) | Notas |
 |---|---|---|---|
-| AppImage | `craft-anything-<ver>-linux-x86_64.AppImage` | `craft-anything-<ver>-linux-aarch64.AppImage` | Corre en cualquier parte; se actualiza sola con [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (archivos `.zsync`) |
-| Flatpak | `craft-anything-<ver>-linux-x86_64.flatpak` | `craft-anything-<ver>-linux-aarch64.flatpak` | En caja de arena; `flatpak install --user <file>` |
-| Debian/Ubuntu | `craft-anything-<ver>-linux-x86_64.deb` | `craft-anything-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `craft-anything-<ver>-linux-x86_64.rpm` | `craft-anything-<ver>-linux-aarch64.rpm` | |
-| Tarball | `craft-anything-<ver>-linux-x86_64.tar.gz` | `craft-anything-<ver>-linux-aarch64.tar.gz` | Descomprime donde quieras |
+| AppImage | `genanything-<ver>-linux-x86_64.AppImage` | `genanything-<ver>-linux-aarch64.AppImage` | Corre en cualquier parte; se actualiza sola con [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (archivos `.zsync`) |
+| Flatpak | `genanything-<ver>-linux-x86_64.flatpak` | `genanything-<ver>-linux-aarch64.flatpak` | En caja de arena; `flatpak install --user <file>` |
+| Debian/Ubuntu | `genanything-<ver>-linux-x86_64.deb` | `genanything-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `genanything-<ver>-linux-x86_64.rpm` | `genanything-<ver>-linux-aarch64.rpm` | |
+| Tarball | `genanything-<ver>-linux-x86_64.tar.gz` | `genanything-<ver>-linux-aarch64.tar.gz` | Descomprime donde quieras |
 
-RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`, solo tarball.
+RISC-V (riscv64): `genanything-<ver>-linux-riscv64.tar.gz`, solo tarball.
 
 El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por ejemplo
 `<AppImage> --cli mcp` para un cliente MCP), o haz un enlace al AppImage llamado
-`craft-anything-cli` y ejecútalo.
+`genanything-cli` y ejecútalo.
 
 ### FreeBSD
 
 | Compilación | Archivo |
 |---|---|
-| x86_64 | `craft-anything-<ver>-freebsd-x86_64.tar.gz` |
+| x86_64 | `genanything-<ver>-freebsd-x86_64.tar.gz` |
 
 ### Web (WebAssembly)
 
 | Compilación | Archivo | Notas |
 |---|---|---|
-| Visor de navegador | `craft-anything-web-<ver>.zip` | Dice qué es un archivo, en el navegador (el archivo nunca sale de él); aloja la carpeta en cualquier servidor web estático ([packaging/web/README.md](packaging/web/README.md)) |
+| Visor de navegador | `genanything-web-<ver>.zip` | Dice qué es un archivo, en el navegador (el archivo nunca sale de él); aloja la carpeta en cualquier servidor web estático ([packaging/web/README.md](packaging/web/README.md)) |
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de ArtCraft en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de GenArt en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">Ven a hacer cosas con nosotros</h3>
@@ -395,8 +395,8 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
+  <a href="https://discord.gg/artcraft"><b>discord.gg/genart</b></a> ·
+  <a href="https://getartcraft.com/">getgenart.com</a> ·
   <a href="https://getartcraft.com/apps">Las Crafting Apps</a> ·
   <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
@@ -407,23 +407,23 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
 
 | | App | Para qué sirve | Código | Más información |
 |:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Edición de imagen: capas, máscaras, texto y archivos PSD reales | [GitHub](https://github.com/storytold/photocraft) | [Sitio web](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Ilustración vectorial | [GitHub](https://github.com/storytold/vectorcraft) | [Sitio web](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Edición de video, color y sonido | [GitHub](https://github.com/storytold/filmcraft) | [Sitio web](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Biblioteca de fotos y revelado de RAW | [GitHub](https://github.com/storytold/lightcraft) | [Sitio web](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Leer, organizar y proteger PDF | [GitHub](https://github.com/storytold/pdfcraft) | [Sitio web](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Motion graphics y efectos visuales | [GitHub](https://github.com/storytold/effectcraft) | [Sitio web](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Maquetación de páginas y publicación | [GitHub](https://github.com/storytold/designcraft) | [Sitio web](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Diseño de interfaces y prototipado | [GitHub](https://github.com/storytold/figcraft) | [Sitio web](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Procesamiento de textos y documentos | [GitHub](https://github.com/storytold/wordcraft) | [Sitio web](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Grabación y edición de audio | [GitHub](https://github.com/storytold/soundcraft) | [Sitio web](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentaciones y diapositivas | [GitHub](https://github.com/storytold/deckcraft) | [Sitio web](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Diseño asistido por computadora | [GitHub](https://github.com/storytold/cadcraft) | [Sitio web](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Hojas de cálculo y datos | [GitHub](https://github.com/storytold/gridcraft) | [Sitio web](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | Pintura de texturas 3D | [GitHub](https://github.com/storytold/texturecraft) | [Sitio web](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **GenPhoto** | Edición de imagen: capas, máscaras, texto y archivos PSD reales | [GitHub](https://github.com/storytold/photocraft) | [Sitio web](https://getartcraft.com/apps/photocraft) |
+| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **GenVector** | Ilustración vectorial | [GitHub](https://github.com/storytold/vectorcraft) | [Sitio web](https://getartcraft.com/apps/vectorcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **GenFilm** | Edición de video, color y sonido | [GitHub](https://github.com/storytold/filmcraft) | [Sitio web](https://getartcraft.com/apps/filmcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **GenLight** | Biblioteca de fotos y revelado de RAW | [GitHub](https://github.com/storytold/lightcraft) | [Sitio web](https://getartcraft.com/apps/lightcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **GenPDF** | Leer, organizar y proteger PDF | [GitHub](https://github.com/storytold/pdfcraft) | [Sitio web](https://getartcraft.com/apps/pdfcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **GenEffect** | Motion graphics y efectos visuales | [GitHub](https://github.com/storytold/effectcraft) | [Sitio web](https://getartcraft.com/apps/effectcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **GenDesign** | Maquetación de páginas y publicación | [GitHub](https://github.com/storytold/designcraft) | [Sitio web](https://getartcraft.com/apps/designcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **GenFig** | Diseño de interfaces y prototipado | [GitHub](https://github.com/storytold/figcraft) | [Sitio web](https://getartcraft.com/apps/figcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **GenWord** | Procesamiento de textos y documentos | [GitHub](https://github.com/storytold/wordcraft) | [Sitio web](https://getartcraft.com/apps/wordcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **GenSound** | Grabación y edición de audio | [GitHub](https://github.com/storytold/soundcraft) | [Sitio web](https://getartcraft.com/apps/soundcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **GenDeck** | Presentaciones y diapositivas | [GitHub](https://github.com/storytold/deckcraft) | [Sitio web](https://getartcraft.com/apps/deckcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **GenCAD** | Diseño asistido por computadora | [GitHub](https://github.com/storytold/cadcraft) | [Sitio web](https://getartcraft.com/apps/cadcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GenGrid** | Hojas de cálculo y datos | [GitHub](https://github.com/storytold/gridcraft) | [Sitio web](https://getartcraft.com/apps/gridcraft) |
+| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **GenTexture** | Pintura de texturas 3D | [GitHub](https://github.com/storytold/texturecraft) | [Sitio web](https://getartcraft.com/apps/texturecraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | Materiales procedurales por nodos | [GitHub](https://github.com/storytold/materialcraft) | [Sitio web](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | Ver cómo funciona cualquier software y construir el tuyo | [GitHub](https://github.com/storytold/craft-anything) | [Sitio web](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | CAD 3D paramétrico de Tangency Labs (app de la comunidad) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
+| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **GenSolid** | CAD 3D paramétrico de Tangency Labs (app de la comunidad) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
 <a id="license-and-credits"></a>
 
@@ -438,14 +438,14 @@ cada uno aparece con su autor, origen y licencia en [ATTRIBUTION.md](ATTRIBUTION
 Las capturas muestran proyectos de ejemplo hechos para ellas: example.com, un juego de serpiente y un
 pequeño programa de calculadora.
 
-El nombre ArtCraft, la marca denominativa y los logotipos en [`docs/brand/`](docs/brand/) son marcas
-del ArtCraft Team y no están cubiertos por esta licencia. Solo pueden usarse sin modificar y solo como
+El nombre GenArt, la marca denominativa y los logotipos en [`docs/brand/`](docs/brand/) son marcas
+del GenArt Team y no están cubiertos por esta licencia. Solo pueden usarse sin modificar y solo como
 parte de este repositorio y de Craft Anything, bajo [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Los forks y las versiones modificadas deben eliminarlos.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Hecho por el equipo y la comunidad de <a href="https://getartcraft.com/">ArtCraft</a>.</sub>
+  <a href="https://getartcraft.com/"><img alt="GenArt" src="docs/brand/genart-mark.svg" width="28"></a><br>
+  <sub>Hecho por el equipo y la comunidad de <a href="https://getartcraft.com/">GenArt</a>.</sub>
 </p>
 
 ---

@@ -1,14 +1,14 @@
 //! Isolated witness for one source optical shell, never a full authored scene.
 use serde_json::{Value, json};
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_geom::{Aabb3, Mesh, MeshGeom, Vec3Geom};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductMesh, ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
     transmission::Transmission,
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use gensolid_viewport::surface::OpaqueSurface;
 use std::{
     error::Error,
     fs,

@@ -1,11 +1,11 @@
 //! Owned processes: the only way Craft Anything runs another program.
 //!
 //! ```no_run
-//! use craft_anything_platform::process::Process;
+//! use genanything_platform::process::Process;
 //! use std::time::Duration;
 //! let out = Process::new("git").args(["--version"]).timeout(Duration::from_secs(5)).run_checked()?;
 //! println!("{}", out.stdout_text());
-//! # Ok::<(), craft_anything_evidence::ToolError>(())
+//! # Ok::<(), genanything_evidence::ToolError>(())
 //! ```
 //!
 //! Guarantees:
@@ -21,7 +21,7 @@
 //! Use [`Process::spawn`] and poll [`RunningProcess::try_result`] instead.
 
 use crate::sync::Mutex;
-use craft_anything_evidence::{ErrorCode, ToolError};
+use genanything_evidence::{ErrorCode, ToolError};
 use process_wrap::std::{ChildWrapper, CommandWrap};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
@@ -1047,9 +1047,9 @@ fn take(buf: &Arc<Mutex<Capped>>) -> (Vec<u8>, Vec<u8>, bool) {
 /// click.
 ///
 /// ```no_run
-/// use craft_anything_platform::process::Launch;
+/// use genanything_platform::process::Launch;
 /// Launch::new("/path/to/game").cwd("/path/to").hide_console().start()?;
-/// # Ok::<(), craft_anything_evidence::ToolError>(())
+/// # Ok::<(), genanything_evidence::ToolError>(())
 /// ```
 #[derive(Debug, Clone)]
 pub struct Launch {
@@ -1521,10 +1521,10 @@ mod launch_tests {
 
     #[test]
     fn a_missing_program_is_a_tool_error_with_remediation() {
-        let e = Launch::new("craft-anything-no-such-program-xyz").remediation("Install it.").start().unwrap_err();
+        let e = Launch::new("genanything-no-such-program-xyz").remediation("Install it.").start().unwrap_err();
         assert_eq!(e.code, ErrorCode::EngineMissing);
         assert_eq!(e.remediation.as_deref(), Some("Install it."));
-        assert!(e.message.contains("craft-anything-no-such-program-xyz"), "{}", e.message);
+        assert!(e.message.contains("genanything-no-such-program-xyz"), "{}", e.message);
     }
 
     #[test]
@@ -1724,7 +1724,7 @@ mod launch_tests {
         let mut command = std::process::Command::new(std::env::current_exe().unwrap());
         command
             .args(["--ignored", "--exact", "process::launch_tests::watched_descendant_stand_in"])
-            .env("CRAFT_ANYTHING_TEST_DESCENDANT", "1")
+            .env("GENANYTHING_TEST_DESCENDANT", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -1740,14 +1740,14 @@ mod launch_tests {
 
     /// Provide a child process whose marker files expose whether it survives shutdown.
     ///
-    /// Return without writing unless `CRAFT_ANYTHING_TEST_DESCENDANT` is exactly `1`, as
+    /// Return without writing unless `GENANYTHING_TEST_DESCENDANT` is exactly `1`, as
     /// set by the parent test. When enabled, hold an exclusive lock on `descendant-alive` until
     /// the process exits, write startup and periodic heartbeat files in the working directory,
     /// then a survival marker (before the lock is released) if the loop reaches its end.
     #[test]
     #[ignore = "stand-in invoked by stopping_a_watched_program_stops_its_descendant"]
     fn watched_descendant_stand_in() {
-        if std::env::var_os("CRAFT_ANYTHING_TEST_DESCENDANT").as_deref() != Some(OsStr::new("1")) {
+        if std::env::var_os("GENANYTHING_TEST_DESCENDANT").as_deref() != Some(OsStr::new("1")) {
             return;
         }
         let alive = std::fs::File::create("descendant-alive").unwrap();
@@ -1770,7 +1770,7 @@ mod launch_tests {
         for fixture in ["watched_parent_stand_in", "watched_descendant_stand_in"] {
             let out = Process::new(std::env::current_exe().unwrap())
                 .args(["--ignored", "--exact", &format!("process::launch_tests::{fixture}")])
-                .env_remove("CRAFT_ANYTHING_TEST_DESCENDANT")
+                .env_remove("GENANYTHING_TEST_DESCENDANT")
                 .cwd(dir.path())
                 .run()
                 .unwrap();
@@ -1989,7 +1989,7 @@ mod error_tests {
         assert!(remediation.contains("moved") && remediation.contains("Settings → AI"), "{remediation}");
         assert_eq!(err.details.as_ref().and_then(|d| d["reason"].as_str()), Some("path_missing"));
 
-        let err = Process::new("craft-anything-no-such-program").run().unwrap_err();
+        let err = Process::new("genanything-no-such-program").run().unwrap_err();
         assert!(err.message.contains("isn't on your PATH"), "{}", err.message);
         assert_eq!(err.details.as_ref().and_then(|d| d["reason"].as_str()), Some("not_found"));
     }
@@ -2043,7 +2043,7 @@ mod tests {
         assert!(err.remediation.unwrap_or_default().contains("Node.js"));
         assert_eq!(err.details.as_ref().and_then(|d| d["reason"].as_str()), Some("found_but_not_started"));
 
-        let err = Process::new("craft-anything-no-such-program").run().unwrap_err();
+        let err = Process::new("genanything-no-such-program").run().unwrap_err();
         assert_eq!(err.code, ErrorCode::EngineMissing);
         assert!(err.message.contains("isn't installed or isn't on your PATH"), "{}", err.message);
         assert_eq!(err.details.as_ref().and_then(|d| d["reason"].as_str()), Some("not_found"));

@@ -389,7 +389,7 @@ pub trait ClassObject: Copy + PartialEq {
 pub trait ClassGeometry<O> {
     /// The curve of a [`ClassObjectKind::Curve`] handle.
     fn curve(&self, o: O) -> Option<&Curve>;
-    /// Not upstream (tangency-labs/solidcraft#11574): a curve that is the curve of
+    /// Not upstream (tangency-labs/gensolid#11574): a curve that is the curve of
     /// handle `o`, parameter for parameter, in a form the curve/curve intersection
     /// solves in closed form (a seam's ruling,
     /// [`Surface::seam_ruling`](crate::surface::surface::Surface::seam_ruling)), which a

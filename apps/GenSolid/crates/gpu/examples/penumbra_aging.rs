@@ -1,15 +1,15 @@
 //! Native ordered-aging acceptance with two parts and an unaffected passive stage.
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_geom::{Aabb3, Mesh, MeshGeom};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductMesh, ProductScene,
     job::{
         ErrorCode, ImageRequest, JobId, JobOptions, Phase,
         aging::{AgingKind, AgingLayer, AgingStack, BodyName, BodyTarget},
     },
 };
-use solidcraft_viewport::Camera;
+use gensolid_viewport::Camera;
 use std::{error::Error, fs, path::Path, sync::Arc, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -95,7 +95,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     assert!(frame("repeat", &[rust, dust])? == layered);
     assert!(frame("global", &[AgingLayer { target: None, ..rust }])? != base);
     assert!(
-        frame("class-metal-refused-for-dielectric", &[AgingLayer { surface_class: solidcraft_render::job::aging::SurfaceClass::Metal, ..rust }])?
+        frame("class-metal-refused-for-dielectric", &[AgingLayer { surface_class: gensolid_render::job::aging::SurfaceClass::Metal, ..rust }])?
             == base
     );
     rust.target = Some(BodyTarget { body_index: 0, body_name: BodyName::new("Old Target")? });

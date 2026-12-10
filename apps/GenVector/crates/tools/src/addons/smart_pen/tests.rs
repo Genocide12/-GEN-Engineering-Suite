@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::{cx, paint};
 use craft_geom::{PathData, SubPath};
-use vectorcraft_doc::{Appearance, Document, Node, Selection};
+use genvector_doc::{Appearance, Document, Node, Selection};
 
 const NO: Mods = Mods { shift: false, alt: false, cmd: false, ctrl: false, space: false };
 const ALT: Mods = Mods { alt: true, ..NO };

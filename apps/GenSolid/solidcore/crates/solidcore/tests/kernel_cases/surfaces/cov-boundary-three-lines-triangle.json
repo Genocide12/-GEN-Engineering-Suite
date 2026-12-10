@@ -59,6 +59,6 @@
   "ungraded": [],
   "what": "a boundary surface through three lines of a right triangle: the flat triangle",
   "why_not": [
-    "body \"Patch\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Patch\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

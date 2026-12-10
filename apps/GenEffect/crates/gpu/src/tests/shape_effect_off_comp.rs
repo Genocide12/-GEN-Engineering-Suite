@@ -1,7 +1,7 @@
 //! Original synthetic off-composition shape coverage for composition-space effects (#4324).
 use super::{BitDepth, Image, Pattern, RenderOpts, Renderer, Scene, Tick, Value, gpu, set};
-use effectcraft_project::{LayerSource, build};
-use effectcraft_render::Backend;
+use geneffect_project::{LayerSource, build};
+use geneffect_render::Backend;
 
 #[test]
 fn shape_effects_bring_off_comp_pixels_into_view_on_cpu_and_gpu() {

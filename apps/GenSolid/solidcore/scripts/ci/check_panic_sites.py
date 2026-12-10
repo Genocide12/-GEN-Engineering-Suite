@@ -43,8 +43,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 LIST = Path("scripts/ci/panic-sites.tsv")
-# solidcore and the STEP crates SolidCraft links (solidcore-step: SolidCraft's STEP reader,
-# moved in by tangency-labs/solidcraft#13979).
+# solidcore and the STEP crates GenSolid links (solidcore-step: GenSolid's STEP reader,
+# moved in by tangency-labs/gensolid#13979).
 CRATES = ["solidcore", "solidcore-kernel", "solidcore-sweep", "solidcore-blend", "solidcore-offset", "solidcore-deform", "solidcore-forms", "solidcore-hlr", "solidcore-develop", "solidcore-threads", "solidcore-local", "solidcore-meshfit", "solidcore-step-export", "solidcore-step", "solidcore-cadir"]
 COLUMNS = ["file", "fn", "pattern", "n", "status", "code", "reason"]
 
@@ -623,7 +623,7 @@ def base_list(root, rev):
     if subprocess.run(git + ["cat-file", "-e", f"{rev}^{{commit}}"]).returncode != 0:
         raise SystemExit(f"base revision {rev} is not in this clone (fetch it first)")
     # git takes `/` on every system (#13623). `./` names the list relative to `root`, which is a
-    # folder of the repository inside SolidCraft (`solidcore/`); a base commit holding `root`'s
+    # folder of the repository inside GenSolid (`solidcore/`); a base commit holding `root`'s
     # tree alone (CI's, there) has it at the top.
     for spec in (f"{rev}:./{LIST.as_posix()}", f"{rev}:{LIST.as_posix()}"):
         res = subprocess.run(git + ["show", spec], stdout=subprocess.PIPE,

@@ -9,7 +9,7 @@ const Ctx = createContext<VideoEditorAdapters | null>(null);
 
 export interface EditorProviderProps {
   // Pass `null` (or omit) to use the bundled defaults — useful for
-  // the lib's standalone smoke test. Hosts that want real Artcraft
+  // the lib's standalone smoke test. Hosts that want real GenArt
   // adapters pass a partial bundle; defaults fill in the rest.
   adapters?: Partial<VideoEditorAdapters> | null;
   children: ReactNode;

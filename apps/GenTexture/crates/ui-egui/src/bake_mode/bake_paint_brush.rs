@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use texturecraft_engine::core::BakePaintTarget;
+use gentexture_engine::core::BakePaintTarget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BakePaintBrush {

@@ -1,4 +1,4 @@
-//! solidcore-step's record writer (SolidCraft's exporter) writes files that read as ISO
+//! solidcore-step's record writer (GenSolid's exporter) writes files that read as ISO
 //! 10303-42 says: every face's normal points out of the material and its loops run
 //! anticlockwise about that normal, so a solid's signed volume is positive.
 //!
@@ -1074,7 +1074,7 @@ fn measure(text: &str) -> Vec<FaceMeasure> {
     out
 }
 
-/// `brep` written as SolidCraft's exporter writes a body: its record
+/// `brep` written as GenSolid's exporter writes a body: its record
 /// (`solidcore_convert::brep::to_record`) through solidcore-step's record writer
 /// (`write::topology::brep`), in an exchange file.
 fn write_step(name: &str, kernel: &mut Kernel, brep: &mut Brep) -> String {
@@ -1787,7 +1787,7 @@ fn tight_corner_concave_and_convex_step_export_and_reimport_match_faces_and_volu
         let ex = p21::parse(&text).unwrap();
 
         // Kernel trims adapter for oblique seams on cylinders (e.g. the quarter-ellipse
-        // side seams of a TightCorner on flanking cylindrical rounds), matching SolidCraft's
+        // side seams of a TightCorner on flanking cylindrical rounds), matching GenSolid's
         // STEP importer (`read_solids_with`).
         struct FoldedTrims;
         impl solidcore_ops::pcurve::Trims for FoldedTrims {

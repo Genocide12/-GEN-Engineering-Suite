@@ -4,7 +4,7 @@
 //! does not grow as the direction turns), a cubic, conic or Bézier its control points (its hull).
 //! A query: it answers with a proved bound or not at all.
 //!
-//! Not upstream: SolidCraft's frame members' bend clearance read it first; it is a general
+//! Not upstream: GenSolid's frame members' bend clearance read it first; it is a general
 //! support query of a profile.
 //!
 //! Deviations: none (no upstream counterpart). No recursion.

@@ -2,7 +2,7 @@
 //! circle went through upstream's one-curve special case
 //! (`sm_CreateAnalyticRotationalSweep`), whose torus takes X from the circle's normal,
 //! so its seam lies a quarter turn from the profile. Fork tangency-labs/smlib 9853e54
-//! deletes that case; since tangency-labs/solidcraft#14425 the circle always goes
+//! deletes that case; since tangency-labs/gensolid#14425 the circle always goes
 //! through the per-curve rule, its torus's X radial into the profile's half-plane.
 
 #![allow(

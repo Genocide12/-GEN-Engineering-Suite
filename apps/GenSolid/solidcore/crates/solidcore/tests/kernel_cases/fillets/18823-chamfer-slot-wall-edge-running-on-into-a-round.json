@@ -169,7 +169,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#18823"
+    "tangency-labs/gensolid#18823"
   ],
   "traced_ops": [
     "extrude",

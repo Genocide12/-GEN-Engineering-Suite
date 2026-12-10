@@ -14,7 +14,7 @@ use crate::{Appearance, Document, Effect, Node};
 const PIXEL_RADII_SINCE: u32 = 3;
 const HALFTONE: &str = "pixelate.colorHalftone";
 const RADIUS: &str = "maxRadius";
-/// The key of `Document::unknown` that holds the brush definitions (`vectorcraft-brush`'s
+/// The key of `Document::unknown` that holds the brush definitions (`genvector-brush`'s
 /// `DOC_KEY`), whose art can carry effects.
 const BRUSHES: &str = "brushes";
 /// The radius (points) an older document's halftone without one drew with.

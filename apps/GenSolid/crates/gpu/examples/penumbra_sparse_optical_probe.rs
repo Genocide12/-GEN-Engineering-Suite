@@ -8,9 +8,9 @@ mod certificate {
     use super::core::V3;
     #[cfg(test)]
     use robust::{Coord3D, orient3d};
-    use solidcraft_geom::Vec3Geom;
-    use solidcraft_kernel_api::Vec3;
-    use solidcraft_render::{
+    use gensolid_geom::Vec3Geom;
+    use gensolid_kernel_api::Vec3;
+    use gensolid_render::{
         job::{CancelToken, ErrorCode, JobError, Result},
         optical_boundary::{ContactIndex, forbidden_contact},
     };

@@ -1,5 +1,5 @@
 //! H.264, HEVC and AV1 MP4s describe the frames the render path made (#2879): the `colr` box, read
-//! back with FilmCraft's demuxer, and the bitstream's own colour description (the SPS VUI, AV1's
+//! back with GenFilm's demuxer, and the bitstream's own colour description (the SPS VUI, AV1's
 //! `color_config`), which ffprobe reports for the first frame of the bare elementary stream when
 //! ffmpeg can copy it out and decode it.
 
@@ -7,12 +7,12 @@ use std::path::Path;
 use std::process::Command;
 
 use craft_media::isobmff::{ColorInfo, TrackKind};
-use effectcraft_color::Label;
-use effectcraft_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
-use effectcraft_export::{Job, export};
-use effectcraft_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_render::NoFootage;
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_color::Label;
+use geneffect_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
+use geneffect_export::{Job, export};
+use geneffect_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
+use geneffect_render::NoFootage;
+use geneffect_time::{FrameRate, Tick};
 
 /// (name, Output color space, H.273 primaries / transfer / matrix, the same as ffprobe names them)
 const ROWS: &[(&str, Option<ColorSpace>, [u16; 3], [&str; 3])] = &[

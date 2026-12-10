@@ -2,7 +2,7 @@
 //! kept in step with its source, saved and reopened as it was, and exported as written.
 
 use base64::Engine as _;
-use figcraft_doc::{BoardItem, CodeLanguage, ListStyle, NodeId, NodeKind, TextData, TextDecoration};
+use genfig_doc::{BoardItem, CodeLanguage, ListStyle, NodeId, NodeKind, TextData, TextDecoration};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -77,7 +77,7 @@ fn a_document_draws_its_headings_paragraphs_lists_and_code() {
     assert!(doc.world_bounds(kids[1]).unwrap().y0 > doc.world_bounds(kids[0]).unwrap().y1, "blocks stack top to bottom");
     assert_eq!(markdown(&s, d), SOURCE);
     // A click on any of its layers picks the document.
-    assert_eq!(figcraft_doc::geometry::select_target(doc, kids[1], &[], false), d);
+    assert_eq!(genfig_doc::geometry::select_target(doc, kids[1], &[], false), d);
 }
 
 #[test]
@@ -103,9 +103,9 @@ fn editing_the_source_updates_the_blocks_in_place_and_undoes_in_one_step() {
 
 #[test]
 fn a_document_saves_reopens_and_exports_its_source_unchanged() {
-    let dir = std::env::temp_dir().join(format!("figcraft-markdown-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-markdown-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("doc.figcraft").to_string_lossy().to_string();
+    let file = dir.join("doc.genfig").to_string_lossy().to_string();
     let md = dir.join("doc.md").to_string_lossy().to_string();
     let source = format!("{SOURCE}\r\nTrailing *spaces*  \nand ~~~ marks\n");
     let mut s = Session::new();
@@ -163,7 +163,7 @@ fn the_document_tool_places_one_and_asks_for_its_source() {
     s.pointer(&PointerEvent::at(PointerKind::Up, 300.0, 200.0, 1.0)).unwrap();
     let [d] = s.selection()[..] else { panic!("one layer selected") };
     assert_eq!(markdown(&s, d), "");
-    assert_eq!(s.doc().unwrap().world_bounds(d).unwrap().origin(), figcraft_geom::Point::new(300.0, 200.0));
+    assert_eq!(s.doc().unwrap().world_bounds(d).unwrap().origin(), genfig_geom::Point::new(300.0, 200.0));
     assert!(s.ui_requests.iter().any(|q| q.kind == "document.editSource" && q.data["id"] == json!(d)));
     assert_eq!(s.tool.tool, crate::ToolId::Move);
     // A double-click on it asks again.
@@ -204,9 +204,9 @@ fn a_code_block_that_lost_its_code_is_made_again() {
 /// Document `d` with `markdown`, its text set in a synthetic font, so its links are drawn and can
 /// be clicked on any machine (a document's own font may not be installed, as on CI).
 fn linked_document(s: &mut Session, markdown: &str) -> NodeId {
-    const FAMILY: &str = "FigCraft Link Test Mono";
+    const FAMILY: &str = "GenFig Link Test Mono";
     static LOADED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    LOADED.get_or_init(|| assert_eq!(figcraft_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(FAMILY)), [FAMILY]));
+    LOADED.get_or_init(|| assert_eq!(genfig_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(FAMILY)), [FAMILY]));
     let d = document(s, markdown);
     let doc = s.doc_mut().unwrap();
     for c in doc.node(d).unwrap().children.clone() {
@@ -228,9 +228,9 @@ fn link_point(s: &Session, d: NodeId, url: &str) -> (f64, f64) {
         .unwrap();
     let n = doc.node(c).unwrap();
     let run = n.kind.text().unwrap().runs.iter().find(|r| r.style.link.as_deref() == Some(url)).unwrap();
-    let (layout, dy) = figcraft_text::layout_node(n).unwrap();
+    let (layout, dy) = genfig_text::layout_node(n).unwrap();
     let b = layout.selection_rects(run.start, run.end)[0];
-    let p = doc.world_transform(c) * figcraft_geom::Point::new(b.center().x, b.center().y + dy);
+    let p = doc.world_transform(c) * genfig_geom::Point::new(b.center().x, b.center().y + dy);
     (p.x, p.y)
 }
 
@@ -242,7 +242,7 @@ fn click(s: &mut Session, d: NodeId, url: &str) {
 }
 
 /// The link run to `url` in document `d`'s text.
-fn link_style(s: &Session, d: NodeId, url: &str) -> figcraft_doc::TextStyle {
+fn link_style(s: &Session, d: NodeId, url: &str) -> genfig_doc::TextStyle {
     let doc = s.doc().unwrap();
     node(s, d)
         .children
@@ -267,7 +267,7 @@ fn a_click_on_a_link_selects_its_component_or_opens_its_variable() {
         .unwrap()
         .to_string();
     s.execute("page.select", &json!({"id": first})).unwrap();
-    let (to_comp, to_var) = (comp.link(), format!("figcraft://variable/{var}"));
+    let (to_comp, to_var) = (comp.link(), format!("genfig://variable/{var}"));
     let d = linked_document(&mut s, &format!("Use the [button]({to_comp}) with [the spacing]({to_var})."));
     assert_eq!(link_style(&s, d, &to_comp).decoration, TextDecoration::Underline);
 
@@ -285,9 +285,9 @@ fn a_link_to_something_deleted_is_drawn_broken_and_does_nothing() {
     let mut s = Session::new();
     let r = id(&s.execute("node.create", &json!({"type": "rectangle", "x": 900})).unwrap(), "id");
     let to_r = r.link();
-    let d = linked_document(&mut s, &format!("See [the box]({to_r}), [a ghost](figcraft://variable/VariableID:404) and [junk](figcraft://node/x)."));
+    let d = linked_document(&mut s, &format!("See [the box]({to_r}), [a ghost](genfig://variable/VariableID:404) and [junk](genfig://node/x)."));
     let whole = link_style(&s, d, &to_r);
-    for gone in ["figcraft://variable/VariableID:404", "figcraft://node/x"] {
+    for gone in ["genfig://variable/VariableID:404", "genfig://node/x"] {
         let st = link_style(&s, d, gone);
         assert_eq!(st.decoration, TextDecoration::Strikethrough, "{gone}");
         assert_ne!(st.fills, whole.fills, "{gone} is drawn in another colour");

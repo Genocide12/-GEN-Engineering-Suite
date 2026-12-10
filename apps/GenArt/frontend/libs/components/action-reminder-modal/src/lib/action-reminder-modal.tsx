@@ -5,7 +5,7 @@ import { LogInIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
-export type ReminderType = "default" | "soraLogin" | "artcraftLogin";
+export type ReminderType = "default" | "soraLogin" | "genartLogin";
 
 interface ActionReminderModalProps {
   isOpen: boolean;
@@ -54,8 +54,8 @@ export function ActionReminderModal({
       case "soraLogin":
         titleText = customTitle || "Link Your OpenAI Sora Account";
         break;
-      case "artcraftLogin":
-        titleText = customTitle || "Login to ArtCraft";
+      case "genartLogin":
+        titleText = customTitle || "Login to GenArt";
         break;
       default:
         titleText = customTitle || "Action Required";
@@ -78,10 +78,10 @@ export function ActionReminderModal({
       primaryActionIcon = customPrimaryActionIcon || LogInIcon;
       primaryActionBtnClassName = customPrimaryActionBtnClassName || "";
       break;
-    case "artcraftLogin":
+    case "genartLogin":
       messageContent = customMessage || (
         <p className="text-sm text-white/70">
-          Please log in or sign up to ArtCraft to proceed. This will allow you
+          Please log in or sign up to GenArt to proceed. This will allow you
           to save your work and access all features.
         </p>
       );

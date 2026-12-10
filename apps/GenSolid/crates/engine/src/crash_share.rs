@@ -346,7 +346,7 @@ fn quoted_path(text: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// The next word still belongs to the path (`Files\SolidCraft\solidcraft.exe+0x10`).
+/// The next word still belongs to the path (`Files\GenSolid\gensolid.exe+0x10`).
 fn extend_path<'a>(token: &str, after: &'a str) -> Option<(String, &'a str)> {
     if path_finished(token) {
         return None;
@@ -436,7 +436,7 @@ fn path_ext(text: &str) -> &'static str {
     let ext = ext.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
     match ext.to_ascii_lowercase().as_str() {
         "sc" => "sc",
-        "solidcraft" => "solidcraft",
+        "gensolid" => "gensolid",
         "step" => "step",
         "stp" => "stp",
         "stl" => "stl",
@@ -478,7 +478,7 @@ mod tests {
             "kind": "unclean_exit",
             "message": format!("could not read /home/ada/parts/{CANARY}.sc"),
             "location": "C:\\Users\\ada\\src\\crash.rs:12",
-            "backtrace": ["solidcraft_engine::crash (C:\\Users\\ada\\.cargo\\registry\\src\\index\\solidcraft-engine-0.40.0\\src\\crash.rs:12)"],
+            "backtrace": ["gensolid_engine::crash (C:\\Users\\ada\\.cargo\\registry\\src\\index\\gensolid-engine-0.40.0\\src\\crash.rs:12)"],
             "command": {
                 "command": "solid.extrude",
                 "params": {
@@ -503,7 +503,7 @@ mod tests {
         let unknown_call = for_draft(&json!({"command":{"command":"solid.extrude","params":{"distance":format!("{CANARY}(2) + 5")}}}));
         assert!(!unknown_call.command.to_string().contains(CANARY));
         assert!(shared.replaced.contains("path") && shared.replaced.contains("name"), "{}", shared.replaced);
-        assert!(shared.backtrace[0].contains("solidcraft-engine-0.40.0/src/crash.rs:12"), "{}", shared.backtrace[0]);
+        assert!(shared.backtrace[0].contains("gensolid-engine-0.40.0/src/crash.rs:12"), "{}", shared.backtrace[0]);
     }
 
     #[test]
@@ -527,8 +527,8 @@ mod tests {
         let report = json!({
             "backtrace": [
                 "at C:\\Windows\\System32\\ntdll.dll+0x1234",
-                "at C:\\Users\\ada\\AppData\\Local\\solidcraft\\driver.dll+0x20",
-                "at C:\\Program Files\\SolidCraft\\solidcraft.exe+0x10",
+                "at C:\\Users\\ada\\AppData\\Local\\gensolid\\driver.dll+0x20",
+                "at C:\\Program Files\\GenSolid\\gensolid.exe+0x10",
                 "driver.dll+0x1234",
                 "at C:\\Users\\ada\\Private Alpha Beta Gamma Delta Epsilon Zeta Eta\\driver.dll+0x20 (address 0x120)"
             ]
@@ -536,7 +536,7 @@ mod tests {
         let shared = for_draft(&report);
         assert_eq!(shared.backtrace[0], "at ntdll.dll (system)+0x1234");
         assert_eq!(shared.backtrace[1], "at driver.dll (user folder)+0x20");
-        assert_eq!(shared.backtrace[2], "at solidcraft.exe (app folder)+0x10");
+        assert_eq!(shared.backtrace[2], "at gensolid.exe (app folder)+0x10");
         assert_eq!(shared.backtrace[3], "driver.dll+0x1234");
         assert_eq!(shared.backtrace[4], "at driver.dll (user folder)+0x20 (address 0x120)");
         assert!(!shared.backtrace.join(" ").contains("ada"));
@@ -546,7 +546,7 @@ mod tests {
     fn a_saved_unknown_command_is_absent_from_the_public_summary() {
         let report = json!({
             "kind": "unclean_exit",
-            "message": format!("SolidCraft ended without a clean exit while running `{CANARY}`"),
+            "message": format!("GenSolid ended without a clean exit while running `{CANARY}`"),
             "location": format!("unclean exit in {CANARY}"),
             "command": {"command": CANARY}
         });

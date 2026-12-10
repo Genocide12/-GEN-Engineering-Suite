@@ -397,7 +397,7 @@ fn the_bspline_16_gon_still_builds_its_pyramid() {
 
 // #22149: a circle drafted inward past its centre. A circle has no corner, so the walls
 // above never see it; the taper's offset method moved it past its centre and built no
-// closed solid ("SMLib's result is not a closed solid" in SolidCraft's drill-point cut).
+// closed solid ("SMLib's result is not a closed solid" in GenSolid's drill-point cut).
 
 /// The drill point's circle radius and draft (degrees, inward).
 const DRILL_R: f64 = 1.2;
@@ -419,7 +419,7 @@ fn drill_circle(k: &Kernel, z0: f64) -> Curve {
 }
 
 /// The circle about `(0, 0, z0)` drafted [`DRILL_DEG`] inward to `height` (negative: down,
-/// as SolidCraft's cut into a top face passes it) under `corner`, capped at both ends.
+/// as GenSolid's cut into a top face passes it) under `corner`, capped at both ends.
 fn drill(height: f64, z0: f64, corner: sweeps::OffsetCornerType) -> sweeps::TaperExtrude {
     let mut k = Kernel::default();
     let circle = drill_circle(&k, z0);

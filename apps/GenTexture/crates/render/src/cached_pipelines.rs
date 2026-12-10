@@ -1,4 +1,4 @@
-//! Every TextureCraft compute and render pass uses the cache registered for its actual device.
+//! Every GenTexture compute and render pass uses the cache registered for its actual device.
 use std::hash::Hash;
 #[cfg(not(target_arch = "wasm32"))]
 use std::hash::{DefaultHasher, Hasher};

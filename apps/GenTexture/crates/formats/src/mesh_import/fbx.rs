@@ -1,7 +1,7 @@
 //! FBX scene import through the shared bounded reader.
 use super::{Corner, MAX_ZIP_ENTRIES, PolygonSink, RawBaseColor, RawCamera, RawMesh};
 use crate::{FormatError, Result, malformed};
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use gentexture_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 const KIND: &str = "FBX";
 
 type Files<'a> = dyn FnMut(&[&str]) -> Option<Vec<u8>> + 'a;
@@ -207,8 +207,8 @@ Connections: { C: "OO",1,2 }
 "#;
         let raw = super::read(bytes).unwrap();
         let uvs = raw.uvs.unwrap();
-        assert!(uvs.contains(&texturecraft_geom::glam::Vec2::new(0.25, 0.5)));
-        assert!(uvs.contains(&texturecraft_geom::glam::Vec2::ZERO));
+        assert!(uvs.contains(&gentexture_geom::glam::Vec2::new(0.25, 0.5)));
+        assert!(uvs.contains(&gentexture_geom::glam::Vec2::ZERO));
         assert!(raw.warnings.iter().any(|w| w.contains("1 polygon corners have no UV")));
     }
 }

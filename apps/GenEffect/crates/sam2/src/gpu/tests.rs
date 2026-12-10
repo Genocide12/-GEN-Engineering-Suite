@@ -1,5 +1,5 @@
 //! Each kernel against a plain CPU computation. They skip when there is no GPU, unless
-//! `EFFECTCRAFT_REQUIRE_GPU=1` (set on CI), and on an adapter SAM 2 refuses (a software one).
+//! `GENEFFECT_REQUIRE_GPU=1` (set on CI), and on an adapter SAM 2 refuses (a software one).
 
 use std::sync::{Mutex, PoisonError};
 
@@ -16,7 +16,7 @@ impl std::ops::Deref for Shared {
     }
 }
 
-/// The shared device, or `None` (the test skips). With `EFFECTCRAFT_REQUIRE_GPU=1` a missing adapter or
+/// The shared device, or `None` (the test skips). With `GENEFFECT_REQUIRE_GPU=1` a missing adapter or
 /// device fails the test; an adapter SAM 2 refuses ([`refusal`]: CI's lavapipe is a software one) still skips,
 /// since SAM 2 runs on the CPU there.
 pub(crate) fn gpu() -> Option<Shared> {
@@ -24,8 +24,8 @@ pub(crate) fn gpu() -> Option<Shared> {
     let guard = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     match Gpu::shared() {
         Ok(g) => Some(Shared(guard, g)),
-        Err(e) if REFUSED.get().is_none() && std::env::var("EFFECTCRAFT_REQUIRE_GPU").is_ok_and(|v| v == "1") => {
-            panic!("EFFECTCRAFT_REQUIRE_GPU=1 but there is no GPU: {e}")
+        Err(e) if REFUSED.get().is_none() && std::env::var("GENEFFECT_REQUIRE_GPU").is_ok_and(|v| v == "1") => {
+            panic!("GENEFFECT_REQUIRE_GPU=1 but there is no GPU: {e}")
         }
         Err(e) => {
             eprintln!("skipped: {e}");
@@ -465,7 +465,7 @@ fn half_precision_weights_give_the_same_product_to_half_precision() {
 /// child process, which has them set.
 #[test]
 fn the_instance_reads_the_wgpu_environment() {
-    const CHILD: &str = "EFFECTCRAFT_TEST_SAM2_WGPU_ENV_CHILD";
+    const CHILD: &str = "GENEFFECT_TEST_SAM2_WGPU_ENV_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let out = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "gpu::tests::the_instance_reads_the_wgpu_environment", "--nocapture"])

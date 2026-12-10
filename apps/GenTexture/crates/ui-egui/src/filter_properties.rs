@@ -4,27 +4,27 @@ use std::ops::RangeInclusive;
 
 use egui::{Painter, Rect, Stroke, StrokeKind, Ui};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AnisotropicKuwahara, Bevel, BevelBlur, BevelCorner, BevelDirection, BevelSmooth, Channel, ColorMatch, ConversionMode, CurvePreset, DirectionalLight,
     EffectKind, Filter, GrayscaleConversion, GrayscaleMode, HeightToNormal, HighpassSpace, ImageInput, LayerId, LightingOutput, MaskOutline, Mirror,
     MirrorCorner, MirrorMode, OutlinePosition, PbrValidate, SlopeBlending, SourceColorMode, SourceSlopeBlur, SourceWarp, StylizedLighting, TargetColorMode,
     ThresholdMode, ValidationMode, WarpBlending, WarpMode, WarpSourceMode,
 };
-use texturecraft_engine::filter_lib::{
+use gentexture_engine::filter_lib::{
     BEVEL_SMOOTHING_MAX, BLUR_INTENSITY_SLIDER_MAX, DISTANCE_BEVEL_SMOOTHING_MAX, FilterDef, GRADIENT_QUANTITY_MIN, MAX_CAVITY_SMOOTHNESS,
     MAX_DIELECTRIC_REFLECTANCE, MAX_HEIGHT_TO_NORMAL, MAX_LIGHT_INTENSITY, SKY_INTENSITY_SLIDER_MAX, SMOOTH_DISTANCE_MAX, SOURCE_TILING_MAX, SOURCE_TILING_MIN,
     SUN_INTENSITY_MAX, build, definition, scalar_params,
 };
-use texturecraft_engine::paint::FULL_TURN_DEGREES;
+use gentexture_engine::paint::FULL_TURN_DEGREES;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::pill_name;
 use crate::i18n::{tr, trf};
 use crate::property_sheet::PropertySheet;
 use crate::theme::{AXIS_COLORS, OPPOSITE_COLORS, Tokens};
 
-/// Where TextureCraft's filters come from: the repository, without its scheme
-const AUTHOR_URL: &str = "github.com/storytold/texturecraft";
+/// Where GenTexture's filters come from: the repository, without its scheme
+const AUTHOR_URL: &str = "github.com/storytold/gentexture";
 
 /// What a filter's angle rows span, in degrees: one full turn of their dial
 pub(crate) const DIAL_DEGREES: RangeInclusive<f32> = 0.0..=FULL_TURN_DEGREES;
@@ -36,7 +36,7 @@ const INTENSITY_DECIMALS: usize = 2;
 const WIDEST_DIVIDER: &str = "÷1000";
 
 /// The properties of filter effect `effect` (`filter`), with its channel pills when it sits on the layer content
-pub(crate) fn filter_properties(app: &mut TextureCraftApp, ui: &mut Ui, effect: LayerId, filter: &Filter) {
+pub(crate) fn filter_properties(app: &mut GenTextureApp, ui: &mut Ui, effect: LayerId, filter: &Filter) {
     let on_mask = crate::filter_slot::is_on_mask(app, effect.0);
     PropertySheet::show(ui, ("filter_sheet", effect.0), |sheet| {
         sheet.section(tr("Filter"), false);
@@ -74,13 +74,13 @@ pub(crate) fn filter_properties(app: &mut TextureCraftApp, ui: &mut Ui, effect: 
 }
 
 /// The filter's read-only Attributes (library entry `def`): what it does, who made it, the words it is found by and the size it works at
-fn attributes(app: &TextureCraftApp, sheet: &mut PropertySheet<'_>, def: Option<&FilterDef>) {
+fn attributes(app: &GenTextureApp, sheet: &mut PropertySheet<'_>, def: Option<&FilterDef>) {
     let about = def.and_then(|def| def.about());
     if let Some(about) = about {
         sheet.attribute_text(tr("Description"), tr(about.description));
     }
     sheet.attribute(tr("Category"), tr("Filter"));
-    sheet.attribute(tr("Author"), "TextureCraft");
+    sheet.attribute(tr("Author"), "GenTexture");
     sheet.attribute(tr("Author URL"), AUTHOR_URL);
     if let Some(about) = about {
         sheet.attribute(tr("Tags"), &about.tags.iter().map(|tag| tr(tag)).collect::<Vec<_>>().join(", "));
@@ -91,7 +91,7 @@ fn attributes(app: &TextureCraftApp, sheet: &mut PropertySheet<'_>, def: Option<
 }
 
 /// The slot card of image input `input` of filter effect `effect` (its row only, inside the card open now, when `in_card`): the source it reads, picked like a mask fill's
-fn input_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect: LayerId, input: ImageInput, in_card: bool) {
+fn input_slot(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, effect: LayerId, input: ImageInput, in_card: bool) {
     let Some((reader, source)) = app.session.doc.project.effect(effect).map(|(owner, found)| (owner, found.input(&input))) else { return };
     crate::fill_material_panel::source_card(app, sheet, source, &json!({"effect": effect.0}), crate::source_slot::SourceSlot::Input(input), reader, in_card);
 }
@@ -105,7 +105,7 @@ fn defaults_of(def: &FilterDef) -> Option<Filter> {
 }
 
 /// One pill per texture set channel, lit where the filter works; Alt+click keeps only the clicked one
-fn channel_pills(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect: LayerId, off: &[Channel]) {
+fn channel_pills(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, effect: LayerId, off: &[Channel]) {
     let channels = app.session.doc.project.texture_set(app.session.ts()).map(|texture_set| texture_set.channel_list()).unwrap_or_default();
     let names: Vec<&str> = channels.iter().map(|channel| tr(pill_name(*channel))).collect();
     let on: Vec<bool> = channels.iter().map(|channel| !off.contains(channel)).collect();
@@ -133,7 +133,7 @@ const SWATCH_CORNER_RADIUS: u8 = 3;
 const OUTLINE_WIDTH: f32 = 1.0;
 
 /// The card naming the filter (or None; `def` its library entry): a click opens the filter picker under it, × empties it; returns whether its ⟲ (live while `changed`) was clicked
-fn filter_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect: LayerId, filter: &Filter, def: Option<&FilterDef>, changed: bool) -> bool {
+fn filter_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, effect: LayerId, filter: &Filter, def: Option<&FilterDef>, changed: bool) -> bool {
     let ctx = sheet.ui.ctx().clone();
     let empty = *filter == Filter::Empty;
     let thumbnail = def.and_then(|def| app.thumbs.filter(&ctx, def.id));
@@ -159,7 +159,7 @@ fn filter_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect:
     let (name, source) = if empty { (tr("Filter"), tr("None")) } else { (tr(filter.label()), tr("Filter")) };
     let slot = if empty { sheet.slot(&picture, name, source, None, false, false) } else { sheet.slot_restorable(&picture, name, source, changed) };
     if slot.clear {
-        app.run("effect.set", json!({"effect": effect.0, "filter": texturecraft_engine::mask_cmds::EMPTY_FILTER}));
+        app.run("effect.set", json!({"effect": effect.0, "filter": gentexture_engine::mask_cmds::EMPTY_FILTER}));
     }
     crate::filter_slot::picker(app, &slot.pick, effect.0, def.map(|def| def.id));
     slot.reset
@@ -174,8 +174,8 @@ fn legacy_seed(filter: &Filter) -> Option<u32> {
 }
 
 /// The filter's own rows: Seed first, Intensity with its Divider chip, angles with their dial, then the color editors
-fn parameters(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
-    let set = |app: &mut TextureCraftApp, key: &str, value: Value, merge: bool| {
+fn parameters(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
+    let set = |app: &mut GenTextureApp, key: &str, value: Value, merge: bool| {
         let mut params = json!({ "effect": id, "merge": merge });
         params[key] = value;
         app.run("effect.set", params);
@@ -259,7 +259,7 @@ fn parameters(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64,
 }
 
 /// Highpass: Color Space, Radius (in Blur Intensity's unit) and Apply To Alpha
-fn highpass(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, radius: f32, space: HighpassSpace, alpha: bool) {
+fn highpass(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, radius: f32, space: HighpassSpace, alpha: bool) {
     if let (Some(picked), _) = sheet.dropdown(tr("Color Space"), space, &HighpassSpace::ALL, |space| tr(space.label()).to_owned(), None) {
         app.run("effect.set", json!({"effect": id, "colorSpace": picked.id()}));
     }
@@ -271,7 +271,7 @@ fn highpass(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, r
 }
 
 /// Grayscale Conversion: Channel Input (its Custom Input right under it), Invert, Balance, Contrast, Mode and the Channels Weights
-fn grayscale_conversion(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, conversion: &GrayscaleConversion) {
+fn grayscale_conversion(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, conversion: &GrayscaleConversion) {
     let inputs = [tr("Current Channel"), tr("Custom Input")];
     if let Some(picked) = sheet.switch(tr("Channel Input"), &inputs, usize::from(conversion.custom_input)) {
         app.run("effect.set", json!({"effect": id, "channelInput": if picked == 1 { "customInput" } else { "currentChannel" }}));
@@ -300,7 +300,7 @@ fn grayscale_conversion(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>
 }
 
 /// Anisotropic Kuwahara: Extract Direction (its Custom Input right under it), Radius, Smoothness, Sharpness, Tensor Smoothness, Anisotropy and its Angle
-fn anisotropic_kuwahara(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, kuwahara: &AnisotropicKuwahara) {
+fn anisotropic_kuwahara(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, kuwahara: &AnisotropicKuwahara) {
     let inputs = [tr("Current Channel"), tr("Custom Input")];
     if let Some(picked) = sheet.switch(tr("Extract Direction"), &inputs, usize::from(kuwahara.custom_input)) {
         app.run("effect.set", json!({"effect": id, "extractDirection": if picked == 1 { "customInput" } else { "currentChannel" }}));
@@ -323,7 +323,7 @@ fn anisotropic_kuwahara(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>
 }
 
 /// PBR Validate (Metallic Roughness): Validation Mode, Albedo Dark Range Threshold and Metal Reflectance Range, each label above its switch
-fn pbr_validate(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, validate: &PbrValidate) {
+fn pbr_validate(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, validate: &PbrValidate) {
     let modes: Vec<&str> = ValidationMode::ALL.iter().map(|mode| tr(mode.label())).collect();
     let mode = ValidationMode::ALL.iter().position(|mode| *mode == validate.mode).unwrap_or_default();
     if let Some(picked) = sheet.stacked_switch(tr("Validation Mode"), &modes, mode).and_then(|index| ValidationMode::ALL.get(index)) {
@@ -340,7 +340,7 @@ fn pbr_validate(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u6
 }
 
 /// Height To Normal: Overwrite Existing Normal, Use World Units, then Surface Size and Height Depth (whole cm) or Normal Intensity
-fn height_to_normal(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &HeightToNormal) {
+fn height_to_normal(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &HeightToNormal) {
     for (key, label, on) in
         [("overwriteExistingNormal", tr("Overwrite Existing Normal"), filter.overwrite), ("useWorldUnits", tr("Use World Units"), filter.world_units)]
     {
@@ -378,8 +378,8 @@ fn height_to_normal(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id
 }
 
 /// Color Match: each Color Mode with its color or image slot right under it, Custom Color Variation and, while it is on, the Color Variation card (Hue with its dial, Chroma, Luma)
-fn color_match(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, matcher: &ColorMatch) {
-    let color = |app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, key: &str, label: &str, linear: [f32; 3]| {
+fn color_match(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, matcher: &ColorMatch) {
+    let color = |app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, key: &str, label: &str, linear: [f32; 3]| {
         let pick = sheet.color_bar_led(label, linear, app.picking_color, &app.session.doc.project.swatches);
         if let Some(picked) = crate::fill_material_panel::take_color_pick(app, pick) {
             app.run("effect.set", json!({"effect": id, key: picked, "merge": pick.merge}));
@@ -421,7 +421,7 @@ fn color_match(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64
 }
 
 /// Threshold: its level, then the Mode comparing a value with it (>, ≥, <, ≤)
-fn threshold(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, level: f32, mode: ThresholdMode) {
+fn threshold(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, level: f32, mode: ThresholdMode) {
     let mut level = level;
     if let Some(merge) = sheet.slider(tr("Threshold"), &mut level, 0.0..=1.0, 2) {
         app.run("effect.set", json!({"effect": id, "level": level, "merge": merge}));
@@ -434,8 +434,8 @@ fn threshold(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, 
 }
 
 /// Mirror: Display Debug and Mode, then the axis's offset and Invert switch, or the Corner Type of a corner mirror
-fn mirror_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, mirror: &Mirror) {
-    let set = |app: &mut TextureCraftApp, key: &str, value: Value, merge: bool| {
+fn mirror_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, mirror: &Mirror) {
+    let set = |app: &mut GenTextureApp, key: &str, value: Value, merge: bool| {
         app.run("effect.set", json!({"effect": id, key: value, "merge": merge}));
     };
     let mut debug = mirror.debug;
@@ -466,7 +466,7 @@ fn mirror_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64
 }
 
 /// Mask Outline: Mask Position and Start From Black, then the band's Threshold, Width, Blur and Curve Shape
-fn mask_outline(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, outline: &MaskOutline) {
+fn mask_outline(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, outline: &MaskOutline) {
     let names = OutlinePosition::ALL.map(|position| tr(position.label()));
     let current = OutlinePosition::ALL.iter().position(|position| *position == outline.position).unwrap_or_default();
     if let Some(picked) = sheet.switch(tr("Mask Position"), &names, current).and_then(|index| OutlinePosition::ALL.get(index)) {
@@ -493,7 +493,7 @@ type ChoiceNames<T> = (fn(T) -> &'static str, fn(T) -> &'static str);
 
 /// A switch among `all` (named by `label`) setting `key` to the picked one's `id`
 fn choice_switch<T: Copy + PartialEq>(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     id: u64,
     (label, key): (&str, &str),
@@ -509,7 +509,7 @@ fn choice_switch<T: Copy + PartialEq>(
 }
 
 /// Sliders setting `effect.set` keys: (key, label, value, range), signed ranges filling from their middle
-fn slider_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, rows: &[(&str, &str, f32, std::ops::RangeInclusive<f32>)]) {
+fn slider_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, rows: &[(&str, &str, f32, std::ops::RangeInclusive<f32>)]) {
     for (key, label, value, range) in rows {
         let mut value = *value;
         if let Some(merge) = range_slider(sheet, label, &mut value, range.clone(), 2) {
@@ -524,7 +524,7 @@ fn range_slider(sheet: &mut PropertySheet<'_>, label: &str, value: &mut f32, ran
 }
 
 /// The Bevel Wrap switch of a bevel
-fn bevel_wrap(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, wrap: bool) {
+fn bevel_wrap(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, wrap: bool) {
     let mut wrap = wrap;
     if sheet.toggle(tr("Bevel Wrap"), &mut wrap) {
         app.run("effect.set", json!({"effect": id, "wrap": wrap}));
@@ -532,7 +532,7 @@ fn bevel_wrap(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64,
 }
 
 /// Bevel: Bevel Wrap, the signed Distance (inwards below 0), Corner Type, Smoothing and Blur Mode
-fn bevel_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, bevel: &Bevel) {
+fn bevel_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, bevel: &Bevel) {
     bevel_wrap(app, sheet, id, bevel.wrap);
     slider_rows(app, sheet, id, &[("distance", tr("Distance"), bevel.distance, -1.0..=1.0)]);
     choice_switch(app, sheet, id, (tr("Corner Type"), "cornerType"), &BevelCorner::ALL, bevel.corner, (BevelCorner::label, BevelCorner::id));
@@ -541,7 +541,7 @@ fn bevel_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64,
 }
 
 /// Bevel Smooth: Direction, the ramp's Distance, Smoothing, Curve Offset and Shape, Mask Threshold, Distance Map Multiplier and Bevel Wrap
-fn bevel_smooth(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, smooth: &BevelSmooth) {
+fn bevel_smooth(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, smooth: &BevelSmooth) {
     choice_switch(app, sheet, id, (tr("Direction"), "direction"), &BevelDirection::ALL, smooth.direction, (BevelDirection::label, BevelDirection::id));
     slider_rows(
         app,
@@ -560,8 +560,8 @@ fn bevel_smooth(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u6
 }
 
 /// Warp: Seed, Warp Mode, Intensity with its Divider, the directional modes' Angle (Multi Directional's Directions, Blending Mode), then Source Parameters
-fn source_warp(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, warp: &SourceWarp) {
-    let set = |app: &mut TextureCraftApp, key: &str, value: Value, merge: bool| {
+fn source_warp(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, warp: &SourceWarp) {
+    let set = |app: &mut GenTextureApp, key: &str, value: Value, merge: bool| {
         app.run("effect.set", json!({"effect": id, key: value, "merge": merge}));
     };
     let mut seed = warp.seed;
@@ -618,8 +618,8 @@ fn source_warp(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64
 }
 
 /// Blur Slope: Seed, Intensity with its Divider, Blending Mode (each drawn as what it does to a bar), Quality, then Source Parameters
-fn slope_blur(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, slope: &SourceSlopeBlur) {
-    let set = |app: &mut TextureCraftApp, key: &str, value: Value, merge: bool| {
+fn slope_blur(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, slope: &SourceSlopeBlur) {
+    let set = |app: &mut GenTextureApp, key: &str, value: Value, merge: bool| {
         app.run("effect.set", json!({"effect": id, key: value, "merge": merge}));
     };
     let mut seed = slope.seed;
@@ -722,7 +722,7 @@ const MIDTONES: (&str, &str) = ("Midtones", "midtones");
 const HIGHLIGHTS: (&str, &str) = ("Highlights", "highlights");
 
 /// Color Balance: a card per tone (Highlights, Midtones, Shadows), each with Cyan ↔ Red, Magenta ↔ Green and Yellow ↔ Blue
-fn color_balance(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, tones: [&[f32; 3]; 3]) {
+fn color_balance(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, tones: [&[f32; 3]; 3]) {
     let ends = [(tr("Cyan"), tr("Red")), (tr("Magenta"), tr("Green")), (tr("Yellow"), tr("Blue"))];
     let rights = ends.map(|(_, right)| right);
     for ((name, key), values) in [HIGHLIGHTS, MIDTONES, SHADOWS].into_iter().zip(tones) {
@@ -746,7 +746,7 @@ fn color_balance(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u
 }
 
 /// Color Correct: a card per tone (Shadows, Midtones, Highlights), each with Contrast, Luminosity and Saturation
-fn color_correct(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, tones: [&[f32; 3]; 3]) {
+fn color_correct(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, tones: [&[f32; 3]; 3]) {
     for ((name, key), values) in [SHADOWS, MIDTONES, HIGHLIGHTS].into_iter().zip(tones) {
         if !sheet.card(tr(name), Some(true)) {
             sheet.close_card();
@@ -766,7 +766,7 @@ fn color_correct(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u
 }
 
 /// HSL Perceptive: Mode (Regular | Perceptive), then Hue, Saturation and Lightness on 0..1 with 0.5 leaving them as they are
-fn hsl(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, [hue, saturation, lightness]: [f32; 3], perceptive: bool) {
+fn hsl(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, [hue, saturation, lightness]: [f32; 3], perceptive: bool) {
     if let Some(mode) = sheet.switch(tr("Mode"), &[tr("Regular"), tr("Perceptive")], usize::from(perceptive)) {
         app.run("effect.set", json!({"effect": id, "mode": if mode == 1 { "perceptive" } else { "regular" }}));
     }
@@ -786,9 +786,9 @@ fn hsl(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, [hue, 
 }
 
 /// Gradient: Display Gradient (Debug), the Input Transformation card, then the Colors card (the ramp, Color Quantity, Blend Color in Linear and a row per color)
-fn gradient(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
+fn gradient(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
     let Filter::GradientMap { colors, positions, input, linear, debug, .. } = filter else { return };
-    let set = |app: &mut TextureCraftApp, params: Value| {
+    let set = |app: &mut GenTextureApp, params: Value| {
         let mut params = params;
         params["effect"] = json!(id);
         app.run("effect.set", params);
@@ -867,7 +867,7 @@ fn gradient(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, f
 }
 
 /// Gradient Curve: Preset (each drawn as its curve), Invert, Balance and Contrast
-fn gradient_curve(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, preset: CurvePreset, invert: bool, [balance, contrast]: [f32; 2]) {
+fn gradient_curve(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, preset: CurvePreset, invert: bool, [balance, contrast]: [f32; 2]) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let picture = |painter: &Painter, rect: Rect, preset: CurvePreset| curve_picture(painter, rect, preset, &tokens);
     let name = |preset: CurvePreset| tr(preset.label()).to_owned();
@@ -912,7 +912,7 @@ const CURVE_PICTURE_STEPS: usize = 30;
 const CURVE_PICTURE_STROKE: f32 = 1.5;
 
 /// Gradient Dynamic: Gradient Orientation and Gradient Input Position (its Gradient Source is a card after the filter's)
-fn gradient_dynamic(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, vertical: bool, position: f32) {
+fn gradient_dynamic(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, vertical: bool, position: f32) {
     if let Some(picked) = sheet.switch(tr("Gradient Orientation"), &[tr("Horizontal"), tr("Vertical")], usize::from(vertical)) {
         app.run("effect.set", json!({"effect": id, "orientation": if picked == 1 { "vertical" } else { "horizontal" }}));
     }
@@ -923,7 +923,7 @@ fn gradient_dynamic(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id
 }
 
 /// Gradient Dynamic's Gradient Source: its own slot card after the filter's, a uniform color whose bar opens the picker
-fn gradient_source(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, color: [f32; 3]) {
+fn gradient_source(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, color: [f32; 3]) {
     let swatch = |painter: &Painter, rect: Rect| {
         painter.rect_filled(rect, SWATCH_CORNER_RADIUS, crate::fill_material_panel::shown_color(color));
     };
@@ -941,7 +941,7 @@ fn gradient_source(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id:
 }
 
 /// Glow: Used on a Mask, Mode (Soft | Precise), Width (inner below 0), Spread, Opacity and its Color
-fn glow(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter, (on_mask, precise): (bool, bool), color: [f32; 3]) {
+fn glow(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter, (on_mask, precise): (bool, bool), color: [f32; 3]) {
     let mut used = on_mask;
     if sheet.toggle(tr("Used on a Mask"), &mut used) {
         app.run("effect.set", json!({"effect": id, "usedOnMask": used}));
@@ -958,7 +958,7 @@ fn glow(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filte
 }
 
 /// Drop Shadow: Angle with its dial, Distance (either way), Size, Spread, Opacity and its Color
-fn drop_shadow(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter, color: [f32; 3]) {
+fn drop_shadow(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter, color: [f32; 3]) {
     for (key, label, mut value, min, max) in scalar_params(filter) {
         let edit = if key == "angle" { sheet.angle(tr(label), &mut value, min..=max) } else { range_slider(sheet, tr(label), &mut value, min..=max, 2) };
         if let Some(merge) = edit {
@@ -969,10 +969,10 @@ fn drop_shadow(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64
 }
 
 /// Baked Lighting Stylized: a card each for the Sun, the Sky, Light 1 and 2, Occlusion and cavity, the Material and Normal details (one saved before shows its plain settings)
-fn baked_lighting_stylized(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
+fn baked_lighting_stylized(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, filter: &Filter) {
     let Filter::BakedLighting { azimuth, elevation, light, ambient, occlusion, stylized } = filter else { return };
     let lighting = stylized.as_deref().unwrap_or(&StylizedLighting::PLAIN);
-    let set = |app: &mut TextureCraftApp, params: Value| {
+    let set = |app: &mut GenTextureApp, params: Value| {
         let mut params = params;
         params["effect"] = json!(id);
         app.run("effect.set", params);
@@ -1072,8 +1072,8 @@ fn baked_lighting_stylized(app: &mut TextureCraftApp, sheet: &mut PropertySheet<
 }
 
 /// Light 1 or 2's rows (`key` names it to `effect.set`): Horizontal and Vertical Angle with their dials, Intensity and Color
-fn extra_light(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, key: &str, light: DirectionalLight) {
-    let set = |app: &mut TextureCraftApp, part: Value, merge: bool| {
+fn extra_light(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, key: &str, light: DirectionalLight) {
+    let set = |app: &mut GenTextureApp, part: Value, merge: bool| {
         app.run("effect.set", json!({"effect": id, key: part, "merge": merge}));
     };
     for (part, label, value) in
@@ -1095,7 +1095,7 @@ fn extra_light(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64
 }
 
 /// A light or shadow filter's Color: its bar opens the colour picker, the eyedropper picks from the screen
-fn color_row(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, color: [f32; 3]) {
+fn color_row(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, color: [f32; 3]) {
     let pick = sheet.color_bar_led(tr("Color"), color, app.picking_color, &app.session.doc.project.swatches);
     if let Some(picked) = crate::fill_material_panel::take_color_pick(app, pick) {
         app.run("effect.set", json!({"effect": id, "color": picked, "merge": pick.merge}));
@@ -1113,7 +1113,7 @@ fn divided_key(filter: &Filter) -> Option<(&'static str, u16)> {
 
 /// Intensity with its "÷10" Divider chip before the value; the chip's list picks 1, 10, 100 or 1000
 fn intensity_row(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     id: u64,
     value: &mut f32,
@@ -1146,7 +1146,7 @@ fn decimals(key: &str, min: f32, max: f32) -> usize {
 }
 
 /// Replace Color's two colors: each bar opens the colour picker, its eyedropper picks from the screen
-fn replace_colors(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, from: [f32; 3], to: [f32; 3]) {
+fn replace_colors(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, from: [f32; 3], to: [f32; 3]) {
     for (key, label, linear) in [("from", tr("Color to replace"), from), ("to", tr("Replacement color"), to)] {
         let pick = sheet.color_bar_led(label, linear, app.picking_color, &app.session.doc.project.swatches);
         if let Some(picked) = crate::fill_material_panel::take_color_pick(app, pick) {

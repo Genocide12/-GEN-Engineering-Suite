@@ -1,11 +1,11 @@
 //! `file.exportTextures` / `export.plan` `maps`: per map file type, bit depth and leaving a map out
-//! (texturecraft #670).
+//! (gentexture #670).
 
 use serde_json::json;
-use texturecraft_engine::execute;
+use gentexture_engine::execute;
 
-fn session() -> texturecraft_engine::Session {
-    texturecraft_engine::sample_session(128, 64).unwrap()
+fn session() -> gentexture_engine::Session {
+    gentexture_engine::sample_session(128, 64).unwrap()
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn a_map_index_outside_the_preset_is_refused() {
 #[test]
 fn planned_uv_tile_sizes_match_the_written_files() {
     let mut session =
-        texturecraft_engine::Session::new_project("Export", texturecraft_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
+        gentexture_engine::Session::new_project("Export", gentexture_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
     execute(&mut session, "textureSet.tile.resolution", &json!({"tile": 1002, "resolution": 128})).unwrap();
     let directory = std::env::temp_dir().join(format!("tc-export-tile-sizes-{}", std::process::id()));
     let params = json!({"dir": directory, "format": "png", "size": 128, "ts": 0});

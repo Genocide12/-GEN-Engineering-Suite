@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use egui::{Color32, ColorImage, Painter, Pos2, Rect, TextureHandle, TextureOptions};
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::{ImageRes, ImageStore};
-use texturecraft_engine::core::{BakedMap, GeneratorKind, ProceduralKind};
-use texturecraft_engine::paint::presets::BrushPreset;
-use texturecraft_engine::paint::{BrushAlpha, BrushSettings, alphas};
-use texturecraft_engine::texel::linear_to_srgb;
+use gentexture_engine::Session;
+use gentexture_engine::compose::{ImageRes, ImageStore};
+use gentexture_engine::core::{BakedMap, GeneratorKind, ProceduralKind};
+use gentexture_engine::paint::presets::BrushPreset;
+use gentexture_engine::paint::{BrushAlpha, BrushSettings, alphas};
+use gentexture_engine::texel::linear_to_srgb;
 
 use crate::preview_image::{aces, image_preview, library_alpha_image, shade};
 use crate::preview_request::PreviewRequest;
@@ -123,7 +123,7 @@ impl Thumbs {
     }
 
     /// Cached preview of texture set `set_index`'s ID mesh map, its colors as stored (the ID view's); a rebake makes a new one
-    pub fn id_mesh_map(&mut self, ctx: &egui::Context, set_index: usize, baked: &texturecraft_engine::compose::BakedMaps) -> Option<TextureHandle> {
+    pub fn id_mesh_map(&mut self, ctx: &egui::Context, set_index: usize, baked: &gentexture_engine::compose::BakedMaps) -> Option<TextureHandle> {
         let data = baked.maps.get(&BakedMap::Id)?;
 
         // The weak reference keeps the shown map's allocation, so a new map never takes its address
@@ -386,13 +386,13 @@ impl Thumbs {
 
     /// A generator orb (`preview` a [`ShelfPreview::Generator`] or [`ShelfPreview::Curvature`]) rendered `size_px` wide, kept like a thumbnail; None until the worker returns it
     pub fn generator_picture(&mut self, ctx: &egui::Context, preview: ShelfPreview, size_px: usize) -> Option<TextureHandle> {
-        self.worker_rendered(ctx, preview, size_px.clamp(1, texturecraft_engine::orb_preview::MAX_PREVIEW_SIZE_PX), false)
+        self.worker_rendered(ctx, preview, size_px.clamp(1, gentexture_engine::orb_preview::MAX_PREVIEW_SIZE_PX), false)
     }
 
     /// Generator `effect`'s picture as set (`preview` a [`ShelfPreview::GeneratorSet`]): one render at a time, the last finished one shown while the next renders, so a drag renders only as fast as the worker keeps up
     pub fn generator_set_picture(&mut self, ctx: &egui::Context, effect: u64, preview: ShelfPreview, size_px: usize) -> Option<TextureHandle> {
         self.receive(ctx);
-        let size_px = size_px.clamp(1, texturecraft_engine::orb_preview::MAX_PREVIEW_SIZE_PX);
+        let size_px = size_px.clamp(1, gentexture_engine::orb_preview::MAX_PREVIEW_SIZE_PX);
         let key = self.worker_key(&preview, size_px);
         let (in_flight, last) = self.set_pictures.get(&(effect, size_px)).cloned().unwrap_or_default();
 
@@ -645,8 +645,8 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use texturecraft_engine::compose::BakedMaps;
-    use texturecraft_engine::core::Generator;
+    use gentexture_engine::compose::BakedMaps;
+    use gentexture_engine::core::Generator;
 
     use crate::orb_shape::OrbShape;
 
@@ -702,7 +702,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn evicting_generator_requests_releases_images_before_the_worker_resumes() {
         use std::sync::mpsc;
-        use texturecraft_engine::geom::primitives;
+        use gentexture_engine::geom::primitives;
 
         let ctx = egui::Context::default();
         let (requests, _paused_worker) = mpsc::channel();
@@ -764,7 +764,7 @@ mod tests {
 
     #[test]
     fn replacement_projects_release_the_previous_generators_and_discard_their_worker_results() {
-        use texturecraft_engine::geom::primitives;
+        use gentexture_engine::geom::primitives;
 
         let ctx = egui::Context::default();
         let mut thumbs = Thumbs { worker: PreviewWorker::Inline { shape: OrbShape::default(), results: Vec::new() }, ..Thumbs::default() };
@@ -843,7 +843,7 @@ mod tests {
 
     #[test]
     fn saved_brush_file_read_waits_for_the_thumbnail_budget() {
-        let path = std::env::temp_dir().join(format!("texturecraft-brush-budget-{}-{}.tcbrush", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed)));
+        let path = std::env::temp_dir().join(format!("gentexture-brush-budget-{}-{}.tcbrush", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed)));
         std::fs::write(&path, serde_json::to_vec(&BrushSettings::default()).unwrap()).unwrap();
         let context = egui::Context::default();
         let mut thumbs = Thumbs::default();
@@ -858,7 +858,7 @@ mod tests {
     #[test]
     fn saved_brush_settings_are_read_once_until_refresh() {
         let path =
-            std::env::temp_dir().join(format!("texturecraft-brush-preview-{}-{}.tcbrush", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed)));
+            std::env::temp_dir().join(format!("gentexture-brush-preview-{}-{}.tcbrush", std::process::id(), NEXT_FILE.fetch_add(1, Ordering::Relaxed)));
         std::fs::write(&path, serde_json::to_vec(&BrushSettings::default()).unwrap()).unwrap();
         let mut thumbs = Thumbs::default();
         let images = ImageStore::new();
@@ -1021,7 +1021,7 @@ mod tests {
 
     #[test]
     fn dropped_bakes_and_replaced_projects_release_their_id_preview_textures() {
-        use texturecraft_engine::geom::primitives;
+        use gentexture_engine::geom::primitives;
 
         let ctx = egui::Context::default();
         let mut thumbs = Thumbs::default();

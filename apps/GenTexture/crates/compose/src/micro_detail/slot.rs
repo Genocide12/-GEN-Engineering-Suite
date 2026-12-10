@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_core::{NormalFormat, Source};
+use gentexture_core::{NormalFormat, Source};
 
 use super::anchor_heights::AnchorHeights;
 use super::block_uvs;

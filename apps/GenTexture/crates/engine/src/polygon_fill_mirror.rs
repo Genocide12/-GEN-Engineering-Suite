@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use texturecraft_geom::glam::Mat3;
+use gentexture_geom::glam::Mat3;
 
 use crate::session::Session;
-use texturecraft_geom::TrianglePartition;
+use gentexture_geom::TrianglePartition;
 
 /// How far a mirrored face centre may be from the surface and still count as on it, as a fraction of the mesh's bounding-box diagonal
 const MIRROR_TOLERANCE: f32 = 1e-3;
@@ -56,9 +56,9 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::Channel;
-    use texturecraft_geom::glam::{Vec2, Vec3};
-    use texturecraft_geom::mesh::Mesh;
+    use gentexture_core::Channel;
+    use gentexture_geom::glam::{Vec2, Vec3};
+    use gentexture_geom::mesh::Mesh;
 
     use crate::fill_hit_test::FillHitTest;
     use crate::fill_mode::FillMode;
@@ -224,7 +224,7 @@ mod tests {
         let mut session = mirrored_session(FillMode::UvIsland);
 
         // Half a turn around Z through the mesh centre (0, 0.5) sends the quad onto the quad on the left
-        session.tool.brush.symmetry = texturecraft_paint::Symmetry { x: false, radial: 2, axis: 2, ..Default::default() };
+        session.tool.brush.symmetry = gentexture_paint::Symmetry { x: false, radial: 2, axis: 2, ..Default::default() };
         assert_eq!(session.polygon_fill_uv(uv_of(1.8, 0.2)).unwrap(), 4, "the turned copy lands on the left quad");
         session.update();
         assert_eq!(filled_quads(&session), [true, true, false, false]);
@@ -234,7 +234,7 @@ mod tests {
     fn a_radial_copy_with_the_axis_moved_away_lands_on_no_face() {
         let mut session = mirrored_session(FillMode::UvIsland);
 
-        session.tool.brush.symmetry = texturecraft_paint::Symmetry { x: false, radial: 2, axis: 2, offset: [0.0, 5.0, 0.0], ..Default::default() };
+        session.tool.brush.symmetry = gentexture_paint::Symmetry { x: false, radial: 2, axis: 2, offset: [0.0, 5.0, 0.0], ..Default::default() };
         assert_eq!(session.polygon_fill_uv(uv_of(1.8, 0.2)).unwrap(), 2, "the turned copy is far above the mesh");
     }
 }

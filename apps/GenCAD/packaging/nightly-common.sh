@@ -34,7 +34,7 @@ nightly_init() {
 
 # Compile only: macOS runs the version query after signing. The flavor's `build.rs` compiles the
 # channel from `GENCAD_BUILD_CHANNEL` and embeds `GENCAD_VERSION` (it does not read the
-# PhotoCraft-style `GENCAD_OVERRIDE_VERSION`, so both are passed explicitly rather than inherited).
+# GenPhoto-style `GENCAD_OVERRIDE_VERSION`, so both are passed explicitly rather than inherited).
 nightly_compile_gui() {
   # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).
   nightly_refuse_signing_env

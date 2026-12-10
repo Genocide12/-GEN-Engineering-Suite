@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=GenPDF
+GenericName=PDF Editor
+Comment=Read, organize, combine, split and secure PDFs
+Exec=genpdf %U
+TryExec=genpdf
+Icon=ai.storyteller.genpdf
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.genpdf
+Categories=Office;Viewer;
+Keywords=pdf;viewer;editor;annotate;sign;forms;merge;split;
+MimeType=application/pdf;

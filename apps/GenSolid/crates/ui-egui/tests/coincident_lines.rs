@@ -4,9 +4,9 @@ use crate::support;
 use cad_geom::det::DetMath;
 
 use serde_json::json;
-use solidcraft_engine::geom::prelude::*;
-use solidcraft_engine::sketch::{ConstraintKind, WireConstraintKind};
-use solidcraft_ui_egui::scenario::Harness;
+use gensolid_engine::geom::prelude::*;
+use gensolid_engine::sketch::{ConstraintKind, WireConstraintKind};
+use gensolid_ui_egui::scenario::Harness;
 
 fn setup() -> Harness {
     support::sketch_lines(&[[[10, 10], [30, 10]], [[35, 15], [35, 40]]], Some(false))

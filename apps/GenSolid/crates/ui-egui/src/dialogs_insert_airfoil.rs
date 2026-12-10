@@ -85,7 +85,7 @@ mod tests {
 
     /// A six-point section with an open trailing edge, as a Selig file.
     fn dat_file(name: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("solidcraft-insert-airfoil-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-insert-airfoil-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join(name);
         std::fs::write(&path, "Six\n1 0.002\n0.5 0.06\n0.1 0.04\n0 0\n0.1 -0.03\n0.5 -0.04\n1 -0.002\n").unwrap();

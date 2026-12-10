@@ -21,7 +21,7 @@
 //! rebuilds its mip levels from level 0 as it lands, replacing the reduced picture there, so the
 //! finished canvas is the same as without it.
 
-use photocraft_engine::color_cmds::ColorExt;
+use genphoto_engine::color_cmds::ColorExt;
 use std::collections::VecDeque;
 #[cfg(test)]
 use std::sync::atomic::AtomicU64;
@@ -29,13 +29,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError};
 use std::sync::{Arc, Weak};
 
-use photocraft_doc::{DocId, Document, Effect, Fill, FxPaint, Layer, LayerContent};
-use photocraft_engine::display_color::CanvasDisplay;
-use photocraft_geom::{Affine, Rect};
+use genphoto_doc::{DocId, Document, Effect, Fill, FxPaint, Layer, LayerContent};
+use genphoto_engine::display_color::CanvasDisplay;
+use genphoto_geom::{Affine, Rect};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::gpu_canvas::GpuCanvas;
 
 /// Side of a block in document pixels: whole render tiles, and a power of two so each block's
@@ -76,7 +76,7 @@ pub(crate) fn hold_redraws() -> HoldRedraws {
 /// [`HOLD`]. A replacement worker has another generation, so an edit only lands while the worker
 /// the test watched still has its blocks to draw. Returns `false` after `timeout`.
 #[cfg(test)]
-pub(crate) fn wait_for_held_redraw(app: &PhotocraftApp, doc: DocId, generation: u64, timeout: std::time::Duration) -> bool {
+pub(crate) fn wait_for_held_redraw(app: &GenPhotoApp, doc: DocId, generation: u64, timeout: std::time::Duration) -> bool {
     let deadline = std::time::Instant::now() + timeout;
     loop {
         if let Some(r) = app.redraws.get(&doc)
@@ -251,13 +251,13 @@ impl KeptComposites {
 /// Color Settings › "Blend Text Colors Using Gamma": type layers composite with it, but it is an
 /// application setting, not part of the document. Read from the session's settings, which the
 /// engine keeps in step with the process-wide value compose reads (`psblend::set_text_gamma`).
-fn text_gamma(app: &PhotocraftApp) -> u32 {
+fn text_gamma(app: &GenPhotoApp) -> u32 {
     app.session.color().settings.text_gamma().to_bits()
 }
 
 /// Bytes kept composites of document `doc` may hold: what Memory Usage leaves beside its pixels
 /// and History. It shrinks as the document grows, which drops them under memory pressure.
-fn keep_cap(app: &PhotocraftApp, doc: DocId) -> u64 {
+fn keep_cap(app: &GenPhotoApp, doc: DocId) -> u64 {
     let budget = app.session.prefs().performance.history_budget_bytes() as u64;
     let used = app.session.documents().iter().find(|st| st.doc.id == doc).map_or(u64::MAX, |st| st.memory_bytes() as u64);
     budget.saturating_sub(used)
@@ -265,13 +265,13 @@ fn keep_cap(app: &PhotocraftApp, doc: DocId) -> u64 {
 
 /// Bytes the CPU compositor's prefix cache may hold while it draws document `doc`: what
 /// [`keep_cap`] leaves beside the kept composites, at most
-/// [`photocraft_compose::PREFIX_CACHE_BYTES`].
-pub(crate) fn prefix_budget(app: &PhotocraftApp, doc: DocId) -> u64 {
-    keep_cap(app, doc).saturating_sub(app.kept.bytes()).min(photocraft_compose::PREFIX_CACHE_BYTES)
+/// [`genphoto_compose::PREFIX_CACHE_BYTES`].
+pub(crate) fn prefix_budget(app: &GenPhotoApp, doc: DocId) -> u64 {
+    keep_cap(app, doc).saturating_sub(app.kept.bytes()).min(genphoto_compose::PREFIX_CACHE_BYTES)
 }
 
 /// Whether full CPU refreshes run in the background here.
-pub(crate) fn enabled(app: &PhotocraftApp) -> bool {
+pub(crate) fn enabled(app: &GenPhotoApp) -> bool {
     cfg!(not(target_arch = "wasm32")) && app.background_jobs
 }
 
@@ -309,13 +309,13 @@ fn reduce(r: Rect, k: i32) -> Rect {
     )
 }
 
-/// `doc` scaled down by `k` for a reduced first picture: [`photocraft_compose::proxy::proxy_document`]
+/// `doc` scaled down by `k` for a reduced first picture: [`genphoto_compose::proxy::proxy_document`]
 /// with what is measured in document pixels scaled too (layer effects and their pattern tiles,
 /// mask and shape feathers, vector mask and shape paths, stroke widths, pattern fill tiles), so styled documents look right
 /// at the reduced size. Only a stand-in: the full redraw replaces it.
 pub(crate) fn preview_document(doc: &Document, k: u32) -> Document {
     fn scale_layer(l: &mut Layer, k: f32) {
-        photocraft_engine::image_cmds::scale_effects_preview(&mut l.effects, 1.0 / k);
+        genphoto_engine::image_cmds::scale_effects_preview(&mut l.effects, 1.0 / k);
         // Pattern tiles and offsets the style scaling leaves alone.
         for e in &mut l.effects.items {
             match e {
@@ -348,7 +348,7 @@ pub(crate) fn preview_document(doc: &Document, k: u32) -> Document {
             // The compositor re-renders a stroked shape from its path (split into fill and stroke),
             // so the path and stroke shrink with the pixels.
             LayerContent::Shape(sh) => {
-                photocraft_engine::vector_cmds::transform_shape(sh, &Affine::scale(1.0 / f64::from(k)));
+                genphoto_engine::vector_cmds::transform_shape(sh, &Affine::scale(1.0 / f64::from(k)));
                 sh.feather /= k;
                 if let Some(st) = &mut sh.stroke {
                     st.width /= k;
@@ -376,7 +376,7 @@ pub(crate) fn preview_document(doc: &Document, k: u32) -> Document {
             _ => {}
         }
     }
-    let mut p = photocraft_compose::proxy::proxy_document(doc, k);
+    let mut p = genphoto_compose::proxy::proxy_document(doc, k);
     if k > 1 {
         for l in &mut p.layers {
             scale_layer(l, k as f32);
@@ -410,7 +410,7 @@ fn order(blocks: &[Rect], wanted: impl Iterator<Item = usize>, visible: Rect) ->
 /// added.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn start(
-    app: &mut PhotocraftApp,
+    app: &mut GenPhotoApp,
     ctx: &egui::Context,
     gpu: &GpuCanvas,
     doc: Arc<Document>,
@@ -505,7 +505,7 @@ pub(crate) fn start(
 
 /// After an edit drew its own damage: continue document `doc.id`'s redraw, if one is running, on
 /// the edited document, so blocks still to come don't bring back what was there before it.
-pub(crate) fn restart(app: &mut PhotocraftApp, ctx: &egui::Context, gpu: &GpuCanvas, doc: Arc<Document>, display: Option<Arc<CanvasDisplay>>, visible: Rect) {
+pub(crate) fn restart(app: &mut GenPhotoApp, ctx: &egui::Context, gpu: &GpuCanvas, doc: Arc<Document>, display: Option<Arc<CanvasDisplay>>, visible: Rect) {
     if app.redraws.contains_key(&doc.id) {
         start(app, ctx, gpu, doc, display, visible, 1.0, Rect::EMPTY, None, 0.0);
     }
@@ -516,7 +516,7 @@ pub(crate) fn restart(app: &mut PhotocraftApp, ctx: &egui::Context, gpu: &GpuCan
 /// it was slow).
 /// Lands every running redraw's finished blocks: the document area's host work (`canvas::document_area`), run every
 /// pass before the area's view, so blocks land while the view replays.
-pub(crate) fn poll_all(app: &mut PhotocraftApp) {
+pub(crate) fn poll_all(app: &mut GenPhotoApp) {
     let Some(gpu) = app.gpu.clone() else { return };
     let docs: Vec<DocId> = app.redraws.keys().copied().collect();
     for doc in docs {
@@ -524,7 +524,7 @@ pub(crate) fn poll_all(app: &mut PhotocraftApp) {
     }
 }
 
-pub(crate) fn poll(app: &mut PhotocraftApp, gpu: &GpuCanvas, doc: DocId) {
+pub(crate) fn poll(app: &mut GenPhotoApp, gpu: &GpuCanvas, doc: DocId) {
     let gamma = text_gamma(app);
     let Some(r) = app.redraws.get_mut(&doc) else { return };
     r.forget_if_gamma_changed(gamma);
@@ -636,18 +636,18 @@ fn upload_preview(r: &Redraw, gpu: &GpuCanvas, doc: DocId, level: u32, rect: Rec
 }
 
 /// The active document's redraw as the status bar shows it: "Redrawing" and how much is done.
-pub(crate) fn progress(app: &PhotocraftApp) -> Option<crate::panels::status_bar::Progress> {
+pub(crate) fn progress(app: &GenPhotoApp) -> Option<crate::panels::status_bar::Progress> {
     let r = app.session.active().and_then(|st| app.redraws.get(&st.doc.id))?;
     Some(crate::panels::status_bar::Progress { label: tl!("Redrawing").to_owned(), fraction: Some(r.fraction()), cancel: None, refused: None })
 }
 
 /// Stop document `doc`'s redraw (its canvas was redrawn some other way, or is gone).
-pub(crate) fn cancel(app: &mut PhotocraftApp, doc: DocId) {
+pub(crate) fn cancel(app: &mut GenPhotoApp, doc: DocId) {
     app.redraws.remove(&doc);
 }
 
 /// Stop redraws of documents that are no longer open.
-pub(crate) fn retain(app: &mut PhotocraftApp) {
+pub(crate) fn retain(app: &mut GenPhotoApp) {
     let docs = app.session.documents();
     app.redraws.retain(|id, _| docs.iter().any(|st| st.doc.id == *id));
     app.kept.retain(|id| docs.iter().any(|st| st.doc.id == id));
@@ -694,10 +694,10 @@ struct Spawn {
     /// Blocks collected for [`Kept`], their bytes, and the cap.
     keep: (Vec<Option<Vec<u8>>>, u64, u64),
     /// The GPU canvas's CPU prefix cache the blocks composite through.
-    prefix: Arc<photocraft_compose::PrefixCache>,
+    prefix: Arc<genphoto_compose::PrefixCache>,
 }
 
-fn spawn(app: &mut PhotocraftApp, ctx: &egui::Context, s: Spawn) {
+fn spawn(app: &mut GenPhotoApp, ctx: &egui::Context, s: Spawn) {
     let Spawn {
         doc,
         display,
@@ -780,7 +780,7 @@ fn spawn(app: &mut PhotocraftApp, ctx: &egui::Context, s: Spawn) {
 fn draw(
     doc: &Document,
     display: Option<&CanvasDisplay>,
-    prefix: &photocraft_compose::PrefixCache,
+    prefix: &genphoto_compose::PrefixCache,
     format: eframe::wgpu::TextureFormat,
     first: Option<(u32, Rect)>,
     blocks: &[Rect],
@@ -794,7 +794,7 @@ fn draw(
         let k = 1 << level;
         let small = preview_document(doc, k as u32);
         let rect = reduce(area, k).intersect(&small.bounds());
-        let texels = crate::gpu_canvas::display_texels(format, display, &photocraft_compose::render(&small, rect));
+        let texels = crate::gpu_canvas::display_texels(format, display, &genphoto_compose::render(&small, rect));
         if stop.load(Ordering::Relaxed) || tx.send(Piece::Preview { level, rect, texels }).is_err() {
             return;
         }
@@ -820,7 +820,7 @@ fn draw(
         let pieces: Vec<Piece> = batch
             .map(|&block| Piece::Block {
                 block,
-                texels: crate::gpu_canvas::display_texels(format, display, &photocraft_compose::render_cached(doc, blocks[block], prefix)),
+                texels: crate::gpu_canvas::display_texels(format, display, &genphoto_compose::render_cached(doc, blocks[block], prefix)),
             })
             .collect();
         for p in pieces {

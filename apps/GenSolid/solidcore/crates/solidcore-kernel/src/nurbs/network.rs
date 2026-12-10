@@ -5,7 +5,7 @@
 //! ([`CrossFace`]): G1, the surface leaves that face tangent to it, or G2, with its normal
 //! curvature as well.
 //!
-//! Upstream: none (not upstream; solidcore-native). Moved from SolidCraft's
+//! Upstream: none (not upstream; solidcore-native). Moved from GenSolid's
 //! `crates/kernel/src/network.rs` with its results (#23840): the method below is that
 //! construction's, on the kernel's spline space ([`crate::geom::spline_space`]).
 //!
@@ -200,7 +200,7 @@
 //!   curves of both directions is not supported yet, and closed curves are not supported yet.
 //!
 //! Deviations: none (no upstream counterpart). Refusals are [`NetworkSurfaceRefusal`]s naming each
-//! curve by its family and its index in the caller's list ([`CurveId`]), where the SolidCraft
+//! curve by its family and its index in the caller's list ([`CurveId`]), where the GenSolid
 //! copy formatted a message with its label. Input is hostile: sizes are capped, every
 //! evaluation is checked, and nothing here panics. No recursion.
 
@@ -835,7 +835,7 @@ fn finite(v: Vec3) -> bool {
     v.x.is_finite() && v.y.is_finite() && v.z.is_finite()
 }
 
-/// The shortest vector [`unit`] makes unit: the floor of the SolidCraft copy this construction
+/// The shortest vector [`unit`] makes unit: the floor of the GenSolid copy this construction
 /// moved from (its `normalized`, at that crate's `EPS`), so a face frame refuses where that copy
 /// refused (a normal, a tangent or an outward direction that all but vanishes).
 const UNIT_FLOOR: f64 = 1e-9;
@@ -2666,7 +2666,7 @@ fn build(
     };
     // Likewise with curves both ways, where every u-curve ends at one point and no v-curve
     // crosses them there: two curves that meet at one end and a curve across their other ends
-    // (solidcraft#17053). The side there is that point, as in a loft. Only one v-curve leaves
+    // (gensolid#17053). The side there is that point, as in a loft. Only one v-curve leaves
     // an end uncrossed: two or more cross at both ends, and one crossing at an end is placed
     // at it exactly ([`network_params`]).
     if nu >= 2 && nv >= 1 && points(&us) == 0 && points(&vs) == 0 {
@@ -3060,7 +3060,7 @@ fn construct<'a>(
         // is that point: stored once, in every row. Each curve is fitted from its own end,
         // and two curves that end in one point, computed apart, end a rounding apart (one
         // sketch point read through two sketch planes: 9e-13 on a body 7000 long,
-        // solidcraft#24714). Left so, the net has a fourth side of that length whose
+        // gensolid#24714). Left so, the net has a fourth side of that length whose
         // direction is the rounding's: the surface turns through an angle along it, its
         // normal there is not the patch's, and no offset of the face is regular, while the
         // face over it has one vertex there. The curves' ends are within the crossing
@@ -4933,7 +4933,7 @@ fn network_params(rows: &[Vec<f64>], count: usize, across: &[CurveId]) -> Step<V
                 return refuse(NetworkSurfaceRefusal::CrossOppositeEnds { curve });
             }
             // Crossings at an end to rounding are at that end: their mean a hair inside it
-            // would be a knot that close to the surface's edge (solidcraft#17053).
+            // would be a knot that close to the surface's edge (gensolid#17053).
             if all_at_ends {
                 let end = if firsts.iter().all(|x| *x < 0.5) {
                     0.0
@@ -5451,7 +5451,7 @@ mod tests {
     /// of the net is that point bit for bit, so the net has a pole there and not a side
     /// 2.8e-14 long pointing where the rounding left it. The far side still runs between the
     /// lines' own starts, and the surface is the triangle's plane, whose offset is a plane at
-    /// any distance (`det(I - d W) = 1`): certified regular (solidcraft#24714: stored twice,
+    /// any distance (`det(I - d W) = 1`): certified regular (gensolid#24714: stored twice,
     /// the corner made the offset "not proved regular").
     #[test]
     fn curves_one_way_that_end_in_one_point_loft_to_a_side_that_is_that_point() {
@@ -5507,7 +5507,7 @@ mod tests {
         }
     }
 
-    /// solidcraft#17053: two u-curves that meet at one end (a quarter arc and a line rising
+    /// gensolid#17053: two u-curves that meet at one end (a quarter arc and a line rising
     /// from its end) and one v-curve across their other ends. Where the v-curve ends on the arc
     /// only to rounding, a hair inside its start (the end of a line in a sketch on a tilted
     /// plane), it crosses the arc at its end all the same: the patch builds and passes through
@@ -5604,7 +5604,7 @@ mod tests {
         );
     }
 
-    /// solidcraft#17053: two radii of a quarter disc that meet at its centre, and the arc across
+    /// gensolid#17053: two radii of a quarter disc that meet at its centre, and the arc across
     /// their other ends as the one v-curve, fill the quarter disc: flat, inside it, with its
     /// area. The side at the centre is that point; built from both radii's ends, the arc's sag
     /// carried along the patch to it and the patch came out 1.5 % short of the disc.
@@ -5703,7 +5703,7 @@ mod tests {
     }
 
     /// A face whose normal is shorter than the moved code's floor ([`UNIT_FLOOR`]): refused as
-    /// having no normal, as the SolidCraft copy refused it, not made unit.
+    /// having no normal, as the GenSolid copy refused it, not made unit.
     #[test]
     fn a_face_normal_below_the_unit_floor_is_refused() {
         struct Faint;

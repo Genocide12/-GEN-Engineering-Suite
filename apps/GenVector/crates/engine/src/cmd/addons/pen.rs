@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 use craft_geom::{Anchor, AnchorKind, Point, SubPath, Vec2};
 use craft_pathops::addons::{self as po, pathtools as pt, pen};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_tools::addons::smart_pen;
+use genvector_doc::NodeId;
+use genvector_tools::addons::smart_pen;
 
 use super::super::draw2::usize_opt;
 use super::super::path::{compound_or_self, join, path_mut};

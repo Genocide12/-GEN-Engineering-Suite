@@ -14,7 +14,7 @@ use craft_ui_widgets::pickers::Select;
 use craft_ui_widgets::style::TypeRole;
 use craft_ui_widgets::text::{HexField, NumberField, StepArrows, TextField};
 use craft_ui_widgets::value_drag::Slider;
-use designcraft_geom::Unit;
+use gendesign_geom::Unit;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -66,7 +66,7 @@ const APP_SECTIONS: &[(&str, &str)] = &[
 ];
 
 /// The AI Agents section: the shared Agents page of the Craft apps, listed while this window takes agents. Without the
-/// suite's `AI-MCP` flag it shows Let AI agents use this window, Allow Agent Control and Control Port; with it the launcher's rows (the ArtCraft
+/// suite's `AI-MCP` flag it shows Let AI agents use this window, Allow Agent Control and Control Port; with it the launcher's rows (the GenArt
 /// Launcher's switch decides; the page has no switch of its own).
 const AGENTS_SECTION: (&str, &str) = ("agents", "AI Agents");
 
@@ -82,7 +82,7 @@ fn agents_section_shown(_: &DesignApp) -> bool {
 }
 
 /// The AI Agents section over the saved agent settings. A change runs `app.agentSettings`, which saves it where
-/// `designcraft-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page says so.
+/// `gendesign-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page says so.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
     use craft_automation::agents::AgentSettings;
@@ -94,7 +94,7 @@ fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
     let (settings, status, mcp_flag, consent) = (agents.settings().clone(), agents.status().clone(), agents.mcp_flag(), agents.consent());
     Text::new(tr("These settings are saved as you change them; Cancel doesn't undo them.")).shade(Shade::Muted).show(ui);
     if !mcp_flag {
-        // DesignCraft's own consent, which lets agents in without the flag. Set only here, by the
+        // GenDesign's own consent, which lets agents in without the flag. Set only here, by the
         // person's own click, never by a command or by input the `--control` channel queued.
         let out = Checkbox::new(Bind::given(consent))
             .label(tr("Let AI agents use this window"))
@@ -113,7 +113,7 @@ fn agents_section(app: &mut DesignApp, ui: &mut Ui, lang: &str) {
     }
     let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(mcp_flag).show(ui);
     if out.browsing.is_some() {
-        // DesignCraft gives the shared page no file service yet: say so rather than do nothing.
+        // GenDesign gives the shared page no file service yet: say so rather than do nothing.
         app.status(tr("Browse… isn't available on this page yet: type the folder's path."));
     }
     if !out.changed {
@@ -478,7 +478,7 @@ fn files(ui: &mut Ui, d: &mut Dialog, lang: &str) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_owned();
     group(ui, &tr("Document Recovery Data"), |ui| {
         number(ui, d, "recoveryMinutes", &tr("Save recovery data every:"), Range { default: 0.5, min: 0.1, max: 60.0, step: 0.1 }, 1, Some("min"));
-        let recent = Range { default: 20.0, min: 0.0, max: f64::from(designcraft_engine::MAX_RECENT_FILES), step: 1.0 };
+        let recent = Range { default: 20.0, min: 0.0, max: f64::from(gendesign_engine::MAX_RECENT_FILES), step: 1.0 };
         number(ui, d, "recentFilesMax", &tr("Number of Recent Items to Display:"), recent, 0, None);
     });
     group(ui, &tr("Links"), |ui| check(ui, d, "linkTextFiles", &tr("Create Links When Placing Text Files")));
@@ -490,7 +490,7 @@ fn files(ui: &mut Ui, d: &mut Dialog, lang: &str) {
             "saveFormat",
             &tr("Save documents as:"),
             &save_format,
-            &[("designcraft", "DesignCraft (.designcraft)"), ("idml", "InDesign Markup (.idml)")],
+            &[("gendesign", "GenDesign (.gendesign)"), ("idml", "InDesign Markup (.idml)")],
             lang,
         );
         Text::new(tr("InDesign Markup: new documents are saved as .idml, and an opened .idml file is saved back to itself."))
@@ -635,7 +635,7 @@ mod tests {
 
     /// An app with a document, its Preferences open on `section`.
     fn with_preferences(section: &str) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         app.run("file.new", json!({})).unwrap();
         app.run("app.preferences", json!({})).unwrap();
@@ -749,7 +749,7 @@ mod tests {
         assert!(shows(&h, "Ruler Units") && shows(&h, "Keyboard Increments"));
         assert!(!shows(&h, "When Scaling"), "only the chosen section shows");
         // Without a document the list is the application's, with Units & Increments for new documents.
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         crate::menus::activate(&mut app, "app.preferences", &Value::Null);
         let h = open(app);
@@ -823,7 +823,7 @@ mod tests {
 
         // A document's settings skip a Cursor Key that isn't a measure; the defaults for new documents (no document
         // open) refuse it, as `preferences_with_no_document_set_the_units_of_new_documents` has it for the native window.
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.ui.language = String::new();
         crate::menus::activate(&mut app, "app.preferences", &Value::Null);
         app.ui.dialog.as_mut().expect("Preferences").fields.insert("section".into(), json!("units"));

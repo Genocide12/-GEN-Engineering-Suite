@@ -4,8 +4,8 @@
 //! The files are made from scratch as http://www.telegraphics.net/doc/DCS.txt describes them.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Node, NodeKind};
 
 use crate::*;
 
@@ -16,8 +16,8 @@ fn session() -> Session {
 }
 
 /// A fresh scratch folder for one test, removed when dropped.
-fn temp_dir(name: &str) -> vectorcraft_testkit::TempDir {
-    vectorcraft_testkit::TempDir::new(&format!("dcs-{name}"))
+fn temp_dir(name: &str) -> genvector_testkit::TempDir {
+    genvector_testkit::TempDir::new(&format!("dcs-{name}"))
 }
 
 /// A plate program: one 2 × 2 grayscale image (`gray`, row by row) on a 20 × 10 pt page.
@@ -134,7 +134,7 @@ fn a_dcs_file_is_never_opened_or_embedded() {
     let mut s = session();
     let only = "DCS files can only be placed linked";
     assert!(error(&mut s, "file.place", json!({ "path": path, "link": false })).contains(only));
-    let data = json!({ "name": "pic.eps", "dataBase64": vectorcraft_format::base64_encode(&bytes) });
+    let data = json!({ "name": "pic.eps", "dataBase64": genvector_format::base64_encode(&bytes) });
     assert!(error(&mut s, "file.place", data).contains(only), "bytes alone can't be linked");
     assert!(error(&mut s, "document.open", json!({ "path": path })).contains(only));
     let r = s.execute("file.place", &json!({ "path": path })).unwrap();
@@ -275,7 +275,7 @@ fn place_with_replace_draws_the_files_clipping_path_through_a_distorted_images_c
     let path = write(&dir, "pic.eps", &two_plates());
     let mut s = session();
     let png = crate::tests_links::png(4, 4, [255, 0, 0]);
-    let r = s.execute("file.place", &json!({ "name": "a.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [100, 100] })).unwrap();
+    let r = s.execute("file.place", &json!({ "name": "a.png", "dataBase64": genvector_format::base64_encode(&png), "at": [100, 100] })).unwrap();
     let old = NodeId(r["ids"][0].as_u64().unwrap());
     s.execute("object.distort", &json!({ "corners": [[100, 100], [160, 104], [150, 140], [96, 136]] })).unwrap();
     let corners = s.doc().unwrap().doc.node(old).unwrap().image_corners().unwrap();
@@ -477,7 +477,7 @@ fn a_dcs_image_shown_by_its_preview_keeps_the_files_clipping_path_for_the_links_
     let path = write(&dir, "pic.eps", &wide_plates(10));
     let png = dir.join("plain.png");
     image::RgbImage::from_pixel(2, 2, image::Rgb([9, 9, 9])).save(&png).unwrap();
-    let saved = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+    let saved = dir.join("doc.genvector").to_string_lossy().into_owned();
     let mut s = session();
     let r = s.execute("file.place", &json!({ "path": path })).unwrap();
     let (placed, id) = (NodeId(r["ids"][0].as_u64().unwrap()), image_of(&s, &r["ids"][0]).id);
@@ -492,7 +492,7 @@ fn a_dcs_image_shown_by_its_preview_keeps_the_files_clipping_path_for_the_links_
     let NodeKind::Image(im) = &doc.node(id).unwrap().kind else { not_an_image() };
     let key = im.key.clone();
     let blob = doc.images.get_mut(&key).unwrap();
-    *blob = vectorcraft_doc::ImageBlob { proxy: None, ..blob.clone() }.with_proxy();
+    *blob = genvector_doc::ImageBlob { proxy: None, ..blob.clone() }.with_proxy();
     s.execute("document.save", &json!({ "path": saved })).unwrap();
     // Opened with the file there, then saved again.
     s.execute("document.open", &json!({ "path": saved })).unwrap();
@@ -902,7 +902,7 @@ fn relink_with_copy_refuses_a_dcs_file_with_plate_files() {
     let docs = dir.join("docs");
     std::fs::create_dir_all(&docs).unwrap();
     let mut s = session();
-    s.execute("document.save", &json!({ "path": docs.join("doc.vectorcraft").to_string_lossy() })).unwrap();
+    s.execute("document.save", &json!({ "path": docs.join("doc.genvector").to_string_lossy() })).unwrap();
     let png = dir.join("plain.png");
     image::RgbImage::from_pixel(2, 2, image::Rgb([9, 9, 9])).save(&png).unwrap();
     let r = s.execute("file.place", &json!({ "path": png.to_string_lossy() })).unwrap();
@@ -920,7 +920,7 @@ fn relink_with_copy_refuses_a_dcs_file_with_plate_files() {
 fn a_saved_document_reads_the_plates_again_and_prints_the_spot_ink() {
     let dir = temp_dir("saved");
     let path = write(&dir, "pic.eps", &two_plates());
-    let saved = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+    let saved = dir.join("doc.genvector").to_string_lossy().into_owned();
     let mut s = session();
     s.execute("file.place", &json!({ "path": path })).unwrap();
     let unused = s.execute("swatch.unused", &json!({})).unwrap();
@@ -952,7 +952,7 @@ fn a_saved_document_reads_the_plates_again_with_the_low_resolution_eps_proxy() {
     };
     let file = single_file(&[("Cyan", wide(0)), ("PANTONE 185 C", wide(128))], "%%CMYKCustomColor: 0 .91 .76 0 (PANTONE 185 C)\n");
     let path = write(&dir, "pic.eps", &file);
-    let saved = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+    let saved = dir.join("doc.genvector").to_string_lossy().into_owned();
     let mut s = session();
     s.execute("file.place", &json!({ "path": path })).unwrap();
     s.execute("document.save", &json!({ "path": saved })).unwrap();
@@ -1159,13 +1159,13 @@ fn replace_is_not_refused_for_a_dcs_group_whose_image_is_distorted() {
     assert!(s.doc().unwrap().doc.node(image).unwrap().is_distorted_image());
     s.execute("select.set", &json!({ "ids": [group] })).unwrap();
     let png = crate::tests_links::png(2, 2, [0, 0, 255]);
-    let out = s.execute("file.place", &json!({"replace": true, "name": "b.png", "dataBase64": vectorcraft_format::base64_encode(&png)}));
+    let out = s.execute("file.place", &json!({"replace": true, "name": "b.png", "dataBase64": genvector_format::base64_encode(&png)}));
     assert!(out.is_ok(), "{out:?}");
 }
 
 #[test]
 fn dcs_transparency_counts_characters_with_a_transparent_gradient() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use genvector_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let dir = temp_dir("transparency-text");
     let path = write(&dir, "pic.eps", &two_plates());
     let mut s = session();

@@ -3,10 +3,10 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::{Session, StackTarget, Tool, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::Mode;
-use texturecraft_ui_egui::theme::Brightness;
+use gentexture_engine::{Session, StackTarget, Tool, execute};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::Mode;
+use gentexture_ui_egui::theme::Brightness;
 
 fn add_layer(session: &mut Session, command: &str) -> u64 {
     execute(session, command, &json!({})).unwrap()["layer"].as_u64().unwrap()
@@ -22,18 +22,18 @@ fn select_nothing(session: &mut Session) {
     session.target = StackTarget::Content;
 }
 
-fn app_harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app_harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.run_steps(4);
     harness
 }
 
 /// Selects a new fill layer's content with `tool` equipped
-fn select_fill_content(harness: &mut Harness<'_, TextureCraftApp>, tool: Tool) {
+fn select_fill_content(harness: &mut Harness<'_, GenTextureApp>, tool: Tool) {
     let session = &mut harness.state_mut().session;
     let fill = add_layer(session, "layer.add.fill");
     select(session, fill, json!("content"));
@@ -41,15 +41,15 @@ fn select_fill_content(harness: &mut Harness<'_, TextureCraftApp>, tool: Tool) {
     harness.run_steps(4);
 }
 
-fn shelf_button_disabled(harness: &Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn shelf_button_disabled(harness: &Harness<'_, GenTextureApp>, label: &str) -> bool {
     harness.get_by_label(label).accesskit_node().is_disabled()
 }
 
-fn shelf_button_selected(harness: &Harness<'_, TextureCraftApp>, label: &str) -> bool {
+fn shelf_button_selected(harness: &Harness<'_, GenTextureApp>, label: &str) -> bool {
     harness.get_by_label(label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
-fn shows_text(harness: &Harness<'_, TextureCraftApp>, text: &str) -> bool {
+fn shows_text(harness: &Harness<'_, GenTextureApp>, text: &str) -> bool {
     // A cached paint chunk (egui's `Shape::PaintChunk`) or a `Shape::Vec` holds its text inside it.
     fn has(shape: &egui::Shape, text: &str) -> bool {
         match shape {
@@ -101,7 +101,7 @@ fn shortcuts_skip_the_tools_the_shelf_greys() {
 }
 
 /// Drag with the left button across the middle of the 3D view, as a stroke would
-fn drag_across_the_view(harness: &mut Harness<'_, TextureCraftApp>) {
+fn drag_across_the_view(harness: &mut Harness<'_, GenTextureApp>) {
     const STEPS: usize = 4;
     const STEP_POINTS: f32 = 15.0;
 
@@ -148,12 +148,12 @@ fn a_tool_that_cant_act_ignores_the_view() {
 
 #[test]
 fn bake_painting_turns_on_the_shelf_paint_tool() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.add_high_poly_bytes("High.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".to_vec()).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     assert!(shelf_button_disabled(&harness, "Paint (1)"), "nothing is being painted yet");
@@ -202,13 +202,13 @@ fn tool_availability_snapshots() {
     };
 
     std::fs::create_dir_all(&directory).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
-    let save = |harness: &mut Harness<'_, TextureCraftApp>, name: &str| {
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
+    let save = |harness: &mut Harness<'_, GenTextureApp>, name: &str| {
         for (brightness, suffix) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
             harness.state_mut().ui.prefs.brightness = brightness;
             harness.run_steps(8);
@@ -230,7 +230,7 @@ fn tool_availability_snapshots() {
 
     let session = &mut harness.state_mut().session;
     execute(session, "effect.add.filter", &json!({"layer": paint, "target": "content", "filter": "blur"})).unwrap();
-    let filter = session.doc.project.layer(texturecraft_engine::core::LayerId(paint)).unwrap().content_effects.last().unwrap().id.0;
+    let filter = session.doc.project.layer(gentexture_engine::core::LayerId(paint)).unwrap().content_effects.last().unwrap().id.0;
     select(session, paint, json!(filter));
     session.tool.tool = Tool::Paint;
     save(&mut harness, "filter");

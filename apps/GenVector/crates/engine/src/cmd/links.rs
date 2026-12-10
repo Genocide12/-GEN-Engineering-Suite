@@ -17,7 +17,7 @@
 //! (`links.embed`) and Unembed writes an embedded image to a file it then links to
 //! (`links.unembed`).
 //!
-//! Placed documents ([`PlacedDocument`], VectorCraft documents and PDF or `.ai` pages placed with
+//! Placed documents ([`PlacedDocument`], GenVector documents and PDF or `.ai` pages placed with
 //! Link) link to their files the same way: checking, updating, relinking and finding them on open
 //! work alike, and they are listed. Embed (Break Link) turns one into an editable copy of its art.
 
@@ -29,9 +29,9 @@ use std::sync::Arc;
 use craft_docpath::PathKind;
 use craft_geom::{Affine, FillRule, Homography, PathData, Rect, shapes};
 use serde_json::{Value, json};
-use vectorcraft_brush::stored_art::StoredArt;
-use vectorcraft_doc::links::{Align, Preserve, hash_bytes, path_separators};
-use vectorcraft_doc::{
+use genvector_brush::stored_art::StoredArt;
+use genvector_doc::links::{Align, Preserve, hash_bytes, path_separators};
+use genvector_doc::{
     Appearance, DataValue, Document, ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind, PageBox, PlacedDocument, PlacementOptions,
     StoredPlace, StoredRoot,
 };
@@ -124,7 +124,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Unembed",
             [],
             None,
-            "{id?: an embedded image (default: the one selected), path?, ids?: [image ids] (instead of id; one id is the same as id), folder?} write the image's pixels to the file at path and link the image to it, keeping its bounds (an image changed by Perspective Distort or Free Distort keeps its corners). The image is written as stored (PNG, JPEG, GIF, WebP or TIFF; as PNG when that format is not one of VectorCraft's raster file formats) when path has no extension or names the stored format, and converted when path ends in another of .png/.jpg/.jpeg/.gif/.webp/.tif/.tiff/.bmp. Written as stored (here and with folder), an image from a PSD or PSB file keeps the clip group of the clipping path that file names, and the file written keeps the path, so Open, Place, Relink and Update Links read the file with that clip group (drawn through a distorted image's corners); a converted file holds no clipping path, and the clip group becomes a plain group. A clipping mask released, edited or made in the document stays as it is, in either case. One undo step → {id, path}; no path → {name, dataBase64} (nothing changes: there is no file to link to). With folder: write each embedded image of ids or id (default: the selected embedded images) to a new file in folder, as stored (as PNG when that format is not one of VectorCraft's raster file formats), named after the image (characters a file name can't hold become _; Image when nothing is left), with Name 2 … Name 99 when the name is taken; a file already there is never replaced. Linked images among ids are left as they are. Each image links to its file and keeps its bounds (a distorted image its corners). One undo step (undo does not remove the files); when a file can't be written, the files this call wrote are removed and nothing changes → {unembedded: [{id, path}], skipped: [ids of linked images]}; id with ids, path with folder, and ids of more or fewer than one image without folder are errors",
+            "{id?: an embedded image (default: the one selected), path?, ids?: [image ids] (instead of id; one id is the same as id), folder?} write the image's pixels to the file at path and link the image to it, keeping its bounds (an image changed by Perspective Distort or Free Distort keeps its corners). The image is written as stored (PNG, JPEG, GIF, WebP or TIFF; as PNG when that format is not one of GenVector's raster file formats) when path has no extension or names the stored format, and converted when path ends in another of .png/.jpg/.jpeg/.gif/.webp/.tif/.tiff/.bmp. Written as stored (here and with folder), an image from a PSD or PSB file keeps the clip group of the clipping path that file names, and the file written keeps the path, so Open, Place, Relink and Update Links read the file with that clip group (drawn through a distorted image's corners); a converted file holds no clipping path, and the clip group becomes a plain group. A clipping mask released, edited or made in the document stays as it is, in either case. One undo step → {id, path}; no path → {name, dataBase64} (nothing changes: there is no file to link to). With folder: write each embedded image of ids or id (default: the selected embedded images) to a new file in folder, as stored (as PNG when that format is not one of GenVector's raster file formats), named after the image (characters a file name can't hold become _; Image when nothing is left), with Name 2 … Name 99 when the name is taken; a file already there is never replaced. Linked images among ids are left as they are. Each image links to its file and keeps its bounds (a distorted image its corners). One undo step (undo does not remove the files); when a file can't be written, the files this call wrote are removed and nothing changes → {unembedded: [{id, path}], skipped: [ids of linked images]}; id with ids, path with folder, and ids of more or fewer than one image without folder are errors",
             has_doc,
             unembed
         ),
@@ -180,7 +180,7 @@ struct Group {
     /// Placed documents: what they show.
     document: Option<Shown>,
     /// An image placed from a DCS file: the plate files of their own its plates were read from.
-    plate_files: Vec<vectorcraft_doc::separated::PlateFile>,
+    plate_files: Vec<genvector_doc::separated::PlateFile>,
     /// The stored relative paths of the group's objects other than `link`'s, each once: objects
     /// with the same path and content can each keep a relative path of its own.
     other_relatives: Vec<String>,
@@ -300,7 +300,7 @@ fn stored(d: &Document, id: NodeId) -> Option<&Node> {
     d.stored_node(id).map(|(n, _)| &**n)
 }
 
-/// `d` with the art of its stored brushes set on it ([`vectorcraft_brush::stored_art`]), so that
+/// `d` with the art of its stored brushes set on it ([`genvector_brush::stored_art`]), so that
 /// the images and placed documents in that art are visited and found by their ids as stored art;
 /// `d` itself when no stored brush's art holds one or the art is set on it already.
 pub(crate) fn with_brush_art(d: &Document) -> Cow<'_, Document> {
@@ -833,7 +833,7 @@ pub(crate) fn readable(blob: ImageBlob, unread: bool, linked: bool) -> Result<Im
 }
 
 /// [`readable`], and the pixels it decoded are kept in the image store the renderers share
-/// ([`vectorcraft_render::keep_decoded_image`]), so the first frame that draws the image finds
+/// ([`genvector_render::keep_decoded_image`]), so the first frame that draws the image finds
 /// them there and does not decode the file again.
 pub(crate) fn readable_and_kept(blob: ImageBlob, unread: bool, linked: bool) -> Result<ImageBlob> {
     if !unread {
@@ -842,7 +842,7 @@ pub(crate) fn readable_and_kept(blob: ImageBlob, unread: bool, linked: bool) -> 
     let (blob, pixels) = blob.checked_with_pixels(linked).ok_or_else(|| EngineError::Other("the image's pixels can't be read".into()))?;
     let blob = fileio::preview_with_clip(blob);
     if let Some(pixels) = pixels {
-        vectorcraft_render::keep_decoded_image(&blob, pixels);
+        genvector_render::keep_decoded_image(&blob, pixels);
     }
     Ok(blob)
 }
@@ -884,7 +884,7 @@ fn read_image(f: &mut Found, base: &LinkInfo, reads: &mut ImageReads) -> Result<
 /// A linked file read for the objects that show it.
 enum Read {
     Image(FileRead),
-    /// A VectorCraft document or a PDF or `.ai` file read for placed documents: the link to it and
+    /// A GenVector document or a PDF or `.ai` file read for placed documents: the link to it and
     /// what they show.
     Document(LinkInfo, super::place::document::Source),
 }
@@ -1402,7 +1402,7 @@ fn with_clip(path: &Node, clip: PathData, rule: Option<FillRule>) -> Arc<Node> {
 
 /// A clipping path `id` of `path` under fill rule `rule`, unpainted.
 fn clipping_path(id: NodeId, path: PathData, rule: FillRule) -> Node {
-    let none = vectorcraft_color::Paint::None;
+    let none = genvector_color::Paint::None;
     let mut clip = Node::path(id, path, Appearance::basic(none.clone(), none, 0.0));
     if let NodeKind::Path { clipping, rule: r, .. } = &mut clip.kind {
         *clipping = true;
@@ -1449,7 +1449,7 @@ fn replace_embedded(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     let data = text_param(p, "dataBase64", C)?.ok_or_else(|| bad(C, "give dataBase64"))?;
-    let bytes = vectorcraft_format::base64_decode(data).ok_or_else(|| bad(C, "bad dataBase64"))?;
+    let bytes = genvector_format::base64_decode(data).ok_or_else(|| bad(C, "bad dataBase64"))?;
     let mut img = fileio::raster_image(&bytes)?;
     img.blob = readable_and_kept(img.blob, kept_unread(&bytes), false)?;
     let note = img.note.clone();
@@ -1736,12 +1736,12 @@ fn svg_written(d: &Document, n: &Node, hidden: bool, tiny: bool) -> Option<Node>
         return None;
     }
     if matches!(n.kind, NodeKind::PlacedDocument(_)) {
-        return svg_written(d, &vectorcraft_render::effects::expand_live_deep(Some(d), n), hidden, tiny);
+        return svg_written(d, &genvector_render::effects::expand_live_deep(Some(d), n), hidden, tiny);
     }
     let mut n = n.clone();
     let mask = n.extras().mask.as_deref().filter(|m| !m.disabled && !tiny).and_then(|m| {
         let art = svg_written(d, &m.art, hidden, tiny)?;
-        Some(Box::new(vectorcraft_doc::OpacityMask { art: std::sync::Arc::new(art), ..m.clone() }))
+        Some(Box::new(genvector_doc::OpacityMask { art: std::sync::Arc::new(art), ..m.clone() }))
     });
     if n.extras().mask.is_some() {
         n.extras_mut().mask = mask;
@@ -1770,7 +1770,7 @@ fn names_hidden_image(d: &Document, base: LinkBase, link: bool) -> bool {
         let blob = d.image_blob(&shown).filter(|b| !b.bytes.is_empty());
         // The SVG writes an image with a solid colorize paint as colorized pixels when they are
         // gray, and leaves it out when the document holds none of them.
-        if matches!(n.extras().colorize.as_deref(), Some(vectorcraft_color::Paint::Solid { .. })) && blob.is_none_or(|b| b.gray_source().is_some()) {
+        if matches!(n.extras().colorize.as_deref(), Some(genvector_color::Paint::Solid { .. })) && blob.is_none_or(|b| b.gray_source().is_some()) {
             return;
         }
         let named = link || blob.is_none();
@@ -1792,8 +1792,8 @@ pub(crate) fn names_hidden_file(d: &Document, base: LinkBase) -> bool {
     if crate::file_access::current().is_none() {
         return false;
     }
-    let unread = |list: &Vec<Value>| list.iter().any(|raw| vectorcraft_brush::Brush::from_json(raw.clone()).is_err());
-    if d.unknown.get(vectorcraft_brush::DOC_KEY).is_some_and(|v| v.as_array().is_none_or(unread)) {
+    let unread = |list: &Vec<Value>| list.iter().any(|raw| genvector_brush::Brush::from_json(raw.clone()).is_err());
+    if d.unknown.get(genvector_brush::DOC_KEY).is_some_and(|v| v.as_array().is_none_or(unread)) {
         return true;
     }
     let relative_hidden = |r: &str| [base.relative, base.doc].into_iter().any(|from| !path_shown(r, from));
@@ -2199,9 +2199,9 @@ pub(crate) fn with_hidden_paths_named<'a>(d: &'a Document, base: LinkBase) -> Co
     let edited = original.is_some();
     d.patterns.extend(original);
     // The art of each stored brush is checked as more layers, then put back.
-    let stored = d.unknown.get(vectorcraft_brush::DOC_KEY).map(|v| v.as_array().cloned().unwrap_or_default());
-    let mut brushes: Vec<vectorcraft_brush::Brush> =
-        stored.iter().flatten().filter_map(|raw| vectorcraft_brush::Brush::from_json(raw.clone()).ok()).collect();
+    let stored = d.unknown.get(genvector_brush::DOC_KEY).map(|v| v.as_array().cloned().unwrap_or_default());
+    let mut brushes: Vec<genvector_brush::Brush> =
+        stored.iter().flatten().filter_map(|raw| genvector_brush::Brush::from_json(raw.clone()).ok()).collect();
     let layers = d.layers.len();
     d.layers.extend(brushes.iter().flat_map(|b| b.art()).map(|n| Arc::new(n.clone())));
     d.update_links_where(
@@ -2228,7 +2228,7 @@ pub(crate) fn with_hidden_paths_named<'a>(d: &'a Document, base: LinkBase) -> Co
             }
             kept.extend(serde_json::to_value(&*b).ok());
         }
-        d.unknown.insert(vectorcraft_brush::DOC_KEY.into(), Value::Array(kept));
+        d.unknown.insert(genvector_brush::DOC_KEY.into(), Value::Array(kept));
     }
     if d.export_settings.get("folder").and_then(Value::as_str).is_some_and(|f| crate::file_access::check_read(f).is_err()) {
         d.export_settings.remove("folder");
@@ -2687,7 +2687,7 @@ fn copy_into_folder(from: &str, bytes: &[u8], dir: &Path) -> Result<(String, boo
             let e = fileio::naming_in_error(EngineError::Other(e), &to_text);
             std::io::Error::new(std::io::ErrorKind::PermissionDenied, e.to_string())
         })?;
-        vectorcraft_format::write_new_with(to, |f| f.write_all(bytes))
+        genvector_format::write_new_with(to, |f| f.write_all(bytes))
     };
     // A file there that automation may not read isn't taken for the same file.
     let same = |to: &Path, m: &std::fs::Metadata| {
@@ -2855,7 +2855,7 @@ fn format_label(d: &Document, im: &ImageObject) -> &'static str {
         .map_or("Image", |f| f.label)
 }
 
-/// A placed document's `links.list` fields (of `d`): `format` (`VectorCraft`, the PDF or `.ai`
+/// A placed document's `links.list` fields (of `d`): `format` (`GenVector`, the PDF or `.ai`
 /// file's format, or for an EPS or PostScript file `EPS` or `PostScript`), `document: true` and its
 /// artboard's or page's size (`pageWidth`, `pageHeight`, pt) instead of pixels. A PostScript `.ai`
 /// is told by its stored bytes or, when a save kept only its preview, by its key.
@@ -2866,7 +2866,7 @@ fn document_row(d: &Document, p: &PlacedDocument) -> Value {
         Some(f) if matches!(f.id, "eps" | "ps") => f.label,
         _ if postscript => "PostScript",
         Some(f) if matches!(f.id, "pdf" | "ai" | "ait") => f.label,
-        _ => "VectorCraft",
+        _ => "GenVector",
     };
     json!({ "format": format, "document": true, "pageWidth": p.width, "pageHeight": p.height })
 }
@@ -3089,7 +3089,7 @@ fn embed(s: &mut Session, p: &Value) -> Result<Value> {
     let (mut documents, mut missing) = (vec![], vec![]);
     for id in ids.iter().copied() {
         let Some(NodeKind::PlacedDocument(p)) = kind(&id) else { continue };
-        let readable = st.doc.images.get(&p.key).is_some_and(|b| vectorcraft_doc::placed_document::full_bytes(p, b).is_some());
+        let readable = st.doc.images.get(&p.key).is_some_and(|b| genvector_doc::placed_document::full_bytes(p, b).is_some());
         if readable { documents.push(id) } else { missing.push(id) }
     }
     let ids: Vec<NodeId> = ids.into_iter().filter(|id| matches!(kind(id), Some(NodeKind::Image(_)))).collect();
@@ -3151,7 +3151,7 @@ fn convert_image(bytes: &[u8], ext: &str) -> std::result::Result<Vec<u8>, String
         _ => return Err(format!("can't write .{ext} images")),
     };
     let mut opts = craft_image_codecs::DecodeOptions::default();
-    opts.limits.max_alloc = vectorcraft_doc::MAX_RASTER_ALLOC;
+    opts.limits.max_alloc = genvector_doc::MAX_RASTER_ALLOC;
     opts.limits.max_width = u32::MAX;
     opts.limits.max_height = u32::MAX;
     let img = craft_image_codecs::decode_with(bytes, &opts).map_err(|e| e.to_string())?;
@@ -3173,13 +3173,13 @@ fn convert_image(bytes: &[u8], ext: &str) -> std::result::Result<Vec<u8>, String
 
 /// The extension of the format embedded image `blob` is stored in (PNG for one Unembed doesn't
 /// name).
-fn stored_extension(blob: &vectorcraft_doc::ImageBlob) -> &'static str {
+fn stored_extension(blob: &genvector_doc::ImageBlob) -> &'static str {
     fileio::FORMATS.iter().find(|f| f.raster && f.mime == blob.mime).map_or("png", |f| f.extensions.first().copied().unwrap_or("png"))
 }
 
 /// The bytes of embedded image `blob` in the format of extension `ext`: its own bytes when it is
 /// stored in that format, else converted.
-fn unembed_bytes(blob: &vectorcraft_doc::ImageBlob, ext: &str) -> std::result::Result<Vec<u8>, String> {
+fn unembed_bytes(blob: &genvector_doc::ImageBlob, ext: &str) -> std::result::Result<Vec<u8>, String> {
     let same = fileio::format(ext).is_some_and(|f| f.mime == blob.mime);
     if same { Ok(blob.bytes.to_vec()) } else { convert_image(&blob.bytes, ext) }
 }
@@ -3234,7 +3234,7 @@ fn unembed(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(path) = path else {
         let name = n.display_name();
         let stem = Path::new(&name).file_stem().map_or_else(|| name.clone(), |s| s.to_string_lossy().into_owned());
-        return Ok(json!({ "name": format!("{stem}.{ext}"), "dataBase64": vectorcraft_format::base64_encode(&bytes) }));
+        return Ok(json!({ "name": format!("{stem}.{ext}"), "dataBase64": genvector_format::base64_encode(&bytes) }));
     };
     let path = absolute_path(&with_unembed_extension(path, &ext));
     // Read before writing: pixels that can't be read leave no file behind.
@@ -3248,7 +3248,7 @@ fn unembed(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// `links.unembed {ids?, folder}`: each embedded image of `ids` (`id` as `ids` of one; default: the
 /// selected embedded images) written to a new file in `folder` as stored (as PNG when that format is not one of
-/// VectorCraft's raster file formats) and linked to it, in one undo step. Linked images are skipped. When any image fails, the files written before it
+/// GenVector's raster file formats) and linked to it, in one undo step. Linked images are skipped. When any image fails, the files written before it
 /// are removed and the document does not change.
 fn unembed_to_folder(s: &mut Session, p: &Value, ids: Option<Vec<NodeId>>) -> Result<Value> {
     const C: &str = "links.unembed";
@@ -3287,7 +3287,7 @@ fn unembed_to_folder(s: &mut Session, p: &Value, ids: Option<Vec<NodeId>>) -> Re
     let mut written: Vec<String> = vec![];
     let mut reads = Vec::with_capacity(embedded.len());
     let wrote = embedded.iter().try_for_each(|(id, name, blob)| {
-        vectorcraft_doc::cancel::check()?;
+        genvector_doc::cancel::check()?;
         let ext = stored_extension(blob);
         let bytes = unembed_bytes(blob, ext).map_err(|e| bad(C, e))?;
         let name = format!("{}.{ext}", unembed_stem(name));
@@ -3368,7 +3368,7 @@ fn write_numbered(dir: &str, name: &str, bytes: &[u8]) -> Result<String> {
     use std::io::Write as _;
     let create = |to: &Path| {
         crate::file_access::check_write(&to.to_string_lossy()).map_err(|e| std::io::Error::new(std::io::ErrorKind::PermissionDenied, e))?;
-        vectorcraft_format::write_new_with(to, |f| f.write_all(bytes))
+        genvector_format::write_new_with(to, |f| f.write_all(bytes))
     };
     match fileio::copy_new(Path::new(name), Path::new(dir), create, |_, _| false) {
         Ok(Some(fileio::Placed::Copied(to) | fileio::Placed::Kept(to))) => Ok(to.to_string_lossy().into_owned()),
@@ -3502,7 +3502,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     out["effectivePpi"] = out["ppi"].take();
     out["ppi"] = json!([72.0 / px, 72.0 / py]);
     // A distorted image is measured at its middle, as its effective resolution is.
-    let xf = stored(&doc, id).and_then(vectorcraft_doc::image_quad::nearest_affine).unwrap_or(im.xf);
+    let xf = stored(&doc, id).and_then(genvector_doc::image_quad::nearest_affine).unwrap_or(im.xf);
     (out["scale"], out["rotation"]) = scale_rotation(xf, (px, py));
     out["format"] = json!(format_label(&st.doc, im));
     out["placement"] = placement_json(im.placement);

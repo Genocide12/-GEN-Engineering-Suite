@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-ui-egui"
-description = "The EffectCraft egui frontend (swappable): docking panels, composition viewer, timeline, effect controls, control channel"
+name = "geneffect-ui-egui"
+description = "The GenEffect egui frontend (swappable): docking panels, composition viewer, timeline, effect controls, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,15 +17,15 @@ craft-host = { workspace = true }
 craft-keymap = { workspace = true, features = ["egui"] }
 craft-theme = { workspace = true }
 craft-window = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-path = { workspace = true }
-effectcraft-text = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-engine = { workspace = true }
-effectcraft-gpu = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-color = { workspace = true }
+geneffect-keyframe = { workspace = true }
+geneffect-project = { workspace = true }
+geneffect-path = { workspace = true }
+geneffect-text = { workspace = true }
+geneffect-render = { workspace = true }
+geneffect-engine = { workspace = true }
+geneffect-gpu = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard"] }
@@ -48,7 +48,7 @@ craft-update = { workspace = true }
 # Waits for the display pass's error scopes (immediately ready on native wgpu).
 pollster = { workspace = true }
 sys-locale = { workspace = true }
-# Agents in the open window: the ArtCraft Launcher's switch, the link host (control server, token,
+# Agents in the open window: the GenArt Launcher's switch, the link host (control server, token,
 # connection file) and the Agents page of Settings.
 craft-automation = { workspace = true, features = ["agents", "ui"] }
 craft-control = { workspace = true, features = ["agents"] }
@@ -63,15 +63,15 @@ test-support = []
 
 [dev-dependencies]
 # This crate's own integration tests build it with `test-support` (see `[features]`).
-effectcraft-ui-egui = { workspace = true, features = ["test-support"] }
+geneffect-ui-egui = { workspace = true, features = ["test-support"] }
 # Fonts for kittest: the workspace `egui` features are what test roots resolve, but stating them
 # here documents the requirement (kittest's own dev-dependencies do not propagate to consumers).
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
 pollster = "1"
-effectcraft-segment = { workspace = true }
-effectcraft-host = { workspace = true }
-effectcraft-media = { workspace = true }
+geneffect-segment = { workspace = true }
+geneffect-host = { workspace = true }
+geneffect-media = { workspace = true }
 exr = { workspace = true }
 tempfile = { workspace = true }
 

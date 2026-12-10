@@ -5,9 +5,9 @@
 use egui::{RichText, Ui, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::formats::{ExportPreset, FileFormat};
+use gentexture_engine::formats::{ExportPreset, FileFormat};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{n_, tr, trf};
@@ -166,7 +166,7 @@ const MAP_FORMAT_WIDTH: f32 = 61.2;
 /// Width of a map's own size list
 const MAP_SIZE_WIDTH: f32 = 100.0;
 
-/// The console's least width: the reference's 300 at TextureCraft's narrower window
+/// The console's least width: the reference's 300 at GenTexture's narrower window
 pub(crate) const CONSOLE_WIDTH: f32 = 284.0;
 /// The file tree's least width
 const MIN_TREE_WIDTH: f32 = 300.0;
@@ -203,7 +203,7 @@ const TREE_BITS_GAP: f32 = 14.0;
 pub(crate) const SIZES: [u32; 7] = [128, 256, 512, 1024, 2048, 4096, 8192];
 
 /// Templates the reference lists above the separator, in its order (one more carries a vendor
-/// name and is left out). TextureCraft has some of them; the others are listed greyed.
+/// name and is left out). GenTexture has some of them; the others are listed greyed.
 const FIRST_GROUP: [&str; 7] = [
     "2D View",
     "Document channels + Normal + AO (No Alpha)",
@@ -217,7 +217,7 @@ const FIRST_GROUP: [&str; 7] = [
 /// First-group templates a texture set cannot override to (the reference leaves them out there)
 const NOT_PER_SET: [&str; 4] = ["Sketchfab", "USDz (Apple AR)", "glTF PBR Metal Roughness", "glTF PBR Metal Roughness + Displacement texture (experimental)"];
 
-/// The File type list in the reference order: (name, the format; None for the ones TextureCraft
+/// The File type list in the reference order: (name, the format; None for the ones GenTexture
 /// cannot write yet, listed greyed)
 pub(crate) const FILE_TYPES: [(&str, Option<FileFormat>); 14] = [
     ("bmp", Some(FileFormat::Bmp)),
@@ -335,8 +335,8 @@ fn file_type_name(format: &str) -> String {
 }
 
 /// The label shown for a stored template name. Custom template names pass through unchanged.
-pub(super) fn template_label<'a>(session: &texturecraft_engine::Session, name: &'a str) -> &'a str {
-    use texturecraft_engine::preset_cmds::unqualified_preset_name;
+pub(super) fn template_label<'a>(session: &gentexture_engine::Session, name: &'a str) -> &'a str {
+    use gentexture_engine::preset_cmds::unqualified_preset_name;
 
     let label = match unqualified_preset_name(name) {
         "Unreal Engine Subsurface Profile (Packed)" => tr("Packed maps with a scattering mask"),
@@ -349,9 +349,9 @@ pub(super) fn template_label<'a>(session: &texturecraft_engine::Session, name: &
     if session.has_user_export_preset(name) { name } else { label }
 }
 
-/// The template list: the first group (name, whether TextureCraft has it), then the others
+/// The template list: the first group (name, whether GenTexture has it), then the others
 /// (built-in and user templates) sorted by name.
-pub(crate) fn template_groups(app: &TextureCraftApp, builtins: &[ExportPreset]) -> (Vec<(&'static str, bool)>, Vec<String>) {
+pub(crate) fn template_groups(app: &GenTextureApp, builtins: &[ExportPreset]) -> (Vec<(&'static str, bool)>, Vec<String>) {
     let first = FIRST_GROUP.iter().map(|name| (*name, builtins.iter().any(|p| p.name == *name))).collect();
     let mut rest: Vec<String> = builtins
         .iter()
@@ -366,7 +366,7 @@ pub(crate) fn template_groups(app: &TextureCraftApp, builtins: &[ExportPreset]) 
 
 /// A template dropdown in `rect` over `first` and `rest`; true when `current` changed
 fn template_combo(
-    session: &texturecraft_engine::Session,
+    session: &gentexture_engine::Session,
     ui: &mut Ui,
     rect: egui::Rect,
     id: &str,
@@ -402,7 +402,7 @@ fn size_label(size: u32) -> String {
 
 /// The displayed block dimensions at an export width
 fn scaled_block_size(width: u32, native: (u32, u32)) -> (u32, u32) {
-    (width, texturecraft_engine::formats::export::scale_export_side(native.1, native.0, Some(width)))
+    (width, gentexture_engine::formats::export::scale_export_side(native.1, native.0, Some(width)))
 }
 
 /// Display both dimensions and mark the texture set's own size
@@ -412,12 +412,12 @@ fn set_size_label(size: (u32, u32), native: (u32, u32)) -> String {
 }
 
 /// The largest texture set's resolution
-fn largest_set(app: &TextureCraftApp) -> u32 {
+fn largest_set(app: &GenTextureApp) -> u32 {
     app.session.doc.project.texture_sets.iter().map(|t| t.block_resolution()).max().unwrap_or(1024)
 }
 
 /// Texture sets ticked in the export dialog.
-fn export_selection(app: &TextureCraftApp) -> Vec<usize> {
+fn export_selection(app: &GenTextureApp) -> Vec<usize> {
     (0..app.session.set_count()).filter(|i| !app.ui.export.skip.contains(i)).collect()
 }
 
@@ -425,7 +425,7 @@ fn export_selection(app: &TextureCraftApp) -> Vec<usize> {
 /// a progress bar, and writes one texture set per frame. Each set's settings and the output
 /// folder are taken now, so changing them while it runs does not change what it writes.
 #[cfg(not(target_arch = "wasm32"))]
-fn start_export(app: &mut TextureCraftApp) {
+fn start_export(app: &mut GenTextureApp) {
     let selection = export_selection(app);
     if selection.is_empty() {
         return;
@@ -451,7 +451,7 @@ fn start_export(app: &mut TextureCraftApp) {
     let preview: Vec<_> = pending.iter().filter_map(|(index, params)| plan_set(app, *index, params)).collect();
     let error = preview.iter().find_map(|plan| plan.files.as_ref().err().cloned()).or_else(|| name_clash(&preview)).or_else(|| {
         let paths = preview.iter().filter_map(|plan| plan.files.as_ref().ok()).flat_map(planned_names);
-        texturecraft_engine::formats::export::validate_export_paths(paths).err().map(|error| trf("Export stopped: {error}", &[("error", &error)]))
+        gentexture_engine::formats::export::validate_export_paths(paths).err().map(|error| trf("Export stopped: {error}", &[("error", &error)]))
     });
 
     let export = &mut app.ui.export;
@@ -482,7 +482,7 @@ fn name_clash(preview: &[ExportSetPlan]) -> Option<String> {
     for (index, set) in preview.iter().enumerate() {
         let Ok(files) = &set.files else { continue };
         for file in planned_names(files) {
-            let (first_index, first_name) = *seen.entry(texturecraft_engine::formats::export::file_name_key(file)).or_insert((index, &set.name));
+            let (first_index, first_name) = *seen.entry(gentexture_engine::formats::export::file_name_key(file)).or_insert((index, &set.name));
             if first_index != index {
                 return Some(trf(
                     "Texture sets {first} and {second} both export {file}: add $textureSet to the template's file names or rename a texture set",
@@ -505,14 +505,14 @@ fn planned_file_shapes(plan: &serde_json::Value) -> impl Iterator<Item = [&serde
 
 /// In the browser the textures download (one zip for several files).
 #[cfg(target_arch = "wasm32")]
-fn start_export(app: &mut TextureCraftApp) {
+fn start_export(app: &mut GenTextureApp) {
     let jobs: Vec<(usize, serde_json::Value)> = export_selection(app).into_iter().map(|ts| (ts, set_params(app, ts))).collect();
     crate::web_files::export_textures(app, &jobs);
 }
 
 /// Write the next texture set of the running export, logging each step;
 /// the last one finishes the export. A failed command (its error already shown) stops it.
-fn export_step(app: &mut TextureCraftApp, frame: u64) {
+fn export_step(app: &mut GenTextureApp, frame: u64) {
     let Some(job) = app.ui.export.job.as_mut() else { return };
     if job.frame == frame {
         return;
@@ -544,7 +544,7 @@ fn export_step(app: &mut TextureCraftApp, frame: u64) {
     // Project edits can invalidate the frozen filenames or output sizes
     params["ts"] = json!(set_index);
     if let Some(Ok(initial)) = job.preview.iter().find(|plan| plan.index == Some(set_index)).map(|plan| &plan.files) {
-        let current = texturecraft_engine::execute(&mut app.session, "export.plan", &params);
+        let current = gentexture_engine::execute(&mut app.session, "export.plan", &params);
         if !current.is_ok_and(|current| planned_file_shapes(&current).eq(planned_file_shapes(initial))) {
             let error = trf("Export stopped: the planned files for {set} changed", &[("set", &name)]);
             app.ui.export.job = None;
@@ -583,7 +583,7 @@ fn export_step(app: &mut TextureCraftApp, frame: u64) {
     };
 
     // A USD asset that could not be written also shows as an error toast
-    let usd_failure = response_strings(&response, "warnings").find(|warning| warning.starts_with(texturecraft_engine::file_cmds::USD_ASSET_FAILED));
+    let usd_failure = response_strings(&response, "warnings").find(|warning| warning.starts_with(gentexture_engine::file_cmds::USD_ASSET_FAILED));
     if let Some(warning) = usd_failure {
         app.toast(warning.to_string(), true);
     }
@@ -633,7 +633,7 @@ fn response_strings<'a>(response: &'a serde_json::Value, field: &str) -> impl It
 }
 
 /// The `file.exportTextures` / `export.plan` parameters of the window's global settings
-pub(crate) fn export_params(app: &TextureCraftApp) -> serde_json::Value {
+pub(crate) fn export_params(app: &GenTextureApp) -> serde_json::Value {
     let settings = &app.ui.export;
     let mut params = json!({"preset": settings.preset, "padding": settings.padding, "dilation": settings.dilation});
     if !settings.format.is_empty() {
@@ -665,7 +665,7 @@ pub(crate) fn export_params(app: &TextureCraftApp) -> serde_json::Value {
 }
 
 /// The parameters exporting texture set `ts`: the global settings with the set's overrides
-pub(crate) fn set_params(app: &TextureCraftApp, set_index: usize) -> serde_json::Value {
+pub(crate) fn set_params(app: &GenTextureApp, set_index: usize) -> serde_json::Value {
     let mut params = export_params(app);
     params["ts"] = json!(set_index);
     let Some(overrides) = app.ui.export.sets.get(&set_index) else { return params };
@@ -723,7 +723,7 @@ pub(crate) fn set_params(app: &TextureCraftApp, set_index: usize) -> serde_json:
 }
 
 /// The template texture set `ts` exports with
-fn set_template(app: &TextureCraftApp, ts: usize) -> String {
+fn set_template(app: &GenTextureApp, ts: usize) -> String {
     app.ui.export.sets.get(&ts).and_then(|o| o.preset.clone()).unwrap_or_else(|| app.ui.export.preset.clone())
 }
 
@@ -738,7 +738,7 @@ fn file_type_parts(t: &FileType) -> (String, String) {
 }
 
 /// The rows of texture set `ts`'s Output maps: the template's maps the set has sources for
-fn map_rows(app: &TextureCraftApp, ts: usize) -> Vec<MapRow> {
+fn map_rows(app: &GenTextureApp, ts: usize) -> Vec<MapRow> {
     let mut params = set_params(app, ts);
 
     // Discover maps from their sources so invalid output sizes cannot hide the controls that fix them
@@ -747,7 +747,7 @@ fn map_rows(app: &TextureCraftApp, ts: usize) -> Vec<MapRow> {
         object.remove("size");
     }
 
-    let Ok(options) = texturecraft_engine::file_cmds::export_options(&app.session, &params, "export.plan") else { return Vec::new() };
+    let Ok(options) = gentexture_engine::file_cmds::export_options(&app.session, &params, "export.plan") else { return Vec::new() };
     let Ok(set) = app.session.doc.project.texture_set(ts) else { return Vec::new() };
 
     let mut rows = Vec::new();
@@ -756,7 +756,7 @@ fn map_rows(app: &TextureCraftApp, ts: usize) -> Vec<MapRow> {
     let mut psd_dithering = false;
     for (map, spec) in options.preset.maps.iter().enumerate().filter(|(_, spec)| spec.is_available_for(set)) {
         let (format, bit_depth, dithering) = options.map_file_type(map, spec);
-        let pattern = spec.file.replace("$channel", texturecraft_engine::formats::export::channel_label(spec));
+        let pattern = spec.file.replace("$channel", gentexture_engine::formats::export::channel_label(spec));
         let row = MapRow { map, pattern, inherited: FileType { format: format.name().to_owned(), bit_depth, dithering } };
         if format == FileFormat::Psd {
             psd_depth = psd_depth.max(bit_depth);
@@ -778,7 +778,7 @@ fn map_rows(app: &TextureCraftApp, ts: usize) -> Vec<MapRow> {
 }
 
 /// The Output maps section of texture set `ts`'s page: its header, then its rows scrolling in `area`
-fn output_maps(app: &mut TextureCraftApp, ui: &mut Ui, ts: usize, place: PagePlace, area: egui::Rect) {
+fn output_maps(app: &mut GenTextureApp, ui: &mut Ui, ts: usize, place: PagePlace, area: egui::Rect) {
     let look = ExportLook::get(ui.ctx());
     let Some(set) = app.session.doc.project.texture_sets.get(ts) else { return };
     let native = set.block_size();
@@ -895,11 +895,11 @@ fn map_size_combo(ui: &mut Ui, rect: egui::Rect, id: (&str, usize, usize), nativ
 }
 
 /// Count the files planned across all selected texture sets.
-fn selected_texture_count(app: &mut TextureCraftApp) -> usize {
+fn selected_texture_count(app: &mut GenTextureApp) -> usize {
     let mut count = 0;
     for ts in export_selection(app) {
         let params = set_params(app, ts);
-        let Ok(plan) = texturecraft_engine::execute(&mut app.session, "export.plan", &params) else { return 0 };
+        let Ok(plan) = gentexture_engine::execute(&mut app.session, "export.plan", &params) else { return 0 };
         count += plan.as_array().map_or(0, Vec::len);
     }
     count
@@ -912,7 +912,7 @@ fn list_menu(ui: &mut Ui, centre: egui::Pos2, name: &str, add: impl FnOnce(&mut 
 }
 
 /// Check all, Uncheck all, Invert all over the texture sets
-fn set_checks_menu(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn set_checks_menu(app: &mut GenTextureApp, ui: &mut Ui) {
     let sets = app.session.set_count();
     if ui.button(tr("Check all")).clicked() {
         app.ui.export.skip.clear();
@@ -935,7 +935,7 @@ fn row_label(ui: &mut Ui, place: PagePlace, y: f32, text: &str) {
 
 /// Output directory at `y`: the path as a field that opens the folder picker, "…" and a reset
 #[cfg(not(target_arch = "wasm32"))]
-fn output_directory(app: &mut TextureCraftApp, ui: &mut Ui, place: PagePlace, y: f32) {
+fn output_directory(app: &mut GenTextureApp, ui: &mut Ui, place: PagePlace, y: f32) {
     row_label(ui, place, y, tr("Output directory"));
     let right = place.right - CONTROLS_RIGHT_MARGIN;
     let dir = app.ui.export.dir.clone();
@@ -1001,7 +1001,7 @@ fn page_check(ui: &mut Ui, place: PagePlace, y: f32, on: &mut bool, label: &str)
 }
 
 /// The Global settings page, laid out from `place`
-fn global_page(app: &mut TextureCraftApp, ui: &mut Ui, place: PagePlace, builtins: &[ExportPreset]) {
+fn global_page(app: &mut GenTextureApp, ui: &mut Ui, place: PagePlace, builtins: &[ExportPreset]) {
     let look = ExportLook::get(ui.ctx());
     drawn::label_at(ui, place.x(LABEL_LEFT), place.y(GLOBAL_HEADER_Y), tr("General Export Parameters"), look.text, true);
     let reset_at = place.right_inset(PAGE_ICON_FROM_RIGHT, GLOBAL_ICON_Y);
@@ -1128,7 +1128,7 @@ fn global_page(app: &mut TextureCraftApp, ui: &mut Ui, place: PagePlace, builtin
 }
 
 /// The texture set list in `area`: Global settings, then a tick and a page per texture set, "*" on one with overrides
-fn set_list(app: &mut TextureCraftApp, ui: &mut Ui, area: egui::Rect) {
+fn set_list(app: &mut GenTextureApp, ui: &mut Ui, area: egui::Rect) {
     let top = area.top() - TAB_ROW_HEIGHT;
     list_menu(ui, egui::pos2(area.left() + SET_MENU_X, top + SET_MENU_Y), tr("Texture set list menu"), |ui| set_checks_menu(app, ui));
     let rows_right = area.right() - GUTTER;
@@ -1168,7 +1168,7 @@ fn paint_row(ui: &Ui, rect: egui::Rect, selected: bool, hovered: bool) {
 }
 
 /// A row per texture set, `width` wide: its export tick, its name and the override mark
-fn set_rows(app: &mut TextureCraftApp, ui: &mut Ui, width: f32) {
+fn set_rows(app: &mut GenTextureApp, ui: &mut Ui, width: f32) {
     let look = ExportLook::get(ui.ctx());
     ui.spacing_mut().item_spacing.y = 0.0;
     for i in 0..app.session.set_count() {
@@ -1224,7 +1224,7 @@ fn override_row(ui: &mut Ui, place: PagePlace, y: f32, label: &str, on: bool, in
 
 /// The file type texture set `ts` gets from its output template: the one its maps share, or an
 /// empty one when they differ (the override keeps the template's file types until one is picked)
-fn template_file_type(app: &mut TextureCraftApp, ts: usize) -> FileType {
+fn template_file_type(app: &mut GenTextureApp, ts: usize) -> FileType {
     let rows = map_rows(app, ts);
     match rows.split_first() {
         Some((first, rest)) if rest.iter().all(|r| r.inherited == first.inherited) => first.inherited.clone(),
@@ -1243,7 +1243,7 @@ fn toggle(o: &mut SetExport, row: usize, from: &InheritedSettings) {
 }
 
 /// A texture set's page from `place`: its overrides, then its output maps scrolling down to `bottom`
-fn set_page(app: &mut TextureCraftApp, ui: &mut Ui, ts: usize, place: PagePlace, bottom: f32, builtins: &[ExportPreset]) {
+fn set_page(app: &mut GenTextureApp, ui: &mut Ui, ts: usize, place: PagePlace, bottom: f32, builtins: &[ExportPreset]) {
     let Some(set) = app.session.doc.project.texture_sets.get(ts) else { return };
     let native = set.block_size();
     let mut from = InheritedSettings::for_texture_set(app, native.0);
@@ -1355,7 +1355,7 @@ fn success(tk: &Tokens) -> egui::Color32 {
 }
 
 /// The LIST OF EXPORTS tab in `body`: the file tree with each file's path as tooltip, the fold strip and the console
-fn list_tab(app: &mut TextureCraftApp, ui: &mut Ui, body: egui::Rect, idle_plans: Option<&[ExportSetPlan]>) {
+fn list_tab(app: &mut GenTextureApp, ui: &mut Ui, body: egui::Rect, idle_plans: Option<&[ExportSetPlan]>) {
     let look = ExportLook::get(ui.ctx());
     let tokens = Tokens::get(ui.ctx());
     let hidden = app.ui.export.console_hidden;
@@ -1432,7 +1432,7 @@ fn set_line(ui: &Ui, name: &str, tk: &Tokens) -> egui::text::LayoutJob {
 }
 
 /// One foldable node per ticked texture set, a row per file; the columns start after the longest file name
-fn export_tree(app: &mut TextureCraftApp, ui: &mut Ui, tokens: &Tokens, idle_plans: Option<&[ExportSetPlan]>) {
+fn export_tree(app: &mut GenTextureApp, ui: &mut Ui, tokens: &Tokens, idle_plans: Option<&[ExportSetPlan]>) {
     let planned: Vec<ExportSetPlan>;
     let (sets, directory) = match (&app.ui.export.job, idle_plans) {
         (Some(job), _) if !job.preview.is_empty() => (job.preview.as_slice(), job.directory.as_str()),
@@ -1506,7 +1506,7 @@ fn export_tree(app: &mut TextureCraftApp, ui: &mut Ui, tokens: &Tokens, idle_pla
     }
 }
 
-fn selected_plans(app: &mut TextureCraftApp) -> Vec<ExportSetPlan> {
+fn selected_plans(app: &mut GenTextureApp) -> Vec<ExportSetPlan> {
     export_selection(app)
         .into_iter()
         .filter_map(|index| {
@@ -1516,10 +1516,10 @@ fn selected_plans(app: &mut TextureCraftApp) -> Vec<ExportSetPlan> {
         .collect()
 }
 
-fn plan_set(app: &mut TextureCraftApp, index: usize, params: &serde_json::Value) -> Option<ExportSetPlan> {
+fn plan_set(app: &mut GenTextureApp, index: usize, params: &serde_json::Value) -> Option<ExportSetPlan> {
     let set = app.session.doc.project.texture_sets.get(index)?;
     let name = set.name.clone();
-    let files = texturecraft_engine::execute(&mut app.session, "export.plan", params).map_err(|error| error.to_string());
+    let files = gentexture_engine::execute(&mut app.session, "export.plan", params).map_err(|error| error.to_string());
 
     Some(ExportSetPlan { index: Some(index), name, files })
 }
@@ -1595,7 +1595,7 @@ fn tree_file(ui: &mut Ui, left: f32, y: f32, columns: [f32; 3], file: &TreeFile)
 
 /// Show the output folder in the system's file manager (created first when missing)
 #[cfg(not(target_arch = "wasm32"))]
-fn open_output_directory(app: &mut TextureCraftApp) {
+fn open_output_directory(app: &mut GenTextureApp) {
     let settings = &app.ui.export;
     let directory = settings.job.as_ref().filter(|job| !job.preview.is_empty()).map_or(&settings.dir, |job| &job.directory);
     let dir = std::path::PathBuf::from(directory);
@@ -1607,7 +1607,7 @@ fn open_output_directory(app: &mut TextureCraftApp) {
 /// Keep the texture set ticks and overrides with their texture sets: dropped for another project,
 /// moved with a texture set by name, dropped with a removed one. A running export follows its
 /// texture sets the same way; another project stops it.
-fn follow_texture_sets(app: &mut TextureCraftApp) {
+fn follow_texture_sets(app: &mut GenTextureApp) {
     let project = &app.session.doc.project;
     let owner_names = || std::iter::once(project.name.as_str()).chain(project.texture_sets.iter().map(|set| set.name.as_str()));
     let id = app.session.project_id;
@@ -1748,7 +1748,7 @@ pub(crate) fn template_maps_moved(e: &mut ExportUi, template: &str, origin: &[Op
 }
 
 /// Go back to the settings the window opened with
-fn cancel(app: &mut TextureCraftApp) {
+fn cancel(app: &mut GenTextureApp) {
     if let Some(before) = app.ui.export.opened_with.take() {
         let mut before = *before;
         before.draft = None;
@@ -1771,7 +1771,7 @@ fn cancel(app: &mut TextureCraftApp) {
 }
 
 /// Escape closes the window as Cancel does after shortcut routing checks higher-priority inputs.
-pub(crate) fn keys_in(app: &mut TextureCraftApp, input: &mut egui::InputState) {
+pub(crate) fn keys_in(app: &mut GenTextureApp, input: &mut egui::InputState) {
     if input.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
         app.ui.export.job = None;
         cancel(app);
@@ -1779,7 +1779,7 @@ pub(crate) fn keys_in(app: &mut TextureCraftApp, input: &mut egui::InputState) {
 }
 
 /// The bottom bar: Export, Save settings, Cancel and the texture count, Reset all on SETTINGS; while exporting, progress
-fn footer(app: &mut TextureCraftApp, ui: &mut Ui, window: egui::Rect, y: f32, do_export: &mut bool, canceled: &mut bool) -> Option<Vec<ExportSetPlan>> {
+fn footer(app: &mut GenTextureApp, ui: &mut Ui, window: egui::Rect, y: f32, do_export: &mut bool, canceled: &mut bool) -> Option<Vec<ExportSetPlan>> {
     let slot = |k: f32| {
         let right = window.right() - RIGHT_MARGIN - k * (FOOTER_BUTTON_WIDTH + FOOTER_BUTTON_GAP);
         drawn::control_rect(right - FOOTER_BUTTON_WIDTH, right, y)
@@ -1847,7 +1847,7 @@ fn footer(app: &mut TextureCraftApp, ui: &mut Ui, window: egui::Rect, y: f32, do
 }
 
 /// The SETTINGS tab in `body`: the texture set list, a divider, then the selected page
-fn settings_tab(app: &mut TextureCraftApp, ui: &mut Ui, body: egui::Rect, presets: &[ExportPreset]) {
+fn settings_tab(app: &mut GenTextureApp, ui: &mut Ui, body: egui::Rect, presets: &[ExportPreset]) {
     let list = body.with_max_x(body.left() + SET_LIST_WIDTH);
     set_list(app, ui, list);
     drawn::divider(ui, egui::Rect::from_min_max(list.right_top(), list.right_bottom() + vec2(1.0, 0.0)));
@@ -1878,7 +1878,7 @@ fn settings_tab(app: &mut TextureCraftApp, ui: &mut Ui, body: egui::Rect, preset
     }
 }
 
-pub fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
     let showing_templates = app.ui.export.tab == 1;
     if !app.ui.windows.export {
         crate::export_templates::clear_map_previews(ctx);
@@ -1896,7 +1896,7 @@ pub fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
     // Settings saved under the default template's old name
     if !app.session.has_user_export_preset(&app.ui.export.preset)
-        && let Some(b) = texturecraft_engine::formats::builtin_preset(&app.ui.export.preset)
+        && let Some(b) = gentexture_engine::formats::builtin_preset(&app.ui.export.preset)
         && b.name != app.ui.export.preset
     {
         app.ui.export.preset = b.name;
@@ -1917,7 +1917,7 @@ pub fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
     let mut open = true;
     let mut do_export = false;
     let mut canceled = false;
-    let presets = texturecraft_engine::formats::builtin_preset_catalog();
+    let presets = gentexture_engine::formats::builtin_preset_catalog();
     let look = ExportLook::get(ctx);
 
     // The reference size includes the frame and title bar

@@ -313,7 +313,7 @@
     "method": "Drum pi 900 40 = 113097.34. Tube pi 144 40 = 18095.57, half its length inside the drum's span of y: the lens of the circles R30 and R12 with centres 30 apart, r^2 acos((d^2+r^2-R^2)/(2dr)) + R^2 acos((d^2+R^2-r^2)/(2dR)) - sqrt((-d+r+R)(d+r-R)(d-r+R)(d+r+R))/2 = 206.9169, times 20. Union V0 = 127054.57. A convex round takes material: less than V0. Round the whole rim it takes r^2 (1 - pi/4) = 3.4336 swept round at most 2 pi 30: 647.22; the rim outside the tube is 337 of 360 degrees (the tube covers 2 asin(6/30)), so it takes more than half that. V in [V0 - 647.2, V0 - 323.6]. The round is inside the union's box.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16654"
+      "tangency-labs/gensolid#16654"
     ],
     "volume_mm3": [
       126407.3,
@@ -353,7 +353,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#16654"
+    "tangency-labs/gensolid#16654"
   ],
   "traced_ops": [
     "extrude",

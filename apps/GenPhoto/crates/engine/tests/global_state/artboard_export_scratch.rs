@@ -1,26 +1,26 @@
 //! Artboards to Files and Artboards to PDF never write a board whose scratch tiles can't be read:
 //! the PNG-8 and PDF paths flatten the board themselves, outside the checked export pipeline, so
 //! the placeholder pixels a failed read gives would otherwise be encoded as real pixels.
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Artboard, ArtboardBackground, Document, Layer, LayerContent};
-use photocraft_engine::Session;
-use photocraft_geom::{Rect, Size, TileCoord};
-use photocraft_raster::spill;
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Artboard, ArtboardBackground, Document, Layer, LayerContent};
+use genphoto_engine::Session;
+use genphoto_geom::{Rect, Size, TileCoord};
+use genphoto_raster::spill;
 use serde_json::json;
 use std::io::{Read, Seek, SeekFrom, Write};
 
 #[test]
 fn artboard_exports_refuse_unreadable_scratch_tiles() {
-    photocraft_raster::spill::use_test_volume_space();
+    genphoto_raster::spill::use_test_volume_space();
     let _scratch = crate::lock(&crate::PROCESS);
-    let root = std::env::temp_dir().join(format!("photocraft-artboard-scratch-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("genphoto-artboard-scratch-{}", std::process::id()));
     let scratch = root.join("scratch");
     let out = root.join("out");
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&out).unwrap();
     let mut session = Session::new();
     session.edit_prefs(|p| {
-        p.scratch_disks.disks = vec![photocraft_engine::prefs::ScratchDisk { path: scratch.to_string_lossy().into(), enabled: true }];
+        p.scratch_disks.disks = vec![genphoto_engine::prefs::ScratchDisk { path: scratch.to_string_lossy().into(), enabled: true }];
         p.performance.memory_usage_mb = 1;
     });
     assert!(spill::enabled());

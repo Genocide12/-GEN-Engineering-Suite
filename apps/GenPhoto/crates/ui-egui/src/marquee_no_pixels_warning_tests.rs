@@ -10,15 +10,15 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::shortcut_dispatch::tests::{app_harness, tap};
 use crate::state::Tool;
 
 const PREF: &str = "ellipseMarquee.noPixelsSelected";
 
-fn app(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app(depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 64, "height": 64, "depth": depth})).unwrap();
     app.sync_views();
     app.ui.tool = Tool::EllipseMarquee;
@@ -32,22 +32,22 @@ fn app(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn history(app: &PhotocraftApp) -> (usize, Option<String>) {
+fn history(app: &GenPhotoApp) -> (usize, Option<String>) {
     let history = &app.session.active().unwrap().history;
     (history.past_len(), history.undo_label().map(str::to_owned))
 }
 
-fn no_selection(app: &PhotocraftApp) -> bool {
+fn no_selection(app: &GenPhotoApp) -> bool {
     app.session.active().unwrap().doc.selection.is_none()
 }
 
-fn alerts(app: &PhotocraftApp) -> usize {
+fn alerts(app: &GenPhotoApp) -> usize {
     crate::dialogs::alerts::alerts(app).len()
 }
 
 /// Cross the drag threshold before returning to the tiny final bounds: this is a genuine
 /// pointer gesture, not a click, a direct commit call, or an automation selection.
-fn drag_from(app: &mut PhotocraftApp, origin: f64, width: f64, height: f64, mods: Modifiers) {
+fn drag_from(app: &mut GenPhotoApp, origin: f64, width: f64, height: f64, mods: Modifiers) {
     tool_event(app, ToolEvent::Down { x: origin, y: origin, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: origin + 15.0, y: origin + 15.0, pressure: 1.0 }, mods);
     tool_event(app, ToolEvent::Move { x: origin + width, y: origin + height, pressure: 1.0 }, mods);
@@ -55,14 +55,14 @@ fn drag_from(app: &mut PhotocraftApp, origin: f64, width: f64, height: f64, mods
     tool_event(app, ToolEvent::Up { x: origin + width, y: origin + height }, mods);
 }
 
-fn drag(app: &mut PhotocraftApp, width: f64, height: f64, mods: Modifiers) {
+fn drag(app: &mut GenPhotoApp, width: f64, height: f64, mods: Modifiers) {
     drag_from(app, 20.1, width, height, mods);
 }
 
 /// At 100% zoom this point is inside the canvas body but outside the 64×64 document.
 /// The actual select.rect command commits positive bounds and clips them to an empty mask
 /// even before the independent one-pixel geometry correction.
-fn empty_drag(app: &mut PhotocraftApp, width: f64, height: f64, mods: Modifiers) {
+fn empty_drag(app: &mut GenPhotoApp, width: f64, height: f64, mods: Modifiers) {
     crate::canvas::testing::shown(app);
     let view = crate::canvas::testing::view(app).unwrap();
     for at in [Point::new(100.1, 100.1), Point::new(115.1, 115.1), Point::new(100.1 + width, 100.1 + height)] {
@@ -152,9 +152,9 @@ fn dismissal_is_independent_from_other_no_pixels_warnings() {
 fn reset_warning_dialogs_restores_the_independent_ellipse_preference() {
     let mut app = app(8);
     app.session.edit_prefs(|prefs| prefs.dialogs.insert(PREF.into(), json!({"skip": true})));
-    app.run(photocraft_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
+    app.run(genphoto_engine::prefs::RESET_WARNING_DIALOGS, json!({})).unwrap();
     assert!(!crate::dialogs::alerts::dismissed(&app, PREF));
-    assert_eq!(app.session.prefs().dialogs[PREF][photocraft_engine::prefs::WARNING_DIALOG_RESTORED], true);
+    assert_eq!(app.session.prefs().dialogs[PREF][genphoto_engine::prefs::WARNING_DIALOG_RESTORED], true);
 }
 
 #[test]
@@ -195,8 +195,8 @@ fn a_feathered_empty_ellipse_over_an_off_canvas_selection_reports_no_pixels() {
     let mut app = app(8);
     app.session
         .edit("Off canvas", |doc, _| {
-            let mut mask = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
-            mask.fill_rect(photocraft_geom::Rect::from_xywh(200, 200, 20, 20), &[1.0]);
+            let mut mask = genphoto_raster::Surface::new(genphoto_color::PixelFormat::GRAY8);
+            mask.fill_rect(genphoto_geom::Rect::from_xywh(200, 200, 20, 20), &[1.0]);
             doc.selection = Some(mask);
             Ok(())
         })
@@ -223,7 +223,7 @@ fn reply_metadata_is_limited_to_empty_ellipse_results() {
 
 #[test]
 fn a_failed_commit_does_not_open_an_empty_selection_warning() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     super::run_commit(&mut app, Tool::EllipseMarquee, SelectionShape::Ellipse(Rect::new(20.0, 20.0, 21.0, 24.0)), SelectionOperation::New);
     assert!(app.ui.status_error, "the command failed without a document");
     assert_eq!(alerts(&app), 0, "an error is not a successful empty drag result");

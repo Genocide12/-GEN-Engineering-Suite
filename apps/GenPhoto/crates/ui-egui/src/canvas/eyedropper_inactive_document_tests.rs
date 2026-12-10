@@ -1,6 +1,6 @@
 //! #17719: primary Eyedropper gestures sample the inactive tile without activating it.
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{document_display::CanvasHost, testing};
 use crate::state::Tool;
 use craft::behavior::{PointerButton, kurbo::Point};
@@ -11,7 +11,7 @@ use craft::ui::runtime::windows::{Released, WindowHost};
 use egui::{Pos2, ViewportId, vec2};
 use serde_json::json;
 
-fn fill(app: &mut PhotocraftApp, rect: photocraft_geom::Rect, color: &[f32]) {
+fn fill(app: &mut GenPhotoApp, rect: genphoto_geom::Rect, color: &[f32]) {
     app.session
         .edit("Fixture", |doc, active| {
             doc.layer_mut(active.unwrap()).unwrap().surface_mut().unwrap().fill_rect(rect, color);
@@ -20,20 +20,20 @@ fn fill(app: &mut PhotocraftApp, rect: photocraft_geom::Rect, color: &[f32]) {
         .unwrap();
 }
 
-fn scene(cmyk: bool, zoom: f32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn scene(cmyk: bool, zoom: f32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     app.background_jobs = false;
     app.run("file.new", json!({"width": 800, "height": 600, "name": "A", "background": "white"})).unwrap();
     let (mode, background) = if cmyk { ("cmyk", "transparent") } else { ("rgb", "#f0c814") };
     app.run("file.new", json!({"width": 400, "height": 300, "name": "B", "mode": mode, "background": background})).unwrap();
     if cmyk {
-        fill(&mut app, photocraft_geom::Rect::new(0, 0, 400, 300), &[0.75, 0.25, 0.0, 0.0, 1.0]);
+        fill(&mut app, genphoto_geom::Rect::new(0, 0, 400, 300), &[0.75, 0.25, 0.0, 0.0, 1.0]);
     } else {
         app.run("layer.new.layer", json!({"name": "Cyan"})).unwrap();
         let cyan = app.session.active().unwrap().active_layer.unwrap();
-        fill(&mut app, photocraft_geom::Rect::new(0, 0, 200, 300), &[20.0 / 255.0, 180.0 / 255.0, 200.0 / 255.0, 1.0]);
+        fill(&mut app, genphoto_geom::Rect::new(0, 0, 200, 300), &[20.0 / 255.0, 180.0 / 255.0, 200.0 / 255.0, 1.0]);
         app.run("layer.new.layer", json!({"name": "Orange"})).unwrap();
-        fill(&mut app, photocraft_geom::Rect::new(100, 0, 300, 300), &[250.0 / 255.0, 120.0 / 255.0, 0.0, 1.0]);
+        fill(&mut app, genphoto_geom::Rect::new(100, 0, 300, 300), &[250.0 / 255.0, 120.0 / 255.0, 0.0, 1.0]);
         app.run("layer.select", json!({"layer": cyan.0})).unwrap();
     }
     app.run("document.activate", json!({"document": 0})).unwrap();
@@ -53,14 +53,14 @@ fn scene(cmyk: bool, zoom: f32) -> Box<PhotocraftApp> {
     app
 }
 
-fn at_b(app: &PhotocraftApp, x: f64) -> Pos2 {
+fn at_b(app: &GenPhotoApp, x: f64) -> Pos2 {
     let view = ToolHost::shown_space(app.ctx(), CanvasHost::main(1).canvas_id()).expect("B is shown").view;
     let pos = view.to_screen(Point::new(x, 150.0));
     assert!(view.rect.contains(pos));
     pos
 }
 
-fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
+fn settle(app: &mut GenPhotoApp, host: &WindowHost) {
     for _ in 0..16 {
         testing::frame(app);
         if host.injected_idle() {
@@ -70,14 +70,14 @@ fn settle(app: &mut PhotocraftApp, host: &WindowHost) {
     panic!("the inactive tile did not receive the queued input");
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, mods: Mods) {
+fn click(app: &mut GenPhotoApp, x: f64, mods: Mods) {
     let at = at_b(app, x);
     let host = WindowHost::of(app.ctx());
     host.inject_click(ViewportId::ROOT, at, PointerButton::Primary, 1, mods, false);
     settle(app, &host);
 }
 
-fn history(app: &PhotocraftApp) -> Vec<(u64, u64)> {
+fn history(app: &GenPhotoApp) -> Vec<(u64, u64)> {
     app.session.documents().iter().map(|state| (state.revision, state.history.generation())).collect()
 }
 
@@ -103,14 +103,14 @@ fn inactive_tile_uses_its_layers_zoom_and_sample_box_for_both_swatches() {
     app.ui.tool_options.eyedropper.size = SampleSize::Avg11;
     app.ui.tool_options.eyedropper.source = SampleSource::All;
     let st = &app.session.documents()[1];
-    let [r, g, b, _] = photocraft_engine::sample_cmds::sample_color_at(
+    let [r, g, b, _] = genphoto_engine::sample_cmds::sample_color_at(
         &st.doc,
         st.active_layer,
         100.0,
         150.0,
         11,
         Some(1.0),
-        photocraft_engine::sample_cmds::SampleLayers::parse(SampleSource::All.id()).unwrap(),
+        genphoto_engine::sample_cmds::SampleLayers::parse(SampleSource::All.id()).unwrap(),
     );
     assert!(r > 20.0 / 255.0 && r < 250.0 / 255.0, "the sample spans both colors");
     click(&mut app, 100.0, Mods::NONE);

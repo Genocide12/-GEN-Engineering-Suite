@@ -85,13 +85,13 @@ mod tests {
 
     #[test]
     fn the_keeper_reads_back_the_command_line_the_app_writes() {
-        let keeper = KeeperArgs { parent: 4120, stop: "Local\\texturecraft-eyedropper-4120-3".into(), dpi: 144 };
-        let line = keeper.command_line("C:\\Program Files\\TextureCraft\\texturecraft.exe");
+        let keeper = KeeperArgs { parent: 4120, stop: "Local\\gentexture-eyedropper-4120-3".into(), dpi: 144 };
+        let line = keeper.command_line("C:\\Program Files\\GenTexture\\gentexture.exe");
         let after_arg = line.split_once(KEEPER_ARG).map(|(_, rest)| rest.split_whitespace().map(str::to_owned).collect::<Vec<_>>());
 
-        assert!(line.starts_with("\"C:\\Program Files\\TextureCraft\\texturecraft.exe\" "), "the program's path is quoted: {line}");
+        assert!(line.starts_with("\"C:\\Program Files\\GenTexture\\gentexture.exe\" "), "the program's path is quoted: {line}");
         assert_eq!(after_arg.and_then(|rest| KeeperArgs::parse(&rest)), Some(keeper.clone()));
-        assert_eq!(keeper.shown_event(), "Local\\texturecraft-eyedropper-4120-3-shown", "the shown event is the pick's own");
+        assert_eq!(keeper.shown_event(), "Local\\gentexture-eyedropper-4120-3-shown", "the shown event is the pick's own");
     }
 
     #[test]

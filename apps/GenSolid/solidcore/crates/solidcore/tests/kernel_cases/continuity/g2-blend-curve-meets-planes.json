@@ -196,7 +196,7 @@
     "extrude"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a plane continued by a surface extruded from a g2 blend curve: exactly G2",
   "why_not": []

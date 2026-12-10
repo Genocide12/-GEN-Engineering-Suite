@@ -1,4 +1,4 @@
-//! The Eyedropper tool and the Alt stand-in that samples with a painting tool: PhotoCraft's two
+//! The Eyedropper tool and the Alt stand-in that samples with a painting tool: GenPhoto's two
 //! uses of the framework's `EyedropperTool`.
 //!
 //! As the Eyedropper tool, a press and each drag sample the foreground (Alt: the background), and a
@@ -28,7 +28,7 @@ use super::cursor_policy::shape_alt_sets_fill;
 use super::document_display::CanvasHost;
 use super::sampling;
 use super::tools::{FamilyTool, ToolScope};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 #[cfg(test)]
 #[path = "../eyedropper_cmyk_tests.rs"]
@@ -119,7 +119,7 @@ impl EyedropperState {
     }
 }
 
-/// The Eyedropper over PhotoCraft's sampling, options and colours. A pick applies only in the
+/// The Eyedropper over GenPhoto's sampling, options and colours. A pick applies only in the
 /// `press` or `drag` call that took it, so a second pass in a frame, which gets no new pointer
 /// input, picks nothing again.
 pub(crate) struct PcEyedropper<'a> {
@@ -159,13 +159,13 @@ pub(crate) fn stand_in_tool<'a>(scope: &'a ToolScope<'a>, state: &'a mut Eyedrop
 
 /// Nothing to drain: `press`, `release` and `cancel` clear the gesture's flags themselves. Kept for
 /// the family shape of `CanvasTools`.
-pub(crate) fn drain(_app: &mut PhotocraftApp, _state: &mut EyedropperState, _response: &ToolHostResponse) {}
+pub(crate) fn drain(_app: &mut GenPhotoApp, _state: &mut EyedropperState, _response: &ToolHostResponse) {}
 
 impl<'a> PcEyedropper<'a> {
     fn new(scope: &'a ToolScope<'a>, state: &'a mut EyedropperState, host: CanvasHost, stand_in: bool) -> Self {
         let (mut options, foreground, precise, shape_fill) = scope.with_app(|app| {
             let [r, g, b, _] = app.session.tools.foreground;
-            let precise = app.session.prefs().cursors.other == photocraft_engine::prefs::OtherCursor::Precise;
+            let precise = app.session.prefs().cursors.other == genphoto_engine::prefs::OtherCursor::Precise;
             (app.ui.tool_options.eyedropper, Srgba::rgb(r, g, b), precise, shape_alt_sets_fill(app.ui.tool))
         });
         // The document window's scroll bars show in Standard Screen Mode (`document_display`); they lie outside the
@@ -373,7 +373,7 @@ impl<'a> PcEyedropper<'a> {
             if inside && let Err(e) = app.run("view.colorSamplers.add", json!({"x": x, "y": y})) {
                 // Only the limit is a plain report; any other refusal (a failed Pen draft left in
                 // another document) stays an error, also when the document is full.
-                let limit = e == photocraft_engine::sampler_cmds::limit_message();
+                let limit = e == genphoto_engine::sampler_cmds::limit_message();
                 app.ui.status = e;
                 app.ui.status_error = !limit;
             }
@@ -386,7 +386,7 @@ impl<'a> PcEyedropper<'a> {
 /// clicked pixel, as the Color Sampler tool places one, and leaves the foreground alone. With Alt
 /// on an existing sampler it deletes that one instead. At the 10-sampler limit the Color Sampler
 /// tool's alert opens and nothing is added; off the canvas nothing happens.
-fn shift_click(app: &mut PhotocraftApp, x: f64, y: f64, alt: bool) {
+fn shift_click(app: &mut GenPhotoApp, x: f64, y: f64, alt: bool) {
     if alt && let Some(index) = crate::analysis::sampler_at(app, [x, y]) {
         if let Err(e) = app.run("view.colorSamplers.delete", json!({"index": index})) {
             app.ui.status = e;
@@ -394,7 +394,7 @@ fn shift_click(app: &mut PhotocraftApp, x: f64, y: f64, alt: bool) {
         }
         return;
     }
-    let Some((size, full)) = app.session.active().map(|d| (d.doc.size, d.color_samplers.len() >= photocraft_engine::sampler_cmds::MAX_SAMPLERS)) else {
+    let Some((size, full)) = app.session.active().map(|d| (d.doc.size, d.color_samplers.len() >= genphoto_engine::sampler_cmds::MAX_SAMPLERS)) else {
         return;
     };
     if !((0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)) {
@@ -411,7 +411,7 @@ fn shift_click(app: &mut PhotocraftApp, x: f64, y: f64, alt: bool) {
 /// Whether a sample at document point `at` outside the image area takes the window's colour (#11755): off the image
 /// only, and not for a pick from a targeted layer mask nor a drag off an inactive document's image (#17719), which
 /// both keep picking nothing, as the sample function does inside the image area.
-fn measures_window(app: &PhotocraftApp, at: [f64; 2], source: SampleSource) -> bool {
+fn measures_window(app: &GenPhotoApp, at: [f64; 2], source: SampleSource) -> bool {
     sampling::off_image(app, at) && !sampling::has_inactive_source(app) && !sampling::samples_mask(app, source)
 }
 

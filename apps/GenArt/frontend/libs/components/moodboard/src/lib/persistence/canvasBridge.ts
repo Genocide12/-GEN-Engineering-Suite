@@ -21,7 +21,7 @@ import {
 // the page); the in-memory map keeps them so within-session switches are
 // lossless.
 
-const CANVAS_STORAGE_KEY = "artcraft_moodboard_canvas_v1";
+const CANVAS_STORAGE_KEY = "genart_moodboard_canvas_v1";
 const PERSIST_DEBOUNCE_MS = 500;
 
 const canvasByBoard = new Map<string, MoodboardCanvasDocument>();

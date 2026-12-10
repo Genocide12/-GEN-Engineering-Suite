@@ -1,9 +1,9 @@
 import type { EditorProject, ProjectMeta } from "./types";
 
 // Persistence for editor projects. Default impl writes to IndexedDB
-// so the lib runs standalone. Hosts (artcraft, artcraft-webapp) will
-// later swap this for an Artcraft-backed implementation that calls
-// MediaFilesApi / the artcraft server.
+// so the lib runs standalone. Hosts (genart, genart-webapp) will
+// later swap this for an GenArt-backed implementation that calls
+// MediaFilesApi / the genart server.
 //
 // All methods are async because every realistic backend (IndexedDB,
 // Tauri filesystem, HTTP API) is async.

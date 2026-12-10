@@ -2,8 +2,8 @@
 //! resolution calculation, returned as findings that the interface can locate and recheck.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_text::{FontDb, FontMatch};
+use genvector_doc::NodeId;
+use genvector_text::{FontDb, FontMatch};
 
 use super::{CommandSpec, Result, Session, bad, cmd, has_doc, number_or, text_param};
 
@@ -42,13 +42,13 @@ fn check(s: &mut Session, p: &Value) -> Result<Value> {
         let st = s.doc()?;
         let pages = indices.iter().filter_map(|i| st.doc.artboards.get(*i).map(|a| (a.rect, craft_geom::Affine::IDENTITY))).collect();
         let warnings = if output == "pdf" { cmyk_document_warning(st, &indices, &statuses).into_iter().collect() } else { vec![] };
-        super::print::PreflightContext { layers: vectorcraft_pdf::PrintLayers::Visible, pages, warnings }
+        super::print::PreflightContext { layers: genvector_pdf::PrintLayers::Visible, pages, warnings }
     };
     let areas = context.pages.iter().map(|(r, _)| *r).collect::<Vec<_>>();
     let st = s.doc()?;
     let doc = st.doc.with_placed_art();
     let mut layers = doc.layers.clone();
-    vectorcraft_pdf::keep_layers(&mut layers, context.layers);
+    genvector_pdf::keep_layers(&mut layers, context.layers);
     let typed = super::fonts::preflight_type(&doc, &layers, &areas);
     let mut findings = vec![];
     let db = FontDb::global();
@@ -85,13 +85,13 @@ fn check(s: &mut Session, p: &Value) -> Result<Value> {
             resolution_unchecked += 1;
             continue;
         }
-        let Some(vectorcraft_doc::NodeKind::Image(im)) = doc.node(source).map(|n| &n.kind) else {
+        let Some(genvector_doc::NodeKind::Image(im)) = doc.node(source).map(|n| &n.kind) else {
             resolution_unchecked += 1;
             continue;
         };
-        let bounds = doc.node(source).and_then(|n| vectorcraft_render::painted_bounds(&doc, n));
+        let bounds = doc.node(source).and_then(|n| genvector_render::painted_bounds(&doc, n));
         // A distorted image is measured at its middle, as Link Info measures it.
-        let xf = doc.node(source).and_then(vectorcraft_doc::image_quad::nearest_affine).unwrap_or(im.xf);
+        let xf = doc.node(source).and_then(genvector_doc::image_quad::nearest_affine).unwrap_or(im.xf);
         let ppi = context
             .pages
             .iter()
@@ -154,7 +154,7 @@ thread_local! {
 /// Links shown as previews are checked on every call. A failed export produces a warning
 /// with the error, and the next check tries the export again.
 fn cmyk_document_warning(st: &crate::DocState, artboards: &[usize], statuses: &LinkStatuses) -> Option<String> {
-    if st.doc.color_mode != vectorcraft_doc::ColorMode::Cmyk || artboards.is_empty() {
+    if st.doc.color_mode != genvector_doc::ColorMode::Cmyk || artboards.is_empty() {
         return None;
     }
     let has_preview = statuses.values().any(|(_, _, preview)| *preview);
@@ -169,7 +169,7 @@ fn cmyk_document_warning(st: &crate::DocState, artboards: &[usize], statuses: &L
     let p = json!({ "preserveEditing": false, "artboards": artboards });
     match super::fileio::pdf::encode("document.exportPdf", &st.doc.without_edit_modes(), &p) {
         Ok((_, notes)) => {
-            let warning = notes.into_iter().map(|n| n.text).find(|t| t.starts_with(vectorcraft_pdf::CMYK_DOCUMENT));
+            let warning = notes.into_iter().map(|n| n.text).find(|t| t.starts_with(genvector_pdf::CMYK_DOCUMENT));
             if let Some(key) = key {
                 CMYK_CHECKED.set(Some((key, warning.clone())));
             }
@@ -180,7 +180,7 @@ fn cmyk_document_warning(st: &crate::DocState, artboards: &[usize], statuses: &L
     }
 }
 
-fn finding(kind: &str, code: &str, id: NodeId, doc: &vectorcraft_doc::Document) -> Value {
+fn finding(kind: &str, code: &str, id: NodeId, doc: &genvector_doc::Document) -> Value {
     json!({ "kind": kind, "code": code, "ids": [id.0], "name": doc.node(id).map(|n| n.display_name()).unwrap_or_else(|| id.0.to_string()) })
 }
 

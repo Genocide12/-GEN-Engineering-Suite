@@ -1,6 +1,6 @@
 //! Built-in materials and smart materials: fill layers (and folders of fill layers with
 //! mesh-map-driven masks), all procedural (no bitmap assets), so they are original to
-//! TextureCraft and work at any resolution.
+//! GenTexture and work at any resolution.
 //!
 //! Values follow physically based conventions: metals are metallic 1 with base colors from
 //! published measured reflectance (F0) tables; dielectrics are metallic 0 with linear albedo
@@ -9,7 +9,7 @@
 //! A few materials show the extra lobes (clear coat, sheen, anisotropy, subsurface scattering);
 //! applying one adds the lobe channels it uses to the texture set.
 
-use texturecraft_core::{
+use gentexture_core::{
     BlendMode, Channel, ChannelBlend, EffectKind, Fill, GeneratorKind, Layer, LayerId, LayerKind, MaskBackground, Procedural, ProceduralKind, Project,
     Projection, Source,
 };
@@ -921,7 +921,7 @@ mod tests {
 
     #[test]
     fn materials_land_where_they_are_dropped() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
         let run = |s: &mut Session, id: &str, p: serde_json::Value| LayerId(crate::execute(s, id, &p).unwrap()["layer"].as_u64().unwrap());
         let stack = |s: &Session| s.doc.project.texture_sets[0].stack.clone();
         let base = stack(&s);
@@ -946,7 +946,7 @@ mod tests {
     #[test]
     fn lobe_materials_add_their_channels_and_round_trip() {
         use Channel::*;
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
+        let mut s = Session::new_project("t", gentexture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
         let chans = |s: &Session| s.doc.project.texture_sets[0].channel_list();
         let before = chans(&s);
         let cases: [(&str, &[Channel]); 6] = [

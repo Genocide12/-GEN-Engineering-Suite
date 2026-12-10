@@ -63,5 +63,5 @@ pub fn reconstruct_mesh(positions: &[Vec3], triangles: &[[u32; 3]], tolerance: f
 /// # Errors
 /// A malformed or too large mesh, and cancellation.
 pub fn repair_mesh(positions: &[Vec3], triangles: &[[u32; 3]]) -> Result<MeshRepair> {
-    mesh_fit::repair_mesh(positions, triangles, &|| solidcraft_kernel::stop_token().is_some_and(|token| token.is_cancelled()))
+    mesh_fit::repair_mesh(positions, triangles, &|| gensolid_kernel::stop_token().is_some_and(|token| token.is_cancelled()))
 }

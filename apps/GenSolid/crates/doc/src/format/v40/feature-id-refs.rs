@@ -166,7 +166,7 @@ mod tests {
     }
 
     fn design(features: Vec<Value>) -> Value {
-        json!({"format": "solidcraft/36", "features": features})
+        json!({"format": "gensolid/36", "features": features})
     }
 
     fn migrated(mut v: Value) -> Value {

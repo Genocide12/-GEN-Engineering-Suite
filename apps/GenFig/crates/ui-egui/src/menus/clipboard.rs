@@ -22,7 +22,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
         return;
     }
     // Only HTML that holds readable design data takes this path; other HTML pastes as before.
-    if let Some(html) = app.services.clipboard_get_html().filter(|h| figcraft_engine::cmd::edit::design_clipboard_buffer(h).is_some()) {
+    if let Some(html) = app.services.clipboard_get_html().filter(|h| genfig_engine::cmd::edit::design_clipboard_buffer(h).is_some()) {
         if dev_mode_refuses(app, "edit.paste") {
             return;
         }
@@ -67,7 +67,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
         // Finder also offers a filename and a TIFF icon. A copied image file supplies its own
         // pixels; a read error must not turn it into a successful paste of the icon.
         let image = if let Some(path) = file {
-            let read = figcraft_engine::file_access::read_capped(&path, figcraft_doc::ImageData::MAX_BYTES)
+            let read = genfig_engine::file_access::read_capped(&path, genfig_doc::ImageData::MAX_BYTES)
                 .map_err(|e| e.to_string())
                 .and_then(|bytes| with_pixel_size(bytes).ok_or_else(|| crate::unreadable(&path.to_string_lossy())));
             match read {
@@ -82,7 +82,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
             // SVG code copied in an editor or a web page often comes with a picture of it: the
             // code is what was copied, and it pastes as editable vectors (#2195). Markup that
             // doesn't import leaves the picture to paste, as before.
-            if let Some(svg) = sys_text.as_deref().filter(|t| pixels.is_some() && figcraft_engine::looks_like_svg(t))
+            if let Some(svg) = sys_text.as_deref().filter(|t| pixels.is_some() && genfig_engine::looks_like_svg(t))
                 && (dev_mode_refuses(app, "edit.paste") || import_svg_text(app, svg, (cx, cy), at.is_none()).is_ok())
             {
                 return;
@@ -94,8 +94,8 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
                 return;
             }
             use base64::Engine as _;
-            let density = figcraft_format::pixel_density(&bytes);
-            let (w, h) = figcraft_format::placed_size(w, h, density, figcraft_engine::cmd::create::PLACED_IMAGE_MAX_SIDE);
+            let density = genfig_format::pixel_density(&bytes);
+            let (w, h) = genfig_format::placed_size(w, h, density, genfig_engine::cmd::create::PLACED_IMAGE_MAX_SIDE);
             let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
             // A mind map node selected or being typed in shows the image above its text.
             if at.is_none()
@@ -107,7 +107,7 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
             // One selected layer that can have fills takes the image as its top fill.
             if let [target] = app.session.selection()[..]
                 && at.is_none()
-                && app.session.doc().ok().and_then(|d| d.node(target)).is_some_and(|n| figcraft_engine::cmd::create::accepts_image_fill(&n.kind))
+                && app.session.doc().ok().and_then(|d| d.node(target)).is_some_and(|n| genfig_engine::cmd::create::accepts_image_fill(&n.kind))
             {
                 app.run("image.place", json!({"data": b64, "target": target}));
                 return;
@@ -136,9 +136,9 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
 
 /// The mind map node a pasted image goes on: the one being typed in, else the one selected layer
 /// when it is a node (with several layers selected, none).
-fn mind_image_target(app: &FigApp) -> Option<figcraft_doc::NodeId> {
+fn mind_image_target(app: &FigApp) -> Option<genfig_doc::NodeId> {
     let editing = app.session.ds().is_ok_and(|d| d.text_edit.is_some());
-    figcraft_engine::board::mind_node_target(&app.session).filter(|_| editing || app.session.selection().len() == 1)
+    genfig_engine::board::mind_node_target(&app.session).filter(|_| editing || app.session.selection().len() == 1)
 }
 
 /// While typing in a mind map node, an image on the system clipboard (a copied image file, else its
@@ -149,7 +149,7 @@ pub(crate) fn paste_mind_image(app: &mut FigApp) -> bool {
     }
     let Some(node) = mind_image_target(app) else { return false };
     let bytes = match app.services.clipboard_image_file() {
-        Some(path) => match figcraft_engine::file_access::read_capped(&path, figcraft_doc::ImageData::MAX_BYTES) {
+        Some(path) => match genfig_engine::file_access::read_capped(&path, genfig_doc::ImageData::MAX_BYTES) {
             Ok(bytes) => bytes,
             Err(e) => {
                 app.toast(e.to_string());
@@ -178,7 +178,7 @@ fn our_copy(app: &FigApp, text: &str) -> bool {
     // belongs to the copy whose layers are intact in the engine clipboard; importing it as SVG
     // fails with an unexpected end of stream. Require enough content to distinguish a truncated
     // SVG from a generic clipboard value that happens to share a short prefix.
-    text == last || (text.len() >= 256 && last.starts_with(text) && figcraft_engine::looks_like_svg(text))
+    text == last || (text.len() >= 256 && last.starts_with(text) && genfig_engine::looks_like_svg(text))
 }
 
 /// Paste to replace: SVG another app put on the system clipboard replaces the selection (#2967);
@@ -214,7 +214,7 @@ pub fn paste_replace(app: &mut FigApp) {
                 Picked::Unreadable(why) => return app.toast(why),
                 Picked::Path(_) => return,
             };
-            let svg = String::from_utf8(text).ok().filter(|t| !our_copy(app, t) && figcraft_engine::looks_like_svg(t));
+            let svg = String::from_utf8(text).ok().filter(|t| !our_copy(app, t) && genfig_engine::looks_like_svg(t));
             let mut params = json!({"ids": ids});
             if let Some(svg) = svg {
                 params["svg"] = json!(svg);
@@ -224,9 +224,9 @@ pub fn paste_replace(app: &mut FigApp) {
     );
 }
 
-/// The marker FigCraft puts on the system clipboard for copied layers with no text/SVG mirror.
+/// The marker GenFig puts on the system clipboard for copied layers with no text/SVG mirror.
 fn is_clipboard_marker(text: &str) -> bool {
-    text.starts_with("figcraft://clipboard/")
+    text.starts_with("genfig://clipboard/")
 }
 
 /// Paste text from another app at `(cx, cy)` (`center`: centred there): a comment's link opens its
@@ -234,14 +234,14 @@ fn is_clipboard_marker(text: &str) -> bool {
 /// spreadsheet cells on a board make a table, a web address on a board makes a link card,
 /// anything else becomes a text layer.
 fn paste_text(app: &mut FigApp, text: &str, (cx, cy): (f64, f64), center: bool) {
-    let board = app.session.doc().is_ok_and(figcraft_engine::board::is_board);
-    if text.trim().starts_with("figcraft://comment/") {
+    let board = app.session.doc().is_ok_and(genfig_engine::board::is_board);
+    if text.trim().starts_with("genfig://comment/") {
         app.run("comment.open", json!({"link": text.trim()}));
-    } else if text.trim().starts_with(figcraft_engine::cmd::proto::PRESENT_LINK) {
+    } else if text.trim().starts_with(genfig_engine::cmd::proto::PRESENT_LINK) {
         app.run("proto.present", json!({"link": text.trim()}));
     } else if dev_mode_refuses(app, "edit.paste") {
         // Dev Mode: the note says why nothing was pasted.
-    } else if figcraft_engine::looks_like_svg(text) {
+    } else if genfig_engine::looks_like_svg(text) {
         // Ahead of the board's table: tab-indented markup would otherwise read as cells (#2195).
         // Markup that doesn't import still makes the table or link card it reads as there.
         if let Err(e) = import_svg_text(app, text, (cx, cy), center)
@@ -261,18 +261,18 @@ fn paste_text(app: &mut FigApp, text: &str, (cx, cy): (f64, f64), center: bool) 
 /// topic per line (`board.mindMapPaste`). False when nothing was pasted: no such node, or a single
 /// line, which pastes as text.
 pub(crate) fn paste_mind_topics(app: &mut FigApp, text: &str) -> bool {
-    figcraft_engine::board::mind_node_target(&app.session).is_some() && paste_mind_list(app, text, json!({}))
+    genfig_engine::board::mind_node_target(&app.session).is_some() && paste_mind_list(app, text, json!({}))
 }
 
 /// `board.mindMapPaste` of `text` with `params` (a node, a relation) when `text` is a list of two
 /// or more topics, saying when some were left out. False when it isn't such a list.
 pub(crate) fn paste_mind_list(app: &mut FigApp, text: &str, mut params: Value) -> bool {
-    if figcraft_engine::board::pasted_topics(text).is_none() {
+    if genfig_engine::board::pasted_topics(text).is_none() {
         return false;
     }
     params["text"] = json!(text);
     if app.run("board.mindMapPaste", params).is_some_and(|r| r["more"] == json!(true)) {
-        let most = figcraft_engine::board::MIND_MAX_PASTED;
+        let most = genfig_engine::board::MIND_MAX_PASTED;
         app.toast(trf("A paste adds at most {count} topics: the rest wasn't pasted", &[("count", &most.to_string())]));
     }
     true
@@ -280,7 +280,7 @@ pub(crate) fn paste_mind_list(app: &mut FigApp, text: &str, mut params: Value) -
 
 /// Import SVG markup at `(cx, cy)` (`center`: centred there). An error leaves nothing added and
 /// isn't shown, for the caller to fall back on what else the clipboard holds.
-fn import_svg_text(app: &mut FigApp, svg: &str, (cx, cy): (f64, f64), center: bool) -> figcraft_engine::Result<Value> {
+fn import_svg_text(app: &mut FigApp, svg: &str, (cx, cy): (f64, f64), center: bool) -> genfig_engine::Result<Value> {
     use base64::Engine as _;
     let b64 = base64::engine::general_purpose::STANDARD.encode(svg.as_bytes());
     app.try_run_user("file.import", json!({"data": b64, "name": "Pasted SVG.svg", "x": cx, "y": cy, "center": center}))
@@ -289,20 +289,20 @@ fn import_svg_text(app: &mut FigApp, svg: &str, (cx, cy): (f64, f64), center: bo
 /// On a board, spreadsheet cells make a table and a web address makes a link card. False when
 /// `text` is neither (nothing was pasted).
 fn paste_on_board(app: &mut FigApp, text: &str, (cx, cy): (f64, f64), center: bool) -> bool {
-    if let Some((cells, more)) = figcraft_engine::board_table::spreadsheet_cells(text) {
+    if let Some((cells, more)) = genfig_engine::board_table::spreadsheet_cells(text) {
         // Centred in the view, or (Paste here) its top-left at the point.
         let mut params = json!({"cells": cells});
         if !center {
             (params["x"], params["y"]) = (json!(cx), json!(cy));
         }
         if app.run("board.table", params).is_some() && more {
-            let (rows, columns) = (figcraft_engine::board_table::MAX_ROWS, figcraft_engine::board_table::MAX_COLUMNS);
+            let (rows, columns) = (genfig_engine::board_table::MAX_ROWS, genfig_engine::board_table::MAX_COLUMNS);
             app.toast(trf(
                 "A table takes at most {rows} rows and {columns} columns: the rest wasn't pasted",
                 &[("rows", &rows.to_string()), ("columns", &columns.to_string())],
             ));
         }
-    } else if let Some(url) = figcraft_engine::board::web_address(text) {
+    } else if let Some(url) = genfig_engine::board::web_address(text) {
         // A card at once (centred in the view, or its top-left at the point), its preview when the
         // page answers: offline it stays a card naming the address and site.
         let mut params = json!({"url": url});
@@ -353,13 +353,13 @@ fn encoded_clipboard_image(app: &mut FigApp) -> Option<Vec<u8>> {
 
 /// The text of a selection made only of text layers, one layer per line (None for any other
 /// selection, or when there is no text).
-pub(super) fn text_layers_text(doc: &figcraft_doc::Document, ids: &[figcraft_doc::NodeId]) -> Option<String> {
+pub(super) fn text_layers_text(doc: &genfig_doc::Document, ids: &[genfig_doc::NodeId]) -> Option<String> {
     let texts: Option<Vec<&str>> = ids.iter().map(|i| doc.node(*i).and_then(|n| n.kind.text()).map(|t| t.characters.as_str())).collect();
     texts.map(|t| t.join("\n")).filter(|t| !t.is_empty())
 }
 
 /// The layers as SVG text for other apps (None when the export fails).
-pub(super) fn figcraft_svg_export(doc: &figcraft_doc::Document, ids: &[figcraft_doc::NodeId]) -> Option<String> {
-    let bytes = figcraft_engine::cmd::file::export_bytes(doc, ids, figcraft_doc::ExportFormat::Svg, 1.0).ok()?;
+pub(super) fn genfig_svg_export(doc: &genfig_doc::Document, ids: &[genfig_doc::NodeId]) -> Option<String> {
+    let bytes = genfig_engine::cmd::file::export_bytes(doc, ids, genfig_doc::ExportFormat::Svg, 1.0).ok()?;
     String::from_utf8(bytes).ok()
 }

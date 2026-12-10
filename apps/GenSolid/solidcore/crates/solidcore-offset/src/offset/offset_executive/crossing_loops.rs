@@ -41,9 +41,9 @@
 //! crossing loops come from where they pass through each other. In the local operation,
 //! whose final gate refuses a body that is not sound, a face whose loops cross is rebuilt
 //! where at every crossing the walls of the two loops leave it on opposite sides
-//! (solidcraft#18374: a boss whose foot the drafted side now runs inside): they meet only
+//! (gensolid#18374: a boss whose foot the drafted side now runs inside): they meet only
 //! at the crossing, and each is split there before the stitch. Where they leave it on one
-//! side (solidcraft#18301: a hole's wall carried up with a moved top, out through the side
+//! side (gensolid#18301: a hole's wall carried up with a moved top, out through the side
 //! that narrows as it goes up), the two walls pass through each other between two
 //! crossings, round a lens the loops wind the other way: each wall is cut along the curve
 //! where the two faces meet, and its piece over the lens goes (`cut_passing_walls`).
@@ -53,7 +53,7 @@
 //! (`crossed_again_apart`), and a stretch the lens leaves within the face's tolerance of the
 //! other loop is placed by the side it leaves its crossing to (`side_left_at_crossing`).
 //!
-//! Not in the fork (solidcraft#16983): a face of one loop is resolved as well. Where the
+//! Not in the fork (gensolid#16983): a face of one loop is resolved as well. Where the
 //! offsets of the faces either side of a face cross over each other (a wall thicker than
 //! half a rib between them), the face's offset turns inside out, wholly (the rib's top) or
 //! in part (the end face across the rib, whose loop then crosses itself). The loop is cut
@@ -284,7 +284,7 @@ fn loop_turns_back_at(dirs_a: &[Vec3], dirs_b: &[Vec3], normal: Vec3) -> Result<
 /// locals: the face's edge uses per loop, every edge use in loop order with its loop and
 /// UV trim curve, where each loop's edge uses start, and the 3D and UV tolerances.
 struct CrossingInputs<'a> {
-    /// (not upstream, solidcraft#16983) a face of one loop: the contacts sought are that
+    /// (not upstream, gensolid#16983) a face of one loop: the contacts sought are that
     /// loop's with itself, of edge uses away from the vertices they share.
     one_loop: bool,
     loop_edgeuses: &'a [Vec<EdgeuseId>],
@@ -294,7 +294,7 @@ struct CrossingInputs<'a> {
     first_of_loop: &'a [usize],
     tol_3d: f64,
     uv_tol: f64,
-    /// (not upstream, solidcraft#18301) a local operation's face: loops tangent at a contact
+    /// (not upstream, gensolid#18301) a local operation's face: loops tangent at a contact
     /// to the angle tolerance, but passing through each other there, cross
     /// ([`crossed_again_apart`]).
     shallow_crossings: bool,
@@ -305,7 +305,7 @@ struct CrossingInputs<'a> {
     only_clear_crossings: bool,
 }
 
-/// (not upstream, solidcraft#18301) Whether contact `c` (at `p`) of two loops that pass
+/// (not upstream, gensolid#18301) Whether contact `c` (at `p`) of two loops that pass
 /// through each other at an angle below the tolerance for parallel directions is a
 /// crossing resolved within tolerance: the same two loops meet again farther than the 3D
 /// tolerance from it, so between the two contacts each loop's stretch has its own length
@@ -345,7 +345,7 @@ struct StretchInputs<'a> {
     cuts: &'a [Vec<(f64, i64)>],
 }
 
-/// (not upstream, solidcraft#18301) Whether stretch `s` of a loop of offset face `f` lies
+/// (not upstream, gensolid#18301) Whether stretch `s` of a loop of offset face `f` lies
 /// inside loop `other` (the region it encloses: on its left, where the face is, for the
 /// outer loop, on its right for a hole), read from the way it leaves a crossing with
 /// `other` at one of its ends (its start, else its end, going back along it): on the left
@@ -557,7 +557,7 @@ fn cut_at_crossings_refusing_touch(
     Ok(num_crossings)
 }
 
-/// (not upstream, solidcraft#16983) The points of the vertices edge uses `a` and `b`
+/// (not upstream, gensolid#16983) The points of the vertices edge uses `a` and `b`
 /// share (consecutive edge uses of a loop meet at one, a loop of two at both).
 fn shared_vertex_points(b: &Brep, a: EdgeuseId, bb: EdgeuseId) -> Result<Vec<Point3>> {
     let (e_a, e_b) = (edge_of(b, a)?, edge_of(b, bb)?);
@@ -572,7 +572,7 @@ fn shared_vertex_points(b: &Brep, a: EdgeuseId, bb: EdgeuseId) -> Result<Vec<Poi
     Ok(points)
 }
 
-/// (not upstream, solidcraft#16983) Sorts the stretches of a face of one loop into the
+/// (not upstream, gensolid#16983) Sorts the stretches of a face of one loop into the
 /// loops they close into, and marks each kept (`keep`) or wound the other way (`floor`).
 /// The loop is cut where it crosses itself (`stretches`, in its order, each crossing
 /// passed twice); at a crossing a stretch goes on to the stretch leaving it on the other
@@ -656,7 +656,7 @@ fn chain_orientation(
     uv_loop_orientation(kernel, &pieces, &senses, None)
 }
 
-/// (solidcraft#18278) Refuses ([`LoopCrossing::ComesApartAroundHole`]) a face whose hole lies
+/// (gensolid#18278) Refuses ([`LoopCrossing::ComesApartAroundHole`]) a face whose hole lies
 /// inside one of its islands, `island_faces`, built from one loop each: the hole would be
 /// the island's, and a face of loops on a face is not built (module notes). Each hole is
 /// tested at the middle of its first stretch, which no island's loop passes through.
@@ -932,7 +932,7 @@ fn vertex_point(b: &Brep, v: Option<VertexId>) -> Result<Point3> {
     Ok(b.vertex(present(v, EDGE_NO_VERTEX)?)?.point)
 }
 
-/// (not in the fork, solidcraft#18374) A crossing of the loops of an offset face: where it
+/// (not in the fork, gensolid#18374) A crossing of the loops of an offset face: where it
 /// is, and the two edge uses of the face it cuts.
 struct Crossing {
     point: Point3,
@@ -940,7 +940,7 @@ struct Crossing {
     edgeuses: [EdgeuseId; 2],
 }
 
-/// (not in the fork, solidcraft#18374) The crossings `cuts` holds (per edge use of
+/// (not in the fork, gensolid#18374) The crossings `cuts` holds (per edge use of
 /// `edgeuses`, whose UV trim curves are `uvs`: its parameter and crossing there), each at
 /// the point of the first edge use cut there.
 fn crossings_of(
@@ -978,7 +978,7 @@ fn crossings_of(
         .collect()
 }
 
-/// (not in the fork, solidcraft#18301) An edge of face `g` not among `except` that passes
+/// (not in the fork, gensolid#18301) An edge of face `g` not among `except` that passes
 /// within `tol_3d` of `p`.
 fn edge_through(
     kernel: &Kernel,
@@ -1002,7 +1002,7 @@ fn edge_through(
     Ok(None)
 }
 
-/// (not in the fork, solidcraft#18301) A curve where two walls meet, over `ivl`, from
+/// (not in the fork, gensolid#18301) A curve where two walls meet, over `ivl`, from
 /// `ends[0]` to `ends[1]`.
 struct Meeting {
     curve: Curve,
@@ -1014,7 +1014,7 @@ struct Meeting {
 const NO_CUT_EDGE: &str =
     "an edge made in a wall is not returned, though its construction succeeded";
 
-/// (not in the fork, solidcraft#18301) The vertices of face `g`'s edges.
+/// (not in the fork, gensolid#18301) The vertices of face `g`'s edges.
 fn face_vertices(b: &Brep, g: FaceId) -> Result<Vec<VertexId>> {
     let mut vertices = Vec::new();
     for e in face_edges(b, g)? {
@@ -1116,7 +1116,7 @@ impl OffsetExecutive {
         let mut offset = present(self.take_offset_brep(), NO_OFFSET)?;
         let status = bp1::faces(&offset, None).and_then(|faces| {
             faces.into_iter().try_for_each(|f| {
-                // (solidcraft#18301) a wall cut where it passes through another
+                // (gensolid#18301) a wall cut where it passes through another
                 // (`cut_passing_walls`) loses the piece past it
                 if !bp1::faces(&offset, None)?.contains(&f) {
                     return Ok(());
@@ -1166,7 +1166,7 @@ impl OffsetExecutive {
     /// `ResolveCrossingLoopsOfFace` (fork, not upstream): when the loops of offset face
     /// `f` cross one another, replaces it with the face(s) of its surface inside the
     /// outer loop and outside every inner one, bounded by the stretches of the loops
-    /// between their crossings. (not in the fork, solidcraft#16983) A face of one loop
+    /// between their crossings. (not in the fork, gensolid#16983) A face of one loop
     /// that crosses itself, or winds round the other way, is replaced by the regions of
     /// it that wind round the right way (see the module notes).
     ///
@@ -1223,7 +1223,7 @@ impl OffsetExecutive {
             loops.push(present(b.loopuse(lu)?.loop_, LU_NO_LOOP)?);
             loop_edgeuses.push(eu::loopuse_edgeuses(b, lu)?);
         }
-        // (not upstream, solidcraft#16983) a face of one loop: the loop crosses itself, or
+        // (not upstream, gensolid#16983) a face of one loop: the loop crosses itself, or
         // winds round the other way, where the face turned inside out
         let one_loop = loops.len() == 1;
         if loops.is_empty() {
@@ -1303,7 +1303,7 @@ impl OffsetExecutive {
                 uvs: &uvs,
                 first_of_loop: &first_of_loop,
                 tol_3d,
-                // (solidcraft#18301) only the local operation cuts walls that pass through
+                // (gensolid#18301) only the local operation cuts walls that pass through
                 // each other at a crossing (`cut_passing_walls`)
                 shallow_crossings: !one_loop && self.operation() == OffsetOperation::LocalOperation,
                 only_clear_crossings: one_loop && !inverted_edge,
@@ -1312,7 +1312,7 @@ impl OffsetExecutive {
             &mut cuts,
         )?;
         if num_crossings == 0 {
-            // (not upstream, solidcraft#25317) in a local operation the offset face moves
+            // (not upstream, gensolid#25317) in a local operation the offset face moves
             // back into `original`, whose check tests loops at `original.tolerance()`. Two
             // loops that do not cross at `zone_tol` but still approach within
             // `original.tolerance()` form a sub-tolerance pinch that would fail `SmFace`
@@ -1364,11 +1364,11 @@ impl OffsetExecutive {
         // through a face of its own has the same two walls as a solid. An unmerged offset
         // whose face's loops cross is therefore refused, unless it is the local operation.
         // There, where at every crossing the walls of the two loops leave the face on
-        // opposite sides of it (solidcraft#18374:
+        // opposite sides of it (gensolid#18374:
         // a boss on a face whose drafted side now runs inside the boss's foot): there the
         // two walls meet only at the crossing, on their edges, and each wall's edge is
         // split at it (`split_walls_at_crossings`), so the stitch joins every stretch to
-        // the wall it bounds. Elsewhere (solidcraft#18301) the two walls pass through each
+        // the wall it bounds. Elsewhere (gensolid#18301) the two walls pass through each
         // other and are cut where they meet (`cut_passing_walls`), as the merge would cut
         // them. With the results merged the same offset is built either way. The local
         // operation (always unmerged) is no exception: its offset faces are stitched alike
@@ -1383,7 +1383,7 @@ impl OffsetExecutive {
             if self.operation() != OffsetOperation::LocalOperation || crossings.is_empty() {
                 return Err(unresolved(LoopCrossing::Unmerged));
             }
-            // (solidcraft#18301) walls that do not part at the crossings pass through each
+            // (gensolid#18301) walls that do not part at the crossings pass through each
             // other there: a hole's wall, carried up with a moved top, leaving through the
             // side that narrows as it is carried up. The stitch alone cannot close them;
             // each is cut where the two meet once the face's stretches are sorted
@@ -1506,7 +1506,7 @@ impl OffsetExecutive {
                     }
                     let mut found =
                         contains_uv_point(kernel, b, l, None, uv, zone_tol)?.containment;
-                    // (solidcraft#18301) a stretch within the face's tolerance of the other
+                    // (gensolid#18301) a stretch within the face's tolerance of the other
                     // loop all along (the lens between two shallow crossings no wider than
                     // the tolerance) lies on the side it leaves its crossing to
                     if found != PointContainment::Inside
@@ -1622,7 +1622,7 @@ impl OffsetExecutive {
             }
         }
 
-        // (not in the fork, solidcraft#18301) walls that pass through each other are cut
+        // (not in the fork, gensolid#18301) walls that pass through each other are cut
         // where they meet, each region between two crossings the loops wind round the other
         // way going with the parts of the two walls above it
         if let Some(crossings) = &passing {
@@ -1699,7 +1699,7 @@ impl OffsetExecutive {
         let outer_loops: Vec<usize> = (0..new_loops.len())
             .filter(|&ll| new_loop_is_outer.get(ll).copied().unwrap_or(false))
             .collect();
-        // (not in the fork, solidcraft#18278) An island: a new loop of inner loops' stretches
+        // (not in the fork, gensolid#18278) An island: a new loop of inner loops' stretches
         // only that winds round the way an outer loop does. Where the offsets of a ring of
         // holes overlap their neighbours but leave the ring's middle, the stretches of the
         // holes facing the middle close round it, and that region is a face of its own, not
@@ -1892,7 +1892,7 @@ impl OffsetExecutive {
             // (not in the fork, solidcore#3329) of an offset that opens faces (a shell), only a
             // region under an opening can be the cavity's floor; then a point inside the
             // region, just off it on the side the cavity would lie on. An offset that opens
-            // nothing (a draft's local operation, solidcraft#18374) has no opening to ask
+            // nothing (a draft's local operation, gensolid#18374) has no opening to ask
             // about: the point alone says.
             let opens = !self.shell_faces().is_empty();
             if opens && !self.under_an_opening(original, b, &stretches, chain)? {
@@ -2112,7 +2112,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#18374) The edges of the other offset faces across the
+    /// (not in the fork, gensolid#18374) The edges of the other offset faces across the
     /// edge of offset edge use `edgeuse` of face `f`: the offsets, on the faces beside it,
     /// of the original edge it comes from (the walls that edge bounds).
     fn walls_across(
@@ -2141,7 +2141,7 @@ impl OffsetExecutive {
         Ok(walls)
     }
 
-    /// (not in the fork, solidcraft#18374) Whether at every crossing of `crossings` the
+    /// (not in the fork, gensolid#18374) Whether at every crossing of `crossings` the
     /// walls across the two edge uses it cuts leave offset face `f` on opposite sides of
     /// its surface: each wall's binormal at the crossing (into the wall, square to its
     /// edge) points along the face's normal there for one edge use's walls and against it
@@ -2208,7 +2208,7 @@ impl OffsetExecutive {
         Ok(true)
     }
 
-    /// (not in the fork, solidcraft#25317) Drops `orig_e` (and its edge uses) from the kept
+    /// (not in the fork, gensolid#25317) Drops `orig_e` (and its edge uses) from the kept
     /// edge sets: once an offset edge is split or cut away, its input edge is no longer kept
     /// whole by `restore_kept_edges`.
     fn unkeep_original_edge(&mut self, original: &Brep, orig_e: EdgeId) -> Result<()> {
@@ -2220,7 +2220,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#25317) Propagates `edgeuse_to_edgeuses` from `old_edge`
+    /// (not in the fork, gensolid#25317) Propagates `edgeuse_to_edgeuses` from `old_edge`
     /// onto `new_edge` after splitting a wall edge in offset B-rep `b`, so every surviving
     /// piece keeps its link to the input edge even after another piece is cut away, and drops
     /// the split input edge from `kept_edges`.
@@ -2259,7 +2259,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#18301) The vertex of the faces `faces` at `p` (within
+    /// (not in the fork, gensolid#18301) The vertex of the faces `faces` at `p` (within
     /// `tol_3d`); where there is none, the vertex an edge of theirs through `p` is split at
     /// (a seam or corner edge the cut crosses). `None` where no vertex or edge of the faces
     /// is at `p`: a point inside them (where the other wall's seam or corner crosses the cut).
@@ -2321,7 +2321,7 @@ impl OffsetExecutive {
         Ok(None)
     }
 
-    /// (not in the fork, solidcraft#18374) Splits each wall across the edge uses a
+    /// (not in the fork, gensolid#18374) Splits each wall across the edge uses a
     /// crossing of offset face `f` cuts (`walls_across`) at the crossing, where it does not
     /// end there already, so that the stretches either side of the crossing each meet an
     /// edge of their own.
@@ -2400,7 +2400,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#18301) Cuts the walls of offset face `f`'s crossing
+    /// (not in the fork, gensolid#18301) Cuts the walls of offset face `f`'s crossing
     /// loops where they pass through each other: the walls across the two loops leave `f`
     /// on one side at its `crossings` (a hole's wall carried up with a moved top, leaving
     /// through the side that narrows as it is carried up), so between two crossings each
@@ -2541,7 +2541,7 @@ impl OffsetExecutive {
             // crossing only within the wider tolerance the crossings were found at is not
             // proved to close the body there (its end and the crossing are found by different
             // solves whose gap then decides the cut's topology), and is refused as before.
-            // (solidcraft#18301) The tolerance is the body's the cut is made for, the input's,
+            // (gensolid#18301) The tolerance is the body's the cut is made for, the input's,
             // which its vertices are held to: the offset's own is the approximation tolerance,
             // half of it. A meeting that leaves the moved face almost along it (a hole's wall
             // that touched the rim) ends at it with its error along the face magnified, and
@@ -2648,7 +2648,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#18301) The one offset face across stretch `s` of offset
+    /// (not in the fork, gensolid#18301) The one offset face across stretch `s` of offset
     /// face `f`'s loops: a face of the walls across its edge use ([`Self::walls_across`])
     /// with an edge through the stretch's middle.
     ///
@@ -2685,7 +2685,7 @@ impl OffsetExecutive {
         found.ok_or_else(|| unresolved(LoopCrossing::Unmerged))
     }
 
-    /// (not in the fork, solidcraft#18301) Splits offset face `wall` along the curves of
+    /// (not in the fork, gensolid#18301) Splits offset face `wall` along the curves of
     /// `meeting`, in the order they run (each from its vertex at one end to its vertex at
     /// the other; a point of the curves that is no vertex of the wall is one once the wall's
     /// edge through it, a seam, is split there, and a joint of two curves on neither, where
@@ -2952,7 +2952,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not in the fork, solidcraft#18301) Gives offset faces `to`, the pieces of `from`
+    /// (not in the fork, gensolid#18301) Gives offset faces `to`, the pieces of `from`
     /// that stay, `from`'s places in the face maps; `from` keeps its own only where it is
     /// one of them.
     fn share_face_places(&mut self, from: FaceId, to: &[FaceId]) -> Result<()> {
@@ -3354,7 +3354,7 @@ impl OffsetExecutive {
     /// rule: inside the body, and on the cavity side of every other offset face whose
     /// wall it lies within (its foot on that face is inside the face, less than the wall
     /// from it). A face's cavity side is opposite the body's outward normal at the face
-    /// it was offset from ([`Self::outward_of_body`]). (not in the fork, solidcraft#18252)
+    /// it was offset from ([`Self::outward_of_body`]). (not in the fork, gensolid#18252)
     /// In a local operation a face that keeps its surface has no wall
     /// ([`Self::offset_face_keeps_surface`]) and is not asked.
     fn floor_is_cavity(
@@ -3421,7 +3421,7 @@ impl OffsetExecutive {
             if other == f {
                 continue;
             }
-            // (not in the fork, solidcraft#18252) in a local operation a face that keeps its
+            // (not in the fork, gensolid#18252) in a local operation a face that keeps its
             // surface is offset by nothing: it has no wall for the point to lie within, and
             // which side of it the point is on says nothing about the cavity (two pins whose
             // feet the drafted side now runs inside: each pin's underside is cavity, though

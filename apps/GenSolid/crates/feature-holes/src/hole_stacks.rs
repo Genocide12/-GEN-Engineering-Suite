@@ -25,7 +25,7 @@
 //! compares only neighbours; every comparison the stacks pass makes counts against
 //! [`MAX_CROSSES`], and past it the call refuses rather than go quiet for a long time.
 //!
-//! Not upstream: SolidCraft's hole stacks (tangency-labs/solidcraft#2073, MIT OR Apache-2.0),
+//! Not upstream: GenSolid's hole stacks (tangency-labs/gensolid#2073, MIT OR Apache-2.0),
 //! reworked from the display tessellation onto the exact record.
 //!
 //! Deviations: none (no upstream counterpart). No recursion.
@@ -34,8 +34,8 @@ use cad_geom::det::DetMath;
 use std::collections::BTreeMap;
 
 use cad_values::Vec3;
-use solidcraft_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Face, Frame, Loop, Shell, Surface};
-use solidcraft_math::prelude::*;
+use gensolid_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Face, Frame, Loop, Shell, Surface};
+use gensolid_math::prelude::*;
 
 pub use crate::hole_stacks_data::{Layer, Lone, Slot, Stack, Stacks};
 use crate::{Refused, Result};
@@ -143,7 +143,7 @@ struct Line {
 /// finite.
 pub fn edge_points(curve: Option<&Curve>, interval: [f64; 2]) -> Option<([Vec3; 2], Vec3)> {
     let curve = curve?;
-    let at = |t: f64| solidcraft_kernel::curves::curve_point(curve, t);
+    let at = |t: f64| gensolid_kernel::curves::curve_point(curve, t);
     let a = at(interval[0])?;
     let b = at(interval[1])?;
     let mid = at(interval[0] / 2.0 + interval[1] / 2.0)?;
@@ -204,7 +204,7 @@ fn label_forward(record: &Brep) -> Vec<Option<bool>> {
         }
     }
     for (i, slot) in forward.iter_mut().enumerate() {
-        *slot = match (*slot, solidcraft_kernel::query::face_form_turns(record, i)) {
+        *slot = match (*slot, gensolid_kernel::query::face_form_turns(record, i)) {
             (Some(forward), Some(turns)) => Some(forward != turns),
             _ => None,
         };

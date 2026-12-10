@@ -2,7 +2,7 @@
 //! bounded before allocation and converted to RGBA for the common PNG storage path.
 
 use craft_image_codecs::{ChannelLayout, CodecError, Format, Limits};
-use vectorcraft_color::cms::{IccProfile, Intent};
+use genvector_color::cms::{IccProfile, Intent};
 
 /// Recognize a JP2 signature box or the start of a raw codestream. The decoder checks the rest.
 pub(super) fn is_jpeg2000(bytes: &[u8]) -> bool {
@@ -32,7 +32,7 @@ pub(super) fn boxes(b: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
 }
 
 /// Decode `bytes` to RGBA, checking memory limits and converting embedded ICC/CMYK color spaces
-/// to sRGB via `vectorcraft_color`.
+/// to sRGB via `genvector_color`.
 pub(super) fn decode(bytes: &[u8], max_alloc: u64) -> Result<image::RgbaImage, String> {
     if !is_jpeg2000(bytes) {
         return Err("the JPEG 2000 file can't be read".into());
@@ -66,7 +66,7 @@ pub(super) fn decode(bytes: &[u8], max_alloc: u64) -> Result<image::RgbaImage, S
         Some(icc) => Some(IccProfile::from_bytes(None, icc).map_err(|_| "the JPEG 2000 file has an unsupported color space or JPX content")?),
         None => None,
     };
-    let cms = vectorcraft_color::cms::active();
+    let cms = genvector_color::cms::active();
     let mut rgba = Vec::with_capacity(usize::try_from(rgba_size).map_err(|_| too_large())?);
     for sample in image.data().chunks_exact(stride) {
         let at = |i: usize| sample.get(i).copied().unwrap_or(0);

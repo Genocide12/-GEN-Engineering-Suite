@@ -5,9 +5,9 @@ use std::cell::Cell;
 
 use craft_geom::shapes;
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{Appearance, Effect, Node, PatternDef};
+use genvector_color::{Color, Paint};
+use genvector_doc::pattern::pattern_paint;
+use genvector_doc::{Appearance, Effect, Node, PatternDef};
 
 use crate::group::{FINISHED, RASTERIZE_BUFFERS, blank_pixmap, bytes_of, into_bytes};
 use crate::*;

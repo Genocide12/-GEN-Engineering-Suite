@@ -1013,7 +1013,7 @@ fn icon_set(layout: bool) -> (Session, NodeId, Vec<NodeId>) {
     (s, set, variants)
 }
 
-fn world(s: &Session, id: NodeId) -> figcraft_geom::Rect {
+fn world(s: &Session, id: NodeId) -> genfig_geom::Rect {
     s.doc().unwrap().world_bounds(id).unwrap()
 }
 

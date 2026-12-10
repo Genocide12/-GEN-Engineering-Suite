@@ -4,13 +4,13 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{BakeAntialiasing, BakeResolution, BakedMap};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_engine::core::{BakeAntialiasing, BakeResolution, BakedMap};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     for texture_set in &mut session.doc.project.texture_sets {
         texture_set.bake = Default::default();
         texture_set.bake.common.resolution = BakeResolution::R64;
@@ -19,8 +19,8 @@ fn harness() -> Harness<'static, TextureCraftApp> {
 
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::MeshMapBakers);
@@ -28,24 +28,24 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     harness.get_by_label(label).click();
     harness.run_steps(3);
 }
 
-fn open_menu(harness: &mut Harness<'_, TextureCraftApp>) {
+fn open_menu(harness: &mut Harness<'_, GenTextureApp>) {
     harness.get_by_label_contains("Presets").click();
     harness.run_steps(3);
 }
 
-fn save_preset(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn save_preset(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     open_menu(harness);
     harness.state_mut().ui.bake_preset_name = name.to_string();
     harness.run_steps(2);
     click(harness, "Save Preset");
 }
 
-fn antialiasing(harness: &Harness<'_, TextureCraftApp>, set: usize) -> BakeAntialiasing {
+fn antialiasing(harness: &Harness<'_, GenTextureApp>, set: usize) -> BakeAntialiasing {
     harness.state().session.doc.project.texture_sets[set].bake.common.antialiasing
 }
 
@@ -104,7 +104,7 @@ fn presets_survive_the_saved_ui_state() {
     let mut harness = harness();
     save_preset(&mut harness, "Keep");
     let json = serde_json::to_string(&harness.state().ui).unwrap();
-    let back: texturecraft_ui_egui::UiState = serde_json::from_str(&json).unwrap();
+    let back: gentexture_ui_egui::UiState = serde_json::from_str(&json).unwrap();
     assert_eq!(back.bake_presets, harness.state().ui.bake_presets);
 }
 
@@ -131,7 +131,7 @@ fn apply_to_all_copies_the_active_sets_settings_and_keeps_each_include_flag() {
     assert_ne!(antialiasing(&harness, 1), BakeAntialiasing::Subsampling8x8, "one undo step");
 }
 
-fn run_to_the_end(harness: &mut Harness<'static, TextureCraftApp>) {
+fn run_to_the_end(harness: &mut Harness<'static, GenTextureApp>) {
     for _ in 0..4000 {
         harness.run_steps(1);
         if harness.state().bake.is_none() {
@@ -151,7 +151,7 @@ fn apply_to_all_preserves_settings_from_legacy_flat_parameters() {
     app.run("bake.settings", settings).unwrap();
     let expected = app.session.doc.project.texture_sets[0].bake.clone();
 
-    let parameters = texturecraft_ui_egui::bake_presets::apply_params(json!("all"), &expected);
+    let parameters = gentexture_ui_egui::bake_presets::apply_params(json!("all"), &expected);
     app.run("bake.settings", parameters).expect("settings already in use can be copied");
 
     assert_eq!(app.session.doc.project.texture_sets[1].bake, expected);
@@ -172,7 +172,7 @@ fn a_finished_bake_toasts_maps_and_time_and_logs_them() {
 #[test]
 fn a_partial_bake_does_not_count_preserved_unchecked_maps() {
     use std::sync::Arc;
-    use texturecraft_engine::{Session, compose::BakedMaps, geom::primitives};
+    use gentexture_engine::{Session, compose::BakedMaps, geom::primitives};
 
     let mesh = primitives::udim_plane();
     let mut session = Session::new_project("Tiles", mesh, "builtin:udim_plane", None, 128).unwrap();
@@ -183,8 +183,8 @@ fn a_partial_bake_does_not_count_preserved_unchecked_maps() {
     set.bake_excluded_tiles.insert(1002);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.state_mut().start_bake(vec![0]);
 
@@ -214,7 +214,7 @@ fn a_failed_set_makes_an_error_toast_that_points_to_the_log() {
     assert!(harness.state().session.baked(0).unwrap().maps.contains_key(&BakedMap::Id), "a later set still bakes");
 
     harness.state_mut().ui.dock.close(Panel::Log);
-    harness.state_mut().ui.log_channel = texturecraft_ui_egui::log_panel::LogChannel::Assets;
+    harness.state_mut().ui.log_channel = gentexture_ui_egui::log_panel::LogChannel::Assets;
     harness.run_steps(2);
     click(&mut harness, "Open Log");
 

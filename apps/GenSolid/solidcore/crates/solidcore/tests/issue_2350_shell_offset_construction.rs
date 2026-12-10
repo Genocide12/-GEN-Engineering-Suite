@@ -346,7 +346,7 @@ fn analytic_shells_keep_their_closed_forms() {
     assert!((got - want).abs() <= 1e-8 * want, "torus {got} vs {want}");
 }
 
-/// A planar version of the disappearing rib in SolidCraft #16307: the xz outline
+/// A planar version of the disappearing rib in GenSolid #16307: the xz outline
 /// of a 20 mm block cut down to z14 beside a 1 mm rib, chamfered 1 mm at its top.
 /// Its area is 20*14 + 1*5 + 1/2 = 285.5 mm2, swept 20 mm along y.
 fn chamfered_rib(k: &mut Kernel) -> Brep {
@@ -787,7 +787,7 @@ fn turned_square_boss_inset_by_half_its_width_stays_solid_wherever_it_stands() {
 }
 
 /// A 200 x 200 x 40 block (z -40..0) with a blind hole of radius 25 about (50, 25) from its
-/// top down to z = -29, so an 11 thick floor lies under the hole (tangency-labs/solidcraft#21674,
+/// top down to z = -29, so an 11 thick floor lies under the hole (tangency-labs/gensolid#21674,
 /// rebuilt from upstream's `Fillet/box_diff_cyl_big_rad.smb`).
 fn blind_hole_block(k: &mut Kernel) -> Brep {
     use solidcore::boolean::api_brep::boolean_difference;

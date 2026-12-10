@@ -1,22 +1,22 @@
-//! Agent requests in the open window (the ArtCraft Launcher's switch): files are opened and saved
+//! Agent requests in the open window (the GenArt Launcher's switch): files are opened and saved
 //! only in the agent folders, and the person's unsaved work and preferences stay out of reach.
 
 use egui_kittest::Harness;
 use serde_json::{Value, json};
-use texturecraft_automation::AuthorizedWorkspace;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::agents::AgentScope;
-use texturecraft_ui_egui::control::{handle, handle_agent};
+use gentexture_automation::AuthorizedWorkspace;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::agents::AgentScope;
+use gentexture_ui_egui::control::{handle, handle_agent};
 
 use crate::temp_dir::TempDir;
 
-fn harness(modified: bool) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness(modified: bool) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     session.modified = modified;
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(2);
     h
 }
@@ -36,7 +36,7 @@ fn an_agent_opens_and_saves_only_in_its_folders() {
     let mut h = harness(false);
     let ctx = h.ctx.clone();
     let app = h.state_mut();
-    let agent = |app: &mut TextureCraftApp, method: &str, params: Value| handle_agent(app, &ctx, method, &params, &scope);
+    let agent = |app: &mut GenTextureApp, method: &str, params: Value| handle_agent(app, &ctx, method, &params, &scope);
 
     // Host paths are refused, through the file tools and through engine commands alike.
     let elsewhere = path_text(&outside.join("x"));
@@ -118,7 +118,7 @@ fn an_agent_keeps_the_project_with_unsaved_changes() {
 /// that open the Settings window or patch the UI state leave them, and the saved file, as they were.
 #[test]
 fn an_agent_cannot_turn_on_its_own_consent() {
-    use texturecraft_automation::agents::{read_connect_agents, read_settings, write_settings};
+    use gentexture_automation::agents::{read_connect_agents, read_settings, write_settings};
     let (folder, settings_dir) = (TempDir::new("agent-consent-folder"), TempDir::new("agent-consent-settings"));
     let scope = scope(&folder);
     let mut h = harness(false);
@@ -127,9 +127,9 @@ fn an_agent_cannot_turn_on_its_own_consent() {
     write_settings(&settings_dir, &saved, false).unwrap();
     let save_dir = settings_dir.to_path_buf();
     let switch = craft_control::agents::AgentSwitch::fixed(false, false);
-    let agents = texturecraft_ui_egui::agents::Agents::new(
+    let agents = gentexture_ui_egui::agents::Agents::new(
         Some(settings_dir.to_path_buf()),
-        "TextureCraft test".into(),
+        "GenTexture test".into(),
         switch,
         saved.clone(),
         false,

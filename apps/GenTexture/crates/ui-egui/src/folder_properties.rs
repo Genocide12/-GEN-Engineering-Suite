@@ -3,10 +3,10 @@
 use egui::Ui;
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::{ContentsOffset, LayerId};
-use texturecraft_engine::folder_cmds::{contents_changed, has_contents};
+use gentexture_engine::core::{ContentsOffset, LayerId};
+use gentexture_engine::folder_cmds::{contents_changed, has_contents};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
 
@@ -14,7 +14,7 @@ use crate::property_sheet::PropertySheet;
 const SCALE_DOUBLINGS: f32 = 2.0;
 
 /// The properties of folder `folder`; every change goes through the `folder.*` commands
-pub(crate) fn folder_properties(app: &mut TextureCraftApp, ui: &mut Ui, folder: LayerId) {
+pub(crate) fn folder_properties(app: &mut GenTextureApp, ui: &mut Ui, folder: LayerId) {
     let project = &app.session.doc.project;
     if !has_contents(project, folder) {
         crate::widgets::empty_note(ui, tr("No properties found"));

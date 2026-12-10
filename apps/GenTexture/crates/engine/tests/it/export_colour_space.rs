@@ -1,9 +1,9 @@
 //! `file.exportTextures` / `export.plan` with `colorSpace`.
 
 use serde_json::{Value, json};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::texel::ColorSpace;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::texel::ColorSpace;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::builtin("plane").unwrap(), "builtin:plane", None, 128).unwrap();
@@ -86,7 +86,7 @@ fn a_chosen_colour_space_is_recorded_in_colour_maps_only() {
     let (aces, d1) = export(&mut s, "icc_aces", png(json!({ "colorSpace": "ACEScg" })));
     let icc = png_icc(find(&aces, "BaseColor")).expect("the base colour map carries a profile");
     assert!(icc.windows(6).any(|w| w == b"ACEScg"), "the profile names its space");
-    assert_eq!(Some(icc), texturecraft_formats::icc::profile(ColorSpace::AcesCg));
+    assert_eq!(Some(icc), gentexture_formats::icc::profile(ColorSpace::AcesCg));
     assert_eq!(png_icc(find(&aces, "Normal")), None, "a normal map is data and has no colour space");
     // Formats that can't hold one say so, once per colour map.
     let (tga, d2) = export(&mut s, "icc_tga", png(json!({ "colorSpace": "ACEScg", "format": "tga" })));

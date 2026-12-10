@@ -4,17 +4,17 @@
 //! `PreviewTextures`).
 
 use egui::Modifiers;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// An 800 × 600 document with a red block (x 100..300, y 100..300) on layer "Paint" and Free
 /// Transform controls enabled.
-fn move_app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn move_app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.rulers = false;
@@ -29,7 +29,7 @@ fn move_app() -> Box<PhotocraftApp> {
     app
 }
 
-fn app() -> Box<PhotocraftApp> {
+fn app() -> Box<GenPhotoApp> {
     let mut app = move_app();
     let app_ctx = app.ctx().clone();
     crate::menus::invoke(&mut app, &app_ctx, "edit.freeTransform", json!({})).unwrap();
@@ -38,11 +38,11 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn quad(app: &PhotocraftApp) -> [[f64; 2]; 4] {
+fn quad(app: &GenPhotoApp) -> [[f64; 2]; 4] {
     app.ui.transform.as_ref().expect("the box is open").quad_array()
 }
 
-fn steps(app: &PhotocraftApp) -> usize {
+fn steps(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().history.past_len()
 }
 
@@ -59,7 +59,7 @@ fn a_click_on_the_box_moves_nothing_and_keeps_it_open() {
 #[test]
 fn a_jittery_click_outside_the_box_on_the_image_leaves_it_as_it_was() {
     let mut app = app();
-    let pivot = |app: &PhotocraftApp| app.ui.transform.as_ref().map(|t| t.session.pivot());
+    let pivot = |app: &GenPhotoApp| app.ui.transform.as_ref().map(|t| t.session.pivot());
     let (start, at) = (quad(&app), pivot(&app));
     // Only the Background has pixels here (#11100): the box stays open.
     testing::press(&mut app, [600.0, 450.0], Modifiers::NONE);
@@ -111,7 +111,7 @@ fn the_first_drag_of_a_rotated_smart_object_keeps_its_placed_corners() {
     app.session.set_cooperative_jobs(true);
     let st = app.session.active().unwrap();
     let layer = st.doc.layer(st.active_layer.unwrap()).unwrap();
-    let (_, corners) = photocraft_engine::smart_cmds::placed_box(&st.doc, layer).unwrap();
+    let (_, corners) = genphoto_engine::smart_cmds::placed_box(&st.doc, layer).unwrap();
     let grip = corners[2];
     let dx = grip[0] - corners[0][0];
     let dy = grip[1] - corners[0][1];
@@ -157,7 +157,7 @@ fn a_pending_controls_preview_keeps_the_source_visible_and_can_be_canceled_or_co
         assert_eq!(steps(&app), before + usize::from(commit));
         let doc = &app.session.active().unwrap().doc;
         for id in layers {
-            let bounds = photocraft_engine::transform_cmds::transform_frame(doc, doc.layer(LayerId(id)).unwrap());
+            let bounds = genphoto_engine::transform_cmds::transform_frame(doc, doc.layer(LayerId(id)).unwrap());
             assert_eq!(bounds.x0, if commit { 108 } else { 100 });
         }
     }
@@ -166,7 +166,7 @@ fn a_pending_controls_preview_keeps_the_source_visible_and_can_be_canceled_or_co
 #[test]
 fn a_large_layer_opens_on_the_same_gesture_as_a_small_one() {
     // Two small painted patches give the layer a >16 MP frame without a full-size fixture.
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 4608, "height": 4608, "background": "transparent"})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();
     for at in [100, 4500] {

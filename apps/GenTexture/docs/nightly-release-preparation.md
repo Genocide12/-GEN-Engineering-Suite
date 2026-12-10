@@ -9,7 +9,7 @@ schedule. The installed policy
 Its `producer_workflow_id` is the registration of `nightly.yml` on main, read with:
 
 ```bash
-gh api repos/storytold/texturecraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/gentexture/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
@@ -51,7 +51,7 @@ switch between `release` and `nightly-signer`, so the switch happens before the 
 
 **Registry admission.** The signer requires the protected policy's `platforms` map to equal the
 run app's admitted targets in craft-common-actions' `nightly-apps.json`, and it refuses rather
-than sign a subset. TextureCraft's row admits `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, with
+than sign a subset. GenTexture's row admits `linux-x86_64`, `windows-x86_64` and `macos-aarch64`, with
 each target's entrypoint and asset pattern, since craft-common-actions #370 (in the pin).
 
 **Manual actors.** `bflatastic`, `dylanmtaylor`, `echelon`, `FredApps` and `skylartaylor`, in the
@@ -78,14 +78,14 @@ Read on 2026-11-24; re-read anything that may have moved before `nightly-signer`
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1419654881` | `gh api repos/storytold/texturecraft --jq .id` |
-| `producer_workflow_id` | `429738073` | `gh api repos/storytold/texturecraft/actions/workflows/nightly.yml --jq .id` |
+| `repository_id` | `1419654881` | `gh api repos/storytold/gentexture --jq .id` |
+| `producer_workflow_id` | `429738073` | `gh api repos/storytold/gentexture/actions/workflows/nightly.yml --jq .id` |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `f94a4381…` (craft-common-actions #382 after #379, #376, #371, #370, #369 and #364) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`) | Stable suite signing identities (`Learning Machines Inc` Authenticode subject, Linux OpenPGP fingerprint `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`, Apple Team ID `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `384666426`), 2 gate jobs | Workflow list API; jobs that succeeded on recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_texturecraft`, app `12526` | SonarCloud check on `main` commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_gentexture`, app `12526` | SonarCloud check on `main` commits |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` (0 unresolved main vulnerabilities) | `api/issues/search` on `main` |
 
 The candidate check refuses whenever main's unresolved vulnerability set differs from `debt`, whether
@@ -95,7 +95,7 @@ those values in the same reviewed change that promotes the policy to `release`.
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `TextureCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `GenTexture unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level registration on `nightly-signer`, enabled for manual dispatch,
   and only ever fast-forwards to reviewed main commits. It rejects wrong repository/event/actual branch,
@@ -119,12 +119,12 @@ those values in the same reviewed change that promotes the policy to `release`.
   match the reviewed release managers list, and `automatic_signer_actors` is empty.
 - No nightly schedule is registered.
 - No cache actions, cache setup options, `environment:`, or `secrets` appear in the app callers.
-- `nightly-sign.yml` keeps its literal root `concurrency:` block (`texturecraft-nightly-release`,
+- `nightly-sign.yml` keeps its literal root `concurrency:` block (`gentexture-nightly-release`,
   `cancel-in-progress: false`, `queue: max`).
 - `.github/nightly-signing-policy.json` matches the v3 schema, repository identity, platform
   trust anchors, CI workflow trigger contract, SonarCloud project identity, and the reviewed Sonar
   gate shape (accepted failures inside the issue scope, every live gate condition present once).
-- The signer guards `refs/heads/nightly-signer`, passes `app-name: texturecraft`, and the policy's
+- The signer guards `refs/heads/nightly-signer`, passes `app-name: gentexture`, and the policy's
   `release_branch` names it.
 - A trust-closure scan reads every workflow: nothing binds an `environment`, only `nightly-sign.yml`
   calls `nightly-release.yml` (at a full SHA), and the only caller of the shared stable `release.yml`
@@ -137,23 +137,23 @@ those values in the same reviewed change that promotes the policy to `release`.
 
 **Every Linux Nightly format starts the app the flavor's way.** The `.deb`/`.rpm` wrapper, the
 Arch launcher, the Flatpak wrapper and the AppImage's `AppRun` all exec the real GUI with the literal
-`--launch-profile nightly-v1 --profile-root <${XDG_DATA_HOME:-~/.local/share}/TextureCraft-Nightly> --`,
+`--launch-profile nightly-v1 --profile-root <${XDG_DATA_HOME:-~/.local/share}/GenTexture-Nightly> --`,
 and pass a Launcher protocol or a `--version`/`-V` query through untouched (so the smoke checks and
-`texturecraft-nightly --version` still answer). The plain `nightly.tar.gz` (and `package.sh`'s tree tarball, which installs the same file) uses craft-common-actions'
-shared launcher template (#363, rendered for this app) instead: its `texturecraft` adds its own
-tokens unless the first argument is already a `--launch-profile` pair, execs `texturecraft-bin` beside it with
-`--profile-root <${XDG_DATA_HOME:-~/.local/share}/ai.storyteller.texturecraft.nightly> --`, and asks a
+`gentexture-nightly --version` still answer). The plain `nightly.tar.gz` (and `package.sh`'s tree tarball, which installs the same file) uses craft-common-actions'
+shared launcher template (#363, rendered for this app) instead: its `gentexture` adds its own
+tokens unless the first argument is already a `--launch-profile` pair, execs `gentexture-bin` beside it with
+`--profile-root <${XDG_DATA_HOME:-~/.local/share}/ai.storyteller.gentexture.nightly> --`, and asks a
 bare `--version`/`-V` in the Launcher's own form. The profile is outside stable's folders and outside
 the unpacked or installed copy, which the flavor's fence would otherwise refuse.
 
-Every Nightly Linux format is GUI only. `texturecraft-cli` stays in the Stable packages: a headless
-run loads its brush presets from `Documents/TextureCraft`, which is Stable's folder on every
+Every Nightly Linux format is GUI only. `gentexture-cli` stays in the Stable packages: a headless
+run loads its brush presets from `Documents/GenTexture`, which is Stable's folder on every
 platform and cannot be redirected by the launch profile, so a Nightly CLI would read and rewrite
-Stable's brushes. The Flatpak smoke test therefore asks the app (`flatpak run --command=texturecraft`),
+Stable's brushes. The Flatpak smoke test therefore asks the app (`flatpak run --command=gentexture`),
 and the Arch handoff no longer stages a CLI.
 
 The producer's Windows and macOS legs run scripts this repository owns. Their inputs are the four
-`TEXTURECRAFT_*` values the feed prepares (channel, exact version, commit, original run date), an
+`GENTEXTURE_*` values the feed prepares (channel, exact version, commit, original run date), an
 absolute `CARGO_TARGET_DIR` and `DIST`, and optionally `CRAFT_FONTS_DIR` with
 `CRAFT_FONTS_REQUIRED=1`:
 
@@ -165,7 +165,7 @@ absolute `CARGO_TARGET_DIR` and `DIST`, and optionally `CRAFT_FONTS_DIR` with
 Both compile steps refuse every signing variable before Cargo runs
 (`sign.ps1 -CheckBuildEnvironment`, `nightly_refuse_signing_env`), require the prepared commit to
 be the checked-out one and the tree clean, and refuse `-SkipBuild`/an existing output. The
-archives are GUI only: `texturecraft.exe` plus notices on Windows, `TextureCraft Nightly.app` on
+archives are GUI only: `gentexture.exe` plus notices on Windows, `GenTexture Nightly.app` on
 macOS. The app-side surface — the build channel, the launch profile, the data root and the
 fences — is described in the PR that adds it; the installed policy above is unchanged by it.
 
@@ -182,7 +182,7 @@ The pinned candidate validator requires every entry in `candidate_policy.sonar.i
 from a reviewed `accepted_conditions` row, and it requires the gate condition set to equal
 `accepted_conditions` plus `required_conditions`. The installed policy lists `VULNERABILITY` with
 `new_security_rating` accepted (max 5) and the other five gate conditions required - the same shape
-PhotoCraft and WordCraft ship - so it satisfies that contract before SonarCloud is read. `debt` stays
+GenPhoto and GenWord ship - so it satisfies that contract before SonarCloud is read. `debt` stays
 empty, so any unresolved vulnerability on `main` is still refused, and the live gate is still compared
 condition by condition against the policy. `producer_workflow_id` is now populated and the signer runs
 on `nightly-signer`; the registry's Windows and macOS targets are what still stand between this tree

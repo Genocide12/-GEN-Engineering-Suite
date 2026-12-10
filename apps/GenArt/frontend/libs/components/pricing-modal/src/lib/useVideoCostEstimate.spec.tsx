@@ -50,7 +50,7 @@ beforeEach(() => {
 
 it("quotes a future model with the chosen bitrate and reference durations in milliseconds", async () => {
   renderHook(() =>
-    useVideoCostEstimate(ModelPage.ImageToVideo, model, "artcraft"),
+    useVideoCostEstimate(ModelPage.ImageToVideo, model, "genart"),
   );
   await waitFor(() =>
     expect(mocks.setCredits).toHaveBeenLastCalledWith(
@@ -77,14 +77,14 @@ it("quotes a future model with the chosen bitrate and reference durations in mil
 
 it("prices all selected generations for any model with API batch options", async () => {
   mocks.state.generationCount = 3;
-  renderHook(() => useVideoCostEstimate(ModelPage.ImageToVideo, model, "artcraft"));
+  renderHook(() => useVideoCostEstimate(ModelPage.ImageToVideo, model, "genart"));
   await waitFor(() => expect(mocks.setCredits).toHaveBeenLastCalledWith(ModelPage.ImageToVideo, 126));
 });
 
 it("clears format options and clamps stale batch counts for unsupported models", async () => {
   mocks.state.generationCount = 4;
   const single = { ...model, generationCountOptions: [1], outputFormatOptions: undefined } as VideoModel;
-  renderHook(() => useVideoCostEstimate(ModelPage.ImageToVideo, single, "artcraft"));
+  renderHook(() => useVideoCostEstimate(ModelPage.ImageToVideo, single, "genart"));
   await waitFor(() => expect(mocks.setCredits).toHaveBeenLastCalledWith(ModelPage.ImageToVideo, 42));
   expect(mocks.estimate).toHaveBeenCalledWith(expect.objectContaining({ output_format: undefined }));
 });
@@ -99,7 +99,7 @@ it("does not overwrite a newer model's quote with a slow earlier response", asyn
   );
   const hook = renderHook(
     ({ selected }) =>
-      useVideoCostEstimate(ModelPage.ImageToVideo, selected, "artcraft"),
+      useVideoCostEstimate(ModelPage.ImageToVideo, selected, "genart"),
     { initialProps: { selected: model } },
   );
   hook.rerender({

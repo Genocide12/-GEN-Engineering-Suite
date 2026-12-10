@@ -1,7 +1,7 @@
 //! Whether an edge stays behind every tangent plane of a face, proved from the face's NURBS
 //! form and the edge curve's control points in exact arithmetic.
 //!
-//! Upstream: none (not in SMLib or the fork; tangency-labs/solidcraft#26414).
+//! Upstream: none (not in SMLib or the fork; tangency-labs/gensolid#26414).
 //!
 //! | Rust | Upstream |
 //! |------|----------|

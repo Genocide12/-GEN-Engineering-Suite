@@ -63,7 +63,7 @@
 //! round so that the faces' normals point out of the material, chosen from the polygon's
 //! own normal.
 //!
-//! Three chamfers of both convexities (tangency-labs/solidcraft#23136; own design): one
+//! Three chamfers of both convexities (tangency-labs/gensolid#23136; own design): one
 //! face's angle at V is reflex, the face between the two chamfers of one convexity, and the
 //! rail of a chamfer on that face lies on the far side of its edge from the face's other
 //! edge. The mitre is the same three lines `X_i`-`M`, with other signs in its tests, and `M`

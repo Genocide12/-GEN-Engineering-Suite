@@ -1,20 +1,20 @@
 [package]
-name = "designcraft-pptx"
+name = "gendesign-pptx"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "DesignCraft PowerPoint (PPTX) export: pages as slides of editable shapes, pictures and text"
+description = "GenDesign PowerPoint (PPTX) export: pages as slides of editable shapes, pictures and text"
 
 [lints]
 workspace = true
 
 [dependencies]
-designcraft-geom = { workspace = true }
-designcraft-color = { workspace = true }
-designcraft-doc = { workspace = true }
-designcraft-fonts = { workspace = true }
-designcraft-compose = { workspace = true }
-designcraft-images = { workspace = true }
+gendesign-geom = { workspace = true }
+gendesign-color = { workspace = true }
+gendesign-doc = { workspace = true }
+gendesign-fonts = { workspace = true }
+gendesign-compose = { workspace = true }
+gendesign-images = { workspace = true }
 skrifa = { workspace = true }
 thiserror = { workspace = true }
 craft-opc = { workspace = true }
@@ -25,5 +25,5 @@ chrono = { workspace = true }
 [dev-dependencies]
 zip = { workspace = true }
 image = { workspace = true, features = ["png"] }
-designcraft-fonts = { workspace = true, features = ["testing"] }
+gendesign-fonts = { workspace = true, features = ["testing"] }
 quick-xml = { workspace = true }

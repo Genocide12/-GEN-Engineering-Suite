@@ -3,7 +3,7 @@
 use egui::Ui;
 use egui_phosphor::regular as ic;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::widgets::icon_button;
 
@@ -16,7 +16,7 @@ pub(crate) fn height(ui: &Ui) -> f32 {
 }
 
 /// The toolbar
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     let size = ui.spacing().interact_size.y;
     let panel = ui.max_rect();
     ui.add_space(GAP_ABOVE);
@@ -38,7 +38,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Show every asset again: no search, no type picked, all libraries
-pub(crate) fn reset_query(app: &mut TextureCraftApp) {
+pub(crate) fn reset_query(app: &mut GenTextureApp) {
     app.ui.shelf_filter.clear();
     app.ui.shelf_tab = crate::shelf_tabs::NO_TYPE;
     app.ui.shelf_path.clear();

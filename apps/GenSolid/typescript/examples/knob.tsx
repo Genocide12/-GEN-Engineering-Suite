@@ -1,5 +1,5 @@
 // A revolved knob: a stepped profile turned about Z, a rounded top rim and a bore for the shaft.
-import { defineParams, edges, type ParamValues } from "solidcraft";
+import { defineParams, edges, type ParamValues } from "gensolid";
 
 export const params = defineParams({
   diameter: { type: "number", default: 30, min: 15, max: 60, unit: "mm" },

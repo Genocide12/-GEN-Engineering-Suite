@@ -1352,14 +1352,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything"
+name = "genanything"
 version = "0.7.0"
 dependencies = [
- "craft-anything-ai",
- "craft-anything-engine",
- "craft-anything-platform",
- "craft-anything-setup",
- "craft-anything-ui-egui",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-platform",
+ "genanything-setup",
+ "genanything-ui-egui",
  "craft-nightly",
  "eframe",
  "log",
@@ -1369,16 +1369,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-ai"
+name = "genanything-ai"
 version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
- "craft-anything-engine",
- "craft-anything-engines",
- "craft-anything-evidence",
- "craft-anything-formats",
- "craft-anything-platform",
- "craft-anything-testkit",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
+ "genanything-testkit",
  "dirs 6.0.0",
  "icu_locale_core",
  "keyring",
@@ -1394,30 +1394,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-analysis"
+name = "genanything-analysis"
 version = "0.7.0"
 dependencies = [
- "craft-anything-disasm",
- "craft-anything-evidence",
- "craft-anything-formats",
- "craft-anything-js",
- "craft-anything-testkit",
+ "genanything-disasm",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-js",
+ "genanything-testkit",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "craft-anything-cli"
+name = "genanything-cli"
 version = "0.7.0"
 dependencies = [
  "clap",
- "craft-anything-ai",
- "craft-anything-engine",
- "craft-anything-engines",
- "craft-anything-evidence",
- "craft-anything-mcp",
- "craft-anything-platform",
- "craft-anything-setup",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-mcp",
+ "genanything-platform",
+ "genanything-setup",
  "ctrlc",
  "log",
  "serde",
@@ -1427,11 +1427,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-disasm"
+name = "genanything-disasm"
 version = "0.7.0"
 dependencies = [
- "craft-anything-formats",
- "craft-anything-testkit",
+ "genanything-formats",
+ "genanything-testkit",
  "iced-x86",
  "serde",
  "serde_json",
@@ -1442,19 +1442,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-engine"
+name = "genanything-engine"
 version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
  "bitflags 2.13.2",
- "craft-anything-analysis",
- "craft-anything-disasm",
- "craft-anything-engines",
- "craft-anything-evidence",
- "craft-anything-formats",
- "craft-anything-js",
- "craft-anything-platform",
- "craft-anything-testkit",
+ "genanything-analysis",
+ "genanything-disasm",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-js",
+ "genanything-platform",
+ "genanything-testkit",
  "craft-image-codecs",
  "craft-sniff",
  "dirs 6.0.0",
@@ -1475,14 +1475,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-engines"
+name = "genanything-engines"
 version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
- "craft-anything-evidence",
- "craft-anything-formats",
- "craft-anything-platform",
- "craft-anything-testkit",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
+ "genanything-testkit",
  "hex",
  "log",
  "rcgen",
@@ -1500,7 +1500,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-evidence"
+name = "genanything-evidence"
 version = "0.7.0"
 dependencies = [
  "hex",
@@ -1511,12 +1511,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-formats"
+name = "genanything-formats"
 version = "0.7.0"
 dependencies = [
  "bzip2-rs",
  "craft-android-res",
- "craft-anything-testkit",
+ "genanything-testkit",
  "craft-dds",
  "craft-dex",
  "craft-elf",
@@ -1555,11 +1555,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-js"
+name = "genanything-js"
 version = "0.7.0"
 dependencies = [
- "craft-anything-formats",
- "craft-anything-testkit",
+ "genanything-formats",
+ "genanything-testkit",
  "hex",
  "oxc_allocator",
  "oxc_ast",
@@ -1576,12 +1576,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-mcp"
+name = "genanything-mcp"
 version = "0.7.0"
 dependencies = [
- "craft-anything-engine",
- "craft-anything-evidence",
- "craft-anything-platform",
+ "genanything-engine",
+ "genanything-evidence",
+ "genanything-platform",
  "craft-jsonrpc",
  "craft-mcp-server",
  "log",
@@ -1591,11 +1591,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-platform"
+name = "genanything-platform"
 version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
- "craft-anything-evidence",
+ "genanything-evidence",
  "hex",
  "log",
  "nix 0.31.3",
@@ -1615,14 +1615,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-setup"
+name = "genanything-setup"
 version = "0.7.0"
 dependencies = [
- "craft-anything-engine",
- "craft-anything-engines",
- "craft-anything-evidence",
- "craft-anything-formats",
- "craft-anything-platform",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
  "log",
  "schemars",
  "serde",
@@ -1634,7 +1634,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-testkit"
+name = "genanything-testkit"
 version = "0.7.0"
 dependencies = [
  "miniz_oxide 0.8.9",
@@ -1647,16 +1647,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-ui-egui"
+name = "genanything-ui-egui"
 version = "0.7.0"
 dependencies = [
  "arboard",
- "craft-anything-ai",
- "craft-anything-engine",
- "craft-anything-engines",
- "craft-anything-platform",
- "craft-anything-setup",
- "craft-anything-testkit",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-platform",
+ "genanything-setup",
+ "genanything-testkit",
  "craft-ui",
  "craft-update",
  "eframe",
@@ -1674,12 +1674,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-anything-web"
+name = "genanything-web"
 version = "0.7.0"
 dependencies = [
- "craft-anything-analysis",
- "craft-anything-evidence",
- "craft-anything-formats",
+ "genanything-analysis",
+ "genanything-evidence",
+ "genanything-formats",
  "eframe",
  "egui",
  "log",
@@ -2140,8 +2140,8 @@ dependencies = [
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
  "usvg 0.48.1",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -8858,7 +8858,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8868,14 +8868,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo 0.13.1",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]
@@ -10364,7 +10364,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 name = "xtask"
 version = "0.7.0"
 dependencies = [
- "craft-anything-engine",
+ "genanything-engine",
  "proc-macro2",
  "quote",
  "serde_json",

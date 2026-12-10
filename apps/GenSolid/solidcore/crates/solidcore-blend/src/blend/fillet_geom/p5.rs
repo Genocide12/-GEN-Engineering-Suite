@@ -53,7 +53,7 @@
 //!   without edge uses trims too. Where the snap moves a rail end, the geometry's end
 //!   curves at that vertex follow it (`end_curves_follow_rail_end`); upstream's end curves
 //!   stay where the vertex is.
-//! - **Exact rail lines (not upstream, solidcraft#10850).** The rail's UV line on the
+//! - **Exact rail lines (not upstream, gensolid#10850).** The rail's UV line on the
 //!   fillet surface that `TrimRailCurves` and `TrimCliffRails` make ends exactly on its
 //!   interval (`iso_v_line`), and after its trim with the rail its ends are put back on the
 //!   interval the trim kept (`trim_iso_v_line`). Upstream's `CreateLineSegment` and the
@@ -514,7 +514,7 @@ const fn p3(uv: Point2) -> Point3 {
 /// A rail's UV curve on the fillet surface, the iso-v line `v = iso_v` over `ivl`
 /// (`CreateLineSegment` from `(ivl.min(), iso_v)` to `(ivl.max(), iso_v)`, then
 /// `EditParameterization(ivl)`), with its ends and knots exactly `ivl`'s ends. Not
-/// upstream (solidcraft#10850): `CreateLineSegment` puts the far end at
+/// upstream (gensolid#10850): `CreateLineSegment` puts the far end at
 /// `start + (end - start)`, which can round off `end` (`1.1 + (7.3 - 1.1)` is
 /// 7.299999999999999), and `EditParameterization` leaves the knots as they are when the
 /// interval is within its scaled zero of them. Here the far end is moved onto `end`
@@ -534,7 +534,7 @@ fn iso_v_line(ivl: &Extent1d, iso_v: f64) -> Result<Curve> {
 /// Trims `uv_curve`, an [`iso_v_line`] at `iso_v`, to `trim_ivl` as any curve is trimmed
 /// (`Trim`: its ends may snap, and `trim_ivl` takes the snapped values), then puts the
 /// line's ends exactly at `(min, iso_v)` and `(max, iso_v)` of the interval the trim kept
-/// (its knots). Not upstream (solidcraft#10850): knot insertion puts each new end at an
+/// (its knots). Not upstream (gensolid#10850): knot insertion puts each new end at an
 /// affine combination of the old ends, whose `u` can round an ulp off the kept interval
 /// (a line on [0, 30] cut to [2, 20] ended at 20.000000000000004); its `v` stays, as both
 /// old ends have it. Upstream keeps those ends.
@@ -1926,7 +1926,7 @@ impl FilletBrep {
             let the_corner = corners.corner(corner)?;
             let (surface, surface2_id): (Option<Surface>, Option<ExecutiveErrorObject>) =
                 if let Some(cap) = the_corner.end_cap.as_ref() {
-                    // SolidCraft change (the fork's 41a39ec): an End at a smooth vertex is
+                    // GenSolid change (the fork's 41a39ec): an End at a smooth vertex is
                     // cut by its plane square to its edge there
                     (
                         Some(exact_surface(cap)?),
@@ -3405,7 +3405,7 @@ impl FilletBrep {
                     }
                 }
 
-                // (not upstream, solidcraft#25137) the corners at the rail's two ends cut it
+                // (not upstream, gensolid#25137) the corners at the rail's two ends cut it
                 // back past each other: the end lies before the start along the rail, where
                 // upstream's interval would be negative. Named, with how far they pass.
                 if v0_processed && v1_processed && param2 < param1 {
@@ -4418,7 +4418,7 @@ mod tests {
         ivl
     }
 
-    /// solidcraft#10850 item 3: a rail's UV line `v = 0.25` on the fillet surface, made on
+    /// gensolid#10850 item 3: a rail's UV line `v = 0.25` on the fillet surface, made on
     /// the rail's interval [0, 30] and cut with the rail to [2, 20]. Knot insertion puts the
     /// cut line's far end at `alf * 30 + (1 - alf) * 2` with `alf = 18 / 28`, which rounds
     /// to 20.000000000000004 (`v` stays exact: both old ends have it). The line is built
@@ -4452,7 +4452,7 @@ mod tests {
         assert_eq!((cut.min(), cut.max()), (2.0, 20.0));
     }
 
-    /// solidcraft#10850 item 3: the line itself is made exact. On the rail interval
+    /// gensolid#10850 item 3: the line itself is made exact. On the rail interval
     /// [1.1, 7.3], `CreateLineSegment`'s far end `1.1 + (7.3 - 1.1)` rounds to
     /// 7.299999999999999; [`iso_v_line`] ends at 7.3 exactly, on knots 1.1 and 7.3.
     #[test]
@@ -4868,7 +4868,7 @@ mod tests {
     }
 
     /// Fork tangency-labs/smlib@7d79866 (`sm_SnapRailEndToKnot`, WR-664): a vertex that
-    /// drops 1e-8 before the rail's knot (SolidCraft's fillets/1207 r0.5 drop) trims at
+    /// drops 1e-8 before the rail's knot (GenSolid's fillets/1207 r0.5 drop) trims at
     /// the knot, as one that drops 1e-8 after it from the other end does; 1e-3 away (more
     /// than the zone tolerance 1e-6) the drop stays, as does one with the knot outside
     /// the trim.

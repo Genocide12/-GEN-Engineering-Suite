@@ -14,7 +14,7 @@
 //! [`products`] writes products and assemblies, [`bodies`] the bodies of one part, and
 //! [`solidcore_bodies`] solidcore bodies (`solidcore_ops::Body`) as one part, in one call.
 //!
-//! Origin: moved from SolidCraft's STEP export adapter (MIT OR Apache-2.0) with its history
+//! Origin: moved from GenSolid's STEP export adapter (MIT OR Apache-2.0) with its history
 //! (RFC 0003, 1.7).
 
 use std::fmt::Write as _;
@@ -353,7 +353,7 @@ pub fn products_with_face_names(
             *slot = srep;
         }
         // The product's solids and its sheets, each in runs of bodies that come one after another
-        // and share the context that states their accuracy. SolidCraft's reader meets a product's
+        // and share the context that states their accuracy. GenSolid's reader meets a product's
         // linked representations last written first, and a file with one context gave it every
         // sheet, then every solid, each in body order: the runs are written in the reverse of
         // that, so it meets the bodies in the same order (a link update keeps body names by
@@ -763,7 +763,7 @@ mod tests {
         let bx = solidcore_ops::make_box([0.0; 3], [1.0, 2.0, 3.0]).unwrap();
         let text = solidcore_bodies(&[("Block", &bx)], &Header::default()).unwrap();
         assert!(text.contains("FILE_DESCRIPTION((''),'2;1');\nFILE_NAME('','',(''),(''),'','','');\n"), "{text}");
-        assert!(!text.contains("SolidCraft"), "{text}");
+        assert!(!text.contains("GenSolid"), "{text}");
         let header = Header {
             file_name: "f.step".into(),
             time_stamp: "2026-11-12T00:00:00".into(),
@@ -979,7 +979,7 @@ mod tests {
         let text =
             bodies(vec![body("Tight", &tight), body("Loose", &loose), body("Twin", &tight), body("Third", &tight)], &Header::default()).unwrap();
         // Runs of bodies, each in the context of its accuracy, written last run first (the order
-        // SolidCraft's reader meets them in is the reverse); the two tight runs share a context.
+        // GenSolid's reader meets them in is the reverse); the two tight runs share a context.
         let strings = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         assert_eq!(
             solids_by_context(&text),

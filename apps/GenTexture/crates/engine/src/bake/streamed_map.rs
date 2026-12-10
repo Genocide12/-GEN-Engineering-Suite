@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_core::BakedMap;
+use gentexture_core::BakedMap;
 
 /// One finished map of a streamed bake (see [`crate::BakeTask::run_streaming`]).
 #[derive(Clone, Debug)]

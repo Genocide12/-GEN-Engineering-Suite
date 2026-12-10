@@ -1,9 +1,9 @@
 //! Shading of the smart material previews: a dark studio whose soft boxes show in reflections and light the diffuse color
 
 use egui::{Color32, ColorImage};
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::orb_preview::MaterialPreviewPixel;
-use texturecraft_engine::texel::linear_to_srgb;
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_engine::orb_preview::MaterialPreviewPixel;
+use gentexture_engine::texel::linear_to_srgb;
 
 use crate::preview_image::{aces, bumped_normal, height_slope, preview_radius};
 use crate::soft_box::{SoftBox, smoothstep};
@@ -80,7 +80,7 @@ fn diffuse_light(normal: Vec3) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::preview::Sample;
+    use gentexture_engine::preview::Sample;
 
     use super::*;
 

@@ -1,6 +1,6 @@
 use craft_geom::{Affine, PathData, Point, Rect, Shape, SubPath, shapes};
 use serde_json::{Value, json};
-use vectorcraft_doc::Effect;
+use genvector_doc::Effect;
 
 use super::*;
 
@@ -144,7 +144,7 @@ fn geometry_effects_are_deterministic() {
 /// effects that do not reshape it.
 #[test]
 fn nine_slice_painted_effects_are_raster_effects() {
-    for id in vectorcraft_doc::PAINTED_EFFECTS {
+    for id in genvector_doc::PAINTED_EFFECTS {
         assert!(is_raster(id) && !is_geometry(id), "{id}");
     }
 }
@@ -153,7 +153,7 @@ fn nine_slice_painted_effects_are_raster_effects() {
 #[test]
 fn image_overprint_reshaping_effects_are_the_geometry_effects() {
     for id in crate::catalog::catalog_index().keys() {
-        assert_eq!(vectorcraft_doc::overprint::reshapes_only(id), is_geometry(id), "{id}");
+        assert_eq!(genvector_doc::overprint::reshapes_only(id), is_geometry(id), "{id}");
     }
 }
 
@@ -345,7 +345,7 @@ fn stacked_transform_copies_stay_within_the_anchor_budget() {
 fn stacked_transform_copies_stay_within_the_image_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use genvector_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = || {
         Node::new(
@@ -385,7 +385,7 @@ fn stacked_transform_copies_stay_within_the_image_budget() {
 
 /// A 40 × 40 px image placed at (0, 0) at one point a pixel, with id `id`.
 fn warp_test_image(id: u64) -> std::sync::Arc<Node> {
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use genvector_doc::{ImageObject, NodeId};
     let im = ImageObject { key: "k".into(), width: 40, height: 40, xf: Affine::IDENTITY, link: None, placement: Default::default(), pixels: None };
     std::sync::Arc::new(Node::new(NodeId(id), NodeKind::Image(Box::new(im))))
 }
@@ -407,9 +407,9 @@ fn warped_images_stay_within_the_object_budget() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
-    let cost = vectorcraft_doc::live::mesh_warp_cost(crate::reshape::WARP_IMAGE_CELLS);
+    let cost = genvector_doc::live::mesh_warp_cost(crate::reshape::WARP_IMAGE_CELLS);
     let none = std::collections::HashSet::new();
     let k = || std::collections::BTreeSet::from(["k".to_string()]);
     let warp = |art: &mut Node, warps: usize| {
@@ -461,7 +461,7 @@ fn warped_images_keep_document_keys_and_hidden_images_apart() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
     let none = std::collections::HashSet::new();
     let mut warped = crate::reshape::WarpedImages::new();
@@ -479,7 +479,7 @@ fn warped_images_keep_document_keys_and_hidden_images_apart() {
     let square = Arc::new(Node::path(NodeId(4), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default()));
     let mut hidden = (*warp_test_image(5)).clone();
     hidden.visible = false;
-    let mut layer = Node::layer(NodeId(6), "Layer 1", vectorcraft_doc::LayerColor::Preset(0));
+    let mut layer = Node::layer(NodeId(6), "Layer 1", genvector_doc::LayerColor::Preset(0));
     if let Some(children) = layer.children_mut() {
         *children = vec![square, Arc::new(hidden)];
     }
@@ -519,7 +519,7 @@ fn a_distorted_image_left_with_no_area_after_its_warp_keeps_finite_corners() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
     let mut image = (*warp_test_image(2)).clone();
     image.set_image_corners([(10.0, 0.0), (30.0, 0.0), (40.0, 40.0), (0.0, 40.0)].map(|(x, y)| Point::new(x, y))).unwrap();
@@ -550,7 +550,7 @@ fn a_distorted_image_left_with_no_area_after_its_warp_keeps_finite_corners() {
 fn an_image_whose_frame_passes_the_budget_stays_whole() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
     let clipped = || {
         let mut frame = Node::path(NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), Appearance::default());
         if let NodeKind::Path { clipping, .. } = &mut frame.kind {
@@ -571,7 +571,7 @@ fn an_image_whose_frame_passes_the_budget_stays_whole() {
 }
 
 /// The first image under `n` (the first piece of a cut image).
-fn first_image(n: &Node) -> Option<vectorcraft_doc::ImageObject> {
+fn first_image(n: &Node) -> Option<genvector_doc::ImageObject> {
     let mut first = None;
     n.walk(&mut |c| {
         if first.is_none()
@@ -640,7 +640,7 @@ fn effects_after_a_warp_reshape_an_images_frame_and_not_its_pieces() {
     }
 }
 
-/// A warp with no version (VectorCraft's earlier map) bends an image's pixels with that map, as it
+/// A warp with no version (GenVector's earlier map) bends an image's pixels with that map, as it
 /// bends the frame.
 #[test]
 fn an_images_pixels_take_the_map_their_warps_version_names() {
@@ -672,8 +672,8 @@ fn an_images_pixels_take_the_map_their_warps_version_names() {
 fn a_nested_groups_gradient_follows_its_warped_image() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
-    use vectorcraft_doc::{Appearance, AppearanceItem, FillLayer, NodeId};
+    use genvector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+    use genvector_doc::{Appearance, AppearanceItem, FillLayer, NodeId};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let geom = GradientGeom { start: (5.0, 20.0).into(), end: (35.0, 20.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
@@ -714,7 +714,7 @@ fn a_nested_groups_gradient_follows_its_warped_image() {
 fn an_image_under_a_geometry_effect_keeps_its_color_and_smoothing() {
     let mut n = (*warp_test_image(1)).clone();
     n.appearance.effects = vec![fx("distort.roughen", json!({"size": 5, "detail": 10}))];
-    n.extras_mut().colorize = Some(Box::new(vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))));
+    n.extras_mut().colorize = Some(Box::new(genvector_color::Paint::solid(genvector_color::Color::rgb(1.0, 0.0, 0.0))));
     n.extras_mut().colorize_overprint = true;
     n.extras_mut().pixelated = true;
     let art = crate::reshape::reshape(None, &n, None).unwrap();
@@ -745,7 +745,7 @@ fn base64(bytes: &[u8]) -> String {
 /// out, as drawing leaves it out, and the canvas then shows no overlay for it (#3807's review).
 #[test]
 fn an_overlay_is_left_out_with_geometry_past_the_budget() {
-    use vectorcraft_plugins::overlay::{FORMAT, Line, Overlay};
+    use genvector_plugins::overlay::{FORMAT, Line, Overlay};
     const ID: &str = "test.effects.overlay.budget";
     let overlay = Overlay { lines: vec![Line { color: [0, 0, 255, 255], width: 2.0, points: vec![[1.0, 1.0], [9.0, 9.0]] }] };
     // The plug-in answers any path with one of 8 anchors, and shows a line.
@@ -753,7 +753,7 @@ fn an_overlay_is_left_out_with_geometry_past_the_budget() {
     let eight = PathData::single(SubPath::polyline(&corners, true));
     let output = json!({"objects": [{"path": eight}], "overlay": {"format": FORMAT, "data": base64(&overlay.encode())}});
     install_showing(ID, &output);
-    let effects = [fx(&vectorcraft_plugins::effect::effect_id(ID), json!({}))];
+    let effects = [fx(&genvector_plugins::effect::effect_id(ID), json!({}))];
     let square = PathData::single(SubPath::polyline(&[(0.0, 0.0), (9.0, 0.0), (9.0, 9.0), (0.0, 9.0)].map(|(x, y)| Point::new(x, y)), true));
     let (bounds, ctx) = (square.bounds().unwrap(), GeomContext::default());
     let shown = |budget: Budget| {
@@ -768,15 +768,15 @@ fn an_overlay_is_left_out_with_geometry_past_the_budget() {
     let tight = Budget { anchors: 4, lines: usize::MAX };
     assert_eq!(within(&effects, &square, tight), square, "drawing leaves the geometry out");
     assert_eq!(shown(tight), (Some(square.clone()), vec![]), "and the canvas shows no overlay for it");
-    vectorcraft_plugins::registry::remove(ID);
+    genvector_plugins::registry::remove(ID);
 }
 
 /// Installs live-effect plug-in `id` at the level that shows overlays, answering any run with
 /// `output`.
 fn install_showing(id: &str, output: &Value) {
-    let manifest = vectorcraft_plugins::wat::showing_effect(id);
-    let module = wat::parse_str(vectorcraft_plugins::wat::returning(&manifest, &output.to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    let manifest = genvector_plugins::wat::showing_effect(id);
+    let module = wat::parse_str(genvector_plugins::wat::returning(&manifest, &output.to_string())).unwrap();
+    genvector_plugins::registry::install_bytes(&module).unwrap();
 }
 
 /// While a plug-in's result isn't in its cache, looking for an object's overlays again (when the
@@ -784,11 +784,11 @@ fn install_showing(id: &str, output: &Value) {
 /// result comes from the object's steps. Without them it runs on every look (#3807's review).
 #[test]
 fn looking_again_repeats_only_the_plug_in_lookup() {
-    use vectorcraft_plugins::overlay::{FORMAT, Line, Overlay};
+    use genvector_plugins::overlay::{FORMAT, Line, Overlay};
     const ID: &str = "test.effects.overlay.steps";
     let overlay = Overlay { lines: vec![Line { color: [0, 0, 255, 255], width: 0.0, points: vec![[1.0, 1.0], [9.0, 9.0]] }] };
     install_showing(ID, &json!({"overlay": {"format": FORMAT, "data": base64(&overlay.encode())}}));
-    let effects = [fx("path.offsetPath", json!({"offset": 4.0, "joins": "round"})), fx(&vectorcraft_plugins::effect::effect_id(ID), json!({}))];
+    let effects = [fx("path.offsetPath", json!({"offset": 4.0, "joins": "round"})), fx(&genvector_plugins::effect::effect_id(ID), json!({}))];
     let square = shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0));
     let (bounds, ctx) = (square.bounds().unwrap(), GeomContext::default());
     let offsets = || crate::geometry::OFFSET_SUBPATHS.with(std::cell::Cell::get);
@@ -813,7 +813,7 @@ fn looking_again_repeats_only_the_plug_in_lookup() {
     // A look without the object's steps offsets the square again.
     assert_eq!(look(&mut Steps::default()), (true, 1));
     assert!(offsets() > drawn);
-    vectorcraft_plugins::registry::remove(ID);
+    genvector_plugins::registry::remove(ID);
 }
 
 /// What `effects` make of `path` within `budget`.
@@ -905,7 +905,7 @@ fn a_path_past_the_anchor_budget_still_takes_effects() {
 fn stacked_effects_on_art_stay_within_the_anchor_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use genvector_doc::NodeId;
     let id = NodeId(9);
     let leaf = |x: f64| Arc::new(Node::path(id, shapes::rectangle(Rect::new(x, 0.0, x + 100.0, 100.0)), Appearance::default()));
     let mut art = Node::group(id, (0..10).map(|k| leaf(k as f64 * 120.0)).collect());
@@ -929,10 +929,10 @@ fn stacked_effects_on_art_stay_within_the_anchor_budget() {
 fn art_past_the_budget_keeps_its_own_gradients_in_place() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use genvector_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let id = NodeId(9);
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    let stops = vec![GradientStop::new(0.0, genvector_color::Color::BLACK), GradientStop::new(1.0, genvector_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let circle = || Arc::new(Node::path(id, shapes::ellipse(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::default()));
@@ -979,9 +979,9 @@ fn art_past_the_budget_keeps_its_own_gradients_in_place() {
 fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_move() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use genvector_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
+    let stops = vec![GradientStop::new(0.0, genvector_color::Color::BLACK), GradientStop::new(1.0, genvector_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let end = |ap: &Appearance| match ap.fill_paint() {
@@ -1028,9 +1028,9 @@ fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_move() {
 fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_follow_a_warp() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use genvector_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
+    let stops = vec![GradientStop::new(0.0, genvector_color::Color::BLACK), GradientStop::new(1.0, genvector_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let ends = |ap: &Appearance| match ap.fill_paint() {
@@ -1088,8 +1088,8 @@ fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_follow_a_warp
 fn edited_freeform_points_follow_a_warp() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use genvector_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
+    use genvector_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let mut ramp = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Gradient::default() });
     let pt = |x: f64, c| FreeformPoint::new(Point::new(x, 50.0), c);
     ramp.set_freeform(Freeform { points: vec![pt(0.0, Color::BLACK), pt(100.0, Color::WHITE)], ..Default::default() });
@@ -1130,8 +1130,8 @@ fn edited_freeform_points_follow_a_warp() {
 fn edited_freeform_points_follow_a_transform_effect_and_free_distort() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use genvector_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
+    use genvector_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let mut ramp = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Gradient::default() });
     let pt = |x: f64, c| FreeformPoint::new(Point::new(x, 50.0), c);
     ramp.set_freeform(Freeform { points: vec![pt(0.0, Color::BLACK), pt(100.0, Color::WHITE)], ..Default::default() });
@@ -1216,7 +1216,7 @@ fn transform_copies_before_offset_path_evaluates_without_ram_spike() {
 #[test]
 fn reshape_leaves_within_optimizes_transform_before_terminal_offset_path() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeId};
+    use genvector_doc::{Appearance, Node, NodeId};
 
     let id = NodeId(10);
     let leaf = |x: f64| Arc::new(Node::path(id, shapes::rectangle(Rect::new(x, 0.0, x + 20.0, 20.0)), Appearance::default()));
@@ -1241,7 +1241,7 @@ fn reshape_leaves_within_optimizes_transform_before_terminal_offset_path() {
 #[test]
 fn reshape_leaves_within_preserves_order_when_not_terminal_or_not_style_safe() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind};
+    use genvector_doc::{Appearance, Node, NodeId, NodeKind};
 
     let id = NodeId(11);
     // 1. EvenOdd fill rule: preserving order causes Transform copies to union in Offset Path into 1 subpath.
@@ -1298,7 +1298,7 @@ fn transform_copies_stop_before_they_overflow() {
 fn transform_on_a_group_moves_and_copies_its_images() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
+    use genvector_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
     let id = NodeId(9);
     let sq = Node::path(id, square(), Appearance::default());
     let image = Node::new(
@@ -1351,7 +1351,7 @@ fn transform_on_a_group_moves_and_copies_its_images() {
 fn transform_on_a_group_moves_and_copies_its_symbol_instances() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind};
+    use genvector_doc::{Appearance, Node, NodeId, NodeKind};
     let id = NodeId(9);
     let instance = || Node::new(id, NodeKind::SymbolInstance { symbol: "s".into(), xf: Affine::translate((5.0, 40.0)) });
     let xs = |art: &Node| {
@@ -1374,7 +1374,7 @@ fn transform_on_a_group_moves_and_copies_its_symbol_instances() {
 fn images_and_symbol_instances_share_the_copy_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use genvector_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = Node::new(
         id,
@@ -1404,7 +1404,7 @@ fn images_and_symbol_instances_share_the_copy_budget() {
 fn transform_copies_of_images_stop_at_the_reach_limit() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use genvector_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = Node::new(
         id,
@@ -1673,7 +1673,7 @@ fn offset_path_grows_and_shrinks() {
 
 #[test]
 fn outline_stroke_uses_context_stroke() {
-    let st = vectorcraft_doc::StrokeLayer::new(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), 10.0);
+    let st = genvector_doc::StrokeLayer::new(genvector_color::Paint::solid(genvector_color::Color::BLACK), 10.0);
     let ctx = GeomContext { stroke: Some(&st), ..Default::default() };
     let out = apply_geometry_with(&[fx("path.outlineStroke", json!({}))], &square(), Rect::new(0.0, 0.0, 100.0, 100.0), &ctx);
     let b = out.bounds().unwrap();
@@ -1703,8 +1703,8 @@ fn outline_object_is_a_geometry_effect_that_keeps_the_path() {
 fn outline_object_turns_an_instances_art_with_its_box() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::orient::transformed_angle;
-    use vectorcraft_doc::{Appearance, Document, NodeId, Symbol};
+    use genvector_doc::orient::transformed_angle;
+    use genvector_doc::{Appearance, Document, NodeId, Symbol};
     let mut d = Document::new(500.0, 500.0);
     d.symbols.push(Symbol { dynamic: false, name: "s".into(), art: Arc::new(Node::path(NodeId(0), square(), Appearance::default())) });
     let xf = Affine::translate((200.0, 100.0)) * Affine::rotate(0.35);
@@ -2069,7 +2069,7 @@ fn raster_effects_parse_and_outset() {
     assert_eq!(r.len(), 5);
     match &r[0] {
         RasterFx::DropShadow { mode, opacity, dx, dy, blur, color, darkness } => {
-            assert_eq!(*mode, vectorcraft_doc::color::BlendMode::Multiply);
+            assert_eq!(*mode, genvector_doc::color::BlendMode::Multiply);
             assert!(close(*opacity as f64, 0.5, 1e-6));
             assert_eq!((*dx, *dy, *blur), (10.0, -4.0, 6.0));
             assert_eq!(color.to_rgb(), [1.0, 0.0, 0.0]);
@@ -2143,7 +2143,7 @@ fn rasterize_compose_leaves_the_raster_alone_when_the_sizes_do_not_fit() {
 
 #[test]
 fn blend_mode_names() {
-    use vectorcraft_doc::color::BlendMode;
+    use genvector_doc::color::BlendMode;
     assert_eq!(raster::blend_mode("Color-Burn"), BlendMode::ColorBurn);
     assert_eq!(raster::blend_mode("screen"), BlendMode::Screen);
     assert_eq!(raster::blend_mode("???"), BlendMode::Normal);
@@ -2169,7 +2169,7 @@ fn bad_params_fall_back_to_defaults() {
 #[test]
 fn a_repeat_of_a_symbol_whose_art_is_a_repeat_shares_the_instance_budget() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Document, NodeId, RepeatKind, RepeatSpec, Symbol};
+    use genvector_doc::{Document, NodeId, RepeatKind, RepeatSpec, Symbol};
     let unit = || {
         Arc::new(Node::path(
             NodeId(0),

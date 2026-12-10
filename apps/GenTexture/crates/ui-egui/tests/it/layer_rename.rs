@@ -5,25 +5,25 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
-fn harness() -> (Harness<'static, TextureCraftApp>, u64) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> (Harness<'static, GenTextureApp>, u64) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
     let layer = h.state().session.selected_layer().unwrap().0;
     (h, layer)
 }
 
-fn name(h: &Harness<'_, TextureCraftApp>, layer: u64) -> String {
+fn name(h: &Harness<'_, GenTextureApp>, layer: u64) -> String {
     h.state().session.doc.project.layers.values().find(|l| l.id.0 == layer).unwrap().name.clone()
 }
 
 /// Open the editor on `layer`, select its text and type `text`.
-fn start(h: &mut Harness<'_, TextureCraftApp>, layer: u64, text: &str) {
+fn start(h: &mut Harness<'_, GenTextureApp>, layer: u64, text: &str) {
     h.state_mut().ui.rename = Some((layer, name(h, layer)));
     h.run_steps(3);
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);

@@ -11,9 +11,9 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Rect};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::appearance::{AppearanceItem, FillLayer, LineCap, LineJoin, StrokeLayer};
-use vectorcraft_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::appearance::{AppearanceItem, FillLayer, LineCap, LineJoin, StrokeLayer};
+use genvector_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
 
 use super::buildcmds::TRACE_NAME;
 use super::edit::selected_roots;
@@ -175,7 +175,7 @@ fn generated(n: &Node) -> bool {
         || e.dimension.is_some()
         || e.flare.is_some()
         || e.compound_shape
-        || vectorcraft_tools::builder::is_live_paint(n)
+        || genvector_tools::builder::is_live_paint(n)
 }
 
 const NO_SOURCE: &str = "select one image or an unexpanded Image Trace object";
@@ -571,7 +571,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     // the image, its own or a group's around it, shows it away from its placement, which the
     // results are placed by.
     let ancestry = st.doc.ancestry(source).ok_or_else(stale)?;
-    let moves = |id: &NodeId| st.doc.node(*id).is_some_and(|n| !n.is_layer() && vectorcraft_render::effects::has_geometry(&n.appearance.effects));
+    let moves = |id: &NodeId| st.doc.node(*id).is_some_and(|n| !n.is_layer() && genvector_render::effects::has_geometry(&n.appearance.effects));
     if ancestry.iter().any(moves) {
         return Err(bad(C, "the image or a group around it has effects that move or reshape it, so the results would not go beside it"));
     }
@@ -664,7 +664,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
             Some(w) => Some(b.intersect(w)).filter(|i| i.width() > 0.0 && i.height() > 0.0),
             None => Some(b),
         };
-        let painted = || vectorcraft_render::painted_bounds_with(&symbols, node).and_then(cut);
+        let painted = || genvector_render::painted_bounds_with(&symbols, node).and_then(cut);
         if node.id == source {
             obstacles.extend(painted());
             continue;
@@ -679,7 +679,7 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
             if clips && let Some(path) = node.children().into_iter().flatten().next() {
                 let paint = path.clip_paint();
                 for part in [paint.fill, paint.stroke].into_iter().flatten() {
-                    if let Some(b) = vectorcraft_render::painted_bounds_with(&symbols, &part).and_then(cut) {
+                    if let Some(b) = genvector_render::painted_bounds_with(&symbols, &part).and_then(cut) {
                         obstacles.push(b);
                     }
                 }

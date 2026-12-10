@@ -3,8 +3,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::dialogs::{MenuInput, SIMPLIFY_DEFAULT, simplify_tolerance};
@@ -81,7 +81,7 @@ fn wavy_vector(s: &mut Session) -> NodeId {
 }
 
 fn points(s: &Session, id: NodeId) -> usize {
-    let figcraft_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
+    let genfig_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
     network.vertices.len()
 }
 

@@ -1,11 +1,11 @@
-use super::{Dialog, LightcraftApp, Value, json};
+use super::{Dialog, GenLightApp, Value, json};
 
 /// The Delete key in an album: a normal album loses the selected photos (`album.removePhotos`),
 /// which stay in the library and their folder; a smart album keeps them (its rules decide) and
 /// says so. True when the key was handled here, false outside albums (then it deletes the photos
 /// from the library). Photo ▸ Delete Photo still deletes from the library everywhere.
-pub fn delete_in_album(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
-    let lightcraft_engine::LibrarySource::Album(aid) = app.session.source else { return false };
+pub fn delete_in_album(app: &mut GenLightApp, ctx: &egui::Context) -> bool {
+    let genlight_engine::LibrarySource::Album(aid) = app.session.source else { return false };
     let Some(album) = app.session.catalog.album(aid) else { return false };
     if album.is_smart() {
         app.toast(ctx, crate::i18n::tr("Smart albums update automatically: change their rules, or use Photo → Delete Photo"));
@@ -29,7 +29,7 @@ pub fn delete_in_album(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
 /// With Settings → General → "Confirm before deleting" on, open the confirmation dialog instead
 /// of deleting; true when it did (the dialog's OK runs `photo.delete`). The dialog counts the
 /// selected photos that are not in Recently Deleted already, the ones that move.
-pub fn confirm_delete(app: &mut LightcraftApp) -> bool {
+pub fn confirm_delete(app: &mut GenLightApp) -> bool {
     if !app.ui.settings.confirm_delete {
         return false;
     }
@@ -54,7 +54,7 @@ pub fn reveal_label() -> &'static str {
 
 /// Help ▸ Open Log Folder: reveal the host's log file in the system file manager, so it can be
 /// attached to a report without hunting for the settings folder (#260).
-pub(super) fn open_log_folder(app: &mut LightcraftApp) -> Result<Value, String> {
+pub(super) fn open_log_folder(app: &mut GenLightApp) -> Result<Value, String> {
     let path = app.services.log_file.clone().ok_or("this session keeps no log file")?;
     if reveal_path(app, &path)? {
         return Ok(json!({"path": path, "background": true}));
@@ -66,7 +66,7 @@ pub(super) fn open_log_folder(app: &mut LightcraftApp) -> Result<Value, String> 
 /// Manager): on a worker thread where the host has `reveal_many` (Linux, whose D-Bus call and
 /// fallback opener can take seconds), else with `reveal` in place. `Ok(true)` when it runs in
 /// the background, so it has only started; its error is then a toast.
-pub fn reveal_path(app: &mut LightcraftApp, path: &str) -> Result<bool, String> {
+pub fn reveal_path(app: &mut GenLightApp, path: &str) -> Result<bool, String> {
     if let Some(reveal) = app.services.reveal_many.clone() {
         reveal_in_background(app, reveal, vec![path.to_string()])?;
         return Ok(true);
@@ -80,7 +80,7 @@ pub fn reveal_path(app: &mut LightcraftApp, path: &str) -> Result<bool, String> 
 /// seconds; review on #4653). When it ends, its error is toasted, and so is a fallback that
 /// opened one folder while other paths are elsewhere. The command's own result only means the
 /// reveal was started.
-fn reveal_in_background(app: &mut LightcraftApp, reveal: crate::services::RevealManyFn, paths: Vec<String>) -> Result<(), String> {
+fn reveal_in_background(app: &mut GenLightApp, reveal: crate::services::RevealManyFn, paths: Vec<String>) -> Result<(), String> {
     crate::tasks::spawn(
         app,
         "Show in File Manager",
@@ -117,14 +117,14 @@ fn partial_reveal_text(folder: &str, missed: usize) -> String {
 /// how many photos in other folders aren't shown. Elsewhere one photo is revealed (macOS
 /// `open -R`, Windows `explorer /select`): the active photo when it is among the targets, else
 /// the first listed.
-pub(super) fn show_in_finder(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+pub(super) fn show_in_finder(app: &mut GenLightApp, p: &Value) -> Result<Value, String> {
     let ids = app.session.targets(p).map_err(|e| e.to_string())?;
     if ids.is_empty() {
         return Err("no photo selected".into());
     }
     let mut paths = Vec::new();
     for id in &ids {
-        if let Some(lightcraft_engine::catalog::Source::File { path }) = app.session.catalog.photo(*id).map(|photo| photo.source.clone()) {
+        if let Some(genlight_engine::catalog::Source::File { path }) = app.session.catalog.photo(*id).map(|photo| photo.source.clone()) {
             paths.push(path);
         }
     }
@@ -148,10 +148,10 @@ pub(super) fn show_in_finder(app: &mut LightcraftApp, p: &Value) -> Result<Value
 }
 
 /// The active photo's file path, if it has one.
-fn active_file_path(app: &LightcraftApp) -> Option<String> {
+fn active_file_path(app: &GenLightApp) -> Option<String> {
     let photo = app.session.active().and_then(|id| app.session.catalog.photo(id))?;
     match &photo.source {
-        lightcraft_engine::catalog::Source::File { path } => Some(path.clone()),
+        genlight_engine::catalog::Source::File { path } => Some(path.clone()),
         _ => None,
     }
 }
@@ -159,17 +159,17 @@ fn active_file_path(app: &LightcraftApp) -> Option<String> {
 /// The folder the active photo was imported from, as the sidebar's Folders section counts it (a
 /// photo straight in a disk's root is in the root). `None` for a demo scene, a photo only browsed
 /// in Local or in Recently Deleted, and one on the startup disk's root, which has no row to show.
-fn photo_folder(app: &LightcraftApp, id: Option<lightcraft_catalog::PhotoId>) -> Option<String> {
+fn photo_folder(app: &GenLightApp, id: Option<genlight_catalog::PhotoId>) -> Option<String> {
     let photo = id.or_else(|| app.session.active()).and_then(|id| app.session.catalog.photo(id)).filter(|p| p.in_library())?;
-    let lightcraft_engine::catalog::Source::File { path } = &photo.source else { return None };
+    let genlight_engine::catalog::Source::File { path } = &photo.source else { return None };
     let dir = path.rfind(['/', '\\']).and_then(|i| path.get(..i.max(1)))?;
-    (!lightcraft_catalog::folders::is_startup_disk(dir)).then(|| dir.to_string())
+    (!genlight_catalog::folders::is_startup_disk(dir)).then(|| dir.to_string())
 }
 
 /// Whether Show in Folders has a row to show for photo `id` (the active one when `None`): its
 /// folder must be a row of the tree, which stops `MAX_DEPTH` levels down. With no fresh tree to
 /// look in, the folder alone decides, and the command still checks.
-pub fn show_in_folders_enabled(app: &LightcraftApp, id: Option<lightcraft_catalog::PhotoId>) -> bool {
+pub fn show_in_folders_enabled(app: &GenLightApp, id: Option<genlight_catalog::PhotoId>) -> bool {
     let Some(dir) = photo_folder(app, id) else { return false };
     app.caches.folder_tree_if_fresh(&app.session.catalog).is_none_or(|tree| crate::panels::left::folder_row_of(&tree, &dir).is_some())
 }
@@ -178,7 +178,7 @@ pub fn show_in_folders_enabled(app: &LightcraftApp, id: Option<lightcraft_catalo
 /// (the active one when `None`; the grid's menu passes the photo right-clicked) as a click on its
 /// row in the sidebar's Folders section does, and bring the row into view: the sidebar, the
 /// section and the folders above it open, and it scrolls there (`reveal_folder`).
-pub(super) fn show_in_folders(app: &mut LightcraftApp, id: Option<lightcraft_catalog::PhotoId>) -> Result<Value, String> {
+pub(super) fn show_in_folders(app: &mut GenLightApp, id: Option<genlight_catalog::PhotoId>) -> Result<Value, String> {
     let dir = photo_folder(app, id).ok_or("this photo is not in a folder of the library")?;
     let tree = app.caches.folder_tree(&app.session.catalog);
     // the row's own spelling (forward slashes): what its click hands `library.source`, and its id
@@ -191,19 +191,19 @@ pub(super) fn show_in_folders(app: &mut LightcraftApp, id: Option<lightcraft_cat
 
 /// Photo ▸ Edit In: render a copy of each selected photo with its edits (stacked on its original)
 /// as Settings ▸ External Editing asks for that editor, then open them there. `p` may override the
-/// file (`format`, `colorSpace`, `bitDepth`) and the editor (`app`). PhotoCraft is checked first,
+/// file (`format`, `colorSpace`, `bitDepth`) and the editor (`app`). GenPhoto is checked first,
 /// so a missing editor leaves no copy behind. Once the copies exist, an editor that won't open them
 /// is reported in the result's `failed` (and a toast), not as an error.
-pub(super) fn edit_in(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photocraft: bool) -> Result<Value, String> {
+pub(super) fn edit_in(app: &mut GenLightApp, ctx: &egui::Context, p: &Value, genphoto: bool) -> Result<Value, String> {
     // every way in (menu, shortcut, context menu, the control channel) says why nothing opened
-    edit_in_inner(app, ctx, p, photocraft).inspect_err(|e| app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = e)))
+    edit_in_inner(app, ctx, p, genphoto).inspect_err(|e| app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = e)))
 }
 
-fn edit_in_inner(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photocraft: bool) -> Result<Value, String> {
+fn edit_in_inner(app: &mut GenLightApp, ctx: &egui::Context, p: &Value, genphoto: bool) -> Result<Value, String> {
     let settings = &app.ui.settings;
-    let (file, configured) = if photocraft {
-        let path = settings.photocraft_path.trim();
-        (settings.photocraft_file, if path.is_empty() { crate::state::PHOTOCRAFT.to_string() } else { path.to_string() })
+    let (file, configured) = if genphoto {
+        let path = settings.genphoto_path.trim();
+        (settings.genphoto_file, if path.is_empty() { crate::state::GENPHOTO.to_string() } else { path.to_string() })
     } else {
         (settings.external_file, settings.external_editor.clone())
     };
@@ -228,9 +228,9 @@ fn edit_in_inner(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photoc
         if let Some(id) = id {
             app.ui.external_edits.push(*id);
         }
-        // the copy is LightCraft's own render, but it goes through the same gate as any other
+        // the copy is GenLight's own render, but it goes through the same gate as any other
         // path handed to the system opener (#2135)
-        match lightcraft_engine::open_path::openable(path, "") {
+        match genlight_engine::open_path::openable(path, "") {
             Err(e) => failed = Some(e),
             Ok(absolute) => {
                 if let Some(Err(e)) = app.services.open_with.as_mut().map(|f| f(&absolute, &editor)) {
@@ -267,7 +267,7 @@ const MAX_ORIGINALS: usize = 50;
 /// set in Settings ▸ External Editing, e.g. a raw developer. `p` may give `ids` and the editor
 /// (`app`). Demo photos and missing files are skipped and listed; when no photo has a file to
 /// open, it fails saying why.
-pub(super) fn open_original_in(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value) -> Result<Value, String> {
+pub(super) fn open_original_in(app: &mut GenLightApp, ctx: &egui::Context, p: &Value) -> Result<Value, String> {
     let r = open_originals(app, p);
     if let Err(e) = &r {
         app.toast(ctx, e.clone());
@@ -285,7 +285,7 @@ pub(super) fn open_original_in(app: &mut LightcraftApp, ctx: &egui::Context, p: 
     Ok(r)
 }
 
-fn open_originals(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+fn open_originals(app: &mut GenLightApp, p: &Value) -> Result<Value, String> {
     let mut ids = app.session.targets(p).map_err(|e| e.to_string())?;
     ids.dedup();
     if ids.is_empty() {
@@ -297,10 +297,10 @@ fn open_originals(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
     let mut files = Vec::new();
     let mut skipped = Vec::new();
     for id in ids {
-        // the path may come from an imported catalog: only a photo file LightCraft reads is
+        // the path may come from an imported catalog: only a photo file GenLight reads is
         // handed to the opener, never a program (#2135)
         match app.session.catalog.photo(id).map(|ph| (ph.file_name.clone(), ph.source.clone())) {
-            Some((name, lightcraft_engine::catalog::Source::File { path })) => match lightcraft_engine::open_path::openable(&path, &name) {
+            Some((name, genlight_engine::catalog::Source::File { path })) => match genlight_engine::open_path::openable(&path, &name) {
                 Ok(absolute) => files.push((id, absolute)),
                 Err(reason) => skipped.push(json!({"id": id.0, "reason": reason})),
             },

@@ -1,7 +1,7 @@
 //! #17765: a light-pressure computed Pencil retains an opaque minimum footprint.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_raster::Surface;
 
 use crate::dynamics::{StepInput, base_diameter};
 use crate::tile::GrayTile;

@@ -39,9 +39,9 @@ use std::str::FromStr;
 use craft_geom::kurbo::ParamCurveArclen;
 use craft_geom::{Affine, BezPath, PathData, Point, Rect};
 use craft_svg::tree::usvg::roxmltree;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{CharStyle, Dash, Justify, LineCap, LineJoin, ParaDirection, ParaStyle, StrokeLayer, TextKind, TextObject, TextRun};
-use vectorcraft_text::{FontDb, PositionedGlyph, TextLayout, spacing_scale};
+use genvector_color::{Color, Paint};
+use genvector_doc::{CharStyle, Dash, Justify, LineCap, LineJoin, ParaDirection, ParaStyle, StrokeLayer, TextKind, TextObject, TextRun};
+use genvector_text::{FontDb, PositionedGlyph, TextLayout, spacing_scale};
 
 use super::css::{Styles, XNode};
 use super::{DEFAULT_FONT_SIZE, PT_PER_IN, href, vector_effect};
@@ -238,10 +238,10 @@ impl TextSlots {
             return Some(bp.clone());
         }
         let t = self.texts.get(i)?;
-        let mut bp = vectorcraft_text::layout(FontDb::global(), &t.obj).to_bezpath();
+        let mut bp = genvector_text::layout(FontDb::global(), &t.obj).to_bezpath();
         // The other objects of a split text, in the first one's text space.
         for (o, _) in &t.rest {
-            let mut more = vectorcraft_text::layout(FontDb::global(), o).to_bezpath();
+            let mut more = genvector_text::layout(FontDb::global(), o).to_bezpath();
             more.apply_affine(t.obj.xf.inverse() * o.xf);
             bp.extend(more.elements().iter().copied());
         }
@@ -260,7 +260,7 @@ pub(super) fn prepare<'s>(
     dpi: f64,
     warnings: &mut Vec<String>,
 ) -> (Cow<'s, str>, TextSlots) {
-    let mut prefix = String::from("vectorcraft-text-");
+    let mut prefix = String::from("genvector-text-");
     while xml.descendants().any(|n| n.attribute("id").is_some_and(|id| id.starts_with(&prefix))) {
         prefix.insert(0, '_');
     }
@@ -1171,7 +1171,7 @@ impl Ctx {
                 continue;
             };
             // Past the largest coordinate, the characters would only be out of reach.
-            let want = want.min(vectorcraft_doc::MAX_COORD);
+            let want = want.min(genvector_doc::MAX_COORD);
             let Some(part) = cells.get_mut(r.start.min(n)..r.end.min(n)) else { continue };
             let Some(gaps) = part.len().checked_sub(1) else { continue };
             let stretch = el.attribute("lengthAdjust").map(str::trim) == Some("spacingAndGlyphs");
@@ -1554,7 +1554,7 @@ impl Ctx {
                         }
                         _ => o / len,
                     };
-                    Some(if share.is_infinite() { vectorcraft_doc::PATH_LEAD_MAX.copysign(share) } else { share })
+                    Some(if share.is_infinite() { genvector_doc::PATH_LEAD_MAX.copysign(share) } else { share })
                 })
                 .unwrap_or(0.0);
             let width = if anchor > 0.0 { advance(&point_text(&cells)) } else { 0.0 };
@@ -1574,7 +1574,7 @@ impl Ctx {
                 if wraps {
                     wrap(s)
                 } else if open {
-                    s.clamp(-vectorcraft_doc::PATH_LEAD_MAX, 1.0)
+                    s.clamp(-genvector_doc::PATH_LEAD_MAX, 1.0)
                 } else {
                     s.clamp(0.0, 1.0)
                 }
@@ -2055,8 +2055,8 @@ fn lines(
 
 /// Centred and right-aligned lines of point type `obj` where a reader draws them. `text-anchor`
 /// aligns a line's advance, which ends after the letter spacing of its last character (SVG
-/// export anchors lines so); VectorCraft aligns a line without that tracking
-/// ([`vectorcraft_text::LineInfo::trailing`]). Each such line moves back by its share of it: the
+/// export anchors lines so); GenVector aligns a line without that tracking
+/// ([`genvector_text::LineInfo::trailing`]). Each such line moves back by its share of it: the
 /// type moves when every line moves alike, otherwise each paragraph's right indent takes the
 /// tracking (a line of imported point type is a paragraph). A right-to-left paragraph's lines
 /// keep all their tracking in the layout (`trailing` is 0), so they stay where they are and their
@@ -2110,7 +2110,7 @@ fn keep_reader_anchors(obj: &mut TextObject) {
 fn pin_direction(obj: &mut TextObject, rtl: bool) {
     if rtl {
         obj.edit_paras(None, |pa| pa.direction = Some(ParaDirection::RightToLeft));
-    } else if obj.plain_text().split('\n').any(|p| vectorcraft_text::paragraph_is_rtl(p, None)) {
+    } else if obj.plain_text().split('\n').any(|p| genvector_text::paragraph_is_rtl(p, None)) {
         obj.edit_paras(None, |pa| pa.direction = Some(ParaDirection::LeftToRight));
     }
 }
@@ -2132,11 +2132,11 @@ fn pin_first_strong(obj: &mut TextObject) {
 /// none. Paragraph separators count as spaces, so all of `text` is searched.
 fn text_first_strong_rtl(text: &str) -> Option<bool> {
     let line: String = text.chars().map(|c| if matches!(c, '\n' | '\r' | '\u{1C}'..='\u{1E}' | '\u{85}' | '\u{2029}') { ' ' } else { c }).collect();
-    if vectorcraft_text::paragraph_is_rtl(&line, None) {
+    if genvector_text::paragraph_is_rtl(&line, None) {
         return Some(true);
     }
     // Without a strong character of its own, a right-to-left letter after it is the first one.
-    (!vectorcraft_text::paragraph_is_rtl(&format!("{line}\u{5D0}"), None)).then_some(false)
+    (!genvector_text::paragraph_is_rtl(&format!("{line}\u{5D0}"), None)).then_some(false)
 }
 
 /// The first strong characters (UAX #9 P2) of the elements of one `<text>`, found for each element
@@ -2201,7 +2201,7 @@ fn point_text(cells: &[Cell]) -> TextObject {
 }
 
 fn measure(t: &TextObject) -> TextLayout {
-    vectorcraft_text::layout(FontDb::global(), t)
+    genvector_text::layout(FontDb::global(), t)
 }
 
 /// Total advance of a laid-out single line.

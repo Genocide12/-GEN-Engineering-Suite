@@ -1,4 +1,4 @@
-//! SoundCraft video: open a movie (MP4 / QuickTime MOV) from bytes, report its picture format, and
+//! GenSound video: open a movie (MP4 / QuickTime MOV) from bytes, report its picture format, and
 //! decode the frame at a time to RGBA for the Video window and the Video track's thumbnails.
 //!
 //! - [`Movie::open`] (bytes) / [`Movie::open_source`] (any random-access [`ByteSource`]).
@@ -16,7 +16,7 @@
 //!
 //! [`bitstream`] and [`isobmff`] are re-exports of `craft_media` from craft-libs. H.264 and ProRes
 //! are re-exports of the shared `craft_video` decoders. [`Movie`], Motion JPEG decoding, pixel
-//! conversion and frame caches are SoundCraft's own.
+//! conversion and frame caches are GenSound's own.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 // Codec code indexes fixed-size blocks; index loops read more clearly than iterator chains there.
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments)]

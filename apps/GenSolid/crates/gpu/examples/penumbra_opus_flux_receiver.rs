@@ -1,8 +1,8 @@
 //! Native Penumbra receiver render of independently traced directional flux.
 use serde_json::json;
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
@@ -38,7 +38,7 @@ fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: ProductScene, r: &Ima
     Ok(())
 }
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let argv: Vec<_> = std::env::args_os().collect();
     if argv.len() != 3 {
         return Err("usage: receiver FLUX_DIRECTORY NEW_OUTPUT_DIRECTORY".into());

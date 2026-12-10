@@ -16,7 +16,7 @@ use std::sync::Arc;
 use craft_geom::{Point, Rect};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Artboard, Background, ColorMode, CompositeFont, DEFAULT_GRAPHIC_STYLE, Document, GraphicStyle, LayerColor, Node, Unit};
+use genvector_doc::{Artboard, Background, ColorMode, CompositeFont, DEFAULT_GRAPHIC_STYLE, Document, GraphicStyle, LayerColor, Node, Unit};
 
 use super::{CommandSpec, Result, Session, always, bad, clock_date, cmd, date_param, has_doc, str_param, switch_or, text_param};
 
@@ -81,7 +81,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Use Profile Defaults",
             [],
             None,
-            "{name: a built-in category of file.newPresets (not Recent or Saved)} give the active document the default fill and stroke and the default font of the category's New Document profile (VectorCraft's own command, File › Use Profile Defaults › <category>; a category without a profile file gives the shipped ones): the document's Default Graphic Style takes the fills, strokes, effects and transparency of the profile's, and its [Normal Character Style] the profile's attributes (a composite font of the profile they name replaces the document's of that name, as type.compositeFonts.import does), the profile's colors converted to the document's color mode, with the swatches, patterns, symbols and brushes they paint with, in one undo step (none when applying the profile leaves the document unchanged). As Redefine Graphic Style and Redefine Character Style do, objects still linked to the Default Graphic Style and type in [Normal Character Style] take the new definitions and keep their overrides. New art then starts as paint.default gives it (see appearance.newArt), and new type in the profile's [Normal Character Style]. An error when the profile's file can't be read, its [Normal Character Style] has attributes charStyle.new does not take, or the composite font it names can't join the document's (as type.compositeFonts.set checks them) → {name, changed: whether the document changed, warnings?: [text] (a color profile or font the profile's file carries that can't be used)}",
+            "{name: a built-in category of file.newPresets (not Recent or Saved)} give the active document the default fill and stroke and the default font of the category's New Document profile (GenVector's own command, File › Use Profile Defaults › <category>; a category without a profile file gives the shipped ones): the document's Default Graphic Style takes the fills, strokes, effects and transparency of the profile's, and its [Normal Character Style] the profile's attributes (a composite font of the profile they name replaces the document's of that name, as type.compositeFonts.import does), the profile's colors converted to the document's color mode, with the swatches, patterns, symbols and brushes they paint with, in one undo step (none when applying the profile leaves the document unchanged). As Redefine Graphic Style and Redefine Character Style do, objects still linked to the Default Graphic Style and type in [Normal Character Style] take the new definitions and keep their overrides. New art then starts as paint.default gives it (see appearance.newArt), and new type in the profile's [Normal Character Style]. An error when the profile's file can't be read, its [Normal Character Style] has attributes charStyle.new does not take, or the composite font it names can't join the document's (as type.compositeFonts.set checks them) → {name, changed: whether the document changed, warnings?: [text] (a color profile or font the profile's file carries that can't be used)}",
             has_doc,
             apply_defaults
         ),
@@ -200,7 +200,7 @@ pub struct DocSettings {
     #[serde(deserialize_with = "de_ppi")]
     pub raster_effects_ppi: f64,
     pub preview_mode: PreviewMode,
-    /// Align New Objects to Pixel Grid ([`vectorcraft_doc::DocSetup::align_new_objects_to_pixel_grid`]):
+    /// Align New Objects to Pixel Grid ([`genvector_doc::DocSetup::align_new_objects_to_pixel_grid`]):
     /// on in the Mobile and Web presets, off in the others and in a saved or Recent preset from
     /// before it. Changing the units from pixels to other units turns it off ([`Self::set_units`]).
     pub align_new_objects_to_pixel_grid: bool,
@@ -577,7 +577,7 @@ fn image_keys(v: &Value) -> std::collections::HashSet<&str> {
 
 /// Largest artboard side `file.new` and `artboard.new` accept, points: the span of the canvas
 /// ([`crate::MAX_COORD`] from the origin) less the largest bleed on both sides, 3,999,856 pt.
-pub(crate) const MAX_SIDE: f64 = crate::MAX_COORD - 2.0 * vectorcraft_doc::setup::MAX_BLEED;
+pub(crate) const MAX_SIDE: f64 = crate::MAX_COORD - 2.0 * genvector_doc::setup::MAX_BLEED;
 
 /// Is `side` an artboard side `file.new` and `artboard.new` accept: more than 0 and at most [`MAX_SIDE`]?
 pub(crate) fn side_in_range(side: f64) -> bool {
@@ -639,7 +639,7 @@ fn de_spacing<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<f64
 
 /// A saved or Recent preset's bleed, each side kept to 0 to `MAX_BLEED` points.
 fn de_bleed<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<[f64; 4], D::Error> {
-    Ok(vectorcraft_doc::setup::bleed_in_range(<[f64; 4]>::deserialize(d)?))
+    Ok(genvector_doc::setup::bleed_in_range(<[f64; 4]>::deserialize(d)?))
 }
 
 /// Top-left corners for artboards of `sizes` from `origin`: `columns` per row, `spacing` apart,
@@ -1047,7 +1047,7 @@ fn delete(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "deleted": saved.remove(i).name }))
 }
 
-/// The largest New Document profile file `file.new` reads, bytes (VectorCraft's own limit); a
+/// The largest New Document profile file `file.new` reads, bytes (GenVector's own limit); a
 /// larger one is reported and the document starts with the defaults.
 pub const MAX_PROFILE_BYTES: u64 = 64 << 20;
 
@@ -1130,7 +1130,7 @@ impl Session {
 
     /// The file of profile `name`, whether or not it exists.
     fn profile_path(&self, name: &str) -> Option<std::path::PathBuf> {
-        Some(self.new_doc_profile_dir()?.join(format!("{name}.{}", vectorcraft_format::EXTENSION)))
+        Some(self.new_doc_profile_dir()?.join(format!("{name}.{}", genvector_format::EXTENSION)))
     }
 
     /// What is at profile `name`'s file, looked at without following a link.
@@ -1141,7 +1141,7 @@ impl Session {
     /// Profile `name`'s document, its file's path and a warning for each color profile the file
     /// carries that can't be used: `None` when it has no file (the shipped profile, the defaults),
     /// the reason when the request being served may not read it, or its file is a link or a folder,
-    /// can't be read, is larger than [`MAX_PROFILE_BYTES`] or isn't a native document VectorCraft
+    /// can't be read, is larger than [`MAX_PROFILE_BYTES`] or isn't a native document GenVector
     /// reads.
     fn read_profile(&self, name: &str) -> std::result::Result<Option<ReadProfile>, String> {
         let Some(path) = self.profile_path(name) else { return Ok(None) };
@@ -1174,7 +1174,7 @@ impl Session {
         crate::file_access::app_folder_read(|| {
             super::links::resolve(&mut doc, super::links::LinkBase::file(Some(&file)), false, false);
         });
-        warnings.extend(vectorcraft_text::FontDb::global().bind_document_file_fonts(&mut doc));
+        warnings.extend(genvector_text::FontDb::global().bind_document_file_fonts(&mut doc));
         Ok(Some(ReadProfile { doc, file, warnings }))
     }
 }
@@ -1245,7 +1245,7 @@ fn edit_profile(s: &mut Session, p: &Value) -> Result<Value> {
         ProfileFile::NotPlain | ProfileFile::Folder => return Err(profile_error(format!("{path}: {}", crate::store::NOT_PLAIN), &path)),
         // Made new, so a dangling link put there since is not written through.
         ProfileFile::None => {
-            let bytes = vectorcraft_format::save(&shipped_profile(s, name), false);
+            let bytes = genvector_format::save(&shipped_profile(s, name), false);
             file.parent()
                 .map_or(Ok(()), std::fs::create_dir_all)
                 .and_then(|()| std::fs::OpenOptions::new().write(true).create_new(true).open(&file))
@@ -1366,5 +1366,5 @@ fn apply_defaults(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The shipped Default Graphic Style: white fill, 1 pt black stroke.
 fn shipped_default_style() -> GraphicStyle {
-    GraphicStyle::new(DEFAULT_GRAPHIC_STYLE, vectorcraft_doc::Appearance::default_art())
+    GraphicStyle::new(DEFAULT_GRAPHIC_STYLE, genvector_doc::Appearance::default_art())
 }

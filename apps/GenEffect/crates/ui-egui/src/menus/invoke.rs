@@ -8,7 +8,7 @@ pub fn panel_command_id(p: PanelKind) -> String {
 
 /// The reveal shortcuts (P, S, R, T, A, E, M, F, L…). `add` (Shift+key) adds the property to
 /// (or removes it from) those already revealed instead of replacing them.
-pub fn reveal(app: &mut EffectcraftApp, kind: &str, now: f64, add: bool) {
+pub fn reveal(app: &mut GenEffectApp, kind: &str, now: f64, add: bool) {
     // The double-press shortcuts: the same key again within 0.6 s reveals its second set (LL
     // Waveform, TT Mask Opacity, MM all mask properties, EE Expressions, RR Time Remap, AA
     // Material Options, PP paint / Roto Brush / Puppet, SS selected properties, FF missing
@@ -63,7 +63,7 @@ pub fn reveal(app: &mut EffectcraftApp, kind: &str, now: f64, add: bool) {
 
 /// Show Time Remap on the layers of a `layer.enableTimeRemap` (`layers` by id, else the
 /// selected ones) that have it now.
-fn reveal_time_remap(app: &mut EffectcraftApp, params: &Value) {
+fn reveal_time_remap(app: &mut GenEffectApp, params: &Value) {
     let asked: Vec<u64> = match params.get("layers").and_then(Value::as_array) {
         Some(a) => a.iter().filter_map(Value::as_u64).collect(),
         None => app.session.state.selected_layers.iter().map(|l| l.0).collect(),
@@ -78,7 +78,7 @@ fn reveal_time_remap(app: &mut EffectcraftApp, params: &Value) {
 /// After Alt+Shift+P (A, S, R, T) the Timeline shows the property on each layer it keyed, as in
 /// After Effects: added to what a reveal shortcut shows, else with the layer's Transform twirled
 /// open, else alone like P.
-fn reveal_keyed(app: &mut EffectcraftApp, keyed: &Value, kind: &str) {
+fn reveal_keyed(app: &mut GenEffectApp, keyed: &Value, kind: &str) {
     let layers: std::collections::BTreeSet<u64> = keyed.as_array().into_iter().flatten().filter_map(|k| k.get("layer").and_then(Value::as_u64)).collect();
     let Some(comp) = app.session.active_comp() else { return };
     let tl = &mut app.ui.timeline;
@@ -92,7 +92,7 @@ fn reveal_keyed(app: &mut EffectcraftApp, keyed: &Value, kind: &str) {
                 }
             }
             None if tl.open_layers.contains(&id) => {
-                if let Some(tr) = comp.layer(effectcraft_engine::project::LayerId(id)).and_then(|l| l.transform()) {
+                if let Some(tr) = comp.layer(geneffect_engine::project::LayerId(id)).and_then(|l| l.transform()) {
                     tl.open_groups.insert(tr.uid);
                 }
             }
@@ -105,7 +105,7 @@ fn reveal_keyed(app: &mut EffectcraftApp, keyed: &Value, kind: &str) {
 }
 
 /// The layers a reveal shortcut acts on: the selected ones, else every layer of the active comp.
-fn reveal_targets(app: &EffectcraftApp) -> Vec<u64> {
+fn reveal_targets(app: &GenEffectApp) -> Vec<u64> {
     if app.session.state.selected_layers.is_empty() {
         app.session.active_comp().map(|c| c.layers.iter().map(|l| l.id.0).collect()).unwrap_or_default()
     } else {
@@ -118,7 +118,7 @@ fn reveal_targets(app: &EffectcraftApp) -> Vec<u64> {
 /// they move by fractions of a comp pixel. From any panel except Project, Effects & Presets, Render Queue and the Flowchart (which own the
 /// arrow keys for its own keyboard navigation, #961); not while typing, with a dialog or
 /// menu open. With mask points selected the arrows move the points instead (#1288).
-fn nudge(app: &mut EffectcraftApp, ctx: &egui::Context, dir: &str) -> Result<Value, String> {
+fn nudge(app: &mut GenEffectApp, ctx: &egui::Context, dir: &str) -> Result<Value, String> {
     let (side, n) = match dir.strip_suffix("10") {
         Some(side) => (side, 10.0),
         None => (dir, 1.0),
@@ -150,9 +150,9 @@ fn nudge(app: &mut EffectcraftApp, ctx: &egui::Context, dir: &str) -> Result<Val
 }
 
 /// Like a drag, every selected point takes the first one's local-space delta.
-fn vertex_delta(app: &EffectcraftApp, v: effectcraft_engine::VertexRef, d: [f64; 2]) -> Option<[f64; 2]> {
-    use effectcraft_engine::geom::vec2;
-    use effectcraft_engine::render::{EvalCtx, three_d};
+fn vertex_delta(app: &GenEffectApp, v: geneffect_engine::VertexRef, d: [f64; 2]) -> Option<[f64; 2]> {
+    use geneffect_engine::geom::vec2;
+    use geneffect_engine::render::{EvalCtx, three_d};
 
     let s = &app.session;
     let (cid, comp) = (s.active_comp_id()?, s.active_comp()?);
@@ -168,7 +168,7 @@ fn vertex_delta(app: &EffectcraftApp, v: effectcraft_engine::VertexRef, d: [f64;
     let path_group = layer.props.find_group(v.mask)?;
     let value = ectx.value(layer, path_group.get("path")?);
     let point = value.as_path()?.vertices.get(v.index)?;
-    if let Some(item) = effectcraft_engine::render::shapes::item_matrix(&ectx, layer, v.mask) {
+    if let Some(item) = geneffect_engine::render::shapes::item_matrix(&ectx, layer, v.mask) {
         l2c = l2c * item;
     }
     let position = l2c.apply(vec2(point[0], point[1]));
@@ -181,7 +181,7 @@ pub(super) fn no_params(p: &Value) -> bool {
 
 /// Add to Render Queue without parameters while the Project panel has focus queues the comps
 /// selected there, all of them, rather than the active comp (#3726).
-fn selected_comps(app: &EffectcraftApp, params: Value) -> Value {
+fn selected_comps(app: &GenEffectApp, params: Value) -> Value {
     if !no_params(&params) || app.ui.focused != PanelKind::Project {
         return params;
     }
@@ -196,15 +196,15 @@ fn selected_comps(app: &EffectcraftApp, params: Value) -> Value {
 
 /// `{"comp": id}` and nothing else: Composition Settings opens on that comp instead of
 /// applying no settings to it.
-fn only_comp(p: &Value) -> Option<effectcraft_engine::project::ItemId> {
+fn only_comp(p: &Value) -> Option<geneffect_engine::project::ItemId> {
     let m = p.as_object().filter(|m| m.len() == 1)?;
-    m.get("comp")?.as_u64().map(effectcraft_engine::project::ItemId)
+    m.get("comp")?.as_u64().map(geneffect_engine::project::ItemId)
 }
 
 /// `agents.settings`: the agent settings and the link's state, or with params, saves them. Only the
 /// person may change them: an agent's request or input (`Session::command_gate`) is refused.
 #[cfg(not(target_arch = "wasm32"))]
-fn agent_settings(app: &mut EffectcraftApp, params: &Value) -> Result<Value, String> {
+fn agent_settings(app: &mut GenEffectApp, params: &Value) -> Result<Value, String> {
     let changes = params.as_object().is_some_and(|p| !p.is_empty());
     if changes && app.session.command_gate.is_some() {
         return Err("Agents can't change the agent settings: only the person can, in Settings › AI Agents.".into());
@@ -222,7 +222,7 @@ pub fn waits_on_dialog(result: &Value) -> bool {
 }
 
 /// Execute a UI or engine command by id.
-pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke(app: &mut GenEffectApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     crate::control::check_script_render(app, id)?;
     #[cfg(not(target_arch = "wasm32"))]
     if id == crate::agents::SETTINGS_COMMAND {
@@ -230,7 +230,7 @@ pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: V
     }
     // An agent's request or input (`Session::command_gate`): a UI id never reaches the engine's
     // check, so it is checked here; engine ids are checked when they run.
-    if effectcraft_engine::find_command(id).is_none() {
+    if geneffect_engine::find_command(id).is_none() {
         app.session.check_gate(id, &params)?;
     }
     if matches!(id, "effects.copyPresetsFolderPath" | "mediaBrowser.copySourcePath") {
@@ -301,7 +301,7 @@ pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: V
     // was copied, so SVG there was copied after anything copied in the app.
     if id == "edit.paste" && no_params(&params) && app.session.state.text_edit.is_none() {
         let text = ctx.data_mut(|d| d.remove_temp::<String>(system_paste_id())).or_else(|| app.hooks.clipboard_text.as_ref().and_then(|f| f()));
-        if let Some(svg) = text.filter(|t| effectcraft_engine::vector::is_svg_text(t)) {
+        if let Some(svg) = text.filter(|t| geneffect_engine::vector::is_svg_text(t)) {
             return run_engine(app, ctx, "edit.pasteSvg", json!({"svg": svg}));
         }
     }
@@ -576,14 +576,14 @@ pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: V
         app.set_theme(ctx, k);
         return Ok(Value::Null);
     }
-    let timing = |app: &mut EffectcraftApp, op: &str| app.session.execute("layer.timing", json!({"op": op})).map_err(|e| e.to_string());
+    let timing = |app: &mut GenEffectApp, op: &str| app.session.execute("layer.timing", json!({"op": op})).map_err(|e| e.to_string());
     match id {
         "playback.ramPreview" => {
-            app.toggle_play_with(now, effectcraft_engine::preview::PreviewShortcut::Numpad0);
+            app.toggle_play_with(now, geneffect_engine::preview::PreviewShortcut::Numpad0);
             return Ok(json!({"playing": app.playback.playing}));
         }
         "playback.preview.shiftSpacebar" | "playback.preview.shiftNumpad0" | "playback.preview.altNumpad0" => {
-            let sc = effectcraft_engine::preview::PreviewShortcut::parse(id.trim_start_matches("playback.preview.")).ok_or("unknown preview shortcut")?;
+            let sc = geneffect_engine::preview::PreviewShortcut::parse(id.trim_start_matches("playback.preview.")).ok_or("unknown preview shortcut")?;
             app.toggle_play_with(now, sc);
             return Ok(json!({"playing": app.playback.playing}));
         }

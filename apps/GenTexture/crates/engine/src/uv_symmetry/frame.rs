@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// A point on a triangle with the 3D directions of one UV unit along U and along V
 pub(super) struct Frame {

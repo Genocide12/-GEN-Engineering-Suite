@@ -3362,7 +3362,7 @@
     "shells": 1,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2357"
+      "tangency-labs/gensolid#2357"
     ],
     "volume_mm3": 12342.07,
     "what": "one join of a ring of 90 straight cylinder segments, each overlapping its neighbour at a 4 degree joint: a caught truck panic, then a refusal after 21 minutes"
@@ -3399,7 +3399,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2357"
+    "tangency-labs/gensolid#2357"
   ],
   "traced_ops": [
     "extrude",

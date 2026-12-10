@@ -1,11 +1,11 @@
-//! Native material-lobe calibration on editable SolidCraft coupons.
+//! Native material-lobe calibration on editable GenSolid coupons.
 // Display only: drawing, colour and interaction maths that never reaches a design, so the
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
 use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
@@ -94,9 +94,9 @@ fn render(h: &ImageHost, out: &Path, key: &str, i: u64, s: &ProductScene, r: &Im
 fn open_authored(out: &Path, key: &str, paint: bool) -> R<(ProductScene, ProductScene, Value)> {
     let mut s = authored(paint)?;
     let (before, b) = lower(&mut s)?;
-    let data = solidcraft_io::write_design_container(&s.doc)?;
+    let data = gensolid_io::write_design_container(&s.doc)?;
     fs::write(out.join(format!("{key}.sc")), &data)?;
-    let mut saved = Session::new(solidcraft_io::read_design(&data)?);
+    let mut saved = Session::new(gensolid_io::read_design(&data)?);
     let (after, a) = lower(&mut saved)?;
     assert_eq!(b, a);
     Ok((before, after, a))
@@ -107,7 +107,7 @@ fn direction(h: f64) -> R<JobOptions> {
        "lighting":{"environment":[0,0,0],"directional_lights":[{"direction":[a.sin(),0.,a.cos()],"color":[1.,1.,1.],"intensity":1.}]}}))?)
 }
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let a = std::env::args_os().collect::<Vec<_>>();
     if a.len() != 2 {
         return Err("usage: penumbra_polymer_finishes NEW_OUT".into());

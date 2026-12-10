@@ -49,14 +49,14 @@ fn text_of(result: &Value) -> String {
     result["content"].as_array().unwrap().iter().filter(|c| c["type"] == "text").map(|c| c["text"].as_str().unwrap().to_string()).collect()
 }
 
-/// A test's own folder under the temp dir, `vectorcraft-mcp-<tag>-<pid>`, made empty when created
+/// A test's own folder under the temp dir, `genvector-mcp-<tag>-<pid>`, made empty when created
 /// and removed with everything in it when dropped, also when the test panics. A removal that fails
 /// (a file still open) is ignored.
 struct TempFolder(std::path::PathBuf);
 
 impl TempFolder {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-mcp-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genvector-mcp-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -85,7 +85,7 @@ impl Drop for TempFolder {
 /// when the test that holds it panics.
 #[test]
 fn temp_folders_start_empty_and_are_removed_when_dropped() {
-    let leftover = std::env::temp_dir().join(format!("vectorcraft-mcp-drop-check-{}", std::process::id()));
+    let leftover = std::env::temp_dir().join(format!("genvector-mcp-drop-check-{}", std::process::id()));
     std::fs::create_dir_all(&leftover).unwrap();
     std::fs::write(leftover.join("old.txt"), b"old").unwrap();
     let dir = TempFolder::new("drop-check");
@@ -103,7 +103,7 @@ fn temp_folders_start_empty_and_are_removed_when_dropped() {
         panic!("the test fails with {} in use", dir.display());
     });
     assert!(panicked.is_err());
-    let path = std::env::temp_dir().join(format!("vectorcraft-mcp-panic-check-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genvector-mcp-panic-check-{}", std::process::id()));
     assert!(!path.exists(), "{} is removed after a panic", path.display());
 }
 
@@ -209,7 +209,7 @@ fn serve_loop_writes_one_line_per_request() {
     let lines: Vec<Value> = String::from_utf8(out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[0]["result"]["protocolVersion"], PROTOCOL_VERSION);
-    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "vectorcraft");
+    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "genvector");
     assert!(lines[0]["result"]["capabilities"]["tools"].is_object());
     assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
     assert!(lines[1]["result"]["tools"].as_array().unwrap().len() >= 19);
@@ -339,7 +339,7 @@ fn headless_command_list_includes_ui_commands() {
     }
     let r = call(&mut s, 40, "command_run", json!({"id": "view.fitArtboard", "params": {}}));
     assert_eq!(r["isError"], true, "{r}");
-    assert!(text_of(&r).contains("needs the open VectorCraft window"), "{r}");
+    assert!(text_of(&r).contains("needs the open GenVector window"), "{r}");
 }
 
 /// Desktop commands that the app refuses for every automated request are not offered through
@@ -355,7 +355,7 @@ fn headless_does_not_send_keyboard_only_commands_to_connect() {
         assert_eq!(r["isError"], true, "{id}: {r}");
         let text = text_of(&r);
         assert!(text.contains("only the person at the keyboard"), "{id}: {r}");
-        assert!(!text.contains("start `vectorcraft --control"), "{id}: {r}");
+        assert!(!text.contains("start `genvector --control"), "{id}: {r}");
     }
 }
 
@@ -417,7 +417,7 @@ fn headless_end_to_end() {
     assert_eq!(r["isError"], false, "{r}");
     let img = r["content"].as_array().unwrap().iter().find(|c| c["type"] == "image").expect("image content");
     assert_eq!(img["mimeType"], "image/png");
-    let png = vectorcraft_format::base64_decode(img["data"].as_str().unwrap()).unwrap();
+    let png = genvector_format::base64_decode(img["data"].as_str().unwrap()).unwrap();
     assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
     assert_eq!(std::fs::read(&shot_path).unwrap(), png);
 
@@ -429,7 +429,7 @@ fn headless_end_to_end() {
     assert!(svg.contains("<svg") && (svg.contains("<rect") || svg.contains("<path")), "{svg}");
 
     // Save native, open it back.
-    let dc = dir.file("out.vectorcraft");
+    let dc = dir.file("out.genvector");
     assert_eq!(call(&mut s, 7, "save_file", json!({"path": dc.to_str().unwrap()}))["isError"], false);
     let r = call(&mut s, 8, "open_file", json!({"path": dc.to_str().unwrap()}));
     assert_eq!(r["isError"], false, "{r}");
@@ -451,12 +451,12 @@ fn headless_end_to_end() {
     // Resources.
     let v = rpc(&mut s, 10, "resources/list", json!({}));
     assert_eq!(v["result"]["resources"].as_array().unwrap().len(), 4);
-    let v = rpc(&mut s, 11, "resources/read", json!({"uri": "vectorcraft://document"}));
+    let v = rpc(&mut s, 11, "resources/read", json!({"uri": "genvector://document"}));
     let text = v["result"]["contents"][0]["text"].as_str().unwrap();
     assert!(serde_json::from_str::<Value>(text).unwrap()["layers"].is_array());
-    let v = rpc(&mut s, 12, "resources/read", json!({"uri": "vectorcraft://document/json"}));
+    let v = rpc(&mut s, 12, "resources/read", json!({"uri": "genvector://document/json"}));
     assert!(v["result"]["contents"][0]["text"].as_str().unwrap().len() > 10);
-    let v = rpc(&mut s, 13, "resources/read", json!({"uri": "vectorcraft://nope"}));
+    let v = rpc(&mut s, 13, "resources/read", json!({"uri": "genvector://nope"}));
     assert_eq!(v["error"]["code"], -32002);
 }
 
@@ -531,7 +531,7 @@ fn scaled_down_pictures_keep_the_color_beside_clear_pixels() {
             let raw = craft_image_codecs::Image::from_raw(64, 4, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, data)
                 .unwrap();
             let png = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
-            let png = vectorcraft_format::base64_encode(&png);
+            let png = genvector_format::base64_encode(&png);
             Ok(match method {
                 "document.inspect" => json!({"artboards": [{"width": 64, "height": 4}]}),
                 _ => json!({"pngBase64": png, "width": 64, "height": 4}),
@@ -551,7 +551,7 @@ fn scaled_down_pictures_keep_the_color_beside_clear_pixels() {
         let r = call(&mut s, id, tool, args);
         let data =
             r["content"].as_array().unwrap().iter().find(|c| c["type"] == "image").unwrap_or_else(|| panic!("{tool}: {r}"))["data"].as_str().unwrap();
-        let decoded = craft_image_codecs::decode(&vectorcraft_format::base64_decode(data).unwrap()).unwrap();
+        let decoded = craft_image_codecs::decode(&genvector_format::base64_decode(data).unwrap()).unwrap();
         let img = image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap();
         assert_eq!(img.dimensions(), (16, 1), "{tool}");
         assert!(img.pixels().all(|p| p.0 == [200, 30, 30, 128]), "{tool}: {:?}", img.get_pixel(0, 0));
@@ -586,7 +586,7 @@ fn screenshot_and_render_preview_draw_the_trace_view_with_trace_views() {
     ok(&mut s, 3, "run_command", json!({"command": "imageTrace.make", "params": {"params": {"ignoreWhite": true}}}));
     let pixels = |r: &Value| {
         let data = r["content"].as_array().unwrap().iter().find(|c| c["type"] == "image").unwrap()["data"].as_str().unwrap();
-        let decoded = craft_image_codecs::decode(&vectorcraft_format::base64_decode(data).unwrap()).unwrap();
+        let decoded = craft_image_codecs::decode(&genvector_format::base64_decode(data).unwrap()).unwrap();
         image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap()
     };
     let dark = |p: &image::Rgba<u8>| p[0] < 60 && p[1] < 60 && p[2] < 60;
@@ -871,7 +871,7 @@ fn add_text_sets_writing_direction_for_every_kind() {
 fn save_file_describes_the_formats_it_writes() {
     let tools = tool_definitions();
     let d = tools.iter().find(|t| t["name"] == "save_file").and_then(|t| t["description"].as_str()).unwrap();
-    for ext in [".vectorcraft", ".vctemplate", ".pdf", ".svg", ".svgz", ".ai"] {
+    for ext in [".genvector", ".vctemplate", ".pdf", ".svg", ".svgz", ".ai"] {
         assert!(d.contains(ext), "{ext}: {d}");
     }
     assert!(d.contains("its own format"), "{d}");
@@ -1106,7 +1106,7 @@ fn answer_dialog_needs_the_desktop_app() {
     let mut s = server();
     let r = call(&mut s, 1, "answer_dialog", json!({"action": "confirm"}));
     assert_eq!(r["isError"], true, "{r}");
-    assert!(text_of(&r).contains("needs the open VectorCraft window"), "{r}");
+    assert!(text_of(&r).contains("needs the open GenVector window"), "{r}");
 }
 
 /// How long a fake app waits for [`Remote`] to connect or to send, and how long a test waits for
@@ -1178,7 +1178,7 @@ fn remote_file_tools_send_absolute_paths() {
     let given = given.to_str().unwrap();
     call(&mut s, 1, "open_file", json!({"path": "rel/in.svg"}));
     call(&mut s, 2, "open_file", json!({"path": given}));
-    call(&mut s, 3, "save_file", json!({"path": "rel/out.vectorcraft"}));
+    call(&mut s, 3, "save_file", json!({"path": "rel/out.genvector"}));
     call(&mut s, 4, "export", json!({"path": "rel/out.png", "scale": 2}));
     call(&mut s, 5, "export", json!({"format": "svg", "options": {"path": "rel/opt.svg"}}));
     call(&mut s, 6, "screenshot", json!({"path": "rel/shot.png"}));
@@ -1190,7 +1190,7 @@ fn remote_file_tools_send_absolute_paths() {
     assert_eq!(methods, ["app.open", "app.open", "app.save", "engine.execute", "engine.execute", "ui.render", "engine.execute"]);
     assert_eq!(seen[0]["params"]["path"], abs("rel/in.svg"));
     assert_eq!(seen[1]["params"]["path"], given);
-    assert_eq!(seen[2]["params"]["path"], abs("rel/out.vectorcraft"));
+    assert_eq!(seen[2]["params"]["path"], abs("rel/out.genvector"));
     assert_eq!(seen[3]["params"]["params"]["path"], abs("rel/out.png"));
     // The format still comes from the extension the agent gave: a raster export keeps `scale`.
     assert_eq!(seen[3]["params"]["params"]["scale"], 2);
@@ -1222,7 +1222,7 @@ fn relative_to_cwd(p: &std::path::Path) -> Option<std::path::PathBuf> {
 fn headless_file_tools_take_relative_paths() {
     let dir = TempFolder::new("relative-paths");
     let mut s = server();
-    let file = dir.file("relative.vectorcraft");
+    let file = dir.file("relative.genvector");
     let Some(rel) = relative_to_cwd(&file) else { return };
     let rel = rel.to_str().unwrap();
     assert!(std::path::Path::new(rel).is_relative());
@@ -1255,14 +1255,14 @@ fn headless_file_tools_send_paths_as_given() {
     let seen = Rc::new(RefCell::new(Vec::new()));
     let mut s = Server::new(Box::new(Recording(seen.clone())));
     call(&mut s, 1, "open_file", json!({"path": "rel/in.svg"}));
-    call(&mut s, 2, "save_file", json!({"path": "rel/out.vectorcraft"}));
+    call(&mut s, 2, "save_file", json!({"path": "rel/out.genvector"}));
     call(&mut s, 3, "export", json!({"path": "rel/out.png"}));
     call(&mut s, 4, "export", json!({"format": "svg", "options": {"path": "rel/opt.svg"}}));
     call(&mut s, 5, "screenshot", json!({"path": "rel/shot.png"}));
     let seen = seen.borrow();
     assert_eq!(seen.len(), 5, "{seen:?}");
     assert_eq!(seen[0]["path"], "rel/in.svg");
-    assert_eq!(seen[1]["path"], "rel/out.vectorcraft");
+    assert_eq!(seen[1]["path"], "rel/out.genvector");
     assert_eq!(seen[2]["params"]["path"], "rel/out.png");
     assert_eq!(seen[3]["params"]["path"], "rel/opt.svg");
     assert_eq!(seen[4]["path"], "rel/shot.png");
@@ -1658,7 +1658,7 @@ fn headless_backend_methods() {
     assert!(cmds.as_array().unwrap().iter().any(|c| c["id"] == "file.export"));
     let listed = h.call("ui.tool.list", json!({})).unwrap();
     let groups = listed.as_array().unwrap();
-    for tool in vectorcraft_tools::addons::GROUPS.iter().flat_map(|group| group.iter()) {
+    for tool in genvector_tools::addons::GROUPS.iter().flat_map(|group| group.iter()) {
         let matching: Vec<_> = groups.iter().flat_map(|group| group.as_array().unwrap()).filter(|entry| entry["id"] == tool.id).collect();
         assert_eq!(matching.len(), 1, "{}", tool.id);
         assert_eq!(matching[0]["label"], tool.label);
@@ -1667,7 +1667,7 @@ fn headless_backend_methods() {
         assert_eq!(selected["tool"], tool.id);
     }
     // The Trim at Crossings Tool is listed once, in the Scissors tool's group after the Knife.
-    let trim = vectorcraft_tools::addons::trim::ID;
+    let trim = genvector_tools::addons::trim::ID;
     let with_trim: Vec<_> =
         groups.iter().map(|group| group.as_array().unwrap()).filter(|group| group.iter().any(|entry| entry["id"] == trim)).collect();
     assert_eq!(with_trim.len(), 1, "{trim} is in one group");
@@ -1681,7 +1681,7 @@ fn headless_backend_methods() {
     assert!(entry["shortcut"].is_null());
     assert_eq!(h.call("ui.tool.select", json!({"tool": trim})).unwrap()["tool"], trim);
     // The Smart Pen Tool is listed once, at the end of the Pen tool's group.
-    let smart_pen = vectorcraft_tools::addons::smart_pen::ID;
+    let smart_pen = genvector_tools::addons::smart_pen::ID;
     let with_smart_pen: Vec<_> =
         groups.iter().map(|group| group.as_array().unwrap()).filter(|group| group.iter().any(|entry| entry["id"] == smart_pen)).collect();
     assert_eq!(with_smart_pen.len(), 1, "{smart_pen} is in one group");
@@ -1703,8 +1703,8 @@ fn headless_lists_the_lasso_group() {
     h.call("engine.execute", json!({"command": "file.new", "params": {"width": 300, "height": 200}})).unwrap();
     let listed = h.call("ui.tool.list", json!({})).unwrap();
     let groups = listed.as_array().unwrap();
-    let enclosing = vectorcraft_tools::addons::enclosing_lasso::ID;
-    let polygonal = vectorcraft_tools::addons::polygonal_lasso::ID;
+    let enclosing = genvector_tools::addons::enclosing_lasso::ID;
+    let polygonal = genvector_tools::addons::polygonal_lasso::ID;
     let with_enclosing: Vec<_> =
         groups.iter().map(|group| group.as_array().unwrap()).filter(|group| group.iter().any(|entry| entry["id"] == enclosing)).collect();
     assert_eq!(with_enclosing.len(), 1, "{enclosing} is in one group");

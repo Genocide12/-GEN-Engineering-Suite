@@ -1,15 +1,15 @@
-use vectorcraft_doc::Unit;
+use genvector_doc::Unit;
 
 use super::*;
 use crate::panels::tests_units::{cancel_dialog, confirm_dialog, set_dialog_field};
 use crate::tests::panel_harness::Panel;
 
-fn panel(app: VectorcraftApp) -> Panel {
+fn panel(app: GenVectorApp) -> Panel {
     Panel::new(app, show)
 }
 
 /// The Control bar's X, Y, W and H.
-fn bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn bar(app: &mut GenVectorApp, ui: &mut Ui) {
     object_bar_fields(app, ui);
 }
 
@@ -20,23 +20,23 @@ fn pt(v: f64) -> String {
 
 /// A shown angle, in degrees.
 fn degrees(p: &Panel, name: &str) -> Option<f64> {
-    vectorcraft_doc::parse_number(&vectorcraft_doc::decimal_point(p.value(name)?.trim_end_matches('°').trim_end()))
+    genvector_doc::parse_number(&genvector_doc::decimal_point(p.value(name)?.trim_end_matches('°').trim_end()))
 }
 
 /// The state of panel-menu row `id`, as the panel menus' states give it.
-fn row_state(app: &VectorcraftApp, id: &str) -> Option<CommandState> {
+fn row_state(app: &GenVectorApp, id: &str) -> Option<CommandState> {
     let mut states = CommandStates::new();
     crate::panels::panel_menu_states(app, &mut states);
     states.get(&CommandRef::new(id)).cloned()
 }
 
 /// The check of panel-menu row `id`.
-fn checked(app: &VectorcraftApp, id: &str) -> Option<bool> {
+fn checked(app: &GenVectorApp, id: &str) -> Option<bool> {
     row_state(app, id)?.is_checked()
 }
 
 /// Whether panel-menu row `id` is on.
-fn enabled(app: &VectorcraftApp, id: &str) -> bool {
+fn enabled(app: &GenVectorApp, id: &str) -> bool {
     row_state(app, id).is_some_and(|s| s.is_enabled())
 }
 
@@ -44,8 +44,8 @@ fn blank(v: Option<String>) -> bool {
     v.is_none_or(|s| s.is_empty())
 }
 
-fn new_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn new_app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
@@ -127,7 +127,7 @@ fn rotate_bounding_box_menu_item_turns_the_box_by_the_dialog_angle() {
     app.adopt_context(&crate::testing::ui_context());
     crate::menus::invoke(&mut app, &id, p);
     set_dialog_field(&mut app, "angle", json!(90));
-    let bounds = |app: &VectorcraftApp| {
+    let bounds = |app: &GenVectorApp| {
         let st = app.session.doc().unwrap();
         st.doc.bounds_of(&st.selection.objects, false)
     };
@@ -162,11 +162,11 @@ fn a_rectangle_shows_linked_and_unlinked_corner_types() {
 /// (`single`) or not: a kind highlighted in the open menu leaves the rectangle as it is, Escape
 /// closes the menu with the kind and the undo history unchanged, and Enter sets the highlighted
 /// kind, on the corners `changed` marks, as one undo step.
-fn check_corner_kind_menu(draw: fn(&mut VectorcraftApp, &mut Ui), single: bool, menu: &str, changed: [bool; 4]) {
+fn check_corner_kind_menu(draw: fn(&mut GenVectorApp, &mut Ui), single: bool, menu: &str, changed: [bool; 4]) {
     use craft::ui::contract::Role;
     use craft_geom::shapes::CornerKind;
     use egui::{Key, Modifiers};
-    use vectorcraft_doc::{LiveCorners, NodeId};
+    use genvector_doc::{LiveCorners, NodeId};
     let mut app = new_app();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 120, "height": 80, "radius": 10})).unwrap()["id"].as_u64().unwrap();
     set_pref(&mut app, "singleCornerRadius", single);
@@ -231,7 +231,7 @@ fn properties_panel_single_rectangle_corner_kind_applies_only_when_chosen() {
 fn unlinked_corner_labels_start_in_one_column() {
     use craft::ui::contract::Role;
     let corners = ["Top Left", "Top Right", "Bottom Right", "Bottom Left"];
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), crate::panels::properties::transform_section] {
+    for draw in [show as fn(&mut GenVectorApp, &mut Ui), crate::panels::properties::transform_section] {
         let mut app = new_app();
         app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 120, "height": 80, "radius": 10})).unwrap();
         set_pref(&mut app, "singleCornerRadius", false);
@@ -247,7 +247,7 @@ fn unlinked_corner_labels_start_in_one_column() {
 }
 
 /// An app with a live rectangle selected whose Corner Radius is linked.
-fn linked_rectangle_app() -> VectorcraftApp {
+fn linked_rectangle_app() -> GenVectorApp {
     let mut app = new_app();
     app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 120, "height": 80, "radius": 10})).unwrap();
     set_pref(&mut app, "singleCornerRadius", true);
@@ -255,7 +255,7 @@ fn linked_rectangle_app() -> VectorcraftApp {
 }
 
 /// An app with the Direct Selection tool chosen and corner 2 of a star selected.
-fn star_corner_app() -> VectorcraftApp {
+fn star_corner_app() -> GenVectorApp {
     let mut app = new_app();
     let star = app.run("shape.star", json!({"cx": 200, "cy": 150, "radius1": 80, "radius2": 40})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("directSelection");
@@ -272,10 +272,10 @@ fn corner_selects_are_as_wide_as_the_corner_radius_field() {
     use craft::ui::contract::Role;
     use craft_geom::shapes::CornerKind;
     use egui::{Key, Modifiers};
-    use vectorcraft_doc::LiveCorners;
-    type Draw = fn(&mut VectorcraftApp, &mut Ui);
+    use genvector_doc::LiveCorners;
+    type Draw = fn(&mut GenVectorApp, &mut Ui);
     /// A case's name, the app it starts from, the panel it draws and the corner whose kind it reads.
-    type Case = (&'static str, fn() -> VectorcraftApp, Draw, usize);
+    type Case = (&'static str, fn() -> GenVectorApp, Draw, usize);
     let transform = show as Draw;
     let properties = crate::panels::properties::transform_section as Draw;
     let cases: [Case; 5] = [
@@ -311,7 +311,7 @@ fn corner_selects_are_as_wide_as_the_corner_radius_field() {
 #[test]
 fn a_rectangle_corner_kind_without_a_selected_rectangle_changes_nothing() {
     use craft_geom::shapes::CornerKind::Chamfer;
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.polygon", json!({"cx": 150, "cy": 150, "radius": 40, "sides": 6})).unwrap();
     let st = app.session.active().unwrap();
@@ -328,8 +328,8 @@ fn a_rectangle_corner_kind_without_a_selected_rectangle_changes_nothing() {
 #[test]
 fn a_rectangle_corner_kind_applies_a_merge_on_another_thread_first() {
     use craft_geom::shapes::CornerKind::Chamfer;
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    use genvector_tools::{Mods, PointerEvent, PointerKind};
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 200})).unwrap();
     for k in 0..40 {
         app.run("shape.rectangle", json!({"x": k * 10, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -400,14 +400,14 @@ fn a_rectangle_and_an_ellipse_show_their_angle() {
 #[test]
 fn the_constrain_pie_angle_link_keeps_the_span() {
     const LINK: &str = "Constrain Pie Angle";
-    let pie = |app: &VectorcraftApp| match &first_selected(app).unwrap().kind {
+    let pie = |app: &GenVectorApp| match &first_selected(app).unwrap().kind {
         NodeKind::Path { live: Some(l), .. } => match **l {
             LiveShape::Ellipse { pie, .. } => pie,
             ref k => panic!("{k:?}"),
         },
         k => panic!("{k:?}"),
     };
-    let undo = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let undo = |app: &GenVectorApp| app.session.doc().unwrap().history.undo.len();
     let mut app = new_app();
     app.run("shape.ellipse", json!({"x": 50, "y": 50, "width": 120, "height": 80})).unwrap();
     app.run("object.setLiveShape", json!({"pieStart": 30, "pieEnd": 120})).unwrap();
@@ -438,7 +438,7 @@ fn the_constrain_pie_angle_link_keeps_the_span() {
 /// line after Expand Shape, show none.
 #[test]
 fn a_line_shows_and_takes_its_line_properties() {
-    let ends = |app: &VectorcraftApp| match &first_selected(app).unwrap().kind {
+    let ends = |app: &GenVectorApp| match &first_selected(app).unwrap().kind {
         NodeKind::Path { live: Some(l), .. } => match **l {
             LiveShape::Line { a, b } => (a, b),
             ref k => panic!("{k:?}"),
@@ -446,7 +446,7 @@ fn a_line_shows_and_takes_its_line_properties() {
         k => panic!("{k:?}"),
     };
     let near = |p: Point, x: f64, y: f64| (p.x - x).abs() < 1e-6 && (p.y - y).abs() < 1e-6;
-    let undo = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let undo = |app: &GenVectorApp| app.session.doc().unwrap().history.undo.len();
     let mut app = new_app();
     // 100 pt long, going down the page to the right: 53.13° clockwise, 306.87° counterclockwise.
     let id = app.run("shape.line", json!({"x1": 50, "y1": 50, "x2": 110, "y2": 130})).unwrap()["id"].as_u64().unwrap();
@@ -481,7 +481,7 @@ fn a_line_shows_and_takes_its_line_properties() {
 
 #[test]
 fn the_artboard_tool_shows_the_active_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 30})).unwrap();
     let mut p = panel(app);
@@ -501,7 +501,7 @@ fn the_artboard_tool_shows_the_active_artboard() {
 #[test]
 fn the_transform_popover_shows_its_fields_whole_beside_their_labels() {
     use craft::ui::contract::Role;
-    fn artboards(n: usize) -> VectorcraftApp {
+    fn artboards(n: usize) -> GenVectorApp {
         let mut app = new_app();
         for i in 1..n {
             app.run("artboard.new", json!({"x": 400.0 * i as f64, "y": 0, "width": 200, "height": 100})).unwrap();
@@ -509,20 +509,20 @@ fn the_transform_popover_shows_its_fields_whole_beside_their_labels() {
         app.run("tool.select", json!({"tool": "artboard"})).unwrap();
         app
     }
-    fn guides() -> VectorcraftApp {
+    fn guides() -> GenVectorApp {
         let mut app = new_app();
         app.run("guide.add", json!({"vertical": true, "pos": 120})).unwrap();
         app.run("guide.add", json!({"vertical": false, "pos": 45})).unwrap();
         app.run("guide.select", json!({"indexes": [0, 1]})).unwrap();
         app
     }
-    fn art() -> VectorcraftApp {
+    fn art() -> GenVectorApp {
         let mut app = new_app();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 30})).unwrap();
         app
     }
     /// A view's name, the document that shows it, and its two fields by name with the label painted beside each.
-    type Case = (&'static str, fn() -> VectorcraftApp, [(&'static str, &'static str); 2]);
+    type Case = (&'static str, fn() -> GenVectorApp, [(&'static str, &'static str); 2]);
     let cases: [Case; 4] = [
         ("one artboard", || artboards(1), [("Width", "W"), ("Height", "H")]),
         ("two artboards", || artboards(2), [("Width", "W"), ("Height", "H")]),
@@ -608,8 +608,8 @@ fn menu_flips_keep_the_reference_point() {
 /// The icon that draws the mirror line flip command `cmd` used on the page for the selected path:
 /// `flip-vertical-2` when it mirrored the path left to right, `flip-horizontal-2` top to bottom. The
 /// flip is undone afterwards.
-fn mirror_icon(app: &mut VectorcraftApp, cmd: &str) -> IconId {
-    let anchors = |app: &VectorcraftApp| -> Vec<Point> {
+fn mirror_icon(app: &mut GenVectorApp, cmd: &str) -> IconId {
+    let anchors = |app: &GenVectorApp| -> Vec<Point> {
         let n = first_selected(app).unwrap();
         let Some(path) = n.path_data() else { panic!("a path") };
         path.subpaths[0].anchors.iter().map(|a| a.p).collect()
@@ -634,7 +634,7 @@ fn mirror_icon(app: &mut VectorcraftApp, cmd: &str) -> IconId {
 }
 
 /// A triangle turned by `angle` degrees, selected, and the flip buttons' icons for it.
-fn turned_triangle(angle: f64) -> (VectorcraftApp, [IconId; 2]) {
+fn turned_triangle(angle: f64) -> (GenVectorApp, [IconId; 2]) {
     let mut app = new_app();
     app.run("path.create", json!({"d": "M100 40 L200 40 L100 90 Z"})).unwrap();
     app.run("object.rotate", json!({"angle": angle})).unwrap();
@@ -661,7 +661,7 @@ fn flip_icons_show_the_mirror_on_the_page() {
 }
 
 /// A rectangle filled with a pattern, selected, in a new document.
-fn pattern_app() -> (VectorcraftApp, u64) {
+fn pattern_app() -> (GenVectorApp, u64) {
     let mut app = new_app();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     app.run("object.pattern.make", json!({"name": "Dots", "width": 20, "height": 20})).unwrap();
@@ -673,9 +673,9 @@ fn pattern_app() -> (VectorcraftApp, u64) {
 }
 
 /// The matrix coefficients of the tiles of the pattern fill of node `id`.
-fn tiles(app: &VectorcraftApp, id: u64) -> [f64; 6] {
-    let n = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let vectorcraft_color::Paint::Pattern { xf, .. } = n.appearance.fill_paint() else { panic!("a pattern fill") };
+fn tiles(app: &GenVectorApp, id: u64) -> [f64; 6] {
+    let n = app.session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().clone();
+    let genvector_color::Paint::Pattern { xf, .. } = n.appearance.fill_paint() else { panic!("a pattern fill") };
     xf.as_coeffs()
 }
 
@@ -687,9 +687,9 @@ const PATTERN_MODES: [&str; 3] = ["ui.transform.objectOnly", "ui.transform.patte
 /// Transform Pattern Tiles says; a choice overrides it, and resetting the preferences returns to it.
 #[test]
 fn the_menu_chooses_whether_the_object_its_pattern_or_both_transform() {
-    let checked_modes = |app: &VectorcraftApp| -> Vec<usize> { (0..3).filter(|i| checked(app, PATTERN_MODES[*i]) == Some(true)).collect() };
+    let checked_modes = |app: &GenVectorApp| -> Vec<usize> { (0..3).filter(|i| checked(app, PATTERN_MODES[*i]) == Some(true)).collect() };
     let modes = ["object", "pattern", "both"];
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), bar] {
+    for draw in [show as fn(&mut GenVectorApp, &mut Ui), bar] {
         for general in [false, true] {
             for pick in [None, Some(0), Some(1), Some(2)] {
                 let case = format!("General › Transform Pattern Tiles {general}, menu choice {pick:?}");
@@ -750,7 +750,7 @@ fn the_menu_choice_also_applies_to_rotation_and_shear() {
 /// the reference point (the center), and the locator takes no pick of its own.
 #[test]
 fn use_registration_point_for_symbol_measures_an_instance_from_its_registration_point() {
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), bar] {
+    for draw in [show as fn(&mut GenVectorApp, &mut Ui), bar] {
         let mut app = new_app();
         app.run("shape.rectangle", json!({"x": 100, "y": 50, "width": 80, "height": 40})).unwrap();
         let id = app.run("symbol.new", json!({"name": "Corner", "registration": 0})).unwrap()["id"].as_u64().unwrap();
@@ -792,7 +792,7 @@ fn the_control_bar_fields_use_the_shared_reference_point() {
     let revision = |p: &Panel| p.app().session.active().unwrap().revision;
     let steps = |p: &Panel| p.app().session.active().unwrap().history.undo.len();
     for (refi, (x, y), new_x, moved, sized) in cases {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 100, "height": 50})).unwrap();
         app.ui.transform_panel.reference_point = refi;
@@ -830,8 +830,8 @@ fn use_registration_point_for_symbol_follows_a_transformed_instance() {
         ("object.shear", json!({"angle": 30, "axis": "horizontal", "origin": [100, 50]})),
     ];
     // The registration point (the art's top-left) where the instance's transform puts it.
-    let registration = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        NodeKind::SymbolInstance { xf, .. } => *xf * craft_geom::Point::new(-vectorcraft_doc::SYMBOL_HALF, -vectorcraft_doc::SYMBOL_HALF),
+    let registration = |app: &GenVectorApp, id: u64| match &app.session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().kind {
+        NodeKind::SymbolInstance { xf, .. } => *xf * craft_geom::Point::new(-genvector_doc::SYMBOL_HALF, -genvector_doc::SYMBOL_HALF),
         k => panic!("not an instance: {k:?}"),
     };
     let near = |a: craft_geom::Point, b: craft_geom::Point| (a - b).hypot() < 1e-6;
@@ -879,8 +879,8 @@ fn artboard_fields_keep_the_reference_point() {
 }
 
 /// A 100 × 60 rectangle at (100, 40), selected, in a new app.
-fn shear_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn shear_app() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 40, "width": 100, "height": 60})).unwrap();
     app
@@ -940,22 +940,22 @@ fn the_shear_field_shows_the_error_for_an_angle_with_no_shear() {
 }
 
 /// An asymmetric path selected with the top-left reference point at (30, 40).
-fn vertical_shear_app() -> (VectorcraftApp, vectorcraft_doc::NodeId) {
+fn vertical_shear_app() -> (GenVectorApp, genvector_doc::NodeId) {
     let mut app = new_app();
     let id = app.run("path.create", json!({"anchors": [{"x": 30, "y": 40}, {"x": 90, "y": 60}, {"x": 65, "y": 115}], "closed": true})).unwrap()["id"]
         .as_u64()
         .unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.ui.transform_panel.reference_point = 0;
-    (app, vectorcraft_doc::NodeId(id))
+    (app, genvector_doc::NodeId(id))
 }
 
-fn shear_vertices(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> Vec<Point> {
+fn shear_vertices(app: &GenVectorApp, id: genvector_doc::NodeId) -> Vec<Point> {
     let node = app.session.doc().unwrap().doc.node(id).unwrap();
     node.path_data().unwrap().subpaths[0].anchors.iter().map(|anchor| anchor.p).collect()
 }
 
-fn assert_vertical_shear(app: &VectorcraftApp, id: vectorcraft_doc::NodeId, before: &[Point], angle: f64) {
+fn assert_vertical_shear(app: &GenVectorApp, id: genvector_doc::NodeId, before: &[Point], angle: f64) {
     let after = shear_vertices(app, id);
     let tangent = angle.to_radians().tan();
     assert_eq!(after.len(), before.len());
@@ -1027,7 +1027,7 @@ fn align_to_pixel_grid_shows_and_sets_the_property() {
     let a = app.run("shape.rectangle", json!({"x": 10.3, "y": 20.6, "width": 30.4, "height": 9.7})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("shape.rectangle", json!({"x": 60.3, "y": 20.6, "width": 30.4, "height": 9.7})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
-    let aligned = |app: &VectorcraftApp, id: u64| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().extras().pixel_aligned;
+    let aligned = |app: &GenVectorApp, id: u64| app.session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().extras().pixel_aligned;
     let mut p = panel(app);
     assert_eq!(pixel_aligned_state(&p.app()).map(|s| (s.0, s.1)), Some((Some(false), true)));
     assert!(p.enabled(BOX));
@@ -1036,7 +1036,7 @@ fn align_to_pixel_grid_shows_and_sets_the_property() {
         let app = p.app();
         assert!(aligned(&app, a) && aligned(&app, b));
     }
-    let x0 = p.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a)).unwrap().geometric_bounds().unwrap().x0;
+    let x0 = p.app().session.active().unwrap().doc.node(genvector_doc::NodeId(a)).unwrap().geometric_bounds().unwrap().x0;
     // The default 1 pt stroke is odd and centered: the edges go to half points.
     assert_eq!(x0, 10.5);
     p.app().run("object.setPixelAligned", json!({"ids": [b], "on": false})).unwrap();
@@ -1061,14 +1061,14 @@ fn align_to_pixel_grid_shows_and_sets_the_property() {
     p.app().run("select.set", json!({"ids": [a, b]})).unwrap();
     let c = p.app().run("object.compoundPath.make", json!({})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(pixel_aligned_state(&p.app()).map(|s| s.1), Some(true));
-    let member = p.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(c)).unwrap().children().unwrap()[0].id.0;
+    let member = p.app().session.active().unwrap().doc.node(genvector_doc::NodeId(c)).unwrap().children().unwrap()[0].id.0;
     p.app().run("select.set", json!({"ids": [member]})).unwrap();
     assert_eq!(pixel_aligned_state(&p.app()).map(|s| s.1), Some(false));
 }
 
 /// The Align to Pixel Grid state measured from scratch in one pass over the selection, with the ids
 /// a click sends: what [`pixel_aligned_shown`] and [`pixel_aligned_ids`] are compared with.
-fn full_pixel_aligned_state(app: &VectorcraftApp) -> Option<(Option<bool>, bool, Vec<u64>)> {
+fn full_pixel_aligned_state(app: &GenVectorApp) -> Option<(Option<bool>, bool, Vec<u64>)> {
     let st = app.session.active()?;
     let nodes: Vec<&Node> = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).collect();
     let first = nodes.first()?.extras().pixel_aligned;
@@ -1083,18 +1083,18 @@ fn full_pixel_aligned_state(app: &VectorcraftApp) -> Option<(Option<bool>, bool,
 /// a path inside a compound path and a selection that holds both.
 #[test]
 fn align_to_pixel_grid_kept_state_equals_a_full_measure() {
-    fn same(app: &mut VectorcraftApp, why: &str) -> Option<PixelAligned> {
+    fn same(app: &mut GenVectorApp, why: &str) -> Option<PixelAligned> {
         let full = full_pixel_aligned_state(app);
         let shown = pixel_aligned_shown(app);
         assert_eq!(shown, full.as_ref().map(|f| (f.0, f.1)), "{why}");
         assert_eq!(pixel_aligned_ids(app), full.map_or(vec![], |f| f.2), "{why}");
         shown
     }
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     assert_eq!(same(&mut app, "no document"), None);
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     assert_eq!(same(&mut app, "nothing selected"), None);
-    let rect = |app: &mut VectorcraftApp, x: f64| {
+    let rect = |app: &mut GenVectorApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 30, "height": 10})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b, g) = (rect(&mut app, 10.0), rect(&mut app, 60.0), rect(&mut app, 110.0));
@@ -1110,7 +1110,7 @@ fn align_to_pixel_grid_kept_state_equals_a_full_measure() {
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     let c = app.run("object.compoundPath.make", json!({})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(same(&mut app, "a compound path").map(|s| s.1), Some(true));
-    let member = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(c)).unwrap().children().unwrap()[0].id.0;
+    let member = app.session.active().unwrap().doc.node(genvector_doc::NodeId(c)).unwrap().children().unwrap()[0].id.0;
     app.run("select.set", json!({"ids": [member]})).unwrap();
     assert_eq!(same(&mut app, "a path inside a compound path").map(|s| s.1), Some(false));
     app.run("select.set", json!({"ids": [c, member]})).unwrap();
@@ -1125,10 +1125,10 @@ fn align_to_pixel_grid_kept_state_equals_a_full_measure() {
 #[test]
 fn align_to_pixel_grid_state_is_measured_once_per_revision() {
     const PLANTED: Option<PixelAligned> = Some((None, false));
-    fn key(app: &VectorcraftApp) -> (u64, u64) {
+    fn key(app: &GenVectorApp) -> (u64, u64) {
         app.session.active().map(|st| (st.uid, st.revision)).unwrap()
     }
-    fn measured_again(app: &mut VectorcraftApp, why: &str, change: impl FnOnce(&mut VectorcraftApp)) {
+    fn measured_again(app: &mut GenVectorApp, why: &str, change: impl FnOnce(&mut GenVectorApp)) {
         app.canvas.pixel_aligned = Some((key(app), PLANTED));
         change(app);
         let shown = pixel_aligned_shown(app);
@@ -1179,7 +1179,7 @@ fn align_to_pixel_grid_state_is_measured_once_per_revision() {
 #[test]
 fn align_new_objects_menu_item_toggles_the_active_document() {
     const ID: &str = "ui.transform.alignNewObjects";
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     assert!(!enabled(&app, ID), "no document");
     // The command refuses with no document; the refusal is what is checked next.
     let _ = app.run(ID, json!({}));
@@ -1187,7 +1187,7 @@ fn align_new_objects_menu_item_toggles_the_active_document() {
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("file.new", json!({"preset": "Web 1920×1080"})).unwrap();
     assert!(enabled(&app, ID));
-    let on = |app: &VectorcraftApp, i: usize| app.session.documents()[i].doc.setup.align_new_objects_to_pixel_grid;
+    let on = |app: &GenVectorApp, i: usize| app.session.documents()[i].doc.setup.align_new_objects_to_pixel_grid;
     assert_eq!((on(&app, 0), on(&app, 1)), (false, true));
     assert_eq!(checked(&app, ID), Some(true), "the Web document");
     app.session.set_active(0);
@@ -1196,7 +1196,7 @@ fn align_new_objects_menu_item_toggles_the_active_document() {
     assert_eq!((on(&app, 0), on(&app, 1)), (true, true));
     assert_eq!(checked(&app, ID), Some(true));
     let r = app.run("shape.rectangle", json!({"x": 10.3, "y": 20.6, "width": 30.4, "height": 9.7})).unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = genvector_doc::NodeId(r["id"].as_u64().unwrap());
     assert!(app.session.active().unwrap().doc.node(id).unwrap().extras().pixel_aligned);
     app.session.set_active(1);
     app.run(ID, json!({})).unwrap();
@@ -1204,8 +1204,8 @@ fn align_new_objects_menu_item_toggles_the_active_document() {
 }
 
 /// An app with a document and the Transform panel closed.
-fn app_without_transform_panel() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app_without_transform_panel() -> GenVectorApp {
+    let mut app = GenVectorApp::new(genvector_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     if crate::panel_docking::visible(&app, "transform") {
         app.run("window.panel.close", json!({"panel": "transform"})).unwrap();
@@ -1221,7 +1221,7 @@ fn app_without_transform_panel() -> VectorcraftApp {
 #[test]
 fn show_on_shape_creation_shows_the_transform_panel_after_a_shape() {
     let ctx = crate::testing::ui_context();
-    let visible = |app: &VectorcraftApp| crate::panel_docking::visible(app, "transform");
+    let visible = |app: &GenVectorApp| crate::panel_docking::visible(app, "transform");
     let rect = json!({"x": 10, "y": 10, "width": 40, "height": 30});
 
     let mut app = app_without_transform_panel();
@@ -1234,7 +1234,7 @@ fn show_on_shape_creation_shows_the_transform_panel_after_a_shape() {
     let id = app.run("shape.rectangle", rect.clone()).unwrap()["id"].as_u64().unwrap();
     app.session.take_shape_drawn();
     set_pref(&mut app, "showOnShapeCreation", true);
-    let x0 = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
+    let x0 = |app: &GenVectorApp| app.session.active().unwrap().doc.node(genvector_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
     let before = x0(&app);
     app.run("object.move", json!({"dx": 5, "dy": 0})).unwrap();
     assert_eq!(x0(&app), before + 5.0, "the move moved the rectangle");
@@ -1297,7 +1297,7 @@ fn a_frame_after_a_shape_shows_the_transform_panel() {
 }
 
 /// The selected live polygon's side count.
-fn polygon_sides(app: &VectorcraftApp) -> u32 {
+fn polygon_sides(app: &GenVectorApp) -> u32 {
     match &first_selected(app).unwrap().kind {
         NodeKind::Path { live: Some(l), .. } => match **l {
             LiveShape::Polygon { sides, .. } => sides,
@@ -1308,7 +1308,7 @@ fn polygon_sides(app: &VectorcraftApp) -> u32 {
 }
 
 /// An app with a live polygon of `sides` sides selected.
-fn polygon_app(sides: u32) -> VectorcraftApp {
+fn polygon_app(sides: u32) -> GenVectorApp {
     let mut app = new_app();
     app.run("shape.polygon", json!({"cx": 150, "cy": 150, "radius": 50, "sides": 6})).unwrap();
     if sides != 6 {
@@ -1318,7 +1318,7 @@ fn polygon_app(sides: u32) -> VectorcraftApp {
 }
 
 /// The selected live star's point count and ratio.
-fn star_points(app: &VectorcraftApp) -> (u32, f64) {
+fn star_points(app: &GenVectorApp) -> (u32, f64) {
     let l = first_selected(app).unwrap().live_shape().cloned();
     match l {
         Some(l @ LiveShape::Star { points, .. }) => (points, l.star_ratio().unwrap()),
@@ -1346,7 +1346,7 @@ fn star_points_and_ratio_fields_edit_a_live_star() {
     assert_eq!(undo_depth(&p.app()), depth + 2);
 }
 
-fn undo_depth(app: &VectorcraftApp) -> usize {
+fn undo_depth(app: &GenVectorApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -1355,7 +1355,7 @@ fn undo_depth(app: &VectorcraftApp) -> usize {
 #[test]
 fn polygon_sides_slider_is_shared_by_transform_and_properties() {
     use craft::ui::contract::Role;
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), crate::panels::properties::transform_section] {
+    for draw in [show as fn(&mut GenVectorApp, &mut Ui), crate::panels::properties::transform_section] {
         let p = Panel::new(polygon_app(6), draw);
         assert_eq!(p.value_role("Sides", Role::SLIDER).as_deref(), Some("6"));
         assert!(p.rect_role("Sides", Role::SLIDER).left() >= p.rect_role("Sides", Role::SPIN_BUTTON).right(), "the slider follows the field");
@@ -1416,7 +1416,7 @@ fn polygon_sides_slider_drag_is_one_undo_step() {
 }
 
 /// The selected live polygon's corner kind and fill.
-fn polygon_corner_and_fill(app: &VectorcraftApp) -> (Option<craft_geom::shapes::CornerKind>, String) {
+fn polygon_corner_and_fill(app: &GenVectorApp) -> (Option<craft_geom::shapes::CornerKind>, String) {
     let n = first_selected(app).unwrap();
     (crate::panels::corner_style(app, &n).1, format!("{:?}", n.appearance.fill()))
 }
@@ -1455,7 +1455,7 @@ fn escape_in_the_corner_list_keeps_an_edit_made_by_automation_meanwhile() {
 }
 
 /// A 30 pt square at (0, 0) turned to 20°, and a vertical ruler guide at 60 pt, both selected; and the square's id.
-fn turned_square_and_guide() -> (VectorcraftApp, u64) {
+fn turned_square_and_guide() -> (GenVectorApp, u64) {
     let mut app = new_app();
     let a = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].as_u64().unwrap();
     app.run("object.rotate", json!({"angle": 20, "absolute": true})).unwrap();
@@ -1466,7 +1466,7 @@ fn turned_square_and_guide() -> (VectorcraftApp, u64) {
 }
 
 /// The angle of object `id`'s box, with `id` selected on its own.
-fn angle_of(app: &mut VectorcraftApp, id: u64) -> f64 {
+fn angle_of(app: &mut GenVectorApp, id: u64) -> f64 {
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.selection_box().unwrap().angle
 }
@@ -1475,7 +1475,7 @@ fn angle_of(app: &mut VectorcraftApp, id: u64) -> f64 {
 /// preview turned the guide into a path while the gesture runs with no undo step, then types `parts[1]` and presses
 /// Enter, and checks that the gesture ended in one undo step. With `key_guide`, makes the guide the key object before
 /// opening the panel. Returns the panel and the square's id.
-fn finish_after_guide_turns(name: &str, draw: fn(&mut VectorcraftApp, &mut Ui), field: &str, parts: [&str; 2], key_guide: bool) -> (Panel, u64) {
+fn finish_after_guide_turns(name: &str, draw: fn(&mut GenVectorApp, &mut Ui), field: &str, parts: [&str; 2], key_guide: bool) -> (Panel, u64) {
     use craft::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, a) = turned_square_and_guide();
@@ -1508,7 +1508,7 @@ fn finish_after_guide_turns(name: &str, draw: fn(&mut VectorcraftApp, &mut Ui), 
 /// both to the finished value in one undo step.
 #[test]
 fn a_rotate_preview_that_turns_a_guide_into_a_path_keeps_its_gesture_from_a_turned_square() {
-    for (name, draw) in [("Transform", show as fn(&mut VectorcraftApp, &mut Ui)), ("Properties", crate::panels::properties::show)] {
+    for (name, draw) in [("Transform", show as fn(&mut GenVectorApp, &mut Ui)), ("Properties", crate::panels::properties::show)] {
         let (p, a) = finish_after_guide_turns(name, draw, "Rotate", ["30", ".5"], false);
         let angle = angle_of(&mut p.app(), a);
         assert!((angle - 30.5).abs() < 1e-9, "{name}: the square turns to 30.5°, the finished value: {angle}");
@@ -1523,7 +1523,7 @@ fn a_rotate_preview_that_turns_a_guide_into_a_path_keeps_its_gesture_from_a_turn
 /// the typed Rotate value still stays one gesture and one undo step.
 #[test]
 fn a_rotate_preview_that_turns_the_key_guide_into_a_path_keeps_its_gesture() {
-    for (name, draw) in [("Transform", show as fn(&mut VectorcraftApp, &mut Ui)), ("Properties", crate::panels::properties::show)] {
+    for (name, draw) in [("Transform", show as fn(&mut GenVectorApp, &mut Ui)), ("Properties", crate::panels::properties::show)] {
         let (p, a) = finish_after_guide_turns(name, draw, "Rotate", ["30", ".5"], true);
         let angle = angle_of(&mut p.app(), a);
         assert!((angle - 30.5).abs() < 1e-9, "{name}: the square turns to 30.5°, the finished value: {angle}");
@@ -1589,7 +1589,7 @@ fn a_selection_change_during_a_rotate_preview_ends_its_gesture() {
         }
         p.frame();
         assert!(!p.app().session.in_interaction(), "{case}: selecting {case} ends the preview's gesture");
-        let at_a = p.app().session.transform_box(&[vectorcraft_doc::NodeId(a)]).unwrap().angle;
+        let at_a = p.app().session.transform_box(&[genvector_doc::NodeId(a)]).unwrap().angle;
         assert!((at_a - 30.0).abs() < 1e-6, "{case}: a keeps the 30° its preview gave after {case} was selected: {at_a}");
         p.type_text(".5");
         p.key(Key::Enter, Modifiers::NONE);
@@ -1616,7 +1616,7 @@ fn an_edit_during_a_rotate_preview_ends_its_gesture() {
     let Reply::Done(reply) = crate::control::handle(&mut p.app(), p.ctx(), &req) else { panic!("expected an immediate reply") };
     assert_eq!(reply["ok"], true, "{reply}");
     assert_eq!(p.app().session.active().unwrap().selection, selection, "automation keeps the selection");
-    let automated = p.app().session.transform_box(&[vectorcraft_doc::NodeId(a)]).unwrap().angle;
+    let automated = p.app().session.transform_box(&[genvector_doc::NodeId(a)]).unwrap().angle;
     assert!((automated - 45.0).abs() < 1e-6, "automation turns the previewed square by 15°: {automated}");
     p.frame();
     assert!(!p.app().session.in_interaction(), "the edit ends the preview's gesture");

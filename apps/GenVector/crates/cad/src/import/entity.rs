@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use craft_geom::{Affine, Point, Vec2};
 use kurbo::{BezPath, ParamCurve, ParamCurveDeriv, PathEl, PathSeg, Shape};
-use vectorcraft_doc::Justify;
+use genvector_doc::Justify;
 
 use craft_dxf::acis;
 use craft_dxf::model::{self, EntityRecord, Groups, HatchEdge, HatchPath};

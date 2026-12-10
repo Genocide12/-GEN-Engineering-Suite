@@ -506,7 +506,7 @@ fn a_projection_follows_the_transform_or_is_removed() {
 
 #[test]
 fn unplaced_gradients_pin_only_when_a_refit_would_differ() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+    use genvector_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
     let grad = || Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
     let fresh = || Node::path(NodeId(2), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 50.0)), Appearance::basic(grad(), grad(), 2.0));
     let geoms = |n: &Node| match (n.appearance.fill_paint(), n.appearance.stroke_paint()) {
@@ -616,7 +616,7 @@ fn visual_of_members_unions_the_members_and_grows_by_the_group_stroke() {
 /// member or an image.
 #[test]
 fn a_containers_own_miter_stroke_is_measured_along_its_members() {
-    use vectorcraft_color::{Color, Paint};
+    use genvector_color::{Color, Paint};
     let path = |id, r: Rect| Arc::new(Node::path(NodeId(id), shapes::rectangle(r), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0)));
     let stroke = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 10.0);
     assert_eq!(stroke.outset(), 50.0, "a 10 pt miter-joined stroke can reach 50 pt");
@@ -662,7 +662,7 @@ fn a_containers_own_miter_stroke_is_measured_along_its_members() {
 fn type_visual_bounds_grow_with_the_character_stroke() {
     use crate::appearance::StrokeAlign;
     use crate::text::{CharStyle, TextObject};
-    let style = CharStyle { stroke: vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), stroke_width: 4.0, ..Default::default() };
+    let style = CharStyle { stroke: genvector_color::Paint::solid(genvector_color::Color::BLACK), stroke_width: 4.0, ..Default::default() };
     let mut t = TextObject::point(craft_geom::Point::new(0.0, 0.0), "Ab", style);
     t.xf = Affine::scale(2.0) * t.xf;
     let node = |t: &TextObject| Node::new(NodeId(1), NodeKind::Text(Box::new(t.clone())));
@@ -671,7 +671,7 @@ fn type_visual_bounds_grow_with_the_character_stroke() {
         t.runs[0].style.stroke_align = align;
         assert_eq!(node(&t).visual_bounds(), Some(g.inflate(grow, grow)), "{align:?}");
     }
-    t.runs[0].style.stroke = vectorcraft_color::Paint::None;
+    t.runs[0].style.stroke = genvector_color::Paint::None;
     assert_eq!(node(&t).visual_bounds(), Some(g), "no stroke, no growth");
 }
 
@@ -753,7 +753,7 @@ fn intertwine_tiers_are_read_within_the_node_budget() {
 
 /// #3587: fields read before an object's `type` are buffered value by value within
 /// [`with_buffered_value_budget`], each counted once: a group read back from the buffer buffers
-/// its own fields again without counting them twice. VectorCraft writes `type` first, which
+/// its own fields again without counting them twice. GenVector writes `type` first, which
 /// buffers nothing.
 #[test]
 fn fields_before_the_type_are_buffered_within_the_value_budget() {

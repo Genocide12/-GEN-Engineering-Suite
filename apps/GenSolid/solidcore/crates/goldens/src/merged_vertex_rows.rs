@@ -1,4 +1,4 @@
-//! The golden rows the point merge's edge-end cover moved (tangency-labs/solidcraft#21340).
+//! The golden rows the point merge's edge-end cover moved (tangency-labs/gensolid#21340).
 //!
 //! `PointClassification::merge_into_brep` now grows the merged vertex's tolerance to twice
 //! the farthest end of its edges at it, when every such end lies inside the merged
@@ -24,7 +24,7 @@
 //!    rows ([`NOT_REBUILT`]) are not rebuilt: other values of theirs differ from main's too.
 //!
 //! The `topology.face_p1` `MoveSeam` rows this change once moved no longer split a seam
-//! (tangency-labs/solidcraft#21381) and do not move.
+//! (tangency-labs/gensolid#21381) and do not move.
 
 use std::cell::RefCell;
 use std::rc::Rc;

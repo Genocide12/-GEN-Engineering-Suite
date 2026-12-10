@@ -1,4 +1,4 @@
-# Contributing to FilmCraft
+# Contributing to GenFilm
 
 Thanks for helping. Before you start:
 

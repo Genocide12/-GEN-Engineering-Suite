@@ -1,6 +1,6 @@
 {
   "order": 80,
-  "provenance": "Original SolidCraft theme",
+  "provenance": "Original GenSolid theme",
   "base": "light",
   "requires": 3,
   "options": [
@@ -201,7 +201,7 @@
     "viewport_top": "#ffffff",
     "warning": "#997722"
   },
-  "format": "solidcraft-theme/1",
+  "format": "gensolid-theme/1",
   "name": "Platinum 9",
   "radii": {
     "radius_sm": 0,

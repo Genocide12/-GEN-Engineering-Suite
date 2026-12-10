@@ -7,11 +7,11 @@ use std::sync::Arc;
 
 use craft_pdf::syntax::Pdf;
 use craft_pdf::syntax::object::{Dict, Name, Object};
-use designcraft_color::{Color, ColorType, Swatch, SwatchValue};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Content, Document, Fill, Item, ItemId, ParaFormat, SpreadRef};
-use designcraft_geom::Rect;
+use gendesign_color::{Color, ColorType, Swatch, SwatchValue};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Content, Document, Fill, Item, ItemId, ParaFormat, SpreadRef};
+use gendesign_geom::Rect;
 
 use crate::tests::extract_text;
 use crate::{PdfOptions, ShadowMask, Standard, check_pdfx1a, export_pdf_with_report};
@@ -19,7 +19,7 @@ use crate::{PdfOptions, ShadowMask, Standard, check_pdfx1a, export_pdf_with_repo
 fn add(d: &mut Document, r: Rect, swatch: &str, edit: impl FnOnce(&mut Item)) -> ItemId {
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
-    let mut b = Item::new(id, lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut b = Item::new(id, lid, gendesign_doc::Shape::Rectangle, gendesign_geom::shapes::rectangle(r));
     b.fill = Fill::swatch(swatch);
     edit(&mut b);
     d.insert_item(SpreadRef::Doc(0), b, None).unwrap();
@@ -40,7 +40,7 @@ fn transparent_doc() -> (Document, PdfOptions) {
     add(&mut d, Rect::new(300.0, 72.0, 400.0, 172.0), "C=100 M=0 Y=0 K=0", |b| b.opacity = 0.5);
     let lid = d.default_layer();
     let child = |d: &mut Document, r: Rect, swatch: &str| {
-        let mut b = Item::new(ItemId(d.alloc()), lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+        let mut b = Item::new(ItemId(d.alloc()), lid, gendesign_doc::Shape::Rectangle, gendesign_geom::shapes::rectangle(r));
         b.fill = Fill::swatch(swatch);
         b.opacity = 0.5;
         Arc::new(b)
@@ -50,7 +50,7 @@ fn transparent_doc() -> (Document, PdfOptions) {
         child(&mut d, Rect::new(122.0, 350.0, 222.0, 450.0), "C=0 M=0 Y=100 K=0"),
     ];
     let mut g =
-        Item::new(ItemId(d.alloc()), lid, designcraft_doc::Shape::Group, designcraft_geom::shapes::rectangle(Rect::new(72.0, 300.0, 222.0, 450.0)));
+        Item::new(ItemId(d.alloc()), lid, gendesign_doc::Shape::Group, gendesign_geom::shapes::rectangle(Rect::new(72.0, 300.0, 222.0, 450.0)));
     g.content = Content::Group { items };
     g.knockout = true;
     d.insert_item(SpreadRef::Doc(0), g, None).unwrap();
@@ -359,7 +359,7 @@ fn cmyk_fills(bytes: &[u8]) -> Vec<Vec<f32>> {
 /// without it.
 #[test]
 fn x1a_converts_rgb_fills_with_black_point_compensation() {
-    use designcraft_color::cms::{Cms, ColorSettings};
+    use gendesign_color::cms::{Cms, ColorSettings};
     let mut d = Document::new(&NewDocument::default());
     d.swatches.push(Swatch::color("Blue", Color::rgb(40.0 / 255.0, 60.0 / 255.0, 180.0 / 255.0)));
     d.swatches.push(Swatch::color("Shadow", Color::rgb(30.0 / 255.0, 30.0 / 255.0, 30.0 / 255.0)));
@@ -387,7 +387,7 @@ fn x1a_converts_rgb_fills_with_black_point_compensation() {
 /// numbers.
 #[test]
 fn x1a_converts_rgb_fills_with_the_rendering_intent() {
-    use designcraft_color::cms::{Cms, ColorSettings, Intent};
+    use gendesign_color::cms::{Cms, ColorSettings, Intent};
     let mut d = Document::new(&NewDocument::default());
     d.swatches.push(Swatch::color("Blue", Color::rgb(40.0 / 255.0, 60.0 / 255.0, 180.0 / 255.0)));
     add(&mut d, Rect::new(72.0, 72.0, 172.0, 172.0), "Blue", |_| {});

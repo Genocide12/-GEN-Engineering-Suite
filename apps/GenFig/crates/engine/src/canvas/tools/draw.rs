@@ -334,7 +334,7 @@ impl Session {
 /// instance layers stay put (they only move), as does what can't change an instance's structure;
 /// a sticky in a sticky stack stays in it too: the drag stacked it, or kept it in its own stack,
 /// and only stickies moved off a stack leave it.
-fn stays_in_parent(d: &figcraft_doc::Document, m: NodeId, target: NodeId) -> bool {
+fn stays_in_parent(d: &genfig_doc::Document, m: NodeId, target: NodeId) -> bool {
     let from = d.node(m).and_then(|n| n.parent);
     from.is_some_and(|f| crate::drop::keeps_layers(d, f) || crate::board::is_stack(d, f)) || crate::components::structure_locked(d, target)
 }
@@ -342,6 +342,6 @@ fn stays_in_parent(d: &figcraft_doc::Document, m: NodeId, target: NodeId) -> boo
 /// The colour a new shape takes with Preferences ▸ New shapes use the selected layer's colour: the
 /// top visible solid fill of the first selected layer that has one. Gradients and images aren't a
 /// colour: without a solid fill the shape keeps its default.
-fn selected_color(doc: &figcraft_doc::Document, sel: &[NodeId]) -> Option<figcraft_color::Paint> {
+fn selected_color(doc: &genfig_doc::Document, sel: &[NodeId]) -> Option<genfig_color::Paint> {
     sel.iter().filter_map(|id| doc.node(*id)).find_map(|n| n.fills.iter().rev().find(|p| p.visible && p.solid_color().is_some())).cloned()
 }

@@ -5,7 +5,7 @@
 //! conversion); the codec names the transfer (`log`, `linear`, …). Y'CbCr elements and transposed
 //! images are refused with an error naming them; so is everything `craft-dpx` does not read.
 
-use effectcraft_project::{AlphaMode, Footage};
+use geneffect_project::{AlphaMode, Footage};
 
 use crate::{MediaError, Result};
 

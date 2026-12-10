@@ -7,7 +7,7 @@ use std::fmt::Write;
 
 use craft_geom::{Affine, Rect};
 use kurbo::{Shape, Vec2};
-use vectorcraft_doc::{Document, Node};
+use genvector_doc::{Document, Node};
 
 use crate::scene::{Page, Scene};
 use crate::{EpsOptions, EpsOutput, Level, comments, ps};

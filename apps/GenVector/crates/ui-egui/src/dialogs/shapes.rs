@@ -23,7 +23,7 @@ use serde_json::{Map, Value, json};
 use super::form;
 use super::host::open_held;
 use super::tool_options::{length_of, reference_index, reference_param, set_options};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::canvas::rulers::general_lengths;
 
 /// The tools whose Tool Options are this dialog.
@@ -72,7 +72,7 @@ fn title(kind: &str, tool_options: bool) -> &'static str {
 /// (<https://helpx.adobe.com/illustrator/using/tool-techniques/rectangular-grid-tool.html>,
 /// <https://helpx.adobe.com/illustrator/using/tool-techniques/arc-tool.html>): the click dialog's
 /// fields at the tool's options, with no click to draw at.
-pub(crate) fn open_options(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
+pub(crate) fn open_options(app: &mut GenVectorApp, tool: &str) -> Result<Value, String> {
     if !OPTION_TOOLS.contains(&tool) {
         return Err(format!("the {tool} tool has no options"));
     }
@@ -82,7 +82,7 @@ pub(crate) fn open_options(app: &mut VectorcraftApp, tool: &str) -> Result<Value
 
 /// Opens the `kind` dialog on the tool's options: a click dialog that draws at `click`, or with no click the
 /// tool's Tool Options, which draw nothing. Without a window it reports that on the status line.
-pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
+pub(crate) fn open(app: &mut GenVectorApp, kind: &str, click: Option<Click>) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status(format!("no window to show the {kind} dialog"));
         return;
@@ -112,7 +112,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
         ParamDialog::new(key.clone(), title, params.clone()).values(Bind::bound(fields))
     });
     let kind_owned = kind.to_owned();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| confirm(app, &kind_owned, &result.fields);
+    let ok = move |app: &mut GenVectorApp, result: &ParamResult| confirm(app, &kind_owned, &result.fields);
     if open_held(app, dialog, ok).is_none() {
         app.status(format!("no window to show the {kind} dialog"));
     }
@@ -120,7 +120,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
 
 /// The values the `kind` dialog opens with: the tool's options (and General › Corner Radius for the Rounded
 /// Rectangle), as numbers in points. A key with no value is left out, so its row opens on its default.
-fn start_values(app: &VectorcraftApp, kind: &str) -> Map<String, Value> {
+fn start_values(app: &GenVectorApp, kind: &str) -> Map<String, Value> {
     let o = app.session.tool_options_of(kind);
     let kept = |key: &str, default: Value| o.get(key).cloned().unwrap_or(default);
     let size = |key: &str, default: f64| json!(o.get(key).and_then(Value::as_f64).filter(|n| n.is_finite()).unwrap_or(default));
@@ -382,10 +382,10 @@ fn arc_preview_shape(fields: &DialogFields, constrain: f64, rect: egui::Rect) ->
 }
 
 /// A paint as one color for the arc picture: a solid color as it is, a gradient or pattern gray.
-fn arc_preview_color(paint: &vectorcraft_color::Paint) -> Option<egui::Color32> {
+fn arc_preview_color(paint: &genvector_color::Paint) -> Option<egui::Color32> {
     match paint {
-        vectorcraft_color::Paint::None => None,
-        vectorcraft_color::Paint::Solid { color, tint, .. } => Some(crate::panels::c32(&color.tinted(*tint))),
+        genvector_color::Paint::None => None,
+        genvector_color::Paint::Solid { color, tint, .. } => Some(crate::panels::c32(&color.tinted(*tint))),
         _ => Some(egui::Color32::from_gray(160)),
     }
 }
@@ -400,7 +400,7 @@ struct ArcInk {
 }
 
 impl ArcInk {
-    fn of(session: &vectorcraft_engine::Session) -> Self {
+    fn of(session: &genvector_engine::Session) -> Self {
         ArcInk {
             fill: arc_preview_color(&session.paint.fill),
             stroke: arc_preview_color(&session.paint.stroke).unwrap_or(egui::Color32::BLACK),
@@ -482,7 +482,7 @@ fn option_values(kind: &str, fields: &DialogFields) -> Option<Map<String, Value>
 /// OK of the `kind` dialog: Tool Options set the tool's options and draw nothing; a click dialog draws at the
 /// click, then keeps the options and General › Corner Radius. Every refusal comes before the draw, so a refused OK
 /// draws nothing and the dialog stays open for a second OK.
-fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Result<(), String> {
+fn confirm(app: &mut GenVectorApp, kind: &str, fields: &DialogFields) -> Result<(), String> {
     let options = option_values(kind, fields);
     let Some(document) = fields.text(CLICK_DOCUMENT) else {
         return match options {
@@ -585,12 +585,12 @@ fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Resul
     });
     // Options the tool would refuse leave the dialog open, before anything is drawn.
     if let Some(options) = &options {
-        vectorcraft_tools::option_check::check_values(vectorcraft_tools::create(kind).as_ref(), options)?;
+        genvector_tools::option_check::check_values(genvector_tools::create(kind).as_ref(), options)?;
     }
     // On the active plane while the perspective grid shows, sized in plane units from the click; else along
     // General › Constrain Angle, turned about the click (a grid's reference point, the other shapes' anchor).
-    let (id, params) = vectorcraft_engine::perspective_click(&app.session, id, &params, click.at)
-        .unwrap_or_else(|| (id.to_owned(), vectorcraft_engine::constrain_click(&app.session, id, params, click.at)));
+    let (id, params) = genvector_engine::perspective_click(&app.session, id, &params, click.at)
+        .unwrap_or_else(|| (id.to_owned(), genvector_engine::constrain_click(&app.session, id, params, click.at)));
     app.run(&id, params)?;
     if let Some(options) = options {
         set_options(app, kind, options)?;
@@ -604,16 +604,16 @@ fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Resul
 
 /// The Rounded Rectangle dialog's radius in points, checked as General › Corner Radius checks it
 /// (an error leaves the dialog open and draws nothing). Without the field, the preference.
-fn rounded_radius(app: &VectorcraftApp, fields: &DialogFields) -> Result<f64, String> {
+fn rounded_radius(app: &GenVectorApp, fields: &DialogFields) -> Result<f64, String> {
     let r = if fields.contains("radius") { length_of(fields, "radius", f64::NAN) } else { app.session.prefs.corner_radius };
-    vectorcraft_engine::cmd::prefscmds::validate("cornerRadius", &json!(r))?;
+    genvector_engine::cmd::prefscmds::validate("cornerRadius", &json!(r))?;
     Ok(r)
 }
 
 /// Keeps the link of the next size dialog as the open one leaves it: copies the open Rectangle, Rounded
 /// Rectangle or Ellipse dialog's `constrain` into `ObjectDialogs::shape_link` each frame, so the link carries
 /// over also when the dialog is cancelled.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let link =
         dialogs.with(|host| SIZE_KINDS.iter().find_map(|kind| host.get_by_id::<HostedParamDialog>(dialog_id(*kind))?.fields().bool("constrain")));
@@ -626,24 +626,24 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 mod tests {
     use super::*;
     use craft::ui::testing::Fixture;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     /// An app whose window's dialog host shows in a fixture, over a new 300 × 300 document.
-    fn shown() -> (VectorcraftApp, Fixture) {
+    fn shown() -> (GenVectorApp, Fixture) {
         // PLAN: assumed `dialogs::host::window_dialogs(ctx) -> WindowDialogs` (wg.S1, hub-w2).
         let fixture = Fixture::new(|ui| crate::dialogs::host::window_dialogs(ui.ctx()).with(|host| host.run(ui)));
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.ui_ctx = Some(fixture.ctx().clone());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         (app, fixture)
     }
 
-    fn is_open(app: &VectorcraftApp, kind: &str) -> bool {
+    fn is_open(app: &GenVectorApp, kind: &str) -> bool {
         app.dialogs().expect("a window").with(|host| host.get_by_id::<HostedParamDialog>(dialog_id(kind)).is_some())
     }
 
     /// The values the open `kind` dialog holds.
-    fn open_fields(app: &VectorcraftApp, kind: &str) -> DialogFields {
+    fn open_fields(app: &GenVectorApp, kind: &str) -> DialogFields {
         app.dialogs()
             .expect("a window")
             .with(|host| host.get_by_id::<HostedParamDialog>(dialog_id(kind)).map(|dialog| dialog.fields().clone()))
@@ -651,14 +651,14 @@ mod tests {
     }
 
     /// Sets `key` of the open `kind` dialog as automation does.
-    fn set(app: &VectorcraftApp, fx: &Fixture, kind: &str, key: &str, value: Value) -> Result<(), String> {
+    fn set(app: &GenVectorApp, fx: &Fixture, kind: &str, key: &str, value: Value) -> Result<(), String> {
         let ctx = fx.ctx().clone();
         app.dialogs().expect("a window").with(|host| host.set_json_field(&ctx, dialog_id(kind), key, value))
     }
 
     /// Two frames of the window, each followed by the module pumps: the held OK is filed in the first and answered
     /// in the second.
-    fn settle(app: &mut VectorcraftApp, fx: &mut Fixture) {
+    fn settle(app: &mut GenVectorApp, fx: &mut Fixture) {
         let ctx = fx.ctx().clone();
         for _ in 0..2 {
             fx.frame(vec![]);
@@ -666,20 +666,20 @@ mod tests {
         }
     }
 
-    fn press_ok(app: &mut VectorcraftApp, fx: &mut Fixture, kind: &str) {
+    fn press_ok(app: &mut GenVectorApp, fx: &mut Fixture, kind: &str) {
         let ctx = fx.ctx().clone();
         // Whether OK filed its answer shows in the asserts of the trial that pressed it.
         let _ = app.dialogs().expect("a window").with(|host| host.confirm_by_id(&ctx, dialog_id(kind)));
         settle(app, fx);
     }
 
-    fn cancel(app: &mut VectorcraftApp, fx: &mut Fixture, kind: &str) {
+    fn cancel(app: &mut GenVectorApp, fx: &mut Fixture, kind: &str) {
         let ctx = fx.ctx().clone();
         let _ = app.dialogs().expect("a window").with(|host| host.cancel_by_id(&ctx, dialog_id(kind)));
         settle(app, fx);
     }
 
-    fn drawn(app: &VectorcraftApp) -> usize {
+    fn drawn(app: &GenVectorApp) -> usize {
         app.session.doc().unwrap().doc.layers[0].children().unwrap().len()
     }
 
@@ -708,10 +708,10 @@ mod tests {
     #[test]
     fn rectangle_click_draws_nothing_after_file_revert() {
         let (mut app, mut fx) = shown();
-        let dir = vectorcraft_testkit::TempDir::new("shape-click-revert");
+        let dir = genvector_testkit::TempDir::new("shape-click-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.genvector")})).unwrap();
         super::super::open_tool_dialog(&mut app, "rectangle", json!({"x": 40.0, "y": 60.0}));
         set(&app, &fx, "rectangle", "width", json!(32.0)).unwrap();
 
@@ -837,7 +837,7 @@ mod tests {
     /// each Type, Base Along, reference point and slope, and turned by General › Constrain Angle.
     #[test]
     fn the_arc_preview_is_the_arc_shape_arc_draws() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         for constrain in [0.0, 30.0] {
             app.run("prefs.set", json!({"key": "constrainAngle", "value": constrain})).unwrap();
@@ -848,7 +848,7 @@ mod tests {
                     arc_dialog(json!({"arcType": if closed { "closed" } else { "open" }, "baseAlong": base, "reference": reference, "slope": slope}));
                 let preview = arc_preview_path(&d, app.session.prefs.constrain_angle).expect("an arc");
                 let params = json!({"x": 0.0, "y": 0.0, "lengthX": 100.0, "lengthY": 60.0, "reference": reference, "baseAlong": base, "slope": slope, "closed": closed});
-                let params = vectorcraft_engine::constrain_click(&app.session, "shape.arc", params, Point::ZERO);
+                let params = genvector_engine::constrain_click(&app.session, "shape.arc", params, Point::ZERO);
                 app.run("shape.arc", params).unwrap();
                 let doc = &app.session.doc().unwrap().doc;
                 let drawn = doc.layers[0].children().unwrap().last().unwrap().path_data().unwrap().clone();
@@ -1040,7 +1040,7 @@ mod tests {
     fn the_ellipse_dialog_draws_and_keeps_its_anchor_count() {
         let (mut app, mut fx) = shown();
         app.run("tool.select", json!({"tool": "ellipse"})).unwrap();
-        let last = |app: &VectorcraftApp| {
+        let last = |app: &GenVectorApp| {
             let doc = &app.session.doc().unwrap().doc;
             doc.layers[0].children().unwrap().last().cloned().expect("an ellipse")
         };
@@ -1049,7 +1049,7 @@ mod tests {
         assert_eq!(open_fields(&app, "ellipse").number("anchors"), Some(4.0));
         press_ok(&mut app, &mut fx, "ellipse");
         let n = last(&app);
-        assert!(matches!(n.live_shape(), Some(vectorcraft_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
+        assert!(matches!(n.live_shape(), Some(genvector_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
 
         super::super::open_tool_dialog(&mut app, "ellipse", json!({"x": 150.0, "y": 150.0}));
         set(&app, &fx, "ellipse", "anchors", json!(6)).unwrap();
@@ -1074,7 +1074,7 @@ mod tests {
     fn clicking_height_in_the_ellipse_dialog_copies_width_into_height() {
         let (mut app, mut fx) = shown();
         let click = Some(Click { at: Point::new(10.0, 10.0), alt: false });
-        let undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+        let undo = |app: &GenVectorApp| app.session.active().unwrap().history.undo.len();
         let before = undo(&app);
 
         open(&mut app, "ellipse", click);
@@ -1108,7 +1108,7 @@ mod tests {
     fn a_negative_line_length_draws_and_keeps_the_same_direction() {
         let (mut app, mut fx) = shown();
         app.run("tool.select", json!({"tool": "lineSegment"})).unwrap();
-        let line_bounds = |app: &VectorcraftApp, i: usize| {
+        let line_bounds = |app: &GenVectorApp, i: usize| {
             let doc = &app.session.doc().unwrap().doc;
             let n = &doc.layers[0].children().unwrap()[i];
             n.path_data().and_then(|p| p.bounds()).expect("line bounds")

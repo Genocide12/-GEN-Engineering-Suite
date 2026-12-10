@@ -384,13 +384,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c02d123df017efcdfbd739ef81735b36c5ba83ec3c59c80a9d7ecc718f92e50"
 
 [[package]]
-name = "artcraft"
+name = "genart"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "artcraft_api_defs",
- "artcraft_client",
- "artcraft_router",
+ "genart_api_defs",
+ "genart_client",
+ "genart_router",
  "base64 0.22.1",
  "browser_emulation",
  "build_metadata",
@@ -448,7 +448,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "artcraft_api_defs"
+name = "genart_api_defs"
 version = "0.0.1"
 dependencies = [
  "anyhow",
@@ -463,12 +463,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "artcraft_client"
+name = "genart_client"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "artcraft_api_defs",
- "artcraft_client_identity",
+ "genart_api_defs",
+ "genart_client_identity",
  "backoff",
  "chrono",
  "cloudflare_errors",
@@ -490,21 +490,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "artcraft_client_identity"
+name = "genart_client_identity"
 version = "0.0.1"
 dependencies = [
  "url",
 ]
 
 [[package]]
-name = "artcraft_native"
+name = "genart_native"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "arboard",
- "artcraft_api_defs",
- "artcraft_client",
- "artcraft_router",
+ "genart_api_defs",
+ "genart_client",
+ "genart_router",
  "chrono",
  "cookie",
  "cookie_store_wrapper",
@@ -537,12 +537,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "artcraft_router"
+name = "genart_router"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "artcraft_api_defs",
- "artcraft_client",
+ "genart_api_defs",
+ "genart_client",
  "browser_emulation",
  "enums",
  "fal_client",
@@ -9157,7 +9157,7 @@ dependencies = [
 name = "tauri-plugin-http"
 version = "2.4.3"
 dependencies = [
- "artcraft_client_identity",
+ "genart_client_identity",
  "bytes",
  "cookie_store 0.21.1",
  "data-url",

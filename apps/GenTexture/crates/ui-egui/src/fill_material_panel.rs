@@ -6,18 +6,18 @@ use std::sync::Arc;
 use egui::{Color32, Painter, Rect};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::core::{
+use gentexture_engine::Session;
+use gentexture_engine::compose::ImageRes;
+use gentexture_engine::core::{
     Channel, ChannelKind, CookResolution, Fill, LayerId, LinkParam, MaterialLink, NormalFormat, OutputResolution, Procedural, ProceduralKind, ResolutionMode,
     Source,
 };
-use texturecraft_engine::fill_material_cmds::whole_materials;
-use texturecraft_engine::materials::find;
-use texturecraft_engine::paint::alphas;
-use texturecraft_engine::texel::linear_to_srgb;
+use gentexture_engine::fill_material_cmds::whole_materials;
+use gentexture_engine::materials::find;
+use gentexture_engine::paint::alphas;
+use gentexture_engine::texel::linear_to_srgb;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::color_picker::{ColorPick, SwatchEdit};
 use crate::dock::{anchors_below, project_effect_anchors_below, with};
 use crate::fill_panel::{FillKey, fill_key};
@@ -65,7 +65,7 @@ const PATTERN_BALANCE: std::ops::RangeInclusive<f32> = -1.0..=1.0;
 const FALLBACK_TEXTURE_SET_SIZE: u32 = 2048;
 
 /// The Material section of the fill at `base`; `on` holds the channels the fill writes
-pub(crate) fn material_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, on: &[Channel], reader: LayerId) {
+pub(crate) fn material_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, on: &[Channel], reader: LayerId) {
     sheet.section(tr("Material"), false);
     let channels = app.session.doc.project.texture_set(app.session.ts()).map(|texture_set| texture_set.channel_list()).unwrap_or_default();
     let names: Vec<&str> = channels.iter().map(|channel| tr(pill_name(*channel))).collect();
@@ -138,7 +138,7 @@ fn resolution_json(resolution: CookResolution) -> Value {
 }
 
 /// The size of the texture set being painted, `fallback` when none is
-pub(crate) fn texture_set_size(app: &TextureCraftApp, fallback: u32) -> u32 {
+pub(crate) fn texture_set_size(app: &GenTextureApp, fallback: u32) -> u32 {
     app.session.doc.project.texture_set(app.session.ts()).map_or(fallback, |texture_set| texture_set.resolution)
 }
 
@@ -162,7 +162,7 @@ pub(crate) fn shown_color(linear: [f32; 3]) -> Color32 {
 }
 
 /// What the slot's source line says
-pub(crate) fn source_line(app: &TextureCraftApp, source: &Source) -> String {
+pub(crate) fn source_line(app: &GenTextureApp, source: &Source) -> String {
     match source {
         Source::Uniform(_) => tr("Uniform").to_owned(),
         Source::Procedural { pattern, .. } => format!("{} · {}", tr(pattern.kind.label()), tr("procedural")),
@@ -180,7 +180,7 @@ pub(crate) fn source_line(app: &TextureCraftApp, source: &Source) -> String {
 
 /// One source's card (a channel's, a mask fill's grayscale or a filter's image input): its slot (the row opens the source picker), then the source's own settings; `in_card`: only its slot row, inside the card open now
 pub(crate) fn source_card(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     source: Source,
     base: &Value,
@@ -284,7 +284,7 @@ pub(crate) fn source_card(
 }
 
 /// The channel a mask fill reads from a content anchor point as gray (a mask anchor point reads its mask's one gray)
-fn anchor_channel_row(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, base: &Value, reader: LayerId, channel: Channel) {
+fn anchor_channel_row(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, base: &Value, reader: LayerId, channel: Channel) {
     let project = &app.session.doc.project;
     let channels = project.locate(reader).and_then(|(set, _, _)| project.texture_set(set).ok()).map(|set| set.channel_list()).unwrap_or_default();
     if let (Some(picked), _) = sheet.dropdown(tr("Channel"), channel, &channels, |option| tr(option.label()).to_string(), None) {
@@ -293,7 +293,7 @@ fn anchor_channel_row(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, 
 }
 
 /// Runs the fill command `choice` asks for on the slot (Import opens the import dialog)
-fn pick_source(app: &mut TextureCraftApp, ctx: &egui::Context, slot_of: SourceSlot, choice: SourceChoice, set: &impl Fn(Value) -> Value) {
+fn pick_source(app: &mut GenTextureApp, ctx: &egui::Context, slot_of: SourceSlot, choice: SourceChoice, set: &impl Fn(Value) -> Value) {
     match choice {
         SourceChoice::Uniform => {
             app.run("layer.fill.set", set(json!({"value": slot_of.default_value()})));
@@ -364,7 +364,7 @@ fn tile(id: SourceChoice, label: &str, caption: Option<&'static str>, picture: T
 }
 
 /// A uniform source: the colour bar (a click opens the picker) or the gray ramp with its invert glyph
-fn uniform_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, slot_of: SourceSlot, value: [f32; 3], set: &impl Fn(Value) -> Value) {
+fn uniform_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, slot_of: SourceSlot, value: [f32; 3], set: &impl Fn(Value) -> Value) {
     let label = slot_of.name();
     if slot_of.kind() == ChannelKind::Color {
         let pick = sheet.color_bar(label, value, app.picking_color, &app.session.doc.project.swatches);
@@ -385,7 +385,7 @@ fn uniform_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, slot_o
 }
 
 /// The colour `pick` picked, after starting or ending an eyedropper pick its eyedropper asked for and making the change its Swatches row asked for
-pub(crate) fn take_color_pick(app: &mut TextureCraftApp, pick: ColorPick) -> Option<[f32; 3]> {
+pub(crate) fn take_color_pick(app: &mut GenTextureApp, pick: ColorPick) -> Option<[f32; 3]> {
     if pick.eyedropper {
         app.picking_color = if app.picking_color == Some(pick.id) { None } else { Some(pick.id) };
     }
@@ -427,7 +427,7 @@ fn balance_and_seed(sheet: &mut PropertySheet<'_>, edited: &mut Procedural) -> O
 
 /// A procedural source: Scale and Contrast, then its Attributes (seed, balance, invert and its two values), each sending only its own parameter
 fn procedural_rows(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     slot_of: SourceSlot,
     pattern: &Procedural,
@@ -514,7 +514,7 @@ pub(crate) fn band_size(resolution: OutputResolution, texture_set: u32) -> CookR
 }
 
 /// The Material side: the fill's whole material in one card (the row lists its presets), its inputs, then opening it in MaterialCraft
-fn material_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, link: &MaterialLink, layer: LayerId, look: &OrbMaterial, salt: FillKey) {
+fn material_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, link: &MaterialLink, layer: LayerId, look: &OrbMaterial, salt: FillKey) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let base = json!({"layer": layer.0, "cook": false});
     let slot = sheet.slot(&|painter, rect| material_orb(painter, rect, look, &tokens, ("card", salt)), &link.name, tr("Material"), None, false, false);
@@ -547,7 +547,7 @@ fn material_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, link:
 }
 
 /// The Material side of a fill without a linked material: one card holding the built-in material its sources came from (the row lists every plain material, × returns the channels to their defaults)
-fn whole_material_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, look: &OrbMaterial, salt: FillKey) {
+fn whole_material_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, base: &Value, look: &OrbMaterial, salt: FillKey) {
     let tokens = Tokens::get(sheet.ui.ctx());
     let held = fill.material.as_deref().and_then(find);
     let name = held.map_or_else(|| tr("None"), |material| tr(material.label));
@@ -582,7 +582,7 @@ fn material_tabs() -> Vec<PickerTab<&'static str>> {
 }
 
 /// Channels mapping: which of the material's outputs each channel that is on reads
-fn mapping_band(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, fill: &Fill, shown: &[Channel], layer: LayerId) {
+fn mapping_band(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, fill: &Fill, shown: &[Channel], layer: LayerId) {
     let Some(link) = &fill.link else { return };
     if !sheet.band(tr("Channels mapping"), true, None, None).open {
         return;

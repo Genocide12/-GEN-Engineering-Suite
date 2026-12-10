@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use egui::RichText;
 use serde_json::{Value, json};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr, trf};
 use crate::widgets::{combo, primary_button};
 
@@ -33,7 +33,7 @@ const MAPS: [(&str, &str); 10] = [
 ];
 
 /// Scan `source` and open the dialog on the result (an error toast when nothing is found).
-pub fn begin(app: &mut TextureCraftApp, source: Value) {
+pub fn begin(app: &mut GenTextureApp, source: Value) {
     let Some(scan) = app.run("file.scanPbrFolder", source.clone()) else { return };
     let name = scan.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
     app.pbr_import = Some(PbrDialog {
@@ -50,7 +50,7 @@ pub fn begin(app: &mut TextureCraftApp, source: Value) {
 
 /// File › Import PBR texture folder: choose the folder.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn pick(app: &mut TextureCraftApp) {
+pub fn pick(app: &mut GenTextureApp) {
     use crate::file_dialogs::{Bound, FileDialog};
     app.ask_file(FileDialog::folder(), Bound::Project, |app, paths| {
         if let Some(dir) = paths.first() {
@@ -62,8 +62,8 @@ pub fn pick(app: &mut TextureCraftApp) {
 /// Dropped paths: a folder, a zip, or two or more image files that name PBR maps open the
 /// dialog. Returns the indices consumed by the dialog; other files keep their normal drop path.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn dropped(app: &mut TextureCraftApp, paths: &[std::path::PathBuf]) -> Vec<usize> {
-    use texturecraft_engine::formats::pbr_maps;
+pub fn dropped(app: &mut GenTextureApp, paths: &[std::path::PathBuf]) -> Vec<usize> {
+    use gentexture_engine::formats::pbr_maps;
     if let Some((index, dir)) = paths.iter().enumerate().find(|(_, p)| p.is_dir()) {
         begin(app, json!({ "path": dir.display().to_string() }));
         return vec![index];
@@ -95,7 +95,7 @@ fn label_of(id: &str) -> &'static str {
 }
 
 /// The dialog, while open.
-pub fn window(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn window(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(mut dialog_state) = app.pbr_import.take() else { return };
 
     let mut open = true;
@@ -146,8 +146,8 @@ pub fn window(app: &mut TextureCraftApp, ctx: &egui::Context) {
         if maps.is_some_and(|maps| maps.contains_key("normal")) {
             let chosen = dialog_state.choose.get("normal").map(String::as_str).or_else(|| maps.and_then(|maps| maps.get("normal")).and_then(Value::as_str));
             let found = chosen
-                .and_then(|name| texturecraft_engine::formats::pbr_maps::classify(name).ok())
-                .is_some_and(|detected| detected.normal == Some(texturecraft_engine::core::NormalFormat::DirectX));
+                .and_then(|name| gentexture_engine::formats::pbr_maps::classify(name).ok())
+                .is_some_and(|detected| detected.normal == Some(gentexture_engine::core::NormalFormat::DirectX));
             let auto = if found { format!("{} ({})", tr("Automatic"), tr("DirectX")) } else { format!("{} ({})", tr("Automatic"), tr("OpenGL")) };
             let shown = [auto.clone(), tr("OpenGL").to_string(), tr("DirectX").to_string()][dialog_state.normal.min(2)].clone();
             combo(ui, tr("Normal map format"), shown, |ui| {
@@ -176,7 +176,7 @@ pub fn window(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Import with the dialog's choices.
-fn run(app: &mut TextureCraftApp, dialog_state: &PbrDialog) -> bool {
+fn run(app: &mut GenTextureApp, dialog_state: &PbrDialog) -> bool {
     let mut params = dialog_state.source.clone();
     params["name"] = json!(dialog_state.name.trim());
     params["normalFormat"] = json!(["auto", "openGl", "directX"][dialog_state.normal.min(2)]);
@@ -202,7 +202,7 @@ fn run(app: &mut TextureCraftApp, dialog_state: &PbrDialog) -> bool {
 
     let name = reply.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
     for warning in reply.get("warnings").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
-        app.session.log.warn(texturecraft_engine::log::LIBRARY_SOURCE, format!("PBR {name}: {warning}"));
+        app.session.log.warn(gentexture_engine::log::LIBRARY_SOURCE, format!("PBR {name}: {warning}"));
     }
 
     app.toast(trf("Imported {name}", &[("name", &name)]), false);
@@ -219,14 +219,14 @@ fn run(app: &mut TextureCraftApp, dialog_state: &PbrDialog) -> bool {
 
 /// Keep the imported layer as a smart material in the user library (shelf › Materials).
 #[cfg(not(target_arch = "wasm32"))]
-fn save_to_library(app: &mut TextureCraftApp, layer: u64, name: &str) {
-    let stem = texturecraft_engine::formats::export::sanitize_file_stem(name);
+fn save_to_library(app: &mut GenTextureApp, layer: u64, name: &str) {
+    let stem = gentexture_engine::formats::export::sanitize_file_stem(name);
     let dir = crate::library_dir();
-    let mut path = dir.join(format!("{stem}.{}", texturecraft_engine::material_lib::SMART_MATERIAL_EXT));
+    let mut path = dir.join(format!("{stem}.{}", gentexture_engine::material_lib::SMART_MATERIAL_EXT));
     let mut suffix_index = 2;
 
     while path.exists() {
-        path = dir.join(format!("{stem} {suffix_index}.{}", texturecraft_engine::material_lib::SMART_MATERIAL_EXT));
+        path = dir.join(format!("{stem} {suffix_index}.{}", gentexture_engine::material_lib::SMART_MATERIAL_EXT));
         suffix_index += 1;
     }
 

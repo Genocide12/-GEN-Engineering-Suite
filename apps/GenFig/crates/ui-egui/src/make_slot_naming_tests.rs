@@ -3,9 +3,9 @@
 //! what is typed names the slot on Enter, and Escape makes nothing.
 
 use egui::Event;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
-use figcraft_engine::components::slot_name;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
+use genfig_engine::components::slot_name;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};
@@ -118,7 +118,7 @@ fn pick_rename_slot(u: &mut Ui, current: &str) -> Option<String> {
 }
 
 fn prop_names(u: &Ui, card: NodeId) -> Vec<String> {
-    figcraft_engine::components::prop_list(u.app.session.doc().unwrap(), card).into_iter().map(|(k, _)| k).collect()
+    genfig_engine::components::prop_list(u.app.session.doc().unwrap(), card).into_iter().map(|(k, _)| k).collect()
 }
 
 #[test]

@@ -32,12 +32,12 @@ use craft::ui::text::NumberField;
 use craft::ui::value_drag::{Slider, SliderScale};
 use egui::{Response, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_brush::Variation;
+use genvector_brush::Variation;
 
 use super::host::open_held;
 use super::variation::variation_param;
 use super::{form, tool_options};
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of the freehand tools' Tool Options.
 pub const KIND: &str = "freehandOptions";
@@ -121,7 +121,7 @@ fn fidelity_round(v: f64) -> f64 {
 /// edit events: the value typed or stepped to as a proposal, then its commit, or the cancel that
 /// restores `v`. The Contextual Task Bar shows the Smooth tool's.
 pub(crate) fn fidelity_field(ui: &mut Ui, id: &str, v: f64, tool: &str) -> EditEvents<Option<f64>> {
-    let min = vectorcraft_tools::draw2::min_fidelity(tool);
+    let min = genvector_tools::draw2::min_fidelity(tool);
     NumberField::new(tl!("Fidelity"), Bind::given(Some(v)))
         .id_salt(id.to_owned())
         .range(min..=100.0)
@@ -137,7 +137,7 @@ pub(crate) fn fidelity_field(ui: &mut Ui, id: &str, v: f64, tool: &str) -> EditE
 /// end, and Accurate and Smooth under the slider's ends. The slider's keys and wheel step by [`fidelity_step`], as the
 /// field's do.
 fn fidelity_row(ui: &mut Ui, fields: &mut DialogFields, tool: &str) -> Response {
-    let min = vectorcraft_tools::draw2::min_fidelity(tool);
+    let min = genvector_tools::draw2::min_fidelity(tool);
     let v = fields.number("fidelity").unwrap_or(1.5);
     let mut set = None;
     let shown = Row::new().show(ui, |ui, _| {
@@ -263,7 +263,7 @@ fn params(tool: &str, present: &[&str]) -> Vec<Param> {
             rows.push(Param::custom("tip", "", |ui, fields, _| tip_row(ui, fields, 0.0)).full_width());
         }
         if has("sizeMode") {
-            let offered = &vectorcraft_tools::draw2::BLOB_SIZE_MODES;
+            let offered = &genvector_tools::draw2::BLOB_SIZE_MODES;
             rows.push(variation_param("size", tl!("Size:"), UnitKind::Points, 1, (0.1, 1000.0), (0.0, 1000.0), offered));
         } else if has("size") {
             rows.push(Param::number("size", tl!("Size:"), 10.0, 1.0, 1).unit(UnitKind::Points).bounds(Some(0.1), Some(1000.0)));
@@ -295,7 +295,7 @@ fn params(tool: &str, present: &[&str]) -> Vec<Param> {
 }
 
 /// Open the options of freehand tool `tool` with their current values.
-pub fn open(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp, tool: &str) -> Result<Value, String> {
     if !TOOLS.contains(&tool) {
         return Err(format!("`{tool}` isn't a freehand tool"));
     }
@@ -313,7 +313,7 @@ pub fn open(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
     };
     let ok = {
         let (tool, present) = (tool.to_owned(), present);
-        move |app: &mut VectorcraftApp, result: &craft::ui::patterns::form_dialogs::ParamResult| {
+        move |app: &mut GenVectorApp, result: &craft::ui::patterns::form_dialogs::ParamResult| {
             let values: Map<String, Value> =
                 form::json_of(&params(&tool, &present), &result.fields).into_iter().filter(|(key, _)| present.contains(&key.as_str())).collect();
             tool_options::set_options(app, &tool, values)

@@ -3,8 +3,8 @@ use crate::Session;
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
 use std::sync::Arc;
 
 fn run(session: &mut Session, command: &str, params: Value) -> Value {

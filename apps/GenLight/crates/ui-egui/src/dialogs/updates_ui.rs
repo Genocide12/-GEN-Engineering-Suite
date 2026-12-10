@@ -1,6 +1,6 @@
 //! Software updates, background check at startup, and startup prompt modal.
 //!
-//! Nightly is updated by the ArtCraft Launcher, never by this app's stable release feed: every entry
+//! Nightly is updated by the GenArt Launcher, never by this app's stable release feed: every entry
 //! point below returns early on [`crate::channel::is_nightly`], so no check runs, no result dialog
 //! opens and a ready stable update is never installed under a Nightly build.
 
@@ -14,7 +14,7 @@ use craft::ui::display::Text;
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::sections::{DialogRole, FooterButton};
 
-use crate::LightcraftApp;
+use crate::GenLightApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 use craft_update::dialog::CheckResultResponse;
@@ -58,7 +58,7 @@ impl Default for Runtime {
     }
 }
 
-impl LightcraftApp {
+impl GenLightApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -77,7 +77,7 @@ impl LightcraftApp {
 }
 
 /// Modal update prompts and results own the keyboard; the installed-version notice stays modeless.
-pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
+pub(crate) fn blocks_input(app: &GenLightApp) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         !crate::channel::is_nightly()
@@ -90,12 +90,12 @@ pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
     }
 }
 
-pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut GenLightApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if crate::channel::is_nightly() {
             // Also keeps a command-palette or shortcut invocation from asking the stable feed.
-            return Err("LightCraft Nightly is updated by the ArtCraft Launcher".into());
+            return Err("GenLight Nightly is updated by the GenArt Launcher".into());
         }
         app.updates_rt.check_requested = true;
         if let Some(ctx) = &app.updates_rt.repaint {
@@ -111,7 +111,7 @@ pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut GenLightApp, ctx: &egui::Context) {
     if craft::ui::runtime::measure::active(ctx) {
         return;
     }
@@ -154,10 +154,10 @@ fn show_result(ctx: &egui::Context, status: &Status) -> CheckResultResponse {
     let buttons = choices.iter().map(|(label, _, _)| FooterButton::new((*label).to_owned(), DialogRole::Other));
     let notice = matches!(status, Status::Updated(_));
     let mut answer = CheckResultResponse::None;
-    crate::dialogs::host_ui(ctx, egui::Id::unique("lightcraft.updates.host"), |ui| {
-        let (output, record) = craft::ui::runtime::inspect::record(ui, egui::Id::unique("lightcraft.updates.inspect"), |ui| {
-            let dialog = Dialog::new(crate::i18n::tr("LightCraft Updates").to_owned())
-                .id_salt("lightcraft.updates.result")
+    crate::dialogs::host_ui(ctx, egui::Id::unique("genlight.updates.host"), |ui| {
+        let (output, record) = craft::ui::runtime::inspect::record(ui, egui::Id::unique("genlight.updates.inspect"), |ui| {
+            let dialog = Dialog::new(crate::i18n::tr("GenLight Updates").to_owned())
+                .id_salt("genlight.updates.result")
                 .opened(Bind::given(true))
                 .buttons(buttons)
                 .overlay(|mut overlay| {
@@ -211,7 +211,7 @@ fn show_result(ctx: &egui::Context, status: &Status) -> CheckResultResponse {
 /// window below and reports it to the dialog) and released in a later pass, as the old result card closed.
 #[cfg(not(target_arch = "wasm32"))]
 fn outside_click(ui: &egui::Ui, dialog: &egui::Response) -> bool {
-    let key = egui::Id::unique("lightcraft.updates.outside-press");
+    let key = egui::Id::unique("genlight.updates.outside-press");
     let rect = dialog.rect;
     let pressed = craft::ui::runtime::overlay::pressed_outside(ui.ctx(), dialog.id)
         || ui.input(|input| input.pointer.primary_pressed() && input.pointer.press_origin().is_some_and(|at| !rect.contains(at)));
@@ -295,7 +295,7 @@ fn result_body(ui: &mut egui::Ui, status: &Status) {
     }
 }
 
-pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut GenLightApp, ctx: &egui::Context) {
     // Measurement must not consume keys, dismiss outcomes, or start the retained updater's actions.
     if craft::ui::runtime::measure::active(ctx) {
         return;
@@ -338,18 +338,18 @@ pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
 fn show_web_result(ctx: &egui::Context, message: Option<&str>) -> bool {
     use std::cell::Cell;
     let dismissed = Cell::new(false);
-    crate::dialogs::host_ui(ctx, egui::Id::unique("lightcraft.updates.host"), |ui| {
+    crate::dialogs::host_ui(ctx, egui::Id::unique("genlight.updates.host"), |ui| {
         let ok = [crate::dialogs::FooterSpec {
             label: crate::i18n::tr("OK").to_owned(),
             name: "button:updatesWebOk".into(),
             enabled: true,
             primary: true,
         }];
-        let output = Dialog::new(crate::i18n::tr("LightCraft Updates").to_owned())
-            .id_salt("lightcraft.updates.web")
+        let output = Dialog::new(crate::i18n::tr("GenLight Updates").to_owned())
+            .id_salt("genlight.updates.web")
             .opened(Bind::given(true))
             .footer(|ui, _| {
-                if crate::dialogs::footer_buttons(ui, "lightcraft.updates.web", &ok).is_some() {
+                if crate::dialogs::footer_buttons(ui, "genlight.updates.web", &ok).is_some() {
                     dismissed.set(true);
                 }
             })
@@ -376,7 +376,7 @@ mod updates_external155_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_engine::Session;
+    use genlight_engine::Session;
 
     #[test]
     fn default_runtime_is_idle() {
@@ -420,12 +420,12 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn startup_prompt_shows_and_closes() {
-        let mut app = LightcraftApp::new(Session::new(), Default::default());
+        let mut app = GenLightApp::new(Session::new(), Default::default());
         let ctx = egui::Context::default();
         let release = craft_update::Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "LightCraft 99.0.0".into(),
+            name: "GenLight 99.0.0".into(),
             html_url: "https://github.com/storytold/lightcraft/releases/tag/v99.0.0".into(),
             ..Default::default()
         };

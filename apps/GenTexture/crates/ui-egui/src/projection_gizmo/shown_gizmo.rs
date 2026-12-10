@@ -1,7 +1,7 @@
 use egui::{Pos2, Rect, Ui};
 
 use super::{Gizmo, dragging, let_go};
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::frame_gizmo::FrameGizmo;
 use crate::round_gizmo::RoundGizmo;
 
@@ -14,7 +14,7 @@ pub(crate) enum ShownGizmo {
 
 impl ShownGizmo {
     /// The gizmo of the selected fill's projection: none while the Projection row's eye hides it
-    pub(crate) fn of(app: &TextureCraftApp, rect: Rect) -> Option<ShownGizmo> {
+    pub(crate) fn of(app: &GenTextureApp, rect: Rect) -> Option<ShownGizmo> {
         if !app.session.doc.project.display.projection_gizmos {
             return None;
         }
@@ -39,7 +39,7 @@ impl ShownGizmo {
     }
 
     /// Drags on `gizmo`'s handles; returns whether a drag owns the pointer
-    pub(crate) fn input(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response, rect: Rect, gizmo: Option<&ShownGizmo>) -> bool {
+    pub(crate) fn input(app: &mut GenTextureApp, ui: &Ui, response: &egui::Response, rect: Rect, gizmo: Option<&ShownGizmo>) -> bool {
         let ctx = ui.ctx();
         super::input(app, ctx, response, rect, ShownGizmo::frame(gizmo)) || super::input(app, ctx, response, rect, ShownGizmo::round(gizmo))
     }
@@ -70,7 +70,7 @@ impl ShownGizmo {
     }
 
     /// The gizmo over the 3D view
-    pub(crate) fn overlay(&self, app: &TextureCraftApp, ui: &Ui, rect: Rect) {
+    pub(crate) fn overlay(&self, app: &GenTextureApp, ui: &Ui, rect: Rect) {
         match self {
             ShownGizmo::Frame(frame) => crate::frame_gizmo::overlay(ui, rect, frame),
             ShownGizmo::Round(round) => crate::round_gizmo::overlay(app, ui, rect, round),

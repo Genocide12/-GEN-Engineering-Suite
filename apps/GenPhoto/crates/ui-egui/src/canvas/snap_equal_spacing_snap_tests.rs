@@ -4,14 +4,14 @@
 
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 
 /// A 1000 x 800 document at 100 % with white Background and the pixel layers `layers` (name, x, y, width, height),
 /// the last on top and active; the Move tool without Auto-Select, Snap and Smart Guides on.
-fn document(layers: &[(&str, [i64; 4])]) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn document(layers: &[(&str, [i64; 4])]) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 1000, "height": 800})).unwrap();
     app.sync_views();
     app.ui.views[0].zoom = 1.0;
@@ -36,18 +36,18 @@ fn document(layers: &[(&str, [i64; 4])]) -> Box<PhotocraftApp> {
 
 /// The issue's column: A 100,50 to 300,150, C 120,250 to 220,310 and B (150 x 80) at 600,560, away from both across
 /// the column so its start position is no neighbour. Equal gaps of 100 with B's top at 410.
-fn column() -> Box<PhotocraftApp> {
+fn column() -> Box<GenPhotoApp> {
     document(&[("A", [100, 50, 200, 100]), ("C", [120, 250, 100, 60]), ("B", [600, 560, 150, 80])])
 }
 
 /// The issue's row: A 100,100 to 300,260, C 400,100 to 500,200 and B (150 x 120) at 600,600, away from both across
 /// the row. Equal gaps of 100 with B's left edge at 600.
-fn row() -> Box<PhotocraftApp> {
+fn row() -> Box<GenPhotoApp> {
     document(&[("A", [100, 100, 200, 160]), ("C", [400, 100, 100, 100]), ("B", [600, 600, 150, 120])])
 }
 
 /// Drags the active layer by `by` from its centre `from` and releases it.
-fn drag(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2]) {
+fn drag(app: &mut GenPhotoApp, from: [f64; 2], by: [f64; 2]) {
     let m = egui::Modifiers::NONE;
     let [x, y] = from;
     tool_event(app, ToolEvent::Down { x, y, pressure: 1.0 }, m);
@@ -56,13 +56,13 @@ fn drag(app: &mut PhotocraftApp, from: [f64; 2], by: [f64; 2]) {
     tool_event(app, ToolEvent::Up { x: x + by[0], y: y + by[1] }, m);
 }
 
-fn bounds_of(app: &PhotocraftApp, name: &str) -> photocraft_geom::Rect {
+fn bounds_of(app: &GenPhotoApp, name: &str) -> genphoto_geom::Rect {
     let st = app.session.active().unwrap();
     st.doc.walk().into_iter().find(|(_, _, l)| l.name == name).unwrap().2.surface().unwrap().content_bounds()
 }
 
 /// B of the column released with its left edge at 145 and its top at `top`: where its top ends.
-fn column_top_after(app: &mut PhotocraftApp, top: f64) -> i32 {
+fn column_top_after(app: &mut GenPhotoApp, top: f64) -> i32 {
     drag(app, [675.0, 600.0], [145.0 - 600.0, top - 560.0]);
     bounds_of(app, "B").y0
 }
@@ -100,7 +100,7 @@ fn a_nearer_edge_or_centre_wins() {
 }
 
 /// A view setting a case turns off.
-type Setting = fn(&mut PhotocraftApp);
+type Setting = fn(&mut GenPhotoApp);
 
 #[test]
 fn snap_off_layers_off_or_smart_guides_off_pull_nothing() {
@@ -134,9 +134,9 @@ fn stationary_point_type_layers_are_neighbours_for_equal_spacing() {
     let mut glyphs = Vec::new();
     for x in [100, 400] {
         let created = app.run("type.create", json!({"x": x, "y": 300, "text": "Hxg", "font": "Inter", "size": 60})).unwrap();
-        let id = photocraft_doc::LayerId(created["layer"].as_u64().unwrap());
+        let id = genphoto_doc::LayerId(created["layer"].as_u64().unwrap());
         let st = app.session.active().unwrap();
-        let guides = photocraft_engine::snap::point_type_guides(&st.doc, st.doc.layer(id).unwrap()).expect("upright point type");
+        let guides = genphoto_engine::snap::point_type_guides(&st.doc, st.doc.layer(id).unwrap()).expect("upright point type");
         glyphs.push(guides.glyphs.map(f64::round));
     }
     app.run("layer.new.layer", json!({"name": "B"})).unwrap();

@@ -1,7 +1,7 @@
 //! A point just inside a solid cylinder, near the top of its circle, classifies as inside.
 //! The classification fires a ray along +x first; from such a point the ray leaves through the
 //! side face at a shallow angle (a few degrees), and that crossing must be found.
-//! SolidCraft #12539: an R1 fillet beside a 1 mm chamfer round an R30.475 outline was refused
+//! GenSolid #12539: an R1 fillet beside a 1 mm chamfer round an R30.475 outline was refused
 //! as cutting the part, because the middle of the round's section, 0.08 mm inside the wall,
 //! classified as outside.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test
@@ -55,7 +55,7 @@ fn misclassified(cyl: &Body) -> Vec<String> {
     wrong
 }
 
-/// SolidCraft's cylinder: the extruded circle, its seam at 0.6131 rad from x, its rational
+/// GenSolid's cylinder: the extruded circle, its seam at 0.6131 rad from x, its rational
 /// spline in four quarter-circle spans.
 #[test]
 fn points_beside_an_extruded_circle_wall_classify_by_their_distance_to_its_axis() {

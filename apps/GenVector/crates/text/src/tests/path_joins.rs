@@ -5,7 +5,7 @@
 use crate::*;
 use kurbo::{BezPath, Point, Shape};
 use std::sync::Arc;
-use vectorcraft_doc::{CharStyle, TextKind};
+use genvector_doc::{CharStyle, TextKind};
 
 fn arabic_face() -> Option<Arc<FontFace>> {
     let db = FontDb::global();

@@ -31,9 +31,9 @@
 //! | surfacing | `area`: face picks on the one part surfaced                                              |
 //! | stud      | `ring`: the stud's foot edge or side face (none: a stud of size `d` at the point); `point` / `area`: the face it stands on |
 
-use solidcraft_feature_weld::up_to;
-use solidcraft_kernel::bead::End;
-use solidcraft_kernel::{Body, Contour, FillOptions, KernelError};
+use gensolid_feature_weld::up_to;
+use gensolid_kernel::bead::End;
+use gensolid_kernel::{Body, Contour, FillOptions, KernelError};
 
 use crate::weld::{WeldPick, WeldRecord, WeldSettings};
 use crate::weld_edge::{EdgeAsked, EdgeCorner, EdgeEnd, EdgeFace, EdgeNotice, EdgeRefusal, EdgeSide, edge_weld_found_as};
@@ -260,7 +260,7 @@ pub fn build_record(record: &mut WeldRecord, parts: &[(&str, &Body)]) -> Result<
 /// genus `g` has `V − E + F − (L − F) = 2 − 2g`, `L` its faces' loops (an annular face has two), so
 /// `g ≥ 1` where `V + 2F ≤ E + L`. A shell is the faces joined through the edges they share.
 fn rings(bodies: &[Body]) -> bool {
-    use solidcraft_kernel::topology::TopoLoop;
+    use gensolid_kernel::topology::TopoLoop;
     use std::collections::{BTreeMap, BTreeSet};
     let mut any = false;
     for body in bodies {
@@ -478,7 +478,7 @@ pub fn size_up_to(settings: &WeldSettings, parts: &[(&str, &Body)], key: &str, t
             let (on, _) = edges.get(index).ok_or(Picks("the edge the size goes up to is not on its part"))?;
             let holds = faces.map(|(p, f)| p == part && on.iter().any(|&g| g as usize == f));
             let lying = one(holds, "the edge the size goes up to is not an edge of one of the joint's faces")?;
-            let (at, along) = solidcraft_kernel::datum::edge_line(body, index).map_err(|_| Picks("the edge the size goes up to is not straight"))?;
+            let (at, along) = gensolid_kernel::datum::edge_line(body, index).map_err(|_| Picks("the edge the size goes up to is not straight"))?;
             (lying, up_to::edge_off_plane(&planes[1 - lying], [at.x, at.y, at.z], [along.x, along.y, along.z]))
         }
     };
@@ -539,7 +539,7 @@ fn flare(s: &WeldSettings, parts: &[(&str, &Body)]) -> Result<BuiltWeld> {
     let body = if s.groove == "flare_v" {
         let v = rounds_side_by_side([bp, bq], [at(&p)?, at(&q)?], &options)?;
         let sizes = Sizes { t: 2.0 * v.radii[0].min(v.radii[1]), ..Sizes::default() };
-        let zone = solidcraft_kernel::profiles::zone_tolerance().map_err(|e| KernelError::Failed(format!("zone tolerance: {e}")))?;
+        let zone = gensolid_kernel::profiles::zone_tolerance().map_err(|e| KernelError::Failed(format!("zone tolerance: {e}")))?;
         if let Some(band) = s.tolerance(Joint::Butt, Deviation::Gap, sizes, level(s))
             && v.gap > band.silent.max(zone)
         {
@@ -856,7 +856,7 @@ fn plate(body: &Body, groove: &[Picked], part: usize, outer: Vec<usize>, other: 
         return Ok((outer, faces));
     }
     // each edge's middle, exact on its curve, and its exact distance from the other plate
-    let offset_of = |e: usize| solidcraft_kernel::edge_middle_offset(body, e, other).ok().flatten().unwrap_or(f64::INFINITY);
+    let offset_of = |e: usize| gensolid_kernel::edge_middle_offset(body, e, other).ok().flatten().unwrap_or(f64::INFINITY);
     let offsets: Vec<f64> = (0..adjacency.len()).map(offset_of).collect();
     let offset = |e: usize| offsets.get(e).copied().unwrap_or(f64::INFINITY);
     let edges_of = |f: usize| adjacency.iter().enumerate().filter(move |(_, (fs, _))| fs.iter().any(|&g| g as usize == f));

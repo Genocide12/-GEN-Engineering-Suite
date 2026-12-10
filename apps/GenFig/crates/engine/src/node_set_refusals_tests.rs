@@ -57,19 +57,19 @@ fn with_several_layers_the_frames_take_auto_layout_keys_and_the_others_are_named
 
 #[test]
 fn a_font_style_draws_in_the_nearest_face_and_says_so_when_it_differs() {
-    figcraft_text::scan_system_fonts();
+    genfig_text::scan_system_fonts();
     // Any installed family with a regular and a bold face and nothing heavier (CI machines differ).
-    let pick = figcraft_text::family_names().into_iter().find_map(|f| {
-        let st = figcraft_text::family_styles(&f);
-        let has = |w: u16| st.iter().any(|x| figcraft_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
-        (has(400) && has(700) && !st.iter().any(|x| figcraft_doc::style_weight(x) > 700)).then_some((f, st))
+    let pick = genfig_text::family_names().into_iter().find_map(|f| {
+        let st = genfig_text::family_styles(&f);
+        let has = |w: u16| st.iter().any(|x| genfig_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
+        (has(400) && has(700) && !st.iter().any(|x| genfig_doc::style_weight(x) > 700)).then_some((f, st))
     });
     let Some((family, styles)) = pick else { return };
     let mut s = Session::new();
     let t = id(&ex(&mut s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family}}))["id"]);
     let set = |s: &mut Session, style: &str| ex(s, "node.set", json!({"ids": [t], "props": {"fontStyle": style}}));
     // Any spelling of a style it has, and names that resolve to the weight they ask for, say nothing.
-    let bold = styles.iter().find(|x| figcraft_doc::style_weight(x) == 700).unwrap().clone();
+    let bold = styles.iter().find(|x| genfig_doc::style_weight(x) == 700).unwrap().clone();
     for style in [bold.clone(), bold.to_uppercase(), bold.replace(' ', ""), "Roman".into(), "Normal".into()] {
         let out = set(&mut s, &style);
         assert!(out.get("warnings").is_none(), "{style}: {out}");
@@ -85,7 +85,7 @@ fn a_font_style_draws_in_the_nearest_face_and_says_so_when_it_differs() {
     let w = out["warnings"].as_array().unwrap();
     let text = w[0].as_str().unwrap();
     assert!(w.len() == 1 && text.contains("isn't installed") && !text.contains("`Hairline`"), "{out}");
-    let fallback = figcraft_text::find_face("No Such Family 7f3a", "Hairline").unwrap();
+    let fallback = genfig_text::find_face("No Such Family 7f3a", "Hairline").unwrap();
     assert_eq!(text.contains(&format!("in {} (Hairline not available)", fallback.style)), !fallback.draws_style("Hairline"), "{text}");
 }
 
@@ -94,7 +94,7 @@ fn a_missing_familys_warning_follows_the_style_its_text_ends_up_in() {
     // #3447: the style the text is set in once the call applies, however the call reached it: a
     // `fontWeight`, a style kept from before, or a style change alone. Which faces the fallback has
     // differs by machine; `fontdb_names_tests` covers `draws_style` with faces of known styles.
-    figcraft_text::scan_system_fonts();
+    genfig_text::scan_system_fonts();
     const MISSING: &str = "No Such Family 3447";
     let mut s = Session::new();
     let t = id(&ex(&mut s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontStyle": "Bold"}}))["id"]);
@@ -105,7 +105,7 @@ fn a_missing_familys_warning_follows_the_style_its_text_ends_up_in() {
         let missing: Vec<&&str> = w.iter().filter(|w| w.contains(MISSING) && w.contains("isn't installed")).collect();
         assert_eq!(missing.len(), 1, "{props}: {out}");
         let st = style(s);
-        let drawn = figcraft_text::find_face(MISSING, &st).unwrap();
+        let drawn = genfig_text::find_face(MISSING, &st).unwrap();
         assert_eq!(missing[0].contains(&format!("({st} not available)")), !drawn.draws_style(&st), "{props}: {out}");
     };
     // A Bold layer moved to a missing family keeps Bold.
@@ -118,7 +118,7 @@ fn a_missing_familys_warning_follows_the_style_its_text_ends_up_in() {
 
 #[test]
 fn a_font_family_that_isnt_installed_says_so_and_where_to_get_it() {
-    figcraft_text::scan_system_fonts();
+    genfig_text::scan_system_fonts();
     let mut s = Session::new();
     let create = |s: &mut Session, family: &str| ex(s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family}}));
     // No source has it: the warning says so, from `node.create` and from `node.set` alike, and the
@@ -139,19 +139,19 @@ fn a_font_family_that_isnt_installed_says_so_and_where_to_get_it() {
         assert!(w.contains(&src) && w.contains("font.download") && w.contains("ask the user"), "{w}");
     }
     // An installed family says nothing.
-    if let Some(family) = figcraft_text::family_names().into_iter().next() {
+    if let Some(family) = genfig_text::family_names().into_iter().next() {
         assert!(create(&mut s, &family).get("warnings").is_none());
     }
 }
 
 #[test]
 fn creating_text_in_a_font_style_the_family_lacks_says_so_as_node_set_does() {
-    figcraft_text::scan_system_fonts();
+    genfig_text::scan_system_fonts();
     // Any installed family with a regular and a bold face and nothing heavier (CI machines differ).
-    let pick = figcraft_text::family_names().into_iter().find_map(|f| {
-        let st = figcraft_text::family_styles(&f);
-        let has = |w: u16| st.iter().any(|x| figcraft_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
-        (has(400) && has(700) && !st.iter().any(|x| figcraft_doc::style_weight(x) > 700)).then_some((f, st))
+    let pick = genfig_text::family_names().into_iter().find_map(|f| {
+        let st = genfig_text::family_styles(&f);
+        let has = |w: u16| st.iter().any(|x| genfig_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
+        (has(400) && has(700) && !st.iter().any(|x| genfig_doc::style_weight(x) > 700)).then_some((f, st))
     });
     let Some((family, styles)) = pick else { return };
     let mut s = Session::new();
@@ -170,7 +170,7 @@ fn creating_text_in_a_font_style_the_family_lacks_says_so_as_node_set_does() {
     let w = out[0]["warnings"][0].as_str().unwrap();
     assert!(w.contains(&family) && w.contains("`Black`") && w.contains("nearest"), "{w}");
     // A style the family has says nothing, and the result is `{id}` alone as before.
-    let bold = styles.iter().find(|x| figcraft_doc::style_weight(x) == 700).unwrap().clone();
+    let bold = styles.iter().find(|x| genfig_doc::style_weight(x) == 700).unwrap().clone();
     let out = ex(&mut s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family, "fontStyle": bold}}));
     assert!(out.get("warnings").is_none(), "{out}");
     assert_eq!(out.as_object().unwrap().len(), 1, "{out}");

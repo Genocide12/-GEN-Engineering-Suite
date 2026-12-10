@@ -1,7 +1,7 @@
 //! The frame an axis planar projection projects from: moving one on the model places it as that frame, so its images land where they did
 
-use texturecraft_core::{Decal, Projection, Projector, Source};
-use texturecraft_geom::glam::{EulerRot, Mat3, Vec3};
+use gentexture_core::{Decal, Projection, Projector, Source};
+use gentexture_geom::glam::{EulerRot, Mat3, Vec3};
 
 use crate::frame_placement::culling_folds;
 use crate::pattern::{DEPTH_FADE_START, frame_uv_from_corner, mesh_frame, nonzero_stretch, projector_stretch};
@@ -74,8 +74,8 @@ const DEPTH_SPARE: f32 = 1.01;
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::{Backface, ShapeCrop, UvTransform};
-    use texturecraft_geom::glam::Vec2;
+    use gentexture_core::{Backface, ShapeCrop, UvTransform};
+    use gentexture_geom::glam::Vec2;
 
     use super::*;
     use crate::pattern::{Coords, image_samples};

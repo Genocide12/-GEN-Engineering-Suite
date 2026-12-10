@@ -3,23 +3,23 @@
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_accessibility_check(false)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.run_steps(4);
     harness
 }
 
 /// Exercise the existing dialog through a bound shortcut; named layouts are no longer in the menu.
-fn layouts_menu(harness: &mut Harness<'_, TextureCraftApp>, entry: &str) {
+fn layouts_menu(harness: &mut Harness<'_, GenTextureApp>, entry: &str) {
     let id = match entry {
         "Save current layout as..." => "ui.layout.saveAs",
         "Manage layouts..." => "ui.layout.manage",
@@ -38,7 +38,7 @@ fn layouts_menu(harness: &mut Harness<'_, TextureCraftApp>, entry: &str) {
 }
 
 /// The dialog's text field: the one nearest the window center, where dialogs open (the shelf search is another)
-fn dialog_input<'a>(harness: &'a Harness<'_, TextureCraftApp>) -> egui_kittest::Node<'a> {
+fn dialog_input<'a>(harness: &'a Harness<'_, GenTextureApp>) -> egui_kittest::Node<'a> {
     let center = harness.ctx.content_rect().center();
     harness
         .get_all_by_role(Role::TextInput)
@@ -46,7 +46,7 @@ fn dialog_input<'a>(harness: &'a Harness<'_, TextureCraftApp>) -> egui_kittest::
         .expect("the dialog's field")
 }
 
-fn save_as(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn save_as(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     layouts_menu(harness, "Save current layout as...");
     dialog_input(&*harness).type_text(name);
     harness.run_steps(2);
@@ -116,20 +116,20 @@ fn a_layout_is_renamed_and_deleted_from_the_manage_dialog() {
     assert!(harness.state().ui.named_layouts.is_empty());
 }
 
-fn invoke(harness: &mut Harness<'_, TextureCraftApp>, params: serde_json::Value) -> serde_json::Value {
+fn invoke(harness: &mut Harness<'_, GenTextureApp>, params: serde_json::Value) -> serde_json::Value {
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::control::handle(harness.state_mut(), &context, "ui.menu.invoke", &params)
+    gentexture_ui_egui::control::handle(harness.state_mut(), &context, "ui.menu.invoke", &params)
 }
 
 #[test]
 fn managing_layouts_requires_a_saved_layout() {
     let mut harness = app();
     let command = "ui.layout.manage";
-    assert!(!texturecraft_ui_egui::menus::enabled(harness.state(), command));
+    assert!(!gentexture_ui_egui::menus::enabled(harness.state(), command));
 
     harness.state_mut().ui.save_named_layout("A");
 
-    assert!(texturecraft_ui_egui::menus::enabled(harness.state(), command));
+    assert!(gentexture_ui_egui::menus::enabled(harness.state(), command));
 }
 
 #[test]
@@ -208,7 +208,7 @@ fn a_save_dialog_closed_by_a_reset_still_focuses_its_field_next_time() {
     assert!(dialog_input(&harness).is_focused());
 
     // Reset UI closes the dialog from outside
-    harness.state_mut().ui.adopt_layout(texturecraft_ui_egui::state::UiState::default());
+    harness.state_mut().ui.adopt_layout(gentexture_ui_egui::state::UiState::default());
     harness.run_steps(3);
     assert!(harness.state().ui.layout_dialog.is_none());
 

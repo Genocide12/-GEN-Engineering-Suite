@@ -5,8 +5,8 @@
 //! ([`nearest_drawn_point`]). The opaque, clear-coat and metallic-flake shading models and the section hatch. The
 //! grid's spacing and reach for a view ([`grid`]). It
 //! draws the neutral display meshes (cad-mesh) and knows no app's geometry crate, GPU API or UI
-//! toolkit: the GPU pipelines are `solidcraft-viewport-gpu`, the egui glue
-//! `solidcraft-viewport-egui`.
+//! toolkit: the GPU pipelines are `gensolid-viewport-gpu`, the egui glue
+//! `gensolid-viewport-egui`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 // Display only: drawing, colour and interaction maths that never reaches a design, so the

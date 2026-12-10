@@ -1,4 +1,4 @@
-//! What the Layers panel's events do: each `LayersEvent` becomes the `(command, params)` PhotoCraft's
+//! What the Layers panel's events do: each `LayersEvent` becomes the `(command, params)` GenPhoto's
 //! own commands take, run through one tail (a type session commits before a select, the target
 //! switches, `Value::Null` params run as the menu item does).
 
@@ -9,11 +9,11 @@ use craft::layers::ui::panel::{
 };
 use craft::layers::ui::rows::LayerPropertyEdit;
 use craft::layers::ui::tree::{LayerPart, LayerRowKey, LockKind, SubRowGroup};
-use photocraft_doc::{Layer, LayerContent, LayerId, VideoSource};
+use genphoto_doc::{Layer, LayerContent, LayerId, VideoSource};
 use serde_json::{Value, json};
 
 use super::layers_tree::{self, PhotoLayers};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::mask_thumbs_ui::MaskKind;
 
 type Action = (String, Value);
@@ -75,7 +75,7 @@ fn landed<T>(edit: EditEvent<T>) -> Option<T> {
 }
 
 /// Applies the panel's events of this pass.
-pub(crate) fn apply_layers_events(app: &mut PhotocraftApp, ctx: &egui::Context, events: Vec<LayersEvent<LayerId>>) {
+pub(crate) fn apply_layers_events(app: &mut GenPhotoApp, ctx: &egui::Context, events: Vec<LayersEvent<LayerId>>) {
     let mut actions: Vec<Action> = Vec::new();
     for event in events {
         map_event(app, ctx, event, &mut actions);
@@ -85,7 +85,7 @@ pub(crate) fn apply_layers_events(app: &mut PhotocraftApp, ctx: &egui::Context, 
 
 /// The panel's lock indicator reports only an unlock: the Background becomes a normal layer, any other layer loses
 /// every lock.
-fn unlock_action(doc: &photocraft_doc::Document, id: LayerId) -> Action {
+fn unlock_action(doc: &genphoto_doc::Document, id: LayerId) -> Action {
     if doc.is_background(id) {
         ("layer.new.layerFromBackground".into(), json!({}))
     } else {
@@ -94,7 +94,7 @@ fn unlock_action(doc: &photocraft_doc::Document, id: LayerId) -> Action {
 }
 
 /// The commands a click or sweep down a column of the panel makes.
-fn toggle_actions(doc: &photocraft_doc::Document, toggle: LayerToggle<LayerId>, actions: &mut Vec<Action>) {
+fn toggle_actions(doc: &genphoto_doc::Document, toggle: LayerToggle<LayerId>, actions: &mut Vec<Action>) {
     let layer = |id: &LayerId| doc.layer(*id);
     let filter_index = |id: &LayerId, row: usize| layers_tree::filter_index(doc, id, row);
     // One sweep down the eye column is one gesture, so its steps share a key and are one undo step.
@@ -142,7 +142,7 @@ fn toggle_actions(doc: &photocraft_doc::Document, toggle: LayerToggle<LayerId>, 
 const LOAD_BLANK_VIDEO_SELECTION: &str = "ui.loadBlankVideoSelection";
 
 /// The commands a click on a layer's thumbnail makes.
-fn thumb_click_actions(doc: &photocraft_doc::Document, id: LayerId, part: LayerPart, mods: Mods, actions: &mut Vec<Action>) {
+fn thumb_click_actions(doc: &genphoto_doc::Document, id: LayerId, part: LayerPart, mods: Mods, actions: &mut Vec<Action>) {
     let Some(l) = doc.layer(id) else { return };
     let m = egui_mods(mods);
     if mods.cmd || mods.ctrl {
@@ -196,7 +196,7 @@ fn add_frame_content_selection(frame: Option<&Layer>, selection: &[LayerId], act
     }
 }
 
-fn map_event(app: &mut PhotocraftApp, ctx: &egui::Context, event: LayersEvent<LayerId>, actions: &mut Vec<Action>) {
+fn map_event(app: &mut GenPhotoApp, ctx: &egui::Context, event: LayersEvent<LayerId>, actions: &mut Vec<Action>) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.clone();
     let active = st.active_layer;
@@ -323,7 +323,7 @@ fn map_event(app: &mut PhotocraftApp, ctx: &egui::Context, event: LayersEvent<La
                 }
                 LayerDrop::Mask(mv) if mv.part == LayerPart::VectorMask => {
                     use crate::dialogs::replace_vector_mask_prompt as replace;
-                    use photocraft_engine::vector_cmds::vector_mask_drop_target;
+                    use genphoto_engine::vector_cmds::vector_mask_drop_target;
 
                     if let Some(target) = vector_mask_drop_target(&doc, mv.layer, mv.to) {
                         actions.extend(replace::action_or_prompt(app, mv.layer, mv.to, mv.copy, target));
@@ -386,7 +386,7 @@ fn map_event(app: &mut PhotocraftApp, ctx: &egui::Context, event: LayersEvent<La
 
 /// A click that selected `l` alone: the thumbnail it landed on becomes the target, as the old
 /// thumbnail clicks did; a frame's click picks the frame tool target.
-fn target_on_click(app: &mut PhotocraftApp, l: &Layer, was_active: bool, part: Option<LayerPart>, actions: &mut Vec<Action>) {
+fn target_on_click(app: &mut GenPhotoApp, l: &Layer, was_active: bool, part: Option<LayerPart>, actions: &mut Vec<Action>) {
     if l.frame.is_some() {
         let target = match part {
             Some(LayerPart::FrameShape) => crate::frame_tool::Target::Frame,
@@ -419,9 +419,9 @@ fn target_on_click(app: &mut PhotocraftApp, l: &Layer, was_active: bool, part: O
         Some(LayerPart::FilterMask) => actions.push(("ui.filterMaskTarget".into(), json!(l.id.0))),
         Some(_) => {
             // Clicking the layer thumbnail leaves mask view (#196).
-            if let Some(v) = app.session.active().and_then(photocraft_engine::mask_view_cmds::current).filter(|v| v.layer == l.id) {
+            if let Some(v) = app.session.active().and_then(genphoto_engine::mask_view_cmds::current).filter(|v| v.layer == l.id) {
                 let mask = if v.filter { "filter" } else { "layer" };
-                actions.push((photocraft_engine::mask_view_cmds::ID.into(), json!({"layer": l.id.0, "mode": "off", "mask": mask})));
+                actions.push((genphoto_engine::mask_view_cmds::ID.into(), json!({"layer": l.id.0, "mode": "off", "mask": mask})));
             }
             actions.push(("ui.maskTarget".into(), json!(false)));
         }
@@ -436,9 +436,9 @@ fn target_on_click(app: &mut PhotocraftApp, l: &Layer, was_active: bool, part: O
 
 /// A double click or Enter that isn't a rename.
 fn activate(
-    app: &mut PhotocraftApp,
+    app: &mut GenPhotoApp,
     ctx: &egui::Context,
-    doc: &photocraft_doc::Document,
+    doc: &genphoto_doc::Document,
     row: LayerRowKey<LayerId>,
     on: ActivateOn,
     actions: &mut Vec<Action>,
@@ -519,7 +519,7 @@ fn activate(
     }
 }
 
-fn properties(app: &mut PhotocraftApp, targets: &[LayerId], edit: LayerPropertyEdit, actions: &mut Vec<Action>) {
+fn properties(app: &mut GenPhotoApp, targets: &[LayerId], edit: LayerPropertyEdit, actions: &mut Vec<Action>) {
     if targets.is_empty() {
         return;
     }
@@ -580,7 +580,7 @@ fn properties(app: &mut PhotocraftApp, targets: &[LayerId], edit: LayerPropertyE
 }
 
 /// A pick in the footer.
-fn footer(app: &mut PhotocraftApp, picked: Option<crate::smart_ui::FilterDrag>, action: LayersFooterAction, actions: &mut Vec<Action>) {
+fn footer(app: &mut GenPhotoApp, picked: Option<crate::smart_ui::FilterDrag>, action: LayersFooterAction, actions: &mut Vec<Action>) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.clone();
     let active = st.active_layer.and_then(|id| doc.layer(id));
@@ -589,9 +589,9 @@ fn footer(app: &mut PhotocraftApp, picked: Option<crate::smart_ui::FilterDrag>, 
         LayersFooterAction::NewLayer { ask, below, .. } => {
             let params = if ask {
                 // Ctrl+Alt still opens the dialog; the engine keeps that unmeasured case's placement (#20886).
-                let mut p = json!({(photocraft_engine::new_layer::FOOTER_ORIGIN): true});
+                let mut p = json!({(genphoto_engine::new_layer::FOOTER_ORIGIN): true});
                 if below {
-                    p[photocraft_engine::new_layer::FOOTER_CTRL] = json!(true);
+                    p[genphoto_engine::new_layer::FOOTER_CTRL] = json!(true);
                 }
                 p
             } else if below {
@@ -651,7 +651,7 @@ fn footer(app: &mut PhotocraftApp, picked: Option<crate::smart_ui::FilterDrag>, 
 }
 
 /// A pick in a row menu.
-fn menu_pick(app: &mut PhotocraftApp, ctx: &egui::Context, target: &MenuTarget<LayerId>, command: &str, actions: &mut Vec<Action>) {
+fn menu_pick(app: &mut GenPhotoApp, ctx: &egui::Context, target: &MenuTarget<LayerId>, command: &str, actions: &mut Vec<Action>) {
     let layer = target.row.as_ref().map(|r| *r.layer());
     // Lock Layers… in a layer or multi-selection menu opens the Lock Layers dialog, as the panel menu's entry does;
     // only a lone group's Lock Group locks at once. Cmd+/ and the Layer menu keep the direct command.
@@ -778,7 +778,7 @@ fn select_param_ids(p: &Value) -> Vec<u64> {
 
 /// Runs the actions in order: a type session commits before a select, the mask targets switch,
 /// `Value::Null` params (and the fill layers that open a dialog) run as the menu item does.
-pub(crate) fn run_actions(app: &mut PhotocraftApp, ctx: &egui::Context, actions: Vec<Action>) {
+pub(crate) fn run_actions(app: &mut GenPhotoApp, ctx: &egui::Context, actions: Vec<Action>) {
     for (id, mut p) in actions {
         // A row click commits even when it selects the layer already being edited (#5584); a
         // multi-row selection that leaves the edited layer out is a layer switch (#6483).
@@ -830,7 +830,7 @@ pub(crate) fn run_actions(app: &mut PhotocraftApp, ctx: &egui::Context, actions:
             || id == "layer.new.frameFromLayers"
             || (id == crate::new_layer_ui::COMMAND && crate::new_layer_ui::from_footer_request(&p))
             || id == "layer.newFillLayer.solidColor"
-            || id == photocraft_engine::pattern_fill_cmds::CREATE
+            || id == genphoto_engine::pattern_fill_cmds::CREATE
         {
             let params = if p.is_null() { json!({}) } else { p };
             if let Err(e) = crate::menus::invoke(app, ctx, &id, params) {

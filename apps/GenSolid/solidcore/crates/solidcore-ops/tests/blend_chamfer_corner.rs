@@ -1,4 +1,4 @@
-//! SolidCraft #14244, the kernel half: where chamfers meet at a corner, ops builds the mitre
+//! GenSolid #14244, the kernel half: where chamfers meet at a corner, ops builds the mitre
 //! (what it always built) or, asked, the chamfered corner: the kernel's Facet, the plane through
 //! the chamfers' rail crossings. Closed forms on a box corner and a pyramid's apex.
 #![allow(
@@ -302,7 +302,7 @@ fn chamfers_take(d: f64, length: f64, pairs: f64, triples: f64) -> f64 {
     d * d * length / 2.0 - pairs * d * d * d / 3.0 + triples * d * d * d / 4.0
 }
 
-/// SolidCraft #16831: a 20 mm cube's upright edge chamfered first, then its four top edges.
+/// GenSolid #16831: a 20 mm cube's upright edge chamfered first, then its four top edges.
 /// The top chamfers run as a chain from one end of the upright chamfer's short top edge round
 /// the top to the other, and the chain's two ends meet across that edge; this was refused
 /// with SMLib status 1001. Each order, and all five edges at once, build the same solid: five
@@ -984,7 +984,7 @@ fn l_block() -> Body {
 }
 
 /// The L block, its inner top vertex V = (20, 15, 20) where the upright is concave and the two
-/// top edges convex: three chamfers of both convexities, mitred (SolidCraft #23136).
+/// top edges convex: three chamfers of both convexities, mitred (GenSolid #23136).
 ///
 /// In V's frame (`u = x - 20`, `v = y - 15`, `w = 20 - z`) the material is `u < 0` or `v < 0`,
 /// the top face its reflex face. The concave chamfer adds the wedge `u, v > 0, u + v < s` the
@@ -1271,7 +1271,7 @@ fn sloping_top_chamfers_do_not_depend_on_the_edges_orientation() {
     assert!((v - w).abs() <= 1e-9 * v, "{v} vs {w}");
 }
 
-/// SolidCraft #22797: a 60 x 40 x 25 block with a 4.8 x 4.8 notch 12.5 deep centred on its top's
+/// GenSolid #22797: a 60 x 40 x 25 block with a 4.8 x 4.8 notch 12.5 deep centred on its top's
 /// +Y edge, the top's whole outer loop chamfered `a` across the top and `b` down the walls. The
 /// notch's side edges on the top are 2.4 long, shorter than `a` here, and the chamfer builds
 /// past them: in plan each side edge's chamfer is a parallelogram between the parallel mitres
@@ -1327,7 +1327,7 @@ fn a_notched_loop_s_chamfer_wider_than_the_notch_s_side_edges_builds() {
     }
 }
 
-/// solidcore#3496 (SolidCraft T-3700): a 7 x 7 x 29 block whose foot is bevelled 4 x 4 on its
+/// solidcore#3496 (GenSolid T-3700): a 7 x 7 x 29 block whose foot is bevelled 4 x 4 on its
 /// +X and +Y sides, the bevels' corner cut by the facet `x + y - 2 z = 14 - 2 (4 + 0.612)`
 /// (its apex 0.612 above the bevels, on the block's vertical +X+Y edge), held at `tolerance`:
 /// the piece of an imported part's foot the issue's chamfer runs onto (its STEP gave 0.01).
@@ -1403,7 +1403,7 @@ fn a_chamfer_past_a_bevelled_foot_s_corner_facet_builds_at_an_imported_tolerance
 /// notch's walls, x = +-0.24). The notch's top edges chamfered 0.4 along the face facing up most
 /// and 0.198 down the other, each side wall's edge with its tangent chain: the top face's 0.04
 /// stretch, the quarter round, the side's 0.3 down to the notch's floor. The picks in the order
-/// SolidCraft gave them (back, the two arcs, then the rest) and in the order of the chains.
+/// GenSolid gave them (back, the two arcs, then the rest) and in the order of the chains.
 fn notch_picks(rim: f64) -> [Vec<[f64; 3]>; 2] {
     let a = std::f64::consts::FRAC_PI_4;
     let back = [0.0, 89.76, 1.0];
@@ -1466,9 +1466,9 @@ fn chamfer_notch(b: &Body, picks: &[[f64; 3]]) -> (f64, [usize; 3]) {
 }
 
 /// #25628 (stress corpus S4162): a closed spline 1000 x 200 extruded 1, its top rim rounded 0.2,
-/// the notch cut through the round where the outline runs along x at its top, as SolidCraft
+/// the notch cut through the round where the outline runs along x at its top, as GenSolid
 /// 0.54.0 builds it (`issue_25628_notched_spline_rim.record.json.gz`, the chamfer's operand
-/// exported by the kernel rig). The chamfers ([`notch_picks`]) in SolidCraft's order failed:
+/// exported by the kernel rig). The chamfers ([`notch_picks`]) in GenSolid's order failed:
 /// "Fillet Corner Error: Unable to Compute Geometry". Listed with an arc first, the side wall's
 /// chain was traced from it, so it left the inner corner by its 0.04 top stretch, a line on a
 /// B-spline curve whose curvature there evaluated to rounding noise (-2.3e-25 per mm). The

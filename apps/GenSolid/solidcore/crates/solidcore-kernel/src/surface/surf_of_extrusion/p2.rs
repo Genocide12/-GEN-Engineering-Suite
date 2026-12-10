@@ -4138,7 +4138,7 @@ mod tests {
         assert!(r.curves_3d.is_empty());
     }
 
-    /// tangency-labs/solidcraft#18488: a V-shaped degree-1 profile `(-1, 0) -> (0, 1) ->
+    /// tangency-labs/gensolid#18488: a V-shaped degree-1 profile `(-1, 0) -> (0, 1) ->
     /// (1, 0)` swept 2 along z, cut by the plane `z = 1 + 0.3 x + 0.2 y` (a bilinear
     /// B-spline, so the general intersection runs). Over the profile point `(x, y)` the
     /// plane is at that height, so the intersection is the polyline `(-1, 0, 0.7) ->

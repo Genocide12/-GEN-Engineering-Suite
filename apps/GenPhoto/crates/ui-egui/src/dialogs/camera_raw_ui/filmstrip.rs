@@ -8,11 +8,11 @@
 use super::open::{Target, commit_open_raw, open_raw_with, return_on_failure};
 use super::sidecar::read_configured_sidecar;
 use super::{
-    CameraRaw, FrameworkDemosaic, PhotocraftApp, ProxyBase, ProxyJob, RawOpen, Rect, Value, from_framework, hosted, image, json, to_framework,
+    CameraRaw, FrameworkDemosaic, GenPhotoApp, ProxyBase, ProxyJob, RawOpen, Rect, Value, from_framework, hosted, image, json, to_framework,
     workspace_demosaic,
 };
 use craft::imaging::ui::raw_develop::{RawFilmItem, RawFilmMeta, RawLabel};
-use photocraft_engine::color_cmds::ColorExt;
+use genphoto_engine::color_cmds::ColorExt;
 
 /// Long side of a filmstrip thumbnail, in pixels.
 const THUMB_SIDE: usize = 240;
@@ -41,7 +41,7 @@ struct ThumbPixels {
 }
 
 impl HeldRaw {
-    pub(super) fn new(app: &PhotocraftApp, raw: RawOpen) -> Self {
+    pub(super) fn new(app: &GenPhotoApp, raw: RawOpen) -> Self {
         let px = super::open::document_index(app, raw.document).and_then(|i| thumbnail_pixels(app, i));
         let thumb = px.as_ref().and_then(|t| thumb_image(app, raw.document, &t.px, t.w, t.h));
         HeldRaw { raw, kept: None, thumb, thumb_px: px.map(std::sync::Arc::new), tex: None }
@@ -49,7 +49,7 @@ impl HeldRaw {
 }
 
 /// `px` (`w`×`h`) as document `document` shows it.
-fn thumb_image(app: &PhotocraftApp, document: photocraft_doc::DocId, px: &[[f32; 4]], w: usize, h: usize) -> Option<egui::ColorImage> {
+fn thumb_image(app: &GenPhotoApp, document: genphoto_doc::DocId, px: &[[f32; 4]], w: usize, h: usize) -> Option<egui::ColorImage> {
     let doc = &app.session.documents().get(super::open::document_index(app, document)?)?.doc;
     let display = app.session.color().canvas_display(doc).ok()?;
     Some(image(px, w, h, &display))
@@ -57,7 +57,7 @@ fn thumb_image(app: &PhotocraftApp, document: photocraft_doc::DocId, px: &[[f32;
 
 /// The pixels of a filmstrip thumbnail of document `index` (a just-developed raw: its first pixel
 /// layer), straight RGBA, with their width and height.
-fn thumbnail_pixels(app: &PhotocraftApp, index: usize) -> Option<ThumbPixels> {
+fn thumbnail_pixels(app: &GenPhotoApp, index: usize) -> Option<ThumbPixels> {
     let doc = &app.session.documents().get(index)?.doc;
     let surf = doc.layers.iter().find_map(|l| l.surface())?;
     let area = doc.bounds();
@@ -101,7 +101,7 @@ fn shrink(px: &[[f32; 4]], w: usize, h: usize) -> (Vec<[f32; 4]>, usize, usize) 
 
 /// The filmstrip tile of `raw`: its name, its sidecar's rating and label, its deletion mark, and
 /// what its EXIF and its size tell the dialog's sort and filter (left out where the file has none).
-pub(super) fn film_item(app: &PhotocraftApp, raw: &RawOpen) -> RawFilmItem {
+pub(super) fn film_item(app: &GenPhotoApp, raw: &RawOpen) -> RawFilmItem {
     let mut item = RawFilmItem::new(raw.name.clone());
     item.rating = raw.marks.rating.min(5);
     item.label = raw.marks.label.as_deref().and_then(RawLabel::from_xmp);
@@ -109,7 +109,7 @@ pub(super) fn film_item(app: &PhotocraftApp, raw: &RawOpen) -> RawFilmItem {
     let Some(doc) = super::open::document_index(app, raw.document).and_then(|i| app.session.documents().get(i)).map(|st| &st.doc) else {
         return item;
     };
-    let exif = doc.metadata.exif.as_deref().map(|e| photocraft_algo::exif::read(e)).unwrap_or_default();
+    let exif = doc.metadata.exif.as_deref().map(|e| genphoto_algo::exif::read(e)).unwrap_or_default();
     let positive = |v: Option<f64>| v.filter(|v| v.is_finite() && *v > 0.0);
     let text = |v: Option<String>| v.map(|v| v.trim().chars().take(200).collect::<String>()).filter(|v| !v.is_empty());
     let camera = [exif.make.clone(), exif.model.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ");
@@ -135,10 +135,10 @@ pub(super) fn film_item(app: &PhotocraftApp, raw: &RawOpen) -> RawFilmItem {
 /// Copies the dialog's ratings, labels and deletion marks onto the raws they belong to: each
 /// tile is a raw of the shelf, in order, and a shown raw that isn't on the shelf is the tile after
 /// them. Open and Done write what this copied.
-pub(super) fn sync_marks(app: &mut PhotocraftApp) {
+pub(super) fn sync_marks(app: &mut GenPhotoApp) {
     let Some(items) = hosted(app).map(|shown| shown.workspace().items().to_vec()) else { return };
     let mark = |raw: &mut RawOpen, item: &RawFilmItem| {
-        raw.marks = photocraft_io::camera_raw_xmp::Marks { rating: item.rating.min(5), label: item.label.map(|label| label.xmp_name().to_owned()) };
+        raw.marks = genphoto_io::camera_raw_xmp::Marks { rating: item.rating.min(5), label: item.label.map(|label| label.xmp_name().to_owned()) };
         raw.trash = item.delete;
     };
     for (held, item) in app.raw_shelf.iter_mut().zip(&items) {
@@ -154,7 +154,7 @@ pub(super) fn sync_marks(app: &mut PhotocraftApp) {
 }
 
 /// Hands each held raw's thumbnail to the workspace's tile, with whether the raw is edited.
-pub(super) fn sync_pictures(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(super) fn sync_pictures(app: &mut GenPhotoApp, ctx: &egui::Context) {
     let current = app.raw.as_ref().and_then(|s| s.raw_open.as_ref()).map(|r| r.document);
     let Some(shown) = hosted(app) else { return };
     let current_edited = !shown.workspace().session().is_identity();
@@ -173,7 +173,7 @@ pub(super) fn sync_pictures(app: &mut PhotocraftApp, ctx: &egui::Context) {
 
 /// Shows raw `i` of the filmstrip, with the settings it was left with (its sidecar's, the
 /// Camera Raw Defaults' Auto, or the defaults the first time).
-pub(super) fn open_held(app: &mut PhotocraftApp, ctx: &egui::Context, i: usize) -> Result<(), String> {
+pub(super) fn open_held(app: &mut GenPhotoApp, ctx: &egui::Context, i: usize) -> Result<(), String> {
     let held = app.raw_shelf.get(i).ok_or("no raw file at that place in the filmstrip")?;
     let (raw, kept) = (held.raw.clone(), held.kept.clone());
     open_raw_with(app, ctx, raw, kept)
@@ -181,7 +181,7 @@ pub(super) fn open_held(app: &mut PhotocraftApp, ctx: &egui::Context, i: usize) 
 
 /// Shows raw `to` of the filmstrip; the one being left keeps its settings, and its thumbnail
 /// shows them.
-pub(super) fn show_raw(app: &mut PhotocraftApp, ctx: &egui::Context, to: usize) -> Result<(), String> {
+pub(super) fn show_raw(app: &mut GenPhotoApp, ctx: &egui::Context, to: usize) -> Result<(), String> {
     let Some(session) = app.raw.as_ref() else { return Ok(()) };
     let current = session.raw_open.as_ref().map(|r| r.document);
     if session.target != Target::OpenRaw || app.raw_shelf.get(to).is_none_or(|h| Some(h.raw.document) == current) {
@@ -203,7 +203,7 @@ pub(super) fn show_raw(app: &mut PhotocraftApp, ctx: &egui::Context, to: usize) 
 
 /// Stores the workspace's settings (and demosaic choice) on its filmstrip raw, and refreshes the
 /// raw's thumbnail from the preview.
-pub(super) fn keep_settings(app: &mut PhotocraftApp) {
+pub(super) fn keep_settings(app: &mut GenPhotoApp) {
     let Some(workspace) = hosted(app) else { return };
     let settings = workspace.workspace().session().clone();
     let Some(demosaic) = workspace_demosaic(workspace) else { return };
@@ -212,7 +212,7 @@ pub(super) fn keep_settings(app: &mut PhotocraftApp) {
 
 /// Stores `settings` and `demosaic` on the held raw of the shown one; with `thumbnail`, refreshes its thumbnail from the
 /// develop of those settings.
-pub(super) fn keep(app: &mut PhotocraftApp, settings: &CameraRaw, demosaic: photocraft_io::raw::Demosaic, thumbnail: bool) {
+pub(super) fn keep(app: &mut GenPhotoApp, settings: &CameraRaw, demosaic: genphoto_io::raw::Demosaic, thumbnail: bool) {
     let Some(session) = app.raw.as_ref() else { return };
     let Some(raw) = &session.raw_open else { return };
     let (document, original, source) = (raw.document, session.original.clone(), session.source.clone());
@@ -234,7 +234,7 @@ pub(super) fn keep(app: &mut PhotocraftApp, settings: &CameraRaw, demosaic: phot
 /// The workspace changed filmstrip raw `index` with an edit made while it was selected beside the
 /// shown one (or with that edit's undo or redo): the raw keeps `settings` and `demosaic`, and its
 /// thumbnail shows them when `thumbnail` says so.
-pub(super) fn take_item(app: &mut PhotocraftApp, index: usize, settings: CameraRaw, demosaic: Option<FrameworkDemosaic>, thumbnail: bool) {
+pub(super) fn take_item(app: &mut GenPhotoApp, index: usize, settings: CameraRaw, demosaic: Option<FrameworkDemosaic>, thumbnail: bool) {
     let Some(held) = app.raw_shelf.get(index) else { return };
     // A raw no edit reached yet starts from its sidecar: the crop that comes with it stays the raw's, as Open and
     // Done read the raw's kept settings from now on and no longer load the sidecar.
@@ -263,7 +263,7 @@ pub(super) fn take_item(app: &mut PhotocraftApp, index: usize, settings: CameraR
 /// Takes each other filmstrip raw's settings and demosaic from the workspace where they differ
 /// from the ones the raw keeps: what an edit changed is in the workspace at once, its report comes
 /// with the next pass.
-pub(super) fn take_workspace_items(app: &mut PhotocraftApp) {
+pub(super) fn take_workspace_items(app: &mut GenPhotoApp) {
     let Some(workspace) = hosted(app).map(|h| h.workspace()) else { return };
     let current = app.raw.as_ref().and_then(|s| s.raw_open.as_ref()).map(|r| r.document);
     let changed: Vec<(usize, CameraRaw, Option<FrameworkDemosaic>)> = app
@@ -289,11 +289,11 @@ pub(super) fn take_workspace_items(app: &mut PhotocraftApp) {
 
 /// The thumbnail of `document` developed with `settings` from its default develop at thumbnail
 /// size: the RGB develop, as the filter's preview runs it.
-fn synced_thumb(app: &PhotocraftApp, document: photocraft_doc::DocId, base: &ThumbPixels, settings: &CameraRaw) -> Option<egui::ColorImage> {
+fn synced_thumb(app: &GenPhotoApp, document: genphoto_doc::DocId, base: &ThumbPixels, settings: &CameraRaw) -> Option<egui::ColorImage> {
     let doc = &app.session.documents().get(super::open::document_index(app, document)?)?.doc;
-    let encoding_gamma = photocraft_engine::lens_cmds::encoding_gamma(doc);
+    let encoding_gamma = genphoto_engine::lens_cmds::encoding_gamma(doc);
     let full_w = (doc.bounds().width().max(1)) as usize;
-    let float = doc.layers.iter().find_map(|l| l.surface()).is_some_and(|s| s.format().sample == photocraft_color::SampleType::F32);
+    let float = doc.layers.iter().find_map(|l| l.surface()).is_some_and(|s| s.format().sample == genphoto_color::SampleType::F32);
     let ThumbPixels { px, w, h } = base;
     let job = ProxyJob {
         base: ProxyBase {
@@ -305,7 +305,7 @@ fn synced_thumb(app: &PhotocraftApp, document: photocraft_doc::DocId, base: &Thu
             full_w,
             gpu: None,
             source_key: crate::camera_raw_gpu::source_key(),
-            inputs: photocraft_algo::camera_raw::DevelopInputs { seed: 0, pixel_scale: (*w as f32 / full_w as f32).min(1.0), encoding_gamma },
+            inputs: genphoto_algo::camera_raw::DevelopInputs { seed: 0, pixel_scale: (*w as f32 / full_w as f32).min(1.0), encoding_gamma },
             retoned: std::sync::Arc::default(),
         },
         params: settings.clone(),
@@ -319,7 +319,7 @@ fn synced_thumb(app: &PhotocraftApp, document: photocraft_doc::DocId, base: &Thu
 
 /// `item`, the filmstrip tile of `held`, with the settings and demosaic it opens with, so an edit
 /// made with it selected starts from them, and the defaults Reset to Default gives it.
-pub(super) fn with_settings(app: &PhotocraftApp, held: &HeldRaw, item: RawFilmItem) -> RawFilmItem {
+pub(super) fn with_settings(app: &GenPhotoApp, held: &HeldRaw, item: RawFilmItem) -> RawFilmItem {
     let (settings, defaults) = match &held.kept {
         Some((settings, _)) => (settings.clone(), default_settings(app, &held.raw)),
         None => match first_settings(app, &mut held.raw.clone()) {
@@ -333,7 +333,7 @@ pub(super) fn with_settings(app: &PhotocraftApp, held: &HeldRaw, item: RawFilmIt
 
 /// The settings Open develops a never-shown filmstrip raw with, and what they started from:
 /// its sidecar's, else the Camera Raw Defaults' Auto when that is on, else the defaults.
-pub(super) fn first_settings(app: &PhotocraftApp, raw: &mut RawOpen) -> (CameraRaw, Option<CameraRaw>) {
+pub(super) fn first_settings(app: &GenPhotoApp, raw: &mut RawOpen) -> (CameraRaw, Option<CameraRaw>) {
     if let Some((loaded, report, _)) = raw.path.as_deref().and_then(|path| read_configured_sidecar(app, path)) {
         raw.crop = report.crop;
         return (loaded.clone(), Some(loaded));
@@ -343,7 +343,7 @@ pub(super) fn first_settings(app: &PhotocraftApp, raw: &mut RawOpen) -> (CameraR
 
 /// The settings Reset to Default gives `raw`: the Camera Raw Defaults' Auto when that is on, else
 /// the defaults. Its sidecar is not read.
-pub(super) fn default_settings(app: &PhotocraftApp, raw: &RawOpen) -> CameraRaw {
+pub(super) fn default_settings(app: &GenPhotoApp, raw: &RawOpen) -> CameraRaw {
     let mut p = CameraRaw::default();
     // From the proxy the dialog would use, so showing a raw doesn't change what Auto gives it.
     if app.session.prefs().raw_defaults.apply_auto_tone
@@ -352,7 +352,7 @@ pub(super) fn default_settings(app: &PhotocraftApp, raw: &RawOpen) -> CameraRaw 
         && let Ok((area, w, h)) = super::convert::preview_area(st.doc.bounds(), surf)
     {
         let (proxy, ..) = super::convert::box_proxy(surf, area, w, h);
-        photocraft_algo::camera_raw::auto_tone(&proxy, &mut p);
+        genphoto_algo::camera_raw::auto_tone(&proxy, &mut p);
     }
     p
 }
@@ -365,17 +365,17 @@ pub(super) fn default_settings(app: &PhotocraftApp, raw: &RawOpen) -> CameraRaw 
 /// raw leaves the filmstrip once it has opened or its background develop has started: one that
 /// fails stays or comes back there with its settings, so the dialog returns for it (or Cancel still
 /// closes it).
-pub(super) fn open_all(app: &mut PhotocraftApp, params: &CameraRaw, raw: &RawOpen, original: &CameraRaw, selected: (&[usize], usize)) -> Result<Value, String> {
+pub(super) fn open_all(app: &mut GenPhotoApp, params: &CameraRaw, raw: &RawOpen, original: &CameraRaw, selected: (&[usize], usize)) -> Result<Value, String> {
     // A raw keeps its place in the shelf while the dialog shows; raws queued since come after the tiles.
     let (places, tiles) = selected;
-    let dropped: Vec<photocraft_doc::DocId> = app
+    let dropped: Vec<genphoto_doc::DocId> = app
         .raw_shelf
         .iter()
         .enumerate()
         .filter(|(at, h)| *at < tiles && !places.contains(at) && h.raw.document != raw.document)
         .map(|(_, h)| h.raw.document)
         .collect();
-    let others: Vec<photocraft_doc::DocId> = app.raw_shelf.iter().map(|h| h.raw.document).filter(|id| *id != raw.document && !dropped.contains(id)).collect();
+    let others: Vec<genphoto_doc::DocId> = app.raw_shelf.iter().map(|h| h.raw.document).filter(|id| *id != raw.document && !dropped.contains(id)).collect();
     let first = commit_open_raw(app, params, raw, Some(original));
     if let Ok(v) = &first {
         return_on_failure(app, v, original);
@@ -427,13 +427,13 @@ pub(super) fn open_all(app: &mut PhotocraftApp, params: &CameraRaw, raw: &RawOpe
 
 /// An open's reply with the identity of the document its `document` index names now: closing the raws not selected
 /// afterwards moves the tabs, so the index is read again from it ([`untag_document`]).
-fn tag_document(app: &PhotocraftApp, reply: Value) -> (Value, Option<photocraft_doc::DocId>) {
+fn tag_document(app: &GenPhotoApp, reply: Value) -> (Value, Option<genphoto_doc::DocId>) {
     let id = reply.get("document").and_then(Value::as_u64).and_then(|index| app.session.documents().get(index as usize)).map(|st| st.doc.id);
     (reply, id)
 }
 
 /// The reply of [`tag_document`] with its document's index as it is now.
-fn untag_document(app: &PhotocraftApp, (mut reply, id): (Value, Option<photocraft_doc::DocId>)) -> Value {
+fn untag_document(app: &GenPhotoApp, (mut reply, id): (Value, Option<genphoto_doc::DocId>)) -> Value {
     if let Some(index) = id.and_then(|id| super::open::document_index(app, id)) {
         reply["document"] = json!(index);
     }
@@ -441,7 +441,7 @@ fn untag_document(app: &PhotocraftApp, (mut reply, id): (Value, Option<photocraf
 }
 
 /// Takes the raws `ids` off the filmstrip and closes them, as Cancel does: the ones Open was not asked to open.
-fn close_raws(app: &mut PhotocraftApp, ids: &[photocraft_doc::DocId]) {
+fn close_raws(app: &mut GenPhotoApp, ids: &[genphoto_doc::DocId]) {
     if ids.is_empty() {
         return;
     }
@@ -457,7 +457,7 @@ fn close_raws(app: &mut PhotocraftApp, ids: &[photocraft_doc::DocId]) {
 /// Done: saves each raw's settings, rating and label to its sidecar, as Camera Raw's Done does,
 /// opens none of them (they close again) and moves the raws marked for deletion to the system's
 /// trash. `settings` are the shown raw's.
-pub(super) fn done(app: &mut PhotocraftApp, settings: &CameraRaw) -> Value {
+pub(super) fn done(app: &mut GenPhotoApp, settings: &CameraRaw) -> Value {
     use super::sidecar::Stored;
     let Some(raw) = app.raw.as_ref().and_then(|s| s.raw_open.clone()) else { return Value::Null };
     let mut raws = vec![(raw.clone(), settings.clone())];
@@ -519,7 +519,7 @@ pub(super) fn done(app: &mut PhotocraftApp, settings: &CameraRaw) -> Value {
 /// them back. Never for an automation request (it has no authority over the user's files), and
 /// never deleted for good: a raw without a file, a system without a trash or a move that fails
 /// keeps the file, in a notice. The names moved, and the raws kept.
-fn trash_marked(app: &mut PhotocraftApp, raws: &[RawOpen]) -> (Vec<String>, Vec<RawOpen>) {
+fn trash_marked(app: &mut GenPhotoApp, raws: &[RawOpen]) -> (Vec<String>, Vec<RawOpen>) {
     let (mut moved, mut kept) = (Vec::new(), Vec::new());
     for raw in raws {
         if app.automation_input || app.session.authorize.is_some() {

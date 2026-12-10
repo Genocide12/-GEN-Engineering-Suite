@@ -19,9 +19,9 @@ use solidcore_convert::brep::{to_kernel, Order};
 use crate::session::{self, run};
 use crate::{Body, CheckLevel, Error};
 
-/// SolidCraft's fix preset, shared with solidcore's tests.
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-pub(crate) mod solidcraft_fixes;
+/// GenSolid's fix preset, shared with solidcore's tests.
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+pub(crate) mod gensolid_fixes;
 
 fn corpus() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../solidcore/tests/kernel_cases")
@@ -97,9 +97,9 @@ pub(crate) fn raw_counts(e: &Value) -> [usize; 3] {
     ["faces", "edges", "vertices"].map(|k| c[k].as_u64().unwrap() as usize)
 }
 
-/// The rig's fix set (SolidCraft's preset, `solidcraft_fixes.rs`), as SolidCraft's rig ran.
+/// The rig's fix set (GenSolid's preset, `gensolid_fixes.rs`), as GenSolid's rig ran.
 pub(crate) fn rig_fixes() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
 }
 
 /// `|a - b| / |b|`.

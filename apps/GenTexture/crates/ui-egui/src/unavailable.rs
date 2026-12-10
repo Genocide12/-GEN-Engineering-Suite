@@ -1,4 +1,4 @@
-//! Reference controls whose function TextureCraft lacks: shown greyed, with a hint on hover
+//! Reference controls whose function GenTexture lacks: shown greyed, with a hint on hover
 
 use egui::{Response, Ui};
 

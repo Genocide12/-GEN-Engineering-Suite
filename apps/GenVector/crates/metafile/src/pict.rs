@@ -19,8 +19,8 @@ use std::sync::Arc;
 use craft_geom::{FillRule, PathData};
 use craft_metafile::write::{Image, PICT_MAX_POLY_POINTS as MAX_POLY_POINTS, PictWriter};
 use kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::StrokeLayer;
+use genvector_color::Paint;
+use genvector_doc::StrokeLayer;
 
 use crate::scene::{Op, Pen};
 
@@ -168,7 +168,7 @@ impl Writer {
         self.polygons(&clean, rgb);
     }
 
-    /// A stroke's outline (`vectorcraft_effects::stroke::line_outline`, with its dashes, caps,
+    /// A stroke's outline (`genvector_effects::stroke::line_outline`, with its dashes, caps,
     /// joins and miter limit), filled non-zero in its color as [`Writer::fill`] fills. A stroke
     /// thinner than a device unit is written one unit wide.
     fn stroke(&mut self, path: &BezPath, pen: &Pen) {
@@ -181,7 +181,7 @@ impl Writer {
         st.join = pen.join;
         st.miter_limit = pen.miter;
         st.dash = pen.dash.clone();
-        let outline = vectorcraft_effects::stroke::line_outline(path, &st, width, FLATNESS / self.k);
+        let outline = genvector_effects::stroke::line_outline(path, &st, width, FLATNESS / self.k);
         self.fill(&outline, FillRule::NonZero, pen.rgb);
     }
 

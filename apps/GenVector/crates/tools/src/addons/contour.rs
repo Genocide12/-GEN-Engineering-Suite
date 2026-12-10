@@ -12,7 +12,7 @@
 
 use craft_geom::{BezPath, FillRule, Point, hit};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_doc::{Node, NodeKind};
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
 

@@ -10,7 +10,7 @@ import { GenerationProvider } from "@storyteller/api-enums";
 export interface GenerateVideoRequest {
   // API-owned options may be introduced independently of this desktop build.
   [key: string]: unknown;
-  // The provider to use (defaults to Artcraft/Storyteller).
+  // The provider to use (defaults to GenArt/Storyteller).
   provider?: GenerationProvider;
 
   // The model to use.

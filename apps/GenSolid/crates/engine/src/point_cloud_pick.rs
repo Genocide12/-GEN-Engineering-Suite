@@ -3,10 +3,10 @@
 //! bodies. Used by headless `view.pick`, the running app's `view.pick`, and interactive viewport
 //! picking so every path agrees on which point is picked.
 
-use solidcraft_doc::point_cloud::PointCloud;
-use solidcraft_geom::PointCloudIndex;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Plane, Vec2, Vec3};
+use gensolid_doc::point_cloud::PointCloud;
+use gensolid_geom::PointCloudIndex;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::{Plane, Vec2, Vec3};
 
 use crate::SectionPlane;
 
@@ -251,7 +251,7 @@ pub fn project_cloud_point(cloud: &PointCloud, index: usize, plane: &Plane) -> O
 /// `view.pick`'s `sketch` (#14352): the plane of that sketch where `st` solved it, so each
 /// point-cloud hit can say where it projects onto the sketch. Absent or `null`: none. A value that
 /// is not a sketch of the design is refused. Read the same way headless and by the running app.
-pub fn requested_sketch_plane(st: &solidcraft_doc::ModelState, p: &serde_json::Value) -> std::result::Result<Option<Plane>, String> {
+pub fn requested_sketch_plane(st: &gensolid_doc::ModelState, p: &serde_json::Value) -> std::result::Result<Option<Plane>, String> {
     match p.get("sketch") {
         None | Some(serde_json::Value::Null) => Ok(None),
         Some(v) => {

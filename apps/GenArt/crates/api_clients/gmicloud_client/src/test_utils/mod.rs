@@ -1,7 +1,7 @@
 use crate::creds::gmicloud_api_key::GmiCloudApiKey;
 use std::fs::read_to_string;
 
-const API_KEY_PATH: &str = "/Users/bt/Artcraft/credentials/gmicloud_api_key.txt";
+const API_KEY_PATH: &str = "/Users/bt/GenArt/credentials/gmicloud_api_key.txt";
 
 pub fn load_api_key() -> GmiCloudApiKey {
   let secret = read_to_string(API_KEY_PATH)

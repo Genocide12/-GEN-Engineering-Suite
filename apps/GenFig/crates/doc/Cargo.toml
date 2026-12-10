@@ -1,9 +1,9 @@
 [package]
-name = "figcraft-doc"
+name = "genfig-doc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "FigCraft document model: pages, the node tree, properties, components, styles, variables, prototype data"
+description = "GenFig document model: pages, the node tree, properties, components, styles, variables, prototype data"
 
 [lints]
 workspace = true
@@ -13,8 +13,8 @@ workspace = true
 test-support = []
 
 [dependencies]
-figcraft-geom = { workspace = true }
-figcraft-color = { workspace = true }
+genfig-geom = { workspace = true }
+genfig-color = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

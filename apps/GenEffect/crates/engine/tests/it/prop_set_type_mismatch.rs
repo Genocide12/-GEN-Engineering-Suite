@@ -1,7 +1,7 @@
 //! `prop.set` on a path property accepts a path and rejects a value of another kind.
-use effectcraft_engine::Session;
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::LayerId;
+use geneffect_engine::Session;
+use geneffect_keyframe::{ShapePath, Value};
+use geneffect_project::LayerId;
 use serde_json::json;
 
 const PATH: &str = "masks/#1/path";

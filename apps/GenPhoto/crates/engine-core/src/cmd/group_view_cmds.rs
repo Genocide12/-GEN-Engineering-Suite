@@ -1,6 +1,6 @@
 //! Layers panel disclosure state: expanding and collapsing layer groups (#126).
 //!
-//! A group's open/closed state is document data ([`photocraft_doc::Group::expanded`], the PSD
+//! A group's open/closed state is document data ([`genphoto_doc::Group::expanded`], the PSD
 //! section divider's open/closed folder type, saved in `.pcraft` too) but, as in Photoshop,
 //! toggling it is a view change: no history step, and a clean document stays clean. The panel's
 //! Collapse All Groups is the one exception: it adds a single `Collapse All Groups` history step
@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use photocraft_doc::{Layer, LayerContent, LayerId};
+use genphoto_doc::{Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -234,7 +234,7 @@ mod tests {
         s.edit("ink", |doc, _| {
             let fmt = doc.pixel_format();
             let surface = doc.layer_mut(LayerId(pixels)).and_then(Layer::surface_mut).ok_or(EngineError::NoLayer(LayerId(pixels)))?;
-            surface.fill_rect(photocraft_geom::Rect::new(0, 0, 8, 8), &photocraft_raster::from_rgba(&fmt, [0.2, 0.4, 0.8, 1.0]));
+            surface.fill_rect(genphoto_geom::Rect::new(0, 0, 8, 8), &genphoto_raster::from_rgba(&fmt, [0.2, 0.4, 0.8, 1.0]));
             Ok(())
         })
         .unwrap();

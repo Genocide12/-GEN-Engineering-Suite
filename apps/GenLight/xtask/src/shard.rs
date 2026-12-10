@@ -11,7 +11,7 @@
 //! split instead). A test the substring match does pull into two shards runs twice, never in
 //! none: any test a `--skip` keeps out of shard N matches that filter in the shard that owns it.
 //!
-//! lean: copied in texturecraft's xtask; move both to craft-libs if a third app shards its gate.
+//! lean: copied in gentexture's xtask; move both to craft-libs if a third app shards its gate.
 
 use super::{Command, Path, cargo, ci_report, root, run};
 use std::collections::BTreeMap;
@@ -124,7 +124,7 @@ pub(crate) fn select(modules: Option<&BTreeMap<String, usize>>, shard: Shard) ->
 
 /// One libtest executable the workspace test build produced.
 pub(crate) struct TestBinary {
-    /// `<package>/<kind>/<target>`, e.g. `lightcraft-ui-egui/lib/lightcraft_ui_egui`: the map's key
+    /// `<package>/<kind>/<target>`, e.g. `genlight-ui-egui/lib/genlight_ui_egui`: the map's key
     pub key: String,
     pub package: String,
     pub manifest: String,
@@ -297,7 +297,7 @@ fn times_file(root: &Path) -> std::path::PathBuf {
 /// `cargo xtask shard-map [--shards N] [--fresh] | --check`.
 pub(crate) fn cmd_shard_map(args: &[&str]) -> Result<(), String> {
     let root = root();
-    let skip_log = std::env::temp_dir().join("lightcraft-shard-map-skips.jsonl");
+    let skip_log = std::env::temp_dir().join("genlight-shard-map-skips.jsonl");
     enum Mode {
         Check,
         Write { shards: Option<usize>, fresh: bool },

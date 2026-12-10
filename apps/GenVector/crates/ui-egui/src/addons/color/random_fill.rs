@@ -10,7 +10,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamK
 use craft::ui::runtime::env::{Label, UnitKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::addons::dialogs::Spec;
 use crate::dialogs::form;
 
@@ -67,7 +67,7 @@ fn refusal(fields: &DialogFields) -> Option<&'static str> {
 
 /// Opens the dialog on the active document: its global and spot swatches in the Swatch choice, and a new seed whenever
 /// the document has changed, so running it again gives other colors while Preview and OK agree.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let swatches: Vec<String> = st.doc.swatches_iter().filter(|w| st.doc.global_color(&w.name).is_some()).map(|w| w.name.clone()).collect();
     let mut opening = json!({ "scheme": "color", "min": 0, "max": 100, "seed": st.revision % SEEDS });

@@ -1482,7 +1482,7 @@ fn parallel_walls_in_contact(
 // solve's empty-result branch: it explicitly writes EXTERIOR before returning
 // SM_ERR. No UV coordinate is fabricated or consumed on that branch.
 // Start-plane transform errors still propagate (see the module Deviations), which
-// is what the SolidCraft fork does (tangency-labs/smlib dfc7cb6, `SER` unless
+// is what the GenSolid fork does (tangency-labs/smlib dfc7cb6, `SER` unless
 // `STEPInversionAnswered`; WR-662).
 fn intersection_inversion(
     cone: &Cone,
@@ -1886,7 +1886,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#15727: with one axis 5e-12 rad off, the holes of the issue711 test
+    /// tangency-labs/gensolid#15727: with one axis 5e-12 rad off, the holes of the issue711 test
     /// still cross in both lines, in either order; both were dropped and the cut came back empty.
     #[test]
     fn cylinders_a_hair_off_parallel_keep_both_crossing_lines() {

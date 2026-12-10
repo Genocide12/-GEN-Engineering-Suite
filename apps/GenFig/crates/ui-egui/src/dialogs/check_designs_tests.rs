@@ -1,8 +1,8 @@
 //! The Check designs window: Apply binds a row's layer to the match picked for it, Apply to all
 //! binds every row as one undo step, bound layers leave the list, and an empty list says so.
 
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::export_preview_tests::{click, labelled};
@@ -172,10 +172,10 @@ fn a_cancelled_edit_lets_the_list_apply_again() {
 #[test]
 fn a_preview_ended_without_a_change_lets_the_list_apply_again() {
     let (mut u, a) = waiting_window();
-    figcraft_engine::textpreview::show(&mut u.app.session, "node.set", &json!({"id": a, "props": {"name": "Previewed"}})).unwrap();
+    genfig_engine::textpreview::show(&mut u.app.session, "node.set", &json!({"id": a, "props": {"name": "Previewed"}})).unwrap();
     u.frame(vec![]);
     assert!(stale(&u), "the list waits for the preview");
-    assert!(figcraft_engine::textpreview::end(&mut u.app.session));
+    assert!(genfig_engine::textpreview::end(&mut u.app.session));
     u.frame(vec![]);
     assert!(!stale(&u), "back at the listed version, the rows hold again");
     press(&mut u, "Apply to all");

@@ -93,7 +93,7 @@
     "method": "the draft tilts the front face in by 20 tan10 at the top: - 0.5*20*(20 tan10)*40. The edge between the top and the drafted face has an 80 deg wedge; an equal 2 mm chamfer removes the triangle 0.5*2*2*sin80 along its 40 mm (the end faces are square to it). Faces 7",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4989"
+      "tangency-labs/gensolid#4989"
     ],
     "volume_mm3": 22510.5995,
     "what": "the top edge of a face drafted 10 deg (the front of a 40x30x20 block, neutral plane at its base), chamfered 2 mm: refused ('the blend is larger than the neighbouring faces; the largest radius that fits is 0.071 mm')"
@@ -130,7 +130,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4989"
+    "tangency-labs/gensolid#4989"
   ],
   "traced_ops": [
     "extrude",
@@ -144,7 +144,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "the top edge of a face drafted 10 deg (the front of a 40x30x20 block, neutral plane at its base), chamfered 2 mm: refused ('the blend is larger than the neighbouring faces; the largest radius that fits is 0.071 mm')",
   "why_not": []

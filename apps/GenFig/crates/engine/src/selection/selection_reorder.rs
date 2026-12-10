@@ -3,8 +3,8 @@
 //! (each column and row keeps how its layers line up: by their start, centre or end) and may be
 //! empty, the occupied cells being the slots in reading order. Several marked layers move as one
 //! block.
-use figcraft_doc::{Document, NodeId};
-use figcraft_geom::{Point, Rect};
+use genfig_doc::{Document, NodeId};
+use genfig_geom::{Point, Rect};
 
 use crate::selection_spacing::{Axis, selection_spacing, spacing_items, tracks};
 

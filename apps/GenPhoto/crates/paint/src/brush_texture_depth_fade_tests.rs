@@ -1,7 +1,7 @@
 //! Texture Depth Fade rises into the pattern; the other Fade controls still fade out.
 
-use photocraft_color::PixelFormat;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_raster::Surface;
 
 use crate::dynamics::{DabBuilder, StepInput};
 use crate::rng::{rand01, stream};

@@ -3,16 +3,16 @@
 //! in. The newest request wins: it replaces one still waiting, never queues. The browser has no thread for it
 //! and renders inline.
 
-use figcraft_doc::{Document, NodeId};
+use genfig_doc::{Document, NodeId};
 
 /// What to render: `rect` (page units) of the frame `id` at `scale` pixels a unit, `live.time`
 /// seconds into its animated GIFs, with its code shaders reading `live`.
 pub(super) struct Ask {
     pub doc: Document,
     pub id: NodeId,
-    pub rect: figcraft_geom::Rect,
+    pub rect: genfig_geom::Rect,
     pub scale: f64,
-    pub live: figcraft_render::Live,
+    pub live: genfig_render::Live,
 }
 
 /// A detail asked for: its request number, frame, key (see `FrameTex`) and the page area it covers.
@@ -21,7 +21,7 @@ pub(super) struct Asked {
     pub seq: u64,
     pub id: NodeId,
     pub key: (u64, u64, u64),
-    pub bounds: figcraft_geom::Rect,
+    pub bounds: genfig_geom::Rect,
     /// The text layout generation when it was asked for.
     pub fonts: u64,
 }
@@ -34,7 +34,7 @@ pub(super) struct Answer {
 
 fn render(ask: &Ask) -> Option<egui::ColorImage> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let pix = figcraft_render::render_area_at(&ask.doc, &[ask.id], ask.rect, ask.scale, ask.live)?;
+        let pix = genfig_render::render_area_at(&ask.doc, &[ask.id], ask.rect, ask.scale, ask.live)?;
         Some(crate::render_worker::screen_image(&pix, ask.doc.color_profile))
     }))
     .ok()
@@ -81,7 +81,7 @@ impl DetailWorker {
         let slot = Slot::default();
         let (done, rx) = std::sync::mpsc::channel();
         let (ctx, viewport, asks) = (ctx.clone(), ctx.viewport_id(), slot.clone());
-        let spawned = std::thread::Builder::new().name("figcraft-present-detail".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
+        let spawned = std::thread::Builder::new().name("genfig-present-detail".into()).stack_size(genfig_render::RENDER_STACK).spawn(move || {
             loop {
                 let (seq, ask) = {
                     let mut pending = lock(&asks);
@@ -194,9 +194,9 @@ mod tests {
         let ask = |time| Ask {
             doc: doc.clone(),
             id: doc.pages[0],
-            rect: figcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0),
+            rect: genfig_geom::Rect::new(0.0, 0.0, 10.0, 10.0),
             scale: 1.0,
-            live: figcraft_render::Live { time, pointer: None },
+            live: genfig_render::Live { time, pointer: None },
         };
         worker.submit(ask(1.0));
         assert_eq!(started.recv_timeout(Duration::from_secs(60)), Ok(1.0), "the first render is busy");

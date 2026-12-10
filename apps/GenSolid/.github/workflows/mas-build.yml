@@ -1,4 +1,4 @@
-# The Mac App Store build (issue #26091): SolidCraft.app with the `mas` feature, sandboxed and
+# The Mac App Store build (issue #26091): GenSolid.app with the `mas` feature, sandboxed and
 # signed for the store, in a signed installer package (packaging/macos/mas.sh).
 # Each architecture builds on its own runner (mas-build); the mas job joins, signs and packages them.
 #
@@ -78,8 +78,8 @@ jobs:
         run: |
           . packaging/env.sh
           {
-            echo "SOLIDCRAFT_VERSION=$VERSION"
-            echo "SOLIDCRAFT_BUILD_DATE=$(date -u +%F)"
+            echo "GENSOLID_VERSION=$VERSION"
+            echo "GENSOLID_BUILD_DATE=$(date -u +%F)"
           } >>"$GITHUB_ENV"
       - name: Build
         run: packaging/macos/mas.sh --build-only ${{ matrix.target }}
@@ -87,10 +87,10 @@ jobs:
         with:
           name: mas-bin-${{ matrix.arch }}
           path: |
-            target/${{ matrix.target }}/release/solidcraft
-            target/${{ matrix.target }}/release/solidcraft-cli-bundle
-            target/${{ matrix.target }}/release/solidcraft-thumbnail-extension
-            target/${{ matrix.target }}/release/solidcraft-preview-extension
+            target/${{ matrix.target }}/release/gensolid
+            target/${{ matrix.target }}/release/gensolid-cli-bundle
+            target/${{ matrix.target }}/release/gensolid-thumbnail-extension
+            target/${{ matrix.target }}/release/gensolid-preview-extension
           if-no-files-found: error
 
   mas:
@@ -115,8 +115,8 @@ jobs:
         run: |
           . packaging/env.sh
           {
-            echo "SOLIDCRAFT_VERSION=$VERSION"
-            echo "SOLIDCRAFT_BUILD_DATE=$(date -u +%F)"
+            echo "GENSOLID_VERSION=$VERSION"
+            echo "GENSOLID_BUILD_DATE=$(date -u +%F)"
             echo "MAS_BUILD_NUMBER=$GITHUB_RUN_NUMBER"
           } >>"$GITHUB_ENV"
       - name: Set up the store certificates, API key and provisioning profiles
@@ -139,7 +139,7 @@ jobs:
           if [ "$MODE" = adhoc ]; then args+=(--adhoc); fi
           if [ "$MODE" = store ] && [ "$UPLOAD" = true ]; then args+=(--upload); fi
           # Artifacts don't keep the executable bit.
-          chmod +x target/*-apple-darwin/release/solidcraft*
+          chmod +x target/*-apple-darwin/release/gensolid*
           packaging/macos/mas.sh --skip-build "${args[@]}"
       - name: Remove the keychain, API key and profiles
         if: always() && env.MODE == 'store'

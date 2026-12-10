@@ -11,7 +11,7 @@
 //! SMLib's tags: the untrimmed face is the face it was, trimmed differently.
 
 use solidcore_record::Vec3;
-use solidcraft_smlib::trim::Holes;
+use gensolid_smlib::trim::Holes;
 
 use crate::body::Body;
 use crate::history::{Change, FaceOrigin};
@@ -80,8 +80,8 @@ pub fn untrim(body: &Body, face: usize, holes: UntrimHoles, outer: bool, in_plac
     // inside it.
     let reach = size * 0.05 + 1e-6;
     let r = tagged.untrim_face([at.x, at.y, at.z], reach, which, outer, in_place).map_err(|e| match e {
-        solidcraft_smlib::Error::NoMatch { .. } => KernelError::Invalid("no hole of the face at a picked point".into()),
-        solidcraft_smlib::Error::Unsupported => {
+        gensolid_smlib::Error::NoMatch { .. } => KernelError::Invalid("no hole of the face at a picked point".into()),
+        gensolid_smlib::Error::Unsupported => {
             KernelError::Failed("not supported yet: untrimming this face in place (another face uses its hole's edges)".into())
         }
         e => failed("untrim", e),
@@ -124,7 +124,7 @@ mod tests {
     use crate::{extrude, measure};
     use cad_geom::det::DetMath;
     use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
     use std::f64::consts::PI;
 
     fn rel(a: f64, b: f64) -> f64 {

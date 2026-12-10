@@ -8,7 +8,7 @@ use craft_ui_widgets::form::{Field, FieldGroup};
 use craft_ui_widgets::layout_components::Stack;
 use craft_ui_widgets::pickers::{ComboBox, Select};
 use craft_ui_widgets::text::{NumberField, StepArrows};
-use designcraft_engine::cmd::table::{MAX_BODY_ROWS, MAX_COLUMNS, MAX_HEADER_FOOTER_ROWS};
+use gendesign_engine::cmd::table::{MAX_BODY_ROWS, MAX_COLUMNS, MAX_HEADER_FOOTER_ROWS};
 use egui::Ui;
 use serde_json::json;
 
@@ -111,7 +111,7 @@ fn count_field(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str, min: f64, ma
 /// The Table Style choice: a style the document has, or [Basic Table] while none is chosen. A style that is gone (set
 /// over the control channel) stays shown, so the command that refuses it can be read against the draft.
 fn style_select(ui: &mut Ui, d: &mut Dialog, styles: &[String], label: &str) {
-    let current = table_style_field(d).unwrap_or_else(|| designcraft_doc::BASIC_TABLE.to_string());
+    let current = table_style_field(d).unwrap_or_else(|| gendesign_doc::BASIC_TABLE.to_string());
     let entries: Vec<Entry<String>> = styles.iter().map(|name| Entry::new(name.clone(), name.clone())).collect();
     let mut select = Select::new(label.to_owned(), Bind::given(current.clone()), &entries).id_salt("table_style_select");
     if !styles.contains(&current) {
@@ -274,7 +274,7 @@ mod tests {
             kit::journal(&h, "table.convertToText"),
             vec![("table.convertToText".to_owned(), json!({"columnSeparator": ", ", "rowSeparator": "paragraph"}))]
         );
-        let text = h.state().session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text.clone();
+        let text = h.state().session.active().unwrap().doc.story(gendesign_doc::StoryId(story)).unwrap().text.clone();
         assert_eq!(text.trim_end(), "Name:, Address:\nCity:, State:");
     }
 }

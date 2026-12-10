@@ -4,12 +4,12 @@ This ledger was first reviewed on 2026-10-21. Native-source admission was update
 
 | ID | Source | Use and boundary |
 |---|---|---|
-| SRC-SOLIDCRAFT-BASE | [Personal integration branch, pinned commit](https://github.com/0xlillith/solidcraft/tree/93a2922c5ee272fb605703ae84c05825b4a74607) | Repository rules and current documented contracts. This package does not infer support from future planning entries. |
+| SRC-GENSOLID-BASE | [Personal integration branch, pinned commit](https://github.com/0xlillith/solidcraft/tree/93a2922c5ee272fb605703ae84c05825b4a74607) | Repository rules and current documented contracts. This package does not infer support from future planning entries. |
 | SRC-SETTINGS | [Render settings contract](https://github.com/0xlillith/solidcraft/blob/93a2922c5ee272fb605703ae84c05825b4a74607/docs/render-settings.md) | Fields and bounds for the six baseline setup examples. |
 | SRC-SELENE-V7 | [SELENE model repository at the inspected revision](https://github.com/0xlillith/solidcraft-rover/tree/b32437915372d32b71419dc8f5143fe22ff1e869) | Historical v7 identity, published statistics and inspected native assembly inventory; excluded as the active showcase source. The legacy v7 file and its demonstration media are not bundled. |
 | SRC-SELENE-ATTRIBUTION | [SELENE attribution](https://github.com/0xlillith/solidcraft-rover/blob/b32437915372d32b71419dc8f5143fe22ff1e869/ATTRIBUTION.md) | Original rover, emblem and modeled-lettering attribution; the native package retains the Ubuntu Font Licence notice. |
 | SRC-SELENE-SHOWCASE | [Author's improved mechanism demonstration](https://github.com/tangency-labs/solidcraft/pull/1540#issuecomment-6205857321) | Documented improved mechanisms. The public demonstration is reference material; the owner-supplied native file is admitted separately in the source lock. |
-| SRC-SELENE-EXPORT | [Motion animation export PR](https://github.com/tangency-labs/solidcraft/pull/1680) | Names `SELENE-showcase.solidcraft` and reports author-run exports; not this contribution's runtime evidence. |
+| SRC-SELENE-EXPORT | [Motion animation export PR](https://github.com/tangency-labs/solidcraft/pull/1680) | Names `SELENE-showcase.gensolid` and reports author-run exports; not this contribution's runtime evidence. |
 | SRC-SELENE-ANALYSIS | [Motion analysis PR](https://github.com/tangency-labs/solidcraft/pull/1712) | Existing kinematic rate/interference tools and their sampled-check limitations. |
 | SRC-SELENE-MECHANISMS | [Pinned project mechanism reference](https://github.com/tangency-labs/solidcraft/blob/463cea0615a22be2f7d6c30512211f9eda97ff28/skills/solidcraft-mechanisms/reference.md) | Public project command conventions, actuator geometry and loop-stop examples. |
 | SRC-SUN-FACTSHEET | [NASA Sun Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html) | Apparent solar diameter context for the approximate authored disk size; no site ephemeris or irradiance calibration. |

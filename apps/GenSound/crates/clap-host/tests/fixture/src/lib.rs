@@ -1,14 +1,14 @@
-//! Test-only CLAP plugins for soundcraft-clap-host: a gain effect and a "DC synth".
+//! Test-only CLAP plugins for gensound-clap-host: a gain effect and a "DC synth".
 //!
-//! - `org.soundcraft.test.gain`: stereo in/out, param 7 "Gain" (0..2, default 1), param 3 "Mode"
+//! - `org.gensound.test.gain`: stereo in/out, param 7 "Gain" (0..2, default 1), param 3 "Mode"
 //!   (stepped enum A/B/C), hidden param 9, latency 3 samples. Mode C needs 16: like LSP, the
 //!   plugin finds that out in `process`, asks for `on_main_thread`, from there for a second
 //!   `on_main_thread`, and from that one for a restart; it reports 16 once activated again.
-//! - `org.soundcraft.test.synth`: instrument, stereo out, CLAP note port; outputs a constant equal
+//! - `org.gensound.test.synth`: instrument, stereo out, CLAP note port; outputs a constant equal
 //!   to the velocity of the held note (0 when none), switching at the event's sample offset. A
 //!   MIDI CC 7 (volume) sets the constant to its value / 127. `reset` leaves the note sounding.
 //!
-//! - `org.soundcraft.test.wide16`, `.wide17ports`, `.wide65ch`: effects advertising wide layouts
+//! - `org.gensound.test.wide16`, `.wide17ports`, `.wide65ch`: effects advertising wide layouts
 //!   (16 ports of 64 channels, 17 ports of 2 channels, one port of 65 channels per direction).
 //!   `process` writes 1.0 into every output channel it was given when the host's buffers match the
 //!   advertised layout (2.0 once the host set the offline render mode through `clap.render`), -1.0
@@ -52,7 +52,7 @@ const fn wide_desc(id: &'static CStr, name: &'static CStr) -> clap_plugin_descri
         clap_version: CLAP_VERSION,
         id: id.as_ptr(),
         name: name.as_ptr(),
-        vendor: c"SoundCraft tests".as_ptr(),
+        vendor: c"GenSound tests".as_ptr(),
         url: std::ptr::null(),
         manual_url: std::ptr::null(),
         support_url: std::ptr::null(),
@@ -62,15 +62,15 @@ const fn wide_desc(id: &'static CStr, name: &'static CStr) -> clap_plugin_descri
     }
 }
 
-static WIDE16_DESC: clap_plugin_descriptor = wide_desc(c"org.soundcraft.test.wide16", c"Fixture Wide 16x64");
-static WIDE17_DESC: clap_plugin_descriptor = wide_desc(c"org.soundcraft.test.wide17ports", c"Fixture Wide 17 ports");
-static WIDE65_DESC: clap_plugin_descriptor = wide_desc(c"org.soundcraft.test.wide65ch", c"Fixture Wide 65 channels");
+static WIDE16_DESC: clap_plugin_descriptor = wide_desc(c"org.gensound.test.wide16", c"Fixture Wide 16x64");
+static WIDE17_DESC: clap_plugin_descriptor = wide_desc(c"org.gensound.test.wide17ports", c"Fixture Wide 17 ports");
+static WIDE65_DESC: clap_plugin_descriptor = wide_desc(c"org.gensound.test.wide65ch", c"Fixture Wide 65 channels");
 
 static GAIN_DESC: clap_plugin_descriptor = clap_plugin_descriptor {
     clap_version: CLAP_VERSION,
-    id: c"org.soundcraft.test.gain".as_ptr(),
+    id: c"org.gensound.test.gain".as_ptr(),
     name: c"Fixture Gain".as_ptr(),
-    vendor: c"SoundCraft tests".as_ptr(),
+    vendor: c"GenSound tests".as_ptr(),
     url: c"".as_ptr(),
     manual_url: c"".as_ptr(),
     support_url: c"".as_ptr(),
@@ -81,9 +81,9 @@ static GAIN_DESC: clap_plugin_descriptor = clap_plugin_descriptor {
 
 static SYNTH_DESC: clap_plugin_descriptor = clap_plugin_descriptor {
     clap_version: CLAP_VERSION,
-    id: c"org.soundcraft.test.synth".as_ptr(),
+    id: c"org.gensound.test.synth".as_ptr(),
     name: c"Fixture Synth".as_ptr(),
-    vendor: c"SoundCraft tests".as_ptr(),
+    vendor: c"GenSound tests".as_ptr(),
     url: std::ptr::null(),
     manual_url: std::ptr::null(),
     support_url: std::ptr::null(),
@@ -637,15 +637,15 @@ unsafe extern "C" fn factory_desc(_f: *const clap_plugin_factory, i: u32) -> *co
 
 unsafe extern "C" fn factory_create(_f: *const clap_plugin_factory, host: *const clap_host, id: *const c_char) -> *const clap_plugin {
     let id = unsafe { CStr::from_ptr(id) };
-    let (desc, synth, wide) = if id == c"org.soundcraft.test.gain" {
+    let (desc, synth, wide) = if id == c"org.gensound.test.gain" {
         (&GAIN_DESC as *const _, false, None)
-    } else if id == c"org.soundcraft.test.synth" {
+    } else if id == c"org.gensound.test.synth" {
         (&SYNTH_DESC as *const _, true, None)
-    } else if id == c"org.soundcraft.test.wide16" {
+    } else if id == c"org.gensound.test.wide16" {
         (&WIDE16_DESC as *const _, false, Some((16, 64)))
-    } else if id == c"org.soundcraft.test.wide17ports" {
+    } else if id == c"org.gensound.test.wide17ports" {
         (&WIDE17_DESC as *const _, false, Some((17, 2)))
-    } else if id == c"org.soundcraft.test.wide65ch" {
+    } else if id == c"org.gensound.test.wide65ch" {
         (&WIDE65_DESC as *const _, false, Some((1, 65)))
     } else {
         return std::ptr::null();

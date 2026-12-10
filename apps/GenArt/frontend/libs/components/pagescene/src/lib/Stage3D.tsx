@@ -2,10 +2,10 @@
 // inside their route/tab and pass a PageSceneAdapter; everything
 // else (engine lifecycle, body composition, controls) is lib-owned.
 //
-// Usage (artcraft Tauri):
+// Usage (genart Tauri):
 //   <Stage3D adapter={tauriAdapter} sceneToken={params.sceneToken} />
 //
-// Usage (artcraft-website):
+// Usage (genart-website):
 //   <Stage3D adapter={webAdapter} sceneToken={params.sceneToken} />
 
 import { useEffect } from "react";

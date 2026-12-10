@@ -156,7 +156,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // Only manually trigger this
   async fn write_token_to_disk() -> AnyhowResult<()> {
-    let filename = "/Users/bt/Artcraft/credentials/sora_sentinel_token_store.json";
+    let filename = "/Users/bt/GenArt/credentials/sora_sentinel_token_store.json";
     let token = generate_sentinel_token_2().await?;
 
     let json = token.to_persistent_storage_json()?;

@@ -13,13 +13,13 @@ use craft::draw::ui::transform::{Interpolation, TransformPreset, TransformSettin
 use craft::imaging::ui::transform_preview::{PreviewPixels, PreviewTextures, StyledPreview};
 use craft::imaging::ui::warp::WarpSplit;
 use egui::Color32;
-use photocraft_algo::transform::Homography;
-use photocraft_doc::{DocId, Document, LayerContent, LayerId};
-use photocraft_engine::jobs::{JobEvent, JobId, JobOutcome};
-use photocraft_geom::warp::{BezierMesh, Warp, WarpStyle};
+use genphoto_algo::transform::Homography;
+use genphoto_doc::{DocId, Document, LayerContent, LayerId};
+use genphoto_engine::jobs::{JobEvent, JobId, JobOutcome};
+use genphoto_geom::warp::{BezierMesh, Warp, WarpStyle};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::{FreeTransform, MadeLayer, SessionWarp, Tool};
 
 mod begin;
@@ -57,7 +57,7 @@ pub(crate) use preview::{poll_preview, read_surface};
 pub use warp::{edit_session_warp, picked_inner_anchor, split};
 
 /// Opens a prepared box once its job has landed (see [`Preparing`]).
-type FinishPrepared = Box<dyn FnOnce(&mut PhotocraftApp, preview::Prepared) -> Result<(), String>>;
+type FinishPrepared = Box<dyn FnOnce(&mut GenPhotoApp, preview::Prepared) -> Result<(), String>>;
 
 /// A large layer's box being prepared as a job (`begin::on_prepared` opens it when it lands).
 pub(crate) struct Preparing {
@@ -86,19 +86,19 @@ pub(crate) struct OpenArea {
     pub key: u64,
     /// The document revision the preview was built from.
     pub revision: u64,
-    pub area: photocraft_geom::Rect,
+    pub area: genphoto_geom::Rect,
 }
 
 /// The canvas damage between the document and an open box's preview of it, either way, at the
 /// revision the box opened on; on a commit (one revision later) also what the commit changed.
 /// `None` (redraw everything) for anything else, e.g. a box that followed an edit while open.
 pub(crate) fn damage(
-    app: &PhotocraftApp,
+    app: &GenPhotoApp,
     doc: DocId,
     seen: (u64, u64),
     now: (u64, u64),
-    last_damage: Option<photocraft_geom::Rect>,
-) -> Option<photocraft_geom::Rect> {
+    last_damage: Option<genphoto_geom::Rect>,
+) -> Option<genphoto_geom::Rect> {
     let o = app.transform_area.filter(|o| o.doc == doc)?;
     let opening = seen.1 == 0 && now.1 == o.key && seen.0 == o.revision && now.0 == o.revision;
     let canceled = seen.1 == o.key && now.1 == 0 && seen.0 == o.revision && now.0 == o.revision;
@@ -133,7 +133,7 @@ pub struct OpenPreview {
     /// The tool the session began with: picking another one applies the transform.
     tool: Tool,
     /// Free Transform Path: the path as it was, drawn through the box instead of pixels.
-    path: Option<photocraft_doc::vector::Path>,
+    path: Option<genphoto_doc::vector::Path>,
     /// Free Transform Points (#13209): the anchors of that path the box moves, `[subpath, knot]`.
     /// Set, the outline follows the box only there and the rest of the path stays put.
     path_points: Option<Vec<[usize; 2]>>,
@@ -155,7 +155,7 @@ pub struct OpenPreview {
 }
 
 /// Whether the open box can draw its moving pixels and the document underneath them.
-pub fn preview_ready(app: &PhotocraftApp) -> bool {
+pub fn preview_ready(app: &GenPhotoApp) -> bool {
     app.transform_preview.as_ref().is_some_and(OpenPreview::ready)
 }
 
@@ -198,20 +198,20 @@ struct Several {
     /// The pixels a selection lifted out of moving pixel layers, as the box opened. Every other
     /// moving layer (groups, type, shapes, smart objects, pixel layers without a selection) moves
     /// whole, so the live document holds what it moves, children and their looks included.
-    lifted: Vec<(LayerId, photocraft_raster::Surface)>,
+    lifted: Vec<(LayerId, genphoto_raster::Surface)>,
     /// The document showing only the moving layers, as last composited.
     moving: Document,
     /// The box's frame.
-    frame: photocraft_geom::Rect,
+    frame: genphoto_geom::Rect,
     /// The document area the texture covers: the frame grown by the reach of the moving layers'
     /// styles, so a shadow, glow or outside stroke past their content moves with the box.
-    rect: photocraft_geom::Rect,
+    rect: genphoto_geom::Rect,
 }
 
 impl Several {
     /// `live` showing only the layers `ids`, with the `lifted` pixels in place of their layers'.
     /// Unclipped: a clipping base that isn't moving would clip them away (#5239).
-    fn shown(live: &Document, ids: &[LayerId], lifted: &[(LayerId, photocraft_raster::Surface)]) -> Document {
+    fn shown(live: &Document, ids: &[LayerId], lifted: &[(LayerId, genphoto_raster::Surface)]) -> Document {
         let mut d = live.clone();
         show_only(&mut d.layers, ids);
         for id in ids {
@@ -251,12 +251,12 @@ impl Several {
 /// its children's composite and so adds to theirs.
 fn style_reach(doc: &Document, ids: &[LayerId]) -> i32 {
     let reach_of =
-        |l: &photocraft_doc::Layer| if l.visible && photocraft_compose::effects::has_effects(l) { photocraft_compose::effects::margin(l).max(0) } else { 0 };
+        |l: &genphoto_doc::Layer| if l.visible && genphoto_compose::effects::has_effects(l) { genphoto_compose::effects::margin(l).max(0) } else { 0 };
     // The groups around each layer: everything on its path but itself.
     let around =
         |id: LayerId| doc.path_of(id).map_or(0, |p| (1..p.len()).filter_map(|n| doc.layer_at(p.get(..n)?)).fold(0i32, |r, g| r.saturating_add(reach_of(g))));
     // An explicit stack rather than recursion: documents can nest deeply.
-    let mut stack: Vec<(&photocraft_doc::Layer, i32)> = ids.iter().filter_map(|id| Some((doc.layer(*id)?, around(*id)))).collect();
+    let mut stack: Vec<(&genphoto_doc::Layer, i32)> = ids.iter().filter_map(|id| Some((doc.layer(*id)?, around(*id)))).collect();
     let mut reach = 0;
     while let Some((l, outer)) = stack.pop() {
         let here = outer.saturating_add(reach_of(l));
@@ -308,8 +308,8 @@ pub(crate) fn corners(r: [f64; 4]) -> [[f64; 2]; 4] {
 
 /// The interpolation a new session starts with: the General preference. The bar's own pick is
 /// `TransformSettings::interpolation`, which the session reads first.
-pub(crate) fn default_interpolation(app: &PhotocraftApp) -> Interpolation {
-    use photocraft_engine::prefs::Interpolation as General;
+pub(crate) fn default_interpolation(app: &GenPhotoApp) -> Interpolation {
+    use genphoto_engine::prefs::Interpolation as General;
     match app.session.prefs().general.image_interpolation {
         General::Nearest => Interpolation::NearestNeighbor,
         General::Bilinear => Interpolation::Bilinear,
@@ -330,8 +330,8 @@ pub fn mode_for_command(id: &str) -> TransformMode {
 }
 
 /// Sets the mode on an open box, or adds it to the job's box-opening callback.
-pub(crate) fn apply_menu_mode(app: &mut PhotocraftApp, ctx: &egui::Context, mode: TransformMode) {
-    let apply = move |app: &mut PhotocraftApp, ctx: &egui::Context| {
+pub(crate) fn apply_menu_mode(app: &mut GenPhotoApp, ctx: &egui::Context, mode: TransformMode) {
+    let apply = move |app: &mut GenPhotoApp, ctx: &egui::Context| {
         if let Some(transform) = app.ui.transform.as_mut() {
             let now = ctx.input(|input| input.time);
             let _ = transform.session.apply(craft::draw::ui::transform::TransformEdit::Mode(mode), now);
@@ -342,7 +342,7 @@ pub(crate) fn apply_menu_mode(app: &mut PhotocraftApp, ctx: &egui::Context, mode
     } else if let Some(preparing) = app.transform_preparing.take() {
         let ctx = ctx.clone();
         let open = preparing.finish;
-        let finish = Box::new(move |app: &mut PhotocraftApp, prepared| {
+        let finish = Box::new(move |app: &mut GenPhotoApp, prepared| {
             open(app, prepared)?;
             apply(app, &ctx);
             Ok(())
@@ -384,7 +384,7 @@ pub(crate) fn box_id(ui: &egui::Ui) -> egui::Id {
 }
 
 /// The Free Transform settings, including the two choices shared with Preferences.
-pub(crate) fn settings(app: &PhotocraftApp) -> TransformSettings {
+pub(crate) fn settings(app: &GenPhotoApp) -> TransformSettings {
     // PLAN: `ToolOptions::transform: TransformSettings` is written by tools-w71 (M14); the errors in this set come from it and from hub-w1's `state.rs` re-exports, not from this file.
     let mut settings = app.ui.tool_options.transform.clone();
     settings.legacy = app.session.prefs().general.use_legacy_free_transform;
@@ -393,7 +393,7 @@ pub(crate) fn settings(app: &PhotocraftApp) -> TransformSettings {
 }
 
 /// Change the shared preference as part of a tool reset or preset selection command.
-pub(crate) fn set_reference_point(app: &mut PhotocraftApp, show: bool) {
+pub(crate) fn set_reference_point(app: &mut GenPhotoApp, show: bool) {
     if app.session.prefs().tools.show_reference_point != show {
         app.session.prefs.edit(|p| p.tools.show_reference_point = show);
         app.ctx().request_repaint();
@@ -407,7 +407,7 @@ pub fn canvas_tool(session: &FreeTransform, snapped: Vec<SnapLine>) -> Transform
 }
 
 /// Applies what the tool's keys asked for: `(apply, discard)` from `TransformTool::take_keys`.
-pub fn tool_keys(app: &mut PhotocraftApp, (apply, discard): (bool, bool)) {
+pub fn tool_keys(app: &mut GenPhotoApp, (apply, discard): (bool, bool)) {
     if discard {
         cancel(app);
     } else if apply {

@@ -297,7 +297,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#22797"
+  "tangency-labs/gensolid#22797"
  ],
  "ungraded": [],
  "what": "a 60 x 40 x 25 block with a 4.8 x 4.8 notch 12.5 deep centred on its top face's +Y edge, the top face's outer loop chamfered 4 across the top and 4 down the walls: the chamfer is wider than the notch's two 2.4-long side edges, whose chamfers run on past both their ends to the mitres from the notch's mouth and inner corners (in plan a parallelogram between parallel mitre lines); built as planes, it was refused as larger than its faces or failed tracing the chamfer past the notch's back wall ('Fillet Surface Computation Failure' in 0.50.0)",

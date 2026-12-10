@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use egui::{RichText, Ui};
-use figcraft_engine::timer_music::{Cue, MusicPlayer, Track};
+use genfig_engine::timer_music::{Cue, MusicPlayer, Track};
 use serde_json::json;
 
 use crate::FigApp;
@@ -49,8 +49,8 @@ impl TimerMusicUi {
 /// music stops then even while nothing else draws (the wake runs the logic-only tick of a hidden
 /// window too). Runs from that tick and after every UI pass.
 pub fn sync(app: &mut FigApp, ctx: &egui::Context) {
-    let now = figcraft_engine::cmd::facilitate::now_ms();
-    let left = figcraft_engine::timer_music::running_left(app.session.docs.iter().map(|d| d.doc.as_ref()), now);
+    let now = genfig_engine::cmd::facilitate::now_ms();
+    let left = genfig_engine::timer_music::running_left(app.session.docs.iter().map(|d| d.doc.as_ref()), now);
     let settings = app.session.prefs.timer_music;
     match app.timer_music.player.step(left.is_some() && app.services.sound(), &settings) {
         Some(Cue::Play { track, volume }) => {
@@ -96,7 +96,7 @@ pub fn settings(app: &mut FigApp, ui: &mut Ui) {
         let shown = if m.muted { 0.0 } else { m.volume };
         if let Some((v, _)) = widgets::slider(ui, id, 0.0..=1.0, None, Some(shown), 180.0, tr("Music volume")) {
             // Double-click: back to the usual volume. Moving it while muted unmutes.
-            let volume = v.unwrap_or(figcraft_engine::timer_music::TimerMusic::default().volume);
+            let volume = v.unwrap_or(genfig_engine::timer_music::TimerMusic::default().volume);
             change = Some(json!({"volume": volume, "muted": false}));
         }
     });

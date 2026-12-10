@@ -1,9 +1,9 @@
 use super::*;
 use crate::Session;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 fn fresh_dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("solidcraft-crash-test-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("gensolid-crash-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     d
 }
@@ -13,10 +13,10 @@ fn build() -> Build {
 }
 
 /// The child half of the process tests: does nothing unless a parent asks, then installs the
-/// hook and crashes the way `SOLIDCRAFT_CRASH_CHILD` says.
+/// hook and crashes the way `GENSOLID_CRASH_CHILD` says.
 #[test]
 fn child() {
-    let (Some(dir), Some(mode)) = (solidcraft_geom::env::var_os("CRASH_CHILD_DIR"), solidcraft_geom::env::var("CRASH_CHILD")) else {
+    let (Some(dir), Some(mode)) = (gensolid_geom::env::var_os("CRASH_CHILD_DIR"), gensolid_geom::env::var("CRASH_CHILD")) else {
         return;
     };
     let dir = PathBuf::from(dir);
@@ -43,7 +43,7 @@ fn child() {
         if mode == "signal" {
             let (info, _) = native_paths().unwrap();
             let mut frames = vec![json!("libAGXMetalG13X.dylib+0x1A2B3C"), json!(42), json!("x".repeat(5000))];
-            frames.extend((0..100).map(|i| json!(format!("solidcraft+0x{i:X} frame{i}"))));
+            frames.extend((0..100).map(|i| json!(format!("gensolid+0x{i:X} frame{i}"))));
             let v = json!({"signal": "SIGSEGV", "number": 11, "code": "SIGSEGV", "name": "segmentation fault",
                 "detail": "read of 0x0000000000000010 (SEGV_MAPERR)", "address": "0x0000000201A2B3C0",
                 "module": "/System/Library/Extensions/AGXMetalG13X.bundle/Contents/MacOS/libAGXMetalG13X.dylib",
@@ -142,7 +142,7 @@ fn child() {
             assert_eq!(replay.doc.marker, None);
             let volume = replay.execute("inspect.measure", &json!({})).unwrap()["total"]["volume_mm3"].as_f64().unwrap();
             assert!((volume - 7200.0).abs() < 0.001);
-            let path = state.dir.join("prepared-source.solidcraft");
+            let path = state.dir.join("prepared-source.gensolid");
             s.execute("file.save_as", &json!({"path":path})).unwrap();
             // A host can adopt an opened tab before any command has rebased its journal.
             state.journal.lock().unwrap().last_doc = 0;
@@ -268,8 +268,8 @@ fn child() {
         }
         // Between commands: a worker panic is reported at once, as a panic on any other thread is.
         "worker_idle" => {
-            let r = solidcraft_kernel::crash_test_worker_panic("rayon worker outside a command");
-            assert!(matches!(&r, Err(solidcraft_kernel::KernelError::Internal(_))), "{r:?}");
+            let r = gensolid_kernel::crash_test_worker_panic("rayon worker outside a command");
+            assert!(matches!(&r, Err(gensolid_kernel::KernelError::Internal(_))), "{r:?}");
         }
         // The kernel's own parallel path: an item panics inside `guard` on a pool worker while a
         // command is open (`map_with_local_pools` runs it on its one-thread pool). Nothing is
@@ -279,11 +279,11 @@ fn child() {
             let params = json!({"case": "guarded_worker"});
             command_begin(&s, "test.guarded_worker", &params);
             let scope = Scope::enter();
-            let r = solidcraft_kernel::map_with_local_pools(&[0], 1, |_| -> solidcraft_kernel::Result<()> {
+            let r = gensolid_kernel::map_with_local_pools(&[0], 1, |_| -> gensolid_kernel::Result<()> {
                 std::panic::panic_any(String::from("a guarded panic on a pool worker"))
             });
             drop(scope);
-            assert!(matches!(r.as_slice(), [Err(solidcraft_kernel::KernelError::Internal(_))]), "{r:?}");
+            assert!(matches!(r.as_slice(), [Err(gensolid_kernel::KernelError::Internal(_))]), "{r:?}");
             assert!(list(&STATE.get().unwrap().dir).is_empty(), "the worker's panic waits for the command to end");
             command_done(true, false, &before, &s.doc, ("test.guarded_worker", &params, s.ids.seed()), Err("the item failed".into()));
         }
@@ -369,9 +369,9 @@ fn child() {
 fn run_child(dir: &Path, mode: &str) -> (String, bool) {
     let out = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "crash::tests::child", "--test-threads=1", "--nocapture"])
-        .env("SOLIDCRAFT_CRASH_CHILD_DIR", dir)
-        .env("SOLIDCRAFT_CRASH_CHILD", mode)
-        .env("SOLIDCRAFT_CRASH_TEST", "1")
+        .env("GENSOLID_CRASH_CHILD_DIR", dir)
+        .env("GENSOLID_CRASH_CHILD", mode)
+        .env("GENSOLID_CRASH_TEST", "1")
         .env("RUST_BACKTRACE", "0")
         .output()
         .unwrap();
@@ -437,7 +437,7 @@ fn a_command_panic_is_reported_once_with_the_design_and_the_command() {
     assert_eq!(v["app"]["version"], "9.9.9");
     assert_eq!(v["app"]["commit"], "abc1234");
     assert_eq!(v["system"]["environment"], "Renderer: test");
-    assert_eq!(v["kernel"], serde_json::to_value(solidcraft_kernel::kernel_route()).unwrap(), "the kernel that made the bodies: {v}");
+    assert_eq!(v["kernel"], serde_json::to_value(gensolid_kernel::kernel_route()).unwrap(), "the kernel that made the bodies: {v}");
     assert!(v["run"]["pid"].as_u64().is_some() && v["run"]["start"].as_str().is_some(), "the run, for its log: {v}");
     assert!(v["message"].as_str().unwrap().contains("an internal error in a command"), "{v}");
     assert!(v["location"].as_str().unwrap().contains("diagnostics.rs"), "{v}");
@@ -447,7 +447,7 @@ fn a_command_panic_is_reported_once_with_the_design_and_the_command() {
     assert_eq!(v["recent_commands"][0]["command"], "solid.box");
     // The design from before the command, and the command: together they reproduce the crash.
     assert!(v["design_path"].as_str().unwrap().ends_with("design.sc"), "{v}");
-    let design = solidcraft_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
+    let design = gensolid_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(design.features.len(), 1);
     let replay: Value = serde_json::from_slice(&fs::read(v["replay_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(replay["commands"], json!([{"command": "diagnostics.crash_test", "params": {"mode": "panic"}}]));
@@ -464,7 +464,7 @@ fn a_crash_reports_design_leaves_out_a_drawing_that_breaks_a_rule() {
     let (_, ok) = run_child(&d, "drawing");
     assert!(ok, "the panic was caught");
     let (_, v) = only_report(&d);
-    let design = solidcraft_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
+    let design = gensolid_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(design.features.len(), 1);
     assert!(design.drawings.is_empty());
     let notes = v["notes"].to_string();
@@ -495,10 +495,10 @@ fn a_worker_panic_during_a_command_is_recovered_with_the_command() {
     assert_eq!(s.kind, "kernel_panic_recovered");
     assert_eq!(s.command.as_deref(), Some("diagnostics.crash_test"));
     assert!(s.replayable);
-    assert_eq!(v["thread"], "solidcraft-kernel-0");
+    assert_eq!(v["thread"], "gensolid-kernel-0");
     assert!(v["message"].as_str().unwrap().contains("on a worker"), "{v}");
     assert_eq!(v["base"], "the design as it was when the command started");
-    let design = solidcraft_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
+    let design = gensolid_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(design.features.len(), 1);
     let replay: Value = serde_json::from_slice(&fs::read(v["replay_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(replay["commands"], json!([{"command": "diagnostics.crash_test", "params": {"mode": "worker"}}]));
@@ -516,7 +516,7 @@ fn a_worker_panic_outside_the_kernel_guard_is_a_command_panic() {
     assert_eq!(s.kind, "command_panic");
     assert_eq!(s.command.as_deref(), Some("diagnostics.crash_test"));
     assert!(s.replayable);
-    assert_eq!(v["thread"], "solidcraft-kernel-0");
+    assert_eq!(v["thread"], "gensolid-kernel-0");
     assert!(v["message"].as_str().unwrap().contains("a worker panic in a command"), "{v}");
     assert_eq!(v["base"], "the design as it was when the command started");
     let _ = fs::remove_dir_all(&d);
@@ -532,7 +532,7 @@ fn a_worker_panic_outside_a_command_is_reported_at_once() {
     let (s, v) = only_report(&d);
     assert_eq!(s.kind, "panic");
     assert_eq!(s.command, None, "no command was running");
-    assert_eq!(v["thread"], "solidcraft-kernel-0");
+    assert_eq!(v["thread"], "gensolid-kernel-0");
     assert_eq!(v["message"], "rayon worker outside a command");
     assert_eq!(v["base"], "new");
     assert_eq!(v["recent_commands"][0]["command"], "solid.box");
@@ -553,7 +553,7 @@ fn a_guarded_panic_on_a_pool_worker_is_reported_when_the_command_ends() {
     assert_ne!(v["thread"], "crash::tests::child", "it ran on the pool's worker");
     assert_eq!(v["message"], "a guarded panic on a pool worker");
     assert_eq!(v["base"], "the design as it was when the command started");
-    let design = solidcraft_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
+    let design = gensolid_io::read_design(&fs::read(v["design_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(design.features.len(), 1);
     let replay: Value = serde_json::from_slice(&fs::read(v["replay_path"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(replay["commands"], json!([{"command": "test.guarded_worker", "params": {"case": "guarded_worker"}}]));
@@ -648,9 +648,9 @@ fn an_idle_unclean_exit_of_another_version_is_not_reported() {
     let mut messages: Vec<String> = list(&d).into_iter().map(|s| s.message).collect();
     messages.sort();
     assert_eq!(messages.len(), 3, "{messages:?}");
-    assert!(messages.iter().any(|m| m.starts_with("SolidCraft 9.9.8") && m.contains("while running `solid.fillet`")), "{messages:?}");
-    assert!(messages.iter().any(|m| m.starts_with("SolidCraft 9.9.8") && m.contains("during startup (device creation")), "{messages:?}");
-    assert!(messages.iter().any(|m| m.starts_with("SolidCraft 9.9.9") && m.contains("between commands")), "{messages:?}");
+    assert!(messages.iter().any(|m| m.starts_with("GenSolid 9.9.8") && m.contains("while running `solid.fillet`")), "{messages:?}");
+    assert!(messages.iter().any(|m| m.starts_with("GenSolid 9.9.8") && m.contains("during startup (device creation")), "{messages:?}");
+    assert!(messages.iter().any(|m| m.starts_with("GenSolid 9.9.9") && m.contains("between commands")), "{messages:?}");
     let _ = fs::remove_dir_all(&d);
     // Each on its own, as they would share the report above (the signature leaves out numbers):
     // a run with no startup step recorded never got up, so it did not end idle; and a journal
@@ -665,7 +665,7 @@ fn an_idle_unclean_exit_of_another_version_is_not_reported() {
         fs::write(&p, lines.join("\n")).unwrap();
         unclean_exit(&d, &build(), &p);
         let messages: Vec<String> = list(&d).into_iter().map(|s| s.message).collect();
-        assert!(messages.len() == 1 && messages[0].starts_with("SolidCraft 9.9.8"), "{name}: {messages:?}");
+        assert!(messages.len() == 1 && messages[0].starts_with("GenSolid 9.9.8"), "{name}: {messages:?}");
         let _ = fs::remove_dir_all(&d);
     }
 }
@@ -744,7 +744,7 @@ fn an_abort_is_reported_at_the_next_start_with_a_replay() {
     assert!(s.message.contains("while running `diagnostics.crash_test`"), "{}", s.message);
     assert_eq!(v["app"]["version"], "9.9.9");
     // The kernel of the run that aborted, from its journal.
-    assert_eq!(v["kernel"], serde_json::to_value(solidcraft_kernel::kernel_route()).unwrap(), "{v}");
+    assert_eq!(v["kernel"], serde_json::to_value(gensolid_kernel::kernel_route()).unwrap(), "{v}");
     // From a new design: the box, then the command in flight.
     let replay: Value = serde_json::from_slice(&fs::read(v["replay_path"].as_str().unwrap()).unwrap()).unwrap();
     let ids: Vec<&str> = replay["commands"].as_array().unwrap().iter().map(|c| c["command"].as_str().unwrap()).collect();
@@ -951,7 +951,7 @@ fn a_crash_signal_is_reported_with_its_thread_and_its_walk_up_the_stack() {
     assert_eq!(bt[3], "libAGXMetalG13X.dylib+0x1A2B3C");
     // Frames that aren't text are dropped, long ones cut, and only so many kept.
     assert_eq!(bt[4], format!("{}… (5000 bytes)", "x".repeat(300)));
-    assert_eq!(bt[5], "solidcraft+0x0 frame0");
+    assert_eq!(bt[5], "gensolid+0x0 frame0");
     assert_eq!(bt.len(), 3 + MAX_FRAMES, "{bt:?}");
     assert!(v.get("minidump_path").is_none(), "{v}");
     let _ = fs::remove_dir_all(&d);
@@ -994,7 +994,7 @@ fn graphics_failures_are_told_apart_from_other_crashes() {
     assert!(graphics_failure(&json!({"kind": "unclean_exit", "native": {"module": "C:\\Windows\\System32\\DriverStore\\igvk64.dll"}})));
     assert!(graphics_failure(&json!({"kind": "unclean_exit", "native": {"module": "C:\\Windows\\System32\\nvoglv64.dll"}})));
     assert!(!graphics_failure(&json!({"kind": "unclean_exit", "startup_phase": {"step": "design"}})));
-    assert!(!graphics_failure(&json!({"kind": "unclean_exit", "native": {"module": "C:\\Program Files\\SolidCraft\\solidcraft.exe"}})));
+    assert!(!graphics_failure(&json!({"kind": "unclean_exit", "native": {"module": "C:\\Program Files\\GenSolid\\gensolid.exe"}})));
     assert!(!graphics_failure(&json!({"kind": "unclean_exit"})));
     assert!(!graphics_failure(&json!({"kind": "command_panic", "startup_phase": {"step": "device creation"}})));
 }
@@ -1073,7 +1073,7 @@ fn a_journal_reads_back_its_base_commands_and_the_one_in_flight() {
         r#"{"base":"new"}"#,
         r#"{"run":"solid.box","params":{"length":1}}"#,
         r#"{"ok":true}"#,
-        r#"{"base":{"autosave":"/tmp/a.solidcraft"}}"#,
+        r#"{"base":{"autosave":"/tmp/a.gensolid"}}"#,
         r#"{"run":"solid.fillet","params":{"radius":1}}"#,
         r#"{"ok":false,"error":"no edges"}"#,
         "not json",
@@ -1084,7 +1084,7 @@ fn a_journal_reads_back_its_base_commands_and_the_one_in_flight() {
     fs::write(&p, lines.join("\n")).unwrap();
     let j = read_journal(&p);
     assert_eq!(j.header["version"], "1.0");
-    assert_eq!(j.base, json!({"autosave": "/tmp/a.solidcraft"}));
+    assert_eq!(j.base, json!({"autosave": "/tmp/a.gensolid"}));
     assert_eq!(j.replay, vec![json!({"command": "solid.shell", "params": {"thickness": 1}})], "failed commands change nothing");
     assert_eq!(j.recent.len(), 2);
     assert_eq!(j.recent[0]["error"], "no edges");
@@ -1104,14 +1104,14 @@ fn fake_report(dir: &Path, secs: u64, sig: u64, kind: &str) -> String {
     id
 }
 
-/// A report folder an earlier release wrote holds `design.solidcraft`: still found.
+/// A report folder an earlier release wrote holds `design.gensolid`: still found.
 #[test]
 fn a_report_from_an_earlier_release_still_finds_its_design() {
     let d = fresh_dir("legacy-design");
     let id = fake_report(&d, 1_700_000_000, 7, "command_panic");
-    fs::write(d.join(&id).join("design.solidcraft"), solidcraft_io::write_design(&solidcraft_doc::Document::default()).unwrap()).unwrap();
+    fs::write(d.join(&id).join("design.gensolid"), gensolid_io::write_design(&gensolid_doc::Document::default()).unwrap()).unwrap();
     let v = read(&d, &id).unwrap();
-    assert!(v["design_path"].as_str().unwrap().ends_with("design.solidcraft"), "{v}");
+    assert!(v["design_path"].as_str().unwrap().ends_with("design.gensolid"), "{v}");
     let _ = fs::remove_dir_all(&d);
 }
 
@@ -1228,9 +1228,9 @@ fn dates_are_formatted_in_utc() {
 fn backtraces_lose_the_panic_machinery_and_the_home_folder() {
     let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_else(|_| "/home/u".into());
     let bt = format!(
-        "   0: std::backtrace::Backtrace::force_capture\n             at /rustc/abc123/library/std/src/backtrace.rs:312:13\n   1: hook\n   1: {{closure#3}}\n   1: <alloc::boxed::Box<F,A> as core::ops::function::Fn<Args>>::call\n   2: std::panicking::rust_panic_with_hook\n   3: core::panicking::panic_fmt\n   4: solidcraft_kernel::fillet::blend\n             at {home}/src/kernel/fillet.rs:10:5\n   5: do_call<F>\n             at /rustc/abc/library/std/src/panicking.rs:1:1\n   5: std::sys::backtrace::__rust_begin_short_backtrace\n   6: main"
+        "   0: std::backtrace::Backtrace::force_capture\n             at /rustc/abc123/library/std/src/backtrace.rs:312:13\n   1: hook\n   1: {{closure#3}}\n   1: <alloc::boxed::Box<F,A> as core::ops::function::Fn<Args>>::call\n   2: std::panicking::rust_panic_with_hook\n   3: core::panicking::panic_fmt\n   4: gensolid_kernel::fillet::blend\n             at {home}/src/kernel/fillet.rs:10:5\n   5: do_call<F>\n             at /rustc/abc/library/std/src/panicking.rs:1:1\n   5: std::sys::backtrace::__rust_begin_short_backtrace\n   6: main"
     );
-    assert_eq!(frames(&bt), ["solidcraft_kernel::fillet::blend (~/src/kernel/fillet.rs:10:5)"]);
+    assert_eq!(frames(&bt), ["gensolid_kernel::fillet::blend (~/src/kernel/fillet.rs:10:5)"]);
 }
 
 #[test]

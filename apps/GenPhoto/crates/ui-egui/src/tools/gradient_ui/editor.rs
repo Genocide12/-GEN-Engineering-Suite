@@ -2,7 +2,7 @@
 //! (the Properties rows); without one it edits the gradient the Gradient tool paints with.
 
 use craft::behavior::EditEvent;
-use photocraft_engine::presets::PresetsExt;
+use genphoto_engine::presets::PresetsExt;
 // The stop bar is craft-color's.
 use craft::color_ui::ui::gradient::{GradientEditor, StopRef, StopRows, StopRules};
 use craft::ui::buttons::Button;
@@ -13,11 +13,11 @@ use craft::ui::runtime::env::Label;
 use serde_json::json;
 
 use super::{properties_panel, selected_gradient, stop_color_picker_title, stops};
-use crate::{PhotocraftApp, color_picker_ui, panel_docking};
+use crate::{GenPhotoApp, color_picker_ui, panel_docking};
 
 /// The panel body: the selected gradient fill layer's rows, else the tool gradient's stop bar with Save As Preset and
 /// the Gradients panel.
-pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     if let Some(layer) = selected_gradient(app) {
         properties_panel::show(app, ui, &layer);
         return;
@@ -38,7 +38,7 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// The stop bar of the Gradient tool's current gradient. An edit is one `gradient.presets.stop {action: "set"}` on
 /// commit (no document step); a drag in progress shows through `LiveGradient::preset` and is dropped on cancel. A second
 /// pass in one frame gets no pointer input, so its editor reports no event and applies nothing again.
-fn tool_gradient(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn tool_gradient(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     let (fg, bg) = (app.session.tools.foreground, app.session.tools.background);
     let mut shown = app.gradient.preset.clone().unwrap_or_else(|| stops::of_preset(&app.session.presets().gradient, fg, bg));
     let sampler = stops::sampler(fg, bg);
@@ -57,7 +57,7 @@ fn tool_gradient(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         match event {
             EditEvent::Set { after, .. } | EditEvent::Commit { after, .. } => {
                 app.gradient.preset = None;
-                let _ = app.run(photocraft_engine::presets::gradients::STOP, stops::preset_params(after));
+                let _ = app.run(genphoto_engine::presets::gradients::STOP, stops::preset_params(after));
             }
             EditEvent::Update { value, .. } => app.gradient.preset = Some(value.clone()),
             EditEvent::Cancel { .. } => app.gradient.preset = None,
@@ -71,7 +71,7 @@ fn tool_gradient(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             app,
             &stop_color_picker_title(),
             rgb,
-            photocraft_engine::presets::gradients::STOP,
+            genphoto_engine::presets::gradients::STOP,
             json!({"action": "color", "index": requested.index}),
         );
     }

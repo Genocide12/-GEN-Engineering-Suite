@@ -7,15 +7,15 @@
 //! change; the picked point is the fallback.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::eval::{CurveEval as _, RecordEval as _};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::eval::{CurveEval as _, RecordEval as _};
 use std::collections::BTreeMap;
 
 use cad_values::{Plane, Vec3};
 use serde::{Deserialize, Serialize};
-use solidcraft_kernel::api::record::brep::Curve;
-use solidcraft_kernel::datum::DatumRefusal;
-use solidcraft_kernel::{self as kernel, FaceSurface};
+use gensolid_kernel::api::record::brep::Curve;
+use gensolid_kernel::datum::DatumRefusal;
+use gensolid_kernel::{self as kernel, FaceSurface};
 
 use crate::eval::{ModelBody, ModelState};
 use crate::expr::{Kind, Value};
@@ -553,7 +553,7 @@ pub fn placed_edge_pick(doc: &Document, st: &ModelState, geo: &GeoRef) -> Option
     let GeoRef::PlacedEdge { body, path, at, name, .. } = geo else { return None };
     let (body, frame, hit) = placed_edge(doc, st, body.as_ref(), path, *at, name).ok()?;
     let world_name = doc.world_body_name(st, &body.name, doc.model_body_component(body), path);
-    let point = solidcraft_kernel::affine::apply_point(&frame, hit.point.into());
+    let point = gensolid_kernel::affine::apply_point(&frame, hit.point.into());
     Some((world_name, hit.edge, point.into()))
 }
 
@@ -659,7 +659,7 @@ fn sketch_curves(st: &ModelState, sketch: u64, curve: &str) -> Result<Vec<(Curve
         // Evaluation has already mapped wires into this component's frame. Their coordinates
         // are independent of the sketch plane; applying it again would move the path twice.
         if let Some(arc) = &wire.arc {
-            let sweep = solidcraft_sketch::arc_sweep(arc);
+            let sweep = gensolid_sketch::arc_sweep(arc);
             return Ok(vec![kernel::datum::arc_curve(arc.center, arc.normal, arc.radius, arc.start, sweep)?]);
         }
         if let Some(c) = wire.control_curve() {
@@ -809,7 +809,7 @@ fn face_edge_middles(st: &ModelState, of: &GeoRef) -> Option<Vec<Vec3>> {
         let edge = b.body.edge_exact(e);
         let mid = kernel::edge_path(&b.body, e).ok().and_then(|segs| kernel::along_path(&segs, 0.5).ok().map(|(p, _)| p)).or_else(|| {
             let ed = edge?;
-            let c = solidcraft_kernel::record_eval().curve(ed.parameters()).ok()?;
+            let c = gensolid_kernel::record_eval().curve(ed.parameters()).ok()?;
             let [t0, t1] = ed.interval;
             c.point((t0 + t1) * 0.5)
         });
@@ -916,7 +916,7 @@ pub(crate) fn scale_point(ctx: &Ctx, g: &GeoRef) -> Result<Vec3> {
         GeoRef::Face { at, name } => {
             let (b, fi, p) = face_of(ctx.st, *at, name)?;
             if let Some(c) = kernel::cylinder_face_at(&b.body, p) {
-                let s = solidcraft_kernel::affine::distance_along(c.axis_point.into(), c.axis.vec().into(), p.into());
+                let s = gensolid_kernel::affine::distance_along(c.axis_point.into(), c.axis.vec().into(), p.into());
                 let end = if (s - c.start).abs() <= (c.end - s).abs() { c.start } else { c.end };
                 return Ok(c.axis_point + c.axis * end);
             }
@@ -1089,7 +1089,7 @@ pub fn coil_placed_edge_diameter(doc: &Document, st: &ModelState, geo: &GeoRef) 
 }
 
 fn oriented_axis((origin, direction): (Vec3, Vec3)) -> Result<(Vec3, Vec3)> {
-    let direction = solidcraft_kernel::affine::unit_axis_direction(direction.into(), solidcraft_geom::EPS)
+    let direction = gensolid_kernel::affine::unit_axis_direction(direction.into(), gensolid_geom::EPS)
         .filter(|_| origin.is_finite())
         .ok_or_else(|| bad("the axis has no direction"))?;
     Ok((origin, direction.into()))
@@ -1117,8 +1117,8 @@ pub fn model_axis_in(doc: Option<&Document>, st: &ModelState, g: &GeoRef, compon
             } else {
                 doc.path_transform(component, author_path).ok_or_else(|| DocError::reselect(name.as_str()))?
             };
-            let inverse = solidcraft_kernel::affine::inverse(&author).map_err(|_| bad("the feature's component frame is invalid"))?;
-            let (origin, direction) = solidcraft_kernel::affine::placed_axis(&frame, &inverse, origin.into(), direction.into())
+            let inverse = gensolid_kernel::affine::inverse(&author).map_err(|_| bad("the feature's component frame is invalid"))?;
+            let (origin, direction) = gensolid_kernel::affine::placed_axis(&frame, &inverse, origin.into(), direction.into())
                 .map_err(|_| bad("the axis has no direction"))?;
             Ok((origin.into(), direction.into()))
         }
@@ -1144,7 +1144,7 @@ pub fn sketch_line_plane(st: &ModelState, line: &GeoRef) -> Result<GeoRef> {
 /// `d` or `-d`, whichever has its largest component (the first of equal ones) positive: how
 /// [`model_axis`] orients an axis, for a preview of one to point the same way.
 pub fn canonical_dir(d: Vec3) -> Vec3 {
-    solidcraft_kernel::affine::canonical_axis_direction(d.into()).into()
+    gensolid_kernel::affine::canonical_axis_direction(d.into()).into()
 }
 
 /// The direction of a straight line a feature is turned parallel to: a straight model edge, a
@@ -1260,7 +1260,7 @@ pub(crate) fn object_at(ctx: &Ctx, r: &crate::ObjectRef) -> Result<ObjectAt> {
             if owner == ctx.component || ctx.doc.occurrences.is_empty() {
                 return Ok(ObjectAt::Point(p));
             }
-            use solidcraft_kernel::affine;
+            use gensolid_kernel::affine;
             let inverse =
                 affine::inverse(&ctx.doc.component_transform(ctx.component)).map_err(|_| bad("the feature's component frame is invalid"))?;
             let relative =
@@ -1494,7 +1494,7 @@ fn sketch_chain_ids(st: &ModelState, sketch: u64, curve: &str) -> Result<Vec<Str
 
 /// The order a chain of sketch curves is walked from curve `i` ([`chain_order`] for sketch
 /// curves), as [`cad_geom::chain::tangent_chain_order`] walks it, within
-/// [`solidcraft_geom::TANGENT_CHAIN`] — the angle Fillet's Tangent chain allows — and
+/// [`gensolid_geom::TANGENT_CHAIN`] — the angle Fillet's Tangent chain allows — and
 /// [`point_tolerance`]. Two things differ from the kernel: an `i` the slice has not got is an
 /// error here, where the kernel answers `None`; and a chain that branches, meaning two curves
 /// continue the walk at one point, is refused with a message.
@@ -1507,7 +1507,7 @@ fn sketch_chain_order(curves: &[CurveEnds], i: usize) -> Result<Option<Vec<(usiz
         .iter()
         .map(|c| cad_geom::chain::CurveEnds { start: (c.start.0.into(), c.start.1.into()), end: (c.end.0.into(), c.end.1.into()) })
         .collect();
-    cad_geom::chain::tangent_chain_order(&ends, i, solidcraft_geom::TANGENT_CHAIN.det_cos(), |p| point_tolerance(p.into())).map_err(|_| {
+    cad_geom::chain::tangent_chain_order(&ends, i, gensolid_geom::TANGENT_CHAIN.det_cos(), |p| point_tolerance(p.into())).map_err(|_| {
         bad(
             "the tangent chain branches at a point, so it has no one way round: turn Tangent chain off or pick a curve of a chain that doesn't branch",
         )
@@ -1853,7 +1853,7 @@ pub(crate) fn resolve_point(ctx: &Ctx, d: &PointDef) -> Result<Vec3> {
 
 /// The exact curves of a picked sketch curve or model edge, each over its interval; none for a
 /// curve held only as points or as a 3D sketch arc or fit-point spline without them.
-fn curve_pieces(ctx: &Ctx, g: &GeoRef) -> Result<Vec<solidcraft_sketch::WireCurve>> {
+fn curve_pieces(ctx: &Ctx, g: &GeoRef) -> Result<Vec<gensolid_sketch::WireCurve>> {
     Ok(match g {
         GeoRef::SketchCurve { sketch, curve } => {
             let ss = ctx.st.sketch(*sketch).ok_or_else(|| DocError::Unknown(format!("sketch {sketch}")))?;
@@ -1868,14 +1868,14 @@ fn curve_pieces(ctx: &Ctx, g: &GeoRef) -> Result<Vec<solidcraft_sketch::WireCurv
         GeoRef::Edge { at, name } => {
             let (b, i, _) = edge_pick(ctx.st, *at, name)?;
             let edge = b.body.edge_exact(i);
-            edge.map(|e| solidcraft_sketch::WireCurve { interval: e.interval, curve: e.form.unwrap_or(e.curve) }).into_iter().collect()
+            edge.map(|e| gensolid_sketch::WireCurve { interval: e.interval, curve: e.form.unwrap_or(e.curve) }).into_iter().collect()
         }
         _ => Vec::new(),
     })
 }
 
 /// Where a curve crosses or touches a plane, when it does so at one point only.
-fn curve_plane(pieces: &[solidcraft_sketch::WireCurve], p: &Plane) -> Result<Vec3> {
+fn curve_plane(pieces: &[gensolid_sketch::WireCurve], p: &Plane) -> Result<Vec3> {
     let failed = |e: kernel::curves::CurveRefused| bad(e.to_string());
     for piece in pieces {
         match kernel::curves::plane_section(&piece.curve, piece.interval, p).map_err(failed)? {
@@ -2219,7 +2219,7 @@ impl PlaneRef {
 #[cfg(test)]
 mod words_tests {
     use super::{Asked, words};
-    use solidcraft_kernel::datum::DatumRefusal as R;
+    use gensolid_kernel::datum::DatumRefusal as R;
 
     /// Each datum refusal reads as the construct asking for it words it (a refusal of another
     /// construct, or one with no words of its own, reads as ops says it).

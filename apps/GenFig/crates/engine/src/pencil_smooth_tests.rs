@@ -6,8 +6,8 @@ use serde_json::json;
 
 use crate::Session;
 use crate::tools::{PointerEvent, PointerKind};
-use figcraft_doc::NodeKind;
-use figcraft_geom::kurbo::{BezPath, ParamCurve as _, PathEl, PathSeg, Point, Vec2};
+use genfig_doc::NodeKind;
+use genfig_geom::kurbo::{BezPath, ParamCurve as _, PathEl, PathSeg, Point, Vec2};
 
 /// Draws `samples` (page points) with `tool` at `zoom` and returns the stroke's path in page
 /// coordinates.

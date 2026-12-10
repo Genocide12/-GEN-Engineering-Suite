@@ -3,7 +3,7 @@
 //! adjustment layer of 150 full-canvas layers, or changing its settings, then costs a copy of the
 //! cached tiles and that one layer, not the whole stack.
 //!
-//! It works as the wgpu compositor's prefix cache does (`photocraft-gpu` `prefix.rs`): the cache
+//! It works as the wgpu compositor's prefix cache does (`genphoto-gpu` `prefix.rs`): the cache
 //! remembers the root layers of the last render, and each render finds the lowest root layer that
 //! changed since (layer equality is cheap: tiles are `Arc`-shared). Tiles holding the composite
 //! of layers below it stay valid; the others are dropped. A render resumes each tile from the
@@ -19,8 +19,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use photocraft_doc::{DocId, Document, Layer};
-use photocraft_geom::Rect;
+use genphoto_doc::{DocId, Document, Layer};
+use genphoto_geom::Rect;
 
 use super::Buffer;
 
@@ -103,7 +103,7 @@ impl PrefixCache {
             bytes: 0,
             budget: bytes,
             generation: 0,
-            scratch: photocraft_raster::spill::read_error_generation(),
+            scratch: genphoto_raster::spill::read_error_generation(),
             hits: 0,
         };
         Self { inner: Mutex::new(inner) }
@@ -163,7 +163,7 @@ impl PrefixCache {
         }
         // Composites stored before a scratch tile failed or recovered may not match what the
         // layers read now.
-        let scratch = photocraft_raster::spill::read_error_generation();
+        let scratch = genphoto_raster::spill::read_error_generation();
         if inner.scratch != scratch {
             inner.clear();
             inner.scratch = scratch;
@@ -238,7 +238,7 @@ impl PrefixCache {
     /// one failed or recovered since `p` prepared: `buf` may hold its placeholder pixels.
     pub(crate) fn store(&self, t: Rect, p: Prepared, buf: &Buffer) {
         let mut inner = self.lock();
-        if p.generation != inner.generation || photocraft_raster::spill::any_failed() || photocraft_raster::spill::read_error_generation() != p.scratch {
+        if p.generation != inner.generation || genphoto_raster::spill::any_failed() || genphoto_raster::spill::read_error_generation() != p.scratch {
             return;
         }
         let size = bytes_of(t);

@@ -5,10 +5,10 @@
 //! weight and dashes; a path reshaped by hand as `connectorControlPoints`; and its label as the
 //! record's text, so the label's own layer isn't written. What the format has no word for (a
 //! reversed triangle cap, the side an end placed by hand leaves by) is kept as plugin data that
-//! FigCraft's import reads back.
+//! GenFig's import reads back.
 
-use figcraft_doc::geom::{Affine, Point};
-use figcraft_doc::{BoardItem, Connector, ConnectorPath, End, Node, NodeKind, RouteEnd, Routing, Side, StrokeCap};
+use genfig_doc::geom::{Affine, Point};
+use genfig_doc::{BoardItem, Connector, ConnectorPath, End, Node, NodeKind, RouteEnd, Routing, Side, StrokeCap};
 
 use super::{Exporter, Fields, Kv, arr, cap_name, e, o, s, xy};
 use crate::fig::map::CONNECTOR_STASH;
@@ -84,7 +84,7 @@ impl<'d> Exporter<'d> {
         let ends = route_end(doc, &c.from).zip(route_end(doc, &c.to));
         f.extend([("type", e("CONNECTOR")), ("name", Kv::Str(n.name.clone()))]);
         let mut own = Fields::new();
-        // A reversed triangle is written as the format's triangle and kept for FigCraft below, so
+        // A reversed triangle is written as the format's triangle and kept for GenFig below, so
         // it isn't lost (and needs no warning).
         let reversed = [n.stroke.cap_start, n.stroke.cap_end].map(|cap| cap == StrokeCap::ReversedTriangle);
         if reversed.contains(&true) {
@@ -99,14 +99,14 @@ impl<'d> Exporter<'d> {
             self.common(n, parent, &mut own);
         }
         f.extend(own.into_iter().filter(|(k, _)| !NOT_ON_A_CONNECTOR.contains(k)));
-        if let Some(kept) = kept_for_figcraft(c, reversed) {
+        if let Some(kept) = kept_for_genfig(c, reversed) {
             let entry = o(vec![("pluginID", s(CONNECTOR_STASH.0)), ("value", s(&kept)), ("key", s(CONNECTOR_STASH.1))]);
             match f.iter_mut().find(|(k, _)| *k == "pluginData") {
                 Some((_, Kv::Array(list))) => list.push(entry),
                 _ => f.push(("pluginData", arr(vec![entry]))),
             }
         }
-        let attached = ends.map(|(a, b)| figcraft_doc::attach_points(a, b));
+        let attached = ends.map(|(a, b)| genfig_doc::attach_points(a, b));
         for (key, end, i) in [("connectorStart", &c.from, 0), ("connectorEnd", &c.to, 1)] {
             let route = ends.map(|(a, b)| if i == 0 { a } else { b });
             let point = attached.map(|(a, b)| if i == 0 { a } else { b });
@@ -175,11 +175,11 @@ impl<'d> Exporter<'d> {
     }
 }
 
-/// What connector `c` has that the format can't say, as plugin data for FigCraft
+/// What connector `c` has that the format can't say, as plugin data for GenFig
 /// ([`CONNECTOR_STASH`]): which caps (start, end) are reversed triangles (`reversed`), and the side
 /// an end placed on its layer by hand leaves by (the format's magnet is the side's middle, so such
 /// an end is written without one). `None` when there's nothing to keep.
-fn kept_for_figcraft(c: &Connector, reversed: [bool; 2]) -> Option<String> {
+fn kept_for_genfig(c: &Connector, reversed: [bool; 2]) -> Option<String> {
     let mut kept = serde_json::Map::new();
     if reversed.contains(&true) {
         kept.insert("reversedCaps".into(), serde_json::json!(reversed));
@@ -199,7 +199,7 @@ fn kept_for_figcraft(c: &Connector, reversed: [bool; 2]) -> Option<String> {
 /// curve's middle; a straight line's bends. `None` (or empty) when it is routed by itself.
 fn control_points(from: RouteEnd, to: RouteEnd, c: &Connector) -> Option<Vec<Control>> {
     let path = c.path.as_ref().filter(|p| p.routing() == c.routing)?;
-    let pts = figcraft_doc::route_along(from, to, c.routing, Some(path))?;
+    let pts = genfig_doc::route_along(from, to, c.routing, Some(path))?;
     let free = |at: Point| Control { at, axis: None };
     Some(match path {
         ConnectorPath::Runs { .. } => {
@@ -212,7 +212,7 @@ fn control_points(from: RouteEnd, to: RouteEnd, c: &Connector) -> Option<Vec<Con
                 })
                 .collect()
         }
-        ConnectorPath::Bow { .. } => figcraft_doc::path_handles(&pts, Routing::Curved).into_iter().map(|(_, p)| free(p)).collect(),
+        ConnectorPath::Bow { .. } => genfig_doc::path_handles(&pts, Routing::Curved).into_iter().map(|(_, p)| free(p)).collect(),
         ConnectorPath::Bends { .. } => pts.get(1..pts.len().saturating_sub(1)).unwrap_or_default().iter().copied().map(free).collect(),
     })
 }

@@ -1296,7 +1296,7 @@ fn a_loop_round_a_closed_spline_past_the_ends_of_its_other_range_is_closed() {
 fn a_seam_on_a_spline_closed_in_u_gets_pcurves_a_period_apart() {
     let full = [0., TAU];
     let (big, small) = (5., 1.);
-    // Each surface and circle on its NURBS form (`form`), as SolidCraft's builders give them.
+    // Each surface and circle on its NURBS form (`form`), as GenSolid's builders give them.
     let on = |c: &Curve, iv: [f64; 2]| form::curve(c, iv).unwrap();
     // The torus band: the tube's quarter from its outer equator to its top.
     let torus = Surface::Torus {

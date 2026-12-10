@@ -1,5 +1,5 @@
-//! GPU mesh-map baking: [`GpuBaker`] runs the ray casts of `texturecraft_bake` (a
-//! [`Tracer`](texturecraft_bake::tracing::Tracer)) as compute shaders (`shaders/bake.wgsl` on the path tracer's BVH traversal in
+//! GPU mesh-map baking: [`GpuBaker`] runs the ray casts of `gentexture_bake` (a
+//! [`Tracer`](gentexture_bake::tracing::Tracer)) as compute shaders (`shaders/bake.wgsl` on the path tracer's BVH traversal in
 //! `shaders/rays.wgsl`), on a device of its own created on the first bake. The CPU tracer is the
 //! oracle: the GPU gets the same rays and queries and casts the same secondary-ray directions,
 //! so both bakes agree up to float rounding. Any GPU failure is a [`BakeError::Tracer`], after
@@ -19,7 +19,7 @@ pub use gpu_baker::GpuBaker;
 use gpu_scene::GpuScene;
 use params::Params;
 use std::sync::OnceLock;
-use texturecraft_bake::BakeError;
+use gentexture_bake::BakeError;
 
 const WORKGROUP: u32 = 64;
 // The shader binds BVH nodes, triangles, input queries and results
@@ -69,18 +69,18 @@ pub(crate) fn unsupported_adapter(device_type: wgpu::DeviceType, flags: wgpu::Do
 #[cfg(test)]
 mod tests {
     use std::time::Instant;
-    use texturecraft_core::{
+    use gentexture_core::{
         AmbientOcclusionSettings, BakeAntialiasing, BakeResolution, BentNormalSettings, CageSettings, CommonBakeSettings, CurvatureSettings, HighPolySettings,
         ThicknessSettings,
     };
 
-    use texturecraft_bake::{BakeOutput, BakeRequest, HighPoly, Progress, bake, bake_on};
-    use texturecraft_core::{BackfaceMode, BakeSettings, BakedMap, CurvatureMethod, RayDistribution, RaySettings, SelfOcclusion};
-    use texturecraft_geom::{Bvh, Mesh, primitives};
+    use gentexture_bake::{BakeOutput, BakeRequest, HighPoly, Progress, bake, bake_on};
+    use gentexture_core::{BackfaceMode, BakeSettings, BakedMap, CurvatureMethod, RayDistribution, RaySettings, SelfOcclusion};
+    use gentexture_geom::{Bvh, Mesh, primitives};
 
     use super::*;
-    use texturecraft_bake::tracing::{CpuTracer, Hemisphere, Query, RayKind, TraceMesh, Tracer};
-    use texturecraft_core::AmbientOcclusionAttenuation;
+    use gentexture_bake::tracing::{CpuTracer, Hemisphere, Query, RayKind, TraceMesh, Tracer};
+    use gentexture_core::AmbientOcclusionAttenuation;
 
     #[test]
     fn raytracing_requires_hardware_and_compute_support() {
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn hemisphere_passes_preserve_query_order_across_the_final_partial_batch() {
-        use texturecraft_geom::glam::Vec3;
+        use gentexture_geom::glam::Vec3;
 
         let _turn = crate::headless::TestGpuTurn::take();
         let Some(gpu) = gpu() else { return };
@@ -271,7 +271,7 @@ mod tests {
             ]);
             base.cage = CageSettings { max_frontal: 0.02, max_rear: 0.02, ..base.cage };
             base.high_poly = HighPolySettings {
-                match_mode: texturecraft_core::MeshMatchMode::ByMeshName,
+                match_mode: gentexture_core::MeshMatchMode::ByMeshName,
                 low_suffix: String::new(),
                 use_low_as_high: false,
                 ..base.high_poly
@@ -288,7 +288,7 @@ mod tests {
         assert_agree(&run(&low, Some(&high), &settings, None), &run(&low, Some(&high), &settings, Some(&gpu)));
     }
 
-    /// `cargo test -p texturecraft-render --release -- --ignored --nocapture gpu_bake_speed`
+    /// `cargo test -p gentexture-render --release -- --ignored --nocapture gpu_bake_speed`
     #[test]
     #[ignore]
     fn gpu_bake_speed() {

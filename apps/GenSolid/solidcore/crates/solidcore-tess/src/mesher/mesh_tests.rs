@@ -23,7 +23,7 @@ fn record(body: &solidcore_ops::Body) -> brep::Brep {
     body.to_record().expect("the body's record").0
 }
 
-/// tangency-labs/solidcraft#14915: a plate 60 x 60 x 10 with a ball of radius 20 sunk 0.1 mm into
+/// tangency-labs/gensolid#14915: a plate 60 x 60 x 10 with a ball of radius 20 sunk 0.1 mm into
 /// its top (centre at z = 19.9), joined: the two meet at under 6 degrees round a circle of radius
 /// 1.9975 on the plate's top face. Its box diagonal: 98.44.
 fn sunk_ball() -> (brep::Brep, f64) {
@@ -164,14 +164,14 @@ fn two_faces_splitting_one_side_put_one_node_on_its_edge() {
 }
 
 /// The kernel rig's `surfaces/cov-ruled-cylinder-rim-tangent-to-the-top-is-a-flat-ring`, its
-/// body `Brim` as SolidCraft exports it (frozen in `tests/data`): one plane face in z = 10, the
+/// body `Brim` as GenSolid exports it (frozen in `tests/data`): one plane face in z = 10, the
 /// annulus of radii 10 and 15 round (0, 0, 10), bounded by one loop that runs round the inner
 /// circle, out along a line to the outer one, round it and back along the line (a slit). The
 /// loop passes the inner circle's vertex twice; the triangulation has one node there, the
 /// loop's first, while the shaping kept the boundary's sides by their places in the loop, so it
 /// did not keep the slit's side at that vertex and flipped it away: "triangulation does not
-/// follow the boundary". Meshed at SolidCraft's export spec (a chord of 1/5000 of the size, the
-/// vertices' box diagonal and its edges' quarter points, as SolidCraft's `Body::size`): nothing
+/// follow the boundary". Meshed at GenSolid's export spec (a chord of 1/5000 of the size, the
+/// vertices' box diagonal and its edges' quarter points, as GenSolid's `Body::size`): nothing
 /// folds, no triangle side has more than two, every side of the slit has two (one either side)
 /// and they add up to its length, every side with one lies on one of the two circles, and the
 /// triangles' area is exactly what the boundary's polygons bound (the annulus less the segments
@@ -180,7 +180,7 @@ fn two_faces_splitting_one_side_put_one_node_on_its_edge() {
 #[test]
 fn a_ring_bounded_by_a_slit_loop_follows_its_boundary_on_the_mesh_path() {
     let b = crate::fixtures::fixture("rig_ruled_cylinder_rim_flat_ring");
-    // SolidCraft's size of the body (`Body::size`): the box diagonal of its vertices and of each
+    // GenSolid's size of the body (`Body::size`): the box diagonal of its vertices and of each
     // edge's points at a quarter, a half and three quarters of its interval.
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let mut add = |p: [f64; 3]| {
@@ -335,20 +335,20 @@ fn a_plate_a_ball_sinks_into_has_no_needles_on_the_mesh_path() {
 }
 
 /// The kernel rig's `booleans/1984-rivet-with-flush-heads-a-hair-off-its-hole`, its body `Sheet`
-/// as SolidCraft exports it (frozen in `tests/data`): two cylinders a hair apart and two planes.
+/// as GenSolid exports it (frozen in `tests/data`): two cylinders a hair apart and two planes.
 /// On the plane face 5 two arcs leave a vertex tangentially. Their sampled chords cross nowhere
 /// when the body is prepared, but the nodes the shaping's rounds put on the edges move chords,
 /// and a new chord of one arc crossed a chord of the other: the face was refused ("boundary
-/// crosses itself"). Meshed at SolidCraft's export spec (a chord of 1/5000 of its size), the
+/// crosses itself"). Meshed at GenSolid's export spec (a chord of 1/5000 of its size), the
 /// faces of the edges that took nodes are untangled again, and it meshes: nothing refused,
 /// nothing folds, and the body's mesh is closed.
 #[test]
 fn chords_moved_by_the_shaping_rounds_are_untangled_on_the_mesh_path() {
     let b = crate::fixtures::fixture("rig_rivet_flush_heads_sheet");
-    // SolidCraft's size of the body (`Body::size`): the box diagonal of its vertices and of each
+    // GenSolid's size of the body (`Body::size`): the box diagonal of its vertices and of each
     // edge's points at a quarter, a half and three quarters of its interval. It only picks the
-    // spec SolidCraft exports at (and the size the mesher is given), so the face is meshed as
-    // SolidCraft meshes it.
+    // spec GenSolid exports at (and the size the mesher is given), so the face is meshed as
+    // GenSolid meshes it.
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let mut add = |p: [f64; 3]| {
         for k in 0..3 {
@@ -408,18 +408,18 @@ fn a_box_on_the_mesh_path_keeps_its_angle_and_its_side() {
 }
 
 /// The kernel rig's `booleans/4431-tapered-text-cut-over-block-edge`, its body `Body1` as
-/// SolidCraft exports it (frozen in `tests/data`). Its face 330 is a spline sliver 1 mm long and
+/// GenSolid exports it (frozen in `tests/data`). Its face 330 is a spline sliver 1 mm long and
 /// 7e-5 mm wide at its base, tapering to a side collapsed to one point (a pole, within its
 /// vertices' tolerance of 2e-5 mm). Its top quarter is narrower than that reach, so the node of
 /// its loop below the pole, 0.25 mm from it, is a pole too by the kernel's classifier: the pole
 /// caps took only the pole's copies as a cap and refused the face ("a pole next to another pole
-/// on its loop"). Meshed at SolidCraft's export spec (a chord of 1/5000 of its size), it meshes:
+/// on its loop"). Meshed at GenSolid's export spec (a chord of 1/5000 of its size), it meshes:
 /// the run of pole nodes is one cap, every face has triangles, nothing folds, and the body's
 /// mesh is closed.
 #[test]
 fn a_sliver_narrower_than_its_pole_reach_meshes_on_the_mesh_path() {
     let b = crate::fixtures::fixture("rig_tapered_text_cut_over_block_edge");
-    // SolidCraft's size of the body (`Body::size`): the box diagonal of its vertices and of each
+    // GenSolid's size of the body (`Body::size`): the box diagonal of its vertices and of each
     // edge's points at a quarter, a half and three quarters of its interval.
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let mut add = |p: [f64; 3]| {
@@ -455,7 +455,7 @@ fn a_sliver_narrower_than_its_pole_reach_meshes_on_the_mesh_path() {
     assert_closed(&w, "sliver body");
 }
 
-/// SolidCraft #258: a coarse mesh of a small cylinder has two copies of its seam in
+/// GenSolid #258: a coarse mesh of a small cylinder has two copies of its seam in
 /// parameter space, but each edge of the welded mesh still has exactly two triangles.
 #[test]
 fn a_small_cylinder_mesh_stays_closed_at_a_coarse_chord() {
@@ -519,22 +519,22 @@ fn a_short_cylinder_keeps_both_rims_when_its_vertices_have_a_larger_tolerance() 
 }
 
 /// The kernel rig's `booleans/2928-join-cap-touching-lips-with-offset-walls`, its body `Base` as
-/// SolidCraft exports it (frozen in `tests/data`): two half-annulus lips joined onto a stadium
+/// GenSolid exports it (frozen in `tests/data`): two half-annulus lips joined onto a stadium
 /// ring with their cylinder walls 0.0001 mm off the base's, which leaves a crescent of the base's
 /// top face 0.0001 mm wide between two arcs. Every triangle of that crescent is a sliver of its
 /// boundary nodes, too sharp, and its circumcentre encroaches on the arcs' sides; the shaping
 /// halved those sides round after round, and the walls' with them, toward the crescent's width,
-/// until edge 20 passed 20000 nodes and its faces were refused. Meshed at SolidCraft's export
+/// until edge 20 passed 20000 nodes and its faces were refused. Meshed at GenSolid's export
 /// spec (a chord of 1/5000 of its size), a triangle of boundary nodes narrower than the chord is
 /// left as it is: the body meshes, nothing folds, the mesh is closed, every face short of its
 /// shape is named for a sharp corner or a few degrees, and no edge is near the node bound.
 #[test]
 fn a_sliver_narrower_than_the_chord_is_not_split_without_end_on_the_mesh_path() {
     let b = crate::fixtures::fixture("rig_join_cap_touching_lips_base");
-    // SolidCraft's size of the body (`Body::size`): the box diagonal of its vertices and of each
+    // GenSolid's size of the body (`Body::size`): the box diagonal of its vertices and of each
     // edge's points at a quarter, a half and three quarters of its interval. It only picks the
-    // spec SolidCraft exports at (and the size the mesher is given), so the body is meshed as
-    // SolidCraft meshes it.
+    // spec GenSolid exports at (and the size the mesher is given), so the body is meshed as
+    // GenSolid meshes it.
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let mut add = |p: [f64; 3]| {
         for k in 0..3 {
@@ -820,7 +820,7 @@ fn an_all_pole_loop_is_refused_when_one_point_and_left_to_its_nodes_when_spread(
     assert!(caps.is_empty());
 }
 
-/// tangency-labs/solidcraft#19628: a three-sided corner patch as another CAD system writes one, a
+/// tangency-labs/gensolid#19628: a three-sided corner patch as another CAD system writes one, a
 /// rational degree 2 x 2 spline, u from 0 to pi/2 and v from 0 to 100 degrees, whose side u = 0
 /// is the one point (5, 0, 0): a pole, collapsed along v. Its sides v = 0 and v = `CUSP_V` are
 /// circles of radius 5 that touch at the pole, so the face is a cusp there: at u = 0.0245,
@@ -896,7 +896,7 @@ fn area_and_crossing(uv: &[[f64; 2]]) -> (f64, bool) {
     (area, crossing)
 }
 
-/// tangency-labs/solidcraft#19628: a node of [`cusp_loop`] next to the pole and within the reach
+/// tangency-labs/gensolid#19628: a node of [`cusp_loop`] next to the pole and within the reach
 /// of it keeps its own v. It took the pole's free v instead, whatever that was (0 in the
 /// report), as its second copy, across the face: with the pole's two copies the polygon ran
 /// (0.0245, V), (0.0245, 0), (0, V), (0, 0) and crossed itself. Whatever the pole's free v, and
@@ -936,7 +936,7 @@ fn a_node_within_reach_beside_a_pole_keeps_its_own_parameter() {
     }
 }
 
-/// tangency-labs/solidcraft#19628: the face of [`cusp_loop`] is planned on the mesh path, the
+/// tangency-labs/gensolid#19628: the face of [`cusp_loop`] is planned on the mesh path, the
 /// run of the node beside the pole and the pole's copies fanned as one cap. It was refused
 /// with "a pole's cap cannot be fanned in (u, v)". Its triangles all turn one way in (u, v) and
 /// cover the polygon once, but for the fan's one triangle with the pole's two copies as corners,
@@ -1173,7 +1173,7 @@ fn a_pole_ring_is_moved_only_off_a_boundary_it_meets() {
     assert!(ring_hits(&[[0.5, 0.0]], &[], [0.5, 0.0]).is_empty(), "the pole on the ring line: no split");
 }
 
-/// SolidCraft #26953: a rod Ø16 × 3000 meshed at a chord of its diameter or more. Its wall's
+/// GenSolid #26953: a rod Ø16 × 3000 meshed at a chord of its diameter or more. Its wall's
 /// strip in (u, v) is 50 mm wide, under the side asked (150 mm), so it takes no seeds, and its
 /// triangles joined the seam's two copies, one point in 3D, with the far side of the rod under
 /// them, 16 mm off: from a chord of 16 on, no sag split them and the wall was refused ("does

@@ -1,12 +1,12 @@
 //! A plugin enables a team library (plugin API 11): `library.add` with a share link passes only for
 //! a library its manifest's `permissions.teamLibraries` names (or any on a server it names), once
 //! the user approved them on import; a session that reaches no server says why, and nothing
-//! undeclared is asked of any server. Enabling one from a real server: figcraft-server's
+//! undeclared is asked of any server. Enabling one from a real server: genfig-server's
 //! `plugin_team_library_tests`.
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{ClientMsg, LibraryReply, LibraryReq};
+use genfig_collab::message::{ClientMsg, LibraryReply, LibraryReq};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -17,7 +17,7 @@ const ID: &str = "org.test.team";
 const SERVER: &str = "127.0.0.1:7878";
 
 fn link(file: &str) -> String {
-    format!("figcraft://join?host={SERVER}&file={file}&token=0123456789abcdef")
+    format!("genfig://join?host={SERVER}&file={file}&token=0123456789abcdef")
 }
 
 /// A network link that records the team library links it is asked about and reaches none.
@@ -95,7 +95,7 @@ fn a_plugin_asks_its_server_only_for_the_libraries_it_names() {
     assert_eq!(*asked.lock().unwrap(), [link("lib1")]);
 
     // Another file, another server, a path or a server address alone: refused before anything is asked.
-    for adds in [link("lib2"), link("lib1").replace("7878", "7879"), "Kit.figcraft".into(), format!("ws://{SERVER}/")] {
+    for adds in [link("lib2"), link("lib1").replace("7878", "7879"), "Kit.genfig".into(), format!("ws://{SERVER}/")] {
         let (mut s, asked) = online(&[&link("lib1")], &adds);
         let e = run_err(&mut s, ID);
         assert!(e.contains("permissions.teamLibraries") || e.contains("permissions.libraries") || e.contains("share link"), "{adds}: {e}");
@@ -124,7 +124,7 @@ fn sessions_that_reach_no_server_say_why() {
     assert!(run_err(&mut s, ID).contains(crate::live::NO_TEAM_LIBRARIES));
 
     // Confined to automation roots.
-    let dir = std::env::temp_dir().join(format!("figcraft-plugin-team-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-plugin-team-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let roots = Arc::new(crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()]).unwrap());
     let (mut s, asked) = online(&[SERVER], &link("lib1"));

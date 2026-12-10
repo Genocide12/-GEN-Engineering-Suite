@@ -8,13 +8,13 @@ use craft::behavior as cb;
 use craft::behavior::{CursorBadge, CursorIcon, CursorPriority, IconId, PaintedCursor, PointerGlyph};
 use craft::ui::primitives::AppIcons;
 use egui::Vec2;
-use vectorcraft_tools::Cursor;
+use genvector_tools::Cursor;
 
 /// The set of cursor glyphs the framework's catalog does not have. Every name starts with
 /// `cursor-` so the catalog and the app's icon set never hold the same name. Registered beside
 /// the app's icon set in the host build.
 pub static CURSOR_ICONS: AppIcons = AppIcons::new(
-    "vectorcraft-cursors",
+    "genvector-cursors",
     None,
     &[
         ("cursor-anchor-point", include_bytes!("../../../assets/cursors/cursor-anchor-point.svg")),
@@ -204,7 +204,7 @@ pub fn tool_cursor(c: Cursor) -> cb::Cursor {
 
 /// While a long operation runs (a file opens, a background save or export), the busy pointer
 /// over the whole window, above every component's and the tools' cursors.
-pub(crate) fn request_busy(app: &crate::VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn request_busy(app: &crate::GenVectorApp, ctx: &egui::Context) {
     if crate::opening::long_operation_busy(app) {
         craft::ui::runtime::cursor::request(ctx, system(CursorIcon::Progress), CursorPriority::Drag);
     }

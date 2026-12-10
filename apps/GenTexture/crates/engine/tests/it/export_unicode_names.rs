@@ -1,8 +1,8 @@
 //! Texture sets named in any alphabet export files of their own
 
 use serde_json::json;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 #[test]
 fn texture_sets_with_non_latin_names_of_one_length_each_export_their_files() {

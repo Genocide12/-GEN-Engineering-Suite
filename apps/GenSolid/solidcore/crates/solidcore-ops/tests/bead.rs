@@ -502,7 +502,7 @@ fn record_edge_at(body: &Body, p: [f64; 3]) -> (usize, solidcore_ops::Order) {
 fn one_weld_s_beads_are_one_body_sized_by_legs_or_throat_along_spans() {
     let t = tee(0.0);
     // the record names the edges and faces; making it gives the union's edge uses the uv curves
-    // it left out (as every body SolidCraft holds already has), so the bytes are read after it
+    // it left out (as every body GenSolid holds already has), so the bytes are read after it
     let (e, order) = record_edge_at(&t, [45.0, 50.0, 10.0]);
     let before = t.to_smb(false).unwrap();
     let corners = inside_corners(&t, &order, e).unwrap();
@@ -606,7 +606,7 @@ fn one_weld_s_beads_are_one_body_sized_by_legs_or_throat_along_spans() {
 }
 
 /// A weld follows its part: the tee turned by 37 degrees about z and about x (and that turn
-/// about (1, 2, 3) shifted too), each read back from its record as SolidCraft holds a moved
+/// about (1, 2, 3) shifted too), each read back from its record as GenSolid holds a moved
 /// part, takes the bead it takes in place. Read back, the joint's ends sit off their faces by
 /// the turn's rounding (nanometres), past the rounding the feet are otherwise solved to; the
 /// feet are solved to that gap there.
@@ -1396,7 +1396,7 @@ fn split_at_42(body: Body) -> Body {
     split
 }
 
-/// `body` turned by `a` and shifted by `shift`, read back from its record as SolidCraft holds a
+/// `body` turned by `a` and shifted by `shift`, read back from its record as GenSolid holds a
 /// moved part (T216).
 fn turned(body: &Body, a: [[f64; 3]; 3], shift: [f64; 3]) -> Body {
     let row = |i: usize| [a[i][0], a[i][1], a[i][2], 0.0];

@@ -3,7 +3,7 @@
 //! that face each other, saved, and refused on other kinds of curve.
 
 use cad_values::Vec2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::tests::v;
 use crate::*;

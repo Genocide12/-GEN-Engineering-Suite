@@ -148,7 +148,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "refusal \"0.2625\": SolidCraft's wording of the kernel's error"
+    "refusal \"0.2625\": GenSolid's wording of the kernel's error"
   ],
   "what": "cylinder R6 tilted 20 degrees joined into a plate, its root edge rounded 1.5",
   "why_not": []

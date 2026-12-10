@@ -28,7 +28,7 @@
 //! Single letters are not accepted, except a trailing `n` (normal): `r`, `m`, `d` and `h` are
 //! ambiguous with colour channels.
 
-use texturecraft_core::NormalFormat;
+use gentexture_core::NormalFormat;
 
 mod candidate;
 mod detected;

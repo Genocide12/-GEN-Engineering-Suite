@@ -1,0 +1,38 @@
+[package]
+name = "genfilm-cli"
+description = "GenFilm headless CLI and MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "genfilm-cli"
+path = "src/main.rs"
+
+[features]
+# Speech-to-text is on in release builds, as in the desktop app (G19).
+default = ["whisper"]
+# Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
+whisper = ["genfilm-engine/whisper", "genfilm-engine/speech-download"]
+
+[dependencies]
+genfilm-engine = { workspace = true }
+genfilm-export = { workspace = true }
+genfilm-project = { workspace = true }
+genfilm-render = { workspace = true }
+genfilm-time = { workspace = true }
+genfilm-gpu = { workspace = true }
+genfilm-media = { workspace = true }
+genfilm-codecs = { workspace = true }
+genfilm-platform = { workspace = true }
+craft-media = { workspace = true, features = ["mpegts", "mxf", "ogg"] }
+genfilm-automation = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+genfilm-testkit = { workspace = true }
+tempfile = "3"

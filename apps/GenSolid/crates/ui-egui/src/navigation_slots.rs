@@ -1,9 +1,9 @@
-//! SolidCraft's navigation bar slots: what each slot shows, says and runs, and the bar a new
+//! GenSolid's navigation bar slots: what each slot shows, says and runs, and the bar a new
 //! preferences file starts with. The bar component (`navigation_bar`) reads this catalogue once
 //! [`install`] has run.
 use crate::navigation_bar::{Catalogue, Slot};
 use crate::ui_kit::NavigationKind;
-use solidcraft_engine::PickMode;
+use gensolid_engine::PickMode;
 
 macro_rules! slot {
     ($id:literal, $kind:ident, $icon:literal, $command:expr) => {
@@ -100,7 +100,7 @@ pub(crate) const CATALOGUE: &[Slot] = &[
     slot!("separator", Separator, "", None),
 ];
 
-/// SolidCraft's bar: its slots, the bar a new preferences file holds, the menus that show their
+/// GenSolid's bar: its slots, the bar a new preferences file holds, the menus that show their
 /// value until the user chooses (the render mode once it is a slot, and the sheet zoom), the View
 /// menu, which only ever shows its icon, and Isolate, which stands out while the rest of the model
 /// is hidden. The selection mode is a small icon like its neighbours; its tooltip names the mode,
@@ -121,7 +121,7 @@ pub(super) fn upgrade_legacy_bar(bar: &mut crate::navigation_bar::NavigationBar)
     }
 }
 
-/// Installs SolidCraft's catalogue, once per process, before preferences are read or the first
+/// Installs GenSolid's catalogue, once per process, before preferences are read or the first
 /// frame; later calls find it installed.
 pub fn install() {
     crate::navigation_bar::install_catalogue(&HOST);

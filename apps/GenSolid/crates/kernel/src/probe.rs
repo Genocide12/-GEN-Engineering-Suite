@@ -1,21 +1,21 @@
-//! The router's body probes and surface evaluation ([`solidcraft_kernel_api::Probes`]), as
-//! `solidcraft_kernel::probe`: one body in one kernel session ([`probe`]), where a ray meets its
+//! The router's body probes and surface evaluation ([`gensolid_kernel_api::Probes`]), as
+//! `gensolid_kernel::probe`: one body in one kernel session ([`probe`]), where a ray meets its
 //! faces, a face's outward normal, whether a point lies on a face and whether a point is in the
 //! material; a surface evaluated by its parameters.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::Probes;
-use solidcraft_kernel_api::record::brep::Surface;
+use gensolid_kernel_api::Probes;
+use gensolid_kernel_api::record::brep::Surface;
 
-pub use solidcraft_kernel_api::probe::{BodyProbe, PointMaterial, ProbeHit, SplineNet};
+pub use gensolid_kernel_api::probe::{BodyProbe, PointMaterial, ProbeHit, SplineNet};
 
 use crate::Result;
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// A surface made ready for evaluation ([`surface_eval`]), in the form of the kernel answering
 /// queries (solidcore's: this build holds that kernel only).

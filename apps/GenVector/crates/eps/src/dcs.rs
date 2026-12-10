@@ -11,9 +11,9 @@
 //! composite is drawn through.
 
 use craft_geom::{Affine, Rect};
-use vectorcraft_color::cms::PROCESS_PLATES;
-use vectorcraft_doc::separated::{InkPlate, MAX_NAME, MAX_PLATES, MAX_SAMPLES, Separated};
-use vectorcraft_doc::{Document, Node, NodeKind};
+use genvector_color::cms::PROCESS_PLATES;
+use genvector_doc::separated::{InkPlate, MAX_NAME, MAX_PLATES, MAX_SAMPLES, Separated};
+use genvector_doc::{Document, Node, NodeKind};
 
 /// Where a plate's program is.
 #[derive(Clone, Debug, PartialEq)]
@@ -420,7 +420,7 @@ fn plate_image(eps: &[u8]) -> Result<PlateImage, String> {
         }
         NodeKind::Path { clipping: true, .. } | NodeKind::Layer { .. } | NodeKind::Group { .. } | NodeKind::RulerGuide { .. } => {}
         NodeKind::Path { .. } | NodeKind::Compound { .. } => {
-            art |= n.visible && n.appearance.items.iter().any(|i| i.visible() && !matches!(i.paint(), vectorcraft_color::Paint::None))
+            art |= n.visible && n.appearance.items.iter().any(|i| i.visible() && !matches!(i.paint(), genvector_color::Paint::None))
         }
         _ => art |= n.visible,
     });

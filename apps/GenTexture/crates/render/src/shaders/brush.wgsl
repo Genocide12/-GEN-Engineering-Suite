@@ -38,7 +38,7 @@ override alpha_kind: u32 = 0u;
 // Whether other surfaces share texels with their owners (gbuf.shared_surfaces)
 override shared_surfaces: bool = false;
 
-// Match texturecraft_paint::StampBlending
+// Match gentexture_paint::StampBlending
 const BLEND_LIGHTEN: u32 = 1u;
 const BLEND_ADD: u32 = 2u;
 const LIBRARY_ALPHA_KIND: u32 = 7u;

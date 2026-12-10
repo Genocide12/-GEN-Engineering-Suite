@@ -10,10 +10,10 @@ mod library_location;
 pub use library_location::LibraryLocation;
 
 /// The folder a Stable package wrapper keeps the app's settings in, as the desktop app reads it
-const DATA_DIR_ENV: &str = "TEXTURECRAFT_DATA_DIR";
+const DATA_DIR_ENV: &str = "GENTEXTURE_DATA_DIR";
 
 /// The name the desktop app keeps its settings under
-const APP_NAME: &str = "TextureCraft";
+const APP_NAME: &str = "GenTexture";
 
 /// The data folder's subfolder holding the user's saved smart materials and smart masks
 const LIBRARY_SUBFOLDER: &str = "library";
@@ -22,7 +22,7 @@ const LIBRARY_SUBFOLDER: &str = "library";
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct DesktopPrefs {
-    /// Settings › Files › Data folder: brushes, templates and export templates (empty or relative: `Documents/TextureCraft`)
+    /// Settings › Files › Data folder: brushes, templates and export templates (empty or relative: `Documents/GenTexture`)
     pub data_folder: String,
     /// Cores file work leaves free
     pub reserved_cores: u32,
@@ -51,14 +51,14 @@ impl Default for DesktopPrefs {
     fn default() -> Self {
         DesktopPrefs {
             data_folder: String::new(),
-            reserved_cores: texturecraft_engine::formats::DEFAULT_RESERVED_CORES as u32,
-            project_open_limit_gib: texturecraft_engine::formats::DEFAULT_PROJECT_OPEN_LIMIT_GIB,
-            save_ram_percent: texturecraft_engine::formats::DEFAULT_RAM_PERCENT,
+            reserved_cores: gentexture_engine::formats::DEFAULT_RESERVED_CORES as u32,
+            project_open_limit_gib: gentexture_engine::formats::DEFAULT_PROJECT_OPEN_LIMIT_GIB,
+            save_ram_percent: gentexture_engine::formats::DEFAULT_RAM_PERCENT,
             work_threads: 0,
             gpu_raytracing: true,
-            undo_history_steps: texturecraft_engine::history_limit::DEFAULT_HISTORY_STEPS,
+            undo_history_steps: gentexture_engine::history_limit::DEFAULT_HISTORY_STEPS,
             cache_budget_mib: None,
-            background: texturecraft_render::DEFAULT_BACKGROUND,
+            background: gentexture_render::DEFAULT_BACKGROUND,
             local_cache_directory: String::new(),
             libraries: Vec::new(),
         }
@@ -73,7 +73,7 @@ impl DesktopPrefs {
         let Some((prefs, invalid)) = saved else { return DesktopPrefs::default() };
 
         for key in invalid {
-            eprintln!("texturecraft: the saved setting `{key}` is not valid and keeps its default");
+            eprintln!("gentexture: the saved setting `{key}` is not valid and keeps its default");
         }
         prefs
     }
@@ -123,15 +123,15 @@ impl DesktopPrefs {
 
     /// Apply the limits to this process before its first command
     pub fn apply_resource_limits(&self) {
-        texturecraft_engine::formats::set_project_open_limit_gib(self.project_open_limit_gib);
-        texturecraft_engine::formats::set_save_resources(self.reserved_cores as usize, self.save_ram_percent);
-        texturecraft_engine::bake::set_gpu_raytracing(self.gpu_raytracing);
-        texturecraft_engine::history_limit::set_history_steps(self.undo_history_steps);
-        texturecraft_engine::compose::cache_budget::set_cache_limits(self.cache_budget_mib, self.save_ram_percent);
+        gentexture_engine::formats::set_project_open_limit_gib(self.project_open_limit_gib);
+        gentexture_engine::formats::set_save_resources(self.reserved_cores as usize, self.save_ram_percent);
+        gentexture_engine::bake::set_gpu_raytracing(self.gpu_raytracing);
+        gentexture_engine::history_limit::set_history_steps(self.undo_history_steps);
+        gentexture_engine::compose::cache_budget::set_cache_limits(self.cache_budget_mib, self.save_ram_percent);
 
         let cache = Path::new(self.local_cache_directory.trim());
         if cache.is_absolute() {
-            texturecraft_engine::work_folder::set_work_folder(cache.join("work"));
+            gentexture_engine::work_folder::set_work_folder(cache.join("work"));
         }
     }
 
@@ -154,7 +154,7 @@ impl DesktopPrefs {
         std::iter::once(self.data_dir().join(LIBRARY_SUBFOLDER)).chain(added).collect()
     }
 
-    /// The data folder: the chosen one when it is absolute, else `Documents/TextureCraft` in the home folder
+    /// The data folder: the chosen one when it is absolute, else `Documents/GenTexture` in the home folder
     pub fn data_dir(&self) -> PathBuf {
         let chosen = Path::new(self.data_folder.trim());
         if chosen.is_absolute() {
@@ -170,9 +170,9 @@ impl DesktopPrefs {
 pub(crate) fn saved_library_files(folders: &[PathBuf]) -> Vec<PathBuf> {
     let is_saved_asset = |path: &PathBuf| {
         path.extension().is_some_and(|extension| {
-            extension == texturecraft_engine::material_lib::SMART_MATERIAL_EXT
-                || extension == texturecraft_engine::formats::mcmat::MCMAT_EXT
-                || extension == texturecraft_engine::smart_masks::SMART_MASK_EXT
+            extension == gentexture_engine::material_lib::SMART_MATERIAL_EXT
+                || extension == gentexture_engine::formats::mcmat::MCMAT_EXT
+                || extension == gentexture_engine::smart_masks::SMART_MASK_EXT
         })
     };
 
@@ -192,12 +192,12 @@ pub(crate) fn saved_library_files(folders: &[PathBuf]) -> Vec<PathBuf> {
 /// The saved smart mask (`mask`) or smart material in `folders` whose file name without the extension is `name`
 pub(crate) fn find_saved_library_file(folders: &[PathBuf], name: &str, mask: bool) -> Option<PathBuf> {
     saved_library_files(folders).into_iter().find(|path| {
-        let is_mask = path.extension().is_some_and(|extension| extension == texturecraft_engine::smart_masks::SMART_MASK_EXT);
+        let is_mask = path.extension().is_some_and(|extension| extension == gentexture_engine::smart_masks::SMART_MASK_EXT);
         is_mask == mask && path.file_stem().is_some_and(|stem| stem == name)
     })
 }
 
-/// The desktop app's settings folder: a Stable wrapper's `TEXTURECRAFT_DATA_DIR`, else the
+/// The desktop app's settings folder: a Stable wrapper's `GENTEXTURE_DATA_DIR`, else the
 /// per-user folder the app keeps `ui.json` in (as `eframe::storage_dir` names it)
 pub fn settings_folder() -> Option<PathBuf> {
     if let Some(wrapper_dir) = std::env::var_os(DATA_DIR_ENV).filter(|dir| !dir.is_empty()) {

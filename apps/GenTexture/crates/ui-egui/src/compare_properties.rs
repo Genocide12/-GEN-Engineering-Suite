@@ -2,15 +2,15 @@
 
 use egui::{Align2, Color32, FontId, Mesh, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use serde_json::json;
-use texturecraft_engine::core::{CompareOp, CompareSource, Layer, LayerId};
+use gentexture_engine::core::{CompareOp, CompareSource, Layer, LayerId};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::compare_settings::CompareSettings;
 use crate::i18n::{n_, tr};
 use crate::levels_editor::{GRID_FRACTIONS, HISTOGRAM_HEIGHT};
 use crate::property_sheet::PropertySheet;
 use crate::theme::{AXIS_COLORS, Tokens};
-use texturecraft_engine::{HistogramRequest, PanelHistogram};
+use gentexture_engine::{HistogramRequest, PanelHistogram};
 
 /// Air the tallest bucket keeps under the well's top
 const HISTOGRAM_HEADROOM: f32 = 4.0;
@@ -43,7 +43,7 @@ const SOURCE_TAGS: [Color32; 2] = [AXIS_COLORS[1], AXIS_COLORS[2]];
 const OPERATOR_WORDS: [&str; 3] = ["<", "≈", ">"];
 
 /// The properties of compare mask `effect_id` on `layer`; every edit goes through `effect.set`
-pub(crate) fn compare_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, settings: CompareSettings) {
+pub(crate) fn compare_properties(app: &mut GenTextureApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, settings: CompareSettings) {
     let project = &app.session.doc.project;
     let channels = project.locate(layer.id).and_then(|(set, _, _)| project.texture_set(set).ok()).map(|set| set.channel_list()).unwrap_or_default();
     let id = effect_id.0;

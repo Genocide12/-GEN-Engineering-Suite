@@ -7,7 +7,7 @@
 //! parts.
 //!
 //! ## Coordinates
-//! DesignCraft spreads have their origin at the top-left of the first page (y down). IDML spread
+//! GenDesign spreads have their origin at the top-left of the first page (y down). IDML spread
 //! coordinates have their origin at the binding spine (facing pages) or the spread centre
 //! (single-sided documents), vertically centred on the pages; pages are placed by their
 //! `ItemTransform` and every page item's geometry is `PathGeometry` in inner coordinates mapped by
@@ -92,7 +92,7 @@ impl Unwritten {
 /// What [`export_idml`] leaves out of `d`. Editorial notes and endnotes are anchored only in
 /// stories (not in table cells or footnotes), so the stories are all there is to count;
 /// hyphenation exceptions belong to the document.
-pub fn unwritten(d: &designcraft_doc::Document) -> Unwritten {
+pub fn unwritten(d: &gendesign_doc::Document) -> Unwritten {
     let all = Unwritten { hyphenation_exceptions: d.hyphenation_exceptions.len(), ..Unwritten::default() };
     d.stories.values().fold(all, |u, st| Unwritten {
         editorial_notes: u.editorial_notes.saturating_add(st.editorial.len()),
@@ -125,9 +125,9 @@ pub(crate) fn sniff_image(b: &[u8]) -> (Option<&'static str>, Option<(u32, u32)>
     let Some(format) = craft_file_formats::detect("", b) else { return (None, None) };
     let mime = if format == craft_file_formats::Format::Illustrator && b.starts_with(b"%PDF") { Some("application/pdf") } else { format.mime_type() };
     let pixels = if format == craft_file_formats::Format::Eps {
-        designcraft_images::eps_pixel_size(b)
+        gendesign_images::eps_pixel_size(b)
     } else if mime.is_some_and(|mime| mime.starts_with("image/")) {
-        designcraft_images::pixel_size(b)
+        gendesign_images::pixel_size(b)
     } else {
         None
     };

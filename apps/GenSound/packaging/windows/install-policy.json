@@ -1,140 +1,140 @@
 {
-  "id": "soundcraft",
-  "name": "SoundCraft",
+  "id": "gensound",
+  "name": "GenSound",
   "upgradeCode": "EE53D3E5-D0AE-40F9-808D-9417FDEBF61A",
   "sources": [
-    "soundcraft.wxs"
+    "gensound.wxs"
   ],
-  "icon": "assets/app-icon/soundcraft.ico",
+  "icon": "assets/app-icon/gensound.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
     "NOTICE",
-    "soundcraft-cli.exe",
-    "soundcraft.exe"
+    "gensound-cli.exe",
+    "gensound.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\SoundCraft.Audio\\shell\\open\\command",
+      "Software\\Classes\\GenSound.Audio\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#GenSoundExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\SoundCraft.Midi\\shell\\open\\command",
+      "Software\\Classes\\GenSound.Midi\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#GenSoundExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.wav\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "GenSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.aif\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "GenSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.aiff\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "GenSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.flac\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "GenSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.mp3\\OpenWithProgids",
-      "SoundCraft.Audio",
+      "GenSound.Audio",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.mid\\OpenWithProgids",
-      "SoundCraft.Midi",
+      "GenSound.Midi",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.midi\\OpenWithProgids",
-      "SoundCraft.Midi",
+      "GenSound.Midi",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe",
+      "Software\\Classes\\Applications\\gensound.exe",
       "FriendlyAppName",
-      "SoundCraft"
+      "GenSound"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\gensound.exe\\shell\\open\\command",
       "",
-      "\"[#SoundcraftExe]\" \"%1\""
+      "\"[#GenSoundExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".scraft",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".wav",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".aif",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".aiff",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".flac",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".mp3",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".mid",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\soundcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\gensound.exe\\SupportedTypes",
       ".midi",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\soundcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\gensound.exe",
       "",
-      "[#SoundcraftExe]"
+      "[#GenSoundExe]"
     ]
   ],
   "mode": "dualScope"

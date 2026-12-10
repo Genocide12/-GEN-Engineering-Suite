@@ -2,9 +2,9 @@
 //! images are named after their bytes (and are formats browsers show).
 
 use craft_geom::{Affine, Point, Rect, shapes};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, CharStyle, Document, ImageBlob, ImageObject, Node, NodeKind, TextKind, TextObject, TextRun};
-use vectorcraft_svg::{ExportOptions, ImageMode, ObjectIds, Styling, export, export_full, import};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, CharStyle, Document, ImageBlob, ImageObject, Node, NodeKind, TextKind, TextObject, TextRun};
+use genvector_svg::{ExportOptions, ImageMode, ObjectIds, Styling, export, export_full, import};
 
 /// A red rectangle with an awkward name, point type and area type of two paragraphs each.
 fn doc() -> Document {
@@ -101,7 +101,7 @@ fn linked_images_are_named_after_their_bytes() {
 
 #[test]
 fn cmyk_tiffs_are_written_as_png() {
-    let inks = vectorcraft_doc::cmyk::Inks::new(2, 2, [0u8, 0, 0, 0].repeat(4)).unwrap();
+    let inks = genvector_doc::cmyk::Inks::new(2, 2, [0u8, 0, 0, 0].repeat(4)).unwrap();
     let mut d = image_doc("cmyk", vec![]);
     d.images.insert("cmyk".into(), ImageBlob::cmyk_tiff(&inks).unwrap());
     // Browsers don't show TIFF: embedded and linked images are PNG.

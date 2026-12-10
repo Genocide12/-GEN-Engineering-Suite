@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::trf;
 
 /// How one autosave ended.
@@ -53,7 +53,7 @@ impl AutosaveNotice {
 }
 
 /// Take in finished autosaves. Repeated failures are announced once.
-pub(crate) fn poll(app: &mut TextureCraftApp) {
+pub(crate) fn poll(app: &mut GenTextureApp) {
     while let Ok(Outcome { path, result }) = app.autosave_notice.receiver.try_recv() {
         let message = result.err().map(|error| trf("Autosave to {path} failed: {error}", &[("path", &path.display()), ("error", &error)]));
         if message == app.autosave_notice.shown {

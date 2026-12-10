@@ -1,26 +1,26 @@
 [package]
-name = "vectorcraft-doc"
+name = "genvector-doc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft document model: artboards, layers, objects, appearance (pure data + serde)"
+description = "GenVector document model: artboards, layers, objects, appearance (pure data + serde)"
 
 [lints]
 workspace = true
 
 [features]
-# `vectorcraft_doc::blend::spines_built` for other crates' tests (dev-dependencies only).
+# `genvector_doc::blend::spines_built` for other crates' tests (dev-dependencies only).
 spine-count = []
-# `vectorcraft_doc::symbols_read` for other crates' tests (dev-dependencies only).
+# `genvector_doc::symbols_read` for other crates' tests (dev-dependencies only).
 symbol-read-count = []
-# `vectorcraft_doc::locked_artboard_measures` for other crates' tests (dev-dependencies only).
+# `genvector_doc::locked_artboard_measures` for other crates' tests (dev-dependencies only).
 locked-artboard-count = []
-# `vectorcraft_doc::swatches::swatch_scans` for other crates' tests (dev-dependencies only).
+# `genvector_doc::swatches::swatch_scans` for other crates' tests (dev-dependencies only).
 swatch-scans = []
 
 [dependencies]
 craft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
+genvector-color = { workspace = true }
 kurbo = { workspace = true }
 image = { workspace = true }
 # Image headers (PNG and JPEG sizes, `pixels::header_size`) and CMYK JPEG inks (`cmyk`).
@@ -43,6 +43,6 @@ flate2 = { workspace = true }
 zune-jpeg = { workspace = true }
 jpeg-encoder = { workspace = true }
 proptest = { workspace = true }
-# The counter vectorcraft-ui-egui's tests turn on, also when this crate is tested without
-# vectorcraft-ui-egui (`cargo xtask ci shard`).
-vectorcraft-doc = { path = ".", features = ["swatch-scans"] }
+# The counter genvector-ui-egui's tests turn on, also when this crate is tested without
+# genvector-ui-egui (`cargo xtask ci shard`).
+genvector-doc = { path = ".", features = ["swatch-scans"] }

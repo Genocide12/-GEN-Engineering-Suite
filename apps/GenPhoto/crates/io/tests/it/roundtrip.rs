@@ -4,10 +4,10 @@ use crate::common;
 
 use common::*;
 use craft_psd::PsdFile;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_io::*;
+use genphoto_color::{ColorMode, SampleType};
+use genphoto_io::*;
 
-fn roundtrip(doc: &photocraft_doc::Document) -> photocraft_doc::Document {
+fn roundtrip(doc: &genphoto_doc::Document) -> genphoto_doc::Document {
     let r = export(doc, "x.psd", &ExportOptions::default()).expect("export");
     let file = PsdFile::from_bytes(&r.bytes).expect("parse");
     // Written files are byte-stable through the psd crate.
@@ -66,7 +66,7 @@ fn import_sets_name() {
 
 #[test]
 fn empty_document() {
-    let d = photocraft_doc::Document::new("e", photocraft_geom::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
+    let d = genphoto_doc::Document::new("e", genphoto_geom::Size::new(4, 3), ColorMode::Rgb, SampleType::U8);
     let back = roundtrip(&d);
     // A flattened, fully transparent file comes back as one background layer.
     assert!(back.layers.len() <= 1);
@@ -85,7 +85,7 @@ fn zero_sized_psd_is_rejected() {
         let err = import("z.psd", &b).expect_err("zero-sized header must not open");
         assert!(err.to_string().contains("at least 1x1"), "{range:?}: {err}");
     }
-    let empty = photocraft_doc::Document::new("e", photocraft_geom::Size::new(0, 3), ColorMode::Rgb, SampleType::U8);
+    let empty = genphoto_doc::Document::new("e", genphoto_geom::Size::new(0, 3), ColorMode::Rgb, SampleType::U8);
     assert!(export(&empty, "x.psd", &ExportOptions::default()).is_err());
 }
 
@@ -106,11 +106,11 @@ fn round_trip_reaches_a_fixed_point() {
 
 #[test]
 fn text_shape_smart_raw_blocks_survive() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     use std::sync::Arc;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let fmt = d.pixel_format();
-    let cache = pattern(fmt, photocraft_geom::Rect::new(1, 1, 6, 4), 42, true);
+    let cache = pattern(fmt, genphoto_geom::Rect::new(1, 1, 6, 4), 42, true);
     let placed = Arc::new(vec![1u8, 2, 3, 4]);
     let mut smart = Layer::new(
         "Smart",
@@ -118,7 +118,7 @@ fn text_shape_smart_raw_blocks_survive() {
             contents_id: SmartContentsId::fresh(),
             vector_preview: None,
             source: SmartSource::Linked { path: String::new() },
-            transform: photocraft_geom::Affine::IDENTITY,
+            transform: genphoto_geom::Affine::IDENTITY,
             smart_filters: vec![],
             cache: Some(cache.clone()),
             psd_raw: Some(placed.clone()),
@@ -132,12 +132,12 @@ fn text_shape_smart_raw_blocks_survive() {
     );
     smart.psd_blocks = vec![(*b"PlLd", Arc::new(vec![0; 4])), (*b"vmsk", Arc::new(vec![5; 8])), (*b"luni", Arc::new(vec![0; 8]))];
     // The typed vector mask (as import produces it) keeps the raw block while unchanged.
-    smart.vector_mask = photocraft_io::vector_map::vector_mask_from_block(&[5; 8], d.size.width, d.size.height);
+    smart.vector_mask = genphoto_io::vector_map::vector_mask_from_block(&[5; 8], d.size.width, d.size.height);
     d.layers.push(smart);
     let mut shape = Layer::new("Shape", LayerContent::Shape(ShapeLayer { fill: None, cache: Some(cache.clone()), psd_raw: None, ..Default::default() }));
     shape.psd_blocks = vec![(*b"vscg", Arc::new(vec![1, 2, 3, 4])), (*b"vmsk", Arc::new(vec![7; 8]))];
     if let LayerContent::Shape(s) = &mut shape.content {
-        s.path = photocraft_io::vector_map::path_from_vmsk(&[7; 8], d.size.width, d.size.height).unwrap().0;
+        s.path = genphoto_io::vector_map::path_from_vmsk(&[7; 8], d.size.width, d.size.height).unwrap().0;
     }
     d.layers.push(shape);
     let back = roundtrip(&d);
@@ -165,8 +165,8 @@ fn raster_layer_blocks_preserved() {
         vec![(*b"vmsk", std::sync::Arc::new(vec![0u8; 12])), (*b"clbl", std::sync::Arc::new(vec![0u8, 0, 0, 0])), (*b"Zzzz", std::sync::Arc::new(vec![1u8]))];
     d.layers[1].psd_blocks = blocks.clone();
     // `clbl` is written from the field (in place), so the field agrees with the preserved block.
-    d.layers[1].advanced = photocraft_doc::AdvancedBlending { blend_clipped: false, ..Default::default() };
-    d.layers[1].vector_mask = photocraft_io::vector_map::vector_mask_from_block(&[0; 12], d.size.width, d.size.height);
+    d.layers[1].advanced = genphoto_doc::AdvancedBlending { blend_clipped: false, ..Default::default() };
+    d.layers[1].vector_mask = genphoto_io::vector_map::vector_mask_from_block(&[0; 12], d.size.width, d.size.height);
     let back = roundtrip(&d);
     // An odd-length layer block comes back with its pad byte inside the length (as Photoshop
     // lays layer blocks out, #200); everything else is verbatim.
@@ -194,7 +194,7 @@ fn psd_ids_are_kept_and_deduplicated() {
 
 #[test]
 fn edited_adjustment_regenerates_block_unedited_keeps_raw() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     use std::sync::Arc;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     // Levels block with non-default extra records (record 5 changed).
@@ -229,7 +229,7 @@ fn edited_adjustment_regenerates_block_unedited_keeps_raw() {
 /// and an unedited save preserves the original `levl` block verbatim.
 #[test]
 fn grayscale_psd_levels_in_record_one_imports_into_master() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let expected = adjust::LevelsChannel { in_black: 15.0 / 255.0, in_white: 230.0 / 255.0, gamma: 1.3, out_black: 10.0 / 255.0, out_white: 245.0 / 255.0 };
     for depth in [SampleType::U8, SampleType::U16] {
         let mut d = gen_doc(ColorMode::Grayscale, depth, Features::PIXELS);
@@ -271,8 +271,8 @@ fn grayscale_psd_levels_in_record_one_imports_into_master() {
         if let LayerContent::Adjustment(Adjustment::Levels { master, .. }) = &mut ref_doc.layers.last_mut().unwrap().content {
             *master = expected.clone();
         }
-        let got_flat = photocraft_compose::flatten(&imported);
-        let ref_flat = photocraft_compose::flatten(&ref_doc);
+        let got_flat = genphoto_compose::flatten(&imported);
+        let ref_flat = genphoto_compose::flatten(&ref_doc);
         assert!(max_diff(&got_flat.px, &ref_flat.px) < 1e-5, "{depth:?}: composite matches");
 
         // Re-exporting without edits keeps Photoshop's original `levl` block verbatim.
@@ -285,7 +285,7 @@ fn grayscale_psd_levels_in_record_one_imports_into_master() {
 #[test]
 fn text_layer_roundtrip_with_tysh() {
     use craft_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     // Minimal TySh: version, transform, text version, text descriptor, warp.
     let mut tysh = 1u16.to_be_bytes().to_vec();
     for v in [1.0f64, 0.0, 0.0, 1.0, 3.0, 4.0] {
@@ -305,9 +305,9 @@ fn text_layer_roundtrip_with_tysh() {
             text: "Hello".into(),
             font_family: String::new(),
             size_pt: 0.0,
-            color: photocraft_color::Color::BLACK,
-            transform: photocraft_geom::Affine { m: [1.0, 0.0, 0.0, 1.0, 3.0, 4.0] },
-            cache: Some(pattern(fmt, photocraft_geom::Rect::new(3, 4, 9, 8), 5, true)),
+            color: genphoto_color::Color::BLACK,
+            transform: genphoto_geom::Affine { m: [1.0, 0.0, 0.0, 1.0, 3.0, 4.0] },
+            cache: Some(pattern(fmt, genphoto_geom::Rect::new(3, 4, 9, 8), 5, true)),
             psd_raw: Some(std::sync::Arc::new(tysh)),
             ..Default::default()
         }),
@@ -330,7 +330,7 @@ fn effects_raw_roundtrip() {
     let mut lfx = vec![0, 0, 0, 0];
     lfx.extend(craft_psd::testgen::sample_descriptor().to_bytes());
     // Typed items and the raw block must agree; the raw bytes are then kept.
-    let (master, items) = photocraft_io::effects_map::parse_lfx2(&lfx).unwrap();
+    let (master, items) = genphoto_io::effects_map::parse_lfx2(&lfx).unwrap();
     d.layers[1].effects.enabled = master;
     d.layers[1].effects.items = items;
     d.layers[1].effects.psd_raw = Some(std::sync::Arc::new(lfx));
@@ -340,12 +340,12 @@ fn effects_raw_roundtrip() {
 
 #[test]
 fn gradient_and_pattern_fills_roundtrip() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     d.layers.push(Layer::new(
         "grad",
         LayerContent::Fill(Fill::gradient(
-            vec![(0.0, photocraft_color::Color::rgb(1.0, 0.0, 0.0)), (1.0, photocraft_color::Color::rgb(0.0, 0.0, 1.0))],
+            vec![(0.0, genphoto_color::Color::rgb(1.0, 0.0, 0.0)), (1.0, genphoto_color::Color::rgb(0.0, 0.0, 1.0))],
             30.0,
             1.0,
             GradientStyle::Diamond,
@@ -384,7 +384,7 @@ fn document_to_psd_direct_api() {
 
 #[test]
 fn big_document_goes_psb_with_warning() {
-    let d = photocraft_doc::Document::new("big", photocraft_geom::Size::new(30_001, 1), ColorMode::Grayscale, SampleType::U8);
+    let d = genphoto_doc::Document::new("big", genphoto_geom::Size::new(30_001, 1), ColorMode::Grayscale, SampleType::U8);
     let (f, w) = document_to_psd_with(&d, &PsdExportOptions::default()).unwrap();
     assert_eq!(f.header.version, craft_psd::Version::Psb);
     assert!(w.iter().any(|w| w.contains("PSB")));
@@ -392,23 +392,23 @@ fn big_document_goes_psb_with_warning() {
 
 #[test]
 fn effects_roundtrip_typed_and_raw() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     d.global_light = GlobalLight { angle: 45.0, altitude: 25.0 };
     d.layers[1].effects.items = vec![
         Effect::default_drop_shadow(),
         Effect::Stroke(StrokeFx {
-            common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+            common: FxCommon::new(genphoto_color::BlendMode::Normal, 1.0),
             size: 3.0,
             position: StrokePosition::Center,
-            paint: FxPaint::Color(photocraft_color::Color::rgb(0.0, 1.0, 0.0)),
+            paint: FxPaint::Color(genphoto_color::Color::rgb(0.0, 1.0, 0.0)),
             overprint: false,
         }),
         Effect::Stroke(StrokeFx {
-            common: FxCommon::new(photocraft_color::BlendMode::Normal, 0.5),
+            common: FxCommon::new(genphoto_color::BlendMode::Normal, 0.5),
             size: 6.0,
             position: StrokePosition::Outside,
-            paint: FxPaint::Color(photocraft_color::Color::rgb(0.0, 0.0, 1.0)),
+            paint: FxPaint::Color(genphoto_color::Color::rgb(0.0, 0.0, 1.0)),
             overprint: false,
         }),
     ];
@@ -430,19 +430,19 @@ fn effects_roundtrip_typed_and_raw() {
     let rec = f.layers().iter().find(|r| r.name() == back.layers[1].name).unwrap();
     let data = &rec.block(b"lfx2").unwrap().data;
     assert_ne!(data, &*raw);
-    let (_, items) = photocraft_io::effects_map::parse_lfx2(data).unwrap();
+    let (_, items) = genphoto_io::effects_map::parse_lfx2(data).unwrap();
     assert!(matches!(&items[0], Effect::DropShadow(s) if s.distance == 20.0));
 }
 
 #[test]
 fn group_effects_use_lfxs() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let n = d.layers.iter().position(|l| l.is_group()).unwrap();
     d.layers[n]
         .effects
         .items
-        .push(Effect::ColorOverlay { common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0), color: photocraft_color::Color::rgb(1.0, 0.0, 0.0) });
+        .push(Effect::ColorOverlay { common: FxCommon::new(genphoto_color::BlendMode::Normal, 1.0), color: genphoto_color::Color::rgb(1.0, 0.0, 0.0) });
     let f = document_to_psd(&d).unwrap();
     let rec = f.layers().iter().find(|r| r.name() == d.layers[n].name && r.section_type().is_folder()).unwrap();
     assert!(rec.block(b"lfxs").is_some() && rec.block(b"lfx2").is_none());
@@ -452,7 +452,7 @@ fn group_effects_use_lfxs() {
 
 #[test]
 fn clearing_effects_drops_stale_blocks() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     d.layers[1].effects.items.push(Effect::default_drop_shadow());
     let back = roundtrip(&d);
@@ -465,11 +465,11 @@ fn clearing_effects_drops_stale_blocks() {
 
 #[test]
 fn link_groups_and_effects_reference_round_trip() {
-    use photocraft_doc::{Document, Layer, LayerContent, Size};
+    use genphoto_doc::{Document, Layer, LayerContent, Size};
     let mut d = Document::new("l", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
     let fmt = d.pixel_format();
     let mut a = Layer::raster("a", fmt);
-    a.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
+    a.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
     a.link_group = Some(7);
     a.effects.reference = Some((-201.0, 47.5));
     let mut b = Layer::raster("b", fmt);
@@ -513,10 +513,10 @@ fn link_groups_and_effects_reference_round_trip() {
 
 #[test]
 fn channel_restrictions_round_trip_as_brst() {
-    use photocraft_doc::{Document, Layer, Size};
+    use genphoto_doc::{Document, Layer, Size};
     let mut d = Document::new("c", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
     let mut a = Layer::raster("a", d.pixel_format());
-    a.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
+    a.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
     a.excluded_channels = 0b110;
     let b = Layer::raster("b", d.pixel_format());
     d.layers = vec![a, b].into();
@@ -591,11 +591,11 @@ fn channel_restrictions_without_valid_records_are_omitted() {
 /// blocks, and imported blocks are rewritten in place.
 #[test]
 fn advanced_blending_round_trips_as_tagged_blocks() {
-    use photocraft_doc::{AdvancedBlending, Document, Knockout, Layer, Size};
+    use genphoto_doc::{AdvancedBlending, Document, Knockout, Layer, Size};
     for depth in SampleType::ALL {
         let mut d = Document::new("a", Size::new(8, 8), ColorMode::Rgb, depth);
         let mut a = Layer::raster("a", d.pixel_format());
-        a.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
+        a.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 4, 4), &[1.0, 0.0, 0.0, 1.0]);
         let adv = AdvancedBlending {
             knockout: Knockout::Deep,
             blend_interior: true,
@@ -638,10 +638,10 @@ fn advanced_blending_round_trips_as_tagged_blocks() {
 
 #[test]
 fn blend_if_round_trips_as_blending_ranges() {
-    use photocraft_doc::{BlendIf, BlendRange, Document, Layer, Size};
+    use genphoto_doc::{BlendIf, BlendRange, Document, Layer, Size};
     let mut d = Document::new("b", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
     let mut a = Layer::raster("a", d.pixel_format());
-    a.surface_mut().unwrap().fill_rect(photocraft_geom::Rect::new(0, 0, 4, 4), &[1.0, 1.0, 1.0, 1.0]);
+    a.surface_mut().unwrap().fill_rect(genphoto_geom::Rect::new(0, 0, 4, 4), &[1.0, 1.0, 1.0, 1.0]);
     let mut bi = BlendIf::default();
     // Gray › This Layer: hide the whites, fading from 200 to 230.
     bi.set(0, [BlendRange { black: [0, 0], white: [200, 230] }, BlendRange::FULL]);
@@ -672,9 +672,9 @@ fn blend_if_round_trips_as_blending_ranges() {
 
 #[test]
 fn psd_16bit_layers_with_compatibility_section_open_visible() {
-    use photocraft_doc::{Document, Layer, LayerContent, Size};
-    use photocraft_geom::Rect;
-    use photocraft_raster::Surface;
+    use genphoto_doc::{Document, Layer, LayerContent, Size};
+    use genphoto_geom::Rect;
+    use genphoto_raster::Surface;
 
     // A 16-bit document with multiple distinct user layers.
     let mut doc = Document::new("Test16", Size::new(50, 50), ColorMode::Rgb, SampleType::U16);
@@ -722,11 +722,11 @@ fn psd_16bit_layers_with_compatibility_section_open_visible() {
     assert!(imported.layers[1].surface().unwrap().tile_count() > 0);
 }
 
-fn framed(children: Vec<photocraft_doc::Layer>, stroke: Option<photocraft_doc::ShapeStroke>) -> photocraft_doc::Layer {
-    let mut g = photocraft_doc::Layer::group("frame", children);
-    g.frame = Some(Box::new(photocraft_doc::Frame {
-        path: photocraft_vector::shapes::rect(0.0, 0.0, 1.0, 1.0),
-        transform: photocraft_geom::Affine { m: [6.0, 0.0, 0.0, 6.0, 1.0, 1.0] },
+fn framed(children: Vec<genphoto_doc::Layer>, stroke: Option<genphoto_doc::ShapeStroke>) -> genphoto_doc::Layer {
+    let mut g = genphoto_doc::Layer::group("frame", children);
+    g.frame = Some(Box::new(genphoto_doc::Frame {
+        path: genphoto_vector::shapes::rect(0.0, 0.0, 1.0, 1.0),
+        transform: genphoto_geom::Affine { m: [6.0, 0.0, 0.0, 6.0, 1.0, 1.0] },
         stroke,
     }));
     g
@@ -734,7 +734,7 @@ fn framed(children: Vec<photocraft_doc::Layer>, stroke: Option<photocraft_doc::S
 
 #[test]
 fn frame_children_keep_their_links() {
-    use photocraft_doc::{Document, Layer, LayerContent, Size};
+    use genphoto_doc::{Document, Layer, LayerContent, Size};
     let mut d = Document::new("l", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
     let fmt = d.pixel_format();
     let mut a = Layer::raster("a", fmt);
@@ -742,7 +742,7 @@ fn frame_children_keep_their_links() {
     let b = Layer::raster("b", fmt);
     let mut outside = Layer::raster("outside", fmt);
     outside.link_group = Some(5);
-    d.layers = vec![framed(vec![a, b], Some(photocraft_doc::ShapeStroke::default())), outside].into();
+    d.layers = vec![framed(vec![a, b], Some(genphoto_doc::ShapeStroke::default())), outside].into();
     let back = roundtrip(&d);
     let LayerContent::Group(g) = &back.layers[0].content else { panic!("frame is not a group") };
     let names: Vec<_> = g.children.iter().map(|l| (l.name.as_str(), l.link_group)).collect();
@@ -753,10 +753,10 @@ fn frame_children_keep_their_links() {
 
 #[test]
 fn frame_stroke_exports_its_pixels() {
-    use photocraft_doc::{Document, Layer, Size};
+    use genphoto_doc::{Document, Layer, Size};
     let mut d = Document::new("s", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
     let fmt = d.pixel_format();
-    let stroke = photocraft_doc::ShapeStroke { width: 2.0, ..Default::default() };
+    let stroke = genphoto_doc::ShapeStroke { width: 2.0, ..Default::default() };
     d.layers = vec![framed(vec![Layer::raster("a", fmt)], Some(stroke))].into();
     let r = export(&d, "x.psd", &ExportOptions::default()).unwrap();
     let f = PsdFile::from_bytes(&r.bytes).unwrap();
@@ -767,7 +767,7 @@ fn frame_stroke_exports_its_pixels() {
 /// Invalidating an imported frame must not restore it from its preserved PSD metadata.
 #[test]
 fn an_invalidated_frame_stays_removed_after_psd_roundtrip() {
-    use photocraft_doc::{Document, Layer, Size};
+    use genphoto_doc::{Document, Layer, Size};
 
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
         let mut doc = Document::new("frame", Size::new(8, 8), ColorMode::Rgb, depth);
@@ -791,11 +791,11 @@ fn an_invalidated_frame_stays_removed_after_psd_roundtrip() {
 /// A Shape Burst gradient stroke survives a PSD save and load with its style (#14999).
 #[test]
 fn shape_burst_stroke_gradient_roundtrips() {
-    use photocraft_doc::*;
+    use genphoto_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let gradient = Gradient { style: GradientStyle::ShapeBurst, reverse: true, ..Gradient::default() };
     d.layers[1].effects.items = vec![Effect::Stroke(StrokeFx {
-        common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        common: FxCommon::new(genphoto_color::BlendMode::Normal, 1.0),
         size: 6.0,
         position: StrokePosition::Outside,
         paint: FxPaint::Gradient(gradient),

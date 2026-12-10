@@ -3,10 +3,10 @@
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, vec2};
 use egui_kittest::Harness;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::nav_buttons::{NavButton, NavView, button_rect};
-use texturecraft_ui_egui::state::{UiState, ViewLayout};
-use texturecraft_ui_egui::ui_state_store::UiStateStore;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::nav_buttons::{NavButton, NavView, button_rect};
+use gentexture_ui_egui::state::{UiState, ViewLayout};
+use gentexture_ui_egui::ui_state_store::UiStateStore;
 
 mod memory_storage;
 
@@ -15,14 +15,14 @@ use memory_storage::MemoryStorage;
 const WINDOW: egui::Vec2 = vec2(1280.0, 800.0);
 
 /// The app showing only one view, so that the view fills the viewport rect the 3D view reports
-fn app(layout: ViewLayout) -> (Harness<'static, TextureCraftApp>, Rect) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app(layout: ViewLayout) -> (Harness<'static, GenTextureApp>, Rect) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW)
         .with_pixels_per_point(1.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
-    harness.state_mut().session.tool.tool = texturecraft_engine::Tool::Paint;
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
+    harness.state_mut().session.tool.tool = gentexture_engine::Tool::Paint;
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(4);
     let view = harness.state().viewport_rect;
@@ -32,14 +32,14 @@ fn app(layout: ViewLayout) -> (Harness<'static, TextureCraftApp>, Rect) {
 }
 
 /// Zoom the camera in and shift the 2D view so that the model and the texture lie under the buttons: a press there paints
-fn fill_views(harness: &mut Harness<'_, TextureCraftApp>) {
+fn fill_views(harness: &mut Harness<'_, GenTextureApp>) {
     harness.state_mut().session.camera.distance = 1.2 * harness.state().session.camera.scene_radius;
     harness.state_mut().ui.uv_pan = [0.9, 0.0];
     harness.run_steps(4);
 }
 
 /// Press at `from` with the primary button, move to `to` in steps and release
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(2);
     harness.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -52,16 +52,16 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
     harness.run_steps(3);
 }
 
-fn drag_button(harness: &mut Harness<'_, TextureCraftApp>, view: Rect, kind: NavView, button: NavButton, by: egui::Vec2) {
+fn drag_button(harness: &mut Harness<'_, GenTextureApp>, view: Rect, kind: NavView, button: NavButton, by: egui::Vec2) {
     let from = button_rect(view, kind, button).expect("the button is shown").center();
     drag(harness, from, from + by);
 }
 
 /// What painting changes: the undo steps and the tiles the selected layer's base color has allocated
-fn history(harness: &Harness<'_, TextureCraftApp>) -> (Vec<String>, usize) {
+fn history(harness: &Harness<'_, GenTextureApp>) -> (Vec<String>, usize) {
     let session = &harness.state().session;
     let layer = session.selected_layer().expect("a selected layer");
-    let tiles = session.doc.pixels.layer(layer, texturecraft_engine::core::Channel::BaseColor).map_or(0, |image| image.allocated_count());
+    let tiles = session.doc.pixels.layer(layer, gentexture_engine::core::Channel::BaseColor).map_or(0, |image| image.allocated_count());
     (session.history_labels(), tiles)
 }
 
@@ -225,7 +225,7 @@ fn the_view_menu_item_hides_the_buttons_and_the_choice_is_saved() {
     let (mut harness, view) = app(ViewLayout::Only3D);
     assert!(harness.state().ui.nav_buttons, "shown by default");
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.navButtons");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.navButtons");
     harness.run_steps(3);
     assert!(!harness.state().ui.nav_buttons);
 
@@ -246,7 +246,7 @@ fn the_view_menu_item_hides_the_buttons_and_the_choice_is_saved() {
     assert!(UiStateStore::default().load(Some(&storage)).expect("an older saved state loads").nav_buttons);
     assert!(UiState::default().nav_buttons);
 
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.navButtons");
+    gentexture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.navButtons");
     harness.run_steps(3);
     drag_button(&mut harness, view, NavView::Scene, NavButton::Orbit, vec2(40.0, 20.0));
     assert_ne!(harness.state().session.camera, camera, "shown again");

@@ -15,8 +15,8 @@ use solidcore::topology::loopuse;
 use solidcore::topology::topology::NotifyRecords;
 use solidcore::{Brep, Kernel, Vec3};
 
-#[path = "solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 /// Load the original captured operand with the rig's fix set.
 pub fn input() -> (Kernel, Brep) {
@@ -33,7 +33,7 @@ pub fn edited_input() -> (Kernel, Brep) {
 /// Read a fresh operand and enable definition logging without preparing its geometry.
 fn input_from_bytes(bytes: &[u8]) -> (Kernel, Brep) {
     let mut k = Kernel {
-        fixes: solidcraft_fixes::solidcraft_fixes(),
+        fixes: gensolid_fixes::gensolid_fixes(),
         ..Kernel::default()
     };
     k.blend_face_log = Some(BlendFaceLog::default());

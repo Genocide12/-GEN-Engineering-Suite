@@ -2,8 +2,8 @@ import type { ExportArtifact } from "./types";
 
 // Receives the output of the editor's local renderer. Concrete sinks:
 // - download to disk (default in-browser impl)
-// - save via Tauri dialog (artcraft)
-// - upload to Artcraft media library (webapp + Tauri impls)
+// - save via Tauri dialog (genart)
+// - upload to GenArt media library (webapp + Tauri impls)
 //
 // The editor calls `accept(artifact, options?)` once per finished
 // render. Options let the host's export-popover UI pick which

@@ -1767,7 +1767,7 @@ mod tests {
         assert!(mixed.bound() <= wide.bound() * (1.0 + 1e-6));
     }
 
-    /// SolidCraft #26077: `create_path_exact` certifies a closed rounded-square path with an
+    /// GenSolid #26077: `create_path_exact` certifies a closed rounded-square path with an
     /// axially offset profile (both near and far from the origin) within `ZONE_TOL_3D`, keeping
     /// the exact 17-control-point net instead of blowing the cell budget and falling back to a
     /// dense fitted skin.
@@ -1872,7 +1872,7 @@ mod tests {
         );
     }
 
-    /// SolidCraft #26253: the exact net of a 6 x 20 rectangle swept round a closed cross of
+    /// GenSolid #26253: the exact net of a 6 x 20 rectangle swept round a closed cross of
     /// lines and twelve R6 quarter arcs certifies within `ZONE_TOL_3D` wherever the cross sits.
     /// The path's derivative bounds are taken about a point of each span and the cells are
     /// refined against the part's own size, so the cross 100 mm out and the same cross moved

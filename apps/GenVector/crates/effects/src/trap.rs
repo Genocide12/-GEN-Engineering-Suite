@@ -29,14 +29,14 @@
 //! Behaviour from the public descriptions only:
 //! <https://helpx.adobe.com/illustrator/using/trapping.html> and
 //! <https://helpx.adobe.com/illustrator/using/pathfinder-panel-overview.html> (feature names and
-//! option ranges; the defaults of 0.25 pt, 100% and 40% are VectorCraft's own choices, the pages
+//! option ranges; the defaults of 0.25 pt, 100% and 40% are GenVector's own choices, the pages
 //! give none).
 
 use craft_geom::{FillRule, PathData, Rect};
 use craft_pathops as po;
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, FillLayer, Node, NodeId};
+use genvector_doc::color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, FillLayer, Node, NodeId};
 
 use crate::util::{flag, num};
 

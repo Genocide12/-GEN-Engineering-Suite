@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Effect, FxCommon, Layer, Pattern};
-use photocraft_geom::{Rect, Size};
+use genphoto_color::{Color, ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Document, Effect, FxCommon, Layer, Pattern};
+use genphoto_geom::{Rect, Size};
 
 use super::{PatternSpace, pattern_rgba};
 use crate::render;
@@ -16,7 +16,7 @@ use crate::render;
 /// The issue's test pattern: 20 x 20 px, quadrants red (top left), green (top right), blue
 /// (bottom left) and black (bottom right).
 fn quadrants() -> Pattern {
-    let mut s = photocraft_raster::Surface::new(PixelFormat::RGBA8);
+    let mut s = genphoto_raster::Surface::new(PixelFormat::RGBA8);
     s.fill_rect(Rect::new(0, 0, 10, 10), &[1.0, 0.0, 0.0, 1.0]);
     s.fill_rect(Rect::new(10, 0, 20, 10), &[0.0, 1.0, 0.0, 1.0]);
     s.fill_rect(Rect::new(0, 10, 10, 20), &[0.0, 0.0, 1.0, 1.0]);
@@ -28,7 +28,7 @@ fn quadrants() -> Pattern {
 /// 0.114 B): no document converts a grey pattern, so it paints what the quadrants painted in a
 /// Grayscale document before #14975.
 fn luma_quadrants() -> Pattern {
-    let mut s = photocraft_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U16, true));
+    let mut s = genphoto_raster::Surface::new(PixelFormat::new(ColorMode::Grayscale, SampleType::U16, true));
     s.fill_rect(Rect::new(0, 0, 10, 10), &[0.299, 1.0]);
     s.fill_rect(Rect::new(10, 0, 20, 10), &[0.587, 1.0]);
     s.fill_rect(Rect::new(0, 10, 10, 20), &[0.114, 1.0]);
@@ -49,10 +49,10 @@ fn overlay_doc_of(pat: Pattern, mode: ColorMode, depth: SampleType) -> Document 
     let fmt = d.pixel_format();
     let mut l = Layer::raster("overlay", fmt);
     // An opaque mid grey, encoded in the document's own channels.
-    l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 20, 20), &photocraft_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
+    l.surface_mut().unwrap().fill_rect(Rect::new(0, 0, 20, 20), &genphoto_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
     l.effects.enabled = true;
     l.effects.items.push(Effect::PatternOverlay {
-        common: FxCommon::new(photocraft_color::BlendMode::Normal, 1.0),
+        common: FxCommon::new(genphoto_color::BlendMode::Normal, 1.0),
         name: pat.name.clone(),
         id: pat.id.clone(),
         scale: 1.0,

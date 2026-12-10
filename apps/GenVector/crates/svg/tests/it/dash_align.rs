@@ -3,10 +3,10 @@
 
 use craft_geom::{Rect, shapes};
 use craft_svg::tree::draw::resvg;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Dash, Document, Node, StrokeLayer};
-use vectorcraft_svg::{ExportOptions, export};
-use vectorcraft_testkit::raster::{Image, assert_similar, render_artboard};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, Dash, Document, Node, StrokeLayer};
+use genvector_svg::{ExportOptions, export};
+use genvector_testkit::raster::{Image, assert_similar, render_artboard};
 
 fn rect_doc(align_corners: bool) -> Document {
     let mut d = Document::new(140.0, 90.0);

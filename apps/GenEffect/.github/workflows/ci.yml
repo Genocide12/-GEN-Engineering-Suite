@@ -86,18 +86,18 @@ jobs:
       # tests of 50-77 s bound what more legs would gain). Each leg restores the rolling workspace
       # cache, builds the whole test set (only what the change reaches) and runs its share
       # (`cargo xtask ci --tests --shard K/N`, docs/testing.md): nextest splits its tests (the affected
-      # packages' on a pull request) by name hash, and when the effectcraft-gpu library suite runs, the
+      # packages' on a pull request) by name hash, and when the geneffect-gpu library suite runs, the
       # last leg runs it in one process with the translation report and the doctests; otherwise every
       # leg runs a nextest share and the last also the rest. `gate (<os>)` passes only when every leg
       # did. Shard 1 saves the cache on main, with the build units xtask records (CRAFT_CACHE_UNITS).
-      # The shards set EFFECTCRAFT_REQUIRE_GPU=1 (unless the job sets it), so a lost GPU adapter fails
+      # The shards set GENEFFECT_REQUIRE_GPU=1 (unless the job sets it), so a lost GPU adapter fails
       # the GPU tests instead of skipping them.
       test-shards: >-
         ${{ (github.event_name != 'pull_request' || startsWith(github.head_ref, 'integration-')
         || needs.full-gate.outputs.matched != 'false') && 6
         || needs.many-tests.outputs.matched != 'false' && 4 || 0 }}
       shard-command: >-
-        export EFFECTCRAFT_REQUIRE_GPU="${EFFECTCRAFT_REQUIRE_GPU:-1}" &&
+        export GENEFFECT_REQUIRE_GPU="${GENEFFECT_REQUIRE_GPU:-1}" &&
         ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') && !startsWith(github.head_ref, 'integration-'))
         && 'git fetch --no-tags --quiet --depth=2 origin "$GITHUB_SHA" && cargo xtask ci --affected --tests --base HEAD^1 --shard "$GATE_SHARD/$GATE_SHARDS"'
         || 'cargo xtask ci --tests --shard "$GATE_SHARD/$GATE_SHARDS"' }}
@@ -106,7 +106,7 @@ jobs:
         && 'git fetch --no-tags --quiet --depth=2 origin "$GITHUB_SHA" && cargo xtask ci --affected --lint --base HEAD^1'
         || 'cargo xtask ci --lint' }}
       # `dev-strip` sets CARGO_PROFILE_TEST_DEBUG=0 and CARGO_PROFILE_TEST_STRIP=symbols, so the
-      # test binaries carry no debug info and no symbols, as vectorcraft's and photocraft's do.
+      # test binaries carry no debug info and no symbols, as genvector's and genphoto's do.
       # `dev-debug: "0"` sets CARGO_PROFILE_DEV_DEBUG=0, so the workspace crates built in the dev
       # profile lose Cargo.toml's `line-tables-only` too. The build directory drops from 14 to 6.6 GB
       # and the rolling cache entry below is about 2.25 GB. A failing test still names its file and line;
@@ -136,7 +136,7 @@ jobs:
         libgl1-mesa-dev libasound2-dev
       # The After Effects corpus (docs/testing.md), fetched and checked against corpus.lock, then
       # cached under that pin. Required: a test whose project is missing fails instead of skipping.
-      setup-command: cargo xtask aep-corpus && echo "EFFECTCRAFT_AEP_FIXTURES=$PWD/corpus/aep" >> "$GITHUB_ENV"
+      setup-command: cargo xtask aep-corpus && echo "GENEFFECT_AEP_FIXTURES=$PWD/corpus/aep" >> "$GITHUB_ENV"
       cache-paths: corpus/aep
       cache-key: aep-corpus
       cache-key-files: crates/aep/tests/fixtures/corpus.lock
@@ -146,7 +146,7 @@ jobs:
       # GOLDEN_GLIBC_STRICT=1: a Linux golden table pinned with another glibc than the runner's fails
       # the effects golden tests instead of checking determinism only (docs/testing.md, Golden hashes).
       env: |
-        EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1
+        GENEFFECT_AEP_FIXTURES_REQUIRED=1
         GOLDEN_GLIBC_STRICT=1
         ${{ github.event_name == 'pull_request' && 'NEXTEST_PROFILE=ci-retry' || '' }}
       # A bug fix's new or changed tests must fail without it (AGENTS.md rule 29). On a pull request

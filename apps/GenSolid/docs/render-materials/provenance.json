@@ -8,15 +8,15 @@
   "items": [
     {
       "id": "ORIGINAL-2026-10-CATALOG",
-      "name": "Original SolidCraft catalog contribution",
+      "name": "Original GenSolid catalog contribution",
       "license": "MIT OR Apache-2.0",
-      "author": "SolidCraft contributors",
+      "author": "GenSolid contributors",
       "authorship": "Original AI-assisted specification and developer tooling prepared for the repository owner.",
       "external_assets_bundled": false,
       "commercial_product_extraction": false,
       "gpl_implementation_reference": false,
       "sources": [
-        "SRC-SOLIDCRAFT-BASE",
+        "SRC-GENSOLID-BASE",
         "SRC-SETTINGS",
         "SRC-SELENE-V7",
         "SRC-SELENE-ATTRIBUTION",
@@ -35,8 +35,8 @@
   ],
   "sources": [
     {
-      "id": "SRC-SOLIDCRAFT-BASE",
-      "name": "SolidCraft personal integration base",
+      "id": "SRC-GENSOLID-BASE",
+      "name": "GenSolid personal integration base",
       "url": "https://github.com/0xlillith/solidcraft/tree/93a2922c5ee272fb605703ae84c05825b4a74607",
       "use": "Own-project rules and documented architecture.",
       "accessed": "2026-10-21",
@@ -118,7 +118,7 @@
       "id": "SRC-SELENE-EXPORT",
       "name": "SELENE motion export demonstration",
       "url": "https://github.com/tangency-labs/solidcraft/pull/1680",
-      "use": "Identification of SELENE-showcase.solidcraft and existing motion export behavior.",
+      "use": "Identification of SELENE-showcase.gensolid and existing motion export behavior.",
       "accessed": "2026-10-21",
       "redistribution": "Reference only; no external source assets, media or implementation bundled."
     },
@@ -132,7 +132,7 @@
     },
     {
       "id": "SRC-SELENE-MECHANISMS",
-      "name": "Pinned SolidCraft mechanism reference",
+      "name": "Pinned GenSolid mechanism reference",
       "url": "https://github.com/tangency-labs/solidcraft/blob/463cea0615a22be2f7d6c30512211f9eda97ff28/skills/solidcraft-mechanisms/reference.md",
       "use": "Project command conventions and documented actuator planning geometry.",
       "accessed": "2026-10-21",

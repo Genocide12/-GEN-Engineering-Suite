@@ -12,17 +12,17 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use photocraft_engine::actions_cmds::ActionsExt;
+use genphoto_engine::actions_cmds::ActionsExt;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 const BATCH: &str = "file.automate.batch";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
-fn app(files: Option<Arc<ScriptedFiles>>) -> Box<PhotocraftApp> {
+fn app(files: Option<Arc<ScriptedFiles>>) -> Box<GenPhotoApp> {
     let files = files.map(|files| -> Arc<dyn craft::host::Files> { files });
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files, ..Default::default() });
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services { files, ..Default::default() });
     app.run("file.new", json!({"width": 2, "height": 1})).unwrap();
     app.session.actions_mut().list.push(Action::new("Invert", vec![ActionStep::new("image.adjustments.invert", json!({}))])).unwrap();
     app.ui.actions.panel.selected = Some(ActionSelection::Action(0));
@@ -35,8 +35,8 @@ fn harness(files: Option<Arc<ScriptedFiles>>) -> H {
         .with_size(egui::vec2(1200.0, 900.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, Default::default());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, Default::default());
     h
 }
 
@@ -59,7 +59,7 @@ fn params(h: &H, id: DialogId) -> Value {
     crate::filter_dialog::command_params(BATCH, h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).unwrap().fields())
 }
 
-fn alerts(app: &PhotocraftApp) -> Vec<Value> {
+fn alerts(app: &GenPhotoApp) -> Vec<Value> {
     app.framework.dialogs.open_dialogs().into_iter().filter(|d| d.key.as_deref() == Some("alert")).filter_map(|d| d.fields).collect()
 }
 
@@ -67,7 +67,7 @@ fn source(notes: bool) -> (tempfile::TempDir, String, String) {
     let temp = tempfile::tempdir().unwrap();
     let input = temp.path().join("in");
     std::fs::create_dir(&input).unwrap();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 2, "height": 1})).unwrap();
     s.execute("file.saveACopy", json!({"path": input.join("a.png").to_string_lossy()})).unwrap();
     if notes {

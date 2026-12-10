@@ -1,7 +1,7 @@
 use crate::buffer_init::BufferInit as _;
 use std::sync::Arc;
 
-use texturecraft_compose::ImageRes;
+use gentexture_compose::ImageRes;
 
 use super::micro_request::MicroRequest;
 use super::micro_slot::MicroSlot;

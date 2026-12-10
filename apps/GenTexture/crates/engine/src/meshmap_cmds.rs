@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use texturecraft_compose::{ImageRes, ImageStore};
-use texturecraft_core::{BakedMap, MAX_RESOLUTION, Project, UDIM_RANGE};
+use gentexture_compose::{ImageRes, ImageStore};
+use gentexture_core::{BakedMap, MAX_RESOLUTION, Project, UDIM_RANGE};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::set_cmds::ts_param;

@@ -12,9 +12,9 @@ use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
 use serde_json::Value;
-use solidcraft_doc::joints::JointKind;
-use solidcraft_dynamics as dyn_;
-use solidcraft_dynamics::{Coord, DamperForce, Force, Model, StopLaw};
+use gensolid_doc::joints::JointKind;
+use gensolid_dynamics as dyn_;
+use gensolid_dynamics::{Coord, DamperForce, Force, Model, StopLaw};
 
 use super::{CMD, Mapping};
 use crate::cmd::joints::joint_id;

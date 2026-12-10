@@ -94,7 +94,7 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
     let mut s = session();
     // 25.4 mm right, then 25.4 mm down.
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0), (82.0, 82.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export");
+    let dir = genvector_testkit::TempDir::new("cut-export");
     let file = dir.join("corner.plt");
     let out = s.execute("cut.export", &json!({"ids": [l], "path": file.to_string_lossy()})).unwrap();
     let hpgl = b"IN;\nSP1;\nPU0,1016;\nPD1016,1016,1016,0;\nPU;\nSP0;\n".to_vec();
@@ -103,11 +103,11 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
     assert_eq!(out["language"], "hpgl");
     assert_eq!(out["warnings"], json!([]));
     let out = s.execute("cut.export", &json!({"ids": [l], "language": "gpgl"})).unwrap();
-    let data = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let data = genvector_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(data, b"M0,0\x03D0,254\x03D254,254\x03M254,0\x03".to_vec());
     assert_eq!(out["warnings"], json!([]));
     let out = s.execute("cut.export", &json!({"ids": [l], "machine": "generic-dmpl"})).unwrap();
-    let data = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let data = genvector_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(data, b";:\nEC1\nU0,1000\nD1000,1000,1000,0\nU0,0\n@\n".to_vec());
     assert_eq!(out["language"], "dmpl");
     let listed = s.execute("cut.machines", &json!({})).unwrap();
@@ -120,7 +120,7 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
 fn export_over_the_file_a_lossy_import_came_from_needs_acknowledge_loss() {
     let mut s = session();
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export-lossy");
+    let dir = genvector_testkit::TempDir::new("cut-export-lossy");
     let source = dir.join("art.eps");
     std::fs::write(&source, b"%!PS").unwrap();
     s.doc_mut().unwrap().imported_from = Some(source.to_string_lossy().into_owned());
@@ -141,7 +141,7 @@ fn export_over_the_file_a_lossy_import_came_from_needs_acknowledge_loss() {
 fn export_through_a_hard_link_to_the_lossy_source_needs_acknowledge_loss() {
     let mut s = session();
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export-hardlink");
+    let dir = genvector_testkit::TempDir::new("cut-export-hardlink");
     let source = dir.join("art.eps");
     std::fs::write(&source, b"%!PS").unwrap();
     let linked = dir.join("linked.plt");
@@ -168,8 +168,8 @@ fn the_program_to_send_refuses_the_lossy_source_and_keeps_the_encoding_warnings(
     let (plan, program) = crate::cmd::cutjob::program(&s, &p, None).unwrap();
     assert!(plan.warnings.iter().any(|w| w.contains("32,767")), "{:?}", plan.warnings);
     let exported = s.execute("cut.export", &p).unwrap();
-    assert_eq!(program.to_stream(), vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap());
-    let dir = vectorcraft_testkit::TempDir::new("cut-send-lossy");
+    assert_eq!(program.to_stream(), genvector_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap());
+    let dir = genvector_testkit::TempDir::new("cut-send-lossy");
     let source = dir.join("art.eps");
     std::fs::write(&source, b"%!PS").unwrap();
     s.doc_mut().unwrap().imported_from = Some(source.to_string_lossy().into_owned());
@@ -252,7 +252,7 @@ fn a_roland_gx_job_is_written_in_camm_gl_iii_with_crlf_lines() {
     // The transcript shows each command without its CR LF; the program carries both bytes.
     assert_eq!(dry["transcript"], json!(["IN;", "PA;", "PU0,1016;", "PD1016,1016;", "PD1016,0;", "PU;", "!PG;"]));
     let exported = s.execute("cut.export", &p).unwrap();
-    let bytes = vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = genvector_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(bytes, b"IN;\r\nPA;\r\nPU0,1016;\r\nPD1016,1016;\r\nPD1016,0;\r\nPU;\r\n!PG;\r\n".to_vec());
     assert_eq!(dry["bytes"], json!(bytes.len()));
     let machines = s.execute("cut.machines", &json!({})).unwrap();
@@ -289,7 +289,7 @@ fn export_appends_encoding_warnings_after_plan_warnings() {
 fn bad_parameters_are_refused_and_nothing_is_written() {
     let mut s = session();
     let l = line(&mut s, &[(0.0, 0.0), (72.0, 0.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-refused");
+    let dir = genvector_testkit::TempDir::new("cut-refused");
     let file = dir.join("never.plt");
     let refused = |s: &mut Session, extra: Value| {
         let mut p = json!({"ids": [l], "path": file.to_string_lossy()});
@@ -427,7 +427,7 @@ fn the_exported_program_searches_for_the_marks_before_it_cuts() {
     let mut s = session();
     let (r, _) = marked_page(&mut s);
     let out = s.execute("cut.export", &json!({"ids": [r], "language": "silhouetteCameo4"})).unwrap();
-    let data = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let data = genvector_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     let at = out["waitAtByte"].as_u64().unwrap() as usize;
     let (before, after) = data.split_at(at);
     let before_text = String::from_utf8_lossy(before);
@@ -634,7 +634,7 @@ fn altered_mark_rendering_is_restored_on_a_locked_layer() {
         assert_eq!(repaired["changed"], true);
         assert_eq!(undo_len(&s), before + 1);
         let restored = s.doc().unwrap().doc.node(NodeId(ids_of(&repaired)[0])).unwrap();
-        assert_eq!(&vectorcraft_doc::Node { id: original.id, ..restored.clone() }, &original);
+        assert_eq!(&genvector_doc::Node { id: original.id, ..restored.clone() }, &original);
         let again = s.execute("cut.marks", &json!({})).unwrap();
         assert_eq!(again["changed"], false);
         assert_eq!(undo_len(&s), before + 1);
@@ -655,7 +655,7 @@ fn altered_layer_rendering_is_restored_in_one_step() {
     assert_eq!(undo_len(&s), before + 1);
     let restored = s.doc().unwrap().doc.node(layer).unwrap();
     assert_eq!(restored.opacity, 1.0);
-    assert_eq!(restored.blend, vectorcraft_color::BlendMode::Normal);
+    assert_eq!(restored.blend, genvector_color::BlendMode::Normal);
     assert!(s.execute("cut.preview", &json!({"ids": [r]})).is_ok());
     let again = s.execute("cut.marks", &json!({})).unwrap();
     assert_eq!(again["changed"], false);
@@ -663,7 +663,7 @@ fn altered_layer_rendering_is_restored_in_one_step() {
     s.execute("edit.undo", &json!({})).unwrap();
     let undone = s.doc().unwrap().doc.node(layer).unwrap();
     assert_eq!(undone.opacity, 0.5);
-    assert_eq!(undone.blend, vectorcraft_color::BlendMode::Screen);
+    assert_eq!(undone.blend, genvector_color::BlendMode::Screen);
 }
 
 #[test]
@@ -713,7 +713,7 @@ fn clipping_is_removed_when_marks_are_restored_on_a_locked_layer() {
         let repaired = s.execute("cut.marks", &json!({})).unwrap();
         assert_eq!(repaired["changed"], true);
         assert_eq!(undo_len(&s), before + 1);
-        assert!(matches!(s.doc().unwrap().doc.node(layer).unwrap().kind, vectorcraft_doc::NodeKind::Layer { clip: false, .. }));
+        assert!(matches!(s.doc().unwrap().doc.node(layer).unwrap().kind, genvector_doc::NodeKind::Layer { clip: false, .. }));
         assert!(s.execute("cut.preview", &json!({"ids": [r]})).is_ok());
         let again = s.execute("cut.marks", &json!({})).unwrap();
         assert_eq!(again["changed"], false);
@@ -739,7 +739,7 @@ fn a_hidden_mark_is_restored_and_a_marks_layer_that_does_not_print_is_refused() 
     assert!(s.execute("cut.preview", &json!({"ids": [r]})).is_err());
 }
 
-fn layer_node(s: &Session, layer: u64) -> vectorcraft_doc::Node {
+fn layer_node(s: &Session, layer: u64) -> genvector_doc::Node {
     s.doc().unwrap().doc.node(NodeId(layer)).unwrap().clone()
 }
 
@@ -803,7 +803,7 @@ fn a_marks_layer_whose_key_holds_other_text_is_still_the_marks_layer() {
     let (r, marks) = marked_page(&mut s);
     let layer = marks["layer"].as_u64().unwrap();
     s.execute("layer.setProps", &json!({"id": layer, "locked": false})).unwrap();
-    s.execute("object.setProps", &json!({"ids": [layer], "data": {"vectorcraft-registration-marks": "sheet"}})).unwrap();
+    s.execute("object.setProps", &json!({"ids": [layer], "data": {"genvector-registration-marks": "sheet"}})).unwrap();
     // The marks are still left out of the cut, and the registration still follows them.
     let mut ids = ids_of(&marks);
     ids.push(r);
@@ -934,7 +934,7 @@ fn marks_at_the_least_span_on_a_moved_artboard_are_read_back() {
 fn export_does_not_write_over_the_file_an_import_left_things_out_of() {
     let mut s = session();
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export-lossy");
+    let dir = genvector_testkit::TempDir::new("cut-export-lossy");
     let source = dir.join("art.cdr");
     std::fs::write(&source, b"original").unwrap();
     let source = source.to_string_lossy().to_string();
@@ -1020,7 +1020,7 @@ fn dry_run_gives_the_program_cut_export_writes_as_text_and_writes_nothing() {
     let params = json!({"ids": [l], "machine": "silhouette-cameo-4", "toolForce": 10, "toolSpeed": 5});
     let dry = s.execute("cut.dryRun", &params).unwrap();
     let out = s.execute("cut.export", &params).unwrap();
-    let bytes = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = genvector_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     // Each line is one command of the file, which ends every command with ETX.
     let commands: Vec<String> = bytes.split(|&b| b == 0x03).filter(|c| !c.is_empty()).map(|c| String::from_utf8_lossy(c).into_owned()).collect();
     let transcript: Vec<String> = dry["transcript"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();

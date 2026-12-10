@@ -4,12 +4,12 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::json;
-use texturecraft_engine::core::{EffectKind, LayerId, WearParameters};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{EffectKind, LayerId, WearParameters};
+use gentexture_ui_egui::GenTextureApp;
 
 /// The sample session with its first generator other than a wear one selected, and that effect's id
-fn selected_generator() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn selected_generator() -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     let (layer, effect) = session
         .doc
         .project
@@ -25,16 +25,16 @@ fn selected_generator() -> (Harness<'static, TextureCraftApp>, LayerId) {
                 .map(|effect| (layer.id, effect.id))
         })
         .unwrap();
-    texturecraft_engine::execute(&mut session, "layer.select", &json!({"layer": layer.0, "target": effect.0})).unwrap();
+    gentexture_engine::execute(&mut session, "layer.select", &json!({"layer": layer.0, "target": effect.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|creation_context| TextureCraftApp::new(creation_context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|creation_context| GenTextureApp::new(creation_context, session));
     harness.run_steps(4);
     (harness, effect)
 }
 
-fn balance(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> f32 {
+fn balance(harness: &Harness<'_, GenTextureApp>, effect: LayerId) -> f32 {
     match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Generator(generator) => generator.global.balance,
         _ => panic!("a generator"),
@@ -42,7 +42,7 @@ fn balance(harness: &Harness<'_, TextureCraftApp>, effect: LayerId) -> f32 {
 }
 
 /// The track of the slider labelled `label`
-fn track(harness: &Harness<'_, TextureCraftApp>, label: &str) -> egui::Rect {
+fn track(harness: &Harness<'_, GenTextureApp>, label: &str) -> egui::Rect {
     harness.get_by_role_and_label(Role::Slider, label).rect()
 }
 
@@ -71,7 +71,7 @@ fn dragging_a_slider_applies_it() {
 #[test]
 fn dragging_a_generator_slider_applies_live_as_one_undo_step() {
     let (mut harness, effect) = selected_generator();
-    let level = |harness: &Harness<'_, TextureCraftApp>| match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
+    let level = |harness: &Harness<'_, GenTextureApp>| match &harness.state().session.doc.project.effect(effect).unwrap().1.kind {
         EffectKind::Generator(generator) => generator.level,
         _ => panic!("a generator"),
     };
@@ -109,13 +109,13 @@ fn clicking_a_slider_track_applies_it() {
 }
 
 /// The number field in the row of the slider labelled `label`
-fn number_field<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &str) -> egui_kittest::Node<'a> {
+fn number_field<'a>(harness: &'a Harness<'_, GenTextureApp>, label: &str) -> egui_kittest::Node<'a> {
     let row = track(harness, label).center().y;
     harness.get_all(by().role(Role::TextInput)).find(|node| (node.rect().center().y - row).abs() < 4.0).unwrap()
 }
 
 /// Click the balance's value to type in it and press `keys`, then type `text`, one key per frame like a person
-fn type_balance(harness: &mut Harness<'_, TextureCraftApp>, keys: &[egui::Key], text: &str) {
+fn type_balance(harness: &mut Harness<'_, GenTextureApp>, keys: &[egui::Key], text: &str) {
     harness.get_by_label("Global Balance value").click();
     harness.run_steps(2);
     number_field(harness, "Global Balance").focus();
@@ -170,7 +170,7 @@ fn a_track_drag_drops_text_typed_in_the_number_field() {
 #[test]
 fn leaving_the_number_field_unchanged_keeps_the_value() {
     let (mut harness, effect) = selected_generator();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "effect.set", &json!({"effect": effect.0, "balance": 0.333})).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "effect.set", &json!({"effect": effect.0, "balance": 0.333})).unwrap();
     harness.run_steps(2);
     let steps = harness.state().session.history_labels().len();
     type_balance(&mut harness, &[], "");

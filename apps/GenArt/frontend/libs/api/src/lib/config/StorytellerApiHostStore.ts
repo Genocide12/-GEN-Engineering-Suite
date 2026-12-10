@@ -1,4 +1,4 @@
-// Artcraft / Storyteller API backend
+// GenArt / Storyteller API backend
 const DEFAULT_API_HOST_PRODUCTION = "https://api.storyteller.ai";
 const DEFAULT_API_HOST_DEVELOPMENT = "http://localhost:12345";
 

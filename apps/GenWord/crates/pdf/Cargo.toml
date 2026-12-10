@@ -1,18 +1,18 @@
 [package]
-name = "wordcraft-pdf"
+name = "genword-pdf"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft PDF export (craft-pdf / Krilla): embedded font subsets with selectable text, links, outline, tagging"
+description = "GenWord PDF export (craft-pdf / Krilla): embedded font subsets with selectable text, links, outline, tagging"
 
 [lints]
 workspace = true
 
 [dependencies]
-wordcraft-doc = { workspace = true }
-wordcraft-geom = { workspace = true, features = ["image"] }
-wordcraft-fonts = { workspace = true }
-wordcraft-layout = { workspace = true }
+genword-doc = { workspace = true }
+genword-geom = { workspace = true, features = ["image"] }
+genword-fonts = { workspace = true }
+genword-layout = { workspace = true }
 craft-metafile = { workspace = true }
 craft-pdf = { workspace = true }
 kurbo = { workspace = true }

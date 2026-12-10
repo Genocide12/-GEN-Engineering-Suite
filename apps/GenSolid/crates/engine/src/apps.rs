@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::slicers;
 
-/// The formats a target can take, in the order they are offered: `sc` is the SolidCraft design
+/// The formats a target can take, in the order they are offered: `sc` is the GenSolid design
 /// file, the rest are what `file.send_to_slicer` writes, and STEP.
 pub const FORMATS: &[&str] = &["3mf", "3mf-tagged", "step", "stl", "sc"];
 
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn only_a_program_the_user_added_resolves_and_never_by_its_path() {
         let _turn = TEST_TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let dir = std::env::temp_dir().join(format!("solidcraft-apps-resolve-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-apps-resolve-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("viewer");

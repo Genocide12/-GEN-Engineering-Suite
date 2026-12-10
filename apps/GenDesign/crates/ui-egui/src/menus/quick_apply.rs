@@ -25,7 +25,7 @@ pub fn palette(app: &mut DesignApp, ctx: &egui::Context) {
     // corner, so the palette's box centres in the window (an auto-placed area put it wherever egui found room).
     let screen = ctx.content_rect();
     let shown =
-        egui::Area::new(egui::Id::unique("designcraft-quick-apply-host")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
+        egui::Area::new(egui::Id::unique("gendesign-quick-apply-host")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
             ui.set_max_size(screen.size());
             in_app_env(ui, &lang, |ui| {
                 // The palette ranks through a word index of its entries, built here in the interface language's words; the
@@ -77,13 +77,13 @@ fn palette_entries(app: &DesignApp) -> Vec<HelpEntry> {
 /// which the palette lists once.
 pub(super) fn listed_command(id: &str) -> &str {
     let trigger = |shortcut: Option<&str>| shortcut.and_then(|key| craft_keymap::Binding::parse(key).ok()).map(|binding| binding.trigger);
-    let Some(key) = designcraft_engine::find_command(id).and_then(|spec| trigger(spec.shortcut)) else { return id };
+    let Some(key) = gendesign_engine::find_command(id).and_then(|spec| trigger(spec.shortcut)) else { return id };
     UI_COMMANDS.iter().find(|command| trigger(command.2) == Some(key)).map_or(id, |command| command.0)
 }
 
 /// Each kind of style Quick Apply applies: the command that applies it, the kind's name, and the document's styles of
 /// that kind Quick Apply lists (not the bracketed built-in ones).
-fn style_names(styles: &designcraft_doc::Styles) -> [(&'static str, &'static str, Vec<String>); 3] {
+fn style_names(styles: &gendesign_doc::Styles) -> [(&'static str, &'static str, Vec<String>); 3] {
     let named = |names: Vec<&String>| names.into_iter().filter(|name| !name.starts_with('[')).cloned().collect::<Vec<String>>();
     [
         (PARAGRAPH, "Paragraph Style", named(styles.paragraph.iter().map(|s| &s.name).collect())),
@@ -212,7 +212,7 @@ fn board_defs(
         let mut def = def.clone();
         def.defaults = keymap.bindings(&def.command);
         def.label = crate::i18n::tr(lang, &def.label).to_owned();
-        if let Some(icon) = designcraft_tools::TOOL_GROUPS.iter().flat_map(|g| g.iter()).find(|t| Some(t.id) == tool).map(|t| t.icon) {
+        if let Some(icon) = gendesign_tools::TOOL_GROUPS.iter().flat_map(|g| g.iter()).find(|t| Some(t.id) == tool).map(|t| t.icon) {
             def = def.with_icon(icon);
         }
         defs.push(def.with_dispatch(Dispatch::App));
@@ -240,7 +240,7 @@ pub struct QuickItem {
 }
 
 /// Quick Apply matches (styles first, as InDesign lists them), at most 14.
-pub fn quick_apply_items(session: &designcraft_engine::Session, query: &str, cjk: bool) -> Vec<QuickItem> {
+pub fn quick_apply_items(session: &gendesign_engine::Session, query: &str, cjk: bool) -> Vec<QuickItem> {
     let ql = query.to_lowercase();
     let hit = |label: &str, id: &str| quick_match(&ql, &[label, id]);
     let mut out = Vec::new();
@@ -318,7 +318,7 @@ const NOT_SEARCHED: &[&str] = &[
     "view.zoom",
     // Where to pin the Contextual Task Bar.
     "window.taskBarPin",
-    // Shared docking commands DesignCraft doesn't provide, those that need a panel or a name,
+    // Shared docking commands GenDesign doesn't provide, those that need a panel or a name,
     // and older ids that share a label with a searched docking command.
     "window.panel",
     "window.panel.window",
@@ -335,7 +335,7 @@ const NOT_SEARCHED: &[&str] = &[
 
 /// The commands Quick Apply and the application bar's search find: (id, label, default shortcut).
 pub(super) fn quick_commands() -> impl Iterator<Item = (&'static str, &'static str, Option<&'static str>)> {
-    designcraft_engine::command_specs()
+    gendesign_engine::command_specs()
         .iter()
         .filter(|c| !c.menu.is_empty() || c.shortcut.is_some())
         .map(|c| (c.id, c.label, c.shortcut))

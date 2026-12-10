@@ -25,7 +25,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use filmcraft_project::{MediaIdentity, Speaker, Transcript, Word};
+use genfilm_project::{MediaIdentity, Speaker, Transcript, Word};
 use serde::{Deserialize, Serialize};
 
 /// The media cache subfolder that holds transcripts.

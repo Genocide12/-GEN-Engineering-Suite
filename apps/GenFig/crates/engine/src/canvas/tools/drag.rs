@@ -85,7 +85,7 @@ impl Session {
         // layers in it is like the canvas (a press starts a marquee inside it) unless the frame is
         // selected; stepping out from a selected descendant is handled by the marquee below.
         // An empty frame (or a widget, or a board object such as a sticky) is picked and dragged.
-        let in_section = |n: &figcraft_doc::Node| n.parent.and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, NodeKind::Section { .. }));
+        let in_section = |n: &genfig_doc::Node| n.parent.and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, NodeKind::Section { .. }));
         let board_background = |leaf: NodeId| {
             (ev.cmd || !sel.contains(&leaf))
                 && doc.node(leaf).is_some_and(|n| {
@@ -722,7 +722,7 @@ impl Session {
                 let len = v.hypot();
                 let world = Affine::translate(a.to_vec2()) * Affine::rotate(v.atan2());
                 doc.set_world_transform(id, world)?;
-                figcraft_layout::set_size(doc, id, len, 0.0);
+                genfig_layout::set_size(doc, id, len, 0.0);
                 Ok(())
             })?;
             self.tool.overlay.guides = guides;
@@ -775,7 +775,7 @@ impl Session {
                     crate::cmd::props::resize_node(doc, *id, nw.max(0.01), nh.max(0.01))?;
                 } else {
                     let old = doc.get(*id).map(|n| (n.width, n.height))?;
-                    figcraft_layout::set_size(doc, *id, nw.max(0.01), nh.max(0.01));
+                    genfig_layout::set_size(doc, *id, nw.max(0.01), nh.max(0.01));
                     crate::cmd::props::give_size(doc, *id, old, (nw.max(0.01), nh.max(0.01)));
                     crate::cmd::props::restore_worlds(doc, &kept)?;
                 }
@@ -804,7 +804,7 @@ impl Session {
             for (id, world, w, h) in &nodes {
                 let local = inv * *world;
                 let center = local * Point::new(w / 2.0, h / 2.0);
-                let (kw, kh) = figcraft_layout::axis_factors(local, sx, sy);
+                let (kw, kh) = genfig_layout::axis_factors(local, sx, sy);
                 let (w2, h2) = (w * kw, h * kh);
                 let lin = (mirror * local).with_translation(Vec2::ZERO);
                 let origin = Point::new(x0 + center.x * sx, y0 + center.y * sy) - lin * Point::new(w2 / 2.0, h2 / 2.0);
@@ -855,7 +855,7 @@ impl Session {
                 let data = snapshot.images.get(&img.image)?;
                 let crop = img.effective_crop(f64::from(data.width), f64::from(data.height), n.width, n.height);
                 // A turned image (a boolean group's) stops the crop at the box around it.
-                let (x0, y0, x1, y1) = figcraft_doc::color::ImagePaint::image_bounds(crop)?;
+                let (x0, y0, x1, y1) = genfig_doc::color::ImagePaint::image_bounds(crop)?;
                 Some((x0 * n.width, y0 * n.height, x1 * n.width, y1 * n.height))
             }
             _ => None,
@@ -964,11 +964,11 @@ fn only_shifted(doc: &Document, moving: &[NodeId]) -> bool {
 /// the layer's transform before the drag).
 pub(crate) fn cropped_image_fills(
     doc: &Document,
-    before: &figcraft_doc::Node,
+    before: &genfig_doc::Node,
     world: Affine,
     dragged: Affine,
     (nw, nh): (f64, f64),
-) -> Vec<figcraft_doc::color::Paint> {
+) -> Vec<genfig_doc::color::Paint> {
     let (w, h) = (before.width.max(1e-6), before.height.max(1e-6));
     let to_before = Affine::scale_non_uniform(1.0 / w, 1.0 / h) * world.inverse() * dragged * Affine::scale_non_uniform(nw.max(0.01), nh.max(0.01));
     let mut fills = before.fills.clone();

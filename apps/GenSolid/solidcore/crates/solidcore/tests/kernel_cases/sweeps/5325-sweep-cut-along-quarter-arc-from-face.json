@@ -98,7 +98,7 @@
     "shells": 1,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5325"
+      "tangency-labs/gensolid#5325"
     ],
     "volume_mm3": 110032.5989,
     "what": "a sweep cut of a circle r5 on a 50x50x45 block's bottom face along a quarter arc r20 that leaves the face square to it and bends into the block: truck closed the entry hole with a disc and left a void shell behind it"
@@ -135,7 +135,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5325"
+    "tangency-labs/gensolid#5325"
   ],
   "traced_ops": [
     "extrude",

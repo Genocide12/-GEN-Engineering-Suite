@@ -59,7 +59,7 @@
 //!   runs in between, so the order is upstream's). There is no entry point that skips
 //!   the deletion: every caller receives the face.
 //! - **A folded continuation is not covered** (WR-407; upstream merges onto it).
-//!   SolidCraft change, tangency-labs/smlib 1b6f5fa (`SmSurface::CoverCoincidentSurface`,
+//!   GenSolid change, tangency-labs/smlib 1b6f5fa (`SmSurface::CoverCoincidentSurface`,
 //!   before its `AdjustSTEPUVDomain`): when a B-spline-based surface would be extended
 //!   past its natural domain, its normal may not turn back between neighbouring samples
 //!   of a 21 x 21 grid over the domain the merge uses; otherwise the cover fails (the
@@ -1221,7 +1221,7 @@ impl Surface {
         // reached, which add only their v to it.
         let mut new_domain = Extent2d::new();
         let mut pole_v = Extent1d::new();
-        // Not upstream (solidcraft#20980): only a sphere covering a sphere takes a drop at a
+        // Not upstream (gensolid#20980): only a sphere covering a sphere takes a drop at a
         // pole (two faces of one sphere that both reach it: a cap split along a meridian).
         // Every other surface refuses it as upstream does: a cone's apex is a pole too, and
         // a cone covered across its apex is not that case.
@@ -1247,7 +1247,7 @@ impl Surface {
                 big_domain.add_point(plane.project_point_to_uv_domain(corner));
             }
         }
-        // Not upstream (tangency-labs/solidcraft#14418): where the drops' angles lie, for the
+        // Not upstream (tangency-labs/gensolid#14418): where the drops' angles lie, for the
         // seam moves and the clip below; `big_domain` but for a torus's tube ([`cover_window`]).
         let window = cover_window(k, self, &big_domain)?;
 
@@ -1455,7 +1455,7 @@ impl Surface {
         let dom_u = other_dom.u_interval();
         let dom_v = other_dom.v_interval();
 
-        // SolidCraft fork, tangency-labs/smlib@16bf1cb (WR-599): a surface whose domain
+        // GenSolid fork, tangency-labs/smlib@16bf1cb (WR-599): a surface whose domain
         // already closes on itself in a direction (a cylinder's full turn, the face on it
         // wrapping all the way round) covers a face that straddles its seam: that face's
         // points lie on it on both sides of the seam, and the face merged into it is the
@@ -1621,7 +1621,7 @@ impl Surface {
         // would happen if the domain is against the seam of a surface of revolution, for
         // example.
         // (status ignored upstream; passed on as the fork does)
-        // Not upstream (tangency-labs/solidcraft#14418): a torus's tube angle within its
+        // Not upstream (tangency-labs/gensolid#14418): a torus's tube angle within its
         // generator's domain ([`cover_window`]).
         new_domain = with_pole_v(new_domain.intersect(&window)?, &pole_v);
 
@@ -1651,7 +1651,7 @@ impl Surface {
             );
         }
 
-        // SolidCraft change, tangency-labs/smlib 1b6f5fa (tangency-labs/solidcore#434): a
+        // GenSolid change, tangency-labs/smlib 1b6f5fa (tangency-labs/solidcore#434): a
         // B-spline surface covers past its natural domain by continuing its end spans, and
         // that continuation need not be one sheet: the straight lines of a swept planar
         // sector run on through the sector's centre and turn back over it, and a curved end
@@ -2420,7 +2420,7 @@ fn sweep_turn_window(surface: &Surface) -> Option<Extent1d> {
     (own.length() < 360.0).then(|| Extent1d::from_min_max(own.max() - 360.0, own.min() + 360.0))
 }
 
-/// Not upstream (tangency-labs/solidcraft#14418): the domain `CoverCoincidentSurface` keeps the
+/// Not upstream (tangency-labs/gensolid#14418): the domain `CoverCoincidentSurface` keeps the
 /// covered part within and moves a drop on a seam to. That is `big` (the surface's maximum
 /// analytic domain, `GetMaxAnalyticDomain`), except for the tube angle v of a torus, which is
 /// the generator circle's maximum analytic domain, as for every other surface of revolution
@@ -2741,7 +2741,7 @@ mod tests {
         Ok(s)
     }
 
-    /// WR-407, tangency-labs/solidcraft#17215: a degenerate edge of the surface's own
+    /// WR-407, tangency-labs/gensolid#17215: a degenerate edge of the surface's own
     /// domain is no fold. `P(u, v) = (u + v, v^3)` has `Du = (1, 0)` and
     /// `Dv = (1, 3 v^2)`, parallel on its edge v = 0, so its normal `(0, 0, 3 v^2)` is
     /// exactly zero on the grid column v = 0 of `[0, 1] x [-1, 1]` (sample 10 of 20) and
@@ -2795,7 +2795,7 @@ mod tests {
         Ok(())
     }
 
-    /// A fold between samples is not accepted (tangency-labs/solidcraft#17453 review):
+    /// A fold between samples is not accepted (tangency-labs/gensolid#17453 review):
     /// `P(u, v) = (u + v, 64 v^3 + 3 v^2)` (Bezier y controls `0, 0, 1, 67`) has the
     /// normal `(0, 0, 192 v^2 + 6 v)`, zero on its own edge v = 0 and at v = -1/32, and
     /// negative between them, on the continuation. Over `[0, 1] x [-1, 1]` the grid's
@@ -2873,7 +2873,7 @@ mod tests {
     /// A cone face covering a coincident cone face that runs up to the apex is refused, as
     /// upstream refuses every drop at a pole (`sm_CheckSeamDrop`): the cone's apex is a pole,
     /// and the drop there that a sphere covering a sphere takes (a cap split along a meridian,
-    /// solidcraft#20980) is not taken on a cone. Taking it covered a tapered glyph's cone
+    /// gensolid#20980) is not taken on a cone. Taking it covered a tapered glyph's cone
     /// across its apex in a boolean's merge of coincident faces, and the imprint after it
     /// failed (`a_tapered_text_joins_a_block_on_its_face_or_hanging_over_its_edge`). Both
     /// faces: the cone of semi-angle 45 degrees about z through the bottom circle r 1 at z = 0
@@ -2909,7 +2909,7 @@ mod tests {
     }
 
     /// The torus about z with major radius 10 and minor radius 3, over the sweep `[0, 90]` and
-    /// the tube angles `tube` (solidcraft#14418).
+    /// the tube angles `tube` (gensolid#14418).
     fn quarter_torus(k: &Kernel, tube: (f64, f64)) -> Result<Surface> {
         use crate::geom::axis2_placement::Axis2Placement;
         use crate::surface::torus::{Torus, TorusOptions};
@@ -2924,7 +2924,7 @@ mod tests {
         )?))
     }
 
-    /// `cover_window` (solidcraft#14418): a torus's tube angle v is its generator circle's
+    /// `cover_window` (gensolid#14418): a torus's tube angle v is its generator circle's
     /// maximum analytic domain. That is the tube itself when the tube is a whole turn
     /// (`[-180, 180]`, `[-90, 270]`, `[0, 360]`), the turn from its start when it runs across 0
     /// (`[-90, 90]` gives `[-90, 270]`), `[0, 360]` above 0 and `[-360, 0]` below 0. The sweep
@@ -2972,7 +2972,7 @@ mod tests {
 
     /// A torus whose tube is a whole turn from -180 to 180 degrees covers the same torus's
     /// face over the quarter of the tube next to its seam, `[-180, -90]` or `[90, 180]`
-    /// (solidcraft#14418 review). The other face's edge on the seam drops onto this torus's
+    /// (gensolid#14418 review). The other face's edge on the seam drops onto this torus's
     /// seam, where a drop is read at v = -180 or 180 (`check_seam_drop` moves a drop it finds
     /// on the seam to an end of the window, not to `GetMaxAnalyticDomain`'s 0 or 360, the far
     /// side of the tube). For `[-180, -90]` the covered v is the drops' `[-180, -90]` widened
@@ -3007,7 +3007,7 @@ mod tests {
     }
 
     /// A torus whose tube is the half turn `[-90, 90]` covers the same torus's face over
-    /// `[-80, -10]` (solidcraft#14418 review). The drops' v lie in the generator circle's
+    /// `[-80, -10]` (gensolid#14418 review). The drops' v lie in the generator circle's
     /// `[-90, 270]`, and the covered v is `[-80, -10]` widened by 2 % of its 70 degrees (1.4):
     /// `[-81.4, -8.6]`. Clipped to `GetMaxAnalyticDomain`'s `[0, 360]`, as before, the drops
     /// did not meet the clip and the cover was an error. The tube keeps `[-90, 90]`.
@@ -3031,7 +3031,7 @@ mod tests {
     }
 
     /// The bilinear shortcut of `CoverCoincidentSurface` runs the fold rule
-    /// (tangency-labs/solidcraft#17453 review): the planar bilinear sheet
+    /// (tangency-labs/gensolid#17453 review): the planar bilinear sheet
     /// `(u, v (1 - u / 2))` on `[0, 1]^2`, covering the bilinear patch that is the same
     /// sheet over `[0, 2.5] x [0, 1]`, folds at u = 2 (its normal `(1 - u / 2) z`
     /// reverses), so the cover is refused; the patch over `[0, 1.9] x [0, 1]` is covered.

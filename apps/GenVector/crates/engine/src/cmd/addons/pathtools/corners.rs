@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 
 use craft_geom::shapes::CornerKind;
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveCorners, NodeId, NodeKind};
-use vectorcraft_tools::addons::corner_tool::MAX_RADIUS;
+use genvector_doc::{LiveCorners, NodeId, NodeKind};
+use genvector_tools::addons::corner_tool::MAX_RADIUS;
 
 use super::super::super::object::recut;
 use super::super::super::{CommandSpec, bad, checked_id, checked_ids_or_selection, cmd, has_doc, number_or};

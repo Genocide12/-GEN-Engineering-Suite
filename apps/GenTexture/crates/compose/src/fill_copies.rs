@@ -1,7 +1,7 @@
 //! The copies a symmetric fill makes of its projection, as mirrors and turns of the surface point each copy samples
 
-use texturecraft_core::{FULL_TURN_DEGREES, FillSymmetry, SymmetryKind};
-use texturecraft_geom::glam::{Mat3, Vec3};
+use gentexture_core::{FULL_TURN_DEGREES, FillSymmetry, SymmetryKind};
+use gentexture_geom::glam::{Mat3, Vec3};
 
 use crate::fill_copy::FillCopy;
 
@@ -95,7 +95,7 @@ impl Iterator for FillCopies {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_geom::glam::Vec2;
+    use gentexture_geom::glam::Vec2;
 
     use super::*;
 

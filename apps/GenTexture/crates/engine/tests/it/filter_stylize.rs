@@ -1,10 +1,10 @@
 //! Anisotropic Kuwahara, PBR Validate (Metallic Roughness), Height To Normal and Color Match
 
 use serde_json::json;
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AnisotropicKuwahara, Channel, ColorMatch, Filter, HeightToNormal, PbrValidate, SourceColorMode, TargetColorMode, ValidationMode,
 };
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::{Session, execute};
 
 use crate::filter_support::{SIZE, add_filter, filter_of, refused, session, set, sized_session};
 

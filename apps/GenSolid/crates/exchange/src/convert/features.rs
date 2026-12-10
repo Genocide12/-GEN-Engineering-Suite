@@ -5,9 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cad_values::{Seg2, Vec3};
-use solidcraft_doc::expr::Kind;
-use solidcraft_doc::{Document, FeatureKind as DocKind, ModelState, Operation as DocOperation, SolvedSketch, plain};
-use solidcraft_geom::prelude::*;
+use gensolid_doc::expr::Kind;
+use gensolid_doc::{Document, FeatureKind as DocKind, ModelState, Operation as DocOperation, SolvedSketch, plain};
+use gensolid_geom::prelude::*;
 
 use crate::schema::{
     Body, BodyName, Direction, Feature, FeatureId, FeatureKind, Frame, Input, Mm, Operation, Point, Point2, Profile, Quantity, Radians, Sketch,
@@ -24,7 +24,7 @@ pub const MAX_FEATURES: usize = 100_000;
 /// The features a persistent face name mentions (`F3:inner:F1:+y` → 3, 1), in text order: by
 /// the name grammar, or the `F<n>` tokens of a name it does not read.
 pub(crate) fn feature_ids(name: &str) -> Vec<FeatureId> {
-    use solidcraft_doc::persistent_name::{Base, FaceName};
+    use gensolid_doc::persistent_name::{Base, FaceName};
     match FaceName::parse(name).ok().filter(|f| !matches!(f.base, Base::Other(_))) {
         Some(f) => f.features().into_iter().map(|id| FeatureId(id.0)).collect(),
         None => feature_tokens(name).into_iter().map(FeatureId).collect(),
@@ -96,8 +96,8 @@ fn curves(segs: &[Seg2]) -> Vec<SketchCurve> {
         .collect()
 }
 
-fn sketch(ss: &SolvedSketch, sel: &solidcraft_doc::ProfileSel) -> Sketch {
-    let indices = solidcraft_doc::profile_selection_indices(ss, sel).unwrap_or_else(|_| (0..ss.profiles.len()).collect());
+fn sketch(ss: &SolvedSketch, sel: &gensolid_doc::ProfileSel) -> Sketch {
+    let indices = gensolid_doc::profile_selection_indices(ss, sel).unwrap_or_else(|_| (0..ss.profiles.len()).collect());
     let profiles = indices
         .into_iter()
         .filter_map(|i| {
@@ -137,13 +137,13 @@ pub(crate) fn features(doc: &Document, state: &ModelState, bodies: &[Body]) -> V
     }
     let (vals, _) = doc.param_values();
     let eval = |e: &str, k: Kind| Document::eval_in(&vals, e, k).ok().filter(|v| v.is_finite());
-    let at = |p: &[solidcraft_doc::Expr; 3]| Some(Point([eval(&p[0], Kind::Length)?, eval(&p[1], Kind::Length)?, eval(&p[2], Kind::Length)?]));
+    let at = |p: &[gensolid_doc::Expr; 3]| Some(Point([eval(&p[0], Kind::Length)?, eval(&p[1], Kind::Length)?, eval(&p[2], Kind::Length)?]));
     // A primitive's axis: its components evaluated as plain numbers, as the model builds it (#18822).
-    let axis_of = |d: &solidcraft_doc::DirExpr| {
+    let axis_of = |d: &gensolid_doc::DirExpr| {
         let [x, y, z] = d;
-        solidcraft_doc::unit_direction(Vec3::new(eval(x, Kind::Unitless)?, eval(y, Kind::Unitless)?, eval(z, Kind::Unitless)?)).and_then(direction)
+        gensolid_doc::unit_direction(Vec3::new(eval(x, Kind::Unitless)?, eval(y, Kind::Unitless)?, eval(z, Kind::Unitless)?)).and_then(direction)
     };
-    let solved = |id: solidcraft_doc::SketchId| state.sketch(*id);
+    let solved = |id: gensolid_doc::SketchId| state.sketch(*id);
     doc.features
         .iter()
         .filter(|f| !reference_only(&f.kind))
@@ -171,13 +171,13 @@ pub(crate) fn features(doc: &Document, state: &ModelState, bodies: &[Body]) -> V
             let kind = match &f.kind {
                 DocKind::Extrude { sketch: id, profiles, extent, operation: op, targets, .. } => {
                     let ss = solved(*id);
-                    let negative = matches!(extent.direction, solidcraft_doc::Direction::Negative);
+                    let negative = matches!(extent.direction, gensolid_doc::Direction::Negative);
                     FeatureKind::Extrude {
                         operation: operation(*op),
                         direction: ss.and_then(|ss| direction(if negative { -ss.plane.normal() } else { ss.plane.normal() })),
                         sketch: ss.map(|ss| sketch(ss, profiles)),
                         distance: length("Distance"),
-                        two_sided: matches!(extent.direction, solidcraft_doc::Direction::Symmetric) || extent.distance2.is_some(),
+                        two_sided: matches!(extent.direction, gensolid_doc::Direction::Symmetric) || extent.distance2.is_some(),
                         targets: names(&plain(targets)),
                     }
                 }
@@ -227,9 +227,9 @@ pub(crate) fn features(doc: &Document, state: &ModelState, bodies: &[Body]) -> V
                 DocKind::Split { body, .. } => FeatureKind::Split { body: BodyName(body.to_string()) },
                 DocKind::Pattern { bodies: copied, .. } => FeatureKind::Pattern {
                     bodies: names(&plain(copied)),
-                    // SolidCraft's matrices are column-major (`m[3]` the translation).
-                    transforms: solidcraft_doc::feature_pattern_matrices(doc, state, f)
-                        .map(|ms| ms.into_iter().filter(|m| *m != solidcraft_doc::IDENTITY).map(|m| Transform(transpose(m))).collect())
+                    // GenSolid's matrices are column-major (`m[3]` the translation).
+                    transforms: gensolid_doc::feature_pattern_matrices(doc, state, f)
+                        .map(|ms| ms.into_iter().filter(|m| *m != gensolid_doc::IDENTITY).map(|m| Transform(transpose(m))).collect())
                         .unwrap_or_default(),
                 },
                 DocKind::Mirror { plane, bodies: copied, .. } => FeatureKind::Mirror {

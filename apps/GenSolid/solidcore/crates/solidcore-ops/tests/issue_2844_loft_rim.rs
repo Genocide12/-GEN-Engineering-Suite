@@ -1,4 +1,4 @@
-//! #2844: the round and the chamfer of a ruled loft's circular rim (solidcraft#12034, the
+//! #2844: the round and the chamfer of a ruled loft's circular rim (gensolid#12034, the
 //! kernel case `fillets/12034-round-loft-square-to-circle-circular-rim`). The loft, degree 1,
 //! runs from the square of side 30 at z = 0 (four lines) to the circle r 10 at z = 30 (four
 //! quarter arcs, each centred on a side's direction): six faces, the top a plane disc. Each wall
@@ -403,7 +403,7 @@ fn the_rims_blends_make_only_their_faces_with_every_fix() {
     }
 }
 
-/// One arc of the rim rounded on its own (#26569), every fix on as SolidCraft runs them
+/// One arc of the rim rounded on its own (#26569), every fix on as GenSolid runs them
 /// ([`common::all_fixes`]): it ends at each joint at a smooth vertex, where the next arc runs on
 /// tangent to it, so the round is cut square to its edge there (`docs/generic-blend.md` §3.2,
 /// the End): the plane through the z axis at 45 degrees from the arc's middle, which holds the

@@ -398,7 +398,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "a revolute between Gear and a free peg beside a grounded hinge chain",
   "why_not": []

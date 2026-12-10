@@ -6,7 +6,7 @@
 /// `interface.language` preference). Each is built once, by whichever thread asks first, so
 /// nothing the app shows changes; only the wait moves off the UI thread.
 pub fn startup(language: &str) {
-    spawn("warm-brushes", || drop(photocraft_paint::presets::builtin_shared()));
+    spawn("warm-brushes", || drop(genphoto_paint::presets::builtin_shared()));
     spawn("warm-fonts", || {
         drop(craft::ui::fonts::deflated_default_definitions());
         drop(craft::ui::fonts::noto_emoji());

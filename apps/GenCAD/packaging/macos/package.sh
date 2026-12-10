@@ -2,7 +2,7 @@
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
 #   $DIST/gencad-<version>-macos-<arch>.dmg          GenCAD.app on a drag-to-Applications DMG, with
-#                                                      gencad-cli in Contents/MacOS for the ArtCraft Launcher
+#                                                      gencad-cli in Contents/MacOS for the GenArt Launcher
 #   $DIST/gencad-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
@@ -118,7 +118,7 @@ echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
 cp "$WORK/bin/gencad" "$APP/Contents/MacOS/GenCAD"
-# The CLI beside the app: the ArtCraft Launcher lists an installed app for AI agents only when
+# The CLI beside the app: the GenArt Launcher lists an installed app for AI agents only when
 # `gencad-cli` sits next to its executable, and `gencad-cli mcp` starts the app from there.
 cp "$WORK/bin/gencad-cli" "$APP/Contents/MacOS/gencad-cli"
 cp "$ROOT/assets/app-icon/gencad.icns" "$APP/Contents/Resources/GenCAD.icns"

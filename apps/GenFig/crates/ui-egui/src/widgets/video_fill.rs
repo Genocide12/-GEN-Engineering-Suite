@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use egui::Ui;
-use figcraft_color::{ImagePaint, PaintKind, Playhead};
-use figcraft_doc::{Document, NodeId};
+use genfig_color::{ImagePaint, PaintKind, Playhead};
+use genfig_doc::{Document, NodeId};
 
 use super::colorpicker::PickerTarget;
 use crate::FigApp;
@@ -132,7 +132,7 @@ pub(crate) fn controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, img
     let PickerTarget::Paint { fills, index, ids } = target else { return };
     let Ok(ds) = app.session.ds() else { return };
     let base = ds.doc.clone();
-    let Some((total, frame)) = figcraft_render::images::video_timing(&img.image, base.images.get(&img.image)) else { return };
+    let Some((total, frame)) = genfig_render::images::video_timing(&img.image, base.images.get(&img.image)) else { return };
     let now = app.clock.now();
     let mut p = match app.ui.video_preview.take() {
         Some(p) if p.previews(ids, *fills, *index, &img.image) => p,

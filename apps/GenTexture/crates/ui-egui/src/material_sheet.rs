@@ -1,10 +1,10 @@
 //! The Material section of a brush tool's Properties: the channel strip, then one card per channel that is on with the value the brush paints there
 
 use serde_json::json;
-use texturecraft_engine::Tool;
-use texturecraft_engine::core::{Channel, ChannelKind, Source};
+use gentexture_engine::Tool;
+use gentexture_engine::core::{Channel, ChannelKind, Source};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_material_panel::{pill_name, take_color_pick};
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
@@ -13,7 +13,7 @@ use crate::source_slot::SourceSlot;
 use crate::theme::Tokens;
 
 /// The channel strip (the fill layer's pills), then a card per channel that is on; the eraser only picks channels
-pub(crate) fn material_section(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+pub(crate) fn material_section(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     let channels = app.session.doc.project.texture_set(app.session.ts()).map(|texture_set| texture_set.channel_list()).unwrap_or_default();
     let names: Vec<&str> = channels.iter().map(|channel| tr(pill_name(*channel))).collect();
     let enabled: Vec<bool> = channels.iter().map(|channel| app.session.tool.enabled.contains(channel)).collect();
@@ -34,7 +34,7 @@ pub(crate) fn material_section(app: &mut TextureCraftApp, sheet: &mut PropertySh
 }
 
 /// One channel's card: its swatch, name and source, the ⟲ back to the channel's default, then its colour bar or gray ramp (a normal paints flat and has none)
-fn channel_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, channel: Channel) {
+fn channel_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, channel: Channel) {
     let slot_of = SourceSlot::Channel(channel);
     let kind = channel.kind();
     let default = channel.default_value();

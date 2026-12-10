@@ -1,4 +1,4 @@
-//! The band's room through ops (SolidCraft's taper cases): a wedge whose top face closes to a
+//! The band's room through ops (GenSolid's taper cases): a wedge whose top face closes to a
 //! point, from either end; the kernel's refusals as [`Error`]s; a radius law wider than its
 //! band's room built over the face's far edge, and one whose balls fold refused, alike by each
 //! variable-round call; rounds on a slot's walls in a revolved body refused where they would run
@@ -10,8 +10,8 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)] // test helpers
 
 mod common;
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use solidcore::curve::curve::Curve;
 use solidcore::math::det;
@@ -227,7 +227,7 @@ fn a_variable_round_whose_balls_fold_is_refused_by_each_call() {
     }
 }
 
-/// tangency-labs/solidcraft#3462's part: a 16 x 5 x 8 box with a 3 x 5 x 2.5 riser on its top,
+/// tangency-labs/gensolid#3462's part: a 16 x 5 x 8 box with a 3 x 5 x 2.5 riser on its top,
 /// the riser's foot facing -x rounded 2 (concave, from x = -10), then a slot cut open to the
 /// front face (y = 48) whose wall x = -10.4505 leaves a flat strip of top 0.4505 wide before
 /// that round. With `square_foot` the foot is left sharp, so the strip runs on flat to x = -8.
@@ -253,7 +253,7 @@ fn round_slot_front_edge(b: &Body, r: f64) -> Result<Blended> {
     blend(b, Blend::Round, &[e], &[r], &[], Corners::Filled)
 }
 
-/// tangency-labs/solidcraft#3462: the round's top End sits on the strip of flat top, whose
+/// tangency-labs/gensolid#3462: the round's top End sits on the strip of flat top, whose
 /// edge on the front face is 0.4505 long and ends where the strip runs on smoothly into the
 /// concave round rising over it. Past a radius of 0.4505 the front rail passes that end and
 /// stops on the edge's line continued, inside the front face, short of the round's arc; the
@@ -294,7 +294,7 @@ fn a_round_whose_end_rail_stops_short_of_its_face_cuts_the_rising_round() {
     };
     for rig in [false, true] {
         if rig {
-            session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+            session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
         } else {
             session::set_thread_fixes([]).unwrap();
         }
@@ -399,7 +399,7 @@ fn rounds_on_a_slots_walls_in_a_revolved_body_stop_at_its_ceiling() {
     builds(&picks, named[0]);
 }
 
-/// The part of T-4583 (tickets.solidcraft.io/t/4583): the prism of (0, 0), (200, 0), (100, 100),
+/// The part of T-4583 (tickets.gensolid.io/t/4583): the prism of (0, 0), (200, 0), (100, 100),
 /// (0, 100), 100 tall, its top front edge (y = 0, z = 100) rounded 90. That round leaves a strip
 /// of top 10 wide (90 <= y <= 100), and the slanted face x + y = 200 meets, in one smooth chain,
 /// the front face below the round (a vertical edge, z 0 to 10), the round (an arc of plane and
@@ -611,7 +611,7 @@ fn a_crease_round_too_large_for_a_narrow_strip_is_refused_with_few_polls() {
 }
 
 /// A 40 x 60 x 20 block with a boss of radius 2.5 and height 10 on its top, centred 4 in from
-/// its +x side and 4.5 from its -y side (SolidCraft T-823's part).
+/// its +x side and 4.5 from its -y side (GenSolid T-823's part).
 fn boss_near_the_rim() -> Body {
     use solidcore::boolean::api_brep::boolean_union;
     use solidcore::primitive::api_primitives::{create_box, create_cylinder};

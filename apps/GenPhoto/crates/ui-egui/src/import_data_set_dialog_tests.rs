@@ -13,20 +13,20 @@ use serde_json::{Value, json};
 
 use super::COMMAND;
 use crate::control::{ControlRequest, Reply};
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 const TITLE: &str = "Import Data Set";
 const CSV: &[u8] = b"Flag\ntrue\nfalse\n";
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn app() -> (H, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let service = files.clone();
     let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(
             cc.egui_ctx.clone(),
-            photocraft_engine::Session::new(),
+            genphoto_engine::Session::new(),
             Services { files: Some(service.clone()), ..Default::default() },
         );
         app.background_jobs = false;

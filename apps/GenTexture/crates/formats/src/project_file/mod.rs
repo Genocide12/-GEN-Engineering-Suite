@@ -24,10 +24,10 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{Cursor, Read, Seek, Write};
 use std::sync::Arc;
 
-use texturecraft_compose::{BakedMaps, PixelStore};
-use texturecraft_core::{BakePaintTarget, BakedMap, FORMAT_VERSION, LayerId, Project, TANGENT_BENT_NORMAL_VERSION};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_texel::{TILE_AREA, TileImage};
+use gentexture_compose::{BakedMaps, PixelStore};
+use gentexture_core::{BakePaintTarget, BakedMap, FORMAT_VERSION, LayerId, Project, TANGENT_BENT_NORMAL_VERSION};
+use gentexture_geom::glam::Vec2;
+use gentexture_texel::{TILE_AREA, TileImage};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -37,7 +37,7 @@ use self::load_budget::LoadBudget;
 use self::uv_layout::{UV_LAYOUT_ENTRY, uv_layout_bytes, write_uv_layout};
 use crate::{FormatError, MAX_IMAGE_SIZE, Result, malformed};
 #[cfg(test)]
-use texturecraft_core::project::REBUILT_MESH_UVS_VERSION;
+use gentexture_core::project::REBUILT_MESH_UVS_VERSION;
 
 mod decoded_entry;
 mod entries;
@@ -578,7 +578,7 @@ fn load_archive_on<R: Read + Seek, O: Read + Seek>(
 
     if recovered {
         project_file.warnings.push(
-            "Warning: Some project settings or mesh maps could not be imported. TextureCraft recovered what it could, using defaults where needed.".into(),
+            "Warning: Some project settings or mesh maps could not be imported. GenTexture recovered what it could, using defaults where needed.".into(),
         );
     }
 
@@ -599,7 +599,7 @@ fn drop_world_space_bent_normals(pf: &mut ProjectFile) {
     pf.baked.retain(|_, maps| !maps.maps.is_empty());
     if !names.is_empty() {
         pf.warnings.push(format!(
-            "Warning: This project was saved with bent normal maps in world space. TextureCraft now bakes them in tangent space and removed the old ones from texture set {}. Bake the Bent Normals map again, or set its image again if it came from a file.",
+            "Warning: This project was saved with bent normal maps in world space. GenTexture now bakes them in tangent space and removed the old ones from texture set {}. Bake the Bent Normals map again, or set its image again if it came from a file.",
             names.join(", ")
         ));
     }

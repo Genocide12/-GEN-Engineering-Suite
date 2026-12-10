@@ -26,8 +26,8 @@ fn document_shape() -> Map {
 /// The issue's Outer Glow settings: black, Normal, 100 %, Softer, Spread `spread`, Range 50 %.
 fn glow(size: f32, spread: f32) -> Glow {
     Glow {
-        common: photocraft_doc::FxCommon::new(BlendMode::Normal, 1.0),
-        paint: FxPaint::Color(photocraft_color::Color::BLACK),
+        common: genphoto_doc::FxCommon::new(BlendMode::Normal, 1.0),
+        paint: FxPaint::Color(genphoto_color::Color::BLACK),
         technique: GlowTechnique::Softer,
         spread,
         size,

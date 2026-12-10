@@ -4,7 +4,7 @@
 
 use super::proto_variable_tests::at;
 use super::*;
-use figcraft_doc::proto::{Action, Trigger, VideoOp};
+use genfig_doc::proto::{Action, Trigger, VideoOp};
 use serde_json::json;
 
 /// The image all video layers name, which resolves to a short movie.
@@ -53,7 +53,7 @@ fn layer(doc: &Document, name: &str) -> NodeId {
 }
 
 /// The interactions of layer "Video".
-fn interactions(doc: &Document) -> Vec<figcraft_doc::proto::Interaction> {
+fn interactions(doc: &Document) -> Vec<genfig_doc::proto::Interaction> {
     doc.node(layer(doc, "Video")).unwrap().interactions.clone()
 }
 
@@ -182,7 +182,7 @@ fn seconds_are_kept_within_a_day() {
         ]}
     ]));
     let its = interactions(&doc);
-    let day = figcraft_doc::proto::MAX_VIDEO_SECS;
+    let day = genfig_doc::proto::MAX_VIDEO_SECS;
     assert_eq!(its[0].trigger, Trigger::VideoTime { secs: day });
     assert_eq!(its[0].actions, [Action::Video { dest: layer(&doc, "Video"), op: VideoOp::SkipTo, secs: day }]);
 }

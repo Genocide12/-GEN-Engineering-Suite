@@ -1,7 +1,7 @@
 //! `effect.set` on a Transform filter: repeatMode, flipMode, scaling, offset, tileSafeRotation and rotation
 
 use serde_json::Value;
-use texturecraft_core::{FlipMode, RepeatMode, TileTransform};
+use gentexture_core::{FlipMode, RepeatMode, TileTransform};
 
 use crate::Result;
 use crate::commands::{bad, boolp, f32p, strp};

@@ -1,12 +1,12 @@
 //! The record queries' cases, on records built as producers make them (moved with the queries
-//! from SolidCraft's `crates/feature-sheet-metal`).
+//! from GenSolid's `crates/feature-sheet-metal`).
 #![allow(
     clippy::disallowed_methods, // closed-form oracles and the forms' set-up, not ops geometry
     clippy::float_arithmetic,
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::cast_possible_truncation,
-    clippy::explicit_iter_loop, // the cases as written in SolidCraft
+    clippy::explicit_iter_loop, // the cases as written in GenSolid
     clippy::single_match_else
 )]
 

@@ -25,9 +25,9 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use designcraft_engine::file_access::AutomationRoots;
+use gendesign_engine::file_access::AutomationRoots;
 
-use designcraft_tools::{Mods, PointerEvent, PointerKind};
+use gendesign_tools::{Mods, PointerEvent, PointerKind};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -40,7 +40,7 @@ pub struct ControlRequest {
     pub method: String,
     pub params: Value,
     pub reply: Sender<ControlResponse>,
-    /// An agent's request through the ArtCraft Launcher's switch (`crate::agents`): what it may
+    /// An agent's request through the GenArt Launcher's switch (`crate::agents`): what it may
     /// do. `None` for the person's own channel (`--control`).
     pub agent: Option<Arc<AgentScope>>,
 }
@@ -54,7 +54,7 @@ pub struct AgentScope {
     pub folders: Value,
 }
 
-/// The control method `designcraft-cli mcp`'s `agent_folders` tool calls.
+/// The control method `gendesign-cli mcp`'s `agent_folders` tool calls.
 pub const AGENT_FOLDERS_METHOD: &str = "agent.folders";
 
 /// The UI commands an agent's request may not run: the agent settings choose the agent folders.
@@ -95,7 +95,7 @@ fn agent_refuses(method: &str, p: &Value, scope: &AgentScope) -> Result<(), Stri
     if method == "ui.screenshot"
         && let Some(path) = p.get("path").and_then(Value::as_str)
     {
-        scope.roots.check(path, designcraft_engine::file_access::Access::Write)?;
+        scope.roots.check(path, gendesign_engine::file_access::Access::Write)?;
     }
     Ok(())
 }
@@ -255,7 +255,7 @@ fn control_pointer(app: &mut DesignApp, ctx: &egui::Context, p: &Value) -> Outco
                 None => return err("no canvas yet"),
             }
         } else {
-            designcraft_geom::Point::new(x, y)
+            gendesign_geom::Point::new(x, y)
         };
         let mods = e.get("mods").and_then(|m| serde_json::from_value(m.clone()).ok()).unwrap_or(base_mods);
         let clicks = e.get("clicks").and_then(Value::as_u64).map_or(1, |n| n.clamp(1, 255) as u8);
@@ -323,7 +323,7 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
             let params = p.get("params").cloned().unwrap_or(json!({}));
             let params = if params.is_null() { json!({}) } else { params };
             // A key the command's description doesn't name is an error, not a default (#776).
-            if let Err(e) = designcraft_engine::check_params(id, &params) {
+            if let Err(e) = gendesign_engine::check_params(id, &params) {
                 return err(e.to_string());
             }
             wrap(app.run(id, params))
@@ -335,7 +335,7 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
         "ui.docking" => ok(crate::panel_docking::inspect(app, ctx)),
         "ui.menu.list" => ok(serde_json::to_value(menus::MENUS).unwrap_or_default()),
         "ui.tool.select" => wrap(app.run("tool.select", json!({"tool": s("tool").unwrap_or("")}))),
-        "ui.tool.list" => ok(serde_json::to_value(designcraft_tools::TOOL_GROUPS).unwrap_or_default()),
+        "ui.tool.list" => ok(serde_json::to_value(gendesign_tools::TOOL_GROUPS).unwrap_or_default()),
         "ui.pointer" => control_pointer(app, ctx, p),
         "ui.key" => {
             let Some(k) = s("key").and_then(key_from) else { return err("unknown or missing `key`") };
@@ -362,11 +362,11 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
             let event = match (s("text"), s("image")) {
                 (Some(text), None) => egui::Event::Paste(text.to_string()),
                 (None, Some(image)) => {
-                    if let Err(e) = designcraft_engine::cmd::check_pasted_base64(image) {
+                    if let Err(e) = gendesign_engine::cmd::check_pasted_base64(image) {
                         return err(format!("`image`: {e}"));
                     }
-                    let bytes = designcraft_engine::cmd::base64_decode(image);
-                    let Some((w, h, rgba)) = designcraft_engine::cmd::pasted_pixels(&bytes) else {
+                    let bytes = gendesign_engine::cmd::base64_decode(image);
+                    let Some((w, h, rgba)) = gendesign_engine::cmd::pasted_pixels(&bytes) else {
                         return err("`image` is not an image file that can be pasted");
                     };
                     let size = [w, h].map(|n| usize::try_from(n).unwrap_or(0));
@@ -502,7 +502,7 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
                 "applyParent" => crate::dialogs::apply_parent_dialog(app, fields),
                 "fittingOptions" => {
                     let mut d = crate::dialogs::Dialog::new(id, fields);
-                    d.unit = app.session.active().map_or(designcraft_geom::Unit::Picas, |s| s.doc.settings.horizontal_units);
+                    d.unit = app.session.active().map_or(gendesign_geom::Unit::Picas, |s| s.doc.settings.horizontal_units);
                     d.vertical_unit = Some(d.unit);
                     d
                 }
@@ -552,7 +552,7 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
                 page,
                 scale,
                 p.get("bleed").and_then(Value::as_bool).unwrap_or(false),
-                &designcraft_render::RenderOptions { printing_only: true, ..Default::default() },
+                &gendesign_render::RenderOptions { printing_only: true, ..Default::default() },
             ) else {
                 return err("no such page");
             };
@@ -562,7 +562,7 @@ fn handle_request(app: &mut DesignApp, ctx: &egui::Context, req: &ControlRequest
                     Some(w) => wrap(w(path, &png).map(|_| json!({"path": path, "width": img.width, "height": img.height}))),
                     None => err("no writer"),
                 },
-                None => ok(json!({"width": img.width, "height": img.height, "pngBase64": designcraft_engine::cmd::base64_encode(&png)})),
+                None => ok(json!({"width": img.width, "height": img.height, "pngBase64": gendesign_engine::cmd::base64_encode(&png)})),
             }
         }
         "app.open" => wrap(app.open_scripted(s("path"))),
@@ -584,10 +584,10 @@ pub fn save_screenshot(app: &mut DesignApp, image: &egui::ColorImage, path: Opti
         return json!({"ok": true, "result": {"width": w, "height": h}});
     }
     let rgba: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_array()).collect();
-    let img = designcraft_render::Rendered { width: w as u32, height: h as u32, pixels: rgba };
+    let img = gendesign_render::Rendered { width: w as u32, height: h as u32, pixels: rgba };
     let png = img.to_png();
     let Some(path) = path else {
-        return json!({"ok": true, "result": {"width": w, "height": h, "pngBase64": designcraft_engine::cmd::base64_encode(&png)}});
+        return json!({"ok": true, "result": {"width": w, "height": h, "pngBase64": gendesign_engine::cmd::base64_encode(&png)}});
     };
     match app.services.write.as_mut() {
         Some(wr) => match wr(path, &png) {
@@ -621,11 +621,11 @@ mod automation_contract_tests {
         let before = app.session.doc().unwrap().doc.clone();
         let history = app.session.doc().unwrap().history.undo.len();
         app.session.begin_interaction("Style Options").unwrap();
-        app.session.preview("style.paragraph.edit", json!({"name":designcraft_doc::BASIC_PARAGRAPH,"chars":{"size":24}})).unwrap();
+        app.session.preview("style.paragraph.edit", json!({"name":gendesign_doc::BASIC_PARAGRAPH,"chars":{"size":24}})).unwrap();
         app.ui.dialog = Some(crate::dialogs::Dialog::new(
             "paragraphStyleOptions",
             json!({
-                "name":designcraft_doc::BASIC_PARAGRAPH,"preview":true,"_previewed":{"chars":{"size":24}}
+                "name":gendesign_doc::BASIC_PARAGRAPH,"preview":true,"_previewed":{"chars":{"size":24}}
             }),
         ));
         assert_ne!(app.session.doc().unwrap().doc, before);
@@ -634,7 +634,7 @@ mod automation_contract_tests {
         assert_eq!(app.session.doc().unwrap().doc, before);
         assert!(app.session.doc().unwrap().interaction.is_none());
         assert_eq!(app.session.doc().unwrap().history.undo.len(), history);
-        app.run("style.paragraph.edit", json!({"name":designcraft_doc::BASIC_PARAGRAPH,"chars":{"size":18}})).unwrap();
+        app.run("style.paragraph.edit", json!({"name":gendesign_doc::BASIC_PARAGRAPH,"chars":{"size":18}})).unwrap();
         assert_eq!(app.session.doc().unwrap().history.undo.len(), history + 1);
     }
     #[test]
@@ -652,7 +652,7 @@ mod automation_contract_tests {
         let st = app.session.active().unwrap();
         let t = st.doc.stories.values().find_map(|s| s.tables.get(&tid)).unwrap();
         let lines: Vec<_> = t.cells.iter().map(|c| c.diagonal.lines).collect();
-        use designcraft_doc::DiagonalLines::{Crossed, None as No};
+        use gendesign_doc::DiagonalLines::{Crossed, None as No};
         assert_eq!(lines, [Crossed, No, No, No]);
     }
 
@@ -666,7 +666,7 @@ mod automation_contract_tests {
         let response = call(&mut app, &ctx, "ui.dialog.open", json!({"id": "contactSheet", "fields": {"margin": "1"}}));
         assert_eq!(response["ok"], true, "{response}");
         let d = app.ui.dialog.as_ref().unwrap();
-        assert_eq!(d.unit, designcraft_geom::Unit::Inches);
+        assert_eq!(d.unit, gendesign_geom::Unit::Inches);
     }
 
     #[test]
@@ -746,7 +746,7 @@ mod automation_contract_tests {
         assert_eq!(app.session.documents().len(), documents, "no document opened");
     }
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.session.execute("file.new", &json!({"pages":2})).unwrap();
         app
     }
@@ -1061,12 +1061,12 @@ mod tests {
             })),
             ..Default::default()
         };
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), services);
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), services);
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [72, 72, 300, 200], "content": "text", "text": "words"})).unwrap();
         let sid = r["story"].as_u64().unwrap();
         assert!(app.session.active().unwrap().selection.text.is_some(), "the new frame is being typed in");
-        let text = |app: &DesignApp| app.session.active().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.clone();
+        let text = |app: &DesignApp| app.session.active().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text.clone();
         let ctx = crate::test_window::context();
         let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": "edit.paste"}));
         let _ = handle(&mut app, &ctx, &req);
@@ -1093,7 +1093,7 @@ mod deferred_clipboard_tests {
         let reads = Arc::new(AtomicUsize::new(0));
         let observed = reads.clone();
         let mut app = DesignApp::new(
-            designcraft_engine::Session::new(),
+            gendesign_engine::Session::new(),
             crate::Services {
                 clipboard_text: Some(Box::new(move || {
                     observed.fetch_add(1, Ordering::SeqCst);
@@ -1126,7 +1126,7 @@ mod deferred_clipboard_tests {
     }
     #[test]
     fn deferred_control_widget_copy_leaves_native_clipboard_output_alone() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         let ctx = crate::test_window::context();
         let (req, _) = ControlRequest::new("ui.move", json!({"x":10,"y":10}));
         let _ = handle(&mut app, &ctx, &req);
@@ -1144,7 +1144,7 @@ mod deferred_clipboard_tests {
 
     #[test]
     fn control_click_rejects_unbounded_counts_before_queuing_input() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         let ctx = crate::test_window::context();
         for count in [json!(u64::MAX), json!(256), json!(0), json!(-1), json!(1.5)] {
             let (req, _) = ControlRequest::new("ui.click", json!({"x":10,"y":10,"count":count}));
@@ -1157,7 +1157,7 @@ mod deferred_clipboard_tests {
 
     #[test]
     fn control_ime_and_paste_keep_their_order_with_control_keys() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         let ctx = crate::test_window::context();
         for (method, params) in [("ui.ime", json!({"preedit":"ni"})), ("ui.key", json!({"key":"A"})), ("ui.paste", json!({"text":"p"}))] {
             let (req, _) = ControlRequest::new(method, params);

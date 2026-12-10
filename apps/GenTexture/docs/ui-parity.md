@@ -1,12 +1,12 @@
 # UI parity and missing work
 
-Reviewed 2026-11-16 against **main `62b2b13`, TextureCraft 0.6.1**, and reference app 12.2.0.
+Reviewed 2026-11-16 against **main `62b2b13`, GenTexture 0.6.1**, and reference app 12.2.0.
 The [roadmap](../ROADMAP.md) carries the overall readiness estimate. This document records
 specific UI gaps, their evidence, and the functional tasks actually exercised.
 
 ## Scope and method
 
-The desktop apps were operated with mouse and keyboard input. TextureCraft's read-only
+The desktop apps were operated with mouse and keyboard input. GenTexture's read-only
 `session.inspect` and `ui.inspect` results confirmed document changes; whole-window screenshots
 were inspected after the actions. Export-directory text was entered through the UI's accessibility
 control. This is distinct from setting UI state or issuing an editing command directly.
@@ -29,11 +29,11 @@ stable review references, not a complete inventory of the reference interface.
 
 | ID | Priority | Missing capability | Evidence and current workaround | Acceptance check |
 |---|---|---|---|---|
-| UI-01 | P1 | Effect menu on the mask thumbnail | **UI + source.** Right-clicking the thumbnail did not open its own menu. The reference exposes mask operations and effect creation there. TextureCraft's layer-name context menu does add effects to the selected mask; adding a generator through that route worked | Right-click a mask thumbnail, add a generator/filter, and verify the effect belongs to that mask without changing the target first |
+| UI-01 | P1 | Effect menu on the mask thumbnail | **UI + source.** Right-clicking the thumbnail did not open its own menu. The reference exposes mask operations and effect creation there. GenTexture's layer-name context menu does add effects to the selected mask; adding a generator through that route worked | Right-click a mask thumbnail, add a generator/filter, and verify the effect belongs to that mask without changing the target first |
 | UI-03 | P1 | Independent U/V tiling and a link/unlink control | **UI + source.** The fill panel has one Scale / tiling value. `projection_transform` reads the first UV scale component and submits a scalar; the model stores two components. The reference exposes two linked values | Set U = 2 and V = 5, switch projections/selections, and reopen the project without silently coupling the values |
-| UI-04 | P1 | Fill sampling/filtering and UV wrap controls | **UI + source.** The reference fill panel exposes filtering and wrapping. TextureCraft's fill editor exposes projection, transforms and channel sources without those controls. No per-fill UI workaround was established | Set filtering and wrapping per fill, inspect the difference at a UV border, and retain the settings across save/reopen |
-| UI-05 | P2 | Physical-size fill scaling | **UI + source.** The reference Scale menu offers tiling or physical size. TextureCraft exposes dimensionless scale only | Give a pattern a physical size and show that it keeps that size on meshes with different dimensions |
-| UI-06 | P2 | Warp and per-UV-tile fill projection choices | **UI + source.** Both choices were visible in the reference projection menu. TextureCraft's ordinary fill picker has UV, tri-planar, planar, spherical and cylindrical choices; decals have a separate editor. A warp filter is a different operation | Exercise the two projection workflows on a multi-tile asset, with explicit controls, persistence and command inspection |
+| UI-04 | P1 | Fill sampling/filtering and UV wrap controls | **UI + source.** The reference fill panel exposes filtering and wrapping. GenTexture's fill editor exposes projection, transforms and channel sources without those controls. No per-fill UI workaround was established | Set filtering and wrapping per fill, inspect the difference at a UV border, and retain the settings across save/reopen |
+| UI-05 | P2 | Physical-size fill scaling | **UI + source.** The reference Scale menu offers tiling or physical size. GenTexture exposes dimensionless scale only | Give a pattern a physical size and show that it keeps that size on meshes with different dimensions |
+| UI-06 | P2 | Warp and per-UV-tile fill projection choices | **UI + source.** Both choices were visible in the reference projection menu. GenTexture's ordinary fill picker has UV, tri-planar, planar, spherical and cylindrical choices; decals have a separate editor. A warp filter is a different operation | Exercise the two projection workflows on a multi-tile asset, with explicit controls, persistence and command inspection |
 | UI-09 | P2 | Export/copy a mask bitmap from its context menu | **UI + source.** Both actions are now in the layer menu. File export writes a 16-bit grayscale PNG per tile; clipboard copy uses an 8-bit grayscale atlas. There is no bit-depth chooser | Repeat file and clipboard export in the native app, including a UV-tiled set; the engine and headless UI tests cover the values and menu paths |
 | UI-11 | P1 | Configurable project/display color-management workflow | **Source.** `DisplaySettings` provides fixed Linear/ACES-filmic tone mapping; export has fixed color spaces and metadata. There is no OCIO configuration/display/view model to expose in project or display settings | Select a configuration, working space and display/view transform; retain them; distinguish color channels from data maps through painting, preview and export |
 
@@ -70,9 +70,9 @@ that closes it back onto the bar; the float is saved with the UI state.
   (off by default; it adds `usdAsset` to the last texture set's export, which writes `<mesh>.usd`
   with materials that refer to the exported textures; greyed in the browser), *Export shaders
   parameters* greyed, *Include all*, *Save settings* and "N textures selected for export").
-  *Export MaterialX* beside them is a TextureCraft addition: it adds `materialX: true` to the
+  *Export MaterialX* beside them is a GenTexture addition: it adds `materialX: true` to the
   export. The prompt's *With displacement/tessellation* choice and *Apply triangulation* are greyed
-  (TextureCraft exports the mesh as it is, triangulated). *Recompute vertex normals* works and sits under
+  (GenTexture exports the mesh as it is, triangulated). *Recompute vertex normals* works and sits under
   *Without displacement/tessellation*, off by default: it writes smooth area-weighted normals to the
   exported copy only.
 - **Window menu:** Views lists *Renderer Settings* (a panel of its own: the tracer in use, the
@@ -83,7 +83,7 @@ that closes it back onto the bar; the float is saved with the UI state.
   *Plugins* (greyed, unchecked, there is no plugin bar) and *Tools* (the tool shelf). *Save UI
   Layout* has *Painting mode*, *Rendering mode* and *Baking mode*; each writes a JSON layout file
   with that mode's panels (Rendering uses the painting dock). *Load UI Layout* asks "Select a UI
-  layout file." with TextureCraft's own filter name "UI layout". *Hide UI* shows its check mark.
+  layout file." with GenTexture's own filter name "UI layout". *Hide UI* shows its check mark.
   Views are greyed per mode as measured (Rendering enables Display Settings, Log, Renderer
   Settings, Shader settings and Texture Set List; Baking greys Assets, Export, Layers, Properties,
   Renderer Settings, Shader settings and Texture Set Settings). Rendering shares the painting dock,
@@ -93,13 +93,13 @@ that closes it back onto the bar; the float is saved with the UI state.
   confirmation, the template shows up in New project at once), *Save and reduce file size*
   (greyed, "Not available yet") and *Save as copy...*. The New project list reads "Default
   (OpenPBR)", then the other built-ins with " (starter_assets)", then the user's with
-  " (your_assets)"; the tooltip lists the settings TextureCraft templates apply; the list opens on the template of the
-  last created project. Deviations: the built-in templates are TextureCraft's own four (the
+  " (your_assets)"; the tooltip lists the settings GenTexture templates apply; the list opens on the template of the
+  last created project. Deviations: the built-in templates are GenTexture's own four (the
   reference's 26 starter templates are not in the measured data), the default template is
-  TextureCraft's "PBR - Metallic Roughness" shown under the reference name, and the template is
+  GenTexture's "PBR - Metallic Roughness" shown under the reference name, and the template is
   saved as JSON at the chosen path. The file name becomes the template name. Files saved outside
   the user templates folder appear in the current session only.
-- **Log:** *GENERAL* and *ASSETS* tabs. Every entry has a source (the reference tags "Library agent" and "MapExporter" are used for library and texture-export entries, TextureCraft's own names elsewhere), a level and a message; the
+- **Log:** *GENERAL* and *ASSETS* tabs. Every entry has a source (the reference tags "Library agent" and "MapExporter" are used for library and texture-export entries, GenTexture's own names elsewhere), a level and a message; the
   lines read `[Source] message` with no time stamp, light grey for info, yellow-orange for
   warnings and red for errors. Entries with the source `Library agent` (resources, templates, presets,
   PBR and MaterialX imports) go under ASSETS; the status bar still shows the latest message of
@@ -121,7 +121,7 @@ that closes it back onto the bar; the float is saved with the UI state.
   only while *Shadows* is on) and Camera settings (*Preset* and *Restore* work on the saved cameras). The whole
   Environment section is greyed while a mesh map shows. Opacity and Blur are stored as fractions
   (the commands keep 0 to 1). Post effects, Render settings (temporal anti-aliasing) and
-  Visualization settings (the mesh wireframe, the unlit switch) keep TextureCraft's own controls; the
+  Visualization settings (the mesh wireframe, the unlit switch) keep GenTexture's own controls; the
   reference's other rows of those tabs are not copied. Colour management stays greyed.
 - **Settings > General > Background color:** two colour buttons (top and bottom) with an
   eyedropper each, default #242425 at both ends; the plain background of the app's 3D and 2D views and
@@ -136,7 +136,7 @@ that closes it back onto the bar; the float is saved with the UI state.
   channels read *Base metalness* and *Specular roughness* in this combo only. C and Shift+C visit
   *Normal+height+mesh* too. *Display solo view without lighting (unlit)* sits in Display Settings
   (Visualization settings) and is on by default; off shades Base color, Metallic, Roughness, Normal and
-  Height on a lit neutral material in the 3D view (the other channels stay flat). TextureCraft's
+  Height on a lit neutral material in the 3D view (the other channels stay flat). GenTexture's
   *UV checker* stays, under *Lighting*. Bake mode keeps its own list (*Neutral Material*, *Material*, then *Mesh map: X*, no titles).
   The default query lists every image; other words narrow
   the list by name.
@@ -144,7 +144,7 @@ that closes it back onto the bar; the float is saved with the UI state.
   button opens the shader choice with the reference's search (*u:shader*) and its 17 entries as
   the screenshot shows them, names cut short included. Only *open-pbr* works. Shader parameters
   (Base Surface, Specular, Transmission, Subsurface) and Displacement & tessellation (Enable,
-  Displacement, Tessellation, *Restore defaults*) follow the reference; rows TextureCraft cannot
+  Displacement, Tessellation, *Restore defaults*) follow the reference; rows GenTexture cannot
   drive are greyed. Its own Metallic Roughness / Specular Glossiness model choice, Scatter color and
   Parallax occlusion stay in the fitting sections. *Quality*, *Horizon fade* and the cut-off
   "Enable d..." row are hidden in the reference screenshot and are left out.
@@ -156,7 +156,7 @@ that closes it back onto the bar; the float is saved with the UI state.
 | UI-12 | Generator depth and property coverage | **UI + source.** The picker contains seven kinds. Switching to Position, changing Global balance and duplicating the effect worked. Shared global adjustments, resolution and input slots already exist; that does not establish the richer generator/control inventory in [#374](https://github.com/storytold/texturecraft/issues/374) | Audit each generator's inputs, micro-detail behavior and controls against the reference; do not count seven shared implementations as equivalent to its whole catalog |
 | UI-13 | Narrow workspace readability | **UI.** At 1280 × 800 the app rendered, both views stayed visible and the toolbar exposed scroll arrows. Layer names/types became heavily truncated, the layer toolbar wrapped, and Properties needed scrolling. This was not an input-failure or docking-persistence test | Repeat the editing tasks at smaller sizes, widen/rearrange panels, check full-name tooltips and keyboard access, and retain the layout after restart. Since then: the Layers toolbar stays on one row at 1280 × 800 (its channel box shrinks), and a cut-short layer name or type shows in full on hover. Properties scrolling and restart persistence are unchanged |
 | UI-14 | Assets panel filters | **UI + source.** The type dropdown lists the reference entries in its order, Fonts and Show all included. Saved searches and Filter by path are separate scrollable panes with a divider that supports pointer and keyboard resizing and saves its position with the UI state ([#640](https://github.com/storytold/texturecraft/issues/640)). Fonts, the built-in saved searches Favorites, 3D Assets and Flattened layers, and the System fonts and User fonts libraries are listed but greyed with "Not available yet" | Give fonts, favorites, 3D assets and flattened layers real assets, then enable those rows and check that each one filters the grid |
-| UI-15 | Edit > Settings ([#637](https://github.com/storytold/texturecraft/issues/637)) | **Source + headless UI tests.** The window has the reference's General, Shortcuts and Libraries pages with OK and Cancel, and the General sections in its order (no Privacy section: TextureCraft sends no usage data). Language (Default (System Language) by default and after a reset), the camera rotation, zoom and wheel speeds with Inverse direction, Show world axes (the 3D view's X, Y and Z corner), the Shortcuts page and adding or removing library locations work. Enable GPU raytracing defaults to on when the native bake adapter supports its compute shaders. Unsupported hardware and the browser show it off and disabled ([#823](https://github.com/storytold/texturecraft/issues/823)). Show keyboard helper (on), Only display the selected material when painting (off), Save preprocessed scene files (on) are editable preferences saved for future use. The Local cache directory holds the `work` folder where cooked material maps and packages for MaterialCraft go instead of the system's temporary folder. R restores the default per-user cache path or the Nightly profile cache path. Enable live preview baking process (on) controls the automatic Bake mode map preview when the panel's Map Preview switch is also on. Viewport Scaling opens but lists only Auto, so there is nothing to change. Default UV scale for materials, simplified thumbnails, the preview shader, the Files cache directory and sparse virtual texture are shown disabled with "Not available yet". There is no IRAY HARDWARE section. A location's Default choice is fixed to your_assets. The Shortcuts page has the sections Actions, Mouse shortcuts and Modifiers shortcuts and a Reset all to default button; Delete clears a binding; a shared shortcut shows a warning naming the other action, a warning on the page icon and the footer "One or several errors have been found in Shortcuts settings", and OK stays disabled until it is gone (the mouse and modifier rows are shown disabled, the viewports read those gestures from code). The shortcut list uses the reference's action names, order and default keys ("Open project", "Save as project", "Switch to baking mode" F8, "Switch to edition mode" F9, "Camera projection: Perspective view" F5, "Show entire mesh/path", "Select next camera" `>`, "Select previous camera" `<`, "Viewers layout: 3D/2D" F1 to "Viewers layout: Swap 3D/2D" F4 and so on); Quit keeps Ctrl+Q and the menus keep their own texts. "Show mesh wireframe" is a new bindable command without a key; "Pause Engine Computation" (Shift+Esc) and "Toggle animation" (Space) are listed disabled with "Not available yet". Seven unavailable transform and warp actions follow "Export Textures...". Their example keys can still be bound to working commands. The window reopens on the page it was closed on. With a project open the Libraries page hides the add row and shows "Library locations can't be added/removed when a project is opened."; the default library's "−" says "Cannot remove the default library.". "GPU raytracing not available for your hardware." shows under Baking options when GPU baking is unavailable. The reference's TEMPORARY FILES section is called FILES and also holds the Data folder. Stable installations can edit the path. Nightly shows the fixed profile path. TextureCraft's own settings follow the reference sections: RESOURCES (Max CPU threads for work, default every thread, and Cores kept for the UI as sliders in steps of 1 with the core count beside them, Max RAM for file work as a 0-100% slider; the kept cores apply to saving, export, imports, baking and previews, the RAM share to saving and imports, Max project size on open, Undo history steps (200 by default, 0 keeps every step), Recent projects limit) and AUTOSAVE. Local cache budget (in MB) is Auto by default: the rebuildable caches (generator fields, curvature and micro details, the layers below the painted one, path tiles, projector depth views and layer thumbnails) share one count and keep their maps while the system has memory to spare; when it gets tight or they pass Max RAM for file work's share, the least recently used maps of any cache go first. A number caps them in MB as well; − halves it (back to Auto below 1 MB) and + doubles it. There is no appearance, viewport, folders or analytics section: the viewport texture resolution (Full, Half, Quarter) is in Display Settings › Render settings, and interface scale, brightness, accent color and the system title bar stay in the saved settings and `ui.set` | Run the window in the native app; wire each disabled control as its function lands |
+| UI-15 | Edit > Settings ([#637](https://github.com/storytold/texturecraft/issues/637)) | **Source + headless UI tests.** The window has the reference's General, Shortcuts and Libraries pages with OK and Cancel, and the General sections in its order (no Privacy section: GenTexture sends no usage data). Language (Default (System Language) by default and after a reset), the camera rotation, zoom and wheel speeds with Inverse direction, Show world axes (the 3D view's X, Y and Z corner), the Shortcuts page and adding or removing library locations work. Enable GPU raytracing defaults to on when the native bake adapter supports its compute shaders. Unsupported hardware and the browser show it off and disabled ([#823](https://github.com/storytold/texturecraft/issues/823)). Show keyboard helper (on), Only display the selected material when painting (off), Save preprocessed scene files (on) are editable preferences saved for future use. The Local cache directory holds the `work` folder where cooked material maps and packages for MaterialCraft go instead of the system's temporary folder. R restores the default per-user cache path or the Nightly profile cache path. Enable live preview baking process (on) controls the automatic Bake mode map preview when the panel's Map Preview switch is also on. Viewport Scaling opens but lists only Auto, so there is nothing to change. Default UV scale for materials, simplified thumbnails, the preview shader, the Files cache directory and sparse virtual texture are shown disabled with "Not available yet". There is no IRAY HARDWARE section. A location's Default choice is fixed to your_assets. The Shortcuts page has the sections Actions, Mouse shortcuts and Modifiers shortcuts and a Reset all to default button; Delete clears a binding; a shared shortcut shows a warning naming the other action, a warning on the page icon and the footer "One or several errors have been found in Shortcuts settings", and OK stays disabled until it is gone (the mouse and modifier rows are shown disabled, the viewports read those gestures from code). The shortcut list uses the reference's action names, order and default keys ("Open project", "Save as project", "Switch to baking mode" F8, "Switch to edition mode" F9, "Camera projection: Perspective view" F5, "Show entire mesh/path", "Select next camera" `>`, "Select previous camera" `<`, "Viewers layout: 3D/2D" F1 to "Viewers layout: Swap 3D/2D" F4 and so on); Quit keeps Ctrl+Q and the menus keep their own texts. "Show mesh wireframe" is a new bindable command without a key; "Pause Engine Computation" (Shift+Esc) and "Toggle animation" (Space) are listed disabled with "Not available yet". Seven unavailable transform and warp actions follow "Export Textures...". Their example keys can still be bound to working commands. The window reopens on the page it was closed on. With a project open the Libraries page hides the add row and shows "Library locations can't be added/removed when a project is opened."; the default library's "−" says "Cannot remove the default library.". "GPU raytracing not available for your hardware." shows under Baking options when GPU baking is unavailable. The reference's TEMPORARY FILES section is called FILES and also holds the Data folder. Stable installations can edit the path. Nightly shows the fixed profile path. GenTexture's own settings follow the reference sections: RESOURCES (Max CPU threads for work, default every thread, and Cores kept for the UI as sliders in steps of 1 with the core count beside them, Max RAM for file work as a 0-100% slider; the kept cores apply to saving, export, imports, baking and previews, the RAM share to saving and imports, Max project size on open, Undo history steps (200 by default, 0 keeps every step), Recent projects limit) and AUTOSAVE. Local cache budget (in MB) is Auto by default: the rebuildable caches (generator fields, curvature and micro details, the layers below the painted one, path tiles, projector depth views and layer thumbnails) share one count and keep their maps while the system has memory to spare; when it gets tight or they pass Max RAM for file work's share, the least recently used maps of any cache go first. A number caps them in MB as well; − halves it (back to Auto below 1 MB) and + doubles it. There is no appearance, viewport, folders or analytics section: the viewport texture resolution (Full, Half, Quarter) is in Display Settings › Render settings, and interface scale, brightness, accent color and the system title bar stay in the saved settings and `ui.set` | Run the window in the native app; wire each disabled control as its function lands |
 
 Bake workflow (issue [#651](https://github.com/storytold/texturecraft/issues/651)): Mesh Map Bakers
 has a Presets menu (save, load, delete named bake settings; Apply to All Texture Sets) and a finished
@@ -199,7 +199,7 @@ list, not a feature-completion denominator.
 | F17 GPU bake | Commands, earlier pass | Pass | All ten maps at 128 px / 16 rays completed; result identified the GTX 1080 GPU tracer. This does not prove that the UI bake used that path |
 | F18 High-to-low transfer | CLI | Pass within scope | A two-triangle plane received normal and height from a separate 1,152-triangle analytic surface at 128 px on the CPU. Both maps varied; this was not a reference comparison or absolute-height calibration |
 | F19 UDIM sizes and packed channels | CLI | Pass | Tiles 1001/1002 exported at 128/256 px respectively. Both packed ORM maps sampled RGB (255,153,51), matching AO 1, roughness 0.6 and metallic 0.2 |
-| F20 Scene/material interchange | Commands, earlier pass | Pass within scope | Textured GLB and USDA reopened in TextureCraft with the original geometry/material; OpenPBR MaterialX XML parsed and referenced exported maps. External consumers/renderers remain unchecked |
+| F20 Scene/material interchange | Commands, earlier pass | Pass within scope | Textured GLB and USDA reopened in GenTexture with the original geometry/material; OpenPBR MaterialX XML parsed and referenced exported maps. External consumers/renderers remain unchecked |
 
 F18 used an original surface over x,z ∈ [-1,1], with height
 `y = 0.06 + 0.1 * exp(-6 * (x*x + z*z))`, a 24 × 24 quad grid, matching UVs and frontal/rear
@@ -285,7 +285,7 @@ that numbers hide once a tile is under 40 points on screen.
   list has the reference's menu (*Check all*, *Uncheck all*, *Invert all*); *General Export
   Parameters* has its reset button ("Restore the default export parameters"). *Output directory*
   is a button showing the path (it opens the folder picker) with an *R* button ("Reset to
-  default"). The template list starts with the reference's first group (TextureCraft has
+  default"). The template list starts with the reference's first group (GenTexture has
   "Document channels + Normal + AO (No Alpha)", the new name of its default template, and "glTF
   PBR Metal Roughness"; the others are greyed with "Not available yet"; one entry names another
   vendor's product and is left out), then a separator ("Some templates in this list are unavailable") and every other template sorted by name. File type lists "Based on output
@@ -315,7 +315,7 @@ that numbers hide once a tile is under 40 points on screen.
   again. The patterns are cut after 26 characters (the reference cuts by pixel width).
 - **File types** ([#672](https://github.com/storytold/texturecraft/issues/672)): File type
   lists bmp, jpeg, jng, pgm, png, targa, tiff, hdr, exr, j2k, jp2, webp, psd and sbsar; j2k, jp2
-  and sbsar are greyed with "Not available yet" (TextureCraft has no writer for them). The bit
+  and sbsar are greyed with "Not available yet" (GenTexture has no writer for them). The bit
   depth list follows the type: "8 bits" and "8 bits + dithering" for integer formats, "16 bits" for pgm,
   png, psd and tiff, "32f bits" for tiff and hdr (hdr only that, greyed), "16f bits" and "32f
   bits" for exr; empty and greyed for "Based on output template". Padding adds "Dilation +
@@ -350,7 +350,7 @@ that numbers hide once a tile is under 40 points on screen.
   R+G+B+A on the same row, and a footer with drag-and-drop guidance and the number of output
   maps. Each output map is one row: a drag grip (drag it onto another row to move the map), the
   file name, "$" ("Insert a variable": $project,
-  $mesh, $textureSet, $udim, $uvTileName greyed, $colorSpace, then TextureCraft's $channel), the
+  $mesh, $textureSet, $udim, $uvTileName greyed, $colorSpace, then GenTexture's $channel), the
   channel swatches (Gr, RGB or R, G, B, then A), the file format ("File format") and bit depth
   ("Bit depth"; "8 bits + dithering" greyed, templates do not keep it) lists, duplicate and "×".
   Create names new rows "Gray", "RGB" and "RGBA" after "$mesh_$textureSet_", so the
@@ -360,14 +360,14 @@ that numbers hide once a tile is under 40 points on screen.
   "<map>, <part>", e.g. "Base color, red channel" or "Metallic, gray value". Dropping a map on a
   swatch asks "Which part of <map>?": a gray map offers *Gray value* and *Alpha channel*, a colour map
   *Gray value*, *Red channel*, *Green channel*, *Blue channel* and *Alpha channel*, on the RGB swatch first *Red, green and blue*; Escape assigns
-  nothing. TextureCraft cannot read a map's gray or alpha yet, so those choices are greyed. A
+  nothing. GenTexture cannot read a map's gray or alpha yet, so those choices are greyed. A
   click on a swatch offers *Clear channel*, on RGB, R, G and B also *Separate R, G and B*; R, G
   and B that read different maps or are inverted differently cannot be joined (the item is greyed). The right side has the
   *Input maps* pane in the OpenPBR parameter groups (Base ... Geometry, then Other for
-  TextureCraft's channels outside OpenPBR), each map TextureCraft has under its own name,
+  GenTexture's channels outside OpenPBR), each map GenTexture has under its own name,
   and a pane with *Mesh maps* above *Converted maps* (highlighted). Maps the selected template
-  uses get a square in their swatch's colour. OpenPBR inputs TextureCraft has no channel for
-  are greyed and cannot be dragged; *Converted maps* lists the maps TextureCraft computes. TextureCraft keeps
+  uses get a square in their swatch's colour. OpenPBR inputs GenTexture has no channel for
+  are greyed and cannot be dragged; *Converted maps* lists the maps GenTexture computes. GenTexture keeps
   some things the reference does not have, out of the way: Import and Export of template files
   at the end of a preset's right-click menu and in a *Template actions* button (three dots, left of
   copy on the *Presets* row) that the keyboard reaches, with Import focused when it opens; a swatch's right-click menu with Invert (an inverted

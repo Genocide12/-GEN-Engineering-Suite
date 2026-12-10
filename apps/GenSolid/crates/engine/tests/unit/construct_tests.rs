@@ -4,8 +4,8 @@
 use cad_geom::det::DetMath;
 use cad_values::{Plane, Vec3};
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
 
 use crate::Session;
 use crate::view::{construction_axes, construction_planes, construction_points};
@@ -88,7 +88,7 @@ fn redefining_a_construction_plane_keeps_its_existing_name() {
     run(&mut s, "edit.undo", json!({}));
     assert!(near(plane(&s, "Mid").origin, Vec3::new(0.0, 0.0, 10.0)));
     run(&mut s, "edit.redo", json!({}));
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     reopened.refresh();
     assert_eq!(reopened.doc.feature(id).unwrap().name, "Mid");
     assert!(near(plane(&reopened, "Mid").origin, Vec3::new(0.0, 0.0, 20.0)));
@@ -264,7 +264,7 @@ fn plane_through_axis_and_point_follows_renamed_sources_edits_undo_and_reopen() 
     run(&mut s, "edit.undo", json!({}));
     assert!(parallel(plane(&s, "Fence").normal(), Vec3::Y));
     run(&mut s, "edit.redo", json!({}));
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::session_new(reopened);
     cold.refresh();
     assert!(cold.model.results.iter().all(|r| r.error.is_none()), "{:?}", cold.model.results);
@@ -350,7 +350,7 @@ fn plane_through_point_square_to_line_follows_renamed_sources_edits_undo_and_reo
     assert!(on_plane(&pl, Vec3::new(15.0, 6.0, 7.0)), "undo puts the point back");
     assert!(!on_plane(&pl, Vec3::new(5.0, 16.0, 17.0)), "undo puts the plane back too");
     run(&mut s, "edit.redo", json!({}));
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::session_new(reopened);
     cold.refresh();
     assert!(cold.model.results.iter().all(|r| r.error.is_none()), "{:?}", cold.model.results);
@@ -490,7 +490,7 @@ fn axis_through_an_edge() {
 /// belongs under (`picked_axis_refs`), which is what Edit Feature fills the command's form from.
 #[test]
 fn every_axis_kind_reports_its_command_and_reference_parameters() {
-    use solidcraft_doc::construct::{AxisDef, GeoRef};
+    use gensolid_doc::construct::{AxisDef, GeoRef};
     let mut s = part();
     for (command, params) in [
         ("construct.axis.through_cylinder", json!({"face": {"face": [65, 0, 5]}})),
@@ -500,7 +500,7 @@ fn every_axis_kind_reports_its_command_and_reference_parameters() {
         ("construct.axis.edge", json!({"edge": {"edge": [20, 0, 0]}})),
     ] {
         let id = run(&mut s, command, params)["feature"].as_u64().unwrap();
-        let solidcraft_doc::FeatureKind::ConstructionAxis { def } = &s.doc.feature(id).unwrap().kind else {
+        let gensolid_doc::FeatureKind::ConstructionAxis { def } = &s.doc.feature(id).unwrap().kind else {
             panic!("{command}: not a construction axis");
         };
         let (found, refs) = crate::cmd::picked_axis_refs(def);
@@ -519,7 +519,7 @@ fn every_axis_kind_reports_its_command_and_reference_parameters() {
 
 #[test]
 fn every_point_kind_reports_its_command_and_reference_parameters() {
-    use solidcraft_doc::construct::{GeoRef, PointDef};
+    use gensolid_doc::construct::{GeoRef, PointDef};
     let mut s = part();
     for (command, params) in [
         ("construct.point.vertex", json!({"point": {"vertex": [39, 29, 19]}})),
@@ -530,7 +530,7 @@ fn every_point_kind_reports_its_command_and_reference_parameters() {
         ("construct.point.average", json!({"points": [{"vertex": [0.5, 0.5, 0.5]}, {"point": [30, 30, 30]}, {"vertex": [39, 29, 19]}]})),
     ] {
         let id = run(&mut s, command, params)["feature"].as_u64().unwrap();
-        let solidcraft_doc::FeatureKind::ConstructionPoint { def } = &s.doc.feature(id).unwrap().kind else {
+        let gensolid_doc::FeatureKind::ConstructionPoint { def } = &s.doc.feature(id).unwrap().kind else {
             panic!("{command}: not a construction point");
         };
         let (found, refs) = crate::cmd::picked_point_refs(def).unwrap();
@@ -549,7 +549,7 @@ fn every_point_kind_reports_its_command_and_reference_parameters() {
     }
     // A point along a path has its own form, with its position.
     let along = run(&mut s, "construct.point.along_path", json!({"path": {"edge": [20, 0, 0]}, "t": 0.25}))["feature"].as_u64().unwrap();
-    let solidcraft_doc::FeatureKind::ConstructionPoint { def } = &s.doc.feature(along).unwrap().kind else { panic!("not a point") };
+    let gensolid_doc::FeatureKind::ConstructionPoint { def } = &s.doc.feature(along).unwrap().kind else { panic!("not a point") };
     assert!(crate::cmd::picked_point_refs(def).is_none());
 }
 
@@ -626,7 +626,7 @@ fn a_vertex_is_where_every_named_edge_ends() {
     let state = s.model.state();
     let b = state.body("Box").unwrap_or_else(|| panic!("no Box"));
     let at = [Vec3::new(20.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 10.0), Vec3::new(40.0, 0.0, 10.0)];
-    let edges = solidcraft_doc::naming::edge_names_at(b, &at);
+    let edges = gensolid_doc::naming::edge_names_at(b, &at);
     assert!(edges.iter().all(|n| !n.is_empty()), "{edges:?}");
     run(&mut s, "construct.point.vertex", json!({"point": {"type": "vertex", "at": [0, 0, 20], "edges": edges}, "name": "P"}));
     assert!(near(point(&s, "P"), Vec3::new(0.0, 0.0, 20.0)), "{:?}", point(&s, "P"));
@@ -1025,7 +1025,7 @@ fn along_path_with_chain_runs_around_a_projected_rim() {
     assert!(parallel(p.normal(), Vec3::X) && on_plane(&p, half), "{p:?}");
     // The dialog lights up the whole loop.
     let state = s.model.state();
-    assert_eq!(solidcraft_doc::construct::along_path_sketch_chain(&state, sketch, &front).len(), 8);
+    assert_eq!(gensolid_doc::construct::along_path_sketch_chain(&state, sketch, &front).len(), 8);
 }
 
 #[test]
@@ -1051,7 +1051,7 @@ fn along_path_with_chain_runs_along_drawn_sketch_curves_either_way_round() {
     assert!(parallel(p.normal(), Vec3::X) && on_plane(&p, Vec3::new(22.5, 5.0, 0.0)), "{p:?}");
     // The dialog lights up both lines, not the one round the corner.
     let state = s.model.state();
-    assert_eq!(solidcraft_doc::construct::along_path_sketch_chain(&state, sketch, &first).len(), 2);
+    assert_eq!(gensolid_doc::construct::along_path_sketch_chain(&state, sketch, &first).len(), 2);
 }
 
 #[test]
@@ -1224,7 +1224,7 @@ fn construction_on_a_3d_wire_ignores_its_sketch_plane_and_follows_edits() {
     let updated = plane(&s, "BridgePlane");
     assert!(near(updated.origin, Vec3::new(30.0, 27.5, 25.0)), "{updated:?}");
     assert!(parallel(updated.normal(), Vec3::new(40.0, 15.0, 30.0)));
-    let restored = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let restored = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::unit::session_with_doc(restored.into());
     cold.refresh();
     assert!(near(plane(&cold, "BridgePlane").origin, updated.origin));
@@ -1424,7 +1424,7 @@ fn ambiguous_plane_aliases_refuse_without_document_or_history_changes() {
         let cut = run(&mut s, "inspect.section", json!({"plane":id}));
         assert_eq!(cut["section"]["origin"], json!([0.0, 0.0, 19.05]));
         run(&mut s, "parameters.change", json!({"name":"height","expression":"25.4 mm"}));
-        let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let old = run(&mut reopened, "sketch.inspect", json!({"sketch":"Sketch1"}));
         assert_eq!(old["plane"]["origin"], json!([0.0, 0.0, 0.0]), "saved origin reference is not reinterpreted");
         let linked = run(&mut reopened, "sketch.inspect", json!({"sketch":"Sketch2"}));
@@ -1455,7 +1455,7 @@ fn disambiguated_top_plane_pocket_survives_undo_and_cold_reopen() {
     assert_eq!(s.doc.to_json(), before);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc.to_json(), saved);
-    let mut reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     let measured = run(&mut reopened, "inspect.measure", json!({}));
     assert!((measured["total"]["volume_mm3"].as_f64().unwrap() - expected).abs() < 1e-6, "{measured}");
 }
@@ -1565,7 +1565,7 @@ fn plane_at_angle_direction_only_projects_the_axis_and_pivots() {
 
     // Saved fields reopen and keep the pivot.
     let saved = s.doc.to_json();
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     assert!(near(plane(&reopened, "Pivoted").origin, Vec3::new(5.0, 0.0, 5.0)));
 }
 
@@ -1602,7 +1602,7 @@ fn plane_at_angle_axis_origin_expressions_follow_their_parameters() {
     run(&mut s, "parameters.change", json!({"name": "height", "expression": "8 mm"}));
     assert!(near(plane(&s, "Expr").origin, at_r20_h8), "{:?}", plane(&s, "Expr"));
     assert_eq!(saved(&s, "Expr"), json!(["r", "0 mm", "height"]));
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(near(plane(&reopened, "Expr").origin, at_r20_h8), "{:?}", plane(&reopened, "Expr"));
 }
 
@@ -1611,7 +1611,7 @@ fn plane_at_angle_axis_origin_expressions_follow_their_parameters() {
 /// without `direction_only`; an origin past 1e9 mm is still refused.
 #[test]
 fn plane_at_angle_far_numeric_axis_origin_of_an_older_design_rebuilds() {
-    use solidcraft_doc::{FeatureKind, PlaneRef};
+    use gensolid_doc::{FeatureKind, PlaneRef};
     let mut s = crate::session();
     let axis = |origin: Value| json!({"origin": origin, "dir": [1, 0, 0]});
     run(&mut s, "construct.plane.at_angle", json!({"base": "XY", "axis": axis(json!([5, 0, 0])), "angle": "90 deg", "name": "Far"}));
@@ -1626,10 +1626,10 @@ fn plane_at_angle_far_numeric_axis_origin_of_an_older_design_rebuilds() {
         let FeatureKind::ConstructionPlane { plane: PlaneRef::AtAngle { axis_origin, .. } } = &mut s.doc_mut().feature_mut(id).unwrap().kind else {
             panic!("{name} is not a Plane at Angle")
         };
-        *axis_origin = solidcraft_doc::point_expr(Vec3::new(1e9, 0.0, 0.0));
+        *axis_origin = gensolid_doc::point_expr(Vec3::new(1e9, 0.0, 0.0));
     }
     let saved = s.doc.to_json();
-    let reopened = crate::session_new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let reopened = crate::session_new(gensolid_doc::Document::from_json(&saved).unwrap());
     for name in ["Far", "FarDirection"] {
         let f = reopened.doc.features.iter().find(|f| f.name == name).unwrap_or_else(|| panic!("no {name}"));
         assert_eq!(serde_json::to_value(&f.kind).unwrap()["plane"]["axis_origin"], json!([1e9, 0.0, 0.0]), "{name}");
@@ -1684,14 +1684,14 @@ fn plane_at_angle_from_one_sketch_line_is_square_to_its_sketch_and_turns_about_i
     assert!(back.height(Vec3::new(0.0, 10.0, 0.0)).abs() < 1e-9 && back.height(Vec3::new(30.0, 10.0, 0.0)).abs() < 1e-9, "{back:?}");
     // Saved: a perpendicular plane through the line, square to the sketch's plane, turned about the line.
     let f = s.doc.find_feature("Turned").unwrap();
-    let solidcraft_doc::FeatureKind::ConstructionPlane { plane: solidcraft_doc::PlaneRef::AtAngle { base, line, .. } } = &f.kind else {
+    let gensolid_doc::FeatureKind::ConstructionPlane { plane: gensolid_doc::PlaneRef::AtAngle { base, line, .. } } = &f.kind else {
         panic!("{:?}", f.kind)
     };
-    use solidcraft_doc::construct::GeoRef;
+    use gensolid_doc::construct::GeoRef;
     let curve = GeoRef::SketchCurve { sketch, curve: "l".into() };
     assert_eq!(line.as_deref(), Some(&curve));
     assert!(
-        matches!(base.as_ref(), solidcraft_doc::PlaneRef::Perpendicular { plane, line } if **plane == GeoRef::SketchPlane { sketch } && **line == curve),
+        matches!(base.as_ref(), gensolid_doc::PlaneRef::Perpendicular { plane, line } if **plane == GeoRef::SketchPlane { sketch } && **line == curve),
         "{base:?}"
     );
 }
@@ -1722,7 +1722,7 @@ fn plane_at_angle_from_one_sketch_line_follows_the_line_its_sketch_undo_and_reop
     assert!(parallel(plane(&s, "P").normal(), Vec3::new(1.0, -1.0, 0.0)), "{:?}", plane(&s, "P"));
     run(&mut s, "edit.redo", json!({}));
     on_xz(&s);
-    let mut cold = crate::session_new(solidcraft_doc::format::read(&s.doc.to_json()).unwrap());
+    let mut cold = crate::session_new(gensolid_doc::format::read(&s.doc.to_json()).unwrap());
     cold.refresh();
     on_xz(&cold);
 }
@@ -1758,7 +1758,7 @@ fn plane_at_angle_from_one_sketch_line_follows_a_dimension_that_turns_the_line()
     run(&mut s, "parameters.change", json!({"name": "A", "expression": "60 deg"}));
     let turned = (Vec3::new(0.5, 0.866_025_4, 0.0), Vec3::new(-0.75, 0.433_012_7, 0.5));
     holds(&s, turned.0, turned.1);
-    let mut cold = crate::session_new(solidcraft_doc::format::read(&s.doc.to_json()).unwrap());
+    let mut cold = crate::session_new(gensolid_doc::format::read(&s.doc.to_json()).unwrap());
     cold.refresh();
     holds(&cold, turned.0, turned.1);
 }
@@ -1788,7 +1788,7 @@ fn feature_notes(s: &Session, id: u64) -> (Option<String>, Option<String>) {
 
 /// `a` and `b` within the same-point tolerance, 1e-6 mm.
 fn same_point(a: Vec3, b: Vec3) -> bool {
-    a.dist(b) < solidcraft_geom::LINEAR_TOL
+    a.dist(b) < gensolid_geom::LINEAR_TOL
 }
 
 /// A multi-turn angle builds the plane of its remainder after whole turns. Past a million degrees
@@ -1829,7 +1829,7 @@ fn plane_at_angle_past_a_million_degrees_builds_the_plane_of_its_remainder() {
 /// a value that is not a finite number is refused.
 #[test]
 fn plane_at_angle_too_large_to_be_exact_builds_as_before_and_warns() {
-    use solidcraft_doc::{Document, expr::Kind};
+    use gensolid_doc::{Document, expr::Kind};
     let mut s = crate::session();
     let vals = std::collections::BTreeMap::new();
     // About world Y through the origin, XY's x axis turns to (cos a, 0, -sin a) and y stays Y:
@@ -1966,7 +1966,7 @@ fn offset_plane_through_a_point_follows_the_point() {
     assert!(on_plane(&plane(&s, "Lid"), Vec3::new(1.0, 2.0, 50.0)), "{:?}", plane(&s, "Lid"));
     assert!(on_plane(&plane(&s, "Back"), Vec3::new(1.0, 30.0, 2.0)), "{:?}", plane(&s, "Back"));
     // Saved and opened again, the planes come back where they were.
-    let restored = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let restored = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::unit::session_with_doc(restored.into());
     cold.refresh();
     assert!(near(plane(&cold, "Lid").origin, plane(&s, "Lid").origin));
@@ -1977,7 +1977,7 @@ fn offset_plane_through_a_point_follows_the_point() {
 
 #[test]
 fn offset_plane_redefine_maps_world_geometry_into_its_owning_component() {
-    use solidcraft_doc::{FeatureKind, PlaneRef};
+    use gensolid_doc::{FeatureKind, PlaneRef};
     let mut s = crate::session();
     run(&mut s, "component.create", json!({"name":"Part","grounded":false}));
     run(&mut s, "occurrence.move", json!({"occurrence":"Part:1","translate":[20,30,40],"axis":[0,1,0],"angle":"90 deg"}));
@@ -2058,7 +2058,7 @@ fn a_construction_plane_keeps_the_size_it_is_given() {
     assert_eq!(s.doc.plane_extents.get(&id), Some(&[-5.0, -2.0, 45.0, 32.0]));
     assert_eq!(s.undo.len(), undo + 1);
     let saved = s.doc.to_json();
-    let back = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let back = gensolid_doc::Document::from_json(&saved).unwrap();
     assert_eq!(back.plane_extents.get(&id), Some(&[-5.0, -2.0, 45.0, 32.0]));
     assert!(near(plane(&s, "Lid").origin, Vec3::new(0.0, 0.0, 5.0)));
     for bad in [
@@ -2187,7 +2187,7 @@ fn move_carries_and_leaves_the_constructions_it_lists() {
         assert!(parallel(d, Vec3::Z) && on_line(o, d, Vec3::ZERO), "the pin axis stayed: {o:?} {d:?}");
     };
     check(&s);
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::session_new(reopened);
     cold.refresh();
     check(&cold);
@@ -2233,7 +2233,7 @@ fn a_carried_pole_follows_its_component_turning_as_a_cold_rebuild_does() {
     let errors: Vec<String> = s.model.results.iter().filter_map(|r| r.error.clone()).collect();
     assert!(errors.is_empty(), "{errors:?}");
     let (o, d) = axis(&s, "Pole");
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::session_new(reopened);
     cold.refresh();
     let (co, cd) = axis(&cold, "Pole");
@@ -2270,7 +2270,7 @@ fn a_carried_pole_unsuppressed_or_deleted_keeps_the_move_right() {
     run(&mut s, "timeline.suppress", json!({"feature": "Pole", "suppressed": false}));
     let (o, d) = axis(&s, "Pole");
     assert!(on_line(o, d, Vec3::new(40.0, 10.0, 0.0)), "the pole went with the block again: {o:?} {d:?}");
-    let reopened = solidcraft_doc::format::read(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::format::read(&s.doc.to_json()).unwrap();
     let mut cold = crate::session_new(reopened);
     cold.refresh();
     let (co, cd) = axis(&cold, "Pole");
@@ -2286,7 +2286,7 @@ fn a_carried_pole_unsuppressed_or_deleted_keeps_the_move_right() {
 /// component remaps `carry` to the pole copied with it.
 #[test]
 fn a_pasted_move_carries_its_own_copy_of_the_pole() {
-    use solidcraft_doc::FeatureKind;
+    use gensolid_doc::FeatureKind;
     let mut s = crate::session();
     let c = run(&mut s, "component.create", json!({"name": "Arm", "grounded": false}));
     let cid = c["component"].as_u64().unwrap();
@@ -2304,7 +2304,7 @@ fn a_pasted_move_carries_its_own_copy_of_the_pole() {
         FeatureKind::Move { carry, .. } => carry.clone(),
         _ => Vec::new(),
     };
-    assert_eq!(carry, vec![solidcraft_doc::FeatureId(poles[0].id)], "the copy carries its own pole");
+    assert_eq!(carry, vec![gensolid_doc::FeatureId(poles[0].id)], "the copy carries its own pole");
     let errors: Vec<String> = s.model.results.iter().filter_map(|r| r.error.clone()).collect();
     assert!(errors.is_empty(), "{errors:?}");
 }
@@ -2314,7 +2314,7 @@ fn a_pasted_move_carries_its_own_copy_of_the_pole() {
 /// gives it faces (Convert Mesh), and a pick in empty space keeps the plain message.
 #[test]
 fn plane_tangent_on_a_mesh_body_says_it_has_no_faces() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mesh-tangent-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-mesh-tangent-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cube.stl");
@@ -2337,7 +2337,7 @@ fn plane_tangent_on_a_mesh_body_says_it_has_no_faces() {
 /// picked point, with the facet's normal.
 #[test]
 fn plane_tangent_on_a_converted_mesh_facet() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mesh-converted-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-mesh-converted-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cyl.stl");
@@ -2381,20 +2381,20 @@ fn feature_named_like_a_datum_key_stays_reachable() {
     // The name resolves the feature, not a frozen line of the origin axis it is spelled like.
     run(&mut s, "construct.plane.perpendicular", json!({"plane": "XY", "line": {"axis": key}, "name": "P"}));
     let f = s.doc.features.iter().find(|f| f.name == "P").unwrap();
-    let solidcraft_doc::FeatureKind::ConstructionPlane { plane: solidcraft_doc::PlaneRef::Perpendicular { line, .. } } = &f.kind else {
+    let gensolid_doc::FeatureKind::ConstructionPlane { plane: gensolid_doc::PlaneRef::Perpendicular { line, .. } } = &f.kind else {
         panic!("{:?}", f.kind)
     };
-    let solidcraft_doc::construct::GeoRef::Axis { feature } = line.as_ref() else { panic!("{:?}", line) };
+    let gensolid_doc::construct::GeoRef::Axis { feature } = line.as_ref() else { panic!("{:?}", line) };
     assert_eq!(feature.0, s.doc.find_feature(&key).unwrap().id);
     // Without the feature the same pick is the component origin axis, saved as its datum: it
     // follows the placement instead of staying where it was picked.
     run(&mut s, "construct.plane.perpendicular", json!({"plane": "XY", "line": {"axis": crate::origins::key(&[child], "Y")}, "name": "Q"}));
     let f = s.doc.features.iter().find(|f| f.name == "Q").unwrap();
-    let solidcraft_doc::FeatureKind::ConstructionPlane { plane: solidcraft_doc::PlaneRef::Perpendicular { line, .. } } = &f.kind else {
+    let gensolid_doc::FeatureKind::ConstructionPlane { plane: gensolid_doc::PlaneRef::Perpendicular { line, .. } } = &f.kind else {
         panic!("{:?}", f.kind)
     };
-    let solidcraft_doc::construct::GeoRef::Datum { datum } = line.as_ref() else { panic!("{:?}", line) };
-    assert_eq!(datum.item, solidcraft_doc::construct::DatumItem::Y);
+    let gensolid_doc::construct::GeoRef::Datum { datum } = line.as_ref() else { panic!("{:?}", line) };
+    assert_eq!(datum.item, gensolid_doc::construct::DatumItem::Y);
     assert_eq!(datum.path, vec![child]);
 }
 

@@ -3,7 +3,7 @@
 //!
 //! `ci archive` builds every shard's tests with one cargo command, which shares one feature
 //! resolution and one compile of each dependency. Cargo would also compile the library test
-//! harnesses of vectorcraft-engine and vectorcraft-ui-egui at the same time, and each takes about
+//! harnesses of genvector-engine and genvector-ui-egui at the same time, and each takes about
 //! 13 and 10 GiB of memory to compile: more than the 16 GB hosted runner has. With [`LOCK_ENV`]
 //! set, the build's `RUSTC_WRAPPER` is xtask itself, and [`wrap`] runs each compile under a file
 //! lock: one of [`ALONE`]'s test harnesses takes it exclusively, every other compile shares it. So
@@ -24,7 +24,7 @@ pub const LOCK_ENV: &str = "XTASK_RUSTC_LOCK";
 const INNER_ENV: &str = "XTASK_RUSTC_INNER_WRAPPER";
 
 /// The crates (rustc's `--crate-name`) whose library test harness compiles alone.
-pub const ALONE: [&str; 2] = ["vectorcraft_engine", "vectorcraft_ui_egui"];
+pub const ALONE: [&str; 2] = ["genvector_engine", "genvector_ui_egui"];
 
 /// Sets `cmd`, a cargo command of `ci archive`, to run its compiles through [`wrap`] with the lock
 /// file `lock`; a `RUSTC_WRAPPER` already in the environment runs inside it.
@@ -108,14 +108,14 @@ mod tests {
 
     #[test]
     fn only_the_test_harness_of_a_large_crate_compiles_alone() {
-        assert!(alone(&args(&["--crate-name", "vectorcraft_engine", "--edition=2024", "--test", "src/lib.rs"])));
-        assert!(alone(&args(&["--crate-name", "vectorcraft_ui_egui", "--test", "src/lib.rs"])));
+        assert!(alone(&args(&["--crate-name", "genvector_engine", "--edition=2024", "--test", "src/lib.rs"])));
+        assert!(alone(&args(&["--crate-name", "genvector_ui_egui", "--test", "src/lib.rs"])));
         // The library itself, another crate's harness, and a crate whose name only starts the same.
-        assert!(!alone(&args(&["--crate-name", "vectorcraft_engine", "--crate-type", "lib", "src/lib.rs"])));
-        assert!(!alone(&args(&["--crate-name", "vectorcraft_text", "--test", "src/lib.rs"])));
-        assert!(!alone(&args(&["--crate-name", "vectorcraft_engine_extra", "--test", "src/lib.rs"])));
+        assert!(!alone(&args(&["--crate-name", "genvector_engine", "--crate-type", "lib", "src/lib.rs"])));
+        assert!(!alone(&args(&["--crate-name", "genvector_text", "--test", "src/lib.rs"])));
+        assert!(!alone(&args(&["--crate-name", "genvector_engine_extra", "--test", "src/lib.rs"])));
         // A crate's name elsewhere on the command line is not its `--crate-name`.
-        assert!(!alone(&args(&["--crate-name", "vectorcraft_text", "--cfg", "vectorcraft_engine", "--test"])));
+        assert!(!alone(&args(&["--crate-name", "genvector_text", "--cfg", "genvector_engine", "--test"])));
         assert_eq!(crate_name(&args(&["-vV"])), None);
     }
 

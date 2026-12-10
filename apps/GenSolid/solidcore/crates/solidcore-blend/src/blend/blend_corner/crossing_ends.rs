@@ -14,7 +14,7 @@
 //! chamfered in passes, no two edges of one pass meeting this way, build the same solid
 //! as the joint chamfer would: each End of a later pass is the single-edge End on an
 //! earlier pass's chamfer, the chamfer planes meeting along their common line (#17026,
-//! SolidCraft #16831; the boxes of `solidcore-ops/tests/blend_chamfer_corner.rs` match
+//! GenSolid #16831; the boxes of `solidcore-ops/tests/blend_chamfer_corner.rs` match
 //! the closed forms of their volumes in either order).
 //!
 //! Where the bands meet. Along `e`, from `V_i` towards `V_j` (unit `u`, length `L`), the

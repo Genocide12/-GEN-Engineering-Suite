@@ -1,7 +1,7 @@
 use crate::services::tess::EvaluateMesh as _;
 use cad_geom::det::DetMath;
 use solidcore_record::{Loop2, Plane, Region2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use super::*;
 use crate::{BoolOp, boolean, box_solid, cylinder, extrude, fillet, measure, revolve, sphere, step_export, torus};
@@ -233,7 +233,7 @@ fn seam_only_sphere_void_is_turned_inside_out() {
     assert!(rel(m.area, area) < 1e-3, "area {} vs {area}", m.area);
 }
 
-/// A block with a closed cavity, written as BREP_WITH_VOIDS. SolidCraft writes the void's
+/// A block with a closed cavity, written as BREP_WITH_VOIDS. GenSolid writes the void's
 /// shell facing into the cavity with ORIENTED_CLOSED_SHELL `.T.`; some exporters write the
 /// same faces with `.F.` (#3730), which turned the void inside out and added its volume. Either
 /// way the cavity is taken out.
@@ -379,7 +379,7 @@ fn a_torus_bounded_by_seam_edges_imports_as_a_whole_ring() {
     }
 }
 
-/// A torus (R 12, r 2) as SolidCraft 0.30.1 wrote it (#17930): two faces sharing one loop, a
+/// A torus (R 12, r 2) as GenSolid 0.30.1 wrote it (#17930): two faces sharing one loop, a
 /// patch a third of the way round and half way round the tube, and the rest of the torus round
 /// it, each on its own TOROIDAL_SURFACE, both as written. The rest runs clockwise round the
 /// patch: it is the outside of its loop, and was read as the patch turned over, both faces on
@@ -411,7 +411,7 @@ fn a_torus_written_as_a_patch_and_the_rest_round_it_imports_whole() {
 
 /// A 5 mm ball written as two faces on its sphere that share one loop off the sphere's axis
 /// (#15046): a cap beyond the circle x = 3 (radius 4 about +x) and the rest of the sphere round
-/// it, as some exporters write a ball (SolidCraft 0.30.1 re-exporting an inserted one among
+/// it, as some exporters write a ball (GenSolid 0.30.1 re-exporting an inserted one among
 /// them). The rest runs clockwise round the cap: it is the outside of its loop, and was read as
 /// the cap turned over, both faces on the cap, no mass, and the cap drawn twice. Also with the
 /// loop's senses the other way round (the face named Cap is then the outside), and with the rest
@@ -1301,7 +1301,7 @@ fn a_ball_with_holes_clear_of_its_seam_written_with_a_pole_vertex_loop_imports_w
     assert!(failed.is_empty(), "{failed:#?}");
 }
 
-/// A 30 × 30 × 10 block with a Ø14 hole through it, its top edge rounded at 1 mm, as SolidCraft
+/// A 30 × 30 × 10 block with a Ø14 hole through it, its top edge rounded at 1 mm, as GenSolid
 /// 0.30.1 wrote it after reading its own file (#17929): the round on a SURFACE_OF_REVOLUTION of
 /// a rational circle, which got no pcurves, so the block came in open. The round reads as a
 /// torus and the block is closed: the box less the hole, 9000 − 490π, less the round's corner,
@@ -1320,7 +1320,7 @@ fn a_round_on_a_revolved_rational_circle_imports_as_a_torus() {
     assert!(rel(m.volume, volume) < 1e-6, "volume {} vs {volume}", m.volume);
 }
 
-/// SolidCraft's export of a valid bent strip whose cuts leave edges 6.955e-5 mm long (#22579). The
+/// GenSolid's export of a valid bent strip whose cuts leave edges 6.955e-5 mm long (#22579). The
 /// file states the strip's largest tolerance, 9.17e-5 mm, so the part is read again at a quarter
 /// of its shortest edge, 1.739e-5 mm. One vertex lies 1.427e-5 mm off its line edge's end. The
 /// kernel keeps half of a record's tolerance as the vertex's zone, and SMLib's check passes a
@@ -1426,8 +1426,8 @@ fn a_closed_edge_off_its_curves_start_keeps_the_solids_volume() {
 #[test]
 #[ignore = "manual STEP import timing; run without concurrent builds"]
 fn benchmark_independent_step_solids() {
-    let count = solidcraft_geom::env::var("STEP_BENCH_COUNT").map(|s| s.parse::<usize>().unwrap().clamp(1, 512)).unwrap_or(48);
-    let kind = solidcraft_geom::env::var("STEP_BENCH_KIND").unwrap_or_else(|| "cylinder".into());
+    let count = gensolid_geom::env::var("STEP_BENCH_COUNT").map(|s| s.parse::<usize>().unwrap().clamp(1, 512)).unwrap_or(48);
+    let kind = gensolid_geom::env::var("STEP_BENCH_KIND").unwrap_or_else(|| "cylinder".into());
     let bodies: Vec<_> = (0..count)
         .map(|i| {
             let at = Vec3::new((i % 8) as f64 * 60.0, (i / 8) as f64 * 60.0, 0.0);
@@ -1439,7 +1439,7 @@ fn benchmark_independent_step_solids() {
         })
         .collect();
     let text = step_export(&bodies.iter().collect::<Vec<_>>(), "independent bodies").unwrap();
-    if let Ok(path) = solidcraft_geom::env::var("STEP_BENCH_FIXTURE").ok_or(()) {
+    if let Ok(path) = gensolid_geom::env::var("STEP_BENCH_FIXTURE").ok_or(()) {
         std::fs::write(path, &text).unwrap();
     }
     let start = std::time::Instant::now();
@@ -2094,7 +2094,7 @@ fn a_part_smlibs_check_fails_is_reported_at_import_by_name() {
     let body = &imp.bodies[0].body;
     assert!(body.smlib_refusal().is_none(), "SMLib takes the part");
     assert_eq!((body.face_count(), body.edge_count(), body.vertex_count()), (6, 13, 9), "the block's topology as the file writes it");
-    let check = body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+    let check = body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
     assert!(!check.is_valid(), "the check fails it");
     let summary = crate::validation::check_failure_of(&check).unwrap().to_string();
     let issue = imp.report.issues.iter().find(|i| i.kind == IssueKind::NeedsRepair).unwrap_or_else(|| panic!("{:?}", imp.warnings));
@@ -2111,7 +2111,7 @@ fn a_part_smlibs_check_fails_is_reported_at_import_by_name() {
     assert_eq!(clean.bodies.len(), 1, "{:?}", clean.warnings);
     let b = &clean.bodies[0].body;
     assert_eq!((b.face_count(), b.edge_count(), b.vertex_count()), (6, 13, 9), "the same topology with the edge on its face");
-    assert!(clean.bodies[0].body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap().is_valid());
+    assert!(clean.bodies[0].body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap().is_valid());
     assert!(clean.report.issues.iter().all(|i| i.kind != IssueKind::NeedsRepair), "{:?}", clean.warnings);
 }
 
@@ -2326,7 +2326,7 @@ fn checked_blocks() -> (Body, Body) {
 fn a_stopped_import_stops_in_the_check() {
     let (fails, _) = checked_blocks();
     let jobs = || vec![check_job(&fails, "Bloco", 1), check_job(&fails, "Bloco", 1)];
-    let stop = solidcraft_smlib::stop::Stop::new();
+    let stop = gensolid_smlib::stop::Stop::new();
     stop.stop();
     assert!(stop.within(|| jobs().iter().all(|j| matches!(checks::check(j), checks::Outcome::Stopped))), "the check stops with the work");
     assert_eq!(ImportChecks::start(jobs(), checks::Heals::default(), 2, Some(stop)).wait(), None, "checks stopped by the caller's token say so");
@@ -4266,10 +4266,10 @@ fn faces_with_too_many_bounds_are_refused() {
 
 /// Independent boxes as one STEP file (about 3 KB a box).
 /// Times making SMLib's body of a block with nine cavities read from STEP, keeping the file's
-/// order of its shells ([`solidcraft_smlib::Brep::from_record_enclosing_first`]) and, alternating,
-/// proving it again by casting rays ([`solidcraft_smlib::Brep::from_record`]). Run by hand, without
+/// order of its shells ([`gensolid_smlib::Brep::from_record_enclosing_first`]) and, alternating,
+/// proving it again by casting rays ([`gensolid_smlib::Brep::from_record`]). Run by hand, without
 /// other builds running:
-/// `cargo test -p solidcraft-kernel --profile ci benchmark_declared_void_order -- --ignored --nocapture`.
+/// `cargo test -p gensolid-kernel --profile ci benchmark_declared_void_order -- --ignored --nocapture`.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 #[ignore = "benchmark: run by hand"]
@@ -4278,15 +4278,15 @@ fn benchmark_declared_void_order() {
     let block = w.voided_block([0.0, 0.0], 10, [200, 8], [4, 0]);
     let text = w.file(&[block]);
     let ex = p21::parse(&text).unwrap();
-    let solid = solidcore_step::topology::read_solid_with(&ex, block, Units::default(), &solidcraft_smlib::pcurves::SmlibImportTrims).unwrap();
+    let solid = solidcore_step::topology::read_solid_with(&ex, block, Units::default(), &gensolid_smlib::pcurves::SmlibImportTrims).unwrap();
     assert!(solid.enclosing_shell_first);
     for run in 0..5 {
         for keep in if run % 2 == 0 { [true, false] } else { [false, true] } {
             let start = std::time::Instant::now();
             let body = if keep {
-                solidcraft_smlib::Brep::from_record_enclosing_first(&solid.brep, true)
+                gensolid_smlib::Brep::from_record_enclosing_first(&solid.brep, true)
             } else {
-                solidcraft_smlib::Brep::from_record(&solid.brep, true)
+                gensolid_smlib::Brep::from_record(&solid.brep, true)
             }
             .unwrap();
             let elapsed = start.elapsed();
@@ -4364,7 +4364,7 @@ fn a_spline_top_split_by_a_rational_edge_past_4096_points_imports_closed() {
 /// Times importing a block whose top is one B-spline surface of 4,400 x 2 control points (cubic
 /// along its length, a gentle wave; [`Synthetic::spline_lid_block`]), and prints its faces,
 /// volume and warnings. `SPLINE_LID_POLES` and `SPLINE_LID_DEGREE` change the net. Run by hand:
-/// `cargo test -p solidcraft-kernel --release --lib benchmark_spline_lid_block -- --ignored --nocapture`.
+/// `cargo test -p gensolid-kernel --release --lib benchmark_spline_lid_block -- --ignored --nocapture`.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 #[ignore = "benchmark: run by hand"]
@@ -4911,7 +4911,7 @@ fn step_conformance_parts_read_back_their_exact_shape() {
         assert_eq!(added, Some(seams), "{name}: {:?}", imp.warnings);
         assert_eq!(imp.bodies.len(), bodies, "{name}");
         let (mut v, mut n) = (0.0, 0);
-        let mut b = solidcraft_geom::Aabb3::EMPTY;
+        let mut b = gensolid_geom::Aabb3::EMPTY;
         for body in &imp.bodies {
             let m = measure(&body.body).unwrap_or_else(|e| panic!("{name}: {e}"));
             v += m.volume;
@@ -5287,7 +5287,7 @@ fn a_closed_spline_wall_with_a_curved_seam_keeps_all_faces() {
         assert_eq!(m.faces, 3);
         assert!(rel(m.volume, 100.0 * std::f64::consts::PI) < 1e-6, "{}", m.volume);
         assert_periodic_trim_domains_and_seams(&imp.bodies[0].body);
-        let check = imp.bodies[0].body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+        let check = imp.bodies[0].body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
         assert!(check.is_valid(), "start {start}: {check}");
     }
 }
@@ -5504,12 +5504,12 @@ fn a_tube_with_a_fitted_edge_across_its_closed_splines_start_reads_closed() {
         assert!(imp.bodies[0].closed, "first {first}");
         let m = measure(&imp.bodies[0].body).unwrap();
         assert!(rel(m.volume, volume) < 1e-9, "first {first}: volume {}, {volume} expected", m.volume);
-        let check = imp.bodies[0].body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+        let check = imp.bodies[0].body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
         assert!(check.is_valid(), "first {first}: {check}");
     }
 }
 
-/// The last wall of a circle of radius 5 swept along a 3D spline, as SolidCraft exports it, with its
+/// The last wall of a circle of radius 5 swept along a 3D spline, as GenSolid exports it, with its
 /// two caps (#21379; `tests/step-regressions/swept_tube_last_wall.step`). The wall is a spline closed
 /// round u whose seam edge is its first control column, on the knots' start. The seam, a nearly
 /// straight rational cubic, was read as a circle 8.6 km in radius lying about 4 µm off the wall, so
@@ -5541,7 +5541,7 @@ fn a_swept_tube_wall_with_its_seam_on_the_knots_start_reads_whole() {
         .collect();
     assert_eq!(ranges, vec![(Some((0.0, 1.0)), 1.0)]);
     assert_periodic_trim_domains_and_seams(&imp.bodies[0].body);
-    let check = imp.bodies[0].body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+    let check = imp.bodies[0].body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
     assert!(check.is_valid(), "{check}");
 }
 
@@ -5621,7 +5621,7 @@ fn assert_periodic_trim_domains_and_seams(body: &Body) {
 /// measured as the body of that record.
 pub(super) fn schema_4_volume(text: &str) -> f64 {
     let ex = solidcore_step::p21::parse(text).unwrap();
-    let r = solidcore_step::topology::read_solids_with(&ex, &solidcraft_smlib::pcurves::SmlibImportTrims);
+    let r = solidcore_step::topology::read_solids_with(&ex, &gensolid_smlib::pcurves::SmlibImportTrims);
     assert!(r.failures.is_empty() && r.solids.len() == 1, "{:?}", r.failures);
     measure(&Body::from_record(r.solids[0].brep.clone()).unwrap()).unwrap().volume
 }
@@ -5960,7 +5960,7 @@ fn a_file_whose_only_face_cannot_be_made_names_it_and_how_far_off() {
 }
 
 /// solidcore's step-brep read this Discord fillet operand (a reported part, its fillet the
-/// subject of #2595) as one closed solid; SolidCraft's reader does too, its spline faces trimmed
+/// subject of #2595) as one closed solid; GenSolid's reader does too, its spline faces trimmed
 /// by SMLib. Ported from step-brep's `tests/discord_fillet.rs`, with its fixture, now
 /// solidcore-step's.
 #[test]
@@ -7115,7 +7115,7 @@ fn an_unknown_ap242_edition_is_read_with_a_warning() {
     let body = box_solid(Vec3::ZERO, Vec3::new(10.0, 20.0, 30.0)).unwrap();
     let ours = step_export(&[&body], "edition").unwrap();
     let edition_1 = "{ 1 0 10303 442 1 1 4 }";
-    assert!(ours.contains(edition_1), "SolidCraft writes an AP242 identifier");
+    assert!(ours.contains(edition_1), "GenSolid writes an AP242 identifier");
     for (id, warned) in [(edition_1, false), ("{ 1 0 10303 442 7 1 4 }", false), ("{ 1 0 10303 442 9 1 4 }", true)] {
         let imp = step_import(&ours.replace(edition_1, id)).unwrap();
         assert_eq!(imp.bodies.len(), 1, "{id}: {:?}", imp.warnings);
@@ -7153,7 +7153,7 @@ fn a_solid_with_edges_shorter_than_the_stated_tolerance_is_read_at_its_own() {
     assert_eq!(imp.warnings, [note]);
     let body = &imp.bodies[0].body;
     assert_eq!(body.record().tolerance, 1e-3);
-    let report = body.smlib().unwrap().check(solidcraft_smlib::CheckLevel::All).unwrap();
+    let report = body.smlib().unwrap().check(gensolid_smlib::CheckLevel::All).unwrap();
     assert!(report.is_valid(), "{report}");
     let m = measure(body).unwrap();
     assert!(rel(m.volume, 0.4) < 1e-9, "volume {}", m.volume);
@@ -7515,7 +7515,7 @@ fn a_stopped_heal_changes_nothing() {
     let hair = hair_step_body(3e-4, 1e-3);
     let source = hair.record().clone();
     assert!(crate::validation::failing_check(&hair).unwrap().is_some());
-    let stop = solidcraft_smlib::stop::Stop::new();
+    let stop = gensolid_smlib::stop::Stop::new();
     stop.stop();
     assert_eq!(stop.within(|| crate::heal_tolerance_defects(&hair)).err(), Some(KernelError::Heal(crate::HealFailure::Stopped)));
     let part = Part { closed: true, file_faces: 8, face_origin: (0..8).collect(), refused: None, split_edges: 0, body: hair.clone() };
@@ -7596,7 +7596,7 @@ fn hair_step_with_a_lifted_corner() -> Body {
 #[test]
 fn the_heal_of_an_imported_part_reuses_the_imports_check_of_it() {
     const TEST: &str = "step_in::tests::the_heal_of_an_imported_part_reuses_the_imports_check_of_it";
-    const CHILD: &str = "SOLIDCRAFT_KERNEL_HEAL_REUSE_CHILD";
+    const CHILD: &str = "GENSOLID_KERNEL_HEAL_REUSE_CHILD";
     if std::env::var_os("NEXTEST_EXECUTION_MODE").is_none() && std::env::var_os(CHILD).is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", TEST, "--nocapture", "--test-threads=1"])
@@ -7628,12 +7628,12 @@ fn the_heal_of_an_imported_part_reuses_the_imports_check_of_it() {
     // keeps the part as it was.
     assert!(crate::tolerance_heal::heal_given_check(&part, Some(left)).unwrap().is_none());
 
-    solidcraft_profile::set_enabled(true);
+    gensolid_profile::set_enabled(true);
     for workers in [1, 2] {
         // The same part read again: a body keeps the check of its record once made (#3653), and
         // the checks above were made on `part`'s.
         let part = hair_step_with_a_lifted_corner();
-        let mark = solidcraft_profile::mark();
+        let mark = gensolid_profile::mark();
         let (issues, heals) = heal_run(&part, &[IDENTITY], workers);
         let rep = mark.report();
         let checks = rep.rows.iter().filter(|r| r.category == "solidcore" && r.name == "check").map(|r| r.count).sum::<u64>();
@@ -7700,7 +7700,7 @@ fn the_instance_a_part_is_read_at_never_decides_its_heal() {
 fn a_stopped_heal_at_a_stretched_placement_stops_the_import() {
     let stretch: M4 = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 3.0, 0.0], [100.0, 0.0, 0.0, 1.0]];
     let ring = torus(Vec3::new(0.0, 0.0, 0.0), 10.0, 2.0).unwrap();
-    let stop = solidcraft_smlib::stop::Stop::new();
+    let stop = gensolid_smlib::stop::Stop::new();
     stop.stop();
     for part in [ring, hair_step_body(3e-4, 1e-3)] {
         let (jobs, heals) = part_jobs(&part, &[stretch]);
@@ -7835,7 +7835,7 @@ fn a_token_stopped_after_the_heals_stops_the_run() {
     let hair = hair_step_body(3e-4, 1e-3);
     let (jobs, heals) = part_jobs(&hair, &[IDENTITY]);
     let outcomes = || vec![checks::Outcome::CouldNotRun("SMLib's check could not run".into())];
-    let stop = solidcraft_smlib::stop::Stop::new();
+    let stop = gensolid_smlib::stop::Stop::new();
     stop.stop();
     let run = stop.within(|| ImportChecks::ran(&jobs, outcomes(), &heals));
     assert!(run.stopped());
@@ -7867,7 +7867,7 @@ fn a_heal_stopped_with_one_worker_fails_the_import_uncached() {
     };
     let cached = |key: ImportKey| RECENT.lock().unwrap().iter().any(|r| r.key == key && r.import.strong_count() > 0);
     let (key, read) = reading("stopped heal, one worker");
-    let stop = solidcraft_smlib::stop::Stop::new();
+    let stop = gensolid_smlib::stop::Stop::new();
     stop.stop();
     let err = stop.within(|| read.finish_shared()).expect_err("the stopped heal stops the import");
     assert!(err.to_string().contains("cancelled"), "{err}");
@@ -9845,7 +9845,7 @@ fn hidden_bodies_and_reads_of_one_body_are_not_checked() {
 /// `with_same_surface`, and recognises the analytic cylinder and torus walls.
 #[test]
 fn rational_bspline_revolution_halves_merge_as_one_surface() {
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
     let build_step = |profile: [([f64; 2], f64); 3]| -> String {
         let mut lines = Vec::<String>::new();
         let add = |lines: &mut Vec<String>, s: String| -> usize {
@@ -10951,17 +10951,17 @@ fn step_import_header_metadata() {
     let text = product_with_metadata()
         .replace(
             "FILE_NAME('t','',(''),(''),'','hand','')",
-            "FILE_NAME('bracket.step','2026-12-03T10:00:00',('Jane Doe','Jan Kowalski'),('ACME','SolidCraft'),'2;1','hand','ACME-1')",
+            "FILE_NAME('bracket.step','2026-12-03T10:00:00',('Jane Doe','Jan Kowalski'),('ACME','GenSolid'),'2;1','hand','ACME-1')",
         )
         .replace("FILE_DESCRIPTION((''),'2;1')", "FILE_DESCRIPTION(('A bracket','for a rig'),'2;1')");
     let imp = step_import(&text).unwrap();
     assert_eq!(imp.file_name, "bracket.step");
     assert_eq!(imp.time_stamp, "2026-12-03T10:00:00");
     assert_eq!(imp.authors, ["Jane Doe", "Jan Kowalski"]);
-    assert_eq!(imp.organizations, ["ACME", "SolidCraft"]);
+    assert_eq!(imp.organizations, ["ACME", "GenSolid"]);
     assert_eq!(imp.authorization, "ACME-1");
     assert_eq!(imp.author, "Jane Doe; Jan Kowalski");
-    assert_eq!(imp.organization, "ACME; SolidCraft");
+    assert_eq!(imp.organization, "ACME; GenSolid");
     assert_eq!(imp.description, "A bracket for a rig");
 }
 

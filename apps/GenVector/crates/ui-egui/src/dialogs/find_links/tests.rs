@@ -1,22 +1,22 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use vectorcraft_engine::cmd::findfiles::Rules;
+use genvector_engine::cmd::findfiles::Rules;
 
 use super::super::missing_links::{MissingLinksDialog, drive};
 use super::*;
 
 /// A fresh temporary folder (canonical, as a search reports it).
 fn folder(tag: &str) -> PathBuf {
-    let dir = vectorcraft_testkit::temp_dir(&format!("find-links-{tag}"));
+    let dir = genvector_testkit::temp_dir(&format!("find-links-{tag}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    vectorcraft_engine::cmd::findfiles::plain(std::fs::canonicalize(&dir).unwrap())
+    genvector_engine::cmd::findfiles::plain(std::fs::canonicalize(&dir).unwrap())
 }
 
 /// An app that reads files, with a window dialog host, and whose searches may go anywhere in `root`,
 /// on two threads.
-fn app_for(root: &Path) -> VectorcraftApp {
+fn app_for(root: &Path) -> GenVectorApp {
     let mut app = drive::app();
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
     app.session.search_rules = Some(Rules { user_content: vec![root.to_path_buf()], ..Rules::default() });
@@ -75,9 +75,9 @@ fn png(n: u8) -> Vec<u8> {
     out
 }
 
-/// A document linking to files `names` in `root/orig`, saved as `root/doc/doc.vectorcraft`; the
+/// A document linking to files `names` in `root/orig`, saved as `root/doc/doc.genvector`; the
 /// files are then deleted and the document opened again → each file's bytes.
-fn opened_without(app: &mut VectorcraftApp, root: &Path, names: &[&str]) -> Vec<Vec<u8>> {
+fn opened_without(app: &mut GenVectorApp, root: &Path, names: &[&str]) -> Vec<Vec<u8>> {
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let mut files = vec![];
     for (n, name) in (0..).zip(names) {
@@ -86,7 +86,7 @@ fn opened_without(app: &mut VectorcraftApp, root: &Path, names: &[&str]) -> Vec<
         app.run("file.place", json!({"path": path})).unwrap();
         files.push(png(n));
     }
-    let doc = at(root, "doc/doc.vectorcraft");
+    let doc = at(root, "doc/doc.genvector");
     std::fs::create_dir_all(doc.parent().unwrap()).unwrap();
     app.run("document.save", json!({"path": doc})).unwrap();
     std::fs::remove_dir_all(root.join("orig")).unwrap();
@@ -102,12 +102,12 @@ fn opened_without(app: &mut VectorcraftApp, root: &Path, names: &[&str]) -> Vec<
 const WAIT: Duration = Duration::from_secs(30);
 
 /// The fields of the open Find Linked Files dialog.
-fn found(app: &VectorcraftApp) -> Value {
+fn found(app: &GenVectorApp) -> Value {
     drive::fields::<FindLinksDialog>(app)
 }
 
 /// Pump frames until the dialog's search ends ([`WAIT`] at most).
-fn searched(app: &mut VectorcraftApp) {
+fn searched(app: &mut GenVectorApp) {
     let until = Instant::now() + WAIT;
     while found(app)["state"] == "searching" && Instant::now() < until {
         drive::pump(app);
@@ -122,7 +122,7 @@ fn pick(fields: &Value, name: &str) -> Value {
 }
 
 /// The folder the open dialog copies into, when it offers Copy.
-fn copy_folder(app: &VectorcraftApp) -> Option<String> {
+fn copy_folder(app: &GenVectorApp) -> Option<String> {
     app.dialogs().and_then(|d| d.with(|h| h.get::<FindLinksDialog>().map(|d| d.copy_folder.clone()))).expect("the dialog is open")
 }
 
@@ -213,7 +213,7 @@ fn the_last_find_in_folder_answer_keeps_the_open_notes() {
     assert_eq!(app.ui.status, "Something else");
 
     // From Linked File Not Found.
-    let from_missing = |app: &mut VectorcraftApp| {
+    let from_missing = |app: &mut GenVectorApp| {
         from_missing_links(app, missing.clone(), vec![], notes.clone(), &search).unwrap();
         app.status("Something else");
     };
@@ -339,7 +339,7 @@ fn copy_takes_an_image_in_a_symbol_into_the_documents_folder() {
     write(&orig, &png(3));
     let placed = app.run("file.place", json!({"path": orig})).unwrap()["ids"][0].clone();
     app.run("symbol.new", json!({"name": "Mark", "ids": [placed]})).unwrap();
-    let doc = at(&root, "doc/doc.vectorcraft");
+    let doc = at(&root, "doc/doc.genvector");
     std::fs::create_dir_all(doc.parent().unwrap()).unwrap();
     app.run("document.save", json!({"path": doc})).unwrap();
     write(&at(&root, "found/a.png"), &png(3));
@@ -363,14 +363,14 @@ fn copy_leaves_placed_documents_where_they_are() {
     let mut app = app_for(&root);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    let badge = at(&root, "orig/badge.vectorcraft");
+    let badge = at(&root, "orig/badge.genvector");
     std::fs::create_dir_all(badge.parent().unwrap()).unwrap();
     app.run("document.save", json!({"path": badge})).unwrap();
-    let place = at(&root, "found/badge.vectorcraft");
+    let place = at(&root, "found/badge.genvector");
     write(&place, &std::fs::read(&badge).unwrap());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("file.place", json!({"path": badge, "link": true})).unwrap();
-    let doc = at(&root, "doc/doc.vectorcraft");
+    let doc = at(&root, "doc/doc.genvector");
     std::fs::create_dir_all(doc.parent().unwrap()).unwrap();
     app.run("document.save", json!({"path": doc})).unwrap();
     std::fs::remove_dir_all(root.join("orig")).unwrap();
@@ -381,7 +381,7 @@ fn copy_leaves_placed_documents_where_they_are() {
     searched(&mut app);
     drive::answer::<FindLinksDialog>(&mut app, &[("copy", json!(true))], true);
     assert!(!drive::is_open::<FindLinksDialog>(&app));
-    assert!(!at(&root, "doc/badge.vectorcraft").exists());
+    assert!(!at(&root, "doc/badge.genvector").exists());
     assert_eq!(app.run("links.check", json!({})).unwrap()["links"][0]["path"], json!(place));
 }
 

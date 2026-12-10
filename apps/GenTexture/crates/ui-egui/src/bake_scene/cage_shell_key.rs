@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-use texturecraft_engine::Session;
-use texturecraft_engine::bake::BakePaintMap;
-use texturecraft_engine::core::{BakePaintTarget, CageType, HighPolySettings, SkewSettings};
-use texturecraft_engine::geom::Mesh;
+use gentexture_engine::Session;
+use gentexture_engine::bake::BakePaintMap;
+use gentexture_engine::core::{BakePaintTarget, CageType, HighPolySettings, SkewSettings};
+use gentexture_engine::geom::Mesh;
 
 use super::shared_handle::SharedHandle;
 
@@ -50,8 +50,8 @@ impl CageShellKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::MeshMatchMode;
-    use texturecraft_engine::geom::primitives;
+    use gentexture_engine::core::MeshMatchMode;
+    use gentexture_engine::geom::primitives;
 
     #[test]
     fn the_key_changes_with_the_name_matching_the_automatic_cage_is_fitted_by() {

@@ -1,11 +1,11 @@
-//! # texturecraft-formats
+//! # gentexture-formats
 //!
-//! Everything TextureCraft reads from or writes to disk:
+//! Everything GenTexture reads from or writes to disk:
 //!
 //! - [`mesh_import`]: glTF/GLB, FBX (6.x and 7.x, binary and ASCII), COLLADA, USD (usda, usdc,
 //!   usdz), Alembic (Ogawa), OBJ, PLY and STL into a
-//!   [`texturecraft_geom::Mesh`] (world space in meters, Y up, glTF UV convention, one submesh
-//!   per material), with an automatic unwrap ([`texturecraft_geom::unwrap::auto_unwrap`]) when
+//!   [`gentexture_geom::Mesh`] (world space in meters, Y up, glTF UV convention, one submesh
+//!   per material), with an automatic unwrap ([`gentexture_geom::unwrap::auto_unwrap`]) when
 //!   the file has no UVs and a [`MeshReport`].
 //! - [`mesh_export`]: the working mesh as OBJ, as GLB with its textures embedded, or as USD
 //!   (usda / usdc with textures alongside, usdz with them packaged).
@@ -93,14 +93,14 @@ pub enum FormatError {
     TooLarge(String),
     #[error("invalid: {0}")]
     Invalid(String),
-    #[error("this file was saved by a newer TextureCraft (format {found}; this version reads up to {supported})")]
+    #[error("this file was saved by a newer GenTexture (format {found}; this version reads up to {supported})")]
     NewerVersion { found: u32, supported: u32 },
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error(transparent)]
-    Geom(#[from] texturecraft_geom::GeomError),
+    Geom(#[from] gentexture_geom::GeomError),
     #[error(transparent)]
-    Core(#[from] texturecraft_core::CoreError),
+    Core(#[from] gentexture_core::CoreError),
 }
 
 pub type Result<T> = std::result::Result<T, FormatError>;

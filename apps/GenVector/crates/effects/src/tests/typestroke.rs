@@ -3,8 +3,8 @@
 //! space, placed by the transform and filled.
 
 use craft_geom::{Affine, FillRule, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Dash, LineJoin, Node, NodeId, StrokeAlign};
+use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, CharStyle, Dash, LineJoin, Node, NodeId, StrokeAlign};
 
 use crate::*;
 

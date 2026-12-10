@@ -1,7 +1,7 @@
 //! Shared set-up of the CPU golden tests: the generated layers, the frame hash, and the pinned
 //! tables, one per platform (`golden/<test>.<platform>.txt`).
 
-use effectcraft_raster::Image;
+use geneffect_raster::Image;
 
 pub(crate) const W: u32 = 64;
 pub(crate) const H: u32 = 48;

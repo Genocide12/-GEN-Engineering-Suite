@@ -97,7 +97,7 @@ mod tests {
   #[tokio::test]
   #[ignore]
   async fn test_single() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = Flux2LoraEditImageAngleRequest {
@@ -121,7 +121,7 @@ mod tests {
   #[tokio::test]
   #[ignore]
   async fn test_angle_grid() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let horizontal_angles: [f64; 3] = [-45.0, 0.0, 45.0];

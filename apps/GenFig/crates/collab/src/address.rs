@@ -98,9 +98,9 @@ pub struct TeamLibrary {
 }
 
 const NOT_A_TEAM_LINK: &str =
-    "isn't a team library's share link (figcraft://join?…&file=…, ws://host:port/?file=…) or a server address (host:port, ws://…, wss://…)";
+    "isn't a team library's share link (genfig://join?…&file=…, ws://host:port/?file=…) or a server address (host:port, ws://…, wss://…)";
 
-/// Read `entry`: a share link (`figcraft://join?host=…|server=…&file=…`, `ws(s)://…?file=…`, a
+/// Read `entry`: a share link (`genfig://join?host=…|server=…&file=…`, `ws(s)://…?file=…`, a
 /// team-list link) or a server address alone (`host:port`, `ws(s)://host[:port][/path]`). Anything
 /// that could be read two ways (escapes, a key given twice, user info, a fragment) is refused.
 pub fn team_library(entry: &str) -> Result<TeamLibrary, &'static str> {
@@ -116,7 +116,7 @@ pub fn team_library(entry: &str) -> Result<TeamLibrary, &'static str> {
             Err(NOT_A_TEAM_LINK)
         };
     };
-    let (server, pairs) = if scheme.eq_ignore_ascii_case("figcraft") {
+    let (server, pairs) = if scheme.eq_ignore_ascii_case("genfig") {
         let (path, query) = rest.split_once('?').ok_or(NOT_A_TEAM_LINK)?;
         if !path.trim_end_matches('/').eq_ignore_ascii_case("join") {
             return Err(NOT_A_TEAM_LINK);
@@ -155,7 +155,7 @@ pub fn team_library(entry: &str) -> Result<TeamLibrary, &'static str> {
 const PUBLIC_LINK_KEYS: [&str; 5] = ["host", "server", "file", "cert", "team"];
 
 /// Why an entry that [`carries_credential`] isn't published (it follows the entry's place).
-pub const PUBLISHED_CREDENTIAL: &str = "carries a token (or another key a share link may hold): a plugin directory gives the whole plugin to anyone who can reach it, so name the library without it, by its team-list link (figcraft://join?…&team=1) or as ws://host:port/?file=…";
+pub const PUBLISHED_CREDENTIAL: &str = "carries a token (or another key a share link may hold): a plugin directory gives the whole plugin to anyone who can reach it, so name the library without it, by its team-list link (genfig://join?…&team=1) or as ws://host:port/?file=…";
 
 /// Whether `entry` (a share link or server address) carries more than which server and file it
 /// names: a `token`, or any other key a link may hold. Such an entry mustn't be published where

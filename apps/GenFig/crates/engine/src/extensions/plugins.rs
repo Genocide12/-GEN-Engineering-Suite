@@ -1,5 +1,5 @@
 //! Plugins: WebAssembly modules that act on the document through the same commands as the menus,
-//! CLI and MCP server, inside the sandbox of `figcraft-plugin`. This module is the policy: which
+//! CLI and MCP server, inside the sandbox of `genfig-plugin`. This module is the policy: which
 //! commands a plugin may call (its manifest's permissions, and never files, other documents, the
 //! undo history, dialogs or plugins), one undo step per run or panel callback, the panels plugins
 //! keep open, their settings and the installed-plugin list kept in the preferences. Widgets (plugin
@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use figcraft_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
+use genfig_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
@@ -17,7 +17,7 @@ use crate::cmd::{CommandSpec, find_command};
 use crate::params::{get, num, string};
 use crate::{EngineError, Result, Session, bad, spec};
 
-pub use figcraft_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
+pub use genfig_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
 
 /// What one plugin may keep in its settings (keys and JSON values, in bytes), and its longest key.
 const MAX_SETTINGS_BYTES: usize = 64 * 1024;
@@ -89,7 +89,7 @@ pub struct OpenPanel {
     pub values: Map<String, Value>,
     instance: Instance,
     /// API 5: the widget whose callback opened the panel; its callbacks can redraw it.
-    pub widget: Option<figcraft_doc::NodeId>,
+    pub widget: Option<genfig_doc::NodeId>,
 }
 
 /// Show `panel` as plugin `m`'s one open panel (replacing any it has), keeping `instance` loaded
@@ -100,7 +100,7 @@ pub(crate) fn open_panel(
     opener: (&str, Value, String),
     panel: Panel,
     instance: Instance,
-    widget: Option<figcraft_doc::NodeId>,
+    widget: Option<genfig_doc::NodeId>,
 ) {
     let (command, params, label) = opener;
     let values = panel.values(&Map::new());
@@ -179,7 +179,7 @@ fn refusal(m: &Manifest, command: &str, params: &Value) -> Option<String> {
     {
         return Some(why);
     }
-    // A widget's own data is FigCraft's to write, so no plugin can forge or retarget a widget.
+    // A widget's own data is GenFig's to write, so no plugin can forge or retarget a widget.
     if writes_widget_data(params, 0) {
         return Some(format!("plugins can't write `{}…` layer data", crate::widgets::DATA_PREFIX));
     }
@@ -297,7 +297,7 @@ fn own_asset(s: &Session, m: &Manifest, name: &str) -> std::result::Result<(std:
 /// A plugin's icon, ready to draw.
 pub enum PluginIcon {
     /// An SVG, imported alone into a document of its own: the document and its layer.
-    Vector(Box<figcraft_doc::Document>, figcraft_doc::NodeId),
+    Vector(Box<genfig_doc::Document>, genfig_doc::NodeId),
     /// A PNG file's bytes.
     Picture(Vec<u8>),
 }
@@ -308,13 +308,13 @@ pub fn icon(s: &Session, id: &str) -> Option<PluginIcon> {
     let m = &s.prefs.plugins.iter().find(|p| p.manifest.id == id)?.manifest;
     let name = m.icon.as_deref()?;
     let (file, own) = own_asset(s, m, name).ok()?;
-    let bytes = as_app(own, || crate::file_access::read_capped(&file, figcraft_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
+    let bytes = as_app(own, || crate::file_access::read_capped(&file, genfig_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
     if !name.to_ascii_lowercase().ends_with(".svg") {
         return Some(PluginIcon::Picture(bytes));
     }
-    let mut doc = figcraft_doc::Document::new(&m.name);
+    let mut doc = genfig_doc::Document::new(&m.name);
     let page = doc.current_page?;
-    let layer = figcraft_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
+    let layer = genfig_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
     Some(PluginIcon::Vector(Box::new(doc), layer))
 }
 
@@ -398,7 +398,7 @@ fn sanitize_mime(mime: &str) -> String {
     }
 }
 
-impl figcraft_plugin::Host for EngineHost<'_> {
+impl genfig_plugin::Host for EngineHost<'_> {
     fn call(&mut self, command: &str, params: &str) -> std::result::Result<String, String> {
         let params: Value = serde_json::from_str(params).map_err(|e| format!("params for `{command}` aren't JSON: {e}"))?;
         if let Some(why) = refusal(self.manifest, command, &params) {
@@ -598,7 +598,7 @@ impl figcraft_plugin::Host for EngineHost<'_> {
 type Headers = Vec<(String, String)>;
 
 /// A plugin request's own `headers` (`{name: text}`) and its `body` (text) or `bodyBase64`, as
-/// given; [`figcraft_plugin::Network::refusal`] checks them.
+/// given; [`genfig_plugin::Network::refusal`] checks them.
 fn request_payload(req: &Value) -> std::result::Result<(Headers, Vec<u8>), String> {
     let headers = match req.get("headers") {
         None | Some(Value::Null) => Vec::new(),
@@ -630,7 +630,7 @@ pub(crate) fn read_file(path: &std::path::Path, max: usize) -> Result<Vec<u8>> {
     crate::file_access::read_capped(path, max as u64)
 }
 
-/// The manifest at `path` (the file, or the folder holding `figcraft-plugin.json`), its absolute
+/// The manifest at `path` (the file, or the folder holding `genfig-plugin.json`), its absolute
 /// path and its module.
 #[cfg(not(target_arch = "wasm32"))]
 fn load_from_disk(cmd: &str, path: &str) -> Result<(Manifest, String, Vec<u8>)> {
@@ -638,7 +638,7 @@ fn load_from_disk(cmd: &str, path: &str) -> Result<(Manifest, String, Vec<u8>)> 
     if crate::file_access::is_dir(&file) {
         file.push(MANIFEST_FILE);
     }
-    let text = read_file(&file, figcraft_plugin::manifest::MAX_MANIFEST_BYTES)?;
+    let text = read_file(&file, genfig_plugin::manifest::MAX_MANIFEST_BYTES)?;
     let text = String::from_utf8(text).map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
     let manifest = Manifest::parse(&text).map_err(|e| bad(cmd, e))?;
     let wasm = module_file(&file, &manifest)?;
@@ -729,9 +729,9 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
             let wasm = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`wasm`: {e}")))?;
             (m, None, wasm)
         }
-        (None, None) => return Err(bad(cmd, "pass `path` (a figcraft-plugin.json or its folder), or `manifest` and `wasm`")),
+        (None, None) => return Err(bad(cmd, "pass `path` (a genfig-plugin.json or its folder), or `manifest` and `wasm`")),
     };
-    figcraft_plugin::check_module(&wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
+    genfig_plugin::check_module(&wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
     crate::plugin_team::check_manifest(&manifest).map_err(|e| bad(cmd, format!("manifest: {e}")))?;
     let mut out = describe(s, &InstalledPlugin { manifest: manifest.clone(), path: path.clone(), source: None });
     if let Some(shown) = approval(&manifest) {
@@ -1013,7 +1013,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "plugin.import",
             "Import plugin from manifest…",
-            "{path (figcraft-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `approval` that `check: true` reported: required when it asks for network access or team libraries)} replaces a plugin with the same id",
+            "{path (genfig-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `approval` that `check: true` reported: required when it asks for network access or team libraries)} replaces a plugin with the same id",
             false,
             import
         ),
@@ -1048,7 +1048,7 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod refusal_tests {
     use super::*;
-    use figcraft_plugin::Host;
+    use genfig_plugin::Host;
 
     #[test]
     fn read_only_plugin_cannot_publish_to_server() {
@@ -1069,14 +1069,14 @@ mod refusal_tests {
         }
         fn leave(&mut self, _: u64) {}
         fn presence(&mut self, _: u64, _: &crate::live::Presence) {}
-        fn send(&mut self, _: u64, _: figcraft_collab::message::ClientMsg) {}
+        fn send(&mut self, _: u64, _: genfig_collab::message::ClientMsg) {}
         fn poll(&mut self) -> Vec<(u64, crate::live::Event)> {
             Vec::new()
         }
-        fn library_background(&mut self, jobs: Vec<(String, figcraft_collab::message::LibraryReq)>) -> bool {
+        fn library_background(&mut self, jobs: Vec<(String, genfig_collab::message::LibraryReq)>) -> bool {
             let mut asked = self.0.lock().unwrap();
             for (link, req) in jobs {
-                if matches!(req, figcraft_collab::message::LibraryReq::Fetch { .. }) {
+                if matches!(req, genfig_collab::message::LibraryReq::Fetch { .. }) {
                     asked.push(link);
                 }
             }
@@ -1088,14 +1088,14 @@ mod refusal_tests {
     /// read-only one may check them but not accept their updates.
     #[test]
     fn a_plugin_checks_only_the_team_libraries_it_names() {
-        let mine = "figcraft://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef";
-        let other = "figcraft://join?host=127.0.0.1:7878&file=f2&token=0123456789abcdef";
-        let third = "figcraft://join?host=127.0.0.1:7878&file=f3&token=0123456789abcdef";
+        let mine = "genfig://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef";
+        let other = "genfig://join?host=127.0.0.1:7878&file=f2&token=0123456789abcdef";
+        let third = "genfig://join?host=127.0.0.1:7878&file=f3&token=0123456789abcdef";
         let mut s = Session::new();
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         s.live.install(Box::new(Asked(asked.clone())));
         for (id, path) in [("a", mine), ("b", other), ("c", third)] {
-            let link = figcraft_doc::LibraryLink { id: id.into(), name: id.to_uppercase(), path: path.into(), ..Default::default() };
+            let link = genfig_doc::LibraryLink { id: id.into(), name: id.to_uppercase(), path: path.into(), ..Default::default() };
             s.doc_mut().unwrap().libraries_mut().enabled.push(link);
         }
         // The user checked this one before: a plugin's check still doesn't ask it.
@@ -1104,7 +1104,7 @@ mod refusal_tests {
             Manifest::from_value(&json!({"id": "x.y", "name": "X", "main": "plugin.wasm", "api": 11, "permissions": {"teamLibraries": entries}}))
                 .unwrap()
         };
-        let m = team(json!(["figcraft://join?host=127.0.0.1:7878&file=f1&team=1"]));
+        let m = team(json!(["genfig://join?host=127.0.0.1:7878&file=f1&team=1"]));
         let mut host = EngineHost { s: &mut s, manifest: &m, saves: 0, requests: 0 };
         let why = host.call("library.check", r#"{"library":"B"}"#).unwrap_err();
         assert!(why.contains("permissions.teamLibraries") && !why.contains("0123456789abcdef"), "{why}");
@@ -1166,19 +1166,19 @@ mod tests {
 
     #[test]
     fn an_image_too_large_for_a_reply_is_refused_before_it_is_encoded() {
-        use figcraft_plugin::Host as _;
+        use genfig_plugin::Host as _;
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let image = |signature: &[u8], len: usize| {
             let mut b = signature.to_vec();
             b.resize(len, 0);
-            figcraft_doc::ImageData::new(Arc::new(b), 1, 1)
+            genfig_doc::ImageData::new(Arc::new(b), 1, 1)
         };
         let (png, tiff) = (|len| image(b"\x89PNG\r\n\x1a\n", len), |len| image(b"II*\0", len));
         /// A store that fails the test if anything loads from it.
         #[derive(Debug)]
         struct NeverLoad;
-        impl figcraft_doc::ImageLoader for NeverLoad {
+        impl genfig_doc::ImageLoader for NeverLoad {
             fn store_id(&self) -> u64 {
                 1
             }
@@ -1200,8 +1200,8 @@ mod tests {
         images.insert("t+".into(), tiff(fits + 3));
         // Its base64 alone is the whole limit, so the reply's other fields pass it.
         images.insert("at".into(), png(max / 4 * 3));
-        let huge = figcraft_doc::ImageData::MAX_BYTES;
-        images.insert("lazy".into(), figcraft_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
+        let huge = genfig_doc::ImageData::MAX_BYTES;
+        images.insert("lazy".into(), genfig_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
         let m = Manifest::parse(r#"{"id":"x.y","name":"X","main":"plugin.wasm"}"#).unwrap();
         let mut host = EngineHost { s: &mut s, manifest: &m, saves: 0, requests: 0 };
         let fitted = host.call("image.data", r#"{"image":"t"}"#).unwrap();

@@ -1,5 +1,5 @@
 use bytemuck::{Pod, Zeroable};
-use texturecraft_core::Channel;
+use gentexture_core::Channel;
 
 use super::super::channel_slot;
 use super::super::gpu_compositor::upload_composite_buffer;

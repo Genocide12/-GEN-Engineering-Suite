@@ -18,8 +18,8 @@ Opus V is the active acceptance scene; Opus IV remains the preserved historical 
 
 ```sh
 python3 tools/penumbra/opus_v_vehicle.py /path/to/vehicle.json
-cargo run --release -p solidcraft-gpu --example penumbra_opus_v -- render /path/to/vehicle.json /path/to/new-previews
-cargo run --release -p solidcraft-gpu --example penumbra_opus_v -- compose /path/to/vehicle.json /path/to/new-design /path/to/private-Opus-IV.sc
+cargo run --release -p gensolid-gpu --example penumbra_opus_v -- render /path/to/vehicle.json /path/to/new-previews
+cargo run --release -p gensolid-gpu --example penumbra_opus_v -- compose /path/to/vehicle.json /path/to/new-design /path/to/private-Opus-IV.sc
 ```
 
 Both modes require a new output directory. The private source design must carry the original `OPUS Master` setup. The timeline generator is deterministic and requires no third-party packages. The preview command writes raw linear EXR plus display PNG per completed frame, and explicit failure JSON for refused frames. Rendering the extensions alone does not qualify the full CAD scene.

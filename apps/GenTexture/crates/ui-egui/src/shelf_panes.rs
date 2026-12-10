@@ -6,7 +6,7 @@ use egui::{Rect, RichText, Ui, UiBuilder};
 use egui_phosphor::regular as ic;
 use serde::{Deserialize, Serialize};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::pane_split::{ResizeHandle, ResizeHandleStyle, SplitLayout, split_rect};
 use crate::saved_search::SavedSearch;
@@ -41,7 +41,7 @@ pub struct ShelfPanes {
 }
 
 /// The toolbar's buttons that open and close the panes
-pub(crate) fn toggles(app: &mut TextureCraftApp, ui: &mut Ui, size: f32) {
+pub(crate) fn toggles(app: &mut GenTextureApp, ui: &mut Ui, size: f32) {
     let panes = &mut app.ui.shelf_panes;
     if icon_button(ui, ic::BOOKMARKS_SIMPLE, tr("Saved searches"), panes.saved_searches, size).clicked() {
         panes.saved_searches = !panes.saved_searches;
@@ -52,7 +52,7 @@ pub(crate) fn toggles(app: &mut TextureCraftApp, ui: &mut Ui, size: f32) {
 }
 
 /// The width of the panes' column in a panel `width` wide, or None while no pane is open
-pub(crate) fn column_width(app: &TextureCraftApp, width: f32) -> Option<f32> {
+pub(crate) fn column_width(app: &GenTextureApp, width: f32) -> Option<f32> {
     let panes = &app.ui.shelf_panes;
     let share = app.ui.shelf_panes_share;
     (panes.saved_searches || panes.filter_by_path)
@@ -60,7 +60,7 @@ pub(crate) fn column_width(app: &TextureCraftApp, width: f32) -> Option<f32> {
 }
 
 /// The draggable edge between the panes' column (`column` wide) and the grid in a panel `width` wide
-pub(crate) fn edge(app: &mut TextureCraftApp, ui: &mut Ui, column: f32, width: f32) {
+pub(crate) fn edge(app: &mut GenTextureApp, ui: &mut Ui, column: f32, width: f32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(EDGE_WIDTH_POINTS, ui.available_height()), egui::Sense::hover());
     let visuals = ui.visuals();
     let line_stroke = visuals.widgets.noninteractive.bg_stroke;
@@ -80,7 +80,7 @@ pub(crate) fn edge(app: &mut TextureCraftApp, ui: &mut Ui, column: f32, width: f
 }
 
 /// Draws the open panes and a divider when both are visible.
-pub(crate) fn column(app: &mut TextureCraftApp, ui: &mut Ui, paths: &[Vec<String>], applicable: &[Vec<String>]) {
+pub(crate) fn column(app: &mut GenTextureApp, ui: &mut Ui, paths: &[Vec<String>], applicable: &[Vec<String>]) {
     // Keep long names on one line in the narrow column
     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
 
@@ -113,7 +113,7 @@ pub(crate) fn column(app: &mut TextureCraftApp, ui: &mut Ui, paths: &[Vec<String
 }
 
 /// Resize the two panes with the shared pointer, keyboard and accessibility control.
-fn splitter(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) -> Option<SplitLayout> {
+fn splitter(app: &mut GenTextureApp, ui: &mut Ui, rect: Rect) -> Option<SplitLayout> {
     // Callers can set the public share directly without loading settings
     if !app.ui.shelf_panes_split.is_finite() {
         app.ui.shelf_panes_split = crate::state::default_shelf_panes_split();
@@ -149,7 +149,7 @@ fn splitter(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) -> Option<SplitL
 }
 
 /// "All libraries", then each library's folders as a tree; a click shows that folder
-fn filter_by_path(app: &mut TextureCraftApp, ui: &mut Ui, paths: &[Vec<String>], applicable: &[Vec<String>]) {
+fn filter_by_path(app: &mut GenTextureApp, ui: &mut Ui, paths: &[Vec<String>], applicable: &[Vec<String>]) {
     let size = ui.spacing().interact_size.y;
     header(ui, tr("Filter by path"), |ui| {
         let hiding = app.ui.shelf_panes.hide_non_applicable;
@@ -226,7 +226,7 @@ const FAVORITES_ROW: usize = 1;
 const FIXED_SEARCH_ROWS: usize = 2;
 
 /// "All", Favorites, then the saved queries; the header's button saves the current one, a right-click deletes one
-fn saved_searches(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn saved_searches(app: &mut GenTextureApp, ui: &mut Ui) {
     let size = ui.spacing().interact_size.y;
     header(ui, tr("Saved searches"), |ui| {
         if icon_button(ui, ic::FLOPPY_DISK, tr("Save the current search"), false, size).clicked() {
@@ -300,7 +300,7 @@ fn saved_searches(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The shelf's query, named after its search text, else its folder, else Favorites, else its tab
-fn current_query(app: &TextureCraftApp) -> SavedSearch {
+fn current_query(app: &GenTextureApp) -> SavedSearch {
     let filter = &app.ui.shelf_filter;
     let tab = app.ui.shelf_tab;
     let path = &app.ui.shelf_path;

@@ -4,8 +4,8 @@
 use std::ops::RangeInclusive;
 
 use egui::{Color32, Painter, Rect, Stroke, pos2, vec2};
-use texturecraft_engine::core::TextureSet;
-use texturecraft_engine::core::project::TileGrid;
+use gentexture_engine::core::TextureSet;
+use gentexture_engine::core::project::TileGrid;
 
 use crate::uv_view_map::UvViewMap;
 

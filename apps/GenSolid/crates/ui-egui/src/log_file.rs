@@ -1,6 +1,6 @@
-//! The app's log on disk: what SolidCraft's crates log at info and above, and other crates'
-//! warnings, one line each, in `<data folder>/logs/solidcraft.log`. Each start moves the last
-//! run's log to `solidcraft.previous.log`, and that one's to `solidcraft.previous.2.log`, keeping
+//! The app's log on disk: what GenSolid's crates log at info and above, and other crates'
+//! warnings, one line each, in `<data folder>/logs/gensolid.log`. Each start moves the last
+//! run's log to `gensolid.previous.log`, and that one's to `gensolid.previous.2.log`, keeping
 //! [`KEEP`] earlier runs within [`MAX_KEPT_BYTES`]: a report sent after a crash still has the lines
 //! of the run that crashed, even after a few more starts that failed too. A problem report attaches
 //! the end of the log ([`tail`]); a crash report's, the end of the crashed run's own ([`run_tail_in`]),
@@ -18,15 +18,15 @@ use std::sync::{Mutex, OnceLock};
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
 /// This run's log.
-pub const FILE: &str = "solidcraft.log";
+pub const FILE: &str = "gensolid.log";
 /// The run before's.
-pub const PREVIOUS: &str = "solidcraft.previous.log";
-/// Earlier runs' logs kept, [`PREVIOUS`] included (`solidcraft.previous.<n>.log` for n ≥ 2).
+pub const PREVIOUS: &str = "gensolid.previous.log";
+/// Earlier runs' logs kept, [`PREVIOUS`] included (`gensolid.previous.<n>.log` for n ≥ 2).
 pub const KEEP: usize = 5;
 /// Bytes the logs older than [`PREVIOUS`] may take together: the oldest go first.
 pub const MAX_KEPT_BYTES: u64 = 8 << 20;
 /// The first line of each run's log says which run it is ([`run_header`]).
-const RUN_HEADER: &str = "SolidCraft log of process ";
+const RUN_HEADER: &str = "GenSolid log of process ";
 /// A log stops growing at this size; the line that reaches it says so.
 const MAX_BYTES: u64 = 4 << 20;
 /// The longest line written.
@@ -43,7 +43,7 @@ struct FileLog {
 }
 
 fn ours(target: &str) -> bool {
-    target.starts_with("solidcraft") || target.starts_with("craft_plugin_wasm")
+    target.starts_with("gensolid") || target.starts_with("craft_plugin_wasm")
 }
 
 impl Log for FileLog {
@@ -56,7 +56,7 @@ impl Log for FileLog {
             return;
         }
         let secs = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        let mut line = format!("{} [{} {}] {}", solidcraft_engine::crash::utc(secs), r.level().as_str().to_ascii_lowercase(), r.target(), r.args());
+        let mut line = format!("{} [{} {}] {}", gensolid_engine::crash::utc(secs), r.level().as_str().to_ascii_lowercase(), r.target(), r.args());
         if line.len() > MAX_LINE {
             let mut end = MAX_LINE;
             while !line.is_char_boundary(end) {
@@ -91,7 +91,7 @@ impl Log for FileLog {
 
 /// The log an earlier run wrote: `1` is [`PREVIOUS`], the run before this one.
 pub fn previous_name(n: usize) -> String {
-    if n <= 1 { PREVIOUS.to_string() } else { format!("solidcraft.previous.{n}.log") }
+    if n <= 1 { PREVIOUS.to_string() } else { format!("gensolid.previous.{n}.log") }
 }
 
 /// Move each earlier run's log one place older (the oldest of [`KEEP`] goes), this run's last
@@ -147,7 +147,7 @@ pub fn install(dir: &Path) -> Option<PathBuf> {
     let mut file = OpenOptions::new().create(true).append(true).open(&path).ok()?;
     // The crash journal's start, to the second (`crash::install` runs just after this).
     let secs = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let _ = writeln!(file, "{}", run_header(std::process::id(), &solidcraft_engine::crash::utc(secs)));
+    let _ = writeln!(file, "{}", run_header(std::process::id(), &gensolid_engine::crash::utc(secs)));
     let written = file.metadata().map_or(0, |m| m.len());
     let logger = FileLog { file: Mutex::new(Some(file)), written: AtomicU64::new(written) };
     log::set_boxed_logger(Box::new(logger)).ok()?;

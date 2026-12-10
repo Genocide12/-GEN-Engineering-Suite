@@ -3,7 +3,7 @@
 The React login/signup dialog calls Tauri commands only, including its startup
 session check and password forms. Website and QR actions appear only in login
 mode. Tauri never connects to MySQL; the desktop uses Rust HTTP API bindings. Creating/polling login challenges and
-verifying `/v1/session` use `artcraft_client::endpoints::users::login_challenges`.
+verifying `/v1/session` use `genart_client::endpoints::users::login_challenges`.
 The Rust command uses `AppEnvConfigs.storyteller_host` for every request, keeps the
 private device token in native memory, and returns only a local challenge handle,
 approval URL/code/deadline, status, and the verified user to JavaScript. The signed
@@ -38,7 +38,7 @@ logged by the new client, including at debug level.
 
 ## API environment
 
-`~/Artcraft/settings/env_configs.json` controls the native API host:
+`~/GenArt/settings/env_configs.json` controls the native API host:
 
 ```json
 {"storyteller_host":"localhost","storyteller_port":12345}
@@ -51,7 +51,7 @@ also use the local API. A challenge in a local database cannot be approved on th
 production website, even when that browser already has a production session.
 
 For the production API and production website, use `"storyteller_host":"production"`
-(or omit the override), then restart ArtCraft. API host configuration is not
+(or omit the override), then restart GenArt. API host configuration is not
 silently changed by login. Local and production approval URLs cannot be mixed.
 Localhost development URLs are for the same computer; mobile QR testing needs
 a shared/deployed environment.
@@ -61,7 +61,7 @@ a shared/deployed environment.
 From the desktop repository:
 
 ```sh
-SQLX_OFFLINE=true cargo test --offline -p artcraft --lib login_bridge_tests
+SQLX_OFFLINE=true cargo test --offline -p genart --lib login_bridge_tests
 cd frontend
 npm exec vitest -- run --config libs/components/login-modal/vite.config.ts src/lib/DesktopLoginBridge.spec.tsx src/lib/login-modal.spec.tsx
 ```

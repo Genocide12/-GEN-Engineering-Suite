@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use texturecraft_core::Channel;
-use texturecraft_paint::{CommitSource, commit_coverage};
-use texturecraft_texel::{TileImage, from_u16, srgb_lut};
+use gentexture_core::Channel;
+use gentexture_paint::{CommitSource, commit_coverage};
+use gentexture_texel::{TileImage, from_u16, srgb_lut};
 
 use crate::commands::{CommandSpec, always, boolp};
 use crate::{Result, Session, cmd};

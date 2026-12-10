@@ -1,11 +1,11 @@
 //! The axis position manipulator: arrows at the symmetry origin that move it
 
 use egui::{Pos2, Rect, Vec2};
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::geom::glam::Vec3;
 
 use super::symmetry_display::DEFAULT_MANIPULATOR_SIZE;
 use super::symmetry_manipulator_arrow::SymmetryManipulatorArrow;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// Arrow length at the default manipulator size, as a fraction of the view height
 const ARROW_LENGTH: f32 = 0.1;
@@ -48,7 +48,7 @@ pub(crate) struct SymmetryManipulator {
 
 impl SymmetryManipulator {
     /// Handles along the axes the plane or axis can move on, or None when the manipulator is hidden
-    pub(crate) fn of(app: &TextureCraftApp, rect: Rect) -> Option<SymmetryManipulator> {
+    pub(crate) fn of(app: &GenTextureApp, rect: Rect) -> Option<SymmetryManipulator> {
         let symmetry = app.session.tool.brush.symmetry;
         if !app.ui.symmetry.show_manipulator || !super::shown(app) {
             return None;

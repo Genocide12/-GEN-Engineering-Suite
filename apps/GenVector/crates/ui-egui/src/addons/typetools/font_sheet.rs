@@ -8,7 +8,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDi
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -40,7 +40,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 
 /// Opens Create Font Sheet's dialog on the command's defaults, with Preview off: each preview sets
 /// the whole sheet again.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let fields = DialogFields::from_pairs([
         ("text", FieldValue::Text(SAMPLE.into())),
         ("size", FieldValue::Number(12.0)),

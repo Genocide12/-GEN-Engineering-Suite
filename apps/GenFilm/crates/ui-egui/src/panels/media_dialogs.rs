@@ -30,28 +30,28 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, 
 use craft::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::GenFilmApp;
 
 fn mb(b: u64) -> String {
     if b >= 1 << 30 { format!("{:.2} GB", b as f64 / (1u64 << 30) as f64) } else { format!("{:.1} MB", b as f64 / (1u64 << 20) as f64) }
 }
 
 /// The selected items that are file media, the ones a proxy can be attached to.
-fn file_clips(app: &FilmcraftApp) -> Vec<u64> {
+fn file_clips(app: &GenFilmApp) -> Vec<u64> {
     let project = &app.session.project;
-    let file = |id: &filmcraft_project::ItemId| {
-        project.item(*id).and_then(|i| i.as_media()).is_some_and(|m| matches!(m.media, filmcraft_project::MediaRef::File { .. }))
+    let file = |id: &genfilm_project::ItemId| {
+        project.item(*id).and_then(|i| i.as_media()).is_some_and(|m| matches!(m.media, genfilm_project::MediaRef::File { .. }))
     };
     app.session.state.project_selection.iter().filter(|id| file(id)).map(|id| id.0).collect()
 }
 
 /// Menu / shortcut entry points without params open a dialog. Returns None for other ids.
-pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn route(app: &mut GenFilmApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let empty = params.as_object().is_none_or(|m| m.is_empty());
     if !empty {
         return None;
     }
-    let enabled = |app: &FilmcraftApp, id: &str| filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session));
+    let enabled = |app: &GenFilmApp, id: &str| genfilm_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session));
     match id {
         "media.linkMedia" => {
             let r = app.session.execute("media.linkMedia", json!({})).map_err(|e| e.to_string());
@@ -97,14 +97,14 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             let items: Vec<u64> = app.session.state.project_selection.iter().map(|i| i.0).collect();
             let count = items.len();
             let form = HostedParamDialog::command(ctx, "proxies", DialogFields::new(), move |fields| {
-                let presets = filmcraft_engine::proxies::PRESETS.iter().filter(|p| p.proxy).map(|p| (p.id.to_string(), p.label.into())).collect();
+                let presets = genfilm_engine::proxies::PRESETS.iter().filter(|p| p.proxy).map(|p| (p.id.to_string(), p.label.into())).collect();
                 ParamDialog::command(
                     "proxies",
                     tl!("Create Proxies"),
                     vec![
                         Param::content_line("count", tlf!("{n} clip(s) selected.", n = count)).full_width(),
                         Param::section(tl!("Format and size")),
-                        Param::new("preset", "", ParamKind::radio(presets, Some(filmcraft_engine::proxies::DEFAULT_PROXY_PRESET.into()))),
+                        Param::new("preset", "", ParamKind::radio(presets, Some(genfilm_engine::proxies::DEFAULT_PROXY_PRESET.into()))),
                         Param::section(tl!("Destination")),
                         // the Destination heading names the field, as production's: no caption beside it
                         Param::new("destination", tl!("Destination"), ParamKind::text(""))
@@ -131,7 +131,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             let items = file_clips(app);
             // the clip ids name clips of this document only: another project opened meanwhile drops the pick
             let epoch = app.session.document_epoch;
-            let request = PickRequest::open_many("proxies").title(tl!("Attach Proxies")).filter(tl!("Media"), filmcraft_media::VIDEO_EXTENSIONS);
+            let request = PickRequest::open_many("proxies").title(tl!("Attach Proxies")).filter(tl!("Media"), genfilm_media::VIDEO_EXTENSIONS);
             // By reference, so a browser hands over handles instead of reading every video into memory.
             let browser = || tl!("In the browser, attach a proxy to one clip at a time").to_string();
             Some(app.pick_by_reference(
@@ -156,7 +156,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             let Some(item) = item else { return Some(Err("select a clip in the Project panel".into())) };
             let command = id.to_string();
             let epoch = app.session.document_epoch;
-            let request = PickRequest::open("relink").filter(tl!("Media"), filmcraft_media::VIDEO_EXTENSIONS).by_reference();
+            let request = PickRequest::open("relink").filter(tl!("Media"), genfilm_media::VIDEO_EXTENSIONS).by_reference();
             // The hint is set before `pick`: an answer that comes before it returns clears it, and a refusal (a pick is
             // already open) puts back the hint of the pick that is open.
             let previous = app.pending_relink.replace((command.clone(), json!({"item": item.0})));
@@ -201,7 +201,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             let form = HostedParamDialog::command(ctx, "pm", DialogFields::new(), move |fields| {
                 let mut rows = vec![Param::section(tl!("Sequences"))];
                 rows.extend(sequences.iter().map(|(id, name)| Param::new(format!("seq.{id}"), name.clone(), ParamKind::bool(Some(*id) == active))));
-                let presets = filmcraft_engine::proxies::PRESETS.iter().filter(|p| !p.proxy).map(|p| (p.id.to_string(), p.label.into())).collect();
+                let presets = genfilm_engine::proxies::PRESETS.iter().filter(|p| !p.proxy).map(|p| (p.id.to_string(), p.label.into())).collect();
                 rows.extend([
                     Param::separator("resultRule"),
                     Param::section(tl!("Resulting Project")),
@@ -258,7 +258,7 @@ struct MakeOfflineForm {
 }
 
 impl super::command_forms::FormOwner for MakeOfflineForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
+    fn accept(&mut self, app: &mut GenFilmApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
         let params = json!({"items": self.items, "deleteFiles": result.fields.text("deleteFiles") == Some("delete")});
         if let Err(error) = app.session.execute("media.makeOffline", params) {
             app.ui.status = error.to_string();
@@ -272,7 +272,7 @@ struct ProxiesForm {
 }
 
 impl super::command_forms::FormOwner for ProxiesForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
+    fn accept(&mut self, app: &mut GenFilmApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
         let fields = &result.fields;
         let destination = fields.text("destination").filter(|s| !s.is_empty());
         let params = json!({"items": self.items, "preset": fields.text("preset"), "destination": destination});
@@ -304,7 +304,7 @@ fn pm_params(fields: &DialogFields, sequences: &[u64], dry: bool) -> Value {
 }
 
 impl super::command_forms::FormOwner for ProjectManagerForm {
-    fn edited(&mut self, _: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, _: &mut GenFilmApp, form: &mut HostedParamDialog, keys: &[String]) {
         if keys
             .iter()
             .any(|k| k.starts_with("seq.") || ["mode", "excludeUnused", "handles", "preset", "includeProxies", "includePreviews"].contains(&k.as_str()))
@@ -313,7 +313,7 @@ impl super::command_forms::FormOwner for ProjectManagerForm {
         }
     }
 
-    fn action(&mut self, app: &mut FilmcraftApp, form: &mut HostedParamDialog, id: &str) -> super::command_forms::ActionDone {
+    fn action(&mut self, app: &mut GenFilmApp, form: &mut HostedParamDialog, id: &str) -> super::command_forms::ActionDone {
         if id == "calculate" {
             match app.session.execute("file.projectManager", pm_params(form.fields(), &self.sequences, true)) {
                 Ok(v) => {
@@ -328,7 +328,7 @@ impl super::command_forms::FormOwner for ProjectManagerForm {
         super::command_forms::ActionDone::Stay
     }
 
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
+    fn accept(&mut self, app: &mut GenFilmApp, _: &egui::Context, result: &ParamResult) -> super::command_forms::Accepted {
         match app.session.execute("file.projectManager", pm_params(&result.fields, &self.sequences, false)) {
             Ok(v) => {
                 app.ui.status = tlf!("Project Manager: writing {path}", path = v["project"].as_str().unwrap_or_default());
@@ -354,7 +354,7 @@ const LINK_ROWS: u16 = 6;
 /// [`poll_link_media`] takes it.
 type Located = Arc<Mutex<Option<(Value, String)>>>;
 
-/// FilmCraft's Link Media: the relink dialog, the items left offline in it, and the Locate and review in flight.
+/// GenFilm's Link Media: the relink dialog, the items left offline in it, and the Locate and review in flight.
 pub(crate) struct LinkMedia {
     dialog: RelinkDialog<u64>,
     /// Items the user left offline in this dialog; their rows are not listed.
@@ -385,8 +385,8 @@ impl LinkFiles for EngineReads {
 
 /// The candidate preview: the frame one third into the file, at the size asked.
 struct FramePreview {
-    media: Arc<filmcraft_engine::MediaPool>,
-    services: Arc<dyn filmcraft_engine::Services>,
+    media: Arc<genfilm_engine::MediaPool>,
+    services: Arc<dyn genfilm_engine::Services>,
 }
 
 impl ThumbDecoder for FramePreview {
@@ -399,13 +399,13 @@ impl ThumbDecoder for FramePreview {
         let info = source.info();
         let side = info.video.as_ref().map_or(0, |v| v.width.max(v.height)).max(1) as f32;
         let scale = (request.side as f32 / side).min(1.0);
-        let time = filmcraft_time::Tick(info.duration.0 / 3);
-        let frame = source.video_frame(filmcraft_media::FrameRequest { time, scale }).map_err(|e| ThumbError::Failed(e.to_string()))?;
+        let time = genfilm_time::Tick(info.duration.0 / 3);
+        let frame = source.video_frame(genfilm_media::FrameRequest { time, scale }).map_err(|e| ThumbError::Failed(e.to_string()))?;
         Ok(DecodedThumb { width: frame.width, height: frame.height, rgba: frame.to_rgba8() })
     }
 }
 
-/// FilmCraft's words for the dialog: its message counts the clips left.
+/// GenFilm's words for the dialog: its message counts the clips left.
 fn link_words(rows: usize) -> RelinkWords {
     let mut words = RelinkWords::default();
     words.message = Label::from(tlf!("{n} clip(s) can't find their media. Locate them, search a folder, or leave them offline.", n = rows));
@@ -417,7 +417,7 @@ fn link_words(rows: usize) -> RelinkWords {
 }
 
 impl LinkMedia {
-    fn new(rows: Vec<RelinkRow<u64>>, skipped: Vec<u64>, app: &FilmcraftApp) -> Self {
+    fn new(rows: Vec<RelinkRow<u64>>, skipped: Vec<u64>, app: &GenFilmApp) -> Self {
         let options = RelinkOptions::default()
             .flow(RelinkFlow::Host)
             .app_criterion(RelinkCriterion::new("fileName", tl!("File Name"), true))
@@ -582,7 +582,7 @@ struct Update {
 }
 
 /// The missing items that are listed: all but the ones left offline in the dialog.
-fn missing_rows(app: &FilmcraftApp, skipped: &[u64]) -> Vec<RelinkRow<u64>> {
+fn missing_rows(app: &GenFilmApp, skipped: &[u64]) -> Vec<RelinkRow<u64>> {
     app.session
         .offline
         .missing
@@ -591,7 +591,7 @@ fn missing_rows(app: &FilmcraftApp, skipped: &[u64]) -> Vec<RelinkRow<u64>> {
         .filter_map(|id| {
             let item = app.session.project.item(*id)?;
             let media = item.as_media()?;
-            let filmcraft_project::MediaRef::File { path } = &media.media else { return None };
+            let genfilm_project::MediaRef::File { path } = &media.media else { return None };
             let file_name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_string();
             let link = Link { key: id.0, name: file_name, stored: path.clone(), identity: None, page: None, embedded: false };
             let status = if media.offline { tl!("Offline") } else { tl!("Missing") };
@@ -603,7 +603,7 @@ fn missing_rows(app: &FilmcraftApp, skipped: &[u64]) -> Vec<RelinkRow<u64>> {
 /// Opens Link Media on the window's host when it has rows to list; one at a time. `skipped` are the missing items that
 /// are offline already and not listed. Returns whether it had rows: with none there is nothing to link, and a dialog
 /// opened empty would only close itself on the next pass.
-pub(crate) fn open_link_media(app: &mut FilmcraftApp, ctx: &egui::Context, skipped: Vec<u64>) -> bool {
+pub(crate) fn open_link_media(app: &mut GenFilmApp, ctx: &egui::Context, skipped: Vec<u64>) -> bool {
     let rows = missing_rows(app, &skipped);
     if rows.is_empty() {
         return false;
@@ -638,7 +638,7 @@ fn nothing_to_link(result: &Value) -> String {
 
 /// Every frame: open Link Media when a project asks for it, keep its rows current, close it when none is left, and
 /// run the action it filed.
-pub(crate) fn poll_link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_link_media(app: &mut GenFilmApp, ctx: &egui::Context) {
     let host = super::dialogs::host(ctx);
     if host.with(|h| h.take::<LinkMedia>()).is_some() {
         app.session.offline.prompt = false;
@@ -716,7 +716,7 @@ fn finish(host: &craft::ui::shell::WindowDialogs, mut update: Update) {
     });
 }
 
-fn run_link_request(app: &mut FilmcraftApp, request: RelinkRequest<u64>, mut params: Value, slot: Located) -> Update {
+fn run_link_request(app: &mut GenFilmApp, request: RelinkRequest<u64>, mut params: Value, slot: Located) -> Update {
     match request {
         RelinkRequest::Search { key, folder, exact_names, .. } => {
             params["folder"] = json!(folder);
@@ -742,7 +742,7 @@ fn run_link_request(app: &mut FilmcraftApp, request: RelinkRequest<u64>, mut par
     }
 }
 
-fn search(app: &mut FilmcraftApp, params: Value) -> Update {
+fn search(app: &mut GenFilmApp, params: Value) -> Update {
     match app.session.execute("media.search", params) {
         Ok(v) => {
             let candidates: Vec<Candidate> = v["results"][0]["candidates"]
@@ -773,9 +773,9 @@ fn search(app: &mut FilmcraftApp, params: Value) -> Update {
 }
 
 /// Asks for the file of `params["item"]`: the answer reaches the dialog's `located` slot and `poll_link_media` relinks it.
-fn locate(app: &mut FilmcraftApp, params: Value, located: Located) {
+fn locate(app: &mut GenFilmApp, params: Value, located: Located) {
     let exts: Vec<&str> =
-        filmcraft_media::VIDEO_EXTENSIONS.iter().chain(filmcraft_media::AUDIO_EXTENSIONS).chain(filmcraft_media::STILL_EXTENSIONS).copied().collect();
+        genfilm_media::VIDEO_EXTENSIONS.iter().chain(genfilm_media::AUDIO_EXTENSIONS).chain(genfilm_media::STILL_EXTENSIONS).copied().collect();
     let request = PickRequest::open("relink").filter(tl!("Media"), &exts).by_reference();
     let hint = params.clone();
     // The hint is set before `pick`: an answer that comes before it returns clears it, and a refusal (a pick is already
@@ -812,20 +812,20 @@ pub fn locate_answered(ctx: &egui::Context, params: Value, path: String) -> Resu
 }
 
 /// Relinks `params["item"]` to `path`.
-fn relink_to(app: &mut FilmcraftApp, mut params: Value, path: String) -> Update {
+fn relink_to(app: &mut GenFilmApp, mut params: Value, path: String) -> Update {
     params["path"] = json!(path);
     match app.session.execute("media.relink", params.clone()) {
         Ok(v) => relinked(app, &v),
         Err(e) => {
             let message = e.to_string();
-            let review = message.contains(filmcraft_engine::relink::SCRIPT_MARKS_RELINK_REVIEW).then_some(params);
+            let review = message.contains(genfilm_engine::relink::SCRIPT_MARKS_RELINK_REVIEW).then_some(params);
             Update { message: Some(message), review, ..Update::default() }
         }
     }
 }
 
 /// The status and the dialog's message after a relink.
-fn relinked(app: &mut FilmcraftApp, result: &Value) -> Update {
+fn relinked(app: &mut GenFilmApp, result: &Value) -> Update {
     app.ui.status = tlf!("Linked {n} clip(s)", n = result["relinked"].as_array().map_or(0, Vec::len));
     let review_count = result["needsReview"].as_array().map_or(0, Vec::len);
     let message = if review_count == 0 {
@@ -839,7 +839,7 @@ fn relinked(app: &mut FilmcraftApp, result: &Value) -> Update {
 /// The Script-marks question: the relink of `params` waits for the answer.
 fn script_marks_prompt(params: Value) -> StandardPrompt {
     let path = params["path"].as_str().unwrap_or_default().to_owned();
-    StandardPrompt::custom(tl!("FilmCraft cannot confirm this is the same footage used by linked Lined Script takes."))
+    StandardPrompt::custom(tl!("GenFilm cannot confirm this is the same footage used by linked Lined Script takes."))
         .title(tl!("Review Script marks"))
         .paragraph(tl!("If it is the same footage, confirm the relink to preserve their marks. Otherwise cancel and replace the takes in Lined Script."))
         .paragraph(path)
@@ -849,7 +849,7 @@ fn script_marks_prompt(params: Value) -> StandardPrompt {
         .tag(params)
 }
 
-fn answered_review(app: &mut FilmcraftApp, answer: DialogResult<craft::ui::dialog::PromptAnswer>) -> Update {
+fn answered_review(app: &mut GenFilmApp, answer: DialogResult<craft::ui::dialog::PromptAnswer>) -> Update {
     let confirmed = match answer {
         DialogResult::Ok(mut answer) if answer.choice == PromptChoice::Proceed => answer.take_tag::<Value>(),
         _ => None,

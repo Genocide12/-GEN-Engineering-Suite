@@ -1,10 +1,10 @@
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::f64::consts::FRAC_PI_2;
 
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use crate::Session;
 
@@ -26,8 +26,8 @@ fn coderabbit_review_plane_joint() -> (Session, Value) {
     (s, p)
 }
 
-fn coderabbit_review_saved_x(s: &Session, side: &str) -> Option<solidcraft_doc::joints::XRef> {
-    use solidcraft_doc::joints::Snap;
+fn coderabbit_review_saved_x(s: &Session, side: &str) -> Option<gensolid_doc::joints::XRef> {
+    use gensolid_doc::joints::Snap;
     let j = &s.doc.assembly.joints[0];
     match if side == "a" { &j.a.snap } else { &j.b.snap } {
         Snap::FaceCenter { x, .. } | Snap::CircleCenter { x, .. } | Snap::Plane { x, .. } | Snap::Axis { x, .. } => x.clone(),
@@ -54,7 +54,7 @@ fn joint_edit_refuses_nested_set_without_changing_the_joint() {
 
 #[test]
 fn coderabbit_review_primary_replacement_retains_alignment_and_validates_it() {
-    use solidcraft_doc::joints::XRef;
+    use gensolid_doc::joints::XRef;
     for (side, occurrence) in [("a", "ReviewA"), ("b", "ReviewB")] {
         let (mut s, mut p) = coderabbit_review_plane_joint();
         let alignment_key = format!("{side}_alignment");
@@ -80,7 +80,7 @@ fn coderabbit_review_primary_replacement_retains_alignment_and_validates_it() {
             json!({"joint":"ReviewJoint", side:{"occurrence":occurrence,"plane":"XY", "x":{"reference":{"type":"origin_axis","axis":"X"}}}}),
         );
         assert!(
-            matches!(coderabbit_review_saved_x(&s, side), Some(XRef::Reference { reference:solidcraft_doc::joints::AlignmentRef::OriginAxis { axis }, .. }) if axis == "X")
+            matches!(coderabbit_review_saved_x(&s, side), Some(XRef::Reference { reference:gensolid_doc::joints::AlignmentRef::OriginAxis { axis }, .. }) if axis == "X")
         );
         run(
             &mut s,
@@ -89,7 +89,7 @@ fn coderabbit_review_primary_replacement_retains_alignment_and_validates_it() {
         );
         run(&mut s, "joint.edit", json!({"joint":"ReviewJoint", side:"ReviewNamed"}));
         assert!(
-            matches!(coderabbit_review_saved_x(&s, side), Some(XRef::Reference { reference:solidcraft_doc::joints::AlignmentRef::OriginAxis { axis }, .. }) if axis == "Y")
+            matches!(coderabbit_review_saved_x(&s, side), Some(XRef::Reference { reference:gensolid_doc::joints::AlignmentRef::OriginAxis { axis }, .. }) if axis == "Y")
         );
     }
 }
@@ -159,8 +159,8 @@ fn coderabbit_review_nested_inline_secondary_references_match_side_argument_rest
 
 #[test]
 fn secondary_construction_axis_follows_edits_undo_and_uncached_reopen() {
-    use solidcraft_doc::joints::{self, XRef};
-    use solidcraft_doc::{Document, apply_point, apply_vector};
+    use gensolid_doc::joints::{self, XRef};
+    use gensolid_doc::{Document, apply_point, apply_vector};
     let mut s = Session::default();
     let id = run(
         &mut s,
@@ -187,7 +187,7 @@ fn secondary_construction_axis_follows_edits_undo_and_uncached_reopen() {
         let m = joints::resolve_origin(&s.doc, &s.model.state(), &j.a).unwrap();
         // The axis is solidcore's unit of b - a, taken over its largest component so no finite
         // length overflows: (-0.6, 0.8) comes back 1 ulp off -0.6. Equal to rounding.
-        let along = |v: Vec3| assert!(solidcraft_geom::Vec3Geom::len(v - expected) <= 4.0 * f64::EPSILON, "{v:?} is not {expected:?}");
+        let along = |v: Vec3| assert!(gensolid_geom::Vec3Geom::len(v - expected) <= 4.0 * f64::EPSILON, "{v:?} is not {expected:?}");
         along(apply_vector(&m, Vec3::X));
         assert_eq!(apply_vector(&m, Vec3::Z), Vec3::Z);
         assert_eq!(apply_point(&m, Vec3::ZERO), Vec3::ZERO);
@@ -274,7 +274,7 @@ pub(super) fn occ(s: &Session, component: &str) -> u64 {
 }
 
 pub(super) fn place(s: &Session, component: &str, p: Vec3) -> Vec3 {
-    solidcraft_doc::apply_point(&solidcraft_doc::joints::occurrence_world(&s.doc, occ(s, component)), p)
+    gensolid_doc::apply_point(&gensolid_doc::joints::occurrence_world(&s.doc, occ(s, component)), p)
 }
 
 fn near(a: Vec3, b: Vec3) -> bool {
@@ -337,7 +337,7 @@ fn linked_sketch_projection_moves_with_its_joint_and_keeps_source_edits() {
         check_linked_knob(&mut s, [0., 10., 2.], 2.);
         run(&mut s, "parameters.change", json!({"name":"radius", "expression":"3 mm"}));
         check_linked_knob(&mut s, [0., 10., 2.], 3.);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         check_linked_knob(&mut reopened, [0., 10., 2.], 3.);
         if foreign_plane {
             let peg = run(&mut reopened, "inspect.measure", json!({"bodies":["PegBody"]}));
@@ -368,7 +368,7 @@ fn older_sketch_references_capture_the_saved_assembly_pose() {
                 link.as_object_mut().unwrap().remove("sketch_placements");
             }
         }
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&file.to_string()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&file.to_string()).unwrap());
         // Older cold builds anchored the circle in world space. Preserve that saved shape,
         // then move it rigidly relative to the pose at which the old file was saved.
         check_linked_knob(&mut reopened, [10., 0., 2.], 2.);
@@ -387,12 +387,12 @@ fn pasting_a_captured_plane_and_its_sketch_applies_the_paste_transform_once() {
     let check = |s: &Session| {
         let state = s.model.state();
         let ss = state.sketch(id).unwrap();
-        let solidcraft_sketch::CurveKind::Circle { c, .. } = ss.sketch.curves[0].kind else { panic!("expected circle") };
+        let gensolid_sketch::CurveKind::Circle { c, .. } = ss.sketch.curves[0].kind else { panic!("expected circle") };
         let center = ss.plane.to_world(ss.sketch.points[c].pos);
         assert!(center.dist(Vec3::new(2., 8., 0.)) < 1e-6, "{center:?}");
     };
     check(&s);
-    check(&Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap()));
+    check(&Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap()));
 }
 
 #[test]
@@ -474,7 +474,7 @@ fn deleted_joint_ids_are_not_reused_after_reopening() {
         };
         let first = run(&mut s, command, params.clone())["joint"].as_u64().unwrap();
         run(&mut s, "joint.delete", json!({"joint": first}));
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         *s.doc_mut() = doc;
         let second = run(&mut s, command, params)["joint"].as_u64().unwrap();
         assert!(second > first, "{command}: deleted joint {first} was reused as {second}");
@@ -489,7 +489,7 @@ fn ambiguous_joint_names_are_refused_without_changing_the_session() {
     let params = json!({"type": "revolute", "a": 0, "b": "Part", "name": "Shared"});
     let first = run(&mut s, "joint.as_built", params.clone())["joint"].as_u64().unwrap();
     let second = run(&mut s, "joint.as_built", params)["joint"].as_u64().unwrap();
-    let mut s = Session::opened(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap(), None);
+    let mut s = Session::opened(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap(), None);
     run(&mut s, "component.create", json!({"name": "Temporary", "activate": false}));
     run(&mut s, "edit.undo", json!({}));
     assert!(!s.redo.is_empty());
@@ -564,8 +564,8 @@ fn circle_given_by_its_centre_takes_that_round_end() {
     // and the face its end opens onto, so it follows them.
     run(&mut s, "joint.origin", json!({"occurrence": "Knob", "circle": [0, 0, 16], "name": "Top"}));
     let top = s.doc.assembly.origins.iter().find(|o| o.name == "Top").map(|o| o.origin.clone()).unwrap();
-    assert!(matches!(&top.snap, solidcraft_doc::joints::Snap::CircleCenter { face: Some(_), end: Some(_), .. }), "{top:?}");
-    let m = solidcraft_doc::joints::resolve_origin(&s.doc, &s.model.state(), &top).unwrap();
+    assert!(matches!(&top.snap, gensolid_doc::joints::Snap::CircleCenter { face: Some(_), end: Some(_), .. }), "{top:?}");
+    let m = gensolid_doc::joints::resolve_origin(&s.doc, &s.model.state(), &top).unwrap();
     assert!(near(Vec3::new(m[3][0], m[3][1], m[3][2]), Vec3::new(0.0, 0.0, 16.0)) && near(Vec3::new(m[2][0], m[2][1], m[2][2]), Vec3::Z), "{m:?}");
     // Off the axis is still refused; a coupling size given by a centre is that round face's
     // radius (it follows the face).
@@ -594,9 +594,9 @@ fn revolute_hinge_turns_about_the_knuckle() {
     assert_eq!(dof, 1, "{l}");
     // Drive 90°: B turns about the knuckle axis (through (0, 33, 4), along the frame's z = −X).
     run(&mut s, "joint.drive", json!({"joint": "Hinge", "value": 90}));
-    let want = solidcraft_doc::rigid(Vec3::ZERO, Vec3::new(0.0, 33.0, 4.0), Vec3::new(-1.0, 0.0, 0.0), FRAC_PI_2);
+    let want = gensolid_doc::rigid(Vec3::ZERO, Vec3::new(0.0, 33.0, 4.0), Vec3::new(-1.0, 0.0, 0.0), FRAC_PI_2);
     let p = Vec3::new(20.0, 0.0, 0.0);
-    assert!(near(place(&s, "LeafB", p), solidcraft_doc::apply_point(&want, p)), "{:?}", place(&s, "LeafB", p));
+    assert!(near(place(&s, "LeafB", p), gensolid_doc::apply_point(&want, p)), "{:?}", place(&s, "LeafB", p));
     assert!(near(place(&s, "LeafB", p), Vec3::new(20.0, 29.0, 37.0)));
     // LeafA did not move; the knuckle axis is fixed.
     assert!(near(place(&s, "LeafA", p), p));
@@ -754,7 +754,7 @@ fn slider_limits_clamp() {
         .doc
         .features
         .iter()
-        .find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. }))
+        .find(|f| matches!(f.kind, gensolid_doc::FeatureKind::Box { .. }))
         .and_then(|f| f.param_names.get(2).cloned())
         .unwrap_or_default();
     run(&mut s, "parameters.change", json!({"name": h, "expression": "15"}));
@@ -777,7 +777,7 @@ fn lateral_joint_offsets_reopen_edit_independently_and_undo() {
     let original_a = s.doc.assembly.joints[0].a.clone();
     let probe = Vec3::new(25.0, 5.0, 0.0);
     assert!(near(place(&s, "B", probe), Vec3::new(15.0, 35.0, 40.0)));
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     let mut reopened = Session::new(doc);
     assert_eq!(reopened.doc.assembly.joints[0].offset_xy, [10.0, 30.0]);
     let before = reopened.doc.assembly.joints[0].clone();
@@ -837,7 +837,7 @@ fn legacy_joint_frames_keep_their_baked_lateral_position() {
     let before = s.doc.assembly.joints[0].clone();
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     saved["assembly"]["joints"][0].as_object_mut().unwrap().remove("offset_xy");
-    let doc = solidcraft_doc::Document::from_json(&saved.to_string()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&saved.to_string()).unwrap();
     let mut reopened = Session::new(doc);
     assert_eq!(reopened.doc.assembly.joints[0], before);
     run(&mut reopened, "joint.edit", json!({"joint":"Legacy", "offset_x":0,"offset_y":0,"offset":30}));
@@ -907,7 +907,7 @@ fn a_part_nested_in_a_slider_part_moves_as_far_as_the_slider() {
     for travel in [10.0, -4.0] {
         let (b0, c0) = (place(&s, "B", corner_b), place(&s, "C", corner_c));
         let now =
-            solidcraft_doc::joints::joint_values(&s.doc.assembly).get(&s.doc.assembly.joints[0].id).and_then(|q| q.first().copied()).unwrap_or(0.0);
+            gensolid_doc::joints::joint_values(&s.doc.assembly).get(&s.doc.assembly.joints[0].id).and_then(|q| q.first().copied()).unwrap_or(0.0);
         run(&mut s, "joint.drive", json!({"joint": "Rail", "value": now + travel}));
         let (db, dc) = moved(&s, b0, c0);
         assert!(near(db, Vec3::new(0.0, 0.0, travel)) && near(dc, db), "drive by {travel}: B {db:?}, C {dc:?}");
@@ -947,9 +947,9 @@ fn a_joint_solve_drops_the_move_not_captured_of_a_part_it_moves() {
 
 /// An exploded view's entry shows the design's placement shifted by the view's translation: the
 /// same linear part, the translation column moved by `by` (the parent frame is the world's here).
-fn shown_entry_at(m: &solidcraft_doc::Mat, design: &solidcraft_doc::Mat, by: Vec3) -> bool {
+fn shown_entry_at(m: &gensolid_doc::Mat, design: &gensolid_doc::Mat, by: Vec3) -> bool {
     let same = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-9);
-    let t = |m: &solidcraft_doc::Mat| Vec3::new(m[3][0], m[3][1], m[3][2]);
+    let t = |m: &gensolid_doc::Mat| Vec3::new(m[3][0], m[3][1], m[3][2]);
     (0..3).all(|c| same(m[c], design[c])) && (t(m) - t(design) - by).length() < 1e-9
 }
 
@@ -1009,7 +1009,7 @@ fn capture_position_saves_joint_values_and_revert_position_puts_them_back() {
     run(&mut s, "edit.undo", json!({}));
     assert!(near(place(&s, "B", b), Vec3::new(5.0, 5.0, 19.0)));
     // The captured values are saved with the design.
-    let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     *s.doc_mut() = doc;
     run(&mut s, "joint.solve", json!({}));
     run(&mut s, "component.revert_position", json!({}));
@@ -1025,7 +1025,7 @@ fn a_design_without_captured_joint_values_loads_unchanged() {
     run(&mut s, "joint.drive", json!({"joint": "Rail", "value": 4}));
     let json = s.doc.to_json();
     assert!(!json.contains("\"captured\""), "no captured key before Capture Position");
-    let doc = solidcraft_doc::Document::from_json(&json).unwrap();
+    let doc = gensolid_doc::Document::from_json(&json).unwrap();
     assert_eq!(doc.assembly.joints[0].captured, None);
     assert_eq!(doc.assembly.joints[0].values, s.doc.assembly.joints[0].values);
 }
@@ -1107,7 +1107,7 @@ fn interference_lists_a_pair_it_could_not_check() {
     // A quarter ring revolved round z through the post, brought in as an imported mesh (an STL
     // of it): a mesh body has no exact surfaces to intersect, so its pair with the post is listed
     // as not checked, with the reason, rather than read as clear.
-    let dir = std::env::temp_dir().join(format!("solidcraft-unchecked-pair-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-unchecked-pair-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("arc.stl");
@@ -1164,7 +1164,7 @@ fn motion_links_and_interference() {
     run(&mut s, "joint.drive", json!({"joint": "Screw", "values": [0, 3]}));
     assert!(near(place(&s, "D", Vec3::new(65.0, 5.0, 0.0)), Vec3::new(5.0, 5.0, 16.0)), "{:?}", place(&s, "D", Vec3::new(65.0, 5.0, 0.0)));
     // Saved and reopened, joints come back.
-    let back = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let back = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert_eq!(back.assembly, s.doc.assembly);
     let mut t = Session::new(back);
     let l = run(&mut t, "joint.list", json!({}));
@@ -1280,7 +1280,7 @@ fn moving_a_side_places_the_part_as_create_would() {
         for b in b_faces {
             let mut edited = two_cubes();
             run(&mut edited, "joint.create", json!({"type": "rigid", "name": "J", "a": {"face": [5, 5, 10]}, "b": {"face": [25, 5, 0]}}));
-            let mut created = Session::new(solidcraft_doc::Document::from_json(&edited.doc.to_json()).unwrap());
+            let mut created = Session::new(gensolid_doc::Document::from_json(&edited.doc.to_json()).unwrap());
             // The new sides in world coordinates, where B is before the move.
             let (aw, bw) = (Vec3::new(a[0] as f64, a[1] as f64, a[2] as f64), place(&edited, "B", Vec3::new(b[0] as f64, b[1] as f64, b[2] as f64)));
             let side = |occurrence: &str, p: Vec3| json!({"occurrence": occurrence, "face": [p.x, p.y, p.z]});
@@ -1365,14 +1365,14 @@ fn a_feature_reading_a_jointed_parts_placement_follows_the_solve() {
     ] {
         s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"));
     }
-    let boxes = |st: &solidcraft_doc::ModelState| {
+    let boxes = |st: &gensolid_doc::ModelState| {
         st.bodies
             .iter()
             .map(|b| (b.name.clone(), b.body.outline_bounds()))
             .map(|(n, bb)| format!("{n} {:.6?} {:.6?}", bb.min, bb.max))
             .collect::<Vec<_>>()
     };
-    let mut fresh = solidcraft_doc::Model::new();
+    let mut fresh = gensolid_doc::Model::new();
     fresh.no_cache = true;
     fresh.evaluate(&s.doc);
     assert_eq!(boxes(&s.model.state()), boxes(&fresh.state()));
@@ -1404,7 +1404,7 @@ fn post_extent(s: &mut Session) -> (f64, f64, f64) {
         .bodies
         .iter()
         .find(|b| b.name == "Post")
-        .and_then(|b| solidcraft_kernel::measure(&b.body).ok())
+        .and_then(|b| gensolid_kernel::measure(&b.body).ok())
         .map_or(f64::NAN, |m| m.volume);
     let m = run(s, "inspect.measure", json!({"bodies": ["Post"]}));
     let z = |end: &str| m["bodies"][0]["bbox"][end][2].as_f64().unwrap_or(f64::NAN);
@@ -1430,7 +1430,7 @@ fn a_to_object_extrude_to_another_component_moves_rigidly_with_its_slider() {
 /// (format 57, `v57/extrude-to-object-keeps-picked-placements.rs`): that step runs as it opens,
 /// whatever changes are pending after it, and no list of the changes it has says otherwise.
 fn as_last_release_saved(file: &mut Value) {
-    file["format"] = json!("solidcraft/56");
+    file["format"] = json!("gensolid/56");
     if let Some(o) = file.as_object_mut() {
         o.remove("format_pending");
     }
@@ -1450,11 +1450,11 @@ fn an_older_design_with_a_to_object_extrude_opens_pinned_to_its_saved_placements
         }
     }
     assert_eq!(stripped, 1, "the design records the pin");
-    let reopened = solidcraft_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    let reopened = gensolid_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{e}"));
     let pinned = reopened
         .features
         .iter()
-        .any(|f| matches!(&f.kind, solidcraft_doc::FeatureKind::Extrude { extent, .. } if !extent.picked_placements.is_empty()));
+        .any(|f| matches!(&f.kind, gensolid_doc::FeatureKind::Extrude { extent, .. } if !extent.picked_placements.is_empty()));
     assert!(pinned, "the older design is pinned as it opens");
     *s.doc_mut() = reopened;
     run(&mut s, "joint.drive", json!({"joint": "Rail", "value": 10}));
@@ -1478,11 +1478,11 @@ fn an_older_design_with_unplaced_components_opens_with_its_to_object_extrude_pin
             e.remove("picked_placements");
         }
     }
-    let reopened = solidcraft_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    let reopened = gensolid_doc::Document::from_json(&file.to_string()).unwrap_or_else(|e| panic!("{e}"));
     let pinned = reopened
         .features
         .iter()
-        .any(|f| matches!(&f.kind, solidcraft_doc::FeatureKind::Extrude { extent, .. } if !extent.picked_placements.is_empty()));
+        .any(|f| matches!(&f.kind, gensolid_doc::FeatureKind::Extrude { extent, .. } if !extent.picked_placements.is_empty()));
     assert!(pinned, "the extrude is pinned as the design opens");
 }
 
@@ -1604,7 +1604,7 @@ fn interference_checks_designs_with_more_than_200_bodies() {
 /// pair finds (touching boxes count), and reports how many it left out past its limit.
 #[test]
 fn interference_box_sweep_matches_every_pair_check() {
-    use solidcraft_geom::Aabb3;
+    use gensolid_geom::Aabb3;
     let cube = |x: f64, y: f64, z: f64, e: f64| Aabb3 { min: Vec3::new(x, y, z), max: Vec3::new(x + e, y + e, z + e) };
     // A deterministic scatter: overlapping, touching, and apart in only one axis.
     let boxes: Vec<Aabb3> = (0..60)
@@ -1631,7 +1631,7 @@ fn interference_box_sweep_matches_every_pair_check() {
 /// A pair `keep` rejects counts neither against the limit nor in what was left out.
 #[test]
 fn overlapping_pairs_where_applies_the_limit_after_keep() {
-    use solidcraft_geom::Aabb3;
+    use gensolid_geom::Aabb3;
     let cube = |x: f64| Aabb3 { min: Vec3::new(x, 0.0, 0.0), max: Vec3::new(x + 1.0, 1.0, 1.0) };
     // Two pairs of overlapping boxes: (0, 1) and (2, 3).
     let boxes = [cube(0.0), cube(0.5), cube(10.0), cube(10.5)];
@@ -1859,7 +1859,7 @@ fn a_second_planar_joint_turns_its_part_a_half_turn_to_meet() {
             assert_eq!(r["conflicts"].as_array().map(Vec::len), Some(0), "{label}: {r}");
             assert!(place(&s, "Red", Vec3::ZERO).dist(expected) < 1e-6, "{label}: {:?}", place(&s, "Red", Vec3::ZERO));
             assert_eq!(dof_of(&mut s, "Red"), 1, "{label}");
-            let axes = solidcraft_doc::joints::motion_axes(&s.doc, &s.model.state(), occ(&s, "Red"), &[]);
+            let axes = gensolid_doc::joints::motion_axes(&s.doc, &s.model.state(), occ(&s, "Red"), &[]);
             assert!(axes.len() == 1 && !axes.iter().any(|a| a.angular), "{label}: {axes:?}");
         }
     }
@@ -2221,7 +2221,7 @@ fn a_study_turning_a_crank_whole_turns_ends_where_it_started() {
 fn a_study_step_after_another_starts_where_it_left_and_shows_the_same_pose() {
     let (mut s, ..) = slider_crank();
     run(&mut s, "motion.study", json!({"name": "Turn", "steps": 120, "keys": [{"joint": "Crank", "points": [[0, 0], [120, 360]]}]}));
-    type Moves = std::collections::BTreeMap<u64, solidcraft_doc::Mat>;
+    type Moves = std::collections::BTreeMap<u64, gensolid_doc::Mat>;
     let study = json!(s.doc.assembly.studies[0].id);
     let max_gap = |a: &Moves, b: &Moves| {
         assert_eq!(a.keys().collect::<Vec<_>>(), b.keys().collect::<Vec<_>>());
@@ -2626,7 +2626,7 @@ fn a_turn_carried_in_by_any_link_is_followed() {
     run(&mut s, "joint.motion_link", json!({"a": "B", "b": "Rocker", "ratio": 0.5}));
     // `joint.motion_link` refuses a second link onto B; inject one directly to cover legacy files.
     let (d, b) = (joint(&s, "D"), joint(&s, "B"));
-    s.doc_mut().assembly.links.push(solidcraft_doc::joints::MotionLink {
+    s.doc_mut().assembly.links.push(gensolid_doc::joints::MotionLink {
         a: d,
         ia: 0,
         b,
@@ -2655,7 +2655,7 @@ fn a_loop_value_moves_through_whichever_link_carries_it() {
     run(&mut s, "joint.motion_link", json!({"a": "G", "b": "Rocker", "ratio": 1}));
     // `joint.motion_link` refuses a second link onto G; inject one directly to cover legacy files.
     let (b, g) = (joint(&s, "B"), joint(&s, "G"));
-    s.doc_mut().assembly.links.push(solidcraft_doc::joints::MotionLink {
+    s.doc_mut().assembly.links.push(gensolid_doc::joints::MotionLink {
         a: b,
         ia: 0,
         b: g,
@@ -2841,7 +2841,7 @@ fn a_part_at_a_dead_point_of_its_loop_keeps_its_mobility() {
 
 /// A design file path in a fresh temporary folder (removed by the caller).
 fn temp_design(tag: &str, ext: &str) -> (std::path::PathBuf, String) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-joint-visibility-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-joint-visibility-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("design.{ext}")).to_string_lossy().to_string();
@@ -3022,8 +3022,8 @@ fn joint_visibility_lookup_cost_by_hidden_joint_count() {
 fn older_designs_show_every_joint_and_new_joints_start_shown() {
     let (dir, path) = temp_design("legacy", "json");
     let mut s = hinged();
-    let mut legacy: Value = serde_json::from_slice(&solidcraft_io::write_design(&s.doc).unwrap()).unwrap();
-    legacy["format"] = json!("solidcraft/19");
+    let mut legacy: Value = serde_json::from_slice(&gensolid_io::write_design(&s.doc).unwrap()).unwrap();
+    legacy["format"] = json!("gensolid/19");
     legacy["visibility"] =
         json!({"hidden_bodies": [], "hidden_occurrences": [], "hidden_origin": ["XY"], "hidden_sketches": [], "shown_sketches": []});
     std::fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
@@ -3319,7 +3319,7 @@ fn a_link_offset_is_in_the_linked_values_units() {
     assert!((s.doc.assembly.links[0].offset - 10f64.to_radians()).abs() < 1e-12);
     // A design saved before offsets took degrees stored 0.1 rad, and opens turning Gear 5.73° past Dial.
     s.doc_mut().assembly.links[0].offset = 0.1;
-    let (dir, path) = temp_design("link-offset", "solidcraft");
+    let (dir, path) = temp_design("link-offset", "gensolid");
     run(&mut s, "file.save", json!({"path": path}));
     run(&mut s, "file.new", json!({}));
     run(&mut s, "doc.open", json!({"path": path}));
@@ -3672,7 +3672,7 @@ fn associative_trace_follows_a_study_and_survives_serialization() {
     );
     assert_eq!(kept_trace_fit(&s, id).len(), 37);
     assert_ne!(kept_trace_fit(&s, id), original);
-    let doc: solidcraft_doc::Document = serde_json::from_value(serde_json::to_value(&*s.doc).unwrap()).unwrap();
+    let doc: gensolid_doc::Document = serde_json::from_value(serde_json::to_value(&*s.doc).unwrap()).unwrap();
     let mut opened = Session::new(doc);
     run(&mut opened, "motion.trace.edit", json!({"sketch":id,"samples":25}));
     assert_eq!(kept_trace_fit(&opened, id).len(), 25);
@@ -3704,7 +3704,7 @@ fn associative_trace_follows_a_resized_picked_face_and_keeps_downstream_paths_cu
     let pipe_before = s.model.state().body("TracePipe").unwrap().outline_bounds();
     let comp = s.doc.find_component("B").unwrap();
     let height =
-        s.doc.features.iter().find(|f| f.component == comp && matches!(f.kind, solidcraft_doc::FeatureKind::Box { .. })).unwrap().param_names[2]
+        s.doc.features.iter().find(|f| f.component == comp && matches!(f.kind, gensolid_doc::FeatureKind::Box { .. })).unwrap().param_names[2]
             .clone();
     let count = s.motion_traces.recomputations;
     run(&mut s, "parameters.change", json!({"name":height,"expression":"15 mm"}));
@@ -4190,7 +4190,7 @@ fn joint_inspect_reads_only() {
 /// report is optional: loop stops, errors and the resulting pose must not depend on it.
 #[test]
 fn placement_analysis_preserves_held_loop_constraints_and_diagnostics() {
-    use solidcraft_doc::joints::{self, Analysis};
+    use gensolid_doc::joints::{self, Analysis};
     use std::collections::BTreeMap;
 
     let (s, _, _) = four_bar();
@@ -4216,7 +4216,7 @@ fn placement_analysis_preserves_held_loop_constraints_and_diagnostics() {
     }
     // A degenerate origin remains an error even in a placement-only trial.
     let mut broken = (*s.doc).clone();
-    broken.assembly.joints[0].b.snap = solidcraft_doc::joints::Snap::Point { point: Vec3::ZERO, z: Some(Vec3::ZERO), x: None };
+    broken.assembly.joints[0].b.snap = gensolid_doc::joints::Snap::Point { point: Vec3::ZERO, z: Some(Vec3::ZERO), x: None };
     let full = joints::solve(&broken, &s.model.state());
     let placement = joints::solve_holding_with_analysis(&broken, &s.model.state(), &BTreeMap::new(), Analysis::Placement);
     assert!(!full.errors.is_empty());
@@ -4235,7 +4235,7 @@ fn joint_drive_and_refresh_do_not_repeat_dof_analysis() {
         let (all, full) = super::solve_counts::take();
         assert!(all > full, "placement trials must still run");
         assert_eq!(full, usize::from(!quiet), "only a published DOF report needs full analysis");
-        let expected = super::sol_json(&solidcraft_doc::joints::solve(&s.doc, &s.model.state()), &json!({"quiet":quiet}));
+        let expected = super::sol_json(&gensolid_doc::joints::solve(&s.doc, &s.model.state()), &json!({"quiet":quiet}));
         for key in ["dof", "fixed", "errors", "conflicts"] {
             assert_eq!(r.get(key), expected.get(key), "{key}: {r}");
         }
@@ -4422,7 +4422,7 @@ fn center_rule_names_both_faces_on_the_second_placement() {
     let mid = &s.doc.assembly.origins.iter().find(|o| o.name == "Mid").unwrap().origin;
     assert_eq!((mid.occurrence, mid.inside.as_slice()), (second, &[header][..]));
     let frame = s.doc.origin_world(&s.model.state(), mid).unwrap();
-    assert!(near(solidcraft_doc::apply_point(&frame, Vec3::ZERO), Vec3::new(95.0, 25.0, 5.0)));
+    assert!(near(gensolid_doc::apply_point(&frame, Vec3::ZERO), Vec3::new(95.0, 25.0, 5.0)));
     let r = run(&mut s, "assembly.constraint.create", json!({"type": "center", "a": "Mid", "b": {"occurrence": "Probe", "plane": "XZ"}}));
     assert_eq!(r["errors"], json!([]), "{r}");
     assert!(near(place(&s, "Probe", Vec3::ZERO), Vec3::new(0.0, 25.0, 0.0)));
@@ -4450,7 +4450,7 @@ fn a_joint_to_a_part_nested_under_two_rounded_rotations_places_the_free_part() {
     let mut doc = (*s.doc).clone();
     doc.occurrences.iter_mut().find(|o| o.id == board).unwrap().transform = turned([50.0, 0.0, 0.0]);
     doc.occurrences.iter_mut().find(|o| o.id == header).unwrap().transform = turned([0.0, 20.0, 0.0]);
-    let mut s = Session::new(solidcraft_doc::format::read(&doc.to_json()).unwrap());
+    let mut s = Session::new(gensolid_doc::format::read(&doc.to_json()).unwrap());
     let r = run(
         &mut s,
         "joint.create",
@@ -4462,7 +4462,7 @@ fn a_joint_to_a_part_nested_under_two_rounded_rotations_places_the_free_part() {
         let want = place(&s, "Header", p);
         assert!(place(&s, "Probe", p).dist(want) < 1e-3, "{:?} {want:?}", place(&s, "Probe", p));
     }
-    assert!(solidcraft_doc::format::read(&s.doc.to_json()).is_ok());
+    assert!(gensolid_doc::format::read(&s.doc.to_json()).is_ok());
 }
 
 /// The Probe's centre in the world.
@@ -4487,7 +4487,7 @@ fn a_joint_origin_on_a_repeated_sub_assembly_stays_on_the_copy_it_was_picked_on(
         let top = s.doc.assembly.origins.iter().find(|o| o.name == "Top").map(|o| o.origin.clone()).unwrap();
         // On the second Board, reaching its header: the copy it was picked on, its face by name.
         assert_eq!((top.occurrence, top.inside.clone()), (second, vec![header]), "{how}: {top:?}");
-        assert!(matches!(&top.snap, solidcraft_doc::joints::Snap::FaceCenter { face: Some(_), .. }), "{how}: {top:?}");
+        assert!(matches!(&top.snap, gensolid_doc::joints::Snap::FaceCenter { face: Some(_), .. }), "{how}: {top:?}");
         run(&mut s, "joint.create", json!({"type": "rigid", "a": "Top", "b": {"occurrence": "Probe", "face": [1, 1, 0]}}));
         assert!(near(probe_centre(&s), Vec3::new(95.0, 25.0, 11.0)), "{how}: {:?}", probe_centre(&s));
         // joint.inspect lists the occurrences inside the copy; a side with none leaves the key out.
@@ -4502,7 +4502,7 @@ fn a_joint_origin_on_a_repeated_sub_assembly_stays_on_the_copy_it_was_picked_on(
         // It follows that copy when it moves, and keeps it through saving and opening again.
         run(&mut s, "occurrence.move", json!({"occurrence": second, "translate": [0, 20, 0], "move_grounded": true}));
         assert!(near(probe_centre(&s), Vec3::new(95.0, 45.0, 11.0)), "{how}: {:?}", probe_centre(&s));
-        let doc = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+        let doc = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
         *s.doc_mut() = doc;
         run(&mut s, "joint.list", json!({}));
         let reopened = s.doc.assembly.origins.iter().find(|o| o.name == "Top").map(|o| o.origin.clone()).unwrap();
@@ -5012,7 +5012,7 @@ fn datum_sides_stay_distinct_across_repeated_components() {
         "joint.create",
         json!({"type": "rigid", "a": {"occurrence": part2, "plane": key}, "b": {"occurrence": 0, "plane": "XY"}, "name": "J2"}),
     );
-    let origin_of = |o: u64| solidcraft_doc::apply_point(&solidcraft_doc::joints::occurrence_world(&s.doc, o), Vec3::ZERO);
+    let origin_of = |o: u64| gensolid_doc::apply_point(&gensolid_doc::joints::occurrence_world(&s.doc, o), Vec3::ZERO);
     let p1 = origin_of(part);
     let p2 = origin_of(part2);
     // Each side reads the shared anchor datum through its own occurrence: the part (created at
@@ -5075,8 +5075,8 @@ fn cloned_joints_remap_datum_paths_into_the_copy() {
     let j = cloned[0];
     let new_inner = j.a.occurrence;
     match &j.a.snap {
-        solidcraft_doc::joints::Snap::Plane { plane, .. } => match plane.as_ref() {
-            solidcraft_doc::PlaneRef::Datum { datum } => {
+        gensolid_doc::joints::Snap::Plane { plane, .. } => match plane.as_ref() {
+            gensolid_doc::PlaneRef::Datum { datum } => {
                 assert_eq!(datum.path, vec![new_asm, new_inner], "the datum path names the copy's own nested placement");
             }
             other => panic!("expected a datum plane side, got {other:?}"),
@@ -5216,7 +5216,7 @@ fn a_rigid_joint_with_a_lost_origin_still_holds_its_part() {
     );
     // Its flip, angle and offset have placed the part; those are its saved pose.
     // The part's whole transform, every entry: three points could miss a turn about their line.
-    let pose = |s: &Session| solidcraft_doc::joints::occurrence_world(&s.doc, occ(s, "Pin"));
+    let pose = |s: &Session| gensolid_doc::joints::occurrence_world(&s.doc, occ(s, "Pin"));
     let same = |a: &[[f64; 4]; 4], b: &[[f64; 4]; 4]| a.iter().flatten().zip(b.iter().flatten()).all(|(x, y)| (x - y).abs() < 1e-6);
     let at = Vec3::new(100.0, 0.0, 0.0);
     let saved = pose(&s);
@@ -5501,7 +5501,7 @@ fn joint_origin_on_sketch_circle_follows_parameter_change() {
     assert!(near(bmin, Vec3::new(20.0, 0.0, 40.0)) && near(bmax, Vec3::new(70.0, 20.0, 60.0)), "bbox {bmin:?} -> {bmax:?}");
 
     // Save and reopen preserves the persistent sketch-point snap and continues following edits.
-    let (dir, path) = temp_design("joint-sketch-point", "solidcraft");
+    let (dir, path) = temp_design("joint-sketch-point", "gensolid");
     run(&mut s, "file.save", json!({"path": path}));
     run(&mut s, "file.new", json!({}));
     run(&mut s, "doc.open", json!({"path": path}));
@@ -5539,20 +5539,20 @@ fn joint_origin_on_sketch_circle_follows_parameter_change() {
     // Unaligned sketch-point origin stays x: None when cleared with a_alignment: null.
     run(&mut s, "joint.edit", json!({"joint": "PostToBeamStrict", "a_alignment": null}));
     assert!(
-        matches!(&s.doc.assembly.joints[0].a.snap, solidcraft_doc::joints::Snap::SketchPoint { x: None, .. }),
+        matches!(&s.doc.assembly.joints[0].a.snap, gensolid_doc::joints::Snap::SketchPoint { x: None, .. }),
         "{:?}",
         s.doc.assembly.joints[0].a.snap
     );
     // A sketch-point origin with a stored x reference clears that reference when a_alignment is null.
-    if let solidcraft_doc::joints::Snap::SketchPoint { x, .. } = &mut s.doc_mut().assembly.joints[0].a.snap {
-        *x = Some(solidcraft_doc::joints::XRef::Reference {
-            reference: solidcraft_doc::joints::AlignmentRef::OriginAxis { axis: "Y".into() },
+    if let gensolid_doc::joints::Snap::SketchPoint { x, .. } = &mut s.doc_mut().assembly.joints[0].a.snap {
+        *x = Some(gensolid_doc::joints::XRef::Reference {
+            reference: gensolid_doc::joints::AlignmentRef::OriginAxis { axis: "Y".into() },
             reverse: false,
         });
     }
     run(&mut s, "joint.edit", json!({"joint": "PostToBeamStrict", "a_alignment": null}));
     assert!(
-        matches!(&s.doc.assembly.joints[0].a.snap, solidcraft_doc::joints::Snap::SketchPoint { x: Some(solidcraft_doc::joints::XRef::Dir(_)), .. }),
+        matches!(&s.doc.assembly.joints[0].a.snap, gensolid_doc::joints::Snap::SketchPoint { x: Some(gensolid_doc::joints::XRef::Dir(_)), .. }),
         "{:?}",
         s.doc.assembly.joints[0].a.snap
     );
@@ -5564,7 +5564,7 @@ fn joint_origin_on_sketch_circle_follows_parameter_change() {
         json!({"type": "revolute", "a": "Post:1", "b": "Beam:1", "at": {"occurrence": "Post:1", "sketch": "HoleSketch", "point": "c1.center"}}),
     );
     assert!(
-        matches!(&s.doc.assembly.joints[0].a.snap, solidcraft_doc::joints::Snap::SketchPoint { point, .. } if point == "c1.center"),
+        matches!(&s.doc.assembly.joints[0].a.snap, gensolid_doc::joints::Snap::SketchPoint { point, .. } if point == "c1.center"),
         "{:?}",
         s.doc.assembly.joints[0].a.snap
     );
@@ -5609,12 +5609,12 @@ fn a_joint_origin_on_a_plane_or_axis_name_two_parts_share_takes_its_parts_own() 
     }
     run(&mut s, "component.activate", json!({"component": 0}));
     let feature_of = |s: &Session, name: &str| match &s.doc.assembly.origins.iter().find(|o| o.name == name).unwrap().origin.snap {
-        solidcraft_doc::joints::Snap::Plane { plane, .. } => match plane.as_ref() {
-            solidcraft_doc::PlaneRef::Construction { feature, .. } => feature.0,
+        gensolid_doc::joints::Snap::Plane { plane, .. } => match plane.as_ref() {
+            gensolid_doc::PlaneRef::Construction { feature, .. } => feature.0,
             other => panic!("{other:?}"),
         },
-        solidcraft_doc::joints::Snap::Axis { axis, .. } => match axis.as_ref() {
-            solidcraft_doc::joints::AxisRef::Target(solidcraft_doc::joints::AxisTarget::Construction { feature }) => feature.0,
+        gensolid_doc::joints::Snap::Axis { axis, .. } => match axis.as_ref() {
+            gensolid_doc::joints::AxisRef::Target(gensolid_doc::joints::AxisTarget::Construction { feature }) => feature.0,
             other => panic!("{other:?}"),
         },
         other => panic!("{other:?}"),
@@ -5728,7 +5728,7 @@ fn capture_position_joint_baseline_multi_capture_reopen_and_uncaptured_drive() {
 
     // Save / reopen round-trip followed immediately by suppress(cp2) -> 30 deg and suppress(cp1) -> 0 deg.
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved).unwrap());
     run(&mut reopened, "timeline.suppress", json!({"feature": cp2, "suppressed": true}));
     assert!(near(place(&reopened, "B", b), p30));
     run(&mut reopened, "timeline.suppress", json!({"feature": cp1, "suppressed": true}));
@@ -6069,7 +6069,7 @@ fn capture_position_after_cp1_same_value_drive_clears_expr_and_noop_motion_link(
     let find_cp_joint_exprs = |s: &Session, cp_id: u64, jid: u64| -> Vec<Option<String>> {
         let f = s.doc.features.iter().find(|f| f.id == cp_id).unwrap();
         match &f.kind {
-            solidcraft_doc::FeatureKind::CapturePosition { joints, .. } => {
+            gensolid_doc::FeatureKind::CapturePosition { joints, .. } => {
                 joints.iter().find(|cj| cj.joint == jid).map(|cj| cj.exprs.clone()).unwrap()
             }
             other => panic!("expected CapturePosition, got {other:?}"),
@@ -6249,7 +6249,7 @@ fn capture_position_legacy_captured_joint_same_value_drive_and_noop() {
             assert_eq!(legacy.doc.assembly.joints[0].base_exprs, vec![Some("gap".to_string())]);
             let f = legacy.doc.features.iter().find(|f| f.id == cp1).unwrap();
             match &f.kind {
-                solidcraft_doc::FeatureKind::CapturePosition { joints, .. } => {
+                gensolid_doc::FeatureKind::CapturePosition { joints, .. } => {
                     assert!(joints[0].exprs.is_empty());
                 }
                 other => panic!("expected CapturePosition, got {other:?}"),
@@ -6421,7 +6421,7 @@ fn capture_position_joint_timeline_bugs_reopen_redefine_and_reverse_order() {
     assert_eq!(s.doc, snap2);
 
     // Item 3c: capturing a new CapturePosition while rolled back before CP1 + save/reopen while rolled back and while suppressed.
-    let mut reopened_rb = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened_rb = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(reopened_rb.doc.marker, Some(idx));
     assert_eq!(reopened_rb.doc.assembly.joints[0].values, vec![2.0]);
     assert_eq!(reopened_rb.doc.assembly.joints[0].exprs.value(0), Some("base_gap"));
@@ -6435,14 +6435,14 @@ fn capture_position_joint_timeline_bugs_reopen_redefine_and_reverse_order() {
 
     run(&mut s, "timeline.roll_to", json!({}));
     run(&mut s, "timeline.suppress", json!({"feature": cp1, "suppressed": true}));
-    let mut reopened_sup = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened_sup = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(near(place(&reopened_sup, "B", b), Vec3::new(5.0, 5.0, 12.0)));
     assert_eq!(reopened_sup.doc.assembly.joints[0].exprs.value(0), Some("base_gap"));
     run(&mut reopened_sup, "timeline.suppress", json!({"feature": cp1, "suppressed": false}));
     assert!(near(place(&reopened_sup, "B", b), Vec3::new(5.0, 5.0, 25.0)));
     run(&mut s, "timeline.suppress", json!({"feature": cp1, "suppressed": false}));
 
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     run(&mut reopened, "parameters.change", json!({"name": "cap_gap", "expression": "21 mm"}));
     assert!(near(place(&reopened, "B", b), Vec3::new(5.0, 5.0, 31.0)));
     run(&mut reopened, "parameters.rename", json!({"name": "cap_gap", "new_name": "stroke_gap"}));
@@ -6944,7 +6944,7 @@ fn joint_values_given_as_expressions_are_bounded_like_numbers() {
     let joint = run(&mut s, "joint.create", json!({"type": "slider", "a": a, "b": b, "values": ["5 mm"]}))["joint"].as_u64().unwrap();
     assert!(s.execute("joint.drive", &json!({"joint": joint, "value": "1e12 mm"})).is_err());
     assert!(s.execute("joint.edit", &json!({"joint": joint, "offset": "1e12 mm"})).is_err());
-    solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
 }
 
 /// A loop of three parts held by three rigid joints that don't agree: the conflict names the
@@ -7006,12 +7006,12 @@ fn an_over_constrained_loop_of_three_parts_names_its_joints_and_occurrences() {
     assert!(run(&mut s, "joint.inspect", json!({}))["joints"].as_array().is_some_and(|j| j.iter().all(|j| j.get("conflict_details").is_none())));
 }
 
-fn world_of(s: &Session, component: &str) -> solidcraft_doc::Mat {
-    solidcraft_doc::joints::occurrence_world(&s.doc, occ(s, component))
+fn world_of(s: &Session, component: &str) -> gensolid_doc::Mat {
+    gensolid_doc::joints::occurrence_world(&s.doc, occ(s, component))
 }
 
-fn same_world(a: &solidcraft_doc::Mat, b: &solidcraft_doc::Mat) -> bool {
-    let (dt, da) = solidcraft_doc::joints::transform_mismatch(a, b);
+fn same_world(a: &gensolid_doc::Mat, b: &gensolid_doc::Mat) -> bool {
+    let (dt, da) = gensolid_doc::joints::transform_mismatch(a, b);
     dt <= 1e-6 && da <= 1e-8
 }
 
@@ -7026,7 +7026,7 @@ fn joint_edit_keep_in_place_rigid_preserves_poses_while_default_moves() {
 
     // Default (`keep_in_place: false` / omitted): legacy behavior moves B so B's top lands at A's top.
     for extra in [json!({}), json!({"keep_in_place": false})] {
-        let mut legacy = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut legacy = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let mut req = json!({"joint": "Stack", "b": {"occurrence": "B", "face": [b_top.x, b_top.y, b_top.z]}});
         if let Some(v) = extra.get("keep_in_place") {
             req["keep_in_place"] = v.clone();
@@ -7557,7 +7557,7 @@ fn volume_and_x(s: &mut Session, body: &str) -> (f64, f64) {
 }
 
 fn capture_markers(s: &Session) -> usize {
-    s.doc.features.iter().filter(|f| matches!(f.kind, solidcraft_doc::FeatureKind::CapturePosition { .. })).count()
+    s.doc.features.iter().filter(|f| matches!(f.kind, gensolid_doc::FeatureKind::CapturePosition { .. })).count()
 }
 
 /// A joint that pulls a part over captures the move as it is made (#26617): the slot cut before it
@@ -7580,7 +7580,7 @@ fn a_joint_that_moves_a_part_captures_it_and_keeps_earlier_cuts_on_it() {
     assert!((volume_and_x(&mut s, "CubeA").0 - 7250.0).abs() < 1e-6);
 
     // Reopened, it builds the same.
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let (volume, x) = volume_and_x(&mut reopened, "CubeB");
     assert!((volume - 7250.0).abs() < 1e-6 && (x - 20.0).abs() < 1e-6, "reopened: {volume} {x}");
 

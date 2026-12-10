@@ -1,11 +1,11 @@
-//! tangency-labs/solidcraft#19829 (TE-B-F3): the Mixed corner's classification
+//! tangency-labs/gensolid#19829 (TE-B-F3): the Mixed corner's classification
 //! (`classify_mixed`) says "not mixed" as a value, `Ok(false)`, and a failure as an error
 //! with a named cause; its caller, `FilletCorner::create`, passes the error on instead of
 //! taking it for "no corner", and keeps every corner it chose before.
 //!
 //! The bodies are the two Mixed corners the kernel builds: #2256's tangent peg
 //! (`data/issue_2256_peg_step_reimported.smb`, three edges at V = (40, 0, 10)) and #2368's
-//! drafted peg (`data/issue_2368_solidcraft_together_r2.smb`, four edges at V: the seam's
+//! drafted peg (`data/issue_2368_gensolid_together_r2.smb`, four edges at V: the seam's
 //! line runs on past V as an edge of the cone, #2953). At each, the classification is
 //! called as `FilletCorner::create` calls it: the outward edge uses of the front top edge
 //! (convex) and the concave arc, every outward edge use around V, a solver for each blend.
@@ -35,7 +35,7 @@ use solidcore::topology::{edge, loopuse, vertexuse, EdgeId, EdgeuseId, VertexId}
 use solidcore::{Brep, EntityRef, SolidError};
 
 const TANGENT_PEG: &[u8] = include_bytes!("data/issue_2256_peg_step_reimported.smb");
-const DRAFTED_PEG: &[u8] = include_bytes!("data/issue_2368_solidcraft_together_r2.smb");
+const DRAFTED_PEG: &[u8] = include_bytes!("data/issue_2368_gensolid_together_r2.smb");
 
 /// The blends' tolerance and the tangency tolerance (degrees) the classification is given.
 const TOL: f64 = 1e-5;

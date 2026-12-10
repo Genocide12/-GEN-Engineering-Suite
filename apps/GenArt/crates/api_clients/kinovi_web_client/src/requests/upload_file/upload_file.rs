@@ -119,7 +119,7 @@ mod tests {
     println!("Upload URL: {}", prepare_result.upload_url);
 
     // Step 2: Read a test image
-    let file_bytes = fs::read("/Users/bt/dev/storyteller/artcraft/test_data/image/juno.jpg")?;
+    let file_bytes = fs::read("/Users/bt/dev/storyteller/genart/test_data/image/juno.jpg")?;
     println!("File size: {} bytes", file_bytes.len());
 
     // Step 3: Upload
@@ -154,7 +154,7 @@ mod tests {
     println!("Upload URL: {}", prepare_result.upload_url);
 
     // Step 2: Read a test image
-    let file_bytes = fs::read("/Users/bt/Videos/Artcraft/Artcraft Best/ArtCraft Seedance Knight.mp4")?;
+    let file_bytes = fs::read("/Users/bt/Videos/GenArt/GenArt Best/GenArt Seedance Knight.mp4")?;
     println!("File size: {} bytes", file_bytes.len());
 
     // Step 3: Upload

@@ -4,11 +4,11 @@
 //! application's coordinate arrays and exposes the resulting primitive API.
 
 use crate::{Refused, Result};
-use solidcraft_kernel::affine::{self, AffineRefused, Matrix};
-use solidcraft_kernel::ops::{BoolOp, join_pieces, transform_matrix};
-use solidcraft_kernel::{Body, KernelError, boolean, box_solid};
-use solidcraft_math::Vec3;
-use solidcraft_math::prelude::*;
+use gensolid_kernel::affine::{self, AffineRefused, Matrix};
+use gensolid_kernel::ops::{BoolOp, join_pieces, transform_matrix};
+use gensolid_kernel::{Body, KernelError, boolean, box_solid};
+use gensolid_math::Vec3;
+use gensolid_math::prelude::*;
 
 const OP: &str = "finger_joint";
 

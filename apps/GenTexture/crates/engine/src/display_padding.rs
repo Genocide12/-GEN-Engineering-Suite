@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 use std::ops::Deref;
 use std::sync::{Arc, OnceLock};
 
-use texturecraft_compose::{Composite, PaddingMaps, SeamPaddingInput, pad_tiles};
-use texturecraft_core::{TextureSet, UvPaddingMode};
-use texturecraft_geom::{Mesh, NO_TRI, UvGBuffer};
-use texturecraft_texel::DilationMap;
+use gentexture_compose::{Composite, PaddingMaps, SeamPaddingInput, pad_tiles};
+use gentexture_core::{TextureSet, UvPaddingMode};
+use gentexture_geom::{Mesh, NO_TRI, UvGBuffer};
+use gentexture_texel::DilationMap;
 
 use crate::display_seam_geometry::DisplaySeamGeometry;
 use crate::session::DISPLAY_PADDING;
@@ -177,7 +177,7 @@ impl DisplayPadding {
             #[cfg(not(target_arch = "wasm32"))]
             if self.worker_failed.get().is_some() {
                 let (width, height) = self.size;
-                return PaddingMaps::from_flat(DilationMap { width, height, src: vec![texturecraft_texel::dilate::NONE; width as usize * height as usize] });
+                return PaddingMaps::from_flat(DilationMap { width, height, src: vec![gentexture_texel::dilate::NONE; width as usize * height as usize] });
             }
 
             if let Some(gbuf) = &self.mixed {
@@ -186,7 +186,7 @@ impl DisplayPadding {
 
             let (width, height) = self.size;
             let texel_count = width as usize * height as usize;
-            let src = if self.uniform == Some(true) { (0..texel_count as u32).collect() } else { vec![texturecraft_texel::dilate::NONE; texel_count] };
+            let src = if self.uniform == Some(true) { (0..texel_count as u32).collect() } else { vec![gentexture_texel::dilate::NONE; texel_count] };
             PaddingMaps::from_flat(DilationMap { width, height, src })
         })
     }
@@ -213,7 +213,7 @@ mod tests {
 
     /// A padding map whose coverage is mixed, so the dense map is built on a worker
     fn mixed_padding() -> DisplayPadding {
-        let mesh = Arc::new(texturecraft_geom::primitives::sphere(1.0, 8, 4));
+        let mesh = Arc::new(gentexture_geom::primitives::sphere(1.0, 8, 4));
         let set = TextureSet::new("t", 0, 64);
         let mut gbuf = UvGBuffer::new(&mesh, 0, 64, 64);
 

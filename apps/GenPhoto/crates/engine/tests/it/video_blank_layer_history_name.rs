@@ -1,5 +1,5 @@
-use photocraft_doc::LayerId;
-use photocraft_engine::{Session, commands};
+use genphoto_doc::LayerId;
+use genphoto_engine::{Session, commands};
 use serde_json::json;
 
 #[test]

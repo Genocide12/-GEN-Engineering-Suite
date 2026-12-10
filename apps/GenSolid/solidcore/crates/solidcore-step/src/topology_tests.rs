@@ -360,7 +360,7 @@ fn a_cube_is_two_regions_six_faces_twelve_edges_eight_vertices() {
     }
 }
 
-/// A cube whose first edge starts at a second vertex at its corner's point (tangency-labs/solidcraft#17141):
+/// A cube whose first edge starts at a second vertex at its corner's point (tangency-labs/gensolid#17141):
 /// the faces meeting there close by position, and the corner is one vertex.
 #[test]
 fn a_corner_written_as_two_vertices_at_one_point_is_one_vertex() {
@@ -1937,7 +1937,7 @@ fn a_cylinder_face_that_winds_150_turns_is_read() {
 /// form that runs on a quarter a span and laps over itself. Written as that spline, it did not
 /// read back: on a surface that passes through each point two or three times, the reader put
 /// both ends of a helix within one turn ("an edge lies 5.999999572564785 mm off the face's
-/// surface", the diameter of SolidCraft's thread_crest_band fixture). The writer now proves the
+/// surface", the diameter of GenSolid's thread_crest_band fixture). The writer now proves the
 /// form its cylinder a turn at a time and writes CYLINDRICAL_SURFACE, the surface the strip was
 /// read from, with no pcurves, from whichever quarter the strip starts in. The strip's own
 /// radius comes back to a rounding: read off control points that hold it to an ulp or two (the
@@ -3031,7 +3031,7 @@ fn plate_with_a_hole_touching_an_edge() -> p21::Exchange {
     w.file(&[solid])
 }
 
-/// A hole whose rim touches its face's outer edge at one vertex (tangency-labs/solidcraft#19165:
+/// A hole whose rim touches its face's outer edge at one vertex (tangency-labs/gensolid#19165:
 /// a part from OpenCascade's booleans) is no bound of its own: the kernel takes no face whose
 /// loops share a vertex (its face tests 32, 38 and 39 refused the body, and every feature on it
 /// after). The face's one loop runs along the outer edge to the vertex, round the rim and on
@@ -3126,7 +3126,7 @@ fn a_hole_that_touches_its_faces_outer_loop_at_two_vertices_is_left_and_named() 
 }
 
 /// [`cylinder`] with each rim circle from its vertex to a second VERTEX_POINT at the same point,
-/// as OpenCascade's booleans can write a hole's rim (tangency-labs/solidcraft#18784).
+/// as OpenCascade's booleans can write a hole's rim (tangency-labs/gensolid#18784).
 fn cylinder_with_twin_rim_ends(w: &mut W, c: [f64; 2], r: f64, z: [f64; 2]) -> Cyl {
     let p = |h: f64| [c[0] + r, c[1], h];
     let (v0, v1) = (w.vertex(p(z[0])), w.vertex(p(z[1])));
@@ -3165,7 +3165,7 @@ fn closed_cylinder(twin_rim_ends: bool) -> p21::Exchange {
 }
 
 /// A cylinder whose rims are full circles each from one VERTEX_POINT to a second one at the same
-/// point (tangency-labs/solidcraft#18784): each rim is a full turn whose two ends are one vertex,
+/// point (tangency-labs/gensolid#18784): each rim is a full turn whose two ends are one vertex,
 /// so its caps' one-edge loops and its side's loop close, and it reads as the same closed solid
 /// as the cylinder whose rims have one vertex each.
 #[test]
@@ -3940,7 +3940,7 @@ fn a_nearly_straight_rational_spline_far_from_the_origin_is_not_a_circle() {
     assert!(swept::spline_circle(&broken).is_none());
 }
 
-/// A straight edge of #20805's body, as SolidCraft's STEP export writes it: a rational cubic
+/// A straight edge of #20805's body, as GenSolid's STEP export writes it: a rational cubic
 /// (weights 1 up to rounding) 3.2 mm long in the plane y = 9.5. It lies within 1e-9 of its size
 /// of a circle of radius about 8.8e8 mm through three of its points, but that arc bows out of
 /// its chord by less than a nanometre: read as that circle, the edge's NURBS form had a control
@@ -4309,10 +4309,10 @@ fn hostile_topology_is_an_error_never_a_panic() {
     }
 }
 
-/// The step-conformance parts (SolidCraft's tests/step-conformance, CC0): every one reads, its
+/// The step-conformance parts (GenSolid's tests/step-conformance, CC0): every one reads, its
 /// faces facing out of its material; the NURBS cylinder, dome and torus ring, whose faces wind
 /// around a spline closed on itself in u without a seam edge, get one along its boundary column.
-/// The parts live in SolidCraft's tree, where solidcore is vendored; outside it this has nothing
+/// The parts live in GenSolid's tree, where solidcore is vendored; outside it this has nothing
 /// to read.
 #[test]
 fn step_conformance_parts() {
@@ -4335,13 +4335,13 @@ fn step_conformance_parts() {
     }
 }
 
-/// Every solid of every STEP file in `SOLIDCRAFT_STEP_CORPUS` (the tangency-labs/models files)
+/// Every solid of every STEP file in `GENSOLID_STEP_CORPUS` (the tangency-labs/models files)
 /// read into schema 4: solids read and refused (by reason), faces, edges, time. Run with
 /// `--ignored --nocapture`.
 #[test]
-#[ignore = "needs SOLIDCRAFT_STEP_CORPUS"]
+#[ignore = "needs GENSOLID_STEP_CORPUS"]
 fn corpus_solids_read_into_schema_4() {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_STEP_CORPUS") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_STEP_CORPUS") else { return };
     let mut paths: Vec<_> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
     paths.sort();
     for path in paths.iter().filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("step") || e.eq_ignore_ascii_case("stp"))) {
@@ -4749,8 +4749,8 @@ fn parabola_and_hyperbola_edges_bound_faces() {
     }
 }
 
-/// SolidCraft's own export of a cross-bored rod whose bore rim is a B-spline of 1 399 control
-/// points running back and forth across the bore (tests/step-regressions in SolidCraft, #4598):
+/// GenSolid's own export of a cross-bored rod whose bore rim is a B-spline of 1 399 control
+/// points running back and forth across the bore (tests/step-regressions in GenSolid, #4598):
 /// the rim's faces have no closed-form pcurves there, and the refusal names the face rather
 /// than build the folded rim. Ported from step-brep's `tests/issue_2583_topology_first.rs` with
 /// its fixture; step-brep built the rim as written.
@@ -7396,7 +7396,7 @@ fn whole_turn_cone_faces_close_on_their_seam_beside_a_quarter_line() {
 /// spline on the cone). The file's frame puts the wall across five quarters, so its frame is
 /// turned to where the wall starts: the bulge, not a vertex. The seam there touched that edge,
 /// whose fitted pcurve ([`Fitted`], as SMLib fits it) reaches past it: the check failed the face
-/// (an edge near its seam; in SolidCraft the loop came out a turn past the form, 1371 mm³). The
+/// (an edge near its seam; in GenSolid the loop came out a turn past the form, 1371 mm³). The
 /// same file with its cone's frame in the gap needs no turn.
 #[test]
 fn a_cone_face_whose_turned_frame_starts_inside_an_edge_keeps_its_loop_on_its_form() {
@@ -7574,11 +7574,11 @@ fn hair_step(step: f64, gap: f64, lift: f64, uncertainty: f64) -> p21::Exchange 
     w.file_with_uncertainty(&[solid], uncertainty)
 }
 
-/// tangency-labs/solidcraft#22579: a solid with an edge shorter than the tolerance its file
+/// tangency-labs/gensolid#22579: a solid with an edge shorter than the tolerance its file
 /// states is read again at a quarter of that edge, and a vertex off its edges' curves takes a
 /// tolerance from its gap. 1.5 times the gap was less than the kernel's check asks (it holds a
 /// vertex's gap to half its zone, and its zone is half the record's tolerance), so a gap the
-/// stated tolerance covers failed the check once the solid was read finer, as SolidCraft's own
+/// stated tolerance covers failed the check once the solid was read finer, as GenSolid's own
 /// export of a bent strip did. Read finer, the gap stays covered up to what the file states; a
 /// gap past a quarter of that is no more covered than as stated, and the check still fails it.
 #[test]
@@ -7667,7 +7667,7 @@ fn cylinders_offset_by_a_strip(r: f64, r2: f64, h: f64, d: f64, flip: bool, unce
     w.file_with_uncertainty(&[solid], uncertainty)
 }
 
-/// tangency-labs/solidcraft#25974: a Fusion part with a plane face between two coplanar circles
+/// tangency-labs/gensolid#25974: a Fusion part with a plane face between two coplanar circles
 /// of radius 17.65 mm whose centres lie 1.07 um apart, in a file stating 0.01 mm. Its shortest
 /// edge is 0.38 mm, so the solid was read as stated, the strip's two side arcs lay within that
 /// tolerance of each other from end to end, and SMLib's check failed the face (SmFace test 34,

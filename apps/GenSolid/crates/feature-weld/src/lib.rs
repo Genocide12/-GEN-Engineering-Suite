@@ -1,4 +1,4 @@
-//! SolidCraft welds: weld symbol marks and their drawing, and the display bodies of spot, seam and projection welds.
+//! GenSolid welds: weld symbol marks and their drawing, and the display bodies of spot, seam and projection welds.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]

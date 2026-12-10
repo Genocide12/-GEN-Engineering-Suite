@@ -1,9 +1,9 @@
 [book]
-authors = ["PhotoCraft contributors"]
+authors = ["GenPhoto contributors"]
 language = "en"
 multilingual = false
 src = "src"
-title = "PhotoCraft Documentation"
+title = "GenPhoto Documentation"
 
 [build]
 build-dir = "output"

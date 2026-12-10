@@ -1,6 +1,6 @@
 //! View menu, preferences and tools. View state is per document and drivable like everything else.
 
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -164,7 +164,7 @@ fn zoom_at(s: &mut Session, p: &Value) -> Result<Value> {
     let v = view(s)?;
     match (num(p, "width"), num(p, "height")) {
         (Some(w), Some(h)) if w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0 => {
-            v.fit(figcraft_geom::Rect::new(x, y, x + w, y + h), ViewState::MAX_ZOOM);
+            v.fit(genfig_geom::Rect::new(x, y, x + w, y + h), ViewState::MAX_ZOOM);
         }
         _ => {
             let z = step(v.zoom, !boolean(p, "out").unwrap_or(false));
@@ -315,9 +315,9 @@ fn pref_agents(s: &mut Session, p: &Value) -> Result<Value> {
             // Lowercased only for the check: the scheme reads in any case, as `--automation-allow-server` reads it.
             let url = v.as_str().map(str::trim).filter(|u| server_address(&u.to_ascii_lowercase())).ok_or_else(|| bad(CMD, WHAT))?;
             // Read as the allowlist reads it, so a host or port it can't use is refused now, not kept unmatched.
-            match figcraft_collab::address::Address::split(url) {
+            match genfig_collab::address::Address::split(url) {
                 Err(why) => return Err(bad(CMD, format!("allowedServers entry {}: {why}", i + 1))),
-                Ok(a) if !figcraft_collab::address::safe_path(a.path) => {
+                Ok(a) if !genfig_collab::address::safe_path(a.path) => {
                     return Err(bad(CMD, format!("allowedServers entry {}: the address's path has a `.` or `..` part", i + 1)));
                 }
                 Ok(_) => {}
@@ -339,7 +339,7 @@ fn pref_agents(s: &mut Session, p: &Value) -> Result<Value> {
             s.prefs.connect_agents = connect;
             s.prefs.connect_agents_at = Some(crate::cmd::facilitate::now_ms());
         }
-        // Kept at once: `figcraft-cli mcp` reads them from the saved preferences.
+        // Kept at once: `genfig-cli mcp` reads them from the saved preferences.
         s.prefs_unsaved = true;
     }
     let mut answer = serde_json::to_value(&s.prefs.agents).map_err(|e| bad(CMD, e.to_string()))?;
@@ -704,7 +704,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("app.preferences", "Preferences", "{}", false, |s, _| ui(s, "dialog.preferences")),
         spec!("app.actions", "Actions", "{}", false, |s, _| ui(s, "palette.actions")),
         spec!("help.shortcuts", "Keyboard shortcuts", "{}", false, |s, _| ui(s, "panel.shortcuts")),
-        spec!("help.about", "About FigCraft", "{}", false, |s, _| ui(s, "dialog.about")),
+        spec!("help.about", "About GenFig", "{}", false, |s, _| ui(s, "dialog.about")),
         spec!("help.page", "Help page", "{}", false, |s, _| ui(s, "open.help")),
         spec!(
             "help.gettingStarted",
@@ -753,12 +753,12 @@ pub fn specs() -> Vec<CommandSpec> {
                 let (uid, page, centre, half) = {
                     let ds = s.ds()?;
                     let z = ds.view.zoom.max(1e-6);
-                    (ds.uid, ds.page, figcraft_geom::Point::new(ds.view.cx, ds.view.cy), (ds.view.vw / z / 2.0, ds.view.vh / z / 2.0))
+                    (ds.uid, ds.page, genfig_geom::Point::new(ds.view.cx, ds.view.cy), (ds.view.vw / z / 2.0, ds.view.vh / z / 2.0))
                 };
                 // "It will appear in the middle of the viewport": the first arrow shows it there (a
                 // crosshair left on another page or document starts over).
                 let at = match s.crosshair() {
-                    Some(c) => figcraft_geom::Point::new(c.x + dx, c.y + dy),
+                    Some(c) => genfig_geom::Point::new(c.x + dx, c.y + dy),
                     None => centre,
                 };
                 s.tool.place_at = Some(at);
@@ -784,7 +784,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let t = ToolId::from_id(&t).ok_or_else(|| bad("tool.place", format!("unknown tool `{t}`")))?;
                     tool(s, t)?;
                 }
-                let at = num(p, "x").zip(num(p, "y")).map(|(x, y)| figcraft_geom::Point::new(x, y));
+                let at = num(p, "x").zip(num(p, "y")).map(|(x, y)| genfig_geom::Point::new(x, y));
                 s.place(at)?;
                 Ok(json!({"ids": s.selection()}))
             }
@@ -922,7 +922,7 @@ mod pref_agents_tests {
         assert_eq!(set["connectAgents"], true);
         assert!(s.prefs.connect_agents_at.is_some(), "this run's choice, which the save keeps while it is the newest");
         let saved = serde_json::to_value(&s.prefs).unwrap();
-        assert_eq!(saved["connectAgents"], true, "saved under PhotoCraft's key");
+        assert_eq!(saved["connectAgents"], true, "saved under GenPhoto's key");
         // In a window started with automation roots the person's own input is confined too, and
         // still theirs; a control request inside it is not.
         let mine = confined(Some(&agent), || crate::file_access::by_person(|| s.execute("pref.agents", &json!({"connectAgents": false}))));
@@ -939,28 +939,28 @@ mod pref_agents_tests {
     fn only_the_person_allows_servers_and_never_with_a_key() {
         let mut s = Session::new();
         let agent = Arc::new(Roots::none());
-        let servers = json!({"allowedServers": ["wss://figcraft.example.com/"]});
+        let servers = json!({"allowedServers": ["wss://genfig.example.com/"]});
         assert!(confined(Some(&agent), || s.execute("pref.agents", &servers)).is_err(), "an agent can't allow a server");
         assert!(s.prefs.agent_servers.is_empty());
 
         let set = s.execute("pref.agents", &servers).unwrap();
-        assert_eq!(set["allowedServers"], json!(["wss://figcraft.example.com/"]));
+        assert_eq!(set["allowedServers"], json!(["wss://genfig.example.com/"]));
         for bad in [
-            json!(["wss://figcraft.example.com/?key=secret"]),
+            json!(["wss://genfig.example.com/?key=secret"]),
             json!(["https://figcraft.example.com/"]),
             json!("wss://a/"),
             json!([5]),
             json!(["wss://"]),
-            json!(["wss://figcraft.example.com:0/"]),
-            json!(["wss://figcraft.example.com/team/../shared/"]),
+            json!(["wss://genfig.example.com:0/"]),
+            json!(["wss://genfig.example.com/team/../shared/"]),
             json!(["ws://bad_host/"]),
         ] {
             assert!(s.execute("pref.agents", &json!({"allowedServers": bad})).is_err(), "{bad} is refused");
         }
-        assert_eq!(s.prefs.agent_servers, ["wss://figcraft.example.com/"], "a refused list leaves the one before");
-        assert!(s.execute("pref.agents", &json!({"allowedServers": ["WSS://figcraft.example.com/"]})).is_ok(), "the scheme in any case");
+        assert_eq!(s.prefs.agent_servers, ["wss://genfig.example.com/"], "a refused list leaves the one before");
+        assert!(s.execute("pref.agents", &json!({"allowedServers": ["WSS://genfig.example.com/"]})).is_ok(), "the scheme in any case");
         assert!(
-            s.execute("pref.agents", &json!({"allowedServers": ["wss://figcraft.example.com/team/v1.2/"]})).is_ok(),
+            s.execute("pref.agents", &json!({"allowedServers": ["wss://genfig.example.com/team/v1.2/"]})).is_ok(),
             "a dot inside a part is fine"
         );
         assert!(s.execute("pref.agents", &json!({"allowedServers": []})).unwrap()["allowedServers"].as_array().unwrap().is_empty());

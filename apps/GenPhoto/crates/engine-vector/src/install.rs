@@ -1,10 +1,10 @@
 //! This crate's command tables and hooks, and the install for a process that uses this crate
-//! and core (this crate's own tests). `photocraft_engine::install()` installs them with every
+//! and core (this crate's own tests). `genphoto_engine::install()` installs them with every
 //! other engine crate's.
 
 use std::sync::OnceLock;
 
-use photocraft_engine_core::registry::{self, Install, Table};
+use genphoto_engine_core::registry::{self, Install, Table};
 
 use crate::{Result, Session};
 
@@ -45,9 +45,9 @@ pub fn install() -> Result<()> {
     INSTALLED
         .get_or_init(|| {
             let mut install = Install::default();
-            install.commands.extend_from_slice(photocraft_engine_core::command_tables());
+            install.commands.extend_from_slice(genphoto_engine_core::command_tables());
             install.commands.extend_from_slice(TABLES);
-            photocraft_engine_core::register(&mut install);
+            genphoto_engine_core::register(&mut install);
             register(&mut install);
             registry::install(install)
         })
@@ -70,7 +70,7 @@ mod tests {
         install().unwrap();
         for (_, specs) in command_tables() {
             for spec in specs() {
-                assert!(!photocraft_engine_core::is_incomplete(spec.id), "{} is exempt from unknown-parameter checks", spec.id);
+                assert!(!genphoto_engine_core::is_incomplete(spec.id), "{} is exempt from unknown-parameter checks", spec.id);
             }
         }
     }

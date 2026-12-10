@@ -42,25 +42,25 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("plugin_error.folder_option_read_approval", "the option {option} needs read approval for its folder"),
     (
         "plugin_error.fuel_ceiling",
-        "it asks for {requested} fuel, and plugins may use {allowed}. Install the plugin again and allow its fuel request, or raise Max plugin fuel in Preferences › Plugins (in solidcraft-cli, max_fuel in the --plugin-limits file).",
+        "it asks for {requested} fuel, and plugins may use {allowed}. Install the plugin again and allow its fuel request, or raise Max plugin fuel in Preferences › Plugins (in gensolid-cli, max_fuel in the --plugin-limits file).",
     ),
     (
         "plugin_error.guest_time_exhausted",
-        "it used all {seconds} s of guest time it asks for and was stopped. Ask its author to raise runtime.limits.deadline_ms; if needed, raise Max plugin guest time (ms) in Preferences › Plugins (in solidcraft-cli, max_deadline_ms in the --plugin-limits file).",
+        "it used all {seconds} s of guest time it asks for and was stopped. Ask its author to raise runtime.limits.deadline_ms; if needed, raise Max plugin guest time (ms) in Preferences › Plugins (in gensolid-cli, max_deadline_ms in the --plugin-limits file).",
     ),
     (
         "plugin_error.host_calls_ceiling",
-        "it asks for {requested} host calls, and plugins may use {allowed}. Raise Max plugin host calls in Preferences › Plugins (in solidcraft-cli, max_host_calls in the --plugin-limits file).",
+        "it asks for {requested} host calls, and plugins may use {allowed}. Raise Max plugin host calls in Preferences › Plugins (in gensolid-cli, max_host_calls in the --plugin-limits file).",
     ),
     ("plugin_error.layout_file", "Could not read layout file {file}: {reason}"),
     (
         "plugin_error.memory_ceiling",
-        "it asks for {requested} MiB of memory, and plugins may use {allowed} MiB. Install the plugin again and allow its memory request, or raise Max plugin memory (MiB) in Preferences › Plugins (in solidcraft-cli, max_memory_mib in the --plugin-limits file).",
+        "it asks for {requested} MiB of memory, and plugins may use {allowed} MiB. Install the plugin again and allow its memory request, or raise Max plugin memory (MiB) in Preferences › Plugins (in gensolid-cli, max_memory_mib in the --plugin-limits file).",
     ),
     ("plugin_error.out_of_fuel", "it used all {allowed} fuel it asks for and was stopped. Ask its author to raise its fuel limit."),
     (
         "plugin_error.out_of_host_calls",
-        "it used all {allowed} host calls it asks for and was stopped. Ask its author to raise runtime.limits.host_calls; if needed, raise Max plugin host calls in Preferences › Plugins (in solidcraft-cli, max_host_calls in the --plugin-limits file).",
+        "it used all {allowed} host calls it asks for and was stopped. Ask its author to raise runtime.limits.host_calls; if needed, raise Max plugin host calls in Preferences › Plugins (in gensolid-cli, max_host_calls in the --plugin-limits file).",
     ),
     (
         "plugin_error.out_of_memory",
@@ -74,7 +74,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ),
     (
         "plugin_error.time_ceiling",
-        "it asks for {requested} ms of guest time, and plugins may use {allowed} ms. Raise Max plugin guest time (ms) in Preferences › Plugins (in solidcraft-cli, max_deadline_ms in the --plugin-limits file).",
+        "it asks for {requested} ms of guest time, and plugins may use {allowed} ms. Raise Max plugin guest time (ms) in Preferences › Plugins (in gensolid-cli, max_deadline_ms in the --plugin-limits file).",
     ),
     ("plugin_error.trap", "it stopped on an error inside the plugin ({reason}). Report this to its author."),
     ("plugin_error.unsupported", "{plugin} does not support this: {reason}"),
@@ -104,7 +104,7 @@ pub struct PluginFailure {
 
 /// `id`'s text in this thread's language, or its English when no catalog has it.
 pub(super) fn say(id: &str, args: &[(&str, &str)]) -> String {
-    let text = solidcraft_ui_text::format(id, args);
+    let text = gensolid_ui_text::format(id, args);
     if text != id {
         return text;
     }
@@ -241,7 +241,7 @@ impl PluginFailure {
 pub(super) fn format_limits(session: &super::Session, folder: &str) -> Option<serde_json::Value> {
     super::with_installed(session, folder, || {
         let path = std::path::Path::new(folder).join("plugin.json");
-        let bytes = solidcraft_io::vfs::read(&path.to_string_lossy(), craft_plugin::MAX_MANIFEST_BYTES).ok()?;
+        let bytes = gensolid_io::vfs::read(&path.to_string_lossy(), craft_plugin::MAX_MANIFEST_BYTES).ok()?;
         serde_json::from_slice::<serde_json::Value>(&bytes).ok()?.pointer("/runtime/limits").cloned()
     })
 }

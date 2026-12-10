@@ -22,7 +22,7 @@ fn grey(p: &crate::video::Picture) -> u8 {
 fn a_clip_reads_as_a_video_of_its_size_and_an_image_does_not() {
     let bytes = clip(&[40, 200]);
     assert_eq!(crate::video::size(&bytes), Some((SIDE, SIDE)));
-    let mut doc = figcraft_doc::Document::new("v");
+    let mut doc = genfig_doc::Document::new("v");
     let (_, w, h) = crate::add_image(&mut doc, bytes).unwrap();
     assert_eq!((w, h), (SIDE, SIDE), "a video is placed at its own size");
     assert!(crate::video::size(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR").is_none());
@@ -62,7 +62,7 @@ fn an_av1_webm_is_placed_at_its_size_with_its_first_frame() {
     assert!(crate::video::looks_like_movie(&bytes));
     assert_eq!(crate::video::size(&bytes), Some((SIDE, SIDE)));
     assert_eq!(crate::video::webm_size(&bytes), Some(Ok((SIDE, SIDE))));
-    let mut doc = figcraft_doc::Document::new("v");
+    let mut doc = genfig_doc::Document::new("v");
     let (hash, w, h) = crate::add_image(&mut doc, bytes.clone()).unwrap();
     assert_eq!((w, h), (SIDE, SIDE), "a WebM is placed at its own size");
     assert_eq!(doc.images[&hash].bytes().as_deref().map(Vec::as_slice), Some(bytes.as_slice()), "the file is kept as it came");
@@ -98,7 +98,7 @@ fn a_vp9_webm_is_placed_at_its_size_with_its_first_frame() {
     assert!(crate::video::looks_like_movie(&bytes));
     assert_eq!(crate::video::size(&bytes), Some((SIDE, SIDE)));
     assert_eq!(crate::video::webm_size(&bytes), Some(Ok((SIDE, SIDE))));
-    let mut doc = figcraft_doc::Document::new("v");
+    let mut doc = genfig_doc::Document::new("v");
     let (hash, w, h) = crate::add_image(&mut doc, bytes.clone()).unwrap();
     assert_eq!((w, h), (SIDE, SIDE), "a VP9 WebM is placed at its own size");
     assert_eq!(doc.images[&hash].bytes().as_deref().map(Vec::as_slice), Some(bytes.as_slice()), "the file is kept as it came");
@@ -128,7 +128,7 @@ fn a_truncated_or_junk_vp9_webm_is_refused_without_a_panic() {
     assert!(poster(&junk).is_none());
     let reason = crate::video::webm_size(&junk).unwrap().unwrap_err();
     assert!(reason.contains("WebM") && reason.contains("first frame"), "{reason}");
-    let mut doc = figcraft_doc::Document::new("v");
+    let mut doc = genfig_doc::Document::new("v");
     assert!(crate::add_image(&mut doc, junk).is_err());
     assert!(doc.images.is_empty());
     // Cut short at any length: refused, never a panic; what is left still plays without one.
@@ -149,7 +149,7 @@ fn a_truncated_or_junk_vp9_webm_is_refused_without_a_panic() {
     assert!(poster(&cut).is_some(), "its first frame is intact");
     let reason = crate::video::webm_size(&cut).unwrap().unwrap_err();
     assert!(reason.contains("cut short"), "{reason}");
-    assert!(crate::add_image(&mut figcraft_doc::Document::new("v"), cut).is_err());
+    assert!(crate::add_image(&mut genfig_doc::Document::new("v"), cut).is_err());
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn a_vp8_or_damaged_webm_is_refused_with_a_reason() {
     let mut cut = test_webm(&[40, 200]).unwrap();
     cut.truncate(24);
     assert!(crate::video::webm_size(&cut).is_some_and(|r| r.is_err()));
-    let mut doc = figcraft_doc::Document::new("v");
+    let mut doc = genfig_doc::Document::new("v");
     assert!(crate::add_image(&mut doc, cut).is_err());
     // Not a WebM: nothing to say here.
     assert!(crate::video::webm_size(&clip(&[40])).is_none());

@@ -1,8 +1,8 @@
 //! The bar over a selected sticky stack ends in its stack menu: it reads how the stack lies, fans
 //! it out or piles it up, and spreads it into a grid of loose stickies.
 
-use figcraft_doc::{BoardItem, NodeId, StackLayout};
-use figcraft_engine::board::{stack_of, stack_stickies};
+use genfig_doc::{BoardItem, NodeId, StackLayout};
+use genfig_engine::board::{stack_of, stack_stickies};
 use serde_json::json;
 
 use crate::board_ui_tests::{board, click, select};

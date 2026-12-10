@@ -2,20 +2,20 @@
 
 use craft::ui::menu::PanelRow;
 use craft::ui::runtime::commands::CommandState;
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use super::{command_states, panel_rows};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::shortcuts::shortcut_label;
 
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 32, "height": 24, "background": "white"})).unwrap();
     app
 }
 
-fn ids(app: &PhotocraftApp) -> Vec<Option<String>> {
+fn ids(app: &GenPhotoApp) -> Vec<Option<String>> {
     panel_rows(app)
         .into_iter()
         .filter_map(|row| match row {
@@ -26,7 +26,7 @@ fn ids(app: &PhotocraftApp) -> Vec<Option<String>> {
         .collect()
 }
 
-fn has(app: &PhotocraftApp, id: &str) -> bool {
+fn has(app: &GenPhotoApp, id: &str) -> bool {
     ids(app).iter().flatten().any(|x| x == id)
 }
 
@@ -63,7 +63,7 @@ fn a_clipped_layer_offers_release_clipping_mask() {
 }
 
 /// Whether the panel gives the Merge entry `title`, as a live entry.
-fn merge_reads(app: &PhotocraftApp, title: &str) -> bool {
+fn merge_reads(app: &GenPhotoApp, title: &str) -> bool {
     let want = CommandState::new().enabled(true).title(title);
     command_states(app).into_iter().any(|(c, s)| c.id == "layer.mergeLayers" && s == want)
 }

@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use craft_geom::Rect;
 use kurbo::Point;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::clipnest::MAX_NEST;
-use vectorcraft_doc::{LayerColor, LineCap, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::clipnest::MAX_NEST;
+use genvector_doc::{LayerColor, LineCap, Node, NodeKind};
 
 use crate::import::{import, import_ai};
 
@@ -59,14 +59,14 @@ fn tree(nodes: &[Arc<Node>]) -> String {
 /// Placed EPS files drawn as the app draws them: the art of the file read as it opens, in its
 /// bounding box (the engine registers the app's own loader).
 fn draw_placed_eps() {
-    fn load(_: &vectorcraft_doc::PlacedDocument, bytes: &[u8]) -> Option<(vectorcraft_doc::Document, Node, Rect)> {
+    fn load(_: &genvector_doc::PlacedDocument, bytes: &[u8]) -> Option<(genvector_doc::Document, Node, Rect)> {
         let mut doc = import(bytes).ok()?.document;
         let frame = doc.artboards.first()?.rect;
         let layers = std::mem::take(&mut doc.layers);
         let children = layers.iter().flat_map(|l| l.children().map(|c| c.to_vec()).unwrap_or_default()).collect();
-        Some((doc, Node::new(vectorcraft_doc::NodeId(0), NodeKind::Group { children, clip: false }), frame))
+        Some((doc, Node::new(genvector_doc::NodeId(0), NodeKind::Group { children, clip: false }), frame))
     }
-    vectorcraft_doc::placed_document::set_loader(load);
+    genvector_doc::placed_document::set_loader(load);
 }
 
 fn read(header: &str, ugroup: &str, body: &str) -> (String, Vec<String>) {
@@ -252,10 +252,10 @@ fn text_with_hyphenation_and_tab_attributes_opens_instead_of_failing() {
     assert!(!p.hyphenate);
     assert_eq!((p.hyphenation.after_first, p.hyphenation.before_last, p.hyphenation.hyphen_limit), (2, 2, 25));
     let tabs: Vec<_> = p.tabs.iter().map(|t| (t.position, t.align)).collect();
-    assert_eq!(tabs, [(72.0, vectorcraft_doc::TabAlign::Right)]);
+    assert_eq!(tabs, [(72.0, genvector_doc::TabAlign::Right)]);
 }
 
-/// An Illustrator 3 file of paths alone, as image editors export their paths (storytold/photocraft#6036):
+/// An Illustrator 3 file of paths alone, as image editors export their paths (storytold/genphoto#6036):
 /// no prolog and no layers, the paths unpainted (`n` closes, `N` doesn't), a compound path of two.
 const PATHS_ONLY: &str = "%!PS-Adobe-2.0 EPSF-1.2\n%%Creator: an image editor\n%%BoundingBox: 0 0 200 100\n\
     %AI3_Cropmarks: 0 0 200 100\n%%EndComments\n%%EndProlog\n%%BeginSetup\n%%EndSetup\n\
@@ -378,7 +378,7 @@ fn a_legacy_ai_keeps_its_artboard_and_the_art_outside_it() {
 }
 
 /// A version 3 `.ai` doesn't give its artboard's size (`%AI5_ArtSize` came with version 5): its
-/// artboard is VectorCraft's own default, a US Letter page, around the template box's center, the
+/// artboard is GenVector's own default, a US Letter page, around the template box's center, the
 /// artboard's center (version 7 specification §2.2). Without a template box it is the art's box,
 /// and so is the page of the same file opened as an EPS.
 #[test]

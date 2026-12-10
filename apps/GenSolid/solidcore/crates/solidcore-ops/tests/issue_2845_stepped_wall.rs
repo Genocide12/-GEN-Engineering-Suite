@@ -12,8 +12,8 @@
 )] // test: the closed form uses pi
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -87,9 +87,9 @@ fn the_same_on_the_default_kernel() {
 }
 
 /// The case's record body (`fillets/12342-*`): the same L, each face's plane bounded to its
-/// face (x 16..23 for the back face), as SolidCraft writes it; on the kernel rig's fix set.
+/// face (x 16..23 for the back face), as GenSolid writes it; on the kernel rig's fix set.
 fn recorded_stepped_wall() -> Body {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let path = format!(
         "{}/../solidcore/tests/kernel_cases/fillets/12342-round-wall-edge-r5-past-the-wall-refused.bodies.json.gz",
         env!("CARGO_MANIFEST_DIR")
@@ -135,7 +135,7 @@ fn the_recorded_wall_s_round_past_the_wall_overflows() {
     }
 }
 
-/// Both rounds past the ledge's 3 mm on the record body (solidcraft#12342, case 2): the wall's
+/// Both rounds past the ledge's 3 mm on the record body (gensolid#12342, case 2): the wall's
 /// round is trimmed at its crease ([`trimmed_at_its_crease`]) and the ledge's takes its whole
 /// corner over its 10 mm, the part of it under the wall taken off by the wall's round above.
 /// The two take material in z apart, so their volumes add. It failed with status 1001: the

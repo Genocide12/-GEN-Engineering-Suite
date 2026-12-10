@@ -1,5 +1,5 @@
 //! The browser's cache of the images it has seen in live sessions, by content hash, in IndexedDB
-//! (`figcraft-images`, store `images`: the encoded bytes under their sha256 key). A file opened
+//! (`genfig-images`, store `images`: the encoded bytes under their sha256 key). A file opened
 //! again then comes without the images this browser already has ([`message::IMAGE_CACHE`]): the
 //! connection ([`Driver`]) looks them up here, asks the server for the rest and keeps what it gets.
 //!
@@ -9,7 +9,7 @@
 //! copied out only if it is as long as the welcome says ([`Lookup`]), and checked again by the
 //! connection: an entry that is no longer what its key names is asked of the server and kept anew.
 //!
-//! [`message::IMAGE_CACHE`]: figcraft_collab::message::IMAGE_CACHE
+//! [`message::IMAGE_CACHE`]: genfig_collab::message::IMAGE_CACHE
 //! [`Driver`]: crate::driver::Driver
 
 use std::cell::RefCell;
@@ -23,7 +23,7 @@ use web_sys::{IdbDatabase, IdbOpenDbRequest, IdbRequest, IdbTransactionMode};
 
 use crate::driver::{ImageStore, Lookup};
 
-const DB_NAME: &str = "figcraft-images";
+const DB_NAME: &str = "genfig-images";
 const DB_VERSION: u32 = 1;
 const STORE: &str = "images";
 

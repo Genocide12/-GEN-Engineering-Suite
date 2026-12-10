@@ -1,4 +1,4 @@
-//! The SolidCraft fork's tangency-labs/smlib@ea59e9c (the first commit of smlib#78, #2250):
+//! The GenSolid fork's tangency-labs/smlib@ea59e9c (the first commit of smlib#78, #2250):
 //! a blend's cross-section of a given order of contact with its faces: 0 the chord, 1 the
 //! ball's circle, 2 the G^n section, between the rolling ball's contact lines.
 //!
@@ -756,7 +756,7 @@ fn grade(case: &Case, k: &mut Kernel) -> Graded {
     g
 }
 
-fn solidcraft_kernel() -> Kernel {
+fn gensolid_kernel() -> Kernel {
     let mut k = Kernel::new(&KernelOptions::default());
     let mut f = UpstreamFixes::default();
     for &name in UpstreamFixes::NAMES {
@@ -795,9 +795,9 @@ fn assert_passes(case: &Case, k: &mut Kernel) {
 }
 
 #[test]
-fn with_solidcraft_s_fixes_the_chords_and_circles_have_the_fork_s_marks() {
+fn with_gensolid_s_fixes_the_chords_and_circles_have_the_fork_s_marks() {
     for case in running_cases().iter().filter(|c| c.name != VARIABLE) {
-        assert_passes(case, &mut solidcraft_kernel());
+        assert_passes(case, &mut gensolid_kernel());
     }
 }
 
@@ -1067,10 +1067,10 @@ fn boss_g2() -> Case {
     }
 }
 
-/// Each order-2 case on the G^n section's own flags and with SolidCraft's fixes.
+/// Each order-2 case on the G^n section's own flags and with GenSolid's fixes.
 fn assert_order_2(case: &Case) {
     assert_passes(case, &mut Kernel::default());
-    assert_passes(case, &mut solidcraft_kernel());
+    assert_passes(case, &mut gensolid_kernel());
 }
 
 #[test]
@@ -1185,7 +1185,7 @@ fn the_box_edge_at_gn_equal_area_default_is_g2_and_at_most_g3_with_its_planes() 
 fn the_linear_variable_round_lies_on_its_cone_and_is_g1() {
     let case = named(VARIABLE);
     assert_passes(&case, &mut Kernel::default());
-    assert_passes(&case, &mut solidcraft_kernel());
+    assert_passes(&case, &mut gensolid_kernel());
 }
 
 /// The progressive cubic law of `cf1c08b` / `0389af2`.
@@ -1318,7 +1318,7 @@ fn holds_case() -> Case {
 fn the_progressive_cubic_variable_round_lies_on_its_balls_union_and_is_g1() {
     let case = holds_case();
     assert_passes(&case, &mut Kernel::default());
-    assert_passes(&case, &mut solidcraft_kernel());
+    assert_passes(&case, &mut gensolid_kernel());
 }
 
 /// WR-711: the progressive cubic round's exact circles take one arc count: 8.2e-5 off its
@@ -1327,7 +1327,7 @@ fn the_progressive_cubic_variable_round_lies_on_its_balls_union_and_is_g1() {
 #[test]
 fn wr711_exact_circles_of_one_arc_count_keep_the_progressive_round_on_its_balls() {
     let case = holds_case();
-    let g_on = grade(&case, &mut solidcraft_kernel());
+    let g_on = grade(&case, &mut gensolid_kernel());
     println!("spans on: {g_on:?}");
     assert!(
         g_on.failed.is_none() && g_on.problems.is_empty(),
@@ -1347,7 +1347,7 @@ fn wr711_exact_circles_of_one_arc_count_keep_the_progressive_round_on_its_balls(
 /// faces and the points measured are counted, so a result with no round, or with every point
 /// filtered away, fails rather than measuring nothing.
 fn skin_off_balls(law: [f64; 5]) -> (f64, f64) {
-    let mut k = solidcraft_kernel();
+    let mut k = gensolid_kernel();
     let mut b = box_10_20_30(&mut k).unwrap();
     let e = pick(&k, &b, [10.0, 10.0, 30.0]);
     let tol = 4.0 * edge::tolerance(&b, e).unwrap();
@@ -1413,7 +1413,7 @@ fn a_variable_round_s_skin_lies_within_its_tolerance_of_its_balls() {
 /// A variable round pinched to zero radius at one end (#15257 review; the shape of the rig's
 /// `ladder/07-fillets/006-variable-r5-to-zero`): the linear law 4 -> 0 and 0 -> 4 along the
 /// box's top edge (the cubic law with Greville values `[4, 3, 2, 1, 0]` is exactly linear).
-/// Built with SolidCraft's fixes, as the app builds it (the round as its definition
+/// Built with GenSolid's fixes, as the app builds it (the round as its definition
 /// declines a round whose rails meet at an end, so this one is a B-spline skin the check
 /// measures): it builds, refused by none of the check's refusals, and the skin lies within
 /// the solver's tolerance of its balls (sampled, clear of the ends).
@@ -1650,7 +1650,7 @@ fn the_folded_cubic_variable_round_is_refused() {
         fitted: true,
         size: 1.0,
     };
-    let g_on = grade(&case, &mut solidcraft_kernel());
+    let g_on = grade(&case, &mut gensolid_kernel());
     assert!(
         g_on.failed.is_some(),
         "expected folded law to be refused: {g_on:?}"

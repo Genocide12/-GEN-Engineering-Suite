@@ -4,7 +4,7 @@ use super::state::{FrameWindow, PlaybackPass, ShotTarget};
 use super::*;
 
 /// How long one tick runs control requests before the window paints again
-/// ([`EffectcraftApp::control_budget`]): a tenth of a second, so a script's quick requests run
+/// ([`GenEffectApp::control_budget`]): a tenth of a second, so a script's quick requests run
 /// in one tick and a backlog of slow ones still lets the window answer.
 const CONTROL_BUDGET: std::time::Duration = std::time::Duration::from_millis(100);
 
@@ -24,8 +24,8 @@ pub use gpu::{GPU_PREPARING, GpuBuild};
 #[cfg(test)]
 pub(crate) use screenshot::{MAX_PENDING_SHOTS, SCREENSHOT_SETTLE_PASSES, SCREENSHOT_SETTLE_S, SCREENSHOT_TIMEOUT_S};
 
-impl EffectcraftApp {
-    /// The window title as of the last tick (`EffectCraft - <project>`, ` *` while modified). The
+impl GenEffectApp {
+    /// The window title as of the last tick (`GenEffect - <project>`, ` *` while modified). The
     /// app sends it as `ViewportCommand::Title`, which eframe on the web ignores: that host writes
     /// it to `document.title`.
     pub fn window_title(&self) -> &str {
@@ -41,7 +41,7 @@ impl EffectcraftApp {
         session.script_ui.answers_file_dialogs = true;
         let mut ui = UiState::default();
         let workspace_store = workspace_state::WorkspaceStore::load(session.config.as_deref(), &mut ui);
-        EffectcraftApp {
+        GenEffectApp {
             session,
             ui,
             workspace_store,
@@ -117,7 +117,7 @@ impl EffectcraftApp {
             project_watcher: None,
             project_reload_pending: None,
             lut_watcher: None,
-            lut_generation: effectcraft_engine::lut_reload::generation(),
+            lut_generation: geneffect_engine::lut_reload::generation(),
             purges: 0,
             device_lost_close: None,
             dialog_answers: std::sync::mpsc::channel(),
@@ -157,7 +157,7 @@ impl EffectcraftApp {
     fn with_ui_commands(mut self) -> Self {
         let cmds = menus::UI_COMMANDS
             .iter()
-            .map(|c| effectcraft_engine::shortcuts::UiCommand { id: c.id.into(), label: c.label.into(), shortcut: c.shortcut.map(str::to_string), scope: None })
+            .map(|c| geneffect_engine::shortcuts::UiCommand { id: c.id.into(), label: c.label.into(), shortcut: c.shortcut.map(str::to_string), scope: None })
             .collect();
         self.session.set_ui_commands(cmds);
         self
@@ -168,7 +168,7 @@ impl EffectcraftApp {
         self
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names EffectCraft.
+    /// Lets agents into this window while the GenArt Launcher's switch names GenEffect.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
         self.agents = Some(agents);
@@ -182,7 +182,7 @@ impl EffectcraftApp {
     }
 }
 
-impl eframe::App for EffectcraftApp {
+impl eframe::App for GenEffectApp {
     fn on_exit(&mut self) {
         // The frame workers must be off the GPU before `main` returns (see `Frames::shutdown`).
         #[cfg(not(target_arch = "wasm32"))]

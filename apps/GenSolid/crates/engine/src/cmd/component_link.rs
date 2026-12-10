@@ -13,14 +13,14 @@
 //! (`component_link_tree`).
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
-use solidcraft_doc::config::RowKey;
-use solidcraft_doc::{DesignLink, Document, FeatureKind, LinkedBodyProperties, MeshData, UserMaterial};
+use gensolid_doc::config::RowKey;
+use gensolid_doc::{DesignLink, Document, FeatureKind, LinkedBodyProperties, MeshData, UserMaterial};
 
 use super::CommandSpec;
 use super::design_link::{
@@ -123,7 +123,7 @@ pub static COMMANDS: &[CommandSpec] = &[
          files in this design's folder or the linked design's own, and a linked design reaching further is not read) — reads the linked design or STEP files again and replaces \
          their bodies where they changed, and their part properties (part number, revision…) where the design changed them and this \
          design did not, as one undo step; → updated, unchanged, failed ([{component, name, error}]), warnings (also \
-         features that newly fail and joints whose faces are gone or that no longer solve); a file an importer plugin read is read again by that plugin when its bytes changed, not when they did not, and not at all, with no plugin run, while it is outside the design's folder and its folder is not allowed (Preferences, General); a plugin that is gone, turned off or not the one named keeps the bodies and is named in failed; a KiCad board opened from a .kicad_pcb is read again by SolidCraft with the options it was opened with, replacing the component's bodies, under the same folder rule",
+         features that newly fail and joints whose faces are gone or that no longer solve); a file an importer plugin read is read again by that plugin when its bytes changed, not when they did not, and not at all, with no plugin run, while it is outside the design's folder and its folder is not allowed (Preferences, General); a plugin that is gone, turned off or not the one named keeps the bodies and is named in failed; a KiCad board opened from a .kicad_pcb is read again by GenSolid with the options it was opened with, replacing the component's bodies, under the same folder rule",
     ),
     CommandSpec::new("component.relink", "Relink Source", crate::checked!("component.relink", relink))
         .icon("update")
@@ -210,7 +210,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&LINKS_CONTRACT)
         .output(output_schema_for::<LinksResult>)
         .params(
-        "→ linked components: component, name, path, importer? ({format, plugin?, version?}: `step`, `kicad` (a board SolidCraft read, with no plugin) or the importer plugin that read the file; for a plugin also available (it is installed and on), installed_version (when it differs or it can't be used) and needs (which plugin and version the link needs and why it can't be used)), configuration (selected row id, omitted when following the saved source state), file (resolved), found (null when the file is on a network location not allowed, \
+        "→ linked components: component, name, path, importer? ({format, plugin?, version?}: `step`, `kicad` (a board GenSolid read, with no plugin) or the importer plugin that read the file; for a plugin also available (it is installed and on), installed_version (when it differs or it can't be used) and needs (which plugin and version the link needs and why it can't be used)), configuration (selected row id, omitted when following the saved source state), file (resolved), found (null when the file is on a network location not allowed, \
          or names a device: it is not looked for), changed (whether the file is no longer what this design last read: Update Links \
          reads it again; null when not found or the link is older than this record), structure (whether the link keeps the linked \
          design's components as components inside the linked one), flexible (its flexible occurrences, by id), then host (the \
@@ -222,16 +222,16 @@ pub static COMMANDS: &[CommandSpec] = &[
 /// Why the file a stored link names may not be reached, from its text alone (`None`: it may): a
 /// device, or a network location not allowed (`vfs::design_path_refusal`). Both the link as
 /// stored and the file it resolves to are judged, before anything asks the disk or the network.
-fn link_refusal(design: Option<&str>, link: &str) -> Option<solidcraft_io::vfs::Remote> {
+fn link_refusal(design: Option<&str>, link: &str) -> Option<gensolid_io::vfs::Remote> {
     let file = resolve(design, link);
-    solidcraft_io::vfs::design_path_refusal(link, design).or_else(|| solidcraft_io::vfs::design_path_refusal(&file.to_string_lossy(), design))
+    gensolid_io::vfs::design_path_refusal(link, design).or_else(|| gensolid_io::vfs::design_path_refusal(&file.to_string_lossy(), design))
 }
 
 /// The error for a link [`link_refusal`] refuses.
 fn link_refused(design: Option<&str>, link: &str) -> Result<()> {
-    solidcraft_io::vfs::check_design_path(link, design).map_err(|e| EngineError::Other(e.to_string()))?;
+    gensolid_io::vfs::check_design_path(link, design).map_err(|e| EngineError::Other(e.to_string()))?;
     let file = resolve(design, link);
-    solidcraft_io::vfs::check_design_path(&file.to_string_lossy(), design).map_err(|e| EngineError::Other(e.to_string()))
+    gensolid_io::vfs::check_design_path(&file.to_string_lossy(), design).map_err(|e| EngineError::Other(e.to_string()))
 }
 
 /// Compare an old link with an allowed replacement without probing a refused old source.
@@ -274,7 +274,7 @@ fn mesh_feature_of(doc: &Document, comp: u64, link: &DesignLink) -> Option<u64> 
             f.component == comp
                 && f.id != link.feature
                 && matches!(&f.kind, FeatureKind::MeshImport { file, .. }
-                    if solidcraft_io::is_design_path(file) && Path::new(file).file_name() == Some(name))
+                    if gensolid_io::is_design_path(file) && Path::new(file).file_name() == Some(name))
         })
         .map(|f| f.id)
 }
@@ -293,7 +293,7 @@ fn step_import_flat(doc: &Document, link: &DesignLink) -> bool {
 struct StepImportMode {
     /// Keep every placement unskipped (`skip.is_empty()`).
     flat_skip: bool,
-    /// Use [`solidcraft_io::flat_body_names`] (`flatten: true`: no child components under the link).
+    /// Use [`gensolid_io::flat_body_names`] (`flatten: true`: no child components under the link).
     flat_names: bool,
 }
 
@@ -348,7 +348,7 @@ fn link_file_problem(doc: &Document, comp: u64, link: &DesignLink, from: Option<
         Some(FeatureKind::Import { records, .. }) => records.is_some(),
         _ => return None,
     };
-    // A STEP file read into records (`reader: cadmpeg`) is read again by SolidCraft's own
+    // A STEP file read into records (`reader: cadmpeg`) is read again by GenSolid's own
     // reader, which gives STEP text, not those records.
     if records && link.step_names.is_some() {
         return Some("its STEP file was read into B-rep records, which reading the file again does not give back".into());
@@ -391,7 +391,7 @@ type ReadOnce = std::result::Result<
         Vec<String>,
         Vec<bool>,
         Vec<String>,
-        std::sync::Arc<solidcraft_kernel::StepImport>,
+        std::sync::Arc<gensolid_kernel::StepImport>,
         Vec<Vec<String>>,
         FileDigests,
         Vec<MeshData>,
@@ -404,14 +404,14 @@ type ReadOnce = std::result::Result<
 /// What one linked STEP file gave when it was read for a link saved without bodies: the parts of
 /// its Import feature and its file's digest, or why it could not be read.
 type StepReadOnce = std::result::Result<
-    (String, FeatureKind, Vec<String>, Vec<bool>, Vec<String>, std::sync::Arc<solidcraft_kernel::StepImport>, FileDigests),
+    (String, FeatureKind, Vec<String>, Vec<bool>, Vec<String>, std::sync::Arc<gensolid_kernel::StepImport>, FileDigests),
     String,
 >;
 
 /// What [`left_out_bodies`] gives for one link: its Import feature as the file gives it now,
 /// the face names, whether the file changed since the link read it, the mesh bodies of a
 /// linked design (none for a STEP file), its repair notes, and its component tree when structured.
-type LeftOut = (solidcraft_io::StepFeature, Vec<Vec<String>>, bool, Vec<MeshData>, Vec<String>, tree::SourceTree);
+type LeftOut = (gensolid_io::StepFeature, Vec<Vec<String>>, bool, Vec<MeshData>, Vec<String>, tree::SourceTree);
 
 /// Cache key for a linked design read during one open ([`Reading::read`]): target path,
 /// configuration selection, allowed folder root, current nesting depth (`opening.len()`) so a
@@ -863,7 +863,7 @@ impl LinkedRead {
 pub(super) fn read_left_out_bodies(
     doc: &mut Document,
     from: Option<&str>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     which: LinkedRead,
 ) -> Vec<String> {
     read_left_out_bodies_with_repairs(doc, from, validation, which, &mut Vec::new())
@@ -873,7 +873,7 @@ pub(super) fn read_left_out_bodies(
 pub(super) fn read_left_out_bodies_with_repairs(
     doc: &mut Document,
     from: Option<&str>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     which: LinkedRead,
     repairs: &mut Vec<String>,
 ) -> Vec<String> {
@@ -888,7 +888,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
         let r = reading.borrow();
         (r.budget, r.opening.clone(), r.which, r.refused, r.again, r.read.clone())
     });
-    if links.len() > 1 && budget > 1 && parent_refused == 0 && parent_again == 0 && !solidcraft_doc::progress::cancelled() {
+    if links.len() > 1 && budget > 1 && parent_refused == 0 && parent_again == 0 && !gensolid_doc::progress::cancelled() {
         enum LeftOutJob {
             Step {
                 link_indices: Vec<usize>,
@@ -986,20 +986,20 @@ pub(super) fn read_left_out_bodies_with_repairs(
         if jobs.len() > 1 {
             let workers = budget.min(jobs.len());
             let child_budget = (budget / workers).max(1);
-            let progress = solidcraft_doc::progress::current();
+            let progress = gensolid_doc::progress::current();
             let parent_tid = std::thread::current().id();
-            let allowed_hosts = solidcraft_io::vfs::current_allowed_hosts();
+            let allowed_hosts = gensolid_io::vfs::current_allowed_hosts();
             // Workers start unconfined: carry the caller's file scope so linked reads stay inside it.
-            let scope = solidcraft_io::vfs::current_scope();
+            let scope = gensolid_io::vfs::current_scope();
             let (pool_depth, _pool_guard) = shared_read.as_ref().map_or((0, None), |c| {
                 let (d, g) = c.enter_pool(parent_tid);
                 (d, Some(g))
             });
-            let done = solidcraft_kernel::map_on_threads(&jobs, workers, |job| -> LeftOutJobOut {
-                solidcraft_io::vfs::scoped(scope.clone(), || {
-                    solidcraft_io::vfs::allowing_hosts(&allowed_hosts, || {
-                        solidcraft_doc::progress::watch_nested(progress.clone(), || {
-                            if solidcraft_doc::progress::cancelled() || solidcraft_kernel::watch::cancelled() {
+            let done = gensolid_kernel::map_on_threads(&jobs, workers, |job| -> LeftOutJobOut {
+                gensolid_io::vfs::scoped(scope.clone(), || {
+                    gensolid_io::vfs::allowing_hosts(&allowed_hosts, || {
+                        gensolid_doc::progress::watch_nested(progress.clone(), || {
+                            if gensolid_doc::progress::cancelled() || gensolid_kernel::watch::cancelled() {
                                 return LeftOutJobOut::Cancelled;
                             }
                             match job {
@@ -1144,7 +1144,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
     }
     let mut warnings = Vec::new();
     for (link_idx, (comp, link)) in links.into_iter().enumerate() {
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             break;
         }
         let name = doc.components.iter().find(|c| c.id == comp).map_or_else(|| comp.to_string(), |c| c.name.clone());
@@ -1158,7 +1158,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
             step_res.map_err(EngineError::Other).map(|(n, kind, body_names, invisible, w, import, digest)| {
                 let changed = link.file_sha256.as_deref().is_some_and(|kept| !digest.matches(kept));
                 (
-                    solidcraft_io::StepFeature { name: n, kind, body_names, invisible, warnings: w, import },
+                    gensolid_io::StepFeature { name: n, kind, body_names, invisible, warnings: w, import },
                     Vec::new(),
                     changed,
                     Vec::new(),
@@ -1171,7 +1171,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
                 |(n, kind, body_names, invisible, w, import, faces, digest, meshes, repair_notes, source_tree)| {
                     let changed = link.file_sha256.as_deref().is_some_and(|kept| !digest.matches(kept));
                     (
-                        solidcraft_io::StepFeature { name: n, kind, body_names, invisible, warnings: w, import },
+                        gensolid_io::StepFeature { name: n, kind, body_names, invisible, warnings: w, import },
                         faces,
                         changed,
                         meshes,
@@ -1237,7 +1237,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
                             "",
                             None,
                             "",
-                            solidcraft_io::StepNames::default(),
+                            gensolid_io::StepNames::default(),
                             false,
                             &f.body_names,
                             &link.inherited,
@@ -1246,7 +1246,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
                         );
                         f.body_names = out.body_names;
                         if !f.link_threads.is_empty() {
-                            let remapped: Vec<Vec<solidcraft_doc::ThreadInfo>> =
+                            let remapped: Vec<Vec<gensolid_doc::ThreadInfo>> =
                                 out.old_slots.iter().map(|slot| slot.and_then(|k| f.link_threads.get(k)).cloned().unwrap_or_default()).collect();
                             f.link_threads = if remapped.iter().all(Vec::is_empty) { Vec::new() } else { remapped };
                         }
@@ -1309,7 +1309,7 @@ pub(super) fn read_left_out_bodies_with_repairs(
 
 /// The Import feature and face names the file of `link` gives now, and whether that file
 /// changed since the link last read it, for a design opened from `from`; `mode` as in [`source_bodies`].
-fn left_out_bodies(link: &DesignLink, from: Option<&str>, mode: StepImportMode, validation: solidcraft_kernel::Validation) -> Result<LeftOut> {
+fn left_out_bodies(link: &DesignLink, from: Option<&str>, mode: StepImportMode, validation: gensolid_kernel::Validation) -> Result<LeftOut> {
     link_refused(from, &link.path)?;
     let file = resolve(from, &link.path);
     if link.step_names.is_some() {
@@ -1373,7 +1373,7 @@ fn left_out_bodies(link: &DesignLink, from: Option<&str>, mode: StepImportMode, 
     };
     let (name, kind, body_names, invisible, warnings, import, faces, digest, meshes, repair_notes, source_tree) = read.map_err(EngineError::Other)?;
     let changed = link.file_sha256.as_deref().is_some_and(|kept| !digest.matches(kept));
-    Ok((solidcraft_io::StepFeature { name, kind, body_names, invisible, warnings, import }, faces, changed, meshes, repair_notes, source_tree))
+    Ok((gensolid_io::StepFeature { name, kind, body_names, invisible, warnings, import }, faces, changed, meshes, repair_notes, source_tree))
 }
 
 /// [`left_out_step`]'s single read of a linked STEP file at `file`, for a design opened from `from`.
@@ -1382,12 +1382,12 @@ fn read_step_once(
     from: Option<&str>,
     step_names: &str,
     mode: StepImportMode,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
 ) -> StepReadOnce {
     let bytes = read_link(file, from, false).map_err(|e| e.to_string())?;
     let probe = DesignLink { step_names: Some(step_names.to_string()), ..Default::default() };
     let ((_, feature, ..), _, _) = source_bodies(file, &bytes, &probe, mode, validation, false, false).map_err(|e| e.to_string())?;
-    let solidcraft_io::StepFeature { name, kind, body_names, invisible, warnings, import } = feature;
+    let gensolid_io::StepFeature { name, kind, body_names, invisible, warnings, import } = feature;
     Ok((name, kind, body_names, invisible, warnings, import, FileDigests::of_with_whole(&bytes, false, true)))
 }
 
@@ -1398,7 +1398,7 @@ fn left_out_step(
     file: &Path,
     from: Option<&str>,
     mode: StepImportMode,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
 ) -> Result<LeftOut> {
     let step_names = link.step_names.as_deref().unwrap_or_default();
     let key = (absolute(file), mode, step_names.to_string());
@@ -1413,7 +1413,7 @@ fn left_out_step(
     let (name, kind, body_names, invisible, warnings, import, digest) = read.map_err(EngineError::Other)?;
     let changed = link.file_sha256.as_deref().is_some_and(|kept| !digest.matches(kept));
     Ok((
-        solidcraft_io::StepFeature { name, kind, body_names, invisible, warnings, import },
+        gensolid_io::StepFeature { name, kind, body_names, invisible, warnings, import },
         Vec::new(),
         changed,
         Vec::new(),
@@ -1433,13 +1433,13 @@ fn read_once(
     configuration: Option<SelectedConfiguration>,
     structure: bool,
     joints: bool,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
 ) -> ReadOnce {
     let bytes = read_link(file, from, false).map_err(|e| e.to_string())?;
     let ((_, feature, faces, _, _, meshes, repair_notes), source_tree, _) =
         design_bodies_reusing(&Source::File(file.to_path_buf()), &bytes, configuration, validation, structure, joints, true)
             .map_err(|e| e.to_string())?;
-    let solidcraft_io::StepFeature { name, kind, body_names, invisible, warnings, import } = feature;
+    let gensolid_io::StepFeature { name, kind, body_names, invisible, warnings, import } = feature;
     Ok((
         name,
         kind,
@@ -1458,20 +1458,20 @@ fn read_once(
 /// The bodies of a linked design: its name, the Import feature that holds its solids and the
 /// names the design gives their faces (`Feature::link_faces`), with the source's design
 /// properties, its mesh bodies as placed in it, and source repair notes.
-type Linked = (String, solidcraft_io::StepFeature, Vec<Vec<String>>, solidcraft_doc::Metadata, Vec<SourceProperties>, Vec<MeshData>, Vec<String>);
+type Linked = (String, gensolid_io::StepFeature, Vec<Vec<String>>, gensolid_doc::Metadata, Vec<SourceProperties>, Vec<MeshData>, Vec<String>);
 
 /// A linked design's canvases and decals, each on a plane in the design's own coordinates (the
 /// frame its linked bodies come in), with what could not be carried as it is.
-type LinkedImages = (Vec<solidcraft_doc::canvas::Canvas>, Vec<String>);
+type LinkedImages = (Vec<gensolid_doc::canvas::Canvas>, Vec<String>);
 
 #[derive(Clone)]
 struct SourceProperties {
     material: String,
     definition: Option<UserMaterial>,
-    appearance: Option<solidcraft_doc::appearance::Look>,
+    appearance: Option<gensolid_doc::appearance::Look>,
     /// Resolved authored overrides, by the face index in this imported body.
-    faces: Vec<(usize, solidcraft_doc::appearance::Look)>,
-    threads: Vec<solidcraft_doc::ThreadInfo>,
+    faces: Vec<(usize, gensolid_doc::appearance::Look)>,
+    threads: Vec<gensolid_doc::ThreadInfo>,
     /// The design shows this body hidden: Insert Design places it hidden too (#25107).
     hidden: bool,
     /// For a link that keeps the design's components: the design's placements (paths of its own
@@ -1646,7 +1646,7 @@ struct FailedDesignKey {
     file: PathBuf,
     bytes_sha256: String,
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     heals: bool,
     follow_designs: bool,
 }
@@ -1677,7 +1677,7 @@ fn failed_design_key(
     source: &Source,
     bytes: &[u8],
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
 ) -> Option<FailedDesignKey> {
     let file = source.file()?;
     Some(FailedDesignKey {
@@ -1685,8 +1685,8 @@ fn failed_design_key(
         bytes_sha256: DesignLink::file_digest(bytes),
         configuration,
         validation,
-        heals: solidcraft_kernel::heals_tolerance_defects(),
-        follow_designs: solidcraft_kernel::rigor::for_design(false) == solidcraft_kernel::rigor::Rigor::Fast,
+        heals: gensolid_kernel::heals_tolerance_defects(),
+        follow_designs: gensolid_kernel::rigor::for_design(false) == gensolid_kernel::rigor::Rigor::Fast,
     })
 }
 
@@ -1744,7 +1744,7 @@ struct LinkRead {
     /// Source repairs, reported even when opening an unchanged link.
     repair_notes: Vec<String>,
     properties: Vec<SourceProperties>,
-    metadata: solidcraft_doc::Metadata,
+    metadata: gensolid_doc::Metadata,
     /// Deterministic content digest of the mesh bodies it gave, avoiding retaining full mesh
     /// coordinate/triangle buffers in [`READS`].
     meshes: u64,
@@ -1777,10 +1777,10 @@ fn map_link_work<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> V
         return items.iter().map(|item| Some(f(item))).collect();
     }
     let caller = std::thread::current().id();
-    let vfs_ctx = solidcraft_io::vfs::ThreadContext::current();
+    let vfs_ctx = gensolid_io::vfs::ThreadContext::current();
     #[cfg(test)]
     {
-        let raw = solidcraft_kernel::map_on_threads(items, MAX_LINK_WORKERS, |item| {
+        let raw = gensolid_kernel::map_on_threads(items, MAX_LINK_WORKERS, |item| {
             if std::thread::current().id() == caller {
                 (f(item), 0usize, 0usize, 0usize, 0usize)
             } else {
@@ -1827,7 +1827,7 @@ fn map_link_work<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> V
     }
     #[cfg(not(test))]
     {
-        solidcraft_kernel::map_on_threads(items, MAX_LINK_WORKERS, |item| {
+        gensolid_kernel::map_on_threads(items, MAX_LINK_WORKERS, |item| {
             if std::thread::current().id() == caller { f(item) } else { vfs_ctx.run(|| f(item)) }
         })
     }
@@ -1851,7 +1851,7 @@ fn meshes_digest(meshes: &[MeshData]) -> u64 {
     for mesh in meshes {
         mesh.name.hash(&mut h);
         mesh.color.map(|c| c.map(canon_f32)).hash(&mut h);
-        solidcraft_doc::mesh_content_digest(mesh).hash(&mut h);
+        gensolid_doc::mesh_content_digest(mesh).hash(&mut h);
     }
     h.finish()
 }
@@ -1869,7 +1869,7 @@ fn unchanged_read(
     step: u64,
     faces: u64,
     meshes: &[MeshData],
-) -> Option<(Vec<String>, Vec<SourceProperties>, solidcraft_doc::Metadata, Vec<String>)> {
+) -> Option<(Vec<String>, Vec<SourceProperties>, gensolid_doc::Metadata, Vec<String>)> {
     let key = LinkReadKey { file: absolute(file), configuration, step_names: step_names.map(str::to_string), step_mode };
     let meshes = meshes_digest(meshes);
     let mut reads = reads_cache().lock().ok()?;
@@ -1892,7 +1892,7 @@ fn read_was_remembered(
     reads_cache().lock().ok().is_some_and(|reads| reads.peek(&key).is_some_and(|r| r.bytes == bytes))
 }
 
-fn import_source_digest(step: &str, records: Option<&solidcraft_kernel::ImportRecords>) -> u64 {
+fn import_source_digest(step: &str, records: Option<&gensolid_kernel::ImportRecords>) -> u64 {
     match records {
         Some(r) => {
             let key = r.digest().map_or((0, 0), |d| (d.hash, d.bytes));
@@ -1915,7 +1915,7 @@ fn remember_read_parts(
     repair_notes: &[String],
     faces: &[Vec<String>],
     properties: &[SourceProperties],
-    metadata: &solidcraft_doc::Metadata,
+    metadata: &gensolid_doc::Metadata,
     meshes: &[MeshData],
 ) {
     let FeatureKind::Import { step, records, .. } = kind else { return };
@@ -1945,10 +1945,10 @@ fn remember_read(
     step_names: Option<&str>,
     step_mode: StepImportMode,
     bytes: u64,
-    feature: &solidcraft_io::StepFeature,
+    feature: &gensolid_io::StepFeature,
     faces: &[Vec<String>],
     properties: &[SourceProperties],
-    metadata: &solidcraft_doc::Metadata,
+    metadata: &gensolid_doc::Metadata,
     meshes: &[MeshData],
     repair_notes: &[String],
 ) {
@@ -1977,7 +1977,7 @@ fn read_link(file: &Path, own: Option<&str>, any: bool) -> Result<Vec<u8>> {
     // before anything is asked of the disk (on Windows, resolving or reading `\\host\share\x`
     // connects to the host), so a refused path skips the self-link check, which resolves it, and
     // `read_linked_file` says why it is refused.
-    let reachable = solidcraft_io::vfs::design_path_refusal(&shown, own).is_none();
+    let reachable = gensolid_io::vfs::design_path_refusal(&shown, own).is_none();
     if reachable && let Some(own) = own.filter(|o| same_file(Path::new(o), file)) {
         return Err(component_cycle_error([absolute(Path::new(own)), file.to_path_buf()]));
     }
@@ -2005,7 +2005,7 @@ fn link_failure(e: EngineError) -> (String, Option<Vec<String>>) {
 /// Whether the check finished (`false`: it stopped at a limit, so no loop was ruled out).
 fn check_link_candidate(file: &Path, own: Option<&str>, bytes: &[u8]) -> Result<bool> {
     // A source that can't be read gets its usual detailed error when it is imported.
-    match solidcraft_io::read_design_link_paths_bytes(bytes) {
+    match gensolid_io::read_design_link_paths_bytes(bytes) {
         Ok(paths) => check_component_cycles(own, file, paths),
         Err(_) => Ok(true),
     }
@@ -2022,13 +2022,13 @@ type FileReadResult = std::result::Result<(std::sync::Arc<Vec<u8>>, FileDigests,
 fn read_and_inspect_native_link(file: &Path, own: Option<&str>, need_whole: bool, cycle_cache: &CycleWalkCache) -> FileReadResult {
     let abs = absolute(file);
     let pre_generation = digests_cache().lock().ok().map(|cache| cache.generation);
-    let pre_stamp = solidcraft_io::vfs::design_path_stamp(&abs.to_string_lossy(), own);
+    let pre_stamp = gensolid_io::vfs::design_path_stamp(&abs.to_string_lossy(), own);
     let bytes = read_link(file, own, false).map_err(link_failure)?;
     let bytes_hash = digest(bytes.as_slice());
     let (link_paths, sha256) = match lookup_cached_for_bytes(&abs, own, false, bytes_hash, need_whole, pre_generation, pre_stamp) {
         Some(DigestBytesLookup::Hit { digests, link_paths: Some(paths), .. }) => (Some(paths), digests),
         Some(DigestBytesLookup::Hit { digests, link_paths: None, generation, stamp }) => {
-            let paths = solidcraft_io::read_design_link_paths_bytes(&bytes).ok();
+            let paths = gensolid_io::read_design_link_paths_bytes(&bytes).ok();
             if let Some(parsed) = paths.as_ref() {
                 store_cached_entry(
                     abs,
@@ -2040,19 +2040,19 @@ fn read_and_inspect_native_link(file: &Path, own: Option<&str>, need_whole: bool
             (paths, digests)
         }
         Some(DigestBytesLookup::Miss { generation, stamp }) => {
-            let (paths_res, content_res) = solidcraft_io::inspect_design_links_and_content_sha256(&bytes);
+            let (paths_res, content_res) = gensolid_io::inspect_design_links_and_content_sha256(&bytes);
             let paths = paths_res.ok();
             let content = content_res.ok().map(|d| format!("{CONTENT_DIGEST_PREFIX}{d}"));
             let digests = FileDigests::from_content_and_bytes(content, &bytes, need_whole);
             if let Some(stamp) = stamp
-                && (paths.is_some() || digests.content.is_some() || !solidcraft_io::is_design_path(&abs.to_string_lossy()))
+                && (paths.is_some() || digests.content.is_some() || !gensolid_io::is_design_path(&abs.to_string_lossy()))
             {
                 store_cached_entry(abs, false, generation, DigestEntry { stamp, bytes_hash, digests: digests.clone(), link_paths: paths.clone() });
             }
             (paths, digests)
         }
         None => {
-            let (paths_res, content_res) = solidcraft_io::inspect_design_links_and_content_sha256(&bytes);
+            let (paths_res, content_res) = gensolid_io::inspect_design_links_and_content_sha256(&bytes);
             let paths = paths_res.ok();
             let content = content_res.ok().map(|d| format!("{CONTENT_DIGEST_PREFIX}{d}"));
             let digests = FileDigests::from_content_and_bytes(content, &bytes, need_whole);
@@ -2078,7 +2078,7 @@ fn configuration_key<'a>(p: &'a Value, default: Option<u64>, cmd: &str) -> Resul
 /// Resolve a name once. Links keep the row's stable id through source row renames.
 fn configuration_id(bytes: &[u8], key: Option<RowKey<'_>>, expected: Option<Option<u64>>) -> Result<Option<SelectedConfiguration>> {
     let Some(key) = key else { return Ok(None) };
-    let doc = solidcraft_io::read_design(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
+    let doc = gensolid_io::read_design(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
     let selected = doc
         .configs
         .row(key)
@@ -2105,7 +2105,7 @@ const CONTENT_DIGEST_PREFIX: &str = "content-v1:";
 /// changes caches, signatures or container metadata leaves as it was. `None` when the bytes
 /// are not a design that can be read.
 fn content_fingerprint(bytes: &[u8]) -> Option<String> {
-    solidcraft_io::design_content_sha256(bytes).ok().map(|digest| format!("{CONTENT_DIGEST_PREFIX}{digest}"))
+    gensolid_io::design_content_sha256(bytes).ok().map(|digest| format!("{CONTENT_DIGEST_PREFIX}{digest}"))
 }
 
 /// What a linked file's bytes say of it now. A link keeps one of the two, by the version it was
@@ -2166,7 +2166,7 @@ impl FileDigests {
 }
 
 fn is_cancelled() -> bool {
-    solidcraft_doc::progress::cancelled() || solidcraft_kernel::watch::cancelled()
+    gensolid_doc::progress::cancelled() || gensolid_kernel::watch::cancelled()
 }
 
 fn check_cancelled(cmd: &str) -> Result<()> {
@@ -2181,7 +2181,7 @@ struct LinkedDesignKey {
     file: PathBuf,
     sha256: String,
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     structure: bool,
     joints: bool,
 }
@@ -2189,7 +2189,7 @@ struct LinkedDesignKey {
 type LinkedDesignEntry = (LinkedDesignKey, Linked, tree::SourceTree);
 const LINKED_DESIGN_CACHE_SIZE: usize = 8;
 
-/// Per-command linked-design read cache stored on [`solidcraft_doc::KeptResults`]: shared between
+/// Per-command linked-design read cache stored on [`gensolid_doc::KeptResults`]: shared between
 /// an off-thread `Work::Ahead` run (`Session::ahead`) and its window-thread repeat, then dropped
 /// automatically when that command finishes or is cancelled so nested linked-design edits on disk
 /// are never masked across commands.
@@ -2265,7 +2265,7 @@ struct DigestEntry {
     stamp: (std::time::SystemTime, u64),
     bytes_hash: u64,
     digests: FileDigests,
-    /// Cached [`solidcraft_io::read_design_link_paths_bytes`] result (`Some(paths)` only when
+    /// Cached [`gensolid_io::read_design_link_paths_bytes`] result (`Some(paths)` only when
     /// parsing succeeded; `None` when not yet parsed or when inspection failed).
     link_paths: Option<Vec<String>>,
 }
@@ -2295,7 +2295,7 @@ enum DigestBytesLookup {
 fn lookup_cached_sha256(file: &Path, own: Option<&str>, any: bool, need_whole: bool) -> Option<DigestLookup> {
     let mut cache = digests_cache().lock().ok()?;
     let generation = cache.generation;
-    let stamp = solidcraft_io::vfs::design_path_stamp(&file.to_string_lossy(), own);
+    let stamp = gensolid_io::vfs::design_path_stamp(&file.to_string_lossy(), own);
     if let Some(stamp) = stamp
         && let Some(entry) = cache.entries.get(&(file.to_path_buf(), any))
         && entry.stamp == stamp
@@ -2317,7 +2317,7 @@ fn lookup_cached_for_bytes(
 ) -> Option<DigestBytesLookup> {
     let mut cache = digests_cache().lock().ok()?;
     let generation = cache.generation;
-    let post_stamp = solidcraft_io::vfs::design_path_stamp(&file.to_string_lossy(), own);
+    let post_stamp = gensolid_io::vfs::design_path_stamp(&file.to_string_lossy(), own);
     let publish_stamp = match (pre_generation, pre_stamp, post_stamp) {
         (Some(pre_gen), Some(before), Some(after)) if pre_gen == generation && before == after => Some(before),
         _ => None,
@@ -2450,7 +2450,7 @@ fn forget_written_digests(written: Option<&[(PathBuf, u64)]>) {
     }
 }
 
-/// Drop the cached file digests a save of SolidCraft's could have made wrong, under any path
+/// Drop the cached file digests a save of GenSolid's could have made wrong, under any path
 /// alias of the files it wrote ([`forget_written_digests`]), and prevent an overlapping
 /// [`file_sha256`] read from publishing a stale digest under the same timestamp tick and size.
 pub(super) fn forget_file_digests(written: Option<&[(PathBuf, u64)]>) {
@@ -2472,7 +2472,7 @@ fn source_bodies(
     bytes: &[u8],
     link: &DesignLink,
     mode: StepImportMode,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     structure: bool,
     joints: bool,
 ) -> Result<(Linked, tree::SourceTree, LinkedImages)> {
@@ -2481,10 +2481,10 @@ fn source_bodies(
     };
     #[cfg(test)]
     STEP_READS.with(|n| n.set(n.get() + 1));
-    let parsed_names = solidcraft_io::StepNames::parse(names).ok_or_else(|| EngineError::Other("invalid linked STEP naming policy".into()))?;
+    let parsed_names = gensolid_io::StepNames::parse(names).ok_or_else(|| EngineError::Other("invalid linked STEP naming policy".into()))?;
     let shown = file.to_string_lossy();
     let mut feature =
-        solidcraft_io::step_import_feature_named(bytes, &shown, parsed_names).map_err(|e| EngineError::Other(format!("{shown}: {e}")))?;
+        gensolid_io::step_import_feature_named(bytes, &shown, parsed_names).map_err(|e| EngineError::Other(format!("{shown}: {e}")))?;
     // Assembly body slots and offsets are retained by the Import feature, like body names.
     // Repeated placements must remain skipped rather than being imported a second time, where
     // components below the link's show them; a flattened import has none, and builds them all.
@@ -2492,7 +2492,7 @@ fn source_bodies(
         *skip = if mode.flat_skip { Vec::new() } else { super::file::import::step_skip(&feature.import) };
     }
     if mode.flat_names {
-        feature.body_names = solidcraft_io::flat_body_names(&feature.import, &feature.body_names);
+        feature.body_names = gensolid_io::flat_body_names(&feature.import, &feature.body_names);
     }
     remember_read(file, None, Some(names.as_str()), mode, digest(bytes), &feature, &[], &[], &Default::default(), &[], &[]);
     Ok((
@@ -2546,7 +2546,7 @@ fn linked_bodies(
 
 /// The installed, enabled importer a link names, to read its file again: one of the plugin the
 /// record names. A record that names no plugin is not one this build reads, and runs nothing.
-fn linked_importer(s: &Session, importer: &solidcraft_doc::LinkImporter) -> Result<crate::plugin::Importer> {
+fn linked_importer(s: &Session, importer: &gensolid_doc::LinkImporter) -> Result<crate::plugin::Importer> {
     let Some(plugin) = importer.plugin.as_deref() else {
         return Err(EngineError::Other(format!(
             "this link's record names no importer plugin for `{}`, so nothing can read its file again; break the link and insert the file again; the component keeps its last bodies",
@@ -2573,16 +2573,16 @@ fn update_kicad_link(
     s: &mut Session,
     comp: u64,
     link: &DesignLink,
-    importer: &solidcraft_doc::LinkImporter,
+    importer: &gensolid_doc::LinkImporter,
 ) -> std::result::Result<(bool, Vec<String>), String> {
     link_refused(s.path.as_deref(), &link.path).map_err(|e| e.to_string())?;
     let file = resolve(s.path.as_deref(), &link.path);
     // The board the import reads: a `.kicad_pro` stands for its same-stem `.kicad_pcb`. That file,
     // not the one the link names, is judged (its place and every link in its path) and read, once,
     // and the import builds from those bytes.
-    let board = solidcraft_io::kicad_board_path(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let board = gensolid_io::kicad_board_path(&file).map_err(|e| format!("{}: {e}", file.display()))?;
     let shown = board.to_string_lossy().into_owned();
-    solidcraft_io::vfs::check_design_path(&shown, s.path.as_deref()).map_err(|e| e.to_string())?;
+    gensolid_io::vfs::check_design_path(&shown, s.path.as_deref()).map_err(|e| e.to_string())?;
     if let Some(why) = importer_file_refusal(s, &file).or_else(|| importer_file_refusal(s, &board)) {
         return Err(why);
     }
@@ -2614,7 +2614,7 @@ fn importer_file_refusal(s: &Session, file: &Path) -> Option<String> {
     let allowed = s.plugin_state.linked_files.contains(&target) || (consented(&target) && consented(&real));
     (!allowed).then(|| {
         format!(
-            "{}: this file is outside the design's folder and its folder is not allowed yet; allow it (Preferences, General, linked file folders) and SolidCraft reads it with the importer",
+            "{}: this file is outside the design's folder and its folder is not allowed yet; allow it (Preferences, General, linked file folders) and GenSolid reads it with the importer",
             file.display()
         )
     })
@@ -2653,7 +2653,7 @@ impl Source {
             Source::File(file) => read_link(file, own, false),
             Source::Session { text, .. } => {
                 let bytes = text.as_bytes().to_vec();
-                let limit = solidcraft_io::limits::max_design_bytes();
+                let limit = gensolid_io::limits::max_design_bytes();
                 if bytes.len() > limit {
                     return Err(bad("component.insert_design", format!("the design is larger than the design size limit ({limit} bytes)")));
                 }
@@ -2671,7 +2671,7 @@ fn design_bodies(
     source: &Source,
     bytes: &[u8],
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     structure: bool,
     joints: bool,
 ) -> Result<(Linked, tree::SourceTree, LinkedImages)> {
@@ -2681,20 +2681,20 @@ fn design_bodies(
 /// The local store's key for the evaluation of `bytes`, the linked design at `file`
 /// ([`design_bodies_reusing`]), and the store. The file's whole path is part of the key: a design
 /// may read files beside it (a font), so the same bytes elsewhere are another evaluation.
-fn linked_evaluation(file: &Path, bytes: &[u8]) -> Option<(solidcraft_io::ImportCache, String)> {
-    let cache = super::file::import_cache().filter(|_| solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none())?;
+fn linked_evaluation(file: &Path, bytes: &[u8]) -> Option<(gensolid_io::ImportCache, String)> {
+    let cache = super::file::import_cache().filter(|_| gensolid_geom::env::var_os("NO_MODEL_CACHE").is_none())?;
     let shown = file.display().to_string();
-    let key = solidcraft_io::ImportCache::key(bytes, &shown, &json!({"linked_design": absolute(file).to_string_lossy()}));
+    let key = gensolid_io::ImportCache::key(bytes, &shown, &json!({"linked_design": absolute(file).to_string_lossy()}));
     Some((cache, key))
 }
 
-fn parse_design_bytes(source: &Source, bytes: &[u8]) -> Result<(Document, Option<solidcraft_doc::SavedModel>)> {
+fn parse_design_bytes(source: &Source, bytes: &[u8]) -> Result<(Document, Option<gensolid_doc::SavedModel>)> {
     let shown = source.shown();
-    let fail = |e: solidcraft_io::IoError| EngineError::Other(format!("{shown}: {e}"));
-    if solidcraft_io::is_design_container(bytes) {
-        solidcraft_io::read_design_with_model(bytes).map_err(fail)
+    let fail = |e: gensolid_io::IoError| EngineError::Other(format!("{shown}: {e}"));
+    if gensolid_io::is_design_container(bytes) {
+        gensolid_io::read_design_with_model(bytes).map_err(fail)
     } else {
-        Ok((solidcraft_io::read_design(bytes).map_err(fail)?, None))
+        Ok((gensolid_io::read_design(bytes).map_err(fail)?, None))
     }
 }
 
@@ -2702,18 +2702,18 @@ fn parse_design_bytes(source: &Source, bytes: &[u8]) -> Result<(Document, Option
 /// `validation`, and the active tolerance-heal preference (#27285). Returns `None` if any check
 /// disagrees or if the first errored feature did not save its exact error string (for example a
 /// kernel panic or repair refusal), so the caller falls back to full evaluation.
-fn saved_errored_feature(doc: &Document, saved: &solidcraft_doc::SavedModel, validation: solidcraft_kernel::Validation) -> Option<String> {
+fn saved_errored_feature(doc: &Document, saved: &gensolid_doc::SavedModel, validation: gensolid_kernel::Validation) -> Option<String> {
     if doc.features.iter().any(|f| matches!(f.kind, FeatureKind::FrameMember { .. } | FeatureKind::FrameCope { .. }))
         && saved.records.get("round_member_records").and_then(Value::as_u64) != Some(1)
     {
         return None;
     }
-    let saved_validation = saved.records.get("validation").and_then(Value::as_str).and_then(solidcraft_kernel::Validation::parse)?;
+    let saved_validation = saved.records.get("validation").and_then(Value::as_str).and_then(gensolid_kernel::Validation::parse)?;
     if saved_validation != validation {
         return None;
     }
     let saved_heal = saved.records.get("tolerance_heal").and_then(Value::as_bool).unwrap_or(true);
-    if saved_heal != solidcraft_kernel::heals_tolerance_defects() {
+    if saved_heal != gensolid_kernel::heals_tolerance_defects() {
         return None;
     }
     if saved.records.get("states").and_then(Value::as_array).is_none() || saved.records.get("named_faces").and_then(Value::as_array).is_none() {
@@ -2764,9 +2764,9 @@ fn evaluate_parsed_design(
     source: &Source,
     bytes: &[u8],
     doc: Document,
-    saved: Option<solidcraft_doc::SavedModel>,
+    saved: Option<gensolid_doc::SavedModel>,
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     structure: bool,
     joints: bool,
     reuse: bool,
@@ -2786,7 +2786,7 @@ fn evaluate_parsed_design(
     // (only for leaf designs with no links of their own, so fixing a nested link takes effect).
     if configuration.is_none()
         && !has_own_links
-        && solidcraft_geom::env::var_os("NO_MODEL_CACHE").is_none()
+        && gensolid_geom::env::var_os("NO_MODEL_CACHE").is_none()
         && let Some(saved_ref) = saved.as_ref()
         && let Some(err) = saved_errored_feature(&doc, saved_ref, validation)
     {
@@ -2911,7 +2911,7 @@ fn evaluate_parsed_design(
 
 /// [`design_bodies`], with `reuse` taking the design's evaluation from the local store of reused
 /// imports when it holds one for these bytes, and keeping it there otherwise
-/// (`solidcraft_io::ImportCache`, with its trust rules: only this build's evaluation of exactly
+/// (`gensolid_io::ImportCache`, with its trust rules: only this build's evaluation of exactly
 /// this design is adopted). A design saved without linked bodies reads every link as it opens,
 /// and a plain JSON part keeps no model of its own, so each open would evaluate each part's whole
 /// timeline again. Only a design whose model depends on its bytes alone is kept: one with links
@@ -2920,7 +2920,7 @@ fn design_bodies_reusing(
     source: &Source,
     bytes: &[u8],
     configuration: Option<SelectedConfiguration>,
-    validation: solidcraft_kernel::Validation,
+    validation: gensolid_kernel::Validation,
     structure: bool,
     joints: bool,
     reuse: bool,
@@ -2968,12 +2968,12 @@ fn design_images(part: &Session, shown: &str) -> LinkedImages {
                 let aspect = if w == 0 { 1.0 } else { f64::from(h) / f64::from(w) };
                 let at = |p: cad_values::Vec3| [p.x, p.y, p.z];
                 let (Some(plane), Some((width, stretched))) =
-                    (Plane::new(bl, br - bl, tl - bl), solidcraft_kernel::affine::fit_aspect(at(bl), at(br), at(tl), aspect))
+                    (Plane::new(bl, br - bl, tl - bl), gensolid_kernel::affine::fit_aspect(at(bl), at(br), at(tl), aspect))
                 else {
                     warnings.push(format!("{shown}: image `{}` has no area where its sketch puts it: left out", c.name));
                     continue;
                 };
-                image.plane = solidcraft_doc::PlaneRef::Custom { plane };
+                image.plane = gensolid_doc::PlaneRef::Custom { plane };
                 image.width = width;
                 image.angle = 0.0;
                 let height = image.height();
@@ -2983,7 +2983,7 @@ fn design_images(part: &Session, shown: &str) -> LinkedImages {
                 }
             }
             None => match part.doc.canvas_plane(&vals, c, &state) {
-                Ok(plane) => image.plane = solidcraft_doc::PlaneRef::Custom { plane },
+                Ok(plane) => image.plane = gensolid_doc::PlaneRef::Custom { plane },
                 Err(e) => {
                     warnings.push(format!("{shown}: image `{}`: {e}: left out", c.name));
                     continue;
@@ -3001,7 +3001,7 @@ fn design_images(part: &Session, shown: &str) -> LinkedImages {
 /// that STEP by the name sent it to the FreeCAD reader, which refused it.
 #[cfg(test)]
 fn step_label(shown: &str) -> String {
-    if solidcraft_io::is_native_cad_path(shown) || solidcraft_io::is_iges_path(shown) {
+    if gensolid_io::is_native_cad_path(shown) || gensolid_io::is_iges_path(shown) {
         Path::new(shown).with_extension("step").to_string_lossy().into_owned()
     } else {
         shown.to_string()
@@ -3043,7 +3043,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
     let world = if source.is_empty() {
         part.world_state()?
     } else {
-        std::sync::Arc::new(solidcraft_doc::world_state_as_designed(&part.doc, &part.model.state())?)
+        std::sync::Arc::new(gensolid_doc::world_state_as_designed(&part.doc, &part.model.state())?)
     };
     // Each body the design shows, by the name it is shown under: its component, and whether this
     // is that component's first placement (where a body keeps its own name). A link that keeps the
@@ -3056,7 +3056,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
             owners.insert(shown_as, (component, primary));
         }
     }
-    let linked = |b: &solidcraft_doc::ModelBody| source.is_empty() || owners.get(&b.name).is_some_and(|(_, primary)| *primary);
+    let linked = |b: &gensolid_doc::ModelBody| source.is_empty() || owners.get(&b.name).is_some_and(|(_, primary)| *primary);
     if !world.bodies.iter().any(|b| !b.body.is_mesh() && linked(b)) {
         return Err(EngineError::Other(format!("{shown}: the design has no solid bodies to link")));
     }
@@ -3065,14 +3065,14 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
     // instead of round-tripping through STEP export + re-import and tessellating every face in
     // `carried_face_names` (#21375). Multi-lump bodies split into one record per lump using exact
     // lump history so face names, per-face paint and thread-split warnings match STEP.
-    let mut record_bodies: Vec<(String, solidcraft_kernel::Body)> = Vec::new();
+    let mut record_bodies: Vec<(String, gensolid_kernel::Body)> = Vec::new();
     let mut faces: Vec<Vec<String>> = Vec::new();
-    let mut sources: Vec<&solidcraft_doc::ModelBody> = Vec::new();
+    let mut sources: Vec<&gensolid_doc::ModelBody> = Vec::new();
     for (body, painted_b) in world.bodies.iter().zip(&painted.bodies) {
         if body.body.is_mesh() || !linked(body) {
             continue;
         }
-        let source_faces = solidcraft_doc::naming::face_names(body);
+        let source_faces = gensolid_doc::naming::face_names(body);
         let multi_lump = painted_b.body.material_region_count() >= 2;
         let lumps = if multi_lump { painted_b.body.lumps().map_err(|e| EngineError::Other(format!("{shown}: {e}")))? } else { Vec::new() };
         if lumps.len() <= 1 {
@@ -3089,7 +3089,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
                     .faces
                     .iter()
                     .map(|prov| match prov.origins.as_slice() {
-                        [solidcraft_kernel::history::FaceOrigin::Face { operand: 0, face }] => Some(*face),
+                        [gensolid_kernel::history::FaceOrigin::Face { operand: 0, face }] => Some(*face),
                         _ => None,
                     })
                     .collect(),
@@ -3097,17 +3097,17 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
             };
             let carried: Vec<String> = origin_faces.iter().map(|orig| orig.and_then(|i| source_faces.get(i)).cloned().unwrap_or_default()).collect();
             let lump_paint = body_paint.map(|paint| {
-                let by_orig: std::collections::HashMap<usize, &solidcraft_kernel::FacePaint> = paint.faces.iter().map(|fp| (fp.face, fp)).collect();
+                let by_orig: std::collections::HashMap<usize, &gensolid_kernel::FacePaint> = paint.faces.iter().map(|fp| (fp.face, fp)).collect();
                 let remapped = origin_faces
                     .iter()
                     .enumerate()
                     .filter_map(|(i, orig)| {
                         let orig = (*orig)?;
                         let fp = by_orig.get(&orig)?;
-                        Some(solidcraft_kernel::FacePaint { face: i, color: fp.color, opacity: fp.opacity, name: fp.name.clone() })
+                        Some(gensolid_kernel::FacePaint { face: i, color: fp.color, opacity: fp.opacity, name: fp.name.clone() })
                     })
                     .collect();
-                solidcraft_kernel::Paint { opacity: paint.opacity, faces: remapped, name: paint.name.clone(), layer: paint.layer.clone() }
+                gensolid_kernel::Paint { opacity: paint.opacity, faces: remapped, name: paint.name.clone(), layer: paint.layer.clone() }
             });
             record_bodies.push((body.name.clone(), lump.with_color(body_color).with_paint(lump_paint)));
             faces.push(carried);
@@ -3115,20 +3115,20 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
         }
     }
     let has_repair = part.doc.features.iter().any(|f| !f.suppressed && matches!(f.kind, FeatureKind::Repair { .. }));
-    let inputs: Vec<solidcraft_kernel::NativeRecordBody<'_>> = record_bodies
+    let inputs: Vec<gensolid_kernel::NativeRecordBody<'_>> = record_bodies
         .iter()
         .map(|(body_name, body)| {
-            let mut issues: Vec<solidcraft_kernel::ImportIssue> = solidcraft_doc::import_defects::kernel_body_import_issues(&part.model, body)
+            let mut issues: Vec<gensolid_kernel::ImportIssue> = gensolid_doc::import_defects::kernel_body_import_issues(&part.model, body)
                 .into_iter()
-                .filter(|issue| issue.kind != solidcraft_kernel::IssueKind::Repaired)
+                .filter(|issue| issue.kind != gensolid_kernel::IssueKind::Repaired)
                 .cloned()
                 .collect();
-            if !issues.iter().any(|issue| issue.kind == solidcraft_kernel::IssueKind::NeedsRepair) {
+            if !issues.iter().any(|issue| issue.kind == gensolid_kernel::IssueKind::NeedsRepair) {
                 let kind_word = if body.is_surface() { "surface" } else { "solid" };
                 if let Some(refusal) = body.smlib_refusal() {
                     let at = refusal.face.map(|f| format!(" (face {})", f + 1)).unwrap_or_default();
-                    issues.push(solidcraft_kernel::ImportIssue {
-                        kind: solidcraft_kernel::IssueKind::NeedsRepair,
+                    issues.push(gensolid_kernel::ImportIssue {
+                        kind: gensolid_kernel::IssueKind::NeedsRepair,
                         item: None,
                         part: body_name.clone(),
                         paths: Vec::new(),
@@ -3138,10 +3138,10 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
                     });
                 } else if has_repair
                     && !body.is_mesh()
-                    && let Ok(Some(check)) = solidcraft_kernel::failing_check(body)
+                    && let Ok(Some(check)) = gensolid_kernel::failing_check(body)
                 {
-                    issues.push(solidcraft_kernel::ImportIssue {
-                        kind: solidcraft_kernel::IssueKind::NeedsRepair,
+                    issues.push(gensolid_kernel::ImportIssue {
+                        kind: gensolid_kernel::IssueKind::NeedsRepair,
                         item: None,
                         part: body_name.clone(),
                         paths: Vec::new(),
@@ -3151,10 +3151,10 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
                     });
                 }
             }
-            solidcraft_kernel::NativeRecordBody { name: body_name.clone(), body, issues }
+            gensolid_kernel::NativeRecordBody { name: body_name.clone(), body, issues }
         })
         .collect();
-    let mut feature = solidcraft_io::native_records_import_feature(&name, &inputs, shown).map_err(|e| EngineError::Other(format!("{shown}: {e}")))?;
+    let mut feature = gensolid_io::native_records_import_feature(&name, &inputs, shown).map_err(|e| EngineError::Other(format!("{shown}: {e}")))?;
     // The import names a placeholder body (`Body1`) after the design, its product. That fits the
     // design's own bodies only: a body of a component placed in it keeps the name the design
     // shows it under, as its other placements do (#29450).
@@ -3196,14 +3196,14 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
     // Each kept solid and mesh body's component and the frame that takes it from where the design
     // shows it into that component's own frame, in the order its feature builds it (#25326).
     if !source.is_empty() {
-        let mut frames: std::collections::BTreeMap<u64, solidcraft_doc::Mat> = std::collections::BTreeMap::new();
-        let mut body_owner = |body: &solidcraft_doc::ModelBody| -> Result<(u64, solidcraft_doc::Mat)> {
+        let mut frames: std::collections::BTreeMap<u64, gensolid_doc::Mat> = std::collections::BTreeMap::new();
+        let mut body_owner = |body: &gensolid_doc::ModelBody| -> Result<(u64, gensolid_doc::Mat)> {
             let component = owners.get(&body.name).map_or(0, |(component, _)| *component);
             let frame = match frames.get(&component) {
                 Some(frame) => *frame,
                 None => {
-                    let placed = if component == 0 { solidcraft_doc::IDENTITY } else { part.doc.component_transform(component) };
-                    let frame = solidcraft_doc::mat_inverse(&placed)
+                    let placed = if component == 0 { gensolid_doc::IDENTITY } else { part.doc.component_transform(component) };
+                    let frame = gensolid_doc::mat_inverse(&placed)
                         .ok_or_else(|| EngineError::Other(format!("{shown}: the placement of linked body {} can't be inverted", body.name)))?;
                     frames.insert(component, frame);
                     frame
@@ -3237,7 +3237,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
         .map(|(source, carried)| {
             let key = source.definition_name();
             let material = part.doc.body_material(key);
-            let definition = if solidcraft_doc::material_density(&material).is_none() { part.doc.user_material(&material).cloned() } else { None };
+            let definition = if gensolid_doc::material_density(&material).is_none() { part.doc.user_material(&material).cloned() } else { None };
             let appearance = part
                 .doc
                 .appearances
@@ -3245,7 +3245,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
                 .get(key)
                 .cloned()
                 .or_else(|| part.doc.appearances.components.get(&part.doc.model_body_component(source)).cloned());
-            let names = solidcraft_doc::naming::face_names(source);
+            let names = gensolid_doc::naming::face_names(source);
             let authored: std::collections::BTreeMap<_, _> = part
                 .doc
                 .authored_face_colors(source)
@@ -3269,7 +3269,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
     for source in &sources {
         counts.entry(source.name.as_str()).and_modify(|n: &mut usize| *n = n.saturating_add(1)).or_insert(1);
     }
-    let mut threads: std::collections::HashMap<&str, Vec<solidcraft_doc::ThreadInfo>> = std::collections::HashMap::new();
+    let mut threads: std::collections::HashMap<&str, Vec<gensolid_doc::ThreadInfo>> = std::collections::HashMap::new();
     for thread in &world.threads {
         threads.entry(&thread.body).or_default().push(thread.clone());
     }
@@ -3299,7 +3299,7 @@ fn session_bodies(part: &Session, shown: &str, structure: bool, joints: bool) ->
 }
 
 fn material_fingerprint(doc: &Document, material: &str) -> Result<Option<String>> {
-    if solidcraft_doc::material_density(material).is_some() {
+    if gensolid_doc::material_density(material).is_some() {
         return Ok(None);
     }
     doc.user_material(material).map(LinkedBodyProperties::fingerprint).transpose().map_err(|e| EngineError::Other(e.to_string()))
@@ -3355,7 +3355,7 @@ fn referenced_materials(doc: &Document) -> std::collections::HashSet<String> {
         }
     }
     let material_cols: Vec<usize> =
-        doc.configs.columns.iter().enumerate().filter_map(|(i, c)| matches!(c, solidcraft_doc::config::Column::Material(_)).then_some(i)).collect();
+        doc.configs.columns.iter().enumerate().filter_map(|(i, c)| matches!(c, gensolid_doc::config::Column::Material(_)).then_some(i)).collect();
     for row in &doc.configs.rows {
         for &ci in &material_cols {
             if let Some(cell) = row.cells.get(ci) {
@@ -3538,7 +3538,7 @@ fn consolidate_and_prune_linked_materials(doc: &mut Document, prune_candidates: 
             .columns
             .iter()
             .enumerate()
-            .filter_map(|(i, c)| matches!(c, solidcraft_doc::config::Column::Material(_)).then_some(i))
+            .filter_map(|(i, c)| matches!(c, gensolid_doc::config::Column::Material(_)).then_some(i))
             .collect();
         // Rows another snapshot shares are copied only when one of their material cells is remapped.
         for row in &mut doc.configs.rows {
@@ -3602,19 +3602,19 @@ fn inherit_material(
         return Ok(material);
     }
     let Some(definition) = &source.definition else { return Ok(source.material.clone()) };
-    if doc.user_materials.len() >= solidcraft_doc::MAX_USER_MATERIALS {
+    if doc.user_materials.len() >= gensolid_doc::MAX_USER_MATERIALS {
         prune_unused_linked_materials(doc, prune_candidates);
     }
-    if doc.user_materials.len() >= solidcraft_doc::MAX_USER_MATERIALS {
+    if doc.user_materials.len() >= gensolid_doc::MAX_USER_MATERIALS {
         return Err(EngineError::Other(format!(
             "cannot inherit linked material: this design already has {} custom materials",
-            solidcraft_doc::MAX_USER_MATERIALS
+            gensolid_doc::MAX_USER_MATERIALS
         )));
     }
     let mut copy = definition.clone();
     if doc.material_name(&copy.name).is_some() {
         let base: String = copy.name.chars().take(64).collect();
-        let name = (1..=solidcraft_doc::MAX_USER_MATERIALS + 1)
+        let name = (1..=gensolid_doc::MAX_USER_MATERIALS + 1)
             .map(|i| format!("{base} (linked {i})"))
             .find(|name| doc.material_name(name).is_none())
             .ok_or_else(|| EngineError::Other("cannot name the linked material".into()))?;
@@ -3633,15 +3633,15 @@ fn inherit_faces(
     name: &str,
     source: &SourceProperties,
     previous: Option<&LinkedBodyProperties>,
-) -> (Vec<solidcraft_doc::appearance::FaceLook>, bool) {
-    use solidcraft_doc::appearance::FaceLook;
+) -> (Vec<gensolid_doc::appearance::FaceLook>, bool) {
+    use gensolid_doc::appearance::FaceLook;
     let previous = previous.and_then(|p| p.faces.as_deref()).unwrap_or_default();
     if source.faces.is_empty() && previous.is_empty() {
         return (Vec::new(), false);
     }
     let state = s.model.state();
     let Some(body) = state.body(name) else { return (Vec::new(), false) };
-    let names = solidcraft_doc::naming::face_names(body);
+    let names = gensolid_doc::naming::face_names(body);
     // A stable named assignment needs no new geometric point. Keep its position in
     // the appearance list and avoid tessellating on unchanged cached reads.
     if previous.len() == source.faces.len()
@@ -3665,11 +3665,11 @@ fn inherit_faces(
             replaced.push(old);
         } else {
             if let Some(face_name) = &old.name {
-                let named: Vec<usize> = (0..body.body.face_count()).filter(|i| solidcraft_doc::naming::face_has_name(body, *i, face_name)).collect();
-                if solidcraft_doc::naming::is_split_piece_match(body, face_name, &named) {
+                let named: Vec<usize> = (0..body.body.face_count()).filter(|i| gensolid_doc::naming::face_has_name(body, *i, face_name)).collect();
+                if gensolid_doc::naming::is_split_piece_match(body, face_name, &named) {
                     blocked.extend(named);
                 } else {
-                    blocked.extend(solidcraft_doc::naming::faces_with_stem(body, face_name));
+                    blocked.extend(gensolid_doc::naming::faces_with_stem(body, face_name));
                 }
             }
             // Remember an explicit local removal too, including after save/reopen.
@@ -3678,7 +3678,7 @@ fn inherit_faces(
     }
     s.doc_mut().appearances.faces = local;
     blocked.extend(s.doc.authored_face_colors(body).into_iter().map(|(index, _)| index));
-    let spots = if source.faces.is_empty() { Vec::new() } else { solidcraft_doc::naming::face_spots(body) };
+    let spots = if source.faces.is_empty() { Vec::new() } else { gensolid_doc::naming::face_spots(body) };
     let mut assignments = Vec::new();
     for (index, look) in &source.faces {
         if blocked.contains(index) {
@@ -3686,7 +3686,7 @@ fn inherit_faces(
             // Keep that baseline as a tombstone if the local override is later removed.
             if let Some(old) = previous.iter().find(|old| {
                 names.get(*index).is_some_and(|name| old.name.as_ref() == Some(name))
-                    || old.name.as_deref().is_some_and(|old_name| solidcraft_doc::naming::face_has_name(body, *index, old_name))
+                    || old.name.as_deref().is_some_and(|old_name| gensolid_doc::naming::face_has_name(body, *index, old_name))
             }) {
                 let mut old = old.clone();
                 old.body = name.into();
@@ -3755,7 +3755,7 @@ fn hide_hidden_sources(s: &mut Session, feature: u64, sources: &[SourcePropertie
 /// untouched.
 fn hide_hidden_source_slots(s: &mut Session, feature: u64, sources: &[SourceProperties], only_slots: Option<&[bool]>) {
     let st = s.model.state();
-    let world_names = solidcraft_doc::WorldNames::new(&s.doc, &st);
+    let world_names = gensolid_doc::WorldNames::new(&s.doc, &st);
     let mut placements_by_component: std::collections::HashMap<u64, Vec<Vec<u64>>> = std::collections::HashMap::new();
     for (component, path, _) in s.doc.placements() {
         placements_by_component.entry(component).or_default().push(path);
@@ -3822,7 +3822,7 @@ fn hide_hidden_source_placements(
         }
     }
     let st = s.model.state();
-    let world_names = solidcraft_doc::WorldNames::new(&s.doc, &st);
+    let world_names = gensolid_doc::WorldNames::new(&s.doc, &st);
     for (name, slot) in linked_body_slots(s, feature) {
         if !only_slots.is_none_or(|flags| flags.get(slot).copied().unwrap_or(true)) {
             continue;
@@ -3941,7 +3941,7 @@ fn inherit_properties_after(s: &mut Session, component: u64, sources: &[SourcePr
         let current_definition = material_fingerprint(&s.doc, &s.doc.body_material(name))?;
         let may_change_material = match old_material {
             Some(old) => {
-                s.doc.materials.get(name).map_or(solidcraft_doc::DEFAULT_MATERIAL, String::as_str) == old.material
+                s.doc.materials.get(name).map_or(gensolid_doc::DEFAULT_MATERIAL, String::as_str) == old.material
                     && current_definition == old.material_fingerprint
             }
             None => !s.doc.materials.contains_key(name),
@@ -3953,7 +3953,7 @@ fn inherit_properties_after(s: &mut Session, component: u64, sources: &[SourcePr
                 Some(material) => material,
                 None => inherit_material(s.doc_mut(), source, previous, &prune_candidates)?,
             };
-            changed |= s.doc.materials.get(name).map_or(solidcraft_doc::DEFAULT_MATERIAL, String::as_str) != material;
+            changed |= s.doc.materials.get(name).map_or(gensolid_doc::DEFAULT_MATERIAL, String::as_str) != material;
             if s.doc.materials.get(name) != Some(&material) {
                 s.doc_mut().materials.insert(name.clone(), material.clone());
             }
@@ -3992,7 +3992,7 @@ fn inherit_properties_after(s: &mut Session, component: u64, sources: &[SourcePr
 }
 
 fn normalized_group_path(folder: &[String]) -> Vec<String> {
-    folder.iter().map(|p| p.trim()).filter(|p| !p.is_empty()).take(solidcraft_doc::MAX_GROUP_NESTING).map(|p| p.chars().take(128).collect()).collect()
+    folder.iter().map(|p| p.trim()).filter(|p| !p.is_empty()).take(gensolid_doc::MAX_GROUP_NESTING).map(|p| p.chars().take(128).collect()).collect()
 }
 
 /// Place each newly linked or newly grouped source body into the browser body-group hierarchy its
@@ -4056,7 +4056,7 @@ fn inherit_body_groups(
                 None => {
                     let d = s.doc_mut();
                     let id = d.allocate_id()?;
-                    d.browser_groups.push(solidcraft_doc::BrowserGroup {
+                    d.browser_groups.push(gensolid_doc::BrowserGroup {
                         id,
                         name: part.clone(),
                         component: body_comp,
@@ -4092,7 +4092,7 @@ fn inherit_body_groups(
             if let Some(g) = s.doc_mut().browser_groups.iter_mut().find(|g| g.id == target_id)
                 && !g.has_item(name)
             {
-                g.items.push(solidcraft_doc::BrowserEntry::item(name));
+                g.items.push(gensolid_doc::BrowserEntry::item(name));
                 changed = true;
             }
             if let Some(snapshot) = next_inherited.get_mut(slot) {
@@ -4110,7 +4110,7 @@ fn inherit_body_groups(
 /// properties the component lacks. Free properties are only added: a value set in this design
 /// stays, and one the design no longer has is kept. Session::execute makes this part of the
 /// command's undo step.
-fn inherit_metadata(s: &mut Session, component: u64, source: &solidcraft_doc::Metadata) -> (bool, Vec<String>) {
+fn inherit_metadata(s: &mut Session, component: u64, source: &gensolid_doc::Metadata) -> (bool, Vec<String>) {
     let Some(taken) = s.doc.links.get(&component).map(|l| l.inherited_metadata.clone()) else { return (false, Vec::new()) };
     let Some(c) = s.doc.components.iter().find(|c| c.id == component) else { return (false, Vec::new()) };
     let (name, before, before_props) = (c.name.clone(), c.metadata.clone(), c.properties.clone());
@@ -4161,7 +4161,7 @@ fn inherit_metadata(s: &mut Session, component: u64, source: &solidcraft_doc::Me
 }
 
 /// The free properties a linked design's root metadata mirrors under `step.properties`.
-fn free_properties(metadata: &solidcraft_doc::Metadata) -> std::collections::BTreeMap<String, String> {
+fn free_properties(metadata: &gensolid_doc::Metadata) -> std::collections::BTreeMap<String, String> {
     metadata
         .get("step.properties")
         .and_then(Value::as_object)
@@ -4187,7 +4187,7 @@ fn reply(cmd: &str, reply: impl serde::Serialize) -> Result<Value> {
 /// Placement transform for `component.insert_design`: accepts `to_matrix` or `matrix` (row-major
 /// 3x4 or 4x4, with length expressions in the translation column), or `translate`, `axis`, `angle`,
 /// and `origin`.
-fn placement_transform(s: &Session, p: &Value, cmd: &str) -> Result<(solidcraft_doc::Mat, Option<solidcraft_doc::ExpressedMove>)> {
+fn placement_transform(s: &Session, p: &Value, cmd: &str) -> Result<(gensolid_doc::Mat, Option<gensolid_doc::ExpressedMove>)> {
     let matrix = p.get("matrix");
     let to_matrix = p.get("to_matrix");
     if matrix.is_some() && to_matrix.is_some() {
@@ -4199,21 +4199,21 @@ fn placement_transform(s: &Session, p: &Value, cmd: &str) -> Result<(solidcraft_
         }
         let m = matrix.or(to_matrix).ok_or_else(|| bad(cmd, "matrix"))?;
         let (numbers, kept) =
-            super::component::matrix::with_exprs(m, |e| s.doc.eval(e, solidcraft_doc::expr::Kind::Length).map_err(|err| err.to_string()), cmd)?;
+            super::component::matrix::with_exprs(m, |e| s.doc.eval(e, gensolid_doc::expr::Kind::Length).map_err(|err| err.to_string()), cmd)?;
         let tolerance = super::component::matrix::tolerance(p, cmd)?;
         let transform = super::component::matrix::rigid(&numbers, tolerance, cmd)?;
-        if !solidcraft_doc::is_placement(&transform) {
+        if !gensolid_doc::is_placement(&transform) {
             return Err(bad(cmd, "placement transform exceeds supported numeric range"));
         }
         let expressed = if kept.iter().any(Option::is_some) {
-            Some(solidcraft_doc::ExpressedMove {
+            Some(gensolid_doc::ExpressedMove {
                 translate: kept,
                 at: [transform[3][0], transform[3][1], transform[3][2]],
-                frame: solidcraft_doc::IDENTITY,
+                frame: gensolid_doc::IDENTITY,
                 world: false,
                 origin: Default::default(),
                 origin_at: [0.0; 3],
-                rotation: solidcraft_doc::IDENTITY,
+                rotation: gensolid_doc::IDENTITY,
                 grounded_ok: false,
             })
         } else {
@@ -4228,7 +4228,7 @@ fn placement_transform(s: &Session, p: &Value, cmd: &str) -> Result<(solidcraft_
     };
     let axis = super::component::move_vector(p, "axis", cad_values::Vec3::Z, false, cmd)?;
     let angle = match p.get("angle") {
-        Some(Value::String(e)) => s.doc.eval(e, solidcraft_doc::expr::Kind::Angle).map_err(|e| bad(cmd, e.to_string()))?,
+        Some(Value::String(e)) => s.doc.eval(e, gensolid_doc::expr::Kind::Angle).map_err(|e| bad(cmd, e.to_string()))?,
         None => 0.0,
         Some(value) => value.as_f64().ok_or_else(|| bad(cmd, "angle must be a number or angle expression"))?,
     };
@@ -4239,8 +4239,8 @@ fn placement_transform(s: &Session, p: &Value, cmd: &str) -> Result<(solidcraft_
     if angle != 0.0 && axis.normalized().is_none() {
         return Err(bad(cmd, "rotation axis must have a finite nonzero length"));
     }
-    let transform = solidcraft_doc::rigid(translate, origin, axis, angle);
-    if !solidcraft_doc::is_placement(&transform) {
+    let transform = gensolid_doc::rigid(translate, origin, axis, angle);
+    if !gensolid_doc::is_placement(&transform) {
         return Err(bad(cmd, "placement transform exceeds supported numeric range"));
     }
     Ok((transform, None))
@@ -4452,7 +4452,7 @@ pub(super) fn insert_design(s: &mut Session, p: &Value) -> Result<Value> {
             if DesignLink::file_digest(&again) != DesignLink::file_digest(&bytes) {
                 return Err(bad(cmd, format!("{}: the file changed while it was being read; insert it again", file.display())));
             }
-            let record = solidcraft_doc::LinkImporter {
+            let record = gensolid_doc::LinkImporter {
                 format: importer.id.clone(),
                 plugin: Some(importer.plugin_id.clone()),
                 version: Some(made.version),
@@ -4496,7 +4496,7 @@ pub(super) fn insert_design(s: &mut Session, p: &Value) -> Result<Value> {
     sf.warnings.extend(image_warnings);
     if check_incomplete {
         let shown = source.file().and_then(|f| f.file_name()).and_then(|n| n.to_str()).unwrap_or("the design");
-        sf.warnings.push(solidcraft_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", shown)]));
+        sf.warnings.push(gensolid_ui_text::format_with_shared_english("document.link_check_incomplete", &[("name", shown)]));
     }
     let read = FileDigests::of(&bytes, importer.is_some()).current().to_string();
     // Named as asked, else after the file it comes from (a copy of `A.sc` saved as `B.sc` is
@@ -4558,7 +4558,7 @@ pub(super) fn insert_design(s: &mut Session, p: &Value) -> Result<Value> {
         step_names: None,
         importer: record,
         canvases: None,
-        tree: structure.then(solidcraft_doc::LinkTree::default),
+        tree: structure.then(gensolid_doc::LinkTree::default),
     };
     s.doc_mut().links.insert(comp, link);
     s.refresh();
@@ -4610,7 +4610,7 @@ pub(super) fn insert_design(s: &mut Session, p: &Value) -> Result<Value> {
 pub(super) fn insert_importer(s: &Session, p: &Value, given: &str) -> Result<Option<crate::plugin::Importer>> {
     let format = str_(p, "format");
     let design =
-        Path::new(given).extension().and_then(|x| x.to_str()).is_some_and(|x| ["sc", "solidcraft", "json"].iter().any(|d| x.eq_ignore_ascii_case(d)));
+        Path::new(given).extension().and_then(|x| x.to_str()).is_some_and(|x| ["sc", "gensolid", "json"].iter().any(|d| x.eq_ignore_ascii_case(d)));
     if format.is_none() && design {
         return Ok(None);
     }
@@ -4644,7 +4644,7 @@ pub(crate) fn kept_component_refusal(s: &Session, component: u64) -> Option<Stri
 /// Asked once, after a command has run, so that no way into a kept component needs a check of
 /// its own: Update Links removes a component the linked design no longer has, and with it what
 /// is in it.
-pub(crate) fn kept_changed(before: &solidcraft_doc::Document, after: &solidcraft_doc::Document) -> Option<String> {
+pub(crate) fn kept_changed(before: &gensolid_doc::Document, after: &gensolid_doc::Document) -> Option<String> {
     use std::collections::HashMap;
     let kept: HashMap<u64, u64> = after
         .links
@@ -4664,7 +4664,7 @@ pub(crate) fn kept_changed(before: &solidcraft_doc::Document, after: &solidcraft
             name(top)
         )
     };
-    let was: HashMap<u64, &solidcraft_doc::Feature> = before.features.iter().map(|f| (f.id, f)).collect();
+    let was: HashMap<u64, &gensolid_doc::Feature> = before.features.iter().map(|f| (f.id, f)).collect();
     for f in &after.features {
         let old = was.get(&f.id).copied();
         let new = old.map(|old| old.component) != Some(f.component);
@@ -4747,7 +4747,7 @@ pub(super) fn flexible_inside_refusal(s: &Session, component: u64) -> Option<Str
 /// name, or takes `<name> (<component>)` when this design already has an image so named. Returns
 /// what was added, as (the image's id in the linked design, its id here), which the link keeps
 /// ([`DesignLink::canvases`]).
-fn add_design_images(s: &mut Session, comp: u64, component: &str, images: Vec<solidcraft_doc::canvas::Canvas>) -> Result<Vec<(u64, u64)>> {
+fn add_design_images(s: &mut Session, comp: u64, component: &str, images: Vec<gensolid_doc::canvas::Canvas>) -> Result<Vec<(u64, u64)>> {
     let mut brought = Vec::with_capacity(images.len());
     for mut image in images {
         let doc = s.doc_mut();
@@ -4791,7 +4791,7 @@ fn reconcile_design_images(s: &mut Session, comp: u64, component: &str, images: 
         doc.canvases.retain(|c| !(gone.contains(&c.id) && c.component == comp));
         changed = doc.canvases.len() != before;
     }
-    let fresh: Vec<solidcraft_doc::canvas::Canvas> =
+    let fresh: Vec<gensolid_doc::canvas::Canvas> =
         images.into_iter().filter(|image| !brought.iter().any(|(source, _)| *source == image.id)).collect();
     if !fresh.is_empty() {
         let added = add_design_images(s, comp, component, fresh)?;
@@ -4823,9 +4823,9 @@ struct EvaluatedLink {
     warnings: Vec<String>,
     repair_notes: Vec<String>,
     /// Held alive until `s.refresh()` so timeline evaluation reuses the parsed STEP import.
-    import: std::sync::Arc<solidcraft_kernel::StepImport>,
+    import: std::sync::Arc<gensolid_kernel::StepImport>,
     faces: Vec<Vec<String>>,
-    metadata: solidcraft_doc::Metadata,
+    metadata: gensolid_doc::Metadata,
     properties: Vec<SourceProperties>,
     meshes: Vec<MeshData>,
     /// The design's components and occurrences as the feature keeps them, for a link that keeps
@@ -4878,7 +4878,7 @@ enum TargetLink {
         comp: u64,
         cname: String,
         link: DesignLink,
-        importer: solidcraft_doc::LinkImporter,
+        importer: gensolid_doc::LinkImporter,
     },
     Importer {
         comp: u64,
@@ -4886,7 +4886,7 @@ enum TargetLink {
         link: DesignLink,
         old: ImportSource,
         file: PathBuf,
-        before: Option<std::sync::Arc<solidcraft_doc::ModelState>>,
+        before: Option<std::sync::Arc<gensolid_doc::ModelState>>,
     },
     Native {
         comp: u64,
@@ -4896,7 +4896,7 @@ enum TargetLink {
         file: PathBuf,
         canonical: PathBuf,
         step_mode: StepImportMode,
-        before: Option<std::sync::Arc<solidcraft_doc::ModelState>>,
+        before: Option<std::sync::Arc<gensolid_doc::ModelState>>,
     },
 }
 
@@ -4921,8 +4921,8 @@ struct EvalJob {
 struct ApplyContext<'a> {
     s: &'a mut Session,
     link_warnings: &'a mut [Vec<String>],
-    kept_imports: &'a mut Vec<std::sync::Arc<solidcraft_kernel::StepImport>>,
-    rebind_queue: &'a mut Vec<(usize, u64, Option<std::sync::Arc<solidcraft_doc::ModelState>>)>,
+    kept_imports: &'a mut Vec<std::sync::Arc<gensolid_kernel::StepImport>>,
+    rebind_queue: &'a mut Vec<(usize, u64, Option<std::sync::Arc<gensolid_doc::ModelState>>)>,
     tie_queue: &'a mut Vec<(usize, String, Vec<TieNumberedJointSide>)>,
     realigned_features: &'a mut std::collections::HashSet<u64>,
     post_entries: &'a mut Vec<PostRefreshEntry>,
@@ -4930,10 +4930,10 @@ struct ApplyContext<'a> {
     needs_first_refresh: &'a mut bool,
     /// Links whose bodies changed and whose design's components are kept: their placements are
     /// synced once the refresh has the new bodies.
-    tree_queue: &'a mut Vec<(usize, u64, u64, tree::SourceTree, tree::Keep, Option<std::sync::Arc<solidcraft_doc::ModelState>>)>,
+    tree_queue: &'a mut Vec<(usize, u64, u64, tree::SourceTree, tree::Keep, Option<std::sync::Arc<gensolid_doc::ModelState>>)>,
 }
 
-fn link_threads_for(sources: &[SourceProperties]) -> Vec<Vec<solidcraft_doc::ThreadInfo>> {
+fn link_threads_for(sources: &[SourceProperties]) -> Vec<Vec<gensolid_doc::ThreadInfo>> {
     if sources.iter().any(|source| !source.threads.is_empty()) { sources.iter().map(|source| source.threads.clone()).collect() } else { Vec::new() }
 }
 
@@ -4949,7 +4949,7 @@ fn apply_link_threads(s: &mut Session, feature: u64, sources: &[SourceProperties
     }
 }
 
-fn eval_job_sequential(job: &EvalJob, validation: solidcraft_kernel::Validation) -> std::result::Result<EvaluatedLink, String> {
+fn eval_job_sequential(job: &EvalJob, validation: gensolid_kernel::Validation) -> std::result::Result<EvaluatedLink, String> {
     let probe = DesignLink {
         configuration: job.configuration.and_then(|c| c.row),
         configuration_identity: job.configuration.and_then(|c| c.identity),
@@ -4982,7 +4982,7 @@ fn apply_evaluated_link(
     link: &DesignLink,
     old: &ImportSource,
     file: &Path,
-    before: Option<std::sync::Arc<solidcraft_doc::ModelState>>,
+    before: Option<std::sync::Arc<gensolid_doc::ModelState>>,
     eval: EvaluatedLink,
     keep: tree::Keep,
 ) -> Result<()> {
@@ -5050,7 +5050,7 @@ fn apply_evaluated_link(
     }
     let mut realigned = None;
     // The old names are read as the new ones were: a STEP link's own naming (source_bodies).
-    let naming = link.step_names.as_deref().and_then(solidcraft_io::StepNames::parse).unwrap_or_default();
+    let naming = link.step_names.as_deref().and_then(gensolid_io::StepNames::parse).unwrap_or_default();
     let flat_names = step_import_mode(&ctx.s.doc, comp, link).flat_names;
     let (old_names, other_bodies) = feature_body_context_excluding(ctx.s, link.feature, ctx.realigned_features);
     let mut unpinned_inherited = if old_names.is_empty() && link.step_names.is_none() {
@@ -5161,7 +5161,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
     // Phase 1: classify target links and snapshot `before` states upfront before any mutation.
     let mut targets: Vec<TargetLink> = Vec::with_capacity(links.len());
     for (comp, link) in links {
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             break;
         }
         let cname = s.doc.components.iter().find(|c| c.id == comp).map(|c| c.name.clone());
@@ -5174,7 +5174,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
             targets.push(TargetLink::SessionOnly { cname });
             continue;
         }
-        // A KiCad board is read by SolidCraft itself, with the options it was opened with.
+        // A KiCad board is read by GenSolid itself, with the options it was opened with.
         if let Some(importer) = link.importer.as_ref().filter(|i| i.is_kicad()).cloned() {
             targets.push(TargetLink::Kicad { comp, cname, link, importer });
             continue;
@@ -5248,7 +5248,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
     }
 
     // Phase 2B: check per-link `unchanged_read` cache and deduplicate unique sources that need evaluation.
-    let mut native_cached: Vec<Option<(Vec<String>, Vec<SourceProperties>, solidcraft_doc::Metadata, Vec<String>)>> = vec![None; targets.len()];
+    let mut native_cached: Vec<Option<(Vec<String>, Vec<SourceProperties>, gensolid_doc::Metadata, Vec<String>)>> = vec![None; targets.len()];
     let mut eval_keys: Vec<Option<UpdateSourceKey>> = vec![None; targets.len()];
     let mut eval_jobs: Vec<EvalJob> = Vec::new();
     let mut seen_sources = std::collections::HashSet::new();
@@ -5314,7 +5314,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
     let mut evaluated: std::collections::HashMap<UpdateSourceKey, std::result::Result<(PathBuf, EvaluatedLink), String>> =
         std::collections::HashMap::with_capacity(eval_jobs.len());
     let cores = link_cores();
-    if eval_jobs.len() > 1 && cores > 1 && !solidcraft_doc::progress::cancelled() {
+    if eval_jobs.len() > 1 && cores > 1 && !gensolid_doc::progress::cancelled() {
         struct EvalJobOut {
             result: Option<std::result::Result<EvaluatedLink, String>>,
             #[cfg(test)]
@@ -5330,20 +5330,20 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
         });
         let workers = cores.min(eval_jobs.len());
         let child_budget = (cores / workers.max(1)).max(1);
-        let progress = solidcraft_doc::progress::current();
+        let progress = gensolid_doc::progress::current();
         let parent_tid = std::thread::current().id();
-        let allowed_hosts = solidcraft_io::vfs::current_allowed_hosts();
+        let allowed_hosts = gensolid_io::vfs::current_allowed_hosts();
         // Workers start unconfined: carry the caller's file scope so linked reads stay inside it.
-        let scope = solidcraft_io::vfs::current_scope();
+        let scope = gensolid_io::vfs::current_scope();
         let (pool_depth, _pool_guard) = shared_read.as_ref().map_or((0, None), |c| {
             let (d, g) = c.enter_pool(parent_tid);
             (d, Some(g))
         });
-        let par_results = solidcraft_kernel::map_on_threads(&eval_jobs, workers, |job| -> EvalJobOut {
-            solidcraft_io::vfs::scoped(scope.clone(), || {
-                solidcraft_io::vfs::allowing_hosts(&allowed_hosts, || {
-                    solidcraft_doc::progress::watch_nested(progress.clone(), || {
-                        if solidcraft_doc::progress::cancelled() || solidcraft_kernel::watch::cancelled() {
+        let par_results = gensolid_kernel::map_on_threads(&eval_jobs, workers, |job| -> EvalJobOut {
+            gensolid_io::vfs::scoped(scope.clone(), || {
+                gensolid_io::vfs::allowing_hosts(&allowed_hosts, || {
+                    gensolid_doc::progress::watch_nested(progress.clone(), || {
+                        if gensolid_doc::progress::cancelled() || gensolid_kernel::watch::cancelled() {
                             return EvalJobOut {
                                 result: None,
                                 #[cfg(test)]
@@ -5355,7 +5355,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
                             };
                         }
                         // A window running this off its thread names the design being read again (#5329).
-                        solidcraft_doc::progress::item(Some((&job.display_name, job.slot, count)));
+                        gensolid_doc::progress::item(Some((&job.display_name, job.slot, count)));
                         let branch =
                             BranchReading::enter(parent_opening.clone(), parent_which, child_budget, shared_read.clone(), parent_tid, pool_depth);
                         let run = || eval_job_sequential(job, validation);
@@ -5379,8 +5379,8 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
         });
         for (job, outcome) in eval_jobs.into_iter().zip(par_results) {
             let Some(out) = outcome else {
-                if !solidcraft_doc::progress::cancelled() {
-                    solidcraft_doc::progress::item(Some((&job.display_name, job.slot, count)));
+                if !gensolid_doc::progress::cancelled() {
+                    gensolid_doc::progress::item(Some((&job.display_name, job.slot, count)));
                     let res = eval_job_sequential(&job, validation);
                     evaluated.insert(job.key, res.map(|eval| (job.file, eval)));
                 }
@@ -5394,11 +5394,11 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
         }
     } else {
         for job in eval_jobs {
-            if solidcraft_doc::progress::cancelled() {
+            if gensolid_doc::progress::cancelled() {
                 break;
             }
             // A window running this off its thread names the design being read again (#5329).
-            solidcraft_doc::progress::item(Some((&job.display_name, job.slot, count)));
+            gensolid_doc::progress::item(Some((&job.display_name, job.slot, count)));
             let res = eval_job_sequential(&job, validation).map(|eval| (job.file, eval));
             evaluated.insert(job.key, res);
         }
@@ -5420,13 +5420,13 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
     let mut link_warnings: Vec<Vec<String>> = vec![Vec::new(); count];
     let mut failed: Vec<LinkFailure> = Vec::new();
     let mut read_components: Vec<u64> = Vec::new();
-    let mut kept_imports: Vec<std::sync::Arc<solidcraft_kernel::StepImport>> = Vec::new();
-    let mut rebind_queue: Vec<(usize, u64, Option<std::sync::Arc<solidcraft_doc::ModelState>>)> = Vec::new();
+    let mut kept_imports: Vec<std::sync::Arc<gensolid_kernel::StepImport>> = Vec::new();
+    let mut rebind_queue: Vec<(usize, u64, Option<std::sync::Arc<gensolid_doc::ModelState>>)> = Vec::new();
     let mut tie_queue: Vec<(usize, String, Vec<TieNumberedJointSide>)> = Vec::new();
     let mut realigned_features: std::collections::HashSet<u64> = std::collections::HashSet::new();
     let mut post_entries: Vec<PostRefreshEntry> = Vec::new();
     let mut needs_first_refresh = false;
-    let mut tree_queue: Vec<(usize, u64, u64, tree::SourceTree, tree::Keep, Option<std::sync::Arc<solidcraft_doc::ModelState>>)> = Vec::new();
+    let mut tree_queue: Vec<(usize, u64, u64, tree::SourceTree, tree::Keep, Option<std::sync::Arc<gensolid_doc::ModelState>>)> = Vec::new();
     // How many links still to come read each evaluation: the last of them takes it, the others
     // copy it.
     let mut readers: std::collections::HashMap<UpdateSourceKey, usize> = std::collections::HashMap::new();
@@ -5434,26 +5434,26 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
         *readers.entry(key.clone()).or_insert(0) += 1;
     }
     // The imports of the evaluations taken, held to the end of the update as their map held them.
-    let mut held_imports: Vec<std::sync::Arc<solidcraft_kernel::StepImport>> = Vec::new();
+    let mut held_imports: Vec<std::sync::Arc<gensolid_kernel::StepImport>> = Vec::new();
 
     for (slot, target) in targets.into_iter().enumerate() {
-        if solidcraft_doc::progress::cancelled() {
+        if gensolid_doc::progress::cancelled() {
             break;
         }
         match target {
             TargetLink::SessionOnly { cname } => {
-                solidcraft_doc::progress::item(Some((&cname, slot, count)));
+                gensolid_doc::progress::item(Some((&cname, slot, count)));
                 // A design that came from this session has no file to read: it keeps its bodies,
                 // and says so.
                 link_warnings[slot].push(format!("{cname} keeps its bodies: its design came from this session and has no file yet"));
             }
             TargetLink::Failed { comp, cname, error } => {
-                solidcraft_doc::progress::item(Some((&cname, slot, count)));
+                gensolid_doc::progress::item(Some((&cname, slot, count)));
                 failed.push(LinkFailure { component: comp, name: cname.clone(), error: error.clone(), cycle: None });
                 link_warnings[slot].push(format!("{cname} keeps its bodies: {error}"));
             }
             TargetLink::Kicad { comp, cname, link, importer } => {
-                solidcraft_doc::progress::item(Some((&cname, slot, count)));
+                gensolid_doc::progress::item(Some((&cname, slot, count)));
                 match update_kicad_link(s, comp, &link, &importer) {
                     Ok((true, notes)) => {
                         link_warnings[slot].extend(notes);
@@ -5472,7 +5472,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             TargetLink::Importer { comp, cname, link, old, file, before } => {
-                solidcraft_doc::progress::item(Some((&cname, slot, count)));
+                gensolid_doc::progress::item(Some((&cname, slot, count)));
                 let bytes = match read_link(&file, s.path.as_deref(), true) {
                     Ok(bytes) => bytes,
                     Err(e) if go_on => {
@@ -5567,7 +5567,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
                 )?;
             }
             TargetLink::Native { comp, cname, link, old, file, canonical, step_mode, before } => {
-                solidcraft_doc::progress::item(Some((&cname, slot, count)));
+                gensolid_doc::progress::item(Some((&cname, slot, count)));
                 // Counted before any way out, so the last link to read its evaluation is known.
                 let mut last_reader = false;
                 if let Some(left) = eval_keys[slot].as_ref().and_then(|key| readers.get_mut(key)) {
@@ -5715,7 +5715,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
     }
-    solidcraft_doc::progress::item(None);
+    gensolid_doc::progress::item(None);
     // None could be read: nothing to take back either.
     if post_entries.is_empty() && !failed.is_empty() {
         if let Some(paths) = failed[0].cycle.clone() {
@@ -5745,11 +5745,11 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
     if needs_doc_edit {
         let mut doc = (*s.doc).clone();
         if !rebind_queue.is_empty() {
-            let queued: Vec<(usize, u64, std::sync::Arc<solidcraft_doc::ModelState>, std::sync::Arc<solidcraft_doc::ModelState>)> = rebind_queue
+            let queued: Vec<(usize, u64, std::sync::Arc<gensolid_doc::ModelState>, std::sync::Arc<gensolid_doc::ModelState>)> = rebind_queue
                 .into_iter()
                 .filter_map(|(slot, feature, before)| Some((slot, feature, before?, s.model.result(feature).map(|r| r.state.clone())?)))
                 .collect();
-            let links: Vec<(u64, &solidcraft_doc::ModelState, &solidcraft_doc::ModelState)> =
+            let links: Vec<(u64, &gensolid_doc::ModelState, &gensolid_doc::ModelState)> =
                 queued.iter().map(|(_, feature, before, after)| (*feature, &**before, &**after)).collect();
             for ((slot, ..), notes) in queued.iter().zip(doc.rebind_linked_faces_batch(&links)) {
                 link_warnings[*slot].extend(notes);
@@ -5867,11 +5867,11 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         if !s.doc.assembly.joints.is_empty() || !s.doc.assembly.rigid_groups.is_empty() {
-            let sol = solidcraft_doc::joints::solve_holding_with_analysis(
+            let sol = gensolid_doc::joints::solve_holding_with_analysis(
                 &s.doc,
                 &s.model.state(),
                 &std::collections::BTreeMap::new(),
-                solidcraft_doc::joints::Analysis::Placement,
+                gensolid_doc::joints::Analysis::Placement,
             );
             warnings.extend(sol.errors.iter().chain(&sol.conflicts).map(|(_, name, why)| format!("joint {name}: {why}")));
         }
@@ -5881,7 +5881,7 @@ fn update_links(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// What an Import feature's bodies are made from: its STEP text and its records.
-type ImportSource = (std::sync::Arc<str>, Option<solidcraft_doc::SharedRecords>);
+type ImportSource = (std::sync::Arc<str>, Option<gensolid_doc::SharedRecords>);
 
 /// Whether two Import features make their bodies from the same source.
 fn same_import_source(a: &FeatureKind, b: &FeatureKind) -> bool {
@@ -5977,9 +5977,9 @@ fn part_within(s: &Session, index: Option<&OccurrenceComponents>, part: u64, com
 /// an update can give to another face.
 fn numbered_references(s: &Session, index: Option<&OccurrenceComponents>, comp: u64, feature: u64) -> Vec<String> {
     let numbered = format!("F{feature}:face:");
-    let on = |o: &solidcraft_doc::joints::JointOrigin| {
+    let on = |o: &gensolid_doc::joints::JointOrigin| {
         part_within(s, index, o.part(), comp)
-            && o.snap.face_names().iter().any(|n| n.trim_start_matches(solidcraft_doc::naming::LEGACY_MARK).starts_with(&numbered))
+            && o.snap.face_names().iter().any(|n| n.trim_start_matches(gensolid_doc::naming::LEGACY_MARK).starts_with(&numbered))
     };
     let joints = s.doc.assembly.joints.iter().filter(|j| on(&j.a) || on(&j.b)).map(|j| format!("joint {}", j.name));
     let origins = s.doc.assembly.origins.iter().filter(|o| on(&o.origin)).map(|o| format!("joint origin {}", o.name));
@@ -5993,7 +5993,7 @@ struct TieNumberedJointSide {
     joint_name: String,
     is_a: bool,
     face_name: String,
-    before: Option<solidcraft_doc::Mat>,
+    before: Option<gensolid_doc::Mat>,
 }
 
 /// Snapshot every joint side on occurrences of `comp` that references a positional tie-numbered
@@ -6007,17 +6007,17 @@ fn snapshot_tie_numbered_joints(s: &Session, comp: u64, feature: u64) -> Vec<Tie
 /// the design's occurrences read once already (`index`), or read for each side when there is none.
 fn snapshot_tie_numbered_joints_in(s: &Session, index: Option<&OccurrenceComponents>, comp: u64, feature: u64) -> Vec<TieNumberedJointSide> {
     let st = s.model.state();
-    let tie_face = |o: &solidcraft_doc::joints::JointOrigin| -> Option<String> {
+    let tie_face = |o: &gensolid_doc::joints::JointOrigin| -> Option<String> {
         if !part_within(s, index, o.part(), comp) {
             return None;
         }
-        o.snap.face_names().into_iter().find(|n| solidcraft_doc::naming::has_tie_numbered_link_face(n.as_str(), feature)).cloned()
+        o.snap.face_names().into_iter().find(|n| gensolid_doc::naming::has_tie_numbered_link_face(n.as_str(), feature)).cloned()
     };
     let mut out = Vec::new();
     for j in &s.doc.assembly.joints {
         for (is_a, side) in [(true, &j.a), (false, &j.b)] {
             if let Some(face_name) = tie_face(side) {
-                let before = solidcraft_doc::joints::resolve_origin(&s.doc, &st, side).ok();
+                let before = gensolid_doc::joints::resolve_origin(&s.doc, &st, side).ok();
                 out.push(TieNumberedJointSide { joint_id: j.id, joint_name: j.name.clone(), is_a, face_name, before });
             }
         }
@@ -6034,7 +6034,7 @@ fn tie_numbered_origin_references(s: &Session, index: Option<&OccurrenceComponen
         .iter()
         .filter(|o| {
             part_within(s, index, o.origin.part(), comp)
-                && o.origin.snap.face_names().iter().any(|n| solidcraft_doc::naming::has_tie_numbered_link_face(n.as_str(), feature))
+                && o.origin.snap.face_names().iter().any(|n| gensolid_doc::naming::has_tie_numbered_link_face(n.as_str(), feature))
         })
         .map(|o| format!("joint origin {}", o.name))
         .collect()
@@ -6049,7 +6049,7 @@ fn tie_numbered_joint_warnings(s: &Session, cname: &str, sides: &[TieNumberedJoi
     for entry in sides {
         let Some(j) = s.doc.assembly.joints.iter().find(|j| j.id == entry.joint_id) else { continue };
         let side = if entry.is_a { &j.a } else { &j.b };
-        let Ok(after) = solidcraft_doc::joints::resolve_origin(&s.doc, &st, side) else { continue };
+        let Ok(after) = gensolid_doc::joints::resolve_origin(&s.doc, &st, side) else { continue };
         let moved = entry.before.and_then(|before| {
             let (dx, dy, dz) = (after[3][0] - before[3][0], after[3][1] - before[3][1], after[3][2] - before[3][2]);
             let dist = (dx * dx + dy * dy + dz * dz).sqrt();
@@ -6084,19 +6084,19 @@ fn tie_numbered_joint_warnings(s: &Session, cname: &str, sides: &[TieNumberedJoi
 /// `ImportRecords` metadata when present (without rebuilding geometry) or from stored STEP text.
 fn old_source_body_names(
     old_step: &str,
-    old_records: Option<&solidcraft_kernel::ImportRecords>,
+    old_records: Option<&gensolid_kernel::ImportRecords>,
     file: &str,
-    naming: solidcraft_io::StepNames,
+    naming: gensolid_io::StepNames,
     flat_names: bool,
 ) -> Option<Vec<String>> {
     if let Some(records) = old_records {
-        return Some(solidcraft_io::records_body_names(records, naming));
+        return Some(gensolid_io::records_body_names(records, naming));
     }
     (!old_step.is_empty())
         .then(|| {
-            solidcraft_io::step_import_feature_named(old_step.as_bytes(), file, naming)
+            gensolid_io::step_import_feature_named(old_step.as_bytes(), file, naming)
                 .ok()
-                .map(|f| if flat_names { solidcraft_io::flat_body_names(&f.import, &f.body_names) } else { f.body_names })
+                .map(|f| if flat_names { gensolid_io::flat_body_names(&f.import, &f.body_names) } else { f.body_names })
         })
         .flatten()
 }
@@ -6110,7 +6110,7 @@ fn old_source_body_names(
 /// assembly name, overrides and baseline instead of taking it for a removed body.
 fn source_names_as_now(stored: &[String], kind: &FeatureKind, new_names: &[String]) -> Option<Vec<String>> {
     let FeatureKind::Import { records: Some(records), .. } = kind else { return None };
-    let imported = solidcraft_io::records_body_names(records, solidcraft_io::StepNames::default());
+    let imported = gensolid_io::records_body_names(records, gensolid_io::StepNames::default());
     if imported.len() != new_names.len() || imported == new_names {
         return None;
     }
@@ -6156,9 +6156,9 @@ struct RealignedBodies {
 fn realign_linked_bodies(
     old_source_names: &[String],
     old_step: &str,
-    old_records: Option<&solidcraft_kernel::ImportRecords>,
+    old_records: Option<&gensolid_kernel::ImportRecords>,
     file: &str,
-    naming: solidcraft_io::StepNames,
+    naming: gensolid_io::StepNames,
     flat_names: bool,
     old_names: &[String],
     old_inherited: &[LinkedBodyProperties],
@@ -6184,10 +6184,10 @@ fn realign_linked_bodies(
 fn realign_linked_bodies_with_records(
     old_source_names: &[String],
     old_step: &str,
-    old_records: Option<&solidcraft_kernel::ImportRecords>,
-    new_records: Option<&solidcraft_kernel::ImportRecords>,
+    old_records: Option<&gensolid_kernel::ImportRecords>,
+    new_records: Option<&gensolid_kernel::ImportRecords>,
     file: &str,
-    naming: solidcraft_io::StepNames,
+    naming: gensolid_io::StepNames,
     flat_names: bool,
     old_names: &[String],
     old_inherited: &[LinkedBodyProperties],
@@ -6491,7 +6491,7 @@ fn relink(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let file = absolute(Path::new(given));
     // Any design Insert Design takes: a .sc container (or a legacy one) or a plain JSON design.
-    if !solidcraft_io::is_design_path(given) {
+    if !gensolid_io::is_design_path(given) {
         return Err(bad(cmd, "choose a saved design (.sc or .json)"));
     }
     // A network or device path is judged from its text before the disk is asked anything.
@@ -6586,11 +6586,11 @@ fn sync_names(s: &mut Session, comp: u64, feature: u64, source_name: &str, sourc
 
 /// The solver's joint errors and conflicts after a relink: added to `warnings`, and as rows.
 fn joint_diagnostics(s: &Session, warnings: &mut Vec<String>) -> (Vec<JointDiagnostic>, Vec<JointDiagnostic>) {
-    let sol = solidcraft_doc::joints::solve_holding_with_analysis(
+    let sol = gensolid_doc::joints::solve_holding_with_analysis(
         &s.doc,
         &s.model.state(),
         &std::collections::BTreeMap::new(),
-        solidcraft_doc::joints::Analysis::Placement,
+        gensolid_doc::joints::Analysis::Placement,
     );
     for (_, name, why) in sol.errors.iter().chain(&sol.conflicts) {
         warnings.push(format!("joint {name}: {why}"));
@@ -6613,14 +6613,14 @@ struct RelinkJointSnapshot {
     joint_id: u64,
     joint_name: String,
     is_a: bool,
-    before: solidcraft_doc::Mat,
+    before: gensolid_doc::Mat,
 }
 
 /// Snapshot every unsuppressed joint side whose snap resolves on `comp` (or on `occurrence` alone
 /// when relinking one placement of several).
 fn snapshot_relink_joints(s: &Session, comp: u64, occurrence: Option<u64>) -> Vec<RelinkJointSnapshot> {
     let st = s.model.state();
-    let matches_side = |side: &solidcraft_doc::joints::JointOrigin| match occurrence {
+    let matches_side = |side: &gensolid_doc::joints::JointOrigin| match occurrence {
         Some(occ) => side.part() == occ || side.occurrences().any(|id| id == occ),
         None => s.doc.occurrences.iter().any(|x| x.id == side.part() && s.doc.component_within(x.component, comp)),
     };
@@ -6631,7 +6631,7 @@ fn snapshot_relink_joints(s: &Session, comp: u64, occurrence: Option<u64>) -> Ve
         }
         for (is_a, side) in [(true, &j.a), (false, &j.b)] {
             if matches_side(side)
-                && let Ok(before) = solidcraft_doc::joints::resolve_origin(&s.doc, &st, side)
+                && let Ok(before) = gensolid_doc::joints::resolve_origin(&s.doc, &st, side)
             {
                 out.push(RelinkJointSnapshot { joint_id: j.id, joint_name: j.name.clone(), is_a, before });
             }
@@ -6641,18 +6641,18 @@ fn snapshot_relink_joints(s: &Session, comp: u64, occurrence: Option<u64>) -> Ve
 }
 
 /// Snapshot every occurrence's world transform before `component.relink`.
-fn snapshot_occurrence_poses(s: &Session) -> Vec<(u64, String, solidcraft_doc::Mat)> {
-    s.doc.occurrences.iter().map(|o| (o.id, o.name.clone(), solidcraft_doc::joints::occurrence_world(&s.doc, o.id))).collect()
+fn snapshot_occurrence_poses(s: &Session) -> Vec<(u64, String, gensolid_doc::Mat)> {
+    s.doc.occurrences.iter().map(|o| (o.id, o.name.clone(), gensolid_doc::joints::occurrence_world(&s.doc, o.id))).collect()
 }
 
 /// How far two resolved origin frames differ: (origin shift mm, Z-axis angle deg).
-fn frame_deviation(before: &solidcraft_doc::Mat, after: &solidcraft_doc::Mat) -> (f64, f64) {
-    solidcraft_kernel::frame_z_deviation(before, after)
+fn frame_deviation(before: &gensolid_doc::Mat, after: &gensolid_doc::Mat) -> (f64, f64) {
+    gensolid_kernel::frame_z_deviation(before, after)
 }
 
 /// How far two rigid world transforms differ: (translation mm, rotation deg).
-fn pose_delta(a: &solidcraft_doc::Mat, b: &solidcraft_doc::Mat) -> (f64, f64) {
-    solidcraft_kernel::rigid_pose_delta(a, b)
+fn pose_delta(a: &gensolid_doc::Mat, b: &gensolid_doc::Mat) -> (f64, f64) {
+    gensolid_kernel::rigid_pose_delta(a, b)
 }
 
 /// Per-joint frame deviations after `component.relink`: records every snapshotted joint side that
@@ -6669,7 +6669,7 @@ fn relink_joint_deviations(
     for entry in before {
         let Some(j) = s.doc.assembly.joints.iter().find(|j| j.id == entry.joint_id) else { continue };
         let side = if entry.is_a { &j.a } else { &j.b };
-        let Ok(after) = solidcraft_doc::joints::resolve_origin(&s.doc, &st, side) else { continue };
+        let Ok(after) = gensolid_doc::joints::resolve_origin(&s.doc, &st, side) else { continue };
         let (origin_shift_mm, normal_angle_deg) = frame_deviation(&entry.before, &after);
         let shifted = origin_shift_mm > RELINK_SHIFT_TOL_MM;
         let tilted = normal_angle_deg > RELINK_ANGLE_TOL_DEG;
@@ -6718,11 +6718,11 @@ fn relink_joint_deviations(
 }
 
 /// Occurrences whose solved world pose shifted or rotated after `component.relink`.
-fn relink_moved_occurrences(s: &Session, before: &[(u64, String, solidcraft_doc::Mat)], warnings: &mut Vec<String>) -> Vec<MovedOccurrence> {
+fn relink_moved_occurrences(s: &Session, before: &[(u64, String, gensolid_doc::Mat)], warnings: &mut Vec<String>) -> Vec<MovedOccurrence> {
     let mut out = Vec::new();
     for (id, old_name, before_world) in before {
         let Some(occ) = s.doc.occurrences.iter().find(|o| o.id == *id) else { continue };
-        let after_world = solidcraft_doc::joints::occurrence_world(&s.doc, *id);
+        let after_world = gensolid_doc::joints::occurrence_world(&s.doc, *id);
         let (translation_mm, rotation_deg) = pose_delta(before_world, &after_world);
         let moved = translation_mm > RELINK_SHIFT_TOL_MM;
         let rotated = rotation_deg > RELINK_ANGLE_TOL_DEG;
@@ -6782,8 +6782,8 @@ fn linked_body_entries(s: &Session, feature_id: u64) -> Vec<(String, String)> {
     let source_names: Vec<String> = match &f.kind {
         FeatureKind::Import { step, records, .. } => {
             let imp = match records {
-                Some(r) => solidcraft_kernel::records_import_shared(r).ok(),
-                None if !step.is_empty() => solidcraft_kernel::step_import_shared(step).ok(),
+                Some(r) => gensolid_kernel::records_import_shared(r).ok(),
+                None if !step.is_empty() => gensolid_kernel::step_import_shared(step).ok(),
                 None => None,
             };
             imp.map(|imp| imp.bodies.iter().map(|b| b.name.clone()).collect()).unwrap_or_default()
@@ -7010,7 +7010,7 @@ fn relink_placement(
         .and_then(|tree| tree.flexible.get(&occurrence))
         .map(|joints| joints.values().copied().collect())
         .unwrap_or_default();
-    let frozen: Vec<(u64, bool, solidcraft_doc::joints::JointOrigin)> = s
+    let frozen: Vec<(u64, bool, gensolid_doc::joints::JointOrigin)> = s
         .doc
         .assembly
         .joints
@@ -7019,8 +7019,8 @@ fn relink_placement(
         .flat_map(|j| [(j.id, false, &j.a), (j.id, true, &j.b)])
         .filter(|(_, _, side)| side.occurrence == occurrence && !side.inside.is_empty())
         .filter_map(|(id, second, side)| {
-            let frame = solidcraft_doc::joints::resolve_origin(&s.doc, &old, side).ok()?;
-            Some((id, second, solidcraft_doc::joints::JointOrigin::new(occurrence, solidcraft_doc::joints::frame_snap(&frame))))
+            let frame = gensolid_doc::joints::resolve_origin(&s.doc, &old, side).ok()?;
+            Some((id, second, gensolid_doc::joints::JointOrigin::new(occurrence, gensolid_doc::joints::frame_snap(&frame))))
         })
         .collect();
     // A link made for it keeps its design's components as this placement's link did; one that
@@ -7194,7 +7194,7 @@ fn flexible_occurrences(s: &Session, component: u64) -> Vec<u64> {
 /// linked subassembly is flexible too, in the same pose, with joints of its own.
 pub(crate) fn copied_occurrence(s: &mut Session, from: u64, to: u64) -> Result<()> {
     let flexible =
-        |d: &solidcraft_doc::Document| d.links.values().filter_map(|link| link.tree.as_ref()).any(|tree| tree.flexible.contains_key(&from));
+        |d: &gensolid_doc::Document| d.links.values().filter_map(|link| link.tree.as_ref()).any(|tree| tree.flexible.contains_key(&from));
     if !flexible(&s.doc) {
         return Ok(());
     }
@@ -7333,7 +7333,7 @@ fn take_design(
         .flat_map(|tree| tree.occurrences.values().copied())
         .chain(s.doc.occurrences.iter().filter(|o| o.component == comp).map(|o| o.id))
         .collect();
-    let on_link = |side: &solidcraft_doc::joints::JointOrigin| side.occurrences().any(|occurrence| kept.contains(&occurrence));
+    let on_link = |side: &gensolid_doc::joints::JointOrigin| side.occurrences().any(|occurrence| kept.contains(&occurrence));
     if geometry_changed && s.doc.assembly.joints.iter().any(|j| !own_holds.contains(&j.id) && (on_link(&j.a) || on_link(&j.b))) {
         warnings.push("the linked geometry changed; check this component's joints, even when the solver reports no error".to_string());
     }
@@ -7341,7 +7341,7 @@ fn take_design(
     // link starts to keep components was found on these bodies ([`tree::sync`]).
     let as_it_was = s.model.state();
     let previous_world_names: std::collections::HashMap<String, Vec<String>> = {
-        let names = solidcraft_doc::WorldNames::new(&s.doc, &as_it_was);
+        let names = gensolid_doc::WorldNames::new(&s.doc, &as_it_was);
         let mut placements_by_component: std::collections::HashMap<u64, Vec<Vec<u64>>> = std::collections::HashMap::new();
         for (component, path, _) in s.doc.placements() {
             placements_by_component.entry(component).or_default().push(path);
@@ -7389,7 +7389,7 @@ fn take_design(
                 old_records,
                 new_records,
                 &file.display().to_string(),
-                solidcraft_io::StepNames::default(),
+                gensolid_io::StepNames::default(),
                 false,
                 &old_names,
                 &inherited,
@@ -7519,7 +7519,7 @@ fn link_source(s: &Session, link: &DesignLink) -> Option<LinkSource> {
 
 /// What a link needs when the importer plugin it names can't read its file: which plugin and
 /// version, and why it can't. `None` when it can.
-fn importer_needs(importer: &solidcraft_doc::LinkImporter, status: &crate::plugin::ImporterStatus) -> Option<String> {
+fn importer_needs(importer: &gensolid_doc::LinkImporter, status: &crate::plugin::ImporterStatus) -> Option<String> {
     let problem = status.problem?;
     let plugin = importer.plugin.as_deref().unwrap_or(&importer.format);
     let version = importer.version.as_deref().map_or_else(String::new, |v| format!(" version {v}"));
@@ -7624,10 +7624,10 @@ fn list_links(s: &mut Session, _p: &Value) -> Result<Value> {
                     is_left_out: left_out(&s.doc, c, l),
                 });
             }
-            Some(solidcraft_io::vfs::Remote::Network(host)) => {
+            Some(gensolid_io::vfs::Remote::Network(host)) => {
                 entries.push(ListEntry::Network { c, name, configuration: l.configuration, importer, path, shown, host });
             }
-            Some(solidcraft_io::vfs::Remote::Device) => {
+            Some(gensolid_io::vfs::Remote::Device) => {
                 entries.push(ListEntry::Device { c, name, configuration: l.configuration, importer, path, shown });
             }
         }
@@ -7891,7 +7891,7 @@ mod tests {
     /// opening it does, and so does a copy of that component pasted from it.
     #[test]
     fn inserted_design_keeps_the_bodies_it_saved_hidden() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-hidden-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-hidden-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
         let mut source = Session::default();
@@ -7920,7 +7920,7 @@ mod tests {
     /// no file (a design held in memory), and a name the call gives wins over both.
     #[test]
     fn inserted_design_is_named_after_its_file_not_its_stored_name() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-stem-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-stem-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (a, b) = (dir.join("A.sc"), dir.join("B.sc"));
         let mut source = Session::default();
@@ -7928,7 +7928,7 @@ mod tests {
         run(&mut source, "solid.box", json!({"length": 10, "width": 20, "height": 5, "body_name": "Plate"}));
         run(&mut source, "file.save", json!({"path": a}));
         std::fs::copy(&a, &b).unwrap();
-        assert_eq!(solidcraft_io::read_design_with_model(&std::fs::read(&b).unwrap()).unwrap().0.name, "A", "B.sc stores the name A");
+        assert_eq!(gensolid_io::read_design_with_model(&std::fs::read(&b).unwrap()).unwrap().0.name, "A", "B.sc stores the name A");
 
         let mut s = Session::default();
         let name = |s: &Session, inserted: &Value| {
@@ -7967,7 +7967,7 @@ mod tests {
 
     /// A 10 mm cube design, and a session with three placements of it at x = 0, 30 and 60 and a pin.
     fn three_cubes(tag: &str, edge: f64) -> (Session, std::path::PathBuf, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("solidcraft-join-reused-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-join-reused-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let cube = dir.join("cube.sc");
         let mut part = Session::default();
@@ -8146,7 +8146,7 @@ mod tests {
     #[test]
     fn save_as_through_directory_alias_keeps_links_after_reopening_and_moving() {
         for format in ["json", "container"] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-directory-alias-{format}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-directory-alias-{format}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let dir = dir.canonicalize().unwrap();
             let project = dir.join("projects/example");
@@ -8164,7 +8164,7 @@ mod tests {
             run(&mut s, "doc.open", json!({"path": assembly}));
             let saved = alias.join("assembly.sc");
             run(&mut s, "file.save_as", json!({"path": saved, "format": format}));
-            let disk = solidcraft_io::read_design(&std::fs::read(&saved).unwrap()).unwrap();
+            let disk = gensolid_io::read_design(&std::fs::read(&saved).unwrap()).unwrap();
             assert_eq!(disk.links.len(), 1);
             let link = &disk.links.values().next().unwrap().path;
             assert_eq!(link, "../part.sc");
@@ -8190,11 +8190,11 @@ mod tests {
     #[test]
     fn save_as_keeps_link_targets_through_undo_redo_and_checkpoints() {
         for on_copy in [false, true] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-save-as-{}-{on_copy}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-save-as-{}-{on_copy}", std::process::id()));
             std::fs::create_dir_all(dir.join("parts")).unwrap();
             std::fs::create_dir_all(dir.join("asm/sub/deeper")).unwrap();
-            let part = dir.join("parts/plate.solidcraft");
-            let case = dir.join("asm/case.solidcraft");
+            let part = dir.join("parts/plate.gensolid");
+            let case = dir.join("asm/case.gensolid");
             save_box(&part, 30.0);
             let mut s = Session::default();
             run(&mut s, "component.insert_design", json!({"path": part}));
@@ -8207,11 +8207,11 @@ mod tests {
             run(&mut s, "edit.undo", json!({}));
             let before = s.doc.clone();
             let undo_before = s.undo.last().unwrap().doc.clone();
-            let missing = dir.join("missing/case.solidcraft");
+            let missing = dir.join("missing/case.gensolid");
             assert!(s.execute("file.save_as", &json!({"path": missing})).is_err());
             assert_eq!(s.path.as_deref(), case.to_str());
             for folder in ["asm/sub", "asm/sub/deeper"] {
-                let path = dir.join(folder).join("case.solidcraft");
+                let path = dir.join(folder).join("case.gensolid");
                 if on_copy {
                     let mut copy = s.scratch();
                     run(&mut copy, "file.save_as", json!({"path": path}));
@@ -8234,8 +8234,8 @@ mod tests {
             let path = s.path.clone().unwrap();
             for format in ["json", "container"] {
                 run(&mut s, "file.save", json!({"format": format}));
-                let disk = solidcraft_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
-                assert_eq!(disk.links.values().next().unwrap().path, "../../../parts/plate.solidcraft");
+                let disk = gensolid_io::read_design(&std::fs::read(&path).unwrap()).unwrap();
+                assert_eq!(disk.links.values().next().unwrap().path, "../../../parts/plate.gensolid");
                 run(&mut s, "doc.open", json!({"path": path}));
                 assert!(!s.is_dirty());
                 assert_eq!(run(&mut s, "component.links", json!({}))["links"][0]["found"], true);
@@ -8249,14 +8249,14 @@ mod tests {
 
     #[test]
     fn recovered_relative_links_keep_their_targets_after_save_as() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-recovery-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-recovery-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("parts")).unwrap();
         std::fs::create_dir_all(dir.join("asm/sub")).unwrap();
-        let part = dir.join("parts/plate.solidcraft");
+        let part = dir.join("parts/plate.gensolid");
         save_box(&part, 30.0);
         let mut s = Session::default();
         run(&mut s, "component.insert_design", json!({"path": part}));
-        run(&mut s, "file.save", json!({"path": dir.join("asm/case.solidcraft")}));
+        run(&mut s, "file.save", json!({"path": dir.join("asm/case.gensolid")}));
         run(&mut s, "solid.box", json!({"length": 5, "width": 5, "height": 5, "corner": [60, 0, 0]}));
         let recovery = dir.join("recovery");
         let mut autosaver = crate::recovery::Autosaver::new(&recovery, std::time::Duration::ZERO).unwrap();
@@ -8264,19 +8264,19 @@ mod tests {
         drop(autosaver);
         let entry = crate::recovery::orphans(&recovery).pop().unwrap();
         // Older autosaves hold paths relative to the design, not the recovery folder.
-        std::fs::write(recovery.join(format!("{}.solidcraft", entry.id)), solidcraft_io::write_design(&s.design()).unwrap()).unwrap();
+        std::fs::write(recovery.join(format!("{}.gensolid", entry.id)), gensolid_io::write_design(&s.design()).unwrap()).unwrap();
         let mut recovered = Session::default();
         run(&mut recovered, "doc.recover", json!({"dir": recovery, "id": entry.id}));
         assert_eq!(run(&mut recovered, "component.links", json!({}))["links"][0]["found"], true);
         run(&mut recovered, "solid.box", json!({"length": 5, "width": 5, "height": 5, "corner": [80, 0, 0]}));
-        run(&mut recovered, "file.save_as", json!({"path": dir.join("asm/sub/case.solidcraft")}));
+        run(&mut recovered, "file.save_as", json!({"path": dir.join("asm/sub/case.gensolid")}));
         run(&mut recovered, "edit.undo", json!({}));
         assert_eq!(run(&mut recovered, "component.links", json!({}))["links"][0]["found"], true);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn save_design_with_damaged_spline(part: &Path) {
-        use solidcraft_sketch::{CurveKind, Sketch};
+        use gensolid_sketch::{CurveKind, Sketch};
         let mut source = Session::default();
         run(&mut source, "solid.box", json!({"length": 10, "width": 20, "height": 30}));
         source.doc_mut().name = "Repaired part".into();
@@ -8304,7 +8304,7 @@ mod tests {
         }
         source
             .doc_mut()
-            .add_feature(FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Origin { name: "XY".into() }, sketch }, Some("Sketch3"))
+            .add_feature(FeatureKind::Sketch { plane: gensolid_doc::PlaneRef::Origin { name: "XY".into() }, sketch }, Some("Sketch3"))
             .unwrap();
         let mut data = serde_json::to_value(&source.doc).unwrap();
         let feature = data["features"].as_array_mut().unwrap().last_mut().unwrap();
@@ -8314,7 +8314,7 @@ mod tests {
 
     #[test]
     fn linked_spline_repairs_are_reported_on_insert_and_unchanged_opens() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-linked-spline-repair-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-linked-spline-repair-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
         let parent = dir.join("parent.sc");
@@ -8338,7 +8338,7 @@ mod tests {
 
     #[test]
     fn nested_linked_spline_repairs_are_reported_on_insert_and_unchanged_opens() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-nested-linked-spline-repair-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-nested-linked-spline-repair-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let damaged = dir.join("damaged.sc");
         let middle = dir.join("B.sc"); // file and document both named B: main names a linked design by either
@@ -8364,11 +8364,11 @@ mod tests {
 
     #[test]
     fn a_saved_assembly_reopens_with_its_link_updates_it_and_breaks_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-reopen-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-reopen-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("parts")).unwrap();
         std::fs::create_dir_all(dir.join("asm")).unwrap();
-        let part = dir.join("parts").join("plate.solidcraft");
-        let case = dir.join("asm").join("case.solidcraft");
+        let part = dir.join("parts").join("plate.gensolid");
+        let case = dir.join("asm").join("case.gensolid");
         save_box(&part, 30.0);
         // Given an assembly holding the part, saved in a folder beside the part's.
         let mut a = Session::default();
@@ -8380,7 +8380,7 @@ mod tests {
         let mut b = Session::default();
         run(&mut b, "doc.open", json!({"path": case}));
         let links = run(&mut b, "component.links", json!({}));
-        assert_eq!(links["links"][0]["path"], "../parts/plate.solidcraft", "{links}");
+        assert_eq!(links["links"][0]["path"], "../parts/plate.gensolid", "{links}");
         assert_eq!(links["links"][0]["found"], true, "{links}");
         assert!((volume(&mut b) - 6000.0).abs() < 1e-6);
         // An unchanged part leaves the assembly as it is; an edited one comes in on update.
@@ -8405,9 +8405,9 @@ mod tests {
 
     #[test]
     fn update_links_reads_again_only_the_designs_that_changed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-reads-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-reads-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (plate, block) = (dir.join("plate.solidcraft"), dir.join("block.solidcraft"));
+        let (plate, block) = (dir.join("plate.gensolid"), dir.join("block.gensolid"));
         save_box(&plate, 30.0);
         save_box(&block, 10.0);
         let mut a = Session::default();
@@ -8445,10 +8445,10 @@ mod tests {
     /// updated link's bodies is evaluated again for them (#23896).
     #[test]
     fn update_links_evaluates_only_the_changed_link_and_what_depends_on_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-dependents-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-dependents-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let (plate, block, third) = (dir.join("plate.solidcraft"), dir.join("block.solidcraft"), dir.join("third.solidcraft"));
+        let (plate, block, third) = (dir.join("plate.gensolid"), dir.join("block.gensolid"), dir.join("third.gensolid"));
         save_box(&plate, 30.0);
         save_box(&block, 10.0);
         save_box(&third, 20.0);
@@ -8490,7 +8490,7 @@ mod tests {
     /// linked designs changed while it was closed; Update Links takes the change and the record.
     #[test]
     fn a_link_says_its_file_changed_while_the_design_was_closed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-changed-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-changed-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (part, assembly) = (dir.join("p.sc"), dir.join("a.sc"));
         save_box(&part, 10.0);
@@ -8524,9 +8524,9 @@ mod tests {
     /// #9743: a list of links is read in one step that goes on past a design it can't read.
     #[test]
     fn update_links_given_a_list_reads_them_in_one_step_past_a_design_it_cannot_read() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-list-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-list-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (plate, block) = (dir.join("plate.solidcraft"), dir.join("block.solidcraft"));
+        let (plate, block) = (dir.join("plate.gensolid"), dir.join("block.gensolid"));
         save_box(&plate, 30.0);
         save_box(&block, 10.0);
         let mut a = Session::default();
@@ -8567,10 +8567,10 @@ mod tests {
     #[test]
     fn inserting_a_missing_file_or_bad_parameters_changes_nothing() {
         let mut s = Session::default();
-        let missing = std::env::temp_dir().join(format!("solidcraft-no-such-part-{}.solidcraft", std::process::id()));
+        let missing = std::env::temp_dir().join(format!("gensolid-no-such-part-{}.gensolid", std::process::id()));
         assert!(s.execute("component.insert_design", &json!({"path": missing})).is_err());
         assert!(s.execute("component.insert_design", &json!({})).is_err());
-        assert!(s.execute("component.insert_design", &json!({"path": "x.solidcraft", "translate": [1, "a", 2]})).is_err());
+        assert!(s.execute("component.insert_design", &json!({"path": "x.gensolid", "translate": [1, "a", 2]})).is_err());
         assert!(s.doc.components.is_empty() && s.doc.links.is_empty() && s.doc.features.is_empty());
     }
 
@@ -8623,9 +8623,9 @@ mod tests {
     /// size that takes the first one's place in the file.
     #[test]
     fn joints_on_a_linked_part_follow_its_faces_through_update_links() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-names-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-names-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let hx = |part: &mut Session, x: &str| {
             run(part, "parameters.change", json!({"name": "hx", "expression": x}));
         };
@@ -8670,12 +8670,12 @@ mod tests {
     /// boundary.
     #[test]
     fn mate_joint_on_a_linked_planar_face_survives_adjacent_cut_shortening() {
-        use solidcraft_doc::joints::{Snap, occurrence_world};
+        use gensolid_doc::joints::{Snap, occurrence_world};
 
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-neighbour-rename-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-neighbour-rename-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("side_plate.solidcraft");
+        let path = dir.join("side_plate.gensolid");
 
         // Linked part: a block whose +x face (x = 100) is split by a lower slot into two pieces so
         // the upper mating piece carries a neighbour qualifier including its two pin holes and an
@@ -8799,9 +8799,9 @@ mod tests {
     /// part gives it, not by the imported file's digest, which any edit of the part changes.
     #[test]
     fn a_sketch_on_a_linked_face_follows_it_through_update_links() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-sketch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-sketch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let edits: [(&str, &dyn Fn(&mut Session)); 3] = [
             ("a body added far from the plate", &|p: &mut Session| {
                 run(p, "solid.box", json!({"length": 5, "width": 5, "height": 5, "corner": [100, 0, 0], "body_name": "Spacer"}));
@@ -8829,9 +8829,9 @@ mod tests {
     /// not moved to another face.
     #[test]
     fn a_sketch_whose_linked_face_is_gone_still_fails() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-sketch-gone-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-sketch-gone-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let mut part = plate(&path);
         let mut s = Session::default();
         let (sketch, _) = sketched_on_plate(&mut s, &path);
@@ -8849,9 +8849,9 @@ mod tests {
     /// say so instead of moving the joint to another hole of the same size.
     #[test]
     fn a_joint_whose_linked_face_is_gone_is_reported_not_moved() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-gone-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-gone-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let mut part = plate(&path);
         let mut s = pinned(&path, false);
         hole(&mut part, -10.0, "Hole0");
@@ -8868,7 +8868,7 @@ mod tests {
 
     #[test]
     fn step_links_keep_resolving_joint_faces_and_report_a_removed_hole() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-step-link-joints-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-step-link-joints-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut part = plate(&dir.join("plate.sc"));
         let path = dir.join("plate.step");
@@ -8909,9 +8909,9 @@ mod tests {
     #[test]
     fn jointed_linked_arms_stay_together_through_update_links() {
         use crate::cmd::joints::face_tests::{ARM_EDITS, ARM_FORMS, arm_pairs, arm_part, arm_size, arms_apart, joint_arms};
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-arms-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-arms-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("arm.solidcraft");
+        let path = dir.join("arm.gensolid");
         let mut apart = Vec::new();
         for form in ARM_FORMS {
             let mut part = Session::default();
@@ -8939,9 +8939,9 @@ mod tests {
     /// place in the file: Update Links says it can't vouch for it, and keeps the names from then on.
     #[test]
     fn update_links_warns_about_joints_on_faces_named_by_their_place() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-numbered-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-numbered-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let mut part = plate(&path);
         let mut s = pinned(&path, true);
         let feature = s.doc.links.values().next().unwrap().feature;
@@ -8963,33 +8963,33 @@ mod tests {
     /// refuses with the server's name, and nothing in the design changes.
     #[test]
     fn links_to_network_locations_or_devices_touch_nothing_until_allowed() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-network-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-network-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("parts")).unwrap();
-        let part = dir.join("parts").join("plate.solidcraft");
+        let part = dir.join("parts").join("plate.gensolid");
         save_box(&part, 30.0);
-        let case = dir.join("case.solidcraft");
+        let case = dir.join("case.gensolid");
         let mut a = Session::default();
         let comp = run(&mut a, "component.insert_design", json!({"path": part}))["component"].as_u64().unwrap();
         run(&mut a, "file.save", json!({"path": case}));
         let feature = a.doc.links[&comp].feature;
         // On Unix these names are plain files beside the design, so a check that was skipped would
         // find them: the refusal below comes from the text alone.
-        let crafted = [r"\\evil.example\share\plate.solidcraft", "//evil.example/share/plate.solidcraft", r"\\?\UNC\evil.example\share\p.solidcraft"];
+        let crafted = [r"\\evil.example\share\plate.gensolid", "//evil.example/share/plate.gensolid", r"\\?\UNC\evil.example\share\p.gensolid"];
         if cfg!(unix) {
             std::fs::copy(&part, dir.join(crafted[0])).unwrap();
         }
-        let devices = [r"\\.\pipe\plate.solidcraft", r"\\.\COM1", "parts/NUL.solidcraft", "parts/com1.solidcraft", r"parts\CON.part.solidcraft"];
-        std::fs::copy(&part, dir.join("parts").join("NUL.solidcraft")).unwrap();
+        let devices = [r"\\.\pipe\plate.gensolid", r"\\.\COM1", "parts/NUL.gensolid", "parts/com1.gensolid", r"parts\CON.part.gensolid"];
+        std::fs::copy(&part, dir.join("parts").join("NUL.gensolid")).unwrap();
         let before = volume(&mut a);
         for link in crafted.iter().chain(&devices) {
             a.doc_mut().links.insert(comp, DesignLink { path: link.to_string(), feature, ..Default::default() });
-            let calls = solidcraft_io::vfs::file_calls();
+            let calls = gensolid_io::vfs::file_calls();
             let listed = run(&mut a, "component.links", json!({}));
             let entry = &listed["links"][0];
             assert!(entry["found"].is_null() && entry["reason"].is_string(), "{link}: {listed}");
             let err = a.execute("component.update_links", &json!({})).unwrap_err().to_string();
-            assert_eq!(solidcraft_io::vfs::file_calls(), calls, "{link}: a file call was made");
+            assert_eq!(gensolid_io::vfs::file_calls(), calls, "{link}: a file call was made");
             if devices.contains(link) {
                 assert!(entry["host"].is_null() && err.contains("names a device"), "{link}: {listed} {err}");
             } else {
@@ -9002,7 +9002,7 @@ mod tests {
         #[cfg(unix)]
         {
             a.doc_mut().links.insert(comp, DesignLink { path: crafted[0].to_string(), feature, ..Default::default() });
-            solidcraft_io::vfs::allowing_hosts(&["EVIL.example".to_string()], || {
+            gensolid_io::vfs::allowing_hosts(&["EVIL.example".to_string()], || {
                 let listed = run(&mut a, "component.links", json!({}));
                 assert_eq!(listed["links"][0]["found"], true, "{listed}");
                 assert_eq!(run(&mut a, "component.update_links", json!({}))["unchanged"], json!(["plate"]));
@@ -9010,7 +9010,7 @@ mod tests {
             assert!(run(&mut a, "component.links", json!({}))["links"][0]["found"].is_null(), "allowed for that action only");
         }
         // A local link, relative or absolute, is found and read as before.
-        for local in ["parts/plate.solidcraft".to_string(), part.to_string_lossy().to_string()] {
+        for local in ["parts/plate.gensolid".to_string(), part.to_string_lossy().to_string()] {
             a.doc_mut().links.insert(comp, DesignLink { path: local.clone(), feature, ..Default::default() });
             assert_eq!(run(&mut a, "component.links", json!({}))["links"][0]["found"], true, "{local}");
             assert_eq!(run(&mut a, "component.update_links", json!({}))["unchanged"], json!(["plate"]), "{local}");
@@ -9018,10 +9018,10 @@ mod tests {
         // Changing a link to a network path is refused before normalization or file access.
         for command in ["component.relink", "component.replace_with_link"] {
             for path in crafted {
-                let calls = solidcraft_io::vfs::file_calls();
+                let calls = gensolid_io::vfs::file_calls();
                 let err = a.execute(command, &json!({"component": comp, "path": path})).unwrap_err().to_string();
                 assert!(err.contains("network location"), "{command} {path}: {err}");
-                assert_eq!(solidcraft_io::vfs::file_calls(), calls);
+                assert_eq!(gensolid_io::vfs::file_calls(), calls);
             }
         }
         let _ = std::fs::remove_dir_all(&dir);
@@ -9083,7 +9083,7 @@ mod tests {
     /// does, not hand it to the FreeCAD reader because of the label.
     #[test]
     fn a_design_an_importer_wrote_from_a_freecad_file_links_its_step_geometry() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-importer-fcstd-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-importer-fcstd-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut part = Session::default();
@@ -9091,13 +9091,13 @@ mod tests {
         let step_file = dir.join("block.step");
         run(&mut part, "file.export", json!({"path": step_file}));
         let step = std::fs::read(&step_file).unwrap();
-        let mut kind = solidcraft_io::step_import_feature(&step, "block.step").unwrap().kind;
+        let mut kind = gensolid_io::step_import_feature(&step, "block.step").unwrap().kind;
         if let FeatureKind::Import { file, .. } = &mut kind {
             *file = "part.FCStd".into();
         }
         let mut doc = Document::default();
         doc.add_feature(kind, None).unwrap();
-        let bytes = solidcraft_io::write_design(&doc).unwrap();
+        let bytes = gensolid_io::write_design(&doc).unwrap();
         for name in ["part.FCStd", "part.fcstd", "part.3dm"] {
             let source = Source::File(dir.join(name));
             let ((_, feature, ..), _, _) =
@@ -9196,9 +9196,9 @@ mod tests {
     /// its own accuracy, and the block comes back as the design holds it.
     #[test]
     fn insert_design_reads_each_body_at_its_own_accuracy_beside_a_loose_sheet() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-accuracy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-accuracy-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (sheet, part) = (dir.join("sheet.step"), dir.join("part.solidcraft"));
+        let (sheet, part) = (dir.join("sheet.step"), dir.join("part.gensolid"));
         std::fs::write(&sheet, loose_sheet_step()).unwrap();
         let mut own = Session::default();
         bored_and_slotted_block(&mut own);
@@ -9234,10 +9234,10 @@ mod tests {
     /// loses them, also for a link that holds none yet with the file unchanged.
     #[test]
     fn a_linked_design_brings_its_mesh_bodies_and_update_links_follows_them() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-meshes-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-meshes-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let (part, stl) = (dir.join("board.solidcraft"), dir.join("Chip.stl"));
+        let (part, stl) = (dir.join("board.gensolid"), dir.join("Chip.stl"));
         std::fs::write(&stl, tetra_stl()).unwrap();
         let meshes = |s: &Session| -> Vec<String> { s.model.state().bodies.iter().filter(|b| b.body.is_mesh()).map(|b| b.name.clone()).collect() };
         let save_board = |with_mesh: bool| {
@@ -9312,10 +9312,10 @@ mod tests {
     /// sliding onto another location.
     #[test]
     fn tie_numbered_linked_face_shift_emits_warning_with_distance() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-tie-warn-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-tie-warn-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("plate.solidcraft");
+        let path = dir.join("plate.gensolid");
         let mut part = plate(&path);
         let mut s = pinned(&path, false);
         let (&comp, link) = s.doc.links.iter().next().unwrap();
@@ -9335,13 +9335,13 @@ mod tests {
         let tie_name = {
             let st = s.model.state();
             let b = st.bodies.iter().find(|b| b.feature == feature).unwrap();
-            solidcraft_doc::naming::face_names(b)
+            gensolid_doc::naming::face_names(b)
                 .iter()
-                .find(|n| solidcraft_doc::naming::is_tie_numbered_link_face(n.as_str(), feature))
+                .find(|n| gensolid_doc::naming::is_tie_numbered_link_face(n.as_str(), feature))
                 .cloned()
                 .unwrap()
         };
-        if let solidcraft_doc::joints::Snap::CircleCenter { face, .. } = &mut s.doc_mut().assembly.joints[0].a.snap {
+        if let gensolid_doc::joints::Snap::CircleCenter { face, .. } = &mut s.doc_mut().assembly.joints[0].a.snap {
             *face = Some(tie_name);
         }
         s.refresh();
@@ -9416,10 +9416,10 @@ mod tests {
     /// world shows: the session, the linked component, the part's file, its folder and one pin's
     /// volume.
     fn patterned_pin(case: &str, patterns: &[Value]) -> (Session, u64, PathBuf, PathBuf, f64) {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-reuse-{case}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-reuse-{case}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let part = dir.join("pin.solidcraft");
+        let part = dir.join("pin.gensolid");
         save_pin(&part);
         let mut s = Session::default();
         let inserted = run(&mut s, "component.insert_design", json!({"path": part, "reuse": true}));
@@ -9510,7 +9510,7 @@ mod tests {
     /// linked components, either in-session or on the first edit after opening a saved assembly.
     #[test]
     fn deleting_or_updating_early_linked_component_keeps_later_links_cached() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let save_part = |path: &Path, body_name: &str, height: f64| {
@@ -9570,7 +9570,7 @@ mod tests {
         let mut part = Session::default();
         for &(name, x, material) in items {
             run(&mut part, "solid.box", json!({"length": 10, "width": 10, "height": 10, "corner": [x, 0, 0], "body_name": name}));
-            if material != solidcraft_doc::DEFAULT_MATERIAL {
+            if material != gensolid_doc::DEFAULT_MATERIAL {
                 run(&mut part, "material.assign", json!({"bodies": [name], "material": material}));
             }
         }
@@ -9584,7 +9584,7 @@ mod tests {
 
     #[test]
     fn update_links_and_relink_inherit_materials_after_body_count_and_name_rewrite() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-rewrite-mat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-rewrite-mat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -9650,7 +9650,7 @@ mod tests {
 
     #[test]
     fn open_without_linked_bodies_then_update_links_inherits_new_body_materials() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-leftout-mat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-leftout-mat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (part, assembly) = (dir.join("part.sc"), dir.join("assembly.sc"));
@@ -9682,7 +9682,7 @@ mod tests {
 
     #[test]
     fn material_only_change_from_default_to_custom_material_updates_linked_component() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-mat-only-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-mat-only-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -9731,7 +9731,7 @@ mod tests {
 
     #[test]
     fn component_delete_clears_body_materials_so_reinsert_inherits_updated_material() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-delete-reinsert-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-delete-reinsert-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -9740,14 +9740,14 @@ mod tests {
         let mut s = Session::default();
         let first = run(&mut s, "component.insert_design", json!({"path": part}))["component"].as_u64().unwrap();
         assert_eq!(s.doc.materials.get("Block").map(String::as_str), Some("Default"));
-        s.doc_mut().appearances.bodies.insert("Block".into(), solidcraft_doc::appearance::Look::custom([10, 20, 30], 1.0));
+        s.doc_mut().appearances.bodies.insert("Block".into(), gensolid_doc::appearance::Look::custom([10, 20, 30], 1.0));
 
         // Rewrite the child with a custom material and a new appearance.
         let mut updated = Session::default();
         run(&mut updated, "solid.box", json!({"length": 10, "width": 10, "height": 10, "corner": [0, 0, 0], "body_name": "Block"}));
         updated.doc_mut().user_materials.push(UserMaterial { name: "CustomMat".into(), density: 3.4, appearance: None, physical_card: None });
         run(&mut updated, "material.assign", json!({"bodies": ["Block"], "material": "CustomMat"}));
-        updated.doc_mut().appearances.bodies.insert("Block".into(), solidcraft_doc::appearance::Look::custom([20, 40, 60], 1.0));
+        updated.doc_mut().appearances.bodies.insert("Block".into(), gensolid_doc::appearance::Look::custom([20, 40, 60], 1.0));
         run(&mut updated, "file.save", json!({"path": part}));
 
         // Delete the linked component, verify cleanup and undo/redo, then re-insert in the same session.
@@ -9774,7 +9774,7 @@ mod tests {
 
     #[test]
     fn realign_changed_body_count_preserves_survivor_name_when_new_body_collides() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-survivor-collision-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-survivor-collision-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -9818,7 +9818,7 @@ mod tests {
     #[test]
     fn update_links_batches_refreshes_and_deduplicates_duplicate_sources() {
         for with_sketch in [false, true] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-batch-par-{with_sketch}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-batch-par-{with_sketch}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let plate_path = dir.join("plate.sc");
@@ -9957,7 +9957,7 @@ mod tests {
 
     #[test]
     fn read_left_out_bodies_deduplicates_duplicate_step_and_design_links() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-left-out-dedup-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-left-out-dedup-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part_a = dir.join("part_a.json");
@@ -10017,7 +10017,7 @@ mod tests {
 
     #[test]
     fn list_links_deduplicates_and_matches_exact_status_for_shared_and_distinct_files() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-list-links-dedup-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-list-links-dedup-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part_a = dir.join("part_a.sc");
@@ -10089,7 +10089,7 @@ mod tests {
 
     #[test]
     fn parallel_left_out_open_and_update_links_are_deterministic_and_deduplicate_shared_parts() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-par-links-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-par-links-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -10133,8 +10133,8 @@ mod tests {
                 .bodies
                 .iter()
                 .map(|b| {
-                    let m = solidcraft_kernel::measure(&b.body).unwrap();
-                    (b.name.clone(), m.volume.to_bits(), m.area.to_bits(), (*solidcraft_doc::naming::face_names(b)).clone())
+                    let m = gensolid_kernel::measure(&b.body).unwrap();
+                    (b.name.clone(), m.volume.to_bits(), m.area.to_bits(), (*gensolid_doc::naming::face_names(b)).clone())
                 })
                 .collect()
         };
@@ -10201,7 +10201,7 @@ mod tests {
 
     #[test]
     fn opening_without_linked_bodies_in_a_scope_reads_no_nested_link_outside_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-par-links-scope-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-par-links-scope-open-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let subs = save_scoped_subs(&dir, 10.0);
         let mut top = Session::default();
@@ -10213,22 +10213,22 @@ mod tests {
         let bytes = std::fs::read(&top_path).unwrap();
         let path = top_path.to_string_lossy().into_owned();
         let open = || {
-            let doc = solidcraft_io::read_design(&bytes).unwrap();
+            let doc = gensolid_io::read_design(&bytes).unwrap();
             Session::opened_at_validating(doc, None, Some(&path), Session::default().validation())
         };
         // The two sub-assemblies are read on worker threads, each reading its part there.
         assert_eq!(open().model.state().bodies.len(), 4);
-        let scope = solidcraft_io::vfs::PathScope::new([dir.join("subs")]);
-        let names: Vec<String> = solidcraft_io::vfs::scoped(Some(scope), open).model.state().bodies.iter().map(|b| b.name.clone()).collect();
+        let scope = gensolid_io::vfs::PathScope::new([dir.join("subs")]);
+        let names: Vec<String> = gensolid_io::vfs::scoped(Some(scope), open).model.state().bodies.iter().map(|b| b.name.clone()).collect();
         assert!(!names.iter().any(|n| n.starts_with("Plate")), "the parts outside the scope must not be read: {names:?}");
         // An empty scope refuses both sub-assemblies.
-        assert_eq!(solidcraft_io::vfs::scoped(Some(Default::default()), open).model.state().bodies.len(), 0);
+        assert_eq!(gensolid_io::vfs::scoped(Some(Default::default()), open).model.state().bodies.len(), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn update_links_in_a_scope_reads_no_nested_link_outside_it() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-par-links-scope-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-par-links-scope-update-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let subs = save_scoped_subs(&dir, 10.0);
         let assembly = || {
@@ -10244,8 +10244,8 @@ mod tests {
         // Both changed sub-assemblies are read again on worker threads, each reading its part.
         assert_eq!(run(&mut free, "component.update_links", json!({}))["updated"], json!(["Sub0", "Sub1"]));
         assert_eq!(free.model.state().bodies.len(), 4);
-        let scope = solidcraft_io::vfs::PathScope::new([dir.join("subs")]);
-        let refused = solidcraft_io::vfs::scoped(Some(scope), || confined.execute("component.update_links", &json!({})));
+        let scope = gensolid_io::vfs::PathScope::new([dir.join("subs")]);
+        let refused = gensolid_io::vfs::scoped(Some(scope), || confined.execute("component.update_links", &json!({})));
         let err = refused.expect_err("the parts outside the scope must not be read").to_string();
         assert!(err.contains("leaf_0.sc"), "{err}");
         assert_eq!(confined.model.state().bodies.len(), 4, "a refused update keeps what the design had");
@@ -10254,7 +10254,7 @@ mod tests {
 
     #[test]
     fn relink_nested_subassembly_preserves_materials_across_two_levels() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-nested-relink-mat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-nested-relink-mat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -10277,7 +10277,7 @@ mod tests {
         run(&mut sa1_doc, "component.relink", json!({"component": p1_comp, "path": p2}));
         run(&mut sa1_doc, "file.save_as", json!({"path": sa1_v2}));
         assert!(
-            sa1_doc.model.state().bodies.iter().all(|b| sa1_doc.doc.body_material(&b.name) != solidcraft_doc::DEFAULT_MATERIAL),
+            sa1_doc.model.state().bodies.iter().all(|b| sa1_doc.doc.body_material(&b.name) != gensolid_doc::DEFAULT_MATERIAL),
             "sa1_v2 must have no Default materials"
         );
 
@@ -10292,7 +10292,7 @@ mod tests {
         run(&mut sa0_doc, "material.assign", json!({"bodies": ["AddedPart"], "material": "Oak"}));
         run(&mut sa0_doc, "file.save_as", json!({"path": sa0_v2}));
         assert!(
-            sa0_doc.model.state().bodies.iter().all(|b| sa0_doc.doc.body_material(&b.name) != solidcraft_doc::DEFAULT_MATERIAL),
+            sa0_doc.model.state().bodies.iter().all(|b| sa0_doc.doc.body_material(&b.name) != gensolid_doc::DEFAULT_MATERIAL),
             "sa0_v2 must have no Default materials"
         );
 
@@ -10313,9 +10313,9 @@ mod tests {
         assert!(!top.doc.materials.contains_key("InnerPart"), "removed grandchild body material must be pruned");
 
         let props = run(&mut top, "component.properties", json!({"component": sa0_comp}));
-        let expected_mass: f64 = expected.values().map(|m| solidcraft_doc::material_density(m).unwrap()).sum();
+        let expected_mass: f64 = expected.values().map(|m| gensolid_doc::material_density(m).unwrap()).sum();
         assert!(
-            props["bodies"].as_array().unwrap().iter().all(|b| b["material"] != solidcraft_doc::DEFAULT_MATERIAL),
+            props["bodies"].as_array().unwrap().iter().all(|b| b["material"] != gensolid_doc::DEFAULT_MATERIAL),
             "top assembly must have zero Default materials after nested relink: {props}"
         );
         assert!((props["total"]["mass_g"].as_f64().unwrap() - expected_mass).abs() < 1e-6, "mass mismatch: {props}");
@@ -10324,7 +10324,7 @@ mod tests {
 
     #[test]
     fn relink_nested_subassembly_preserves_materials_with_disambiguated_and_duplicate_names() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-nested-disambig-mat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-nested-disambig-mat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("v1")).unwrap();
         std::fs::create_dir_all(dir.join("v2")).unwrap();
@@ -10382,7 +10382,7 @@ mod tests {
             ])
         );
         let props = run(&mut top, "component.properties", json!({"component": sa0_comp}));
-        let expected_mass: f64 = mats.values().map(|m| solidcraft_doc::material_density(m).unwrap()).sum();
+        let expected_mass: f64 = mats.values().map(|m| gensolid_doc::material_density(m).unwrap()).sum();
         assert!((props["total"]["mass_g"].as_f64().unwrap() - expected_mass).abs() < 1e-6, "{props}");
 
         // Case 2: duplicate generic body names ("Body1", "Body2" -> "dup", "dup (2)") relinked to a
@@ -10422,7 +10422,7 @@ mod tests {
 
     #[test]
     fn empty_stored_body_names_keep_inherited_baseline_on_open_update_and_relink() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-empty-names-baseline-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-empty-names-baseline-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("inside")).unwrap();
         std::fs::create_dir_all(dir.join("outside")).unwrap();
@@ -10441,9 +10441,9 @@ mod tests {
         run(&mut s, "file.save", json!({"path": assembly, "linked_bodies": false}));
 
         // Simulate a saved document whose link kept its inherited baseline but has empty stored `body_names`.
-        let mut disk = solidcraft_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
+        let mut disk = gensolid_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
         disk.feature_mut(feat).unwrap().body_names.clear();
-        std::fs::write(&assembly, solidcraft_io::write_design(&disk).unwrap()).unwrap();
+        std::fs::write(&assembly, gensolid_io::write_design(&disk).unwrap()).unwrap();
 
         // Update source material Aluminum -> Steel while Block is locally overridden to Copper.
         save_material_boxes(&part, &[("Plate", 0.0, "Steel"), ("Block", 30.0, "Oak")]);
@@ -10489,7 +10489,7 @@ mod tests {
     fn insert_design_of_step_backed_part_uses_native_records_without_step_roundtrip_or_meshing() {
         // The "unchanged" verdicts below rest on this test's READS cache entries (#29786).
         let _reads_guard = READS_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-native-records-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-native-records-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let step_file = dir.join("base.step");
@@ -10512,7 +10512,7 @@ mod tests {
             json!({"base": [20, 15, -1], "diameter": 8, "height": 12, "operation": "cut", "targets": ["Chassis"], "name": "MountHole"}),
         );
         run(&mut part, "material.assign", json!({"bodies": ["Chassis"], "material": "Aluminum"}));
-        part.doc_mut().appearances.bodies.insert("Chassis".into(), solidcraft_doc::appearance::Look::custom([30, 60, 90], 0.8));
+        part.doc_mut().appearances.bodies.insert("Chassis".into(), gensolid_doc::appearance::Look::custom([30, 60, 90], 0.8));
         run(&mut part, "file.save", json!({"path": part_file}));
         let expected_world = part.world_state().unwrap();
         let expected_volume = volume(&mut part);
@@ -10520,7 +10520,7 @@ mod tests {
             .bodies
             .iter()
             .filter(|b| !b.body.is_mesh())
-            .map(|b| (b.name.clone(), solidcraft_doc::naming::face_names(b).as_ref().clone()))
+            .map(|b| (b.name.clone(), gensolid_doc::naming::face_names(b).as_ref().clone()))
             .collect();
 
         // Insert into an assembly with a placement transform.
@@ -10564,7 +10564,7 @@ mod tests {
         assert!((volume(&mut reopened) - expected_volume).abs() < 1e-6);
         assert_eq!(reopened.doc.body_material("Chassis"), "Aluminum");
 
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!(cold.model.state().bodies.iter().all(|b| !b.body.holds_kernel_form()), "cold native records restore without SMLib");
         assert!((volume(&mut cold) - expected_volume).abs() < 1e-6);
         assert_eq!(cold.doc.body_material("Chassis"), "Aluminum");
@@ -10592,7 +10592,7 @@ mod tests {
     /// `native` flag: a file cannot bypass `record_check::agreement` by setting `native: true`.
     #[test]
     fn opening_sc_with_native_true_refuses_disagreeing_geometry_same_as_without_flag() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-native-agreement-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-native-agreement-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part_file = dir.join("part.sc");
@@ -10616,18 +10616,18 @@ mod tests {
         let mut native_records = records.clone();
         native_records.native = true;
         if let Some(FeatureKind::Import { records: slot, .. }) = doc_native.feature_mut(feat_id).map(|f| &mut f.kind) {
-            *slot = Some(solidcraft_kernel::SharedRecords::new(native_records));
+            *slot = Some(gensolid_kernel::SharedRecords::new(native_records));
         }
 
         let mut doc_plain = (*asm.doc).clone();
         let mut plain_records = records;
         plain_records.native = false;
         if let Some(FeatureKind::Import { records: slot, .. }) = doc_plain.feature_mut(feat_id).map(|f| &mut f.kind) {
-            *slot = Some(solidcraft_kernel::SharedRecords::new(plain_records));
+            *slot = Some(gensolid_kernel::SharedRecords::new(plain_records));
         }
 
-        std::fs::write(&native_sc, solidcraft_io::write_design_container(&doc_native).unwrap()).unwrap();
-        std::fs::write(&plain_sc, solidcraft_io::write_design_container(&doc_plain).unwrap()).unwrap();
+        std::fs::write(&native_sc, gensolid_io::write_design_container(&doc_native).unwrap()).unwrap();
+        std::fs::write(&plain_sc, gensolid_io::write_design_container(&doc_plain).unwrap()).unwrap();
 
         let mut opened_native = Session::default();
         run(&mut opened_native, "doc.open", json!({"path": &native_sc}));
@@ -10655,7 +10655,7 @@ mod tests {
         let report = res_native.import_report.as_ref().expect("import report on refused record");
         assert_eq!(report.solids, 0);
         assert!(
-            report.issues.iter().any(|i| i.kind == solidcraft_kernel::IssueKind::NotImported && i.detail.contains("geometry disagrees")),
+            report.issues.iter().any(|i| i.kind == gensolid_kernel::IssueKind::NotImported && i.detail.contains("geometry disagrees")),
             "{:?}",
             report.issues
         );
@@ -10669,7 +10669,7 @@ mod tests {
     /// assembly, and lets `timeline.edit` reselect the chamfer on the updated body.
     #[test]
     fn update_links_updates_level_when_dependent_chamfer_loses_reference() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-broken-ref-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-broken-ref-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (part_a, part_c, assembly) = (dir.join("part_a.sc"), dir.join("part_c.sc"), dir.join("assembly.sc"));
@@ -10727,7 +10727,7 @@ mod tests {
 
         let err = feature_error(&b, chamfer).expect("Chamfer3 must be marked failed when its step edge is gone");
         assert!(
-            solidcraft_doc::reselect_parts(&err).is_some() || (err.contains("no longer exists") && err.contains("reselect")),
+            gensolid_doc::reselect_parts(&err).is_some() || (err.contains("no longer exists") && err.contains("reselect")),
             "expected clear reselect error on Chamfer3, got: {err}"
         );
         let warnings: Vec<&str> = update["warnings"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
@@ -10757,7 +10757,7 @@ mod tests {
     #[test]
     fn insert_design_of_a_design_linking_a_design_measures_every_body_exactly() {
         for linked_bodies in [true, false] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-nested-measure-{linked_bodies}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-nested-measure-{linked_bodies}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let (a, b) = (dir.join("A.sc"), dir.join("B.sc"));
@@ -10803,10 +10803,10 @@ mod tests {
             }
             let made = run(&mut part, "solid.box", params);
             let actual = made["created_bodies"][0].as_str().unwrap().to_string();
-            if material != solidcraft_doc::DEFAULT_MATERIAL {
+            if material != gensolid_doc::DEFAULT_MATERIAL {
                 run(&mut part, "material.assign", json!({"bodies": [&actual], "material": material}));
             }
-            part.doc_mut().appearances.bodies.insert(actual, solidcraft_doc::appearance::Look::custom(color, 1.0));
+            part.doc_mut().appearances.bodies.insert(actual, gensolid_doc::appearance::Look::custom(color, 1.0));
         }
         run(&mut part, "file.save", json!({"path": path}));
         run(&mut part, "component.properties", json!({}))
@@ -10824,7 +10824,7 @@ mod tests {
     #[test]
     fn same_count_reorder_and_replace_in_sc_link_preserves_names_materials_appearances_and_mass() {
         for clear_source_names in [false, true] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-same-count-replace-{clear_source_names}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-same-count-replace-{clear_source_names}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let part = dir.join("part.sc");
@@ -10898,7 +10898,7 @@ mod tests {
 
     #[test]
     fn same_count_pure_reorder_preserves_local_renames_overrides_and_duplicate_names() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-pure-reorder-dup-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-pure-reorder-dup-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -10920,7 +10920,7 @@ mod tests {
 
         run(&mut s, "body.rename", json!({"body": "Plate", "name": "Bracket"}));
         run(&mut s, "material.assign", json!({"bodies": ["Bracket"], "material": "Glass"}));
-        s.doc_mut().appearances.bodies.insert("Bracket".into(), solidcraft_doc::appearance::Look::custom([200, 10, 10], 1.0));
+        s.doc_mut().appearances.bodies.insert("Bracket".into(), gensolid_doc::appearance::Look::custom([200, 10, 10], 1.0));
         run(&mut s, "material.assign", json!({"bodies": ["part (2)"], "material": "Oak"}));
 
         // Pure reorder of all 4 bodies (keeping relative order of the two generic "part" bodies),
@@ -10970,7 +10970,7 @@ mod tests {
     #[test]
     fn open_without_linked_bodies_realigns_same_count_reordered_and_replaced_child() {
         for clear_source_names in [false, true] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-open-same-count-{clear_source_names}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-open-same-count-{clear_source_names}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let part = dir.join("part.sc");
@@ -10998,9 +10998,9 @@ mod tests {
             run(&mut s, "file.save", json!({"path": assembly, "linked_bodies": false}));
 
             if clear_source_names {
-                let mut disk = solidcraft_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
+                let mut disk = gensolid_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
                 disk.links.get_mut(&comp).unwrap().source_names.clear();
-                std::fs::write(&assembly, solidcraft_io::write_design_container(&disk).unwrap()).unwrap();
+                std::fs::write(&assembly, gensolid_io::write_design_container(&disk).unwrap()).unwrap();
             }
 
             // Refactor child keeping 4 bodies: delete PartA & PartB, reorder PartD & PartC, add PartE & PartF.
@@ -11053,7 +11053,7 @@ mod tests {
     #[test]
     fn unchanged_same_count_child_preserves_local_rename_including_legacy_links() {
         for mode in ["with_source_names", "legacy_update", "legacy_open"] {
-            let dir = std::env::temp_dir().join(format!("solidcraft-link-unchanged-rename-{mode}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("gensolid-link-unchanged-rename-{mode}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let part = dir.join("part.sc");
@@ -11076,9 +11076,9 @@ mod tests {
                 s.doc_mut().links.get_mut(&comp).unwrap().source_names.clear();
             } else if mode == "legacy_open" {
                 run(&mut s, "file.save", json!({"path": assembly, "linked_bodies": false}));
-                let mut disk = solidcraft_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
+                let mut disk = gensolid_io::read_design(&std::fs::read(&assembly).unwrap()).unwrap();
                 disk.links.get_mut(&comp).unwrap().source_names.clear();
-                std::fs::write(&assembly, solidcraft_io::write_design_container(&disk).unwrap()).unwrap();
+                std::fs::write(&assembly, gensolid_io::write_design_container(&disk).unwrap()).unwrap();
             }
 
             // Edit Plate's size and material while keeping exact same body names and order.
@@ -11121,7 +11121,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["PartA", "PartB", "Mount", "PartD"]),
             &[props("Steel"), props("Aluminum"), props("Copper"), props("Brass")],
@@ -11139,7 +11139,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Bolt", "Plate", "Bolt (2)", "Nut"]),
             &[props("Steel"), props("Aluminum"), props("Copper"), props("Brass")],
@@ -11158,7 +11158,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Plate", "Mount"]),
             &[props("Aluminum"), props("Steel")],
@@ -11176,7 +11176,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Custom", "Bolt"]),
             &[props("Aluminum"), props("Steel")],
@@ -11194,7 +11194,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Mount", "A"]),
             &[props("Steel"), props("Aluminum")],
@@ -11211,7 +11211,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Mount", "A"]),
             &[props("Steel"), props("Aluminum")],
@@ -11231,7 +11231,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Mount", "Block"]),
             &[props("Steel"), props("Aluminum")],
@@ -11246,26 +11246,26 @@ mod tests {
 
     #[test]
     fn unchanged_read_separates_step_naming_policies_and_flat_modes() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-read-policy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-read-policy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let step_path = dir.join("bracket.step");
 
-        let box_body = solidcraft_kernel::box_solid([0.0; 3].into(), [10.0, 10.0, 10.0].into()).unwrap();
+        let box_body = gensolid_kernel::box_solid([0.0; 3].into(), [10.0, 10.0, 10.0].into()).unwrap();
         let at = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
         let products = vec![
-            solidcraft_kernel::ExportProduct { name: "Asm".into(), bodies: Vec::new(), children: vec![(1, at, "Inst".into())] },
-            solidcraft_kernel::ExportProduct {
+            gensolid_kernel::ExportProduct { name: "Asm".into(), bodies: Vec::new(), children: vec![(1, at, "Inst".into())] },
+            gensolid_kernel::ExportProduct {
                 name: "Bracket".into(),
-                bodies: vec![solidcraft_kernel::ExportBody { name: "SolidName".into(), body: &box_body, color: None }],
+                bodies: vec![gensolid_kernel::ExportBody { name: "SolidName".into(), body: &box_body, color: None }],
                 children: Vec::new(),
             },
         ];
-        let step_bytes = solidcraft_kernel::step_export_products(&products, 0, &solidcraft_kernel::StepHeader::default()).unwrap();
+        let step_bytes = gensolid_kernel::step_export_products(&products, 0, &gensolid_kernel::StepHeader::default()).unwrap();
         std::fs::write(&step_path, &step_bytes).unwrap();
         let shown = step_path.to_string_lossy();
-        let feat_solid = solidcraft_io::step_import_feature_named(step_bytes.as_bytes(), &shown, solidcraft_io::StepNames::Solid).unwrap();
-        let feat_product = solidcraft_io::step_import_feature_named(step_bytes.as_bytes(), &shown, solidcraft_io::StepNames::Product).unwrap();
+        let feat_solid = gensolid_io::step_import_feature_named(step_bytes.as_bytes(), &shown, gensolid_io::StepNames::Solid).unwrap();
+        let feat_product = gensolid_io::step_import_feature_named(step_bytes.as_bytes(), &shown, gensolid_io::StepNames::Product).unwrap();
         assert_ne!(feat_solid.body_names, feat_product.body_names);
 
         let FeatureKind::Import { step: solid_step, records: solid_rec, .. } = &feat_solid.kind else { panic!("expected import") };
@@ -11336,7 +11336,7 @@ mod tests {
 
     #[test]
     fn removed_renamed_body_name_is_reserved_for_replacement_in_same_update() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-reserve-removed-name-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-reserve-removed-name-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -11376,27 +11376,27 @@ mod tests {
 
     #[test]
     fn flattened_step_link_with_placeholder_body_keeps_product_name_when_geometry_unchanged() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-flat-placeholder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-flat-placeholder-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let step_path = dir.join("board.step");
 
-        let pin = solidcraft_kernel::box_solid([0.0; 3].into(), [2.0, 2.0, 10.0].into()).unwrap();
+        let pin = gensolid_kernel::box_solid([0.0; 3].into(), [2.0, 2.0, 10.0].into()).unwrap();
         let at = |x: f64| [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [x, 0.0, 0.0, 1.0]];
         let products = vec![
-            solidcraft_kernel::ExportProduct {
+            gensolid_kernel::ExportProduct {
                 name: "Board".into(),
                 bodies: Vec::new(),
                 children: vec![(1, at(0.0), "U1".into()), (1, at(5.0), "U2".into())],
             },
-            solidcraft_kernel::ExportProduct { name: "U1".into(), bodies: Vec::new(), children: vec![(2, at(0.0), "Shape".into())] },
-            solidcraft_kernel::ExportProduct {
+            gensolid_kernel::ExportProduct { name: "U1".into(), bodies: Vec::new(), children: vec![(2, at(0.0), "Shape".into())] },
+            gensolid_kernel::ExportProduct {
                 name: "Open CASCADE STEP translator 7.5 1.1".into(),
-                bodies: vec![solidcraft_kernel::ExportBody { name: String::new(), body: &pin, color: None }],
+                bodies: vec![gensolid_kernel::ExportBody { name: String::new(), body: &pin, color: None }],
                 children: Vec::new(),
             },
         ];
-        std::fs::write(&step_path, solidcraft_kernel::step_export_products(&products, 0, &solidcraft_kernel::StepHeader::default()).unwrap())
+        std::fs::write(&step_path, gensolid_kernel::step_export_products(&products, 0, &gensolid_kernel::StepHeader::default()).unwrap())
             .unwrap();
 
         let mut s = Session::default();
@@ -11431,7 +11431,7 @@ mod tests {
 
     #[test]
     fn open_without_linked_bodies_remaps_cosmetic_threads_on_reordered_child() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-open-remap-threads-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-open-remap-threads-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("part.sc");
@@ -11488,7 +11488,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["ShellA:2", "Pin:1", "Bolt:7"]),
             &[props("Aluminum"), props("Steel"), props("Brass")],
@@ -11507,7 +11507,7 @@ mod tests {
             "",
             None,
             "",
-            solidcraft_io::StepNames::default(),
+            gensolid_io::StepNames::default(),
             false,
             &names(&["Bolt", "Plate", "Bolt"]),
             &[props("Steel"), props("Aluminum"), props("Brass")],
@@ -11522,7 +11522,7 @@ mod tests {
 
     #[test]
     fn link_mode_reuses_in_memory_cache_and_re_evaluates_on_change() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-mode-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-mode-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let sub_path = dir.join("sub.sc");
@@ -11583,7 +11583,7 @@ mod tests {
 
     #[test]
     fn nested_linked_design_change_on_disk_is_picked_up_by_update_links_and_link_mode() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-nested-link-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-nested-link-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -11661,7 +11661,7 @@ mod tests {
 
     #[test]
     fn link_mode_respects_cancellation_and_leaves_session_unchanged() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-mode-cancel-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-mode-cancel-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let sub_path = dir.join("sub.json");
@@ -11679,10 +11679,10 @@ mod tests {
         let undo_before = s.undo.len();
 
         // Pre-cancelled progress stops immediately before reading or evaluating.
-        let pre_cancelled = std::sync::Arc::new(solidcraft_doc::progress::Progress::default());
+        let pre_cancelled = std::sync::Arc::new(gensolid_doc::progress::Progress::default());
         pre_cancelled.cancel();
         EVALUATED.with(|n| n.replace(0));
-        let err = solidcraft_doc::progress::watch(pre_cancelled, || s.execute("component.link_mode", &json!({"component": comp, "structure": true})))
+        let err = gensolid_doc::progress::watch(pre_cancelled, || s.execute("component.link_mode", &json!({"component": comp, "structure": true})))
             .unwrap_err();
         assert!(matches!(err, EngineError::Cancelled(_)) || err.to_string().contains("cancelled"), "{err}");
         assert_eq!(EVALUATED.with(std::cell::Cell::get), 0);
@@ -11691,7 +11691,7 @@ mod tests {
         assert!(s.doc.links[&comp].tree.is_none());
 
         // Mid-evaluation cancellation via `hold_at(0)` aborts without caching or mutating `s`.
-        let mid_cancel = std::sync::Arc::new(solidcraft_doc::progress::Progress::default());
+        let mid_cancel = std::sync::Arc::new(gensolid_doc::progress::Progress::default());
         mid_cancel.hold_at(0);
         let watcher = mid_cancel.clone();
         let canceller = std::thread::spawn(move || {
@@ -11701,7 +11701,7 @@ mod tests {
             }
             watcher.cancel();
         });
-        let err = solidcraft_doc::progress::watch(mid_cancel, || s.execute("component.link_mode", &json!({"component": comp, "structure": true})))
+        let err = gensolid_doc::progress::watch(mid_cancel, || s.execute("component.link_mode", &json!({"component": comp, "structure": true})))
             .unwrap_err();
         canceller.join().unwrap();
         assert!(matches!(err, EngineError::Cancelled(_)) || err.to_string().contains("cancelled"), "{err}");
@@ -11742,7 +11742,7 @@ mod tests {
     #[test]
     fn errored_linked_design_fast_fails_from_current_cache_in_update_links_and_link_mode() {
         let _failed_guard = FAILED_DESIGN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-fast-fail-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-fast-fail-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part_path = dir.join("part.sc");
@@ -11755,7 +11755,7 @@ mod tests {
         // Save the linked design with valid bodies + 1 errored feature and a current model cache.
         let feature_err = save_part_with_optional_error(&part_path, 10.0, true, true).expect("broken feature error");
         let saved_bytes = std::fs::read(&part_path).unwrap();
-        assert!(solidcraft_io::DesignContainerReader::new(std::io::Cursor::new(&saved_bytes)).unwrap().has_model_cache());
+        assert!(gensolid_io::DesignContainerReader::new(std::io::Cursor::new(&saved_bytes)).unwrap().has_model_cache());
         let expected_suffix = format!("the design has a feature that fails ({feature_err}); fix it before linking it");
 
         let reset = || {
@@ -11803,7 +11803,7 @@ mod tests {
     #[test]
     fn failed_design_cache_does_not_keep_stale_failure_after_nested_link_is_fixed() {
         let _failed_guard = FAILED_DESIGN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-nested-link-failed-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-nested-link-failed-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let b_path = dir.join("b.sc");
@@ -11837,7 +11837,7 @@ mod tests {
     #[test]
     fn repeated_update_links_and_link_mode_hit_error_cache_and_invalidate_on_fix() {
         let _failed_guard = FAILED_DESIGN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-error-cache-invalidation-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-error-cache-invalidation-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let part_path = dir.join("part.sc");
@@ -11918,7 +11918,7 @@ mod tests {
 
     #[test]
     fn saved_errored_feature_declines_fast_path_for_mesh_convert() {
-        let validation = solidcraft_kernel::Validation::default();
+        let validation = gensolid_kernel::Validation::default();
         let validation_str = validation.id();
         let mut doc = Document::new("MeshConvertPart");
         let mc_id = doc
@@ -11927,10 +11927,10 @@ mod tests {
                 None,
             )
             .unwrap();
-        let active_saved = solidcraft_doc::SavedModel {
+        let active_saved = gensolid_doc::SavedModel {
             records: json!({
                 "validation": validation_str,
-                "tolerance_heal": solidcraft_kernel::heals_tolerance_defects(),
+                "tolerance_heal": gensolid_kernel::heals_tolerance_defects(),
                 "states": [],
                 "named_faces": [],
                 "features": [{
@@ -11954,10 +11954,10 @@ mod tests {
         run(&mut other_session, "solid.box", json!({"length": 10, "width": 10, "height": 10, "name": "Box"}));
         let box_feat = other_session.doc.features.last().cloned().unwrap();
         let other_id = doc.add_feature(box_feat.kind, None).unwrap();
-        let suppressed_saved = solidcraft_doc::SavedModel {
+        let suppressed_saved = gensolid_doc::SavedModel {
             records: json!({
                 "validation": validation_str,
-                "tolerance_heal": solidcraft_kernel::heals_tolerance_defects(),
+                "tolerance_heal": gensolid_kernel::heals_tolerance_defects(),
                 "states": [],
                 "named_faces": [],
                 "features": [
@@ -11976,7 +11976,7 @@ mod tests {
     #[ignore]
     fn bench_errored_linked_design_fast_fail_ab() {
         let _failed_guard = FAILED_DESIGN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-bench-errored-link-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-bench-errored-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let cached_path = dir.join("multi_cached.sc");
@@ -12003,7 +12003,7 @@ mod tests {
 
         let cached_bytes = std::fs::read(&cached_path).unwrap();
         let uncached_bytes = std::fs::read(&uncached_path).unwrap();
-        let validation = solidcraft_kernel::Validation::default();
+        let validation = gensolid_kernel::Validation::default();
         let iters = 10usize;
 
         // A: cold full evaluation (no saved model cache, no negative cache hit).
@@ -12060,7 +12060,7 @@ mod tests {
 
     #[test]
     fn scratch_for_links_matches_scratch_component_links_output() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-scratch-links-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-scratch-links-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12107,7 +12107,7 @@ mod tests {
 
     #[test]
     fn list_links_coalesces_stat_calls_and_skips_hashing_left_out_links() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-list-links-stat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-list-links-stat-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12126,12 +12126,12 @@ mod tests {
         let _digest_guard = FILE_DIGEST_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         clear_file_digests();
         let cold = run(&mut normal, "component.links", json!({}));
-        let calls_before = solidcraft_io::vfs::file_calls();
+        let calls_before = gensolid_io::vfs::file_calls();
         FILE_HASH_COMPUTED.with(|n| n.replace(0));
         let warm = run(&mut normal, "component.links", json!({}));
         assert_eq!(warm, cold);
         assert_eq!(FILE_HASH_COMPUTED.with(std::cell::Cell::get), 0);
-        assert_eq!(solidcraft_io::vfs::file_calls() - calls_before, 2, "expected 1 stat per unique file");
+        assert_eq!(gensolid_io::vfs::file_calls() - calls_before, 2, "expected 1 stat per unique file");
         drop(_digest_guard);
 
         // 2. Left-out links (present and missing) skip reading/hashing even with a cold digest cache
@@ -12151,11 +12151,11 @@ mod tests {
         assert!(opened.doc.links.iter().all(|(&c, l)| left_out(&opened.doc, c, l)), "both links must be left out");
         let _digest_guard = FILE_DIGEST_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         clear_file_digests();
-        let calls_before = solidcraft_io::vfs::file_calls();
+        let calls_before = gensolid_io::vfs::file_calls();
         FILE_HASH_COMPUTED.with(|n| n.replace(0));
         let listed = run(&mut opened, "component.links", json!({}));
         assert_eq!(FILE_HASH_COMPUTED.with(std::cell::Cell::get), 0, "left-out links must not read or hash files: {listed}");
-        assert_eq!(solidcraft_io::vfs::file_calls() - calls_before, 2, "one stat per unique left-out link");
+        assert_eq!(gensolid_io::vfs::file_calls() - calls_before, 2, "one stat per unique left-out link");
         let rows = listed["links"].as_array().unwrap();
         assert_eq!(rows.len(), 2, "{listed}");
         assert_eq!(
@@ -12182,7 +12182,7 @@ mod tests {
     /// updates bit-for-bit.
     #[test]
     fn update_links_batches_structured_subassemblies_with_constant_refreshes() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-batch-tree-sync-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-batch-tree-sync-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12366,7 +12366,7 @@ mod tests {
     #[test]
     #[ignore]
     fn bench_update_links_batched_tree_sync_ab() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-bench-tree-sync-ab-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-bench-tree-sync-ab-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12558,7 +12558,7 @@ mod tests {
 
         // Verify READS stays bounded at 256 entries with O(1) LRU eviction while DIGESTS keeps >= 2048 entries.
         const { assert!(READS_SIZE == 256 && DIGESTS_SIZE >= 2048) };
-        let dir = std::env::temp_dir().join(format!("solidcraft-lru-over-256-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-lru-over-256-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let entry_count = 320usize;
@@ -12600,7 +12600,7 @@ mod tests {
                 &[],
                 &[],
                 &[],
-                &solidcraft_doc::Metadata::default(),
+                &gensolid_doc::Metadata::default(),
                 &[],
             );
         }
@@ -12663,7 +12663,7 @@ mod tests {
 
     #[test]
     fn failed_link_inspection_is_not_cached_as_empty_and_retries_cycle_check() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-failed-inspect-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-failed-inspect-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12688,10 +12688,10 @@ mod tests {
         let part = dir.join("part.sc");
         let mut root_doc = Document::new("Root");
         root_doc.links.insert(1, DesignLink { path: "part.sc".into(), ..Default::default() });
-        std::fs::write(&root, solidcraft_io::write_design_container(&root_doc).unwrap()).unwrap();
+        std::fs::write(&root, gensolid_io::write_design_container(&root_doc).unwrap()).unwrap();
         let mut part_doc = Document::new("Part");
         part_doc.links.insert(1, DesignLink { path: "root.sc".into(), ..Default::default() });
-        std::fs::write(&part, solidcraft_io::write_design_container(&part_doc).unwrap()).unwrap();
+        std::fs::write(&part, gensolid_io::write_design_container(&part_doc).unwrap()).unwrap();
 
         let root_str = root.to_string_lossy().into_owned();
         let part_abs = absolute(&part);
@@ -12714,7 +12714,7 @@ mod tests {
 
         // 3. Mismatched pre-read generation or stamp must prevent publishing to DIGESTS.
         let current_gen = digests_cache().lock().unwrap().generation;
-        let current_stamp = solidcraft_io::vfs::design_path_stamp(&part_abs.to_string_lossy(), Some(&root_str));
+        let current_stamp = gensolid_io::vfs::design_path_stamp(&part_abs.to_string_lossy(), Some(&root_str));
         assert!(current_stamp.is_some());
         assert!(matches!(
             lookup_cached_for_bytes(&part_abs, Some(&root_str), false, part_hash, false, Some(current_gen.wrapping_sub(1)), current_stamp),
@@ -12731,7 +12731,7 @@ mod tests {
 
     #[test]
     fn legacy_whole_file_digest_uses_read_buffer_without_second_disk_read() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-legacy-digest-buffer-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-legacy-digest-buffer-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12784,7 +12784,7 @@ mod tests {
 
     #[test]
     fn shared_cycle_walk_cache_parity_on_diamond_and_cyclic_graphs() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-cycle-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-cycle-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12793,7 +12793,7 @@ mod tests {
             for (idx, link) in links.iter().enumerate() {
                 doc.links.insert(idx as u64 + 1, DesignLink { path: (*link).to_string(), ..Default::default() });
             }
-            std::fs::write(path, solidcraft_io::write_design_container(&doc).unwrap()).unwrap();
+            std::fs::write(path, gensolid_io::write_design_container(&doc).unwrap()).unwrap();
         };
 
         // 1. Acyclic diamond DAG: top -> sub_0..sub_7 -> mid -> (leaf_0, leaf_1, missing.sc).
@@ -12872,7 +12872,7 @@ mod tests {
     #[test]
     #[ignore = "manual A/B benchmark for #27254 single-pass ZIP inspection and shared cycle cache"]
     fn bench_update_links_single_pass_zip_ab() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-bench-27254-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-bench-27254-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -12896,7 +12896,7 @@ mod tests {
             for (idx, link) in links.iter().enumerate() {
                 doc.links.insert(idx as u64 + 1, DesignLink { path: link.clone(), ..Default::default() });
             }
-            std::fs::write(path, solidcraft_io::write_design_container(&doc).unwrap()).unwrap();
+            std::fs::write(path, gensolid_io::write_design_container(&doc).unwrap()).unwrap();
         };
 
         let mut leaf_names = Vec::new();
@@ -12944,7 +12944,7 @@ mod tests {
             subs.iter()
                 .map(|sub| {
                     let bytes = read_link(sub, Some(&root), false).unwrap();
-                    let (paths_res, content_res) = solidcraft_io::inspect_design_links_and_content_sha256(&bytes);
+                    let (paths_res, content_res) = gensolid_io::inspect_design_links_and_content_sha256(&bytes);
                     if let Ok(paths) = paths_res {
                         let _ = check_component_cycles_cached(Some(&root), sub, paths, &cycle_cache).unwrap();
                     }
@@ -12995,7 +12995,7 @@ mod tests {
     fn unchanged_read_tracks_mesh_digest_without_retaining_mesh_buffers() {
         // The hit assertions below read back the entry this test inserted into READS (#29786).
         let _reads_guard = READS_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-mesh-digest-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-mesh-digest-{}", std::process::id()));
         let file = dir.join("mesh_part.sc");
         let kind = FeatureKind::Import {
             file: "mesh_part.sc".into(),
@@ -13091,7 +13091,7 @@ mod tests {
     /// resolved defects after `body.repair`).
     #[test]
     fn linked_design_preserves_needs_repair_defects_on_insert_update_and_reload() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-needs-repair-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-needs-repair-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let step_file = dir.join("defective.step");
@@ -13153,7 +13153,7 @@ mod tests {
         run(&mut reopened, "doc.open", json!({"path": &asm_file}));
         check_parent(&mut reopened, "after doc.open");
 
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&asm.doc.to_json()).unwrap());
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&asm.doc.to_json()).unwrap());
         assert!(cold.model.state().bodies.iter().all(|b| !b.body.holds_kernel_form()), "cold native records restore without SMLib");
         check_parent(&mut cold, "after cold JSON reload");
 
@@ -13164,7 +13164,7 @@ mod tests {
             let mut stripped = (**r).clone();
             stripped.warnings.clear();
             stripped.invalidate_digest();
-            *r = solidcraft_kernel::SharedRecords::new(stripped);
+            *r = gensolid_kernel::SharedRecords::new(stripped);
         }
         let mut stale = Session::new(stale_doc);
         stale.path = Some(asm_file.to_string_lossy().into_owned());
@@ -13192,7 +13192,7 @@ mod tests {
     /// defects.
     #[test]
     fn linked_design_preserves_open_body_and_does_not_flag_healthy_surfaces() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-open-body-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-open-body-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let step_file = dir.join("open.step");
@@ -13243,7 +13243,7 @@ mod tests {
         };
         check(&mut asm, "after insert_design");
 
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&asm.doc.to_json()).unwrap());
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&asm.doc.to_json()).unwrap());
         check(&mut cold, "after cold reload");
 
         let _ = std::fs::remove_dir_all(&dir);
@@ -13255,7 +13255,7 @@ mod tests {
     /// cleanly repaired sibling bodies and healthy native solids remain defect-free.
     #[test]
     fn linked_design_preserves_partial_repair_needs_repair_across_insert_update_and_reload() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-partial-repair-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-partial-repair-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let partial_step_file = dir.join("two_gaps.step");
@@ -13363,8 +13363,8 @@ mod tests {
         // Clear the process-wide `RECENT` cache so `cold` decodes straight from its
         // JSON records rather than reusing `reopened_left_out`'s bodies, which
         // `doc.open`'s background `warm_model_measures` thread may populate with SMLib.
-        solidcraft_kernel::forget_recent_step_imports();
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&asm.doc.to_json()).unwrap());
+        gensolid_kernel::forget_recent_step_imports();
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&asm.doc.to_json()).unwrap());
         assert!(cold.model.state().bodies.iter().all(|b| !b.body.holds_kernel_form()), "cold native records restore without SMLib");
         check_parent(&mut cold, "after cold JSON reload");
 
@@ -13374,7 +13374,7 @@ mod tests {
             let mut stripped = (**r).clone();
             stripped.warnings.clear();
             stripped.invalidate_digest();
-            *r = solidcraft_kernel::SharedRecords::new(stripped);
+            *r = gensolid_kernel::SharedRecords::new(stripped);
         }
         let mut stale = Session::new(stale_doc);
         stale.path = Some(asm_file.to_string_lossy().into_owned());
@@ -13404,7 +13404,7 @@ mod tests {
     /// and cold reload, while keeping healthy native surface bodies (`surface.extrude`) defect-free.
     #[test]
     fn linked_design_preserves_unrepaired_step_defects_without_flagging_healthy_surfaces() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-unrepaired-defects-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-unrepaired-defects-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let bad_step_file = dir.join("defective.step");
@@ -13470,7 +13470,7 @@ mod tests {
         };
         check(&mut asm, "after insert_design");
 
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&asm.doc.to_json()).unwrap());
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&asm.doc.to_json()).unwrap());
         check(&mut cold, "after cold reload");
 
         let _ = std::fs::remove_dir_all(&dir);
@@ -13481,7 +13481,7 @@ mod tests {
     /// root still takes the design's name.
     #[test]
     fn a_link_keeps_the_names_of_the_bodies_of_placed_components() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-placed-names-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-placed-names-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let names = |s: &mut Session| -> Vec<String> {
@@ -13518,7 +13518,7 @@ mod tests {
     /// removed body. The link then holds today's source names.
     #[test]
     fn a_link_saved_with_the_old_name_of_a_placed_components_body_keeps_it_and_its_material() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-link-placed-old-names-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-link-placed-old-names-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let names = |s: &mut Session| -> Vec<String> {

@@ -443,9 +443,9 @@ mod tests {
     /// Records and Arrangement each expose exactly one named combo, and the accessibility check passes.
     #[test]
     fn arrangement_combo_is_accessible_and_distinct_from_the_records_combo() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": gendesign_engine::cmd::base64_encode(b"Name\nAda\nGrace\n"), "name": "people.csv"})).unwrap();
         app.run("data.options", json!({"perPage": "multiple"})).unwrap();
         let ctx = egui::Context::default();
         app.install_framework(&ctx);
@@ -503,10 +503,10 @@ mod ui223_datamerge_workflow_tests {
         revision: u64,
         undo: usize,
         redo: usize,
-        document: Arc<designcraft_doc::Document>,
-        saved: Arc<designcraft_doc::Document>,
+        document: Arc<gendesign_doc::Document>,
+        saved: Arc<gendesign_doc::Document>,
         preview: Option<u32>,
-        stash: Option<Arc<designcraft_doc::Document>>,
+        stash: Option<Arc<gendesign_doc::Document>>,
         path: Option<String>,
     }
 
@@ -522,13 +522,13 @@ mod ui223_datamerge_workflow_tests {
     fn select_csv(app: &mut DesignApp, csv: &str) {
         // Same real inline-source adapter as the preserved native navigation tests.
         // data.source.select accepts bytes/base64; csv/rows are data.fields/merge inputs.
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(csv.as_bytes()), "name": "people.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": gendesign_engine::cmd::base64_encode(csv.as_bytes()), "name": "people.csv"})).unwrap();
         assert_eq!(app.session.active().unwrap().doc.data_merge.sources[0].rows.len(), 3);
         assert!(app.session.active().unwrap().doc.data_merge.sources[0].path.is_none());
     }
 
     fn app(pages: u32, facing: bool) -> DesignApp {
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
         app.run("file.new", json!({"pages": pages, "facingPages": facing})).unwrap();
         select_csv(&mut app, CSV);
@@ -666,7 +666,7 @@ mod ui223_datamerge_workflow_tests {
         let rect = control(h, "TextField", "Range", 0).rect;
         replace(h, rect, value);
     }
-    fn options(h: &Harness<'_, Window>) -> designcraft_doc::MergeOptions {
+    fn options(h: &Harness<'_, Window>) -> gendesign_doc::MergeOptions {
         h.state().app.session.active().unwrap().doc.data_merge.options.clone()
     }
     fn effects(h: &Harness<'_, Window>) -> Effects {
@@ -757,7 +757,7 @@ mod ui223_datamerge_workflow_tests {
         let history = h.state().app.session.active().unwrap().history.undo.len();
         click(&mut h, "Button", "Insert field: Name");
         assert_eq!(payload(&h, "data.placeholder.add"), json!({"field": "Name", "role": "text"}));
-        assert_eq!(h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text, "<<Name>>");
+        assert_eq!(h.state().app.session.active().unwrap().doc.story(gendesign_doc::StoryId(story)).unwrap().text, "<<Name>>");
         assert_eq!(h.state().app.session.active().unwrap().history.undo.len(), history + 1);
         no_idle_replay(&mut h);
         undo(&mut h);
@@ -765,7 +765,7 @@ mod ui223_datamerge_workflow_tests {
         let frame = h.state_mut().app.run("frame.create", json!({"rect": [20, 50, 60, 90], "content": "graphic"})).unwrap()["id"].as_u64().unwrap();
         h.state_mut().app.run("selection.set", json!({"ids": [frame]})).unwrap();
         idle(&mut h, 3);
-        for (field, role) in [("Photo", designcraft_doc::PlaceholderRole::Image), ("Code", designcraft_doc::PlaceholderRole::Qr)] {
+        for (field, role) in [("Photo", gendesign_doc::PlaceholderRole::Image), ("Code", gendesign_doc::PlaceholderRole::Qr)] {
             let before = h.state().app.session.active().unwrap().doc.clone();
             let history = h.state().app.session.active().unwrap().history.undo.len();
             click(&mut h, "Button", &format!("Bind to frame: {field}"));
@@ -773,8 +773,8 @@ mod ui223_datamerge_workflow_tests {
             let st = h.state().app.session.active().unwrap();
             assert_eq!(st.doc.data_merge.placeholders.len(), 1);
             assert_eq!(st.doc.data_merge.placeholders[0].role, role);
-            assert_eq!(st.doc.data_merge.placeholders[0].anchor, designcraft_doc::PlaceholderAnchor::Item { id: designcraft_doc::ItemId(frame) });
-            assert_eq!(st.doc.item(designcraft_doc::ItemId(frame)).unwrap().label, format!("<<{field}>>"));
+            assert_eq!(st.doc.data_merge.placeholders[0].anchor, gendesign_doc::PlaceholderAnchor::Item { id: gendesign_doc::ItemId(frame) });
+            assert_eq!(st.doc.item(gendesign_doc::ItemId(frame)).unwrap().label, format!("<<{field}>>"));
             assert_eq!(st.history.undo.len(), history + 1);
             no_idle_replay(&mut h);
             undo(&mut h);
@@ -934,7 +934,7 @@ mod ui223_datamerge_workflow_tests {
         assert_eq!(documents[0].doc.as_ref(), template.as_ref());
         assert_eq!(h.state().app.session.active().unwrap().doc.page_count(), 3);
         assert_eq!(
-            h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text,
+            h.state().app.session.active().unwrap().doc.story(gendesign_doc::StoryId(story)).unwrap().text,
             "Katherine",
             "range order is engine-defined, not sorted by the panel"
         );
@@ -962,7 +962,7 @@ mod ui223_datamerge_workflow_tests {
         let st = h.state().app.session.active().unwrap();
         assert_ne!(st.uid, before.documents[0].uid);
         assert_eq!(st.doc.page_count(), 1);
-        assert_eq!(st.doc.story(designcraft_doc::StoryId(story)).unwrap().text, "Grace");
+        assert_eq!(st.doc.story(gendesign_doc::StoryId(story)).unwrap().text, "Grace");
         assert!(st.doc.data_merge.placeholders.is_empty());
         assert!(st.history.undo.is_empty());
         assert!(st.path.is_none());
@@ -1112,11 +1112,11 @@ mod ui223_datamerge_workflow_tests {
     fn tab_csv_and_long_field_names_keep_insert_buttons_inside_narrow_panel() {
         use egui_kittest::kittest::NodeT;
 
-        let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new_for_panel_tests(gendesign_engine::Session::new(), crate::Services::default());
         app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(None));
         app.run("file.new", json!({"pages": 1, "facingPages": false})).unwrap();
         let csv = b"Name\tPosition\tVeryLongColumnHeaderNameForNarrowPanel\nAda\tLead\tValue\n";
-        app.run("data.source.select", json!({"bytes": designcraft_engine::cmd::base64_encode(csv), "name": "CSV-Visitenkarten.csv"})).unwrap();
+        app.run("data.source.select", json!({"bytes": gendesign_engine::cmd::base64_encode(csv), "name": "CSV-Visitenkarten.csv"})).unwrap();
         let mut h = fixture_width(app, 240.0);
         let story = text_target(&mut h);
 
@@ -1160,7 +1160,7 @@ mod ui223_datamerge_workflow_tests {
         );
 
         click(&mut h, "Button", "Insert field: Name");
-        let text = h.state().app.session.active().unwrap().doc.story(designcraft_doc::StoryId(story)).unwrap().text.clone();
+        let text = h.state().app.session.active().unwrap().doc.story(gendesign_doc::StoryId(story)).unwrap().text.clone();
         assert_eq!(text, "<<Name>>");
         h.check_accessibility();
     }

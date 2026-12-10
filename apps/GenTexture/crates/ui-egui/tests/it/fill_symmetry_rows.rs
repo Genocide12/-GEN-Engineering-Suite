@@ -4,26 +4,26 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::{FillSymmetry, LayerId, SymmetryKind};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{FillSymmetry, LayerId, SymmetryKind};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::fill_support::{click_label, click_node, fill_app, fill_of};
 use crate::filter_support::{along, click_at, drag, undo_depth};
 use crate::{PROPERTIES_WINDOW, SETTLE_FRAMES};
 
 /// The app with a new fill layer (projected as `projection`) selected, its Symmetry tab clicked, and its layer id
-fn app_with_fill(projection: &str) -> (Harness<'static, TextureCraftApp>, u64) {
+fn app_with_fill(projection: &str) -> (Harness<'static, GenTextureApp>, u64) {
     let (harness, LayerId(layer)) = fill_app(json!({}), Some(projection), Some("Symmetry"), PROPERTIES_WINDOW);
     (harness, layer)
 }
 
 /// The fill layer's symmetry as the document holds it
-fn symmetry(harness: &Harness<'_, TextureCraftApp>, layer: u64) -> FillSymmetry {
+fn symmetry(harness: &Harness<'_, GenTextureApp>, layer: u64) -> FillSymmetry {
     fill_of(harness, LayerId(layer)).sampling.symmetry
 }
 
 /// The app with a planar fill's radial symmetry on (six copies over a full turn) and its radial rows showing
-fn app_with_radial() -> (Harness<'static, TextureCraftApp>, u64) {
+fn app_with_radial() -> (Harness<'static, GenTextureApp>, u64) {
     let (mut harness, layer) = app_with_fill("planar");
     harness.state_mut().run("layer.fill.projection", json!({"layer": layer, "symmetry": true, "symmetryType": "radial"}));
     harness.run_steps(SETTLE_FRAMES);
@@ -37,7 +37,7 @@ const COUNT_TRACK_FEWEST: f32 = *FillSymmetry::COUNTS.start() as f32;
 const COUNT_TRACK_MOST: f32 = 16.0;
 
 /// Where the Count track shows `count` copies
-fn count_at(harness: &Harness<'_, TextureCraftApp>, count: f32) -> egui::Pos2 {
+fn count_at(harness: &Harness<'_, GenTextureApp>, count: f32) -> egui::Pos2 {
     let track = harness.get_by_role_and_label(Role::Slider, "Count").rect();
     along(track, (count - COUNT_TRACK_FEWEST) / (COUNT_TRACK_MOST - COUNT_TRACK_FEWEST))
 }
@@ -124,7 +124,7 @@ fn a_typed_count_reaches_past_the_track_to_the_engines_most() {
     assert_eq!(symmetry(&harness, layer).count, 40);
 }
 
-fn commit_value_by_clicking_track(harness: &mut Harness<'_, TextureCraftApp>, value_label: &str, value: &str, track_label: &str) {
+fn commit_value_by_clicking_track(harness: &mut Harness<'_, GenTextureApp>, value_label: &str, value: &str, track_label: &str) {
     click_node(harness, Role::Label, value_label);
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     harness.event(egui::Event::Text(value.into()));

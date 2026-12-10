@@ -1389,7 +1389,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
 
             // Traverse forwards.
             if let Some(edge) = start_edge {
-                // fork 873c7c9 (SolidCraft change): GetFilletSolverOfEdge returns NULL
+                // fork 873c7c9 (GenSolid change): GetFilletSolverOfEdge returns NULL
                 // when GetEdgeuses fails
                 fs = self
                     .fillet_solver_of_edge_with(edge, |e| match access.smooth_edge_edgeuses(e) {

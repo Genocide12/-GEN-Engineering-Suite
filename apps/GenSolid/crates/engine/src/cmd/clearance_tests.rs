@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use cad_values::Vec3;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::Aabb3;
-use solidcraft_geom::mesh_distance::box_gap;
+use gensolid_derive::json;
+use gensolid_geom::Aabb3;
+use gensolid_geom::mesh_distance::box_gap;
 
 use super::nearest_lists;
 use crate::Session;
@@ -514,7 +514,7 @@ fn a_roller_pressed_into_a_large_plate_is_reported() {
 
 /// Two STL copies of a cube inserted into a design. Returns the names of the two mesh bodies.
 fn insert_two_mesh_cubes(s: &mut Session, tag: &str) -> Vec<String> {
-    let dir = std::env::temp_dir().join(format!("solidcraft-mesh-unchecked-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-mesh-unchecked-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = dir.join("cube.stl");
@@ -620,7 +620,7 @@ fn unchecked_pairs_are_excluded_from_nearest() {
     use std::cell::RefCell;
 
     use cad_values::Vec3;
-    use solidcraft_geom::Aabb3;
+    use gensolid_geom::Aabb3;
 
     use super::{PairContext, PairResult, collect_pair_results};
 
@@ -636,7 +636,7 @@ fn unchecked_pairs_are_excluded_from_nearest() {
     let close = [(0, 1), (3, 0)];
     let results = [
         Ok(PairResult { unchecked: Some("an intersection was missed".into()), ..PairResult::default() }),
-        Err(solidcraft_kernel::KernelError::Failed("boolean failed".into())),
+        Err(gensolid_kernel::KernelError::Failed("boolean failed".into())),
     ];
     let mut unchecked = Vec::new();
     let asked = RefCell::new(Vec::new());
@@ -745,7 +745,7 @@ fn save_linked_cylinder_and_rib_parts(dir: &std::path::Path) -> (std::path::Path
 /// no vertex of either solid is strictly inside the other) and the 0 mm touching-face contact.
 #[test]
 fn linked_subassembly_with_rotated_part_detects_rib_overlap_and_touching_face() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-clearance-linked-1level-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-clearance-linked-1level-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (cyl_path, rib_path, touch_path) = save_linked_cylinder_and_rib_parts(&dir);
@@ -812,7 +812,7 @@ fn linked_subassembly_with_rotated_part_detects_rib_overlap_and_touching_face() 
 /// sub-assembly component (2-level occurrence path) with non-identity matrices at both levels.
 #[test]
 fn nested_two_level_linked_subassembly_detects_overlap() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-clearance-linked-2level-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-clearance-linked-2level-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (cyl_path, rib_path, _) = save_linked_cylinder_and_rib_parts(&dir);
@@ -878,7 +878,7 @@ fn nested_two_level_linked_subassembly_detects_overlap() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `solidcraft_kernel::overlap_witness` detects interior overlap when a rib pierces a cylinder
+/// `gensolid_kernel::overlap_witness` detects interior overlap when a rib pierces a cylinder
 /// wall without any vertex of either solid lying inside the other, and returns `None` when two
 /// solids only touch along a planar face (0 mm gap).
 #[test]
@@ -892,13 +892,13 @@ fn overlap_witness_catches_rib_penetrating_cylinder_without_interior_vertices() 
     let rib = st.body("Rib").unwrap();
     let touch = st.body("Touch").unwrap();
     let (mc, mr, mt) = (cyl.mesh(), rib.mesh(), touch.mesh());
-    let sc = solidcraft_kernel::DistanceShape::new(&cyl.body, &mc, cyl.display_tol());
-    let sr = solidcraft_kernel::DistanceShape::new(&rib.body, &mr, rib.display_tol());
-    let stouch = solidcraft_kernel::DistanceShape::new(&touch.body, &mt, touch.display_tol());
+    let sc = gensolid_kernel::DistanceShape::new(&cyl.body, &mc, cyl.display_tol());
+    let sr = gensolid_kernel::DistanceShape::new(&rib.body, &mr, rib.display_tol());
+    let stouch = gensolid_kernel::DistanceShape::new(&touch.body, &mt, touch.display_tol());
 
-    let witness = solidcraft_kernel::overlap_witness(&sc, &sr).unwrap();
+    let witness = gensolid_kernel::overlap_witness(&sc, &sr).unwrap();
     assert!(witness.is_some(), "rib penetrating cylinder wall must yield an exact overlap witness");
-    let no_witness = solidcraft_kernel::overlap_witness(&sc, &stouch).unwrap();
+    let no_witness = gensolid_kernel::overlap_witness(&sc, &stouch).unwrap();
     assert!(no_witness.is_none(), "touching-only solids must not produce an overlap witness: {no_witness:?}");
 }
 
@@ -973,7 +973,7 @@ fn a_socket_is_blocked_by_a_rib_in_its_path_and_not_by_a_wall_beside_it() {
 /// reported clear and the body is listed as unchecked.
 #[test]
 fn a_mesh_body_in_the_sockets_way_keeps_it_from_being_reported_clear() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-socket-mesh-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-socket-mesh-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let stl = |name: &str, corner: [f64; 3]| {
@@ -1104,8 +1104,8 @@ fn flush_tenon_in_slot_is_contact_and_penetration_is_overlap() {
 #[test]
 fn unchecked_pair_carries_non_boolean_distance_while_staying_excluded_from_nearest() {
     use cad_values::Vec3;
-    use solidcraft_geom::Aabb3;
-    use solidcraft_kernel::BodyDistance;
+    use gensolid_geom::Aabb3;
+    use gensolid_kernel::BodyDistance;
 
     use super::{PairContext, PairResult, collect_pair_results};
 
@@ -1290,13 +1290,13 @@ fn low_host_memory_returns_error_and_preserves_session() {
     cube(&mut s, "A", 10.0, [0.0, 0.0, 0.0]);
     cube(&mut s, "B", 10.0, [11.0, 0.0, 0.0]);
 
-    let low = solidcraft_kernel::with_available_memory_for_test(Some(64 << 20), || s.execute("inspect.clearance", &json!({"clearance": 2.0})));
+    let low = gensolid_kernel::with_available_memory_for_test(Some(64 << 20), || s.execute("inspect.clearance", &json!({"clearance": 2.0})));
     let err = low.unwrap_err().to_string();
     assert!(err.contains("not enough available memory"), "{err}");
 
     // Once memory headroom recovers, the session and design are intact and the same call succeeds.
     let ok =
-        solidcraft_kernel::with_available_memory_for_test(Some(16u64 << 30), || s.execute("inspect.clearance", &json!({"clearance": 2.0}))).unwrap();
+        gensolid_kernel::with_available_memory_for_test(Some(16u64 << 30), || s.execute("inspect.clearance", &json!({"clearance": 2.0}))).unwrap();
     let near = ok["near"].as_array().cloned().unwrap_or_default();
     assert_eq!(near.len(), 1, "{ok}");
     assert!((f(&near[0]["distance_mm"]) - 1.0).abs() < 1e-6, "{ok}");
@@ -1438,7 +1438,7 @@ fn nearest_lists_deduplicates_shared_candidates_in_each_round() {
     use std::collections::{HashMap, HashSet};
 
     use cad_values::Vec3;
-    use solidcraft_geom::Aabb3;
+    use gensolid_geom::Aabb3;
 
     use super::nearest_lists;
 
@@ -1453,7 +1453,7 @@ fn nearest_lists_deduplicates_shared_candidates_in_each_round() {
         batches.borrow_mut().push(pairs.to_vec());
         let unique: HashSet<(usize, usize)> = pairs.iter().copied().collect();
         assert_eq!(unique.len(), pairs.len(), "duplicate pairs in round: {pairs:?}");
-        pairs.iter().map(|&(i, j)| Ok(Some(solidcraft_geom::mesh_distance::box_gap(&boxes[i], &boxes[j])))).collect()
+        pairs.iter().map(|&(i, j)| Ok(Some(gensolid_geom::mesh_distance::box_gap(&boxes[i], &boxes[j])))).collect()
     });
 
     assert!(!batches.borrow().is_empty());
@@ -1470,7 +1470,7 @@ fn nearest_lists_deduplicates_shared_candidates_in_each_round() {
 /// 0.2 mm too deep must report its exact interference volume (~7.39 mm³).
 #[test]
 fn mirrored_countersunk_nuts_in_rails_are_contact_and_penetration_is_overlap() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-clearance-mirrored-nuts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-clearance-mirrored-nuts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let rail_path = dir.join("rail.sc");
@@ -1597,14 +1597,14 @@ fn mirrored_countersunk_nuts_in_rails_are_contact_and_penetration_is_overlap() {
 #[test]
 fn reframed_intersect_recovers_empty_and_overlap_and_tracks_unchecked_count() {
     use cad_values::Vec3;
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
 
     use super::{ReframedIntersect, retry_reframed_intersect};
 
     // Far from origin: exercises translation recentering for both flush contact (Empty) and overlap.
-    let far_a = solidcraft_kernel::box_solid(Vec3::new(800.0, -40.0, -40.0), Vec3::new(810.0, -30.0, -30.0)).unwrap();
-    let far_flush = solidcraft_kernel::box_solid(Vec3::new(810.0, -40.0, -40.0), Vec3::new(820.0, -30.0, -30.0)).unwrap();
-    let far_overlap = solidcraft_kernel::box_solid(Vec3::new(808.0, -40.0, -40.0), Vec3::new(818.0, -30.0, -30.0)).unwrap();
+    let far_a = gensolid_kernel::box_solid(Vec3::new(800.0, -40.0, -40.0), Vec3::new(810.0, -30.0, -30.0)).unwrap();
+    let far_flush = gensolid_kernel::box_solid(Vec3::new(810.0, -40.0, -40.0), Vec3::new(820.0, -30.0, -30.0)).unwrap();
+    let far_overlap = gensolid_kernel::box_solid(Vec3::new(808.0, -40.0, -40.0), Vec3::new(818.0, -30.0, -30.0)).unwrap();
 
     assert!(matches!(retry_reframed_intersect(&far_a, &far_flush, Vec3::new(810.0, -35.0, -35.0), &|| false), ReframedIntersect::Empty));
     match retry_reframed_intersect(&far_a, &far_overlap, Vec3::new(809.0, -35.0, -35.0), &|| false) {
@@ -1619,9 +1619,9 @@ fn reframed_intersect_recovers_empty_and_overlap_and_tracks_unchecked_count() {
     assert!(matches!(retry_reframed_intersect(&far_a, &far_overlap, Vec3::new(809.0, -35.0, -35.0), &|| true), ReframedIntersect::Cancelled));
 
     // Near origin (`at = ZERO`): exercises SO(3) rotation + inverse rotation back to world space.
-    let near_a = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
-    let near_flush = solidcraft_kernel::box_solid(Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 10.0, 10.0)).unwrap();
-    let near_overlap = solidcraft_kernel::box_solid(Vec3::new(8.0, 0.0, 0.0), Vec3::new(18.0, 10.0, 10.0)).unwrap();
+    let near_a = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 10.0, 10.0)).unwrap();
+    let near_flush = gensolid_kernel::box_solid(Vec3::new(10.0, 0.0, 0.0), Vec3::new(20.0, 10.0, 10.0)).unwrap();
+    let near_overlap = gensolid_kernel::box_solid(Vec3::new(8.0, 0.0, 0.0), Vec3::new(18.0, 10.0, 10.0)).unwrap();
 
     assert!(matches!(retry_reframed_intersect(&near_a, &near_flush, Vec3::ZERO, &|| false), ReframedIntersect::Empty));
     match retry_reframed_intersect(&near_a, &near_overlap, Vec3::ZERO, &|| false) {
@@ -1651,7 +1651,7 @@ fn reframed_intersect_recovers_empty_and_overlap_and_tracks_unchecked_count() {
 /// full volume (π * 6² * 2 mm³).
 #[test]
 fn nested_disk_in_pocket_far_from_origin_has_no_overlap_at_identity_or_180_deg() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-clearance-pocket-disk-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-clearance-pocket-disk-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
@@ -2001,7 +2001,7 @@ fn nearest_lists_old(
     boxes: &[Aabb3],
     allowed: &dyn Fn(usize, usize) -> bool,
     known: &mut HashMap<(usize, usize), f64>,
-    mut measure: impl FnMut(&[(usize, usize)]) -> Vec<solidcraft_kernel::Result<Option<f64>>>,
+    mut measure: impl FnMut(&[(usize, usize)]) -> Vec<gensolid_kernel::Result<Option<f64>>>,
 ) -> BTreeMap<usize, Vec<(usize, f64)>> {
     let key = |i: usize, j: usize| (i.min(j), i.max(j));
     let gap_of = |i: usize, j: usize| match (boxes.get(i), boxes.get(j)) {
@@ -2118,14 +2118,14 @@ fn call(case: &Case, new: bool) -> Seen {
         case.refuse_one_in == 0 || !mix(i.min(j), i.max(j), seed).is_multiple_of(case.refuse_one_in)
     };
     let batches = RefCell::new(Vec::<Vec<(usize, usize)>>::new());
-    let measure = |pairs: &[(usize, usize)]| -> Vec<solidcraft_kernel::Result<Option<f64>>> {
+    let measure = |pairs: &[(usize, usize)]| -> Vec<gensolid_kernel::Result<Option<f64>>> {
         batches.borrow_mut().push(pairs.to_vec());
         pairs
             .iter()
             .map(|&(a, b)| {
                 let h = mix(a, b, seed ^ 0xA5A5);
                 if case.fail_one_in > 0 && h.is_multiple_of(case.fail_one_in) {
-                    return if h.is_multiple_of(2) { Err(solidcraft_kernel::KernelError::Failed("no distance".into())) } else { Ok(None) };
+                    return if h.is_multiple_of(2) { Err(gensolid_kernel::KernelError::Failed("no distance".into())) } else { Ok(None) };
                 }
                 if case.nan_one_in > 0 && (h >> 8).is_multiple_of(case.nan_one_in) {
                     return Ok(Some(f64::NAN));

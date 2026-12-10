@@ -1706,7 +1706,7 @@ mod tests {
         assert!(n > 150, "{n}");
     }
 
-    /// tangency-labs/solidcraft#18634: `gen0179` and `gen0416` evaluate a plane `a` of
+    /// tangency-labs/gensolid#18634: `gen0179` and `gen0416` evaluate a plane `a` of
     /// domain `[0, 1e-6]^2` at `v < 0`, just outside it. Their seam gap is the plane's
     /// side, `1e-6`, whose computed square `1.0000000000000002e-12` main compared with
     /// `SM_EFF_ZERO (1 + max |P|)` (about `1.000001e-12`) and so called the plane periodic

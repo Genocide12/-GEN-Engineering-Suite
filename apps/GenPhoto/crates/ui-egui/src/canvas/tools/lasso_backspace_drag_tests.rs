@@ -4,16 +4,16 @@
 //! real canvas and the app's key route.
 
 use egui::{Key, Modifiers};
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::testing;
 use crate::state::Tool;
 
 /// 800 x 600 on white, an opaque pixel layer "Red" active, no selection, the Lasso.
-fn app() -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app() -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "background": "white"})).unwrap();
     app.sync_views();
     app.ui.extras.snap = false;
@@ -23,16 +23,16 @@ fn app() -> Box<PhotocraftApp> {
     app
 }
 
-fn layers(app: &PhotocraftApp) -> usize {
+fn layers(app: &GenPhotoApp) -> usize {
     app.session.active().unwrap().doc.layers.len()
 }
 
-fn steps(app: &PhotocraftApp) -> Vec<String> {
+fn steps(app: &GenPhotoApp) -> Vec<String> {
     app.session.active().unwrap().history.entries().iter().map(ToString::to_string).collect()
 }
 
 /// The selection's bounds and its value on a coarse grid over the document.
-fn selection(app: &PhotocraftApp) -> Option<(Rect, Vec<u8>)> {
+fn selection(app: &GenPhotoApp) -> Option<(Rect, Vec<u8>)> {
     let st = app.session.active()?;
     let sel = st.doc.selection.as_ref()?;
     let grid = (0..600).step_by(10).flat_map(|y| (0..800).step_by(10).map(move |x| (x, y)));
@@ -40,7 +40,7 @@ fn selection(app: &PhotocraftApp) -> Option<(Rect, Vec<u8>)> {
 }
 
 /// Press at 100,100, drag to 300,100, `key` with the button held (none: no key), drag to 200,300 and release.
-fn lasso(app: &mut PhotocraftApp, key: Option<Key>) {
+fn lasso(app: &mut GenPhotoApp, key: Option<Key>) {
     testing::press(app, [100.0, 100.0], Modifiers::NONE);
     testing::move_to(app, [200.0, 100.0], Modifiers::NONE);
     testing::move_to(app, [300.0, 100.0], Modifiers::NONE);

@@ -850,7 +850,7 @@ fn a_trim_ending_short_of_its_edge_inside_its_tolerance_keeps_a_cover_through_th
 /// other way. The side test read it within the contact tolerance (1e-5), so on that side and
 /// running the wrong way, and the check refused the body (Loop test 2, once on each end face),
 /// while the surface's own tolerance holds the two places apart. The thickest base here is the
-/// contact tolerance itself; the thinnest is the reporter's. The body is taken as SolidCraft
+/// contact tolerance itself; the thinnest is the reporter's. The body is taken as GenSolid
 /// takes an imported one, trusted, so the check sees it as built. With its edges held to the
 /// contact tolerance, the floor edge lies on the side within its own tolerance, and the body
 /// is refused as before.

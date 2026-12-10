@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use craft::host::queue::Cancel;
 use craft::imaging::raw::RawDevelopSettings as CameraRaw;
 use craft::ui::canvas::PixelRect as RasterRect;
-use photocraft_algo::camera_raw::DevelopInputs;
-use photocraft_algo::histogram::RgbHistogram;
+use genphoto_algo::camera_raw::DevelopInputs;
+use genphoto_algo::histogram::RgbHistogram;
 
 use super::open::raw_stage;
 use super::proxy::{ProxyBase, ProxyJob};
@@ -46,10 +46,10 @@ fn settings(f: impl FnOnce(&mut CameraRaw)) -> CameraRaw {
 fn reference(base: &ProxyBase, p: &CameraRaw) -> Vec<[f32; 4]> {
     let (w, h) = base.size;
     let mut px = base.proxy.to_vec();
-    photocraft_io::raw::retone(&mut px, w, h, base.raw_curve.as_ref().unwrap(), raw_stage(p));
+    genphoto_io::raw::retone(&mut px, w, h, base.raw_curve.as_ref().unwrap(), raw_stage(p));
     let mut rest = p.clone();
     (rest.shadows, rest.highlights, rest.clarity, rest.texture, rest.dehaze) = (0.0, 0.0, 0.0, 0.0, 0.0);
-    photocraft_algo::camera_raw::develop(&mut px, w, h, &rest, &base.inputs, false);
+    genphoto_algo::camera_raw::develop(&mut px, w, h, &rest, &base.inputs, false);
     px
 }
 
@@ -79,7 +79,7 @@ fn the_retoned_proxy_is_kept_while_the_raw_stage_stays() {
 /// them in its job, and the counts made on the ask match the job's.
 #[test]
 fn scope_counts_are_made_only_when_a_scope_asks() {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Default::default());
     let ctx = app.ctx().clone();
     app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
     app.run("layer.new.layer", json!({})).unwrap();

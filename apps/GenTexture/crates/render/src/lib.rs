@@ -1,4 +1,4 @@
-//! # texturecraft-render
+//! # gentexture-render
 //!
 //! The wgpu viewport renderer: metal/roughness or specular/glossiness PBR with image-based
 //! lighting (procedural environments or imported HDR images, prefiltered on the CPU in [`ibl`]),

@@ -1,22 +1,22 @@
-//! The router's failure codes ([`solidcraft_kernel_api::runtime::Runtime`]), as
-//! `solidcraft_kernel::failure`: the stable code of the last kernel call that failed on this
+//! The router's failure codes ([`gensolid_kernel_api::runtime::Runtime`]), as
+//! `gensolid_kernel::failure`: the stable code of the last kernel call that failed on this
 //! thread, kept with the error it became (RFC 0016). The build without solidcore makes no kernel
 //! call, so no call has failed there.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::runtime::Runtime;
+use gensolid_kernel_api::runtime::Runtime;
 
-pub use solidcraft_kernel_api::ErrorCode;
+pub use gensolid_kernel_api::ErrorCode;
 /// solidcore's own failure code as an [`ErrorCode`], for tools that read solidcore's call log.
 #[cfg(feature = "solidcore")]
-pub use solidcraft_kernel_solidcore::failure::error_code;
+pub use gensolid_kernel_solidcore::failure::error_code;
 
 use crate::{KernelError, Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// Forgets the last failed call on this thread: before the work whose failure [`code_in`] is
 /// asked about.
@@ -82,7 +82,7 @@ pub fn corner_edges_not_computed(code: &ErrorCode) -> bool {
 pub fn and_said(error: KernelError, words: &str) -> KernelError {
     match which(OpKind::Runtime) {
         #[cfg(feature = "solidcore")]
-        Which::Solidcore => solidcraft_kernel_solidcore::failure::and_said(error, words),
+        Which::Solidcore => gensolid_kernel_solidcore::failure::and_said(error, words),
         #[cfg(not(feature = "solidcore"))]
         Which::Stub => match error {
             KernelError::Invalid(m) => KernelError::Invalid(m + words),

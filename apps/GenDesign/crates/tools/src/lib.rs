@@ -1,4 +1,4 @@
-//! DesignCraft tools: pointer events in → commands and overlays out.
+//! GenDesign tools: pointer events in → commands and overlays out.
 //!
 //! Tools never mutate the document. They emit [`Action`]s the engine executes: `Begin` snapshots
 //! the document, each `Preview` re-applies one command on top of the snapshot, `Commit` records
@@ -26,9 +26,9 @@ mod text;
 pub mod thread;
 mod xform;
 
-use designcraft_compose::Cache;
-use designcraft_doc::{Document, Item, ItemId, Selection, SpreadRef};
-use designcraft_geom::{Affine, BezPath, Point, Rect, Unit, Vec2};
+use gendesign_compose::Cache;
+use gendesign_doc::{Document, Item, ItemId, Selection, SpreadRef};
+use gendesign_geom::{Affine, BezPath, Point, Rect, Unit, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -209,7 +209,7 @@ pub struct SnapRequest<'a> {
     pub y_edges: [bool; 3],
     pub exclude: &'a [ItemId],
     /// Ruler guides that are not targets: the ones being dragged.
-    pub exclude_guides: &'a [designcraft_doc::GuideSel],
+    pub exclude_guides: &'a [gendesign_doc::GuideSel],
     pub copying: bool,
     /// Proposed width and height for the dimensions pass. None when that length is not being set.
     pub lengths: [Option<f64>; 2],
@@ -228,7 +228,7 @@ pub struct ToolContext<'a> {
     /// Screen pixels per point.
     pub zoom: f64,
     /// Layer new items go on.
-    pub layer: designcraft_doc::LayerId,
+    pub layer: gendesign_doc::LayerId,
     pub snap: SnapView,
     pub unit: Unit,
     /// The toolbox's Stroke box is in front: sampled colours go to strokes (the Eyedropper).
@@ -249,7 +249,7 @@ impl ToolContext<'_> {
     }
 
     /// The items under a point, frontmost first, on document and parent spreads alike: the
-    /// stack [`Self::hit`] takes the first of ([`designcraft_doc::Document::hit_stack`]). Empty off
+    /// stack [`Self::hit`] takes the first of ([`gendesign_doc::Document::hit_stack`]). Empty off
     /// the spreads.
     pub fn hits(&self, p: Point) -> Vec<ItemId> {
         let Some((sr, sp)) = self.layout.spread_at(p) else { return Vec::new() };
@@ -266,7 +266,7 @@ impl ToolContext<'_> {
             return Some((sr, id));
         }
         let (_, sp) = self.layout.spread_at(p)?;
-        designcraft_doc::hit_descendant(it, sp, self.tol(4.0), &|c| c.is_text_frame()).map(|f| (sr, f))
+        gendesign_doc::hit_descendant(it, sp, self.tol(4.0), &|c| c.is_text_frame()).map(|f| (sr, f))
     }
 
     /// The parent item showing (not yet overridden) on the document page under `p`:
@@ -286,8 +286,8 @@ impl ToolContext<'_> {
             .find(|s| {
                 let it = s.item;
                 let layer = self.doc.layer(it.layer);
-                let at = sp - designcraft_geom::Vec2::new(s.dx, 0.0);
-                !it.locked && !it.hidden && !layer.is_some_and(|l| !l.visible || l.locked) && designcraft_doc::edit_hit(it, at, self.tol(4.0))
+                let at = sp - gendesign_geom::Vec2::new(s.dx, 0.0);
+                !it.locked && !it.hidden && !layer.is_some_and(|l| !l.visible || l.locked) && gendesign_doc::edit_hit(it, at, self.tol(4.0))
             })
             .map(|s| (page, s.item.id))
     }
@@ -310,7 +310,7 @@ impl ToolContext<'_> {
         let mut found: std::collections::HashMap<ItemId, (&Item, Affine)> = std::collections::HashMap::new();
         // Pre-order with an explicit stack: a deep group tree must not exhaust the call stack.
         fn walk<'a>(
-            items: &'a designcraft_doc::ItemList,
+            items: &'a gendesign_doc::ItemList,
             want: &mut std::collections::HashSet<ItemId>,
             found: &mut std::collections::HashMap<ItemId, (&'a Item, Affine)>,
         ) {

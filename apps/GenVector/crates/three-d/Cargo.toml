@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-three-d"
+name = "genvector-three-d"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -5,12 +5,12 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::{Location, ParamsPlace};
-use vectorcraft_engine::{Session, command_specs};
-use vectorcraft_testkit::catch_quiet;
-use vectorcraft_testkit::fixtures::Fixture;
-use vectorcraft_testkit::invariants::{check_all, check_session, doc_json};
-use vectorcraft_testkit::strategies::{command_param_keys, junk_params_for_command, junk_values, param_keys, safe_value_for_command};
+use genvector_engine::cmd::{Location, ParamsPlace};
+use genvector_engine::{Session, command_specs};
+use genvector_testkit::catch_quiet;
+use genvector_testkit::fixtures::Fixture;
+use genvector_testkit::invariants::{check_all, check_session, doc_json};
+use genvector_testkit::strategies::{command_param_keys, junk_params_for_command, junk_values, param_keys, safe_value_for_command};
 
 /// Commands that replace/close the active document or touch the filesystem are fine to call, but
 /// their file and folder params are redirected into the test's temp dir `dir` (`safe_value_for_command`,
@@ -21,8 +21,8 @@ fn safe_path(dir: &std::path::Path) -> String {
 
 /// `r`, after failing the case if the command panicked. The engine's guard reports a panic as
 /// `EngineError::Internal`.
-fn no_panic(r: Result<Value, vectorcraft_engine::EngineError>) -> Result<Value, vectorcraft_engine::EngineError> {
-    if let Err(vectorcraft_engine::EngineError::Internal { cmd, msg }) = &r {
+fn no_panic(r: Result<Value, genvector_engine::EngineError>) -> Result<Value, genvector_engine::EngineError> {
+    if let Err(genvector_engine::EngineError::Internal { cmd, msg }) = &r {
         panic!("{cmd} panicked: {msg}");
     }
     r
@@ -92,7 +92,7 @@ fn every_command_without_a_document() {
         match catch_quiet(|| no_panic(s.execute(c.id, &json!({})))) {
             Err(p) => failures.push(format!("PANIC {} with no document: {p}", c.id)),
             // Anything that needs a document must say so via enablement, not fail later.
-            Ok(Err(vectorcraft_engine::EngineError::NoDocument)) => failures.push(format!("{}: enabled without a document but needs one", c.id)),
+            Ok(Err(genvector_engine::EngineError::NoDocument)) => failures.push(format!("{}: enabled without a document but needs one", c.id)),
             Ok(_) => {}
         }
         if s.in_interaction() {
@@ -133,7 +133,7 @@ fn bug_huge_transform_makes_document_unloadable() {
     ] {
         let mut s = Fixture::Multi.session();
         if no_panic(s.execute(id, &p)).is_ok() {
-            vectorcraft_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
+            genvector_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
         }
     }
 }
@@ -149,7 +149,7 @@ fn distribute_with_a_huge_spacing_from_the_key_object() {
             s.execute("select.key", &json!({"id": id.0})).unwrap();
             if no_panic(s.execute("object.distribute", &p)).is_ok() {
                 check_session(&s).unwrap_or_else(|e| panic!("key {key}, {p}: {e}"));
-                vectorcraft_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("key {key}, {p}: {e}"));
+                genvector_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("key {key}, {p}: {e}"));
             }
         }
     }
@@ -165,7 +165,7 @@ fn distribute_with_a_huge_spacing_from_a_key_guide() {
             s.execute("select.key", &json!({"guide": 0})).unwrap();
             if no_panic(s.execute("object.distribute", &p)).is_ok() {
                 check_session(&s).unwrap_or_else(|e| panic!("guide at {pos}, {p}: {e}"));
-                vectorcraft_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("guide at {pos}, {p}: {e}"));
+                genvector_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("guide at {pos}, {p}: {e}"));
             }
         }
     }
@@ -185,7 +185,7 @@ fn distribute_guides_selected_alone_with_a_huge_spacing() {
         s.execute("guide.select", &json!({"indexes": [0, 1, 2, 3, 4]})).unwrap();
         if no_panic(s.execute(cmd, &p)).is_ok() {
             check_session(&s).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
-            vectorcraft_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
+            genvector_testkit::invariants::check_native_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
         }
     }
 }
@@ -196,7 +196,7 @@ fn bug_artboard_huge_props_break_svg() {
         let mut s = Fixture::Single.session();
         let p = json!({"index": 0, key: 1e308});
         if no_panic(s.execute("artboard.setProps", &p)).is_ok() {
-            vectorcraft_testkit::invariants::check_svg_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{p}: {}", &e[..e.len().min(200)]));
+            genvector_testkit::invariants::check_svg_roundtrip(&s.doc().unwrap().doc).unwrap_or_else(|e| panic!("{p}: {}", &e[..e.len().min(200)]));
         }
     }
 }
@@ -215,11 +215,11 @@ fn sends_alone(p: &Value, k: &str) -> bool {
 /// for each key the command catalog names as a file or folder that no case among those sends alone
 /// ([`sends_alone`]), the first case that sends a string under it alone (or any value when none
 /// does).
-fn junk_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Value> {
+fn junk_cases(c: &genvector_engine::CommandSpec, path: &str) -> Vec<Value> {
     let mut cases = junk_params_for_command(c, path);
     if heavy(c.id) {
         let rest = cases.split_off(cases.len().min(12));
-        for (k, _) in vectorcraft_engine::cmd::location_keys(c) {
+        for (k, _) in genvector_engine::cmd::location_keys(c) {
             if cases.iter().any(|p| sends_alone(p, k)) {
                 continue;
             }
@@ -241,14 +241,14 @@ fn junk_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Value> {
 /// for the cases that turn each option on and off.
 #[test]
 fn every_command_with_junk_params() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let mut failures = vec![];
     let mut changed = vec![];
     let mut calls = 0usize;
     for fx in Fixture::ALL {
         for c in command_specs() {
-            let compare = matches!(fx, Fixture::Single | Fixture::Multi) && !vectorcraft_engine::waits_for_tool_edit(c.id);
+            let compare = matches!(fx, Fixture::Single | Fixture::Multi) && !genvector_engine::waits_for_tool_edit(c.id);
             let cases = junk_cases(c, &path);
             for p in &cases {
                 calls += 1;
@@ -274,7 +274,7 @@ fn every_command_with_junk_params() {
 }
 
 /// Each document's uid, revision and selected ids, the active document and the current paint.
-type ToolEditState = (Vec<(u64, u64, Vec<u64>)>, Option<usize>, vectorcraft_tools::PaintDefaults);
+type ToolEditState = (Vec<(u64, u64, Vec<u64>)>, Option<usize>, genvector_tools::PaintDefaults);
 
 /// What a command that runs while the active tool computes an edit on another thread must leave
 /// as it was: every document's revision and selection, which document is active, and the current
@@ -287,7 +287,7 @@ fn tool_edit_state(s: &Session) -> ToolEditState {
 /// The params the tool-edit sweep sends `c` beyond its junk cases, which the junk sweep checks:
 /// each documented key turned on and off, with a string under a file or folder key replaced by a
 /// location inside `path`'s folder.
-fn option_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Value> {
+fn option_cases(c: &genvector_engine::CommandSpec, path: &str) -> Vec<Value> {
     let mut cases = vec![];
     for k in command_param_keys(c) {
         for v in [json!(true), json!(false), json!(1), json!("on")] {
@@ -304,7 +304,7 @@ fn option_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Value> {
 /// The strings in `v`, the value at `at` (found at `place`) in a case of command `id`, that name a
 /// place on disk outside `dir`, as `id at: value`: `v` itself and the members of arrays in it when
 /// `named` (it is under a key that names a file or folder), and in objects at any depth, the values
-/// under such keys as the command reads them (`vectorcraft_engine::cmd::ParamsPlace`).
+/// under such keys as the command reads them (`genvector_engine::cmd::ParamsPlace`).
 fn outside_locations(
     id: &str,
     at: &str,
@@ -336,19 +336,19 @@ fn outside_locations(
 }
 
 /// Every string the sweeps send under a key that names a file or folder, in the command catalog
-/// (`vectorcraft_engine::cmd::location_keys`, so a command added later is checked too) or inside
+/// (`genvector_engine::cmd::location_keys`, so a command added later is checked too) or inside
 /// an object or an array at any depth, is inside the sweep's temp folder, so no run reads or
 /// writes in the working directory. `every_command_with_junk_params` sends every such key of every
 /// command alone in at least one case ([`junk_cases`]). Which catalog keys name a file or folder is
 /// checked on its own by [`catalog_path_keys_match_location_policy`].
 #[test]
 fn sweep_cases_name_files_only_inside_the_temp_folder() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let mut unsent = vec![];
     let mut outside = std::collections::BTreeSet::new();
     for c in command_specs() {
-        let keys = vectorcraft_engine::cmd::location_keys(c);
+        let keys = genvector_engine::cmd::location_keys(c);
         let run = junk_cases(c, &path);
         for (k, _) in &keys {
             if !run.iter().any(|p| sends_alone(p, k)) {
@@ -432,13 +432,13 @@ fn reads_like_a_location(k: &str) -> bool {
 /// Every key of every command that reads like a file or folder key (in its params description, the
 /// commands its `…` entries name and its schema) is in [`LOCATION_KEYS`] or [`NOT_LOCATIONS`], so a
 /// command that adds one fails here until it is sorted. The generic classifications
-/// (`vectorcraft_engine::cmd::key_location`, `vectorcraft_engine::file_access::is_path_key`) agree
+/// (`genvector_engine::cmd::key_location`, `genvector_engine::file_access::is_path_key`) agree
 /// with those lists, and each command reads such a key as they say (`location_in`), less
 /// [`DOCUMENT_PARTS`].
 #[test]
 fn catalog_path_keys_match_location_policy() {
-    use vectorcraft_engine::cmd::{key_location, location_in, params::takes_key};
-    let catalog: Vec<(&vectorcraft_engine::CommandSpec, Vec<String>)> = command_specs().iter().map(|c| (c, command_param_keys(c))).collect();
+    use genvector_engine::cmd::{key_location, location_in, params::takes_key};
+    let catalog: Vec<(&genvector_engine::CommandSpec, Vec<String>)> = command_specs().iter().map(|c| (c, command_param_keys(c))).collect();
     let mut keys: std::collections::BTreeSet<String> =
         catalog.iter().flat_map(|(_, keys)| keys.iter().filter(|k| reads_like_a_location(k)).cloned()).collect();
     keys.extend(LOCATION_KEYS.iter().map(|(k, _)| k.to_string()).chain(NOT_LOCATIONS.iter().map(|k| k.to_string())));
@@ -452,7 +452,7 @@ fn catalog_path_keys_match_location_policy() {
         if key_location(k) != want {
             wrong.push(format!("key_location(`{k}`) is {:?}, not {want:?}", key_location(k)));
         }
-        if vectorcraft_engine::file_access::is_path_key(k) != want.is_some() {
+        if genvector_engine::file_access::is_path_key(k) != want.is_some() {
             wrong.push(format!("is_path_key(`{k}`) is {}", want.is_none()));
         }
         for (c, named) in &catalog {
@@ -478,7 +478,7 @@ fn catalog_path_keys_match_location_policy() {
 /// `paths: [{ids, path}]`, each with a string in the temp folder, and a folder key a folder there.
 #[test]
 fn sweep_cases_send_the_file_keys_of_the_command_catalog() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let spec = |id: &str| command_specs().iter().find(|c| c.id == id).unwrap();
     let inside = |v: &Value| v.as_str().is_some_and(|s| std::path::Path::new(s).starts_with(&dir));
@@ -516,11 +516,11 @@ fn sweep_cases_send_the_file_keys_of_the_command_catalog() {
 /// applies after it.
 #[test]
 fn commands_that_do_not_wait_for_a_tool_edit_change_no_document() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let mut failures = vec![];
     for fx in [Fixture::Single, Fixture::Multi] {
-        for c in command_specs().iter().filter(|c| !vectorcraft_engine::waits_for_tool_edit(c.id)) {
+        for c in command_specs().iter().filter(|c| !genvector_engine::waits_for_tool_edit(c.id)) {
             let cases = option_cases(c, &path);
             for p in &cases {
                 let mut s = fx.session();
@@ -912,7 +912,7 @@ fn structured_junk() {
         ("document.open", json!({"name": "x.svg", "dataBase64": "!!!"})),
         ("document.open", json!({"name": "x.svg", "dataBase64": "PHN2Zz4="})),
         ("document.open", json!({"name": "x.pdf", "dataBase64": "JVBERi0xLjQK"})),
-        ("document.open", json!({"name": "x.vectorcraft", "dataBase64": "e30="})),
+        ("document.open", json!({"name": "x.genvector", "dataBase64": "e30="})),
         ("document.activate", json!({"index": 99})),
         ("document.move", json!({"from": 99, "to": 0})),
         ("document.move", json!({"from": 0, "to": u64::MAX})),
@@ -1186,7 +1186,7 @@ fn cleanup_text_tools_with_junk_editing_ranges() {
         let mut texts = vec![];
         for l in &fx.session().doc().unwrap().doc.layers {
             l.walk(&mut |n| {
-                if matches!(n.kind, vectorcraft_doc::NodeKind::Text(_)) {
+                if matches!(n.kind, genvector_doc::NodeKind::Text(_)) {
                     texts.push(n.id.0);
                 }
             });
@@ -1403,7 +1403,7 @@ fn line_properties_junk() {
 /// The params `fuzzed_calls_keep_documents_serializable` sends `c`: each key with each of the
 /// first junk values, a string under a file or folder key replaced by a location inside `path`'s
 /// folder.
-fn serializable_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Value> {
+fn serializable_cases(c: &genvector_engine::CommandSpec, path: &str) -> Vec<Value> {
     if heavy(c.id) || c.id.starts_with("file.") {
         return vec![];
     }
@@ -1419,7 +1419,7 @@ fn serializable_cases(c: &vectorcraft_engine::CommandSpec, path: &str) -> Vec<Va
 /// After a successful fuzzed call, the document still round-trips and exports.
 #[test]
 fn fuzzed_calls_keep_documents_serializable() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let mut failures = vec![];
     for c in command_specs() {
@@ -1460,7 +1460,7 @@ fn every_command_undoes_exactly() {
             let _ = no_panic(s.execute("edit.undo", &json!({})));
             let after = doc_json(&s.doc().unwrap().doc);
             if after != before {
-                failures.push(format!("{}: {}", c.id, vectorcraft_testkit::invariants::first_diff(&before, &after, "$")));
+                failures.push(format!("{}: {}", c.id, genvector_testkit::invariants::first_diff(&before, &after, "$")));
             }
         } else if doc_json(&s.doc().unwrap().doc) != before && !c.params.contains("View state: not an undo step") {
             failures.push(format!("{}: changed the document without an undo step", c.id));
@@ -1474,22 +1474,22 @@ fn every_command_undoes_exactly() {
 #[test]
 fn recovery_commands_with_a_damaged_store_and_junk_params() {
     use std::sync::Arc;
-    use vectorcraft_engine::cmd::recovery::{MemoryStore, RecoveryStore};
+    use genvector_engine::cmd::recovery::{MemoryStore, RecoveryStore};
     let store = Arc::new(MemoryStore::default());
     for (name, bytes) in [
-        ("1-1/bad-1.vectorcraft", &b"{not json"[..]),
+        ("1-1/bad-1.genvector", &b"{not json"[..]),
         ("1-1/bad-1.json", b"[1, 2"),
-        ("1-1/gz-1.vectorcraft", &[0x1f, 0x8b, 0, 1, 2][..]),
+        ("1-1/gz-1.genvector", &[0x1f, 0x8b, 0, 1, 2][..]),
         ("1-1/meta-only.json", br#"{"title": 5, "path": [], "saved": "x"}"#),
         ("2-1/heartbeat", b"not a number"),
-        ("2-1/x.vectorcraft", b"{}"),
-        ("../escape.vectorcraft", b"{}"),
-        ("no-area.vectorcraft", b"{}"),
-        ("/.vectorcraft", b"{}"),
+        ("2-1/x.genvector", b"{}"),
+        ("../escape.genvector", b"{}"),
+        ("no-area.genvector", b"{}"),
+        ("/.genvector", b"{}"),
     ] {
         store.write(name, bytes).unwrap();
     }
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     for fx in Fixture::ALL {
         for id in ["file.recovery.save", "file.recovery.list", "file.recovery.restore", "file.recovery.discard"] {
@@ -1510,7 +1510,7 @@ fn recovery_commands_with_a_damaged_store_and_junk_params() {
 /// interaction or a broken tree.
 #[test]
 fn envelope_commands_with_junk_params_on_envelopes() {
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let makes: [(&str, Value); 3] = [
         ("object.envelope.makeWithWarp", json!({"style": "twist", "bend": 80})),
@@ -1556,8 +1556,8 @@ fn envelope_commands_with_junk_params_on_envelopes() {
 /// round-trips and exports.
 #[test]
 fn text_commands_with_junk_params_on_inline_graphics() {
-    use vectorcraft_testkit::fixtures::{ellipse, exec, id_of, select};
-    let dir = vectorcraft_testkit::TempDir::new("sweep");
+    use genvector_testkit::fixtures::{ellipse, exec, id_of, select};
+    let dir = genvector_testkit::TempDir::new("sweep");
     let path = safe_path(&dir);
     let setup = || {
         let mut s = Fixture::Multi.session();
@@ -1634,7 +1634,7 @@ fn text_commands_with_junk_params_on_inline_graphics() {
 #[test]
 fn gradient_mesh_from_images_with_junk_params() {
     use craft_geom::Affine;
-    use vectorcraft_doc::{ImageBlob, ImageObject, LinkInfo, Node, NodeKind};
+    use genvector_doc::{ImageBlob, ImageObject, LinkInfo, Node, NodeKind};
     let img = image::RgbaImage::from_fn(5, 3, |x, y| image::Rgba([x as u8 * 50, y as u8 * 90, 7, if x == 2 { 0 } else { 255 }]));
     let mut png = vec![];
     {

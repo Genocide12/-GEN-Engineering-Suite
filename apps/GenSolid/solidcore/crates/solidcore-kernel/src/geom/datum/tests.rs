@@ -452,7 +452,7 @@ fn the_midplane_of_nearly_parallel_planes_is_between_them() {
     assert!(m.normal.z > 0.0 && m.normal.x > 0.0, "{:?}", m.normal);
 }
 
-/// Planes whose normals face each other keep SolidCraft's rule: the normal is `na - nb`.
+/// Planes whose normals face each other keep GenSolid's rule: the normal is `na - nb`.
 #[test]
 fn the_midplane_of_facing_planes_is_na_minus_nb() {
     let tol = tol();

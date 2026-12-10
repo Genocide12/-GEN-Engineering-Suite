@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::ClientMsg;
+use genfig_collab::message::ClientMsg;
 use serde_json::json;
 use web_time::Instant;
 
@@ -28,7 +28,7 @@ fn joined(ready: bool) -> (Session, Arc<Mutex<Script>>) {
 /// [`joined`], the host saying `readies` about you after the welcome.
 fn joined_with(readies: Vec<Signal>) -> (Session, Arc<Mutex<Script>>) {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
     let mut events = vec![Event::Welcome { info: info(Role::Guest, 2), peers: vec![peer(1, "Hana"), peer(3, "Ada")] }];
     events.extend(readies.into_iter().map(|r| Event::Signal(2, r)));
     push(&script, events);

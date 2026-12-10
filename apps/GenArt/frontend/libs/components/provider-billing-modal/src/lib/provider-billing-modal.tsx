@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useShowProviderBillingModalEvent } from "@storyteller/tauri-events";
 import { GenerationProvider } from "@storyteller/common";
 import { GenericProviderBillingBlock } from "./others/GenericProviderBillingBlock";
-import { ArtcraftBillingBlock } from "./artcraft/ArtcraftBillingBlock";
+import { GenArtBillingBlock } from "./genart/GenArtBillingBlock";
 import { twMerge } from "tailwind-merge";
 
 interface ProviderBillingModalProps {
@@ -15,7 +15,7 @@ export function ProviderBillingModal({
 }: ProviderBillingModalProps) {
   const [showModal, setShowModal] = useState(false);
   const [provider, setProvider] = useState<GenerationProvider>(
-    GenerationProvider.Artcraft,
+    GenerationProvider.GenArt,
   );
 
   useShowProviderBillingModalEvent(async (event) => {
@@ -46,12 +46,12 @@ export function ProviderBillingModal({
       // NB: We're just going to ask users to set up billing on the provider's website.
       block = <GenericProviderBillingBlock provider={provider} />;
       break;
-    case GenerationProvider.Artcraft:
-      block = <ArtcraftBillingBlock isVideoPage={isVideoPage} />;
+    case GenerationProvider.GenArt:
+      block = <GenArtBillingBlock isVideoPage={isVideoPage} />;
       break;
   }
 
-  const isArtcraft = provider === GenerationProvider.Artcraft;
+  const isGenArt = provider === GenerationProvider.GenArt;
 
   return (
     <Modal
@@ -61,17 +61,17 @@ export function ProviderBillingModal({
       }}
       className={twMerge(
         "rounded-none border transition-all duration-300 overflow-y-auto",
-        isArtcraft
+        isGenArt
           ? "max-w-screen-xl max-h-[90vh] border-white/15 bg-[#101014]"
           : "max-w-2xl max-h-[500px] border-ui-panel-border bg-ui-panel",
       )}
-      childPadding={!isArtcraft}
+      childPadding={!isGenArt}
       showClose={true}
     >
       <div
         className={twMerge(
           "flex flex-col items-center justify-center",
-          isArtcraft ? "h-full w-full" : "gap-6 p-6",
+          isGenArt ? "h-full w-full" : "gap-6 p-6",
         )}
       >
         {block}

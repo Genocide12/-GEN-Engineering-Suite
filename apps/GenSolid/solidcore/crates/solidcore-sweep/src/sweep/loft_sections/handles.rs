@@ -2,7 +2,7 @@
 //! polyline measured along its length, a point's place along it, the directions an end's arrows
 //! stand in, and the angle a pointer turns the angle arrow to.
 //!
-//! Upstream: none (not in SMLib). SolidCraft's loft handles (`crates/ui-egui`), moved into the
+//! Upstream: none (not in SMLib). GenSolid's loft handles (`crates/ui-egui`), moved into the
 //! kernel so no application computes them.
 //!
 //! | Rust                 | Upstream |

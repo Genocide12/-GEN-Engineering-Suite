@@ -21,7 +21,7 @@
 //! Ignored statuses keep their outputs; the ones the fork wraps in `SER` are returned
 //! (c8f6a31, WR-662). No recursion.
 //! The surface intersection method checks the kernel's cancel token before each face of
-//! its extraneous-face loop (#2756); results are unchanged. SolidCraft changes
+//! its extraneous-face loop (#2756); results are unchanged. GenSolid changes
 //! (tangency-labs/smlib 54148db, e8f23e0, in `taper_walls`):
 //! [`OffsetCornerType::CurveExtension`] and linear-extension corners of a profile of
 //! lines and arcs (WR-521) build their walls exactly and may refuse a corner; the
@@ -236,7 +236,7 @@ impl PrimitiveCreation {
 
     /// [`Self::create_taper_extrude`] reporting a refused corner: `Ok(Some(refusal))`
     /// is the fork's `SM_ERR_INVALID_INPUT` with `pOptRefusal` and
-    /// `pOptRefusedCorner` set (SolidCraft change, tangency-labs/smlib 54148db): with
+    /// `pOptRefusedCorner` set (GenSolid change, tangency-labs/smlib 54148db): with
     /// [`OffsetCornerType::CurveExtension`], or linear-extension corners (WR-521), a
     /// profile of lines and circular arcs with a sharp corner gets walls that continue
     /// as themselves (or as their tangent planes) to meet along their exact seams, and
@@ -425,7 +425,7 @@ fn taper(
         missing_faces: false,
     };
 
-    // SolidCraft change (tangency-labs/smlib 54148db, e8f23e0): walls that keep their
+    // GenSolid change (tangency-labs/smlib 54148db, e8f23e0): walls that keep their
     // curvature at the corners. Without a sharp corner the three corner rules give the
     // same walls, which the offset method builds. The tangent rule too, for lines and
     // arcs (WR-521): their walls continue exactly as their tangent planes. Other curves
@@ -587,7 +587,7 @@ fn taper(
                         // (a B-spline surface just made: never lazy)
                         let domain = surface.natural_uv_domain_if_built();
                         if let Some(rim) = rim {
-                            // SolidCraft change (#26829): the wall's edge on the profile plane
+                            // GenSolid change (#26829): the wall's edge on the profile plane
                             // is the generator itself, not its rail refined onto the offset's
                             // knots (120 rational cubic spans a quarter of a drafted ellipse)
                             let rim = Curve::from(rim);

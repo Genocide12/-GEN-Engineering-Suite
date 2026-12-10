@@ -3,7 +3,7 @@
 // In the future, we should use code gen (protobufs or similar) to keep the two sides in sync.
 
 export enum GenerationProvider {
-  Artcraft = "artcraft",
+  GenArt = "genart",
   Grok = "grok",
   Midjourney = "midjourney",
   Sora = "sora",

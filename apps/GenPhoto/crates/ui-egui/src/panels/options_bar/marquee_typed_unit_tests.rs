@@ -5,32 +5,32 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::prefs::Unit;
+use genphoto_engine::prefs::Unit;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::app::framework::BuildApp;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// The options bar of the Rectangular Marquee in Fixed Size, 100 x 50 px in `unit`, over an 800 x 600 px document
 /// at 72 ppi.
 fn harness(unit: Unit) -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 800, "height": 600, "resolution": 72})).unwrap();
     app.sync_views();
     app.ui.tool = crate::state::Tool::RectMarquee;
     let o = &mut app.ui.tool_options;
     (o.marquee_style, o.marquee_width, o.marquee_height, o.marquee_unit) = ("fixedSize".into(), 100.0, 50.0, unit.name().into());
     let mut h = Harness::builder().with_context(app.ctx().clone()).with_size(vec2(1400.0, 360.0)).build_app(
-        |ui, app: &mut PhotocraftApp| {
+        |ui, app: &mut GenPhotoApp| {
             if ui.ctx().fonts(|f| f.families().contains(&egui::FontFamily::Name("medium".into()))) {
                 crate::panels::options_bar(app, ui);
             }
         },
         app,
     );
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     h
 }

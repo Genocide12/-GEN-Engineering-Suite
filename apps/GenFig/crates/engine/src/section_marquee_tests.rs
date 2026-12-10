@@ -1,4 +1,4 @@
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -539,7 +539,7 @@ fn rust(i: &Inputs) -> Result<Output, HarnessError> {
                 .map(|&c| usize::try_from(c).map_err(|_| harness("count too large")))
                 .collect::<Result<Vec<_>, _>>()?;
             let degree = usize::try_from(*degree).map_err(|_| harness("degree too large"))?;
-            // the traced skin is the plain one, bit for bit (tangency-labs/solidcraft#13632)
+            // the traced skin is the plain one, bit for bit (tangency-labs/gensolid#13632)
             traced_is_plain(&counts, &refs, degree, *cap_ends)?;
             match api::create_skin_primitive(&mut k, &counts, &refs, degree, *cap_ends) {
                 Ok(r) => {

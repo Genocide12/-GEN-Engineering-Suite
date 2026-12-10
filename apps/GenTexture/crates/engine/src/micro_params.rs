@@ -1,7 +1,7 @@
 //! The micro details controls `effect.add.generator` and `effect.set` take
 
 use serde_json::Value;
-use texturecraft_core::{Generator, GeneratorKind, MicroCurvatureType, MicroDetails, SectionParameters, WearParameters};
+use gentexture_core::{Generator, GeneratorKind, MicroCurvatureType, MicroDetails, SectionParameters, WearParameters};
 
 use crate::Result;
 use crate::commands::{bad, boolp, f32p, strp};

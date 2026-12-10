@@ -1838,7 +1838,7 @@ fn on_closed_seam(
 ///
 /// A `stop` within `100 * approx_tol` of `end` is where the trace reached `end`, and the answer
 /// is `None`, unless the caller found the trace stopped short of `end` at the seam
-/// (`short_of_end`, [`stops_short_at_seam`], solidcraft#27122). Then the rest is traced and
+/// (`short_of_end`, [`stops_short_at_seam`], gensolid#27122). Then the rest is traced and
 /// joined as above, however short it is.
 ///
 /// Not the #21416 case (#26203): a trace that never left the start, because the start lies on
@@ -1874,7 +1874,7 @@ fn on_across_closed_seam(
         return Ok(None);
     };
     let ivl = traced.natural_interval();
-    // a trace that stopped where it started has no piece to run on from (solidcraft#27122:
+    // a trace that stopped where it started has no piece to run on from (gensolid#27122:
     // short of a near end, only one that starts at the stop itself)
     let started_at = traced.evaluate_point(k, ivl.min())?.distance(stop);
     let from_start = if short_of_end {
@@ -1995,14 +1995,14 @@ fn crossed_seam(
     Ok((on1 != on2).then_some(crossed))
 }
 
-/// Not upstream (solidcore-native, solidcraft#27122): whether a trace of the intersection of
+/// Not upstream (solidcore-native, gensolid#27122): whether a trace of the intersection of
 /// `surfaces` that stopped at `stop` stopped there only because it reached the seam of one of
 /// them ([`crossed_seam`]), its domain's side, while `end` lies off that seam
 /// ([`on_closed_seam`], both within `tol`): the curve then has a piece still to run across the
 /// seam to `end`, however near `end` the seam passes. A trace stops at a closed surface's seam
 /// wherever the curve crosses it; that `end` lies within the trace's end allowance
 /// (`100 * tol`) of that point does not make it the curve's end (a round's end on a cone that
-/// crosses the cone's seam 0.0033 from the rail's end, solidcraft#27122, was taken whole and
+/// crosses the cone's seam 0.0033 from the rail's end, gensolid#27122, was taken whole and
 /// its edge stopped short of its vertex).
 ///
 /// `false` where `stop` is on no such seam or on both surfaces' seams, and where `end` is on
@@ -2041,7 +2041,7 @@ fn stops_short_at_seam(
     Ok(true)
 }
 
-/// Not upstream (solidcore-native, solidcraft#27122): whether `p` lies where a closed direction
+/// Not upstream (solidcore-native, gensolid#27122): whether `p` lies where a closed direction
 /// of `surface` over `domain` shrinks to one point (a cone's apex, a sphere's pole): the points
 /// of that direction's iso-line through `p` a quarter, half and three quarters round from `p`'s
 /// own all lie within `tol` of `p`. One of them farther than `tol` proves the iso-line is not
@@ -2052,7 +2052,7 @@ fn stops_short_at_seam(
 /// The kernel's whole-iso-line classifier (`eval::collapse`) reads the evaluator's surfaces
 /// (`eval::SurfaceEval`), not the kernel surfaces a trace runs on (procedural blends, offsets,
 /// revolutions): none of those converts to it here. A point wrongly answered a pole only keeps
-/// the trace the whole curve, as before solidcraft#27122 ([`stops_short_at_seam`]).
+/// the trace the whole curve, as before gensolid#27122 ([`stops_short_at_seam`]).
 ///
 /// # Errors
 /// Those of the closure tests, the drop (but its not finding the point) and the evaluations.
@@ -2610,7 +2610,7 @@ pub fn srf_srf_intersection_with_context(
                     let p2 = curve_3d.evaluate_point(k, trim_ivl.max())?;
                     let at_start = p1.distance(start_pnt) < 100.0 * approx_tol;
                     let near_end = p2.distance(end_pnt) < 100.0 * approx_tol;
-                    // Not upstream (solidcraft#27122): a trace that stopped on the seam of a
+                    // Not upstream (gensolid#27122): a trace that stopped on the seam of a
                     // closed surface the end does not lie on stopped at its domain's side, short
                     // of the end however near the end it stopped; it runs on across the seam
                     // below. Asked only of a trace that stopped more than `approx_tol` from the
@@ -4297,7 +4297,7 @@ impl FilletBrep {
                 }
             }
 
-            // SolidCraft change (the fork's 63c7962): a side edge
+            // GenSolid change (the fork's 63c7962): a side edge
             // split only by a seam ending on it (a cylinder's seam on its rim) continues
             // across that vertex: the rail that runs past the edge's far end ends on the next
             // edge, between the same two faces. Its end is looked for there, from that vertex
@@ -5094,7 +5094,7 @@ impl FilletBrep {
                     dropped.result_uv,
                     b.uv,
                 )?;
-                // Not the fork's (tangency-labs/solidcraft#21940): at a Join whose side seam ends
+                // Not the fork's (tangency-labs/gensolid#21940): at a Join whose side seam ends
                 // inside the band (`FilletCorner::seam_short_of_rails`, this foot's face: a
                 // sphere turned so that its seam runs from a closed rim's vertex into the face,
                 // ending at a pole short of the rails), the rails never cross the seam, and the
@@ -6539,7 +6539,7 @@ mod tests {
         assert!(!on_closed_seam(&k, &plane, &plane_domain, Some(on_circle(5.0)), tol).unwrap());
     }
 
-    /// solidcraft#27122: a trace of the plane z = 5 with the cylinder that stopped on the
+    /// gensolid#27122: a trace of the plane z = 5 with the cylinder that stopped on the
     /// cylinder's seam stopped short of an end off the seam, however near: 0.0013 along the
     /// circle, within the trace's end allowance of 100 times the tolerance. It reached an end on
     /// the seam (0.002 up the seam's line), and a stop off the seam is no stop at it. An end
@@ -6601,7 +6601,7 @@ mod tests {
         assert!(!stops_short_at_seam(&k, pole, by_pole, at_pole, tol).unwrap());
     }
 
-    /// solidcraft#27122 review: a closed iso-line that only crosses itself is no pole. The
+    /// gensolid#27122 review: a closed iso-line that only crosses itself is no pole. The
     /// figure eight of the cubic Bézier loops (0,0) (4,4) (4,-4) (0,0) to the right and
     /// (0,0) (-4,4) (-4,-4) (0,0) to the left, each split at its middle (de Casteljau: the
     /// tips (3,0) and (-3,0)), run from the right tip (u from 0 to 4, one piece per unit; the
@@ -6716,7 +6716,7 @@ mod tests {
         .unwrap()
     }
 
-    /// solidcraft#27122 end to end: the two-point trace of `traced_on_branch` stops at the
+    /// gensolid#27122 end to end: the two-point trace of `traced_on_branch` stops at the
     /// seam. An end past the seam within the trace's end allowance (100 times the tolerance
     /// 4e-5, 0.004) used to be taken as reached, and the curve ended short of it. Now the curve
     /// runs on across the seam to the end, for every gap from just over the tolerance (5e-5)

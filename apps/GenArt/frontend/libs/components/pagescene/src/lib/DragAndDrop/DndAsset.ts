@@ -18,7 +18,7 @@ import {
 } from "../actions";
 
 // Top-of-page Y exclusion for the host's TopBar — drops above this
-// pixel cutoff are rejected. Stable for the artcraft layout; if a
+// pixel cutoff are rejected. Stable for the genart layout; if a
 // future host needs a different value the dnd-asset would gain a
 // dropTop deps callback. Today it's a constant.
 const TOP_BAR_PX = 69;

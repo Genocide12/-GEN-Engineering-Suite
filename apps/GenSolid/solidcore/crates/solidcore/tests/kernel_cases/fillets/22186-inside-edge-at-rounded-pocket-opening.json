@@ -59,7 +59,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#22186"
+      "tangency-labs/gensolid#22186"
     ],
     "tolerance": {
       "abs_mm": 0.001
@@ -76,7 +76,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#22186"
+    "tangency-labs/gensolid#22186"
   ],
   "ungraded": [],
   "what": "A radius 2 mm along one concave edge of a 65 mm square pocket ending at the opening of a rounded 75 mm cube.",

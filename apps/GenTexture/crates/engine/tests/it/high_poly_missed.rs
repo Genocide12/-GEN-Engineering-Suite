@@ -1,5 +1,5 @@
-use texturecraft_engine::bake::{HIDDEN_HIGH_POLY_VERTEX, HighPolyReach, RayStart, VertexReach, high_poly_missed};
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::bake::{HIDDEN_HIGH_POLY_VERTEX, HighPolyReach, RayStart, VertexReach, high_poly_missed};
+use gentexture_engine::geom::glam::Vec3;
 
 fn vertex(height: f32) -> Option<VertexReach> {
     Some(VertexReach {

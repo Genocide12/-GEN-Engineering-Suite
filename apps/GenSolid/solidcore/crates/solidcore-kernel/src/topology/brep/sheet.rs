@@ -1017,7 +1017,7 @@ mod tests {
         m.edges.iter().find(|(o, _)| *o == e).unwrap().1
     }
 
-    /// tangency-labs/solidcraft#16634: a seam 5e-6 mm from the sheet's boundary, on a body with a
+    /// tangency-labs/gensolid#16634: a seam 5e-6 mm from the sheet's boundary, on a body with a
     /// 1e-6 tolerance, is not the boundary edge. It is gone, so the two faces it joined merge.
     #[test]
     fn a_seam_within_ten_tolerances_of_a_boundary_edge_is_gone_and_its_faces_merge() {

@@ -1,6 +1,6 @@
-# TextureCraft optimization results
+# GenTexture optimization results
 
-This local refactor targets paint history, UV geometry, baking, image import and GPU scene preparation. The reference is public main at `40f898b2438bb3560edc77484cedc5c46c346d3f`, including #971. TextureCraft #991 and craft-contrib #110 were still open when the branch was created. This pass follows their proposed testing guidance. It uses the existing Rust dependencies, wgpu, egui/eframe and craft-libs revision. [Reviewed plan](optimization-refactor.md)
+This local refactor targets paint history, UV geometry, baking, image import and GPU scene preparation. The reference is public main at `40f898b2438bb3560edc77484cedc5c46c346d3f`, including #971. GenTexture #991 and craft-contrib #110 were still open when the branch was created. This pass follows their proposed testing guidance. It uses the existing Rust dependencies, wgpu, egui/eframe and craft-libs revision. [Reviewed plan](optimization-refactor.md)
 
 ## What changed for users
 
@@ -16,7 +16,7 @@ This local refactor targets paint history, UV geometry, baking, image import and
 - The baker reuses strip UV storage, copies single-sample coverage in a contiguous pass and borrows the world-normal pixels while deriving curvature. Keeping both output maps now needs one instance of the world-normal buffer. [Baker](../../crates/bake/src/lib.rs)
 - Ordinary PNGs stream into the final RGBA float representation through the pinned codec. Storage grows as validated rows arrive. Adam7, animation and pre-image non-upright orientation metadata use the full-frame path. The checks cover integer rounding, transparent colours and cook limits. [Image import](../../crates/formats/src/image_res.rs) · [Upstream disposition](craft-libs-optimization.md)
 - GPU baking, path tracing and brush visibility share BVH packing. The baker checks depth on the geometry, checks the combined buffer sizes, then writes the final shader rows directly. Discrete Vulkan adapters use smaller allocation blocks. The previous policy left too little room in the RTX 3070’s host-visible heap for a 1 MiB upload. [GPU baking](../../crates/render/src/gpu_bake.rs) · [BVH packing](../../crates/render/src/gpu_trace.rs) · [Device policy](../../crates/render/src/gpu_memory.rs)
-- CLI subprocess and in-process tests share one integration binary and one scratch-directory helper. Each subprocess uses the same executable lookup, including nextest’s runtime remapping. [Harness](../../apps/texturecraft-cli/tests/it/main.rs) · [Real-process tests](../../apps/texturecraft-cli/tests/it/process.rs)
+- CLI subprocess and in-process tests share one integration binary and one scratch-directory helper. Each subprocess uses the same executable lookup, including nextest’s runtime remapping. [Harness](../../apps/gentexture-cli/tests/it/main.rs) · [Real-process tests](../../apps/gentexture-cli/tests/it/process.rs)
 - Moving-render, settled and layout-restart snapshots now capture the frame and its accessibility tree together. Settled captures still wait for material previews. [Snapshot harness](../../crates/ui-egui/tests/ui_snapshots.rs)
 - The export-window snapshot built a two-set session, expanded its project directly to 60 sets and rendered with two engine caches. The third set triggered an out-of-bounds panic on main and on the first refactor build. The fixture now calls the engine’s existing cache synchronization after populating the set list. [Export snapshot](../../crates/ui-egui/tests/ui_snapshots.rs) · [Cache synchronization](../../crates/engine/src/session.rs)
 - The separate restart snapshot retained both earlier renderers while creating the session that simulates an unreadable settings file. On the RTX 3070 its third device failed to map a bake buffer. The fixture releases the two completed sessions before starting the third and uses a private temporary directory for the settings fault. The rerun passed on that adapter, including the original persistent-warning and restored-layout assertions. Each of the five images has its control tree. [Restart fixture](../../crates/ui-egui/tests/ui_state_persistence.rs)
@@ -242,7 +242,7 @@ The repository’s opt-in `gpu_bake_speed` test also passed on the RTX 3070 at i
 
 ## Browser release size and startup
 
-Public main exceeded the 24 MiB Wasm gate with the pinned release fonts and all catalogs. Extra Binaryen size passes on the branch still exceeded the limit with the original WebAssembly feature set. The browser now preloads the existing icon font and material-preview studio image alongside the Wasm. The packaging command checks that both files match their sources. The browser validates their sizes and releases the HDR bytes after building the lighting data. [Browser startup](../../apps/texturecraft-web/src/web.rs) · [Packaging](../../packaging/web/package.sh)
+Public main exceeded the 24 MiB Wasm gate with the pinned release fonts and all catalogs. Extra Binaryen size passes on the branch still exceeded the limit with the original WebAssembly feature set. The browser now preloads the existing icon font and material-preview studio image alongside the Wasm. The packaging command checks that both files match their sources. The browser validates their sizes and releases the HDR bytes after building the lighting data. [Browser startup](../../apps/gentexture-web/src/web.rs) · [Packaging](../../packaging/web/package.sh)
 
 | Full-assets release | Main | Branch |
 | --- | ---: | ---: |
@@ -321,9 +321,9 @@ The subsequent pass measured on-device lighting preparation. Material-program co
 | GPU traversal | Moved the depth and cycle case with its implementation. Retained multi-map CPU comparisons and secondary-ray filter tests to catch wrong offsets or lost per-triangle metadata. [Depth test](../../crates/geom/src/bvh.rs) · [GPU agreement tests](../../crates/render/src/gpu_bake.rs) |
 | CPU ray intersection | Added a captured shared-edge ray from the generated closed ball. Main misses its first exit. The regression checks that the CPU finds the nearby surface, and the full seven-map bake checks the effect on normalized thickness. [Ray regression](../../crates/geom/src/bvh.rs) |
 | PNG import | Added first-frame APNG coverage with hidden colour in a transparent pixel. Retained the exhaustive Gray16 round trip, ordinary RGB precision tests and cook-budget checks. [Resource decode tests](../../crates/formats/src/image_res.rs) |
-| CLI process boundary | Moved all nine tests as a group. They check exit status, UV inspection, bake, batch, export, real output files, explicit CPU tracing and GPU unavailability. [CLI process tests](../../apps/texturecraft-cli/tests/it/process.rs) |
+| CLI process boundary | Moved all nine tests as a group. They check exit status, UV inspection, bake, batch, export, real output files, explicit CPU tracing and GPU unavailability. [CLI process tests](../../apps/gentexture-cli/tests/it/process.rs) |
 
-The four tests singled out in the original audit each protect a distinct behavior. The compositor’s equality checks cover individual tiles, partially warm and fully warm caches, and edits above and below the cached region. The resize test rejects output from an old project and checks the replacement document and undo state. The CLI tests distinguish invalid `open` and `save` fields from a valid batch that creates a project. The renderer’s allocation-refusal test checks that the old set releases its cached GPU inputs and the requested set finishes on the retry. All four remain in the test gate. [Compositor](../../crates/compose/tests/it/cache_and_instances.rs) · [Resize](../../crates/engine/tests/session.rs) · [Batch](../../apps/texturecraft-cli/tests/it/process.rs) · [GPU retry](../../crates/render/src/renderer.rs)
+The four tests singled out in the original audit each protect a distinct behavior. The compositor’s equality checks cover individual tiles, partially warm and fully warm caches, and edits above and below the cached region. The resize test rejects output from an old project and checks the replacement document and undo state. The CLI tests distinguish invalid `open` and `save` fields from a valid batch that creates a project. The renderer’s allocation-refusal test checks that the old set releases its cached GPU inputs and the requested set finishes on the retry. All four remain in the test gate. [Compositor](../../crates/compose/tests/it/cache_and_instances.rs) · [Resize](../../crates/engine/tests/session.rs) · [Batch](../../apps/gentexture-cli/tests/it/process.rs) · [GPU retry](../../crates/render/src/renderer.rs)
 
 ## Verification
 
@@ -341,7 +341,7 @@ The physical GPU timings in this report cover one NVIDIA architecture under Linu
 
 ### macOS verification on Apple M5 Max
 
-A contributor tested TextureCraft 0.6.1 at `42b4e84f` on an Apple M5 Max Mac Studio running macOS 27.3 (26C5047e) with Metal 4. They built the arm64 package locally in release mode with LTO disabled, verified its ad-hoc signature, and installed and launched the application. [Original hardware report](https://github.com/storytold/texturecraft/pull/1000#issuecomment-7451269346)
+A contributor tested GenTexture 0.6.1 at `42b4e84f` on an Apple M5 Max Mac Studio running macOS 27.3 (26C5047e) with Metal 4. They built the arm64 package locally in release mode with LTO disabled, verified its ad-hoc signature, and installed and launched the application. [Original hardware report](https://github.com/storytold/texturecraft/pull/1000#issuecomment-7451269346)
 
 | Check | Result on the Mac |
 | --- | --- |
@@ -357,7 +357,7 @@ With RTX 3070 Vulkan selected, the six live cases, the packed UV brush case and 
 For the hardware retest, run the six live compositor cases on the updated PR revision on the same Mac. Record the commit, adapter, pass/fail counts, any GPU skips and the first compiler error if one remains.
 
 ```sh
-WGPU_BACKEND=metal CARGO_PROFILE_RELEASE_LTO=false cargo test --release --locked -p texturecraft-render --lib '::tests::a_live_' -- --test-threads=1 --nocapture
+WGPU_BACKEND=metal CARGO_PROFILE_RELEASE_LTO=false cargo test --release --locked -p gentexture-render --lib '::tests::a_live_' -- --test-threads=1 --nocapture
 ```
 
 Live compositor parity on this Metal configuration awaits that run. The low-memory replay still needs cold-open, mid-upload set-switch and preview-recovery results. Paired performance benchmarks and manual pen and screen-reader checks also remain open. [Desktop replay](windows.md#low-memory-desktop-replay-on-dx12-and-metal)

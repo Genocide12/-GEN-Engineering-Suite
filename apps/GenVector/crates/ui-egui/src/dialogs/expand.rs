@@ -14,9 +14,9 @@ use craft::ui::contract::{Bind, SaveKey};
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::memory::Lifetime;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::expand::{DEFAULT_STEPS, MAX_STEPS};
+use genvector_engine::cmd::expand::{DEFAULT_STEPS, MAX_STEPS};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of Expand.
 pub const KIND: &str = "expand";
@@ -25,7 +25,7 @@ const CMD: &str = "object.expand";
 const OPENING_DRAWING: &str = "__openingDrawing";
 
 /// Where the choices OK expanded with are kept for the rest of the app's run.
-const REMEMBER: SaveKey = SaveKey::new("vectorcraft.dialog.expand");
+const REMEMBER: SaveKey = SaveKey::new("genvector.dialog.expand");
 
 /// The options and their checkbox labels.
 const OPTIONS: [(&str, &str); 3] = [("object", "Object"), ("fill", "Fill"), ("stroke", "Stroke")];
@@ -53,10 +53,10 @@ impl ExpandInfo {
     /// The info for the selection; a selection with appearance attributes refuses with
     /// [`appearance_first`], and one with nothing for any option, or an object selected in a dynamic symbol
     /// instance's art, with `object.expand`'s own reason.
-    fn read(app: &mut VectorcraftApp) -> Result<Self, String> {
+    fn read(app: &mut GenVectorApp) -> Result<Self, String> {
         // `object.expand.info` reads the whole instance for an object selected in its art, which `object.expand`
         // refuses.
-        if let Some(why) = vectorcraft_engine::cmd::expand::selection_refused(&app.session) {
+        if let Some(why) = genvector_engine::cmd::expand::selection_refused(&app.session) {
             return Err(why);
         }
         let info = app.session.execute("object.expand.info", &json!({})).map_err(|e| e.to_string())?;
@@ -65,7 +65,7 @@ impl ExpandInfo {
         }
         let flag = |v: &Value| *v == json!(true);
         if !OPTIONS.iter().any(|(key, _)| flag(&info[*key])) {
-            return Err(vectorcraft_engine::cmd::expand::NOTHING_TO_EXPAND.into());
+            return Err(genvector_engine::cmd::expand::NOTHING_TO_EXPAND.into());
         }
         let art = &info["symbolArt"];
         Ok(ExpandInfo {
@@ -153,7 +153,7 @@ fn rows() -> Vec<Param> {
 
 /// The dialog for a selection with `info`, on the choices OK last expanded with in this run of the app or
 /// every option on before that.
-fn dialog(app: &VectorcraftApp, info: ExpandInfo) -> Result<HostedParamDialog, String> {
+fn dialog(app: &GenVectorApp, info: ExpandInfo) -> Result<HostedParamDialog, String> {
     let ctx = app.ui_ctx.as_ref().ok_or("no window")?;
     let active = app.session.active().ok_or("no document open")?;
     let mut fields = DialogFields::new();
@@ -166,7 +166,7 @@ fn dialog(app: &VectorcraftApp, info: ExpandInfo) -> Result<HostedParamDialog, S
 }
 
 /// Shows `dialog`; its OK expands.
-fn show(app: &mut VectorcraftApp, dialog: HostedParamDialog) -> Result<Value, String> {
+fn show(app: &mut GenVectorApp, dialog: HostedParamDialog) -> Result<Value, String> {
     crate::dialogs::host::open_held(app, dialog, |app, result: &ParamResult| {
         let Some(FieldValue::Json(opening)) = result.fields.get(OPENING_DRAWING) else {
             return Err(tl!("Return to the original drawing to expand the artwork").into());
@@ -189,7 +189,7 @@ fn show(app: &mut VectorcraftApp, dialog: HostedParamDialog) -> Result<Value, St
 /// every option on (as `object.expand {}` does) before that. A selection with appearance attributes
 /// (effects, several fills or strokes…) refuses with [`appearance_first`], and one with nothing any
 /// option expands with `object.expand`'s own reason: the menu item is dimmed for both.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let info = ExpandInfo::read(app)?;
     let d = dialog(app, info)?;
     show(app, d)
@@ -200,7 +200,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// OK in the dialog opened on them would. When none of those choices has something to expand in the
 /// selection, the dialog opens on them instead, and nothing changes. A selection with appearance
 /// attributes refuses with [`appearance_first`], as [`open`] does.
-pub fn expand_now(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn expand_now(app: &mut GenVectorApp) -> Result<Value, String> {
     let info = ExpandInfo::read(app)?;
     let d = dialog(app, info)?;
     let fields = d.fields();
@@ -223,7 +223,7 @@ fn params(fields: &DialogFields) -> Value {
 
 /// OK: expand, and keep the choices once the expansion succeeded; a failure keeps the dialog open with
 /// the reason.
-fn ok(app: &mut VectorcraftApp, result: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut GenVectorApp, result: &ParamResult) -> Result<(), String> {
     app.run(CMD, params(&result.fields))?;
     if let Some(ctx) = &app.ui_ctx {
         result.remember(ctx);
@@ -235,11 +235,11 @@ fn ok(app: &mut VectorcraftApp, result: &ParamResult) -> Result<(), String> {
 mod tests {
     use super::*;
     use craft::ui::dialog::{DialogHost, DialogId, HeldOk, StackDialog as _, dialog_id};
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::NodeKind;
+    use genvector_engine::Session;
+    use genvector_engine::doc::NodeKind;
 
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> GenVectorApp {
+        crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()))
     }
 
     #[test]
@@ -267,7 +267,7 @@ mod tests {
         let state = app.session.active().unwrap();
         let node = state.doc.node(state.selection.objects[0]).unwrap();
         assert!(matches!(node.kind, NodeKind::Path { .. }), "the object remains one path");
-        assert!(matches!(node.appearance.fill_paint(), vectorcraft_color::Paint::Gradient(_)), "unticked Fill keeps its gradient");
+        assert!(matches!(node.appearance.fill_paint(), genvector_color::Paint::Gradient(_)), "unticked Fill keeps its gradient");
         assert!(!node.appearance.stroke_paint().is_none(), "unticked Stroke keeps its stroke");
         assert_eq!(state.history.undo.len(), undo + 1);
     }
@@ -313,11 +313,11 @@ mod tests {
         assert_eq!(panel.app().session.active().unwrap().doc, original);
     }
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &GenVectorApp) -> egui::Context {
         app.ui_ctx.clone().expect("the test context")
     }
 
-    fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+    fn host<R>(app: &GenVectorApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
         app.dialogs().expect("a window").with(f)
     }
 
@@ -325,23 +325,23 @@ mod tests {
         dialog_id(KIND)
     }
 
-    fn is_open(app: &VectorcraftApp) -> bool {
+    fn is_open(app: &GenVectorApp) -> bool {
         host(app, |h| h.get_by_id::<HostedParamDialog>(id()).is_some())
     }
 
     /// The values the open Expand dialog shows.
-    fn fields(app: &VectorcraftApp) -> DialogFields {
+    fn fields(app: &GenVectorApp) -> DialogFields {
         host(app, |h| h.get_by_id::<HostedParamDialog>(id()).map(|d| d.fields().clone())).expect("the Expand dialog")
     }
 
     /// The open dialog's `field` set as its row would.
-    fn set(app: &VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set(app: &GenVectorApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = ctx(app);
         host(app, |h| h.set_json_field(&ctx, id(), field, value))
     }
 
     /// OK as a click: the answer waits for the pump, which runs the expansion and answers it.
-    fn press_ok(app: &mut VectorcraftApp) -> Option<HeldOk> {
+    fn press_ok(app: &mut GenVectorApp) -> Option<HeldOk> {
         let ctx = ctx(app);
         host(app, |h| h.confirm_by_id(&ctx, id()));
         crate::dialogs::host::pump(app, &ctx);
@@ -349,13 +349,13 @@ mod tests {
     }
 
     /// Takes the dialog off the host, as the pass that closes an accepted one does: a trial draws no pass.
-    fn close(app: &VectorcraftApp) {
+    fn close(app: &GenVectorApp) {
         let ctx = ctx(app);
         host(app, |h| h.cancel_by_id(&ctx, id()));
     }
 
     /// OK that the expansion accepts, and the dialog closing.
-    fn ok_and_close(app: &mut VectorcraftApp) {
+    fn ok_and_close(app: &mut GenVectorApp) {
         assert!(matches!(press_ok(app), Some(HeldOk::Accepted)), "OK expands");
         close(app);
     }
@@ -439,7 +439,7 @@ mod tests {
     }
 
     /// A line with a stroke and a Zig Zag effect is selected (#3089).
-    fn zig_zag_line(app: &mut VectorcraftApp) {
+    fn zig_zag_line(app: &mut GenVectorApp) {
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("path.create", json!({"d": "M 20 100 L 180 100"})).unwrap();
         app.run("paint.setFill", json!({"none": true})).unwrap();
@@ -485,14 +485,14 @@ mod tests {
     }
 
     /// The id of the one selected object.
-    fn selected(app: &VectorcraftApp) -> u64 {
+    fn selected(app: &GenVectorApp) -> u64 {
         let st = app.session.doc().unwrap();
         assert_eq!(st.selection.objects.len(), 1, "one object is selected");
         st.selection.objects[0].0
     }
 
     /// A closed path with a solid fill and no stroke is selected: none of Expand's options has anything to expand.
-    fn plain_path(app: &mut VectorcraftApp) -> u64 {
+    fn plain_path(app: &mut GenVectorApp) -> u64 {
         app.run("path.create", json!({"d": "M 20 20 L 120 20 L 120 80 Z"})).unwrap();
         app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
         app.run("paint.setStroke", json!({"none": true})).unwrap();
@@ -504,7 +504,7 @@ mod tests {
     /// disabled (#11253).
     #[test]
     fn expand_is_dimmed_when_the_selection_has_nothing_to_expand() {
-        use vectorcraft_engine::cmd::expand::NOTHING_TO_EXPAND;
+        use genvector_engine::cmd::expand::NOTHING_TO_EXPAND;
         let mut app = app();
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 100, "height": 60})).unwrap();
@@ -552,7 +552,7 @@ mod tests {
     /// "nothing to expand", and the dialog does not open for it; the whole instance selected keeps Expand… available.
     #[test]
     fn expand_gives_the_symbol_part_refusal_for_an_object_selected_in_an_instance() {
-        use vectorcraft_engine::cmd::expand::NOTHING_TO_EXPAND;
+        use genvector_engine::cmd::expand::NOTHING_TO_EXPAND;
         let mut app = app();
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 100, "height": 60})).unwrap();
@@ -588,7 +588,7 @@ mod tests {
         let mut app = app();
         gradient_rectangle(&mut app);
         app.run("ui.expandDialog", json!({})).unwrap();
-        let listed = |app: &VectorcraftApp| {
+        let listed = |app: &GenVectorApp| {
             let top = crate::control::inspect(app, &ctx(app))["dialogs"].as_array().and_then(|d| d.last().cloned()).expect("Expand is listed");
             top["fields"].clone()
         };
@@ -613,7 +613,7 @@ mod tests {
     }
 
     /// A rectangle with a linear gradient fill and no stroke is selected.
-    fn gradient_rectangle(app: &mut VectorcraftApp) {
+    fn gradient_rectangle(app: &mut GenVectorApp) {
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 100, "height": 60})).unwrap();
         app.run("paint.setFill", json!({"gradient": {"kind": "linear"}})).unwrap();
@@ -621,14 +621,14 @@ mod tests {
     }
 
     /// Object › Expand… with Alt held or not: the Alt entry runs `ui.expandDialog` with `immediate`.
-    fn choose_expand(app: &mut VectorcraftApp, alt: bool) {
+    fn choose_expand(app: &mut GenVectorApp, alt: bool) {
         let params = if alt { json!({"immediate": true}) } else { json!({}) };
         app.run("ui.expandDialog", params).unwrap();
     }
 
     /// Whether the selected object is a clip group holding a gradient mesh (Expand Gradient To ›
     /// Gradient Mesh) rather than solid objects; a stroke left as it was is grouped beside that clip group.
-    fn expanded_to_a_mesh(app: &VectorcraftApp) -> bool {
+    fn expanded_to_a_mesh(app: &GenVectorApp) -> bool {
         let st = app.session.doc().unwrap();
         let mut g = st.doc.node(st.selection.objects[0]).unwrap();
         if let NodeKind::Group { children, clip: false } = &g.kind
@@ -758,10 +758,10 @@ mod tests {
         let mut app = app();
         gradient_rectangle(&mut app);
         let rectangle = app.session.active().unwrap().selection.objects[0];
-        let dir = vectorcraft_testkit::TempDir::new("expand-revert");
+        let dir = genvector_testkit::TempDir::new("expand-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.genvector")})).unwrap();
         app.run("object.move", json!({"dx": 10, "dy": 0})).unwrap();
         open(&mut app).unwrap();
         set(&app, "gradient", json!("mesh")).unwrap();

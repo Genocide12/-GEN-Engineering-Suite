@@ -3,8 +3,8 @@
 //! object as a renderer that makes its path again does.
 
 use craft_geom::{Anchor, PathData, Point, SubPath, Vec2};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeLayer};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, AppearanceItem, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeLayer};
 
 use crate::*;
 

@@ -5,7 +5,7 @@
 use egui::Modifiers;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use crate::tools::brush_refusal::brush_refusal_alert_tests::{alerts, app, steps, stroke};
@@ -17,7 +17,7 @@ const MESSAGE: &str = if cfg!(target_os = "macos") {
 };
 
 /// The active layer's pixels.
-fn pixels(app: &PhotocraftApp) -> Vec<f32> {
+fn pixels(app: &GenPhotoApp) -> Vec<f32> {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().read_region(st.doc.bounds())
 }
@@ -71,7 +71,7 @@ fn the_healing_brush_keeps_its_status_line() {
 /// says why and keeps the source it had, for both tools, instead of reporting a source set.
 #[test]
 fn a_refused_source_point_is_reported_and_keeps_the_old_source() {
-    use photocraft_engine::presets::PresetsExt;
+    use genphoto_engine::presets::PresetsExt;
     for tool in [Tool::CloneStamp, Tool::Healing] {
         let mut app = app(tool);
         crate::retouch_ui::set_source(&mut app, 10.0, 10.0);

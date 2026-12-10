@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use texturecraft_texel::TILE;
+use gentexture_texel::TILE;
 
 use super::CompositeRegion;
 use super::gpu_compositor::upload_composite_buffer;

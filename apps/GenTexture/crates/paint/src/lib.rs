@@ -1,4 +1,4 @@
-//! # texturecraft-paint
+//! # gentexture-paint
 //!
 //! The brush engine. A [`Stroke`] turns pointer samples into world-space [`Stamp`]s (picking,
 //! lazy mouse, spacing along the surface, jitter, symmetry); [`raster::rasterize`] accumulates

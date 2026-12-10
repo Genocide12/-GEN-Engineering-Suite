@@ -1,5 +1,5 @@
 //! The record's B-rep and the kernel's, both ways ([`solidcore_convert::brep`]). These are the
-//! tests of the conversion that SolidCraft's flat-array hop had (crates/smlib `import/tests.rs`,
+//! tests of the conversion that GenSolid's flat-array hop had (crates/smlib `import/tests.rs`,
 //! `export/tests.rs`, `core/convert_tests.rs`), on the direct conversion.
 
 #![allow(
@@ -1781,7 +1781,7 @@ fn an_implicit_offset_wall_goes_round_as_its_certified_net() {
         let (again, _) = to_record(&mut k, &mut back).unwrap_or_else(|e| panic!("d = {d}: {e}"));
         // the faces' surfaces, definitions and nets, bit for bit: the part this change is about.
         // The edges' fitted pcurves are the kernel's own trims and move by rounding on a second
-        // write (SolidCraft #21927: a record that does not settle on a second write); that is
+        // write (GenSolid #21927: a record that does not settle on a second write); that is
         // outside the offset definition and is not compared here.
         let faces = |r: &solidcore_record::brep::Brep| {
             r.faces

@@ -9,10 +9,10 @@ def main() -> int:
     here = Path(__file__).resolve().parent
     suite = unittest.TestSuite()
     for name, relative in (
-        ("filmcraft_archive_suite", "nightly-archive-tests.py"),
-        ("filmcraft_plist_suite", "macos/nightly_plist_tests.py"),
-        ("filmcraft_release_dispatch_suite", "nightly-release-tests.py"),
-        ("filmcraft_mac_sign_suite", "macos/nightly_sign_tests.py"),
+        ("genfilm_archive_suite", "nightly-archive-tests.py"),
+        ("genfilm_plist_suite", "macos/nightly_plist_tests.py"),
+        ("genfilm_release_dispatch_suite", "nightly-release-tests.py"),
+        ("genfilm_mac_sign_suite", "macos/nightly_sign_tests.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, here / relative)
         module = importlib.util.module_from_spec(spec)

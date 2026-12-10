@@ -4,9 +4,9 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::Channel;
+use gentexture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef};
+use gentexture_ui_egui::GenTextureApp;
 
 const TEMPLATE: &str = "Packed test";
 
@@ -14,16 +14,16 @@ mod library;
 
 use library::Library;
 
-fn harness() -> (Harness<'static, TextureCraftApp>, Library) {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> (Harness<'static, GenTextureApp>, Library) {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
 
     // The user's template library is a folder; use a temporary one, not the real one
-    let dir = std::env::temp_dir().join(format!("texturecraft-template-invert-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-template-invert-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     h.state_mut().session.load_export_presets(dir.clone());
     h.run_steps(4);
@@ -31,7 +31,7 @@ fn harness() -> (Harness<'static, TextureCraftApp>, Library) {
 }
 
 /// Right-click the swatch `swatch` and click the Invert of its menu (the properties panel has Invert controls of its own)
-fn toggle_invert(h: &mut Harness<'_, TextureCraftApp>, swatch: &str) {
+fn toggle_invert(h: &mut Harness<'_, GenTextureApp>, swatch: &str) {
     let node = h.get_all_by_label(swatch).next().unwrap_or_else(|| panic!("no {swatch} swatch"));
     let at = node.rect().center();
     node.click_secondary();
@@ -66,7 +66,7 @@ fn invert_toggle_changes_the_saved_template() {
     app.ui.windows.export = true;
     h.run_steps(4);
 
-    let saved = |h: &Harness<'_, TextureCraftApp>| h.state().session.export_preset(TEMPLATE).unwrap().maps[0].inverted.clone();
+    let saved = |h: &Harness<'_, GenTextureApp>| h.state().session.export_preset(TEMPLATE).unwrap().maps[0].inverted.clone();
     assert!(saved(&h).is_empty());
 
     // Three maps in R, G and B: one swatch per channel

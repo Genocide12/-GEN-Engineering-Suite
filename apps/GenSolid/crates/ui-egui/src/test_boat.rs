@@ -10,15 +10,15 @@
 //! the zoom direction all show. Pan and zoom are held so the boat never leaves its box.
 
 use cad_geom::det::DetMath;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::geom::prelude::*;
 use std::sync::OnceLock;
 
 use cad_values::Vec3;
 use egui::{Pos2, Rect, pos2};
-use solidcraft_viewport::Camera;
+use gensolid_viewport::Camera;
 
 use crate::space_mouse::DeviceMotion;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 const DATA: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/package-inputs/assets/models/test_boat.bin"));
 

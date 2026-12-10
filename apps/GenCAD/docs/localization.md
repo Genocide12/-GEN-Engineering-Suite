@@ -200,9 +200,9 @@ egui's bundled faces have no Hebrew letters. Desktop builds search for an instal
 ## Adding translations
 
 The implementation follows the display-time catalog pattern used by
-[VectorCraft #205](https://github.com/storytold/vectorcraft/pull/205),
-[PdfCraft #106](https://github.com/storytold/pdfcraft/pull/106), and
-[FilmCraft #238](https://github.com/storytold/filmcraft/pull/238). Its code is local to GenCAD.
+[GenVector #205](https://github.com/storytold/vectorcraft/pull/205),
+[GenPDF #106](https://github.com/storytold/pdfcraft/pull/106), and
+[GenFilm #238](https://github.com/storytold/filmcraft/pull/238). Its code is local to GenCAD.
 
 - `crates/ui-egui/src/i18n/*.tsv` are UTF-8 with three tab-separated columns:
   `context`, `English source`, and `translation`. Ordinary labels have an empty context.

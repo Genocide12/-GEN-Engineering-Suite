@@ -1,6 +1,6 @@
-//! The plan evaluator's glue in SolidCraft's values: solidcore-tess's evaluator forms and B-spline
+//! The plan evaluator's glue in GenSolid's values: solidcore-tess's evaluator forms and B-spline
 //! limits, and its vectors, jets and partials converted to `cad_values` (moved from
-//! solidcraft-geom's `tess` module, docs/design/kernel-layer.md §12 step 6; geom re-exports it
+//! gensolid-geom's `tess` module, docs/design/kernel-layer.md §12 step 6; geom re-exports it
 //! under its old path).
 /// The display plan as the application holds it: plain data
 /// ([`cad_mesh::TessPlan`]), evaluated by solidcore-tess ([`EvaluateMesh`]).
@@ -56,22 +56,22 @@ impl SurfaceJet {
     }
 }
 
-/// A vector of SolidCraft's as the kernel's.
+/// A vector of GenSolid's as the kernel's.
 pub fn to_kernel(v: Vec3) -> solidcore_tess::eval::Vec3 {
     solidcore_tess::eval::Vec3::new(v.x, v.y, v.z)
 }
 
-/// A vector of the kernel's as SolidCraft's.
+/// A vector of the kernel's as GenSolid's.
 pub fn from_kernel(v: solidcore_tess::eval::Vec3) -> Vec3 {
     Vec3::new(v.x, v.y, v.z)
 }
 
-/// A point and two derivatives of the kernel's as SolidCraft's.
+/// A point and two derivatives of the kernel's as GenSolid's.
 pub fn from_kernel3((a, b, c): (solidcore_tess::eval::Vec3, solidcore_tess::eval::Vec3, solidcore_tess::eval::Vec3)) -> (Vec3, Vec3, Vec3) {
     (from_kernel(a), from_kernel(b), from_kernel(c))
 }
 
-/// The kernel's partial derivatives ([`solidcore_tess::eval::partials`]) in SolidCraft's
+/// The kernel's partial derivatives ([`solidcore_tess::eval::partials`]) in GenSolid's
 /// vectors.
 pub mod partials {
     use cad_values::Vec3;
@@ -93,15 +93,15 @@ pub mod partials {
         Some(d)
     }
 
-    /// The kernel's table in SolidCraft's vectors.
+    /// The kernel's table in GenSolid's vectors.
     pub fn from_kernel(d: solidcore_tess::eval::partials::Partials) -> Partials {
         d.map(|row| row.map(super::from_kernel))
     }
 }
 
-/// A plan evaluated into SolidCraft's `Mesh`.
+/// A plan evaluated into GenSolid's `Mesh`.
 pub trait EvaluateMesh {
-    /// The plan's mesh ([`solidcore_tess::TessPlan::evaluate`]), as SolidCraft's mesh.
+    /// The plan's mesh ([`solidcore_tess::TessPlan::evaluate`]), as GenSolid's mesh.
     fn evaluate_mesh(&self) -> solidcore_tess::Mesh;
 }
 

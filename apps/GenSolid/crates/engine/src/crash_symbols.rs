@@ -4,7 +4,7 @@
 //! a symbol index instead, written by `cargo xtask symbols` (`xtask/src/symbols.rs`) from the
 //! unstripped executable: every function as `<address> <mangled name>`, about 6 MB per
 //! architecture. It sits beside the app on Windows, in `Contents/Resources` in the macOS app
-//! bundle, and in `usr/lib/solidcraft` (Linux, the AppImage too) or `share/solidcraft` (FreeBSD)
+//! bundle, and in `usr/lib/gensolid` (Linux, the AppImage too) or `share/gensolid` (FreeBSD)
 //! next to `/usr/bin`. This module turns the frames `backtrace` captures into names with it, so
 //! `report.json`'s `backtrace` still names functions.
 //!
@@ -50,8 +50,8 @@ impl Index {
         let mut text = String::new();
         flate2::read::GzDecoder::new(reader).take(MAX_TEXT).read_to_string(&mut text).map_err(|e| format!("symbol index: {e}"))?;
         let mut lines = text.lines();
-        if lines.next() != Some("solidcraft-symbols 1") {
-            return Err("symbol index: not a solidcraft-symbols 1 file".into());
+        if lines.next() != Some("gensolid-symbols 1") {
+            return Err("symbol index: not a gensolid-symbols 1 file".into());
         }
         let arch = lines.next().and_then(|line| line.strip_prefix("arch ")).ok_or("symbol index: no architecture")?;
         if arch != std::env::consts::ARCH {
@@ -103,22 +103,22 @@ fn hex(value: &str) -> Result<u64, String> {
 }
 
 /// The index beside the executable, in the layout this package uses: beside the app (Windows,
-/// portable trees), `../Resources` (the macOS app bundle), `../lib/solidcraft` (Linux packages and
-/// the AppImage) and `../share/solidcraft` (FreeBSD).
+/// portable trees), `../Resources` (the macOS app bundle), `../lib/gensolid` (Linux packages and
+/// the AppImage) and `../share/gensolid` (FreeBSD).
 fn index_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
     let dir = exe.parent()?;
-    let arch = format!("SolidCraft-{}.sym.gz", std::env::consts::ARCH);
-    let mut candidates = vec![dir.join(&arch), dir.join("SolidCraft.sym.gz")];
+    let arch = format!("GenSolid-{}.sym.gz", std::env::consts::ARCH);
+    let mut candidates = vec![dir.join(&arch), dir.join("GenSolid.sym.gz")];
     for folder in ["lib", "share"] {
-        let at = dir.join("..").join(folder).join("solidcraft");
+        let at = dir.join("..").join(folder).join("gensolid");
         candidates.push(at.join(&arch));
-        candidates.push(at.join("SolidCraft.sym.gz"));
+        candidates.push(at.join("GenSolid.sym.gz"));
     }
     let resources = dir.join("..").join("Resources");
     candidates.push(resources.join(&arch));
-    candidates.push(resources.join("SolidCraft.sym.gz"));
+    candidates.push(resources.join("GenSolid.sym.gz"));
     candidates.into_iter().find(|candidate| candidate.is_file())
 }
 
@@ -188,7 +188,7 @@ mod tests {
     }
 
     fn parsed(entries: &str) -> Index {
-        let text = format!("solidcraft-symbols 1\narch {}\nanchor 0x10\ntext 0x100000\n{entries}", std::env::consts::ARCH);
+        let text = format!("gensolid-symbols 1\narch {}\nanchor 0x10\ntext 0x100000\n{entries}", std::env::consts::ARCH);
         Index::parse(gzipped(&text).as_slice()).expect("parses")
     }
 
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn an_index_for_another_architecture_is_not_used() {
-        let text = "solidcraft-symbols 1\narch not-this-one\nanchor 0x0\ntext 0x0\n0000000000000010 _ZN3x3foo\n";
+        let text = "gensolid-symbols 1\narch not-this-one\nanchor 0x0\ntext 0x0\n0000000000000010 _ZN3x3foo\n";
         let error = Index::parse(gzipped(text).as_slice()).err().expect("refused");
         assert!(error.contains("not-this-one"), "{error}");
     }
@@ -213,14 +213,14 @@ mod tests {
     fn a_file_that_is_not_an_index_is_refused() {
         assert!(Index::parse(gzipped("hello\n").as_slice()).err().is_some());
         assert!(Index::parse(b"not gzip".as_slice()).err().is_some());
-        let unsorted = format!("solidcraft-symbols 1\narch {}\nanchor 0x0\ntext 0x0\n20 _ZN3x3b\n10 _ZN3x3a\n", std::env::consts::ARCH);
+        let unsorted = format!("gensolid-symbols 1\narch {}\nanchor 0x0\ntext 0x0\n20 _ZN3x3b\n10 _ZN3x3a\n", std::env::consts::ARCH);
         assert!(Index::parse(gzipped(&unsorted).as_slice()).err().expect("refused").contains("sorted"));
     }
 
     #[test]
     fn the_text_range_and_return_addresses_name_the_right_function() {
         let text = format!(
-            "solidcraft-symbols 1\narch {}\nanchor 0x0\ntext 0x1100\n0000000000001000 _ZN3x4first\n00000000000010f0 _ZN3x4last\n",
+            "gensolid-symbols 1\narch {}\nanchor 0x0\ntext 0x1100\n0000000000001000 _ZN3x4first\n00000000000010f0 _ZN3x4last\n",
             std::env::consts::ARCH
         );
         let index = Index::parse(gzipped(&text).as_slice()).expect("parses");
@@ -258,11 +258,11 @@ mod tests {
             let at = capture as *const () as usize;
             // Pretend the image is loaded 4 KiB below this function's address.
             let base = at.checked_sub(0x1000)?;
-            let name = "solidcraft_crash_symbols_test";
+            let name = "gensolid_crash_symbols_test";
             let index = Index { names: name.into(), entries: vec![(0x1000, 0, name.len() as u32)], anchor: 0, text_end: 1 << 30 };
             symbolize_at(&index, base)
         }
         let Some(frames) = capture() else { return };
-        assert!(frames.iter().any(|frame| frame == "solidcraft_crash_symbols_test"), "{frames:?}");
+        assert!(frames.iter().any(|frame| frame == "gensolid_crash_symbols_test"), "{frames:?}");
     }
 }

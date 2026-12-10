@@ -2,7 +2,7 @@
 
 use egui::{Align2, CornerRadius, FontId, Id, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as ic;
-use texturecraft_engine::bake::{BakeHighState, BakeLogHigh};
+use gentexture_engine::bake::{BakeHighState, BakeLogHigh};
 
 use super::{GLYPH_CENTER, GLYPH_SIZE, HOVER_INSET, NAME_LEFT, NAME_SIZE, ROW_HEIGHT};
 use crate::i18n::{tr, trf};

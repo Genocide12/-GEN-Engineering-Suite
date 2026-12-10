@@ -223,7 +223,7 @@
     "extrude"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the arm's body copied into the base's component",
   "why_not": []

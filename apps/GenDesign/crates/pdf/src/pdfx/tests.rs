@@ -2,24 +2,24 @@ use craft_pdf::write::backend as krilla;
 use std::sync::Arc;
 
 use craft_pdf::syntax::object::{Name, Object};
-use designcraft_color::{Color, Swatch};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Asset, AssetId, Content, Document, Fill, Fitting, Graphic, Item, ItemId, Shape, SpreadRef};
-use designcraft_geom::{Affine, Rect};
+use gendesign_color::{Color, Swatch};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Asset, AssetId, Content, Document, Fill, Fitting, Graphic, Item, ItemId, Shape, SpreadRef};
+use gendesign_geom::{Affine, Rect};
 use image::{ExtendedColorType, ImageEncoder};
 
 use crate::{ExportReport, PdfOptions, Standard, check_pdfx4, export_pdf_with_report};
 
 pub(super) fn place(d: &mut Document, name: &str, data: Vec<u8>, size: (f64, f64), at: (f64, f64)) {
     let asset = AssetId(d.alloc());
-    let mime = designcraft_images::mime(&data).into();
-    let pixels = designcraft_images::pixel_size(&data);
+    let mime = gendesign_images::mime(&data).into();
+    let pixels = gendesign_images::pixel_size(&data);
     d.assets.insert(asset, Arc::new(Asset { id: asset, name: name.into(), mime, data: data.into(), pixels, ..Default::default() }));
     let lid = d.default_layer();
     let id = ItemId(d.alloc());
     let r = Rect::new(at.0, at.1, at.0 + 100.0, at.1 + 50.0);
-    let mut it = Item::new(id, lid, Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut it = Item::new(id, lid, Shape::Rectangle, gendesign_geom::shapes::rectangle(r));
     it.content = Content::Graphic(Graphic {
         layer_options: None,
         asset,
@@ -37,7 +37,7 @@ pub(super) fn place(d: &mut Document, name: &str, data: Vec<u8>, size: (f64, f64
 
 fn add_box(d: &mut Document, r: Rect, swatch: &str) {
     let lid = d.default_layer();
-    let mut b = Item::new(ItemId(d.alloc()), lid, Shape::Rectangle, designcraft_geom::shapes::rectangle(r));
+    let mut b = Item::new(ItemId(d.alloc()), lid, Shape::Rectangle, gendesign_geom::shapes::rectangle(r));
     b.fill = Fill::swatch(swatch);
     d.insert_item(SpreadRef::Doc(0), b, None).unwrap();
 }
@@ -492,7 +492,7 @@ fn embedded_wide_gamut_icc_past_pdf16_converts_to_srgb_in_pdfx4() {
     let src_color = [60, 200, 60, 255];
     let p3_png = encode_with_icc(craft_image_codecs::Format::Png, false, src_color, p3.clone());
     let p3_jpg = encode_with_icc(craft_image_codecs::Format::Jpeg, false, src_color, p3);
-    let expected_srgb = designcraft_images::decode_rgba(&p3_png).unwrap().get_pixel(0, 0).0;
+    let expected_srgb = gendesign_images::decode_rgba(&p3_png).unwrap().get_pixel(0, 0).0;
     // Sanity: Display P3 green shifts noticeably when converted to sRGB.
     assert!(expected_srgb[0].abs_diff(src_color[0]) > 10 || expected_srgb[1].abs_diff(src_color[1]) > 5);
 
@@ -548,8 +548,8 @@ fn embedded_unconvertible_rgb_icc_is_not_tagged_as_srgb_in_pdfx4() {
     let jpg = encode_with_icc(craft_image_codecs::Format::Jpeg, false, src_color, unconvertible_v43.clone());
     let png_bytes = encode_with_icc(craft_image_codecs::Format::Png, false, src_color, unconvertible_v43);
     // Display preview retains best-effort fallback when conversion is unavailable.
-    assert_eq!(designcraft_images::decode_rgba(&png_bytes).unwrap().get_pixel(0, 0).0, src_color);
-    assert!(designcraft_images::decode_rgba(&jpg).is_some());
+    assert_eq!(gendesign_images::decode_rgba(&png_bytes).unwrap().get_pixel(0, 0).0, src_color);
+    assert!(gendesign_images::decode_rgba(&jpg).is_some());
 
     for (name, bytes) in [("no-lut.jpg", jpg), ("no-lut.png", png_bytes)] {
         let mut d = Document::new(&NewDocument::default());

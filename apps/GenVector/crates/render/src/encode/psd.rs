@@ -8,9 +8,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use craft_geom::{Point, Rect};
-use vectorcraft_color::{BlendMode, cms};
-use vectorcraft_doc::text::TypeAntiAlias;
-use vectorcraft_doc::{Document, Knockout, LayerColor, Node, NodeId, NodeKind, SliceKind, SliceOptions, SliceSource};
+use genvector_color::{BlendMode, cms};
+use genvector_doc::text::TypeAntiAlias;
+use genvector_doc::{Document, Knockout, LayerColor, Node, NodeId, NodeKind, SliceKind, SliceOptions, SliceSource};
 
 use super::jpeg::{self, ColorModel};
 use super::psd_type;

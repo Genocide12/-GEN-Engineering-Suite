@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
-use texturecraft_compose::PaintTarget;
-use texturecraft_core::LayerId;
+use gentexture_compose::PaintTarget;
+use gentexture_core::LayerId;
 
 /// The paint target as an explicit archive key.
 #[derive(Clone, Copy, Serialize, Deserialize)]

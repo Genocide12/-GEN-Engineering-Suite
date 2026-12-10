@@ -347,11 +347,11 @@ fn renamed_labels_show_in_the_label_menu_and_apply_by_name() {
     s.execute("prefs.set", json!({"key": "labels.0.color", "value": "#102030"})).unwrap();
     let red = crate::menus::entries().into_iter().find(|(_, e)| e.command == "edit.label" && e.params["label"] == "Red").unwrap().1;
     assert_eq!(crate::menus::entry_label(&s, red), "Hot Sauce");
-    assert_eq!(s.prefs.label_rgb(effectcraft_color::Label::Red), [0x10, 0x20, 0x30]);
+    assert_eq!(s.prefs.label_rgb(geneffect_color::Label::Red), [0x10, 0x20, 0x30]);
     s.execute("edit.label", json!({"label": "Yellow"})).unwrap();
     s.execute("edit.label", json!({"label": "hot sauce"})).unwrap();
     let l = &s.active_comp().unwrap().layers[0];
-    assert_eq!(l.label, effectcraft_color::Label::Red);
+    assert_eq!(l.label, geneffect_color::Label::Red);
 }
 
 #[test]
@@ -366,8 +366,8 @@ fn cache_budgets_are_applied() {
     assert_eq!(s.memory_budget().bytes, budget);
     assert_eq!(s.layer_cache.budget(), budget, "no layer cache budget of its own");
     struct Src(std::sync::Mutex<usize>);
-    impl effectcraft_render::FootageSource for Src {
-        fn frame(&self, _: effectcraft_project::ItemId, _: &effectcraft_project::Footage, _: effectcraft_time::Tick) -> Option<Arc<effectcraft_raster::Image>> {
+    impl geneffect_render::FootageSource for Src {
+        fn frame(&self, _: geneffect_project::ItemId, _: &geneffect_project::Footage, _: geneffect_time::Tick) -> Option<Arc<geneffect_raster::Image>> {
             None
         }
         fn set_cache_budget(&self, b: usize) {
@@ -385,9 +385,9 @@ fn cache_budgets_are_applied() {
 fn new_layers_start_at_the_current_time_when_asked() {
     let mut s = session_with_comp();
     let nested = s.execute("comp.new", json!({"name": "Nested", "open": false})).unwrap()["comp"].as_u64().unwrap();
-    s.set_time(effectcraft_time::Tick::from_seconds_f64(2.0));
+    s.set_time(geneffect_time::Tick::from_seconds_f64(2.0));
     s.execute("layer.addItem", json!({"item": nested})).unwrap();
-    assert_eq!(s.active_comp().unwrap().layers[0].start_time, effectcraft_time::Tick::ZERO);
+    assert_eq!(s.active_comp().unwrap().layers[0].start_time, geneffect_time::Tick::ZERO);
     s.execute("prefs.set", json!({"key": "general.createLayersAtCompStart", "value": false})).unwrap();
     s.execute("layer.addItem", json!({"item": nested})).unwrap();
     assert_eq!(s.active_comp().unwrap().layers[0].start_time.seconds().round(), 2.0);
@@ -401,7 +401,7 @@ fn new_layers_fit_the_work_area_when_asked() {
     s.execute("comp.workArea", json!({"start": 2, "end": 5})).unwrap();
     let span = |s: &Session| {
         let l = &s.active_comp().unwrap().layers[0];
-        let r = |t: effectcraft_time::Tick| (t.seconds() * 10.0).round() / 10.0;
+        let r = |t: geneffect_time::Tick| (t.seconds() * 10.0).round() / 10.0;
         (r(l.start_time), r(l.in_point), r(l.out_point))
     };
     s.execute("layer.newSolid", json!({})).unwrap();
@@ -421,14 +421,14 @@ fn new_layers_fit_the_work_area_when_asked() {
         ("shape.newShape", json!({"kind": "ellipse"}), true),
         ("shape.newPath", json!({"vertices": [[0, 0], [10, 0], [10, 10]]}), true),
     ] {
-        s.set_time(effectcraft_time::Tick::from_seconds_f64(7.0));
+        s.set_time(geneffect_time::Tick::from_seconds_f64(7.0));
         s.state.selected_layers.clear();
         s.state.text_edit = None;
         s.execute(cmd, p).unwrap();
         assert_eq!(span(&s), (2.0, 2.0, 5.0), "{cmd}");
         assert_eq!(s.time().seconds().round(), if draws { 2.0 } else { 7.0 }, "{cmd} playhead");
     }
-    s.set_time(effectcraft_time::Tick::from_seconds_f64(7.0));
+    s.set_time(geneffect_time::Tick::from_seconds_f64(7.0));
 
     let nested = s.execute("comp.new", json!({"name": "Nested", "duration": 3, "open": false})).unwrap()["comp"].as_u64().unwrap();
     s.execute("layer.addItem", json!({"item": nested})).unwrap();
@@ -442,16 +442,16 @@ fn fitted_layers_in_another_comp_move_that_comps_playhead() {
     let mut s = session_with_comp();
     let active = s.active_comp_id().unwrap();
     s.execute("prefs.set", json!({"key": "general.fitNewLayersToWorkArea", "value": true})).unwrap();
-    let other = effectcraft_project::ItemId(s.execute("comp.new", json!({"name": "Other", "duration": 10, "open": false})).unwrap()["comp"].as_u64().unwrap());
+    let other = geneffect_project::ItemId(s.execute("comp.new", json!({"name": "Other", "duration": 10, "open": false})).unwrap()["comp"].as_u64().unwrap());
     s.execute("comp.workArea", json!({"comp": other.0, "start": 2, "end": 5})).unwrap();
     s.execute("comp.workArea", json!({"start": 8, "end": 9})).unwrap();
-    s.set_time(effectcraft_time::Tick::from_seconds_f64(7.0));
+    s.set_time(geneffect_time::Tick::from_seconds_f64(7.0));
     for (cmd, p) in [
         ("layer.newText", json!({"comp": other.0, "text": "a", "edit": true})),
         ("shape.newShape", json!({"comp": other.0, "kind": "ellipse"})),
         ("shape.newPath", json!({"comp": other.0, "vertices": [[0, 0], [10, 0], [10, 10]]})),
     ] {
-        s.set_time_of(other, effectcraft_time::Tick::from_seconds_f64(7.0));
+        s.set_time_of(other, geneffect_time::Tick::from_seconds_f64(7.0));
         s.state.selected_layers.clear();
         s.state.text_edit = None;
         s.execute(cmd, p).unwrap();
@@ -470,14 +470,14 @@ fn fitted_layers_off_the_frame_grid_move_the_playhead_inside_them() {
     s.execute("comp.workArea", json!({"start": 0.04, "end": 0.08})).unwrap();
     s.execute("comp.settings", json!({"frameRate": 30})).unwrap();
     for (cmd, p) in [("layer.newText", json!({"text": "a", "edit": true})), ("shape.newPath", json!({"vertices": [[0, 0], [10, 0], [10, 10]]}))] {
-        s.set_time(effectcraft_time::Tick::from_seconds_f64(1.0));
+        s.set_time(geneffect_time::Tick::from_seconds_f64(1.0));
         s.state.selected_layers.clear();
         s.state.text_edit = None;
         s.execute(cmd, p).unwrap();
         let l = &s.active_comp().unwrap().layers[0];
         let t = s.time();
         assert!(l.in_point <= t && t < l.out_point, "{cmd}: {t:?} in {:?}..{:?}", l.in_point, l.out_point);
-        assert_eq!(t, effectcraft_time::Tick::from_seconds_f64(2.0 / 30.0), "{cmd}: the first frame inside");
+        assert_eq!(t, geneffect_time::Tick::from_seconds_f64(2.0 / 30.0), "{cmd}: the first frame inside");
     }
 }
 
@@ -490,15 +490,15 @@ fn fitted_layers_in_the_final_partial_frame_get_the_playhead() {
     s.execute("prefs.set", json!({"key": "general.fitNewLayersToWorkArea", "value": true})).unwrap();
     s.execute("comp.workArea", json!({"start": 2.0, "end": 2.01})).unwrap();
     s.execute("comp.settings", json!({"frameRate": 24})).unwrap();
-    s.set_time(effectcraft_time::Tick::ZERO);
+    s.set_time(geneffect_time::Tick::ZERO);
     s.execute("shape.newPath", json!({"vertices": [[0, 0], [10, 0], [10, 10]]})).unwrap();
     let l = &s.active_comp().unwrap().layers[0];
     let t = s.time();
     assert!(l.in_point <= t && t < l.out_point, "{t:?} in {:?}..{:?}", l.in_point, l.out_point);
-    assert_eq!(t, effectcraft_time::Tick::from_seconds_f64(2.0), "frame 48 of 24 fps");
+    assert_eq!(t, geneffect_time::Tick::from_seconds_f64(2.0), "frame 48 of 24 fps");
     // The playhead can't go past that last frame.
-    s.set_time(effectcraft_time::Tick::from_seconds_f64(5.0));
-    assert_eq!(s.time(), effectcraft_time::Tick::from_seconds_f64(2.0));
+    s.set_time(geneffect_time::Tick::from_seconds_f64(5.0));
+    assert_eq!(s.time(), geneffect_time::Tick::from_seconds_f64(2.0));
 }
 
 /// Synchronize Time of All Related Items reaches a nested comp's final partial frame as a direct
@@ -510,8 +510,8 @@ fn synced_time_reaches_a_nested_final_partial_frame() {
     s.execute("comp.settings", json!({"comp": inner, "frameRate": 24})).unwrap();
     s.execute("comp.new", json!({"name": "Outer", "duration": 4, "frameRate": 24})).unwrap();
     s.execute("layer.addItem", json!({"item": inner, "time": 0})).unwrap();
-    s.set_time(effectcraft_time::Tick::from_seconds_f64(2.0));
-    assert_eq!(s.time_of(effectcraft_project::ItemId(inner)), effectcraft_time::Tick::from_seconds_f64(2.0));
+    s.set_time(geneffect_time::Tick::from_seconds_f64(2.0));
+    assert_eq!(s.time_of(geneffect_project::ItemId(inner)), geneffect_time::Tick::from_seconds_f64(2.0));
 }
 
 #[test]
@@ -542,7 +542,7 @@ fn new_project_template_and_default_renderer() {
     assert!(s.path.is_none(), "a template opens untitled");
     s.execute("prefs.set", json!({"key": "threeD.defaultRenderer", "value": "advanced"})).unwrap();
     s.execute("comp.new", json!({})).unwrap();
-    assert_eq!(s.active_comp().unwrap().renderer, effectcraft_project::Renderer::Advanced3D);
+    assert_eq!(s.active_comp().unwrap().renderer, geneffect_project::Renderer::Advanced3D);
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -558,7 +558,7 @@ fn project_files_are_indented_unless_compact_is_on() {
     s.execute("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     let compact = std::fs::read_to_string(&path).unwrap();
     assert!(!compact.contains('\n'), "one line when Save Compact Project Files is on");
-    let open = |text: &str| effectcraft_project::Project::from_json(text).unwrap();
+    let open = |text: &str| geneffect_project::Project::from_json(text).unwrap();
     assert_eq!(open(&compact), open(&pretty), "both read back as the same project");
     let _ = std::fs::remove_dir_all(d);
 }
@@ -1258,7 +1258,7 @@ fn interface_language_is_validated_persisted_and_backward_compatible() {
 
 #[test]
 fn unicode_label_colors_fall_back_without_panicking() {
-    use effectcraft_color::Label;
+    use geneffect_color::Label;
     let mut s = Session::default();
     let default = s.prefs.label_rgb(Label::Red);
     for color in ["#€abc", "#a€bc", "#abc€"] {
@@ -1289,8 +1289,8 @@ fn renderer_status_labels_round_trip_through_the_command() {
     for (backend, label, gpu) in [("cpu", "Software Rendering", false), ("gpu", "GPU Acceleration", true)] {
         let reported = s.execute("render.backend", json!({"backend": backend})).unwrap()["renderer"].clone();
         assert_eq!(reported, json!(label));
-        let parsed = effectcraft_render::Backend::parse(reported.as_str().unwrap()).expect("the reported renderer parses back");
-        assert_eq!(parsed == effectcraft_render::Backend::Cpu, !gpu, "{reported}");
+        let parsed = geneffect_render::Backend::parse(reported.as_str().unwrap()).expect("the reported renderer parses back");
+        assert_eq!(parsed == geneffect_render::Backend::Cpu, !gpu, "{reported}");
         let again = s.execute("render.backend", json!({"backend": reported})).unwrap();
         assert_eq!(again["renderer"], reported);
         assert_eq!(again["gpuAcceleration"], json!(gpu));
@@ -1303,20 +1303,20 @@ fn renderer_status_labels_round_trip_through_the_command() {
 #[test]
 fn gpu_summary_names_the_adapter_or_says_why_there_is_none() {
     use crate::sysinfo::gpu_summary;
-    use effectcraft_render::{Accelerator, FxStep, Renderer};
+    use geneffect_render::{Accelerator, FxStep, Renderer};
 
     struct Named;
     impl Accelerator for Named {
         fn name(&self) -> String {
             "NVIDIA GeForce RTX 4070 (Vulkan)".into()
         }
-        fn comp_frame(&self, _: &Renderer, _: crate::project::ItemId, _: effectcraft_time::Tick) -> Option<effectcraft_raster::Image> {
+        fn comp_frame(&self, _: &Renderer, _: crate::project::ItemId, _: geneffect_time::Tick) -> Option<geneffect_raster::Image> {
             None
         }
         fn supports_effect(&self, _: &str) -> bool {
             false
         }
-        fn effects(&self, _: &[FxStep], _: &effectcraft_effects::Buf, _: Option<f32>) -> Option<effectcraft_effects::Buf> {
+        fn effects(&self, _: &[FxStep], _: &geneffect_effects::Buf, _: Option<f32>) -> Option<geneffect_effects::Buf> {
             None
         }
     }

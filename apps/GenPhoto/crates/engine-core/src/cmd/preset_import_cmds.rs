@@ -3,14 +3,14 @@
 //! - `brush.presets.importAbr` adds the presets of an `.abr` file (v1, v2, v6+) to the brush
 //!   library as one group named after the file, with the file's own folders nested inside it
 //!   as Photoshop does (Brushes panel › Import Brushes…, Preset Manager). Parsing lives in
-//!   `photocraft-psd` (`abr`), the mapping onto [`BrushSettings`] in `photocraft-io` (`abr_map`).
+//!   `genphoto-psd` (`abr`), the mapping onto [`BrushSettings`] in `genphoto-io` (`abr_map`).
 //! - `brush.presets.importImage` turns an image file (anything File › Open reads: PNG, JPEG,
 //!   TIFF, PSD…) into a sampled-tip brush preset, as Edit › Define Brush Preset does with a
 //!   selection: dark pixels paint, white and transparent ones don't (TOOL-213-12).
 //! - `gradient.presets.importGrd` adds the gradients of a `.grd` file (version 5) to the
 //!   Gradients panel as one group.
 //!
-//! [`BrushSettings`]: photocraft_paint::BrushSettings
+//! [`BrushSettings`]: genphoto_paint::BrushSettings
 
 use crate::preset_store::PresetStoreExt;
 use crate::presets::PresetsExt;
@@ -51,7 +51,7 @@ pub(crate) fn file_bytes_limited(p: &Value, cmd: &str, what: &str, max_bytes: u6
         if s.len() as u64 > max_bytes / 3 * 4 + 4 {
             return Err(bad(cmd, "`data` is too large"));
         }
-        let bytes = photocraft_paint::tile::b64_decode(s).ok_or_else(|| bad(cmd, "`data` is not valid base64"))?;
+        let bytes = genphoto_paint::tile::b64_decode(s).ok_or_else(|| bad(cmd, "`data` is not valid base64"))?;
         if bytes.len() as u64 > max_bytes {
             return Err(bad(cmd, "`data` is too large"));
         }
@@ -137,7 +137,7 @@ fn import_abr(s: &mut Session, p: &Value) -> Result<Value> {
             };
             ctx.check()?;
             let imp = ctx
-                .stage(0.05, 1.0, "Importing brushes", |ctl| photocraft_io::abr_map::read_abr_with(&bytes, &group, ctl))
+                .stage(0.05, 1.0, "Importing brushes", |ctl| genphoto_io::abr_map::read_abr_with(&bytes, &group, ctl))
                 .map_err(|e| if ctx.cancelled() { EngineError::Cancelled } else { bad(cmd, e) })?;
             Ok((group, imp))
         },
@@ -153,7 +153,7 @@ fn free_group(name: &str, taken: impl Fn(&str) -> bool) -> String {
     (2..=u32::MAX).map(|i| format!("{name} ({i})")).find(|g| !taken(g)).unwrap_or_else(|| name.to_string())
 }
 
-fn add_abr_presets(s: &mut Session, p: &Value, group: String, imp: photocraft_io::abr_map::AbrImport) -> Result<Value> {
+fn add_abr_presets(s: &mut Session, p: &Value, group: String, imp: genphoto_io::abr_map::AbrImport) -> Result<Value> {
     // A file whose name matches a group already in the library becomes a new group beside it, as
     // in Photoshop, unless `replace` asks to drop that group's own presets first: the group name
     // is only the file name, and the library is outside document history (#10640).
@@ -176,7 +176,7 @@ fn add_abr_presets(s: &mut Session, p: &Value, group: String, imp: photocraft_io
     s.brush_presets_changed();
     if p.get("select").and_then(Value::as_bool).unwrap_or(false)
         && let Some(first) = names.first()
-        && let Some(pr) = photocraft_paint::presets::find(&s.tools.presets, first)
+        && let Some(pr) = genphoto_paint::presets::find(&s.tools.presets, first)
     {
         let mut b = pr.brush.clone().picked_over(&s.tools.brush);
         // Opacity takes 1-100 %, as `tools.setBrush` floors it: a preset saved at 0 % would show
@@ -200,21 +200,21 @@ const MAX_BRUSH_SOURCE_PIXELS: u64 = 1 << 28;
 /// selection), cropped to the painted extent. The composite is rendered in bands twice: once to
 /// find the painted bounds, then only those, so a large mostly-white image never needs a
 /// full-size buffer.
-fn image_paint(doc: &photocraft_doc::Document, cmd: &str) -> Result<(Vec<f32>, usize, usize)> {
+fn image_paint(doc: &genphoto_doc::Document, cmd: &str) -> Result<(Vec<f32>, usize, usize)> {
     // The whole canvas is rendered (twice) to find the painted part: a sparse native file declares
     // its canvas, so refuse one far past any brush source before rendering it.
     let canvas = doc.bounds();
     if u64::from(canvas.width()) * u64::from(canvas.height()) > MAX_BRUSH_SOURCE_PIXELS {
         return Err(bad(cmd, format!("the image's {}×{} canvas is too large to make a brush from", canvas.width(), canvas.height())));
     }
-    let paint = |c: [f32; 4]| ((1.0 - photocraft_color::blend::lum([c[0], c[1], c[2]])) * c[3]).clamp(0.0, 1.0);
-    let mut bounds: Option<photocraft_geom::Rect> = None;
-    let _ = photocraft_compose::render_bands(doc, doc.bounds(), 0, |band| -> std::result::Result<(), ()> {
+    let paint = |c: [f32; 4]| ((1.0 - genphoto_color::blend::lum([c[0], c[1], c[2]])) * c[3]).clamp(0.0, 1.0);
+    let mut bounds: Option<genphoto_geom::Rect> = None;
+    let _ = genphoto_compose::render_bands(doc, doc.bounds(), 0, |band| -> std::result::Result<(), ()> {
         let w = band.rect.width() as usize;
         for (i, c) in band.px.iter().enumerate() {
             if paint(*c) > 1e-4 {
                 let (x, y) = (band.rect.x0 + (i % w.max(1)) as i32, band.rect.y0 + (i / w.max(1)) as i32);
-                let px = photocraft_geom::Rect::new(x, y, x.saturating_add(1), y.saturating_add(1));
+                let px = genphoto_geom::Rect::new(x, y, x.saturating_add(1), y.saturating_add(1));
                 bounds = Some(bounds.map_or(px, |b| b.union(&px)));
             }
         }
@@ -227,7 +227,7 @@ fn image_paint(doc: &photocraft_doc::Document, cmd: &str) -> Result<(Vec<f32>, u
     }
     let (w, h) = (area.width() as usize, area.height() as usize);
     let mut v = vec![0.0f32; w * h];
-    let _ = photocraft_compose::render_bands(doc, area, 0, |band| -> std::result::Result<(), ()> {
+    let _ = genphoto_compose::render_bands(doc, area, 0, |band| -> std::result::Result<(), ()> {
         let bw = band.rect.width() as usize;
         for (i, c) in band.px.iter().enumerate() {
             let (x, y) = ((band.rect.x0 - area.x0) as usize + i % bw.max(1), (band.rect.y0 - area.y0) as usize + i / bw.max(1));
@@ -265,7 +265,7 @@ fn import_image(s: &mut Session, p: &Value) -> Result<Value> {
     let (v, w, h) = image_paint(&doc, cmd)?;
     let (brush, tw, th) = crate::brush_defs::sampled_brush(cmd, &v, w, h)?;
     let name = UniqueNames::new(s.tools.presets.iter().map(|x| x.name.as_str())).unique(&name);
-    std::sync::Arc::make_mut(&mut *s.tools.presets).push(photocraft_paint::BrushPreset {
+    std::sync::Arc::make_mut(&mut *s.tools.presets).push(genphoto_paint::BrushPreset {
         name: name.clone(),
         brush: brush.clone(),
         builtin: false,
@@ -422,7 +422,7 @@ fn import_grd(s: &mut Session, p: &Value) -> Result<Value> {
         warnings.push("colour and opacity midpoints other than 50 % are drawn at 50 %".to_string());
     }
     if items.is_empty() {
-        return Err(bad(cmd, "the file holds no gradients PhotoCraft can use (noise gradients only)"));
+        return Err(bad(cmd, "the file holds no gradients GenPhoto can use (noise gradients only)"));
     }
     let names: Vec<String> = items.iter().map(|g| g.name.clone()).collect();
     let st = s.presets_mut();
@@ -495,7 +495,7 @@ mod tests {
         for (opacity, expected) in [(0, 0.01), (37, 0.37)] {
             let abr = craft_psd::abr::write_v6_folders(2, &[], &[], &[preset(opacity)], &[vec![]], true).unwrap();
             let mut s = crate::session();
-            s.execute("brush.presets.importAbr", json!({"data": photocraft_paint::tile::b64_encode(&abr), "select": true})).unwrap();
+            s.execute("brush.presets.importAbr", json!({"data": genphoto_paint::tile::b64_encode(&abr), "select": true})).unwrap();
             assert!((s.tools.brush.opacity - expected).abs() < 1e-6, "{opacity}: {}", s.tools.brush.opacity);
         }
     }
@@ -505,7 +505,7 @@ mod tests {
     #[test]
     fn reimport_keeps_the_groups_brushes_unless_replace() {
         let mut s = crate::session();
-        let data = photocraft_paint::tile::b64_encode(&abr_v2());
+        let data = genphoto_paint::tile::b64_encode(&abr_v2());
         let builtin = s.tools.presets.iter().filter(|p| p.builtin).count();
         s.execute("brush.presets.importAbr", json!({"data": data, "group": "Kit"})).unwrap();
         // The user's own brush moved into the group.
@@ -546,10 +546,10 @@ mod tests {
             json!({"data": "%%%not base64"}),
             json!({"data": ""}),
             json!({"data": "AAAA"}),
-            json!({"data": photocraft_paint::tile::b64_encode(b"8BPS\0\x01junk")}),
-            json!({"data": photocraft_paint::tile::b64_encode(&abr_v2()), "group": 5}),
-            json!({"data": photocraft_paint::tile::b64_encode(&abr_v2()), "group": "  "}),
-            json!({"data": photocraft_paint::tile::b64_encode(&abr_v2()[..20])}),
+            json!({"data": genphoto_paint::tile::b64_encode(b"8BPS\0\x01junk")}),
+            json!({"data": genphoto_paint::tile::b64_encode(&abr_v2()), "group": 5}),
+            json!({"data": genphoto_paint::tile::b64_encode(&abr_v2()), "group": "  "}),
+            json!({"data": genphoto_paint::tile::b64_encode(&abr_v2()[..20])}),
         ] {
             assert!(s.execute("brush.presets.importAbr", p.clone()).is_err(), "{p}");
         }
@@ -570,7 +570,7 @@ mod tests {
                 ..Default::default()
             })
             .collect();
-        let data = photocraft_paint::tile::b64_encode(&write(&gradients));
+        let data = genphoto_paint::tile::b64_encode(&write(&gradients));
         let mut s = crate::session();
         // Re-importing over the group replaces it (`replace`, #10640), so it keeps the same names.
         for _ in 0..2 {
@@ -606,7 +606,7 @@ mod tests {
             ],
             ..Default::default()
         }];
-        let data = photocraft_paint::tile::b64_encode(&write(&gradients));
+        let data = genphoto_paint::tile::b64_encode(&write(&gradients));
         let mut s = crate::session();
         let first = s.execute("gradient.presets.importGrd", json!({"data": data, "group": "Sky"})).unwrap();
         assert_eq!(first["imported"], json!(["Sunset"]));
@@ -639,7 +639,7 @@ mod tests {
             .execute(
                 "gradient.presets.importGrd",
                 json!({
-                    "data": photocraft_paint::tile::b64_encode(&write(&gradients)), "group": "Names"
+                    "data": genphoto_paint::tile::b64_encode(&write(&gradients)), "group": "Names"
                 }),
             )
             .unwrap();
@@ -671,7 +671,7 @@ mod tests {
             GrdGradient { name: "Static".into(), noise: true, ..Default::default() },
         ];
         let mut s = crate::session();
-        let data = photocraft_paint::tile::b64_encode(&write(&grads));
+        let data = genphoto_paint::tile::b64_encode(&write(&grads));
         let r = s.execute("gradient.presets.importGrd", json!({"data": data, "group": "Fire"})).unwrap();
         assert_eq!(r["imported"], json!(["Ember"]));
         assert_eq!(r["warnings"].as_array().map(Vec::len), Some(1));
@@ -686,10 +686,10 @@ mod tests {
         s.execute("gradient.presets.importGrd", json!({"data": data, "group": "Fire", "replace": true})).unwrap();
         assert_eq!(s.presets().gradients.len(), n + 1);
         assert_eq!(s.presets().gradients.iter().filter(|g| g.name == "Fire").count(), 1);
-        for p in [json!({}), json!({"data": "@@"}), json!({"data": photocraft_paint::tile::b64_encode(b"8BGR\0\x03")}), json!({"path": "/nope.grd"})] {
+        for p in [json!({}), json!({"data": "@@"}), json!({"data": genphoto_paint::tile::b64_encode(b"8BGR\0\x03")}), json!({"path": "/nope.grd"})] {
             assert!(s.execute("gradient.presets.importGrd", p.clone()).is_err(), "{p}");
         }
-        let only_noise = photocraft_paint::tile::b64_encode(&write(&grads[1..]));
+        let only_noise = genphoto_paint::tile::b64_encode(&write(&grads[1..]));
         assert!(s.execute("gradient.presets.importGrd", json!({"data": only_noise})).is_err());
     }
 
@@ -716,15 +716,15 @@ mod tests {
                 }
             }
         }
-        let img = photocraft_codecs::Image::from_u16(40, 30, photocraft_codecs::ChannelLayout::Rgba, &px).unwrap();
-        photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap()
+        let img = genphoto_codecs::Image::from_u16(40, 30, genphoto_codecs::ChannelLayout::Rgba, &px).unwrap();
+        genphoto_codecs::encode(&img, genphoto_codecs::Format::Png, &Default::default()).unwrap()
     }
 
     #[test]
     fn imports_an_image_as_a_brush_tip() {
-        use photocraft_paint::TipShape;
+        use genphoto_paint::TipShape;
         let mut s = crate::session();
-        let data = photocraft_paint::tile::b64_encode(&stamp_png16());
+        let data = genphoto_paint::tile::b64_encode(&stamp_png16());
         let r = s.execute("brush.presets.importImage", json!({"data": data, "fileName": "Stamp.png"})).unwrap();
         assert_eq!(r, json!({"name": "Stamp", "width": 10, "height": 6}), "cropped to the dark block");
         let pr = s.tools.presets.iter().find(|p| p.name == "Stamp").unwrap();
@@ -740,8 +740,8 @@ mod tests {
 
         // An 8-bit grayscale JPEG from disk: named after the file.
         let px: Vec<u8> = (0..24 * 24).map(|i| if (8..16).contains(&(i % 24)) && (4..20).contains(&(i / 24)) { 0 } else { 255 }).collect();
-        let img = photocraft_codecs::Image::from_u8(24, 24, photocraft_codecs::ChannelLayout::Gray, px).unwrap();
-        let jpeg = photocraft_codecs::encode(&img, photocraft_codecs::Format::Jpeg, &Default::default()).unwrap();
+        let img = genphoto_codecs::Image::from_u8(24, 24, genphoto_codecs::ChannelLayout::Gray, px).unwrap();
+        let jpeg = genphoto_codecs::encode(&img, genphoto_codecs::Format::Jpeg, &Default::default()).unwrap();
         let path = std::env::temp_dir().join(format!("pc-brush-tip-{}.jpg", std::process::id()));
         std::fs::write(&path, jpeg).unwrap();
         let r = s.execute("brush.presets.importImage", json!({"path": path.to_string_lossy()}));
@@ -755,14 +755,14 @@ mod tests {
     #[test]
     fn image_brush_import_fails_cleanly() {
         let mut s = crate::session();
-        let white = photocraft_codecs::Image::from_u8(4, 4, photocraft_codecs::ChannelLayout::Gray, vec![255; 16]).unwrap();
-        let white = photocraft_paint::tile::b64_encode(&photocraft_codecs::encode(&white, photocraft_codecs::Format::Png, &Default::default()).unwrap());
+        let white = genphoto_codecs::Image::from_u8(4, 4, genphoto_codecs::ChannelLayout::Gray, vec![255; 16]).unwrap();
+        let white = genphoto_paint::tile::b64_encode(&genphoto_codecs::encode(&white, genphoto_codecs::Format::Png, &Default::default()).unwrap());
         let n = s.tools.presets.len();
         for p in [
             json!({}),
             json!({"data": white}),
             json!({"data": "@@"}),
-            json!({"data": photocraft_paint::tile::b64_encode(b"not an image")}),
+            json!({"data": genphoto_paint::tile::b64_encode(b"not an image")}),
             json!({"data": white, "name": 3}),
             json!({"data": white, "fileName": ""}),
             json!({"path": "/nope/brush.png"}),

@@ -48,7 +48,7 @@
 //! through the B-rep's [`BrepFaceServices`], so it reaches the face's trimmed cache as
 //! upstream's does through `GetFace()`; there the curve is a [`CurveFaceObject`] (a free
 //! curve with its natural interval). `SM_ASSERT_VALID` and the
-//! `SM_DEBUG_CODE` drawing are not ported. Not upstream (tangency-labs/solidcraft#17720):
+//! `SM_DEBUG_CODE` drawing are not ported. Not upstream (tangency-labs/gensolid#17720):
 //! [`intersect_surfaces`] and [`intersect_surfaces_within`] refuse a result of touching
 //! points only, any farther from the surfaces than their default tolerance (and than
 //! the caller's tolerance of [`intersect_surfaces_within`], when larger),
@@ -442,7 +442,7 @@ const CROSSING_WITNESS_STEPS: u32 = 16;
 /// plane: far above the rounding of the surface's evaluation and of the signed distance.
 const CROSSING_WITNESS_REL: f64 = 1e-9;
 
-/// Not upstream (tangency-labs/solidcraft#17720): refuses a result of touching points
+/// Not upstream (tangency-labs/gensolid#17720): refuses a result of touching points
 /// only between a plane and a surface the plane crosses.
 ///
 /// With one operand a plane, the signed distance `f(uv) = n . (S(uv) - O)` of the other
@@ -1825,7 +1825,7 @@ mod tests {
         assert_eq!(long.len(), unit.len());
     }
 
-    /// tangency-labs/solidcraft#17720: `refuse_points_where_a_plane_crosses` is a
+    /// tangency-labs/gensolid#17720: `refuse_points_where_a_plane_crosses` is a
     /// post-condition on the result, whatever tolerance found it. The plane `z = 0` over its
     /// natural domain crosses the unit sphere about `(0, 0, 0.3)` (its points reach `z =
     /// 1.3` and `z = -0.7`). A result of one touching point, deviation 0.2, is refused in

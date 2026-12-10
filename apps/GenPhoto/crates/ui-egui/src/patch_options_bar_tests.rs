@@ -4,19 +4,19 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::i18n::Lang;
 use crate::state::Tool;
 
-type Bar = Harness<'static, Box<PhotocraftApp>>;
+type Bar = Harness<'static, Box<GenPhotoApp>>;
 
 fn bar() -> Bar {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 80, "height": 80})).unwrap();
     app.ui.tool = Tool::Patch;
     app.ui.tool_options.patch_content_aware = true;
     let mut h =
-        Harness::builder().with_size(egui::vec2(1500.0, 520.0)).with_context_setup(|ctx| PhotocraftApp::setup_context(ctx, Default::default())).build_ui_state(
+        Harness::builder().with_size(egui::vec2(1500.0, 520.0)).with_context_setup(|ctx| GenPhotoApp::setup_context(ctx, Default::default())).build_ui_state(
             |ui, app| {
                 let _language = crate::i18n::language_scope(Lang::EN);
                 crate::panels::options_bar(app, ui);

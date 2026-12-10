@@ -344,7 +344,7 @@ fn formula_rounding(frame: [&[Ivl; 3]; 4], r0: f64, t: f64, big: f64, v: f64) ->
 /// The most degree [`cone_curve_gap_bound`] takes a Bézier piece of.
 const CURVE_MAX_DEGREE: usize = 8;
 
-/// Not upstream (tangency-labs/solidcraft#23213): a proved bound on the distance from every
+/// Not upstream (tangency-labs/gensolid#23213): a proved bound on the distance from every
 /// point of the curve `cn` over `range` to the cone (or cylinder) `cone` over its STEP domain,
 /// in closed form, for a curve that is one rational Bézier piece of positive weights: the
 /// counterpart of the plane bound for the surfaces of revolution of a line (an edge along a
@@ -2140,7 +2140,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#23213: a circle on its coaxial cone or cylinder, and a segment
+    /// tangency-labs/gensolid#23213: a circle on its coaxial cone or cylinder, and a segment
     /// along a ruling, are bounded in closed form at the rounding; the same circle lifted off
     /// the surface by `d` across the axis is bounded at least by its distance `d cos α` (`α`
     /// the semi-angle) and at most a rounding past `d`; a whole turn, and a sector of half a
@@ -2213,7 +2213,7 @@ mod tests {
         assert!(checked >= 24, "{checked} partial cones checked");
     }
 
-    /// tangency-labs/solidcraft#23213: a piece of `p + 1` points whose knots are not clamped is not the
+    /// tangency-labs/gensolid#23213: a piece of `p + 1` points whose knots are not clamped is not the
     /// Bézier piece its control points would make, so it gets no closed-form bound.
     #[test]
     fn an_unclamped_piece_gets_no_closed_form_bound() {

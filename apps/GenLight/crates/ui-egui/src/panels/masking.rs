@@ -1,13 +1,13 @@
 //! The Masking panel: create masks, list them, edit components and local adjustments.
 
 use egui::{Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{ControlSpec, LocalAdjustments, MaskShape, Section, Track};
+use genlight_catalog::PhotoId;
+use genlight_develop::{ControlSpec, LocalAdjustments, MaskShape, Section, Track};
 use serde_json::json;
 
 use super::edit::apply_slider_out;
 use super::right::header;
-use crate::LightcraftApp;
+use crate::GenLightApp;
 use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::{divider, icon_button, one_line, register, text_button};
@@ -93,7 +93,7 @@ fn tile_layout(width: f32, label: impl Fn(f32) -> f32) -> (usize, f32, f32) {
     (2, room(2).max(24.0), 9.5)
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub fn show(app: &mut GenLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let d = app.session.develop_of(id).unwrap_or_default();
     header(ui, "Masking");
@@ -112,7 +112,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
             ("luminanceRange", "Luminance", Icon::Sliders),
             ("colorRange", "Color", Icon::Picker),
         ];
-        let tiles = if lightcraft_engine::segment::Segmenter::AVAILABLE { &tiles[..] } else { &tiles[2..] };
+        let tiles = if genlight_engine::segment::Segmenter::AVAILABLE { &tiles[..] } else { &tiles[2..] };
         // four 52 pt tiles a row when they and their labels fit, else fewer (wider for a long label)
         let widest = |size: f32| {
             let font = t.font(size);
@@ -322,9 +322,9 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
                 let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 paint(ui.painter(), r, icon, t.text_label);
                 let op = match c.op {
-                    lightcraft_develop::MaskOp::Add => "",
-                    lightcraft_develop::MaskOp::Subtract => "− ",
-                    lightcraft_develop::MaskOp::Intersect => {
+                    genlight_develop::MaskOp::Add => "",
+                    genlight_develop::MaskOp::Subtract => "− ",
+                    genlight_develop::MaskOp::Intersect => {
                         // drawn: Inter has no ∩, only the CJK faces do (issue #1950)
                         let (r, _) = ui.allocate_exact_size(vec2(8.0, 16.0), Sense::hover());
                         intersect_mark(ui.painter(), r, ui.visuals().text_color());
@@ -434,7 +434,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
     let _ = Stroke::NONE;
 }
 
-/// LightCraft's shortcut gate lets a focused develop slider keep only its arrow keys; the framework may put
+/// GenLight's shortcut gate lets a focused develop slider keep only its arrow keys; the framework may put
 /// the focus on an arena root rather than the slider's own id, so adopt the root the focus is on.
 fn note_focused_slider(ctx: &egui::Context, slider: egui::Id) {
     if let Some(focused) = craft::ui::runtime::focus::focused_rec(ctx)
@@ -447,7 +447,7 @@ fn note_focused_slider(ctx: &egui::Context, slider: egui::Id) {
 
 /// Only the selected mask's seventeen local adjustments, Amount and Refine use this binding.
 /// Scalar keys belong to the SDK's real composite row; no app key handler or hover proxy routes them.
-fn mask_local_scalar(app: &mut LightcraftApp, ui: &mut egui::Ui, target: (PhotoId, u32), spec: &ControlSpec, current: f64) {
+fn mask_local_scalar(app: &mut GenLightApp, ui: &mut egui::Ui, target: (PhotoId, u32), spec: &ControlSpec, current: f64) {
     use craft::behavior::{EditEvent, NumberCodec, Reader};
     use craft::ui::contract::{Bind, Props as _, Show as _};
     use craft::ui::form::SliderField;
@@ -463,7 +463,7 @@ fn mask_local_scalar(app: &mut LightcraftApp, ui: &mut egui::Ui, target: (PhotoI
         enabled: bool,
         editing: bool,
     }
-    fn set(app: &mut LightcraftApp, spec: &ControlSpec, value: f64) -> Result<serde_json::Value, String> {
+    fn set(app: &mut GenLightApp, spec: &ControlSpec, value: f64) -> Result<serde_json::Value, String> {
         if spec.id == "refine" { app.run("mask.refine", json!({"value":value})) } else { app.run("mask.adjust", json!({"values":{spec.id:value}})) }
     }
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
@@ -621,7 +621,7 @@ mod mask_local_track {
     use craft::ui::primitives::PaintShape;
     use craft::ui::style::{ComponentStyle, DataColor, StyleCx, TrackLook};
     use egui::{Color32, CornerRadius, Rect, Response, Vec2, pos2};
-    use lightcraft_develop::Track;
+    use genlight_develop::Track;
     pub(super) fn face(track: Track) -> Option<craft::ui::value_drag::TrackFace<'static>> {
         let stops = match track {
             Track::Temp => vec!["#193961", "#47566a", "#60666d", "#70705b", "#737339", "#75742a"],
@@ -699,7 +699,7 @@ mod mask_local_track {
 /// The mask's Lens Blur block (`section:maskLensBlur`): a header that folds it and whose eye
 /// switches it off (the values kept), which side of the mask it blurs (`button:maskLensBlurSide-*`),
 /// then its Amount, Boost and Transition (`lens_blur*` local adjustments, `mask.adjust`).
-fn lens_blur_block(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &lightcraft_develop::Mask) {
+fn lens_blur_block(app: &mut GenLightApp, ui: &mut egui::Ui, m: &genlight_develop::Mask) {
     let a = &m.adjust;
     let open = !app.ui.section_folded("maskLensBlur");
     let (resp, toggled) = crate::widgets::section_header(ui, "maskLensBlur", "Lens Blur", open, Some(!a.lens_blur_off));
@@ -766,7 +766,7 @@ fn menu_run(ui: &mut egui::Ui, scope: impl std::hash::Hash + std::fmt::Debug, ke
 }
 
 /// The right-click menu of a mask in the Masks list.
-fn mask_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, id: u32, name: &str, visible: bool, index: usize, count: usize) {
+fn mask_menu(app: &mut GenLightApp, ui: &mut egui::Ui, id: u32, name: &str, visible: bool, index: usize, count: usize) {
     use craft::ui::display::Divider;
     let mut run = |ui: &mut egui::Ui, key: &str, label: &str, enabled: bool, cmd: &str, p: serde_json::Value| {
         if menu_run(ui, id, key, label, enabled) {
@@ -795,13 +795,13 @@ pub const OVERLAY_COLORS: [[u8; 3]; 5] = [[230, 30, 40], [40, 200, 70], [40, 110
 pub const OVERLAY_COLOR_NAMES: [&str; 5] = ["Red", "Green", "Blue", "Yellow", "White"];
 
 /// How the selected mask is shown: overlay mode, colour, opacity, pins.
-fn overlay_options(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn overlay_options(app: &mut GenLightApp, ui: &mut egui::Ui) {
     use craft::ui::choice::{Checkbox, Swatch};
     use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
     use craft::ui::pickers::Select;
     use craft::ui::text::NumberField;
     use craft::ui::value_drag::Slider;
-    use lightcraft_pipeline::MaskView;
+    use genlight_pipeline::MaskView;
 
     let t = Tokens::get(ui.ctx());
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
@@ -956,15 +956,15 @@ mod mask_overlay_options_flow_tests;
 
 /// Controls for a range component: the selected range (two handles over a dark → light bar),
 /// Smoothness, and Show Luminance Map; colour ranges get Refine.
-fn range_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, comp: usize, shape: &MaskShape) {
+fn range_controls(app: &mut GenLightApp, ui: &mut egui::Ui, comp: usize, shape: &MaskShape) {
     // Keep this adapter local: other panels and the custom two-handle input have their own owners.
     fn scalar(
-        app: &mut LightcraftApp,
+        app: &mut GenLightApp,
         ui: &mut egui::Ui,
         comp: usize,
         spec: &ControlSpec,
         value: f64,
-        mut set: impl FnMut(&mut LightcraftApp, f64) -> Result<serde_json::Value, String>,
+        mut set: impl FnMut(&mut GenLightApp, f64) -> Result<serde_json::Value, String>,
     ) {
         use craft::behavior::{EditEvent, NumberCodec, Reader};
         use craft::ui::contract::{Bind, Props as _, Show as _};
@@ -1045,13 +1045,13 @@ fn range_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, comp: usize, shape
             crate::widgets::register_response(format!("{prefix}:maskRange:{comp}:{}", spec.id), response.rect, response);
         }
         fn apply<T>(
-            app: &mut LightcraftApp,
+            app: &mut GenLightApp,
             spec: &ControlSpec,
             event: &EditEvent<T>,
             editing: &mut bool,
             live_begin: bool,
             number: impl Fn(&T) -> Option<f64>,
-            set: &mut impl FnMut(&mut LightcraftApp, f64) -> Result<serde_json::Value, String>,
+            set: &mut impl FnMut(&mut GenLightApp, f64) -> Result<serde_json::Value, String>,
         ) {
             match event {
                 EditEvent::Begin { .. } if live_begin => {
@@ -1113,7 +1113,7 @@ fn range_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, comp: usize, shape
         ui.data_mut(|d| d.insert_temp(key, visit));
     }
     let t = Tokens::get(ui.ctx());
-    let update = |app: &mut LightcraftApp, shape: MaskShape| {
+    let update = |app: &mut GenLightApp, shape: MaskShape| {
         let _ = app.run("mask.update", json!({"component": comp, "shape": shape}));
     };
     match shape {
@@ -1294,10 +1294,10 @@ struct ComponentMenuTarget {
 }
 
 impl ComponentMenuTarget {
-    fn current(app: &LightcraftApp, mask: u32, component: usize) -> Self {
+    fn current(app: &GenLightApp, mask: u32, component: usize) -> Self {
         Self { library: app.session.library_generation(), photo: app.session.active(), revision: app.session.catalog.revision, mask, component }
     }
-    fn live(self, app: &LightcraftApp) -> bool {
+    fn live(self, app: &GenLightApp) -> bool {
         self == Self::current(app, self.mask, self.component)
             && app.session.active_mask == Some(self.mask)
             && self
@@ -1317,7 +1317,7 @@ enum ComponentRowAction {
 
 #[allow(clippy::too_many_arguments)]
 fn component_row_popup(
-    app: &mut LightcraftApp,
+    app: &mut GenLightApp,
     ui: &mut egui::Ui,
     row: &egui::Response,
     more: &egui::Response,
@@ -1422,7 +1422,7 @@ fn component_action(ui: &mut egui::Ui, target: ComponentMenuTarget, key: &str, t
 
 /// The right-click / "…" action body. The host owns lifetime, target identity and dispatch.
 fn component_row_menu(
-    app: &mut LightcraftApp,
+    app: &mut GenLightApp,
     ui: &mut egui::Ui,
     target: ComponentMenuTarget,
     label: &str,
@@ -1474,9 +1474,9 @@ fn component_row_menu(
 
 /// Whether the SAM 3 model is missing in a build that could use it: then the download is
 /// offered (with `then` to start afterwards) instead of starting an AI mask.
-fn needs_model(app: &mut LightcraftApp, kind: &str, op: &str) -> bool {
+fn needs_model(app: &mut GenLightApp, kind: &str, op: &str) -> bool {
     let seg = &app.session.segmenter;
-    let missing = lightcraft_engine::segment::Segmenter::AVAILABLE && seg.remote_endpoint().is_none() && seg.dir.is_some() && !seg.installed();
+    let missing = genlight_engine::segment::Segmenter::AVAILABLE && seg.remote_endpoint().is_none() && seg.dir.is_some() && !seg.installed();
     if missing {
         app.offer_sam_download(Some((kind, op)));
     }
@@ -1485,7 +1485,7 @@ fn needs_model(app: &mut LightcraftApp, kind: &str, op: &str) -> bool {
 
 /// Start an Object selection (SAM 3 clicks): a new mask, or a component of the selected one
 /// combined by `op`; the photo is analyzed meanwhile (in the background).
-pub(crate) fn start_object(app: &mut LightcraftApp, ctx: &egui::Context, op: &str) {
+pub(crate) fn start_object(app: &mut GenLightApp, ctx: &egui::Context, op: &str) {
     if needs_model(app, "object", op) {
         return;
     }
@@ -1505,7 +1505,7 @@ pub(crate) fn start_object(app: &mut LightcraftApp, ctx: &egui::Context, op: &st
 
 /// Start an AI mask of `kind` (object|prompt) combined by `op` (new|add|subtract|intersect),
 /// after the model was installed.
-pub(crate) fn begin_ai(app: &mut LightcraftApp, kind: &str, op: &str) -> Result<serde_json::Value, String> {
+pub(crate) fn begin_ai(app: &mut GenLightApp, kind: &str, op: &str) -> Result<serde_json::Value, String> {
     match kind {
         "object" => {
             let r = if op == "new" {
@@ -1524,7 +1524,7 @@ pub(crate) fn begin_ai(app: &mut LightcraftApp, kind: &str, op: &str) -> Result<
 }
 
 /// Open the Describe field (a new mask, or a component combined by `op`).
-pub(crate) fn start_describe(app: &mut LightcraftApp, op: &str) {
+pub(crate) fn start_describe(app: &mut GenLightApp, op: &str) {
     if needs_model(app, "prompt", op) {
         return;
     }
@@ -1554,7 +1554,7 @@ fn enter_submits(working: bool, lost_focus: bool, enter_pressed: bool) -> bool {
 }
 
 /// The Describe field: type what to select ("sky", "the red car") and press Return.
-fn describe_field(app: &mut LightcraftApp, ui: &mut egui::Ui, new_mask: bool) {
+fn describe_field(app: &mut GenLightApp, ui: &mut egui::Ui, new_mask: bool) {
     use craft::ui::buttons::Button;
     let Some((op, mut text)) = app.ui.describe.clone() else { return };
     // a new mask's field sits under the tiles; one that combines, under the selected mask
@@ -1674,7 +1674,7 @@ fn opener_menu(
 
 /// The choices of a component menu: Object, Describe… and the shapes. `scope` tells this menu's
 /// rows from those of the other menus with the same `op`.
-fn component_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, op: &str, scope: impl std::hash::Hash + std::fmt::Debug + Copy) {
+fn component_menu(app: &mut GenLightApp, ui: &mut egui::Ui, op: &str, scope: impl std::hash::Hash + std::fmt::Debug + Copy) {
     let item = |ui: &mut egui::Ui, kind: &str, label: &str| -> bool {
         let enabled = ui.is_enabled();
         let shown = MenuItem::new(label.to_owned()).id_salt(("mask-comp", scope, op, kind)).enabled(enabled).show(ui);
@@ -1687,10 +1687,10 @@ fn component_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, op: &str, scope: i
         }
         enabled && shown.ran
     };
-    if lightcraft_engine::segment::Segmenter::AVAILABLE && item(ui, "object", crate::i18n::tr("Object")) {
+    if genlight_engine::segment::Segmenter::AVAILABLE && item(ui, "object", crate::i18n::tr("Object")) {
         start_object(app, ui.ctx(), op);
     }
-    if lightcraft_engine::segment::Segmenter::AVAILABLE && item(ui, "prompt", crate::i18n::tr("Describe…")) {
+    if genlight_engine::segment::Segmenter::AVAILABLE && item(ui, "prompt", crate::i18n::tr("Describe…")) {
         start_describe(app, op);
     }
     for (kind, label) in [
@@ -1716,7 +1716,7 @@ fn component_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, op: &str, scope: i
 }
 
 /// The brush's Add / Erase, Auto Mask, Pen Pressure and its Size, Feather, Flow and Density sliders.
-fn brush_settings(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn brush_settings(app: &mut GenLightApp, ui: &mut egui::Ui) {
     use craft::ui::contract::{Bind, Props as _, Show as _};
 
     fn check(ui: &mut egui::Ui, owner: (u64, Option<PhotoId>, Option<u32>), name: &str, label: &str, hint: &str, value: &mut bool) {
@@ -1743,7 +1743,7 @@ fn brush_settings(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
     // View preferences have no engine gesture or Undo. Keep exact typing commit-only,
     // while actual slider/value scrubs update live and Cancel restores their prior value.
-    fn scalar(app: &LightcraftApp, ui: &mut egui::Ui, spec: &ControlSpec, current: f64) -> Option<f64> {
+    fn scalar(app: &GenLightApp, ui: &mut egui::Ui, spec: &ControlSpec, current: f64) -> Option<f64> {
         use craft::behavior::{EditEvent, NumberCodec, Reader};
         use craft::ui::{text::NumberField, value_drag::Slider};
 
@@ -1891,7 +1891,7 @@ fn brush_settings(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// Deletes mask `id` of the active photo (`None`: the active mask). A deleted mask's id is free for the next new
 /// one, so whether O hid its overlay goes with it.
-pub(crate) fn delete_mask(app: &mut LightcraftApp, id: Option<u32>) {
+pub(crate) fn delete_mask(app: &mut GenLightApp, id: Option<u32>) {
     let (photo, target) = (app.session.active(), id.or(app.session.active_mask));
     let params = id.map_or_else(|| json!({}), |id| json!({"id": id}));
     if app.run("mask.delete", params).is_ok()
@@ -1903,7 +1903,7 @@ pub(crate) fn delete_mask(app: &mut LightcraftApp, id: Option<u32>) {
 
 /// Forgets that O hid the overlay of a mask that no longer exists (undone, stepped back in the history, replaced by
 /// pasted settings): its id goes to the next new mask, which must not start hidden.
-pub(crate) fn forget_missing_overlays(app: &mut LightcraftApp) {
+pub(crate) fn forget_missing_overlays(app: &mut GenLightApp) {
     let session = &app.session;
     app.ui.mask_overlay_hidden.retain(|(photo, id)| session.develop_of(*photo).is_some_and(|d| d.masks.iter().any(|m| m.id == *id)));
 }

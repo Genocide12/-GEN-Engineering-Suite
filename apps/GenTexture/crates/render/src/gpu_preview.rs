@@ -11,9 +11,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use texturecraft_compose::{BakedMaps, DisplayKind, ImageStore, PixelStore, ThumbOutput};
-use texturecraft_core::Project;
-use texturecraft_geom::{Mesh, UvGBuffer};
+use gentexture_compose::{BakedMaps, DisplayKind, ImageStore, PixelStore, ThumbOutput};
+use gentexture_core::Project;
+use gentexture_geom::{Mesh, UvGBuffer};
 
 use crate::gpu_composite::{CompositeProgram, GPU_PIPELINES_PENDING};
 use crate::renderer::Renderer;
@@ -78,13 +78,13 @@ thread_local! {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use texturecraft_compose::{Composite, Inputs, all_tiles, composite_tiles, tile_bytes};
-    use texturecraft_compose::{ThumbPlan, ThumbTarget, thumb};
-    use texturecraft_core::{
+    use gentexture_compose::{Composite, Inputs, all_tiles, composite_tiles, tile_bytes};
+    use gentexture_compose::{ThumbPlan, ThumbTarget, thumb};
+    use gentexture_core::{
         AoMixing, Channel, Effect, EffectKind, Fill, Filter, Layer, LayerKind, Mask, MaskBackground, Procedural, ProceduralKind, Source, TextureSet,
     };
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::TILE;
+    use gentexture_geom::primitives;
+    use gentexture_texel::TILE;
 
     use super::*;
 
@@ -120,7 +120,7 @@ mod tests {
         for (ts, color) in colors.into_iter().enumerate() {
             project.texture_sets.push(TextureSet::new("Plane", ts, size));
             let checker = Source::Procedural { pattern: Procedural::new(ProceduralKind::Checker), low: color.map(|v| v * 0.5), high: color, ramp: Vec::new() };
-            let projection = texturecraft_core::Projection::Triplanar {
+            let projection = gentexture_core::Projection::Triplanar {
                 scale: 1.0,
                 sharpness: 6.0,
                 offset: [0.0; 3],

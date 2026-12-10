@@ -1,8 +1,8 @@
 //! Native CAD rotor and receiver sharing a calibrated directional flux pass.
 use serde_json::json;
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
@@ -37,11 +37,11 @@ fn render(h: &ImageHost, ledger: &mut Ledger, key: &str, i: u64, s: ProductScene
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    solidcraft_engine_app::install();
-    use solidcraft_geom::MeshGeom;
-    use solidcraft_kernel_api::Vec3;
-    use solidcraft_render::transmission::Transmission;
-    use solidcraft_viewport::surface::OpaqueSurface;
+    gensolid_engine_app::install();
+    use gensolid_geom::MeshGeom;
+    use gensolid_kernel_api::Vec3;
+    use gensolid_render::transmission::Transmission;
+    use gensolid_viewport::surface::OpaqueSurface;
     let argv: Vec<_> = std::env::args_os().collect();
     if argv.len() != 5 {
         return Err("usage: sequence DESIGN.sc FLUX_ROOT NEW_OUT all|quick".into());
@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if bytes.len() > 64 * 1024 * 1024 {
         return Err("CAD document is too large".into());
     }
-    let mut solved = Session::new(solidcraft_io::read_design(&bytes)?);
+    let mut solved = Session::new(gensolid_io::read_design(&bytes)?);
     let request = |v: f64| -> Result<ImageRequest, serde_json::Error> {
         serde_json::from_value(json!({"width":408,"height":312,"transparent_background":false,
           "background":[16,20,29],"camera":{"target":[58,-35,104],"yaw":0.30+v*0.10,"pitch":0.15-v*0.045,"distance":230.,"fov":0.65}}))
@@ -62,7 +62,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if argv[4] != "all" {
         return Err("motion ledger requires the five-frame closure".into());
     }
-    let engine = ["SOLIDCRAFT_GPU", "WGPU_BACKEND", "WGPU_BACKEND_TYPE", "DRI_PRIME", "VK_DRIVER_FILES", "LP_NUM_THREADS"]
+    let engine = ["GENSOLID_GPU", "WGPU_BACKEND", "WGPU_BACKEND_TYPE", "DRI_PRIME", "VK_DRIVER_FILES", "LP_NUM_THREADS"]
         .map(|name| (name, std::env::var(name).unwrap_or_default()));
     let mut timeline = vec![];
     let mut captures = vec![];

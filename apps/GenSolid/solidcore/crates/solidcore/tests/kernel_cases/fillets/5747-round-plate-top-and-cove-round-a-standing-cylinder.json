@@ -325,7 +325,7 @@
     "method": "Box 26.8 x 48 x 14 joined with the cylinder r 5.64, z 0 to 20: V0 = 26.8*48*14 + pi 5.64^2 * 6 = 18609.196834. The four convex top edges (total length 2 (26.8 + 48) = 149.6) each lose the spandrel R^2 (1 - pi/4) = 0.858407 (R = 2) along their length; at each of the four top corners the box's vertical edge stays sharp and two rounds meet in a mitre, where both prisms remove the same corner cell, the integral over the height of the spandrel's width squared, int_0^R (R - sqrt(R^2 - u^2))^2 du = R^3 (5/3 - pi/2) = 0.767092, counted once: removed 149.6 * 0.858407 - 4 * 0.767092 = 125.349888. The concave circle gains the same spandrel turned about the cylinder's axis (Pappus): its centroid lies R (10 - 3 pi)/(12 - 3 pi) = 0.446735 from each face, so at radius 5.64 + 0.446735: added 2 pi * 6.086735 * 0.858407 = 32.829007. V = 18609.196834 - 125.349888 + 32.829007 = 18516.675953. Faces: bottom, four sides, four rounds, top, the cove, the cylinder's side and its top = 13.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5747"
+      "tangency-labs/gensolid#5747"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -365,7 +365,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5747"
+    "tangency-labs/gensolid#5747"
   ],
   "traced_ops": [
     "extrude",

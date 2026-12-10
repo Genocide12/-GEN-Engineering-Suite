@@ -26,7 +26,7 @@ pub struct Interaction {
     /// A tool began or joined this interaction through `Action::Begin`.
     pub(crate) tool_joined: bool,
     /// A replaced or canceled preview restores these new-art paints from before the interaction.
-    pub(crate) paint: vectorcraft_tools::PaintDefaults,
+    pub(crate) paint: genvector_tools::PaintDefaults,
     /// A preview of the interaction gave `defaultsOnly: true`: every later preview and a cancel put
     /// `paint` back, whichever preview is the latest.
     pub(crate) used_defaults_only: bool,
@@ -35,19 +35,19 @@ pub struct Interaction {
     pub(crate) preserve_paint_on_cancel: bool,
     /// The preview inherited new-art paints from a selection absent at interaction start: the
     /// new-art paints from before that, which the next preview starts from.
-    pub(crate) inherited_preview_paint: Option<vectorcraft_tools::PaintDefaults>,
+    pub(crate) inherited_preview_paint: Option<genvector_tools::PaintDefaults>,
     /// A successful preview started from `inherited_preview_paint`: the new-art paints changed
     /// during the interaction, so a cancel, or a commit after a failed preview, puts `paint` back.
     pub(crate) inherited_preview_paint_used: bool,
     /// The new-art paints before the successful previews that built on each other, with the
     /// changes made outside the previews, and the paints the last of them left. A failed preview
     /// puts back the first where a field still holds what the previews left.
-    pub(crate) last_preview_paint: Option<(vectorcraft_tools::PaintDefaults, vectorcraft_tools::PaintDefaults)>,
+    pub(crate) last_preview_paint: Option<(genvector_tools::PaintDefaults, genvector_tools::PaintDefaults)>,
     /// An accepted batch preview uses these final paints after changing the document color mode.
-    pub(crate) preview_paint: Option<vectorcraft_tools::PaintDefaults>,
+    pub(crate) preview_paint: Option<genvector_tools::PaintDefaults>,
     /// Conversion of new-art paints waits until a color-mode preview is accepted.
     pub(crate) deferred_color_mode: Option<crate::cmd::colormgmt::DeferredColorMode>,
-    pub(crate) color_mode_paints: Option<(vectorcraft_tools::PaintDefaults, vectorcraft_tools::PaintDefaults)>,
+    pub(crate) color_mode_paints: Option<(genvector_tools::PaintDefaults, genvector_tools::PaintDefaults)>,
     /// A preview ran while the active tool painted with the chosen fill or stroke
     /// ([`crate::Session::tool_paints`]): the next preview and a cancel put back the new-art paints
     /// from before the interaction, whichever tool is active then.
@@ -69,7 +69,7 @@ pub struct Interaction {
     pub(crate) copies: Option<Arc<PreviewCopies>>,
     /// The bounding box of `selection` in `doc`, measured once for a move drag
     /// ([`crate::Session::move_drag_box`]): each step offsets it by the drag's move.
-    pub(crate) move_box: std::sync::OnceLock<Option<vectorcraft_doc::OrientedBox>>,
+    pub(crate) move_box: std::sync::OnceLock<Option<genvector_doc::OrientedBox>>,
     /// A switch to another document keeps the previews as one undo step in this one, as a panel field's scrub keeps
     /// its edits; otherwise the switch cancels the interaction, as it does a drag.
     pub keep_on_switch: bool,
@@ -108,7 +108,7 @@ pub(crate) struct HeldInteraction {
     pub(crate) state: ViewState,
     /// The new-art paints when the command began: a change the command makes to them stays when
     /// the interaction's next preview or a cancel puts back the paints it began with.
-    pub(crate) paint: vectorcraft_tools::PaintDefaults,
+    pub(crate) paint: genvector_tools::PaintDefaults,
     /// The command's own selection steps went into the journal before it ran.
     pub(crate) journaled: bool,
     /// The command returned an error.
@@ -186,7 +186,7 @@ pub(crate) struct PreviewCopies {
 #[derive(Clone, Debug)]
 pub struct UndoGroup {
     /// The new-art paints from before the group's first command.
-    pub(crate) paint: vectorcraft_tools::PaintDefaults,
+    pub(crate) paint: genvector_tools::PaintDefaults,
     /// The selected gradient stop, midpoint and freeform point when the group began.
     pub(crate) gradient_marks: crate::cmd::gradient::GradientMarks,
     /// The document before the group's first edit, as the undo step that edit recorded keeps it.
@@ -227,6 +227,6 @@ pub struct UndoScope {
     pub(crate) isolation: Option<NodeId>,
     /// The new-art colors and the group's color-mode history metadata at the scope's start.
     /// Only used when cancelling a joined scope that converted those colors.
-    pub(crate) paint: vectorcraft_tools::PaintDefaults,
-    pub(crate) color_mode_paints: Option<(vectorcraft_tools::PaintDefaults, vectorcraft_tools::PaintDefaults)>,
+    pub(crate) paint: genvector_tools::PaintDefaults,
+    pub(crate) color_mode_paints: Option<(genvector_tools::PaintDefaults, genvector_tools::PaintDefaults)>,
 }

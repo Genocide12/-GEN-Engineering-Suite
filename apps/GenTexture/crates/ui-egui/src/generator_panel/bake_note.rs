@@ -3,10 +3,10 @@
 use egui::{Align, Layout, RichText, Stroke, Ui, UiBuilder, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::bake::settings_patch;
-use texturecraft_engine::core::{BakeChange, BakedMap, Generator};
+use gentexture_engine::bake::settings_patch;
+use gentexture_engine::core::{BakeChange, BakedMap, Generator};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{bake_change_reason, baked_map_label, tr, trf};
 use crate::property_sheet::{PropertySheet, SIDE_PADDING_POINTS};
 use crate::theme::{Tokens, semibold};
@@ -21,7 +21,7 @@ const BUTTON_HEIGHT: f32 = 24.0;
 const TOOLTIP_TEXT_SIZE: f32 = 12.0;
 
 /// The note for each mesh map `generator` reads from the active texture set that is not baked or out of date
-pub(super) fn bake_notes(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, generator: &Generator) {
+pub(super) fn bake_notes(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, generator: &Generator) {
     let texture_set = app.session.ts();
     for map in generator.baked_maps_read() {
         if generator.inputs.contains_key(map) {
@@ -42,7 +42,7 @@ pub(super) fn bake_notes(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_
 }
 
 /// The line for `map` of `texture_set`: not baked when `changes` is empty, else out of date because of them
-fn note(app: &mut TextureCraftApp, ui: &mut Ui, (texture_set, map): (usize, BakedMap), changes: &[BakeChange]) {
+fn note(app: &mut GenTextureApp, ui: &mut Ui, (texture_set, map): (usize, BakedMap), changes: &[BakeChange]) {
     let tokens = Tokens::get(ui.ctx());
     let name = tr(baked_map_label(map));
 
@@ -91,7 +91,7 @@ fn reasons(changes: &[BakeChange], checked: bool) -> Vec<&'static str> {
 }
 
 /// Bake `texture_set` in the background, turning `map` on in its bake settings first when it is off
-fn bake_map(app: &mut TextureCraftApp, texture_set: usize, map: BakedMap) {
+fn bake_map(app: &mut GenTextureApp, texture_set: usize, map: BakedMap) {
     let Some(before) = app.session.doc.project.texture_sets.get(texture_set).map(|set| set.bake.clone()) else { return };
 
     if !before.maps.is_enabled(map) {

@@ -4,7 +4,7 @@
 //! the block. A UV tile smaller than its block covers the bake through its block scale.
 
 use bytemuck::{Pod, Zeroable};
-use texturecraft_compose::curvature_sizes::LEVEL_RADII;
+use gentexture_compose::curvature_sizes::LEVEL_RADII;
 
 use crate::gpu_trace::{entry, storage};
 

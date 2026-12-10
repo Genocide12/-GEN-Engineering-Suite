@@ -3,7 +3,7 @@
 //! the filled area is as before.
 
 use super::*;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 use serde_json::json;
 
 /// A white 600x400 document with an artboard at 107,63-307,263 and an empty pixel layer in it.
@@ -101,8 +101,8 @@ fn a_layer_in_a_nested_artboard_fills_the_canvas_as_before() {
     let inner = LayerId(s.execute("layer.groupLayers", json!({})).unwrap()["layer"].as_u64().unwrap());
     s.edit("nest", |doc, _| {
         let g = doc.layer_mut(inner).ok_or(EngineError::NoLayer(inner))?;
-        if let photocraft_doc::LayerContent::Group(grp) = &mut g.content {
-            grp.artboard = Some(photocraft_doc::Artboard { rect: Rect::new(120, 80, 220, 180), background: Default::default(), preset: String::new() });
+        if let genphoto_doc::LayerContent::Group(grp) = &mut g.content {
+            grp.artboard = Some(genphoto_doc::Artboard { rect: Rect::new(120, 80, 220, 180), background: Default::default(), preset: String::new() });
         }
         Ok(())
     })

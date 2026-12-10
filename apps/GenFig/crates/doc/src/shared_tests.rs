@@ -1,6 +1,6 @@
 //! Copy-on-write structural sharing tests for [`Shared`] and `NodeKind` payloads.
 
-use figcraft_geom::Point;
+use genfig_geom::Point;
 
 use crate::*;
 
@@ -91,7 +91,7 @@ fn shared_serialization_is_transparent_in_json() {
 }
 
 #[test]
-#[ignore = "benchmark: run with cargo test --release -p figcraft-doc bench_cow_sharing -- --ignored --nocapture"]
+#[ignore = "benchmark: run with cargo test --release -p genfig-doc bench_cow_sharing -- --ignored --nocapture"]
 fn bench_cow_sharing() {
     use std::collections::HashSet;
     use std::mem::size_of;

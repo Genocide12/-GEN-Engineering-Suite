@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use photocraft_color::PixelFormat;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use genphoto_color::PixelFormat;
+use genphoto_geom::Rect;
+use genphoto_raster::Surface;
 use serde::{Deserialize, Serialize};
 
 use crate::LayerId;

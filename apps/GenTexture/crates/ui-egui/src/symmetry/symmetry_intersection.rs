@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use texturecraft_engine::geom::Mesh;
-use texturecraft_engine::geom::glam::Vec3;
+use gentexture_engine::geom::Mesh;
+use gentexture_engine::geom::glam::Vec3;
 
 /// The segments where the plane `p[axis] = position` crosses the mesh's triangles
 #[derive(Clone, Debug)]

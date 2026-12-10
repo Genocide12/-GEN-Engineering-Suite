@@ -5428,7 +5428,7 @@ fn a_prepared_bodys_heap_grows_with_its_trims() {
 }
 
 /// A prepared body's heap estimate counts what its curves and surfaces own, not only its trims
-/// (SolidCraft #26295's review): a spline edge's control points and Bézier pieces, and a spline
+/// (GenSolid #26295's review): a spline edge's control points and Bézier pieces, and a spline
 /// patch's net and sample grid, on top of the trims and the entries.
 #[test]
 fn a_prepared_bodys_heap_counts_its_curves_and_surfaces() {
@@ -5458,7 +5458,7 @@ fn a_prepared_bodys_heap_counts_its_curves_and_surfaces() {
 }
 
 /// A perforated plate's prepared body holds each point of its boundary in the chart about once
-/// (SolidCraft B27: a plate of 1 mm holes at a 2 mm pitch took about 2 MB of memory a hole to
+/// (GenSolid B27: a plate of 1 mm holes at a 2 mm pitch took about 2 MB of memory a hole to
 /// draw). Each hole's two rims are sampled at 16 breaks of `trim_samples` points in the chart of
 /// the plate's top or bottom. A chart segment is one point (16 bytes) and about one entry in the
 /// parity index (8): about 24 bytes and some for the vertical crossings. Holding it as a pair of
@@ -6423,14 +6423,14 @@ fn mixed_scene(o: &Options) -> (Vec<Prepared>, Vec<Placement>) {
 /// Timing (`cargo test --release -p solidcore --lib hlr_timing -- --ignored --nocapture`).
 /// Each scene is drawn on one thread, two workers and one worker per core, in a rotated order
 /// over three rounds; the first round's drawings must not depend on the thread count (compared
-/// outside the timed part). Scenes: 100 placements (`SOLIDCRAFT_BENCH_HLR=N` for N) of four
+/// outside the timed part). Scenes: 100 placements (`GENSOLID_BENCH_HLR=N` for N) of four
 /// bodies each turned differently; the same grid at one turn sharing four definitions, against
 /// one definition prepared per placement; and sixteen thin bars seen from above, crossing 8x8.
 /// The first of the four phases is grouping, silhouette tracing, tracks and screen sampling.
 #[test]
 #[ignore = "a timing run, not a check"]
 fn hlr_timing() {
-    let n = std::env::var("SOLIDCRAFT_BENCH_HLR")
+    let n = std::env::var("GENSOLID_BENCH_HLR")
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(100);
@@ -6914,7 +6914,7 @@ fn scenes_and_trims_beyond_the_shared_limits_are_refused() {
             Err(HlrError::Invalid(_))
         ));
     }
-    // (That these are SolidCraft's section limit too is SolidCraft's to check: the kernel has
+    // (That these are GenSolid's section limit too is GenSolid's to check: the kernel has
     // no section.)
     assert_eq!(Options::default().max_tracks, MAX_ITEMS);
 }
@@ -7303,7 +7303,7 @@ fn placement_grid_matches_linear_scan_on_many_body_scene() {
 }
 
 /// A crowded cell of the crossing grid finds its pairs through a finer grid of its own
-/// (SolidCraft #25781): small circles cut into hundreds of chords, some crossing others and some
+/// (GenSolid #25781): small circles cut into hundreds of chords, some crossing others and some
 /// crossed by long lines, far more chords to a cell than `CROWDED`. The finer grid finds the
 /// crossings that testing every pair of every cell finds, to the bit and in the same order, with
 /// a small part of the tests.
@@ -7385,7 +7385,7 @@ fn a_crowded_cell_finds_what_testing_every_pair_finds() {
     assert!(tests * 5 < tests_every, "{tests} of {tests_every}");
 }
 
-/// Chords too long for a crowded cell's finer grid leave it out (SolidCraft #26049): 200 lines
+/// Chords too long for a crowded cell's finer grid leave it out (GenSolid #26049): 200 lines
 /// lying on each other across most of one cell would each cover most of its finer cells, so the
 /// cell tests every pair, as it always did, and finds the same. The finer grid's room is bounded
 /// by the chords it holds.
@@ -7446,7 +7446,7 @@ fn chords_long_for_the_finer_grid_are_tested_as_before() {
     assert_eq!(splits(&fine), splits(&every));
 }
 
-/// Curves that lie on each other are not tested against each other (SolidCraft #26049's limit):
+/// Curves that lie on each other are not tested against each other (GenSolid #26049's limit):
 /// thirty circles in one place, as a part stacked thirty deep shows them along its axis, with
 /// two lines across them and a circle that crosses them. Every circle is split where the lines
 /// and the other circle cross it, at the same parameters to the bit as when every pair of chords
@@ -7535,7 +7535,7 @@ fn curves_lying_on_each_other_are_split_as_one_curve_is() {
     assert!(tests * 20 < tests_every, "{tests} of {tests_every}");
 }
 
-/// The pair budget counts what the search lists, the chords it then leaves out too (SolidCraft
+/// The pair budget counts what the search lists, the chords it then leaves out too (GenSolid
 /// #26230): 40,000 short lines in two groups that lie on each other, in two places of one cell.
 /// Every line of one group would list every later line of the other before leaving it out,
 /// about 800 million places for no pair tested, and the budget refuses it before the search.
@@ -7585,7 +7585,7 @@ fn the_pair_budget_counts_the_places_listed() {
     ));
 }
 
-/// What the crossing search tests on shapes that crowd its grid (SolidCraft #25781): a plate of
+/// What the crossing search tests on shapes that crowd its grid (GenSolid #25781): a plate of
 /// 256 holes seen from the top, where each hole's two rims lie on each other, and 64 pins seen
 /// from the side, eight behind each other. Before a crowded cell had a grid of its own these
 /// tested 8,180,260 and 15,077,952 pairs of chords, for the same pieces.
@@ -7818,7 +7818,7 @@ fn lemon(r: f64, h: f64) -> Brep {
 /// The cubic B-spline `profile` (radius, height) on `knots` turned a whole turn about Z, every
 /// point then moved by `place` (a rotation and translation). Its circles' controls are worked out
 /// with sines and cosines, as a revolve works them out, so those on the far side carry rounding.
-/// With `swap` u runs along the profile and v round the turn, as SolidCraft's revolve makes it.
+/// With `swap` u runs along the profile and v round the turn, as GenSolid's revolve makes it.
 fn turned_spline(
     profile: &[[f64; 2]],
     knots: &[f64],
@@ -7966,7 +7966,7 @@ fn a_revolved_spline_patch_is_charted_as_a_revolution_with_its_profile_as_silhou
 }
 
 /// A long revolved spline about X, its profile in the XZ plane and u along the profile, as
-/// SolidCraft revolves a fuselage: the sphere through four of its grid points, on its seam, on
+/// GenSolid revolves a fuselage: the sphere through four of its grid points, on its seam, on
 /// the far side and at a pole, which lie in one plane but for rounding, is kilometres across,
 /// and every point lay on it within that rounding: the patch was taken for a sphere and its box
 /// overflowed the scene (#27331). It is free-form, and has its two silhouettes.

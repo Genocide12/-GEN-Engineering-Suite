@@ -3,14 +3,14 @@
 //! record's own (`solidcore-record`'s `develop`, which `solidcore-convert` copies field by field),
 //! and the closed forms of a rip's lap and a bend's allowance and setback.
 //!
-//! Not upstream (SolidCraft's sheet development, moved into the kernel, docs/layers.md §1).
+//! Not upstream (GenSolid's sheet development, moved into the kernel, docs/layers.md §1).
 //!
 //! Deviations: none (no upstream counterpart). No recursion.
 use crate::data::{Bend, Datum, Lap};
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// How far the way into a panel must lean off the halfway plane before a mitre's cut is found by
 /// dividing by that lean: a way that runs along the plane (a half turn) cuts nothing.

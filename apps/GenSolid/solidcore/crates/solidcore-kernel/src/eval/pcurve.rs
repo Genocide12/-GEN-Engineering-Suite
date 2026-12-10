@@ -21,11 +21,11 @@
 //! undefined; there it is taken from the nearest sample where it is defined, so a pcurve runs
 //! straight into the pole, and where two uses meet at a pole the loop runs along the pole's line.
 //!
-//! Origin: SolidCraft's `crates/geom/src/brep/pcurve.rs` (MIT OR Apache-2.0), moved here with its
+//! Origin: GenSolid's `crates/geom/src/brep/pcurve.rs` (MIT OR Apache-2.0), moved here with its
 //! history (RFC 0003, 1.5 and 1.8). It takes the kernel's evaluation types ([`super::geometry`]);
 //! the structural checks of a record (counts, budgets, a use's interval in its curve's natural
 //! range) are the caller's, before it converts the record (`solidcore-ops`' `pcurve`). The pieces
-//! a face's flux is integrated over along each pcurve ([`flux_pieces`]) come from SolidCraft's
+//! a face's flux is integrated over along each pcurve ([`flux_pieces`]) come from GenSolid's
 //! `face_flux` (`crates/geom/src/brep/eval.rs`), which calls them through `solidcore-ops`.
 //!
 //! Deviations: the B-spline cut and the knot span search are kept here ([`segment`],

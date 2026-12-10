@@ -22,13 +22,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use cad_values::{Seg2, Vec2, Vec3};
-use solidcraft_doc::ModelState;
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::section::CurveAccuracy;
-use solidcraft_geom::{Aabb2, EPS, Similarity2};
-use solidcraft_kernel::api::record::brep::Brep;
-use solidcraft_kernel::hlr::{self, HlrError, Source, Visibility};
+use gensolid_doc::ModelState;
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::prelude::*;
+use gensolid_geom::section::CurveAccuracy;
+use gensolid_geom::{Aabb2, EPS, Similarity2};
+use gensolid_kernel::api::record::brep::Brep;
+use gensolid_kernel::hlr::{self, HlrError, Source, Visibility};
 
 use super::lines::{LineRequest, Piece, ViewLine, continues, joined_sweep, on_arc, within};
 use super::{SectionEdges, ShownSet};
@@ -289,7 +289,7 @@ impl PreparedBodies {
         self.meshes = None;
         self.body_meshes.only_of(state);
         let at: BTreeMap<&str, usize> = state.bodies.iter().enumerate().map(|(index, body)| (body.name.as_str(), index)).collect();
-        let cell = |body: &solidcraft_doc::ModelBody| Arc::as_ptr(&body.display_identity()) as *const ();
+        let cell = |body: &gensolid_doc::ModelBody| Arc::as_ptr(&body.display_identity()) as *const ();
         // Where a body of the old state is in the new one, when it is there unchanged. The old
         // state is held until this returns, so no cell of its bodies can have gone and come back.
         let same = |index: usize| -> Option<usize> {
@@ -384,7 +384,7 @@ pub(super) fn lines(
         let boxes = || {
             boxes
                 .get_or_init(|| {
-                    solidcraft_kernel::map_on_threads(placed, mesh_lines::WORKERS, |item| view_box(item, &basis))
+                    gensolid_kernel::map_on_threads(placed, mesh_lines::WORKERS, |item| view_box(item, &basis))
                         .into_iter()
                         .map(Option::flatten)
                         .collect::<Vec<ViewBox>>()
@@ -776,7 +776,7 @@ fn prepare(
     let ready = |i| index_of(i).and_then(|index| prepared.bodies.get(&index)).filter(|body| !matches!(body, Ok(Group { def: None, .. })));
     // Classify drawn and tangent edges side by side: on a many-body assembly with cold display
     // meshes, calling `edges(item)` serially tessellates every unique body on one thread (#20484).
-    let results = solidcraft_kernel::map_on_threads(&firsts, mesh_lines::WORKERS, |(i, item)| {
+    let results = gensolid_kernel::map_on_threads(&firsts, mesh_lines::WORKERS, |(i, item)| {
         if cancel() {
             return None;
         }
@@ -823,7 +823,7 @@ fn prepare(
             Some(((!item.body.body.is_mesh()).then(|| item.body.body.record()), omit, left_out))
         })
         .collect();
-    let mut made = solidcraft_kernel::map_on_threads(&wanted, mesh_lines::WORKERS, |(record, omit, left_out)| {
+    let mut made = gensolid_kernel::map_on_threads(&wanted, mesh_lines::WORKERS, |(record, omit, left_out)| {
         // A body not started by the time of a cancel is not prepared at all: the workers take
         // every queued body, and preparing one reads and copies it before the kernel looks.
         if cancel() {
@@ -1022,11 +1022,11 @@ fn joined(path: &mut Vec<Seg2>, seg: Seg2) {
 /// way of the interval's end when that lies beyond both (the arc turns back there), so the pieces
 /// of one edge stay end to end.
 ///
-/// [`linear_image`]: solidcraft_kernel::curves::linear_image
+/// [`linear_image`]: gensolid_kernel::curves::linear_image
 fn edge_on(a: Vec2, apex: Vec2, b: Vec2, w: f64) -> Option<Vec<Seg2>> {
     let scale = [a, apex, b].into_iter().fold(1.0_f64, |s, p| s.max(p.len()));
     let roundoff = 64.0 * f64::EPSILON * scale;
-    let [low, high] = solidcraft_kernel::curves::linear_image(&[a, apex, b], 2, &[0., 0., 0., 1., 1., 1.], &[1., w, 1.], roundoff).ok()??;
+    let [low, high] = gensolid_kernel::curves::linear_image(&[a, apex, b], 2, &[0., 0., 0., 1., 1., 1.], &[1., w, 1.], roundoff).ok()??;
     // The kernel pads each end of the interval by its accuracy, at most 8192 ε of the span (1e-10
     // at least): an end counts as a turn only when it lies past the segment a-b by more than that.
     let span = [apex, b].into_iter().fold(1.0_f64, |s, p| s.max(a.dist(p)));
@@ -1190,7 +1190,7 @@ mod tests {
 
     #[test]
     fn scaling_a_view_reuses_hlr_after_its_prepared_bodies_are_evicted() {
-        use solidcraft_geom::drawing_view::NamedView;
+        use gensolid_geom::drawing_view::NamedView;
 
         let mut s = crate::Session::default();
         s.execute("solid.box", &serde_json::json!({"length": 100, "width": 50, "height": 20, "body_name": "Block"})).unwrap();
@@ -1452,7 +1452,7 @@ mod tests {
     /// under single-threaded HLR (#20484).
     #[test]
     fn base_view_lines_on_multi_body_assembly_match_serial_hlr() {
-        use solidcraft_geom::drawing_view::NamedView;
+        use gensolid_geom::drawing_view::NamedView;
 
         let mut s = crate::Session::default();
         for row in 0..2 {

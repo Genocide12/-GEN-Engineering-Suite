@@ -1,4 +1,4 @@
-//! VectorCraft PDF export and import.
+//! GenVector PDF export and import.
 //!
 //! - [`export`] writes one PDF page per artboard with `krilla`: vector paths (fills, strokes with
 //!   caps/joins/miter/dashes, inside/outside alignment as clips, non-zero/even-odd; arrowheads,
@@ -102,10 +102,10 @@ pub use post::{THUMBNAIL_SIZE, Thumbnail};
 pub use print::*;
 pub use settings::*;
 
-use vectorcraft_doc::Document;
+use genvector_doc::Document;
 
 /// The application's name, which the built-in presets and their descriptions carry.
-pub const APP: &str = "VectorCraft";
+pub const APP: &str = "GenVector";
 
 /// Export options: the Save PDF settings plus what one export run decides (pages, title, date).
 #[derive(Clone, Debug, Default)]
@@ -121,7 +121,7 @@ pub struct PdfOptions {
     pub created: Option<i64>,
     /// Modification date as Unix seconds (UTC); `None` = the creation date.
     pub modified: Option<i64>,
-    /// The native document (`.vectorcraft` bytes) Preserve Editing embeds.
+    /// The native document (`.genvector` bytes) Preserve Editing embeds.
     pub native: Option<Vec<u8>>,
     /// The editing copy of the art for every page's `PieceInfo`, as a `.ai` file carries it.
     pub private_data: Option<PrivateData>,
@@ -247,7 +247,7 @@ pub enum PdfError {
     Unsupported(String),
     #[error("PDF writer error: {0}")]
     Write(String),
-    /// The caller asked for the export to stop ([`vectorcraft_doc::cancel`]).
+    /// The caller asked for the export to stop ([`genvector_doc::cancel`]).
     #[error("cancelled")]
     Cancelled,
     #[error("cannot read PDF: {0}")]

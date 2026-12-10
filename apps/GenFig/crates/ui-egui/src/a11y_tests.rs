@@ -6,8 +6,8 @@
 
 use egui::accesskit::{Node, Role, Toggled};
 use egui::{Event, Key, Modifiers, Pos2, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::{Session, ToolId};
+use genfig_doc::NodeId;
+use genfig_engine::{Session, ToolId};
 use serde_json::json;
 
 use crate::a11y::{Region, focused_name};
@@ -503,7 +503,7 @@ fn the_align_buttons_are_off_for_a_layer_alone_on_the_page() {
 /// side-panel edges.
 #[test]
 fn the_custom_panel_edges_never_enter_the_keyboard_or_focus_order() {
-    // FigCraft's panels are fixed, so egui makes no `panel.__resize` widgets; the draggable edges
+    // GenFig's panels are fixed, so egui makes no `panel.__resize` widgets; the draggable edges
     // are `Id::unique(("panel_edge", ...))`. They sense the pointer but must not be focusable, or
     // Tab/F6 would stop on an unnamed control.
     let (mut u, _, _) = setup();
@@ -620,7 +620,7 @@ fn the_mask_button_is_a_toggle_pressed_while_it_releases_masks() {
     let on = find(&nodes, Role::Button, "Release mask");
     assert_eq!(on.toggled(), Some(Toggled::True));
     // The key as the tooltip shows it on this platform (modifier glyphs on macOS).
-    let key = crate::shortcuts::shortcut("object.mask").map(|k| figcraft_engine::keymap::display(k, crate::shortcuts::platform()));
+    let key = crate::shortcuts::shortcut("object.mask").map(|k| genfig_engine::keymap::display(k, crate::shortcuts::platform()));
     assert_eq!(on.keyboard_shortcut(), key.as_deref());
     let page = u.app.session.page().unwrap();
     let before = u.app.session.doc().unwrap().node(page).unwrap().children.clone();

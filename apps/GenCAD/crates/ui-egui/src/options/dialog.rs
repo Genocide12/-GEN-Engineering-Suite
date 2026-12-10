@@ -100,7 +100,7 @@ fn agents(app: &mut CadApp, ui: &mut egui::Ui) {
         hint(
             ui,
             crate::tl!(
-                "AI apps reach the open GenCAD window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with GenCAD without a window."
+                "AI apps reach the open GenCAD window once GenArt Launcher › Settings › AI agents is available on this computer. Until then they work with GenCAD without a window."
             ),
         );
         return;

@@ -33,7 +33,7 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        if name not in {"texturecraft", "texturecraft-bin", "texturecraft-nightly.png"} and not notice(name):
+        if name not in {"gentexture", "gentexture-bin", "gentexture-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")

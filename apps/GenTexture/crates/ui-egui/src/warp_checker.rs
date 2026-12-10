@@ -1,8 +1,8 @@
 //! The checker a warp preview bends into its frame: laid on the frame as the fill's Tiling, Rotation and Offset lay the image, so turning or tiling the image shows
 
 use egui::Pos2;
-use texturecraft_engine::compose::pattern::FRAME_UV_CENTER;
-use texturecraft_engine::paint::FULL_TURN_DEGREES;
+use gentexture_engine::compose::pattern::FRAME_UV_CENTER;
+use gentexture_engine::paint::FULL_TURN_DEGREES;
 
 use crate::fill_pictures::PREVIEW_MIN_TILES;
 use crate::placement::Placement;

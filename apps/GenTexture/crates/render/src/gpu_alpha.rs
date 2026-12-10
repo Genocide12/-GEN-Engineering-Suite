@@ -1,8 +1,8 @@
 //! The built-in library alphas generated on the GPU (`shaders/alpha_gen.wgsl`) at the size a
 //! brush needs, with their mip chain: the brush's tip texture. The CPU generators in
-//! `texturecraft_paint::alphas` stay the GPU-off path and the oracle.
+//! `gentexture_paint::alphas` stay the GPU-off path and the oracle.
 
-use texturecraft_paint::alphas::{AA, AlphaSpec, MIN_LEVEL};
+use gentexture_paint::alphas::{AA, AlphaSpec, MIN_LEVEL};
 
 /// Texels one submission of the generator draws: larger tips split into bands of rows (the tests
 /// split their tips too)
@@ -32,7 +32,7 @@ fn dispatch(encoder: &mut wgpu::CommandEncoder, pipeline: &wgpu::ComputePipeline
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use texturecraft_paint::alphas::{LibraryAlphaParams, library};
+    use gentexture_paint::alphas::{LibraryAlphaParams, library};
 
     use super::*;
     use crate::headless::Headless;

@@ -2,8 +2,8 @@
 //! and adding one to the Swatches panel as a colour group.
 
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::harmony::{self, Harmony};
+use genvector_color::Color;
+use genvector_color::harmony::{self, Harmony};
 
 use crate::*;
 

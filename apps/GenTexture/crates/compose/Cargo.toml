@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-compose"
-description = "TextureCraft layer-stack compositor (CPU reference), patterns, UV padding, display conversion"
+name = "gentexture-compose"
+description = "GenTexture layer-stack compositor (CPU reference), patterns, UV padding, display conversion"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-texturecraft-core = { workspace = true }
-texturecraft-texel = { workspace = true }
-texturecraft-geom = { workspace = true }
+gentexture-core = { workspace = true }
+gentexture-texel = { workspace = true }
+gentexture-geom = { workspace = true }
 rayon = { workspace = true }
 half = { workspace = true }
 

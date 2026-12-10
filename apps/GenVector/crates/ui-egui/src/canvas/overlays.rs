@@ -13,10 +13,10 @@ use craft::ui::primitives::{Dashes, DataWidth, Draw, PaintShape, StrokeWidth, Te
 use craft::ui::runtime::env::Label;
 use craft::ui::style::{ComponentStyle, DataColor, Metrics, StyleColor, StyleCx, TypeRole, UiTokens};
 use egui::{Color32, CornerRadius, Pos2, Rect as ScreenRect, Response, Vec2};
-use vectorcraft_tools::Overlay;
+use genvector_tools::Overlay;
 
 use super::artboards::names_an_artboard;
-use super::{VectorcraftApp, tool_adapter};
+use super::{GenVectorApp, tool_adapter};
 
 /// The part key of a hover tip's disc.
 const TIP: PartKey = PartKey::new("tip");
@@ -30,7 +30,7 @@ pub(super) const BADGE_OFFSET: Vec2 = Vec2::new(14.0, 14.0);
 
 /// Shows `overlays` (the session's list, read after the tool host ran) over `extra` (the thread and gap overlays),
 /// on the canvas of `space`. The extras lie under the tool's own marks.
-pub(super) fn show(app: &VectorcraftApp, ui: &mut egui::Ui, space: &CanvasSpace, overlays: &[Overlay], extra: &[Overlay]) {
+pub(super) fn show(app: &GenVectorApp, ui: &mut egui::Ui, space: &CanvasSpace, overlays: &[Overlay], extra: &[Overlay]) {
     let rect = space.view.rect;
     let options = super::selection::path_options(&app.session.prefs, app.session.tool_id());
     let quiet = tool_adapter::in_gesture(app, ui.ctx()) || tool_adapter::view_tool_held(app);

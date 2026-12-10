@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   expect(forbiddenFetch).not.toHaveBeenCalled();
-  expect(localStorage.getItem("artcraft_signed_session")).toBeNull();
+  expect(localStorage.getItem("genart_signed_session")).toBeNull();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });

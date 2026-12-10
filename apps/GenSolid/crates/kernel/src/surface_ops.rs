@@ -1,6 +1,6 @@
 //! The router's surface operations on bodies (docs/design/kernel-layer.md §1): for each, the
 //! router asks a registered kernel that holds every operand first, after solidcore's checks of
-//! the inputs (`solidcraft_kernel_solidcore::checks`), and has the adapter adopt what it made;
+//! the inputs (`gensolid_kernel_solidcore::checks`), and has the adapter adopt what it made;
 //! else solidcore runs it.
 //!
 //! Faces taken out or away: [`copy_faces`], [`unstitch`], [`remove_faces`], [`reverse_faces`].
@@ -9,13 +9,13 @@
 
 use std::sync::Arc;
 
-use solidcraft_kernel_api::record::Vec3;
-use solidcraft_kernel_api::{BackendError, HeldBody, HeldKernel};
+use gensolid_kernel_api::record::Vec3;
+use gensolid_kernel_api::{BackendError, HeldBody, HeldKernel};
 
 use crate::{Body, Continuity, Result};
-use solidcraft_kernel_solidcore as adapter;
-use solidcraft_kernel_solidcore::services::morph::MorphOptions;
-use solidcraft_kernel_solidcore::{adopt, checks};
+use gensolid_kernel_solidcore as adapter;
+use gensolid_kernel_solidcore::services::morph::MorphOptions;
+use gensolid_kernel_solidcore::{adopt, checks};
 
 /// What the kernel interface gives back for one body made.
 type Made = Option<std::result::Result<Arc<dyn HeldBody>, BackendError>>;
@@ -232,8 +232,8 @@ mod tests {
     #[cfg(feature = "backend-loopback")]
     #[test]
     fn a_surface_operation_solidcore_refuses_too_is_a_refusal_not_a_fallback() {
-        use solidcraft_kernel_api::asked::{counts, fallbacks};
-        use solidcraft_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
+        use gensolid_kernel_api::asked::{counts, fallbacks};
+        use gensolid_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
         let refused = || counts().into_iter().find(|((op, by), _)| op == "extend" && by == NAME).map_or(0, |(_, c)| c.refused_too);
         let fell = || fallbacks().into_iter().find(|(what, _)| what == "extend: loopback failed").map_or(0, |(_, n)| n);
         let solid = hold(crate::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 20.0, 30.0)).unwrap());
@@ -251,7 +251,7 @@ mod tests {
     /// history solidcore gives the same operation, renumbered through its topology.
     #[test]
     fn a_registered_kernel_works_the_surfaces_it_holds() {
-        use solidcraft_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
+        use gensolid_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
         let solid = crate::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 20.0, 30.0)).unwrap();
         let held = hold(solid.clone());
         let top = [Vec3::new(5.0, 10.0, 30.0)];
@@ -294,7 +294,7 @@ mod tests {
     /// another are made by it, held by it, with solidcore's faces, history and boundary gap.
     #[test]
     fn a_registered_kernel_blends_caps_on_a_face_and_morphs() {
-        use solidcraft_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
+        use gensolid_kernel_solidcore::loopback::{LoopbackKernel, NAME, hold};
         let solid = crate::box_solid(Vec3::new(0.0, 0.0, 0.0), Vec3::new(10.0, 20.0, 30.0)).unwrap();
         let held = hold(solid.clone());
         // Two 40-long boxes 10 apart in y, the second 5 higher: the blend from the first's top
@@ -325,7 +325,7 @@ mod tests {
         let opened = remove_faces(&solid, &[top]).unwrap();
         // A 10 x 10 x 2 block morphed from a square sheet on z = 0 onto the same square at z = 5.
         let sheet_at = |z: f64| {
-            use solidcraft_kernel_api::record::{Loop2, Plane, Region2, Vec2};
+            use gensolid_kernel_api::record::{Loop2, Plane, Region2, Vec2};
             let square = Loop2::polygon(&[Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0)]);
             crate::patch_region(&Plane { origin: Vec3::new(0.0, 0.0, z), ..Plane::XY }, &Region2 { outer: square, holes: vec![] }).unwrap()
         };

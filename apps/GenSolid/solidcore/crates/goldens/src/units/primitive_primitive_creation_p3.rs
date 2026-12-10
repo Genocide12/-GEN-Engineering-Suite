@@ -812,7 +812,7 @@ mod tests {
     }
 }
 
-/// tangency-labs/solidcraft#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
+/// tangency-labs/gensolid#14425 (WR-448's `revolve_analytic_profile_faces` retired): the
 /// rotational rows it moved, replayed and checked against the exact solid of revolution.
 ///
 /// Every moved row's profile lies in a plane containing the turn axis. The faces of the

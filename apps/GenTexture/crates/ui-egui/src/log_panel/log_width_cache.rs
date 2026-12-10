@@ -1,4 +1,4 @@
-use texturecraft_engine::log::{LogEntry, SessionLog};
+use gentexture_engine::log::{LogEntry, SessionLog};
 
 use super::{LogChannel, channel_of};
 

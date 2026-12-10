@@ -1344,8 +1344,8 @@
     "method": "the rail lies on the cone through both circles, so the loft is that cone frustum: V = 20/3 pi (25 + 100 + 50) = 3665.2.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#201",
-      "tangency-labs/solidcraft#3371"
+      "tangency-labs/gensolid#201",
+      "tangency-labs/gensolid#3371"
     ],
     "volume_mm3": 3665.191429188092,
     "what": "a loft from a circle of radius 5 to a circle of radius 10, 20 mm above, guided by one straight rail through (5,0,0) and (10,0,20)"
@@ -1381,8 +1381,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#201",
-    "tangency-labs/solidcraft#3371"
+    "tangency-labs/gensolid#201",
+    "tangency-labs/gensolid#3371"
   ],
   "traced_ops": [
     "loft"

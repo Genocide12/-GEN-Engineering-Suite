@@ -1,8 +1,8 @@
-//! An export's provenance stamp (`solidcraft_io::export_stamp`): the stamp for the design as it is
+//! An export's provenance stamp (`gensolid_io::export_stamp`): the stamp for the design as it is
 //! now, the line a drawing export draws for it, and `file.verify_export`, which checks a stamped
 //! export against a design file.
 //!
-//! The stamp's design fingerprint is the design file's ([`solidcraft_io::design_content_sha256`])
+//! The stamp's design fingerprint is the design file's ([`gensolid_io::design_content_sha256`])
 //! when the design has no unsaved changes and its file is as it was opened or saved, so an export
 //! of a saved design matches that file exactly; otherwise it is the fingerprint of what saving now
 //! would write, so it matches the file once saved. The signer is named only when the newest
@@ -11,12 +11,12 @@
 //! but cannot sign.
 
 use serde_json::Value;
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_geom::paper::text::Font;
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_io::export_stamp::{ExportStamp, StampedKind};
-use solidcraft_io::{DesignStampFacts, ProvenanceStatus};
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_doc::drawing::Drawing;
+use gensolid_geom::paper::text::Font;
+use gensolid_geom::paper::{Group, Item, ObjectKind};
+use gensolid_io::export_stamp::{ExportStamp, StampedKind};
+use gensolid_io::{DesignStampFacts, ProvenanceStatus};
+use gensolid_kernel::api::record::Vec2;
 
 use super::CommandSpec;
 use crate::params::bad;
@@ -45,17 +45,17 @@ fn current_facts(s: &Session) -> std::result::Result<DesignStampFacts, String> {
     if let Some(path) = s.path.as_deref()
         && !s.is_dirty()
         && !s.disk_changed()
-        && let Ok(facts) = solidcraft_io::design_stamp_facts_file(path)
+        && let Ok(facts) = gensolid_io::design_stamp_facts_file(path)
     {
         return Ok(facts);
     }
     let json = s.path.as_deref().is_some_and(|path| path.to_ascii_lowercase().ends_with(".json"));
     let bytes = if json {
-        solidcraft_io::write_design(&s.design_saved(s.path.as_deref())).map_err(|e| e.to_string())?
+        gensolid_io::write_design(&s.design_saved(s.path.as_deref())).map_err(|e| e.to_string())?
     } else {
-        s.container_bytes(s.path.as_deref(), solidcraft_io::DesignCompression::Fast, false, false, None, true).map_err(|e| e.to_string())?
+        s.container_bytes(s.path.as_deref(), gensolid_io::DesignCompression::Fast, false, false, None, true).map_err(|e| e.to_string())?
     };
-    let content = solidcraft_io::design_content_sha256(&bytes).map_err(|e| e.to_string())?;
+    let content = gensolid_io::design_content_sha256(&bytes).map_err(|e| e.to_string())?;
     // Unsaved content is signed by nothing; the chain it would extend is the session's.
     let head = s.provenance_chain.as_ref().and_then(|chain| chain.records.last()).map(|record| hex_sha256(record));
     Ok(DesignStampFacts { content, provenance: None, head, signed_contents: Vec::new() })
@@ -90,8 +90,8 @@ pub(crate) fn sheet_line(d: &Drawing, sheet: u64, line: &str) -> std::result::Re
     let record = d.sheets.iter().find(|s| s.id == sheet).ok_or("the sheet is gone")?;
     let space = record.drawing_space().map_err(|e| e.to_string())?;
     // The built-in font, in the drawing's language: the stamp reads the same on every sheet.
-    let fonts = solidcraft_sketch::PaperFonts::new("", &d.language, true);
-    let style = solidcraft_sketch::TextStyle::default();
+    let fonts = gensolid_sketch::PaperFonts::new("", &d.language, true);
+    let style = gensolid_sketch::TextStyle::default();
     let at = Vec2::new(space.min.x + LINE_INSET_MM, space.min.y + LINE_INSET_MM);
     let set = |at: Vec2| fonts.text(line, at, LINE_HEIGHT_MM, 0.0, &style).map_err(|e| e.to_string());
     let (mut runs, mut used) = set(at)?.ok_or("the stamp sets no text")?;
@@ -133,9 +133,9 @@ fn verify(s: &mut Session, p: &Value) -> Result<Value> {
         None => s.path.clone().ok_or_else(|| bad(VERIFY, "the design has no file yet: give `design`"))?,
     };
     let bytes =
-        solidcraft_io::vfs::read(&path, solidcraft_io::export_stamp::MAX_STAMPED_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    let (kind, stamp) = solidcraft_io::export_stamp::read(&bytes).ok_or_else(|| bad(VERIFY, format!("{path}: not a PDF, SVG or STEP file")))?;
-    let facts = solidcraft_io::design_stamp_facts_file(&design).map_err(|e| EngineError::Other(format!("{design}: {e}")))?;
+        gensolid_io::vfs::read(&path, gensolid_io::export_stamp::MAX_STAMPED_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let (kind, stamp) = gensolid_io::export_stamp::read(&bytes).ok_or_else(|| bad(VERIFY, format!("{path}: not a PDF, SVG or STEP file")))?;
+    let facts = gensolid_io::design_stamp_facts_file(&design).map_err(|e| EngineError::Other(format!("{design}: {e}")))?;
     let mut signature = match &facts.provenance {
         None => ExportSignature { status: "unsigned".into(), reason: None, covers_export: false, record: None, signer: None, fingerprint: None },
         Some(report) => {
@@ -190,8 +190,8 @@ fn verify(s: &mut Session, p: &Value) -> Result<Value> {
 /// revision now. Nothing for a STEP file or a stamp naming no drawing.
 fn drawing_revisions(design: &str, kind: StampedKind, stamp: &ExportStamp) -> (Option<bool>, Option<String>) {
     let Some(name) = stamp.drawing.as_deref().filter(|_| kind != StampedKind::Step) else { return (None, None) };
-    let Ok(bytes) = solidcraft_io::vfs::read(design, solidcraft_io::limits::max_design_bytes()) else { return (None, None) };
-    let Ok(doc) = solidcraft_io::read_design(&bytes) else { return (None, None) };
+    let Ok(bytes) = gensolid_io::vfs::read(design, gensolid_io::limits::max_design_bytes()) else { return (None, None) };
+    let Ok(doc) = gensolid_io::read_design(&bytes) else { return (None, None) };
     let Some(drawing) = doc.drawings.iter().find(|d| d.name == name) else { return (None, None) };
     let rows = drawing.revisions.rows();
     let newest = rows.last().map(|row| row.revision.clone());

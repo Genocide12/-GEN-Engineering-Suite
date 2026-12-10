@@ -4,7 +4,7 @@
 use super::{area, db, point, style};
 use crate::*;
 use kurbo::Shape;
-use vectorcraft_doc::{CharStyle, Justify};
+use genvector_doc::{CharStyle, Justify};
 
 /// Where glyph `byte` is drawn along a horizontal line.
 fn drawn_x(l: &TextLayout, byte: usize) -> f64 {
@@ -241,7 +241,7 @@ fn tsume_inside_a_tate_chu_yoko_block_keeps_its_cell() {
 #[test]
 fn upright_glyphs_on_a_vertical_path_take_the_tsume_of_point_type() {
     use craft_geom::PathData;
-    use vectorcraft_doc::TextKind;
+    use genvector_doc::TextKind;
     let point_type = vertical("§§§", style(20.0));
     let mut on_path = point_type.clone();
     on_path.kind =

@@ -4,9 +4,9 @@
 //! appears in the application bar beside Report a bug; it opens a small window with the version,
 //! the release notes and Download, Skip this version and Remind me later.
 //!
-//! A launcher (ArtCraft Launcher) can manage this copy: `SOLIDCRAFT_MANAGED_BY=<its name>`, or its
+//! A launcher (GenArt Launcher) can manage this copy: `GENSOLID_MANAGED_BY=<its name>`, or its
 //! `installed.json` records this installation. The checks run as before, but the window only says
-//! to update SolidCraft in that launcher: no Update now, no AppImage replacement, no Download.
+//! to update GenSolid in that launcher: no Update now, no AppImage replacement, no Download.
 //!
 //! The request is the only thing sent: no identifiers, no usage data. A short timeout keeps it
 //! from hanging, a failed check (offline, rate limited) stays silent and is retried later, and
@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use crate::SolveApp;
 use crate::ui_kit;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// The Mac App Store build (the `mas` cargo feature, issue #26091): the store updates the app, so
 /// it never checks, offers, downloads or installs an update, and Help and Preferences leave the
@@ -35,7 +35,7 @@ use solidcraft_theme::Tokens;
 pub const STORE_BUILD: bool = cfg!(feature = "mas");
 
 /// The repository releases come from.
-pub const REPO: &str = "tangency-labs/solidcraft";
+pub const REPO: &str = "tangency-labs/gensolid";
 /// The one request an update check makes.
 pub const LATEST_API: &str = "https://api.github.com/repos/tangency-labs/solidcraft/releases/latest";
 /// Where Download goes when no package fits this installation.
@@ -45,8 +45,8 @@ pub const RELEASES_PAGE: &str = "https://github.com/tangency-labs/solidcraft/rel
 /// links GitHub redirects keep the old one).
 const RELEASE_PREFIXES: [&str; 2] = ["https://github.com/bherbruck/solidcraft/releases/", "https://github.com/tangency-labs/solidcraft/releases/"];
 
-/// A release page or asset URL: github.com, one of the two owners, exactly `solidcraft`, then
-/// `/releases/` (the trailing slash rules out look-alike names such as `solidcraft-evil`).
+/// A release page or asset URL: github.com, one of the two owners, exactly `gensolid`, then
+/// `/releases/` (the trailing slash rules out look-alike names such as `gensolid-evil`).
 fn is_release_url(url: &str) -> bool {
     RELEASE_PREFIXES.iter().any(|p| url.starts_with(p))
 }
@@ -75,13 +75,13 @@ const MAX_ASSETS: usize = 400;
 const TAB_ROOM: f32 = 300.0;
 
 /// The Linux app ID (Flatpak, desktop files).
-pub const APP_ID: &str = "io.tangencylabs.solidcraft";
+pub const APP_ID: &str = "io.tangencylabs.gensolid";
 
-pub use solidcraft_engine::plugin::github::{FetchError, HttpGet};
+pub use gensolid_engine::plugin::github::{FetchError, HttpGet};
 
 // ---- versions ---------------------------------------------------------------------------------
 
-/// A version as SolidCraft's tags and builds spell it: `0.10.0`, `v0.11.0-rc.1`,
+/// A version as GenSolid's tags and builds spell it: `0.10.0`, `v0.11.0-rc.1`,
 /// `0.9.0-nightly.20261014.36.1`.
 pub fn parse_version(v: &str) -> Option<semver::Version> {
     let v = v.trim();
@@ -118,16 +118,16 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
     latest.pre.is_empty() && latest > comparable(&current)
 }
 
-/// This build's version: the release workflow's `SOLIDCRAFT_VERSION` (with any nightly suffix)
+/// This build's version: the release workflow's `GENSOLID_VERSION` (with any nightly suffix)
 /// when it built this binary, else the crate version.
 pub fn current_version() -> &'static str {
-    option_env!("SOLIDCRAFT_VERSION").filter(|v| !v.is_empty()).unwrap_or(env!("CARGO_PKG_VERSION"))
+    option_env!("GENSOLID_VERSION").filter(|v| !v.is_empty()).unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
-/// The release workflow built this binary (`SOLIDCRAFT_VERSION` is set there). Anything else is a
+/// The release workflow built this binary (`GENSOLID_VERSION` is set there). Anything else is a
 /// development build, which never checks for updates.
 pub fn release_build() -> bool {
-    option_env!("SOLIDCRAFT_VERSION").is_some_and(|v| !v.is_empty() && !is_test_version(v)) && !cfg!(debug_assertions)
+    option_env!("GENSOLID_VERSION").is_some_and(|v| !v.is_empty() && !is_test_version(v)) && !cfg!(debug_assertions)
 }
 
 /// A one-off test build (`0.43.0-test+abc1234`, from test-build.yml): it is not a release, so it
@@ -138,7 +138,7 @@ pub fn is_test_version(v: &str) -> bool {
 
 // ---- installations ----------------------------------------------------------------------------
 
-/// How this copy of SolidCraft was installed: decides which file Download fetches and whether
+/// How this copy of GenSolid was installed: decides which file Download fetches and whether
 /// the system's package manager is the way to update.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InstallKind {
@@ -161,14 +161,14 @@ pub enum InstallKind {
     /// Installed by the `.msi` for all users (under Program Files, or in the folder the installer
     /// recorded).
     WindowsMsi,
-    /// Installed by the `.msi` just for this user (`%LocalAppData%\Programs\SolidCraft` by default,
+    /// Installed by the `.msi` just for this user (`%LocalAppData%\Programs\GenSolid` by default,
     /// recorded under HKCU): updates run in that per-user context, with no administrator.
     WindowsMsiPerUser,
     /// The portable `.zip`, unpacked somewhere.
     WindowsPortable,
-    /// The lone `SolidCraft-<version>-windows-x64.exe`.
+    /// The lone `GenSolid-<version>-windows-x64.exe`.
     WindowsExe,
-    /// `SolidCraft.app`, at this path (the bundle).
+    /// `GenSolid.app`, at this path (the bundle).
     MacApp(PathBuf),
     /// A release build in a place none of the above explains (FreeBSD, a copied binary).
     Other,
@@ -183,10 +183,10 @@ pub struct Probe<'a> {
     /// The running executable.
     pub exe: Option<PathBuf>,
     pub exists: &'a dyn Fn(&Path) -> bool,
-    /// Where the Windows installer put SolidCraft (`HKLM\Software\SolidCraft`, `InstallDir`): a
+    /// Where the Windows installer put GenSolid (`HKLM\Software\GenSolid`, `InstallDir`): a
     /// folder chosen in its wizard can be anywhere, not only under Program Files (#1870).
     pub msi_dir: Option<PathBuf>,
-    /// The same record for a "just for me" install (`HKCU\Software\SolidCraft`, `InstallDir`).
+    /// The same record for a "just for me" install (`HKCU\Software\GenSolid`, `InstallDir`).
     pub msi_user_dir: Option<PathBuf>,
 }
 
@@ -213,7 +213,7 @@ pub fn detect(p: &Probe) -> InstallKind {
             }
             if exe.starts_with("/usr") {
                 // nfpm installs both packages under /usr; dpkg keeps a file list per package.
-                if (p.exists)(Path::new("/var/lib/dpkg/info/solidcraft.list")) {
+                if (p.exists)(Path::new("/var/lib/dpkg/info/gensolid.list")) {
                     return InstallKind::Deb;
                 }
                 if (p.exists)(Path::new("/var/lib/rpm")) || (p.exists)(Path::new("/usr/lib/sysimage/rpm")) {
@@ -236,7 +236,7 @@ pub fn detect(p: &Probe) -> InstallKind {
             if installed || under("ProgramFiles") || under("ProgramW6432") || under("ProgramFiles(x86)") {
                 return InstallKind::WindowsMsi;
             }
-            if exe.parent().is_some_and(|d| (p.exists)(&d.join("solidcraft-cli.exe"))) {
+            if exe.parent().is_some_and(|d| (p.exists)(&d.join("gensolid-cli.exe"))) {
                 return InstallKind::WindowsPortable;
             }
             InstallKind::WindowsExe
@@ -246,10 +246,10 @@ pub fn detect(p: &Probe) -> InstallKind {
     }
 }
 
-/// The SolidCraft Snap is running: `SNAP` is set and `SNAP_NAME`, when set, is ours. SolidCraft
+/// The GenSolid Snap is running: `SNAP` is set and `SNAP_NAME`, when set, is ours. GenSolid
 /// started from a terminal inside another snap (a confined editor) sees that snap's variables.
 pub(crate) fn is_snap(env: &dyn Fn(&str) -> Option<String>) -> bool {
-    env("SNAP").is_some() && env("SNAP_NAME").is_none_or(|n| n.starts_with("solidcraft"))
+    env("SNAP").is_some() && env("SNAP_NAME").is_none_or(|n| n.starts_with("gensolid"))
 }
 
 /// `path` is inside `dir` (Windows paths: case-insensitive).
@@ -291,12 +291,12 @@ pub fn this_install() -> InstallKind {
     }
 }
 
-/// The folder the Windows installer recorded (solidcraft.wxs writes it for upgrades), if any:
+/// The folder the Windows installer recorded (gensolid.wxs writes it for upgrades), if any:
 /// under HKLM for an all-users install (`machine`), under HKCU for a "just for me" one.
 #[cfg(windows)]
 fn msi_install_dir(machine: bool) -> Option<PathBuf> {
     let hive = if machine { winreg::enums::HKEY_LOCAL_MACHINE } else { winreg::enums::HKEY_CURRENT_USER };
-    let key = winreg::RegKey::predef(hive).open_subkey(r"Software\SolidCraft").ok()?;
+    let key = winreg::RegKey::predef(hive).open_subkey(r"Software\GenSolid").ok()?;
     key.get_value::<String, _>("InstallDir").ok().map(PathBuf::from)
 }
 
@@ -308,14 +308,14 @@ fn msi_install_dir(_machine: bool) -> Option<PathBuf> {
 // ---- managed by a launcher --------------------------------------------------------------------
 
 /// Set by a launcher that installed and updates this copy; the value is its display name
-/// ("ArtCraft Launcher"). The window then points to it instead of replacing files itself.
-pub const MANAGED_ENV: &str = "SOLIDCRAFT_MANAGED_BY";
+/// ("GenArt Launcher"). The window then points to it instead of replacing files itself.
+pub const MANAGED_ENV: &str = "GENSOLID_MANAGED_BY";
 
-/// The ArtCraft Launcher's name, shown when its install record (not the variable) says it manages this copy.
-const LAUNCHER_NAME: &str = "ArtCraft Launcher";
+/// The GenArt Launcher's name, shown when its install record (not the variable) says it manages this copy.
+const LAUNCHER_NAME: &str = "GenArt Launcher";
 
-/// The key the launcher files SolidCraft under in its `installed.json`.
-const LAUNCHER_APP_ID: &str = "solidcraft";
+/// The key the launcher files GenSolid under in its `installed.json`.
+const LAUNCHER_APP_ID: &str = "gensolid";
 
 /// The longest manager name shown (the variable is untrusted text).
 const MAX_MANAGER_NAME: usize = 64;
@@ -339,7 +339,7 @@ fn same_or_inside(a: &Path, b: &Path, ignore_case: bool) -> bool {
     !b.is_empty() && !b.ends_with(':') && (a == b || a.strip_prefix(&b).is_some_and(|rest| rest.starts_with('/')))
 }
 
-/// Whether the launcher's `installed.json` (`bytes`) records this installation: its `solidcraft`
+/// Whether the launcher's `installed.json` (`bytes`) records this installation: its `gensolid`
 /// entry's `path` (the exe, the AppImage, the `.app`, or the folder of an unpacked tarball) is one
 /// of `places` or contains one.
 pub fn record_matches(bytes: &[u8], places: &[PathBuf], ignore_case: bool) -> bool {
@@ -355,18 +355,18 @@ pub fn record_matches(bytes: &[u8], places: &[PathBuf], ignore_case: bool) -> bo
 }
 
 /// Where the launcher keeps `installed.json` for this user, as the launcher itself works it out
-/// (`<local data>/artcraft-launcher`, or `ArtCraft Launcher` on Windows and macOS).
+/// (`<local data>/genart-launcher`, or `GenArt Launcher` on Windows and macOS).
 fn launcher_record_path(os: &str, env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let var = |k: &str| env(k).filter(|v| !v.trim().is_empty()).map(PathBuf::from);
     let (base, dir) = match os {
-        "windows" => (var("LOCALAPPDATA")?, "ArtCraft Launcher"),
-        "macos" => (var("HOME")?.join("Library/Application Support"), "ArtCraft Launcher"),
-        _ => (var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))?, "artcraft-launcher"),
+        "windows" => (var("LOCALAPPDATA")?, "GenArt Launcher"),
+        "macos" => (var("HOME")?.join("Library/Application Support"), "GenArt Launcher"),
+        _ => (var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))?, "genart-launcher"),
     };
     Some(base.join(dir).join("installed.json"))
 }
 
-/// What manages this copy, if anything: the variable's value, else "ArtCraft Launcher" when its
+/// What manages this copy, if anything: the variable's value, else "GenArt Launcher" when its
 /// install record names this installation. Read-only: nothing is written or created.
 /// `read` returns a file's bytes.
 pub fn managed_by(
@@ -387,7 +387,7 @@ pub fn managed_by(
         places.push(p.clone());
     }
     // The launcher runs an unpacked tarball with its own HOME, so the usual place is out of reach:
-    // `<launcher data>/apps/solidcraft/…` has the record two levels up.
+    // `<launcher data>/apps/gensolid/…` has the record two levels up.
     let beside_apps = exe.into_iter().flat_map(Path::ancestors).find(|a| a.file_name().is_some_and(|n| n == "apps")).and_then(Path::parent);
     let records = beside_apps.map(|d| d.join("installed.json")).into_iter().chain(launcher_record_path(os, env));
     let ignore_case = matches!(os, "windows" | "macos");
@@ -449,19 +449,19 @@ impl InstallKind {
     pub fn update_command(&self, asset: Option<&str>) -> Option<String> {
         match self {
             InstallKind::Flatpak(id) => Some(format!("flatpak update {id}")),
-            InstallKind::Snap { store: true } => Some("sudo snap refresh solidcraft".into()),
+            InstallKind::Snap { store: true } => Some("sudo snap refresh gensolid".into()),
             InstallKind::Snap { store: false } => {
-                Some(format!("sudo snap install --dangerous ./{}", asset.unwrap_or("solidcraft-linux-x86_64.snap")))
+                Some(format!("sudo snap install --dangerous ./{}", asset.unwrap_or("gensolid-linux-x86_64.snap")))
             }
-            InstallKind::Deb => Some(format!("sudo apt install ./{}", asset.unwrap_or("solidcraft-linux-x86_64.deb"))),
-            InstallKind::Rpm => Some(format!("sudo dnf install ./{}", asset.unwrap_or("solidcraft-linux-x86_64.rpm"))),
+            InstallKind::Deb => Some(format!("sudo apt install ./{}", asset.unwrap_or("gensolid-linux-x86_64.deb"))),
+            InstallKind::Rpm => Some(format!("sudo dnf install ./{}", asset.unwrap_or("gensolid-linux-x86_64.rpm"))),
             _ => None,
         }
     }
 }
 
 /// The release asset that installs or replaces this installation, by its fixed name
-/// (docs/releasing.md: `solidcraft-windows-x64.msi`, `solidcraft-linux-x86_64.AppImage`, …), or
+/// (docs/releasing.md: `gensolid-windows-x64.msi`, `gensolid-linux-x86_64.AppImage`, …), or
 /// the versioned name for the packages without one. `arch` is `std::env::consts::ARCH`.
 pub fn asset_name(kind: &InstallKind, arch: &str, version: &str) -> Option<String> {
     let unix = match arch {
@@ -476,19 +476,19 @@ pub fn asset_name(kind: &InstallKind, arch: &str, version: &str) -> Option<Strin
     };
     let version = version.trim_start_matches('v');
     Some(match kind {
-        InstallKind::AppImage(_) => format!("solidcraft-linux-{}.AppImage", unix?),
-        InstallKind::Flatpak(_) => format!("solidcraft-linux-{}.flatpak", unix?),
-        InstallKind::Snap { .. } => format!("solidcraft-linux-{}.snap", unix?),
-        InstallKind::Deb => format!("solidcraft-linux-{}.deb", unix?),
-        InstallKind::Rpm => format!("solidcraft-linux-{}.rpm", unix?),
-        InstallKind::LinuxTarball => format!("solidcraft-{version}-linux-{}.tar.gz", unix?),
-        InstallKind::WindowsMsi | InstallKind::WindowsMsiPerUser => format!("solidcraft-windows-{}.msi", windows?),
-        InstallKind::WindowsPortable => format!("solidcraft-windows-{}-portable.zip", windows?),
-        // The lone .exe updates from the portable zip: the same solidcraft.exe, compressed (the
+        InstallKind::AppImage(_) => format!("gensolid-linux-{}.AppImage", unix?),
+        InstallKind::Flatpak(_) => format!("gensolid-linux-{}.flatpak", unix?),
+        InstallKind::Snap { .. } => format!("gensolid-linux-{}.snap", unix?),
+        InstallKind::Deb => format!("gensolid-linux-{}.deb", unix?),
+        InstallKind::Rpm => format!("gensolid-linux-{}.rpm", unix?),
+        InstallKind::LinuxTarball => format!("gensolid-{version}-linux-{}.tar.gz", unix?),
+        InstallKind::WindowsMsi | InstallKind::WindowsMsiPerUser => format!("gensolid-windows-{}.msi", windows?),
+        InstallKind::WindowsPortable => format!("gensolid-windows-{}-portable.zip", windows?),
+        // The lone .exe updates from the portable zip: the same gensolid.exe, compressed (the
         // raw x64 .exe is 2-3 times the download). Releases without the zip fall back to the .exe
         // (`Release::asset_for`).
-        InstallKind::WindowsExe => format!("solidcraft-windows-{}-portable.zip", windows?),
-        InstallKind::MacApp(_) => format!("solidcraft-macos-{}.dmg", unix?),
+        InstallKind::WindowsExe => format!("gensolid-windows-{}-portable.zip", windows?),
+        InstallKind::MacApp(_) => format!("gensolid-macos-{}.dmg", unix?),
         InstallKind::Dev | InstallKind::Web | InstallKind::Other => return None,
     })
 }
@@ -572,7 +572,7 @@ impl Release {
             })
             .collect();
         Ok(Release {
-            name: Some(s("name")).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| format!("SolidCraft {tag}")),
+            name: Some(s("name")).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| format!("GenSolid {tag}")),
             tag,
             notes,
             page,
@@ -591,7 +591,7 @@ impl Release {
         let name = asset_name(kind, arch, self.version())?;
         self.assets.iter().find(|a| a.name == name).or_else(|| {
             // A release without the portable zip: the raw x64 .exe it has always had.
-            let lone = format!("SolidCraft-{}-windows-x64.exe", self.version());
+            let lone = format!("GenSolid-{}-windows-x64.exe", self.version());
             (*kind == InstallKind::WindowsExe && arch == "x86_64").then(|| self.assets.iter().find(|a| a.name == lone)).flatten()
         })
     }
@@ -626,7 +626,7 @@ pub struct Memo {
 }
 
 impl Memo {
-    /// An automatic check is due. `launch`: no automatic check has run since SolidCraft started,
+    /// An automatic check is due. `launch`: no automatic check has run since GenSolid started,
     /// so one is due whatever the daily schedule says (someone who started yesterday's version
     /// this morning hears about today's release at the next start). GitHub's rate limit always
     /// holds. A clock set back by more than a day counts as due.
@@ -698,7 +698,7 @@ pub enum Status {
 pub struct Updater {
     /// The installation, looked up at the first frame.
     pub kind: Option<InstallKind>,
-    /// What manages this copy (`SOLIDCRAFT_MANAGED_BY`, or a launcher's record), looked up with
+    /// What manages this copy (`GENSOLID_MANAGED_BY`, or a launcher's record), looked up with
     /// the installation: Some(None) is "nothing does".
     pub managed: Option<Option<String>>,
     pub status: Status,
@@ -711,17 +711,17 @@ pub struct Updater {
     started: bool,
     /// An automatic check has started since launch (until then one is due at once).
     launch_checked: bool,
-    /// `SOLIDCRAFT_UPDATE_CHECK=0`: no checks at all.
+    /// `GENSOLID_UPDATE_CHECK=0`: no checks at all.
     off: bool,
     /// When Check now was last pressed (Unix seconds).
     last_manual: f64,
-    /// A release given by `SOLIDCRAFT_UPDATE_FEED` (a file), for tests and screenshots.
+    /// A release given by `GENSOLID_UPDATE_FEED` (a file), for tests and screenshots.
     feed: Option<PathBuf>,
     /// The one-click update in progress (`install`).
     job: Option<(Receiver<Result<install::Outcome, String>>, Arc<install::Progress>)>,
     /// The last one-click update's result.
     pub installed: Option<Result<install::Outcome, String>>,
-    /// A program for the host to start as SolidCraft exits (restart, installer).
+    /// A program for the host to start as GenSolid exits (restart, installer).
     launch: Option<(PathBuf, Vec<String>)>,
     /// The host should drop process-local graphics fallback overrides for this restart.
     graphics_restart: bool,
@@ -775,11 +775,11 @@ pub fn tick(app: &mut SolveApp, ctx: &egui::Context) {
         #[cfg(not(target_arch = "wasm32"))]
         {
             install::clean_up_after_update(std::env::current_exe().ok().as_deref());
-            if std::env::var("SOLIDCRAFT_UPDATE_CHECK").is_ok_and(|v| v == "0") {
+            if std::env::var("GENSOLID_UPDATE_CHECK").is_ok_and(|v| v == "0") {
                 app.updater.off = true;
                 return;
             }
-            app.updater.feed = std::env::var_os("SOLIDCRAFT_UPDATE_FEED").map(PathBuf::from);
+            app.updater.feed = std::env::var_os("GENSOLID_UPDATE_FEED").map(PathBuf::from);
         }
     }
     poll(app);
@@ -960,7 +960,7 @@ pub fn start_install(app: &mut SolveApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let ctx = ctx.clone();
-        let staging = std::env::temp_dir().join("solidcraft-update");
+        let staging = std::env::temp_dir().join("gensolid-update");
         let net = install::Net { get, download, feed, feed_url };
         let spawned = std::thread::Builder::new().name("update-install".into()).spawn(move || {
             let result = install::run(&release, &kind, &method, std::env::consts::ARCH, &net, &staging, &progress);
@@ -999,7 +999,7 @@ fn poll_install(app: &mut SolveApp) {
     }
     match &result {
         Ok(install::Outcome::Installer(program, args)) => {
-            // The installer replaces this program: start it once SolidCraft has closed. On
+            // The installer replaces this program: start it once GenSolid has closed. On
             // Windows the installer is followed by the new version (see install::relaunch_after).
             app.updater.launch = Some(match std::env::current_exe() {
                 #[cfg(windows)]
@@ -1059,7 +1059,7 @@ pub fn take_graphics_restart(app: &mut SolveApp) -> bool {
     std::mem::take(&mut app.updater.graphics_restart) && app.updater.launch.is_some()
 }
 
-/// For the host, as SolidCraft exits: the program to start (the new version, an installer).
+/// For the host, as GenSolid exits: the program to start (the new version, an installer).
 pub fn take_launch(app: &mut SolveApp) -> Option<(PathBuf, Vec<String>)> {
     app.updater.launch.take()
 }
@@ -1155,7 +1155,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                     InstallKind::Deb | InstallKind::Rpm | InstallKind::Snap { store: false } => "update.package_hint",
                     _ => "update.system_hint",
                 };
-                ui_kit::text(ui, &solidcraft_ui_text::format(how, &[("kind", kind.label())]), ui_kit::Text::Report("how", false));
+                ui_kit::text(ui, &gensolid_ui_text::format(how, &[("kind", kind.label())]), ui_kit::Text::Report("how", false));
                 ui_kit::label_actions(ui, &cmd, |ui| {
                     if ui_kit::button(ui, tr!("update.copy"), ui_kit::Button::Small).clicked() {
                         ui.ctx().copy_text(cmd.clone());
@@ -1286,7 +1286,7 @@ enum State {
     Downloading,
     /// The update is installed and waits for a restart.
     Restart,
-    /// An installer is waiting for SolidCraft to close.
+    /// An installer is waiting for GenSolid to close.
     Started,
     /// A verified macOS disk image waits for Quit and update before Finder opens.
     ReadyDmg,
@@ -1324,13 +1324,13 @@ pub fn prefs_rows(app: &mut SolveApp, ui: &mut egui::Ui) {
             }
             let last = app.preferences.update.last_check;
             if last.is_finite() && last > 0.0 {
-                let time = solidcraft_engine::crash::utc(last as u64);
+                let time = gensolid_engine::crash::utc(last as u64);
                 let checked = tr!("prefs.general.last_check", time = &time);
                 ui_kit::settings_inline_note(ui, &checked);
             }
         } else {
             let why = if policy == Some(false) { "policy.updates_off" } else { "update.check_unavailable" };
-            ui_kit::settings_inline_note(ui, solidcraft_ui_text::tr_by_id(why));
+            ui_kit::settings_inline_note(ui, gensolid_ui_text::tr_by_id(why));
         }
         let busy = app.updater.status == Status::Checking;
         let r = ui_kit::button(ui, tr!("update.check_now"), ui_kit::Button::Enabled(can && !busy));
@@ -1650,7 +1650,7 @@ fn show_markdown_blocks(ui: &mut egui::Ui, blocks: &[Block], t: &Tokens, inline_
                 let indent = 6.0 + 12.0 * (*depth).min(4) as f32;
                 ui.horizontal_top(|ui| {
                     ui.add_space(indent);
-                    ui.label(RichText::new("•").size(solidcraft_theme::Tokens::get().font_label));
+                    ui.label(RichText::new("•").size(gensolid_theme::Tokens::get().font_label));
                     draw(ui, spans, t.font_label, false, width - indent - 14.0);
                 });
                 links(ui, spans, indent + 14.0);

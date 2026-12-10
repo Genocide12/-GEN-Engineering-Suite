@@ -1,7 +1,7 @@
 use super::*;
 use crate::ProductMesh;
-use solidcraft_geom::{Aabb3, Mesh};
-use solidcraft_viewport::{Camera, StandardView};
+use gensolid_geom::{Aabb3, Mesh};
+use gensolid_viewport::{Camera, StandardView};
 use std::sync::Arc;
 
 fn request() -> ImageRequest {
@@ -110,7 +110,7 @@ fn glass_is_sorted_back_to_front_independently_of_body_order() {
 fn physical_transmission_keeps_the_exact_scalar_cpu_preview() {
     let original = square("Glass", [80, 180, 140], 0.25, Vec3::ZERO);
     let mut glass = original.clone();
-    glass.surface = Some(solidcraft_viewport::surface::OpaqueSurface::new(Vec3::new(0.2, 0.4, 0.3), 0.0, 0.1, 1.5).unwrap());
+    glass.surface = Some(gensolid_viewport::surface::OpaqueSurface::new(Vec3::new(0.2, 0.4, 0.3), 0.0, 0.1, 1.5).unwrap());
     glass.transmission = Some(crate::transmission::Transmission::new(Vec3::new(-0.7_f64.ln(), -0.9_f64.ln(), 0.0) / 10.0, None).unwrap());
     let expected = finish(ImageTask::new(scene(vec![original]), request(), CancelToken::default()).unwrap());
     let actual = finish(ImageTask::new(scene(vec![glass]), request(), CancelToken::default()).unwrap());
@@ -366,7 +366,7 @@ fn product_render_output_is_pinned() {
         ])
     };
     let mut glossy = opaque();
-    glossy.meshes[0].surface = Some(solidcraft_viewport::surface::OpaqueSurface::new(Vec3::new(0.6, 0.3, 0.1), 1.0, 0.3, 1.5).unwrap());
+    glossy.meshes[0].surface = Some(gensolid_viewport::surface::OpaqueSurface::new(Vec3::new(0.6, 0.3, 0.1), 1.0, 0.3, 1.5).unwrap());
     let front = request().camera;
     let glass = scene(vec![square("Far", [240, 20, 20], 0.5, front.back() * -5.0), square("Near", [20, 20, 240], 0.5, front.back() * 5.0)]);
     // Larger than the view: triangles cross every edge of the picture.
@@ -579,7 +579,7 @@ fn unlit_pictures_keep_body_and_face_colours_from_different_directions() {
     let face_colour = [48, 112, 181];
     let finish = |colour: [u8; 3]| {
         let [r, g, b] = colour.map(decode);
-        solidcraft_viewport::surface::OpaqueSurface::new(Vec3::new(r, g, b), 0.6, 0.3, 1.5).unwrap()
+        gensolid_viewport::surface::OpaqueSurface::new(Vec3::new(r, g, b), 0.6, 0.3, 1.5).unwrap()
     };
     let mut part = square("Part", body_colour, 1.0, Vec3::ZERO);
     part.surface = Some(finish(body_colour));
@@ -955,7 +955,7 @@ fn sphere(name: &str, colour: [u8; 3], centre: Vec3, radius: f64, bands: u32) ->
     ProductMesh { name: name.into(), mesh: Arc::new(mesh), color: colour, opacity: 1.0, surface: None, transmission: None, faces: Vec::new() }
 }
 
-/// Timing, not a check (`cargo test --release -p solidcraft-render --lib picture_timing -- --ignored
+/// Timing, not a check (`cargo test --release -p gensolid-render --lib picture_timing -- --ignored
 /// --nocapture`): a 65,548-triangle front view drawn as the product image, as one picture at
 /// 300 dpi, in 64-row strips at 300 dpi and in 64-row strips at 1200 dpi (4096 px wide at most).
 #[test]
@@ -1013,7 +1013,7 @@ fn picture_timing() {
 /// across a million values spread over 0 to 1 and outside it.
 #[test]
 fn srgb_tables_give_the_formulas_codes() {
-    use solidcraft_color::srgb;
+    use gensolid_color::srgb;
     for code in 0..=255u8 {
         assert_eq!(decode(code).to_bits(), srgb::decode8(code).to_bits(), "code {code}");
     }

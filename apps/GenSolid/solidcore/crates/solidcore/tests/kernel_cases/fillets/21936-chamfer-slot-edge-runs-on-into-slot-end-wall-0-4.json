@@ -2,8 +2,8 @@
  "case": "21936-chamfer-slot-edge-runs-on-into-slot-end-wall-0-4",
  "area": "fillets",
  "sources": [
-  "tangency-labs/solidcraft#21936",
-  "tangency-labs/solidcraft#18823"
+  "tangency-labs/gensolid#21936",
+  "tangency-labs/gensolid#18823"
  ],
  "what": "a 0.4 mm chamfer of only the slot edge of the #18823 test part (tangent_chain false), whose edge runs on smoothly into the wall's edge with the groove's round: past the slot's corner its contact line on the wall would run into the part behind the slot's end wall, so it is refused naming the distance at which that line reaches the corner",
  "calls": [
@@ -93,8 +93,8 @@
   "refusal": "too large",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#21936",
-   "tangency-labs/solidcraft#18823"
+   "tangency-labs/gensolid#21936",
+   "tangency-labs/gensolid#18823"
   ],
   "what": "a 0.4 mm chamfer of only the slot edge of the #18823 test part (tangent_chain false), whose edge runs on smoothly into the wall's edge with the groove's round: past the slot's corner its contact line on the wall would run into the part behind the slot's end wall, so it is refused naming the distance at which that line reaches the corner"
  },

@@ -6,12 +6,12 @@
 
 use std::sync::{Arc, PoisonError};
 
-use photocraft_doc::{Document, LayerContent, LayerId, TextLayer};
-use photocraft_geom::{Affine, Point};
-use photocraft_text::TextLayout;
+use genphoto_doc::{Document, LayerContent, LayerId, TextLayer};
+use genphoto_geom::{Affine, Point};
+use genphoto_text::TextLayout;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::state::TextEdit;
 
 mod controls;
@@ -74,7 +74,7 @@ fn text_layer(doc: &Document, id: LayerId) -> Option<&TextLayer> {
 }
 
 fn byte_of(text: &str, ci: usize) -> usize {
-    photocraft_text::byte_index(text, ci)
+    genphoto_text::byte_index(text, ci)
 }
 
 fn hex(c: [f32; 4]) -> String {
@@ -82,20 +82,20 @@ fn hex(c: [f32; 4]) -> String {
     format!("#{:02x}{:02x}{:02x}", b(c[0]), b(c[1]), b(c[2]))
 }
 
-fn session_key(app: &mut PhotocraftApp) -> String {
+fn session_key(app: &mut GenPhotoApp) -> String {
     format!("type-{}", app.ui.alloc_id())
 }
 
-fn active_doc_id(app: &PhotocraftApp) -> Option<u64> {
+fn active_doc_id(app: &GenPhotoApp) -> Option<u64> {
     app.session.active().map(|st| st.doc.id.0)
 }
 
-fn current_text(app: &PhotocraftApp, id: LayerId) -> Option<String> {
+fn current_text(app: &GenPhotoApp, id: LayerId) -> Option<String> {
     Some(text_layer(&app.session.active()?.doc, id)?.text.clone())
 }
 
 /// The selected characters, clamped after undo/redo may have shortened the text.
-pub(crate) fn selected_range(app: &PhotocraftApp) -> Option<[usize; 2]> {
+pub(crate) fn selected_range(app: &GenPhotoApp) -> Option<[usize; 2]> {
     let ed = app.ui.text_edit.as_ref()?;
     let n = text_layer(&app.session.active()?.doc, LayerId(ed.layer))?.text.chars().count();
     let (a, b) = (ed.caret.min(ed.anchor).min(n), ed.caret.max(ed.anchor).min(n));
@@ -161,7 +161,7 @@ mod special_modes_overlay_tests;
 
 /// Enter Type mode with the byte range returned by the engine selected. A search is a view
 /// operation, so opening the selection does not re-render an imported type layer or add history.
-pub(crate) fn select_find_match(app: &mut PhotocraftApp, id: LayerId, range: std::ops::Range<usize>) -> Option<(String, usize, usize)> {
+pub(crate) fn select_find_match(app: &mut GenPhotoApp, id: LayerId, range: std::ops::Range<usize>) -> Option<(String, usize, usize)> {
     let st = app.session.active()?;
     let document = st.doc.id;
     let text = text_layer(&st.doc, id)?;
@@ -170,7 +170,7 @@ pub(crate) fn select_find_match(app: &mut PhotocraftApp, id: LayerId, range: std
         // An edit of another document (the same file opened twice repeats layer ids) does not block this one. A Type
         // Mask edit on any layer stays open: committing it would write a selection and a history state.
         edit.document.is_none_or(|doc| doc == document.0)
-            && (edit.mask || edit.layer == id.0 && edit.created && photocraft_engine::type_cmds::commits_as_selection(st.doc.mode, text))
+            && (edit.mask || edit.layer == id.0 && edit.created && genphoto_engine::type_cmds::commits_as_selection(st.doc.mode, text))
     }) {
         return None;
     }
@@ -180,7 +180,7 @@ pub(crate) fn select_find_match(app: &mut PhotocraftApp, id: LayerId, range: std
     let selected = text.text.get(range.clone())?;
     let anchor = text.text.get(..range.start)?.chars().count();
     let caret = anchor + selected.chars().count();
-    let vertical = text.orientation == photocraft_doc::text::Orientation::Vertical;
+    let vertical = text.orientation == genphoto_doc::text::Orientation::Vertical;
     let previous_tool = app.ui.tool;
     let session = session_key(app);
     app.ui.text_edit = Some(TextEdit { layer: id.0, document: Some(document.0), caret, anchor, session: session.clone(), created: false, mask: false });

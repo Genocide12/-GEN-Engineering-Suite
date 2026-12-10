@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use texturecraft_geom::Mesh;
+use gentexture_geom::Mesh;
 
 use crate::cache_budget::{CacheLedger, Evict};
 use crate::fill_depth::{FillDepth, FillDepthKey};
@@ -75,8 +75,8 @@ impl ProjectorDepthCache {
 mod tests {
     use super::*;
     use crate::projector_view::ProjectorView;
-    use texturecraft_core::{Projection, Projector, UvTransform};
-    use texturecraft_geom::primitives;
+    use gentexture_core::{Projection, Projector, UvTransform};
+    use gentexture_geom::primitives;
 
     #[test]
     fn eviction_and_mesh_replacement_release_maps_after_the_last_reader() {

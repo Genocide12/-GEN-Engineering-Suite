@@ -172,7 +172,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "inspect.interference of the arm sunk 5 mm into the base",
   "why_not": []

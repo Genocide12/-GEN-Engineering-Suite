@@ -1,7 +1,7 @@
 //! This is an important enum.
 //!
 //! It's used in storyteller-web inference generation, the cost estimate handler,
-//! the ArtCraft Tauri app, and more.
+//! the GenArt Tauri app, and more.
 //!
 //! Do not change the values here without cause or care.
 
@@ -20,7 +20,7 @@ use utoipa::ToSchema;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum GenerationProvider {
-  Artcraft,
+  GenArt,
   Fal,
   Grok,
   Midjourney,
@@ -48,7 +48,7 @@ impl_sqlite_enum_coders!(GenerationProvider);
 impl GenerationProvider {
   pub fn to_str(&self) -> &'static str {
     match self {
-      Self::Artcraft => "artcraft",
+      Self::GenArt => "genart",
       Self::Fal => "fal",
       Self::Grok => "grok",
       Self::Midjourney => "midjourney",
@@ -67,7 +67,7 @@ impl GenerationProvider {
 
   pub fn from_str(value: &str) -> Result<Self, EnumError> {
     match value {
-      "artcraft" => Ok(Self::Artcraft),
+      "genart" => Ok(Self::GenArt),
       "fal" => Ok(Self::Fal),
       "grok" => Ok(Self::Grok),
       "midjourney" => Ok(Self::Midjourney),
@@ -89,7 +89,7 @@ impl GenerationProvider {
     // NB: BTreeSet is sorted
     // NB: BTreeSet::from() isn't const, but not worth using LazyStatic, etc.
     BTreeSet::from([
-      Self::Artcraft,
+      Self::GenArt,
       Self::Fal,
       Self::Grok,
       Self::Midjourney,
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn test_serialization() {
-      assert_serialization(GenerationProvider::Artcraft, "artcraft");
+      assert_serialization(GenerationProvider::GenArt, "genart");
       assert_serialization(GenerationProvider::Fal, "fal");
       assert_serialization(GenerationProvider::Grok, "grok");
       assert_serialization(GenerationProvider::Midjourney, "midjourney");
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn to_str() {
-      assert_eq!(GenerationProvider::Artcraft.to_str(), "artcraft");
+      assert_eq!(GenerationProvider::GenArt.to_str(), "genart");
       assert_eq!(GenerationProvider::Fal.to_str(), "fal");
       assert_eq!(GenerationProvider::Grok.to_str(), "grok");
       assert_eq!(GenerationProvider::Midjourney.to_str(), "midjourney");
@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn from_str() {
-      assert_eq!(GenerationProvider::from_str("artcraft").unwrap(), GenerationProvider::Artcraft);
+      assert_eq!(GenerationProvider::from_str("genart").unwrap(), GenerationProvider::GenArt);
       assert_eq!(GenerationProvider::from_str("fal").unwrap(), GenerationProvider::Fal);
       assert_eq!(GenerationProvider::from_str("grok").unwrap(), GenerationProvider::Grok);
       assert_eq!(GenerationProvider::from_str("midjourney").unwrap(), GenerationProvider::Midjourney);
@@ -185,7 +185,7 @@ mod tests {
     fn all_variants() {
       let mut variants = GenerationProvider::all_variants();
       assert_eq!(variants.len(), 14);
-      assert_eq!(variants.pop_first(), Some(GenerationProvider::Artcraft));
+      assert_eq!(variants.pop_first(), Some(GenerationProvider::GenArt));
       assert_eq!(variants.pop_first(), Some(GenerationProvider::Fal));
       assert_eq!(variants.pop_first(), Some(GenerationProvider::Grok));
       assert_eq!(variants.pop_first(), Some(GenerationProvider::Midjourney));

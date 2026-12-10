@@ -2,7 +2,7 @@
 //! settings, written to a folder of its own) and the file names, see the files it will write,
 //! and keep the setup as a preset.
 
-use designcraft_engine::cmd::export_batch::{ExportFormat, ExportJob, ExportPreset, ExportVersion, builtin_presets, version_templates};
+use gendesign_engine::cmd::export_batch::{ExportFormat, ExportJob, ExportPreset, ExportVersion, builtin_presets, version_templates};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -66,8 +66,8 @@ fn pdf_kind(v: &ExportVersion) -> &'static str {
 }
 
 fn set_pdf_kind(v: &mut ExportVersion, kind: &str) {
-    let marks = designcraft_engine::cmd::export_batch::VersionMarks { crop: true, bleed: true, page_info: true };
-    let none = designcraft_engine::cmd::export_batch::VersionMarks::default();
+    let marks = gendesign_engine::cmd::export_batch::VersionMarks { crop: true, bleed: true, page_info: true };
+    let none = gendesign_engine::cmd::export_batch::VersionMarks::default();
     (v.bleed, v.marks, v.compress_images, v.standard, v.spreads) = match kind {
         "print" => (true, marks, false, "none".into(), false),
         "bleed" => (true, none, false, "none".into(), false),
@@ -603,7 +603,7 @@ fn export_files(app: &mut DesignApp, d: &Dialog, job: ExportJob, dir: Option<Str
         let download = app.services.download.as_mut().ok_or("no download")?;
         for f in &files {
             let (Some(path), Some(b64)) = (f["path"].as_str(), f["base64"].as_str()) else { continue };
-            download(&path.replace('/', " - "), &designcraft_engine::cmd::base64_decode(b64))?;
+            download(&path.replace('/', " - "), &gendesign_engine::cmd::base64_decode(b64))?;
         }
     }
     let done = crate::i18n::tr(&app.ui.language, "Exported {n} files").replace("{n}", &files.len().to_string());
@@ -623,7 +623,7 @@ mod tests {
     use super::*;
 
     fn app() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 2, "facingPages": false, "width": 300, "height": 400, "title": "Mag"})).unwrap();
         app.run("layout.createAlternate", json!({"name": "Tablet H", "width": 400, "height": 300, "fromName": "Print"})).unwrap();
         app
@@ -682,17 +682,17 @@ mod tests {
     #[test]
     fn files_exported_with_warnings_show_them_after_the_count() {
         let dir = tempfile::tempdir().unwrap();
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 1, "facingPages": false, "width": 300, "height": 400, "title": "Mag"})).unwrap();
         // A placed graphic whose linked file is gone: the PDFs leave it out and say so.
         let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>"#;
-        app.run("file.place", json!({"name": "gone.svg", "base64": designcraft_engine::cmd::base64_encode(svg), "x": 50, "y": 50})).unwrap();
+        app.run("file.place", json!({"name": "gone.svg", "base64": gendesign_engine::cmd::base64_encode(svg), "x": 50, "y": 50})).unwrap();
         app.session
             .edit(|d, _| {
                 for a in d.assets.values_mut() {
                     let a = std::sync::Arc::make_mut(a);
                     a.link = Some("/nowhere/gone.svg".into());
-                    a.data = designcraft_doc::AssetData::embedded(Vec::new());
+                    a.data = gendesign_doc::AssetData::embedded(Vec::new());
                     a.link_hash = None;
                 }
                 Ok(())
@@ -797,7 +797,7 @@ mod ui223_export_batch_workflow_tests {
     use egui_kittest::{Harness, kittest::Queryable};
 
     fn app_with(pages: usize, alternate: &str) -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": pages, "facingPages": false, "width": 300, "height": 400, "title": "Mag"})).unwrap();
         app.run("layout.createAlternate", json!({"name": alternate, "width": 400, "height": 300, "fromName": "Print"})).unwrap();
         open(&mut app, None);
@@ -921,7 +921,7 @@ mod ui223_export_batch_workflow_tests {
         let family = "Segoe UI";
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let family = "DejaVu Sans";
-        let db = designcraft_fonts::FontDb::global();
+        let db = gendesign_fonts::FontDb::global();
         assert!(db.has_family(family), "the native Arabic fixture requires the already-installed {family}; do not skip Arabic or substitute tofu");
         let face = db.face(family, "Regular");
         assert!(face.family.eq_ignore_ascii_case(family), "the named fixture must resolve to {family}, not {}", face.family);
@@ -964,11 +964,11 @@ mod ui223_export_batch_workflow_tests {
             "مخطط الهاتف",
             "نسخة Café–α",
         ] {
-            for c in crate::i18n::tr(language, key).chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+            for c in crate::i18n::tr(language, key).chars().filter(|c| gendesign_fonts::is_rtl(*c) && c.is_alphabetic()) {
                 assert!(face.covers(c), "{family} lacks the real glyph U+{:04X} from {key}", u32::from(c));
             }
         }
-        for c in "مخطط الهاتف نسخة Café–α".chars().filter(|c| designcraft_fonts::is_rtl(*c) && c.is_alphabetic()) {
+        for c in "مخطط الهاتف نسخة Café–α".chars().filter(|c| gendesign_fonts::is_rtl(*c) && c.is_alphabetic()) {
             assert!(face.covers(c), "{family} lacks the real fixture-name glyph U+{:04X}", u32::from(c));
         }
         let mut definitions = ctx.fonts(|fonts| fonts.definitions().clone());

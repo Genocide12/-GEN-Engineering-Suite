@@ -275,7 +275,7 @@
     "method": "Outer: (L W - 4 r^2 (1 - pi/4)) H; cavity: the inward offset by t, its rounds r - t, from the floor at t to the open top: ((L - 2t)(W - 2t) - 4 (r - t)^2 (1 - pi/4))(H - t); L, W, H, r, t = 0.0048, 0.003, 0.0022, 0.0006, 0.00018: V = 7.628383954574768e-09. Every face stays analytic: the offset of a plane is a plane and of a cylinder r a cylinder r - t, so surface_types is {plane, cylinder}. Faces: outer bottom, 4 sides, 4 rounds; the rim; the floor, 4 inner sides, 4 inner rounds = 19. Tolerance 1e-7 relative: the reported error was 1.2e-5 at 1e-3 and 6.8e-6 at 1e-4.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16878"
+      "tangency-labs/gensolid#16878"
     ],
     "surface_types": [
       "cylinder",
@@ -319,7 +319,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#16878"
+    "tangency-labs/gensolid#16878"
   ],
   "traced_ops": [
     "extrude",

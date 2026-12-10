@@ -11,8 +11,8 @@ use craft_geom::kurbo::Affine;
 use craft_geom::{FillRule, PathData, Point, SubPath};
 use craft_pathops::addons::pathtools as pt;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Document, LiveShape, Node, NodeId, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::{AppearanceItem, Document, LiveShape, Node, NodeId, NodeKind};
 
 use super::super::super::object::choice;
 use super::super::super::{CommandSpec, bad, checked_ids_or_selection, cmd, has_selection, switch_or};

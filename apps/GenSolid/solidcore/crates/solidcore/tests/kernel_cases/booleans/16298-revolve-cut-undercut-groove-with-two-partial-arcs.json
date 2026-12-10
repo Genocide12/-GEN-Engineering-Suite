@@ -197,7 +197,7 @@
     "method": "Disc pi 70^2 5 = 76969.020012. The groove is the profile's part above z = 0 turned about z (Pappus: 2 pi times its first moment about the axis). Its area and first moment int x dA by Green's theorem in closed form over the chord z = 0 (x 60.32465..61.87535), the right arc (from -54.42 to 90 degrees about (61.439, 0.61)), the top line and the left arc; the arcs' radius is the centre-to-start distance as drawn, 0.75000088, and their ends are closed to the top line by 8.8e-7 steps: area 2.606124389, centroid x = 61.1 (the profile is symmetric about it). V = 76969.020012 - 2 pi 61.1 * 2.606124389 = 75968.522026. Faces: the top, the side, the bottom's inner disc and outer ring, the groove's two tori and its flat top = 7.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#16298"
+      "tangency-labs/gensolid#16298"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -237,7 +237,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#16298"
+    "tangency-labs/gensolid#16298"
   ],
   "traced_ops": [
     "extrude",

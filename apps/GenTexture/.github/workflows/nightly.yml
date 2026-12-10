@@ -1,4 +1,4 @@
-name: TextureCraft unsigned nightly
+name: GenTexture unsigned nightly
 
 # Automated daily schedule at 06:00 UTC plus supervised manual runs by reviewed manual actors.
 on:
@@ -13,7 +13,7 @@ jobs:
   unsigned:
     # Actual context guards only; no inherited/platform secrets.
     if: >-
-      github.repository == 'storytold/texturecraft' &&
+      github.repository == 'storytold/gentexture' &&
       github.ref == 'refs/heads/main' && github.ref_type == 'branch' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     # Maximum for the reusable workflow. Its compiler narrows to contents/actions read;
@@ -26,7 +26,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main
     with:
       tooling-revision: main
-      app-name: texturecraft
+      app-name: gentexture
       manual-actors: '["bflatastic","dylanmtaylor","echelon","FredApps","skylartaylor"]'
       craft-fonts-ref: aced4137c022f1f587624d48e81ec77e1914a9cc
       # One producer run builds every listed platform for one all-or-nothing release. The pin is the

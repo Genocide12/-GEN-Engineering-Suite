@@ -3214,7 +3214,7 @@ mod tests {
         assert!(Arc::ptr_eq(&first, &s.continuities(&k).unwrap()));
     }
 
-    /// solidcraft#27976: a circle in plane `x = -8.0` dipping 0.002 mm past the crest
+    /// gensolid#27976: a circle in plane `x = -8.0` dipping 0.002 mm past the crest
     /// (`x = -7.998`) of a radius-7 Z-cylinder has two shallow crossings straddling a
     /// stationary penetration extremum where `C'(t) · n == 0`. Starting `local_curve_intersect`
     /// right at that saddle point escapes it via `saddle_crossing_seeds` and converges to a

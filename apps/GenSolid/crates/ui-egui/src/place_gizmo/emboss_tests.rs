@@ -6,9 +6,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
 use serde_json::json;
-use solidcraft_engine::Sel;
-use solidcraft_engine::doc::FeatureKind;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::Sel;
+use gensolid_engine::doc::FeatureKind;
+use gensolid_engine::geom::prelude::*;
 
 use super::{angle_of, nearer};
 use crate::dialogs::Kind;

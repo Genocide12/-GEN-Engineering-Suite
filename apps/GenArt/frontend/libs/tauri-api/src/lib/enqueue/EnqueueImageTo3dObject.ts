@@ -10,7 +10,7 @@ export enum EnqueueImageTo3dObjectErrorType {
   NeedsFalApiKey = "needs_fal_api_key",
   /// Fal had an API error
   FalError = "fal_error",
-  /// Need tobe logged into Artcraft
+  /// Need tobe logged into GenArt
   NeedsStorytellerCredentials = "needs_storyteller_credentials",
 }
 

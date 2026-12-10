@@ -2,9 +2,9 @@ use std::cell::Cell;
 
 use super::paint::paint_burst;
 use super::{Buffer, Map};
-use photocraft_color::{BlendMode, Color, ColorMode, SampleType};
-use photocraft_doc::{Document, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, StrokeFx, StrokePosition};
-use photocraft_geom::{Rect, Size};
+use genphoto_color::{BlendMode, Color, ColorMode, SampleType};
+use genphoto_doc::{Document, Effect, FxCommon, FxPaint, Gradient, GradientStyle, Layer, StrokeFx, StrokePosition};
+use genphoto_geom::{Rect, Size};
 
 /// The test document of issue #14999: 400 x 300 RGB, grey Background, an orange layer rectangle
 /// at x 100..300, y 75..225 with a black-to-white 20 px gradient stroke.

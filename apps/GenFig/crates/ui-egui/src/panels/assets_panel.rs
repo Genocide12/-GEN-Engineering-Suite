@@ -16,9 +16,9 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId, NodeKind, Style, StyleKind};
-use figcraft_engine::library;
-use figcraft_engine::library_server::{is_server_link, shown_path};
+use genfig_doc::{Document, NodeId, NodeKind, Style, StyleKind};
+use genfig_engine::library;
+use genfig_engine::library_server::{is_server_link, shown_path};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -201,7 +201,7 @@ pub(crate) fn same_layers(a: &Document, b: &Document, id: NodeId) -> bool {
 
 /// The export setting a thumbnail draws `id` with: a slice paints nothing itself, so it shows what
 /// its first export setting writes; any other layer shows just itself, whatever it exports as.
-fn thumbnail_setting(doc: &Document, id: NodeId) -> figcraft_doc::ExportSetting {
+fn thumbnail_setting(doc: &Document, id: NodeId) -> genfig_doc::ExportSetting {
     doc.node(id).filter(|n| matches!(n.kind, NodeKind::Slice)).and_then(|n| n.exports.first()).cloned().unwrap_or_default()
 }
 
@@ -214,7 +214,7 @@ pub(crate) fn thumbnail_for_setting(
     ctx: &egui::Context,
     doc: &Document,
     id: NodeId,
-    setting: &figcraft_doc::ExportSetting,
+    setting: &genfig_doc::ExportSetting,
     px: f32,
 ) -> Option<egui::TextureHandle> {
     let pix = thumbnail_pixmap_for_setting(doc, id, setting, px)?;
@@ -224,7 +224,7 @@ pub(crate) fn thumbnail_for_setting(
 
 /// The pixels [`thumbnail`] shows.
 #[cfg(test)]
-pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<figcraft_render::Pixmap> {
+pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<genfig_render::Pixmap> {
     thumbnail_pixmap_for_setting(doc, id, &thumbnail_setting(doc, id), px)
 }
 
@@ -233,21 +233,21 @@ pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<fi
 pub(crate) fn thumbnail_pixmap_for_setting(
     doc: &Document,
     id: NodeId,
-    setting: &figcraft_doc::ExportSetting,
+    setting: &genfig_doc::ExportSetting,
     px: f32,
-) -> Option<figcraft_render::Pixmap> {
+) -> Option<genfig_render::Pixmap> {
     let is_slice = doc.node(id).is_some_and(|n| matches!(n.kind, NodeKind::Slice));
-    let b = figcraft_engine::cmd::file::export_area(doc, &[id], setting)?;
+    let b = genfig_engine::cmd::file::export_area(doc, &[id], setting)?;
     let side = b.width().max(b.height());
     if !(side.is_finite() && side > 0.0) {
         return None;
     }
     let scale = (f64::from(px) / side).min(2.0);
     if is_slice || !setting.contents_only || setting.include_bounding_box {
-        let layers = figcraft_engine::cmd::file::drawn_layers(doc, &[id], setting);
-        return figcraft_render::render_area(doc, &layers, b, scale);
+        let layers = genfig_engine::cmd::file::drawn_layers(doc, &[id], setting);
+        return genfig_render::render_area(doc, &layers, b, scale);
     }
-    figcraft_render::render_node(doc, id, scale)
+    genfig_render::render_node(doc, id, scale)
 }
 
 fn matches(name: &str, q: &str) -> bool {
@@ -635,7 +635,7 @@ fn render_thumbs(ui: &Ui, w: f32, thumbs: &mut Thumbs, wanted: &[(Source, NodeId
         let Some(doc) = thumbs.docs.get(&key.0).cloned() else { continue };
         // A component set shows its default (top-left) variant.
         let shown = match doc.node(key.1).map(|n| &n.kind) {
-            Some(NodeKind::ComponentSet { .. }) => figcraft_engine::components::default_variant(&doc, key.1).unwrap_or(key.1),
+            Some(NodeKind::ComponentSet { .. }) => genfig_engine::components::default_variant(&doc, key.1).unwrap_or(key.1),
             _ => key.1,
         };
         thumbs.map.insert(key.clone(), thumbnail(ui.ctx(), &doc, shown, px));
@@ -809,7 +809,7 @@ fn drag_family(doc: &Document, libs: &HashMap<String, Arc<Document>>, drag: &Ass
     if matches!(n.kind, NodeKind::ComponentSet { .. }) {
         return Some(n.name.clone());
     }
-    figcraft_engine::drop::swap_family(d, drag.component)
+    genfig_engine::drop::swap_family(d, drag.component)
 }
 
 /// While a component is dragged: a ghost at the pointer and, over the canvas, the frame or auto
@@ -824,9 +824,9 @@ fn drag_feedback(app: &mut FigApp, ui: &mut Ui, doc: &Document, libs: &HashMap<S
     // With Alt: the instance under the pointer (never one inside the dragged component itself).
     let swap = at.filter(|_| alt).and_then(|(pt, page)| {
         let own = matches!(drag.src, Source::Local).then_some(drag.component);
-        figcraft_engine::drop::swap_target(doc, page, pt, drag_family(doc, libs, &drag).as_deref(), own)
+        genfig_engine::drop::swap_target(doc, page, pt, drag_family(doc, libs, &drag).as_deref(), own)
     });
-    let slot = at.filter(|_| swap.is_none()).map(|(pt, page)| (pt, figcraft_engine::drop::slot(doc, page, pt)));
+    let slot = at.filter(|_| swap.is_none()).map(|(pt, page)| (pt, genfig_engine::drop::slot(doc, page, pt)));
     let ov = &mut app.session.tool.overlay;
     ov.swap_target = swap;
     ov.drop_target = slot.as_ref().and_then(|(_, s)| (Some(s.parent) != page).then_some(s.parent));
@@ -1283,7 +1283,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
     let t = Tokens::get(ui.ctx());
     title(ui, w, tr("Libraries in this file"));
     if doc.libraries.enabled.is_empty() {
-        hint(ui, tr("No libraries yet. Add a .figcraft file that was published as a library, or paste a team library's link."));
+        hint(ui, tr("No libraries yet. Add a .genfig file that was published as a library, or paste a team library's link."));
     }
     let (mut remove, mut swap) = (None, None);
     let swappable = doc.libraries.enabled.len() > 1;
@@ -1403,7 +1403,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
         });
     }
     if add && !crate::menus::dev_mode_refuses(app, ADD) {
-        app.pick_open(tr("Add library"), &["figcraft"], |app, p| {
+        app.pick_open(tr("Add library"), &["genfig"], |app, p| {
             if let Some(r) = app.run(ADD, json!({"path": p.to_string_lossy()})) {
                 added(app, &r);
             }

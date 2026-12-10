@@ -24,7 +24,7 @@ interface ProviderSelectorProps {
 }
 
 const DEFAULT_PROVIDER_OPTIONS: GenerationProvider[] = [
-  GenerationProvider.Artcraft,
+  GenerationProvider.GenArt,
   GenerationProvider.Fal,
 ];
 
@@ -41,7 +41,7 @@ export function ProviderSelector({
     if (!modelId) return DEFAULT_PROVIDER_OPTIONS;
     const providers = (providersByModel?.[modelId] ?? model?.getProviders() ?? DEFAULT_PROVIDER_OPTIONS)
       .filter((provider) => provider !== GenerationProvider.Sora && provider !== GenerationProvider.WorldLabs);
-    return providers.length > 0 ? providers : [GenerationProvider.Artcraft];
+    return providers.length > 0 ? providers : [GenerationProvider.GenArt];
   }, [providersByModel, modelId, model]);
 
   const selectedProvider = useSelectedProviderForModel(page, modelId);

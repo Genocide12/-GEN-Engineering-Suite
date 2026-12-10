@@ -89,7 +89,7 @@
     "method": "a 4x4x4 box centred at (39.5,15,-48), 22 mm from the vertical axis through (17.5,15,-48); nine copies 40 deg apart (chord 15 mm > the box diagonal 5.7, no overlap): V = 9*64 = 576. By the 9-fold symmetry the centre of mass lies on the axis: (17.5, 15, -48)",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3816"
+      "tangency-labs/gensolid#3816"
     ],
     "volume_mm3": 576.0,
     "what": "circular pattern of a body about an axis {origin,dir} that does not pass through the world origin"
@@ -125,7 +125,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3816"
+    "tangency-labs/gensolid#3816"
   ],
   "traced_ops": [
     "extrude"
@@ -133,13 +133,13 @@
   "ungraded": [],
   "what": "circular pattern of a body about an axis {origin,dir} that does not pass through the world origin",
   "why_not": [
-    "body \"Part (2)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (3)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (4)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (5)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (6)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (7)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (8)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record",
-    "body \"Part (9)\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Part (2)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (3)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (4)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (5)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (6)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (7)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (8)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record",
+    "body \"Part (9)\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

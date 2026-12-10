@@ -4,10 +4,10 @@
 #
 # Exports:
 #   ROOT                    workspace root
-#   VERSION                 [workspace.package] version from Cargo.toml (override: SOLIDCRAFT_VERSION)
+#   VERSION                 [workspace.package] version from Cargo.toml (override: GENSOLID_VERSION)
 #
 #   DIST                    output directory for release artifacts (default: $ROOT/dist/release)
-#   SOLIDCRAFT_BUILD_DATE   UTC build date, YYYY-MM-DD
+#   GENSOLID_BUILD_DATE   UTC build date, YYYY-MM-DD
 #   CARGO_TARGET_DIR        cargo's target dir (default: $ROOT/target)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +21,7 @@ workspace_version() {
   ' "$ROOT/Cargo.toml"
 }
 
-VERSION="${SOLIDCRAFT_VERSION:-$(workspace_version)}"
+VERSION="${GENSOLID_VERSION:-$(workspace_version)}"
 if [ -z "$VERSION" ]; then
   echo "error: could not read [workspace.package] version from $ROOT/Cargo.toml" >&2
   exit 1
@@ -33,12 +33,12 @@ mkdir -p "$DIST"
 DIST="$(cd "$DIST" && pwd)"
 export DIST
 
-export SOLIDCRAFT_BUILD_DATE="${SOLIDCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+export GENSOLID_BUILD_DATE="${GENSOLID_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 # The reverse-DNS id: Flatpak app id, desktop, metainfo and MIME file names, icon name and the
-# window's Wayland app_id / X11 class. Earlier releases used ai.storyteller.solidcraft (0.8 until
+# window's Wayland app_id / X11 class. Earlier releases used ai.storyteller.gensolid (0.8 until
 # the move to Tangency Labs); the Flatpak repository rebases it to this one (packaging/flatpak-site.sh, docs/compatibility.md).
-APP_ID=io.tangencylabs.solidcraft
+APP_ID=io.tangencylabs.gensolid
 export APP_ID
 
 # Emit a GitHub Actions warning (plain stderr outside Actions).
@@ -47,7 +47,7 @@ warn() {
 }
 
 # Copy the licence, notice and readme files into a package directory. The programs also carry
-# them (Help > About > Licences, `solidcraft-cli licences`).
+# them (Help > About > Licences, `gensolid-cli licences`).
 copy_docs() {
   local dest="$1" f
   for f in README.md LICENSE-MIT LICENSE-APACHE NOTICE THIRD-PARTY-LICENSES.txt; do
@@ -66,5 +66,5 @@ make_icons() {
     mkdir -p "$out/hicolor/${s}x${s}/mimetypes"
     cp "$ROOT/assets/icons/documents/linux/exports/hicolor/${s}x${s}/mimetypes/"*.png "$out/hicolor/${s}x${s}/mimetypes/" || return
   done
-  cp "$ROOT/assets/icons/app/windows/exports/solidcraft.ico" "$out/solidcraft.ico"
+  cp "$ROOT/assets/icons/app/windows/exports/gensolid.ico" "$out/gensolid.ico"
 }

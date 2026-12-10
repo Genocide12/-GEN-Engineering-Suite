@@ -1,4 +1,4 @@
-//! Window › Swatches: the swatch library (`photocraft_engine::presets::swatches`) in the framework's
+//! Window › Swatches: the swatch library (`genphoto_engine::presets::swatches`) in the framework's
 //! `SwatchesPanel`: groups as folders, flat touching squares with name tooltips, a context menu (Rename, Delete,
 //! Move to) and the footer.
 //!
@@ -8,8 +8,8 @@
 //! Import/Replace (`.aco`, `.act`, `.ase`), Export (`.aco`) and Export for Exchange (`.ase`) and Reset. The panel
 //! reports `SwatchEdit`s; [`apply_edit`] maps each to one `swatches.*` engine command.
 
-use photocraft_engine::color_cmds::ColorExt;
-use photocraft_engine::presets::PresetsExt;
+use genphoto_engine::color_cmds::ColorExt;
+use genphoto_engine::presets::PresetsExt;
 use std::ffi::OsStr;
 
 use serde_json::{Value, json};
@@ -30,11 +30,11 @@ use craft::ui::patterns::presets::{PresetFileRequest, PresetWords};
 use craft::ui::runtime::commands::{CommandRef, CommandState};
 use craft::ui::runtime::env::Label;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::dialogs::params::{self, ParamFamily};
 
 /// Runs engine command `cmd`; a failure goes to the status line and gives `None`.
-fn run(app: &mut PhotocraftApp, cmd: &str, params: Value) -> Option<Value> {
+fn run(app: &mut GenPhotoApp, cmd: &str, params: Value) -> Option<Value> {
     match app.run(cmd, params) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -48,7 +48,7 @@ fn run(app: &mut PhotocraftApp, cmd: &str, params: Value) -> Option<Value> {
 }
 
 /// Set the foreground (or background) colour from a swatch.
-pub fn use_swatch(app: &mut PhotocraftApp, name: &str, background: bool) {
+pub fn use_swatch(app: &mut GenPhotoApp, name: &str, background: bool) {
     let target = if background { "background" } else { "foreground" };
     if run(app, "swatches.use", json!({"swatch": name, "target": target})).is_some() && !background {
         // Clicking a swatch recolours the selected characters (#364), or the selected type and
@@ -59,8 +59,8 @@ pub fn use_swatch(app: &mut PhotocraftApp, name: &str, background: bool) {
 
 /// The converter that shows CMYK swatches and the colour models behind them: the working CMYK profile's.
 /// `CmykConverter::new` shares the transforms of a profile, so building it per use costs a lookup.
-fn cmyk_converter(app: &PhotocraftApp) -> Option<CmykConverter> {
-    CmykConverter::new(app.session.color().working(photocraft_doc::ColorMode::Cmyk)).ok()
+fn cmyk_converter(app: &GenPhotoApp) -> Option<CmykConverter> {
+    CmykConverter::new(app.session.color().working(genphoto_doc::ColorMode::Cmyk)).ok()
 }
 
 /// The words of the panel and of its file entries, from the context's environment, so the names a menu command makes
@@ -71,7 +71,7 @@ fn words(ctx: &egui::Context) -> (std::sync::Arc<SwatchesWords>, std::sync::Arc<
 }
 
 /// The Swatches panel body.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     let foreground = Srgba::from_array(app.session.tools.foreground);
     let converter = cmyk_converter(app);
     let out = {
@@ -90,7 +90,7 @@ pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 }
 
 /// A swatch was clicked: select it and set the foreground, or the background with Alt or Cmd/Ctrl held.
-pub(crate) fn apply_used(app: &mut PhotocraftApp, at: SwatchAt, background: bool) {
+pub(crate) fn apply_used(app: &mut GenPhotoApp, at: SwatchAt, background: bool) {
     let name = app.session.presets().swatches.get(at.group).and_then(|g| g.entries.get(at.index)).map(|e| e.name.clone());
     if let Some(name) = name {
         app.ui.swatches.selection = Selection::single(SwatchKey::Swatch(name.clone()));
@@ -111,9 +111,9 @@ fn color_param(color: &SwatchColor, converter: Option<&CmykConverter>) -> Value 
 }
 
 /// Runs one edit the panel resolved.
-pub(crate) fn apply_edit(app: &mut PhotocraftApp, edit: SwatchEdit) {
+pub(crate) fn apply_edit(app: &mut GenPhotoApp, edit: SwatchEdit) {
     match edit {
-        // PhotoCraft's swatches hold colours: the panel offers no gradient, pattern or None swatch to add.
+        // GenPhoto's swatches hold colours: the panel offers no gradient, pattern or None swatch to add.
         SwatchEdit::Add { group, name, paint: SwatchPaint::Color(color), .. } => new_swatch(app, group, name, &color),
         SwatchEdit::NewGroup { name, .. } => new_group(app, name),
         SwatchEdit::Rename { swatch, name, .. } => {
@@ -158,7 +158,7 @@ pub(crate) fn apply_edit(app: &mut PhotocraftApp, edit: SwatchEdit) {
 }
 
 /// New Swatch: the colour named and selected in its group, then renamed in place (Photoshop asks for the name).
-fn new_swatch(app: &mut PhotocraftApp, group: Option<String>, name: String, color: &SwatchColor) {
+fn new_swatch(app: &mut GenPhotoApp, group: Option<String>, name: String, color: &SwatchColor) {
     let converter = cmyk_converter(app);
     let mut params = json!({"name": name, "color": color_param(color, converter.as_ref())});
     if let Some(group) = group {
@@ -171,7 +171,7 @@ fn new_swatch(app: &mut PhotocraftApp, group: Option<String>, name: String, colo
     }
 }
 
-fn new_group(app: &mut PhotocraftApp, name: String) {
+fn new_group(app: &mut GenPhotoApp, name: String) {
     if let Some(r) = run(app, "swatches.newGroup", json!({"name": name})) {
         let group = r["group"].as_str().unwrap_or_default().to_string();
         app.ui.swatches.rename = Some(SwatchKey::Group(group));
@@ -186,11 +186,11 @@ pub(crate) fn source(name: &str, bytes: &[u8]) -> Value {
         return json!({"path": name});
     }
     let _ = name;
-    json!({"data": photocraft_engine::paint::tile::b64_encode(bytes)})
+    json!({"data": genphoto_engine::paint::tile::b64_encode(bytes)})
 }
 
 /// Import an `.aco`/`.act`/`.ase` file's bytes (File › Open, drag and drop, the panel menu).
-pub fn import_bytes(app: &mut PhotocraftApp, name: &str, bytes: &[u8], replace: bool) -> Result<Value, String> {
+pub fn import_bytes(app: &mut GenPhotoApp, name: &str, bytes: &[u8], replace: bool) -> Result<Value, String> {
     let stem = std::path::Path::new(name).file_stem().map(|s| s.to_string_lossy().to_string()).filter(|s| !s.trim().is_empty());
     let mut p = source(name, bytes);
     p["mode"] = json!(if replace { "replace" } else { "append" });
@@ -224,14 +224,14 @@ pub fn import_bytes(app: &mut PhotocraftApp, name: &str, bytes: &[u8], replace: 
 }
 
 /// The status line shows a framework status message.
-fn show_status(app: &mut PhotocraftApp, status: &StatusMessage) {
+fn show_status(app: &mut GenPhotoApp, status: &StatusMessage) {
     app.ui.status = status.text.as_str().to_owned();
     app.ui.status_error = status.tone == Tone::Bad;
 }
 
 /// Answers a file dialog a menu command asked for through the app's pickers: a pick to read imports through the engine,
 /// a pick to write saves the export and says so in the status line.
-fn answer_file(app: &mut PhotocraftApp, request: PresetFileRequest) {
+fn answer_file(app: &mut GenPhotoApp, request: PresetFileRequest) {
     let started = match request {
         PresetFileRequest::Open { extensions, replace, .. } => {
             let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
@@ -272,22 +272,22 @@ fn answer_file(app: &mut PhotocraftApp, request: PresetFileRequest) {
 }
 
 /// The Swatches entries of the panel menu ("…").
-pub(crate) fn panel_rows(_app: &PhotocraftApp) -> Vec<PanelRow> {
+pub(crate) fn panel_rows(_app: &GenPhotoApp) -> Vec<PanelRow> {
     SwatchesMenu::rows()
 }
 
 /// The state of each Swatches command: both exports wait for a swatch.
-pub(crate) fn command_states(app: &PhotocraftApp) -> Vec<(CommandRef, CommandState)> {
+pub(crate) fn command_states(app: &GenPhotoApp) -> Vec<(CommandRef, CommandState)> {
     SwatchesMenu::states(&app.session.presets().swatches).into_iter().map(|(command, state)| (CommandRef::from(command), state)).collect()
 }
 
 /// [`command_states`], derived from the presets the swatches live in.
-pub(crate) fn source_states(app: &PhotocraftApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
+pub(crate) fn source_states(app: &GenPhotoApp, name: &'static str) -> std::sync::Arc<crate::app::framework::SourceStates> {
     crate::app::framework::derived_states(app, name, &app.session.presets().revision(), || command_states(app))
 }
 
 /// Runs a fired command of the Swatches menu; false for another set's command.
-pub(crate) fn run_fired(app: &mut PhotocraftApp, ctx: &egui::Context, command: &CommandRef) -> bool {
+pub(crate) fn run_fired(app: &mut GenPhotoApp, ctx: &egui::Context, command: &CommandRef) -> bool {
     let Some(command) = SwatchesCommand::from_ref(command) else { return false };
     let foreground = Srgba::from_array(app.session.tools.foreground);
     let (swatch_words, _) = words(ctx);
@@ -314,7 +314,7 @@ pub(crate) const SWATCH_NAME_FAMILY: ParamFamily =
 /// The Color Picker's Add to Swatches: asks for the name first in the Color Swatch Name dialog (#16745), which shows
 /// the colour and offers the first free "Swatch N" selected. The colour is kept in the model the user typed it in
 /// (CMYK or Lab values kept by the picker), else RGB. The picker stays open.
-pub fn add_from_picker(app: &mut PhotocraftApp, picked: PickedColor) {
+pub fn add_from_picker(app: &mut GenPhotoApp, picked: PickedColor) {
     let color = match picked.model {
         Some(m) if m.model == "cmyk" => json!({"model": "cmyk", "values": &m.values[..4]}),
         Some(m) if m.model == "lab" => json!({"model": "lab", "values": &m.values[..3]}),
@@ -334,7 +334,7 @@ pub fn add_from_picker(app: &mut PhotocraftApp, picked: PickedColor) {
 }
 
 /// Keeps the dialog open on a blank name, which `swatches.add` refuses.
-fn check_swatch_name(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+fn check_swatch_name(_app: &mut GenPhotoApp, result: &ParamResult) -> Result<(), Label> {
     match result.fields.text("name") {
         Some(name) if !name.trim().is_empty() => Ok(()),
         _ => Err(Label::from(tl!("Enter a name for the swatch."))),
@@ -342,7 +342,7 @@ fn check_swatch_name(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(
 }
 
 /// OK: adds the colour the dialog opened with under the typed name and selects it.
-fn run_swatch_name(app: &mut PhotocraftApp, _ctx: &egui::Context, result: ParamResult) {
+fn run_swatch_name(app: &mut GenPhotoApp, _ctx: &egui::Context, result: ParamResult) {
     let color = params::captured(app, SWATCH_NAME)["color"].clone();
     if let Some(r) = run(app, "swatches.add", json!({"color": color, "name": result.fields.text("name")})) {
         let name = r["name"].as_str().unwrap_or_default().to_string();
@@ -358,8 +358,8 @@ mod tests {
     use super::*;
     use crate::state::Tool;
 
-    fn app() -> Box<PhotocraftApp> {
-        PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+    fn app() -> Box<GenPhotoApp> {
+        GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default())
     }
 
     /// Bytes without a path (the browser) go by the file name: an `.act` whose first color is
@@ -378,25 +378,25 @@ mod tests {
     /// step each, a gradient fill included.
     #[test]
     fn swatch_click_fills_the_selected_shape() {
-        use photocraft_doc::{Fill, LayerContent, LayerId};
+        use genphoto_doc::{Fill, LayerContent, LayerId};
         let mut app = app();
         app.session.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
         let id = LayerId(app.run("shape.create", json!({"rect": [8, 8, 40, 30], "fill": {"gradient": {}}})).unwrap()["layer"].as_u64().unwrap());
         app.ui.tool = crate::state::Tool::Rectangle;
-        let fill = |app: &PhotocraftApp| match &app.session.active().unwrap().doc.layer(id).unwrap().content {
+        let fill = |app: &GenPhotoApp| match &app.session.active().unwrap().doc.layer(id).unwrap().content {
             LayerContent::Shape(sh) => sh.fill.clone(),
             _ => panic!("not a shape layer"),
         };
-        let steps = |app: &PhotocraftApp| app.session.active().unwrap().history.entries().len();
+        let steps = |app: &GenPhotoApp| app.session.active().unwrap().history.entries().len();
         let before = steps(&app);
         let names: Vec<String> = app.session.presets().swatches[0].entries.iter().take(2).map(|s| s.name.clone()).collect();
         use_swatch(&mut app, &names[0], false);
         let fg = app.session.tools.foreground;
-        assert_eq!(fill(&app), Some(Fill::Solid(photocraft_doc::Color::rgba(fg[0], fg[1], fg[2], 1.0))), "{} filled the shape", names[0]);
+        assert_eq!(fill(&app), Some(Fill::Solid(genphoto_doc::Color::rgba(fg[0], fg[1], fg[2], 1.0))), "{} filled the shape", names[0]);
         assert_eq!(steps(&app), before + 1);
         use_swatch(&mut app, &names[1], false);
         let fg = app.session.tools.foreground;
-        assert_eq!(fill(&app), Some(Fill::Solid(photocraft_doc::Color::rgba(fg[0], fg[1], fg[2], 1.0))), "{} filled the shape", names[1]);
+        assert_eq!(fill(&app), Some(Fill::Solid(genphoto_doc::Color::rgba(fg[0], fg[1], fg[2], 1.0))), "{} filled the shape", names[1]);
         assert_eq!(steps(&app), before + 2, "each swatch click is its own undo step");
     }
 
@@ -412,7 +412,7 @@ mod tests {
         let red = [230.0 / 255.0, 40.0 / 255.0, 40.0 / 255.0, 1.0];
         assert_eq!(app.session.tools.foreground, red);
         let st = app.session.active().unwrap();
-        let Some(photocraft_doc::LayerContent::Text(t)) = st.doc.layer(photocraft_doc::LayerId(id)).map(|l| &l.content) else { panic!("type layer") };
+        let Some(genphoto_doc::LayerContent::Text(t)) = st.doc.layer(genphoto_doc::LayerId(id)).map(|l| &l.content) else { panic!("type layer") };
         let runs = t.char_runs();
         assert_eq!(runs[0].len, 5, "the selection is its own run");
         assert_eq!(runs[0].style.color.to_rgba8(), [230, 40, 40, 255]);
@@ -450,7 +450,7 @@ mod tests {
         let id = app.framework.dialogs.open_dialogs().last().expect("the Color Swatch Name dialog").id;
         crate::dialogs::testing::confirm(&mut app, id).unwrap();
         let s = app.session.presets().swatches[0].entries.last().unwrap();
-        assert_eq!(s.color(), Some(&photocraft_engine::presets::swatches::SwatchColor::Cmyk([1.0, 0.0, 0.0, 0.0])));
+        assert_eq!(s.color(), Some(&genphoto_engine::presets::swatches::SwatchColor::Cmyk([1.0, 0.0, 0.0, 0.0])));
     }
 
     /// The menu's file requests go to the host file service: a read imports (a group named by the file, or a
@@ -464,7 +464,7 @@ mod tests {
             craft::host::Picked::Paths(vec!["Swatches.ase".into()]),
         ]));
         // The host takes its file service when the app is made.
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() });
+        let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() });
         let ctx = app.ctx().clone();
         let written = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, Vec<u8>)>::new()));
         let sink = written.clone();
@@ -504,13 +504,13 @@ mod tests {
     type ExportWrites = std::sync::Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
 
     // Original swatches generated here; no external palette or reference-app data.
-    fn export_fixture(answers: Vec<craft::host::Picked>, fail_write: bool, lossy: bool) -> (Box<PhotocraftApp>, ExportWrites) {
+    fn export_fixture(answers: Vec<craft::host::Picked>, fail_write: bool, lossy: bool) -> (Box<GenPhotoApp>, ExportWrites) {
         use craft::color_ui::palette::{SwatchEntry, SwatchGroup, SwatchKind};
         let files: std::sync::Arc<dyn craft::host::Files> = std::sync::Arc::new(craft::host::ScriptedFiles::answering(answers));
         let written: ExportWrites = Default::default();
         let sink = written.clone();
-        let mut app = PhotocraftApp::new(
-            photocraft_engine::Session::new(),
+        let mut app = GenPhotoApp::new(
+            genphoto_engine::Session::new(),
             crate::Services {
                 files: Some(files),
                 write: Some(Box::new(move |path, bytes| {
@@ -536,7 +536,7 @@ mod tests {
         (app, written)
     }
 
-    fn export_request(app: &mut PhotocraftApp, command: SwatchesCommand) -> PresetFileRequest {
+    fn export_request(app: &mut GenPhotoApp, command: SwatchesCommand) -> PresetFileRequest {
         let (words, _) = words(app.ctx());
         let foreground = Srgba::from_array(app.session.tools.foreground);
         let output = SwatchesMenu::run_command(&app.session.presets().swatches, &mut app.ui.swatches, command, foreground, &words);

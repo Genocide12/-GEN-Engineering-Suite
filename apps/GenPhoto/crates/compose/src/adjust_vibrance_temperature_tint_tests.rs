@@ -6,8 +6,8 @@
 //! sliders must reproduce today's Vibrance output bit for bit.
 
 use crate::{Buffer, adjust};
-use photocraft_doc::Adjustment;
-use photocraft_geom::Rect;
+use genphoto_doc::Adjustment;
+use genphoto_geom::Rect;
 
 /// Vibrance of an 8-bit sRGB colour through the CPU path (0-255 in and out).
 fn vibrance_255(c: [f32; 3], vibrance: f32, saturation: f32, temperature: f32, tint: f32) -> [f32; 3] {

@@ -1,6 +1,6 @@
 //! The speech model download (G19): Transcribe without the speech model downloaded asks first, in a notice in the Text
 //! panel's Transcript tab that names the model, its size, where it comes from and its licences; then it downloads the
-//! model in the background (progress, Cancel) and transcribes. Nothing is bundled with FilmCraft; the audio never
+//! model in the background (progress, Cancel) and transcribes. Nothing is bundled with GenFilm; the audio never
 //! leaves the computer.
 //!
 //! Licences are shown as disclosure: every licence the publishers state, each linked to its terms, for the person to
@@ -22,20 +22,20 @@ use craft::ui::notices::{Notice, NoticeAction, NoticeLayout};
 use craft::ui::style::TypeRole;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::GenFilmApp;
 use crate::state::SpeechDownload;
 
 /// Run `command` (a transcription) once the speech model it needs is there: when it is missing, ask to download it in
 /// the Transcript tab, which runs `command` after the download, and return true. False: nothing to download (run the
 /// command now).
-pub(crate) fn request(app: &mut FilmcraftApp, command: &str, params: Value) -> bool {
-    if !filmcraft_engine::transcript::speech_available() {
+pub(crate) fn request(app: &mut GenFilmApp, command: &str, params: Value) -> bool {
+    if !genfilm_engine::transcript::speech_available() {
         return false;
     }
     // sizes only, following links as loading does: loading checks every file's SHA-256 anyway, so hashing a model of
     // up to 1 GB here too would only freeze the editor twice; the model the command names, else the one Settings names
     let model = params.get("model").and_then(Value::as_str);
-    let Some((m, ready)) = filmcraft_engine::transcript::model_ready(&app.session, model) else { return false };
+    let Some((m, ready)) = genfilm_engine::transcript::model_ready(&app.session, model) else { return false };
     if ready {
         return false;
     }
@@ -47,7 +47,7 @@ pub(crate) fn request(app: &mut FilmcraftApp, command: &str, params: Value) -> b
     }
     // the clips to transcribe are the ones asked for now, not whatever is selected after the download; nothing to
     // transcribe: let the command say so
-    let Some((then_command, mut then_params)) = filmcraft_engine::transcript::pinned_transcription(&app.session, command, &params) else { return false };
+    let Some((then_command, mut then_params)) = genfilm_engine::transcript::pinned_transcription(&app.session, command, &params) else { return false };
     // the model the notice names, even if Settings changes meanwhile (a null `model` is no model, as above: it would run
     // whatever Settings names by then)
     if then_params.get("model").is_none_or(Value::is_null) {
@@ -60,7 +60,7 @@ pub(crate) fn request(app: &mut FilmcraftApp, command: &str, params: Value) -> b
 }
 
 /// Brings the Transcript tab forward, where the notice shows.
-fn show_tab(app: &mut FilmcraftApp) {
+fn show_tab(app: &mut GenFilmApp) {
     app.ui.text_tab = "Transcript".into();
     app.show_panel(crate::dock::PanelKind::Text);
 }
@@ -68,7 +68,7 @@ fn show_tab(app: &mut FilmcraftApp) {
 /// `transcript.generate` from the interface (the Transcript tab's Transcribe, a menu or a shortcut) without the speech
 /// model: asks to download it first. From `engine.execute` the command goes on to the engine, which says the model is
 /// missing.
-pub(crate) fn route(app: &mut FilmcraftApp, id: &str, params: &Value, menu: bool) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut GenFilmApp, id: &str, params: &Value, menu: bool) -> Option<Result<Value, String>> {
     if !menu || id != "transcript.generate" || !request(app, id, params.clone()) {
         return None;
     }
@@ -77,7 +77,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, id: &str, params: &Value, menu: bool
 }
 
 /// Run the transcription the download was for, unless another project was opened meanwhile.
-fn transcribe_after(app: &mut FilmcraftApp, ctx: &egui::Context, d: &SpeechDownload) {
+fn transcribe_after(app: &mut GenFilmApp, ctx: &egui::Context, d: &SpeechDownload) {
     if d.epoch != app.session.document_epoch {
         app.ui.status = tl!("The speech model is downloaded. Another project was opened meanwhile, so nothing was transcribed.").into();
         return;
@@ -89,9 +89,9 @@ fn transcribe_after(app: &mut FilmcraftApp, ctx: &egui::Context, d: &SpeechDownl
 
 /// The download's progress, after the panels in every pass: stops it on Cancel, starts it on Download, and transcribes
 /// once it has finished.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut GenFilmApp, ctx: &egui::Context) {
     let Some(mut d) = app.ui.speech_download.take() else { return };
-    let Some(m) = filmcraft_engine::transcript::find_model(&d.model) else { return };
+    let Some(m) = genfilm_engine::transcript::find_model(&d.model) else { return };
     let job = d.job.and_then(|id| app.session.jobs.iter().find(|j| j.id == id));
     if d.cancel {
         // a Download in the same pass as Cancel starts nothing, nor does a download that finished in it
@@ -126,7 +126,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
         }
     }
     // a cancelled download of this model still stopping: a second one would write the same files
-    let stopping = d.job.is_none() && filmcraft_engine::transcript::downloading(m.id);
+    let stopping = d.job.is_none() && genfilm_engine::transcript::downloading(m.id);
     // the wait for another download just ended: Download is back, and the notice says so
     if std::mem::replace(&mut d.waited, stopping) && !stopping {
         d.ready = true;
@@ -154,9 +154,9 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
 
 /// The notice, while a download is asked for or running: the model's facts and licences with Download, or the
 /// download's progress with Cancel. What is pressed is left for [`poll`].
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut GenFilmApp, ui: &mut egui::Ui) {
     let Some(d) = app.ui.speech_download.as_ref() else { return };
-    let Some(m) = filmcraft_engine::transcript::find_model(&d.model) else { return };
+    let Some(m) = genfilm_engine::transcript::find_model(&d.model) else { return };
     let mb = crate::panels::settings::mb;
     let progress = d
         .job
@@ -180,7 +180,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
             pressed = Some(false);
         }
     } else {
-        let stopping = filmcraft_engine::transcript::downloading(m.id);
+        let stopping = genfilm_engine::transcript::downloading(m.id);
         let ready = d.ready || (d.waited && !stopping);
         // the line that changes says the state: it is announced when it does
         let (tone, message) = if stopping {
@@ -207,7 +207,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
             .title(tlf!("Download {model} ({size}) to transcribe", model = m.name, size = mb(m.size())))
             .announce(Politeness::Polite)
             .lines(lines);
-        for l in filmcraft_engine::speech_models::licences(m) {
+        for l in genfilm_engine::speech_models::licences(m) {
             let prefix = match l.covers {
                 "weights" => tl!("Weights licence: "),
                 "files" => tl!("Files licence: "),

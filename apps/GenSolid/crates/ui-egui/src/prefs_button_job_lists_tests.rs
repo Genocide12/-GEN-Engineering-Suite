@@ -18,7 +18,7 @@ fn old_button_job_entries(app: &SolveApp, long: bool) -> (Vec<Option<ButtonJob>>
     let keys =
         [ButtonKey::Esc, ButtonKey::Shift, ButtonKey::Ctrl, ButtonKey::Alt, ButtonKey::Enter, ButtonKey::Delete, ButtonKey::Tab, ButtonKey::Space]
             .map(ButtonJob::Key);
-    let commands = solidcraft_engine::command_specs().into_iter().map(|spec| ButtonJob::Command(spec.id.into()));
+    let commands = gensolid_engine::command_specs().into_iter().map(|spec| ButtonJob::Command(spec.id.into()));
     let jobs: Vec<Option<ButtonJob>> =
         [None, Some(ButtonJob::Settings)].into_iter().chain(views.into_iter().chain(keys).chain(commands).map(Some)).collect();
     let entries = jobs.iter().map(|job| (button_job_value(job.as_ref()), button_job_label(app, long, job.as_ref()))).collect();
@@ -232,7 +232,7 @@ fn a_held_job_picked_in_the_shared_rows_is_saved() {
 }
 
 /// Prints the counts per frame of the Enterprise's Buttons table:
-/// `cargo test -p solidcraft-ui-egui --lib prefs::button_job_lists_tests -- --ignored --nocapture`.
+/// `cargo test -p gensolid-ui-egui --lib prefs::button_job_lists_tests -- --ignored --nocapture`.
 #[test]
 #[ignore = "bench: prints the counts"]
 fn bench_button_job_lists() {

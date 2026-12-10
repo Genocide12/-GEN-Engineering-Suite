@@ -1,5 +1,5 @@
-use craft_anything_formats::sqlite::{CellValue, SqliteDb};
-use craft_anything_testkit::sqlite::{Val, without_rowid_db};
+use genanything_formats::sqlite::{CellValue, SqliteDb};
+use genanything_testkit::sqlite::{Val, without_rowid_db};
 
 fn text(value: &str) -> CellValue {
     CellValue::Text { text: value.into(), truncated: false }

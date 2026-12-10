@@ -1,8 +1,8 @@
 //! MIDI played during a record pass, turned into MIDI clips.
 
 use super::{Clip, Engine, Range, Samples, Session, TrackId, TrackKind};
-use soundcraft_midi::{CtrlEvent, CtrlKind, Note, Sequence};
-use soundcraft_model::{ClipId, MidiInput, Route};
+use gensound_midi::{CtrlEvent, CtrlKind, Note, Sequence};
+use gensound_model::{ClipId, MidiInput, Route};
 use std::collections::HashMap;
 
 /// A MIDI message played during a record pass, at its timeline position; or, with the status
@@ -63,7 +63,7 @@ pub fn records_midi(e: &Engine) -> bool {
     e.session().tracks.iter().any(records_midi_on)
 }
 
-fn records_midi_on(t: &soundcraft_model::Track) -> bool {
+fn records_midi_on(t: &gensound_model::Track) -> bool {
     t.mixer.record_arm && !t.inactive && matches!(t.kind, TrackKind::Instrument | TrackKind::Midi)
 }
 
@@ -330,7 +330,7 @@ pub fn add_midi_recording_from(
 mod tests {
     use super::*;
     use serde_json::json;
-    use soundcraft_model::ClipContent;
+    use gensound_model::ClipContent;
 
     fn armed(e: &mut Engine, name: &str, input: &str) -> TrackId {
         let id = e.execute("track.new", &json!({"name": name, "kind": "instrument"})).unwrap()["tracks"][0].as_u64().unwrap();
@@ -708,7 +708,7 @@ mod tests {
     #[test]
     fn notes_keep_their_musical_place_at_any_tempo_and_sample_rate() {
         for (hz, bpm) in [(44_100u32, 120.0), (48_000, 90.0), (96_000, 60.0), (192_000, 174.5)] {
-            let mut s = Session::new("t", soundcraft_time::SampleRate::new(hz).unwrap());
+            let mut s = Session::new("t", gensound_time::SampleRate::new(hz).unwrap());
             s.tempo.set_tempo(0, bpm).unwrap();
             // The pass starts one quarter note in and lasts four.
             let q = (f64::from(hz) * 60.0 / bpm).round() as i64;

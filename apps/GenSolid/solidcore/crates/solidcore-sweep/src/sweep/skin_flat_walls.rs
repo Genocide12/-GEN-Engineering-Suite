@@ -4,7 +4,7 @@
 //! flat: a loft whose sections' corners line up (through three or more sections, or with lines
 //! beside arcs) gets planar trapezoids as bilinear, quadratic or cubic B-splines. Such a face is
 //! free-form to everything that asks for a plane (sheet metal, offsets, a sketch on it,
-//! solidcraft#13331). A B-spline (or a NURBS with positive weights) lies in the hull of its
+//! gensolid#13331). A B-spline (or a NURBS with positive weights) lies in the hull of its
 //! control points, so where those lie within `d` of one plane the wall does too: each wall whose
 //! net is that flat ([`plane_within`], `IsPlanar` within a hundredth of the B-rep's tolerance,
 //! [`wall_flatness`]) takes the plane, and its UV trims are made again from its edges' 3D curves

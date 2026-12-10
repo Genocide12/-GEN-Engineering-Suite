@@ -3,9 +3,9 @@
 //! curves, text outlines and drawn 3D-sketch curves. Construction geometry, centerlines,
 //! projected references, points, dimensions and constraints are viewport overlays and are left
 //! out. The active sketch is drawn on top, as the viewport draws it.
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Plane, Vec3};
-use solidcraft_sketch::{CurveKind, Sketch};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::{Plane, Vec3};
+use gensolid_sketch::{CurveKind, Sketch};
 use std::collections::BTreeSet;
 
 use crate::Session;

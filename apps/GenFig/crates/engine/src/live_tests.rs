@@ -1,11 +1,11 @@
 //! Live session state and the `collab.*` commands against a scripted link (the real one, over
-//! the network, is tested in `figcraft-collab-net`).
+//! the network, is tested in `genfig-collab-net`).
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{ClientMsg, ServerMsg};
-use figcraft_collab::{Client, Limits, Outgoing, Server};
-use figcraft_doc::{Document, NodeId};
+use genfig_collab::message::{ClientMsg, ServerMsg};
+use genfig_collab::{Client, Limits, Outgoing, Server};
+use genfig_doc::{Document, NodeId};
 use serde_json::json;
 
 use crate::live::{Access, Event, HostOptions, LiveLink, Peer, Presence, PublishOptions, Role, SessionInfo, Status};
@@ -56,7 +56,7 @@ impl LiveLink for Mock {
         // Each session listens on its own port (47900 for the first).
         let mut i = info(Role::Host, 1);
         i.address = format!("127.0.0.1:{}", 47_899 + session);
-        i.link = format!("figcraft://join?host={}&file=f&token=t", i.address);
+        i.link = format!("genfig://join?host={}&file=f&token=t", i.address);
         i.url = format!("ws://{}/?file=f&token=t", i.address);
         Ok(i)
     }
@@ -71,7 +71,7 @@ impl LiveLink for Mock {
     }
 
     fn join(&mut self, session: u64, link: &str, _: &str) -> Result<(), String> {
-        if !link.starts_with("figcraft://") {
+        if !link.starts_with("genfig://") {
             return Err("not an invite".into());
         }
         let mut s = self.0.lock().unwrap();
@@ -116,12 +116,12 @@ impl LiveLink for Mock {
 
 #[test]
 fn confined_headless_session_may_reach_only_an_explicitly_allowed_server() {
-    let dir = std::env::temp_dir().join(format!("figcraft-join-allow-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-join-allow-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let roots = Arc::new(
         crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()])
             .unwrap()
-            .with_allowed_servers(vec!["wss://figcraft.example.com/".into()]),
+            .with_allowed_servers(vec!["wss://genfig.example.com/".into()]),
     );
     let script = Arc::new(Mutex::new(Script { automation_join_allowed: true, ..Script::default() }));
     let mut s = Session::new();
@@ -131,14 +131,14 @@ fn confined_headless_session_may_reach_only_an_explicitly_allowed_server() {
         assert!(
             s.execute(
                 "collab.join",
-                &json!({"link": "figcraft://join?server=wss://figcraft.example.com/&file=0123456789abcdef&token=AbCdEfGhIjKlMnOpQrStUv"})
+                &json!({"link": "genfig://join?server=wss://genfig.example.com/&file=0123456789abcdef&token=AbCdEfGhIjKlMnOpQrStUv"})
             )
             .is_ok()
         );
         assert!(
             s.execute(
                 "collab.join",
-                &json!({"link": "figcraft://join?server=wss://elsewhere.example.com/&file=0123456789abcdef&token=AbCdEfGhIjKlMnOpQrStUv"})
+                &json!({"link": "genfig://join?server=wss://elsewhere.example.com/&file=0123456789abcdef&token=AbCdEfGhIjKlMnOpQrStUv"})
             )
             .is_err()
         );
@@ -146,15 +146,15 @@ fn confined_headless_session_may_reach_only_an_explicitly_allowed_server() {
         // and no other.
         assert!(s.execute("collab.publish", &json!({"server": "wss://elsewhere.example.com/?key=k"})).is_err());
         assert!(s.execute("collab.share", &json!({"via": "online", "server": "wss://elsewhere.example.com/"})).is_err());
-        assert!(s.execute("collab.publish", &json!({"server": "wss://figcraft.example.com/?key=k"})).is_ok());
-        assert!(s.execute("collab.share", &json!({"via": "online", "server": "wss://figcraft.example.com/"})).is_ok());
+        assert!(s.execute("collab.publish", &json!({"server": "wss://genfig.example.com/?key=k"})).is_ok());
+        assert!(s.execute("collab.share", &json!({"via": "online", "server": "wss://genfig.example.com/"})).is_ok());
         assert!(s.execute("collab.host", &json!({})).is_err());
         assert!(s.execute("collab.share", &json!({"via": "local"})).is_err());
-        assert!(s.execute("plugin.directory.list", &json!({"server": "wss://figcraft.example.com/"})).is_err());
+        assert!(s.execute("plugin.directory.list", &json!({"server": "wss://genfig.example.com/"})).is_err());
     });
     assert_eq!(script.lock().unwrap().joined.len(), 1);
     let published: Vec<String> = script.lock().unwrap().published.iter().map(|o| o.server.clone()).collect();
-    assert_eq!(published, ["wss://figcraft.example.com/?key=k", "wss://figcraft.example.com/"]);
+    assert_eq!(published, ["wss://genfig.example.com/?key=k", "wss://genfig.example.com/"]);
     assert!(script.lock().unwrap().hosted.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -168,7 +168,7 @@ pub(crate) fn info(role: Role, me: u32) -> SessionInfo {
         color: "#0D99FF".into(),
         file_name: "Shared".into(),
         pages: vec![],
-        link: "figcraft://join?host=127.0.0.1:47900&file=f&token=t".into(),
+        link: "genfig://join?host=127.0.0.1:47900&file=f&token=t".into(),
         url: "ws://127.0.0.1:47900/?file=f&token=t".into(),
         address: "127.0.0.1:47900".into(),
         network: false,
@@ -241,7 +241,7 @@ fn a_backlog_from_a_cut_short_pass_ends_with_the_next_poll() {
 #[test]
 fn without_a_link_live_sessions_are_unavailable() {
     let mut s = Session::new();
-    for (cmd, p) in [("collab.host", json!({})), ("collab.join", json!({"link": "figcraft://join?host=a:1&file=f&token=t"}))] {
+    for (cmd, p) in [("collab.host", json!({})), ("collab.join", json!({"link": "genfig://join?host=a:1&file=f&token=t"}))] {
         let e = s.execute(cmd, &p).unwrap_err();
         assert!(matches!(e, EngineError::Disabled(..)), "{cmd}: {e}");
     }
@@ -257,7 +257,7 @@ fn hosting_and_joining_drive_the_link() {
     let r = s.execute("collab.host", &json!({"bind": "lan", "port": 50000})).unwrap();
     assert_eq!(r["status"], "live");
     assert_eq!(r["role"], "host");
-    assert_eq!(r["link"], "figcraft://join?host=127.0.0.1:47900&file=f&token=t");
+    assert_eq!(r["link"], "genfig://join?host=127.0.0.1:47900&file=f&token=t");
     {
         let sc = script.lock().unwrap();
         assert_eq!(sc.hosted.len(), 1);
@@ -271,9 +271,9 @@ fn hosting_and_joining_drive_the_link() {
     }
     assert!(s.execute("collab.host", &json!({"bind": "10.1.2.3"})).is_ok());
     assert!(matches!(s.execute("collab.join", &json!({"link": "http://x"})), Err(EngineError::BadParams { .. })));
-    let r = s.execute("collab.join", &json!({"link": " figcraft://join?host=a:1&file=f&token=t "})).unwrap();
+    let r = s.execute("collab.join", &json!({"link": " genfig://join?host=a:1&file=f&token=t "})).unwrap();
     assert_eq!(r["status"], "connecting");
-    assert_eq!(script.lock().unwrap().joined, ["figcraft://join?host=a:1&file=f&token=t"]);
+    assert_eq!(script.lock().unwrap().joined, ["genfig://join?host=a:1&file=f&token=t"]);
     // The join is a session of its own: this file's goes on until it is stopped, and then the
     // join still on its way shows here.
     assert_eq!(s.live().role(), Some(Role::Host));
@@ -288,7 +288,7 @@ fn hosting_and_joining_drive_the_link() {
 #[test]
 fn events_build_who_is_here() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, 2), peers: vec![peer(1, "Hana")] }, Event::PeerJoined(peer(3, "Bo"))]);
     assert!(s.live_poll());
     assert_eq!(s.live().status, Status::Live);
@@ -414,7 +414,7 @@ fn following_a_person_and_following_an_agent_take_over_from_each_other() {
 #[test]
 fn the_host_ending_resets_everything() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, 2), peers: vec![peer(1, "Hana")] }]);
     s.live_poll();
     s.execute("collab.follow", &json!({"client": 1})).unwrap();
@@ -453,7 +453,7 @@ fn the_host_removes_people_and_guests_cant() {
 
     // A guest in someone else's session can't remove anyone.
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, 2), peers: vec![peer(1, "Hana"), peer(3, "Bo")] }]);
     s.live_poll();
     assert!(!crate::live::can_remove_people(&s));
@@ -571,7 +571,7 @@ fn a_guest_opens_the_hosts_file_as_a_new_tab() {
     let ClientMsg::Hello(h) = Client::hello("f", "", "Ada", "") else { panic!("no hello") };
     let (ada, outs) = server.join(h).unwrap();
     let Some(Outgoing::To(_, w)) = outs.into_iter().find(|o| matches!(o, Outgoing::To(_, ServerMsg::Welcome { .. }))) else { panic!("no welcome") };
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, ada), peers: vec![peer(1, "Hana")] }, Event::Sync(w)]);
     s.live_poll();
     assert_eq!(s.docs.len(), 2, "your own file stays open");
@@ -596,15 +596,15 @@ fn a_guest_opens_the_hosts_file_as_a_new_tab() {
 fn hosting_commands_check_what_they_are_given() {
     let mut s = Session::new();
     // The publish server preference: a WebSocket address without a key, or nothing.
-    assert_eq!(s.execute("pref.publishServer", &json!({"url": " wss://figcraft.example.com/ "})).unwrap()["url"], "wss://figcraft.example.com/");
+    assert_eq!(s.execute("pref.publishServer", &json!({"url": " wss://genfig.example.com/ "})).unwrap()["url"], "wss://genfig.example.com/");
     for bad in ["https://figcraft.example.com/", "wss://host/?key=secret", "wss://a b/"] {
         assert!(s.execute("pref.publishServer", &json!({"url": bad})).is_err(), "{bad}");
     }
-    assert_eq!(s.prefs.publish_server, "wss://figcraft.example.com/", "a refused address changes nothing");
+    assert_eq!(s.prefs.publish_server, "wss://genfig.example.com/", "a refused address changes nothing");
     s.execute("pref.publishServer", &json!({"url": ""})).unwrap();
     assert!(s.prefs.publish_server.is_empty());
     // No network here: the server can't be asked, nothing can be reported.
-    let e = s.execute("collab.serverInfo", &json!({"server": "wss://figcraft.example.com/"})).unwrap_err().to_string();
+    let e = s.execute("collab.serverInfo", &json!({"server": "wss://genfig.example.com/"})).unwrap_err().to_string();
     assert!(e.contains("desktop app or the MCP server"), "{e}");
     let e = s.execute("collab.manageFile", &json!({"server": "wss://x/", "file": "f", "owner": "o", "action": "explode"})).unwrap_err().to_string();
     assert!(e.contains("`action` must be"), "{e}");

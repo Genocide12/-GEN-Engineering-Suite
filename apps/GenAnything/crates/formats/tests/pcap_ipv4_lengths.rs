@@ -1,5 +1,5 @@
-use craft_anything_formats::pcap::decode;
-use craft_anything_testkit::pcap::{ipv4_pkt, udp};
+use genanything_formats::pcap::decode;
+use genanything_testkit::pcap::{ipv4_pkt, udp};
 
 #[test]
 fn incomplete_ipv4_base_headers_explain_why_decoding_stopped() {

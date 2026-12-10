@@ -63,7 +63,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-GenCAD is a pure-Rust CAD and drafting application (egui/eframe), run natively and on the web through WASM. It is clean-room work targeting AutoCAD parity. Siblings with the same conventions: `../photocraft`, `../vectorcraft`, `../filmcraft`, `../lightcraft`, `../pdfcraft`, `../effectcraft`, `../designcraft`.
+GenCAD is a pure-Rust CAD and drafting application (egui/eframe), run natively and on the web through WASM. It is clean-room work targeting AutoCAD parity. Siblings with the same conventions: `../genphoto`, `../genvector`, `../genfilm`, `../genlight`, `../genpdf`, `../geneffect`, `../gendesign`.
 
 Layout:
 

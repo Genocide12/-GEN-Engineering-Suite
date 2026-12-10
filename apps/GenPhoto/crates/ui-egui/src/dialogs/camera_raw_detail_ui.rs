@@ -13,10 +13,10 @@ use craft::imaging::scopes::ClippingMask;
 use craft::imaging::scopes::clipping;
 use craft::ui::canvas::PixelRect as RasterRect;
 use egui::{Color32, ColorImage, Context};
-use photocraft_algo::camera_raw::{DevelopInputs, PreparedRegion};
-use photocraft_engine::lens_cmds::RegionDevelop;
-use photocraft_geom::Rect as PixelRect;
-use photocraft_raster::Surface;
+use genphoto_algo::camera_raw::{DevelopInputs, PreparedRegion};
+use genphoto_engine::lens_cmds::RegionDevelop;
+use genphoto_geom::Rect as PixelRect;
+use genphoto_raster::Surface;
 use std::sync::mpsc::TryRecvError;
 use std::sync::{
     Arc, Mutex,
@@ -27,7 +27,7 @@ use std::sync::{
 #[derive(Clone)]
 pub(crate) enum Coverage {
     Selection(Surface),
-    Mask(photocraft_doc::LayerMask),
+    Mask(genphoto_doc::LayerMask),
     None,
 }
 
@@ -41,8 +41,8 @@ const MAX_TILES: usize = 8;
 const MAX_DEVELOP_PIXELS: u64 = 64_000_000;
 
 /// The raw-stage sliders the open-time dialog applies by re-toning (see [`retone`]).
-fn raw_tone(params: &CameraRaw) -> photocraft_io::raw::Tone {
-    photocraft_io::raw::Tone { shadows: params.shadows, highlights: params.highlights, clarity: params.clarity, texture: params.texture, dehaze: params.dehaze }
+fn raw_tone(params: &CameraRaw) -> genphoto_io::raw::Tone {
+    genphoto_io::raw::Tone { shadows: params.shadows, highlights: params.highlights, clarity: params.clarity, texture: params.texture, dehaze: params.dehaze }
 }
 
 /// `params` without the raw-stage sliders, which the re-tone applied.
@@ -59,7 +59,7 @@ struct Tile {
 }
 
 /// The source re-toned for one raw-stage setting under one camera tone curve, kept for the next develop.
-type Retoned = Option<(photocraft_io::raw::Tone, Arc<Vec<[f32; 2]>>, Surface)>;
+type Retoned = Option<(genphoto_io::raw::Tone, Arc<Vec<[f32; 2]>>, Surface)>;
 
 /// What the frame's measurements are taken for: a develop's own settings, its inputs and the camera tone curve.
 type PreparedKey = (CameraRaw, DevelopInputs, Option<Arc<Vec<[f32; 2]>>>);
@@ -303,7 +303,7 @@ impl DetailPreview {
         let pixels = |r: PixelRect| u64::from(r.width()) * u64::from(r.height());
         let retones = self.raw_curve.is_some() && !raw_tone(params).is_neutral();
         let rest = if self.raw_curve.is_some() { without_raw_tone(params) } else { params.clone() };
-        let whole = retones || photocraft_algo::camera_raw::region_needs_frame(&rest);
+        let whole = retones || genphoto_algo::camera_raw::region_needs_frame(&rest);
         let read = develop_read(self.area, rect, &rest, &DevelopInputs { pixel_scale: 1.0, ..*inputs });
         if pixels(read) > MAX_DEVELOP_PIXELS || (whole && pixels(self.area) > MAX_DEVELOP_PIXELS) {
             self.error = Some("Full-resolution RAW Develop preview is limited to 64 megapixels; the proxy remains available".into());
@@ -415,7 +415,7 @@ impl DetailPreview {
     /// develop don't cover the region, and the caller then reads the proxy and lays [`Self::overlay`]
     /// over it. Only `out`'s texels are converted, so a view of the whole image at Fit is served as
     /// well as a 1:1 crop.
-    pub(crate) fn read(&self, region: PixelRect, factor: u32, display: &photocraft_engine::display_color::CanvasDisplay, out: &mut ColorImage) -> bool {
+    pub(crate) fn read(&self, region: PixelRect, factor: u32, display: &genphoto_engine::display_color::CanvasDisplay, out: &mut ColorImage) -> bool {
         let tiles = self.shown_tiles();
         if tiles.is_empty() {
             return false;
@@ -463,7 +463,7 @@ impl DetailPreview {
 
     /// Writes the texels of `out` (as in [`Self::read`]) whose blocks the refined parts of the wanted
     /// develop cover, and leaves the others as they are: the proxy shows there until its part lands.
-    pub(crate) fn overlay(&self, region: PixelRect, factor: u32, display: &photocraft_engine::display_color::CanvasDisplay, out: &mut ColorImage) {
+    pub(crate) fn overlay(&self, region: PixelRect, factor: u32, display: &genphoto_engine::display_color::CanvasDisplay, out: &mut ColorImage) {
         let [out_w, out_h] = out.size;
         let area = self.area;
         let span = |origin: i32, part: (i32, i32), clip: (i32, i32), n: usize| texel_run(origin, factor, part, clip, n);
@@ -549,7 +549,7 @@ impl DetailPreview {
 }
 
 /// The source with a raw file's tone `curve` and the raw-stage sliders of `params` applied to the
-/// whole area, from the whole frame's maps as Open computes them ([`photocraft_io::raw::retone`]);
+/// whole area, from the whole frame's maps as Open computes them ([`genphoto_io::raw::retone`]);
 /// `None` without a curve or with neutral sliders. Kept in `kept` for the next develop with the same
 /// sliders, so a change of another setting develops only the part on screen. It retones the developed
 /// pixels, which already carry the black point, so it differs from Open only in the deepest shadows,
@@ -578,7 +578,7 @@ fn retone(
     let (w, h) = (area.width() as usize, area.height() as usize);
     let mut px = vec![[0.0f32; 4]; w * h];
     source.read_rgba_into(area, &mut px);
-    photocraft_io::raw::retone(&mut px, w, h, curve, tone);
+    genphoto_io::raw::retone(&mut px, w, h, curve, tone);
     let fmt = source.format();
     let n = fmt.channels();
     // Written back in bands of rows, so only one band-sized buffer lives next to `px`
@@ -596,7 +596,7 @@ fn retone(
         source.read_region_into(rect, &mut data);
         for (o, q) in data.chunks_exact_mut(n).zip(rows) {
             let alpha = if fmt.alpha { o.get(n - 1).copied() } else { None };
-            photocraft_raster::from_rgba_into(&fmt, *q, o);
+            genphoto_raster::from_rgba_into(&fmt, *q, o);
             if let (Some(a), Some(last)) = (alpha, o.get_mut(n - 1)) {
                 *last = a;
             }
@@ -629,7 +629,7 @@ fn develop(
     coverage: &Coverage,
     stop: &dyn Fn() -> bool,
 ) -> Option<Surface> {
-    let result = photocraft_engine::lens_cmds::camera_raw_surface_until(base.unwrap_or(source), rect, params, inputs, stop)?;
+    let result = genphoto_engine::lens_cmds::camera_raw_surface_until(base.unwrap_or(source), rect, params, inputs, stop)?;
     mix_coverage(source, result, rect, coverage, stop)
 }
 
@@ -645,7 +645,7 @@ fn prepared(
     kept: &Mutex<Prepared>,
     stop: &dyn Fn() -> bool,
 ) -> Result<Option<Arc<PreparedRegion>>, Stopped> {
-    if !photocraft_algo::camera_raw::region_needs_frame(params) {
+    if !genphoto_algo::camera_raw::region_needs_frame(params) {
         return Ok(None);
     }
     let mut kept = kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -662,7 +662,7 @@ fn prepared(
     {
         return Ok(Some(frame.clone()));
     }
-    let frame = photocraft_engine::lens_cmds::camera_raw_prepare_until(base, area, params, &key.1, stop).map(Arc::new);
+    let frame = genphoto_engine::lens_cmds::camera_raw_prepare_until(base, area, params, &key.1, stop).map(Arc::new);
     if stop() {
         return Err(Stopped);
     }
@@ -678,7 +678,7 @@ fn prepared(
 fn develop_read(area: PixelRect, rect: PixelRect, params: &CameraRaw, inputs: &DevelopInputs) -> PixelRect {
     let mut reach = params.clone();
     (reach.dehaze, reach.shadows, reach.highlights, reach.whites, reach.blacks) = (0.0, 0.0, 0.0, 0.0, 0.0);
-    photocraft_engine::lens_cmds::camera_raw_region_read(area, rect, &reach, inputs, None).unwrap_or(area)
+    genphoto_engine::lens_cmds::camera_raw_region_read(area, rect, &reach, inputs, None).unwrap_or(area)
 }
 
 /// The develop of `params` over `rect` of `base` with the whole develop of `area`'s pixels there, and the part it
@@ -693,10 +693,10 @@ fn develop_part(
     frame: Option<&PreparedRegion>,
     stop: &dyn Fn() -> bool,
 ) -> Option<(PixelRect, Surface)> {
-    match photocraft_engine::lens_cmds::camera_raw_region_until(base, area, rect, params, inputs, frame, stop) {
+    match genphoto_engine::lens_cmds::camera_raw_region_until(base, area, rect, params, inputs, frame, stop) {
         RegionDevelop::Done(surface) => Some((rect, surface)),
         RegionDevelop::Stopped => None,
-        RegionDevelop::Unsupported => Some((area, photocraft_engine::lens_cmds::camera_raw_surface_until(base, area, params, inputs, stop)?)),
+        RegionDevelop::Unsupported => Some((area, genphoto_engine::lens_cmds::camera_raw_surface_until(base, area, params, inputs, stop)?)),
     }
 }
 
@@ -787,7 +787,7 @@ fn block_averages(surface: &Surface, area: PixelRect, region: RasterRect, factor
 
 /// The visible pixels of `surface`, as the canvas shows them: the tests' whole-area reference for [`display_image`].
 #[cfg(test)]
-fn crop_image(surface: &Surface, area: PixelRect, display: &photocraft_engine::display_color::CanvasDisplay) -> ColorImage {
+fn crop_image(surface: &Surface, area: PixelRect, display: &genphoto_engine::display_color::CanvasDisplay) -> ColorImage {
     display_image(area, display, |rect, out| surface.read_rgba_into(rect, out))
 }
 
@@ -798,7 +798,7 @@ fn crop_image(surface: &Surface, area: PixelRect, display: &photocraft_engine::d
 /// the UI thread for every edit (#4682).
 pub(crate) fn display_image(
     area: PixelRect,
-    display: &photocraft_engine::display_color::CanvasDisplay,
+    display: &genphoto_engine::display_color::CanvasDisplay,
     read: impl Fn(PixelRect, &mut [[f32; 4]]) + Sync,
 ) -> ColorImage {
     let (width, height) = (area.width() as usize, area.height() as usize);
@@ -810,7 +810,7 @@ pub(crate) fn display_image(
     let band = |index: usize, out: &mut [Color32]| {
         let y0 = area.y0.saturating_add((index * band_rows) as i32);
         let rect = PixelRect::new(area.x0, y0, area.x1, y0.saturating_add((out.len() / width) as i32));
-        let mut buf = photocraft_compose::Buffer { rect, px: vec![[0.0; 4]; out.len()] };
+        let mut buf = genphoto_compose::Buffer { rect, px: vec![[0.0; 4]; out.len()] };
         read(rect, &mut buf.px);
         let img = display.to_rgba8(&buf);
         for (o, &[r, g, b, a]) in out.iter_mut().zip(img.pixels.as_chunks::<4>().0) {
@@ -832,7 +832,7 @@ pub(crate) fn display_image(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::PixelFormat;
+    use genphoto_color::PixelFormat;
 
     fn exposure_only(exposure: f32) -> CameraRaw {
         let mut params = CameraRaw::default();
@@ -856,7 +856,7 @@ mod tests {
         source.write_region(area, &values);
         let mut params = CameraRaw::default();
         (params.exposure, params.texture, params.grain_amount) = (0.5, 15.0, 30.0);
-        let expected = photocraft_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
+        let expected = genphoto_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
         assert_eq!(develop(&source, None, area, &params, &inputs(), &Coverage::None, &|| false).expect("a develop never told to stop finishes"), expected);
         let mask = Surface::with_default(PixelFormat::GRAY8, &[0.0]);
         assert_eq!(
@@ -885,12 +885,12 @@ mod tests {
             .expect("a develop never told to stop finishes");
         let mut px = vec![[0.0f32; 4]; 96 * 64];
         source.read_rgba_into(area, &mut px);
-        let tone = photocraft_io::raw::Tone { shadows: 80.0, ..Default::default() };
-        photocraft_io::raw::retone(&mut px, 96, 64, &curve, tone);
+        let tone = genphoto_io::raw::Tone { shadows: 80.0, ..Default::default() };
+        genphoto_io::raw::retone(&mut px, 96, 64, &curve, tone);
         let mut retoned = source.clone();
         let flat: Vec<f32> = px.iter().flatten().copied().collect();
         retoned.write_region(area, &flat);
-        let expected = photocraft_engine::lens_cmds::camera_raw_surface(&retoned, area, &exposure_only(0.25), &inputs());
+        let expected = genphoto_engine::lens_cmds::camera_raw_surface(&retoned, area, &exposure_only(0.25), &inputs());
         let (a, b) = (refined.rgba(10, 30), expected.rgba(10, 30));
         assert!(a.iter().zip(&b).all(|(x, y)| (x - y).abs() < 2e-4), "{a:?} vs {b:?}");
         assert!(
@@ -902,7 +902,7 @@ mod tests {
         );
         // Without a raw curve Shadows is the filter's.
         let filter = develop(&source, None, area, &params, &inputs(), &Coverage::None, &|| false).expect("a develop never told to stop finishes");
-        assert_eq!(filter, photocraft_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs()));
+        assert_eq!(filter, genphoto_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs()));
     }
 
     /// A re-tone whose develop is replaced stops before it ends and keeps nothing for the next develop.
@@ -1021,9 +1021,9 @@ mod tests {
         let mut source = Surface::new(PixelFormat::RGBA8);
         let values: Vec<f32> = (0..8).flat_map(|i| if i % 2 == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0, 1.0] }).collect();
         source.write_region(area, &values);
-        let mut doc = photocraft_doc::Document::new("test", photocraft_geom::Size::new(4, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = genphoto_doc::Document::new("test", genphoto_geom::Size::new(4, 2), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         doc.icc_profile = Some(craft::cms::Builtin::Srgb.profile().to_bytes());
-        let display = photocraft_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
+        let display = genphoto_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
         let mut preview = DetailPreview::new(source.clone(), area, Coverage::None);
         preview.show_whole(1, source);
         let mut out = ColorImage::new([3, 1], vec![Color32::RED; 3]);
@@ -1036,7 +1036,7 @@ mod tests {
 
     #[test]
     fn full_resolution_sampling_and_crops_keep_fine_detail_at_every_supported_depth() {
-        use photocraft_color::{ColorMode, PixelFormat, SampleType};
+        use genphoto_color::{ColorMode, PixelFormat, SampleType};
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
             for mode in [ColorMode::Rgb, ColorMode::Grayscale] {
                 let format = PixelFormat { mode, sample: depth, alpha: true };
@@ -1052,7 +1052,7 @@ mod tests {
                 let mut params = CameraRaw::default();
                 (params.exposure, params.sharpen_amount, params.grain_amount) = (0.5, 20.0, 30.0);
                 let full = develop(&source, None, area, &params, &inputs(), &Coverage::None, &|| false).expect("a develop never told to stop finishes");
-                let expected = photocraft_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
+                let expected = genphoto_engine::lens_cmds::camera_raw_surface(&source, area, &params, &inputs());
                 assert_eq!(full, expected);
                 let mut preview = DetailPreview::new(source, area, Coverage::None);
                 preview.show_whole(1, full);
@@ -1060,9 +1060,9 @@ mod tests {
                 let light = preview.sample([1.0 / 40.0, 0.0], 1, false, &params).unwrap();
                 assert!(light[0] - dark[0] > 0.5, "native alternating pixels survive: {mode:?}/{depth:?}");
                 let mut doc =
-                    photocraft_doc::Document::new("test", photocraft_geom::Size::new(40, 30), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+                    genphoto_doc::Document::new("test", genphoto_geom::Size::new(40, 30), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
                 doc.icc_profile = Some(craft::cms::Builtin::Srgb.profile().to_bytes());
-                let display = photocraft_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
+                let display = genphoto_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
                 assert_eq!(crop_image(&expected, PixelRect::new(-12, 8, -10, 9), &display).size, [2, 1]);
                 assert!(preview.sample([f32::NAN, 0.0], 1, false, &params).is_none());
                 assert!(preview.sample([0.5, 0.5], 2, false, &params).is_none());
@@ -1074,11 +1074,11 @@ mod tests {
     fn refined_crop_uses_linear_document_display_encoding() {
         let area = PixelRect::new(0, 0, 1, 1);
         let mut source =
-            Surface::new(photocraft_color::PixelFormat { mode: photocraft_color::ColorMode::Rgb, sample: photocraft_color::SampleType::F32, alpha: true });
+            Surface::new(genphoto_color::PixelFormat { mode: genphoto_color::ColorMode::Rgb, sample: genphoto_color::SampleType::F32, alpha: true });
         source.write_region(area, &[0.25, 0.25, 0.25, 1.0]);
-        let mut doc = photocraft_doc::Document::new("test", photocraft_geom::Size::new(1, 1), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::F32);
+        let mut doc = genphoto_doc::Document::new("test", genphoto_geom::Size::new(1, 1), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::F32);
         doc.icc_profile = Some(craft::cms::Builtin::LinearSrgb.profile().to_bytes());
-        let mut color = photocraft_engine::color_cmds::ColorState::default();
+        let mut color = genphoto_engine::color_cmds::ColorState::default();
         color.settings.monitor_profile = "srgb".into();
         let display = color.canvas_display(&doc).unwrap();
         let image = crop_image(&source, area, &display);
@@ -1149,9 +1149,9 @@ mod tests {
         preview.tiles =
             vec![Tile { rect: PixelRect::new(0, 0, 1001, 4), surface: source.clone() }, Tile { rect: PixelRect::new(1001, 0, 2002, 4), surface: source }];
         let mut doc =
-            photocraft_doc::Document::new("test", photocraft_geom::Size::new(2002, 4), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+            genphoto_doc::Document::new("test", genphoto_geom::Size::new(2002, 4), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         doc.icc_profile = Some(craft::cms::Builtin::Srgb.profile().to_bytes());
-        let display = photocraft_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
+        let display = genphoto_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
         let mut out = ColorImage::new([2, 2], vec![Color32::RED; 4]);
         assert!(!preview.read(PixelRect::new(1000, 0, 1004, 4), 2, &display, &mut out), "the block 1000..1002 spans both parts");
         let mut out = ColorImage::new([2, 2], vec![Color32::RED; 4]);
@@ -1165,9 +1165,9 @@ mod tests {
         let mut source = Surface::new(PixelFormat::RGBA8);
         let values: Vec<f32> = (0..8).flat_map(|i| if i % 4 == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.5, 0.5, 0.5, 1.0] }).collect();
         source.write_region(area, &values);
-        let mut doc = photocraft_doc::Document::new("test", photocraft_geom::Size::new(16, 8), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = genphoto_doc::Document::new("test", genphoto_geom::Size::new(16, 8), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         doc.icc_profile = Some(craft::cms::Builtin::Srgb.profile().to_bytes());
-        let display = photocraft_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
+        let display = genphoto_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
         let mut preview = DetailPreview::new(source.clone(), area, Coverage::None);
         let mut out = ColorImage::new([4, 2], vec![Color32::RED; 8]);
         assert!(!preview.read(PixelRect::new(2, 2, 6, 4), 1, &display, &mut out), "nothing refined yet: the caller reads the proxy");
@@ -1190,19 +1190,19 @@ mod tests {
         // Several bands, a ragged last one and an area off the image origin, through a real
         // transform (an Adobe RGB document on an sRGB monitor) and without one.
         let area = PixelRect::new(-3, 5, 1021, 5 + 2 * (CROP_BAND_PIXELS / 1024) as i32 + 7);
-        let mut source = Surface::new(PixelFormat { mode: photocraft_color::ColorMode::Rgb, sample: photocraft_color::SampleType::U8, alpha: true });
+        let mut source = Surface::new(PixelFormat { mode: genphoto_color::ColorMode::Rgb, sample: genphoto_color::SampleType::U8, alpha: true });
         let n = (area.width() * area.height()) as usize;
         let px: Vec<f32> = (0..n).flat_map(|i| [(i % 251) as f32 / 255.0, (i % 241) as f32 / 255.0, (i % 239) as f32 / 255.0, (i % 7) as f32 / 6.0]).collect();
         source.write_region(area, &px);
         for profile in [craft::cms::Builtin::AdobeRgbCompat, craft::cms::Builtin::Srgb] {
             let mut doc =
-                photocraft_doc::Document::new("test", photocraft_geom::Size::new(1024, 1024), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+                genphoto_doc::Document::new("test", genphoto_geom::Size::new(1024, 1024), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
             doc.icc_profile = Some(profile.profile().to_bytes());
-            let mut color = photocraft_engine::color_cmds::ColorState::default();
+            let mut color = genphoto_engine::color_cmds::ColorState::default();
             color.settings.monitor_profile = "srgb".into();
             let display = color.canvas_display(&doc).unwrap();
             assert_eq!(display.transform.is_some(), profile == craft::cms::Builtin::AdobeRgbCompat);
-            let mut whole = photocraft_compose::Buffer { rect: area, px: vec![[0.0; 4]; n] };
+            let mut whole = genphoto_compose::Buffer { rect: area, px: vec![[0.0; 4]; n] };
             source.read_rgba_into(area, &mut whole.px);
             let expected = display.to_rgba8(&whole);
             let image = crop_image(&source, area, &display);
@@ -1214,12 +1214,12 @@ mod tests {
             crop_image(
                 &source,
                 PixelRect::new(0, 0, 0, 4),
-                &photocraft_engine::color_cmds::ColorState::default()
-                    .canvas_display(&photocraft_doc::Document::new(
+                &genphoto_engine::color_cmds::ColorState::default()
+                    .canvas_display(&genphoto_doc::Document::new(
                         "t",
-                        photocraft_geom::Size::new(1, 1),
-                        photocraft_doc::ColorMode::Rgb,
-                        photocraft_doc::SampleType::U8
+                        genphoto_geom::Size::new(1, 1),
+                        genphoto_doc::ColorMode::Rgb,
+                        genphoto_doc::SampleType::U8
                     ))
                     .unwrap()
             )

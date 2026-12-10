@@ -2,8 +2,8 @@
 //! SVG and PDF exports and through Outline stroke. Where a dash runs through a point with a join of
 //! its own, or ends a line at a point with a cap of its own, it is drawn as the solid stroke is.
 
-use figcraft_doc::{ExportFormat, NodeId, NodeKind};
-use figcraft_geom::{Affine, BezPath, Point, Rect, Shape};
+use genfig_doc::{ExportFormat, NodeId, NodeKind};
+use genfig_geom::{Affine, BezPath, Point, Rect, Shape};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -44,7 +44,7 @@ fn point_at(s: &Session, id: NodeId, p: (f64, f64)) -> usize {
 /// `id`'s painted stroke on the page, as the canvas and PNG and PDF exports draw it.
 fn canvas_stroke(s: &Session, id: NodeId) -> BezPath {
     let doc = s.doc().unwrap();
-    let (area, _) = figcraft_render::draw::stroke_fill(doc, doc.node(id).unwrap()).unwrap();
+    let (area, _) = genfig_render::draw::stroke_fill(doc, doc.node(id).unwrap()).unwrap();
     doc.world_transform(id) * (*area).clone()
 }
 
@@ -111,7 +111,7 @@ fn pdf_black(pdf: &[u8]) -> BezPath {
             "h" => cur.close_path(),
             "re" if n.len() >= 4 => {
                 let (o, w, h) = (p(4), n[n.len() - 2], n[n.len() - 1]);
-                cur.extend(figcraft_geom::kurbo::Shape::path_elements(&Rect::new(o.x, o.y, o.x + w, o.y + h), 0.1));
+                cur.extend(genfig_geom::kurbo::Shape::path_elements(&Rect::new(o.x, o.y, o.x + w, o.y + h), 0.1));
             }
             "rg" | "g" | "sc" | "scn" => black = !n.is_empty() && n.iter().all(|v| *v == 0.0),
             "k" => black = n == [0.0, 0.0, 0.0, 1.0],
@@ -149,7 +149,7 @@ fn a_dashed_stroke_draws_point_joins_and_caps_as_the_solid_one_does_on_the_canva
     }
     // Without the points' styles the tip is mitred and the end butt; the gaps stay gaps.
     assert!(l.winding(Point::new(50.0, -8.0)) != 0 && d.winding(Point::new(50.0, -8.0)) == 0, "the round join replaces the miter");
-    let past_end = Point::new(100.0, 100.0) + figcraft_geom::Vec2::new(1.0, 2.0).normalize() * 3.0;
+    let past_end = Point::new(100.0, 100.0) + genfig_geom::Vec2::new(1.0, 2.0).normalize() * 3.0;
     assert!(l.winding(past_end) == 0 && d.winding(past_end) != 0, "the square cap is drawn at the end");
     // Dashes are centred every 55.9 along the V (on the tip and the middle of each leg), gaps between.
     let gap = Point::new(50.0, 0.0).lerp(Point::new(100.0, 100.0), 0.25);

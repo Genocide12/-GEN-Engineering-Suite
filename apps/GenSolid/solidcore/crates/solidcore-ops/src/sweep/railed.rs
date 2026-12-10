@@ -532,7 +532,7 @@ pub(super) fn refused(e: solidcore::SolidError) -> Error {
 /// list, in order, each sharing a vertex with the next) of `body`, at `stations` stations of
 /// even arc length, leaving along `leave` ([`solidcore::sweep::section_blend::section_frames`]):
 /// a section for [`loft_blend`]. `min_in_plane` is the least share of `leave` the support
-/// face's tangent plane keeps (SolidCraft's is 0.2).
+/// face's tangent plane keeps (GenSolid's is 0.2).
 ///
 /// # Errors
 /// [`Error::Argument`] for an edge index not in the body; the kernel's refusals

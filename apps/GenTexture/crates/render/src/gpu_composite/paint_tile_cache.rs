@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use texturecraft_texel::{TILE_AREA, TileData, TileImage};
+use gentexture_texel::{TILE_AREA, TileData, TileImage};
 
 use crate::paint_window::TileWindow;
 
@@ -165,7 +165,7 @@ fn pack_tile(tile: &[u16], output: &mut Vec<u32>) {
 mod tests {
     use super::*;
     use crate::paint_window::TileWindow;
-    use texturecraft_texel::TILE;
+    use gentexture_texel::TILE;
 
     /// An overlapping second window uploads only the tiles it adds, a tile the CPU changed
     /// uploads again, and every table entry points at the tile's own words

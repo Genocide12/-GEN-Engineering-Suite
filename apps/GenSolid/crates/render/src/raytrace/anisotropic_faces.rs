@@ -3,14 +3,14 @@
 //! conservative: rotated or imported roundoff may refuse instead of guessing.
 
 use cad_values::Vec3;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use crate::{
     ProductScene,
     anisotropic_surface::{AnisotropicSurface, VisualFrame},
     job::{self, AnisotropicOrientation, ErrorCode, JobError, RaytraceOptions},
 };
-use solidcraft_viewport::surface::OpaqueSurface;
+use gensolid_viewport::surface::OpaqueSurface;
 
 use super::{TraceError, Triangle, lighting::Lighting};
 

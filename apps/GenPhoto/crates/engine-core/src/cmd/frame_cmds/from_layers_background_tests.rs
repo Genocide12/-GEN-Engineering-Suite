@@ -1,6 +1,6 @@
-use photocraft_color::BlendMode;
-use photocraft_doc::{LabelColor, Layer, LayerContent, LayerId, LayerMask, Locks, SmartSource};
-use photocraft_geom::Rect;
+use genphoto_color::BlendMode;
+use genphoto_doc::{LabelColor, Layer, LayerContent, LayerId, LayerMask, Locks, SmartSource};
+use genphoto_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session};

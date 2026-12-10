@@ -4,8 +4,8 @@
 
 use craft_keymap::Chord;
 use egui::{Event, Key, Modifiers};
-use figcraft_engine::Session;
-use figcraft_engine::keymap::{KEYS, display, primary};
+use genfig_engine::Session;
+use genfig_engine::keymap::{KEYS, display, primary};
 
 use crate::framework::alt_digit_claims;
 use crate::layers_drag_tests::Ui;

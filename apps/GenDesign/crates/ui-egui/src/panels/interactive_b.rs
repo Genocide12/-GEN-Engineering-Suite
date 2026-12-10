@@ -137,7 +137,7 @@ pub(super) fn states(app: &mut DesignApp, ui: &mut Ui) {
 /// Buttons and Forms: the selected objects' On Release action and form field. The drafts of the URL and of the
 /// form field belong to the document, the selected objects and the kind they were typed under.
 pub(super) fn buttons(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::{ButtonAction as B, FieldKind as K};
+    use gendesign_doc::{ButtonAction as B, FieldKind as K};
 
     let url_key = ui.make_persistent_id("interactive-button-url-draft");
     let form_key = ui.make_persistent_id("interactive-form-draft");
@@ -319,7 +319,7 @@ pub(super) fn buttons(app: &mut DesignApp, ui: &mut Ui) {
 }
 
 /// The Liquid Page Rule menu: the rule committed this pass when it differs from the page's own.
-fn rule_select(ui: &mut Ui, id: egui::Id, rule: designcraft_doc::LiquidRule, lang: &str) -> Option<designcraft_doc::LiquidRule> {
+fn rule_select(ui: &mut Ui, id: egui::Id, rule: gendesign_doc::LiquidRule, lang: &str) -> Option<gendesign_doc::LiquidRule> {
     let enabled = InteractiveFields::editable(ui);
     let current = LIQUID_RULES.iter().position(|(r, _)| *r == rule).unwrap_or(usize::MAX);
     let entries: Vec<_> = LIQUID_RULES.iter().enumerate().map(|(i, (_, text))| Entry::new(i, crate::i18n::tr(lang, text).to_string())).collect();
@@ -335,7 +335,7 @@ fn rule_select(ui: &mut Ui, id: egui::Id, rule: designcraft_doc::LiquidRule, lan
 /// Liquid Layout: the page's Liquid Page Rule, Content › Auto-Fit and Object Constraints for the selected object
 /// on an object-based page, then the page's liquid guides.
 pub(super) fn liquid(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::{Content, Fitting, ObjectLiquid};
+    use gendesign_doc::{Content, Fitting, ObjectLiquid};
 
     let lang = app.ui.language.clone();
     let t = |text: &str| crate::i18n::tr(&lang, text).to_string();
@@ -479,7 +479,7 @@ pub(super) fn media(app: &mut DesignApp, ui: &mut Ui) {
 
 /// Page Transitions: the current spread's transition for interactive PDF.
 pub(super) fn transitions(app: &mut DesignApp, ui: &mut Ui) {
-    use designcraft_doc::TransitionKind as K;
+    use gendesign_doc::TransitionKind as K;
 
     let Some(page) = crate::canvas::current_page(app) else { return };
     let Some(d) = app.session.active().map(|d| d.doc.clone()) else { return };

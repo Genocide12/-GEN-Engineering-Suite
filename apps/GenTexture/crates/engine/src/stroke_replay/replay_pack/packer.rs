@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_paint::BrushSettings;
+use gentexture_paint::BrushSettings;
 
 use super::{
     DabValues, MAGIC, dab_shared::DabShared, index_of, packed_archive::PackedArchive, packed_paint::PackedPaint, packed_placement::PackedPlacement,

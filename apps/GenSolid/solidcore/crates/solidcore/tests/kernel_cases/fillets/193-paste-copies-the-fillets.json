@@ -213,10 +213,10 @@
     "method": "two 40x20x10 blocks, each with its two long top edges rounded R2 (each removes (1-pi/4) 4 x 40): V = 2 (8000 - 2*(1-pi/4)*4*40) = 15862.655. Two bodies.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#193",
-      "tangency-labs/solidcraft#214",
-      "tangency-labs/solidcraft#363",
-      "tangency-labs/solidcraft#613"
+      "tangency-labs/gensolid#193",
+      "tangency-labs/gensolid#214",
+      "tangency-labs/gensolid#363",
+      "tangency-labs/gensolid#613"
     ],
     "volume_mm3": 15862.654824574367,
     "what": "a block with two R2 top edges rounded, copied and pasted 40 mm over: the copy must carry its own fillets"
@@ -257,10 +257,10 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#193",
-    "tangency-labs/solidcraft#214",
-    "tangency-labs/solidcraft#363",
-    "tangency-labs/solidcraft#613"
+    "tangency-labs/gensolid#193",
+    "tangency-labs/gensolid#214",
+    "tangency-labs/gensolid#363",
+    "tangency-labs/gensolid#613"
   ],
   "traced_ops": [
     "extrude",
@@ -275,7 +275,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a block with two R2 top edges rounded, copied and pasted 40 mm over: the copy must carry its own fillets",
   "why_not": []

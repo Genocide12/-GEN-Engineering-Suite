@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use texturecraft_core::{Channel, ChannelKind, UvPaddingMode};
-use texturecraft_texel::TILE;
-use texturecraft_texel::dilate::DilationMap;
+use gentexture_core::{Channel, ChannelKind, UvPaddingMode};
+use gentexture_texel::TILE;
+use gentexture_texel::dilate::DilationMap;
 
 use crate::SeamPaddingInput;
 use crate::seam_padding::{cross_seams, seam_reach};
@@ -97,8 +97,8 @@ impl PaddingMaps {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{NO_TRI, TrianglePartition, UvSeam, UvSeamSide, primitives};
+    use gentexture_geom::glam::Vec2;
+    use gentexture_geom::{NO_TRI, TrianglePartition, UvSeam, UvSeamSide, primitives};
 
     use super::*;
     use crate::seam_padding::SEAM_REACH;

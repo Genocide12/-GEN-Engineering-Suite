@@ -11,7 +11,7 @@
 //! of a closed rail, is judged, #2175, unless it crosses the face's one side edge that joins
 //! both ends both ways and no stretch of it lies in span: the extension past an end across
 //! the short gap to the other end of an edge that runs nearly all round a closed loop lies
-//! in the end face between the ends, SolidCraft #19684);
+//! in the end face between the ends, GenSolid #19684);
 //! `518566f` tries [`leaves_past_an_end`] only for
 //! the first and last runs and refuses such a round. Such a run's leave (or return) is
 //! also past an end where it crosses the face's side edge at that end heading out past it
@@ -1230,7 +1230,7 @@ impl FilletSolver {
                         // lies in the end face between the ends, which the corners there trim,
                         // as a closed rail's run wholly past its ends is (#17646): the extension
                         // past one end crosses the short gap to the other and comes back onto
-                        // its face just beyond it (SolidCraft #19684). A run past an end only by
+                        // its face just beyond it (GenSolid #19684). A run past an end only by
                         // its cross section has run on along the face past the other end, where
                         // the next edge of the loop is, and is judged.
                         if back.is_some() {
@@ -1240,7 +1240,7 @@ impl FilletSolver {
                             // the side edges it crosses leaving and coming back stand at the two
                             // ends between them: the side edge joining both (a loop of the edge
                             // and one other), or the side edges of the gap between the ends (a
-                            // wall a notch cuts, its edges at either end of the gap: SolidCraft
+                            // wall a notch cuts, its edges at either end of the gap: GenSolid
                             // #19691, the chamfer of a rim one edge and a notch's arc)
                             let across_the_gap = !left.is_empty()
                                 && !came.is_empty()

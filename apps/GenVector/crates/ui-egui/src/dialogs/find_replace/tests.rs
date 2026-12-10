@@ -2,23 +2,23 @@ use craft::text::ui::find::FindReplaceDialog;
 use craft::ui::dialog::DialogHost;
 use craft::ui::dialog::StackDialog;
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_doc::{NodeId, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::tests::panel_harness::Panel;
 
 /// An app on a document holding point type `texts`, bottom first, with nothing selected → the
 /// app and the type objects' ids.
-fn app_with(texts: &[&str]) -> (VectorcraftApp, Vec<u64>) {
-    let mut s = vectorcraft_engine::Session::new();
+fn app_with(texts: &[&str]) -> (GenVectorApp, Vec<u64>) {
+    let mut s = genvector_engine::Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
     let ids = texts.iter().map(|t| s.execute("text.create", &json!({"x": 50, "y": 50, "text": t})).unwrap()["id"].as_u64().unwrap()).collect();
     s.execute("select.none", &json!({})).unwrap();
-    (VectorcraftApp::new(s, crate::Services::default()), ids)
+    (GenVectorApp::new(s, crate::Services::default()), ids)
 }
 
 /// One frame of the window's dialogs and of their pump, as the shell runs them.
-fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw(app: &mut GenVectorApp, ui: &mut egui::Ui) {
     if let Some(dialogs) = app.dialogs() {
         dialogs.with(|host| host.run(ui));
     }
@@ -310,8 +310,8 @@ fn a_cached_match_cannot_replace_text_restored_by_revert() {
     let id = ids[0];
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    let dir = vectorcraft_testkit::TempDir::new("find-replace-reverted-match");
-    app.run("file.saveAs", json!({"path": dir.join("text.vectorcraft")})).unwrap();
+    let dir = genvector_testkit::TempDir::new("find-replace-reverted-match");
+    app.run("file.saveAs", json!({"path": dir.join("text.genvector")})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 10, "height": 10})).unwrap();
     app.run("select.none", json!({})).unwrap();
     let st = app.session.active().unwrap();
@@ -630,8 +630,8 @@ fn edit_find_next_starts_at_the_first_restored_match_with_that_frame_selected() 
     let first = ids[1];
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    let dir = vectorcraft_testkit::TempDir::new("menu-find-next-revert");
-    app.run("file.saveAs", json!({"path": dir.join("text.vectorcraft")})).unwrap();
+    let dir = genvector_testkit::TempDir::new("menu-find-next-revert");
+    app.run("file.saveAs", json!({"path": dir.join("text.genvector")})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 10, "height": 10})).unwrap();
     let mut p = Panel::new(app, draw);
     choose(&p);

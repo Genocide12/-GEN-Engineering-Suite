@@ -22,7 +22,7 @@
     "method": "V = pi r^2 h = 3000 pi = 9424.7780; A = 2 pi r h + 2 pi r^2 = 2513.2741; 3 faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3880"
+      "tangency-labs/gensolid#3880"
     ],
     "volume_mm3": 9424.778,
     "what": "a cylinder r=10 h=30 whose side face is written with a seam edge: one closed solid with 3 faces"
@@ -53,12 +53,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3880"
+    "tangency-labs/gensolid#3880"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a cylinder r=10 h=30 whose side face is written with a seam edge: one closed solid with 3 faces",
   "why_not": [
-    "body \"cylinder_seam\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"cylinder_seam\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

@@ -1,7 +1,7 @@
 {
-  "name": "solidcraft",
+  "name": "gensolid",
   "version": "0.0.0",
-  "description": "SolidCraft from TypeScript: parametric parts as TSX that build real SolidCraft designs (.sc) with editable history",
+  "description": "GenSolid from TypeScript: parametric parts as TSX that build real GenSolid designs (.sc) with editable history",
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -11,7 +11,7 @@
   },
   "homepage": "https://solidcraft.io",
   "bin": {
-    "solidcraft-ts": "./src/bin.ts"
+    "gensolid-ts": "./src/bin.ts"
   },
   "exports": {
     ".": "./src/index.ts",

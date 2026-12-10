@@ -20,9 +20,9 @@ All algorithms are our own implementations from published papers (cited in the m
   - `merge.panorama {ids?, projection=auto|spherical|cylindrical|perspective, boundaryWarp=0..100, autoCrop=false, fillEdges=false, autoSettings=true, maxMegapixels (default: the photos' own resolution), preview, previewPath?}`
   - `merge.hdrPanorama {ids?, bracket=0 (from EXIF), …both sets of options}`
   - `merge.hdrBatch {ids?, align, deghost, autoSettings, stack}` → `{merged: [{id, path, …}], failed: [{photos, error}]}`
-- **CLI:** `lightcraft-cli merge hdr|panorama|hdr-panorama|hdr-batch [options] FILES…` (`hdr-batch` finds the brackets
+- **CLI:** `genlight-cli merge hdr|panorama|hdr-panorama|hdr-batch [options] FILES…` (`hdr-batch` finds the brackets
   among the files, e.g. a whole folder);
-  `lightcraft-cli synth-merge hdr|panorama -o DIR` writes synthetic inputs (procedural scene).
+  `genlight-cli synth-merge hdr|panorama -o DIR` writes synthetic inputs (procedural scene).
 
 ## Panorama inclusion diagnostics
 
@@ -66,7 +66,7 @@ clean control registers all three frames.
 **HDR** (`hdr.rs`): frames ordered by EXIF exposure (or median luminance); the middle one is the
 reference. Auto Align: features on exposure-normalised luminance, RANSAC translation / similarity /
 homography (the simplest model that explains ≥ 97 % of the matches). Frames are resampled with Lanczos-3, held to
-the range of their 4 × 4 neighbours so edges don't ring (`lightcraft_raster::sample`); bilinear lost a third of the
+the range of their 4 × 4 neighbours so edges don't ring (`genlight_raster::sample`); bilinear lost a third of the
 finest detail. JPEG and other display-referred brackets (integer-coded files no brighter than white; an HDR AVIF,
 PQ or HLG, decodes above 1.0 and is not one) carry the camera's tone curve, which the codecs don't undo: when every
 frame has an exposure time and they are not all within 0.1 EV of the first, the curve is recovered from the bracket
@@ -115,7 +115,7 @@ tiles for 16-bit integer; values scaled below 1.0 with the scale in `BaselineExp
 keep their DNG colour tags (camera RGB), other sources get `ColorMatrix1`/`ForwardMatrix1` of their
 RGB space.
 
-## Measured (synthetic tests, `cargo test -p lightcraft-merge`)
+## Measured (synthetic tests, `cargo test -p genlight-merge`)
 
 - HDR, 3 brackets ±2 EV with 14-bit noise and handheld shifts: alignment error < 0.3 px, exposure
   error < 0.02 EV, radiance median log error < 0.03 (noise-limited, bias < 0.01), recovered

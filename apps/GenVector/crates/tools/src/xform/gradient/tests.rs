@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_color::{GradientPaint, Paint};
-use vectorcraft_doc::{Document, Selection};
+use genvector_color::{GradientPaint, Paint};
+use genvector_doc::{Document, Selection};
 
 fn ev(kind: PointerKind, p: Point) -> PointerEvent {
     PointerEvent::new(kind, p.x, p.y)
@@ -301,7 +301,7 @@ fn a_click_inside_the_art_applies_the_gradient_from_there() {
 #[test]
 fn a_click_on_a_dynamic_instance_with_a_picked_object_names_no_object() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind, Symbol};
+    use genvector_doc::{Appearance, Node, NodeId, NodeKind, Symbol};
     let square = Node::path(NodeId(0), craft_geom::shapes::rectangle(craft_geom::Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
     let art = Node::group(NodeId(0), vec![Arc::new(square)]);
     let (mut d, _) = doc_with_rect();
@@ -486,7 +486,7 @@ fn a_radial_with_a_negative_aspect_drags_to_a_positive_one() {
 /// none.
 #[test]
 fn the_annotator_marks_where_the_runs_meet() {
-    use vectorcraft_color::GradientSpread;
+    use genvector_color::GradientSpread;
     let ticks = |kind: GradientKind, spread: GradientSpread| {
         let (mut d, s) = graded(two());
         let n = d.node_mut(s.objects[0]).unwrap();

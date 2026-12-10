@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 use craft::ui::dialog::{Alert, HostedAlert};
 #[cfg(not(target_arch = "wasm32"))]
@@ -11,9 +11,9 @@ use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog, UpdatePromptD
 #[cfg(not(target_arch = "wasm32"))]
 use craft::update::updater::{Action, Status, Updater};
 
-/// Whether this build checks for, downloads and installs VectorCraft's releases itself. A nightly
-/// does not: ArtCraft Launcher manages its updates, and the updater keeps its records, downloads
-/// and logs in the stable app's folders (`%LOCALAPPDATA%\VectorCraft` on Windows), which the
+/// Whether this build checks for, downloads and installs GenVector's releases itself. A nightly
+/// does not: GenArt Launcher manages its updates, and the updater keeps its records, downloads
+/// and logs in the stable app's folders (`%LOCALAPPDATA%\GenVector` on Windows), which the
 /// profile fence refuses.
 #[cfg(not(target_arch = "wasm32"))]
 const fn app_updates_allowed_for(identity: crate::os_window::LaunchIdentity) -> bool {
@@ -77,7 +77,7 @@ impl Default for Runtime {
     }
 }
 
-impl VectorcraftApp {
+impl GenVectorApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     /// Turning it on again while the wait runs leaves the wait as it is, and once the check at
     /// start has begun, or a manual check took its place, it starts no other wait.
@@ -109,8 +109,8 @@ fn check_dialog() -> UpdateCheckDialog {
     UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"))
 }
 
-pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
-    // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
+pub(crate) fn check(app: &mut GenVectorApp) -> Result<Value, String> {
+    // PLAN: assumed `GenVectorApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
     let dialogs = app.dialogs().ok_or("no window")?;
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -123,8 +123,8 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
                 // One notice is enough: a second Check while it is open shows nothing new.
                 if !h.is_open::<HostedAlert>() {
                     h.open(HostedAlert::new(Alert::new(
-                        tl!("VectorCraft Updates").to_string(),
-                        tl!("VectorCraft Nightly's updates come from ArtCraft Launcher.").to_string(),
+                        tl!("GenVector Updates").to_string(),
+                        tl!("GenVector Nightly's updates come from GenArt Launcher.").to_string(),
                     )));
                 }
             });
@@ -145,7 +145,7 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
     #[cfg(target_arch = "wasm32")]
     dialogs.with(|h| {
         h.open(HostedAlert::new(Alert::new(
-            tl!("VectorCraft Updates").to_string(),
+            tl!("GenVector Updates").to_string(),
             tl!("Update check is not supported in the web browser.").to_string(),
         )));
     });
@@ -154,7 +154,7 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// The window laid out a frame: while the check at start waits in a build that may check, the
 /// frame is noted for a [`tick`] in a later frame to count, and another frame is asked for.
-pub(crate) fn frame_drawn(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn frame_drawn(app: &mut GenVectorApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     if app.updates_rt.allowed && app.updates_rt.startup_wait.is_some() {
         app.updates_rt.drawn_frame = Some(ctx.cumulative_frame_nr());
@@ -166,7 +166,7 @@ pub(crate) fn frame_drawn(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Before the shell pass: the updater works, and puts its startup prompt on the host, which must
 /// happen before `DialogHost::run`.
-pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut GenVectorApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         // A nightly keeps no updater: nothing here runs, so nothing checks, downloads or installs.
@@ -215,7 +215,7 @@ pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// dialog (the update's own aside) or file dialog is open, and no tool is in the middle of a drag
 /// or an edit it computes on another thread.
 #[cfg(not(target_arch = "wasm32"))]
-fn safe_to_close(app: &VectorcraftApp) -> bool {
+fn safe_to_close(app: &GenVectorApp) -> bool {
     let session = &app.session;
     // The update's own dialogs would hold the install back forever.
     let others_open = app.dialogs().is_some_and(|d| {
@@ -235,7 +235,7 @@ fn safe_to_close(app: &VectorcraftApp) -> bool {
 /// After the shell pass: feeds the check dialog the updater's status and opens it for every
 /// status but idle (a requested check, and the first start after an update, which reports that it
 /// installed or why it failed), never over the startup prompt; carries out what it answered.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let Some(dialogs) = app.dialogs() else { return };
@@ -279,13 +279,13 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Opens the update prompt for a test in another module.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) fn open_prompt_for_test(app: &mut VectorcraftApp) {
+pub(crate) fn open_prompt_for_test(app: &mut GenVectorApp) {
     tests::offer(app);
 }
 
 /// Closes the update prompt and the result dialog for a test in another module.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) fn close_dialogs_for_test(app: &mut VectorcraftApp) {
+pub(crate) fn close_dialogs_for_test(app: &mut GenVectorApp) {
     app.updates_rt.updater = Some(tests::isolated_updater(env!("CARGO_PKG_VERSION"), "closed"));
     // The dialogs are the host's: a new updater does not take them down.
     if let (Some(ctx), Some(dialogs)) = (app.ui_ctx.clone(), app.dialogs()) {
@@ -300,13 +300,13 @@ pub(crate) fn close_dialogs_for_test(app: &mut VectorcraftApp) {
 mod tests {
     use super::*;
     use serde_json::json;
-    use vectorcraft_engine::Session;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_engine::Session;
+    use genvector_tools::{PointerEvent, PointerKind};
 
     /// The folder that holds `name`'s update records.
     #[cfg(not(target_arch = "wasm32"))]
     fn update_root(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("vectorcraft-updates-{}-{name}", std::process::id()))
+        std::env::temp_dir().join(format!("genvector-updates-{}-{name}", std::process::id()))
     }
 
     /// An updater that reads its records and the launcher's pins only under [`update_root`].
@@ -320,7 +320,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn offer(app: &mut VectorcraftApp) {
+    pub(super) fn offer(app: &mut GenVectorApp) {
         let mut updater = isolated_updater(env!("CARGO_PKG_VERSION"), "prompt");
         offer_and_wait(&mut updater, release_99());
         app.updates_rt.updater = Some(updater);
@@ -332,7 +332,7 @@ mod tests {
         craft::update::Release {
             tag: "v99.0.0".into(),
             version: craft::update::parse_version("99.0.0"),
-            name: "VectorCraft 99.0.0".into(),
+            name: "GenVector 99.0.0".into(),
             html_url: "https://github.com/storytold/vectorcraft/releases/tag/v99.0.0".into(),
             ..Default::default()
         }
@@ -355,12 +355,12 @@ mod tests {
 
     /// An app with one saved document holding a selected rectangle.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_saved_object() -> VectorcraftApp {
+    fn app_with_saved_object() -> GenVectorApp {
         let services = crate::Services { write: Some(Box::new(|_: &str, _: &[u8]| Ok(()))), ..Default::default() };
-        let mut app = VectorcraftApp::new(Session::new(), services);
+        let mut app = GenVectorApp::new(Session::new(), services);
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.genvector"})).unwrap();
         assert!(!crate::unsaved::any_dirty(&app));
         app
     }
@@ -368,7 +368,7 @@ mod tests {
     /// An app whose updater signals on the returned channel each time its check asks for a
     /// release, and finds none.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_signaling_check(name: &str) -> (VectorcraftApp, std::sync::mpsc::Receiver<()>) {
+    fn app_with_signaling_check(name: &str) -> (GenVectorApp, std::sync::mpsc::Receiver<()>) {
         let (asked, signal) = std::sync::mpsc::channel::<()>();
         let asked = std::sync::Mutex::new(asked);
         let updater = isolated_updater(env!("CARGO_PKG_VERSION"), name).with_source(std::sync::Arc::new(move || {
@@ -377,7 +377,7 @@ mod tests {
             }
             Ok(None)
         }));
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         app.updates_rt.updater = Some(updater);
         (app, signal)
     }
@@ -472,7 +472,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn repeated_logic_ticks_do_not_request_startup_repaints() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn hidden_window_passes_do_not_count_toward_the_startup_wait() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -527,7 +527,7 @@ mod tests {
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
         ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::MIN.saturating_add(1));
-        let frame = |discard: bool, app: &mut VectorcraftApp| {
+        let frame = |discard: bool, app: &mut GenVectorApp| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 tick(app, ui.ctx());
                 frame_drawn(app, ui.ctx());
@@ -557,7 +557,7 @@ mod tests {
         let (mut app, signal) = app_with_signaling_check("again");
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
-        let pass = |app: &mut VectorcraftApp| {
+        let pass = |app: &mut GenVectorApp| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 tick(app, ui.ctx());
                 frame_drawn(app, ui.ctx());
@@ -583,7 +583,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_nightly_with_the_startup_check_on_asks_for_no_repaints() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::NightlyV1);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -620,7 +620,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn the_updater_is_built_only_when_used() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = GenVectorApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         assert!(app.updates_rt.updater.is_none(), "the runtime built an updater at once");
         let ctx = crate::testing::ui_context();
@@ -633,7 +633,7 @@ mod tests {
         assert!(app.updates_rt.updater().is_some(), "a use builds the updater");
     }
 
-    /// A nightly keeps no updater: its check points at ArtCraft Launcher, and no frame or exit
+    /// A nightly keeps no updater: its check points at GenArt Launcher, and no frame or exit
     /// hook starts a check, a download or an install.
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
@@ -660,7 +660,7 @@ mod tests {
         assert_eq!(opened, 0, "a nightly opens no update dialog on its own");
         // Asked to check, it says who manages its updates instead of asking about a release.
         check(&mut app).unwrap();
-        assert!(app.dialogs().unwrap().with(|h| h.is_open::<HostedAlert>()), "the check names ArtCraft Launcher");
+        assert!(app.dialogs().unwrap().with(|h| h.is_open::<HostedAlert>()), "the check names GenArt Launcher");
     }
 
     #[test]
@@ -674,7 +674,7 @@ mod tests {
 
         app.run("shape.rectangle", json!({"x": 70, "y": 10, "width": 50, "height": 50})).unwrap();
         assert!(!safe_to_close(&app), "unsaved changes");
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.genvector"})).unwrap();
         assert!(safe_to_close(&app));
 
         app.dialogs().unwrap().with(|h| {
@@ -707,7 +707,7 @@ mod tests {
         crate::background::wait_all(&mut app);
         assert!(safe_to_close(&app));
 
-        crate::opening::start(&mut app, "/art/Wait.vectorcraft", vectorcraft_format::save(&vectorcraft_doc::Document::new(10.0, 10.0), false));
+        crate::opening::start(&mut app, "/art/Wait.genvector", genvector_format::save(&genvector_doc::Document::new(10.0, 10.0), false));
         assert!(!safe_to_close(&app), "a file opening");
         app.opening.pending.clear();
         assert!(safe_to_close(&app));
@@ -719,7 +719,7 @@ mod tests {
         push_set(&mut app, "Test", vec![action("Move", &[step.clone(), step])]);
         app.ui.action_playback.speed = PlaybackSpeed::Step;
         assert_eq!(play(&mut app, 0, 0).unwrap()["pending"], json!(1));
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.genvector"})).unwrap();
         crate::background::wait_all(&mut app);
         assert!(!safe_to_close(&app), "an action playing");
         app.ui.action_playing = None;
@@ -749,7 +749,7 @@ mod tests {
         for k in 0..40 {
             app.run("shape.rectangle", json!({"x": 10 * k, "y": 100, "width": 20, "height": 20})).unwrap();
         }
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.genvector"})).unwrap();
         app.run("select.all", json!({})).unwrap();
         app.select_tool("shapeBuilder");
         app.session.pointer(&PointerEvent::new(PointerKind::Move, 15.0, 110.0), view).unwrap();

@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use designcraft_doc::{Align, Cell, CellStroke, Document, ItemId, ParaProps, RowHeightMode, Table, TextFrameOptions, VerticalJustification};
-use designcraft_geom::{Point, Rect};
+use gendesign_doc::{Align, Cell, CellStroke, Document, ItemId, ParaProps, RowHeightMode, Table, TextFrameOptions, VerticalJustification};
+use gendesign_geom::{Point, Rect};
 
 use crate::{ComposeOptions, ComposedStory, Cursor, FrameSpec, Line};
 
@@ -33,7 +33,7 @@ pub struct PlacedCell {
     /// A header/footer row repeated in a continuation fragment.
     pub repeated: bool,
     /// Graphic cell content (drawn at `clip`'s top left, clipped to it).
-    pub graphic: Option<designcraft_doc::Graphic>,
+    pub graphic: Option<gendesign_doc::Graphic>,
     /// The cell's diagonal lines (Cell Options › Diagonal Lines), corner to corner of `rect`.
     pub diagonals: Vec<StrokeSeg>,
     /// Whether the diagonals are drawn over the cell's contents (otherwise under them).
@@ -91,7 +91,7 @@ impl TableFrag {
         if dy == 0.0 {
             return;
         }
-        let v = designcraft_geom::Vec2::new(0.0, dy);
+        let v = gendesign_geom::Vec2::new(0.0, dy);
         self.rect = self.rect + v;
         for c in &mut self.cells {
             c.rect = c.rect + v;
@@ -161,7 +161,7 @@ impl CellLineExtent {
 ///
 /// Every term is a distance below the baseline in the frame's y-down space, so they compare:
 /// a glyph's `y` is its offset from the line's baseline (y-down, as the renderer places it at
-/// `baseline + y`), its outline is in font units y-down ([`designcraft_fonts::FontDb::outline`]),
+/// `baseline + y`), its outline is in font units y-down ([`gendesign_fonts::FontDb::outline`]),
 /// scaled to the frame by `sy`; a bar's rect is in frame space, so the baseline is subtracted.
 /// A glyph with no outline (a space, an empty glyph) has no ink of its own, but an underlined or
 /// struck space still adds its bar, and so does a tab, which draws nothing but carries its run's
@@ -190,22 +190,22 @@ fn ink_depth(l: &crate::Line, styles: &[crate::RunStyle]) -> f64 {
 /// shatai's turn is applied after it and carries the skewed x into y. `NEG_INFINITY` when it has
 /// no outline.
 fn letter_depth(l: &crate::Line, g: &crate::PlacedGlyph, style: Option<&crate::RunStyle>) -> f64 {
-    let outline = designcraft_fonts::FontDb::global().outline(g.face.get(), g.gid);
+    let outline = gendesign_fonts::FontDb::global().outline(g.face.get(), g.gid);
     if outline.elements().is_empty() {
         return f64::NEG_INFINITY;
     }
     let skew = match style {
-        Some(st) if st.skew != 0.0 => designcraft_geom::Affine::new([1.0, 0.0, -st.skew.to_radians().tan(), 1.0, 0.0, 0.0]),
-        _ => designcraft_geom::Affine::IDENTITY,
+        Some(st) if st.skew != 0.0 => gendesign_geom::Affine::new([1.0, 0.0, -st.skew.to_radians().tan(), 1.0, 0.0, 0.0]),
+        _ => gendesign_geom::Affine::IDENTITY,
     };
-    let place = designcraft_geom::Affine::translate((g.x, l.baseline + g.y)) * skew * designcraft_geom::Affine::scale_non_uniform(g.sx, g.sy);
+    let place = gendesign_geom::Affine::translate((g.x, l.baseline + g.y)) * skew * gendesign_geom::Affine::scale_non_uniform(g.sx, g.sy);
     let bottom = match style.and_then(|st| st.shatai_xf(g, l.baseline)) {
-        Some(shatai) => designcraft_geom::Shape::bounding_box(&(shatai * place * (*outline).clone())).y1,
+        Some(shatai) => gendesign_geom::Shape::bounding_box(&(shatai * place * (*outline).clone())).y1,
         // The lower edge whichever way `sy` scales the outline.
-        None => place.transform_rect_bbox(designcraft_geom::Shape::bounding_box(&*outline)).y1,
+        None => place.transform_rect_bbox(gendesign_geom::Shape::bounding_box(&*outline)).y1,
     };
     let stroke = style
-        .filter(|st| st.stroke != designcraft_color::swatch::NONE && st.stroke_weight > 0.0)
+        .filter(|st| st.stroke != gendesign_color::swatch::NONE && st.stroke_weight > 0.0)
         .map_or(0.0, |st| if st.stroke_behind_fill { st.stroke_weight } else { st.stroke_weight / 2.0 });
     bottom + stroke - l.baseline
 }
@@ -213,9 +213,9 @@ fn letter_depth(l: &crate::Line, g: &crate::PlacedGlyph, style: Option<&crate::R
 /// Does a cell's text show something of the page it is set on: a page number (this page's, the
 /// next or the previous), a section marker or a text variable, in the cell, its footnotes and
 /// endnotes, or a table inside it?
-fn shows_its_page(text: &designcraft_doc::Story) -> bool {
-    use designcraft_doc::story::{NEXT_PAGE_NUMBER, PAGE_NUMBER, PREV_PAGE_NUMBER, SECTION_MARKER};
-    fn any(st: &designcraft_doc::Story, depth: usize) -> bool {
+fn shows_its_page(text: &gendesign_doc::Story) -> bool {
+    use gendesign_doc::story::{NEXT_PAGE_NUMBER, PAGE_NUMBER, PREV_PAGE_NUMBER, SECTION_MARKER};
+    fn any(st: &gendesign_doc::Story, depth: usize) -> bool {
         st.text.contains([PAGE_NUMBER, NEXT_PAGE_NUMBER, PREV_PAGE_NUMBER, SECTION_MARKER])
             || (depth < 32
                 && (st.tables.values().flat_map(|t| &t.cells).any(|c| any(&c.text, depth + 1))
@@ -293,7 +293,7 @@ fn compose_cell(doc: &Document, cell: &Cell, w: f64, opts: &ComposeOptions, host
             // Include the final geometry of in-flow objects too, but leave custom anchors out of
             // text flow.
             for object in &f.objects {
-                if cell.text.objects.get(object.index).is_some_and(|o| !matches!(o.position, designcraft_doc::AnchorPosition::Custom { .. }))
+                if cell.text.objects.get(object.index).is_some_and(|o| !matches!(o.position, gendesign_doc::AnchorPosition::Custom { .. }))
                     && let Some(extent) = extents.get_mut(object.line)
                 {
                     let bottom = object.origin.y + object.size.1;
@@ -657,7 +657,7 @@ fn emit(
             let rs = (cell.row_span.max(1) as usize).min(table.nrows() - r);
             let last_row = r + rs - 1;
             let y1 = ry(last_row).map_or(y + heights[r], |ly| ly + heights[last_row]);
-            let rect = if table.options.direction == designcraft_doc::TextDirection::RightToLeft {
+            let rect = if table.options.direction == gendesign_doc::TextDirection::RightToLeft {
                 Rect::new(right - colx[c + cs], y, right - colx[c], y1)
             } else {
                 Rect::new(x0 + colx[c], y, x0 + colx[c + cs], y1)
@@ -722,7 +722,7 @@ fn emit(
         ascent: h,
         descent: 0.0,
         leading: h,
-        range: anchor..anchor + designcraft_doc::TABLE_ANCHOR.len_utf8(),
+        range: anchor..anchor + gendesign_doc::TABLE_ANCHOR.len_utf8(),
         para: pi,
         glyphs: vec![],
         hyphenated: false,
@@ -814,7 +814,7 @@ fn boundary_stroke<'a>(
 /// Uniform active groups do not depend on which shared edge starts the pattern. Nonuniform
 /// and skipped patterns stay intact in the model until their phase is verified.
 fn table_patterns(table: &Table) -> (Option<&CellStroke>, Option<&CellStroke>) {
-    fn uniform(p: &Option<designcraft_doc::AltStrokes>) -> Option<&CellStroke> {
+    fn uniform(p: &Option<gendesign_doc::AltStrokes>) -> Option<&CellStroke> {
         p.as_ref().filter(|p| p.skip_first == 0 && p.skip_last == 0).and_then(|p| p.uniform_stroke())
     }
     (uniform(&table.options.row_strokes), uniform(&table.options.column_strokes))
@@ -839,7 +839,7 @@ pub struct SideStroke<'a> {
 pub fn cell_side_strokes<'a>(table: &'a Table, owners: &[(usize, usize)], (r, c): (usize, usize), side: usize) -> Vec<SideStroke<'a>> {
     let Some(cell) = table.cell(r, c) else { return Vec::new() };
     let (nr, nc) = (table.nrows(), table.ncols());
-    let rtl = table.options.direction == designcraft_doc::TextDirection::RightToLeft;
+    let rtl = table.options.direction == gendesign_doc::TextDirection::RightToLeft;
     let end_row = r.saturating_add(cell.row_span.max(1) as usize).min(nr);
     let end_col = c.saturating_add(cell.col_span.max(1) as usize).min(nc);
     let owner = |rr: usize, cc: usize| {
@@ -923,7 +923,7 @@ fn fragment_strokes(
 ) -> Vec<StrokeSeg> {
     let nc = table.ncols();
     let right = x0 + colx.last().copied().unwrap_or(0.0);
-    let rtl = table.options.direction == designcraft_doc::TextDirection::RightToLeft;
+    let rtl = table.options.direction == gendesign_doc::TextDirection::RightToLeft;
     let owner = |r: usize, c: usize| {
         let &(r, c) = owners.get(r.checked_mul(nc)?.checked_add(c)?)?;
         Some(((r, c), table.cell(r, c)?))
@@ -1039,7 +1039,7 @@ pub fn hit_border(cs: &ComposedStory, fi: usize, tables: &std::collections::BTre
             continue;
         }
         let Some(table) = tables.get(&t.table) else { continue };
-        let rtl = table.options.direction == designcraft_doc::TextDirection::RightToLeft;
+        let rtl = table.options.direction == gendesign_doc::TextDirection::RightToLeft;
         for c in &t.cells {
             let Some(cell) = table.cell(c.row, c.col) else { continue };
             let last_col = c.col.saturating_add((cell.col_span.max(1) - 1) as usize);
@@ -1085,7 +1085,7 @@ pub fn table_column_at_x(table: &Table, rect: Rect, x: f64, clamp: bool) -> Opti
     if nc == 0 || !x.is_finite() || !rect.x0.is_finite() || !rect.x1.is_finite() {
         return None;
     }
-    let rtl = table.options.direction == designcraft_doc::TextDirection::RightToLeft;
+    let rtl = table.options.direction == gendesign_doc::TextDirection::RightToLeft;
     let from_start = if rtl { rect.x1 - x } else { x - rect.x0 };
     if !clamp && (from_start < 0.0 || from_start > rect.width()) {
         return None;
@@ -1148,7 +1148,7 @@ pub fn hit_table_edge(
         if table.nrows() == 0 || table.ncols() == 0 {
             continue;
         }
-        let rtl = table.options.direction == designcraft_doc::TextDirection::RightToLeft;
+        let rtl = table.options.direction == gendesign_doc::TextDirection::RightToLeft;
         let top_row_h = t
             .rows
             .iter()
@@ -1211,7 +1211,7 @@ pub fn cell_caret(cs: &ComposedStory, table: u64, row: usize, col: usize, pos: u
 #[cfg(test)]
 mod height_tests {
     use super::*;
-    use designcraft_doc::{AnchorPosition, AnchoredObject, CellRange, LayerId, ParaFormat, Position, SpreadRef, build::NewDocument};
+    use gendesign_doc::{AnchorPosition, AnchoredObject, CellRange, LayerId, ParaFormat, Position, SpreadRef, build::NewDocument};
 
     fn text_cell(text: &str, bottom: f64) -> Cell {
         let mut cell = Cell::with_text(text, ParaFormat::default());
@@ -1247,8 +1247,8 @@ mod height_tests {
     }
 
     fn object(position: AnchorPosition) -> AnchoredObject {
-        let path = designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 12.0, 30.0));
-        AnchoredObject::new(designcraft_doc::Item::new(ItemId(0), LayerId(0), designcraft_doc::Shape::Rectangle, path), position)
+        let path = gendesign_geom::shapes::rectangle(Rect::new(0.0, 0.0, 12.0, 30.0));
+        AnchoredObject::new(gendesign_doc::Item::new(ItemId(0), LayerId(0), gendesign_doc::Shape::Rectangle, path), position)
     }
 
     #[test]
@@ -1257,13 +1257,13 @@ mod height_tests {
         // not the typographic ascent, so a row sized for one line of caps keeps its height.
         let ascent = text_cell("Hd", 4.0);
         let mut cap = ascent.clone();
-        cap.first_baseline = designcraft_doc::FirstBaseline::CapHeight;
+        cap.first_baseline = gendesign_doc::FirstBaseline::CapHeight;
         let (a, c) = (measure(&ascent, 92.0), measure(&cap, 92.0));
         let (la, lc) = (&a.text.frames[0].lines[0], &c.text.frames[0].lines[0]);
         assert!(lc.baseline < la.baseline, "cap height {} should sit above ascent {}", lc.baseline, la.baseline);
         assert!(c.content_h < a.content_h);
         let mut fixed = ascent.clone();
-        fixed.first_baseline = designcraft_doc::FirstBaseline::Fixed;
+        fixed.first_baseline = gendesign_doc::FirstBaseline::Fixed;
         fixed.first_baseline_min = 6.0;
         assert!((measure(&fixed, 92.0).text.frames[0].lines[0].baseline - 6.0).abs() < 1e-6);
     }
@@ -1438,12 +1438,12 @@ mod height_tests {
                 .filter(|g| g.visible)
                 .map(|g| {
                     let st = &styles[g.style as usize];
-                    let outline = designcraft_fonts::FontDb::global().outline(g.face.get(), g.gid);
+                    let outline = gendesign_fonts::FontDb::global().outline(g.face.get(), g.gid);
                     let tan = st.skew.to_radians().tan();
-                    let a = designcraft_geom::Affine::translate((g.x, line.baseline + g.y))
-                        * designcraft_geom::Affine::new([1.0, 0.0, -tan, 1.0, 0.0, 0.0])
-                        * designcraft_geom::Affine::scale_non_uniform(g.sx, g.sy);
-                    designcraft_geom::Shape::bounding_box(&(st.shatai_xf(g, line.baseline).unwrap() * a * (*outline).clone())).y1 - line.baseline
+                    let a = gendesign_geom::Affine::translate((g.x, line.baseline + g.y))
+                        * gendesign_geom::Affine::new([1.0, 0.0, -tan, 1.0, 0.0, 0.0])
+                        * gendesign_geom::Affine::scale_non_uniform(g.sx, g.sy);
+                    gendesign_geom::Shape::bounding_box(&(st.shatai_xf(g, line.baseline).unwrap() * a * (*outline).clone())).y1 - line.baseline
                 })
                 .fold(f64::NEG_INFINITY, f64::max);
             (drawn, ink_depth(line, &[]), ink_depth(line, styles))
@@ -1464,7 +1464,7 @@ mod height_tests {
     fn a_rule_above_an_overset_paragraph_keeps_the_line_above_it() {
         let mut cell = text_cell("xxx\nxxx", 0.0);
         let second = cell.text.text.find('\n').unwrap() + 1;
-        let rule = designcraft_doc::Rule { on: true, weight: 1.0, offset: 12.0, ..Default::default() };
+        let rule = gendesign_doc::Rule { on: true, weight: 1.0, offset: 12.0, ..Default::default() };
         cell.text.format_paras(second..cell.text.len(), |p| p.para.rule_above = Some(rule.clone()));
         let layout = measure(&cell, 92.0);
         let ft = &layout.text.frames[0];
@@ -1494,7 +1494,7 @@ mod height_tests {
         let plain = text_cell("xxx\nxxx", 0.0);
         let mut ruled = plain.clone();
         let second = ruled.text.text.find('\n').unwrap() + 1;
-        let rule = designcraft_doc::Rule { on: true, weight: 1.0, offset: 12.0, ..Default::default() };
+        let rule = gendesign_doc::Rule { on: true, weight: 1.0, offset: 12.0, ..Default::default() };
         ruled.text.format_paras(second..ruled.text.len(), |p| p.para.rule_above = Some(rule.clone()));
         let layout = measure(&ruled, 92.0);
         let ft = &layout.text.frames[0];
@@ -1658,7 +1658,7 @@ mod height_tests {
     #[test]
     fn earlier_lowered_line_controls_height_and_cannot_be_skipped_on_overset() {
         let mut cell = text_cell("gyp\njqp", 8.5);
-        cell.text.format_chars(0..cell.text.len(), |f| f.over.leading = Some(designcraft_doc::Leading::Points(6.0)));
+        cell.text.format_chars(0..cell.text.len(), |f| f.over.leading = Some(gendesign_doc::Leading::Points(6.0)));
         cell.text.format_chars(0..3, |f| f.over.baseline_shift = Some(-30.0));
         let layout = measure(&cell, 92.0);
         let lines = &layout.text.frames[0].lines;
@@ -1872,10 +1872,10 @@ mod height_tests {
     #[test]
     fn header_and_footer_only_table_never_overflows_the_frame() {
         let mut table = Table::new(81, 2, 1, 0, 0, 100.0);
-        table.rows[0].kind = designcraft_doc::RowKind::Header;
+        table.rows[0].kind = gendesign_doc::RowKind::Header;
         table.rows[0].mode = RowHeightMode::Exactly;
         table.rows[0].height = 70.0;
-        table.rows[1].kind = designcraft_doc::RowKind::Footer;
+        table.rows[1].kind = gendesign_doc::RowKind::Footer;
         table.rows[1].mode = RowHeightMode::Exactly;
         table.rows[1].height = 50.0;
 

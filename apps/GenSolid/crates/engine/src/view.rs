@@ -3,30 +3,30 @@
 //! content.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::sync::Arc;
 
 use cad_values::{Plane, Vec2, Vec3};
-use solidcraft_color::{AnalysisColors, KernelKindColors};
-use solidcraft_geom::Aabb3;
-use solidcraft_sketch::{CurveKind, Sketch};
-use solidcraft_viewport::{AnalysisMode, Camera, Rgb, Scene, SceneAnalysis, SceneLine, SceneMesh};
+use gensolid_color::{AnalysisColors, KernelKindColors};
+use gensolid_geom::Aabb3;
+use gensolid_sketch::{CurveKind, Sketch};
+use gensolid_viewport::{AnalysisMode, Camera, Rgb, Scene, SceneAnalysis, SceneLine, SceneMesh};
 
 /// The grid's spacing and reach for a view, shared with the other apps that draw a grid.
-pub use solidcraft_viewport::grid::{grid_ext, grid_step};
+pub use gensolid_viewport::grid::{grid_ext, grid_step};
 
-pub use solidcraft_viewport::MAX_SECTION_PLANES;
+pub use gensolid_viewport::MAX_SECTION_PLANES;
 
 use crate::{EngineError, Result, SectionPlane, Sel, Session};
 
 /// The automatic build plate for the visible model in one build direction.
 pub(crate) struct OverhangPlate {
-    world: std::sync::Weak<solidcraft_doc::ModelState>,
+    world: std::sync::Weak<gensolid_doc::ModelState>,
     direction: Vec3,
     hidden_bodies: Vec<String>,
     hidden_occurrences: Vec<Vec<u64>>,
     hidden_folders: Vec<String>,
-    opacity: Arc<solidcraft_doc::display_opacity::DisplayOpacity>,
+    opacity: Arc<gensolid_doc::display_opacity::DisplayOpacity>,
     active_sketch: Option<u64>,
     model_revision: u64,
     level: Option<f64>,
@@ -40,7 +40,7 @@ impl Session {
         Some(AnalysisMode::Overhang { direction, angle, plate_level: self.overhang_plate_level(direction) })
     }
 
-    pub(crate) fn overhang_body_visible(&self, b: &solidcraft_doc::ModelBody) -> bool {
+    pub(crate) fn overhang_body_visible(&self, b: &gensolid_doc::ModelBody) -> bool {
         self.body_visible(&b.name) && self.display_opacity(&b.name) > 0.0 && (b.body.is_mesh() || b.body.face_count() > 0)
     }
 
@@ -83,7 +83,7 @@ impl Session {
 }
 
 /// The lowest point of the supplied bodies along a unit build direction.
-pub(crate) fn overhang_plate_for_bodies<'a>(bodies: impl Iterator<Item = &'a solidcraft_kernel::Body>, direction: Vec3) -> Option<f64> {
+pub(crate) fn overhang_plate_for_bodies<'a>(bodies: impl Iterator<Item = &'a gensolid_kernel::Body>, direction: Vec3) -> Option<f64> {
     let axis = (direction.x, direction.y, direction.z);
     let onto_z = match axis {
         (1.0 | -1.0, 0.0, 0.0) | (0.0, 1.0 | -1.0, 0.0) | (0.0, 0.0, 1.0 | -1.0) => None,
@@ -97,7 +97,7 @@ pub(crate) fn overhang_plate_for_bodies<'a>(bodies: impl Iterator<Item = &'a sol
     let mut level = f64::INFINITY;
     for body in bodies {
         let low = if let Some(onto_z) = onto_z {
-            solidcraft_kernel::transform_matrix(body, onto_z).ok()?.exact_bounds().ok()?.min.z
+            gensolid_kernel::transform_matrix(body, onto_z).ok()?.exact_bounds().ok()?.min.z
         } else {
             let bounds = body.exact_bounds().ok()?;
             match axis {
@@ -116,7 +116,7 @@ pub(crate) fn overhang_plate_for_bodies<'a>(bodies: impl Iterator<Item = &'a sol
 
 /// Colours (shared with the GPU viewport).
 pub mod colors {
-    use solidcraft_viewport::Rgb;
+    use gensolid_viewport::Rgb;
     pub const BODY: Rgb = Rgb(176, 186, 198);
     pub const BODY_SELECTED: Rgb = Rgb(110, 170, 235);
     pub const EDGE: Rgb = Rgb(40, 44, 52);
@@ -146,11 +146,11 @@ pub mod colors {
     pub const BG_TOP: Rgb = Rgb(240, 243, 247);
     pub const BG_BOTTOM: Rgb = Rgb(203, 210, 221);
     /// What the section cap is tinted toward.
-    pub const SECTION_CAP: Rgb = solidcraft_viewport::SECTION_CAP;
+    pub const SECTION_CAP: Rgb = gensolid_viewport::SECTION_CAP;
 }
 
 /// The colours a headless scene is drawn in. [`Palette::DEFAULT`] is [`colors`], the light
-/// theme's look, which `solidcraft-cli snapshot`, MCP screenshots and thumbnails keep; the app
+/// theme's look, which `gensolid-cli snapshot`, MCP screenshots and thumbnails keep; the app
 /// passes its theme's for `ui.render` and its CPU viewport, so they match the window. Only these
 /// defaults change: a body's appearance and a face's own look are the design's, drawn as they are.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -212,13 +212,13 @@ impl Palette {
         sketch_group: colors::SKETCH_GROUP,
         axes: [colors::AXIS_X, colors::AXIS_Y, colors::AXIS_Z],
         cap: colors::SECTION_CAP,
-        hatch: solidcraft_viewport::SECTION_HATCH,
+        hatch: gensolid_viewport::SECTION_HATCH,
         isocurve: colors::ISOCURVE,
         analysis: AnalysisColors::DEFAULT,
         kernel_kinds: KernelKindColors::DEFAULT,
     };
 
-    /// Built-in dark theme viewport palette (matching `solidcraft_theme`'s dark viewport tokens).
+    /// Built-in dark theme viewport palette (matching `gensolid_theme`'s dark viewport tokens).
     pub const DARK: Palette = Palette {
         background: (Rgb(46, 52, 64), Rgb(46, 52, 64)),
         background_middle: None,
@@ -242,14 +242,14 @@ impl Default for Palette {
 /// Each face of `body` the Surface Types view colours, with its kind's colour: every face but the
 /// kinds drawn in the body's own colour (a plane).
 pub fn surface_types_face_colors(
-    body: &solidcraft_kernel::Body,
+    body: &gensolid_kernel::Body,
     colors: &KernelKindColors,
-) -> Vec<(u32, Rgb, Option<solidcraft_viewport::surface::OpaqueSurface>)> {
-    solidcraft_kernel::face_kinds(body)
+) -> Vec<(u32, Rgb, Option<gensolid_viewport::surface::OpaqueSurface>)> {
+    gensolid_kernel::face_kinds(body)
         .into_iter()
         .enumerate()
         .filter_map(|(f, kind)| {
-            let at = solidcraft_kernel::FaceKind::ALL.iter().position(|k| *k == kind)?;
+            let at = gensolid_kernel::FaceKind::ALL.iter().position(|k| *k == kind)?;
             let [r, g, b] = colors.of(at)?;
             Some((u32::try_from(f).ok()?, Rgb(r, g, b), None))
         })
@@ -259,9 +259,9 @@ pub fn surface_types_face_colors(
 /// Pre-warms the display meshes of unmeshed visible bodies in parallel so framing a large assembly
 /// does not tessellate serially on one thread. Rigid placements of one definition share one lazy
 /// source mesh, so each definition is warmed once.
-fn warm_mesh_in_place(bodies: &[&solidcraft_doc::ModelBody]) {
+fn warm_mesh_in_place(bodies: &[&gensolid_doc::ModelBody]) {
     let mut seen = std::collections::HashSet::new();
-    let cold: Vec<&solidcraft_doc::ModelBody> = bodies
+    let cold: Vec<&gensolid_doc::ModelBody> = bodies
         .iter()
         .copied()
         .filter(|b| {
@@ -271,7 +271,7 @@ fn warm_mesh_in_place(bodies: &[&solidcraft_doc::ModelBody]) {
         })
         .collect();
     if cold.len() > 1 {
-        solidcraft_kernel::map_on_threads(&cold, 16, |&b| {
+        gensolid_kernel::map_on_threads(&cold, 16, |&b| {
             let _ = b.mesh_in_place();
         });
     }
@@ -280,23 +280,23 @@ fn warm_mesh_in_place(bodies: &[&solidcraft_doc::ModelBody]) {
 /// Pre-warms the placed display meshes of unmeshed visible bodies in parallel before building a
 /// headless scene: unique definitions first (avoiding `OnceLock` contention across shared
 /// placements), then each body's placed mesh.
-fn warm_visible_meshes(bodies: &[&solidcraft_doc::ModelBody]) {
-    let cold: Vec<&solidcraft_doc::ModelBody> = bodies.iter().copied().filter(|b| b.cached_mesh().is_none()).collect();
+fn warm_visible_meshes(bodies: &[&gensolid_doc::ModelBody]) {
+    let cold: Vec<&gensolid_doc::ModelBody> = bodies.iter().copied().filter(|b| b.cached_mesh().is_none()).collect();
     if cold.len() <= 1 {
         return;
     }
     let mut seen = std::collections::HashSet::new();
-    let defs: Vec<&solidcraft_doc::ModelBody> = cold
+    let defs: Vec<&gensolid_doc::ModelBody> = cold
         .iter()
         .copied()
         .filter(|b| seen.insert(b.placed_definition().unwrap_or_else(|| Arc::as_ptr(&b.display_identity()) as *const () as usize)))
         .collect();
     if defs.len() > 1 {
-        solidcraft_kernel::map_on_threads(&defs, 16, |&b| {
+        gensolid_kernel::map_on_threads(&defs, 16, |&b| {
             let _ = b.mesh_in_place();
         });
     }
-    solidcraft_kernel::map_on_threads(&cold, 16, |&b| {
+    gensolid_kernel::map_on_threads(&cold, 16, |&b| {
         let _ = b.mesh();
     });
 }
@@ -320,21 +320,21 @@ pub fn product_bounds(s: &Session) -> Result<Aabb3> {
 pub const POINT_CLOUDS_FOLDER: &str = "c0/point_clouds";
 
 /// The point clouds drawn now: shown, in a shown folder.
-pub fn shown_point_clouds(s: &Session) -> impl Iterator<Item = &solidcraft_doc::point_cloud::PointCloud> {
+pub fn shown_point_clouds(s: &Session) -> impl Iterator<Item = &gensolid_doc::point_cloud::PointCloud> {
     let folder = !s.folder_hidden(POINT_CLOUDS_FOLDER);
     s.doc.point_clouds.iter().filter(move |c| folder && c.visible)
 }
 
 /// [`bounds`] without meshing anything: a body not meshed yet counts with its outline
-/// ([`solidcraft_kernel::Body::outline_bounds`]), which a face curving out past all of its edges
+/// ([`gensolid_kernel::Body::outline_bounds`]), which a face curving out past all of its edges
 /// can exceed. Frames a design whose bodies are still being meshed.
 pub fn unmeshed_bounds(s: &Session) -> Result<Aabb3> {
     bounds_by(s, false, |body| body.cached_mesh().map(|m| m.bounds()).unwrap_or_else(|| body.outline_bounds()), true)
 }
 
-fn bounds_by(s: &Session, warm: bool, of: impl Fn(&solidcraft_doc::ModelBody) -> Aabb3, routes: bool) -> Result<Aabb3> {
+fn bounds_by(s: &Session, warm: bool, of: impl Fn(&gensolid_doc::ModelBody) -> Aabb3, routes: bool) -> Result<Aabb3> {
     let st = s.world_state()?;
-    let visible: Vec<&solidcraft_doc::ModelBody> = st.bodies.iter().filter(|x| s.body_visible(&x.name)).collect();
+    let visible: Vec<&gensolid_doc::ModelBody> = st.bodies.iter().filter(|x| s.body_visible(&x.name)).collect();
     if warm {
         warm_mesh_in_place(&visible);
     }
@@ -363,7 +363,7 @@ fn bounds_by(s: &Session, warm: bool, of: impl Fn(&solidcraft_doc::ModelBody) ->
 }
 
 /// World bounds of a sketch's visible geometry, shared by Home/Fit and scratch previews.
-pub fn sketch_bounds(ss: &solidcraft_doc::SolvedSketch) -> Aabb3 {
+pub fn sketch_bounds(ss: &gensolid_doc::SolvedSketch) -> Aabb3 {
     let mut b = Aabb3::EMPTY;
     // All four corners: on a tilted plane two opposite ones don't span the rectangle.
     if let Some((lo, hi)) = ss.sketch.bounds() {
@@ -880,7 +880,7 @@ pub fn sketch_lines_with_sampler(
 }
 
 /// [`sketch_lines_with_sampler`] for a sketch given a colour of its own (#18115), `own`, which
-/// the caller reads from the design ([`solidcraft_doc::Document::sketch_color`]): the model's
+/// the caller reads from the design ([`gensolid_doc::Document::sketch_color`]): the model's
 /// solved copy may still hold an older one, as a colour rebuilds nothing.
 pub fn sketch_lines_in_own_color(
     sk: &Sketch,
@@ -969,7 +969,7 @@ fn sketch_lines_in(
         }
     }
     // 3D curves are in world coordinates already.
-    let hidden_link = |w: &solidcraft_sketch::Wire| w.link.as_deref().and_then(|l| sk.link(l)).is_some_and(|l| l.hidden);
+    let hidden_link = |w: &gensolid_sketch::Wire| w.link.as_deref().and_then(|l| sk.link(l)).is_some_and(|l| l.hidden);
     for w in sk.wires.iter().filter(|w| w.ink_diameter.is_none() && (!w.fit.is_empty() || !sk.view.hide_projected) && !hidden_link(w)) {
         // Curves drawn in a 3D sketch look like the sketch's own; included ones are references.
         let col = if w.fit.is_empty() {
@@ -1091,7 +1091,7 @@ impl<'a> SketchPointVisibility<'a> {
             .links
             .iter()
             .filter(|l| seen.insert(l.id.as_str()))
-            .filter(|l| l.kind == solidcraft_sketch::LinkKind::Text)
+            .filter(|l| l.kind == gensolid_sketch::LinkKind::Text)
             .map(|l| l.id.as_str())
             .collect();
         // Points of hidden links are not shown or picked either.
@@ -1105,7 +1105,7 @@ impl<'a> SketchPointVisibility<'a> {
         // A projected (linked) control point spline is fixed to its source and its control points
         // lie off the curve and cannot be moved, so they only cluttered it: it shows as the curve
         // and its two ends.
-        let projected = |c: &&solidcraft_sketch::Curve| c.link.is_some() && matches!(c.kind, CurveKind::Spline { control: true, .. });
+        let projected = |c: &&gensolid_sketch::Curve| c.link.is_some() && matches!(c.kind, CurveKind::Spline { control: true, .. });
         for curve in sk.curves.iter().filter(|c| outputs.contains(c.id.as_str()) || projected(c)) {
             let ends = curve.kind.ends();
             let interior = curve.kind.point_ids().into_iter().filter(|i| ends.is_none_or(|(a, b)| *i != a && *i != b));
@@ -1144,7 +1144,7 @@ impl<'a> SketchPointVisibility<'a> {
         Self { hidden }
     }
 
-    pub fn takes(&self, point: &solidcraft_sketch::SPoint) -> bool {
+    pub fn takes(&self, point: &gensolid_sketch::SPoint) -> bool {
         !self.hidden.contains(point.id.as_str())
     }
 }
@@ -1270,7 +1270,7 @@ pub fn scene_with_thread_markings(
 pub struct TrackedOccurrence {
     pub slot: u32,
     pub path: Vec<u64>,
-    pub inv_base: solidcraft_doc::Mat,
+    pub inv_base: gensolid_doc::Mat,
 }
 
 /// [`scene_with_palette_and_guides`] that also assigns a GPU motion-table slot (`1..`) to each
@@ -1392,7 +1392,7 @@ fn build_scene(
     // Where the section cuts each closed solid body, by its mesh in `sc.meshes`: their hatches.
     let mut cuts: Vec<(usize, u64, Vec<(Vec3, Vec3)>)> = Vec::new();
     // A body at 0% display opacity (`browser.opacity`) is not drawn, so it is not meshed for it.
-    let body_paths = track_motions.then(|| solidcraft_doc::world_body_paths(&s.doc, &s.model.state()));
+    let body_paths = track_motions.then(|| gensolid_doc::world_body_paths(&s.doc, &s.model.state()));
     let mut tracked_ok = track_motions
         && section.is_empty()
         && s.analysis.is_none()
@@ -1400,9 +1400,9 @@ fn build_scene(
         && body_paths.as_ref().is_some_and(|bp| bp.len() == st.bodies.len());
     let mut slot_by_path: std::collections::HashMap<Vec<u64>, u32> = std::collections::HashMap::new();
     let mut tracked: Vec<TrackedOccurrence> = Vec::new();
-    let visible_with_idx: Vec<(usize, &solidcraft_doc::ModelBody)> =
+    let visible_with_idx: Vec<(usize, &gensolid_doc::ModelBody)> =
         st.bodies.iter().enumerate().filter(|(_, b)| s.body_visible(&b.name) && s.display_opacity(&b.name) > 0.0).collect();
-    let visible: Vec<&solidcraft_doc::ModelBody> = visible_with_idx.iter().map(|(_, b)| *b).collect();
+    let visible: Vec<&gensolid_doc::ModelBody> = visible_with_idx.iter().map(|(_, b)| *b).collect();
     warm_visible_meshes(&visible);
     for (body_idx, body) in visible_with_idx {
         let motion_slot = if tracked_ok
@@ -1414,7 +1414,7 @@ fn build_scene(
             } else {
                 // Motion table supports slots 1..65535 (`MAX_MOTIONS == 65536`).
                 let next = u32::try_from(tracked.len() + 1).ok().filter(|&n| n < 65_536);
-                let inv_base = s.occurrence_placement(path).ok().and_then(|o| solidcraft_doc::mat_inverse(&o.world));
+                let inv_base = s.occurrence_placement(path).ok().and_then(|o| gensolid_doc::mat_inverse(&o.world));
                 match (next, inv_base) {
                     (Some(slot), Some(inv_base)) => {
                         slot_by_path.insert(path.clone(), slot);
@@ -1462,7 +1462,7 @@ fn build_scene(
                 // A face with a look of its own takes that look's finish; a see-through one is
                 // drawn as glass, without one.
                 let surface = l.opaque_surface().map_err(|e| EngineError::Other(e.to_string()))?;
-                let surface = if l.opacity * f64::from(shown) >= f64::from(solidcraft_viewport::SEE_THROUGH) { surface } else { None };
+                let surface = if l.opacity * f64::from(shown) >= f64::from(gensolid_viewport::SEE_THROUGH) { surface } else { None };
                 out.push((f as u32, Rgb(l.color[0], l.color[1], l.color[2]), surface));
             }
             all_faces_opaque = Some(opaque);
@@ -1478,9 +1478,9 @@ fn build_scene(
             None
         } else {
             let look = s.doc.model_body_look(body).map(|l| l.opaque_surface()).transpose().map_err(|e| EngineError::Other(e.to_string()))?;
-            if opacity * shown >= solidcraft_viewport::SEE_THROUGH { look.flatten() } else { None }
+            if opacity * shown >= gensolid_viewport::SEE_THROUGH { look.flatten() } else { None }
         };
-        let cut_solid = !section.is_empty() && body.is_closed() && opacity * shown >= solidcraft_viewport::SEE_THROUGH;
+        let cut_solid = !section.is_empty() && body.is_closed() && opacity * shown >= gensolid_viewport::SEE_THROUGH;
         sc.meshes.push(SceneMesh {
             mesh: Arc::clone(&mesh),
             color,
@@ -1501,7 +1501,7 @@ fn build_scene(
         let at = sc.meshes.len() - 1;
         if cosmetic_threads
             && thread_budget.available()
-            && shown >= solidcraft_viewport::SEE_THROUGH
+            && shown >= gensolid_viewport::SEE_THROUGH
             && s.doc.model_body_opacity(body) >= 0.999
             && all_faces_opaque.unwrap_or_else(|| s.doc.face_colors(body).iter().all(|(_, l)| l.opacity >= 0.999))
         {
@@ -1527,21 +1527,21 @@ fn build_scene(
             }
         }
         if cut_solid && !segments.is_empty() {
-            cuts.push((at, solidcraft_viewport::hatch::seed(&body.name), segments));
+            cuts.push((at, gensolid_viewport::hatch::seed(&body.name), segments));
         }
     }
     // Parts are told apart on the first plane: a cut by another plane is seen along it there.
     if let Some(n) = section.first().map(|c| c.normal) {
-        let parts: Vec<solidcraft_viewport::hatch::CutPart> =
-            cuts.iter().map(|(_, seed, segments)| solidcraft_viewport::hatch::CutPart { seed: *seed, segments }).collect();
-        for ((at, _, _), hatch) in cuts.iter().zip(solidcraft_viewport::hatch::hatches(&parts, n)) {
+        let parts: Vec<gensolid_viewport::hatch::CutPart> =
+            cuts.iter().map(|(_, seed, segments)| gensolid_viewport::hatch::CutPart { seed: *seed, segments }).collect();
+        for ((at, _, _), hatch) in cuts.iter().zip(gensolid_viewport::hatch::hatches(&parts, n)) {
             if let Some(m) = sc.meshes.get_mut(*at) {
                 m.hatch = hatch;
             }
         }
     }
     // Isocurve Analysis: the isoparametric curves of each face it shows, on the faces.
-    for line in s.isocurve_lines(solidcraft_doc::display_quality::current()).iter().flat_map(|lines| lines.iter()) {
+    for line in s.isocurve_lines(gensolid_doc::display_quality::current()).iter().flat_map(|lines| lines.iter()) {
         tracked_ok = false;
         sc.lines.push(SceneLine { points: line.points.clone(), color: p.isocurve, alpha: 1.0, width: 1.4, on_top: false, motion_slot: 0 });
     }
@@ -1584,7 +1584,7 @@ fn build_scene(
 /// nudged a hair to the kept side (so the clip leaves them drawn), and running so that
 /// `(b - a) × n` points into the body. A vertex on the plane counts as kept, so a plane lying on
 /// a face the body is behind cuts nothing.
-pub fn section_segments(m: &solidcraft_geom::Mesh, o: Vec3, n: Vec3) -> Vec<(Vec3, Vec3)> {
+pub fn section_segments(m: &gensolid_geom::Mesh, o: Vec3, n: Vec3) -> Vec<(Vec3, Vec3)> {
     let (eps, tol) = (section_nudge(m), section_tol(m));
     let mut out = Vec::new();
     for t in &m.triangles {
@@ -1703,17 +1703,17 @@ fn overlap(a: &[(f64, f64)], b: &[(f64, f64)]) -> Vec<(f64, f64)> {
 }
 
 /// How far [`section_segments`] nudges the cut of `m` to the kept side.
-pub fn section_nudge(m: &solidcraft_geom::Mesh) -> f64 {
+pub fn section_nudge(m: &gensolid_geom::Mesh) -> f64 {
     1e-4 * (1.0 + m.bounds().diagonal())
 }
 
 /// How far beyond the plane a vertex must lie for [`section_segments`] to count it hidden.
-fn section_tol(m: &solidcraft_geom::Mesh) -> f64 {
+fn section_tol(m: &gensolid_geom::Mesh) -> f64 {
     1e-9 * (1.0 + m.bounds().diagonal())
 }
 
 /// The segment where the plane through `o` with normal `n` crosses triangle `t`, if it does.
-fn cut_triangle(m: &solidcraft_geom::Mesh, t: &[u32; 3], o: Vec3, n: Vec3, eps: f64, tol: f64, out: &mut Vec<(Vec3, Vec3)>) {
+fn cut_triangle(m: &gensolid_geom::Mesh, t: &[u32; 3], o: Vec3, n: Vec3, eps: f64, tol: f64, out: &mut Vec<(Vec3, Vec3)>) {
     let Some(p) = m.tri(t) else { return };
     let d = p.map(|q| n.dot(q - o) - tol);
     let mut pts = Vec::with_capacity(2);
@@ -1753,7 +1753,7 @@ const SECTION_CELL_WIDTHS: f64 = 4.0;
 const SECTION_GRID: usize = 1 << 22;
 
 impl SectionIndex {
-    pub fn new(m: &solidcraft_geom::Mesh) -> SectionIndex {
+    pub fn new(m: &gensolid_geom::Mesh) -> SectionIndex {
         let finite_tri = |t: &[u32; 3]| m.tri(t).filter(|p| p.iter().all(|q| q.is_finite()));
         let mut always = Vec::new();
         let mut centres = Aabb3::EMPTY;
@@ -1846,7 +1846,7 @@ impl SectionIndex {
 
     /// [`section_segments`] of `m` (the mesh this index was made from) at the plane through
     /// `o` with normal `n`; nothing for a plane that is not finite.
-    pub fn segments(&self, m: &solidcraft_geom::Mesh, o: Vec3, n: Vec3) -> Vec<(Vec3, Vec3)> {
+    pub fn segments(&self, m: &gensolid_geom::Mesh, o: Vec3, n: Vec3) -> Vec<(Vec3, Vec3)> {
         if !(o.is_finite() && n.is_finite()) {
             return Vec::new();
         }
@@ -1885,7 +1885,7 @@ pub fn sketch_shown(s: &Session, id: u64) -> bool {
     sketch_shown_in(s, id, None)
 }
 
-/// Is a component sketch drawn at another placement of its component ([`solidcraft_doc::SketchCopy`])?
+/// Is a component sketch drawn at another placement of its component ([`gensolid_doc::SketchCopy`])?
 /// As [`sketch_shown`] says for the placement it is drawn at, with that placement's own eye and
 /// Sketches folder in place of those of the drawn one.
 pub fn sketch_shown_at(s: &Session, id: u64, path: &[u64]) -> bool {
@@ -1909,7 +1909,7 @@ fn sketch_shown_in(s: &Session, id: u64, path: Option<&[u64]>) -> bool {
         .marker
         .and_then(|position| position.checked_sub(1))
         .and_then(|index| s.doc.features.get(index))
-        .is_some_and(|f| f.id == id && matches!(f.kind, solidcraft_doc::FeatureKind::Sketch { .. }))
+        .is_some_and(|f| f.id == id && matches!(f.kind, gensolid_doc::FeatureKind::Sketch { .. }))
     {
         return true;
     }
@@ -1938,13 +1938,13 @@ pub fn sketch_consumed(s: &Session, id: u64) -> bool {
 /// place (`Arc::make_mut`) moves it to an allocation of its own, so a set is never asked about
 /// a design it was not read from.
 pub(crate) struct ConsumedSketches {
-    doc: std::sync::Weak<solidcraft_doc::Document>,
+    doc: std::sync::Weak<gensolid_doc::Document>,
     ids: std::collections::HashSet<u64>,
 }
 
 /// The sketches the features of a design use (see [`sketch_consumed`]), once per use.
-fn consumed_sketches(doc: &solidcraft_doc::Document) -> impl Iterator<Item = u64> + '_ {
-    use solidcraft_doc::{FeatureKind, SketchPoints};
+fn consumed_sketches(doc: &gensolid_doc::Document) -> impl Iterator<Item = u64> + '_ {
+    use gensolid_doc::{FeatureKind, SketchPoints};
     sketch_work::add(doc.features.len() as u64);
     doc.features.iter().filter_map(|f| match &f.kind {
         FeatureKind::Extrude { sketch, .. }
@@ -1995,7 +1995,7 @@ pub fn home_camera(s: &Session) -> Result<Camera> {
     let mut c = Camera { frame: s.doc.view_frame, ..Camera::default() };
     let b = bounds(s)?;
     if !b.is_empty() {
-        c.fit(&solidcraft_render::view_bounds(&b));
+        c.fit(&gensolid_render::view_bounds(&b));
     } else {
         c.distance = 150.0;
     }
@@ -2007,7 +2007,7 @@ pub fn construction_planes(s: &Session) -> Vec<(u64, String, Plane)> {
     constructs(s)
         .into_iter()
         .filter_map(|(id, name, g)| match g {
-            solidcraft_doc::construct::ConstructGeom::Plane(p) => Some((id, name, p)),
+            gensolid_doc::construct::ConstructGeom::Plane(p) => Some((id, name, p)),
             _ => None,
         })
         .collect()
@@ -2026,7 +2026,7 @@ pub fn construction_plane_faces(s: &Session) -> Vec<(String, String, Vec<usize>)
         .iter()
         .filter(|f| !f.suppressed && f.component == 0)
         .filter_map(|f| {
-            let solidcraft_doc::FeatureKind::ConstructionPlane { plane } = &f.kind else { return None };
+            let gensolid_doc::FeatureKind::ConstructionPlane { plane } = &f.kind else { return None };
             let anchor = plane_face_anchor(&s.doc, plane, 0).filter(|a| a.path.is_empty())?;
             let body = st.body(&anchor.target.body)?;
             let (faces, _) = s.doc.anchored_face_indices(&st, body, &anchor.target).ok()?;
@@ -2038,18 +2038,18 @@ pub fn construction_plane_faces(s: &Session) -> Vec<(String, String, Vec<usize>)
 /// The face anchor a plane's definition reaches: its own, its base's (offset, turned, flipped,
 /// moved through a point) or, through a construction plane it is built on, that plane's.
 fn plane_face_anchor<'a>(
-    doc: &'a solidcraft_doc::Document,
-    plane: &'a solidcraft_doc::PlaneRef,
+    doc: &'a gensolid_doc::Document,
+    plane: &'a gensolid_doc::PlaneRef,
     depth: usize,
-) -> Option<&'a solidcraft_doc::FaceAnchor> {
-    use solidcraft_doc::PlaneRef;
+) -> Option<&'a gensolid_doc::FaceAnchor> {
+    use gensolid_doc::PlaneRef;
     match plane {
         PlaneRef::Face { anchor, .. } => anchor.as_deref(),
         PlaneRef::Offset { base, .. } | PlaneRef::ThroughPoint { base, .. } | PlaneRef::AtAngle { base, .. } | PlaneRef::Flipped { base, .. } => {
             plane_face_anchor(doc, base, depth + 1)
         }
         PlaneRef::Construction { feature, .. } if depth < 32 => match &doc.feature(feature.0)?.kind {
-            solidcraft_doc::FeatureKind::ConstructionPlane { plane } => plane_face_anchor(doc, plane, depth + 1),
+            gensolid_doc::FeatureKind::ConstructionPlane { plane } => plane_face_anchor(doc, plane, depth + 1),
             _ => None,
         },
         _ => None,
@@ -2058,12 +2058,12 @@ fn plane_face_anchor<'a>(
 
 /// Parse a typed axis reference for the primitive Coil marker as the command reads it.
 /// Numeric directions leave the marker at the Coil base.
-pub fn coil_axis_reference(s: &Session, axis: &serde_json::Value) -> Option<solidcraft_doc::AxisRef> {
+pub fn coil_axis_reference(s: &Session, axis: &serde_json::Value) -> Option<gensolid_doc::AxisRef> {
     if crate::cmd::axis_dir_form(axis).is_ok() {
         return None;
     }
     if let Some(geo) = crate::cmd::coil_placed_edge(s, Some(axis), "solid.coil").ok()? {
-        return Some(solidcraft_doc::AxisRef::Model { geo });
+        return Some(gensolid_doc::AxisRef::Model { geo });
     }
     crate::cmd::axis_param(s, 0, &serde_json::json!({ "axis": axis }), "solid.coil").ok()
 }
@@ -2073,7 +2073,7 @@ pub fn construction_axes(s: &Session) -> Vec<(u64, String, Vec3, Vec3)> {
     constructs(s)
         .into_iter()
         .filter_map(|(id, name, g)| match g {
-            solidcraft_doc::construct::ConstructGeom::Axis { origin, dir } => Some((id, name, origin, dir)),
+            gensolid_doc::construct::ConstructGeom::Axis { origin, dir } => Some((id, name, origin, dir)),
             _ => None,
         })
         .collect()
@@ -2084,15 +2084,15 @@ pub fn construction_points(s: &Session) -> Vec<(u64, String, Vec3)> {
     constructs(s)
         .into_iter()
         .filter_map(|(id, name, g)| match g {
-            solidcraft_doc::construct::ConstructGeom::Point(p) => Some((id, name, p)),
+            gensolid_doc::construct::ConstructGeom::Point(p) => Some((id, name, p)),
             _ => None,
         })
         .collect()
 }
 
 /// Construction geometry of unsuppressed features, shown where its component is placed.
-fn constructs(s: &Session) -> Vec<(u64, String, solidcraft_doc::construct::ConstructGeom)> {
-    use solidcraft_doc::construct::ConstructGeom;
+fn constructs(s: &Session) -> Vec<(u64, String, gensolid_doc::construct::ConstructGeom)> {
+    use gensolid_doc::construct::ConstructGeom;
     let st = s.model.state();
     st.construct
         .iter()
@@ -2100,10 +2100,10 @@ fn constructs(s: &Session) -> Vec<(u64, String, solidcraft_doc::construct::Const
             let f = s.doc.feature(c.feature).filter(|f| !f.suppressed)?;
             // With a joint drag's shown frame, so it follows its part while that is dragged.
             let m = s.shown_component_transform(f.component);
-            if solidcraft_doc::is_identity(&m) {
+            if gensolid_doc::is_identity(&m) {
                 return Some((c.feature, c.name.clone(), c.geom.clone()));
             }
-            let (pt, v) = (|p: Vec3| solidcraft_doc::apply_point(&m, p), |d: Vec3| solidcraft_doc::apply_vector(&m, d));
+            let (pt, v) = (|p: Vec3| gensolid_doc::apply_point(&m, p), |d: Vec3| gensolid_doc::apply_vector(&m, d));
             let g = match &c.geom {
                 ConstructGeom::Plane(p) => ConstructGeom::Plane(Plane::new(pt(p.origin), v(p.x), v(p.y)).unwrap_or(*p)),
                 ConstructGeom::Axis { origin, dir } => ConstructGeom::Axis { origin: pt(*origin), dir: v(*dir) },
@@ -2121,7 +2121,7 @@ mod tests {
     use super::*;
 
     /// Headless pictures show appearances as the viewport does: a body's colour and faces with
-    /// looks of their own (the picture itself: `solidcraft-gpu`'s capture tests).
+    /// looks of their own (the picture itself: `gensolid-gpu`'s capture tests).
     #[test]
     fn snapshot_scene_carries_appearances() {
         let mut s = Session::default();
@@ -2247,7 +2247,7 @@ mod tests {
     }
 
     /// A section cuts the headless scene: the clip plane and the cap colour, and the outline
-    /// where the plane cuts each body (the picture: `solidcraft-gpu`'s capture tests).
+    /// where the plane cuts each body (the picture: `gensolid-gpu`'s capture tests).
     #[test]
     fn the_section_cuts_the_scene() {
         let mut s = Session::default();
@@ -2308,27 +2308,27 @@ mod tests {
         assert!(scene(&s, &cam).unwrap().analysis.is_none());
         s.analysis = Some(crate::SurfaceAnalysis::Curvature { radius: 5.0 });
         let a = scene(&s, &cam).unwrap().analysis.unwrap();
-        assert_eq!((a.mode, a.colors), (solidcraft_viewport::AnalysisMode::Curvature { radius: 5.0 }, Palette::DEFAULT.analysis));
+        assert_eq!((a.mode, a.colors), (gensolid_viewport::AnalysisMode::Curvature { radius: 5.0 }, Palette::DEFAULT.analysis));
         assert!(scene(&s, &cam).unwrap().meshes.iter().all(|m| m.values.is_none()));
         // A Thickness analysis gives each body the thicknesses measured at its mesh's positions,
         // negated, which the picture colours by.
         s.execute("inspect.thickness", &json!({"min": 25})).unwrap();
         let sc = scene(&s, &cam).unwrap();
-        assert_eq!(sc.analysis.unwrap().mode, solidcraft_viewport::AnalysisMode::Values { low: -50.0, high: -25.0 });
+        assert_eq!(sc.analysis.unwrap().mode, gensolid_viewport::AnalysisMode::Values { low: -50.0, high: -25.0 });
         let m = &sc.meshes[0];
         let values = m.values.as_ref().expect("thickness values");
         assert_eq!(values.len(), m.mesh.positions.len());
         assert!(values.iter().all(|v| [-20.0, -30.0, -40.0].iter().any(|t| (v - t).abs() < 1e-4)), "{values:?}");
     }
 
-    /// The CPU rasterizer (the last tier of headless pictures, `SOLIDCRAFT_GPU=cpu` or no adapter
+    /// The CPU rasterizer (the last tier of headless pictures, `GENSOLID_GPU=cpu` or no adapter
     /// under `auto`): curved surfaces get a dark silhouette line where they turn away.
     #[test]
     fn cpu_pictures_draw_silhouettes_on_curved_surfaces() {
         let mut s = Session::default();
         s.execute("solid.sphere", &json!({"diameter": 20})).unwrap();
         let cam = home_camera(&s).unwrap();
-        let img = solidcraft_viewport::render(&scene(&s, &cam).unwrap(), &cam, 400, 400);
+        let img = gensolid_viewport::render(&scene(&s, &cam).unwrap(), &cam, 400, 400);
         let dark = img.rgba.chunks(4).filter(|p| p[0] < 70 && p[1] < 70 && p[2] < 75).count();
         assert!(dark > 40, "silhouette pixels: {dark}");
     }
@@ -2339,11 +2339,11 @@ mod tests {
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length": 40, "width": 30, "height": 20})).unwrap();
         let cam = home_camera(&s).unwrap();
-        let whole = solidcraft_viewport::render(&scene(&s, &cam).unwrap(), &cam, 200, 140).rgba;
+        let whole = gensolid_viewport::render(&scene(&s, &cam).unwrap(), &cam, 200, 140).rgba;
         s.execute("inspect.section", &json!({"plane": {"origin": [0, 15, 0], "normal": [0, -1, 0]}})).unwrap();
         let sc = scene(&s, &cam).unwrap();
         assert_eq!(sc.clip.len(), 1);
-        let cut = solidcraft_viewport::render(&sc, &cam, 200, 140).rgba;
+        let cut = gensolid_viewport::render(&sc, &cam, 200, 140).rgba;
         let changed = whole.chunks(4).zip(cut.chunks(4)).filter(|(a, b)| a != b).count();
         assert!(changed > 500, "{changed} pixels changed");
     }
@@ -2359,7 +2359,7 @@ mod tests {
             let mut sc = scene(s, &cam).unwrap();
             // The cap in the cap colour: a part's hatch colour is the one its name picks (#8529).
             sc.part_hatch = None;
-            let img = solidcraft_viewport::render(&sc, &cam, 300, 220);
+            let img = gensolid_viewport::render(&sc, &cam, 300, 220);
             img.rgba.chunks(4).filter(|p| p[0] as i32 - p[2] as i32 > 20).count()
         };
         s.execute("inspect.section", &json!({"plane": {"origin": [0, 15, 0], "normal": [0, -1, 0]}})).unwrap();
@@ -2397,7 +2397,7 @@ mod tests {
                 on_top: false,
                 motion_slot: 0,
             });
-            let img = solidcraft_viewport::render(&sc, &cam, 300, 220);
+            let img = gensolid_viewport::render(&sc, &cam, 300, 220);
             let px = || img.rgba.chunks(4);
             let marker = px().filter(|p| p[0] > 200 && p[1] < 60 && p[2] < 60).count();
             assert_eq!(marker, 0, "fov {fov}: the inside shows through the cut face");
@@ -2418,7 +2418,7 @@ mod tests {
         let mut picture = |hatch: bool| {
             let plane = json!({"origin": [0, 15, 0], "normal": [0, -1, 0]});
             s.execute("inspect.section", &json!({"plane": plane, "hatch": hatch})).unwrap();
-            solidcraft_viewport::render(&scene(&s, &cam).unwrap(), &cam, 300, 220).rgba
+            gensolid_viewport::render(&scene(&s, &cam).unwrap(), &cam, 300, 220).rgba
         };
         // Pixels in the body's exact colour: only a plain cut has them (lit faces are shaded).
         let solid = |img: &[u8]| img.chunks(4).filter(|p| p[..3] == [40, 160, 90]).count();
@@ -2431,7 +2431,7 @@ mod tests {
 
     /// A post standing on a plate, cut through: the post's cut is its own (blue) cap down to the
     /// plate, whichever body came first; the plate's top (the same plane as the post's bottom,
-    /// seen through the cut) does not show through it (the viewport: `solidcraft-gpu`'s depth tests).
+    /// seen through the cut) does not show through it (the viewport: `gensolid-gpu`'s depth tests).
     #[test]
     fn cpu_picture_a_body_standing_on_another_keeps_its_own_cap() {
         let plate = ("solid.box", json!({"length": 80, "width": 50, "height": 10, "body_name": "Plate"}));
@@ -2453,7 +2453,7 @@ mod tests {
                     oblique(&mut cam);
                 }
                 let sc = scene(&s, &cam).unwrap();
-                let img = solidcraft_viewport::render(&sc, &cam, 400, 400);
+                let img = gensolid_viewport::render(&sc, &cam, 400, 400);
                 let vp = cam.view_proj(1.0, sc.radius);
                 let mut wrong = Vec::new();
                 for x in (10..=30).map(f64::from) {
@@ -2514,13 +2514,13 @@ mod tests {
         assert_eq!(sketch_work::take(), s.doc.features.len() as u64, "one walk of the features for 40 questions");
         s.execute("solid.extrude", &json!({"sketch": sketches[1], "distance": 5, "operation": "new"})).unwrap();
         assert_eq!(shown(&s), [false, false, false, true], "an Extrude added uses its sketch");
-        let at = s.doc.features.iter().position(|f| matches!(f.kind, solidcraft_doc::FeatureKind::Extrude { .. })).unwrap();
+        let at = s.doc.features.iter().position(|f| matches!(f.kind, gensolid_doc::FeatureKind::Extrude { .. })).unwrap();
         Arc::make_mut(&mut s.doc).features.remove(at);
         assert_eq!(shown(&s), [true, false, false, true], "a design edited in place is read again");
         // `doc_mut` edits in place (the crash journal follows the document's address, #7502):
         // the set held on the design does not move it.
         let address = Arc::as_ptr(&s.doc);
-        s.doc_mut().features.retain(|f| !matches!(f.kind, solidcraft_doc::FeatureKind::Extrude { .. }));
+        s.doc_mut().features.retain(|f| !matches!(f.kind, gensolid_doc::FeatureKind::Extrude { .. }));
         assert_eq!(Arc::as_ptr(&s.doc), address, "doc_mut still edits in place");
         assert_eq!(shown(&s), [true; 4], "an edit through doc_mut is read again");
     }

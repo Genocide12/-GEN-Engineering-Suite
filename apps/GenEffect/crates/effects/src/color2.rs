@@ -2,10 +2,10 @@
 //! (Auto Levels / Contrast / Color, Equalize), Shadow/Highlight, Selective Color, Color Balance
 //! (HLS), Color Link, Broadcast Colors and the CC toners/offsets/kernel.
 
-use effectcraft_color::{BlendMode, blend_pixel, hsl_to_rgb, luminance, rgb_to_hsl};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::Image;
+use geneffect_color::{BlendMode, blend_pixel, hsl_to_rgb, luminance, rgb_to_hsl};
+use geneffect_keyframe::Value;
+use geneffect_project::ParamUi;
+use geneffect_raster::Image;
 use rayon::prelude::*;
 
 use crate::color_fx::spec;

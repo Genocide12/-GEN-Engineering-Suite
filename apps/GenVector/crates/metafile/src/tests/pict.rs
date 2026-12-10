@@ -3,7 +3,7 @@
 //! JPEG images; and pictures that are cut short, damaged or never end.
 
 use craft_geom::{Point, Rect};
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeKind};
+use genvector_doc::{AppearanceItem, Document, Node, NodeKind};
 
 use crate::import_pict;
 

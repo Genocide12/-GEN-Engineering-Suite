@@ -229,7 +229,7 @@ impl Tool for CutTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use genvector_doc::Selection;
 
     fn drag(t: &mut CutTool, cx: &ToolContext, from: (f64, f64), to: (f64, f64), m: Mods) -> Vec<Action> {
         let mut out = t.pointer(cx, &PointerEvent::new(PointerKind::Down, from.0, from.1));

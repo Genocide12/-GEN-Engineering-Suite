@@ -37,7 +37,7 @@ pub static INTER_MEDIUM: LazyLock<Vec<u8>> = LazyLock::new(|| inflate_font(bundl
 pub static INTER_SEMIBOLD: LazyLock<Vec<u8>> = LazyLock::new(|| inflate_font(bundled_font!("Inter-SemiBold.ttf")));
 pub static JETBRAINS_MONO_REGULAR: LazyLock<Vec<u8>> = LazyLock::new(|| inflate_font(bundled_font!("JetBrainsMono-Regular.ttf")));
 
-/// Fonts shipped with PhotoCraft (OFL; licences in `assets/fonts`).
+/// Fonts shipped with GenPhoto (OFL; licences in `assets/fonts`).
 pub static BUNDLED: [(&str, &LazyLock<Vec<u8>>); 4] = [
     ("Inter-Regular.ttf", &INTER_REGULAR),
     ("Inter-Medium.ttf", &INTER_MEDIUM),
@@ -117,7 +117,7 @@ pub const INDIC_FAMILIES: &[&[&str]] = &[
 /// Windows (Segoe UI Symbol), macOS (Apple Symbols) and Linux (Noto, under the name fontconfig
 /// gives, "Noto Sans Symbols 2", and the "Noto Sans Symbols2" some packages use). They come after
 /// every other candidate, the emoji fonts included, so they only draw what those lack and an emoji
-/// keeps its colour face (#8689, as storytold/figcraft#1163).
+/// keeps its colour face (#8689, as storytold/genfig#1163).
 pub const SYMBOL_FAMILIES: &[&str] = &["Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols2", "Noto Sans Math"];
 /// Broad-coverage and emoji fonts, tried after the CJK script fonts so shared Han characters get
 /// the locale's forms instead of Arial Unicode's.
@@ -682,7 +682,7 @@ impl FontDb {
     /// ("Bahnschrift-LightCondensed"): that face is selected and the instance's axis values are
     /// added to the style's variations, keeping any axis the style sets itself (#8797). Faces are
     /// tried in this order: exact PostScript name, named instance, then style, weight and italic.
-    pub(crate) fn select_named_face(&mut self, style: &mut photocraft_doc::text::CharStyle) {
+    pub(crate) fn select_named_face(&mut self, style: &mut genphoto_doc::text::CharStyle) {
         let family = style.font_family.clone();
         let faces = self.faces(&family);
         let index = style.postscript_name.as_ref().and_then(|ps| faces.iter().position(|f| f.postscript_name.as_ref() == Some(ps)));
@@ -695,7 +695,7 @@ impl FontDb {
         if let Some((_, axes)) = &instance {
             for (axis, value) in axes {
                 if !style.variations.iter().any(|v| &v.axis == axis) {
-                    style.variations.push(photocraft_doc::text::FontVariation { axis: axis.clone(), value: *value });
+                    style.variations.push(genphoto_doc::text::FontVariation { axis: axis.clone(), value: *value });
                 }
             }
         }
@@ -717,7 +717,7 @@ impl FontDb {
             let Some(font) = info.fonts().get(index) else { return };
             let Some(blob) = font.load(Some(&mut self.fcx.source_cache)) else { return };
             let Some(blob) = isolated_face(blob, font.index()) else { return };
-            let alias = format!(".PhotoCraft-face-{}-{index}", info.id().to_u64());
+            let alias = format!(".GenPhoto-face-{}-{index}", info.id().to_u64());
             self.fcx.collection.register_fonts(blob, Some(FontInfoOverride { family_name: Some(&alias), ..Default::default() }));
             self.face_aliases.insert(key, alias.clone());
             alias
@@ -1136,7 +1136,7 @@ mod tests {
     fn a_family_installed_into_the_store_reaches_the_database() {
         use craft_font_catalog::{FontEnv, Os};
         let family = "Zetbrains Test";
-        let dir = std::env::temp_dir().join(format!("photocraft-store-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genphoto-store-test-{}", std::process::id()));
         let store = dir.join("store");
         std::fs::create_dir_all(&store).unwrap();
         let catalog = super::Catalog::new(FontEnv { os: Os::None, font_store: Some(store.clone()), ..FontEnv::default() }).with_font_service(false);

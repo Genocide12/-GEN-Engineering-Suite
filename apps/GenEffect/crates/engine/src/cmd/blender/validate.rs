@@ -1,8 +1,8 @@
 //! Validate solved geometry and its correspondence to the current layer timing.
 
-use effectcraft_project::{Comp, Layer};
-use effectcraft_time::Tick;
-use effectcraft_track::camtrack::{CameraSolve, linalg};
+use geneffect_project::{Comp, Layer};
+use geneffect_time::Tick;
+use geneffect_track::camtrack::{CameraSolve, linalg};
 
 use super::{CMD, MAX_FRAME, MAX_FRAMES, MAX_POINTS, bad, finite};
 use crate::Result;

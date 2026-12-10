@@ -2,9 +2,9 @@
 //! hollow paths, so the two can be told apart (#9188).
 
 use craft_geom::Point;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::{CharStyle, TextObject};
-use vectorcraft_doc::{Appearance, Node, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::text::{CharStyle, TextObject};
+use genvector_doc::{Appearance, Node, NodeKind};
 
 use crate::*;
 
@@ -100,7 +100,7 @@ fn outline_view_fills_live_type_in_groups_clip_groups_and_with_effects() {
     let with_effect = outline_view(|d| {
         let mut t = text(d);
         let mut appearance = (*t.appearance).clone();
-        appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0}), visible: true });
+        appearance.effects.push(genvector_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0}), visible: true });
         t.appearance = appearance.into();
         t
     });
@@ -133,7 +133,7 @@ fn outline_view_fills_live_type_that_its_groups_effect_outlines() {
         let t = text(d);
         let mut g = Node::group(d.alloc_id(), vec![Arc::new(path), Arc::new(t)]);
         let mut appearance = (*g.appearance).clone();
-        appearance.effects.push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 0}), visible: true });
+        appearance.effects.push(genvector_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 0}), visible: true });
         g.appearance = appearance.into();
         g
     });
@@ -150,17 +150,17 @@ fn outline_view_fills_live_type_in_symbols_that_effects_outline() {
     assert!(interior.len() > 50, "the H's stems are wide enough to test: {} pixels", interior.len());
     let instance_of = |d: &mut Document, outer: bool| {
         let t = text(d);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(t) });
+        d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(t) });
         let mut shown = "Word";
         if outer {
             let inner = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Word".into(), xf: Affine::IDENTITY });
             let art = Node::group(d.alloc_id(), vec![Arc::new(inner)]);
-            d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Holder".into(), art: Arc::new(art) });
+            d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Holder".into(), art: Arc::new(art) });
             shown = "Holder";
         }
         let mut n = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: shown.into(), xf: Affine::IDENTITY });
         let mut appearance = (*n.appearance).clone();
-        appearance.effects.push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 0}), visible: true });
+        appearance.effects.push(genvector_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 0}), visible: true });
         n.appearance = appearance.into();
         n
     };
@@ -182,17 +182,17 @@ fn outline_view_leaves_inline_graphics_of_type_with_effects_hollow() {
         let mut d = Document::new(f64::from(SIDE), f64::from(SIDE));
         let black = Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
         let art = Node::path(d.alloc_id(), craft_geom::shapes::rectangle(Rect::new(0.0, -10.0, 10.0, 0.0)), black);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "S".into(), art: Arc::new(art) });
+        d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "S".into(), art: Arc::new(art) });
         let mut t = live_h();
         let style = t.runs[0].style.clone();
-        t.runs.push(vectorcraft_doc::text::TextRun::inline(
-            vectorcraft_doc::text::InlineArt { scale: 0.5, ..vectorcraft_doc::text::InlineArt::new("S") },
+        t.runs.push(genvector_doc::text::TextRun::inline(
+            genvector_doc::text::InlineArt { scale: 0.5, ..genvector_doc::text::InlineArt::new("S") },
             style,
         ));
         let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
         if outline {
             let mut appearance = (*n.appearance).clone();
-            appearance.effects.push(vectorcraft_doc::Effect { id: "blur.gaussian".into(), params: serde_json::json!({"radius": 2}), visible: true });
+            appearance.effects.push(genvector_doc::Effect { id: "blur.gaussian".into(), params: serde_json::json!({"radius": 2}), visible: true });
             n.appearance = appearance.into();
         }
         d.insert(Some(d.layers[0].id), 0, n).unwrap();
@@ -228,7 +228,7 @@ fn outline_view_fills_live_type_in_an_envelope() {
             d.alloc_id(),
             NodeKind::Envelope {
                 content: vec![Arc::new(t), Arc::new(path)],
-                kind: Box::new(vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 0.0, h: 0.0, v: 0.0, horizontal: true, version: 0 }),
+                kind: Box::new(genvector_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 0.0, h: 0.0, v: 0.0, horizontal: true, version: 0 }),
                 fidelity: 50.0,
                 editing: false,
                 options: Default::default(),
@@ -243,9 +243,9 @@ fn outline_view_fills_live_type_in_an_envelope() {
 /// Live vector color glyphs fill their layers while inline graphics stay hollow.
 #[test]
 fn outline_view_fills_live_color_glyphs_without_filling_inlines() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
+    use genvector_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
     let _fonts = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colr_font(false).expect("the synthetic COLR font builds"));
+    genvector_text::FontDb::global().add_font(colr_font(false).expect("the synthetic COLR font builds"));
     let style = CharStyle { font_family: colr_family(false).into(), size: 100.0, ..Default::default() };
     let mut t = TextObject::point(Point::new(20.0, 130.0), &COLOUR_CHAR.to_string(), style.clone());
     let geom = crate::text_geom::text_geom(&t);
@@ -265,7 +265,7 @@ fn outline_view_fills_live_color_glyphs_without_filling_inlines() {
     glyph.apply_affine(t.xf);
     let interior = deep_inside(&glyph);
     assert!(interior.len() > 50, "the color layers have testable interiors");
-    t.runs.push(vectorcraft_doc::text::TextRun::inline(vectorcraft_doc::text::InlineArt::new("S"), style));
+    t.runs.push(genvector_doc::text::TextRun::inline(genvector_doc::text::InlineArt::new("S"), style));
     let mut d = Document::new(f64::from(SIDE), f64::from(SIDE));
     let art = Node::path(
         d.alloc_id(),
@@ -275,7 +275,7 @@ fn outline_view_fills_live_color_glyphs_without_filling_inlines() {
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
     let id = n.id;
     d.insert(Some(d.layers[0].id), 0, n).unwrap();
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "S".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "S".into(), art: Arc::new(art) });
     d.resolve_inline_art();
     let NodeKind::Text(t) = &d.node(id).unwrap().kind else { panic!("live type") };
     let geom = crate::text_geom::text_geom(t);
@@ -297,9 +297,9 @@ fn outline_view_fills_live_color_glyphs_without_filling_inlines() {
 /// A COLRv1 glyph's clip box stays hollow while the layers it clips are filled.
 #[test]
 fn outline_view_leaves_color_glyph_clip_boxes_hollow() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
+    use genvector_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
     let _fonts = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colr_font(true).expect("the synthetic COLR font builds"));
+    genvector_text::FontDb::global().add_font(colr_font(true).expect("the synthetic COLR font builds"));
     let style = CharStyle { font_family: colr_family(true).into(), size: 100.0, ..Default::default() };
     let t = TextObject::point(Point::new(20.0, 130.0), &COLOUR_CHAR.to_string(), style);
     let geom = crate::text_geom::text_geom(&t);
@@ -332,9 +332,9 @@ fn outline_view_leaves_color_glyph_clip_boxes_hollow() {
 /// the layer is filled inside the box and draws nothing outside it.
 #[test]
 fn outline_view_clips_color_glyph_layers_to_their_clip_box() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, COLR_CLIPPED_FAMILY, colr_clipped_font};
+    use genvector_text::test_fonts::{COLOUR_CHAR, COLR_CLIPPED_FAMILY, colr_clipped_font};
     let _fonts = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colr_clipped_font().expect("the synthetic COLR font builds"));
+    genvector_text::FontDb::global().add_font(colr_clipped_font().expect("the synthetic COLR font builds"));
     let style = CharStyle { font_family: COLR_CLIPPED_FAMILY.into(), size: 100.0, ..Default::default() };
     let t = TextObject::point(Point::new(20.0, 130.0), &COLOUR_CHAR.to_string(), style);
     let geom = crate::text_geom::text_geom(&t);
@@ -377,7 +377,7 @@ fn outline_view_leaves_outlined_type_hollow_beside_live_type_with_its_id() {
     for on_instance in [false, true] {
         for (effect, params) in effects.clone() {
             let img = outline_view(|d| {
-                let zero = vectorcraft_doc::NodeId(0);
+                let zero = genvector_doc::NodeId(0);
                 let black = Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
                 let mut outlined = Node::group(zero, vec![Arc::new(Node::path(zero, craft_geom::shapes::rectangle(square), black))]);
                 outlined.extras_mut().type_outlines = true;
@@ -386,9 +386,9 @@ fn outline_view_leaves_outlined_type_hollow_beside_live_type_with_its_id() {
                 let mut instance = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Copy".into(), xf: Affine::IDENTITY });
                 let target = if on_instance { &mut instance } else { &mut art };
                 let mut appearance = (*target.appearance).clone();
-                appearance.effects.push(vectorcraft_doc::Effect { id: effect.into(), params, visible: true });
+                appearance.effects.push(genvector_doc::Effect { id: effect.into(), params, visible: true });
                 target.appearance = appearance.into();
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Copy".into(), art: Arc::new(art) });
+                d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Copy".into(), art: Arc::new(art) });
                 instance
             });
             assert!(interior.iter().all(|&(x, y)| dark(img.pixel(x, y))), "the live type is filled, {effect}, on the instance {on_instance}");
@@ -408,11 +408,11 @@ fn outline_view_keeps_the_random_move_of_live_type_with_outlined_types_id() {
     let _fonts = crate::tests_fontchange::fonts_steady();
     let square = Rect::new(100.0, 10.0, 150.0, 50.0);
     let scene = |d: &mut Document, with_outlined: bool| {
-        let zero = vectorcraft_doc::NodeId(0);
+        let zero = genvector_doc::NodeId(0);
         let mut live = Node::new(zero, NodeKind::Text(Box::new(live_h())));
         let mut appearance = (*live.appearance).clone();
         let moves = serde_json::json!({"random": true, "moveH": 60, "objects": true});
-        appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: moves, visible: true });
+        appearance.effects.push(genvector_doc::Effect { id: "distort.transform".into(), params: moves, visible: true });
         live.appearance = appearance.into();
         let mut members = vec![Arc::new(live)];
         if with_outlined {
@@ -423,9 +423,9 @@ fn outline_view_keeps_the_random_move_of_live_type_with_outlined_types_id() {
         }
         let mut art = Node::group(zero, members);
         let mut appearance = (*art.appearance).clone();
-        appearance.effects.push(vectorcraft_doc::Effect { id: "blur.gaussian".into(), params: serde_json::json!({"radius": 2}), visible: true });
+        appearance.effects.push(genvector_doc::Effect { id: "blur.gaussian".into(), params: serde_json::json!({"radius": 2}), visible: true });
         art.appearance = appearance.into();
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Copy".into(), art: Arc::new(art) });
+        d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Copy".into(), art: Arc::new(art) });
         Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Copy".into(), xf: Affine::IDENTITY })
     };
     let alone = outline_view(|d| scene(d, false));

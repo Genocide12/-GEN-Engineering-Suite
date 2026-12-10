@@ -33,7 +33,7 @@ mod reader;
 mod text;
 mod xref;
 
-use vectorcraft_doc::{Document, Unit};
+use genvector_doc::{Document, Unit};
 
 pub use reader::BINARY_SENTINEL;
 pub use xref::{MAX_XREF_BYTES, MAX_XREF_FILES, MAX_XREF_LOOKUPS, MAX_XREF_NAME, Xref, XrefFile, Xrefs};

@@ -299,7 +299,7 @@ fn issue_478_full_turn_nested_shell_is_a_cavity() {
 /// A dome turned a whole turn about z: a cubic Bezier from the pole on the axis down
 /// to the rim at r 10, a line across the base and one up the axis. With the spline's
 /// pole a hair past the axis (3.4e-11 mm on the far side, as a sketch solver leaves
-/// it; SolidCraft puts the lines' ends on the axis, not a spline's, #17204), well
+/// it; GenSolid puts the lines' ends on the axis, not a spline's, #17204), well
 /// within the B-rep's tolerance, the body is the one built with the pole on the axis:
 /// the surface of revolution's frame faces the profile.
 /// Before, the frame faced the pole's side, half a turn from the profile, and the
@@ -331,7 +331,7 @@ fn issue_17204_dome_pole_a_hair_past_the_axis() {
         ];
         let curves: Vec<Option<&Curve>> = profile.iter().map(Some).collect();
         let (o, z) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0));
-        // with the fixes SolidCraft runs
+        // with the fixes GenSolid runs
         let mut k = Kernel {
             fixes: crate::kernel::UpstreamFixes::all(),
             ..Kernel::default()

@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use egui::{Id, ScrollArea};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::{Session, StackTarget};
+use gentexture_engine::core::LayerId;
+use gentexture_engine::{Session, StackTarget};
 
 pub(crate) type PropertiesSelection = Option<(LayerId, StackTarget)>;
 
@@ -72,7 +72,7 @@ impl PropertiesScroll {
 mod tests {
     use super::*;
     use serde_json::json;
-    use texturecraft_engine::{execute, sample_session};
+    use gentexture_engine::{execute, sample_session};
 
     #[test]
     fn instance_offsets_survive_selection_changes_until_the_source_targets_are_removed() {

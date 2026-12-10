@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use gentexture_geom::glam::Vec3;
 
 /// A covered texel with its UV, world position and normal
 pub(super) struct SurfacePoint {

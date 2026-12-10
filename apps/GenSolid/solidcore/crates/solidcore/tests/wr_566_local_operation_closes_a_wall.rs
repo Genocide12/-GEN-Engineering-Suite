@@ -1,7 +1,7 @@
 //! Regression test for WR-566 (the fork's tangency-labs/smlib ccbf77a): a stepped block
 //! (40 x 30 x 20 with the part x > 20, z > 10 cut away) has its low top moved up 10 onto
 //! the high top's plane, or its high top moved down 10 onto the low top's plane
-//! (SolidCraft's replace face, rig case shell/cov-replace-face-step-onto-the-higher-face).
+//! (GenSolid's replace face, rig case shell/cov-replace-face-step-onto-the-higher-face).
 //! The move closes the step's wall to nothing: its edges along the sides close to points.
 //! With the step walls (WR-530 addendum, always on) `CloseLoopGap` squeezes those edges out (before
 //! ccbf77a it refused them, `SM_ERR_OFFSET_EDGE_VANISHES`), the wall is deleted, and the

@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, CornerRadius, FontId, Id, Response, Sense, Ui, pos2, vec2};
 use serde_json::json;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::shelf_entry::{LIBRARIES, ShelfEntry};
 use crate::theme::Tokens;
@@ -36,7 +36,7 @@ const CATEGORY_PART: usize = 2;
 const FOCUS_FIRST_ROW: &str = "shelf_menu_focus_first_row";
 
 /// The right-click menu on the tile whose response is `response`
-pub(crate) fn show(app: &mut TextureCraftApp, response: &Response, entry: &ShelfEntry) {
+pub(crate) fn show(app: &mut GenTextureApp, response: &Response, entry: &ShelfEntry) {
     // Clicks inside keep the menu open, so the Name field can be typed in; its rows close it themselves
     let mut menu = egui::Popup::context_menu(response).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
     response.ctx.accesskit_node_builder(response.id, |node| node.set_has_popup(egui::accesskit::HasPopup::Menu));
@@ -159,7 +159,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, response: &Response, entry: &Shelf
 }
 
 /// Moves the favorite star and custom preview of `entry`, just renamed to `new_name`, to its new identity
-fn keep_star_and_preview(app: &mut TextureCraftApp, entry: &ShelfEntry, new_name: &str) {
+fn keep_star_and_preview(app: &mut GenTextureApp, entry: &ShelfEntry, new_name: &str) {
     let (kind, old_id) = entry.identity();
     let new_id = match entry {
         ShelfEntry::SavedBrush { .. } => app
@@ -213,7 +213,7 @@ fn row_labels(entry: &ShelfEntry) -> Vec<&'static str> {
 }
 
 /// Set custom preview... picks a picture to show on the tile; Remove custom preview, once one is set, shows the asset's own thumbnail again
-fn custom_preview_rows(app: &mut TextureCraftApp, ui: &mut Ui, width: f32, entry: &ShelfEntry, tokens: &Tokens) {
+fn custom_preview_rows(app: &mut GenTextureApp, ui: &mut Ui, width: f32, entry: &ShelfEntry, tokens: &Tokens) {
     if row(ui, width, tr("Set custom preview..."), true, tokens).clicked() {
         pick_custom_preview(app, entry);
         ui.close();
@@ -229,7 +229,7 @@ fn custom_preview_rows(app: &mut TextureCraftApp, ui: &mut Ui, width: f32, entry
 
 /// Asks for a picture, then shows it on `entry`'s tile
 #[cfg(not(target_arch = "wasm32"))]
-fn pick_custom_preview(app: &mut TextureCraftApp, entry: &ShelfEntry) {
+fn pick_custom_preview(app: &mut GenTextureApp, entry: &ShelfEntry) {
     use crate::file_dialogs::{Bound, FileDialog};
 
     let (kind, id) = entry.identity();
@@ -249,12 +249,12 @@ fn pick_custom_preview(app: &mut TextureCraftApp, entry: &ShelfEntry) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn pick_custom_preview(app: &mut TextureCraftApp, _: &ShelfEntry) {
+fn pick_custom_preview(app: &mut GenTextureApp, _: &ShelfEntry) {
     app.toast(tr("Custom previews need the desktop app"), true);
 }
 
 /// The row that adds the asset to the favorites, or takes a favorite out
-fn favorite_label(app: &TextureCraftApp, entry: &ShelfEntry) -> &'static str {
+fn favorite_label(app: &GenTextureApp, entry: &ShelfEntry) -> &'static str {
     if crate::shelf_favorite::rank(&app.ui.shelf_favorites, entry).is_some() { tr("Remove from favorites") } else { tr("Add to favorites") }
 }
 
@@ -363,7 +363,7 @@ fn show_in_folder_label() -> &'static str {
 }
 
 /// The Show in row: a submenu that opens the folder of the asset's file, greyed for an asset with no file on this computer
-fn show_in(app: &mut TextureCraftApp, ui: &mut Ui, width: f32, entry: &ShelfEntry, tokens: &Tokens) {
+fn show_in(app: &mut GenTextureApp, ui: &mut Ui, width: f32, entry: &ShelfEntry, tokens: &Tokens) {
     let file = match entry {
         ShelfEntry::SavedBrush { name, .. } => app.session.brush_presets.file_for(name),
         ShelfEntry::Image(name) => app.session.doc.project.resource_sources.get(name).map(|source| std::path::PathBuf::from(&source.path)),
@@ -410,14 +410,14 @@ fn show_in(app: &mut TextureCraftApp, ui: &mut Ui, width: f32, entry: &ShelfEntr
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn open_folder(app: &mut TextureCraftApp, folder: &std::path::Path) {
+fn open_folder(app: &mut GenTextureApp, folder: &std::path::Path) {
     if let Err(error) = app.file_dialogs.show_folder(folder) {
         app.toast(crate::i18n::trf("Could not open the folder: {error}", &[("error", &error)]), true);
     }
 }
 
 #[cfg(target_arch = "wasm32")]
-fn open_folder(app: &mut TextureCraftApp, _: &std::path::Path) {
+fn open_folder(app: &mut GenTextureApp, _: &std::path::Path) {
     app.toast(tr("Showing files needs the desktop app"), true);
 }
 
@@ -440,7 +440,7 @@ fn row(ui: &mut Ui, width: f32, label: &str, enabled: bool, tokens: &Tokens) -> 
 
 /// Asks where to save image resource `name`, then writes it there as imported
 #[cfg(not(target_arch = "wasm32"))]
-fn export_image(app: &mut TextureCraftApp, name: &str) {
+fn export_image(app: &mut GenTextureApp, name: &str) {
     use crate::file_dialogs::{Bound, FileDialog};
 
     let extension = std::path::Path::new(name).extension().and_then(|extension| extension.to_str()).unwrap_or_default().to_owned();
@@ -454,15 +454,15 @@ fn export_image(app: &mut TextureCraftApp, name: &str) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn export_image(app: &mut TextureCraftApp, _: &str) {
+fn export_image(app: &mut GenTextureApp, _: &str) {
     app.toast(tr("Exporting resources needs the desktop app"), true);
 }
 
 /// Asks where to save saved brush `name`, then writes it there as a brush preset file
 #[cfg(not(target_arch = "wasm32"))]
-fn export_brush(app: &mut TextureCraftApp, name: &str) {
+fn export_brush(app: &mut GenTextureApp, name: &str) {
     use crate::file_dialogs::{Bound, FileDialog};
-    use texturecraft_engine::brush_preset_cmds::BRUSH_EXT;
+    use gentexture_engine::brush_preset_cmds::BRUSH_EXT;
 
     let name = name.to_owned();
     let dialog = FileDialog::save().filter(tr("Brush preset"), &[BRUSH_EXT]).file_name(format!("{name}.{BRUSH_EXT}"));
@@ -474,6 +474,6 @@ fn export_brush(app: &mut TextureCraftApp, name: &str) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn export_brush(app: &mut TextureCraftApp, _: &str) {
+fn export_brush(app: &mut GenTextureApp, _: &str) {
     app.toast(tr("Exporting resources needs the desktop app"), true);
 }

@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example direction_handles_bench` prints the time
+//! `cargo run --release -p genvector-engine --example direction_handles_bench` prints the time
 //! Select › Object › Direction Handles takes to select every path of documents of 2,000, 10,000 and
 //! 20,000 rectangles, spread over two layers with one group. For each size it times, on the same
 //! paths and anchors, the selection built one path at a time (a clear, then an add per path) and
@@ -17,10 +17,10 @@ use std::time::Instant;
 
 use craft_geom::Rect;
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_doc::{Document, NodeId, Selection};
-use vectorcraft_engine::Session;
-use vectorcraft_testkit::fixtures::DocBuilder;
+use genvector_color::Color;
+use genvector_doc::{Document, NodeId, Selection};
+use genvector_engine::Session;
+use genvector_testkit::fixtures::DocBuilder;
 
 type Items = Vec<(NodeId, BTreeSet<(usize, usize)>)>;
 

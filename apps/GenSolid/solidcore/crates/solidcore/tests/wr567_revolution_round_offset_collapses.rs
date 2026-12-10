@@ -1,5 +1,5 @@
-//! WR-567 (the fork's tangency-labs/smlib@8b2090f, smlib#64; SolidCraft
-//! `shell_of_a_disc_rounded_smaller_than_the_wall`, solidcraft#319): a disc r 15, 5 thick,
+//! WR-567 (the fork's tangency-labs/smlib@8b2090f, smlib#64; GenSolid
+//! `shell_of_a_disc_rounded_smaller_than_the_wall`, gensolid#319): a disc r 15, 5 thick,
 //! one rim rounded r 1.5 and shelled 1.6 or 2 inward, open at one end. The round is a
 //! fillet's surface of revolution of an arc; moved in past its radius it has no offset,
 //! as a torus's, and the floor's and side's offsets meet across it in a circle. Upstream's
@@ -236,7 +236,7 @@ fn wr567_a_circle_generatrix_collapses_at_any_tolerance() {
     }
 }
 
-/// solidcraft#17790's review: a generatrix that is the circle at every one of the arc
+/// gensolid#17790's review: a generatrix that is the circle at every one of the arc
 /// test's nine samples but bulges about 1% of its radius out between two of them is no arc.
 /// The sampled test called it one, so its offset "collapsed" and the face was dropped; the
 /// bound over the whole generatrix finds the bulge, and the offset is not reported collapsed
@@ -285,7 +285,7 @@ fn collapsing_side(k: &Kernel) -> f64 {
     }
 }
 
-/// solidcraft#17907's review: arcs 15 and 16 (the two either side of the middle of the
+/// gensolid#17907's review: arcs 15 and 16 (the two either side of the middle of the
 /// generatrix, where the side is read) bulged by 5e-8 of the radius stay within 1e-7 of the
 /// circle, so the generatrix is proved on it, but their curvature there is off by about
 /// 1e-4 of the circle's. An offset of `r (1 -+ 4e-5)` towards the centre leaves the circle a
@@ -325,7 +325,7 @@ fn wr567_a_near_arc_at_its_radius_follows_the_circle() {
     }
 }
 
-/// solidcraft#17907's second review: as [`wr567_a_near_arc_at_its_radius_follows_the_circle`]
+/// gensolid#17907's second review: as [`wr567_a_near_arc_at_its_radius_follows_the_circle`]
 /// with arc 5 bulged instead, away from the middle of the generatrix where the side is
 /// read. The curvature read there is the circle's, so one sample agreed with the circle
 /// and the collapse was decided from its radius alone: the inward bulge (radius of
@@ -414,7 +414,7 @@ fn profile_radius_range(k: &Kernel, gen: &Curve, t0: f64, t1: f64, n: usize) -> 
     (lo, hi)
 }
 
-/// solidcraft#17907's second review (the reviewer's counterexample) and solidcraft#18018's
+/// gensolid#17907's second review (the reviewer's counterexample) and gensolid#18018's
 /// review: the circle of [`tilted_circle`] turned about Z. Its plane holds no line through
 /// the axis, so the generatrix is not the surface's profile and its radius (1.5) is not
 /// where the offset folds: the profile's radius of curvature runs over a range inside
@@ -474,7 +474,7 @@ fn wr567_a_tilted_circle_follows_its_profile() {
     assert!(s.create_offset_surface(&k, 0.0, 1e-7).unwrap().is_some());
 }
 
-/// solidcraft#18018's review (B1): the circle r 1 about (0.5, 0, 0) in the XZ plane from 90
+/// gensolid#18018's review (B1): the circle r 1 about (0.5, 0, 0) in the XZ plane from 90
 /// to 140 degrees crosses the Z axis at 120 degrees. Turned about Z, the surface's normal
 /// flips there (`N ~ x (-z', 0, x')`) while the generatrix bends the same way, so past the
 /// axis the offset moves away from the centres of curvature: one side read at the middle
@@ -559,7 +559,7 @@ fn wr567_a_generatrix_at_the_tolerance_edge_is_refused() {
     }
 }
 
-/// solidcraft#17907's second review: a circle in a plane square to the axis, turned about
+/// gensolid#17907's second review: a circle in a plane square to the axis, turned about
 /// it, sweeps a flat annulus. Its normal is the axis, so the generatrix does not bend along
 /// it (`N . k = 0`) and no side can be read: the collapse test is refused, and no offset by
 /// twice the radius either way is dropped. Taking `0` as the side `+1` reported one of them
@@ -607,7 +607,7 @@ fn xz_arc(k: &Kernel, cx: f64, from: f64, to: f64) -> Curve {
     )
 }
 
-/// solidcraft#18018's second review (R1): the arc of
+/// gensolid#18018's second review (R1): the arc of
 /// [`wr567_a_generatrix_crossing_the_axis_is_refused`] from 90 degrees to just past the Z
 /// axis (120 degrees and `1e-9` or `1e-6` more: its end `1.5e-11` or `1.5e-8` past the axis, a
 /// pole snapped to the axis with import noise). The part past the axis is within the
@@ -641,7 +641,7 @@ fn wr567_an_arc_ending_past_the_axis_within_the_tolerance_is_decided() {
     }
 }
 
-/// solidcraft#18018's second review (R1): the horn torus, the full circle r 1 about
+/// gensolid#18018's second review (R1): the horn torus, the full circle r 1 about
 /// (1, 0, 0) in the XZ plane turned about Z. It touches the axis at 180 degrees (its tangent
 /// along the axis there) and keeps to one side of it everywhere else, so its normal does not
 /// flip, and every centre of curvature is the circle's centre: the offset by 2 towards the

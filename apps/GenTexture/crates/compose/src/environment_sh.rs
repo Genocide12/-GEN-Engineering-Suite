@@ -2,9 +2,9 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use texturecraft_core::project::DisplaySettings;
-use texturecraft_core::{Channel, DIELECTRIC_REFLECTANCE, finite_unit, mix3};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::project::DisplaySettings;
+use gentexture_core::{Channel, DIELECTRIC_REFLECTANCE, finite_unit, mix3};
+use gentexture_geom::glam::Vec3;
 
 use crate::environment_sky::{VIEWPORT_WIDTH, dir_of, environment_linear, radiance, sh_basis, sh9_averaged};
 use crate::store::{ImageRes, ImageStore};

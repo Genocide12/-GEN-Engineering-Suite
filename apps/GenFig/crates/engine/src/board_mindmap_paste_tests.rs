@@ -8,7 +8,7 @@ use crate::Session;
 use crate::board::{MIND_MAX_PASTED, mind_outline, pasted_topics};
 use crate::board_mindmap_tests::map;
 use crate::board_tests::board;
-use figcraft_doc::NodeId;
+use genfig_doc::NodeId;
 
 fn topics(text: &str) -> Vec<(usize, String)> {
     let (topics, more) = pasted_topics(text).expect("a list");
@@ -225,5 +225,5 @@ fn a_list_nesting_deeper_than_a_map_is_laid_out_is_refused() {
     assert_eq!((s.doc().unwrap().ids().count(), s.undo_depth().0), (count, depth), "nothing added");
     // As siblings of that child they land at depths 1 to 64: the deepest the layout goes.
     s.execute("board.mindMapPaste", &json!({"id": c0, "relation": "sibling", "text": deep(64)})).unwrap();
-    assert_eq!(shape(&s, root).iter().map(|r| r.1).max(), Some(figcraft_doc::MIND_MAX_DEPTH));
+    assert_eq!(shape(&s, root).iter().map(|r| r.1).max(), Some(genfig_doc::MIND_MAX_DEPTH));
 }

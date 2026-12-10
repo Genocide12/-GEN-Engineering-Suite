@@ -57,7 +57,7 @@ if repeat:
     alternate=Path(sys.argv[2])
     for k in ("control","caustic"):
         check_status(alternate, k)
-    for f in ("receiver.solidcraft","control.png","control.exr","caustic.png","caustic.exr"):
+    for f in ("receiver.gensolid","control.png","control.exr","caustic.png","caustic.exr"):
         assert digest(out/f) == digest(alternate/f), f
 print(json.dumps(dict(bitwise_repeat_verified=repeat,output_size=[208,208], identical_exr_and_png_masks=True,
     max_caustic_increment=float(active.max()),linear_hdr=float(b[:,:,:3].max()),

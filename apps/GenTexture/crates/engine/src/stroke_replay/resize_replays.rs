@@ -1,9 +1,9 @@
 use std::sync::{Arc, atomic::Ordering::Relaxed};
 
-use texturecraft_bake::Progress;
-use texturecraft_compose::{PaintTarget, PixelStore};
-use texturecraft_core::Channel;
-use texturecraft_geom::UvGBuffer;
+use gentexture_bake::Progress;
+use gentexture_compose::{PaintTarget, PixelStore};
+use gentexture_core::Channel;
+use gentexture_geom::UvGBuffer;
 
 use crate::{EngineError, Result};
 

@@ -12,7 +12,7 @@ use craft_update::updater::{Action, Status, Updater};
 
 pub(crate) struct Runtime {
     /// Whether this launch may touch the suite updater at all: Nightly is installed, updated and
-    /// removed by ArtCraft Launcher, so the check, its dialogs, the restart helper and the menu
+    /// removed by GenArt Launcher, so the check, its dialogs, the restart helper and the menu
     /// entry are all inert there (a Nightly user must never be handed a stable release).
     stable_services: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -223,16 +223,16 @@ mod tests {
         assert!(!shows_result(&Status::Idle, false));
     }
 
-    /// Nightly is installed and updated by ArtCraft Launcher alone, so its launch never asks the
+    /// Nightly is installed and updated by GenArt Launcher alone, so its launch never asks the
     /// feed, never opens an update window and never starts a restart helper: a Nightly user cannot
     /// be handed a stable release. A Stable launch of the same app still checks, so the gate is
     /// what stops it.
     #[test]
     fn a_nightly_launch_never_checks_for_or_offers_a_release() {
         use std::sync::atomic::{AtomicUsize, Ordering};
-        let dir = std::env::temp_dir().join(format!("soundcraft-update-nightly-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-update-nightly-{}", std::process::id()));
         let asked = Arc::new(AtomicUsize::new(0));
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         app.set_update_services_for_test(false);
         let counted = asked.clone();
         app.updates_rt.updater = Updater::new(&crate::UPDATE_APP, "0.20.1")
@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(app.updates_rt.updater.status(), &Status::Idle);
 
         // The same frames on a Stable launch do reach the feed, so the assertions above are the gate.
-        let mut stable = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut stable = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         let counted = asked.clone();
         stable.updates_rt.updater = Updater::new(&crate::UPDATE_APP, "0.20.1")
             .with_source(Arc::new(move || {
@@ -283,11 +283,11 @@ mod tests {
     /// The first start after an update says so in the result dialog, which stays until the user closes it.
     #[test]
     fn the_first_start_after_an_update_reports_it_until_closed() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-update-result-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-update-result-{}", std::process::id()));
         let paths = Paths::under(&dir);
         std::fs::create_dir_all(&paths.data).unwrap();
         std::fs::write(paths.data.join("self-update-done.txt"), "v0.2.0").unwrap();
-        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
         app.updates_rt.updater =
             Updater::new(&crate::UPDATE_APP, "0.2.0").with_source(Arc::new(|| Ok(None))).with_pins_path(dir.join("pins.json")).with_paths(paths);
         app.set_startup_update_check(true);

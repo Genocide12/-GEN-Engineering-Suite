@@ -434,8 +434,8 @@ pub(super) fn sync_instance_from(doc: &mut Document, inst: NodeId, before: Optio
         for (i, e, value, owned) in capped {
             let Some(n) = doc.node_mut(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
             match n.effects.get_mut(e).map(|fx| &mut fx.kind) {
-                Some(figcraft_doc::EffectKind::Glass(g)) => g.frost = value,
-                Some(figcraft_doc::EffectKind::Shader(s)) => s.scale = value,
+                Some(genfig_doc::EffectKind::Glass(g)) => g.frost = value,
+                Some(genfig_doc::EffectKind::Shader(s)) => s.scale = value,
                 _ => {}
             }
         }
@@ -501,11 +501,11 @@ fn capped_frost(doc: &Document, inst: NodeId, k: f64) -> Vec<(NodeId, usize, f64
         let Some(n) = doc.node(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
         for (e, fx) in n.effects.iter().enumerate() {
             match &fx.kind {
-                figcraft_doc::EffectKind::Glass(g) if g.sanitized().frost * k > figcraft_doc::Glass::MAX_FROST * (1.0 + 1e-9) => {
+                genfig_doc::EffectKind::Glass(g) if g.sanitized().frost * k > genfig_doc::Glass::MAX_FROST * (1.0 + 1e-9) => {
                     out.push((i, e, g.frost, owned));
                 }
-                figcraft_doc::EffectKind::Shader(s) => {
-                    let (lo, hi) = figcraft_doc::Shader::SCALE_RANGE;
+                genfig_doc::EffectKind::Shader(s) => {
+                    let (lo, hi) = genfig_doc::Shader::SCALE_RANGE;
                     let v = s.sanitized().scale * k;
                     if v < lo * (1.0 - 1e-9) || v > hi * (1.0 + 1e-9) {
                         out.push((i, e, s.scale, owned));

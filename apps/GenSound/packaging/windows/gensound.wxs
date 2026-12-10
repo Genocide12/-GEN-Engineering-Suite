@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="GenSound" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="EE53D3E5-D0AE-40F9-808D-9417FDEBF61A" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="GenSound digital audio workstation" Manufacturer="Learning Machines LLC" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of GenSound is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="GenSoundIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="GenSoundIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/soundcraft" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/soundcraft" />
+    <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="CraftSuiteFolder" Name="GenArt">
+        <Directory Id="INSTALLFOLDER" Name="GenSound" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="GenSound" Level="1">
+      <ComponentGroupRef Id="GenSoundFiles" />
+    </Feature>
+  <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="GenSoundFiles" Directory="INSTALLFOLDER">
+      <Component Id="GenSoundNotice">
+        <File Id="GenSoundNoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
+      </Component>
+      <Component Id="GenSoundApp" Guid="091136D7-205E-41A8-9D27-5E231F7CBBD4">
+        <File Id="GenSoundExe" Source="$(var.BinDir)\gensound.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="GenSound" Description="GenSound digital audio workstation" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="GenSoundIcon.ico" IconIndex="0" />
+        </File>
+
+        <!-- .scraft: GenSound's own session format; GenSound is its default app. -->
+        <ProgId Id="GenSound.Session" Description="GenSound Session" Icon="GenSoundExe" IconIndex="0">
+          <Extension Id="scraft" ContentType="application/x-gensound-session">
+            <Verb Id="open" Command="Open" TargetFile="GenSoundExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- Audio and MIDI files: offered under "Open with" (imported into a session), never forced
+             as the default. -->
+        <ProgId Id="GenSound.Audio" Description="Audio File" Icon="GenSoundExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\GenSound.Audio\shell\open\command" Value="&quot;[#GenSoundExe]&quot; &quot;%1&quot;" Type="string" />
+        <ProgId Id="GenSound.Midi" Description="MIDI File" Icon="GenSoundExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\GenSound.Midi\shell\open\command" Value="&quot;[#GenSoundExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.wav\OpenWithProgids" Name="GenSound.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.aif\OpenWithProgids" Name="GenSound.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.aiff\OpenWithProgids" Name="GenSound.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.flac\OpenWithProgids" Name="GenSound.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mp3\OpenWithProgids" Name="GenSound.Audio" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mid\OpenWithProgids" Name="GenSound.Midi" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.midi\OpenWithProgids" Name="GenSound.Midi" Value="" Type="string" />
+
+        <!-- "Open with" app list and the Run dialog (Win+R "gensound"). -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe" Name="FriendlyAppName" Value="GenSound" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\shell\open\command" Value="&quot;[#GenSoundExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".scraft" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".mid" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\gensound.exe\SupportedTypes" Name=".midi" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\gensound.exe" Value="[#GenSoundExe]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\GenSound" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="GenSoundCli" Guid="4552049A-C2F0-4AB0-BAE6-A62C3348F4B4">
+        <File Id="GenSoundCliExe" Source="$(var.BinDir)\gensound-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

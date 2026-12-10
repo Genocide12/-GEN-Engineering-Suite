@@ -9,9 +9,9 @@ use craft::ui::buttons::Button;
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::Row;
 use egui::Ui;
-use vectorcraft_doc::{Document, GraphKind, MAX_GRAPH_SERIES, NodeId};
+use genvector_doc::{Document, GraphKind, MAX_GRAPH_SERIES, NodeId};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The Graph section's optional buttons for the selection.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,7 +24,7 @@ pub(crate) struct Shown {
 
 /// What the Graph section shows for the selection; `None` unless everything selected is one graph
 /// or lies inside the same graph.
-pub(crate) fn shown(app: &VectorcraftApp) -> Option<Shown> {
+pub(crate) fn shown(app: &GenVectorApp) -> Option<Shown> {
     let st = app.session.active()?;
     let doc = &st.doc;
     let mut graph = None;
@@ -76,7 +76,7 @@ fn series_of(doc: &Document, graph: NodeId, id: NodeId) -> Option<usize> {
 }
 
 /// The Graph section for the selection; nothing without a graph.
-pub(crate) fn section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn section(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(s) = shown(app) else { return };
     super::section(tl!("Graph")).show(ui, |ui, _| {
         Row::new().wrap(true).show(ui, |ui, _| {

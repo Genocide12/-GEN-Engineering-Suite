@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::layers_drag_tests::Ui;
-use figcraft_engine::Session;
+use genfig_engine::Session;
 
 fn image_layer(session: &mut Session, filters: ImageFilters) -> NodeId {
     image_layer_at(session, filters, 0.0)

@@ -1,7 +1,7 @@
 //! Stickers' pictures: every part reads as path data and lies on its sticker's backing, and a
 //! sticker is found by its id or its name.
 
-use figcraft_geom::{BezPath, Rect, Shape};
+use genfig_geom::{BezPath, Rect, Shape};
 
 use crate::{STICKER_SIZE, Sticker};
 

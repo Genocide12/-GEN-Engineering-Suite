@@ -316,7 +316,7 @@ pub struct FilletCorner {
     /// is looked for across the cliff's tangent seam as well. Set only on the second pass's corner
     /// at V, where the concave chain meets the cliff.
     pub roll_over: bool,
-    /// Not the fork's (tangency-labs/solidcraft#21940): a Join whose side seam on this face ends
+    /// Not the fork's (tangency-labs/gensolid#21940): a Join whose side seam on this face ends
     /// inside the band the round takes off (`join::seams_short_of_rails`): the rails never cross
     /// the seam, so the section's foot on this face keeps its name in the face's natural domain,
     /// and the blend's rail ends on it are not renamed to the trim curve's side of the seam.

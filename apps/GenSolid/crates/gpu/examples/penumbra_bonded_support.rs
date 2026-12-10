@@ -1,6 +1,6 @@
 //! Native Wavefront geometry-only proof for a retained glass support patch.
-use solidcraft_gpu::wavefront::{BondHit, certify_bonded_support, probe_bonded_native_hits};
-use solidcraft_render::job::CancelToken;
+use gensolid_gpu::wavefront::{BondHit, certify_bonded_support, probe_bonded_native_hits};
+use gensolid_render::job::CancelToken;
 use std::{error::Error, fs, path::Path};
 
 type Face = [[f64; 3]; 3];

@@ -1,4 +1,4 @@
-use texturecraft_engine::core::{BakeSyncGroup, BakedMap};
+use gentexture_engine::core::{BakeSyncGroup, BakedMap};
 
 /// What a texture set picker does with the sets chosen in it
 #[derive(Clone, Copy, Debug, PartialEq)]

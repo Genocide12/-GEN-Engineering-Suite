@@ -5,8 +5,8 @@ use super::{CommandSpec, always, bad, command_specs, i64_or, str_param, track_pa
 use super::more_util::{set_text, store_value, text, text_value, toggle_flag, values_with_prefix};
 use crate::{Engine, EngineError, Result, cmd};
 use serde_json::{Value, json};
-use soundcraft_model::{BusId, ChannelFormat, ClipContent, OutputPath, Route, Session, SourceId, TrackId, TrackKind};
-use soundcraft_time::Timecode;
+use gensound_model::{BusId, ChannelFormat, ClipContent, OutputPath, Route, Session, SourceId, TrackId, TrackKind};
+use gensound_time::Timecode;
 use std::path::Path;
 
 macro_rules! option {
@@ -154,7 +154,7 @@ fn prepare_dpe(e: &mut Engine, p: &Value) -> Result<Value> {
     if end <= 0 {
         return Err(bad(id, "there is no audio to prepare"));
     }
-    let r = soundcraft_time::Range::new(0, end);
+    let r = gensound_time::Range::new(0, end);
     if tracks.iter().any(|&t| crate::edit::holds_locked(e.session(), t, crate::io::bounded_to_track(e.session(), t, r))) {
         return Err(bad(id, crate::edit::LOCKED_IN_RANGE));
     }
@@ -380,7 +380,7 @@ fn current_timecode(e: &mut Engine, p: &Value) -> Result<Value> {
     let s = e.session_mut();
     let at = s.edit.selection.start.max(0);
     let abs = tc.to_samples(s.frame_rate, s.sample_rate);
-    s.timecode_start = abs.saturating_sub(at).clamp(-soundcraft_time::MAX_POSITION, soundcraft_time::MAX_POSITION);
+    s.timecode_start = abs.saturating_sub(at).clamp(-gensound_time::MAX_POSITION, gensound_time::MAX_POSITION);
     Ok(json!({"timecode_start": s.timecode_start, "at": at}))
 }
 
@@ -397,7 +397,7 @@ fn current_feet_frames(e: &mut Engine, p: &Value) -> Result<Value> {
     let at = s.edit.selection.start.max(0);
     let frames_at = s.frame_rate.frames_at(at, s.sample_rate);
     let start = ft * 16 + fr - frames_at;
-    s.edit.values.insert(soundcraft_model::FEET_FRAMES_START.into(), start as f64);
+    s.edit.values.insert(gensound_model::FEET_FRAMES_START.into(), start as f64);
     Ok(json!({"feet_frames_start": start}))
 }
 
@@ -488,7 +488,7 @@ fn import_session_data(e: &mut Engine, p: &Value) -> Result<Value> {
     crate::no_input::upgrade_legacy_inputs(&mut other);
     let names: Option<Vec<String>> =
         p.get("tracks").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect());
-    let picked: Vec<soundcraft_model::Track> = match &names {
+    let picked: Vec<gensound_model::Track> = match &names {
         Some(ns) => {
             let mut v = Vec::new();
             for n in ns {
@@ -559,7 +559,7 @@ fn import_session_data(e: &mut Engine, p: &Value) -> Result<Value> {
                     let scheme = other.auto_names.get(&k)?;
                     Some(*names.entry(k).or_insert_with(|| {
                         let (key, id) = (s.alloc(), crate::new_scheme_id(s));
-                        s.auto_names.insert(key, soundcraft_model::AutoName { id, ..scheme.clone() });
+                        s.auto_names.insert(key, gensound_model::AutoName { id, ..scheme.clone() });
                         key
                     }))
                 });
@@ -637,13 +637,13 @@ mod tests {
         e.execute("edit.select", &json!({"start": 48_000})).unwrap();
         e.execute("setup.current_timecode", &json!({"timecode": "01:00:00:00"})).unwrap();
         let s = e.session();
-        let shown = s.format_position(48_000, soundcraft_time::TimeFormat::Timecode);
+        let shown = s.format_position(48_000, gensound_time::TimeFormat::Timecode);
         assert_eq!(shown, "01:00:00:00");
     }
 
     #[test]
     fn current_timecode_out_of_range_is_clamped() {
-        use soundcraft_time::MAX_POSITION;
+        use gensound_time::MAX_POSITION;
         for tc in ["-9223372036854775807:00:00:00", "9999999:00:00:00"] {
             let mut e = Engine::default();
             e.execute("edit.select", &json!({"start": 48_000})).unwrap();

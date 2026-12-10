@@ -1,7 +1,7 @@
 //! The Eyedropper in 32-bit documents (#11754): the reference application puts the pixel's stored
 //! linear-light value into the swatch as it is, so red 220,30,30 converted from 8 bit picks
 //! 182,3,3 and grey 115 picks 44, while 8 and 16 bit pick the colour unchanged.
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::{ToolEvent, tool_event};
 use crate::state::Tool;
 use serde_json::json;
@@ -10,14 +10,14 @@ const RED: [f32; 3] = [220. / 255., 30. / 255., 30. / 255.];
 const GREY: [f32; 3] = [115. / 255.; 3];
 
 /// An 8-bit RGB document with red on the left, grey on the right, converted to `depth` bits.
-fn chart(depth: u32) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn chart(depth: u32) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width":16,"height":8,"mode":"rgb","depth":8,"background":"white"})).unwrap();
     app.session
         .edit("chart", |doc, _| {
             let surface = doc.layers[0].surface_mut().unwrap();
-            surface.fill_rect(photocraft_geom::Rect::new(0, 0, 8, 8), &[RED[0], RED[1], RED[2], 1.]);
-            surface.fill_rect(photocraft_geom::Rect::new(8, 0, 16, 8), &[GREY[0], GREY[1], GREY[2], 1.]);
+            surface.fill_rect(genphoto_geom::Rect::new(0, 0, 8, 8), &[RED[0], RED[1], RED[2], 1.]);
+            surface.fill_rect(genphoto_geom::Rect::new(8, 0, 16, 8), &[GREY[0], GREY[1], GREY[2], 1.]);
             Ok(())
         })
         .unwrap();
@@ -29,7 +29,7 @@ fn chart(depth: u32) -> Box<PhotocraftApp> {
     app
 }
 
-fn click(app: &mut PhotocraftApp, x: f64, mods: egui::Modifiers) {
+fn click(app: &mut GenPhotoApp, x: f64, mods: egui::Modifiers) {
     tool_event(app, ToolEvent::Down { x, y: 3., pressure: 1. }, mods);
     tool_event(app, ToolEvent::Up { x, y: 3. }, mods);
 }

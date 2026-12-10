@@ -20,7 +20,7 @@ mod width;
 use std::sync::Arc;
 
 use craft_geom::{Homography, Point};
-use vectorcraft_doc::{Node, NodeKind};
+use genvector_doc::{Node, NodeKind};
 
 use crate::Tool;
 
@@ -122,7 +122,7 @@ fn warp_node(n: &mut Node, f: &dyn Fn(Point) -> Point, h: Option<&Homography>) {
     n.appearance.warp_gradients(&|p| affine_near(f, p, eps));
 }
 
-pub use vectorcraft_doc::live::affine_near;
+pub use genvector_doc::live::affine_near;
 
 /// Every anchor and handle position in `n` (for meshes and bounds).
 pub fn collect_points(n: &Node, out: &mut Vec<Point>) {
@@ -162,8 +162,8 @@ pub(crate) fn ellipse_path(c: Point, rx: f64, ry: f64, angle_deg: f64) -> craft_
 mod tests {
     use super::*;
     use craft_geom::{Affine, PathData, Rect, shapes};
-    use vectorcraft_color::{Gradient, GradientPaint, Paint};
-    use vectorcraft_doc::Appearance;
+    use genvector_color::{Gradient, GradientPaint, Paint};
+    use genvector_doc::Appearance;
 
     #[test]
     fn create_covers_all_distort_tools() {
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn warp_node_maps_all_points_and_drops_live_shape() {
-        let mut n = Node::path(vectorcraft_doc::NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
+        let mut n = Node::path(genvector_doc::NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
         warp_node_with(&mut n, &|p| Point::new(p.x * 2.0, p.y + 1.0));
         let b = n.geometric_bounds().unwrap();
         assert_eq!((b.x0, b.y0, b.x1, b.y1), (0.0, 1.0, 20.0, 11.0));
@@ -201,7 +201,7 @@ mod tests {
     fn warp_pins_and_maps_gradients_once() {
         let grad = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
         let mut n =
-            Node::path(vectorcraft_doc::NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(grad, Paint::None, 0.0));
+            Node::path(genvector_doc::NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(grad, Paint::None, 0.0));
         warp_node_with(&mut n, &|p| Point::new(p.x * 2.0, p.y + 1.0));
         let Paint::Gradient(g) = n.appearance.fill_paint() else { panic!() };
         let geom = g.geom.expect("pinned before the warp");

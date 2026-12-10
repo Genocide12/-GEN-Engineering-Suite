@@ -19,21 +19,21 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
                             ui_kit::dropdown_menu(
                                 ui,
                                 "pref_language",
-                                &if app.preferences.language == solidcraft_ui_text::SYSTEM {
+                                &if app.preferences.language == gensolid_ui_text::SYSTEM {
                                     tr!(app, "prefs.language_system").to_owned()
                                 } else {
-                                    solidcraft_ui_text::Locale::for_language(&app.preferences.language).display_name().into_owned()
+                                    gensolid_ui_text::Locale::for_language(&app.preferences.language).display_name().into_owned()
                                 },
                                 |ui| {
                                     if ui_kit::list_picker(
                                         ui,
-                                        solidcraft_ui_text::SYSTEM,
+                                        gensolid_ui_text::SYSTEM,
                                         tr!(app, "prefs.language_system"),
-                                        app.preferences.language == solidcraft_ui_text::SYSTEM,
+                                        app.preferences.language == gensolid_ui_text::SYSTEM,
                                     )
                                     .clicked()
                                     {
-                                        app.preferences.language = solidcraft_ui_text::SYSTEM.into();
+                                        app.preferences.language = gensolid_ui_text::SYSTEM.into();
                                     }
                                     for locale in crate::i18n::LOCALES {
                                         if ui_kit::list_picker(ui, locale.id, &locale.display_name(), app.preferences.language == locale.id).clicked()
@@ -55,7 +55,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
                     let choice = ui_kit::dropdown_menu(ui, "pref_startup", &selected, |ui| {
                         for (home, key) in [(true, "ui.home"), (false, "ui.new_design")] {
                             let response =
-                                ui_kit::list_picker(ui, key, solidcraft_ui_text::tr_by_id(key), app.preferences.show_home_on_startup == home);
+                                ui_kit::list_picker(ui, key, gensolid_ui_text::tr_by_id(key), app.preferences.show_home_on_startup == home);
                             crate::scenario::publish_rect(if home { "prefs:startup_home" } else { "prefs:startup_design" }, response.rect);
                             if response.clicked() {
                                 app.preferences.show_home_on_startup = home;
@@ -73,7 +73,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
             let reopen = crate::policy::row(ui, locked, |ui| {
                 ui_kit::checkbox(
                     ui,
-                    tr!(app, "Reopen the designs that were open when SolidCraft was last closed"),
+                    tr!(app, "Reopen the designs that were open when GenSolid was last closed"),
                     &mut app.preferences.reopen_designs,
                 )
             });
@@ -95,7 +95,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
             }
             setting::save_prompt_one_at_a_time(app, ui).on_hover_text(tr!(app, "prefs.save_prompt_one_at_a_time_help"));
             ui_kit::settings_form(ui, labels, |ui| {
-                let shown = ui_kit::settings_row_help(ui, tr!(app, "ui.autosave_every"), solidcraft_ui_text::tr_label("0 turns it off"), |ui| {
+                let shown = ui_kit::settings_row_help(ui, tr!(app, "ui.autosave_every"), gensolid_ui_text::tr_label("0 turns it off"), |ui| {
                     let number = ui_kit::settings_number(ui, &mut app.autosave_minutes, 0.0..=120.0, 0.5);
                     number.widget_info(|| {
                         let mut info = egui::WidgetInfo::drag_value(ui.is_enabled(), app.autosave_minutes);
@@ -251,7 +251,7 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
 /// Preferences › General › Largest file to open (#4086): the STEP/import and design file limits,
 /// in MB. The browser keeps its limits, so there it is a note instead.
 fn file_size_rows(app: &mut SolveApp, ui: &mut egui::Ui, labels: f32) {
-    use solidcraft_engine::io::limits;
+    use gensolid_engine::io::limits;
     if !limits::ADJUSTABLE {
         ui.horizontal(|ui| {
             ui_kit::text(ui, tr!(app, "prefs.max_file_size"), ui_kit::Text::Inline);

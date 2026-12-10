@@ -335,7 +335,7 @@
   "shells": 2,
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#24294"
+   "tangency-labs/gensolid#24294"
   ],
   "vertices": 24,
   "volume_mm3": 31714.3363,
@@ -373,7 +373,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#24294"
+  "tangency-labs/gensolid#24294"
  ],
  "traced_ops": [
   "extrude",
@@ -384,7 +384,7 @@
   "blend_dropping"
  ],
  "ungraded": [
-  "continuity: SolidCraft computes it"
+  "continuity: GenSolid computes it"
  ],
  "what": "an R2 round on the four upright edges of a 16 x 12 x 10 pocket in a 40 x 40 x 21 block, cut down from a plane at z = 20, so 1 mm of material covers it and the pocket is an enclosed cavity (the round sits on the body's inner shell)",
  "why_not": []

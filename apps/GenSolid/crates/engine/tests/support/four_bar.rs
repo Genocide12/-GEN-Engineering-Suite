@@ -1,8 +1,8 @@
 //! Public-safe 10/40/20/42 mm linkage, matching the reported one-degree-of-freedom sketch.
 use serde_json::json;
-use solidcraft_engine::Session;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::Vec2;
+use gensolid_engine::Session;
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::Vec2;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 

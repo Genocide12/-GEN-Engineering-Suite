@@ -1,8 +1,8 @@
 //! A frame that doesn't clip its content strokes under its children, so a child laid over its edge
 //! covers the border (#2931); a clipping frame strokes over them.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeKind, StrokeAlign};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, NodeKind, StrokeAlign};
 
 use crate::{Pixmap, View, render_nodes_into};
 

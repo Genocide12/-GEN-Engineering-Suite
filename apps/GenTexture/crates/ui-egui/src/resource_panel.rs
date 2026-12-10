@@ -1,6 +1,6 @@
 //! What the generator and pattern panels share: the attribute rows' key width, note size, the resolution factor's label, the output size readout and a random seed
 
-use texturecraft_engine::core::{OutputResolution, TextureSet};
+use gentexture_engine::core::{OutputResolution, TextureSet};
 
 use crate::i18n::tr;
 
@@ -42,7 +42,7 @@ pub(crate) fn random_seed(current: u32) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::ResolutionMode;
+    use gentexture_engine::core::ResolutionMode;
 
     use super::*;
 

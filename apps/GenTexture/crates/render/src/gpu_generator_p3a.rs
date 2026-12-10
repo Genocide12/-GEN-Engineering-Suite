@@ -15,8 +15,8 @@
 //! input: the Position or World Normal input, or a Grayscale Conversion slot that is no image.
 
 use bytemuck::Zeroable;
-use texturecraft_core::{BakedMap, ChannelKind, Generator, GeneratorGrayscale, GeneratorKind, KindControls, Projection, Sampling, Source};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::{BakedMap, ChannelKind, Generator, GeneratorGrayscale, GeneratorKind, KindControls, Projection, Sampling, Source};
+use gentexture_geom::glam::Vec3;
 
 use super::{ImageUse, Operation, ProceduralInputs, TilePatterns, bind_tile_source, generator_p1, generator_stage, source_operation};
 
@@ -138,15 +138,15 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use texturecraft_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
-    use texturecraft_core::{
+    use gentexture_compose::{BakedMaps, ImageRes, ImageStore, PixelStore};
+    use gentexture_core::{
         AxisBlend, AxisLayer, BakedMap, BlendMode, Channel, DistanceParameters, Effect, EffectKind, Fill, Generator, GeneratorGrayscale, GeneratorKind,
         GrayscaleConversionParameters, KindControls, Layer, LayerId, LayerKind, LightParameters, LinearGradientParameters, Mask, MaskBackground,
         OutputResolution, Procedural, ProceduralKind, Project, SectionParameters, Source, TextureSet, WearParameters,
     };
-    use texturecraft_geom::glam::Vec3;
-    use texturecraft_geom::{Mesh, primitives};
-    use texturecraft_texel::TILE;
+    use gentexture_geom::glam::Vec3;
+    use gentexture_geom::{Mesh, primitives};
+    use gentexture_texel::TILE;
 
     use crate::gpu_composite::oracle::{OracleCase, Tolerance, assert_matches_cpu, headless};
     use crate::headless::Headless;
@@ -399,7 +399,7 @@ mod tests {
     /// mask preview is compared in the coverage case: a blurred mask's preview differs today)
     #[test]
     fn inputs_larger_than_the_device_composite_in_bands() {
-        use texturecraft_core::Filter;
+        use gentexture_core::Filter;
 
         use crate::gpu_composite::{BANDED_UPLOADS, CompositeRegion, UPLOAD_WAITS};
 

@@ -3,14 +3,14 @@
 
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_engine::Session;
+use genvector_tools::{PointerEvent, PointerKind};
 
 use super::synthetic::key_frame;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// One app frame pressing `key`, after an empty frame that builds the board's keymap.
-fn press(app: &mut VectorcraftApp, key: Key) {
+fn press(app: &mut GenVectorApp, key: Key) {
     let ctx = crate::testing::ui_context();
     key_frame(app, &ctx, vec![]);
     let ev = egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
@@ -27,7 +27,7 @@ fn escape_cancels_an_anchor_point_mesh_shape_builder_or_measure_drag() {
         ("shapeBuilder", false, (150.0, 150.0)),
         ("measure", false, (150.0, 150.0)),
     ] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let a = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("shape.rectangle", json!({"x": 150, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();

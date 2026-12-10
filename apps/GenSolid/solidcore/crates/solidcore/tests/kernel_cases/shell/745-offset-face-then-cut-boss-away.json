@@ -96,8 +96,8 @@
     "method": "after the end moves to x=-1 and the cut removes everything at x>=24 (the spline boss lies at x 25..37.x, inside the cut): a box x -1..24, 20 wide, 10 tall: V=25*20*10=5000; 6 faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#745",
-      "tangency-labs/solidcraft#3893"
+      "tangency-labs/gensolid#745",
+      "tangency-labs/gensolid#3893"
     ],
     "volume_mm3": 5000,
     "what": "the same end offset, then the boss and the box beyond x=24 cut away, which leaves an analytic body"
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#745",
-    "tangency-labs/solidcraft#3893"
+    "tangency-labs/gensolid#745",
+    "tangency-labs/gensolid#3893"
   ],
   "traced_ops": [
     "extrude",

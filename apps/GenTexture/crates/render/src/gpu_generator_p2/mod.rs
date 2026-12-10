@@ -15,8 +15,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use texturecraft_compose::{DisplayKind, ImageRes, PixelStore};
-use texturecraft_core::{
+use gentexture_compose::{DisplayKind, ImageRes, PixelStore};
+use gentexture_core::{
     Channel, ChannelFormat, ChannelKind, EffectKind, Fill, Generator, GeneratorGrayscale, GeneratorKind, Layer, LayerId, LayerKind, MicroCurvatureType,
     MicroDetails, Procedural, ProceduralKind, Project, Projection, Sampling, Source, TextureBlend, WearParameters,
 };
@@ -497,7 +497,7 @@ fn micro_height_anchor(generator: &Generator) -> Option<LayerId> {
 /// The layers of `stack` (bottom first) in the order they draw, as compose's `draw_order`
 /// lists them: each before its children, an instance before its source's, a hidden layer's not
 fn draw_order(project: &Project, stack: &[LayerId], depth: usize) -> Vec<LayerId> {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return Vec::new();
     }
 

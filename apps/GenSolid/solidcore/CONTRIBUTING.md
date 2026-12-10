@@ -9,7 +9,7 @@ case, replacing the code they supersede. This page is the short version;
 
 ## Before you start
 
-- **Fix what has been reported.** solidcore replaced SMLib as SolidCraft's kernel in 0.40, and
+- **Fix what has been reported.** solidcore replaced SMLib as GenSolid's kernel in 0.40, and
   the switch came with bugs: not everything works yet. Take an open reported issue: `urgent`
   first (a red SolidCore nightly on main comes before everything), then `help wanted`. A defect you find yourself in code
   no user reaches, an unrequested improvement or a speed trick: file it as an issue with a real
@@ -51,7 +51,7 @@ case, replacing the code they supersede. This page is the short version;
 
 ## The new construction replaces the old
 
-- **The most correct solution, not SMLib's.** SMLib and the SolidCraft fork are references to
+- **The most correct solution, not SMLib's.** SMLib and the GenSolid fork are references to
   consult (inputs, expected values, known constructions), never targets to match. Prove a result
   with closed forms, geometric checks and invariants. Code ported unchanged keeps their results
   bit for bit; code written or changed here sets its own baseline.
@@ -59,7 +59,7 @@ case, replacing the code they supersede. This page is the short version;
   it; no old path is kept behind a flag, and a saved design rebuilds with today's correct result.
   Say in the PR which results change and show the evidence. Retiring the `UpstreamFixes` flags
   left from the port (turn on, delete the old path and the flag's file
-  `crates/solidcore-kernel/src/kernel/fixes/<flag>.md`) is welcome work. SolidCraft runs every flag on,
+  `crates/solidcore-kernel/src/kernel/fixes/<flag>.md`) is welcome work. GenSolid runs every flag on,
   so a broken fix is fixed or removed in solidcore, never held off.
 - **Don't extend the old paths.** Improve the construction that replaces them.
 - **Bring your branch up to date** with the latest `main` by merging `main` in or by rebasing;
@@ -91,7 +91,7 @@ one issue with the changed rows and the day's pull requests, so write your PR bo
 
 A new case for a kernel operation goes to the corpus in
 [crates/solidcore/tests/kernel_cases/](crates/solidcore/tests/kernel_cases/README.md#adding-a-case)
-(exported from SolidCraft or written by hand), not to SolidCraft's rig.
+(exported from GenSolid or written by hand), not to GenSolid's rig.
 
 The fillet and chamfer cases are shown in the site's case gallery
 ([docs/generic-blend.md §7](docs/generic-blend.md#7-case-gallery)), each with its render and its

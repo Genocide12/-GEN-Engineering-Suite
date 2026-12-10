@@ -10,7 +10,7 @@
 //! A layer is named by its id and an artboard by its artboard id, so a handle keeps naming the same
 //! one after others are added, moved or removed, and throws once it is gone.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! GenVector's own rules, which the help pages do not state:
 //! - `layers` lists layers top first, as the Layers panel shows them. A layer's or group's
 //!   `pageItems`, `groupItems`, `compoundPathItems`, `pathItems` and `textFrames`, and a compound path's
 //!   `pathItems`, list the objects directly in it, topmost first. The document's `groupItems` and `compoundPathItems`
@@ -37,7 +37,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_js::{Data, HostClass, HostError, MemberInfo, host_ref, host_ref_parts};
+use genvector_js::{Data, HostClass, HostError, MemberInfo, host_ref, host_ref_parts};
 
 use super::{
     Answer, Described, Doc, Item, MAX_LISTED, MAX_TEXT_BYTES, NOT_FOUND, ON_LOCKED_ARTBOARD, Placement, STALE_DOCUMENT, STALE_ITEM, active_artboard,
@@ -173,7 +173,7 @@ fn layer_name(h: &Host, a: &[Data]) -> Answer {
 fn name_text(d: &Data) -> Result<String> {
     match d {
         Data::String(s) => Ok(s.clone()),
-        Data::Number(n) => Ok(vectorcraft_js::number_to_string(*n)),
+        Data::Number(n) => Ok(genvector_js::number_to_string(*n)),
         Data::Bool(b) => Ok(b.to_string()),
         _ => Err(HostError::Type("name must be a string".into())),
     }

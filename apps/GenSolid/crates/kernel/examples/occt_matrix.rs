@@ -1,9 +1,9 @@
 //! The OCCT adapter's row of the kernel support matrix (`docs/kernel-support.md`): every case of
 //! the operations it takes, built through the router on solidcore and on Open CASCADE (the
-//! router's choice, `solidcraft_kernel::foreign`), graded
+//! router's choice, `gensolid_kernel::foreign`), graded
 //! against its closed-form volume and area and by the shared check.
 //!
-//! `cargo run --release -p solidcraft-kernel --features backend-occt --example occt_matrix`
+//! `cargo run --release -p gensolid-kernel --features backend-occt --example occt_matrix`
 //! (add `-- --json <file>` for the full results). Only builds with the feature have it.
 //!
 //! A case passes on a kernel when the kernel builds it, the shared check passes the result, and
@@ -20,9 +20,9 @@ use cad_geom::det::DetMath;
 use std::f64::consts::PI;
 use std::time::Instant;
 
-use solidcraft_kernel::api::record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_kernel::foreign::{self, Kernel};
-use solidcraft_kernel::{Body, BoolOp, Result};
+use gensolid_kernel::api::record::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
+use gensolid_kernel::foreign::{self, Kernel};
+use gensolid_kernel::{Body, BoolOp, Result};
 
 /// Relative error a pass allows in volume and area.
 const EXACT: f64 = 1e-9;
@@ -86,22 +86,22 @@ fn plane_square_to(origin: Vec3, normal: Vec3) -> Option<Plane> {
 
 /// A split of `body` by the plane through `origin` square to `normal`.
 fn split(body: Result<Body>, origin: Vec3, normal: Vec3) -> Result<Vec<Body>> {
-    let plane = plane_square_to(origin, normal).ok_or_else(|| solidcraft_kernel::KernelError::Invalid("no plane".into()))?;
-    solidcraft_kernel::split_body(&body?, &solidcraft_kernel::SplitTool::Plane(plane))
+    let plane = plane_square_to(origin, normal).ok_or_else(|| gensolid_kernel::KernelError::Invalid("no plane".into()))?;
+    gensolid_kernel::split_body(&body?, &gensolid_kernel::SplitTool::Plane(plane))
 }
 
 /// A 10 square sheet on XY (with a hole of r 2 in its middle when `holed`), trimmed by the plane
 /// x = 3 (or x = 5 with the hole), keeping the side of x = 9.
 fn trimmed(holed: bool) -> Result<Option<Body>> {
     let holes = if holed { vec![Loop2::circle(Vec2::new(5.0, 5.0), 2.0)] } else { vec![] };
-    let sheet = solidcraft_kernel::patch_region(&Plane::XY, &Region2 { outer: rect(0.0, 0.0, 10.0, 10.0), holes })?;
+    let sheet = gensolid_kernel::patch_region(&Plane::XY, &Region2 { outer: rect(0.0, 0.0, 10.0, 10.0), holes })?;
     let plane = plane_square_to(v(if holed { 5.0 } else { 3.0 }, 0.0, 0.0), v(1.0, 0.0, 0.0))
-        .ok_or_else(|| solidcraft_kernel::KernelError::Invalid("no plane".into()))?;
-    some(solidcraft_kernel::trim_keep(&sheet, &solidcraft_kernel::SplitTool::Plane(plane), solidcraft_kernel::TrimKeep::Side(v(9.0, 5.0, 0.0))))
+        .ok_or_else(|| gensolid_kernel::KernelError::Invalid("no plane".into()))?;
+    some(gensolid_kernel::trim_keep(&sheet, &gensolid_kernel::SplitTool::Plane(plane), gensolid_kernel::TrimKeep::Side(v(9.0, 5.0, 0.0))))
 }
 
 fn cube(lo: f64, hi: f64) -> Result<Body> {
-    solidcraft_kernel::box_solid(v(lo, lo, lo), v(hi, hi, hi))
+    gensolid_kernel::box_solid(v(lo, lo, lo), v(hi, hi, hi))
 }
 
 /// The volume and area a constant round of radius `r` takes off a convex right-angled edge of
@@ -132,73 +132,73 @@ fn cases() -> Vec<Case> {
         Case {
             op: "box",
             name: "1×2×3 at the origin",
-            build: || some(solidcraft_kernel::box_solid(v(0.0, 0.0, 0.0), v(1.0, 2.0, 3.0))),
+            build: || some(gensolid_kernel::box_solid(v(0.0, 0.0, 0.0), v(1.0, 2.0, 3.0))),
             answer: Answer::Solid { volume: 6.0, area: Some(22.0) },
         },
         Case {
             op: "box",
             name: "10 cube about the origin, corners given high to low",
-            build: || some(solidcraft_kernel::box_solid(v(5.0, 5.0, 5.0), v(-5.0, -5.0, -5.0))),
+            build: || some(gensolid_kernel::box_solid(v(5.0, 5.0, 5.0), v(-5.0, -5.0, -5.0))),
             answer: Answer::Solid { volume: 1000.0, area: Some(600.0) },
         },
         Case {
             op: "box",
             name: "degenerate (flat)",
-            build: || some(solidcraft_kernel::box_solid(v(0.0, 0.0, 0.0), v(1.0, 1.0, 0.0))),
+            build: || some(gensolid_kernel::box_solid(v(0.0, 0.0, 0.0), v(1.0, 1.0, 0.0))),
             answer: Answer::Refused,
         },
         Case {
             op: "cylinder",
             name: "r 2, h 3 along z",
-            build: || some(solidcraft_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 3.0)),
+            build: || some(gensolid_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 3.0)),
             answer: Answer::Solid { volume: 12.0 * PI, area: Some(20.0 * PI) },
         },
         Case {
             op: "cylinder",
             name: "r 1.5, h 4 along (1, 1, 1)",
-            build: || some(solidcraft_kernel::cylinder(v(1.0, -2.0, 0.5), v(1.0, 1.0, 1.0), 1.5, 4.0)),
+            build: || some(gensolid_kernel::cylinder(v(1.0, -2.0, 0.5), v(1.0, 1.0, 1.0), 1.5, 4.0)),
             answer: Answer::Solid { volume: 9.0 * PI, area: Some(16.5 * PI) },
         },
         Case {
             op: "cylinder",
             name: "radius 0",
-            build: || some(solidcraft_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 0.0, 3.0)),
+            build: || some(gensolid_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 0.0, 3.0)),
             answer: Answer::Refused,
         },
         Case {
             op: "sphere",
             name: "r 1.5 at the origin",
-            build: || some(solidcraft_kernel::sphere(v(0.0, 0.0, 0.0), 1.5)),
+            build: || some(gensolid_kernel::sphere(v(0.0, 0.0, 0.0), 1.5)),
             answer: Answer::Solid { volume: 4.5 * PI, area: Some(9.0 * PI) },
         },
         Case {
             op: "sphere",
             name: "r 100 off the origin",
-            build: || some(solidcraft_kernel::sphere(v(10.0, 20.0, 30.0), 100.0)),
+            build: || some(gensolid_kernel::sphere(v(10.0, 20.0, 30.0), 100.0)),
             answer: Answer::Solid { volume: 4.0 / 3.0 * PI * 1e6, area: Some(4.0 * PI * 1e4) },
         },
         Case {
             op: "torus",
             name: "R 3, r 1",
-            build: || some(solidcraft_kernel::torus(v(0.0, 0.0, 0.0), 3.0, 1.0)),
+            build: || some(gensolid_kernel::torus(v(0.0, 0.0, 0.0), 3.0, 1.0)),
             answer: Answer::Solid { volume: 6.0 * PI * PI, area: Some(12.0 * PI * PI) },
         },
         Case {
             op: "torus",
             name: "R 10, r 0.5 off the origin",
-            build: || some(solidcraft_kernel::torus(v(1.0, 2.0, 3.0), 10.0, 0.5)),
+            build: || some(gensolid_kernel::torus(v(1.0, 2.0, 3.0), 10.0, 0.5)),
             answer: Answer::Solid { volume: 5.0 * PI * PI, area: Some(20.0 * PI * PI) },
         },
         Case {
             op: "torus",
             name: "minor above major",
-            build: || some(solidcraft_kernel::torus(v(0.0, 0.0, 0.0), 1.0, 2.0)),
+            build: || some(gensolid_kernel::torus(v(0.0, 0.0, 0.0), 1.0, 2.0)),
             answer: Answer::Refused,
         },
         Case {
             op: "extrude",
             name: "a 4×3 rectangle, 5 up",
-            build: || one(solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(0.0, 0.0, 4.0, 3.0), holes: vec![] }], 0.0, 5.0)),
+            build: || one(gensolid_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(0.0, 0.0, 4.0, 3.0), holes: vec![] }], 0.0, 5.0)),
             answer: Answer::Solid { volume: 60.0, area: Some(94.0) },
         },
         Case {
@@ -206,7 +206,7 @@ fn cases() -> Vec<Case> {
             name: "a 10 plate with an r 2 hole, 3 thick, from -1",
             build: || {
                 let r = Region2 { outer: rect(0.0, 0.0, 10.0, 10.0), holes: vec![Loop2::circle(Vec2::new(5.0, 5.0), 2.0)] };
-                one(solidcraft_kernel::extrude(&Plane::XY, &[r], -1.0, 2.0))
+                one(gensolid_kernel::extrude(&Plane::XY, &[r], -1.0, 2.0))
             },
             answer: Answer::Solid { volume: 300.0 - 12.0 * PI, area: Some(2.0 * (100.0 - 4.0 * PI) + 120.0 + 12.0 * PI) },
         },
@@ -216,14 +216,14 @@ fn cases() -> Vec<Case> {
             build: || {
                 let pl = Plane { origin: v(1.0, 2.0, 3.0), x: v(0.6, 0.8, 0.0), y: v(0.0, 0.0, 1.0) };
                 let r = Region2 { outer: Loop2::circle(Vec2::new(1.0, 2.0), 3.0), holes: vec![] };
-                one(solidcraft_kernel::extrude_whole_sides(&pl, &[r], 0.0, 4.0, &|_, _| true))
+                one(gensolid_kernel::extrude_whole_sides(&pl, &[r], 0.0, 4.0, &|_, _| true))
             },
             answer: Answer::Solid { volume: 36.0 * PI, area: Some(18.0 * PI + 24.0 * PI) },
         },
         Case {
             op: "extrude",
             name: "zero distance",
-            build: || one(solidcraft_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(0.0, 0.0, 1.0, 1.0), holes: vec![] }], 1.0, 1.0)),
+            build: || one(gensolid_kernel::extrude(&Plane::XY, &[Region2 { outer: rect(0.0, 0.0, 1.0, 1.0), holes: vec![] }], 1.0, 1.0)),
             answer: Answer::Refused,
         },
         Case {
@@ -231,7 +231,7 @@ fn cases() -> Vec<Case> {
             name: "a 2×3 rectangle 2 off the axis, a full turn",
             build: || {
                 let r = Region2 { outer: rect(2.0, 0.0, 4.0, 3.0), holes: vec![] };
-                one(solidcraft_kernel::revolve_whole(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 2.0 * PI))
+                one(gensolid_kernel::revolve_whole(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 2.0 * PI))
             },
             // Pappus: the section 6 about its centroid at 3; the walls 2π·4·3 and 2π·2·3, the
             // two rings π(16 − 4).
@@ -242,7 +242,7 @@ fn cases() -> Vec<Case> {
             name: "an r 2, 5 tall rectangle on the axis, a quarter turn",
             build: || {
                 let r = Region2 { outer: rect(0.0, 0.0, 2.0, 5.0), holes: vec![] };
-                one(solidcraft_kernel::revolve(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), PI / 2.0))
+                one(gensolid_kernel::revolve(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), PI / 2.0))
             },
             answer: Answer::Solid { volume: 5.0 * PI, area: Some(2.0 * PI + 20.0 + 5.0 * PI) },
         },
@@ -251,35 +251,35 @@ fn cases() -> Vec<Case> {
             name: "a zero turn",
             build: || {
                 let r = Region2 { outer: rect(2.0, 0.0, 4.0, 3.0), holes: vec![] };
-                one(solidcraft_kernel::revolve(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 0.0))
+                one(gensolid_kernel::revolve(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 0.0))
             },
             answer: Answer::Refused,
         },
         Case {
             op: "boolean",
             name: "2 cube cut by a 2 cube at its corner",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Cut),
+            build: || gensolid_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Cut),
             answer: Answer::Solid { volume: 7.0, area: Some(24.0) },
         },
         Case {
             op: "boolean",
             name: "2 cube with a 2 cube at its corner",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Union),
+            build: || gensolid_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Union),
             answer: Answer::Solid { volume: 15.0, area: Some(42.0) },
         },
         Case {
             op: "boolean",
             name: "2 cube and a 2 cube at its corner, in common",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Intersect),
+            build: || gensolid_kernel::boolean(&cube(0.0, 2.0)?, &cube(1.0, 3.0)?, BoolOp::Intersect),
             answer: Answer::Solid { volume: 1.0, area: Some(6.0) },
         },
         Case {
             op: "boolean",
             name: "a through hole: 10 cube less an r 2 cylinder",
             build: || {
-                solidcraft_kernel::boolean(
+                gensolid_kernel::boolean(
                     &cube(0.0, 10.0)?,
-                    &solidcraft_kernel::cylinder(v(5.0, 5.0, -1.0), v(0.0, 0.0, 1.0), 2.0, 12.0)?,
+                    &gensolid_kernel::cylinder(v(5.0, 5.0, -1.0), v(0.0, 0.0, 1.0), 2.0, 12.0)?,
                     BoolOp::Cut,
                 )
             },
@@ -289,9 +289,9 @@ fn cases() -> Vec<Case> {
             op: "boolean",
             name: "the lower half of an r 2 sphere",
             build: || {
-                solidcraft_kernel::boolean(
-                    &solidcraft_kernel::sphere(v(0.0, 0.0, 0.0), 2.0)?,
-                    &solidcraft_kernel::box_solid(v(-3.0, -3.0, 0.0), v(3.0, 3.0, 3.0))?,
+                gensolid_kernel::boolean(
+                    &gensolid_kernel::sphere(v(0.0, 0.0, 0.0), 2.0)?,
+                    &gensolid_kernel::box_solid(v(-3.0, -3.0, 0.0), v(3.0, 3.0, 3.0))?,
                     BoolOp::Cut,
                 )
             },
@@ -301,9 +301,9 @@ fn cases() -> Vec<Case> {
             op: "boolean",
             name: "two crossing r 1 cylinders, joined",
             build: || {
-                let a = solidcraft_kernel::cylinder(v(-3.0, 0.0, 0.0), v(1.0, 0.0, 0.0), 1.0, 6.0)?;
-                let b = solidcraft_kernel::cylinder(v(0.0, -3.0, 0.0), v(0.0, 1.0, 0.0), 1.0, 6.0)?;
-                solidcraft_kernel::boolean(&a, &b, BoolOp::Union)
+                let a = gensolid_kernel::cylinder(v(-3.0, 0.0, 0.0), v(1.0, 0.0, 0.0), 1.0, 6.0)?;
+                let b = gensolid_kernel::cylinder(v(0.0, -3.0, 0.0), v(0.0, 1.0, 0.0), 1.0, 6.0)?;
+                gensolid_kernel::boolean(&a, &b, BoolOp::Union)
             },
             // Each is 6π; they share a bicylinder of 16/3, whose 16 of surface is half in each.
             answer: Answer::Solid { volume: 12.0 * PI - 16.0 / 3.0, area: Some(28.0 * PI - 16.0) },
@@ -311,32 +311,32 @@ fn cases() -> Vec<Case> {
         Case {
             op: "boolean",
             name: "a cut that removes everything",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 1.0)?, &cube(-1.0, 2.0)?, BoolOp::Cut),
+            build: || gensolid_kernel::boolean(&cube(0.0, 1.0)?, &cube(-1.0, 2.0)?, BoolOp::Cut),
             answer: Answer::Empty,
         },
         Case {
             op: "boolean",
             name: "apart cubes in common",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 1.0)?, &cube(2.0, 3.0)?, BoolOp::Intersect),
+            build: || gensolid_kernel::boolean(&cube(0.0, 1.0)?, &cube(2.0, 3.0)?, BoolOp::Intersect),
             answer: Answer::Empty,
         },
         Case {
             op: "boolean",
             name: "apart cubes joined",
-            build: || solidcraft_kernel::boolean(&cube(0.0, 1.0)?, &cube(2.0, 3.0)?, BoolOp::Union),
+            build: || gensolid_kernel::boolean(&cube(0.0, 1.0)?, &cube(2.0, 3.0)?, BoolOp::Union),
             answer: Answer::Solid { volume: 2.0, area: Some(12.0) },
         },
         Case {
             op: "fillet",
             name: "one edge of a 10 cube, r 1",
-            build: || some(solidcraft_kernel::fillet(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0)),
+            build: || some(gensolid_kernel::fillet(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0)),
             answer: Answer::Solid { volume: 1000.0 - e1v, area: Some(600.0 - e1a) },
         },
         Case {
             op: "fillet",
             name: "the four top edges of a 10 cube, r 1 (mitred)",
             build: || {
-                some(solidcraft_kernel::fillet(
+                some(gensolid_kernel::fillet(
                     &cube(0.0, 10.0)?,
                     &[v(5.0, 0.0, 10.0), v(10.0, 5.0, 10.0), v(5.0, 10.0, 10.0), v(0.0, 5.0, 10.0)],
                     1.0,
@@ -350,7 +350,7 @@ fn cases() -> Vec<Case> {
             op: "fillet",
             name: "the top rim of an r 2 cylinder, r 0.5",
             build: || {
-                some(solidcraft_kernel::fillet(&solidcraft_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 3.0)?, &[v(2.0, 0.0, 3.0)], 0.5))
+                some(gensolid_kernel::fillet(&gensolid_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 3.0)?, &[v(2.0, 0.0, 3.0)], 0.5))
             },
             answer: Answer::Solid { volume: 12.0 * PI - rimv, area: Some(20.0 * PI - rima) },
         },
@@ -360,7 +360,7 @@ fn cases() -> Vec<Case> {
             build: || {
                 let half = |start: f64| Seg2::Arc { center: Vec2::new(6.0, 0.0), radius: 1.0, start, sweep: PI };
                 let r = Region2 { outer: Loop2 { segs: vec![half(0.0), half(PI)] }, holes: vec![] };
-                one(solidcraft_kernel::revolve_joining_arcs(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 2.0 * PI))
+                one(gensolid_kernel::revolve_joining_arcs(&Plane::XZ, &[r], Vec2::ZERO, Vec2::new(0.0, 1.0), 2.0 * PI))
             },
             // A ring torus: 2π · 6 · π r², area 4π² · 6 · r.
             answer: Answer::Solid { volume: 12.0 * PI * PI, area: Some(24.0 * PI * PI) },
@@ -370,7 +370,7 @@ fn cases() -> Vec<Case> {
             name: "one edge of a 10 cube, r 1, as the Fillet feature rounds it",
             build: || {
                 some(
-                    solidcraft_kernel::fillet_removing(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0, solidcraft_kernel::FilletTurn::Mitre)
+                    gensolid_kernel::fillet_removing(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0, gensolid_kernel::FilletTurn::Mitre)
                         .map(|(b, _)| b),
                 )
             },
@@ -379,14 +379,14 @@ fn cases() -> Vec<Case> {
         Case {
             op: "chamfer",
             name: "one edge of a 10 cube, 1 back",
-            build: || some(solidcraft_kernel::chamfer(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0)),
+            build: || some(gensolid_kernel::chamfer(&cube(0.0, 10.0)?, &[v(5.0, 0.0, 10.0)], 1.0)),
             // A prism of section 1/2 off: two 1-wide strips and two end triangles of 1/2 traded for one √2 wide.
             answer: Answer::Solid { volume: 995.0, area: Some(600.0 - 20.0 - 1.0 + 10.0 * 2f64.sqrt()) },
         },
         Case {
             op: "shell",
             name: "a 10 cube, 1 thick, open at the top",
-            build: || some(solidcraft_kernel::shell(&cube(0.0, 10.0)?, &[v(5.0, 5.0, 10.0)], 1.0)),
+            build: || some(gensolid_kernel::shell(&cube(0.0, 10.0)?, &[v(5.0, 5.0, 10.0)], 1.0)),
             // The 8 x 8 x 9 hollow out; outside 500, inside 64 + 4 · 72, the rim 100 − 64.
             answer: Answer::Solid { volume: 424.0, area: Some(500.0 + 64.0 + 288.0 + 36.0) },
         },
@@ -394,8 +394,8 @@ fn cases() -> Vec<Case> {
             op: "thicken",
             name: "a 10 square sheet, 2 up",
             build: || {
-                some(solidcraft_kernel::thicken(
-                    &solidcraft_kernel::patch_region(&Plane::XY, &Region2 { outer: rect(0.0, 0.0, 10.0, 10.0), holes: vec![] })?,
+                some(gensolid_kernel::thicken(
+                    &gensolid_kernel::patch_region(&Plane::XY, &Region2 { outer: rect(0.0, 0.0, 10.0, 10.0), holes: vec![] })?,
                     2.0,
                     false,
                 ))
@@ -405,13 +405,13 @@ fn cases() -> Vec<Case> {
         Case {
             op: "offset faces",
             name: "the top of a 10 cube moved out 2",
-            build: || some(solidcraft_kernel::offset_faces(&cube(0.0, 10.0)?, &[v(5.0, 5.0, 10.0)], 2.0)),
+            build: || some(gensolid_kernel::offset_faces(&cube(0.0, 10.0)?, &[v(5.0, 5.0, 10.0)], 2.0)),
             answer: Answer::Solid { volume: 1200.0, area: Some(680.0) },
         },
         Case {
             op: "draft",
             name: "a side of a 10 cube tilted 0.1 rad in going up from z 0",
-            build: || some(solidcraft_kernel::draft(&cube(0.0, 10.0)?, &[v(10.0, 5.0, 5.0)], &Plane::XY, v(0.0, 0.0, 1.0), 0.1)),
+            build: || some(gensolid_kernel::draft(&cube(0.0, 10.0)?, &[v(10.0, 5.0, 5.0)], &Plane::XY, v(0.0, 0.0, 1.0), 0.1)),
             // The cube less a wedge of section 10 · 10 tan(0.1) / 2, 10 deep (area not derived).
             answer: Answer::Solid { volume: 1000.0 - 500.0 * 0.1_f64.det_tan(), area: None },
         },
@@ -420,7 +420,7 @@ fn cases() -> Vec<Case> {
             name: "a 4 square to a 2 square, 5 up",
             build: || {
                 let at = |z: f64| Plane { origin: v(0.0, 0.0, z), ..Plane::XY };
-                some(solidcraft_kernel::loft(&[(at(0.0), rect(-2.0, -2.0, 2.0, 2.0)), (at(5.0), rect(-1.0, -1.0, 1.0, 1.0))]))
+                some(gensolid_kernel::loft(&[(at(0.0), rect(-2.0, -2.0, 2.0, 2.0)), (at(5.0), rect(-1.0, -1.0, 1.0, 1.0))]))
             },
             // A frustum: h/3 (A + B + √(AB)); the four trapezoid sides (4 + 2)/2 · √(25 + 1) each.
             answer: Answer::Solid { volume: 5.0 / 3.0 * (16.0 + 4.0 + 8.0), area: Some(16.0 + 4.0 + 4.0 * 3.0 * 26f64.sqrt()) },
@@ -428,7 +428,7 @@ fn cases() -> Vec<Case> {
         Case {
             op: "loft",
             name: "a 4 square to a point 3 above its centre",
-            build: || some(solidcraft_kernel::loft_to_point(&Plane::XY, &rect(-2.0, -2.0, 2.0, 2.0), v(0.0, 0.0, 3.0))),
+            build: || some(gensolid_kernel::loft_to_point(&Plane::XY, &rect(-2.0, -2.0, 2.0, 2.0), v(0.0, 0.0, 3.0))),
             // A pyramid: A h / 3; four triangles of base 4 and slant height √(9 + 4).
             answer: Answer::Solid { volume: 16.0, area: Some(16.0 + 8.0 * 13f64.sqrt()) },
         },
@@ -454,7 +454,7 @@ fn cases() -> Vec<Case> {
         Case {
             op: "split",
             name: "an r 2 cylinder 5 long halved along its axis, the back half",
-            build: || piece(split(solidcraft_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 5.0), v(0.0, 0.0, 0.0), v(1.0, 0.0, 0.0)), 0),
+            build: || piece(split(gensolid_kernel::cylinder(v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 2.0, 5.0), v(0.0, 0.0, 0.0), v(1.0, 0.0, 0.0)), 0),
             // Half the wall (π r h), two half discs, the 4 x 5 section.
             answer: Answer::Solid { volume: 10.0 * PI, area: Some(10.0 * PI + 4.0 * PI + 20.0) },
         },
@@ -506,13 +506,13 @@ fn run(case: &Case, kernel: Kernel) -> Run {
     match (&case.answer, got) {
         (Answer::Solid { volume, area }, Ok(Some(body))) => {
             out.worst_tolerance = Some(worst_tolerance(&body));
-            match solidcraft_kernel::measure(&body) {
+            match gensolid_kernel::measure(&body) {
                 Ok(m) => {
                     let ve = relative(m.volume, *volume);
                     let ae = area.map(|a| relative(m.area, a));
                     out.volume_error = Some(ve);
                     out.area_error = ae;
-                    let check = solidcraft_kernel::failing_check(&body);
+                    let check = gensolid_kernel::failing_check(&body);
                     if ve > EXACT || ae.is_some_and(|e| e > EXACT) {
                         out.why = format!("volume {} (want {volume}), area {}", m.volume, m.area);
                     } else if !matches!(check, Ok(None)) {
@@ -526,7 +526,7 @@ fn run(case: &Case, kernel: Kernel) -> Run {
         }
         (Answer::Sheet { area }, Ok(Some(body))) => {
             out.worst_tolerance = Some(worst_tolerance(&body));
-            match solidcraft_kernel::measure(&body) {
+            match gensolid_kernel::measure(&body) {
                 Ok(m) => {
                     let ae = relative(m.area, *area);
                     out.area_error = Some(ae);

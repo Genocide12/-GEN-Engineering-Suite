@@ -313,7 +313,7 @@ pub enum LocateFailure {
 /// The tolerance and one `BrepClassifier` (its private copy of `b`, which a solve may give UV
 /// trim curves, and its search structures) are made once for all the points. The kernel's own
 /// answer, before any rule for a region it is unsure of: [`Body::classify_points`] refuses such
-/// a region, a caller holding a raw B-rep (SolidCraft's smlib) chooses its own rule.
+/// a region, a caller holding a raw B-rep (GenSolid's smlib) chooses its own rule.
 #[must_use]
 pub fn locate_points(
     k: &Kernel,

@@ -6,18 +6,18 @@ use std::sync::Arc;
 use craft::settings::testing::MemoryFiles;
 use egui::Event;
 use egui_kittest::Harness;
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 
 use super::*;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<GenPhotoApp>>;
 
 /// The app launched over the settings in `files`, with a document open.
 fn launch(files: &Arc<MemoryFiles>) -> AppHarness {
     let files = Arc::clone(files);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), Session::new(), crate::testing::services_over(&files));
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), Session::new(), crate::testing::services_over(&files));
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app
     });

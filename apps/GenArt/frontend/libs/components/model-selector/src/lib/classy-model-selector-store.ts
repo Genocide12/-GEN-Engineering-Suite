@@ -122,7 +122,7 @@ function resolveSelectedProvider(
     provider === GenerationProvider.Sora ||
     provider === GenerationProvider.WorldLabs
   ) {
-    return GenerationProvider.Artcraft;
+    return GenerationProvider.GenArt;
   }
   return provider;
 }

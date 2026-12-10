@@ -1,5 +1,5 @@
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{LibraryApplied, LibraryApplyParams, LibraryExportParams, LibraryExported, LibraryInspectParams, LibraryInspected};
 use crate::Session;
@@ -11,8 +11,8 @@ struct File(String);
 
 impl File {
     fn new(name: &str) -> Self {
-        let name = format!("solidcraft-library-schema-{}-{name}.json", std::process::id());
-        File(solidcraft_io::vfs::temp_dir().join(name).to_string_lossy().into_owned())
+        let name = format!("gensolid-library-schema-{}-{name}.json", std::process::id());
+        File(gensolid_io::vfs::temp_dir().join(name).to_string_lossy().into_owned())
     }
 }
 
@@ -36,7 +36,7 @@ fn strict_keeps_todays_errors() {
         ("library.inspect", json!({"path": ""})),
         ("library.inspect", json!({"path": file.0})),
         ("library.export", json!({"path": file.0.replace(".json", ".txt")})),
-        ("library.export", json!({"path": file.0, "format": "solidcraft-library/3"})),
+        ("library.export", json!({"path": file.0, "format": "gensolid-library/3"})),
         ("library.export", json!({"path": file.0, "id": "Not An Id"})),
         ("library.export", json!({"path": file.0, "provenance": {"license": ""}})),
         ("library.apply", json!({"path": file.0, "entry": "user.local/appearance-0", "revision": "0"})),
@@ -68,7 +68,7 @@ fn library_commands_reply_with_their_schemas() {
     matches(&exported, &r);
     assert!(r["entries"].as_u64() >= Some(2), "{r}");
     let v1 = File::new("replies-v1");
-    matches(&exported, &run(&mut s, "library.export", json!({"path": v1.0, "format": "solidcraft-library/1", "overwrite": true})));
+    matches(&exported, &run(&mut s, "library.export", json!({"path": v1.0, "format": "gensolid-library/1", "overwrite": true})));
     let r = run(&mut s, "library.inspect", json!({"path": file.0}));
     matches(&inspected, &r);
     let entries = r["catalog"]["entries"].as_array().cloned().unwrap_or_default();

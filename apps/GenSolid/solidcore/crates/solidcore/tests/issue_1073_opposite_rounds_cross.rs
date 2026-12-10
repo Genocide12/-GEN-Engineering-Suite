@@ -8,8 +8,8 @@
 //! B-rep was built, is retired: the band test is the one test of two bands on a face.)
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)] // test helpers
 
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use solidcore::blend::fillet_executive::api::{
     fillet_edges, fillet_edges_per_edge, variable_radius_fillet,
@@ -24,13 +24,13 @@ use solidcore::topology::brep::p2::is_manifold_solid;
 use solidcore::topology::{edge, vertex, EdgeId};
 use solidcore::{Brep, Kernel, Result, SolidError};
 
-/// SolidCraft's fix list (`support/solidcraft_fixes.rs`), or the pinned SMLib's
+/// GenSolid's fix list (`support/gensolid_fixes.rs`), or the pinned SMLib's
 /// (`Kernel::default`).
 fn kernel(fixed: bool) -> Kernel {
     if !fixed {
         return Kernel::default();
     }
-    let f = solidcraft_fixes::solidcraft_fixes();
+    let f = gensolid_fixes::gensolid_fixes();
     Kernel {
         fixes: f,
         ..Kernel::default()

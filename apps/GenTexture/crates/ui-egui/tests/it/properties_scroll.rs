@@ -5,8 +5,8 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::{Tool, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::{Tool, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, REDRAW_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION, click_at, click_widget};
 
@@ -36,13 +36,13 @@ const INTO_LIST: f32 = 100.0;
 const HAIRLINE_SNAP: f32 = 1.0;
 
 /// The app with two UV fills ("Fill A", "Fill B") and a folder ("Folder", a short panel), Fill A selected
-fn harness() -> Harness<'static, TextureCraftApp> {
+fn harness() -> Harness<'static, GenTextureApp> {
     harness_sized(WINDOW_SIZE)
 }
 
 /// [`harness`] in a window of `size`
-fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn harness_sized(size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     execute(&mut session, "layer.add.group", &json!({"name": "Folder"})).unwrap();
     for name in ["Fill B", "Fill A"] {
         let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].as_u64().unwrap();
@@ -52,8 +52,8 @@ fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
 
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -62,14 +62,14 @@ fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
 }
 
 /// Selects the Layers panel row labelled `name` by clicking it
-fn select_row(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn select_row(harness: &mut Harness<'_, GenTextureApp>, name: &str) {
     let at = harness.get_by_label(name).rect().center();
     click_at(harness, at);
     harness.run_steps(REDRAW_FRAMES);
 }
 
 /// Whether the docked jump tab `name` is the lit one, i.e. its section is in view
-fn tab_lit(harness: &Harness<'_, TextureCraftApp>, name: &str) -> bool {
+fn tab_lit(harness: &Harness<'_, GenTextureApp>, name: &str) -> bool {
     harness.get_by_role_and_label(Role::Tab, name).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
@@ -88,7 +88,7 @@ fn a_greyed_polygon_fill_tool_keeps_each_layers_own_place() {
 }
 
 /// Scrolls Fill A down to MATERIAL, then checks a folder in between keeps it there and Fill B keeps its own place, the top
-fn lands_where_each_layer_was_scrolled(mut harness: Harness<'_, TextureCraftApp>) {
+fn lands_where_each_layer_was_scrolled(mut harness: Harness<'_, GenTextureApp>) {
     select_row(&mut harness, "Fill A");
     assert!(tab_lit(&harness, "Fill"), "a fill never shown starts at the top");
 
@@ -108,7 +108,7 @@ fn lands_where_each_layer_was_scrolled(mut harness: Harness<'_, TextureCraftApp>
 }
 
 /// Turns the wheel down over the docked list until it can scroll no further
-fn wheel_to_end(harness: &mut Harness<'_, TextureCraftApp>) {
+fn wheel_to_end(harness: &mut Harness<'_, GenTextureApp>) {
     let strip = harness.get_by_role_and_label(Role::Tab, "Fill").rect();
     harness.hover_at(strip.center_bottom() + egui::vec2(0.0, INTO_LIST));
     for _ in 0..WHEEL_NOTCHES_TO_END {
@@ -125,12 +125,12 @@ fn wheel_to_end(harness: &mut Harness<'_, TextureCraftApp>) {
 }
 
 /// Top of the docked list's `label` combo box (a fill's first row)
-fn combo_top(harness: &Harness<'_, TextureCraftApp>, label: &str) -> f32 {
+fn combo_top(harness: &Harness<'_, GenTextureApp>, label: &str) -> f32 {
     harness.get_by_role_and_label(Role::ComboBox, label).rect().top()
 }
 
 /// Bottom of a new fill's last row: the Height source card's slider
-fn last_row_bottom(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn last_row_bottom(harness: &Harness<'_, GenTextureApp>) -> f32 {
     harness.get_by_role_and_label(Role::Slider, "Height").rect().bottom()
 }
 

@@ -7,7 +7,7 @@
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/ParagraphStyle/> and
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/TextRange/> describe them.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! GenVector's own rules, which the help pages do not state:
 //! - A document's collection lists its Normal style first, then its other styles in the order the
 //!   panel lists them.
 //! - A style object names its style for the rest of the run, also after the script renames it
@@ -36,8 +36,8 @@ use std::rc::Rc;
 
 use craft_geom::Point;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{CharStyle, Shared, TextObject, TextStyleDef};
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref};
+use genvector_doc::{CharStyle, Shared, TextObject, TextStyleDef};
+use genvector_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref};
 
 use super::{
     ATTRS, Answer, Attr, Doc, Host, Link, NOT_FOUND, PARA_ATTRS, ParaAttr, Span, arg, attr_param, class, command, doc_of, doc_ref, float, font_ref,

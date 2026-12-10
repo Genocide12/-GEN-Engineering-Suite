@@ -2,13 +2,13 @@
 //! chosen by the options, the board's own thickness unless overridden, and every option checked
 //! before the board is read.
 
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{run, volume};
 use crate::*;
 
 fn board_file(tag: &str, thickness: f64) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("board.kicad_pcb");
@@ -65,7 +65,7 @@ fn the_options_choose_the_parts_and_override_the_thickness() {
 #[test]
 fn the_board_stands_with_its_lower_left_corner_at_the_origin() {
     // Drawn far from KiCad's origin, as a board on a project sheet usually is.
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-origin-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-origin-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("board.kicad_pcb");
@@ -83,7 +83,7 @@ fn the_board_stands_with_its_lower_left_corner_at_the_origin() {
         .bodies
         .iter()
         .find(|b| b.name == "board")
-        .map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.bbox))
+        .map(|b| gensolid_kernel::measure(&b.body).map(|m| m.bbox))
         .expect("no board body")
         .expect("the board would not measure");
     // KiCad's Y is negated, so the board covers Y -60..-50 and is moved up to -10..0.
@@ -97,7 +97,7 @@ fn the_board_stands_with_its_lower_left_corner_at_the_origin() {
 /// A folder holding `board.kicad_pcb`, whose one footprint (U1) names `model`, and the model
 /// files given beside it.
 fn board_with_model_files(tag: &str, model: &str, files: &[(&str, Vec<u8>)]) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     for (name, bytes) in files {
@@ -163,7 +163,7 @@ fn a_damaged_stpz_does_not_hide_the_wrl_beside_it() {
 /// is named after its own footprint's reference. Two footprints that both say `R1` keep apart.
 #[test]
 fn each_part_is_named_after_its_own_reference() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-references-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-references-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("R_0603.wrl"), b"#VRML V2.0 utf8\nShape { geometry Box { size 2 2 2 } }").unwrap();
@@ -196,7 +196,7 @@ fn each_part_is_named_after_its_own_reference() {
 #[test]
 fn thousands_of_footprints_sharing_a_reference_are_numbered() {
     const COUNT: u32 = 3000;
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-same-reference-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-same-reference-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("R_0603.wrl"), b"#VRML V2.0 utf8\nShape { geometry Box { size 0.5 0.5 0.5 } }").unwrap();
@@ -402,7 +402,7 @@ fn received_project_link(dir: &std::path::Path, board: &std::path::Path) -> Sess
 #[test]
 fn a_linked_project_whose_board_points_outside_the_design_folder_is_refused() {
     let outside = board_file("live-link-outside", 2.0);
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-live-link-received-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-live-link-received-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::os::unix::fs::symlink(&outside, dir.join("x.kicad_pcb")).unwrap();
@@ -433,14 +433,14 @@ fn a_linked_project_reads_the_board_beside_it_again() {
     let got = volume(&mut s);
     // The wider board, 30.5 x 10 x 2 mm, whatever thin copper it carries.
     assert!((got - 30.5 * 10.0 * 2.0).abs() < 0.5, "{got}");
-    let digest = solidcraft_doc::DesignLink::file_digest(&std::fs::read(dir.join("x.kicad_pcb")).unwrap());
+    let digest = gensolid_doc::DesignLink::file_digest(&std::fs::read(dir.join("x.kicad_pcb")).unwrap());
     assert_eq!(s.doc.links.values().next().unwrap().file_sha256.as_deref(), Some(digest.as_str()));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn the_holes_option_chooses_which_holes_are_drilled() {
-    let dir = std::env::temp_dir().join(format!("solidcraft-kicad-holes-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-kicad-holes-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("board.kicad_pcb");
@@ -493,7 +493,7 @@ fn edge_circles_arcs_mounting_holes_and_vias_have_exact_walls() {
     let board = &world.bodies.iter().find(|b| b.name == "board").unwrap().body;
     let mut cylinders = Vec::new();
     for i in 0..board.face_count() {
-        if let Some(solidcraft_kernel::FaceSurface::Cylinder { origin, axis, radius }) = solidcraft_kernel::face_surface(board, i) {
+        if let Some(gensolid_kernel::FaceSurface::Cylinder { origin, axis, radius }) = gensolid_kernel::face_surface(board, i) {
             let axis = axis.vec();
             assert!(axis.x.abs() < 1e-6 && axis.y.abs() < 1e-6 && (axis.z.abs() - 1.0).abs() < 1e-6);
             cylinders.push((origin.x, radius));
@@ -528,8 +528,8 @@ fn an_edge_cut_rounded_corner_has_a_cylindrical_wall() {
     let world = s.world_state().unwrap();
     let body = &world.bodies.iter().find(|b| b.name == "board").unwrap().body;
     let cylinders: Vec<_> = (0..body.face_count())
-        .filter_map(|i| match solidcraft_kernel::face_surface(body, i) {
-            Some(solidcraft_kernel::FaceSurface::Cylinder { radius, axis, .. }) => Some((radius, axis)),
+        .filter_map(|i| match gensolid_kernel::face_surface(body, i) {
+            Some(gensolid_kernel::FaceSurface::Cylinder { radius, axis, .. }) => Some((radius, axis)),
             _ => None,
         })
         .collect();
@@ -564,8 +564,8 @@ fn back_and_rotated_footprint_edge_arcs_keep_exact_wall_positions() {
     let world = s.world_state().unwrap();
     let body = &world.bodies.iter().find(|b| b.name == "board").unwrap().body;
     let cylinders: Vec<_> = (0..body.face_count())
-        .filter_map(|i| match solidcraft_kernel::face_surface(body, i) {
-            Some(solidcraft_kernel::FaceSurface::Cylinder { origin, radius, .. }) => Some((origin, radius)),
+        .filter_map(|i| match gensolid_kernel::face_surface(body, i) {
+            Some(gensolid_kernel::FaceSurface::Cylinder { origin, radius, .. }) => Some((origin, radius)),
             _ => None,
         })
         .collect();

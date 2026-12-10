@@ -1,4 +1,4 @@
-# solidcraft-ui-intent
+# gensolid-ui-intent
 
 A module describes its content as a tree of nodes. Hosts use the same stable paths to send
 intents and receive effects. These wire types depend on serde, serde_json, schemars and

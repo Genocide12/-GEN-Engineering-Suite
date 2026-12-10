@@ -133,7 +133,7 @@ The 3D editor no longer generates. It composes; 2D (pagedraw) and the video expe
   (revokes URL), **Upload** (`adapter.uploadMedia` → library token), **Edit** → 2D for images,
   Create-Video / Video-editor for videos.
 - **Adapter handoff (new)** in `adapter.ts`: `openImageInEditor`, `openVideoInEditor(target)`,
-  `uploadMedia` + `PageSceneArtifact`. Host-wired in `apps/artcraft-webapp/.../pagescene` :
+  `uploadMedia` + `PageSceneArtifact`. Host-wired in `apps/genart-webapp/.../pagescene` :
   image → eager-upload + `applyEditOnCanvasFromImage` (`/edit-image`); video "generate" →
   `useCreateVideoStore.setPendingRecreate` reference-video (lazy upload at generate, `/create-video`);
   video "edit" → upload + `/video-editor` (TODO: auto-drop on timeline).

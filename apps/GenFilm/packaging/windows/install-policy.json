@@ -1,26 +1,26 @@
 {
-  "id": "filmcraft",
-  "name": "FilmCraft",
+  "id": "genfilm",
+  "name": "GenFilm",
   "upgradeCode": "31E6FB14-9DBC-41DD-B24B-26B71FB31B62",
   "sources": [
-    "filmcraft.wxs"
+    "genfilm.wxs"
   ],
-  "icon": "assets/app-icon/filmcraft.ico",
+  "icon": "assets/app-icon/genfilm.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
     "NOTICE",
-    "filmcraft-cli.exe",
-    "filmcraft.exe"
+    "genfilm-cli.exe",
+    "genfilm.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\filmcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\genfilm.exe",
       "",
-      "[#FilmcraftExe]"
+      "[#GenFilmExe]"
     ]
   ],
   "mode": "dualScope"

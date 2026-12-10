@@ -12,10 +12,10 @@ use crate::color_cmds::ColorExt;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use photocraft_color::ColorMode;
-use photocraft_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, SmartContentsId, TextStyles};
-use photocraft_geom::Rect;
+use genphoto_color::ColorMode;
+use genphoto_doc::text_styles::{CharacterStyleDef, ParagraphStyleDef};
+use genphoto_doc::{Document, Layer, LayerContent, LayerId, SmartContentsId, TextStyles};
+use genphoto_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -101,21 +101,21 @@ struct Shown<'a> {
 enum Ink<'a> {
     /// Everywhere in the bounds: no alpha, or effects that reach past it.
     All,
-    Alpha(&'a photocraft_raster::Surface),
+    Alpha(&'a genphoto_raster::Surface),
     /// A group's: where its children show theirs.
     Children(Vec<Shown<'a>>),
 }
 
 enum ShownMask<'a> {
     /// An unfeathered pixel mask alone, read as it is (with its density).
-    Pixel(&'a photocraft_doc::LayerMask),
+    Pixel(&'a genphoto_doc::LayerMask),
     /// Pixel × vector mask, each feathered, as the compositor applies them.
-    Combined(photocraft_raster::Surface),
+    Combined(genphoto_raster::Surface),
 }
 
 impl<'a> Shown<'a> {
     fn new(l: &'a Layer) -> Option<Self> {
-        let fx = photocraft_compose::effects::has_effects(l);
+        let fx = genphoto_compose::effects::has_effects(l);
         let (bounds, ink) = match &l.content {
             LayerContent::Group(g) if !fx => {
                 let kids: Vec<_> = shown_children(&g.children).filter_map(Shown::new).collect();
@@ -127,16 +127,16 @@ impl<'a> Shown<'a> {
             return None;
         }
         // Everything that can reach into the bounds through either enabled mask's feather.
-        let sigma = |f: f32| photocraft_compose::masks::feather_sigma(f);
+        let sigma = |f: f32| genphoto_compose::masks::feather_sigma(f);
         let pixel = l.mask.iter().filter(|m| m.enabled).map(|m| sigma(m.feather));
         let reach = pixel.chain(l.vector_mask.iter().filter(|v| v.enabled).map(|v| sigma(v.feather))).fold(0.0, f32::max);
         // The combined mask is built dense over its area, and compose falls back to a constant mask past its working
         // budget (three f32 planes in 512 MB), which would read as hidden everywhere: a layer that large is measured
         // without it, by its pixel mask alone or its bounds, as before #9681.
         const COMBINED_MASK_BUDGET: u64 = 512 << 20;
-        let area = photocraft_vector::feather::grow(bounds, reach);
+        let area = genphoto_vector::feather::grow(bounds, reach);
         let working = u64::from(area.width()).saturating_mul(u64::from(area.height())).saturating_mul(3 * 4);
-        let combined = (working <= COMBINED_MASK_BUDGET).then(|| photocraft_compose::masks::combined_mask(l, area)).flatten();
+        let combined = (working <= COMBINED_MASK_BUDGET).then(|| genphoto_compose::masks::combined_mask(l, area)).flatten();
         let mask = combined.map(ShownMask::Combined).or_else(|| l.mask.as_ref().filter(|m| m.enabled).map(ShownMask::Pixel));
         Some(Self { bounds, ink, mask })
     }

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_geom::{Bvh, Mesh};
+use gentexture_geom::{Bvh, Mesh};
 
 pub(crate) struct ReplayScene<'a> {
     pub(crate) mesh: &'a Arc<Mesh>,

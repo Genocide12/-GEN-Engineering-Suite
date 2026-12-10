@@ -5,10 +5,10 @@ use solidcore_ops::surface_cvs::{
     CreaseRun as OpsRun, Direction, FaceNet as OpsNet, GapTrend as OpsTrend, KnotCheck as OpsKnots, KnotSkip as OpsSkip, NetCheck as OpsCheck,
     NetRefusal, RemovedKnot as OpsRemoved, face_net_check, face_surface_net,
 };
-use solidcraft_kernel_api::nets::{
+use gensolid_kernel_api::nets::{
     CreaseRun, GapLaw, GapOutlier, GapTrend, KnotCheck, KnotSkip, NearPair, NetCheck, NetDirection, RemovedKnot, RunGap,
 };
-use solidcraft_kernel_api::{ControlNets, FaceNet, NetRefused};
+use gensolid_kernel_api::{ControlNets, FaceNet, NetRefused};
 
 use super::Solidcore;
 use crate::body::Body;
@@ -151,8 +151,8 @@ impl ControlNets for Solidcore {
 #[cfg(test)]
 mod tests {
     use solidcore_record::Vec3;
-    use solidcraft_kernel_api::nets::MAX_NET_POINTS;
-    use solidcraft_kernel_api::{ControlNets, NetRefused};
+    use gensolid_kernel_api::nets::MAX_NET_POINTS;
+    use gensolid_kernel_api::{ControlNets, NetRefused};
 
     use crate::backend::Solidcore;
 

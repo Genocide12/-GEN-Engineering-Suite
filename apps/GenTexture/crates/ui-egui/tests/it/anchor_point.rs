@@ -5,15 +5,15 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::{StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::{StackTarget, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, REDRAW_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
 /// A fill with an anchor point in its mask, read by the mask fill of a layer above, the anchor point selected: (harness, anchor, reading layer, reading effect)
-fn anchor_harness() -> (Harness<'static, TextureCraftApp>, LayerId, LayerId, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn anchor_harness() -> (Harness<'static, GenTextureApp>, LayerId, LayerId, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let low = execute(&mut session, "layer.add.fill", &json!({"roughness": 0.2})).unwrap()["layer"].clone();
     execute(&mut session, "layer.rename", &json!({"layer": low, "name": "Cavity Dirt"})).unwrap();
     execute(&mut session, "effect.add.fill", &json!({"layer": low, "target": "mask", "value": 0.4})).unwrap();
@@ -26,19 +26,19 @@ fn anchor_harness() -> (Harness<'static, TextureCraftApp>, LayerId, LayerId, Lay
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     (harness, anchor, LayerId(top.as_u64().unwrap()), reader)
 }
 
-fn anchor_name(harness: &Harness<'_, TextureCraftApp>, anchor: LayerId) -> String {
+fn anchor_name(harness: &Harness<'_, GenTextureApp>, anchor: LayerId) -> String {
     harness.state().session.doc.project.effect(anchor).unwrap().1.name.clone()
 }
 
 /// Clicks the name field, selects its text and types `text`
-fn type_name(harness: &mut Harness<'_, TextureCraftApp>, text: &str) {
+fn type_name(harness: &mut Harness<'_, GenTextureApp>, text: &str) {
     harness.get_by_role_and_label(Role::TextInput, "Anchor point name").click();
     harness.run_steps(SETTLE_FRAMES);
     harness.key_press_modifiers(Modifiers::COMMAND, Key::A);

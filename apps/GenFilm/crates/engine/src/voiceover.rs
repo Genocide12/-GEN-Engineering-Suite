@@ -26,8 +26,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use filmcraft_project::{Sequence, TrackId, TrackKind, marked_end};
-use filmcraft_time::{Tick, TimeRange};
+use genfilm_project::{Sequence, TrackId, TrackKind, marked_end};
+use genfilm_time::{Tick, TimeRange};
 
 use crate::commands::{CommandSpec, bad, bool_p, f64_p, has_seq, str_p, time_p, u64_p};
 use crate::{EngineError, Result, Session};
@@ -167,7 +167,7 @@ impl Default for VoiceOverPrefs {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Recording {
-    pub seq: filmcraft_project::ItemId,
+    pub seq: genfilm_project::ItemId,
     pub track: TrackId,
     /// Record point (sequence time): where the clip starts.
     pub record_start: Tick,
@@ -542,10 +542,10 @@ fn stop(s: &mut Session, p: &Value) -> Result<Value> {
             if !seq.audio_tracks.iter().any(|t| t.id == track) {
                 return Err(bad("audio.voiceover.stop", "the record track was deleted"));
             }
-            let durations = |_: filmcraft_project::ItemId| -> Option<Tick> { None };
+            let durations = |_: genfilm_project::ItemId| -> Option<Tick> { None };
             let mut ctx =
-                filmcraft_edit::EditCtx { next_id: &mut next, media_duration: &durations, media_start: &|_| Tick::ZERO, min_duration: rate.frame_duration() };
-            filmcraft_edit::overwrite(seq, vec![(track, it)], &mut ctx)?;
+                genfilm_edit::EditCtx { next_id: &mut next, media_duration: &durations, media_start: &|_| Tick::ZERO, min_duration: rate.frame_duration() };
+            genfilm_edit::overwrite(seq, vec![(track, it)], &mut ctx)?;
             seq.check().map_err(EngineError::Other)?;
             pr.next_id = next;
             Ok(id)

@@ -438,7 +438,7 @@ fn a_relinked_import_is_evaluated_again_and_its_neighbours_are_not() {
 
 /// Bench A (of #27260), in the dev profile (the counts are the same in every profile; the times
 /// are only indicative):
-/// `cargo test -p solidcraft-doc --lib bench_import_fingerprints -- --ignored --nocapture`
+/// `cargo test -p gensolid-doc --lib bench_import_fingerprints -- --ignored --nocapture`
 /// The fingerprints of `L` linked imports (300 face names each), written out each time as they
 /// were and kept as they are, over 20 evaluations.
 #[test]

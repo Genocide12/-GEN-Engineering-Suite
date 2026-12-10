@@ -1,7 +1,7 @@
 //! `drawing.dimension.from_model` (#13054): the model's own dimensions in a view of the open
 //! drawing. A sketch's dimension is found on the model at its sketch's solved points, lifted onto
 //! the sketch's plane and picked as `drawing.dimension.add` picks a point
-//! ([`solidcraft_doc::Document::edge_reference`], [`solidcraft_doc::Document::corner_reference`]); an
+//! ([`gensolid_doc::Document::edge_reference`], [`gensolid_doc::Document::corner_reference`]); an
 //! extrude's distance is the distance between its two caps, by name. Each is placed
 //! as `add` places one ([`placed`]) and kept only when it reads the model dimension's own value, so
 //! an edge the sketch didn't make is never taken for one it did. A dimension saves which model
@@ -15,13 +15,13 @@ use std::sync::Arc;
 
 use cad_values::{Plane, Vec2, Vec3};
 use serde_json::Value;
-use solidcraft_doc::drawing::Drawing;
-use solidcraft_doc::drawing::coverage::{is_cap, made_by};
-use solidcraft_doc::drawing::dimension::{CornerPick, Dimension, DimensionKind, EdgePick, ModelDimension, ModelFace, Status};
-use solidcraft_doc::drawing::measure::{LinearDirection, Reading};
-use solidcraft_doc::{Feature, FeatureKind, ModelState, SolvedSketch, ids, naming};
-use solidcraft_geom::prelude::*;
-use solidcraft_sketch::{Constraint, ConstraintKind, CurveKind};
+use gensolid_doc::drawing::Drawing;
+use gensolid_doc::drawing::coverage::{is_cap, made_by};
+use gensolid_doc::drawing::dimension::{CornerPick, Dimension, DimensionKind, EdgePick, ModelDimension, ModelFace, Status};
+use gensolid_doc::drawing::measure::{LinearDirection, Reading};
+use gensolid_doc::{Feature, FeatureKind, ModelState, SolvedSketch, ids, naming};
+use gensolid_geom::prelude::*;
+use gensolid_sketch::{Constraint, ConstraintKind, CurveKind};
 
 use super::CommandSpec;
 use super::drawing_dimension::{NewDimension, Refused, placed};
@@ -251,7 +251,7 @@ fn candidates(s: &Session, request: &FromModelParams, basis: &Plane) -> Result<V
                 .kind
                 .inputs()
                 .into_iter()
-                .filter(|(_, _, kind)| matches!(kind, solidcraft_doc::expr::Kind::Length | solidcraft_doc::expr::Kind::Angle));
+                .filter(|(_, _, kind)| matches!(kind, gensolid_doc::expr::Kind::Length | gensolid_doc::expr::Kind::Angle));
             for (label, _, _) in lengths {
                 let from = ModelSource { kind: SourceKind::Feature, sketch: None, constraint: None, feature: Some(f.id), param: Some(label.into()) };
                 let plan = match &f.kind {
@@ -439,7 +439,7 @@ enum Round {
 /// A hole's or a cylinder's falls back on the diameter between the silhouettes of a cylindrical
 /// face of that radius it made, for a view that sees the edge edge-on (#29388).
 fn round_size(s: &Session, state: &ModelState, f: &Feature, label: &str, round: Round) -> std::result::Result<Measure, (SkipReason, String)> {
-    use solidcraft_kernel::api::record::brep::{Curve, Surface};
+    use gensolid_kernel::api::record::brep::{Curve, Surface};
     let expected = s.doc.length_input(f.id, label).ok_or((SkipReason::NotFound, format!("its {label} doesn't evaluate")))?;
     let diameter = round == Round::Hole;
     let radius = if diameter { expected / 2.0 } else { expected };

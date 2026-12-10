@@ -1211,13 +1211,13 @@ fn doc_len(units: &str) -> f64 {
 /// point and text expressions, equation formulas and text words. How many references changed.
 /// [`Document::rename_param`] renames a design's sketches with it, and the model the solved
 /// copies it keeps of them (#611).
-pub(crate) fn rename_param_in_sketch(sketch: &mut solidcraft_sketch::Sketch, old: &str, new: &str) -> usize {
+pub(crate) fn rename_param_in_sketch(sketch: &mut gensolid_sketch::Sketch, old: &str, new: &str) -> usize {
     rename_param_in_sketch_with(sketch, old, new, expr::rename_reference)
 }
 
 /// [`rename_param_in_sketch`] with the given rename for the sketch's formulas (the unit-word
 /// rename passes its own).
-fn rename_param_in_sketch_with(sketch: &mut solidcraft_sketch::Sketch, old: &str, new: &str, rename: fn(&str, &str, &str) -> String) -> usize {
+fn rename_param_in_sketch_with(sketch: &mut gensolid_sketch::Sketch, old: &str, new: &str, rename: fn(&str, &str, &str) -> String) -> usize {
     let mut n = 0;
     for param in sketch.dimension_params_mut() {
         if param.as_deref() == Some(old) {
@@ -2370,7 +2370,7 @@ pub(crate) mod param_rows_tests {
 
     use cad_values::Vec3;
     use serde_json::json;
-    use solidcraft_sketch::{Link, Sketch};
+    use gensolid_sketch::{Link, Sketch};
 
     use super::{ParamRow, thread_size_references};
     use crate::expr::{self, Expr, Kind};

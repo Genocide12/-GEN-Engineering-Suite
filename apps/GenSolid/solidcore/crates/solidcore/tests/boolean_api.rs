@@ -7,8 +7,8 @@
 #![allow(clippy::unwrap_used)] // test helpers
 use solidcore::math::det;
 
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use solidcore::boolean::api_brep::{boolean_difference, boolean_intersection, boolean_union};
 use solidcore::curve::curve::Curve;
@@ -447,16 +447,16 @@ fn boolean_sources_name_no_smlib_symbol_in_a_string() {
 
 // ---- a body minus an exact copy of itself ----------------------------------------------
 
-/// SolidCraft's fix list (`support/solidcraft_fixes.rs`).
+/// GenSolid's fix list (`support/gensolid_fixes.rs`).
 fn rig_kernel() -> Kernel {
     Kernel {
-        fixes: solidcraft_fixes::solidcraft_fixes(),
+        fixes: gensolid_fixes::gensolid_fixes(),
         ..Kernel::default()
     }
 }
 
 /// `b` with the tolerances a STEP file carries (0.01 on the body and every face, edge and
-/// vertex), as SolidCraft imports one.
+/// vertex), as GenSolid imports one.
 fn with_step_tolerances(k: &Kernel, mut b: Brep) -> Brep {
     use solidcore::topology::brep::{p1, p2};
     p2::set_tolerance(k, &mut b, 0.01, true, true).unwrap();
@@ -480,12 +480,12 @@ fn faces_left_by_own_copy(k: &mut Kernel, b: Brep) -> usize {
 /// tolerance is half that and upstream's capture distance 2000 times it, 10 mm, which
 /// captured vertices of the 30 mm part up to 10 mm apart into one proto vertex, and the cut
 /// by its own copy kept faces. The capture stays below half the nearest two vertices'
-/// distance, and nothing is left: with SolidCraft's fix list and with the default kernel
+/// distance, and nothing is left: with GenSolid's fix list and with the default kernel
 /// (every `UpstreamFixes` flag off), since the rule is no longer a flag.
 #[test]
 fn a_part_with_step_tolerances_minus_itself_is_empty() {
     for (kernel, mut k) in [
-        ("SolidCraft's fixes", rig_kernel()),
+        ("GenSolid's fixes", rig_kernel()),
         ("the default kernel", Kernel::default()),
     ] {
         let p = Point3::new;
@@ -1607,7 +1607,7 @@ fn a_boss_a_hair_past_a_cut_balls_rim_joins() {
     let want =
         4.0 / 3.0 * PI * det::powi(big, 3) - PI * c * c * (3.0 * big - c) / 3.0 + PI * r * r * h;
     let kernel = |zone: f64| Kernel {
-        fixes: solidcraft_fixes::solidcraft_fixes(),
+        fixes: gensolid_fixes::gensolid_fixes(),
         ..Kernel::new(&solidcore::KernelOptions {
             tolerances: solidcore::Tolerances {
                 zone_tol_3d: zone,
@@ -1653,7 +1653,7 @@ fn an_arc_tangent_to_a_coplanar_box_face_joins() {
     assert_closed_with_volume(&mut k, brep, 10.0 * (5.0 * py + 125.0), 1e-6 * 2000.0);
 }
 
-/// tangency-labs/solidcraft#16532: a 10 mm box with its edge at (0, 0) rounded with r 2, joined
+/// tangency-labs/gensolid#16532: a 10 mm box with its edge at (0, 0) rounded with r 2, joined
 /// by a slab whose x-face stands a hair past the round's tangent line x = 2 (where the round
 /// meets the flat face), is one closed manifold solid that checks clean at Level2. The
 /// offsets 2e-5 and 2.5e-5 are where the vertex the join leaves at the tangent line used to
@@ -3387,10 +3387,10 @@ fn read_smb(k: &mut Kernel, bytes: &[u8]) -> Brep {
     b
 }
 
-/// tangency-labs/solidcore#3655: a 4.5 x 4.5 x 14 block SolidCraft cut from the part of
+/// tangency-labs/solidcore#3655: a 4.5 x 4.5 x 14 block GenSolid cut from the part of
 /// `CADGenBench` task 224 (imported from STEP; `data/issue_3655_bore_block.smb`) around a bore
 /// of radius 1.678160479919 along z about (8.684480280249, 8.747533987762), cut by a cylinder
-/// of that radius on the bore's own axis, 17 high from z = 0, as SolidCraft hands it to the
+/// of that radius on the bore's own axis, 17 high from z = 0, as GenSolid hands it to the
 /// boolean (`data/issue_3655_recut_cylinder.smb`, its seam 35 degrees round from the bore's).
 /// The bore ends below on a B-spline face along an imported intersection edge that stands up
 /// to 1.6 micron off the bore's cylinder. The coincident pair of the bore and the tool copied

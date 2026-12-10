@@ -1,7 +1,7 @@
 use super::{BIAS_PER_RADIUS, EDGE_TOLERANCE, EyeDepth, Mat4, Mesh, OrbitCamera, RangeInclusive, Vec2, Vec3, Vec4, out_of_memory, screen_point};
 
 /// What rasterizing a camera's depth starts from, shared by the software raster here and the
-/// GPU's (`texturecraft_render::gpu_eye_depth`), which must give the same buffer.
+/// GPU's (`gentexture_render::gpu_eye_depth`), which must give the same buffer.
 pub struct DepthRaster {
     pub width: u32,
     pub height: u32,

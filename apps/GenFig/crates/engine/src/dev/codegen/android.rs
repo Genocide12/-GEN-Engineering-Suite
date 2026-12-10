@@ -2,7 +2,7 @@ use super::{
     Color, CrossAlign, Ctx, LayoutMode, MainAlign, Node, NodeId, NodeKind, PADDING, PaintKind, TextAlignH, drop_shadow, first_fill, indent, named,
     num, paints_a_box, radius, stroke_color, visible_fills,
 };
-use figcraft_doc::{AutoLayout, Document};
+use genfig_doc::{AutoLayout, Document};
 
 // ------------------------------------------------------------------ Android view XML
 

@@ -3,8 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use texturecraft_core::project::MAX_DEPTH;
-use texturecraft_core::{LayerId, Mask, MaskBackground, Project};
+use gentexture_core::project::MAX_DEPTH;
+use gentexture_core::{LayerId, Mask, MaskBackground, Project};
 
 /// `project` as shown while `layer` is soloed: every other layer of its texture set hidden, the
 /// layer and the folders around it shown (even if their eyes are off), and with `ignore_mask`
@@ -74,7 +74,7 @@ fn contents(project: &Project, roots: &[LayerId], out: &mut BTreeSet<LayerId>, d
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::{Channel, Layer, LayerKind, TextureSet};
+    use gentexture_core::{Channel, Layer, LayerKind, TextureSet};
 
     const CHANNELS: [Channel; 1] = [Channel::BaseColor];
 

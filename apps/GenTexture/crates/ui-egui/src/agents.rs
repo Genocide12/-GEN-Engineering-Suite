@@ -1,15 +1,15 @@
-//! Agents in the open window. While agents may use TextureCraft (with the suite's `AI-MCP` flag the
-//! ArtCraft Launcher's switch, Settings › AI agents; without it Edit › Settings › AI Agents › *Let AI
-//! agents use this window*, [`texturecraft_automation::agents::read_connect_agents`]), the window serves its control channel on loopback for them, with a token kept in
-//! its settings folder, and publishes where in `agent-connection.json` beside it; `texturecraft-cli
+//! Agents in the open window. While agents may use GenTexture (with the suite's `AI-MCP` flag the
+//! GenArt Launcher's switch, Settings › AI agents; without it Edit › Settings › AI Agents › *Let AI
+//! agents use this window*, [`gentexture_automation::agents::read_connect_agents`]), the window serves its control channel on loopback for them, with a token kept in
+//! its settings folder, and publishes where in `agent-connection.json` beside it; `gentexture-cli
 //! mcp` reads that file on every tool call. When the switch turns off, the server stops and the file
 //! goes, without a restart. The link, the switch and the Agents page are the framework's
-//! (`craft_automation::agents`, `craft_automation::ui::agents`); TextureCraft runs the requests
+//! (`craft_automation::agents`, `craft_automation::ui::agents`); GenTexture runs the requests
 //! through its own control methods ([`crate::control`]) and holds them to the agent folders: the
-//! folders set in Edit › Settings › AI Agents, or `Documents/ArtCraft/Agents/TextureCraft` for an
+//! folders set in Edit › Settings › AI Agents, or `Documents/GenArt/Agents/GenTexture` for an
 //! empty one ([`AgentScope`]).
 //!
-//! `texturecraft --control` manages its own server for the whole run instead; the Agents page then
+//! `gentexture --control` manages its own server for the whole run instead; the Agents page then
 //! says the launch options manage the connection.
 
 use std::path::PathBuf;
@@ -20,12 +20,12 @@ use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentS
 use craft_control::agents::AgentFolders;
 use craft_ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use texturecraft_automation::AuthorizedWorkspace;
-use texturecraft_automation::agents::APP_NAME;
+use gentexture_automation::AuthorizedWorkspace;
+use gentexture_automation::agents::APP_NAME;
 
 use crate::control::ControlRequest;
 
-/// Saves the agent settings and the app's own consent where `texturecraft-cli mcp` reads them; `Err`
+/// Saves the agent settings and the app's own consent where `gentexture-cli mcp` reads them; `Err`
 /// says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings, bool) -> Result<(), String>>;
 
@@ -42,7 +42,7 @@ pub struct Agents {
     launch: AgentLinkStatus,
     switch: AgentSwitch,
     settings: AgentSettings,
-    /// TextureCraft's own consent, which decides without the `AI-MCP` flag (`connectAgents`).
+    /// GenTexture's own consent, which decides without the `AI-MCP` flag (`connectAgents`).
     connect_agents: bool,
     /// The settings folder: the link's token and connection file, and the agent settings.
     dir: Option<PathBuf>,
@@ -109,7 +109,7 @@ impl Agents {
         self.connect_agents
     }
 
-    /// Whether agents may use TextureCraft now: with the `AI-MCP` flag the launcher's switch, without
+    /// Whether agents may use GenTexture now: with the `AI-MCP` flag the launcher's switch, without
     /// it the app's own consent ([`Self::connect_agents`]).
     pub fn allowed(&self) -> bool {
         self.switch.allows(self.connect_agents)
@@ -150,9 +150,9 @@ impl Agents {
             if link.status().port.is_some() {
                 let folders = self.settings.folders_with(self.default_folder.as_deref());
                 let settings_dir = self.dir.as_deref();
-                let workspace = texturecraft_automation::agents::workspace(&folders, settings_dir).or_else(|e| {
+                let workspace = gentexture_automation::agents::workspace(&folders, settings_dir).or_else(|e| {
                     link.note(LinkProblem::App(format!("Agents can't open or save files: {e}")));
-                    texturecraft_automation::agents::workspace(&AgentFolders::default(), settings_dir)
+                    gentexture_automation::agents::workspace(&AgentFolders::default(), settings_dir)
                 });
                 self.scope = workspace.ok().map(|workspace| Arc::new(AgentScope { workspace }));
             }
@@ -178,7 +178,7 @@ mod tests {
     }
 
     fn agents(dir: &Path, switch: AgentSwitch) -> Agents {
-        Agents::new(Some(dir.to_path_buf()), "TextureCraft test".into(), switch, AgentSettings::default(), false, Box::new(|_, _| Ok(())))
+        Agents::new(Some(dir.to_path_buf()), "GenTexture test".into(), switch, AgentSettings::default(), false, Box::new(|_, _| Ok(())))
             .with_default_folder(Some(dir.join("Agents")))
     }
 
@@ -251,7 +251,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// Without the suite's `AI-MCP` flag and without its own consent, TextureCraft takes no agents
+    /// Without the suite's `AI-MCP` flag and without its own consent, GenTexture takes no agents
     /// this way. With `--control` the launch options manage the channel.
     #[test]
     fn without_the_flag_or_with_control_nothing_listens() {
@@ -269,8 +269,8 @@ mod tests {
     }
 
     /// Without the suite's `AI-MCP` flag the app's own consent lets agents into the open window, as
-    /// PhotoCraft's `connectAgents` does: off by default nothing listens; on, the link starts and
-    /// publishes the connection `texturecraft-cli mcp` finds; Allow Agent Control off, or the consent
+    /// GenPhoto's `connectAgents` does: off by default nothing listens; on, the link starts and
+    /// publishes the connection `gentexture-cli mcp` finds; Allow Agent Control off, or the consent
     /// off again, stops it without a restart. The launcher's list means nothing then.
     #[test]
     fn without_the_flag_the_apps_own_consent_lets_agents_in() {

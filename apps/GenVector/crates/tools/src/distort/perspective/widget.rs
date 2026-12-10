@@ -6,7 +6,7 @@
 
 use craft_geom::{Point, Vec2};
 use serde::{Deserialize, Serialize};
-use vectorcraft_doc::Document;
+use genvector_doc::Document;
 
 use super::{PerspectiveGrid, Plane, WidgetGeom, in_quad};
 use crate::{ScreenFrame, ToolContext};

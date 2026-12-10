@@ -4,7 +4,7 @@
 //! quadrants, a 40 px hard tip, spacing 25 %, Aligned on.
 
 use super::*;
-use photocraft_doc::Pattern;
+use genphoto_doc::Pattern;
 
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];

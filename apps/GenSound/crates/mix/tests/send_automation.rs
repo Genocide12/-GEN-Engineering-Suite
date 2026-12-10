@@ -1,12 +1,12 @@
 //! Independent PCM references for the bounded send consumers, with no hosted plugins/devices.
 use craft_audio::AudioBuffer;
-use soundcraft_dsp::pan::PanLaw;
-use soundcraft_mix::{MixEngine, render_bus, render_range};
-use soundcraft_model::{
+use gensound_dsp::pan::PanLaw;
+use gensound_mix::{MixEngine, render_bus, render_range};
+use gensound_model::{
     AutoParam, AutomationLane, AutomationMode, AutomationPoint, BusId, ChannelFormat, Clip, Route, SendSlot, Session, SourceAudio, SourceId, TrackId,
     TrackKind,
 };
-use soundcraft_time::Range;
+use gensound_time::Range;
 use std::sync::Arc;
 
 const LEN: usize = 640;

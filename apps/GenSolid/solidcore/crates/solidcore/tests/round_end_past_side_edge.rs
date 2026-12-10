@@ -57,7 +57,7 @@ const DEPTH: f64 = 20.0;
 const EDGE: f64 = 20.0;
 const BLOCK: f64 = (40.0 * 10.0 + 20.0 * 2.0) * DEPTH;
 
-/// The cliff overflow's flags, as SolidCraft runs them (the trim at creases is unconditional).
+/// The cliff overflow's flags, as GenSolid runs them (the trim at creases is unconditional).
 fn kernel() -> Kernel {
     let mut k = Kernel::default();
     k.fixes.fillet_trace_reaches_rails = true;
@@ -438,7 +438,7 @@ fn d_with_block(k: &mut Kernel) -> Brep {
 }
 
 fn round_d_with_block(r: f64) -> Outcome {
-    // as SolidCraft runs it: the swept arc a cylinder, the round's offset surfaces continued
+    // as GenSolid runs it: the swept arc a cylinder, the round's offset surfaces continued
     // as themselves (so the rail past V is the exact circle on F)
     let mut k = kernel();
     k.fixes.linear_sweep_arc_is_cylinder = true;

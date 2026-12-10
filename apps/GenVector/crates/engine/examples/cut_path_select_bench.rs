@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example cut_path_select_bench` prints the time
+//! `cargo run --release -p genvector-engine --example cut_path_select_bench` prints the time
 //! Cut Path at Selected Anchor Points takes to select the cut ends, on synthetic documents of 500,
 //! 2,000 and 5,000 open paths of 10 anchors each with the 8 anchors between the ends of each
 //! direct-selected, and on one path of 2,000 open subpaths selected the same way. For each it times two ways of building the same
@@ -17,9 +17,9 @@ use std::time::Instant;
 
 use craft_geom::{Anchor, PathData, Point, SubPath};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, Selection};
-use vectorcraft_engine::Session;
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeId, Selection};
+use genvector_engine::Session;
 
 /// The anchors of each path, or of each subpath of the one compound path.
 const ANCHORS: usize = 10;

@@ -122,7 +122,7 @@ pub(crate) fn interpolate((before_place, before_color): Stop, (after_place, afte
     if linear { color } else { color.map(srgb_to_linear) }
 }
 
-// A copy of texturecraft_texel's: texel and core are both layer 0, so core cannot use it
+// A copy of gentexture_texel's: texel and core are both layer 0, so core cannot use it
 
 /// sRGB transfer of a linear component
 pub(crate) fn linear_to_srgb(v: f32) -> f32 {

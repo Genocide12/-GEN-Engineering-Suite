@@ -1,7 +1,7 @@
-//! Not upstream (SolidCraft's `leaves_cavity`, from the fork's `capi/src/smlib_ops.cpp`): the
+//! Not upstream (GenSolid's `leaves_cavity`, from the fork's `capi/src/smlib_ops.cpp`): the
 //! room test before an inward shell or a face offset inward.
 //!
-//! | Rust | SolidCraft |
+//! | Rust | GenSolid |
 //! |------|-----------|
 //! | [`shell_wall_room`] | `leaves_cavity` |
 //! | [`WallRoom`] | `leaves_cavity`'s `bool`, as a certified witness or none |
@@ -68,7 +68,7 @@ const HALVINGS: usize = 64;
 /// it beyond the wall, so the points farther than the wall hold a ball at least this wide
 /// about it. The margin was the larger of this and a thousandth of the wall, so a
 /// 60 x 40 x 25 block refused a wall of 12.49 that leaves a 0.02 cavity, and the block 100
-/// times larger one that leaves 2 (solidcraft#27213).
+/// times larger one that leaves 2 (gensolid#27213).
 const RESOLUTION: f64 = 10.0;
 
 /// What the search asks of a witness beyond the wall.
@@ -97,7 +97,7 @@ impl Margin {
     }
 
     /// Whether a feature is one the wall fills ([`feature_wall_room`]): the margin the room
-    /// test had before solidcraft#27213, the larger of [`RESOLUTION`] tolerances and a
+    /// test had before gensolid#27213, the larger of [`RESOLUTION`] tolerances and a
     /// thousandth of the wall, searched for in full, the claim the wall's alone. A pad a few
     /// micrometres wider than two walls stays one the wall fills, as it was.
     fn wall_fraction(wall: f64, tol: f64) -> Self {
@@ -336,7 +336,7 @@ pub fn shell_wall_room(
 /// [`shell_wall_room`] asking whether a feature is one the wall fills (taken off a shell
 /// solid, `thin_features`): a witness has to be farther than the wall and the larger of
 /// [`RESOLUTION`] tolerances and a thousandth of the wall (the room test's margin before
-/// solidcraft#27213), and its certificate claims only the wall. So the features taken off are
+/// gensolid#27213), and its certificate claims only the wall. So the features taken off are
 /// those they were: a pad a few micrometres wider than two walls is filled, not kept with a
 /// slit of a cavity inside it.
 ///
@@ -654,7 +654,7 @@ impl Patches {
 /// where that reaches `want`, else by the larger of that and its NURBS form's bound
 /// ([`face_distance_lower_bound`], which from a ball's centre closes in only to about a
 /// thousandth of its radius, and on a plane only to about a billionth of the part's size, so
-/// short of the tolerance on a part 25 m across, solidcraft#27213).
+/// short of the tolerance on a part 25 m across, gensolid#27213).
 fn face_least(
     k: &Kernel,
     b: &Brep,
@@ -878,7 +878,7 @@ mod tests {
     /// A slab 5.004 wide, 20 x 20 (a pad of a plate): with a wall of 2.5 it leaves a cavity
     /// 0.004 thick, which a shell keeps (`shell_wall_room`: 2.502 is past 2.5 and 5 tolerances).
     /// As a feature the wall fills (`feature_wall_room`) it has none: that test asks for a
-    /// thousandth of the wall beyond it, 2.5025, as the room test did before solidcraft#27213,
+    /// thousandth of the wall beyond it, 2.5025, as the room test did before gensolid#27213,
     /// so a shell taking thin features off takes it off as it did. At 5.006 wide (2.503) the
     /// feature has room too.
     #[test]
@@ -899,7 +899,7 @@ mod tests {
         assert!(clearance > 2.5 && clearance <= 2.503 + 1e-12, "{clearance}");
     }
 
-    /// solidcraft#27213: a 60 x 40 x 25 block closed, its walls 0.01 short of half its height,
+    /// gensolid#27213: a 60 x 40 x 25 block closed, its walls 0.01 short of half its height,
     /// 12.5, has room: a cavity 0.02 thick (the margin was a thousandth of the wall, 0.0125,
     /// and refused it). The block 100 times larger has room for a wall 1 short of 1250, and
     /// one 1000 times smaller for a wall 0.001 short of 0.125. The wall of half the height
@@ -960,7 +960,7 @@ mod tests {
         assert!(matches!(r, WallRoom::NotShown { .. }), "{r:?}");
     }
 
-    /// solidcraft#27213: balls of radius 10, 1000 and 0.1 have room for walls that leave a
+    /// gensolid#27213: balls of radius 10, 1000 and 0.1 have room for walls that leave a
     /// ball of 0.03, 1 and 0.001 inside (refused at 0.03 and 1 before: a step of the wall and
     /// its margin from the face reaches the centre's distance only within rounding), and the
     /// ball of 10 for walls that leave one of radius 2e-4 and 6e-5 (12 tolerances across); a

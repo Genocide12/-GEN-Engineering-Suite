@@ -1,6 +1,6 @@
 //! Rails of two blends that meet on a face they share: each split where the other meets it.
 //!
-//! Upstream: not in SMLib at the pinned commit, nor in SolidCraft's fork.
+//! Upstream: not in SMLib at the pinned commit, nor in GenSolid's fork.
 //!
 //! Two blends whose bands only meet (the band check, `BandsClearOtherRails`, takes rails
 //! that touch within the solvers' tolerance) leave the face between their rails pinched to

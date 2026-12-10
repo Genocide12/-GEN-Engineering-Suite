@@ -1,6 +1,6 @@
-use texturecraft_bake::BakeOutput;
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::BakedMap;
+use gentexture_bake::BakeOutput;
+use gentexture_compose::BakedMaps;
+use gentexture_core::BakedMap;
 
 use crate::{EngineError, Result};
 
@@ -70,10 +70,10 @@ pub(super) fn restore_unchecked(output: &mut BakeOutput, previous: &BakedMaps, e
 // only in unit tests, without a global allocator or interference from parallel test threads.
 #[cfg(test)]
 std::thread_local! {
-    static RETAINED_ALLOCATIONS: std::cell::RefCell<Vec<texturecraft_core::BakedMap>> = const { std::cell::RefCell::new(Vec::new()) };
+    static RETAINED_ALLOCATIONS: std::cell::RefCell<Vec<gentexture_core::BakedMap>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 #[cfg(test)]
-pub(super) fn take_retained_allocations() -> Vec<texturecraft_core::BakedMap> {
+pub(super) fn take_retained_allocations() -> Vec<gentexture_core::BakedMap> {
     RETAINED_ALLOCATIONS.with(|allocations| std::mem::take(&mut *allocations.borrow_mut()))
 }

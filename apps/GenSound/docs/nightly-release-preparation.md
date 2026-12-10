@@ -4,11 +4,11 @@
 signer (`nightly-sign.yml`, on the dedicated `nightly-signer` branch) keep only their exact context
 guards and run when one of the reviewed manual actors dispatches them. There is no schedule yet. The
 installed policy [`.github/nightly-signing-policy.json`](../.github/nightly-signing-policy.json) is the
-v3 policy for SoundCraft; its `producer_workflow_id` is the registration ID of `nightly.yml` on `main`
+v3 policy for GenSound; its `producer_workflow_id` is the registration ID of `nightly.yml` on `main`
 (`429730684`), read with:
 
 ```bash
-gh api repos/storytold/soundcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/gensound/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
@@ -69,22 +69,22 @@ Read on 2026-11-24; re-read anything that may have moved before `nightly-signer`
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1408486424` | `gh api repos/storytold/soundcraft --jq .id` |
-| `producer_workflow_id` | `429730684` | `gh api repos/storytold/soundcraft/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
+| `repository_id` | `1408486424` | `gh api repos/storytold/gensound --jq .id` |
+| `producer_workflow_id` | `429730684` | `gh api repos/storytold/gensound/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (`craft-common-actions` exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
 | `release_branch` | `nightly-signer` | The shared validator allows `release` or `nightly-signer`; the signer guard names the same ref |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | `release-managers` team (id `19837241`); equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135771`), `gate / gate (ubuntu-24.04)` | Workflow list API and recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_soundcraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
-| Sonar conditions | `new_security_rating` accepted (GT 1, maximum 5); the other five required | Quality gate of `storytold_soundcraft` `main`: the same six conditions, and a failing rating is admitted up to the reviewed A..E bound |
+| `candidate_policy.sonar` | `storytold` / `storytold_gensound`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
+| Sonar conditions | `new_security_rating` accepted (GT 1, maximum 5); the other five required | Quality gate of `storytold_gensound` `main`: the same six conditions, and a failing rating is admitted up to the reviewed A..E bound |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` (0 unresolved vulnerabilities on `main`) | `api/issues/search` on `main` |
 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `SoundCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `GenSound unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch on
   `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual branch,
@@ -97,20 +97,20 @@ Read on 2026-11-24; re-read anything that may have moved before `nightly-signer`
 
 **Every Linux Nightly format starts the app the flavor's way.** The `.deb`/`.rpm` wrapper, the
 AppImage's `AppRun`, the Arch launcher and the Flatpak wrapper all exec the real GUI with the literal
-`--launch-profile nightly-v1 --profile-root <${XDG_CONFIG_HOME:-~/.config}/soundcraft-nightly> --`,
-and pass a Launcher protocol or a `--version`/`-V` query through untouched, so `soundcraft --version`,
+`--launch-profile nightly-v1 --profile-root <${XDG_CONFIG_HOME:-~/.config}/gensound-nightly> --`,
+and pass a Launcher protocol or a `--version`/`-V` query through untouched, so `gensound --version`,
 the Launcher's version query and the smoke checks still answer without a profile. The plain
 `nightly.tar.gz` (and `package.sh`'s tree tarball, which installs the same file) is the exception: its
-`soundcraft` is craft-common-actions' shared launcher template
-(#363, rendered for this app), which execs `soundcraft-bin` beside it with
-`--profile-root <${XDG_DATA_HOME:-~/.local/share}/ai.storyteller.soundcraft.nightly> --`, forwards a
+`gensound` is craft-common-actions' shared launcher template
+(#363, rendered for this app), which execs `gensound-bin` beside it with
+`--profile-root <${XDG_DATA_HOME:-~/.local/share}/ai.storyteller.gensound.nightly> --`, forwards a
 first-argument `--launch-profile` pair unchanged, and asks a bare `--version`/`-V` in the Launcher's
 own form. The profile holds
 `ui.json`, `Autosave/`, `Presets/` and `logs/`; it is outside stable's settings folder and outside
 the unpacked or installed copy, which the flavor's fence would otherwise refuse. The Nightly tarballs
-therefore ship `soundcraft` as the launcher next to `soundcraft-bin`, and the Nightly Flatpak — the
-one sandbox whose own app id (`ai.storyteller.soundcraft.nightly`) the fence accepts, because
-everything inside it is already that package's own — starts the GUI from `/app/bin/soundcraft-bin`.
+therefore ship `gensound` as the launcher next to `gensound-bin`, and the Nightly Flatpak — the
+one sandbox whose own app id (`ai.storyteller.gensound.nightly`) the fence accepts, because
+everything inside it is already that package's own — starts the GUI from `/app/bin/gensound-bin`.
 
 ## Local regression checks
 
@@ -119,5 +119,5 @@ below, the tarball and Arch launcher tests, the FHS tar's launcher split, and `b
 Nightly shell script. Run `python3 packaging/nightly-release-tests.py` to verify:
 - Both callers pin the same immutable 40-hex `craft-common-actions` commit in `uses` and `tooling-revision`.
 - Both callers keep their exact context guards, have no registered schedule, and maintain the no-cache/no-platform-secret boundary.
-- `nightly-sign.yml` preserves its literal root `concurrency` serialization (`soundcraft-nightly-release`, `cancel-in-progress: false`, `queue: max`).
+- `nightly-sign.yml` preserves its literal root `concurrency` serialization (`gensound-nightly-release`, `cancel-in-progress: false`, `queue: max`).
 - `.github/nightly-signing-policy.json` matches the callers, repository identity, CI workflow, SonarCloud project properties, and reviewed release managers list.

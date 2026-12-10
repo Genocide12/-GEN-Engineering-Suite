@@ -1,17 +1,17 @@
 //! Projector depth grids for the GPU compositor's depth culling (P1): the CPU evaluator's grids
-//! (`texturecraft_compose::projector_depth`) from the same setup, rasterized on the GPU into
+//! (`gentexture_compose::projector_depth`) from the same setup, rasterized on the GPU into
 //! exact-f32 planes of the image atlas so the shader culls with the same numbers. The GPU
 //! rasterizes every cell, so a mesh of many large triangles keeps the full grid.
 
 use std::sync::{Arc, Mutex, Weak};
 
-use texturecraft_compose::fill_copies::FillCopies;
-use texturecraft_compose::pattern::mesh_frame;
-use texturecraft_compose::projector_depth::{GRID_SIDE, copy_grid_side};
-use texturecraft_compose::projector_view::ProjectorView;
-use texturecraft_core::{FillSymmetry, Projection};
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::Vec3;
+use gentexture_compose::fill_copies::FillCopies;
+use gentexture_compose::pattern::mesh_frame;
+use gentexture_compose::projector_depth::{GRID_SIDE, copy_grid_side};
+use gentexture_compose::projector_view::ProjectorView;
+use gentexture_core::{FillSymmetry, Projection};
+use gentexture_geom::Mesh;
+use gentexture_geom::glam::Vec3;
 
 use crate::gpu_tile_pattern::RawPlane;
 

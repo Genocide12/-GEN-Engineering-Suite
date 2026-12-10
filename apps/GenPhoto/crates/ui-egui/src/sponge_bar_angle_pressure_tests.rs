@@ -2,7 +2,7 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::actions_cmds::ActionsExt as _;
+use genphoto_engine::actions_cmds::ActionsExt as _;
 use serde_json::json;
 
 use crate::Tool;

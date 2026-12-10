@@ -2,9 +2,9 @@
 
 use crate::Session;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_doc::{Document, ExtrudeConvention, FeatureKind};
-use solidcraft_geom::MeshGeom;
+use gensolid_derive::json;
+use gensolid_doc::{Document, ExtrudeConvention, FeatureKind};
+use gensolid_geom::MeshGeom;
 
 fn run(s: &mut Session, cmd: &str, params: Value) {
     s.execute(cmd, &params).unwrap_or_else(|e| panic!("{cmd}: {e}"));
@@ -27,7 +27,7 @@ fn check(s: &Session, lo: f64, hi: f64) {
     let body = st.body("Block").unwrap();
     let bounds = body.mesh().bounds();
     assert!((bounds.min.z - lo).abs() < 1e-7 && (bounds.max.z - hi).abs() < 1e-7, "{bounds:?}");
-    let m = solidcraft_kernel::measure(&body.body).unwrap();
+    let m = gensolid_kernel::measure(&body.body).unwrap();
     assert!((m.volume - 100.0 * (hi - lo)).abs() < 1e-7, "{m:?}");
     assert!((m.centroid.z - (lo + hi) * 0.5).abs() < 1e-7);
 }
@@ -68,7 +68,7 @@ fn symmetric_extrude_switch_from_one_side_keeps_total_thickness() {
 fn symmetric_extrude_legacy_missing_marker_preserves_geometry_and_edits() {
     let s = fixture(json!({"convention":"legacy_per_side"}));
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
-    saved["format"] = json!("solidcraft/21");
+    saved["format"] = json!("gensolid/21");
     for f in saved["features"].as_array_mut().unwrap() {
         if f["type"] == "extrude" {
             f["extent"].as_object_mut().unwrap().remove("convention");
@@ -121,7 +121,7 @@ fn symmetric_extrude_thin_wall_uses_total_distance_and_to_object_remains_one_sid
     let b = body.mesh().bounds();
     assert!((b.min.z + 5.0).abs() < 1e-7 && (b.max.z - 5.0).abs() < 1e-7);
     // A centred 2 mm wall around a 10 mm square: (12² - 8²) × 10.
-    assert!((solidcraft_kernel::measure(&body.body).unwrap().volume - 800.0).abs() < 1e-7);
+    assert!((gensolid_kernel::measure(&body.body).unwrap().volume - 800.0).abs() < 1e-7);
     check(&fixture(json!({"to":[0,0,10]})), 0.0, 10.0);
 }
 
@@ -174,7 +174,7 @@ fn older_symmetric_surface_extrudes_keep_the_distance_on_each_side() {
     assert_z(&s, "Sheet", -10.0, 10.0);
     let marked: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     let mut unmarked = marked.clone();
-    unmarked["format"] = json!("solidcraft/21");
+    unmarked["format"] = json!("gensolid/21");
     unmarked.as_object_mut().unwrap().remove("format_pending");
     for f in unmarked["features"].as_array_mut().unwrap() {
         if let Some(extent) = f.get_mut("extent").and_then(Value::as_object_mut) {
@@ -234,7 +234,7 @@ fn through_all_on_either_side_with_a_distance_on_the_other() {
         );
         assert!(s.model.results.iter().all(|r| r.error.is_none()));
         let st = s.model.state();
-        let m = solidcraft_kernel::measure(&st.body("Box").unwrap().body).unwrap();
+        let m = gensolid_kernel::measure(&st.body("Box").unwrap().body).unwrap();
         // The hole's depth from the volume removed (within the circle's measuring precision).
         let deep = (64000.0 - m.volume) / hole;
         assert!((deep - depth).abs() < 0.05, "{direction}: {deep} deep, want {depth}");
@@ -275,7 +275,7 @@ fn the_second_side_takes_through_all_and_to_object() {
         let removed = |s: &Session| {
             assert!(s.model.results.iter().all(|r| r.error.is_none()), "{settings}: {:?}", s.model.results);
             let st = s.model.state();
-            (64000.0 - solidcraft_kernel::measure(&st.body("Box").unwrap().body).unwrap().volume) / hole
+            (64000.0 - gensolid_kernel::measure(&st.body("Box").unwrap().body).unwrap().volume) / hole
         };
         let deep = removed(&s);
         assert!((deep - depth).abs() < 0.05, "{settings}: {deep} deep, want {depth}");
@@ -300,7 +300,7 @@ fn a_join_to_objects_on_both_sides_joins_both_bodies() {
     assert!(s.model.results.iter().all(|r| r.error.is_none()), "{:?}", s.model.results);
     let st = s.model.state();
     assert_eq!(st.bodies.len(), 1, "the pin, Up and Down are one body: {:?}", st.bodies.iter().map(|b| b.name.clone()).collect::<Vec<_>>());
-    let volume = solidcraft_kernel::measure(&st.bodies[0].body).unwrap().volume;
+    let volume = gensolid_kernel::measure(&st.bodies[0].body).unwrap().volume;
     let want = 2.0 * 20.0 * 20.0 * 5.0 + std::f64::consts::PI * 4.0 * 10.0;
     assert!((volume - want).abs() < 0.5, "{volume} mm3, want {want}");
     for second in [json!({"through_all2":true}), json!({"to2":[0,0,-5]})] {
@@ -378,7 +378,7 @@ fn through_all_follows_the_sign_of_the_saved_distance() {
         );
         assert!(s.model.results.iter().all(|r| r.error.is_none()));
         let st = s.model.state();
-        let m = solidcraft_kernel::measure(&st.body("Box").unwrap().body).unwrap();
+        let m = gensolid_kernel::measure(&st.body("Box").unwrap().body).unwrap();
         let deep = (64000.0 - m.volume) / hole;
         assert!((deep - depth).abs() < 0.05, "{distance}: {deep} deep, want {depth}");
     }
@@ -394,7 +394,7 @@ fn an_older_through_all_with_a_negative_distance_keeps_its_side() {
     let deep = |s: &Session| {
         assert!(s.model.results.iter().all(|r| r.error.is_none()));
         let st = s.model.state();
-        (64000.0 - solidcraft_kernel::measure(&st.body("Box").unwrap().body).unwrap().volume) / hole
+        (64000.0 - gensolid_kernel::measure(&st.body("Box").unwrap().body).unwrap().volume) / hole
     };
     for (direction, today, older) in [("negative", 10.0, 30.0), ("positive", 30.0, 10.0)] {
         let mut s = Session::default();
@@ -409,7 +409,7 @@ fn an_older_through_all_with_a_negative_distance_keeps_its_side() {
         let reopened = Session::new(Document::from_json(&s.doc.to_json()).unwrap());
         assert!((deep(&reopened) - today).abs() < 0.05, "{direction} reopened: {} deep, want {today}", deep(&reopened));
         let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
-        saved["format"] = json!("solidcraft/51");
+        saved["format"] = json!("gensolid/51");
         saved.as_object_mut().unwrap().remove("format_pending");
         let old = Session::new(Document::from_json(&saved.to_string()).unwrap());
         assert!((deep(&old) - older).abs() < 0.05, "{direction} format 51: {} deep, want {older}", deep(&old));
@@ -424,12 +424,12 @@ fn an_older_through_all_with_a_negative_distance_keeps_its_side() {
 fn an_older_reversed_two_sided_extrude_keeps_its_shape() {
     let s = fixture(json!({"direction":"negative","distance":"10 mm","distance2":"4 mm"}));
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
-    saved["format"] = json!("solidcraft/27");
+    saved["format"] = json!("gensolid/27");
     saved.as_object_mut().unwrap().remove("format_pending");
     let s = Session::new(Document::from_json(&saved.to_string()).unwrap());
     check(&s, -4.0, 10.0);
     let FeatureKind::Extrude { extent, .. } = &s.doc.find_feature("Depth").unwrap().kind else { panic!("extrude") };
-    assert_eq!(extent.direction, solidcraft_doc::Direction::Positive);
+    assert_eq!(extent.direction, gensolid_doc::Direction::Positive);
 }
 
 /// Designs saved before entered distances kept their sides sent Distance 2 to the other side of
@@ -442,7 +442,7 @@ fn an_older_two_sided_extrude_with_a_negative_distance_keeps_its_sides() {
     let mut saved: Value = serde_json::from_str(&base.doc.to_json()).unwrap();
     // Format 50 predates the v51 second-side migration. A moving current-1 tag
     // can already include that migration after unrelated format changes.
-    saved["format"] = json!("solidcraft/50");
+    saved["format"] = json!("gensolid/50");
     saved.as_object_mut().unwrap().remove("format_pending");
     for (distance, lo, hi) in [("-width", -20.0, 10.0), ("-0 mm", -10.0, 0.0), ("-10 mm", -10.0, 10.0)] {
         let mut file = saved.clone();
@@ -491,8 +491,8 @@ fn symmetric_extrude_with_symmetric_offset_leaves_clearance_gap_and_follows_para
     let (neg, pos) = if bounds0.min.z < bounds1.min.z { (bounds0, bounds1) } else { (bounds1, bounds0) };
     assert!((neg.min.z - (-8.0)).abs() < 1e-7 && (neg.max.z - (-3.0)).abs() < 1e-7, "{neg:?}");
     assert!((pos.min.z - 3.0).abs() < 1e-7 && (pos.max.z - 8.0).abs() < 1e-7, "{pos:?}");
-    let m0 = solidcraft_kernel::measure(&b0.body).unwrap();
-    let m1 = solidcraft_kernel::measure(&b1.body).unwrap();
+    let m0 = gensolid_kernel::measure(&b0.body).unwrap();
+    let m1 = gensolid_kernel::measure(&b1.body).unwrap();
     assert!((m0.volume - 500.0).abs() < 1e-7 && (m1.volume - 500.0).abs() < 1e-7);
 
     // Changing the distance expression stretches both wings outward, leaving the clearance gap intact.
@@ -554,7 +554,7 @@ fn symmetric_extrude_with_symmetric_offset_leaves_clearance_gap_and_follows_para
     assert!(sc.model.results.iter().all(|r| r.error.is_none()));
     let st_c = sc.model.state();
     let tb = st_c.body("Target").unwrap();
-    let m_cut = solidcraft_kernel::measure(&tb.body).unwrap();
+    let m_cut = gensolid_kernel::measure(&tb.body).unwrap();
     // 64000 - 2 * (10 * 10 * 5) = 63000
     assert!((m_cut.volume - 63000.0).abs() < 1e-5, "volume {}", m_cut.volume);
 }
@@ -599,7 +599,7 @@ fn symmetric_offset_with_second_distance_is_rejected() {
 
 /// A body's exact volume.
 fn volume_of(s: &Session, name: &str) -> f64 {
-    solidcraft_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume
+    gensolid_kernel::measure(&s.model.state().body(name).unwrap().body).unwrap().volume
 }
 
 /// A sketch on the plane parallel to XY at height `z`, holding `rect`'s rectangle.

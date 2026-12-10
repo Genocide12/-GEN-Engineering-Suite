@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use lightcraft_develop::DevelopSettings;
+use genlight_develop::DevelopSettings;
 
 use crate::SourceInfo;
 

@@ -8,7 +8,7 @@ use crate::Services;
 use crate::dialogs::{Dialog, apply_commands, for_feature as edit_dialog};
 
 fn app_with(cmds: &[(&str, Value)]) -> SolveApp {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     for (id, p) in cmds {
         s.execute(id, p).unwrap();
     }
@@ -523,7 +523,7 @@ fn a_point_can_be_picked_again_and_ctrl_click_takes_out_its_last_occurrence() {
 
 #[test]
 fn vertex_construction_point_sketch_point_and_midpoint_picks_all_make_pairs() {
-    use solidcraft_engine::snap::{SnapKind, SnapPoint};
+    use gensolid_engine::snap::{SnapKind, SnapPoint};
     let mut app = box_app();
     app.run("construct.point.vertex", json!({"point": {"point": [600, 400, 600]}, "name": "Apex"})).unwrap();
     for (id, p) in [
@@ -1126,7 +1126,7 @@ fn railed_box() -> SolveApp {
     ] {
         app.run(id, p).unwrap();
     }
-    app.cam = solidcraft_viewport::Camera {
+    app.cam = gensolid_viewport::Camera {
         target: Vec3::new(300.0, 200.0, 450.0),
         yaw: 0.0,
         pitch: std::f64::consts::FRAC_PI_2,
@@ -1146,7 +1146,7 @@ fn model_proj(app: &SolveApp) -> crate::viewport::Proj {
     crate::viewport::Proj { cam: app.cam, vp: app.cam.view_proj(960.0 / 600.0, crate::viewport::scene_radius(app)), rect, bounds: None }
 }
 
-fn model_body(st: &solidcraft_engine::doc::ModelState, name: &str) -> solidcraft_engine::doc::ModelBody {
+fn model_body(st: &gensolid_engine::doc::ModelState, name: &str) -> gensolid_engine::doc::ModelBody {
     st.bodies.iter().find(|b| b.name == name).unwrap().clone()
 }
 
@@ -1281,7 +1281,7 @@ fn picking_a_centreline_end_stores_the_point_it_is_built_on() {
     let f = app.session.doc.features.last().unwrap().id;
     let FeatureKind::FrameMember { pairs, .. } = &app.session.doc.feature(f).unwrap().kind else { panic!() };
     let pair_a = serde_json::to_value(&pairs[0].a).unwrap();
-    let solidcraft_engine::sketch::CurveKind::Line { a, .. } = l0.kind else { panic!() };
+    let gensolid_engine::sketch::CurveKind::Line { a, .. } = l0.kind else { panic!() };
     let start = app.session.doc.sketch(base).unwrap().points[a].id.clone();
     let mut d = ghosted_frame_dialog(&mut app);
     let ends = super::member_ends(&app);
@@ -1311,7 +1311,7 @@ fn this_frame_members_tubes_are_tinted_apart_from_other_frame_members() {
     let own = colors.new_body;
     let other = drawn(&app, "Rail");
     assert!(own[3] < 255 && other[3] < 255, "both see-through: {own:?} {other:?}");
-    let body = solidcraft_theme::Tokens::get().body.to_srgba_unmultiplied();
+    let body = gensolid_theme::Tokens::get().body.to_srgba_unmultiplied();
     assert_eq!(other[..3], body[..3], "other frame members are grey");
     assert_ne!(own[..3], other[..3], "this one's are tinted");
 }
@@ -1325,7 +1325,7 @@ fn a_placed_models_preview_keeps_the_ghost_colour() {
     let o = app.session.doc.occurrence_of(c).unwrap().id;
     app.run("occurrence.move", json!({"occurrence": o, "translate": [0, 0, 1000]})).unwrap();
     app.run("component.activate", json!({"component": 0})).unwrap();
-    assert!(solidcraft_engine::frames::placed(&app.session));
+    assert!(gensolid_engine::frames::placed(&app.session));
     let mut d = ghosted_frame_dialog(&mut app);
     pick_all(&app, &mut d, &[corner(0., 0., 400.), corner(600., 0., 400.)]);
     app.dialog = Some(d.clone());
@@ -1388,7 +1388,7 @@ fn end_caps_are_ghosted_with_members() {
 
 /// The box seen from straight above, as `railed_box` sees it.
 fn from_above(app: &mut SolveApp) {
-    app.cam = solidcraft_viewport::Camera {
+    app.cam = gensolid_viewport::Camera {
         target: Vec3::new(300.0, 200.0, 450.0),
         yaw: 0.0,
         pitch: std::f64::consts::FRAC_PI_2,
@@ -1723,7 +1723,7 @@ fn a_design_with_a_placed_component_still_previews_centrelines() {
     let o = app.session.doc.occurrence_of(c).unwrap().id;
     app.run("occurrence.move", json!({"occurrence": o, "translate": [0, 0, 1000]})).unwrap();
     app.run("component.activate", json!({"component": 0})).unwrap();
-    assert!(solidcraft_engine::frames::placed(&app.session));
+    assert!(gensolid_engine::frames::placed(&app.session));
     dialog_with(&mut app, &[corner(0., 0., 0.), corner(0., 0., 400.)]);
     assert_eq!(app.preview.centrelines.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["pair1"]);
 }
@@ -2359,13 +2359,13 @@ fn an_edit_shows_a_three_tube_override() {
 
 /// Corner overrides as a design saves them (#17854: `{members: [{line}], kind}`, an old `flip` dropped).
 fn saved(corners: &Value) -> Value {
-    serde_json::to_value(serde_json::from_value::<Vec<solidcraft_engine::doc::frame::CornerOverride>>(corners.clone()).unwrap()).unwrap()
+    serde_json::to_value(serde_json::from_value::<Vec<gensolid_engine::doc::frame::CornerOverride>>(corners.clone()).unwrap()).unwrap()
 }
 
 /// The Gap fields on the row under the one at height `y`: whether each is greyed.
 fn gaps_under(h: &crate::scenario::Harness, y: f64) -> Vec<bool> {
     let tree = h.output.accesskit_update.as_ref().unwrap();
-    let row = f64::from(solidcraft_theme::Tokens::get().control_height);
+    let row = f64::from(gensolid_theme::Tokens::get().control_height);
     tree.nodes
         .iter()
         .filter(|(_, n)| n.role() == egui::accesskit::Role::TextInput && n.label() == Some("Gap"))
@@ -2723,7 +2723,7 @@ fn each_corner_override_has_its_own_type_flip_gap_and_remove() {
         assert!(corner_nodes(&h, n).any(|node| node.label() == Some("Flip") && node.is_disabled() == (n == 1)));
         assert!(corner_nodes(&h, n).any(|node| node.label() == Some("Gap") && node.role() == egui::accesskit::Role::TextInput));
     }
-    if let Some(path) = std::env::var_os("SOLIDCRAFT_FRAME_CORNER_CARDS_EVIDENCE") {
+    if let Some(path) = std::env::var_os("GENSOLID_FRAME_CORNER_CARDS_EVIDENCE") {
         let m = member(h.app.dialog.as_mut().unwrap());
         m.overrides[0].gap = "1.5 mm".into();
         m.overrides[1].gap = "2 mm".into();
@@ -3034,7 +3034,7 @@ fn switching_groups_keeps_picks_and_placement_through_an_edit() {
 #[test]
 fn path_group_picker_precedes_path_and_adds_or_switches_groups() {
     use crate::scenario::Harness;
-    use solidcraft_ui_registry::rect_of;
+    use gensolid_ui_registry::rect_of;
 
     for (width, height) in [(1280, 720), (800, 600)] {
         for count in [1, 3] {
@@ -3060,7 +3060,7 @@ fn path_group_picker_precedes_path_and_adds_or_switches_groups() {
             assert!(picker.bottom() <= add.top() && add.bottom() <= path.top());
             assert_eq!(rect_of("dialog:frame_group:remove").is_some(), count > 1);
             if (width, count) == (1280, 3)
-                && let Some(path) = std::env::var_os("SOLIDCRAFT_FRAME_GROUPS_EVIDENCE")
+                && let Some(path) = std::env::var_os("GENSOLID_FRAME_GROUPS_EVIDENCE")
             {
                 crate::test_support::capture_tool_panel(&mut h.app, path);
                 h.frames(3);
@@ -3478,7 +3478,7 @@ fn editing_a_trim_resolves_a_renamed_construction_plane_by_id() {
 
     // A placed construction plane cannot be reduced to its name: keep its saved placement.
     let cut = app.session.doc.find_feature("Renamed cut").unwrap().id;
-    let mut placement = solidcraft_engine::doc::IDENTITY;
+    let mut placement = gensolid_engine::doc::IDENTITY;
     placement[3][0] = 10.0;
     let plane = json!({"type": "construction", "feature": cut, "placement": placement});
     app.run("timeline.redefine", json!({"feature": trim, "command": "frame.trim", "params": {"members": ["Rail"], "to": {"plane_ref": plane}}}))
@@ -3633,7 +3633,7 @@ fn gusset_placement_icons_select_both_sides_and_center_with_exact_bounds() {
         let d = h.app.dialog.as_ref().unwrap();
         let commands = crate::dialogs::preview_commands(&h.app, d).unwrap();
         assert_eq!(commands[0].1["placement"], placement);
-        let mut preview = solidcraft_engine_app::session_new(solidcraft_engine::doc::Document::from_json(&h.app.session.doc.to_json()).unwrap());
+        let mut preview = gensolid_engine_app::session_new(gensolid_engine::doc::Document::from_json(&h.app.session.doc.to_json()).unwrap());
         let result = preview.execute(&commands[0].0, &commands[0].1).unwrap();
         let state = preview.model.state();
         let body = state.bodies.iter().find(|b| b.feature == result["feature"].as_u64().unwrap()).unwrap();

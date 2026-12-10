@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-render"
-description = "TextureCraft wgpu viewport renderer: PBR, image-based lighting, debug views, UV view"
+name = "gentexture-render"
+description = "GenTexture wgpu viewport renderer: PBR, image-based lighting, debug views, UV view"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -24,10 +24,10 @@ field_reassign_with_default = "allow"
 test-support = []
 
 [dependencies]
-texturecraft-core = { workspace = true }
-texturecraft-texel = { workspace = true }
-texturecraft-geom = { workspace = true }
-texturecraft-compose = { workspace = true }
+gentexture-core = { workspace = true }
+gentexture-texel = { workspace = true }
+gentexture-geom = { workspace = true }
+gentexture-compose = { workspace = true }
 wgpu = { workspace = true }
 bytemuck = { workspace = true }
 half = { workspace = true }
@@ -36,8 +36,8 @@ rayon = { workspace = true }
 serde = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-texturecraft-bake = { workspace = true }
-texturecraft-paint = { workspace = true }
+gentexture-bake = { workspace = true }
+gentexture-paint = { workspace = true }
 dirs = "7"
 pollster = "0.4"
 tempfile = "3"
@@ -48,7 +48,7 @@ wasm-bindgen-futures = "0.4"
 
 [dev-dependencies]
 image = { workspace = true }
-texturecraft-formats = { workspace = true }
+gentexture-formats = { workspace = true }
 # The version wgpu uses: checks the composite and neighbourhood WGSL and its GLSL output without an adapter
 naga = { version = "30.0.1", features = ["wgsl-in", "glsl-out"] }
 

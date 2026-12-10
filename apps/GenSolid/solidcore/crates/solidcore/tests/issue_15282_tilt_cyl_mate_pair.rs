@@ -1,4 +1,4 @@
-//! Regression test (tangency-labs/solidcraft#15282 review): an offset whose mated edge is
+//! Regression test (tangency-labs/gensolid#15282 review): an offset whose mated edge is
 //! off one of its extended surfaces is a closed solid once `MateEdges` installs the
 //! intersection in its place.
 //!

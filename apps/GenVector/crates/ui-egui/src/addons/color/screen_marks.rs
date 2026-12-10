@@ -6,9 +6,9 @@
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
-use vectorcraft_color::swatch::REGISTRATION;
+use genvector_color::swatch::REGISTRATION;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::{general_lengths, stroke_lengths, type_lengths};
 
@@ -61,7 +61,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 
 /// Opens Create Screen Print Marks' dialog on the command's defaults. The ink list is [Registration] and the
 /// document's spot swatches, read once, when it opens.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     let mut inks = vec![REGISTRATION.to_string()];
     if let Some(st) = app.session.active() {
         inks.extend(

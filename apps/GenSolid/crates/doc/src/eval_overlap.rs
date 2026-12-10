@@ -26,7 +26,7 @@ use std::sync::{
     atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 
-use solidcraft_kernel as kernel;
+use gensolid_kernel as kernel;
 
 use super::{CacheEntry, EvalCache, FeatureResult, KeptSlot, ModelBody, ModelState};
 
@@ -861,7 +861,7 @@ mod tests {
     /// edge off its face (the block already fails the check).
     fn refused_join() -> crate::Document {
         let mut doc = crate::Document::new("refused join");
-        let step: Arc<str> = solidcraft_kernel::STEP_BLOCK_EDGE_OFF_ITS_FACE.into();
+        let step: Arc<str> = gensolid_kernel::STEP_BLOCK_EDGE_OFF_ITS_FACE.into();
         let kind =
             crate::FeatureKind::Import { file: "block.step".into(), step, components: Vec::new(), skip: Vec::new(), records: None, body_index: None };
         doc.add_feature(kind, Some("Block")).unwrap();

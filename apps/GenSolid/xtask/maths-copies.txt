@@ -6,7 +6,7 @@
 # listed one that is gone: the pull request that deletes it removes its line. Never add a line: call
 # the solidcore item instead (one maths library, docs/design/kernel-layer.md). `--print` writes the
 # lines below.
-apps/solidcraft-cli/src/kernel_cases.rs:polygon_area named like solidcore-ops/src/mid_sheet.rs:polygon_area
+apps/gensolid-cli/src/kernel_cases.rs:polygon_area named like solidcore-ops/src/mid_sheet.rs:polygon_area
 crates/cadmpeg/src/usd_meshes.rs:det3 named like cad-geom/src/vector.rs:triple_product
 crates/doc/src/appearance.rs:closest_on_triangle named like cad-geom/src/simplify/nearest.rs:closest_on_triangle
 crates/doc/src/project.rs:circumcircle named like cad-geom/src/constraint.rs:circumcenter

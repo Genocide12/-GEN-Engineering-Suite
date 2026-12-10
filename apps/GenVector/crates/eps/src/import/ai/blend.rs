@@ -29,10 +29,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use craft_geom::{ParamCurve, PathData, Point, SubPath};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::blend::{blend_expand, blend_steps};
-use vectorcraft_doc::live::{BlendOrientation, BlendSpacing, BlendSpec};
-use vectorcraft_doc::{AppearanceItem, Node, NodeId, NodeKind};
+use genvector_color::{Color, Paint};
+use genvector_doc::blend::{blend_expand, blend_steps};
+use genvector_doc::live::{BlendOrientation, BlendSpacing, BlendSpec};
+use genvector_doc::{AppearanceItem, Node, NodeId, NodeKind};
 
 /// The plugin that writes blends.
 pub(crate) const PLUGIN: &str = "Adobe Path Blends"; // brand-ok: the plugin name the files use
@@ -50,7 +50,7 @@ const PLACE_TOLERANCE: f64 = 0.5;
 /// How far a step's colour (each channel, 0 to 1) may be from the drawn one.
 const COLOR_TOLERANCE: f32 = 0.02;
 /// The note for a blend that keeps its drawn steps.
-pub(super) const DRAWN: &str = "a blend VectorCraft couldn't read as a live blend comes in as its drawn steps";
+pub(super) const DRAWN: &str = "a blend GenVector couldn't read as a live blend comes in as its drawn steps";
 
 #[cfg(any(test, feature = "work-count"))]
 thread_local! {
@@ -294,7 +294,7 @@ fn on_spine(keys: &[Arc<Node>], spine: &PathData) -> Option<Vec<u32>> {
 }
 
 /// The straight lines between the centres of `keys`, taken in the order of the record's `ids`: a
-/// blend's spine until it is edited or replaced, as [`vectorcraft_doc::blend::blend_spine`] lays
+/// blend's spine until it is edited or replaced, as [`genvector_doc::blend::blend_spine`] lays
 /// out a blend with no spine of its own.
 fn straight_spine(keys: &[Arc<Node>], ids: &[String], roles: &Roles) -> Option<PathData> {
     let centres = ids
@@ -745,7 +745,7 @@ mod tests {
                 let left = x + k as f64 * 10.0;
                 let path = craft_geom::shapes::rectangle(craft_geom::Rect::new(left, 0.0, left + 8.0, 8.0));
                 let red = [0.25, 0.265, 0.28].get(k).copied().unwrap_or(0.0);
-                Arc::new(Node::path(NodeId(0), path, vectorcraft_doc::Appearance::basic(Paint::solid(Color::rgb(red, 0.0, 0.0)), Paint::None, 0.0)))
+                Arc::new(Node::path(NodeId(0), path, genvector_doc::Appearance::basic(Paint::solid(Color::rgb(red, 0.0, 0.0)), Paint::None, 0.0)))
             };
             Node::group(NodeId(0), order.iter().map(|k| member(*k)).collect())
         };
@@ -764,7 +764,7 @@ mod tests {
         // So has one in a group, filled with a gradient, which the check compares by its outline.
         let graded = |x: f64, turn: f64| {
             let mut t = triangle(x, turn);
-            let gradient = vectorcraft_color::gradient::GradientPaint::new(vectorcraft_color::gradient::Gradient::default());
+            let gradient = genvector_color::gradient::GradientPaint::new(genvector_color::gradient::Gradient::default());
             t.appearance.set_fill(Paint::Gradient(Box::new(gradient)));
             Node::group(NodeId(0), vec![Arc::new(t)])
         };
@@ -909,7 +909,7 @@ mod tests {
     fn the_records_orientation_must_keep_each_member_where_it_is_drawn() {
         let square = |id: u64, x: f64, color: Color| {
             let path = craft_geom::shapes::rectangle(craft_geom::Rect::new(x, 0.0, x + 10.0, 10.0));
-            Arc::new(Node::path(NodeId(id), path, vectorcraft_doc::Appearance::basic(Paint::solid(color), Paint::None, 0.0)))
+            Arc::new(Node::path(NodeId(id), path, genvector_doc::Appearance::basic(Paint::solid(color), Paint::None, 0.0)))
         };
         let pair = |id: u64, x: f64| {
             let children = vec![square(id * 10, x, Color::rgb(1.0, 0.0, 0.0)), square(id * 10 + 1, x + 10.0, Color::rgb(0.0, 0.0, 1.0))];

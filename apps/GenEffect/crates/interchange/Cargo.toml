@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-interchange"
-description = "Premiere Pro interop through timeline interchange: Final Cut Pro 7 XML (xmeml), FCPXML, OpenTimelineIO and CMX 3600 EDL sequences to and from compositions (via filmcraft-interchange)"
+name = "geneffect-interchange"
+description = "Premiere Pro interop through timeline interchange: Final Cut Pro 7 XML (xmeml), FCPXML, OpenTimelineIO and CMX 3600 EDL sequences to and from compositions (via genfilm-interchange)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,14 +11,14 @@ workspace = true
 
 [dependencies]
 craft-timeline = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-color = { workspace = true }
+geneffect-keyframe = { workspace = true }
+geneffect-project = { workspace = true }
+genfilm-interchange = { workspace = true }
+genfilm-project = { workspace = true }
+genfilm-media = { workspace = true }
+genfilm-time = { workspace = true }
+genfilm-geom = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

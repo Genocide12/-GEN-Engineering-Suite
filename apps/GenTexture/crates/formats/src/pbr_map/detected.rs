@@ -1,5 +1,5 @@
 use super::MapKind;
-use texturecraft_core::NormalFormat;
+use gentexture_core::NormalFormat;
 
 /// What the name of one file says.
 #[derive(Clone, Debug, PartialEq)]

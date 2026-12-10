@@ -11,7 +11,7 @@
 //! splitter forward shows the hidden instances again.
 use craft_geom::{Affine, Point, Rect, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, OrientedBox, RepeatKind, Selection};
+use genvector_doc::{Document, NodeId, NodeKind, OrientedBox, RepeatKind, Selection};
 
 use crate::bbox::Handle;
 use crate::{Action, Cursor, Mods, ToolContext};
@@ -351,7 +351,7 @@ mod tests {
     use super::*;
     use crate::testutil::{cx, doc_with_rect, paint};
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::RepeatSpec;
+    use genvector_doc::pattern::RepeatSpec;
 
     /// [`doc_with_rect`]'s 100 × 100 square at (100, 100) as a radial repeat of eight instances
     /// with a radius of 100 pt about (150, 250), selected. The instances span (0, 100)–(300, 400).

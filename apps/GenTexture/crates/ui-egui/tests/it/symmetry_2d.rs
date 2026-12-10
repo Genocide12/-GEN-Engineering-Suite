@@ -3,27 +3,27 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::core::Channel;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 /// A click on the sample's texture in the 2D view
 const CLICK: Pos2 = pos2(700.0, 420.0);
 
 /// The sample project with only the 2D view, at 1600 x 960
-fn uv_view_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn uv_view_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.layout = ViewLayout::Only2D;
     harness.run_steps(4);
     harness
 }
 
 /// A primary click at `pos`
-fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, pos: Pos2) {
     harness.hover_at(pos);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -33,7 +33,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2) {
 }
 
 /// The base color alpha the selected layer holds, summed over the texture
-fn painted(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn painted(harness: &Harness<'_, GenTextureApp>) -> f32 {
     let session = &harness.state().session;
     let (width, height) = session.doc.project.texture_sets[session.ts()].size();
     let layer = session.selected_layer().expect("a selected layer");

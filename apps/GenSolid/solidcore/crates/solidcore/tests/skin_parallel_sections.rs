@@ -188,7 +188,7 @@ fn lofts_that_stay_between_their_end_planes_keep_their_chord_length_shape() {
 }
 
 /// A large radius change over the first millimetre must not send the wall below its cap.
-/// The dimensions are the four circular sections from SolidCraft #27243.
+/// The dimensions are the four circular sections from GenSolid #27243.
 #[test]
 fn a_circular_loft_that_widens_at_its_base_stays_above_its_first_section() {
     // At plane-distance parameters the cubic radius is 30 + 5/4 (z-1)(z-2)(z-4).

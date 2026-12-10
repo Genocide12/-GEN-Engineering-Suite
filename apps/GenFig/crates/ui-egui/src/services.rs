@@ -1,5 +1,5 @@
 use super::{Arc, FigApp, Future, PathBuf, Pin, Session, Value, Wake, i18n, json};
-use figcraft_engine::cmd::file::FileSnapshot;
+use genfig_engine::cmd::file::FileSnapshot;
 
 pub const MAX_CLIPBOARD_PNG_BYTES: usize = 256 * 1024 * 1024;
 
@@ -84,9 +84,9 @@ pub trait Services {
     /// Show the file at `path` in the platform's file manager (Finder, Explorer), selected where the
     /// platform can.
     fn reveal_path(&mut self, _path: &std::path::Path) {}
-    /// Open the image file at `path` in PhotoCraft; false when PhotoCraft can't be started (not
+    /// Open the image file at `path` in GenPhoto; false when GenPhoto can't be started (not
     /// installed, or a platform that starts no other apps).
-    fn open_in_photocraft(&mut self, _path: &std::path::Path) -> bool {
+    fn open_in_genphoto(&mut self, _path: &std::path::Path) -> bool {
         false
     }
     /// The system asks for reduced motion (its accessibility setting).
@@ -119,16 +119,16 @@ pub trait Services {
     }
     /// Keep the preferences now (the installed plugins or their settings changed), as the app
     /// does when it quits.
-    fn save_prefs(&mut self, _prefs: &figcraft_engine::Prefs) {}
+    fn save_prefs(&mut self, _prefs: &genfig_engine::Prefs) {}
     /// Keep the project library now (folders, favourites); `Err`: why it wasn't kept. Unless
     /// `overwrite`, a library another app window saved since this one last read or kept it is
     /// left as it is ([`ProjectsNotSaved::Changed`](crate::ProjectsNotSaved::Changed)).
-    fn save_projects(&mut self, _projects: &figcraft_engine::projects::Projects, _overwrite: bool) -> Result<(), crate::ProjectsNotSaved> {
+    fn save_projects(&mut self, _projects: &genfig_engine::projects::Projects, _overwrite: bool) -> Result<(), crate::ProjectsNotSaved> {
         Ok(())
     }
     /// The project library as it is kept now (another app window's changes), which later saves
     /// build on.
-    fn reload_projects(&mut self) -> Result<figcraft_engine::projects::Projects, String> {
+    fn reload_projects(&mut self) -> Result<genfig_engine::projects::Projects, String> {
         Err("no library is kept here".into())
     }
     /// Why the last [`save_prefs`](Self::save_prefs) didn't keep the preferences, once: the app
@@ -144,7 +144,7 @@ pub trait Services {
         None
     }
     /// The controller buttons held now on any controller: bit i is standard gamepad layout index i
-    /// (0 the bottom face button … 16 home; `figcraft_doc::proto::GAMEPAD_BUTTONS`). The prototype
+    /// (0 the bottom face button … 16 home; `genfig_doc::proto::GAMEPAD_BUTTONS`). The prototype
     /// player asks every frame while its prototype has gamepad triggers.
     fn gamepad_held(&mut self) -> u32 {
         0
@@ -239,13 +239,13 @@ pub fn unreadable(name: &str) -> String {
 /// Why a document handed to a page hosting the browser build counts as not saved when the page
 /// never answered: it waited `ms` milliseconds (shown in seconds to a tenth: "1.5 seconds").
 pub fn save_unconfirmed(ms: u64) -> String {
-    i18n::trn_decimal("the page hosting FigCraft didn't confirm it within {n} seconds", ms as f64 / 1000.0, 1, &[])
+    i18n::trn_decimal("the page hosting GenFig didn't confirm it within {n} seconds", ms as f64 / 1000.0, 1, &[])
 }
 
 /// Why a document handed to a page hosting the browser build counts as not saved when the page
 /// sent another file to open before answering.
 pub fn save_forgotten_on_open() -> String {
-    i18n::tr("the page hosting FigCraft opened another file before confirming it").to_string()
+    i18n::tr("the page hosting GenFig opened another file before confirming it").to_string()
 }
 
 /// What the page says once the browser build stopped on an internal error (in the browser a panic
@@ -259,12 +259,12 @@ pub fn browser_stopped(unsaved: usize, kept: Option<usize>) -> String {
         Some(0) => i18n::tr("Your unsaved files were too large for the browser to keep."),
         Some(_) => i18n::tr("Reload the page to get back the unsaved files the browser had room for."),
     };
-    format!("{} {next}", i18n::tr("FigCraft stopped because of an internal error."))
+    format!("{} {next}", i18n::tr("GenFig stopped because of an internal error."))
 }
 
 /// The largest file read in the browser: wasm has at most 4 GiB of memory, and a file's contents
 /// are held about three times on their way to `file.open` (the bytes, base64, decoded again).
-/// As large as one member of a `.figcraft` file may be.
+/// As large as one member of a `.genfig` file may be.
 const MAX_BROWSER_FILE: f64 = (512u64 << 20) as f64;
 
 /// Checks a file of `size` bytes before the browser reads it (`Err`: what to tell the user).

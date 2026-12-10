@@ -1,5 +1,5 @@
 //! #2009 group C (fork c8f6a31): the curve sweep, revolve and offset-ruled-surface
-//! statuses SMLib drops and the SolidCraft fork passes on (WR-662), as the port now always
+//! statuses SMLib drops and the GenSolid fork passes on (WR-662), as the port now always
 //! does (#14246 batch S5 retired `UpstreamFixes::sweep_statuses_pass_on`). No valid input
 //! fails these calls, so each test injects the callee's failure (a curve without NURB
 //! data, a path without tangent) and checks that its error reaches the caller.

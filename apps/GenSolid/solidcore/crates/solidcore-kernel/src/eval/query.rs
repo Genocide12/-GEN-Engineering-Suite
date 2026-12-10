@@ -7,11 +7,11 @@
 //! The record reaches the kernel as plain data ([`Record`]): `solidcore-ops`' `query` copies an
 //! application's record into it through `solidcore-convert`.
 //!
-//! Not upstream: SolidCraft's record queries (`crates/feature-sheet-metal/src/query.rs`, from
+//! Not upstream: GenSolid's record queries (`crates/feature-sheet-metal/src/query.rs`, from
 //! `crates/geom/src/brep/query.rs`, MIT OR Apache-2.0), moved into the kernel with the sheet
 //! development so that the application computes no geometry (docs/layers.md §1). A pcurve's or
 //! edge's Bézier pieces come from the kernel's knot insertion (NLib's segment extraction and
-//! Bézier decomposition) where SolidCraft used its own.
+//! Bézier decomposition) where GenSolid used its own.
 //!
 //! What is exact and what is not: whether a point lies inside a face's loops is decided on its
 //! pcurves' Bézier pieces exactly, or refused ([`crate::prism::profile::Loop2::holds`]); whether

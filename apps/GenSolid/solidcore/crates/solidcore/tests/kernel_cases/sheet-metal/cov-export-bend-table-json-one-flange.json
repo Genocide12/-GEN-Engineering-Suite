@@ -81,10 +81,10 @@
     "boolean2d"
   ],
   "ungraded": [
-    "files: SolidCraft computes it"
+    "files: GenSolid computes it"
   ],
   "what": "sheet.export_bend_table as JSON of an 80 x 40 x 2 base with one 90 degree flange 20 high",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

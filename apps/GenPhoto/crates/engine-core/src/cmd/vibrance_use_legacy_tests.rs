@@ -2,9 +2,9 @@
 //! with it off, `layer.newAdjustmentLayer.vibrance` and `layer.setAdjustment` take `useLegacy`, other
 //! edits keep it, and Image › Adjustments › Vibrance always uses the older method.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
-use photocraft_geom::{Rect, Size};
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
+use genphoto_geom::{Rect, Size};
 use serde_json::json;
 
 use crate::Session;
@@ -62,8 +62,8 @@ fn image_vibrance(mut params: serde_json::Value) -> [f32; 3] {
 fn image_adjustments_vibrance_keeps_the_older_method() {
     let legacy = Adjustment::Vibrance { vibrance: 0.0, saturation: -100.0, temperature: 0.0, tint: 0.0, use_legacy: true };
     let current = Adjustment::Vibrance { vibrance: 0.0, saturation: -100.0, temperature: 0.0, tint: 0.0, use_legacy: false };
-    let want = photocraft_compose::adjust::adjust_color(&legacy, RED);
-    let other = photocraft_compose::adjust::adjust_color(&current, RED);
+    let want = genphoto_compose::adjust::adjust_color(&legacy, RED);
+    let other = genphoto_compose::adjust::adjust_color(&current, RED);
     assert!((0..3).any(|k| (want[k] - other[k]).abs() > 10.0 / 255.0), "the methods differ on red: {want:?} vs {other:?}");
     for params in [json!({"saturation": -100}), json!({"saturation": -100, "useLegacy": false})] {
         let got = image_vibrance(params.clone());

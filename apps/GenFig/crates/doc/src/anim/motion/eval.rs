@@ -21,8 +21,8 @@ use super::clip::ClipKind;
 use super::track::TextUnit;
 use super::value::{AnimProperty, AnimValue};
 use crate::{Blur, Document, Effect, EffectKind, LetterSpacing, LineHeight, Node, NodeId, Shadow, TextAlignH, TextAutoResize, TextStyle};
-use figcraft_color::{Color, Gradient, PaintKind};
-use figcraft_geom::{Affine, Vec2};
+use genfig_color::{Color, Gradient, PaintKind};
+use genfig_geom::{Affine, Vec2};
 use std::collections::BTreeMap;
 
 /// Animated property values of one node at one time. A field is `Some` only when the node has a
@@ -416,12 +416,12 @@ pub fn refusal(node: &Node, property: AnimProperty) -> Option<&'static str> {
     (property.is_text() && node.kind.text().is_none()).then_some("only a text layer has a font size, letter spacing and line height")
 }
 
-fn first_solid(paints: &[figcraft_color::Paint]) -> Option<usize> {
+fn first_solid(paints: &[genfig_color::Paint]) -> Option<usize> {
     paints.iter().position(|p| matches!(p.kind, PaintKind::Solid { .. }))
 }
 
 /// Index of the first gradient paint, the one the gradient properties animate.
-pub fn first_gradient(paints: &[figcraft_color::Paint]) -> Option<usize> {
+pub fn first_gradient(paints: &[genfig_color::Paint]) -> Option<usize> {
     paints.iter().position(|p| matches!(p.kind, PaintKind::Gradient(_)))
 }
 
@@ -665,8 +665,8 @@ mod tests {
     fn every_property_lands_on_its_last_keyframe() {
         let (mut d, page, id) = doc_with_rect();
         let n = d.node_mut(id).unwrap();
-        n.fills = vec![figcraft_color::Paint::solid(Color::new(1.0, 0.0, 0.0, 1.0)), linear_gradient()];
-        n.strokes = vec![figcraft_color::Paint::solid(Color::new(0.0, 0.0, 1.0, 1.0))];
+        n.fills = vec![genfig_color::Paint::solid(Color::new(1.0, 0.0, 0.0, 1.0)), linear_gradient()];
+        n.strokes = vec![genfig_color::Paint::solid(Color::new(0.0, 0.0, 1.0, 1.0))];
         n.stroke.weight = 2.0;
         n.effects = vec![Effect::drop_shadow(), Effect::layer_blur()];
         // The text properties take a text layer: `text_properties_animate_and_resize_an_auto_width_box`.
@@ -774,11 +774,11 @@ mod tests {
     fn rotated_right_aligned_text_keeps_its_right_edge_in_its_own_frame() {
         let (mut d, page, id) = doc_with_text(crate::TextAlignH::Right);
         let n = d.node_mut(id).unwrap();
-        n.transform *= figcraft_geom::Affine::rotate(std::f64::consts::FRAC_PI_3);
-        let corner = n.transform * figcraft_geom::Point::new(25.0, 0.0);
+        n.transform *= genfig_geom::Affine::rotate(std::f64::consts::FRAC_PI_3);
+        let corner = n.transform * genfig_geom::Point::new(25.0, 0.0);
         let still = super::evaluate_measured(&d, page, 500.0, &Stand);
         let n = still.node(id).unwrap();
-        let moved = n.transform * figcraft_geom::Point::new(n.width, 0.0);
+        let moved = n.transform * genfig_geom::Point::new(n.width, 0.0);
         assert!(n.width > 25.0 && (moved - corner).hypot() < 1e-9, "top-right corner {moved:?}, was {corner:?}");
     }
 
@@ -924,10 +924,10 @@ mod tests {
     /// Black (opaque) to white at half alpha, from the top to the bottom of the box.
     fn black_to_white() -> super::Gradient {
         super::Gradient {
-            kind: figcraft_color::GradientKind::Linear,
+            kind: genfig_color::GradientKind::Linear,
             stops: vec![
-                figcraft_color::ColorStop { position: 0.0, color: Color::BLACK },
-                figcraft_color::ColorStop { position: 1.0, color: Color::new(1.0, 1.0, 1.0, 0.5) },
+                genfig_color::ColorStop { position: 0.0, color: Color::BLACK },
+                genfig_color::ColorStop { position: 1.0, color: Color::new(1.0, 1.0, 1.0, 0.5) },
             ],
             from: (0.5, 0.0),
             to: (0.5, 1.0),
@@ -935,14 +935,14 @@ mod tests {
         }
     }
 
-    fn linear_gradient() -> figcraft_color::Paint {
-        figcraft_color::Paint { kind: figcraft_color::PaintKind::Gradient(black_to_white()), ..figcraft_color::Paint::solid(Color::BLACK) }
+    fn linear_gradient() -> genfig_color::Paint {
+        genfig_color::Paint { kind: genfig_color::PaintKind::Gradient(black_to_white()), ..genfig_color::Paint::solid(Color::BLACK) }
     }
 
     fn gradient_of(doc: &Document, id: NodeId) -> super::Gradient {
         let n = doc.node(id).unwrap();
         let g = n.fills.get(super::first_gradient(&n.fills).unwrap()).and_then(|p| match &p.kind {
-            figcraft_color::PaintKind::Gradient(g) => Some(g.clone()),
+            genfig_color::PaintKind::Gradient(g) => Some(g.clone()),
             _ => None,
         });
         g.unwrap()
@@ -953,7 +953,7 @@ mod tests {
         let (mut d, page, id) = doc_with_rect();
         let n = d.node_mut(id).unwrap();
         // A solid fill first: the gradient properties take the first *gradient* fill.
-        n.fills = vec![figcraft_color::Paint::solid(Color::new(0.0, 1.0, 0.0, 1.0)), linear_gradient()];
+        n.fills = vec![genfig_color::Paint::solid(Color::new(0.0, 1.0, 0.0, 1.0)), linear_gradient()];
         let mut key = |prop: AnimProperty, a: AnimValue, b: AnimValue| {
             let tr = n.motion.ensure_track(prop);
             tr.set_key(0, a, None);
@@ -975,7 +975,7 @@ mod tests {
         assert!((g.width.0 - 0.1).abs() < 1e-9 && (g.width.1 - 0.2).abs() < 1e-9, "{:?}", g.width);
         let out = evaluate(&d, page, 500.0);
         assert!(
-            matches!(out.node(id).unwrap().fills[0].kind, figcraft_color::PaintKind::Solid { color } if color == Color::new(0.0, 1.0, 0.0, 1.0)),
+            matches!(out.node(id).unwrap().fills[0].kind, genfig_color::PaintKind::Solid { color } if color == Color::new(0.0, 1.0, 0.0, 1.0)),
             "the solid fill before it is untouched"
         );
         assert_eq!(gradient_of(&d, id), black_to_white(), "the stored gradient is untouched");
@@ -1007,7 +1007,7 @@ mod tests {
     fn a_layer_without_a_gradient_fill_has_no_gradient_to_animate() {
         let (mut d, page, id) = doc_with_rect();
         let n = d.node_mut(id).unwrap();
-        n.fills = vec![figcraft_color::Paint::solid(Color::BLACK)];
+        n.fills = vec![genfig_color::Paint::solid(Color::BLACK)];
         for prop in [AnimProperty::GradientStart, AnimProperty::GradientStopColor(0), AnimProperty::GradientStopPosition(0)] {
             assert_eq!(base_value(n, prop), None, "{prop:?}");
         }
@@ -1019,9 +1019,9 @@ mod tests {
         tr.set_key(0, AnimValue::Scalar(0.3), None);
         let before = gradient_of(&d, id);
         assert_eq!(gradient_of(&evaluate(&d, page, 0.0), id), before);
-        d.node_mut(id).unwrap().fills = vec![figcraft_color::Paint::solid(Color::BLACK)];
+        d.node_mut(id).unwrap().fills = vec![genfig_color::Paint::solid(Color::BLACK)];
         let out = evaluate(&d, page, 0.0);
-        assert!(matches!(out.node(id).unwrap().fills[0].kind, figcraft_color::PaintKind::Solid { .. }));
+        assert!(matches!(out.node(id).unwrap().fills[0].kind, genfig_color::PaintKind::Solid { .. }));
     }
 
     #[test]

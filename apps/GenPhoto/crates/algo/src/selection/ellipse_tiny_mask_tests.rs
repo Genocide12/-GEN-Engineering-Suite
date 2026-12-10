@@ -5,12 +5,12 @@
 use super::{Rect, ellipse_surface, tests::old_ellipse, tiny_levels};
 
 /// The selection level at `(x, y)`, 0 to 255.
-fn level(mask: &photocraft_raster::Surface, x: i32, y: i32) -> u8 {
+fn level(mask: &genphoto_raster::Surface, x: i32, y: i32) -> u8 {
     (mask.pixel(x, y).first().copied().unwrap_or(0.0) * 255.0).round() as u8
 }
 
 /// The levels of the ellipse's own rectangle, row by row.
-fn grid(mask: &photocraft_raster::Surface, r: Rect) -> Vec<u8> {
+fn grid(mask: &genphoto_raster::Surface, r: Rect) -> Vec<u8> {
     (r.y0..r.y1).flat_map(|y| (r.x0..r.x1).map(move |x| (x, y))).map(|(x, y)| level(mask, x, y)).collect()
 }
 

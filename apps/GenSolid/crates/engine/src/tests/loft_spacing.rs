@@ -7,7 +7,7 @@
 //! not for their neighbours.
 
 use cad_geom::det::DetMath;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 use std::f64::consts::PI;
 
 use super::*;

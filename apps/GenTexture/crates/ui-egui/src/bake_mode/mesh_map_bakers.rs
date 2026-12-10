@@ -1,14 +1,14 @@
 use egui::{Align, Align2, CornerRadius, FontId, Layout, Pos2, Rect, RichText, Role, Sense, Stroke, Ui, UiBuilder, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as icon;
 use serde_json::{Value, json};
-use texturecraft_engine::ViewMode;
-use texturecraft_engine::core::{BakeChange, BakeSettings, BakeSyncGroup, BakedMap};
+use gentexture_engine::ViewMode;
+use gentexture_engine::core::{BakeChange, BakeSettings, BakeSyncGroup, BakedMap};
 
 use super::glyph_look::GlyphLook;
 use super::row_click::RowClick;
 use super::set_picker::SetPicker;
 use super::set_picker_purpose::SetPickerPurpose;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::docking::Panel;
 use crate::i18n::{bake_change_reason, baked_map_label, tr, trf};
 use crate::property_sheet::{CHECK_SIZE, paint_check};
@@ -56,7 +56,7 @@ const RULE_AIR: f32 = 4.0;
 const TOOLTIP_TEXT_SIZE: f32 = 12.0;
 
 /// The Common Settings button (with the sync icon when there are several texture sets), Check All with the list menu, and one row per map (checkbox enables, click selects, a hover icon toggles Auto-rebake)
-pub(super) fn show(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSettings) {
+pub(super) fn show(app: &mut GenTextureApp, ui: &mut Ui, settings: &mut BakeSettings) {
     let several_sets = app.session.doc.project.texture_sets.len() > 1;
     ui.add_space(HEADER_AIR);
     ui.horizontal(|ui| {
@@ -132,7 +132,7 @@ pub(super) fn show(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSe
 }
 
 /// The Presets menu: save the active set's settings under a name, load or delete a saved one, copy to all sets
-fn presets_menu(app: &mut TextureCraftApp, ui: &mut Ui, settings: &BakeSettings) {
+fn presets_menu(app: &mut GenTextureApp, ui: &mut Ui, settings: &BakeSettings) {
     let (slot, _) = ui.allocate_exact_size(vec2(ROW_BUTTON_SIZE, ROW_BUTTON_SIZE), Sense::hover());
     let button = glyph_button(ui, slot, icon::SLIDERS_HORIZONTAL, tr("Presets"), GlyphLook::Plain);
     egui::Popup::menu(&button).align(egui::RectAlign::BOTTOM_END).align_alternatives(&[egui::RectAlign::BOTTOM_START]).show(|ui| {
@@ -190,7 +190,7 @@ fn presets_menu(app: &mut TextureCraftApp, ui: &mut Ui, settings: &BakeSettings)
 }
 
 /// Check All (mixed while only some maps are checked; a click checks them all, or unchecks them when all are) with the ≡ menu at the right
-fn check_all_row(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSettings) {
+fn check_all_row(app: &mut GenTextureApp, ui: &mut Ui, settings: &mut BakeSettings) {
     let tokens = Tokens::get(ui.ctx());
     let enabled_count = BakedMap::ALL.into_iter().filter(|map| settings.maps.is_enabled(*map)).count();
     let all_enabled = enabled_count == BakedMap::ALL.len();
@@ -225,7 +225,7 @@ fn check_all_row(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSett
 }
 
 /// The ≡ menu beside Check All: check states, and copying them or every setting to other texture sets
-fn list_menu(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSettings) {
+fn list_menu(app: &mut GenTextureApp, ui: &mut Ui, settings: &mut BakeSettings) {
     let button = glyph_button(ui, ui.max_rect(), icon::LIST, tr("Mesh Map Bakers Menu"), GlyphLook::Plain);
     egui::Popup::menu(&button).align(egui::RectAlign::BOTTOM_END).align_alternatives(&[egui::RectAlign::BOTTOM_START]).show(|ui| {
         if ui.button(tr("Check All Mesh Maps")).clicked() {
@@ -244,7 +244,7 @@ fn list_menu(app: &mut TextureCraftApp, ui: &mut Ui, settings: &mut BakeSettings
 }
 
 /// A copy's two menu items: "...more Texture Sets..." opens the set picker, "...all Texture Sets" copies to every set
-fn copy_items(app: &mut TextureCraftApp, ui: &mut Ui, opener: &egui::Response, what: &'static str, map: Option<BakedMap>, [more, all]: [&str; 2]) {
+fn copy_items(app: &mut GenTextureApp, ui: &mut Ui, opener: &egui::Response, what: &'static str, map: Option<BakedMap>, [more, all]: [&str; 2]) {
     // With one texture set there is nothing to copy to
     let several_sets = app.session.doc.project.texture_sets.len() > 1;
     if ui.add_enabled(several_sets, egui::Button::new(more)).clicked() {
@@ -260,7 +260,7 @@ fn copy_items(app: &mut TextureCraftApp, ui: &mut Ui, opener: &egui::Response, w
 
 /// One baker row: its hover icons end in the Auto-rebake toggle, which stays while on, and an out-of-date map's thumbnail carries a clock naming its `changes` (`check_drag`: the state a pressed check gives those the pointer then crosses; `drag_from`: where that drag's pointer was last frame); returns what was clicked, if not the check
 fn row(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     ui: &mut Ui,
     (map, changes): (BakedMap, &[BakeChange]),
     settings: &mut BakeSettings,
@@ -401,7 +401,7 @@ fn row(
 }
 
 /// The map texture set `texture_set` rebakes on its own, if any
-fn auto_rebake_map(app: &TextureCraftApp, texture_set: usize) -> Option<BakedMap> {
+fn auto_rebake_map(app: &GenTextureApp, texture_set: usize) -> Option<BakedMap> {
     app.session.doc.project.texture_sets.get(texture_set).and_then(|set| set.auto_rebake)
 }
 

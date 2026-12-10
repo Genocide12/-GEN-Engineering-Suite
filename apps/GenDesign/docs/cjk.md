@@ -4,7 +4,7 @@
 
 Goal: the Chinese, Japanese and Korean typesetting that InDesign offers with its East Asian
 feature set (the "Japanese/CJK" feature set, `Feature Set Locale Setting` 257), so that a
-DesignCraft document can be set to the standard of a Japanese, Chinese or Korean publisher,
+GenDesign document can be set to the standard of a Japanese, Chinese or Korean publisher,
 round-trip through IDML, and export correct PDF and EPUB.
 
 It builds on the CJK import and composition described in [cjk-typography.md](cjk-typography.md)
@@ -36,12 +36,12 @@ presets or tables are copied. Our default mojikumi and kinsoku tables are built 
 | Vertical text, upright CJK, rotated Latin | done: story direction per story (frames of a thread agree; IDML `StoryOrientation`); glyphs turned by transforms; arrow keys follow the vertical lines |
 | Vertical metrics and shaping | done: upright runs shaped top to bottom (`vert`; `vkrn`/`vpal` when asked) with `vmtx`/`VORG` advances and origins, centred on the ideographic em box (`BASE`, else OS/2); turned runs shaped horizontally, without `vrt2`; Horizontal Kana (`hkna`) takes the vertical kana (`vkna`) in upright runs. Default location of variable fonts only (no `VVAR`) |
 | Kinsoku | named (hard, soft, Chinese, Korean) and custom kinsoku sets, bunri-kinshi, rensuuji, hanging punctuation (regular, force); without a set, fixed no-start / no-end lists and a break anywhere between CJK characters; kinsoku type (push in / push out priorities) kept but not applied |
-| Korean line breaking | at spaces (Hangul everywhere, hanja in Korean text); per-paragraph character-based breaking (`koreanCharBreaks`); DesignCraft-only, not in IDML; no automatic hyphens in a paragraph with at least as many Hangul letters as ASCII Latin ones, whatever its language setting, and none invented inside a space-delimited token holding Hangul, kana or Han or reading as an address (URL, e-mail, domain, rooted or drive path) (#1688) |
+| Korean line breaking | at spaces (Hangul everywhere, hanja in Korean text); per-paragraph character-based breaking (`koreanCharBreaks`); GenDesign-only, not in IDML; no automatic hyphens in a paragraph with at least as many Hangul letters as ASCII Latin ones, whatever its language setting, and none invented inside a space-delimited token holding Hangul, kana or Han or reading as an address (URL, e-mail, domain, rooted or drive path) (#1688) |
 | Mojikumi | applied in composition: the built-in base sets (line end half-width, line end one em, Simplified and Traditional Chinese) and the document's tables with their override rows, kept through IDML; Preflight notes tables it can't apply. In the Japanese sets consecutive punctuation closes up (JLREQ 3.1.4: 」。, 「『 touch; 」・ a quarter em, 」「 half an em apart). Still open: 、・ and ・・ take the sum of both blanks in JLREQ (Table 1 notes) |
 | Aki, tsume, jidori | done ([cjk-typography.md](cjk-typography.md)) |
 | Character alignment, leading model | em box top / centre / bottom, ICF top / bottom (`BASE` `icft`/`icfb`, else the em box inset by 5%), roman baseline; aki above / below, centre (centre down as centre); under aki below a line's leading is the space to the line below it; with the Japanese composers (`Composer::Japanese`, `JapaneseSingleLine`, IDML `HL Composer J` / `HL Single J`), the others set lines baseline to baseline on the Roman baseline |
 | Tate-chu-yoko | manual, with offsets; auto tate-chu-yoko of short digit runs (with roman letters when asked) in vertical text, narrowed to fit the em (`type.autoTateChuYoko`, IDML `AutoTcy`, `AutoTcyIncludeRoman`); manual groups of 3+ digits overflow the em; mojikumi spaces a group as one ideograph |
-| Ruby | group and per-character (jukugo) ruby; alignment (shoulder, centre, end, justify, JIS 1-2-1, equal aki, 1 ruby-character aki); above/right or below/left with offsets; font, size (½ by default), scales, OpenType `ruby` glyphs, auto tate-chu-yoko of digits; overhang onto kana and punctuation; parent spacing and automatic narrowing when the ruby is longer; flush with the line edge (a group stays on the line of each neighbour its ruby overhangs, so the reserved spacing holds at line edges); set beyond kenten on the same side; fill, stroke, tint, weight, and overprint in Overprint Preview; every setting through `type.ruby` and IDML; Ruby Adjusts Leading (`rubyAdjustLeading`, a DesignCraft setting without an IDML counterpart) makes the line grow by the room the ruby needs above or below in horizontal text, otherwise ruby never changes leading; PDF export writes the overprint |
+| Ruby | group and per-character (jukugo) ruby; alignment (shoulder, centre, end, justify, JIS 1-2-1, equal aki, 1 ruby-character aki); above/right or below/left with offsets; font, size (½ by default), scales, OpenType `ruby` glyphs, auto tate-chu-yoko of digits; overhang onto kana and punctuation; parent spacing and automatic narrowing when the ruby is longer; flush with the line edge (a group stays on the line of each neighbour its ruby overhangs, so the reserved spacing holds at line edges); set beyond kenten on the same side; fill, stroke, tint, weight, and overprint in Overprint Preview; every setting through `type.ruby` and IDML; Ruby Adjusts Leading (`rubyAdjustLeading`, a GenDesign setting without an IDML counterpart) makes the line grow by the room the ruby needs above or below in horizontal text, otherwise ruby never changes leading; PDF export writes the overprint |
 | Kenten | the kinds and a custom mark (up to 8 characters) in its own font; size, x/y scale, distance, above/right or below/left, centred or at the character's start; fill, stroke, tints, weight, and overprint in Overprint Preview (`type.kenten`, IDML `Kenten*`). The character set (input mode) is kept, not converted; PDF export writes the overprint |
 | Shatai | magnification, angle, adjust rotation and adjust tsume on screen, in PDF, outlines and type on a path (`type.shatai`, IDML `Shatai*`) |
 | Rotate roman, roman word break | half-width characters upright in vertical text (`type.rotateRoman`, IDML `RotateSingleByteCharacters`); breaks between Latin, Greek or Cyrillic letters without a hyphen (`type.romanWordBreak`, IDML `AllowArbitraryHyphenation`) |
@@ -63,7 +63,7 @@ Known bugs to fix first:
 
 ### Character classes
 
-A `cjk::class_of(char, &Context) -> Class` in `designcraft-compose` with the JLREQ classes
+A `cjk::class_of(char, &Context) -> Class` in `gendesign-compose` with the JLREQ classes
 (opening brackets, closing brackets, hyphens, dividing punctuation, middle dots, full stops,
 commas, inseparable characters, iteration marks, prolonged sound mark, small kana, prefixed and
 postfixed abbreviations, full-width ideographic space, hiragana, katakana, math symbols and
@@ -122,7 +122,7 @@ working (tsume removes the side bearings before mojikumi runs).
 
 All set after line layout like today's ruby, but able to affect line height:
 
-- **Ruby Adjusts Leading**: done. The line's leading grows by the room the ruby needs above (or below) the parent, so a large, offset or below ruby no longer overlaps the neighbouring line; the setting is off by default, native to DesignCraft (IDML has no counterpart) and horizontal text only. Every other ruby setting is in the table above.
+- **Ruby Adjusts Leading**: done. The line's leading grows by the room the ruby needs above (or below) the parent, so a large, offset or below ruby no longer overlaps the neighbouring line; the setting is off by default, native to GenDesign (IDML has no counterpart) and horizontal text only. Every other ruby setting is in the table above.
 - **Warichu**: an inline run set in 2+ smaller lines inside one line height, with size, line
   spacing, alignment and breaking rules. Type › Warichu (`type.warichu`) does this after the
   line is broken: the run is scaled and stacked, and the rest of that line closes up. It does
@@ -163,15 +163,15 @@ Jidori, tsume, aki before and after, em-box alignment and the other leading mode
   full-width symbols, punctuation, Latin, numerals) beside custom sets.
 - **Missing glyphs**: InDesign doesn't substitute fonts per character: a character the applied
   font lacks shows as the font's missing-glyph box, prints that way and is a Preflight error.
-  DesignCraft does the same, with a document setting (Draw Missing Glyphs from Fallback Fonts)
+  GenDesign does the same, with a document setting (Draw Missing Glyphs from Fallback Fonts)
   that draws such characters from fallback fonts instead.
 - **Language-aware fallback** (when that setting is on): Japanese, Simplified Chinese, Traditional
   Chinese and Korean each have their own fallback chain of system fonts (Japanese: the craft-fonts
   Japanese faces first); `locl` follows the character language (IDML language names).
 - **No CJK fonts in the repo.** CJK fonts are large (15–25 MB each even subset) and documents
   should name the fonts they use. The Japanese UI and document faces come from the optional
-  craft-fonts build input when DesignCraft is built with it (release builds are).
-- **Document fonts**: fonts in a `Document Fonts` folder beside an opened `.designcraft` or
+  craft-fonts build input when GenDesign is built with it (release builds are).
+- **Document fonts**: fonts in a `Document Fonts` folder beside an opened `.gendesign` or
   `.idml` file are available to that document only, ahead of system fonts, and unloaded when it
   closes. File › Package copies the document's fonts into the package's `Document Fonts` folder
   (font licences permitting: OS/2 `fsType` restricted-licence fonts are listed, not copied), so a
@@ -248,7 +248,7 @@ Total: roughly 100–150 agent hours.
 
 ### Phase 1 in detail
 
-1. `CharProps.language` reaches `designcraft_fonts::shape` (harfrust buffer language) and the
+1. `CharProps.language` reaches `gendesign_fonts::shape` (harfrust buffer language) and the
    word cache key; tests: a font with `locl` for JAN vs ZHS draws different glyphs for U+76F4.
 2. Language list: "Chinese: Simplified", "Chinese: Traditional", "Korean", "Japanese" (IDML
    names), with quotes and spelling/hyphenation off for them.
@@ -278,7 +278,7 @@ Each follows what an InDesign user expects.
 3. **PDF vertical text** keeps transformed horizontal glyphs (correct-looking, copyable via
    ActualText) rather than vertical CID fonts (`Identity-V`).
 4. **No CJK fonts in the repo**; documents carry theirs in `Document Fonts`, scoped to the
-   document as in InDesign. DesignCraft embeds Japanese UI and document faces only when built with
+   document as in InDesign. GenDesign embeds Japanese UI and document faces only when built with
    the optional craft-fonts input (release builds are).
 5. **Package copies every font that draws text**, fallback fonts included (when the document
    draws missing glyphs from them), so a package reproduces what is on screen.

@@ -2,7 +2,7 @@
 //! out, and its flag is lost (`SmSurfOfRevolution` Test #11 `"InsideOut GenCurve"`).
 //!
 //! - With the analytic profile faces (WR-448, the only path since
-//!   tangency-labs/solidcraft#14425), `analytic_revolution` made an arc
+//!   tangency-labs/gensolid#14425), `analytic_revolution` made an arc
 //!   falling round its minor circle an inside-out torus (and a falling meridian an
 //!   inside-out sphere). Fork tangency-labs/smlib 9853e54 builds them with
 //!   `CreateCanonical(.., FALSE, FALSE, ..)`, never inside out.

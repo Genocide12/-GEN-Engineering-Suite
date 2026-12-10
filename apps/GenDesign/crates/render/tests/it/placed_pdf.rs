@@ -3,7 +3,7 @@
 //! shadings with points far off the page, ten thousand overlapping triangles or forty thousand
 //! patches do not panic, overflow the stack or take more than a minute, and the rest of the page is
 //! drawn. A page with a `/UserUnit` is sized in points, and so are its boxes. The function and mesh
-//! cases follow pdfcraft's tests in `crates/render/src/raster.rs`.
+//! cases follow genpdf's tests in `crates/render/src/raster.rs`.
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
@@ -11,11 +11,11 @@ use std::time::Duration;
 use craft_pdf::interpret::Function;
 use craft_pdf::syntax::Pdf;
 use craft_pdf::syntax::object::{Object, ObjectIdentifier};
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Asset, AssetId, Content, Document, Graphic, Item, ItemId, PdfCrop, Shape, SpreadRef};
-use designcraft_geom::{Affine, Rect, shapes};
-use designcraft_render::{Rendered, Renderer, pdf_crop_box, pdf_page_size};
+use gendesign_compose::Cache;
+use gendesign_doc::build::NewDocument;
+use gendesign_doc::{Asset, AssetId, Content, Document, Graphic, Item, ItemId, PdfCrop, Shape, SpreadRef};
+use gendesign_geom::{Affine, Rect, shapes};
+use gendesign_render::{Rendered, Renderer, pdf_crop_box, pdf_page_size};
 
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 const RED: [u8; 4] = [255, 0, 0, 255];
@@ -77,7 +77,7 @@ fn placed(size: f64, pdf: Vec<u8>) -> Rendered {
             id,
             name: "art.pdf".into(),
             mime: "application/pdf".into(),
-            data: designcraft_doc::AssetData::embedded(pdf),
+            data: gendesign_doc::AssetData::embedded(pdf),
             ..Default::default()
         });
         let id = ItemId(d.alloc());

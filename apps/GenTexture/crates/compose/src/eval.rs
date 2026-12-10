@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use texturecraft_core::{
+use gentexture_core::{
     AnisotropicKuwahara, BakedMap, Bevel, BevelSmooth, BlendMode, BlockScales, Channel, ChannelFormat, ChannelKind, ColorMatch, CompareSource, ContentsOffset,
     CurvatureDetail, CurvatureMode, Effect, EffectKind, FLAT_CURVATURE, Fill, Filter, Filtering, Generator, GeneratorGlobal, GeneratorKind,
     GrayscaleConversionParameters, HeightMask, HeightToNormal, HeightToNormalMethod, HighpassSpace, ImageInput, KindControls, Layer, LayerId, LayerKind, Mask,
@@ -20,9 +20,9 @@ use texturecraft_core::{
     ShapeCrop, Source, SourceColorMode, SourceSlopeBlur, SourceWarp, StylizedShading, TargetColorMode, TextureSet, TileGrid, TileTransform, WarpSourceMode,
     WearParameters, blend1, blend3, lum, mix3, per_unit, posterize,
 };
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_geom::{Mesh, NO_TRI, Surface, UvGBuffer};
-use texturecraft_texel::{TILE, TILE_AREA, TileImage, from_u16, noise, to_u16, to_u16_signed};
+use gentexture_geom::glam::{Vec2, Vec3};
+use gentexture_geom::{Mesh, NO_TRI, Surface, UvGBuffer};
+use gentexture_texel::{TILE, TILE_AREA, TileImage, from_u16, noise, to_u16, to_u16_signed};
 
 use crate::ProjectorDepthCache;
 use crate::below::{Band, BelowCache, Level, StackKey};
@@ -99,7 +99,7 @@ const REC709_LUMINANCE_WEIGHTS: [f32; 3] = [0.2126, 0.7152, 0.0722];
 pub struct Stencil {
     pub image: std::sync::Arc<crate::store::ImageRes>,
     /// Camera view-projection captured when the stroke started
-    pub view_proj: texturecraft_geom::glam::Mat4,
+    pub view_proj: gentexture_geom::glam::Mat4,
     /// Image placement in normalized device coordinates: center, half extents, rotation
     pub center: [f32; 2],
     pub half: [f32; 2],
@@ -117,7 +117,7 @@ impl Stencil {
     pub fn sample_world(&self, point: Vec3) -> Option<([f32; 3], f32)> {
         let sample = self.sample_raw(point)?;
         let rgb = [sample[0], sample[1], sample[2]];
-        let rgb = if self.image.srgb { rgb.map(texturecraft_texel::srgb_to_linear) } else { rgb };
+        let rgb = if self.image.srgb { rgb.map(gentexture_texel::srgb_to_linear) } else { rgb };
         Some((rgb, sample[3].clamp(0.0, 1.0)))
     }
 
@@ -1013,7 +1013,7 @@ fn height_to_normal_texel(
 
     let slope = HeightToNormalMethod::Smooth.slope(|dx, dy| height(x + dx as f32, y + dy as f32).unwrap_or(own));
     let made = filter.normal_for_size(slope, tile_size).map(|value| value * 0.5 + 0.5);
-    let packed = if filter.overwrite { made } else { texturecraft_core::blend::rnm([red, green, blue].map(|v| v / cov), made) };
+    let packed = if filter.overwrite { made } else { gentexture_core::blend::rnm([red, green, blue].map(|v| v / cov), made) };
     for (slot, value) in acc.iter_mut().zip(packed) {
         *slot = value * cov;
     }
@@ -1503,7 +1503,7 @@ fn compared_channels<'e>(effects: impl IntoIterator<Item = &'e Effect>, mut chan
 /// Include material channels that masks read even when the set no longer exports them.
 fn evaluation_channels(inp: &Inputs, mut channels: Vec<Channel>) -> Vec<Channel> {
     fn include_masks(project: &Project, layers: &[LayerId], depth: usize, channels: &mut Vec<Channel>) {
-        if depth > texturecraft_core::project::MAX_DEPTH {
+        if depth > gentexture_core::project::MAX_DEPTH {
             return;
         }
 
@@ -1544,7 +1544,7 @@ fn layer_mask(p: &Project, id: LayerId) -> Option<&Mask> {
 /// Layers of `list` in drawing order (bottom → top, folder and instanced folder contents after
 /// their folder).
 fn draw_order(inp: &EvaluationInputs, list: &[LayerId], depth: usize, place: DrawPlacement, visible_only: bool, out: &mut Vec<(LayerId, DrawPlacement)>) {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return;
     }
 
@@ -2556,7 +2556,7 @@ fn whole_map_generator(kind: GeneratorKind) -> bool {
 fn requested_mask_stop(inp: &EvaluationInputs, id: LayerId) -> LayerId {
     let mut stop = id;
     let mut current = id;
-    for _ in 0..texturecraft_core::project::MAX_DEPTH {
+    for _ in 0..gentexture_core::project::MAX_DEPTH {
         let Some((_, Some(parent), _)) = inp.project.locate(current) else { break };
         if inp.project.layers.get(&parent).is_some_and(|layer| !layer.visible) {
             stop = parent;
@@ -2890,7 +2890,7 @@ fn plan_in<'a>(
     place: DrawPlacement,
     stop: Option<(LayerId, usize)>,
 ) -> Vec<Node<'a>> {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return Vec::new();
     }
 
@@ -3622,7 +3622,7 @@ impl<'a, 'b> Texel<'a, 'b> {
                 // Signed values (height) span -1..1; a mask anchor's gray already spans 0..1 in every channel
                 let signed = channel.kind() == ChannelKind::Signed && !self.is_mask_anchor(*anchor);
                 let lightness = if signed { lum(value) * 0.5 + 0.5 } else { lum(value) };
-                texturecraft_core::gradient(ramp, lightness).unwrap_or_default()
+                gentexture_core::gradient(ramp, lightness).unwrap_or_default()
             }
             Source::Procedural { pattern, low, high, ramp } => {
                 let (coords, _) = self.projected(projection);
@@ -3636,7 +3636,7 @@ impl<'a, 'b> Texel<'a, 'b> {
                 let amount = procedural_in(pattern, projection, &coords, &PatternContext { pixels, images: Some(self.inp.images) });
 
                 if kind == ChannelKind::Color && !ramp.is_empty() {
-                    texturecraft_core::gradient(ramp, amount).unwrap_or_default()
+                    gentexture_core::gradient(ramp, amount).unwrap_or_default()
                 } else {
                     mix3(*low, *high, amount)
                 }
@@ -3669,7 +3669,7 @@ impl<'a, 'b> Texel<'a, 'b> {
             }
 
             // A set without UV tiles is the one tile 1001
-            None => tiles.get(texturecraft_core::UDIM_RANGE.start()).or_else(|| tiles.values().next()),
+            None => tiles.get(gentexture_core::UDIM_RANGE.start()).or_else(|| tiles.values().next()),
         };
         found.map_or("", String::as_str)
     }
@@ -3711,7 +3711,7 @@ impl<'a, 'b> Texel<'a, 'b> {
         }
 
         let value = match kind {
-            ChannelKind::Color if is_srgb_color && !blend_linear => rgb.map(texturecraft_texel::srgb_to_linear),
+            ChannelKind::Color if is_srgb_color && !blend_linear => rgb.map(gentexture_texel::srgb_to_linear),
 
             // Normal channels are OpenGL so a DirectX image's green flips
             ChannelKind::NormalMap if normal_format == NormalFormat::DirectX => [rgb[0], 1.0 - rgb[1], rgb[2]],
@@ -4903,7 +4903,7 @@ fn evaluate_tiles<T: Copy + Default + Send + Sync>(
 
 /// Whether a visible layer in this draw needs the diffuse environment before parallel tile planning.
 fn uses_environment(project: &Project, stack: &[LayerId], depth: usize) -> bool {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > gentexture_core::project::MAX_DEPTH {
         return false;
     }
 
@@ -5845,7 +5845,7 @@ pub fn folder_texel([low, high, shown, under]: [&[f32; 3]; 4], comps: usize, sig
 fn shown_in_place(project: &Project, id: LayerId) -> Project {
     let mut shown = project.clone();
     let mut layer = Some(id);
-    for _ in 0..=texturecraft_core::project::MAX_DEPTH + 1 {
+    for _ in 0..=gentexture_core::project::MAX_DEPTH + 1 {
         let Some(id) = layer else { break };
         if let Some(own) = shown.layers.get_mut(&id) {
             own.visible = true;
@@ -5968,11 +5968,11 @@ pub fn flatten_folder(inputs: &Inputs, id: LayerId, tiles: &[(u32, u32)]) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::{
+    use gentexture_core::{
         ChannelBlend, CompareOp, Effect, Layer, MicroDetails, OutputResolution, PbrValidate, Procedural, ProceduralKind, ResolutionMode, StylizedLighting,
         TextureSet,
     };
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     struct Fixture {
         project: Project,
@@ -6043,7 +6043,7 @@ mod tests {
 
     #[test]
     fn a_mirror_on_a_wide_set_reflects_across_its_own_height() {
-        let mirror = Mirror { mode: texturecraft_core::MirrorMode::AxisY, ..Mirror::LIBRARY };
+        let mirror = Mirror { mode: gentexture_core::MirrorMode::AxisY, ..Mirror::LIBRARY };
         let (size, near_bottom) = ([256, 128], 120.0);
         let read = std::cell::Cell::new(None);
         mirror_texel(&mirror, (10.0, near_bottom), (size, size), 4, None, &mut [0.0; 5], &|x, y, _| read.set(Some((x, y))));
@@ -6079,7 +6079,7 @@ mod tests {
             axis: 2,
             offset: [0.0; 3],
             uv: Default::default(),
-            projector: texturecraft_core::Projector { depth: texturecraft_core::DepthCulling { on: true, hardness: 1.0 }, ..Default::default() },
+            projector: gentexture_core::Projector { depth: gentexture_core::DepthCulling { on: true, hardness: 1.0 }, ..Default::default() },
             placed: None,
         };
         fill.sampling.symmetry.on = true;
@@ -6268,7 +6268,7 @@ mod tests {
 
         // Not repeating, it crops to its tile, so it has to know where each texel lands
         let Ok(LayerKind::Fill(fill)) = f.project.layer_mut(id).map(|layer| &mut layer.kind) else { panic!("fill layer") };
-        fill.sampling.wrap = texturecraft_core::UvWrap::None;
+        fill.sampling.wrap = gentexture_core::UvWrap::None;
 
         assert!(coords_lookups(&f) > 0);
     }
@@ -6288,7 +6288,7 @@ mod tests {
 
         // Not repeating, it crops to its tile, so each texel works its coverage out
         let Ok(LayerKind::Fill(fill)) = f.project.layer_mut(id).map(|layer| &mut layer.kind) else { panic!("fill layer") };
-        fill.sampling.wrap = texturecraft_core::UvWrap::None;
+        fill.sampling.wrap = gentexture_core::UvWrap::None;
 
         assert!(cover_calls(&f) > 0);
     }
@@ -6446,7 +6446,7 @@ mod tests {
     /// whatever order the set lists Base Color in.
     #[test]
     fn lighting_before_a_stage_reads_the_blurred_material_in_any_channel_order() {
-        use texturecraft_core::StylizedLighting;
+        use gentexture_core::StylizedLighting;
 
         let stylized = Filter::BakedLighting {
             azimuth: 30.0,
@@ -7176,7 +7176,7 @@ soft {soft:?}"
         let mut covered = vec![false; 64 * 64];
         covered[10 * 64 + 10] = true;
         let padding = crate::PaddingMaps {
-            flat: texturecraft_texel::DilationMap::new(&covered, 64, 64, Some(4)),
+            flat: gentexture_texel::DilationMap::new(&covered, 64, 64, Some(4)),
             crossed: Default::default(),
             row_starts: Vec::new(),
             crossed_into: Default::default(),
@@ -7189,7 +7189,7 @@ soft {soft:?}"
     /// Two islands of one 3D edge, tiles apart: repainting the far island repads the near island's padding past the seam
     #[test]
     fn padding_past_a_seam_follows_a_change_to_its_other_side_tiles_away() {
-        use texturecraft_geom::{UvSeam, UvSeamSide};
+        use gentexture_geom::{UvSeam, UvSeamSide};
         let (width, height) = (8 * TILE, TILE);
         let (left, right) = (4..=59u32, 404..=460u32);
         let covered: Vec<bool> = (0..width * height).map(|i| left.contains(&(i % width)) || right.contains(&(i % width))).collect();
@@ -7203,13 +7203,13 @@ soft {soft:?}"
         let triangles: Vec<_> = covered
             .iter()
             .enumerate()
-            .map(|(pixel, covered)| if *covered { u32::from(pixel % width as usize > 400) } else { texturecraft_geom::NO_TRI })
+            .map(|(pixel, covered)| if *covered { u32::from(pixel % width as usize > 400) } else { gentexture_geom::NO_TRI })
             .collect();
-        let mesh = texturecraft_geom::primitives::plane(1.0, 1);
-        let partition = texturecraft_geom::TrianglePartition::new(&mesh, 0, |_, _| Vec::<u32>::new());
+        let mesh = gentexture_geom::primitives::plane(1.0, 1);
+        let partition = gentexture_geom::TrianglePartition::new(&mesh, 0, |_, _| Vec::<u32>::new());
         let seam_input = crate::SeamPaddingInput::new(vec![seam], &triangles, partition);
 
-        let padding = crate::PaddingMaps::new(texturecraft_core::UvPaddingMode::Space3d, &covered, (width, height), Some(4), (0, 0), Some(&seam_input));
+        let padding = crate::PaddingMaps::new(gentexture_core::UvPaddingMode::Space3d, &covered, (width, height), Some(4), (0, 0), Some(&seam_input));
 
         let mut out = Composite::with_size(&[Channel::Roughness], width, height);
         let paint = |out: &mut Composite, xs: std::ops::RangeInclusive<u32>, value: f32| {
@@ -7486,7 +7486,7 @@ soft {soft:?}"
             column_of(&out)
         };
 
-        let mirror = Filter::Mirror(Mirror { mode: texturecraft_core::MirrorMode::AxisY, ..Mirror::LIBRARY });
+        let mirror = Filter::Mirror(Mirror { mode: gentexture_core::MirrorMode::AxisY, ..Mirror::LIBRARY });
         let shift = Filter::Transform(TileTransform { offset: [0.0, 0.25], ..TileTransform::LIBRARY });
         for filter in [mirror, shift] {
             let whole = composite(&filter, &all_tiles(WIDTH, HEIGHT));
@@ -7529,7 +7529,7 @@ soft {soft:?}"
 
         let hp = content_fx(&mut f, id, EffectKind::Filter(Filter::HighPass { radius: 64.0, space: HighpassSpace::SrgbFromLinear, alpha: false }));
         let out = run(&f, None);
-        assert!(close(out.value(Channel::BaseColor, 30, 30), [texturecraft_texel::srgb_to_linear(0.5); 3]), "{:?}", out.value(Channel::BaseColor, 30, 30));
+        assert!(close(out.value(Channel::BaseColor, 30, 30), [gentexture_texel::srgb_to_linear(0.5); 3]), "{:?}", out.value(Channel::BaseColor, 30, 30));
         assert!(close(out.value(Channel::Roughness, 30, 30), [0.5; 3]), "scalar channels stay in the working space");
 
         // Apply To Alpha: full coverage minus its blur, around 0.5, lays the layer at half over the black one below
@@ -7548,7 +7548,7 @@ soft {soft:?}"
         let out = run(&f, None);
 
         // sRGB mid gray (linear 0.214) at half coverage over the black layer below
-        let expected = texturecraft_texel::srgb_to_linear(0.5) * 0.5;
+        let expected = gentexture_texel::srgb_to_linear(0.5) * 0.5;
         assert!(close(out.value(Channel::BaseColor, 30, 30), [expected; 3]), "{:?}", out.value(Channel::BaseColor, 30, 30));
     }
 
@@ -7743,7 +7743,7 @@ soft {soft:?}"
             let mut f = fixture();
             let id = fill_layer(&mut f.project, [0.2; 3], rough);
             let n = primitives::plane(2.0, 2).normals[0];
-            let stylized = Some(Box::new(StylizedLighting { lights: [texturecraft_core::DirectionalLight::off(0.0); 2], ..StylizedLighting::library() }));
+            let stylized = Some(Box::new(StylizedLighting { lights: [gentexture_core::DirectionalLight::off(0.0); 2], ..StylizedLighting::library() }));
             let elevation = if n.y > 0.0 { 90.0 } else { -90.0 };
             let fx = Filter::BakedLighting { azimuth: 0.0, elevation, light: 1.0, ambient: 0.0, occlusion: 0.0, stylized };
             content_fx(&mut f, id, EffectKind::Filter(fx));
@@ -7900,8 +7900,8 @@ soft {soft:?}"
         // The plane's material spans both triangle groups
         let n = f.mesh.indices.len() as u32 / 6 * 3;
         f.mesh.submeshes = vec![
-            texturecraft_geom::SubMesh { name: "Lid".into(), material: 0, start: 0, count: n },
-            texturecraft_geom::SubMesh { name: "Body".into(), material: 0, start: n, count: f.mesh.indices.len() as u32 - n },
+            gentexture_geom::SubMesh { name: "Lid".into(), material: 0, start: 0, count: n },
+            gentexture_geom::SubMesh { name: "Body".into(), material: 0, start: n, count: f.mesh.indices.len() as u32 - n },
         ];
         let id = fill_layer(&mut f.project, [1.0, 0.0, 0.0], 0.2);
         let red = |f: &Fixture| {
@@ -8322,8 +8322,8 @@ soft {soft:?}"
             axis: 1,
             offset: [0.0; 3],
             uv: Default::default(),
-            projector: texturecraft_core::Projector { crop: texturecraft_core::ShapeCrop::Cropped, ..Default::default() },
-            placed: Some(texturecraft_core::Decal {
+            projector: gentexture_core::Projector { crop: gentexture_core::ShapeCrop::Cropped, ..Default::default() },
+            placed: Some(gentexture_core::Decal {
                 center: [0.0; 3],
                 normal: [0.0, 1.0, 0.0],
                 up: [0.0, 0.0, -1.0],
@@ -8599,7 +8599,7 @@ soft {soft:?}"
     fn uv_checkers_follow_in_place_mesh_edits() {
         let mut fixture = fixture();
         let images = ImageStore::default();
-        let checker = texturecraft_core::UvCheckerParameters { random_colors: false, border_width: 0.0, grid_tile: 1, grid_opacity: 0.0, ..Default::default() };
+        let checker = gentexture_core::UvCheckerParameters { random_colors: false, border_width: 0.0, grid_tile: 1, grid_opacity: 0.0, ..Default::default() };
         let render = |fixture: &Fixture| {
             let inputs = inputs(fixture, &images, None);
             let projectors = ProjectorDepthCache::default();
@@ -8744,7 +8744,7 @@ soft {soft:?}"
     fn decal_fixture(change: impl FnOnce(&mut Fill)) -> Fixture {
         let mut fixture = fixture();
         let surface = fixture.gbuf.surface(&fixture.mesh, 32 * 64 + 32).unwrap();
-        let frame = texturecraft_core::Decal {
+        let frame = gentexture_core::Decal {
             center: surface.pos.to_array(),
             normal: surface.nrm.to_array(),
             up: surface.nrm.any_orthonormal_vector().to_array(),
@@ -8790,7 +8790,7 @@ soft {soft:?}"
     /// Composites a cube with a decal of a four-colored image, and checks each texel of the
     /// faces picked by `expect` against the image at the coordinates it gives (None: the texel
     /// is not part of the check). Returns how many texels were checked.
-    fn cube_decal_texels(d: texturecraft_core::Decal, expect: impl Fn(Vec3, Vec3) -> Option<Option<(f32, f32)>>) -> usize {
+    fn cube_decal_texels(d: gentexture_core::Decal, expect: impl Fn(Vec3, Vec3) -> Option<Option<(f32, f32)>>) -> usize {
         let mesh = primitives::cube(2.0);
         let gbuf = UvGBuffer::new(&mesh, 0, 64, 64);
         let mut project = Project::new("t", "builtin:cube");
@@ -8836,8 +8836,8 @@ soft {soft:?}"
     }
 
     /// A 1 by 1 decal on the cube's +X face (the image's right runs toward -Z, its up toward +Y)
-    fn cube_decal(center: [f32; 3], size: f32, symmetry: Option<texturecraft_core::DecalSymmetry>) -> texturecraft_core::Decal {
-        texturecraft_core::Decal {
+    fn cube_decal(center: [f32; 3], size: f32, symmetry: Option<gentexture_core::DecalSymmetry>) -> gentexture_core::Decal {
+        gentexture_core::Decal {
             center,
             normal: [1.0, 0.0, 0.0],
             up: [0.0, 1.0, 0.0],
@@ -8867,7 +8867,7 @@ soft {soft:?}"
 
     #[test]
     fn a_mirrored_decal_lands_on_the_opposite_cube_face_with_its_flip() {
-        use texturecraft_core::{DecalFlip, DecalSymmetry};
+        use gentexture_core::{DecalFlip, DecalSymmetry};
         let at = (0.1, -0.2);
         let on_x = |flip| {
             cube_decal_texels(cube_decal([1.0, at.0, at.1], 1.0, Some(DecalSymmetry { axis: 0, flip, offset: 0.0 })), |p, n| {
@@ -8914,7 +8914,7 @@ soft {soft:?}"
 
     #[test]
     fn the_mirror_plane_can_be_moved_along_its_axis() {
-        use texturecraft_core::{DecalFlip, DecalSymmetry};
+        use gentexture_core::{DecalFlip, DecalSymmetry};
 
         // Mirrored across Z with the plane at z = 0.3: a decal at z = -0.2 gets its copy at z = 0.8
         let at = (0.1, -0.2);
@@ -8935,7 +8935,7 @@ soft {soft:?}"
 
     #[test]
     fn moving_the_decal_moves_its_mirrored_copy() {
-        use texturecraft_core::{DecalFlip, DecalSymmetry};
+        use gentexture_core::{DecalFlip, DecalSymmetry};
         let symmetry = Some(DecalSymmetry { axis: 0, flip: DecalFlip::None, offset: 0.0 });
         for at in [(0.5, 0.3), (-0.4, -0.5)] {
             let checked =
@@ -8955,7 +8955,7 @@ soft {soft:?}"
         let s = f.gbuf.surface(&f.mesh, 32 * 64 + 32).unwrap();
 
         // Offset the frame right so the texel samples the left half
-        let d = texturecraft_core::Decal {
+        let d = gentexture_core::Decal {
             center: s.pos.to_array(),
             normal: s.nrm.to_array(),
             up: s.nrm.any_orthonormal_vector().to_array(),
@@ -8979,7 +8979,7 @@ soft {soft:?}"
             if let Ok(layer) = project.layer_mut(id)
                 && let LayerKind::Fill(fill) = &mut layer.kind
             {
-                fill.projection = Projection::decal(texturecraft_core::Decal { flip, ..d });
+                fill.projection = Projection::decal(gentexture_core::Decal { flip, ..d });
             }
             let inp = Inputs {
                 project: &project,
@@ -9059,7 +9059,7 @@ soft {soft:?}"
         let roughness = composite.value(Channel::Roughness, 32, 32);
 
         assert!(close(roughness, [bright * 0.5; 3]), "roughness reads stored values: {roughness:?}");
-        assert!(close(color, [texturecraft_texel::srgb_to_linear(bright) * 0.5; 3]), "color reads linear light: {color:?}");
+        assert!(close(color, [gentexture_texel::srgb_to_linear(bright) * 0.5; 3]), "color reads linear light: {color:?}");
     }
 
     #[test]
@@ -9137,7 +9137,7 @@ soft {soft:?}"
         let opaque = || crate::store::ImageRes::new(2, 2, vec![[1.0, 0.0, 0.0, 1.0]; 4], false);
         let once = decal_texels(&composite_with_decal(&decal_fixture(|_| {}), opaque())).len();
         let tiled = decal_fixture(|fill| {
-            fill.sampling.wrap = texturecraft_core::UvWrap::None;
+            fill.sampling.wrap = gentexture_core::UvWrap::None;
             if let Projection::Planar { uv, .. } = &mut fill.projection {
                 uv.tiling = [2.0, 2.0];
             }
@@ -9158,7 +9158,7 @@ soft {soft:?}"
         let mut fill = Fill::default();
         fill.sources.insert(Channel::Roughness, Source::Anchor { anchor, channel: Channel::BaseColor, ramp: Vec::new() });
         f.project.insert_layer(0, Layer::new(id, "Top", LayerKind::Fill(fill), &[Channel::Roughness]), None, false).unwrap();
-        let expect = texturecraft_core::lum([0.2, 0.4, 0.6]);
+        let expect = gentexture_core::lum([0.2, 0.4, 0.6]);
         assert!(close(run(&f, None).value(Channel::Roughness, 9, 9), [expect; 3]));
     }
 
@@ -9253,7 +9253,7 @@ soft {soft:?}"
         assert!(gray.iter().any(|(v, _)| v[0] < 0.25) && gray.iter().any(|(v, _)| v[0] > 0.75), "the gradient spans dark to light");
         for (((t, _), (p, _)), (m, rough)) in gray.iter().zip(&plain).zip(&mapped) {
             assert!(near(*p, mix3(low, high, t[0])), "no stops: low to high");
-            assert!(near(*m, texturecraft_core::gradient(&RAMP, t[0]).unwrap()), "{t:?} -> {m:?}");
+            assert!(near(*m, gentexture_core::gradient(&RAMP, t[0]).unwrap()), "{t:?} -> {m:?}");
             assert!((rough[0] - mix3(low, high, t[0])[0]).abs() < 1e-3, "roughness ignores the stops: {rough:?}");
         }
     }

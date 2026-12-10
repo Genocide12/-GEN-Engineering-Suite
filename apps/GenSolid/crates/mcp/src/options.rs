@@ -1,13 +1,13 @@
 //! How the MCP server shapes what its tools return. Off by default: every option keeps the
-//! behaviour the server had before it, except the tool listing of `solidcraft-cli mcp`, which
+//! behaviour the server had before it, except the tool listing of `gensolid-cli mcp`, which
 //! lists the core tools unless asked for all of them ([`ALL_TOOLS_FLAG`]). Two places turn an option on: the server's own command
 //! line and environment ([`Options::resolve`]), and, when the server is bridged to the app, the
 //! app's Preferences (AI › MCP agents), which it reports as `mcp.options` ([`Options::from_app`]).
 //! Either one is enough ([`Options::or`]).
 
 /// The environment variable that turns on compact output: `1`, `true`, `yes` or `on`
-/// (`0`, `false`, `no`, `off` or empty: off). `solidcraft-cli mcp --compact` does the same.
-pub const COMPACT_ENV: &str = "SOLIDCRAFT_MCP_COMPACT";
+/// (`0`, `false`, `no`, `off` or empty: off). `gensolid-cli mcp --compact` does the same.
+pub const COMPACT_ENV: &str = "GENSOLID_MCP_COMPACT";
 
 /// The command-line flag that turns on compact output.
 pub const COMPACT_FLAG: &str = "--compact";
@@ -19,12 +19,12 @@ pub const COMPACT_FLAG: &str = "--compact";
 pub const STRUCTURED_FLAG: &str = "--structured";
 
 /// The command-line flag that lists every tool, as the server did before `find_commands` and
-/// `call_command`: without it `solidcraft-cli mcp` lists only [`crate::CORE_TOOLS`], which reach
+/// `call_command`: without it `gensolid-cli mcp` lists only [`crate::CORE_TOOLS`], which reach
 /// every command, and answers a call to any other tool by name as before.
 pub const ALL_TOOLS_FLAG: &str = "--all-tools";
 
 /// The environment variable that does what [`ALL_TOOLS_FLAG`] does: `1`, `true`, `yes` or `on`.
-pub const ALL_TOOLS_ENV: &str = "SOLIDCRAFT_MCP_ALL_TOOLS";
+pub const ALL_TOOLS_ENV: &str = "GENSOLID_MCP_ALL_TOOLS";
 
 /// The command-line flag that turns on step mode: `execute`, `call_command` and `batch` add a
 /// `delta` (what each command did to the design) unless a call says `delta: false`. For local
@@ -32,7 +32,7 @@ pub const ALL_TOOLS_ENV: &str = "SOLIDCRAFT_MCP_ALL_TOOLS";
 pub const STEP_MODE_FLAG: &str = "--step-mode";
 
 /// The environment variable that does what [`STEP_MODE_FLAG`] does: `1`, `true`, `yes` or `on`.
-pub const STEP_MODE_ENV: &str = "SOLIDCRAFT_MCP_STEP_MODE";
+pub const STEP_MODE_ENV: &str = "GENSOLID_MCP_STEP_MODE";
 
 /// Output options of the MCP server.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub struct Options {
     pub structured: bool,
     /// `tools/list` lists only [`crate::CORE_TOOLS`] (plus [`crate::ASSISTANT_TOOLS`] for external
     /// desktop clients, and plugin tools), and the instructions speak of those; every tool still
-    /// answers when called by name. Off (the library's default, and `solidcraft-cli mcp --all-tools`):
+    /// answers when called by name. Off (the library's default, and `gensolid-cli mcp --all-tools`):
     /// every tool is listed.
     pub core_tools: bool,
     /// Set by the in-app Assistant's gated control channel (`mcp.options`): external-only

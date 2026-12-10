@@ -4,7 +4,7 @@ use crate::{Container, Icon, Surface};
 use egui::{Color32, FontId, Rect, Response, Sense, Stroke, TextureId, Ui, pos2, vec2};
 use serde::Serialize;
 use serde_json::Value;
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 use std::sync::Arc;
 
 #[path = "menu_grid.rs"]
@@ -170,7 +170,7 @@ pub struct ItemDetail {
     pub badge: Option<String>,
     /// The accent ramp of the stripe, tile and badge; `None` is the main accent.
     #[serde(skip)]
-    pub ramp: Option<solidcraft_theme::AccentRamp>,
+    pub ramp: Option<gensolid_theme::AccentRamp>,
 }
 
 impl Default for Item {
@@ -211,7 +211,7 @@ const KEY_ROOM: f32 = 0.5;
 
 /// Lays out the note on the right of a menu row, elided to `room` points.
 fn laid_out_key(painter: &egui::Painter, text: &str, room: f32, t: &Tokens) -> Arc<egui::Galley> {
-    let mut job = egui::text::LayoutJob::simple(solidcraft_ui_text::tr_label(text).to_string(), FontId::monospace(t.font_small), t.text_dim, room);
+    let mut job = egui::text::LayoutJob::simple(gensolid_ui_text::tr_label(text).to_string(), FontId::monospace(t.font_small), t.text_dim, room);
     job.wrap.max_rows = 1;
     job.wrap.break_anywhere = true;
     job.wrap.overflow_character = Some('\u{2026}');
@@ -345,7 +345,7 @@ impl ItemDetail {
     pub(crate) fn row_width(&self, ctx: &egui::Context, label: &str) -> f32 {
         let t = Tokens::get();
         let measure = |text: &str, font: FontId| ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_string(), font, t.form_ink).size().x);
-        let name = measure(solidcraft_ui_text::tr_label(label), crate::type_face::semibold(t.font_heading));
+        let name = measure(gensolid_ui_text::tr_label(label), crate::type_face::semibold(t.font_heading));
         let badge = self.badge.as_deref().map_or(0.0, |badge| measure(badge, FontId::proportional(t.font_small)) + t.space_12 + t.space_8);
         let lines = self.lines.iter().take(Self::MAX_LINES).map(|line| measure(line, FontId::proportional(t.font_body))).fold(0.0, f32::max);
         Self::text_left(&t) + (name + badge).max(lines) + t.space_12
@@ -356,7 +356,7 @@ impl ItemDetail {
         let t = Tokens::get();
         let enabled = item.enabled && ui.is_enabled();
         let current = item.shortcut == "current";
-        let accent = solidcraft_theme::TabAccent::for_ramp(&t, self.ramp.unwrap_or_default());
+        let accent = gensolid_theme::TabAccent::for_ramp(&t, self.ramp.unwrap_or_default());
         let mut painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(r));
         if !enabled {
             painter.multiply_opacity(0.4);
@@ -380,7 +380,7 @@ impl ItemDetail {
         let x = r.left() + Self::text_left(&t);
         let room = (r.right() - x - t.space_8).max(0.0);
         let ink = if enabled { t.form_ink } else { t.form_dim };
-        let label = solidcraft_ui_text::tr_label(&item.label);
+        let label = gensolid_ui_text::tr_label(&item.label);
         let line = |text: &str, font: FontId| {
             let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), font, ink);
             job.wrap.max_width = room;
@@ -437,7 +437,7 @@ impl Menu {
     pub fn separator_stroke(t: &Tokens) -> Stroke {
         let stroke = t.tertiary_border(t.dialog_rule);
         let visible = |c: Color32| {
-            solidcraft_theme::contrast_ratio(solidcraft_theme::composite(c, t.dialog_body), t.dialog_body) >= Self::SEPARATOR_MIN_CONTRAST
+            gensolid_theme::contrast_ratio(gensolid_theme::composite(c, t.dialog_body), t.dialog_body) >= Self::SEPARATOR_MIN_CONTRAST
         };
         if stroke.width <= 0.0 || stroke.color == Color32::TRANSPARENT || visible(stroke.color) {
             return stroke;
@@ -527,7 +527,7 @@ impl Menu {
     pub(super) fn heading_job(label: &str) -> egui::text::LayoutJob {
         let t = Tokens::get();
         let mut job = egui::text::LayoutJob::simple_singleline(
-            solidcraft_ui_text::tr_label(label).to_uppercase(),
+            gensolid_ui_text::tr_label(label).to_uppercase(),
             crate::type_face::semibold(t.font_small),
             t.form_dim,
         );
@@ -640,7 +640,7 @@ impl<'a> MenuItem<'a> {
     }
 
     fn translated_label(&self) -> &str {
-        if self.command_label { solidcraft_ui_text::tr_command(self.id, self.label) } else { solidcraft_ui_text::tr_label(self.label) }
+        if self.command_label { gensolid_ui_text::tr_command(self.id, self.label) } else { gensolid_ui_text::tr_label(self.label) }
     }
 
     pub fn show(&self, ui: &mut Ui) -> Response {
@@ -738,7 +738,7 @@ impl<'a> MenuItem<'a> {
             // laid out with no width at all: a long name grew leftwards over the row's label
             // (#17302). Cap it to a share of the row and elide what does not fit.
             let room = (r.width() * KEY_ROOM).max(0.0);
-            let whole = solidcraft_ui_text::tr_label(self.shortcut).to_string();
+            let whole = gensolid_ui_text::tr_label(self.shortcut).to_string();
             let untruncated = painter.layout_no_wrap(whole.clone(), FontId::monospace(t.font_small), dim);
             let fits = untruncated.size().x <= room + 0.5;
             let key = if fits { untruncated } else { laid_out_key(&painter, self.shortcut, room, &t) };
@@ -767,7 +767,7 @@ impl<'a> MenuItem<'a> {
             None => egui::WidgetInfo::labeled(egui::Role::Button, enabled, label),
         });
         if self.publish_handle {
-            solidcraft_ui_registry::publish_target(&format!("menu:{}", self.id), r);
+            gensolid_ui_registry::publish_target(&format!("menu:{}", self.id), r);
         }
         if enabled && response.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -878,7 +878,7 @@ fn scroll_bar(ui: &mut Ui, id: egui::Id, up: bool, active: bool, height: f32) ->
     ui.painter().add(egui::Shape::line(vec![c + vec2(-w, -h / 2.0), c + vec2(0.0, h / 2.0), c + vec2(w, -h / 2.0)], Stroke::new(1.5, ink)));
     let label = if up { "Scroll up" } else { "Scroll down" };
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, active, label));
-    solidcraft_ui_registry::publish_target(&format!("menu:scroll_{}", if up { "up" } else { "down" }), r);
+    gensolid_ui_registry::publish_target(&format!("menu:scroll_{}", if up { "up" } else { "down" }), r);
     if active && response.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -930,7 +930,7 @@ pub fn rename_menu(ui: &mut Ui, value: &mut String, focused: &mut bool) -> Optio
             let id = egui::Id::unique("sc_rename_text");
             let response = ui.add(super::fields::text_input(egui::TextEdit::singleline(value).id(id)).desired_width(ui.available_width()));
             t.input_bevel(ui, &response);
-            solidcraft_ui_registry::publish_target("rename:name", response.rect);
+            gensolid_ui_registry::publish_target("rename:name", response.rect);
             if !*focused {
                 if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
                     state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
@@ -1440,7 +1440,7 @@ mod tests {
         let mut items = vec![Item::heading("Select Other")];
         items.extend((0..20).map(|index| Item::action(&index.to_string(), &format!("Choice {index}"), "")));
         for _ in 0..3 {
-            solidcraft_ui_registry::clear_handles();
+            gensolid_ui_registry::clear_handles();
             let mut output = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
                 let popup = Menu::popup(ui.ctx(), id, MenuAnchor::Point(pos2(300.0, 500.0)), &items, false);
                 let bounds = popup.rect.unwrap();
@@ -1448,7 +1448,7 @@ mod tests {
                 assert!(screen.contains_rect(bounds));
                 assert!(bounds.contains_rect(last.rect), "all twenty rows fit without scrolling: {:?} in {bounds:?}", last.rect);
                 assert_eq!(last.interact_rect, last.rect);
-                assert!(solidcraft_ui_registry::rect_of("menu:scroll_down").is_none(), "placement and scroll height use the same window bottom");
+                assert!(gensolid_ui_registry::rect_of("menu:scroll_down").is_none(), "placement and scroll height use the same window bottom");
             });
             output.textures_delta.clear();
         }
@@ -1526,7 +1526,7 @@ mod tests {
             Item::submenu("appearance", "Appearance", "", vec![Item::action("appearance", "Appearance", ""), Item::action("swatch", "Blue", "")]);
         let items = [Item::submenu("component", "Component", "", vec![Item::action("rename", "Rename", ""), inner])];
         let frame = |events| {
-            solidcraft_ui_registry::clear_handles();
+            gensolid_ui_registry::clear_handles();
             let mut result = MenuOutput::default();
             let mut output = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
                 result = Menu::popup(ui.ctx(), id, MenuAnchor::Point(pos2(20.0, 20.0)), &items, false);
@@ -1546,7 +1546,7 @@ mod tests {
         frame(vec![]);
         let output = frame(vec![]);
         let parent = output.rows.iter().find(|(item, _)| item.id == "appearance").unwrap().1.rect;
-        assert_eq!(solidcraft_ui_registry::rect_of("menu:appearance"), Some(parent));
+        assert_eq!(gensolid_ui_registry::rect_of("menu:appearance"), Some(parent));
         assert!(!Menu::level_rect(&ctx, id, 1).unwrap().intersects(Menu::level_rect(&ctx, id, 2).unwrap()));
         frame(key(egui::Key::ArrowLeft));
         assert!(Menu::level_rect(&ctx, id, 2).is_none());
@@ -1814,7 +1814,7 @@ mod tests {
         for base in [Tokens::light(), Tokens::dark()] {
             let stroke = Menu::separator_stroke(&base);
             assert_eq!(stroke, base.tertiary_border(base.dialog_rule));
-            assert!(solidcraft_theme::contrast_ratio(stroke.color, base.dialog_body) >= Menu::SEPARATOR_MIN_CONTRAST);
+            assert!(gensolid_theme::contrast_ratio(stroke.color, base.dialog_body) >= Menu::SEPARATOR_MIN_CONTRAST);
         }
 
         let mut hidden_zero = Tokens::dark();

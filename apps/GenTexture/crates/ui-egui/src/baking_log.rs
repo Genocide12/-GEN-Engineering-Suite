@@ -3,10 +3,10 @@
 use egui::{Align2, CornerRadius, FontId, Id, Rect, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::bake::{BakeLog, BakeLogMap, BakeLogMatching, BakeMapState};
-use texturecraft_engine::core::BakedMap;
+use gentexture_engine::bake::{BakeLog, BakeLogMap, BakeLogMatching, BakeMapState};
+use gentexture_engine::core::BakedMap;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::docking::Panel;
 use crate::i18n::{baked_map_label, tr, trf};
 use crate::property_sheet::{SIDE_PADDING_POINTS, TAB_GAP, TAB_ICON_CENTER, TAB_ICON_SIZE, TAB_NAME_LEFT, TAB_PADDING, TAB_TEXT_SIZE, TAB_TOP, shown_tab_box};
@@ -67,7 +67,7 @@ const FILTER_COUNT_GAP: f32 = 4.0;
 /// Height of the two lines the issues filter leaves when nothing is wrong, to centre them
 const EMPTY_TEXT_HEIGHT: f32 = 40.0;
 
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut GenTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let (strip, _) = ui.allocate_exact_size(vec2(ui.available_width(), STRIP_HEIGHT), Sense::hover());
     ui.painter().rect_filled(strip, CornerRadius::ZERO, tokens.chrome);
@@ -124,7 +124,7 @@ pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Show `map`'s settings of `texture_set` in Mesh Map Settings, as picking it in Mesh Map Bakers does
-fn open_map_settings(app: &mut TextureCraftApp, texture_set: usize, map: BakedMap) {
+fn open_map_settings(app: &mut GenTextureApp, texture_set: usize, map: BakedMap) {
     // A guard against a row naming a set the session no longer has
     if texture_set >= app.session.set_count() {
         return;

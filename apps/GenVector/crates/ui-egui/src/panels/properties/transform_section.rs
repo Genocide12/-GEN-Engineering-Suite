@@ -15,16 +15,16 @@ use craft::ui::popover::Popover;
 use craft::ui::text::NumberField;
 use egui::Ui;
 use serde_json::json;
-use vectorcraft_doc::{LiveCorners, LiveShape, NodeKind};
+use genvector_doc::{LiveCorners, LiveShape, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::edits::{EditPath, apply_edits};
 use crate::panels::{self, first_selected, transform};
 
 /// The Transform section for the selection: its position and size about the reference point, the
 /// rotation, the two flips and the More Options popover, then the rows of a selected live shape.
 /// "No Selection" in place of the section when nothing is selected.
-pub fn transform_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn transform_section(app: &mut GenVectorApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         return;
     }
@@ -57,7 +57,7 @@ pub fn transform_section(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The More Options icon and its popover: the Transform panel's Scale Corners and Scale Strokes &
 /// Effects, which stay open while they are toggled.
-fn more_options(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn more_options(app: &mut GenVectorApp, ui: &mut Ui) {
     // A copy, so the popover's binding does not borrow `app` while its body runs commands.
     let mut open = app.ui.properties_panel.more_options_open;
     let more = IconButton::new(IconId::new("ellipsis")).label(tl!("More Options")).expanded(open).show(ui);
@@ -87,7 +87,7 @@ fn more_options(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// One live rectangle or live polygon selected alone has its own kind and radius rows, which
 /// already set the selected corners: it shows the Corners link alone, also while it is selected
 /// whole.
-pub(super) fn corner_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn corner_rows(app: &mut GenVectorApp, ui: &mut Ui) {
     if app.session.tool_id() != "directSelection" {
         return;
     }
@@ -138,6 +138,6 @@ pub(super) fn corner_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// Ruler guides selected on their own: a Transform section with the X of the vertical ones and
 /// the Y of the horizontal ones, which move them, as the Transform panel shows them (#1597).
-pub(super) fn guide_sections(app: &mut VectorcraftApp, ui: &mut Ui, guides: (Option<f64>, Option<f64>)) {
+pub(super) fn guide_sections(app: &mut GenVectorApp, ui: &mut Ui, guides: (Option<f64>, Option<f64>)) {
     super::section(tl!("Transform")).show(ui, |ui, _| transform::guide_fields(app, ui, guides));
 }

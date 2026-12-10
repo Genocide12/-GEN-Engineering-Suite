@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
-use figcraft_doc::{
+use genfig_doc::{
     CODE_PLATFORMS, Collection, CollectionId, ColorOperand, Document, ModeId, NodeId, NodeKind, Variable, VariableId, VariableType, VariableValue,
     Variables, normalize_scopes, scope_known,
 };
@@ -555,7 +555,7 @@ pub(crate) fn forget_variables(doc: &mut Document, gone: &BTreeSet<VariableId>) 
         }
     }
     doc.variables.variables.retain(|v| !gone.contains(&v.id));
-    let region_uses = |n: &figcraft_doc::Node| n.linked_regions().any(|(_, r)| r.bound.values().any(|v| gone.contains(v)));
+    let region_uses = |n: &genfig_doc::Node| n.linked_regions().any(|(_, r)| r.bound.values().any(|v| gone.contains(v)));
     let users: Vec<NodeId> = doc.nodes().filter(|n| n.bound.values().any(|v| gone.contains(v)) || region_uses(n)).map(|n| n.id).collect();
     for id in users {
         let n = doc.get_mut(id)?;
@@ -564,7 +564,7 @@ pub(crate) fn forget_variables(doc: &mut Document, gone: &BTreeSet<VariableId>) 
         }
         n.bound.retain(|_, v| !gone.contains(v));
         // Region paints keep the colours the variables gave them.
-        if let figcraft_doc::NodeKind::Vector { network } = &mut n.kind {
+        if let genfig_doc::NodeKind::Vector { network } = &mut n.kind {
             for region in network.regions.iter_mut().filter(|r| r.bound.values().any(|v| gone.contains(v))) {
                 super::styles::unbind_region(region, |v| gone.contains(v));
             }

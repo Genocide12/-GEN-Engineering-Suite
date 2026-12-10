@@ -1,5 +1,5 @@
 use super::{DeviceStroke, GpuState, brush_device, egui_wgpu};
-use texturecraft_engine::gpu_failure::GpuFailure;
+use gentexture_engine::gpu_failure::GpuFailure;
 
 pub(super) struct ViewportBrushDevice(pub(super) egui_wgpu::RenderState);
 

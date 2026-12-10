@@ -1,0 +1,30 @@
+[package]
+name = "geneffect-cli"
+description = "GenEffect headless CLI: render frames and sequences, run commands, MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "geneffect-cli"
+path = "src/main.rs"
+
+[dependencies]
+geneffect-engine = { workspace = true }
+geneffect-host = { workspace = true }
+geneffect-automation = { workspace = true }
+# `mcp`'s closed-app choice and the launcher of the desktop app beside the CLI.
+craft-control = { workspace = true, features = ["agents"] }
+geneffect-ui-egui = { workspace = true }
+geneffect-render = { workspace = true }
+geneffect-gpu = { workspace = true }
+geneffect-time = { workspace = true }
+geneffect-track = { workspace = true }
+geneffect-segment = { workspace = true }
+geneffect-sam2 = { workspace = true }
+serde_json = { workspace = true }
+image = { workspace = true }
+cpu-time = "1"

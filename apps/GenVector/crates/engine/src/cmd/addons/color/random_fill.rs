@@ -9,9 +9,9 @@ mod tests;
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::Rng;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use genvector_color::recolor::Rng;
+use genvector_color::{Color, Paint};
+use genvector_doc::{Document, Node, NodeId, NodeKind};
 
 use super::super::super::colorcmds::{edit_if_changed, keeping_series_paint};
 #[cfg(test)]

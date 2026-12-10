@@ -2,9 +2,9 @@ use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
-use texturecraft_engine::{EngineError, HighPolyLoad, Result};
+use gentexture_engine::{EngineError, HighPolyLoad, Result};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{tr, trf};
 
 /// How often the app looks for the worker's answer while a file loads
@@ -29,7 +29,7 @@ impl HighPolyJob {
     }
 }
 
-impl TextureCraftApp {
+impl GenTextureApp {
     /// Add the mesh files at `paths` as high polys, read and parsed on a worker thread
     pub fn load_high_polys(&mut self, paths: impl IntoIterator<Item = String>) {
         let mut paths: VecDeque<String> = paths.into_iter().collect();
@@ -44,7 +44,7 @@ impl TextureCraftApp {
         self.high_poly_job = queue.pop_front().map(|current| {
             let meshes = self.session.doc.bake_meshes.high_poly_inputs();
             let path = current.clone();
-            let answer = crate::spawn_worker("texturecraft-high-poly", move || HighPolyLoad::read(&meshes, &path));
+            let answer = crate::spawn_worker("gentexture-high-poly", move || HighPolyLoad::read(&meshes, &path));
             HighPolyJob { current, answer, queue, project: self.session.project_id }
         });
     }

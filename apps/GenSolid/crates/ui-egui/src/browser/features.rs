@@ -3,7 +3,7 @@
 use super::*;
 use crate::history_rows::{HistoryFeature, HistoryRows};
 use crate::semantic_content::FeatureDrag;
-use solidcraft_engine::doc::TimelineGroup;
+use gensolid_engine::doc::TimelineGroup;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Reveal {
@@ -439,7 +439,7 @@ fn write_order_key(here: &Here, id: u64, key: &mut String) {
     };
 }
 
-/// Whether feature `id` made bodies in `placement` ([`solidcraft_engine::Session::feature_bodies`])
+/// Whether feature `id` made bodies in `placement` ([`gensolid_engine::Session::feature_bodies`])
 /// and whether any of them is shown. With the model, their names are worked out once for each row
 /// drawn rather than from every body of the design on every frame (#14850).
 fn made_bodies_shown(app: &mut SolveApp, id: u64, placement: Option<(u64, &[u64])>) -> (bool, bool) {
@@ -902,7 +902,7 @@ fn drag_marker(app: &mut SolveApp, ui: &egui::Ui, resp: &egui::Response, slots: 
     let Some(y) = ui.ctx().pointer_latest_pos().map(|p| p.y) else { return };
     let Some(&(slot_y, position)) = slots.iter().min_by(|a, b| (a.0 - y).abs().total_cmp(&(b.0 - y).abs())) else { return };
     if resp.dragged() && position != marker {
-        let accent = solidcraft_theme::TabAccent::current(ui.ctx()).color;
+        let accent = gensolid_theme::TabAccent::current(ui.ctx()).color;
         ui.painter().hline(resp.rect.left() + 4.0..=resp.rect.right() - 4.0, slot_y, Stroke::new(2.0, accent));
     }
     if resp.drag_stopped()
@@ -978,7 +978,7 @@ mod tests {
     fn feature_rows(h: &mut Harness, cache: &str) -> Vec<String> {
         h.app.tree.model = match cache {
             "current" => Some(model::Model::new(&h.app.session)),
-            "stale" => Some(model::Model::new(&solidcraft_engine::Session::default())),
+            "stale" => Some(model::Model::new(&gensolid_engine::Session::default())),
             _ => None,
         };
         h.app.tree.expanded.insert("c0/features".into());
@@ -1449,7 +1449,7 @@ mod tests {
         h.app.tree.expanded.extend(["c0/features".to_string(), format!("{placement}/features")]);
         h.app.tree.open_row(&placement);
         let state = h.app.session.world_state().unwrap();
-        let faces = solidcraft_engine::doc::naming::face_names(state.body("Plate").unwrap());
+        let faces = gensolid_engine::doc::naming::face_names(state.body("Plate").unwrap());
         let index = faces.iter().position(|name| name.starts_with(&format!("F{base}:"))).unwrap();
         h.app.session.selection = vec![Sel::Face { body: "Plate".into(), index, point: cad_values::Vec3::ZERO }];
         h.frames(2);
@@ -1468,7 +1468,7 @@ mod tests {
     fn find_in_timeline(app: &mut SolveApp, feature: u64, body: &str) {
         let state = app.session.world_state().unwrap();
         let model_body = state.body(body).unwrap();
-        let names = solidcraft_engine::doc::naming::face_names(model_body);
+        let names = gensolid_engine::doc::naming::face_names(model_body);
         let index = names.iter().position(|name| name.starts_with(&format!("F{feature}:"))).unwrap();
         app.session.selection = vec![Sel::Face { body: body.into(), index, point: cad_values::Vec3::ZERO }];
         let item = crate::context_menu::items(app, &Target::Viewport).into_iter().find(|item| item.id == "ui.findTimeline").unwrap();
@@ -1540,10 +1540,10 @@ mod tests {
         h.app.run("component.activate", json!({"component":0})).unwrap();
         let world_body = h.app.session.occurrence_bodies(&path, false).unwrap()[0].clone();
         let saved = h.app.session.doc.to_json();
-        h.app.session = solidcraft_engine::Session::new(solidcraft_engine::doc::Document::from_json(&saved).unwrap());
+        h.app.session = gensolid_engine::Session::new(gensolid_engine::doc::Document::from_json(&saved).unwrap());
         h.app.tree.collapsed.insert("c0".into());
         h.app.tree.collapsed.insert(occurrence_key(&path));
-        use solidcraft_engine::panels::{InstanceId, LayoutAction, Mutation};
+        use gensolid_engine::panels::{InstanceId, LayoutAction, Mutation};
         let browser = InstanceId::new("browser").unwrap();
         let section = h.app.panel_runtime().unwrap().layout().layout().containing(&browser).unwrap().id.clone();
         h.app
@@ -1638,12 +1638,12 @@ mod tests {
     }
 
     fn browser_section_collapsed(app: &SolveApp) -> bool {
-        use solidcraft_engine::panels::InstanceId;
+        use gensolid_engine::panels::InstanceId;
         app.panel_runtime().unwrap().layout().layout().containing(&InstanceId::new("browser").unwrap()).unwrap().collapsed
     }
 
     fn set_browser_section_collapsed(app: &mut SolveApp, collapsed: bool) {
-        use solidcraft_engine::panels::{InstanceId, LayoutAction, Mutation};
+        use gensolid_engine::panels::{InstanceId, LayoutAction, Mutation};
         let section = app.panel_runtime().unwrap().layout().layout().containing(&InstanceId::new("browser").unwrap()).unwrap().id.clone();
         app.dispatch_panel_layout(LayoutAction::Apply { expected_revision: None, mutations: vec![Mutation::Collapse { section, collapsed }] })
             .unwrap();
@@ -1936,8 +1936,8 @@ mod tests {
             }
         }
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let source = Source(std::env::temp_dir().join(format!("solidcraft-browser-import-{}-{stamp}.solidcraft", std::process::id())));
-        let mut saved = SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let source = Source(std::env::temp_dir().join(format!("gensolid-browser-import-{}-{stamp}.gensolid", std::process::id())));
+        let mut saved = SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         saved.run("solid.box", json!({"length":10,"width":10,"height":10,"body_name":"Imported"})).unwrap();
         saved.run("file.save", json!({"path":source.0.to_string_lossy()})).unwrap();
         let mut h = Harness::new();
@@ -2413,7 +2413,7 @@ mod tests {
         h.app.run("sketch.rectangle.two_point", json!({"p0":[0,0],"p1":[10,10]})).unwrap();
         h.app.run("sketch.finish", json!({})).unwrap();
         h.app.run("solid.extrude", json!({"sketch":"Two","profiles":[0],"distance":5,"name":"Low","body_name":"A"})).unwrap();
-        let shown = |h: &Harness| solidcraft_engine::view::sketch_shown(&h.app.session, two);
+        let shown = |h: &Harness| gensolid_engine::view::sketch_shown(&h.app.session, two);
         h.frames(2);
         assert!(!shown(&h), "a used sketch is hidden");
         h.step(&json!({"click": {"handle": "fold:Low"}})).unwrap();

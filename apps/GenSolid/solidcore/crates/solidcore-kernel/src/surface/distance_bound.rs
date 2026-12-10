@@ -423,7 +423,7 @@ pub fn plane_distance_lower_bound(plane: &crate::surface::plane::Plane, p: Point
 /// once: the computed length is within `gamma_4` of exact, relative (Higham §3.1, as the plane's
 /// bound counts its products), and the difference with the radius rounds once more; all of it
 /// is taken off within `gamma_8 (|p - c| + r)`, and the result rounded down. `None` for a
-/// radius not finite and positive, or a bound not finite. (solidcraft#27213: the bound of a
+/// radius not finite and positive, or a bound not finite. (gensolid#27213: the bound of a
 /// sphere's NURBS patches closes in on it only to about a thousandth of its radius at
 /// [`MAX_PATCHES`], so a ball of radius 1000 could not prove the centre 999.0001 from it.)
 #[must_use]

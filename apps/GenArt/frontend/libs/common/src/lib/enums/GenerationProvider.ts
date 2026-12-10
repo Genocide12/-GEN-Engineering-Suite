@@ -1,5 +1,5 @@
 export enum GenerationProvider {
-  Artcraft = "artcraft",
+  GenArt = "genart",
   Grok = "grok",
   Fal = "fal",
   Midjourney = "midjourney",

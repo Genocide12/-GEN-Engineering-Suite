@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-ai"
+name = "genanything-ai"
 description = "AI backends, the agent loop and crews for Craft Anything"
 version.workspace = true
 edition.workspace = true
@@ -11,11 +11,11 @@ workspace = true
 
 [dependencies]
 schemars = { workspace = true }
-craft-anything-evidence = { workspace = true }
-craft-anything-engine = { workspace = true }
-craft-anything-engines = { workspace = true }
-craft-anything-formats = { workspace = true }
-craft-anything-platform = { workspace = true }
+genanything-evidence = { workspace = true }
+genanything-engine = { workspace = true }
+genanything-engines = { workspace = true }
+genanything-formats = { workspace = true }
+genanything-platform = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
@@ -40,4 +40,4 @@ keyring = { version = "3", default-features = false, features = ["windows-native
 
 [dev-dependencies]
 tempfile = "3"
-craft-anything-testkit = { workspace = true }
+genanything-testkit = { workspace = true }

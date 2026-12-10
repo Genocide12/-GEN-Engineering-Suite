@@ -1,12 +1,12 @@
-//! Name and enumeration mappings between the DesignCraft model and IDML.
+//! Name and enumeration mappings between the GenDesign model and IDML.
 
-use designcraft_color::BlendMode;
-use designcraft_doc::{
+use gendesign_color::BlendMode;
+use gendesign_doc::{
     Align, Arrowhead, AutoSize, Cap, Capitalization, ClippingKind, ContourType, FirstBaseline, Join, Leading, NumberStyle, Position, StartParagraph,
     StrokeAlign, StrokeType, TabAlign, VerticalJustification, WrapMode, WrapSide,
 };
-use designcraft_geom::Unit;
-use designcraft_geom::corners::CornerShape;
+use gendesign_geom::Unit;
+use gendesign_geom::corners::CornerShape;
 
 /// `%` → `%25`, `:` → `%3a` (IDML Self-id escaping).
 const ANCHORS: [&str; 9] = [
@@ -21,8 +21,8 @@ const ANCHORS: [&str; 9] = [
     "BottomRightAnchor",
 ];
 
-pub fn anchor_rel_out(r: designcraft_doc::anchored::AnchorRelative, vertical: bool) -> &'static str {
-    use designcraft_doc::anchored::AnchorRelative as R;
+pub fn anchor_rel_out(r: gendesign_doc::anchored::AnchorRelative, vertical: bool) -> &'static str {
+    use gendesign_doc::anchored::AnchorRelative as R;
     match r {
         R::Anchor if vertical => "LineBaseline",
         R::Anchor => "AnchorLocation",
@@ -33,8 +33,8 @@ pub fn anchor_rel_out(r: designcraft_doc::anchored::AnchorRelative, vertical: bo
     }
 }
 
-pub fn anchor_rel_in(s: &str) -> designcraft_doc::anchored::AnchorRelative {
-    use designcraft_doc::anchored::AnchorRelative as R;
+pub fn anchor_rel_in(s: &str) -> gendesign_doc::anchored::AnchorRelative {
+    use gendesign_doc::anchored::AnchorRelative as R;
     match s {
         "TextFrame" => R::TextFrame,
         "ColumnEdge" => R::ColumnEdge,
@@ -45,8 +45,8 @@ pub fn anchor_rel_in(s: &str) -> designcraft_doc::anchored::AnchorRelative {
 }
 
 /// `PDFAttribute` `PDFCrop` for a placed PDF's crop choice.
-pub fn pdf_crop_out(c: designcraft_doc::PdfCrop) -> &'static str {
-    use designcraft_doc::PdfCrop as C;
+pub fn pdf_crop_out(c: gendesign_doc::PdfCrop) -> &'static str {
+    use gendesign_doc::PdfCrop as C;
     match c {
         C::Crop => "CropPDF",
         C::Art => "CropArt",
@@ -59,8 +59,8 @@ pub fn pdf_crop_out(c: designcraft_doc::PdfCrop) -> &'static str {
 }
 
 /// A placed PDF's crop choice from `PDFCrop` (the crop box when unknown).
-pub fn pdf_crop_in(s: &str) -> designcraft_doc::PdfCrop {
-    use designcraft_doc::PdfCrop as C;
+pub fn pdf_crop_in(s: &str) -> gendesign_doc::PdfCrop {
+    use gendesign_doc::PdfCrop as C;
     C::ALL.into_iter().find(|c| pdf_crop_out(*c) == s).unwrap_or(C::Crop)
 }
 
@@ -72,8 +72,8 @@ pub fn anchor_in(s: &str) -> u8 {
     ANCHORS.iter().position(|a| *a == s).unwrap_or(4) as u8
 }
 
-pub fn fitting_out(f: designcraft_doc::Fitting) -> &'static str {
-    use designcraft_doc::Fitting as F;
+pub fn fitting_out(f: gendesign_doc::Fitting) -> &'static str {
+    use gendesign_doc::Fitting as F;
     match f {
         F::None => "None",
         F::FillProportionally => "FillProportionally",
@@ -83,8 +83,8 @@ pub fn fitting_out(f: designcraft_doc::Fitting) -> &'static str {
     }
 }
 
-pub fn fitting_in(s: &str) -> designcraft_doc::Fitting {
-    use designcraft_doc::Fitting as F;
+pub fn fitting_in(s: &str) -> gendesign_doc::Fitting {
+    use gendesign_doc::Fitting as F;
     match s {
         "FillProportionally" => F::FillProportionally,
         "Proportionally" => F::FitProportionally,
@@ -94,8 +94,8 @@ pub fn fitting_in(s: &str) -> designcraft_doc::Fitting {
     }
 }
 
-pub fn liquid_rule_out(rule: designcraft_doc::LiquidRule) -> &'static str {
-    use designcraft_doc::LiquidRule as R;
+pub fn liquid_rule_out(rule: gendesign_doc::LiquidRule) -> &'static str {
+    use gendesign_doc::LiquidRule as R;
     match rule {
         R::Off => "Off",
         R::Scale => "Scale",
@@ -106,8 +106,8 @@ pub fn liquid_rule_out(rule: designcraft_doc::LiquidRule) -> &'static str {
     }
 }
 
-pub fn liquid_rule_in(s: &str) -> designcraft_doc::LiquidRule {
-    use designcraft_doc::LiquidRule as R;
+pub fn liquid_rule_in(s: &str) -> gendesign_doc::LiquidRule {
+    use gendesign_doc::LiquidRule as R;
     match s {
         "Off" => R::Off,
         "Scale" => R::Scale,
@@ -140,17 +140,17 @@ pub fn font_family_in(v: &str) -> Option<String> {
 /// The document label (a designmap `KeyValuePair`) that keeps custom footnote marks, which
 /// InDesign has no setting for: it keeps the label and shows its Symbols style instead. Its value
 /// is the marks' JSON with [`FOOTNOTE_MARKS_STYLE`] added.
-pub const FOOTNOTE_MARKS_LABEL: &str = "designcraft.footnoteMarks";
+pub const FOOTNOTE_MARKS_LABEL: &str = "gendesign.footnoteMarks";
 /// The field of [`FOOTNOTE_MARKS_LABEL`]'s value that keeps the numbering style under the marks
 /// (the style the footnotes take again when the marks are cleared).
 pub const FOOTNOTE_MARKS_STYLE: &str = "style";
 /// [`FOOTNOTE_MARKS_LABEL`]'s value is read only up to this size, and a larger one isn't parsed
-/// at all. It is the largest label export can write: every mark ([`designcraft_doc::MAX_CUSTOM_MARKS`])
-/// with its text and style name at their longest ([`designcraft_doc::MAX_MARK_CHARS`],
-/// [`designcraft_doc::MAX_MARK_STYLE_CHARS`]), each character at most 6 bytes of JSON (`\u001f`),
+/// at all. It is the largest label export can write: every mark ([`gendesign_doc::MAX_CUSTOM_MARKS`])
+/// with its text and style name at their longest ([`gendesign_doc::MAX_MARK_CHARS`],
+/// [`gendesign_doc::MAX_MARK_STYLE_CHARS`]), each character at most 6 bytes of JSON (`\u001f`),
 /// with room for the field names and the rest of the value.
 pub const MAX_FOOTNOTE_MARKS_LABEL: usize =
-    1024 + designcraft_doc::MAX_CUSTOM_MARKS * (64 + 6 * (designcraft_doc::MAX_MARK_CHARS + designcraft_doc::MAX_MARK_STYLE_CHARS));
+    1024 + gendesign_doc::MAX_CUSTOM_MARKS * (64 + 6 * (gendesign_doc::MAX_MARK_CHARS + gendesign_doc::MAX_MARK_STYLE_CHARS));
 
 pub const PARA_BUILTINS: &[(&str, &str)] = &[("[No Paragraph Style]", "$ID/[No paragraph style]"), ("[Basic Paragraph]", "$ID/NormalParagraphStyle")];
 pub const CHAR_BUILTINS: &[(&str, &str)] = &[("[None]", "$ID/[No character style]")];
@@ -399,60 +399,60 @@ pub fn arrow_in(s: &str) -> Arrowhead {
     .unwrap_or(Arrowhead::None)
 }
 
-pub fn box_width_out(w: designcraft_doc::BoxWidth) -> &'static str {
+pub fn box_width_out(w: gendesign_doc::BoxWidth) -> &'static str {
     match w {
-        designcraft_doc::BoxWidth::Column => "ColumnWidth",
-        designcraft_doc::BoxWidth::Text => "TextWidth",
+        gendesign_doc::BoxWidth::Column => "ColumnWidth",
+        gendesign_doc::BoxWidth::Text => "TextWidth",
     }
 }
-pub fn box_width_in(s: &str) -> designcraft_doc::BoxWidth {
-    if s == "TextWidth" { designcraft_doc::BoxWidth::Text } else { designcraft_doc::BoxWidth::Column }
+pub fn box_width_in(s: &str) -> gendesign_doc::BoxWidth {
+    if s == "TextWidth" { gendesign_doc::BoxWidth::Text } else { gendesign_doc::BoxWidth::Column }
 }
 
-pub fn box_top_out(t: designcraft_doc::BoxTop) -> &'static str {
+pub fn box_top_out(t: gendesign_doc::BoxTop) -> &'static str {
     match t {
-        designcraft_doc::BoxTop::Ascent => "AscentTopOrigin",
-        designcraft_doc::BoxTop::Baseline => "BaselineTopOrigin",
-        designcraft_doc::BoxTop::EmBox => "EmBoxTopOrigin",
-        designcraft_doc::BoxTop::Leading => "LeadingTopOrigin",
+        gendesign_doc::BoxTop::Ascent => "AscentTopOrigin",
+        gendesign_doc::BoxTop::Baseline => "BaselineTopOrigin",
+        gendesign_doc::BoxTop::EmBox => "EmBoxTopOrigin",
+        gendesign_doc::BoxTop::Leading => "LeadingTopOrigin",
     }
 }
-pub fn box_top_in(s: &str) -> designcraft_doc::BoxTop {
+pub fn box_top_in(s: &str) -> gendesign_doc::BoxTop {
     match s {
-        "BaselineTopOrigin" => designcraft_doc::BoxTop::Baseline,
-        "EmBoxTopOrigin" => designcraft_doc::BoxTop::EmBox,
-        "LeadingTopOrigin" => designcraft_doc::BoxTop::Leading,
-        _ => designcraft_doc::BoxTop::Ascent,
+        "BaselineTopOrigin" => gendesign_doc::BoxTop::Baseline,
+        "EmBoxTopOrigin" => gendesign_doc::BoxTop::EmBox,
+        "LeadingTopOrigin" => gendesign_doc::BoxTop::Leading,
+        _ => gendesign_doc::BoxTop::Ascent,
     }
 }
 
-pub fn box_bottom_out(b: designcraft_doc::BoxBottom) -> &'static str {
+pub fn box_bottom_out(b: gendesign_doc::BoxBottom) -> &'static str {
     match b {
-        designcraft_doc::BoxBottom::Descent => "DescentBottomOrigin",
-        designcraft_doc::BoxBottom::Baseline => "BaselineBottomOrigin",
-        designcraft_doc::BoxBottom::EmBox => "EmBoxBottomOrigin",
+        gendesign_doc::BoxBottom::Descent => "DescentBottomOrigin",
+        gendesign_doc::BoxBottom::Baseline => "BaselineBottomOrigin",
+        gendesign_doc::BoxBottom::EmBox => "EmBoxBottomOrigin",
     }
 }
-pub fn box_bottom_in(s: &str) -> designcraft_doc::BoxBottom {
+pub fn box_bottom_in(s: &str) -> gendesign_doc::BoxBottom {
     match s {
-        "BaselineBottomOrigin" => designcraft_doc::BoxBottom::Baseline,
-        "EmBoxBottomOrigin" => designcraft_doc::BoxBottom::EmBox,
-        _ => designcraft_doc::BoxBottom::Descent,
+        "BaselineBottomOrigin" => gendesign_doc::BoxBottom::Baseline,
+        "EmBoxBottomOrigin" => gendesign_doc::BoxBottom::EmBox,
+        _ => gendesign_doc::BoxBottom::Descent,
     }
 }
 
-pub fn list_align_out(a: designcraft_doc::ListAlign) -> &'static str {
+pub fn list_align_out(a: gendesign_doc::ListAlign) -> &'static str {
     match a {
-        designcraft_doc::ListAlign::Left => "LeftAlign",
-        designcraft_doc::ListAlign::Center => "CenterAlign",
-        designcraft_doc::ListAlign::Right => "RightAlign",
+        gendesign_doc::ListAlign::Left => "LeftAlign",
+        gendesign_doc::ListAlign::Center => "CenterAlign",
+        gendesign_doc::ListAlign::Right => "RightAlign",
     }
 }
-pub fn list_align_in(s: &str) -> designcraft_doc::ListAlign {
+pub fn list_align_in(s: &str) -> gendesign_doc::ListAlign {
     match s {
-        "CenterAlign" => designcraft_doc::ListAlign::Center,
-        "RightAlign" => designcraft_doc::ListAlign::Right,
-        _ => designcraft_doc::ListAlign::Left,
+        "CenterAlign" => gendesign_doc::ListAlign::Center,
+        "RightAlign" => gendesign_doc::ListAlign::Right,
+        _ => gendesign_doc::ListAlign::Left,
     }
 }
 
@@ -647,7 +647,7 @@ pub fn number_style_in(s: &str) -> NumberStyle {
     }
 }
 
-/// IDML `MeasurementUnits` of a unit. Q is `Q`; `U` is a different unit, which DesignCraft
+/// IDML `MeasurementUnits` of a unit. Q is `Q`; `U` is a different unit, which GenDesign
 /// doesn't have.
 pub fn unit_out(u: Unit) -> &'static str {
     match u {
@@ -664,7 +664,7 @@ pub fn unit_out(u: Unit) -> &'static str {
         Unit::Ha => "Ha",
     }
 }
-/// The unit an IDML `MeasurementUnits` value names, if DesignCraft has it (not `U`, `Bai`,
+/// The unit an IDML `MeasurementUnits` value names, if GenDesign has it (not `U`, `Bai`,
 /// `Mils`, `AmericanPoints` or `Custom`).
 pub fn unit_in(s: &str) -> Option<Unit> {
     Unit::ALL.into_iter().find(|u| unit_out(*u) == s)
@@ -672,10 +672,10 @@ pub fn unit_in(s: &str) -> Option<Unit> {
 
 /// IDML layer colour enumeration names for our layer colour table.
 pub fn layer_color_out(c: [u8; 3]) -> Option<String> {
-    designcraft_doc::LAYER_COLORS.iter().find(|(_, v)| *v == c).map(|(n, _)| n.replace(' ', ""))
+    gendesign_doc::LAYER_COLORS.iter().find(|(_, v)| *v == c).map(|(n, _)| n.replace(' ', ""))
 }
 pub fn layer_color_in(s: &str) -> Option<[u8; 3]> {
-    designcraft_doc::LAYER_COLORS.iter().find(|(n, _)| n.replace(' ', "") == s).map(|(_, v)| *v)
+    gendesign_doc::LAYER_COLORS.iter().find(|(n, _)| n.replace(' ', "") == s).map(|(_, v)| *v)
 }
 
 /// Format a number compactly (no trailing zeros, no `-0`).
@@ -741,17 +741,17 @@ pub fn note_style_in(s: &str) -> NumberStyle {
         s => number_style_in(s),
     }
 }
-pub const NOTE_RESTART: [(designcraft_doc::notes::NoteRestart, &str); 4] = [
-    (designcraft_doc::notes::NoteRestart::Never, "DontRestart"),
-    (designcraft_doc::notes::NoteRestart::Page, "PageRestart"),
-    (designcraft_doc::notes::NoteRestart::Spread, "SpreadRestart"),
-    (designcraft_doc::notes::NoteRestart::Section, "SectionRestart"),
+pub const NOTE_RESTART: [(gendesign_doc::notes::NoteRestart, &str); 4] = [
+    (gendesign_doc::notes::NoteRestart::Never, "DontRestart"),
+    (gendesign_doc::notes::NoteRestart::Page, "PageRestart"),
+    (gendesign_doc::notes::NoteRestart::Spread, "SpreadRestart"),
+    (gendesign_doc::notes::NoteRestart::Section, "SectionRestart"),
 ];
-pub const NOTE_AFFIX: [(designcraft_doc::notes::AffixIn, &str); 4] = [
-    (designcraft_doc::notes::AffixIn::None, "NoPrefixSuffix"),
-    (designcraft_doc::notes::AffixIn::Reference, "PrefixSuffixReference"),
-    (designcraft_doc::notes::AffixIn::Text, "PrefixSuffixMarker"),
-    (designcraft_doc::notes::AffixIn::Both, "PrefixSuffixBoth"),
+pub const NOTE_AFFIX: [(gendesign_doc::notes::AffixIn, &str); 4] = [
+    (gendesign_doc::notes::AffixIn::None, "NoPrefixSuffix"),
+    (gendesign_doc::notes::AffixIn::Reference, "PrefixSuffixReference"),
+    (gendesign_doc::notes::AffixIn::Text, "PrefixSuffixMarker"),
+    (gendesign_doc::notes::AffixIn::Both, "PrefixSuffixBoth"),
 ];
 pub fn note_marker_out(p: Position) -> &'static str {
     match p {
@@ -769,8 +769,8 @@ pub fn note_marker_in(s: &str) -> Position {
 }
 
 /// Nested-style delimiter → (property type, value).
-pub fn nested_until_out(u: &designcraft_doc::NestedUntil) -> (&'static str, String) {
-    use designcraft_doc::NestedUntil as N;
+pub fn nested_until_out(u: &gendesign_doc::NestedUntil) -> (&'static str, String) {
+    use gendesign_doc::NestedUntil as N;
     let e = |v: &str| ("enumeration", v.to_string());
     match u {
         N::Sentences => e("Sentence"),
@@ -787,8 +787,8 @@ pub fn nested_until_out(u: &designcraft_doc::NestedUntil) -> (&'static str, Stri
     }
 }
 
-pub fn nested_until_in(ty: &str, v: &str) -> designcraft_doc::NestedUntil {
-    use designcraft_doc::NestedUntil as N;
+pub fn nested_until_in(ty: &str, v: &str) -> gendesign_doc::NestedUntil {
+    use gendesign_doc::NestedUntil as N;
     if ty == "string" {
         return N::Chars(v.to_string());
     }
@@ -799,7 +799,7 @@ pub fn nested_until_in(ty: &str, v: &str) -> designcraft_doc::NestedUntil {
         "Digits" => N::Digits,
         "Tabs" => N::Tab,
         "ForcedLineBreak" => N::ForcedLineBreak,
-        // InDesign writes the singular; the plural is what DesignCraft wrote before.
+        // InDesign writes the singular; the plural is what GenDesign wrote before.
         "EmSpace" | "EmSpaces" => N::EmSpace,
         "EnSpace" | "EnSpaces" => N::EnSpace,
         "Dropcap" => N::Dropcap,
@@ -807,26 +807,26 @@ pub fn nested_until_in(ty: &str, v: &str) -> designcraft_doc::NestedUntil {
     }
 }
 
-pub fn path_align_out(a: designcraft_doc::PathAlign) -> &'static str {
+pub fn path_align_out(a: gendesign_doc::PathAlign) -> &'static str {
     match a {
-        designcraft_doc::PathAlign::Baseline => "BaselineAlignment",
-        designcraft_doc::PathAlign::Ascender => "AscenderAlignment",
-        designcraft_doc::PathAlign::Descender => "DescenderAlignment",
-        designcraft_doc::PathAlign::Center => "CenterAlignment",
+        gendesign_doc::PathAlign::Baseline => "BaselineAlignment",
+        gendesign_doc::PathAlign::Ascender => "AscenderAlignment",
+        gendesign_doc::PathAlign::Descender => "DescenderAlignment",
+        gendesign_doc::PathAlign::Center => "CenterAlignment",
     }
 }
 
-pub fn path_align_in(v: &str) -> designcraft_doc::PathAlign {
+pub fn path_align_in(v: &str) -> gendesign_doc::PathAlign {
     match v {
-        "AscenderAlignment" => designcraft_doc::PathAlign::Ascender,
-        "DescenderAlignment" => designcraft_doc::PathAlign::Descender,
-        "CenterAlignment" => designcraft_doc::PathAlign::Center,
-        _ => designcraft_doc::PathAlign::Baseline,
+        "AscenderAlignment" => gendesign_doc::PathAlign::Ascender,
+        "DescenderAlignment" => gendesign_doc::PathAlign::Descender,
+        "CenterAlignment" => gendesign_doc::PathAlign::Center,
+        _ => gendesign_doc::PathAlign::Baseline,
     }
 }
 
-pub fn digits_out(d: designcraft_doc::Digits) -> &'static str {
-    use designcraft_doc::Digits;
+pub fn digits_out(d: gendesign_doc::Digits) -> &'static str {
+    use gendesign_doc::Digits;
     match d {
         Digits::Default => "DefaultDigits",
         Digits::Arabic => "ArabicDigits",
@@ -835,18 +835,18 @@ pub fn digits_out(d: designcraft_doc::Digits) -> &'static str {
         Digits::Native => "NativeDigits",
     }
 }
-pub fn digits_in(s: &str) -> Option<designcraft_doc::Digits> {
-    use designcraft_doc::Digits;
+pub fn digits_in(s: &str) -> Option<gendesign_doc::Digits> {
+    use gendesign_doc::Digits;
     [Digits::Default, Digits::Arabic, Digits::Hindi, Digits::Farsi, Digits::Native].into_iter().find(|d| digits_out(*d) == s)
 }
 
 /// A TOC separator in IDML's special-character notation.
 pub fn toc_separator_out(s: &str) -> String {
-    designcraft_doc::story::toc_separator_notation(s)
+    gendesign_doc::story::toc_separator_notation(s)
 }
 /// IDML may prefix a separator with its localized-string marker.
 pub fn toc_separator_in(s: &str) -> String {
-    designcraft_doc::story::toc_separator_text(s.strip_prefix("$ID/").unwrap_or(s))
+    gendesign_doc::story::toc_separator_text(s.strip_prefix("$ID/").unwrap_or(s))
 }
 
 #[cfg(test)]

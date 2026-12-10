@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use vectorcraft_doc::Node;
-use vectorcraft_doc::marks::{MarkStyle, TrimMarks};
+use genvector_doc::Node;
+use genvector_doc::marks::{MarkStyle, TrimMarks};
 
 /// The effect id.
 pub const CROP_MARKS: &str = "cropMarks";
@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     use craft_geom::{Rect, shapes};
     use serde_json::json;
-    use vectorcraft_doc::{Appearance, Effect, NodeId};
+    use genvector_doc::{Appearance, Effect, NodeId};
 
     #[test]
     fn the_marks_surround_the_object_and_follow_it() {

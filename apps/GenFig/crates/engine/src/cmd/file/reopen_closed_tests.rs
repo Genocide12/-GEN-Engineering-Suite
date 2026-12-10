@@ -17,7 +17,7 @@ impl Drop for Dir {
 }
 
 fn dir(name: &str) -> Dir {
-    let d = std::env::temp_dir().join(format!("figcraft-reopen-closed-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("genfig-reopen-closed-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     Dir(d)
@@ -25,7 +25,7 @@ fn dir(name: &str) -> Dir {
 
 /// A new file saved as `name` in `d`, in front.
 fn saved(s: &mut Session, d: &Dir, name: &str) -> String {
-    let path = d.0.join(format!("{name}.figcraft")).to_string_lossy().into_owned();
+    let path = d.0.join(format!("{name}.genfig")).to_string_lossy().into_owned();
     ex(s, "file.new", json!({"name": name}));
     ex(s, "file.save", json!({"path": path}));
     path
@@ -97,11 +97,11 @@ fn closing_the_same_file_twice_lists_it_once_and_the_list_is_bounded() {
     let mut s = Session::new();
     for k in 0..MAX_CLOSED_TABS + 5 {
         ex(&mut s, "file.new", json!({}));
-        s.ds_mut().unwrap().path = Some(format!("/nowhere/{}.figcraft", k % (MAX_CLOSED_TABS + 3)));
+        s.ds_mut().unwrap().path = Some(format!("/nowhere/{}.genfig", k % (MAX_CLOSED_TABS + 3)));
         ex(&mut s, "file.close", json!({"force": true}));
     }
     assert_eq!(s.closed_tabs.len(), MAX_CLOSED_TABS);
-    let last = format!("/nowhere/{}.figcraft", (MAX_CLOSED_TABS + 4) % (MAX_CLOSED_TABS + 3));
+    let last = format!("/nowhere/{}.genfig", (MAX_CLOSED_TABS + 4) % (MAX_CLOSED_TABS + 3));
     assert_eq!(s.closed_tabs.last(), Some(&last), "the last closed is reopened first");
     assert_eq!(s.closed_tabs.iter().filter(|p| **p == last).count(), 1, "listed once");
 }
@@ -113,7 +113,7 @@ fn a_file_that_cannot_be_read_now_can_be_reopened_once_it_can() {
     let a = saved(&mut s, &d, "A");
     ex(&mut s, "file.close", json!({}));
     let good = std::fs::read(&a).unwrap();
-    std::fs::write(&a, b"not a FigCraft file").unwrap();
+    std::fs::write(&a, b"not a GenFig file").unwrap();
 
     assert!(s.execute("file.reopenClosed", &json!({})).is_err(), "the damaged file doesn't open");
     assert!(s.docs.is_empty());
@@ -127,7 +127,7 @@ fn a_file_that_cannot_be_read_now_can_be_reopened_once_it_can() {
 #[test]
 fn a_file_that_cannot_be_looked_at_now_stays_on_the_list() {
     let mut s = Session::empty();
-    let odd = "unreachable\0now.figcraft".to_string();
+    let odd = "unreachable\0now.genfig".to_string();
     s.closed_tabs.push(odd.clone());
     let e = s.execute("file.reopenClosed", &json!({})).unwrap_err().to_string();
     assert!(!e.contains("no longer exists"), "{e}");

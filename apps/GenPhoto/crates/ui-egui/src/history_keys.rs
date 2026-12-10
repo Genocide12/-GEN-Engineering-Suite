@@ -18,7 +18,7 @@ pub(crate) fn coalesce<T>(prefix: &str, event: &EditEvent<T>) -> Option<String> 
 /// `last` is the previous typed commit's key and the document revision right after it: anything
 /// that moved the revision since (a layer selection, also of the active layer, an edit, undo)
 /// starts a new state.
-pub(crate) fn layer_field(session: &photocraft_engine::Session, pending: &str, last: Option<&(String, u64)>) -> Option<String> {
+pub(crate) fn layer_field(session: &genphoto_engine::Session, pending: &str, last: Option<&(String, u64)>) -> Option<String> {
     let prefix = pending.strip_prefix("layer-field:")?;
     let state = session.active()?;
     let prefix = format!("layer-field:{prefix}{}:", session.active_layer_changes());

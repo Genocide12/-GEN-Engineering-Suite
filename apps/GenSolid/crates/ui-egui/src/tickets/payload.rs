@@ -45,7 +45,7 @@ impl Default for Ticks {
 }
 
 /// The operation that failed, as the command API took it: what a triager replays on the
-/// attached design (`solidcraft-cli run replay.json --in design.sc`).
+/// attached design (`gensolid-cli run replay.json --in design.sc`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Failing {
     /// The command id (`solid.fillet`), when the failure came from one.
@@ -60,7 +60,7 @@ pub struct Failing {
     /// The stable code of the kernel call the failure was made from (`repro.failing.code`), by
     /// which the ticket server groups identical failures: present only when it was made from one.
     #[serde(default)]
-    pub failure_code: Option<solidcraft_engine::kernel::ErrorCode>,
+    pub failure_code: Option<gensolid_engine::kernel::ErrorCode>,
 }
 
 /// What the dialog collected, shown to the user before anything is sent.
@@ -98,7 +98,7 @@ pub struct Evidence {
 /// The most pictures a report takes from the person.
 pub const MAX_IMAGES: usize = 5;
 /// The largest picture a report takes from the person: the same as the design it attaches.
-pub const MAX_IMAGE_BYTES: usize = solidcraft_engine::crash::MAX_DESIGN_BYTES;
+pub const MAX_IMAGE_BYTES: usize = gensolid_engine::crash::MAX_DESIGN_BYTES;
 
 /// The type of a picture a report takes, by its bytes rather than its name: PNG or JPEG only.
 pub fn image_type(bytes: &[u8]) -> Option<&'static str> {
@@ -238,7 +238,7 @@ pub fn build_via(form: &Form, ticks: Ticks, evidence: &Evidence, client: &str, v
     .filter_map(|(on, k)| on.then_some(k))
     .collect();
     let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let mut consent = json!({ "kinds": kinds, "at": solidcraft_engine::crash::utc(now), "client": client });
+    let mut consent = json!({ "kinds": kinds, "at": gensolid_engine::crash::utc(now), "client": client });
     match via {
         Via::Dialog => consent["via"] = json!("dialog"),
         Via::Agent { confirmed_by } => {

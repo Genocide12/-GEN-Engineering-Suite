@@ -4,7 +4,7 @@
 //! every trim it needs (`SmEdgeuse::GetOrCreateUVTrimCurve`, when the body is exported). They are
 //! SMLib's, relayed as it holds them on the record's parameters; nothing here fits a curve.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::HashSet;
 
 use solidcore_ops::pcurve::{SURFACE_GAP_MARGIN, TrimFace, Trims};

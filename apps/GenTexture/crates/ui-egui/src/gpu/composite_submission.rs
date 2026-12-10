@@ -3,7 +3,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use texturecraft_render::gpu_composite::CompositeProgram;
+use gentexture_render::gpu_composite::CompositeProgram;
 
 /// A frame hands back its compiled program only when the renderer still needs it
 pub(super) type PendingComposite = Arc<OnceLock<Arc<CompositeProgram>>>;
@@ -12,7 +12,7 @@ pub(super) type PendingComposite = Arc<OnceLock<Arc<CompositeProgram>>>;
 pub(super) struct CompositeSubmission {
     pub(super) ts: usize,
     pub(super) program: Arc<CompositeProgram>,
-    pub(super) redraw: Option<Arc<std::sync::Mutex<texturecraft_render::renderer::MaterialRedraw>>>,
+    pub(super) redraw: Option<Arc<std::sync::Mutex<gentexture_render::renderer::MaterialRedraw>>>,
     pub(super) failed: Arc<AtomicBool>,
     pub(super) pending: PendingComposite,
     /// Set when the GPU reported a device error for this composite: its region never reached the display texture

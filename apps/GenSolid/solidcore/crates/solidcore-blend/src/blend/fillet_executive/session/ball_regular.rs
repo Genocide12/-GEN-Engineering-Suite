@@ -2,7 +2,7 @@
 //! encloses the ball, and every point of its section is progressive; where it is not,
 //! the radius that works.
 //!
-//! Upstream: not in SMLib at the pinned commit. SolidCraft's fork (tangency-labs/smlib#79,
+//! Upstream: not in SMLib at the pinned commit. GenSolid's fork (tangency-labs/smlib#79,
 //! merged at 5e8c9c1) adds `SmBallStation` and `SmFilletSolver::JudgeBallAt` /
 //! `BallIsRegular` (`SmFilletSolver.cpp`, `SmFilletSolver.h`) and the virtuals
 //! `GetBallLaw`, `SetBallRadius` and `RollsABall` (`SmFilletStandardSolver.h/.cpp`) in
@@ -2363,7 +2363,7 @@ mod tests {
     }
 
     /// The wall of the cylinder of `radius` about `(cx, cy)`, 15 tall along z, its circle
-    /// starting at `seam_deg` (a swept arc, as SolidCraft's cylinders), with its offset sign: the
+    /// starting at `seam_deg` (a swept arc, as GenSolid's cylinders), with its offset sign: the
     /// one that moves the wall away from its axis.
     fn wall(k: &mut Kernel, cx: f64, cy: f64, radius: f64, seam_deg: f64) -> (Surface, f64) {
         use crate::surface::surface::SurfaceKind;
@@ -2404,7 +2404,7 @@ mod tests {
         (surface, if outward > 0.0 { 1.0 } else { -1.0 })
     }
 
-    /// SolidCraft #17345's lobes (ø82 at (40, 0), ø60 at (-20, 15), each with its seam at 35.13
+    /// GenSolid #17345's lobes (ø82 at (40, 0), ø60 at (-20, 15), each with its seam at 35.13
     /// deg about its axis): the R10 ball along their crossing near (8.036, 25.677) touches the
     /// ø60 wall at 41.16 deg about its axis, 6 deg past its seam, where the wall's domain ends.
     /// The ball's section there is found on the same closed surface across its seam, on either

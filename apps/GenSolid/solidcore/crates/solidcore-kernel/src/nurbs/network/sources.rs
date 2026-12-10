@@ -3,7 +3,7 @@
 //! ([`Polyline`]), and the faces beside a chain of a body's open edges ([`EdgeFaces`], for G1
 //! and G2 conditions).
 //!
-//! Upstream: none (not upstream; solidcore-native). Moved from SolidCraft's
+//! Upstream: none (not upstream; solidcore-native). Moved from GenSolid's
 //! `crates/kernel/src/boundary_network.rs` with the curve-network surface (#23840): each source
 //! measures and evaluates its curves as that file did, on the kernel's curves and surfaces.
 //!
@@ -14,10 +14,10 @@
 //! | [`EdgeFaces`]   | none     |
 //!
 //! Deviations: none (no upstream counterpart). A face's foot is found by the kernel's
-//! [`Surface::drop_point`] from the last foot, where the SolidCraft copy used its own
+//! [`Surface::drop_point`] from the last foot, where the GenSolid copy used its own
 //! projection; the two agree where the drop converges. A piece is the kernel's curve
 //! ([`curve_from_parameters`]), except a traced intersection curve, which the kernel cannot make
-//! from its numbers: that one is evaluated by its definition ([`CurveEval`]), as the SolidCraft
+//! from its numbers: that one is evaluated by its definition ([`CurveEval`]), as the GenSolid
 //! copy evaluated every edge. No recursion.
 
 use crate::curve::curve::{Curve as KCurve, CurveKind};
@@ -612,7 +612,7 @@ impl CrossFace for EdgeFaces<'_> {
         let uv = drop(side.hint).or_else(|| drop(None))?;
         side.hint = Some(uv);
         // The surface's own derivatives: where a first one vanishes (a pole, a cone's apex) the
-        // face has no normal from them, and the frame is refused there, as the SolidCraft copy
+        // face has no normal from them, and the frame is refused there, as the GenSolid copy
         // refused it. (`Surface::evaluate_2nd_derivatives` would put short stand-ins there.)
         let flags = EvaluateFlags {
             u_side: Side::Right,

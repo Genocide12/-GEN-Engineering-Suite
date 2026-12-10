@@ -4,7 +4,7 @@ import { GenerationProvider } from "@storyteller/api-enums";
 import { ReactNode } from "react";
 
 const GENERATION_PROVIDER_TO_CREATOR: Partial<Record<GenerationProvider, ModelCreator>> = {
-  [GenerationProvider.Artcraft]: ModelCreator.ArtCraft,
+  [GenerationProvider.GenArt]: ModelCreator.GenArt,
   [GenerationProvider.Grok]: ModelCreator.Grok,
   [GenerationProvider.Midjourney]: ModelCreator.Midjourney,
   [GenerationProvider.Sora]: ModelCreator.OpenAi,
@@ -37,8 +37,8 @@ export const getProviderIcon = (
 
 export const getProviderDisplayName = (provider: GenerationProvider): string => {
   switch (provider) {
-    case GenerationProvider.Artcraft:
-      return "ArtCraft";
+    case GenerationProvider.GenArt:
+      return "GenArt";
     case GenerationProvider.Fal:
       return "FAL";
     case GenerationProvider.Grok:

@@ -4,7 +4,7 @@
 use super::*;
 
 fn tmp(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("photocraft-l2f-adjustment-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("genphoto-l2f-adjustment-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d.to_string_lossy().into_owned()
@@ -20,8 +20,8 @@ fn session() -> Session {
     s
 }
 
-fn decode_file(dir: &str, name: &str) -> photocraft_codecs::Image {
-    photocraft_codecs::decode(&std::fs::read(std::path::Path::new(dir).join(name)).unwrap()).unwrap()
+fn decode_file(dir: &str, name: &str) -> genphoto_codecs::Image {
+    genphoto_codecs::decode(&std::fs::read(std::path::Path::new(dir).join(name)).unwrap()).unwrap()
 }
 
 #[test]

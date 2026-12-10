@@ -1,5 +1,5 @@
-use gridcraft_core::{CellError, CellRef, Value};
-use gridcraft_engine::Session;
+use gengrid_core::{CellError, CellRef, Value};
+use gengrid_engine::Session;
 use serde_json::json;
 
 #[test]

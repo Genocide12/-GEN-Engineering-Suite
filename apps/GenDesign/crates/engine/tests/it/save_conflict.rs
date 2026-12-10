@@ -1,5 +1,5 @@
 //! Own synthetic documents on disk, exercised through the engine command API.
-use designcraft_engine::Session;
+use gendesign_engine::Session;
 use serde_json::json;
 use std::sync::Arc;
 
@@ -20,7 +20,7 @@ fn seed(path: &std::path::Path) {
 #[test]
 fn stale_save_preserves_the_other_session_and_all_unsaved_state() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("shared.designcraft");
+    let path = dir.path().join("shared.gendesign");
     seed(&path);
     let mut first = open(&path);
     let mut stale = open(&path);
@@ -54,9 +54,9 @@ fn stale_save_preserves_the_other_session_and_all_unsaved_state() {
 #[test]
 fn a_worker_open_keeps_the_version_read_before_the_file_changed() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("staged.designcraft");
+    let path = dir.path().join("staged.gendesign");
     seed(&path);
-    let read = designcraft_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
+    let read = gendesign_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
     let mut writer = open(&path);
     edit(&mut writer, "Written while opening");
     writer.execute("file.save", &json!({})).unwrap();
@@ -72,7 +72,7 @@ fn a_worker_open_keeps_the_version_read_before_the_file_changed() {
 #[test]
 fn aliases_and_copies_cannot_bypass_an_own_file_conflict() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("shared.designcraft");
+    let path = dir.path().join("shared.gendesign");
     seed(&path);
     let mut stale = open(&path);
     let mut other = open(&path);
@@ -81,7 +81,7 @@ fn aliases_and_copies_cannot_bypass_an_own_file_conflict() {
     other.execute("file.save", &json!({})).unwrap();
     let disk = std::fs::read(&path).unwrap();
     let mut aliases = vec![path.clone()];
-    aliases.push(dir.path().join(".").join("shared.designcraft"));
+    aliases.push(dir.path().join(".").join("shared.gendesign"));
     #[cfg(windows)]
     aliases.push(std::path::PathBuf::from(path.to_str().unwrap().to_ascii_uppercase()));
     for alias in aliases {
@@ -96,7 +96,7 @@ fn aliases_and_copies_cannot_bypass_an_own_file_conflict() {
 #[test]
 fn changed_bytes_and_deleted_targets_require_a_different_save_as() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("changed.designcraft");
+    let path = dir.path().join("changed.gendesign");
     seed(&path);
     let mut s = open(&path);
     edit(&mut s, "Keep in memory");
@@ -110,7 +110,7 @@ fn changed_bytes_and_deleted_targets_require_a_different_save_as() {
     std::fs::remove_file(&path).unwrap();
     assert!(s.execute("file.save", &json!({})).is_err(), "a missing own file must not be recreated silently");
     assert!(!path.exists());
-    let copy = dir.path().join("different.designcraft");
+    let copy = dir.path().join("different.gendesign");
     std::fs::write(&copy, b"explicitly replace this different target").unwrap();
     s.execute("file.saveAs", &json!({"path":copy})).unwrap();
     s.execute("file.save", &json!({})).unwrap();
@@ -122,14 +122,14 @@ fn changed_bytes_and_deleted_targets_require_a_different_save_as() {
 
 #[test]
 fn genuine_save_as_respects_separate_read_and_write_roots() {
-    use designcraft_engine::file_access::{AutomationRoots, confine};
+    use gendesign_engine::file_access::{AutomationRoots, confine};
     let source = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
-    let original = source.path().join("original.designcraft");
+    let original = source.path().join("original.gendesign");
     seed(&original);
     let mut s = open(&original);
     edit(&mut s, "Write-only Save As");
-    let path = output.path().join("new.designcraft");
+    let path = output.path().join("new.gendesign");
     let roots = AutomationRoots::new(&[source.path()], &[output.path()]).unwrap().unwrap();
     confine(Some(&roots), || s.execute("file.saveAs", &json!({"path":path}))).unwrap();
     edit(&mut s, "Repeat save in write-only root");
@@ -137,7 +137,7 @@ fn genuine_save_as_respects_separate_read_and_write_roots() {
     let disk = std::fs::read(&path).unwrap();
     assert!(!s.doc().unwrap().is_dirty());
     // Internal verification must not grant ordinary read access, even to the same file.
-    let unrelated = output.path().join("unrelated.designcraft");
+    let unrelated = output.path().join("unrelated.gendesign");
     std::fs::write(&unrelated, &disk).unwrap();
     for denied in [&path, &unrelated] {
         assert!(confine(Some(&roots), || s.execute("file.open", &json!({"path":denied}))).is_err());
@@ -161,14 +161,14 @@ fn opened_idml_and_staged_idml_saves_keep_the_read_version() {
         let path = dir.path().join("shared.idml");
         seed(&path);
         let mut stale = Session::new();
-        stale.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+        stale.prefs.save_format = gendesign_engine::SaveFormat::Idml;
         let mut writer = Session::new();
-        writer.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+        writer.prefs.save_format = gendesign_engine::SaveFormat::Idml;
         writer.execute("file.open", &json!({"path":path})).unwrap();
         if direct {
             stale.execute("file.openIdml", &json!({"path":path})).unwrap();
         } else {
-            let read = designcraft_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
+            let read = gendesign_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
             stale.stage_open(read);
         }
         edit(&mut writer, "IDML writer");
@@ -177,7 +177,7 @@ fn opened_idml_and_staged_idml_saves_keep_the_read_version() {
             stale.execute("file.open", &json!({"path":path})).unwrap();
         }
         let disk = std::fs::read(&path).unwrap();
-        assert!(designcraft_idml::is_idml(&disk));
+        assert!(gendesign_idml::is_idml(&disk));
         edit(&mut stale, "Unsaved IDML");
         assert!(stale.execute("file.save", &json!({})).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), disk);
@@ -195,11 +195,11 @@ fn pathless_idml_conflict(direct: bool) {
     if direct {
         stale.execute("file.openIdml", &json!({"path":path})).unwrap();
     } else {
-        let read = designcraft_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let read = gendesign_engine::cmd::read_document(path.to_str().unwrap(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
         stale.stage_open(read);
     }
     let mut writer = Session::new();
-    writer.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+    writer.prefs.save_format = gendesign_engine::SaveFormat::Idml;
     writer.execute("file.open", &json!({"path":path})).unwrap();
     edit(&mut writer, "Newer IDML on disk");
     writer.execute("file.save", &json!({})).unwrap();
@@ -229,7 +229,7 @@ fn pathless_idml_conflict(direct: bool) {
     let copy = dir.path().join("separate.idml");
     std::fs::write(&copy, b"a deliberately different destination").unwrap();
     stale.execute("file.saveACopy", &json!({"path":copy})).unwrap();
-    assert!(designcraft_idml::is_idml(&std::fs::read(&copy).unwrap()));
+    assert!(gendesign_idml::is_idml(&std::fs::read(&copy).unwrap()));
     assert!(stale.doc().unwrap().path.is_none() && stale.doc().unwrap().is_dirty());
     assert_eq!(std::fs::read(&path).unwrap(), disk);
     assert!(stale.execute("file.saveAs", &json!({"path":path})).is_err(), "a separate copy must not forget the source version");
@@ -280,11 +280,11 @@ fn browser_idml_bytes_and_other_file_names_remain_pathless() {
     let other = dir.path().join("not-an-idml-name.data");
     std::fs::write(&other, &bytes).unwrap();
     for command in ["file.open", "file.openIdml"] {
-        for format in [designcraft_engine::SaveFormat::Designcraft, designcraft_engine::SaveFormat::Idml] {
+        for format in [gendesign_engine::SaveFormat::GenDesign, gendesign_engine::SaveFormat::Idml] {
             let mut browser = Session::new();
             browser.prefs.save_format = format;
             let bytes_command = if command == "file.open" { "file.openBytes" } else { command };
-            browser.execute(bytes_command, &json!({"base64":designcraft_engine::cmd::base64_encode(&bytes),"name":source})).unwrap();
+            browser.execute(bytes_command, &json!({"base64":gendesign_engine::cmd::base64_encode(&bytes),"name":source})).unwrap();
             assert!(browser.doc().unwrap().path.is_none(), "a browser filename grants no native save destination");
             assert!(browser.execute("file.save", &json!({})).is_err());
             let mut disk = Session::new();
@@ -301,7 +301,7 @@ fn browser_idml_bytes_and_other_file_names_remain_pathless() {
 #[test]
 fn recovered_documents_keep_recovery_and_offer_a_working_save_as() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("original.designcraft");
+    let path = dir.path().join("original.gendesign");
     seed(&path);
     let recovery = dir.path().join("recovery");
     let mut crashed = open(&path);
@@ -309,7 +309,7 @@ fn recovered_documents_keep_recovery_and_offer_a_working_save_as() {
     crashed.execute("file.recovery.save", &json!({"dir":recovery})).unwrap();
     let mut recovered = Session::new();
     recovered.execute("file.recovery.open", &json!({"dir":recovery})).unwrap();
-    let checkpoint = recovery.join(format!("{}.designcraft", recovered.doc().unwrap().uid));
+    let checkpoint = recovery.join(format!("{}.gendesign", recovered.doc().unwrap().uid));
     let checkpoint_bytes = std::fs::read(&checkpoint).unwrap();
     let mut other = open(&path);
     edit(&mut other, "Newer disk writer");
@@ -320,7 +320,7 @@ fn recovered_documents_keep_recovery_and_offer_a_working_save_as() {
     assert_eq!(std::fs::read(&checkpoint).unwrap(), checkpoint_bytes);
     assert_eq!(std::fs::read(&path).unwrap(), disk);
     assert!(recovered.doc().unwrap().is_dirty());
-    recovered.execute("file.saveAs", &json!({"path":dir.path().join("recovered.designcraft")})).unwrap();
+    recovered.execute("file.saveAs", &json!({"path":dir.path().join("recovered.gendesign")})).unwrap();
     assert!(!recovered.doc().unwrap().is_dirty());
     assert_eq!(std::fs::read(&path).unwrap(), disk);
 }
@@ -328,7 +328,7 @@ fn recovered_documents_keep_recovery_and_offer_a_working_save_as() {
 #[test]
 fn a_recovered_document_can_save_over_its_unchanged_original() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("original.designcraft");
+    let path = dir.path().join("original.gendesign");
     seed(&path);
     let backup = dir.path().join("recovery");
     let mut crashed = open(&path);
@@ -349,7 +349,7 @@ fn a_recovered_document_can_save_over_its_unchanged_original() {
 fn a_recovered_document_requires_the_baseline_for_its_exact_checkpoint() {
     for legacy in [false, true] {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("original.designcraft");
+        let path = dir.path().join("original.gendesign");
         seed(&path);
         let disk = std::fs::read(&path).unwrap();
         let backup = dir.path().join("recovery");
@@ -364,8 +364,8 @@ fn a_recovered_document_requires_the_baseline_for_its_exact_checkpoint() {
             std::fs::write(sidecar, serde_json::to_vec(&metadata).unwrap()).unwrap();
         } else {
             edit(&mut crashed, "Replacement recovery bytes with stale metadata");
-            let bytes = designcraft_format::save(crashed.doc().unwrap().doc.as_ref()).unwrap();
-            std::fs::write(backup.join(format!("{uid}.designcraft")), bytes).unwrap();
+            let bytes = gendesign_format::save(crashed.doc().unwrap().doc.as_ref()).unwrap();
+            std::fs::write(backup.join(format!("{uid}.gendesign")), bytes).unwrap();
         }
         let mut recovered = Session::new();
         recovered.execute("file.recovery.open", &json!({"dir":backup})).unwrap();
@@ -379,8 +379,8 @@ fn a_recovered_document_requires_the_baseline_for_its_exact_checkpoint() {
 #[test]
 fn an_existing_alias_cannot_copy_over_a_stale_file() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("original.designcraft");
-    let alias = dir.path().join("alias.designcraft");
+    let path = dir.path().join("original.gendesign");
+    let alias = dir.path().join("alias.gendesign");
     seed(&path);
     let mut stale = open(&path);
     let mut other = open(&path);
@@ -398,8 +398,8 @@ fn an_existing_alias_cannot_copy_over_a_stale_file() {
 #[test]
 fn a_copy_that_replaces_a_hard_link_keeps_the_original_baseline() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("original.designcraft");
-    let alias = dir.path().join("alias.designcraft");
+    let path = dir.path().join("original.gendesign");
+    let alias = dir.path().join("alias.gendesign");
     seed(&path);
     std::fs::hard_link(&path, &alias).unwrap();
     let original = std::fs::read(&path).unwrap();
@@ -415,7 +415,7 @@ fn a_copy_that_replaces_a_hard_link_keeps_the_original_baseline() {
 #[test]
 fn a_successful_own_file_copy_updates_only_disk_tracking() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("copy.designcraft");
+    let path = dir.path().join("copy.gendesign");
     seed(&path);
     let mut s = open(&path);
     edit(&mut s, "Saved copy while still dirty");
@@ -437,12 +437,12 @@ fn an_own_idml_export_preserves_external_changes_and_unsaved_work() {
         seed(&path);
         let mut stale = Session::new();
         if keep_path {
-            stale.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+            stale.prefs.save_format = gendesign_engine::SaveFormat::Idml;
         }
         stale.execute("file.open", &json!({"path":path})).unwrap();
         assert_eq!(stale.doc().unwrap().path.is_some(), keep_path);
         let mut writer = Session::new();
-        writer.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+        writer.prefs.save_format = gendesign_engine::SaveFormat::Idml;
         writer.execute("file.open", &json!({"path":path})).unwrap();
         edit(&mut writer, "Another writer's IDML");
         writer.execute("file.save", &json!({})).unwrap();
@@ -462,7 +462,7 @@ fn an_own_idml_export_preserves_external_changes_and_unsaved_work() {
         let rescue = dir.path().join("rescue.idml");
         std::fs::write(&rescue, b"old export").unwrap();
         stale.execute("file.exportIdml", &json!({"path":rescue})).unwrap();
-        assert!(designcraft_idml::is_idml(&std::fs::read(&rescue).unwrap()));
+        assert!(gendesign_idml::is_idml(&std::fs::read(&rescue).unwrap()));
         assert_eq!(std::fs::read(&path).unwrap(), disk);
         assert!(stale.doc().unwrap().is_dirty());
         assert!(Arc::ptr_eq(&stale.doc().unwrap().doc, &doc));
@@ -481,7 +481,7 @@ fn an_own_idml_export_refreshes_only_the_disk_baseline() {
         seed(&path);
         let mut s = Session::new();
         if keep_path {
-            s.prefs.save_format = designcraft_engine::SaveFormat::Idml;
+            s.prefs.save_format = gendesign_engine::SaveFormat::Idml;
         }
         s.execute("file.open", &json!({"path":path})).unwrap();
         edit(&mut s, "Exported while dirty");
@@ -510,10 +510,10 @@ fn an_own_idml_export_refreshes_only_the_disk_baseline() {
 #[test]
 fn symbolic_link_save_aliases_keep_the_link_and_external_content() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("original.designcraft");
-    let alias = dir.path().join("alias.designcraft");
+    let path = dir.path().join("original.gendesign");
+    let alias = dir.path().join("alias.gendesign");
     seed(&path);
-    std::os::unix::fs::symlink("original.designcraft", &alias).unwrap();
+    std::os::unix::fs::symlink("original.gendesign", &alias).unwrap();
     let mut stale = open(&path);
     let mut writer = open(&alias);
     edit(&mut writer, "Changed through a symbolic link");
@@ -522,15 +522,15 @@ fn symbolic_link_save_aliases_keep_the_link_and_external_content() {
     edit(&mut stale, "Keep this edit");
     assert!(stale.execute("file.saveAs", &json!({"path":alias})).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), disk);
-    assert_eq!(std::fs::read_link(&alias).unwrap(), std::path::PathBuf::from("original.designcraft"));
+    assert_eq!(std::fs::read_link(&alias).unwrap(), std::path::PathBuf::from("original.gendesign"));
     let mut through_alias = open(&alias);
     edit(&mut through_alias, "Keep the aliased document");
     std::fs::remove_file(&path).unwrap();
     assert!(stale.execute("file.saveAs", &json!({"path":alias})).is_err(), "the writer follows this dangling link, so identity checking must too");
     assert!(!path.exists());
-    assert_eq!(std::fs::read_link(&alias).unwrap(), std::path::PathBuf::from("original.designcraft"));
+    assert_eq!(std::fs::read_link(&alias).unwrap(), std::path::PathBuf::from("original.gendesign"));
     std::fs::remove_file(&alias).unwrap();
-    let other_case = dir.path().join("ORIGINAL.designcraft");
+    let other_case = dir.path().join("ORIGINAL.gendesign");
     #[cfg(target_os = "macos")]
     {
         assert!(through_alias.execute("file.saveAs", &json!({"path":other_case})).is_err(), "the recorded target survives removal of its link");
@@ -547,9 +547,9 @@ fn symbolic_link_save_aliases_keep_the_link_and_external_content() {
 #[test]
 fn a_deleted_case_equivalent_file_is_not_recreated_by_save_as() {
     for (name, other_case) in [
-        ("CaseName.designcraft", "casename.designcraft"),
-        ("Résumé.designcraft", "RÉSUMÉ.designcraft"),
-        ("Re\u{301}sume\u{301}.designcraft", "RÉSUMÉ.designcraft"),
+        ("CaseName.gendesign", "casename.gendesign"),
+        ("Résumé.gendesign", "RÉSUMÉ.gendesign"),
+        ("Re\u{301}sume\u{301}.gendesign", "RÉSUMÉ.gendesign"),
     ] {
         let dir = tempfile::tempdir().unwrap();
         let original = dir.path().join(name);
@@ -582,7 +582,7 @@ fn a_missing_save_parent_reports_the_folder() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
-    let error = s.execute("file.saveAs", &json!({"path":dir.path().join("missing").join("new.designcraft")})).unwrap_err();
+    let error = s.execute("file.saveAs", &json!({"path":dir.path().join("missing").join("new.gendesign")})).unwrap_err();
     assert!(error.to_string().contains("folder"), "{error}");
     assert!(!dir.path().join("missing").exists());
 }
@@ -590,7 +590,7 @@ fn a_missing_save_parent_reports_the_folder() {
 #[test]
 fn unavailable_verification_does_not_claim_changed_contents_or_offer_revert() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("removed.designcraft");
+    let path = dir.path().join("removed.gendesign");
     seed(&path);
     let mut s = open(&path);
     edit(&mut s, "Keep the edit");

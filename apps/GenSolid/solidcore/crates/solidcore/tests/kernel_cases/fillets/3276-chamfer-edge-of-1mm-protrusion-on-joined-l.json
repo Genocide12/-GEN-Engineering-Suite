@@ -110,7 +110,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3276"
+      "tangency-labs/gensolid#3276"
     ],
     "volume_mm3": 12197.5,
     "what": "three extrudes joined into an L-shaped body with a 1 mm protrusion, then a chamfer on the protrusion's outer edge (the report: the corners are no longer 90 degrees and the chamfer fails)"
@@ -147,7 +147,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3276"
+    "tangency-labs/gensolid#3276"
   ],
   "traced_ops": [
     "extrude",
@@ -173,7 +173,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "three extrudes joined into an L-shaped body with a 1 mm protrusion, then a chamfer on the protrusion's outer edge (the report: the corners are no longer 90 degrees and the chamfer fails)",
   "why_not": []

@@ -25,9 +25,9 @@ use craft::ui::runtime::access::PopupKind;
 use craft::ui::runtime::env::{Env, Label};
 use egui::{Response, Ui};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::harmony::{Harmony, in_model_of};
-use vectorcraft_color::recolor::ColorKey;
+use genvector_color::Color;
+use genvector_color::harmony::{Harmony, in_model_of};
+use genvector_color::recolor::ColorKey;
 
 use super::prominent::{ProminentBar, ProminentPart, weights};
 use super::{
@@ -36,7 +36,7 @@ use super::{
     from_colors, global_sliders, in_group, keeps_rows, mode_menu, move_bar, move_color, prominent_parts, remove_color, removed, set_base, shade_at,
     sliders, to_color, wheel_axes,
 };
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::{c32, srgba};
 
 /// The `display` ids: the smooth wheel, the segmented wheel and the colour bars.
@@ -596,7 +596,7 @@ impl CanvasTool for ThemePickTool {
 /// Runs `run` with the open Recolor Artwork dialog's [`ThemePickTool`] while its Color Theme Picker is on, then files
 /// the picks the tool released into the dialog's `themePicks` and gives the tool back. Returns whether the picker was
 /// on: the canvas adapter runs the document tool only when it was not.
-pub(crate) fn with_theme_pick(app: &mut VectorcraftApp, run: impl FnOnce(&mut VectorcraftApp, &mut ThemePickTool)) -> bool {
+pub(crate) fn with_theme_pick(app: &mut GenVectorApp, run: impl FnOnce(&mut GenVectorApp, &mut ThemePickTool)) -> bool {
     let Some(dialogs) = app.dialogs() else { return false };
     let taken =
         dialogs.with(|host| host.get_mut::<RecolorDialog>().filter(|d| d.fields.bool(THEME_PICKER)).map(|d| std::mem::take(&mut d.theme_tool)));

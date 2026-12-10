@@ -49,7 +49,7 @@ fn png(rgb: [u8; 3]) -> Vec<u8> {
 #[test]
 fn the_cmyk_check_runs_again_when_a_linked_file_changes() {
     let exports = || CMYK_EXPORTS.with(std::cell::Cell::get);
-    let dir = vectorcraft_testkit::temp_dir("preflight-cmyk-link");
+    let dir = genvector_testkit::temp_dir("preflight-cmyk-link");
     let path = dir.join("red.png");
     std::fs::write(&path, png([200, 50, 10])).unwrap();
     let mut s = Session::new();
@@ -68,9 +68,9 @@ fn the_cmyk_check_runs_again_when_a_linked_file_changes() {
 #[test]
 fn modified_preview_links_refresh_warnings_for_later_file_contents() {
     let exports = || CMYK_EXPORTS.with(std::cell::Cell::get);
-    let dir = vectorcraft_testkit::TempDir::new("preflight-modified-preview");
+    let dir = genvector_testkit::TempDir::new("preflight-modified-preview");
     let path = dir.join("photo.png");
-    let document = dir.join("poster.vectorcraft");
+    let document = dir.join("poster.genvector");
     std::fs::write(&path, preview_png(ChannelLayout::Rgb, &[200, 50, 10])).unwrap();
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 600, "height": 600, "colorMode": "cmyk"})).unwrap();
@@ -91,7 +91,7 @@ fn modified_preview_links_refresh_warnings_for_later_file_contents() {
     assert_eq!(super::super::links::statuses(s.doc().unwrap()), statuses);
     let rgb = s.execute("document.preflight", &json!({})).unwrap();
     let warnings = rgb["outputWarnings"].as_array().unwrap();
-    assert!(warnings.iter().any(|warning| warning.as_str().is_some_and(|text| text.starts_with(vectorcraft_pdf::CMYK_DOCUMENT))), "{rgb}");
+    assert!(warnings.iter().any(|warning| warning.as_str().is_some_and(|text| text.starts_with(genvector_pdf::CMYK_DOCUMENT))), "{rgb}");
 
     std::fs::write(&path, preview_png(ChannelLayout::Gray, &[64])).unwrap();
     assert_eq!(s.execute("document.preflight", &json!({})).unwrap()["outputWarnings"], json!([]));
@@ -119,9 +119,9 @@ fn pad_png(mut png: Vec<u8>, padding: usize) -> Vec<u8> {
 
 #[test]
 fn preview_links_refresh_warnings_when_file_metadata_matches() {
-    let dir = vectorcraft_testkit::TempDir::new("preflight-preview-file-metadata");
+    let dir = genvector_testkit::TempDir::new("preflight-preview-file-metadata");
     let path = dir.join("photo.png");
-    let document = dir.join("poster.vectorcraft");
+    let document = dir.join("poster.genvector");
     let gray = preview_png(ChannelLayout::Gray, &[128]);
     let rgb = preview_png(ChannelLayout::Rgb, &[200, 50, 10]);
     let padded = gray.len().max(rgb.len());
@@ -159,7 +159,7 @@ fn preview_links_refresh_warnings_when_file_metadata_matches() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|warning| warning.as_str().is_some_and(|text| text.starts_with(vectorcraft_pdf::CMYK_DOCUMENT))),
+            .any(|warning| warning.as_str().is_some_and(|text| text.starts_with(genvector_pdf::CMYK_DOCUMENT))),
         "{second}"
     );
 }

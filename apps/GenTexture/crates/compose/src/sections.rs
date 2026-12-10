@@ -1,7 +1,7 @@
 //! The section controls of the Curvature, Ambient Occlusion, Position and World Space Normals generators, and the Light generator's shading
 
-use texturecraft_core::{AxisBlend, AxisLayer, Generator, GeneratorGlobal, GeneratorKind, LightParameters, SectionParameters};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::{AxisBlend, AxisLayer, Generator, GeneratorGlobal, GeneratorKind, LightParameters, SectionParameters};
+use gentexture_geom::glam::Vec3;
 
 /// Gaussian sigma of the section blur per unit of its slider, in texels at [`GeneratorGlobal::BLUR_RESOLUTION`]
 const BLUR_SIGMA_PER_UNIT: f32 = 4.5;

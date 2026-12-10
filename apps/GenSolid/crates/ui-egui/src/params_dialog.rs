@@ -19,7 +19,7 @@ use crate::ui_kit::BackingTooltipExt as _;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use solidcraft_engine::doc::expr;
+use gensolid_engine::doc::expr;
 
 use crate::SolveApp;
 use crate::ui_kit;
@@ -181,7 +181,7 @@ impl Row {
                 .into_iter()
                 .chain(self.text.as_ref())
                 .any(|field| field.to_ascii_lowercase().contains(filter))
-            || solidcraft_engine::doc::name_words_match(&self.name, filter)
+            || gensolid_engine::doc::name_words_match(&self.name, filter)
     }
 }
 
@@ -191,7 +191,7 @@ fn rows(app: &mut SolveApp) -> Vec<Row> {
     let mut owner: std::collections::BTreeMap<String, String> = Default::default();
     let mut measures = std::collections::BTreeMap::new();
     for f in &app.session.doc.features {
-        if let solidcraft_engine::doc::FeatureKind::Sketch { sketch, .. } = &f.kind {
+        if let gensolid_engine::doc::FeatureKind::Sketch { sketch, .. } = &f.kind {
             for c in &sketch.constraints {
                 if let Some(p) = &c.param {
                     owner.insert(p.clone(), f.name.clone());
@@ -228,7 +228,7 @@ fn rows(app: &mut SolveApp) -> Vec<Row> {
             let component = component_of.get(group.as_str()).copied().unwrap_or(0);
             Row {
                 component,
-                measures: measures.remove(&name).unwrap_or_else(|| solidcraft_ui_text::tr_label(&s(r, "input")).to_owned()),
+                measures: measures.remove(&name).unwrap_or_else(|| gensolid_ui_text::tr_label(&s(r, "input")).to_owned()),
                 readers: r.get("used_by").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
                 reader_features: 0,
                 expression: s(r, "expression"),
@@ -265,8 +265,8 @@ pub(super) fn is_unnamed_key(key: &str) -> bool {
 /// What driven dimension `kind` measures, as (unit, expression) in the design's unit, or
 /// degrees for an angle; nothing while it measures no finite value.
 pub(crate) fn driven_expression(
-    doc: &solidcraft_engine::doc::Document,
-    kind: &solidcraft_engine::sketch::ConstraintKind,
+    doc: &gensolid_engine::doc::Document,
+    kind: &gensolid_engine::sketch::ConstraintKind,
 ) -> Option<(String, String)> {
     let measured = kind.value().filter(|v| v.is_finite())?;
     Some(if kind.is_angle() {
@@ -278,10 +278,10 @@ pub(crate) fn driven_expression(
 
 /// One read-only row for each driven dimension that has no name yet, so it can be found in the
 /// window and given one (#25214). Their measure and group read as a named one's do.
-fn unnamed_driven_rows(doc: &solidcraft_engine::doc::Document, component_of: &std::collections::HashMap<&str, u64>) -> Vec<Row> {
+fn unnamed_driven_rows(doc: &gensolid_engine::doc::Document, component_of: &std::collections::HashMap<&str, u64>) -> Vec<Row> {
     let mut rows = Vec::new();
     for f in &doc.features {
-        let solidcraft_engine::doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { continue };
+        let gensolid_engine::doc::FeatureKind::Sketch { sketch, .. } = &f.kind else { continue };
         for c in sketch.constraints.iter().filter(|c| c.driven && c.driven_param.is_none() && c.kind.is_dimension()) {
             let Some((unit, expression)) = driven_expression(doc, &c.kind) else { continue };
             let value = expression.split_whitespace().next().and_then(|n| n.parse::<f64>().ok());
@@ -306,7 +306,7 @@ fn unnamed_driven_rows(doc: &solidcraft_engine::doc::Document, component_of: &st
 /// The component to list a feature under: its own when it is in the design tree, else the top
 /// level (a component that is missing, or whose parents never reach the top, cannot be shown
 /// as a folder).
-fn shown_component(components: &[solidcraft_engine::doc::Component], id: u64) -> u64 {
+fn shown_component(components: &[gensolid_engine::doc::Component], id: u64) -> u64 {
     let mut at = id;
     for _ in 0..=components.len() {
         if at == 0 {
@@ -538,7 +538,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     let moved = crate::frame::dock_offset(ctx, "PARAMETERS");
     let drag_bounds = crate::shell::tool_drag_rect(app, viewport);
     let anchor = crate::frame::offset_anchor(docked, moved, drag_bounds, side);
-    let title = solidcraft_ui_text::tr_label("Parameters");
+    let title = gensolid_ui_text::tr_label("Parameters");
     let panel = ui_kit::Panel::new(
         title,
         egui::Id::unique("sc_params_dialog"),
@@ -557,7 +557,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
     // A width or body height the user dragged the card to replaces that default; each axis stays
     // automatic until the user drags it (review of #13422).
     let (chosen_width, chosen_height) = (SIZE.width(ctx), SIZE.height(ctx));
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let default_width = (t.form_card_width * 3.0).max(d.redesign.header_width + t.space_12 * 2.0 + t.space_16);
     let width = chosen_width.map_or(default_width, |w| w.max(crate::frame::DIALOG_MIN_W));
     let panel = panel.body_height(chosen_height);
@@ -573,7 +573,7 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
         outcome = panel.feature_with_left(
             ui,
             ui_kit::FeatureOptions {
-                icon: solidcraft_engine::find_command("parameters.change").map_or("", |c| c.icon),
+                icon: gensolid_engine::find_command("parameters.change").map_or("", |c| c.icon),
                 title,
                 drag_key: "PARAMETERS",
                 moved,
@@ -594,8 +594,8 @@ pub fn show(app: &mut SolveApp, ctx: &egui::Context) {
                 let name_floor = visible
                     .iter()
                     .map(|r| ui_kit::ContentWidth::name(ui, &r.name))
-                    .fold(solidcraft_theme::Tokens::get().form_label_width, f32::max)
-                    .min(solidcraft_theme::Tokens::get().form_card_width);
+                    .fold(gensolid_theme::Tokens::get().form_label_width, f32::max)
+                    .min(gensolid_theme::Tokens::get().form_card_width);
                 let mut sections = sections(&visible, d.sort);
                 redesign::follow_selection(app, &mut d, &mut sections);
                 table(app, ui, &mut d, &sections, name_floor, &all);
@@ -812,7 +812,7 @@ impl ParamGrid<'_> {
 
 fn parameter_columns(name_floor: f32, unit_width: f32) -> Vec<ui_kit::GridColumn> {
     use ui_kit::{CellKind, GridColumn};
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let units = UNITS.iter().map(|u| unit_label(u).to_owned()).collect();
     // Name keeps a larger share and a shared content floor so long identifiers stay readable
     // and every section's columns line up (#8533, #8551 review).
@@ -933,7 +933,7 @@ impl ui_kit::GridSource for ParamGrid<'_> {
                 // Keep long identifiers readable (#8533) without stacking the cell's own tooltip.
                 let shown = if r.unnamed.is_some() { tr!("parameters.redesign.unnamed_driven") } else { r.name.as_str() };
                 // The comment says what the parameter is for, so it comes before the rename hint (#26577).
-                let rename = solidcraft_ui_text::tr_label("Double-click to rename");
+                let rename = gensolid_ui_text::tr_label("Double-click to rename");
                 let comment = self.d.comments.get(&r.name).unwrap_or(&r.comment).trim();
                 let hint =
                     if comment.is_empty() { std::borrow::Cow::Borrowed(rename) } else { std::borrow::Cow::Owned(format!("{comment}\n{rename}")) };
@@ -1064,7 +1064,7 @@ fn grid_state(d: &ParamsDialog, salt: &str) -> egui::Id {
 
 /// One shared card and header; each band keeps the upstream grid's editing and virtualization.
 fn table(app: &mut SolveApp, ui: &mut egui::Ui, d: &mut ParamsDialog, sections: &Sections<'_>, name_floor: f32, all: &[Row]) {
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let units: Vec<_> = UNITS.iter().map(|unit| unit_label(unit)).collect();
     let unit_width = ui_kit::ContentWidth::dropdown(ui, &units).max(t.space_24 * 3.0 + t.space_6);
     d.redesign.narrow = ui.available_width() < 560.0;
@@ -1447,7 +1447,7 @@ fn run_as_one(app: &mut SolveApp, steps: &[(&str, Value)]) -> Result<(), String>
 }
 
 fn unit_label(u: &str) -> &str {
-    if u.is_empty() { solidcraft_ui_text::tr_label("none") } else { u }
+    if u.is_empty() { gensolid_ui_text::tr_label("none") } else { u }
 }
 
 /// Only a fresh Enter in this field submits; held keys and unrelated focus do not.
@@ -1661,7 +1661,7 @@ fn group_checkbox(app: &mut SolveApp, ui: &mut egui::Ui) {
 #[derive(Debug)]
 struct NewRefused {
     draft: (String, usize, String, String),
-    doc: Arc<solidcraft_engine::doc::Document>,
+    doc: Arc<gensolid_engine::doc::Document>,
     error: String,
 }
 
@@ -1855,9 +1855,9 @@ pub struct Suggestion {
 
 #[derive(Clone, Default)]
 struct Cache {
-    doc: std::sync::Weak<solidcraft_engine::doc::Document>,
+    doc: std::sync::Weak<gensolid_engine::doc::Document>,
     doc_revision: u64,
-    state: std::sync::Weak<solidcraft_engine::doc::ModelState>,
+    state: std::sync::Weak<gensolid_engine::doc::ModelState>,
     all: Arc<Vec<Suggestion>>,
     /// How many parameters Down arrow lists (`Prefs::parameter_list_rows`).
     every: usize,
@@ -1986,7 +1986,7 @@ pub fn publish(app: &mut SolveApp, ctx: &egui::Context) {
     }
     // The first of each text is kept: a set, as the list holds up to 200 names a prefix.
     let mut seen = std::collections::HashSet::new();
-    for v in solidcraft_engine::parameter_completions(&app.session, &prefixes) {
+    for v in gensolid_engine::parameter_completions(&app.session, &prefixes) {
         for s in v["suggestions"].as_array().into_iter().flatten() {
             let text = s["text"].as_str().unwrap_or_default().to_string();
             if !text.is_empty() && seen.insert(text.clone()) {
@@ -2039,7 +2039,7 @@ pub(crate) fn suggestions_for(ctx: &egui::Context, word: &str, explicit: bool) -
     // group comes after the others, so it never pushes an earlier match out of the eight.
     let parameter = |s: &&Suggestion| !exact && s.kind == "parameter" && !starts(s);
     let within = |s: &&Suggestion| parameter(s) && s.text.to_ascii_lowercase().contains(&w);
-    let words = |s: &&Suggestion| parameter(s) && !within(s) && solidcraft_engine::doc::name_words_match(&s.text, word);
+    let words = |s: &&Suggestion| parameter(s) && !within(s) && gensolid_engine::doc::name_words_match(&s.text, word);
     all.iter()
         .filter(|s| starts(s) && offered(s))
         .chain(all.iter().filter(|s| within(s) && offered(s)))
@@ -2079,17 +2079,17 @@ pub fn complete(ui: &mut egui::Ui, resp: &egui::Response, text: &mut String) -> 
     changed
 }
 
-/// SolidCraft's expression language for the kit's value fields: literals and units as
+/// GenSolid's expression language for the kit's value fields: literals and units as
 /// `doc::expr` reads them, completion and stepping by [`complete`].
 pub(crate) struct DocExpressions;
 
 impl ui_kit::Expressions for DocExpressions {
     fn is_literal(&self, text: &str) -> bool {
-        solidcraft_engine::doc::expr::is_literal(text)
+        gensolid_engine::doc::expr::is_literal(text)
     }
 
     fn is_unit(&self, unit: &str) -> bool {
-        solidcraft_engine::doc::expr::unit_info(unit).is_some()
+        gensolid_engine::doc::expr::unit_info(unit).is_some()
     }
 
     fn unit_is_prefix(&self, unit: &str) -> bool {
@@ -2097,7 +2097,7 @@ impl ui_kit::Expressions for DocExpressions {
         // Only a unit the typing can still reach with letters counts: `mm` is complete although
         // `mm²` and `mm³` start with it.
         !unit.is_empty()
-            && solidcraft_engine::doc::expr::UNITS
+            && gensolid_engine::doc::expr::UNITS
                 .iter()
                 .any(|(name, _, _)| name.strip_prefix(unit).is_some_and(|rest| !rest.is_empty() && rest.chars().all(char::is_alphabetic)))
     }
@@ -2123,15 +2123,15 @@ impl ui_kit::Expressions for DocExpressions {
     }
 
     fn scrub_step(&self, unit: &str, half_height_mm: Option<f64>, current_value: f64) -> f64 {
-        match solidcraft_engine::doc::expr::unit_info(unit) {
-            Some((solidcraft_engine::doc::expr::Kind::Angle, _)) => {
+        match gensolid_engine::doc::expr::unit_info(unit) {
+            Some((gensolid_engine::doc::expr::Kind::Angle, _)) => {
                 if unit.trim().eq_ignore_ascii_case("rad") {
                     0.01
                 } else {
                     1.0
                 }
             }
-            Some((solidcraft_engine::doc::expr::Kind::Length, scale)) if scale > 0.0 => {
+            Some((gensolid_engine::doc::expr::Kind::Length, scale)) if scale > 0.0 => {
                 let hh_mm = half_height_mm.unwrap_or(100.0);
                 let hh_unit = hh_mm / scale;
                 ui_kit::snap_to_125((hh_unit * 0.001).max(1e-9))
@@ -2141,7 +2141,7 @@ impl ui_kit::Expressions for DocExpressions {
     }
 }
 
-/// Give the kit's value fields in `ctx` SolidCraft's expressions, unless they have them already.
+/// Give the kit's value fields in `ctx` GenSolid's expressions, unless they have them already.
 /// The app calls this at the start of each frame entry point, so every context it draws into has them.
 pub(crate) fn install_expressions(ctx: &egui::Context) {
     if ui_kit::expressions(ctx).is_none() {
@@ -2188,10 +2188,10 @@ mod tests {
         for (key, rect) in
             [("parameters.redesign.import", import), ("parameters.redesign.export_csv", csv), ("parameters.redesign.export_json", json)]
         {
-            assert!(!solidcraft_ui_text::tr_by_id(key).ends_with(['…', '.']));
+            assert!(!gensolid_ui_text::tr_by_id(key).ends_with(['…', '.']));
             assert!(
                 h.shapes.iter().any(
-                    |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.job.text == solidcraft_ui_text::tr_by_id(key) && rect.contains(t.pos))
+                    |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.job.text == gensolid_ui_text::tr_by_id(key) && rect.contains(t.pos))
                 ),
                 "{key} should have a visible label"
             );
@@ -2251,7 +2251,7 @@ mod tests {
                 .find_map(|s| match &s.shape {
                     egui::Shape::Rect(r)
                         if cell.contains(r.rect.center())
-                            && r.stroke.color == solidcraft_theme::Tokens::get().form_primary
+                            && r.stroke.color == gensolid_theme::Tokens::get().form_primary
                             && r.stroke.width == 1.5 =>
                     {
                         Some(r)
@@ -2313,7 +2313,7 @@ mod tests {
         h.frames(2);
         let selected = h.app.session.selection.clone();
         for id in [sketch, block] {
-            assert!(selected.contains(&solidcraft_engine::Sel::Feature { id }), "{selected:?}");
+            assert!(selected.contains(&gensolid_engine::Sel::Feature { id }), "{selected:?}");
         }
         open(&mut h);
         h.step(&json!({"click":{"handle":"param:reader:w:depth"}})).unwrap();
@@ -2511,7 +2511,7 @@ mod tests {
 
     #[test]
     fn params_redesign_measures_comes_from_the_constraint_and_entity() {
-        use solidcraft_engine::sketch::{ConstraintKind, Sketch};
+        use gensolid_engine::sketch::{ConstraintKind, Sketch};
         crate::i18n::install();
         let mut sketch = Sketch::default();
         sketch.add_circle(cad_values::Vec2::new(0.0, 0.0), 2.0, None, Some("Circle2")).unwrap();
@@ -2647,7 +2647,7 @@ mod tests {
                 for shape in &h.shapes {
                     text_in(&shape.shape, tooltips[0], &mut texts);
                 }
-                let hint = solidcraft_ui_text::tr_label("Double-click to rename");
+                let hint = gensolid_ui_text::tr_label("Double-click to rename");
                 let expected = if name == "rip_length" { hint.to_owned() } else { format!("{name}\n{hint}") };
                 // The flattened paint stream includes table labels behind the tooltip (Used by).
                 // The tooltip paints last; its own text must still be exactly this one message.
@@ -2690,7 +2690,7 @@ mod tests {
         for shape in &h.shapes {
             text_in(&shape.shape, tooltips[0], &mut texts);
         }
-        let hint = solidcraft_ui_text::tr_label("Double-click to rename");
+        let hint = gensolid_ui_text::tr_label("Double-click to rename");
         assert_eq!(texts.last(), Some(&format!("Height of the rip\n{hint}")));
     }
 
@@ -2816,7 +2816,7 @@ mod tests {
     }
 
     fn escape_state(h: &crate::scenario::Harness) -> Value {
-        let history = |steps: &[solidcraft_engine::Snapshot]| {
+        let history = |steps: &[gensolid_engine::Snapshot]| {
             steps
                 .iter()
                 .map(|s| json!({"label":s.label,"document":s.doc.to_json(),"sketch":s.active_sketch,"moves":s.pending_moves}))
@@ -2868,7 +2868,7 @@ mod tests {
         let mut h = escape_dialog();
         h.app.run("parameters.change", json!({"name":"width","expression":"12 mm"})).unwrap();
         h.app.run("edit.undo", json!({})).unwrap();
-        h.app.session.selection = vec![solidcraft_engine::Sel::Plane { name: "XY".into(), feature: None }];
+        h.app.session.selection = vec![gensolid_engine::Sel::Plane { name: "XY".into(), feature: None }];
         h.step(&json!({"click":{"handle":"params:title"}})).unwrap();
         assert!(!h.app.session.undo.is_empty() && !h.app.session.redo.is_empty());
         let before = escape_state(&h);
@@ -3415,7 +3415,7 @@ mod tests {
         assert_eq!(word_before("1 + ", 4), (4, String::new()));
         assert_eq!(word_before("ü", 9), (0, "ü".to_string()));
         let ctx = crate::fonts::test_context();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         let _ = app.run("parameters.add", json!({"name": "width", "expression": "40 mm"}));
         let _ = app.run("parameters.add", json!({"name": "radius", "expression": "10 mm"}));
         let _ = app.run("parameters.add", json!({"name": "rounding", "expression": "3 mm"}));
@@ -3452,7 +3452,7 @@ mod tests {
     #[test]
     fn mass_volume_and_area_units_in_the_dialog() {
         let ctx = crate::fonts::test_context();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         app.run("parameters.add", json!({"name": "grease", "expression": "50 g"})).unwrap();
         app.run("parameters.add", json!({"name": "span", "expression": "90", "unit": "degrees"})).unwrap();
         let names: Vec<&str> = expr::UNITS.iter().map(|(name, _, _)| *name).chain(["", "text"]).collect();
@@ -3478,7 +3478,7 @@ mod tests {
     #[test]
     fn a_parameter_is_offered_for_any_part_of_its_name() {
         let ctx = egui::Context::default();
-        let mut app = SolveApp::new(solidcraft_engine::Session::default(), Default::default());
+        let mut app = SolveApp::new(gensolid_engine::Session::default(), Default::default());
         for (name, e) in [("cab_side_thickness", "18 mm"), ("sides", "4"), ("inner_diameter", "6 mm")] {
             let _ = app.run("parameters.add", json!({"name": name, "expression": e}));
         }
@@ -3726,7 +3726,7 @@ mod tests {
         h.frames(2);
         assert_eq!(banner(&h).as_deref(), Some("there is already a parameter `width`"));
         let (doc, revision) = (h.app.session.doc.clone(), h.app.session.revision);
-        h.app.run("select.set", json!({"items": [solidcraft_engine::Sel::Body { name: "Body1".into() }]})).unwrap();
+        h.app.run("select.set", json!({"items": [gensolid_engine::Sel::Body { name: "Body1".into() }]})).unwrap();
         h.frames(2);
         assert_eq!(h.app.session.selection.len(), 1, "the body is selected");
         assert_ne!(revision, h.app.session.revision, "a selection moves the revision");
@@ -3967,7 +3967,7 @@ mod tests {
         start.elapsed().as_secs_f64() * 1000.0 / n as f64
     }
 
-    /// Frame times with the window closed and open (`cargo test -p solidcraft-ui-egui params_frame_time -- --nocapture`).
+    /// Frame times with the window closed and open (`cargo test -p gensolid-ui-egui params_frame_time -- --nocapture`).
     #[test]
     fn params_frame_time() {
         let mut h = big_design();
@@ -3982,7 +3982,7 @@ mod tests {
 
     /// #2733: many feature groups, rather than only many user parameters.
     fn many_feature_groups() -> crate::scenario::Harness {
-        use solidcraft_engine::doc::{Document, FeatureKind, PlaneRef};
+        use gensolid_engine::doc::{Document, FeatureKind, PlaneRef};
         let mut doc = Document::default();
         for i in 0..51 {
             doc.add_user_param(&format!("p{i}"), "10 mm", None, None).unwrap();
@@ -3998,7 +3998,7 @@ mod tests {
         }
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        h.app.session = solidcraft_engine::Session::new(doc);
+        h.app.session = gensolid_engine::Session::new(doc);
         h.app.set_origin_shown(false);
         h
     }
@@ -4094,7 +4094,7 @@ mod tests {
     /// features first, then a folder per component; a design without components stays flat.
     #[test]
     fn model_parameters_group_under_their_component() {
-        use solidcraft_engine::doc::{Document, FeatureKind, PlaneRef};
+        use gensolid_engine::doc::{Document, FeatureKind, PlaneRef};
         let plane = |i: u32| FeatureKind::ConstructionPlane {
             plane: PlaneRef::Offset { base: Box::new(PlaneRef::Origin { name: "XY".into() }), distance: format!("{} mm", i + 1).into() },
         };
@@ -4109,7 +4109,7 @@ mod tests {
         }
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        h.app.session = solidcraft_engine::Session::new(doc);
+        h.app.session = gensolid_engine::Session::new(doc);
         // Grouping is opt-in (the Parameters window's own option).
         h.app.preferences.params_group_by_component = true;
         h.app.start("parameters.change");
@@ -4131,7 +4131,7 @@ mod tests {
 
         let mut flat = Document::default();
         flat.add_feature(plane(1), Some("PlaneTop")).unwrap();
-        h.app.session = solidcraft_engine::Session::new(flat);
+        h.app.session = gensolid_engine::Session::new(flat);
         h.app.params = None;
         h.app.start("parameters.change");
         h.frames(5);
@@ -4147,7 +4147,7 @@ mod tests {
     /// the bands are in listing order and there are no component headers.
     #[test]
     fn the_table_draws_component_bands_in_tree_order_when_grouped() {
-        use solidcraft_engine::doc::{Document, FeatureKind, PlaneRef};
+        use gensolid_engine::doc::{Document, FeatureKind, PlaneRef};
         let plane = FeatureKind::ConstructionPlane {
             plane: PlaneRef::Offset { base: Box::new(PlaneRef::Origin { name: "XY".into() }), distance: "1 mm".into() },
         };
@@ -4163,7 +4163,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.call("ui.resize", json!({"width":1600,"height":1600}));
-        h.app.session = solidcraft_engine::Session::new(doc);
+        h.app.session = gensolid_engine::Session::new(doc);
         let order = || {
             let mut bands = crate::scenario::rects("dialog:table:parameters:group:");
             bands.sort_by(|x, y| x.1.top().total_cmp(&y.1.top()));
@@ -4189,9 +4189,9 @@ mod tests {
     /// folder read "BILDAUSSCHNITT".
     #[test]
     fn a_component_folder_shows_the_components_name_in_german() {
-        use solidcraft_engine::doc::{Document, FeatureKind, PlaneRef};
+        use gensolid_engine::doc::{Document, FeatureKind, PlaneRef};
         crate::i18n::install();
-        assert_ne!(solidcraft_ui_text::Locale::for_language("de").label("Frame"), "Frame", "the German catalog translates the word Frame");
+        assert_ne!(gensolid_ui_text::Locale::for_language("de").label("Frame"), "Frame", "the German catalog translates the word Frame");
         let mut doc = Document::default();
         let a = doc.add_component(Some("Frame"), 0).unwrap();
         let plane = FeatureKind::ConstructionPlane {
@@ -4203,7 +4203,7 @@ mod tests {
         }
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        h.app.session = solidcraft_engine::Session::new(doc);
+        h.app.session = gensolid_engine::Session::new(doc);
         h.app.preferences.params_group_by_component = true;
         h.app.preferences.language = "de".into();
         h.app.start("parameters.change");
@@ -4417,9 +4417,9 @@ mod tests {
         // Switching to another document that happens to sit at the same numeric model_revision must
         // still invalidate and refresh d.listed.
         let target_model_rev = h.app.session.model_revision();
-        let mut other_doc = solidcraft_engine::doc::Document::default();
+        let mut other_doc = gensolid_engine::doc::Document::default();
         other_doc.add_user_param("other_p", "99 mm", None, None).unwrap();
-        let mut other = solidcraft_engine::Session::new(other_doc);
+        let mut other = gensolid_engine::Session::new(other_doc);
         while other.model_revision() < target_model_rev {
             let next = format!("{} mm", 99 + other.model_revision());
             other.execute("parameters.change", &json!({"name": "other_p", "expression": next})).unwrap();
@@ -4597,7 +4597,7 @@ mod tests {
     #[test]
     fn expanded_comment_opens_explicitly_wraps_and_saves_on_click_away() {
         let evidence = |h: &mut crate::scenario::Harness, name: &str| {
-            let Some(directory) = std::env::var_os("SOLIDCRAFT_COMMENT_EVIDENCE") else { return };
+            let Some(directory) = std::env::var_os("GENSOLID_COMMENT_EVIDENCE") else { return };
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
             crate::icons::clear_texture_cache(&h.ctx);
@@ -4611,14 +4611,14 @@ mod tests {
             let dialog = crate::scenario::rect_of("param:comment:width:popup").map_or(dialog, |popup| dialog.union(popup));
             for (suffix, bounds) in [("", h.ctx.content_rect()), ("-dialog", dialog)] {
                 let mut image = crate::ui_kit::test_raster(&h.ctx, output.shapes.clone(), h.ctx.pixels_per_point(), bounds, &textures);
-                let background = solidcraft_theme::Tokens::get().dialog_body.to_array();
+                let background = gensolid_theme::Tokens::get().dialog_body.to_array();
                 for pixel in image.pixels_mut() {
                     let remaining = 1.0 - f32::from(pixel.0[3]) / 255.0;
                     for (dest, back) in pixel.0.iter_mut().zip(background) {
                         *dest = (f32::from(*dest) + f32::from(back) * remaining).round() as u8;
                     }
                 }
-                image.save(directory.join(format!("solidcraft-comment-{name}{suffix}.png"))).unwrap();
+                image.save(directory.join(format!("gensolid-comment-{name}{suffix}.png"))).unwrap();
             }
         };
         let mut h = escape_dialog();
@@ -4632,7 +4632,7 @@ mod tests {
         h.step(&json!({"click":{"handle":"param:comment:width:expand"}})).unwrap();
         h.frames(3);
         let popup = crate::scenario::rect_of("param:comment:width:popup").unwrap();
-        let tokens = solidcraft_theme::Tokens::get();
+        let tokens = gensolid_theme::Tokens::get();
         let font = egui::FontId::monospace(tokens.font_label);
         let width = h.ctx.fonts_mut(|fonts| fonts.layout_no_wrap("M".repeat(30), font.clone(), tokens.form_ink)).size().x;
         let line_height = h.ctx.fonts_mut(|fonts| fonts.row_height(&font));

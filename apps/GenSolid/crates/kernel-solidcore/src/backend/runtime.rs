@@ -3,8 +3,8 @@
 
 use solidcore_ops::cancel::CancelToken;
 use solidcore_ops::{ErrorClass as OpsClass, FailureCode as OpsCode, session};
-use solidcraft_kernel_api::runtime::{ErrorClass, FailureCode, Runtime};
-use solidcraft_kernel_api::{ErrorCode, Rigor};
+use gensolid_kernel_api::runtime::{ErrorClass, FailureCode, Runtime};
+use gensolid_kernel_api::{ErrorCode, Rigor};
 
 use super::Solidcore;
 
@@ -51,7 +51,7 @@ impl Runtime for Solidcore {
     }
 
     fn stop_token(&self) -> Option<CancelToken> {
-        solidcraft_smlib::stop::token()
+        gensolid_smlib::stop::token()
     }
 
     fn take_failure_code(&self) -> Option<FailureCode> {

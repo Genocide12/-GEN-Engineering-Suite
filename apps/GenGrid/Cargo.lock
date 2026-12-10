@@ -1498,8 +1498,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "vectorcraft-geom",
- "vectorcraft-pathops",
+ "genvector-geom",
+ "genvector-pathops",
 ]
 
 [[package]]
@@ -2956,7 +2956,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft"
+name = "gengrid"
 version = "0.20.0"
 dependencies = [
  "arboard",
@@ -2970,10 +2970,10 @@ dependencies = [
  "eframe",
  "egui",
  "fmv-macos-events",
- "gridcraft-engine",
- "gridcraft-mcp",
- "gridcraft-sandbox",
- "gridcraft-ui-egui",
+ "gengrid-engine",
+ "gengrid-mcp",
+ "gengrid-sandbox",
+ "gengrid-ui-egui",
  "image",
  "log",
  "muda",
@@ -2988,37 +2988,37 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-calc"
+name = "gengrid-calc"
 version = "0.20.0"
 dependencies = [
- "gridcraft-core",
- "gridcraft-formula",
- "gridcraft-functions",
- "gridcraft-model",
- "gridcraft-numfmt",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-model",
+ "gengrid-numfmt",
  "log",
 ]
 
 [[package]]
-name = "gridcraft-chart"
+name = "gengrid-chart"
 version = "0.20.0"
 dependencies = [
- "gridcraft-calc",
- "gridcraft-core",
- "gridcraft-formula",
- "gridcraft-model",
- "gridcraft-numfmt",
+ "gengrid-calc",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-model",
+ "gengrid-numfmt",
  "serde",
 ]
 
 [[package]]
-name = "gridcraft-cli"
+name = "gengrid-cli"
 version = "0.20.0"
 dependencies = [
  "craft-control",
- "gridcraft-engine",
- "gridcraft-mcp",
- "gridcraft-sandbox",
+ "gengrid-engine",
+ "gengrid-mcp",
+ "gengrid-sandbox",
  "log",
  "quick-xml 0.42.0",
  "serde_json",
@@ -3026,7 +3026,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-core"
+name = "gengrid-core"
 version = "0.20.0"
 dependencies = [
  "chrono",
@@ -3037,7 +3037,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-dax"
+name = "gengrid-dax"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -3048,23 +3048,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-engine"
+name = "gengrid-engine"
 version = "0.20.0"
 dependencies = [
  "cap-std",
  "craft-csv",
  "craft-gridcraft-format",
  "getrandom 0.4.3",
- "gridcraft-calc",
- "gridcraft-chart",
- "gridcraft-core",
- "gridcraft-formula",
- "gridcraft-functions",
- "gridcraft-math",
- "gridcraft-model",
- "gridcraft-numfmt",
- "gridcraft-pdf",
- "gridcraft-xlsx",
+ "gengrid-calc",
+ "gengrid-chart",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-math",
+ "gengrid-model",
+ "gengrid-numfmt",
+ "gengrid-pdf",
+ "gengrid-xlsx",
  "image",
  "log",
  "serde",
@@ -3077,24 +3077,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-formula"
+name = "gengrid-formula"
 version = "0.20.0"
 dependencies = [
- "gridcraft-core",
+ "gengrid-core",
  "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "gridcraft-functions"
+name = "gengrid-functions"
 version = "0.20.0"
 dependencies = [
- "gridcraft-core",
+ "gengrid-core",
  "regex",
 ]
 
 [[package]]
-name = "gridcraft-math"
+name = "gengrid-math"
 version = "0.20.0"
 dependencies = [
  "ratex-font",
@@ -3104,7 +3104,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-mcp"
+name = "gengrid-mcp"
 version = "0.20.0"
 dependencies = [
  "craft-automation",
@@ -3112,18 +3112,18 @@ dependencies = [
  "craft-mcp-server",
  "craft-ui",
  "egui",
- "gridcraft-engine",
+ "gengrid-engine",
  "log",
  "serde_json",
 ]
 
 [[package]]
-name = "gridcraft-model"
+name = "gengrid-model"
 version = "0.20.0"
 dependencies = [
- "gridcraft-core",
- "gridcraft-formula",
- "gridcraft-math",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-math",
  "serde",
  "serde_json",
  "sha1 0.11.0",
@@ -3132,14 +3132,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-numfmt"
+name = "gengrid-numfmt"
 version = "0.20.0"
 dependencies = [
- "gridcraft-core",
+ "gengrid-core",
 ]
 
 [[package]]
-name = "gridcraft-pdf"
+name = "gengrid-pdf"
 version = "0.20.0"
 dependencies = [
  "craft-pdf",
@@ -3151,7 +3151,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-sandbox"
+name = "gengrid-sandbox"
 version = "0.20.0"
 dependencies = [
  "landlock",
@@ -3162,7 +3162,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-ui-egui"
+name = "gengrid-ui-egui"
 version = "0.20.0"
 dependencies = [
  "craft-automation",
@@ -3179,9 +3179,9 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "epaint_default_fonts",
- "gridcraft-chart",
- "gridcraft-engine",
- "gridcraft-xlsx",
+ "gengrid-chart",
+ "gengrid-engine",
+ "gengrid-xlsx",
  "image",
  "log",
  "serde",
@@ -3196,15 +3196,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-web"
+name = "gengrid-web"
 version = "0.20.0"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
  "eframe",
  "egui",
- "gridcraft-engine",
- "gridcraft-ui-egui",
+ "gengrid-engine",
+ "gengrid-ui-egui",
  "js-sys",
  "log",
  "rfd",
@@ -3215,7 +3215,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gridcraft-xlsx"
+name = "gengrid-xlsx"
 version = "0.20.0"
 dependencies = [
  "craft-cfb",
@@ -3228,11 +3228,11 @@ dependencies = [
  "craft-xls",
  "craft-xlsx",
  "craft-xml",
- "gridcraft-core",
- "gridcraft-formula",
- "gridcraft-functions",
- "gridcraft-math",
- "gridcraft-model",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-math",
+ "gengrid-model",
  "quick-xml 0.42.0",
  "sha2 0.11.1",
  "thiserror 2.0.21",
@@ -7401,7 +7401,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-geom"
+name = "genvector-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -7411,14 +7411,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "vectorcraft-pathops"
+name = "genvector-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "vectorcraft-geom",
+ "genvector-geom",
 ]
 
 [[package]]
@@ -8462,7 +8462,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 name = "xtask"
 version = "0.20.0"
 dependencies = [
- "gridcraft-engine",
+ "gengrid-engine",
  "serde_json",
 ]
 

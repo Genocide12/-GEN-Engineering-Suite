@@ -1,5 +1,5 @@
 //! tangency-labs/solidcore#2907: a tangent chain of seven edges chamfered on a curved face,
-//! the rim of SolidCraft's public `examples/regressions/front_triangle_hull_triangle.json`
+//! the rim of GenSolid's public `examples/regressions/front_triangle_hull_triangle.json`
 //! (the body before its chamfer, `data/issue_2907c_hull_rim.smb`). The band check took a rail
 //! point far across the face for one inside another blend's band, whose chord direction it
 //! only projected on: refused as overlapping at any size past the smallest. The edges are 15
@@ -73,7 +73,7 @@ fn volume(k: &Kernel, b: &mut Brep) -> f64 {
 /// curve, so its gain has no closed form. The gain is the flux over the faces that differ, taken
 /// about a point of the chain (`direct_gain`): 80.12239 at accuracy 1e-11, 80.12228 at 1e-9.
 /// The body is about 5.1e6 and some 500 from the world origin, and a whole-body volume about the
-/// box's middle misses its asked 1e-11 by 1.5e-9 relative there (tangency-labs/solidcraft#14170),
+/// box's middle misses its asked 1e-11 by 1.5e-9 relative there (tangency-labs/gensolid#14170),
 /// so the gain is not a difference of two volumes. It is checked against an independent estimate,
 /// not a closed form: the chamfer's sections integrated along the chain from the faces and the
 /// rails alone, the chain's ends sectioned with their end faces (`integrated_gain`, 79.82 +-

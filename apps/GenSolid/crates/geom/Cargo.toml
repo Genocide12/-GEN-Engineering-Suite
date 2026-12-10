@@ -1,6 +1,6 @@
 [package]
-name = "solidcraft-geom"
-description = "SolidCraft geometry foundation: vectors, planes, frames, meshes and their measures"
+name = "gensolid-geom"
+description = "GenSolid geometry foundation: vectors, planes, frames, meshes and their measures"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-solidcraft-math = { workspace = true }
-solidcraft-kernel-services = { workspace = true }
-solidcraft-kernel-api = { workspace = true }
+gensolid-math = { workspace = true }
+gensolid-kernel-services = { workspace = true }
+gensolid-kernel-api = { workspace = true }
 cad-values = { workspace = true }
 cad-mesh = { workspace = true }
 cad-geom = { workspace = true }

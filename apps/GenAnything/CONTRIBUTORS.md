@@ -13,7 +13,7 @@ author. This is who did that work: 261 commits on the private `main`.
 server, then SQLite, Java and Solana sBPF analysis, readable reports and provenance.
 
 **bflatastic** (137 commits) built most of what people see and what a rebuild does:
-- Simple mode, the rebuild workflow and the Claude Code builder; the ArtCraft look, the title
+- Simple mode, the rebuild workflow and the Claude Code builder; the GenArt look, the title
   bar, typefaces, the raven icon and the New project front door.
 - Games: engine detection and builds with the original's engine, guided installs, Play, the
   game files screen, Unity and Unreal archive and texture readers, and generated game assets.

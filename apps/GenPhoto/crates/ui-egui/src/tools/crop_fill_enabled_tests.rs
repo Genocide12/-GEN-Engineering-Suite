@@ -8,17 +8,17 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::control::{ControlRequest, Reply};
 use crate::state::Tool;
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 const ENTRY: &str = "Content-Aware Fill";
 
 /// The Crop tool's options bar over a 120 × 90 document with a Background only.
 fn bar() -> H {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 120, "height": 90, "background": "white"})).unwrap();
     app.ui.tool = Tool::Crop;
     crate::theme::install_fonts(app.ctx());
@@ -27,7 +27,7 @@ fn bar() -> H {
         .with_context(app.ctx().clone())
         .with_size(vec2(1800.0, 400.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(move |ui, app: &mut Box<PhotocraftApp>| crate::panels::options_bar(app, ui), app);
+        .build_ui_state(move |ui, app: &mut Box<GenPhotoApp>| crate::panels::options_bar(app, ui), app);
     h.run_steps(4);
     h
 }
@@ -114,7 +114,7 @@ fn non_pixel_layers_grey_it() {
             run(h, "image.adjustments.invert", json!({}));
             let st = h.state().session.active().unwrap();
             let layer = st.doc.layer(st.active_layer().unwrap()).unwrap();
-            assert!(matches!(&layer.content, photocraft_doc::LayerContent::Smart(so) if !so.smart_filters.is_empty()), "a smart filter");
+            assert!(matches!(&layer.content, genphoto_doc::LayerContent::Smart(so) if !so.smart_filters.is_empty()), "a smart filter");
         }),
         ("shape layer", |h| {
             run(h, "shape.create", json!({"kind": "rect", "rect": [4, 4, 20, 20], "fill": "#ff0000"}));

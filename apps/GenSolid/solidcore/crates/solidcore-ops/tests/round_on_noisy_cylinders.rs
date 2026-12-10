@@ -1,4 +1,4 @@
-//! SolidCraft's raked wedge (#1617 there): `data/raked_wedge_noisy_cylinders.json` is the body it
+//! GenSolid's raked wedge (#1617 there): `data/raked_wedge_noisy_cylinders.json` is the body it
 //! hands the last round of `box_intersect_splits_the_end_off_a_raked_wedge_after_its_end_rounds`,
 //! its earlier rounds read back as cylinders with rounding in their frames (radius
 //! 1.500000000000035, an axis 1.3e-13 off square to the end plane). The exact class is read within
@@ -16,8 +16,8 @@
 )] // test
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -112,7 +112,7 @@ fn exact_wedge() -> Body {
 
 #[test]
 fn rounds_as_the_exact_wedge_does() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let record: Record =
         serde_json::from_str(include_str!("data/raked_wedge_noisy_cylinders.json")).unwrap();
     let (noisy, _) = Body::from_record(&record, true).unwrap();

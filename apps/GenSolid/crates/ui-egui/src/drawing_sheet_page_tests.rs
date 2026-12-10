@@ -1,8 +1,8 @@
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Region2, Seg2, Vec2};
 use serde_json::{Value, json};
-use solidcraft_engine::geom::paper::{Dashes, Group, Item, ObjectKind, Scene};
-use solidcraft_engine::{Sel, geom::Loop2Geom};
+use gensolid_engine::geom::paper::{Dashes, Group, Item, ObjectKind, Scene};
+use gensolid_engine::{Sel, geom::Loop2Geom};
 
 use super::*;
 use crate::scenario::Harness;
@@ -37,7 +37,7 @@ fn cell_fit_keeps_paper_inside_tiny_and_odd_cells_and_preserves_manual_framing()
 
 #[test]
 fn sheet_page_cameras_are_independent_and_passive_paint_restores_the_command_receiver() {
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let mut h = Harness::new();
     h.app.home.open = false;
     let model = h.app.docs.views.active().id;
@@ -97,7 +97,7 @@ fn sheet_page_cameras_are_independent_and_passive_paint_restores_the_command_rec
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn sheet_page_cache_keeps_moved_and_hidden_views_but_retires_closed_views() {
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let mut h = Harness::new();
     h.app.run("solid.box", json!({"length":40,"width":30,"height":5})).unwrap();
     h.app.run("drawing.create", json!({})).unwrap();
@@ -121,7 +121,7 @@ fn sheet_page_cache_keeps_moved_and_hidden_views_but_retires_closed_views() {
 
 #[test]
 fn passive_sheet_wheel_keeps_the_focused_other_drawings_annotation_selected() {
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let mut h = Harness::new();
     h.app.home.open = false;
     h.app.run("solid.box", json!({"length":40,"width":30,"height":5})).unwrap();
@@ -129,7 +129,7 @@ fn passive_sheet_wheel_keeps_the_focused_other_drawings_annotation_selected() {
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     let (first_drawing, first_sheet) = (drawing.id, drawing.sheets[0].id);
     let note = h.app.run("drawing.note.add", json!({"anchor":{"sheet":"Sheet 1"},"at":[50,50],"content":"Selected annotation"})).unwrap();
-    let note = solidcraft_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
+    let note = gensolid_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
     let first = crate::documents::view_open(&mut h.app, ViewKind::Sheet, Some(crate::sheet_views::subject(first_drawing, first_sheet)), false);
     h.app.run("drawing.create", json!({"name":"Second drawing"})).unwrap();
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
@@ -138,7 +138,7 @@ fn passive_sheet_wheel_keeps_the_focused_other_drawings_annotation_selected() {
     let second = crate::documents::view_open(&mut h.app, ViewKind::Sheet, Some(crate::sheet_views::subject(second_drawing, second_sheet)), false);
     crate::documents::view_activate(&mut h.app, first);
     crate::sketch_view::sync(&mut h.app).unwrap();
-    let selection = vec![solidcraft_engine::Sel::Drawing { drawing: first_drawing, object: note }];
+    let selection = vec![gensolid_engine::Sel::Drawing { drawing: first_drawing, object: note }];
     h.app.session.selection = selection.clone();
     let receiver = (h.app.session.open_drawing, h.app.session.model_focus, h.app.ui.tab.clone());
     let focus = h.app.session.view_context.clone();
@@ -174,17 +174,17 @@ fn passive_sheet_wheel_keeps_the_focused_other_drawings_annotation_selected() {
 
 #[test]
 fn two_sheet_cameras_share_drawing_view_selection() {
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let (mut h, front) = plate_sheet();
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     let (drawing, sheet) = (drawing.id, drawing.sheets[0].id);
-    let front = solidcraft_engine::doc::ids::decode(&front).unwrap();
+    let front = gensolid_engine::doc::ids::decode(&front).unwrap();
     let subject = crate::sheet_views::subject(drawing, sheet);
     let first = crate::documents::view_open(&mut h.app, ViewKind::Sheet, Some(subject.clone()), false);
     let second = crate::documents::view_open(&mut h.app, ViewKind::Sheet, Some(subject), false);
     activate_view(&mut h.app, first);
     select_sheet(&mut h.app, sheet);
-    h.app.run("select.set", json!({"items": [solidcraft_engine::Sel::Drawing { drawing, object: front }]})).unwrap();
+    h.app.run("select.set", json!({"items": [gensolid_engine::Sel::Drawing { drawing, object: front }]})).unwrap();
     assert_eq!(selected_drawing_view(&h.app), Some(front));
     activate_view(&mut h.app, second);
     select_sheet(&mut h.app, sheet);
@@ -197,9 +197,9 @@ fn two_sheet_cameras_share_drawing_view_selection() {
 fn annotated_sheet_views() -> (Harness, u64, [(u64, u64, u64, u64); 3]) {
     fn note(app: &mut crate::SolveApp, sheet: u64) -> u64 {
         let made = app
-            .run("drawing.note.add", json!({"anchor":{"sheet":solidcraft_engine::doc::ids::encode(sheet)},"at":[50,50],"content":"Annotation"}))
+            .run("drawing.note.add", json!({"anchor":{"sheet":gensolid_engine::doc::ids::encode(sheet)},"at":[50,50],"content":"Annotation"}))
             .unwrap();
-        solidcraft_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap()
+        gensolid_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap()
     }
     let mut h = Harness::new();
     h.app.home.open = false;
@@ -210,7 +210,7 @@ fn annotated_sheet_views() -> (Harness, u64, [(u64, u64, u64, u64); 3]) {
     let (drawing, sheet) = (first.id, first.sheets[0].id);
     let first_note = note(&mut h.app, sheet);
     let added = h.app.run("drawing.sheet.add", json!({"name":"Other sheet"})).unwrap();
-    let other = solidcraft_engine::doc::ids::decode(added["sheet"].as_str().unwrap()).unwrap();
+    let other = gensolid_engine::doc::ids::decode(added["sheet"].as_str().unwrap()).unwrap();
     let other_note = note(&mut h.app, other);
     h.app.run("drawing.create", json!({"name":"Second drawing"})).unwrap();
     let last = h.app.session.drawing("drawing.inspect").unwrap();
@@ -219,9 +219,9 @@ fn annotated_sheet_views() -> (Harness, u64, [(u64, u64, u64, u64); 3]) {
     let mut records = [(drawing, sheet, first_note, 0), (drawing, other, other_note, 0), (last_drawing, last_sheet, last_note, 0)];
     for (drawing, sheet, note, view) in &mut records {
         *view =
-            crate::documents::view_open(&mut h.app, solidcraft_views::ViewKind::Sheet, Some(crate::sheet_views::subject(*drawing, *sheet)), false);
+            crate::documents::view_open(&mut h.app, gensolid_views::ViewKind::Sheet, Some(crate::sheet_views::subject(*drawing, *sheet)), false);
         assert!(h.app.session.selection.is_empty(), "another sheet's annotation must not stay selected");
-        h.app.session.selection = vec![solidcraft_engine::Sel::Drawing { drawing: *drawing, object: *note }];
+        h.app.session.selection = vec![gensolid_engine::Sel::Drawing { drawing: *drawing, object: *note }];
     }
     (h, model, records)
 }
@@ -233,13 +233,13 @@ fn committed_sheet_focus_restores_exact_sheet_picks_and_keeps_model_selection_se
         assert!(crate::documents::view_activate(&mut h.app, view));
         assert_eq!(h.app.session.open_drawing, Some(drawing));
         assert_eq!(active_sheet(&h.app), Some(sheet));
-        assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Drawing { drawing, object: note }]);
+        assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Drawing { drawing, object: note }]);
         let copy =
-            crate::documents::view_open(&mut h.app, solidcraft_views::ViewKind::Sheet, Some(crate::sheet_views::subject(drawing, sheet)), false);
+            crate::documents::view_open(&mut h.app, gensolid_views::ViewKind::Sheet, Some(crate::sheet_views::subject(drawing, sheet)), false);
         assert_ne!(copy, view);
         assert_eq!(
             h.app.session.selection,
-            [solidcraft_engine::Sel::Drawing { drawing, object: note }],
+            [gensolid_engine::Sel::Drawing { drawing, object: note }],
             "two views of the same sheet share all picks"
         );
     }
@@ -247,15 +247,15 @@ fn committed_sheet_focus_restores_exact_sheet_picks_and_keeps_model_selection_se
     crate::documents::view_activate(&mut h.app, view);
     let made = h
         .app
-        .run("drawing.note.add", json!({"anchor":{"sheet":solidcraft_engine::doc::ids::encode(sheet)},"at":[80,80],"content":"Receiver check"}))
+        .run("drawing.note.add", json!({"anchor":{"sheet":gensolid_engine::doc::ids::encode(sheet)},"at":[80,80],"content":"Receiver check"}))
         .unwrap();
-    let note = solidcraft_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap();
+    let note = gensolid_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap();
     assert!(h.app.session.doc.drawing(drawing).unwrap().on_sheet(sheet).notes.contains(&note));
     crate::documents::view_activate(&mut h.app, model);
-    let model_picks = vec![solidcraft_engine::Sel::Plane { name: "XY".into(), feature: None }];
+    let model_picks = vec![gensolid_engine::Sel::Plane { name: "XY".into(), feature: None }];
     h.app.session.selection = model_picks.clone();
     crate::documents::view_activate(&mut h.app, records[2].3);
-    assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Drawing { drawing: records[2].0, object: records[2].2 }]);
+    assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Drawing { drawing: records[2].0, object: records[2].2 }]);
     crate::documents::view_activate(&mut h.app, model);
     assert_eq!(h.app.session.selection, model_picks);
 }
@@ -274,7 +274,7 @@ fn inactive_child_sheet_scope_restores_picks_focus_and_history_but_targeted_comm
     crate::view_windows::focus_view(&mut h.app, view, Some(0)).unwrap();
     crate::sketch_view::sync(&mut h.app).unwrap();
     assert_eq!(crate::view_windows::focused_view(&h.app), view);
-    assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Drawing { drawing, object: note }]);
+    assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Drawing { drawing, object: note }]);
     let receiver = (h.app.session.open_drawing, h.app.session.model_focus, h.app.session.history_part());
     let focus = h.app.session.view_context.clone();
     let ctx = h.ctx.clone();
@@ -285,7 +285,7 @@ fn inactive_child_sheet_scope_restores_picks_focus_and_history_but_targeted_comm
             crate::view_windows::with_strip(&mut h.app, Some(window), |app| {
                 assert_eq!(
                     app.session.selection,
-                    [solidcraft_engine::Sel::Drawing { drawing: other, object: other_note }],
+                    [gensolid_engine::Sel::Drawing { drawing: other, object: other_note }],
                     "a command window borrows its correct sheet picks"
                 );
                 assert!(show_view(app, ui, child_view));
@@ -294,25 +294,25 @@ fn inactive_child_sheet_scope_restores_picks_focus_and_history_but_targeted_comm
             .unwrap();
         },
     );
-    assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Drawing { drawing, object: note }]);
+    assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Drawing { drawing, object: note }]);
     assert_eq!((h.app.session.open_drawing, h.app.session.model_focus, h.app.session.history_part()), receiver);
     assert_eq!(h.app.session.view_context, focus);
     let other_sheet = records[2].1;
     let made = crate::view_windows::with_strip(&mut h.app, Some(window), |app| {
         app.run(
             "drawing.note.add",
-            json!({"anchor":{"sheet":solidcraft_engine::doc::ids::encode(other_sheet)},"at":[90,90],"content":"Explicit window receiver"}),
+            json!({"anchor":{"sheet":gensolid_engine::doc::ids::encode(other_sheet)},"at":[90,90],"content":"Explicit window receiver"}),
         )
     })
     .unwrap();
-    let made = solidcraft_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap();
+    let made = gensolid_engine::doc::ids::decode(made["note"].as_str().unwrap()).unwrap();
     assert!(h.app.session.doc.drawing(other).unwrap().on_sheet(other_sheet).notes.contains(&made));
-    assert_eq!(h.app.session.selection, [solidcraft_engine::Sel::Drawing { drawing, object: note }]);
+    assert_eq!(h.app.session.selection, [gensolid_engine::Sel::Drawing { drawing, object: note }]);
     crate::view_windows::focus_view(&mut h.app, child_view, Some(window)).unwrap();
     crate::view_windows::with_strip(&mut h.app, Some(window), |app| {
         assert_eq!(app.session.open_drawing, Some(other));
         assert_eq!(app.session.history_part(), Some(other));
-        assert_eq!(app.session.selection, [solidcraft_engine::Sel::Drawing { drawing: other, object: other_note }]);
+        assert_eq!(app.session.selection, [gensolid_engine::Sel::Drawing { drawing: other, object: other_note }]);
         Ok(())
     })
     .unwrap();
@@ -345,11 +345,11 @@ fn control_undo_and_sheet_tools_use_the_focused_child_after_returning_to_the_mod
     let reply = h.call(
         "engine.execute",
         json!({"command":"drawing.note.add","params":{
-            "anchor":{"sheet":solidcraft_engine::doc::ids::encode(sheet)},"at":[100,100],"content":"Focused child receiver"
+            "anchor":{"sheet":gensolid_engine::doc::ids::encode(sheet)},"at":[100,100],"content":"Focused child receiver"
         }}),
     );
     assert_eq!(reply["ok"], true, "{reply}");
-    let added = solidcraft_engine::doc::ids::decode(reply["result"]["note"].as_str().unwrap()).unwrap();
+    let added = gensolid_engine::doc::ids::decode(reply["result"]["note"].as_str().unwrap()).unwrap();
     assert!(h.app.session.doc.drawing(drawing).unwrap().on_sheet(sheet).notes.contains(&added));
     h.app.apply_off_thread = None;
     h.app.run_heavy("edit.undo", json!({})).unwrap();
@@ -368,13 +368,13 @@ fn control_drawing_open_and_new_sheet_stay_in_the_focused_child_and_explicit_roo
     crate::view_windows::focus_view(&mut h.app, child, Some(window)).unwrap();
     crate::sketch_view::sync(&mut h.app).unwrap();
     crate::view_windows::with_strip(&mut h.app, Some(window), |_| Ok(())).unwrap();
-    h.app.docs.views.set_spec(model, solidcraft_viewport::ViewSpec::new(h.app.cam));
+    h.app.docs.views.set_spec(model, gensolid_viewport::ViewSpec::new(h.app.cam));
     let root_views = h.app.docs.views.views().to_vec();
     let root_layout = h.app.docs.views.tiles().cloned();
     let camera = h.app.cam;
     let subject = crate::sheet_views::subject(drawing, sheet);
     for _ in 0..2 {
-        let reply = h.call("engine.execute", json!({"command":"drawing.open","params":{"drawing":solidcraft_engine::doc::ids::encode(drawing)}}));
+        let reply = h.call("engine.execute", json!({"command":"drawing.open","params":{"drawing":gensolid_engine::doc::ids::encode(drawing)}}));
         assert_eq!(reply["ok"], true, "{reply}");
         let child_views = h.app.docs.views.views_of(window).unwrap();
         assert_eq!(
@@ -390,7 +390,7 @@ fn control_drawing_open_and_new_sheet_stay_in_the_focused_child_and_explicit_roo
     }
     let reply = h.call("engine.execute", json!({"command":"drawing.sheet.add","params":{"name":"Child sheet"}}));
     assert_eq!(reply["ok"], true, "{reply}");
-    let added = solidcraft_engine::doc::ids::decode(reply["result"]["sheet"].as_str().unwrap()).unwrap();
+    let added = gensolid_engine::doc::ids::decode(reply["result"]["sheet"].as_str().unwrap()).unwrap();
     assert_eq!(h.app.docs.views.views_of(window).unwrap().active().subject.as_deref(), Some(crate::sheet_views::subject(drawing, added).as_str()));
     assert_eq!(h.app.docs.views.active().id, model);
     assert_eq!(h.app.docs.views.views(), root_views.as_slice());
@@ -398,7 +398,7 @@ fn control_drawing_open_and_new_sheet_stay_in_the_focused_child_and_explicit_roo
     assert_eq!(h.app.cam, camera);
     let child_count = h.app.docs.views.views_of(window).unwrap().len();
     crate::view_windows::with_strip(&mut h.app, Some(0), |app| {
-        app.run("drawing.open", json!({"drawing":solidcraft_engine::doc::ids::encode(drawing)}))
+        app.run("drawing.open", json!({"drawing":gensolid_engine::doc::ids::encode(drawing)}))
     })
     .unwrap();
     assert_eq!(h.app.docs.views.active().subject.as_deref(), Some(subject.as_str()), "an explicit root scope overrides native child focus");
@@ -462,7 +462,7 @@ fn note_tool_places_text_on_the_active_sheet() {
     h.step(&json!({"click": [paper.x, paper.y]})).unwrap();
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     let note = &drawing.notes[0];
-    assert_eq!(note.content.0, vec![solidcraft_engine::geom::cell::Part::Text("Deburr all edges".to_owned())]);
+    assert_eq!(note.content.0, vec![gensolid_engine::geom::cell::Part::Text("Deburr all edges".to_owned())]);
 }
 
 /// A note saved before alignments keeps its layout in the Notes tool's panel: its own entry is selected
@@ -472,7 +472,7 @@ fn note_tool_places_text_on_the_active_sheet() {
 fn a_note_saved_before_alignments_has_its_own_choice_in_the_notes_panel() {
     let (mut h, _) = plate_sheet();
     let added = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR"})).unwrap();
-    let id = solidcraft_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
+    let id = gensolid_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
     let align = |h: &Harness| h.app.session.drawing("drawing.inspect").unwrap().notes.by_id(id).unwrap().align;
     let open = |h: &mut Harness| {
         crate::drawing_workspace::edit_object(&mut h.app, "note", id);
@@ -493,7 +493,7 @@ fn a_note_saved_before_alignments_has_its_own_choice_in_the_notes_panel() {
         }
         let widget = crate::scenario::rect_of("dialog:widget:Alignment")?.center();
         click(h, widget);
-        solidcraft_ui_registry::handle_at(&format!("dialog:Alignment:{}", solidcraft_ui_text::tr_by_id(key)))
+        gensolid_ui_registry::handle_at(&format!("dialog:Alignment:{}", gensolid_ui_text::tr_by_id(key)))
     };
     let ok = |h: &mut Harness| {
         let at = crate::scenario::rect_of("dialog:button::OK").expect("OK is drawn").center();
@@ -529,7 +529,7 @@ fn a_note_saved_before_alignments_has_its_own_choice_in_the_notes_panel() {
     let centre = entry(&mut h, "centre", "ui.drawing_note.align_centre").expect("Center is an entry");
     click(&mut h, centre);
     ok(&mut h);
-    assert_eq!(align(&h), Some(solidcraft_engine::geom::cell::HAlign::Centre), "Centre is per-line centring");
+    assert_eq!(align(&h), Some(gensolid_engine::geom::cell::HAlign::Centre), "Centre is per-line centring");
 }
 
 /// A right-click on the sheet opens the menu a sketch's right-click opens: it selects what is under
@@ -537,10 +537,10 @@ fn a_note_saved_before_alignments_has_its_own_choice_in_the_notes_panel() {
 /// paper the selection stays, and a right-click with a tool in hand puts the tool down.
 #[test]
 fn right_click_opens_the_shared_menu_on_what_is_under_the_pointer() {
-    use solidcraft_engine::Sel;
+    use gensolid_engine::Sel;
     let (mut h, _) = plate_sheet();
     let dimension = h.app.session.drawing("drawing.inspect").unwrap().dimensions[0].id;
-    let read = h.app.run("drawing.dimension.inspect", json!({"dimension": solidcraft_engine::doc::ids::encode(dimension)})).unwrap();
+    let read = h.app.run("drawing.dimension.inspect", json!({"dimension": gensolid_engine::doc::ids::encode(dimension)})).unwrap();
     let corners: Vec<[f64; 2]> = serde_json::from_value(read["layout"]["text_boxes"][0].clone()).unwrap();
     let (x, y) = corners.iter().fold((0.0, 0.0), |sum, p| (sum.0 + p[0] / 4.0, sum.1 + p[1] / 4.0));
     let screen = |x: f64, y: f64| {
@@ -618,10 +618,10 @@ fn right_click_opens_the_shared_menu_on_what_is_under_the_pointer() {
 fn double_click_edits_a_dimensions_or_a_notes_text_in_place() {
     let (mut h, _) = plate_sheet();
     h.frames(4);
-    let encode = solidcraft_engine::doc::ids::encode;
+    let encode = gensolid_engine::doc::ids::encode;
     let dimension = h.app.session.drawing("drawing.inspect").unwrap().dimensions[0].id;
     let note = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR"})).unwrap();
-    let note = solidcraft_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
+    let note = gensolid_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
     settle(&mut h);
     let screen = |x: f64, y: f64| {
         let paper = crate::scenario::rect_of("sheet:paper").unwrap();
@@ -698,7 +698,7 @@ fn double_click_edits_a_dimensions_or_a_notes_text_in_place() {
     let at = screen((bounds.min.x + bounds.max.x) / 2.0, (bounds.min.y + bounds.max.y) / 2.0);
     type_over(&mut h, at, "DEBURR ALL EDGES", "Enter");
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
-    assert_eq!(drawing.notes.by_id(note).unwrap().content.0, vec![solidcraft_engine::geom::cell::Part::Text("DEBURR ALL EDGES".to_owned())]);
+    assert_eq!(drawing.notes.by_id(note).unwrap().content.0, vec![gensolid_engine::geom::cell::Part::Text("DEBURR ALL EDGES".to_owned())]);
 
     // A view has no one text: its options open, as before.
     h.step(&json!({"click": screen(140.0, 180.0), "double": true})).unwrap();
@@ -712,7 +712,7 @@ fn double_click_edits_a_dimensions_or_a_notes_text_in_place() {
 #[test]
 fn the_selected_object_shows_its_options_and_a_dimensions_apply() {
     let (mut h, _) = plate_sheet();
-    let encode = solidcraft_engine::doc::ids::encode;
+    let encode = gensolid_engine::doc::ids::encode;
     let dimension = h.app.session.drawing("drawing.inspect").unwrap().dimensions[0].id;
     let screen = |x: f64, y: f64| {
         let paper = crate::scenario::rect_of("sheet:paper").unwrap();
@@ -772,7 +772,7 @@ fn the_selected_object_shows_its_options_and_a_dimensions_apply() {
 /// typed shows the cell's own value again. The projection symbol's cell has no text to edit.
 #[test]
 fn double_click_edits_a_title_block_cells_text_in_place() {
-    use solidcraft_engine::geom::title_block::CellKind;
+    use gensolid_engine::geom::title_block::CellKind;
     let (mut h, _) = plate_sheet();
     let centre = |h: &Harness, text: bool| {
         let drawing = h.app.session.drawing("drawing.inspect").unwrap();
@@ -864,7 +864,7 @@ fn a_view_waiting_for_its_first_lines_says_projecting() {
     let evaluations = h.app.session.evaluation_count();
     h.app.run("drawing.create", json!({"standard_views": true})).unwrap();
     let placed: Vec<String> =
-        h.app.session.drawing("drawing.inspect").unwrap().views.iter().map(|view| solidcraft_engine::doc::ids::encode(view.id)).collect();
+        h.app.session.drawing("drawing.inspect").unwrap().views.iter().map(|view| gensolid_engine::doc::ids::encode(view.id)).collect();
     assert_eq!(placed.len(), 4);
     // The first frame: one view's job has only just been asked for, so none is drawn yet.
     h.frame();
@@ -896,7 +896,7 @@ fn dimension_tool_places_a_view_edge_length() {
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     assert_eq!(drawing.dimensions.len(), 2);
     let placed = drawing.dimensions.iter().find(|dimension| dimension.id != existing).unwrap();
-    assert_eq!(solidcraft_engine::doc::ids::encode(placed.view), front);
+    assert_eq!(gensolid_engine::doc::ids::encode(placed.view), front);
     assert!((placed.offset_mm.abs() - 12.0).abs() < 0.75, "offset was {} mm", placed.offset_mm);
 }
 
@@ -989,7 +989,7 @@ fn dimension_tool_measures_a_nested_component_cylinder_outline() {
     h.app.run("drawing.view.base", json!({"sheet": "Sheet 1", "view": "front", "scale": "1:2", "position_mm": [140, 180]})).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
-    let sheet = solidcraft_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
+    let sheet = gensolid_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
     let line = h.app.run("drawing.scene.line", json!({"sheet": sheet, "point_mm": [140, 183], "band_mm": 0.5})).unwrap();
     assert_eq!(line["line"]["source"]["kind"], "silhouette", "{line}");
     assert!(crate::drawing_workspace::start(&mut h.app, "drawing.dimension"));
@@ -1016,7 +1016,7 @@ fn added_dimension(h: &mut Harness, before: &[u64]) -> Value {
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     assert_eq!(drawing.dimensions.len(), before.len() + 1, "one dimension was added");
     let id = drawing.dimensions.iter().map(|d| d.id).find(|id| !before.contains(id)).unwrap();
-    h.app.run("drawing.dimension.inspect", json!({"dimension": solidcraft_engine::doc::ids::encode(id)})).unwrap()
+    h.app.run("drawing.dimension.inspect", json!({"dimension": gensolid_engine::doc::ids::encode(id)})).unwrap()
 }
 
 /// With the Dimension tool in hand, the edge under the pointer is found before any click, to be
@@ -1109,7 +1109,7 @@ fn fillets_meeting_at_a_corner() -> (Harness, String) {
     h.app.run("drawing.view.base", json!({"sheet": "Sheet 1", "view": "front", "scale": "1:1", "position_mm": [140, 180]})).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
-    let sheet = solidcraft_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
+    let sheet = gensolid_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
     (h, sheet)
 }
 
@@ -1236,7 +1236,7 @@ fn dimension_tool_refuses_a_curve_it_cannot_dimension_with_a_reason() {
         .clone();
     settle(&mut h);
     let drawing = h.app.session.drawing("drawing.inspect").unwrap().clone();
-    let shown = solidcraft_engine::drawing_scene::as_shown(&mut h.app.session, &drawing, drawing.sheets[0].id).unwrap();
+    let shown = gensolid_engine::drawing_scene::as_shown(&mut h.app.session, &drawing, drawing.sheets[0].id).unwrap();
     let middles: Vec<Vec2> = shown
         .scene
         .groups
@@ -1293,7 +1293,7 @@ fn side_on_dimensioning(make: &[(&str, Value)], outlines: &[(f64, f64)]) -> Harn
     h.app.run("drawing.view.base", json!({"sheet": "Sheet 1", "scale": "1:2", "position_mm": [140, 180]})).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
-    let sheet = solidcraft_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
+    let sheet = gensolid_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
     for &(x, y) in outlines {
         let line = h.app.run("drawing.scene.line", json!({"sheet": sheet, "point_mm": [x, y], "band_mm": 0.5})).unwrap();
         assert_eq!(line["line"]["source"]["kind"], "silhouette", "an outline line at ({x}, {y}): {line}");
@@ -1350,7 +1350,7 @@ fn dimension_tool_dimensions_a_cones_angle_from_its_outlines() {
 /// The first point along `from` + k·`step` (k = 0..`steps`) where the sheet draws a line `is`
 /// accepts, in paper mm.
 fn first_line(h: &mut Harness, from: (f64, f64), step: (f64, f64), steps: usize, is: impl Fn(&Value) -> bool) -> (f32, f32) {
-    let sheet = solidcraft_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
+    let sheet = gensolid_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
     (0..=steps)
         .map(|k| (from.0 + k as f64 * step.0, from.1 + k as f64 * step.1))
         .find(|&(x, y)| {
@@ -1662,7 +1662,7 @@ fn on_screen(x: f64, y: f64) -> [f32; 2] {
 
 /// The text centre of drawing dimension `id`, as inspect lays it out, and the whole answer.
 fn text_of(h: &mut Harness, id: u64) -> (Vec2, Value) {
-    let read = h.app.run("drawing.dimension.inspect", json!({"dimension": solidcraft_engine::doc::ids::encode(id)})).unwrap();
+    let read = h.app.run("drawing.dimension.inspect", json!({"dimension": gensolid_engine::doc::ids::encode(id)})).unwrap();
     let corners: Vec<[f64; 2]> = serde_json::from_value(read["layout"]["text_boxes"][0].clone()).unwrap();
     let centre = corners.iter().fold(Vec2::ZERO, |sum, p| sum + Vec2::new(p[0], p[1])) * 0.25;
     (centre, read)
@@ -1680,7 +1680,7 @@ fn a_placed_dimension_drags_while_the_dimension_tool_is_in_hand() {
     let (from, before) = text_of(&mut h, id);
     h.step(&json!({"move": on_screen(from.x, from.y)})).unwrap();
     h.frames(2);
-    assert_eq!(page(&mut h)["hover"]["object"], solidcraft_engine::doc::ids::encode(id), "the dimension is what lights up");
+    assert_eq!(page(&mut h)["hover"]["object"], gensolid_engine::doc::ids::encode(id), "the dimension is what lights up");
     assert_eq!(crate::drawing_workspace::dimension::hovered_shape(&h.app), None, "no edge is shaded under its text");
     let undo = h.app.session.undo.len();
     h.step(&json!({"drag": [on_screen(from.x, from.y), on_screen(from.x + 15.0, from.y + 12.0)], "steps": 6})).unwrap();
@@ -1778,7 +1778,7 @@ fn the_overall_size_option_makes_the_dimension_the_parts_width() {
     let dimensions = &h.app.session.drawing("drawing.inspect").unwrap().dimensions;
     assert_eq!(dimensions.len(), 2, "the dimension was placed");
     let placed = dimensions.iter().find(|d| d.id != before).expect("a new dimension").id;
-    let id = solidcraft_engine::doc::ids::encode(placed);
+    let id = gensolid_engine::doc::ids::encode(placed);
     let read = h.app.run("drawing.dimension.inspect", json!({"dimension": id})).unwrap();
     assert!(read["record"]["kind"].get("faces").is_some(), "{read}");
     assert!((read["value"].as_f64().unwrap() - 100.0).abs() < 1e-6, "{read}");
@@ -1877,11 +1877,11 @@ fn a_drawing_dimensions_text_drags_like_a_sketch_dimensions() {
 #[test]
 fn a_note_drags_like_a_sketch_dimensions_text() {
     let (mut h, front) = plate_sheet();
-    let encode = solidcraft_engine::doc::ids::encode;
+    let encode = gensolid_engine::doc::ids::encode;
     let on_sheet = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR"})).unwrap();
     let on_view = h.app.run("drawing.note.add", json!({"anchor": {"view": front}, "at": [10, 60], "content": "SEE DETAIL"})).unwrap();
     for note in [on_sheet, on_view] {
-        let id = solidcraft_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
+        let id = gensolid_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
         settle(&mut h);
         let at = |h: &Harness| Vec2::from(h.app.session.drawing("drawing.inspect").unwrap().notes.by_id(id).unwrap().at);
         let sheet = crate::drawing_sheet_page::active_sheet(&h.app).unwrap();
@@ -1911,7 +1911,7 @@ fn drag_placed(h: &mut Harness, object: u64, kind: ObjectKind, by: Vec2) {
     h.step(&json!({"move": on_screen(grab.x, grab.y)})).unwrap();
     h.frames(2);
     let hover = page(h)["hover"].clone();
-    assert_eq!(hover["object"], solidcraft_engine::doc::ids::encode(object), "{kind:?} is what is under the pointer: {hover}");
+    assert_eq!(hover["object"], gensolid_engine::doc::ids::encode(object), "{kind:?} is what is under the pointer: {hover}");
     assert_eq!(hover["lit"], true, "{kind:?} lights up: {hover}");
     let undo = h.app.session.undo.len();
     h.step(&json!({"drag": [on_screen(grab.x, grab.y), on_screen(grab.x + by.x, grab.y + by.y)], "steps": 6})).unwrap();
@@ -1926,21 +1926,21 @@ fn drag_placed(h: &mut Harness, object: u64, kind: ObjectKind, by: Vec2) {
 /// lights up under the pointer, follows it in one undo step, and the undo puts it back.
 #[test]
 fn every_placed_annotation_drags_like_a_note() {
-    use solidcraft_engine::doc::drawing::{Drawing, table::Place};
+    use gensolid_engine::doc::drawing::{Drawing, table::Place};
     let (mut h, front) = plate_sheet();
-    let decode = |v: &Value, key: &str| solidcraft_engine::doc::ids::decode(v[key].as_str().unwrap()).unwrap();
+    let decode = |v: &Value, key: &str| gensolid_engine::doc::ids::decode(v[key].as_str().unwrap()).unwrap();
     let datum = h.app.run("drawing.gdt.datum.add", json!({"view": front, "controls": {"edge": [50, 0, 20]}, "at": [0, 30]})).unwrap();
     let datum = decode(&datum, "datum");
     let frame = json!({"view": front, "controls": {"edge": [50, 0, 20]}, "at": [40, 40], "characteristic": "flatness", "tolerance_mm": 0.05});
     let frame = decode(&h.app.run("drawing.gdt.frame.add", frame).unwrap(), "frame");
-    let sheet = solidcraft_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
+    let sheet = gensolid_engine::doc::ids::encode(h.app.session.drawing("drawing.inspect").unwrap().sheets[0].id);
     let table = decode(&h.app.run("drawing.table.add", json!({"sheet": sheet, "kind": "revision"})).unwrap(), "table");
     let row = h.app.run("drawing.revision.add", json!({"set": {}})).unwrap()["row"].clone();
     let tag = decode(&h.app.run("drawing.revision.tag.add", json!({"row": row, "sheet": sheet, "at": [330.0, 110.0]})).unwrap(), "tag");
     // The right view placed apart from its projection place is given its letter, and its label shows.
-    let front_id = solidcraft_engine::doc::ids::decode(&front).unwrap();
+    let front_id = gensolid_engine::doc::ids::decode(&front).unwrap();
     let right = h.app.session.drawing("drawing.inspect").unwrap().views.iter().find(|view| view.id != front_id).unwrap().id;
-    h.app.run("drawing.view.edit", json!({"view": solidcraft_engine::doc::ids::encode(right), "set": {"place": {"at": [330, 200]}}})).unwrap();
+    h.app.run("drawing.view.edit", json!({"view": gensolid_engine::doc::ids::encode(right), "set": {"place": {"at": [330, 200]}}})).unwrap();
 
     type Place2 = fn(&Drawing, u64) -> [f64; 2];
     let datum_at: Place2 = |d, id| d.datum_feature(id).unwrap().at;
@@ -1972,7 +1972,7 @@ fn every_placed_annotation_drags_like_a_note() {
         h.app.run("edit.redo", json!({})).unwrap();
     }
     // The frame's leader still ends on the edge it controls: the frame moved, not what it points at.
-    let frame_read = h.app.run("drawing.gdt.frame.inspect", json!({"frame": solidcraft_engine::doc::ids::encode(frame)})).unwrap();
+    let frame_read = h.app.run("drawing.gdt.frame.inspect", json!({"frame": gensolid_engine::doc::ids::encode(frame)})).unwrap();
     assert_eq!(frame_read["status"], "ok", "{frame_read}");
 
     // A view's label: its middle, kept from its view's centre, follows the pointer; the view stays.
@@ -2000,14 +2000,14 @@ fn a_balloon_drags_like_a_note() {
     let front = h.app.run("drawing.view.base", json!({"sheet": "Sheet 1", "scale": "1:2", "position_mm": [140, 180]})).unwrap();
     let balloon =
         h.app.run("drawing.balloon.add", json!({"view": front["view"], "edge": {"point": [40, 0, 0], "path": [occurrence]}, "at": [60, 40]}));
-    let balloon = solidcraft_engine::doc::ids::decode(balloon.unwrap()["balloon"].as_str().unwrap()).unwrap();
+    let balloon = gensolid_engine::doc::ids::decode(balloon.unwrap()["balloon"].as_str().unwrap()).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     let at = |h: &Harness| Vec2::from(h.app.session.drawing("drawing.inspect").unwrap().balloons.by_id(balloon).unwrap().at);
     let from = at(&h);
     let by = Vec2::new(-15.0, 10.0);
     drag_placed(&mut h, balloon, ObjectKind::Balloon, by);
     assert!((at(&h) - (from + by)).len() < 1.0, "the balloon followed the pointer: {from:?} -> {:?}", at(&h));
-    let read = h.app.run("drawing.balloon.inspect", json!({"balloon": solidcraft_engine::doc::ids::encode(balloon)})).unwrap();
+    let read = h.app.run("drawing.balloon.inspect", json!({"balloon": gensolid_engine::doc::ids::encode(balloon)})).unwrap();
     assert_eq!(read["status"], "ok", "its leader still ends on its part: {read}");
     h.app.run("edit.undo", json!({})).unwrap();
     assert!((at(&h) - from).len() < 1e-9, "undo puts it back");
@@ -2018,17 +2018,17 @@ fn a_balloon_drags_like_a_note() {
 /// dimension on another view. The view's own dimension goes with it once, not twice.
 #[test]
 fn a_selection_drags_together_in_one_undo_step() {
-    use solidcraft_engine::Sel;
+    use gensolid_engine::Sel;
     let (mut h, front) = plate_sheet();
-    let decode = |v: &Value, key: &str| solidcraft_engine::doc::ids::decode(v[key].as_str().unwrap()).unwrap();
+    let decode = |v: &Value, key: &str| gensolid_engine::doc::ids::decode(v[key].as_str().unwrap()).unwrap();
     let drawing = h.app.session.drawing("drawing.inspect").unwrap().clone();
-    let front_id = solidcraft_engine::doc::ids::decode(&front).unwrap();
+    let front_id = gensolid_engine::doc::ids::decode(&front).unwrap();
     let right = drawing.views.iter().find(|view| view.id != front_id).unwrap().id;
     let on_front = drawing.dimensions[0].id;
     let note = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR"})).unwrap();
     let note = decode(&note, "note");
     let side =
-        h.app.run("drawing.dimension.add", json!({"view": solidcraft_engine::doc::ids::encode(right), "kind": {"length": {"edge": [100, 40, 20]}}}));
+        h.app.run("drawing.dimension.add", json!({"view": gensolid_engine::doc::ids::encode(right), "kind": {"length": {"edge": [100, 40, 20]}}}));
     let side = decode(&side.unwrap(), "dimension");
     settle(&mut h);
     h.app.session.selection = [front_id, note, side].map(|object| Sel::Drawing { drawing: drawing.id, object }).to_vec();
@@ -2096,10 +2096,10 @@ fn a_dimension_previews_exactly_as_it_is_placed() {
         for (key, value) in drag.as_object().unwrap() {
             params[key] = value.clone();
         }
-        let preview = solidcraft_engine::cmd::drawing_dimension_preview(&h.app.session, &params).unwrap();
+        let preview = gensolid_engine::cmd::drawing_dimension_preview(&h.app.session, &params).unwrap();
         let [shown] = &preview.groups[..] else { panic!("one group: {:?}", preview.groups.len()) };
         let added = h.app.run("drawing.dimension.add", params).unwrap();
-        let id = solidcraft_engine::doc::ids::decode(added["dimension"].as_str().unwrap()).unwrap();
+        let id = gensolid_engine::doc::ids::decode(added["dimension"].as_str().unwrap()).unwrap();
         assert_eq!(drawn_items(shown), drawn_items(&drawn_group(&mut h, id)), "the preview is what was placed");
     }
 }
@@ -2109,10 +2109,10 @@ fn a_dimension_previews_exactly_as_it_is_placed() {
 fn a_note_previews_exactly_as_it_is_placed() {
     let (mut h, _) = plate_sheet();
     let params = json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR ALL EDGES"});
-    let preview = solidcraft_engine::drawing_scene::note_preview_scene(&h.app.session, &params).unwrap();
+    let preview = gensolid_engine::drawing_scene::note_preview_scene(&h.app.session, &params).unwrap();
     let [shown] = &preview.groups[..] else { panic!("one group: {:?}", preview.groups.len()) };
     let added = h.app.run("drawing.note.add", params).unwrap();
-    let id = solidcraft_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
+    let id = gensolid_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
     assert_eq!(drawn_items(shown), drawn_items(&drawn_group(&mut h, id)), "the preview is what was placed");
 }
 
@@ -2123,11 +2123,11 @@ fn a_note_previews_exactly_as_it_is_placed() {
 fn an_edge_note_previews_exactly_as_it_is_placed() {
     let (mut h, front) = plate_sheet();
     let params = json!({"anchor": {"edge": {"view": front, "edge": [50, 0, 0]}}, "at": [40, 30], "content": "DEBURR", "align": "centre"});
-    let preview = solidcraft_engine::drawing_scene::note_preview_scene(&h.app.session, &params).unwrap();
+    let preview = gensolid_engine::drawing_scene::note_preview_scene(&h.app.session, &params).unwrap();
     let [shown] = &preview.groups[..] else { panic!("one group: {:?}", preview.groups.len()) };
     assert!(shown.items.iter().any(|item| matches!(item, Item::Fill { .. })), "it has its arrowhead: {}", drawn_items(shown));
     let added = h.app.run("drawing.note.add", params).unwrap();
-    let id = solidcraft_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
+    let id = gensolid_engine::doc::ids::decode(added["note"].as_str().unwrap()).unwrap();
     assert_eq!(drawn_items(shown), drawn_items(&drawn_group(&mut h, id)), "the preview is what was placed");
 }
 
@@ -2385,11 +2385,11 @@ fn view_edge(h: &mut Harness, view: &str) -> egui::Pos2 {
 fn navigation_tools_keep_view_click_selection() {
     let (mut h, front) = plate_sheet();
     let right =
-        h.app.session.drawing("drawing.inspect").unwrap().views.iter().find(|view| solidcraft_engine::doc::ids::encode(view.id) != front).unwrap().id;
-    let right = solidcraft_engine::doc::ids::encode(right);
+        h.app.session.drawing("drawing.inspect").unwrap().views.iter().find(|view| gensolid_engine::doc::ids::encode(view.id) != front).unwrap().id;
+    let right = gensolid_engine::doc::ids::encode(right);
     let (doc, undo, cam) = (h.app.session.doc.to_json(), h.app.session.undo.len(), h.app.cam);
     let drawing = h.app.session.drawing("drawing.inspect").unwrap().id;
-    let pick = |view: &str| Sel::Drawing { drawing, object: solidcraft_engine::doc::ids::decode(view).unwrap() };
+    let pick = |view: &str| Sel::Drawing { drawing, object: gensolid_engine::doc::ids::decode(view).unwrap() };
     assert_ne!(pick(&front), pick(&right));
     let empty = OnScreen::of(&h.app.drawing_workspace.page.cam, h.app.viewport.rect.unwrap()).screen(Vec2::new(350.0, 80.0));
     for tool in ["pan", "zoom"] {
@@ -2418,7 +2418,7 @@ fn navigation_cancels_a_view_move_before_release() {
             h.step(&json!({"click": [from.x, from.y]})).unwrap();
             h.frames(4);
             let drawing = h.app.session.drawing("drawing.inspect").unwrap().id;
-            assert_eq!(h.app.session.selection, [Sel::Drawing { drawing, object: solidcraft_engine::doc::ids::decode(&front).unwrap() }]);
+            assert_eq!(h.app.session.selection, [Sel::Drawing { drawing, object: gensolid_engine::doc::ids::decode(&front).unwrap() }]);
             let at = OnScreen::of(&h.app.drawing_workspace.page.cam, h.app.viewport.rect.unwrap());
             h.frame_with(vec![egui::Event::PointerMoved(from), button(from, true)]);
             let preview = from + vec2(32.0, 24.0);
@@ -2463,12 +2463,12 @@ fn navigation_drag_fixture(kind: &str) -> (Harness, egui::Pos2) {
         text_of(&mut h, id).0
     } else {
         let note = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [300, 230], "content": "DEBURR"})).unwrap();
-        let note = solidcraft_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
+        let note = gensolid_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
         settle(&mut h);
         if kind == "group" {
             let drawing = h.app.session.drawing("drawing.inspect").unwrap().id;
             h.app.session.selection =
-                [solidcraft_engine::doc::ids::decode(&front).unwrap(), note].map(|object| Sel::Drawing { drawing, object }).to_vec();
+                [gensolid_engine::doc::ids::decode(&front).unwrap(), note].map(|object| Sel::Drawing { drawing, object }).to_vec();
             h.frames(2);
             let edge = view_edge(&mut h, &front);
             return (h, edge);
@@ -2609,7 +2609,7 @@ fn a_mapped_side_button_pans_the_drawing_sheet() {
 #[test]
 fn panning_a_tiny_fitted_sheet_keeps_its_zoom_on_the_next_frame() {
     use egui::{Event, Modifiers, PointerButton};
-    use solidcraft_views::ViewKind;
+    use gensolid_views::ViewKind;
     let mut h = Harness::new();
     h.app.home.open = false;
     h.app.run("solid.box", json!({"length":40,"width":30,"height":5})).unwrap();
@@ -2667,7 +2667,7 @@ fn sheet_colour_is_screen_only() {
         h.app.preferences.drawing_sheet_colour = colour.id().into();
         h.frames(2);
         let p = page(&mut h);
-        let (paper, ink) = colour.paper(&t, solidcraft_theme::is_dark());
+        let (paper, ink) = colour.paper(&t, gensolid_theme::is_dark());
         let (stage, paper) = stage_and_paper(paper, t.viewport_top);
         assert_eq!((&p["stage"], &p["paper"]), (&json!(hex(stage)), &json!(hex(paper))), "{colour:?}");
         assert_eq!(p["ink"], json!(hex(ink)), "{colour:?}");
@@ -2995,7 +2995,7 @@ fn a_dotted_line_starts_on_its_dot() {
 fn the_plate_sheet_draws_its_lines_and_text() {
     let (mut h, _) = plate_sheet();
     let sheet = active_sheet(&h.app).unwrap();
-    let view = solidcraft_engine::drawing_scene::extract(&mut h.app.session, sheet).unwrap();
+    let view = gensolid_engine::drawing_scene::extract(&mut h.app.session, sheet).unwrap();
     let glyphs: usize = view.scene.groups.iter().flat_map(|g| &g.items).map(|i| if let Item::Text(run) = i { run.glyphs.len() } else { 0 }).sum();
     assert!(glyphs > 20, "the title block has text: {glyphs}");
     assert!(view.scene.groups.iter().any(|g| g.kind == ObjectKind::Dimension), "the dimension is drawn");
@@ -3046,7 +3046,7 @@ fn a_shaded_views_picture_is_painted_on_the_page() {
         .scene
         .groups
         .iter()
-        .filter(|g| solidcraft_engine::doc::ids::encode(g.object) == front)
+        .filter(|g| gensolid_engine::doc::ids::encode(g.object) == front)
         .flat_map(|g| &g.items)
         .find_map(|i| if let Item::Picture(p) = i { Some(*p) } else { None })
         .expect("a shaded view draws a picture");
@@ -3072,14 +3072,14 @@ fn a_placed_image_shows_its_pixels_not_its_frame() {
     let (mut h, _) = plate_sheet();
     // A whole PNG of two pixels, red then blue.
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=";
-    let folder = std::env::temp_dir().join(format!("solidcraft-page-image-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("gensolid-page-image-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let file = folder.join("image.png");
-    std::fs::write(&file, solidcraft_engine::doc::canvas::base64_decode(png).unwrap()).unwrap();
-    let sheet = solidcraft_engine::doc::ids::encode(active_sheet(&h.app).unwrap());
+    std::fs::write(&file, gensolid_engine::doc::canvas::base64_decode(png).unwrap()).unwrap();
+    let sheet = gensolid_engine::doc::ids::encode(active_sheet(&h.app).unwrap());
     let rect = [300.0, 40.0, 380.0, 80.0];
     let placed = h.app.run("drawing.image.add", json!({"sheet": sheet, "file": file, "rect_mm": rect})).unwrap();
-    let source = solidcraft_engine::doc::ids::decode(placed["image"].as_str().unwrap()).unwrap();
+    let source = gensolid_engine::doc::ids::decode(placed["image"].as_str().unwrap()).unwrap();
     settle(&mut h);
     let _ = std::fs::remove_dir_all(&folder);
     let shown = page(&mut h)["pictures"].as_array().unwrap().iter().find(|p| p["source"] == source).cloned();
@@ -3105,7 +3105,7 @@ fn hand_picture(source: u64, width: u32, height: u32, rows: bool, why: Option<&s
 
 /// One view's group holding a picture over `rect`, on a 100 mm square sheet, cut to `clip`.
 fn picture_scene(source: u64, rect: Aabb2, opacity: f64, clip: Option<Clip>) -> Scene {
-    let item = Item::Picture(solidcraft_engine::geom::paper::Picture { source, rect, opacity, clip: None });
+    let item = Item::Picture(gensolid_engine::geom::paper::Picture { source, rect, opacity, clip: None });
     let groups = vec![Group { object: 1, kind: ObjectKind::View, items: vec![item] }];
     Scene { size_mm: Vec2::new(100.0, 100.0), groups, fonts: Vec::new(), clips: clip.map(|c| vec![(1, c)]).unwrap_or_default() }
 }
@@ -3120,7 +3120,7 @@ fn a_pictures_own_clip_reaches_its_mark() {
     let around = Clip::Rect { min: Vec2::new(0.0, 0.0), max: Vec2::new(50.0, 50.0) };
     for object in [None, Some(around)] {
         let mut scene = picture_scene(7, rect, 1.0, object);
-        scene.groups[0].items = vec![Item::Picture(solidcraft_engine::geom::paper::Picture { source: 7, rect, opacity: 1.0, clip: Some(own) })];
+        scene.groups[0].items = vec![Item::Picture(gensolid_engine::geom::paper::Picture { source: 7, rect, opacity: 1.0, clip: Some(own) })];
         let marks = Marks::of(&scene, 1, 0.01);
         let all: Vec<&Mark> = marks.iter().collect();
         let [Mark::Picture { clip, within, .. }] = all.as_slice() else { panic!("one picture: {all:?}") };
@@ -3301,7 +3301,7 @@ fn fills_and_pictures_paint_in_the_scenes_order() {
     pictures.sync(&ctx, &[hand_picture(7, 10, 10, true, None)], 2048);
     let rect = Aabb2 { min: Vec2::ZERO, max: Vec2::new(10.0, 10.0) };
     let fill = Item::Fill { region: Region2 { outer: square(Vec2::new(2.0, 2.0), 5.0), holes: Vec::new() } };
-    let picture = Item::Picture(solidcraft_engine::geom::paper::Picture { source: 7, rect, opacity: 1.0, clip: None });
+    let picture = Item::Picture(gensolid_engine::geom::paper::Picture { source: 7, rect, opacity: 1.0, clip: None });
     for (items, expected) in [(vec![fill.clone(), picture.clone()], [false, true]), (vec![picture, fill], [true, false])] {
         let groups = vec![Group { object: 1, kind: ObjectKind::View, items }];
         let scene = Scene { size_mm: Vec2::new(100.0, 100.0), groups, fonts: Vec::new(), clips: Vec::new() };
@@ -3370,7 +3370,7 @@ fn a_single_sheet_sketch_is_painted_when_its_last_step_finishes() {
             .scene
             .groups
             .iter()
-            .any(|group| { group.kind == ObjectKind::Sketch && json!(solidcraft_engine::doc::ids::encode(group.object)) == made["sketch"] })
+            .any(|group| { group.kind == ObjectKind::Sketch && json!(gensolid_engine::doc::ids::encode(group.object)) == made["sketch"] })
     );
     let marks = h.app.drawing_workspace.page.marks.as_ref().unwrap();
     assert_eq!(marks.generation, current.generation, "the page painted the completed scene in this frame");
@@ -3398,7 +3398,7 @@ fn a_views_state_is_in_words() {
     assert!(p["views"].as_array().unwrap().iter().all(|v| v["out_of_date"] == false), "{p}");
 
     // A view with nothing to draw, or one that can't be drawn, says why, out of date or not.
-    use solidcraft_engine::drawing_view::Unmeasured;
+    use gensolid_engine::drawing_view::Unmeasured;
     let nothing = words(&Status::Placeholder(Unmeasured::NothingChosen), false);
     assert_eq!(nothing, [format!("Nothing to draw: {}", Unmeasured::NothingChosen)]);
     let failed = words(&Status::Failed("too many lines".into()), true);
@@ -3560,7 +3560,7 @@ fn a_selected_view_that_cant_be_drawn_shows_its_accent_box_over_its_state() {
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
     let drawing = h.app.session.drawing("drawing.inspect").unwrap().id;
-    let object = solidcraft_engine::doc::ids::decode(section["view"].as_str().unwrap()).unwrap();
+    let object = gensolid_engine::doc::ids::decode(section["view"].as_str().unwrap()).unwrap();
     h.app.run("select.set", json!({"items": [Sel::Drawing { drawing, object }]})).unwrap();
     h.frames(2);
     let t = Tokens::get();
@@ -3589,7 +3589,7 @@ fn a_selected_view_that_cant_be_drawn_shows_its_accent_box_over_its_state() {
 /// scene the sheet draws after the release (#20981).
 #[test]
 fn dragging_a_detail_view_leaves_its_callout_in_place() {
-    use solidcraft_engine::Sel;
+    use gensolid_engine::Sel;
     let (mut h, front) = plate_sheet();
     let made = h
         .app
@@ -3598,7 +3598,7 @@ fn dragging_a_detail_view_leaves_its_callout_in_place() {
             json!({"parent": front, "boundary_mm": {"circle": {"centre": [140, 180], "radius": 10}}, "place": {"at": [300, 100]}}),
         )
         .unwrap();
-    let detail = solidcraft_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
+    let detail = gensolid_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
     settle(&mut h);
     let sheet = crate::drawing_sheet_page::active_sheet(&h.app).unwrap();
     let callout = |h: &mut Harness| {
@@ -3633,9 +3633,9 @@ fn outline_box(h: &mut Harness, detail: u64) -> Aabb2 {
 
 /// Detail view of the plate's front made with `boundary_mm`, selected and settled.
 fn selected_detail(h: &mut Harness, front: &str, boundary_mm: Value) -> u64 {
-    use solidcraft_engine::Sel;
+    use gensolid_engine::Sel;
     let made = h.app.run("drawing.view.detail", json!({"parent": front, "boundary_mm": boundary_mm, "place": {"at": [300, 100]}})).unwrap();
-    let detail = solidcraft_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
+    let detail = gensolid_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
     settle(h);
     let drawing = h.app.session.drawing("drawing.inspect").unwrap().id;
     h.app.session.selection = vec![Sel::Drawing { drawing, object: detail }];
@@ -3655,7 +3655,7 @@ fn a_detail_regions_handle_and_inside_reshape_it_in_one_undo_step_each() {
     let (mut h, front) = plate_sheet();
     let detail = selected_detail(&mut h, &front, json!({"circle": {"centre": [140, 180], "radius": 10}}));
     assert!(near_box(outline_box(&mut h, detail), (130.0, 170.0), (150.0, 190.0)));
-    let parent = solidcraft_engine::doc::ids::decode(&front).unwrap();
+    let parent = gensolid_engine::doc::ids::decode(&front).unwrap();
     let parent_at = |h: &Harness| h.app.session.drawing("drawing.inspect").unwrap().view_centre(parent).unwrap();
     let before = parent_at(&h);
     h.step(&json!({"drag": [on_screen(150.0, 180.0), on_screen(155.0, 180.0)], "steps": 6})).unwrap();
@@ -3692,7 +3692,7 @@ fn a_details_outline_drags_its_region_and_a_note_inside_drags_the_note() {
     assert_eq!(h.app.session.selection, vec![Sel::Drawing { drawing, object: detail }], "and the detail is selected");
     // A note inside the selected region: a drag from it moves the note, and the region stays.
     let note = h.app.run("drawing.note.add", json!({"anchor": {"sheet": "Sheet 1"}, "at": [146, 166], "content": "N"})).unwrap();
-    let note = solidcraft_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
+    let note = gensolid_engine::doc::ids::decode(note["note"].as_str().unwrap()).unwrap();
     settle(&mut h);
     h.app.session.selection = vec![Sel::Drawing { drawing, object: detail }];
     h.frames(2);
@@ -3716,8 +3716,8 @@ fn a_detail_region_keeps_its_size_when_its_parent_is_rescaled() {
     let (mut h, front) = plate_sheet();
     let detail = selected_detail(&mut h, &front, json!({"circle": {"centre": [140, 180], "radius": 10}}));
     let radius = |h: &Harness| match h.app.session.drawing("drawing.inspect").unwrap().view(detail).unwrap().kind {
-        solidcraft_engine::doc::drawing::view::ViewKind::Detail {
-            boundary: solidcraft_engine::doc::drawing::view::DetailBoundary::Circle { radius, .. },
+        gensolid_engine::doc::drawing::view::ViewKind::Detail {
+            boundary: gensolid_engine::doc::drawing::view::DetailBoundary::Circle { radius, .. },
             ..
         } => radius,
         _ => panic!("a circular detail"),
@@ -3757,14 +3757,14 @@ fn carcass_and_door_sheet() -> (Harness, u64) {
     h.app.run("solid.box", json!({"length": 20, "width": 20, "height": 20, "corner": [200, 0, 0], "body_name": "Door", "operation": "new"})).unwrap();
     h.app.run("drawing.create", json!({})).unwrap();
     let made = h.app.run("drawing.view.base", json!({"sheet": "Sheet 1", "scale": "1:1", "position_mm": [200, 150]})).unwrap();
-    let view = solidcraft_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
+    let view = gensolid_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
     (h, view)
 }
 
 /// The bodies view `view` leaves out one by one, as it draws.
-fn hidden_bodies(h: &Harness, view: u64) -> Option<Vec<solidcraft_engine::doc::drawing_view::HiddenBody>> {
+fn hidden_bodies(h: &Harness, view: u64) -> Option<Vec<gensolid_engine::doc::drawing_view::HiddenBody>> {
     let drawing = h.app.session.drawing("drawing.inspect").unwrap();
     drawing.resolve_view(view).unwrap().hide_bodies.value.map(|bodies| bodies.to_vec())
 }
@@ -3784,7 +3784,7 @@ fn menu_labels(h: &Harness) -> Vec<String> {
 #[test]
 fn right_click_on_a_line_hides_its_body_in_that_view() {
     let (mut h, view) = carcass_and_door_sheet();
-    let door = solidcraft_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Door".into() };
+    let door = gensolid_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Door".into() };
 
     // Inside the carcass's face: the view's menu, without the row.
     h.step(&json!({"click": on_screen(140.0, 150.0), "button": "right"})).unwrap();
@@ -3836,11 +3836,11 @@ fn right_click_on_a_line_hides_its_body_in_that_view() {
 #[test]
 fn edit_view_lists_the_bodies_and_a_tick_chooses_what_it_draws() {
     let (mut h, view) = carcass_and_door_sheet();
-    let encode = solidcraft_engine::doc::ids::encode;
-    let door = solidcraft_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Door".into() };
+    let encode = gensolid_engine::doc::ids::encode;
+    let door = gensolid_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Door".into() };
     h.app.run("drawing.view.edit", json!({"view": encode(view), "set": {"hide_bodies": [{"body": "Door"}]}})).unwrap();
     let made = h.app.run("drawing.view.projected", json!({"parent": encode(view), "side": "above"})).unwrap();
-    let top = solidcraft_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
+    let top = gensolid_engine::doc::ids::decode(made["view"].as_str().unwrap()).unwrap();
     settle(&mut h);
     assert_eq!(hidden_bodies(&h, top), Some(vec![door.clone()]), "the projected view takes its parent's list");
 
@@ -3879,7 +3879,7 @@ fn edit_view_lists_the_bodies_and_a_tick_chooses_what_it_draws() {
     let apply = h.widget("Apply").unwrap();
     h.step(&json!({"click": apply})).unwrap();
     settle(&mut h);
-    let carcass = solidcraft_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Carcass".into() };
+    let carcass = gensolid_engine::doc::drawing_view::HiddenBody { path: Vec::new(), body: "Carcass".into() };
     assert_eq!(hidden_bodies(&h, view), Some(vec![carcass]), "the carcass is left out, the door drawn again");
 
     // Shows: As shown in the design follows the Browser, its list still on top; All bodies leaves
@@ -3889,7 +3889,7 @@ fn edit_view_lists_the_bodies_and_a_tick_chooses_what_it_draws() {
         let row = crate::scenario::rect_of("dialog:widget:Shows").expect("Shows is drawn").center();
         h.step(&json!({"click": [row.x, row.y]})).unwrap();
         h.frames(3);
-        let at = solidcraft_ui_registry::handle_at(&format!("dialog:Shows:{option}")).expect(option);
+        let at = gensolid_ui_registry::handle_at(&format!("dialog:Shows:{option}")).expect(option);
         h.step(&json!({"click": [at.x, at.y]})).unwrap();
         h.frames(3);
     };
@@ -3898,16 +3898,16 @@ fn edit_view_lists_the_bodies_and_a_tick_chooses_what_it_draws() {
         h.step(&json!({"click": at})).unwrap();
         settle(h);
     };
-    assert_eq!(shows(&h), solidcraft_engine::doc::drawing_view::Shows::All);
+    assert_eq!(shows(&h), gensolid_engine::doc::drawing_view::Shows::All);
     choose(&mut h, "As shown in the design");
     assert!(h.widget("Carcass").is_some(), "the list stays, on top of the Browser");
     apply(&mut h);
-    assert_eq!(shows(&h), solidcraft_engine::doc::drawing_view::Shows::Design);
+    assert_eq!(shows(&h), gensolid_engine::doc::drawing_view::Shows::Design);
     assert_eq!(hidden_bodies(&h, view).map(|bodies| bodies.len()), Some(1), "its own list is kept");
     choose(&mut h, "All bodies");
     assert!(h.widget("Carcass").is_none(), "All bodies has no list");
     apply(&mut h);
-    assert_eq!(shows(&h), solidcraft_engine::doc::drawing_view::Shows::All);
+    assert_eq!(shows(&h), gensolid_engine::doc::drawing_view::Shows::All);
     assert_eq!(hidden_bodies(&h, view), Some(Vec::new()), "and leaves nothing out");
 }
 
@@ -4014,9 +4014,9 @@ fn balloon_circle_and_arrow_tip_drag_independently_and_undo_in_one_step() {
             .as_str()
             .unwrap()
             .to_string();
-    let view_id = solidcraft_engine::doc::ids::decode(&view_str).unwrap();
+    let view_id = gensolid_engine::doc::ids::decode(&view_str).unwrap();
     let added = h.app.run("drawing.balloon.add", json!({"view": view_str, "edge": {"point": [20, 0, 20], "path": [occ]}, "at": [45, 35]})).unwrap();
-    let balloon_id = solidcraft_engine::doc::ids::decode(added["balloon"].as_str().unwrap()).unwrap();
+    let balloon_id = gensolid_engine::doc::ids::decode(added["balloon"].as_str().unwrap()).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
 
@@ -4160,10 +4160,10 @@ fn balloon_tip_respects_drawn_flag_and_group_drag() {
             .as_str()
             .unwrap()
             .to_string();
-    let view_id = solidcraft_engine::doc::ids::decode(&view_str).unwrap();
+    let view_id = gensolid_engine::doc::ids::decode(&view_str).unwrap();
     let added = h.app.run("drawing.balloon.add", json!({"view": view_str, "edge": {"point": [20, 0, 20], "path": [occ]}, "at": [45, 35]})).unwrap();
     let balloon_str = added["balloon"].as_str().unwrap().to_string();
-    let balloon_id = solidcraft_engine::doc::ids::decode(&balloon_str).unwrap();
+    let balloon_id = gensolid_engine::doc::ids::decode(&balloon_str).unwrap();
     crate::drawing_workspace::enter(&mut h.app, true).unwrap();
     settle(&mut h);
 
@@ -4183,8 +4183,8 @@ fn balloon_tip_respects_drawn_flag_and_group_drag() {
     assert!(view_tools::balloon_tip_at(&states, Some(balloon_id), tip_screen, at).is_none(), "undrawn balloon must not expose tip hit target");
 
     // 2. When multiple objects are selected (balloon + view), dragging from the tip does not detach it.
-    let sel_balloon = solidcraft_engine::Sel::Drawing { drawing: drawing_id, object: balloon_id };
-    let sel_view = solidcraft_engine::Sel::Drawing { drawing: drawing_id, object: view_id };
+    let sel_balloon = gensolid_engine::Sel::Drawing { drawing: drawing_id, object: balloon_id };
+    let sel_view = gensolid_engine::Sel::Drawing { drawing: drawing_id, object: view_id };
     h.app.run("select.set", json!({"items": [sel_balloon.clone(), sel_view.clone()], "add": false})).unwrap();
     h.frames(2);
     let end_screen = at.screen(tip_mm + Vec2::new(12.0, 0.0));

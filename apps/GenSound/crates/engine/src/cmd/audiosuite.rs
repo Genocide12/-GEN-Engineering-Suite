@@ -1,13 +1,13 @@
 //! AudioSuite-style offline processing of selected clips.
 use super::{CommandSpec, bad, clip_ids_param, has_selection, range_param, str_param, tracks_param};
-use soundcraft_time::Range;
+use gensound_time::Range;
 
 use crate::{Engine, Result, cmd};
 use craft_audio::AudioBuffer;
 use serde_json::{Value, json};
-use soundcraft_dsp::offline::{SpeedRampChange, SpeedRampSelection};
-use soundcraft_model::FileFormat;
-use soundcraft_model::{Clip, ClipContent, TrackKind};
+use gensound_dsp::offline::{SpeedRampChange, SpeedRampSelection};
+use gensound_model::FileFormat;
+use gensound_model::{Clip, ClipContent, TrackKind};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![cmd!(
@@ -36,7 +36,7 @@ fn growth(name: &str, ratio: f64, semitones: f32, sr: f64, to: u32, selection: S
 fn frame_limit(name: &str, ratio: f64, semitones: f32, sr: f64, to: u32, selection: SpeedRampSelection) -> usize {
     match name {
         "time_stretch" | "pitch_shift" | "varispeed" | "speed_ramp" => {
-            (soundcraft_dsp::offline::MAX_OFFLINE_SAMPLES as f64 / growth(name, ratio, semitones, sr, to, selection)) as usize
+            (gensound_dsp::offline::MAX_OFFLINE_SAMPLES as f64 / growth(name, ratio, semitones, sr, to, selection)) as usize
         }
         _ => usize::MAX,
     }
@@ -51,7 +51,7 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
         .map(|o| o.iter().filter_map(|(k, v)| v.as_f64().filter(|x| x.is_finite()).map(|x| (k.clone(), x as f32))).collect())
         .unwrap_or_default();
     let get = |k: &str, d: f32| params.iter().find(|(n, _)| n == k).map_or(d, |(_, v)| *v);
-    let known = soundcraft_dsp::plugin_info(&name).is_some()
+    let known = gensound_dsp::plugin_info(&name).is_some()
         || matches!(
             name.as_str(),
             "normalize"
@@ -65,13 +65,13 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
                 | "speed_ramp"
                 | "dc_offset_removal"
         );
-    if !known && soundcraft_mix::is_third_party(&name) {
+    if !known && gensound_mix::is_third_party(&name) {
         return Err(bad("audiosuite.process", format!("`{name}` is a hosted plugin; AudioSuite runs built-in plugins only (engine.plugins)")));
     }
     if !known {
         return Err(bad("audiosuite.process", format!("unknown process `{name}`")));
     }
-    if soundcraft_dsp::is_generator(&name) && p.get("clips").is_none() && p.get("clip").is_none() {
+    if gensound_dsp::is_generator(&name) && p.get("clips").is_none() && p.get("clip").is_none() {
         let r = range_param(e, "audiosuite.process", p)?;
         if !r.is_empty() {
             return generate(e, p, &name, &params, r);
@@ -97,7 +97,7 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
     // the command (and undo holds it), so cap the total output across clips, not just each one.
     // (pitch_shift resamples its stretched result back to the input length)
     let grows = if name == "pitch_shift" { 1.0 } else { growth(&name, ratio, semitones, sr.as_f64(), to, selection).max(1.0) };
-    let mut budget = soundcraft_mix::MAX_RENDER_SAMPLES;
+    let mut budget = gensound_mix::MAX_RENDER_SAMPLES;
     for id in &ids {
         let Some((track, clip)) = e.session().find_clip(*id) else { continue };
         if !clip.is_audio() {
@@ -116,7 +116,7 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
         if !clip.is_audio() {
             continue;
         }
-        let mut audio = soundcraft_mix::render_clips(e.session(), track, clip.range());
+        let mut audio = gensound_mix::render_clips(e.session(), track, clip.range());
         // Render without the clip's own fades: re-render a copy without fades so they stay editable.
         let mut tmp = e.session().clone();
         if let Some(c) = tmp.find_clip_mut(id) {
@@ -127,31 +127,31 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
         }
         if let Some(pl) = tmp.track_mut(track).and_then(|t| t.playlist_mut()) {
             pl.clips.retain(|c| c.id == id);
-            audio = soundcraft_mix::render_clips(&tmp, track, clip.range());
+            audio = gensound_mix::render_clips(&tmp, track, clip.range());
         }
         let srf = sr.as_f64() as f32;
         let out: Vec<Vec<f32>> = match name.as_str() {
             "normalize" => {
-                soundcraft_dsp::offline::normalize(&mut audio, get("target_db", -0.1), false);
+                gensound_dsp::offline::normalize(&mut audio, get("target_db", -0.1), false);
                 audio
             }
             "reverse" => {
-                soundcraft_dsp::offline::reverse(&mut audio);
+                gensound_dsp::offline::reverse(&mut audio);
                 audio
             }
             "invert" => {
-                soundcraft_dsp::offline::invert(&mut audio);
+                gensound_dsp::offline::invert(&mut audio);
                 audio
             }
-            "gain" if soundcraft_dsp::plugin_info("gain").is_none() || params.iter().any(|(k, _)| k == "db") => {
-                soundcraft_dsp::offline::gain(&mut audio, get("db", 0.0));
+            "gain" if gensound_dsp::plugin_info("gain").is_none() || params.iter().any(|(k, _)| k == "db") => {
+                gensound_dsp::offline::gain(&mut audio, get("db", 0.0));
                 audio
             }
             "duplicate" => audio,
-            "time_stretch" => soundcraft_dsp::offline::time_stretch(&audio, ratio, srf),
-            "pitch_shift" => soundcraft_dsp::offline::pitch_shift(&audio, semitones, srf),
-            "varispeed" => soundcraft_dsp::offline::resample(&audio, sr.hz(), to),
-            "speed_ramp" => soundcraft_dsp::offline::speed_ramp(&audio, change, selection, fades),
+            "time_stretch" => gensound_dsp::offline::time_stretch(&audio, ratio, srf),
+            "pitch_shift" => gensound_dsp::offline::pitch_shift(&audio, semitones, srf),
+            "varispeed" => gensound_dsp::offline::resample(&audio, sr.hz(), to),
+            "speed_ramp" => gensound_dsp::offline::speed_ramp(&audio, change, selection, fades),
             plugin => {
                 apply(plugin, &params, &mut audio, srf)?;
                 audio
@@ -189,7 +189,7 @@ fn process(e: &mut Engine, p: &Value) -> Result<Value> {
 fn generate(e: &mut Engine, p: &Value, name: &str, params: &[(String, f32)], r: Range) -> Result<Value> {
     let sr = e.session().sample_rate;
     let tracks = tracks_param(e, "audiosuite.process", p)?;
-    let mut budget = soundcraft_mix::MAX_RENDER_SAMPLES;
+    let mut budget = gensound_mix::MAX_RENDER_SAMPLES;
     // Refuse before generating anything, rather than cut the clip short.
     for t in tracks.iter().filter_map(|t| e.session().track(*t)).filter(|t| t.kind == TrackKind::Audio) {
         let channels = t.channels().max(1);
@@ -223,12 +223,12 @@ fn generate(e: &mut Engine, p: &Value, name: &str, params: &[(String, f32)], r: 
 
 /// Run plugin `id` with `params` over `audio`, in place.
 fn apply(id: &str, params: &[(String, f32)], audio: &mut [Vec<f32>], srf: f32) -> Result<()> {
-    let Some(mut pl) = soundcraft_dsp::create(id) else { return Err(bad("audiosuite.process", format!("cannot create `{id}`"))) };
+    let Some(mut pl) = gensound_dsp::create(id) else { return Err(bad("audiosuite.process", format!("cannot create `{id}`"))) };
     pl.prepare(srf, 1024, audio.len().max(1));
     for (k, v) in params {
         pl.set_param(k, *v);
     }
-    soundcraft_dsp::offline::apply_plugin(audio, pl.as_mut(), srf);
+    gensound_dsp::offline::apply_plugin(audio, pl.as_mut(), srf);
     Ok(())
 }
 
@@ -241,9 +241,9 @@ fn short(n: &str) -> String {
 mod tests {
     use super::*;
     use craft_audio::AudioBuffer;
-    use soundcraft_model::{ChannelFormat, Session, TrackKind};
+    use gensound_model::{ChannelFormat, Session, TrackKind};
 
-    fn gained_clip() -> (crate::Engine, soundcraft_model::ClipId) {
+    fn gained_clip() -> (crate::Engine, gensound_model::ClipId) {
         let mut s = Session::default();
         let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Tone"));
         let buf = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.5; 64]] };
@@ -408,7 +408,7 @@ mod tests {
         let buf = AudioBuffer { sample_rate: 48_000, channels: vec![vec![0.5; 64]] };
         let src = crate::io::add_source(&mut s, "tone", buf, None, FileFormat::Wav);
         // Three clips each within the per-clip limit whose results together exceed the budget.
-        let len = (soundcraft_mix::MAX_RENDER_SAMPLES / 3 + 1) as i64;
+        let len = (gensound_mix::MAX_RENDER_SAMPLES / 3 + 1) as i64;
         let ids: Vec<u64> = (0..3)
             .map(|k| {
                 let id = s.new_clip_id();
@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(e.session().tracks[0].clips().len(), 1, "one track generates one clip");
         // Two distinct tracks over the total budget are refused (MAX_RENDER_SAMPLES is f32 samples
         // across all channels; a single track over the limit is already refused per-track).
-        let len = (soundcraft_mix::MAX_RENDER_SAMPLES as i64) / 3 * 2;
+        let len = (gensound_mix::MAX_RENDER_SAMPLES as i64) / 3 * 2;
         let out = e.execute(
             "audiosuite.process",
             &serde_json::json!({"process": "signal_generator", "tracks": [t[0], t[1]], "params": {"freq": 440.0}, "start": 0, "end": len}),

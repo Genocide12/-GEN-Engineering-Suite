@@ -49,7 +49,7 @@ impl Drop for Scratch {
 fn scratch() -> Scratch {
     static N: AtomicUsize = AtomicUsize::new(0);
     let n = N.fetch_add(1, Ordering::Relaxed);
-    Scratch(std::env::temp_dir().join(format!("solidcraft-bookmarks-test-{}-{n}", std::process::id())))
+    Scratch(std::env::temp_dir().join(format!("gensolid-bookmarks-test-{}-{n}", std::process::id())))
 }
 
 #[test]
@@ -127,9 +127,9 @@ fn outside_the_store_build_nothing_happens() {
         return;
     }
     // Without init (and init does nothing here), every call is a no-op and access is there.
-    init(Some(std::env::temp_dir().join("solidcraft-bookmarks-never")));
+    init(Some(std::env::temp_dir().join("gensolid-bookmarks-never")));
     remember(Path::new("/anything"));
     assert!(restore(Path::new("/anything/else")));
     forget(Path::new("/anything"));
-    assert!(!std::env::temp_dir().join("solidcraft-bookmarks-never").exists());
+    assert!(!std::env::temp_dir().join("gensolid-bookmarks-never").exists());
 }

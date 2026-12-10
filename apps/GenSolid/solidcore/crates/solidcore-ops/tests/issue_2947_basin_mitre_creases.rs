@@ -18,8 +18,8 @@
 )] // test
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 mod common;
 
@@ -50,7 +50,7 @@ const CORPUS: &str = concat!(
 
 /// The case's entry and its operand.
 fn case(name: &str) -> (Value, Body) {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let entry = std::fs::read_to_string(format!("{CORPUS}/{name}.json")).unwrap();
     let e: Value = serde_json::from_str(&entry).unwrap();
     let gz = std::fs::File::open(format!("{CORPUS}/{name}.bodies.json.gz")).unwrap();

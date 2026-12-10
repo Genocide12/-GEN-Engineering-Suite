@@ -4,8 +4,8 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, ProceduralKind, Source};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Channel, LayerId, LayerKind, ProceduralKind, Source};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION, assert_list_leaves_the_wheel_and_closes, click_widget};
 
@@ -27,15 +27,15 @@ const HOVER_FRAMES: usize = 8;
 const GRID_WHEEL: egui::Vec2 = egui::vec2(0.0, -400.0);
 
 /// The app with a new fill layer selected on its Material tab, the layer's id; `prepare` runs on the session first
-fn app_with_fill(prepare: impl FnOnce(&mut texturecraft_engine::Session, LayerId)) -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
-    let added = texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
+fn app_with_fill(prepare: impl FnOnce(&mut gentexture_engine::Session, LayerId)) -> (Harness<'static, GenTextureApp>, LayerId) {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let added = gentexture_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
     let layer = LayerId(added["layer"].as_u64().unwrap());
     prepare(&mut session, layer);
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -44,7 +44,7 @@ fn app_with_fill(prepare: impl FnOnce(&mut texturecraft_engine::Session, LayerId
     (harness, layer)
 }
 
-fn source(harness: &Harness<'_, TextureCraftApp>, layer: LayerId, channel: Channel) -> Source {
+fn source(harness: &Harness<'_, GenTextureApp>, layer: LayerId, channel: Channel) -> Source {
     match &harness.state().session.doc.project.layer(layer).unwrap().kind {
         LayerKind::Fill(fill) => fill.source(channel),
         other => panic!("not a fill: {other:?}"),
@@ -52,16 +52,16 @@ fn source(harness: &Harness<'_, TextureCraftApp>, layer: LayerId, channel: Chann
 }
 
 /// Clicks the slot named `slot`, which opens or closes its picker
-fn click_slot(harness: &mut Harness<'_, TextureCraftApp>, slot: &str) {
+fn click_slot(harness: &mut Harness<'_, GenTextureApp>, slot: &str) {
     click_widget(harness, Role::ComboBox, slot);
 }
 
 /// Clicks the picker's tile labelled `label`
-fn click_tile(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click_tile(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
     click_widget(harness, Role::ListBoxOption, label);
 }
 
-fn type_search(harness: &mut Harness<'_, TextureCraftApp>, text: &str) {
+fn type_search(harness: &mut Harness<'_, GenTextureApp>, text: &str) {
     harness.event(egui::Event::Text(text.into()));
     harness.run_steps(SETTLE_FRAMES);
 }
@@ -105,14 +105,14 @@ fn an_alpha_from_the_search_becomes_the_channels_source() {
 
     click_tile(&mut harness, "Cracks");
     let Source::Image { name, .. } = source(&harness, layer, Channel::Roughness) else { panic!("an alpha is read as an image") };
-    assert_eq!(texturecraft_engine::fill_alpha::library_alpha_of(&name).map(|alpha| alpha.label.as_str()), Some("Cracks"));
+    assert_eq!(gentexture_engine::fill_alpha::library_alpha_of(&name).map(|alpha| alpha.label.as_str()), Some("Cracks"));
 }
 
 #[test]
 fn the_picker_opens_on_the_current_sources_tab_scrolled_to_it() {
     let (mut harness, layer) = app_with_fill(|session, layer| {
         let stencil = json!({"layer": layer.0, "channel": "roughness", "alpha": "letter_z"});
-        texturecraft_engine::execute(session, "layer.fill.set", &stencil).unwrap();
+        gentexture_engine::execute(session, "layer.fill.set", &stencil).unwrap();
     });
 
     assert!(matches!(source(&harness, layer, Channel::Roughness), Source::Image { .. }));
@@ -132,8 +132,8 @@ fn the_picker_opens_on_the_current_sources_tab_scrolled_to_it() {
 fn the_anchor_points_tab_lists_the_stacks_anchors() {
     // An anchor on the first fill, then a second fill above it reads the anchor
     let (mut harness, _) = app_with_fill(|session, layer| {
-        texturecraft_engine::execute(session, "effect.add.anchor", &json!({"layer": layer.0, "name": "Edge wear"})).unwrap();
-        texturecraft_engine::execute(session, "layer.add.fill", &json!({})).unwrap();
+        gentexture_engine::execute(session, "effect.add.anchor", &json!({"layer": layer.0, "name": "Edge wear"})).unwrap();
+        gentexture_engine::execute(session, "layer.add.fill", &json!({})).unwrap();
     });
     let reader = harness.state().session.selected_layer().unwrap();
     click_slot(&mut harness, "Roughness");
@@ -150,8 +150,8 @@ fn the_anchor_points_tab_lists_the_stacks_anchors() {
 #[test]
 fn the_anchor_points_tab_lists_mask_anchor_points_by_name() {
     let (mut harness, _) = app_with_fill(|session, layer| {
-        texturecraft_engine::execute(session, "effect.add.anchor", &json!({"layer": layer.0, "target": "mask", "name": "Dirt mask"})).unwrap();
-        texturecraft_engine::execute(session, "layer.add.fill", &json!({})).unwrap();
+        gentexture_engine::execute(session, "effect.add.anchor", &json!({"layer": layer.0, "target": "mask", "name": "Dirt mask"})).unwrap();
+        gentexture_engine::execute(session, "layer.add.fill", &json!({})).unwrap();
     });
     let reader = harness.state().session.selected_layer().unwrap();
     click_slot(&mut harness, "Roughness");
@@ -175,7 +175,7 @@ fn escape_or_a_click_outside_closes_it_and_the_wheel_still_zooms_the_view() {
 
     // Opened again from Uniform after a scroll down, it starts at the top
     click_slot(&mut harness, "Roughness");
-    let clouds = |harness: &Harness<'_, TextureCraftApp>| harness.get_by_role_and_label(Role::ListBoxOption, FIRST_TILE).rect();
+    let clouds = |harness: &Harness<'_, GenTextureApp>| harness.get_by_role_and_label(Role::ListBoxOption, FIRST_TILE).rect();
     let first_tile = clouds(&harness);
     harness.hover_at(first_tile.center());
     harness.event(egui::Event::MouseWheel {
@@ -197,7 +197,7 @@ fn escape_or_a_click_outside_closes_it_and_the_wheel_still_zooms_the_view() {
 }
 
 /// The open picker's popup: the area under its shown tile `label`
-fn picker_rect(harness: &Harness<'_, TextureCraftApp>, label: &str) -> egui::Rect {
+fn picker_rect(harness: &Harness<'_, GenTextureApp>, label: &str) -> egui::Rect {
     let tile = harness.get_by_role_and_label(Role::ListBoxOption, label).rect().center();
     let layer = harness.ctx.layer_id_at(tile).expect("a layer under the tile");
     harness.ctx.memory(|memory| memory.area_rect(layer.id)).expect("the picker's area")
@@ -226,14 +226,14 @@ fn near_the_windows_bottom_the_picker_opens_above_its_slot_at_full_size() {
 #[test]
 #[ignore = "requires a GPU adapter; set TC_UI_SNAPSHOTS to save the rendered view"]
 fn picker_above_its_slot_snapshot() {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
-    texturecraft_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    gentexture_engine::execute(&mut session, "layer.add.fill", &json!({})).unwrap();
     let mut harness = Harness::builder()
         .with_size(SNAPSHOT_WINDOW_SIZE)
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     click_widget(&mut harness, Role::Tab, "Material");

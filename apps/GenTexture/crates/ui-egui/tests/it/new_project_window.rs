@@ -3,11 +3,11 @@
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::template_cmds::DEFAULT_TEMPLATE;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::Answer;
-use texturecraft_ui_egui::new_project_advanced::create_command;
-use texturecraft_ui_egui::project_form::{NOT_AVAILABLE, OCIO_NOT_AVAILABLE};
+use gentexture_engine::template_cmds::DEFAULT_TEMPLATE;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::Answer;
+use gentexture_ui_egui::new_project_advanced::create_command;
+use gentexture_ui_egui::project_form::{NOT_AVAILABLE, OCIO_NOT_AVAILABLE};
 
 use super::temp_dir::TempDir;
 
@@ -15,20 +15,20 @@ use super::temp_dir::TempDir;
 const TILE_1002_QUAD: &str = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 1.1 0.1\nvt 1.9 0.1\nvt 1.9 0.9\nvt 1.1 0.9\nf 1/1 2/2 3/3 4/4\n";
 
 /// The app with New project opened from the menu, tall enough to show the whole form
-fn harness() -> Harness<'static, TextureCraftApp> {
+fn harness() -> Harness<'static, GenTextureApp> {
     harness_sized(egui::vec2(1600.0, 2400.0))
 }
 
-fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::Session::new_project("Open", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+fn harness_sized(size: egui::Vec2) -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::Session::new_project("Open", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let mut h = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(2);
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(4);
     h
 }
@@ -78,7 +78,7 @@ fn create_keeps_the_mesh_buffer_for_retry_and_drops_it_after_success() {
     std::fs::write(&path, TILE_1002_QUAD).unwrap();
     let color_map = dir.join("retry_basecolor.png");
     image::RgbaImage::new(4, 4).save(&color_map).unwrap();
-    texturecraft_ui_egui::pbr_import::begin(h.state_mut(), serde_json::json!({"files": [color_map]}));
+    gentexture_ui_egui::pbr_import::begin(h.state_mut(), serde_json::json!({"files": [color_map]}));
     assert!(h.state().pbr_import.is_some());
     h.get_by_role_and_label(Role::Button, "Create").click();
     h.run_steps(3);
@@ -89,7 +89,7 @@ fn create_keeps_the_mesh_buffer_for_retry_and_drops_it_after_success() {
     assert_eq!(h.state().session.doc.project.name, "retry");
 }
 
-fn disabled(h: &Harness<'_, TextureCraftApp>, role: Role, label: &str) -> bool {
+fn disabled(h: &Harness<'_, GenTextureApp>, role: Role, label: &str) -> bool {
     h.get_by_role_and_label(role, label).accesskit_node().is_disabled()
 }
 
@@ -182,7 +182,7 @@ fn opencolorio_shows_its_settings_disabled_and_creates_legacy() {
     h.hover_at(center);
     h.run_steps(30);
     assert!(h.query_by_label(NOT_AVAILABLE).is_some(), "with the not-available hint");
-    let params = create_command(&texturecraft_ui_egui::state::NewProject { file: Some("a.obj".into()), ..h.state().ui.new_project.clone() }).unwrap();
+    let params = create_command(&gentexture_ui_egui::state::NewProject { file: Some("a.obj".into()), ..h.state().ui.new_project.clone() }).unwrap();
     assert!(params.get("colorManagement").is_none(), "nothing about color management reaches the command");
 }
 
@@ -202,7 +202,7 @@ fn the_menu_opens_a_fresh_form_after_cancel() {
     h.run_steps(3);
     assert!(!h.state().ui.windows.new_project);
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(3);
 
     let form = &h.state().ui.new_project;
@@ -212,7 +212,7 @@ fn the_menu_opens_a_fresh_form_after_cancel() {
     assert!(h.query_by_label("Ball_normal.png").is_none());
 }
 
-fn queue_baked_maps(h: &mut Harness<'_, TextureCraftApp>) {
+fn queue_baked_maps(h: &mut Harness<'_, GenTextureApp>) {
     h.state_mut().file_dialogs.set_override(Some(Box::new(|_| {
         Answer::Paths(["Ball_normal.png", "Ball_ao.png", "Ball_curvature.png"].into_iter().map(std::path::PathBuf::from).collect())
     })));
@@ -242,7 +242,7 @@ fn invoking_new_project_again_discards_the_open_forms_baked_maps() {
     queue_baked_maps(&mut h);
 
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.newProject");
     h.run_steps(3);
 
     assert!(h.state().ui.windows.new_project);
@@ -252,7 +252,7 @@ fn invoking_new_project_again_discards_the_open_forms_baked_maps() {
 
 #[test]
 fn the_supported_settings_reach_the_create_command() {
-    let mut form = texturecraft_ui_egui::state::NewProject::default();
+    let mut form = gentexture_ui_egui::state::NewProject::default();
 
     assert!(create_command(&form).is_none(), "no command without a mesh file");
 
@@ -303,10 +303,10 @@ fn ticking_uv_tiles_creates_a_uv_tile_project() {
         assert_eq!(app.session.doc.project.texture_sets[0].uv_tiles, expected_tiles, "UV tiles enabled: {enable_uv_tiles}, rebuild UVs: {rebuild_uvs}");
         assert_eq!(app.session.doc.project.texture_sets[0].resolution, 128);
         if rebuild_uvs {
-            let bytes = texturecraft_engine::formats::save_project_bytes(&app.session.project_file()).unwrap();
-            let reopened = texturecraft_engine::Session::from_project_bytes(&bytes).unwrap();
+            let bytes = gentexture_engine::formats::save_project_bytes(&app.session.project_file()).unwrap();
+            let reopened = gentexture_engine::Session::from_project_bytes(&bytes).unwrap();
             assert_eq!(reopened.source_mesh().uvs, app.session.source_mesh().uvs);
-            assert_eq!(reopened.doc.project.format_version, texturecraft_engine::core::project::REBUILT_MESH_UVS_VERSION);
+            assert_eq!(reopened.doc.project.format_version, gentexture_engine::core::project::REBUILT_MESH_UVS_VERSION);
         }
     }
 }
@@ -384,7 +384,7 @@ fn a_layout_that_closes_new_project_discards_selected_files() {
     ui.new_project.file = Some("reset.obj".into());
     ui.new_project.file_bytes = Some(bytes);
 
-    let mut open_layout = texturecraft_ui_egui::UiState::default();
+    let mut open_layout = gentexture_ui_egui::UiState::default();
     open_layout.windows.new_project = true;
     ui.adopt_layout(open_layout);
 
@@ -392,7 +392,7 @@ fn a_layout_that_closes_new_project_discards_selected_files() {
     assert!(buffer.upgrade().is_some());
     assert!(!ui.new_project.baked_maps.is_empty());
 
-    ui.adopt_layout(texturecraft_ui_egui::UiState::default());
+    ui.adopt_layout(gentexture_ui_egui::UiState::default());
 
     assert!(!ui.windows.new_project);
     assert!(buffer.upgrade().is_none());

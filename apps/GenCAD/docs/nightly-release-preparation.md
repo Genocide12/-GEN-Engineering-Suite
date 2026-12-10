@@ -98,7 +98,7 @@ those values in the same reviewed main change that `nightly-signer` is then adva
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
   `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match.
-- Ported from `storytold/photocraft#16594` (authored by `@skylartaylor`).
+- Ported from `storytold/genphoto#16594` (authored by `@skylartaylor`).
 
 ## Local regression checks
 

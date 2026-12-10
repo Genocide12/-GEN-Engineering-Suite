@@ -3,7 +3,7 @@
 `goldens` runs every case of every unit on solidcore and records each output: the case's
 status and a few measures of what solidcore produced (the line format is below). Nothing is
 committed. Pull requests and the merge queue do not run these workloads: the kernel's unit
-tests and the kernel rig are their gate. SolidCraft's `solidcore-nightly.yml` runs every unit once a night on main,
+tests and the kernel rig are their gate. GenSolid's `solidcore-nightly.yml` runs every unit once a night on main,
 with the truth and soundness checks, and compares the results with the night before's.
 
 ## The nightly results check
@@ -86,7 +86,7 @@ nice -n 10 cargo test -p goldens              # the harness's and the runners' o
 | `--report-dir D` / `--no-report` | where `--jobs` keeps each unit's wall time (`times.tsv`, default `reports/goldens/`), which orders the next run's queue / keep none |
 | `--digest-dir D` | Rust outputs as digests, no golden ([below](#digests-native-against-wasm32)) |
 | `--list` | registered units and their case counts |
-| `--ssi-corpus`, `--solidcraft-cases`, `--step-corpus` | correctness reports, not the gate ([below](#--ssi-corpus-exact-ground-truth-ssi-corpus)) |
+| `--ssi-corpus`, `--gensolid-cases`, `--step-corpus` | correctness reports, not the gate ([below](#--ssi-corpus-exact-ground-truth-ssi-corpus)) |
 
 Output: one line per unit,
 
@@ -370,20 +370,20 @@ for harness errors; verdicts never fail the run.
     SSI_ENGINE=solidcore-rust python3 -I corpus/ssi/scoring/score.py gsi 1e-6
   ```
 
-## `--solidcraft-cases`: SolidCraft regression cases
+## `--gensolid-cases`: GenSolid regression cases
 
 A correctness report, separate from the gate like `--ssi-corpus`: it never changes a
-unit's status and verdicts never fail the run. `fixtures/solidcraft/` holds one file per
-SolidCraft issue reproduced on SolidCraft's earlier kernel (the issue, the fixing PR if
+unit's status and verdicts never fail the run. `fixtures/gensolid/` holds one file per
+GenSolid issue reproduced on GenSolid's earlier kernel (the issue, the fixing PR if
 any, and the test or issue reproduction the cases come from). Omit `pr` for an unresolved
 issue; its report records `pr: null`. Each case is a list of `SM_API`-level steps
 and the values its `result` body must have, known in closed form, so the bugs stay
 fixed once the operations run end to end here. Geometry and tolerances are those of the
-SolidCraft PR's own test wherever it has one.
+GenSolid PR's own test wherever it has one.
 
 ```sh
-nice -n 10 cargo run -p goldens -- --solidcraft-cases                 # all cases (Rust only)
-nice -n 10 cargo run -p goldens -- --solidcraft-cases '3526-*'        # ids (<file stem>/<name>) matching a glob
+nice -n 10 cargo run -p goldens -- --gensolid-cases                 # all cases (Rust only)
+nice -n 10 cargo run -p goldens -- --gensolid-cases '3526-*'        # ids (<file stem>/<name>) matching a glob
 ```
 
 * **Steps** (`"op"`): `box`, `sphere`, `cylinder` (`axis`, default +Z), `rotate` (a copy of a
@@ -398,7 +398,7 @@ nice -n 10 cargo run -p goldens -- --solidcraft-cases '3526-*'        # ids (<fi
   the rolling ball of the constant-radius solver, the leg on each face for a right-angle edge
   between planes (`distance * cot(α/2)` for an interior angle `α`, varying along curved
   faces); one distance for all edges; `SmApiChamferFillet` is not used, it chamfers every
-  edge of a body), `offset_faces` (faces by a point on each, moved by the SolidCraft fork's
+  edge of a body), `offset_faces` (faces by a point on each, moved by the GenSolid fork's
   `SmOffsetFacesExecutive`, `solidcore::offset::offset_faces`, the tangent blends on them
   following), `sweep_face` (the prism of a body's face: the face through the point `face`,
   the one whose surface holds it and which classifies it inside or on an edge bordering
@@ -441,24 +441,24 @@ nice -n 10 cargo run -p goldens -- --solidcraft-cases '3526-*'        # ids (<fi
 * **Output.** One line per case, then
 
   ```
-  SOLIDCRAFT-CASES rust: PASS=… FAIL=… UNCHECKED=… ERROR=… DEFERRED=… (cases=…)
-  SOLIDCRAFT-CASES rust: blocked_by=<unit>(<cases>),…
+  GENSOLID-CASES rust: PASS=… FAIL=… UNCHECKED=… ERROR=… DEFERRED=… (cases=…)
+  GENSOLID-CASES rust: blocked_by=<unit>(<cases>),…
   ```
 
-  and `reports/solidcraft-cases.json` (`reports/solidcraft-cases_<glob>.json` for a
+  and `reports/gensolid-cases.json` (`reports/gensolid-cases_<glob>.json` for a
   glob): per case its source links, verdict, deferral, measured values and checks.
   With no matching cases, the report still contains an empty case list and zero
   verdict counts, replacing any earlier report at that path. `--no-report` writes nothing.
-* `cargo test -p goldens --lib solidcraft` checks that every case file loads, every
+* `cargo test -p goldens --lib gensolid` checks that every case file loads, every
   case runs to a verdict, and every deferral names a registered unit.
-* **Adding cases:** add a new `fixtures/solidcraft/<issue>-<slug>.json`. Files load in
+* **Adding cases:** add a new `fixtures/gensolid/<issue>-<slug>.json`. Files load in
   sorted order and nothing counts them, so no Rust file changes unless the case needs
   a new step kind.
 
-### Sheet flange corner overlap (SolidCraft #3170, PR #3472)
+### Sheet flange corner overlap (GenSolid #3170, PR #3472)
 
-`fixtures/solidcraft/3170-sheet-corner-overlap.json` ports
-`overlapping_corners_keep_surface_clearance_and_flat_material` from SolidCraft
+`fixtures/gensolid/3170-sheet-corner-overlap.json` ports
+`overlapping_corners_keep_surface_clearance_and_flat_material` from GenSolid
 PR #3472 (published revision `0420e385`). The 16 original combinations are signed
 90/72 degree bends, Partial/Full overlap (1/2 mm), and front/left covering choices.
 Each starts with a 120 x 90 mm XY base, thickness 2 mm, radius 1 mm, K factor 0.5,
@@ -485,8 +485,8 @@ already implements the sheet feature. Butt/standalone joins, per-corner expressi
 and UI behavior are outside this original 16-case port.
 
 ```sh
-nice -n 10 cargo test -p goldens --lib solidcraft
-nice -n 10 cargo run -p goldens -- --solidcraft-cases '3170-*' --no-report
+nice -n 10 cargo test -p goldens --lib gensolid
+nice -n 10 cargo run -p goldens -- --gensolid-cases '3170-*' --no-report
 ```
 
 This case builds on the whole-operation harness in solidcore PR #345; it does not

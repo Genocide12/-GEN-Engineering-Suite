@@ -160,7 +160,7 @@
     "method": "Ring by Pappus: the profile's first moment about the x axis, 40 (104^2 - 100^2)/2 + 8 (100 + 104 + 104)/3 = 17141.333333, times 10 degrees: 2991.727048. The round removes the material no ball r 2 inside it reaches: the balls' centres run on the spine z = 2, x = k - sqrt(y^2 + 4), k = 100 + 2 sqrt 2 (2 from the plane, on the offset cone); the round is extended along it and trimmed by the cylinders rho = 100 and 104. A point of the material is removed iff its foot on the plane z = 2 is past the spine (x < k - sqrt(y^2 + 4)), its foot on the offset cone lies below z = 2 (x > rho + k - 4 rho / z), and it is more than 2 from the spine; for each (y, z) that is an interval in x, whose length (its near end where the line meets the balls, min over t of x_c(t) - sqrt(4 - (y - t)^2 - (z - 2)^2), by golden section) is integrated over z in [0, 2] and y over 100 <= rho <= 104 by 8-point Gauss-Legendre (128 to 1024 z panels: converged to 1e-6): 4.7530592 (the straight-prism estimate (1 - pi/4) 2^2 4 sqrt 2 is 4.856; the cone's turn takes 0.103 off). The far end is 10 degrees away, beyond the round's reach. V = 2986.973989. Faces: the inner and outer cylinders, the cone, the plane x = 40, the start and end planes and the round = 7. Tolerance 1e-3 mm3 absolute: the quadrature's error is under 1e-5.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#20531"
+      "tangency-labs/gensolid#20531"
     ],
     "tolerance": {
       "abs_mm": 0.001
@@ -200,7 +200,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#20531"
+    "tangency-labs/gensolid#20531"
   ],
   "traced_ops": [
     "revolve",

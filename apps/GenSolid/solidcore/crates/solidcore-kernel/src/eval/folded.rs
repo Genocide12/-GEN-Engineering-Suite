@@ -3,7 +3,7 @@
 //! degree-7 Hermite pieces on the edge's own parameter, from the edge's exact derivatives
 //! ([`folded_pcurve`]); nothing is fitted.
 //!
-//! Origin: SolidCraft's `crates/kernel/src/sew.rs` (MIT OR Apache-2.0), moved here. It takes the
+//! Origin: GenSolid's `crates/kernel/src/sew.rs` (MIT OR Apache-2.0), moved here. It takes the
 //! kernel's evaluation types; the record's edges and faces are read by `solidcore-ops`'
 //! `pcurve::folded_pcurve`, which converts them.
 
@@ -20,7 +20,7 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_8, TAU};
 /// Most Hermite pieces of a folded pcurve.
 pub const FOLD_PIECES: usize = 1024;
 /// How close, against the edge's size, a folded pcurve lifts onto its edge: as close as the
-/// folded edge's own chain is to the fold (SolidCraft's sheet metal `BEND_CHAIN_TOL`).
+/// folded edge's own chain is to the fold (GenSolid's sheet metal `BEND_CHAIN_TOL`).
 pub const FOLD_TOL: f64 = 1e-7;
 
 /// The point and first three derivatives at `t` of a B-spline or NURBS curve (homogeneous

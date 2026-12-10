@@ -1,9 +1,9 @@
 ---
 title: FAQ
-description: Short answers about DesignCraft's price, platforms and file formats.
+description: Short answers about GenDesign's price, platforms and file formats.
 order: 40
 ---
 
-- [Is DesignCraft free?](is-it-free.md)
-- [Which systems does DesignCraft run on?](supported-systems.md)
-- [Can DesignCraft open InDesign files?](indesign-files.md)
+- [Is GenDesign free?](is-it-free.md)
+- [Which systems does GenDesign run on?](supported-systems.md)
+- [Can GenDesign open InDesign files?](indesign-files.md)

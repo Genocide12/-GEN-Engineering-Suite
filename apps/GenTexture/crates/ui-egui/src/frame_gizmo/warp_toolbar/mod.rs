@@ -15,11 +15,11 @@ pub use gizmo_space::GizmoSpace;
 pub(crate) use snap::to_step;
 pub use warp_toolbar_settings::WarpToolbarSettings;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::toolbar::icon_dropdown;
 use crate::widgets::{icon_button, icon_dropdown_button};
-use texturecraft_engine::core::Projection;
+use gentexture_engine::core::Projection;
 pub(crate) use warp_target::WarpTarget;
 use warp_toolbar_settings::{ANGLE_STEPS, GRID_STEPS, MANIPULATOR_SIZES};
 
@@ -41,7 +41,7 @@ const WARP_MODES: [&str; 5] = ["Transform warp", "Edit vertices", "Split both di
 const NEEDS_GRID: &str = "Needs the warp grid, which is not available yet";
 
 /// The warp controls of the top tool bar, left to right
-pub(crate) fn controls(app: &mut TextureCraftApp, ui: &mut Ui, target: WarpTarget) {
+pub(crate) fn controls(app: &mut GenTextureApp, ui: &mut Ui, target: WarpTarget) {
     let size = ui.spacing().interact_size.y;
 
     // The only tool there is, so it stays on
@@ -70,7 +70,7 @@ pub(crate) fn controls(app: &mut TextureCraftApp, ui: &mut Ui, target: WarpTarge
 }
 
 /// The settings popup of the transform tool: the gizmo's size and the steps its drags snap to
-fn manipulator_settings(app: &mut TextureCraftApp, ui: &mut Ui, size: f32) {
+fn manipulator_settings(app: &mut GenTextureApp, ui: &mut Ui, size: f32) {
     let popup_id = ui.make_persistent_id("warp_manipulator_settings");
     let open = egui::Popup::is_id_open(ui.ctx(), popup_id);
     let response = icon_dropdown_button(ui, ic::GEAR, tr("Manipulator settings"), open, size);
@@ -101,7 +101,7 @@ fn warp_mode(ui: &mut Ui) {
 }
 
 /// Object space or World space: the directions the move arrows follow
-fn gizmo_space(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn gizmo_space(app: &mut GenTextureApp, ui: &mut Ui) {
     let spaces = [(GizmoSpace::Object, ic::CUBE, "Object space"), (GizmoSpace::World, ic::GLOBE, "World space")];
     let current = app.ui.warp_toolbar.space;
     let (_, icon, label) = spaces.iter().find(|(space, ..)| *space == current).unwrap_or(&spaces[0]);
@@ -120,7 +120,7 @@ fn gizmo_space(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The reset list: the frame back around the mesh, or the corners back on the frame
-fn resets(app: &mut TextureCraftApp, ui: &mut Ui, target: &WarpTarget) {
+fn resets(app: &mut GenTextureApp, ui: &mut Ui, target: &WarpTarget) {
     let mut command = None;
     icon_dropdown(ui, "warp_reset", ic::ARROW_COUNTER_CLOCKWISE, tr("Reset"), |ui| {
         if menu_row(ui, tr("Reset warp transform"), false, None) {
@@ -157,21 +157,21 @@ mod tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
     use serde_json::json;
-    use texturecraft_engine::core::Projection;
-    use texturecraft_engine::geom::glam::{Vec2, Vec3};
+    use gentexture_engine::core::Projection;
+    use gentexture_engine::geom::glam::{Vec2, Vec3};
 
     use super::*;
     use crate::frame_gizmo::FrameGrab;
     use crate::frame_gizmo::tests::{drag, fill_app, gizmo, projection};
     use crate::projection_gizmo::Gizmo;
 
-    fn click_label(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+    fn click_label(harness: &mut Harness<'_, GenTextureApp>, label: &str) {
         harness.get_by_label(label).click();
         harness.run_steps(2);
     }
 
     /// The warp's frame and corners
-    fn warp_parts(harness: &Harness<'_, TextureCraftApp>, layer: texturecraft_engine::core::LayerId) -> (texturecraft_engine::core::Decal, [[f32; 2]; 4]) {
+    fn warp_parts(harness: &Harness<'_, GenTextureApp>, layer: gentexture_engine::core::LayerId) -> (gentexture_engine::core::Decal, [[f32; 2]; 4]) {
         let Projection::Warp { frame, corners, .. } = projection(harness, layer) else { panic!("a warp") };
         (frame, corners)
     }
@@ -251,12 +251,12 @@ mod tests {
     #[test]
     fn place_on_surface_keeps_a_warp_on_its_own_texture_set() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let mesh = texturecraft_engine::geom::primitives::material_ball();
-        let session = texturecraft_engine::Session::new_project("Warp placement", mesh, "builtin:material_ball", None, 128).unwrap();
+        let mesh = gentexture_engine::geom::primitives::material_ball();
+        let session = gentexture_engine::Session::new_project("Warp placement", mesh, "builtin:material_ball", None, 128).unwrap();
         let mut harness = Harness::builder()
             .with_size(vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| GenTextureApp::new(context, session));
         let layer = harness.state_mut().run("layer.add.fill", json!({})).unwrap()["layer"].as_u64().unwrap();
         harness.state_mut().run("layer.fill.projection", json!({"layer": layer, "projection": "warp"})).unwrap();
         harness.run_steps(2);
@@ -290,11 +290,11 @@ mod tests {
     fn world_space_arrows_ignore_the_frames_turn() {
         let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let (mut harness, layer) = fill_app("warp");
-        let turn = |harness: &mut Harness<'_, TextureCraftApp>| {
+        let turn = |harness: &mut Harness<'_, GenTextureApp>| {
             harness.state_mut().run("layer.decal.set", json!({"layer": layer.0, "rotation": 30}));
             harness.run_steps(2);
         };
-        let arrow = |harness: &Harness<'_, TextureCraftApp>| {
+        let arrow = |harness: &Harness<'_, GenTextureApp>| {
             let shown = gizmo(harness);
             (shown.arrows[0].unwrap() - shown.center).normalized()
         };

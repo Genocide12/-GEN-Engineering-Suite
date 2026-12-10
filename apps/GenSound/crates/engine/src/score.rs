@@ -6,8 +6,8 @@
 //! overlapping notes. A chord keeps at most [`MAX_PITCHES_PER_CHORD`] pitches.
 
 pub use craft_score::{Item, Measure, Part};
-use soundcraft_model::{ClipContent, Session, TrackId, TrackKind};
-use soundcraft_time::TICKS_PER_QUARTER;
+use gensound_model::{ClipContent, Session, TrackId, TrackKind};
+use gensound_time::TICKS_PER_QUARTER;
 
 /// Ticks per score unit (a sixteenth).
 const UNIT: i64 = TICKS_PER_QUARTER / 4;
@@ -269,7 +269,7 @@ fn fill(bars: &[(i64, i64, u32, u32)], notes: &[(i64, i64, u8)]) -> Vec<Measure>
 /// (step, alter, octave) spelled with sharps.
 fn shared_setup(setup: &ScoreSetup) -> craft_score::ScoreSetup {
     craft_score::ScoreSetup {
-        software: "SoundCraft".into(),
+        software: "GenSound".into(),
         title: setup.title.clone(),
         composer: setup.composer.clone(),
         bars_per_system: setup.bars_per_system,

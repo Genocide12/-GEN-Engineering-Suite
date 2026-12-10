@@ -9,16 +9,16 @@ use cad_geom::det::DetMath;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use cad_values::{Plane, Seg2, Vec2, Vec3};
-use solidcraft_doc::Mat;
-use solidcraft_doc::drawing::thread_lines::ThreadStroke;
-use solidcraft_geom::drawing_view::ViewFrame;
-use solidcraft_geom::paper::line::{LineGroup, LineKind};
-use solidcraft_geom::paper::{Dashes, Group, Item, MAX_RECORDS, ObjectKind};
-use solidcraft_geom::prelude::*;
-use solidcraft_geom::section::CurveAccuracy;
-use solidcraft_geom::{Aabb2, EPS, Similarity2};
-use solidcraft_kernel::PlanarPiece;
-use solidcraft_kernel::hlr::{self, Source, Visibility};
+use gensolid_doc::Mat;
+use gensolid_doc::drawing::thread_lines::ThreadStroke;
+use gensolid_geom::drawing_view::ViewFrame;
+use gensolid_geom::paper::line::{LineGroup, LineKind};
+use gensolid_geom::paper::{Dashes, Group, Item, MAX_RECORDS, ObjectKind};
+use gensolid_geom::prelude::*;
+use gensolid_geom::section::CurveAccuracy;
+use gensolid_geom::{Aabb2, EPS, Similarity2};
+use gensolid_kernel::PlanarPiece;
+use gensolid_kernel::hlr::{self, Source, Visibility};
 
 use super::ShownSet;
 use super::exact::{self, Fallback, PreparedBodies};
@@ -798,7 +798,7 @@ mod tests {
             Item::Fill { .. } | Item::Text(_) | Item::Picture(_) => None,
         });
         assert!(matches!(chord, Some(Seg2::Line { .. })), "{chord:?}");
-        let scene = solidcraft_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]);
+        let scene = gensolid_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]);
         assert!(scene.validate().is_ok());
     }
 
@@ -886,7 +886,7 @@ mod tests {
         ];
         assert_eq!(strokes, want);
         assert_eq!(paper_lines(&lines, 7, LineGroup::DEFAULT).1, [Some(1), Some(0), Some(0), Some(1), Some(0)], "each stroke's line, in paint order");
-        let scene = solidcraft_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]);
+        let scene = gensolid_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]);
         assert!(scene.validate().is_ok());
     }
 
@@ -927,7 +927,7 @@ mod tests {
     /// of a thread names a line, so a thread can't be picked.
     #[test]
     fn a_threads_lines_are_painted_thin_with_limit_lines_as_edges() {
-        use solidcraft_doc::drawing::thread_lines::ThreadPiece;
+        use gensolid_doc::drawing::thread_lines::ThreadPiece;
         let seg = Seg2::Line { a: Vec2::new(0.0, 0.0), b: Vec2::new(0.0, 12.0) };
         let one = |stroke, visibility| ThreadPiece { stroke, visibility, seg };
         let thread = |reference| ThreadLine {
@@ -961,7 +961,7 @@ mod tests {
     fn a_group_past_the_scenes_records_is_refused_by_its_check() {
         let one = |i: usize| piece(Visibility::Visible, vec![Seg2::Line { a: Vec2::new(i as f64 * 1e-3, 0.0), b: Vec2::new(i as f64 * 1e-3, 1.0) }]);
         let lines = lines_of((0..MAX_RECORDS).map(one).collect());
-        let scene = solidcraft_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![paper_group(&lines, 0, LineGroup::DEFAULT)]);
+        let scene = gensolid_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![paper_group(&lines, 0, LineGroup::DEFAULT)]);
         assert!(scene.validate().is_err());
     }
 
@@ -1033,7 +1033,7 @@ mod tests {
 
     /// `s`'s shown bodies drawn in the named `view` at 1:1, hidden lines too: from their exact curves
     /// as a view draws them, and every one from the mesh.
-    fn both_ways(s: &Session, view: solidcraft_geom::drawing_view::NamedView, tangent_edges: bool) -> (Lines, Lines) {
+    fn both_ways(s: &Session, view: gensolid_geom::drawing_view::NamedView, tangent_edges: bool) -> (Lines, Lines) {
         let (set, frame, request) = asked(s, view, tangent_edges);
         let exact = lines(s, &set, &frame, &request, &mut PreparedBodies::default(), "test").unwrap();
         let mesh = meshed(s, &set, &frame, &request, CHORD_MM, &|_| true, &mut PreparedBodies::default(), "test").unwrap();
@@ -1041,12 +1041,12 @@ mod tests {
     }
 
     /// `s`'s shown bodies, the named `view`'s frame at 1:1 and its request, hidden lines too.
-    fn asked(s: &Session, view: solidcraft_geom::drawing_view::NamedView, tangent_edges: bool) -> (ShownSet, ViewFrame, LineRequest) {
+    fn asked(s: &Session, view: gensolid_geom::drawing_view::NamedView, tangent_edges: bool) -> (ShownSet, ViewFrame, LineRequest) {
         let basis = view.basis();
         let set = crate::drawing_view::shown(s).unwrap();
         let extents = crate::drawing_view::measure(&set, &basis).unwrap();
         let shows = crate::drawing_view::shows(&set, &basis, &extents, 0.0);
-        let scale: solidcraft_geom::drawing_view::Scale = "1:1".parse().unwrap();
+        let scale: gensolid_geom::drawing_view::Scale = "1:1".parse().unwrap();
         let frame = crate::drawing_view::frame(basis, scale, &extents.model, Vec2::new(210.0, 148.5), "test").unwrap();
         let request = LineRequest { shows, hidden: true, reference_hidden: false, reference_hides_model: false, tangent_edges, chord_mm: CHORD_MM };
         (set, frame, request)
@@ -1059,7 +1059,7 @@ mod tests {
     fn a_view_past_the_exact_lines_budget_is_drawn_from_the_mesh() {
         let mut s = Session::default();
         run(&mut s, "solid.box", serde_json::json!({"length": 100, "width": 50, "height": 20, "body_name": "Block"}));
-        let (set, frame, request) = asked(&s, solidcraft_geom::drawing_view::NamedView::IsoFrontRight, false);
+        let (set, frame, request) = asked(&s, gensolid_geom::drawing_view::NamedView::IsoFrontRight, false);
         let budget = hlr::Options { max_tracks: 1, ..exact::options() };
         let refused = lines_with(&s, &set, &frame, &request, &budget, &mut PreparedBodies::default(), "test").unwrap();
         assert_eq!((refused.made.exact, refused.made.provenance()), (0, "mesh_projection"), "{:?}", refused.made);
@@ -1073,7 +1073,7 @@ mod tests {
     /// state prepares its own and lends nothing, so the first state's views still share.
     #[test]
     fn views_of_one_shown_set_share_their_prepared_bodies() {
-        use solidcraft_geom::drawing_view::NamedView::{Front, IsoFrontRight};
+        use gensolid_geom::drawing_view::NamedView::{Front, IsoFrontRight};
         let block = || {
             let mut s = Session::default();
             run(&mut s, "solid.box", serde_json::json!({"length": 100, "width": 50, "height": 20, "body_name": "Block"}));
@@ -1101,7 +1101,7 @@ mod tests {
     #[test]
     fn a_view_without_a_parts_first_copy_prepares_the_next() {
         let (s, _) = crate::drawing_scene::tests::two_cubes();
-        let (both, frame, request) = asked(&s, solidcraft_geom::drawing_view::NamedView::Front, false);
+        let (both, frame, request) = asked(&s, gensolid_geom::drawing_view::NamedView::Front, false);
         let second = ShownSet {
             state: both.state.clone(),
             bodies: both.bodies[1..].to_vec(),
@@ -1149,7 +1149,7 @@ mod tests {
     #[test]
     fn exact_lines_draw_the_edges_the_mesh_draws() {
         use serde_json::json;
-        use solidcraft_geom::drawing_view::NamedView::{IsoFrontRight, Top};
+        use gensolid_geom::drawing_view::NamedView::{IsoFrontRight, Top};
         let mut block = Session::default();
         run(&mut block, "solid.box", json!({"length": 100, "width": 50, "height": 20, "body_name": "Block"}));
         let mut plate = Session::default();
@@ -1240,7 +1240,7 @@ mod tests {
                     let path = vec![Seg2::Line { a: Vec2::ZERO, b: Vec2::new(100.0, 0.0) }];
                     let stroke = Item::Stroke { path, closed: false, width_mm: LineKind::Thin.width_mm(group), pattern: Some(dashes) };
                     let group = Group { object: 1, kind: ObjectKind::View, items: vec![stroke] };
-                    solidcraft_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]).validate().unwrap_or_else(|e| panic!("{case}: {e}"));
+                    gensolid_geom::paper::Scene::new(Vec2::new(420.0, 297.0), vec![group]).validate().unwrap_or_else(|e| panic!("{case}: {e}"));
                 }
             }
         }

@@ -1,4 +1,4 @@
-use photocraft_doc::ColorIndicates;
+use genphoto_doc::ColorIndicates;
 use serde_json::json;
 
 use crate::Session;

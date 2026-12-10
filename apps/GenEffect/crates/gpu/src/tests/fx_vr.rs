@@ -5,9 +5,9 @@
 //! neighbouring face / side for directions within f32 rounding of the edge (the CPU decides in
 //! f64), so up to 0.5 % of the pixels of those cases may differ.
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::BitDepth;
-use effectcraft_time::Tick;
+use geneffect_keyframe::Value;
+use geneffect_project::BitDepth;
+use geneffect_time::Tick;
 
 use crate::tests::{Scene, c, check, compare_at, diff, gpu, n, opts, pattern, set};
 
@@ -22,21 +22,21 @@ fn on() -> Value {
 /// The effect alone on a buffer (`allow` = fraction of pixels allowed over 1e-3).
 fn direct(id: &str, vals: &[(&str, Value)], allow: f64) {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find(id).unwrap();
+    let spec = geneffect_effects::find(id).unwrap();
     let size = [96.0, 48.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
     for (k, v) in vals {
         params.values.insert(k.to_string(), v.clone());
     }
     for adjustment in [false, true] {
         for scale in [1.0, 0.5] {
             let img = pattern(7, (size[0] * scale) as u32, (size[1] * scale) as u32);
-            let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale };
-            let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.4, layer_size: size, seed: 11, adjustment, env: Default::default() };
+            let buf = geneffect_effects::Buf { img, offset: [0.0, 0.0], scale };
+            let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.4, layer_size: size, seed: 11, adjustment, env: Default::default() };
             let cpu = (spec.render)(&ctx(), buf.clone());
             let out =
-                effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+                geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
             assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale), "{id}: geometry");
             let d = diff(&cpu.img, &out.img, 1e-3);
             assert!(
@@ -130,23 +130,23 @@ fn converter() {
 #[test]
 fn narrow_fulldome_keeps_small_angles_near_the_center() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.vr.converter").unwrap();
+    let spec = geneffect_effects::find("ec.vr.converter").unwrap();
     let size = [1024.0, 1024.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
     for (key, value) in [("sourceProjection", e(8)), ("targetProjection", e(8)), ("sourceFullDomeFov", n(1.0)), ("targetFullDomeFov", n(2.0))] {
         params.values.insert(key.into(), value);
     }
-    let mut img = effectcraft_raster::Image::filled(1024, 1024, [0.0, 0.0, 0.0, 1.0]);
+    let mut img = geneffect_raster::Image::filled(1024, 1024, [0.0, 0.0, 0.0, 1.0]);
     for y in 509..517 {
         for x in 520..527 {
             img.set(x, y, [1.0, 0.0, 0.0, 1.0]);
         }
     }
-    let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
-    let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 11, adjustment: false, env: Default::default() };
+    let buf = geneffect_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
+    let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 11, adjustment: false, env: Default::default() };
     let expected = (spec.render)(&ctx(), buf.clone()).img.get(517, 512);
-    let rendered = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).unwrap();
+    let rendered = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &buf, None).unwrap();
     let actual = rendered.img.get(517, 512);
     assert!(expected[0] > 0.9, "the CPU reaches the bright patch beyond the center");
     assert!((actual[0] - expected[0]).abs() < 1e-3, "GPU {actual:?}, CPU {expected:?}");

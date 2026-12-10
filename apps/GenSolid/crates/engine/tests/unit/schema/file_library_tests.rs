@@ -1,5 +1,5 @@
 use serde_json::Value;
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{FileTransferParams, FileTransferResult, FileTrashParams, FileTrashResult};
 use crate::Session;
@@ -22,7 +22,7 @@ fn schemas_and_the_key_check_agree() {
 #[test]
 fn paths_are_read_as_the_handler_reads_them() {
     let transfer = |p: Value| serde_json::from_value::<FileTransferParams>(p);
-    assert!(transfer(json!({"path": "Part.sc", "destination": "Folder/Copy.solidcraft"})).is_ok());
+    assert!(transfer(json!({"path": "Part.sc", "destination": "Folder/Copy.gensolid"})).is_ok());
     assert!(transfer(json!({"path": "x".repeat(4095), "destination": "Copy.sc"})).is_ok(), "4095 bytes is under the limit");
     for bad in [json!(""), json!("   "), json!(5), json!(null), json!([]), json!("Part\0.sc"), json!("x".repeat(4096))] {
         assert!(transfer(json!({"path": bad.clone(), "destination": "Copy.sc"})).is_err(), "{bad} as `path`");
@@ -126,7 +126,7 @@ fn strict_keeps_todays_errors() {
 
 /// A fresh folder for one test's files.
 fn folder(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("solidcraft-library-schemas-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-library-schemas-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     dir
@@ -135,7 +135,7 @@ fn folder(tag: &str) -> std::path::PathBuf {
 /// A saved design file in `dir`, as small as one can be, by its path.
 fn saved(dir: &std::path::Path, name: &str) -> String {
     let path = dir.join(name);
-    let bytes = solidcraft_io::write_design(&solidcraft_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
+    let bytes = gensolid_io::write_design(&gensolid_doc::Document::new(name)).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(&path, bytes).unwrap_or_else(|e| panic!("{e}"));
     path.to_string_lossy().into_owned()
 }

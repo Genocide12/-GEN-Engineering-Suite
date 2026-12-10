@@ -1,4 +1,4 @@
-//! The Forms editor's maths the router answers, as `solidcraft_kernel::form_maths`: directions
+//! The Forms editor's maths the router answers, as `gensolid_kernel::form_maths`: directions
 //! and components along them ([`segment_direction`], [`component_along`]), the roundoff check of a
 //! continued subdivision control ([`continued_control_within_roundoff`]), a preview's vertex
 //! normals ([`vertex_normals`]), the point transforms ([`numeric`], [`translate`], [`rotate`],
@@ -16,15 +16,15 @@
 
 use std::fmt;
 
-use solidcraft_kernel_api::OpKind;
-use solidcraft_kernel_api::affine::Matrix;
-use solidcraft_kernel_api::record::Vec3;
+use gensolid_kernel_api::OpKind;
+use gensolid_kernel_api::affine::Matrix;
+use gensolid_kernel_api::record::Vec3;
 
 #[cfg(not(feature = "solidcore"))]
 use crate::stub::{NO_KERNEL, unanswered};
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::services;
+use gensolid_kernel_solidcore::services;
 
 /// A Forms call refused, in the kernel's words.
 #[derive(Clone, Debug, PartialEq, Eq)]

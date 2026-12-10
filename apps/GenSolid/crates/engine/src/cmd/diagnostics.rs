@@ -1,6 +1,6 @@
 //! Crash reports, for agents and people (see `crate::crash` and docs/crash-reports.md): list
 //! them, read one, delete them. They live on this computer and are never sent anywhere. And the
-//! profiler (`solidcraft_profile`, docs/perf.md): where the time goes, SMLib's calls to commands.
+//! profiler (`gensolid_profile`, docs/perf.md): where the time goes, SMLib's calls to commands.
 
 use serde_json::Value;
 
@@ -27,14 +27,14 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&REPORT_CONTRACT)
         .output(output_schema_for::<ReportIssueReply>)
         .params(
-            "title: string; description?: string; type?: bug | feature | question; app?: slug (default solidcraft); system?, repro?, \
+            "title: string; description?: string; type?: bug | feature | question; app?: slug (default gensolid); system?, repro?, \
              log?, screenshot?: bool (default true); design?, crash?: bool (default false). Files a problem report on \
-             tickets.solidcraft.io for the person: the app gathers what the report dialog would, sends it as a draft and opens it \
+             tickets.gensolid.io for the person: the app gathers what the report dialog would, sends it as a draft and opens it \
              in their browser to review and file. Ask the person first. design and crash are never sent on an agent's word: \
              the design goes when the person left the report dialog's model box ticked (their saved choice; design omitted \
              follows it, design: false leaves it out); otherwise asking for it, or for crash, shows the report dialog for the \
              person to tick them. Returns {report, status, message?, url?, ticket?, \
-             dropped?}; follow it with diagnostics.report_issue_status. Needs the SolidCraft app (not headless)",
+             dropped?}; follow it with diagnostics.report_issue_status. Needs the GenSolid app (not headless)",
         ),
     CommandSpec::new("diagnostics.report_issue_status", "Report Status", crate::checked!("diagnostics.report_issue_status", report_issue_status))
         .icon("bug_report")
@@ -55,7 +55,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .params(
             "limit?: number (default 20). Lists this computer's crash reports, newest first: {dir, reports: [{id, kind, time, message, \
              command, count, version, path, replayable}]}. kind: command_panic | panic | kernel_panic_recovered | unclean_exit | device_lost | device_lost_recovered (a lost graphics device replaced in the same session, with its renderer). \
-             Read one with diagnostics.crash_report; reproduce it with `solidcraft-cli crashes replay <id>`",
+             Read one with diagnostics.crash_report; reproduce it with `gensolid-cli crashes replay <id>`",
         ),
     CommandSpec::new("diagnostics.crash_report", "Crash Report", crate::checked!("diagnostics.crash_report", read))
         .any_part()
@@ -66,7 +66,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .params(
             "id: report id. The whole report: message, location, backtrace, app version and commit, system, the command that \
              crashed and the recent ones, notes, and design_path / replay_path when the crash can be replayed \
-             (`solidcraft-cli run <replay_path> --in <design_path>`)",
+             (`gensolid-cli run <replay_path> --in <design_path>`)",
         ),
     CommandSpec::new("diagnostics.crash_reports.clear", "Delete Crash Reports", crate::checked!("diagnostics.crash_reports.clear", clear))
         .any_part()
@@ -88,7 +88,7 @@ pub static COMMANDS: &[CommandSpec] = &[
              self_ms, share}], rows: [{category, name, count, total_ms, self_ms, max_ms}], rows_total, trace?}, the rows the most \
              self time first. Categories: solidcore (the kernel's calls), kernel, feature (one per feature \
              computed, by its type), doc, command, import (STEP/IGES stages), io. Self time is a span's time less the spans \
-             inside it; total counts its outermost run only. Recording also starts with SOLIDCRAFT_PROFILE=1, the CLI's \
+             inside it; total counts its outermost run only. Recording also starts with GENSOLID_PROFILE=1, the CLI's \
              --profile and the app's preference; off, it costs nothing measurable. Read-only",
         ),
     CommandSpec::new("diagnostics.validation", "Validation", crate::checked!("diagnostics.validation", validation))
@@ -116,7 +116,7 @@ pub static COMMANDS: &[CommandSpec] = &[
             "mode: panic | kernel | worker | worker_raw | abort. Checks that crash reports work: panic = an internal error in this \
              command (caught; the design is unchanged), kernel = one inside the geometry kernel (caught), worker / worker_raw = \
              one on a Rayon worker, caught inside / outside the kernel's guard, abort = the app ends at once (reported at the \
-             next start). Only when the SOLIDCRAFT_CRASH_TEST environment variable is set",
+             next start). Only when the GENSOLID_CRASH_TEST environment variable is set",
         ),
 ];
 
@@ -155,11 +155,11 @@ fn clear(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn crash_test_enabled(_: &Session) -> std::result::Result<(), String> {
-    if solidcraft_geom::env::var_os("CRASH_TEST").is_some() { Ok(()) } else { Err("set SOLIDCRAFT_CRASH_TEST to use the crash test".into()) }
+    if gensolid_geom::env::var_os("CRASH_TEST").is_some() { Ok(()) } else { Err("set GENSOLID_CRASH_TEST to use the crash test".into()) }
 }
 
 /// `diagnostics.crash_test`: the one deliberate panic. It proves the crash reports work, and runs
-/// only when asked for with SOLIDCRAFT_CRASH_TEST. `mode` picks where the internal error happens
+/// only when asked for with GENSOLID_CRASH_TEST. `mode` picks where the internal error happens
 /// ([`CrashTestMode`](crate::schema::diagnostics::CrashTestMode)); every mode but `abort` ends
 /// in a caught error.
 #[allow(clippy::panic)]
@@ -168,15 +168,15 @@ fn crash_test(_: &mut Session, p: &Value) -> Result<Value> {
     match str_(p, "mode") {
         Some("panic") => std::panic::panic_any(String::from("crash test: an internal error in a command")),
         Some("kernel") => {
-            solidcraft_kernel::crash_test()?;
+            gensolid_kernel::crash_test()?;
             Err(EngineError::Other("crash test: the kernel error was not caught".into()))
         }
         Some("worker") => {
-            solidcraft_kernel::crash_test_worker_panic("an internal error in the kernel on a worker")?;
+            gensolid_kernel::crash_test_worker_panic("an internal error in the kernel on a worker")?;
             Err(EngineError::Other("crash test: the kernel error was not caught".into()))
         }
         Some("worker_raw") => {
-            solidcraft_kernel::crash_test_worker_panic_raw("a worker panic in a command")?;
+            gensolid_kernel::crash_test_worker_panic_raw("a worker panic in a command")?;
             Err(EngineError::Other("crash test: the worker panic was not resumed".into()))
         }
         Some("abort") => std::process::abort(),
@@ -194,7 +194,7 @@ fn validation(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(v) => Some(
             v.as_str()
-                .and_then(solidcraft_kernel::Validation::parse)
+                .and_then(gensolid_kernel::Validation::parse)
                 .ok_or_else(|| bad(cmd, format!("`mode` {}", crate::schema::diagnostics::VALIDATION_MODES)))?,
         ),
     };
@@ -212,9 +212,9 @@ fn validation(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Proves the faces every body of the design was built with Certify Geometry off
-/// ([`solidcraft_kernel::Body::prove`]), as a check of the bodies asks first.
+/// ([`gensolid_kernel::Body::prove`]), as a check of the bodies asks first.
 fn prove_bodies(s: &Session, cmd: &str) -> Result<crate::schema::diagnostics::FacesProved> {
-    use solidcraft_kernel::rigor::Certainty;
+    use gensolid_kernel::rigor::Certainty;
     let mut out = crate::schema::diagnostics::FacesProved::default();
     for b in &s.model.state().bodies {
         if b.body.unchecked_faces().is_empty() {
@@ -252,20 +252,20 @@ fn profile(_: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(_) => Some(str_(p, "trace").filter(|t| !t.trim().is_empty() && t.len() < 4096).ok_or_else(|| bad(cmd, "`trace` must be a file path"))?),
     };
-    let report = solidcraft_profile::report();
+    let report = gensolid_profile::report();
     let mut out = crate::schema::diagnostics::ProfileReport::new(&report, top);
     if let Some(path) = trace {
         let mut bytes = Vec::new();
-        solidcraft_profile::write_chrome_trace(&mut bytes).map_err(|e| bad(cmd, format!("trace: {e}")))?;
-        solidcraft_io::vfs::write(path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+        gensolid_profile::write_chrome_trace(&mut bytes).map_err(|e| bad(cmd, format!("trace: {e}")))?;
+        gensolid_io::vfs::write(path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
         out.trace = Some(path.to_string());
     }
     if reset == Some(true) {
-        solidcraft_profile::reset();
+        gensolid_profile::reset();
     }
     if let Some(on) = enabled {
-        solidcraft_profile::set_enabled(on);
-        out.enabled = solidcraft_profile::enabled();
+        gensolid_profile::set_enabled(on);
+        out.enabled = gensolid_profile::enabled();
     }
     serde_json::to_value(out).map_err(|e| EngineError::Other(format!("{cmd}: {e}")))
 }
@@ -282,7 +282,7 @@ fn report_issue(s: &mut Session, p: &Value) -> Result<Value> {
     if !crate::report_issue::host_attached() {
         return Err(bad(
             cmd,
-            "not supported yet: reports are filed from the SolidCraft app; connect to it (solidcraft-cli mcp --connect) instead of a headless session",
+            "not supported yet: reports are filed from the GenSolid app; connect to it (gensolid-cli mcp --connect) instead of a headless session",
         ));
     }
     let id = crate::report_issue::submit(s.uid, p.clone());
@@ -291,7 +291,7 @@ fn report_issue(s: &mut Session, p: &Value) -> Result<Value> {
         ReportIssueReply {
             report: id,
             status: "pending".into(),
-            message: Some("SolidCraft is gathering the report; call diagnostics.report_issue_status for where it is.".into()),
+            message: Some("GenSolid is gathering the report; call diagnostics.report_issue_status for where it is.".into()),
             url: None,
             ticket: None,
             dropped: Vec::new(),

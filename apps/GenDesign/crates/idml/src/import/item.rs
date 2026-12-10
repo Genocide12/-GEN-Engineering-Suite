@@ -78,7 +78,7 @@ impl<'r> Importer<'r> {
                     .cloned()
                     .unwrap_or_else(|| names::style_name_in(OBJECT_BUILTINS, &unescape_id(r.trim_start_matches("ObjectStyle/"))))
             })
-            .unwrap_or_else(|| designcraft_doc::NO_OBJECT_STYLE.into());
+            .unwrap_or_else(|| gendesign_doc::NO_OBJECT_STYLE.into());
         // Fill and stroke.
         if tag != "Group" {
             let style_chain = self.object_style_chain(e);
@@ -172,13 +172,13 @@ impl<'r> Importer<'r> {
             let story_self = tp.parent_story().unwrap_or("n").to_string();
             if let Some(story) = self.story_ids.get(&story_self).copied() {
                 let options = TextFrameOptions {
-                    path: Some(designcraft_doc::PathType {
+                    path: Some(gendesign_doc::PathType {
                         start: tp.start_bracket().unwrap_or(0.0).max(0.0),
                         // At (or past) the path's length it is the path's end: no end bracket.
                         end: tp
                             .end_bracket()
                             .filter(|e| e.is_finite() && *e >= 0.0)
-                            .filter(|e| *e < designcraft_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length() - 0.01),
+                            .filter(|e| *e < gendesign_geom::warp::PathWarp::new(&it.path.to_bezpath(), false).length() - 0.01),
                         flip: tp.flipped(),
                         align: names::path_align_in(tp.alignment().unwrap_or("")),
                     }),
@@ -206,7 +206,7 @@ impl<'r> Importer<'r> {
             // for points off the axis, so its axis is compensated; a radial vector is a centre
             // and a radius point, so both just move back.
             let linear = |name: &str| {
-                designcraft_color::swatch::resolve_gradient(&self.swatches, name).is_some_and(|g| g.kind == designcraft_color::GradientKind::Linear)
+                gendesign_color::swatch::resolve_gradient(&self.swatches, name).is_some_and(|g| g.kind == gendesign_color::GradientKind::Linear)
             };
             if let Some(v) = it.fill.gradient_vector {
                 it.fill.gradient_vector = Some(unslant_gradient_vector(v, back, linear(&it.fill.swatch)));
@@ -221,7 +221,7 @@ impl<'r> Importer<'r> {
     /// Alt text and decoration from an `ObjectExportOption`, as InDesign writes them. Typed-in
     /// alt text (`SourceCustom`) is read; a decorative image (`SourceDecorativeImage`, or an
     /// artifact in tagged PDF) is an artifact with none. InDesign works out alt text from an image's
-    /// XMP metadata when it exports, which DesignCraft doesn't: such an item gets none, and a
+    /// XMP metadata when it exports, which GenDesign doesn't: such an item gets none, and a
     /// warning says so. `SourceXMLStructure`, InDesign's default, is no alt text of its own.
     fn object_export_option(&mut self, x: &El, it: &mut Item, who: &str) {
         let source = x.get("AltTextSourceType").unwrap_or_default();
@@ -270,14 +270,14 @@ impl<'r> Importer<'r> {
                 if let Some(g) = self.with_style(e, "BaselineFrameGridOption") {
                     let grid = craft_idml::model::BaselineFrameGridOption::from_el(&crate::xml::to_craft(&g));
                     if grid.use_custom {
-                        options.baseline_grid = Some(designcraft_doc::FrameBaselineGrid {
+                        options.baseline_grid = Some(gendesign_doc::FrameBaselineGrid {
                             start: grid.start,
                             increment: grid.increment,
                             relative_to: match grid.relative_to {
-                                craft_idml::model::BaselineFrameGridRelative::TopMargin => designcraft_doc::FrameGridRelative::TopMargin,
-                                craft_idml::model::BaselineFrameGridRelative::TopOfFrame => designcraft_doc::FrameGridRelative::TopOfFrame,
-                                craft_idml::model::BaselineFrameGridRelative::TopInset => designcraft_doc::FrameGridRelative::TopInset,
-                                craft_idml::model::BaselineFrameGridRelative::TopOfPage => designcraft_doc::FrameGridRelative::TopOfPage,
+                                craft_idml::model::BaselineFrameGridRelative::TopMargin => gendesign_doc::FrameGridRelative::TopMargin,
+                                craft_idml::model::BaselineFrameGridRelative::TopOfFrame => gendesign_doc::FrameGridRelative::TopOfFrame,
+                                craft_idml::model::BaselineFrameGridRelative::TopInset => gendesign_doc::FrameGridRelative::TopInset,
+                                craft_idml::model::BaselineFrameGridRelative::TopOfPage => gendesign_doc::FrameGridRelative::TopOfPage,
                             },
                         });
                     }
@@ -318,9 +318,9 @@ impl<'r> Importer<'r> {
                         gr.fit_align = fitting.alignment.as_deref().map_or(4, names::anchor_in);
                         if fitting.auto_fit {
                             gr.auto_fit =
-                                fitting.fitting_on_empty_frame.as_deref().map_or(designcraft_doc::Fitting::FillProportionally, names::fitting_in);
-                            if gr.auto_fit == designcraft_doc::Fitting::None {
-                                gr.auto_fit = designcraft_doc::Fitting::FillProportionally;
+                                fitting.fitting_on_empty_frame.as_deref().map_or(gendesign_doc::Fitting::FillProportionally, names::fitting_in);
+                            if gr.auto_fit == gendesign_doc::Fitting::None {
+                                gr.auto_fit = gendesign_doc::Fitting::FillProportionally;
                             }
                         }
                     }
@@ -357,13 +357,13 @@ impl<'r> Importer<'r> {
     }
 
     fn graphic(&mut self, g: &El, model: &craft_idml::model::Graphic) -> Content {
-        let layer_options = model.layer_options().map(|options| designcraft_doc::GraphicLayerOptions {
+        let layer_options = model.layer_options().map(|options| gendesign_doc::GraphicLayerOptions {
             attributes: options.attributes.into_iter().collect(),
             layers: options.layers.into_iter().map(IntoIterator::into_iter).map(Iterator::collect).collect(),
             parents: options.parents,
         });
-        if layer_options.as_ref().is_some_and(designcraft_doc::GraphicLayerOptions::has_visibility_overrides) {
-            self.warnings.push(format!("graphic {}: {}", model.self_id().unwrap_or("(unnamed)"), designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING));
+        if layer_options.as_ref().is_some_and(gendesign_doc::GraphicLayerOptions::has_visibility_overrides) {
+            self.warnings.push(format!("graphic {}: {}", model.self_id().unwrap_or("(unnamed)"), gendesign_doc::GRAPHIC_LAYER_RENDERING_WARNING));
         }
         let gxf = Affine::new(model.item_transform());
         let [l, t, r, b] = model.bounds();
@@ -374,7 +374,7 @@ impl<'r> Importer<'r> {
         let clip = clipping_path(g, Affine::translate((-l, -t)));
         let uri = model.link().and_then(|link| link.uri()).map(uri_to_path);
         let graphic = |asset, size| {
-            Content::Graphic(designcraft_doc::Graphic {
+            Content::Graphic(gendesign_doc::Graphic {
                 layer_options: layer_options.clone(),
                 asset,
                 size,
@@ -392,9 +392,9 @@ impl<'r> Importer<'r> {
         let mut data = model.contents().unwrap_or_default();
         // An embedded WMF (a screenshot pasted from the Windows clipboard) is drawn as the bitmap
         // it holds: nothing else reads WMF.
-        if designcraft_images::is_wmf(&data) {
+        if gendesign_images::is_wmf(&data) {
             let id = model.self_id().unwrap_or("(unnamed)");
-            match designcraft_images::wmf_bitmap(&data) {
+            match gendesign_images::wmf_bitmap(&data) {
                 Some(bitmap) => {
                     if bitmap.partial {
                         self.warnings.push(format!("graphic {id}: only one bitmap of the embedded WMF is shown; the rest of its drawing is dropped"));
@@ -408,10 +408,10 @@ impl<'r> Importer<'r> {
         let page = pdf_attribute.as_ref().map(craft_idml::model::PdfAttribute::page_index).unwrap_or(0);
         // Where the box sits on the page needs the PDF parsed: the engine finds it after import.
         let pdf_crop =
-            pdf_attribute.as_ref().and_then(craft_idml::model::PdfAttribute::crop).map_or(designcraft_doc::PdfCrop::Crop, names::pdf_crop_in);
+            pdf_attribute.as_ref().and_then(craft_idml::model::PdfAttribute::crop).map_or(gendesign_doc::PdfCrop::Crop, names::pdf_crop_in);
         // A Bounding Box crop's `GraphicBounds` are the box InDesign measured, in the page's user
         // space: drawing takes them for the box when they still fit the file.
-        let content_crop = matches!(pdf_crop, designcraft_doc::PdfCrop::ContentVisible | designcraft_doc::PdfCrop::ContentAll);
+        let content_crop = matches!(pdf_crop, gendesign_doc::PdfCrop::ContentVisible | gendesign_doc::PdfCrop::ContentAll);
         let pdf_recorded_box = Some([l, t, r, b]).filter(|v| content_crop && v.iter().all(|x| x.is_finite()) && r > l && b > t);
         let mut read_from = None;
         if data.is_empty()
@@ -437,7 +437,7 @@ impl<'r> Importer<'r> {
         // file can't be read; the engine makes one from the bytes when there is none.
         let proxy = read_from.as_ref().and(stored_preview).and_then(|p| {
             let (mime, px) = sniff_image(p);
-            Some(designcraft_doc::Proxy { mime: mime?.to_string(), pixels: px?, data: designcraft_doc::AssetData::embedded(Arc::clone(p)) })
+            Some(gendesign_doc::Proxy { mime: mime?.to_string(), pixels: px?, data: gendesign_doc::AssetData::embedded(Arc::clone(p)) })
         });
         // InDesign draws a viewBox-only SVG at one unit to the point: its GraphicBounds are the
         // art's bounds, which can overhang the viewBox, so they must not size the viewBox.
@@ -460,7 +460,7 @@ impl<'r> Importer<'r> {
                 name,
                 mime,
                 link: link_path,
-                data: designcraft_doc::AssetData::embedded(preview.cloned().unwrap_or_else(|| Arc::new(data))),
+                data: gendesign_doc::AssetData::embedded(preview.cloned().unwrap_or_else(|| Arc::new(data))),
                 pixels,
                 pdf_crop,
                 pdf_recorded_box,
@@ -478,8 +478,8 @@ impl<'r> Importer<'r> {
 /// A graphic's `ClippingPathSettings` with its saved geometry, moved into graphic space by
 /// `to_graphic`. `None` for type None, an unknown type, or no geometry (the outline is never
 /// traced here).
-fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<designcraft_doc::ClippingPath>> {
-    let settings = craft_idml::model::ClippingPathValues::from_graphic(&crate::xml::to_craft(g), designcraft_doc::MAX_CLIP_ANCHORS)?;
+fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<gendesign_doc::ClippingPath>> {
+    let settings = craft_idml::model::ClippingPathValues::from_graphic(&crate::xml::to_craft(g), gendesign_doc::MAX_CLIP_ANCHORS)?;
     let kind = names::clipping_kind_in(settings.clipping_type.as_deref().unwrap_or("None"))?;
     let mut path = path_from_model(settings.geometry);
     path.subpaths.retain(|sp| sp.anchors.len() > 1 && sp.anchors.iter().all(|a| a.p.is_finite() && a.h_in.is_finite() && a.h_out.is_finite()));
@@ -487,7 +487,7 @@ fn clipping_path(g: &El, to_graphic: Affine) -> Option<Arc<designcraft_doc::Clip
         return None;
     }
     path.transform(to_graphic);
-    let mut c = designcraft_doc::ClippingPath::new(kind, path);
+    let mut c = gendesign_doc::ClippingPath::new(kind, path);
     c.invert = settings.invert.unwrap_or(false);
     c.include_inside_edges = settings.include_inside_edges.unwrap_or(false);
     c.restrict_to_frame = settings.restrict_to_frame.unwrap_or(false);

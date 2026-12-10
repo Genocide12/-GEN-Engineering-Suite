@@ -1,6 +1,6 @@
 //! Linked measurements, history, portable artwork and hostile command input.
 use serde_json::{Value, json};
-use vectorcraft_engine::{
+use genvector_engine::{
     Session, ViewInfo,
     doc::{Document, NodeId, NodeKind},
     tools::{Mods, PointerEvent, PointerKind, ToolKey},
@@ -30,7 +30,7 @@ fn text(s: &Session, id: u64) -> String {
     let n = s.doc().unwrap().doc.node(NodeId(id)).unwrap();
     n.children().unwrap().iter().find_map(|n| if let NodeKind::Text(t) = &n.kind { Some(t.plain_text()) } else { None }).unwrap()
 }
-fn recipe(s: &Session, id: u64) -> vectorcraft_doc::dimension::Dimension {
+fn recipe(s: &Session, id: u64) -> genvector_doc::dimension::Dimension {
     (**s.doc().unwrap().doc.node(NodeId(id)).unwrap().extras().dimension.as_ref().unwrap()).clone()
 }
 fn ev(s: &mut Session, kind: PointerKind, x: f64, y: f64) {
@@ -97,7 +97,7 @@ fn apply_to_all_restyles_every_dimension_in_one_undo_step() {
 
 #[test]
 fn each_arrow_style_draws_its_stroke_arrowhead_at_both_ends() {
-    use vectorcraft_doc::Arrowhead;
+    use genvector_doc::Arrowhead;
     let mut s = session();
     for (style, head) in
         [("filled", Some(Arrowhead::Triangle)), ("open", Some(Arrowhead::TriangleOpen)), ("tick", Some(Arrowhead::Slash)), ("none", None)]
@@ -125,7 +125,7 @@ fn each_arrow_style_draws_its_stroke_arrowhead_at_both_ends() {
 /// overlong name are refused.
 #[test]
 fn every_stroke_arrowhead_draws_as_a_dimension_arrowhead() {
-    use vectorcraft_doc::{Arrowhead, dimension::ArrowStyle};
+    use genvector_doc::{Arrowhead, dimension::ArrowStyle};
     let ends = |s: &Session, id: u64| -> Vec<_> {
         let n = s.doc().unwrap().doc.node(NodeId(id)).unwrap();
         let children = n.children().unwrap();
@@ -143,15 +143,15 @@ fn every_stroke_arrowhead_draws_as_a_dimension_arrowhead() {
         assert_eq!((&saved["arrowStyle"], &saved["arrowHead"]), (&json!("filled"), &name));
         made.push((id, head));
     }
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let bytes = genvector_format::save(&s.doc().unwrap().doc, false);
     let mut reopened = Session::new();
-    reopened.add_document(vectorcraft_format::load(&bytes).unwrap(), None);
+    reopened.add_document(genvector_format::load(&bytes).unwrap(), None);
     for (id, head) in made {
         assert_eq!(recipe(&reopened, id).options.arrowhead(), Some(head));
     }
     // A dimension saved before `arrowHead` existed.
     let id = run(&mut s, "dimension.create", json!({"a":[0,0],"b":[72,0],"options":{"arrowStyle":"open"}}))["id"].as_u64().unwrap();
-    let mut file: Value = serde_json::from_slice(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let mut file: Value = serde_json::from_slice(&genvector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     fn drop_head(v: &mut Value) {
         match v {
             Value::Object(m) => {
@@ -164,7 +164,7 @@ fn every_stroke_arrowhead_draws_as_a_dimension_arrowhead() {
     }
     drop_head(&mut file);
     let mut older = Session::new();
-    older.add_document(vectorcraft_format::load(&serde_json::to_vec(&file).unwrap()).unwrap(), None);
+    older.add_document(genvector_format::load(&serde_json::to_vec(&file).unwrap()).unwrap(), None);
     let o = recipe(&older, id).options;
     assert_eq!((o.arrow_style, o.arrow_head.clone(), o.arrowhead()), (ArrowStyle::Open, None, Some(Arrowhead::TriangleOpen)));
     // Without a stroke head, the saved and recorded options carry no `arrowHead`, and a null one
@@ -326,7 +326,7 @@ fn clicking_two_points_then_placing_measures_between_them() {
 /// their vertical distance. The dimension stays linked to the anchors it measures.
 #[test]
 fn two_points_measure_horizontally_vertically_or_aligned() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     for ((x, y), want, orientation) in [
         ((210.0, 120.0), "100.00 pt", Orientation::Horizontal),
         ((90.0, 380.0), "100.00 pt", Orientation::Horizontal),
@@ -360,7 +360,7 @@ fn two_points_measure_horizontally_vertically_or_aligned() {
 /// counts as clicking again on the second point.
 #[test]
 fn clicking_again_by_the_second_point_places_an_aligned_dimension() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     let click = |s: &mut Session, x: f64, y: f64, shift: bool| {
         for kind in [PointerKind::Move, PointerKind::Down, PointerKind::Up] {
             let e = PointerEvent::new(kind, x, y).with_mods(Mods { shift, ..Mods::default() });
@@ -390,7 +390,7 @@ fn clicking_again_by_the_second_point_places_an_aligned_dimension() {
 /// its horizontal or vertical length.
 #[test]
 fn a_segment_drag_measures_horizontally_vertically_or_aligned() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     for (press, (x, y), want, orientation) in [
         ((150.0, 250.0), (210.0, 120.0), "100.00 pt", Orientation::Horizontal),
         ((110.0, 290.0), (210.0, 120.0), "100.00 pt", Orientation::Horizontal),
@@ -416,7 +416,7 @@ fn a_segment_drag_measures_horizontally_vertically_or_aligned() {
 /// vertical distance is the distance between them, and they have no horizontal distance.
 #[test]
 fn points_on_a_vertical_line_measure_aligned() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     for (x, y) in [(60.0, 200.0), (160.0, 80.0), (100.0, 40.0), (40.0, 340.0), (100.0, 300.0)] {
         let mut s = session();
         s.select_tool("dimension", ViewInfo::default()).unwrap();
@@ -464,7 +464,7 @@ fn horizontal_and_vertical_dimensions_draw_lines_along_their_axis() {
 /// new horizontal distance, and 0 when the points come one above the other. It is not removed.
 #[test]
 fn turned_horizontal_dimensions_stay_horizontal() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     let mut s = session();
     let id = run(&mut s, "dimension.create", json!({"a":[100,200],"b":[200,260],"orientation":"horizontal","offset":-50}))["id"].as_u64().unwrap();
     run(&mut s, "select.set", json!({"ids":[id]}));
@@ -550,7 +550,7 @@ fn a_dimension_of_a_whole_path_measures_its_overall_width_and_height() {
 /// an error.
 #[test]
 fn a_dimension_of_a_whole_path_with_preview_bounds_measures_the_outside_of_the_stroke() {
-    use vectorcraft_engine::doc::dimension::DimensionSource;
+    use genvector_engine::doc::dimension::DimensionSource;
     let mut s = session();
     let rect = run(&mut s, "shape.rectangle", json!({"x":100,"y":100,"width":100,"height":60}))["id"].as_u64().unwrap();
     run(&mut s, "select.set", json!({"ids":[rect]}));
@@ -571,9 +571,9 @@ fn a_dimension_of_a_whole_path_with_preview_bounds_measures_the_outside_of_the_s
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(texts(&s), ["110.00 pt", "70.00 pt", "100.00 pt"]);
 
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let saved = genvector_format::save(&s.doc().unwrap().doc, false);
     let mut reopened = Session::new();
-    reopened.add_document(vectorcraft_format::load(&saved).unwrap(), None);
+    reopened.add_document(genvector_format::load(&saved).unwrap(), None);
     assert_eq!(recipe(&reopened, wide).source, Some(DimensionSource::Extent { node: NodeId(rect), preview: true }));
     assert_eq!(recipe(&reopened, plain).source, Some(DimensionSource::Extent { node: NodeId(rect), preview: false }));
     run(&mut reopened, "select.set", json!({"ids":[rect]}));
@@ -750,7 +750,7 @@ fn a_dimension_of_a_whole_path_stays_clear_of_the_path_it_draws() {
         .as_u64()
         .unwrap();
     assert!(s.execute("dimension.update", &json!({"ids":[id],"orientation":"vertical"})).is_err());
-    assert_eq!(recipe(&s, id).orientation, vectorcraft_doc::dimension::Orientation::Horizontal);
+    assert_eq!(recipe(&s, id).orientation, genvector_doc::dimension::Orientation::Horizontal);
     // An offset given with the orientation places the line instead.
     run(&mut s, "dimension.update", json!({"ids":[id],"orientation":"vertical","offset":-30}));
     let line = recipe(&s, id).line_ends().0.x;
@@ -865,7 +865,7 @@ fn a_linked_horizontal_dimension_below_or_between_its_points_follows_turned_art(
 /// A dimension recipe without an orientation reads as aligned.
 #[test]
 fn a_dimension_without_an_orientation_reads_as_aligned() {
-    use vectorcraft_doc::dimension::{Dimension, Orientation};
+    use genvector_doc::dimension::{Dimension, Orientation};
     let mut s = session();
     let id = run(&mut s, "dimension.create", json!({"a":[0,0],"b":[30,40]}))["id"].as_u64().unwrap();
     let v = serde_json::to_value(recipe(&s, id)).unwrap();
@@ -986,8 +986,8 @@ fn dimension_anchor_links_and_native_file_survive_source_moves() {
     let second = edge(&mut s);
     let id=run(&mut s,"dimension.create",json!({"a":[100,100],"b":[172,100],"source":{"kind":"points","a":{"node":first,"subpath":0,"anchor":0},"b":{"node":second,"subpath":0,"anchor":1},"vertex":null},"options":{"units":"pt","precision":0}}))["id"].as_u64().unwrap();
     assert_eq!(text(&s, id), "72 pt");
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, false);
-    let doc = vectorcraft_format::load(&bytes).unwrap();
+    let bytes = genvector_format::save(&s.doc().unwrap().doc, false);
+    let doc = genvector_format::load(&bytes).unwrap();
     let mut s = Session::new();
     s.add_document(doc, None);
     run(&mut s, "select.set", json!({"ids":[second]}));
@@ -1084,7 +1084,7 @@ fn a_dimension_whose_art_changes_its_anchors_stays_where_it_was() {
 /// top edge is below that edge's points after a flip top to bottom.
 #[test]
 fn a_linked_dimension_of_reflected_art_has_its_line_on_the_reflected_side() {
-    use vectorcraft_doc::dimension::Orientation;
+    use genvector_doc::dimension::Orientation;
     for orientation in ["aligned", "horizontal"] {
         let mut s = session();
         let rect = run(&mut s, "shape.rectangle", json!({"x":100,"y":100,"width":100,"height":100}))["id"].as_u64().unwrap();
@@ -1371,7 +1371,7 @@ fn free_points_survive_a_native_file() {
     let rect = run(&mut s, "shape.rectangle", json!({"x":100,"y":100,"width":100,"height":100}))["id"].as_u64().unwrap();
     let id = clicks(&mut s, &[(200.0, 150.0), (330.0, 260.0), (260.0, 330.0)]);
     let before = recipe(&s, id);
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = genvector_format::load(&genvector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let mut reopened = Session::new();
     reopened.add_document(doc, None);
     assert_eq!(recipe(&reopened, id).source, before.source);
@@ -1393,7 +1393,7 @@ fn a_dimension_of_a_whole_path_survives_a_native_file() {
         .as_u64()
         .unwrap();
     let before = recipe(&s, id);
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = genvector_format::load(&genvector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let mut reopened = Session::new();
     reopened.add_document(doc, None);
     assert_eq!(recipe(&reopened, id).source, before.source);
@@ -1403,7 +1403,7 @@ fn a_dimension_of_a_whole_path_survives_a_native_file() {
     assert!((value(&reopened, id) - wide).abs() < 0.01, "{} against {wide}", text(&reopened, id));
 
     // A file whose dimension names a node that is not there: the next edit unlinks it.
-    let mut v: Value = serde_json::from_slice(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let mut v: Value = serde_json::from_slice(&genvector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     fn dangle(v: &mut Value) {
         match v {
             Value::Object(m) => {
@@ -1418,7 +1418,7 @@ fn a_dimension_of_a_whole_path_survives_a_native_file() {
     }
     dangle(&mut v);
     let mut dangling = Session::new();
-    dangling.add_document(vectorcraft_format::load(&serde_json::to_vec(&v).unwrap()).unwrap(), None);
+    dangling.add_document(genvector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap(), None);
     assert!(recipe(&dangling, id).source.is_some());
     run(&mut dangling, "shape.rectangle", json!({"x":300,"y":300,"width":10,"height":10}));
     assert!(recipe(&dangling, id).source.is_none(), "no longer linked");
@@ -1431,7 +1431,7 @@ fn a_dimension_that_cannot_be_drawn_again_keeps_its_art() {
     let mut s = session();
     let rect = run(&mut s, "shape.rectangle", json!({"x":100,"y":100,"width":100,"height":100}))["id"].as_u64().unwrap();
     let id = clicks(&mut s, &[(100.0, 100.0), (200.0, 100.0), (150.0, 80.0)]);
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let saved = genvector_format::save(&s.doc().unwrap().doc, false);
     let mut v: Value = serde_json::from_slice(&saved).unwrap();
     fn bad_precision(v: &mut Value) {
         match v {
@@ -1447,7 +1447,7 @@ fn a_dimension_that_cannot_be_drawn_again_keeps_its_art() {
     }
     bad_precision(&mut v);
     let mut reopened = Session::new();
-    reopened.add_document(vectorcraft_format::load(&serde_json::to_vec(&v).unwrap()).unwrap(), None);
+    reopened.add_document(genvector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap(), None);
     let art = reopened.doc().unwrap().doc.node(NodeId(id)).unwrap().children().unwrap().clone();
     run(&mut reopened, "select.set", json!({"ids":[rect]}));
     run(&mut reopened, "edit.clear", json!({}));
@@ -1545,7 +1545,7 @@ fn an_expanded_dimension_stays_plain_art() {
     assert_eq!(text(&s, other), "20.00 in", "the live dimension stays, no longer linked");
     assert!(recipe(&s, other).source.is_none());
     // Saved and opened again, it is still plain art.
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = genvector_format::load(&genvector_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let mut reopened = Session::new();
     reopened.add_document(doc, None);
     stays_plain_art(&mut reopened, id);
@@ -1782,7 +1782,7 @@ fn a_dimension_selected_with_art_that_has_nothing_to_expand_changes_nothing() {
         let info = run(&mut s, "object.expand.info", json!({}));
         assert_eq!(info["appearance"], json!(false), "grouped: {grouped}: Object › Expand… is not dimmed for the dimension's label");
         assert_eq!(info["stroke"], json!(false), "grouped: {grouped}: {info}");
-        assert!(!vectorcraft_engine::cmd::expand::has_appearance(&s), "grouped: {grouped}: the menus read this");
+        assert!(!genvector_engine::cmd::expand::has_appearance(&s), "grouped: {grouped}: the menus read this");
         for (command, p) in [
             ("object.expand", json!({})),
             ("object.expand", json!({"object":false,"fill":false})),
@@ -2020,9 +2020,9 @@ fn dimension_options_are_persistent_and_invalid_updates_report_errors() {
     s.set_tool_option_cmd(&json!({"tool":"dimension","values":{"style":{"scale":"10:1","units":"mm","precision":3},"mode":"radial"}})).unwrap();
     assert_eq!(s.tool_options_of("dimension")["style"]["scale"], "10:1");
     assert!(s.set_tool_option_cmd(&json!({"tool":"dimension","values":{"style":{"scale":"1:0"}}})).is_err());
-    let o: vectorcraft_doc::dimension::DimensionOptions = serde_json::from_value(s.tool_options_of("dimension")["style"].clone()).unwrap();
+    let o: genvector_doc::dimension::DimensionOptions = serde_json::from_value(s.tool_options_of("dimension")["style"].clone()).unwrap();
     assert_eq!(o.label(72.0, false).unwrap(), "2.540 mm");
-    let picas: vectorcraft_doc::dimension::DimensionOptions = serde_json::from_value(json!({"units":"pc","precision":1})).unwrap();
+    let picas: genvector_doc::dimension::DimensionOptions = serde_json::from_value(json!({"units":"pc","precision":1})).unwrap();
     assert_eq!(picas.label(72.0, false).unwrap(), "6.0 pc");
     let prefs = serde_json::to_value(&s.prefs).unwrap();
     let mut fresh = Session::new();
@@ -2102,7 +2102,7 @@ fn unknown_dimension_options_are_refused_by_commands_but_a_newer_file_still_open
     assert!(bad.unwrap_err().to_string().contains("Unknown dimension option color"));
     assert!(s.set_tool_option_cmd(&json!({"tool":"dimension","values":{"style":{"precison":2}}})).is_err());
     let id = dim(&mut s, line);
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let saved = genvector_format::save(&s.doc().unwrap().doc, false);
     let mut v: Value = serde_json::from_slice(&saved).unwrap();
     // A later version's dimension carries fields this one doesn't know.
     fn add_unknown(v: &mut Value) {
@@ -2121,7 +2121,7 @@ fn unknown_dimension_options_are_refused_by_commands_but_a_newer_file_still_open
         }
     }
     add_unknown(&mut v);
-    let doc = vectorcraft_format::load(&serde_json::to_vec(&v).unwrap()).unwrap();
+    let doc = genvector_format::load(&serde_json::to_vec(&v).unwrap()).unwrap();
     assert!(doc.node(NodeId(id)).unwrap().extras().dimension.is_some());
 }
 
@@ -2129,7 +2129,7 @@ fn unknown_dimension_options_are_refused_by_commands_but_a_newer_file_still_open
 /// second click will pick (#2432), not the raw pointer.
 #[test]
 fn shift_shows_the_constrained_line_while_picking_the_second_point() {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     let mut s = session();
     s.select_tool("dimension", ViewInfo::default()).unwrap();
     ev(&mut s, PointerKind::Down, 300.0, 300.0);
@@ -2161,7 +2161,7 @@ fn clicking_near_a_line_snaps_the_measured_point_onto_it() {
 /// snap before the click, and the dimension stays linked to the anchors (#2516).
 #[test]
 fn both_points_snap_onto_anchors_with_a_visible_indicator() {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     let mut s = session();
     let line = edge(&mut s);
     s.select_tool("dimension", ViewInfo::default()).unwrap();
@@ -2194,7 +2194,7 @@ fn both_points_snap_onto_anchors_with_a_visible_indicator() {
 /// sideways. The dimension measures between the snapped points.
 #[test]
 fn linear_picks_show_and_snap_to_smart_guides() {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     let mut s = session();
     run(&mut s, "shape.rectangle", json!({"x":300,"y":200,"width":80,"height":60}));
     run(&mut s, "select.none", json!({}));
@@ -2229,7 +2229,7 @@ const CURVED_TOP: &str = "M130 358 C185 358 230 315 230 260 L425 260 C490 260 54
 /// Where the next Linear click lands (the last marker the overlays draw, and its size) and the
 /// labels shown, with the pointer at (`x`, `y`).
 fn linear_marker(s: &mut Session, view: ViewInfo, x: f64, y: f64) -> (Option<(craft_geom::Point, f32)>, Vec<String>) {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     s.pointer(&PointerEvent::new(PointerKind::Move, x, y), view).unwrap();
     let o = s.overlays(view);
     let at = o.iter().filter_map(|o| if let Overlay::Anchor { p, size, .. } = o { Some((*p, *size)) } else { None }).next_back();
@@ -2353,7 +2353,7 @@ fn an_anchor_beside_a_drawn_dimension_takes_the_point() {
 
 /// The Smart Guide lines a pointer move at (`x`, `y`) shows, as their ends.
 fn guide_lines(s: &mut Session, view: ViewInfo, x: f64, y: f64) -> Vec<(craft_geom::Point, craft_geom::Point)> {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     s.pointer(&PointerEvent::new(PointerKind::Move, x, y), view).unwrap();
     s.overlays(view).into_iter().filter_map(|o| if let Overlay::Line { a, b, .. } = o { Some((a, b)) } else { None }).collect()
 }
@@ -2434,13 +2434,13 @@ fn a_dimension_line_on_another_level_shows_one_guide_across_both() {
     assert!(matches!(guides.as_slice(), [(a, b)] if near(*a, pt(100.0, 170.0)) && near(*b, pt(300.0, 170.0))), "{guides:?}");
     // Smart Guides turned off before the next pointer move: the guide goes.
     let off = ViewInfo { smart_guides: false, ..plain };
-    assert!(s.overlays(off).iter().all(|o| !matches!(o, vectorcraft_engine::tools::Overlay::Line { .. })), "{:?}", s.overlays(off));
+    assert!(s.overlays(off).iter().all(|o| !matches!(o, genvector_engine::tools::Overlay::Line { .. })), "{:?}", s.overlays(off));
     assert!(guide_lines(&mut s, plain, 250.0, 180.0).is_empty(), "no guide off the level");
     // A press on the level that the app drops cancels the preview, and its guide goes with it.
     assert!(!guide_lines(&mut s, plain, 250.0, 172.5).is_empty());
     s.pointer(&PointerEvent::new(PointerKind::Down, 250.0, 172.5), plain).unwrap();
     s.drop_tool_press(plain).unwrap();
-    assert!(s.overlays(plain).iter().all(|o| !matches!(o, vectorcraft_engine::tools::Overlay::Line { .. })), "{:?}", s.overlays(plain));
+    assert!(s.overlays(plain).iter().all(|o| !matches!(o, genvector_engine::tools::Overlay::Line { .. })), "{:?}", s.overlays(plain));
     // Alignment Guides off: the line still lands on the level, with no guide.
     let (mut s, _) = level_start(plain);
     run(&mut s, "prefs.set", json!({"key": "alignmentGuides", "value": false}));
@@ -2600,7 +2600,7 @@ fn a_dragged_dimension_follows_the_part_grabbed() {
 /// Real-time Drawing off the dimension being dragged is outlined.
 #[test]
 fn a_dimension_is_dragged_only_where_the_canvas_hits_it() {
-    use vectorcraft_engine::tools::Overlay;
+    use genvector_engine::tools::Overlay;
     let plain = ViewInfo::default();
     let pt = craft_geom::Point::new;
     let at_170 = (pt(100.0, 170.0), pt(200.0, 170.0));
@@ -2766,7 +2766,7 @@ fn a_dimension_in_a_file_saved_without_the_flag_is_dragged() {
     let mut doc = s.doc().unwrap().doc.as_ref().clone();
     doc.dimensions = false;
     let mut reopened = Session::new();
-    reopened.add_document(vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap(), None);
+    reopened.add_document(genvector_format::load(&genvector_format::save(&doc, false)).unwrap(), None);
     reopened.select_tool("dimension", plain).unwrap();
     for (kind, y) in [(PointerKind::Move, 170.0), (PointerKind::Down, 170.0), (PointerKind::Drag, 130.0), (PointerKind::Up, 130.0)] {
         reopened.pointer(&PointerEvent::new(kind, 150.0, y), plain).unwrap();
@@ -2855,7 +2855,7 @@ fn a_dimension_dragged_out_beside_another_lands_on_its_level() {
 
 /// The page content streams of exported PDF `v`, inflated.
 fn pdf_content(v: &Value) -> String {
-    let bytes = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     let mut out = String::new();
     let mut rest = &bytes[..];
     while let Some(at) = rest.windows(7).position(|w| w == b"stream\n" || w == b"stream\r") {
@@ -2889,7 +2889,7 @@ fn dimension_colours_follow_the_document_colour_model() {
         v
     };
     let black = colours(&s, id);
-    assert!(!black.is_empty() && black.iter().all(|c| *c == vectorcraft_color::Color::cmyk(0.0, 0.0, 0.0, 1.0)), "{black:?}");
+    assert!(!black.is_empty() && black.iter().all(|c| *c == genvector_color::Color::cmyk(0.0, 0.0, 0.0, 1.0)), "{black:?}");
     let pdf = pdf_content(&run(&mut s, "document.exportPdf", json!({"preset":"PDF/X-4:2010"})));
     // PDF/X-4 writes CMYK in the output intent's profile as DeviceCMYK: `0 0 0 1 K` strokes, `k` fills.
     let words: Vec<&str> = pdf.split_whitespace().collect();
@@ -2904,25 +2904,25 @@ fn dimension_colours_follow_the_document_colour_model() {
     assert!(strokes.iter().chain(&fills).all(|v| v == "0 0 0 1"), "K-only colours: {strokes:?} {fills:?}");
     run(&mut s, "dimension.update", json!({"ids":[id],"options":{"lineColor":[255,0,0]}}));
     let red = colours(&s, id);
-    assert!(red.iter().any(|c| matches!(c, vectorcraft_color::Color::Cmyk { m, y, .. } if *m > 0.5 && *y > 0.5)), "{red:?}");
-    assert!(red.iter().all(|c| matches!(c, vectorcraft_color::Color::Cmyk { .. })), "{red:?}");
+    assert!(red.iter().any(|c| matches!(c, genvector_color::Color::Cmyk { m, y, .. } if *m > 0.5 && *y > 0.5)), "{red:?}");
+    assert!(red.iter().all(|c| matches!(c, genvector_color::Color::Cmyk { .. })), "{red:?}");
     // RGB documents are unchanged.
     let mut s = session();
     let line = edge(&mut s);
     let id = dim(&mut s, line);
-    assert!(colours(&s, id).iter().all(|c| *c == vectorcraft_color::Color::rgb8(0, 0, 0)));
+    assert!(colours(&s, id).iter().all(|c| *c == genvector_color::Color::rgb8(0, 0, 0)));
     // Document Color Mode redraws dimensions in the new mode: K-only black in CMYK, RGB black back
     // in RGB (not a profile conversion of the old art).
-    let k = vectorcraft_color::Color::cmyk(0.0, 0.0, 0.0, 1.0);
+    let k = genvector_color::Color::cmyk(0.0, 0.0, 0.0, 1.0);
     run(&mut s, "file.documentColorMode", json!({"mode":"cmyk"}));
     let after = colours(&s, id);
     assert!(!after.is_empty() && after.iter().all(|c| *c == k), "{after:?}");
     run(&mut s, "file.documentColorMode", json!({"mode":"rgb"}));
-    assert!(colours(&s, id).iter().all(|c| *c == vectorcraft_color::Color::rgb8(0, 0, 0)), "{:?}", colours(&s, id));
+    assert!(colours(&s, id).iter().all(|c| *c == genvector_color::Color::rgb8(0, 0, 0)), "{:?}", colours(&s, id));
     // A CMYK file saved with RGB dimension art (before dimensions followed the colour mode) opens
     // with its dimensions redrawn in CMYK.
     let mut old = (*s.doc().unwrap().doc).clone();
-    old.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    old.color_mode = genvector_doc::ColorMode::Cmyk;
     s.add_document(old, None);
     let opened = colours(&s, id);
     assert!(!opened.is_empty() && opened.iter().all(|c| *c == k), "{opened:?}");
@@ -2931,20 +2931,20 @@ fn dimension_colours_follow_the_document_colour_model() {
     let label = {
         let mut found = None;
         old.node(NodeId(id)).unwrap().walk(&mut |n| {
-            if matches!(n.kind, vectorcraft_doc::NodeKind::Text(_)) {
+            if matches!(n.kind, genvector_doc::NodeKind::Text(_)) {
                 found = Some(n.id);
             }
         });
         found.expect("a dimension label")
     };
-    if let Some(vectorcraft_doc::NodeKind::Text(t)) = old.node_mut(label).map(|n| &mut n.kind) {
+    if let Some(genvector_doc::NodeKind::Text(t)) = old.node_mut(label).map(|n| &mut n.kind) {
         for r in &mut t.runs {
-            r.style.fill = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb8(0, 0, 0));
+            r.style.fill = genvector_color::Paint::solid(genvector_color::Color::rgb8(0, 0, 0));
         }
     }
     s.add_document(old, None);
     let runs = |s: &Session| match &s.doc().unwrap().doc.node(label).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.runs.iter().filter_map(|r| r.style.fill.color()).collect::<Vec<_>>(),
+        genvector_doc::NodeKind::Text(t) => t.runs.iter().filter_map(|r| r.style.fill.color()).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
     assert!(!runs(&s).is_empty() && runs(&s).iter().all(|c| *c == k), "{:?}", runs(&s));

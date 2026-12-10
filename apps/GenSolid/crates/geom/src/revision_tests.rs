@@ -195,7 +195,7 @@ fn a_record_round_trips_through_json_and_damaged_ones_are_refused() {
     let mut record = RevisionRecord { numbering: Numbering { start: 0 }, ..RevisionRecord::default() };
     let a = add(&mut record, None).unwrap();
     let b = add(&mut record, None).unwrap();
-    let version = |change: &str| ModelVersion { path: "parts/bracket.solidcraft".into(), change: change.into() };
+    let version = |change: &str| ModelVersion { path: "parts/bracket.gensolid".into(), change: change.into() };
     record.issue(a, None).unwrap();
     record.issue(b, Some(version("3f2a9c1e"))).unwrap();
     add_tag(&mut record, a).unwrap();

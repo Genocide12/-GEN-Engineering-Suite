@@ -4,7 +4,7 @@
 //! one picture.
 
 use craft_geom::{Point, Rect};
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeKind};
+use genvector_doc::{AppearanceItem, Document, Node, NodeKind};
 
 use crate::{import_cgm, is_cgm};
 
@@ -181,7 +181,7 @@ fn lines_take_their_width_color_type_caps_and_joins() {
     assert!((w - 5.76).abs() < 1e-4, "{w}");
     let st = v[0].appearance.stroke().unwrap();
     assert!(st.dash.as_ref().is_some_and(|d| d.is_dashed()), "line type 2 is dashed");
-    assert_eq!((st.cap, st.join), (vectorcraft_doc::LineCap::Butt, vectorcraft_doc::LineJoin::Bevel));
+    assert_eq!((st.cap, st.join), (genvector_doc::LineCap::Butt, genvector_doc::LineJoin::Bevel));
     let NodeKind::Path { path, .. } = &v[1].kind else { panic!("a path") };
     assert_eq!(path.subpaths.len(), 2);
     assert_eq!(stroke(&v[1]).unwrap().0, [0, 0, 0]);

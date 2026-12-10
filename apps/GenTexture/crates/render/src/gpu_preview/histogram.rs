@@ -72,9 +72,9 @@ mod tests {
     use crate::gpu_preview::PreviewInputs;
     use crate::gpu_preview::{PreparedPreview, PreviewResult};
     use std::sync::Arc;
-    use texturecraft_compose::{BakedMaps, EffectHistogram, ImageStore, PixelStore, ThumbOutput};
-    use texturecraft_core::{Channel, Effect, EffectKind, Fill, Layer, LayerKind, Levels, Mask, MaskBackground, Project, Source, TextureSet};
-    use texturecraft_geom::{UvGBuffer, primitives};
+    use gentexture_compose::{BakedMaps, EffectHistogram, ImageStore, PixelStore, ThumbOutput};
+    use gentexture_core::{Channel, Effect, EffectKind, Fill, Layer, LayerKind, Levels, Mask, MaskBackground, Project, Source, TextureSet};
+    use gentexture_geom::{UvGBuffer, primitives};
 
     #[test]
     fn a_reduced_histogram_counts_the_paint_at_covered_block_centers() {
@@ -102,7 +102,7 @@ mod tests {
                     }
                 } else {
                     paint.set(x, y, &[0, 0, 65535, 65535]);
-                    grid.tri[i] = texturecraft_geom::NO_TRI;
+                    grid.tri[i] = gentexture_geom::NO_TRI;
                 }
             }
         }
@@ -143,7 +143,7 @@ mod tests {
         project.insert_layer(0, layer, None, false).unwrap();
         let mesh = Arc::new(primitives::plane(1.0, 1));
         let mut grid = UvGBuffer::new(&mesh, 0, 128, 128);
-        grid.tri[..128 * 32].fill(texturecraft_geom::NO_TRI);
+        grid.tri[..128 * 32].fill(gentexture_geom::NO_TRI);
         let covered = (0..128).step_by(2).flat_map(|y| (0..128).step_by(2).map(move |x| y * 128 + x)).filter(|&i| grid.covered(i)).count() as u32;
 
         assert!(covered > 0 && covered < 64 * 64);

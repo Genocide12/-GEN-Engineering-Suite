@@ -171,7 +171,7 @@ mod tests {
     /// and no line is lost or split
     #[test]
     fn the_performance_log_rotates_at_its_cap() {
-        let dir = std::env::temp_dir().join(format!("texturecraft-perf-log-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gentexture-perf-log-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("performance.log");
         let rotated = dir.join("performance.log.1");

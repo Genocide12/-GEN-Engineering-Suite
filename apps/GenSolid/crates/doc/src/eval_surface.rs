@@ -125,7 +125,7 @@ pub(super) fn eval(doc: &Document, vals: &BTreeMap<String, Value>, f: &Feature, 
                 let ss = super::require_sketch(doc, st, sk.0, "sketch")?;
                 // An empty index list means the caller asked only for 3D loops (#741).
                 if !matches!(profiles, ProfileSel::Indices { indices } if indices.is_empty()) {
-                    let regions = solidcraft_sketch::merge_regions(&select_profiles(ss, profiles)?);
+                    let regions = gensolid_sketch::merge_regions(&select_profiles(ss, profiles)?);
                     for r in &regions {
                         made.push(kernel::patch_region(&ss.plane, r)?);
                     }
@@ -1365,7 +1365,7 @@ fn push_sheet(st: &mut ModelState, f: &Feature, traced: crate::lineage::Traced) 
 }
 
 /// The most curves one direction of a network may list (the kernel's own cap).
-const MAX_NETWORK_CURVES: usize = solidcraft_kernel::MAX_NETWORK_CURVES;
+const MAX_NETWORK_CURVES: usize = gensolid_kernel::MAX_NETWORK_CURVES;
 
 /// A loop of three or four sketch curves as one patch: four give the Coons patch of opposite pairs
 /// (the first and third one way, the second and fourth the other); three collapse the side
@@ -1514,10 +1514,10 @@ fn network_curves(sources: &[Resolved]) -> Vec<kernel::BoundaryCurve<'_>> {
 fn boundary_frames(
     ss: &SolvedSketch,
     curves: &[String],
-    orders: &[solidcraft_kernel::Continuity],
+    orders: &[gensolid_kernel::Continuity],
     samples: usize,
-) -> Result<Vec<solidcraft_kernel::Boundary>> {
-    use solidcraft_kernel::{Boundary, Frame};
+) -> Result<Vec<gensolid_kernel::Boundary>> {
+    use gensolid_kernel::{Boundary, Frame};
     // The stations along each curve, evenly in its own arclength, so every side carries the same
     // number of frames and the patch's net is square.
     let mut sides: Vec<Vec<cad_values::Vec3>> = Vec::with_capacity(curves.len());
@@ -1564,7 +1564,7 @@ fn boundary_frames(
                 .ok_or_else(|| DocError::Invalid("a boundary runs through the middle of the loop: no patch can leave it".into()))?;
             frames.push(Frame { p: *p, leave, bend: Vec3::ZERO, bend_change: Vec3::ZERO });
         }
-        out.push(Boundary { frames, order: orders.get(side).copied().unwrap_or(solidcraft_kernel::Continuity::G1) });
+        out.push(Boundary { frames, order: orders.get(side).copied().unwrap_or(gensolid_kernel::Continuity::G1) });
     }
     Ok(out)
 }
@@ -1755,7 +1755,7 @@ fn mutual_trim(st: &mut ModelState, i: usize, other: &str, keeps: kernel::TrimKe
 fn sheet_chains(ss: &SolvedSketch, profiles: Option<&ProfileSel>, curves: &[String]) -> Result<Vec<Vec<Seg2>>> {
     let mut chains: Vec<Vec<Seg2>> = Vec::new();
     if let Some(sel) = profiles {
-        for r in solidcraft_sketch::merge_regions(&select_profiles(ss, sel)?) {
+        for r in gensolid_sketch::merge_regions(&select_profiles(ss, sel)?) {
             chains.extend(std::iter::once(r.outer).chain(r.holes).map(|lp| lp.segs));
         }
     }
@@ -1772,7 +1772,7 @@ fn sheet_chains(ss: &SolvedSketch, profiles: Option<&ProfileSel>, curves: &[Stri
 fn tapered_sheet_regions(ss: &SolvedSketch, profiles: Option<&ProfileSel>, curves: &[String]) -> Result<Vec<Region2>> {
     let mut regions: Vec<Region2> = Vec::new();
     if let Some(sel) = profiles {
-        regions.extend(solidcraft_sketch::merge_regions(&select_profiles(ss, sel)?));
+        regions.extend(gensolid_sketch::merge_regions(&select_profiles(ss, sel)?));
     }
     for chain in curve_chains(ss, curves)? {
         if !chain.first().zip(chain.last()).is_some_and(|(first, last)| chain_ends_meet(first.start(), last.end())) {
@@ -1966,10 +1966,10 @@ fn loft_blend(
     // through 3D sketch curves, and left as it is otherwise.
     let end = |f: Option<&kernel::Frame>| f.map_or([f64::NAN; 3], |f| f.p.into());
     let ends: Vec<[[f64; 3]; 2]> = frames.iter().map(|s| [end(s.first()), end(s.last())]).collect();
-    let turns = match solidcraft_kernel::sections::open_section_turns(&ends) {
+    let turns = match gensolid_kernel::sections::open_section_turns(&ends) {
         Ok(turns) => turns,
-        Err(solidcraft_kernel::sections::TurnRefusal::Closed(_)) if !sections.iter().any(|s| section_in_space(st, s)) => Vec::new(),
-        Err(solidcraft_kernel::sections::TurnRefusal::Closed(_)) => {
+        Err(gensolid_kernel::sections::TurnRefusal::Closed(_)) if !sections.iter().any(|s| section_in_space(st, s)) => Vec::new(),
+        Err(gensolid_kernel::sections::TurnRefusal::Closed(_)) => {
             return Err(DocError::Invalid("not supported yet: a closed section in a loft through 3D sketch curves".into()));
         }
         Err(e) => return Err(DocError::Invalid(e.to_string())),
@@ -1990,7 +1990,7 @@ fn loft_blend(
 /// along the run with no curvature to repeat there.
 fn point_frames(pts: &[Vec3], leave: Vec3, stations: usize) -> Result<Vec<kernel::Frame>> {
     let pts: Vec<[f64; 3]> = pts.iter().map(|&p| p.into()).collect();
-    let frames = solidcraft_kernel::sections::point_frames(&pts, leave.into(), stations).map_err(|e| DocError::Invalid(e.to_string()))?;
+    let frames = gensolid_kernel::sections::point_frames(&pts, leave.into(), stations).map_err(|e| DocError::Invalid(e.to_string()))?;
     Ok(frames
         .into_iter()
         .map(|f| kernel::Frame { p: f.p.into(), leave: f.leave.into(), bend: f.bend.into(), bend_change: f.bend_change.into() })

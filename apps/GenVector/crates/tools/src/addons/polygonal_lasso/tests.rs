@@ -2,7 +2,7 @@ use super::*;
 use crate::testutil::*;
 use craft_geom::{Rect, shapes};
 use serde_json::Value;
-use vectorcraft_doc::{Appearance, Document, Node, Selection};
+use genvector_doc::{Appearance, Document, Node, Selection};
 
 fn click(tool: &mut dyn Tool, cx: &ToolContext, (x, y): (f64, f64), mods: Mods) -> Vec<Action> {
     let mut acts = tool.pointer(cx, &PointerEvent::new(PointerKind::Down, x, y).with_mods(mods));

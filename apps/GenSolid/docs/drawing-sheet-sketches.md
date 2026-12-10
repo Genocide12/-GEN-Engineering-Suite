@@ -33,7 +33,7 @@ prerequisites in this current receiver.
 ## Stored meaning
 
 `Drawing.sketches` contains `Arc<SheetSketch>` records. A record has `id`, `sheet`,
-`name` and the existing `solidcraft_sketch::Sketch` payload. Its id belongs to the
+`name` and the existing `gensolid_sketch::Sketch` payload. Its id belongs to the
 same drawing-wide namespace as drawing, source, sheet, view, dimension, balloon
 and revision ids. Its `sheet`
 reference must resolve inside that drawing. Local ids such as `origin`, `p1`

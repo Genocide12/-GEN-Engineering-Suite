@@ -89,7 +89,7 @@ export class Model {
   }
 
   getProviders(): GenerationProvider[] {
-    return this.providers ?? [GenerationProvider.Artcraft];
+    return this.providers ?? [GenerationProvider.GenArt];
   }
 
   toLegacyBadges(): { label: string }[] {

@@ -1,0 +1,8 @@
+asset:        genart-mark-black.svg
+title:        GenArt symbol ("A" mark), black
+author:       GenArt Team
+source:       original work (first-party GenArt brand asset supplied by the GenArt Team)
+license:      LicenseRef-GenArt-Trademark — GenArt name, wordmark and logos are trademarks of the GenArt Team, not open source and not covered by GenEffect's MIT OR Apache-2.0 license; usable only unmodified and only in the context of GenEffect, under docs/brand/LICENSE-brand.txt.
+license-file: docs/brand/LICENSE-brand.txt
+added:        2026-10-01 by Claude (agent) for Brandon Thomas
+notes:        First-party GenArt brand mark owned by the GenArt Team, kept in docs/brand for the README and brand use: the one exception to the open-licence rule (AGENTS.md §1.8). Forks and modified versions must remove it (docs/brand/LICENSE-brand.txt).

@@ -347,7 +347,7 @@
   "outcome": "solid",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#24997"
+   "tangency-labs/gensolid#24997"
   ],
   "method": "Outline area by Green's theorem over its eight cubic Bezier spans, A = 1874.4421514 (Simpson, 20000 steps a span, on a polynomial integrand of degree 5); perimeter L = 159.8235530 (Simpson on |B'|). Extrusion 25 A = 46861.0537859. The round of radius r = 0.69 on the 90-degree rim removes the spandrel (1 - pi/4) r^2 = 0.1021720, centroid c = r (10 - 3 pi)/(12 - 3 pi) = 0.1541239 in from the edge, swept by Pappus round the closed convex outline (least radius of curvature 10.21 > r, total turning 2 pi): (1 - pi/4) r^2 (L - 2 pi c) = 16.2305394. Boss pi 1.9^2 3.8 = 43.0963680, standing clear of the round (its circle 0.7018786 in, the rail 0.69 in). V = 46861.0537859 - 16.2305394 + 43.0963680 = 46887.9196145. The same method with no boss gives 46839.2569990 at R0.8, the issue's no-boss row to 1e-8.",
   "tolerance": {
@@ -365,9 +365,9 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#24997"
+  "tangency-labs/gensolid#24997"
  ],
  "ungraded": [],
- "what": "a 25 mm extrusion of a closed periodic cubic spline outline (eight Bezier spans through (30, 0), (22.7, 15.1), (0, 18), (-22.7, 15.1), (-30, 0), (-19.7, -13.1), (0, -22), (19.7, -13.1), its seam at (30, 0)) with a boss R1.9, 3.8 tall, joined on the top face about (26.8, -1.9), then a round of the top face's outer rim, one closed spline edge. The boss is nearer the rim than tangency-labs/solidcraft#24997 says: the distance from its axis to the outline, minimised over the eight spans (20000 samples a span, then the issue's own spline), is 2.6018786 at the outline point (29.1911, -2.9258), so its base circle comes within 0.7018786 of the rim (the 1.3 mm in the issue is the clearance at y = 0). An R0.69 round's rail on the top runs 0.69 in from the rim, so it clears the boss by 0.0118786 and the round is the rounded extrusion's, the boss untouched: it builds.",
+ "what": "a 25 mm extrusion of a closed periodic cubic spline outline (eight Bezier spans through (30, 0), (22.7, 15.1), (0, 18), (-22.7, 15.1), (-30, 0), (-19.7, -13.1), (0, -22), (19.7, -13.1), its seam at (30, 0)) with a boss R1.9, 3.8 tall, joined on the top face about (26.8, -1.9), then a round of the top face's outer rim, one closed spline edge. The boss is nearer the rim than tangency-labs/gensolid#24997 says: the distance from its axis to the outline, minimised over the eight spans (20000 samples a span, then the issue's own spline), is 2.6018786 at the outline point (29.1911, -2.9258), so its base circle comes within 0.7018786 of the rim (the 1.3 mm in the issue is the clearance at y = 0). An R0.69 round's rail on the top runs 0.69 in from the rim, so it clears the boss by 0.0118786 and the round is the rounded extrusion's, the boss untouched: it builds.",
  "why_not": []
 }

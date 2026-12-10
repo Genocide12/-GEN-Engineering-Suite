@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example link_colors_bench` prints the time
+//! `cargo run --release -p genvector-engine --example link_colors_bench` prints the time
 //! `Document::map_solid_paints_in` takes to link the paints of selected objects to swatches, as Add Used
 //! Colors and New Color Group do for the selection with global swatches, on synthetic documents: 2,000 and
 //! 20,000 rectangles in one layer, and 5,000 rectangles in 1,000 groups of groups, selected with and
@@ -20,9 +20,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use craft_geom::{Rect, shapes};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::swatches::{LinkFn, map_node_solid_paints};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId};
+use genvector_color::{Color, Paint};
+use genvector_doc::swatches::{LinkFn, map_node_solid_paints};
+use genvector_doc::{Appearance, Document, Node, NodeId};
 
 /// The colors the rectangles use, each with a swatch to link to.
 const COLORS: usize = 50;

@@ -79,7 +79,7 @@ impl HistogramRequest {
         let independent = independent_mask
             || (!mask
                 && !owner_layer.reads_stack()
-                && !owner_layer.content_effects.iter().any(|e| matches!(e.kind, EffectKind::Filter(texturecraft_core::Filter::EnvironmentLighting { .. }))));
+                && !owner_layer.content_effects.iter().any(|e| matches!(e.kind, EffectKind::Filter(gentexture_core::Filter::EnvironmentLighting { .. }))));
 
         // Parent placement still affects isolated inputs
         let placement = cut.contents_around(owner);
@@ -129,7 +129,7 @@ impl HistogramRequest {
                 let lights = layer
                     .content_effects
                     .iter()
-                    .any(|e| e.visible && matches!(e.kind, EffectKind::Filter(texturecraft_core::Filter::EnvironmentLighting { .. })));
+                    .any(|e| e.visible && matches!(e.kind, EffectKind::Filter(gentexture_core::Filter::EnvironmentLighting { .. })));
                 let plan = ThumbPlan::new(&cut, snap.ts, ThumbTarget::Content { layer: owner, channel });
                 plan.filter(|p| {
                     !lights && p.draws_alone(snap.ts) && cut.contents_around(owner) == ContentsOffset::default() && channel.kind() != ChannelKind::NormalMap
@@ -172,8 +172,8 @@ impl HistogramRequest {
             crate::log::SessionLog::new().performance("Properties histogram CPU worker: reduced grid");
         }
         Ok(snap.with_reduced_inputs(|inputs, _| match self {
-            Self::Levels(effect, channel) => texturecraft_compose::effect_histogram(inputs, effect, channel, 64).map(PanelHistogram::Levels),
-            Self::Compare(effect) => texturecraft_compose::compare_histograms(inputs, effect, 64).map(PanelHistogram::Compare),
+            Self::Levels(effect, channel) => gentexture_compose::effect_histogram(inputs, effect, channel, 64).map(PanelHistogram::Levels),
+            Self::Compare(effect) => gentexture_compose::compare_histograms(inputs, effect, 64).map(PanelHistogram::Compare),
         }))
     }
 }

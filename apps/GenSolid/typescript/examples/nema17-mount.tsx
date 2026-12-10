@@ -1,6 +1,6 @@
 // A NEMA 17 motor mount: a plate with rounded corners, the motor's pilot bore and four
 // counterbored M3 holes on its 31 mm square.
-import { defineParams, edges, type ParamValues } from "solidcraft";
+import { defineParams, edges, type ParamValues } from "gensolid";
 
 export const params = defineParams({
   thickness: { type: "number", default: 6, min: 3, max: 12, unit: "mm" },

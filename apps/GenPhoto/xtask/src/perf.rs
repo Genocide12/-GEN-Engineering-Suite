@@ -1562,7 +1562,7 @@ row = "r99"
 
     #[test]
     fn unknown_bench_is_rejected_before_updating_the_baseline() {
-        let root = std::env::temp_dir().join(format!("photocraft-perf-unknown-bench-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("genphoto-perf-unknown-bench-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         std::fs::create_dir(root.join("perf")).unwrap();
         std::fs::write(root.join(BUDGETS), "[[bench]]\nname = \"known\"\npackage = \"unused\"\nrequires = \"missing.rs\"\n").unwrap();
@@ -1590,7 +1590,7 @@ row = "r99"
 
     #[test]
     fn invalid_baseline_stops_before_benchmarks_or_saved_run_updates() {
-        let root = std::env::temp_dir().join(format!("photocraft-perf-invalid-baseline-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("genphoto-perf-invalid-baseline-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let _cleanup = BaselineFixture(root.clone());
         std::fs::create_dir(root.join("perf")).unwrap();
@@ -1616,7 +1616,7 @@ row = "r99"
 
     #[test]
     fn saved_run_updates_allow_a_missing_baseline_and_preserve_other_valid_modes() {
-        let root = std::env::temp_dir().join(format!("photocraft-perf-load-baseline-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("genphoto-perf-load-baseline-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let _cleanup = BaselineFixture(root.clone());
         std::fs::create_dir(root.join("perf")).unwrap();

@@ -1,6 +1,6 @@
-# Driving EffectCraft from agents
+# Driving GenEffect from agents
 
-Everything in EffectCraft is an engine command with a stable id and JSON params. Menus, shortcuts,
+Everything in GenEffect is an engine command with a stable id and JSON params. Menus, shortcuts,
 panel gestures, the CLI, the control channel and MCP all go through the same commands, so anything a
 user can do, an agent can do too. There are three ways in:
 
@@ -10,9 +10,9 @@ limits. This guard does not change ordinary-file overwrite defaults or add anoth
 
 | Interface | Best for | Needs a window |
 |---|---|---|
-| **MCP** (`effectcraft-cli mcp`) | Claude Code and other MCP clients | the open window while the ArtCraft Launcher lets agents use EffectCraft, otherwise headless |
-| **CLI** (`effectcraft-cli exec/get/set/...`) | one-shot scripting and CI; JSON output with `--json` | no |
-| **Control channel** (`effectcraft --control 9877`) | driving and seeing the live UI; see [control-protocol.md](control-protocol.md) | yes |
+| **MCP** (`geneffect-cli mcp`) | Claude Code and other MCP clients | the open window while the GenArt Launcher lets agents use GenEffect, otherwise headless |
+| **CLI** (`geneffect-cli exec/get/set/...`) | one-shot scripting and CI; JSON output with `--json` | no |
+| **Control channel** (`geneffect --control 9877`) | driving and seeing the live UI; see [control-protocol.md](control-protocol.md) | yes |
 
 While the desktop app is open, a `.ecproj` saved by another process (CLI, headless MCP, an editor)
 is detected by the project watcher (1 s while the window is in front, 5 s otherwise) and reloaded
@@ -22,32 +22,32 @@ so they apply directly to the live session instead of going through a file round
 
 ## Agents in the open window
 
-The ArtCraft Launcher has one switch for every Craft app: **Settings › AI agents › Let AI agents
+The GenArt Launcher has one switch for every Craft app: **Settings › AI agents › Let AI agents
 use Craft apps**. Turning it on registers the suite once in your MCP clients (Claude Desktop,
-Claude Code, Cursor, LM Studio). EffectCraft writes no client configuration of its own. While the
-switch names EffectCraft (behind the suite's `AI-MCP` flag):
+Claude Code, Cursor, LM Studio). GenEffect writes no client configuration of its own. While the
+switch names GenEffect (behind the suite's `AI-MCP` flag):
 
 - **The open window serves agents.** It listens on `127.0.0.1` with a per-launch token and
   publishes where in its settings folder (`agent-connection.json`, which holds the port, the
   process id and the token file, but no secret). When the switch turns off, it stops at once and
   removes the file. A file left behind by a crash is removed at the next start. This is the shared
   `craft_automation::agents::AgentLink`; see [control-protocol.md](control-protocol.md#agents-channel).
-- **Plain `effectcraft-cli mcp` finds it** on every tool call, so the client's configuration holds no
-  port and no token, and EffectCraft may start, quit or change port while the client stays
+- **Plain `geneffect-cli mcp` finds it** on every tool call, so the client's configuration holds no
+  port and no token, and GenEffect may start, quit or change port while the client stays
   connected. The CLI checks that the window holds the token before it sends anything (challenge
-  handshake). While agents aren't let in, the session runs headless. While they are and EffectCraft
+  handshake). While agents aren't let in, the session runs headless. While they are and GenEffect
   is closed, the closed-app choice below decides. A session that went headless stays headless.
-- **When EffectCraft is closed**, Settings › AI Agents decides:
-  - start EffectCraft and wait (the default);
+- **When GenEffect is closed**, Settings › AI Agents decides:
+  - start GenEffect and wait (the default);
   - use a session without a window, with the agent folders;
-  - report "EffectCraft isn't running: open it, then try again."
+  - report "GenEffect isn't running: open it, then try again."
 
   `--when-closed launch|headless|error` overrides the setting for one session, and `--headless`
   never uses the window. So do `--autosave` and the project options (`--project`, `--demo`,
   `--empty`).
 - **Agent folders.** Agent requests open files only from the agent folders and save only into
   them, in the window too: the Automation Read and Write Folders on the Agents page, or
-  `Documents/ArtCraft/Agents/EffectCraft` (created when first used) when they are empty. The checks
+  `Documents/GenArt/Agents/GenEffect` (created when first used) when they are empty. The checks
   are the same as for `--automation-read-root` / `--automation-write-root` (see
   [MCP conventions](mcp.md#confining-file-access)). They cover each command an agent runs, and the
   commands its queued keys and clicks run until they have been applied. A screenshot or frame
@@ -60,7 +60,7 @@ switch names EffectCraft (behind the suite's `AI-MCP` flag):
   they must pass both those and the window's agent folders.
 - **Settings › AI Agents** (shown with the `AI-MCP` flag) has the launcher's state, the port agents
   connect on, Control Port, the two folders and the closed-app choice. These settings are saved as
-  you change them, in `agents.json` in the settings folder, where `effectcraft-cli mcp` reads them.
+  you change them, in `agents.json` in the settings folder, where `geneffect-cli mcp` reads them.
   Browse… doesn't open a folder picker on this page yet: type the path.
 
 What the person does in the window is never confined. `--control` (below) is separate: it keeps
@@ -69,27 +69,27 @@ connection.
 
 ## MCP setup
 
-Build once with `cargo build --release -p effectcraft-cli`, then register the server. For Claude
+Build once with `cargo build --release -p geneffect-cli`, then register the server. For Claude
 Code, add a `.mcp.json` at the project root:
 
 ```json
 {
   "mcpServers": {
-    "effectcraft": {
-      "command": "/path/to/effectcraft/target/release/effectcraft-cli",
+    "geneffect": {
+      "command": "/path/to/geneffect/target/release/geneffect-cli",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-This repository ships a ready-made [`.mcp.json`](../.mcp.json): `effectcraft` (headless, demo
-project loaded) and `effectcraft-app` (bridged to a desktop app started with `--control 9877`). Both
+This repository ships a ready-made [`.mcp.json`](../.mcp.json): `geneffect` (headless, demo
+project loaded) and `geneffect-app` (bridged to a desktop app started with `--control 9877`). Both
 run through `cargo run --release`, so the first start compiles; run
-`cargo build --release -p effectcraft-cli` once beforehand to avoid an MCP startup timeout.
+`cargo build --release -p geneffect-cli` once beforehand to avoid an MCP startup timeout.
 
 You can also register it from the command line:
-`claude mcp add effectcraft -- /path/to/target/release/effectcraft-cli mcp`. Other clients (Claude
+`claude mcp add geneffect -- /path/to/target/release/geneffect-cli mcp`. Other clients (Claude
 Desktop, Cursor and the like) take the same `command` and `args`.
 
 - **Headless** (`["mcp"]`): an in-process session with no window. Add `"--demo"` or
@@ -97,7 +97,7 @@ Desktop, Cursor and the like) take the same `command` and `args`.
   unless you add `"--gpu"` (`["mcp", "--gpu"]`), which attaches the GPU compositor on a device of
   its own; if no adapter is usable the server says why and exits. `get_project`'s `renderer`
   (`render.backend`) reports `active` (`gpu` / `cpu`) and, on the CPU, `why`.
-- **Bridge** (`["mcp", "--bridge", "9877"]`, deprecated): drives a running `effectcraft --control 9877`,
+- **Bridge** (`["mcp", "--bridge", "9877"]`, deprecated): drives a running `geneffect --control 9877`,
   so you see every change live. Bridge mode adds `screenshot` and the `ui_*` tools. It signs in with
   the token the app keeps for that port ([control-protocol.md](control-protocol.md#authentication)),
   so run it as the same user as the app. Plain `mcp`
@@ -111,19 +111,19 @@ retrying. A later call reconnects; timeouts and malformed replies are never auto
 
 ### From an installed release
 
-The release packages ship `effectcraft-cli` alongside the desktop app, so no build is needed:
+The release packages ship `geneffect-cli` alongside the desktop app, so no build is needed:
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\EffectCraft\effectcraft-cli.exe` by default (`C:\Program Files\ArtCraft\EffectCraft\effectcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/effectcraft-cli` |
-| macOS | `EffectCraft.app/Contents/MacOS/effectcraft-cli` inside the app, or the separate `effectcraft-cli-<version>-macos-<arch>.zip` release asset |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\GenArt\GenEffect\geneffect-cli.exe` by default (`C:\Program Files\GenArt\GenEffect\geneffect-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Linux (deb, rpm) | `/usr/bin/geneffect-cli` |
+| macOS | `GenEffect.app/Contents/MacOS/geneffect-cli` inside the app, or the separate `geneffect-cli-<version>-macos-<arch>.zip` release asset |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add effectcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\EffectCraft\effectcraft-cli.exe" mcp
+claude mcp add geneffect -- "$env:LOCALAPPDATA\Programs\GenArt\GenEffect\geneffect-cli.exe" mcp
 # Linux, or macOS with the CLI unzipped onto PATH
-claude mcp add effectcraft -- effectcraft-cli mcp
+claude mcp add geneffect -- geneffect-cli mcp
 ```
 
 The server speaks JSON-RPC 2.0 over stdio, one message per line, and supports MCP protocol versions
@@ -131,21 +131,21 @@ The server speaks JSON-RPC 2.0 over stdio, one message per line, and supports MC
 
 ### Keeping headless work across restarts
 
-Start `effectcraft-cli mcp --autosave` (MCP args `["mcp", "--autosave"]`) to preserve
+Start `geneffect-cli mcp --autosave` (MCP args `["mcp", "--autosave"]`) to preserve
 unsaved headless work. Each tool call that changes a dirty project writes a checkpoint before
 its reply is sent, so even killing the server after that reply leaves the work on disk. EOF
 and transport errors also flush outstanding changes. Queries do not rotate the saved versions.
 A failed checkpoint adds a warning to the tool reply; the edit remains in memory and the next
 call retries. Use `save_project {path}` to a writable location before disconnecting if warned.
 
-Each server has its own folder under `<config directory>/EffectCraft Auto-Save/MCP/` (or
+Each server has its own folder under `<config directory>/GenEffect Auto-Save/MCP/` (or
 `<custom Auto-Save folder>/MCP/`). The maximum-version setting applies within that folder.
 `--autosave` enables these checkpoints regardless of the desktop's Auto-Save toggle and interval;
 it reads settings without writing desktop preferences, shortcuts or crash-recovery state.
-`EFFECTCRAFT_CONFIG_DIR` overrides the platform config directory. Session folders are retained
+`GENEFFECT_CONFIG_DIR` overrides the platform config directory. Session folders are retained
 for recovery; remove old folders once their work is saved elsewhere.
 
-`initialize` instructions and `_meta.effectcraftAutoSave` list the current folder and up to five
+`initialize` instructions and `_meta.geneffectAutoSave` list the current folder and up to five
 previous dirty sessions; `get_project.autosave` also reports the latest checkpoint and errors.
 Recover explicitly with `open_project {"path":"<checkpoint .ecproj>"}`, then
 `save_project {"path":"Recovered.ecproj"}`. Prior sessions may still be running and are never
@@ -296,7 +296,7 @@ Things that tripped up a long agent-driven session (a multi-scene 3D piece built
 
 ### Cookbook (from end-to-end QA)
 
-The scenarios in `crates/automation/tests/it/` and `apps/effectcraft-cli/tests/it/qa_template.rs`
+The scenarios in `crates/automation/tests/it/` and `apps/geneffect-cli/tests/it/qa_template.rs`
 build real projects through these interfaces; they are worked examples of everything below.
 
 * **Name things when you create them**: `layer.newText`, `layer.newShape`, `layer.newSolid`,
@@ -440,7 +440,7 @@ build real projects through these interfaces; they are worked examples of everyt
   written if one would land on a file the project reads), `file.exportTimeline` (and the movies it
   pre-renders), `essential.exportTemplate`, `anim.savePreset`, `view.exportGuides`,
   `shortcuts.export`, the control channel's `render.frame` / `ui.screenshot` with a `path`, the
-  MCP `render_frame` tool and `effectcraft-cli render-frame --out`. Footage (every frame of a
+  MCP `render_frame` tool and `geneffect-cli render-frame --out`. Footage (every frame of a
   sequence), a proxy and the project file are refused with the reason and left untouched.
   `file.checkOutput {path}` says beforehand (`{blocked, source, reason}`). Not covered: Save /
   Save As / Increment and Save / auto-save (they write the project's own file), script `File`
@@ -461,7 +461,7 @@ build real projects through these interfaces; they are worked examples of everyt
   saved: a project that is opened gives its instances new ones. `instance` together with a `layer`
   that is another layer is refused.
   The CLI also renders an exported template directly:
-  `effectcraft-cli render --template lt.ectemplate --values values.json --out 'title_[#####].png'`.
+  `geneffect-cli render --template lt.ectemplate --values values.json --out 'title_[#####].png'`.
   `values.json` is an object such as `{"Title":"John Smith","Bar Color":"#00c080","Bar Opacity":50}`;
   names follow `essential.set`, including its case-insensitive matching. A Media Replacement
   control takes a footage file path (`{"Clip":"/in/clipB.mp4"}`, or `{"path": …}`), which is
@@ -507,7 +507,7 @@ pass `"wait": true` to block until it finishes, which is what the CLI and headle
    adapt-feature and "If Confidence is Below" behaviour; `track.status` reports the track points.
 
 ```sh
-effectcraft-cli run clip.ecproj track.motion '{"layer":"#2"}' \
+geneffect-cli run clip.ecproj track.motion '{"layer":"#2"}' \
   track.setPoint '{"point":1,"center":[812,440]}' \
   track.analyze '{"wait":true}' track.apply '{}' --save
 ```
@@ -540,7 +540,7 @@ face method returns `faceModel`, the engine it tries first (the classical one wh
 no face in the mask).
 
 ```sh
-effectcraft-cli run clip.ecproj face.model.download '{"id":"mediapipe-face","wait":true}' face.model.select '{"id":"mediapipe-face","wait":true}' \
+geneffect-cli run clip.ecproj face.model.download '{"id":"mediapipe-face","wait":true}' face.model.select '{"id":"mediapipe-face","wait":true}' \
   track.mask '{"layer":"#1","mask":1,"method":"faceDetailed","direction":"forward","wait":true}' --save
 ```
 
@@ -553,8 +553,8 @@ ends the same vertex count with a matched correspondence. Options: `keyframeRate
 panel's defaults.
 
 ```sh
-effectcraft-cli exec track.mask '{"layer":"#2","mask":1,"method":"perspective","wait":true}' clip.ecproj --save
-effectcraft-cli exec mask.interpolate '{"layer":"#2","mask":"Mask 1","times":[0,2],"addVertices":10}' clip.ecproj --save --json
+geneffect-cli exec track.mask '{"layer":"#2","mask":1,"method":"perspective","wait":true}' clip.ecproj --save
+geneffect-cli exec mask.interpolate '{"layer":"#2","mask":"Mask 1","times":[0,2],"addVertices":10}' clip.ecproj --save --json
 ```
 
 ### Warp Stabilizer
@@ -579,10 +579,10 @@ scenes with depth stabilise where one perspective transform cannot;
 softer mesh) tunes it.
 
 ```sh
-effectcraft-cli run shaky.ecproj track.warpStabilizer '{"layer":"#1","wait":true}' \
+geneffect-cli run shaky.ecproj track.warpStabilizer '{"layer":"#1","wait":true}' \
   prop.set '{"layer":"#1","path":"effects/#1/stabilization/result","value":1}' --save
-effectcraft-cli exec warp.analyze '{"layer":"#1","wait":true}' shaky.ecproj --save --json
-effectcraft-cli exec warp.status '{"layer":"#1"}' shaky.ecproj --json
+geneffect-cli exec warp.analyze '{"layer":"#1","wait":true}' shaky.ecproj --save --json
+geneffect-cli exec warp.status '{"layer":"#1"}' shaky.ecproj --json
 ```
 
 ### 3D Camera Tracker
@@ -620,9 +620,9 @@ clears the analysis; changing `effects/#1/shotType`,
 `effects/#1/horizontalAngleOfView`, `effects/#1/advanced/solveMethod` re-solves the stored tracks.
 
 ```sh
-effectcraft-cli run shot.ecproj track.camera '{"layer":"#1","wait":true}' \
+geneffect-cli run shot.ecproj track.camera '{"layer":"#1","wait":true}' \
   camera.points '{}' --json
-effectcraft-cli run shot.ecproj camera.createFromSolve '{"kind":"solid","points":[12,40,77]}' --save
+geneffect-cli run shot.ecproj camera.createFromSolve '{"kind":"solid","points":[12,40,77]}' --save
 ```
 
 ### Roto Brush & Refine Edge
@@ -667,12 +667,12 @@ Trained model (Roto Brush 2.0 / 3.0):
   classic engine (1.0) and the chosen model (2.0, 3.0).
 
 ```sh
-effectcraft-cli run clip.ecproj roto.model.install '{"path":"mobile_sam.pt"}' roto.model.select '{"id":"mobilesam","wait":true}' \
+geneffect-cli run clip.ecproj roto.model.install '{"path":"mobile_sam.pt"}' roto.model.select '{"id":"mobilesam","wait":true}' \
   roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' roto.propagate '{"layer":"#1","wait":true}' --save
 ```
 
 ```sh
-effectcraft-cli run clip.ecproj roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' \
+geneffect-cli run clip.ecproj roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' \
   roto.stroke '{"layer":"#1","kind":"bg","points":[[40,40],[600,40]],"radius":12}' \
   roto.propagate '{"layer":"#1","wait":true}' roto.freeze '{"layer":"#1","wait":true}' --save
 ```
@@ -693,7 +693,7 @@ Media & Disk Cache), computed Object Matte and Roto Brush segmentations are also
 by what they are made of, so reopening a project reuses them.
 
 ```sh
-effectcraft-cli run clip.ecproj objectMatte.apply '{"layer":"#1","point":[320,200],"box":[250,120,400,300]}' \
+geneffect-cli run clip.ecproj objectMatte.apply '{"layer":"#1","point":[320,200],"box":[250,120,400,300]}' \
   objectMatte.propagate '{"layer":"#1","wait":true}' objectMatte.freeze '{"layer":"#1","wait":true}' --save
 ```
 
@@ -731,13 +731,13 @@ one of its `styles` to `layer.setText {"font", "style"}`. A variable font's name
 sets the instance's axis values, and `variations` set on the text override them axis by axis.
 `text.fontFeatures` says which OpenType options a font draws with its own glyphs.
 A tool with its own font library can hand it over without installing it: folders listed in
-`EFFECTCRAFT_FONT_DIRS` (a path list, `:`-separated, `;` on Windows) are scanned like the system font folders.
+`GENEFFECT_FONT_DIRS` (a path list, `:`-separated, `;` on Windows) are scanned like the system font folders.
 On Linux and the BSDs the system font folders are `/usr/share/fonts`, `/usr/local/share/fonts`,
 `~/.local/share/fonts`, `~/.fonts`, `$XDG_DATA_HOME/fonts`, `fonts` in each `$XDG_DATA_DIRS` folder,
 every `<dir>` the fontconfig configuration names (`/etc/fonts/fonts.conf` with its includes,
 `~/.config/fontconfig/fonts.conf`) and, in the Flatpak, the host's fonts under `/run/host`. The
 Flatpak can't see other folders; grant one with
-`flatpak override --user --filesystem=<dir>:ro --env=EFFECTCRAFT_FONT_DIRS=<dir> ai.storyteller.effectcraft`.
+`flatpak override --user --filesystem=<dir>:ro --env=GENEFFECT_FONT_DIRS=<dir> ai.storyteller.geneffect`.
 
 In expressions, `text.sourceText.style` / `getStyleAt(i, t)` read styles and the setters
 (`setFontSize(v, start?, count?)`, `setFillColor`, `setText`, `setJustification`…) return a
@@ -868,22 +868,22 @@ on stdout. Errors print `{"error": ...}` and exit with status 1; usage errors, s
 option, exit with status 2 before anything runs.
 
 ```sh
-effectcraft-cli info --json
-effectcraft-cli commands --filter keys
-effectcraft-cli exec --list --schemas --json                     # every command with its params JSON Schema
-effectcraft-cli exec comp.new --params '{"name":"Main","width":1280,"height":720}' --empty --save-as main.ecproj
-effectcraft-cli exec layer.newSolid '{"color":"#3366ff"}' main.ecproj --save
-effectcraft-cli props Main '#1' --project main.ecproj           # flat property list with paths
-effectcraft-cli set Main '#1' transform/opacity 40 main.ecproj --save
-effectcraft-cli set Main '#1' transform/position '[100,360]' --time 0 main.ecproj --save
-effectcraft-cli get Main '#1' transform/position --time 0.5 main.ecproj --json
-effectcraft-cli run main.ecproj comp.open '{"comp":"Main"}' time.set '{"time":1}' --json
-effectcraft-cli render-frame main.ecproj --time 1 --max-side 640 --out f.png --json
-effectcraft-cli exec layer.newNull --bridge 9877                 # same commands, against the live app
-effectcraft-cli exec file.exportLottie '{"comp":"Main","path":"main.json","includeExpressions":true}' main.ecproj --json
-effectcraft-cli exec file.importLottie '{"path":"anim.json"}' main.ecproj --save
-effectcraft-cli render main.ecproj --comp Main --out main.mov --format prores --progress   # progress lines on stderr for a program that reads them
-effectcraft-cli render main.ecproj --comp Main --out 'main_[#####].exr' --exr-compression piz --exr-depth half   # half-float PIZ OpenEXR frames
+geneffect-cli info --json
+geneffect-cli commands --filter keys
+geneffect-cli exec --list --schemas --json                     # every command with its params JSON Schema
+geneffect-cli exec comp.new --params '{"name":"Main","width":1280,"height":720}' --empty --save-as main.ecproj
+geneffect-cli exec layer.newSolid '{"color":"#3366ff"}' main.ecproj --save
+geneffect-cli props Main '#1' --project main.ecproj           # flat property list with paths
+geneffect-cli set Main '#1' transform/opacity 40 main.ecproj --save
+geneffect-cli set Main '#1' transform/position '[100,360]' --time 0 main.ecproj --save
+geneffect-cli get Main '#1' transform/position --time 0.5 main.ecproj --json
+geneffect-cli run main.ecproj comp.open '{"comp":"Main"}' time.set '{"time":1}' --json
+geneffect-cli render-frame main.ecproj --time 1 --max-side 640 --out f.png --json
+geneffect-cli exec layer.newNull --bridge 9877                 # same commands, against the live app
+geneffect-cli exec file.exportLottie '{"comp":"Main","path":"main.json","includeExpressions":true}' main.ecproj --json
+geneffect-cli exec file.importLottie '{"path":"anim.json"}' main.ecproj --save
+geneffect-cli render main.ecproj --comp Main --out main.mov --format prores --progress   # progress lines on stderr for a program that reads them
+geneffect-cli render main.ecproj --comp Main --out 'main_[#####].exr' --exr-compression piz --exr-depth half   # half-float PIZ OpenEXR frames
 ```
 
 Runs that save over the project they opened (`--save`, or `--save-as` the same file) take turns, so
@@ -903,16 +903,16 @@ usage error naming its index (from 0, as in the results) before anything runs, a
 that fails ends with `(step N)`:
 
 ```sh
-effectcraft-cli run --commands steps.json --empty --save-as main.ecproj
-generate-steps | effectcraft-cli run main.ecproj --commands - --save --json
+geneffect-cli run --commands steps.json --empty --save-as main.ecproj
+generate-steps | geneffect-cli run main.ecproj --commands - --save --json
 ```
 
 Scripts written against After Effects' documented scripting API run with `script`:
 
 ```sh
-effectcraft-cli script build.jsx --save-as main.ecproj     # empty project unless one is given
-effectcraft-cli script --eval 'app.project.item(1).numLayers' main.ecproj --json
-effectcraft-cli script tweak.jsx --bridge 9877              # against the live app
+geneffect-cli script build.jsx --save-as main.ecproj     # empty project unless one is given
+geneffect-cli script --eval 'app.project.item(1).numLayers' main.ecproj --json
+geneffect-cli script tweak.jsx --bridge 9877              # against the live app
 ```
 
 `writeLn`/`$.writeln`/`alert` output is printed, then the value of the last expression. A script
@@ -933,9 +933,9 @@ Premiere Pro interop goes through timeline interchange (MCP: the `execute_comman
 with the same ids):
 
 ```sh
-effectcraft-cli exec file.importTimeline '{"path":"edit.xml"}' main.ecproj --save      # FCP7 XML / .fcpxml / .otio / .edl / .aaf / .omf
-effectcraft-cli exec file.exportTimeline '{"comp":"Main","path":"Main.xml"}' main.ecproj --json
-effectcraft-cli exec file.exportTimeline '{"comp":"Main","path":"Main.otio","prerender":"none"}' main.ecproj
+geneffect-cli exec file.importTimeline '{"path":"edit.xml"}' main.ecproj --save      # FCP7 XML / .fcpxml / .otio / .edl / .aaf / .omf
+geneffect-cli exec file.exportTimeline '{"comp":"Main","path":"Main.xml"}' main.ecproj --json
+geneffect-cli exec file.exportTimeline '{"comp":"Main","path":"Main.otio","prerender":"none"}' main.ecproj
 ```
 
 `file.importTimeline` returns `{format, folder, comps, allComps, items, missing, warnings}`
@@ -981,7 +981,7 @@ Where scripts come from:
   saves are not in it; commands a script or `file.runScript` ran are covered by that one step.
   A successful Revert starts a new replay boundary at the saved file it reopened.
 - `help.exportRepro {path?}` saves the same for a bug report, by default to `Repros/` in the
-  settings folder (macOS `~/Library/Application Support/EffectCraft/Repros`, next to `Logs/`).
+  settings folder (macOS `~/Library/Application Support/GenEffect/Repros`, next to `Logs/`).
   Confined automation must give an explicit path inside a write root; `journal.export {}`
   remains available because it only returns the script in memory.
 - **Crash repros**: when the last-resort guard catches a panic in a command, the app writes
@@ -997,9 +997,9 @@ layers, so read a repro before sharing it.
 Replay one headless (a fully wired session, like the CLI's other subcommands):
 
 ```sh
-effectcraft-cli replay crash.jsonl            # per-step ok/FAIL lines, then the first failure
-effectcraft-cli replay crash.jsonl --json     # {ok, panicked, steps, first_failure, skipped}
-effectcraft-cli replay crash.jsonl --keep-going
+geneffect-cli replay crash.jsonl            # per-step ok/FAIL lines, then the first failure
+geneffect-cli replay crash.jsonl --json     # {ok, panicked, steps, first_failure, skipped}
+geneffect-cli replay crash.jsonl --keep-going
 ```
 
 Replaying a repro runs its commands with your privileges and file access, including commands
@@ -1016,11 +1016,11 @@ without one (a hover, a half-finished drag) is not in it.
 steps that matter, with an `expect_error` or `expect` line where the fix changed the outcome,
 dropped into [`tests/repros/`](../tests/repros). `crates/host/tests/it/repros.rs` replays every
 `*.jsonl` there and fails on any panic or unmet expectation
-(`cargo nextest run -p effectcraft-host --test it -E 'test(/^repros::/)'`).
+(`cargo nextest run -p geneffect-host --test it -E 'test(/^repros::/)'`).
 
 ## Seeing the UI
 
-To work on the UI, start the app with `cargo run -p effectcraft -- --control 9877` (add `--demo` to
+To work on the UI, start the app with `cargo run -p geneffect -- --control 9877` (add `--demo` to
 open the demo project; without it the app starts with an empty project) and use MCP bridge
 mode or the raw control channel. A good loop is: `ui_elements` to find an id, `ui_click` or `ui_drag`
 to act, then `screenshot {"panel":"Timeline"}` to check the result. `render_frame` shows the
@@ -1029,7 +1029,7 @@ composition itself at any zoom.
 ### Effects & Presets
 
 The native Effects & Presets panel's options menu includes **Copy Presets Folder Path**. It copies
-the folder the panel scans: `EC_PRESETS_DIR` when set, otherwise `~/Documents/EffectCraft/Presets`
+the folder the panel scans: `EC_PRESETS_DIR` when set, otherwise `~/Documents/GenEffect/Presets`
 using `HOME` or `USERPROFILE`. Relative paths are resolved to an absolute path. The folder may
 not exist yet; this action does not create it.
 Over the live UI control channel, `ui.menu.invoke {"id":"effects.copyPresetsFolderPath"}` copies

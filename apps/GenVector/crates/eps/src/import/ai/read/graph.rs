@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kurbo::{PathSeg, Point};
-use vectorcraft_doc::{
+use genvector_doc::{
     Appearance, DEFAULT_FILLED_LINE_WIDTH, GraphKind, GraphSpec, MAX_GRAPH_CATEGORIES, MAX_GRAPH_SERIES, MIN_FILLED_LINE_WIDTH, SeriesPaint,
     TickLength,
 };
@@ -662,7 +662,7 @@ impl<'a> Reader<'a> {
             let Some(paints) = series_paints(art, &tags, line, line && spec.filled_lines) else { return false };
             spec.series_paints = paints;
             spec.placed = Some(placed);
-            spec.placed_art = art.children().and_then(|c| vectorcraft_doc::graph::graph_art_without_type(c));
+            spec.placed_art = art.children().and_then(|c| genvector_doc::graph::graph_art_without_type(c));
             tag_series(art, &tags);
             art.extras_mut().graph = Some(Box::new(spec));
             true
@@ -677,8 +677,8 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
     use craft_geom::shapes;
-    use vectorcraft_color::Color;
-    use vectorcraft_doc::FILLED_LINE_OUTLINE_WIDTH;
+    use genvector_color::Color;
+    use genvector_doc::FILLED_LINE_OUTLINE_WIDTH;
 
     /// A graph's art: one series group (id 2) holding one mark painted `ap`, the group changed by
     /// `group`.

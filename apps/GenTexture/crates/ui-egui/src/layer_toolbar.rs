@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use egui::{Align2, Color32, CornerRadius, FontId, Frame, Id, Painter, Pos2, Rect, Response, Sense, Shadow, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{Layer, LayerId};
-use texturecraft_engine::materials::MATERIALS;
-use texturecraft_engine::paint::alphas;
+use gentexture_engine::Session;
+use gentexture_engine::core::{Layer, LayerId};
+use gentexture_engine::materials::MATERIALS;
+use gentexture_engine::paint::alphas;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::picker_group::PickerGroup;
 use crate::picker_tab::PickerTab;
@@ -96,10 +96,10 @@ const WHITE_SWATCH: u8 = 235;
 const BLACK_SWATCH: u8 = 10;
 
 /// The filter Add filter adds: an empty one, which changes nothing until its slot's picker swaps a filter into it
-pub(crate) const NEW_FILTER: &str = texturecraft_engine::mask_cmds::EMPTY_FILTER;
+pub(crate) const NEW_FILTER: &str = gentexture_engine::mask_cmds::EMPTY_FILTER;
 
 /// The Layers panel's top row and what its menus open
-pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut GenTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
 
     // Wrap the add and remove controls to keep them inside narrow panels
@@ -159,7 +159,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Layer `id` of the project, when there is one
-fn layer_of(app: &TextureCraftApp, id: Option<LayerId>) -> Option<&Layer> {
+fn layer_of(app: &GenTextureApp, id: Option<LayerId>) -> Option<&Layer> {
     id.and_then(|id| app.session.doc.project.layers.get(&id))
 }
 
@@ -171,7 +171,7 @@ const CHANNEL_TEXT_AIR: f32 = 2.0;
 const CHANNEL_LIST_GAP: f32 = 1.0;
 
 /// The displayed channel, or Material for the whole material: a list hanging from its button
-fn channel_list(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, tokens: &Tokens) {
+fn channel_list(app: &mut GenTextureApp, ui: &mut Ui, rect: Rect, tokens: &Tokens) {
     let response = ui.interact(rect, ui.scope_id().with("layer_channel"), Sense::click());
     let current = if app.ui.layer_material_view { tr("Material") } else { tr(app.ui.layer_channel.label()) };
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, current));
@@ -384,7 +384,7 @@ pub(crate) fn mask_icon(painter: &Painter, center: Pos2, size: f32, color: Color
 }
 
 /// Selects `layer` when it isn't, runs `command` on it, and shows a filter Add filter added in Properties with its picker open
-fn run_on(app: &mut TextureCraftApp, ui: &Ui, layer: LayerId, command: &str, params: Value) {
+fn run_on(app: &mut GenTextureApp, ui: &Ui, layer: LayerId, command: &str, params: Value) {
     if app.session.selected_layer() != Some(layer) {
         app.run("layer.select", json!({"layer": layer.0}));
     }
@@ -405,7 +405,7 @@ fn run_on(app: &mut TextureCraftApp, ui: &Ui, layer: LayerId, command: &str, par
 /// layer's content thumbnail) or when the content is the selected target; in its mask when
 /// `force_mask` (the mask thumbnail menu) or otherwise when the mask is the target. An item that
 /// can't go there is greyed, not sent elsewhere (all of them without a layer).
-fn effect_items(app: &TextureCraftApp, layer: Option<&Layer>, content_thumbnail: bool, force_mask: bool) -> Vec<AddItem> {
+fn effect_items(app: &GenTextureApp, layer: Option<&Layer>, content_thumbnail: bool, force_mask: bool) -> Vec<AddItem> {
     let content = !force_mask
         && layer.is_some_and(|layer| {
             content_thumbnail || (!layer.is_group() && app.session.selected_layer() == Some(layer.id) && crate::dock::targets_content(app))
@@ -452,7 +452,7 @@ fn mask_items(layer: Option<&Layer>) -> Vec<AddItem> {
 /// Add effect items for the row or thumbnail context menu.
 /// `content_thumbnail`: the menu of the layer's content thumbnail, which adds to the content.
 /// `force_mask`: the menu of the mask thumbnail, which adds to the mask even if content is selected.
-pub(crate) fn effect_menu_items(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, content_thumbnail: bool, force_mask: bool) {
+pub(crate) fn effect_menu_items(app: &mut GenTextureApp, ui: &mut Ui, layer: &Layer, content_thumbnail: bool, force_mask: bool) {
     for item in effect_items(app, Some(layer), content_thumbnail, force_mask) {
         let text = format!("{}  {}", icon_of(item.icon), tr(item.long));
         if ui.add_enabled(item.enabled, egui::Button::new(text)).clicked() {
@@ -466,7 +466,7 @@ pub(crate) fn effect_menu_items(app: &mut TextureCraftApp, ui: &mut Ui, layer: &
 }
 
 /// The Add mask items of a layer row's empty mask slot (the long names); Bitmap opens the picker under the layer row
-pub(crate) fn mask_slot_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, picker: Id) {
+pub(crate) fn mask_slot_menu(app: &mut GenTextureApp, ui: &mut Ui, layer: &Layer, picker: Id) {
     for item in mask_items(Some(layer)) {
         if ui.add_enabled(item.enabled, egui::Button::new(tr(item.long))).clicked() {
             if item.command == BITMAP {
@@ -487,7 +487,7 @@ fn icon_of(icon: ItemIcon) -> &'static str {
 }
 
 /// The texture picker of Add bitmap mask, hanging under `anchor` at its width while open: a pick adds the mask to `layer`, Escape or a click elsewhere adds nothing
-pub(crate) fn bitmap_picker(app: &mut TextureCraftApp, anchor: &Response, popup: Id, layer: LayerId) {
+pub(crate) fn bitmap_picker(app: &mut GenTextureApp, anchor: &Response, popup: Id, layer: LayerId) {
     let ctx = anchor.ctx.clone();
     let tabs = || bitmap_tabs(&app.session);
     match resource_picker::show(anchor, popup, &mut app.thumbs, None, false, tabs) {
@@ -517,7 +517,7 @@ fn bitmap_tabs(session: &Session) -> Vec<PickerTab<BitmapChoice>> {
 }
 
 /// The smart material picker, hanging under `anchor` at its width while open: a pick adds the material above the selection, as a shelf click on a saved one does
-fn smart_material_picker(app: &mut TextureCraftApp, anchor: &Response, popup: Id) {
+fn smart_material_picker(app: &mut GenTextureApp, anchor: &Response, popup: Id) {
     // Opening the picker can be the first use of the saved library
     if egui::Popup::is_id_open(&anchor.ctx, popup) {
         crate::shelf::scan_library(app);

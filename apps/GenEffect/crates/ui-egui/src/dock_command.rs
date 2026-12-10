@@ -1,4 +1,4 @@
-//! EffectCraft's docking command vocabulary: `window.panel.*` and `ui.dock`, as the control
+//! GenEffect's docking command vocabulary: `window.panel.*` and `ui.dock`, as the control
 //! channel, the menus and the dock area's own changes write them. Each command becomes the
 //! craft-behavior layout actions it stands for on the current workspace.
 
@@ -404,7 +404,7 @@ impl DockCommand {
                     if before.is_some() {
                         return Err(DockError::InvalidPlacement);
                     }
-                    // Every EffectCraft panel moves and closes: no edge narrows to a protected canvas.
+                    // Every GenEffect panel moves and closes: no edge narrows to a protected canvas.
                     let anchor = layout.edge_anchor(false, &|_| false, &|p| members.contains(p)).ok_or(DockError::MissingTarget)?;
                     return one(unit.to(layout, *panel, Target::at(anchor, DockPlacement::Edge(zone))));
                 }
@@ -444,7 +444,7 @@ impl DockCommand {
                 let current = layout.column(&place).is_some_and(|column| column.iconic);
                 one(Action::set_iconic(*panel, iconic.unwrap_or(!current)))
             }
-            // A floating window of its own is the app's (`EffectcraftApp::set_panel_window`).
+            // A floating window of its own is the app's (`GenEffectApp::set_panel_window`).
             Self::Window { .. } => Err(DockError::NotAllowed),
             Self::UiDock(UiDock::Operation(operation)) => match operation {
                 DockOperation::Open { panel } | DockOperation::Activate { panel } => {

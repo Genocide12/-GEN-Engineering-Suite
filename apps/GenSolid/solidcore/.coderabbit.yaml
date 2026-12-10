@@ -39,7 +39,7 @@ reviews:
         - No compatibility flags: a fix changes the default result, listing the cases it moves
           and why each is right; no new `UpstreamFixes` field, no old path kept behind a switch.
         - Show the problem first (AGENTS.md): a change to a case's result shows it before and
-          after from the same view, a VectorCraft schematic where the problem is a mechanism,
+          after from the same view, a GenVector schematic where the problem is a mechanism,
           and the literature it follows. Ask for them when they are missing.
         - Library code: no `unwrap`, `expect`, `panic!` or unchecked indexing; deterministic
           results; input-dependent recursion bounded. Licence: only the upstream paths AGENTS.md
@@ -123,8 +123,8 @@ reviews:
         A doc points to code, tests, records and the literature, never to a pull request or an
         issue: no `#NNNN` and no PR or issue links, so a page reads the same whatever happens to the
         tracker. A new page under docs/ needs the maintainers' agreement on its issue; one the
-        maintainers asked for in the pull request is fine. Figures are drawn in VectorCraft with
-        live text, their `.vectorcraft` source beside them, palette in docs/agent-style.md.
+        maintainers asked for in the pull request is fine. Figures are drawn in GenVector with
+        live text, their `.genvector` source beside them, palette in docs/agent-style.md.
 
     - path: "crates/solidcore/tests/kernel_cases/**"
       instructions: |

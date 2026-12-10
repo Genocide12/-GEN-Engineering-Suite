@@ -6,11 +6,11 @@ pub(super) struct FailingReadback {
     pub(super) allow_first_projection: bool,
 }
 
-impl texturecraft_engine::brush_device::BrushDevice for FailingReadback {
+impl gentexture_engine::brush_device::BrushDevice for FailingReadback {
     fn start(
         &self,
-        surface: texturecraft_engine::brush_device::BrushSurface,
-    ) -> Result<Box<dyn texturecraft_engine::brush_device::DeviceStroke>, texturecraft_engine::gpu_failure::GpuFailure> {
+        surface: gentexture_engine::brush_device::BrushSurface,
+    ) -> Result<Box<dyn gentexture_engine::brush_device::DeviceStroke>, gentexture_engine::gpu_failure::GpuFailure> {
         Ok(Box::new(FailingReadbackStroke {
             alpha: self.alpha,
             allow_first_projection: self.allow_first_projection.into(),

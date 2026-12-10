@@ -1,6 +1,6 @@
 //! One reader of an anchor point, as the anchor's References band lists it
 
-use texturecraft_engine::core::LayerId;
+use gentexture_engine::core::LayerId;
 
 /// One reader of an anchor point: the layer, its name, what reads (kind name and its icon) and the effect (None: the fill layer itself)
 pub(crate) struct Reference {

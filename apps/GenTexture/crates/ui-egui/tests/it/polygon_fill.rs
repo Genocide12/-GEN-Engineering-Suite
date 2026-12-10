@@ -2,24 +2,24 @@
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
-use texturecraft_engine::Tool;
-use texturecraft_engine::core::Channel;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::Tool;
+use gentexture_engine::core::Channel;
+use gentexture_ui_egui::GenTextureApp;
 
 /// The sample project in the default split layout at 1600 x 960 with the polygon fill tool
-fn polygon_fill_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn polygon_fill_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().session.tool.tool = Tool::PolygonFill;
     harness.run_steps(4);
     harness
 }
 
 /// Drag the primary button from `from` to `to` in a few moves
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, to: Pos2) {
     harness.hover_at(from);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -36,7 +36,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, to: Pos2) {
 }
 
 /// Press and release the primary button at `at`
-fn click(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) {
     harness.hover_at(at);
     harness.run_steps(1);
     harness.event(Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -45,14 +45,14 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
 }
 
 /// Allocated tiles in the selected layer's base color
-fn painted_tiles(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn painted_tiles(harness: &Harness<'_, GenTextureApp>) -> usize {
     let session = &harness.state().session;
     let layer = session.selected_layer().expect("a selected layer");
     session.doc.pixels.layer(layer, Channel::BaseColor).map_or(0, |image| image.allocated_count())
 }
 
 /// The undo steps recorded so far
-fn history(harness: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn history(harness: &Harness<'_, GenTextureApp>) -> Vec<String> {
     harness.state().session.history_labels()
 }
 
@@ -140,12 +140,12 @@ fn polygon_fill_snapshots() {
     let Some(directory) = std::env::var_os("TC_UI_SNAPSHOTS").map(std::path::PathBuf::from) else { return };
 
     std::fs::create_dir_all(&directory).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(vec2(1600.0, 960.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     let adapter = harness.state().render_state.as_ref().unwrap().adapter.get_info();
     eprintln!("Offscreen adapter: {} ({:?}), driver {} {}", adapter.name, adapter.backend, adapter.driver, adapter.driver_info);
     harness.state_mut().session.tool.tool = Tool::PolygonFill;
@@ -165,7 +165,7 @@ fn polygon_fill_snapshots() {
     harness.run_steps(6);
     harness.render().unwrap().save(directory.join("polygon-fill-complete-3d.png")).unwrap();
 
-    texturecraft_engine::execute(&mut harness.state_mut().session, "mask.add.black", &serde_json::Value::Null).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "mask.add.black", &serde_json::Value::Null).unwrap();
     let view = harness.state().viewport_rect;
     let center = pos2(view.right() + view.width() * 0.5, view.center().y);
     drag(&mut harness, center - vec2(80.0, 20.0), center + vec2(80.0, 20.0));

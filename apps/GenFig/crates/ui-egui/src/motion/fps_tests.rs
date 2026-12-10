@@ -6,9 +6,9 @@
 use std::time::Duration;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, ViewportId, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{Clip, ClipKind, ClipMode};
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{Clip, ClipKind, ClipMode};
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::idle_tests::wait_for_render;
@@ -65,7 +65,7 @@ fn the_rate_falls_while_no_new_image_comes() {
 /// screen.
 fn setup() -> Ui {
     // Scanned before the first frame, as the idle tests do: the scan makes the canvas render again.
-    figcraft_text::scan_system_fonts();
+    genfig_text::scan_system_fonts();
     let mut s = Session::new();
     let v = s.execute("node.create", &json!({"type": "rectangle", "x": 0, "y": 0, "width": 100, "height": 100})).unwrap();
     let layer = NodeId(v["id"].as_u64().unwrap());

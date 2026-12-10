@@ -9,13 +9,13 @@
 //! Deviations: owned copies retain the original inputs; matrices and partial
 //! outputs are explicit. Scaling sampling is bounded to 1,000,000 points; no
 //! recursion. Null/non-B-spline profiles are skipped, as the upstream cast does.
-//! **A planar path's frame starts on the plane's normal** (WR-407; SolidCraft change,
+//! **A planar path's frame starts on the plane's normal** (WR-407; GenSolid change,
 //! tangency-labs/smlib e960ca1 (was 1b6f5fa), tangency-labs/solidcore#434; see
 //! [`prepare_curve_sweep`]).
 //! **The profile can be swept where it lies** (`SweepOptions::profile_at_path_start`,
-//! the SolidCraft fork's `bProfileAtPathStart`, tangency-labs/smlib 2dd71a0, WR-522,
+//! the GenSolid fork's `bProfileAtPathStart`, tangency-labs/smlib 2dd71a0, WR-522,
 //! #1450; off by default): the path's start is the profile's reference point.
-//! **Statuses pass on** (WR-662; SolidCraft change, tangency-labs/smlib c8f6a31): the
+//! **Statuses pass on** (WR-662; GenSolid change, tangency-labs/smlib c8f6a31): the
 //! statuses upstream drops here are returned (`SER`). The path's unused normal is not
 //! computed.
 
@@ -271,7 +271,7 @@ pub fn prepare_curve_sweep(
     // fork c8f6a31 (WR-662): the statuses below are passed on (`SER`).
     path.transform(&path_to_origin, None)?;
     let reference = if options.profile_at_path_start {
-        // SolidCraft fork (tangency-labs/smlib 2dd71a0, WR-522, #1450): the profile moves
+        // GenSolid fork (tangency-labs/smlib 2dd71a0, WR-522, #1450): the profile moves
         // with the path's start, so it keeps its place relative to the path.
         start
     } else if options.move_profile_center_to_path {
@@ -312,7 +312,7 @@ pub fn prepare_curve_sweep(
         .copied()
         .ok_or_else(|| SolidError::primitive(OP, PrimitiveFailure::Defect { why: PATH_VALUES }))?;
     let [mut from_x, mut from_y, _] = tangent.make_unit_ortho_vectors(None)?;
-    // SolidCraft change, tangency-labs/smlib 1b6f5fa (tangency-labs/solidcore#434): the path
+    // GenSolid change, tangency-labs/smlib 1b6f5fa (tangency-labs/solidcore#434): the path
     // is turned so that this frame becomes the global one, and the sweep (`N_CreateSweepScale`,
     // `Z0` = global z) carries the profile on a frame that starts there and is computed from
     // point to point along the path. Along a planar path the plane's normal is the one

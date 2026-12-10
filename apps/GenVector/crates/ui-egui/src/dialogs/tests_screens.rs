@@ -10,21 +10,21 @@ use std::sync::Arc;
 use craft::host::PickKind;
 use egui::accesskit::Role;
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use genvector_engine::Session;
+use genvector_engine::cmd::fileio;
+use genvector_tools::{Mods, PointerEvent, PointerKind};
 
 use super::export_for_screens;
 use super::screen_formats::{self, PresetPick};
 use super::tests_export::{fields, frame, kind, set, try_confirm};
 use crate::tests_background::{Files, Gate, written};
-use crate::{Services, VectorcraftApp, background};
+use crate::{Services, GenVectorApp, background};
 
 pub(super) type Log = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
 /// An app with `artboards` 60×40 pt artboards and an ellipse on the first; `web` gives it a
 /// download service (recorded in the log) instead of a file manager (whose reveals are recorded).
-fn app(artboards: usize, web: bool) -> (VectorcraftApp, Log) {
+fn app(artboards: usize, web: bool) -> (GenVectorApp, Log) {
     let log = Log::default();
     let l = log.clone();
     let mut services = Services::default();
@@ -39,24 +39,24 @@ fn app(artboards: usize, web: bool) -> (VectorcraftApp, Log) {
             Ok(())
         }));
     }
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 60, "height": 40, "artboards": artboards})).unwrap();
     app.run("shape.ellipse", json!({"x": 5, "y": 4, "width": 30, "height": 20})).unwrap();
     (app, log)
 }
 
 /// The open dialog's fields.
-fn values(app: &VectorcraftApp) -> Map<String, Value> {
+fn values(app: &GenVectorApp) -> Map<String, Value> {
     let Value::Object(fields) = fields(app) else { panic!("a dialog is open") };
     fields
 }
 
 /// The open dialog's value of `k`; null when it has none.
-pub(super) fn field(app: &VectorcraftApp, k: &str) -> Value {
+pub(super) fn field(app: &GenVectorApp, k: &str) -> Value {
     values(app).get(k).cloned().unwrap_or(Value::Null)
 }
 
-fn open(app: &mut VectorcraftApp) {
+fn open(app: &mut GenVectorApp) {
     app.run("file.exportForScreens", json!({})).unwrap();
     assert_eq!(kind(app).as_deref(), Some(export_for_screens::KIND));
 }
@@ -71,7 +71,7 @@ fn the_first_artboard_is_clickable_on_open_in_a_short_web_viewport() {
         let ctx = app.ui_ctx.clone().unwrap();
         let screen = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 500.0));
         let mut time = 0.0;
-        let mut draw = |app: &mut VectorcraftApp, events| {
+        let mut draw = |app: &mut GenVectorApp, events| {
             time += 0.2;
             crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time), screen_rect: Some(screen), ..Default::default() })
         };
@@ -107,7 +107,7 @@ fn the_first_artboard_is_clickable_on_open_in_a_short_web_viewport() {
 }
 
 /// Presses OK, which the dialog refuses or does not offer: it stays open.
-fn stays_open(app: &mut VectorcraftApp) {
+fn stays_open(app: &mut GenVectorApp) {
     let _ = try_confirm(app);
     assert_eq!(kind(app).as_deref(), Some(export_for_screens::KIND));
 }
@@ -117,8 +117,8 @@ fn a_queued_download_requires_fresh_confirmation_after_file_revert() {
     use craft::ui::dialog::{HeldOk, dialog_id};
 
     for artboards in [1, 2] {
-        let dir = vectorcraft_testkit::TempDir::new("screens-held-revert");
-        let path = dir.join("saved.vectorcraft").to_string_lossy().into_owned();
+        let dir = genvector_testkit::TempDir::new("screens-held-revert");
+        let path = dir.join("saved.genvector").to_string_lossy().into_owned();
         let (mut app, log) = app(artboards, true);
         app.run("artboard.rename", json!({"indices": [0], "name": "Saved"})).unwrap();
         app.session.execute("document.save", &json!({"path": path})).unwrap();
@@ -238,7 +238,7 @@ pub(super) fn zip_names(zip: &[u8]) -> Vec<String> {
 }
 
 /// The saved or built-in format preset `name`.
-fn preset(app: &mut VectorcraftApp, name: &str) -> Value {
+fn preset(app: &mut GenVectorApp, name: &str) -> Value {
     export_for_screens::export_presets(app).as_array().unwrap().iter().find(|p| p["name"] == name).cloned().unwrap()
 }
 
@@ -260,7 +260,7 @@ fn the_dialogs_own_rows_and_settings_get_no_unused_option_notes() {
         json!({"format": "pdf", "marks": {"trim": true}, "suffix": "-print"}),
         json!({"format": "eps"}),
         json!({"format": "ai"}),
-        json!({"format": "vectorcraft"}),
+        json!({"format": "genvector"}),
     ]
     .into_iter()
     .map(|mut r| {
@@ -332,7 +332,7 @@ fn opens_with_the_artboards_the_artboard_tool_selected_and_exports_only_them() {
     app.run("tool.select", json!({"tool": "artboard"})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let view = app.view_info();
-    let click = |app: &mut VectorcraftApp, i: usize, shift: bool| {
+    let click = |app: &mut GenVectorApp, i: usize, shift: bool| {
         let mods = Mods { shift, ..Default::default() };
         for kind in [PointerKind::Down, PointerKind::Up] {
             crate::canvas::dispatch(app, &PointerEvent { kind, pos: boards[i].center(), mods, backquote: false, pressure: 1.0, pen: None }, view);
@@ -372,7 +372,7 @@ fn opens_with_the_rows_selected_in_the_artboards_panel_else_on_the_saved_choice(
     app.run("tool.select", json!({"tool": "artboard"})).unwrap();
     let ctx = crate::testing::ui_context();
     let screen = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(240.0, 400.0)));
-    let panel = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let panel = |app: &mut GenVectorApp, time: f64, events: Vec<egui::Event>| {
         let raw = egui::RawInput { events, time: Some(time), screen_rect: screen, ..Default::default() };
         let mut out = ctx.run_ui(raw, |ui| crate::panels::artboards::show(app, ui));
         out.textures_delta.clear();
@@ -465,7 +465,7 @@ fn exports_into_the_folder_and_shows_it() {
 
 /// [`app`] on the desktop with Background Export's thread-safe writer, which records the files it
 /// is given once `gate` opens.
-fn app_with_worker(artboards: usize, gate: &Gate) -> (VectorcraftApp, Log, Files) {
+fn app_with_worker(artboards: usize, gate: &Gate) -> (GenVectorApp, Log, Files) {
     let (mut app, log) = app(artboards, false);
     let (files, g) = (Files::default(), gate.clone());
     let recorded = files.clone();
@@ -477,7 +477,7 @@ fn app_with_worker(artboards: usize, gate: &Gate) -> (VectorcraftApp, Log, Files
     (app, log, files)
 }
 
-fn background_export(app: &mut VectorcraftApp, on: bool) {
+fn background_export(app: &mut GenVectorApp, on: bool) {
     app.session.execute("prefs.set", &json!({"values": {"backgroundExport": on}})).unwrap();
 }
 
@@ -505,7 +505,7 @@ fn the_files_are_written_in_the_background_as_at_once() {
         app.run("artboard.setProps", json!({"index": 0, "name": "Icon"})).unwrap();
         app.run("artboard.setProps", json!({"index": 1, "name": "icon"})).unwrap();
         // The zip through the command, the files through the dialog's OK, whose files are the ones in the folder.
-        let export = |app: &mut VectorcraftApp| -> Option<Value> {
+        let export = |app: &mut GenVectorApp| -> Option<Value> {
             if zip {
                 let p = json!({"folder": folder, "zip": true, "folders": "rows", "name": "<name>", "formats": rows, "openLocation": true});
                 return Some(app.run("file.exportForScreens", p).unwrap());
@@ -826,7 +826,7 @@ fn the_status_bar_says_when_an_image_could_not_be_decoded() {
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let place = |app: &mut VectorcraftApp| vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [10, 10]}));
+    let place = |app: &mut GenVectorApp| genvector_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [10, 10]}));
     let rows = json!([{"format": "png", "scale": "1x", "suffix": ""}, {"format": "jpg", "scale": "2x", "suffix": "@2x"}]);
     let dir = temp_folder("undecoded");
     let folder = dir.to_string_lossy().replace('\\', "/");
@@ -895,7 +895,7 @@ fn an_export_into_a_folder_keeps_every_note_for_the_hover() {
     let folder = dir.to_string_lossy().replace('\\', "/");
     let rows = json!([{"format": "png", "scale": "1x", "suffix": ""}]);
     let (mut app, _) = app(1, false);
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [10, 10]}));
+    genvector_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [10, 10]}));
     app.run("text.create", json!({"x": 5, "y": 20, "text": "Ab", "font": "Nonexistent Sans Probe"})).unwrap();
     let r = app.run("file.exportForScreens", json!({"folder": folder, "formats": rows})).unwrap();
     let notes = crate::io::notes_of(&r);
@@ -972,7 +972,7 @@ impl Window {
         Self { size: Some(size), ..Self::default() }
     }
 
-    fn run(&mut self, app: &mut VectorcraftApp, events: Vec<egui::Event>) -> egui::FullOutput {
+    fn run(&mut self, app: &mut GenVectorApp, events: Vec<egui::Event>) -> egui::FullOutput {
         let ctx = app.ui_ctx.clone().expect("a test app has a window");
         ctx.enable_accesskit();
         self.time += 0.1;
@@ -986,7 +986,7 @@ impl Window {
 
     /// The names the accessibility tree gives what the window shows, after the frame that lays the
     /// dialogs out.
-    pub(super) fn names(&mut self, app: &mut VectorcraftApp) -> Vec<String> {
+    pub(super) fn names(&mut self, app: &mut GenVectorApp) -> Vec<String> {
         self.run(app, vec![]);
         let out = self.run(app, vec![]);
         let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -994,7 +994,7 @@ impl Window {
     }
 
     /// The center of the control of `role` named `label`.
-    fn at(&mut self, app: &mut VectorcraftApp, label: &str, role: Role) -> egui::Pos2 {
+    fn at(&mut self, app: &mut GenVectorApp, label: &str, role: Role) -> egui::Pos2 {
         self.run(app, vec![]);
         let out = self.run(app, vec![]);
         let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -1005,7 +1005,7 @@ impl Window {
     }
 
     /// Clicks the control of `role` named `label`.
-    fn press(&mut self, app: &mut VectorcraftApp, label: &str, role: Role) {
+    fn press(&mut self, app: &mut GenVectorApp, label: &str, role: Role) {
         let at = self.at(app, label, role);
         for pressed in [true, false] {
             let button = egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
@@ -1015,12 +1015,12 @@ impl Window {
     }
 
     /// Presses and releases `key`.
-    fn key(&mut self, app: &mut VectorcraftApp, key: egui::Key) {
+    fn key(&mut self, app: &mut GenVectorApp, key: egui::Key) {
         self.key_with(app, key, egui::Modifiers::NONE);
     }
 
     /// Presses and releases `key` with `modifiers` held.
-    fn key_with(&mut self, app: &mut VectorcraftApp, key: egui::Key, modifiers: egui::Modifiers) {
+    fn key_with(&mut self, app: &mut GenVectorApp, key: egui::Key, modifiers: egui::Modifiers) {
         for pressed in [true, false] {
             self.run(app, vec![egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }]);
         }
@@ -1029,14 +1029,14 @@ impl Window {
 
     /// The name the accessibility tree gives the control with the keyboard focus, after the frame that lays the dialogs
     /// out; `None` when the focused node has no name.
-    fn focused(&mut self, app: &mut VectorcraftApp) -> Option<String> {
+    fn focused(&mut self, app: &mut GenVectorApp) -> Option<String> {
         self.run(app, vec![]);
         let update = self.run(app, vec![]).platform_output.accesskit_update?;
         update.nodes.iter().find(|(id, _)| *id == update.focus).and_then(|(_, n)| n.label().map(str::to_string))
     }
 
     /// Types `text` where the focus is.
-    fn type_text(&mut self, app: &mut VectorcraftApp, text: &str) {
+    fn type_text(&mut self, app: &mut GenVectorApp, text: &str) {
         self.run(app, vec![egui::Event::Text(text.into())]);
     }
 }
@@ -1217,7 +1217,7 @@ fn sub_folders_and_single_file_pdfs() {
         {"format": "png", "scale": "2x", "suffix": "@2x"},
         {"format": "pdf", "scale": "1x", "suffix": ""}
     ]);
-    let files = |app: &mut VectorcraftApp, extra: &[(&str, Value)]| -> Vec<String> {
+    let files = |app: &mut GenVectorApp, extra: &[(&str, Value)]| -> Vec<String> {
         let _ = std::fs::remove_dir_all(&dir);
         open(app);
         let base = [("folder", json!(folder)), ("select", json!("range")), ("range", json!("1-2")), ("formats", rows.clone())];
@@ -1310,7 +1310,7 @@ fn saved_keys_no_longer_read_are_left_out_of_the_dialog_s_export() {
     let Value::Object(saved) = stale.clone() else { panic!("an object") };
     std::sync::Arc::make_mut(&mut app.session.active_mut().unwrap().doc).export_settings = saved;
     let folder = temp_folder("stale");
-    let check = |app: &VectorcraftApp, fields: &Map<String, Value>| {
+    let check = |app: &GenVectorApp, fields: &Map<String, Value>| {
         let p = export_for_screens::params(app, fields).unwrap();
         app.session.check_params("document.exportForScreens", &p).unwrap_or_else(|e| panic!("{e}: {p}"));
         p
@@ -1394,14 +1394,14 @@ fn export_preset_and_import_preset_go_through_files() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("pack.vcexportpresets").to_string_lossy().to_string();
     let services = Services { write: Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string()))), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = GenVectorApp::new(Session::new(), services);
     let picker = crate::tests_picks::scripted(&mut app);
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
     let ctx = app.ui_ctx.clone().expect("a window");
     app.run("file.new", json!({"width": 60, "height": 40})).unwrap();
     app.run("document.exportPresets.save", json!({"name": "Pack", "settings": {"formats": [{"format": "svg"}], "folders": "format"}})).unwrap();
     open(&mut app);
-    let names = |app: &mut VectorcraftApp| -> Vec<String> {
+    let names = |app: &mut GenVectorApp| -> Vec<String> {
         export_for_screens::export_presets(app).as_array().unwrap().iter().filter_map(|p| p["name"].as_str().map(str::to_string)).collect()
     };
     let exported = Rc::new(RefCell::new(None));
@@ -1454,7 +1454,7 @@ fn setting_the_export_preset_field_applies_the_preset() {
     let (mut app, _) = app(1, false);
     let ctx = crate::testing::ui_context();
     open(&mut app);
-    let set_preset = |app: &mut VectorcraftApp, name: &str| {
+    let set_preset = |app: &mut GenVectorApp, name: &str| {
         let (req, _rx) = ControlRequest::new("ui.dialog.set", json!({"field": "exportPreset", "value": name}));
         let Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("not done") };
         r
@@ -1489,7 +1489,7 @@ fn setting_the_export_preset_field_applies_the_preset() {
 #[test]
 fn preset_files_ask_off_the_ui_thread() {
     use crate::panels::asset_export;
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
+    let mut app = GenVectorApp::new(Session::new(), Services::default());
     let picker = crate::tests_picks::scripted_sheets(&mut app, true);
     let ctx = app.ui_ctx.clone().expect("a window");
     app.run("file.new", json!({"width": 60, "height": 40})).unwrap();
@@ -1500,7 +1500,7 @@ fn preset_files_ask_off_the_ui_thread() {
     std::fs::write(&file, app.run("document.exportPresets.export", json!({"names": ["Pack"]})).unwrap()["data"].as_str().unwrap()).unwrap();
     let file = file.to_string_lossy().to_string();
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
-    let names = |app: &VectorcraftApp| app.session.prefs.screen_export_presets.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    let names = |app: &GenVectorApp| app.session.prefs.screen_export_presets.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
     let doc = app.session.active().unwrap().uid;
     asset_export::preset(&mut app, doc, PresetPick::Export("Pack".into()));
     let asked = picker.requests();
@@ -1519,7 +1519,7 @@ fn preset_files_ask_off_the_ui_thread() {
 }
 
 /// Starts renaming the artboard whose tile is named `tile` (F2 on it) and types `text`.
-fn type_artboard_name(w: &mut Window, app: &mut VectorcraftApp, tile: &str, text: &str) {
+fn type_artboard_name(w: &mut Window, app: &mut GenVectorApp, tile: &str, text: &str) {
     w.press(app, tile, Role::ListItem);
     w.key(app, egui::Key::F2);
     w.type_text(app, text);
@@ -1561,7 +1561,7 @@ fn renaming_an_asset_after_export_selection_renames_it() {
         let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
         app.run("file.exportSelection", json!({})).unwrap();
-        let asset = |app: &VectorcraftApp| app.session.active().unwrap().doc.assets.last().map(|a| a.name.clone()).unwrap();
+        let asset = |app: &GenVectorApp| app.session.active().unwrap().doc.assets.last().map(|a| a.name.clone()).unwrap();
         let old = asset(&app);
         let mut w = Window::default();
         w.names(&mut app);
@@ -1585,8 +1585,8 @@ fn renaming_an_asset_after_export_selection_renames_it() {
 #[test]
 fn an_artboard_name_cannot_reach_the_contents_loaded_by_file_revert() {
     for view in ["grid", "list"] {
-        let dir = vectorcraft_testkit::TempDir::new("screens-rename-revert");
-        let path = dir.join("saved.vectorcraft").to_string_lossy().into_owned();
+        let dir = genvector_testkit::TempDir::new("screens-rename-revert");
+        let path = dir.join("saved.genvector").to_string_lossy().into_owned();
         let (mut app, log) = app(2, true);
         app.session.execute("document.save", &json!({"path": path})).unwrap();
         app.run("shape.rectangle", json!({"x": 1, "y": 1, "width": 5, "height": 5})).unwrap();
@@ -1615,7 +1615,7 @@ fn an_artboard_name_stays_with_its_document() {
     let mut w = Window::default();
     w.names(&mut app);
     open(&mut app);
-    let names = |app: &VectorcraftApp, i: usize| app.session.documents()[i].doc.artboards.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
+    let names = |app: &GenVectorApp, i: usize| app.session.documents()[i].doc.artboards.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
     type_artboard_name(&mut w, &mut app, "2  Artboard 2", "Elsewhere");
     app.run("document.activate", json!({"index": 1})).unwrap();
     w.key(&mut app, egui::Key::Enter);
@@ -1855,7 +1855,7 @@ fn the_artboards_sit_in_a_framed_view_as_tall_as_the_pane_and_the_checked_ones_a
         w.run(&mut app, vec![]);
         open(&mut app);
         set(&mut app, "view", json!(view));
-        let shown = |w: &mut Window, app: &mut VectorcraftApp| {
+        let shown = |w: &mut Window, app: &mut GenVectorApp| {
             w.run(app, vec![]);
             let out = w.run(app, vec![]);
             let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();

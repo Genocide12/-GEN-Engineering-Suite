@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use lightcraft_geom::Point;
+use genlight_geom::Point;
 
 use super::mercator::{LatLon, Viewport, from_world, to_world, world_size};
 

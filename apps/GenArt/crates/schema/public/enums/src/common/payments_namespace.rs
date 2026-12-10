@@ -12,8 +12,8 @@ use utoipa::ToSchema;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PaymentsNamespace {
-  #[serde(rename = "artcraft")]
-  Artcraft,
+  #[serde(rename = "genart")]
+  GenArt,
   #[serde(rename = "fakeyou")]
   FakeYou,
 }
@@ -27,14 +27,14 @@ impl_mysql_from_row!(PaymentsNamespace);
 impl PaymentsNamespace {
   pub const fn to_str(&self) -> &'static str {
     match self {
-      Self::Artcraft => "artcraft",
+      Self::GenArt => "genart",
       Self::FakeYou => "fakeyou",
     }
   }
 
   pub fn from_str(s: &str) -> Result<Self, String> {
     match s {
-      "artcraft" => Ok(Self::Artcraft),
+      "genart" => Ok(Self::GenArt),
       "fakeyou" => Ok(Self::FakeYou),
       _ => Err(format!("invalid subscription_namespace: {:?}", s)),
     }
@@ -44,7 +44,7 @@ impl PaymentsNamespace {
     // NB: BTreeSet is sorted
     // NB: BTreeSet::from() isn't const, but not worth using LazyStatic, etc.
     BTreeSet::from([
-      Self::Artcraft,
+      Self::GenArt,
       Self::FakeYou,
     ])
   }
@@ -60,19 +60,19 @@ mod tests {
 
     #[test]
     fn test_serialization() {
-      assert_serialization(PaymentsNamespace::Artcraft, "artcraft");
+      assert_serialization(PaymentsNamespace::GenArt, "genart");
       assert_serialization(PaymentsNamespace::FakeYou, "fakeyou");
     }
 
     #[test]
     fn to_str() {
-      assert_eq!(PaymentsNamespace::Artcraft.to_str(), "artcraft");
+      assert_eq!(PaymentsNamespace::GenArt.to_str(), "genart");
       assert_eq!(PaymentsNamespace::FakeYou.to_str(), "fakeyou");
     }
 
     #[test]
     fn from_str() {
-      assert_eq!(PaymentsNamespace::from_str("artcraft").unwrap(), PaymentsNamespace::Artcraft);
+      assert_eq!(PaymentsNamespace::from_str("genart").unwrap(), PaymentsNamespace::GenArt);
       assert_eq!(PaymentsNamespace::from_str("fakeyou").unwrap(), PaymentsNamespace::FakeYou);
     }
 
@@ -80,7 +80,7 @@ mod tests {
     fn all_variants() {
       let mut variants = PaymentsNamespace::all_variants();
       assert_eq!(variants.len(), 2);
-      assert_eq!(variants.pop_first(), Some(PaymentsNamespace::Artcraft));
+      assert_eq!(variants.pop_first(), Some(PaymentsNamespace::GenArt));
       assert_eq!(variants.pop_first(), Some(PaymentsNamespace::FakeYou));
       assert_eq!(variants.pop_first(), None);
     }

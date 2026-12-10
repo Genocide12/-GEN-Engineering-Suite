@@ -18,7 +18,7 @@ use craft::ui::runtime::env::{LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
 
 use super::warichu::set_shared;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of Hyphenation.
 pub const KIND: &str = "hyphenation";
@@ -48,7 +48,7 @@ fn rows(lengths: LengthUnits, zone: bool) -> Vec<Param> {
 }
 
 /// Open Hyphenation on the paragraph attributes the Paragraph panel shows.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut GenVectorApp) -> Result<Value, String> {
     use crate::panels::character;
 
     let editing = character::text_editing_kept(app)?;
@@ -130,12 +130,12 @@ fn params(fields: &DialogFields, initial: &DialogFields) -> Map<String, Value> {
 mod tests {
     use super::super::warichu::driver;
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::{HyphenationOptions, NodeId, NodeKind, ParaStyle};
+    use genvector_engine::Session;
+    use genvector_engine::doc::{HyphenationOptions, NodeId, NodeKind, ParaStyle};
 
     /// A selected area type object with two paragraphs.
-    fn app() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> (GenVectorApp, u64) {
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 10, "text": "One\nTwo", "area": {"width": 200, "height": 100}})).unwrap()["id"]
             .as_u64()
@@ -144,7 +144,7 @@ mod tests {
         (app, id)
     }
 
-    fn paras(app: &VectorcraftApp, id: u64) -> (ParaStyle, ParaStyle) {
+    fn paras(app: &GenVectorApp, id: u64) -> (ParaStyle, ParaStyle) {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => (t.para_at(0).clone(), t.para_at(1).clone()),
             _ => panic!("not text"),
@@ -176,7 +176,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("missing {role:?} {expected:?} in {scope:?}"))
         }
 
-        fn draft(app: &VectorcraftApp, ctx: &egui::Context) -> Value {
+        fn draft(app: &GenVectorApp, ctx: &egui::Context) -> Value {
             let ui = crate::control::inspect(app, ctx);
             ui["dialogs"].as_array().unwrap().iter().find(|dialog| dialog["key"] == KIND).expect("open Hyphenation dialog")["fields"].clone()
         }
@@ -192,25 +192,25 @@ mod tests {
                 app.run("text.setFormat", json!({"ids": [id], "afterFirst": 2, "start": 5, "end": 5})).unwrap();
                 let ctx = app.ui_ctx.clone().unwrap();
                 let mut time = 0.0;
-                let mut frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+                let mut frame = |app: &mut GenVectorApp, events: Vec<Event>| {
                     time += 0.1;
                     let raw = RawInput { events, time: Some(time), screen_rect: Some(screen), focused: true, ..Default::default() };
                     crate::testing::app_frame(app, &ctx, raw).platform_output.accesskit_update.unwrap()
                 };
-                let settle = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate| {
+                let settle = |app: &mut GenVectorApp, frame: &mut dyn FnMut(&mut GenVectorApp, Vec<Event>) -> TreeUpdate| {
                     for _ in 0..5 {
                         frame(app, vec![]);
                     }
                     frame(app, vec![])
                 };
-                let click = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate, pos| {
+                let click = |app: &mut GenVectorApp, frame: &mut dyn FnMut(&mut GenVectorApp, Vec<Event>) -> TreeUpdate, pos| {
                     frame(app, vec![Event::PointerMoved(pos)]);
                     for pressed in [true, false] {
                         frame(app, vec![Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
                     }
                     frame(app, vec![]);
                 };
-                let press = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate, key, modifiers| {
+                let press = |app: &mut GenVectorApp, frame: &mut dyn FnMut(&mut GenVectorApp, Vec<Event>) -> TreeUpdate, key, modifiers| {
                     for pressed in [true, false] {
                         frame(
                             app,
@@ -505,10 +505,10 @@ mod tests {
     #[test]
     fn hyphenation_approval_refuses_to_change_restored_text() {
         let (mut app, id) = app();
-        let dir = vectorcraft_testkit::TempDir::new("hyphenation-revert");
+        let dir = genvector_testkit::TempDir::new("hyphenation-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.genvector")})).unwrap();
         let before = paras(&app, id);
         app.run("text.setFormat", json!({"ids": [id], "afterFirst": 2})).unwrap();
         app.run("ui.hyphenation", json!({})).unwrap();

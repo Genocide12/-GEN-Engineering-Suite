@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use gentexture_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 
 use super::{RawMesh, check_vertices};
 use crate::{FormatError, Result, malformed};

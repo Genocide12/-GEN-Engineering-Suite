@@ -6,14 +6,14 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::mpsc::TryRecvError;
 
-use texturecraft_engine::StreamedMap;
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::core::{BakePaintTarget, BakeResolution, BakedMap};
+use gentexture_engine::StreamedMap;
+use gentexture_engine::bake::Progress;
+use gentexture_engine::core::{BakePaintTarget, BakeResolution, BakedMap};
 
 use super::live_preview_target::LivePreviewTarget;
 use super::preview_input::PreviewInput;
 use super::running_preview::RunningPreview;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::docking::Panel;
 use crate::i18n::{baked_map_label, tr, trf};
 use crate::state::Mode;
@@ -50,7 +50,7 @@ impl LivePreview {
     }
 
     /// Stop the preview and give the 3D view back; a real bake calls this before it takes the view
-    pub(crate) fn release(&mut self, session: &mut texturecraft_engine::Session) {
+    pub(crate) fn release(&mut self, session: &mut gentexture_engine::Session) {
         self.cancel();
         self.refine_on_release = false;
         self.made_from = None;
@@ -88,7 +88,7 @@ impl LivePreview {
 }
 
 /// The texture set and the map whose settings a Mesh Map Settings panel in front shows, in Bake mode
-pub(crate) fn map_settings_shown(app: &TextureCraftApp) -> Option<LivePreviewTarget> {
+pub(crate) fn map_settings_shown(app: &GenTextureApp) -> Option<LivePreviewTarget> {
     let set = app.session.ts();
     let settings = &app.session.doc.project.texture_sets.get(set)?.bake;
     let shows = app.ui.mode == Mode::Baking && app.ui.dock.is_visible(Panel::MeshMapSettings);
@@ -96,7 +96,7 @@ pub(crate) fn map_settings_shown(app: &TextureCraftApp) -> Option<LivePreviewTar
 }
 
 /// What the preview should show: the map whose settings show, while the preview is on and no real bake runs
-fn wanted(app: &TextureCraftApp) -> Option<LivePreviewTarget> {
+fn wanted(app: &GenTextureApp) -> Option<LivePreviewTarget> {
     if !app.ui.prefs.live_preview_baking || !app.ui.bake_visualization.map_preview || app.bake.is_some() {
         return None;
     }
@@ -105,7 +105,7 @@ fn wanted(app: &TextureCraftApp) -> Option<LivePreviewTarget> {
 }
 
 /// A slider dragged in Mesh Map Settings changed a setting: a running drag bake finishes and shows before the newest value bakes, so pictures keep coming while the slider moves
-pub(crate) fn slider_dragged(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn slider_dragged(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(target) = app.live_preview.shown else { return };
 
     app.live_preview.refine_on_release = true;
@@ -124,7 +124,7 @@ pub(crate) fn slider_dragged(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Once a frame: follow what the preview should show, bake again when its picture is out of date, and take a finished bake
-pub(crate) fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut GenTextureApp, ctx: &egui::Context) {
     // A new session (a project opened, the mesh replaced) has no preview layer: start over
     if app.live_preview.shown.is_some() && !app.session.bake_preview_active() {
         app.live_preview.release(&mut app.session);
@@ -160,14 +160,14 @@ pub(crate) fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Show a finished preview bake, learn the drag size from it, and start the drag change that waited for it; a failed one goes to the Log
-fn take_finished(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn take_finished(app: &mut GenTextureApp, ctx: &egui::Context) {
     let Some(running) = &app.live_preview.running else { return };
 
     ctx.request_repaint_after(POLL_INTERVAL);
     let finished = match running.receiver.try_recv() {
         Err(TryRecvError::Empty) => return,
         Ok(finished) => finished,
-        Err(TryRecvError::Disconnected) => Err(texturecraft_engine::EngineError::Other(tr("The map preview worker stopped").into())),
+        Err(TryRecvError::Disconnected) => Err(gentexture_engine::EngineError::Other(tr("The map preview worker stopped").into())),
     };
     let Some(running) = app.live_preview.running.take() else { return };
 
@@ -199,7 +199,7 @@ fn take_finished(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Start showing `target`: the map's last real bake at once when there is one (it may predate the settings), then a preview bake at the chosen size
-fn show(app: &mut TextureCraftApp, ctx: &egui::Context, target: LivePreviewTarget) {
+fn show(app: &mut GenTextureApp, ctx: &egui::Context, target: LivePreviewTarget) {
     app.session.bake_preview_begin(vec![(target.set, vec![target.map])]);
     app.live_preview.shown = Some(target);
 
@@ -212,7 +212,7 @@ fn show(app: &mut TextureCraftApp, ctx: &egui::Context, target: LivePreviewTarge
 }
 
 /// What a preview of `target` at `size` would be made from now
-fn input(app: &TextureCraftApp, target: LivePreviewTarget, size: BakeResolution) -> Option<PreviewInput> {
+fn input(app: &GenTextureApp, target: LivePreviewTarget, size: BakeResolution) -> Option<PreviewInput> {
     let set = app.session.doc.project.texture_sets.get(target.set)?;
     let meshes = &app.session.doc.bake_meshes;
     let painted = [BakePaintTarget::Skew, BakePaintTarget::Cage].map(|kind| SharedHandle::of(app.session.doc.bake_paint.get(&(target.set, kind))));
@@ -233,7 +233,7 @@ fn input(app: &TextureCraftApp, target: LivePreviewTarget, size: BakeResolution)
 }
 
 /// Bake `target`'s map alone at `size` on the preview pool (`dragging`: for a slider still moving), cancelling the preview bake still running
-fn start(app: &mut TextureCraftApp, ctx: &egui::Context, target: LivePreviewTarget, size: BakeResolution, dragging: bool) {
+fn start(app: &mut GenTextureApp, ctx: &egui::Context, target: LivePreviewTarget, size: BakeResolution, dragging: bool) {
     app.live_preview.cancel();
     app.live_preview.made_from = input(app, target, size);
     let mut task = match app.session.bake_map_preview_task(target.set, target.map) {
@@ -262,7 +262,7 @@ fn start(app: &mut TextureCraftApp, ctx: &egui::Context, target: LivePreviewTarg
     let worker_task = pending.clone();
     let run = move || {
         let task = worker_task.lock().unwrap_or_else(|error| error.into_inner()).take();
-        let task = task.ok_or_else(|| texturecraft_engine::EngineError::Other("bake cancelled".into()))?;
+        let task = task.ok_or_else(|| gentexture_engine::EngineError::Other("bake cancelled".into()))?;
         task.run(&worker_progress)
     };
 
@@ -275,7 +275,7 @@ fn start(app: &mut TextureCraftApp, ctx: &egui::Context, target: LivePreviewTarg
             });
             receiver
         }
-        None => crate::spawn_worker("texturecraft-map-preview", run),
+        None => crate::spawn_worker("gentexture-map-preview", run),
     };
     let started = ctx.input(|input| input.time);
     app.live_preview.running = Some(RunningPreview { target, size, started, dragging, progress, receiver, pending });
@@ -293,7 +293,7 @@ fn first_drag_size(map: BakedMap) -> BakeResolution {
 #[cfg(not(target_arch = "wasm32"))]
 fn preview_pool() -> Option<std::sync::Arc<rayon::ThreadPool>> {
     // Built again when Cores kept for the UI changes, so applied settings take effect at the next preview
-    static POOL: texturecraft_engine::formats::file_work::FileWorkPool = texturecraft_engine::formats::file_work::FileWorkPool::new("texturecraft-map-preview");
+    static POOL: gentexture_engine::formats::file_work::FileWorkPool = gentexture_engine::formats::file_work::FileWorkPool::new("gentexture-map-preview");
     let pool = POOL.get();
     if pool.is_none() {
         log::warn!("map previews share the global thread pool: no preview pool could start");

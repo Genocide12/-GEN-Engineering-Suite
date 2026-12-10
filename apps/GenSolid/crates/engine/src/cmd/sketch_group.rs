@@ -1,8 +1,8 @@
 //! Sketch groups (#4069): sets of sketch curves that keep their shape while the set moves, turns
-//! and, with scale free, scales as one. See `solidcraft_sketch::SketchGroup`.
+//! and, with scale free, scales as one. See `gensolid_sketch::SketchGroup`.
 
 use serde_json::{Value, json};
-use solidcraft_sketch::{GroupMade, GroupScale};
+use gensolid_sketch::{GroupMade, GroupScale};
 
 use super::sketch::edit;
 use super::{CommandSpec, in_sketch};
@@ -278,11 +278,11 @@ fn close_group(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Close every group open in the design's model sketches, in place (not an undo step of its
 /// own): leaving a sketch closes its open group.
-pub(crate) fn close_open_groups(doc: &mut solidcraft_doc::Document) {
+pub(crate) fn close_open_groups(doc: &mut gensolid_doc::Document) {
     let open: Vec<u64> = doc
         .features
         .iter()
-        .filter(|f| matches!(&f.kind, solidcraft_doc::FeatureKind::Sketch { sketch, .. } if sketch.open_group_now().is_some()))
+        .filter(|f| matches!(&f.kind, gensolid_doc::FeatureKind::Sketch { sketch, .. } if sketch.open_group_now().is_some()))
         .map(|f| f.id)
         .collect();
     for id in open {
@@ -303,7 +303,7 @@ pub(crate) fn close_on_leaving(s: &mut Session) {
 }
 
 /// Close the open groups of model sketch `id` in `doc`; false when there is no such sketch.
-fn close_in(doc: &mut solidcraft_doc::Document, id: u64) -> bool {
+fn close_in(doc: &mut gensolid_doc::Document, id: u64) -> bool {
     let Ok(sk) = super::sketch_store::read(doc, id) else { return false };
     let mut sk = sk.clone();
     sk.close_open_groups();
@@ -317,12 +317,12 @@ pub(super) struct GroupGuard {
     pre: std::collections::HashSet<String>,
     was_driven: std::collections::HashSet<String>,
     /// The sketch before the edit, while a group is open in it.
-    open: Option<solidcraft_sketch::Sketch>,
+    open: Option<gensolid_sketch::Sketch>,
 }
 
 impl GroupGuard {
     /// The guard for an edit of `sk`; none when it has no group.
-    pub(super) fn new(sk: &solidcraft_sketch::Sketch) -> Option<GroupGuard> {
+    pub(super) fn new(sk: &gensolid_sketch::Sketch) -> Option<GroupGuard> {
         if sk.groups.is_empty() {
             return None;
         }
@@ -334,14 +334,14 @@ impl GroupGuard {
     }
 
     /// Refuse what the edit that made `sk` did against its groups.
-    pub(super) fn check(&self, sk: &solidcraft_sketch::Sketch, cmd: &str) -> Result<()> {
+    pub(super) fn check(&self, sk: &gensolid_sketch::Sketch, cmd: &str) -> Result<()> {
         if let Some(before) = &self.open
             && let Some(id) = sk.outside_change(before)
         {
             let group = before.open_group_now().map(|b| b.label().to_string()).unwrap_or_default();
             return Err(bad(cmd, format!("`{id}` is outside group {group}, which is open for editing its contents: close the group first")));
         }
-        let changed: Vec<&solidcraft_sketch::Constraint> =
+        let changed: Vec<&gensolid_sketch::Constraint> =
             sk.constraints.iter().filter(|c| !c.driven && (!self.pre.contains(&c.id) || self.was_driven.contains(&c.id))).collect();
         if changed.is_empty() {
             return Ok(());
@@ -359,7 +359,7 @@ impl GroupGuard {
 }
 
 /// Refuse a delete that would take the axis of the open group: it holds the group where it is.
-pub(super) fn refuse_open_axis(sk: &solidcraft_sketch::Sketch, curves: &[usize], points: &[usize], cmd: &str) -> Result<()> {
+pub(super) fn refuse_open_axis(sk: &gensolid_sketch::Sketch, curves: &[usize], points: &[usize], cmd: &str) -> Result<()> {
     let Some(b) = sk.open_group_now() else { return Ok(()) };
     let axis = sk.curve_index(&b.axis);
     let ends = axis.and_then(|a| sk.curves.get(a)).and_then(|c| c.kind.ends());
@@ -384,7 +384,7 @@ pub(crate) fn close_unedited(s: &mut Session) {
         .features
         .iter()
         .filter(|f| {
-            Some(f.id) != active && matches!(&f.kind, solidcraft_doc::FeatureKind::Sketch { sketch, .. } if sketch.open_group_now().is_some())
+            Some(f.id) != active && matches!(&f.kind, gensolid_doc::FeatureKind::Sketch { sketch, .. } if sketch.open_group_now().is_some())
         })
         .map(|f| f.id)
         .collect();
@@ -412,7 +412,7 @@ pub(crate) fn close_unedited(s: &mut Session) {
 }
 
 /// Refuse `curves` (ids) that are group members, for a command that changes curves one by one.
-pub(super) fn refuse_members(sk: &solidcraft_sketch::Sketch, curves: &[String], cmd: &str) -> Result<()> {
+pub(super) fn refuse_members(sk: &gensolid_sketch::Sketch, curves: &[String], cmd: &str) -> Result<()> {
     match curves.iter().find_map(|c| sk.group_refusal(c)) {
         Some(why) => Err(EngineError::BadParams { cmd: cmd.to_string(), msg: why }),
         None => Ok(()),
@@ -421,7 +421,7 @@ pub(super) fn refuse_members(sk: &solidcraft_sketch::Sketch, curves: &[String], 
 
 /// Refuse a change to the constraint `id` that a group holds: it does not drive while the group
 /// exists.
-pub(super) fn refuse_held(sk: &solidcraft_sketch::Sketch, id: &str, cmd: &str) -> Result<()> {
+pub(super) fn refuse_held(sk: &gensolid_sketch::Sketch, id: &str, cmd: &str) -> Result<()> {
     match sk.groups.iter().find(|b| b.held.iter().any(|h| h == id)) {
         Some(b) => Err(bad(cmd, format!("`{id}` is held by group {}: open the group with Edit Group Contents to change it", b.label()))),
         None => Ok(()),
@@ -431,10 +431,10 @@ pub(super) fn refuse_held(sk: &solidcraft_sketch::Sketch, id: &str, cmd: &str) -
 /// Refuse a change to the parameters `names` when one of them drives only dimensions that groups
 /// hold, directly, and nothing else names it: the change would do nothing until the groups are
 /// opened with Edit Group Contents or ungrouped.
-pub(crate) fn refuse_held_parameters(doc: &solidcraft_doc::Document, names: &[&str], cmd: &str) -> Result<()> {
+pub(crate) fn refuse_held_parameters(doc: &gensolid_doc::Document, names: &[&str], cmd: &str) -> Result<()> {
     for name in names {
         let mut users = doc.features.iter().filter_map(|f| match &f.kind {
-            solidcraft_doc::FeatureKind::Sketch { sketch, .. } => Some(sketch),
+            gensolid_doc::FeatureKind::Sketch { sketch, .. } => Some(sketch),
             _ => None,
         });
         let (mut held, mut free) = (None, false);
@@ -446,7 +446,7 @@ pub(crate) fn refuse_held_parameters(doc: &solidcraft_doc::Document, names: &[&s
                 }
             }
         }
-        let names = |e: &str| solidcraft_doc::expr::references(e).iter().any(|r| r == name);
+        let names = |e: &str| gensolid_doc::expr::references(e).iter().any(|r| r == name);
         // A sheet dimension keeps its own expression, which can name the parameter.
         let on_a_sheet = doc
             .drawings

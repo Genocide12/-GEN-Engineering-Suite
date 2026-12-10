@@ -1,12 +1,12 @@
 use super::config;
 use sha2::{Digest, Sha256};
 
-/// The largest PhotoCraft bundle [`Services::read_pcraft`] reads.
-pub use effectcraft_project::PCRAFT_MAX_INPUT;
+/// The largest GenPhoto bundle [`Services::read_pcraft`] reads.
+pub use geneffect_project::PCRAFT_MAX_INPUT;
 
-/// The error for a PhotoCraft bundle over [`PCRAFT_MAX_INPUT`].
+/// The error for a GenPhoto bundle over [`PCRAFT_MAX_INPUT`].
 pub fn pcraft_too_large() -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle exceeds the 512 MiB input limit")
+    std::io::Error::new(std::io::ErrorKind::InvalidData, "GenPhoto bundle exceeds the 512 MiB input limit")
 }
 
 /// Host services (file access) injected by the frontend.
@@ -16,7 +16,7 @@ pub trait Services: Send + Sync {
     fn file_fingerprint(&self, path: &str) -> std::io::Result<[u8; 32]> {
         Ok(Sha256::digest(self.read_file(path)?).into())
     }
-    /// A PhotoCraft bundle's bytes: like [`Services::read_file`], but a file over
+    /// A GenPhoto bundle's bytes: like [`Services::read_file`], but a file over
     /// [`PCRAFT_MAX_INPUT`] is an error. Other files read with `read_file` have no such limit.
     fn read_pcraft(&self, path: &str) -> std::io::Result<Vec<u8>> {
         if self.stamp(path).is_some_and(|(len, _)| len > PCRAFT_MAX_INPUT) {
@@ -164,10 +164,10 @@ fn read_regular_file(path: &str, limit: Option<u64>) -> std::io::Result<Vec<u8>>
 pub trait Importer: Send + Sync {
     /// Probe one file and return footage metadata. Image sequences are the engine's
     /// ([`sequence`]): it groups numbered stills and probes their first file here.
-    fn probe(&self, path: &str) -> std::result::Result<effectcraft_project::Footage, String>;
+    fn probe(&self, path: &str) -> std::result::Result<geneffect_project::Footage, String>;
     /// [`probe`](Self::probe), and what the import left out of the file (a 3D model's textures
     /// over the limits), which the import shows the user.
-    fn probe_noting(&self, path: &str) -> std::result::Result<(effectcraft_project::Footage, Option<String>), String> {
+    fn probe_noting(&self, path: &str) -> std::result::Result<(geneffect_project::Footage, Option<String>), String> {
         self.probe(path).map(|f| (f, None))
     }
     /// A footage file's bytes are now at `path` (extracted from a template): hosts whose media
@@ -195,12 +195,12 @@ mod tests {
         let _ = std::fs::remove_file(f);
     }
 
-    /// Templates and dotLottie files are ZIP archives too: only PhotoCraft reads have the
+    /// Templates and dotLottie files are ZIP archives too: only GenPhoto reads have the
     /// 512 MiB input limit. A file over it is refused from its length, which is set without
     /// writing the data, so nothing is read; the same read with a smaller limit, and with none,
     /// shows where the limit applies.
     #[test]
-    fn only_photocraft_reads_have_the_input_limit() {
+    fn only_genphoto_reads_have_the_input_limit() {
         let f = std::env::temp_dir().join(format!("ec-services-large-{}.zip", std::process::id()));
         std::fs::write(&f, b"PK\x03\x04").unwrap();
         std::fs::OpenOptions::new().write(true).open(&f).unwrap().set_len(super::PCRAFT_MAX_INPUT + 1).unwrap();

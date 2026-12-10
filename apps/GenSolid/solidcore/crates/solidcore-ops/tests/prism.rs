@@ -1,5 +1,5 @@
 //! The prism family: planar region booleans and extrusion, prism sections and equivalence.
-//! Moved from SolidCraft's `crates/kernel/src/prism.rs` and `prism_measure.rs` tests (see
+//! Moved from GenSolid's `crates/kernel/src/prism.rs` and `prism_measure.rs` tests (see
 //! notes-f-prism/TESTS.md for each move). The oracles are closed forms; the tests compute them
 //! with the maths the library itself may not use.
 #![allow(
@@ -238,7 +238,7 @@ fn a_ledge_shorter_than_the_tolerance_reads_back_as_one_region() {
 }
 
 /// A 10 × 1 block with a strip `w` wide standing on one end up to y = 30, the end face of a
-/// widened sheet-metal wall (SolidCraft #24489): the strip's end is an edge no longer than the
+/// widened sheet-metal wall (GenSolid #24489): the strip's end is an edge no longer than the
 /// tolerance where `w` is no wider than it. The outline intersected or united with itself, from
 /// each of its starts, reads back whole, strip and all.
 #[test]
@@ -295,7 +295,7 @@ fn a_strip_no_wider_than_the_tolerance_reads_back_whole() {
 }
 
 /// A rectangle with a vertex in line with its right edge a hair beside a strip's edge, the
-/// strip cut out of it (a sheet-metal fold's bend zone, SolidCraft #23209): the boolean takes
+/// strip cut out of it (a sheet-metal fold's bend zone, GenSolid #23209): the boolean takes
 /// the vertex and the strip's corner for one, and the result closes exactly where an edge of
 /// the outline meets one of the strip, so a boolean at a finer tolerance takes it as it is.
 #[test]
@@ -345,7 +345,7 @@ fn a_vertex_a_hair_beside_a_strip_edge_leaves_its_band_closed() {
     }
 }
 
-/// The flange outline of SolidCraft's `a_cut_passing_a_hair_off_a_flange_corner_builds`, and
+/// The flange outline of GenSolid's `a_cut_passing_a_hair_off_a_flange_corner_builds`, and
 /// its corner V = (left, top) the cuts below pass near.
 fn flange_outline() -> ([Vec2; 4], Vec2) {
     let x0 = 4.0 - 0.398_229_715_025_710_36;
@@ -485,7 +485,7 @@ fn sliver_bound(exact: &[Vec2], corner: Vec2, foot: Vec2, head: Vec2, tx: f64) -
 }
 
 /// A flange's outline intersected with a cut whose taper passes 9.8e-6 off the flange's top
-/// corner (SolidCraft's `a_cut_passing_a_hair_off_a_flange_corner_builds`, one of its calls,
+/// corner (GenSolid's `a_cut_passing_a_hair_off_a_flange_corner_builds`, one of its calls,
 /// on a kernel with no fixes). The taper meets the flange's side 4.83e-5 below the corner,
 /// within the near-tangent stretch where the taper and the side lie within one intersection
 /// tolerance of each other, so the side's piece between the crossing and the corner runs
@@ -1347,7 +1347,7 @@ fn tool_faces_touching_at_a_point_cut_both_whole() {
 
 /// [`touching_square_and_circle`] with the circle starting at pi / 2 (the touch inside its edge)
 /// or at pi (its vertex at the touch): the 2D boolean gives no faces at all, an empty result,
-/// where 12 - 1 - pi / 4 should be left (tangency-labs/solidcraft#27249). Fails when it comes
+/// where 12 - 1 - pi / 4 should be left (tangency-labs/gensolid#27249). Fails when it comes
 /// out right.
 #[test]
 fn tool_faces_touching_at_a_point_cut_nothing_known_failing() {
@@ -1375,7 +1375,7 @@ fn tool_faces_touching_at_a_point_cut_nothing_known_failing() {
 /// Today the 2D boolean refuses: "solidcore failed (status 1001)", the kernel's reason
 /// "`boolean::topology_intersector::p1::record`: relating the operands' entities failed: an
 /// entity of the B-rep is related to an entity and was asked for an entity: another entity is
-/// already related to the other one" (tangency-labs/solidcraft#27249). The left square and the
+/// already related to the other one" (tangency-labs/gensolid#27249). The left square and the
 /// circle alone give an empty result, as in
 /// [`tool_faces_touching_at_a_point_cut_nothing_known_failing`]. Fails when it comes out right.
 #[test]
@@ -1580,7 +1580,7 @@ fn leftmost_points_straddling_zero_keep_one_order() {
     }
 }
 
-/// Planar booleans SolidCraft's sheet tests make (a channel engraved, a sheet with small bends
+/// Planar booleans GenSolid's sheet tests make (a channel engraved, a sheet with small bends
 /// and holes, a sheet perforated with a thousand round holes: each operand pair recorded from the
 /// call), where a face of one operand lies far from the other's plane face. The 2D boolean
 /// rebuilds the faces on the first face's plane after growing it to cover them, and a plane grew
@@ -1936,7 +1936,7 @@ fn line_family_record_admission_bounds_conversion_before_geometry() {
     );
 }
 
-/// The section fit as Convert Mesh takes it (moved from SolidCraft's `mesh_convert.rs`
+/// The section fit as Convert Mesh takes it (moved from GenSolid's `mesh_convert.rs`
 /// `planar_boxes_are_exact_and_coarse_polygons_are_not_rounded`): a hexagon keeps its six sides,
 /// sixteen nodes too coarse for 0.001 keep sixteen, and within 0.2 they are the exact circle, one
 /// arc of one full turn round the centre at the radius.
@@ -2905,12 +2905,12 @@ fn bridged_walls_come_back_in_the_record_types_and_fill() {
 }
 
 /// An extruded rectangle on a sketch plane that is not axis-aligned reads its record back, also
-/// as saved before #21509 (tangency-labs/solidcraft#13737: two side walls' planes were written
+/// as saved before #21509 (tangency-labs/gensolid#13737: two side walls' planes were written
 /// with `u·v` = -3.886e-16, 1.2 times past the reader's old squareness bound, and
 /// `from_record` refused them).
 #[test]
 fn an_extruded_rectangle_on_a_tilted_plane_reads_its_record_back() {
-    // x = (584.394, 0, 385.337) made unit, the slot of tangency-labs/solidcraft#12365
+    // x = (584.394, 0, 385.337) made unit, the slot of tangency-labs/gensolid#12365
     let x = Vec3::new(0.8348477614519991, 0.0, 0.5504808944900683);
     let plane = Plane {
         origin: Vec3::new(3.302884, 0.0, -5.009087),
@@ -3419,7 +3419,7 @@ fn scope_runs(calls: &[session::CallProfile], name: &str) -> u64 {
 /// from its outline, so each plate is made as one face with its slots as holes: the planar
 /// boolean runs one 2D boolean, of the two plates. Uniting each plate's slots and cutting them
 /// out took a 2D boolean a slot, 16 a plate, and the call 33 (a pattern of slots in sheet
-/// metal, tangency-labs/solidcraft: hundreds of slots, each read back with booleans as large).
+/// metal, tangency-labs/gensolid: hundreds of slots, each read back with booleans as large).
 #[cfg(feature = "profile")]
 #[test]
 fn a_plates_slots_apart_are_one_face_not_a_boolean_each() {

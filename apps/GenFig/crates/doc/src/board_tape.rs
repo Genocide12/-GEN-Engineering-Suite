@@ -1,8 +1,8 @@
 //! Washi tape on boards: a see-through strip with zigzag short ends and a pattern on it, drawn
-//! for FigCraft from straight lines and circles.
+//! for GenFig from straight lines and circles.
 
-use figcraft_geom::kurbo::Circle;
-use figcraft_geom::{BezPath, Point, Shape};
+use genfig_geom::kurbo::Circle;
+use genfig_geom::{BezPath, Point, Shape};
 use serde::{Deserialize, Serialize};
 
 /// How wide a strip of tape is.

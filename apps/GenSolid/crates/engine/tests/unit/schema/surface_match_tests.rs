@@ -1,7 +1,7 @@
 use cad_geom::det::DetMath;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_derive::json;
+use gensolid_kernel::api::record::Vec3;
 
 use super::MatchSurfaceParams;
 use crate::Session;

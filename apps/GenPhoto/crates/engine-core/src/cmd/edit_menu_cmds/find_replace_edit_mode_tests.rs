@@ -3,7 +3,7 @@
 //! replacements join the typing session's "Edit Type Layer" state.
 
 use super::*;
-use photocraft_doc::LayerId;
+use genphoto_doc::LayerId;
 
 const T1: &str = "cat Cat CAT cats";
 /// The caret after the "C" of "Cat".

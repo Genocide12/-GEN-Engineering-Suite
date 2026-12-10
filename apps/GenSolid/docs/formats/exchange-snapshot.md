@@ -1,19 +1,19 @@
 # Exchange snapshot
 
-Schema 1 (2026-10). Crate `solidcraft-exchange` (`crates/exchange`), CLI
-`solidcraft-cli export-snapshot`.
+Schema 1 (2026-10). Crate `gensolid-exchange` (`crates/exchange`), CLI
+`gensolid-cli export-snapshot`.
 
 Analysis tools (electromagnetics, structural, CFD) need a design's shape at given parameter
 values: its faces, edges and corners by name and kind, how it was built, and its materials. They
-should not depend on SolidCraft's kernel or document model, which change often. The exchange
-snapshot is the one stable boundary between them: tools depend on `solidcraft-exchange` alone,
+should not depend on GenSolid's kernel or document model, which change often. The exchange
+snapshot is the one stable boundary between them: tools depend on `gensolid-exchange` alone,
 or read its JSON.
 
 ## API
 
 ```rust
-use solidcraft_exchange::{Direction, Edit, FeatureId, Mm, Options, Plane, Point, Quantity, Tolerance};
-let design = solidcraft_exchange::open(&bytes)?;           // a .sc / .solidcraft / JSON design
+use gensolid_exchange::{Direction, Edit, FeatureId, Mm, Options, Plane, Point, Quantity, Tolerance};
+let design = gensolid_exchange::open(&bytes)?;           // a .sc / .gensolid / JSON design
 let params = design.parameters();                         // name, expression, typed value, source
 let options = Options::default()
     .with_override("width", Quantity::Length(Mm(30.0)))   // or .with_override("width", "3 cm")
@@ -25,11 +25,11 @@ let options = Options::default()
                           plane: Plane::new(Point([15.0, 0.0, 0.0]), Direction::X) },
     ]);
 let snap = design.snapshot(&options)?;
-let json = solidcraft_exchange::to_json(&snap)?;          // deterministic bytes
+let json = gensolid_exchange::to_json(&snap)?;          // deterministic bytes
 
 // One snapshot, without keeping the design:
-let snap = solidcraft_exchange::snapshot(&bytes, &Options::default().with_overrides([("width", "3 cm")]))?;
-let params = solidcraft_exchange::parameters(&bytes)?;
+let snap = gensolid_exchange::snapshot(&bytes, &Options::default().with_overrides([("width", "3 cm")]))?;
+let params = gensolid_exchange::parameters(&bytes)?;
 ```
 
 Keep the `Design` for several snapshots of one design (a sweep, a model redrawn as its
@@ -46,7 +46,7 @@ typed: `UnknownParameter`, `ParameterValue`, `Overrides`, `NoFeature`, `NoBody`,
 `Invalid`, `Limit`, `Read`, `NotSupported`.
 
 ```text
-solidcraft-cli export-snapshot part.sc --out part.json --param width=30 --param r="1.5 mm" \
+gensolid-cli export-snapshot part.sc --out part.json --param width=30 --param r="1.5 mm" \
     [--tolerance 0.01 | --relative-tolerance 2e-4] [--body Body1]... [--suppress F4]... [--edits edits.json]
 ```
 
@@ -130,7 +130,7 @@ objects (`{"type": "cylinder", …}`), each with an `other` for kinds the reader
   whatever unit the design shows it in, `display_unit`), `{"text": …}`, or `"invalid"` when the
   expression does not evaluate. `source`: `user`, `sketch`, `feature`.
 - **Materials.** The physical materials the exported bodies are assigned. `density_kg_m3` is the
-  density SolidCraft computes mass with. `properties` carries a design material's engineering
+  density GenSolid computes mass with. `properties` carries a design material's engineering
   card as entered, uncertified: `density` (`kg_m3`), `elasticity` (`isotropic`:
   `young_modulus_pa`, `poisson_ratio`; `orthotropic`: `axes`, `young_moduli_pa`,
   `shear_moduli_pa`, `poisson_ratios`), `tensile_strength`, `compressive_strength`,

@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, FillRule, PathData, Point, Rect};
 use kurbo::{BezPath, PathEl};
-use vectorcraft_color::{Color, Gradient, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{
+use genvector_color::{Color, Gradient, GradientPaint, GradientStop, Paint};
+use genvector_doc::{
     Appearance, AppearanceItem, CharStyle, Dash, Document, ImageBlob, ImageObject, LAYER_COLORS, LayerColor, LineCap, LinkInfo, Node, NodeKind,
     Symbol, TextObject,
 };
@@ -749,8 +749,8 @@ impl<'d, 'a> Build<'d, 'a> {
                 let height = if matches!(t.span, Some(Span::Aligned(_))) { t.height * k } else { t.height };
                 let w = natural * k;
                 let x0 = match t.justify {
-                    vectorcraft_doc::Justify::Center => -w / 2.0,
-                    vectorcraft_doc::Justify::Right => -w,
+                    genvector_doc::Justify::Center => -w / 2.0,
+                    genvector_doc::Justify::Right => -w,
                     _ => 0.0,
                 };
                 let below = (lines - 1.0) * t.leading.unwrap_or(0.0) + height * 0.3;
@@ -1213,11 +1213,11 @@ impl<'d, 'a> Build<'d, 'a> {
         if !self.charge_text(path.len()) {
             return None;
         }
-        let key = format!("{IMAGE_KEY}{}", vectorcraft_doc::links::hash_bytes(path.as_bytes()));
+        let key = format!("{IMAGE_KEY}{}", genvector_doc::links::hash_bytes(path.as_bytes()));
         if !self.doc.images.contains_key(&key) {
-            let bytes = Arc::new(vectorcraft_doc::links::missing_placeholder()?);
+            let bytes = Arc::new(genvector_doc::links::missing_placeholder()?);
             let blob = ImageBlob {
-                mime: vectorcraft_doc::links::PROXY_MIME.into(),
+                mime: genvector_doc::links::PROXY_MIME.into(),
                 bytes: bytes.clone(),
                 proxy: Some(bytes),
                 file_font: Default::default(),
@@ -1786,7 +1786,7 @@ fn symbol_scale(placed: Affine, symbol_map: Affine) -> f64 {
 /// Fit text stretched or squeezed across, aligned text scaled as a whole, to run its span
 /// (`s`: points per drawing unit), measured in the font it is set in.
 fn fill_span(obj: &mut TextObject, span: Span, s: f64) {
-    let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), obj);
+    let layout = genvector_text::layout(genvector_text::FontDb::global(), obj);
     let natural = layout.lines.iter().map(|l| l.x1 - l.x0).fold(0.0, f64::max);
     let Some(k) = span.scale(natural / s) else { return };
     for r in &mut obj.runs {

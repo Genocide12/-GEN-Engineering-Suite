@@ -109,7 +109,7 @@
     "refusal": "the largest radius that fits is 7.5 mm",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#4782"
+      "tangency-labs/gensolid#4782"
     ],
     "what": "both vertical edges of a 15 mm wide box end rounded r10, past the full round (7.5): refused naming the largest radius that fits, 7.5"
   },
@@ -130,7 +130,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4782"
+    "tangency-labs/gensolid#4782"
   ],
   "traced_ops": [
     "extrude",
@@ -176,7 +176,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "refusal \"the largest radius that fits is 7.5 mm\": SolidCraft's wording of the kernel's error"
+    "refusal \"the largest radius that fits is 7.5 mm\": GenSolid's wording of the kernel's error"
   ],
   "what": "both vertical edges of a 15 mm wide box end rounded r10, past the full round (7.5): refused naming the largest radius that fits, 7.5",
   "why_not": []

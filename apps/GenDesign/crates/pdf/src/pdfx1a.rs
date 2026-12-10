@@ -1,4 +1,4 @@
-//! DesignCraft's PDF/X-1a export adapter: convert shared warnings and errors to app PDF results.
+//! GenDesign's PDF/X-1a export adapter: convert shared warnings and errors to app PDF results.
 
 #[cfg(test)]
 use craft_prepress::flatten::FlattenTotals;
@@ -17,8 +17,8 @@ impl ProcessConversion {
     /// Into CMYK profile `icc` with `intent` and black point compensation `bpc`; `None` for
     /// relative colorimetric without it, or when the profile isn't a CMYK profile craft-cms
     /// converts into (the flattener then converts).
-    pub(crate) fn new(icc: &[u8], intent: designcraft_color::cms::Intent, bpc: bool) -> Option<Self> {
-        if matches!(intent, designcraft_color::cms::Intent::RelativeColorimetric) && !bpc {
+    pub(crate) fn new(icc: &[u8], intent: gendesign_color::cms::Intent, bpc: bool) -> Option<Self> {
+        if matches!(intent, gendesign_color::cms::Intent::RelativeColorimetric) && !bpc {
             return None;
         }
         let profile = craft_cms::Profile::parse(icc).ok()?;

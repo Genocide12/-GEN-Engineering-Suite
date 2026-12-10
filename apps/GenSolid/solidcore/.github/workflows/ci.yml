@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   # The gate: fmt, clippy, the tests (without the goldens crate), the kernel rig and wasm. The
-  # goldens' workloads (every unit's cases) run nightly in SolidCraft's solidcore-nightly.yml,
+  # goldens' workloads (every unit's cases) run nightly in GenSolid's solidcore-nightly.yml,
   # which compares main's results with the night before's (crates/goldens/README.md).
   #
   # What this run must check. `code`: false only when a pull_request or merge_group change
@@ -115,7 +115,7 @@ jobs:
       # solids report below reuses, so it is built once.
       # cargo-nextest runs the tests of all binaries in parallel (one process per test),
       # so a binary whose tests are slow no longer holds up the rest. nextest skips
-      # doctests, so they run separately. The two SolidCraft whole-corpus tests are
+      # doctests, so they run separately. The two GenSolid whole-corpus tests are
       # #[ignore]d and run nightly (nightly.yml), as before.
       - uses: taiki-e/install-action@v2
         if: needs.changes.outputs.full == 'true'
@@ -178,7 +178,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The kernel rig (#2394): SolidCraft's operation-level cases in
+  # The kernel rig (#2394): GenSolid's operation-level cases in
   # crates/solidcore/tests/kernel_cases, replayed through solidcore-ops' public
   # operations and graded against the rig's values (crates/solidcore-ops/tests/
   # kernel_cases.rs). The test is #[ignore]d out of the workspace run; here it runs whole,

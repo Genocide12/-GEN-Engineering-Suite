@@ -7,7 +7,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{ColorImage, TextureHandle};
-use solidcraft_ui_text::tr_label;
+use gensolid_ui_text::tr_label;
 
 use crate::{SolveApp, dialogs, help};
 
@@ -438,16 +438,16 @@ fn signature(app: &SolveApp, dialog: Option<&dialogs::Dialog>) -> u64 {
     h.0.finish()
 }
 
-fn reportable(feature: &solidcraft_engine::doc::Feature) -> bool {
+fn reportable(feature: &gensolid_engine::doc::Feature) -> bool {
     !matches!(
         feature.kind,
-        solidcraft_engine::doc::FeatureKind::Sketch { .. }
-            | solidcraft_engine::doc::FeatureKind::Import { .. }
-            | solidcraft_engine::doc::FeatureKind::MeshImport { .. }
+        gensolid_engine::doc::FeatureKind::Sketch { .. }
+            | gensolid_engine::doc::FeatureKind::Import { .. }
+            | gensolid_engine::doc::FeatureKind::MeshImport { .. }
     )
 }
 
-fn feature_context(feature: &solidcraft_engine::doc::Feature) -> String {
+fn feature_context(feature: &gensolid_engine::doc::Feature) -> String {
     format!("Feature {}: {}\n{}", feature.id, debug(&feature.name, 160), block(&json_context(&feature.kind, 2000)))
 }
 
@@ -577,7 +577,7 @@ pub fn draft_for(app: &SolveApp, dialog: Option<&dialogs::Dialog>, error: Option
     context.push_str("\nSelected items (including occurrence paths):\n");
     context.push_str(&block(&debug(&app.session.selection.iter().take(32).collect::<Vec<_>>(), 3000)));
     for item in app.session.selection.iter().take(8) {
-        if let solidcraft_engine::Sel::Feature { id } = item
+        if let gensolid_engine::Sel::Feature { id } = item
             && let Some(feature) = app.session.doc.feature(*id)
             && reportable(feature)
         {
@@ -623,7 +623,7 @@ pub fn draft_for(app: &SolveApp, dialog: Option<&dialogs::Dialog>, error: Option
     // More than the details show of it, so a rebuild shows the same.
     draft.origin = Origin::View { error: error.map(|e| limited(e, 8000)) };
     // The failed operation exactly as the command API takes it: the attached design plus this
-    // command replays the failure (`solidcraft-cli run replay.json --in design.sc`).
+    // command replays the failure (`gensolid-cli run replay.json --in design.sc`).
     if error.is_some()
         && let Some(d) = dialog
     {
@@ -633,27 +633,27 @@ pub fn draft_for(app: &SolveApp, dialog: Option<&dialogs::Dialog>, error: Option
     draft
 }
 
-/// A draft from a crash report (`solidcraft_engine::crash`): what happened, where, the command
+/// A draft from a crash report (`gensolid_engine::crash`): what happened, where, the command
 /// and how to replay it. The design stays on this computer; the draft says how to share it.
 pub fn crash_draft(report: &serde_json::Value) -> Draft {
     use serde::Deserialize as _;
-    use solidcraft_engine::crash::ProcessExit;
+    use gensolid_engine::crash::ProcessExit;
 
     let s = |k: &str| report.get(k).and_then(serde_json::Value::as_str).unwrap_or("?").to_string();
     let kind = report.get("kind").and_then(serde_json::Value::as_str);
     let what = match kind {
         Some("command_panic") => "An internal error stopped a command (the design was left unchanged)",
         Some("kernel_panic_recovered") => "The geometry kernel hit an internal error (caught; the operation failed)",
-        Some("device_lost_recovered") => "The graphics device was lost and SolidCraft made a new one (nothing closed)",
-        Some("unclean_exit") => "An earlier SolidCraft session ended without recording a clean exit",
-        _ => "SolidCraft hit an internal error",
+        Some("device_lost_recovered") => "The graphics device was lost and GenSolid made a new one (nothing closed)",
+        Some("unclean_exit") => "An earlier GenSolid session ended without recording a clean exit",
+        _ => "GenSolid hit an internal error",
     };
     let detection = if kind == Some("unclean_exit") {
         "\n\nDetected on a later launch; the exact exit time was not recorded. A system shutdown or forced stop can also cause an unclean exit."
     } else {
         ""
     };
-    let shared = solidcraft_engine::crash_share::for_draft(report);
+    let shared = gensolid_engine::crash_share::for_draft(report);
     let command = shared.command.get("command").and_then(serde_json::Value::as_str);
     let command_text = json_context(&shared.command, 4000);
     let command_text = if shared.replaced.is_empty() { command_text } else { format!("{command_text}\n{}", shared.replaced) };
@@ -663,7 +663,7 @@ pub fn crash_draft(report: &serde_json::Value) -> Draft {
         .into_iter()
         .flatten()
         .filter_map(|c| {
-            let id = solidcraft_engine::find_command(c.get("command")?.as_str()?)?.id;
+            let id = gensolid_engine::find_command(c.get("command")?.as_str()?)?.id;
             Some(if c.get("ok").and_then(serde_json::Value::as_bool) == Some(false) { format!("{id} (failed)") } else { id.to_string() })
         })
         .collect();
@@ -671,7 +671,7 @@ pub fn crash_draft(report: &serde_json::Value) -> Draft {
     let field = |o: Option<&serde_json::Value>, k: &str| o.and_then(|o| o.get(k)).and_then(serde_json::Value::as_str).unwrap_or("?").to_string();
     let system = report.get("system");
     let mut body = format!(
-        "## What happened\n{what}{}.{detection}\n\nMessage: {}\nLocation: {}\nThread: {}\nRecorded {} time(s), first recorded {}\n\n## Backtrace\n{}\n## Command\n{}\n## Recent commands\n{}\n\n## Reproduction\nCrash report `{}` on the reporter's computer holds {}. Replay it with `solidcraft-cli crashes replay {}`.\nOnly attach the design if it can be shared publicly.\n\n## Environment\n{}\n",
+        "## What happened\n{what}{}.{detection}\n\nMessage: {}\nLocation: {}\nThread: {}\nRecorded {} time(s), first recorded {}\n\n## Backtrace\n{}\n## Command\n{}\n## Recent commands\n{}\n\n## Reproduction\nCrash report `{}` on the reporter's computer holds {}. Replay it with `gensolid-cli crashes replay {}`.\nOnly attach the design if it can be shared publicly.\n\n## Environment\n{}\n",
         command.map(|c| format!(" while running `{c}`")).unwrap_or_default(),
         if shared.message.is_empty() { "(see the local crash report)".to_string() } else { limited(&shared.message, 2000) },
         shared.location,
@@ -689,7 +689,7 @@ pub fn crash_draft(report: &serde_json::Value) -> Draft {
         },
         s("id"),
         block(&format!(
-            "SolidCraft {} ({}, built {})\nOS: {} {}\n{}",
+            "GenSolid {} ({}, built {})\nOS: {} {}\n{}",
             field(app, "version"),
             field(app, "commit"),
             field(app, "built"),
@@ -875,7 +875,7 @@ fn retake_bar(app: &mut SolveApp, ctx: &egui::Context) {
     let view = app.viewport.rect.unwrap_or_else(|| ctx.content_rect());
     // The view reaches up behind a floating toolbar: the bar starts where the panels' room does.
     let top = app.universal_panel_frame().map_or(view.top(), |panels| view.top().max(crate::panel_runtime::egui_rect(panels.layout.capacity).top()));
-    let anchor = egui::pos2(view.center().x, top + solidcraft_theme::Tokens::get().space_8);
+    let anchor = egui::pos2(view.center().x, top + gensolid_theme::Tokens::get().space_8);
     let id = egui::Id::unique("sc_report_retake");
     let (take, cancel) = crate::ui_kit::Container::navigation_card(ctx, id, anchor, egui::Align2::CENTER_TOP, |ui| {
         ui.horizontal(|ui| {
@@ -1189,7 +1189,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::panic)]
     use super::*;
     use serde_json::json;
-    use solidcraft_engine::{Sel, Session};
+    use gensolid_engine::{Sel, Session};
 
     fn app() -> SolveApp {
         SolveApp::new(Session::default(), Default::default())
@@ -1216,7 +1216,7 @@ mod tests {
     #[test]
     fn a_policy_that_turns_problem_reports_off_opens_no_report() {
         crate::i18n::install();
-        let _language = solidcraft_ui_text::scope("en");
+        let _language = gensolid_ui_text::scope("en");
         let mut h = crate::scenario::Harness::new();
         h.app.policy = crate::policy::Policy::from_json(r#"{"AllowProblemReports": 0}"#);
         let ctx = h.ctx.clone();
@@ -1437,7 +1437,7 @@ mod tests {
         for label in [
             "Open GitHub issue form",
             "Copy report",
-            "SolidCraft cannot submit reports directly. Submit on GitHub; no token is needed in the app.",
+            "GenSolid cannot submit reports directly. Submit on GitHub; no token is needed in the app.",
             "If you are offline or GitHub does not open, use Copy report and keep the text to submit later.",
         ] {
             assert!(h.widget(label).is_some(), "missing submission action or explanation: {label}");
@@ -1757,7 +1757,7 @@ mod tests {
     #[test]
     fn crash_draft_marks_later_detection_without_losing_native_evidence() {
         let message =
-            "SolidCraft 0.3.2 (started 2026-10-01T10:00:00Z) crashed with ACCESS_VIOLATION (0xc0000005) in driver.dll+0x1234 between commands";
+            "GenSolid 0.3.2 (started 2026-10-01T10:00:00Z) crashed with ACCESS_VIOLATION (0xc0000005) in driver.dll+0x1234 between commands";
         let frame = "0xc0000005 ACCESS_VIOLATION at driver.dll+0x1234";
         let report = json!({
             "kind": "unclean_exit", "count": 2, "first_seen": "2026-10-12T16:23:41Z",
@@ -1779,7 +1779,7 @@ mod tests {
 
     #[test]
     fn public_crash_draft_does_not_print_private_paths_or_names() {
-        solidcraft_engine_app::install();
+        gensolid_engine_app::install();
         let marker = "Batch21PrivatePart";
         let path = format!("/Users/Example/Design Work/{marker}.sc");
         let report = json!({
@@ -1838,7 +1838,7 @@ mod tests {
             let ticket = ticket::new_ticket(&mut app, &draft, None);
             let out = ticket::outgoing(&draft, &ticket);
             assert!(ticket.form.title.ends_with('…'));
-            assert_eq!(out.ticket["body"], format!("An earlier SolidCraft session ended without recording a clean exit{suffix}."));
+            assert_eq!(out.ticket["body"], format!("An earlier GenSolid session ended without recording a clean exit{suffix}."));
         }
     }
 
@@ -1858,8 +1858,8 @@ mod tests {
 
     /// The sample with Fillet1 failing (the plate made narrower than its fillets).
     fn failing_sample() -> SolveApp {
-        let mut s = solidcraft_engine_app::session();
-        s.run_script(&solidcraft_engine::sample::script()).unwrap();
+        let mut s = gensolid_engine_app::session();
+        s.run_script(&gensolid_engine::sample::script()).unwrap();
         s.execute("parameters.change", &json!({"name": "width", "expression": "5 mm"})).unwrap();
         SolveApp::new(s, Default::default())
     }
@@ -2123,7 +2123,7 @@ mod tests {
         click_commands(&mut h, "Save design…");
         assert!(h.widget("Design saved. Drag the .json file into the GitHub draft to attach it.").is_some());
         assert_eq!((h.app.session.path.clone(), h.app.session.undo.len()), before, "a copy: the design keeps its file");
-        let mut reopened = solidcraft_engine_app::session();
+        let mut reopened = gensolid_engine_app::session();
         reopened.execute("doc.open", &json!({"path": path.to_string_lossy()})).unwrap();
         assert!(reopened.model.state().body("Stock").is_some(), "the saved design holds the body");
         let volume = reopened.execute("inspect.measure", &json!({})).unwrap()["total"]["volume_mm3"].as_f64().unwrap();
@@ -2134,8 +2134,8 @@ mod tests {
     fn design_file_stems_are_safe_file_names() {
         assert_eq!(form::design_file_stem("Battery Caddy"), "Battery Caddy");
         assert_eq!(form::design_file_stem("a/b\\c:d*e?f\"g<h>i|j"), "a_b_c_d_e_f_g_h_i_j");
-        assert_eq!(form::design_file_stem("  ..  "), "solidcraft-design");
-        assert_eq!(form::design_file_stem(""), "solidcraft-design");
+        assert_eq!(form::design_file_stem("  ..  "), "gensolid-design");
+        assert_eq!(form::design_file_stem(""), "gensolid-design");
         assert_eq!(form::design_file_stem(&"x".repeat(200)).len(), 80);
     }
 
@@ -2396,7 +2396,7 @@ mod tests {
         assert_eq!(h.app.session.undo.len(), start + 1, "placing and typing the text is one undo step");
         let sid = h.app.session.active_sketch.unwrap();
         let sk = h.app.session.doc.sketch(sid).unwrap();
-        assert!(sk.links.iter().any(|l| matches!(&l.source, solidcraft_engine::sketch::LinkSource::Text { text, .. } if text == "Pending CAD text")));
+        assert!(sk.links.iter().any(|l| matches!(&l.source, gensolid_engine::sketch::LinkSource::Text { text, .. } if text == "Pending CAD text")));
     }
 
     #[test]
@@ -2950,7 +2950,7 @@ mod tests {
         assert!(app.issue_report.draft.as_ref().unwrap().note.contains("dimensions"));
     }
 
-    // ---- the in-app report (tickets.solidcraft.io) ---------------------------------------------
+    // ---- the in-app report (tickets.gensolid.io) ---------------------------------------------
 
     use crate::tickets::{self, payload};
     use std::sync::Mutex;
@@ -2990,7 +2990,7 @@ mod tests {
                     json!({"device_code":"dev-1","user_code":"WDJB-MJHT","verification_uri":format!("{}/device", tickets::api::server()),"interval":1,"expires_in":600})
                 }
                 ("POST", "/api/device/token") => json!({"access_token":"tkt_secret_token_123","token_type":"Bearer"}),
-                ("GET", "/api/apps") => json!({"apps":[{"slug":"solidcraft","name":"SolidCraft"},{"slug":"pcbcraft","name":"PCBCraft"}]}),
+                ("GET", "/api/apps") => json!({"apps":[{"slug":"gensolid","name":"GenSolid"},{"slug":"pcbcraft","name":"PCBCraft"}]}),
                 ("POST", "/api/tickets") => json!({"id": 42}),
                 ("POST", "/api/drafts") => {
                     json!({"draft_id":"d1","draft_secret":"sec","upload_token":"tdu_draft_token","url":format!("{}/draft/d1#sec", tickets::api::server()),"expires_at":"x","max_bytes":524288000,"max_files":20})
@@ -3041,7 +3041,7 @@ mod tests {
         let mut session = serde_json::Map::new();
         session.insert("session_start".into(), json!("opened"));
         payload::Evidence {
-            system: "SolidCraft 1.0\nTarget: x86_64-linux\n".into(),
+            system: "GenSolid 1.0\nTarget: x86_64-linux\n".into(),
             system_fields: serde_json::Map::new(),
             app_version: "1.0".into(),
             os: "linux x86_64".into(),
@@ -3063,7 +3063,7 @@ mod tests {
     }
 
     fn form() -> payload::Form {
-        payload::Form { app: "solidcraft".into(), title: "Fillet fails".into(), description: "It refused".into(), ..Default::default() }
+        payload::Form { app: "gensolid".into(), title: "Fillet fails".into(), description: "It refused".into(), ..Default::default() }
     }
 
     fn temp_dir(tag: &str) -> std::path::PathBuf {
@@ -3074,17 +3074,17 @@ mod tests {
     fn ticket_report_payload_carries_only_the_ticked_boxes() {
         let evidence = evidence_with_design();
         let ticks = payload::Ticks { system: false, repro: false, log: true, screenshot: false, design: false, crash: false };
-        let out = payload::build(&form(), ticks, &evidence, "solidcraft test");
+        let out = payload::build(&form(), ticks, &evidence, "gensolid test");
         let t = &out.ticket;
         assert!(t.get("system").is_none() && t.get("appVersion").is_none() && t.get("os").is_none(), "system info unticked: {t}");
         assert!(t.get("repro").is_none(), "the failed operation unticked: {t}");
         assert_eq!(out.files.iter().map(|f| f.kind.as_str()).collect::<Vec<_>>(), ["log"]);
         assert_eq!(t["consent"]["kinds"], json!(["log"]));
-        assert_eq!((t["consent"]["via"].as_str(), t["consent"]["client"].as_str()), (Some("dialog"), Some("solidcraft test")));
-        assert_eq!((t["app"].as_str(), t["type"].as_str(), t["title"].as_str()), (Some("solidcraft"), Some("bug"), Some("Fillet fails")));
+        assert_eq!((t["consent"]["via"].as_str(), t["consent"]["client"].as_str()), (Some("dialog"), Some("gensolid test")));
+        assert_eq!((t["app"].as_str(), t["type"].as_str(), t["title"].as_str()), (Some("gensolid"), Some("bug"), Some("Fillet fails")));
 
         let all = payload::Ticks { system: true, repro: true, log: true, screenshot: true, design: true, crash: true };
-        let out = payload::build(&form(), all, &evidence, "solidcraft test");
+        let out = payload::build(&form(), all, &evidence, "gensolid test");
         assert_eq!(out.ticket["system"]["text"], json!(evidence.system), "the exact text the dialog shows");
         let failing = &out.ticket["repro"]["failing"];
         assert_eq!(
@@ -3101,7 +3101,7 @@ mod tests {
     fn ticket_report_never_includes_the_design_unless_its_box_is_ticked() {
         assert!(!payload::Ticks::default().design, "the design box is off by default");
         let evidence = evidence_with_design();
-        let out = payload::build(&form(), payload::Ticks::default(), &evidence, "solidcraft test");
+        let out = payload::build(&form(), payload::Ticks::default(), &evidence, "gensolid test");
         let ticket = out.ticket.to_string();
         assert!(!ticket.contains("SecretBracket") && !out.ticket["consent"]["kinds"].as_array().unwrap().contains(&json!("design")));
         for f in &out.files {
@@ -3109,7 +3109,7 @@ mod tests {
             assert!(!f.bytes.windows(6).any(|w| w == b"SECRET"), "{} carries the design", f.name);
         }
         let ticked = payload::Ticks { design: true, ..Default::default() };
-        let out = payload::build(&form(), ticked, &evidence, "solidcraft test");
+        let out = payload::build(&form(), ticked, &evidence, "gensolid test");
         let design = out.files.iter().find(|f| f.kind == "design").unwrap();
         assert_eq!((design.name.as_str(), design.bytes.as_slice()), ("SecretBracket.sc", &b"SECRET-DESIGN-BYTES"[..]));
 
@@ -3161,7 +3161,7 @@ mod tests {
             id: "a1".into(),
             ticks: payload::Ticks { design: true, ..Default::default() },
             kind: payload::Kind::Bug,
-            app: "solidcraft".into(),
+            app: "gensolid".into(),
         });
         // Test change: the owner's call (2026-12-05) is that an agent's report follows the person's
         // saved choice too, so the agent's draft now starts with the box as they left it.
@@ -3484,13 +3484,13 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(drafts[0].body.as_deref().unwrap()).unwrap();
         assert_eq!(body["title"], "The sketch dimension box covers the value");
         // The dialog is now the Thanks box, with the link.
-        assert!(h.widget(solidcraft_ui_text::tr_by_id("report.thanks")).is_some(), "Thanks is shown");
+        assert!(h.widget(gensolid_ui_text::tr_by_id("report.thanks")).is_some(), "Thanks is shown");
         assert!(
-            h.widget(solidcraft_ui_text::tr_by_id("report.copy_link")).is_some()
-                && h.widget(solidcraft_ui_text::tr_by_id("report.open_again")).is_some()
+            h.widget(gensolid_ui_text::tr_by_id("report.copy_link")).is_some()
+                && h.widget(gensolid_ui_text::tr_by_id("report.open_again")).is_some()
         );
         assert!(crate::scenario::handle_at("dialog:ok").is_none(), "no Send any more");
-        assert_eq!(ticket::title_or_default("", ""), solidcraft_ui_text::tr_by_id("report.default_title"));
+        assert_eq!(ticket::title_or_default("", ""), gensolid_ui_text::tr_by_id("report.default_title"));
     }
 
     #[test]
@@ -3530,7 +3530,7 @@ mod tests {
             }
             h.frame();
         }
-        assert!(h.widget(solidcraft_ui_text::tr_by_id("report.thanks")).is_some(), "Thanks is shown");
+        assert!(h.widget(gensolid_ui_text::tr_by_id("report.thanks")).is_some(), "Thanks is shown");
         close(&mut h);
         assert!(h.app.issue_report.draft.is_none(), "Close on Thanks closes the report");
     }
@@ -3544,10 +3544,10 @@ mod tests {
         click_commands_at(&mut h, [f64::from(ok.x), f64::from(ok.y)]);
         h.frames(10);
         assert!(matches!(h.app.tickets.outcome, Some(tickets::Outcome::Failed(_))));
-        assert!(h.widget(solidcraft_ui_text::tr_by_id("report.error_title")).is_some(), "the error is shown");
+        assert!(h.widget(gensolid_ui_text::tr_by_id("report.error_title")).is_some(), "the error is shown");
         assert!(
-            h.widget(solidcraft_ui_text::tr_by_id("report.retry")).is_some()
-                && h.widget(solidcraft_ui_text::tr_by_id("report.copy_details")).is_some()
+            h.widget(gensolid_ui_text::tr_by_id("report.retry")).is_some()
+                && h.widget(gensolid_ui_text::tr_by_id("report.copy_details")).is_some()
         );
         assert_eq!(requests.lock().unwrap().iter().filter(|r| r.url.ends_with("/api/drafts")).count(), 1);
     }
@@ -3571,7 +3571,7 @@ mod tests {
         cancel_capture(&mut app);
         ctx.run_ui(Default::default(), |ui| show(&mut app, ui.ctx())).drop_without_applying_deltas();
         let t = app.issue_report.draft.as_ref().unwrap().ticket.as_ref().unwrap();
-        assert!(t.ticks == payload::Ticks::default() && t.form.app == "solidcraft" && !t.from_failure && t.form.title.is_empty());
+        assert!(t.ticks == payload::Ticks::default() && t.form.app == "gensolid" && !t.from_failure && t.form.title.is_empty());
         app.issue_report.draft = None;
 
         // From a failed operation: the title, the description template and the failed command.
@@ -3583,7 +3583,7 @@ mod tests {
         let t = ticket::new_ticket(&mut app, &draft, None);
         assert!(t.from_failure && t.form.kind == payload::Kind::Bug);
         assert!(t.form.title.contains(error.lines().next().unwrap()), "{}", t.form.title);
-        assert!(t.form.description.contains("**Error:**") && t.form.description.contains(solidcraft_ui_text::tr_by_id("report.trying_to_do")));
+        assert!(t.form.description.contains("**Error:**") && t.form.description.contains(gensolid_ui_text::tr_by_id("report.trying_to_do")));
 
         // The preference brings back the GitHub draft for every report; the link for one.
         app.preferences.report_on_github = true;
@@ -3604,7 +3604,7 @@ mod tests {
     #[test]
     fn a_failed_fillets_report_carries_its_kernel_code() {
         let wall = || {
-            let mut s = solidcraft_engine_app::session();
+            let mut s = gensolid_engine_app::session();
             for (c, p) in [
                 ("parameters.change", json!({"name":"top_radius", "expression":"0.5 mm"})),
                 ("sketch.create", json!({"plane":"XY", "name":"Wall"})),
@@ -3621,9 +3621,9 @@ mod tests {
             let draft = draft_for(app, None, Some(error));
             let t = ticket::new_ticket(app, &draft, None);
             let all = payload::Ticks { system: true, repro: true, log: true, screenshot: true, design: true, crash: true };
-            payload::build(&t.form, all, &t.evidence, "solidcraft test").ticket["repro"]["failing"].clone()
+            payload::build(&t.form, all, &t.evidence, "gensolid test").ticket["repro"]["failing"].clone()
         };
-        let as_json = |c: &solidcraft_engine::kernel::ErrorCode| json!({"call": c.call, "kind": c.kind, "operation": c.operation});
+        let as_json = |c: &gensolid_engine::kernel::ErrorCode| json!({"call": c.call, "kind": c.kind, "operation": c.operation});
 
         // a new fillet the kernel refuses: its command's error
         let mut s = wall();
@@ -3804,9 +3804,9 @@ mod tests {
         let (mut app, _, _, _) = ticket_app(true, None);
         let dir = temp_dir("crash-design");
         std::fs::create_dir_all(&dir).unwrap();
-        let mut crashed = solidcraft_engine_app::session();
+        let mut crashed = gensolid_engine_app::session();
         crashed.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        let bytes = solidcraft_engine::io::write_design(&crashed.doc).unwrap();
+        let bytes = gensolid_engine::io::write_design(&crashed.doc).unwrap();
         let design = dir.join("design.sc");
         std::fs::write(&design, &bytes).unwrap();
         let report = json!({
@@ -3825,7 +3825,7 @@ mod tests {
         let t = ticket::new_ticket(&mut app, &draft, None);
         let ev = &t.evidence;
         assert_eq!(ev.design.as_ref().map(|(n, b)| (n.as_str(), b.as_slice())), Some(("Vent Panel.sc", bytes.as_slice())));
-        assert_ne!(ev.design.as_ref().unwrap().1, solidcraft_engine::io::write_design(&app.session.doc).unwrap(), "not the design open now");
+        assert_ne!(ev.design.as_ref().unwrap().1, gensolid_engine::io::write_design(&app.session.doc).unwrap(), "not the design open now");
         assert_eq!(ev.design_from, Some("report.design_from_crash"));
         assert_eq!(ev.session["session_start"], "crashed");
         assert_eq!(ev.session["design_sha256"], json!(tickets::api::sha256_hex(&bytes)));
@@ -3859,10 +3859,10 @@ mod tests {
     fn ticket_report_in_an_empty_design_attaches_the_design_left_for_recovery() {
         let (mut app, _, _, _) = ticket_app(true, None);
         let dir = temp_dir("recovery");
-        let mut left = solidcraft_engine_app::session();
+        let mut left = gensolid_engine_app::session();
         left.execute("solid.box", &json!({"length": 10, "width": 10, "height": 10})).unwrap();
         std::sync::Arc::make_mut(&mut left.doc).name = "Light Switch".into();
-        let mut saver = solidcraft_engine::recovery::Autosaver::new(&dir, std::time::Duration::from_secs(1)).unwrap();
+        let mut saver = gensolid_engine::recovery::Autosaver::new(&dir, std::time::Duration::from_secs(1)).unwrap();
         assert!(saver.save(&left).unwrap());
         drop(saver);
         crate::recovery_ui::start(&mut app, &dir, std::time::Duration::from_secs(600));
@@ -3871,7 +3871,7 @@ mod tests {
         let t = ticket::new_ticket(&mut app, &draft, None);
         let (name, bytes) = t.evidence.design.clone().unwrap();
         assert_eq!(name, "Light Switch.sc");
-        assert_eq!(solidcraft_engine::io::read_design(&bytes).unwrap().features.len(), left.doc.features.len());
+        assert_eq!(gensolid_engine::io::read_design(&bytes).unwrap().features.len(), left.doc.features.len());
         assert_eq!((t.evidence.design_from, &t.evidence.session["session_start"]), (Some("report.design_from_recovery"), &json!("recovered")));
 
         // A design with something in it is the one the report is about.
@@ -3879,7 +3879,7 @@ mod tests {
         let draft = draft_for(&app, None, None);
         let t = ticket::new_ticket(&mut app, &draft, None);
         assert_eq!(t.evidence.design_from, None);
-        let attached = solidcraft_engine::io::read_design(&t.evidence.design.unwrap().1).unwrap();
+        let attached = gensolid_engine::io::read_design(&t.evidence.design.unwrap().1).unwrap();
         assert_eq!(attached.features, app.session.doc.features);
         if let Some(a) = app.autosave.take() {
             drop(a);
@@ -4024,7 +4024,7 @@ mod tests {
         fields.insert("renderer".into(), json!("GPU"));
         fields.insert("gpu".into(), json!("Microsoft Basic Render Driver (Dx12, Cpu)"));
         fields.insert("graphics_api".into(), json!("dx12"));
-        let mut text = "SolidCraft 0.51.0\nRenderer: GPU, Microsoft Basic Render Driver (Dx12, Cpu)\nGraphics API: dx12\n".to_string();
+        let mut text = "GenSolid 0.51.0\nRenderer: GPU, Microsoft Basic Render Driver (Dx12, Cpu)\nGraphics API: dx12\n".to_string();
         ticket::crashed_system(&report, &mut fields, &mut text);
         assert_eq!(fields["gpu"], json!("Intel(R) UHD Graphics 620 (Vulkan, IntegratedGpu)"));
         assert_eq!(fields["graphics_api"], json!("vulkan"));
@@ -4034,7 +4034,7 @@ mod tests {
         assert_eq!(fields["reported_from"]["gpu"], json!("Microsoft Basic Render Driver (Dx12, Cpu)"));
         assert_eq!(
             text,
-            "SolidCraft 0.51.0\n\
+            "GenSolid 0.51.0\n\
              Renderer: GPU, Intel(R) UHD Graphics 620 (Vulkan, IntegratedGpu), driver Intel Corporation 31.0.101.2111 (the run that crashed)\n\
              Graphics API: vulkan (the run that crashed)\n\
              Reported from: GPU, Microsoft Basic Render Driver (Dx12, Cpu), dx12\n",
@@ -4077,7 +4077,7 @@ mod tests {
     #[test]
     fn ticket_report_drops_the_unanswered_question() {
         crate::i18n::install();
-        let q = solidcraft_ui_text::tr_by_id("report.trying_to_do");
+        let q = gensolid_ui_text::tr_by_id("report.trying_to_do");
         let template = format!("**Failed:** Fillet (`solid.fillet`)\n**Error:** radius too large\n\n{q}\n");
         assert_eq!(ticket::without_unanswered(&template), "**Failed:** Fillet (`solid.fillet`)\n**Error:** radius too large\n");
         assert_eq!(ticket::without_unanswered(&format!("{template}  \n\n")), "**Failed:** Fillet (`solid.fillet`)\n**Error:** radius too large\n");
@@ -4091,7 +4091,7 @@ mod tests {
         let (mut app, _, _, _) = ticket_app(true, None);
         // Read again: making the app loads the message catalogs, which a test run alone in its
         // own process has not loaded before.
-        let q = solidcraft_ui_text::tr_by_id("report.trying_to_do");
+        let q = gensolid_ui_text::tr_by_id("report.trying_to_do");
         let mut draft = draft_for(&app, None, Some("radius too large"));
         draft.title_prefix = "Fillet: ".into();
         let mut t = ticket::new_ticket(&mut app, &draft, None);
@@ -4129,7 +4129,7 @@ mod tests {
         big.resize(payload::MAX_IMAGE_BYTES + 1, 0);
         ticket::attach_image(&mut app, &file("huge.png", &big));
         let _ = std::fs::remove_dir_all(&dir);
-        if let Ok(path) = std::env::var("SOLIDCRAFT_REPORT_IMAGE_EVIDENCE") {
+        if let Ok(path) = std::env::var("GENSOLID_REPORT_IMAGE_EVIDENCE") {
             let ctx = crate::fonts::test_context();
             let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1100.0, 1400.0));
             let mut textures = Default::default();

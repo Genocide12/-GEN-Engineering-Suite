@@ -93,7 +93,7 @@
     "method": "removed (1-pi/4) r^2 W",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4782"
+      "tangency-labs/gensolid#4782"
     ],
     "volume_mm3": 7946.349540849362,
     "what": "the top edge of a 10x10 box end rounded r5, half the wall"
@@ -130,7 +130,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4782"
+    "tangency-labs/gensolid#4782"
   ],
   "traced_ops": [
     "extrude",
@@ -140,7 +140,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "the top edge of a 10x10 box end rounded r5, half the wall",
   "why_not": []

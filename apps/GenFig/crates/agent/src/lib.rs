@@ -1,11 +1,11 @@
-//! FigCraft's in-app agent.
+//! GenFig's in-app agent.
 //!
 //! Two provider dialects (OpenAI Chat Completions and Anthropic Messages), the tool-call loop on
-//! top of [`figcraft_mcp`]'s tool set, and the bridge that lets the loop run on its own thread
+//! top of [`genfig_mcp`]'s tool set, and the bridge that lets the loop run on its own thread
 //! while the session stays on the UI thread.
 //!
 //! The app shows a chat panel; the panel owns a [`Worker`], which owns an [`Agent`]. Every tool
-//! call goes through [`figcraft_mcp::Backend`], so the in-app agent and an external MCP client
+//! call goes through [`genfig_mcp::Backend`], so the in-app agent and an external MCP client
 //! behave the same.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -119,7 +119,7 @@ impl Worker {
         let thread_permission = permission.clone();
         let thread_review = review.clone();
         let thread_alive = alive.clone();
-        let handle = std::thread::Builder::new().name("figcraft-agent".into()).spawn(move || {
+        let handle = std::thread::Builder::new().name("genfig-agent".into()).spawn(move || {
             let _alive = Alive(thread_alive);
             let mut agent = Agent::new(provider, backend);
             agent.permission = thread_permission;
@@ -286,7 +286,7 @@ mod history_present_tests {
 
     #[test]
     fn missing_and_unreachable_paths_are_absent_and_existing_is_present() {
-        let dir = std::env::temp_dir().join(format!("figcraft-agent-history-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genfig-agent-history-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("file.txt");
         std::fs::write(&file, b"x").unwrap();

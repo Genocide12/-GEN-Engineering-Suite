@@ -1,9 +1,9 @@
 //! Real CAD regression: two matte bodies under a rectangular emitter.
 use super::{filter_if_useful, write_preview_rgba};
 use serde_json::json;
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_render::job::{CancelToken, ImageRequest, JobOptions};
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_render::job::{CancelToken, ImageRequest, JobOptions};
 use std::{error::Error, fs, path::Path};
 
 pub(super) fn run(executable: &Path, out: &Path) -> Result<(), Box<dyn Error>> {
@@ -37,7 +37,7 @@ pub(super) fn run(executable: &Path, out: &Path) -> Result<(), Box<dyn Error>> {
     write_preview_rgba(&shadow.join("matte-raw-4spp.rgba32f"), preview.master())?;
     write_preview_rgba(&shadow.join("matte-oidn-4spp.rgba32f"), &filtered)?;
     write_preview_rgba(&shadow.join("matte-reference-32spp.rgba32f"), reference.master())?;
-    fs::write(shadow.join("shadow-study.solidcraft"), solidcraft_io::write_design_container(&cad.doc)?)?;
+    fs::write(shadow.join("shadow-study.gensolid"), gensolid_io::write_design_container(&cad.doc)?)?;
     fs::write(
         shadow.join("oidn-preview.json"),
         serde_json::to_vec_pretty(&json!({

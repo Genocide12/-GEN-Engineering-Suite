@@ -11,7 +11,7 @@
     "method": "V = pi (10^2 - 4^2) 3 = 252 pi = 791.6813; A = 2 pi (100 - 16) + 2 pi 10*3 + 2 pi 4*3 = 791.6813; 4 faces, 6 edges, 4 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4006"
+      "tangency-labs/gensolid#4006"
     ],
     "vertices": 4,
     "volume_mm3": 791.6813,
@@ -43,12 +43,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4006"
+    "tangency-labs/gensolid#4006"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "an annular plate r 4..10, 3 thick, whose top face is a CONICAL_SURFACE of semi-angle pi/2 - 7e-12 (a plane to within rounding, as the exporter wrote it): the face must be read, not refused as a 'bad cone', and the body stays closed",
   "why_not": [
-    "body \"plate\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"plate\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

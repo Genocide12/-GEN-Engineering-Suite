@@ -10,7 +10,7 @@
 //! Input is hostile: at most [`MAX_SCHEMAS`] names are looked at, at most `MAX_ARCS` arcs of one
 //! identifier are read, and a warning repeats at most `MAX_SHOWN` characters of the file's text.
 //!
-//! Origin: new in solidcore, with no SolidCraft or SMLib counterpart.
+//! Origin: new in solidcore, with no GenSolid or SMLib counterpart.
 //!
 //! Deviations: none.
 

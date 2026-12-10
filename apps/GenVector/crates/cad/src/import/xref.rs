@@ -257,6 +257,6 @@ pub(super) fn attach<'a>(root: &mut Drawing<'a>, files: &[File], drawings: Vec<D
 /// for it: inches when its `$MEASUREMENT` is imperial, millimetres otherwise.
 fn unit_points(h: &super::reader::Header, inherited: Option<f64>) -> f64 {
     super::build::insunits_points(h.insunits).or(inherited).unwrap_or_else(|| {
-        if h.measurement == Some(0) { vectorcraft_doc::Unit::Inches.points() } else { vectorcraft_doc::Unit::Millimeters.points() }
+        if h.measurement == Some(0) { genvector_doc::Unit::Inches.points() } else { genvector_doc::Unit::Millimeters.points() }
     })
 }

@@ -221,7 +221,7 @@ fn the_grid_matches_far_fewer_pieces() {
     assert!(after * 20 < before, "before {before}, after {after}");
 }
 
-/// Prints the match counts before and after on a realistic scene: `cargo test -p solidcraft-feature-mesh-fit --lib
+/// Prints the match counts before and after on a realistic scene: `cargo test -p gensolid-feature-mesh-fit --lib
 /// --profile profiling chain_counts -- --ignored --nocapture`.
 #[test]
 #[ignore]

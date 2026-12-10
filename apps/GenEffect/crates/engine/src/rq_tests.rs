@@ -1,9 +1,9 @@
-//! Render Queue commands against mock exporters (real encoding is tested in `effectcraft-export`
-//! and end to end in `effectcraft-host`).
+//! Render Queue commands against mock exporters (real encoding is tested in `geneffect-export`
+//! and end to end in `geneffect-host`).
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_project::render_queue::{OutputFormat, RenderQuality, RenderStatus};
+use geneffect_project::render_queue::{OutputFormat, RenderQuality, RenderStatus};
 use serde_json::json;
 
 use crate::render_queue::CANCELLED;
@@ -108,12 +108,12 @@ fn persists_in_project_file() {
     let (mut s, _) = rq_session();
     s.execute("renderQueue.add", json!({"format": "tiff", "output": "[compName]/[compName]_[####].tif", "quality": "draft"})).unwrap();
     let json = s.project.to_json();
-    let p = effectcraft_project::Project::from_json(&json).unwrap();
+    let p = geneffect_project::Project::from_json(&json).unwrap();
     assert_eq!(p.render_queue, s.project.render_queue);
     assert_eq!(p.render_queue[0].settings.quality, RenderQuality::Draft);
     // Projects without a queue still load.
     let old = json.replace("\"render_queue\"", "\"_ignored\"");
-    assert!(effectcraft_project::Project::from_json(&old).unwrap().render_queue.is_empty());
+    assert!(geneffect_project::Project::from_json(&old).unwrap().render_queue.is_empty());
 }
 
 #[test]
@@ -293,7 +293,7 @@ fn a_queue_run_keeps_its_jobs_warm() {
             let caches = job.caches.map(|c| c as *const _ as usize);
             let slot = job.renderer.map(|r| {
                 // The first module chooses; the second sees its choice.
-                r.lock().unwrap().get_or_insert(effectcraft_render::Backend::Cpu);
+                r.lock().unwrap().get_or_insert(geneffect_render::Backend::Cpu);
                 r as *const _ as usize
             });
             self.0.lock().unwrap().push((caches, slot));
@@ -302,17 +302,17 @@ fn a_queue_run_keeps_its_jobs_warm() {
     }
     #[derive(Default)]
     struct Ends(AtomicUsize);
-    impl effectcraft_render::Accelerator for Ends {
+    impl geneffect_render::Accelerator for Ends {
         fn name(&self) -> String {
             "ends".into()
         }
-        fn comp_frame(&self, _: &effectcraft_render::Renderer, _: effectcraft_project::ItemId, _: effectcraft_time::Tick) -> Option<effectcraft_raster::Image> {
+        fn comp_frame(&self, _: &geneffect_render::Renderer, _: geneffect_project::ItemId, _: geneffect_time::Tick) -> Option<geneffect_raster::Image> {
             None
         }
         fn supports_effect(&self, _: &str) -> bool {
             false
         }
-        fn effects(&self, _: &[effectcraft_render::FxStep], _: &effectcraft_effects::Buf, _: Option<f32>) -> Option<effectcraft_effects::Buf> {
+        fn effects(&self, _: &[geneffect_render::FxStep], _: &geneffect_effects::Buf, _: Option<f32>) -> Option<geneffect_effects::Buf> {
             None
         }
         fn render_end(&self) {

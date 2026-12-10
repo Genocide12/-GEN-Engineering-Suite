@@ -81,7 +81,7 @@ impl TaskFailureType {
       FrontendFailureCategoryForApiClients::FormatNotSupported => Self::FormatNotSupported,
       FrontendFailureCategoryForApiClients::GenerationFailed => Self::GenerationFailed,
 
-      // Types ArtCraft doesn't care about
+      // Types GenArt doesn't care about
       FrontendFailureCategoryForApiClients::FaceNotDetected => Self::Unknown,
       FrontendFailureCategoryForApiClients::KeepAliveElapsed => Self::Unknown,
       FrontendFailureCategoryForApiClients::NotYetImplemented => Self::Unknown,

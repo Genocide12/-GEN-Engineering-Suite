@@ -1,6 +1,6 @@
 {
   "order": 110,
-  "provenance": "Original SolidCraft theme",
+  "provenance": "Original GenSolid theme",
   "base": "dark",
   "requires": 3,
   "options": [
@@ -204,7 +204,7 @@
     "viewport_top": "#090603",
     "warning": "#ffd274"
   },
-  "format": "solidcraft-theme/1",
+  "format": "gensolid-theme/1",
   "name": "Amber Phosphor",
   "radii": {
     "radius_sm": 0,

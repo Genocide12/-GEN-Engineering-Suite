@@ -4,8 +4,8 @@
 //! start), so the interpolation of that segment changes immediately.
 
 use egui::{Align2, CornerRadius, Layout, Rect, RichText, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{
     DEFAULT_ELASTICITY, ELASTICITY_RANGE, Ease, SpringAlgorithm, spring_angular_frequency, spring_damping_ratio, spring_stiffness_damping, unit_mass,
 };
 

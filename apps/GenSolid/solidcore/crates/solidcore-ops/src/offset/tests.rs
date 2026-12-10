@@ -1,5 +1,5 @@
 //! Shells, face offsets, thickening and sheet offsets against closed forms (the cases of
-//! SolidCraft's `core/offset_tests.rs`, on record face indices through the body's `Order`).
+//! GenSolid's `core/offset_tests.rs`, on record face indices through the body's `Order`).
 
 use std::f64::consts::PI;
 
@@ -636,7 +636,7 @@ fn exact_round_radii(b: &Body) -> Vec<f64> {
 /// A shell offsets a round of an exact class whose net is a B-spline (solidcore#3424: a
 /// round on a slanted rim refused every wall since the shell kept the rounds' definitions).
 /// That round's own offset is the round of the moved radius about the same centre line, a
-/// net of the round's own spans that keeps its definition (tangency-labs/solidcraft#25065:
+/// net of the round's own spans that keeps its definition (tangency-labs/gensolid#25065:
 /// it was the offset surface of the round's net, kept without a definition, which the shell
 /// then fitted with a net of as many spans as its tolerance asked for).
 /// The body is convex, so a closed shell of wall 1 leaves the cavity of its points at least
@@ -747,7 +747,7 @@ fn slanted_box_with_a_rounded_rim(
     body
 }
 
-/// tangency-labs/solidcraft#25065: a shell proves the trims along the ends of its cavity's
+/// tangency-labs/gensolid#25065: a shell proves the trims along the ends of its cavity's
 /// rounds in the pieces of any other trim. The shell extends each cavity round's net past
 /// its ends before it cuts the cavity's faces by each other, so the edge where a round of a
 /// tangent chain ends on the next lies on a join of its net (a knot of full multiplicity,
@@ -1358,7 +1358,7 @@ fn a_cones_side_broken_through_by_a_hole_past_its_seam_shells_to_its_closed_form
 
 /// A Ø20 x 50 cylinder about +Z with a Ø2.4 x 10 notch cut into its top rim, the notch's axis
 /// on the rim `at` degrees round from +X (#18285), each cylinder's seam turned `seam` radians
-/// about its axis (SolidCraft's cylinders have it at 0.6131).
+/// about its axis (GenSolid's cylinders have it at 0.6131).
 #[allow(clippy::disallowed_methods)] // the seams' turn and the notch's place, not ops geometry
 fn notched_cylinder(at: f64, seam: f64) -> Body {
     let (s, c) = det::sin_cos(seam);
@@ -1588,7 +1588,7 @@ fn notched_frustum(at: f64, seam: f64) -> Body {
 /// round from its outward line. Offset 1 in, that dip comes down to z = 39.19, just above the
 /// offset floor (z = 39). Before, three seam events refused it (each a band of angles between
 /// the notch's outward line and a seam, with the frustum's and the notch's seams turned
-/// together; at 80° to 125° and 160° to 270° from SolidCraft's seam at 35.13° it built):
+/// together; at 80° to 125° and 160° to 270° from GenSolid's seam at 35.13° it built):
 /// - The notch wall's seam within 40° of the wall's outward line: the seam's end, a vertex of
 ///   the dip, comes 0.19 to 1.6 above the offset floor, and the merge of the offset faces left
 ///   the floor out (`Unsound`, not a manifold solid), or kept it and left the inner side's
@@ -1673,9 +1673,9 @@ fn a_frustum_notched_on_its_rim_shells_alike_at_every_angle_round_its_axis() {
     }
 }
 
-/// solidcraft#26777 (stress corpus S9972): the frustum r 25 at z = 0 to r 10 at z = 50 (its
-/// seam on +X, as SolidCraft's) joined to a boss r 1.2 x 2.4 standing on its top at x = `at`
-/// (its seam turned as SolidCraft's are), its side 0.00001 inside the top rim, on it or
+/// gensolid#26777 (stress corpus S9972): the frustum r 25 at z = 0 to r 10 at z = 50 (its
+/// seam on +X, as GenSolid's) joined to a boss r 1.2 x 2.4 standing on its top at x = `at`
+/// (its seam turned as GenSolid's are), its side 0.00001 inside the top rim, on it or
 /// 0.00001 past it, shelled 1 in with the top open. The boss touches the rim at one point,
 /// which splits the rim into two pieces, both on the rim's circle. Since #24728 such pieces
 /// counted as no feature at all, so the seam was turned clear of nothing and the shell was
@@ -2047,7 +2047,7 @@ fn a_thin_pin_on_a_cut_balls_cap_stays_solid() {
     assert_eq!(b.check(crate::CheckLevel::All).unwrap().failures, 0);
 }
 
-/// solidcraft#19692 (stress corpus S7991): a ball r 1200 cut flat at z = 720, its rim the
+/// gensolid#19692 (stress corpus S7991): a ball r 1200 cut flat at z = 720, its rim the
 /// circle r 960 there, less a blind hole r 115, 960 deep from z = -240, whose axis stands at
 /// x = 844.9999: its side runs 1e-4 inside the rim. Shelled closed with walls of 120, the
 /// hole's offset, r 235, stands 1e-4 inside the ball's, r 1080, where that sphere's seam
@@ -2071,7 +2071,7 @@ fn a_cut_ball_with_a_hole_just_inside_its_rim_shells_closed_to_its_closed_form()
         .unwrap()
         .unwrap();
     let hole = make_cylinder([0.0; 3], 115.0, 960.0).unwrap();
-    // the cylinder's seam turned 0.6131 rad about its axis, as SolidCraft's are
+    // the cylinder's seam turned 0.6131 rad about its axis, as GenSolid's are
     let (s, k) = det::sin_cos(0.6131_f64);
     hole.transform(&[
         [k, s, 0.0, 0.0],
@@ -2305,7 +2305,7 @@ fn a_capsule_open_at_its_dome_and_at_its_rounded_bottom_bridges_only_the_bottom(
 
 /// A neck lofted (degree 1) from a 4 x 4 square to a circle r 2, 16 above it, each square side
 /// ruled to a quarter of the circle, standing on the top of a cylinder r 20, 60 high (its seam
-/// turned 0.6131 rad, as SolidCraft's are) and of a 60 x 40 x 25 block, shelled closed with a
+/// turned 0.6131 rad, as GenSolid's are) and of a 60 x 40 x 25 block, shelled closed with a
 /// 2.4 wall (#22790). The neck lies between the planes x = -2 and x = 2, 4 apart, so it holds
 /// no cavity and stays solid. On the block the neck is 5 of 11 faces and came off as a
 /// feature; on the cylinder it is 5 of 8, more than half, so it was never tried and the
@@ -2434,7 +2434,7 @@ fn a_lofted_neck_flaring_wider_than_twice_the_wall_on_a_cylinder_is_refused() {
 #[allow(clippy::disallowed_methods)] // the seams' turn places the test body, not ops geometry
 fn a_thin_boss_touching_its_faces_rim_stays_solid_without_winding_its_footprint() {
     all_fixes();
-    // each circle's seam turned 0.6131 rad about its axis, as SolidCraft's cylinders have it
+    // each circle's seam turned 0.6131 rad about its axis, as GenSolid's cylinders have it
     let (s, c) = det::sin_cos(0.6131_f64);
     let turned = |x: f64, z: f64| {
         [
@@ -2665,7 +2665,7 @@ fn shelled_closed(b: &Body, wall: f64, whole: f64, cavity: f64, label: &str) {
     assert!(report.is_valid(), "{label}: wall {wall}: {}", report.text);
 }
 
-/// solidcraft#27213: a block shelled closed with a wall just short of half its height keeps a
+/// gensolid#27213: a block shelled closed with a wall just short of half its height keeps a
 /// sealed cavity down to the kernel's resolution, whatever the block's size; the room test
 /// asked for a thousandth of the wall beyond it, so a 60 x 40 x 25 block refused a wall of 12.49
 /// (a cavity 35.02 x 15.02 x 0.02) and the block 100 times larger one of 1249 (a cavity 2
@@ -2724,7 +2724,7 @@ fn a_block_shelled_closed_keeps_a_cavity_down_to_the_kernels_tolerance() {
     }
 }
 
-/// solidcraft#27213: balls shelled closed keep a ball of a hundredth of a millimetre or less
+/// gensolid#27213: balls shelled closed keep a ball of a hundredth of a millimetre or less
 /// inside, whatever their size (refused before at radius 10, wall 9.97, and radius 1000, wall
 /// 999), down to the limit: a ball of radius 2e-4 and 6e-5 (12 tolerances across) inside one of
 /// 10. Closed form: 4/3 pi (R^3 - (R - t)^3).
@@ -4434,7 +4434,7 @@ fn four_rounds_volume(r: f64) -> f64 {
     integral(0.0, low, section) + integral(low, high, section) + integral(high, 40.0, section)
 }
 
-/// Offset Face on a round changes its radius and keeps it tangent (solidcraft#23043), the
+/// Offset Face on a round changes its radius and keeps it tangent (gensolid#23043), the
 /// face moving the way it is dragged: a round on a convex edge goes back at r - d. The round
 /// along y = -30 of [`block_with_four_top_rounds`], radius 28, moved by -2 (into the body)
 /// becomes the round of radius 30 between the same top and side, and by +2 (out of it) the
@@ -4641,7 +4641,7 @@ fn a_picked_fillet_moves_with_a_top_a_pad_stands_on_over_its_round() {
 }
 
 /// A picked blend that is no clean round moves as a face, as it did before rounds were
-/// recognised (solidcraft#23043): Offset Face refuses no face it moved before. The step
+/// recognised (gensolid#23043): Offset Face refuses no face it moved before. The step
 /// z = 20 of [`l_prism_with_a_concave_fillet`] split by the plane x = 50 leaves the fillet's
 /// contact line on it in two pieces on two faces, so the fillet cannot be taken off and put
 /// back. Picked alone and moved +2, its face goes onto its offset surface, the cylinder of
@@ -4797,9 +4797,9 @@ mod near_parallel {
         moved
     }
 
-    /// SolidCraft's `cyl_half_band` (#13722): the upper half of a cylinder's side (r 50, z 0 to
+    /// GenSolid's `cyl_half_band` (#13722): the upper half of a cylinder's side (r 50, z 0 to
     /// 100, split at z = 50) given its offset r 54 turned 3e-16 radians about an axis along
-    /// (1, 2, 0) through (0, 0, 1e5), so its axis is a few roundings off its own (as SolidCraft's
+    /// (1, 2, 0) through (0, 0, 1e5), so its axis is a few roundings off its own (as GenSolid's
     /// offset came out about `(2.3245e-16, 1.6354e-16, 1)`) and about 3e-11 off its line. The
     /// axes are not one vector, so the exact parallel test does not take them, but over the body
     /// the two cylinders stay within 1e-10 of coaxial, 4 apart: the annulus at z = 50 closes the
@@ -4845,7 +4845,7 @@ mod near_parallel {
 
     /// A cone isogrid's band (#13722): the upper half of a frustum's side (r 50 at z = 0 to r 30
     /// at z = 100, split at z = 50) given its offset 4 out drafted 0.01 radians about its circle
-    /// at z = 50 and back, so its slope is a few roundings off the kept half's (as SolidCraft's
+    /// at z = 50 and back, so its slope is a few roundings off the kept half's (as GenSolid's
     /// offset came out,
     /// `tan_angle` −0.22499999999999998 against −0.22499999999999995). The slopes are not one
     /// number, so the exact parallel test does not take them, but
@@ -5060,7 +5060,7 @@ fn elliptic_cylinder(a: f64, b: f64, turn: f64, shift: [f64; 2]) -> Body {
     .unwrap()
 }
 
-/// solidcraft#26414: a quarter wall's offset and the round of the next quarter's rim meet
+/// gensolid#26414: a quarter wall's offset and the round of the next quarter's rim meet
 /// only at the end of the smooth seam between the quarters, where no corner face is built,
 /// and that is proved (the rim lies behind every tangent plane of the wall,
 /// `query::tangent_side`), so the merge does not intersect them: 16 pairs fewer (4 seams, 2
@@ -5147,7 +5147,7 @@ fn keyhole_block(w: f64) -> Body {
     .unwrap()
 }
 
-/// solidcraft#26414: faces related at a smooth seam's end are not intersected anywhere, so a
+/// gensolid#26414: faces related at a smooth seam's end are not intersected anywhere, so a
 /// face across the seam that returns near the first wall must not be related to it. It is
 /// not: the spline wall's rim comes back in front of the neck wall's plane, and the neck
 /// wall's rim is in front of the bulb's tangent planes, so nothing is proved and every pair
@@ -5788,10 +5788,10 @@ fn a_closed_loft_cut_by_two_planes_thickens_as_the_uncut_one() {
     }
 }
 
-/// #27907's own sheet, as SolidCraft hands it to the thicken: the loft through the report's
+/// #27907's own sheet, as GenSolid hands it to the thicken: the loft through the report's
 /// three sections (y = -2, 66 and 240, each a closed spline of 40 control points), cut by the
 /// planes x = 0 and z = 10 into five faces. Thickened 3.2 inwards it is one closed solid of
-/// twenty faces (sixteen in SolidCraft, which counts the seam's pieces together) that SMLib's
+/// twenty faces (sixteen in GenSolid, which counts the seam's pieces together) that SMLib's
 /// full check takes; it failed with the status 1001. Its volume is the uncut sheet's wall's,
 /// 769465.5, as the report gives it from the sheet that is not cut (the cuts lie in the one
 /// surface and move no point of it); 3 and 3.3 inwards built before and keep their volumes,
@@ -5917,7 +5917,7 @@ fn the_offset_refusals_are_typed() {
                 },
             }
         );
-        // the refusal SolidCraft's fillets also read stays as it was
+        // the refusal GenSolid's fillets also read stays as it was
         assert_eq!(super::refusal(&not_extended(largest)), None);
     }
     assert_eq!(
@@ -6518,7 +6518,7 @@ fn faces_moved_under_closed_give_the_proved_body() {
 /// A 90.5 x 52 x 50 box less a tunnel lofted (degree 2) from a circle r 16 about (4, -5) on its
 /// floor, through a circle r 13.5 on the plane through its edges x = 69, z = 0 and
 /// x = -21.5, z = 50, to a circle r 11.07 about y = -4.5, z = 34 on its side x = 69: the body
-/// of #14062, the sections as SolidCraft traced them. The loft face's seam runs from the
+/// of #14062, the sections as GenSolid traced them. The loft face's seam runs from the
 /// floor circle's one vertex, (4, 11, 0), to the side circle's.
 fn box_with_a_lofted_tunnel() -> Body {
     let circle =
@@ -6690,7 +6690,7 @@ fn a_box_with_a_lofted_tunnel_shelled_passes_the_full_check() {
 }
 
 /// #23056's sections: the 16 control points of a closed uniform cubic spline round an ellipse
-/// 60 x 40 and one 50 x 32, as SolidCraft's sketch gave them (x across, z up).
+/// 60 x 40 and one 50 x 32, as GenSolid's sketch gave them (x across, z up).
 const WIDE_ELLIPSE: [[f64; 2]; 16] = [
     [0.0, 40.0],
     [22.961, 36.9552],
@@ -6729,9 +6729,9 @@ const NARROW_ELLIPSE: [[f64; 2]; 16] = [
 ];
 
 /// The closed uniform cubic spline of the control points `cvs` on the plane y = `y`, as one
-/// curve of its 16 Bézier pieces (`knots` 0..16, each inner one triple), the form SolidCraft
+/// curve of its 16 Bézier pieces (`knots` 0..16, each inner one triple), the form GenSolid
 /// lofts. It starts at the spline's point at control point 2, (P1 + 4 P2 + P3) / 6, and runs
-/// towards control point 1, as SolidCraft traced it: the loft's seam runs from there on the
+/// towards control point 1, as GenSolid traced it: the loft's seam runs from there on the
 /// first section to the same point on the second.
 fn closed_spline_section(cvs: &[[f64; 2]; 16], y: f64) -> Vec<crate::sweep::Curve> {
     // the control points from 2 backwards: q(j) = P(2 - j), periodically
@@ -6862,7 +6862,7 @@ fn splits_across_the_seam_of_a_thickened_closed_loft_pass_the_full_check() {
 }
 
 /// The rounded rectangle `x` in [x0, x1], `z` in [z0, z1] with corners of radius 8 on the plane
-/// y = `y`, counter-clockwise about -y from its bottom side's start, as SolidCraft places a
+/// y = `y`, counter-clockwise about -y from its bottom side's start, as GenSolid places a
 /// sketch on x = (1, 0, 0), y = (0, 0, 1).
 fn rounded_section(x0: f64, x1: f64, z0: f64, z1: f64, y: f64) -> Vec<crate::sweep::Curve> {
     use crate::sweep::Curve;
@@ -7084,7 +7084,7 @@ fn a_tube_joined_to_a_flared_loft_shells_open_at_both_ends() {
     }
 }
 
-/// Drafts against closed forms (SolidCraft's `draft_*` cases, on record face indices), the oblique
+/// Drafts against closed forms (GenSolid's `draft_*` cases, on record face indices), the oblique
 /// neutral plane's, and the refusals.
 mod drafts {
     use super::{all_fixes, block, face, order, rel, top, volume, ABC};
@@ -7521,7 +7521,7 @@ mod drafts {
 
     /// A cylinder along the pull z whose axis runs parallel to the neutral plane x = c is refused
     /// with what is wrong about it, whether the plane holds the axis (c = 0) or misses it (c = 10),
-    /// in the words SolidCraft's draft has given (its `draft_a_cylinder_about_a_plane_*` cases),
+    /// in the words GenSolid's draft has given (its `draft_a_cylinder_about_a_plane_*` cases),
     /// and the body is left as it came in.
     #[test]
     fn a_cylinder_whose_axis_runs_along_the_neutral_plane_is_refused_saying_so() {
@@ -7863,11 +7863,11 @@ mod drafts {
         }
     }
 
-    /// Where SolidCraft's primitives start their circles, radians from +x (its `SEAM_ANGLE`):
+    /// Where GenSolid's primitives start their circles, radians from +x (its `SEAM_ANGLE`):
     /// the seams of its cylinders' walls, and of a round on their rims, lie there.
     const APP_SEAM: f64 = 0.6131;
 
-    /// The cylinder r `radius` about z from `base`, `height` high, as SolidCraft builds one: a
+    /// The cylinder r `radius` about z from `base`, `height` high, as GenSolid builds one: a
     /// circle starting at [`APP_SEAM`] extruded along z.
     fn app_cylinder(base: [f64; 3], radius: f64, height: f64) -> crate::Body {
         use crate::sweep::{extrude, Curve, DraftCorner};
@@ -7889,12 +7889,12 @@ mod drafts {
     /// 18 to `rho_c` = 20 - 58 t - 2 sqrt(1 + t^2) = 14.96, t = tan 3 degrees). The boss on the
     /// block at x 25 spans x 22.6 to 27.4; on the cylinder at rho 15 it spans rho 12.6 to
     /// 17.4, at rho 14 rho 11.6 to 16.4. Each cylinder both as [`make_cylinder`] builds it and
-    /// as SolidCraft does ([`app_cylinder`], its seams elsewhere round the axis). The body is
+    /// as GenSolid does ([`app_cylinder`], its seams elsewhere round the axis). The body is
     /// the one drafted first, rounded after and the boss joined on, its underside on the
     /// top's plane: [`ROUNDED_DRAFTED_BLOCK`] or [`ROUNDED_RIM_IN`], and pi 2.4^2 4.8. Before,
     /// the round put back ran into the boss: refused ("no room", or a bare status), or built
     /// with the round stopping at the boss's wall, the material under the boss left on
-    /// (SolidCraft's cylinder, boss at rho 15: 2.947 too much). The cylinder as
+    /// (GenSolid's cylinder, boss at rho 15: 2.947 too much). The cylinder as
     /// [`make_cylinder`] builds it (its seams at +x) gives the same body too, as with a boss
     /// the round never reaches ([`a_boss_the_round_never_reaches_stays_on_the_top_as_before`]):
     /// it was refused while taking the round off failed at its seam's vertex on the top's rim,
@@ -7905,7 +7905,7 @@ mod drafts {
         let boss = PI * 2.4 * 2.4 * 4.8;
         let block_sides = [[30.0, 0.0], [-30.0, 0.0], [0.0, 20.0], [0.0, -20.0]];
         let mut wrong = Vec::new();
-        // (on the block, or the cylinder as make_cylinder or SolidCraft builds it; the boss)
+        // (on the block, or the cylinder as make_cylinder or GenSolid builds it; the boss)
         for (part, at) in [
             ("block", [25.0, 0.0]),
             ("cylinder", [15.0, 0.0]),
@@ -9329,7 +9329,7 @@ fn closed_spline_through(q: &[[f64; 2]]) -> Vec<crate::sweep::Curve> {
     }]
 }
 
-/// solidcraft#18802, stress-corpus S7550: a 25 mm extrusion of the closed spline through
+/// gensolid#18802, stress-corpus S7550: a 25 mm extrusion of the closed spline through
 /// (30, 0), (22.7, 15.1), (0, 18), (-22.7, 15.1), (-30, 0), (-19.7, -13.1), (0, -22),
 /// (19.7, -13.1), a 3.8 x 3.8 mm notch 12.5 mm deep centred on the top rim at (0, 18), the
 /// top face's outer loop rounded 2.2 mm, then a closed shell with 1.9 mm walls. The shell
@@ -9593,7 +9593,7 @@ fn a_ringed_countersinks_cone_moved_past_its_own_closing_is_refused_naming_it() 
 /// less its core: `19200 - 64 pi - 12 pi (z_m + 3) - (16 / 3) pi (2 / tan θ)`, one face (the
 /// ring) fewer. Before, every move past 0.01 cos θ = 0.0071 was refused naming the ring.
 /// The same with the cone cut turned 35° about the axis, so its seam meets the ring at
-/// another angle than the well's seam does (as SolidCraft's own countersink cut leaves them):
+/// another angle than the well's seam does (as GenSolid's own countersink cut leaves them):
 /// the ring's two edges have their vertices at different angles, and the edge where the cone
 /// meets the well runs between both seams.
 #[test]
@@ -9682,7 +9682,7 @@ fn shells_to(b: &Body, open: &[usize], t: f64, want: f64, what: &str) {
 }
 
 /// A cylinder of radius `r` and height `h` standing on `base` along z, its seam turned 0.6131 rad
-/// about its axis as SolidCraft's are.
+/// about its axis as GenSolid's are.
 #[allow(clippy::disallowed_methods)] // the seam turn places the test body, not ops geometry
 fn turned_cylinder(base: [f64; 3], r: f64, h: f64) -> Body {
     let c = make_cylinder([0.0; 3], r, h).unwrap();
@@ -9697,7 +9697,7 @@ fn turned_cylinder(base: [f64; 3], r: f64, h: f64) -> Body {
     c
 }
 
-/// solidcraft#17882: the box 0 <= x <= 10, |y| <= 6, 0 <= z <= 14, its top edge at y = 6 rounded
+/// gensolid#17882: the box 0 <= x <= 10, |y| <= 6, 0 <= z <= 14, its top edge at y = 6 rounded
 /// `r`, less the hole of radius 2.5 through it about x = 5, y = 0; with its top face (z = 14),
 /// by its record index.
 fn rounded_box_with_a_hole(r: f64) -> (Body, usize) {
@@ -9715,7 +9715,7 @@ fn rounded_box_with_a_hole(r: f64) -> (Body, usize) {
     (b, top)
 }
 
-/// solidcraft#17882: [`rounded_box_with_a_hole`] shelled 1 inward, open at its top, for a round
+/// gensolid#17882: [`rounded_box_with_a_hole`] shelled 1 inward, open at its top, for a round
 /// that keeps clear of the hole on the top face (r 3: its tangent edge y = 3 is past the hole's
 /// y = 2.5), touches it at one point (r 3.5: y = 2.5) or is cut into by the hole (r 4: y = 2).
 /// Each was refused before 0.52 (r 3.5 as "not a manifold solid", r 4 with status 1001); r 4 was
@@ -9742,7 +9742,7 @@ fn rounded_box_with_a_hole(r: f64) -> (Body, usize) {
 ///   point of the cavity past y = 2 drops onto the round's face, not onto the part the hole
 ///   took: its foot is farther from the hole's axis than the point.)
 ///
-/// SolidCraft 0.52.0's CLI and main's give 867.724484031 (r 3) and 866.317646007 (r 3.5);
+/// GenSolid 0.52.0's CLI and main's give 867.724484031 (r 3) and 866.317646007 (r 3.5);
 /// solidcore-ops on main at f5ee5283c5 gives 863.932065608 (r 4).
 #[test]
 #[allow(clippy::disallowed_methods)] // closed-form oracle, not ops geometry
@@ -9774,7 +9774,7 @@ fn a_box_rounded_to_its_hole_s_edge_shells_open_at_its_top_to_its_closed_form() 
     }
 }
 
-/// #24625 (solidcraft#17882, seed 12's assembly): the box 11.2 <= x <= 35.1, |y| <= 7.15,
+/// #24625 (gensolid#17882, seed 12's assembly): the box 11.2 <= x <= 35.1, |y| <= 7.15,
 /// 0 <= z <= 11, its top edge at y = 7.15 rounded `big` (its tangent edge on the top at
 /// y = 7.15 - big), joined to the boss of radius `r` about x = 16.5, y = 0 from z = 10.5 to 19.8,
 /// shelled 1.1 inward open at the top. At R 3.3 the boss of r 3.7 is clear of the tangent edge,
@@ -9957,7 +9957,7 @@ fn a_boss_standing_on_the_open_face_over_a_round_is_refused_by_name() {
     }
 }
 
-/// solidcraft#26773 (stress corpus S7832): a 3 diameter, 4 tall cylinder, its top edge rounded
+/// gensolid#26773 (stress corpus S7832): a 3 diameter, 4 tall cylinder, its top edge rounded
 /// 0.3 (the round's tangent edge on the top is the circle of radius 1.2), less the notch
 /// |x| <= 0.18, 1.32 <= y <= 1.68, z >= 2.5 down through the round at the rim, shelled 0.15
 /// inward open at the top. The notch's inner wall (y = 1.32) is outside the tangent circle, so the
@@ -10094,7 +10094,7 @@ fn a_box_whose_open_top_is_split_from_its_other_half_on_one_plane_is_no_overhang
     assert!(rel(got, 776.0) < 1e-9, "{got} vs 776");
 }
 
-/// solidcraft#29345: a closed fit-point spline (~2.4 m across) extruded 1000 mm, its top rim
+/// gensolid#29345: a closed fit-point spline (~2.4 m across) extruded 1000 mm, its top rim
 /// rounded by a closed-form plane-and-wall fillet of radius 90 or 120 mm, and hollowed by a
 /// closed shell whose wall (77 or 85 mm) is near the fillet radius. On the closed-form fillet
 /// net the plane row's first and last control points differed by 2 ulps (~4.5e-13 mm), so
@@ -10177,7 +10177,7 @@ fn a_closed_shell_of_a_filleted_spline_extrusion_near_the_fillet_radius_builds()
     );
 }
 
-/// solidcraft#29336: a sphere of radius 500 cut flat 0.00025 below its pole (leaving a flat
+/// gensolid#29336: a sphere of radius 500 cut flat 0.00025 below its pole (leaving a flat
 /// disc of radius 0.5), with a cylindrical notch of radius 0.06 cut 0.5 down into the rim at
 /// (0.4964018603218457, 0.0598759597332938), shelled inward open at the flat. At the rim the
 /// sphere is within 0.06 degrees of tangent to the flat, and the notch's edge with the sphere
@@ -10226,7 +10226,7 @@ fn a_notch_on_the_rim_of_a_small_flat_on_a_sphere_shells_instead_of_refusing_as_
     }
 }
 
-/// solidcraft#17882 (seed 12's shape): the box 0 <= x <= 24, |y| <= 7, 0 <= z <= 11, its top edge
+/// gensolid#17882 (seed 12's shape): the box 0 <= x <= 24, |y| <= 7, 0 <= z <= 11, its top edge
 /// at y = 7 rounded 3, joined to the boss of radius 4 about x = 6, y = 0 from z = 10.5 to 19.5,
 /// which touches the round's tangent edge y = 4 on the top at one point, shelled 1 inward open at
 /// the top (z = 11). It was refused with status 1001 before 0.52.
@@ -10235,7 +10235,7 @@ fn a_notch_on_the_rim_of_a_small_flat_on_a_sphere_shells_instead_of_refusing_as_
 /// above the top, pi 4^2 8.5 (below it the boss is inside the box). The cavity is the box's,
 /// 22 long in x (1 <= x <= 23), its section |y| <= 6, 1 <= z <= 11 less the round's corner
 /// (3 * 2 - pi 2^2 / 4, as above), and the boss's, the cylinder of radius 3 from the open top to
-/// 1 under the boss's top, pi 3^2 7.5. SolidCraft 0.52.0's CLI and main's give 1287.730061686.
+/// 1 under the boss's top, pi 3^2 7.5. GenSolid 0.52.0's CLI and main's give 1287.730061686.
 #[test]
 fn a_boss_touching_a_rounds_edge_on_the_open_face_shells_to_its_closed_form() {
     all_fixes();
@@ -10256,7 +10256,7 @@ fn a_boss_touching_a_rounds_edge_on_the_open_face_shells_to_its_closed_form() {
     shells_to(&b, &[top], 1.0, part - cavity, "boss r 4 on round r 3");
 }
 
-/// solidcraft#22791 (stress corpus S4981, S6660, S2241, S1020, ...): a 4.8 pad on the top of a
+/// gensolid#22791 (stress corpus S4981, S6660, S2241, S1020, ...): a 4.8 pad on the top of a
 /// 60 x 40 x 25 block, turned 45 degrees with its +X corner on the top's +X edge, or 0.00001
 /// or 0.00002 inside it, or 0.00001 past it. The join merges the corner into the edge, which it
 /// splits there, and the top's one loop runs along the edge to that vertex, round the pad's
@@ -10362,7 +10362,7 @@ fn a_hole_by_its_faces_edge_shells_to_its_closed_form() {
 }
 
 /// The ball of radius 5 about the origin less the cylinder of radius 3 along z (a napkin ring),
-/// grown by `distance` with rounded convex edges and merged, as SolidCraft #23493 calls it.
+/// grown by `distance` with rounded convex edges and merged, as GenSolid #23493 calls it.
 fn grown_napkin_ring(distance: f64) -> (Body, [usize; 3], crate::Result<()>) {
     use solidcore::offset::offset_executive::p2::{offset_brep_simple, OffsetOptions};
     let ball = make_sphere([0.0; 3], 5.0).unwrap();
@@ -10408,7 +10408,7 @@ fn largest_tolerance(b: &Body) -> f64 {
     all.into_iter().fold(b.tolerance().unwrap(), f64::max)
 }
 
-/// SolidCraft #23493 (B1): the napkin ring grown by 1. Its rims are the circles of radius 3 at
+/// GenSolid #23493 (B1): the napkin ring grown by 1. Its rims are the circles of radius 3 at
 /// z = +-4, and the tube of radius 1 about each is part of a ring torus (1 < 3), which cannot
 /// fold, so the offset builds. The ring is revolved about z, and a point's nearest point of it
 /// lies in its own meridian half-plane, so the grown ring is the solid revolved from the
@@ -10558,7 +10558,7 @@ fn the_napkin_rings_rim_tubes_are_regular_short_of_its_radius_only() {
     }
 }
 
-/// SolidCraft's cylinder from `base` up `height` along +Z: its circle from 0.6131 rad round
+/// GenSolid's cylinder from `base` up `height` along +Z: its circle from 0.6131 rad round
 /// from +X (`SEAM_ANGLE`) swept and capped, as `solid.cylinder` extrudes it.
 fn seamed_cylinder(base: [f64; 3], radius: f64, height: f64) -> Body {
     crate::sweep::extrude(
@@ -10579,7 +10579,7 @@ fn seamed_cylinder(base: [f64; 3], radius: f64, height: f64) -> Body {
     .unwrap()
 }
 
-/// #18277's script as SolidCraft runs it: a cylinder r 1, 3 high, its top rim rounded r 0.1,
+/// #18277's script as GenSolid runs it: a cylinder r 1, 3 high, its top rim rounded r 0.1,
 /// a hole r 0.12 at x 0.85 from z 2 up to the top (its side from rho 0.73 to 0.97, into the
 /// round, whose contact circle is rho 0.9), the top moved up 0.8. Both cylinders start their
 /// circles at 0.6131 rad, so the round's seam stays in it, away from the hole, and splits
@@ -10812,7 +10812,7 @@ fn the_apps_spline_plate_with_touching_bosses_drafts_its_side() {
     );
 }
 
-/// SolidCraft #24317: a 100 mm cube with an R30 fillet on one edge, a through-hole puncturing
+/// GenSolid #24317: a 100 mm cube with an R30 fillet on one edge, a through-hole puncturing
 /// the fillet, and a 10 mm chamfer on the hole rim produces a swapped `ProceduralBlend` chamfer
 /// face (`s` along `v`) meeting a plane, fillet cylinder, and cone chamfer at two 4-face corners.
 /// Shelling 2 mm inward must extend the swapped blend along its spine (before its section, across
@@ -10909,7 +10909,7 @@ fn cube_with_fillet_punctured_by_chamfered_hole_shells_closed_and_open() {
 }
 
 /// solidcore#3495: a loft from a circle r 50 on z = 0 to a 100 x 25 rectangle centred on
-/// z = 100, as SolidCraft lofts it (the record of its body: six ruled walls, each a quadratic
+/// z = 100, as GenSolid lofts it (the record of its body: six ruled walls, each a quadratic
 /// arc's span ruled to a straight piece, the long sides split at x = 0, the rulings from the
 /// rectangle's corners to the circle at atan(1/4) off the x axis), shelled 2 inward, open at
 /// both ends. The walls either side of a corner's ruling are tangent at the circle and cross
@@ -10927,7 +10927,7 @@ fn cube_with_fillet_punctured_by_chamfered_hole_shells_closed_and_open() {
 #[allow(clippy::disallowed_methods)] // closed-form oracle, not ops geometry
 fn a_circle_to_rectangle_loft_shells_open_at_both_ends() {
     use solidcore_record::brep::Brep as Record;
-    session::set_thread_fixes(crate::test_corpus::solidcraft_fixes::solidcraft_fix_names())
+    session::set_thread_fixes(crate::test_corpus::gensolid_fixes::gensolid_fix_names())
         .unwrap();
     let record: Record = serde_json::from_str(include_str!(
         "../../tests/data/issue_3495_circle_to_rectangle_loft.record.json"
@@ -11283,7 +11283,7 @@ fn slotted_block_with_a_chamfer(
     b
 }
 
-/// solidcraft#17130: an inward shell thicker than a small chamfer can survive. A chamfer of
+/// gensolid#17130: an inward shell thicker than a small chamfer can survive. A chamfer of
 /// c between two faces at a right angle is c √2 wide and its inset narrows by 2 t tan 22.5°,
 /// so it closes at t = c √2 / (2 tan 22.5°) = c / (2 - √2), 0.854 for c = 0.5. Past that the
 /// chamfer has no inset: the wall's and the top's insets meet in a sharp edge and the cavity
@@ -11341,7 +11341,7 @@ fn a_shell_thicker_than_a_chamfer_drops_the_chamfer_from_its_cavity() {
     }
 }
 
-/// solidcraft#17130, where the strips that close meet each other: the 30 x 20 x 10 block with
+/// gensolid#17130, where the strips that close meet each other: the 30 x 20 x 10 block with
 /// its four top edges chamfered 0.5, shelled closed with a wall of 2. The chamfers take the
 /// frame between the top and the top inset by s, s from 0 to c:
 /// ∫ (600 - (30 - 2s)(20 - 2s)) ds = 50 c² - 4 c³ / 3. None of them has an inset, so the
@@ -11367,7 +11367,7 @@ fn a_closed_shell_thicker_than_the_chamfers_round_a_top_has_a_plain_cavity() {
     assert_eq!(b.check(crate::CheckLevel::All).unwrap().failures, 0);
 }
 
-/// solidcraft#17130, where the strip that closes is not the chamfer: a 10 x 30 x 10 block
+/// gensolid#17130, where the strip that closes is not the chamfer: a 10 x 30 x 10 block
 /// with both long top edges chamfered 4.5, which leaves a top 1 wide between two faces at
 /// 45° to it. Its inset narrows by 2 t tan 22.5° and closes at t = 1.207, so at a wall of 2
 /// the two chamfers' insets meet in a ridge. In section the cavity is bounded by x = 2,
@@ -11393,7 +11393,7 @@ fn a_shell_thicker_than_a_top_between_two_chamfers_ends_in_a_ridge() {
     assert_eq!(b.check(crate::CheckLevel::All).unwrap().failures, 0);
 }
 
-/// solidcraft#17130, the face that must stay: a 20 x 30 x 10 block with both long sides
+/// gensolid#17130, the face that must stay: a 20 x 30 x 10 block with both long sides
 /// drafted inward by atan 0.3 about its base, so the section is 20 wide at the bottom and 14
 /// at the top. The bottom lies between two faces that lean towards each other, with convex
 /// edges, but it is no chamfer of their wedge (their ridge is 33.3 above the bottom, on the
@@ -11538,7 +11538,7 @@ fn a_cut_sphere_notched_beside_its_meridian_shells_like_a_rotated_notch() {
     }
 }
 
-/// SolidCraft #14376: corner cylinder lobes on a 30×30×12 box whose concave box-wall boundary
+/// GenSolid #14376: corner cylinder lobes on a 30×30×12 box whose concave box-wall boundary
 /// sits on `u = 0°/360°` (the `-X` lobes have a single 270° open-arc cylinder face with no seam
 /// edge, and a filleted lobe top produces an open 270° `SurfOfRevolution` whose extension is
 /// capped at 22.5°). Turning open-arc seams (and widening open revolutions to 360° with their
@@ -11707,7 +11707,7 @@ fn opposing_opening_tubes_refuse_when_their_original_rails_meet() {
 /// G1-tangent cubic Bézier spline) must allow offsetting all three lateral walls together (+3 mm
 /// and -3 mm) and performing an outside shell (walls +3 mm minus open caps pushed +7 mm), both
 /// directly after `revolve` (`SurfOfRevolution` wall) and after a record round-trip (`BSpline` ->
-/// `OffsetSurface` wall, as SolidCraft passes between features).
+/// `OffsetSurface` wall, as GenSolid passes between features).
 #[test]
 fn revolved_spline_adapter_outside_shell_and_wall_offset() {
     use crate::boolean::{boolean, BooleanOp};
@@ -11978,7 +11978,7 @@ fn a_torus_grown_past_its_hole_is_trimmed_at_its_axis() {
     assert!(x.check(crate::CheckLevel::All).unwrap().is_valid());
 }
 
-/// Thickening a closed single-shell sheet produces a hollow two-shell solid (solidcraft#2693):
+/// Thickening a closed single-shell sheet produces a hollow two-shell solid (gensolid#2693):
 /// outer shell facing outward, inner shell facing into the void cavity. Tested against exact
 /// closed-form volumes and areas on a sphere, a cube, a circular torus, and an inside-out box,
 /// plus clear refusals when thickness exceeds curvature or leaves no room.
@@ -12461,7 +12461,7 @@ fn trim_neighbours_batch_defeature_translates_pending_feature_ids() {
     );
 }
 
-/// SolidCraft #25317: a chamfered through-hole near a box corner, its chamfer face moved
+/// GenSolid #25317: a chamfered through-hole near a box corner, its chamfer face moved
 /// outward past both adjacent side faces (two separate lenses cutting the same chamfer cone)
 /// and further past the corner edge itself (one lens spanning both side walls meeting at the
 /// vertical corner edge). Both the single-face periodic cylinder and the two-half extruded

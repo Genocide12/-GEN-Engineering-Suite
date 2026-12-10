@@ -4,7 +4,7 @@
 //! alpha channel or Quick Mask target has no layer. An Eraser stroke checks an ordinary alpha
 //! channel's own visibility instead.
 
-use photocraft_doc::{Document, LayerContent, LayerId};
+use genphoto_doc::{Document, LayerContent, LayerId};
 use serde_json::Value;
 
 use crate::Session;
@@ -74,7 +74,7 @@ const GATED: &[&str] = &[
 /// Lock All, or an empty shown group. Other modes, Smart Object, type and shape layers, nested layers and other
 /// lock combinations keep their own alerts (not measured).
 pub fn art_history_bits16_first(doc: &Document, id: LayerId) -> bool {
-    use photocraft_color::{ColorMode, SampleType};
+    use genphoto_color::{ColorMode, SampleType};
     let (Some(layer), Some(path)) = (doc.layer(id), doc.path_of(id)) else { return false };
     if doc.depth != SampleType::U16 || doc.mode != ColorMode::Rgb || doc.layer_count() < 2 || path.len() != 1 {
         return false;
@@ -158,9 +158,9 @@ pub fn refusal(s: &Session, id: &str, params: &Value) -> Option<&'static str> {
 }
 
 /// A filter mask and the unmeasured colour modes keep the ordinary hidden-layer error.
-fn background_eraser_hidden_is_measured(doc: &Document, layer: &photocraft_doc::Layer, target: Target) -> bool {
-    use photocraft_doc::{ColorMode, LayerContent};
-    if doc.depth == photocraft_color::SampleType::F32 {
+fn background_eraser_hidden_is_measured(doc: &Document, layer: &genphoto_doc::Layer, target: Target) -> bool {
+    use genphoto_doc::{ColorMode, LayerContent};
+    if doc.depth == genphoto_color::SampleType::F32 {
         return false;
     }
     match (&layer.content, target) {
@@ -181,7 +181,7 @@ fn gradient_mask_refusal(s: &Session, params: &Value) -> Option<&'static str> {
     }
     let st = s.active()?;
     let id = crate::commands::layer_param(s, params).ok()?;
-    let layer = st.doc.layer(id).filter(|l| matches!(l.content, photocraft_doc::LayerContent::Raster(_)) && l.mask.is_some())?;
+    let layer = st.doc.layer(id).filter(|l| matches!(l.content, genphoto_doc::LayerContent::Raster(_)) && l.mask.is_some())?;
     if !shown(&st.doc, layer.id) {
         Some(GRADIENT_MASK_HIDDEN)
     } else if st.doc.effective_locks(layer.id).all {
@@ -199,7 +199,7 @@ fn gradient_mask_refusal(s: &Session, params: &Value) -> Option<&'static str> {
 /// keep the command's generic refusal.
 pub fn color_replacement_target(s: &Session, params: &Value) -> Option<&'static str> {
     let st = s.active()?;
-    if st.doc.mode != photocraft_doc::ColorMode::Rgb {
+    if st.doc.mode != genphoto_doc::ColorMode::Rgb {
         return None;
     }
     let target = target_of(params);
@@ -209,12 +209,12 @@ pub fn color_replacement_target(s: &Session, params: &Value) -> Option<&'static 
     let layer = st.doc.layer(crate::commands::layer_param(s, params).ok()?)?;
     match (&layer.content, target) {
         // An adjustment layer's content is sent as its mask (the canvas's `paint_target`).
-        (photocraft_doc::LayerContent::Adjustment(_), Target::Mask | Target::Pixels) => Some(COLOR_REPLACEMENT_ADJUSTMENT),
-        (photocraft_doc::LayerContent::Group(_), Target::Mask) => Some(COLOR_REPLACEMENT_GROUP),
-        (photocraft_doc::LayerContent::Raster(_), Target::Mask) => Some(COLOR_REPLACEMENT_MASK),
+        (genphoto_doc::LayerContent::Adjustment(_), Target::Mask | Target::Pixels) => Some(COLOR_REPLACEMENT_ADJUSTMENT),
+        (genphoto_doc::LayerContent::Group(_), Target::Mask) => Some(COLOR_REPLACEMENT_GROUP),
+        (genphoto_doc::LayerContent::Raster(_), Target::Mask) => Some(COLOR_REPLACEMENT_MASK),
         // Some colour channels of a pixel layer, not all (#17783): one alone is "full color modes",
         // two the composite they don't cover. All of them are the composite and paint.
-        (photocraft_doc::LayerContent::Raster(_), Target::Pixels) => {
+        (genphoto_doc::LayerContent::Raster(_), Target::Pixels) => {
             let colors = crate::color_channels::target(s, params).ok()??;
             (colors.len() < crate::channel_cmds::color_count(&st.doc)).then_some(if colors.len() == 1 {
                 COLOR_REPLACEMENT_MASK

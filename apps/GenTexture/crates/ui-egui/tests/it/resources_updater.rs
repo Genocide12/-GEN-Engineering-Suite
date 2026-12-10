@@ -8,19 +8,19 @@ use egui::{Key, Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::{Answer, Request};
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::Session;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::{Answer, Request};
+use gentexture_ui_egui::state::ViewLayout;
 
 use super::temp_dir::TempDir;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = Session::new_project("Test", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = Session::new_project("Test", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -35,28 +35,28 @@ fn png(dir: &Path, name: &str, size: u32) -> PathBuf {
     file
 }
 
-fn import(h: &mut Harness<'_, TextureCraftApp>, file: &Path) {
+fn import(h: &mut Harness<'_, GenTextureApp>, file: &Path) {
     h.state_mut().run("resource.import", json!({ "path": file.to_str().unwrap() })).unwrap();
     h.run_steps(2);
 }
 
-fn press(h: &mut Harness<'_, TextureCraftApp>, key: Key) {
+fn press(h: &mut Harness<'_, GenTextureApp>, key: Key) {
     h.key_press(key);
     h.run_steps(3);
 }
 
 /// Move the keyboard focus to button `label` and press Enter
-fn activate(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn activate(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_by_role_and_label(Role::Button, label).focus();
     h.run_steps(2);
     press(h, Key::Enter);
 }
 
-fn shows(h: &Harness<'_, TextureCraftApp>, text: &str) -> bool {
+fn shows(h: &Harness<'_, GenTextureApp>, text: &str) -> bool {
     h.query_by_label(text).is_some()
 }
 
-fn width_of(h: &Harness<'_, TextureCraftApp>, name: &str) -> u32 {
+fn width_of(h: &Harness<'_, GenTextureApp>, name: &str) -> u32 {
     h.state().session.images[name].width
 }
 
@@ -147,7 +147,7 @@ fn show_in_folder_shows_the_folder_of_the_resource_file_and_materials_have_no_fi
     let session = &mut h.state_mut().session;
     session.doc.resources.insert("brick.mcmat".to_string(), std::sync::Arc::new(b"package".to_vec()));
     let link = serde_json::from_value(json!({"name": "Brick", "package": "brick.mcmat", "graph": "Brick", "params": [], "size": 4})).unwrap();
-    if let texturecraft_engine::core::LayerKind::Fill(fill) = &mut session.doc.project.layers.get_mut(&texturecraft_engine::core::LayerId(layer)).unwrap().kind
+    if let gentexture_engine::core::LayerKind::Fill(fill) = &mut session.doc.project.layers.get_mut(&gentexture_engine::core::LayerId(layer)).unwrap().kind
     {
         fill.link = Some(link);
     }

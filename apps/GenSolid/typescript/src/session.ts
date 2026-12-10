@@ -1,5 +1,5 @@
-// One design session on a headless SolidCraft: every engine command, typed by the bindings
-// `cargo xtask typescript` generates from `solidcraft-cli commands --schemas`.
+// One design session on a headless GenSolid: every engine command, typed by the bindings
+// `cargo xtask typescript` generates from `gensolid-cli commands --schemas`.
 import { resolve } from "node:path";
 import { locateCli } from "./cli.ts";
 import { McpClient } from "./mcp.ts";
@@ -10,7 +10,7 @@ export interface SessionOptions {
   design?: string;
   /** Folders the session may read and write besides the working directory. */
   allowPaths?: string[];
-  /** The solidcraft-cli to run (default: found as `locateCli` finds it). */
+  /** The gensolid-cli to run (default: found as `locateCli` finds it). */
   cli?: string;
 }
 

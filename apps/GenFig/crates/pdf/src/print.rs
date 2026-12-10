@@ -13,7 +13,7 @@
 //!   `K = 1 − max(R, G, B)`, `C = (1 − R − K) / (1 − K)` (likewise M and Y), so the same file
 //!   always converts the same way; images and rasterised effects are converted pixel by pixel.
 //!   The colours are DeviceCMYK. With the output intent option the file names the CMYK profile
-//!   FigCraft generates for this conversion ([`figcraft_color::cmyk::icc_profile`]) as its
+//!   GenFig generates for this conversion ([`genfig_color::cmyk::icc_profile`]) as its
 //!   output intent, so a viewer or a printer's software knows which colours the CMYK values
 //!   stand for; the profile describes the arithmetic, not a press, so print shops should still
 //!   proof against their own. Soft masks stay greyscale/RGB (they're never
@@ -23,9 +23,9 @@
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
-use figcraft_color::Color;
-use figcraft_doc::PrintSettings;
-use figcraft_geom::{BezPath, Rect, Shape};
+use genfig_color::Color;
+use genfig_doc::PrintSettings;
+use genfig_geom::{BezPath, Rect, Shape};
 use krilla::color::{cmyk, rgb};
 use krilla::image::{BitsPerComponent, CustomImage, Image, ImageColorspace};
 use krilla::paint::{FillRule, LineCap, Stroke};
@@ -41,13 +41,13 @@ pub const MARK_GAP: f64 = 3.0;
 pub const MARK_WIDTH: f32 = 0.25;
 
 /// sRGB → CMYK (all `0..=1`), the naive way: `K = 1 − max(R, G, B)`, `C = (1 − R − K) / (1 − K)`.
-pub use figcraft_color::cmyk::from_srgb as cmyk_of;
+pub use genfig_color::cmyk::from_srgb as cmyk_of;
 
 /// The output intent of a CMYK print: the profile of the naive conversion, made once.
 pub(crate) fn output_intent() -> Option<krilla::OutputIntent> {
     static PROFILE: OnceLock<Option<krilla::icc::ICCProfile<4>>> = OnceLock::new();
-    let profile = PROFILE.get_or_init(|| krilla::icc::ICCProfile::new(&figcraft_color::cmyk::icc_profile())).clone()?;
-    let name = figcraft_color::cmyk::PROFILE_NAME;
+    let profile = PROFILE.get_or_init(|| krilla::icc::ICCProfile::new(&genfig_color::cmyk::icc_profile())).clone()?;
+    let name = genfig_color::cmyk::PROFILE_NAME;
     Some(krilla::OutputIntent {
         profile,
         condition_identifier: "Custom".into(),

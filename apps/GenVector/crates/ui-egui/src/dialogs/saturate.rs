@@ -7,11 +7,11 @@
 use craft::theme::Srgba;
 use craft::ui::patterns::form_dialogs::{DialogFields, Param};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
+use genvector_color::Color;
 
 use super::color_balance::{Adjust, percent_row};
 use super::color_picker::ColorDialogs;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::panels::c32;
 
 pub(crate) use super::color_balance::Open;
@@ -28,12 +28,12 @@ fn slot(dialogs: &mut ColorDialogs) -> &mut Option<Open> {
 }
 
 /// Opens the dialog at intensity 0.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut GenVectorApp) {
     ADJUST.open(app);
 }
 
 /// Previews the open dialog; one line of `dialogs::host::pump`.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, _ctx: &egui::Context) {
     ADJUST.pump(app);
 }
 
@@ -56,14 +56,14 @@ fn rows() -> Vec<Param> {
 #[cfg(test)]
 mod tests {
     use craft::ui::dialog::dialog_id;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     use super::*;
     use crate::dialogs::host;
 
     #[test]
     fn commits_without_a_drawn_frame_as_one_step() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.ui_ctx = Some(ctx.clone());
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
@@ -78,7 +78,7 @@ mod tests {
         host::pump(&mut app, &ctx);
         let st = app.session.doc().unwrap();
         assert_eq!(st.history.undo.len(), undo + 1);
-        let c = st.doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.fill_paint().color().unwrap();
+        let c = st.doc.node(genvector_doc::NodeId(id)).unwrap().appearance.fill_paint().color().unwrap();
         assert!(c.to_hsb()[1] < 1e-3, "fully desaturated");
     }
 }

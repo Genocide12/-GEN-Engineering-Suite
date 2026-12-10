@@ -25,7 +25,7 @@
 //! face (`NoRoomReason::RailLeavesFace`), before the corners, where the bevelled End
 //! corners would only later turn the global merge on (the fork's own refusal).
 //!
-//! tangency-labs/solidcraft#17646: that judgment followed where each closed rail's parameter
+//! tangency-labs/gensolid#17646: that judgment followed where each closed rail's parameter
 //! starts. A closed rail of an open edge is now judged by its stretches in span. Both rails'
 //! far-side runs lie wholly past the ends, and the back-face rail's crossing of the bottom
 //! face's edge, in span, heads out past the bottom end, so the rails fit on both kernels. The
@@ -104,7 +104,7 @@ fn body(k: &mut Kernel) -> Brep {
 }
 
 /// distance * tan(a / 2), a the angle between the directions into the faces at the
-/// edge's midpoint (SolidCraft's chamfer setback to radius).
+/// edge's midpoint (GenSolid's chamfer setback to radius).
 fn chamfer_radius(k: &Kernel, b: &mut Brep, e: EdgeId, distance: f64) -> f64 {
     let u0 = edge::blend_edgeuse(k, b, e).unwrap().unwrap();
     let u1 = eu1::radial(b, u0).unwrap().unwrap();
@@ -121,7 +121,7 @@ fn chamfer_radius(k: &Kernel, b: &mut Brep, e: EdgeId, distance: f64) -> f64 {
     distance * ((1.0 - c) / (1.0 + c)).sqrt()
 }
 
-/// The chamfer 0.5 of the rim edge ending at the bottom face, as SolidCraft drives it.
+/// The chamfer 0.5 of the rim edge ending at the bottom face, as GenSolid drives it.
 /// `Err` holds the error info code; `Ok` the face count after stitching and whether the
 /// result is a manifold solid.
 fn chamfer(k: &mut Kernel) -> Result<(usize, bool), i32> {
@@ -154,8 +154,8 @@ fn chamfer(k: &mut Kernel) -> Result<(usize, bool), i32> {
     Ok((b.face_list().len(), is_manifold_solid(&b).unwrap()))
 }
 
-/// SolidCraft's fixes: every `UpstreamFixes` field on.
-fn solidcraft_kernel() -> Kernel {
+/// GenSolid's fixes: every `UpstreamFixes` field on.
+fn gensolid_kernel() -> Kernel {
     let mut k = Kernel::new(&KernelOptions::default());
     let mut f = UpstreamFixes::default();
     for &name in UpstreamFixes::NAMES {
@@ -181,7 +181,7 @@ fn solidcraft_kernel() -> Kernel {
 /// the bottom face's tangent edge (`CalcEndCapEdges`, 41a39ec).
 #[test]
 fn chamfer_past_the_bottom_is_refused_with_the_blend_corner() {
-    let mut k = solidcraft_kernel();
+    let mut k = gensolid_kernel();
     assert_eq!(chamfer(&mut k), Err(FilletErrorType::NoRoom as i32));
 }
 
@@ -222,7 +222,7 @@ fn refusal(k: &mut Kernel) -> String {
     info.comment.clone()
 }
 
-/// tangency-labs/solidcraft#17646: both rails of the chamfer are closed circles that run off
+/// tangency-labs/gensolid#17646: both rails of the chamfer are closed circles that run off
 /// their faces round the far side, past both ends of the rim edge, and come back. The
 /// back-face rail first leaves its face across the bottom face's edge, in span, heading out
 /// past the bottom end, where that edge is tangent to the rim. Neither run is off its face
@@ -231,10 +231,10 @@ fn refusal(k: &mut Kernel) -> String {
 /// the face, so the End refuses the chamfer on both kernels (`ROLLS_INTO_SMOOTH_END`).
 /// Before, the back-face rail's run was one interior run on the default kernel, judged a
 /// wrap (`NoRoomReason::RailLeavesFace`), and two pieces split by its parameter seam on
-/// SolidCraft's, passed over.
+/// GenSolid's, passed over.
 #[test]
 fn both_kernels_refuse_the_chamfer_at_its_smooth_end() {
-    let mut k = solidcraft_kernel();
+    let mut k = gensolid_kernel();
     assert_eq!(refusal(&mut k), ROLLS_INTO_SMOOTH_END);
     let mut k = Kernel::default();
     assert_eq!(refusal(&mut k), ROLLS_INTO_SMOOTH_END);

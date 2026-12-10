@@ -1,16 +1,16 @@
 //! Tests that run paint commands, moved from the engine-core `layer_copy_cmds` tests.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
 
-use photocraft_doc::{Document, LayerContent, LayerId, Pattern};
+use genphoto_doc::{Document, LayerContent, LayerId, Pattern};
 
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 
-use photocraft_raster::Surface;
+use genphoto_raster::Surface;
 
 use serde_json::{Value, json};
 
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 
 /// Document 0 (`w`×`h`, `depth`) with a red 10×10 square at (4, 6) on layer "paint" above the
 /// Background, and document 1 (60×50, 8-bit RGB). Document 0 is active.
@@ -60,7 +60,7 @@ fn selection_only_copy_preserves_source_and_soft_coverage_across_documents() {
 fn selection_only_copy_rejects_a_floating_layer_mask() {
     let (mut s, paint) = two_docs(40, 30, 8);
     s.edit("mask", |doc, _| {
-        doc.layer_mut(paint).unwrap().mask = Some(photocraft_doc::LayerMask::reveal_all());
+        doc.layer_mut(paint).unwrap().mask = Some(genphoto_doc::LayerMask::reveal_all());
         Ok(())
     })
     .unwrap();
@@ -82,7 +82,7 @@ fn selection_only_copy_rejects_missing_selection_and_wrong_parameter_type() {
 }
 
 fn bounds(s: &Session, i: usize, id: LayerId) -> Rect {
-    photocraft_engine::layer_multi_cmds::layer_bounds(doc(s, i).layer(id).unwrap()).unwrap()
+    genphoto_engine::layer_multi_cmds::layer_bounds(doc(s, i).layer(id).unwrap()).unwrap()
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn a_centred_group_copy_centres_what_the_groups_mask_shows_of_its_children() {
 fn a_centred_copy_whose_mask_hides_everything_centres_the_source_canvas() {
     let (mut s, paint) = two_docs(40, 30, 8);
     s.execute("layer.layerMask.hideAll", json!({"layer": paint.0})).unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), None);
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), None);
     let r = s.execute("layer.copyToDocument", json!({"document": 1, "layers": [paint.0], "center": true})).unwrap();
     assert_eq!(r["offset"], json!([10, 10]));
     assert_eq!(bounds(&s, 1, copied(&r)), Rect::new(14, 16, 24, 26));
@@ -273,7 +273,7 @@ fn a_centred_copy_whose_mask_hides_everything_centres_the_source_canvas() {
 /// second square's empty surroundings still centres on the ink it shows.
 #[test]
 fn a_centred_copy_centres_the_part_its_vector_mask_shows() {
-    let centred = |path: Value, extra: Option<(u32, u32, u32, u32)>, edit: fn(&mut photocraft_doc::VectorMask)| {
+    let centred = |path: Value, extra: Option<(u32, u32, u32, u32)>, edit: fn(&mut genphoto_doc::VectorMask)| {
         let (mut s, paint) = two_docs(40, 30, 8);
         if let Some((x, y, w, h)) = extra {
             s.execute("select.rect", json!({"x": x, "y": y, "width": w, "height": h})).unwrap();
@@ -311,7 +311,7 @@ fn a_vector_masks_shown_part_is_what_its_path_covers() {
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
     s.execute("select.deselect", json!({})).unwrap();
     s.execute("layer.vectorMask.add", json!({"layer": paint.0, "path": {"subpaths": [{"knots": [[0, 0], [40, 0], [0, 30]]}]}})).unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 14, 16)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 14, 16)));
 }
 
 /// A layer too large for the dense combined mask (9000 x 6000 under its path, past compose's working budget) is still
@@ -328,7 +328,7 @@ fn a_huge_layers_vector_mask_still_shows_its_ink() {
     s.execute("select.deselect", json!({})).unwrap();
     let frame = json!({"subpaths": [{"knots": [[0, 0], [9000, 0], [9000, 6000], [0, 6000]]}]});
     s.execute("layer.vectorMask.add", json!({"layer": paint.0, "path": frame})).unwrap();
-    let shown = photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap());
+    let shown = genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap());
     assert_eq!(shown, Some(Rect::new(10, 10, 8990, 5990)), "both squares, as the canvas shows them");
 }
 
@@ -345,7 +345,7 @@ fn a_group_masks_shown_part_is_where_its_children_show_ink() {
     let group = s.execute("layer.groupLayers", json!({})).unwrap()["layer"].as_u64().unwrap();
     s.execute("select.rect", json!({"x": 0, "y": 0, "width": 25, "height": 30, "antiAlias": false})).unwrap();
     s.execute("layer.layerMask.revealSelection", json!({"layer": group})).unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(LayerId(group)).unwrap()), Some(Rect::new(4, 6, 14, 16)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(LayerId(group)).unwrap()), Some(Rect::new(4, 6, 14, 16)));
 }
 
 /// #10422 review: a hidden child shows nothing through its group's mask, as the compositor skips
@@ -363,7 +363,7 @@ fn a_group_masks_shown_part_skips_hidden_children() {
     s.execute("layer.layerMask.revealAll", json!({"layer": group})).unwrap();
     s.execute("layer.hideLayers", json!({"layer": other.0})).unwrap();
     assert!(!doc(&s, 0).layer(other).unwrap().visible);
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(LayerId(group)).unwrap()), Some(Rect::new(4, 6, 14, 16)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(LayerId(group)).unwrap()), Some(Rect::new(4, 6, 14, 16)));
 }
 
 /// #10422 review: a clipped child shows only within its base's alpha, as the compositor clips it,
@@ -387,9 +387,9 @@ fn a_group_masks_shown_part_clips_children_to_their_base() {
     .unwrap();
     let LayerContent::Group(g) = &doc(&s, 0).layer(group).unwrap().content else { panic!("a group") };
     assert_eq!(g.children.iter().map(|c| c.id).collect::<Vec<_>>(), [paint, clip], "the clipped layer is above its base");
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), Some(Rect::new(4, 6, 14, 16)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), Some(Rect::new(4, 6, 14, 16)));
     s.execute("layer.hideLayers", json!({"layer": paint.0})).unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), None, "a hidden base hides what is clipped to it");
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), None, "a hidden base hides what is clipped to it");
 }
 
 /// A layer clipped to an adjustment layer, which has no ink of its own measured, counts as its own:
@@ -415,7 +415,7 @@ fn a_group_masks_shown_part_counts_a_layer_clipped_to_an_adjustment() {
     .unwrap();
     let LayerContent::Group(g) = &doc(&s, 0).layer(group).unwrap().content else { panic!("a group") };
     assert_eq!(g.children.iter().map(|c| c.id).collect::<Vec<_>>(), [paint, LayerId(invert), clip]);
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), Some(Rect::new(4, 6, 40, 16)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(group).unwrap()), Some(Rect::new(4, 6, 40, 16)));
 }
 
 /// #10422 review: separate feathered openings show only as far as each one's blur reaches, not
@@ -437,7 +437,7 @@ fn separate_feathered_openings_show_only_what_their_blur_reaches() {
         Ok(())
     })
     .unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 85, 85)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 85, 85)));
 }
 
 /// #10422 review: a disabled mask's feather reaches nothing. Under a disabled pixel mask with a
@@ -459,7 +459,7 @@ fn a_disabled_masks_feather_does_not_widen_what_is_measured() {
         Ok(())
     })
     .unwrap();
-    assert_eq!(photocraft_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 1005, 1005)));
+    assert_eq!(genphoto_engine::layer_copy_cmds::shown_bounds(doc(&s, 0).layer(paint).unwrap()), Some(Rect::new(4, 6, 1005, 1005)));
 }
 
 #[test]
@@ -657,7 +657,7 @@ fn a_named_duplicate_takes_the_name_in_one_step() {
 
 #[test]
 fn a_copied_group_cannot_nest_the_destination_past_the_group_depth_limit() {
-    use photocraft_doc::{Layer, MAX_GROUP_DEPTH};
+    use genphoto_doc::{Layer, MAX_GROUP_DEPTH};
     let (mut s, paint) = two_docs(40, 30, 8);
     // A group in the source, and a destination whose active layer sits at the deepest legal level.
     s.execute("layer.groupLayers", json!({"layers": [paint.0]})).unwrap();

@@ -3,9 +3,9 @@ use crate::i18n::LangExt;
 use craft::behavior::{EditEvent, Mixed};
 use craft::text::ui::character::{BaselinePosition, Caps, CharacterChange, CharacterRows, CharacterValues, Kerning, Leading};
 use craft::text::ui::type_options::TextAntiAlias;
-use vectorcraft_doc::text::TypeAntiAlias;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind};
-use vectorcraft_engine::Session;
+use genvector_doc::text::TypeAntiAlias;
+use genvector_doc::{CharStyle, NodeId, NodeKind};
+use genvector_engine::Session;
 
 /// The different values in `items`, in the order they first appear: `[v]` when every item is `v`,
 /// and empty when there are no items.
@@ -25,12 +25,12 @@ fn near(value: Option<f32>, want: f64) -> bool {
 }
 
 /// A change the Character controls raise, applied as one step the way the framework delivers it.
-fn change(app: &mut VectorcraftApp, change: CharacterChange) {
+fn change(app: &mut GenVectorApp, change: CharacterChange) {
     apply_character_event(app, EditEvent::set(Mixed::Mixed, change, "Character".into(), None));
 }
 
 /// The commands the panel menu lists, the rows of its submenus included.
-fn listed(app: &VectorcraftApp) -> Vec<CommandRef> {
+fn listed(app: &GenVectorApp) -> Vec<CommandRef> {
     fn walk(rows: &[PanelRow], out: &mut Vec<CommandRef>) {
         for row in rows {
             match row {
@@ -46,7 +46,7 @@ fn listed(app: &VectorcraftApp) -> Vec<CommandRef> {
 }
 
 /// What the menu says of a row: (enabled, checked).
-fn state(app: &VectorcraftApp, command: &CommandRef) -> (bool, bool) {
+fn state(app: &GenVectorApp, command: &CommandRef) -> (bool, bool) {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     let s = states.get(command).unwrap_or_else(|| panic!("no state for {}", command.key()));
@@ -54,7 +54,7 @@ fn state(app: &VectorcraftApp, command: &CommandRef) -> (bool, bool) {
 }
 
 /// Runs a menu row the way the app does: the panel's own `run`, else the engine command of that id.
-fn fire(app: &mut VectorcraftApp, command: &CommandRef) {
+fn fire(app: &mut GenVectorApp, command: &CommandRef) {
     let params = if command.params.is_null() { json!({}) } else { command.params.clone() };
     let done = run(app, &command.id, &params).unwrap_or_else(|| app.run(&command.id, params.clone()).map_err(|e| e.to_string()));
     assert!(done.is_ok(), "{}: {done:?}", command.key());
@@ -62,7 +62,7 @@ fn fire(app: &mut VectorcraftApp, command: &CommandRef) {
 
 #[test]
 fn scaled_dimensions_do_not_show_false_mixed_values_from_roundoff() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 50, "text": "Axis", "size": 12})).unwrap()["id"].clone();
     app.run("object.scale", json!({"sx": 120, "sy": 110})).unwrap();
@@ -84,7 +84,7 @@ fn scaled_dimensions_do_not_show_false_mixed_values_from_roundoff() {
 /// the paragraph before it shows Leading as mixed.
 #[test]
 fn leading_field_counts_the_final_empty_paragraph() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "One\n", "size": 10})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -96,7 +96,7 @@ fn leading_field_counts_the_final_empty_paragraph() {
 /// Auto leading shows the leading the paragraph's Justification › Auto Leading sets.
 #[test]
 fn leading_field_shows_the_paragraph_auto_leading() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "One\nTwo", "size": 10})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -112,7 +112,7 @@ fn leading_field_shows_the_paragraph_auto_leading() {
 
 #[test]
 fn scaled_collapsed_text_keeps_nondimensional_controls_available() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("text.create", json!({"x": 20, "y": 50, "text": "Axis", "size": 12})).unwrap();
     app.run("object.transform", json!({"matrix": [0, 0, 0, 0, 0, 0]})).unwrap();
@@ -130,7 +130,7 @@ fn scaled_collapsed_text_keeps_nondimensional_controls_available() {
 
 #[test]
 fn scaled_character_fields_show_document_sizes_and_mixed_group_values() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 50, "text": "Axis", "size": 12})).unwrap()["id"].clone();
     app.run("object.scale", json!({"sx": 200})).unwrap();
@@ -154,9 +154,9 @@ fn scaled_character_fields_show_document_sizes_and_mixed_group_values() {
 /// explicit leading shows as it is.
 #[test]
 fn leading_shows_the_auto_leading_of_the_em_size() {
-    use vectorcraft_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use genvector_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
+    genvector_text::FontDb::global().add_font(height_font(true).unwrap());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Hx", "size": 20, "font": HEIGHT_FAMILY})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -183,16 +183,16 @@ fn leading_shows_the_auto_leading_of_the_em_size() {
 /// 24 pt for the graphic alone.
 #[test]
 fn leading_of_an_inline_graphic_follows_its_own_size() {
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use genvector_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    genvector_text::FontDb::global().add_font(height_font(true).unwrap());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("shape.ellipse", json!({"x": 200, "y": 150, "width": 10, "height": 10})).unwrap();
     app.run("symbol.new", json!({"name": "Dot"})).unwrap();
     app.run("edit.clear", json!({})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Hx", "size": 20, "font": HEIGHT_FAMILY})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.run("text.insertInline", json!({"id": id, "at": 2, "symbol": "Dot"})).unwrap();
     app.run("text.setRangeStyle", json!({"id": id, "start": 0, "end": 5, "fontHeightReference": "capHeight"})).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 5}));
@@ -207,7 +207,7 @@ fn leading_of_an_inline_graphic_follows_its_own_size() {
 /// Leading field takes in; a Type tool selection of all the text does not.
 #[test]
 fn leading_of_a_whole_object_takes_in_the_empty_last_paragraph() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Ab\n", "size": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -216,7 +216,7 @@ fn leading_of_a_whole_object_takes_in_the_empty_last_paragraph() {
     app.run("text.setFormat", json!({"id": id, "start": 3, "end": 3, "autoLeading": 150})).unwrap();
     assert_eq!(shared_leading(&app), None, "the empty last paragraph's Auto leading is 30 pt");
     app.session.select_tool("type", Default::default()).unwrap();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 3}));
     assert_eq!(text_editing(&app).map(|(_, a, b)| (a, b)), Some((0, 3)));
     assert!(near(shared_leading(&app), 24.0), "a line break belongs to the paragraph it ends: {:?}", shared_leading(&app));
@@ -227,12 +227,12 @@ fn leading_of_a_whole_object_takes_in_the_empty_last_paragraph() {
 /// paragraph.
 #[test]
 fn leading_follows_the_paragraphs_the_type_tool_selection_covers() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     // é is two bytes, 4..6.
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Ab\nCé", "size": 20})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.run("text.setFormat", json!({"id": id, "start": 3, "end": 6, "autoLeading": 150})).unwrap();
     let ranges = [((0, 2), Some(24.0)), ((0, 3), Some(24.0)), ((3, 6), Some(30.0)), ((1, 4), None), ((1, 6), None), ((4, 4), Some(30.0))];
     for ((start, end), want) in ranges {
@@ -245,8 +245,8 @@ fn leading_follows_the_paragraphs_the_type_tool_selection_covers() {
 }
 
 /// Selected area type of two equal lines with Dynamic Text (Block) on and a Line Gap of 7 pt.
-fn block_app() -> (VectorcraftApp, NodeId) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn block_app() -> (GenVectorApp, NodeId) {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let id =
         app.run("text.create", json!({"x": 20, "y": 20, "size": 12, "area": {"width": 300, "height": 2000}, "text": "Hello\nHello"})).unwrap()["id"]
@@ -259,7 +259,7 @@ fn block_app() -> (VectorcraftApp, NodeId) {
     (app, NodeId(id))
 }
 
-fn block_text(app: &VectorcraftApp, id: NodeId) -> vectorcraft_doc::TextObject {
+fn block_text(app: &GenVectorApp, id: NodeId) -> genvector_doc::TextObject {
     match &app.session.active().unwrap().doc.node(id).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("text"),
@@ -285,7 +285,7 @@ fn leading_typed_with_block_on_moves_the_line_gap() {
     let t = block_text(&app, id);
     assert!((t.area.line_gap - (200.0 - size)).abs() < 1e-6, "line gap {} for size {size}", t.area.line_gap);
     assert!(shared_leading(&app).is_some_and(|l| (l - 200.0).abs() < 1e-6), "the field shows {:?}", shared_leading(&app));
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = genvector_text::layout(genvector_text::FontDb::global(), &t);
     assert!((lay.lines[1].baseline - lay.lines[0].baseline - 200.0).abs() < 1e-6, "the lines are 200 pt apart");
 }
 
@@ -307,7 +307,7 @@ fn leading_picked_from_the_list_with_block_on_moves_the_line_gap() {
     use crate::tests::panel_harness::Panel;
     let (app, id) = block_app();
     let size = block_text(&app, id).runs[0].style.size;
-    let preset = vectorcraft_doc::Unit::Points.format(72.0);
+    let preset = genvector_doc::Unit::Points.format(72.0);
     let mut panel = Panel::new(app, show);
     pick_leading(&mut panel, &preset);
     let gap = block_text(&panel.app(), id).area.line_gap;
@@ -332,11 +332,11 @@ fn reset_panel_with_block_on_keeps_the_line_gap() {
 
 #[test]
 fn scaled_range_fields_follow_the_type_tool_selection() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Axis label", "size": 12})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     assert!(text_editing(&app).is_some());
     app.run("object.scale", json!({"sx": 200})).unwrap();
     app.run("text.setRangeStyle", json!({"id": id, "start": 0, "end": 4, "size": 10})).unwrap();
@@ -350,17 +350,17 @@ fn scaled_range_fields_follow_the_type_tool_selection() {
 /// The Kerning field at a caret kerns that pair, not the whole text (#2217).
 #[test]
 fn kerning_at_a_caret_sets_the_pair_not_the_whole_text() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "AVAX", "size": 12})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     set_kerning(&mut app, json!(-50));
-    let kerning = |app: &VectorcraftApp, at: usize| {
+    let kerning = |app: &GenVectorApp, at: usize| {
         let st = app.session.active().unwrap();
         let Some(NodeKind::Text(t)) = st.doc.node(NodeId(id.as_u64().unwrap())).map(|n| &n.kind) else { panic!("text") };
-        vectorcraft_text::edit::style_at(&t.runs, at + 1).kerning // the character at `at`
+        genvector_text::edit::style_at(&t.runs, at + 1).kerning // the character at `at`
     };
     assert_eq!(kerning(&app, 1), Some(-50.0), "the character before the caret");
     assert_eq!(kerning(&app, 3), None, "the rest is untouched");
@@ -378,15 +378,15 @@ fn kerning_at_a_caret_sets_the_pair_not_the_whole_text() {
 fn character_kerning_setter_and_automatic_pair_value() {
     let german = crate::i18n::Lang::from_code("de").unwrap();
     assert!(crate::i18n::has(german, "Optical"));
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "III", "size": 100, "font": "JetBrains Mono"})).unwrap()["id"].as_u64().unwrap();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 1, "end": 1}));
     set_kerning(&mut app, json!("optical"));
     assert!(text_style(&app).unwrap().0.optical_kerning);
-    let key = |app: &VectorcraftApp| {
+    let key = |app: &GenVectorApp| {
         let st = app.session.active().unwrap();
         (st.uid, st.revision, NodeId(id), 1usize)
     };
@@ -411,7 +411,7 @@ fn character_kerning_setter_and_automatic_pair_value() {
 #[test]
 fn highlight_commands_ask_the_framework_to_focus_the_field_by_key() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "AVAX", "size": 12})).unwrap()["id"].clone();
     app.run("select.none", json!({})).unwrap();
@@ -455,7 +455,7 @@ const CHARACTER_FIELDS: [CharacterField; 13] = [
 ];
 
 /// A panel that shows the character controls: its name, how it draws and the fields it shows.
-type CharacterDraw = (&'static str, fn(&mut VectorcraftApp, &mut egui::Ui), &'static [CharacterField]);
+type CharacterDraw = (&'static str, fn(&mut GenVectorApp, &mut egui::Ui), &'static [CharacterField]);
 
 /// The Character panel and Properties with the fields each shows.
 fn character_draws() -> [CharacterDraw; 2] {
@@ -464,8 +464,8 @@ fn character_draws() -> [CharacterDraw; 2] {
 
 /// A document with two text objects, `Ab` and `Cd`, at 12 pt with a leading of 20 pt and a tracking
 /// of 10, and the East Asian and Middle Eastern options shown.
-fn two_styled_texts() -> (VectorcraftApp, u64, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn two_styled_texts() -> (GenVectorApp, u64, u64) {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.session.prefs.show_east_asian_options = true;
     app.session.prefs.show_indic_options = true;
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
@@ -490,7 +490,7 @@ fn finish_typing(p: &mut crate::tests::panel_harness::Panel) {
 }
 
 /// The attribute `read` of each run of the text `id`.
-fn run_values(app: &VectorcraftApp, id: u64, read: fn(&CharStyle) -> f64) -> Vec<(String, f64)> {
+fn run_values(app: &GenVectorApp, id: u64, read: fn(&CharStyle) -> f64) -> Vec<(String, f64)> {
     block_text(app, NodeId(id)).runs.iter().map(|r| (r.text.clone(), read(&r.style))).collect()
 }
 
@@ -531,7 +531,7 @@ fn an_unfinished_character_value_does_not_reach_other_selected_text() {
 fn an_unfinished_character_value_does_not_reach_another_text_range() {
     use crate::tests::panel_harness::Panel;
     for (panel, draw, _) in character_draws() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Abcd", "size": 12})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -552,7 +552,7 @@ fn an_unfinished_character_value_does_not_reach_another_text_range() {
 fn an_unfinished_character_value_survives_select_all_over_the_same_characters() {
     use crate::tests::panel_harness::Panel;
     for (panel, draw, _) in character_draws() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Abcd", "size": 12})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -572,7 +572,7 @@ fn an_unfinished_character_value_survives_select_all_over_the_same_characters() 
 fn an_unfinished_kerning_does_not_reach_another_caret_position() {
     use crate::tests::panel_harness::Panel;
     for (panel, draw, _) in character_draws() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Abcd", "size": 12})).unwrap()["id"].as_u64().unwrap();
         app.run("text.setRangeStyle", json!({"id": id, "kerning": 10})).unwrap();
@@ -616,10 +616,10 @@ fn an_unfinished_character_value_does_not_reach_another_document() {
 fn an_unfinished_character_value_is_dropped_by_file_revert() {
     use crate::tests::panel_harness::Panel;
     let (mut app, a, _) = two_styled_texts();
-    let dir = vectorcraft_testkit::TempDir::new("character-value-revert");
+    let dir = genvector_testkit::TempDir::new("character-value-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Type.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Type.genvector")})).unwrap();
     // An unsaved change for Revert to undo, leaving the text as saved.
     app.run("shape.rectangle", json!({"x": 100, "y": 200, "width": 20, "height": 20})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -636,7 +636,7 @@ fn an_unfinished_character_value_is_dropped_by_file_revert() {
 #[test]
 fn an_unfinished_character_value_is_dropped_by_undo() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -655,7 +655,7 @@ fn an_unfinished_character_value_is_dropped_by_undo() {
 #[test]
 fn an_unfinished_character_value_does_not_reach_text_that_takes_a_canceled_previews_id() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let params = json!({"x": 20, "y": 40, "text": "Ab", "size": 12});
     app.session.begin_interaction("Type").unwrap();
@@ -684,13 +684,13 @@ fn an_unfinished_character_value_does_not_reach_text_that_takes_a_canceled_previ
 #[test]
 fn an_unfinished_character_value_does_not_reach_a_range_with_unapplied_typing() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     let mut app = crate::testing::windowed(app);
     let ctx = app.ui_ctx.clone().unwrap();
@@ -712,13 +712,13 @@ fn an_unfinished_character_value_does_not_reach_a_range_with_unapplied_typing() 
 #[test]
 fn an_unfinished_character_value_survives_select_all_typing_settling() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     let mut app = crate::testing::windowed(app);
     let ctx = app.ui_ctx.clone().unwrap();
@@ -743,9 +743,9 @@ fn an_unfinished_character_value_survives_select_all_typing_settling() {
 /// command (the object, or the Type tool's range) and that Reset Panel leaves the settings.
 #[test]
 fn variable_fonts_get_a_slider_per_axis() {
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use genvector_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    genvector_text::FontDb::global().add_font(two_axis_font().unwrap());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let plain = app.run("text.create", json!({"x": 20, "y": 50, "text": "Static"})).unwrap()["id"].clone();
     let id = app.run("text.create", json!({"x": 20, "y": 120, "text": "lIn", "font": TWO_AXIS_FAMILY})).unwrap()["id"].as_u64().unwrap();
@@ -754,7 +754,7 @@ fn variable_fonts_get_a_slider_per_axis() {
     app.run("select.set", json!({"ids": [id]})).unwrap();
     let tags = face_axes(&app).map(|(axes, _)| axes.iter().map(|a| a.tag).collect::<Vec<_>>()).unwrap_or_default();
     assert!(tags.contains(b"wght") && tags.contains(b"wdth"), "{tags:?}");
-    let axes = |app: &VectorcraftApp| shared(app, |s| s.font_axes.clone()).unwrap();
+    let axes = |app: &GenVectorApp| shared(app, |s| s.font_axes.clone()).unwrap();
     change(&mut app, CharacterChange::Axes(vec![(*b"wght", 700.0)]));
     assert_eq!(axes(&app).into_iter().collect::<Vec<_>>(), [("wght".to_string(), 700.0)]);
     app.run("edit.undo", json!({})).unwrap();
@@ -770,7 +770,7 @@ fn variable_fonts_get_a_slider_per_axis() {
     let mixed = values(&mut app).mixed_axes;
     assert!(mixed.contains(b"wght") && !mixed.contains(b"wdth"), "{mixed:?}");
     change(&mut app, CharacterChange::Axes(vec![(*b"wdth", 90.0)]));
-    let font_axes = |app: &VectorcraftApp, id: u64| {
+    let font_axes = |app: &GenVectorApp, id: u64| {
         story_frame(app, id).runs.iter().map(|r| (r.style.font_axes.get("wght").copied(), r.style.font_axes.get("wdth").copied())).collect::<Vec<_>>()
     };
     assert_eq!(font_axes(&app, id), [(Some(650.0), Some(90.0))], "the mixed axis is untouched");
@@ -778,7 +778,7 @@ fn variable_fonts_get_a_slider_per_axis() {
     // The Type tool's range takes the change, not the whole object.
     app.run("select.set", json!({"ids": [bold]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 1}));
     change(&mut app, CharacterChange::Axes(vec![(*b"wght", 500.0)]));
     assert_eq!(shared(&app, |s| s.font_axes.get("wght").copied()), Some(Some(500.0)));
@@ -793,16 +793,16 @@ fn variable_fonts_get_a_slider_per_axis() {
 fn an_unfinished_axis_value_does_not_reach_other_selected_text() {
     use crate::tests::panel_harness::Panel;
     use craft::ui::contract::Role;
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
+    use genvector_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    genvector_text::FontDb::global().add_font(two_axis_font().unwrap());
     // (field, axis tag, typed before the selection changes, typed after it, the value of both typed together,
     // a value typed whole afterward)
     for (name, tag, first, rest, joined, whole) in [("Weight", "wght", "5", "50", 550.0, 600.0), ("Width", "wdth", "8", "0", 80.0, 90.0)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let a = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "font": TWO_AXIS_FAMILY})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("text.create", json!({"x": 20, "y": 140, "text": "Cd", "font": TWO_AXIS_FAMILY})).unwrap()["id"].as_u64().unwrap();
-        let axis = |app: &VectorcraftApp, id: u64| story_frame(app, id).runs.iter().map(|r| r.style.font_axes.get(tag).copied()).collect::<Vec<_>>();
+        let axis = |app: &GenVectorApp, id: u64| story_frame(app, id).runs.iter().map(|r| r.style.font_axes.get(tag).copied()).collect::<Vec<_>>();
         app.run("select.set", json!({"ids": [a]})).unwrap();
         let mut p = Panel::new(app, show);
         p.click("Variable Font");
@@ -858,10 +858,10 @@ fn an_unfinished_axis_value_does_not_reach_other_selected_text() {
 fn an_unfinished_axis_value_is_dropped_by_discard_empty_type() {
     use crate::tests::panel_harness::Panel;
     use craft::ui::contract::Role;
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
+    use genvector_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    genvector_text::FontDb::global().add_font(two_axis_font().unwrap());
     for (name, tag, typed) in [("Weight", "wght", "600"), ("Width", "wdth", "90")] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let a = app.run("text.create", json!({"x": 20, "y": 40, "text": "", "font": TWO_AXIS_FAMILY})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -902,14 +902,14 @@ fn bold_and_italic_pick_the_familys_own_faces() {
     assert_eq!(face_of("SemiBold"), (false, false, false, vec![]));
     assert_eq!(face_of("Narrow Italic"), (false, true, true, vec!["narrow".to_string()]));
     // No type selected: a message, nothing changed.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     assert!(toggle_face(&mut app, Face::Bold).is_err());
     assert!(!crate::menus::enabled(&app, "type.bold"));
 }
 
 /// Each run's (small caps, position).
-fn scripts(app: &VectorcraftApp, id: &Value) -> Vec<(Option<f64>, &'static str)> {
+fn scripts(app: &GenVectorApp, id: &Value) -> Vec<(Option<f64>, &'static str)> {
     match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().map(|r| (r.style.small_caps, r.style.position.id())).collect(),
         _ => panic!("text"),
@@ -922,13 +922,13 @@ fn scripts(app: &VectorcraftApp, id: &Value) -> Vec<(Option<f64>, &'static str)>
 /// Superscripts in different proportions count as superscript, so a press turns them off.
 #[test]
 fn superscript_and_subscript_decide_from_the_characters_they_change() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "x2", "size": 12})).unwrap()["id"].clone();
     app.run("text.setRangeStyle", json!({"id": id, "start": 1, "end": 2, "position": "superscript"})).unwrap();
     app.run("select.set", json!({"ids": [id.clone()]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     assert_eq!(text_editing(&app).map(|(_, a, b)| (a, b)), Some((2, 2)));
     assert_ne!(values(&mut app).position, Some(BaselinePosition::Superscript), "the text is not all superscript");
@@ -944,12 +944,12 @@ fn superscript_and_subscript_decide_from_the_characters_they_change() {
     let mut d = (*app.session.active().unwrap().doc).clone();
     if let Some(NodeKind::Text(t)) = d.node_mut(NodeId(id.as_u64().unwrap())).map(|n| &mut n.kind) {
         assert_eq!(t.runs.len(), 2);
-        t.runs[0].style.position = vectorcraft_doc::CharPosition::Superscript(vectorcraft_doc::ScriptMetrics { size: 50.0, position: 40.0 });
+        t.runs[0].style.position = genvector_doc::CharPosition::Superscript(genvector_doc::ScriptMetrics { size: 50.0, position: 40.0 });
     }
-    let data = vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&d));
-    app.run("document.open", json!({"name": "scripts.vectorcraft", "dataBase64": data})).unwrap();
+    let data = genvector_format::base64_encode(&genvector_format::save_file(&d));
+    app.run("document.open", json!({"name": "scripts.genvector", "dataBase64": data})).unwrap();
     app.run("select.set", json!({"ids": [id.clone()]})).unwrap();
-    let runs = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
+    let runs = |app: &GenVectorApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().map(|r| r.style.position).collect::<Vec<_>>(),
         _ => panic!("text"),
     };
@@ -968,7 +968,7 @@ fn superscript_and_underline_decide_from_the_text_with_the_typing_applied() {
     for (command, set, off) in
         [("type.superscript", json!({"position": "superscript"}), json!("normal")), ("type.underline", json!({"underline": true}), json!(false))]
     {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "x2", "size": 12})).unwrap()["id"].clone();
@@ -979,7 +979,7 @@ fn superscript_and_underline_decide_from_the_text_with_the_typing_applied() {
         app.run("text.setRangeStyle", range).unwrap();
         app.run("select.set", json!({"ids": [id.clone()]})).unwrap();
         app.select_tool("type");
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
         app.session.set_tool_option("select", &json!({"start": 1, "end": 1}));
         let mut app = crate::testing::windowed(app);
         let ctx = app.ui_ctx.clone().unwrap();
@@ -989,7 +989,7 @@ fn superscript_and_underline_decide_from_the_text_with_the_typing_applied() {
         crate::tests::synthetic::key_frame(&mut app, &ctx, vec![]);
         crate::tests::synthetic::key_frame(&mut app, &ctx, vec![backspace(true), backspace(false)]);
         assert_eq!(app.session.tool_options()["typing"], json!(true), "{command}");
-        let node = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
+        let node = |app: &GenVectorApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
             NodeKind::Text(t) => (t.plain_text(), t.runs.iter().map(|r| (r.style.position.id(), r.style.underline)).collect::<Vec<_>>()),
             _ => panic!("text"),
         };
@@ -1005,7 +1005,7 @@ fn superscript_and_underline_decide_from_the_text_with_the_typing_applied() {
 /// Type tool's range.
 #[test]
 fn a_change_runs_its_commands_with_the_panels_params() {
-    use vectorcraft_doc::text::{MAX_AKI, MAX_DIACRITIC_POSITION, MAX_TSUME};
+    use genvector_doc::text::{MAX_AKI, MAX_DIACRITIC_POSITION, MAX_TSUME};
     type Check = fn(&CharacterValues) -> bool;
     let table: [(&str, CharacterChange, Check); 9] = [
         ("Size", CharacterChange::Size(24.0), |v| near(v.size, 24.0)),
@@ -1021,7 +1021,7 @@ fn a_change_runs_its_commands_with_the_panels_params() {
         ("DiacriticX past the maximum", CharacterChange::DiacriticX(5000.0), |v| near(v.diacritic_x, MAX_DIACRITIC_POSITION)),
     ];
     let new_app = || {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "（日本）", "size": 12})).unwrap()["id"].clone();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -1044,7 +1044,7 @@ fn a_change_runs_its_commands_with_the_panels_params() {
     // The Type tool's selection takes it, the rest of the text does not.
     let mut app = new_app();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 3}));
     change(&mut app, CharacterChange::Caps(Caps::SmallCaps));
     assert_eq!(values(&mut app).caps, Some(Caps::SmallCaps));
@@ -1061,7 +1061,7 @@ fn a_change_runs_its_commands_with_the_panels_params() {
 }
 
 /// The ids of the selected objects.
-fn story_selected_ids(app: &VectorcraftApp) -> Vec<u64> {
+fn story_selected_ids(app: &GenVectorApp) -> Vec<u64> {
     app.session.active().unwrap().selection.objects.iter().map(|id| id.0).collect()
 }
 
@@ -1072,7 +1072,7 @@ fn story_selected_ids(app: &VectorcraftApp) -> Vec<u64> {
 fn the_panel_menu_rows_run_their_commands_and_check_by_state() {
     use craft::ui::dialog::dialog_id;
     use craft::ui::patterns::form_dialogs::HostedParamDialog;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     // The settings rows open their dialogs on the window's host.
     app = crate::testing::windowed(app);
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
@@ -1081,7 +1081,7 @@ fn the_panel_menu_rows_run_their_commands_and_check_by_state() {
     // PLAN: assumed row ids and params (type-w10's table): `ui.character.toggle {key}` and `ui.character.set {key, value}`.
     let toggle = |key: &str| CommandRef::with_params("ui.character.toggle", json!({"key": key}));
     let set = |key: &str, value: &str| CommandRef::with_params("ui.character.set", json!({"key": key, "value": value}));
-    type On = fn(&VectorcraftApp, u64) -> bool;
+    type On = fn(&GenVectorApp, u64) -> bool;
     let rows: [(CommandRef, bool, On); 9] = [
         (toggle("smallCaps"), false, |a, id| story_frame(a, id).runs.iter().all(|r| r.style.small_caps.is_some())),
         (CommandRef::new("type.superscript"), false, |a, id| story_frame(a, id).runs.iter().all(|r| r.style.position.id() == "superscript")),
@@ -1140,11 +1140,11 @@ fn the_panel_menu_rows_run_their_commands_and_check_by_state() {
 /// which Hide Options leaves alone.
 #[test]
 fn the_panels_rows_follow_the_preferences_and_hide_options() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Hx", "size": 12})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
-    let has = |app: &VectorcraftApp, group: CharacterRows| rows(app).contains(group);
+    let has = |app: &GenVectorApp, group: CharacterRows| rows(app).contains(group);
     assert!(!has(&app, CharacterRows::EAST_ASIAN) && !has(&app, CharacterRows::MIDDLE_EASTERN) && !has(&app, CharacterRows::FONT_HEIGHT));
     app.session.prefs.show_east_asian_options = true;
     assert!(has(&app, CharacterRows::EAST_ASIAN) && !has(&app, CharacterRows::MIDDLE_EASTERN));
@@ -1167,10 +1167,10 @@ fn the_panels_rows_follow_the_preferences_and_hide_options() {
 /// open, with that document's later edits part of its step.
 #[test]
 fn reset_panel_closes_only_its_own_undo_group() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 50, "text": "A"})).unwrap()["id"].clone();
-    let steps = |st: &vectorcraft_engine::DocState| (st.history.undo.len(), st.history.undo.last().map(|e| e.label.clone()));
+    let steps = |st: &genvector_engine::DocState| (st.history.undo.len(), st.history.undo.last().map(|e| e.label.clone()));
     // An undo group open in the same document (MCP `command_batch` with `atomic`).
     app.run("edit.undoGroup.begin", json!({"label": "Batch"})).unwrap();
     app.run("text.setFormat", json!({"id": a, "antiAlias": "crisp"})).unwrap();
@@ -1207,7 +1207,7 @@ fn reset_panel_closes_only_its_own_undo_group() {
 
 #[test]
 fn shared_text_flag_optical_margin_three_object_selections() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("text.create", json!({"x": 10, "y": 40, "text": "a"})).unwrap()["id"].clone();
     let b = app.run("text.create", json!({"x": 10, "y": 80, "text": "b"})).unwrap()["id"].clone();
@@ -1231,7 +1231,7 @@ fn shared_text_flag_optical_margin_three_object_selections() {
 
 #[test]
 fn shared_text_flag_vertical_three_object_selections() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let v0 = app.run("text.create", json!({"x": 10, "y": 40, "text": "v0", "vertical": true})).unwrap()["id"].clone();
     let h1 = app.run("text.create", json!({"x": 10, "y": 80, "text": "h1"})).unwrap()["id"].clone();
@@ -1251,13 +1251,13 @@ fn shared_text_flag_vertical_three_object_selections() {
 /// underlined it underlines all of them, and with all of them underlined it turns underlining off.
 #[test]
 fn underline_command_underlines_a_mixed_selection() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "AB", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("text.setRangeStyle", json!({"id": id, "start": 0, "end": 1, "underline": true})).unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     // The underlined characters, in order.
-    let underlined = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let underlined = |app: &GenVectorApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().filter(|r| r.style.underline).map(|r| r.text.as_str()).collect::<String>(),
         _ => panic!("text"),
     };
@@ -1272,15 +1272,15 @@ fn underline_command_underlines_a_mixed_selection() {
 /// Direction rows are disabled: running one leaves the direction of every character as it was.
 #[test]
 fn character_direction_does_nothing_at_an_empty_caret() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.session.prefs.show_indic_options = true;
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "שלום 21 10 2026"})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 3, "end": 3}));
-    let directions = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let directions = |app: &GenVectorApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().map(|r| (r.text.clone(), r.style.char_direction)).collect::<Vec<_>>(),
         _ => panic!("text"),
     };
@@ -1303,7 +1303,7 @@ fn character_direction_does_nothing_at_an_empty_caret() {
 /// unchecked until the user enables all of its characters.
 #[test]
 fn kashidas_menu_item_handles_default_and_mixed_ranges() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.session.prefs.show_indic_options = true;
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "AB"})).unwrap()["id"].as_u64().unwrap();
@@ -1316,10 +1316,10 @@ fn kashidas_menu_item_handles_default_and_mixed_ranges() {
     assert!(!state(&app, &row).1);
     fire(&mut app, &row);
     assert!(state(&app, &row).1);
-    let kashidas = |app: &VectorcraftApp| distinct(story_frame(app, id).runs.iter().map(|r| r.style.kashidas));
+    let kashidas = |app: &GenVectorApp| distinct(story_frame(app, id).runs.iter().map(|r| r.style.kashidas));
     assert_eq!(kashidas(&app), [true]);
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 1, "end": 1}));
     assert!(!state(&app, &row).0, "disabled at an empty caret");
     // The result is not the point: a disabled row must leave the text as it was.
@@ -1333,10 +1333,10 @@ fn kashidas_menu_item_handles_default_and_mixed_ranges() {
 /// included), in the selected type and in the text the Type tool has selected while it edits.
 #[test]
 fn reset_panel_resets_every_attribute_but_the_font() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "One 12"})).unwrap()["id"].as_u64().unwrap();
-    let runs = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let runs = |app: &GenVectorApp| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().map(|r| (r.text.clone(), r.style.clone())).collect::<Vec<_>>(),
         _ => panic!("text"),
     };
@@ -1371,7 +1371,7 @@ fn reset_panel_resets_every_attribute_but_the_font() {
             s.diacritic_vertical != d.diacritic_vertical,
         ]
     };
-    let custom = |app: &mut VectorcraftApp| {
+    let custom = |app: &mut GenVectorApp| {
         app.run(
             "text.setRangeStyle",
             json!({
@@ -1395,7 +1395,7 @@ fn reset_panel_resets_every_attribute_but_the_font() {
     // While the Type tool edits text, Reset Panel resets only its selection.
     custom(&mut app);
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 4, "end": 6}));
     assert!(text_editing(&app).is_some());
     reset_panel(&mut app);
@@ -1411,7 +1411,7 @@ fn snap_to_glyph_options_show_from_the_menu_and_set_the_options() {
     // PLAN: assumed row id and params (type-w10's table).
     let toggle = CommandRef::with_params("ui.character.show", json!({"option": "snapToGlyph"}));
     let labels = ["Baseline", "x-height", "Glyph Bounds", "Proximity Guides", "Angular Guides", "Anchor Point"];
-    let mut panel = Panel::new(VectorcraftApp::new(Session::new(), Default::default()), show);
+    let mut panel = Panel::new(GenVectorApp::new(Session::new(), Default::default()), show);
     panel.frame();
     assert!(!panel.shows("Proximity Guides"), "hidden at first");
     fire(&mut panel.app(), &toggle);
@@ -1441,7 +1441,7 @@ fn snap_to_glyph_options_show_from_the_menu_and_set_the_options() {
 #[test]
 fn snap_to_glyph_options_scroll_into_view_and_turn_snapping_on() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 10, "y": 40, "text": "Glyphs"})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -1462,7 +1462,7 @@ fn snap_to_glyph_options_scroll_into_view_and_turn_snapping_on() {
 #[test]
 fn copy_and_cut_take_a_story_that_left_the_edited_frame() {
     for cut in [false, true] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(4);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -1474,7 +1474,7 @@ fn copy_and_cut_take_a_story_that_left_the_edited_frame() {
         app.session.set_tool_option("textSelection", &json!({"editing": a, "anchor": 0, "caret": 0}));
         app.run("select.all", json!({})).unwrap();
         let c = app.run("text.thread.add", json!({"from": a, "before": true, "rect": [700, 10, 400, 600]})).unwrap()["id"].as_u64().unwrap();
-        let text = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+        let text = |app: &GenVectorApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t.plain_text(),
             _ => panic!("not text"),
         };
@@ -1505,7 +1505,7 @@ fn copy_and_cut_take_a_story_that_left_the_edited_frame() {
 /// the text of every frame of the story.
 #[test]
 fn select_all_in_threaded_text_formats_and_copies_the_whole_story() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
     let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(4);
     let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -1518,7 +1518,7 @@ fn select_all_in_threaded_text_formats_and_copies_the_whole_story() {
     app.session.set_tool_option("textSelection", &json!({"editing": b, "anchor": 0, "caret": 0}));
     app.run("select.all", json!({})).unwrap();
     assert_eq!(text_story(&app), Some(vec![NodeId(a), NodeId(b)]));
-    let frame = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let frame = |app: &GenVectorApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
     };
@@ -1544,8 +1544,8 @@ fn select_all_in_threaded_text_formats_and_copies_the_whole_story() {
 }
 
 /// A story threaded through three frames in order, the first `height` tall.
-fn three_frame_story(height: u32) -> (VectorcraftApp, u64, u64, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn three_frame_story(height: u32) -> (GenVectorApp, u64, u64, u64) {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
     let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(6);
     let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": height}});
@@ -1556,21 +1556,21 @@ fn three_frame_story(height: u32) -> (VectorcraftApp, u64, u64, u64) {
 }
 
 /// Select All with the Type tool in frame `id` of a story.
-fn select_all_from(app: &mut VectorcraftApp, id: u64) {
+fn select_all_from(app: &mut GenVectorApp, id: u64) {
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     app.session.set_tool_option("textSelection", &json!({"editing": id, "anchor": 0, "caret": 0}));
     app.run("select.all", json!({})).unwrap();
 }
 
-fn story_frame(app: &VectorcraftApp, id: u64) -> vectorcraft_doc::TextObject {
+fn story_frame(app: &GenVectorApp, id: u64) -> genvector_doc::TextObject {
     match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
     }
 }
 
-fn story_sizes(app: &VectorcraftApp, id: u64) -> Vec<f64> {
+fn story_sizes(app: &GenVectorApp, id: u64) -> Vec<f64> {
     story_frame(app, id).runs.iter().map(|r| r.style.size).collect()
 }
 
@@ -1648,7 +1648,7 @@ fn story_changes_take_in_locked_and_hidden_frames() {
 /// [`three_frame_story`] with its second frame locked and its third hidden, a type object of its own
 /// below it, and the first frame selected with the Selection tool → the app, the frames and the
 /// other type object.
-fn story_selected_in_its_first_frame() -> (VectorcraftApp, [u64; 3], u64) {
+fn story_selected_in_its_first_frame() -> (GenVectorApp, [u64; 3], u64) {
     let (mut app, a, b, c) = three_frame_story(60);
     let other = app.run("text.create", json!({"x": 10, "y": 250, "text": "Other", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [b]})).unwrap();
@@ -1660,7 +1660,7 @@ fn story_selected_in_its_first_frame() -> (VectorcraftApp, [u64; 3], u64) {
     (app, [a, b, c], other)
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &GenVectorApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -1685,7 +1685,7 @@ fn selection_tool_changes_reach_every_frame_of_the_story() {
     }
 
     format(&mut app, json!({"underline": true}));
-    let underline = |app: &VectorcraftApp, id: u64| distinct(story_frame(app, id).runs.iter().map(|r| r.style.underline));
+    let underline = |app: &GenVectorApp, id: u64| distinct(story_frame(app, id).runs.iter().map(|r| r.style.underline));
     for id in frames {
         assert_eq!(underline(&app, id), [true], "frame {id} is underlined");
     }
@@ -1693,7 +1693,7 @@ fn selection_tool_changes_reach_every_frame_of_the_story() {
 
     // Tate-chu-yoko Settings and Warichu Settings set their values through `run_format`.
     run_format(&mut app, json!({"tcyUpDown": 2})).unwrap();
-    let up_down = |app: &VectorcraftApp, id: u64| distinct(story_frame(app, id).runs.iter().map(|r| r.style.tcy_up_down));
+    let up_down = |app: &GenVectorApp, id: u64| distinct(story_frame(app, id).runs.iter().map(|r| r.style.tcy_up_down));
     for id in frames {
         assert_eq!(up_down(&app, id), [2.0], "frame {id} takes Up/Down");
     }
@@ -1736,7 +1736,7 @@ fn selected_stories_list_each_frame_once() {
 
 /// Check that the kept list of the selected stories, and the type objects it resolves to, are the
 /// ones a fresh build works out.
-fn assert_stories_are_fresh(app: &VectorcraftApp, what: &str) {
+fn assert_stories_are_fresh(app: &GenVectorApp, what: &str) {
     let st = app.session.active().unwrap();
     let fresh = build_selected_stories(st);
     assert_eq!(selected_stories(app), fresh, "{what}");
@@ -1800,10 +1800,10 @@ fn kept_selected_stories_follow_the_document_and_the_selection() {
 
 /// The values of the Character and Paragraph panels, and of their fields, with the list of the
 /// selected stories kept and with it built for every read.
-fn panels_kept_and_unkept(app: &mut VectorcraftApp) -> [(String, String); 2] {
-    let read = |app: &mut VectorcraftApp, unkept: bool| {
+fn panels_kept_and_unkept(app: &mut GenVectorApp) -> [(String, String); 2] {
+    let read = |app: &mut GenVectorApp, unkept: bool| {
         STORIES_UNKEPT.set(unkept);
-        // PLAN: assumed pub(crate) fn values(&VectorcraftApp) -> ParagraphValues in panels/paragraph.rs (type-w12)
+        // PLAN: assumed pub(crate) fn values(&GenVectorApp) -> ParagraphValues in panels/paragraph.rs (type-w12)
         let panels = format!("{:?}", (values(app), crate::panels::paragraph::values(app)));
         let fields = format!(
             "{:?} {:?}",
@@ -1837,7 +1837,7 @@ fn panels_kept_and_unkept(app: &mut VectorcraftApp) -> [(String, String); 2] {
 #[test]
 fn panels_show_the_same_with_the_kept_selected_stories() {
     let (mut app, [a, b, c], other) = story_selected_in_its_first_frame();
-    let same = |app: &mut VectorcraftApp, what: &str| {
+    let same = |app: &mut GenVectorApp, what: &str| {
         let [unkept, kept] = panels_kept_and_unkept(app);
         assert_eq!(unkept.1, kept.1, "{what}: field values");
         assert_eq!(unkept.0, kept.0, "{what}: what the panels show");
@@ -1865,7 +1865,7 @@ fn panels_work_out_the_selected_stories_once_per_frame() {
     let (mut app, [a, ..], other) = story_selected_in_its_first_frame();
     app.run("select.set", json!({"ids": [other, a]})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut GenVectorApp| {
         let builds = STORY_BUILDS.get();
         super::super::tests_appearance::frame_events(&ctx, app, vec![], |app, ui| {
             show(app, ui);
@@ -1884,7 +1884,7 @@ fn panels_work_out_the_selected_stories_once_per_frame() {
 }
 
 /// A drawing of controls over the app.
-type Draw = fn(&mut VectorcraftApp, &mut egui::Ui);
+type Draw = fn(&mut GenVectorApp, &mut egui::Ui);
 
 /// The Control bar's and the Contextual Task Bar's type controls, each drawn alone.
 const BARS: [(&str, Draw); 2] = [
@@ -1909,13 +1909,13 @@ fn finish_size(p: &mut crate::tests::panel_harness::Panel) {
 }
 
 /// Each run of the text `id` with its size.
-fn run_sizes(app: &VectorcraftApp, id: u64) -> Vec<(String, f64)> {
+fn run_sizes(app: &GenVectorApp, id: u64) -> Vec<(String, f64)> {
     block_text(app, NodeId(id)).runs.iter().map(|r| (r.text.clone(), r.style.size)).collect()
 }
 
 /// A document with two text objects at 12 pt: `Ab` and `Cd`.
-fn two_texts() -> (VectorcraftApp, u64, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn two_texts() -> (GenVectorApp, u64, u64) {
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     let b = app.run("text.create", json!({"x": 20, "y": 140, "text": "Cd", "size": 12})).unwrap()["id"].as_u64().unwrap();
@@ -1955,7 +1955,7 @@ fn an_unfinished_font_size_does_not_reach_other_selected_text() {
 fn an_unfinished_font_size_does_not_reach_another_text_range() {
     use crate::tests::panel_harness::Panel;
     for (bar, draw) in BARS {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Abcd", "size": 12})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -2021,10 +2021,10 @@ fn an_unfinished_font_size_does_not_reach_another_document() {
 fn an_unfinished_font_size_is_dropped_by_file_revert() {
     use crate::tests::panel_harness::Panel;
     let (mut app, a, _) = two_texts();
-    let dir = vectorcraft_testkit::TempDir::new("font-size-revert");
+    let dir = genvector_testkit::TempDir::new("font-size-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Type.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Type.genvector")})).unwrap();
     // An unsaved change for Revert to undo, leaving the text as saved.
     app.run("shape.rectangle", json!({"x": 100, "y": 200, "width": 20, "height": 20})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -2041,7 +2041,7 @@ fn an_unfinished_font_size_is_dropped_by_file_revert() {
 #[test]
 fn an_unfinished_font_size_is_dropped_by_undo() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -2060,13 +2060,13 @@ fn an_unfinished_font_size_is_dropped_by_undo() {
 #[test]
 fn an_unfinished_font_size_does_not_reach_a_range_with_unapplied_typing() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     let mut app = crate::testing::windowed(app);
     let ctx = app.ui_ctx.clone().unwrap();
@@ -2088,7 +2088,7 @@ fn an_unfinished_font_size_does_not_reach_a_range_with_unapplied_typing() {
 #[test]
 fn an_unfinished_font_size_does_not_reach_a_range_in_threaded_text_with_unapplied_typing() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
     let area = json!({"x": 10, "y": 10, "text": "a\nb", "size": 12, "area": {"width": 150, "height": 20}});
@@ -2098,7 +2098,7 @@ fn an_unfinished_font_size_does_not_reach_a_range_in_threaded_text_with_unapplie
     assert_eq!(story_frame(&app, b).plain_text(), "b");
     app.run("select.set", json!({"ids": [a]})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
     let mut app = crate::testing::windowed(app);
     let ctx = app.ui_ctx.clone().unwrap();
@@ -2127,13 +2127,13 @@ fn an_unfinished_font_size_does_not_reach_a_range_in_threaded_text_with_unapplie
 fn an_unfinished_font_size_stays_when_typing_is_kept() {
     use crate::tests::panel_harness::Panel;
     for real_time_drawing in [true, false] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": real_time_drawing})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 40, "text": "Ab", "size": 12})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
         app.select_tool("type");
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![genvector_tools::Action::Notify("text.editNew".into())]).unwrap();
         app.session.set_tool_option("select", &json!({"start": 2, "end": 2}));
         let mut app = crate::testing::windowed(app);
         let ctx = app.ui_ctx.clone().unwrap();

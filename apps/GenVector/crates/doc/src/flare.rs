@@ -3,7 +3,7 @@
 use craft_geom::{Affine, BezPath, PathData, Point, Rect, Vec2, shapes};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use vectorcraft_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
 
 use crate::Appearance;
 use crate::node::{Node, NodeId, NodeKind};

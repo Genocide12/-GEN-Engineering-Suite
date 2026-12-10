@@ -23,7 +23,7 @@ const CREATOR_ICON_FILES: Partial<Record<ModelCreator, string>> = {
   [ModelCreator.Higgsfield]: "higgsfield.svg",
   [ModelCreator.Alibaba]: "alibaba.svg",
   [ModelCreator.Vidu]: "vidu.svg",
-  [ModelCreator.ArtCraft]: "artcraft.svg",
+  [ModelCreator.GenArt]: "genart.svg",
   [ModelCreator.Grok]: "grok.svg",
   [ModelCreator.Hailuo]: "minimax.svg",
   [ModelCreator.WorldLabs]: "worldlabs.svg",

@@ -1,5 +1,5 @@
-use photocraft_doc::TextLayer;
-use photocraft_doc::text::{CharStyle, Digits, TextRun};
+use genphoto_doc::TextLayer;
+use genphoto_doc::text::{CharStyle, Digits, TextRun};
 
 use crate::TextEngine;
 use crate::digits::{Context, styled};

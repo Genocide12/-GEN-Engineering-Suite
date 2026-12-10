@@ -51,7 +51,7 @@ fn writes_read_back_remove_and_undo_one_step_each() {
 #[test]
 fn junk_and_data_past_the_limits_are_refused() {
     let mut s = Session::new();
-    let big = "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE);
+    let big = "x".repeat(genfig_doc::plugin_store::MAX_PLUGIN_VALUE);
     for i in 0..3 {
         set(&mut s, A, &format!("k{i}"), json!(big)).unwrap();
     }
@@ -110,9 +110,9 @@ fn plugins_reach_only_their_own_data_and_read_only_ones_only_read() {
 
 #[test]
 fn the_data_is_saved_with_the_file_and_opens_again() {
-    let dir = std::env::temp_dir().join(format!("figcraft-doc-plugin-data-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-doc-plugin-data-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (path, plain) = (dir.join("kept.figcraft"), dir.join("plain.figcraft"));
+    let (path, plain) = (dir.join("kept.genfig"), dir.join("plain.genfig"));
     let mut s = Session::new();
     ex(&mut s, "file.save", json!({"path": plain}));
     set(&mut s, A, "k", json!("v")).unwrap();
@@ -145,7 +145,7 @@ fn the_data_syncs_in_a_live_session_and_undo_takes_back_only_your_own() {
 #[test]
 fn replacing_keys_near_the_limit_in_one_step_syncs() {
     let mut room = Room::new(base(), 2, 9);
-    let big = "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE);
+    let big = "x".repeat(genfig_doc::plugin_store::MAX_PLUGIN_VALUE);
     for k in ["k0", "k1", "k2"] {
         set(room.s(0), A, k, json!(big)).unwrap();
     }
@@ -163,8 +163,8 @@ fn replacing_keys_near_the_limit_in_one_step_syncs() {
 #[test]
 fn a_read_only_document_refuses_writes_and_still_reads() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
-    let mut doc = figcraft_doc::Document::new("Shared");
+    s.execute("collab.join", &json!({"link": "genfig://join?host=a:1&file=f&token=t"})).unwrap();
+    let mut doc = genfig_doc::Document::new("Shared");
     doc.plugin_data.entry(A.into()).or_default().insert("k".into(), "v".into());
     let (_server, id, welcome) = serve_as(&doc, Access::View);
     let mut me = info(Role::Guest, id);

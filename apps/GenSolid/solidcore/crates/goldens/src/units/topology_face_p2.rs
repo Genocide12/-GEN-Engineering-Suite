@@ -2443,7 +2443,7 @@ mod tests {
         }
     }
 
-    /// extra00702 (WR-455's contact move, tangency-labs/solidcraft#17404): the internal
+    /// extra00702 (WR-455's contact move, tangency-labs/gensolid#17404): the internal
     /// point of a rectangular-trimmed B-spline face over `[0, 1]^2` moves from the face's
     /// constant-V line `v = 8/21` to its first one, `v = 1/21`: main's lines 1 to 7 met
     /// the face's interior in no interval, the new row's first line does. PROVEN for both

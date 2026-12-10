@@ -3,10 +3,10 @@
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
 use serde_json::json;
-use solidcraft_geom::{Mesh, MeshGeom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_geom::{Mesh, MeshGeom};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductMesh, ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };

@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-paint"
-description = "TextureCraft brush engine: strokes, stamps, visibility, texture-space rasterization, commit"
+name = "gentexture-paint"
+description = "GenTexture brush engine: strokes, stamps, visibility, texture-space rasterization, commit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,10 +9,10 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-texturecraft-core = { workspace = true }
-texturecraft-texel = { workspace = true }
-texturecraft-geom = { workspace = true }
-texturecraft-compose = { workspace = true }
+gentexture-core = { workspace = true }
+gentexture-texel = { workspace = true }
+gentexture-geom = { workspace = true }
+gentexture-compose = { workspace = true }
 rayon = { workspace = true }
 harfrust = { workspace = true }
 skrifa = { workspace = true }

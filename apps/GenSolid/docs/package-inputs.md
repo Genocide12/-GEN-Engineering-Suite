@@ -13,8 +13,8 @@ those inputs from its own `embedded/` directory instead.
 Before packaging or publishing, stage these inputs with the wrapper:
 
 ```sh
-python3 -B scripts/package-inputs.py -- cargo package -p solidcraft-engine
-python3 -B scripts/package-inputs.py -- cargo publish -p solidcraft-engine
+python3 -B scripts/package-inputs.py -- cargo package -p gensolid-engine
+python3 -B scripts/package-inputs.py -- cargo publish -p gensolid-engine
 ```
 
 The wrapper removes staged files when the command finishes, including failures.
@@ -33,7 +33,7 @@ verification must also build the packaged crates to exercise the fallback inputs
 
 The toolkit-free `color` crate owns `inputs/palette.toml` (`ICON_PALETTE` and
 `ICON_PALETTE_PATH`); look builds and engine plugin validation read it. The
-`develop` crate stages `skills/solidcraft-sheetmetal/reference.md` and owns its accessors (`SHEETMETAL_REFERENCE` and
+`develop` crate stages `skills/gensolid-sheetmetal/reference.md` and owns its accessors (`SHEETMETAL_REFERENCE` and
 `SHEETMETAL_REFERENCE_PATH`); MCP and UI tests read it through engine/doc.
 Both owners already lie on every reader's allowed dependency path.
 

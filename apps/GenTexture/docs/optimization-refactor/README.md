@@ -1,4 +1,4 @@
-# Reviewing the TextureCraft optimization refactor
+# Reviewing the GenTexture optimization refactor
 
 For a new optimization pass here or in another repository, start with the [project-wide optimization playbook](../optimization-playbook/README.md).
 
@@ -6,7 +6,7 @@ The refactor was developed on `perf/optimization-refactor` from `40f898b2438bb35
 
 ## Prompt for a reviewer
 
-> Review the TextureCraft optimization refactor in this checkout. Start with `docs/optimization-refactor/README.md`. Compare the implementation, including new source files, with `40f898b2438bb3560edc77484cedc5c46c346d3f`. Use the linked reports to check the performance claims.
+> Review the GenTexture optimization refactor in this checkout. Start with `docs/optimization-refactor/README.md`. Compare the implementation, including new source files, with `40f898b2438bb3560edc77484cedc5c46c346d3f`. Use the linked reports to check the performance claims.
 >
 > Look for regressions in painting, undo, baking, rendering and project round trips. Check CPU fallback, GPU startup and transfer costs, peak memory, and which routing thresholds actually run in the application. Review duplicate-code removal, `CODE_STYLE.md` and the behavior covered by the tests. Check that the refactor kept the existing UI framework and craft-libs revision, and flag any added dependency.
 >

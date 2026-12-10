@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
-use texturecraft_engine::core::BakeResolution;
-use texturecraft_render::{BakeOverlay, BakeVisualization, NeutralMaterial};
+use gentexture_engine::core::BakeResolution;
+use gentexture_render::{BakeOverlay, BakeVisualization, NeutralMaterial};
 
 /// Opacity of the cage's surface and wireframe until changed
 const CAGE_OPACITY: f32 = 0.4;

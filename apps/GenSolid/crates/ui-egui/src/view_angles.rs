@@ -14,12 +14,12 @@ use crate::ui_kit::BackingTooltipExt as _;
 use cad_geom::det::DetMath;
 use egui::{Align2, FontId, Rect, Sense, pos2, vec2};
 use serde_json::json;
-use solidcraft_viewport::{Camera, ViewAngles};
+use gensolid_viewport::{Camera, ViewAngles};
 
 use crate::SolveApp;
 use crate::ui_kit::type_face::RichTextExt as _;
 use crate::ui_kit::{self, Container, Surface};
-use solidcraft_theme::Tokens;
+use gensolid_theme::Tokens;
 
 /// The angles typed in the card while it is open; no entry while it is closed.
 pub(crate) fn draft_id() -> egui::Id {
@@ -58,7 +58,7 @@ pub(crate) fn lines(app: &SolveApp) -> (String, String) {
     let d = app.preferences.angle_decimals;
     let angles = tr!("ui.view_angles_readout", pitch = &degrees(a.pitch, d), yaw = &degrees(a.yaw, d), roll = &degrees(a.roll, d));
     let projection = if app.perspective_view() { "ui.view_angles_persp" } else { "ui.view_angles_ortho" };
-    (angles, solidcraft_ui_text::tr_by_id(projection).to_string())
+    (angles, gensolid_ui_text::tr_by_id(projection).to_string())
 }
 
 /// Whether the angle of `axis` (`"yaw"`, `"pitch"` or `"roll"`) is locked in the card (#4581).
@@ -174,7 +174,7 @@ pub(crate) fn show(app: &mut SolveApp, ui: &mut egui::Ui, rect: Rect) {
             ui.label(egui::RichText::new(tr!("ui.view_angles")).semibold().color(t.text).size(t.font_caption));
             for (id, axis) in [("ui.view_angles_pitch", "pitch"), ("ui.view_angles_yaw", "yaw"), ("ui.view_angles_roll", "roll")] {
                 let locked = locked_angle(app, axis);
-                let axis_name = solidcraft_ui_text::tr_by_id(id);
+                let axis_name = gensolid_ui_text::tr_by_id(id);
                 let mut value = match axis {
                     "pitch" => typed.pitch,
                     "yaw" => typed.yaw,
@@ -191,7 +191,7 @@ pub(crate) fn show(app: &mut SolveApp, ui: &mut egui::Ui, rect: Rect) {
                         let mut lock = locked;
                         let help = if locked { "ui.view_angles_unlock" } else { "ui.view_angles_lock" };
                         let checkbox =
-                            ui_kit::checkbox(ui, "", &mut lock).backing_on_hover_text(solidcraft_ui_text::format(help, &[("axis", axis_name)]));
+                            ui_kit::checkbox(ui, "", &mut lock).backing_on_hover_text(gensolid_ui_text::format(help, &[("axis", axis_name)]));
                         crate::scenario::publish_target(&format!("view_angles:lock:{axis}"), checkbox.rect);
                         if lock != locked {
                             set_lock(app, axis, lock);

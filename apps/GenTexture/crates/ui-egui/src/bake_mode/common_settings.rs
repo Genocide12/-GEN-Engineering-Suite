@@ -1,10 +1,10 @@
 use super::controls::{choice, integer, number, section, text_input};
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::property_sheet::{FileListAdd, FileRow, PropertySheet};
 use egui_phosphor::regular as icon;
 use serde_json::{Map, Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     BakeAntialiasing, BakePaintTarget, BakeResolution, BakeSettings, CageType, CommonBakeSettings, MeshMatchMode, SkewCorrectionMethod,
 };
 
@@ -34,7 +34,7 @@ const BRUSH_RADIUS: std::ops::RangeInclusive<f32> = 0.002..=0.2;
 const MAX_DILATION_WIDTH: u32 = 128;
 
 /// The Common Settings, Cage and Skew Correction sections, cage and skew greyed with the reason when they can't apply
-pub(super) fn show(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, settings: &mut BakeSettings) -> Option<Value> {
+pub(super) fn show(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, settings: &mut BakeSettings) -> Option<Value> {
     let mut reset = Map::new();
     let has_high = !app.session.doc.bake_meshes.high.is_empty();
     let common_reset = section(sheet, tr("Common Settings"), &[], |sheet| {
@@ -214,7 +214,7 @@ fn output_size(sheet: &mut PropertySheet<'_>, settings: &mut CommonBakeSettings)
 }
 
 /// The high poly meshes, one row each with × to remove it, and + beside them to add some; files still loading show greyed
-fn high_poly_scene(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
+fn high_poly_scene(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>) {
     #[cfg(not(target_arch = "wasm32"))]
     let loading: Vec<String> =
         app.high_poly_job.iter().flat_map(|job| job.file_names()).map(|name| crate::i18n::trf("Loading {name}...", &[("name", &name)])).collect();
@@ -243,7 +243,7 @@ fn high_poly_scene(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>) {
 }
 
 /// The cage file's row, with the folder button that loads one while the cage `applies`
-fn cage_file(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, applies: bool) {
+fn cage_file(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, applies: bool) {
     let cage = app.session.doc.bake_meshes.cage.as_ref();
     let rows: Vec<FileRow<'_>> = cage.iter().map(|mesh| FileRow { name: &mesh.name, folder: mesh.folder.as_deref(), loading: false }).collect();
     let answer = sheet.file_list(
@@ -262,7 +262,7 @@ fn cage_file(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, applies: 
 }
 
 /// "Paint Cage" or "Paint Skew Correction", held down as "Stop Painting" while that brush is on, with the brush sliders under it
-fn paint_button(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, target: BakePaintTarget) {
+fn paint_button(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, target: BakePaintTarget) {
     let label = match target {
         BakePaintTarget::Cage => tr("Paint Cage"),
         BakePaintTarget::Skew => tr("Paint Skew Correction"),

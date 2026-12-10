@@ -5,10 +5,10 @@ use craft::ui::list::ThumbSize;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 #[test]
 fn no_thumbnails_rows_name_their_kind_in_the_description() {
@@ -18,8 +18,8 @@ fn no_thumbnails_rows_name_their_kind_in_the_description() {
     let video = session.execute("layer.videoLayers.newBlankVideoLayer", json!({})).unwrap()["layer"].as_u64().unwrap();
     session.execute("layer.setProps", json!({"layer": video, "name": "Clip"})).unwrap();
     let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default())
     });
     harness.state_mut().ui.layers_settings.options.thumbnail_size = ThumbSize::None;
     harness.run_steps(8);

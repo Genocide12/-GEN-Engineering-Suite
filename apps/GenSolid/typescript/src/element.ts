@@ -8,7 +8,7 @@ export interface Source {
   columnNumber?: number;
 }
 
-export const Fragment = Symbol.for("solidcraft.fragment");
+export const Fragment = Symbol.for("gensolid.fragment");
 
 export type Component = (props: any) => Child;
 export interface Element {

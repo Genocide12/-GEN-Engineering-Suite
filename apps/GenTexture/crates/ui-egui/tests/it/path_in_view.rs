@@ -4,12 +4,12 @@ use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
-type AppHarness<'a> = Harness<'a, TextureCraftApp>;
+type AppHarness<'a> = Harness<'a, GenTextureApp>;
 
 // Three points left to right across the middle of the 2D view's texture
 const A: Pos2 = pos2(600.0, 500.0);
@@ -18,14 +18,14 @@ const C: Pos2 = pos2(800.0, 500.0);
 
 /// A Path tool session whose texture fills the test pointer coordinates in the 2D view
 fn harness() -> AppHarness<'static> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.paint", &serde_json::Value::Null).unwrap();
     execute(&mut session, "tool.select", &json!({"tool": "path"})).unwrap();
     // Tall enough that the 2D view's texture square takes A, B and C
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.layout = ViewLayout::Only2D;
     h.run_steps(4);
     h
@@ -150,7 +150,7 @@ fn clicking_an_applied_path_edits_it_and_dragging_a_point_changes_it() {
 #[test]
 fn clicking_the_2d_view_preserves_a_stored_3d_path_being_edited() {
     let mut session =
-        texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        gentexture_engine::Session::new_project("t", gentexture_engine::geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
     session.camera.yaw = 0.0;
     session.camera.pitch = 0.0;
     session.update();
@@ -161,8 +161,8 @@ fn clicking_the_2d_view_preserves_a_stored_3d_path_being_edited() {
     let history = session.history_labels();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.layout = ViewLayout::Split;
     harness.run_steps(4);
     let view_3d = harness.state().viewport_rect;
@@ -213,7 +213,7 @@ fn clicking_the_curve_inserts_a_point_and_backspace_removes_the_selected_one() {
 /// A split view over a sphere with the Path tool, plus the centres of the 3D and the 2D view
 fn split_harness() -> (AppHarness<'static>, Pos2, Pos2) {
     let mut session =
-        texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        gentexture_engine::Session::new_project("t", gentexture_engine::geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
     session.camera.yaw = 0.0;
     session.camera.pitch = 0.0;
     session.update();
@@ -221,8 +221,8 @@ fn split_harness() -> (AppHarness<'static>, Pos2, Pos2) {
     execute(&mut session, "tool.select", &json!({"tool": "path"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.layout = ViewLayout::Split;
     harness.run_steps(4);
     let view_3d = harness.state().viewport_rect;

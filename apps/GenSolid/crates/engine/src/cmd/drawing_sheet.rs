@@ -12,10 +12,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::Value;
-use solidcraft_doc::drawing::{Drawing, Excluded, OnSheet, Sheet, SheetComponent};
-use solidcraft_doc::ids;
-use solidcraft_geom::drawing_sheet::{Orientation, SheetSize};
-use solidcraft_geom::title_block::{self, TitleBlock};
+use gensolid_doc::drawing::{Drawing, Excluded, OnSheet, Sheet, SheetComponent};
+use gensolid_doc::ids;
+use gensolid_geom::drawing_sheet::{Orientation, SheetSize};
+use gensolid_geom::title_block::{self, TitleBlock};
 
 use super::CommandSpec;
 use crate::params::{bad, num, str_};

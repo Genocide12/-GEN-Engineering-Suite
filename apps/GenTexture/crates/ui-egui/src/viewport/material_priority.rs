@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
-use texturecraft_engine::geom::glam::Vec2;
+use gentexture_engine::geom::glam::Vec2;
 
 /// Hints change the order of pending GPU material pages, without changing cache validity.
 #[derive(Default)]

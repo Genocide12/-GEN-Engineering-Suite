@@ -5,15 +5,15 @@
 //! fingerprint it, so each sketch command took longer the more parts were inserted.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use cad_values::{Plane, Vec2, Vec3};
-use solidcraft_kernel as kernel;
-use solidcraft_sketch::Sketch;
+use gensolid_kernel as kernel;
+use gensolid_sketch::Sketch;
 
 use crate::eval::{
     DESIGN_LEN, ImportDigests, PlacementReads, Value, body_world, fingerprint, hash_feature_json, hash_placement, param_names, placement_digest,
@@ -1198,7 +1198,7 @@ fn a_sketch_on_a_face_still_sees_the_placed_bodies() {
 /// evaluated once: the design, its model, the plate's component, the sketch, its anchor and the
 /// face picked.
 fn sketch_on_a_turned_occurrence() -> (Document, Model, u64, u64, FaceAnchor, Plane) {
-    use solidcraft_sketch::{LinkKind, LinkSource};
+    use gensolid_sketch::{LinkKind, LinkSource};
 
     let mut doc = Document::new("turned face");
     let comp = doc.add_component(Some("Plate"), 0).unwrap();
@@ -1544,7 +1544,7 @@ fn deleting_an_early_import_keeps_later_independent_imports() {
         pitch: 1.25,
         internal: true,
         axis_point: Vec3::new(65.0, 5.0, 0.0),
-        axis: solidcraft_geom::UnitVec3::new(Vec3::Z).unwrap(),
+        axis: gensolid_geom::UnitVec3::new(Vec3::Z).unwrap(),
         start: 0.0,
         end: 10.0,
         series: crate::thread_forms::default_series(),
@@ -3190,7 +3190,7 @@ fn placed_parts(comps: usize, bodies: usize, sketches: usize, taps: usize, copie
                 pitch: 1.0,
                 internal: true,
                 axis_point: Vec3::new(1.0, 1.0, 0.0),
-                axis: solidcraft_geom::UnitVec3::Z,
+                axis: gensolid_geom::UnitVec3::Z,
                 start: 0.0,
                 end: 4.0,
                 series: crate::thread_forms::default_series(),
@@ -3925,7 +3925,7 @@ fn a_pattern_replays_every_grouped_thread_pick_on_its_named_body() {
                     reference2: None,
                     skip: Vec::new(),
                     skip_members: Vec::new(),
-                    alignment: solidcraft_sketch::PatternAlignment::Right,
+                    alignment: gensolid_sketch::PatternAlignment::Right,
                     alignment2: Default::default(),
                     reversed: false,
                     reversed2: false,
@@ -3990,7 +3990,7 @@ fn a_patterned_modelled_thread_reuses_its_final_check() {
                     reference2: None,
                     skip: Vec::new(),
                     skip_members: Vec::new(),
-                    alignment: solidcraft_sketch::PatternAlignment::Right,
+                    alignment: gensolid_sketch::PatternAlignment::Right,
                     alignment2: Default::default(),
                     reversed: false,
                     reversed2: false,
@@ -4090,7 +4090,7 @@ fn pattern_along_x(feature: u64) -> FeatureKind {
             dir2: None,
             count2: None,
             spacing2: None,
-            alignment: solidcraft_sketch::PatternAlignment::Right,
+            alignment: gensolid_sketch::PatternAlignment::Right,
             alignment2: Default::default(),
             reversed: false,
             reversed2: false,
@@ -4313,7 +4313,7 @@ fn grouped_thread_work(mode: kernel::Validation, refuse_trim: bool, continuous_f
 /// Separate tools share one target cut and one full native-result validity check.
 #[test]
 fn a_grouped_modelled_thread_cuts_and_checks_each_target_once() {
-    use solidcraft_kernel::api::record::brep::Surface;
+    use gensolid_kernel::api::record::brep::Surface;
     for continuous_flanks in [false, true] {
         let (work, model, _) = grouped_thread_work(kernel::Validation::EachFeature, false, continuous_flanks);
         assert_eq!(work.thread_cuts, 1);
@@ -5751,7 +5751,7 @@ fn an_added_and_deleted_sketch_entity_keeps_its_fingerprint() {
 
 #[test]
 fn a_hole_skips_the_parts_its_line_cannot_reach() {
-    use solidcraft_geom::Aabb3;
+    use gensolid_geom::Aabb3;
     let unit = Aabb3 { min: Vec3::ZERO, max: Vec3::new(1.0, 1.0, 1.0) };
     // Down through the box, from above and from below (the line runs both ways).
     assert!(super::line_meets_box(Vec3::new(0.5, 0.5, 5.0), Vec3::new(0.0, 0.0, -1.0), &unit));
@@ -7625,7 +7625,7 @@ fn unrelated_earlier_edits_keep_downstream_cosmetic_threads_and_pattern_cached()
                     spacing2: None,
                     skip: Vec::new(),
                     skip_members: Vec::new(),
-                    alignment: solidcraft_sketch::PatternAlignment::Right,
+                    alignment: gensolid_sketch::PatternAlignment::Right,
                     alignment2: Default::default(),
                     reversed: false,
                     reversed2: false,
@@ -7870,7 +7870,7 @@ fn unrelated_earlier_edits_keep_downstream_shell_scale_mirror_and_extrude_patter
                     spacing2: None,
                     skip: Vec::new(),
                     skip_members: Vec::new(),
-                    alignment: solidcraft_sketch::PatternAlignment::Right,
+                    alignment: gensolid_sketch::PatternAlignment::Right,
                     alignment2: Default::default(),
                     reversed: false,
                     reversed2: false,
@@ -8000,7 +8000,7 @@ fn editing_external_sketch_line_axis_invalidates_revolve_and_pattern_cache() {
             spacing2: None,
             skip: Vec::new(),
             skip_members: Vec::new(),
-            alignment: solidcraft_sketch::PatternAlignment::Right,
+            alignment: gensolid_sketch::PatternAlignment::Right,
             alignment2: Default::default(),
             reversed: false,
             reversed2: false,
@@ -8416,7 +8416,7 @@ fn mirroring_cuts_that_consume_the_target_matches_sequential_refusal() {
 /// keeping legacy/root uncaptured anchors live.
 #[test]
 fn captured_face_anchor_and_sketch_link_digests_stay_invariant_across_rigid_motion() {
-    use solidcraft_sketch::{LinkKind, LinkSource, SketchPlacement};
+    use gensolid_sketch::{LinkKind, LinkSource, SketchPlacement};
 
     let mut doc = Document::new("rigid assembly in-place references");
     let housing = doc.add_component(Some("Housing"), 0).unwrap();
@@ -8615,7 +8615,7 @@ fn captured_face_anchor_and_sketch_link_digests_stay_invariant_across_rigid_moti
 /// digest alone, while the same offset with no pin still follows the moved sketch.
 #[test]
 fn pinned_sketch_under_face_offset_is_not_read_through_its_live_component() {
-    use solidcraft_sketch::{LinkKind, LinkSource, SketchPlacement};
+    use gensolid_sketch::{LinkKind, LinkSource, SketchPlacement};
 
     let mut doc = Document::new("offset of a pinned foreign sketch");
     let housing = doc.add_component(Some("Housing"), 0).unwrap();
@@ -8996,7 +8996,7 @@ fn eval_key_distinguishes_threads_components_and_body_names() {
         pitch: 1.25,
         internal: true,
         axis_point: Vec3::ZERO,
-        axis: solidcraft_geom::UnitVec3::Z,
+        axis: gensolid_geom::UnitVec3::Z,
         start: 0.0,
         end: 10.0,
         series: crate::thread_forms::default_series(),
@@ -9151,7 +9151,7 @@ fn join_pattern_copies_matches_exact_union_volume() {
 /// and `Cut` produce deterministic body names, ordering, and exact geometry across repeated runs.
 #[test]
 fn parallel_pattern_mirror_fillet_scale_move_and_cut_are_deterministic() {
-    let eval_snapshot = |doc: &Document| -> Vec<(String, usize, f64, solidcraft_geom::Aabb3)> {
+    let eval_snapshot = |doc: &Document| -> Vec<(String, usize, f64, gensolid_geom::Aabb3)> {
         let mut model = Model::new();
         model.evaluate(doc);
         assert!(model.results.iter().all(|r| r.error.is_none()), "{:?}", model.results.iter().find(|r| r.error.is_some()));
@@ -9791,9 +9791,9 @@ fn capture_position_lazy_step_joints_match_cold_and_reduce_solves() {
     let p1 = sk.add_point(Vec2::new(10.0, 0.0), None).unwrap();
     sk.add_line_pts(p0, p1, None).unwrap();
     sk.add_link(
-        solidcraft_sketch::LinkKind::Project,
-        solidcraft_sketch::LinkSource::ConstructionPlane { feature: plane_a },
-        &[solidcraft_sketch::LinkGeom::Line(Vec2::new(30.0, -5.0), Vec2::new(30.0, 5.0))],
+        gensolid_sketch::LinkKind::Project,
+        gensolid_sketch::LinkSource::ConstructionPlane { feature: plane_a },
+        &[gensolid_sketch::LinkGeom::Line(Vec2::new(30.0, -5.0), Vec2::new(30.0, 5.0))],
     )
     .unwrap();
     let sk_id = doc.add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch: sk }, Some("SkB")).unwrap();
@@ -10177,9 +10177,9 @@ fn capture_position_revolute_joint_on_built_faces_matches_eager_solve() {
     let p1 = sk.add_point(Vec2::new(10.0, 0.0), None).unwrap();
     sk.add_line_pts(p0, p1, None).unwrap();
     sk.add_link(
-        solidcraft_sketch::LinkKind::Project,
-        solidcraft_sketch::LinkSource::ConstructionPlane { feature: plane_a },
-        &[solidcraft_sketch::LinkGeom::Line(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0))],
+        gensolid_sketch::LinkKind::Project,
+        gensolid_sketch::LinkSource::ConstructionPlane { feature: plane_a },
+        &[gensolid_sketch::LinkGeom::Line(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0))],
     )
     .unwrap();
     let sk_id = doc.add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch: sk }, Some("SkRevB")).unwrap();
@@ -10239,9 +10239,9 @@ fn capture_position_resolves_sketch_point_joint_when_sketch_appears() {
     sk_flush.add_line_pts(fp0, fp1, None).unwrap();
     sk_flush
         .add_link(
-            solidcraft_sketch::LinkKind::Project,
-            solidcraft_sketch::LinkSource::ConstructionPlane { feature: plane_a },
-            &[solidcraft_sketch::LinkGeom::Line(Vec2::new(5.0, -5.0), Vec2::new(5.0, 5.0))],
+            gensolid_sketch::LinkKind::Project,
+            gensolid_sketch::LinkSource::ConstructionPlane { feature: plane_a },
+            &[gensolid_sketch::LinkGeom::Line(Vec2::new(5.0, -5.0), Vec2::new(5.0, 5.0))],
         )
         .unwrap();
     let flush_id = doc.add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XY".into() }, sketch: sk_flush }, Some("SkFlush")).unwrap();
@@ -12535,7 +12535,7 @@ fn combined_mirror_thread_dedup_preserves_distinct_markings() {
     let mut variants = vec![seed.clone(); 7];
     variants[0].body = "Other".into();
     variants[1].axis_point.x += 0.01;
-    variants[2].axis = solidcraft_geom::UnitVec3::new(Vec3::X).unwrap();
+    variants[2].axis = gensolid_geom::UnitVec3::new(Vec3::X).unwrap();
     variants[3].start += 0.01;
     variants[4].end += 0.01;
     variants[5].hand = crate::thread_forms::ThreadHand::Left;
@@ -12582,11 +12582,11 @@ fn a_hole_direction_never_skips_a_body_the_kernel_cant_answer_for() {
     let got = super::hole_body_normals(Err(refused()), || Ok(vec![(4, 0.0)]), |f| Ok((f == 4).then_some(up)), p, tol).unwrap();
     assert_eq!(got, Some(vec![up]), "a body without an exact box is still asked for its faces");
     // A box that rules the point out skips the body without asking.
-    let far = solidcraft_geom::Aabb3 { min: Vec3::new(10.0, 10.0, 10.0), max: Vec3::new(11.0, 11.0, 11.0) };
+    let far = gensolid_geom::Aabb3 { min: Vec3::new(10.0, 10.0, 10.0), max: Vec3::new(11.0, 11.0, 11.0) };
     let got = super::hole_body_normals(Ok(far), || Err(refused()), |_| Err(refused()), p, tol).unwrap();
     assert_eq!(got, None, "a box away from the point needs no face query");
     // A box that holds the point, and the kernel refuses the faces: an error, not a skip.
-    let near = solidcraft_geom::Aabb3 { min: Vec3::ZERO, max: Vec3::new(5.0, 5.0, 5.0) };
+    let near = gensolid_geom::Aabb3 { min: Vec3::ZERO, max: Vec3::new(5.0, 5.0, 5.0) };
     assert!(super::hole_body_normals(Ok(near), || Err(refused()), |_| Ok(Some(up)), p, tol).is_err(), "refused faces fail the hole");
     assert!(super::hole_body_normals(Err(refused()), || Err(refused()), |_| Ok(Some(up)), p, tol).is_err(), "no box and refused faces fail the hole");
     // A face found whose normal the kernel refuses: an error too.
@@ -13202,14 +13202,14 @@ fn through_all_extrude_with_explicit_targets_reuses_cache_when_unrelated_body_ch
             )
             .unwrap();
         doc.feature_mut(block).unwrap().body_names = vec!["Block".into()];
-        let mut sk = solidcraft_sketch::Sketch::new();
+        let mut sk = gensolid_sketch::Sketch::new();
         // Plane::XZ has x = +X, y = -Z, normal = +Y, so y in [-15, -5] maps to z in [5, 15].
         let p0 = sk.add_point(Vec2::new(5.0, -15.0), None).unwrap();
         let p1 = sk.add_point(Vec2::new(11.0, -15.0), None).unwrap();
         let p2 = sk.add_point(Vec2::new(11.0, -5.0), None).unwrap();
         let p3 = sk.add_point(Vec2::new(5.0, -5.0), None).unwrap();
         for (a, b) in [(p0, p1), (p1, p2), (p2, p3), (p3, p0)] {
-            sk.add_curve(solidcraft_sketch::CurveKind::Line { a, b }, None).unwrap();
+            sk.add_curve(gensolid_sketch::CurveKind::Line { a, b }, None).unwrap();
         }
         let sketch = doc.add_feature(FeatureKind::Sketch { plane: PlaneRef::Origin { name: "XZ".into() }, sketch: sk }, Some("Sk")).unwrap();
         let extent: Extent = serde_json::from_value(serde_json::json!({
@@ -13334,7 +13334,7 @@ fn plate_run_through(operation: Operation, y: [f64; 2]) -> Document {
     let mut sk = Sketch::new();
     let p = [(10.0, y[0]), (20.0, y[0]), (20.0, y[1]), (10.0, y[1])].map(|(x, y)| sk.add_point(Vec2::new(x, y), None).unwrap());
     for (a, b) in [(p[0], p[1]), (p[1], p[2]), (p[2], p[3]), (p[3], p[0])] {
-        sk.add_curve(solidcraft_sketch::CurveKind::Line { a, b }, None).unwrap();
+        sk.add_curve(gensolid_sketch::CurveKind::Line { a, b }, None).unwrap();
     }
     let plane = PlaneRef::Offset { base: Box::new(PlaneRef::Origin { name: "XY".into() }), distance: "-2 mm".into() };
     let sketch = doc.add_feature(FeatureKind::Sketch { plane, sketch: sk }, Some("Sk")).unwrap();
@@ -13708,7 +13708,7 @@ fn inserting_a_part_reads_only_its_own_file() {
 /// frame (#24011).
 #[test]
 fn sketch_on_face_and_edge_projection_do_not_scan_prior_states_or_move_unrelated_bodies() {
-    use solidcraft_sketch::{LinkKind, LinkSource};
+    use gensolid_sketch::{LinkKind, LinkSource};
 
     let mut doc = Document::new("sketch and project cost");
     // Place Base in its own component at a non-identity transform so selective framing must
@@ -14908,7 +14908,7 @@ mod chain_order_tests {
     use super::*;
     use crate::eval::chain_order as eval_chain_order;
     use cad_geom::det::DetMath;
-    use solidcraft_sketch::CurveKind;
+    use gensolid_sketch::CurveKind;
 
     /// Verbatim pre-optimization [`SolvedSketch::chain_order`] for bit-identical parity and A+B benchmarking.
     fn naive_solved_sketch_chain_order(ss: &SolvedSketch, ids: &[String]) -> Result<Vec<String>> {
@@ -14995,7 +14995,7 @@ mod chain_order_tests {
                 batch.add_curve(CurveKind::Line { a, b }, Some(id)).unwrap();
             }
         }
-        let report = solidcraft_sketch::solve(&mut sketch);
+        let report = gensolid_sketch::solve(&mut sketch);
         SolvedSketch {
             feature: 1,
             name: "ChainSketch".into(),
@@ -15027,7 +15027,7 @@ mod chain_order_tests {
                 ids.push(id);
             }
         }
-        let report = solidcraft_sketch::solve(&mut sketch);
+        let report = gensolid_sketch::solve(&mut sketch);
         let ss = SolvedSketch {
             feature: 1,
             name: "ChainSketch".into(),
@@ -15743,8 +15743,8 @@ mod plan_mesh_once_tests {
     use super::*;
     use crate::display_quality::DisplayQuality;
     use crate::eval::placed_mesh::PlacedMesh;
-    use solidcraft_geom::Mesh;
-    use solidcraft_kernel::Body;
+    use gensolid_geom::Mesh;
+    use gensolid_kernel::Body;
 
     /// [`ModelBody::plan_mesh_at`] before #28219, what its cell was filled with: a placed copy's
     /// definition's plan mesh moved, else this body's plan evaluated.
@@ -15982,7 +15982,7 @@ mod plan_mesh_once_tests {
     /// the reference mesh and the plan, then the whole (both made, then the plan mesh) end to end.
     /// Each side meshes a set of bodies of its own (records not shared, so neither finds the other's
     /// meshes in the kernel's recent meshes), and every pass makes every mesh again.
-    /// `cargo test -p solidcraft-doc --lib eval::cost_tests::plan_mesh_once_tests::bench_plan_mesh_at_normal -- --ignored --nocapture`
+    /// `cargo test -p gensolid-doc --lib eval::cost_tests::plan_mesh_once_tests::bench_plan_mesh_at_normal -- --ignored --nocapture`
     #[test]
     #[ignore = "bench: prints the meshes evaluated and the time taken before and after"]
     fn bench_plan_mesh_at_normal() {
@@ -16363,7 +16363,7 @@ pub(in crate::eval) mod construction_state {
     }
 
     /// Bodies placed by an evaluation of root datums on placed parts, before and after #28144.
-    /// `cargo test -p solidcraft-doc --lib eval::cost_tests::construction_state -- --ignored --nocapture`
+    /// `cargo test -p gensolid-doc --lib eval::cost_tests::construction_state -- --ignored --nocapture`
     #[test]
     #[ignore = "bench: prints the bodies placed before and after"]
     fn bench_root_datums_on_placed_parts() {
@@ -16382,7 +16382,7 @@ pub(in crate::eval) mod construction_state {
 /// out ahead of the timeline.
 mod driven_steps {
     use super::*;
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
 
     type Step = (Vec<(String, u64, i8, i8, i8)>, BTreeMap<String, String>, u64, u64);
 
@@ -16741,7 +16741,7 @@ fn offsets_written(f: impl FnOnce()) -> usize {
 /// the sketches (#28850); a walk writes them once, and each digest keeps its bits.
 #[test]
 fn a_walk_writes_the_body_offsets_once_however_many_sketches_read_placements() {
-    use solidcraft_sketch::{LinkKind, LinkSource};
+    use gensolid_sketch::{LinkKind, LinkSource};
     let design = |sketches: usize| {
         let mut doc = Document::new("offsets");
         let part = doc.add_component(Some("Part"), 0).unwrap();

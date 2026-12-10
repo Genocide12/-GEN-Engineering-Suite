@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
-use texturecraft_engine::core::{Channel, Effect, EffectKind, Fill, Generator, GeneratorKind, Layer, LayerKind, Mask, MaskBackground, Project, TextureSet};
-use texturecraft_render::gpu_composite::CompositeProgram;
+use gentexture_engine::core::{Channel, Effect, EffectKind, Fill, Generator, GeneratorKind, Layer, LayerKind, Mask, MaskBackground, Project, TextureSet};
+use gentexture_render::gpu_composite::CompositeProgram;
 
 /// Prepare two common material descriptions once. This needs no G-buffer, bake or rendered image.
 #[derive(Default)]
@@ -40,7 +40,7 @@ impl ShelfPipelineWarmup {
 fn common_programs() -> Vec<CompositeProgram> {
     const SIDE: u32 = 128;
     let pixels = Default::default();
-    let filter = texturecraft_engine::preview::filter_project("blur", SIDE);
+    let filter = gentexture_engine::preview::filter_project("blur", SIDE);
     let mut generator = Project::new("Generator", "");
     generator.texture_sets.push(TextureSet::new("Preview", 0, SIDE));
     let mut layer = Layer::new(generator.alloc_id(), "Fill", LayerKind::Fill(Fill::default()), &[Channel::BaseColor]);

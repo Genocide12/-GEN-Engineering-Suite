@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use craft_psd::ImageResource;
 use craft_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
-use photocraft_doc::{Color, CountGroup, Document, MeasurementScale, Note};
+use genphoto_doc::{Color, CountGroup, Document, MeasurementScale, Note};
 
 pub const MEASUREMENT_SCALE: u16 = 1074;
 pub const COUNT_INFO: u16 = 1080;
@@ -198,7 +198,7 @@ pub fn anno_unreadable(doc: &Document) -> bool {
 /// Global blocks to write: the raw `Anno` block while it still describes `doc.notes` (or doesn't
 /// parse and no note was added), else a regenerated one in its place (appended when new, dropped
 /// when the last note is deleted).
-pub fn export_blocks(doc: &Document, mut blocks: Vec<photocraft_doc::PsdGlobalBlock>) -> Result<Vec<photocraft_doc::PsdGlobalBlock>, crate::IoError> {
+pub fn export_blocks(doc: &Document, mut blocks: Vec<genphoto_doc::PsdGlobalBlock>) -> Result<Vec<genphoto_doc::PsdGlobalBlock>, crate::IoError> {
     let at = blocks.iter().position(|(_, k, _)| *k == ANNO);
     let raw = at.map(|i| blocks[i].2.clone());
     let entries = raw.as_deref().and_then(|d| parse_entries(d));
@@ -505,7 +505,7 @@ mod tests {
 
     #[test]
     fn export_blocks_keeps_replaces_and_drops() {
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut d = Document::new("n", genphoto_doc::Size::new(10, 10), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         assert!(export_blocks(&d, vec![]).unwrap().is_empty());
         d.notes.push(Note { text: "héllo ✓".into(), author: "me".into(), position: [3.0, 4.0], ..Default::default() });
         let out = export_blocks(&d, vec![]).unwrap();
@@ -522,8 +522,8 @@ mod tests {
     /// Issue #944: an `Anno` block that doesn't parse was taken for "no notes" and dropped on save.
     #[test]
     fn export_blocks_keeps_an_unreadable_block() {
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
-        let bad: Vec<photocraft_doc::PsdGlobalBlock> = vec![(*b"8BIM", ANNO, Arc::new(vec![0, 2, 0, 1, 0, 0, 0, 9]))];
+        let mut d = Document::new("n", genphoto_doc::Size::new(10, 10), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
+        let bad: Vec<genphoto_doc::PsdGlobalBlock> = vec![(*b"8BIM", ANNO, Arc::new(vec![0, 2, 0, 1, 0, 0, 0, 9]))];
         d.metadata.psd_global_blocks = bad.clone();
         assert!(anno_unreadable(&d) && notes_from_blocks(&d).is_empty());
         let out = export_blocks(&d, bad.clone()).unwrap();
@@ -558,7 +558,7 @@ mod tests {
     fn scale_resource_roundtrip_and_keep_rules() {
         let s = MeasurementScale { pixel_length: 150.0, logical_length: 2.0, units: "mm".into() };
         assert_eq!(scale_from_resource(&write_scale_resource(&s)), Some(s.clone()));
-        let mut d = Document::new("n", photocraft_doc::Size::new(10, 10), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut d = Document::new("n", genphoto_doc::Size::new(10, 10), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         assert!(fresh_scale_resource(&d).is_none());
         // An unparseable resource stays while the scale is untouched.
         d.metadata.psd_resources.push((MEASUREMENT_SCALE, String::new(), Arc::new(vec![0, 0, 0, 16, 1])));
@@ -567,7 +567,7 @@ mod tests {
         assert!(!keep_resource(&d, MEASUREMENT_SCALE));
         assert_eq!(scale_from_resource(&fresh_scale_resource(&d).unwrap()), Some(s));
         assert!(keep_resource(&d, COUNT_INFO));
-        d.measurement.count_groups.push(photocraft_doc::CountGroup { points: vec![[1.0, 1.0]], ..Default::default() });
+        d.measurement.count_groups.push(genphoto_doc::CountGroup { points: vec![[1.0, 1.0]], ..Default::default() });
         assert!(!keep_resource(&d, COUNT_INFO));
     }
 }
@@ -578,7 +578,7 @@ mod tiff_scale_tests {
 
     #[test]
     fn merging_tiff_scale_preserves_existing_resources_and_removes_a_stale_scale() {
-        let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = Document::new("Scale", genphoto_doc::Size::new(3, 2), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         let mut other = ImageResource::new(4000, vec![1, 2, 3]);
         other.name = b"Unknown".to_vec();
         let original = craft_psd::tiff::resources_to_bytes(&[other.clone()]).unwrap();
@@ -620,7 +620,7 @@ mod tiff_scale_tests {
                 let original = craft_psd::tiff::resources_to_bytes(&[resource]).unwrap();
                 let mut bytes = original.clone();
                 for _ in 0..3 {
-                    let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+                    let mut doc = Document::new("Scale", genphoto_doc::Size::new(3, 2), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
                     import_scale_resource(&mut doc, tiff_scale_resource(Some(&bytes)));
                     let stored = &doc.metadata.psd_resources[0].1;
                     if name == [0x8e] {
@@ -644,7 +644,7 @@ mod tiff_scale_tests {
 
     #[test]
     fn merging_tiff_scale_refuses_a_damaged_resource_bundle_without_replacing_it() {
-        let mut doc = Document::new("Scale", photocraft_doc::Size::new(3, 2), photocraft_doc::ColorMode::Rgb, photocraft_doc::SampleType::U8);
+        let mut doc = Document::new("Scale", genphoto_doc::Size::new(3, 2), genphoto_doc::ColorMode::Rgb, genphoto_doc::SampleType::U8);
         doc.measurement.scale = MeasurementScale { pixel_length: 100.0, logical_length: 2.0, units: "cm".into() };
         let mut bytes = Some(vec![0xff; 3]);
         assert!(write_tiff_scale(&doc, &mut bytes).is_err());

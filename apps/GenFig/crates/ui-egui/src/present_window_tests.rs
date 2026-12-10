@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 use egui::epaint::ClippedShape;
 use egui::{Event, Key, Pos2, RawInput, Rect, Shape, ViewportEvent, ViewportInfo, pos2};
-use figcraft_doc::proto::PrototypeSettings;
+use genfig_doc::proto::PrototypeSettings;
 use serde_json::{Value, json};
 
 use crate::present_tab_tests::{click, presenting};
@@ -157,7 +157,7 @@ fn settings_of(u: &Ui, k: usize) -> PrototypeSettings {
 }
 
 /// Presents the fixture in a window drawn by [`Second`].
-fn in_window() -> (Ui, Second, figcraft_doc::NodeId, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn in_window() -> (Ui, Second, genfig_doc::NodeId, genfig_doc::NodeId, genfig_doc::NodeId) {
     let (mut u, a, b, card) = setup();
     let second = Second::install(&u);
     u.run("proto.present", json!({"window": true}));

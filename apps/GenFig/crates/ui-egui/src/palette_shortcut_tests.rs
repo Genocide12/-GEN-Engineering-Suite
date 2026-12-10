@@ -5,8 +5,8 @@
 //! default.
 
 use egui::{Key, Modifiers};
-use figcraft_engine::Session;
-use figcraft_engine::keymap::{is_custom, primary};
+use genfig_engine::Session;
+use genfig_engine::keymap::{is_custom, primary};
 
 use crate::layers_drag_tests::Ui;
 use crate::missing_fonts_tests::click_button;

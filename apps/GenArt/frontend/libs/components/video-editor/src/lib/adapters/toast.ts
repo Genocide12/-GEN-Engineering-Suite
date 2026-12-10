@@ -2,7 +2,7 @@
 // changes (storage errors, render failures, "couldn't enqueue export")
 // through this adapter so the host can route them into whatever toast
 // system it already uses. OpenCut uses sonner directly; we go through
-// this adapter so Artcraft can route into @storyteller/ui-toaster
+// this adapter so GenArt can route into @storyteller/ui-toaster
 // (or wrap, ignore, or log them differently).
 //
 // Levels match the typical toast library API. The `description` slot

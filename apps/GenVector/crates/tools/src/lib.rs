@@ -1,4 +1,4 @@
-//! VectorCraft tools: pointer events in → commands and overlays out.
+//! GenVector tools: pointer events in → commands and overlays out.
 //!
 //! Tools never mutate the document directly. They emit [`Action`]s that the engine executes:
 //! `Begin` snapshots the document, each `Preview` re-applies one command on top of that snapshot
@@ -59,8 +59,8 @@ pub mod xform;
 use craft_geom::{BezPath, Point, Rect, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Document, NodeId, Selection, Unit};
+use genvector_color::Paint;
+use genvector_doc::{Document, NodeId, Selection, Unit};
 
 pub use catalog::{TOOL_GROUPS, ToolInfo, tool_info};
 
@@ -449,7 +449,7 @@ pub(crate) fn json_ids(ids: &[NodeId]) -> Value {
 pub(crate) mod testutil {
     use super::*;
     use craft_geom::shapes;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
 
     pub fn doc_with_rect() -> (Document, NodeId) {
         let mut d = Document::new(500.0, 500.0);
@@ -477,7 +477,7 @@ pub(crate) mod testutil {
     /// A live 100 × 100 rectangle at (100, 100)–(200, 200) with no paint: its centre point
     /// (Attributes › Show Center) is at (150, 150), and a press in the middle of it hits no art.
     pub fn doc_with_live_rect() -> (Document, NodeId) {
-        use vectorcraft_doc::{LiveShape, NodeKind};
+        use genvector_doc::{LiveShape, NodeKind};
         let shape = LiveShape::Rectangle {
             w: 100.0,
             h: 100.0,
@@ -500,7 +500,7 @@ pub(crate) mod testutil {
     /// its vertices are at (200, 140) and (200 ± 51.96, 230), so its bounding box's centre is
     /// (200, 185), 15 pt above the point the polygon was drawn about.
     pub fn doc_with_live_triangle() -> (Document, NodeId) {
-        use vectorcraft_doc::{LiveShape, NodeKind};
+        use genvector_doc::{LiveShape, NodeKind};
         let shape = LiveShape::Polygon {
             radius: 60.0,
             sides: 3,
@@ -527,19 +527,19 @@ pub(crate) mod testutil {
         let l = d.layers[0].id;
         let (g, clip, art) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
         let mut path = Node::path(clip, shapes::rectangle(Rect::new(400.0, 400.0, 500.0, 500.0)), Default::default());
-        if let vectorcraft_doc::NodeKind::Path { clipping, .. } = &mut path.kind {
+        if let genvector_doc::NodeKind::Path { clipping, .. } = &mut path.kind {
             *clipping = true;
         }
         let picture = Node::path(art, shapes::rectangle(Rect::new(350.0, 350.0, 550.0, 550.0)), Appearance::default_art());
         let group =
-            Node::new(g, vectorcraft_doc::NodeKind::Group { children: vec![std::sync::Arc::new(path), std::sync::Arc::new(picture)], clip: true });
+            Node::new(g, genvector_doc::NodeKind::Group { children: vec![std::sync::Arc::new(path), std::sync::Arc::new(picture)], clip: true });
         d.insert(Some(l), 1, group).unwrap();
         (d, g, clip, art)
     }
 
     /// A document with the rectangle of [`doc_with_rect`] and a clip group whose clipping path,
     /// (400, 400)–(500, 500), has a live effect that moves the region it clips to 100 pt right
-    /// (registered with [`vectorcraft_doc::hit::set_clip_region`]), over art at (420, 420)–(480, 480),
+    /// (registered with [`genvector_doc::hit::set_clip_region`]), over art at (420, 420)–(480, 480),
     /// inside the clipping path's own shape and outside the moved region: the document, the clip
     /// group and the art.
     pub fn doc_with_moved_clip_region() -> (Document, NodeId, NodeId) {
@@ -549,20 +549,20 @@ pub(crate) mod testutil {
             if !moves {
                 return None;
             }
-            Some(vectorcraft_doc::hit::clip_regions(clip).into_iter().next().map(|(mut bp, rule)| {
+            Some(genvector_doc::hit::clip_regions(clip).into_iter().next().map(|(mut bp, rule)| {
                 bp.apply_affine(craft_geom::Affine::translate((100.0, 0.0)));
                 (bp, rule)
             }))
         }
-        vectorcraft_doc::hit::set_clip_region(moved);
+        genvector_doc::hit::set_clip_region(moved);
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
         let (g, clip, art) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
         let mut path = Node::path(clip, shapes::rectangle(Rect::new(400.0, 400.0, 500.0, 500.0)), Default::default());
-        path.appearance.effects.push(vectorcraft_doc::Effect { id: "test.move".into(), params: serde_json::json!({}), visible: true });
+        path.appearance.effects.push(genvector_doc::Effect { id: "test.move".into(), params: serde_json::json!({}), visible: true });
         let picture = Node::path(art, shapes::rectangle(Rect::new(420.0, 420.0, 480.0, 480.0)), Appearance::default_art());
         let group =
-            Node::new(g, vectorcraft_doc::NodeKind::Group { children: vec![std::sync::Arc::new(path), std::sync::Arc::new(picture)], clip: true });
+            Node::new(g, genvector_doc::NodeKind::Group { children: vec![std::sync::Arc::new(path), std::sync::Arc::new(picture)], clip: true });
         d.insert(Some(l), 1, group).unwrap();
         (d, g, art)
     }
@@ -573,7 +573,7 @@ pub(crate) mod testutil {
         let l = d.add_layer(Some("Masked"));
         let clip = d.alloc_id();
         let mut path = Node::path(clip, shapes::rectangle(mask), Default::default());
-        if let vectorcraft_doc::NodeKind::Path { clipping, .. } = &mut path.kind {
+        if let genvector_doc::NodeKind::Path { clipping, .. } = &mut path.kind {
             *clipping = true;
         }
         d.insert(Some(l), 0, path).unwrap();
@@ -588,9 +588,9 @@ pub(crate) mod testutil {
     pub fn doc_with_type_on_a_layer_masks_edge() -> (Document, NodeId, Point) {
         let (mut d, _) = doc_with_rect();
         let id = d.alloc_id();
-        let mut t = vectorcraft_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", Default::default());
-        t.kind = vectorcraft_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
-        add_masked_layer(&mut d, Rect::new(250.0, 250.0, 360.0, 400.0), Node::new(id, vectorcraft_doc::NodeKind::Text(Box::new(t))));
+        let mut t = genvector_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", Default::default());
+        t.kind = genvector_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
+        add_masked_layer(&mut d, Rect::new(250.0, 250.0, 360.0, 400.0), Node::new(id, genvector_doc::NodeKind::Text(Box::new(t))));
         (d, id, Point::new(358.5, 320.0))
     }
 
@@ -599,9 +599,9 @@ pub(crate) mod testutil {
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
         let id = d.alloc_id();
-        let mut t = vectorcraft_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", Default::default());
-        t.kind = vectorcraft_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
-        d.insert(Some(l), 1, Node::new(id, vectorcraft_doc::NodeKind::Text(Box::new(t)))).unwrap();
+        let mut t = genvector_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", Default::default());
+        t.kind = genvector_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
+        d.insert(Some(l), 1, Node::new(id, genvector_doc::NodeKind::Text(Box::new(t)))).unwrap();
         (d, id)
     }
 
@@ -610,13 +610,13 @@ pub(crate) mod testutil {
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
         let id = d.alloc_id();
-        let mut t = vectorcraft_doc::TextObject::point(Point::ZERO, "Path type", Default::default());
+        let mut t = genvector_doc::TextObject::point(Point::ZERO, "Path type", Default::default());
         let path = craft_geom::PathData::from_bezpath(&craft_geom::BezPath::from_vec(vec![
             craft_geom::PathEl::MoveTo(Point::new(100.0, 300.0)),
             craft_geom::PathEl::LineTo(Point::new(400.0, 300.0)),
         ]));
-        t.kind = vectorcraft_doc::TextKind::OnPath { path, start: 0.2, end: None };
-        d.insert(Some(l), 1, Node::new(id, vectorcraft_doc::NodeKind::Text(Box::new(t)))).unwrap();
+        t.kind = genvector_doc::TextKind::OnPath { path, start: 0.2, end: None };
+        d.insert(Some(l), 1, Node::new(id, genvector_doc::NodeKind::Text(Box::new(t)))).unwrap();
         (d, id)
     }
 
@@ -631,10 +631,10 @@ pub(crate) mod testutil {
         let a = Node::path(d.alloc_id(), square(0.0), Appearance::default_art());
         let b = Node::path(d.alloc_id(), square(50.0), Appearance::default_art());
         let mut sources = Node::group(d.alloc_id(), vec![Arc::new(a), Arc::new(b)]);
-        sources.name = Some(vectorcraft_doc::shaper::SOURCES.into());
+        sources.name = Some(genvector_doc::shaper::SOURCES.into());
         sources.opacity = 0.0;
         let mut face = Node::path(d.alloc_id(), square(0.0), Appearance::default_art());
-        face.name = Some(format!("{}0", vectorcraft_doc::shaper::FILL_PREFIX));
+        face.name = Some(format!("{}0", genvector_doc::shaper::FILL_PREFIX));
         let (sources_id, face_id) = (sources.id, face.id);
         let mut group = Node::group(d.alloc_id(), vec![Arc::new(sources), Arc::new(face)]);
         group.extras_mut().shaper = Some(Box::default());
@@ -762,9 +762,9 @@ pub(crate) mod testutil {
     /// Catalogs the installed fonts, then also holds back the font changes other tests make without
     /// [`changing_layout_inputs`] (a system font loaded for a character no loaded font covers, a
     /// rescan) until it is dropped.
-    pub fn steady_layout_inputs() -> (std::sync::RwLockReadGuard<'static, ()>, vectorcraft_text::test_fonts::SteadyFonts) {
+    pub fn steady_layout_inputs() -> (std::sync::RwLockReadGuard<'static, ()>, genvector_text::test_fonts::SteadyFonts) {
         let inputs = LAYOUT_INPUTS.read().unwrap_or_else(|e| e.into_inner());
-        (inputs, vectorcraft_text::test_fonts::steady_fonts(vectorcraft_text::FontDb::global()))
+        (inputs, genvector_text::test_fonts::steady_fonts(genvector_text::FontDb::global()))
     }
 
     pub fn changing_layout_inputs() -> std::sync::RwLockWriteGuard<'static, ()> {

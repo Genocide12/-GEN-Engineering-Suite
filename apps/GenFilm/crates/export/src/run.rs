@@ -5,7 +5,7 @@ use super::{
     Arc, ExportError, Exporter, FrameRate, IntoParallelIterator, ItemId, Ordering, ParallelIterator, PoisonError, Progress, Project, Report, Result,
     SourceProvider, Step, Tick, TimeRange, Write, aac_out, audio_out, mp3_out, pcm, pipeline, stepped,
 };
-use filmcraft_project::marked_end;
+use genfilm_project::marked_end;
 
 /// The range to export (settings → In/Out → whole sequence).
 pub fn export_range(project: &Project, seq: ItemId, settings: &ExportSettings) -> Result<TimeRange> {
@@ -62,7 +62,7 @@ fn capped_pool(max_threads: u32) -> Option<rayon::ThreadPool> {
     if cap == 0 || cap >= rayon::current_num_threads() || cfg!(target_arch = "wasm32") {
         return None;
     }
-    rayon::ThreadPoolBuilder::new().num_threads(cap).thread_name(|i| format!("filmcraft-export-{i}")).build().ok()
+    rayon::ThreadPoolBuilder::new().num_threads(cap).thread_name(|i| format!("genfilm-export-{i}")).build().ok()
 }
 
 /// Run `f`, a background job's exports, on the background pool: one thread per core, shared by
@@ -102,7 +102,7 @@ fn background_pool(threads: usize) -> Option<rayon::ThreadPool> {
     }
     rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
-        .thread_name(|i| format!("filmcraft-export-{i}"))
+        .thread_name(|i| format!("genfilm-export-{i}"))
         .start_handler(|_| super::registry::background_thread_start())
         .build()
         .ok()

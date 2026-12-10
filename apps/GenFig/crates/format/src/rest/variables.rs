@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::color::PaintKind;
-use figcraft_doc::{
+use genfig_doc::color::PaintKind;
+use genfig_doc::{
     ALL_SCOPES, CODE_PLATFORMS, Collection, Mode, Node, NodeKind, Variable, VariableType, VariableValue, Variables, normalize_scopes,
 };
 use serde_json::{Map, Value, json};
@@ -408,7 +408,7 @@ impl Ctx<'_> {
     /// The colour bindings of a vector region's own paints (`paints`, the paint list it was read
     /// from), named as a layer's (`fills/<i>/color`, `fills/<i>/stops/<j>/color`). As for a layer,
     /// indices only count when every paint came across.
-    pub(super) fn region_bindings(&mut self, region: &mut figcraft_doc::Region, paints: &[Value]) {
+    pub(super) fn region_bindings(&mut self, region: &mut genfig_doc::Region, paints: &[Value]) {
         let Some(ours) = region.fills.as_ref().filter(|f| f.len() == paints.len()) else { return };
         let mut found: Vec<(String, &str)> = Vec::new();
         for (i, (p, our)) in paints.iter().zip(ours).enumerate() {

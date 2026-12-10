@@ -5,10 +5,10 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 use craft_geom::{Affine, BezPath, Rect, Shape, Vec2};
-use vectorcraft_color::gradient::GradientGeom;
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{AppearanceItem, FillLayer, PatternDef, StrokeLayer, TileType};
+use genvector_color::gradient::GradientGeom;
+use genvector_color::swatch::REGISTRATION;
+use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{AppearanceItem, FillLayer, PatternDef, StrokeLayer, TileType};
 
 use super::{MAX_NEST, Writer, Xy};
 use crate::ai_ops::{self, average, unit};
@@ -249,7 +249,7 @@ pub(in crate::ai_editing) fn free_gradient_name(next: &mut u64, mut taken: impl 
 
 /// Is `stop` linked to a global process color of `doc` (one [`Writer::stop_color`] writes as its
 /// color, [`STOP_LINKS`])?
-fn links_global_process(doc: &vectorcraft_doc::Document, stop: &GradientStop) -> bool {
+fn links_global_process(doc: &genvector_doc::Document, stop: &GradientStop) -> bool {
     stop.swatch
         .as_deref()
         .filter(|n| *n != REGISTRATION)
@@ -379,7 +379,7 @@ impl Writer<'_> {
     /// of one that repeats or reflects repeated over the box the stroke paints, miter spikes
     /// included ([`StrokeLayer::bounds_on`]). A gradient along or across a stroke is its average
     /// color (the stroke is written as its outline).
-    pub(super) fn items(&mut self, n: &vectorcraft_doc::Node, bp: &BezPath) -> Vec<AppearanceItem> {
+    pub(super) fn items(&mut self, n: &genvector_doc::Node, bp: &BezPath) -> Vec<AppearanceItem> {
         let bounds = bp.bounding_box();
         super::visible_items(n)
             .into_iter()
@@ -797,7 +797,7 @@ impl Writer<'_> {
     /// `0 0 0 0 Bh`, `2 (name) 0 0 0 1 1 0 0 1 0 0 1 Bg`, `0 BB`; a pattern's
     /// `(name) 0 0 1 1 0 0 0 0 0 [1 0 0 1 0 0] p`. False for other paint, and for paint that can't
     /// be written.
-    pub(super) fn swatch_paint(&mut self, s: &mut String, sw: &vectorcraft_color::swatch::Swatch) -> bool {
+    pub(super) fn swatch_paint(&mut self, s: &mut String, sw: &genvector_color::swatch::Swatch) -> bool {
         // A swatch has no placement: one that repeats or reflects holds its stops repeated along
         // its vector, and one mixed by the Perceptual method or around the hue wheel the stops on
         // its curve.

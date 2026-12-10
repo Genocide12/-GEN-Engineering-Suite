@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::flare::{DEFAULT_SEED, FlareSpec, json_close, part_node, parts};
-use vectorcraft_doc::{Document, Node, NodeId};
+use genvector_doc::flare::{DEFAULT_SEED, FlareSpec, json_close, part_node, parts};
+use genvector_doc::{Document, Node, NodeId};
 
 use super::{EngineError, Result, Session, bad, check_numbers, f64_or, f64_req, given_objects, number_or};
 

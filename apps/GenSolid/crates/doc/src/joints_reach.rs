@@ -3,13 +3,13 @@
 //! limits, motion links followed, and the closed loops those values are in kept closed.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, TAU};
 
 use cad_values::Vec3;
-use solidcraft_sketch::linalg;
+use gensolid_sketch::linalg;
 
 use super::{
     Assembly, Held, JointKind, MAX_CLOSING, MAX_LOOP_VALUES, MAX_LOOP_WORK, MAX_LOOPS, Solution, Tree, Values, apply_links, bounded_step, build,

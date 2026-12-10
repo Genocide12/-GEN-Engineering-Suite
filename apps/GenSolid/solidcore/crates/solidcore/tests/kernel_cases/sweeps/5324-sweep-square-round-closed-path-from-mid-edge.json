@@ -1322,7 +1322,7 @@
     "method": "the section is centred on the path, so each mitre adds and removes equal wedges: V = 4*4*200 = 3200. The ring's outer box is the path's grown by 2: x -32..32, y -22..22, z -2..2",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5324"
+      "tangency-labs/gensolid#5324"
     ],
     "volume_mm3": 3200.0,
     "what": "a 4x4 square, standing on the middle of the bottom edge of a closed 60x40 rectangle path, swept round the whole path (drawn from a corner): truck's solid was 59% too small and offset, with no error"
@@ -1358,7 +1358,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5324"
+    "tangency-labs/gensolid#5324"
   ],
   "traced_ops": [
     "sweep",

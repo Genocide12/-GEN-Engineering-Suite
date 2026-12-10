@@ -2,15 +2,15 @@
 //! pickers; the engine's `fileio` decodes, encodes and saves every format.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::SavedView;
-use vectorcraft_doc::cancel;
-use vectorcraft_engine::EngineError;
-use vectorcraft_engine::cmd::fileio::progress::{self, Progress};
-use vectorcraft_engine::cmd::fileio::{self, Format, SAVE_FORMATS, SaveMode, SavePlan, TEMPLATE_FORMATS};
+use genvector_doc::SavedView;
+use genvector_doc::cancel;
+use genvector_engine::EngineError;
+use genvector_engine::cmd::fileio::progress::{self, Progress};
+use genvector_engine::cmd::fileio::{self, Format, SAVE_FORMATS, SaveMode, SavePlan, TEMPLATE_FORMATS};
 
 use crate::background::{self, Writer};
 use crate::dialogs::svg_options;
-use crate::{Services, VectorcraftApp, dialogs};
+use crate::{Services, GenVectorApp, dialogs};
 
 pub(crate) mod export;
 mod open;
@@ -53,17 +53,17 @@ mod tests {
     use std::rc::Rc;
 
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     use super::*;
     use crate::Services;
     use crate::tests::picks::{open_dialogs, poll, scripted};
-    use vectorcraft_doc::NodeKind;
+    use genvector_doc::NodeKind;
 
     type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
     /// An app whose writer records what it is given.
-    fn app() -> (VectorcraftApp, Written) {
+    fn app() -> (GenVectorApp, Written) {
         let written = Written::default();
         let w = written.clone();
         let services = Services {
@@ -77,12 +77,12 @@ mod tests {
     }
 
     /// An app with `services` and a window context, where its dialogs open.
-    fn windowed(services: Services) -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+    fn windowed(services: Services) -> GenVectorApp {
+        crate::testing::windowed(GenVectorApp::new(Session::new(), services))
     }
 
     /// The message dialog open on the host, closed as its Close button closes it: its message and detail.
-    fn told(app: &mut VectorcraftApp) -> Option<(String, String)> {
+    fn told(app: &mut GenVectorApp) -> Option<(String, String)> {
         let m = dialogs::confirm::open_message(app)?;
         let ctx = app.ui_ctx.clone()?;
         let id = open_dialogs(app).into_iter().rfind(|d| d.key.as_deref() == Some(dialogs::confirm::MESSAGE))?.id;
@@ -111,7 +111,7 @@ mod tests {
     /// and an open without notes leaves the message and the notes an earlier open left.
     #[test]
     fn an_open_names_the_note_of_what_was_left_out_first() {
-        use vectorcraft_testkit::ai;
+        use genvector_testkit::ai;
         let (mut app, _) = app();
         let damaged = b"%AI12_CompressedData not zlib";
         let notes = notes_of;
@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn an_open_with_modified_links_keeps_link_notice_and_import_notes_reachable() {
         let (mut app, _) = app();
-        let pdf = vectorcraft_testkit::ai::pdf(b"%AI12_CompressedData not zlib", "0 g 150 20 100 60 re f");
+        let pdf = genvector_testkit::ai::pdf(b"%AI12_CompressedData not zlib", "0 g 150 20 100 60 re f");
         let r = open_bytes(&mut app, "damaged.pdf", &pdf, None).unwrap();
         let [page, layers] = &notes_of(&r)[..] else { panic!("two notes: {r}") };
         app.session.prefs.update_links = "manually".into();
@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn new_from_template_preserves_open_warnings() {
         let (mut app, _) = app();
-        let pdf = vectorcraft_testkit::ai::pdf(b"%AI12_CompressedData not zlib", "0 g 150 20 100 60 re f");
+        let pdf = genvector_testkit::ai::pdf(b"%AI12_CompressedData not zlib", "0 g 150 20 100 60 re f");
         app.services.read = Some(Box::new(move |_: &str| Ok(pdf.clone())));
         let r = new_from_template(&mut app, Some("/templates/damaged.pdf".into())).unwrap();
         let [page, layers] = &notes_of(&r)[..] else { panic!("two notes: {r}") };
@@ -188,8 +188,8 @@ mod tests {
         assert!(app.ui.status.contains("with 2 notes"), "{}", app.ui.status);
         assert_eq!(app.ui.status_notes, Some((app.ui.status.clone(), notes)));
 
-        app.run("file.save", json!({"path": "/out/b.vectorcraft"})).unwrap();
-        assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), ("Saved /out/b.vectorcraft", &None));
+        app.run("file.save", json!({"path": "/out/b.genvector"})).unwrap();
+        assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), ("Saved /out/b.genvector", &None));
 
         // A PDF export of a knockout group whose soft masks would draw a brushed stroke, and of type
         // in a font that isn't installed.
@@ -239,14 +239,14 @@ mod tests {
         let mut app = windowed(Services { write: Some(refuse), ..Default::default() });
         app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
-        let unsaved = |app: &VectorcraftApp| {
+        let unsaved = |app: &GenVectorApp| {
             let st = app.session.doc().unwrap();
             (st.is_dirty(), st.path.clone())
         };
         for (command, path, message) in [
-            ("file.save", "/docs/Poster.vectorcraft", "Can't save “Poster.vectorcraft”."),
-            ("file.saveAs", "/docs/Poster.vectorcraft", "Can't save “Poster.vectorcraft”."),
-            ("file.saveCopy", "/docs/Copy.vectorcraft", "Can't save “Copy.vectorcraft”."),
+            ("file.save", "/docs/Poster.genvector", "Can't save “Poster.genvector”."),
+            ("file.saveAs", "/docs/Poster.genvector", "Can't save “Poster.genvector”."),
+            ("file.saveCopy", "/docs/Copy.genvector", "Can't save “Copy.genvector”."),
             ("file.exportAs", "/docs/Poster.png", "Can't export “Poster.png”."),
             ("file.export.pdf", "/docs/Poster.pdf", "Can't save “Poster.pdf”."),
         ] {
@@ -259,14 +259,14 @@ mod tests {
         }
         // An agent waiting on its request gets the error as its reply, and no dialog.
         app.ui.answering_control = true;
-        assert!(app.run("file.save", json!({"path": "/docs/Poster.vectorcraft"})).is_err());
+        assert!(app.run("file.save", json!({"path": "/docs/Poster.genvector"})).is_err());
         app.ui.answering_control = false;
         assert!(open_dialogs(&app).is_empty() && app.told.0.is_empty());
         // Under another dialog (a background save that fails later) the message waits its turn,
         // once, and is drawn when that dialog is closed.
         dialogs::confirm::ask(&mut app, "Delete the swatch?", "", "edit.undo", json!({}));
         for _ in 0..2 {
-            report_write_error(&mut app, false, "/docs/Poster.vectorcraft", "the disk is full");
+            report_write_error(&mut app, false, "/docs/Poster.genvector", "the disk is full");
         }
         assert_eq!((open_dialogs(&app).is_empty(), app.told.0.len()), (false, 1));
         let ctx = app.ui_ctx.clone().expect("a window context");
@@ -276,7 +276,7 @@ mod tests {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::tests::picks::dialogs(&mut app, ui));
             out.textures_delta.clear();
         }
-        assert_eq!(told(&mut app), Some(("Can't save “Poster.vectorcraft”.".to_string(), "the disk is full".to_string())), "the message is shown");
+        assert_eq!(told(&mut app), Some(("Can't save “Poster.genvector”.".to_string(), "the disk is full".to_string())), "the message is shown");
         assert!(app.told.0.is_empty());
     }
 
@@ -291,16 +291,16 @@ mod tests {
         let mut app = windowed(Services { download: Some(download), ..Default::default() });
         app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
-        let unsaved = |app: &VectorcraftApp| {
+        let unsaved = |app: &GenVectorApp| {
             let st = app.session.doc().unwrap();
             (st.is_dirty(), st.path.clone())
         };
-        let e = save(&mut app, SaveMode::Save, &json!({"path": "Poster.vectorcraft"}), false).unwrap_err();
+        let e = save(&mut app, SaveMode::Save, &json!({"path": "Poster.genvector"}), false).unwrap_err();
         assert!(e.contains("the browser refused the download"), "{e}");
         assert_eq!(unsaved(&app), (true, None));
         // Save Changes › Save: not saved, so not closed.
         let i = app.session.active_index().unwrap();
-        app.session.doc_mut().unwrap().path = Some("Poster.vectorcraft".into());
+        app.session.doc_mut().unwrap().path = Some("Poster.genvector".into());
         let ctx = app.ui_ctx.clone().expect("a window context");
         crate::unsaved::close(&mut app, i).unwrap();
         let question = open_dialogs(&app).last().map(|d| d.id).expect("Save Changes asks");
@@ -350,7 +350,7 @@ mod tests {
                 v.artboard = artboard;
             }
             let out = app.run("document.serialize", json!({"format": "ai"})).unwrap();
-            let bytes = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+            let bytes = genvector_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
             let l = fileio::load_with("Art.ai", &bytes, &opts).unwrap();
             assert!(l.editing_data && !l.restored, "{:?}", l.warnings);
             assert_eq!(l.doc.opened_artboard.and_then(|id| l.doc.artboards.iter().position(|a| a.id == id)), Some(active), "{artboard}");
@@ -366,7 +366,7 @@ mod tests {
         app.sync_views();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
         let opts = fileio::LoadOptions { native: false, ..Default::default() };
-        let active = |app: &VectorcraftApp| {
+        let active = |app: &GenVectorApp| {
             let bytes = written.borrow_mut().pop().map(|(_, b)| b).unwrap();
             let l = fileio::load_with("Art.ai", &bytes, &opts).unwrap();
             assert!(l.editing_data && !l.restored, "{:?}", l.warnings);
@@ -384,12 +384,12 @@ mod tests {
         }
     }
 
-    fn bytes_of(app: &mut VectorcraftApp, cmd: &str, p: Value) -> Vec<u8> {
+    fn bytes_of(app: &mut GenVectorApp, cmd: &str, p: Value) -> Vec<u8> {
         let v = app.session.execute(cmd, &p).unwrap();
-        vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+        genvector_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
     }
 
-    fn image_size(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> (u32, u32) {
+    fn image_size(app: &GenVectorApp, id: genvector_doc::NodeId) -> (u32, u32) {
         match &app.session.doc().unwrap().doc.node(id).unwrap().kind {
             NodeKind::Image(im) => (im.width, im.height),
             other => panic!("{other:?}"),
@@ -429,13 +429,13 @@ mod tests {
         let (mut app, written) = app();
         app.session.execute("file.new", &json!({"width": 100, "height": 50, "artboards": 2})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 1, "width": 40})).unwrap();
-        app.session.doc_mut().unwrap().path = Some("/tmp/doc.vectorcraft".into());
+        app.session.doc_mut().unwrap().path = Some("/tmp/doc.genvector".into());
         export(&mut app, None, Some("/tmp/b.png".into()), &json!({"artboard": 1, "scale": 2})).unwrap();
-        export(&mut app, None, Some("/tmp/copy.vectorcraft".into()), &Value::Null).unwrap();
+        export(&mut app, None, Some("/tmp/copy.genvector".into()), &Value::Null).unwrap();
         let w = written.borrow();
         assert_eq!(&w[0].1[16..20], 80u32.to_be_bytes(), "artboard 1 (40 pt) at scale 2");
-        assert!(vectorcraft_format::sniff(&w[1].1));
-        assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/tmp/doc.vectorcraft"));
+        assert!(genvector_format::sniff(&w[1].1));
+        assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/tmp/doc.genvector"));
         drop(w);
         assert!(export(&mut app, None, Some("/tmp/x.pmd".into()), &Value::Null).is_err(), "PageMaker can't be written");
     }
@@ -510,7 +510,7 @@ mod tests {
         let (req, _) = craft::automation::control::ControlRequest::new("app.export", json!({"format": "png", "scale": 2}));
         let craft::automation::Reply::Done(r) = crate::control::handle(&mut app, &crate::testing::ui_context(), &req) else { panic!("not done") };
         assert_eq!(r["ok"], true, "{r}");
-        let png = vectorcraft_format::base64_decode(r["result"]["dataBase64"].as_str().unwrap()).unwrap();
+        let png = genvector_format::base64_decode(r["result"]["dataBase64"].as_str().unwrap()).unwrap();
         assert_eq!(&png[16..20], 60u32.to_be_bytes(), "30 pt at scale 2");
         assert!(written.borrow().is_empty(), "no file and no save dialog");
     }

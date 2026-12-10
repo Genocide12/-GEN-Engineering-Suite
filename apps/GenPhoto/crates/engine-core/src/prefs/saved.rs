@@ -15,7 +15,7 @@ use super::{
 };
 use crate::Session;
 
-/// Everything PhotoCraft keeps in its settings file: the preferences at the top level (their
+/// Everything GenPhoto keeps in its settings file: the preferences at the top level (their
 /// sections as `[general]`, `[interface]`, ...), Edit › Color Settings as `colorSettings` and the
 /// preset libraries as `presets`. The type the settings store holds
 /// (`craft::settings::SettingsStore<SavedPrefs>`); [`SavedPrefsExt::saved_prefs`] and
@@ -49,7 +49,7 @@ impl Serialize for SavedPrefs {
 }
 
 impl craft::settings::Settings for SavedPrefs {
-    const APP_ID: &'static str = "photocraft";
+    const APP_ID: &'static str = "genphoto";
     const SCHEMA_VERSION: u32 = 2;
 
     fn migrate(from: u32, doc: &mut craft::settings::DocumentMut) -> Result<(), craft::settings::MigrateError> {
@@ -198,7 +198,7 @@ pub fn store_options(dir: Option<&std::path::Path>) -> craft::settings::OpenOpti
 
 /// The preferences saved in `dir` as the app's settings store loads them, read without opening the store
 /// (`craft::settings::SettingsStore::read`, which writes nothing): the launch reads before the window opens and
-/// `photocraft-cli mcp`. Defaults without a folder.
+/// `genphoto-cli mcp`. Defaults without a folder.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_saved(dir: Option<&std::path::Path>) -> SavedPrefs {
     craft::settings::SettingsStore::read(&store_options(dir)).0
@@ -305,19 +305,19 @@ impl SavedPrefsExt for Session {
         // A number outside 0..MAX reads, but `validate_settings` would then refuse every later
         // Color Settings edit: reset it like an unreadable value.
         let gain = self.color().settings.spot_dot_gain;
-        if !(gain.is_finite() && (0.0..=photocraft_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&gain)) {
+        if !(gain.is_finite() && (0.0..=genphoto_compose::multichannel::MAX_SPOT_DOT_GAIN).contains(&gain)) {
             invalid.push(InvalidPref { keys: vec!["colorSettings".into(), "spotDotGain".into()], value: json!(gain) });
-            self.color_mut().settings.spot_dot_gain = photocraft_compose::multichannel::SPOT_DOT_GAIN;
+            self.color_mut().settings.spot_dot_gain = genphoto_compose::multichannel::SPOT_DOT_GAIN;
         }
         // A field value outside 1.00..3.00 (a hand-edited file) loads as the default, as an
         // unreadable one does; `validate_settings` would refuse every later edit otherwise.
         let gamma = self.color().settings.blend_text_gamma;
-        if !(gamma.is_finite() && (crate::color_cmds::MIN_TEXT_GAMMA..=photocraft_compose::psblend::MAX_TEXT_GAMMA).contains(&gamma)) {
+        if !(gamma.is_finite() && (crate::color_cmds::MIN_TEXT_GAMMA..=genphoto_compose::psblend::MAX_TEXT_GAMMA).contains(&gamma)) {
             invalid.push(InvalidPref { keys: vec!["colorSettings".into(), "blendTextGamma".into()], value: json!(gamma) });
-            self.color_mut().settings.blend_text_gamma = photocraft_compose::psblend::TEXT_GAMMA;
+            self.color_mut().settings.blend_text_gamma = genphoto_compose::psblend::TEXT_GAMMA;
         }
-        photocraft_compose::psblend::set_text_gamma(self.color().settings.text_gamma());
-        photocraft_compose::multichannel::set_spot_dot_gain(self.color().settings.spot_dot_gain);
+        genphoto_compose::psblend::set_text_gamma(self.color().settings.text_gamma());
+        genphoto_compose::multichannel::set_spot_dot_gain(self.color().settings.spot_dot_gain);
         self.prefs.edit(|p| *p = prefs);
         self.load_saved_presets_json(presets);
         self.apply_prefs();

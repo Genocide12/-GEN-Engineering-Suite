@@ -51,55 +51,55 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "SOUNDCRAFT_BUILD_SHA=$sha"
-            echo "SOUNDCRAFT_BUILD_DATE=$date"
-            echo "SOUNDCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "GENSOUND_BUILD_SHA=$sha"
+            echo "GENSOUND_BUILD_DATE=$date"
+            echo "GENSOUND_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the GUI-only Nightly tar
         env:
-          SOUNDCRAFT_BUILD_CHANNEL: nightly-v1
+          GENSOUND_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
         run: bash packaging/linux/nightly.sh --arch x86_64
       - name: Check the archive and the isolated launch protocol
         env:
-          SOUNDCRAFT_BUILD_CHANNEL: nightly-v1
+          GENSOUND_BUILD_CHANNEL: nightly-v1
         run: |
           set -euo pipefail
           tz="$(mktemp -d)"
-          archive="$RUNNER_TEMP/nightly-dist/soundcraft-$SOUNDCRAFT_VERSION-linux-x86_64-nightly.tar.gz"
+          archive="$RUNNER_TEMP/nightly-dist/gensound-$GENSOUND_VERSION-linux-x86_64-nightly.tar.gz"
           mkdir -p "$tz" && tar -xzf "$archive" -C "$tz"
           # Flat, allowlisted members only: the launcher, the GUI it starts, the Nightly icon and
           # the notices.
           members="$(tar -tzf "$archive" | grep -v '/$' | sort | tr '\n' ' ')"
           echo "$members"
-          case "$members" in *soundcraft-cli*|*portable.txt*|*.desktop*) echo 'GUI-only tar contains a CLI, marker or desktop entry' >&2; exit 1;; esac
-          test -x "$tz/soundcraft"
-          test -x "$tz/soundcraft-bin"
+          case "$members" in *gensound-cli*|*portable.txt*|*.desktop*) echo 'GUI-only tar contains a CLI, marker or desktop entry' >&2; exit 1;; esac
+          test -x "$tz/gensound"
+          test -x "$tz/gensound-bin"
           # The entry point is the launcher; the GUI beside it is what a launch starts with the
           # profile, so an unpacked tar is isolated too.
-          head -n 1 "$tz/soundcraft" | grep -qx '#!/bin/sh' || { echo 'soundcraft is not the launcher' >&2; exit 1; }
-          test -f "$tz/soundcraft-nightly.png"
+          head -n 1 "$tz/gensound" | grep -qx '#!/bin/sh' || { echo 'gensound is not the launcher' >&2; exit 1; }
+          test -f "$tz/gensound-nightly.png"
           # The version query, plain and in the Launcher's form, with an empty environment (a shell
           # script needs PATH for dirname/readlink even when everything else is cleared).
           path=/usr/local/bin:/usr/bin:/bin
           home="$(mktemp -d)"; profile="$(mktemp -d)"; xdg="$(mktemp -d)"
-          plain="$(env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" XDG_DATA_HOME="$xdg/d" XDG_CACHE_HOME="$xdg/k" XDG_STATE_HOME="$xdg/s" "$tz/soundcraft" --version)"
-          test "$plain" = "SoundCraft $SOUNDCRAFT_VERSION (nightly-v1)" || { echo "plain query: $plain" >&2; exit 1; }
-          launcher="$(env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" "$tz/soundcraft" --launch-profile nightly-v1 --profile-root "$profile" --version)"
-          test "$launcher" = "SoundCraft $SOUNDCRAFT_VERSION (nightly-v1)" || { echo "launcher query: $launcher" >&2; exit 1; }
+          plain="$(env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" XDG_DATA_HOME="$xdg/d" XDG_CACHE_HOME="$xdg/k" XDG_STATE_HOME="$xdg/s" "$tz/gensound" --version)"
+          test "$plain" = "GenSound $GENSOUND_VERSION (nightly-v1)" || { echo "plain query: $plain" >&2; exit 1; }
+          launcher="$(env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" "$tz/gensound" --launch-profile nightly-v1 --profile-root "$profile" --version)"
+          test "$launcher" = "GenSound $GENSOUND_VERSION (nightly-v1)" || { echo "launcher query: $launcher" >&2; exit 1; }
           # A native package refuses a Flatpak instance with exit status 2 (the same status whether or
           # not a display exists), and no stable folder is created.
           status=0
-          env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" FLATPAK_ID=ai.storyteller.soundcraft "$tz/soundcraft" --launch-profile nightly-v1 --profile-root "$(mktemp -d)/p" -- >/dev/null 2>&1 || status=$?
+          env -i PATH="$path" HOME="$home" XDG_CONFIG_HOME="$xdg/c" FLATPAK_ID=ai.storyteller.gensound "$tz/gensound" --launch-profile nightly-v1 --profile-root "$(mktemp -d)/p" -- >/dev/null 2>&1 || status=$?
           test "$status" -eq 2 || { echo "a Flatpak instance must be refused with exit status 2, got $status" >&2; exit 1; }
           # Look where the configured XDG folders actually point, not at $xdg/config and $xdg/data.
-          for dir in "$xdg/c" "$xdg/d" "$xdg/k" "$xdg/s"; do test ! -e "$dir/soundcraft" || { echo "stable folder created: $dir/soundcraft" >&2; exit 1; }; done
+          for dir in "$xdg/c" "$xdg/d" "$xdg/k" "$xdg/s"; do test ! -e "$dir/gensound" || { echo "stable folder created: $dir/gensound" >&2; exit 1; }; done
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: soundcraft-nightly-linux-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/soundcraft-${{ env.SOUNDCRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
+          name: gensound-nightly-linux-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/gensound-${{ env.GENSOUND_VERSION }}-linux-x86_64-nightly.tar.gz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -137,16 +137,16 @@ jobs:
           $sha = (git rev-parse HEAD).Trim()
           $date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
           $version = "$base-nightly.$($date.Replace('-','')).$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT.g$($sha.Substring(0,12))"
-          "SOUNDCRAFT_BUILD_SHA=$sha" >> $env:GITHUB_ENV
-          "SOUNDCRAFT_BUILD_DATE=$date" >> $env:GITHUB_ENV
-          "SOUNDCRAFT_VERSION=$version" >> $env:GITHUB_ENV
+          "GENSOUND_BUILD_SHA=$sha" >> $env:GITHUB_ENV
+          "GENSOUND_BUILD_DATE=$date" >> $env:GITHUB_ENV
+          "GENSOUND_VERSION=$version" >> $env:GITHUB_ENV
       - name: Refuse signing material in the build environment
         shell: pwsh
         run: ./packaging/windows/sign.ps1 -CheckBuildEnvironment
       - name: Build the GUI-only Nightly intermediate
         shell: pwsh
         env:
-          SOUNDCRAFT_BUILD_CHANNEL: nightly-v1
+          GENSOUND_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
         run: ./packaging/windows/package.ps1 -Arch x64 -Nightly -BuildOnly
@@ -154,28 +154,28 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:RUNNER_TEMP 'nightly-targets/x86_64-pc-windows-msvc/release/soundcraft.exe'
+          $exe = Join-Path $env:RUNNER_TEMP 'nightly-targets/x86_64-pc-windows-msvc/release/gensound.exe'
           $bytes = [IO.File]::ReadAllBytes($exe)
           $pe = [BitConverter]::ToInt32($bytes, 0x3C)
           if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) { throw 'not an x86_64 executable' }
           if ([BitConverter]::ToUInt16($bytes, $pe + 0x5C) -ne 2) { throw 'not a Windows GUI subsystem executable' }
           $info = (Get-Item -LiteralPath $exe).VersionInfo
-          if ($info.ProductName -ne 'SoundCraft Nightly') { throw "ProductName: $($info.ProductName)" }
-          if ($info.ProductVersion -cne $env:SOUNDCRAFT_VERSION) { throw "ProductVersion: $($info.ProductVersion)" }
+          if ($info.ProductName -ne 'GenSound Nightly') { throw "ProductName: $($info.ProductName)" }
+          if ($info.ProductVersion -cne $env:GENSOUND_VERSION) { throw "ProductVersion: $($info.ProductVersion)" }
           $version = (& $exe --version | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or $version -cne "SoundCraft $env:SOUNDCRAFT_VERSION (nightly-v1)") { throw "version query: $version" }
+          if ($LASTEXITCODE -ne 0 -or $version -cne "GenSound $env:GENSOUND_VERSION (nightly-v1)") { throw "version query: $version" }
           $profile = Join-Path $env:RUNNER_TEMP 'nightly-profile'
           New-Item -ItemType Directory -Force -Path $profile | Out-Null
           $launcher = (& $exe --launch-profile nightly-v1 --profile-root $profile --version | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or $launcher -cne "SoundCraft $env:SOUNDCRAFT_VERSION (nightly-v1)") { throw "launcher query: $launcher" }
+          if ($LASTEXITCODE -ne 0 -or $launcher -cne "GenSound $env:GENSOUND_VERSION (nightly-v1)") { throw "launcher query: $launcher" }
           # A Nightly build without its profile is refused before any window (exit status 2). The
           # refusal dialog would need a desktop, so that path is covered by the Rust unit tests.
-          $zip = Join-Path $env:RUNNER_TEMP "nightly-dist/soundcraft-$env:SOUNDCRAFT_VERSION-windows-x86_64-nightly.unsigned.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "nightly-dist/gensound-$env:GENSOUND_VERSION-windows-x86_64-nightly.unsigned.zip"
           $archive = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
             $names = @($archive.Entries | ForEach-Object { $_.FullName })
-            if ('soundcraft.exe' -notin $names) { throw 'no soundcraft.exe in the archive' }
-            foreach ($forbidden in @('soundcraft-cli.exe', 'portable.txt', '.desktop')) {
+            if ('gensound.exe' -notin $names) { throw 'no gensound.exe in the archive' }
+            foreach ($forbidden in @('gensound-cli.exe', 'portable.txt', '.desktop')) {
               if (@($names | Where-Object { $_ -like "*$forbidden*" }).Count -ne 0) { throw "archive holds $forbidden" }
             }
           } finally { $archive.Dispose() }
@@ -187,8 +187,8 @@ jobs:
       - name: Keep the unsigned intermediate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: soundcraft-nightly-windows-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/soundcraft-${{ env.SOUNDCRAFT_VERSION }}-windows-x86_64-nightly.unsigned.zip
+          name: gensound-nightly-windows-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/gensound-${{ env.GENSOUND_VERSION }}-windows-x86_64-nightly.unsigned.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -229,23 +229,23 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "SOUNDCRAFT_BUILD_SHA=$sha"
-            echo "SOUNDCRAFT_BUILD_DATE=$date"
-            echo "SOUNDCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "GENSOUND_BUILD_SHA=$sha"
+            echo "GENSOUND_BUILD_DATE=$date"
+            echo "GENSOUND_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly bundle
         env:
-          SOUNDCRAFT_BUILD_CHANNEL: nightly-v1
+          GENSOUND_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
         run: bash packaging/macos/nightly.sh --arch aarch64
       - name: Check the archive and the bundle's version
-        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/soundcraft-$SOUNDCRAFT_VERSION-macos-aarch64-nightly.zip"
+        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/gensound-$GENSOUND_VERSION-macos-aarch64-nightly.zip"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: soundcraft-nightly-macos-aarch64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/soundcraft-${{ env.SOUNDCRAFT_VERSION }}-macos-aarch64-nightly.zip
+          name: gensound-nightly-macos-aarch64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/gensound-${{ env.GENSOUND_VERSION }}-macos-aarch64-nightly.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

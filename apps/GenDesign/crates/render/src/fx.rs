@@ -24,14 +24,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use designcraft_doc::{Asset, AssetId, DocSettings, Document, InkManager, Item, ItemId, Layer, StrokeStyleDef};
-use designcraft_geom::{Affine, BezPath, PathEl, Point, Rect, Shape, Vec2};
+use gendesign_doc::{Asset, AssetId, DocSettings, Document, InkManager, Item, ItemId, Layer, StrokeStyleDef};
+use gendesign_geom::{Affine, BezPath, PathEl, Point, Rect, Shape, Vec2};
 use vello_common::filter_effects::{EdgeMode, Filter, FilterPrimitive};
 use vello_cpu::peniko::{self, BlendMode, Compose, Mix};
 use vello_cpu::{Pixmap, RenderContext, kurbo};
 
 use crate::{Frame, RenderOptions, Renderer, color_of};
-use designcraft_compose::{ComposedStory, FrameText, ShownOn};
+use gendesign_compose::{ComposedStory, FrameText, ShownOn};
 
 /// Shadow offset (spread units) for an InDesign angle (degrees, light direction) and distance.
 pub(crate) fn offset(angle: f64, distance: f64) -> Vec2 {
@@ -233,7 +233,7 @@ pub(crate) struct Caster<'a> {
 /// shadow and glow of text share it.
 pub(crate) fn text_margin(it: &Item, r: Rect) -> f64 {
     match it.content {
-        designcraft_doc::Content::Text(_) => 36.0 + 0.25 * r.width().max(r.height()),
+        gendesign_doc::Content::Text(_) => 36.0 + 0.25 * r.width().max(r.height()),
         _ => 0.0,
     }
 }
@@ -389,7 +389,7 @@ impl Renderer {
         let fade = fading.then_some(it);
         // An image's edge is where it is opaque, not the frame: inner shadows, glows and bevels
         // follow what is painted when the frame holds a graphic.
-        let painted = matches!(it.content, designcraft_doc::Content::Graphic(_)).then_some((it, page));
+        let painted = matches!(it.content, gendesign_doc::Content::Graphic(_)).then_some((it, page));
         // Inner shadow, clipped to the shape.
         if e.inner_shadow.on
             && let Some(c) = doc.resolve_color(&e.inner_shadow.color, 1.0)
@@ -419,7 +419,7 @@ impl Renderer {
             let g = &e.inner_glow;
             let (sigma, choke) = split(g.size, g.choke);
             // Precise keeps the glow close to the edge: a tighter blur.
-            let sigma = if g.technique == designcraft_doc::GlowTechnique::Precise { sigma * 0.4 } else { sigma };
+            let sigma = if g.technique == gendesign_doc::GlowTechnique::Precise { sigma * 0.4 } else { sigma };
             let mix = crate::blend_mode(g.mode).mix;
             let paint = color_of(&c, g.opacity.clamp(0.0, 1.0));
             if g.center
@@ -690,9 +690,9 @@ impl Renderer {
             let fo = &e.feather_options;
             let w = bound(e.feather) * (1.0 - fo.choke.clamp(0.0, 100.0) / 100.0).max(0.01);
             let (sigma, join) = match fo.corners {
-                designcraft_doc::FeatherCorners::Diffused => (w / 4.0, kurbo::Join::Round),
-                designcraft_doc::FeatherCorners::Rounded => (w / 3.0, kurbo::Join::Round),
-                designcraft_doc::FeatherCorners::Sharp => (w / 6.0, kurbo::Join::Miter),
+                gendesign_doc::FeatherCorners::Diffused => (w / 4.0, kurbo::Join::Round),
+                gendesign_doc::FeatherCorners::Rounded => (w / 3.0, kurbo::Join::Round),
+                gendesign_doc::FeatherCorners::Sharp => (w / 6.0, kurbo::Join::Miter),
             };
             // Keep what was drawn where the blurred inset silhouette is.
             ctx.set_transform(Affine::IDENTITY);
@@ -958,8 +958,8 @@ struct Kept {
 
 /// What every kept image depends on besides its object.
 struct Deps {
-    colors: designcraft_color::cms::ColorSettings,
-    swatches: Vec<designcraft_color::Swatch>,
+    colors: gendesign_color::cms::ColorSettings,
+    swatches: Vec<gendesign_color::Swatch>,
     settings: DocSettings,
     inks: InkManager,
     stroke_styles: Vec<StrokeStyleDef>,
@@ -971,7 +971,7 @@ struct Deps {
 impl Deps {
     fn of(doc: &Document) -> Self {
         Deps {
-            colors: designcraft_color::cms::active_settings(),
+            colors: gendesign_color::cms::active_settings(),
             swatches: doc.swatches.clone(),
             settings: doc.settings.clone(),
             inks: doc.inks.clone(),
@@ -981,7 +981,7 @@ impl Deps {
         }
     }
     fn same(&self, doc: &Document) -> bool {
-        self.colors == designcraft_color::cms::active_settings()
+        self.colors == gendesign_color::cms::active_settings()
             && self.swatches == doc.swatches
             && self.settings == doc.settings
             && self.inks == doc.inks
@@ -1579,7 +1579,7 @@ mod tests {
     #[test]
     fn directional_feather_fades_at_the_frames_edge_when_the_image_overhangs_it() {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             g.size = (400.0, 400.0);
             g.xf = Affine::translate((-100.0, -100.0));
         }
@@ -1596,7 +1596,7 @@ mod tests {
     #[test]
     fn directional_feather_follows_a_filled_frames_edge() {
         let (d, mut it) = offset_image_frame();
-        it.fill = designcraft_doc::Fill::swatch("C=0 M=100 Y=0 K=0");
+        it.fill = gendesign_doc::Fill::swatch("C=0 M=100 Y=0 K=0");
         let df = &mut it.effects.directional_feather;
         (df.on, df.widths) = (true, [0.0, 0.0, 0.0, 70.0]);
         let lum = render_row(d, it);
@@ -1610,12 +1610,12 @@ mod tests {
     #[test]
     fn directional_feather_fades_at_an_inverted_clips_retained_edge() {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             // The frame's right half (x = 200 to 300) is outside the path, so it is removed.
-            let hole = designcraft_geom::Shape::to_path(&Rect::new(100.0, 0.0, 200.0, 200.0), 0.1);
-            g.clip = Some(std::sync::Arc::new(designcraft_doc::ClippingPath {
+            let hole = gendesign_geom::Shape::to_path(&Rect::new(100.0, 0.0, 200.0, 200.0), 0.1);
+            g.clip = Some(std::sync::Arc::new(gendesign_doc::ClippingPath {
                 invert: true,
-                ..designcraft_doc::ClippingPath::new(designcraft_doc::ClippingKind::PhotoshopPath, designcraft_geom::PathData::from_bezpath(&hole))
+                ..gendesign_doc::ClippingPath::new(gendesign_doc::ClippingKind::PhotoshopPath, gendesign_geom::PathData::from_bezpath(&hole))
             }));
         }
         let df = &mut it.effects.directional_feather;
@@ -1631,7 +1631,7 @@ mod tests {
     #[test]
     fn directional_feather_keeps_a_non_rectangular_inverted_clips_pixels() {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             // A triangle whose box is the frame's right half; on the sampled row (the middle) it
             // removes x = 200 to 250 only, so the image still shows up to the frame's edge at 300.
             let mut hole = BezPath::new();
@@ -1639,9 +1639,9 @@ mod tests {
             hole.line_to((200.0, 0.0));
             hole.line_to((100.0, 200.0));
             hole.close_path();
-            g.clip = Some(std::sync::Arc::new(designcraft_doc::ClippingPath {
+            g.clip = Some(std::sync::Arc::new(gendesign_doc::ClippingPath {
                 invert: true,
-                ..designcraft_doc::ClippingPath::new(designcraft_doc::ClippingKind::PhotoshopPath, designcraft_geom::PathData::from_bezpath(&hole))
+                ..gendesign_doc::ClippingPath::new(gendesign_doc::ClippingKind::PhotoshopPath, gendesign_geom::PathData::from_bezpath(&hole))
             }));
         }
         let df = &mut it.effects.directional_feather;
@@ -1658,7 +1658,7 @@ mod tests {
     #[test]
     fn directional_feather_keeps_pixels_where_two_inverted_clip_rectangles_overlap() {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             // 150..200 x 0..200 and 100..180 x 0..125 in the frame: 10,000 each, 20,000 together,
             // the same as their box, the frame's right half. On the sampled row (the middle) they
             // overlap at 150..180 (250..280 on the page), which shows.
@@ -1670,9 +1670,9 @@ mod tests {
                 hole.line_to((x0, y1));
                 hole.close_path();
             }
-            g.clip = Some(std::sync::Arc::new(designcraft_doc::ClippingPath {
+            g.clip = Some(std::sync::Arc::new(gendesign_doc::ClippingPath {
                 invert: true,
-                ..designcraft_doc::ClippingPath::new(designcraft_doc::ClippingKind::PhotoshopPath, designcraft_geom::PathData::from_bezpath(&hole))
+                ..gendesign_doc::ClippingPath::new(gendesign_doc::ClippingKind::PhotoshopPath, gendesign_geom::PathData::from_bezpath(&hole))
             }));
         }
         let df = &mut it.effects.directional_feather;
@@ -1689,7 +1689,7 @@ mod tests {
     #[test]
     fn directional_feather_keeps_pixels_under_an_inverted_clip_drawn_twice() {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             // The frame's right half's triangle, twice: 2 x 10,000 = the box's 20,000.
             let mut hole = BezPath::new();
             hole.move_to((100.0, 0.0));
@@ -1699,9 +1699,9 @@ mod tests {
                 hole.line_to((100.0, 0.0));
             }
             hole.close_path();
-            g.clip = Some(std::sync::Arc::new(designcraft_doc::ClippingPath {
+            g.clip = Some(std::sync::Arc::new(gendesign_doc::ClippingPath {
                 invert: true,
-                ..designcraft_doc::ClippingPath::new(designcraft_doc::ClippingKind::PhotoshopPath, designcraft_geom::PathData::from_bezpath(&hole))
+                ..gendesign_doc::ClippingPath::new(gendesign_doc::ClippingKind::PhotoshopPath, gendesign_geom::PathData::from_bezpath(&hole))
             }));
         }
         let df = &mut it.effects.directional_feather;
@@ -1744,9 +1744,9 @@ mod tests {
 
     /// A 200 pt frame at (100, 100) holding a 100 × 200 black image at its left edge: the right
     /// half of the frame is empty, in a new document.
-    fn offset_image_frame() -> (designcraft_doc::Document, Item) {
+    fn offset_image_frame() -> (gendesign_doc::Document, Item) {
         let (d, mut it) = image_frame(|_| image::Rgba([0, 0, 0, 255]));
-        if let designcraft_doc::Content::Graphic(g) = &mut it.content {
+        if let gendesign_doc::Content::Graphic(g) = &mut it.content {
             g.size = (100.0, 200.0);
         }
         (d, it)
@@ -1754,39 +1754,39 @@ mod tests {
 
     /// A 200 pt frame at (100, 100) holding a 20 × 20 image with a transparent left half and an
     /// opaque white right half, in a new document.
-    fn half_image_frame() -> (designcraft_doc::Document, Item) {
+    fn half_image_frame() -> (gendesign_doc::Document, Item) {
         image_frame(|x| if x < 10 { image::Rgba([0, 0, 0, 0]) } else { image::Rgba([255, 255, 255, 255]) })
     }
 
     /// A 200 pt frame at (100, 100) holding a 20 × 20 image whose pixels in column x are
     /// `pixel(x)`, in a new document.
-    fn image_frame(pixel: impl Fn(u32) -> image::Rgba<u8>) -> (designcraft_doc::Document, Item) {
-        use designcraft_doc::Document;
-        use designcraft_doc::build::NewDocument;
+    fn image_frame(pixel: impl Fn(u32) -> image::Rgba<u8>) -> (gendesign_doc::Document, Item) {
+        use gendesign_doc::Document;
+        use gendesign_doc::build::NewDocument;
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let img = image::RgbaImage::from_fn(20, 20, |x, _| pixel(x));
         let mut png = Vec::new();
         img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-        let aid = designcraft_doc::AssetId(d.alloc());
+        let aid = gendesign_doc::AssetId(d.alloc());
         d.assets.insert(
             aid,
-            std::sync::Arc::new(designcraft_doc::Asset {
+            std::sync::Arc::new(gendesign_doc::Asset {
                 id: aid,
                 name: "half.png".into(),
                 mime: "image/png".into(),
-                data: designcraft_doc::AssetData::embedded(png),
+                data: gendesign_doc::AssetData::embedded(png),
                 pixels: Some((20, 20)),
                 ..Default::default()
             }),
         );
         let mut it = Item::new(
-            designcraft_doc::ItemId(d.alloc()),
+            gendesign_doc::ItemId(d.alloc()),
             lid,
-            designcraft_doc::Shape::Rectangle,
-            designcraft_geom::shapes::rectangle(Rect::new(100.0, 100.0, 300.0, 300.0)),
+            gendesign_doc::Shape::Rectangle,
+            gendesign_geom::shapes::rectangle(Rect::new(100.0, 100.0, 300.0, 300.0)),
         );
-        it.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+        it.content = gendesign_doc::Content::Graphic(gendesign_doc::Graphic {
             layer_options: None,
             asset: aid,
             size: (200.0, 200.0),
@@ -1802,8 +1802,8 @@ mod tests {
     }
 
     /// The first page with `it` added, rendered at 100%: the sum of R, G and B at x on row 200.
-    fn render_row(mut d: designcraft_doc::Document, it: Item) -> impl Fn(u32) -> u32 {
-        d.insert_item(designcraft_doc::SpreadRef::Doc(0), it, None).unwrap();
+    fn render_row(mut d: gendesign_doc::Document, it: Item) -> impl Fn(u32) -> u32 {
+        d.insert_item(gendesign_doc::SpreadRef::Doc(0), it, None).unwrap();
         let cache = crate::Cache::new();
         let mut r = Renderer::new();
         r.threads = 0;
@@ -1815,30 +1815,30 @@ mod tests {
     }
 
     /// A document with one image frame casting a drop shadow, and the frame's id.
-    fn shadowed_image() -> (designcraft_doc::Document, designcraft_doc::ItemId) {
-        use designcraft_doc::build::NewDocument;
-        use designcraft_doc::{Document, SpreadRef};
+    fn shadowed_image() -> (gendesign_doc::Document, gendesign_doc::ItemId) {
+        use gendesign_doc::build::NewDocument;
+        use gendesign_doc::{Document, SpreadRef};
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let img = image::RgbaImage::from_fn(64, 48, |x, y| image::Rgba([(x * 4) as u8, (y * 5) as u8, 128, 255]));
         let mut png = Vec::new();
         img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-        let aid = designcraft_doc::AssetId(d.alloc());
+        let aid = gendesign_doc::AssetId(d.alloc());
         d.assets.insert(
             aid,
-            Arc::new(designcraft_doc::Asset {
+            Arc::new(gendesign_doc::Asset {
                 id: aid,
                 name: "photo.png".into(),
                 mime: "image/png".into(),
-                data: designcraft_doc::AssetData::embedded(png),
+                data: gendesign_doc::AssetData::embedded(png),
                 pixels: Some((64, 48)),
                 ..Default::default()
             }),
         );
-        let id = designcraft_doc::ItemId(d.alloc());
-        let mut it = Item::new(id, lid, designcraft_doc::Shape::Rectangle, designcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 160.0, 120.0)));
+        let id = gendesign_doc::ItemId(d.alloc());
+        let mut it = Item::new(id, lid, gendesign_doc::Shape::Rectangle, gendesign_geom::shapes::rectangle(Rect::new(0.0, 0.0, 160.0, 120.0)));
         it.xf = Affine::translate((100.0, 100.0));
-        it.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+        it.content = gendesign_doc::Content::Graphic(gendesign_doc::Graphic {
             layer_options: None,
             asset: aid,
             size: (160.0, 120.0),
@@ -1861,7 +1861,7 @@ mod tests {
     /// A new effect setting, zoom, colour or a move by part of a pixel draws it again.
     #[test]
     fn a_moved_shadow_is_drawn_once_and_placed_again() {
-        use designcraft_doc::SpreadRef;
+        use gendesign_doc::SpreadRef;
         let (mut d, id) = shadowed_image();
         let cache = crate::Cache::new();
         let placed = [crate::Placed { spread: SpreadRef::Doc(0), xf: Affine::IDENTITY }];
@@ -1869,8 +1869,8 @@ mod tests {
         let mut kept = Renderer::new();
         kept.threads = 2;
         let render =
-            |r: &mut Renderer, d: &designcraft_doc::Document, size: (u32, u32), view: Affine| r.render(d, &cache, &placed, size, view, &opts);
-        let fresh = |d: &designcraft_doc::Document, size: (u32, u32), view: Affine| {
+            |r: &mut Renderer, d: &gendesign_doc::Document, size: (u32, u32), view: Affine| r.render(d, &cache, &placed, size, view, &opts);
+        let fresh = |d: &gendesign_doc::Document, size: (u32, u32), view: Affine| {
             let mut r = Renderer::new();
             r.threads = 2;
             r.render(d, &crate::Cache::new(), &placed, size, view, &opts)
@@ -1905,7 +1905,7 @@ mod tests {
         d.item_mut(id).unwrap().effects.drop_shadow.size = 20.0;
         close(&render(&mut kept, &d, (500, 450), view), &fresh(&d, (500, 450), view), "a new size");
         assert_eq!(kept.kept.drawn, 4);
-        d.swatches.push(designcraft_color::Swatch::color("Extra", designcraft_color::Color::rgb8(1, 2, 3)));
+        d.swatches.push(gendesign_color::Swatch::color("Extra", gendesign_color::Color::rgb8(1, 2, 3)));
         render(&mut kept, &d, (500, 450), view);
         assert_eq!(kept.kept.drawn, 5, "a swatch change drops kept images");
         // An image changed in place (its only document owner editing it).
@@ -1924,8 +1924,8 @@ mod tests {
     /// drawn with only part of the frame in view, until its text changes.
     #[test]
     fn a_text_frames_spread_shadow_is_kept_until_its_text_changes() {
-        use designcraft_doc::build::NewDocument;
-        use designcraft_doc::{Document, ParaFormat, SpreadRef};
+        use gendesign_doc::build::NewDocument;
+        use gendesign_doc::{Document, ParaFormat, SpreadRef};
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let text = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight";
@@ -1946,7 +1946,7 @@ mod tests {
         };
         // Another test's system font scan finishing composes the story again. It finishes once, so
         // start over when it did.
-        let scanned = || designcraft_fonts::FontDb::global().system_fonts_cataloged();
+        let scanned = || gendesign_fonts::FontDb::global().system_fonts_cataloged();
         let mut kept = loop {
             let before = scanned();
             let mut kept = Renderer::new();
@@ -1969,7 +1969,7 @@ mod tests {
     /// isn't kept, and the render once the image is decoded draws it again.
     #[test]
     fn a_shadow_drawn_while_its_image_decodes_is_not_kept() {
-        use designcraft_doc::SpreadRef;
+        use gendesign_doc::SpreadRef;
         let (d, _) = shadowed_image();
         let cache = crate::Cache::new();
         let placed = [crate::Placed { spread: SpreadRef::Doc(0), xf: Affine::IDENTITY }];
@@ -1993,9 +1993,9 @@ mod tests {
     /// In the CMYK blend space view the ink passes keep an image per plate, placed again on a move.
     #[test]
     fn the_ink_passes_keep_their_shadows() {
-        use designcraft_doc::SpreadRef;
+        use gendesign_doc::SpreadRef;
         let (mut d, id) = shadowed_image();
-        d.settings.blend_space = designcraft_doc::BlendSpace::Cmyk;
+        d.settings.blend_space = gendesign_doc::BlendSpace::Cmyk;
         let cache = crate::Cache::new();
         let placed = [crate::Placed { spread: SpreadRef::Doc(0), xf: Affine::IDENTITY }];
         let opts = crate::RenderOptions { blend_space_view: true, background: Some([255, 255, 255, 255]), ..Default::default() };
@@ -2023,7 +2023,7 @@ mod tests {
     /// device, but turns the shadow's offset: the shadow is drawn again.
     #[test]
     fn a_turned_view_draws_the_shadow_again() {
-        use designcraft_doc::SpreadRef;
+        use gendesign_doc::SpreadRef;
         let (mut d, id) = shadowed_image();
         let cache = crate::Cache::new();
         let placed = [crate::Placed { spread: SpreadRef::Doc(0), xf: Affine::IDENTITY }];
@@ -2052,42 +2052,42 @@ mod tests {
     /// the feather shows what is behind the object, the highlight and shadow leave it as it is.
     #[test]
     fn feathers_fade_the_inner_effects_with_the_object() {
-        use designcraft_doc::build::NewDocument;
-        use designcraft_doc::{Document, Fill, SpreadRef};
+        use gendesign_doc::build::NewDocument;
+        use gendesign_doc::{Document, Fill, SpreadRef};
         let doc = |image: bool, feather: u8, inner: u8| {
             let mut d = Document::new(&NewDocument::default());
             let lid = d.default_layer();
             let mut back = Item::new(
-                designcraft_doc::ItemId(d.alloc()),
+                gendesign_doc::ItemId(d.alloc()),
                 lid,
-                designcraft_doc::Shape::Rectangle,
-                designcraft_geom::shapes::rectangle(Rect::new(50.0, 50.0, 350.0, 350.0)),
+                gendesign_doc::Shape::Rectangle,
+                gendesign_geom::shapes::rectangle(Rect::new(50.0, 50.0, 350.0, 350.0)),
             );
             back.fill = Fill::swatch("C=0 M=100 Y=0 K=0");
             d.insert_item(SpreadRef::Doc(0), back, None).unwrap();
             let mut it = Item::new(
-                designcraft_doc::ItemId(d.alloc()),
+                gendesign_doc::ItemId(d.alloc()),
                 lid,
-                designcraft_doc::Shape::Rectangle,
-                designcraft_geom::shapes::rectangle(Rect::new(100.0, 100.0, 300.0, 300.0)),
+                gendesign_doc::Shape::Rectangle,
+                gendesign_geom::shapes::rectangle(Rect::new(100.0, 100.0, 300.0, 300.0)),
             );
             if image {
                 let img = image::RgbaImage::from_pixel(20, 20, image::Rgba([40, 160, 90, 255]));
                 let mut png = Vec::new();
                 img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-                let aid = designcraft_doc::AssetId(d.alloc());
+                let aid = gendesign_doc::AssetId(d.alloc());
                 d.assets.insert(
                     aid,
-                    std::sync::Arc::new(designcraft_doc::Asset {
+                    std::sync::Arc::new(gendesign_doc::Asset {
                         id: aid,
                         name: "green.png".into(),
                         mime: "image/png".into(),
-                        data: designcraft_doc::AssetData::embedded(png),
+                        data: gendesign_doc::AssetData::embedded(png),
                         pixels: Some((20, 20)),
                         ..Default::default()
                     }),
                 );
-                it.content = designcraft_doc::Content::Graphic(designcraft_doc::Graphic {
+                it.content = gendesign_doc::Content::Graphic(gendesign_doc::Graphic {
                     layer_options: None,
                     asset: aid,
                     size: (200.0, 200.0),
@@ -2169,20 +2169,20 @@ mod tests {
     /// and that reach scales too.
     #[test]
     fn a_scaled_items_hard_glow_is_not_cropped() {
-        use designcraft_doc::build::NewDocument;
-        use designcraft_doc::{Document, SpreadRef};
+        use gendesign_doc::build::NewDocument;
+        use gendesign_doc::{Document, SpreadRef};
         let mut d = Document::new(&NewDocument::default());
         let lid = d.default_layer();
         let mut it = Item::new(
-            designcraft_doc::ItemId(d.alloc()),
+            gendesign_doc::ItemId(d.alloc()),
             lid,
-            designcraft_doc::Shape::Rectangle,
-            designcraft_geom::shapes::rectangle(Rect::new(50.0, 50.0, 90.0, 90.0)),
+            gendesign_doc::Shape::Rectangle,
+            gendesign_geom::shapes::rectangle(Rect::new(50.0, 50.0, 90.0, 90.0)),
         );
         it.xf = Affine::scale(3.0);
-        it.fill = designcraft_doc::Fill::swatch(designcraft_color::swatch::BLACK);
+        it.fill = gendesign_doc::Fill::swatch(gendesign_color::swatch::BLACK);
         let g = &mut it.effects.outer_glow;
-        (g.on, g.color, g.opacity, g.size, g.spread) = (true, designcraft_color::swatch::BLACK.into(), 1.0, 20.0, 100.0);
+        (g.on, g.color, g.opacity, g.size, g.spread) = (true, gendesign_color::swatch::BLACK.into(), 1.0, 20.0, 100.0);
         // max_scale's own cases: a plain scale, a rotation and a shear.
         assert_eq!(max_scale(it.xf), Some(3.0));
         assert!((max_scale(Affine::rotate(0.7)).unwrap() - 1.0).abs() < 1e-12);
@@ -2206,24 +2206,24 @@ mod tests {
     /// transform, so a view (or a repaint patch) that shows only that part still draws it.
     #[test]
     fn a_scaled_items_hard_glow_and_stroke_are_not_culled() {
-        use designcraft_doc::build::NewDocument;
-        use designcraft_doc::{Document, SpreadRef};
+        use gendesign_doc::build::NewDocument;
+        use gendesign_doc::{Document, SpreadRef};
         let square = |glow: bool| {
             let mut d = Document::new(&NewDocument::default());
             let lid = d.default_layer();
             let mut it = Item::new(
-                designcraft_doc::ItemId(d.alloc()),
+                gendesign_doc::ItemId(d.alloc()),
                 lid,
-                designcraft_doc::Shape::Rectangle,
-                designcraft_geom::shapes::rectangle(Rect::new(50.0, 50.0, 90.0, 90.0)),
+                gendesign_doc::Shape::Rectangle,
+                gendesign_geom::shapes::rectangle(Rect::new(50.0, 50.0, 90.0, 90.0)),
             );
             it.xf = Affine::scale(3.0);
-            it.fill = designcraft_doc::Fill::swatch(designcraft_color::swatch::BLACK);
+            it.fill = gendesign_doc::Fill::swatch(gendesign_color::swatch::BLACK);
             if glow {
                 let g = &mut it.effects.outer_glow;
-                (g.on, g.color, g.opacity, g.size, g.spread) = (true, designcraft_color::swatch::BLACK.into(), 1.0, 20.0, 100.0);
+                (g.on, g.color, g.opacity, g.size, g.spread) = (true, gendesign_color::swatch::BLACK.into(), 1.0, 20.0, 100.0);
             } else {
-                (it.stroke.swatch, it.stroke.weight) = (designcraft_color::swatch::BLACK.into(), 20.0);
+                (it.stroke.swatch, it.stroke.weight) = (gendesign_color::swatch::BLACK.into(), 20.0);
             }
             d.insert_item(SpreadRef::Doc(0), it, None).unwrap();
             d

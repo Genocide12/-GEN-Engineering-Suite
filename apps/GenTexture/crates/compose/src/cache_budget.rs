@@ -1,4 +1,4 @@
-//! Settings › Preview options › Local cache budget: the memory TextureCraft's rebuildable caches hold
+//! Settings › Preview options › Local cache budget: the memory GenTexture's rebuildable caches hold
 //!
 //! Every rebuildable cache (whole-map fields, curvature sizes, micro details and anchor heights,
 //! the layers below an edited one per texture set, projector depth views, painted path tiles and

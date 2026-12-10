@@ -1,10 +1,10 @@
 //! UV tiles (UDIM): one atlas of `resolution²` blocks per texture set.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BakedMap, Channel};
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{BakedMap, Channel};
+use gentexture_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 const RES: u32 = 128;
 
@@ -129,7 +129,7 @@ fn projects_round_trip_and_meshes_export_their_own_uvs() {
     std::fs::create_dir_all(&dir).unwrap();
     let glb_reply = execute(&mut s, "file.exportMesh", &json!({ "path": dir.join("plane.glb"), "format": "glb" })).unwrap();
     let glb_bytes = std::fs::read(glb_reply["path"].as_str().unwrap()).unwrap();
-    let back = texturecraft_formats::import_mesh_bytes("plane.glb", &glb_bytes).unwrap();
+    let back = gentexture_formats::import_mesh_bytes("plane.glb", &glb_bytes).unwrap();
     assert_eq!(back.mesh.triangle_count(), s.mesh.triangle_count());
     assert_eq!(back.mesh.materials, s.mesh.materials);
     assert!(back.mesh.uvs.iter().all(|uv| (0.0..=1.0).contains(&uv.x) && (0.0..=1.0).contains(&uv.y)));

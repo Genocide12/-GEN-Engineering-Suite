@@ -4,9 +4,9 @@
 //! the clip and keeps its values.
 
 use egui::{Color32, CornerRadius, Painter, Rect, RichText, Shape, Ui, pos2, vec2};
-use figcraft_doc::anim::motion::{Clip, ClipDirection, ClipKind, ClipMode, ClipStyle};
-use figcraft_doc::{Document, NodeId, StyleKind};
-use figcraft_engine::library;
+use genfig_doc::anim::motion::{Clip, ClipDirection, ClipKind, ClipMode, ClipStyle};
+use genfig_doc::{Document, NodeId, StyleKind};
+use genfig_engine::library;
 use serde_json::json;
 
 use crate::FigApp;
@@ -191,8 +191,8 @@ pub(crate) fn apply(app: &mut FigApp, layer: NodeId, id: u32, styles: &Styles, p
 #[cfg(test)]
 mod tests {
     use super::{Pick, apply, pose, styles};
-    use figcraft_doc::NodeId;
-    use figcraft_doc::anim::motion::{ClipKind, ClipStyle, Ease};
+    use genfig_doc::NodeId;
+    use genfig_doc::anim::motion::{ClipKind, ClipStyle, Ease};
     use serde_json::json;
 
     fn style(kind: ClipKind, delay_ms: u32, duration_ms: u32, easing: Ease) -> ClipStyle {
@@ -229,7 +229,7 @@ mod tests {
     /// another relinks the clip in one undo step.
     #[test]
     fn picking_a_style_applies_it_in_one_undo_step() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = genfig_engine::Session::new();
         let layer = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let cid = s.execute("motion.clip", &json!({"ids": [layer.0], "kind": "Scale"})).unwrap()["clips"][0]["id"].as_u64().unwrap() as u32;
         let value = |kind: &str, ms: u32| json!({"kind": kind, "duration_ms": ms, "delay_ms": 0, "easing": "Linear"});
@@ -282,23 +282,23 @@ mod tests {
     /// it previews the copy's values, which it keeps applying after the library publishes a change.
     #[test]
     fn a_library_style_is_picked_by_keyboard_and_previews_what_applies() {
-        let dir = std::env::temp_dir().join(format!("figcraft-motion-style-library-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("genfig-motion-style-library-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir(&dir).unwrap();
-        let (library, file) = (dir.join("motion.figcraft"), dir.join("site.figcraft"));
+        let (library, file) = (dir.join("motion.genfig"), dir.join("site.genfig"));
         let value = |ms: u32| json!({"kind": "Scale", "duration_ms": ms, "delay_ms": 0, "easing": "Linear"});
-        let mut publisher = figcraft_engine::Session::new();
+        let mut publisher = genfig_engine::Session::new();
         publisher.execute("style.create", &json!({"type": "animation", "name": "Lib pop", "value": value(300)})).unwrap();
         publisher.execute("library.publish", &json!({})).unwrap();
         publisher.execute("file.saveAs", &json!({"path": library})).unwrap();
-        let mut site = figcraft_engine::Session::new();
+        let mut site = genfig_engine::Session::new();
         let layer = NodeId(site.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let cid = site.execute("motion.clip", &json!({"ids": [layer.0], "kind": "Rotation"})).unwrap()["clips"][0]["id"].as_u64().unwrap() as u32;
         site.execute("library.add", &json!({"path": library})).unwrap();
         site.execute("file.saveAs", &json!({"path": file})).unwrap();
 
         let open = |file: &std::path::Path| {
-            let mut s = figcraft_engine::Session::new();
+            let mut s = genfig_engine::Session::new();
             s.execute("file.open", &json!({"path": file})).unwrap();
             s.execute("select.set", &json!({"ids": [layer.0]})).unwrap();
             let mut u = crate::layers_drag_tests::Ui::new(s);
@@ -336,7 +336,7 @@ mod tests {
         let after = clip(&u);
         assert_eq!((after.kind, after.duration_ms), (ClipKind::Scale, 300));
         assert!(
-            after.style.as_deref().is_some_and(|s| figcraft_engine::library::is_remote_style(u.app.session.doc().unwrap(), s)),
+            after.style.as_deref().is_some_and(|s| genfig_engine::library::is_remote_style(u.app.session.doc().unwrap(), s)),
             "linked to the copy"
         );
         assert_eq!(listed(&u).current, Some(lib), "marked as the clip's");

@@ -1,10 +1,10 @@
 //! GPU stylize and distort family effects vs the CPU effects (the oracle): direct on a buffer at full and half
 //! resolution, as adjustment, and composited at 8 and 32 bpc.
 
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::BitDepth;
-use effectcraft_render::RenderOpts;
-use effectcraft_time::Tick;
+use geneffect_keyframe::{Keyframe, Value};
+use geneffect_project::BitDepth;
+use geneffect_render::RenderOpts;
+use geneffect_time::Tick;
 
 use crate::tests::{Scene, allow_llvmpipe_boundary_flips, c, check, compare_at, diff, effect_case, gpu, n, opts, set};
 
@@ -49,9 +49,9 @@ fn posterize_thresholds_strobe_vignette() {
 #[test]
 fn arbitrary_map_signed_fractional_and_near_zero_wraps() {
     let Some(g) = crate::tests::gpu() else { return };
-    let spec = effectcraft_effects::find("ec.color.psarbitrarymap").unwrap();
+    let spec = geneffect_effects::find("ec.color.psarbitrarymap").unwrap();
     for phase in [-1000.0, -20.5, 0.0, 40.0, 1000.0, 255.99999999999997] {
-        let params = effectcraft_effects::Params {
+        let params = geneffect_effects::Params {
             values: [
                 ("map".into(), Value::Str((0..256).map(|n| n.to_string()).collect::<Vec<_>>().join(","))),
                 ("phase".into(), n(phase)),
@@ -60,16 +60,16 @@ fn arbitrary_map_signed_fractional_and_near_zero_wraps() {
             .into(),
         };
         let ctx =
-            || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: [1024.0, 1.0], seed: 7, adjustment: false, env: Default::default() };
-        let mut img = effectcraft_raster::Image::new(1024, 1);
+            || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: [1024.0, 1.0], seed: 7, adjustment: false, env: Default::default() };
+        let mut img = geneffect_raster::Image::new(1024, 1);
         for (i, px) in img.data.iter_mut().enumerate() {
             let v = if i < 512 { i as f32 * 1e-18 } else { (i - 512) as f32 / 511.0 };
             let a = [1.0f32, 0.1, 0.3, 6.0 / 255.0][i % 4];
             *px = [v * a, v * a, v * a, a];
         }
-        let input = effectcraft_effects::Buf { img, offset: [0.0; 2], scale: 1.0 };
+        let input = geneffect_effects::Buf { img, offset: [0.0; 2], scale: 1.0 };
         let cpu = (spec.render)(&ctx(), input.clone());
-        let gpu = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &input, None).unwrap();
+        let gpu = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &input, None).unwrap();
         for (i, (want, got)) in cpu.img.data.iter().zip(&gpu.img.data).enumerate() {
             for c in 0..4 {
                 assert!((want[c] - got[c]).abs() <= 1e-6, "phase {phase}, pixel {i}: CPU {want:?}, GPU {got:?}");
@@ -222,11 +222,11 @@ fn power_pin_negative_expansion_matches_cpu() {
 #[test]
 fn power_pin_projective_pole_is_transparent_on_both_backends() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccpowerpin").unwrap();
+    let spec = geneffect_effects::find("ec.distort.ccpowerpin").unwrap();
     let size = [64.0, 40.0];
     for perspective in [100.0, 90.0, 40.0, 0.0] {
         let mut params =
-            effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+            geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
         // The projective horizon is at y = 10.5: an exact pixel centre at full resolution.
         for (id, value) in [
             ("topLeft", pt(0.0, 2.5)),
@@ -239,14 +239,14 @@ fn power_pin_projective_pole_is_transparent_on_both_backends() {
             params.values.insert(id.to_string(), value);
         }
         for scale in [1.0, 0.5] {
-            let mut buf = effectcraft_effects::Buf {
-                img: effectcraft_raster::Image::filled((size[0] * scale) as u32, (size[1] * scale) as u32, [0.8, 0.2, 0.1, 1.0]),
+            let mut buf = geneffect_effects::Buf {
+                img: geneffect_raster::Image::filled((size[0] * scale) as u32, (size[1] * scale) as u32, [0.8, 0.2, 0.1, 1.0]),
                 offset: [0.0; 2],
                 scale,
             };
             buf.pad(16);
-            let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: true, env: Default::default() };
-            let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU pin kernel");
+            let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: true, env: Default::default() };
+            let out = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU pin kernel");
             let pixel = |x: f64, y: f64| out.img.get((x * scale + out.offset[0]).floor() as i64, (y * scale + out.offset[1]).floor() as i64);
             assert!(pixel(32.0, 4.0)[3] > 0.99, "front-facing quad: perspective {perspective}, scale {scale}");
             if perspective >= 90.0 {
@@ -347,23 +347,23 @@ fn transform_motion_blur() {
 #[test]
 fn posterize_matches_the_cpu_on_every_8bpc_pair() {
     let Some(g) = crate::tests::gpu() else { return };
-    let spec = effectcraft_effects::find("ec.stylize.posterize").unwrap();
+    let spec = geneffect_effects::find("ec.stylize.posterize").unwrap();
     let size = [256.0, 255.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
     for level in [4.0, 9.0] {
         params.values.insert("level".into(), n(level));
-        let mut img = effectcraft_raster::Image::new(256, 255);
+        let mut img = geneffect_raster::Image::new(256, 255);
         for a in 1..=255u32 {
             for x in 0..256u32 {
                 let v = x.min(a) as f32 / 255.0;
                 img.data[((a - 1) * 256 + x) as usize] = [v, v, v, a as f32 / 255.0];
             }
         }
-        let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
-        let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
+        let buf = geneffect_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
+        let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
         let cpu = (spec.render)(&ctx(), buf.clone());
-        let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+        let out = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
         let bad: Vec<(usize, usize)> =
             cpu.img.data.iter().zip(&out.img.data).enumerate().filter(|(_, (c, o))| c != o).map(|(i, _)| ((i % 256).min(i / 256 + 1), i / 256 + 1)).collect();
         assert!(bad.is_empty(), "level {level}: {} (x, a) pairs differ from the CPU, first {:?}", bad.len(), &bad[..bad.len().min(8)]);
@@ -412,7 +412,7 @@ fn layer_motion_tile_output_then_transform() {
 #[test]
 fn power_pin_partial_pole_ordinary_buffer_matches_cpu() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccpowerpin").unwrap();
+    let spec = geneffect_effects::find("ec.distort.ccpowerpin").unwrap();
     let size = [64.0, 40.0];
     let q = [[0.0, 2.5], [64.0, 2.5], [48.0, 6.5], [16.0, 6.5]];
     for (pins, side, expansion) in [
@@ -428,20 +428,20 @@ fn power_pin_partial_pole_ordinary_buffer_matches_cpu() {
         ([[16.0, 2.5], [48.0, 2.5], [64.0, 6.5], [0.0, 6.5]], "expandBottom", -60.0),
     ] {
         let mut params =
-            effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+            geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
         for (id, point) in ["topLeft", "topRight", "bottomRight", "bottomLeft"].into_iter().zip(pins) {
             params.values.insert(id.to_string(), pt(point[0], point[1]));
         }
         params.values.insert(side.to_string(), n(expansion));
         params.values.insert("perspective".to_string(), n(40.0));
         for scale in [1.0, 0.5] {
-            let input = effectcraft_effects::Buf {
-                img: effectcraft_raster::Image::filled((size[0] * scale) as u32, (size[1] * scale) as u32, [0.8, 0.2, 0.1, 1.0]),
+            let input = geneffect_effects::Buf {
+                img: geneffect_raster::Image::filled((size[0] * scale) as u32, (size[1] * scale) as u32, [0.8, 0.2, 0.1, 1.0]),
                 offset: [0.0; 2],
                 scale,
             };
-            let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
-            let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &input, None).expect("GPU pin kernel");
+            let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
+            let out = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &input, None).expect("GPU pin kernel");
             assert!(u64::from(out.img.width) * u64::from(out.img.height) < 20_000);
             let cpu = (spec.render)(&ctx(), input);
             assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale));
@@ -455,7 +455,7 @@ fn power_pin_partial_pole_ordinary_buffer_matches_cpu() {
 #[test]
 fn power_pin_unextended_and_source_boundary_cases_match_cpu() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccpowerpin").unwrap();
+    let spec = geneffect_effects::find("ec.distort.ccpowerpin").unwrap();
     let size = [64.0, 40.0];
     let pivot = 2.0_f64 / 3.0;
     let cases = [
@@ -471,7 +471,7 @@ fn power_pin_unextended_and_source_boundary_cases_match_cpu() {
     ];
     for (top, bottom, perspective, adjustment, y, opaque) in cases {
         let mut params =
-            effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+            geneffect_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), geneffect_effects::default_value(ps, size))).collect() };
         for (id, value) in [
             ("topLeft", pt(0.0, 2.5)),
             ("topRight", pt(64.0, 2.5)),
@@ -483,12 +483,12 @@ fn power_pin_unextended_and_source_boundary_cases_match_cpu() {
         ] {
             params.values.insert(id.to_string(), value);
         }
-        let mut input = effectcraft_effects::Buf { img: effectcraft_raster::Image::filled(64, 40, [0.8, 0.2, 0.1, 1.0]), offset: [0.0; 2], scale: 1.0 };
+        let mut input = geneffect_effects::Buf { img: geneffect_raster::Image::filled(64, 40, [0.8, 0.2, 0.1, 1.0]), offset: [0.0; 2], scale: 1.0 };
         if adjustment {
             input.pad(16);
         }
-        let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment, env: Default::default() };
-        let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &input, None).expect("GPU pin kernel");
+        let ctx = || geneffect_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment, env: Default::default() };
+        let out = geneffect_render::Accelerator::effects(g, &[geneffect_render::FxStep { spec, ctx: ctx() }], &input, None).expect("GPU pin kernel");
         let cpu = (spec.render)(&ctx(), input);
         assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale));
         assert_eq!((out.img.width, out.img.height), (cpu.img.width, cpu.img.height));

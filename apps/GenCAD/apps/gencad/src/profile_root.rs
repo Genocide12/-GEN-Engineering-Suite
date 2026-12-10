@@ -48,7 +48,7 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
         // The MSI's per-machine install folder (`gencad.wxs`).
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(env, key) {
-                roots.push(base.join("ArtCraft").join("GenCAD"));
+                roots.push(base.join("GenArt").join("GenCAD"));
             }
         }
     }
@@ -140,7 +140,7 @@ mod tests {
         assert_eq!(s.folder_only_entries, FOLDER_ONLY_ENTRIES);
 
         #[cfg(target_os = "windows")]
-        assert!(s.extra_forbidden_roots.contains(&PathBuf::from(r"C:\Program Files\ArtCraft\GenCAD")));
+        assert!(s.extra_forbidden_roots.contains(&PathBuf::from(r"C:\Program Files\GenArt\GenCAD")));
         #[cfg(all(unix, not(target_os = "macos")))]
         {
             assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/usr/bin/gencad")));

@@ -1,6 +1,6 @@
-//! Regression test for tangency-labs/solidcore#1945 on SolidCraft's own input: the B-rep SolidCraft
+//! Regression test for tangency-labs/solidcore#1945 on GenSolid's own input: the B-rep GenSolid
 //! hands its fillet session at step 4 of `fillets/1207` (`data/issue_1945_blend_1207_step4.smb`),
-//! with SolidCraft's flag set, rounded r2 along the bar's top front edge and the first round's
+//! with GenSolid's flag set, rounded r2 along the bar's top front edge and the first round's
 //! section curve. Repro, flag set and root cause by tdamsma on #1945: `SmLocalSolveNd::SolveIt`
 //! kept the unscaled point's Jacobian for a clamped-and-scaled step (fixed in the fork's
 //! tangency-labs/smlib@d2757e1, now unconditional under WR-253), so

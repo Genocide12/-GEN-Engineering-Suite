@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
-use solidcraft_kernel as kernel;
+use gensolid_kernel as kernel;
 
 use super::{
     CachedEval, Change, ComponentDigests, Document, EvalCache, EvalKey, EvalValidationGuard, Feature, FeatureKind, FeatureResult, FrameBodies,
@@ -819,7 +819,7 @@ mod tests {
                     pitch: 1.0,
                     internal: true,
                     axis_point: Vec3::new(55.0, 5.0, 0.0),
-                    axis: solidcraft_geom::UnitVec3::new(Vec3::Z).unwrap(),
+                    axis: gensolid_geom::UnitVec3::new(Vec3::Z).unwrap(),
                     start: 0.0,
                     end: 8.0,
                     series: crate::thread_forms::default_series(),
@@ -1038,7 +1038,7 @@ mod tests {
             drilled_block(&mut doc, comp, k as f64 * 40.0, k);
         }
         let bracket = doc.add_component(Some("Bracket"), 0).unwrap();
-        let mut sk = solidcraft_sketch::Sketch::new();
+        let mut sk = gensolid_sketch::Sketch::new();
         let p = [(0.0, -60.0), (40.0, -60.0), (40.0, -30.0), (0.0, -30.0)].map(|(x, y)| sk.add_point(cad_values::Vec2::new(x, y), None).unwrap());
         for k in 0..4 {
             sk.add_line_pts(p[k], p[(k + 1) % 4], None).unwrap();

@@ -4,14 +4,14 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::{TextureCraftApp, docking::Panel, menus};
+use gentexture_engine::Session;
+use gentexture_ui_egui::{GenTextureApp, docking::Panel, menus};
 
-fn app() -> Harness<'static, TextureCraftApp> {
+fn app() -> Harness<'static, GenTextureApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, Session::closed().unwrap()));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, Session::closed().unwrap()));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h
@@ -108,7 +108,7 @@ fn tools_hides_painting_controls_but_keeps_disabled_utilities() {
 
 #[test]
 fn loading_a_mode_layout_preserves_the_other_modes_and_preferences() {
-    use texturecraft_ui_egui::{file_dialogs::Answer, state::Mode};
+    use gentexture_ui_egui::{file_dialogs::Answer, state::Mode};
     let dir = super::temp_dir::TempDir::new("mode-layout-isolation");
     let file = dir.join("rendering.json");
     let mut h = app();

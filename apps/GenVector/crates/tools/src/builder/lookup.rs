@@ -204,7 +204,7 @@ pub fn lp_stroke_paint(edge: &Node) -> Paint {
         .iter()
         .rev()
         .find_map(|i| match i {
-            vectorcraft_doc::appearance::AppearanceItem::Stroke(s) if s.visible && !s.paint.is_none() && s.width > 0.0 && s.opacity > 0.0 => {
+            genvector_doc::appearance::AppearanceItem::Stroke(s) if s.visible && !s.paint.is_none() && s.width > 0.0 && s.opacity > 0.0 => {
                 Some(s.paint.clone())
             }
             _ => None,
@@ -661,7 +661,7 @@ fn shapes_of<'a>(doc: &'a Document, roots: &[NodeId], builder: bool) -> (Vec<po:
 /// `open_filled_as_closed`. Unfilled open paths and straight lines stay open and cut the regions
 /// they cross, and so do filled open paths without `open_filled_as_closed`. A path, face or edge
 /// counts as filled or stroked when any of its fill or stroke rows draws
-/// ([`vectorcraft_doc::Appearance::has_drawn_fill`], [`vectorcraft_doc::Appearance::has_drawn_stroke`]),
+/// ([`genvector_doc::Appearance::has_drawn_fill`], [`genvector_doc::Appearance::has_drawn_stroke`]),
 /// whichever row is on top. A Live Paint group contributes its filled faces as shapes and its
 /// stroked edges as open lines; its unfilled faces, its edges without a stroke, and its faces and
 /// edges whose own opacity is 0 are left out. Locked objects, and objects in a locked group or

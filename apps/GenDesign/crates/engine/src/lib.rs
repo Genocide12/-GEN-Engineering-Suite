@@ -1,4 +1,4 @@
-//! The DesignCraft engine façade.
+//! The GenDesign engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`frame.create`, `text.insert`,
 //! `layout.pages.insert`…) and JSON parameters. The egui UI, the CLI, the control channel and MCP
@@ -29,15 +29,15 @@ mod tooling;
 
 use std::sync::Arc;
 
-use designcraft_compose::Cache;
-use designcraft_doc::{Document, LayerId, Selection, StoryId};
+use gendesign_compose::Cache;
+use gendesign_doc::{Document, LayerId, Selection, StoryId};
 use serde_json::Value;
 
 pub use cmd::params::{check_keys, check_params};
 pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command};
-pub use designcraft_compose as compose;
-pub use designcraft_doc as doc;
-pub use designcraft_tools as tools;
+pub use gendesign_compose as compose;
+pub use gendesign_doc as doc;
+pub use gendesign_tools as tools;
 pub use tooling::{ImeMutation, ImeTextContext, SnapView, UiRequest, ViewInfo, ime_delete_ranges};
 
 #[derive(Debug, thiserror::Error)]
@@ -57,8 +57,8 @@ pub enum EngineError {
     Internal(String, String),
 }
 
-impl From<designcraft_doc::DocError> for EngineError {
-    fn from(e: designcraft_doc::DocError) -> Self {
+impl From<gendesign_doc::DocError> for EngineError {
+    fn from(e: gendesign_doc::DocError) -> Self {
         EngineError::Other(e.to_string())
     }
 }
@@ -135,10 +135,10 @@ pub struct DocState {
     /// Minimum `page_removal_seq` still tracked exactly in [`Self::page_removed_at`] after pruning.
     pub page_removed_floor: u64,
     /// Latest `page_removal_seq` at which each `PageId` was removed by undo/redo.
-    pub page_removed_at: Arc<std::collections::HashMap<designcraft_doc::PageId, u64>>,
+    pub page_removed_at: Arc<std::collections::HashMap<gendesign_doc::PageId, u64>>,
 }
 
-/// A document's font scope ([`designcraft_fonts::FontDb::load_document_fonts`]): its fonts are
+/// A document's font scope ([`gendesign_fonts::FontDb::load_document_fonts`]): its fonts are
 /// found until the document's state (with every copy of it) is gone — closed, reverted, or its
 /// session ended.
 #[derive(Debug)]
@@ -147,7 +147,7 @@ pub struct FontScope(pub u32);
 /// A graphic loaded in the place cursor (`place.load`, File › Place with no frame to fill).
 #[derive(Clone, Copy, Debug)]
 pub struct LoadedGraphic {
-    pub asset: designcraft_doc::AssetId,
+    pub asset: gendesign_doc::AssetId,
     /// Natural size in points: the Image Import Options › Crop to box for a PDF page (the asset's
     /// `pdf_box`).
     pub size: (f64, f64),
@@ -155,7 +155,7 @@ pub struct LoadedGraphic {
 
 impl Drop for FontScope {
     fn drop(&mut self) {
-        designcraft_fonts::FontDb::global().close_scope(self.0);
+        gendesign_fonts::FontDb::global().close_scope(self.0);
     }
 }
 
@@ -250,7 +250,7 @@ impl DocState {
     /// reconciliation runs.
     pub fn record_removed_pages(&mut self, old_doc: &Document) {
         const MAX_PAGE_REMOVED_ENTRIES: usize = 1024;
-        let live: std::collections::HashSet<designcraft_doc::PageId> = self.doc.pages().map(|(_, _, p)| p.id).collect();
+        let live: std::collections::HashSet<gendesign_doc::PageId> = self.doc.pages().map(|(_, _, p)| p.id).collect();
         let removed: Vec<_> = old_doc.pages().filter_map(|(_, _, p)| (!live.contains(&p.id)).then_some(p.id)).collect();
         if !removed.is_empty() {
             self.page_removal_seq = self.page_removal_seq.saturating_add(1);
@@ -350,7 +350,7 @@ pub struct Prefs {
     /// Preferences › File Handling: minutes between document recovery saves.
     pub recovery_minutes: f64,
     /// File › New › Document › Save Document Preset: saved document presets, by name (`title`).
-    pub document_presets: Vec<designcraft_doc::build::NewDocument>,
+    pub document_presets: Vec<gendesign_doc::build::NewDocument>,
     /// File › Export Layouts and Versions › Save Preset: saved export jobs, by name.
     pub export_presets: Vec<cmd::export_batch::ExportPreset>,
     /// Preferences › File Handling › Create Links When Placing Text Files: placed text files are
@@ -373,9 +373,9 @@ pub struct Prefs {
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DefaultUnits {
-    pub horizontal_units: designcraft_geom::Unit,
-    pub vertical_units: designcraft_geom::Unit,
-    pub ruler_origin: designcraft_doc::RulerOrigin,
+    pub horizontal_units: gendesign_geom::Unit,
+    pub vertical_units: gendesign_geom::Unit,
+    pub ruler_origin: gendesign_doc::RulerOrigin,
     /// Cursor Key, in points.
     pub keyboard_increment: f64,
     /// Kerning/Tracking, in 1/1000 em.
@@ -385,10 +385,10 @@ pub struct DefaultUnits {
 impl Default for DefaultUnits {
     /// A new document's own settings.
     fn default() -> Self {
-        let d = designcraft_doc::DocSettings::default();
+        let d = gendesign_doc::DocSettings::default();
         DefaultUnits {
-            horizontal_units: designcraft_geom::Unit::Picas,
-            vertical_units: designcraft_geom::Unit::Picas,
+            horizontal_units: gendesign_geom::Unit::Picas,
+            vertical_units: gendesign_geom::Unit::Picas,
             ruler_origin: d.ruler_origin,
             keyboard_increment: d.keyboard_increment,
             kerning_increment: d.kerning_increment,
@@ -400,7 +400,7 @@ impl DefaultUnits {
     /// Gives a new document these defaults. Unless it was made from a preset (whose units are its
     /// own), its vertical ruler follows the preference while it keeps the default horizontal
     /// units (units picked in New Document set both rulers).
-    pub fn apply(&self, settings: &mut designcraft_doc::DocSettings, preset: bool) {
+    pub fn apply(&self, settings: &mut gendesign_doc::DocSettings, preset: bool) {
         if !preset && settings.horizontal_units == self.horizontal_units {
             settings.vertical_units = self.vertical_units;
         }
@@ -445,9 +445,9 @@ impl Prefs {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SaveFormat {
-    /// DesignCraft's own `.designcraft` package.
+    /// GenDesign's own `.gendesign` package.
     #[default]
-    Designcraft,
+    GenDesign,
     /// InDesign Markup (`.idml`), with the images embedded.
     Idml,
 }
@@ -456,15 +456,15 @@ impl SaveFormat {
     /// The file extension, without its dot.
     pub fn extension(self) -> &'static str {
         match self {
-            SaveFormat::Designcraft => "designcraft",
+            SaveFormat::GenDesign => "gendesign",
             SaveFormat::Idml => "idml",
         }
     }
 
-    /// The format a file at `path` is written in: IDML for a `.idml` name, else DesignCraft's own.
+    /// The format a file at `path` is written in: IDML for a `.idml` name, else GenDesign's own.
     pub fn of_path(path: &str) -> SaveFormat {
         let idml = std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("idml"));
-        if idml { SaveFormat::Idml } else { SaveFormat::Designcraft }
+        if idml { SaveFormat::Idml } else { SaveFormat::GenDesign }
     }
 }
 
@@ -521,7 +521,7 @@ impl Default for Prefs {
             link_text_files: false,
             recent_files: Vec::new(),
             recent_files_max: 20,
-            save_format: SaveFormat::Designcraft,
+            save_format: SaveFormat::GenDesign,
             default_units: DefaultUnits::default(),
         }
     }
@@ -538,12 +538,12 @@ pub struct Session {
     pub(crate) script_steps: usize,
     pub prefs: Prefs,
     pub cache: Arc<Cache>,
-    pub(crate) tool: Box<dyn designcraft_tools::Tool>,
+    pub(crate) tool: Box<dyn gendesign_tools::Tool>,
     /// UID of the active document when the current tool gesture/state was established.
     pub(crate) tool_doc: Option<u64>,
     /// The selection tool a Cmd-held press borrows for one gesture while another tool stays
     /// chosen (#919). Dropped on release.
-    pub(crate) temp_tool: Option<Box<dyn designcraft_tools::Tool>>,
+    pub(crate) temp_tool: Option<Box<dyn gendesign_tools::Tool>>,
     /// The tool's gesture began while another interaction (a dialog's preview) was open, so its
     /// Begin was refused: its previews, commit and cancel are dropped until it ends.
     pub(crate) refused_gesture: bool,
@@ -567,7 +567,7 @@ pub struct Session {
     /// Copied text with its formatting (a frameless story slice), its plain text, and what pasting
     /// it needs from its document: a copy holding only the stories its anchored text frames show
     /// (and theirs) and the graphics the text and those stories place.
-    pub text_clipboard: Option<(Arc<designcraft_doc::Story>, String, Arc<designcraft_doc::Document>)>,
+    pub text_clipboard: Option<(Arc<gendesign_doc::Story>, String, Arc<gendesign_doc::Document>)>,
     /// Requests for the UI (dialogs, view changes) produced by tools/commands.
     pub ui_requests: Vec<UiRequest>,
     /// Graphic loaded in the place cursor.
@@ -578,12 +578,12 @@ pub struct Session {
     /// Transforms applied to the current selection, oldest first (Transform Again / Sequence
     /// Again), with the selection they were applied to and whether the last one came from a
     /// tool interaction (its previews replace each other).
-    pub(crate) transforms: (Vec<(String, Value)>, Vec<designcraft_doc::ItemId>, bool),
+    pub(crate) transforms: (Vec<(String, Value)>, Vec<gendesign_doc::ItemId>, bool),
     /// Drag and drop text editing: the press landed in the selected text.
     pub(crate) text_drag: bool,
     /// The word, line, paragraph or story the last `text.selectAt` selected: a drag that follows a
     /// double, triple or quadruple click extends from it by whole units (#981).
-    pub(crate) text_unit: Option<designcraft_doc::TextSel>,
+    pub(crate) text_unit: Option<gendesign_doc::TextSel>,
     /// Character formatting chosen at a bare caret, for the text typed there next.
     pub(crate) typing_format: Option<cmd::text::TypingFormat>,
     /// The open Object Library (File › New / Open Library).
@@ -626,7 +626,7 @@ impl Session {
             script_steps: 0,
             prefs: Prefs::default(),
             cache: Arc::new(Cache::new()),
-            tool: designcraft_tools::create("selection"),
+            tool: gendesign_tools::create("selection"),
             tool_doc: None,
             temp_tool: None,
             refused_gesture: false,
@@ -1077,10 +1077,10 @@ impl Session {
             while let Some(story) = d.story(sid) {
                 let Some(&last) = story.frames.last() else { break };
                 let Some(page) = d.page_of_item(last) else { break };
-                let cs = designcraft_compose::compose_story(&d, sid, &Default::default());
+                let cs = gendesign_compose::compose_story(&d, sid, &Default::default());
                 let on_page: Vec<_> =
                     d.spreads.iter().flat_map(|sp| sp.items.iter()).map(|i| i.id).filter(|id| d.page_of_item(*id) == Some(page)).collect();
-                let empty = |id: &designcraft_doc::ItemId| story.frames.contains(id) && cs.frame(*id).is_none_or(|ft| ft.range.is_empty());
+                let empty = |id: &gendesign_doc::ItemId| story.frames.contains(id) && cs.frame(*id).is_none_or(|ft| ft.range.is_empty());
                 if page + 1 != d.page_count() || d.page_count() < 2 || !on_page.iter().all(empty) || on_page.len() >= story.frames.len() {
                     break;
                 }
@@ -1162,13 +1162,13 @@ impl Session {
 /// Where the anchored object `a` named before an edit is now: the object of its story with item
 /// `id`, the one nearest its old place when copies share the id (pasted text); `None` when it is
 /// gone.
-fn follow_anchored(doc: &Document, a: designcraft_doc::AnchoredSel, id: designcraft_doc::ItemId) -> Option<designcraft_doc::AnchoredSel> {
+fn follow_anchored(doc: &Document, a: gendesign_doc::AnchoredSel, id: gendesign_doc::ItemId) -> Option<gendesign_doc::AnchoredSel> {
     let objects = &doc.story(a.story)?.objects;
     if objects.get(a.index).is_some_and(|o| o.item.id == id) {
         return Some(a);
     }
     let index = objects.iter().enumerate().filter(|(_, o)| o.item.id == id).map(|(k, _)| k).min_by_key(|k| k.abs_diff(a.index))?;
-    Some(designcraft_doc::AnchoredSel { index, ..a })
+    Some(gendesign_doc::AnchoredSel { index, ..a })
 }
 
 fn push_undo(st: &mut DocState, e: HistoryEntry) -> (Option<HistoryEntry>, Vec<HistoryEntry>) {

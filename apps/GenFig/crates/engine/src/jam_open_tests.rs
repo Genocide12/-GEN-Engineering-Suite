@@ -10,10 +10,10 @@ use crate::Session;
 
 /// A `.jam` holding one page with a rectangle named `Card`, written to a temporary file.
 fn jam_file(tag: &str) -> std::path::PathBuf {
-    let mut doc = figcraft_doc::Document::new("Synthetic board");
+    let mut doc = genfig_doc::Document::new("Synthetic board");
     let page = doc.first_page().unwrap();
-    doc.create(page, figcraft_doc::NodeKind::Rectangle, "Card", 10.0, 10.0, 80.0, 40.0).unwrap();
-    let (fig, _) = figcraft_format::fig::export(&doc, None).unwrap();
+    doc.create(page, genfig_doc::NodeKind::Rectangle, "Card", 10.0, 10.0, 80.0, 40.0).unwrap();
+    let (fig, _) = genfig_format::fig::export(&doc, None).unwrap();
     let mut from = zip::ZipArchive::new(std::io::Cursor::new(fig)).unwrap();
     let mut to = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for i in 0..from.len() {
@@ -27,7 +27,7 @@ fn jam_file(tag: &str) -> std::path::PathBuf {
         to.start_file(member.name().expect("ZIP member name"), zip::write::SimpleFileOptions::default()).unwrap();
         to.write_all(&bytes).unwrap();
     }
-    let path = std::env::temp_dir().join(format!("figcraft-jam-{tag}-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-jam-{tag}-{}.jam", std::process::id()));
     std::fs::write(&path, to.finish().unwrap().into_inner()).unwrap();
     path
 }
@@ -57,13 +57,13 @@ fn a_jam_file_opens_and_imports_like_a_fig() {
 /// What a board object is in a file: its board item, its size, its colour (a sticky's own, a
 /// shape's outline's), its text and text size, for a shape its outline's line colour and weight, and
 /// its corner radii.
-type BoardObject = (figcraft_doc::BoardItem, (f64, f64), Option<[u8; 4]>, String, Option<([u8; 4], f64)>, [f64; 4]);
+type BoardObject = (genfig_doc::BoardItem, (f64, f64), Option<[u8; 4]>, String, Option<([u8; 4], f64)>, [f64; 4]);
 
 /// The board objects on the first page of `s`'s file, in order.
 fn board_objects(s: &Session) -> Vec<BoardObject> {
     let doc = s.doc().unwrap();
     let page = doc.node(doc.pages[0]).unwrap();
-    let colour = |n: &figcraft_doc::Node| n.fills.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8());
+    let colour = |n: &genfig_doc::Node| n.fills.iter().find_map(genfig_doc::color::Paint::solid_color).map(|c| c.to_rgba8());
     page.children
         .iter()
         .filter_map(|c| doc.node(*c))
@@ -72,12 +72,12 @@ fn board_objects(s: &Session) -> Vec<BoardObject> {
             let kids: Vec<_> = n.children.iter().filter_map(|c| doc.node(*c)).collect();
             let text = kids.iter().find_map(|k| k.kind.text()).map(|t| format!("{} at {}", t.characters, t.style.font_size)).unwrap_or_default();
             let (fill, line) = match &mut item {
-                figcraft_doc::BoardItem::Shape { fit, .. } => {
-                    // How a shape last fitted its text is FigCraft's own record, not the file's.
+                genfig_doc::BoardItem::Shape { fit, .. } => {
+                    // How a shape last fitted its text is GenFig's own record, not the file's.
                     *fit = Default::default();
-                    let outline = kids.iter().find(|k| matches!(k.kind, figcraft_doc::NodeKind::Vector { .. })).unwrap();
+                    let outline = kids.iter().find(|k| matches!(k.kind, genfig_doc::NodeKind::Vector { .. })).unwrap();
                     let stroke =
-                        outline.strokes.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| (c.to_rgba8(), outline.stroke.weight));
+                        outline.strokes.iter().find_map(genfig_doc::color::Paint::solid_color).map(|c| (c.to_rgba8(), outline.stroke.weight));
                     (colour(outline), stroke)
                 }
                 _ => (colour(n), None),
@@ -101,7 +101,7 @@ fn a_board_of_stickies_and_shapes_exports_as_a_jam_that_opens_the_same() {
         let size = [16, 40, 24, 16, 24][i];
         s.execute("board.sticky", &json!({"x": i as f64 * 300.0, "y": 0, "color": color, "text": text, "author": author, "fontSize": size})).unwrap();
     }
-    for (i, shape) in figcraft_doc::BoardShape::ALL.iter().enumerate() {
+    for (i, shape) in genfig_doc::BoardShape::ALL.iter().enumerate() {
         let (x, y) = ((i % 6) as f64 * 250.0, 400.0 + (i / 6) as f64 * 250.0);
         let color = ["green", "#FFC2A6", "violet"][i % 3];
         let (w, h) = (120.0 + i as f64 * 3.0, 100.0 + i as f64 * 2.0);
@@ -111,13 +111,13 @@ fn a_board_of_stickies_and_shapes_exports_as_a_jam_that_opens_the_same() {
     let before = board_objects(&s);
     assert_eq!(before.len(), 5 + 30);
     for blank in ["  ", "\n\n"] {
-        let sticky = |o: &&BoardObject| matches!(o.0, figcraft_doc::BoardItem::Sticky { .. });
+        let sticky = |o: &&BoardObject| matches!(o.0, genfig_doc::BoardItem::Sticky { .. });
         let blanks: Vec<_> = before.iter().filter(|o| o.3.starts_with(&format!("{blank} at "))).collect();
         assert!(blanks.iter().any(sticky) && !blanks.iter().all(sticky), "a blank note and label {blank:?}: {before:?}");
     }
-    assert!(before.iter().any(|o| matches!(o.0, figcraft_doc::BoardItem::Sticky { .. }) && o.5[0] > 0.0), "stickies have round corners");
+    assert!(before.iter().any(|o| matches!(o.0, genfig_doc::BoardItem::Sticky { .. }) && o.5[0] > 0.0), "stickies have round corners");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-export-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-jam-export-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     assert_eq!(out["format"], "jam");
     assert_eq!(out["warnings"], json!([]), "stickies and shapes leave nothing out");
@@ -184,7 +184,7 @@ fn hundredths(x: f64) -> f64 {
 /// and places, its line style and path reshaped by hand, its caps, weight, dashes and colour, its
 /// label's text, size and colour, and the page points its line runs through.
 fn connector_report(s: &Session, name: &str) -> String {
-    use figcraft_doc::{BoardItem, ConnectorPath, End};
+    use genfig_doc::{BoardItem, ConnectorPath, End};
     let doc = s.doc().unwrap();
     let n = doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no {name}"));
     let Some(BoardItem::Connector(c)) = &n.board else { panic!("{name} isn't a board connector: {:?}", n.board) };
@@ -197,16 +197,16 @@ fn connector_report(s: &Session, name: &str) -> String {
         ConnectorPath::Bow { x, y } => format!("bow {} {}", hundredths(*x), hundredths(*y)),
         ConnectorPath::Bends { at } => format!("bends {:?}", at.iter().map(|[x, y]| (hundredths(*x), hundredths(*y))).collect::<Vec<_>>()),
     });
-    let colour = |n: &figcraft_doc::Node, strokes: bool| {
+    let colour = |n: &genfig_doc::Node, strokes: bool| {
         let paints = if strokes { &n.strokes } else { &n.fills };
-        paints.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8())
+        paints.iter().find_map(genfig_doc::color::Paint::solid_color).map(|c| c.to_rgba8())
     };
     let label = doc.nodes().find(|l| l.board == Some(BoardItem::Label { connector: n.id })).map(|l| {
         let t = doc.node(l.children[0]).unwrap();
         let data = t.kind.text().unwrap();
         format!("{:?} at {} in {:?} on {:?}", data.characters, data.style.font_size, colour(t, false), colour(l, false))
     });
-    let figcraft_doc::NodeKind::Vector { network } = &n.kind else { panic!("{name} isn't a line") };
+    let genfig_doc::NodeKind::Vector { network } = &n.kind else { panic!("{name} isn't a line") };
     let w = doc.world_transform(n.id);
     let line: Vec<(f64, f64)> = network.vertices.iter().map(|v| w * v.point()).map(|p| (hundredths(p.x), hundredths(p.y))).collect();
     format!(
@@ -224,11 +224,11 @@ fn connector_report(s: &Session, name: &str) -> String {
 }
 
 /// Where the middle of the label of connector `name` is on the page.
-fn label_middle(s: &Session, name: &str) -> figcraft_doc::geom::Point {
+fn label_middle(s: &Session, name: &str) -> genfig_doc::geom::Point {
     let doc = s.doc().unwrap();
     let c = doc.nodes().find(|n| n.name == name).unwrap().id;
-    let l = doc.nodes().find(|l| l.board == Some(figcraft_doc::BoardItem::Label { connector: c })).unwrap();
-    doc.world_transform(l.id) * figcraft_doc::geom::Point::new(l.width / 2.0, l.height / 2.0)
+    let l = doc.nodes().find(|l| l.board == Some(genfig_doc::BoardItem::Label { connector: c })).unwrap();
+    doc.world_transform(l.id) * genfig_doc::geom::Point::new(l.width / 2.0, l.height / 2.0)
 }
 
 /// #147: a board's connectors export as FigJam connector records and open again as native board
@@ -260,7 +260,7 @@ fn connectors_export_as_a_jam_that_opens_attached_and_styled() {
     let before: Vec<String> = names.iter().map(|n| connector_report(&s, n)).collect();
     assert!(before[0].contains("runs") && before[1].contains("bow") && before[2].contains("bends"), "reshaped by hand: {before:#?}");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-connectors-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-jam-connectors-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     assert_eq!(out["warnings"], json!([]), "connectors and their labels leave nothing out");
     let mut opened = Session::new();
@@ -301,7 +301,7 @@ fn an_ink_stroke_is_a_plain_vector_with_a_warning() {
         s.pointer(&crate::PointerEvent::at(k, x, 50.0, 1.0)).unwrap();
     }
     let doc = s.doc().unwrap();
-    let ink = doc.nodes().find(|n| n.board == Some(figcraft_doc::BoardItem::Ink)).map(|n| n.id).expect("a stroke");
+    let ink = doc.nodes().find(|n| n.board == Some(genfig_doc::BoardItem::Ink)).map(|n| n.id).expect("a stroke");
     let warnings = jam_warnings(&mut s);
     let mine = format!("(layer {})", ink.0);
     assert!(warnings.iter().any(|w| w.starts_with("ink stroke") && w.contains(&mine) && w.contains("plain vector")), "{warnings:?}");
@@ -328,7 +328,7 @@ fn a_sticky_or_shape_with_a_layer_of_its_own_stays_a_frame_with_a_warning() {
     }
     assert!(!warnings.iter().any(|w| w.contains(&format!("(layer {})", plain.0))), "an ordinary sticky maps: {warnings:?}");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-extra-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-jam-extra-{}.jam", std::process::id()));
     s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path})).unwrap();
@@ -336,7 +336,7 @@ fn a_sticky_or_shape_with_a_layer_of_its_own_stays_a_frame_with_a_warning() {
     for name in ["Extra in sticky", "Extra in shape"] {
         assert!(doc.nodes().any(|n| n.name == name), "{name} kept");
     }
-    assert!(doc.nodes().any(|n| matches!(n.board, Some(figcraft_doc::BoardItem::Sticky { .. }))), "the ordinary sticky is native");
+    assert!(doc.nodes().any(|n| matches!(n.board, Some(genfig_doc::BoardItem::Sticky { .. }))), "the ordinary sticky is native");
     std::fs::remove_file(path).unwrap();
 }
 
@@ -360,7 +360,7 @@ fn a_sticky_with_a_text_that_isnt_its_author_stays_a_frame() {
         assert!(warnings.iter().any(|w| w.starts_with(&mine) && w.contains("plain frame")), "{owner:?}: {warnings:?}");
     }
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-texts-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-jam-texts-{}.jam", std::process::id()));
     s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path})).unwrap();
@@ -371,7 +371,7 @@ fn a_sticky_with_a_text_that_isnt_its_author_stays_a_frame() {
     }
     assert!(
         !doc.nodes()
-            .any(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Sticky { author }) if author == "Not an author" || author == "Someone else")),
+            .any(|n| matches!(&n.board, Some(genfig_doc::BoardItem::Sticky { author }) if author == "Not an author" || author == "Someone else")),
         "no author made up from a text"
     );
     std::fs::remove_file(path).unwrap();

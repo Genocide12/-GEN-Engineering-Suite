@@ -82,7 +82,7 @@ impl OverviewSnapshot {
             composite_tiles(inputs, &mut composite, &tiles);
             let (block_width, block_height) = set.block_size();
             let block = ((block_width / step).max(1), (block_height / step).max(1));
-            let has_coverage = gbuf.tri.iter().any(|&triangle| triangle != texturecraft_geom::NO_TRI);
+            let has_coverage = gbuf.tri.iter().any(|&triangle| triangle != gentexture_geom::NO_TRI);
             let padding = crate::session::DisplayPadding::new(&self.mesh, set, gbuf, has_coverage, block);
             padding.apply_to_tiles(&mut composite, &tiles);
             let maps = pack_overview(&composite, &self.baked, set.ao_mixing, &channels, &tiles);
@@ -106,7 +106,7 @@ impl OverviewSnapshot {
             })
         });
         let (tri, bary) =
-            positions.map(|i| (source.tri.get(i).copied().unwrap_or(texturecraft_geom::NO_TRI), source.bary.get(i).copied().unwrap_or_default())).unzip();
+            positions.map(|i| (source.tri.get(i).copied().unwrap_or(gentexture_geom::NO_TRI), source.bary.get(i).copied().unwrap_or_default())).unzip();
         let gbuf = Arc::new(UvGBuffer { width, height, tri, bary, overlaps: 0, shared_surfaces: false });
         let scales = set.block_scales().at_reduced_resolution(step);
         let inputs = Inputs {

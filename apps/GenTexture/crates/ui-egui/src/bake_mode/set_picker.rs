@@ -1,18 +1,18 @@
 //! The dialog that picks texture sets: which ones share settings, or which ones a copy goes to
 
 use std::sync::Arc;
-use texturecraft_engine::Session;
+use gentexture_engine::Session;
 
 use egui::{Align2, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use serde_json::{Value, json};
-use texturecraft_engine::bake::settings_patch;
-use texturecraft_engine::core::{BakeSettings, BakeSyncGroup, BakedMap, Project};
+use gentexture_engine::bake::settings_patch;
+use gentexture_engine::core::{BakeSettings, BakeSyncGroup, BakedMap, Project};
 
 use super::common_settings::antialiasing_label;
 use super::set_picker_purpose::SetPickerPurpose;
 use super::set_picker_row::SetPickerRow;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{baked_map_label, tr, trf};
 use crate::property_sheet::PropertySheet;
 use crate::theme::{Tokens, semibold};
@@ -54,7 +54,7 @@ impl SetPicker {
     }
 
     /// Open the picker for `purpose`; a sync picker starts with the sets sharing the group ticked, a copy picker with none
-    pub(super) fn open(app: &TextureCraftApp, opener: &egui::Response, purpose: SetPickerPurpose) {
+    pub(super) fn open(app: &GenTextureApp, opener: &egui::Response, purpose: SetPickerPurpose) {
         let chosen = app
             .session
             .doc
@@ -72,7 +72,7 @@ impl SetPicker {
     }
 
     /// The open picker, if any; OK runs its command
-    pub(super) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+    pub(super) fn show(app: &mut GenTextureApp, ctx: &egui::Context) {
         let Some(mut picker) = ctx.data(|data| data.get_temp::<SetPicker>(Self::id())) else {
             // The opener can receive focus again once the modal layer has left egui's focus order
             if ctx.memory(|memory| memory.top_modal_layer().is_none())
@@ -204,7 +204,7 @@ impl SetPicker {
         });
     }
 
-    fn apply(&self, app: &mut TextureCraftApp, active: usize) {
+    fn apply(&self, app: &mut GenTextureApp, active: usize) {
         let ticked: Vec<usize> = self.chosen.iter().enumerate().filter(|(_, chosen)| **chosen).map(|(index, _)| index).collect();
         match self.purpose {
             SetPickerPurpose::Sync(group) => {
@@ -314,7 +314,7 @@ fn leaf_count(patch: &Value) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::{BakeAntialiasing, BakeResolution, BakeSettings, BakeSyncGroup, BakedMap};
+    use gentexture_engine::core::{BakeAntialiasing, BakeResolution, BakeSettings, BakeSyncGroup, BakedMap};
 
     use super::{SetPicker, SetPickerPurpose, differing_values};
 
@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn the_note_compares_with_the_set_the_sync_will_take_settings_from() {
         let ao = BakeSyncGroup::Map(BakedMap::AmbientOcclusion);
-        let mut project = texturecraft_engine::sample_session(256, 64).unwrap().doc.project;
+        let mut project = gentexture_engine::sample_session(256, 64).unwrap().doc.project;
         let third = project.texture_sets[1].clone();
         project.texture_sets.push(third);
         for (index, set) in project.texture_sets.iter_mut().enumerate() {

@@ -4,8 +4,8 @@
 use super::*;
 use crate::backdrop_tests::{pdf_vs_png, scene};
 use crate::tests::inflated;
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
 
 const FILL: &str = "0.2 0.4 0.8 rg";
 const CHILD: &str = "1 0 0 rg";
@@ -72,7 +72,7 @@ fn a_shader_layer_is_the_renderers_image_with_its_transparency() {
     let r = d.create(p, NodeKind::Rectangle, "R", 0.0, 0.0, 100.0, 100.0).unwrap();
     d.get_mut(r).unwrap().fills = vec![Paint::solid(Color::from_hex("3366CC80").unwrap())];
     let plain = export_pdf(&d, &[r], &PdfOptions::default()).unwrap();
-    d.get_mut(r).unwrap().effects = vec![Effect { kind: EffectKind::Shader(figcraft_doc::Shader::default()), visible: true }];
+    d.get_mut(r).unwrap().effects = vec![Effect { kind: EffectKind::Shader(genfig_doc::Shader::default()), visible: true }];
     let shaded = export_pdf(&d, &[r], &PdfOptions::default()).unwrap();
     assert!(inflated(&plain).contains(FILL), "the plain layer is vector");
     assert!(!inflated(&shaded).contains(FILL), "the shaded layer isn't drawn as vector too");
@@ -81,7 +81,7 @@ fn a_shader_layer_is_the_renderers_image_with_its_transparency() {
     assert!(String::from_utf8_lossy(&shaded).contains("/SMask"), "the image keeps the layer's transparency");
     // The same pattern written as code is the same PDF; code that can't be drawn leaves it vector.
     let code = |source: &str| {
-        let s = figcraft_doc::Shader { pattern: figcraft_doc::ShaderPattern::Code, source: source.into(), ..figcraft_doc::Shader::default() };
+        let s = genfig_doc::Shader { pattern: genfig_doc::ShaderPattern::Code, source: source.into(), ..genfig_doc::Shader::default() };
         vec![Effect { kind: EffectKind::Shader(s), visible: true }]
     };
     d.get_mut(r).unwrap().effects = code("0.5 + 0.5 * sin(tau * x)");
@@ -92,7 +92,7 @@ fn a_shader_layer_is_the_renderers_image_with_its_transparency() {
 
 #[test]
 fn a_pattern_source_with_code_that_cant_be_drawn_stays_vector() {
-    use figcraft_color::{PaintKind, PatternPaint};
+    use genfig_color::{PaintKind, PatternPaint};
     let mut d = Document::new("pdf pattern");
     let page = d.first_page().unwrap();
     let sources = d.add_page("Sources");
@@ -101,7 +101,7 @@ fn a_pattern_source_with_code_that_cant_be_drawn_stays_vector() {
     let r = d.create(page, NodeKind::Rectangle, "R", 0.0, 0.0, 100.0, 100.0).unwrap();
     d.get_mut(r).unwrap().fills = vec![Paint { kind: PaintKind::Pattern(PatternPaint::new(src.0)), ..Paint::solid(Color::WHITE) }];
     let plain = export_pdf(&d, &[r], &PdfOptions::default()).unwrap();
-    let broken = figcraft_doc::Shader { pattern: figcraft_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..figcraft_doc::Shader::default() };
+    let broken = genfig_doc::Shader { pattern: genfig_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..genfig_doc::Shader::default() };
     d.get_mut(src).unwrap().effects = vec![Effect { kind: EffectKind::Shader(broken), visible: true }];
     assert_eq!(count_images(&export_pdf(&d, &[r], &PdfOptions::default()).unwrap()), count_images(&plain));
 }
@@ -111,7 +111,7 @@ fn a_shader_over_a_backdrop_effect_is_one_image_with_the_backdrop_in_it() {
     // On the canvas the shader recolours the blur or glass in its layer: the PDF holds the pane
     // as one image (and its soft mask), as many as a shaded pane alone, with no backdrop apart.
     let images = |back: Option<EffectKind>| {
-        let (mut d, f, pane) = scene(EffectKind::Shader(figcraft_doc::Shader::default()));
+        let (mut d, f, pane) = scene(EffectKind::Shader(genfig_doc::Shader::default()));
         let n = d.get_mut(pane).unwrap();
         n.fills = vec![Paint::solid(Color::from_hex("FFFFFF40").unwrap())];
         if let Some(b) = back {
@@ -120,7 +120,7 @@ fn a_shader_over_a_backdrop_effect_is_one_image_with_the_backdrop_in_it() {
         count_images(&export_pdf(&d, &[f], &PdfOptions::default()).unwrap())
     };
     let alone = images(None);
-    for back in [EffectKind::BackgroundBlur(Blur::uniform(8.0)), EffectKind::Glass(figcraft_doc::Glass::default())] {
+    for back in [EffectKind::BackgroundBlur(Blur::uniform(8.0)), EffectKind::Glass(genfig_doc::Glass::default())] {
         assert_eq!(images(Some(back.clone())), alone, "{back:?}");
     }
 }

@@ -1,4 +1,4 @@
-//! Not upstream (solidcraft#18252): a recess through a moved face's rim that the move covers,
+//! Not upstream (gensolid#18252): a recess through a moved face's rim that the move covers,
 //! closed into a pocket.
 //!
 //! Upstream: none (solidcore-native).
@@ -418,7 +418,7 @@ fn join_pieces(
 }
 
 impl OffsetExecutive {
-    /// Not upstream (solidcraft#18252): in a local operation, finds the recesses the move
+    /// Not upstream (gensolid#18252): in a local operation, finds the recesses the move
     /// covers (see the module notes) and notes their edges and vertices with the moved
     /// faces as covered for the reach. Run once the local surfaces are set, before any face
     /// is offset.
@@ -599,7 +599,7 @@ impl OffsetExecutive {
         }))
     }
 
-    /// Not upstream (solidcraft#18252): rebuilds the offsets of every recess the move covers
+    /// Not upstream (gensolid#18252): rebuilds the offsets of every recess the move covers
     /// (see the module notes). Run once every edge is mated, before the loop gaps are closed.
     ///
     /// # Errors
@@ -847,7 +847,7 @@ impl OffsetExecutive {
             .ok_or_else(|| missing("no offset B-rep"))
     }
 
-    /// Not upstream (solidcraft#18252): whether face `f` of the input is a wall or a floor
+    /// Not upstream (gensolid#18252): whether face `f` of the input is a wall or a floor
     /// of a recess the move covers ([`Self::find_covered_recesses`]).
     pub(super) fn in_covered_recess(&self, f: FaceId) -> bool {
         self.covered_recesses

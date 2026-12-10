@@ -1,4 +1,4 @@
-//! #2009 group A: statuses SMLib drops and the SolidCraft fork passes on (WR-658). No
+//! #2009 group A: statuses SMLib drops and the GenSolid fork passes on (WR-658). No
 //! input fails these calls on valid geometry, so each test injects the callee's failure
 //! and checks that the status reaches the caller.
 

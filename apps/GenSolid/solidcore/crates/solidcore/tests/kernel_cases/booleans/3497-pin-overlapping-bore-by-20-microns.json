@@ -96,8 +96,8 @@
     "method": "overlap is the annulus r 3..3.02, h=6: V = pi*(3.02^2 - 3^2)*6 = 2.2695 (the PR quotes 2.269486533). Faces: 2 rings + inner + outer wall = 4",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3497",
-      "tangency-labs/solidcraft#3456"
+      "tangency-labs/gensolid#3497",
+      "tangency-labs/gensolid#3456"
     ],
     "volume_mm3": 2.269487,
     "what": "a pin r=3.02 intersected with a tube whose bore is r=3: a thin annulus (0.02 mm overlap on a curved wall)"
@@ -134,8 +134,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3497",
-    "tangency-labs/solidcraft#3456"
+    "tangency-labs/gensolid#3497",
+    "tangency-labs/gensolid#3456"
   ],
   "traced_ops": [
     "extrude",

@@ -1,4 +1,4 @@
-//! TextureCraft's colours handed to craft-ui, so the dock's frames, tab strips and splitters draw in our theme instead of the suite's default grey
+//! GenTexture's colours handed to craft-ui, so the dock's frames, tab strips and splitters draw in our theme instead of the suite's default grey
 
 use std::sync::Arc;
 
@@ -7,8 +7,8 @@ use egui::{Color32, Context, Id};
 
 use crate::theme::Tokens;
 
-/// The id of TextureCraft's theme, apart from every built-in one
-const THEME_ID: &str = "texturecraft.app";
+/// The id of GenTexture's theme, apart from every built-in one
+const THEME_ID: &str = "gentexture.app";
 
 /// The theme craft-ui resolves its tokens from (`RootEnv::library_theme`), kept while the tokens stay the same so it resolves once per theme change
 pub(crate) fn library_theme(ctx: &Context, tokens: &Tokens) -> Option<Arc<ThemeDef>> {
@@ -24,7 +24,7 @@ pub(crate) fn library_theme(ctx: &Context, tokens: &Tokens) -> Option<Arc<ThemeD
     Some(def)
 }
 
-/// The suite default with TextureCraft's colours pinned in both modes (the root's mode picks one); `None` if the suite default is missing
+/// The suite default with GenTexture's colours pinned in both modes (the root's mode picks one); `None` if the suite default is missing
 fn app_def(pins: Pins) -> Option<ThemeDef> {
     let mut def = builtins().iter().find(|theme| theme.id.as_str() == SUITE_DEFAULT)?.clone();
     def.id = ThemeId::parse(THEME_ID).ok()?;

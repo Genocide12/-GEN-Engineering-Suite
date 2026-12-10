@@ -1,6 +1,6 @@
 //! Render: Clouds, Difference Clouds, Fibers, Lighting Effects (Lens Flare: `lens_flare.rs`).
 
-use photocraft_geom::Rect;
+use genphoto_geom::Rect;
 
 use crate::fxutil::{MAXC, luma, rgba, set_rgba, smoothstep, xy};
 use crate::image::Image;
@@ -212,7 +212,7 @@ pub(crate) fn lighting(src: &Image, out: Rect, ctx: &Ctx, spec: &LightingSpec) -
                     TextureChannel::Green => 1,
                     _ => 2,
                 };
-                if ctx.mode == photocraft_color::ColorMode::Rgb { tmp[k] } else { rgba(ctx, &tmp[..n])[k] }
+                if ctx.mode == genphoto_color::ColorMode::Rgb { tmp[k] } else { rgba(ctx, &tmp[..n])[k] }
             }
         };
         if spec.white_is_high { v } else { 1.0 - v }
@@ -283,9 +283,9 @@ pub(crate) fn lighting(src: &Image, out: Rect, ctx: &Ctx, spec: &LightingSpec) -
 #[cfg(test)]
 mod tests {
     use crate::{FilterParams, apply, output_area};
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
-    use photocraft_geom::Rect;
-    use photocraft_raster::Surface;
+    use genphoto_color::{ColorMode, PixelFormat, SampleType};
+    use genphoto_geom::Rect;
+    use genphoto_raster::Surface;
 
     const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
     const WHITE: [f32; 4] = [1.0; 4];
@@ -399,7 +399,7 @@ mod clouds_tests {
     use super::{cloud_scale, clouds_value, tile_period, wrap_cells};
     use crate::image::Image;
     use crate::{Ctx, FilterParams};
-    use photocraft_geom::Rect;
+    use genphoto_geom::Rect;
 
     /// The mean jump between neighbouring values across the wrap seam and inside the pattern.
     fn jumps(w: u32, h: u32) -> (f32, f32) {
@@ -490,7 +490,7 @@ mod clouds_tests {
     #[test]
     fn rendered_clouds_tile_left_to_right_and_top_to_bottom() {
         let bounds = Rect::new(40, -20, 296, 236);
-        let ctx = Ctx { bounds, mode: photocraft_color::ColorMode::Rgb, alpha: true };
+        let ctx = Ctx { bounds, mode: genphoto_color::ColorMode::Rgb, alpha: true };
         let params = FilterParams::Clouds { seed: 7, difference: false, foreground: [0.0, 0.0, 0.0, 1.0], background: [1.0; 4] };
         let out = crate::kernel(&params, &Image::new(bounds, 4), bounds, &ctx);
         assert_eq!(out.len(), 256 * 256 * 4);

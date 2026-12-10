@@ -38,7 +38,7 @@ pub struct Artboard {
     /// without one the paper is white, or the Simulate Colored Paper color. Exports and print draw
     /// it behind the art ([`super::Document::with_artboard_fills`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<vectorcraft_color::Color>,
+    pub color: Option<genvector_color::Color>,
     /// Guide label (Artboard Options): the color the canvas draws the artboard's own ruler guides
     /// in (a guide whose [`super::Guide::artboard`] is this artboard's id), a [`LayerColor`] preset
     /// or a custom RGB. None (No label) draws them in the guide color preference, as canvas guides
@@ -95,7 +95,7 @@ impl super::Document {
     /// (in the color's own model), on a layer of their own (Artboard Fill) below the
     /// others. `None` when none of them has a color.
     pub fn with_artboard_fills(&self, indices: impl IntoIterator<Item = usize>) -> Option<Self> {
-        let fills: Vec<(Rect, vectorcraft_color::Color)> = indices
+        let fills: Vec<(Rect, genvector_color::Color)> = indices
             .into_iter()
             .filter_map(|i| {
                 let a = self.artboards.get(i)?;
@@ -110,7 +110,7 @@ impl super::Document {
         let paths: Vec<Arc<Node>> = fills
             .into_iter()
             .map(|(r, c)| {
-                let look = super::Appearance::basic(vectorcraft_color::Paint::solid(c), vectorcraft_color::Paint::None, 0.0);
+                let look = super::Appearance::basic(genvector_color::Paint::solid(c), genvector_color::Paint::None, 0.0);
                 Arc::new(Node::path(d.alloc_id(), craft_geom::shapes::rectangle(r), look))
             })
             .collect();
@@ -132,7 +132,7 @@ impl super::Document {
     }
 }
 
-/// The space between an artboard and one added or duplicated beside it (VectorCraft's own value,
+/// The space between an artboard and one added or duplicated beside it (GenVector's own value,
 /// the space New Artboard and Duplicate Artboards leave right of the last artboard).
 pub const ARTBOARD_GAP: f64 = 20.0;
 

@@ -36,7 +36,7 @@
 //!   locals `lNodeValue` and `lTotalAttributes` are `0` when nothing is stored.
 //! - **Kept UV trims (not upstream).** Each B-rep's kept UV trim curves are held to
 //!   their edges by a proved bound after it is built (`p2::cover_kept_uv_trim_curves`, as
-//!   a B-rep file's read; tangency-labs/solidcraft#18195).
+//!   a B-rep file's read; tangency-labs/gensolid#18195).
 //! - **Counts (not upstream; upstream trusts them).** A header-declared count is
 //!   [`SolidError::InvalidInput`] when it is above its sanity cap
 //!   ([`MAX_PART_ITEMS`] curves, surfaces, tree nodes or attributes,

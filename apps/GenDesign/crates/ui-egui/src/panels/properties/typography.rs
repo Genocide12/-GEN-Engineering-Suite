@@ -525,7 +525,7 @@ mod framework {
         if axes.is_empty() {
             return;
         }
-        let base = designcraft_fonts::base_style(style).to_string();
+        let base = gendesign_fonts::base_style(style).to_string();
         let face = db.face(family, style);
         let cur = |tag: &str, default: f32| face.coords.iter().find(|(t, _)| t == tag.as_bytes()).map_or(default, |c| c.1);
         let mut values: Vec<(String, f32)> = axes.iter().map(|a| (a.0.clone(), cur(&a.0, a.3))).collect();
@@ -661,8 +661,8 @@ mod framework {
             let _ = app.run("type.para", json!({"attrs": {"sameParaStyleSpacing": v}}));
         }
         for (right, artwork, tip, key, max) in [
-            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", designcraft_compose::MAX_DROP_CAP_LINES),
-            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", designcraft_compose::MAX_DROP_CAP_CHARS),
+            (false, "drop-lines", "Drop Cap Number of Lines", "dropCapLines", gendesign_compose::MAX_DROP_CAP_LINES),
+            (true, "drop-chars", "Drop Cap One or More Characters", "dropCapChars", gendesign_compose::MAX_DROP_CAP_CHARS),
         ] {
             let (icon_at, field_at) = at(right, 4.0 * row);
             let id = cid(ui, key);

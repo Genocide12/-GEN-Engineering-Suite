@@ -1,4 +1,4 @@
-//! SolidCraft's `fillet_the_edges_between_two_overlapping_cylinders` (#13538 there): a profile of
+//! GenSolid's `fillet_the_edges_between_two_overlapping_cylinders` (#13538 there): a profile of
 //! two crossing circles' outer arcs, extruded. The two straight edges where the walls cross are
 //! concave; a round of one is the cylinder of the ball that touches both walls beside that edge.
 //! Each rail's end is where the rail meets a cap edge, and the faces hold a second ball there:
@@ -93,7 +93,7 @@ fn profile_area() -> f64 {
 }
 
 /// The plan area a round of radius `r` fills at the concave corner `x`: the triangle of its
-/// contacts and the corner, less the three circular segments (as SolidCraft's test).
+/// contacts and the corner, less the three circular segments (as GenSolid's test).
 fn round_gap(x: [f64; 2], r: f64) -> f64 {
     let (a, b) = (R1 + r, R2 + r);
     let d = det::hypot(C2[0] - C1[0], C2[1] - C1[1]);
@@ -144,7 +144,7 @@ fn check(b: &Body, expected: f64, what: &str) {
 }
 
 /// Each corner alone at R 6, both at once, and the R 13 round of `Q`, whose rails end far
-/// along both walls; with the arc faces cylinders, as SolidCraft runs them (the offsets
+/// along both walls; with the arc faces cylinders, as GenSolid runs them (the offsets
 /// continue as themselves). One test: the fixes are one process-wide setting.
 #[test]
 fn a_round_between_crossing_cylinders_is_the_ball_of_its_own_crossing() {

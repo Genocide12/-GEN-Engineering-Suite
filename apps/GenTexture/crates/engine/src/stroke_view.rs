@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use texturecraft_geom::{Bvh, Mesh, OrbitCamera, glam::Vec2};
-use texturecraft_paint::EyeDepth;
+use gentexture_geom::{Bvh, Mesh, OrbitCamera, glam::Vec2};
+use gentexture_paint::EyeDepth;
 
 /// The view inputs used to classify occlusion when a world-space brush stroke began.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -36,7 +36,7 @@ pub(crate) fn visible_bvh(mesh: &Mesh, full_bvh: &Arc<Bvh>, hidden_materials: &B
 }
 
 impl StrokeView {
-    pub(crate) fn capture(camera: OrbitCamera, viewport: Vec2, sets: &[texturecraft_core::TextureSet]) -> Self {
+    pub(crate) fn capture(camera: OrbitCamera, viewport: Vec2, sets: &[gentexture_core::TextureSet]) -> Self {
         Self::with_hidden_materials(camera, viewport, Self::hidden_materials(sets))
     }
 
@@ -45,7 +45,7 @@ impl StrokeView {
         Self { camera, size, hidden_materials }
     }
 
-    pub(crate) fn hidden_materials(sets: &[texturecraft_core::TextureSet]) -> BTreeSet<usize> {
+    pub(crate) fn hidden_materials(sets: &[gentexture_core::TextureSet]) -> BTreeSet<usize> {
         let mut hidden_materials = BTreeSet::new();
 
         // The viewport uses the last texture set mapped to each mesh material

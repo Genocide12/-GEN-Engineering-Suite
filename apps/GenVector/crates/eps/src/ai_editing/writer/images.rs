@@ -8,9 +8,9 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use craft_geom::{Affine, FillRule, PathData, Rect, Shape};
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{FillLayer, ImageBlob, ImageObject, LinkInfo, Node};
+use genvector_color::swatch::REGISTRATION;
+use genvector_color::{Color, Paint};
+use genvector_doc::{FillLayer, ImageBlob, ImageObject, LinkInfo, Node};
 
 use super::{Writer, Xy};
 use crate::{ai_ops, ps};

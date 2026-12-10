@@ -70,7 +70,7 @@ impl DesignApp {
     /// Start the background font scan, establish the monotonic timing origin, and initialize document, view, input, screenshot, dialog and control state.
     pub fn new(session: Session, services: Services) -> Self {
         // The font menus and the first file opened need the installed fonts: catalog them now.
-        designcraft_fonts::FontDb::global().scan_in_background();
+        gendesign_fonts::FontDb::global().scan_in_background();
         Self::new_state(session, services)
     }
 
@@ -232,7 +232,7 @@ impl DesignApp {
                     self.status_error("Color Settings", e);
                 }
             }
-            let _ = designcraft_color::cms::set_active(&known);
+            let _ = gendesign_color::cms::set_active(&known);
         }
     }
 
@@ -250,7 +250,7 @@ impl DesignApp {
         }
         // While an agent's queued input is applied, what it runs stays inside the agent's folders.
         let roots = self.agent_input_roots.clone();
-        designcraft_engine::file_access::confine(roots.as_ref(), || self.logic_tick(ctx));
+        gendesign_engine::file_access::confine(roots.as_ref(), || self.logic_tick(ctx));
         self.release_agent_input();
     }
 
@@ -258,7 +258,7 @@ impl DesignApp {
     /// (shortcuts, clicks on menus and dialogs) stay inside the agent's folders.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let roots = self.agent_input_roots.clone();
-        designcraft_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
+        gendesign_engine::file_access::confine(roots.as_ref(), || self.ui_pass(ui));
         self.release_agent_input();
     }
 
@@ -304,7 +304,7 @@ impl DesignApp {
             panel_docking::cancel_gesture(&ctx);
         }
         canvas::begin_frame(&ctx);
-        let dbg = std::env::var_os("DESIGNCRAFT_DEBUG_LAYOUT").is_some();
+        let dbg = std::env::var_os("GENDESIGN_DEBUG_LAYOUT").is_some();
         if dbg {
             eprintln!("root start {:?}", ui.available_rect_before_wrap());
         }

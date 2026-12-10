@@ -3,8 +3,8 @@
 
 use cad_geom::det::DetMath;
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_kernel::{measure, step_export, step_import};
+use gensolid_engine::Session;
+use gensolid_kernel::{measure, step_export, step_import};
 
 fn run(s: &mut Session, script: Value) {
     for c in script.as_array().into_iter().flatten() {

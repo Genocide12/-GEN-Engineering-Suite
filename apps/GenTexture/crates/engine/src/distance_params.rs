@@ -1,7 +1,7 @@
 //! The controls of the kinds with only the reference's own controls (3D Distance, 3D Linear Gradient, UV Border Distance, Grayscale Conversion) that `effect.add.generator` and `effect.set` take
 
 use serde_json::Value;
-use texturecraft_core::{DrippingRustParameters, Generator, GeneratorGrayscale, GeneratorKind, KindControls, UvCheckerParameters, UvRandomColorParameters};
+use gentexture_core::{DrippingRustParameters, Generator, GeneratorGrayscale, GeneratorKind, KindControls, UvCheckerParameters, UvRandomColorParameters};
 
 use crate::Result;
 use crate::commands::{bad, boolp, color_of, color_param, f32p, u64p};

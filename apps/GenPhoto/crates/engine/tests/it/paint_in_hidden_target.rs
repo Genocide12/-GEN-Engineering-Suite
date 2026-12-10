@@ -2,9 +2,9 @@
 
 use serde_json::json;
 
-use photocraft_engine::hidden_target::HIDDEN;
+use genphoto_engine::hidden_target::HIDDEN;
 
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 
 fn session() -> (Session, u64) {
     let mut s = Session::new();
@@ -74,7 +74,7 @@ fn named_destinations_cannot_bypass_hidden_layer_protection() {
         let steps = s.active().unwrap().history.past_len();
         let err = s.execute(command, params).unwrap_err().to_string();
         assert!(err.contains(HIDDEN), "{command}: {err}");
-        assert_eq!(s.active().unwrap().doc.layer(photocraft_doc::LayerId(hidden)), before.layer(photocraft_doc::LayerId(hidden)));
+        assert_eq!(s.active().unwrap().doc.layer(genphoto_doc::LayerId(hidden)), before.layer(genphoto_doc::LayerId(hidden)));
         assert_eq!(s.active().unwrap().history.past_len(), steps);
     }
 }

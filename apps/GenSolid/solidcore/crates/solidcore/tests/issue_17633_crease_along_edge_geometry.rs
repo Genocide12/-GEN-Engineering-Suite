@@ -1,4 +1,4 @@
-//! tangency-labs/solidcraft#17633 (WR-717): a blend's crease that runs within the trim's
+//! tangency-labs/gensolid#17633 (WR-717): a blend's crease that runs within the trim's
 //! tolerance of a body edge is taken as that edge, and the body edge now moves onto the
 //! crease, so the sheet is imprinted and sewn where it lies.
 //!

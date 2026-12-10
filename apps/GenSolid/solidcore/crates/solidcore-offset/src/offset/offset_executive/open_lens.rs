@@ -787,7 +787,7 @@ impl OffsetExecutive {
     }
 
     /// [`Self::replace_offset_face`] on `on`, a surface and its parameters' domain, where
-    /// given, in place of the old face's (solidcraft#18252: a recess's wall rebuilt on its
+    /// given, in place of the old face's (gensolid#18252: a recess's wall rebuilt on its
     /// whole cylinder, past the extension the old face was given).
     pub(super) fn replace_offset_face_on(
         &mut self,

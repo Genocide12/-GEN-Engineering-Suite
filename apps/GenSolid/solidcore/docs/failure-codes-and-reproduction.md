@@ -2,7 +2,7 @@
 
 # Failure codes and reproduction
 
-Status: steps 1 (3.1, the failure code) and 3 (3.4, single-entry replay) are built; the rest is design. The application side is RFC 0016 in SolidCraft's `docs/rfcs/`; the ticket side is `docs/failure-signatures.md` in tangency-labs/tickets.
+Status: steps 1 (3.1, the failure code) and 3 (3.4, single-entry replay) are built; the rest is design. The application side is RFC 0016 in GenSolid's `docs/rfcs/`; the ticket side is `docs/failure-signatures.md` in tangency-labs/tickets.
 
 When a kernel operation fails for a user, three things must reach whoever fixes it: **which failure it is** (so reports of the same failure are grouped without anyone reading them), **the call that failed** (so it replays on the kernel alone), and **the smallest geometry that still fails** (so the cause can be seen and a clean case written). This page is solidcore's part: a stable failure code on every ops error, the call's arguments with its bodies, a single-entry replay, and a reducer.
 

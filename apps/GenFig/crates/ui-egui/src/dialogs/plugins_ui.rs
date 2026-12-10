@@ -5,8 +5,8 @@
 //! engine's `plugin.*`, `plugin.directory.*` and `widget.*` commands.
 
 use egui::{Align2, Context, Id, RichText, Ui};
-use figcraft_engine::plugin_directory::{PluginEntry, PluginRating, installed_version, newer_version, pending_updates, team_libraries_change};
-use figcraft_engine::plugins::{Access, InstalledPlugin, OpenPanel, Param, ParamKind, Placement};
+use genfig_engine::plugin_directory::{PluginEntry, PluginRating, installed_version, newer_version, pending_updates, team_libraries_change};
+use genfig_engine::plugins::{Access, InstalledPlugin, OpenPanel, Param, ParamKind, Placement};
 use serde_json::{Map, Value, json};
 
 use crate::FigApp;
@@ -131,7 +131,7 @@ pub fn start(app: &mut FigApp, id: &str, command: &str) {
 }
 
 /// A plugin offered a file to save (`dialog.pluginSave`: `name`, `data` as base64): the user picks
-/// where it goes in FigCraft's own save dialog, or the browser downloads it. The plugin never learns
+/// where it goes in GenFig's own save dialog, or the browser downloads it. The plugin never learns
 /// the path.
 pub(crate) fn save_file(app: &mut FigApp, data: &Value) {
     use base64::Engine as _;
@@ -153,7 +153,7 @@ pub(crate) fn save_file(app: &mut FigApp, data: &Value) {
     let shown = name.clone();
     app.pick_save(tr("Save file"), &name, &exts, move |app, path| {
         let file = path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or(shown);
-        match figcraft_engine::file_access::write(&path, &bytes) {
+        match genfig_engine::file_access::write(&path, &bytes) {
             Ok(()) => app.toast(trf("Saved {name}", &[("name", &file)])),
             Err(_) => app.toast(tr("Couldn't save the file")),
         }
@@ -172,7 +172,7 @@ fn run(app: &mut FigApp, cmd: &str, params: Value) {
     }
 }
 
-/// Plugins ▸ Development ▸ Import plugin from manifest…: pick a `figcraft-plugin.json`. One that
+/// Plugins ▸ Development ▸ Import plugin from manifest…: pick a `genfig-plugin.json`. One that
 /// asks for network access or team libraries is checked first and waits for the user's approval.
 pub fn import_dialog(app: &mut FigApp) {
     app.pick_open(tr("Import plugin from manifest"), &["json"], |app, p| picked(app, p.to_string_lossy().into_owned()));
@@ -181,7 +181,7 @@ pub fn import_dialog(app: &mut FigApp) {
 /// The manifest at `path` was picked: import it, or ask first when it reads the web.
 pub(crate) fn picked(app: &mut FigApp, path: String) {
     let Some(v) = app.run("plugin.import", json!({"path": path, "check": true})) else { return };
-    match serde_json::from_value::<figcraft_engine::plugins::Manifest>(v) {
+    match serde_json::from_value::<genfig_engine::plugins::Manifest>(v) {
         Ok(manifest) if manifest.permissions.needs_approval() => {
             app.ui.plugins_manage.import = Some(InstalledPlugin { manifest, path: Some(path), source: None });
         }
@@ -202,7 +202,7 @@ fn import(app: &mut FigApp, path: &str, confirm: Value) {
 /// Cancel.
 fn import_confirm_window(app: &mut FigApp, ctx: &Context) {
     let Some(p) = app.ui.plugins_manage.import.clone() else { return };
-    let Some(approval) = figcraft_engine::plugins::approval(&p.manifest) else { return };
+    let Some(approval) = genfig_engine::plugins::approval(&p.manifest) else { return };
     let perms = &p.manifest.permissions;
     let t = Tokens::get(ctx);
     let (mut open, mut import_it, mut cancel) = (true, false, false);
@@ -219,12 +219,12 @@ fn import_confirm_window(app: &mut FigApp, ctx: &Context) {
             let (heading, note) = if net.sends() {
                 (
                     tr("It asks permission to send data to and read from the web:"),
-                    trf("FigCraft makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. It can send what is in your document to these hosts, and what it reads can reach your document. Import only plugins you trust.", &[("methods", &methods)]),
+                    trf("GenFig makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. It can send what is in your document to these hosts, and what it reads can reach your document. Import only plugins you trust.", &[("methods", &methods)]),
                 )
             } else {
                 (
                     tr("It asks permission to read from the web:"),
-                    trf("FigCraft makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Import only plugins you trust.", &[("methods", &methods)]),
+                    trf("GenFig makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Import only plugins you trust.", &[("methods", &methods)]),
                 )
             };
             ui.label(RichText::new(heading).font(semibold(11.0)).color(t.text));
@@ -238,12 +238,12 @@ fn import_confirm_window(app: &mut FigApp, ctx: &Context) {
             ui.add_space(10.0);
             ui.label(RichText::new(tr("It asks permission to enable team libraries from:")).font(semibold(11.0)).color(t.text));
             for link in &perms.team_libraries {
-                item(ui, figcraft_engine::library_server::shown_path(link));
+                item(ui, genfig_engine::library_server::shown_path(link));
             }
             ui.add_space(8.0);
             widgets::label(
                 ui,
-                tr("A server address alone lets it enable any library on that server. FigCraft connects to the server for it, and the library's components, styles and variables can reach your document. Import only plugins you trust."),
+                tr("A server address alone lets it enable any library on that server. GenFig connects to the server for it, and the library's components, styles and variables can reach your document. Import only plugins you trust."),
                 t.text_secondary,
             );
         }
@@ -572,7 +572,7 @@ fn installed_tab(app: &FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     let mut asked = None;
     let plugins = &app.session.prefs.plugins;
     if plugins.is_empty() {
-        widgets::label(ui, tr("No plugins yet. Import a development plugin from its figcraft-plugin.json."), t.text_secondary);
+        widgets::label(ui, tr("No plugins yet. Import a development plugin from its genfig-plugin.json."), t.text_secondary);
     }
     // One install at a time: the Update buttons wait for it.
     let installing = app.session.waiting_for(INSTALL);
@@ -647,7 +647,7 @@ fn browse_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     }
     let Some(listing) = app.session.plugins.directory.as_ref() else {
         ui.add_space(8.0);
-        widgets::label(ui, tr("Enter the address of a figcraft-server and press Browse to see the plugins it offers."), t.text_secondary);
+        widgets::label(ui, tr("Enter the address of a genfig-server and press Browse to see the plugins it offers."), t.text_secondary);
         return asked;
     };
     ui.add_space(8.0);
@@ -822,7 +822,7 @@ fn entry_summary(e: &PluginEntry) -> String {
 
 /// A team library a directory plugin may enable, as its entry names it: "ws://host:47900/, file
 /// 7f3c9a1e", or "any library on ws://host:47900/" for a server alone.
-fn team_library_text(t: &figcraft_engine::figcraft_collab::address::TeamLibrary) -> String {
+fn team_library_text(t: &genfig_engine::genfig_collab::address::TeamLibrary) -> String {
     match &t.file {
         Some(file) => trf("{server}, file {file}", &[("server", &t.server), ("file", file)]),
         None => trf("any library on {server}", &[("server", &t.server)]),
@@ -921,7 +921,7 @@ fn confirm_window(app: &mut FigApp, ctx: &Context, t: &Tokens) {
                 widgets::label(
                     ui,
                     tr(
-                        "FigCraft makes each request for it, without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Install only plugins you trust.",
+                        "GenFig makes each request for it, without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Install only plugins you trust.",
                     ),
                     t.text_secondary,
                 );
@@ -929,12 +929,12 @@ fn confirm_window(app: &mut FigApp, ctx: &Context, t: &Tokens) {
             if !e.team_libraries.is_empty() {
                 widgets::label(
                     ui,
-                    tr("FigCraft connects to these servers for it, and the libraries' components, styles and variables can reach your document. Install only plugins you trust."),
+                    tr("GenFig connects to these servers for it, and the libraries' components, styles and variables can reach your document. Install only plugins you trust."),
                     t.text_secondary,
                 );
             }
             if e.hosts.is_empty() && e.team_libraries.is_empty() {
-                widgets::label(ui, tr("Plugins run in FigCraft's sandbox, without files, network or clock. Install only plugins you trust."), t.text_secondary);
+                widgets::label(ui, tr("Plugins run in GenFig's sandbox, without files, network or clock. Install only plugins you trust."), t.text_secondary);
             }
             ui.add_space(4.0);
             widgets::label(ui, &trf("SHA-256: {sha}…", &[("sha", &e.sha256.get(..16).unwrap_or_default())]), t.text_secondary);
@@ -1007,7 +1007,7 @@ fn summary(p: &InstalledPlugin) -> String {
         });
     }
     if !m.permissions.team_libraries.is_empty() {
-        let shown: Vec<String> = m.permissions.team_libraries.iter().map(|l| figcraft_engine::library_server::shown_path(l)).collect();
+        let shown: Vec<String> = m.permissions.team_libraries.iter().map(|l| genfig_engine::library_server::shown_path(l)).collect();
         parts.push(trf("can enable team libraries: {libraries}", &[("libraries", &shown.join(", "))]));
     }
     parts.push(match (&p.source, &p.path) {
@@ -1184,11 +1184,11 @@ fn image(ui: &mut Ui, p: &Param, pressable: bool, t: &Tokens, field_w: f32) -> b
 fn decode_image(ctx: &Context, data: &str) -> Option<egui::TextureHandle> {
     use base64::Engine as _;
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).ok()?;
-    let (w, h) = figcraft_render::images::dimensions(&bytes)?;
+    let (w, h) = genfig_render::images::dimensions(&bytes)?;
     if w > IMAGE_MAX_SIDE || h > IMAGE_MAX_SIDE {
         return None;
     }
-    let pic = figcraft_format::thumbnail::decode_thumbnail(&bytes, (FIELD_W * 2.0) as u32)?;
+    let pic = genfig_format::thumbnail::decode_thumbnail(&bytes, (FIELD_W * 2.0) as u32)?;
     let image = egui::ColorImage::from_rgba_unmultiplied([pic.width as usize, pic.height as usize], &pic.rgba);
     Some(ctx.load_texture("plugin-panel-image", image, egui::TextureOptions::LINEAR))
 }
@@ -1264,9 +1264,9 @@ fn field(ui: &mut Ui, id: Id, p: &Param, current: &Value, field_w: f32) -> Optio
             let hex = current.as_str().unwrap_or_default();
             let (picked, typed) = ui
                 .horizontal(|ui| {
-                    let color = figcraft_color::Color::from_hex(hex).unwrap_or(figcraft_color::Color::BLACK);
+                    let color = genfig_color::Color::from_hex(hex).unwrap_or(genfig_color::Color::BLACK);
                     let label = format!("{name} {}", tr("Color"));
-                    let picked = widgets::swatch_named(ui, &figcraft_color::Paint::solid(color), widgets::FIELD_H, &label).clicked();
+                    let picked = widgets::swatch_named(ui, &genfig_color::Paint::solid(color), widgets::FIELD_H, &label).clicked();
                     (picked, widgets::text_field_named(ui, id, hex, field_w - widgets::FIELD_H - 8.0, name).and_then(|s| p.coerce(&json!(s)).ok()))
                 })
                 .inner;

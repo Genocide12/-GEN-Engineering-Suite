@@ -1,5 +1,5 @@
-//! SolidCraft's MCP server: its tools, instructions and resources over the shared server
-//! (`solidcraft-mcp-server`), with the agent's folders and the output options around each call.
+//! GenSolid's MCP server: its tools, instructions and resources over the shared server
+//! (`gensolid-mcp-server`), with the agent's folders and the output options around each call.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
@@ -12,10 +12,10 @@ use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use solidcraft_engine::io::vfs::{self, PathScope};
-use solidcraft_mcp_server::{Contents, Info, ProgressReporter, Reference, ResourceError, Tools, notification};
+use gensolid_engine::io::vfs::{self, PathScope};
+use gensolid_mcp_server::{Contents, Info, ProgressReporter, Reference, ResourceError, Tools, notification};
 #[cfg(not(target_arch = "wasm32"))]
-use solidcraft_mcp_server::{Incoming, cancelled_notification, read_message, response};
+use gensolid_mcp_server::{Incoming, cancelled_notification, read_message, response};
 
 use crate::backend::{Backend, DesignState};
 #[cfg(not(target_arch = "wasm32"))]
@@ -90,10 +90,10 @@ impl ResourceSubscriptions {
 }
 
 /// Whether `uri` reflects the active design and should receive `notifications/resources/updated`
-/// when the design changes. The static command catalog (`solidcraft://commands`) is unaffected by
+/// when the design changes. The static command catalog (`gensolid://commands`) is unaffected by
 /// design edits.
 fn uri_affected_by_design_change(uri: &str) -> bool {
-    uri != "solidcraft://commands"
+    uri != "gensolid://commands"
 }
 
 /// Whether calling `name` with `args` may mutate the active design or switch tabs, so post-call
@@ -121,7 +121,7 @@ fn is_active_document_revision_call(name: &str, args: &Value) -> bool {
         "call_command" => args.get("id").and_then(Value::as_str),
         _ => None,
     };
-    cmd.and_then(solidcraft_engine::normalize_command_id).is_some_and(|id| id == "document.revision")
+    cmd.and_then(gensolid_engine::normalize_command_id).is_some_and(|id| id == "document.revision")
 }
 
 /// Extract `(document_id, revision)` from a tool's first JSON text content block, if present.
@@ -159,10 +159,10 @@ const TAB_TURNING_COMMANDS: &[&str] = &[
 /// Whether command `id` (resolved as the engine resolves it) with `params` turns the app to another
 /// design tab: one of [`TAB_TURNING_COMMANDS`], or `document.close` told which tab to show next.
 fn turns_tab_command(id: Option<&str>, params: Option<&Value>) -> bool {
-    let Some(id) = id.and_then(solidcraft_engine::normalize_command_id) else {
+    let Some(id) = id.and_then(gensolid_engine::normalize_command_id) else {
         return false;
     };
-    let id = solidcraft_engine::find_command(id).map_or(id, |spec| spec.id);
+    let id = gensolid_engine::find_command(id).map_or(id, |spec| spec.id);
     TAB_TURNING_COMMANDS.iter().any(|c| c.eq_ignore_ascii_case(id))
         || (id.eq_ignore_ascii_case("document.close") && params.and_then(|p| p.get("then_activate")).is_some_and(|t| !t.is_null()))
 }
@@ -232,12 +232,12 @@ fn say_own_tab_gone(result: &mut Value, own_args: Option<&Value>) {
 
 /// What every MCP client is told at `initialize`: how to plan, build and verify a part. It stays
 /// version-neutral (no workaround for a quirk of the current kernel or solver: those belong in
-/// `skills/solidcraft-modeling/reference.md`, which `skill_reference` serves per release), and
+/// `skills/gensolid-modeling/reference.md`, which `skill_reference` serves per release), and
 /// `tests::instructions_name_only_real_tools` checks every tool and command id it names.
-const INSTRUCTIONS: &str = "SolidCraft is an independent parametric 3D CAD app, and these tools drive it: when its window is \
+const INSTRUCTIONS: &str = "GenSolid is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
-Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
+Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"gensolid-modeling\"}` first (command shapes, \
 ids, plane axes, worked examples and the known traps of this version; `file: \"SKILL.md\"` has the workflow). Then \
 `inspect_design {\"measure\":false,\"sketches\":false}` to see what is already there.\n\n\
 Build, check, fix: before building, write down the checks the result must pass, each with the number you expect: critical \
@@ -245,7 +245,7 @@ dimensions and fits (an M6 clearance hole 6.4 to 6.6 mm), hole count and positio
 and interference, joint travel and dof, mass only against a weight budget, capacity only for a container, manufacturability, \
 and that it still rebuilds after a parameter change. Build, run the checks with analysis commands (numbers, not screenshots), \
 fix and repeat until all pass. Report each result and say plainly what still fails; never say done without a passing check. \
-The command for each check: `skill_reference {\"skill\":\"solidcraft-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
+The command for each check: `skill_reference {\"skill\":\"gensolid-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
 Each step: before a command, say what it should change; read what it did (`delta: true` on a call, `report: true` on a \
 `batch`, or step mode) and compare. Then judge that step: a refusal, a failing feature, or a result that succeeded but is \
 wrong. Give the cause in one line and fix the cause.\n\n\
@@ -271,19 +271,19 @@ back (errors, cylinder axes), or change them in one `batch` with `coalesce_param
 then set them back the same way before saving.\n\n\
 Fix, don't rebuild: a wrong number in a feature is changed with `timeline.edit` or `parameters.change` on its input \
 (`parameters.list {\"filter\":\"feature\"}` names them); `edit.checkpoint` and `edit.restore_checkpoint` go back exactly.\n\n\
-Python: where you can run Python, the solidcraft package from PyPI (`pip install solidcraft`, then `import solidcraft as sc`) \
+Python: where you can run Python, the gensolid package from PyPI (`pip install gensolid`, then `import gensolid as sc`) \
 drives these same commands and tools as typed methods; a script with loops or computed positions costs fewer tokens than \
-separate calls. It needs an installed SolidCraft or downloads its CLI once.\n\n\
+separate calls. It needs an installed GenSolid or downloads its CLI once.\n\n\
 The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it.\n\n\
 A call whose error starts `still running:` was not cancelled: don't send it again; `pending` waits for its result.";
 
 /// [`INSTRUCTIONS`] for the core tool listing ([`Options::core_tools`]): the same guidance, with
 /// commands found by `find_commands` and run by `call_command`, and only tools the listing has.
 /// `tests::core_instructions_name_only_listed_tools` checks the names.
-const CORE_INSTRUCTIONS: &str = "SolidCraft is an independent parametric 3D CAD app, and these tools drive it: when its window is \
+const CORE_INSTRUCTIONS: &str = "GenSolid is an independent parametric 3D CAD app, and these tools drive it: when its window is \
 open the user watches the model appear, otherwise a headless session builds it. When asked to design or build a part, do it \
 with these tools straight away. Units are millimetres and degrees in expressions, Z is up.\n\n\
-Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"solidcraft-modeling\"}` first (command shapes, \
+Start: for anything beyond one primitive, call `skill_reference {\"skill\":\"gensolid-modeling\"}` first (command shapes, \
 ids, plane axes, worked examples and the known traps of this version; `file: \"SKILL.md\"` has the workflow). Then \
 `inspect_design {\"measure\":false,\"sketches\":false}` to see what is already there.\n\n\
 Build, check, fix: before building, write down the checks the result must pass, each with the number you expect: critical \
@@ -291,7 +291,7 @@ dimensions and fits (an M6 clearance hole 6.4 to 6.6 mm), hole count and positio
 and interference, joint travel and dof, mass only against a weight budget, capacity only for a container, manufacturability, \
 and that it still rebuilds after a parameter change. Build, run the checks with analysis commands (numbers, not screenshots), \
 fix and repeat until all pass. Report each result and say plainly what still fails; never say done without a passing check. \
-The command for each check: `skill_reference {\"skill\":\"solidcraft-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
+The command for each check: `skill_reference {\"skill\":\"gensolid-checking\",\"file\":\"reference/check-loop.md\"}`.\n\n\
 Each step: before a command, say what it should change; read what it did (`delta: true` on a call, `report: true` on a \
 `batch`, or step mode) and compare. Then judge that step: a refusal, a failing feature, or a result that succeeded but is \
 wrong. Give the cause in one line and fix the cause.\n\n\
@@ -315,12 +315,12 @@ whenever the user asks to see the part. To check that the design follows its par
 `coalesce_parameters: true` (one rebuild), `measure`, then set them back the same way before saving.\n\n\
 Fix, don't rebuild: a wrong number in a feature is changed with `timeline.edit` or `parameters.change` on its input \
 (`parameters.list {\"filter\":\"feature\"}` names them); `edit.checkpoint` and `edit.restore_checkpoint` go back exactly.\n\n\
-Python: where you can run Python, the solidcraft package from PyPI (`pip install solidcraft`, then `import solidcraft as sc`) \
+Python: where you can run Python, the gensolid package from PyPI (`pip install gensolid`, then `import gensolid as sc`) \
 drives these same commands and tools as typed methods; a script with loops or computed positions costs fewer tokens than \
-separate calls. It needs an installed SolidCraft or downloads its CLI once.\n\n\
+separate calls. It needs an installed GenSolid or downloads its CLI once.\n\n\
 The user's current selection comes with every reply; when they say 'this', 'these' or 'the selected', use it.\n\n\
 A call whose error starts `still running:` was not cancelled: don't send it again; `pending` waits for its result.\n\n\
-These are the core tools: every other SolidCraft action is a command, found with `find_commands` and run with `call_command` or \
+These are the core tools: every other GenSolid action is a command, found with `find_commands` and run with `call_command` or \
 as a `batch` step.";
 
 /// The design files a call opens or saves (#7181): `open` and `save`, and the commands they run
@@ -499,7 +499,7 @@ enum WatchMode {
     Backoff { target: Option<String>, since: Instant },
 }
 
-/// SolidCraft's tools as the shared server serves them: the backend they run on, the files they
+/// GenSolid's tools as the shared server serves them: the backend they run on, the files they
 /// may reach and the options that shape what they return.
 struct Agent {
     backend: Box<dyn Backend>,
@@ -819,9 +819,9 @@ impl Tools for Agent {
 
     fn resources(&self) -> Vec<Value> {
         vec![
-            json!({"uri": "solidcraft://design", "name": "Active design", "description": "document.inspect with measurements", "mimeType": "application/json"}),
-            json!({"uri": "solidcraft://selection", "name": "Active selection", "description": "Active selection and picked context", "mimeType": "application/json"}),
-            json!({"uri": "solidcraft://commands", "name": "Command catalog", "description": "every command with its parameter docs", "mimeType": "application/json"}),
+            json!({"uri": "gensolid://design", "name": "Active design", "description": "document.inspect with measurements", "mimeType": "application/json"}),
+            json!({"uri": "gensolid://selection", "name": "Active selection", "description": "Active selection and picked context", "mimeType": "application/json"}),
+            json!({"uri": "gensolid://commands", "name": "Command catalog", "description": "every command with its parameter docs", "mimeType": "application/json"}),
         ]
     }
 
@@ -831,9 +831,9 @@ impl Tools for Agent {
 
     fn read_resource(&mut self, uri: &str) -> Option<Result<Contents, String>> {
         match uri {
-            "solidcraft://design" => Some(self.backend.call("document.inspect", json!({"measure": true})).map(|v| Contents::json(&v))),
-            "solidcraft://selection" => Some(self.backend.call("document.selection", json!({})).map(|v| Contents::json(&v))),
-            "solidcraft://commands" => Some(self.backend.call("engine.commands", json!({})).map(|v| Contents::json(&v))),
+            "gensolid://design" => Some(self.backend.call("document.inspect", json!({"measure": true})).map(|v| Contents::json(&v))),
+            "gensolid://selection" => Some(self.backend.call("document.selection", json!({})).map(|v| Contents::json(&v))),
+            "gensolid://commands" => Some(self.backend.call("engine.commands", json!({})).map(|v| Contents::json(&v))),
             _ => crate::resources::read_template(self.backend.as_mut(), uri),
         }
     }
@@ -913,9 +913,9 @@ fn start_thread<'scope, T: Send + 'scope>(
     std::thread::Builder::new().name(name.into()).spawn_scoped(scope, work)
 }
 
-/// SolidCraft's MCP server over a [`Backend`].
+/// GenSolid's MCP server over a [`Backend`].
 pub struct Server {
-    inner: solidcraft_mcp_server::Server<Agent>,
+    inner: gensolid_mcp_server::Server<Agent>,
     #[cfg(not(target_arch = "wasm32"))]
     poll_interval: Duration,
     #[cfg(not(target_arch = "wasm32"))]
@@ -928,7 +928,7 @@ pub struct Server {
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "solidcraft", title: "SolidCraft", version: env!("CARGO_PKG_VERSION"), max_line: solidcraft_engine::MAX_LINE };
+        let info = Info { name: "gensolid", title: "GenSolid", version: env!("CARGO_PKG_VERSION"), max_line: gensolid_engine::MAX_LINE };
         let agent = Agent {
             backend,
             scope: None,
@@ -948,7 +948,7 @@ impl Server {
             remote_call_succeeded: false,
         };
         Self {
-            inner: solidcraft_mcp_server::Server::new(info, agent),
+            inner: gensolid_mcp_server::Server::new(info, agent),
             #[cfg(not(target_arch = "wasm32"))]
             poll_interval: DEFAULT_POLL_INTERVAL,
             #[cfg(not(target_arch = "wasm32"))]
@@ -962,14 +962,14 @@ impl Server {
         self.inner = self.inner.with_notifier(emit);
         self
     }
-    /// Confine the files tool calls may reach to `scope` (`None`: anywhere). `solidcraft-cli mcp`
+    /// Confine the files tool calls may reach to `scope` (`None`: anywhere). `gensolid-cli mcp`
     /// always sets one unless started with `--allow-any-path` (docs/mcp.md).
     pub fn with_path_scope(mut self, scope: Option<PathScope>) -> Self {
         self.inner.tools().scope = scope;
         self
     }
-    /// Shape tool output with `options` (default: as always; `solidcraft-cli mcp --compact` or
-    /// `SOLIDCRAFT_MCP_COMPACT=1` turn on compact output, docs/mcp.md). The app's Preferences can
+    /// Shape tool output with `options` (default: as always; `gensolid-cli mcp --compact` or
+    /// `GENSOLID_MCP_COMPACT=1` turn on compact output, docs/mcp.md). The app's Preferences can
     /// turn an option on too ([`Server::options`]).
     pub fn with_options(mut self, options: Options) -> Self {
         self.inner.tools().options = options;
@@ -1073,7 +1073,7 @@ impl Server {
                 let reader = start_thread(refuse, "mcp stdin reader", scope, move || -> std::io::Result<()> {
                     let _done = ReaderDoneGuard(&reader_tx);
                     let mut input = input;
-                    while let Some(incoming) = read_message(&mut input, solidcraft_engine::MAX_LINE)? {
+                    while let Some(incoming) = read_message(&mut input, gensolid_engine::MAX_LINE)? {
                         if let Incoming::Line(line) = &incoming {
                             if let Some(cancelled) = cancelled_notification(line) {
                                 let cancel_remote = flight.lock().ok().is_some_and(|mut f| f.cancel(&cancelled.request_id));
@@ -1097,7 +1097,7 @@ impl Server {
                             if in_flight.load(Ordering::SeqCst) > 0
                                 && let Some((id, tool_name, args)) = side_call(line)
                                 && let Some((mut remote, options, scope_paths, own)) = side_probe(side)
-                                && solidcraft_mcp_server::check_arguments(&tool_definitions_with(options), &tool_name, &args).is_ok()
+                                && gensolid_mcp_server::check_arguments(&tool_definitions_with(options), &tool_name, &args).is_ok()
                             {
                                 let side_out = reader_out.clone();
                                 let own_args = with_own_document(&tool_name, &args, own.as_deref());
@@ -1358,9 +1358,9 @@ impl Server {
     /// Bind a loopback-only TCP listener on `addr` and serve MCP Streamable HTTP (`POST /mcp`,
     /// `GET /mcp`, `DELETE /mcp`) until `config.shutdown` is triggered.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn serve_http(&mut self, addr: std::net::SocketAddr, config: solidcraft_mcp_server::HttpConfig) -> std::io::Result<()> {
+    pub fn serve_http(&mut self, addr: std::net::SocketAddr, config: gensolid_mcp_server::HttpConfig) -> std::io::Result<()> {
         let config =
-            if config.session_id_generator.is_none() { config.with_session_id_generator(solidcraft_control::server::new_token) } else { config };
+            if config.session_id_generator.is_none() { config.with_session_id_generator(gensolid_control::server::new_token) } else { config };
         self.share_session();
         self.inner.serve_http(addr, config)
     }
@@ -1375,9 +1375,9 @@ impl Server {
     /// Serve MCP Streamable HTTP on an already-bound loopback `listener` until `config.shutdown`
     /// is triggered. Multiple local MCP clients share this warm session in strict FIFO order.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn serve_http_listener(&mut self, listener: std::net::TcpListener, config: solidcraft_mcp_server::HttpConfig) -> std::io::Result<()> {
+    pub fn serve_http_listener(&mut self, listener: std::net::TcpListener, config: gensolid_mcp_server::HttpConfig) -> std::io::Result<()> {
         let config =
-            if config.session_id_generator.is_none() { config.with_session_id_generator(solidcraft_control::server::new_token) } else { config };
+            if config.session_id_generator.is_none() { config.with_session_id_generator(gensolid_control::server::new_token) } else { config };
         self.share_session();
         self.inner.serve_http_listener(listener, config)
     }

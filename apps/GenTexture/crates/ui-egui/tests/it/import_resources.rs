@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::{Answer, Request};
+use gentexture_engine::Session;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::file_dialogs::{Answer, Request};
 
 use super::temp_dir::TempDir;
 
@@ -16,12 +16,12 @@ const TITLE: &str = "Import Resources";
 /// The prefix field's tooltip, which is its accessible label.
 const PREFIX_HINT: &str = "Put in front of the resource's name. Characters other than letters, digits and _ . - become _";
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = Session::new_project("Test", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = Session::new_project("Test", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
 
@@ -35,39 +35,39 @@ fn png(dir: &Path, name: &str) -> PathBuf {
     file
 }
 
-fn invoke(h: &mut Harness<'_, TextureCraftApp>) {
+fn invoke(h: &mut Harness<'_, GenTextureApp>) {
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "resource.import");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "resource.import");
     h.run_steps(3);
 }
 
-fn is_open(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn is_open(h: &Harness<'_, GenTextureApp>) -> bool {
     h.query_by_label(TITLE).is_some()
 }
 
-fn click(h: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(h: &mut Harness<'_, GenTextureApp>, label: &str) {
     h.get_by_role_and_label(Role::Button, label).click();
     h.run_steps(3);
 }
 
 /// Add resources, answered with `files`.
-fn add(h: &mut Harness<'_, TextureCraftApp>, files: &[PathBuf]) {
+fn add(h: &mut Harness<'_, GenTextureApp>, files: &[PathBuf]) {
     let files = files.to_vec();
     h.state_mut().file_dialogs.set_override(Some(Box::new(move |_: &Request| Answer::Paths(files.clone()))));
     click(h, "Add resources");
 }
 
 /// The dropdowns showing `value` (they have no label, only a value).
-fn combos<'h>(h: &'h Harness<'_, TextureCraftApp>, value: &'h str) -> impl Iterator<Item = egui_kittest::Node<'h>> {
+fn combos<'h>(h: &'h Harness<'_, GenTextureApp>, value: &'h str) -> impl Iterator<Item = egui_kittest::Node<'h>> {
     h.get_all_by_role(Role::ComboBox).filter(move |node| node.value().as_deref() == Some(value))
 }
 
-fn resources(h: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn resources(h: &Harness<'_, GenTextureApp>) -> Vec<String> {
     h.state().session.doc.resources.keys().cloned().collect()
 }
 
 /// Pick `usage` in the dropdown of the `n`th row (the dropdowns show "undefined" until changed).
-fn choose_usage(h: &mut Harness<'_, TextureCraftApp>, n: usize, usage: &str) {
+fn choose_usage(h: &mut Harness<'_, GenTextureApp>, n: usize, usage: &str) {
     let combo = combos(h, "undefined").nth(n).expect("a usage dropdown");
     combo.click();
     h.run_steps(3);
@@ -235,11 +235,11 @@ fn cancel_imports_nothing() {
 fn the_engine_command_still_imports_a_path_with_an_optional_prefix() {
     let dir = TempDir::new("import-resources-command");
     let file = png(&dir, "tile.png");
-    let mut session = Session::new_project("Test", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+    let mut session = Session::new_project("Test", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
 
-    let plain = texturecraft_engine::execute(&mut session, "resource.import", &serde_json::json!({"path": file.display().to_string()})).unwrap();
+    let plain = gentexture_engine::execute(&mut session, "resource.import", &serde_json::json!({"path": file.display().to_string()})).unwrap();
     let prefixed =
-        texturecraft_engine::execute(&mut session, "resource.import", &serde_json::json!({"path": file.display().to_string(), "prefix": "a/b/"})).unwrap();
+        gentexture_engine::execute(&mut session, "resource.import", &serde_json::json!({"path": file.display().to_string(), "prefix": "a/b/"})).unwrap();
 
     assert_eq!(plain["name"], "tile.png");
     assert_eq!(prefixed["name"], "a_b_tile.png");
@@ -307,7 +307,7 @@ fn only_failed_rows_remain_after_a_partial_import() {
 fn opening_import_resources_replaces_project_configuration() {
     let mut h = app();
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.projectConfig");
+    gentexture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.projectConfig");
     assert!(h.state().ui.windows.project_config.is_some());
 
     invoke(&mut h);
@@ -321,13 +321,13 @@ fn opening_import_resources_replaces_project_configuration() {
 fn import_resources_snapshot() {
     let output_dir = PathBuf::from(std::env::var_os("TC_UI_SNAPSHOTS").expect("set TC_UI_SNAPSHOTS"));
     let dir = TempDir::new("import-resources-snapshot");
-    let session = Session::new_project("Resources", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+    let session = Session::new_project("Resources", gentexture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.run_steps(4);
 
     invoke(&mut h);

@@ -11,7 +11,7 @@
 //! geometric edge keep an edge each.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::cmp::Reverse;
 use std::collections::hash_map::Entry;
 use std::collections::{BinaryHeap, HashMap};
@@ -22,7 +22,7 @@ use solidcore_ops::eval_surface::ExactSurface;
 use solidcore_ops::pcurve;
 use solidcore_record::Vec3;
 use solidcore_record::brep::{self as b, Curve2};
-use solidcraft_geom::Ring;
+use gensolid_geom::Ring;
 
 use crate::body::Body;
 use crate::{KernelError, Result, guard};
@@ -529,7 +529,7 @@ fn arc_curve(a: Vec3, b: Vec3, mid: Vec3) -> Result<(b::Curve, [f64; 2])> {
 
 /// Sew the faces into a closed solid.
 pub fn sew(faces: &[FaceSpec]) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "sew");
+    let _span = gensolid_profile::span("kernel", "sew");
     sew_impl(faces, false, None).map(|(body, _)| body)
 }
 
@@ -540,7 +540,7 @@ pub fn sew(faces: &[FaceSpec]) -> Result<Body> {
 /// own; and a face whose loops meet at a vertex (a hole's corner on its face's outline) has them
 /// as one loop through it (see [`join_touching_loops`]).
 pub fn sew_touching(faces: &[FaceSpec]) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "sew_touching");
+    let _span = gensolid_profile::span("kernel", "sew_touching");
     sew_impl(faces, true, None).map(|(body, _)| body)
 }
 
@@ -548,7 +548,7 @@ pub fn sew_touching(faces: &[FaceSpec]) -> Result<Body> {
 /// `faces`; `None` when that could not be followed): what lets the caller name the body's faces
 /// by what it made each from.
 pub fn sew_touching_traced(faces: &[FaceSpec]) -> Result<(Body, Option<Vec<usize>>)> {
-    let _span = solidcraft_profile::span("kernel", "sew_touching");
+    let _span = gensolid_profile::span("kernel", "sew_touching");
     sew_impl(faces, true, None)
 }
 
@@ -1038,7 +1038,7 @@ fn sew_impl(faces: &[FaceSpec], touching: bool, sources: Option<&[Option<crate::
             }
         }
         let made = assemble(Parts { vertices, edges, faces: out, tolerance: tol }, true)?;
-        let smlib = solidcraft_smlib::Brep::from_record(&made.brep, true).map_err(|e| crate::smlib_error("sew: SMLib", e))?;
+        let smlib = gensolid_smlib::Brep::from_record(&made.brep, true).map_err(|e| crate::smlib_error("sew: SMLib", e))?;
         let (body, order) = crate::native::body_from_smlib_ordered(&smlib)?;
         // The face of `faces` each face of the body was built from: record face `c` is SMLib's
         // face `c`, which the order places in the body.
@@ -1477,7 +1477,7 @@ pub(crate) struct Assembled {
 /// group within four quarters.
 fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
     let nf = faces.len();
-    let face_frames: Vec<Option<b::Frame>> = faces.iter().map(|f| solidcraft_kernel_services::brep::form::frame_of(&f.surface)).collect();
+    let face_frames: Vec<Option<b::Frame>> = faces.iter().map(|f| gensolid_kernel_services::brep::form::frame_of(&f.surface)).collect();
     let mut given_on = vec![false; edges.len()];
     for u in faces.iter().flat_map(|f| f.loops.iter().flatten()).filter(|u| u.given.is_some()) {
         if let Some(slot) = given_on.get_mut(u.edge as usize) {
@@ -1513,7 +1513,7 @@ fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
             .iter()
             .copied()
             .filter(|&fi| {
-                face_frames[fi].as_ref().is_some_and(|fr| solidcraft_kernel_services::brep::form::on_frame(&e.curve, e.interval, fr, tol).is_some())
+                face_frames[fi].as_ref().is_some_and(|fr| gensolid_kernel_services::brep::form::on_frame(&e.curve, e.interval, fr, tol).is_some())
             })
             .collect();
         if let Some(&first) = coaxial.first() {
@@ -1539,7 +1539,7 @@ fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
                     return true;
                 }
                 let f = &faces[fj];
-                let Some(aligned) = solidcraft_kernel_services::brep::form::aligned_to_frame(&f.surface, ref_frame, tol) else {
+                let Some(aligned) = gensolid_kernel_services::brep::form::aligned_to_frame(&f.surface, ref_frame, tol) else {
                     return false;
                 };
                 let boundary: Vec<Vec<(&b::Curve, [f64; 2], bool)>> = f
@@ -1557,7 +1557,7 @@ fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
                 solidcore_ops::eval_surface::extent(&aligned, &boundary, tol)
                     .ok()
                     .flatten()
-                    .and_then(|ex| solidcraft_kernel_services::brep::form::turn_quarters(&aligned, ex, 0.0))
+                    .and_then(|ex| gensolid_kernel_services::brep::form::turn_quarters(&aligned, ex, 0.0))
                     .is_some_and(|q| q <= 4)
             })
         };
@@ -1571,7 +1571,7 @@ fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
         let Some(ref_frame) = anchor else { continue };
         for &fj in g {
             if turnable[fj]
-                && let Some(aligned) = solidcraft_kernel_services::brep::form::aligned_to_frame(&faces[fj].surface, ref_frame, tol)
+                && let Some(aligned) = gensolid_kernel_services::brep::form::aligned_to_frame(&faces[fj].surface, ref_frame, tol)
             {
                 faces[fj].surface = aligned;
             }
@@ -1586,7 +1586,7 @@ fn align_coaxial_frames(faces: &mut [PartFace], edges: &[PartEdge], tol: f64) {
 /// shells (sheets) in the infinite region; everything in canonical order and validated.
 /// `solid`: every shell must be closed.
 pub(crate) fn assemble(parts: Parts, solid: bool) -> Result<Assembled> {
-    let _span = solidcraft_profile::span("kernel", "assemble");
+    let _span = gensolid_profile::span("kernel", "assemble");
     let fail = |m: String| KernelError::Invalid(format!("sew: {m}"));
     let Parts { vertices, edges, mut faces, tolerance: tol } = parts;
     let nf = faces.len();
@@ -1628,7 +1628,7 @@ pub(crate) fn assemble(parts: Parts, solid: bool) -> Result<Assembled> {
     // keeps it, and an edge the caller gave a pcurve for keeps the parameter that pcurve is on.
     let mut frames_of: Vec<Vec<b::Frame>> = vec![Vec::new(); edges.len()];
     for f in &faces {
-        let Some(frame) = solidcraft_kernel_services::brep::form::frame_of(&f.surface) else { continue };
+        let Some(frame) = gensolid_kernel_services::brep::form::frame_of(&f.surface) else { continue };
         for u in f.loops.iter().flatten() {
             if let Some(slot) = frames_of.get_mut(u.edge as usize) {
                 slot.push(frame.clone());
@@ -1650,7 +1650,7 @@ pub(crate) fn assemble(parts: Parts, solid: bool) -> Result<Assembled> {
             forms.push(None);
             continue;
         }
-        let (label, interval, form) = solidcraft_kernel_services::brep::form::edge(&e.curve, e.interval, frames.iter(), tol)
+        let (label, interval, form) = gensolid_kernel_services::brep::form::edge(&e.curve, e.interval, frames.iter(), tol)
             .ok_or_else(|| fail("an arc of more than one turn".into()))?;
         labels.push((label, interval));
         forms.push(form);
@@ -1685,7 +1685,7 @@ pub(crate) fn assemble(parts: Parts, solid: bool) -> Result<Assembled> {
                     .map_err(|e| fail(format!("face {fi}: {e}")))?
                     .ok_or_else(|| fail(format!("face {fi}: its boundary is not on its surface")))?;
                 Some(
-                    solidcraft_kernel_services::brep::form::surface(&f.surface, extent)
+                    gensolid_kernel_services::brep::form::surface(&f.surface, extent)
                         .ok_or_else(|| fail(format!("face {fi}: more than one turn")))?,
                 )
             }

@@ -1,10 +1,10 @@
 //! The Path tool (stroked and filled paths, 3D and 2D) and brush symmetry, driven through commands.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_engine::geom::{Mesh, primitives};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::{Vec2, Vec3, Vec4};
+use gentexture_engine::geom::{Mesh, primitives};
+use gentexture_engine::{Session, execute};
 
 const RES: f32 = 256.0;
 
@@ -35,7 +35,7 @@ fn path_stroke_paints_along_the_curve() {
     let mut s = session(primitives::sphere(1.0, 48, 24));
     let r = execute(&mut s, "tool.path", &json!({"points": [[140, 210], [200, 180], [260, 210]]})).unwrap();
     assert_eq!(r["points"], 3);
-    assert_eq!(s.tool.tool, texturecraft_engine::Tool::Path);
+    assert_eq!(s.tool.tool, gentexture_engine::Tool::Path);
     assert!(red_at(&s, 200.0, 180.0), "the path is previewed before it is applied");
     let r = execute(&mut s, "tool.path", &json!({"commit": true})).unwrap();
     assert!(r["committed"]["stamps"].as_u64().unwrap() > 10, "{r}");
@@ -323,7 +323,7 @@ fn editing_another_path_while_placing_applies_the_new_one() {
     execute(&mut s, "path.edit", &json!({"effect": eid, "index": 0})).unwrap();
     assert_eq!(path_sublayers(&s), vec![(eid, 2)], "the new path was applied");
     assert_eq!(s.undo_label(), Some("Path"));
-    assert_eq!(s.tool.path.editing, Some((texturecraft_engine::core::LayerId(eid), 0)));
+    assert_eq!(s.tool.path.editing, Some((gentexture_engine::core::LayerId(eid), 0)));
 }
 
 #[test]
@@ -394,7 +394,7 @@ fn moving_a_mask_path_refreshes_the_blur_outside_its_old_tile() {
 fn another_change_ends_the_point_undo_of_an_edited_path() {
     let mut s = session(primitives::sphere(1.0, 48, 24));
     let r = execute(&mut s, "tool.path", &json!({"points": [[140, 210], [200, 180], [260, 210]], "commit": true})).unwrap();
-    let eid = texturecraft_engine::core::LayerId(r["committed"]["effect"].as_u64().unwrap());
+    let eid = gentexture_engine::core::LayerId(r["committed"]["effect"].as_u64().unwrap());
     execute(&mut s, "path.edit", &json!({"effect": eid.0, "index": 0})).unwrap();
     s.path_checkpoint();
     s.tool.path.points[1] = s.pick(Vec2::new(200.0, 230.0), s.viewport).unwrap().pos;
@@ -420,7 +420,7 @@ fn placing_a_path_ends_redo() {
 
 #[test]
 fn switching_texture_sets_applies_the_path_being_placed() {
-    let mut s = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut s = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut s, "layer.add.paint", &Value::Null).unwrap();
     let steps = s.history_labels().len();
     execute(&mut s, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.5, 0.45], [0.8, 0.5]]})).unwrap();
@@ -572,7 +572,7 @@ fn draft_paths_can_switch_to_the_other_view() {
 fn stored_point_edits_undo_and_redo_in_order_without_selection_steps() {
     let mut session = session(wall());
     let report = execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]], "commit": true})).unwrap();
-    let effect = texturecraft_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
+    let effect = gentexture_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
     execute(&mut session, "path.edit", &json!({"effect": effect.0, "index": 0})).unwrap();
     let original = session.tool.path.points.clone();
     let original_pixels = session.doc.pixels.clone();
@@ -620,7 +620,7 @@ fn stored_point_edits_undo_and_redo_in_order_without_selection_steps() {
 /// A bad path above the edited one must not consume undo or redo when repainting fails
 #[test]
 fn point_history_repaint_errors_preserve_the_edit_and_can_be_retried() {
-    use texturecraft_engine::core::{EffectKind, LayerId};
+    use gentexture_engine::core::{EffectKind, LayerId};
 
     let mut session = session(wall());
     let report = execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]], "commit": true})).unwrap();
@@ -685,7 +685,7 @@ fn draft_point_history_repaints_immediately_and_undoing_all_points_cancels() {
 fn removing_the_final_stored_point_removes_the_path_and_undo_restores_it() {
     let mut session = session(wall());
     let report = execute(&mut session, "tool.path", &json!({"uvPoints": [[0.5, 0.5]], "commit": true})).unwrap();
-    let effect = texturecraft_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
+    let effect = gentexture_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
     execute(&mut session, "path.edit", &json!({"effect": effect.0, "index": 0})).unwrap();
     let before = session.doc.clone();
 
@@ -741,7 +741,7 @@ fn invalid_corner_flags_leave_the_current_curve_unchanged() {
 fn toggling_a_corner_is_one_undo_step_and_is_saved() {
     let mut s = session(wall());
     let report = execute(&mut s, "tool.path", &json!({"uvPoints": [[0.2, 0.2], [0.5, 0.8], [0.8, 0.2]], "commit": true})).unwrap();
-    let effect = texturecraft_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
+    let effect = gentexture_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
     execute(&mut s, "path.edit", &json!({"effect": effect.0, "index": 0})).unwrap();
     let smooth_pixels = s.doc.pixels.clone();
     let history = s.history_labels().len();
@@ -758,7 +758,7 @@ fn toggling_a_corner_is_one_undo_step_and_is_saved() {
 
     // Saved: the flags survive a project round trip
     let saved = serde_json::to_string(&s.doc.project).unwrap();
-    let loaded: texturecraft_engine::core::Project = serde_json::from_str(&saved).unwrap();
+    let loaded: gentexture_engine::core::Project = serde_json::from_str(&saved).unwrap();
     s.doc.project = loaded;
     assert_eq!(s.paths(effect).unwrap()[0].corners, vec![false, true, false]);
 
@@ -806,12 +806,12 @@ fn corner_flags_follow_their_points_when_points_are_inserted_or_removed() {
 fn paths_saved_without_corner_flags_load_smooth() {
     let mut s = session(wall());
     let report = execute(&mut s, "tool.path", &json!({"uvPoints": [[0.2, 0.2], [0.5, 0.8], [0.8, 0.2]], "commit": true})).unwrap();
-    let effect = texturecraft_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
+    let effect = gentexture_engine::core::LayerId(report["committed"]["effect"].as_u64().unwrap());
     let stored = s.paths(effect).unwrap()[0].clone();
     let mut json = serde_json::to_value(&stored).unwrap();
     assert!(json.get("corners").is_none(), "a smooth path writes the same JSON as before");
     json.as_object_mut().unwrap().remove("corners");
-    let old: texturecraft_engine::core::PathShape = serde_json::from_value(json).unwrap();
+    let old: gentexture_engine::core::PathShape = serde_json::from_value(json).unwrap();
     assert_eq!(old, stored);
 
     let pixels = s.doc.pixels.clone();
@@ -906,7 +906,7 @@ fn a_filled_world_path_preview_still_follows_its_lasso_projection() {
     let live = session.live_path_surface(&session.tool.path, session.camera, session.viewport);
 
     let result = execute(&mut session, "tool.path", &json!({"commit": true})).unwrap();
-    let effect = texturecraft_engine::core::LayerId(result["committed"]["effect"].as_u64().unwrap());
+    let effect = gentexture_engine::core::LayerId(result["committed"]["effect"].as_u64().unwrap());
     let stored = session.stored_path_surface(effect, 0).unwrap();
 
     for curve in [live, stored] {

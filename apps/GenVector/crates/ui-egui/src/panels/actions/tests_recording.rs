@@ -2,8 +2,8 @@ use super::tests_support::*;
 use super::*;
 use craft::ui::dialog::StackDialog;
 use std::collections::BTreeSet;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::toast::{Level, Toast};
+use genvector_engine::Session;
+use genvector_engine::cmd::toast::{Level, Toast};
 
 use crate::dialogs::action_stop::RecordStopDialog;
 
@@ -11,7 +11,7 @@ use crate::dialogs::action_stop::RecordStopDialog;
 /// recording began.
 #[test]
 fn a_recording_keeps_its_steps_when_a_canceled_undo_group_drops_earlier_entries() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     let rect = |x: i32| json!({"x": x, "y": 10, "width": 20, "height": 20});
     for (id, p) in [
         ("file.new", json!({"width": 200, "height": 100})),
@@ -75,7 +75,7 @@ fn insert_select_path_goes_into_the_recording() {
     let (mut app, _, [first, _]) = app_with_two_rectangles();
     app.run(START_RECORDING, json!({})).unwrap();
     assert_eq!(app.run(INSERT_SELECT_PATH, json!({})).unwrap(), json!({"recording": true}));
-    assert_eq!(app.session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(first)]);
+    assert_eq!(app.session.active().unwrap().selection.objects, [genvector_doc::NodeId(first)]);
     app.run(STOP_RECORDING, json!({})).unwrap();
     let recorded = set_actions(&app, 0).pop().unwrap();
     assert_eq!(recorded.steps.len(), 1);
@@ -190,7 +190,7 @@ fn a_stop_inserted_while_recording_goes_at_the_recording_position() {
 /// adds no undo step.
 #[test]
 fn an_action_records_a_message_and_shows_it_again_when_played() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = GenVectorApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     app.run("app.toast", json!({"message": "Step done", "level": "success"})).unwrap();
@@ -208,7 +208,7 @@ fn an_action_records_a_message_and_shows_it_again_when_played() {
 
 /// A folder of its own for one test's files, empty.
 fn scratch_folder(test: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-actions-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-actions-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -216,7 +216,7 @@ fn scratch_folder(test: &str) -> std::path::PathBuf {
 
 /// `app` writing and reading files on disk, as the desktop app does, also from a background save
 /// or export.
-fn with_disk(mut app: VectorcraftApp) -> VectorcraftApp {
+fn with_disk(mut app: GenVectorApp) -> GenVectorApp {
     app.services.write = Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app.services.write_shared = Some(std::sync::Arc::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app.services.read = Some(Box::new(|path: &str| std::fs::read(path).map_err(|e| e.to_string())));
@@ -224,7 +224,7 @@ fn with_disk(mut app: VectorcraftApp) -> VectorcraftApp {
 }
 
 /// The steps of the action the last recording made, the set's last action.
-fn recorded_steps(app: &VectorcraftApp) -> Vec<ActionStep> {
+fn recorded_steps(app: &GenVectorApp) -> Vec<ActionStep> {
     set_actions(app, 0).pop().map(|a| a.steps).unwrap_or_default()
 }
 
@@ -372,7 +372,7 @@ fn recorded_native_copies_keep_the_compression_preference_used_to_write_them() {
     app.session.prefs.background_save = false;
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     for compress in [false, true] {
-        let path = dir.join("Copy.vectorcraft");
+        let path = dir.join("Copy.genvector");
         app.session.prefs.use_compression = compress;
         app.run(START_RECORDING, json!({})).unwrap();
         app.run("file.saveCopy", json!({"path": path})).unwrap();
@@ -399,7 +399,7 @@ fn replayed_save_as_remembers_only_explicit_compression() {
     app.session.prefs.background_save = false;
     for explicit in [false, true] {
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
-        let path = dir.join(if explicit { "Explicit.vectorcraft" } else { "Preference.vectorcraft" });
+        let path = dir.join(if explicit { "Explicit.genvector" } else { "Preference.genvector" });
         let gzip = || {
             assert!(std::fs::metadata(&path).unwrap().len() < 1024 * 1024);
             std::fs::read(&path).unwrap().starts_with(&[0x1f, 0x8b])
@@ -438,7 +438,7 @@ fn replayed_save_as_remembers_only_explicit_compression() {
 #[test]
 fn saves_while_recording_are_steps_that_write_the_files_again() {
     let dir = scratch_folder("saves");
-    let (poster, copy) = (dir.join("Poster.vectorcraft"), dir.join("Copy.vectorcraft"));
+    let (poster, copy) = (dir.join("Poster.genvector"), dir.join("Copy.genvector"));
     let (poster, copy) = (poster.to_string_lossy().into_owned(), copy.to_string_lossy().into_owned());
     let mut app = with_disk(app_with_sets());
     app.session.prefs.background_save = true;
@@ -590,10 +590,10 @@ fn recorded_saves_and_exports_play_in_batch_into_the_destination_folder() {
     // The source file is on disk before the batch reads the folder.
     app.session.prefs.background_save = false;
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
-    app.run("file.saveAs", json!({"path": src.join("One.vectorcraft").to_string_lossy()})).unwrap();
+    app.run("file.saveAs", json!({"path": src.join("One.genvector").to_string_lossy()})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
-    app.run("file.saveAs", json!({"path": file("Recorded.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": file("Recorded.genvector")})).unwrap();
     app.run("file.export.png", json!({"path": file("Recorded.png"), "ppi": 72})).unwrap();
     app.run(STOP_RECORDING, json!({})).unwrap();
     let commands: Vec<Value> = recorded_steps(&app).into_iter().map(|s| json!({"command": s.command, "params": s.params})).collect();
@@ -615,7 +615,7 @@ fn recorded_saves_and_exports_play_in_batch_into_the_destination_folder() {
     assert_eq!(r["failed"], 0, "{r}");
     let mut written: Vec<String> = std::fs::read_dir(&dest).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     written.sort();
-    assert_eq!(written, ["One.png", "One.vectorcraft"], "{r}");
+    assert_eq!(written, ["One.png", "One.genvector"], "{r}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -632,16 +632,16 @@ fn a_save_panel_records_only_the_file_it_picks() {
     assert_eq!(app.run("file.saveCopy", json!({})).unwrap(), json!({"pending": "fileDialog"}));
     picker.cancel();
     crate::tests::picks::poll(&mut app, &ctx);
-    app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})).unwrap();
+    app.run("file.export.pdf", json!({"preset": "GenVector Default"})).unwrap();
     picker.cancel();
     crate::tests::picks::poll(&mut app, &ctx);
     assert_eq!(app.run("file.saveCopy", json!({})).unwrap(), json!({"pending": "fileDialog"}));
-    picker.answer_saved("/docs/Picked.vectorcraft", None);
+    picker.answer_saved("/docs/Picked.genvector", None);
     crate::tests::picks::poll(&mut app, &ctx);
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
     assert_eq!(steps.iter().map(|s| s.command.as_str()).collect::<Vec<_>>(), ["file.saveCopy"], "the canceled panels are no steps");
-    assert_eq!(steps[0].params["path"], json!("/docs/Picked.vectorcraft"));
+    assert_eq!(steps[0].params["path"], json!("/docs/Picked.genvector"));
 }
 
 /// A Save As whose save options dialog follows the save panel records the options chosen there
@@ -655,7 +655,7 @@ fn a_save_as_records_the_options_its_dialog_chose() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     assert_eq!(app.run("file.saveAs", json!({})).unwrap(), json!({"pending": "fileDialog"}));
-    picker.answer_saved("/docs/Picked.vectorcraft", None);
+    picker.answer_saved("/docs/Picked.genvector", None);
     crate::tests::picks::poll(&mut app, &ctx);
     assert!(recorded_steps_now(&app).is_empty(), "nothing is written while the options dialog is open");
     let options =
@@ -665,7 +665,7 @@ fn a_save_as_records_the_options_its_dialog_chose() {
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
     assert_eq!(steps.iter().map(|s| s.command.as_str()).collect::<Vec<_>>(), ["file.saveAs"]);
-    assert_eq!(steps[0].params["path"], json!("/docs/Picked.vectorcraft"));
+    assert_eq!(steps[0].params["path"], json!("/docs/Picked.genvector"));
     assert!(steps[0].params.get("options").is_some_and(Value::is_object), "the dialog's options are in the step: {}", steps[0].params);
 }
 
@@ -682,7 +682,7 @@ fn a_save_or_export_past_the_step_limit_writes_nothing() {
     }
     let journal = app.session.journal.len();
     let limit = "the action already has 10,000 steps";
-    for (id, name) in [("file.saveAs", "Poster.vectorcraft"), ("file.exportAs", "Art.svg"), ("file.export.pdf", "Art.pdf")] {
+    for (id, name) in [("file.saveAs", "Poster.genvector"), ("file.exportAs", "Art.svg"), ("file.export.pdf", "Art.pdf")] {
         let path = dir.join(name).to_string_lossy().into_owned();
         assert_eq!(app.run(id, json!({"path": path})).unwrap_err(), limit, "{id}");
         assert!(!std::path::Path::new(&path).exists(), "{id} writes nothing");
@@ -751,7 +751,7 @@ fn stale_exports(test: &str, full: bool) {
             app.session.journal.push(("object.group".to_string(), json!({})));
         }
     }
-    app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})).unwrap();
+    app.run("file.export.pdf", json!({"preset": "GenVector Default"})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     let journal = app.session.journal.len();
     picker.answer_saved(&path, None);
@@ -770,7 +770,7 @@ fn stale_exports(test: &str, full: bool) {
 /// Save as PDF leaves a step out when canceling an undo group changes its artwork and preserves the journal length.
 #[test]
 fn a_pdf_export_is_not_recorded_after_a_same_length_journal_rewrite() {
-    stale_rewritten_export("rewritten-pdf", "Art.pdf", |app| app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})));
+    stale_rewritten_export("rewritten-pdf", "Art.pdf", |app| app.run("file.export.pdf", json!({"preset": "GenVector Default"})));
 }
 
 /// Export As leaves a step out when canceling an undo group changes its snapshot and preserves the journal length.
@@ -780,7 +780,7 @@ fn an_export_as_is_not_recorded_after_a_same_length_journal_rewrite() {
 }
 
 /// Opens a save panel for an export, then replaces its source artwork without changing the journal length.
-fn stale_rewritten_export(test: &str, name: &str, export: impl FnOnce(&mut VectorcraftApp) -> Result<Value, String>) {
+fn stale_rewritten_export(test: &str, name: &str, export: impl FnOnce(&mut GenVectorApp) -> Result<Value, String>) {
     let dir = scratch_folder(test);
     let path = dir.join(name).to_string_lossy().into_owned();
     let mut app = crate::testing::windowed(app_with_sets());
@@ -821,7 +821,7 @@ fn a_pending_pdf_export_does_not_join_the_next_recording() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     let start = recording::recording_start(&app);
-    assert_eq!(app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})).unwrap(), json!({"pending": "fileDialog"}));
+    assert_eq!(app.run("file.export.pdf", json!({"preset": "GenVector Default"})).unwrap(), json!({"pending": "fileDialog"}));
     app.run(STOP_RECORDING, json!({})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     assert_eq!(recording::recording_start(&app), start);
@@ -875,7 +875,7 @@ fn a_pending_pdf_export_is_recorded_after_another_export_is_canceled() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     for _ in 0..2 {
-        assert_eq!(app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})).unwrap(), json!({"pending": "fileDialog"}));
+        assert_eq!(app.run("file.export.pdf", json!({"preset": "GenVector Default"})).unwrap(), json!({"pending": "fileDialog"}));
     }
     picker.cancel();
     crate::tests::picks::poll(&mut app, &ctx);
@@ -903,7 +903,7 @@ fn a_pdf_export_overwrite_warning_keeps_its_recording_snapshot() {
     st.imported_from = Some(path.into());
     st.import_losses = vec!["hidden type".into()];
     app.run(START_RECORDING, json!({})).unwrap();
-    assert_eq!(app.run("file.export.pdf", json!({"preset": "VectorCraft Default"})).unwrap(), json!({"pending": "fileDialog"}));
+    assert_eq!(app.run("file.export.pdf", json!({"preset": "GenVector Default"})).unwrap(), json!({"pending": "fileDialog"}));
     picker.answer_saved(path, None);
     crate::tests::picks::poll(&mut app, &ctx);
     let key = crate::dialogs::confirm::KIND;
@@ -978,7 +978,7 @@ fn a_save_without_a_recognized_extension_records_its_resolved_format() {
     app.run("file.saveAs", json!({"path": path, "svg": {"decimals": 3}})).unwrap();
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
-    assert_eq!(steps[0].params["format"], json!("vectorcraft"), "{}", steps[0].params);
+    assert_eq!(steps[0].params["format"], json!("genvector"), "{}", steps[0].params);
     assert_eq!(steps[0].params["path"], json!(path));
     let written = std::fs::read(&path).unwrap();
     std::fs::remove_file(&path).unwrap();
@@ -995,7 +995,7 @@ fn a_save_without_a_recognized_extension_records_its_resolved_format() {
 fn an_in_place_save_plays_on_a_document_saved_in_another_format() {
     let dir = scratch_folder("play-in-place");
     let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
-    let original = file("Original.vectorcraft");
+    let original = file("Original.genvector");
     let playback = file("Playback.svg");
     let mut app = with_disk(app_with_sets());
     // The saves outside the recording make their files the documents' own before they return.
@@ -1003,7 +1003,7 @@ fn an_in_place_save_plays_on_a_document_saved_in_another_format() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("file.saveAs", json!({"path": original})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
-    app.run("file.save", json!({"path": original, "format": "vectorcraft", "options": {"version": 3}})).unwrap();
+    app.run("file.save", json!({"path": original, "format": "genvector", "options": {"version": 3}})).unwrap();
     app.run(STOP_RECORDING, json!({})).unwrap();
     let before = std::fs::read(&original).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
@@ -1022,7 +1022,7 @@ fn an_in_place_save_plays_on_a_document_saved_in_another_format() {
 #[test]
 fn an_in_place_save_fails_playback_without_a_file_of_its_own() {
     let dir = scratch_folder("play-without-file");
-    let original = dir.join("Original.vectorcraft");
+    let original = dir.join("Original.genvector");
     let export = dir.join("Later.png");
     let mut app = with_disk(app_with_sets());
     app.session.prefs.background_save = false;
@@ -1086,9 +1086,9 @@ fn saves_to_fixed_paths_use_remembered_options_for_recording() {
     // The saves outside the recording remember their options before they return.
     app.session.prefs.background_save = false;
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
-    app.run("file.saveAs", json!({"path": file("Original.vectorcraft"), "options": {"version": 3}})).unwrap();
+    app.run("file.saveAs", json!({"path": file("Original.genvector"), "options": {"version": 3}})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
-    app.run("file.saveAs", json!({"path": file("New.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": file("New.genvector")})).unwrap();
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
     assert_eq!(steps.len(), 1);
@@ -1110,12 +1110,12 @@ fn saves_to_fixed_paths_use_remembered_options_for_recording() {
 #[test]
 fn a_save_to_its_own_file_in_another_format_keeps_the_path() {
     let dir = scratch_folder("own-format");
-    let poster = dir.join("Poster.vectorcraft").to_string_lossy().into_owned();
+    let poster = dir.join("Poster.genvector").to_string_lossy().into_owned();
     let mut app = with_disk(app_with_sets());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("file.saveAs", json!({"path": poster})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
-    app.run("file.save", json!({"path": poster, "format": "vectorcraft"})).unwrap();
+    app.run("file.save", json!({"path": poster, "format": "genvector"})).unwrap();
     app.run("file.save", json!({"path": poster, "format": "svg"})).unwrap();
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
@@ -1130,7 +1130,7 @@ fn a_save_to_its_own_file_in_another_format_keeps_the_path() {
 #[test]
 fn a_save_to_its_own_file_resolves_the_extension_before_removing_the_path() {
     let dir = scratch_folder("own-extension");
-    let poster = dir.join("Poster.vectorcraft").to_string_lossy().into_owned();
+    let poster = dir.join("Poster.genvector").to_string_lossy().into_owned();
     let mut app = with_disk(app_with_sets());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("file.saveAs", json!({"path": poster, "format": "svg", "svg": {"decimals": 3}})).unwrap();
@@ -1139,12 +1139,12 @@ fn a_save_to_its_own_file_resolves_the_extension_before_removing_the_path() {
     app.run(STOP_RECORDING, json!({})).unwrap();
     let steps = recorded_steps(&app);
     assert_eq!(steps[0].params["path"], json!(poster));
-    assert_eq!(steps[0].params["format"], json!("vectorcraft"));
+    assert_eq!(steps[0].params["format"], json!("genvector"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// The steps the recording in progress has journaled so far.
-fn recorded_steps_now(app: &VectorcraftApp) -> Vec<(String, Value)> {
+fn recorded_steps_now(app: &GenVectorApp) -> Vec<(String, Value)> {
     recording::recording_start(app).map(|start| app.session.journal_for_action(start)).unwrap_or_default()
 }
 
@@ -1201,7 +1201,7 @@ fn web_asset_export_downloads_are_not_recorded() {
     });
 }
 
-fn check_multi_file_export_download(export: impl FnOnce(&mut VectorcraftApp)) {
+fn check_multi_file_export_download(export: impl FnOnce(&mut GenVectorApp)) {
     let downloads = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let received = downloads.clone();
     let mut app = app_with_sets();

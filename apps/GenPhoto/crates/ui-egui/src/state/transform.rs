@@ -6,7 +6,7 @@ use craft::behavior::geometry::quad::BoxState;
 use craft::behavior::kurbo::{Point, Rect};
 use craft::draw::ui::transform::{TransformSession, TransformWarp};
 use craft::imaging::ui::warp::WarpMesh;
-use photocraft_algo::transform::Homography;
+use genphoto_algo::transform::Homography;
 use serde_json::{Value, json};
 
 /// The source frame as `[x0, y0, x1, y1]`, the form the engine commands and the record take.
@@ -31,12 +31,12 @@ fn mode_name(mode: TransformMode) -> &'static str {
     }
 }
 
-/// The app's warp as the framework session holds it in the Warp phase: PhotoCraft's [`Warp`](photocraft_geom::warp::Warp)
+/// The app's warp as the framework session holds it in the Warp phase: GenPhoto's [`Warp`](genphoto_geom::warp::Warp)
 /// with the control mesh the imaging warp grid edits, copied once when the warp is made.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionWarp {
     /// The warp the engine commands take.
-    pub warp: photocraft_geom::warp::Warp,
+    pub warp: genphoto_geom::warp::Warp,
     /// The same warp's control mesh in the imaging library's form.
     pub mesh: WarpMesh,
     /// The warp is Warp Text on an editable type layer: committing it changes the style even when it is the
@@ -50,7 +50,7 @@ pub struct SessionWarp {
 
 impl SessionWarp {
     /// The session warp of `warp`; `on_type` for Warp Text.
-    pub fn new(warp: photocraft_geom::warp::Warp, on_type: bool) -> Self {
+    pub fn new(warp: genphoto_geom::warp::Warp, on_type: bool) -> Self {
         let source = warp.to_mesh(1, 1);
         let points = source.points.iter().map(|p| Point::new(p[0], p[1])).collect();
         let bounds = Rect::new(warp.bounds[0], warp.bounds[1], warp.bounds[2], warp.bounds[3]);
@@ -125,7 +125,7 @@ impl DocMap {
     }
 }
 
-/// Free Transform in progress: the framework session (box, mode, warp, undo steps) and what PhotoCraft
+/// Free Transform in progress: the framework session (box, mode, warp, undo steps) and what GenPhoto
 /// adds to say what the box moves.
 #[derive(Clone, Debug)]
 pub struct FreeTransform {

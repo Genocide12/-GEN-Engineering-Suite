@@ -2,8 +2,8 @@
 
 use egui::{Event, PointerButton, Pos2, RawInput, Rect, Shape, epaint::ClippedShape, pos2, vec2};
 use serde_json::json;
-use soundcraft_model::TrackId;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_model::TrackId;
+use gensound_ui_egui::{Services, SoundApp};
 
 struct Rig {
     ctx: egui::Context,
@@ -14,7 +14,7 @@ struct Rig {
 
 impl Rig {
     fn new() -> Rig {
-        let mut engine = soundcraft_engine::Engine::default();
+        let mut engine = gensound_engine::Engine::default();
         engine.execute("track.new", &json!({"count": 6})).unwrap();
         let mut r = Rig {
             ctx: egui::Context::default(),
@@ -22,7 +22,7 @@ impl Rig {
             shapes: Vec::new(),
             modifiers: Default::default(),
         };
-        soundcraft_ui_egui::framework::install_headless(&r.ctx);
+        gensound_ui_egui::framework::install_headless(&r.ctx);
         for _ in 0..4 {
             r.frame(vec![]);
         }

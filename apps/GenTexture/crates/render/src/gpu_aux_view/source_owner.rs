@@ -1,6 +1,6 @@
 use std::sync::Weak;
 
-use texturecraft_compose::ImageRes;
+use gentexture_compose::ImageRes;
 
 /// Who owns uploaded aux view texels: a weak reference keeps the address from being reused while
 /// the entry lives

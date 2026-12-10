@@ -4,7 +4,7 @@ use egui::{Id, Ui, vec2};
 
 use super::{Draft, MAX_ANSWER, MAX_BODY, draft_url};
 use crate::{SolveApp, ui_kit};
-use solidcraft_ui_text::tr_label;
+use gensolid_ui_text::tr_label;
 
 fn copy_screenshot(draft: &mut Draft, ctx: &egui::Context) {
     if let Some(image) = &draft.image {
@@ -25,7 +25,7 @@ fn with_visual_context(body: &str, instruction: &str) -> String {
 }
 
 fn screenshot_path(token: u64) -> String {
-    let name = format!("solidcraft-issue-{token}-{:.0}.png", crate::now_ms());
+    let name = format!("gensolid-issue-{token}-{:.0}.png", crate::now_ms());
     #[cfg(not(target_arch = "wasm32"))]
     let name = std::env::temp_dir().join(name).to_string_lossy().into_owned();
     // The web host downloads only writes under this prefix; other VFS paths stay in memory.
@@ -39,7 +39,7 @@ fn screenshot_path(token: u64) -> String {
 pub(super) fn open_github(draft: &mut Draft, ctx: &egui::Context, path: &str) {
     let mut body = draft.report_body();
     let title = draft.report_title();
-    let english = solidcraft_ui_text::Locale::for_language("en");
+    let english = gensolid_ui_text::Locale::for_language("en");
     if draft.image.is_some() {
         let key = paste_instruction(ctx.os());
         let paste_body = with_visual_context(&body, english.text(key));
@@ -62,7 +62,7 @@ pub(super) fn open_github(draft: &mut Draft, ctx: &egui::Context, path: &str) {
                     // user name). The window's note keeps the whole path so the reporter can find it.
                     let file = std::path::Path::new(path).file_name().and_then(|n| n.to_str()).unwrap_or(path);
                     body = with_visual_context(&body, &english.format(key, &[("file", file)]));
-                    draft.note = solidcraft_ui_text::format(key, &[("file", path)]);
+                    draft.note = gensolid_ui_text::format(key, &[("file", path)]);
                 }
                 Err(error) => {
                     draft.note = tr!("ui.report_screenshot_save_failed", error = &super::limited(&error, 1000));
@@ -103,7 +103,7 @@ fn answer(ui: &mut Ui, label: &str, hint: &str, text: &mut String, id: &str, row
     let left = MAX_ANSWER.saturating_sub(text.chars().count());
     if left < super::ANSWER_ROOM {
         let key = if left == 1 { "ui.report_characters_left_one" } else { "ui.report_characters_left_other" };
-        ui_kit::text(ui, &solidcraft_ui_text::format(key, &[("count", &left.to_string())]), ui_kit::Text::Note(id));
+        ui_kit::text(ui, &gensolid_ui_text::format(key, &[("count", &left.to_string())]), ui_kit::Text::Note(id));
     }
     response
 }
@@ -151,7 +151,7 @@ fn screenshot_actions(app: &mut SolveApp, draft: &mut Draft, ui: &mut Ui) -> boo
             if ui_kit::button(ui, tr_label("Save screenshot…"), ui_kit::Button::Enabled(app.services.pick_save.is_some())).clicked()
                 && let Some(image) = draft.image.clone()
             {
-                app.pick_save(&format!("solidcraft-issue-{}.png", app.shots.token), &["png"], move |app, path| {
+                app.pick_save(&format!("gensolid-issue-{}.png", app.shots.token), &["png"], move |app, path| {
                     let Some(path) = path else { return };
                     let result = crate::control::write_screenshot(&image, &path);
                     if let Some(draft) = app.issue_report.draft.as_mut() {
@@ -222,13 +222,13 @@ fn design(app: &mut SolveApp, draft: &mut Draft, ui: &mut Ui) {
 pub(super) fn design_file_stem(name: &str) -> String {
     let stem: String = name.trim().chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).take(80).collect();
     let stem = stem.trim_matches(['.', ' ']);
-    if stem.is_empty() { "solidcraft-design".into() } else { stem.into() }
+    if stem.is_empty() { "gensolid-design".into() } else { stem.into() }
 }
 
 /// Returns whether to retake the screenshot and whether the user closed the form.
 pub(super) fn show(app: &mut SolveApp, draft: &mut Draft, ctx: &egui::Context) -> (bool, bool) {
     let mut retake = false;
-    let t = solidcraft_theme::Tokens::get();
+    let t = gensolid_theme::Tokens::get();
     let screen = ctx.content_rect();
     let cards = ((screen.width() - 2.0 * t.space_16) / t.form_card_width).clamp(0.5, 2.6);
     // Ctrl+Enter (⌘Enter on a Mac) in any field continues on GitHub. Read before the fields see
@@ -284,7 +284,7 @@ pub(super) fn show(app: &mut SolveApp, draft: &mut Draft, ctx: &egui::Context) -
                         restore_answers(app, draft, ui);
                         let mut body = draft.report_body();
                         if draft.image.is_some() {
-                            body = with_visual_context(&body, solidcraft_ui_text::Locale::for_language("en").text(paste_instruction(ctx.os())));
+                            body = with_visual_context(&body, gensolid_ui_text::Locale::for_language("en").text(paste_instruction(ctx.os())));
                         }
                         let (_, copy_needed) = draft_url(&draft.report_title(), &body);
                         let guidance = if draft.opened_github {
@@ -317,7 +317,7 @@ pub(super) fn show(app: &mut SolveApp, draft: &mut Draft, ctx: &egui::Context) -
                         ui_kit::text(ui, tr_label("Reports are public. A GitHub account is required."), ui_kit::Text::Note("public"));
                         ui_kit::text(
                             ui,
-                            tr_label("SolidCraft cannot submit reports directly. Submit on GitHub; no token is needed in the app."),
+                            tr_label("GenSolid cannot submit reports directly. Submit on GitHub; no token is needed in the app."),
                             ui_kit::Text::Note("submission"),
                         );
                         ui_kit::text(

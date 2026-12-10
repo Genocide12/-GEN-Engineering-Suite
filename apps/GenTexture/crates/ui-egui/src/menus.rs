@@ -4,9 +4,9 @@
 
 use egui::{Key, Modifiers, class::HasClasses as _};
 use serde_json::{Value, json};
-use texturecraft_engine::Tool;
+use gentexture_engine::Tool;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::tr;
 use crate::state::{Mode, ViewLayout};
 use crate::theme::Tokens;
@@ -113,7 +113,7 @@ pub const CATALOG: &[Item] = &[
     sep("Help"),
     #[cfg(not(target_arch = "wasm32"))]
     it("Help", "Check for Updates", "ui.help.checkForUpdates", None),
-    it("Help", "About TextureCraft", "ui.about", None),
+    it("Help", "About GenTexture", "ui.about", None),
 ];
 
 /// Ids the shell handles itself.
@@ -126,13 +126,13 @@ fn ui_needs_project(id: &str) -> bool {
     matches!(id, "ui.export" | "ui.projectConfig" | "ui.uvChecker" | "ui.mode.bake" | "ui.mode.paint" | "ui.mode.render" | "ui.saveAsTemplate")
 }
 
-/// Menu items the reference has and TextureCraft has no function for yet: shown greyed with the
+/// Menu items the reference has and GenTexture has no function for yet: shown greyed with the
 /// hint "Not available yet", never run, and not listed as implemented
 pub const UNAVAILABLE: [&str; 4] = ["ui.saveReduced", "ui.view.pythonConsole", "ui.view.onlineAssets", "ui.toolbar.plugins"];
 
 /// The text of a menu item: the Properties view names the tool, as "Properties - Paint", while a
 /// project is open
-fn item_label(app: &TextureCraftApp, item: &Item) -> String {
+fn item_label(app: &GenTextureApp, item: &Item) -> String {
     if item.id == "ui.view.properties" && app.session.project_open {
         return format!("{} - {}", tr(item.label), tr(app.session.tool.tool.label()));
     }
@@ -149,7 +149,7 @@ fn tooltip_of(id: &str) -> Option<&'static str> {
 }
 
 /// Whether an item can run now
-pub fn enabled(app: &TextureCraftApp, id: &str) -> bool {
+pub fn enabled(app: &GenTextureApp, id: &str) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     if app.save_job.is_some() && crate::manual_save::is_save(id) {
         return false;
@@ -201,16 +201,16 @@ pub fn enabled(app: &TextureCraftApp, id: &str) -> bool {
         return false;
     }
 
-    texturecraft_engine::find(id).is_some_and(|command| texturecraft_engine::check_enabled(command, &app.session).is_ok())
+    gentexture_engine::find(id).is_some_and(|command| gentexture_engine::check_enabled(command, &app.session).is_ok())
 }
 
 /// Whether an id is implemented at all (parity report).
 pub fn implemented(id: &str) -> bool {
-    !UNAVAILABLE.contains(&id) && is_ui(id) || texturecraft_engine::find(id).is_some()
+    !UNAVAILABLE.contains(&id) && is_ui(id) || gentexture_engine::find(id).is_some()
 }
 
 /// Invoke a menu item (menus, shortcuts, palette, control channel `ui.menu.invoke`)
-pub fn invoke(app: &mut TextureCraftApp, ctx: &egui::Context, id: &str) {
+pub fn invoke(app: &mut GenTextureApp, ctx: &egui::Context, id: &str) {
     if !enabled(app, id) {
         return;
     }
@@ -300,7 +300,7 @@ pub fn invoke(app: &mut TextureCraftApp, ctx: &egui::Context, id: &str) {
 }
 
 /// The menus, then the mode label at the right of `ui` (the strip `titlebar::show` lays out).
-pub fn menu_bar(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
+pub fn menu_bar(app: &mut GenTextureApp, ui: &mut egui::Ui) {
     let tk = Tokens::get(ui.ctx());
     egui::MenuBar::new().ui(ui, |ui| {
         let ctx = ui.ctx().clone();
@@ -358,7 +358,7 @@ pub fn menu_bar(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
 }
 
 /// The check mark an item shows: view items, toolbars and Hide UI (None: not checkable)
-pub fn checked(app: &TextureCraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &GenTextureApp, id: &str) -> Option<bool> {
     match id {
         "viewport.quickMask" => Some(!app.session.project_open || app.session.quick_mask.enabled),
         "ui.navButtons" => Some(app.ui.nav_buttons),
@@ -386,7 +386,7 @@ fn menu_mark(ui: &egui::Ui, checked: Option<bool>) -> egui::Atom<'static> {
     })
 }
 
-fn menu_item(app: &mut TextureCraftApp, ctx: &egui::Context, ui: &mut egui::Ui, item: &Item) {
+fn menu_item(app: &mut GenTextureApp, ctx: &egui::Context, ui: &mut egui::Ui, item: &Item) {
     let on = enabled(app, item.id);
     let checked = checked(app, item.id);
     let mut b = egui::Button::new((menu_mark(ui, checked), item_label(app, item)));
@@ -415,7 +415,7 @@ fn menu_item(app: &mut TextureCraftApp, ctx: &egui::Context, ui: &mut egui::Ui, 
 /// plus the fixed brush keys.
 /// Keys pressed in a floating panel's own OS window run the shortcuts the main window's keys do.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn forwarded_shortcuts(app: &mut TextureCraftApp, ctx: &egui::Context, mut events: Vec<egui::Event>, held: Modifiers) {
+pub fn forwarded_shortcuts(app: &mut GenTextureApp, ctx: &egui::Context, mut events: Vec<egui::Event>, held: Modifiers) {
     // Keys blocked now must not run later, once the modal or key capture has closed
     if events.is_empty() || crate::keymap::capturing(ctx) || crate::updates_ui::blocks_input(app) {
         return;
@@ -429,7 +429,7 @@ pub fn forwarded_shortcuts(app: &mut TextureCraftApp, ctx: &egui::Context, mut e
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn dispatch_forwarded_shortcuts(app: &mut TextureCraftApp, ctx: &egui::Context, events: Vec<egui::Event>, held: Modifiers) {
+pub(super) fn dispatch_forwarded_shortcuts(app: &mut GenTextureApp, ctx: &egui::Context, events: Vec<egui::Event>, held: Modifiers) {
     if crate::keymap::capturing(ctx) || crate::updates_ui::blocks_input(app) {
         return;
     }
@@ -464,8 +464,8 @@ pub(crate) fn forwarded_press(bindings: &crate::keymap::Bindings, event: egui::E
 
 /// Layer shortcuts act on the selected effect instead of its layer (copy, cut, duplicate,
 /// remove), and paste a copied effect onto the selection.
-fn effect_command<'a>(app: &TextureCraftApp, id: &'a str) -> &'a str {
-    let effect = matches!(app.session.target, texturecraft_engine::StackTarget::Effect(_));
+fn effect_command<'a>(app: &GenTextureApp, id: &'a str) -> &'a str {
+    let effect = matches!(app.session.target, gentexture_engine::StackTarget::Effect(_));
     match id {
         "layer.copy" if effect => "effect.copy",
         "layer.cut" if effect => "effect.cut",
@@ -477,7 +477,7 @@ fn effect_command<'a>(app: &TextureCraftApp, id: &'a str) -> &'a str {
 }
 
 /// Runs the commands bound to the keys pressed this frame, with no widget but the viewport focused, outside key capture
-pub fn shortcuts(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn shortcuts(app: &mut GenTextureApp, ctx: &egui::Context) {
     if crate::keymap::capturing(ctx) || crate::framework::widget_has_keyboard(ctx) {
         return;
     }
@@ -624,7 +624,7 @@ pub fn shortcuts(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
 /// Runs the command a shortcut is bound to. A layer copy or cut also puts the layer's name on the system clipboard:
 /// Ctrl+V reaches the app only while that clipboard holds text or an image.
-fn run_shortcut(app: &mut TextureCraftApp, ctx: &egui::Context, id: &str) {
+fn run_shortcut(app: &mut GenTextureApp, ctx: &egui::Context, id: &str) {
     if matches!(id, "layer.copy" | "layer.cut")
         && let Some(layer) = app.session.selected_layer().and_then(|layer| app.session.doc.project.layers.get(&layer))
     {

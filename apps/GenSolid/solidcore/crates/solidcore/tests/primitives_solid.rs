@@ -132,7 +132,7 @@ fn pole_free_sphere_tolerance_is_explicit_and_validated() {
     assert_eq!(next_default.tolerance(), default.tolerance());
 }
 
-/// tangency-labs/solidcraft#18634: a box is judged by its size, not by its distance from
+/// tangency-labs/gensolid#18634: a box is judged by its size, not by its distance from
 /// the origin. Each cube here is many times the B-rep tolerance (1e-5) on every side and
 /// its far corner is exact in f64 (`c + s` rounds to within 1e-6 of the true sum at every
 /// offset below), so it exists; before the fix `create_box` refused the rows at about
@@ -211,7 +211,7 @@ fn boxes_far_from_the_origin_build_closed_and_valid() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// tangency-labs/solidcraft#18634, the issue's second table: cubes of 1e-4 and 5e-5 at
+/// tangency-labs/gensolid#18634, the issue's second table: cubes of 1e-4 and 5e-5 at
 /// (1e4, 1e4, 1e4), at or below the level-2 check's degenerate-point tolerance (1e-4).
 /// Their answer is the one the same cube gets at the origin (the same face, edge and
 /// vertex counts and level-2 verdict, or the same refusal), so where the cube is does not

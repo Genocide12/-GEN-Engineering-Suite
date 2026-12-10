@@ -1,7 +1,7 @@
 use super::{ANY, Query, RayKind, TraceMesh};
 use std::f32::consts::TAU;
-use texturecraft_core::{AmbientOcclusionAttenuation, BackfaceMode};
-use texturecraft_geom::glam::Vec3;
+use gentexture_core::{AmbientOcclusionAttenuation, BackfaceMode};
+use gentexture_geom::glam::Vec3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hemisphere {

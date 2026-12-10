@@ -1,6 +1,6 @@
 //! The kernel rig's corpus (`crates/solidcore/tests/kernel_cases/`, its README), replayed
 //! through this crate's public operations and graded against each case's `rig` values: what
-//! SolidCraft's kernel rig measured at the corpus's pin.
+//! GenSolid's kernel rig measured at the corpus's pin.
 //!
 //! Each case is one of:
 //! - **pass**: every operation refused or ran as the rig's trace says, and the final bodies'
@@ -20,7 +20,7 @@
 //! The corpus's rules: `transform` is a copy, then the copy moved in place; `tagged` changes no
 //! geometry and its history is not graded; picks are record indices, passed to the operations
 //! with the body's record [`Order`] (the one face index convention).
-//! Shell, face offset, thicken and stitch copy their inputs before editing, as SolidCraft does.
+//! Shell, face offset, thicken and stitch copy their inputs before editing, as GenSolid does.
 //! A copy gets its own entity IDs; an existing pick order follows the kernel's copy map.
 //!
 //! The test is `#[ignore]`d, out of the workspace run: run it with `--ignored`.
@@ -62,8 +62,8 @@
 )] // test
 use solidcore::math::det;
 
-#[path = "../../solidcore/tests/support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "../../solidcore/tests/support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -825,7 +825,7 @@ fn call_with_copy(
                 in_place,
             ))
         }
-        // `boolean_tagged` is SolidCraft's boolean of its operands tagged 0 and 1: the same
+        // `boolean_tagged` is GenSolid's boolean of its operands tagged 0 and 1: the same
         // result as `tagged` on each and then `boolean` (smlib's `Brep::boolean_tagged`), and
         // tagging changes no geometry.
         "boolean" | "boolean_tagged" => {
@@ -1075,7 +1075,7 @@ fn call_with_copy(
             in_place(Slot { order: None, ..s }, r)
         }
         "blend_dropping" => {
-            // a trace older than SolidCraft's turn names none: its rounds turned mitred
+            // a trace older than GenSolid's turn names none: its rounds turned mitred
             let turn = match p.get("turn").map(Value::as_str) {
                 None | Some(Some("mitre")) => Turn::Mitre,
                 Some(Some("swept")) => Turn::Swept,
@@ -1102,7 +1102,7 @@ fn call_with_copy(
             if !(one_size || sizes.len() == edges.len()) {
                 return Err(bad("sizes"));
             }
-            // SolidCraft validates every supplied size before its picker retains the first
+            // GenSolid validates every supplied size before its picker retains the first
             // point for each edge. A bad later size must not disappear with its duplicate.
             if sizes.iter().any(|&size| {
                 !size.is_finite() || size <= 0.0 || size > solidcore_ops::blend::MAX_SIZE
@@ -1196,7 +1196,7 @@ fn measure(
 
             // A saved part must also open in a kernel without the writer's cached proofs.
             let mut kernel = solidcore::Kernel {
-                fixes: solidcraft_fixes::solidcraft_fixes(),
+                fixes: gensolid_fixes::gensolid_fixes(),
                 ..Default::default()
             };
             let (mut body, order) = solidcore_convert::brep::to_kernel(&mut kernel, &record, true)
@@ -1763,7 +1763,7 @@ fn seam_gaps_are_limited_independently_of_stored_tolerances() {
     let body = solidcore_ops::make_box([0.0; 3], [10.0; 3]).unwrap();
     let (mut record, _) = body.to_record().unwrap();
     // every stored tolerance inflated, not the body's alone: the import keeps each edge's and
-    // vertex's own and takes the body's as the least of them (#3187, as SolidCraft's flat
+    // vertex's own and takes the body's as the least of them (#3187, as GenSolid's flat
     // import does), so a body tolerance alone no longer reaches the edges the grade reads
     record.tolerance = 0.01;
     for edge in &mut record.edges {
@@ -2055,7 +2055,7 @@ fn repeated_blend_picks_do_not_hide_invalid_later_sizes() {
 }
 
 /// A traced turn is read as the operation takes it: absent (a trace older than the turn) or
-/// "mitre" the mitre, "swept" the swept turn, which SolidCraft refuses for a chamfer before the
+/// "mitre" the mitre, "swept" the swept turn, which GenSolid refuses for a chamfer before the
 /// kernel; any other value is bad replay data, never a refusal.
 #[test]
 fn blend_replay_reads_the_traced_turn() {
@@ -2746,7 +2746,7 @@ fn filled_setback_duplicate_picks_keep_first_values_without_hiding_refusals() {
     assert!(call(&no_room, &mut [input]).unwrap().is_err());
 }
 
-/// The recorded operations already passed in SolidCraft; replay must reach their existing
+/// The recorded operations already passed in GenSolid; replay must reach their existing
 /// kernel construction instead of skipping the variable-radius request.
 #[test]
 fn variable_fillet_replays_all_five_captured_laws() {
@@ -3375,7 +3375,7 @@ fn union_all_replays_an_odd_operand_list_without_consuming_inputs() {
 #[test]
 #[ignore = "the 17 captured unions are slow; also covered by the full kernel rig"]
 fn union_all_replays_captured_cases() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let mut files = Vec::new();
     entries(&corpus(), &mut files);
     files.sort();
@@ -3413,7 +3413,7 @@ fn union_all_replays_captured_cases() {
 #[test]
 #[ignore = "replays corpus cases with the rig's fixes; run with the kernel rig (--ignored)"]
 fn turn_cases_replay_their_traced_turn() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let listed = known_failing();
     for (case, refused) in [
         ("cov-fillet-turn-mitre-boss-base-r1", false),
@@ -4547,7 +4547,7 @@ fn extend_sheet_metadata_and_refusal_are_distinct() {
 #[test]
 #[ignore = "the whole corpus is slow; run it with --ignored, KERNEL_CASES_AREA shards it"]
 fn kernel_cases() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let listed = known_failing();
     let areas: Option<Vec<String>> = std::env::var("KERNEL_CASES_AREA").ok().map(|a| {
         a.split(',')
@@ -4716,7 +4716,7 @@ fn a_notched_torus_band_leaves_another_bands_seam_in_place() {
     let e = serde_json::from_str(&std::fs::read_to_string(&entry).unwrap()).unwrap();
     let record: Record =
         serde_json::from_value(records(&entry, &e).remove("b12").unwrap()).unwrap();
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let (body, order) = Body::from_record(&record, true).unwrap();
     // The plane clears the top of the notch at 0.25, producing intact bands beside it.
     let plane = Tool {
@@ -4730,7 +4730,7 @@ fn a_notched_torus_band_leaves_another_bands_seam_in_place() {
     let (bands, _) = split_faces(&body, &order, &[0], &[plane]).unwrap().unwrap();
     let (record, _) = bands.to_record().unwrap();
     let mut k = solidcore::Kernel {
-        fixes: solidcraft_fixes::solidcraft_fixes(),
+        fixes: gensolid_fixes::gensolid_fixes(),
         ..Default::default()
     };
     let (mut b, order) = solidcore_convert::brep::to_kernel(&mut k, &record, true).unwrap();
@@ -4768,7 +4768,7 @@ fn a_notched_torus_band_leaves_another_bands_seam_in_place() {
 /// Failure". The whole corpus is slow and ignored; this one case is not.
 #[test]
 fn the_tangent_bore_seam_chamfers_still_build() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let entry = corpus().join("fillets/14283-chamfer-tangent-bore-edges.json");
     let text = std::fs::read_to_string(&entry).unwrap();
     let e: Value = serde_json::from_str(&text).unwrap();
@@ -4780,7 +4780,7 @@ fn the_tangent_bore_seam_chamfers_still_build() {
 /// #25613: rounding across a cylinder's split must keep the rig's existing build.
 #[test]
 fn round_cylinder_wall_edge_across_the_cylinders_split_still_builds() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let entry =
         corpus().join("fillets/15934-round-cylinder-wall-edge-across-the-cylinders-split.json");
     let text = std::fs::read_to_string(&entry).unwrap();
@@ -4797,7 +4797,7 @@ fn kernel_case_entry() {
     let Some(path) = std::env::var_os("KERNEL_CASES_ENTRY") else {
         return;
     };
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let path = PathBuf::from(path);
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|x| panic!("KERNEL_CASES_ENTRY: {}: {x}", path.display()));
@@ -4834,7 +4834,7 @@ fn wall_and_top_edges() -> (Body, Order, solidcore_record::brep::Brep, Vec<usize
 /// round that fits builds now.
 #[test]
 fn a_single_entry_replays_to_its_failure_code() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let (wall, order, record, top) = wall_and_top_edges();
     let _ = session::take_failure_code();
     let direct = blend_ordered(
@@ -5343,7 +5343,7 @@ fn report(graded: &[Graded], listed: &BTreeMap<String, Listed>, not_run: usize) 
     s
 }
 
-/// solidcraft#2992 (#17896): the disk joined with its 36 twisted lofted blades passes
+/// gensolid#2992 (#17896): the disk joined with its 36 twisted lofted blades passes
 /// solidcore's own check. Where a blade's lofted (free-form) face meets the disk, the edge
 /// keeps the intersector's UV curve on that face, the curve its 3D curve was fitted from.
 /// `MakeFace`'s drop of the edge onto the loft, a second fit, gave nine trims whose radii
@@ -5397,7 +5397,7 @@ fn the_disk_joined_with_its_lofted_blades_passes_the_check() {
 fn tangent_cliff_still_checks_a_separate_concave_blend() {
     use solidcore_ops::blend::blend_with;
     use solidcore_ops::{make_box, make_cylinder, pick};
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let plate = make_box([-9.0, -6.0, -9.0], [12.0, 12.0, 9.0]).unwrap();
     let tangent = make_cylinder([0.0, 0.0, -1.0], 3.0, 18.0).unwrap();
     let inset = make_cylinder([-6.0, 0.0, -1.0], 1.0, 18.0).unwrap();
@@ -5431,7 +5431,7 @@ fn tangent_cliff_still_checks_a_separate_concave_blend() {
 fn tangent_cliff_chamfers_keep_the_walls_and_upper_rail() {
     use solidcore_ops::measure::PointClass;
     use solidcore_ops::pick;
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     for (name, walls) in [
         (
             "12060-chamfer-circular-shoulder-between-tangent-walls",
@@ -5484,7 +5484,7 @@ fn tangent_cliff_chamfers_keep_the_walls_and_upper_rail() {
 /// against the independently derived plate-minus-cavity volume in the entry.
 #[test]
 fn a_round_ended_plate_record_shells_with_an_edge_tube() {
-    session::set_thread_fixes(solidcraft_fixes::solidcraft_fix_names()).unwrap();
+    session::set_thread_fixes(gensolid_fixes::gensolid_fix_names()).unwrap();
     let entry = corpus().join("shell/24852-shell-round-ended-plate-open-past-its-arc.json");
     let e: Value = serde_json::from_str(&std::fs::read_to_string(&entry).unwrap()).unwrap();
     run_case(&entry, &e).unwrap();

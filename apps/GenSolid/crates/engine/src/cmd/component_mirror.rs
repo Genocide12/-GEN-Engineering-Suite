@@ -1,12 +1,12 @@
 //! Mirror Components (#8400): occurrences placed again as their mirror image across a plane,
 //! as the same part or as a new opposite-hand part, following their source
-//! (`solidcraft_doc::occurrence_mirror`).
+//! (`gensolid_doc::occurrence_mirror`).
 
 use serde_json::Value;
-use solidcraft_doc::occurrence_mirror::{self, OccurrenceMirror};
-use solidcraft_doc::{BodyName, FeatureKind, PlaneRef};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Plane, Vec3};
+use gensolid_doc::occurrence_mirror::{self, OccurrenceMirror};
+use gensolid_doc::{BodyName, FeatureKind, PlaneRef};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::{Plane, Vec3};
 
 use crate::params::{bad, bool_, string_list};
 use crate::schema::component::{MirrorComponentsResult, MirroredOccurrence};
@@ -108,12 +108,12 @@ pub(crate) fn mirror(s: &mut Session, p: &Value, cmd: &str, frame: u64) -> Resul
             return Err(bad(cmd, format!("{} has nothing to mirror", src.name)));
         }
         // The part's own axes, the one most square to the mirror plane first.
-        let placed = solidcraft_doc::joints::occurrence_world(&s.doc, source);
+        let placed = gensolid_doc::joints::occurrence_world(&s.doc, source);
         let normal = world.normal();
         let mut order = [0usize, 1, 2];
         let along = |k: usize| {
-            let axis = solidcraft_doc::apply_vector(&placed, [Vec3::X, Vec3::Y, Vec3::Z].get(k).copied().unwrap_or(Vec3::Z));
-            solidcraft_kernel::affine::distance_along([0.0; 3], normal.into(), axis.into()).abs()
+            let axis = gensolid_doc::apply_vector(&placed, [Vec3::X, Vec3::Y, Vec3::Z].get(k).copied().unwrap_or(Vec3::Z));
+            gensolid_kernel::affine::distance_along([0.0; 3], normal.into(), axis.into()).abs()
         };
         order.sort_by(|a, b| along(*b).total_cmp(&along(*a)));
         let axis = match (symmetry, kind) {
@@ -139,7 +139,7 @@ pub(crate) fn mirror(s: &mut Session, p: &Value, cmd: &str, frame: u64) -> Resul
             MirrorAs::OppositeHand => opposite_hand(s, &st, src.component, src.parent, &part, mid, cmd)?,
         };
         let occurrence = match kind {
-            MirrorAs::Instance => s.doc_mut().add_occurrence(component, src.parent, solidcraft_doc::IDENTITY)?,
+            MirrorAs::Instance => s.doc_mut().add_occurrence(component, src.parent, gensolid_doc::IDENTITY)?,
             MirrorAs::OppositeHand => s.doc.occurrence_of(component).map(|o| o.id).ok_or_else(|| bad(cmd, "the new part has no occurrence"))?,
         };
         let relation = OccurrenceMirror { occurrence, source, plane: plane.clone(), frame, local };
@@ -191,7 +191,7 @@ fn source_occurrence(s: &Session, key: &str) -> Option<u64> {
 /// bodies in plane `mid` of its own frame: its feature's id with the new component's.
 fn opposite_hand(
     s: &mut Session,
-    st: &solidcraft_doc::ModelState,
+    st: &gensolid_doc::ModelState,
     component: u64,
     parent: u64,
     part: &str,

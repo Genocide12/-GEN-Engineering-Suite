@@ -38,7 +38,7 @@ pub static COMMANDS: &[CommandSpec] = &[CommandSpec::new("view.pick", "Pick by R
 fn pick(s: &mut Session, p: &Value) -> Result<Value> {
     const ID: &str = "view.pick";
     if p.get("pixels").is_some() {
-        return Err(bad(ID, "`pixels` need the running SolidCraft app (its camera and window); give world `rays` [{origin, dir}] here"));
+        return Err(bad(ID, "`pixels` need the running GenSolid app (its camera and window); give world `rays` [{origin, dir}] here"));
     }
     let rays = p.get("rays").and_then(Value::as_array).ok_or_else(|| bad(ID, "give `rays`: [{origin: [x, y, z], dir: [x, y, z]}]"))?;
     if rays.is_empty() || rays.len() > MAX_RAYS {
@@ -94,16 +94,16 @@ fn pick(s: &mut Session, p: &Value) -> Result<Value> {
         .filter(|b| s.body_visible(&b.name) && s.display_opacity(&b.name) > 0.0)
         .collect();
     let clouds: Vec<_> = if clouds_on && cloud_radius > 0.0 { crate::view::shown_point_clouds(s).collect() } else { Vec::new() };
-    let cloud_indexes: Vec<Option<solidcraft_geom::PointCloudIndex>> =
-        clouds.iter().map(|c| (inputs.len() > 1 && c.len() > 512).then(|| solidcraft_geom::PointCloudIndex::new(c.points.values()))).collect();
+    let cloud_indexes: Vec<Option<gensolid_geom::PointCloudIndex>> =
+        clouds.iter().map(|c| (inputs.len() > 1 && c.len() > 512).then(|| gensolid_geom::PointCloudIndex::new(c.points.values()))).collect();
     // Every ray against every shown body at once, in the kernel (#24499): bodies a ray cannot meet
     // left out by their exact boxes, a body's rays fired together, bodies side by side. When only
     // the nearest body counts (no `all`, and no section deciding which body hides a cloud point
     // by what it keeps), the bodies behind a ray's nearest hit are not fired at: the nearest
     // hit, and the first body at its depth, stay those of every body.
     let nearest = !all && (clouds.is_empty() || s.section.is_empty());
-    let bodies: Vec<&solidcraft_kernel::Body> = shown.iter().map(|b| &b.body).collect();
-    let fired = solidcraft_kernel::fire_rays_at(&bodies, &inputs.iter().map(|&(_, o, d)| (o, d)).collect::<Vec<_>>(), nearest);
+    let bodies: Vec<&gensolid_kernel::Body> = shown.iter().map(|b| &b.body).collect();
+    let fired = gensolid_kernel::fire_rays_at(&bodies, &inputs.iter().map(|&(_, o, d)| (o, d)).collect::<Vec<_>>(), nearest);
     let mut warned: BTreeSet<&str> = BTreeSet::new();
     let mut warnings: Vec<String> = Vec::new();
     let mut hits = Vec::with_capacity(inputs.len());
@@ -224,13 +224,13 @@ const CROSSING_STEP: f64 = 1e-6;
 /// cut face), whichever is nearer. `None` where the section removes every bit of the body the ray
 /// passes through. `first` is the depth (distance) of the ray's first crossing of the body.
 fn kept_material_from(
-    body: &solidcraft_kernel::Body,
+    body: &gensolid_kernel::Body,
     o: Vec3,
     d: Vec3,
     first: f64,
     section: &[crate::SectionPlane],
 ) -> std::result::Result<Option<f64>, String> {
-    use solidcraft_geom::prelude::*;
+    use gensolid_geom::prelude::*;
     let Some(d) = d.normalized() else { return Ok(Some(first)) };
     // Clip the forward ray `t >= 0` against every section half-space `n · (p - origin) <= 0` to
     // obtain the retained interval `[t_lo, t_hi]`. Jumping straight to `t_lo` avoids stepping
@@ -269,7 +269,7 @@ fn kept_material_from(
             && p.y <= aabb.max.y + pad
             && p.z >= aabb.min.z - pad
             && p.z <= aabb.max.z + pad;
-        if in_box && keeps(p) && matches!(body.classify_point(p), Ok(solidcraft_kernel::PointClass::Inside)) {
+        if in_box && keeps(p) && matches!(body.classify_point(p), Ok(gensolid_kernel::PointClass::Inside)) {
             return Ok(Some(t_lo));
         }
     }
@@ -399,7 +399,7 @@ pub(crate) mod tests {
     fn pixels_and_bad_rays_are_refused_by_name() {
         let mut s = Session::default();
         let refused = |s: &mut Session, p: Value| s.execute("view.pick", &p).err().map(|e| e.to_string()).unwrap_or_default();
-        assert!(refused(&mut s, json!({"pixels": [[1, 1]]})).contains("running SolidCraft app"));
+        assert!(refused(&mut s, json!({"pixels": [[1, 1]]})).contains("running GenSolid app"));
         assert!(refused(&mut s, json!({})).contains("rays"));
         assert!(refused(&mut s, json!({"rays": [{"origin": [0, 0, 0], "dir": [0, 0, 0]}]})).contains("non-zero"));
         assert!(refused(&mut s, json!({"rays": [{"origin": [0, 0], "dir": [0, 0, 1]}]})).contains("origin"));
@@ -414,7 +414,7 @@ pub(crate) mod tests {
     #[test]
     fn a_ray_picks_visible_point_cloud_points_and_respects_filters_sections_and_occlusion() {
         use cad_values::Vec3;
-        use solidcraft_doc::point_cloud::{ColorBy, Colors, Column, Complex, Filter, Floats, Keep, On, PointCloud, Points};
+        use gensolid_doc::point_cloud::{ColorBy, Colors, Column, Complex, Filter, Floats, Keep, On, PointCloud, Points};
         let mut s = Session::default();
         // Cloud with origin (100, 0, 0) and a +90° rotation about Z + translation (0, 10, 0):
         // local (0, 0, 20) -> origin+(0,0,20) = (100, 0, 20) -> world (0, 110, 20).
@@ -519,7 +519,7 @@ pub(crate) mod tests {
             embedded.id = 2;
             embedded.name = "Embedded".into();
             embedded.origin = Vec3::ZERO;
-            embedded.transform = solidcraft_doc::IDENTITY;
+            embedded.transform = gensolid_doc::IDENTITY;
             embedded.points = Points::new(vec![0.0, 110.0, 28.0].into());
             embedded.filters.clear();
             embedded.complex = Complex::default();
@@ -565,7 +565,7 @@ pub(crate) mod tests {
     #[test]
     fn slanted_front_surface_beats_back_wall_and_label_value_filters_hide_points() {
         use cad_values::Vec3;
-        use solidcraft_doc::point_cloud::{ColorBy, Colors, Column, Complex, Filter, Floats, Keep, Names, On, PointCloud, Points};
+        use gensolid_doc::point_cloud::{ColorBy, Colors, Column, Complex, Filter, Floats, Keep, Names, On, PointCloud, Points};
         let mut s = Session::default();
         // Slanted front surface z = 20 + x (45° slope):
         //   idx 0: (0.8, 0, 20.8)  — nearer to eye (depth 29.2), off-axis by 0.8 mm
@@ -582,7 +582,7 @@ pub(crate) mod tests {
             source_points: 3,
             units: "mm".into(),
             up: Default::default(),
-            transform: solidcraft_doc::IDENTITY,
+            transform: gensolid_doc::IDENTITY,
             point_size: 2.0,
             color_by: ColorBy::File,
             color: None,
@@ -615,17 +615,17 @@ pub(crate) mod tests {
 
     /// Build a body at `[0..10, 0..10, 15..25]` whose portable B-rep record is structurally valid
     /// but refused by `solidcore-ops`, so `Body::fire_ray` surfaces that conversion refusal.
-    pub(crate) fn body_without_solidcore_form() -> solidcraft_kernel::Body {
+    pub(crate) fn body_without_solidcore_form() -> gensolid_kernel::Body {
         use cad_values::Vec3;
 
-        let base = solidcraft_kernel::box_solid(Vec3::new(0.0, 0.0, 15.0), Vec3::new(10.0, 10.0, 25.0)).unwrap();
-        let bytes = solidcraft_kernel::encode_native_body(&base).unwrap();
-        let mut saved = solidcraft_kernel::api::record::native::decode(&bytes).unwrap();
+        let base = gensolid_kernel::box_solid(Vec3::new(0.0, 0.0, 15.0), Vec3::new(10.0, 10.0, 25.0)).unwrap();
+        let bytes = gensolid_kernel::encode_native_body(&base).unwrap();
+        let mut saved = gensolid_kernel::api::record::native::decode(&bytes).unwrap();
         // Edge tolerances up to 1000 mm pass portable record validation, while solidcore-ops
         // caps edge tolerance at 1.0 mm, leaving this body without a solidcore form.
         saved.solid.edges[0].tolerance = 2.0;
-        let edited = solidcraft_kernel::api::record::native::encode(&saved).unwrap();
-        let body = solidcraft_kernel::decode_native_body(&edited).unwrap();
+        let edited = gensolid_kernel::api::record::native::encode(&saved).unwrap();
+        let body = gensolid_kernel::decode_native_body(&edited).unwrap();
         let err = body.fire_ray(Vec3::new(5.0, 5.0, 45.0), Vec3::new(0.0, 0.0, -1.0)).unwrap_err().to_string();
         assert!(err.contains("edge tolerance over the kernel's limit"), "expected solidcore conversion refusal, got: {err}");
         body
@@ -648,7 +648,7 @@ pub(crate) mod tests {
         let broken = body_without_solidcore_form();
         let last = s.model.results.last_mut().expect("box feature result");
         let mut next = (*last.state).clone();
-        next.bodies.push(solidcraft_doc::ModelBody::new("BrokenBox".into(), broken, last.id));
+        next.bodies.push(gensolid_doc::ModelBody::new("BrokenBox".into(), broken, last.id));
         last.state = Arc::new(next);
 
         // A single ray through BrokenBox into GoodBox hits GoodBox and warns once about BrokenBox.

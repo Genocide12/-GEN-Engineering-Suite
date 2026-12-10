@@ -1,9 +1,9 @@
 //! Slivers: a closed curve that runs out and back along (almost) the same edge encloses nothing,
 //! and the sweep must not hand it back as a contour, or it shows as a stray line (#1572).
 
-use figcraft_doc::BoolOp;
-use figcraft_geom::Rect;
-use figcraft_geom::kurbo::{BezPath, PathEl, Shape};
+use genfig_doc::BoolOp;
+use genfig_geom::Rect;
+use genfig_geom::kurbo::{BezPath, PathEl, Shape};
 
 use crate::{boolean, faces, simplify, union_faces};
 

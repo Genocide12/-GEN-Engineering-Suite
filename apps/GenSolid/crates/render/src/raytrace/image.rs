@@ -12,9 +12,9 @@ use super::{BuildLimits, Bvh, BvhBuilder, Ray, TraceError, Triangle, WorkBudget}
 use crate::ProductScene;
 use crate::job::{self, Admission, CancelToken, ErrorCode, ImageRequest, JobError, Phase, Progress, RaytraceOptions, TaskPoll};
 use cad_values::Vec3;
-use solidcraft_color::srgb::encode8;
-use solidcraft_geom::prelude::*;
-use solidcraft_viewport::surface::{OpaqueSurface, srgb8_to_linear};
+use gensolid_color::srgb::encode8;
+use gensolid_geom::prelude::*;
+use gensolid_viewport::surface::{OpaqueSurface, srgb8_to_linear};
 
 #[cfg(test)]
 #[path = "environment_image_tests.rs"]

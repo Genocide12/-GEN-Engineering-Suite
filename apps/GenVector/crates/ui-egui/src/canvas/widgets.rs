@@ -15,11 +15,11 @@ use craft::ui::primitives::{DataWidth, PaintShape, StrokeColor, StrokeWidth};
 use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use craft_geom::shapes::CornerKind as DocCornerKind;
 use egui::{Color32, Pos2, Response, vec2};
-use vectorcraft_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, OrientedBox};
-use vectorcraft_tools::{blendwidget, objects_on_path, pie, sidewidget, typewidget};
+use genvector_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, OrientedBox};
+use genvector_tools::{blendwidget, objects_on_path, pie, sidewidget, typewidget};
 
 use super::BodyKind;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::doc_windows::Win;
 
 /// How near the pointer comes to a Live Corners widget, in screen points, for the corner it controls to be
@@ -49,9 +49,9 @@ fn doc_point(p: craft_geom::Point) -> Point {
 
 /// Is the active tool a shape tool that is not drawing a shape, and `tool`, the tool whose widgets the canvas shows,
 /// is that tool (Cmd lends no other)? While it draws it shows none of its widgets; adjusting a widget, it shows them.
-fn shape_tool_idle(app: &VectorcraftApp, tool: &str) -> bool {
+fn shape_tool_idle(app: &GenVectorApp, tool: &str) -> bool {
     tool == app.session.tool_id()
-        && vectorcraft_tools::shape::shows_shape_widgets(tool)
+        && genvector_tools::shape::shows_shape_widgets(tool)
         && !(app.session.tool_busy() && !app.session.tool_transforming())
 }
 
@@ -67,13 +67,13 @@ fn shape_tool_idle(app: &VectorcraftApp, tool: &str) -> bool {
 /// is the Selection tool, whose handles take the press.
 // PLAN: the sheet's `(app, st)` cannot work: `selection_box` and `deferred_transform_box` need `&mut app`, so the
 // active document is read inside.
-pub(super) fn bounding_box(app: &mut VectorcraftApp, tool: &str) -> Option<ShownBox> {
+pub(super) fn bounding_box(app: &mut GenVectorApp, tool: &str) -> Option<ShownBox> {
     let resizing = app.session.tool_resizing();
     let move_box = app.session.move_drag_box();
     let drawing_boxed = app.session.draws_new_shape_box();
     let follows = resizing || move_box.is_some() || drawing_boxed;
     let own = tool == app.session.tool_id();
-    let shape_tool = own && vectorcraft_tools::shape::shows_shape_widgets(tool);
+    let shape_tool = own && genvector_tools::shape::shows_shape_widgets(tool);
     let show_box = (tool == "selection" || (shape_tool && (!app.session.tool_busy() || follows)))
         && (follows || !app.session.tool_transforming())
         && app.ui.view.bounding_box;
@@ -122,14 +122,14 @@ fn corner_target(doc: &Document, id: NodeId, indices: &[usize]) -> Option<Corner
 /// The tool's Live Corners widgets `tool` shows at `zoom`: Selection and the shape tools on a live rectangle or polygon
 /// while Show Shape Widgets is on, Direct Selection on any path, within the Hide Corner Widget angle. `tool` is the
 /// tool whose widgets the canvas shows ([`super::shown_tool`]).
-fn shown_corners(app: &VectorcraftApp, tool: &str, zoom: f64) -> Option<vectorcraft_tools::corners::CornerWidgets> {
+fn shown_corners(app: &GenVectorApp, tool: &str, zoom: f64) -> Option<genvector_tools::corners::CornerWidgets> {
     let direct = tool == "directSelection";
     if !(matches!(tool, "selection" | "directSelection") || shape_tool_idle(app, tool)) {
         return None;
     }
     let st = app.session.active()?;
     let on = app.ui.view.corner_widgets && (direct || app.ui.view.shape_widgets);
-    vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, zoom, direct, on, app.session.prefs.hide_corner_widget_above)
+    genvector_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, zoom, direct, on, app.session.prefs.hide_corner_widget_above)
 }
 
 /// The Live Corners widgets of the picked corners on show, one group per layer color so each draws in its
@@ -138,7 +138,7 @@ fn shown_corners(app: &VectorcraftApp, tool: &str, zoom: f64) -> Option<vectorcr
 /// canvas shows ([`super::shown_tool`]).
 // PLAN: the decision's `(.., f64)` is dropped: the corners listed are already those within the angle, so no
 // angle is left to hand on.
-pub(super) fn corners(app: &VectorcraftApp, tool: &str, zoom: f64) -> Option<Vec<(DataColor, Vec<CornerTarget>)>> {
+pub(super) fn corners(app: &GenVectorApp, tool: &str, zoom: f64) -> Option<Vec<(DataColor, Vec<CornerTarget>)>> {
     let shown = shown_corners(app, tool, zoom)?;
     let st = app.session.active()?;
     // `visible_on` and `corners` list the same corners in the same order: path after path.
@@ -169,7 +169,7 @@ pub(super) fn corners(app: &VectorcraftApp, tool: &str, zoom: f64) -> Option<Vec
 /// tool is busy or a mouse button is down (`button_down`; a pan drag leaves the tool idle), away from the widgets,
 /// and for a square corner, which has no cut. `tool` is the tool whose widgets the canvas shows.
 pub(super) fn corner_hover(
-    app: &VectorcraftApp,
+    app: &GenVectorApp,
     tool: &str,
     zoom: f64,
     at: Option<craft_geom::Point>,
@@ -187,7 +187,7 @@ pub(super) fn corner_hover(
 /// The Live Corners widgets of the corners on show that are not picked: with Direct Selection while some corners
 /// are picked, every other corner's widget shows too, so a click or a Shift-click on it picks its corner. Each is
 /// listed with its place and its object's layer color.
-pub(super) fn hollow_corners(app: &VectorcraftApp, tool: &str, zoom: f64) -> Vec<(Point, DataColor)> {
+pub(super) fn hollow_corners(app: &GenVectorApp, tool: &str, zoom: f64) -> Vec<(Point, DataColor)> {
     let (Some(shown), Some(st)) = (shown_corners(app, tool, zoom), app.session.active()) else { return vec![] };
     shown.visible_on().filter(|&(_, _, picked)| !picked).map(|(id, at, _)| (doc_point(at), data_color(st.doc.layer_color(id)))).collect()
 }
@@ -333,7 +333,7 @@ impl ShapeWidgets {
     /// on Path widgets are controls and stay. `shown` is the bounding box on show, which the type and side
     /// widgets sit beside; a shape being drawn has neither. `tool` is the tool whose widgets the canvas shows
     /// ([`super::shown_tool`]): while Cmd is held, the selection tool a press borrows.
-    fn of(app: &VectorcraftApp, tool: &str, edges: bool, shown: Option<&ShownBox>, zoom: f64, rotation: f64) -> Self {
+    fn of(app: &GenVectorApp, tool: &str, edges: bool, shown: Option<&ShownBox>, zoom: f64, rotation: f64) -> Self {
         let mut marks = vec![];
         let Some(st) = app.session.active() else { return Self::new(marks) };
         let layer = |id| data_color(st.doc.layer_color(id));
@@ -514,7 +514,7 @@ impl Component for CornerHover {
 /// Live Corners, type, side and pie widgets need View › Show Edges; the blend and Objects on Path widgets do not.
 /// Nothing here is shown while a revolve is edited.
 // PLAN: `win` is unused: assumed it names the canvas window of the pass, and only a `Live` body shows these.
-pub(super) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace, _win: Win, kind: BodyKind) {
+pub(super) fn show(app: &mut GenVectorApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace, _win: Win, kind: BodyKind) {
     if kind != BodyKind::Live || super::revolve_editing(app) {
         return;
     }
@@ -547,7 +547,7 @@ pub(super) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, space: &craft::u
 /// Shows the widgets of [`hollow_corners`] over the live document, with View › Show Edges on. The canvas shows
 /// them before the selection's anchors and handles, so the anchors and handles draw over them. Nothing here is
 /// shown while a revolve is edited.
-pub(super) fn show_hollow_corners(app: &VectorcraftApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace, kind: BodyKind) {
+pub(super) fn show_hollow_corners(app: &GenVectorApp, ui: &mut egui::Ui, space: &craft::ui::canvas::CanvasSpace, kind: BodyKind) {
     if kind != BodyKind::Live || super::revolve_editing(app) || !app.ui.view.edges {
         return;
     }

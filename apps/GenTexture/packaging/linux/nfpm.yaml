@@ -4,8 +4,8 @@
 # first two and has no CLI, so package.sh removes the CLI entry for it). By hand, all five are
 # needed:
 #
-#   VERSION=1.2.3 NFPM_ARCH=amd64 NFPM_NAME=texturecraft NFPM_BIN=texturecraft \
-#   NFPM_CLI=texturecraft-cli nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
+#   VERSION=1.2.3 NFPM_ARCH=amd64 NFPM_NAME=gentexture NFPM_BIN=gentexture \
+#   NFPM_CLI=gentexture-cli nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
 name: ${NFPM_NAME}
 arch: ${NFPM_ARCH}
 platform: linux
@@ -15,7 +15,7 @@ version_schema: semver
 release: 1
 section: graphics
 priority: optional
-maintainer: ${TEXTURECRAFT_MAINTAINER}
+maintainer: ${GENTEXTURE_MAINTAINER}
 vendor: Learning Machines LLC
 homepage: https://getartcraft.com/apps/texturecraft
 license: MIT OR Apache-2.0
@@ -24,7 +24,7 @@ description: |-
   expect. Paints PBR texture sets directly on glTF, FBX, COLLADA, USD, Alembic,
   OBJ, PLY and STL meshes with layers, masks, fills and smart materials; bakes mesh maps;
   exports texture sets for game engines. GPU viewport (wgpu).
-  Includes texturecraft-cli, a headless converter and command runner.
+  Includes gentexture-cli, a headless converter and command runner.
 
 # The binaries link only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
 # GPU (Vulkan, EGL/GL) are loaded at runtime with dlopen, so they aren't ELF NEEDED entries and
@@ -84,8 +84,8 @@ contents:
   # Debian's zsh reads vendor-completions, not /usr/share/zsh/site-functions as Fedora's and
   # openSUSE's do (its debian/rules sets --enable-additional-fpath). package.sh drops this entry
   # from a Nightly build, which has no CLI.
-  - src: /usr/share/zsh/site-functions/_texturecraft-cli
-    dst: /usr/share/zsh/vendor-completions/_texturecraft-cli
+  - src: /usr/share/zsh/site-functions/_gentexture-cli
+    dst: /usr/share/zsh/vendor-completions/_gentexture-cli
     type: symlink
     packager: deb
 

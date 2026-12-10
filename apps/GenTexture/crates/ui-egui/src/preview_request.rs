@@ -5,7 +5,7 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use texturecraft_engine::composite_device::CompositeDevice;
+use gentexture_engine::composite_device::CompositeDevice;
 
 use crate::mask_preview_image::mask_preview_image;
 use crate::material_preview_image::material_preview_image;

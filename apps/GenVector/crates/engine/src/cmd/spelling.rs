@@ -13,8 +13,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use craft_proof::{IssueKind, Options, ProofLang};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, TextObject};
-use vectorcraft_text::edit;
+use genvector_doc::{Document, NodeId, NodeKind, TextObject};
+use genvector_text::edit;
 
 use super::menucmds::whole_or;
 use super::textedit::text_mut;

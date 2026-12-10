@@ -12,9 +12,9 @@ use crate::ui_kit::hole_figure::paint;
 use cad_geom::det::DetMath;
 #[cfg(test)]
 use egui::{Pos2, Rect, Shape, pos2, vec2};
-use solidcraft_engine::doc::expr::Kind as ValueKind;
-pub(crate) use solidcraft_panel_layout::form::HoleDimension as Dim;
-use solidcraft_panel_layout::form::HoleSection as Section;
+use gensolid_engine::doc::expr::Kind as ValueKind;
+pub(crate) use gensolid_panel_layout::form::HoleDimension as Dim;
+use gensolid_panel_layout::form::HoleSection as Section;
 
 /// The clearance fits, as the Hole dialog lists them: (label id, the command's `fit`).
 pub(crate) const CLEARANCE_FITS: [(&str, &str); 3] = [("ui.fit_close", "close"), ("ui.fit_normal", "normal"), ("ui.fit_loose", "loose")];
@@ -25,7 +25,7 @@ pub(crate) const NORMAL_FIT: usize = 1;
 /// the table.
 pub(crate) fn clearance_table_diameter(opts: &HoleOpts) -> Option<f64> {
     let (_, fit) = CLEARANCE_FITS.get(opts.clearance_fit)?;
-    solidcraft_engine::cmd::clearance_diameter(&opts.clearance_size, fit)
+    gensolid_engine::cmd::clearance_diameter(&opts.clearance_size, fit)
 }
 
 /// The screw heads a clearance counterbore or countersink can be sized to: (label id, the
@@ -52,8 +52,8 @@ fn head_for(opts: &HoleOpts, kind: usize) -> Option<&'static str> {
 pub(crate) fn head_texts(opts: &HoleOpts, kind: usize) -> Option<(String, String)> {
     let standard = head_for(opts, kind)?;
     match kind {
-        2 => solidcraft_engine::cmd::head_countersink(standard, &opts.clearance_size).map(|d| (format!("{d} mm"), "90 deg".to_string())),
-        _ => solidcraft_engine::cmd::head_counterbore(standard, &opts.clearance_size).map(|(d, h)| (format!("{d} mm"), format!("{h} mm"))),
+        2 => gensolid_engine::cmd::head_countersink(standard, &opts.clearance_size).map(|d| (format!("{d} mm"), "90 deg".to_string())),
+        _ => gensolid_engine::cmd::head_counterbore(standard, &opts.clearance_size).map(|(d, h)| (format!("{d} mm"), format!("{h} mm"))),
     }
 }
 
@@ -158,7 +158,7 @@ pub(crate) fn head_row(host: &mut impl ToolBody, opts: &mut HoleOpts, kind: usiz
 /// as an editable default (as the tap drill is for a tapped hole). A new size or fit goes back
 /// to its own diameter. Returns whether Enter was accepted in the diameter field.
 pub(crate) fn clearance_rows(host: &mut impl ToolBody, opts: &mut HoleOpts) -> bool {
-    let sizes = solidcraft_engine::cmd::clearance_sizes();
+    let sizes = gensolid_engine::cmd::clearance_sizes();
     let labels: Vec<&str> = sizes.iter().map(String::as_str).collect();
     let before = (opts.clearance_size.clone(), opts.clearance_fit);
     let mut selected = sizes.iter().position(|s| s.eq_ignore_ascii_case(opts.clearance_size.trim())).unwrap_or(0);
@@ -186,7 +186,7 @@ pub(crate) fn clearance_rows(host: &mut impl ToolBody, opts: &mut HoleOpts) -> b
         return render(host, [Field::value("missing_size", "ui.clearance_diameter", tr!("thread.select_size"))]);
     };
     let default = format!("{d} mm");
-    let fit = CLEARANCE_FITS.get(opts.clearance_fit).map_or("", |fit| solidcraft_ui_text::tr_by_id(fit.0));
+    let fit = CLEARANCE_FITS.get(opts.clearance_fit).map_or("", |fit| gensolid_ui_text::tr_by_id(fit.0));
     let tip = tr!("hole.clearance_tip", size = opts.clearance_size.as_str(), fit = fit, diameter = &d.to_string());
     let mut text = opts.clearance_diameter.clone().unwrap_or_else(|| default.clone());
     let previous = text.clone();
@@ -241,7 +241,7 @@ pub(crate) fn dims(kind: usize, opts: &HoleOpts, to_object: bool) -> Vec<Dim> {
 /// parameter or expression comes to now. A custom size's draft or a Custom series' row with an
 /// error must not illustrate its stale, last valid designation.
 pub(crate) fn bore_diameter(
-    doc: &solidcraft_engine::doc::Document,
+    doc: &gensolid_engine::doc::Document,
     diameter: &str,
     opts: &HoleOpts,
     eval: &dyn Fn(&str, ValueKind) -> Option<f64>,
@@ -279,7 +279,7 @@ pub(crate) enum Choice {
 /// A small section of the hole the form would make with `choice` picked, without its sizes:
 /// what a dropdown option shows while hovered, so its name need not be known to pick it.
 pub(crate) fn preview_section(
-    doc: &solidcraft_engine::doc::Document,
+    doc: &gensolid_engine::doc::Document,
     form: &Kind,
     to_object: bool,
     choice: Choice,
@@ -304,7 +304,7 @@ pub(crate) fn preview_section(
 }
 
 /// What the form's hole looks like, for its picture.
-fn section(doc: &solidcraft_engine::doc::Document, k: &Kind, to_object: bool, eval: &dyn Fn(&str, ValueKind) -> Option<f64>) -> Option<Section> {
+fn section(doc: &gensolid_engine::doc::Document, k: &Kind, to_object: bool, eval: &dyn Fn(&str, ValueKind) -> Option<f64>) -> Option<Section> {
     let Kind::Hole { diameter, depth, kind, cb_diameter, cb_depth, cs_diameter, cs_angle, opts } = k else { return None };
     let kind = *kind;
     let len = |e: &str| eval(e, ValueKind::Length).filter(|v| v.is_finite() && *v > 0.0);
@@ -369,7 +369,7 @@ fn section(doc: &solidcraft_engine::doc::Document, k: &Kind, to_object: bool, ev
 /// The section and its sizes (`ui_kit::figure_rows`): the picture in the label column, the
 /// fields beside it. Returns whether Enter was accepted in a field.
 pub(crate) fn rows(
-    doc: &solidcraft_engine::doc::Document,
+    doc: &gensolid_engine::doc::Document,
     host: &mut impl ToolBody,
     k: &mut Kind,
     to_object: bool,
@@ -490,22 +490,22 @@ mod tests {
     fn tapped_section_uses_the_current_nominal_size_and_pitch() {
         let mut opts = HoleOpts { tapped: true, thread: "M8".into(), ..HoleOpts::default() };
         let stale_diameter = |_: &str, _: ValueKind| Some(4.0);
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(6.8));
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(6.8));
         opts.thread = "M8x1.2".into();
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(6.8));
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(6.8));
         // ISO 2306:1972 drills G 1/4 at 11.8 mm (table 5) and Rp 1/4 at 11.5 mm (table 6).
         for (designation, drill) in [("G 1/4", 11.8), ("Rp 1/4", 11.5), ("1/4-20 UNC", 5.1054)] {
             opts.thread = designation.into();
             assert_eq!(
-                bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter),
+                bore_diameter(&gensolid_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter),
                 Some(drill),
                 "{designation}"
             );
         }
         opts.thread = "invalid".into();
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), None);
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), None);
         opts.tapped = false;
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(4.0));
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "4 mm", &opts, &stale_diameter), Some(4.0));
     }
 
     /// A clearance counterbore's head fills the counterbore with the command's own numbers, and
@@ -546,7 +546,7 @@ mod tests {
     #[test]
     fn new_clearance_counterbore_follows_the_bolt_size() {
         crate::i18n::install();
-        let app = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let app = crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         let mut form = crate::dialogs::Dialog::for_command(&app, "solid.hole").unwrap().kind;
         let ctx = crate::fonts::test_context();
         let mut counterbore_for = |size: &str| {
@@ -587,21 +587,21 @@ mod tests {
     fn clearance_section_uses_the_table_or_the_typed_diameter() {
         let mut opts = HoleOpts { clearance: true, clearance_size: "M4".into(), ..HoleOpts::default() };
         let stale_diameter = |_: &str, _: ValueKind| Some(9.0);
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.5), "M4 normal fit");
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.5), "M4 normal fit");
         opts.clearance_fit = 0;
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.3), "M4 close fit");
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.3), "M4 close fit");
         opts.clearance_fit = 2;
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.8), "M4 loose fit");
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(4.8), "M4 loose fit");
         opts.clearance_size = "M64".into();
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(74.0));
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(74.0));
         opts.clearance_size = "M7".into();
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), None, "no M7 in ISO 273");
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), None, "no M7 in ISO 273");
         opts.clearance_size = "M4".into();
         opts.clearance_diameter = Some("4.6 mm".into());
         let typed = |e: &str, _: ValueKind| if e == "4.6 mm" { Some(4.6) } else { None };
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &typed), Some(4.6), "a typed diameter wins");
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &typed), Some(4.6), "a typed diameter wins");
         opts.clearance = false;
-        assert_eq!(bore_diameter(&solidcraft_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(9.0));
+        assert_eq!(bore_diameter(&gensolid_engine::doc::Document::new("preview"), "9 mm", &opts, &stale_diameter), Some(9.0));
     }
 
     #[test]
@@ -624,14 +624,14 @@ mod tests {
 
     #[test]
     fn every_dropdown_option_previews_a_different_hole() {
-        let app = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+        let app = crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
         let form = crate::dialogs::Dialog::for_command(&app, "solid.hole").unwrap().kind;
         let ctx = crate::fonts::test_context();
         let drawn = |choice: Choice| {
             let mut size = egui::Vec2::ZERO;
             let mut output = ctx.run_ui(Default::default(), |ui| {
                 let before = ui.min_rect();
-                let section = preview_section(&solidcraft_engine::doc::Document::new("preview"), &form, false, choice, &|_, _| Some(10.0)).unwrap();
+                let section = preview_section(&gensolid_engine::doc::Document::new("preview"), &form, false, choice, &|_, _| Some(10.0)).unwrap();
                 crate::ui_kit::hole_figure::preview(ui, &section);
                 size = ui.min_rect().size() - before.size();
             });
@@ -660,7 +660,7 @@ mod tests {
     fn partial_tapping_fields_do_not_overlap_on_narrow_forms() {
         for width in [220.0, 280.0, 360.0] {
             let ctx = crate::fonts::test_context();
-            let app = crate::SolveApp::new(solidcraft_engine::Session::default(), crate::Services::default());
+            let app = crate::SolveApp::new(gensolid_engine::Session::default(), crate::Services::default());
             let mut kind = crate::dialogs::Dialog::for_command(&app, "solid.hole").unwrap().kind;
             if let Kind::Hole { kind, opts, .. } = &mut kind {
                 *kind = 1;
@@ -673,7 +673,7 @@ mod tests {
                     |ui| {
                         ui.set_width(width);
                         crate::ui_kit::scope(ui, |ui| {
-                            rows(&solidcraft_engine::doc::Document::new("preview"), ui, &mut kind, false, &|_, _| Some(10.0))
+                            rows(&gensolid_engine::doc::Document::new("preview"), ui, &mut kind, false, &|_, _| Some(10.0))
                         });
                     },
                 );

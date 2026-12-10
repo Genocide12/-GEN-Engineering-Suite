@@ -1,8 +1,8 @@
 //! The thread indicator between two linked text frames runs from the out port square of the
 //! first frame to the in port square of the next (#2538).
 
-use designcraft_engine::Session;
-use designcraft_ui_egui::{DesignApp, Services};
+use gendesign_engine::Session;
+use gendesign_ui_egui::{DesignApp, Services};
 use egui::epaint::Shape;
 use serde_json::json;
 

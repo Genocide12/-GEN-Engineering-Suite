@@ -3,21 +3,21 @@
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::presets::{PresetsExt, tools::ToolPreset};
+use genphoto_engine::presets::{PresetsExt, tools::ToolPreset};
 use serde_json::json;
 
 use crate::input::shortcut_dispatch::tests::app_harness;
-use crate::{PhotocraftApp, Services, Tool};
+use crate::{GenPhotoApp, Services, Tool};
 
 const FILTER: &str = "Current Tool Only";
 const BRUSH: &str = "Filter fixture brush";
 const CROP: &str = "Filter fixture crop";
 const EMPTY: &str = "No tool presets are defined for the current tool.";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 fn open_panel(services: Services) -> Result<H, String> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), services);
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), services);
     app.run("file.new", json!({"width": 64, "height": 48}))?;
     app.ui.tool = Tool::Brush;
     app.session.presets_mut().tool_presets =
@@ -56,9 +56,9 @@ fn tool_presets_keep_the_unchecked_filter_after_a_restart() -> Result<(), String
     use std::sync::Arc;
 
     let files = Arc::new(craft::settings::testing::MemoryFiles::new());
-    let dir = std::env::temp_dir().join("photocraft-tool-presets-current-tool-only");
+    let dir = std::env::temp_dir().join("genphoto-tool-presets-current-tool-only");
     let launch = || {
-        let options = photocraft_engine::prefs::store_options(Some(&dir)).files(files.clone());
+        let options = genphoto_engine::prefs::store_options(Some(&dir)).files(files.clone());
         open_panel(Services { settings: Some(craft::settings::SettingsStore::open_with(options)), ..Default::default() })
     };
     let mut h = launch()?;

@@ -3,7 +3,7 @@
 use super::{Cage, EdgeCrease, Result, SurfacePreview, VertexCrease, bad, key};
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod extrusion;
@@ -744,7 +744,7 @@ impl Hierarchy {
         if let Some(wall) = self.validated_trim_wall()? {
             wall.append_preview(&mut surface, &mut logical)?;
         }
-        surface.index = solidcraft_geom::MeshIndex::new(&surface.mesh);
+        surface.index = gensolid_geom::MeshIndex::new(&surface.mesh);
         Ok((surface, logical))
     }
 }

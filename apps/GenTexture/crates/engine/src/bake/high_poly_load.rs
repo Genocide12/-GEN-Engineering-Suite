@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use texturecraft_formats::MeshFile;
+use gentexture_formats::MeshFile;
 
 use super::mesh_map_command::{ADD_HIGH_POLY_LABEL, parse_mesh, unique_name};
 use super::{BakeMesh, BakeMeshes, MergedHigh};

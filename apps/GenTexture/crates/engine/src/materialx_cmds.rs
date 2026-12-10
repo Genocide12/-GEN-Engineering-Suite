@@ -1,6 +1,6 @@
 //! `file.importMaterialX`: a MaterialX (`.mtlx`) material becomes one fill layer.
 //!
-//! The document is read by [`texturecraft_formats::materialx_read`]; here its image files are
+//! The document is read by [`gentexture_formats::materialx_read`]; here its image files are
 //! loaded (only from the document's own folder and below: a document is untrusted, and its
 //! `file` values must not reach other files), added to the project as resources and set as the
 //! fill's sources, with constants as uniform sources. A `<UDIM>` image on a UV-tiled texture set
@@ -12,8 +12,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Projection, Source, UDIM_RANGE};
-use texturecraft_formats::materialx_read::{Material, Value as Mtlx};
+use gentexture_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Projection, Source, UDIM_RANGE};
+use gentexture_formats::materialx_read::{Material, Value as Mtlx};
 
 use crate::commands::{CommandSpec, always};
 #[cfg(not(target_arch = "wasm32"))]
@@ -41,7 +41,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// Loads an image file named in the document (relative to it): its bytes, or why not.
 pub type Loader<'a> = &'a dyn Fn(&str) -> std::result::Result<Vec<u8>, String>;
 
-type LocatedImage = (Vec<u8>, Option<texturecraft_core::ResourceSource>);
+type LocatedImage = (Vec<u8>, Option<gentexture_core::ResourceSource>);
 
 /// Loads an image file named in the document with at most the given bytes
 type LocatedLoader<'a> = &'a dyn Fn(&str, u64) -> std::result::Result<LocatedImage, SkippedImage>;
@@ -52,7 +52,7 @@ use skipped_image::SkippedImage;
 /// The share of memory Max RAM for file work gives an import (unbounded in the browser)
 fn file_work_budget() -> u64 {
     #[cfg(not(target_arch = "wasm32"))]
-    return texturecraft_formats::configured_ram_budget();
+    return gentexture_formats::configured_ram_budget();
     #[cfg(target_arch = "wasm32")]
     return u64::MAX;
 }
@@ -104,14 +104,14 @@ impl Session {
 
             let (bytes, source) = load(file, remaining_bytes)?;
             let file_bytes = bytes.len() as u64;
-            let (retained, peak) = texturecraft_formats::image_pixel_bytes(&bytes, 0).map_err(|error| SkippedImage::Unreadable(error.to_string()))?;
+            let (retained, peak) = gentexture_formats::image_pixel_bytes(&bytes, 0).map_err(|error| SkippedImage::Unreadable(error.to_string()))?;
             let left = remaining_bytes.checked_sub(file_bytes).filter(|left| *left >= peak).ok_or(SkippedImage::OverBudget)?;
 
             // A file skipped as unreadable holds nothing: only what the import keeps counts
-            let image = texturecraft_formats::decode_image(&bytes).map_err(|e| SkippedImage::Unreadable(e.to_string()))?;
+            let image = gentexture_formats::decode_image(&bytes).map_err(|e| SkippedImage::Unreadable(e.to_string()))?;
             remaining_bytes = left - retained;
             let leaf = file.rsplit(['/', '\\']).next().unwrap_or(file);
-            let base = texturecraft_formats::sanitize_resource_name(leaf);
+            let base = gentexture_formats::sanitize_resource_name(leaf);
             let unique = crate::resource_cmds::unique_resource_name(base, |name| {
                 self.doc.resources.contains_key(name) || added.iter().any(|(added_name, _)| added_name == name)
             });
@@ -208,12 +208,12 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.importMaterialX";
     let path = strp(p, "path").filter(|s| !s.trim().is_empty()).ok_or_else(|| bad(cmd, "`path` is required"))?;
     let meta = std::fs::metadata(path).map_err(|e| bad(cmd, format!("cannot read {path}: {e}")))?;
-    if !meta.is_file() || meta.len() > texturecraft_formats::materialx_read::MAX_BYTES as u64 {
+    if !meta.is_file() || meta.len() > gentexture_formats::materialx_read::MAX_BYTES as u64 {
         return Err(bad(cmd, format!("{path} is not a MaterialX file of a readable size")));
     }
 
     let bytes = std::fs::read(path).map_err(|e| bad(cmd, format!("cannot read {path}: {e}")))?;
-    let material = texturecraft_formats::materialx_read::read_materialx(&bytes, strp(p, "material")).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
+    let material = gentexture_formats::materialx_read::read_materialx(&bytes, strp(p, "material")).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
     let folder = Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let dir = folder.canonicalize().map_err(|e| bad(cmd, format!("cannot read the folder of {path}: {e}")))?;
     let load = |file: &str, max_bytes: u64| -> std::result::Result<LocatedImage, SkippedImage> {

@@ -6,7 +6,7 @@ use crate::schema::{TypedContract, forms_prototype as params, output_schema_for}
 use crate::{EngineError, Result, Session};
 use serde_json::{Value, json};
 #[cfg(test)]
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 mod blend;
 mod pipe;
@@ -290,12 +290,12 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     if s.active_sketch.is_some() {
         return Err(EngineError::Other("finish the active sketch before starting a Form".into()));
     }
-    let parameters = solidcraft_feature_forms::primitives::Parameters {
+    let parameters = gensolid_feature_forms::primitives::Parameters {
         kind: p.primitive,
         dimensions: p.dimensions.unwrap_or([p.size; 3]),
         segments: p.segments.unwrap_or([p.spans; 3]),
         radii: p.radii.unwrap_or([p.size / 2.0, p.size / 5.0]),
-        path: p.path.unwrap_or_default().into_iter().map(|p| solidcraft_kernel::api::Vec3::new(p[0], p[1], p[2])).collect(),
+        path: p.path.unwrap_or_default().into_iter().map(|p| gensolid_kernel::api::Vec3::new(p[0], p[1], p[2])).collect(),
     };
     let mut f = crate::forms_prototype::Form::create_parameters(parameters, p.levels)?;
     f.authoring_component = s.active_component;
@@ -365,7 +365,7 @@ fn surface_with_mode(s: &mut Session, p: &Value, retained: bool) -> Result<Value
         matching: None,
         placement: Default::default(),
         cage,
-        parameters: solidcraft_feature_forms::primitives::Parameters {
+        parameters: gensolid_feature_forms::primitives::Parameters {
             kind: "face".into(),
             segments: [args.segments[0], args.segments[1], 1],
             ..Default::default()
@@ -437,7 +437,7 @@ fn matching_with_mode(s: &mut Session, p: &Value, retained: bool) -> Result<Valu
         (None, Some(edges)) => crate::doc::forms::SupportRef::wire(body, &edges)?,
         _ => return Err(EngineError::Other("select exactly one support face or closed edge wire".into())),
     };
-    let mut tolerances = solidcraft_feature_forms::matching::Tolerances::default();
+    let mut tolerances = gensolid_feature_forms::matching::Tolerances::default();
     if let Some(v) = args.position_mm {
         tolerances.position_mm = v;
     }
@@ -494,7 +494,7 @@ fn parameters(s: &mut Session, p: &Value) -> Result<Value> {
         parameters.radii = value;
     }
     if let Some(value) = args.path {
-        parameters.path = value.into_iter().map(|p| solidcraft_kernel::api::Vec3::new(p[0], p[1], p[2])).collect();
+        parameters.path = value.into_iter().map(|p| gensolid_kernel::api::Vec3::new(p[0], p[1], p[2])).collect();
     }
     let current = form(s)?;
     current.set_parameters(parameters, tolerance, |definition| {
@@ -578,7 +578,7 @@ fn extrude_drag(s: &mut Session, p: &Value) -> Result<Value> {
             state.as_ref(),
             &args.faces,
             &args.edges,
-            solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
+            gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
             args.checkpoint,
         )?;
         return Ok(f.inspect());
@@ -590,7 +590,7 @@ fn extrude_drag(s: &mut Session, p: &Value) -> Result<Value> {
             &state,
             &args.faces,
             &args.edges,
-            solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
+            gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
             args.checkpoint,
         )?;
         return Ok(f.inspect());
@@ -599,13 +599,13 @@ fn extrude_drag(s: &mut Session, p: &Value) -> Result<Value> {
     f.extrude_drag(
         &args.faces,
         &args.edges,
-        solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
+        gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]),
         args.checkpoint,
     )?;
     Ok(f.inspect())
 }
 fn project(s: &mut Session, p: &Value) -> Result<Value> {
-    use solidcraft_feature_forms::projection::{Projection, project};
+    use gensolid_feature_forms::projection::{Projection, project};
     let args: params::Project = parse(p)?;
     let tolerance = crate::forms_prototype::derived_edit_tolerance(s)?;
     let form = form(s)?;
@@ -633,7 +633,7 @@ fn project(s: &mut Session, p: &Value) -> Result<Value> {
         params::ProjectionTool::Flatten => Projection::Plane,
         params::ProjectionTool::Straighten => Projection::Line,
     };
-    let vector = |p: [f64; 3]| solidcraft_kernel::api::Vec3::new(p[0], p[1], p[2]);
+    let vector = |p: [f64; 3]| gensolid_kernel::api::Vec3::new(p[0], p[1], p[2]);
     let positions: Vec<_> = project(&points, tool, args.direction.map(vector), args.origin.map(vector))
         .map_err(|e| EngineError::Other(e.to_string()))?
         .into_iter()
@@ -926,7 +926,7 @@ fn topology(s: &mut Session, p: &Value) -> Result<Value> {
     if matches!(args.tool.as_str(), "extrude_faces" | "extrude_edges") && form(s)?.matching.is_some() {
         let state = match_state(s)?;
         let form = form(s)?;
-        let displacement = solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]);
+        let displacement = gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]);
         if args.tool == "extrude_faces" {
             form.extrude_once_with_match(&state, &args.faces, &[], displacement)?;
         } else {
@@ -997,7 +997,7 @@ fn topology(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let preserve_topology = form.hierarchy.is_some() || form.symmetry.is_some();
     if preserve_topology && matches!(args.tool.as_str(), "extrude_faces" | "extrude_edges") {
-        let displacement = solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]);
+        let displacement = gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]);
         if args.tool == "extrude_faces" {
             form.extrude_once(&args.faces, &[], displacement)?;
         } else {
@@ -1067,7 +1067,7 @@ fn topology(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(form.inspect());
     }
     let c = &form.cage;
-    let d = form.local_vector(solidcraft_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]));
+    let d = form.local_vector(gensolid_kernel::api::Vec3::new(args.displacement[0], args.displacement[1], args.displacement[2]));
     let cage = match args.tool.as_str() {
         "extrude_faces" => c.extrude_faces(&args.faces, d),
         "extrude_edges" => c.extrude_edges(&args.edges, d),
@@ -1084,10 +1084,10 @@ fn topology(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             let mode = match args.fill_mode {
-                params::FillMode::Automatic => solidcraft_feature_forms::topology_tools::FillMode::Automatic,
-                params::FillMode::Single => solidcraft_feature_forms::topology_tools::FillMode::Single,
-                params::FillMode::Minimal => solidcraft_feature_forms::topology_tools::FillMode::Minimal,
-                params::FillMode::ReducedStar => solidcraft_feature_forms::topology_tools::FillMode::Star,
+                params::FillMode::Automatic => gensolid_feature_forms::topology_tools::FillMode::Automatic,
+                params::FillMode::Single => gensolid_feature_forms::topology_tools::FillMode::Single,
+                params::FillMode::Minimal => gensolid_feature_forms::topology_tools::FillMode::Minimal,
+                params::FillMode::ReducedStar => gensolid_feature_forms::topology_tools::FillMode::Star,
                 params::FillMode::NewCap => return Err(EngineError::Other("New cap requires a refined Form".into())),
             };
             c.fill_boundaries(&edges, mode)
@@ -1674,7 +1674,7 @@ mod tests {
         }
     }
 
-    use solidcraft_kernel::api::Vec3;
+    use gensolid_kernel::api::Vec3;
 
     fn sculpted_dimension_fixture(levels: usize) -> Session {
         let mut session = Session::default();
@@ -1717,7 +1717,7 @@ mod tests {
 
     #[test]
     fn sculpted_dimensions_follow_the_placed_forms_local_axes() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut session = sculpted_dimension_fixture(1);
         let matrix = crate::doc::rigid(Vec3::new(30.0, -20.0, 8.0), Vec3::ZERO, Vec3::Z, std::f64::consts::FRAC_PI_2);
         session.execute("form.prototype.transform", &json!({"matrix":matrix})).unwrap();
@@ -1759,9 +1759,9 @@ mod tests {
 
     #[test]
     fn blender_surface_export_evaluates_refinement_matching_profiles_and_staged_forms_without_finishing() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let path = std::env::temp_dir().join(format!(
-            "solidcraft-form-surfaces-{}-{}.blend",
+            "gensolid-form-surfaces-{}-{}.blend",
             std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
@@ -1776,7 +1776,7 @@ mod tests {
             assert!(std::sync::Arc::ptr_eq(&doc, &s.doc));
             assert_eq!(s.undo.len(), undo);
             assert_eq!(s.forms_prototype.as_ref().unwrap().inspect(), before);
-            let file = solidcraft_io::blend::read(&std::fs::read(path).unwrap()).unwrap();
+            let file = gensolid_io::blend::read(&std::fs::read(path).unwrap()).unwrap();
             assert!(file.objects.is_empty());
             assert_eq!(file.rejected.len(), expected);
         }
@@ -1817,14 +1817,14 @@ mod tests {
         assert_eq!(reply["objects"].as_array().unwrap().len(), 1);
         assert!(staged.forms_prototype.is_none());
         std::fs::remove_file(&path).unwrap();
-        let _ = std::fs::remove_file(solidcraft_io::backup_path(&path));
+        let _ = std::fs::remove_file(gensolid_io::backup_path(&path));
     }
     #[test]
     fn blender_import_stages_independent_forms_and_export_retains_saved_source_and_world_frame() {
-        use solidcraft_feature_forms::primitives::Parameters;
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::primitives::Parameters;
+        use gensolid_kernel::api::Vec3;
         let folder = std::env::temp_dir().join(format!(
-            "solidcraft-blend-{}-{}",
+            "gensolid-blend-{}-{}",
             std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));
@@ -1837,10 +1837,10 @@ mod tests {
             *p += Vec3::new(12., 0., 0.);
         }
         let objects = vec![
-            solidcraft_io::blend::Object { name: "Imported first".into(), cage: cage.clone(), levels: 2 },
-            solidcraft_io::blend::Object { name: "Imported second".into(), cage: second, levels: 1 },
+            gensolid_io::blend::Object { name: "Imported first".into(), cage: cage.clone(), levels: 2 },
+            gensolid_io::blend::Object { name: "Imported second".into(), cage: second, levels: 1 },
         ];
-        std::fs::write(&source, solidcraft_io::blend::write(&objects).unwrap()).unwrap();
+        std::fs::write(&source, gensolid_io::blend::write(&objects).unwrap()).unwrap();
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"size":10,"segments":[1,1,1]})).unwrap();
         let original = s.forms_prototype.as_ref().unwrap().cage.clone();
@@ -1856,7 +1856,7 @@ mod tests {
         assert!(s.execute("form.blend.import", &json!({"path":source})).is_err());
         let export = s.execute("form.blend.export", &json!({"path":destination})).unwrap();
         assert!(export["bytes"].as_u64().unwrap() > 1000);
-        let round = solidcraft_io::blend::read(&std::fs::read(&destination).unwrap()).unwrap();
+        let round = gensolid_io::blend::read(&std::fs::read(&destination).unwrap()).unwrap();
         assert_eq!(round.objects.len(), 2);
         assert_eq!(round.objects.iter().map(|o| o.levels).collect::<Vec<_>>(), [2, 1]);
         let mut recovered = crate::recovery::restore_bytes(&crate::recovery::capture_bytes(&s).unwrap(), None).unwrap();
@@ -1884,7 +1884,7 @@ mod tests {
         assert_eq!(reopened.forms_prototype.as_ref().unwrap().imported.as_ref().unwrap().object, "Imported first");
         reopened.execute("form.prototype.close", &json!({})).unwrap();
         reopened.execute("form.blend.export", &json!({"path":destination,"features":[id]})).unwrap();
-        assert_eq!(solidcraft_io::blend::read(&std::fs::read(&destination).unwrap()).unwrap().objects.len(), 1);
+        assert_eq!(gensolid_io::blend::read(&std::fs::read(&destination).unwrap()).unwrap().objects.len(), 1);
         // A selected import is independent of unselected supported cages.
         reopened.execute("form.blend.import", &json!({"path":source,"objects":["Imported second"]})).unwrap();
         assert!(reopened.forms_prototype.as_ref().unwrap().parts.is_empty());
@@ -1897,7 +1897,7 @@ mod tests {
     }
     #[test]
     fn pipe_sources_and_rigid_offsets_use_the_author_component_frame_once() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let origin = Vec3::new(78.0, 17.0, 0.0);
         let base = s
@@ -1946,7 +1946,7 @@ mod tests {
     }
     #[test]
     fn pipe_path_preview_saved_recompute_sculpt_freeze_and_regeneration_are_undoable() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let base = s.execute("solid.box", &json!({"length":20,"width":20,"height":20,"body_name":"Support","operation":"new"})).unwrap()["feature"]
             .as_u64()
@@ -2016,7 +2016,7 @@ mod tests {
     }
     #[test]
     fn form_surface_in_a_placed_component_replaces_the_root_source_in_its_own_frame() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let base = s
             .execute("solid.box", &json!({"corner":[78,17,0],"length":10,"width":10,"height":2,"body_name":"Support","operation":"new"}))
@@ -2059,8 +2059,8 @@ mod tests {
         if surface {
             s.execute("form.surface", &json!({"body":"Support","face":top,"segments":[3,2],"continuity":0,"partition":false})).unwrap();
             let points = &s.forms_prototype.as_ref().unwrap().cage.points;
-            let a = points[5] + solidcraft_kernel::api::Vec3::new(0.0, 0.0, 0.4);
-            let b = points[6] + solidcraft_kernel::api::Vec3::new(0.0, 0.0, 0.15);
+            let a = points[5] + gensolid_kernel::api::Vec3::new(0.0, 0.0, 0.4);
+            let b = points[6] + gensolid_kernel::api::Vec3::new(0.0, 0.0, 0.15);
             s.execute("form.prototype.set_vertices", &json!({"vertices":[5,6],"positions":[[a.x,a.y,a.z],[b.x,b.y,b.z]]})).unwrap();
         } else {
             s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[4,6,1],"segments":[2,2,1],"levels":1})).unwrap();
@@ -2395,7 +2395,7 @@ mod tests {
     }
     #[test]
     fn retained_surface_all_eight_explicit_mappings_preserve_sculpt_frames_and_cad_cell_identity() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let (mut template, feature, top) = retained_support_fixture(true);
         // Two independent, asymmetric three-dimensional sculpt vectors on an
         // unequal grid. These are retained source data, not a geometric oracle.
@@ -2429,7 +2429,7 @@ mod tests {
             let face = crate::kernel::face_geometry(&support.body, top).unwrap();
             let span = crate::kernel::face_parameter_span(&support.body, top).unwrap();
             let eval = |u: f64, v: f64| {
-                solidcraft_geom::tess::from_kernel(
+                gensolid_geom::tess::from_kernel(
                     face.surface.eval(span[0][0] + u * (span[0][1] - span[0][0]), span[1][0] + v * (span[1][1] - span[1][0])).0,
                 )
             };
@@ -2505,7 +2505,7 @@ mod tests {
     }
     #[test]
     fn retained_surface_uses_explicit_fixed_density_mapping_and_preserves_both_sculpt_offsets() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let (mut s, feature, top) = retained_support_fixture(true);
         let saved = saved_form_source(&s, feature);
         let old_profile = saved.profile.as_ref().unwrap();
@@ -2540,7 +2540,7 @@ mod tests {
         for j in 0..=2 {
             for i in 0..=3 {
                 let uv = [1.0 - j as f64 / 2.0, i as f64 / 3.0];
-                let expected = solidcraft_geom::tess::from_kernel(
+                let expected = gensolid_geom::tess::from_kernel(
                     geometry.surface.eval(span[0][0] + uv[0] * (span[0][1] - span[0][0]), span[1][0] + uv[1] * (span[1][1] - span[1][0])).0,
                 );
                 assert!(profile.rest[j * 4 + i].dist(expected) < 1e-9);
@@ -2612,7 +2612,7 @@ mod tests {
     }
     #[test]
     fn matched_open_tools_cap_for_join_and_cut_and_reopen_without_changing_the_source_cage() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for operation in ["join", "cut"] {
             let mut s = Session::default();
             s.execute("solid.box", &json!({"corner":[-1,-1,-2],"length":2,"width":2,"height":2,"body_name":"Support","operation":"new"})).unwrap();
@@ -2775,7 +2775,7 @@ mod tests {
     #[test]
     fn a_matched_cut_trims_coincident_form_walls_and_conserves_volume() {
         use crate::kernel::history::BodyHistory;
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"corner":[-1,-1,-2],"length":2,"width":2,"height":2,"body_name":"Support","operation":"new"})).unwrap();
         let base = s.model.state().bodies[0].clone();
@@ -2909,7 +2909,7 @@ mod tests {
 
     #[test]
     fn associative_match_preview_cancel_history_and_upstream_recompute() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let support = s
             .execute("solid.box", &json!({"length":4,"width":6,"height":8,"corner":[-2,-3,0],"operation":"new","body_name":"Support"}))
@@ -2980,7 +2980,7 @@ mod tests {
     }
     #[test]
     fn matching_refined_symmetric_form_preserves_leaf_identity_and_reopens() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":4,"width":6,"height":1,"corner":[-2,-3,-0.875],"operation":"new","body_name":"Support"})).unwrap();
         let body = s.model.state().bodies[0].clone();
@@ -3013,7 +3013,7 @@ mod tests {
         assert_eq!(form.hierarchy.as_ref().unwrap().leaves, h.leaves);
         assert_eq!(form.hierarchy.as_ref().unwrap().controls, h.controls);
         form.symmetry.as_ref().unwrap().validate_reflection(&form.cage).unwrap();
-        let ring = solidcraft_feature_forms::matching::opening(&form.cage, edge).unwrap();
+        let ring = gensolid_feature_forms::matching::opening(&form.cage, edge).unwrap();
         assert!(ring.iter().all(|&v| (form.surface.vertices[v].z - 0.125).abs() < 0.002));
     }
     /// Match's `order` and Surface's `continuity` take the continuity words every other command
@@ -3055,7 +3055,7 @@ mod tests {
     }
     #[test]
     fn refining_a_matched_opening_rebinds_its_original_curve_coordinates() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":4,"width":6,"height":1,"corner":[-2,-3,-1],"body_name":"Support"})).unwrap();
         let body = s.model.state().bodies[0].body.clone();
@@ -3066,14 +3066,14 @@ mod tests {
         s.execute("form.prototype.match", &json!({"body":"Support","face":top,"edge":edge,"order":1})).unwrap();
         let before = s.forms_prototype.as_ref().unwrap().definition();
         let matched = before.matching.as_ref().unwrap();
-        let old_ring = solidcraft_feature_forms::matching::opening(&before.cage, matched.config.edge).unwrap();
+        let old_ring = gensolid_feature_forms::matching::opening(&before.cage, matched.config.edge).unwrap();
         let count = s.forms_prototype.as_ref().unwrap().inspect()["undo"].as_u64().unwrap();
         let reply = s.execute("form.prototype.refine", &json!({"faces":[0],"counts":[2,2]})).unwrap();
         assert_eq!(reply["undo"].as_u64(), Some(count + 1));
         assert!(reply["match_report"]["position_mm"].as_f64().unwrap() <= 0.001);
         let refined = s.forms_prototype.as_ref().unwrap().definition();
         let rebound = refined.matching.as_ref().unwrap();
-        let new_ring = solidcraft_feature_forms::matching::opening(&refined.cage, rebound.config.edge).unwrap();
+        let new_ring = gensolid_feature_forms::matching::opening(&refined.cage, rebound.config.edge).unwrap();
         assert_eq!(new_ring.len(), old_ring.len() * 2);
         assert_eq!(rebound.crease_ancestors.len(), 1);
         for (&id, coordinate) in old_ring.iter().zip(&matched.coordinates) {
@@ -3098,11 +3098,11 @@ mod tests {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":"face","segments":[1,1,1],"levels":1})).unwrap();
             let mut definition = s.forms_prototype.as_ref().unwrap().definition();
-            definition.cage = solidcraft_feature_forms::Cage {
+            definition.cage = gensolid_feature_forms::Cage {
                 points: (0..sides)
                     .map(|i| {
                         let angle = std::f64::consts::TAU * i as f64 / sides as f64;
-                        solidcraft_kernel::api::Vec3::new(4.0 * angle.det_cos(), 4.0 * angle.det_sin(), 0.0)
+                        gensolid_kernel::api::Vec3::new(4.0 * angle.det_cos(), 4.0 * angle.det_sin(), 0.0)
                     })
                     .collect(),
                 faces: vec![(0..sides).collect()],
@@ -3147,7 +3147,7 @@ mod tests {
     }
 
     fn matched_extrusion_case(order: usize, refined: bool) -> (Session, usize, usize) {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":8,"width":8,"height":1,"corner":[-4,-4,-1],"body_name":"Support"})).unwrap();
         let body = s.model.state().bodies[0].body.clone();
@@ -3173,17 +3173,17 @@ mod tests {
                 let before = form.inspect();
                 let document = s.doc.clone();
                 let recovery = crate::recovery::capture_bytes(&s).unwrap();
-                let response = form.prepare_extrusion_preview(&[face], &[], solidcraft_kernel::api::Vec3::Z * 0.2, true).unwrap();
-                let a = response.preview(solidcraft_kernel::api::Vec3::Z * 0.2).unwrap();
-                let b = response.preview(solidcraft_kernel::api::Vec3::Z * 0.8).unwrap();
-                let middle = response.preview(solidcraft_kernel::api::Vec3::Z * 0.5).unwrap();
+                let response = form.prepare_extrusion_preview(&[face], &[], gensolid_kernel::api::Vec3::Z * 0.2, true).unwrap();
+                let a = response.preview(gensolid_kernel::api::Vec3::Z * 0.2).unwrap();
+                let b = response.preview(gensolid_kernel::api::Vec3::Z * 0.8).unwrap();
+                let middle = response.preview(gensolid_kernel::api::Vec3::Z * 0.5).unwrap();
                 assert_ne!(a.mesh.positions, b.mesh.positions);
                 assert_eq!(a.mesh.triangles, b.mesh.triangles);
                 for ((a, b), middle) in a.mesh.positions.iter().zip(&b.mesh.positions).zip(&middle.mesh.positions) {
                     assert!(((*a + *b) * 0.5).dist(*middle) < 1e-7);
                 }
                 assert!(b.mesh.normals.iter().all(|normal| normal.is_finite()));
-                let target = solidcraft_kernel::api::Vec3::new(0.12, -0.09, 0.8);
+                let target = gensolid_kernel::api::Vec3::new(0.12, -0.09, 0.8);
                 let extrapolated = response.preview(target).unwrap();
                 let direct = form.prepare_extrusion_preview(&[face], &[], target, true).unwrap().preview(target).unwrap();
                 for (actual, expected) in extrapolated.mesh.positions.iter().zip(&direct.mesh.positions) {
@@ -3197,7 +3197,7 @@ mod tests {
                     seams += 1;
                 }
                 assert!(seams > 0);
-                assert!(response.preview(solidcraft_kernel::api::Vec3::new(f64::NAN, 0.0, 0.0)).is_err());
+                assert!(response.preview(gensolid_kernel::api::Vec3::new(f64::NAN, 0.0, 0.0)).is_err());
                 assert_eq!(form.inspect(), before);
                 assert_eq!(s.doc, document);
                 assert_eq!(crate::recovery::capture_bytes(&s).unwrap(), recovery);
@@ -3250,7 +3250,7 @@ mod tests {
     }
     #[test]
     fn matched_extrusion_rejects_opening_changes_atomically_and_keeps_its_source_after_reopen() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let (mut s, interior, rim) = matched_extrusion_case(1, true);
         let before = s.forms_prototype.as_ref().unwrap().definition();
         let old = s.forms_prototype.as_ref().unwrap().inspect();
@@ -3277,7 +3277,7 @@ mod tests {
             .map(|cell| cell.as_u64().unwrap() as usize)
             .collect();
         let displacement = Vec3::Z * 0.5;
-        let replay = solidcraft_feature_forms::stable_extrusion::faces(&before.cage, &cells, displacement).unwrap();
+        let replay = gensolid_feature_forms::stable_extrusion::faces(&before.cage, &cells, displacement).unwrap();
         assert_eq!(replay.cage.faces, after.cage.faces);
         assert!(replay.cap.iter().any(|(source, cap)| source != cap), "the fixture must have new cap controls");
         for (&source, &cap) in &replay.cap {
@@ -3294,8 +3294,8 @@ mod tests {
         let saved_source = source_definition(&s);
         assert!(s.model.result(feature).unwrap().error.is_none());
         assert_eq!(s.model.state().bodies.len(), 2);
-        let package = s.design_container(solidcraft_io::DesignCompression::Fast, false, false).unwrap();
-        let mut reopened = Session::new(solidcraft_io::read_design(&package).unwrap());
+        let package = s.design_container(gensolid_io::DesignCompression::Fast, false, false).unwrap();
+        let mut reopened = Session::new(gensolid_io::read_design(&package).unwrap());
         assert_eq!(source_definition(&reopened), saved_source, "source reopening must be exact");
         reopened.execute("form.edit", &json!({"feature":feature})).unwrap();
         assert_eq!(source_definition(&reopened), saved_source, "resolving the edit must not rewrite persisted source");
@@ -3357,7 +3357,7 @@ mod tests {
     }
     #[test]
     fn matching_a_trimmed_opening_keeps_the_hidden_subdivision_stencil() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("solid.box", &json!({"length":2,"width":2,"height":1,"corner":[-1,-1,-1],"operation":"new","body_name":"Support"})).unwrap();
         let body = s.model.state().bodies[0].clone();
@@ -3373,7 +3373,7 @@ mod tests {
         let rings = crate::doc::forms::match_openings(&original.cage, Some(h)).unwrap();
         assert_eq!(rings.len(), 1);
         let edge = [rings[0][0], rings[0][1]];
-        assert!(solidcraft_feature_forms::matching::opening(&original.cage, edge).is_err(), "the selected edge is an evaluator interior");
+        assert!(gensolid_feature_forms::matching::opening(&original.cage, edge).is_err(), "the selected edge is an evaluator interior");
         for order in [0, 2] {
             let reply = s.execute("form.prototype.match", &json!({"body":"Support","face":top,"edge":edge,"order":order})).unwrap();
             assert!(reply["match_report"]["position_mm"].as_f64().unwrap() <= 0.001);
@@ -3395,7 +3395,7 @@ mod tests {
     }
     #[test]
     fn matching_respects_mirrored_controls_and_rejects_an_incompatible_support() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         for (name, x) in [("Support", -2), ("Offset", -1)] {
             s.execute("solid.box", &json!({"length":4,"width":6,"height":8,"corner":[x,-3,0],"operation":"new","body_name":name})).unwrap();
@@ -3431,7 +3431,7 @@ mod tests {
     }
     #[test]
     fn matching_support_picks_and_recomputation_use_the_authoring_component_frame() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let support = s
             .execute("solid.box", &json!({"length":4,"width":6,"height":8,"corner":[78,17,0],"body_name":"Support","operation":"new"}))
@@ -3463,17 +3463,17 @@ mod tests {
         assert!(form.surface.mesh.positions.iter().all(|p| (p.z - 10.0).abs() < 0.002));
         assert!(form.surface.mesh.positions.iter().all(|p| p.x >= 77.998 && p.x <= 82.002 && p.y >= 16.998 && p.y <= 23.002));
     }
-    fn opening(cage: &solidcraft_feature_forms::Cage) -> [usize; 2] {
+    fn opening(cage: &gensolid_feature_forms::Cage) -> [usize; 2] {
         let ring = cage.boundary_loops().unwrap().remove(0);
         [ring[0], ring[1]]
     }
-    fn seam(cage: &solidcraft_feature_forms::Cage) -> Vec<[usize; 2]> {
+    fn seam(cage: &gensolid_feature_forms::Cage) -> Vec<[usize; 2]> {
         let f = &cage.faces[0];
         f.iter().copied().zip(f.iter().copied().cycle().skip(1)).take(f.len()).map(|(a, b)| [a, b]).collect()
     }
     #[test]
     fn refined_collapse_uses_the_normal_tool_and_keeps_qualified_edits_atomic() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"primitive":"plane","size":8,"spans":1,"levels":2})).unwrap();
         s.execute("form.prototype.refine", &json!({"faces":[0],"counts":[2,1]})).unwrap();
@@ -3545,8 +3545,8 @@ mod tests {
     fn refined_unweld_previews_two_exact_skins_and_finishes_one_independent_split() {
         use crate::doc::forms::{Definition, Placement};
         use crate::doc::{Document, FeatureKind};
-        use solidcraft_feature_forms::{Cage, hierarchy::Hierarchy, primitives::Parameters};
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::{Cage, hierarchy::Hierarchy, primitives::Parameters};
+        use gensolid_kernel::api::Vec3;
         let mut points = Vec::new();
         for z in [-5.0, 0.0, 5.0] {
             for (x, y) in [(-4.0, -4.0), (4.0, -4.0), (4.0, 4.0), (-4.0, 4.0)] {
@@ -3676,8 +3676,8 @@ mod tests {
     }
     fn refined_weld_fixture(offset: f64) -> (Session, [u64; 2]) {
         use crate::doc::forms::{Definition, Placement};
-        use solidcraft_feature_forms::{Cage, hierarchy::Hierarchy, primitives::Parameters};
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::{Cage, hierarchy::Hierarchy, primitives::Parameters};
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::new(crate::doc::Document::new("Refined Weld"));
         let ids = [true, false].map(|lower| {
             let mut points = Vec::new();
@@ -3790,7 +3790,7 @@ mod tests {
 
     #[test]
     fn refined_weld_refuses_disconnected_changed_or_consumed_inputs_atomically() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let (mut disconnected, ids) = refined_weld_fixture(0.01);
         let args = json!({"features":ids,"edges":[[4,5],[0,1]]});
         let before = disconnected.doc.to_json();
@@ -3950,7 +3950,7 @@ mod tests {
             let feature = s.doc_mut().feature_mut(child).unwrap();
             feature.face_names.clear(); // The legal positional schema of older designs.
             if vertex {
-                let at: solidcraft_kernel::api::Vec3 = serde_json::from_value(point).unwrap();
+                let at: gensolid_kernel::api::Vec3 = serde_json::from_value(point).unwrap();
                 feature.kind = crate::doc::FeatureKind::ConstructionPoint {
                     def: crate::doc::construct::PointDef::At { point: crate::doc::construct::GeoRef::Vertex { at, edges: Some(vec![edge]) } },
                 };
@@ -3973,7 +3973,7 @@ mod tests {
     }
     #[test]
     fn whole_rigid_edits_keep_local_controls_and_partial_edits_use_world_coordinates() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"segments":[1,1,1],"levels":1})).unwrap();
         let original = s.forms_prototype.as_ref().unwrap().definition();
@@ -4062,7 +4062,7 @@ mod tests {
     }
     #[test]
     fn whole_scaling_preserves_large_hierarchies_details_and_one_gesture_history() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"levels":1})).unwrap();
         let faces: Vec<_> = (0..24).collect();
@@ -4106,7 +4106,7 @@ mod tests {
     }
     #[test]
     fn whole_scale_handles_planar_forms_and_keeps_mirror_partners() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for primitive in ["face", "box"] {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":primitive,"segments":[1,1,1],"levels":1})).unwrap();
@@ -4129,7 +4129,7 @@ mod tests {
     }
     #[test]
     fn a_form_in_a_placed_component_reopens_without_baking_or_double_placement() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         let created = s.execute("component.create", &json!({"name":"Placed Form","grounded":false})).unwrap();
         let component = created["component"].as_u64().unwrap();
@@ -4164,7 +4164,7 @@ mod tests {
     }
     #[test]
     fn rigid_surface_motion_preserves_hierarchical_details_and_local_symmetry() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"segments":[1,1,1],"levels":1})).unwrap();
         s.execute("form.prototype.symmetry", &json!({"axis":0})).unwrap();
@@ -4254,7 +4254,7 @@ mod tests {
     }
     #[test]
     fn bridge_materializes_local_details_and_undo_restores_the_hierarchy() {
-        use solidcraft_feature_forms::{hierarchy::Hierarchy, primitives::Parameters};
+        use gensolid_feature_forms::{hierarchy::Hierarchy, primitives::Parameters};
         let parameters = Parameters { kind: "face".into(), segments: [1; 3], dimensions: [10.0; 3], ..Default::default() };
         let mut cage = parameters.build().unwrap();
         for f in &mut cage.faces {
@@ -4262,11 +4262,11 @@ mod tests {
         }
         let other = Parameters { segments: [2; 3], ..parameters.clone() }.build().unwrap();
         let offset = cage.points.len();
-        cage.points.extend(other.points.iter().map(|p| *p + solidcraft_kernel::api::Vec3::Z * 4.0));
+        cage.points.extend(other.points.iter().map(|p| *p + gensolid_kernel::api::Vec3::Z * 4.0));
         cage.faces.extend(other.faces.iter().map(|f| f.iter().map(|v| v + offset).collect()));
         let mut h = Hierarchy::new(cage).unwrap().subdivide(&[0], [2, 2]).unwrap();
         let control = *h.controls.iter().find(|(_, level)| **level == 1).unwrap().0;
-        h.add_deltas(&[control], &[solidcraft_kernel::api::Vec3::Z * 0.2]).unwrap();
+        h.add_deltas(&[control], &[gensolid_kernel::api::Vec3::Z * 0.2]).unwrap();
         let (material, remap) = h.materialize().unwrap();
         let loops = material.boundary_loops().unwrap();
         let seeds: Vec<_> = loops.iter().map(|l| *remap.iter().find(|(_, new)| **new == l[0]).unwrap().0).collect();
@@ -4318,7 +4318,7 @@ mod tests {
         let h = f.hierarchy.as_ref().unwrap();
         let id = *h.controls.iter().find(|(id, level)| **level == 1 && f.cage.points[**id].x > 1.0).unwrap().0;
         let partner = f.symmetry.as_ref().unwrap().partners[id];
-        let target = f.surface.vertices[id] + solidcraft_kernel::api::Vec3::new(0.4, 0.2, 0.3);
+        let target = f.surface.vertices[id] + gensolid_kernel::api::Vec3::new(0.4, 0.2, 0.3);
         s.execute("form.prototype.set_surface_vertices", &json!({"vertices":[id],"positions":[[target.x,target.y,target.z]]})).unwrap();
         let f = s.forms_prototype.as_ref().unwrap();
         assert!(f.surface.vertices[id].dist(target) < 1e-8);
@@ -4501,8 +4501,8 @@ mod tests {
         s.execute("form.prototype.redo", &json!({})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), authored);
         let id = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-        let saved = solidcraft_io::write_design(s.doc.as_ref()).unwrap();
-        let mut reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+        let saved = gensolid_io::write_design(s.doc.as_ref()).unwrap();
+        let mut reopened = Session::new(gensolid_io::read_design(&saved).unwrap());
         assert!(reopened.model.result(id).unwrap().error.is_none());
         reopened.execute("form.edit", &json!({"feature":id})).unwrap();
         assert_eq!(reopened.forms_prototype.as_ref().unwrap().definition(), authored);
@@ -4551,8 +4551,8 @@ mod tests {
         assert!(opened_skin.bodies[0].body.is_surface());
         assert!(crate::doc::naming::named_face_point(&opened_skin, None, &old_name).is_err());
 
-        let bytes = solidcraft_io::write_design(reopened.doc.as_ref()).unwrap();
-        let mut reopened = Session::new(solidcraft_io::read_design(&bytes).unwrap());
+        let bytes = gensolid_io::write_design(reopened.doc.as_ref()).unwrap();
+        let mut reopened = Session::new(gensolid_io::read_design(&bytes).unwrap());
         reopened.execute("form.edit", &json!({"feature":id})).unwrap();
         assert_eq!(reopened.forms_prototype.as_ref().unwrap().definition(), removed);
         reopened.execute("form.prototype.refine", &json!({"faces":[3],"counts":[4,4]})).unwrap();
@@ -4622,7 +4622,7 @@ mod tests {
 
     #[test]
     fn a_hierarchical_crease_preserves_the_exact_ridge_in_cad_and_undo() {
-        use solidcraft_feature_forms::{hierarchy::Hierarchy, primitives::Parameters};
+        use gensolid_feature_forms::{hierarchy::Hierarchy, primitives::Parameters};
         use std::collections::BTreeSet;
 
         let parameters = Parameters { kind: "face".into(), dimensions: [20.0, 20.0, 1.0], segments: [1; 3], ..Default::default() };
@@ -4789,7 +4789,7 @@ mod tests {
             s.execute("form.prototype.refine", &json!({"faces":faces,"counts":[2,2]})).unwrap();
             let f = s.forms_prototype.as_ref().unwrap();
             let vertex = *f.hierarchy.as_ref().unwrap().controls.iter().find(|(_, authoring)| **authoring == level).unwrap().0;
-            let p = f.cage.points[vertex] + solidcraft_kernel::api::Vec3::new(0.03, -0.02, 0.04) * level as f64;
+            let p = f.cage.points[vertex] + gensolid_kernel::api::Vec3::new(0.03, -0.02, 0.04) * level as f64;
             s.execute("form.prototype.set_vertices", &json!({"vertices":[vertex],"positions":[[p.x,p.y,p.z]]})).unwrap();
             if level == 1 {
                 s.execute("form.prototype.topology", &json!({"tool":"crease","vertices":[0],"distance":0.3})).unwrap();
@@ -4935,8 +4935,8 @@ mod tests {
 
     #[test]
     fn hierarchical_loop_target_budget_and_insert_point_public_record_limit_are_atomic() {
-        use solidcraft_feature_forms::{Cage, hierarchy::Hierarchy};
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::{Cage, hierarchy::Hierarchy};
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"primitive":"face","segments":[1,1,1],"levels":0})).unwrap();
         let mut definition = s.forms_prototype.as_ref().unwrap().definition();
@@ -5020,8 +5020,8 @@ mod tests {
     }
 
     fn symmetric_loop_fixture(axis: usize, nested: bool) -> Session {
-        use solidcraft_feature_forms::hierarchy::Hierarchy;
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::hierarchy::Hierarchy;
+        use gensolid_kernel::api::Vec3;
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"primitive":"face","size":10,"segments":[1,1,1],"levels":0})).unwrap();
         let mut definition = s.forms_prototype.as_ref().unwrap().definition();
@@ -5074,7 +5074,7 @@ mod tests {
 
     #[test]
     fn hierarchical_loop_mirrors_disjoint_regular_strips_in_the_placed_local_frame() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for axis in 0..3 {
             for placed in [false, true] {
                 let mut s = symmetric_loop_fixture(axis, true);
@@ -5154,7 +5154,7 @@ mod tests {
             if primitive == "box" {
                 s.execute("form.prototype.create", &json!({"primitive":"box","size":10,"segments":[1,1,1],"levels":0})).unwrap();
                 let mut definition = s.forms_prototype.as_ref().unwrap().definition();
-                definition.hierarchy = Some(solidcraft_feature_forms::hierarchy::Hierarchy::new(definition.cage.clone()).unwrap());
+                definition.hierarchy = Some(gensolid_feature_forms::hierarchy::Hierarchy::new(definition.cage.clone()).unwrap());
                 s.forms_prototype = Some(Box::new(crate::forms_prototype::Form::from_definition(definition, 0, None).unwrap()));
                 s.execute("form.prototype.symmetry", &json!({"axis":0})).unwrap();
             }
@@ -5195,7 +5195,7 @@ mod tests {
 
     #[test]
     fn hierarchical_loop_refuses_cross_axis_mirror_overlap_without_partial_refinement() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut s = symmetric_loop_fixture(0, false);
         let mut definition = s.forms_prototype.as_ref().unwrap().definition();
         // A diamond's X mirror exchanges its root U/V axes. Each strip is
@@ -5203,8 +5203,8 @@ mod tests {
         for p in &mut definition.cage.points {
             *p = Vec3::new(p.x - p.y, p.x + p.y, 0.0);
         }
-        definition.symmetry = Some(solidcraft_feature_forms::symmetry::Symmetry::new(&definition.cage, 0).unwrap());
-        definition.hierarchy = Some(solidcraft_feature_forms::hierarchy::Hierarchy::new(definition.cage.clone()).unwrap());
+        definition.symmetry = Some(gensolid_feature_forms::symmetry::Symmetry::new(&definition.cage, 0).unwrap());
+        definition.hierarchy = Some(gensolid_feature_forms::hierarchy::Hierarchy::new(definition.cage.clone()).unwrap());
         s.forms_prototype = Some(Box::new(crate::forms_prototype::Form::from_definition(definition, 0, None).unwrap()));
         let f = s.forms_prototype.as_ref().unwrap();
         let face = &f.logical.faces[0];
@@ -5219,7 +5219,7 @@ mod tests {
 
     #[test]
     fn hierarchical_loop_mirrors_matched_targets_without_rebinding_old_native_stations() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for order in [0, 1, 2] {
             let mut s = Session::default();
             s.execute("solid.box", &json!({"length":8,"width":8,"height":1,"corner":[-4,-4,-1],"body_name":"Support"})).unwrap();
@@ -5286,8 +5286,8 @@ mod tests {
 
     #[test]
     fn hierarchical_loop_mirror_union_budget_counts_both_strips_without_partial_refinement() {
-        use solidcraft_feature_forms::{Cage, hierarchy::Hierarchy};
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_feature_forms::{Cage, hierarchy::Hierarchy};
+        use gensolid_kernel::api::Vec3;
         let mut s = symmetric_loop_fixture(0, false);
         let mut definition = s.forms_prototype.as_ref().unwrap().definition();
         let cage = Cage {
@@ -5295,7 +5295,7 @@ mod tests {
             faces: (0..128).flat_map(|y| (0..2).map(move |x| vec![3 * y + x, 3 * y + x + 1, 3 * (y + 1) + x + 1, 3 * (y + 1) + x])).collect(),
             ..Default::default()
         };
-        definition.symmetry = Some(solidcraft_feature_forms::symmetry::Symmetry::new(&cage, 0).unwrap());
+        definition.symmetry = Some(gensolid_feature_forms::symmetry::Symmetry::new(&cage, 0).unwrap());
         definition.hierarchy = Some(Hierarchy::new(cage.clone()).unwrap());
         definition.cage = cage;
         s.forms_prototype = Some(Box::new(crate::forms_prototype::Form::from_definition(definition, 0, None).unwrap()));
@@ -5453,7 +5453,7 @@ mod tests {
         }
     }
 
-    fn aligned_match_seam_band(cage: &solidcraft_feature_forms::Cage, rim: &[usize], rows: usize) -> std::collections::BTreeSet<usize> {
+    fn aligned_match_seam_band(cage: &gensolid_feature_forms::Cage, rim: &[usize], rows: usize) -> std::collections::BTreeSet<usize> {
         let edges = cage.edges().unwrap();
         let mut band: std::collections::BTreeSet<_> = rim.iter().copied().collect();
         for _ in 0..rows {
@@ -5510,7 +5510,7 @@ mod tests {
     }
 
     fn curved_aligned_loop_match_fixture(order: usize) -> (Session, [usize; 2]) {
-        use solidcraft_geom::bspline::NurbsSurface;
+        use gensolid_geom::bspline::NurbsSurface;
         let mut s = Session::default();
         // The pinned 5Ã—5 cage is a uniform cubic tensor spline. At each
         // endpoint reflect the first interior coefficient through the endpoint.
@@ -5525,7 +5525,7 @@ mod tests {
         let patch = NurbsSurface::new([3, 3], [knots.clone(), knots], &points, &[1.0; 49]).unwrap();
         assert!(patch.eval(0.1, 0.2).unwrap().z > patch.eval(0.5, 0.5).unwrap().z + 0.05);
         let body = crate::kernel::nurbs_sheet(&patch).unwrap();
-        let step = crate::kernel::step_export(&[&body], "SolidCraft").unwrap();
+        let step = crate::kernel::step_export(&[&body], "GenSolid").unwrap();
         let id = s
             .doc_mut()
             .add_feature(
@@ -5590,11 +5590,11 @@ mod tests {
             let anchors = f.surface.vertices.clone();
             let undo = f.inspect()["undo"].as_u64().unwrap();
             let expected =
-                if order == 2 { solidcraft_feature_forms::matching::refine_g2(&before.cage, 1).unwrap() } else { before.cage.refined(1).unwrap() };
+                if order == 2 { gensolid_feature_forms::matching::refine_g2(&before.cage, 1).unwrap() } else { before.cage.refined(1).unwrap() };
             if order == 2 {
                 let ordinary = before.cage.refined(1).unwrap();
                 assert_eq!(
-                    solidcraft_feature_forms::matching::quadratic_extension(&before.cage).unwrap(),
+                    gensolid_feature_forms::matching::quadratic_extension(&before.cage).unwrap(),
                     before.cage,
                     "a rectangular native rim exercises pinned-corner G2, not a ghost ring"
                 );
@@ -5651,7 +5651,7 @@ mod tests {
 
     #[test]
     fn aligned_tensor_coefficient_certificate_covers_interior_without_sampling_and_keeps_rational_basis_exact() {
-        use solidcraft_geom::bspline::NurbsSurface;
+        use gensolid_geom::bspline::NurbsSurface;
         let points: Vec<_> = (0..4).flat_map(|v| (0..4).map(move |u| Vec3::new(u as f64, v as f64, 0.0))).collect();
         let mut weights = vec![1.0; 16];
         weights[5] = 2.0;
@@ -5679,7 +5679,7 @@ mod tests {
     }
 
     fn smooth_circular_aligned_match_fixture(order: usize) -> (Session, [usize; 2]) {
-        use solidcraft_feature_forms::primitives::Parameters;
+        use gensolid_feature_forms::primitives::Parameters;
         let mut s = Session::default();
         s.execute("solid.cylinder", &json!({"radius":1,"height":1,"body_name":"RoundSupport"})).unwrap();
         let body = s.model.state().body("RoundSupport").unwrap().body.clone();
@@ -5707,7 +5707,7 @@ mod tests {
         if order == 2 {
             let f = s.forms_prototype.as_ref().unwrap();
             assert!(
-                solidcraft_feature_forms::matching::quadratic_extension(&f.cage).unwrap().points.len() > f.cage.points.len(),
+                gensolid_feature_forms::matching::quadratic_extension(&f.cage).unwrap().points.len() > f.cage.points.len(),
                 "the circular opening must really use ghost continuation"
             );
         }
@@ -5732,7 +5732,7 @@ mod tests {
             let proposed = old.split_at(&plan.cuts).unwrap();
             assert_eq!((old.depth, proposed.depth), (1, 2));
             let expected =
-                if order == 2 { solidcraft_feature_forms::matching::refine_g2(&before.cage, 1).unwrap() } else { before.cage.refined(1).unwrap() };
+                if order == 2 { gensolid_feature_forms::matching::refine_g2(&before.cage, 1).unwrap() } else { before.cage.refined(1).unwrap() };
             if order == 2 {
                 assert!(expected.points.iter().zip(before.cage.refined(1).unwrap().points).any(|(a, b)| a.dist(b) > 1e-10));
             }
@@ -5844,7 +5844,7 @@ mod tests {
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), before);
     }
     fn insert_records(form: &crate::forms_prototype::Form, face: usize) -> (Value, usize, usize) {
-        let h = form.hierarchy.clone().unwrap_or_else(|| solidcraft_feature_forms::hierarchy::Hierarchy::new(form.cage.clone()).unwrap());
+        let h = form.hierarchy.clone().unwrap_or_else(|| gensolid_feature_forms::hierarchy::Hierarchy::new(form.cage.clone()).unwrap());
         let f = &form.logical.faces[face];
         let edges: Vec<_> = f.iter().zip(f.iter().cycle().skip(1)).take(f.len()).map(|(&a, &b)| [a, b]).collect();
         for &first in &edges {
@@ -5858,7 +5858,7 @@ mod tests {
     }
     #[test]
     fn exact_insert_points_ignore_preview_quality_and_keep_reverse_parameter_undo_and_reopen() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         let mut outputs = Vec::new();
         for (levels, reverse) in [(0, false), (3, false), (3, true)] {
             let mut s = Session::default();
@@ -5894,8 +5894,8 @@ mod tests {
             assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), after);
             let feature = s.execute("form.prototype.commit", &json!({"tolerance":0.01})).unwrap()["feature"].as_u64().unwrap();
             assert!(s.model.result(feature).unwrap().error.is_none());
-            let saved = solidcraft_io::write_design(s.doc.as_ref()).unwrap();
-            let mut reopened = Session::new(solidcraft_io::read_design(&saved).unwrap());
+            let saved = gensolid_io::write_design(s.doc.as_ref()).unwrap();
+            let mut reopened = Session::new(gensolid_io::read_design(&saved).unwrap());
             reopened.execute("form.edit", &json!({"feature":feature})).unwrap();
             assert_eq!(reopened.forms_prototype.as_ref().unwrap().definition(), after);
         }
@@ -6019,7 +6019,7 @@ mod tests {
         assert!(s.forms_prototype.as_ref().unwrap().match_report.as_ref().unwrap().position_mm <= 0.001);
         let feature = s.execute("form.prototype.commit", &json!({"operation":"new","tolerance":0.01})).unwrap()["feature"].as_u64().unwrap();
         assert!(s.model.result(feature).unwrap().error.is_none());
-        let mut s = Session::new(solidcraft_io::read_design(&solidcraft_io::write_design(s.doc.as_ref()).unwrap()).unwrap());
+        let mut s = Session::new(gensolid_io::read_design(&gensolid_io::write_design(s.doc.as_ref()).unwrap()).unwrap());
         set_height(&mut s, "1.4 mm");
         assert!(s.model.result(feature).unwrap().error.is_none());
         let body = s.model.state().bodies.iter().find(|body| body.feature == feature).unwrap().body.clone();
@@ -6038,7 +6038,7 @@ mod tests {
 
     #[test]
     fn surface_extrusion_targets_evaluated_caps_absolutely_and_preserves_one_history_action() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for (whole, hierarchical, placed) in [(false, false, false), (true, false, false), (false, true, false), (false, true, true)] {
             let mut s = Session::default();
             s.execute(
@@ -6115,7 +6115,7 @@ mod tests {
 
     #[test]
     fn oblique_surface_extrusion_retains_coarse_box_cap_profile_and_converts_to_cad() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         use std::collections::BTreeSet;
 
         let mut s = Session::default();
@@ -6214,7 +6214,7 @@ mod tests {
 
     #[test]
     fn surface_boundary_extrusion_maps_translated_rim_to_original_evaluated_points() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for hierarchical in [false, true] {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[12,12,1],"segments":[2,2,1],"levels":1})).unwrap();
@@ -6255,7 +6255,7 @@ mod tests {
     }
     #[test]
     fn surface_extrusion_keeps_mirrored_component_motion_and_projects_joined_seams() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for (joined, edge_mode, placed) in [(false, false, false), (false, true, true), (true, false, true), (true, true, false)] {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[16,12,1],"segments":[4,3,1],"levels":1})).unwrap();
@@ -6324,7 +6324,7 @@ mod tests {
     }
     #[test]
     fn surface_extrusion_qualifies_match_and_feedback_without_moving_original_native_stations() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for order in [0, 1, 2] {
             let (mut s, face, _) = matched_extrusion_case(order, false);
             let form = s.forms_prototype.as_ref().unwrap();
@@ -6368,7 +6368,7 @@ mod tests {
     }
     #[test]
     fn surface_extrusion_feedback_follows_evaluated_targets_without_authoring_history() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for placed in [false, true] {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[12,12,1],"segments":[2,2,1],"levels":1})).unwrap();
@@ -6394,7 +6394,7 @@ mod tests {
     }
     #[test]
     fn surface_extrusion_feedback_reverses_a_zero_forward_probe() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         for axis in [None, Some(Vec3::X), Some(-Vec3::X)] {
             let mut session = Session::default();
             session.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[12,12,1],"segments":[2,2,1],"levels":1})).unwrap();
@@ -6427,7 +6427,7 @@ mod tests {
         assert_eq!(f.logical.faces.iter().filter(|f| !f.is_empty()).count(), 7);
         assert_eq!(f.cage, before.refined(1).unwrap());
         let id = f.hierarchy.as_ref().unwrap().seam_endpoints(0, 0).unwrap()[0];
-        let p = f.surface.vertices[id] + solidcraft_kernel::api::Vec3::Z;
+        let p = f.surface.vertices[id] + gensolid_kernel::api::Vec3::Z;
         s.execute("form.prototype.set_surface_vertices", &json!({"vertices":[id],"positions":[[p.x,p.y,p.z]]})).unwrap();
         assert!(s.forms_prototype.as_ref().unwrap().surface.vertices[id].dist(p) < 1e-8);
         let definition = s.forms_prototype.as_ref().unwrap().definition();
@@ -6478,15 +6478,15 @@ mod tests {
         assert_eq!(after.cage.faces.len(), before.cage.faces.len() + 4);
         assert_eq!(hierarchy.leaves.len(), old.leaves.len() + 4);
         assert_eq!(form.logical.faces, hierarchy.layout().unwrap().faces);
-        assert_eq!(after.cage, old.extrude_faces(&[cap], solidcraft_kernel::api::Vec3::Z * 3.0).unwrap().evaluate().unwrap());
+        assert_eq!(after.cage, old.extrude_faces(&[cap], gensolid_kernel::api::Vec3::Z * 3.0).unwrap().evaluate().unwrap());
         s.execute("form.prototype.undo", &json!({})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), before);
         s.execute("form.prototype.redo", &json!({})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), after);
         let finish = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap();
         let id = finish["feature"].as_u64().unwrap();
-        let saved = solidcraft_io::write_design(s.doc.as_ref()).unwrap();
-        let reopened = solidcraft_io::read_design(&saved).unwrap();
+        let saved = gensolid_io::write_design(s.doc.as_ref()).unwrap();
+        let reopened = gensolid_io::read_design(&saved).unwrap();
         assert_eq!(reopened.feature(id).unwrap(), s.doc.feature(id).unwrap());
         let mut s = Session::new(reopened);
         s.execute("form.edit", &json!({"feature":id})).unwrap();
@@ -6535,8 +6535,8 @@ mod tests {
         s.execute("form.prototype.redo", &json!({})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), after);
         let id = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-        let saved = solidcraft_io::write_design(s.doc.as_ref()).unwrap();
-        let reopened = solidcraft_io::read_design(&saved).unwrap();
+        let saved = gensolid_io::write_design(s.doc.as_ref()).unwrap();
+        let reopened = gensolid_io::read_design(&saved).unwrap();
         assert_eq!(reopened.feature(id).unwrap(), s.doc.feature(id).unwrap());
         let mut s = Session::new(reopened);
         s.execute("form.edit", &json!({"feature":id})).unwrap();
@@ -6548,7 +6548,7 @@ mod tests {
 
     #[test]
     fn symmetric_hierarchical_face_drag_reflects_the_picked_side_and_reopens() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
 
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[16,12,1],"segments":[4,3,1],"levels":1})).unwrap();
@@ -6612,7 +6612,7 @@ mod tests {
         s.execute("form.prototype.redo", &json!({})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), after);
         let id = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-        let design = solidcraft_io::read_design(&solidcraft_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
+        let design = gensolid_io::read_design(&gensolid_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
         let mut s = Session::new(design);
         s.execute("form.edit", &json!({"feature":id})).unwrap();
         let form = s.forms_prototype.as_ref().unwrap();
@@ -6660,7 +6660,7 @@ mod tests {
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), before);
         s.execute("form.prototype.redo", &json!({})).unwrap();
         let id = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-        let design = solidcraft_io::read_design(&solidcraft_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
+        let design = gensolid_io::read_design(&gensolid_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
         let mut s = Session::new(design);
         s.execute("form.edit", &json!({"feature":id})).unwrap();
         assert_eq!(s.forms_prototype.as_ref().unwrap().definition(), after);
@@ -6669,7 +6669,7 @@ mod tests {
 
     #[test]
     fn trimmed_edge_drag_preserves_stencil_edits_rim_and_finishes_after_reopen() {
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
 
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"primitive":"face","dimensions":[20,20,1],"segments":[4,4,1],"levels":1})).unwrap();
@@ -6750,7 +6750,7 @@ mod tests {
         assert_eq!(wall.edge_count(), skin.edge_count() + 3);
         assert_eq!(wall.shell_count(), skin.shell_count());
         let id = s.execute("form.prototype.commit", &json!({"tolerance":0.05})).unwrap()["feature"].as_u64().unwrap();
-        let doc = solidcraft_io::read_design(&solidcraft_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
+        let doc = gensolid_io::read_design(&gensolid_io::write_design(s.doc.as_ref()).unwrap()).unwrap();
         let mut s = Session::new(doc);
         s.execute("form.edit", &json!({"feature":id})).unwrap();
         let reopened = s.forms_prototype.as_ref().unwrap();
@@ -6813,15 +6813,15 @@ mod tests {
         assert!(!s.is_dirty());
         s.execute("form.prototype.create", &json!({})).unwrap();
         assert!(s.is_dirty());
-        let error = s.execute("file.save_as", &json!({"path":"target/forms-save-must-not-be-written.solidcraft"})).unwrap_err();
+        let error = s.execute("file.save_as", &json!({"path":"target/forms-save-must-not-be-written.gensolid"})).unwrap_err();
         assert!(error.to_string().contains("finish or cancel"));
         let before = s.forms_prototype.as_ref().unwrap().inspect();
-        let error = s.design_container(solidcraft_io::DesignCompression::Fast, false, false).unwrap_err();
+        let error = s.design_container(gensolid_io::DesignCompression::Fast, false, false).unwrap_err();
         assert!(error.to_string().contains("finish or cancel"));
         assert_eq!(s.forms_prototype.as_ref().unwrap().inspect(), before);
         s.execute("form.prototype.close", &json!({})).unwrap();
         assert!(!s.is_dirty());
-        assert!(s.design_container(solidcraft_io::DesignCompression::Fast, false, false).is_ok());
+        assert!(s.design_container(gensolid_io::DesignCompression::Fast, false, false).is_ok());
     }
     #[test]
     fn mirror_face_pull_handles_the_complete_cubes_limit_null_mode() {
@@ -6841,7 +6841,7 @@ mod tests {
         let f = s.forms_prototype.as_ref().unwrap();
         let symmetry = f.symmetry.as_ref().unwrap();
         for (&i, target) in ids.iter().zip(targets) {
-            assert!(f.surface.vertices[i].dist(solidcraft_kernel::api::Vec3::new(target[0], target[1], target[2])) < 1e-8);
+            assert!(f.surface.vertices[i].dist(gensolid_kernel::api::Vec3::new(target[0], target[1], target[2])) < 1e-8);
         }
         for (i, &j) in symmetry.partners.iter().enumerate() {
             assert!(f.cage.points[i].dist(symmetry.reflect(f.cage.points[j])) < 1e-8);
@@ -6854,13 +6854,13 @@ mod tests {
         let form = s.forms_prototype.as_ref().unwrap();
         let ids = form.cage.faces[0].clone();
         let points: Vec<_> = ids.iter().map(|&i| form.surface.vertices[i]).collect();
-        let center = points.iter().copied().fold(solidcraft_kernel::api::Vec3::ZERO, |a, b| a + b) / points.len() as f64;
+        let center = points.iter().copied().fold(gensolid_kernel::api::Vec3::ZERO, |a, b| a + b) / points.len() as f64;
         let positions: Vec<_> = points
             .iter()
             .map(|&p| {
                 let q = p - center;
                 let (sn, cs) = 30_f64.to_radians().det_sin_cos();
-                let p = center + solidcraft_kernel::api::Vec3::new(q.x * cs - q.y * sn, q.x * sn + q.y * cs, q.z);
+                let p = center + gensolid_kernel::api::Vec3::new(q.x * cs - q.y * sn, q.x * sn + q.y * cs, q.z);
                 [p.x, p.y, p.z]
             })
             .collect();
@@ -6891,7 +6891,7 @@ mod tests {
         let mut s = Session::default();
         s.execute("form.prototype.create", &json!({"segments":[1,1,1],"size":10})).unwrap();
         let old = s.forms_prototype.as_ref().unwrap().surface.vertices[0];
-        let target = old + solidcraft_kernel::api::Vec3::new(1.0, 2.0, 0.0);
+        let target = old + gensolid_kernel::api::Vec3::new(1.0, 2.0, 0.0);
         s.execute("form.prototype.set_surface_vertices", &json!({"vertices":[0],"positions":[[target.x,target.y,target.z]]})).unwrap();
         assert!(s.forms_prototype.as_ref().unwrap().surface.vertices[0].dist(target) < 1e-8);
         s.execute("form.prototype.undo", &json!({})).unwrap();
@@ -6915,7 +6915,7 @@ mod tests {
     #[test]
     fn prepared_form_transforms_match_the_commands_and_preserve_live_document_state() {
         use crate::forms_prototype::FormTargetSpace;
-        use solidcraft_kernel::api::Vec3;
+        use gensolid_kernel::api::Vec3;
         use std::sync::Arc;
 
         let mut s = Session::default();
@@ -7065,7 +7065,7 @@ mod tests {
     #[test]
     fn a_finished_form_moved_into_a_component_shells_under_its_own_names() {
         // #24961, as a new design runs it: "Certify geometry" off. A long box has straight seams.
-        solidcraft_kernel::rigor::following_designs(|| {
+        gensolid_kernel::rigor::following_designs(|| {
             let mut s = Session::default();
             assert!(!s.doc.certify_geometry);
             s.execute("form.prototype.create", &json!({"primitive":"box","dimensions":[160,40,40],"segments":[4,1,1]})).unwrap();
@@ -7095,7 +7095,7 @@ mod tests {
     fn a_finished_form_with_a_hole_shells_as_it_is() {
         // #24961: its patches' offsets part at each star point, and an edge spans the gap there.
         // "Certify geometry" off, as a new design has it.
-        solidcraft_kernel::rigor::following_designs(|| {
+        gensolid_kernel::rigor::following_designs(|| {
             let mut s = Session::default();
             s.execute("form.prototype.create", &json!({"primitive":"box","dimensions":[40,40,40],"segments":[1,1,1]})).unwrap();
             s.execute("form.prototype.commit", &json!({"tolerance":0.02})).unwrap();

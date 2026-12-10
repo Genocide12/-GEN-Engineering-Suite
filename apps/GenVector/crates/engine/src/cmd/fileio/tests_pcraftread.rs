@@ -5,7 +5,7 @@
 //! than the canvas. Damaged and unreadable bundles are refused with a message.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_doc::{NodeId, NodeKind};
 
 use super::*;
 
@@ -104,7 +104,7 @@ impl Bundle<'_> {
 fn place(file: &[u8]) -> (Value, f64, image::DynamicImage) {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 500, "height": 500})).unwrap();
-    let r = s.execute("file.place", &json!({"name": "art.pcraft", "dataBase64": vectorcraft_format::base64_encode(file)})).unwrap();
+    let r = s.execute("file.place", &json!({"name": "art.pcraft", "dataBase64": genvector_format::base64_encode(file)})).unwrap();
     let doc = &s.doc().unwrap().doc;
     let node = doc.node(NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let NodeKind::Image(im) = &node.kind else { panic!("an image, got {:?}", node.kind) };
@@ -120,7 +120,7 @@ fn warnings(r: &Value) -> Vec<String> {
 fn place_error(file: &[u8]) -> String {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 500, "height": 500})).unwrap();
-    s.execute("file.place", &json!({"name": "art.pcraft", "dataBase64": vectorcraft_format::base64_encode(file)})).unwrap_err().to_string()
+    s.execute("file.place", &json!({"name": "art.pcraft", "dataBase64": genvector_format::base64_encode(file)})).unwrap_err().to_string()
 }
 
 #[test]
@@ -234,7 +234,7 @@ fn layers_that_cant_be_combined_leave_the_preview_with_a_note() {
 /// one its stored PNG gives back, at least 1 ppi when the canvas is far larger than the preview.
 #[test]
 fn a_linked_preview_keeps_its_size_when_it_is_updated() {
-    let dir = vectorcraft_testkit::TempDir::new("pcraft-preview-size");
+    let dir = genvector_testkit::TempDir::new("pcraft-preview-size");
     for (size, dpi) in [((300, 200), 150.0), ((300, 200), 72.0), ((3000, 2000), 10.0)] {
         let mut b = Bundle::new(vec![layer(true, "Multiply", 1.0, &raster(&rgba8([0; 4])), "")]);
         (b.size, b.dpi) = (size, dpi);
@@ -280,7 +280,7 @@ fn damaged_or_unreadable_bundles_are_refused() {
 
 #[test]
 fn pcraft_files_open_and_place_linked_and_updates_read_them_again() {
-    let b64 = vectorcraft_format::base64_encode;
+    let b64 = genvector_format::base64_encode;
     let red = Bundle::new(vec![plain([255, 0, 0, 255], 1.0)]).bytes();
     let blue = Bundle::new(vec![plain([0, 0, 255, 255], 1.0)]).bytes();
     let mut s = Session::new();
@@ -290,7 +290,7 @@ fn pcraft_files_open_and_place_linked_and_updates_read_them_again() {
     let r = s.execute("document.open", &json!({"name": "art.pcraft", "dataBase64": b64(&multiply)})).unwrap();
     assert!(r["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("preview")), "Open says so too: {r}");
 
-    let dir = vectorcraft_testkit::TempDir::new("pcraft-link");
+    let dir = genvector_testkit::TempDir::new("pcraft-link");
     let path = dir.join("art.pcraft");
     std::fs::write(&path, &red).unwrap();
     s.execute("file.new", &json!({"width": 500, "height": 500})).unwrap();

@@ -43,10 +43,10 @@ use craft::ui::primitives::textures::Revision;
 use craft::ui::runtime::env::Label;
 use craft::ui::text::NumberField;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_pdf::{Choice, CropTo, PdfError, TextAs};
+use genvector_engine::cmd::fileio;
+use genvector_pdf::{Choice, CropTo, PdfError, TextAs};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::io;
 
 pub(super) const KIND: &str = "importPdf";
@@ -69,7 +69,7 @@ impl DialogFile {
     }
 }
 
-/// The file's bytes, as a place given them reads them ([`vectorcraft_engine::cmd::place::GivenBytes`]).
+/// The file's bytes, as a place given them reads them ([`genvector_engine::cmd::place::GivenBytes`]).
 impl AsRef<[u8]> for DialogFile {
     fn as_ref(&self) -> &[u8] {
         &self.bytes
@@ -85,14 +85,14 @@ impl PartialEq for DialogFile {
 
 /// The file `file.place` params `p` name when it is one `wanted` takes by its extension (a path,
 /// read through the app's services) or given as `dataBase64` → (name, bytes, path).
-pub(super) fn place_source(app: &VectorcraftApp, p: &Value, wanted: impl Fn(&str) -> bool) -> Option<(String, Vec<u8>, Option<String>)> {
+pub(super) fn place_source(app: &GenVectorApp, p: &Value, wanted: impl Fn(&str) -> bool) -> Option<(String, Vec<u8>, Option<String>)> {
     let s = |k: &str| p.get(k).and_then(Value::as_str);
     match (s("path"), s("dataBase64")) {
         (Some(path), _) if wanted(&fileio::extension(path)) => {
             let bytes = app.services.read.as_ref().and_then(|r| r(path).ok())?;
             Some((path.to_string(), bytes, Some(path.to_string())))
         }
-        (None, Some(b64)) => Some((s("name").unwrap_or("Untitled").to_string(), vectorcraft_format::base64_decode(b64)?, None)),
+        (None, Some(b64)) => Some((s("name").unwrap_or("Untitled").to_string(), genvector_format::base64_decode(b64)?, None)),
         _ => None,
     }
 }
@@ -111,7 +111,7 @@ pub(super) fn with_file(place: &Value, path: Option<&str>, name: &str, file: &Di
         Some(path) => p["path"] = json!(path),
         None => {
             p["name"] = json!(name);
-            p["dataBase64"] = json!(vectorcraft_format::base64_encode(&file.bytes));
+            p["dataBase64"] = json!(genvector_format::base64_encode(&file.bytes));
         }
     }
     p
@@ -120,17 +120,17 @@ pub(super) fn with_file(place: &Value, path: Option<&str>, name: &str, file: &Di
 /// `doc`'s first artboard rendered for a preview picture, its longer side [`PREVIEW_PX`] points; `None` for a
 /// document without an artboard.
 pub(super) fn render_preview(
-    app: &mut VectorcraftApp,
+    app: &mut GenVectorApp,
     ctx: &egui::Context,
-    doc: &vectorcraft_engine::doc::Document,
+    doc: &genvector_engine::doc::Document,
 ) -> Option<Arc<egui::ColorImage>> {
     render_page_preview(&mut app.canvas.renderer, ctx.pixels_per_point(), doc)
 }
 
 fn render_page_preview(
-    renderer: &mut vectorcraft_render::Renderer,
+    renderer: &mut genvector_render::Renderer,
     pixels_per_point: f32,
-    doc: &vectorcraft_engine::doc::Document,
+    doc: &genvector_engine::doc::Document,
 ) -> Option<Arc<egui::ColorImage>> {
     let region = doc.artboards.first()?.rect;
     let px = PREVIEW_PX * pixels_per_point as f64;
@@ -224,7 +224,7 @@ impl State {
     /// Reads the file with the typed password. `Ok(true)` when the file has pages to pick; `Ok(false)` when OK
     /// goes straight on to open or place it.
     fn unlock(&mut self) -> Result<bool, String> {
-        let opened = vectorcraft_pdf::open_pdf(&self.file.bytes, self.password().as_deref()).map_err(|e| e.to_string())?;
+        let opened = genvector_pdf::open_pdf(&self.file.bytes, self.password().as_deref()).map_err(|e| e.to_string())?;
         self.locked = false;
         self.page_count = opened.page_count();
         if self.place.is_none() {
@@ -527,29 +527,29 @@ fn pick_pages(ui: &mut egui::Ui, s: &mut State, count: usize, current: usize) {
 
 /// The box Crop To starts on when opening the file `opened`: Trim Box for a file with editing
 /// data, which opens on its trim boxes when no box is named, else Crop Box.
-fn opening_crop(opened: Option<&vectorcraft_pdf::Opened>) -> CropTo {
-    if opened.is_some_and(vectorcraft_pdf::Opened::has_illustrator_data) { CropTo::Trim } else { CropTo::default() }
+fn opening_crop(opened: Option<&genvector_pdf::Opened>) -> CropTo {
+    if opened.is_some_and(genvector_pdf::Opened::has_illustrator_data) { CropTo::Trim } else { CropTo::default() }
 }
 
 /// Open `bytes` (or place them with the `file.place` params `place`) through the dialog when the
 /// file is a PDF (or `.ai`/`.ait`) with several pages or a password; false when there's nothing to
-/// ask (the caller goes on), including, when opening, a file that carries its VectorCraft document
+/// ask (the caller goes on), including, when opening, a file that carries its GenVector document
 /// and a `.ai`/`.ait` with its editing data.
-pub fn offer(app: &mut VectorcraftApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>) -> bool {
+pub fn offer(app: &mut GenVectorApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>) -> bool {
     offer_with(app, name, bytes, path, place, false)
 }
 
 /// [`offer`]; `password_only` asks only for the password (Place with Show Import Options off).
-fn offer_with(app: &mut VectorcraftApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>, password_only: bool) -> bool {
+fn offer_with(app: &mut GenVectorApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>, password_only: bool) -> bool {
     let Some(format) = fileio::detect(name, bytes).map(|f| f.id).filter(|id| matches!(*id, "pdf" | "ai" | "ait")) else {
         return false;
     };
-    // A file carrying its VectorCraft document (a saved .ai, or a PDF saved with Preserve Editing)
+    // A file carrying its GenVector document (a saved .ai, or a PDF saved with Preserve Editing)
     // opens as that document, every artboard and layer: there are no pages to pick. So does a .ai
     // or .ait with its editing data, which holds them all (#6135); a PDF with editing data still
     // asks, as its pages are what it is. Placing still asks, since a place takes one page.
     // The file is read once for both checks.
-    let opened = vectorcraft_pdf::open_pdf(bytes, None);
+    let opened = genvector_pdf::open_pdf(bytes, None);
     if place.is_none() && opened.as_ref().is_ok_and(|o| o.editing().is_some() || (format != "pdf" && o.has_illustrator_data())) {
         return false;
     }
@@ -608,7 +608,7 @@ fn offer_with(app: &mut VectorcraftApp, name: &str, bytes: &[u8], path: Option<S
 
 /// `file.place` with params `p` asks first (true) when they name a PDF (`.pdf`, `.ai`, `.ait`)
 /// with several pages or a password and no `page`.
-pub fn offer_place(app: &mut VectorcraftApp, p: &Value) -> bool {
+pub fn offer_place(app: &mut GenVectorApp, p: &Value) -> bool {
     if p.get("page").is_some() {
         return false;
     }
@@ -626,13 +626,13 @@ fn gives_password(p: &Value) -> bool {
 /// encrypted PDF given no password (see [`gives_password`]), which nothing else opens, and places
 /// its first page (or `page`) and crop box once it is unlocked; any other PDF is placed that way
 /// without asking.
-pub fn offer_place_password(app: &mut VectorcraftApp, p: &Value) -> bool {
+pub fn offer_place_password(app: &mut GenVectorApp, p: &Value) -> bool {
     // A `page` that isn't a page number is left for `file.place` to refuse.
     if gives_password(p) || p.get("page").is_some_and(|v| v.as_u64().is_none_or(|n| n == 0)) {
         return false;
     }
     let Some((name, bytes, path)) = place_source(app, p, |ext| matches!(ext, "pdf" | "ai" | "ait")) else { return false };
-    if !matches!(vectorcraft_pdf::open_pdf(&bytes, None).map(|_| ()), Err(PdfError::NeedsPassword)) {
+    if !matches!(genvector_pdf::open_pdf(&bytes, None).map(|_| ()), Err(PdfError::NeedsPassword)) {
         return false;
     }
     offer_with(app, &name, &bytes, path, Some(p), true)
@@ -645,7 +645,7 @@ fn text_as_of(id: &str) -> TextAs {
 
 /// What a PDF's text becomes when an open or place from the app does not say: the `pdfTextAs`
 /// preference.
-pub(crate) fn preferred_text_as(app: &VectorcraftApp) -> TextAs {
+pub(crate) fn preferred_text_as(app: &GenVectorApp) -> TextAs {
     text_as_of(&app.session.prefs.pdf_text_as)
 }
 
@@ -654,7 +654,7 @@ pub(crate) fn preferred_text_as(app: &VectorcraftApp) -> TextAs {
 /// or `.ait` file opens as it says: Outlines would open it from its PDF content, without its
 /// editing data. So does an open with `linkPages`, which refuses Outlines: a linked page shows the
 /// file's own text.
-pub(crate) fn with_preferred_text_as(app: &VectorcraftApp, name: &str, bytes: &[u8], mut p: Value) -> Value {
+pub(crate) fn with_preferred_text_as(app: &GenVectorApp, name: &str, bytes: &[u8], mut p: Value) -> Value {
     let given = p.get("textAs").is_some_and(|v| !v.is_null());
     let linked = p.get("linkPages").and_then(Value::as_bool) == Some(true);
     let options = p.is_object() || p.is_null();
@@ -673,7 +673,7 @@ pub(crate) fn with_preferred_text_as(app: &VectorcraftApp, name: &str, bytes: &[
 /// `textAs`. Bytes are a PDF by their content ([`places_pdf`]). A linked page shows the file's own
 /// text, and a `.ai` or `.ait` file is placed as it says. An empty `password` is none, so a place
 /// from a path with Link on and an empty `password` stays linked.
-pub(crate) fn place_with_preferred_text_as(app: &VectorcraftApp, p: &mut Value) {
+pub(crate) fn place_with_preferred_text_as(app: &GenVectorApp, p: &mut Value) {
     let given = |k: &str| p.get(k).is_some_and(|v| !v.is_null());
     let path = p.get("path").and_then(Value::as_str);
     let name = path.or_else(|| p.get("name").and_then(Value::as_str)).unwrap_or_default();
@@ -695,14 +695,14 @@ fn places_pdf(p: &Value, path: Option<&str>, name: &str) -> bool {
     match (path, p.get("dataBase64").and_then(Value::as_str)) {
         (None, Some(b64)) => {
             let head: String = b64.chars().filter(|c| !c.is_ascii_whitespace()).take(8).collect();
-            !matches!(ext.as_str(), "ai" | "ait") && vectorcraft_format::base64_decode(&head).is_some_and(|b| b.starts_with(b"%PDF"))
+            !matches!(ext.as_str(), "ai" | "ait") && genvector_format::base64_decode(&head).is_some_and(|b| b.starts_with(b"%PDF"))
         }
         _ => ext == "pdf",
     }
 }
 
 /// Keeps the Text choice OK confirmed in the `pdfTextAs` preference.
-fn keep_text_as(app: &mut VectorcraftApp, text_as: TextAs) {
+fn keep_text_as(app: &mut GenVectorApp, text_as: TextAs) {
     if preferred_text_as(app) != text_as {
         // The open or place has already happened; a preference that can't be written only means
         // the next dialog starts from the old choice.
@@ -711,7 +711,7 @@ fn keep_text_as(app: &mut VectorcraftApp, text_as: TextAs) {
 }
 
 /// OK: open the pages or place the page the held values name.
-fn confirm(app: &mut VectorcraftApp, s: &State) -> Result<(), String> {
+fn confirm(app: &mut GenVectorApp, s: &State) -> Result<(), String> {
     let r = if let Some(place) = &s.place {
         let mut p = with_file(place, s.path.as_deref(), &s.name, &s.file);
         // Asked only for the password: a `page` and `crop` given with the file stand.
@@ -762,7 +762,7 @@ fn confirm(app: &mut VectorcraftApp, s: &State) -> Result<(), String> {
 }
 
 /// The preview of the page and boxes `s` shows; `None` for a page that can't be read.
-fn preview_image(renderer: &mut vectorcraft_render::Renderer, pixels_per_point: f32, s: &State) -> Option<Arc<egui::ColorImage>> {
+fn preview_image(renderer: &mut genvector_render::Renderer, pixels_per_point: f32, s: &State) -> Option<Arc<egui::ColorImage>> {
     let opts = fileio::LoadOptions { crop: s.crop, password: s.password(), text_as: s.preview_text_as(), ..Default::default() };
     let (doc, _) = fileio::page_document(&s.file.bytes, s.page().saturating_sub(1), &opts).ok()?;
     render_page_preview(renderer, pixels_per_point, &doc)
@@ -770,7 +770,7 @@ fn preview_image(renderer: &mut vectorcraft_render::Renderer, pixels_per_point: 
 
 /// The host pump: judges the OK the dialog holds (opening or placing the file; a refusal keeps the dialog open with
 /// the reason) and renders the preview the dialog wants.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut GenVectorApp, ctx: &egui::Context) {
     // PLAN: wg.A17's `open_held` / `HoldsOk` are not visible; the dialog's own `take_ok` / `answer_ok` through the
     // host stand in for them.
     let Some(dialogs) = app.dialogs() else { return };
@@ -808,11 +808,11 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
             }
         });
         let wake = ctx.clone();
-        let scope = vectorcraft_engine::file_access::ScopeHandle::capture();
+        let scope = genvector_engine::file_access::ScopeHandle::capture();
         app.jobs().spawn(
-            "vectorcraft-pdf-preview",
+            "genvector-pdf-preview",
             Box::new(move || {
-                let image = scope.run(|| preview_image(&mut vectorcraft_render::Renderer::new(), pixels_per_point, &state));
+                let image = scope.run(|| preview_image(&mut genvector_render::Renderer::new(), pixels_per_point, &state));
                 let _ = sender.send(image);
                 wake.request_repaint();
             }),

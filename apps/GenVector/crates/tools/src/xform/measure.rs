@@ -126,8 +126,8 @@ mod tests {
     use crate::{GlyphSnap, ScreenFrame};
     use craft_geom::kurbo::{ParamCurve, Shape};
     use craft_geom::{Affine, Rect};
-    use vectorcraft_doc::{CharStyle, Document, Node, NodeKind, Selection, TextObject};
-    use vectorcraft_text::{FontDb, layout as layout_text};
+    use genvector_doc::{CharStyle, Document, Node, NodeKind, Selection, TextObject};
+    use genvector_text::{FontDb, layout as layout_text};
 
     #[test]
     fn horizontal_drag_reports_positive_zero_angle() {
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn shift_drag_meets_a_ruler_guide() {
         let (mut d, _) = doc_with_rect();
-        d.add_ruler_guide(&vectorcraft_doc::Guide::new(true, 50.0));
+        d.add_ruler_guide(&genvector_doc::Guide::new(true, 50.0));
         let s = Selection::default();
         let p = paint();
         let mut cx = cx(&d, &s, &p);

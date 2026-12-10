@@ -2089,7 +2089,7 @@ mod tests {
     use super::*;
     use solidcore::math::det;
 
-    /// tangency-labs/solidcraft#18634: the `review_box_translated_*_null` rows' 1e-3 box
+    /// tangency-labs/gensolid#18634: the `review_box_translated_*_null` rows' 1e-3 box
     /// at (1e6, 1e6, 1e6) was refused by its constructor (status 1001), as main's
     /// position-scaled degeneracy floor refused sides up to about 1e-9 times the
     /// coordinate. It now builds a 6/12/8 box, and each case's result is the one the same

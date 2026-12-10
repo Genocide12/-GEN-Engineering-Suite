@@ -5,22 +5,22 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, vec2};
 use egui_kittest::Harness;
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::primitives;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::Session;
+use gentexture_engine::geom::primitives;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 const WINDOW: egui::Vec2 = vec2(1280.0, 800.0);
 
 /// The app showing only the 2D view, and the rect that view fills
-fn app_with(session: Session) -> (Harness<'static, TextureCraftApp>, Rect) {
+fn app_with(session: Session) -> (Harness<'static, GenTextureApp>, Rect) {
     let mut harness = Harness::builder()
         .with_size(WINDOW)
         .with_pixels_per_point(1.0)
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
-    harness.state_mut().session.tool.tool = texturecraft_engine::Tool::Paint;
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
+    harness.state_mut().session.tool.tool = gentexture_engine::Tool::Paint;
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(4);
     let view = harness.state().viewport_rect;
@@ -29,17 +29,17 @@ fn app_with(session: Session) -> (Harness<'static, TextureCraftApp>, Rect) {
     (harness, view)
 }
 
-fn app() -> (Harness<'static, TextureCraftApp>, Rect) {
-    app_with(texturecraft_engine::sample_session(256, 64).unwrap())
+fn app() -> (Harness<'static, GenTextureApp>, Rect) {
+    app_with(gentexture_engine::sample_session(256, 64).unwrap())
 }
 
 /// A project with two UV tiles, 1001 and 1002
-fn tiled_app() -> (Harness<'static, TextureCraftApp>, Rect) {
+fn tiled_app() -> (Harness<'static, GenTextureApp>, Rect) {
     app_with(Session::new_project("Tiles", primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap())
 }
 
 /// Drag with `button` and `modifiers` held from `from` by `by` in a few moves
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, modifiers: Modifiers, from: Pos2, by: egui::Vec2) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, button: PointerButton, modifiers: Modifiers, from: Pos2, by: egui::Vec2) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(from);
     harness.run_steps(2);
@@ -64,7 +64,7 @@ fn wheel(delta: egui::Vec2) -> Event {
     }
 }
 
-fn press(harness: &mut Harness<'_, TextureCraftApp>, key: Key) {
+fn press(harness: &mut Harness<'_, GenTextureApp>, key: Key) {
     harness.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     harness.run_steps(2);
     harness.event(Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE });
@@ -72,10 +72,10 @@ fn press(harness: &mut Harness<'_, TextureCraftApp>, key: Key) {
 }
 
 /// The base color tiles the selected layer has painted, as a check that a drag painted nothing
-fn painted(harness: &Harness<'_, TextureCraftApp>) -> (Vec<String>, usize) {
+fn painted(harness: &Harness<'_, GenTextureApp>) -> (Vec<String>, usize) {
     let session = &harness.state().session;
     let layer = session.selected_layer().expect("a selected layer");
-    (session.history_labels(), session.doc.pixels.layer(layer, texturecraft_engine::core::Channel::BaseColor).map_or(0, |image| image.allocated_count()))
+    (session.history_labels(), session.doc.pixels.layer(layer, gentexture_engine::core::Channel::BaseColor).map_or(0, |image| image.allocated_count()))
 }
 
 /// A point on the view clear of the corner buttons and the header
@@ -86,11 +86,11 @@ fn start(view: Rect) -> Pos2 {
 #[test]
 fn polygon_fill_draws_the_rotated_uv_bounds_between_the_drag_corners() {
     let (mut harness, view) = tiled_app();
-    harness.state_mut().session.tool.tool = texturecraft_engine::Tool::PolygonFill;
+    harness.state_mut().session.tool.tool = gentexture_engine::Tool::PolygonFill;
     harness.state_mut().ui.uv_rotation = 0.6;
     let origin = view.center() - vec2(50.0, 40.0);
     let opposite = view.center() + vec2(70.0, 20.0);
-    let tint = texturecraft_ui_egui::theme::Tokens::get(&harness.ctx).viewport_accent.gamma_multiply(0.15);
+    let tint = gentexture_ui_egui::theme::Tokens::get(&harness.ctx).viewport_accent.gamma_multiply(0.15);
     harness.hover_at(origin);
     harness.run_steps(2);
     harness.event(Event::PointerButton { pos: origin, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -309,11 +309,11 @@ fn f_in_baking_mode_resets_the_2d_view_that_baking_draws() {
     {
         let ui = &mut harness.state_mut().ui;
         (ui.uv_zoom, ui.uv_pan, ui.uv_rotation) = (7.0, [0.4, -0.3], 1.1);
-        ui.mode = texturecraft_ui_egui::state::Mode::Baking;
+        ui.mode = gentexture_ui_egui::state::Mode::Baking;
     }
     harness.run_steps(3);
     press(&mut harness, Key::F);
-    harness.state_mut().ui.mode = texturecraft_ui_egui::state::Mode::Painting;
+    harness.state_mut().ui.mode = gentexture_ui_egui::state::Mode::Painting;
     harness.run_steps(4);
     let ui = &harness.state().ui;
     assert_eq!((ui.uv_zoom, ui.uv_pan, ui.uv_rotation), (1.0, [0.0, 0.0], 0.0));

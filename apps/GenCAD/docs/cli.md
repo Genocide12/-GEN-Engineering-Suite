@@ -49,7 +49,7 @@ substitutes lack the original's OS/2 cap height, and applies to every subcommand
 - **`GENCAD_CONFIG_DIR` is the one flag fallback where an empty variable doesn't count as
   unset** (RFC-0012 rule 1.7): empty (or `--config-dir ""`) means no settings folder, as it did
   before the port.
-- **No variable for `mcp --connect`.** Photocraft's `mcp --bridge` falls back to its
+- **No variable for `mcp --connect`.** GenPhoto's `mcp --bridge` falls back to its
   `*_CONTROL_PORT` variable. Here an exported `GENCAD_CONTROL_PORT` would silently switch `mcp`
   from a headless session to the running app, so `--connect` stays a flag only.
 - **The desktop app on Windows** is built without a console, so a usage error in its launch flags

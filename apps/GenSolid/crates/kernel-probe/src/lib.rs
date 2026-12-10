@@ -1,6 +1,6 @@
 //! A kernel of its own behind the kernel interface: axis-aligned boxes held as plain corners,
 //! with face, edge and vertex ids in an order of its own. It is built against
-//! `solidcraft-kernel-api` alone (`cargo xtask layers` holds it to that), so it is the proof
+//! `gensolid-kernel-api` alone (`cargo xtask layers` holds it to that), so it is the proof
 //! that an adapter outside this tree can hold bodies through [`HeldBody`]: anything an adapter
 //! must name that the interface does not export fails to build here.
 //!
@@ -20,10 +20,10 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use solidcraft_kernel_api::record::brep::history::{Change, EdgeOrigin, FaceOrigin, FaceProv, Side};
-use solidcraft_kernel_api::record::brep::{Curve, Surface};
-use solidcraft_kernel_api::record::{Plane, Region2, Seg2, Vec3};
-use solidcraft_kernel_api::{
+use gensolid_kernel_api::record::brep::history::{Change, EdgeOrigin, FaceOrigin, FaceProv, Side};
+use gensolid_kernel_api::record::brep::{Curve, Surface};
+use gensolid_kernel_api::record::{Plane, Region2, Seg2, Vec3};
+use gensolid_kernel_api::{
     BackendError, BackendId, BoolOp, ClassifiedPoint, EdgeExact, Exported, ExtrudeSides, FaceExact, FaceHit, HeldBody, HeldCurve, HeldCurveKind,
     HeldEdge, HeldFace, HeldHistory, HeldKernel, HeldLoop, HeldMass, HeldMesh, HeldPlane, HeldRegion, HeldShell, HeldSplitTool, HeldSurface,
     HeldTopology, Primitive, StoredBody, UnitNormal, Validity,
@@ -285,7 +285,7 @@ impl HeldBody for ProbeBox {
         Some(Ok(std::sync::Arc::new(moved)))
     }
 
-    fn check(&self, _faces: Option<&[u64]>, _rigor: solidcraft_kernel_api::Rigor) -> Option<Result<Validity, BackendError>> {
+    fn check(&self, _faces: Option<&[u64]>, _rigor: gensolid_kernel_api::Rigor) -> Option<Result<Validity, BackendError>> {
         Some(Ok(Validity::Valid))
     }
 

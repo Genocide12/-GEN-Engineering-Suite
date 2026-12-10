@@ -330,7 +330,7 @@ impl BlendQuadric {
             return Ok(Self::default());
         }
 
-        // the offset there, along the base's normal at its foot (SolidCraft #19679: past a
+        // the offset there, along the base's normal at its foot (GenSolid #19679: past a
         // periodic seam, `uv` wrapped as the offset wraps it)
         let (p, n) = point_and_normal(k, base, offset.evaluated_uv(k, uv)?)?;
         let q = surface.evaluate_point(k, uv)?;

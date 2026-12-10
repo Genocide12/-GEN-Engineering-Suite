@@ -113,7 +113,7 @@
     "method": "the rectangle 15 x 5 on XZ revolved about Z: a disc r15, z -5..0, V = pi 225 5. The two R2.5 rounds meet in a half circle about (12.5, -2.5): the 2.5 x 5 strip less the half disc, area 12.5 - pi 6.25/2 = 2.682523, its moment about the axis 12.5 x 13.75 - (pi 6.25/2)(12.5 + 10/(3pi)) = 38.739870; Pappus: removed 2 pi x that. V = 3290.881951",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#854"
+      "tangency-labs/gensolid#854"
     ],
     "volume_mm3": 3290.881951401919,
     "watertight": true,
@@ -151,7 +151,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#854"
+    "tangency-labs/gensolid#854"
   ],
   "traced_ops": [
     "revolve",
@@ -161,8 +161,8 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it",
-    "watertight: SolidCraft computes it"
+    "continuity: GenSolid computes it",
+    "watertight: GenSolid computes it"
   ],
   "what": "a disc r15 x 5 revolved from a sketch, both rims rounded R2.5 in one fillet: a full round of its 5 mm wall (robustness seed 33)",
   "why_not": []

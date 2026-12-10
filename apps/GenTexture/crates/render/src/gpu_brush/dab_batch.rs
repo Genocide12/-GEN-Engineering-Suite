@@ -1,4 +1,4 @@
-use texturecraft_paint::StampSource;
+use gentexture_paint::StampSource;
 
 use super::{Dab, GpuBrushStroke, TileDabs, Tiles};
 

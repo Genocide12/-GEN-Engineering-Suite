@@ -6,12 +6,12 @@ use craft::ui::canvas::RulerText;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
 use craft::ui::runtime::env::{Label, UnitKind};
-use photocraft_engine::prefs::Unit;
+use genphoto_engine::prefs::Unit;
 
 use super::begin::{enter_warp, warps_type};
 use super::commit::{cancel, commit};
 use super::warp::{edit_session_warp, set_warp};
-use super::{BezierMesh, PhotocraftApp, Warp, WarpStyle, json};
+use super::{BezierMesh, GenPhotoApp, Warp, WarpStyle, json};
 use crate::state::SessionWarp;
 
 /// Free Transform's options bar: the framework's [`TransformBar`] over the open session. The bar
@@ -23,7 +23,7 @@ use crate::state::SessionWarp;
 /// Protect group. The Warp phase shows the warp group in place of the fields. Each pass applies
 /// only the edits its own bar reported: a second pass of a frame gets no input events, so it
 /// reports none.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn options_bar(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     // The bar reads a copy of the session; its edits are applied to the open one after `show`.
     let Some(t) = app.ui.transform.as_mut() else { return };
     let reference_point = app.session.prefs().tools.show_reference_point;
@@ -112,7 +112,7 @@ pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// A key of what the bar shows of the open session: the box, its skew, the phase, the interpolation, the reference
 /// point, the Warp group's values and the armed split. A drag on the canvas changes them without a command, so the
 /// options bar's content version holds this key.
-pub(crate) fn bar_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn bar_key(app: &GenPhotoApp) -> Option<u64> {
     use std::hash::{Hash, Hasher};
     let t = app.ui.transform.as_ref()?;
     let s = &t.session;
@@ -133,7 +133,7 @@ pub(crate) fn bar_key(app: &PhotocraftApp) -> Option<u64> {
 /// What decides how the bar lays out, of what [`bar_key`] holds: the phase, the interpolation, the reference point,
 /// what the session allows, the Warp group's choices and the armed split. Not the values its number fields show (the
 /// box, its skew, the Warp group's amounts), which a drag changes in every frame (#21698).
-pub(crate) fn bar_layout_key(app: &PhotocraftApp) -> Option<u64> {
+pub(crate) fn bar_layout_key(app: &GenPhotoApp) -> Option<u64> {
     use std::hash::{Hash, Hasher};
     let t = app.ui.transform.as_ref()?;
     let s = &t.session;
@@ -164,7 +164,7 @@ fn size_unit_entries() -> Vec<Entry<UnitKind>> {
 // PLAN: the `RulerText` construction below repeats `panels/layer_props_ui.rs` `ruler_text` (private there); panels-w36 owns the file and should expose one helper for both callers.
 /// The rulers' text for X and Y: the Units & Rulers unit at the document's resolution, with
 /// Percent measured against the document's width and height.
-fn transforms_smart_object(app: &PhotocraftApp, t: &crate::state::FreeTransform) -> bool {
+fn transforms_smart_object(app: &GenPhotoApp, t: &crate::state::FreeTransform) -> bool {
     t.layers.is_empty()
         && !t.selection
         && t.target.is_none()
@@ -173,11 +173,11 @@ fn transforms_smart_object(app: &PhotocraftApp, t: &crate::state::FreeTransform)
         && app
             .session
             .active()
-            .and_then(|st| st.doc.layer(photocraft_doc::LayerId(t.layer)))
-            .is_some_and(|l| matches!(l.content, photocraft_doc::LayerContent::Smart(_)))
+            .and_then(|st| st.doc.layer(genphoto_doc::LayerId(t.layer)))
+            .is_some_and(|l| matches!(l.content, genphoto_doc::LayerContent::Smart(_)))
 }
 
-fn ruler_texts(app: &PhotocraftApp) -> (RulerText, RulerText) {
+fn ruler_texts(app: &GenPhotoApp) -> (RulerText, RulerText) {
     let ur = &app.session.prefs().units_and_rulers;
     let dpi = app.session.active().map_or(72.0, |s| f64::from(s.doc.resolution_dpi));
     let ppi = ur.point_size.per_inch();
@@ -223,7 +223,7 @@ fn cylinder_default(b: [f64; 4]) -> Option<Warp> {
 
 /// Applies one edit of the warp group to the session's warp. Each edit reads the warp as the
 /// edits before it left it.
-fn warp_edit(app: &mut PhotocraftApp, edit: WarpFieldsEdit) {
+fn warp_edit(app: &mut GenPhotoApp, edit: WarpFieldsEdit) {
     let Some(w) = app.ui.transform.as_ref().and_then(|t| t.session.warp()).map(|w| w.warp.clone()) else { return };
     let b = w.bounds;
     let preset = w.style.is_preset();
@@ -272,7 +272,7 @@ fn warp_edit(app: &mut PhotocraftApp, edit: WarpFieldsEdit) {
 
 /// Back to the untouched box: the default one-patch grid over the box, no bend (over type, Arc at
 /// Bend 0, as Warp opens there, #12499). One undo step through the session, and no Split tool armed.
-pub fn reset_warp(app: &mut PhotocraftApp) {
+pub fn reset_warp(app: &mut GenPhotoApp) {
     let Some((b, on_type)) = app.ui.transform.as_ref().and_then(|t| t.session.warp()).map(|w| (w.warp.bounds, w.on_type)) else { return };
     set_warp(app, if on_type { Warp { style: WarpStyle::Arc, ..Warp::none(b) } } else { Warp::custom(BezierMesh::identity(b, 1, 1), b) });
     if let Some(pv) = app.transform_preview.as_mut() {

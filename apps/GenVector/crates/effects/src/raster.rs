@@ -3,9 +3,9 @@
 use std::borrow::Cow;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::color::{BlendMode, Color};
-use vectorcraft_doc::rastersettings::MAX_ADD_AROUND;
-use vectorcraft_doc::{AppearanceItem, Effect, Node, RasterColorModel, RasterEffectsSettings};
+use genvector_doc::color::{BlendMode, Color};
+use genvector_doc::rastersettings::MAX_ADD_AROUND;
+use genvector_doc::{AppearanceItem, Effect, Node, RasterColorModel, RasterEffectsSettings};
 
 use craft_geom::{Affine, Point, Rect, Vec2};
 
@@ -751,7 +751,7 @@ fn follow_transform(e: &mut Effect, a: Affine, later: Affine) {
         a * Point::new(num(&p, "x", 7.0), num(&p, "y", 7.0))
     });
     let turned = pixel::turned_directions(&e.id, &e.params, a, LATER_GROUPS.with(|l| l.get()) * later);
-    if let Some(k) = vectorcraft_doc::Scaling::factor(a) {
+    if let Some(k) = genvector_doc::Scaling::factor(a) {
         crate::scale_effect(e, k);
     }
     let mut set = |key: &str, value: Value| {

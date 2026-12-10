@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use craft_geom::{Point, shapes};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::pattern::{PatternDef, pattern_paint};
-use vectorcraft_doc::text::{CharStyle, TextObject};
-use vectorcraft_doc::{Appearance, AppearanceItem, Effect, FillLayer, ImageBlob, ImageObject, Node, NodeKind, StrokeLayer, Symbol};
+use genvector_color::{Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::pattern::{PatternDef, pattern_paint};
+use genvector_doc::text::{CharStyle, TextObject};
+use genvector_doc::{Appearance, AppearanceItem, Effect, FillLayer, ImageBlob, ImageObject, Node, NodeKind, StrokeLayer, Symbol};
 
 use crate::*;
 
@@ -61,12 +61,12 @@ fn revolve_caps_cover_the_opening_and_match_export_and_visible_only_expansion() 
             let pixel = (34 * 100 + 50) * 4;
             assert!(live.pixels[pixel] as u16 > open.pixels[pixel] as u16 + 30, "the lit cap covers the visible interior");
         }
-        assert_eq!(live.pixels, render(&vectorcraft_effects::bake_document(&d).unwrap()).pixels);
+        assert_eq!(live.pixels, render(&genvector_effects::bake_document(&d).unwrap()).pixels);
         let mut expanded = d.clone();
         let id = expanded.layers[0].children().unwrap()[0].id;
         let source = expanded.node(id).unwrap().clone();
-        let mut stroke = |_: &mut Document, _: &craft_geom::PathData, _: craft_geom::FillRule, _: &vectorcraft_doc::StrokeLayer| None;
-        let art = vectorcraft_effects::expand_leaf(&mut expanded, &source, &mut stroke).unwrap();
+        let mut stroke = |_: &mut Document, _: &craft_geom::PathData, _: craft_geom::FillRule, _: &genvector_doc::StrokeLayer| None;
+        let art = genvector_effects::expand_leaf(&mut expanded, &source, &mut stroke).unwrap();
         *expanded.node_mut(id).unwrap() = art;
         let flat = render(&expanded);
         let difference: u64 = live.pixels.iter().zip(&flat.pixels).map(|(a, b)| a.abs_diff(*b) as u64).sum();
@@ -89,7 +89,7 @@ fn revolve_canvas_matches_baked_art_and_shades_its_surface() {
     n.appearance.effects.push(fx("threeD.revolve", json!({"rotationX":0,"rotationY":0})));
     let d = doc_with(Document::new(100.0, 100.0), n);
     let live = render(&d);
-    let baked = vectorcraft_effects::bake_document(&d).unwrap();
+    let baked = genvector_effects::bake_document(&d).unwrap();
     let exported = render(&baked);
     assert_eq!(live.pixels, exported.pixels, "canvas and baked/exported faces agree");
     let reds: Vec<_> =
@@ -118,7 +118,7 @@ fn solid_effects_canvas_matches_baked_art_and_shades_their_faces() {
         n.appearance.effects.push(fx(effect, params));
         let d = doc_with(Document::new(100.0, 100.0), n);
         let live = render(&d);
-        let exported = render(&vectorcraft_effects::bake_document(&d).unwrap());
+        let exported = render(&genvector_effects::bake_document(&d).unwrap());
         assert_eq!(live.pixels, exported.pixels, "{effect}: canvas and baked/exported faces agree");
         assert_eq!(live.pixels, render_threads(&d, 4).pixels, "{effect}");
         let reds: Vec<_> =
@@ -153,10 +153,10 @@ fn solid_effects_on_a_group_draw_as_exported_within_their_drawn_bounds() {
         g.appearance.effects.push(fx(effect, params));
         let d = doc_with(Document::new(100.0, 100.0), g);
         let live = render(&d);
-        let exported = render(&vectorcraft_effects::bake_document(&d).unwrap());
+        let exported = render(&genvector_effects::bake_document(&d).unwrap());
         assert_eq!(live.pixels, exported.pixels, "{effect}: canvas and baked/exported faces agree");
         let g = &d.layers[0].children().unwrap()[0];
-        let art = vectorcraft_effects::solid_art(g).unwrap().visual_bounds().unwrap();
+        let art = genvector_effects::solid_art(g).unwrap().visual_bounds().unwrap();
         let drawn = drawn_bounds(&d, g).unwrap();
         assert_eq!(drawn.union(art), drawn, "{effect}: the drawn bounds hold the art");
         let blues = live.pixels.as_chunks::<4>().0.iter().filter(|p| p[2] as u16 > p[0] as u16 * 2).count();
@@ -179,18 +179,18 @@ fn smooth_revolve_reduces_banding_without_changing_radial_resolution() {
     assert!(levels(&smooth) > 16, "default rendering interpolates lighting: {} blue levels", levels(&smooth));
     let jump = |r: &Rendered| (15..66).map(|x| r.pixels[(50 * 100 + x) * 4 + 2].abs_diff(r.pixels[(50 * 100 + x - 1) * 4 + 2])).max().unwrap();
     assert!(jump(&smooth) < 20, "default lighting has no abrupt changes between face colours");
-    assert_eq!(smooth.pixels, render(&vectorcraft_effects::bake_document(&d).unwrap()).pixels);
+    assert_eq!(smooth.pixels, render(&genvector_effects::bake_document(&d).unwrap()).pixels);
     assert_eq!(smooth.pixels, render_threads(&d, 4).pixels);
 }
 
 #[test]
 fn revolve_rim_has_no_spikes_at_high_zoom_and_keeps_seams_covered() {
-    use vectorcraft_doc::AppearanceItem;
+    use genvector_doc::AppearanceItem;
     let path = craft_geom::PathData::from_bezpath(&craft_geom::BezPath::from_svg("M70 30 L70 70").unwrap());
     let mut n = Node::path(NodeId(0), path, Appearance::basic(Paint::solid(Color::rgb(0.2, 0.55, 0.9)), Paint::None, 0.0));
     n.appearance.effects.push(fx("threeD.revolve", json!({"offset":20,"rotationX":-18,"segments":24,"cap":true})));
     let d = doc_with(Document::new(100.0, 100.0), n);
-    let baked = vectorcraft_effects::bake_document(&d).unwrap();
+    let baked = genvector_effects::bake_document(&d).unwrap();
     let mut fills = baked.clone();
     fn remove_edges(n: &mut Node) {
         n.appearance.items.retain(|i| matches!(i, AppearanceItem::Fill(_)));
@@ -251,7 +251,7 @@ fn continuous_revolve_caps_keep_one_colour_along_the_curved_rim_at_high_zoom() {
                     "cap rim is continuous: rotation {rotation}, shade {shade}, theta {theta}, {pixel:?} vs {color:?}"
                 );
             }
-            assert_eq!(live.pixels, draw(&vectorcraft_effects::bake_document(&d).unwrap()).pixels);
+            assert_eq!(live.pixels, draw(&genvector_effects::bake_document(&d).unwrap()).pixels);
         }
     }
 }
@@ -282,8 +282,8 @@ fn revolve_visible_surface_expansion_preserves_the_view_and_transparent_art() {
         let mut expanded = d.clone();
         let id = expanded.layers[0].children().unwrap()[0].id;
         let source = expanded.node(id).unwrap().clone();
-        let mut stroke = |_: &mut Document, _: &craft_geom::PathData, _: craft_geom::FillRule, _: &vectorcraft_doc::StrokeLayer| None;
-        let art = vectorcraft_effects::expand_leaf(&mut expanded, &source, &mut stroke).unwrap();
+        let mut stroke = |_: &mut Document, _: &craft_geom::PathData, _: craft_geom::FillRule, _: &genvector_doc::StrokeLayer| None;
+        let art = genvector_effects::expand_leaf(&mut expanded, &source, &mut stroke).unwrap();
         *expanded.node_mut(id).unwrap() = art;
         let flat = render(&expanded);
         let difference: u64 = live.pixels.iter().zip(&flat.pixels).map(|(a, b)| a.abs_diff(*b) as u64).sum();
@@ -293,7 +293,7 @@ fn revolve_visible_surface_expansion_preserves_the_view_and_transparent_art() {
             assert_eq!(live.pixels, flat.pixels);
         }
         // Export baking keeps every face, even when the expansion checkbox is checked.
-        assert_eq!(live.pixels, render(&vectorcraft_effects::bake_document(&d).unwrap()).pixels);
+        assert_eq!(live.pixels, render(&genvector_effects::bake_document(&d).unwrap()).pixels);
     }
 }
 
@@ -458,7 +458,7 @@ fn gradient_text_doc(angle: f64) -> Document {
 /// The Transform effects the gradient tests apply, each with the transform that does the same to
 /// type `t`: 30 pt right, 20 pt down, and 50 % about the middle of its outlines.
 fn transforms_of(t: &Node) -> [(Value, Affine); 3] {
-    let middle = vectorcraft_effects::outline_text(t).unwrap().geometric_bounds().unwrap().center().to_vec2();
+    let middle = genvector_effects::outline_text(t).unwrap().geometric_bounds().unwrap().center().to_vec2();
     [
         (json!({"moveH": 30}), Affine::translate((30.0, 0.0))),
         (json!({"moveV": 20}), Affine::translate((0.0, 20.0))),
@@ -469,8 +469,8 @@ fn transforms_of(t: &Node) -> [(Value, Affine); 3] {
 /// A 100×100 document holding `content` in an envelope that leaves it as it is (an arc with no
 /// bend), with Distort Appearance on or off.
 fn envelope_doc(content: Node, distort_appearance: bool) -> Document {
-    let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 0.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
-    let options = vectorcraft_doc::live::EnvelopeOptions { distort_appearance, ..Default::default() };
+    let kind = genvector_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 0.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+    let options = genvector_doc::live::EnvelopeOptions { distort_appearance, ..Default::default() };
     let envelope = NodeKind::Envelope {
         content: vec![Arc::new(content)],
         kind: Box::new(kind),
@@ -510,7 +510,7 @@ fn a_transform_effect_that_scales_type_out_of_proportion_scales_its_radial_and_d
         g.angle = angle;
         let d = styled_text_doc(CharStyle { size: 40.0, fill: Paint::Gradient(Box::new(g)), ..Default::default() }, Affine::IDENTITY);
         let id = d.layers[0].children().unwrap()[0].id;
-        let middle = vectorcraft_effects::outline_text(d.node(id).unwrap()).unwrap().geometric_bounds().unwrap().center().to_vec2();
+        let middle = genvector_effects::outline_text(d.node(id).unwrap()).unwrap().geometric_bounds().unwrap().center().to_vec2();
         // 50 % across and 150 % up and down, about the middle of the outlines.
         let xf = Affine::translate(middle) * Affine::scale_non_uniform(0.5, 1.5) * Affine::translate(-middle);
         let (mut effect, mut own) = (d.clone(), d.clone());
@@ -715,7 +715,7 @@ fn geometry_effects_reshape_type_through_its_outlines() {
     assert!(changed > 100, "{changed} pixels changed");
     // The reshaped art is plain paths painted with the text's fill.
     let n = &d.layers[0].children().unwrap()[0];
-    let art = vectorcraft_effects::reshape(None, n, None).unwrap();
+    let art = genvector_effects::reshape(None, n, None).unwrap();
     let (mut text, mut black) = (0, 0);
     art.walk(&mut |m| {
         text += usize::from(matches!(m.kind, NodeKind::Text(_)));
@@ -738,7 +738,7 @@ fn outline_object_draws_type_as_its_outlines_and_leaves_its_look() {
     // The type is drawn through its outlines: plain paths painted with the text's fill.
     let d = text_doc(vec![fx("path.outlineObject", json!({}))]);
     let n = &d.layers[0].children().unwrap()[0];
-    let art = vectorcraft_effects::reshape(None, n, None).unwrap();
+    let art = genvector_effects::reshape(None, n, None).unwrap();
     let (mut text, mut black) = (0, 0);
     art.walk(&mut |m| {
         text += usize::from(matches!(m.kind, NodeKind::Text(_)));
@@ -771,7 +771,7 @@ fn outline_object_leaves_paths_and_images_as_they_are() {
     assert!(changed.iter().all(|&n| n < 10), "pixels changed: {changed:?}");
     // The image is drawn through its frame, as under any geometry effect.
     let d = image_doc(vec![fx("path.outlineObject", json!({}))]);
-    assert!(vectorcraft_effects::reshape(None, &d.layers[0].children().unwrap()[0], None).is_some());
+    assert!(genvector_effects::reshape(None, &d.layers[0].children().unwrap()[0], None).is_some());
 }
 
 #[test]
@@ -793,7 +793,7 @@ fn a_rectangle_on_a_fill_below_type_with_outline_object_fits_the_glyphs() {
     assert_eq!(img.pixel(gap, 50), [255, 0, 0, 255], "column {gap}");
     assert_eq!(lum(img.pixel(inked[0] + 1, 50)), 0);
     // It reaches 9 pt past the glyph outlines on each side.
-    let glyphs = vectorcraft_effects::outline_text(d.node(id).unwrap()).unwrap().geometric_bounds().unwrap();
+    let glyphs = genvector_effects::outline_text(d.node(id).unwrap()).unwrap().geometric_bounds().unwrap();
     let (x, y) = (glyphs.center().x as u32, glyphs.center().y as u32);
     assert_eq!(img.pixel(glyphs.x1 as u32 + 6, y), [255, 0, 0, 255]);
     assert_eq!(lum(img.pixel(glyphs.x1 as u32 + 12, y)), WHITE);
@@ -994,7 +994,7 @@ fn a_strokes_own_glow_paints_around_that_stroke_only() {
 
 #[test]
 fn a_path_with_its_own_transform_paints_each_copy_with_its_own_gradient() {
-    use vectorcraft_color::GradientGeom;
+    use genvector_color::GradientGeom;
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: Point::new(0.0, 50.0), end: Point::new(20.0, 50.0), aspect: 1.0, focal: None };
@@ -1015,7 +1015,7 @@ fn a_path_with_its_own_transform_paints_each_copy_with_its_own_gradient() {
 
 #[test]
 fn a_paths_gradient_moves_with_its_transform_and_free_distort() {
-    use vectorcraft_color::GradientGeom;
+    use genvector_color::GradientGeom;
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     // Placed across the square from its left edge (red) to its right edge (blue).
@@ -1096,7 +1096,7 @@ fn a_fitted_gradient_turns_and_reflects_with_its_transform_on_the_canvas() {
 
 #[test]
 fn a_paths_gradient_moves_and_scales_with_its_warped_bounds() {
-    use vectorcraft_color::GradientGeom;
+    use genvector_color::GradientGeom;
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let draw = |paint: &GradientPaint, e: Effect| {
@@ -1123,7 +1123,7 @@ fn a_paths_gradient_moves_and_scales_with_its_warped_bounds() {
         // run from edge to edge.
         let square = craft_geom::Rect::new(30.0, 35.0, 60.0, 65.0);
         let path = shapes::rectangle(square);
-        let b = vectorcraft_effects::apply_geometry(&[fx(&format!("warp.{style}"), params.clone())], &path, square).bounds().unwrap();
+        let b = genvector_effects::apply_geometry(&[fx(&format!("warp.{style}"), params.clone())], &path, square).bounds().unwrap();
         assert!((b.x0 - 30.0).abs() > 0.5 || (b.x1 - 60.0).abs() > 0.5, "warp.{style}: the outline spans {b:?}");
         let mut worst = 0;
         for y in 0..100 {
@@ -1151,7 +1151,7 @@ fn a_paths_gradient_moves_and_scales_with_its_warped_bounds() {
         item.effects_mut().push(fx(&format!("warp.{style}"), params));
         let d = doc_with(Document::new(100.0, 100.0), n);
         let live = render(&d);
-        let baked = vectorcraft_effects::bake_document(&d).unwrap();
+        let baked = genvector_effects::bake_document(&d).unwrap();
         let mut warped = None;
         for l in &baked.layers {
             l.walk(&mut |c: &Node| {
@@ -1213,7 +1213,7 @@ fn darkness_adds_black_without_changing_cmy_inks() {
         .effects
         .push(fx("stylize.dropShadow", json!({"shade":"darkness", "darkness":25, "x":40, "y":0, "blur":0, "opacity":100, "mode":"normal"})));
     let mut d = Document::new(100.0, 100.0);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = genvector_doc::ColorMode::Cmyk;
     let d = doc_with(d, n);
     let want = Color::cmyk(0.15, 0.3, 0.4, 0.45).to_rgba8(1.0);
     for threads in [0, 2] {
@@ -1225,8 +1225,8 @@ fn darkness_adds_black_without_changing_cmy_inks() {
 #[test]
 fn darkness_uses_the_source_color_model_before_document_conversion() {
     for (mode, source, dark) in [
-        (vectorcraft_doc::ColorMode::Rgb, Color::cmyk(0.15, 0.3, 0.4, 0.2), Color::cmyk(0.15, 0.3, 0.4, 0.45)),
-        (vectorcraft_doc::ColorMode::Cmyk, Color::rgb(0.8, 0.4, 0.2), Color::rgb(0.55, 0.15, 0.0)),
+        (genvector_doc::ColorMode::Rgb, Color::cmyk(0.15, 0.3, 0.4, 0.2), Color::cmyk(0.15, 0.3, 0.4, 0.45)),
+        (genvector_doc::ColorMode::Cmyk, Color::rgb(0.8, 0.4, 0.2), Color::rgb(0.55, 0.15, 0.0)),
     ] {
         let mut d = Document::new(100.0, 100.0);
         d.color_mode = mode;
@@ -1251,7 +1251,7 @@ fn darkness_uses_the_source_color_model_before_document_conversion() {
 
 #[test]
 fn darkness_adjusts_gradient_stop_colors_before_interpolation() {
-    use vectorcraft_color::GradientMethod;
+    use genvector_color::GradientMethod;
     for method in [GradientMethod::Classic, GradientMethod::Perceptual] {
         for dither in [false, true] {
             let ramp = |end: Color| {
@@ -1295,12 +1295,12 @@ fn symbol_instances_with_effects_are_charged_to_the_symbol_budget() {
     let d = symbol_doc(vec![fx("distort.roughen", json!({}))]);
     let inst = d.layers[0].children().unwrap()[0].clone();
     let mut r = Renderer::new();
-    r.symbol_nodes = vectorcraft_doc::MAX_SYMBOL_NODES - 1;
+    r.symbol_nodes = genvector_doc::MAX_SYMBOL_NODES - 1;
     let symbols = d.symbol_boxes();
     assert!(r.charge_fx_instance(&symbols, &inst), "one object fits");
-    assert_eq!(r.symbol_nodes, vectorcraft_doc::MAX_SYMBOL_NODES);
+    assert_eq!(r.symbol_nodes, genvector_doc::MAX_SYMBOL_NODES);
     assert!(!r.charge_fx_instance(&symbols, &inst), "the next does not");
-    assert_eq!(r.symbol_nodes, vectorcraft_doc::MAX_SYMBOL_NODES);
+    assert_eq!(r.symbol_nodes, genvector_doc::MAX_SYMBOL_NODES);
 }
 
 /// A closed path of 30,000 curves along the x axis, 2 pt apart: drawn with about 420,000 lines,

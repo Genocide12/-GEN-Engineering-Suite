@@ -2,7 +2,7 @@
 use super::{Cage, Result, bad, key as edge_key};
 use cad_values::Vec3;
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 const PARTNER_TOLERANCE: f64 = 2e-6;

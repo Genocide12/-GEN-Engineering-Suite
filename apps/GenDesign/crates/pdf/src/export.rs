@@ -1,4 +1,4 @@
-//! Document → PDF. The item walk mirrors `designcraft-render`'s `draw_spread` / `draw_item`.
+//! Document → PDF. The item walk mirrors `gendesign-render`'s `draw_spread` / `draw_item`.
 
 #[cfg(test)]
 #[path = "registration_tests.rs"]
@@ -9,12 +9,12 @@ use std::sync::Arc;
 
 use craft_pdf::write::backend as krilla;
 use craft_pdf::write::{self, Metadata, Writer};
-use designcraft_color::swatch::{ColorType, SwatchValue};
-use designcraft_color::{BlendMode as DcBlend, Color, GradientKind};
-use designcraft_compose::Cache;
-use designcraft_doc::{AssetId, Content, Document, Item, PageSide, Spread, SpreadRef, StrokeAlign, StrokeType};
-use designcraft_geom::kurbo::{PathEl, Shape as _};
-use designcraft_geom::{Affine, BezPath, Rect, Vec2, corners};
+use gendesign_color::swatch::{ColorType, SwatchValue};
+use gendesign_color::{BlendMode as DcBlend, Color, GradientKind};
+use gendesign_compose::Cache;
+use gendesign_doc::{AssetId, Content, Document, Item, PageSide, Spread, SpreadRef, StrokeAlign, StrokeType};
+use gendesign_geom::kurbo::{PathEl, Shape as _};
+use gendesign_geom::{Affine, BezPath, Rect, Vec2, corners};
 use krilla::color::{cmyk, luma, rgb};
 use krilla::configure::{Archival, PdfVersion};
 use krilla::geom::{Path, PathBuilder, Size, Transform};
@@ -70,15 +70,15 @@ pub(crate) struct Exporter<'a> {
     pub cache: &'a Cache,
     /// Each story's composition per page it is shown on, for this export: the document doesn't
     /// change while it runs, and asking the cache checks every frame of the story again.
-    composed: HashMap<(designcraft_doc::StoryId, Option<usize>), Arc<designcraft_compose::ComposedStory>>,
+    composed: HashMap<(gendesign_doc::StoryId, Option<usize>), Arc<gendesign_compose::ComposedStory>>,
     pub opts: &'a PdfOptions,
     /// The frames that get a form-field widget: their text isn't drawn as well (#2810). Empty for
     /// an export that adds no fields, such as a booklet.
-    pub(crate) field_items: std::collections::HashSet<designcraft_doc::ItemId>,
+    pub(crate) field_items: std::collections::HashSet<gendesign_doc::ItemId>,
     /// Current sheet's visible area (spread space) for culling.
     pub clip: Rect,
     pub warnings: Vec<String>,
-    drawing_items: Vec<designcraft_doc::ItemId>,
+    drawing_items: Vec<gendesign_doc::ItemId>,
     images: HashMap<AssetId, Option<OrientedImage>>,
     /// Each asset's output bytes, read once per export (`None`: nothing to export, warned once).
     outputs: HashMap<AssetId, Option<Output>>,
@@ -109,21 +109,21 @@ pub(crate) struct Exporter<'a> {
     pub(crate) x1a_process: Option<crate::pdfx1a::ProcessConversion>,
     /// Tagged PDF: the structure in reading order (stories gather their frames' content).
     tags: Vec<TagEntry>,
-    story_tags: HashMap<designcraft_doc::StoryId, Vec<Identifier>>,
+    story_tags: HashMap<gendesign_doc::StoryId, Vec<Identifier>>,
     /// While drawing a story's frame for the structure tree: the story (text runs are tagged
     /// per paragraph, everything else in the frame is an artifact).
-    pub(crate) tag_story: Option<designcraft_doc::StoryId>,
+    pub(crate) tag_story: Option<gendesign_doc::StoryId>,
     /// While drawing an object anchored in a story's text (not in a footnote or a cell): that
     /// story and the byte of the object's mark.
-    tag_anchor: Option<(designcraft_doc::StoryId, usize)>,
+    tag_anchor: Option<(gendesign_doc::StoryId, usize)>,
     /// The stories of anchored text frames, by the story they are anchored in, with the byte of
     /// their anchor: the structure tree reads them there.
-    anchored_tags: std::collections::BTreeMap<designcraft_doc::StoryId, Vec<(usize, designcraft_doc::StoryId)>>,
+    anchored_tags: std::collections::BTreeMap<gendesign_doc::StoryId, Vec<(usize, gendesign_doc::StoryId)>>,
     /// While drawing a frame's text: the frame's box in text space, which a gradient on the text
     /// spans (as InDesign lays it across the frame).
     pub(crate) text_area: Option<Rect>,
     /// Marked content of each (story, paragraph index), with the first byte each one shows.
-    pub(crate) para_tags: HashMap<(designcraft_doc::StoryId, usize), Vec<ParaTag>>,
+    pub(crate) para_tags: HashMap<(gendesign_doc::StoryId, usize), Vec<ParaTag>>,
 }
 
 /// One marked-content run of a paragraph, its first story byte and whether it is a list label.
@@ -311,7 +311,7 @@ mod unwind_tests {
 
     #[test]
     fn export_entry_points_recover_in_a_subprocess() {
-        const CHILD: &str = "DESIGNCRAFT_PDF_EXPORT_PANIC_PROBE";
+        const CHILD: &str = "GENDESIGN_PDF_EXPORT_PANIC_PROBE";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "export::unwind_tests::export_entry_points_recover_in_a_subprocess", "--nocapture"])
@@ -322,7 +322,7 @@ mod unwind_tests {
             assert!(String::from_utf8_lossy(&output.stdout).contains("all three export entry points recovered"));
             return;
         }
-        let doc = Document::new(&designcraft_doc::build::NewDocument { pages: 1, ..Default::default() });
+        let doc = Document::new(&gendesign_doc::build::NewDocument { pages: 1, ..Default::default() });
         let cache = Cache::new();
         let source = export_pdf(&doc, &cache, &Default::default()).unwrap();
         let parts = [(source, vec![(612.0, 792.0)])];

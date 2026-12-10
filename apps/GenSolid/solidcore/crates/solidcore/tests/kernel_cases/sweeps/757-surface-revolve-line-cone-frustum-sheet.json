@@ -59,8 +59,8 @@
     "method": "lateral area of a frustum: pi (r1 + r2) slant = pi 15 sqrt(5^2 + 20^2) = 971.48; one conical face; open at both ends, so not a solid (valid false); bbox r 10, z 0..20.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#757",
-      "tangency-labs/solidcraft#824"
+      "tangency-labs/gensolid#757",
+      "tangency-labs/gensolid#824"
     ],
     "valid": false,
     "what": "a line from (5,0) to (10,20) revolved a full turn into a surface body (a cone frustum wall, no caps)"
@@ -96,8 +96,8 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#757",
-    "tangency-labs/solidcraft#824"
+    "tangency-labs/gensolid#757",
+    "tangency-labs/gensolid#824"
   ],
   "traced_ops": [
     "revolve"

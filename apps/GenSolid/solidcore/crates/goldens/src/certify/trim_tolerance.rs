@@ -62,7 +62,7 @@ use crate::CaseContext;
 /// or raised to cover a trim's proved bound) and whose output changed nowhere else.
 /// `blend.fillet_executive_p3`'s `corner3x2-union-overhang-corner-edges6-13-r1` keeps its row
 /// with the entities of today's topology: reading an ellipse point's angle at its nearest point
-/// (`curve::ellipse::p2::foot_angle`, tangency-labs/solidcraft#24194) gives it the topology
+/// (`curve::ellipse::p2::foot_angle`, tangency-labs/gensolid#24194) gives it the topology
 /// main's own run already has on macOS, whose vertex numbering differs from main's on Linux:
 /// edge 51's ends, vertices 44 and 46 (values 79 and 83) in main's Linux run, are 43 and 45
 /// (values 75 and 79), matched here by hand. Value 83 is then another vertex's,
@@ -109,7 +109,7 @@ const ROWS: &str = include_str!("trim_tolerance_rows.jsonl");
 ///   `gen0014`'s edge 2). The edge of `Solids/nurb_fillet.smb` this class held, raised to 1.7e-3
 ///   (`topology.brep_local_operation`'s four `fc` cases, edge 93; `topology.brep_mirror`'s
 ///   `mat0019`, `mat0049` and `mat0094`, edge 46), is lowered to about 1e-5 by the drop's
-///   curve-knot rule (tangency-labs/solidcraft#22201) and certified;
+///   curve-knot rule (tangency-labs/gensolid#22201) and certified;
 /// - `face-bound-loose`: an edge whose B-rep keeps no UV trim, whose face-gap enclosure
 ///   exceeds the new tolerance.
 /// - `blend-surface`: an edge with a trim on a procedural blend surface, which has no exact
@@ -117,7 +117,7 @@ const ROWS: &str = include_str!("trim_tolerance_rows.jsonl");
 ///   the sampled gaps, over every trim of the edge, at most 50 % of the new tolerance);
 /// - `not-enclosed`: a lowered edge with a trim whose bound is not enclosed (no proof either
 ///   way: nothing shows the bound is exceeded), its other trims enclosed within the new
-///   tolerance (tangency-labs/solidcraft#21987). No lowered edge of these rows is in it now:
+///   tolerance (tangency-labs/gensolid#21987). No lowered edge of these rows is in it now:
 ///   the seven there were (`topology.brep_local_operation`'s `fc0000`, `fc0006`, `fc0008` and
 ///   `fc0025` edge 73, `topology.brep_mirror`'s `mat0094` edge 26, `topology.brep_p2`'s
 ///   `refine_cci_f7_plane_b_uv` edges 26 and 47, each a UV line on a B-spline face) are
@@ -1460,7 +1460,7 @@ fn certify(unit: &str) -> Tally {
                     // surface where the edge holds no trim on it; for a lowered edge a UV line on
                     // any surface with an exact net is enclosed too, as `fc0000`'s edge 73, whose
                     // line trim on its B-spline face 27 is enclosed at 1.0e-8 once WR-495's mate
-                    // leaves it there, tangency-labs/solidcraft#21301; a raise keeps the
+                    // leaves it there, tangency-labs/gensolid#21301; a raise keeps the
                     // plane-only enclosure its `loose-raise` entries are recorded against)
                     let (bounds, trimless) = edge_bounds(&k, b, e, new, !raised);
                     tally.trimless += trimless;

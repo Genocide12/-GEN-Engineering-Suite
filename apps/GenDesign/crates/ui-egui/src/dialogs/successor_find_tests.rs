@@ -96,20 +96,20 @@ fn scope_control(app: &mut Rig, ctx: &egui::Context, method: &str, params: Value
     value["result"].clone()
 }
 
-fn scope_dialog() -> (Rig, egui::Context, egui::Rect, designcraft_engine::doc::StoryId) {
+fn scope_dialog() -> (Rig, egui::Context, egui::Rect, gendesign_engine::doc::StoryId) {
     scope_dialog_with_selection("red red | red", 7)
 }
 
-fn scope_dialog_with_selection(text: &str, end: usize) -> (Rig, egui::Context, egui::Rect, designcraft_engine::doc::StoryId) {
+fn scope_dialog_with_selection(text: &str, end: usize) -> (Rig, egui::Context, egui::Rect, gendesign_engine::doc::StoryId) {
     scope_dialog_with_tool(text, end, None)
 }
 
 /// A text frame holding `text` with the first `end` bytes selected, `tool` chosen first when given, and Find/Change open
 /// with "red" to find and the Selection scope picked.
-fn scope_dialog_with_tool(text: &str, end: usize, tool: Option<&str>) -> (Rig, egui::Context, egui::Rect, designcraft_engine::doc::StoryId) {
+fn scope_dialog_with_tool(text: &str, end: usize, tool: Option<&str>) -> (Rig, egui::Context, egui::Rect, gendesign_engine::doc::StoryId) {
     let mut app = kit::app(1, false);
     let frame = app.run("frame.create", json!({"rect": [36, 36, 100, 100], "content": "text", "text": text})).unwrap();
-    let sid = designcraft_engine::doc::StoryId(frame["story"].as_u64().unwrap());
+    let sid = gendesign_engine::doc::StoryId(frame["story"].as_u64().unwrap());
     if let Some(tool) = tool {
         let (request, _reply) = crate::control::ControlRequest::new("ui.tool.select", json!({"tool": tool}));
         let crate::control::Outcome::Done(value) = crate::control::handle(&mut app, &egui::Context::default(), &request) else {
@@ -149,12 +149,12 @@ fn settle(app: &mut Rig) {
     kit::steps(&mut app.0, 3);
 }
 
-fn scope_selected(app: &DesignApp, sid: designcraft_engine::doc::StoryId, a: usize, b: usize) {
+fn scope_selected(app: &DesignApp, sid: gendesign_engine::doc::StoryId, a: usize, b: usize) {
     let t = app.session.doc().unwrap().selection.text.unwrap();
     assert_eq!((t.story, t.range(), t.cell), (sid, a..b, None));
 }
 
-fn scope_state_unchanged(app: &DesignApp, before: &designcraft_engine::DocState) {
+fn scope_state_unchanged(app: &DesignApp, before: &gendesign_engine::DocState) {
     let after = app.session.doc().unwrap();
     assert!(std::sync::Arc::ptr_eq(&before.doc, &after.doc));
     assert_eq!(after.uid, before.uid);
@@ -322,7 +322,7 @@ fn find_scope_form_explicit_story_transitions_reset_cursor() {
         scope_click(&mut app, &ctx, screen, "Find Next");
         scope_selected(&app, sid, 2, 2);
         assert_eq!(app.session.doc().unwrap().doc.story(sid).unwrap().text, "é🙂");
-        let other_sid = designcraft_engine::doc::StoryId(other["story"].as_u64().unwrap());
+        let other_sid = gendesign_engine::doc::StoryId(other["story"].as_u64().unwrap());
         assert_eq!(app.session.doc().unwrap().doc.story(other_sid).unwrap().text, "other");
     }
 }
@@ -365,7 +365,7 @@ fn find_scope_form_tool_replacement_releases_bounds() {
         scope_selected(&app, sid, 0, 3);
         let before = app.session.doc().unwrap().clone();
         let active = (app.session.active_index(), app.session.documents().len());
-        let off = app.session.layout().xf(designcraft_engine::doc::SpreadRef::Doc(0)).translation();
+        let off = app.session.layout().xf(gendesign_engine::doc::SpreadRef::Doc(0)).translation();
         let x = off.x + before.doc.spreads[0].pages[0].x + 200.0;
         let y = off.y + 200.0;
         // The Page tool opens Page Size on a double-click (a click selects the page).
@@ -618,7 +618,7 @@ fn find_scope_form_buttons_retain_nonempty_hits_and_change_all() {
     assert_eq!(app.session.doc().unwrap().doc.story(sid).unwrap().text, "red red | red");
     app.run("edit.redo", json!({})).unwrap();
     let native = app.run("file.serialize", json!({})).unwrap();
-    app.run("file.openBytes", json!({"name": "scope.designcraft", "base64": native["base64"]})).unwrap();
+    app.run("file.openBytes", json!({"name": "scope.gendesign", "base64": native["base64"]})).unwrap();
     assert_eq!(app.session.doc().unwrap().doc.story(sid).unwrap().text, "blue blue | red");
 }
 
@@ -683,10 +683,10 @@ fn find_scope_form_word_reselection_limits_count_and_change_buttons() {
     let point = {
         let st = app.session.doc().unwrap();
         let cs = app.session.cache.get(&st.doc, sid, None);
-        let (fi, x, baseline, ascent, _) = designcraft_compose::caret(&cs, 1).unwrap();
-        let inner = designcraft_geom::Point::new(x, baseline - ascent * 0.5);
+        let (fi, x, baseline, ascent, _) = gendesign_compose::caret(&cs, 1).unwrap();
+        let inner = gendesign_geom::Point::new(x, baseline - ascent * 0.5);
         assert_eq!(cs.frames[fi].frame, frame);
-        assert_eq!(designcraft_compose::hit(&cs, fi, inner), Some(1));
+        assert_eq!(gendesign_compose::hit(&cs, fi, inner), Some(1));
         let loc = st.doc.find(frame).unwrap();
         st.doc.parent_xf(&loc) * st.doc.text_xf(st.doc.item(frame).unwrap()) * inner
     };
@@ -708,7 +708,7 @@ fn find_scope_form_word_reselection_limits_count_and_change_buttons() {
 #[test]
 fn find_scope_form_failed_native_drop_alert_releases_bounds() {
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join("broken.designcraft");
+    let path = directory.path().join("broken.gendesign");
     std::fs::write(&path, b"not a native document").unwrap();
     for dismissal in ["OK", "Escape", "control"] {
         let (mut app, ctx, screen, sid) = scope_dialog();

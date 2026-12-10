@@ -146,8 +146,8 @@
     {"do": "drawing.close"},
     {"do": "occurrence.move", "params": {"occurrence": {"ref": "second_holder"}, "space": "world", "translate": [0, 30, 0]}, "drawing": "closed"},
     {"do": "drawing.open", "check": "after_delete", "params": {"drawing": {"ref": "drawing"}}},
-    {"do": "file.save", "params": {"path": "assembly.solidcraft"}},
-    {"do": "doc.open", "params": {"path": "assembly.solidcraft"}},
+    {"do": "file.save", "params": {"path": "assembly.gensolid"}},
+    {"do": "doc.open", "params": {"path": "assembly.gensolid"}},
     {"do": "drawing.open", "check": "after_delete", "params": {"drawing": {"ref": "drawing"}}}
    ],
    "expect": {
@@ -166,8 +166,8 @@
     {"from": "W23-AS-04", "until": "second_balloon"},
     {"from": "W23-AS-05", "after": "drawing.create", "until": "end"},
     {"do": "drawing.export", "params": {"sheet": "Sheet 1", "format": "svg", "path": "before.svg", "stamp": false}, "as": "before"},
-    {"do": "file.save", "params": {"path": "assembly.solidcraft"}},
-    {"do": "doc.open", "params": {"path": "assembly.solidcraft"}},
+    {"do": "file.save", "params": {"path": "assembly.gensolid"}},
+    {"do": "doc.open", "params": {"path": "assembly.gensolid"}},
     {"do": "drawing.open", "params": {"drawing": {"ref": "drawing"}}},
     {"do": "drawing.export", "params": {"sheet": "Sheet 1", "format": "svg", "path": "after.svg", "stamp": false}, "as": "after", "check": "same_export"}
    ],

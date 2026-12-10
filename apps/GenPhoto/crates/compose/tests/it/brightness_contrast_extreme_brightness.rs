@@ -1,10 +1,10 @@
 //! Modern Brightness/Contrast at the ends of the Brightness slider (#14348), against the
 //! reference application's 8-bit gray ramps.
 
-use photocraft_compose::Buffer;
-use photocraft_compose::adjust::apply;
-use photocraft_doc::Adjustment;
-use photocraft_geom::Rect;
+use genphoto_compose::Buffer;
+use genphoto_compose::adjust::apply;
+use genphoto_doc::Adjustment;
+use genphoto_geom::Rect;
 
 /// Brightness -150, Contrast 0, Use Legacy off: output for gray inputs 0..=255.
 const LOWERED: [u8; 256] = [

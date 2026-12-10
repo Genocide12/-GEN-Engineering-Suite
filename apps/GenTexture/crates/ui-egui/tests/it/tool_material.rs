@@ -4,9 +4,9 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::Channel;
+use gentexture_engine::execute;
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::filter_support::drag;
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, SLIDER_END_INSET, STARTUP_FRAMES, TEXTURE_RESOLUTION, click_at, click_widget};
@@ -15,14 +15,14 @@ use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, SL
 const SCROLL_FRAMES: usize = 60;
 
 /// `tool`'s Properties scrolled to its Material section
-fn material_section(tool: &str) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn material_section(tool: &str) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     execute(&mut session, "tool.select", &json!({"tool": tool})).unwrap();
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     click_widget(&mut harness, Role::Tab, "Material");
@@ -30,18 +30,18 @@ fn material_section(tool: &str) -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn tool_value(harness: &Harness<'_, TextureCraftApp>, channel: Channel) -> [f32; 3] {
+fn tool_value(harness: &Harness<'_, GenTextureApp>, channel: Channel) -> [f32; 3] {
     harness.state().session.tool.values.get(&channel).copied().unwrap_or(channel.default_value())
 }
 
 /// The top row of the card named `card` ("Metallic: Uniform"), if it shows
-fn card_row(harness: &Harness<'_, TextureCraftApp>, card: &str) -> Option<egui::Rect> {
+fn card_row(harness: &Harness<'_, GenTextureApp>, card: &str) -> Option<egui::Rect> {
     let named = |node: &egui_kittest::Node<'_>| node.accesskit_node().value().is_some_and(|value| value.starts_with(&format!("{card}: ")));
     harness.query_all_by_role(Role::Label).find(named).map(|node| node.rect())
 }
 
 /// Clicks the widget with `role` and `label` on the top row of the card named `card`
-fn click_in_card(harness: &mut Harness<'_, TextureCraftApp>, card: &str, role: Role, label: &str) {
+fn click_in_card(harness: &mut Harness<'_, GenTextureApp>, card: &str, role: Role, label: &str) {
     let row = card_row(harness, card).unwrap();
     let at = harness.get_all_by_role_and_label(role, label).map(|node| node.rect().center()).find(|at| row.contains(*at)).unwrap();
     click_at(harness, at);

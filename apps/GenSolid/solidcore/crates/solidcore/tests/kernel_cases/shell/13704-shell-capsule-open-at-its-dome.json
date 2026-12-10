@@ -166,10 +166,10 @@
     "method": "the side's offset is the cylinder r 4; run on past the circle where the dome begins (z = 10) it meets the dome's sphere r 5 about (0, 0, 10) at z = 10 + sqrt(25 - 16) = 13. The cavity is that cylinder from the moved bottom z = 1 to z = 13, pi 16 12 = 192 pi, and the cap of the ball above z = 13, of height 2: pi 2^2 (3 5 - 2) / 3 = 52 pi / 3. V = 1000 pi / 3 - 192 pi - 52 pi / 3 = 124 pi. Area: outside, the side 100 pi and the bottom 25 pi; the dome's zone between z = 10 and z = 13, 2 pi 5 3 = 30 pi; inside, the wall 2 pi 4 12 = 96 pi and the floor 16 pi: 267 pi. Faces: outer side, bottom, the dome's zone, inner wall, floor = 5. The body's top is the zone's upper circle, z = 13",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#13704"
+      "tangency-labs/gensolid#13704"
     ],
     "volume_mm3": 389.55748904513433,
-    "what": "a capsule end (a cylinder r 5, 10 high, under a half ball r 5 that runs smoothly into it) shelled 1 inward and open at its dome keeps the dome up to where the inner wall meets it: before tangency-labs/solidcraft#13704 the body was cut flat where the dome begins (V = 106 pi), the tangent edge between the side and the open dome being bridged from the edge to its offset though the side's offset run on reaches the dome"
+    "what": "a capsule end (a cylinder r 5, 10 high, under a half ball r 5 that runs smoothly into it) shelled 1 inward and open at its dome keeps the dome up to where the inner wall meets it: before tangency-labs/gensolid#13704 the body was cut flat where the dome begins (V = 106 pi), the tangent edge between the side and the open dome being bridged from the edge to its offset though the side's offset run on reaches the dome"
   },
   "expressible": true,
   "operation_expressible": true,
@@ -203,7 +203,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#13704"
+    "tangency-labs/gensolid#13704"
   ],
   "traced_ops": [
     "revolve",
@@ -212,6 +212,6 @@
     "shell"
   ],
   "ungraded": [],
-  "what": "a capsule end (a cylinder r 5, 10 high, under a half ball r 5 that runs smoothly into it) shelled 1 inward and open at its dome keeps the dome up to where the inner wall meets it: before tangency-labs/solidcraft#13704 the body was cut flat where the dome begins (V = 106 pi), the tangent edge between the side and the open dome being bridged from the edge to its offset though the side's offset run on reaches the dome",
+  "what": "a capsule end (a cylinder r 5, 10 high, under a half ball r 5 that runs smoothly into it) shelled 1 inward and open at its dome keeps the dome up to where the inner wall meets it: before tangency-labs/gensolid#13704 the body was cut flat where the dome begins (V = 106 pi), the tangent edge between the side and the open dome being bridged from the edge to its offset though the side's offset run on reaches the dome",
   "why_not": []
 }

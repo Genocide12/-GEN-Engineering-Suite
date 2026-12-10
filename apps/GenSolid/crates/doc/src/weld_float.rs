@@ -5,7 +5,7 @@
 //! carry on one another tangent are swept along together as one body (the kernel's sweep along
 //! lines and arcs, exact too).
 //!
-//! SolidCraft's own: solidcore and solidcore-ops hold no weld (bherbruck on #18409). Nothing here
+//! GenSolid's own: solidcore and solidcore-ops hold no weld (bherbruck on #18409). Nothing here
 //! reads or writes a part. A spot weld needs nothing new to float: [`crate::weld_spot::spot_weld`]
 //! takes a point and a normal, no part (a sketch point and the sketch's normal).
 //!
@@ -48,8 +48,8 @@
 
 use cad_geom::det::DetMath;
 use cad_values::{Loop2, Plane, Region2, Seg2, Vec2, Vec3};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::{
+use gensolid_geom::prelude::*;
+use gensolid_kernel::{
     Body, BoolOp, ChannelFill, FillFailure, FillOptions, KernelError, PathSeg, affine, extrude_planar_regions, fill_channel, planar_regions_boolean,
     profiles, revolve_whole, sweep, union_all,
 };
@@ -127,7 +127,7 @@ type Result<T> = std::result::Result<T, FloatRefusal>;
 /// How closely a floating weld follows a sketch's spline or conic (mm): the lines and arcs it is
 /// carried along are proved to lie within this of the curve, both ways. The planar fit's
 /// tolerance, as sheet metal's and DXF's arcs are fitted.
-pub const FREE_CURVE_TOL: f64 = solidcraft_kernel::PLANAR_FIT_TOL;
+pub const FREE_CURVE_TOL: f64 = gensolid_kernel::PLANAR_FIT_TOL;
 
 /// The weld of `section` along `path` (lines, arcs and sketch curves, each starting where the one
 /// before ends; a sketch's spline or conic is followed within [`FREE_CURVE_TOL`]),

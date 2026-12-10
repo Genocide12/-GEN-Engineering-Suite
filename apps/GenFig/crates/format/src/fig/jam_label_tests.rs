@@ -4,8 +4,8 @@
 use super::connector_label_tests::{set_connector_field, set_override_field, synthetic_connector};
 use super::kiwi::Kv;
 use super::map;
-use figcraft_doc::geom::Point;
-use figcraft_doc::{BoardItem, Document, Node, NodeKind};
+use genfig_doc::geom::Point;
+use genfig_doc::{BoardItem, Document, Node, NodeKind};
 
 /// The synthetic labelled connector with a shown label, running between two free points: a
 /// straight one keeps its saved snapshot, a curved one is routed afresh with a stand-in pill.
@@ -76,8 +76,8 @@ fn a_hidden_label_keeps_the_connector_a_frame() {
 /// by hand, and a plain straight one), all drawn in one colour, weight, dash and caps; the elbow
 /// labelled in that colour.
 fn connector_board() -> Document {
-    use figcraft_doc::color::{Color, Paint};
-    use figcraft_doc::{Connector, ConnectorPath, End, FileKind, Routing, Side, StrokeCap, TextData, VectorNetwork};
+    use genfig_doc::color::{Color, Paint};
+    use genfig_doc::{Connector, ConnectorPath, End, FileKind, Routing, Side, StrokeCap, TextData, VectorNetwork};
     let mut doc = Document::new("Synthetic board");
     doc.kind = FileKind::Board;
     let page = doc.first_page().unwrap();
@@ -119,7 +119,7 @@ fn connector_board() -> Document {
 }
 
 /// The colour of [`connector_board`]'s lines and label.
-const INK: figcraft_doc::color::Color = figcraft_doc::color::Color { r: 0.8, g: 0.2, b: 0.1, a: 1.0 };
+const INK: genfig_doc::color::Color = genfig_doc::color::Color { r: 0.8, g: 0.2, b: 0.1, a: 1.0 };
 
 /// #147: a board's connectors written to a `.jam` come back as the same board connectors, joining
 /// the same layers by the same sides (or at the same points), with the path each was reshaped
@@ -127,8 +127,8 @@ const INK: figcraft_doc::color::Color = figcraft_doc::color::Color { r: 0.8, g: 
 /// along its path.
 #[test]
 fn connectors_round_trip_through_a_jam() {
-    use figcraft_doc::color::Paint;
-    use figcraft_doc::{End, Routing, StrokeCap};
+    use genfig_doc::color::Paint;
+    use genfig_doc::{End, Routing, StrokeCap};
     let doc = connector_board();
     let (bytes, warnings) = super::export_jam(&doc, None).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
@@ -152,7 +152,7 @@ fn connectors_round_trip_through_a_jam() {
         assert!(now.fills.is_empty(), "{name}: a line has no fill");
         // The line is drawn along the path kept.
         let route_end = |e| crate::rest::connector_path::route_end(&back, e).unwrap();
-        let route = figcraft_doc::route_along(route_end(&now_c.from), route_end(&now_c.to), now_c.routing, now_c.path.as_ref()).unwrap();
+        let route = genfig_doc::route_along(route_end(&now_c.from), route_end(&now_c.to), now_c.routing, now_c.path.as_ref()).unwrap();
         let NodeKind::Vector { network } = &now.kind else { panic!("{name}") };
         let w = back.world_transform(now.id);
         let drawn: Vec<Point> = network.vertices.iter().map(|v| w * v.point()).collect();
@@ -171,25 +171,25 @@ fn connectors_round_trip_through_a_jam() {
 }
 
 /// Every cap a board connector takes comes back at each end, the reversed triangle included
-/// (the format has none: FigCraft keeps it), and gives no warning.
+/// (the format has none: GenFig keeps it), and gives no warning.
 #[test]
 fn every_connector_cap_round_trips_through_a_jam() {
-    use figcraft_doc::StrokeCap as Cap;
+    use genfig_doc::StrokeCap as Cap;
     let caps = [Cap::None, Cap::Round, Cap::Square, Cap::LineArrow, Cap::TriangleArrow, Cap::ReversedTriangle, Cap::CircleFilled, Cap::DiamondFilled];
     let mut doc = connector_board();
     let page = doc.first_page().unwrap();
     let a = named(&doc, "A").id;
     for (i, cap) in caps.iter().enumerate() {
         let line =
-            NodeKind::Vector { network: figcraft_doc::VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0)], false).into() };
+            NodeKind::Vector { network: genfig_doc::VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0)], false).into() };
         let id = doc.create(page, line, &format!("Cap {i}"), 0.0, 0.0, 10.0, 0.0).unwrap();
         let n = doc.node_mut(id).unwrap();
         n.stroke.cap_start = *cap;
         n.stroke.cap_end = caps[(i + 3) % caps.len()];
-        let to = figcraft_doc::End::Point { x: 600.0, y: 100.0 * i as f64 };
-        let from = figcraft_doc::End::Node { node: a, side: figcraft_doc::Side::Auto, at: None };
+        let to = genfig_doc::End::Point { x: 600.0, y: 100.0 * i as f64 };
+        let from = genfig_doc::End::Node { node: a, side: genfig_doc::Side::Auto, at: None };
         n.board =
-            Some(BoardItem::Connector(figcraft_doc::Connector { from, to, routing: figcraft_doc::Routing::Straight, path: None, branch: false }));
+            Some(BoardItem::Connector(genfig_doc::Connector { from, to, routing: genfig_doc::Routing::Straight, path: None, branch: false }));
     }
     let (bytes, warnings) = super::export_jam(&doc, None).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
@@ -205,7 +205,7 @@ fn every_connector_cap_round_trips_through_a_jam() {
 /// or an elbow leaving a placed end runs the same way after the file is opened again.
 #[test]
 fn a_placed_end_keeps_the_side_it_leaves_by() {
-    use figcraft_doc::{Connector, End, Routing, Side};
+    use genfig_doc::{Connector, End, Routing, Side};
     let mut doc = connector_board();
     let (a, b) = (named(&doc, "A").id, named(&doc, "B").id);
     for (name, routing) in [("Curve", Routing::Curved), ("Elbow", Routing::Elbow)] {
@@ -231,7 +231,7 @@ fn a_placed_end_keeps_the_side_it_leaves_by() {
         // Routed from those ends, it runs as it did: down out of A, into B from above.
         let route = |d: &Document, c: &Connector| {
             let end = |e| crate::rest::connector_path::route_end(d, e).unwrap();
-            figcraft_doc::route_along(end(&c.from), end(&c.to), c.routing, c.path.as_ref()).unwrap()
+            genfig_doc::route_along(end(&c.from), end(&c.to), c.routing, c.path.as_ref()).unwrap()
         };
         assert_eq!(route(&back, now), route(&doc, was), "{name}");
     }
@@ -249,10 +249,10 @@ fn a_label_sits_on_the_reshaped_line() {
     let curve = named(&back, "Curve");
     let label = back.nodes().find(|n| n.board == Some(BoardItem::Label { connector: curve.id })).expect("the curve's label");
     // Halfway along the bowed curve, as the editor places a label.
-    use figcraft_doc::geom::kurbo::{CubicBez, ParamCurve, ParamCurveArclen};
+    use genfig_doc::geom::kurbo::{CubicBez, ParamCurve, ParamCurveArclen};
     let Some(BoardItem::Connector(c)) = &curve.board else { panic!() };
     let route_end = |e| crate::rest::connector_path::route_end(&back, e).unwrap();
-    let route = figcraft_doc::route_along(route_end(&c.from), route_end(&c.to), c.routing, c.path.as_ref()).unwrap();
+    let route = genfig_doc::route_along(route_end(&c.from), route_end(&c.to), c.routing, c.path.as_ref()).unwrap();
     let bow = CubicBez::new(route[0], route[1], route[2], route[3]);
     let middle = bow.eval(bow.inv_arclen(bow.arclen(1e-6) / 2.0, 1e-6));
     let now = centre(&back, label);

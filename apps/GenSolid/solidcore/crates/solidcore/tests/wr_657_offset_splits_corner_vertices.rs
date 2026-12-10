@@ -929,7 +929,7 @@ fn wr_657_closed_forms_replay() {
     assert!((touch[0] - touch[1]).length() > 1.0, "{touch:?}");
 }
 
-/// #3655's rig (`fixtures/solidcraft/3655-chamfer-all-box-edges-pick-order.json`): the
+/// #3655's rig (`fixtures/gensolid/3655-chamfer-all-box-edges-pick-order.json`): the
 /// 40 x 30 x 12.5 box with every edge chamfered 2.5 is the box cut by its twelve chamfer
 /// planes, 15000 - 0.5 * 2.5^2 * 330 + 6 * 2.5^3 = 14062.5, the rig's expectation.
 #[test]

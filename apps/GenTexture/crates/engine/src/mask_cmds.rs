@@ -1,7 +1,7 @@
 //! Mask and effect commands (the layer context menu's mask section and "Add <effect>").
 
 use serde_json::{Value, json};
-use texturecraft_core::{
+use gentexture_core::{
     AxisBlend, BakedMap, BlendMode, Channel, ChannelKind, ColorSelection, CompareOp, CompareSource, CurvatureDetail, CurvatureMode, Effect, EffectKind, Filter,
     Generator, GeneratorGrayscale, GeneratorKind, KindControls, LayerId, Levels, LightParameters, Mask, MaskBackground, Procedural, ProceduralKind, Project,
     Sampling, SectionParameters, Source, TextureBlend, WearParameters,

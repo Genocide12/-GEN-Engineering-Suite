@@ -7,33 +7,33 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use std::cell::RefCell;
 use std::rc::Rc;
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::file_dialogs::{Answer, Request};
-use texturecraft_ui_egui::state::Mode;
-use texturecraft_ui_egui::{TextureCraftApp, menus};
+use gentexture_engine::Session;
+use gentexture_ui_egui::file_dialogs::{Answer, Request};
+use gentexture_ui_egui::state::Mode;
+use gentexture_ui_egui::{GenTextureApp, menus};
 
 use super::temp_dir::TempDir;
 
-fn app_with(session: Session) -> Harness<'static, TextureCraftApp> {
+fn app_with(session: Session) -> Harness<'static, GenTextureApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     h
 }
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    app_with(texturecraft_engine::sample_session(128, 64).unwrap())
+fn app() -> Harness<'static, GenTextureApp> {
+    app_with(gentexture_engine::sample_session(128, 64).unwrap())
 }
 
-fn open_window_menu(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_window_menu(h: &mut Harness<'_, GenTextureApp>) {
     h.get_by_label("Window").click();
     h.run_steps(3);
 }
 
-fn open_sub(h: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn open_sub(h: &mut Harness<'_, GenTextureApp>, name: &str) {
     open_window_menu(h);
     h.get_by_label(name).click();
     h.run_steps(3);
@@ -82,8 +82,8 @@ fn toolbars_lists_only_docks_and_tools() {
 #[test]
 fn switching_the_docks_toolbar_off_hides_the_rail_and_the_tools_toolbar_the_tool_shelf() {
     let mut h = app();
-    let rail = |h: &Harness<'_, TextureCraftApp>| h.query_all_by_label_contains("Display Settings").any(|n| n.rect().min.x > 1500.0);
-    let shelf = |h: &Harness<'_, TextureCraftApp>| h.query_all_by_label_contains("Eraser").any(|n| n.rect().min.x < 60.0);
+    let rail = |h: &Harness<'_, GenTextureApp>| h.query_all_by_label_contains("Display Settings").any(|n| n.rect().min.x > 1500.0);
+    let shelf = |h: &Harness<'_, GenTextureApp>| h.query_all_by_label_contains("Eraser").any(|n| n.rect().min.x < 60.0);
     assert!(rail(&h) && shelf(&h), "both bars are shown at first");
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "ui.toolbar.docks");
@@ -124,8 +124,8 @@ fn save_ui_layout_has_one_entry_per_mode_and_writes_that_modes_layout() {
         assert_eq!(saved["mode"], serde_json::to_value(mode).unwrap(), "{item}");
         assert!(saved.get("inactive_mode_dock").is_none(), "only one mode is saved");
         assert!(saved.get("prefs").is_none(), "preferences are not a layout");
-        let dock = texturecraft_ui_egui::docking::Dock::from_value(saved["dock"].clone());
-        assert_eq!(dock.is_open(texturecraft_ui_egui::docking::Panel::MeshMapBakers), baking);
+        let dock = gentexture_ui_egui::docking::Dock::from_value(saved["dock"].clone());
+        assert_eq!(dock.is_open(gentexture_ui_egui::docking::Panel::MeshMapBakers), baking);
         assert_eq!(h.state().ui.mode, Mode::Painting, "saving does not switch the mode");
     }
 }
@@ -141,7 +141,7 @@ fn the_legacy_layout_save_command_saves_the_active_mode() {
     h.run_steps(3);
     let ctx = h.ctx.clone();
 
-    let reply = texturecraft_ui_egui::control::handle(h.state_mut(), &ctx, "ui.menu.invoke", &serde_json::json!({"id": "ui.layout.save"}));
+    let reply = gentexture_ui_egui::control::handle(h.state_mut(), &ctx, "ui.menu.invoke", &serde_json::json!({"id": "ui.layout.save"}));
     h.run_steps(4);
 
     assert_eq!(reply["ok"], true);
@@ -183,7 +183,7 @@ fn views_are_enabled_per_mode_as_measured() {
         ("ui.view.textureSetList", "Texture Set List"),
         ("ui.view.history", "History"),
     ];
-    let enabled_in = |h: &mut Harness<'_, TextureCraftApp>, mode: Mode| -> Vec<&'static str> {
+    let enabled_in = |h: &mut Harness<'_, GenTextureApp>, mode: Mode| -> Vec<&'static str> {
         h.state_mut().ui.mode = mode;
         views.iter().filter(|(id, _)| menus::enabled(h.state(), id)).map(|(_, name)| *name).collect()
     };

@@ -3,7 +3,7 @@
 
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
-use solidcraft_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Face, Frame, Loop, OrientedEdge, OrientedFace, Shell, Surface};
+use gensolid_kernel::api::record::brep::{Brep, Curve, Curve2, Edge, Face, Frame, Loop, OrientedEdge, OrientedFace, Shell, Surface};
 
 use super::{Bore, Options, Slot, bores, stacks};
 
@@ -721,7 +721,7 @@ fn too_many_nearly_coaxial_holes_refuse() {
 mod parity {
     use cad_geom::det::DetMath;
     use cad_values::Vec3;
-    use solidcraft_math::prelude::*;
+    use gensolid_math::prelude::*;
 
     use super::super::{
         COAXIAL, MAX_CROSSES, NEAR, Wall, join_reached_slots, pair_walls, probe,
@@ -1159,7 +1159,7 @@ mod parity {
     }
 
     /// Prints the counts before and after on a realistic input:
-    /// `cargo test --profile profiling -p solidcraft-feature-holes --lib -- --ignored --nocapture hole_stacks`.
+    /// `cargo test --profile profiling -p gensolid-feature-holes --lib -- --ignored --nocapture hole_stacks`.
     #[test]
     #[ignore = "bench: prints comparison counts"]
     fn bench_hole_stacks_comparison_counts() {

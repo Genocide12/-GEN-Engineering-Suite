@@ -156,7 +156,7 @@ mod memory_storage;
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Window of the Properties tests: tall enough that a whole sheet shows without scrolling
 const PROPERTIES_WINDOW: egui::Vec2 = egui::vec2(1600.0, 1400.0);
@@ -190,7 +190,7 @@ const WHEEL_NOTCH: f32 = 60.0;
 const OUTSIDE_OFFSET: f32 = 400.0;
 
 /// A Properties list that `open` opens (returning its button's rect) leaves the view its wheel, and closes on Escape and on a click outside
-fn assert_list_leaves_the_wheel_and_closes(harness: &mut Harness<'_, TextureCraftApp>, open: impl Fn(&mut Harness<'_, TextureCraftApp>) -> egui::Rect) {
+fn assert_list_leaves_the_wheel_and_closes(harness: &mut Harness<'_, GenTextureApp>, open: impl Fn(&mut Harness<'_, GenTextureApp>) -> egui::Rect) {
     open(harness);
     assert!(egui::Popup::is_any_open(&harness.ctx), "the list opens");
     let distance = harness.state().session.camera.distance;
@@ -222,7 +222,7 @@ const STEP_UNTIL_FRAMES: usize = 4000;
 const STEP_UNTIL_PAUSE: std::time::Duration = std::time::Duration::from_millis(2);
 
 /// Step frames until `done` holds, up to a generous limit
-fn step_until(harness: &mut Harness<'_, TextureCraftApp>, expected_event: &str, done: impl Fn(&TextureCraftApp) -> bool) {
+fn step_until(harness: &mut Harness<'_, GenTextureApp>, expected_event: &str, done: impl Fn(&GenTextureApp) -> bool) {
     for _ in 0..STEP_UNTIL_FRAMES {
         harness.run_steps(1);
         if done(harness.state()) {
@@ -235,7 +235,7 @@ fn step_until(harness: &mut Harness<'_, TextureCraftApp>, expected_event: &str, 
 }
 
 /// Presses and releases the primary button at `at` without moving, as a pointer click does
-fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
+fn click_at(harness: &mut Harness<'_, GenTextureApp>, at: egui::Pos2) {
     harness.hover_at(at);
     for pressed in [true, false] {
         harness.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
@@ -246,13 +246,13 @@ fn click_at(harness: &mut Harness<'_, TextureCraftApp>, at: egui::Pos2) {
 }
 
 /// Clicks the middle of the widget with `role` and `label` through the pointer
-fn click_widget(harness: &mut Harness<'_, TextureCraftApp>, role: egui::Role, label: &str) {
+fn click_widget(harness: &mut Harness<'_, GenTextureApp>, role: egui::Role, label: &str) {
     let at = harness.get_by_role_and_label(role, label).rect().center();
     click_at(harness, at);
 }
 
 /// The close button of a docked panel's tab `title`: in the tab's right half, on its row
-fn panel_close_button(harness: &Harness<'_, TextureCraftApp>, title: egui::Rect) -> egui::Rect {
+fn panel_close_button(harness: &Harness<'_, GenTextureApp>, title: egui::Rect) -> egui::Rect {
     harness
         .get_all_by_role(egui::Role::Button)
         .filter(|button| button.accesskit_node().label().is_some_and(|label| label.starts_with("Close ")))

@@ -1,6 +1,6 @@
 //! Camera and texture-loading activity used to select render resolution.
 
-use texturecraft_engine::geom::OrbitCamera;
+use gentexture_engine::geom::OrbitCamera;
 
 use super::MOTION_SETTLE_S;
 

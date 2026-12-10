@@ -1,89 +1,89 @@
-# FigCraft MCP server
+# GenFig MCP server
 
-FigCraft ships a [Model Context Protocol](https://modelcontextprotocol.io) server so AI agents can
+GenFig ships a [Model Context Protocol](https://modelcontextprotocol.io) server so AI agents can
 design with it: create and edit layers, run any menu command, inspect the result as JSON and look at
 it as a PNG. It speaks newline-delimited JSON-RPC 2.0 over stdio (MCP protocol `2025-06-18`;
 `2025-03-26` and `2024-11-05` clients are accepted too).
 
 ## Set up
 
-Build the CLI with `cargo build --release -p figcraft-cli` (the binary is
-`target/release/figcraft-cli`, `figcraft-cli.exe` on Windows), then register it with your agent tool
+Build the CLI with `cargo build --release -p genfig-cli` (the binary is
+`target/release/genfig-cli`, `genfig-cli.exe` on Windows), then register it with your agent tool
 as a stdio MCP server by its absolute path (the build does not put it on `PATH`). There are two
-setups: the agent works in the open FigCraft window, where you watch it, or in a session of its own
+setups: the agent works in the open GenFig window, where you watch it, or in a session of its own
 without a window.
 
-### In the open FigCraft window
+### In the open GenFig window
 
-1. In FigCraft, open **Preferences › AI agents…** and tick **Let AI agents use this window** (off
+1. In GenFig, open **Preferences › AI agents…** and tick **Let AI agents use this window** (off
    by default; **Allow Agent Control** stays on). With the Craft suite's `AI-MCP` flag on, that
-   page has no such checkbox: turn on the ArtCraft Launcher's *Settings › AI agents* switch for
-   FigCraft instead (see below). FigCraft starts listening at once, no restart: on
+   page has no such checkbox: turn on the GenArt Launcher's *Settings › AI agents* switch for
+   GenFig instead (see below). GenFig starts listening at once, no restart: on
    a free loopback port (or the **Control Port** you set), with a token kept in an owner-only file
    in its settings folder, and it publishes where in `agent-connection.json` there. Unticking it,
    or turning Allow Agent Control off, stops it and removes the file. Only you can tick it: an
    agent's request can't change these settings, over any channel.
-2. Register `figcraft-cli mcp` with both automation roots and no `--headless`. Like every agent
+2. Register `genfig-cli mcp` with both automation roots and no `--headless`. Like every agent
    entry point it refuses to start without them. Every call carries them, and the window runs it
    only while the folders it confines that call to lie inside them, checked with the very folders
-   the call then runs under: the agent folders (Preferences › AI agents…; `Documents/ArtCraft/Agents/FigCraft` unless you picked your
-   own), or the roots FigCraft was started with. Otherwise the call says so and nothing reaches the
+   the call then runs under: the agent folders (Preferences › AI agents…; `Documents/GenArt/Agents/GenFig` unless you picked your
+   own), or the roots GenFig was started with. Otherwise the call says so and nothing reaches the
    window. Giving the agent folder itself as both roots is enough. It picks its route when it
    starts: if agents were still off then, it runs headless in those folders, so restart the MCP
    server, or the agent tool, after turning agents on:
 
 ```sh
-/path/to/target/release/figcraft-cli mcp --automation-read-root /path/to/Documents/ArtCraft/Agents/FigCraft --automation-write-root /path/to/Documents/ArtCraft/Agents/FigCraft
+/path/to/target/release/genfig-cli mcp --automation-read-root /path/to/Documents/GenArt/Agents/GenFig --automation-write-root /path/to/Documents/GenArt/Agents/GenFig
 ```
 
 ```json
-{"mcpServers": {"figcraft": {"command": "/path/to/target/release/figcraft-cli",
-  "args": ["mcp", "--automation-read-root", "/path/to/Documents/ArtCraft/Agents/FigCraft", "--automation-write-root", "/path/to/Documents/ArtCraft/Agents/FigCraft"]}}}
+{"mcpServers": {"genfig": {"command": "/path/to/target/release/genfig-cli",
+  "args": ["mcp", "--automation-read-root", "/path/to/Documents/GenArt/Agents/GenFig", "--automation-write-root", "/path/to/Documents/GenArt/Agents/GenFig"]}}}
 ```
 
 Before every call the CLI reads `agent-connection.json` and signs in with the challenge handshake
 (the window proves it holds the token first, and the token never crosses the wire), so the client's
-configuration holds no port and no token, and FigCraft may start, quit or restart while the client
+configuration holds no port and no token, and GenFig may start, quit or restart while the client
 stays connected. What agents ask the window to read or write is confined to the agent folder,
-`Documents/ArtCraft/Agents/FigCraft` (made when missing), or to the folders set on the AI agents
+`Documents/GenArt/Agents/GenFig` (made when missing), or to the folders set on the AI agents
 page (shown with the `AI-MCP` flag; once set, they apply without it too), unless the app was started
 with automation roots of its own, which apply instead; agents can't change these settings
 (`pref.agents` refuses every request from an agent or the control channel), and the
-`agent_folders` tool tells an agent where it may work. A call that finds FigCraft closed follows
-*When FigCraft is closed* (on the same page with the `AI-MCP` flag; start it by default): `launch`
+`agent_folders` tool tells an agent where it may work. A call that finds GenFig closed follows
+*When GenFig is closed* (on the same page with the `AI-MCP` flag; start it by default): `launch`
 starts it and waits for it, `headless` serves a session without a window instead (in the agent
 folders, or the automation roots given to `mcp`), and `error` answers with an error that asks to
-open FigCraft. `--when-closed launch|headless|error` overrides the saved setting. The channel takes requests of
+open GenFig. `--when-closed launch|headless|error` overrides the saved setting. The channel takes requests of
 up to 1 MiB and answers with up to 8 MiB: put large images in a file in the agent folder and open it
 rather than sending them inline. A Nightly never listens, and neither does a window started with
 `--control` (that channel stays the script's, see below).
 
 This is the same agent link every Craft app has (craft-libs `craft_automation::agents::AgentLink`).
-With the Craft suite's `AI-MCP` flag on, the ArtCraft Launcher's *Settings › AI agents › Let AI agents
+With the Craft suite's `AI-MCP` flag on, the GenArt Launcher's *Settings › AI agents › Let AI agents
 use Craft apps* decides instead of the checkbox, and the page adds the folders agents may open
-from and save to, *When FigCraft is closed*, and *Servers agents can reach* (none by default: each
+from and save to, *When GenFig is closed*, and *Servers agents can reach* (none by default: each
 entry is a `ws://` or `wss://` address with no query or key that agents may join and publish to, as
 `--automation-allow-server` allows below).
 
-The older way still works for now: start FigCraft with `figcraft --control 7979` and register
-`figcraft-cli mcp --attach 7979` (deprecated, see the table below).
+The older way still works for now: start GenFig with `genfig --control 7979` and register
+`genfig-cli mcp --attach 7979` (deprecated, see the table below).
 
 ### Without a window (headless)
 
 ```sh
-/path/to/target/release/figcraft-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
+/path/to/target/release/genfig-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 A generic MCP client configuration:
 
 ```json
-{"mcpServers": {"figcraft": {"command": "/path/to/target/release/figcraft-cli",
+{"mcpServers": {"genfig": {"command": "/path/to/target/release/genfig-cli",
   "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
 The server runs its own engine session with one untitled document, no window. Both roots are
 required and must be existing folders: every file a call reads must lie inside a read root or a
-write root, and every file it writes inside a write root; anything else is refused. FigCraft's own
+write root, and every file it writes inside a write root; anything else is refused. GenFig's own
 folders, which no call names (such as the icons folder), are not confined (see
 [Confining file access](#confining-file-access)). `--headless` keeps every call in that session.
 
@@ -92,19 +92,19 @@ enforced while reading: an oversized or unterminated frame stops at the first ex
 JSON-RPC error `-32600` (`message too large`, null id), and closes the stdio session without reading
 the rest or dispatching later requests. Lines within the limit keep the same JSON-RPC behavior.
 
-The server lives in `crates/mcp` (`figcraft-mcp`) and is started by the CLI:
+The server lives in `crates/mcp` (`genfig-mcp`) and is started by the CLI:
 
 | Command | Backend |
 |---|---|
-| `figcraft-cli mcp` (both roots) | **The open app**: chosen when the server starts. If agents may use FigCraft then (Preferences › AI agents, or the ArtCraft Launcher's switch with the `AI-MCP` flag, see [Set up](#in-the-open-figcraft-window)), each call goes to the open FigCraft window while they still may, which runs it only while its agent folders lie inside the roots (otherwise the call fails and says why, with no fallback to headless); while it is closed, the saved *When FigCraft is closed* setting decides (start it by default), or `--when-closed launch\|headless\|error` instead. Otherwise the server is headless in the roots for its whole run: restart it after turning agents on. |
-| `figcraft-cli mcp --headless` | **Headless**: an in-process engine session with one untitled document. No window; renders with the CPU renderer. |
-| `figcraft-cli mcp --attach <port>` | **Attached** (deprecated, goes in a future release; it prints a line saying so): drives a running FigCraft app through its control channel (`figcraft --control <port>`). The user sees every change live. |
+| `genfig-cli mcp` (both roots) | **The open app**: chosen when the server starts. If agents may use GenFig then (Preferences › AI agents, or the GenArt Launcher's switch with the `AI-MCP` flag, see [Set up](#in-the-open-genfig-window)), each call goes to the open GenFig window while they still may, which runs it only while its agent folders lie inside the roots (otherwise the call fails and says why, with no fallback to headless); while it is closed, the saved *When GenFig is closed* setting decides (start it by default), or `--when-closed launch\|headless\|error` instead. Otherwise the server is headless in the roots for its whole run: restart it after turning agents on. |
+| `genfig-cli mcp --headless` | **Headless**: an in-process engine session with one untitled document. No window; renders with the CPU renderer. |
+| `genfig-cli mcp --attach <port>` | **Attached** (deprecated, goes in a future release; it prints a line saying so): drives a running GenFig app through its control channel (`genfig --control <port>`). The user sees every change live. |
 
 `--attach` (deprecated) also takes `host:port`. The control channel only listens on 127.0.0.1, and every
 connection shows the app's per-launch token first: `--attach` reads it from the token file the app
-wrote for that port (or `FIGCRAFT_CONTROL_TOKEN`; see [control-protocol.md](control-protocol.md)). The app takes up
+wrote for that port (or `GENFIG_CONTROL_TOKEN`; see [control-protocol.md](control-protocol.md)). The app takes up
 to 60 s over each request; `--timeout SECONDS` (1–600) raises that for a client that sends big
-batches: `figcraft-cli mcp --attach 7979 --timeout 300`. Headless has no such limit.
+batches: `genfig-cli mcp --attach 7979 --timeout 300`. Headless has no such limit.
 
 While an attached agent works, the app shows where, as it shows a person in a live session: its
 avatar, in a colour of its own and named as its comments are signed ("Claude (agent)", see
@@ -124,7 +124,7 @@ follows one at a time: following the agent stops following a person in a live se
 or another agent starts working in the file; with no agent at work in the open file
 `agent.follow` is refused.
 
-An attached agent's copies stay inside FigCraft: `edit.copy` and `edit.cut` fill the app's own
+An attached agent's copies stay inside GenFig: `edit.copy` and `edit.cut` fill the app's own
 clipboard, which the agent's `edit.paste` uses, but never the system clipboard, so nothing the
 agent does replaces what the user copied (or reads it: the agent's paste never takes what another
 app put there). The Copy as commands (`edit.copyAsText`, `edit.copyAsCss`, `edit.copyAsSvg`,
@@ -160,12 +160,12 @@ keeping the tab, its view and the selection that still exists. Close and reopen 
 tab with unsaved changes of its own is not reloaded: the app says once for each such save that the
 file changed on disk, and *Revert to saved* loads the agent's version (or *Save as* keeps both). A save still being
 written, or one the app can't read, leaves the tab as it was and is tried again later. Through the
-ArtCraft Launcher, with the window open, the agent edits the window's own document and every change
+GenArt Launcher, with the window open, the agent edits the window's own document and every change
 shows at once, with no save needed.
 
 ### Confining file access
 
-The roots below confine the session `figcraft-cli mcp` runs itself, with no window. On the open
+The roots below confine the session `genfig-cli mcp` runs itself, with no window. On the open
 window's route the window confines each call to its agent folders (or the roots it was started
 with); every call carries the roots and the window runs it only while those folders lie inside
 them, checked with the folders the call then runs under. A server attached with `--attach` runs the commands inside
@@ -173,11 +173,11 @@ the app instead, so the app confines them — from the flags it was started with
 passed to the CLI.
 
 ```sh
-figcraft-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
+genfig-cli mcp --headless --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 ```json
-{"mcpServers": {"figcraft": {"command": "/path/to/figcraft-cli",
+{"mcpServers": {"genfig": {"command": "/path/to/genfig-cli",
   "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
@@ -225,7 +225,7 @@ Each may be given more than once, as `--flag DIR` or `--flag=DIR`:
   refused too. A local volume's `\\?\Volume{…}\` path is let through. A link whose text is a native NT name
   (`\Device\…`, `\??\…`, `\GLOBAL??\…`) is refused as a device path, and so is a name that ends in a period or a space, in a
   path or as a link's target, since Windows trims it where it looks a name up.
-- **The network:** confined calls cannot reach a FigCraft or plugin server, except for
+- **The network:** confined calls cannot reach a GenFig or plugin server, except for
   `collab.join`, `collab.publish` and `collab.share` to a server explicitly allowed with
   `--automation-allow-server` (below), and `collab.reconnect` of a session on such a server. Hosting a file (`collab.host`, `collab.share {via: "local"}`), team
   libraries on a server (`library.check` refuses, and `library.updates` / `library.list` report the
@@ -237,49 +237,49 @@ Each may be given more than once, as `--flag DIR` or `--flag=DIR`:
   reading and writing inside it reaches that file server, and saving there sends the document to
   it. Give only roots you would let the agent's files go to.
 - **Joining and publishing on one approved server:** add one or more
-  `--automation-allow-server wss://figcraft.example.com/` flags. Each URL must be a `ws://` or
+  `--automation-allow-server wss://genfig.example.com/` flags. Each URL must be a `ws://` or
   `wss://` server address with no query or key. A join link, or the server address of
   `collab.publish {server}` and `collab.share {via: "online", server?}`, is accepted only when its
   parsed scheme, host and port match an allowed server and its path is within that server's path
   prefix. These are the only newly permitted network operations. A server that takes files only
-  with its key gets it in the publish address (`wss://figcraft.example.com/?key=…`) or in `key`,
+  with its key gets it in the publish address (`wss://genfig.example.com/?key=…`) or in `key`,
   never in the allowlist. Hosting on this computer or the local network, team libraries and plugin
   directories remain blocked. Without this flag the network remains blocked, as before.
 
   A confined session publishes the document it has open, which it can only have opened from inside
-  its read roots: `open_file`, then `collab.publish {server: "wss://figcraft.example.com/?key=…"}`,
+  its read roots: `open_file`, then `collab.publish {server: "wss://genfig.example.com/?key=…"}`,
   and `collab.peers` has the new file's edit and view links once the upload is done.
 
   It also lets an agent join a file that was published once from the desktop app, or on the
-  server's machine with `figcraft-server files add design.figcraft` ([server.md](server.md)). Give headless MCP
+  server's machine with `genfig-server files add design.genfig` ([server.md](server.md)). Give headless MCP
   the file's **edit link**, then call `collab.join` with it. The server-hosted document is the shared
   source of truth: the agent's edits sync to the server and other clients in the live session, and
   the server keeps confirmed edits after everyone disconnects. A later headless MCP process can
   join again with the same link. The desktop app does not need to stay open on the publishing
-  machine. A local `.figcraft` file is not automatically kept in sync; use `file.saveAs` to save a
+  machine. A local `.genfig` file is not automatically kept in sync; use `file.saveAs` to save a
   separate local snapshot inside a write root when needed.
 
   For example:
 
   ```sh
-  figcraft-cli mcp --headless --automation-read-root /work/designs --automation-write-root /work/designs \
-    --automation-allow-server wss://figcraft.example.com/
+  genfig-cli mcp --headless --automation-read-root /work/designs --automation-write-root /work/designs \
+    --automation-allow-server wss://genfig.example.com/
   ```
 
   The edit link is a file-specific secret; give it only to the agent and clients you trust. Use an
   edit link, not a view link, when the agent must change the file.
 
   The desktop app takes the same flag, for one window an agent drives through `--control` and a
-  person also publishes from or joins live sessions in: `figcraft --control 7979
+  person also publishes from or joins live sessions in: `genfig --control 7979
   --automation-read-root DIR --automation-write-root DIR --automation-allow-server
-  wss://figcraft.example.com/` lets the window, its control channel and `figcraft-cli mcp --attach`
+  wss://genfig.example.com/` lets the window, its control channel and `genfig-cli mcp --attach`
   reach that server, with the same matching rules. The app refuses to start when an allowed server
   isn't a `ws://` or `wss://` address without a query, or when it is given without a root.
 - Not confined: the app's own folders, which no tool names (preferences, Data Recovery copies,
   plugins installed from a plugin directory, the system fonts, and the icons folder: `icons.search`
   lists its icon names and `icons.insert` reads an icon's SVG from it, also in a headless session).
 - `--attach` with either flag is a usage error: the app runs the commands, so only the app can
-  confine them. Start it with the same flags, `figcraft --control 7979 --automation-read-root DIR
+  confine them. Start it with the same flags, `genfig --control 7979 --automation-read-root DIR
   --automation-write-root DIR` (see [Control protocol](control-protocol.md#confining-file-access)),
   then attach as usual. The attached `screenshot` gets its PNGs from the app as data, so no
   temporary file is written anywhere.
@@ -289,31 +289,31 @@ Each may be given more than once, as `--flag DIR` or `--flag=DIR`:
 
 ### Fonts
 
-The headless server lays text out with the same fonts as the app: the fonts built into FigCraft
+The headless server lays text out with the same fonts as the app: the fonts built into GenFig
 plus the installed system fonts, indexed once, the first time text is laid out (a session that
 never touches text never pays for it). So text sizes, auto layout and exports match what users see
 in the app. For renders that come out the same on every machine (CI), add `--no-system-fonts`
-(`figcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
---no-system-fonts`) or set `FIGCRAFT_NO_SYSTEM_FONTS=1`: text then uses only the
+(`genfig-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
+--no-system-fonts`) or set `GENFIG_NO_SYSTEM_FONTS=1`: text then uses only the
 built-in fonts. Attached, the app's own fonts apply. The browser build has no system fonts.
 
 ## Configure a client
 
-Build the CLI first (`cargo build --release -p figcraft-cli`) and use the absolute path to
-`target/release/figcraft-cli`.
+Build the CLI first (`cargo build --release -p genfig-cli`) and use the absolute path to
+`target/release/genfig-cli`.
 
-The Linux AppImage bundles the CLI: `FigCraft.AppImage cli <args>` runs `figcraft-cli <args>`, so
-`/path/to/FigCraft.AppImage cli mcp` works wherever `/path/to/figcraft-cli mcp` appears below.
+The Linux AppImage bundles the CLI: `GenFig.AppImage cli <args>` runs `genfig-cli <args>`, so
+`/path/to/GenFig.AppImage cli mcp` works wherever `/path/to/genfig-cli mcp` appears below.
 
 ### Claude Code
 
 ```sh
-# the open FigCraft window (turn on agents in Preferences › AI agents… first)
-claude mcp add figcraft-window -- /path/to/figcraft-cli mcp --automation-read-root AGENT_FOLDER --automation-write-root AGENT_FOLDER
+# the open GenFig window (turn on agents in Preferences › AI agents… first)
+claude mcp add genfig-window -- /path/to/genfig-cli mcp --automation-read-root AGENT_FOLDER --automation-write-root AGENT_FOLDER
 # headless, confined to two folders
-claude mcp add figcraft -- /path/to/figcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
-# drive the running app (start it with: figcraft --control 7979); deprecated
-claude mcp add figcraft-app -- /path/to/figcraft-cli mcp --attach 7979
+claude mcp add genfig -- /path/to/genfig-cli mcp --headless --automation-read-root DIR --automation-write-root DIR
+# drive the running app (start it with: genfig --control 7979); deprecated
+claude mcp add genfig-app -- /path/to/genfig-cli mcp --attach 7979
 ```
 
 Or in a project's `.mcp.json`:
@@ -321,7 +321,7 @@ Or in a project's `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "figcraft": { "command": "/path/to/figcraft-cli", "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"] }
+    "genfig": { "command": "/path/to/genfig-cli", "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"] }
   }
 }
 ```
@@ -333,24 +333,24 @@ Or in a project's `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "figcraft": { "command": "/path/to/figcraft-cli", "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"] },
-    "figcraft-app": { "command": "/path/to/figcraft-cli", "args": ["mcp", "--attach", "7979"] }
+    "genfig": { "command": "/path/to/genfig-cli", "args": ["mcp", "--headless", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"] },
+    "genfig-app": { "command": "/path/to/genfig-cli", "args": ["mcp", "--attach", "7979"] }
   }
 }
 ```
 
-On Windows, write the paths with doubled backslashes (`"C:\\Users\\me\\FigCraft\\figcraft-cli.exe"`)
+On Windows, write the paths with doubled backslashes (`"C:\\Users\\me\\GenFig\\genfig-cli.exe"`)
 or forward slashes. A configuration that passes only `["mcp"]` stops at start (Claude Desktop says
 it failed to connect, and its log for the server reads `mcp requires both --automation-read-root
-and --automation-write-root`). Add both roots: around FigCraft's agent folder for the open window
-([Set up](#in-the-open-figcraft-window)), or with `--headless` for a session without a window
-whatever FigCraft's settings say, as above.
+and --automation-write-root`). Add both roots: around GenFig's agent folder for the open window
+([Set up](#in-the-open-genfig-window)), or with `--headless` for a session without a window
+whatever GenFig's settings say, as above.
 
 ## Conventions agents must know
 
 - Coordinates are **page units** (1 unit = 1 px at 100% zoom), x right, **y down**.
 - A layer id is its number (`12`), the `0:12` form, or the layer's link as Copy link to selection
-  (Cmd/Ctrl+L, also in the layer's right-click menu under Copy as) copies it: `figcraft://node/12`.
+  (Cmd/Ctrl+L, also in the layer's right-click menu under Copy as) copies it: `genfig://node/12`.
   A user can paste that link into a prompt and it works as any tool's `id`/`ids`, and as the
   layer's resource (#2295). It names the layer in the file in front (or the `document` given).
 - `create_node` and `set_properties` take `x`/`y` **relative to the parent frame** (the page when
@@ -449,7 +449,7 @@ whatever FigCraft's settings say, as above.
   else on the selection. New layers become the selection.
 - Colours are `"#RRGGBB"` or `"#RRGGBBAA"`. Inside fills and strokes, `color` may also be a hex
   string and gradients can be written `{"type": "linearGradient", "stops": ["#7048E8", "#1098AD"]}`;
-  the engine reads them as its paint JSON, so `run_command`, `figcraft-cli run` and the control
+  the engine reads them as its paint JSON, so `run_command`, `genfig-cli run` and the control
   channel take them too. Effects passed through the MCP tools may use hex `color` strings as well.
 - **Blend modes**: `blend` on a layer (`node.set`) or a paint (`fill.set` / `stroke.set`) is a
   menu label or CSS keyword (`"Normal"`, `"pass through"`, `"multiply"`, `"plusDarker"`, ...;
@@ -473,7 +473,7 @@ whatever FigCraft's settings say, as above.
   `sRGB` / `gAMA` / `cHRM` chunks, else sRGB (also for CMYK or damaged profiles); `image.place` reports
   the profile's name as `imageProfile` (`null`: none usable, taken as sRGB). PNG exports are tagged (`sRGB` chunk, or a Display P3 ICC profile plus
   `cICP`), JPG embeds the ICC profile for sRGB and for Display P3, WebP embeds it for Display P3 only (sRGB WebP is untagged), and SVG and RGB PDF export Display P3 files
-  converted to sRGB (out-of-gamut colours clip). PDF with `cmyk` converts them to sRGB the same way and then to DeviceCMYK (with `outputIntent`, tagged by FigCraft's CMYK profile of that conversion). The app's canvas shows sRGB (P3 colours outside sRGB clip on screen):
+  converted to sRGB (out-of-gamut colours clip). PDF with `cmyk` converts them to sRGB the same way and then to DeviceCMYK (with `outputIntent`, tagged by GenFig's CMYK profile of that conversion). The app's canvas shows sRGB (P3 colours outside sRGB clip on screen):
   `view.proofSrgb {on?}` (View ▸ Soft-proof sRGB) stripes those pixels so `screenshot {window:
   true}` shows where they are (after the next canvas render), and the colour picker says Outside
   sRGB for such a colour.
@@ -502,10 +502,10 @@ whatever FigCraft's settings say, as above.
   blend along an edge) go to the nearest one kept. `detail` traces more pixels, keeps smaller
   specks and holds outlines closer to them. The layer is replaced, or hidden under the result with
   `keepOriginal`; one undo step. Returns `{ids}` (the groups), which become the selection.
-  `image.editInPhotoCraft {ids? (one layer), index?, path?}` (Edit in PhotoCraft) writes the
+  `image.editInGenPhoto {ids? (one layer), index?, path?}` (Edit in GenPhoto) writes the
   layer's top image fill (or fill `index`) as its original file to `path` (default a new file in
-  a `FigCraft image edits` folder only this user can reach: the temporary folder, or on Linux and the BSDs the runtime folder (`XDG_RUNTIME_DIR`) or `~/.cache`, which the write root must allow) and links the file to that fill;
-  it returns `{path, image, format}`. Linking the same fill again reopens its file. The desktop app opens the file in PhotoCraft; over MCP the
+  a `GenFig image edits` folder only this user can reach: the temporary folder, or on Linux and the BSDs the runtime folder (`XDG_RUNTIME_DIR`) or `~/.cache`, which the write root must allow) and links the file to that fill;
+  it returns `{path, image, format}`. Linking the same fill again reopens its file. The desktop app opens the file in GenPhoto; over MCP the
   agent edits the file itself. `image.syncEdits` then puts every linked file saved since into its
   fill, one undo step, keeping the fill's mode, crop and adjustments, and returns
   `{updated: [{id, path}], errors}`. A missing file keeps its link until it is saved again; a
@@ -576,11 +576,11 @@ whatever FigCraft's settings say, as above.
   `textPosition` (`none`, `superscript`, `subscript`) is one as well, so `text.style` with
   `start`/`end` raises or lowers only those chars; it wins over the layer's `sups` / `subs`
   features, which move onto the chars the first time a position is set.
-- **Icon libraries** (desktop): `icons.libraries` lists the openly licensed icon sets FigCraft
+- **Icon libraries** (desktop): `icons.libraries` lists the openly licensed icon sets GenFig
   can download (Phosphor Icons and Bootstrap Icons, both MIT), whether each is downloaded, and
   whether downloading them is allowed (`{allowed, libraries: [{id, name, licence, variants,
   installed, state?}]}`). `icons.download {library}` downloads one in the background: a pinned npm
-  archive, checked against its size and sha256, unpacked into FigCraft's icons folder. Like
+  archive, checked against its size and sha256, unpacked into GenFig's icons folder. Like
   `font.download`, it works only after the user allowed it with Download in the Icons tab, which
   no command can do. Call it again or call `icons.libraries` for progress. `icons.search {query?,
   library?, variant?, limit?}` finds icons by name (`{icons: [{library, variant, name}], total}`),
@@ -715,7 +715,7 @@ a later step can use `{"$step": 0, "field": "ids/0"}` to target the first match.
 
 | Tool | What it does |
 |---|---|
-| `list_commands {filter?, brief?}` | Every command: id, label, menu, shortcut, undoable, params doc. `brief: true` leaves the params docs out (a fraction of the size, for scanning all commands) and matches `filter` against the id, label and menu only; one command's params come from `figcraft://command/{id}` (#2534). |
+| `list_commands {filter?, brief?}` | Every command: id, label, menu, shortcut, undoable, params doc. `brief: true` leaves the params docs out (a fraction of the size, for scanning all commands) and matches `filter` against the id, label and menu only; one command's params come from `genfig://command/{id}` (#2534). |
 | `run_command {command, params}` | Run any command (e.g. `align.left`, `layout.add`, `component.create`, `instance.place` (drop an instance at a page point into the frame or auto layout slot under it), `component.exposeInstance` / `instance.exposed` (nested instance properties on instances), `component.makeSlot` / `instance.slotInsert` / `instance.resetSlot` (slots, below), `inspect.code` (CSS, HTML + CSS for a whole frame, React, Leptos, Vue, SwiftUI, Jetpack Compose, Android layout XML (`android`), ArkUI or Flutter for a layer; components take their properties as parameters and instances are calls, see Developer Mode below), `inspect.properties` (layout, auto layout, typography, fills, strokes and effects with their style and variable names; `colorFormat`: hex, rgb, css, hsl or hsb), `inspect.assets` (layers under the selection with export settings, icons and images, each with its `kind`), `inspect.code` takes `unit: rem` and `rootFontSize` for CSS, HTML, React, Leptos and Vue, `style.create`, `variable.bind`, `variable.update` (rename, describe, scope), `variable.set` with `{alias}` or a colour calculation (`{alpha}`, `{mix}`), `variable.renameMode` / `variable.removeMode`, `variable.deleteCollection`, `proto.interaction.add`, `codeConnect.set` (components linked to real code, see Developer Mode below)). |
 | `batch {commands: [{command, params}], label?}` | Several commands as one undo step (`command.batch`), which keeps one copy of the document however many steps there are (an `edit.undo` step undoes the batch's edits so far together); all-or-nothing for open documents and their document state. Failed inner commands are removed from the journal; preferences, clipboard, tool state and UI requests are not rolled back. A step can use what an earlier step returned: name it with `"as": "card"` and `{"$ref": "card"}` anywhere in a later step's params becomes the `id` in its result (`{"$step": n}` does the same by zero-based position); `"field"` takes another key or a slash path such as `ids/0` (see Step references below). |
 | `create_node {type, x, y, width, height, parent, index, name, text, path, props, fields?, outline?}` | Create a frame, rectangle, ellipse, polygon, star, line, arrow, text, vector, section, component or slice; returns `{id, node}`. `warnings` reports a fontFamily that isn't installed (with where to get it) or a fontStyle that draws in another face. `fields` / `outline` shrink `node` as they do for `get_node`; a bad option is an error and creates nothing. |
@@ -729,18 +729,18 @@ a later step can use `{"$step": 0, "field": "ids/0"}` to target the first match.
 | `export_assets {ids?, dir?, dryRun?}` | Write the selection's images and vectors into `dir` as files named by their content: see [Asset handoff](#asset-handoff). |
 | `compare_design {image, id?, density?, tolerance?}` | Compare a capture of the built page with a frame, on this computer: see [Visual verification](#visual-verification). |
 | `component_mappings {ids?, unmapped?, root?}` | Which code component each design component is: `import`, `name`, `source` (and `sourceFound` under `root`, default the server's folder), a ready `snippet`, `properties` with variants, and `values` that need translating. |
-| `sync_mappings {direction, path?}` | Apply a code repository's `figcraft.connect.json` to the open design (`import`) or write the design's mappings to it (`export`); `path` defaults to that file in the server's folder. |
+| `sync_mappings {direction, path?}` | Apply a code repository's `genfig.connect.json` to the open design (`import`) or write the design's mappings to it (`export`); `path` defaults to that file in the server's folder. |
 | `select {ids}` | Replace the selection (`[]` deselects). |
 | `export {ids, format, scale \| size, path?, bleed?, cropMarks?, bleedMarks?, cmyk?, contentsOnly?, includeBoundingBox?, svgOutlineText?, svgIdAttribute?, svgSimplifyStroke?, vdCompat?, colorProfile?, quality?}` | png, jpg, svg, webp, pdf, xml (an Android Vector Drawable: `svgIdAttribute` writes `android:name`, `vdCompat` is `bestEffort` (default: approximated with a warning), `exact` (left out with a warning) or `ignore` (no warnings: overlapping layer opacity dropped, even-odd fills kept as `fillType="evenOdd"`, diamond gradients left out), and the result lists `warnings` for what was changed or left out), or `fig`: the whole file as `.fig`, experimental (see Exporting `.fig` files below); `size` is `2x`, `512w` or `512h`; `quality` is the JPG quality, 1 to 100 (default 90). The image covers what the layers paint (shadows towards their offset, strokes, unclipped children, a mask group's mask; hidden layers take no room; a slice is its area with everything under it, or only the frame or group it sits in while `contentsOnly` is on); `contentsOnly: false` also draws every other layer showing in that area, `includeBoundingBox` exports the layers' own boxes; SVG: `svgOutlineText: false` keeps `<text>`, `svgIdAttribute` writes unique ids from layer names, `svgSimplifyStroke: false` writes every stroke as an outline; png, jpg and webp: `colorProfile` is `sameAsFile` (default: the document's profile), `srgb` or `displayP3`, the pixels converted (out-of-gamut colors clip) and the file tagged for it (PNG: `sRGB` chunk, or ICC and `cICP` for Display P3; JPG: ICC profile; WebP: ICC profile for Display P3, none for sRGB) (SVG, XML and RGB PDF output are always sRGB; PDF with `cmyk` is DeviceCMYK). The same options go in export settings (`export.add` / `export.update`). PDF: frames one page each (sized in points), anything else together on one page; print options: `bleed` (points or a length like `"3mm"`, `"0.125in"`), crop and bleed marks, CMYK colour and `outputIntent` (see Exports below), also taken by `file.export`, `file.exportLayers`, `file.exportFramesPdf` and stored per export setting by `export.add` / `export.update`; `run_command` `file.exportFramesPdf {page?, path?}` writes every top-level frame of a page. Without `path`, images come back as MCP image content, SVG as text, XML as text followed by `{format, bytes, warnings}`. Layers' own export settings: `run_command` with `export.add` / `export.update {index, size?, suffix?, format?}` / `export.remove` and `file.exportLayers {ids?, dir?, assets?}` (every layer once per setting, named `<layer><suffix>.<format>`, a slash in a layer name making a folder; `assets: true` exports the Inspect tab's assets instead: icons as SVG, images as PNG; `layout: "flutter" | "ios" | "android"` exports the layers as PNGs in that app project's folders instead: `2.0x/` and `3.0x/` folders, an `.imageset` with `@2x`, `@3x` and `Contents.json`, or `drawable-mdpi` … `drawable-xxxhdpi`, names in lower snake case). |
 | `screenshot {ids?, scale?, maxSize?, window?}` | PNG of the page (with background) or of layers, scaled to fit `maxSize` (default 1600). `window: true` captures the app window in front when attached, a window id (see Windows below) that window. |
-| `open_file {path, variables?, reload?}` / `save_file {path?}` | Open `.figcraft`, `.json` (FigCraft JSON or REST API file JSON with its variables, see below), `.fig` or FigJam `.jam` (best effort, see below), `.sketch` (Sketch 48 and newer, best effort), `.xd` (Adobe XD, best effort, with `warnings`), `.svg` (see Importing SVG below) or an image; save as `.figcraft`. `open_file` returns `opened` (for a file opened anew, a `summary` of `name`, `pages`, `layers` and `images`, and `warnings` or `repairs`; a file that was already open gives its `index`, with `stale: true` when the file changed on disk since that tab read or saved it; `reload: true` reads it again into the tab, refused while the tab has unsaved changes) and the document's `document` outline. `save_file` refuses to write over the open file when it changed on disk since the tab read or saved it (another session or app wrote to it), with or without `path`: a `path` naming the open file, or another spelling of it, gets the same check as a save without one. Through `run_command`, `file.revert` loads those changes (dropping the tab's unsaved edits) and `file.save {overwrite: true}` replaces them. |
+| `open_file {path, variables?, reload?}` / `save_file {path?}` | Open `.genfig`, `.json` (GenFig JSON or REST API file JSON with its variables, see below), `.fig` or FigJam `.jam` (best effort, see below), `.sketch` (Sketch 48 and newer, best effort), `.xd` (Adobe XD, best effort, with `warnings`), `.svg` (see Importing SVG below) or an image; save as `.genfig`. `open_file` returns `opened` (for a file opened anew, a `summary` of `name`, `pages`, `layers` and `images`, and `warnings` or `repairs`; a file that was already open gives its `index`, with `stale: true` when the file changed on disk since that tab read or saved it; `reload: true` reads it again into the tab, refused while the tab has unsaved changes) and the document's `document` outline. `save_file` refuses to write over the open file when it changed on disk since the tab read or saved it (another session or app wrote to it), with or without `path`: a `path` naming the open file, or another spelling of it, gets the same check as a save without one. Through `run_command`, `file.revert` loads those changes (dropping the tab's unsaved edits) and `file.save {overwrite: true}` replaces them. |
 | `undo` / `redo` | Step through history. |
 | `pointer {kind, x, y, to?, steps?, tool?, shift, alt, cmd, space, pressure?, pressureTo?}` | Mouse gestures in page coordinates with the current tool: `click`, `double`, `drag`, `down`, `move`, `up`, `hover`. A dragged layer drops into the frame or auto layout slot under the pointer, except one inside a group, a boolean group or an instance (outside its slots), which only moves; with `space` (Space held) a dragged layer keeps its parent and only moves. `pressure` (0–1) is pen pressure; a drag goes from `pressure` to `pressureTo` (see Brushes and pen pressure). |
 | `key {key, shift, alt, cmd}` | A shortcut or key as if typed on the canvas (every default shortcut, tool keys, Escape, Delete, arrows, number keys for opacity, arrows that pan the view when nothing is selected; while editing text, the text shortcuts and then text editing keys). Keys are names like `A`, `0`, `Enter`, `ArrowLeft`, `=`, `/`, or egui's (`Plus`, `Questionmark`); `cmd` is Cmd on macOS and Ctrl elsewhere. |
 | `type_text {text, id?}` | Type into the text being edited, or replace the contents of text layer `id`. |
 | `inspect_ui {}` | Tool, view and status (and panels, timings and the app's `windows` when attached). |
 | `wait_for_changes {after?, timeoutMs?, topics?, limit?}` | Wait for new comment events in the attached app; returns pending events at once, else waits up to `timeoutMs` (default 20 s, max 25 s). Pass the returned `cursor` back to keep watching. Headless returns immediately. |
-| `agent_folders {}` | Where FigCraft opens and saves files for agents: `{read_folder, write_folder, confined, roots}`, the folders this session's file access is confined to (the window's answer while it is open, otherwise the headless session's); `null` for a direction it may not use, `confined: false` (and `roots: null`) for a window attached with `--attach` that has no roots. `roots` is `{read, write, allowedServers}`: every folder that may be read and written, as confinement applies them now. |
+| `agent_folders {}` | Where GenFig opens and saves files for agents: `{read_folder, write_folder, confined, roots}`, the folders this session's file access is confined to (the window's answer while it is open, otherwise the headless session's); `null` for a direction it may not use, `confined: false` (and `roots: null`) for a window attached with `--attach` that has no roots. `roots` is `{read, write, allowedServers}`: every folder that may be read and written, as confinement applies them now. |
 
 ### Design context
 
@@ -804,7 +804,7 @@ under `fonts`. Their licences are for the project to check.
 `compare_design` (the command `inspect.compare {id?, path | data}`) checks a built page against the
 frame it was built from (a frame, a component or an instance; any other layer, given or selected, is
 refused, since its result would look like a real answer), one at a time, on this computer, with a
-capture the agent's own browser tools made. FigCraft doesn't drive a browser, and no image leaves the
+capture the agent's own browser tools made. GenFig doesn't drive a browser, and no image leaves the
 computer through it.
 
 1. Read the frame's size from `design_context` (or `get_node`): its width and height are the
@@ -1171,7 +1171,7 @@ design file they refuse.
   tracks: [{id, name}]}`: the loop this computer plays while a board's timer runs, kept with your
   preferences rather than in the file (omit everything to read it). `volume` is 0–1 (a number over
   1 or a `%` string is a percentage); muted, or at volume 0, nothing plays. The loops are made by
-  FigCraft from a few notes each. Each client plays its own music as the shared timer runs: it
+  GenFig from a few notes each. Each client plays its own music as the shared timer runs: it
   starts with the timer, stops on pause, stop or 0:00, and goes on through a minute more; nothing
   about it goes over the network. The desktop app plays it on the default sound output (PulseAudio
   or PipeWire on Linux and the BSDs), and the browser through Web Audio once the page has had a
@@ -1217,8 +1217,8 @@ as its content. Its layers are built from the source and follow every change to 
   ```` ``` ```` and `~~~` fences are code blocks highlighted by their language (`js`, `py`, `rust`…).
 - In a line, `**strong**`, `*emphasis*`, `` `code` `` and `[links](https://…)` are styled.
   Quotes, tables and rules are shown as written.
-- A link can point into the file: `[Button](figcraft://node/12)` names a layer or a component by its
-  id (the link Copy link to selection gives), `[Spacing](figcraft://variable/VariableID:3)` names a
+- A link can point into the file: `[Button](genfig://node/12)` names a layer or a component by its
+  id (the link Copy link to selection gives), `[Spacing](genfig://variable/VariableID:3)` names a
   variable of this file by its id. Ids match exactly. A click on such a link on the canvas selects the
   layer on its page and zooms to it, or opens the variable in the Variables window; a web or mail link
   opens in the browser. A link whose layer or variable was deleted is drawn struck through in red and
@@ -1241,7 +1241,7 @@ Commands:
   changes nothing.
 
 Documents are where a team writes the rules for its design (voice, spacing, which component to use
-when), so agents read them whole: the `design_documents` tool, and a `figcraft://markdown/{id}`
+when), so agents read them whole: the `design_documents` tool, and a `genfig://markdown/{id}`
 resource per document in `resources/list`. The in-app agent is sent them with every conversation
 ([harness](harness.md)).
 
@@ -1264,7 +1264,7 @@ frame around flows that way (a list of rows: Down moves an item into the row bel
 
 ### Keyboard shortcuts
 
-The default shortcuts live in one table (`figcraft_engine::keymap`), grouped like the public shortcut
+The default shortcuts live in one table (`genfig_engine::keymap`), grouped like the public shortcut
 reference (Essential, Tools, View, Zoom, Text, Shape, Selection, Edit, Transform, Arrange,
 Components, Prototype) with the macOS keys and, where they differ, the Windows/Linux keys (for
 example Use as mask is ⌃⌘M on macOS and Ctrl+Alt+M elsewhere; Bring to front ⌥⌘] and
@@ -1389,7 +1389,7 @@ on; `key` resolves keys the way the canvas does. Commands behind keys:
   new keys at once. `pref.shortcutsReset {}` puts every command's defaults back (`{reset}`: how many
   had their own).
 - `pref.shortcutsExport {path?}`: the keys the user chose as a shortcuts file (#3182):
-  `{format: "figcraft.shortcuts", version: 1, shortcuts: {<command id>: [keys]}}`, keys in
+  `{format: "genfig.shortcuts", version: 1, shortcuts: {<command id>: [keys]}}`, keys in
   `pref.shortcut`'s notation, `[]` for a command whose keys were taken away. Returns
   `{text, shortcuts}` (how many commands), or `{path, shortcuts}` when written to `path`.
 - `pref.shortcutsImport {path | shortcuts}`: a shortcuts file (read from `path`, or the file itself
@@ -1574,7 +1574,7 @@ names; modes chosen on layers inside the screen still win); `{type: "conditional
 and `{type: "videoTime", secs}` fire on a layer with a video fill as its video comes round (each
 time round when it loops). `proto.videoPlayback {ids?, index?, autoplay?, loop?, mute?}` sets a video
 fill's playback (all on by default) and answers `{autoplay, loop, mute, sound: false, note}`:
-FigCraft plays videos without sound, so mute is state only. Without `index` it sets every video
+GenFig plays videos without sound, so mute is state only. Without `index` it sets every video
 fill of the layers and reads the first; `index`, the fill's place among the layer's fills as the
 `fill.*` commands count it, sets or reads only that fill and is refused when it isn't a video fill.
 The presenter's `ui.inspect` lists the video fills on screen under `videos` (`id`, `fill`, `time`,
@@ -1626,7 +1626,7 @@ past the frame's own edges scrolls only as its `overflow` allows (else it's clip
 layers stay on screen (pinned to the edges their constraints name). With `responsive: true` (saved
 in the file) the presented frame is instead resized to the device's screen, or without a device to
 the presenter's window at 100%, and its constraints and auto layout respond as when it is resized
-in the editor (an axis it hugs keeps hugging its content); the file's frames don't change. `proto.present {start?, link?, window?}` plays the prototype full-window (`link`: a prototype link, `figcraft://present/<frame id>`, as `proto.link {start?}` gives it and Cmd/Ctrl+L in the presenter, or over the preview pane or in its own window, copies it for the frame on screen; `window: true`, or Options ▸ Open in new window in a presentation tab, plays it in an OS window of its own beside the editor, which stays usable: the window keeps the presenter's bar, navigation, device and input, follows edits to its file and `proto.presentOptions`, saves a device or size picked in it to its own file whichever file is in front, and comments on its own file with a thread and draft of its own, apart from the editor's; controller buttons go to whichever window has the focus; closing it, Close, Escape or closing its file ends the presentation; `ui.inspect` reports its player as `presentWindow`; the browser build presents in a tab instead and says so) and `proto.preview
+in the editor (an axis it hugs keeps hugging its content); the file's frames don't change. `proto.present {start?, link?, window?}` plays the prototype full-window (`link`: a prototype link, `genfig://present/<frame id>`, as `proto.link {start?}` gives it and Cmd/Ctrl+L in the presenter, or over the preview pane or in its own window, copies it for the frame on screen; `window: true`, or Options ▸ Open in new window in a presentation tab, plays it in an OS window of its own beside the editor, which stays usable: the window keeps the presenter's bar, navigation, device and input, follows edits to its file and `proto.presentOptions`, saves a device or size picked in it to its own file whichever file is in front, and comments on its own file with a thread and draft of its own, apart from the editor's; controller buttons go to whichever window has the focus; closing it, Close, Escape or closing its file ends the presentation; `ui.inspect` reports its player as `presentWindow`; the browser build presents in a tab instead and says so) and `proto.preview
 {start?, window?}` in a resizable pane over the canvas that follows edits live (`window: true`, or
 the pane's pop-out button, shows it in an OS window of its own that can go on another screen;
 closing that window puts it back over the canvas; the browser build keeps it in the page); `proto.closePreview` closes
@@ -1652,8 +1652,8 @@ flow with its description.
 
 ### Local libraries
 
-A `.figcraft` file can be published as a library and used from other files (library files here;
-libraries kept on a `figcraft-server` for a team: [Team libraries](#team-libraries); the browser
+A `.genfig` file can be published as a library and used from other files (library files here;
+libraries kept on a `genfig-server` for a team: [Team libraries](#team-libraries); the browser
 build has no file system, so there the commands that read library files return an error).
 
 - **Publish** (in the library file): `library.publish {description?, include?, exclude?}` publishes
@@ -1720,7 +1720,7 @@ name and sets them this way);
 
 ### Team libraries
 
-A file kept on a `figcraft-server` ([`server.md`](server.md#team-libraries)) can hold a library that
+A file kept on a `genfig-server` ([`server.md`](server.md#team-libraries)) can hold a library that
 other files use through one of its share links. Each call waits for the server (a few seconds at
 most when it can't be reached).
 
@@ -1732,7 +1732,7 @@ most when it can't be reached).
   kept there as a new file first and the result has its `file`, `edit` and `view` links. A view
   link is refused. The document itself doesn't change (nothing to undo).
 - `library.add {path: <share link>}` enables it (a view link is enough; the file's team-list link,
-  `figcraft://join?…&file=…&team=1`, works too: the server is asked for the file's link each time,
+  `genfig://join?…&file=…&team=1`, works too: the server is asked for the file's link each time,
   so the document keeps no token, #2434); then `library.place`,
   `library.applyStyle`, `library.bindVariable`… work as for library files. `library.list` and
   `library.updates` ask the server for a newer version first (`"server": true` in the listing);
@@ -1767,7 +1767,7 @@ most when it can't be reached).
   skipped: [{id, name, error}] (libraries that couldn't be read)}`; `unlinked` counts the frames
   still waiting once the libraries it ran on are done, so with one library named it includes frames
   another enabled library has. Refused while no library is enabled. A build pipeline does it in one step:
-  `figcraft-cli run relink.json --in screen.json --out screen.figcraft`, the script holding a
+  `genfig-cli run relink.json --in screen.json --out screen.genfig`, the script holding a
   `library.add {path}` step and a `library.relink` step.
 
 ### Overrides and variants
@@ -1867,7 +1867,7 @@ updates the group's result on every pointer move, one undo step per gesture; a d
 stays in its group. Clicks and `select.layersAt` hit a boolean group where its result is (a click in
 a subtracted hole reaches what's behind it); while the group or one of its operands is selected, its
 operands are hit instead, so each can be picked. `bool.flatten` bakes the result. Only the operands from the edited one up are
-recombined during a drag (`figcraft_render::boolean`; timed by `cargo xtask bench`).
+recombined during a drag (`genfig_render::boolean`; timed by `cargo xtask bench`).
 
 `bool.subtractEach` / `bool.intersectEach {ids?}` take two or more layers, none inside another, and
 let the topmost cut each of the others in a new boolean group of its own (a copy of it for all but
@@ -1974,7 +1974,7 @@ import uses: the layer tree, geometry, paints with image bytes, strokes, effects
 runs, vector networks, auto layout, constraints, components, sets, instances with their overrides
 and property values, variable collections with their modes, variables and bindings, shared styles
 with their layer links, and prototype interactions. `warnings` lists what was left out (comments,
-Developer Mode data, some bindings and settings and the like). Round trips through FigCraft's own
+Developer Mode data, some bindings and settings and the like). Round trips through GenFig's own
 importer are tested, and the example documents and small test files were opened in other software
 (`docs/file-format-parity.md` says what was checked); other apps may not open every file. Without
 `path` the file comes back as base64 `data`. Check one by opening it again:
@@ -2015,7 +2015,7 @@ per-side stroke weights, visibility, text, font properties, single solid fills a
 link to them, so switching a mode with `variable.setMode` restyles the layers (`mode: null` sets a
 frame back to Auto, inheriting its parent's mode).
 
-The same JSON carries variables between FigCraft files: `variable.export {collections?, format?,
+The same JSON carries variables between GenFig files: `variable.export {collections?, format?,
 path?}` writes this file's collections (default: all but library copies) as a local variables
 response (`format: "json"`, the default; colour calculations as the colour they show in each mode,
 other collections in their default modes) or as CSS custom properties (`format: "css"`: the default
@@ -2040,9 +2040,9 @@ characters) or as DTCG design tokens
 (`format: "dtcg"`, format 2025.10: a group per collection, a token per variable nested by the `/`
 parts of its name, colours as `colorSpace`/`components` objects, numbers as px dimensions or plain
 numbers, aliases as `{group.token}`; strings, booleans, every mode's value and scopes under
-`$extensions.ai.storyteller.figcraft`; `mode` names the mode written as `$value`, else the default;
+`$extensions.ai.storyteller.genfig`; `mode` names the mode written as `$value`, else the default;
 `warnings` lists what was left out), and
-returns `{text}` (or writes `path` and returns `{path}`). The JSON format also carries a top-level `textStyles` array beside `meta`, a FigCraft extension (the REST `styles` metadata has no values): each entry is what `style.list {type: "text"}` returns (`name`, `style`, `paragraph`, and `bound` holding the ids `meta.variables` is keyed by, which it holds only for the variables of the exported local collections, so a file's own export with `collections` left out of it names variables its `meta` lacks, and an import keeps such a binding on the style it replaces; an entry's `style` keys are snake_case and its `bound` keys camelCase, `bound.fontSize` binding `style.font_size`); CSS, Tailwind and Dart are variables only. `variable.import {variables}` (an object,
+returns `{text}` (or writes `path` and returns `{path}`). The JSON format also carries a top-level `textStyles` array beside `meta`, a GenFig extension (the REST `styles` metadata has no values): each entry is what `style.list {type: "text"}` returns (`name`, `style`, `paragraph`, and `bound` holding the ids `meta.variables` is keyed by, which it holds only for the variables of the exported local collections, so a file's own export with `collections` left out of it names variables its `meta` lacks, and an import keeps such a binding on the style it replaces; an entry's `style` keys are snake_case and its `bound` keys camelCase, `bound.fontSize` binding `style.font_size`); CSS, Tailwind and Dart are variables only. `variable.import {variables}` (an object,
 JSON text or a path to a regular file of at most 256 MiB;
 `variableCollections` and `variables` under `meta` or at the top level) reads
 one back: a collection joins this file's collection of the same name
@@ -2121,7 +2121,7 @@ those `mentions` report it, combined with the other filters: `{"mentions": "Clau
 "unread"}` is the unread threads that tag Claude. `@Ada Lovelace` mentions "Ada Lovelace", not
 "Ada", when the file knows Ada Lovelace; a name nobody in the file has can still be several words
 (`"Zoe Smith"` finds `@Zoe Smith`). Links are
-`figcraft://comment/<id>`: `comment.link {id}` returns one, `comment.open {id | link, view?}` goes
+`genfig://comment/<id>`: `comment.link {id}` returns one, `comment.open {id | link, view?}` goes
 to its page, zooms to its frame (`fit`, the default, takes an area comment's whole region in too;
 `center` keeps the zoom, centring an area comment's region and zooming out only when it doesn't
 fit; `keep` doesn't move)
@@ -2130,7 +2130,7 @@ next or previous thread of a list the same way. Both return the thread as `comme
 with each message's `mentions`. `comment.zoom {ids}` zooms in on a group of pins (their pins only, not an area comment's region). Comment ids made in
 a live session are large numbers (their creator's id space): pass them back as given.
 
-An agent can read every open thread as one resource (`figcraft://comments`) or call
+An agent can read every open thread as one resource (`genfig://comments`) or call
 `comment.list`; `comment.prompt {ids?, page? (default "all"), filter? (default open), sort?,
 query?, includeResolved?}` returns `{count, truncated, text, comments}`, where `text` is a Markdown
 task brief with the document, each thread's page, frame, anchor, point, messages, replies and link,
@@ -2154,7 +2154,7 @@ window. Headless returns immediately; the control method behind it is `events.po
 
 ### Version history
 
-Named snapshots of the document, kept in the `.figcraft` file (they persist once the file is saved;
+Named snapshots of the document, kept in the `.genfig` file (they persist once the file is saved;
 a new, renamed or deleted version marks the file as changed). Driven with `run_command`:
 `file.saveVersion {name?, description?}` (returns `{id, index, name, description, time}`; untitled
 versions are named "Version N"), `version.list` (oldest first; `time` is Unix seconds),
@@ -2186,7 +2186,7 @@ Versions stay with the person who saved them: in a live session they aren't shar
 ### Branches
 
 A branch is a copy of the file to try changes in, reviewed against the main file and merged back.
-Branches are kept in the main `.figcraft` file (saving either tab saves the main file with its
+Branches are kept in the main `.genfig` file (saving either tab saves the main file with its
 branches). Driven with `run_command`:
 
 - `branch.create {name?}` copies the file into a new branch tab and returns `{id, name, index}`.
@@ -2270,10 +2270,10 @@ change where the next edit lands. `run_command`, `batch`, `create_node`, `set_pr
 `inspect_document`, `get_node`, `select`, `export`, `screenshot`, `save_file`, `undo` and `redo`
 take an optional `document`: the file's `id` (in `run_command {command: "doc.list"}`, and the `id`
 of the `document` outline `open_file` and `inspect_document` return), the file's link
-(`figcraft://file/12`) or the path of an open file.
+(`genfig://file/12`) or the path of an open file.
 A user can hand an agent a file open in the app: Copy file ID in its tab's right-click menu
 (Shift+F10 or the Menu key on a focused tab), or in File and the Actions palette for the file in
-front, copies its link, `figcraft://file/12`. Passed as
+front, copies its link, `genfig://file/12`. Passed as
 `document`, the link names that file only, never a path, so a file saved under a name like `12`
 can't be taken for it. It lasts while the file stays open in that run of the app.
 The call acts on that file and ordinary reads and edits keep the tab in front. Explicit file/tab
@@ -2304,7 +2304,7 @@ only: a host stops hosting it, a guest leaves it.
 - `collab.share {via?, access?, server?, name?, expires?, port?, bind?}` shares the active document with a
   **join code**, the short way to do what `collab.publish` and `collab.host` do. `via: "online"`
   (the default) publishes it to the server in Preferences (`pref.publishServer {url?}`: the
-  FigCraft server unless changed; `{url: ""}` turns online sharing off, `{}` goes back to the
+  GenFig server unless changed; `{url: ""}` turns online sharing off, `{}` goes back to the
   built-in one; `server` names another for this call, with `?key=…` when it needs its key) and
   returns `status: "connecting"`; once `collab.peers` says `"live"`, `code` is the code to give
   others (`K7M-2QX-9TD`) and `share` is `{via, access, shared, editCode, viewCode, commentCode, editLink,
@@ -2334,14 +2334,14 @@ only: a host stops hosting it, a guest leaves it.
   machine, the default), `"lan"` (the local network) or an interface address; the port is 47900,
   or any free one when it's taken, as it is for a second hosted document (`port` picks one, 0
   any). Returns the session as
-  `collab.peers` does, with `link` (`figcraft://join?host=…&file=…&token=…`) and `url`
+  `collab.peers` does, with `link` (`genfig://join?host=…&file=…&token=…`) and `url`
   (`ws://…/?file=…&token=…`); bound to any address but this machine's, the session serves TLS
-  with its own certificate and they pin it (`figcraft://join?server=wss://…&cert=…&file=…&token=…`,
+  with its own certificate and they pin it (`genfig://join?server=wss://…&cert=…&file=…&token=…`,
   `wss://…/?cert=…&file=…&token=…`; see `docs/collab-protocol.md`): both carry the session's secret, so share them only with people you
   invite. `collab.stop {}` ends the active document's session.
 - `collab.join {code}` or `collab.join {link}` (a join code of either kind: spaces, dashes and
   case don't matter, `O` reads as `0` and `I` or `L` as `1`; or a link in any form: an app's
-  invite, a `figcraft-server` share link, or the `ws(s)://…?file=…&token=…` URL; either parameter
+  invite, a `genfig-server` share link, or the `ws(s)://…?file=…&token=…` URL; either parameter
   takes either; either may end with `&node=<layer id>`, which the server never sees: once the file
   is ready it opens on that layer's page with the layer selected and zoomed to, or on that page
   for a page's id, and an id that isn't there opens the file as usual) returns at once with the new session (`session`, `status:
@@ -2353,16 +2353,16 @@ only: a host stops hosting it, a guest leaves it.
   code has expired or its sharing was stopped", "Couldn't reach the server (…)", too many wrong
   codes from your address, a wrong token, a full
   session, a revoked link, an unreachable host, a `wss://` server whose certificate isn't trusted:
-  see `FIGCRAFT_CA_FILE` in [`server.md`](server.md#behind-a-reverse-proxy-tls)). `collab.leave {}`
+  see `GENFIG_CA_FILE` in [`server.md`](server.md#behind-a-reverse-proxy-tls)). `collab.leave {}`
   leaves the active document's session (or ends a join started from it that is still on its way
   or failed), and `collab.leave {session}` the session with that id (from `sessions`), whichever
   document is active; the synced document stays open as your copy. `collab.reconnect {}` acts on
   the active document's lost session: a reconnect that is waiting tries now, and a session you
   joined that couldn't go on is joined again in its tab. A dropped connection keeps reconnecting
   until you leave (see *Reconnect* in [`collab-protocol.md`](collab-protocol.md)).
-- `collab.publish {server, name?, key?}` puts the active document on a `figcraft-server`
+- `collab.publish {server, name?, key?}` puts the active document on a `genfig-server`
   ([`server.md`](server.md)) and syncs it from there (as that document's session; others go on): `server` is the address
-  `figcraft-server key` prints (`ws://host:47900/?key=…`; or give `key` separately), `name` the
+  `genfig-server key` prints (`ws://host:47900/?key=…`; or give `key` separately), `name` the
   file's name (default: the document's). It returns at once with `status: "connecting"`; the
   document is read-only until the upload is done, then `collab.peers` has `published: {server,
   file, name, edit, view}` with the file's first edit link and view link (they carry their
@@ -2371,7 +2371,7 @@ only: a host stops hosting it, a guest leaves it.
   With a comment link (`access: "comment"`) the comment commands work and sync, and every other edit
   is refused with "Can comment: …".
   On a server open to the public ([`server.md`](server.md#running-a-public-server)) `server` needs no
-  key (`wss://figcraft.example.com/`): `published` then also has `owner` (the owner token, shown this
+  key (`wss://genfig.example.com/`): `published` then also has `owner` (the owner token, shown this
   once: keep it) and `expires` (when the server deletes the file unless someone opens it, seconds
   since 1970), and `hosting` says who runs the server. So does a server that keeps a workspace for
   its team ([`server.md`](server.md#a-workspace-for-the-team), `team_publish`), with `expires` null:
@@ -2519,16 +2519,16 @@ only: a host stops hosting it, a guest leaves it.
   session's message. While the connection is reconnecting, editing goes on; the edits go out when
   it is back (the same client, catching up with what it missed).
 - `collab.registerLinks {on?}` → `{on, registered}` makes the desktop app the opener of
-  `figcraft://` invite links, or stops (no `on`: switch). Only where the app registers them itself
+  `genfig://` invite links, or stops (no `on`: switch). Only where the app registers them itself
   (Windows, per user); elsewhere it reports the command unavailable. It also sets the
-  Preferences checkbox. Starting the app with an invite link (`figcraft "figcraft://join?…"`)
+  Preferences checkbox. Starting the app with an invite link (`genfig "genfig://join?…"`)
   joins that session.
 
 ### Plugins
 
 Sandboxed WebAssembly plugins act through the same commands (see [`plugins.md`](plugins.md) for the
 manifest, the ABI and the Rust SDK). Driven with `run_command`: `plugin.import {path}` (a
-`figcraft-plugin.json` or its folder) or `plugin.import {manifest, wasm}` (the manifest as an
+`genfig-plugin.json` or its folder) or `plugin.import {manifest, wasm}` (the manifest as an
 object or JSON text and the module as base64, for this session only), `plugin.list`,
 `plugin.remove {id}`, and `plugin.run {id, command?, params?, fuel?}`, which returns
 `{plugin, command, output, logs, calls, fuel, panel}`. A run is one undo step and is rolled back when it
@@ -2545,9 +2545,9 @@ returns like `plugin.run`, with the updated `panel`), and `plugin.close {id}` en
 Plugin settings are kept per plugin with the preferences (in a headless session, for the session).
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.run","params":{"id":"org.figcraft.examples.swatch-grid","command":"panel"}}}}
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.event","params":{"id":"org.figcraft.examples.swatch-grid","control":"palette","value":"Forest"}}}}
-{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.event","params":{"id":"org.figcraft.examples.swatch-grid","control":"generate"}}}}
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.run","params":{"id":"org.genfig.examples.swatch-grid","command":"panel"}}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.event","params":{"id":"org.genfig.examples.swatch-grid","control":"palette","value":"Forest"}}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.event","params":{"id":"org.genfig.examples.swatch-grid","control":"generate"}}}}
 ```
 
 Widgets (API 3 and 4, layers on the canvas a plugin draws) are driven the same way: `widget.insert
@@ -2565,14 +2565,14 @@ callback can open its plugin's panel: `plugin.ui` shows it (`command` is `widget
 layer data, so it is saved, undone and synced with the file.
 
 ```json
-{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.insert","params":{"plugin":"org.figcraft.examples.counter"}}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.insert","params":{"plugin":"org.genfig.examples.counter"}}}}
 {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.click","params":{"id":12,"target":"increment"}}}}
 {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.list","params":{}}}}
 {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.setText","params":{"id":12,"field":"label","value":"Votes"}}}}
 {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"widget.menu","params":{"id":12,"item":"big"}}}}
 ```
 
-Plugins from a `figcraft-server`'s plugin directory ([`plugins.md`](plugins.md#plugin-directories)):
+Plugins from a `genfig-server`'s plugin directory ([`plugins.md`](plugins.md#plugin-directories)):
 `plugin.directory.list {server?, query?}` lists the latest version of each plugin with the
 permissions it asks for (`access`, `commands`), its size and SHA-256, and `installed` / `update`;
 `plugin.directory.install {id, version?, confirm: true, sha256?}` downloads it, checks the SHA-256 and
@@ -2585,7 +2585,7 @@ ask for other permissions); `plugin.directory.publish {path | plugin, server}` a
 
 ```json
 {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.directory.list","params":{"server":"ws://127.0.0.1:47900/"}}}}
-{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.directory.install","params":{"id":"org.figcraft.examples.swatch-grid","confirm":true}}}}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"run_command","arguments":{"command":"plugin.directory.install","params":{"id":"org.genfig.examples.swatch-grid","confirm":true}}}}
 ```
 
 ### Developer Mode
@@ -2664,7 +2664,7 @@ ask for other permissions); `plugin.directory.publish {path | plugin, server}` a
   border behind; one `// warning:` comment above the root counts such frames. Text is a `TextBlock` (`FontFamily`, `FontSize`,
   `FontWeight`, `FontStyle`, `Foreground`, `LineHeight`, `CharacterSpacing` in thousandths of an em, `TextAlignment`, `TextWrapping`,
   `TextTrimming`, `MaxLines`, `TextDecorations`; case is applied at run time; style runs are `Inlines` of `Run`s); an explicit line height
-  moves it down by the half-leading `(L - (ascent + descent) / upem * size) / 2` of the face FigCraft draws with (a top padding and a
+  moves it down by the half-leading `(L - (ascent + descent) / upem * size) / 2` of the face GenFig draws with (a top padding and a
   negative bottom margin in a panel, the offset in a `Canvas`), so the code depends on the fonts installed where `inspect.code` runs;
   with the family missing it is a note; a line height below the font's natural height keeps `LineHeight` and adds `LineStackingStrategy.BlockLineHeight`, with no shift. Vectors, booleans and shapes are a
   `Microsoft.UI.Xaml.Shapes.Path` with `Data("F1 M …")` (`F1` non-zero, `F0` even-odd; at most 5,000 elements), one solid `Fill` and one
@@ -2726,7 +2726,7 @@ ask for other permissions); `plugin.directory.publish {path | plugin, server}` a
   `codeConnect.remove {id?, language?}` (no language: all). `codeConnect.export
   {path?}` → `{text, links}` (or writes the file): `{version: 1, links: [{component, language,
   importPath, name, template, source?, values?, notes?}]}`, sorted, meant to live in the code
-  repository as `figcraft.connect.json` (writing a file that's there keeps its other top-level keys
+  repository as `genfig.connect.json` (writing a file that's there keeps its other top-level keys
   and the links of components this design doesn't have, so several designs can share one file; a
   file there that isn't a connect file it can read is left alone and the export refused); `codeConnect.import {json | path}` → `{linked, warnings}` links each
   entry to every component or set with that name (one undo step; at most 5,000 links and 4 MB;
@@ -2807,7 +2807,7 @@ ask for other permissions); `plugin.directory.publish {path | plugin, server}` a
   the layers above them and those inside them: `{explicit, versions, rules: [{id, layer, text}],
   truncated?}` (`truncated`: too many layers to read every rule). Nothing is inferred from names or
   sizes, and stored values that aren't one of the three versions are ignored. `design_context` gives
-  the same for its target under `responsive`. Marks are layer data (`figcraft.viewport`, `figcraft.viewportGroup`), so they save and sync
+  the same for its target under `responsive`. Marks are layer data (`genfig.viewport`, `genfig.viewportGroup`), so they save and sync
   with no change to the file format. In the app, a frame's or section's Inspect tab has a **Screen sizes** section.
 - **Ready for dev:** frames at the top of a page or section, and sections, carry a handoff status
   (`node.set {devStatus: none|readyForDev|completed}`; other layers are refused a status).
@@ -2823,7 +2823,7 @@ ask for other permissions); `plugin.directory.publish {path | plugin, server}` a
   the toolbar goes back to the design, and the layers panel only selects and expands. Commands sent over MCP or the control channel aren't affected.
 - **Compare changes:** when a layer marked Ready for dev first changes (it turns "Changed"), the
   file keeps a copy of it and everything in it as it was just before that edit (saved in the
-  `.figcraft` file only while there is a change; resolving the change, marking it again, another
+  `.genfig` file only while there is a change; resolving the change, marking it again, another
   status or deleting it drops the copy, so the next change compares with that state).
   `dev.compare {id?, version?, show?}` → `{id, name, changed, snapshot, added, removed, modified,
   truncated, version: {id, name, time} | null, changes: [{id, name, type, change: added|removed|changed, depth, layers, properties?: [{section,
@@ -2935,7 +2935,7 @@ through the outlines of its layers.
   gradient stops, images and rasterised effects) from sRGB with `K = 1 − max(R, G, B)`,
   `C = (1 − R − K) / (1 − K)` (M and Y alike), deterministic: the file is DeviceCMYK.
   `outputIntent: true` (turns `cmyk` on; with `cmyk: false` it is refused) also names an ICC
-  profile FigCraft generates from that conversion as the file's output intent (`GTS_PDFX`,
+  profile GenFig generates from that conversion as the file's output intent (`GTS_PDFX`,
   condition `Custom`), so viewers and print software know which colours the CMYK stands for; the
   profile describes the arithmetic, not a press. Soft masks stay RGB (they aren't printed) and transparency groups blend in
   RGB, as the PDF writer declares them.
@@ -3156,12 +3156,12 @@ A name a tool or command doesn't take (`run_command {args}` for `params`, a step
 
 | URI | Content |
 |---|---|
-| `figcraft://document` | The active document (like `inspect_document` at depth 8). |
-| `figcraft://commands` | The command catalog. |
-| `figcraft://comments` | Every open comment thread on every page, as JSON. |
-| `figcraft://node/{id}` (template) | One layer with children to depth 2; the link Copy link to selection copies. |
-| `figcraft://command/{id}` (template) | One command's docs, e.g. `figcraft://command/layout.add`. |
-| `figcraft://markdown/{id}` (template) | One Markdown document layer's source, whole, as `text/markdown`; any other layer is not found. `resources/list` lists one such resource per document in the file, named after it. |
+| `genfig://document` | The active document (like `inspect_document` at depth 8). |
+| `genfig://commands` | The command catalog. |
+| `genfig://comments` | Every open comment thread on every page, as JSON. |
+| `genfig://node/{id}` (template) | One layer with children to depth 2; the link Copy link to selection copies. |
+| `genfig://command/{id}` (template) | One command's docs, e.g. `genfig://command/layout.add`. |
+| `genfig://markdown/{id}` (template) | One Markdown document layer's source, whole, as `text/markdown`; any other layer is not found. `resources/list` lists one such resource per document in the file, named after it. |
 
 ## Prompts
 

@@ -9,10 +9,10 @@
     "refusal": "this 6.3 mm hole is too narrow for a modelled M8 thread (its teeth would fill the hole); drill 6.8 mm for M8",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#2369",
-      "tangency-labs/solidcraft#2688",
-      "tangency-labs/solidcraft#2853",
-      "tangency-labs/solidcraft#1018"
+      "tangency-labs/gensolid#2369",
+      "tangency-labs/gensolid#2688",
+      "tangency-labs/gensolid#2853",
+      "tangency-labs/gensolid#1018"
     ],
     "what": "a modelled thread on a hole that isn't the thread's size: refused with the size to use, never a silent change of the hole"
   },
@@ -31,10 +31,10 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2369",
-    "tangency-labs/solidcraft#2688",
-    "tangency-labs/solidcraft#2853",
-    "tangency-labs/solidcraft#1018"
+    "tangency-labs/gensolid#2369",
+    "tangency-labs/gensolid#2688",
+    "tangency-labs/gensolid#2853",
+    "tangency-labs/gensolid#1018"
   ],
   "traced_ops": [
     "extrude",
@@ -54,6 +54,6 @@
   "ungraded": [],
   "what": "a modelled thread on a hole that isn't the thread's size: refused with the size to use, never a silent change of the hole",
   "why_not": [
-    "the failure is SolidCraft's, not a kernel operation's: step 3 (solid.thread): this 6.3 mm hole is too narrow for a modelled M8 thread (its teeth would fill the hole); drill 6.8 mm for M8"
+    "the failure is GenSolid's, not a kernel operation's: step 3 (solid.thread): this 6.3 mm hole is too narrow for a modelled M8 thread (its teeth would fill the hole); drill 6.8 mm for M8"
   ]
 }

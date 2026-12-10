@@ -1,9 +1,9 @@
-//! Native material qualification from a portable SolidCraft saved surface frame.
+//! Native material qualification from a portable GenSolid saved surface frame.
 use serde_json::{Value, json};
-use solidcraft_engine::{Session, product_scene};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_engine::{Session, product_scene};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductScene,
     job::{CancelToken, ImageHost, ImageRequest, JobId, JobOptions, Phase},
 };
@@ -42,7 +42,7 @@ fn resolve(s: &mut Session) -> R<([f64; 3], ProductScene)> {
     let world = s.world_state()?;
     let x = world.body(NAME).ok_or("world body vanished")?;
     let v = item.local_frame.u;
-    let actual = solidcraft_engine::doc::apply_vector(&x.source_transform, Vec3::new(v[0], v[1], v[2]));
+    let actual = gensolid_engine::doc::apply_vector(&x.source_transform, Vec3::new(v[0], v[1], v[2]));
     let length = (actual.x * actual.x + actual.y * actual.y + actual.z * actual.z).sqrt();
     Ok(([actual.x / length, actual.y / length, actual.z / length], meshes))
 }
@@ -62,12 +62,12 @@ fn host(axis: [f64; 3], cross: f64) -> R<ImageHost> {
     Ok(wavefront::brushed_metal_host(wavefront::BrushedAppearance::new(0, NAME.into(), axis, cross)?)?)
 }
 fn reopen(s: &Session, out: &Path, key: &str) -> R<Session> {
-    let bytes = solidcraft_io::write_design_container(&s.doc)?;
+    let bytes = gensolid_io::write_design_container(&s.doc)?;
     fs::write(out.join(format!("{key}.sc")), &bytes)?;
-    Ok(Session::new(solidcraft_io::read_design(&bytes)?))
+    Ok(Session::new(gensolid_io::read_design(&bytes)?))
 }
 fn main() -> R<()> {
-    solidcraft_engine_app::install();
+    gensolid_engine_app::install();
     let args: Vec<_> = std::env::args_os().collect();
     if args.len() != 3 {
         return Err("usage: brushed NEW_OUT all|quick".into());

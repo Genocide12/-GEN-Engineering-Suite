@@ -5,7 +5,7 @@
 //! Lab convert it to a normal layer.
 
 use super::*;
-use photocraft_color::ColorMode;
+use genphoto_color::ColorMode;
 
 const CMD: &str = "layer.new.layerFromBackground";
 

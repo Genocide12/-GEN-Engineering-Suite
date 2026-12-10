@@ -63,12 +63,12 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-ArtCraft is a desktop app for generating AI images and video. The shipped app is Tauri (Rust and TypeScript); `artcraft-native/` is a Rust-only egui app over the same API clients. Backend services, company tooling and website builds are in `artcraft-services`.
+GenArt is a desktop app for generating AI images and video. The shipped app is Tauri (Rust and TypeScript); `genart-native/` is a Rust-only egui app over the same API clients. Backend services, company tooling and website builds are in `genart-services`.
 
 ### Where the shared rules meet this repository
 
-- Rule 11: `crates/desktop/artcraft` (Tauri) and `frontend/` (TypeScript) are the existing app and stay. `artcraft-native/` has no Tauri or JavaScript; its one webview is the Midjourney sign-in.
-- Rules 14, 16 and 21 describe the egui Craft apps. There is no command registry, automation interface or translation catalogue here, so those parts of 14 and 16 have nothing to call. Theme tokens are in `artcraft-native/src/theme.rs`. 21's egui detail applies to `artcraft-native/`, its other points to every UI.
+- Rule 11: `crates/desktop/genart` (Tauri) and `frontend/` (TypeScript) are the existing app and stay. `genart-native/` has no Tauri or JavaScript; its one webview is the Midjourney sign-in.
+- Rules 14, 16 and 21 describe the egui Craft apps. There is no command registry, automation interface or translation catalogue here, so those parts of 14 and 16 have nothing to call. Theme tokens are in `genart-native/src/theme.rs`. 21's egui detail applies to `genart-native/`, its other points to every UI.
 - Rule 10: craft-libs is pinned at three different `rev`s today (`craft-image-codecs`, `craft-update`, `craft-sniff`).
 - Rule 13: `unsafe` is only in `src/test_utils/setup_test_logging.rs` of `grok_consumer_client`, `kinovi_web_client`, `worldlabs_api_client` and `worldlabs_consumer_client`, and in `crates/vendor/tauri-plugin-http`.
 - Rule 18: there is no agent entry point.
@@ -77,19 +77,19 @@ ArtCraft is a desktop app for generating AI images and video. The shipped app is
 
 ### Layout
 
-- `crates/`: `desktop/artcraft` (Tauri app), `api_clients` (provider clients, API types), `lib`, `schema` (SQLite tasks, shared enums and tokens), `testing`, `vendor` (HTTP plugin fork with cookie access).
-- `frontend/apps/artcraft`, `frontend/libs`: Nx, React, Vite, Zustand, Three.js. `_database/`, `.sqlx/`: SQLite migrations and offline query metadata. `script/artcraft/`: dev and build scripts. `test_data/`: fixtures.
-- A nested `AGENTS.md` holds its directory's conventions; they apply there. `.claude/rules/` mostly describes the backend that moved to `artcraft-services`; this file wins.
+- `crates/`: `desktop/genart` (Tauri app), `api_clients` (provider clients, API types), `lib`, `schema` (SQLite tasks, shared enums and tokens), `testing`, `vendor` (HTTP plugin fork with cookie access).
+- `frontend/apps/genart`, `frontend/libs`: Nx, React, Vite, Zustand, Three.js. `_database/`, `.sqlx/`: SQLite migrations and offline query metadata. `script/genart/`: dev and build scripts. `test_data/`: fixtures.
+- A nested `AGENTS.md` holds its directory's conventions; they apply there. `.claude/rules/` mostly describes the backend that moved to `genart-services`; this file wins.
 - Keep `external/` and `secrets/` untouched. Pruning preserves untracked and ignored files; delete only tracked paths unless the user authorizes a cache cleanup.
 
 ### Conventions
 
 - Rust: no minimum version; two-space indent; `log` macros, never `println!`/`eprintln!` outside tests; `sqlx::query!`/`query_as!` over runtime `sqlx::query()`; a mix of wreq and reqwest for HTTP.
 - Prefer `use` over inline paths, except one-offs and std collisions; alias clashing types with a suffix (`use foo::Bar as BarFoo;`).
-- Each Tauri command has its own file module, named after it; shared state, types and helpers go in support modules ([conventions](crates/desktop/artcraft/src/services/storyteller/commands/AGENTS.md)).
+- Each Tauri command has its own file module, named after it; shared state, types and helpers go in support modules ([conventions](crates/desktop/genart/src/services/storyteller/commands/AGENTS.md)).
 - Files read top to bottom: constants after imports; structs and enums, outer before inner; API types as Request, Response, Error; in impls, constructors, public, then private methods, helpers below their callers and meatier logic above formatters; in test modules, constants, cases (sub-modules when 2+), helpers last.
 - Markdown tables are space-padded so columns align in plain text.
 
 ### Checks
 
-`SQLX_OFFLINE=true cargo check -p <crate>` and `cargo test -p <crate>`; `cargo test -p artcraft_native` for the native app. No gate workflow runs them on a PR. Setup: `_docs/dev_setup.md`.
+`SQLX_OFFLINE=true cargo check -p <crate>` and `cargo test -p <crate>`; `cargo test -p genart_native` for the native app. No gate workflow runs them on a PR. Setup: `_docs/dev_setup.md`.

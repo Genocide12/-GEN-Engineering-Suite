@@ -22,7 +22,7 @@ fn rule(ui: &Ui, t: &Tokens, y: f32) {
 
 fn group(host: &mut impl ToolBody, key: &'static str, add: impl FnOnce(&mut FieldsSink<'_>)) {
     let title = format!("ui.weld.section.{key}");
-    host.block(key, solidcraft_ui_text::tr_by_id(&title), key == "type", add);
+    host.block(key, gensolid_ui_text::tr_by_id(&title), key == "type", add);
 }
 
 fn render<'a>(fields: &mut FieldsSink<'_>, items: impl IntoIterator<Item = Field<'a>>) -> bool {
@@ -82,7 +82,7 @@ fn types(host: &mut impl ToolBody, state: &mut WeldPanelState, event: &mut WeldP
             *event = WeldPanelEvent::TypePicked(info.weld_type);
         }
         let description = format!("{}.desc", state.weld_type.info().label);
-        let rows = [Report::Note("type_description".into(), solidcraft_ui_text::tr_by_id(&description).into())];
+        let rows = [Report::Note("type_description".into(), gensolid_ui_text::tr_by_id(&description).into())];
         render(sink, [Field::content("type_description", Content::Report(&rows))]);
     });
 }
@@ -143,8 +143,8 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
         let summary = if count == 0 { tr(pick_label).to_owned() } else { tr!("dialog.selected_count", count = &count.to_string()).to_string() };
         let help = tr(if can_pick { hint } else { "ui.weld.create.local_picks" });
         let item_label = |index| selected.get(index).cloned().unwrap_or_default();
-        let pick = solidcraft_panel_layout::form::GeometryPick {
-            label: solidcraft_ui_text::tr_label("Geometry"),
+        let pick = gensolid_panel_layout::form::GeometryPick {
+            label: gensolid_ui_text::tr_label("Geometry"),
             prompt: &summary,
             help,
             active: false,
@@ -153,9 +153,9 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
             clearable: count > 0,
             expanded: Some(expanded),
             chain: None,
-            listed: (count > 0 && expanded).then_some(solidcraft_panel_layout::form::PickList { count, label: &item_label, missing: 0, turn: None }),
+            listed: (count > 0 && expanded).then_some(gensolid_panel_layout::form::PickList { count, label: &item_label, missing: 0, turn: None }),
         };
-        let mut outcome = solidcraft_panel_layout::form::PickOutcome::default();
+        let mut outcome = gensolid_panel_layout::form::PickOutcome::default();
         render(
             sink,
             [Field::accessory("pick_geometry", crate::tool_form::Accessory::GeometryPick(&pick, &mut outcome)).target("dialog:action:pick_geometry")],
@@ -174,8 +174,8 @@ fn where_section(host: &mut impl ToolBody, state: &mut WeldPanelState, can_pick:
         }
         render(sink, [Field::hint("where_hint", help)]);
         if groove {
-            let shape = solidcraft_engine::doc::weld::GROOVES.get(state.groove).copied().unwrap_or("v");
-            let label = tr!("ui.weld.groove.detected", shape = solidcraft_ui_text::tr_by_id(&format!("ui.weld.groove.{shape}")));
+            let shape = gensolid_engine::doc::weld::GROOVES.get(state.groove).copied().unwrap_or("v");
+            let label = tr!("ui.weld.groove.detected", shape = gensolid_ui_text::tr_by_id(&format!("ui.weld.groove.{shape}")));
             render(sink, [Field::hint("detected_groove", &label)]);
         } else if kind == WhereKind::Line {
             render(sink, [Field::toggle("tangent_chain", tr!("ui.weld.tangent_chain"), &mut state.tangent_chain)]);
@@ -244,7 +244,7 @@ fn extent(host: &mut impl ToolBody, state: &mut WeldPanelState) {
         } else {
             format!("ui.weld.extent.{}", state.weld_type.info().label.trim_start_matches("ui.weld.type."))
         };
-        grey(host, "extent", solidcraft_ui_text::tr_by_id(&id));
+        grey(host, "extent", gensolid_ui_text::tr_by_id(&id));
         return;
     }
     group(host, "extent", |sink| {
@@ -312,7 +312,7 @@ fn notices(host: &mut impl ToolBody, state: &WeldPanelState, event: &mut WeldPan
             NoticeKind::Info => 3,
         });
         for (index, notice) in order {
-            use solidcraft_panel_layout::form::ResultSeverity;
+            use gensolid_panel_layout::form::ResultSeverity;
             let severity = match notice.kind {
                 NoticeKind::Warn | NoticeKind::Clash => ResultSeverity::Warning,
                 NoticeKind::Refusal | NoticeKind::Lost => ResultSeverity::Error,
@@ -482,7 +482,7 @@ fn dimension_row(sink: &mut FieldsSink<'_>, letter: &'static str, value: &mut St
         [Field::accessory(
             letter,
             crate::tool_form::Accessory::Dimension {
-                label: Some(solidcraft_ui_text::tr_by_id(&label)),
+                label: Some(gensolid_ui_text::tr_by_id(&label)),
                 value,
                 placeholder: "",
                 unit: tr!("ui.weld.mm"),
@@ -511,13 +511,13 @@ pub(super) fn fields(host: &mut impl ToolBody, state: &mut WeldPanelState, can_p
 /// Production tool definitions never read screen rectangles.
 fn show_body_measured(ui: &mut Ui, state: &mut WeldPanelState, can_pick: bool) -> (WeldPanelEvent, Measurements) {
     #[cfg(test)]
-    let start = solidcraft_ui_registry::rects("").len();
+    let start = gensolid_ui_registry::rects("").len();
     let mut event = WeldPanelEvent::None;
     crate::tool_form::groups::stack(ui, |ui| {
         event = crate::dialogs::tool_body::desktop_fields(ui, |host| fields(host, state, can_pick));
     });
     #[cfg(test)]
-    let m = measure_body(&solidcraft_ui_registry::rects("")[start..]);
+    let m = measure_body(&gensolid_ui_registry::rects("")[start..]);
     #[cfg(not(test))]
     let m = Measurements::default();
     (event, m)
@@ -546,7 +546,7 @@ fn measure_body(rects: &[(String, Rect)]) -> Measurements {
     for info in TYPES.iter().filter(|info| info.visible) {
         let key = info.icon;
         if let (Some(button), Some(icon), Some(label), Some(lines)) =
-            (find(key), find(&format!("{key}:icon")), find(&format!("{key}:label")), solidcraft_ui_registry::count_of(&format!("{key}:lines")))
+            (find(key), find(&format!("{key}:icon")), find(&format!("{key}:label")), gensolid_ui_registry::count_of(&format!("{key}:lines")))
         {
             m.widgets.push(button);
             m.type_choices.push(ChoiceMeasurements { button, icon, label, lines: lines as usize });
@@ -595,7 +595,7 @@ pub(super) fn show_contents_measured(
     let mut event = WeldPanelEvent::None;
     let mut close = false;
     kit::panel::header(ui, "weld", tr!("ui.weld.title"), || close = true);
-    let header = solidcraft_ui_registry::rect_of("dialog:header");
+    let header = gensolid_ui_registry::rect_of("dialog:header");
     let symbol_height = chrome::symbol_band_height(t);
     let body_height = (card.bottom() - ui.cursor().top() - symbol_height - t.form_footer_height).max(0.0);
     let scroll = egui::ScrollArea::vertical().id_salt("weld_body").max_height(body_height).min_scrolled_height(0.0).auto_shrink([false, false]).show(
@@ -613,8 +613,8 @@ pub(super) fn show_contents_measured(
     measured.card = Some(card);
     measured.header = header;
     measured.body = Some(scroll.inner_rect);
-    solidcraft_ui_registry::publish_rect("dialog:body:viewport", scroll.inner_rect);
-    solidcraft_ui_registry::publish_count("dialog:body:scroll_y", f64::from(scroll.state.clamped_offset().y));
+    gensolid_ui_registry::publish_rect("dialog:body:viewport", scroll.inner_rect);
+    gensolid_ui_registry::publish_count("dialog:body:scroll_y", f64::from(scroll.state.clamped_offset().y));
     // Two pinned rows: the live symbol (click to define it), then the shared Cancel / OK bar.
     if chrome::symbol_band(ui, symbol_height, state, t, &mut measured) {
         event = WeldPanelEvent::DefineSymbol;
@@ -624,17 +624,17 @@ pub(super) fn show_contents_measured(
     let footer = kit::footer_with_left(ui, tr("OK"), tr!("ui.weld.cancel"), true, kit::Footer { no_rule: true, ..Default::default() }, |ui| {
         let response =
             kit::icon_label_button(ui, tr!("ui.weld.new_bead"), "weld_new_bead", true, false).backing_on_hover_text(tr!("ui.weld.new_bead_tip"));
-        solidcraft_ui_registry::publish_target("dialog:apply", response.rect);
-        solidcraft_ui_registry::publish_handle(&format!("dialog:{}", tr!("ui.weld.new_bead")), response.rect.center());
-        solidcraft_ui_registry::publish_count("dialog:apply:enabled", f64::from(response.enabled()));
+        gensolid_ui_registry::publish_target("dialog:apply", response.rect);
+        gensolid_ui_registry::publish_handle(&format!("dialog:{}", tr!("ui.weld.new_bead")), response.rect.center());
+        gensolid_ui_registry::publish_count("dialog:apply:enabled", f64::from(response.enabled()));
         if response.clicked() {
             event = WeldPanelEvent::NewBead;
         }
     });
-    measured.apply = solidcraft_ui_registry::rect_of("dialog:apply");
-    measured.footer = solidcraft_ui_registry::rect_of("dialog:footer");
-    measured.cancel = solidcraft_ui_registry::rect_of("dialog:cancel");
-    measured.ok = solidcraft_ui_registry::rect_of("dialog:ok");
+    measured.apply = gensolid_ui_registry::rect_of("dialog:apply");
+    measured.footer = gensolid_ui_registry::rect_of("dialog:footer");
+    measured.cancel = gensolid_ui_registry::rect_of("dialog:cancel");
+    measured.ok = gensolid_ui_registry::rect_of("dialog:ok");
     if close || footer == kit::Action::Cancel {
         event = WeldPanelEvent::Cancel;
     } else if footer == kit::Action::Ok {

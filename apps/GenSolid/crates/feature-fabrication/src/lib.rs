@@ -1,4 +1,4 @@
-//! SolidCraft fabrication: tab and slot, finger joints, plate contact, dogbones and machinability.
+//! GenSolid fabrication: tab and slot, finger joints, plate contact, dogbones and machinability.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
@@ -15,7 +15,7 @@ pub mod plate_contact;
 pub mod tab_slot;
 pub mod tab_slot_body;
 
-use solidcraft_kernel::KernelError;
+use gensolid_kernel::KernelError;
 
 /// What kind of refusal a [`Refused`] is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -173,7 +173,7 @@ impl ToleranceHeal {
 }
 
 /// Why [`heal_tolerance_defects`] gave no answer ([`KernelError::Heal`]): the interface's.
-pub use solidcraft_kernel_api::HealFailure;
+pub use gensolid_kernel_api::HealFailure;
 
 /// `body` healed of its tolerance-scale defects (module docs) and what was done, or `None`
 /// when there is nothing the heal can prove or its result would not be better (the body as it
@@ -181,7 +181,7 @@ pub use solidcraft_kernel_api::HealFailure;
 /// body SMLib refuses, or whose SMLib check (module docs) fails as many tests as the check
 /// that decided the heal, or some kind of test more often.
 ///
-/// The heal runs under the token over this thread's work ([`solidcraft_smlib::stop::token`]),
+/// The heal runs under the token over this thread's work ([`gensolid_smlib::stop::token`]),
 /// which solidcore-ops polls in its kernel's long loops, as SMLib's own calls do: work stopped
 /// part way stops in the heal too.
 ///
@@ -224,7 +224,7 @@ fn tolerance_heal_of(body: &Body, own: Option<&CheckFailure>) -> Result<Option<(
     };
     let (ops, order) = &*form;
     let heal = || solidcore_ops::heal::heal_tolerance_defects(ops, order);
-    let healed = match solidcraft_smlib::stop::token() {
+    let healed = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, heal),
         None => heal(),
     };
@@ -382,7 +382,7 @@ fn curve_cusp_heal_of(body: &Body, own: Option<&CheckFailure>) -> Result<Option<
     };
     let (ops, order) = &*form;
     let heal = || solidcore_ops::heal::heal_curve_cusps(ops, order);
-    let healed = match solidcraft_smlib::stop::token() {
+    let healed = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, heal),
         None => heal(),
     };
@@ -551,7 +551,7 @@ pub(crate) fn repair_bad_gaps_exempt(body: &Body, max_gap: f64, own: Option<&Che
     };
     let (ops, order) = &*form;
     let repair = || solidcore_ops::heal::repair_bad_gaps(ops, order, max_gap);
-    let repaired = match solidcraft_smlib::stop::token() {
+    let repaired = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, repair),
         None => repair(),
     };
@@ -760,7 +760,7 @@ fn periodic_seam_heal_of(body: &Body, own: Option<&CheckFailure>) -> Result<Seam
     };
     let (ops, order) = &*form;
     let run = || solidcore_ops::heal::heal_periodic_seams(ops, order);
-    let healed = match solidcraft_smlib::stop::token() {
+    let healed = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, run),
         None => run(),
     };
@@ -834,7 +834,7 @@ fn periodic_seam_heal_of(body: &Body, own: Option<&CheckFailure>) -> Result<Seam
 
 /// Whether the token over this thread's work is stopped.
 fn stopped() -> bool {
-    solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped())
+    gensolid_smlib::stop::current().is_some_and(|s| s.is_stopped())
 }
 
 /// Why the check of the body kept (`after`, `None` when it passes) is not better than the

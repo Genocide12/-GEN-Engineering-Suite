@@ -120,7 +120,7 @@ fn a_saved_psd_reopens_with_its_own_overlay() {
     crate::file_cmds::save_doc(&s.active().unwrap().doc, &path, None).unwrap();
     new_doc(&mut s);
     s.execute("channel.options", json!({"channel": "mask", "color": "#00ff00", "opacity": 20})).unwrap();
-    let opened = photocraft_io::import("blue.psd", &std::fs::read(&path).unwrap()).unwrap();
+    let opened = genphoto_io::import("blue.psd", &std::fs::read(&path).unwrap()).unwrap();
     s.add_document(opened.document, Some(path));
     assert_eq!(shown(&mut s), json!({"color": "#0000ff", "opacity": 60.0}));
 }
@@ -138,7 +138,7 @@ fn a_saved_copy_keeps_an_inherited_overlay() {
     let inherited = shown(&mut s);
     s.execute("file.saveACopy", json!({"path": path})).unwrap();
     s.execute("channel.options", json!({"channel": "mask", "color": "#00ff00", "opacity": 20})).unwrap();
-    let opened = photocraft_io::import("inherited.psd", &std::fs::read(&path).unwrap()).unwrap();
+    let opened = genphoto_io::import("inherited.psd", &std::fs::read(&path).unwrap()).unwrap();
     s.add_document(opened.document, Some(path));
     assert_eq!(shown(&mut s), inherited);
 }

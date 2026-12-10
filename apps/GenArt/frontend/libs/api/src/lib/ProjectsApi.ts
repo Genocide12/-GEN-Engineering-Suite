@@ -6,7 +6,7 @@ import { Visibility } from "./enums/Visibility.js";
 // ─── Types ─────────────────────────────────────────────────────────────────
 
 /**
- * The kind of internal Artcraft project document. Exact wire strings — the
+ * The kind of internal GenArt project document. Exact wire strings — the
  * backend uses explicit serde renames for `scene_3d` / `editor_2d` (no
  * `scene3d` / `editor2d` forms). `workflow` exists server-side but has no
  * save endpoint yet.
@@ -56,7 +56,7 @@ export interface ListSessionProjectsQuery {
  * (`/v1/media_files/upload/project/{kind}/{new,update}` and
  * `/v1/media_files/project/list`).
  *
- * Projects are internal Artcraft JSON documents (3D scenes, mood boards, 2D
+ * Projects are internal GenArt JSON documents (3D scenes, mood boards, 2D
  * editor documents, video timelines) stored as media files with
  * `media_class = "project"`. Save-new returns a media file token; further
  * saves of the same project go through {@link UpdateProject} with that token.

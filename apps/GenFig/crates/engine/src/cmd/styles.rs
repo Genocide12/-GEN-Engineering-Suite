@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_color::{Color, Paint, PaintKind};
-use figcraft_doc::ParagraphStyle;
-use figcraft_doc::anim::motion::{Clip, ClipStyle};
-use figcraft_doc::{
+use genfig_color::{Color, Paint, PaintKind};
+use genfig_doc::ParagraphStyle;
+use genfig_doc::anim::motion::{Clip, ClipStyle};
+use genfig_doc::{
     Collection, CollectionId, Document, Effect, EffectKind, Mode, ModeId, Node, NodeId, NodeKind, Style, StyleId, StyleKind, TextData, TextStyle,
     Variable, VariableId, VariableType, VariableValue, Variables, trim_num,
 };
@@ -1181,7 +1181,7 @@ pub(crate) fn bind_variable(cmd: &str, doc: &mut Document, ids: &[NodeId], field
 
 /// Remove every binding key of the slot (`fill` and `fills/0/color` name the same one); true when
 /// one was there.
-pub(crate) fn unbind_slot(n: &mut figcraft_doc::Node, fills: bool, index: usize) -> bool {
+pub(crate) fn unbind_slot(n: &mut genfig_doc::Node, fills: bool, index: usize) -> bool {
     use super::lists::{BoundList, list_binding};
     let list = if fills { BoundList::Fills } else { BoundList::Strokes };
     let before = n.bound.len();
@@ -1219,7 +1219,7 @@ pub(crate) fn rebind_paint_alpha(fills: &mut [Paint], strokes: &mut [Paint], fie
 /// Drop the bindings of vector region `region` whose variable `gone` says, its paints keeping the
 /// colours they show: a bound colour's alpha goes back into the paint's opacity, as a layer's
 /// does when it is unbound ([`rebind_paint_alpha`]).
-pub(crate) fn unbind_region(region: &mut figcraft_doc::Region, gone: impl Fn(&VariableId) -> bool) {
+pub(crate) fn unbind_region(region: &mut genfig_doc::Region, gone: impl Fn(&VariableId) -> bool) {
     let fields: Vec<String> = region.bound.iter().filter(|(_, v)| gone(v)).map(|(f, _)| f.clone()).collect();
     if let Some(fills) = region.fills.as_mut() {
         for field in &fields {
@@ -1720,7 +1720,7 @@ pub(crate) fn apply_prop_bindings_on_load(doc: &mut Document) {
                     crate::components::keep_inherited_overrides(doc, id, *old);
                 }
                 crate::components::sync_instance(doc, id);
-                figcraft_layout::layout_up(doc, id, &m);
+                genfig_layout::layout_up(doc, id, &m);
             }
         }
     }

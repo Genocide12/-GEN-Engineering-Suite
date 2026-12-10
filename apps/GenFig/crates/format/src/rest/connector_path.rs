@@ -5,8 +5,8 @@
 //! bends, as the `.jam` export writes them. The connector keeps that path, and its line is drawn
 //! along it.
 
-use figcraft_doc::geom::{Affine, BezPath, Point};
-use figcraft_doc::{ConnectorPath, Document, End, MAX_RUNS, NodeId, NodeKind, RouteEnd, Routing, VectorNetwork};
+use genfig_doc::geom::{Affine, BezPath, Point};
+use genfig_doc::{ConnectorPath, Document, End, MAX_RUNS, NodeId, NodeKind, RouteEnd, Routing, VectorNetwork};
 use serde_json::Value;
 
 use super::props::{MAX_COORD, list, num};
@@ -73,20 +73,20 @@ pub(crate) fn saved_path(from: RouteEnd, to: RouteEnd, routing: Routing, points:
             if runs.windows(2).any(|w| w[0] == w[1]) {
                 return None;
             }
-            let (p0, p1) = figcraft_doc::attach_points(from, to);
+            let (p0, p1) = genfig_doc::attach_points(from, to);
             let mid = p0.midpoint(p1);
             let at = points.iter().zip(&runs).map(|(c, a)| if *a { c.at.y - mid.y } else { c.at.x - mid.x }).collect();
             Some(ConnectorPath::Runs { across: !runs[0], at })
         }
         Routing::Curved => match points {
-            [c] => figcraft_doc::reshaped(from, to, routing, None, 0, c.at),
+            [c] => genfig_doc::reshaped(from, to, routing, None, 0, c.at),
             _ => None,
         },
         // Each bend added after the ones before it.
         Routing::Straight => points
             .iter()
             .enumerate()
-            .try_fold(None, |path, (k, c)| figcraft_doc::reshaped(from, to, routing, path.as_ref(), 2 * k, c.at).map(Some))?,
+            .try_fold(None, |path, (k, c)| genfig_doc::reshaped(from, to, routing, path.as_ref(), 2 * k, c.at).map(Some))?,
     }
 }
 
@@ -102,10 +102,10 @@ fn drawn(doc: &Document, id: NodeId) -> Option<Vec<Point>> {
 /// fit the connector's sides was routed afresh instead), and its line stays as drawn. Returns
 /// whether its line was drawn again (its label then goes to the new line's middle, [`centre_label`]).
 pub(crate) fn apply(doc: &mut Document, id: NodeId, points: &[Control]) -> bool {
-    let Some(figcraft_doc::BoardItem::Connector(c)) = doc.node(id).and_then(|n| n.board.clone()) else { return false };
+    let Some(genfig_doc::BoardItem::Connector(c)) = doc.node(id).and_then(|n| n.board.clone()) else { return false };
     let Some((from, to)) = route_end(doc, &c.from).zip(route_end(doc, &c.to)) else { return false };
     let Some(path) = saved_path(from, to, c.routing, points) else { return false };
-    let Some(pts) = figcraft_doc::route_along(from, to, c.routing, Some(&path)) else { return false };
+    let Some(pts) = genfig_doc::route_along(from, to, c.routing, Some(&path)) else { return false };
     if c.routing == Routing::Elbow {
         let same = drawn(doc, id).is_some_and(|line| line.len() == pts.len() && line.iter().zip(&pts).all(|(a, b)| (*a - *b).hypot() <= SAME_LINE));
         if !same {
@@ -114,7 +114,7 @@ pub(crate) fn apply(doc: &mut Document, id: NodeId, points: &[Control]) -> bool 
     } else if !place(doc, id, &pts, c.routing) {
         return false;
     }
-    if let Some(figcraft_doc::BoardItem::Connector(c)) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
+    if let Some(genfig_doc::BoardItem::Connector(c)) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
         c.path = Some(path);
     }
     c.routing != Routing::Elbow
@@ -126,8 +126,8 @@ pub(crate) fn centre_label(doc: &mut Document, label: NodeId, connector: NodeId)
     let Some(n) = doc.node(connector) else { return };
     let NodeKind::Vector { network } = &n.kind else { return };
     let mut pts: Vec<Point> = Vec::new();
-    figcraft_doc::geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
-        if let figcraft_doc::geom::kurbo::PathEl::MoveTo(p) | figcraft_doc::geom::kurbo::PathEl::LineTo(p) = el {
+    genfig_doc::geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
+        if let genfig_doc::geom::kurbo::PathEl::MoveTo(p) | genfig_doc::geom::kurbo::PathEl::LineTo(p) = el {
             pts.push(n.transform * p);
         }
     });
@@ -166,14 +166,14 @@ fn place(doc: &mut Document, id: NodeId, pts: &[Point], routing: Routing) -> boo
         }
     }
     let local = to_parent * path;
-    let b = figcraft_doc::geom::Shape::bounding_box(&local);
+    let b = genfig_doc::geom::Shape::bounding_box(&local);
     if ![b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite()) {
         return false;
     }
     let rel = Affine::translate((-b.x0, -b.y0)) * local;
     let network = match routing {
         Routing::Curved => VectorNetwork::from_path(&rel),
-        _ => VectorNetwork::from_points(&rel.elements().iter().filter_map(figcraft_doc::geom::kurbo::PathEl::end_point).collect::<Vec<_>>(), false),
+        _ => VectorNetwork::from_points(&rel.elements().iter().filter_map(genfig_doc::geom::kurbo::PathEl::end_point).collect::<Vec<_>>(), false),
     };
     let Some(n) = doc.node_mut(id) else { return false };
     n.kind = NodeKind::Vector { network: network.into() };
@@ -185,8 +185,8 @@ fn place(doc: &mut Document, id: NodeId, pts: &[Point], routing: Routing) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_doc::Side;
-    use figcraft_doc::geom::Rect;
+    use genfig_doc::Side;
+    use genfig_doc::geom::Rect;
     use serde_json::json;
 
     fn ends() -> (RouteEnd, RouteEnd) {
@@ -204,18 +204,18 @@ mod tests {
         // from the middle of the ends (223, 227).
         let runs = saved_path(from, to, Routing::Elbow, &[at(211.0, 200.0, Some((1.0, 0.0))), at(372.0, 300.0, Some((0.0, -1.0)))]);
         assert_eq!(runs, Some(ConnectorPath::Runs { across: false, at: vec![-27.0, 149.0] }));
-        let pts = figcraft_doc::route_along(from, to, Routing::Elbow, runs.as_ref()).unwrap();
+        let pts = genfig_doc::route_along(from, to, Routing::Elbow, runs.as_ref()).unwrap();
         assert_eq!(
             pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(),
             [(50.0, 104.0), (50.0, 200.0), (372.0, 200.0), (372.0, 350.0), (396.0, 350.0)]
         );
         // A curve's middle, and a straight line's bends, each where the line now runs.
         let Some(bow) = saved_path(from, to, Routing::Curved, &[at(400.0, 0.0, None)]) else { panic!() };
-        let pts = figcraft_doc::route_along(from, to, Routing::Curved, Some(&bow)).unwrap();
-        let (_, middle) = figcraft_doc::path_handles(&pts, Routing::Curved)[0];
+        let pts = genfig_doc::route_along(from, to, Routing::Curved, Some(&bow)).unwrap();
+        let (_, middle) = genfig_doc::path_handles(&pts, Routing::Curved)[0];
         assert!((middle - Point::new(400.0, 0.0)).hypot() < 1e-6, "{middle:?}");
         let Some(bends) = saved_path(from, to, Routing::Straight, &[at(-50.0, 200.0, None), at(300.0, 500.0, None)]) else { panic!() };
-        let pts = figcraft_doc::route_along(from, to, Routing::Straight, Some(&bends)).unwrap();
+        let pts = genfig_doc::route_along(from, to, Routing::Straight, Some(&bends)).unwrap();
         assert_eq!(pts[1..3].iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(), [(-50.0, 200.0), (300.0, 500.0)]);
     }
 

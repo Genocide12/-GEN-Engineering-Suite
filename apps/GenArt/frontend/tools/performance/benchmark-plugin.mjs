@@ -8,7 +8,7 @@ export function benchmarkPlugin({ baselineRef, frontend } = {}) {
   const baseline = new Map();
   if (baselineRef) {
     for (const path of ["pages/MainApp.tsx", "pages/Stores/TabState.ts"]) {
-      baseline.set(`/apps/artcraft/app/src/${path}`, execFileSync("git", ["show", `${baselineRef}:frontend/apps/artcraft/app/src/${path}`], { cwd: frontend, encoding: "utf8" }));
+      baseline.set(`/apps/genart/app/src/${path}`, execFileSync("git", ["show", `${baselineRef}:frontend/apps/genart/app/src/${path}`], { cwd: frontend, encoding: "utf8" }));
     }
   }
   const exports = new Map([
@@ -17,14 +17,14 @@ export function benchmarkPlugin({ baselineRef, frontend } = {}) {
     ["/pagedraw/src/lib/Node.ts", ["Node", "Node"]],
   ]);
   return {
-    name: "artcraft-performance-fixtures",
+    name: "genart-performance-fixtures",
     enforce: "pre",
     transform(code, id) {
       const source = [...baseline].find(([suffix]) => id.endsWith(suffix));
       if (source) code = source[1];
       for (const [suffix, [key, value]] of exports) {
         if (id.endsWith(suffix)) {
-          return `${code}\nwindow.__ARTCRAFT_BENCH__ ??= {};\nwindow.__ARTCRAFT_BENCH__.${key} = ${value};\n`;
+          return `${code}\nwindow.__GENART_BENCH__ ??= {};\nwindow.__GENART_BENCH__.${key} = ${value};\n`;
         }
       }
       if (source) return code;

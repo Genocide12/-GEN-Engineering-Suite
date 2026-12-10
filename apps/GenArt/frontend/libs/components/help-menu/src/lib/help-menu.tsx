@@ -209,10 +209,10 @@ export function HelpMenuButton({
       action: "github",
     },
     {
-      label: "ArtCraft Studios",
+      label: "GenArt Studios",
       selected: false,
       icon: <YoutubeIcon  className="text-base" />,
-      action: "artcraft",
+      action: "genart",
     },
   ];
 
@@ -233,7 +233,7 @@ export function HelpMenuButton({
       case "github":
         OpenUrl("https://github.com/storytold/artcraft");
         break;
-      case "artcraft":
+      case "genart":
         OpenUrl("https://www.youtube.com/@OfficialArtCraftStudios");
         break;
     }

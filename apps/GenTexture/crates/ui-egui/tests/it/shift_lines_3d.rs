@@ -3,11 +3,11 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::Tool;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
+use gentexture_engine::Tool;
+use gentexture_engine::core::Channel;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::state::ViewLayout;
 
 /// How far the camera turns between the stroke and the Shift+click (radians)
 const ORBIT: f32 = 0.5;
@@ -20,12 +20,12 @@ const SEARCH_STEP: f32 = 6.0;
 const SEARCH_REACH: f32 = 300.0;
 
 /// The sample project with only the 3D view and the Paint tool
-fn view_3d_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn view_3d_app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.state_mut().session.tool.tool = Tool::Paint;
     harness.run_steps(4);
@@ -33,7 +33,7 @@ fn view_3d_app() -> Harness<'static, TextureCraftApp> {
 }
 
 /// The screen position, in the window, of the model pixel nearest `near` (viewport pixels from the view's corner)
-fn model_pixel_near(harness: &Harness<'_, TextureCraftApp>, near: Vec2) -> Pos2 {
+fn model_pixel_near(harness: &Harness<'_, GenTextureApp>, near: Vec2) -> Pos2 {
     let app = harness.state();
     let steps = (SEARCH_REACH / SEARCH_STEP) as i32;
     let mut candidates: Vec<Vec2> = (-steps..=steps).flat_map(|x| (-steps..=steps).map(move |y| near + Vec2::new(x as f32, y as f32) * SEARCH_STEP)).collect();
@@ -43,7 +43,7 @@ fn model_pixel_near(harness: &Harness<'_, TextureCraftApp>, near: Vec2) -> Pos2 
 }
 
 /// A primary click at `pos`, with Shift held when `shift` is set
-fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2, shift: bool) {
+fn click(harness: &mut Harness<'_, GenTextureApp>, pos: Pos2, shift: bool) {
     let modifiers = if shift { Modifiers::SHIFT } else { Modifiers::NONE };
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(pos);
@@ -57,7 +57,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, pos: Pos2, shift: bool) {
 }
 
 /// The selected layer's base color alpha, row by row, with the texture width
-fn alpha(harness: &Harness<'_, TextureCraftApp>) -> (Vec<f32>, u32) {
+fn alpha(harness: &Harness<'_, GenTextureApp>) -> (Vec<f32>, u32) {
     let session = &harness.state().session;
     let (width, height) = session.doc.project.texture_sets[session.ts()].size();
     let layer = session.selected_layer().expect("a selected layer");
@@ -77,12 +77,12 @@ fn centre(paint: &[f32], width: u32) -> Vec2 {
 }
 
 /// The stored line anchor
-fn anchor(harness: &Harness<'_, TextureCraftApp>) -> Option<texturecraft_ui_egui::uv_paint_point::SurfacePaintPoint> {
+fn anchor(harness: &Harness<'_, GenTextureApp>) -> Option<gentexture_ui_egui::uv_paint_point::SurfacePaintPoint> {
     harness.state().last_paint_point
 }
 
 /// A fresh app and a click on the model; returns it with the click position and the dab's centre in texels
-fn after_first_click() -> (Harness<'static, TextureCraftApp>, Pos2, Vec2) {
+fn after_first_click() -> (Harness<'static, GenTextureApp>, Pos2, Vec2) {
     let mut harness = view_3d_app();
     let first = model_pixel_near(&harness, harness.state().session.viewport * 0.5);
     let (blank, width) = alpha(&harness);

@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-raster"
+name = "geneffect-raster"
 description = "f32 premultiplied RGBA images: sampling, projective warps, blurs, convolution, compositing (rayon-parallel)"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 craft-exr = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
+geneffect-geom = { workspace = true }
+geneffect-color = { workspace = true }
 rayon = { workspace = true }
 tempfile = { workspace = true }

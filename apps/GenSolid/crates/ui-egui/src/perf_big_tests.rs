@@ -9,9 +9,9 @@
 //!
 //! ```text
 //! cargo xtask perf-big                     # release-like build, every action, a table
-//! SOLIDCRAFT_PERF_BIG_SCALE=0.2 cargo xtask perf-big   # a smaller robot
-//! SOLIDCRAFT_PERF_BIG_JSON=out.json cargo xtask perf-big   # the numbers as JSON too
-//! SOLIDCRAFT_PERF_BIG_ONLY=hover,box cargo xtask perf-big  # only actions whose name has these
+//! GENSOLID_PERF_BIG_SCALE=0.2 cargo xtask perf-big   # a smaller robot
+//! GENSOLID_PERF_BIG_JSON=out.json cargo xtask perf-big   # the numbers as JSON too
+//! GENSOLID_PERF_BIG_ONLY=hover,box cargo xtask perf-big  # only actions whose name has these
 //! ```
 //!
 //! Each action is timed right after opening (first use), again with nothing active, with one
@@ -277,7 +277,7 @@ fn bodies(h: &Harness) -> usize {
 }
 
 fn wanted(action: &str) -> bool {
-    match solidcraft_engine::geom::env::var("PERF_BIG_ONLY") {
+    match gensolid_engine::geom::env::var("PERF_BIG_ONLY") {
         Some(only) => only.split(',').any(|w| action.contains(w.trim())),
         None => true,
     }
@@ -450,10 +450,10 @@ fn interactions(h: &mut Harness, scope: &'static str, out: &mut Vec<Timing>) {
 
 /// Saved copies of the robot (with and without its evaluated model), made once per scale.
 fn designs(scale: f64) -> (std::path::PathBuf, std::path::PathBuf, f64, usize) {
-    let dir = std::env::temp_dir().join(format!("solidcraft-perf-big-{}", (scale * 1000.0).round() as u64));
+    let dir = std::env::temp_dir().join(format!("gensolid-perf-big-{}", (scale * 1000.0).round() as u64));
     let _ = std::fs::create_dir_all(&dir);
     let (cached, plain) = (dir.join("robot.sc"), dir.join("robot-nocache.sc"));
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     let began = Instant::now();
     for (i, (id, p)) in robot(scale).iter().enumerate() {
         if let Err(e) = s.execute(id, p) {
@@ -483,7 +483,7 @@ fn open(path: &std::path::Path, t: &mut Timing) -> Harness {
 #[test]
 #[ignore = "a benchmark: cargo xtask perf-big"]
 fn perf_big() {
-    let scale = solidcraft_engine::geom::env::var("PERF_BIG_SCALE").and_then(|v| v.parse::<f64>().ok()).unwrap_or(1.2);
+    let scale = gensolid_engine::geom::env::var("PERF_BIG_SCALE").and_then(|v| v.parse::<f64>().ok()).unwrap_or(1.2);
     let (cached, plain, built, count) = designs(scale);
     eprintln!("robot: {count} bodies, built in {built:.0} ms");
     let mut out = Vec::new();
@@ -552,7 +552,7 @@ fn report(count: usize, out: &[Timing]) {
             t.note
         );
     }
-    if let Some(path) = solidcraft_engine::geom::env::var("PERF_BIG_JSON") {
+    if let Some(path) = gensolid_engine::geom::env::var("PERF_BIG_JSON") {
         let rows: Vec<Value> = out
             .iter()
             .map(|t| {
@@ -566,7 +566,7 @@ fn report(count: usize, out: &[Timing]) {
 
 #[test]
 fn a_small_robot_builds() {
-    let mut s = solidcraft_engine_app::session();
+    let mut s = gensolid_engine_app::session();
     for (id, p) in robot(0.05) {
         s.execute(&id, &p).unwrap_or_else(|e| panic!("{id}: {e}"));
     }

@@ -6,7 +6,7 @@ use craft::ui::canvas::{PixelRect, RasterSource};
 use craft::ui::primitives::Revision;
 
 use super::begin::{Entry, selected_now};
-use super::{Arc, Color32, Document, Follow, LayerContent, LayerId, OpenPreview, PhotocraftApp, Several, cancel, json};
+use super::{Arc, Color32, Document, Follow, LayerContent, LayerId, OpenPreview, GenPhotoApp, Several, cancel, json};
 use crate::state::FreeTransform;
 
 /// The two halves of the same snapshot: display the document without the moving pixels only
@@ -17,13 +17,13 @@ pub(crate) struct Prepared {
     above: Option<Above>,
     several: Option<Several>,
     hidden: Vec<LayerId>,
-    area: Option<photocraft_geom::Rect>,
+    area: Option<genphoto_geom::Rect>,
     opacity: f32,
     styled: bool,
 }
 
 impl Prepared {
-    pub(super) fn install(self, app: &mut PhotocraftApp, session: u64, revision: u64, selected: Option<Vec<LayerId>>) {
+    pub(super) fn install(self, app: &mut GenPhotoApp, session: u64, revision: u64, selected: Option<Vec<LayerId>>) {
         app.transform_area = self.area.map(|area| super::OpenArea { doc: self.doc.id, key: super::preview_key(session), revision, area });
         let textures = PreviewTextures::new(&mut app.texture_serials, format!("transform-{session}"), self.pixels);
         let mut preview = match app.transform_preview.take().filter(|p| p.session == session) {
@@ -63,7 +63,7 @@ pub(super) struct PendingPreview {
 }
 
 impl PendingPreview {
-    fn new(app: &PhotocraftApp, ctx: &egui::Context, revision: u64, prepare: impl FnOnce(&dyn Fn() -> bool) -> PreviewResult + Send + 'static) -> Self {
+    fn new(app: &GenPhotoApp, ctx: &egui::Context, revision: u64, prepare: impl FnOnce(&dyn Fn() -> bool) -> PreviewResult + Send + 'static) -> Self {
         let (tx, result) = std::sync::mpsc::sync_channel(1);
         let cancel = craft::host::queue::Cancel::new();
         let token = cancel.clone();
@@ -115,7 +115,7 @@ impl Drop for PendingPreview {
 /// Open the controls' session before its first gesture update. Commands that need their
 /// prepared preview immediately use the same snapshot builder inline.
 pub(super) fn open_preview(
-    app: &mut PhotocraftApp,
+    app: &mut GenPhotoApp,
     ctx: &egui::Context,
     entry: Entry,
     transform: FreeTransform,
@@ -143,13 +143,13 @@ pub(super) fn open_preview(
     Ok(())
 }
 
-pub(crate) fn poll_preview(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_preview(app: &mut GenPhotoApp, ctx: &egui::Context) {
     finish_preview(app, ctx, false);
 }
 
 /// Publish the prepared snapshot and its moving pixels together. An explicit switch to Warp
 /// needs the original texels before it can replace them with their unwarped version.
-pub(super) fn finish_preview(app: &mut PhotocraftApp, ctx: &egui::Context, wait: bool) {
+pub(super) fn finish_preview(app: &mut GenPhotoApp, ctx: &egui::Context, wait: bool) {
     let Some(pv) = app.transform_preview.as_mut() else { return };
     let Preparation::Pending(pending) = &mut pv.preparation else { return };
     let Some(result) = pending.take(ctx, wait) else { return };
@@ -174,7 +174,7 @@ fn check_cancel(canceled: &dyn Fn() -> bool) -> Result<(), String> {
 pub(super) fn prepare_layer(
     doc: &Arc<Document>,
     id: LayerId,
-    b: photocraft_geom::Rect,
+    b: genphoto_geom::Rect,
     max_side: usize,
     frame_only: bool,
     plan: AbovePlan,
@@ -185,9 +185,9 @@ pub(super) fn prepare_layer(
     let mut pd = (**doc).clone();
     let mut lifted = None;
     // Type, shapes and smart objects move whole, selection or not (#2630): only pixels are lifted.
-    if let Some(sel) = doc.selection.clone().filter(|_| !photocraft_engine::transform_cmds::moves_whole(layer) && layer.surface().is_some()) {
+    if let Some(sel) = doc.selection.clone().filter(|_| !genphoto_engine::transform_cmds::moves_whole(layer) && layer.surface().is_some()) {
         if let Some(surf) = pd.layer_mut(id).and_then(|l| l.surface_mut()) {
-            let (l, rest) = photocraft_engine::transform_cmds::split_selected(surf, &sel).map_err(|e| e.to_string())?;
+            let (l, rest) = genphoto_engine::transform_cmds::split_selected(surf, &sel).map_err(|e| e.to_string())?;
             *surf = rest;
             lifted = Some(l);
         }
@@ -200,8 +200,8 @@ pub(super) fn prepare_layer(
     let canvas = doc.bounds();
     let area = std::iter::once(id)
         .chain(plan.ids.iter().copied())
-        .map(|l| doc.layer(l).map_or(Some(canvas), |l| photocraft_compose::change_bounds(l, canvas)))
-        .try_fold(photocraft_geom::Rect::EMPTY, |r, b| {
+        .map(|l| doc.layer(l).map_or(Some(canvas), |l| genphoto_compose::change_bounds(l, canvas)))
+        .try_fold(genphoto_geom::Rect::EMPTY, |r, b| {
             let b = b?;
             Some(if r.is_empty() {
                 b
@@ -212,7 +212,7 @@ pub(super) fn prepare_layer(
             })
         });
     let whole = lifted.is_none();
-    let styled = whole && photocraft_compose::effects::has_effects(layer);
+    let styled = whole && genphoto_compose::effects::has_effects(layer);
     check_cancel(canceled)?;
     let above = plan.image(max_side);
     check_cancel(canceled)?;
@@ -233,12 +233,12 @@ pub(super) fn prepare_several(
     doc: &Document,
     ids: Vec<LayerId>,
     top: LayerId,
-    b: photocraft_geom::Rect,
+    b: genphoto_geom::Rect,
     session: u64,
     max_side: usize,
     canceled: &dyn Fn() -> bool,
 ) -> PreviewResult {
-    use photocraft_engine::transform_cmds as tc;
+    use genphoto_engine::transform_cmds as tc;
     // `under`: the canvas under the box, without the moving pixels. `moving`: those pixels alone.
     let mut under = doc.clone();
     let mut lifted = Vec::new();
@@ -275,19 +275,19 @@ pub(super) fn prepare_several(
 
 pub(super) fn prepare_lone(
     doc: &Document,
-    surf: &photocraft_raster::Surface,
+    surf: &genphoto_raster::Surface,
     target: &serde_json::Value,
     layer: LayerId,
-    b: photocraft_geom::Rect,
+    b: genphoto_geom::Rect,
     max_side: usize,
     canceled: &dyn Fn() -> bool,
 ) -> PreviewResult {
-    use photocraft_engine::transform_cmds as tc;
+    use genphoto_engine::transform_cmds as tc;
     let whole;
     let sel = match &doc.selection {
         Some(s) => s,
         None => {
-            let mut s = photocraft_raster::Surface::new(photocraft_color::PixelFormat::GRAY8);
+            let mut s = genphoto_raster::Surface::new(genphoto_color::PixelFormat::GRAY8);
             s.fill_rect(b, &[1.0]);
             whole = s;
             &whole
@@ -326,7 +326,7 @@ struct Reduction {
 
 impl Reduction {
     /// `None` for an empty rectangle.
-    fn of(b: photocraft_geom::Rect, max_side: usize) -> Option<Self> {
+    fn of(b: genphoto_geom::Rect, max_side: usize) -> Option<Self> {
         let (w, h) = (b.width() as usize, b.height() as usize);
         if w == 0 || h == 0 {
             return None;
@@ -357,7 +357,7 @@ fn par_rows<T: Send>(out: &mut [T], len: usize, row: impl Fn(usize, &mut [T]) + 
 /// Reads `b` of `surf` as premultiplied texels, at full resolution when it fits in `max_side`
 /// (else box-filtered down by the smallest integer factor that fits), with the uv extent of them
 /// that covers `b`. The layer's masks are [`read_mask`]'s, applied with `PreviewPixels::masked`.
-pub(crate) fn read_surface(surf: &photocraft_raster::Surface, b: photocraft_geom::Rect, max_side: usize) -> PreviewPixels {
+pub(crate) fn read_surface(surf: &genphoto_raster::Surface, b: genphoto_geom::Rect, max_side: usize) -> PreviewPixels {
     let Some(r) = Reduction::of(b, max_side) else {
         return PreviewPixels::new(egui::ColorImage::new([1, 1], vec![Color32::TRANSPARENT]), [1.0, 1.0]);
     };
@@ -373,7 +373,7 @@ pub(crate) fn read_surface(surf: &photocraft_raster::Surface, b: photocraft_geom
         let y0 = b.y0 + first_row as i32;
         let y1 = y0 + rows as i32;
         let mut buf = vec![[0u8; 4]; w * rows];
-        surf.read_rgba8_into(photocraft_geom::Rect::new(b.x0, y0, b.x1, y1), &mut buf);
+        surf.read_rgba8_into(genphoto_geom::Rect::new(b.x0, y0, b.x1, y1), &mut buf);
         if k == 1 {
             for (o, p) in out.iter_mut().zip(&buf) {
                 *o = if p[3] == 255 { Color32::from_rgb(p[0], p[1], p[2]) } else { Color32::from_rgba_unmultiplied(p[0], p[1], p[2], p[3]) };
@@ -405,7 +405,7 @@ pub(crate) fn read_surface(surf: &photocraft_raster::Surface, b: photocraft_geom
 
 /// The mask `surface` over `b` at the factor [`read_surface`] reads `b` with: one value per texel
 /// (the mean of the source pixels it covers), 0 hiding and 255 showing, at `density`.
-pub(crate) fn read_mask(surface: &photocraft_raster::Surface, b: photocraft_geom::Rect, max_side: usize, density: f32) -> PreviewMask {
+pub(crate) fn read_mask(surface: &genphoto_raster::Surface, b: genphoto_geom::Rect, max_side: usize, density: f32) -> PreviewMask {
     let Some(r) = Reduction::of(b, max_side) else { return PreviewMask::new(vec![255], density) };
     let (w, k, [tw, th]) = (r.size[0], r.k, r.texels);
     let channels = surface.channels().max(1);
@@ -414,7 +414,7 @@ pub(crate) fn read_mask(surface: &photocraft_raster::Surface, b: photocraft_geom
         let y0 = b.y0 + (ty * k) as i32;
         let y1 = (y0 + k as i32).min(b.y1);
         let rows = (y1 - y0).max(0) as usize;
-        let read = surface.read_region(photocraft_geom::Rect::new(b.x0, y0, b.x1, y1));
+        let read = surface.read_region(genphoto_geom::Rect::new(b.x0, y0, b.x1, y1));
         let at = |x: usize, row: usize| read.get((row * w + x) * channels).copied().unwrap_or(1.0);
         for (tx, o) in out.iter_mut().enumerate() {
             let (x0, x1) = (tx * k, ((tx + 1) * k).min(w));
@@ -438,15 +438,15 @@ pub(crate) fn read_mask(surface: &photocraft_raster::Surface, b: photocraft_geom
 pub(super) fn preview_image(
     doc: &Document,
     id: LayerId,
-    lifted: Option<&photocraft_raster::Surface>,
-    b: photocraft_geom::Rect,
+    lifted: Option<&genphoto_raster::Surface>,
+    b: genphoto_geom::Rect,
     max_side: usize,
     bare: bool,
 ) -> (egui::ColorImage, [f32; 2]) {
     let layer = doc.layer(id);
     // Groups and type/fill layers preview from a flattened render of just that layer.
     let rendered;
-    let surf: Option<&photocraft_raster::Surface> = match (lifted, layer.and_then(|l| l.surface())) {
+    let surf: Option<&genphoto_raster::Surface> = match (lifted, layer.and_then(|l| l.surface())) {
         (Some(s), _) => Some(s),
         (None, Some(s)) if layer.is_some_and(|l| matches!(l.content, LayerContent::Raster(_))) => Some(s),
         _ => {
@@ -465,8 +465,8 @@ pub(super) fn preview_image(
                 l.opacity = 1.0;
                 l.fill_opacity = 1.0;
             }
-            let buf = photocraft_compose::render(&solo, b);
-            let mut s = photocraft_raster::Surface::new(photocraft_color::PixelFormat::RGBA8);
+            let buf = genphoto_compose::render(&solo, b);
+            let mut s = genphoto_raster::Surface::new(genphoto_color::PixelFormat::RGBA8);
             let flat: Vec<f32> = buf.px.iter().flat_map(|p| *p).collect();
             s.write_region(b, &flat);
             rendered = s;
@@ -488,13 +488,13 @@ pub(super) fn preview_image(
 /// The layer's masks as the moving texels carry them: the enabled masks when all of them are linked
 /// (the vector mask and feathering folded in as the compositor applies them), else the linked
 /// pixel mask alone. `None` when no enabled mask moves with the pixels.
-fn preview_mask(l: &photocraft_doc::Layer, b: photocraft_geom::Rect, max_side: usize) -> Option<PreviewMask> {
+fn preview_mask(l: &genphoto_doc::Layer, b: genphoto_geom::Rect, max_side: usize) -> Option<PreviewMask> {
     let pixel = l.mask.as_ref().filter(|m| m.enabled);
     let vector = l.vector_mask.as_ref().filter(|v| v.enabled);
     let linked_pixel = pixel.filter(|m| m.linked);
     if pixel.is_none_or(|m| m.linked)
         && vector.is_none_or(|v| v.linked)
-        && let Some(surface) = photocraft_compose::masks::combined_mask(l, b)
+        && let Some(surface) = genphoto_compose::masks::combined_mask(l, b)
     {
         return Some(read_mask(&surface, b, max_side, 1.0));
     }
@@ -512,7 +512,7 @@ pub(super) struct Above {
     pub(super) ids: Vec<LayerId>,
     /// Their composite (premultiplied texels) and the canvas area it covers; `None` when nothing
     /// visible covers the layer.
-    pub(super) shown: Option<(egui::ColorImage, photocraft_geom::Rect)>,
+    pub(super) shown: Option<(egui::ColorImage, genphoto_geom::Rect)>,
     /// Counts the composites made, for the raster display's texture cache.
     revision: u64,
 }
@@ -522,7 +522,7 @@ pub(super) struct Above {
 pub(super) struct AbovePlan {
     pub(super) ids: Vec<LayerId>,
     up: Document,
-    rect: photocraft_geom::Rect,
+    rect: genphoto_geom::Rect,
 }
 
 impl AbovePlan {
@@ -542,7 +542,7 @@ impl AbovePlan {
             .layers
             .iter()
             .filter(|l| l.visible)
-            .fold(photocraft_geom::Rect::EMPTY, |r, l| r.union(&photocraft_compose::composite_bounds(l, canvas).unwrap_or(canvas)))
+            .fold(genphoto_geom::Rect::EMPTY, |r, l| r.union(&genphoto_compose::composite_bounds(l, canvas).unwrap_or(canvas)))
             .intersect(&canvas);
         Self { ids, up, rect }
     }
@@ -558,12 +558,12 @@ impl AbovePlan {
     }
 
     /// Leave the covering layers out of `layers` (the document under the box).
-    pub(super) fn hide_in(&self, layers: &mut [photocraft_doc::Layer]) {
+    pub(super) fn hide_in(&self, layers: &mut [genphoto_doc::Layer]) {
         hide_ids(&self.ids, layers);
     }
 }
 
-fn hide_ids(ids: &[LayerId], layers: &mut [photocraft_doc::Layer]) {
+fn hide_ids(ids: &[LayerId], layers: &mut [genphoto_doc::Layer]) {
     for l in layers.iter_mut() {
         if ids.contains(&l.id) {
             l.visible = false;
@@ -597,7 +597,7 @@ impl Above {
     }
 
     /// Leave the covering layers out of `layers` (the document under the box).
-    pub(super) fn hide_in(&self, layers: &mut [photocraft_doc::Layer]) {
+    pub(super) fn hide_in(&self, layers: &mut [genphoto_doc::Layer]) {
         hide_ids(&self.ids, layers);
     }
 
@@ -648,12 +648,12 @@ impl RasterSource for Above {
 
 /// `rect` of `doc`'s composite as premultiplied texels: full resolution when it fits in
 /// `max_side`, composited in bands (no full-size float copy), else area-averaged down to fit.
-pub(super) fn composite_image(doc: &Document, rect: photocraft_geom::Rect, max_side: usize) -> (egui::ColorImage, [f32; 2]) {
+pub(super) fn composite_image(doc: &Document, rect: genphoto_geom::Rect, max_side: usize) -> (egui::ColorImage, [f32; 2]) {
     let (w, h) = (rect.width() as usize, rect.height() as usize);
     let to_color = |p: &[u8; 4]| Color32::from_rgba_unmultiplied(p[0], p[1], p[2], p[3]);
     if w.max(h) <= max_side.max(1) {
         let mut px = Vec::with_capacity(w * h);
-        let _ = photocraft_compose::render_bands(doc, rect, 0, |band| {
+        let _ = genphoto_compose::render_bands(doc, rect, 0, |band| {
             px.extend(band.to_rgba8().pixels.as_chunks::<4>().0.iter().map(to_color));
             Ok::<(), ()>(())
         });
@@ -662,7 +662,7 @@ pub(super) fn composite_image(doc: &Document, rect: photocraft_geom::Rect, max_s
     }
     let k = w.max(h).div_ceil(max_side.max(1));
     let (tw, th) = (w.div_ceil(k).max(1), h.div_ceil(k).max(1));
-    let buf = photocraft_compose::render_reduced_rect(doc, rect, tw as u32, th as u32);
+    let buf = genphoto_compose::render_reduced_rect(doc, rect, tw as u32, th as u32);
     let px: Vec<Color32> = buf.to_rgba8().pixels.as_chunks::<4>().0.iter().map(to_color).collect();
     let [bw, bh] = [buf.rect.width() as usize, buf.rect.height() as usize];
     if px.len() != bw * bh || bw == 0 || bh == 0 {
@@ -675,8 +675,8 @@ pub(super) fn composite_image(doc: &Document, rect: photocraft_geom::Rect, max_s
 /// the moving pixels on its own: a Normal layer that isn't an adjustment, or a Normal or Pass
 /// Through group of such layers (hidden layers count, they draw nothing). Adjustment layers and
 /// the other blend modes depend on what is under them.
-fn plain(l: &photocraft_doc::Layer) -> bool {
-    use photocraft_color::BlendMode;
+fn plain(l: &genphoto_doc::Layer) -> bool {
+    use genphoto_color::BlendMode;
     !l.visible
         || match &l.content {
             LayerContent::Adjustment(_) => false,
@@ -692,7 +692,7 @@ fn plain(l: &photocraft_doc::Layer) -> bool {
 /// layer (#9387). An adjustment layer over covering layers goes to `applied`: it stays under the
 /// box and is composited with them as well, so they keep its adjustment. A clipping group goes as
 /// a whole, and the layers clipped to `id` (or to the group holding it) stay with it.
-pub(super) fn covering(layers: &[photocraft_doc::Layer], id: LayerId, out: &mut Vec<LayerId>, applied: &mut Vec<LayerId>) {
+pub(super) fn covering(layers: &[genphoto_doc::Layer], id: LayerId, out: &mut Vec<LayerId>, applied: &mut Vec<LayerId>) {
     // Adjustments met since the last covering layer: they count once one lies under them.
     let mut pending: Vec<LayerId> = Vec::new();
     let mut end = layers.len();
@@ -708,7 +708,7 @@ pub(super) fn covering(layers: &[photocraft_doc::Layer], id: LayerId, out: &mut 
             if let [g] = unit
                 && g.id != id
                 && let LayerContent::Group(group) = &g.content
-                && matches!(g.blend, photocraft_color::BlendMode::Normal | photocraft_color::BlendMode::PassThrough)
+                && matches!(g.blend, genphoto_color::BlendMode::Normal | genphoto_color::BlendMode::PassThrough)
             {
                 let before = out.len();
                 covering(&group.children, id, out, applied);
@@ -734,7 +734,7 @@ pub(super) fn covering(layers: &[photocraft_doc::Layer], id: LayerId, out: &mut 
 }
 
 /// Hide everything in `layers` but the `keep` layers and the groups holding them.
-pub(super) fn show_only(layers: &mut [photocraft_doc::Layer], keep: &[LayerId]) {
+pub(super) fn show_only(layers: &mut [genphoto_doc::Layer], keep: &[LayerId]) {
     for l in layers.iter_mut() {
         if keep.contains(&l.id) {
             continue;
@@ -744,7 +744,7 @@ pub(super) fn show_only(layers: &mut [photocraft_doc::Layer], keep: &[LayerId]) 
                 // This ancestor only clips the covering children. Its background is already
                 // on the base canvas; drawing it again would cover the moving layer in white.
                 if let Some(board) = &mut g.artboard {
-                    board.background = photocraft_doc::ArtboardBackground::Transparent;
+                    board.background = genphoto_doc::ArtboardBackground::Transparent;
                 }
                 show_only(&mut g.children, keep);
             }
@@ -757,7 +757,7 @@ pub(super) fn show_only(layers: &mut [photocraft_doc::Layer], keep: &[LayerId]) 
 /// is detached from its clipping base because the base is hidden in this isolated render (#5239).
 /// Hide every layer but `id` and the groups holding it, and unclip those, so a render shows that
 /// layer alone (the Free Transform preview, Liquify's one-layer backdrop).
-pub(crate) fn solo_layer(layers: &mut [photocraft_doc::Layer], id: LayerId) {
+pub(crate) fn solo_layer(layers: &mut [genphoto_doc::Layer], id: LayerId) {
     for l in layers {
         if l.id == id {
             l.clipped = false;
@@ -768,7 +768,7 @@ pub(crate) fn solo_layer(layers: &mut [photocraft_doc::Layer], id: LayerId) {
                 l.clipped = false;
                 // Isolate the child, not the artboard's paper. Keep the board for clipping.
                 if let Some(board) = &mut g.artboard {
-                    board.background = photocraft_doc::ArtboardBackground::Transparent;
+                    board.background = genphoto_doc::ArtboardBackground::Transparent;
                 }
                 solo_layer(&mut g.children, id);
             }
@@ -777,6 +777,6 @@ pub(crate) fn solo_layer(layers: &mut [photocraft_doc::Layer], id: LayerId) {
     }
 }
 
-fn contains(l: &photocraft_doc::Layer, id: LayerId) -> bool {
+fn contains(l: &genphoto_doc::Layer, id: LayerId) -> bool {
     l.id == id || matches!(&l.content, LayerContent::Group(g) if g.children.iter().any(|c| contains(c, id)))
 }

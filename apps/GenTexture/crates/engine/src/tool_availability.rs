@@ -1,6 +1,6 @@
 //! Which tools can act on the current selection: the tool shelf and its shortcuts grey the rest
 
-use texturecraft_core::{EffectKind, LayerKind};
+use gentexture_core::{EffectKind, LayerKind};
 
 use crate::{Session, StackTarget, Tool};
 

@@ -9,8 +9,8 @@
 //!
 //! A selection with other layers than shape layers in it was not measured: Paste is off there.
 
-use photocraft_doc::{Fill, LayerContent, LayerId, Pattern};
-use photocraft_engine_core::CopiedShapeAttributes;
+use genphoto_doc::{Fill, LayerContent, LayerId, Pattern};
+use genphoto_engine_core::CopiedShapeAttributes;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -53,11 +53,11 @@ fn paste_enabled(s: &Session) -> std::result::Result<(), String> {
 
 /// The patterns of `doc` that `fills` refer to, found as the pattern lookup finds them (by id, else by name: a
 /// fill made by name stores no id), each fill bound to the id of the pattern it found.
-fn bind_patterns<'a>(doc: &photocraft_doc::Document, fills: impl IntoIterator<Item = &'a mut Fill>) -> Vec<Pattern> {
+fn bind_patterns<'a>(doc: &genphoto_doc::Document, fills: impl IntoIterator<Item = &'a mut Fill>) -> Vec<Pattern> {
     let mut out: Vec<Pattern> = Vec::new();
     for fill in fills {
         if let Fill::Pattern { id, name, .. } = fill
-            && let Some(pattern) = photocraft_doc::pattern::find(&doc.patterns, id, name)
+            && let Some(pattern) = genphoto_doc::pattern::find(&doc.patterns, id, name)
         {
             id.clone_from(&pattern.id);
             if !out.iter().any(|p| p.id == pattern.id) {
@@ -72,7 +72,7 @@ fn bind_patterns<'a>(doc: &photocraft_doc::Document, fills: impl IntoIterator<It
 /// one. A pattern already there under the same id is reused only when it is the same pattern; another one that
 /// shares the id keeps its id and its uses, and the copy is added under a fresh id (or found again under it on a
 /// later paste).
-fn add_patterns(doc: &mut photocraft_doc::Document, patterns: Vec<Pattern>) -> Vec<(String, String)> {
+fn add_patterns(doc: &mut genphoto_doc::Document, patterns: Vec<Pattern>) -> Vec<(String, String)> {
     let mut renamed = Vec::new();
     for pattern in patterns {
         match doc.patterns.iter().find(|p| p.id == pattern.id) {
@@ -144,7 +144,7 @@ fn paste(s: &mut Session, p: &Value) -> Result<Value> {
             let path = doc.path_of(id).ok_or(EngineError::NoLayer(id))?;
             let l = doc.layer_at_mut(&path).ok_or(EngineError::NoLayer(id))?;
             // Taken out while the document renders it, then put back.
-            let LayerContent::Shape(mut shape) = std::mem::replace(&mut l.content, LayerContent::Fill(Fill::Solid(photocraft_color::Color::BLACK))) else {
+            let LayerContent::Shape(mut shape) = std::mem::replace(&mut l.content, LayerContent::Fill(Fill::Solid(genphoto_color::Color::BLACK))) else {
                 return Err(EngineError::NoLayer(id));
             };
             shape.fill = fill.clone();

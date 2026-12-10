@@ -1,5 +1,5 @@
 use craft::ui::runtime::env::UnitKind;
-use photocraft_engine::prefs::Unit;
+use genphoto_engine::prefs::Unit;
 
 pub mod kys_import;
 pub mod prefs_ui;

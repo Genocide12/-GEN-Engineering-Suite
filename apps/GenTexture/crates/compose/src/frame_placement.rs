@@ -1,7 +1,7 @@
 //! A frame on the surface (a placed planar or a warp) as its 3D projection settings show it: where its centre is, how it is turned and how big it is
 
-use texturecraft_core::{Decal, Projection, Projector};
-use texturecraft_geom::glam::{EulerRot, Mat3, Quat, Vec3};
+use gentexture_core::{Decal, Projection, Projector};
+use gentexture_geom::glam::{EulerRot, Mat3, Quat, Vec3};
 
 use crate::pattern::{decal_axes, mesh_frame, projector_stretch};
 
@@ -171,8 +171,8 @@ pub fn upright_turn(frame: &Decal) -> Option<f32> {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::{Backface, DecalFlip, DecalSymmetry, ShapeCrop, UvTransform};
-    use texturecraft_geom::glam::Vec2;
+    use gentexture_core::{Backface, DecalFlip, DecalSymmetry, ShapeCrop, UvTransform};
+    use gentexture_geom::glam::Vec2;
 
     use super::*;
     use crate::projector_cover::framed_cover;

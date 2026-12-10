@@ -51,15 +51,15 @@ use craft::ui::sections::{DropAction, FooterAction, FooterBar};
 use craft::ui::tile_grid::{BadgeKind, BadgeSlot, Tile, TileBadge, TileGrid};
 use egui::{Color32, Rect, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, ExportAsset, Node, NodeId};
-use vectorcraft_engine::DocState;
-use vectorcraft_engine::cmd::fileio::{FORMATS_3D, SCREEN_SETTINGS_KEYS, format_3d_label, screen_export_preset_list};
+use genvector_doc::{Document, ExportAsset, Node, NodeId};
+use genvector_engine::DocState;
+use genvector_engine::cmd::fileio::{FORMATS_3D, SCREEN_SETTINGS_KEYS, format_3d_label, screen_export_preset_list};
 
 use crate::dialogs::screen_formats::{self, PresetPick};
 use crate::dialogs::{ExportForScreensDialog, drop_unread_screen_settings, open_export_for_screens_assets, screen_saved_options, screen_saved_rows};
 use crate::file_asks::{self, Owner};
 use crate::panel_drag::PanelDrag;
-use crate::{VectorcraftApp, io};
+use crate::{GenVectorApp, io};
 
 pub const ID: &str = "assetExport";
 /// The id prefix of the panel menu's commands.
@@ -88,13 +88,13 @@ pub(crate) struct AssetExportDoc {
 }
 
 /// The active document's panel state, made on first use.
-pub(crate) fn doc_panel(app: &mut VectorcraftApp) -> Option<&mut AssetExportDoc> {
+pub(crate) fn doc_panel(app: &mut GenVectorApp) -> Option<&mut AssetExportDoc> {
     let uid = app.session.active()?.uid;
     Some(app.ui.asset_export_panel.docs.entry(uid).or_default())
 }
 
 /// The assets selected in the panel that are still in the document.
-pub(crate) fn selected(app: &VectorcraftApp) -> Vec<u64> {
+pub(crate) fn selected(app: &GenVectorApp) -> Vec<u64> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let held = app.ui.asset_export_panel.docs.get(&st.uid).map(|d| d.selection.items.as_slice()).unwrap_or_default();
     held.iter().copied().filter(|id| st.doc.asset(*id).is_some()).collect()
@@ -106,7 +106,7 @@ fn pick(ids: Vec<u64>) -> Selection<u64> {
 }
 
 /// Selects exactly `ids` in the active document's panel.
-fn select(app: &mut VectorcraftApp, ids: Vec<u64>) {
+fn select(app: &mut GenVectorApp, ids: Vec<u64>) {
     if let Some(d) = doc_panel(app) {
         d.selection = pick(ids);
     }
@@ -122,7 +122,7 @@ type Revision = (u64, u64);
 /// detector, as in the Layers panel).
 pub(crate) fn paint_thumb(painter: &egui::Painter, revision: Revision, doc: &Document, a: &ExportAsset, r: Rect) {
     thread_local! {
-        static RENDERER: RefCell<vectorcraft_render::Renderer> = RefCell::new(vectorcraft_render::Renderer::new());
+        static RENDERER: RefCell<genvector_render::Renderer> = RefCell::new(genvector_render::Renderer::new());
         /// The addresses of each asset's objects in one document revision (no tree walks per frame).
         static KEYS: RefCell<(Revision, HashMap<u64, Look>)> = RefCell::new(Default::default());
         static CACHE: crate::graphics::TexCache<HashMap<(Look, u32), egui::TextureHandle>> = crate::graphics::TexCache::default();
@@ -161,10 +161,10 @@ pub(crate) fn paint_thumb(painter: &egui::Painter, revision: Revision, doc: &Doc
 
 /// The objects `art` of `doc` (back to front) fitted into `px` pixels square, transparent: the
 /// image of an asset's tile. `None` when they have no bounds.
-pub(super) fn thumb_image(r: &mut vectorcraft_render::Renderer, doc: &Document, art: &[&Node], px: u32) -> Option<egui::ColorImage> {
+pub(super) fn thumb_image(r: &mut genvector_render::Renderer, doc: &Document, art: &[&Node], px: u32) -> Option<egui::ColorImage> {
     // Same Art Optimized supersample as assets.export (#983): abutting fills leave no seam in
     // the tile (Layers row thumbs stay cheap without it).
-    let opts = vectorcraft_render::RenderOptions { image_mips: true, precise: true, supersample: true, ..Default::default() };
+    let opts = genvector_render::RenderOptions { image_mips: true, precise: true, supersample: true, ..Default::default() };
     let img = match art {
         [one] => r.render_node_thumbnail_words_with(doc, one, px, None, &opts),
         many => {
@@ -216,7 +216,7 @@ fn tile(st: &DocState, id: u64) -> Tile<'_> {
 }
 
 /// Run `cmd`, reporting a failure in the status bar.
-fn run_command(app: &mut VectorcraftApp, cmd: &str, params: Value) -> Option<Value> {
+fn run_command(app: &mut GenVectorApp, cmd: &str, params: Value) -> Option<Value> {
     app.run(cmd, params).map_err(|e| app.status(e)).ok()
 }
 
@@ -227,7 +227,7 @@ fn assets_of(answer: &Value) -> Vec<u64> {
 
 /// Export 3D Object: collects objects `ids` (else the selection) as 3D assets (`assets.add3D`), and
 /// selects their assets in the panel, including those that were assets already.
-pub(crate) fn add_3d(app: &mut VectorcraftApp, ids: Option<&[u64]>) -> Result<(), String> {
+pub(crate) fn add_3d(app: &mut GenVectorApp, ids: Option<&[u64]>) -> Result<(), String> {
     let p = ids.map_or_else(|| json!({}), |ids| json!({ "ids": ids }));
     let r = app.run("assets.add3D", p)?;
     select(app, assets_of(&r));
@@ -236,7 +236,7 @@ pub(crate) fn add_3d(app: &mut VectorcraftApp, ids: Option<&[u64]>) -> Result<()
 
 /// Collect objects `ids` (else the selection) as assets (one of them all with `single`), and select
 /// them in the panel.
-pub(crate) fn collect(app: &mut VectorcraftApp, ids: Option<&[u64]>, single: bool) {
+pub(crate) fn collect(app: &mut GenVectorApp, ids: Option<&[u64]>, single: bool) {
     let mut p = json!({ "multiple": !single });
     if let Some(ids) = ids {
         p["ids"] = json!(ids);
@@ -247,20 +247,20 @@ pub(crate) fn collect(app: &mut VectorcraftApp, ids: Option<&[u64]>, single: boo
 }
 
 /// Does the export of 3D asset `asset` draw a texture for the graphics mapped onto its faces
-/// ([`vectorcraft_engine::cmd::fileio::draws_textures`])? Only objects whose 3D effects map graphics
+/// ([`genvector_engine::cmd::fileio::draws_textures`])? Only objects whose 3D effects map graphics
 /// are built to find out.
-fn writes_textures(doc: &vectorcraft_doc::Document, asset: &ExportAsset) -> bool {
-    let maps = |e: &vectorcraft_doc::Effect| e.visible && !vectorcraft_render::effects::mapped_graphics(&e.params).is_empty();
+fn writes_textures(doc: &genvector_doc::Document, asset: &ExportAsset) -> bool {
+    let maps = |e: &genvector_doc::Effect| e.visible && !genvector_render::effects::mapped_graphics(&e.params).is_empty();
     let nodes: Vec<&Node> = asset.nodes.iter().filter_map(|id| doc.node(*id)).collect();
     nodes.iter().any(|n| n.appearance.effects.iter().chain(n.appearance.items.iter().flat_map(|i| i.effects())).any(maps))
-        && vectorcraft_render::effects::three_d_meshes_of_in(Some(doc), nodes.iter().copied())
-            .is_ok_and(|parts| vectorcraft_engine::cmd::fileio::draws_textures(doc, &parts))
+        && genvector_render::effects::three_d_meshes_of_in(Some(doc), nodes.iter().copied())
+            .is_ok_and(|parts| genvector_engine::cmd::fileio::draws_textures(doc, &parts))
 }
 
 /// Export assets `ids` (`files_each`: the files one asset makes) into a picked folder (without a
 /// folder picker: the last folder Export for Screens used, else the Desktop); the web downloads
 /// them, several as one zip.
-pub(crate) fn export(app: &mut VectorcraftApp, ids: Vec<u64>, files_each: usize) {
+pub(crate) fn export(app: &mut GenVectorApp, ids: Vec<u64>, files_each: usize) {
     if io::is_web(app) || !file_asks::can(app, PickKind::Folder) {
         return export_now(app, ids, files_each, None);
     }
@@ -274,7 +274,7 @@ pub(crate) fn export(app: &mut VectorcraftApp, ids: Vec<u64>, files_each: usize)
 }
 
 /// Writes assets `ids` into `folder`, else the remembered folder or the Desktop (the web needs none).
-fn export_now(app: &mut VectorcraftApp, ids: Vec<u64>, files_each: usize, folder: Option<String>) {
+fn export_now(app: &mut GenVectorApp, ids: Vec<u64>, files_each: usize, folder: Option<String>) {
     // 3D assets are written as mesh files (`assets.export3D`), the others as pictures.
     let web = io::is_web(app);
     let Some(st) = app.session.active() else { return };
@@ -303,7 +303,7 @@ fn export_now(app: &mut VectorcraftApp, ids: Vec<u64>, files_each: usize, folder
         && screen_saved_rows(&st.doc.export_settings)
             .0
             .iter()
-            .any(|row| row["format"].as_str().and_then(vectorcraft_engine::cmd::fileio::format).is_some_and(|f| f.id == "tiff"))
+            .any(|row| row["format"].as_str().and_then(genvector_engine::cmd::fileio::format).is_some_and(|f| f.id == "tiff"))
     {
         let saved = &st.doc.export_settings;
         let mut settings = saved.get("settings").and_then(Value::as_object).cloned().unwrap_or_default();
@@ -318,7 +318,7 @@ fn export_now(app: &mut VectorcraftApp, ids: Vec<u64>, files_each: usize, folder
     } else {
         let saved = app.session.active().map(|st| st.doc.export_settings.clone()).unwrap_or_default();
         let remembered = || saved.get("folder").and_then(Value::as_str).filter(|f| !f.is_empty()).map(str::to_string);
-        let Some(folder) = folder.or_else(remembered).or_else(vectorcraft_engine::cmd::fileio::export_folder) else {
+        let Some(folder) = folder.or_else(remembered).or_else(genvector_engine::cmd::fileio::export_folder) else {
             return app.status("choose a folder to export to".to_string());
         };
         p["folder"] = json!(folder);
@@ -375,7 +375,7 @@ fn open_location(saved: &Map<String, Value>) -> bool {
 
 /// Open Export for Screens on the Assets tab with assets `ids` checked, showing the Format Settings
 /// of format `format`.
-fn format_settings(app: &mut VectorcraftApp, ids: &[u64], format: &str) {
+fn format_settings(app: &mut GenVectorApp, ids: &[u64], format: &str) {
     open_export_for_screens_assets(app, Some(ids));
     let Some(ctx) = app.ui_ctx.clone() else { return };
     let Some(dialogs) = app.dialogs() else { return };
@@ -511,7 +511,7 @@ fn tile_menu(ui: &mut Ui, opener: &egui::Response, a: &ExportAsset, sel: &[u64],
     shown.inner.flatten()
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     // Closed documents' entries go.
     let session = &app.session;
@@ -688,20 +688,20 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// Removes assets `sel` and clears the panel's selection.
-fn remove_selected(app: &mut VectorcraftApp, sel: &[u64]) {
+fn remove_selected(app: &mut GenVectorApp, sel: &[u64]) {
     run_command(app, "assets.remove", json!({ "assets": sel }));
     select(app, Vec::new());
 }
 
 /// Sets which preset document `doc` (uid) has applied.
-fn set_applied(app: &mut VectorcraftApp, doc: u64, name: Option<String>) {
+fn set_applied(app: &mut GenVectorApp, doc: u64, name: Option<String>) {
     app.ui.asset_export_panel.docs.entry(doc).or_default().applied = name;
 }
 
 /// Act on a preset pick for document `doc` (uid): a preset applied to the shared settings, the
 /// shared settings saved as one, a saved one deleted, presets imported from a file or the current
 /// one written to a file.
-pub(crate) fn preset(app: &mut VectorcraftApp, doc: u64, pick: PresetPick) {
+pub(crate) fn preset(app: &mut GenVectorApp, doc: u64, pick: PresetPick) {
     let done = match pick {
         PresetPick::Apply(p) => {
             let name = p["name"].as_str().unwrap_or_default().to_string();
@@ -725,7 +725,7 @@ pub(crate) fn preset(app: &mut VectorcraftApp, doc: u64, pick: PresetPick) {
 }
 
 /// Reports a failed preset action in the status bar; a cancelled file ask says nothing.
-fn report<T>(app: &mut VectorcraftApp, done: Result<T, String>) {
+fn report<T>(app: &mut GenVectorApp, done: Result<T, String>) {
     if let Err(e) = done
         && e != "cancelled"
     {
@@ -736,7 +736,7 @@ fn report<T>(app: &mut VectorcraftApp, done: Result<T, String>) {
 /// What Save Preset saves for document `doc` (uid): the preset the panel applied to this document,
 /// with the document's current shared settings over it, replacing its format choice; else the
 /// shared settings alone.
-fn preset_settings(app: &VectorcraftApp, doc: u64) -> Value {
+fn preset_settings(app: &GenVectorApp, doc: u64) -> Value {
     let shared = shared_settings(app).as_object().cloned().unwrap_or_default();
     let current = app.ui.asset_export_panel.docs.get(&doc).and_then(|d| d.applied.clone()).filter(|name| !name.is_empty());
     let Some(current) = current else { return Value::Object(shared) };
@@ -763,7 +763,7 @@ fn preset_settings(app: &VectorcraftApp, doc: u64) -> Value {
 
 /// The settings the panel shows, as a preset keeps them: the shared settings and effective folder
 /// choice, with the row shown when the document has no rows or mobile/density preset of its own.
-fn shared_settings(app: &VectorcraftApp) -> Value {
+fn shared_settings(app: &GenVectorApp) -> Value {
     let Some(st) = app.session.active() else { return json!({}) };
     let saved = &st.doc.export_settings;
     let mut settings: Map<String, Value> =
@@ -808,7 +808,7 @@ struct Facts {
 }
 
 impl Facts {
-    fn of(app: &VectorcraftApp) -> Option<Facts> {
+    fn of(app: &GenVectorApp) -> Option<Facts> {
         let st = app.session.active()?;
         let saved = &st.doc.export_settings;
         let applied = app.ui.asset_export_panel.docs.get(&st.uid).and_then(|d| d.applied.clone()).unwrap_or_default();
@@ -836,7 +836,7 @@ fn row(name: &str, params: Value) -> PanelRow {
 }
 
 /// The panel (≡) menu, in production order.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &GenVectorApp) -> Vec<PanelRow> {
     let mut rows = vec![
         row("add", json!({ "multiple": false })),
         row("add", json!({ "multiple": true })),
@@ -864,7 +864,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The states of the panel menu's rows for the active document: all off without one.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &GenVectorApp, states: &mut CommandStates) {
     let facts = Facts::of(app);
     for panel_row in menu_rows(app) {
         let PanelRow::Command(command) = panel_row else { continue };
@@ -912,7 +912,7 @@ fn menu_label(row: &str) -> &'static str {
 }
 
 /// Runs the panel menu command `id` (`ui.assetExport.*`); `None` when `id` is not one of them.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut GenVectorApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let name = id.strip_prefix(PREFIX)?;
     let Some(f) = Facts::of(app) else { return Some(Err(tl!("No document").to_string())) };
     let (uid, targets) = (f.uid, sel_or_all(&f.sel, &f.all));

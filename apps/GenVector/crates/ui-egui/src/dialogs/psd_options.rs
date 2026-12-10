@@ -4,8 +4,8 @@
 
 use craft::ui::patterns::form_dialogs::{Param, ParamKind};
 use serde_json::{Map, Value, json};
-use vectorcraft_render::encode::jpeg::ColorModel;
-use vectorcraft_render::encode::psd::PsdOptions;
+use genvector_render::encode::jpeg::ColorModel;
+use genvector_render::encode::psd::PsdOptions;
 
 use super::png_options::{check, choice};
 

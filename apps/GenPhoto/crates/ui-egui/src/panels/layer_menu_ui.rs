@@ -2,8 +2,8 @@
 //! menu catalog; the panel greys unavailable ones with the main menus' enablement and runs them as
 //! menu invocations, so dialogs open like in the menu bar.
 
-use photocraft_doc::text::TextShape;
-use photocraft_doc::{ColorMode, LabelColor, Layer, LayerContent};
+use genphoto_doc::text::TextShape;
+use genphoto_doc::{ColorMode, LabelColor, Layer, LayerContent};
 
 use super::layers_tree::{COLLAPSE_ALL, EFFECTS_TOGGLE, LAYER_CLEANUP, RENAME};
 
@@ -78,10 +78,10 @@ pub(crate) fn layer_count_label(command: &str, multi: bool) -> Option<&'static s
 }
 
 /// The context menu entries for a layer's row: [`entries`], led on the Background's row
-/// (`background`, [`photocraft_doc::Document::is_background`]) by Layer from Background… and a
+/// (`background`, [`genphoto_doc::Document::is_background`]) by Layer from Background… and a
 /// separator, the Layer › New entry (#16764), except for Bitmap and Multichannel's short menus
 /// (#18165). A multi-selection keeps the plain entries. The base of a clip group
-/// (`clip_base`, [`photocraft_engine::layer_multi_cmds::merges_clipping_mask`]) reads Merge Clipping Mask in place of
+/// (`clip_base`, [`genphoto_engine::layer_multi_cmds::merges_clipping_mask`]) reads Merge Clipping Mask in place of
 /// Merge Down (#18481).
 ///
 /// A plain group's row, and a selection of several layers with a plain group among them
@@ -137,7 +137,7 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
     let empty = l.children().is_none_or(<[Layer]>::is_empty);
     let locked = l.locks.all;
     let hidden = !l.visible;
-    // Layer Cleanup is greyed on every group the reference was measured with; PhotoCraft has no such command.
+    // Layer Cleanup is greyed on every group the reference was measured with; GenPhoto has no such command.
     let mut v: Vec<Entry> = vec![Some((tl!("Layer Cleanup"), LAYER_CLEANUP)), None];
     v.push(Some((tl!("New Layer…"), "layer.new.layer")));
     v.push(Some((tl!("New Group…"), "layer.new.group")));
@@ -192,7 +192,7 @@ fn group_entries(l: &Layer) -> Vec<Entry> {
         v.push(Some((tl!("Clear Layer Style"), "layer.layerStyle.clear")));
         v.push(None);
     }
-    // The reference's Copy SVG follows; PhotoCraft has no Copy SVG command yet.
+    // The reference's Copy SVG follows; GenPhoto has no Copy SVG command yet.
     if !empty && !hidden {
         v.push(Some((tl!("Copy CSS"), "layer.copyCSS")));
     }

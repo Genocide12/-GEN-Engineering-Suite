@@ -134,7 +134,7 @@ fn caught_but_refusal(result: Result<()>) -> Result<Result<()>> {
 
 /// [`failure`] keeping `cause`, the error of the stage that failed (guide rule 6, #13790):
 /// the same operation, phrase and status.
-/// (not the fork's, solidcraft#25137) Whether `e`, or an error it was caused by, is a rail's
+/// (not the fork's, gensolid#25137) Whether `e`, or an error it was caused by, is a rail's
 /// trim whose ends passed each other ([`BlendFailure::RailEndsCross`]).
 fn rail_ends_crossed(e: &SolidError) -> bool {
     let mut at = Some(e);
@@ -672,7 +672,7 @@ pub struct FilletExecutive<O> {
     /// across a cliff; the blend is built on its faces' continuations and the material it
     /// removes is subtracted from the target.
     pub cliff_overflow: bool,
-    /// Not the fork's (SolidCraft #27668; empty from the constructor): the solvers whose
+    /// Not the fork's (GenSolid #27668; empty from the constructor): the solvers whose
     /// blend has a rail that runs off its face past the far end of the face's side at an
     /// Nx1 end of mixed convexity ([`SolverGeometryAccess::geometry_mixed_end_run`]), each
     /// with that run. Noted by `choose_cliff_overflow`, on the rails as traced, for the
@@ -2193,7 +2193,7 @@ pub trait BrepCreationAccess<O: ClassObject + SolutionObject + Ord>:
         Ok(None)
     }
 
-    /// Not the fork's (tangency-labs/solidcraft#3462):
+    /// Not the fork's (tangency-labs/gensolid#3462):
     /// `session::fit_size::end_short_of_its_face` on `corner` (`executive`'s): at an End left
     /// to the global merge, the size past which its rail stops short of its face, where the end
     /// face runs on smoothly into a face rising over the rail's line; with the blended edge.
@@ -2413,7 +2413,7 @@ pub struct BandFit<O> {
     pub at: Option<Point3>,
 }
 
-/// Not the fork's (SolidCraft #27668): a rail of a convex blend that runs off its face past
+/// Not the fork's (GenSolid #27668): a rail of a convex blend that runs off its face past
 /// the far end of the face's side at an Nx1 end of mixed convexity
 /// ([`SolverGeometryAccess::geometry_mixed_end_run`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -2922,7 +2922,7 @@ pub trait SolverGeometryAccess<O: ClassObject + SolutionObject + Ord> {
             "blend.fillet_executive_p3",
         ))
     }
-    /// Not the fork's (SolidCraft #27668): the run of a rail of `solver`'s convex blend off
+    /// Not the fork's (GenSolid #27668): the run of a rail of `solver`'s convex blend off
     /// its face past the far end of the face's side, at an Nx1 end of mixed convexity
     /// (`FilletSolver::mixed_end_runs_with_ops`; of several, those into the material and
     /// the least size first). The default, for an accessor without live context: none.
@@ -3165,7 +3165,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
             k.check_cancelled(OP)?;
             let topology_noted_before = self.error.code;
             if let Err(stage) = caught(access.vertices_make_topology(k, corner, self))? {
-                // SolidCraft change (the fork's, smlib#124, fdff996, 61547af, WR-697): a
+                // GenSolid change (the fork's, smlib#124, fdff996, 61547af, WR-697): a
                 // corner refused as one the blends cannot pass (SM_FILERR_NO_ROOM, noted by
                 // the corner), or one it does not build with its reason, keeps that reason
                 if self.error.code == FilletErrorType::NoRoom as i32
@@ -3444,7 +3444,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
             } else {
                 (false, None)
             };
-            // Not the fork's (SolidCraft #27668): a chamfer whose rail, at an Nx1 end of
+            // Not the fork's (GenSolid #27668): a chamfer whose rail, at an Nx1 end of
             // mixed convexity, runs off its face into the material before the end face
             // overflows that face as a run off it between the edge's ends does (neither
             // check above judges it). A round there is not built on the face continued (its
@@ -3919,7 +3919,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
             self.error.edge = Some(edge);
             return refused;
         }
-        // (not the fork's, solidcraft#25137) no corner past its face, but the corners at the
+        // (not the fork's, gensolid#25137) no corner past its face, but the corners at the
         // blend's two ends cut its rail back past each other: no room, with the fit the access
         // noted where the corners give one (`BlendFailure::RailEndsCross`)
         if rail_ends_crossed(&failed) {
@@ -4006,7 +4006,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
         Ok(None)
     }
 
-    /// Not the fork's (tangency-labs/solidcraft#3462): with the global merge to cut an End,
+    /// Not the fork's (tangency-labs/gensolid#3462): with the global merge to cut an End,
     /// an End whose rail stops short of its face
     /// ([`BrepCreationAccess::creation_end_short_of_its_face`]) leaves that face uncut, and the
     /// merge's trim leaks. An end across the end face and the face it runs on into is not built
@@ -4138,7 +4138,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
         Err(failed)
     }
 
-    /// Not the fork's (SolidCraft #27668): a convex blend that could not be built (`failed`,
+    /// Not the fork's (GenSolid #27668): a convex blend that could not be built (`failed`,
     /// of its rails' classification or its faces) where a rail of it runs off its face past
     /// the far end of the face's side at an Nx1 end of mixed convexity
     /// ([`Self::end_runs`]): the face ends between the rail and the face that ends the
@@ -4453,7 +4453,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
             }
             let noted_before = self.error.code;
             if let Err(stage) = caught(access.edges_calculate(k, corner, self))? {
-                // SolidCraft change (the fork's, 41a39ec): a corner that noted why it refused,
+                // GenSolid change (the fork's, 41a39ec): a corner that noted why it refused,
                 // or one refused as one the blends cannot pass (SM_FILERR_NO_ROOM, noted by
                 // the corner), keeps that reason
                 if self.error.code != noted_before
@@ -4534,7 +4534,7 @@ impl<O: ClassObject + SolutionObject + Ord> FilletExecutive<O> {
         while let Some(corner) = self.corners.get(index).copied() {
             k.check_cancelled(OP)?;
             if let Err(stage) = caught(access.vertices_make_topology(k, corner, self))? {
-                // SolidCraft change (the fork's, smlib#124, fdff996, 61547af, WR-697): a corner
+                // GenSolid change (the fork's, smlib#124, fdff996, 61547af, WR-697): a corner
                 // refused as one the blends cannot pass (SM_FILERR_NO_ROOM, noted by the
                 // corner) keeps that reason
                 if self.error.code == FilletErrorType::NoRoom as i32 {

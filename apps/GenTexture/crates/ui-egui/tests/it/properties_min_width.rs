@@ -5,19 +5,19 @@ use craft_behavior::dock::SplitSize;
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::{Dock, PROPERTIES_MIN_WIDTH};
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::{Dock, PROPERTIES_MIN_WIDTH};
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION, panel_close_button};
 
 const WINDOW_SIZE: egui::Vec2 = egui::vec2(1600.0, 960.0);
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The header names below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -26,20 +26,20 @@ fn app() -> Harness<'static, TextureCraftApp> {
 }
 
 /// Gives the right column (Layers over Properties) `width` points, as a layout saved at that width would
-fn set_column_width(harness: &mut Harness<'_, TextureCraftApp>, width: f32) {
+fn set_column_width(harness: &mut Harness<'_, GenTextureApp>, width: f32) {
     let workspace = harness.state().ui.dock.workspace().clone();
     let mut layout = workspace.layout().clone();
     let Some(Node::Split { second, .. }) = layout.root.as_mut() else { panic!("the assets column and the rest") };
     let Node::Split { size, .. } = second.as_mut() else { panic!("the 3D view and the right column") };
 
     *size = SplitSize::FixedSecond(width);
-    let workspace = texturecraft_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
+    let workspace = gentexture_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
     harness.state_mut().ui.dock = Dock::from_value(serde_json::to_value(workspace).unwrap());
     harness.run_steps(SETTLE_FRAMES);
 }
 
 /// The Properties header's title, which starts at the column's left edge
-fn properties_title(harness: &Harness<'_, TextureCraftApp>) -> egui::Rect {
+fn properties_title(harness: &Harness<'_, GenTextureApp>) -> egui::Rect {
     harness
         .get_all_by_role(Role::Tab)
         .find(|tab| tab.accesskit_node().label().is_some_and(|label| label.starts_with("Properties - ")))
@@ -48,7 +48,7 @@ fn properties_title(harness: &Harness<'_, TextureCraftApp>) -> egui::Rect {
 }
 
 /// Width of the Properties header bar, from its title's left edge to its close button's right edge
-fn properties_header_width(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn properties_header_width(harness: &Harness<'_, GenTextureApp>) -> f32 {
     let title = properties_title(harness);
     panel_close_button(harness, title).max.x - title.min.x
 }
@@ -68,23 +68,23 @@ fn a_layout_saved_narrower_draws_properties_at_its_minimum_width() {
 #[test]
 fn visiting_and_deleting_layers_does_not_accumulate_scroll_areas() {
     let mut harness = app();
-    let count = |harness: &Harness<'_, TextureCraftApp>| harness.ctx.data(|data| data.count::<egui::scroll_area::State>());
+    let count = |harness: &Harness<'_, GenTextureApp>| harness.ctx.data(|data| data.count::<egui::scroll_area::State>());
     let initial = count(&harness);
 
     let mut layers = Vec::new();
     for index in 0..12 {
         let session = &mut harness.state_mut().session;
-        let layer = texturecraft_engine::execute(session, "layer.add.group", &serde_json::json!({"name": format!("Folder {index}")})).unwrap()["layer"]
+        let layer = gentexture_engine::execute(session, "layer.add.group", &serde_json::json!({"name": format!("Folder {index}")})).unwrap()["layer"]
             .as_u64()
             .unwrap();
-        texturecraft_engine::execute(session, "layer.select", &serde_json::json!({"layer": layer})).unwrap();
+        gentexture_engine::execute(session, "layer.select", &serde_json::json!({"layer": layer})).unwrap();
         harness.run_steps(1);
         layers.push(layer);
     }
     let after_visiting = count(&harness);
 
     let session = &mut harness.state_mut().session;
-    texturecraft_engine::execute(session, "layer.remove", &serde_json::json!({"layers": layers})).unwrap();
+    gentexture_engine::execute(session, "layer.remove", &serde_json::json!({"layers": layers})).unwrap();
     harness.run_steps(SETTLE_FRAMES);
 
     let after_removal = count(&harness);

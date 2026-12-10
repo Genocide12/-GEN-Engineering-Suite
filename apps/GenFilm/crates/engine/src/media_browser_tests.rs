@@ -20,7 +20,7 @@ struct FakeFs {
 
 impl FakeFs {
     fn new() -> Self {
-        let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+        let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
         let mut files = BTreeMap::new();
         for f in ["/home/me/Movies/b-roll.wav", "/home/me/Movies/A-interview.wav", "/home/me/Movies/notes.txt", "/home/me/Movies/.hidden.wav"] {
             files.insert(f.to_string(), wav.clone());
@@ -245,7 +245,7 @@ fn import_the_selection_and_open_in_source() {
 #[test]
 fn importing_a_folder_mirrors_its_sub_folders_as_bins() {
     let mut fs = FakeFs::new();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+    let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
     fs.dirs.extend(["/Shoot", "/Shoot/Day 1", "/Shoot/Day 1/Cam A", "/Shoot/Empty"].map(String::from));
     for f in ["/Shoot/slate.wav", "/Shoot/Day 1/room.wav", "/Shoot/Day 1/Cam A/take1.wav", "/Shoot/Day 1/Cam A/take2.wav"] {
         fs.files.get_mut().unwrap().insert(f.into(), wav.clone());
@@ -254,20 +254,20 @@ fn importing_a_folder_mirrors_its_sub_folders_as_bins() {
     let r = s.execute("mediaBrowser.import", json!({"paths": ["/Shoot"]})).unwrap();
     assert_eq!(r["items"].as_array().unwrap().len(), 4, "{r}");
     assert_eq!(r["bins"].as_array().unwrap().len(), 3, "{r}");
-    let tree = |b: &filmcraft_project::Bin| -> Vec<String> {
+    let tree = |b: &genfilm_project::Bin| -> Vec<String> {
         b.children
             .iter()
             .map(|c| match c {
-                filmcraft_project::BinEntry::Bin(b) => format!("bin {}", b.name),
-                filmcraft_project::BinEntry::Item(i) => s.project.item(*i).unwrap().name.clone(),
+                genfilm_project::BinEntry::Bin(b) => format!("bin {}", b.name),
+                genfilm_project::BinEntry::Item(i) => s.project.item(*i).unwrap().name.clone(),
             })
             .collect()
     };
-    let sub = |b: &filmcraft_project::Bin, name: &str| -> filmcraft_project::Bin {
+    let sub = |b: &genfilm_project::Bin, name: &str| -> genfilm_project::Bin {
         b.children
             .iter()
             .find_map(|c| match c {
-                filmcraft_project::BinEntry::Bin(b) if b.name == name => Some(b.clone()),
+                genfilm_project::BinEntry::Bin(b) if b.name == name => Some(b.clone()),
                 _ => None,
             })
             .unwrap()
@@ -335,9 +335,9 @@ fn probing_large_unstreamable_files_does_not_read_them_whole() {
     std::fs::write(&avi, &head).unwrap();
     std::fs::OpenOptions::new().write(true).open(&avi).unwrap().set_len(crate::media_pool::PROBE_WHOLE_FILE_MAX + 36 * 1024 * 1024).unwrap();
     let wav = dir.join("voice.wav");
-    std::fs::write(&wav, filmcraft_media::wav::write_wav16(&[0.1; 9_600], 2, 48_000)).unwrap();
+    std::fs::write(&wav, genfilm_media::wav::write_wav16(&[0.1; 9_600], 2, 48_000)).unwrap();
     let mov = dir.join("clip.mov");
-    crate::media_test_util::make_movie(&mov, filmcraft_media::DemoScene::OceanSunset, 64, 36, 24);
+    crate::media_test_util::make_movie(&mov, genfilm_media::DemoScene::OceanSunset, 64, 36, 24);
     let mut s = Session::default();
     assert!(media_browser::probe(&mut s, &avi.to_string_lossy()).is_none());
     assert_eq!(media_browser::probe(&mut s, &wav.to_string_lossy()).unwrap().audio().unwrap().channels, 2);
@@ -348,7 +348,7 @@ fn probing_large_unstreamable_files_does_not_read_them_whole() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// #1292: an Avid Log Exchange file is something FilmCraft writes (File ▸ Export), not a project
+/// #1292: an Avid Log Exchange file is something GenFilm writes (File ▸ Export), not a project
 /// it can import, so the browser doesn't list it with the project files.
 #[test]
 fn ale_logs_are_not_offered_for_import() {
@@ -364,7 +364,7 @@ fn ale_logs_are_not_offered_for_import() {
 fn probe_background_returns_the_blocking_probe_result() {
     let dir = crate::media_test_util::tmp_dir("browser-probe-background");
     let wav = dir.join("voice.wav");
-    std::fs::write(&wav, filmcraft_media::wav::write_wav16(&[0.1; 9_600], 2, 48_000)).unwrap();
+    std::fs::write(&wav, genfilm_media::wav::write_wav16(&[0.1; 9_600], 2, 48_000)).unwrap();
     let path = wav.to_string_lossy().to_string();
     let mut s = Session::default();
     let mut got = None;
@@ -409,7 +409,7 @@ fn every_interchange_document_the_importer_reads_is_listed() {
 #[test]
 fn importing_files_with_an_empty_folder_reports_the_folder() {
     let mut fs = FakeFs::new();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+    let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
     fs.dirs.extend(["/Shoot", "/Shoot/Empty"].map(String::from));
     fs.files.get_mut().unwrap().insert("/Shoot/slate.wav".into(), wav);
     let mut s = Session::new(Arc::new(fs));
@@ -424,7 +424,7 @@ fn importing_files_with_an_empty_folder_reports_the_folder() {
 #[test]
 fn importing_a_folder_reports_a_sub_folder_it_cannot_list() {
     let mut fs = FakeFs::new();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+    let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
     fs.dirs.extend(["/Shoot", "/Shoot/Locked"].map(String::from));
     fs.denied.push("/Shoot/Locked".into());
     fs.files.get_mut().unwrap().insert("/Shoot/slate.wav".into(), wav);
@@ -440,7 +440,7 @@ fn importing_a_folder_reports_a_sub_folder_it_cannot_list() {
 #[test]
 fn importing_a_folder_leaves_its_premiere_projects_out() {
     let mut fs = FakeFs::new();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+    let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
     fs.dirs.extend(["/Job", "/Job/Auto-Save"].map(String::from));
     let files = fs.files.get_mut().unwrap();
     files.insert("/Job/slate.wav".into(), wav);
@@ -470,7 +470,7 @@ fn a_failed_file_import_still_reports_the_empty_folders() {
 /// frames, after two edits that fill that history: the older one renames the project, the newer one its root bin.
 fn full_history_and_a_shoot() -> Session {
     let mut fs = FakeFs::new();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
+    let wav = genfilm_media::wav::write_wav16(&[0.0; 4800], 2, 48_000);
     fs.dirs.extend(["/Shoot", "/Shoot/Day 1", "/Frames"].map(String::from));
     let mut png = std::io::Cursor::new(Vec::new());
     image::RgbaImage::new(4, 4).write_to(&mut png, image::ImageFormat::Png).unwrap();
@@ -500,7 +500,7 @@ fn full_history_and_a_shoot() -> Session {
 
 /// The import just made is the newest undo step: undo takes all of it back, redo brings it back
 /// playable, and the edit made before it can still be undone.
-fn check_one_undo_step(s: &mut Session, before: &filmcraft_project::Project, label: &str) {
+fn check_one_undo_step(s: &mut Session, before: &genfilm_project::Project, label: &str) {
     let imported = s.project.clone();
     let steps: Vec<&str> = s.history.undo.iter().map(|h| h.0.as_str()).collect();
     assert_eq!(steps, ["Newer", label]);

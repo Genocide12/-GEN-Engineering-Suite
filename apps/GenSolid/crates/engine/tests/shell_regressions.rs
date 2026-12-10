@@ -14,7 +14,7 @@
 //!
 //! The shell's volume is the solid's volume less those three boxes.
 use serde_json::json;
-use solidcraft_engine::Session;
+use gensolid_engine::Session;
 
 fn run(s: &mut Session, id: &str, p: serde_json::Value) {
     if let Err(e) = s.execute(id, &p) {
@@ -98,7 +98,7 @@ fn a_shell_thicker_than_half_a_rib_in_the_middle_of_a_face_keeps_the_rib_solid()
 }
 
 fn volume(s: &Session) -> f64 {
-    s.model.state().bodies.iter().map(|b| solidcraft_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
+    s.model.state().bodies.iter().map(|b| gensolid_kernel::measure(&b.body).map(|m| m.volume).unwrap_or(f64::NAN)).sum()
 }
 
 fn sound(s: &Session) {
@@ -138,7 +138,7 @@ fn a_shell_of_a_railed_loft_between_rounded_rectangles_builds() {
         let st = s.model.state();
         let b = &st.bodies[0].body;
         // the open top: 120 × 70 less its corners' (4 - pi) 5²
-        (solidcraft_kernel::measure(b).unwrap().area, 120.0 * 70.0 - (4.0 - std::f64::consts::PI) * 25.0)
+        (gensolid_kernel::measure(b).unwrap().area, 120.0 * 70.0 - (4.0 - std::f64::consts::PI) * 25.0)
     };
     run(&mut s, "solid.shell", json!({"body": "Body1", "faces": [[10, 9, 100]], "tangent_chain": true, "thickness": "2 mm"}));
     sound(&s);
@@ -207,7 +207,7 @@ fn an_inward_shell_of_a_turned_cup_open_at_its_top_builds() {
         json!({"sketch": "CupProfile", "axis": {"origin": [-55, 0, 0], "dir": [0, 0, 1]}, "angle": "360 deg", "body_name": "Cup"}),
     );
     sound(&s);
-    let area = solidcraft_kernel::measure(&s.model.state().bodies[0].body).unwrap().area;
+    let area = gensolid_kernel::measure(&s.model.state().bodies[0].body).unwrap().area;
     let closed = area - std::f64::consts::PI * 26.5 * 26.5;
     run(
         &mut s,
@@ -427,7 +427,7 @@ fn shell_of_a_stitched_railed_loft_with_split_rims() {
 #[test]
 fn cut_into_shelled_spline_extrusion_void() {
     let mut s = crate::session();
-    s.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    s.param_check = gensolid_engine::schema::ParamCheck::Strict;
     run(&mut s, "sketch.create", json!({"name": "Outline", "plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}}));
     run(
         &mut s,

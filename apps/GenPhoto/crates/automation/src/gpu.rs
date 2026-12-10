@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use photocraft_doc::{DocId, Document, Rect};
-use photocraft_gpu::context::{AbandonedInit, GpuContextError, NativeContext, NativeContextOptions};
-use photocraft_gpu::{Compositor, readback};
-use photocraft_io::{BandRenderer, IoError, RenderBand, RenderError};
+use genphoto_doc::{DocId, Document, Rect};
+use genphoto_gpu::context::{AbandonedInit, GpuContextError, NativeContext, NativeContextOptions};
+use genphoto_gpu::{Compositor, readback};
+use genphoto_io::{BandRenderer, IoError, RenderBand, RenderError};
 
 use crate::AutomationError;
 
@@ -199,7 +199,7 @@ impl BandRenderer for GpuRenderer {
         doc: &Document,
         rect: Rect,
         band_rows: i32,
-        ctl: &photocraft_raster::Interrupt<'_>,
+        ctl: &genphoto_raster::Interrupt<'_>,
         sink: &mut dyn FnMut(RenderBand) -> Result<(), IoError>,
     ) -> Result<(), RenderError> {
         let max_staging = self.max_staging_bytes;

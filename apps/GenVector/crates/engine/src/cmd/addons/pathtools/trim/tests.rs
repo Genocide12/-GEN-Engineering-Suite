@@ -3,8 +3,8 @@
 
 use craft_geom::{PathData, Point};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, Selection};
-use vectorcraft_tools::addons::trim::plan::{self, Limits, Stretches};
+use genvector_doc::{NodeId, NodeKind, Selection};
+use genvector_tools::addons::trim::plan::{self, Limits, Stretches};
 
 use crate::Session;
 
@@ -214,7 +214,7 @@ fn a_path_of_two_subpaths_loses_the_stretch_on_the_subpath_under_the_point() {
             let layer = d.layers[0].id;
             let id = d.alloc_id();
             let both = PathData::new(vec![line_at(0.0, 300.0, 100.0), line_at(50.0, 250.0, 120.0)]);
-            d.insert(Some(layer), 0, vectorcraft_doc::Node::path(id, both, Default::default()))?;
+            d.insert(Some(layer), 0, genvector_doc::Node::path(id, both, Default::default()))?;
             Ok(id)
         })
         .unwrap();
@@ -307,7 +307,7 @@ fn a_rectangle_over_too_many_paths_to_check_is_refused() {
             let sp = craft_geom::SubPath::polyline(&[Point::new(x, y), Point::new(x + 1.0, y)], false);
             let id = d.alloc_id();
             let top = d.node(layer).unwrap().children().unwrap().len();
-            d.insert(Some(layer), top, vectorcraft_doc::Node::path(id, PathData::single(sp), Default::default()))?;
+            d.insert(Some(layer), top, genvector_doc::Node::path(id, PathData::single(sp), Default::default()))?;
         }
         Ok(())
     })
@@ -570,7 +570,7 @@ fn many_paths_far_from_the_trimmed_one_cost_no_crossing_search() {
             );
             let id = d.alloc_id();
             let top = d.node(layer).unwrap().children().unwrap().len();
-            d.insert(Some(layer), top, vectorcraft_doc::Node::path(id, PathData::single(sp), Default::default()))?;
+            d.insert(Some(layer), top, genvector_doc::Node::path(id, PathData::single(sp), Default::default()))?;
         }
         Ok(())
     })
@@ -585,7 +585,7 @@ fn many_paths_far_from_the_trimmed_one_cost_no_crossing_search() {
 
 #[test]
 fn the_tool_trims_on_release_as_one_step_and_escape_drops_a_drag() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let mut s = session();
     let (h, v1, _) = across_and_uprights(&mut s);
     let h2 = line(&mut s, &[(0.0, 120.0), (300.0, 120.0)], false);
@@ -644,7 +644,7 @@ fn the_tool_trims_on_release_as_one_step_and_escape_drops_a_drag() {
 /// or false is refused.
 #[test]
 fn with_join_off_the_tool_leaves_each_stretch_between_crossings_a_path_of_its_own() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_tools::{PointerEvent, PointerKind};
     let mut s = session();
     let (h, v1, v2) = across_and_uprights(&mut s);
     s.execute("select.set", &json!({"ids": [h.0]})).unwrap();
@@ -722,7 +722,7 @@ fn join_false_divides_what_is_left_at_every_crossing_in_closed_compound_and_grou
         .edit("two", |d, _| {
             let layer = d.layers[0].id;
             let id = d.alloc_id();
-            d.insert(Some(layer), 0, vectorcraft_doc::Node::path(id, PathData::new(vec![line_at(100.0), line_at(200.0)]), Default::default()))?;
+            d.insert(Some(layer), 0, genvector_doc::Node::path(id, PathData::new(vec![line_at(100.0), line_at(200.0)]), Default::default()))?;
             Ok(id)
         })
         .unwrap();
@@ -760,7 +760,7 @@ fn highlighted(s: &mut Session, view: crate::ViewInfo) -> Vec<(Point, Point)> {
     s.overlays(view)
         .into_iter()
         .filter_map(|o| match o {
-            vectorcraft_tools::Overlay::Path { path, color, .. } if color == vectorcraft_tools::builder::HIGHLIGHT_RED => {
+            genvector_tools::Overlay::Path { path, color, .. } if color == genvector_tools::builder::HIGHLIGHT_RED => {
                 let segs: Vec<_> = path.segments().collect();
                 Some((segs.first()?.start(), segs.last()?.end()))
             }
@@ -771,7 +771,7 @@ fn highlighted(s: &mut Session, view: crate::ViewInfo) -> Vec<(Point, Point)> {
 
 #[test]
 fn hovering_with_the_tool_shows_the_stretch_its_click_removes() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use genvector_tools::{PointerEvent, PointerKind};
     let mut s = session();
     let (h, _, _) = across_and_uprights(&mut s);
     let hidden = line(&mut s, &[(0.0, 200.0), (300.0, 200.0)], false);
@@ -805,7 +805,7 @@ fn red(s: &mut Session, view: crate::ViewInfo) -> Vec<craft_geom::BezPath> {
     s.overlays(view)
         .into_iter()
         .filter_map(|o| match o {
-            vectorcraft_tools::Overlay::Path { path, color, .. } if color == vectorcraft_tools::builder::HIGHLIGHT_RED => Some(path),
+            genvector_tools::Overlay::Path { path, color, .. } if color == genvector_tools::builder::HIGHLIGHT_RED => Some(path),
             _ => None,
         })
         .collect()
@@ -837,7 +837,7 @@ fn removes_what_was_shown(s: &mut Session, view: crate::ViewInfo, act: &dyn Fn(&
 
 #[test]
 fn what_the_tool_shows_before_a_click_or_a_release_is_what_the_command_removes() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use genvector_tools::{Mods, PointerEvent, PointerKind};
     let view = crate::ViewInfo { smart_guides: false, ..crate::ViewInfo::default() };
     let ev = |kind, x, y| PointerEvent::new(kind, x, y);
     let alt = Mods { alt: true, ..Mods::default() };

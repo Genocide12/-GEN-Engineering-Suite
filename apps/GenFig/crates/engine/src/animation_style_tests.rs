@@ -1,8 +1,8 @@
 //! Animation styles through the session: made from a Motion clip, applied to other clips, followed
 //! by them when edited, and brought into another file from a library.
 
-use figcraft_doc::anim::motion::{Clip, ClipKind, Ease};
-use figcraft_doc::{NodeId, StyleKind};
+use genfig_doc::anim::motion::{Clip, ClipKind, Ease};
+use genfig_doc::{NodeId, StyleKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -110,14 +110,14 @@ fn pop_library(path: &str, duration: u32, ease: Ease) -> String {
 
 #[test]
 fn swapping_libraries_moves_clips_to_the_other_style_already_in_the_file() {
-    let dir = std::env::temp_dir().join(format!("figcraft-animstyle-swap-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-animstyle-swap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |n: &str| dir.join(n).to_string_lossy().into_owned();
-    let from = pop_library(&path("a.figcraft"), 300, Ease::EaseIn);
-    let to = pop_library(&path("b.figcraft"), 900, Ease::Linear);
+    let from = pop_library(&path("a.genfig"), 300, Ease::EaseIn);
+    let to = pop_library(&path("b.genfig"), 900, Ease::Linear);
     let mut s = Session::new();
-    ex(&mut s, "library.add", json!({"path": path("a.figcraft")}));
-    ex(&mut s, "library.add", json!({"path": path("b.figcraft")}));
+    ex(&mut s, "library.add", json!({"path": path("a.genfig")}));
+    ex(&mut s, "library.add", json!({"path": path("b.genfig")}));
     let (a, ca) = animated(&mut s, 0, "Opacity");
     let (b, cb) = animated(&mut s, 100, "Opacity");
     ex(&mut s, "library.applyStyle", json!({"library": from, "style": "Pop", "ids": [a.0], "clip": ca}));
@@ -145,9 +145,9 @@ fn redefining_an_animation_style_from_a_missing_clip_is_refused() {
 
 #[test]
 fn a_library_animation_style_comes_into_another_file_and_follows_updates() {
-    let dir = std::env::temp_dir().join(format!("figcraft-animstyle-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-animstyle-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("motion.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("motion.genfig").to_string_lossy().into_owned();
     let mut lib = Session::new();
     let (a, ca) = animated(&mut lib, 0, "Size");
     tune(&mut lib, a, ca, 650, Ease::EaseOutBack);

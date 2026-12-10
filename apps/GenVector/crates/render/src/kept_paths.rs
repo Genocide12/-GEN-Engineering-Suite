@@ -12,7 +12,7 @@ use std::sync::Arc;
 use craft_geom::bez::has_length;
 use craft_geom::path::segment_bounds;
 use craft_geom::{Anchor, BezPath, PathData, PathEl, PathSeg, Point, Rect, SubPath};
-use vectorcraft_doc::{LineJoin, Node, NodeKind, StrokeLayer};
+use genvector_doc::{LineJoin, Node, NodeKind, StrokeLayer};
 
 /// Paths and compound paths with at least this many anchors are kept ([`KeptPath`]).
 pub(crate) const KEPT_ANCHORS: usize = 1024;

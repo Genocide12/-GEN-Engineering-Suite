@@ -4,8 +4,8 @@ GenCAD speaks the [Model Context Protocol](https://modelcontextprotocol.io) over
 
 ## Start it
 
-The ArtCraft Launcher adds GenCAD to your AI apps: turn on **ArtCraft Launcher › Settings › AI
-agents**. It writes the MCP client entries itself (one `ArtCraft` entry in Claude Desktop, Claude
+The GenArt Launcher adds GenCAD to your AI apps: turn on **GenArt Launcher › Settings › AI
+agents**. It writes the MCP client entries itself (one `GenArt` entry in Claude Desktop, Claude
 Code, Cursor and LM Studio); GenCAD writes no client configuration of its own.
 
 ```sh
@@ -42,7 +42,7 @@ connected:
 Agent requests in the window are held to the folders of **Options › AI Agents**: files are opened
 only from the read folder (or the write folder) and saved only in the write folder, with the same
 checks as the headless roots below. An empty folder setting is the default agent folder,
-`Documents/ArtCraft/Agents/GenCAD` (made when first used). A folder that can't be used grants no
+`Documents/GenArt/Agents/GenCAD` (made when first used). A folder that can't be used grants no
 access through it (with neither usable, every file is refused, never none); a usable write folder
 still allows reads inside it. What an agent's queued input (`ui.click`, `ui.key`, `ui.text`) or a
 LISP routine it started does in later frames is held to the same folders. A headless session made because GenCAD is closed uses the
@@ -72,7 +72,7 @@ to no folders (#1585).
 gencad-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
-The two flags, each of which may be repeated to give more folders (PhotoCraft, VectorCraft and the other Craft apps take the same ones, so one client
+The two flags, each of which may be repeated to give more folders (GenPhoto, GenVector and the other Craft apps take the same ones, so one client
 configuration works across the suite) keep the agent to the folders you give it:
 
 - Every file a command **reads** must lie inside **a read root or a write root**: `open`,

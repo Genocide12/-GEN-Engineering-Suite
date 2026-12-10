@@ -1,8 +1,8 @@
 //! The colour filters (Color Balance, Color Correct, HSL Perceptive, Contrast Luminosity) and the shared edge wrap of Blur and Bevel
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Bevel, Channel, Filter};
-use texturecraft_engine::execute;
+use gentexture_engine::core::{Bevel, Channel, Filter};
+use gentexture_engine::execute;
 
 use crate::filter_support::{center, facing_session as session, filter_of, filtered, set};
 

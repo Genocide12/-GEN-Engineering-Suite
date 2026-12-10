@@ -120,7 +120,7 @@
     "make_sphere"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the gap between two spheres",
   "why_not": []

@@ -1,11 +1,11 @@
 //! A wear generator's custom grunge through `effect.set`: Use Custom Grunge, its image as the `grunge` input, and the kinds without one
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{EffectKind, Generator, LayerId, Source};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{EffectKind, Generator, LayerId, Source};
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
-    let mut session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(128, 64).unwrap();
     execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "mask.add.black", &Value::Null).unwrap();
     session

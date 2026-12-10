@@ -1,9 +1,9 @@
 //! Vector regions whose fills follow a shared paint style or variables: style and variable edits
 //! recolour them, a hand edit of their fills detaches them, and edits of the shape keep the link.
 
-use figcraft_color::{Color, Paint, PaintKind};
-use figcraft_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex, WindingRule};
-use figcraft_geom::Affine;
+use genfig_color::{Color, Paint, PaintKind};
+use genfig_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex, WindingRule};
+use genfig_geom::Affine;
 use serde_json::json;
 
 use super::tests::{ex, net};
@@ -137,7 +137,7 @@ fn an_imported_translucent_bound_region_paint_applies_its_alpha_once() {
     ex(&mut s, "variable.create", json!({"collection": "T", "name": "veil", "type": "color", "value": "#0000FF80"}));
     let var = s.doc().unwrap().variables.get("veil").unwrap().id.clone();
     let alpha = match s.doc().unwrap().variables.get("veil").unwrap().values.values().next() {
-        Some(figcraft_doc::VariableValue::Color(c)) => c.a,
+        Some(genfig_doc::VariableValue::Color(c)) => c.a,
         v => panic!("{v:?}"),
     };
     // As a file brings it: the colour's alpha in the paint's opacity, on top of its own 0.8.

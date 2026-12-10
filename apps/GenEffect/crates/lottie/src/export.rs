@@ -1,11 +1,11 @@
-//! EffectCraft composition → Lottie document.
+//! GenEffect composition → Lottie document.
 
 use std::collections::BTreeSet;
 
 use craft_lottie::model::{Asset, Effect, Font, Fonts, Layer as LottieLayer, LayerContent, Marker, Mask, PrecompLayer, SolidLayer, Transform};
 use craft_lottie::{Animated, Animation, Json};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{Comp, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerSource, MaskMode, MatteKind, Project, PropGroup};
+use geneffect_keyframe::Value;
+use geneffect_project::{Comp, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerSource, MaskMode, MatteKind, Project, PropGroup};
 use serde_json::json;
 
 use crate::anim::{self, Ex, export_prop};
@@ -35,7 +35,7 @@ impl ExportResult {
 }
 
 /// One supported effect: Lottie effect type and its parameter list in Lottie order:
-/// (EffectCraft param id or "" for a Lottie-only param, Lottie value type, scale to Lottie,
+/// (GenEffect param id or "" for a Lottie-only param, Lottie value type, scale to Lottie,
 /// constant value for Lottie-only params).
 pub(crate) struct FxMap {
     pub id: &'static str,
@@ -149,7 +149,7 @@ pub(crate) fn image_mime(bytes: &[u8]) -> Option<&'static str> {
 }
 
 impl Doc<'_> {
-    fn frame(&self, t: effectcraft_time::Tick) -> f64 {
+    fn frame(&self, t: geneffect_time::Tick) -> f64 {
         self.ex.tb.frame(t)
     }
 
@@ -410,7 +410,7 @@ impl Doc<'_> {
             self.ex.warn(format!("{name}: reversed time stretch is not supported by most Lottie players"));
         }
         o.transform = Some(self.transform(l));
-        o.auto_orient = Some(i64::from(l.auto_orient == effectcraft_project::AutoOrient::AlongPath));
+        o.auto_orient = Some(i64::from(l.auto_orient == geneffect_project::AutoOrient::AlongPath));
         o.in_point = Some(self.frame(l.in_point));
         o.out_point = Some(self.frame(l.out_point));
         o.start_time = Some(self.frame(l.start_time));
@@ -451,7 +451,7 @@ impl Doc<'_> {
         if !l.markers.is_empty() {
             self.ex.warn(format!("{name}: layer markers are not part of Lottie (composition markers are exported)"));
         }
-        if l.props.sub(effectcraft_project::styles::GROUP).is_some_and(|g| g.groups().any(|s| s.enabled && s.match_id != effectcraft_project::styles::BLENDING))
+        if l.props.sub(geneffect_project::styles::GROUP).is_some_and(|g| g.groups().any(|s| s.enabled && s.match_id != geneffect_project::styles::BLENDING))
         {
             self.ex.warn(format!("{name}: layer styles are not exported"));
         }
@@ -512,7 +512,7 @@ pub fn to_dotlottie(res: &ExportResult, id: &str) -> Vec<u8> {
 pub fn try_to_dotlottie(res: &ExportResult, id: &str) -> Result<Vec<u8>, LottieError> {
     let id: String = id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
     let id = if id.is_empty() { "animation".to_string() } else { id };
-    let manifest = json!({"version": "1", "generator": "EffectCraft", "author": "", "animations": [{"id": id, "speed": 1, "loop": true}]});
+    let manifest = json!({"version": "1", "generator": "GenEffect", "author": "", "animations": [{"id": id, "speed": 1, "loop": true}]});
     crate::zip::try_store(&[
         ("manifest.json".into(), serde_json::to_vec(&manifest).map_err(|e| LottieError::Invalid(e.to_string()))?),
         (format!("animations/{id}.json"), serde_json::to_vec(&res.json).map_err(|e| LottieError::Invalid(e.to_string()))?),

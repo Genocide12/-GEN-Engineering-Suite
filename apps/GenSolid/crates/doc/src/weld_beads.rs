@@ -18,7 +18,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use solidcraft_kernel::Body;
+use gensolid_kernel::Body;
 
 use crate::weld::WeldRecord;
 use crate::weld_follow::{WeldStatus, follow_weld};
@@ -70,7 +70,7 @@ impl Beads {
         if self.laid.as_ref().is_some_and(|l| Arc::ptr_eq(&l.base, base) && l.welds == doc.welds) {
             return;
         }
-        let _span = solidcraft_profile::span("doc", "weld beads");
+        let _span = gensolid_profile::span("doc", "weld beads");
         let parts: Vec<&ModelBody> = base.bodies.iter().collect();
         let mut taken: BTreeSet<String> = base.bodies.iter().map(|b| b.name.clone()).chain(base.reserved_body_names.iter().cloned()).collect();
         let mut bodies = base.bodies.clone();

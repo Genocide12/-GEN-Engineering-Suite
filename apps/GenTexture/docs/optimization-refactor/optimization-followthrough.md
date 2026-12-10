@@ -89,7 +89,7 @@ Paint recovery uses a 1536 × 1536 surface and injects one allocation failure af
 Run the following command on a native GPU adapter to print the completion updates and paint-window sizes.
 
 ```sh
-cargo test --release --locked -p texturecraft-render --lib viewport_composite_tests -- --test-threads=1 --nocapture
+cargo test --release --locked -p gentexture-render --lib viewport_composite_tests -- --test-threads=1 --nocapture
 ```
 
 The clone and smudge benchmark waits for deferred GPU composites before reading the initial display, each drag sample and the committed row. In matched 4K clone runs with a 96-pixel brush, CPU, synchronous GPU and asynchronous GPU each changed 210 row bytes and touched 7,544 texels. Both GPU runs produced identical authored pixels across all 18 tiles. Compared with the CPU, 38 channel values differed by one 16-bit unit.
@@ -97,7 +97,7 @@ The clone and smudge benchmark waits for deferred GPU composites before reading 
 To repeat the asynchronous case, set `TC_PICKUP_ROUTE=gpu`, `TC_PICKUP_DIAMETER=96` and `TC_PICKUP_ASYNC=1` in the shell. The output includes the actual brush route, changed row bytes and how many display polls reported deferred work. [Pickup benchmark](../../crates/ui-egui/src/gpu/tests/pickup_benchmark.rs)
 
 ```sh
-cargo test --release --locked -p texturecraft-ui-egui --lib bench_mixed_tile_pickup -- --ignored --test-threads=1 --nocapture
+cargo test --release --locked -p gentexture-ui-egui --lib bench_mixed_tile_pickup -- --ignored --test-threads=1 --nocapture
 ```
 
 ## Environment lighting

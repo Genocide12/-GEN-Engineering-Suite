@@ -1,4 +1,4 @@
-//! The LightCraft engine façade.
+//! The GenLight engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`photo.rate`, `develop.set`,
 //! `album.create`, `mask.add`…) and JSON parameters. The egui UI, the CLI, the control channel and
@@ -13,7 +13,7 @@
 
 // Model/cache types remain available without linking the optional inference crate.
 #[cfg(not(feature = "denoise"))]
-extern crate lightcraft_denoise_core as lightcraft_denoise;
+extern crate genlight_denoise_core as genlight_denoise;
 
 pub mod activity;
 #[cfg(not(target_arch = "wasm32"))]
@@ -103,12 +103,12 @@ use std::sync::Arc;
 pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command};
 pub use errors::{AiModel, ErrorKind};
 pub use fonts::{CRAFT_FONTS, CraftFont};
-use lightcraft_catalog::{Catalog, CatalogError, Filter, Op, PhotoId, Sort};
-use lightcraft_develop::DevelopSettings;
+use genlight_catalog::{Catalog, CatalogError, Filter, Op, PhotoId, Sort};
+use genlight_develop::DevelopSettings;
 pub use media::{RenderJob, SourceLevel};
 use serde_json::Value;
 pub use view::{Browse, FilterChip, LibrarySource, Selection, SelectionState, filter_chips};
-pub use {lightcraft_catalog as catalog, lightcraft_develop as develop, lightcraft_gpu as gpu, lightcraft_pipeline as pipeline};
+pub use {genlight_catalog as catalog, genlight_develop as develop, genlight_gpu as gpu, genlight_pipeline as pipeline};
 
 #[derive(Debug, thiserror::Error)]
 pub enum EngineError {
@@ -119,18 +119,18 @@ pub enum EngineError {
     #[error("invalid parameters for `{cmd}`: {msg}")]
     BadParams { cmd: String, msg: String },
     #[error("{0}")]
-    Catalog(#[from] lightcraft_catalog::CatalogError),
+    Catalog(#[from] genlight_catalog::CatalogError),
     /// The command's change is applied (in memory, undoable) but its journal records could not
     /// be written. They stay queued and are written by the next successful save.
-    #[error("saved in memory but not written to disk: {0}; LightCraft will retry")]
+    #[error("saved in memory but not written to disk: {0}; GenLight will retry")]
     NotSaved(String),
-    /// Another process (the app, `lightcraft-cli`, another computer) has the library open.
+    /// Another process (the app, `genlight-cli`, another computer) has the library open.
     #[error("{0}")]
     LibraryInUse(String),
     /// The folder (or file) asked for is a Lightroom Classic catalog or part of one, not a
-    /// LightCraft library (issue #891): nothing was created or opened. `catalog`: the `.lrcat`
+    /// GenLight library (issue #891): nothing was created or opened. `catalog`: the `.lrcat`
     /// to import with `library.importLightroom`, when one was found.
-    #[error("{} is a Lightroom Classic catalog, not a LightCraft library; import it into a LightCraft library with File → Import Lightroom Catalog…{}", path.display(), catalog.as_ref().map_or(String::new(), |c| format!(" ({})", c.display())))]
+    #[error("{} is a Lightroom Classic catalog, not a GenLight library; import it into a GenLight library with File → Import Lightroom Catalog…{}", path.display(), catalog.as_ref().map_or(String::new(), |c| format!(" ({})", c.display())))]
     LightroomCatalog { path: std::path::PathBuf, catalog: Option<std::path::PathBuf> },
     /// The work was cancelled (by the person, an agent or a newer request): not a failure.
     #[error("{0}")]
@@ -330,7 +330,7 @@ pub struct Session {
     /// Untagged, Visible on Map): [`Session::visible`] keeps only the photos these rules match.
     /// It is not part of `filter` (never saved, not shown as filter chips, not in smart albums made
     /// from the view); the view that sets it clears it when it is left. Ported from PR #819.
-    pub narrow: Option<lightcraft_catalog::RuleSet>,
+    pub narrow: Option<genlight_catalog::RuleSet>,
     /// The narrowed list, its generation, and what it was narrowed from (base generation, rules).
     narrowed: Arc<[PhotoId]>,
     narrowed_gen: u64,
@@ -369,7 +369,7 @@ pub struct Session {
     /// Reverse geocoding: the parsed place names and their download (`metadata.*PlaceNames`).
     pub place_names: cmd::geocode::PlaceNames,
     /// The user's own list of models to download (`catalog.json` in the models folder), as last read.
-    pub(crate) face_catalog: lightcraft_faces::catalog::Catalog,
+    pub(crate) face_catalog: genlight_faces::catalog::Catalog,
     /// The loaded recognition model and the face embeddings made with it.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) faces: faces_index::FacesState,
@@ -388,7 +388,7 @@ pub struct Session {
     /// The photo that was active before the current one (Paste Settings from Previous).
     pub previous_active: Option<PhotoId>,
     /// Groups last used for Copy (Lightroom remembers them).
-    pub copy_groups: Vec<lightcraft_develop::SettingsGroup>,
+    pub copy_groups: Vec<genlight_develop::SettingsGroup>,
     /// Built-in then user presets; its generation tells savers and caches when it changed.
     pub presets: presets::PresetList,
     /// Favourite profile ids (persisted with the library, like preset favourites).
@@ -464,11 +464,11 @@ pub struct Session {
     /// Imported `.cube` LUT profiles.
     pub lut_profiles: Vec<cmd::lut_profiles::LutProfile>,
     /// The target album B adds to (`None` = the Quick Collection).
-    pub target_album: Option<lightcraft_catalog::AlbumId>,
+    pub target_album: Option<genlight_catalog::AlbumId>,
     /// Photos whose GPS position was set or cleared by a command in this session (map drops, pins
-    /// moved, Remove GPS Coordinates, the Info panel's GPS field): their sidecars take LightCraft's
+    /// moved, Remove GPS Coordinates, the Info panel's GPS field): their sidecars take GenLight's
     /// position as it is ([`sidecar::GPS_OWNED`]), so a cleared one (or an undone geotag) is removed
-    /// from the sidecar too. Other photos' sidecar GPS is never removed (LightCraft doesn't read GPS
+    /// from the sidecar too. Other photos' sidecar GPS is never removed (GenLight doesn't read GPS
     /// from sidecars). Kept with the library's preferences (`prefs.json` `gpsOwned`), so it
     /// survives a reopen; another library brings its own (photo ids are per library).
     pub gps_edited: std::collections::HashSet<PhotoId>,
@@ -476,7 +476,7 @@ pub struct Session {
     /// `prefs.json` until it is ([`Session::own_gps`]).
     pub(crate) gps_unconfirmed: std::collections::HashSet<PhotoId>,
     /// Photos whose capture time was edited by a command in this library (Edit Capture Time): as
-    /// [`Session::gps_edited`] for the position, their sidecars take LightCraft's capture time as
+    /// [`Session::gps_edited`] for the position, their sidecars take GenLight's capture time as
     /// it is ([`sidecar::CAPTURED_OWNED`]), so an edit undone back to no capture time is removed
     /// from the sidecar too. Kept with the library's preferences (`prefs.json` `capturedOwned`).
     pub captured_edited: std::collections::HashSet<PhotoId>,
@@ -561,7 +561,7 @@ pub struct Session {
     /// Apple Photos imports run on a worker by default (`export.addToPhotos` without `wait`,
     /// `app.export` without `background`): set by the desktop app, which answers control requests
     /// on its UI thread. Off (the default), they wait for Photos, so a one-shot process
-    /// (lightcraft-cli, a script) never ends in the middle of one.
+    /// (genlight-cli, a script) never ends in the middle of one.
     #[cfg(not(target_arch = "wasm32"))]
     pub apple_photos_background: bool,
 }
@@ -627,7 +627,7 @@ impl Session {
             browse: None,
             library_folder: None,
             previous_active: None,
-            copy_groups: lightcraft_develop::SettingsGroup::default_copy(),
+            copy_groups: genlight_develop::SettingsGroup::default_copy(),
             presets: presets::PresetList::new(presets::builtin()),
             profile_favorites: Vec::new(),
             profile_recent: Vec::new(),
@@ -692,7 +692,7 @@ impl Session {
             slide_templates_cache: None,
             slide_backdrop: Default::default(),
             smart_previews_dir: None,
-            forget_local_days: lightcraft_catalog::DEFAULT_FORGET_DAYS,
+            forget_local_days: genlight_catalog::DEFAULT_FORGET_DAYS,
             #[cfg(not(target_arch = "wasm32"))]
             apple_photos: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -884,7 +884,7 @@ impl Session {
 
     /// Apply `op` with `apply` (the catalog's way in for a new edit or for bringing back what
     /// was), then forget what the session cached of the photos it replaced.
-    fn apply_through(&mut self, op: Op, apply: fn(&mut Catalog, Op) -> std::result::Result<Op, lightcraft_catalog::CatalogError>) -> Result<Op> {
+    fn apply_through(&mut self, op: Op, apply: fn(&mut Catalog, Op) -> std::result::Result<Op, genlight_catalog::CatalogError>) -> Result<Op> {
         // Retain only cache IDs while the catalog consumes the operation. Cloning an import
         // batch here also cloned every photo, although commit already keeps the journal copy.
         let mut invalidated = Vec::new();
@@ -959,7 +959,7 @@ impl Session {
 
     /// The box to cut a face's picture from: the detector's, when the scan has looked at the face (every face is then shown
     /// equally close, however loosely or tightly its own region was drawn), else the region's own box.
-    pub fn face_view(&self, id: PhotoId, rect: lightcraft_geom::Rect) -> lightcraft_geom::Rect {
+    pub fn face_view(&self, id: PhotoId, rect: genlight_geom::Rect) -> genlight_geom::Rect {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(v) = self.faces.index.view(id.0, &rect) {
             return v;
@@ -968,7 +968,7 @@ impl Session {
         rect
     }
 
-    /// Apply an op that is LightCraft's own bookkeeping rather than something the user did (faces found by the background
+    /// Apply an op that is GenLight's own bookkeeping rather than something the user did (faces found by the background
     /// scan, a raw's as-shot white read by a decode, raws rechecked after an update): journaled like any op, but not
     /// an undo step, and it leaves the redo stack alone.
     pub(crate) fn apply_system(&mut self, op: Op) -> Result<()> {
@@ -992,8 +992,8 @@ impl Session {
         }
         let mut versions = p.versions.clone();
         let created = (self.clock)();
-        let name = lightcraft_catalog::dates::display_time(&created);
-        versions.push(lightcraft_catalog::Version { name, created, settings: p.develop.clone(), auto: true });
+        let name = genlight_catalog::dates::display_time(&created);
+        versions.push(genlight_catalog::Version { name, created, settings: p.develop.clone(), auto: true });
         let autos = versions.iter().filter(|v| v.auto).count();
         if autos > AUTO_VERSIONS
             && let Some(i) = versions.iter().position(|v| v.auto)
@@ -1056,7 +1056,7 @@ impl Session {
         }
         let mut shares = rename::StemShares::new();
         for (id, befores) in paths {
-            let Some(lightcraft_catalog::Source::File { path: now }) = self.catalog.photo(id).map(|p| p.source.clone()) else { continue };
+            let Some(genlight_catalog::Source::File { path: now }) = self.catalog.photo(id).map(|p| p.source.clone()) else { continue };
             let Some((_, start)) = befores.first() else { continue };
             // The moves of the photo, in order, each with where it took the photo and its decision (a step that left the
             // photo where it was, a merged a → b → a, moved nothing).
@@ -1412,7 +1412,7 @@ impl Session {
             return self.apply_silent(Op::SetDevelop { id, settings, label: label.into(), edited: Some(now) });
         }
         let own_auto = self.own_auto_wb(id, &requested, label);
-        let mut ops = vec![self.develop_op(id, (*settings).clone(), label).ok_or(lightcraft_catalog::CatalogError::NoPhoto(id))?];
+        let mut ops = vec![self.develop_op(id, (*settings).clone(), label).ok_or(genlight_catalog::CatalogError::NoPhoto(id))?];
         ops.extend(self.auto_sync_ops(id, &requested, label, &own_auto));
         let op = if ops.len() == 1 { ops.remove(0) } else { Op::Batch { ops } };
         self.commit(label, op)
@@ -1438,7 +1438,7 @@ impl Session {
         if !(turned_on || (warp_changed && !crop_edited)) {
             return d;
         }
-        let frame = lightcraft_pipeline::geometry::Frame::with_lens(
+        let frame = genlight_pipeline::geometry::Frame::with_lens(
             photo.width.max(1) as usize,
             photo.height.max(1) as usize,
             &d,
@@ -1505,7 +1505,7 @@ impl Session {
             .filter(|x| **x != id)
             .filter_map(|x| self.develop_of(*x).map(|d| (*x, d)))
             .filter_map(|(x, d)| {
-                let mut synced = lightcraft_develop::apply_partial(&d, &delta, 1.0);
+                let mut synced = genlight_develop::apply_partial(&d, &delta, 1.0);
                 if wb_changed {
                     sync_same::synced_wb(&ainfo, &old, new, &self.source_info(x), &d, own_auto.get(&x).copied(), &mut synced);
                 }
@@ -1554,15 +1554,15 @@ impl Session {
             for m in &mut settings.masks {
                 let kept = before.as_ref().is_some_and(|b| b.masks.contains(m));
                 if let Some(f) = if kept { kept_frame.as_ref() } else { new_frame.as_ref() } {
-                    lightcraft_pipeline::mask_space::attach(m, f);
+                    genlight_pipeline::mask_space::attach(m, f);
                 }
                 if let (true, Some(t)) = (kept, turn) {
-                    lightcraft_pipeline::mask_space::turn(m, t);
+                    genlight_pipeline::mask_space::turn(m, t);
                 }
             }
         }
         let settings = Arc::new(settings);
-        let step = lightcraft_catalog::HistoryStep { label: label.into(), settings: settings.clone() };
+        let step = genlight_catalog::HistoryStep { label: label.into(), settings: settings.clone() };
         Some(Op::Batch {
             ops: vec![Op::SetDevelop { id, settings, label: label.into(), edited: Some((self.clock)()) }, Op::PushHistory { id, step }],
         })
@@ -1578,15 +1578,15 @@ impl Session {
         }
         let Some(frame) = self.mask_frame(id, drawn) else { return };
         for m in &mut d.masks {
-            lightcraft_pipeline::mask_space::attach(m, &frame);
+            genlight_pipeline::mask_space::attach(m, &frame);
         }
     }
 
     /// The uncropped frame of photo `id` under settings `d`, with its lens: where mask
-    /// coordinates go through its warp ([`lightcraft_pipeline::geometry::Frame::for_mask`]).
-    pub(crate) fn mask_frame(&self, id: PhotoId, d: &DevelopSettings) -> Option<lightcraft_pipeline::geometry::Frame> {
+    /// coordinates go through its warp ([`genlight_pipeline::geometry::Frame::for_mask`]).
+    pub(crate) fn mask_frame(&self, id: PhotoId, d: &DevelopSettings) -> Option<genlight_pipeline::geometry::Frame> {
         let p = self.catalog.photo(id)?;
-        Some(lightcraft_pipeline::geometry::Frame::with_lens(
+        Some(genlight_pipeline::geometry::Frame::with_lens(
             p.width.max(1) as usize,
             p.height.max(1) as usize,
             &d.effective(),
@@ -1668,7 +1668,7 @@ impl Session {
         let Some(rules) = &self.narrow else { return &self.visible };
         let key = (self.visible_gen, format!("{rules:?}"));
         if self.narrow_key.as_ref() != Some(&key) {
-            lightcraft_catalog::rules::set_now(Some((self.clock)()));
+            genlight_catalog::rules::set_now(Some((self.clock)()));
             let cat = &self.catalog;
             self.narrowed =
                 self.visible.iter().copied().filter(|id| cat.photo(*id).is_some_and(|p| rules.matches(p, cat))).collect::<Vec<_>>().into();
@@ -1713,7 +1713,7 @@ impl Session {
         if key_changed || clock_changed {
             // Use this same value to evaluate relative rules and stamp the result.
             let now = current_now.unwrap_or_else(|| (self.clock)());
-            lightcraft_catalog::rules::set_now(Some(now.clone()));
+            genlight_catalog::rules::set_now(Some(now.clone()));
             let f = self.view_filter(self.source, &self.filter);
             // A held view keeps the photos it shows that stopped matching what is asked of them (a smart album's
             // rules, a flag, the filter bar), as long as they are still where the view looks: in the library for
@@ -1784,7 +1784,7 @@ impl Session {
                     date_b
                         .cmp(date_a)
                         .then_with(|| match (name_a, name_b) {
-                            (Some(x), Some(y)) => lightcraft_catalog::query::cmp_name(x, y),
+                            (Some(x), Some(y)) => genlight_catalog::query::cmp_name(x, y),
                             _ => std::cmp::Ordering::Equal,
                         })
                         .then(a.cmp(b))
@@ -1886,7 +1886,7 @@ impl Session {
         if key_changed || clock_changed {
             // The source count can be requested before `visible`; bind it to the session's clock itself.
             let now = current_now.unwrap_or_else(|| (self.clock)());
-            lightcraft_catalog::rules::set_now(Some(now.clone()));
+            genlight_catalog::rules::set_now(Some(now.clone()));
             let mut f = self.source.to_filter(&Filter::default(), &self.catalog);
             if self.source == LibrarySource::Folder {
                 let b = self.browse.clone().unwrap_or_default();
@@ -1980,9 +1980,9 @@ use tests::face_recognize as tests_face_recognize;
 use tests::xmp as tests_xmp;
 
 /// The turn or flip that takes orientation `from` to `to` (`None` when they are the same): what the
-/// masks, on the oriented photo, must follow ([`lightcraft_pipeline::mask_space::turn`]).
-pub(crate) fn orientation_change(from: lightcraft_geom::Orientation, to: lightcraft_geom::Orientation) -> Option<lightcraft_geom::Orientation> {
-    use lightcraft_geom::Orientation;
+/// masks, on the oriented photo, must follow ([`genlight_pipeline::mask_space::turn`]).
+pub(crate) fn orientation_change(from: genlight_geom::Orientation, to: genlight_geom::Orientation) -> Option<genlight_geom::Orientation> {
+    use genlight_geom::Orientation;
     if from == to {
         return None;
     }

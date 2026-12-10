@@ -81,8 +81,8 @@ pub(super) fn quick_export(s: &mut Session, p: &Value) -> Result<Value> {
     if fmt == "exr" {
         // EXR keeps floating-point scene values. The ordinary exporter converts to linear
         // light; the web/sRGB pipeline would instead clamp HDR and negative values.
-        let opts = photocraft_io::ExportOptions { xmp: photocraft_io::XmpEmbed::None, ..Default::default() };
-        let out = photocraft_io::export(&doc, "exr", &opts).map_err(other)?;
+        let opts = genphoto_io::ExportOptions { xmp: genphoto_io::XmpEmbed::None, ..Default::default() };
+        let out = genphoto_io::export(&doc, "exr", &opts).map_err(other)?;
         write_file(&path, &out.bytes)?;
         crate::automate_cmds::fire_event(s, "export");
         return Ok(json!({"path": path, "format": fmt, "bytes": out.bytes.len(), "warnings": out.warnings}));
@@ -119,7 +119,7 @@ pub(super) fn quick_export(s: &mut Session, p: &Value) -> Result<Value> {
             // Keeping quality absent preserves the historical lossless Quick Export behavior.
             let st = WebSettings::from_params(&Value::Object(o.clone()), cmd)?;
             let (mut wdoc, _, _) = web_document(&doc, &json!({}), &st)?;
-            if !st.convert_to_srgb && doc.icc_profile.is_none() && doc.mode == photocraft_doc::ColorMode::Rgb {
+            if !st.convert_to_srgb && doc.icc_profile.is_none() && doc.mode == genphoto_doc::ColorMode::Rgb {
                 // The regular WebP writer embeds ICC by default; do not let it guess sRGB.
                 wdoc.icc_profile = Some(crate::color_cmds::export_working_profile(s, doc.mode)?.to_bytes());
             }
@@ -139,16 +139,16 @@ pub(super) fn quick_export(s: &mut Session, p: &Value) -> Result<Value> {
     let q = Value::Object(o);
     let st = WebSettings::from_params(&q, cmd)?;
     let (wdoc, _, _) = web_document(&doc, &json!({}), &st)?;
-    let mut buf = photocraft_compose::flatten(&wdoc);
+    let mut buf = genphoto_compose::flatten(&wdoc);
     // Tagged documents use web_document's ICC conversion. For untagged linear RGB,
     // PNG encodes straight channels and JPEG applies its matte before encoding.
     let encode_linear_rgb =
-        st.convert_to_srgb && doc.mode == photocraft_color::ColorMode::Rgb && doc.depth == photocraft_color::SampleType::F32 && doc.icc_profile.is_none();
+        st.convert_to_srgb && doc.mode == genphoto_color::ColorMode::Rgb && doc.depth == genphoto_color::SampleType::F32 && doc.icc_profile.is_none();
     if fmt == "png" && encode_linear_rgb {
         for [r, g, b, _] in &mut buf.px {
-            *r = photocraft_color::convert::linear_to_srgb(*r);
-            *g = photocraft_color::convert::linear_to_srgb(*g);
-            *b = photocraft_color::convert::linear_to_srgb(*b);
+            *r = genphoto_color::convert::linear_to_srgb(*r);
+            *g = genphoto_color::convert::linear_to_srgb(*g);
+            *b = genphoto_color::convert::linear_to_srgb(*b);
         }
     }
     let xmp = web_xmp(&doc, st.metadata);

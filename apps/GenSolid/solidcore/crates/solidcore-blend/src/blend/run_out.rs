@@ -17,7 +17,7 @@
 //! their sections' reaches of each other get no plan: their prisms would cut into each other's
 //! band, which the blend executives settle and the prisms do not. Two edges on one line between
 //! faces in the same two planes, at one size, carry one prism and are planned
-//! (tangency-labs/solidcraft#12316); where their pieces of it meet, the application finds the
+//! (tangency-labs/gensolid#12316); where their pieces of it meet, the application finds the
 //! second's band already cut and refuses.
 //!
 //! A concave edge's fill ends where the faces at the edge's ends, carried on, close it. Where
@@ -25,7 +25,7 @@
 //! coves split between a block and an upright on it among them), the part within a slab just
 //! behind that face, proved a uniform prism along the normal ([`slab_is_prism`]), moved past
 //! the face by its depth is the part with them carried on exactly ([`RunOut::backing_slabs`],
-//! tangency-labs/solidcraft#22821).
+//! tangency-labs/gensolid#22821).
 
 use crate::blend::carried_face::plane_normal;
 use crate::blend::straight_wedge::{straight_wedge, StraightWedge};
@@ -121,7 +121,7 @@ pub struct RunOut {
 }
 
 /// A slab of the part behind one of a concave edge's faces, square to that face's outward
-/// normal (tangency-labs/solidcraft#22821): the region over the rectangle `rect` in the plane
+/// normal (tangency-labs/gensolid#22821): the region over the rectangle `rect` in the plane
 /// through `origin` spanned by `x` (the edge) and `y`, between the `levels` along `x × y` (the
 /// face's outward normal) from `origin`, just behind the face. Where the part
 /// within it is a uniform prism along the normal ([`slab_is_prism`]), the faces at the edge's

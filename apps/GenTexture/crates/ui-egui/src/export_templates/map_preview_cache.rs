@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::map_preview_pictures::MapPreviewPictures;
 use super::{PlannedOutput, planned_outputs};
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// Pixels across an output map's hover preview: enough to read the packing, cheap to sample
 const PREVIEW_SIDE_PIXELS: u32 = 150;
@@ -25,7 +25,7 @@ impl MapPreviewCache {
         egui::Id::unique("export_map_preview_cache")
     }
 
-    fn key(app: &TextureCraftApp, params: &Value) -> u64 {
+    fn key(app: &GenTextureApp, params: &Value) -> u64 {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         params.hash(&mut hasher);
         (app.session.project_id, app.session.revision).hash(&mut hasher);
@@ -46,7 +46,7 @@ impl MapPreviewCache {
     }
 
     /// Keep one descriptor per map until the settings or document change.
-    pub(super) fn plan(app: &mut TextureCraftApp, ctx: &egui::Context, params: &Value) -> Result<Arc<[Option<PlannedOutput>]>, String> {
+    pub(super) fn plan(app: &mut GenTextureApp, ctx: &egui::Context, params: &Value) -> Result<Arc<[Option<PlannedOutput>]>, String> {
         let key = Self::key(app, params);
         let cached = ctx.data_mut(|data| {
             let cache = data.get_temp_raw(RawKey::new::<Self>(Self::id()))?.downcast_ref::<Self>()?;
@@ -67,7 +67,7 @@ impl MapPreviewCache {
     }
 
     /// Make output map `index`'s pictures for `params` unless they are made, and draw again to show them
-    pub(super) fn fill(app: &mut TextureCraftApp, ctx: &egui::Context, params: &Value, index: usize) {
+    pub(super) fn fill(app: &mut GenTextureApp, ctx: &egui::Context, params: &Value, index: usize) {
         if Self::get(ctx, index).is_some() {
             return;
         }

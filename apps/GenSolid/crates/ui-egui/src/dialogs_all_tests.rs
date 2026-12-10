@@ -26,7 +26,7 @@ fn repeated_profile_fixture() -> (Harness, u64, u64) {
 /// the lower crescent picked on r = 3.04 mm; on 3.45 the line no longer cuts the lens.
 #[test]
 fn profile_refill_of_sided_twins_follows_a_change_of_the_regions() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
     let mut h = Harness::new();
     h.app.run("parameters.add", json!({"name": "r", "expression": "3.04 mm"})).unwrap();
     let sketch = h.app.run("sketch.create", json!({"plane": "XY", "name": "s"})).unwrap()["sketch"].as_u64().unwrap();
@@ -42,7 +42,7 @@ fn profile_refill_of_sided_twins_follows_a_change_of_the_regions() {
     let at = |h: &Harness, points: &[cad_values::Vec2]| {
         let state = h.app.session.world_state().unwrap();
         let ss = state.sketch(sketch).unwrap();
-        let mut found: Vec<usize> = points.iter().map(|q| solidcraft_engine::doc::sketch::profile_at_point(&ss.profiles, *q).unwrap()).collect();
+        let mut found: Vec<usize> = points.iter().map(|q| gensolid_engine::doc::sketch::profile_at_point(&ss.profiles, *q).unwrap()).collect();
         found.sort_unstable();
         found.dedup();
         found
@@ -65,7 +65,7 @@ fn profile_refill_of_sided_twins_follows_a_change_of_the_regions() {
 /// that crosses the line on r2 = 4 mm.
 #[test]
 fn profile_refill_of_a_curve_pick_follows_its_sides_when_a_change_makes_a_twin() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
     let mut h = Harness::new();
     h.app.run("parameters.add", json!({"name": "r2", "expression": "2 mm"})).unwrap();
     let sketch = h.app.run("sketch.create", json!({"plane": "XY", "name": "s"})).unwrap()["sketch"].as_u64().unwrap();
@@ -84,7 +84,7 @@ fn profile_refill_of_a_curve_pick_follows_its_sides_when_a_change_makes_a_twin()
     assert!(matches!(&profiles, ProfileSel::Curves { sides, .. } if !sides.is_empty()), "{profiles:?}");
     let state = h.app.session.world_state().unwrap();
     let ss = state.sketch(sketch).unwrap();
-    let here = solidcraft_engine::doc::sketch::profile_at_point(&ss.profiles, cad_values::Vec2::new(5.0, 0.0)).unwrap();
+    let here = gensolid_engine::doc::sketch::profile_at_point(&ss.profiles, cad_values::Vec2::new(5.0, 0.0)).unwrap();
     assert_eq!(profile_indices(ss, &profiles), vec![here]);
 }
 
@@ -92,7 +92,7 @@ fn profile_refill_of_a_curve_pick_follows_its_sides_when_a_change_makes_a_twin()
 /// closest match; the dialog refills with that region instead of none (#29098).
 #[test]
 fn profile_refill_of_a_curve_loop_follows_its_closest_match() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
     let mut h = Harness::new();
     let sketch = h.app.run("sketch.create", json!({"plane": "XY"})).unwrap()["sketch"].as_u64().unwrap();
     h.app.run("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [4, 4]})).unwrap();
@@ -121,7 +121,7 @@ fn profile_refill_resolves_each_region_once_for_extrude_and_sweep() {
         // Distinct saved places can name the same region after a divider disappears: two places
         // in the square at x 4..6, two in the square at x 0..2, alternating.
         let points: Vec<_> = [(5.0, 1.0), (1.01, 1.0), (5.02, 1.0), (1.03, 1.0)].map(|(x, y)| cad_values::Vec2::new(x, y)).to_vec();
-        let order: Vec<usize> = points.iter().map(|q| solidcraft_engine::doc::sketch::profile_at_point(&ss.profiles, *q).unwrap()).collect();
+        let order: Vec<usize> = points.iter().map(|q| gensolid_engine::doc::sketch::profile_at_point(&ss.profiles, *q).unwrap()).collect();
         let (right, left) = (order[0], order[1]);
         assert_ne!(right, left);
         let loops = order.iter().map(|&i| ss.profiles[i].outer_curves.clone()).collect();
@@ -299,7 +299,7 @@ fn point_at_edge_and_plane_accepts_preselected_axes() {
         for (command, params) in commands {
             h.app.run(&command, params).unwrap();
         }
-        let points = solidcraft_engine::view::construction_points(&h.app.session);
+        let points = gensolid_engine::view::construction_points(&h.app.session);
         assert_eq!(points.len(), 1);
         assert!(points[0].2.dist(expected) < 1e-9, "{name}: {:?}", points[0].2);
     }
@@ -328,7 +328,7 @@ fn point_at_edge_and_plane_picks_a_construction_axis() {
         h.step(&json!({"click":{"handle":"dialog:ok"}})).unwrap();
         h.settle();
         assert!(h.app.dialog.is_none());
-        let points = solidcraft_engine::view::construction_points(&h.app.session);
+        let points = gensolid_engine::view::construction_points(&h.app.session);
         assert_eq!(points.len(), 1);
         assert!(points[0].2.dist(Vec3::new(20.0, 10.0, 0.0)) < 1e-9, "{:?}", points[0].2);
     }
@@ -355,7 +355,7 @@ fn point_through_two_edges_accepts_preselected_axes() {
         for (command, params) in commands {
             h.app.run(&command, params).unwrap();
         }
-        let points = solidcraft_engine::view::construction_points(&h.app.session);
+        let points = gensolid_engine::view::construction_points(&h.app.session);
         assert_eq!(points.len(), 1);
         assert!(points[0].2.dist(expected) < 1e-9, "{first}, {second}: {:?}", points[0].2);
     }
@@ -385,7 +385,7 @@ fn point_through_two_edges_picks_construction_axes() {
         h.step(&json!({"click":{"handle":"dialog:ok"}})).unwrap();
         h.settle();
         assert!(h.app.dialog.is_none());
-        let points = solidcraft_engine::view::construction_points(&h.app.session);
+        let points = gensolid_engine::view::construction_points(&h.app.session);
         assert_eq!(points.len(), 1);
         assert!(points[0].2.dist(Vec3::new(30.0, 20.0, 20.0)) < 1e-9, "{:?}", points[0].2);
     }
@@ -466,7 +466,7 @@ fn combine_recall_keeps_place_tool_but_not_its_rules() {
 fn boundary_recall_keeps_the_rows_but_not_the_curves_settings() {
     use crate::boundary_curves::CurveSetting;
     use crate::dialogs_surface::Surf;
-    use solidcraft_engine::kernel::Continuity;
+    use gensolid_engine::kernel::Continuity;
     let mut h = Harness::new();
     h.app.preferences.remember_dialog_values = true;
     let mut boundary = Dialog::for_command(&h.app, "surface.boundary").unwrap();
@@ -807,7 +807,7 @@ fn check_form(command: &str, labels: &[&str]) {
 /// [`check_form`] on the representative dialog after `set` changed it; the `absent` rows are not drawn.
 /// Draw the dialog's form three times, as the card does, with its header and footer.
 fn draw_form(h: &mut Harness, d: &mut Dialog, command: &str) {
-    let spec = solidcraft_engine::find_command(command).unwrap();
+    let spec = gensolid_engine::find_command(command).unwrap();
     for _ in 0..3 {
         scenario::clear_handles();
         let mut out = h.ctx.run_ui(
@@ -942,7 +942,7 @@ fn check_form_with(command: &str, labels: &[&str], absent: &[&str], set: impl Fn
     let mut d = representative(&h, command);
     set(&mut d);
     assert_eq!(super::command(&d.kind), Some(command));
-    let spec = solidcraft_engine::find_command(command).unwrap();
+    let spec = gensolid_engine::find_command(command).unwrap();
     assert!(!spec.icon.is_empty());
     let expected = apply_commands(&h.app, &d).unwrap_or_else(|e| panic!("{command}: representative parameters: {e}"));
     // Rendering must never discard an optional/default value or add a new parameter.
@@ -957,7 +957,7 @@ fn check_form_with(command: &str, labels: &[&str], absent: &[&str], set: impl Fn
         }
         assert!(scenario::rect_of(&format!("dialog:field:{}", input.label)).is_some(), "{command}: selection field {}", input.label);
         assert!(
-            nodes.iter().any(|(_, n)| n.role() == egui::accesskit::Role::Button && n.label() == Some(solidcraft_ui_text::tr_label(input.label))),
+            nodes.iter().any(|(_, n)| n.role() == egui::accesskit::Role::Button && n.label() == Some(gensolid_ui_text::tr_label(input.label))),
             "{command}: picker {} is a button",
             input.label
         );
@@ -1020,7 +1020,7 @@ fn check_form_with(command: &str, labels: &[&str], absent: &[&str], set: impl Fn
             assert!(
                 nodes
                     .iter()
-                    .any(|(_, node)| node.role() == egui::accesskit::Role::CheckBox && node.label() == Some(solidcraft_ui_text::tr_label(label)))
+                    .any(|(_, node)| node.role() == egui::accesskit::Role::CheckBox && node.label() == Some(gensolid_ui_text::tr_label(label)))
             );
             continue;
         }
@@ -1109,7 +1109,7 @@ fn motion_dialog_hints_are_translated() {
     }
     let mut h = fixture();
     h.app.preferences.language = "ja".into();
-    let _japanese = solidcraft_ui_text::scope("ja");
+    let _japanese = gensolid_ui_text::scope("ja");
     for (command, english) in [("motion.study", "add a key for a joint first"), ("motion.trace", "select a point on a component")] {
         let mut d = Dialog::for_command(&h.app, command).unwrap();
         let mut painted = Vec::new();
@@ -1128,7 +1128,7 @@ fn motion_dialog_hints_are_translated() {
             out.shapes.iter().for_each(|shape| texts(&shape.shape, &mut painted));
         }
         assert!(!painted.iter().any(|p| p == english), "{command} paints {english:?} in Japanese");
-        assert!(painted.iter().any(|p| p == solidcraft_ui_text::tr_label(english)), "{command} paints {painted:?}");
+        assert!(painted.iter().any(|p| p == gensolid_ui_text::tr_label(english)), "{command} paints {painted:?}");
     }
 }
 
@@ -1728,7 +1728,7 @@ fn cell_grid_anchor_takes_a_construction_point_of_a_moved_component_where_it_sho
     h.app.run("sketch.rectangle.two_point", json!({"p0": [0, 0], "p1": [40, 40]})).unwrap();
     h.app.run("sketch.finish", json!({})).unwrap();
     h.app.run("occurrence.move", json!({"occurrence": occurrence, "translate": [20, 0, 0]})).unwrap();
-    let shown = solidcraft_engine::view::construction_points(&h.app.session).into_iter().find(|(_, n, _)| n == "Peg").map(|(_, _, p)| p).unwrap();
+    let shown = gensolid_engine::view::construction_points(&h.app.session).into_iter().find(|(_, n, _)| n == "Peg").map(|(_, _, p)| p).unwrap();
     assert!((shown.x - 25.0).abs() < 1e-9, "the point is placed by the move: {shown:?}");
     let mut d = Dialog::for_command(&h.app, "solid.cell_grid").unwrap();
     d.inputs[0].items = vec![Sel::Profile { sketch, index: 0 }];
@@ -2030,7 +2030,7 @@ form_case!(trace, "motion.trace", ["Joint", "From", "To", "Samples"]);
 #[test]
 fn registry_dialog_inventory_has_no_unclassified_feature_forms() {
     let h = fixture();
-    for spec in solidcraft_engine::command_specs() {
+    for spec in gensolid_engine::command_specs() {
         let Some(d) = Dialog::for_command(&h.app, spec.id) else { continue };
         assert!(super::command(&d.kind).is_some(), "{}: {:?}", spec.id, d.kind);
     }
@@ -2049,7 +2049,7 @@ fn hand_drawn_dialog_texts_are_translated() {
     }
     let mut h = fixture();
     h.app.preferences.language = "ja".into();
-    let _japanese = solidcraft_ui_text::scope("ja");
+    let _japanese = gensolid_ui_text::scope("ja");
     for (command, english) in [
         ("joint.gear", "▶ Play"),
         ("motion.study", "Loop"),
@@ -2379,7 +2379,7 @@ fn blend_editor_refills_named_edges_after_sketch_resize() {
         let names = &s.doc.feature(id).unwrap().edge_names;
         for (pick, name) in picks.iter().zip(names) {
             let Sel::Edge { point, index, .. } = pick else { panic!("{pick:?}") };
-            let hit = solidcraft_engine::doc::naming::locate_edge(&body, name, *point).unwrap();
+            let hit = gensolid_engine::doc::naming::locate_edge(&body, name, *point).unwrap();
             assert_eq!(*index, hit.edge);
             assert!(hit.on_point, "{command}: {point:?} must lie on the resized edge");
         }
@@ -2503,7 +2503,7 @@ fn dogbone_editor_reads_bare_lengths_in_the_design_unit() {
     let params = &redefine["params"];
     for (key, mm) in [("diameter", 3.175), ("gap", 0.254)] {
         let text = params[key].as_str().unwrap_or_default();
-        let got = h.app.session.doc.eval(text, solidcraft_engine::doc::expr::Kind::Length).unwrap();
+        let got = h.app.session.doc.eval(text, gensolid_engine::doc::expr::Kind::Length).unwrap();
         assert!(text.ends_with(" in") && (got - mm).abs() < 1e-9, "{key}: {text} is {got} mm");
     }
 }
@@ -2520,7 +2520,7 @@ fn dogbone_editor_refills_named_edges_after_sketch_resize() {
     assert_eq!(names.len(), 4);
     for (pick, name) in picks.iter().zip(names) {
         let Sel::Edge { point, index, .. } = pick else { panic!("{pick:?}") };
-        let hit = solidcraft_engine::doc::naming::locate_edge(&body, name, *point).unwrap();
+        let hit = gensolid_engine::doc::naming::locate_edge(&body, name, *point).unwrap();
         assert_eq!(*index, hit.edge);
         assert!(hit.on_point, "{point:?} must lie on the moved corner edge");
     }
@@ -2545,7 +2545,7 @@ fn dogbone_editor_refills_named_faces_after_sketch_resize() {
 /// edge pick that did come back, and it counts as a pick, so there is no "no corners" refusal.
 #[test]
 fn dogbone_editor_keeps_a_pick_it_cannot_bring_back() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
 
     let (h, id) = resized_pocket_dogbone_editor(json!({"edges":[[10,5,15]],"faces":[[20,10,10]],"diameter":3}));
     let mut f = h.app.session.doc.feature(id).unwrap().clone();
@@ -2572,7 +2572,7 @@ fn dogbone_editor_keeps_a_pick_it_cannot_bring_back() {
 /// the button is gone.
 #[test]
 fn dogbone_editor_drops_a_kept_pick_on_request() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
 
     let (mut h, id) = resized_pocket_dogbone_editor(json!({"edges":[[10,5,15]],"faces":[[20,10,10]],"diameter":3}));
     let mut f = h.app.session.doc.feature(id).unwrap().clone();
@@ -2602,11 +2602,11 @@ fn dogbone_editor_drops_a_kept_pick_on_request() {
 
 #[test]
 fn draft_uses_the_picked_solid_beside_a_hidden_overlapping_mesh() {
-    use solidcraft_engine::doc::{Document, MeshData, naming};
+    use gensolid_engine::doc::{Document, MeshData, naming};
 
-    let mesh = solidcraft_engine::kernel::box_solid(Vec3::ZERO, Vec3::new(20.0, 20.0, 10.0))
+    let mesh = gensolid_engine::kernel::box_solid(Vec3::ZERO, Vec3::new(20.0, 20.0, 10.0))
         .unwrap()
-        .mesh(&solidcraft_engine::kernel::MeshTolerance::chord(0.01))
+        .mesh(&gensolid_engine::kernel::MeshTolerance::chord(0.01))
         .unwrap();
     let mut doc = Document::default();
     doc.add_feature(
@@ -2660,7 +2660,7 @@ fn draft_uses_the_picked_solid_beside_a_hidden_overlapping_mesh() {
 /// The Offset Face dialog sends the body clicked where two bodies touch flush, so that body moves.
 #[test]
 fn offset_face_dialog_moves_the_body_clicked_where_two_bodies_touch_flush() {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
     let mut h = Harness::new();
     // Big (40 × 30 × 20, made first) and Small (10 × 10 × 5) touch flush at Y=0.
     h.app.run("solid.box", json!({"length": 40, "width": 30, "height": 20, "operation": "new", "body_name": "Big"})).unwrap();
@@ -2680,7 +2680,7 @@ fn offset_face_dialog_moves_the_body_clicked_where_two_bodies_touch_flush() {
     assert_eq!(params["body"], "Small");
     h.app.run(command, params.clone()).unwrap();
     let state = h.app.session.model.state();
-    let volume = |n: &str| solidcraft_engine::kernel::measure(&state.body(n).unwrap().body).unwrap().volume;
+    let volume = |n: &str| gensolid_engine::kernel::measure(&state.body(n).unwrap().body).unwrap().volume;
     // Small grows to 10 × 12 × 5; Big keeps 40 × 30 × 20.
     assert!((volume("Small") - 600.0).abs() < 1e-6, "{}", volume("Small"));
     assert!((volume("Big") - 24000.0).abs() < 1e-6, "{}", volume("Big"));
@@ -2690,7 +2690,7 @@ fn offset_face_dialog_moves_the_body_clicked_where_two_bodies_touch_flush() {
 /// neither name capture nor evaluation asks the approximate point to pick another face.
 #[test]
 fn offset_face_dialog_accepts_a_curved_display_triangle_hit() {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
     let mut h = Harness::new();
     h.app.run("solid.cylinder", json!({"radius": 10, "height": 20, "body_name": "Cylinder"})).unwrap();
     let state = crate::open_meshing::session_world(&h.app.session);
@@ -2714,8 +2714,8 @@ fn offset_face_dialog_accepts_a_curved_display_triangle_hit() {
     let body = &state.body("Cylinder").unwrap().body;
     assert!(h.app.session.model.results.iter().all(|r| r.error.is_none()), "{:?}", h.app.session.model.results);
     assert!((0..body.face_count()).any(|f| matches!(
-        solidcraft_engine::kernel::face_surface(body, f),
-        Some(solidcraft_engine::kernel::FaceSurface::Cylinder { radius, .. }) if (radius - 12.0).abs() < 1e-6
+        gensolid_engine::kernel::face_surface(body, f),
+        Some(gensolid_engine::kernel::FaceSurface::Cylinder { radius, .. }) if (radius - 12.0).abs() < 1e-6
     )));
 }
 
@@ -2980,7 +2980,7 @@ fn rectangular_pattern_spacing_editors_keep_separate_focus_and_values() {
 
 #[test]
 fn picked_geometry_list_resolves_only_visible_labels() {
-    use solidcraft_panel_layout::form::{Accessory, Field, GeometryPick, PickList, PickOutcome};
+    use gensolid_panel_layout::form::{Accessory, Field, GeometryPick, PickList, PickOutcome};
     let h = Harness::new();
     let count = 50_000;
     let calls = std::cell::Cell::new(0);
@@ -3018,7 +3018,7 @@ fn coil_plane_coordinates(h: &Harness, point: &Value) -> [f64; 3] {
     std::array::from_fn(|k| {
         let value = point.get(k).or_else(|| point.get(["x", "y", "z"][k])).expect("a point or direction coordinate");
         value.as_f64().unwrap_or_else(|| {
-            h.app.session.doc.eval(value.as_str().expect("a coordinate expression"), solidcraft_engine::doc::expr::Kind::Length).unwrap()
+            h.app.session.doc.eval(value.as_str().expect("a coordinate expression"), gensolid_engine::doc::expr::Kind::Length).unwrap()
         })
     })
 }
@@ -3116,7 +3116,7 @@ fn coil_missing_plane_error_uses_the_interface_language() {
     for (language, expected) in
         [("en", "The selected plane is unavailable. Pick a plane again."), ("ja", "選択した平面は使用できません。平面を選び直してください。")]
     {
-        let _language = solidcraft_ui_text::scope(language);
+        let _language = gensolid_ui_text::scope(language);
         let error = apply_commands(&h.app, &d).unwrap_err();
         assert_eq!(error, expected, "{language}: the Coil command builder localizes its refusal");
         assert_eq!(crate::dialogs::shown_error(&error), expected, "{language}: the dialog keeps the localized refusal");
@@ -3193,7 +3193,7 @@ fn coil_axis_pick_keeps_its_origin_and_direction_with_a_plane_selected() {
 /// even when both serialise to the same numbers. Preview and OK must use the picked plane.
 #[test]
 fn editing_a_coil_in_a_moved_component_uses_the_picked_world_plane() {
-    use solidcraft_engine::doc::{FeatureKind, apply_point, apply_vector};
+    use gensolid_engine::doc::{FeatureKind, apply_point, apply_vector};
 
     for turned in [false, true] {
         let mut h = Harness::new();
@@ -3258,8 +3258,8 @@ fn editing_a_coil_in_a_moved_component_uses_the_picked_world_plane() {
         let local = h.app.session.doc.eval_point(base).unwrap();
         let frame = h.app.session.placed_document().component_transform(component);
         assert!(apply_point(&frame, local).len() < 1e-9, "the applied base lies at world XY, turned={turned}");
-        let local_axis = axis.each_ref().map(|component| h.app.session.doc.eval(component, solidcraft_engine::doc::expr::Kind::Unitless).unwrap());
-        let local_axis = solidcraft_engine::doc::unit_direction(Vec3::from(local_axis)).unwrap();
+        let local_axis = axis.each_ref().map(|component| h.app.session.doc.eval(component, gensolid_engine::doc::expr::Kind::Unitless).unwrap());
+        let local_axis = gensolid_engine::doc::unit_direction(Vec3::from(local_axis)).unwrap();
         assert!((apply_vector(&frame, local_axis) - Vec3::Z).len() < 1e-9, "the applied axis follows world XY, turned={turned}");
         assert_eq!(h.app.session.world_state().unwrap().bodies[0].mesh().bounds(), bounds, "OK matches the actual world preview");
     }
@@ -3372,7 +3372,7 @@ fn editing_a_rectangular_pattern_previews_skipped_copies_and_keeps_them_omitted_
     let dialog = h.app.dialog.as_ref().unwrap();
     assert!(dialog.pattern_skip_active(), "the saved exclusion is immediately available to restore");
     let commands = preview_commands(&h.app, dialog).unwrap();
-    let colors = crate::preview::Colors::from_tokens(&solidcraft_theme::Tokens::get());
+    let colors = crate::preview::Colors::from_tokens(&gensolid_theme::Tokens::get());
     let preview = crate::preview::compute(&h.app.session, &commands, colors).unwrap();
     assert!((preview.bounds.max.x - 50.0).abs() < 1.0e-8, "the preview reaches the skipped last copy");
 
@@ -3525,7 +3525,7 @@ fn coil_keeps_the_selected_edge_and_occurrence_when_the_occurrence_moves() {
     let component = h.app.run("component.create", json!({"name":"Block"})).unwrap()["component"].as_u64().unwrap();
     h.app.run("solid.box", json!({"length":10,"width":10,"height":10,"body_name":"Box"})).unwrap();
     h.app.run("component.activate", json!({"component":"root"})).unwrap();
-    let mut frame = solidcraft_engine::doc::IDENTITY;
+    let mut frame = gensolid_engine::doc::IDENTITY;
     frame[3][0] = 150.0;
     let occurrence = h.app.session.doc_mut().add_occurrence(component, 0, frame).unwrap();
     let state = h.app.session.model.state();
@@ -3537,7 +3537,7 @@ fn coil_keeps_the_selected_edge_and_occurrence_when_the_occurrence_moves() {
     let (first, _) = incident.next().unwrap();
     let (index, _) = incident.find(|(_, points)| points.contains(&Vec3::new(0., 0., 10.))).unwrap();
     assert!(index > first);
-    let axial_span = |body: &solidcraft_engine::doc::ModelBody| {
+    let axial_span = |body: &gensolid_engine::doc::ModelBody| {
         let bounds = body.body.exact_bounds().unwrap();
         bounds.max.z - bounds.min.z
     };
@@ -3569,7 +3569,7 @@ fn coil_keeps_the_selected_edge_and_occurrence_when_the_occurrence_moves() {
         assert_eq!(apply_commands(&h.app, &d).unwrap()[0].1["params"]["axis"], axis);
     }
 
-    let name = solidcraft_engine::doc::naming::edge_names(body)[index].clone();
+    let name = gensolid_engine::doc::naming::edge_names(body)[index].clone();
     let legacy = h
         .app
         .run(
@@ -3787,7 +3787,7 @@ fn coil_edit_describes_a_saved_line_or_a_lost_edge_in_words() {
     h.app.run("solid.box", json!({"base":[600,0,0],"length":10,"width":10,"height":10,"body_name":"Box","name":"BoxF"})).unwrap();
     let state = h.app.session.model.state();
     let body = state.body("Box").unwrap();
-    let names = solidcraft_engine::doc::naming::edge_names(body);
+    let names = gensolid_engine::doc::naming::edge_names(body);
     let (index, ends) = body
         .mesh()
         .edges
@@ -3812,7 +3812,7 @@ fn coil_edit_describes_a_saved_line_or_a_lost_edge_in_words() {
 
 #[test]
 fn coil_keeps_face_placement_until_the_user_picks_an_axis() {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
     let mut h = Harness::new();
     h.app.run("solid.cylinder", json!({"radius": 5, "height": 10, "body_name": "Pin"})).unwrap();
     let point = Vec3::new(5.0, 0.0, 4.0);
@@ -3941,7 +3941,7 @@ fn coil_and_revolve_keep_the_owner_of_a_collinear_axis() {
 /// clicked: the point alone names the first body's face there (#20586).
 #[test]
 fn a_round_face_picked_as_an_axis_where_two_faces_touch_is_the_clicked_face() {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
     let mut h = Harness::new();
     for (name, x) in [("First", 0), ("Second", 10)] {
         h.app.run("solid.cylinder", json!({"base":[x,0,0],"radius":5,"height":10,"operation":"new","body_name":name})).unwrap();
@@ -4062,7 +4062,7 @@ fn coil_from_a_profile_hides_and_never_sends_the_section_options() {
 /// profile too. The axis is sent as written with `reversed`, so a picked axis stays linked.
 #[test]
 fn coil_reverse_direction_winds_the_coil_down_its_axis() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
     let mut h = fixture();
     let mut d = Dialog::for_command(&h.app, "solid.coil").unwrap();
     d.extra.insert("reversed".into(), json!(true));
@@ -4088,7 +4088,7 @@ fn coil_reverse_direction_winds_the_coil_down_its_axis() {
 /// `reversed`, so the reversed coil still follows its parameter.
 #[test]
 fn coil_reverse_direction_keeps_an_axis_of_expressions() {
-    use solidcraft_engine::doc::FeatureKind;
+    use gensolid_engine::doc::FeatureKind;
     let mut h = fixture();
     h.app.run("parameters.add", json!({"name": "t", "expression": "45 deg"})).unwrap();
     let mut d = Dialog::for_command(&h.app, "solid.coil").unwrap();
@@ -4101,7 +4101,7 @@ fn coil_reverse_direction_keeps_an_axis_of_expressions() {
         FeatureKind::Coil { axis, .. } => Some(axis.clone()),
         _ => None,
     });
-    assert!(axis.as_ref().is_some_and(|a| solidcraft_engine::doc::literal_dir(a).is_none()), "still expressions: {axis:?}");
+    assert!(axis.as_ref().is_some_and(|a| gensolid_engine::doc::literal_dir(a).is_none()), "still expressions: {axis:?}");
 }
 
 /// Picking a plane supplies the base and normal before Reverse Direction grows against it. A
@@ -4198,7 +4198,7 @@ fn coil_revolutions_arrows_step_whole_turns() {
                 h.app.preview.wait_for_worker();
             }
             h.frames(1);
-            let at = solidcraft_ui_registry::handle_at("dialog:ui.revolutions up");
+            let at = gensolid_ui_registry::handle_at("dialog:ui.revolutions up");
             same = if !h.app.preview.busy && at.is_some() && at == last { same + 1 } else { 0 };
             last = at;
         }
@@ -4464,7 +4464,7 @@ fn extrude_dialog_keyboard_selects_symmetric_and_applies() {
     h.step(&json!({"key": "Enter"})).unwrap();
     h.settle();
     assert!(h.app.dialog.is_none(), "Enter from Distance applies Extrude");
-    let bounds = solidcraft_engine::view::bounds(&h.app.session).unwrap();
+    let bounds = gensolid_engine::view::bounds(&h.app.session).unwrap();
     assert!((bounds.min.z + 15.0).abs() < 1e-7 && (bounds.max.z - 15.0).abs() < 1e-7, "{bounds:?}");
 }
 
@@ -4479,7 +4479,7 @@ fn extrude_dialog_keyboard_reverses_and_applies() {
     h.step(&json!({"key": "Enter"})).unwrap();
     h.settle();
     assert!(h.app.dialog.is_none(), "Enter from Distance applies Extrude");
-    let bounds = solidcraft_engine::view::bounds(&h.app.session).unwrap();
+    let bounds = gensolid_engine::view::bounds(&h.app.session).unwrap();
     assert!((bounds.min.z + 30.0).abs() < 1e-7 && bounds.max.z.abs() < 1e-7, "{bounds:?}");
 }
 
@@ -4682,7 +4682,7 @@ fn extrude_builds_the_one_region_clicked_where_the_face_outline_cuts_a_profile()
         let made = h.app.run(id, p.clone()).unwrap()["feature"].as_u64().unwrap();
         let Some(FeatureKind::Extrude { profiles, .. }) = h.app.session.doc.feature(made).map(|f| f.kind.clone()) else { panic!("an extrude") };
         let after = h.app.session.world_state().unwrap();
-        let used = solidcraft_engine::doc::profile_selection_indices(after.sketch(sketch).unwrap(), &profiles).unwrap();
+        let used = gensolid_engine::doc::profile_selection_indices(after.sketch(sketch).unwrap(), &profiles).unwrap();
         assert_eq!(used, vec![index], "the region clicked at x = {x}, and only it");
         let volume = h.app.run("inspect.measure", json!({})).unwrap()["total"]["volume_mm3"].as_f64().unwrap();
         assert!(((volume - before) - area * 5.0).abs() < 5e-3 * area * 5.0, "x = {x}: {volume} - {before} vs {}", area * 5.0);
@@ -4695,13 +4695,13 @@ fn extrude_builds_the_one_region_clicked_where_the_face_outline_cuts_a_profile()
 #[test]
 fn every_selection_field_label_is_translated() {
     let h = fixture();
-    let _japanese = solidcraft_ui_text::scope("ja");
+    let _japanese = gensolid_ui_text::scope("ja");
     let mut missing = std::collections::BTreeSet::new();
-    for spec in solidcraft_engine::command_specs() {
+    for spec in gensolid_engine::command_specs() {
         let Some(d) = Dialog::for_command(&h.app, spec.id) else { continue };
         for input in &d.inputs {
             let label = input.label.trim();
-            if label.chars().any(|c| c.is_ascii_alphabetic()) && solidcraft_ui_text::tr_label(label) == label {
+            if label.chars().any(|c| c.is_ascii_alphabetic()) && gensolid_ui_text::tr_label(label) == label {
                 missing.insert(format!("{}: {label}", spec.id));
             }
         }
@@ -4864,9 +4864,9 @@ fn pattern_says_why_a_clicked_sketch_is_not_taken() {
         }
     }
     assert!(crate::dialogs::missing_pick(crate::dialogs::SKETCH_NOT_OBJECT), "shown as what to pick, with no Create Issue");
-    let _japanese = solidcraft_ui_text::scope("ja");
-    assert!(!solidcraft_ui_text::tr_label(crate::dialogs::SKETCH_NOT_OBJECT).is_ascii(), "the hint reads in the user's language");
-    assert!(!solidcraft_ui_text::tr_by_id("ui.pattern_object_type_tip").is_ascii(), "so does the Object Type tooltip");
+    let _japanese = gensolid_ui_text::scope("ja");
+    assert!(!gensolid_ui_text::tr_label(crate::dialogs::SKETCH_NOT_OBJECT).is_ascii(), "the hint reads in the user's language");
+    assert!(!gensolid_ui_text::tr_by_id("ui.pattern_object_type_tip").is_ascii(), "so does the Object Type tooltip");
 }
 
 /// Features stored with bare numbers edit with their units written out, as the Plastic ones do
@@ -4976,7 +4976,7 @@ fn dialog_sketch_selection_labels_translate_and_keep_identifiers() {
         (Sel::SketchConstraint { id: "k3".into() }, "Constraint k3", "Bedingung k3"),
     ] {
         for (language, expected) in [("en", english), ("de", german)] {
-            let _language = solidcraft_ui_text::scope(language);
+            let _language = gensolid_ui_text::scope(language);
             assert_eq!(selection_label(&h.app.session, h.app.preferences.origin_plane_names, &d, &d.inputs[0], &sel), expected);
         }
     }
@@ -5018,7 +5018,7 @@ fn editing_circular_and_path_patterns_keeps_whole_instance_exclusions() {
 
 #[test]
 fn a_pattern_of_whole_components_bodies_offers_and_places_the_components() {
-    use solidcraft_engine::doc::{FeatureId, PatternAddress};
+    use gensolid_engine::doc::{FeatureId, PatternAddress};
 
     let mut h = Harness::new();
     let comp = h.app.run("component.create", json!({"name": "Bracket"})).unwrap()["component"].as_u64().unwrap();
@@ -5095,11 +5095,11 @@ fn a_pattern_of_whole_components_bodies_offers_and_places_the_components() {
     {
         let d = h.app.dialog.as_mut().unwrap();
         d.set_pattern_skipped(
-            vec![PatternAddress::Steps(vec![solidcraft_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)])],
+            vec![PatternAddress::Steps(vec![gensolid_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)])],
             vec![PatternMember(
-                PatternAddress::Steps(vec![solidcraft_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)]),
+                PatternAddress::Steps(vec![gensolid_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)]),
                 FeatureId(1),
-                solidcraft_engine::doc::PatternMemberKey::Stable(solidcraft_engine::doc::PatternMemberIdentity::Single),
+                gensolid_engine::doc::PatternMemberKey::Stable(gensolid_engine::doc::PatternMemberIdentity::Single),
             )],
         );
         d.pattern_skip_selecting = true;
@@ -5123,9 +5123,9 @@ fn a_pattern_of_whole_components_bodies_offers_and_places_the_components() {
     }
     mirror_object_type(&mut h, "Features");
     let d = h.app.dialog.as_ref().unwrap();
-    assert_eq!(d.pattern_skipped().0, [PatternAddress::Steps(vec![solidcraft_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)])]);
+    assert_eq!(d.pattern_skipped().0, [PatternAddress::Steps(vec![gensolid_engine::doc::PatternStep(FeatureId::DANGLING, 1, 0)])]);
     let occurrences = h.app.session.doc.occurrences.len();
-    h.app.session.param_check = solidcraft_engine::schema::ParamCheck::Strict;
+    h.app.session.param_check = gensolid_engine::schema::ParamCheck::Strict;
     for (command, params) in commands {
         h.app.run(&command, params).unwrap();
     }
@@ -5546,7 +5546,7 @@ fn a_parameter_tapped_hole_sends_its_class_row() {
 /// reopens with no head and keeps them.
 #[test]
 fn editing_a_clearance_hole_sizes_its_counterbore_for_a_new_bolt() {
-    use solidcraft_engine::doc::{FeatureKind, HoleKind};
+    use gensolid_engine::doc::{FeatureKind, HoleKind};
     crate::i18n::install();
     let ctx = crate::fonts::test_context();
     let mut h = Harness::new();
@@ -5576,7 +5576,7 @@ fn editing_a_clearance_hole_sizes_its_counterbore_for_a_new_bolt() {
         assert_eq!((&p["params"]["clearance"], &p["params"]["head"]), (&json!("M5"), &json!("ISO 4762")));
         h.app.run(&cmd, p).unwrap();
     }
-    let length = |e: &solidcraft_engine::doc::Expr| h.app.session.doc.eval(e, ValueKind::Length).unwrap();
+    let length = |e: &gensolid_engine::doc::Expr| h.app.session.doc.eval(e, ValueKind::Length).unwrap();
     match &h.app.session.doc.feature(bolt).unwrap().kind {
         FeatureKind::Hole { diameter, hole: HoleKind::Counterbore { cb_diameter, cb_depth, .. }, clearance: Some(c), .. } => {
             assert_eq!((length(diameter), length(cb_diameter), length(cb_depth)), (5.5, 9.5, 5.5));
@@ -5625,11 +5625,11 @@ fn an_applied_parameter_hole_edit_keeps_following_the_automatic_drill() {
         }
         h.app.run("parameters.change", json!({"name":"size_name","expression":"M6"})).unwrap();
         let saved = &h.app.session.doc.feature(id).unwrap().kind;
-        assert!(matches!(saved, solidcraft_engine::doc::FeatureKind::Hole { auto_thread_diameter: true, thread: Some(t), .. } if t == source));
+        assert!(matches!(saved, gensolid_engine::doc::FeatureKind::Hole { auto_thread_diameter: true, thread: Some(t), .. } if t == source));
         let state = crate::open_meshing::session_world(&h.app.session);
         // The thread service's drill for M6 (ISO 2306).
-        let drill = solidcraft_engine::doc::read_thread("M6").unwrap().tap_drill().unwrap();
-        let wall = solidcraft_engine::kernel::cylinder_face_at(&state.bodies[0].body, cad_values::Vec3::new(10.0 + drill / 2.0, 10.0, 6.0)).unwrap();
+        let drill = gensolid_engine::doc::read_thread("M6").unwrap().tap_drill().unwrap();
+        let wall = gensolid_engine::kernel::cylinder_face_at(&state.bodies[0].body, cad_values::Vec3::new(10.0 + drill / 2.0, 10.0, 6.0)).unwrap();
         assert!(wall.internal && (2.0 * wall.radius - drill).abs() < 1e-8);
         // The diagram derives the same drill, while the command retains the expression.
         let d = for_feature(&h.app, id, None).unwrap();
@@ -5759,7 +5759,7 @@ fn a_box_cut_cuts_the_bodies_in_its_target_bodies() {
     let f = h.app.session.doc.features.last().unwrap().clone();
     assert_eq!(f.participants, ["A"]);
     let st = crate::open_meshing::session_world(&h.app.session);
-    let volume = |name: &str| solidcraft_engine::doc::kernel::measure(&st.body(name).unwrap().body).unwrap().volume;
+    let volume = |name: &str| gensolid_engine::doc::kernel::measure(&st.body(name).unwrap().body).unwrap().volume;
     assert!((volume("A") - 56_000.0).abs() < 1e-6 && (volume("B") - 64_000.0).abs() < 1e-6, "{} {}", volume("A"), volume("B"));
     h.step(&json!({"call":"ui.editFeature","params":{"feature":f.name}})).unwrap();
     h.frames(8);
@@ -5769,7 +5769,7 @@ fn a_box_cut_cuts_the_bodies_in_its_target_bodies() {
 #[test]
 fn dome_body_drives_a_command_without_desktop_widgets() {
     use super::tool_body::{Picks, ToolBody, describe};
-    use solidcraft_panel_layout::form::{Element, Field, Quantity, validate};
+    use gensolid_panel_layout::form::{Element, Field, Quantity, validate};
 
     struct Host {
         face: Option<Sel>,
@@ -5831,7 +5831,7 @@ fn dome_desktop_panel_exposes_its_height_editor() {
     h.app.start("solid.dome");
     h.frames(6);
     assert!(scenario::handle_at("dialog:Height").is_some(), "Height is reachable in the form");
-    if let Ok(path) = std::env::var("SOLIDCRAFT_DOME_DIALOG_EVIDENCE") {
+    if let Ok(path) = std::env::var("GENSOLID_DOME_DIALOG_EVIDENCE") {
         let ctx = crate::fonts::test_context();
         let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0));
         let mut textures = Default::default();
@@ -5874,7 +5874,7 @@ fn escape_cancels_blend_dialogs_while_typing_without_applying() {
 
 #[test]
 fn fillet_dialog_accepts_a_curved_display_triangle_hit() {
-    use solidcraft_engine::doc::naming;
+    use gensolid_engine::doc::naming;
     let mut h = Harness::new();
     h.app.run("solid.cylinder", json!({"radius": 10, "height": 20, "body_name": "Cylinder"})).unwrap();
     let state = crate::open_meshing::session_world(&h.app.session);

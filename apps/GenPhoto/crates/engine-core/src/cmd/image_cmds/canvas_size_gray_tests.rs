@@ -110,7 +110,7 @@ fn a_recorded_gray_step_imports_as_gray_and_plays_back_128_gray() {
     assert!(imported.unsupported.is_empty(), "the Gray step is supported: {:?}", imported.unsupported);
     assert_eq!(imported.actions[0].steps[0].params["extensionColor"], json!("gray"));
     let mut s = doc(8);
-    let loaded = s.execute("actions.load", json!({"data": photocraft_paint::tile::b64_encode(&bytes)})).unwrap();
+    let loaded = s.execute("actions.load", json!({"data": genphoto_paint::tile::b64_encode(&bytes)})).unwrap();
     assert_eq!(loaded["unsupported"], json!([]));
     let played = s.execute("actions.play", json!({"action": loaded["actions"][0]})).unwrap();
     assert!(played.get("failed").is_none(), "{played}");

@@ -32,7 +32,7 @@
 //! oracle test (`crate::gpu_composite::oracle`) on Base Color with the other channels present,
 //! with and without bakes, chained after and before other filters, at opacity below 1.
 
-use texturecraft_core::{Channel, DIELECTRIC_REFLECTANCE, Effect, Filter, PbrValidate, finite_unit};
+use gentexture_core::{Channel, DIELECTRIC_REFLECTANCE, Effect, Filter, PbrValidate, finite_unit};
 
 use super::packages::{LIGHTING_OP_BITS, LIGHTING_OPCODES};
 use super::{CompositeProgram, Operation, ProceduralInputs, channel_slot};
@@ -206,7 +206,7 @@ mod pipeline_log;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use texturecraft_core::{ContentsOffset, EffectKind, Filter};
+    use gentexture_core::{ContentsOffset, EffectKind, Filter};
 
     use crate::gpu_composite::oracle::{compile_effects, effect};
 
@@ -220,12 +220,12 @@ mod tests {
     fn pbr_validate_matches_the_cpu_on_the_layers_metal() {
         use std::sync::Arc;
 
-        use texturecraft_compose::{BakedMaps, ImageStore, PixelStore};
-        use texturecraft_core::{
+        use gentexture_compose::{BakedMaps, ImageStore, PixelStore};
+        use gentexture_core::{
             BlendMode, Channel, Effect, Layer, LayerKind, Mask, MaskBackground, PbrValidate, Project, Projection, Sampling, Source, TextureSet, ValidationMode,
         };
-        use texturecraft_geom::primitives;
-        use texturecraft_texel::{TILE, to_u16};
+        use gentexture_geom::primitives;
+        use gentexture_texel::{TILE, to_u16};
 
         use crate::gpu_composite::CompositeRegion;
         use crate::gpu_composite::oracle::{OracleCase, Tolerance, assert_matches_cpu, headless};
@@ -334,8 +334,8 @@ mod tests {
     /// Color stage that reads it
     #[test]
     fn a_mask_reading_its_lit_layer_comes_before_the_material_capture() {
-        use texturecraft_compose::PixelStore;
-        use texturecraft_core::{Channel, Effect, Fill, Layer, LayerKind, Mask, MaskBackground, PbrValidate, Project, TextureSet};
+        use gentexture_compose::PixelStore;
+        use gentexture_core::{Channel, Effect, Fill, Layer, LayerKind, Mask, MaskBackground, PbrValidate, Project, TextureSet};
 
         use super::super::packages::PROBE_LOWERING;
         use super::super::{CompositeProgram, MASK_STAGE, channel_slot};
@@ -377,7 +377,7 @@ mod tests {
     /// composite uses M2. The GPU prepares both (`FilterPlan::add_lit_mask_views`).
     #[test]
     fn a_mask_comparing_its_lit_base_color_matches_the_cpu() {
-        use texturecraft_core::{BlendMode, Channel, CompareOp, CompareSource, Effect, EffectKind, StylizedLighting};
+        use gentexture_core::{BlendMode, Channel, CompareOp, CompareSource, Effect, EffectKind, StylizedLighting};
 
         use crate::gpu_composite::oracle::{Tolerance, headless};
 
@@ -413,19 +413,19 @@ mod tests {
 
     /// One content effect of the lit layer: filter, opacity, blend, and whether it starts on Base
     /// Color only, as the library adds lighting
-    type LitEffect = (texturecraft_core::Filter, f32, texturecraft_core::BlendMode, bool);
+    type LitEffect = (gentexture_core::Filter, f32, gentexture_core::BlendMode, bool);
 
-    const LIT_SIZE: u32 = texturecraft_texel::TILE * 2;
+    const LIT_SIZE: u32 = gentexture_texel::TILE * 2;
     /// Bakes at half the set's resolution: a texel's bake sample never lies on a bake texel's edge
     const LIT_BAKE_SIZE: usize = 64;
 
     /// A sphere's set with Glossiness and Specular: a fill of the whole material below, and a lit
     /// fill laying its own Metallic, Roughness and Specular over it under a 0.7 mask that also
     /// holds a Baked Lighting (masks skip it). `edit` changes the project (its display settings).
-    fn lit_project(effects: &[LitEffect], edit: impl FnOnce(&mut texturecraft_core::Project)) -> (texturecraft_core::Project, texturecraft_core::LayerId) {
+    fn lit_project(effects: &[LitEffect], edit: impl FnOnce(&mut gentexture_core::Project)) -> (gentexture_core::Project, gentexture_core::LayerId) {
         use std::collections::BTreeMap;
 
-        use texturecraft_core::{
+        use gentexture_core::{
             Channel, ChannelFormat, Effect, Fill, Layer, LayerKind, Mask, MaskBackground, Project, Projection, Sampling, Source, StylizedLighting, TextureSet,
         };
 
@@ -454,7 +454,7 @@ mod tests {
         let owner = project.alloc_id();
         let mut layer = Layer::new(owner, "Lit", LayerKind::Fill(Fill { sources: lit, ..Default::default() }), &channels);
         for (filter, opacity, blend, base_color_only) in effects {
-            let mut added = Effect::new(project.alloc_id(), texturecraft_core::EffectKind::Filter(filter.clone()));
+            let mut added = Effect::new(project.alloc_id(), gentexture_core::EffectKind::Filter(filter.clone()));
             added.opacity = *opacity;
             added.blend = *blend;
             if *base_color_only {
@@ -464,10 +464,10 @@ mod tests {
         }
         let mut mask = Mask::new(MaskBackground::White);
         let fill =
-            texturecraft_core::EffectKind::Fill { source: Source::Uniform([0.7; 3]), projection: Projection::default(), sampling: Sampling::SAVED_BEFORE };
+            gentexture_core::EffectKind::Fill { source: Source::Uniform([0.7; 3]), projection: Projection::default(), sampling: Sampling::SAVED_BEFORE };
         mask.effects.push(Effect::new(project.alloc_id(), fill));
         let skipped = stylized_lighting(StylizedLighting::library());
-        mask.effects.push(Effect::new(project.alloc_id(), texturecraft_core::EffectKind::Filter(skipped)));
+        mask.effects.push(Effect::new(project.alloc_id(), gentexture_core::EffectKind::Filter(skipped)));
         layer.mask = Some(mask);
         let lit_layer = project.insert_layer(0, layer, None, false);
         assert!(lit_layer.is_ok(), "{lit_layer:?}");
@@ -476,8 +476,8 @@ mod tests {
     }
 
     /// Baked Lighting Stylized with a sun from the side and some occlusion
-    fn stylized_lighting(settings: texturecraft_core::StylizedLighting) -> texturecraft_core::Filter {
-        texturecraft_core::Filter::BakedLighting {
+    fn stylized_lighting(settings: gentexture_core::StylizedLighting) -> gentexture_core::Filter {
+        gentexture_core::Filter::BakedLighting {
             azimuth: 30.0,
             elevation: 50.0,
             light: 1.0,
@@ -489,12 +489,12 @@ mod tests {
 
     /// Smooth AO, a curvature ramp that never lands on flat, and, when asked, a wavy Height and a
     /// World Normal that is zero (the mesh's normal) along the left edge
-    fn lit_bakes(height: bool, world_normal: bool) -> texturecraft_compose::BakedMaps {
+    fn lit_bakes(height: bool, world_normal: bool) -> gentexture_compose::BakedMaps {
         use std::collections::BTreeMap;
         use std::f32::consts::TAU;
         use std::sync::Arc;
 
-        use texturecraft_core::BakedMap;
+        use gentexture_core::BakedMap;
 
         let at = |index: usize| ((index % LIT_BAKE_SIZE) as f32 / LIT_BAKE_SIZE as f32, (index / LIT_BAKE_SIZE) as f32 / LIT_BAKE_SIZE as f32);
         let texels = 0..LIT_BAKE_SIZE * LIT_BAKE_SIZE;
@@ -509,16 +509,16 @@ mod tests {
             let packed = |(u, v): (f32, f32)| if u < 0.1 { [0.5; 3] } else { [0.5 + 0.25 * (v * TAU).sin(), 0.85, 0.5 + 0.25 * (u * TAU).cos()] };
             maps.insert(BakedMap::WorldNormal, Arc::new(texels.flat_map(|index| packed(at(index))).collect::<Vec<_>>()));
         }
-        texturecraft_compose::BakedMaps { resolution: LIT_BAKE_SIZE as u32, maps }
+        gentexture_compose::BakedMaps { resolution: LIT_BAKE_SIZE as u32, maps }
     }
 
     /// The lit layer of [`lit_project`]
-    fn lit_layer(project: &mut texturecraft_core::Project) -> Option<&mut texturecraft_core::Layer> {
+    fn lit_layer(project: &mut gentexture_core::Project) -> Option<&mut gentexture_core::Layer> {
         project.layers.values_mut().find(|layer| layer.name == "Lit")
     }
 
     /// Every layer without its mask, as a new fill layer comes
-    fn without_masks(project: &mut texturecraft_core::Project) {
+    fn without_masks(project: &mut gentexture_core::Project) {
         for layer in project.layers.values_mut() {
             layer.mask = None;
         }
@@ -526,8 +526,8 @@ mod tests {
 
     /// The lit layer's first Blur on Metallic alone, and a Blur in its mask: the material's
     /// capture must follow the Metallic stack and the mask's
-    fn blurred_metal_and_mask(project: &mut texturecraft_core::Project) {
-        use texturecraft_core::{Channel, Effect, EffectKind, Filter};
+    fn blurred_metal_and_mask(project: &mut gentexture_core::Project) {
+        use gentexture_core::{Channel, Effect, EffectKind, Filter};
 
         let id = project.alloc_id();
         let Some(layer) = lit_layer(project) else { return };
@@ -540,8 +540,8 @@ mod tests {
     }
 
     /// The lit layer laying Base Color alone under a blurred mask: its material is the stack below
-    fn base_color_alone_under_a_blurred_mask(project: &mut texturecraft_core::Project) {
-        use texturecraft_core::{Channel, Effect, EffectKind, Filter};
+    fn base_color_alone_under_a_blurred_mask(project: &mut gentexture_core::Project) {
+        use gentexture_core::{Channel, Effect, EffectKind, Filter};
 
         let id = project.alloc_id();
         let Some(layer) = lit_layer(project) else { return };
@@ -555,27 +555,27 @@ mod tests {
     /// preview too when it has a mask, and a partial update when `region` is set
     fn assert_lit_matches(
         gpu: &mut crate::headless::Headless,
-        (project, owner): &(texturecraft_core::Project, texturecraft_core::LayerId),
-        baked: &texturecraft_compose::BakedMaps,
+        (project, owner): &(gentexture_core::Project, gentexture_core::LayerId),
+        baked: &gentexture_compose::BakedMaps,
         (region, tolerance): (bool, crate::gpu_composite::oracle::Tolerance),
         label: &str,
     ) {
-        assert_lit_matches_with(gpu, (project, *owner), baked, &texturecraft_compose::PixelStore::default(), (region, tolerance), label);
+        assert_lit_matches_with(gpu, (project, *owner), baked, &gentexture_compose::PixelStore::default(), (region, tolerance), label);
     }
 
     /// [`assert_lit_matches`] with painted `pixels`
     fn assert_lit_matches_with(
         gpu: &mut crate::headless::Headless,
-        (project, owner): (&texturecraft_core::Project, texturecraft_core::LayerId),
-        baked: &texturecraft_compose::BakedMaps,
-        pixels: &texturecraft_compose::PixelStore,
+        (project, owner): (&gentexture_core::Project, gentexture_core::LayerId),
+        baked: &gentexture_compose::BakedMaps,
+        pixels: &gentexture_compose::PixelStore,
         (region, tolerance): (bool, crate::gpu_composite::oracle::Tolerance),
         label: &str,
     ) {
         use std::sync::Arc;
 
-        use texturecraft_compose::ImageStore;
-        use texturecraft_geom::primitives;
+        use gentexture_compose::ImageStore;
+        use gentexture_geom::primitives;
 
         use crate::gpu_composite::CompositeRegion;
         use crate::gpu_composite::oracle::{OracleCase, assert_matches_cpu};
@@ -596,14 +596,14 @@ mod tests {
     /// Environment, then a Blur on Base Color, with a partial update
     #[test]
     fn lighting_before_a_stage_reads_the_blurred_material() {
-        use texturecraft_compose::PixelStore;
-        use texturecraft_core::{BlendMode, Channel, EffectKind, LayerKind, StylizedLighting};
-        use texturecraft_texel::{to_u16, to_u16_signed};
+        use gentexture_compose::PixelStore;
+        use gentexture_core::{BlendMode, Channel, EffectKind, LayerKind, StylizedLighting};
+        use gentexture_texel::{to_u16, to_u16_signed};
 
         use crate::gpu_composite::oracle::{Tolerance, headless};
 
         // The lit layer painted, its first Blur on every channel but Base Color
-        let painted = |project: &mut texturecraft_core::Project| {
+        let painted = |project: &mut gentexture_core::Project| {
             let Some(layer) = lit_layer(project) else { return };
             layer.kind = LayerKind::Paint;
             if let Some(blur) = layer.content_effects.iter_mut().find(|effect| matches!(effect.kind, EffectKind::Filter(Filter::Blur { .. }))) {
@@ -652,7 +652,7 @@ mod tests {
     /// or no bakes, and chained after Invert and before a Blur with a partial update.
     #[test]
     fn baked_lighting_stylized_matches_the_cpu() {
-        use texturecraft_core::{BlendMode, Channel, DirectionalLight, LightingOutput, StylizedLighting};
+        use gentexture_core::{BlendMode, Channel, DirectionalLight, LightingOutput, StylizedLighting};
 
         use crate::gpu_composite::oracle::{Tolerance, headless};
 
@@ -709,7 +709,7 @@ mod tests {
 
         let lit = (filter, 1.0, BlendMode::Normal, true);
         for (label, baked) in
-            [("no Height", lit_bakes(false, true)), ("no World Normal", lit_bakes(true, false)), ("no bakes", texturecraft_compose::BakedMaps::default())]
+            [("no Height", lit_bakes(false, true)), ("no World Normal", lit_bakes(true, false)), ("no bakes", gentexture_compose::BakedMaps::default())]
         {
             assert_lit_matches(&mut gpu, &lit_project(std::slice::from_ref(&lit), |_| {}), &baked, (false, tolerance), label);
         }
@@ -739,7 +739,7 @@ mod tests {
 
         // Highlights from the Glossiness and Specular defaults on a set without those channels
         let glossy = (stylized_lighting(StylizedLighting { specular_glossiness: true, ..library }), 1.0, BlendMode::Normal, true);
-        let without = |project: &mut texturecraft_core::Project| {
+        let without = |project: &mut gentexture_core::Project| {
             project.texture_sets[0].channels.retain(|&(channel, _)| !matches!(channel, Channel::Glossiness | Channel::Specular))
         };
         assert_lit_matches(&mut gpu, &lit_project(&[glossy], without), &baked, (false, tolerance), "specular glossiness without its channels");
@@ -753,7 +753,7 @@ mod tests {
     /// partial update.
     #[test]
     fn baked_lighting_environment_matches_the_cpu() {
-        use texturecraft_core::{BlendMode, Effect, EffectKind};
+        use gentexture_core::{BlendMode, Effect, EffectKind};
 
         use crate::gpu_composite::oracle::{Tolerance, headless};
 
@@ -786,7 +786,7 @@ mod tests {
             assert_lit_matches(&mut gpu, &lit_project(&[lit], |_| {}), &baked, (false, tolerance), label);
         }
         for (label, baked) in
-            [("no Height", lit_bakes(false, true)), ("no World Normal", lit_bakes(true, false)), ("no bakes", texturecraft_compose::BakedMaps::default())]
+            [("no Height", lit_bakes(false, true)), ("no World Normal", lit_bakes(true, false)), ("no bakes", gentexture_compose::BakedMaps::default())]
         {
             assert_lit_matches(&mut gpu, &lit_project(&[on_base(&changed)], |_| {}), &baked, (false, tolerance), label);
         }
@@ -808,7 +808,7 @@ mod tests {
         );
 
         // In a mask it lights nothing, as the CPU skips it there
-        let in_mask = |project: &mut texturecraft_core::Project| {
+        let in_mask = |project: &mut gentexture_core::Project| {
             let id = project.alloc_id();
             if let Some(mask) = lit_layer(project).and_then(|layer| layer.mask.as_mut()) {
                 mask.effects.push(Effect::new(id, EffectKind::Filter(changed.clone())));
@@ -825,11 +825,11 @@ mod tests {
         use std::sync::Arc;
         use std::time::Instant;
 
-        use texturecraft_compose::eval::{Composite, Inputs, composite_tiles};
-        use texturecraft_compose::{ImageStore, PixelStore};
-        use texturecraft_core::{BlendMode, StylizedLighting};
-        use texturecraft_geom::{UvGBuffer, primitives};
-        use texturecraft_texel::TILE;
+        use gentexture_compose::eval::{Composite, Inputs, composite_tiles};
+        use gentexture_compose::{ImageStore, PixelStore};
+        use gentexture_core::{BlendMode, StylizedLighting};
+        use gentexture_geom::{UvGBuffer, primitives};
+        use gentexture_texel::TILE;
 
         use crate::gpu_composite::CompositeProgram;
         use crate::gpu_composite::oracle::headless;
@@ -854,7 +854,7 @@ mod tests {
         };
 
         // Exercise each distinct combination of prepare, capture and lighting pipelines
-        let validate = Filter::PbrValidate(texturecraft_core::PbrValidate::LIBRARY);
+        let validate = Filter::PbrValidate(gentexture_core::PbrValidate::LIBRARY);
         let stylized = stylized_lighting(StylizedLighting::library());
         let filters: [(&str, Vec<Filter>); 8] = [
             ("unlit", Vec::new()),
@@ -868,8 +868,8 @@ mod tests {
         ];
 
         // The material layer publishes an anchor whose Roughness the lit layer's fill reads
-        let anchor_read = |project: &mut texturecraft_core::Project| {
-            use texturecraft_core::{Channel, Effect, EffectKind, LayerKind, Source};
+        let anchor_read = |project: &mut gentexture_core::Project| {
+            use gentexture_core::{Channel, Effect, EffectKind, LayerKind, Source};
 
             let anchor = project.alloc_id();
             if let Some(material) = project.layers.values_mut().find(|layer| layer.name == "Material") {

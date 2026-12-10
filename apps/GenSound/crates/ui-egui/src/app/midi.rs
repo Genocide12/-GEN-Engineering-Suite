@@ -2,8 +2,8 @@
 //! record pass into MIDI clips.
 
 use super::{Range, Samples, SoundApp, json};
-use soundcraft_engine::io::{MidiPass, MidiTakeEvent};
-use soundcraft_playback::midi::MidiInputs;
+use gensound_engine::io::{MidiPass, MidiTakeEvent};
+use gensound_playback::midi::MidiInputs;
 
 impl SoundApp {
     /// Whether a MIDI input port is open.
@@ -12,7 +12,7 @@ impl SoundApp {
     }
 
     /// Hand the MIDI inputs to a (new) audio engine.
-    pub(crate) fn attach_midi(&self, player: &soundcraft_playback::Player) {
+    pub(crate) fn attach_midi(&self, player: &gensound_playback::Player) {
         if let Some(m) = &self.midi_inputs {
             // A pass the old engine never confirmed is not this one's to answer: it starts idle.
             m.feed().forgive_passes();
@@ -35,7 +35,7 @@ impl SoundApp {
         }
         self.midi_take.clear();
         self.midi_take_lost = 0;
-        self.midi_take_inputs = soundcraft_engine::io::midi_record_inputs(&self.engine);
+        self.midi_take_inputs = gensound_engine::io::midi_record_inputs(&self.engine);
         // From here on what is played belongs to the pass (punching in while playing: also what
         // the audio engine takes in before it hears of the pass).
         if let Some(m) = &self.midi_inputs {
@@ -116,12 +116,12 @@ impl SoundApp {
                 data2: e.data2,
             })
             .collect();
-        let devices: Vec<String> = (0..soundcraft_mix::MAX_MIDI_PORTS)
+        let devices: Vec<String> = (0..gensound_mix::MAX_MIDI_PORTS)
             .map(|i| u8::try_from(i).ok().and_then(|i| feed.ports().name(i)).unwrap_or_default().to_string())
             .collect();
         let pass = pass_with_known_stop(pass, uncollected);
         let inputs = std::mem::take(&mut self.midi_take_inputs);
-        let take = soundcraft_engine::io::add_midi_recording_from(&mut self.engine, range, pass, &events, &devices, &inputs, with_audio);
+        let take = gensound_engine::io::add_midi_recording_from(&mut self.engine, range, pass, &events, &devices, &inputs, with_audio);
         (take.clips.len(), midi_take_problem(take.gaps, uncollected, confirmed))
     }
 
@@ -145,7 +145,7 @@ impl SoundApp {
                     m.feed().take_recorded(&mut self.midi_take);
                     self.midi_take_lost = self.midi_take_lost.saturating_add(u64::from(m.feed().take_recorded_lost()));
                     // A take longer than the engine keeps: say so instead of growing without end.
-                    let most = soundcraft_engine::io::MAX_MIDI_TAKE_EVENTS;
+                    let most = gensound_engine::io::MAX_MIDI_TAKE_EVENTS;
                     if self.midi_take.len() > most {
                         self.midi_take_lost = self.midi_take_lost.saturating_add((self.midi_take.len() - most) as u64);
                         self.midi_take.truncate(most);

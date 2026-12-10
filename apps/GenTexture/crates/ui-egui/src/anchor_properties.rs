@@ -3,15 +3,15 @@
 use egui::Ui;
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::{EffectKind, LayerId, LayerKind, Project};
+use gentexture_engine::core::{EffectKind, LayerId, LayerKind, Project};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::i18n::{n_, tr};
 use crate::property_sheet::PropertySheet;
 use crate::reference::Reference;
 
 /// The properties of anchor point `anchor` named `name`; renaming goes through `effect.set`, a reference's click through `layer.select`
-pub(crate) fn anchor_properties(app: &mut TextureCraftApp, ui: &mut Ui, anchor: LayerId, name: &str) {
+pub(crate) fn anchor_properties(app: &mut GenTextureApp, ui: &mut Ui, anchor: LayerId, name: &str) {
     let references = references(&app.session.doc.project, anchor);
 
     PropertySheet::show(ui, ("anchor_sheet", anchor.0), |sheet| {
@@ -88,14 +88,14 @@ fn reader_glyph(kind: &EffectKind) -> &'static str {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::execute;
+    use gentexture_engine::core::LayerId;
+    use gentexture_engine::execute;
 
     use super::*;
 
     #[test]
     fn a_reference_shows_the_icon_of_what_reads_the_anchor() {
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let mut session = gentexture_engine::sample_session(256, 64).unwrap();
         execute(&mut session, "layer.add.fill", &json!({"roughness": 0.5})).unwrap();
         let anchor = execute(&mut session, "effect.add.anchor", &Value::Null).unwrap()["effect"].as_u64().unwrap();
         execute(&mut session, "layer.add.fill", &Value::Null).unwrap();

@@ -14,7 +14,7 @@ The input is hostile. An event whose position is not finite is dropped. Every ot
 
 ## What each platform provides
 
-| | Web (`apps/solidcraft-web/src/pointer_stream.rs`) | Desktop (`apps/solidcraft/src/winit_pointers.rs`) |
+| | Web (`apps/gensolid-web/src/pointer_stream.rs`) | Desktop (`apps/gensolid/src/winit_pointers.rs`) |
 |---|---|---|
 | Mouse | yes, with buttons | yes, with buttons |
 | Touch | yes, with pressure and contact size | yes, with force |

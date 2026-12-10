@@ -1,13 +1,13 @@
-//! Agent control for SoundCraft.
+//! Agent control for GenSound.
 //!
 //! - [`Backend`]: something that answers control-protocol methods (`engine.execute`,
 //!   `session.inspect`, `ui.*`…). [`Headless`] runs an in-process engine; [`Remote`] talks to a
 //!   running app's `--control` port, or the agents channel of the open window ([`Remote::agents`]).
-//! - [`agents::Live`]: plain `soundcraft-cli mcp`. Before every call it looks for the open window
-//!   that lets agents in (its own Let AI agents use this window setting, or the ArtCraft Launcher's switch with the suite's
+//! - [`agents::Live`]: plain `gensound-cli mcp`. Before every call it looks for the open window
+//!   that lets agents in (its own Let AI agents use this window setting, or the GenArt Launcher's switch with the suite's
 //!   `AI-MCP` flag), and otherwise uses a [`Headless`] engine.
 //! - [`mcp::Server`]: a Model Context Protocol server over stdio (newline-delimited JSON-RPC 2.0)
-//!   exposing SoundCraft as tools and resources.
+//!   exposing GenSound as tools and resources.
 //! - [`args`]: the control and automation launch flags and their environment variables, as clap
 //!   types.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -21,8 +21,8 @@ pub mod mcp;
 pub mod profile;
 
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_engine::file_access::{self, AutomationRoots};
+use gensound_engine::Engine;
+use gensound_engine::file_access::{self, AutomationRoots};
 use std::fmt;
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -41,19 +41,19 @@ pub trait Backend {
 pub struct Headless {
     pub engine: Engine,
     roots: Option<Arc<AutomationRoots>>,
-    /// Plain `soundcraft-cli mcp` went headless: a method that needs the window says there is none
+    /// Plain `gensound-cli mcp` went headless: a method that needs the window says there is none
     /// here rather than how to start one by hand.
     no_window: bool,
 }
 
 /// What a `ui.*` method answers headless.
-const NEEDS_APP: &str = "needs the open SoundCraft window: open SoundCraft, let agents in (without the suite's AI-MCP \
-flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the ArtCraft Launcher's \
-Settings › AI agents switch), then run plain `soundcraft-cli mcp`";
+const NEEDS_APP: &str = "needs the open GenSound window: open GenSound, let agents in (without the suite's AI-MCP \
+flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the GenArt Launcher's \
+Settings › AI agents switch), then run plain `gensound-cli mcp`";
 /// The same for plain `mcp`'s headless session, which looked for the window and found none.
-const NO_WINDOW: &str = "needs the open SoundCraft window, and this session has none: open SoundCraft and let agents \
+const NO_WINDOW: &str = "needs the open GenSound window, and this session has none: open GenSound and let agents \
 in (without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; \
-with it, the ArtCraft Launcher's Settings › AI agents switch), then restart the MCP session, or start `soundcraft-cli mcp --when-closed launch`";
+with it, the GenArt Launcher's Settings › AI agents switch), then restart the MCP session, or start `gensound-cli mcp --when-closed launch`";
 
 impl Headless {
     pub fn new(engine: Engine) -> Self {
@@ -67,7 +67,7 @@ impl Headless {
     }
 
     /// Confine every file the session's commands read and write to `roots`
-    /// (`soundcraft-cli mcp --automation-read-root … --automation-write-root …`).
+    /// (`gensound-cli mcp --automation-read-root … --automation-write-root …`).
     pub fn with_automation_roots(mut self, roots: Option<Arc<AutomationRoots>>) -> Self {
         self.roots = roots;
         self
@@ -84,9 +84,9 @@ impl Headless {
                 r
             }
             "engine.commands" => self.engine.execute("engine.commands", &params).map_err(|e| e.to_string()),
-            "engine.parity" => Ok(soundcraft_engine::catalog::parity_json()),
+            "engine.parity" => Ok(gensound_engine::catalog::parity_json()),
             "session.inspect" | "document.inspect" => {
-                Ok(soundcraft_engine::inspect::session(&self.engine, params.get("detail").and_then(Value::as_str) == Some("full")))
+                Ok(gensound_engine::inspect::session(&self.engine, params.get("detail").and_then(Value::as_str) == Some("full")))
             }
             #[cfg(not(target_arch = "wasm32"))]
             agents::FOLDERS_METHOD => Ok(agents::folders_answer(self.roots.as_deref())),
@@ -112,8 +112,8 @@ impl Backend for Headless {
     }
 }
 
-/// Where a running app's control channel listens: what `soundcraft-cli app --port`,
-/// `soundcraft-cli mcp --connect`, `soundcraft --control` and SOUNDCRAFT_CONTROL_PORT give, parsed
+/// Where a running app's control channel listens: what `gensound-cli app --port`,
+/// `gensound-cli mcp --connect`, `gensound --control` and GENSOUND_CONTROL_PORT give, parsed
 /// once (`args::control_target`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ControlTarget {
@@ -144,9 +144,9 @@ pub enum RemoteError {
     /// The host name didn't resolve.
     #[error("{addr}: {source}")]
     Resolve { addr: String, source: io::Error },
-    #[error("cannot reach SoundCraft at {addr}: no addresses found")]
+    #[error("cannot reach GenSound at {addr}: no addresses found")]
     NoAddress { addr: String },
-    #[error("cannot reach SoundCraft at {addr}: {source}")]
+    #[error("cannot reach GenSound at {addr}: {source}")]
     Unreachable { addr: String, source: io::Error },
     /// Reading or writing the connection failed.
     #[error(transparent)]
@@ -168,7 +168,7 @@ pub enum RemoteError {
     #[error("the reply does not answer this request (its id is {got}, not {expected})")]
     OutOfStep { expected: u64, got: String },
     /// The request is longer than the agents channel accepts; it wasn't sent.
-    #[error("the request is larger than the {max} bytes the SoundCraft window accepts from agents; nothing was sent: split it into smaller calls")]
+    #[error("the request is larger than the {max} bytes the GenSound window accepts from agents; nothing was sent: split it into smaller calls")]
     TooLarge { max: usize },
     /// The challenge sign-in on the agents channel failed; the request wasn't sent.
     #[error("{0}")]
@@ -352,11 +352,11 @@ fn sign_in(conn: &mut Connection, addr: &str, token: &str) -> Result<(), RemoteE
         return Err(RemoteError::SignIn(format!("{addr} answered the challenge without a proof; the agent token was not used")));
     };
     if !security::proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-        return Err(RemoteError::SignIn(format!("{addr} could not prove it holds SoundCraft's agent token; nothing was sent to it")));
+        return Err(RemoteError::SignIn(format!("{addr} could not prove it holds GenSound's agent token; nothing was sent to it")));
     }
     let proof = security::handshake_proof(token, ProofRole::Client, &client_nonce, &server_nonce).map_err(failed)?;
     handshake_step(conn, security::AUTH_METHOD, json!({"proof": proof}))?
-        .map_err(|e| RemoteError::SignIn(format!("SoundCraft refused the agent token: {e}")))?;
+        .map_err(|e| RemoteError::SignIn(format!("GenSound refused the agent token: {e}")))?;
     Ok(())
 }
 
@@ -393,9 +393,9 @@ impl Backend for Remote {
     }
     fn describe(&self) -> String {
         if self.token.is_some() {
-            format!("the open SoundCraft window (agents channel at {})", self.addr)
+            format!("the open GenSound window (agents channel at {})", self.addr)
         } else {
-            format!("SoundCraft app at {}", self.addr)
+            format!("GenSound app at {}", self.addr)
         }
     }
 }
@@ -420,7 +420,7 @@ mod tests {
         let mut r = Remote::new(&ControlTarget { host: Some("127.0.0.1".into()), port: 1 });
         let e = r.request("session.inspect", json!({})).unwrap_err();
         assert!(matches!(e, RemoteError::Unreachable { .. }), "{e:?}");
-        assert!(e.to_string().starts_with("cannot reach SoundCraft at 127.0.0.1:1: "), "{e}");
+        assert!(e.to_string().starts_with("cannot reach GenSound at 127.0.0.1:1: "), "{e}");
     }
 
     #[test]

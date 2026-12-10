@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use craft_geom::SubPath;
 use kurbo::{BezPath, ParamCurveArclen, Point, Shape, Stroke, StrokeOpts};
-use vectorcraft_trace::{Method, Mode, Raster, TraceParams, TraceResult, TracedGradient, TracedPath};
+use genvector_trace::{Method, Mode, Raster, TraceParams, TraceResult, TracedGradient, TracedPath};
 
 use crate::inputs::{Class, Input, Variant};
 use crate::raster::{coverage_into, polylines, render_painted};

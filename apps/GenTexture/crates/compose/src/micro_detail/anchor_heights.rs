@@ -1,4 +1,4 @@
-use texturecraft_core::BlockScales;
+use gentexture_core::BlockScales;
 
 /// An anchor point's height over the whole texture set, in the working atlas's layout
 pub struct AnchorHeights {

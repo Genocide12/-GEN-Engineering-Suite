@@ -1,6 +1,6 @@
 //! `weld.export` (#24180): the design's saved welds as a list for quality assurance, CSV or JSON.
 //!
-//! The list holds what each weld's record holds (`solidcraft_doc::weld`) and nothing else: no weld
+//! The list holds what each weld's record holds (`gensolid_doc::weld`) and nothing else: no weld
 //! is built, measured or followed, and no value is filled in. A value the record does not hold is
 //! `null` in JSON and an empty cell in CSV, so it never reads as zero. The format is the one agreed
 //! on the weld tracker: one JSON object a weld with its sides nested, one CSV row a side, fixed
@@ -12,20 +12,20 @@ use crate::schema::{TypedContract, output_schema_for};
 use crate::{EngineError, Result, Session};
 use serde::Serialize;
 use serde_json::Value;
-use solidcraft_doc::weld::{MAX_WELDS, TYPES, WeldRecord, WeldSpans};
+use gensolid_doc::weld::{MAX_WELDS, TYPES, WeldRecord, WeldSpans};
 use std::collections::BTreeMap;
 
 const CMD: &str = "weld.export";
 const CONTRACT: TypedContract<WeldExportParams> = TypedContract::new();
 /// The list's name in its JSON, so a reader knows the file.
-const FORMAT: &str = "solidcraft.weld_qa";
+const FORMAT: &str = "gensolid.weld_qa";
 /// Goes up when a key or column is taken away, renamed or changes its meaning; a new one leaves it.
 const VERSION: u32 = 1;
 /// The sizes a CSV row has a column for, in column order: lengths in millimetres, then the count.
 const SIZE_COLUMNS: [&str; 13] = ["a", "z", "z1", "z2", "h", "s", "d", "w", "t", "l", "e", "c", "n"];
 
 /// The NDT methods with a CSV column, in column order. The list is the export's own, not
-/// `solidcraft_doc::weld::NDT_METHODS`: the columns of version 1 never move, so a method added to
+/// `gensolid_doc::weld::NDT_METHODS`: the columns of version 1 never move, so a method added to
 /// the records later gets its column after the last one of the row, never among these.
 const NDT_COLUMNS: [&str; 5] = ["VT", "PT", "MT", "UT", "RT"];
 
@@ -160,9 +160,9 @@ fn text(value: &Option<String>) -> String {
 }
 
 /// The list as CSV: a header, then one row a side of each weld. Every field is quoted, and one a
-/// spreadsheet would run as a formula is written as text (`solidcraft_doc::csv`).
+/// spreadsheet would run as a formula is written as text (`gensolid_doc::csv`).
 fn csv(entries: &[Entry]) -> (String, usize) {
-    let quote = solidcraft_doc::csv::quoted;
+    let quote = gensolid_doc::csv::quoted;
     let mut header: Vec<String> = ["id", "number", "label", "side", "side_count", "weld_type"].map(String::from).to_vec();
     header.extend(SIZE_COLUMNS.iter().map(|key| if *key == "n" { "size_n".to_string() } else { format!("size_{key}_mm") }));
     header.extend(["spans_count", "spans_length_mm", "spans_pitch_mm", "joint_length_mm", "deposited_length_mm"].map(String::from));
@@ -285,8 +285,8 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         Some(path) => {
             // Checked just before writing, then written whole or not at all: a failed write
             // leaves the list that was there, as the sheet export does.
-            solidcraft_io::vfs::check(&path).map_err(|e| EngineError::Other(e.to_string()))?;
-            solidcraft_io::write_atomic(std::path::Path::new(&path), text.as_bytes(), false)
+            gensolid_io::vfs::check(&path).map_err(|e| EngineError::Other(e.to_string()))?;
+            gensolid_io::write_atomic(std::path::Path::new(&path), text.as_bytes(), false)
                 .map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
             reply.path = Some(path);
         }

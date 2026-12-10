@@ -3,11 +3,11 @@
 //! maps from images and fill projection transforms, through engine commands.
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, Decal, EffectKind, Filter, LayerId, LayerKind, Projection, Projector, Source};
-use texturecraft_engine::geom::NO_TRI;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::{Channel, Decal, EffectKind, Filter, LayerId, LayerKind, Projection, Projector, Source};
+use gentexture_engine::geom::NO_TRI;
+use gentexture_engine::geom::glam::Vec2;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();
@@ -380,9 +380,9 @@ fn a_decal_takes_its_up_from_the_params_or_a_rule_that_never_degenerates() {
     assert!(execute(&mut s, "layer.add.decal", &with_up).is_err(), "an up along the normal is refused");
     // A level camera's up is the top face's normal: the decal's up is where the camera looks.
     execute(&mut s, "camera.set", &json!({"yaw": 90.0, "pitch": 0.0})).unwrap();
-    let forward = s.camera.view().inverse().transform_vector3(texturecraft_engine::geom::glam::Vec3::NEG_Z);
+    let forward = s.camera.view().inverse().transform_vector3(gentexture_engine::geom::glam::Vec3::NEG_Z);
     let u = up(&execute(&mut s, "layer.add.decal", &top).unwrap());
-    assert!((texturecraft_engine::geom::glam::Vec3::from(u) - forward).length() < 1e-4, "{u:?} vs {forward}");
+    assert!((gentexture_engine::geom::glam::Vec3::from(u) - forward).length() < 1e-4, "{u:?} vs {forward}");
     let r = execute(&mut s, "layer.decal.set", &json!({"up": [1.0, 0.0, 0.0]})).unwrap();
     assert_eq!(up(&r), [1.0, 0.0, 0.0]);
 }
@@ -415,7 +415,7 @@ fn clone_copies_the_selected_layer_alone_when_asked() {
     execute(&mut s, "tool.brush", &json!({"cloneSource": "layer"})).unwrap();
     execute(&mut s, "tool.stroke", &json!({"points": [[240, 200]]})).unwrap();
     assert!(red(at(&mut s, Channel::BaseColor, 240.0, 200.0)));
-    assert_eq!(s.tool.clone_from, texturecraft_engine::CloneFrom::Layer);
+    assert_eq!(s.tool.clone_from, gentexture_engine::CloneFrom::Layer);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -641,7 +641,7 @@ fn a_channel_decal_reads_its_image_as_gray_and_keeps_its_channel() {
 
     assert_eq!(s.doc.project.layer(layer).unwrap().channels.keys().copied().collect::<Vec<_>>(), [Channel::Roughness]);
     let roughness = at(&mut s, Channel::Roughness, 200.0, 200.0)[0];
-    assert!((roughness - texturecraft_engine::core::lum([0.0, 1.0, 0.0])).abs() < 0.02, "green reads as its gray, not its red: {roughness}");
+    assert!((roughness - gentexture_engine::core::lum([0.0, 1.0, 0.0])).abs() < 0.02, "green reads as its gray, not its red: {roughness}");
 }
 
 /// The Geometry mask tool: a click toggles the selected layer on the part under it.
@@ -656,7 +656,7 @@ fn geometry_mask_tool_toggles_the_clicked_part() {
     s.camera.frame(lo, hi);
     // Viewport pixels of a point inside each triangle.
     let screen = |s: &Session, p: [f32; 3]| {
-        let n = s.camera.project(texturecraft_engine::geom::glam::Vec3::from(p), 1.0).unwrap();
+        let n = s.camera.project(gentexture_engine::geom::glam::Vec3::from(p), 1.0).unwrap();
         json!({"x": (n.x + 1.0) * 200.0, "y": (1.0 - n.y) * 200.0})
     };
     let (lid, body) = (screen(&s, [0.25, 0.25, 0.0]), screen(&s, [1.25, 1.25, 0.0]));
@@ -677,7 +677,7 @@ fn geometry_mask_tool_toggles_the_clicked_part() {
 
 #[test]
 fn images_fill_mesh_map_slots() {
-    use texturecraft_engine::core::BakedMap;
+    use gentexture_engine::core::BakedMap;
     let mut s = session();
     // Dark on the left, light on the right.
     let ao = s.import_resource_bytes("ao.png", png(8, 8, |x, _| if x < 4 { [64, 64, 64, 255] } else { [192, 192, 192, 255] })).unwrap();
@@ -711,7 +711,7 @@ fn images_fill_mesh_map_slots() {
 
 #[test]
 fn bent_normal_images_are_read_in_the_project_normal_format() {
-    use texturecraft_engine::core::BakedMap;
+    use gentexture_engine::core::BakedMap;
     let mut s = session();
     let image = s.import_resource_bytes("bent.png", png(2, 2, |_, _| [128, 64, 255, 255])).unwrap();
     let sample = |s: &Session| s.baked(0).unwrap().sample(BakedMap::BentNormal, 50, 50, (100, 100)).unwrap();
@@ -813,8 +813,8 @@ fn directx_normal_images_flip_green() {
     fill(&mut s, json!({"enabled": true})).unwrap();
     fill(&mut s, json!({"value": [0.5, 0.5, 1.0]})).unwrap();
     assert!(fill(&mut s, json!({"normalFormat": "directX"})).is_err(), "no image on the channel");
-    let old: texturecraft_engine::core::Source = serde_json::from_value(json!({"Image": {"name": "n"}})).unwrap();
-    assert_eq!(old, texturecraft_engine::core::Source::image("n"));
+    let old: gentexture_engine::core::Source = serde_json::from_value(json!({"Image": {"name": "n"}})).unwrap();
+    assert_eq!(old, gentexture_engine::core::Source::image("n"));
 }
 
 /// Copying one fill channel's source onto another reuses its pattern, values or image.
@@ -1044,7 +1044,7 @@ fn red_on_minus_x(s: &mut Session, inside: impl Fn(f32, f32) -> bool) -> usize {
         .count()
 }
 
-fn decal_of(s: &Session, layer: LayerId) -> texturecraft_engine::core::Decal {
+fn decal_of(s: &Session, layer: LayerId) -> gentexture_engine::core::Decal {
     let LayerKind::Fill(fill) = &s.doc.project.layer(layer).unwrap().kind else { panic!("a fill layer") };
     let Projection::Planar { placed: Some(decal), .. } = fill.projection else { panic!("a decal") };
     decal
@@ -1052,7 +1052,7 @@ fn decal_of(s: &Session, layer: LayerId) -> texturecraft_engine::core::Decal {
 
 #[test]
 fn a_decal_with_symmetry_also_covers_the_mirrored_side_and_follows_its_edits() {
-    use texturecraft_engine::core::{DecalFlip, DecalSymmetry};
+    use gentexture_engine::core::{DecalFlip, DecalSymmetry};
     let mut s = Session::new_project("t", primitives::cube(2.0), "builtin:cube", None, 256).unwrap();
     let name = s.import_resource_bytes("logo.png", png(8, 8, |_, _| [255, 0, 0, 255])).unwrap();
     let place = json!({"image": name, "position": [1.0, 0.0, 0.0], "normal": [1.0, 0.0, 0.0], "up": [0.0, 1.0, 0.0], "size": 0.6});
@@ -1123,8 +1123,8 @@ fn a_decal_with_symmetry_also_covers_the_mirrored_side_and_follows_its_edits() {
 }
 
 /// A decal's up as the projection shows it: the stored up inside the surface plane.
-fn plane_up(decal: &Value) -> texturecraft_engine::geom::glam::Vec3 {
-    use texturecraft_engine::geom::glam::Vec3;
+fn plane_up(decal: &Value) -> gentexture_engine::geom::glam::Vec3 {
+    use gentexture_engine::geom::glam::Vec3;
     let v = |key: &str| Vec3::new(decal[key][0].as_f64().unwrap() as f32, decal[key][1].as_f64().unwrap() as f32, decal[key][2].as_f64().unwrap() as f32);
     let normal = v("normal").normalize();
     (v("up") - normal * normal.dot(v("up"))).normalize_or_zero()
@@ -1132,7 +1132,7 @@ fn plane_up(decal: &Value) -> texturecraft_engine::geom::glam::Vec3 {
 
 #[test]
 fn a_decal_moved_onto_another_facing_surface_keeps_a_valid_frame_with_the_carried_up() {
-    use texturecraft_engine::geom::glam::Vec3;
+    use gentexture_engine::geom::glam::Vec3;
     let mut s = Session::new_project("t", primitives::cube(2.0), "builtin:cube", None, 256).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     let name = s.import_resource_bytes("logo.png", png(8, 4, |_, _| [255, 0, 0, 255])).unwrap();
@@ -1171,7 +1171,7 @@ fn a_decal_moved_onto_another_facing_surface_keeps_a_valid_frame_with_the_carrie
 
 #[test]
 fn a_decal_dragged_over_the_sphere_never_flips_its_up_between_steps() {
-    use texturecraft_engine::geom::glam::Vec3;
+    use gentexture_engine::geom::glam::Vec3;
     let mut s = session();
     let name = s.import_resource_bytes("logo.png", png(8, 8, |_, _| [255, 0, 0, 255])).unwrap();
     let place = json!({"image": name, "position": [0.0, 0.0, 1.0], "normal": [0.0, 0.0, 1.0], "up": [0.0, 1.0, 0.0], "size": 0.3});

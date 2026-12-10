@@ -49,7 +49,7 @@
   "sources": [],
   "traced_ops": [],
   "ungraded": [
-    "construction: SolidCraft computes it"
+    "construction: GenSolid computes it"
   ],
   "what": "a point half way along a cubic spline symmetric about x = 20",
   "why_not": [

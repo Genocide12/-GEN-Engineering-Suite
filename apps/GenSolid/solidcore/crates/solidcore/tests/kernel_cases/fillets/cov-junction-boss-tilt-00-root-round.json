@@ -142,7 +142,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "cylinder R6 tilted 0 degrees joined into a plate, its root edge rounded 1.5",
   "why_not": []

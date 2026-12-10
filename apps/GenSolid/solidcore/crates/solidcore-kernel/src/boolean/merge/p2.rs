@@ -69,7 +69,7 @@
 //! - **Passed-on statuses.** `MergeAddedTopology` ignores the statuses of the bounding
 //!   boxes, the stitch and intersection calls, `RemoveRelationship` / `Relate`, and
 //!   the region and orientation fix-ups upstream; they are returned here, as the
-//!   SolidCraft fork of SMLib does (tangency-labs/smlib e7ebc8d, WR-658). In/out lists
+//!   GenSolid fork of SMLib does (tangency-labs/smlib e7ebc8d, WR-658). In/out lists
 //!   keep the edits made before a failure.
 //! - **`SmStitch`.** The merge's one `SmStitch` (with a default, stateless
 //!   `SmStitchCallback`) is [`StitchSettings`]; an implementation builds a stitch from
@@ -1099,7 +1099,7 @@ fn copy_uv_trim_curves_of_other_face(
         // intersector's UV curve is its own trace on that surface, the curve the edge was
         // fitted from, and the drop is a second fit of it (an iterative inversion onto the
         // surface, refitted), which comes out with near-cusps where the trace has none
-        // (solidcraft#2992: the blades lofted onto a disk, nine trims with radii of
+        // (gensolid#2992: the blades lofted onto a disk, nine trims with radii of
         // curvature under SMLib's check's bound), so the edge takes the trace. Also on an
         // analytic surface where that UV curve ends at a singularity (a sphere's pole):
         // there the surface maps a whole side of its domain to one point, so the edge's
@@ -1183,7 +1183,7 @@ fn copy_uv_trim_curves_of_other_face(
         // copy (one the intersection made or related, carried above only on a free-form
         // surface or at a singular end) is not gated, and its carry stays unproved: the
         // intersector fitted the edge's curve from that trace at the trace's own parameters,
-        // so the trace is the curve's source rather than a stand-in for it (solidcraft#2992's
+        // so the trace is the curve's source rather than a stand-in for it (gensolid#2992's
         // traces lie up to 1.07e-5 from their edges at equal parameters, at the fit's
         // tolerance 1e-5, and MakeFace's re-fit of them is the cusped trim the carry is there
         // to avoid)

@@ -9,7 +9,7 @@
     "method": "100x100x10 plate with a O15x0.5 recess; deleting the recess floor (and, with heal, its wall) restores the plain plate: V = 100000, six faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#1927"
+      "tangency-labs/gensolid#1927"
     ],
     "volume_mm3": 100000.0,
     "what": "Delete Face on the 0.5 mm deep O15 recess of a plate: the face around the gap must keep its surface"
@@ -40,7 +40,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#1927"
+    "tangency-labs/gensolid#1927"
   ],
   "traced_ops": [
     "extrude",
@@ -56,6 +56,6 @@
   "ungraded": [],
   "what": "Delete Face on the 0.5 mm deep O15 recess of a plate: the face around the gap must keep its surface",
   "why_not": [
-    "body \"Plate\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Plate\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

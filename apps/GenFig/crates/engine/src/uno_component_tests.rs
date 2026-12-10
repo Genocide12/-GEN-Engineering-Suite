@@ -5,7 +5,7 @@
 use crate::Session;
 use crate::code_connect_tests::{card, code};
 use crate::components::tests::{ex, idv};
-use figcraft_doc::*;
+use genfig_doc::*;
 use serde_json::{Value, json};
 
 fn component_code(s: &mut Session, id: NodeId) -> Value {

@@ -12,12 +12,12 @@ use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
 use craft::ui::runtime::env::{Label, UnitKind};
 use craft::ui::text::NumberField;
-use photocraft_engine::presets::PresetsExt;
+use genphoto_engine::presets::PresetsExt;
 
 use super::path_menus::{path_alignment_menu, path_arrangement_menu, path_operations_menu};
 use super::path_ops::{active_path_name, indexed_document};
 use super::shapes::is_shape_tool;
-use super::{LayerContent, PhotocraftApp, Tool, Value, copy_arrow_to_tool_defaults, json};
+use super::{LayerContent, GenPhotoApp, Tool, Value, copy_arrow_to_tool_defaults, json};
 use crate::history_keys;
 
 // ---------------------------------------------------------------------------------------------
@@ -37,7 +37,7 @@ fn label(text: &str) -> Label {
 }
 
 /// The document's pixels per inch, which sizes lengths typed in inches or points.
-fn document_ppi(app: &PhotocraftApp) -> f64 {
+fn document_ppi(app: &GenPhotoApp) -> f64 {
     app.session.active().map_or(72.0, |st| f64::from(st.doc.resolution_dpi))
 }
 
@@ -52,7 +52,7 @@ const SHAPE_TOOL_MODES: [(VectorMode, bool); 2] = [(VectorMode::Shape, true), (V
 const SHAPE_ONLY: [(VectorMode, bool); 1] = [(VectorMode::Shape, true)];
 
 /// Options bar for vector tools; false for other tools.
-pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bool {
+pub fn options_bar(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool) -> bool {
     if !(is_shape_tool(tool)
         || matches!(
             tool,
@@ -70,7 +70,7 @@ pub fn options_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool) -> bo
 }
 
 /// The cells of the bar for `tool`.
-fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
+fn bar(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
     let target = selected_shape(&app.session);
     // Select: which layers' shapes a press picks, first on the Path Selection bar (#13272). Direct Selection's picking
     // does not read it, so its bar leaves it out.
@@ -186,7 +186,7 @@ fn bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpe
 }
 
 /// The Pen, Freeform Pen and Curvature Pen bar.
-fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
+fn pen_bar(app: &mut GenPhotoApp, ui: &mut egui::Ui, tool: Tool, open: &mut BarOpen) {
     // Photoshop's Pen lists Shape, Path and a greyed Pixels; the other pens keep theirs.
     let offered: &[(VectorMode, bool)] = if tool == Tool::Pen { &PEN_MODES } else { &OTHER_PEN_MODES };
     let mode_before = app.ui.tool_options.vector_mode;
@@ -296,21 +296,21 @@ fn pen_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui, tool: Tool, open: &mut Ba
 
 /// The W / H the Pen Shape-mode bar shows (#12907): the size of the shape being drawn, 0 px when
 /// there is none. The Pen and the Curvature Pen draw into `app.ui.pen`, measured with the crate's
-/// one finite-guarded path bounds helper (`photocraft_text::area::path_bounds`, anchors and
+/// one finite-guarded path bounds helper (`genphoto_text::area::path_bounds`, anchors and
 /// handles): the measured shapes are straight (200 × 200 px), and what a handle beyond the anchors
 /// or a typed size does was not measured and changes nothing today. A Freeform Pen trace is not a
 /// path while the pointer is down: the tool keeps its live points in its own outline draft and fits
 /// them into a path only when the pass ends, so that tool's row measures the draft's points and
 /// falls back to `app.ui.pen` (the fitted path of a trace whose commit failed) once no trace is in
 /// progress.
-fn pen_shape_size(app: &PhotocraftApp, tool: Tool) -> (f64, f64) {
+fn pen_shape_size(app: &GenPhotoApp, tool: Tool) -> (f64, f64) {
     if tool == Tool::FreeformPen
         && let Some(size) = freeform_trace_size(&app.canvas_tools.vector.freeform.draft)
     {
         return size;
     }
     let Some(pen) = app.ui.pen.as_ref().filter(|p| !p.draft.knots.is_empty()) else { return (0.0, 0.0) };
-    photocraft_text::area::path_bounds(&super::pen_path(pen)).map_or((0.0, 0.0), |(x0, y0, x1, y1)| (x1 - x0, y1 - y0))
+    genphoto_text::area::path_bounds(&super::pen_path(pen)).map_or((0.0, 0.0), |(x0, y0, x1, y1)| (x1 - x0, y1 - y0))
 }
 
 /// The box the Freeform Pen's live trace covers, from the points the tool paints between presses
@@ -325,7 +325,7 @@ fn freeform_trace_size(draft: &OutlineDraft) -> Option<(f64, f64)> {
 
 /// Path mode's "Make:" row, as in Photoshop's options bar: Selection…, Mask and Shape, from the
 /// path being drawn or the active path; all greyed without one.
-fn make_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+fn make_buttons(app: &mut GenPhotoApp, ui: &mut egui::Ui) {
     hint(ui, tl!("Make:"));
     let pending = app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2);
     let has_path = pending || active_path_name(app).is_some();
@@ -356,7 +356,7 @@ fn make_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
 /// Make: Mask: a vector mask on the active layer from the path being drawn (finished
 /// first, as the canvas menu's Create Vector Mask does) or the active path. The command records
 /// the History step Add Vector Mask and turns the Background into a normal layer in that edit.
-fn make_mask(app: &mut PhotocraftApp) -> Result<(), String> {
+fn make_mask(app: &mut GenPhotoApp) -> Result<(), String> {
     if app.ui.pen.as_ref().is_some_and(|p| p.draft.knots.len() >= 2) && !super::pen::pen_commit(app, false) {
         return Err(app.ui.status.clone());
     }
@@ -371,7 +371,7 @@ pub(crate) fn draws_path(o: &crate::state::ToolOptions) -> bool {
 }
 
 /// Whether the active layer supplies the selected-shape options.
-pub(super) fn selected_shape(session: &photocraft_engine::Session) -> Option<photocraft_doc::LayerId> {
+pub(super) fn selected_shape(session: &genphoto_engine::Session) -> Option<genphoto_doc::LayerId> {
     let st = session.active()?;
     let layer = st.active_layer?;
     matches!(st.doc.layer(layer)?.content, LayerContent::Shape(_)).then_some(layer)
@@ -381,8 +381,8 @@ pub(super) fn selected_shape(session: &photocraft_engine::Session) -> Option<pho
 // Properties (shape layers)
 
 #[cfg(test)]
-pub(super) fn solid_paint(c: [f32; 4]) -> photocraft_doc::Fill {
-    photocraft_doc::Fill::Solid(photocraft_doc::Color::rgba(c[0], c[1], c[2], c[3]))
+pub(super) fn solid_paint(c: [f32; 4]) -> genphoto_doc::Fill {
+    genphoto_doc::Fill::Solid(genphoto_doc::Color::rgba(c[0], c[1], c[2], c[3]))
 }
 
 pub(crate) fn enabled_stroke_width(width: f32) -> f32 {
@@ -400,8 +400,8 @@ pub(super) fn corner_radii_patch(radii: [f64; 4], corner: usize, radius: f32) ->
 }
 
 /// The framework's live shape for the layer's.
-fn live_of(live: &photocraft_doc::vector::LiveShape) -> fw::LiveShape {
-    use photocraft_doc::vector::LiveShape as Doc;
+fn live_of(live: &genphoto_doc::vector::LiveShape) -> fw::LiveShape {
+    use genphoto_doc::vector::LiveShape as Doc;
     match live {
         Doc::Rect { rect, radii } => fw::LiveShape::rect(rect[2], rect[3], *radii),
         Doc::Ellipse { rect } => fw::LiveShape::ellipse(rect[2], rect[3]),
@@ -427,11 +427,11 @@ struct Edit {
     field: &'static str,
     patch: Value,
     recent: Option<[f32; 3]>,
-    gradient: Option<photocraft_doc::Fill>,
+    gradient: Option<genphoto_doc::Fill>,
 }
 
 /// The gradient a chip's `paint` stands for over `base`; `None` for a paint that is no gradient.
-fn picked_gradient(paint: &Paint, base: &photocraft_doc::Fill) -> Option<photocraft_doc::Fill> {
+fn picked_gradient(paint: &Paint, base: &genphoto_doc::Fill) -> Option<genphoto_doc::Fill> {
     match paint {
         Paint::Gradient(preview) => Some(crate::shape_paint_ui::gradient_fill(preview, base)),
         _ => None,
@@ -441,7 +441,7 @@ fn picked_gradient(paint: &Paint, base: &photocraft_doc::Fill) -> Option<photocr
 /// The `shape.edit` patch of `change` on the layer `sh`; `None` when the change is no edit. `gradients` are the fill's
 /// and the stroke's [`ChipLibrary::gradient`](crate::shape_paint_ui::ChipLibrary::gradient), which a gradient paint
 /// is laid over.
-fn edit_of(change: &fw::ShapeChange, sh: &photocraft_doc::ShapeLayer, gradients: &[photocraft_doc::Fill; 2]) -> Option<Edit> {
+fn edit_of(change: &fw::ShapeChange, sh: &genphoto_doc::ShapeLayer, gradients: &[genphoto_doc::Fill; 2]) -> Option<Edit> {
     let plain = |field, patch| Some(Edit { field, patch, recent: None, gradient: None });
     let width_now = sh.stroke.as_ref().map_or(0.0, |s| s.width);
     match change {
@@ -481,16 +481,16 @@ fn edit_of(change: &fw::ShapeChange, sh: &photocraft_doc::ShapeLayer, gradients:
         }
         fw::ShapeChange::Size { width, height, .. } => {
             let rect = match sh.live.as_ref()? {
-                photocraft_doc::vector::LiveShape::Rect { rect, .. }
-                | photocraft_doc::vector::LiveShape::Ellipse { rect }
-                | photocraft_doc::vector::LiveShape::Polygon { rect, .. }
-                | photocraft_doc::vector::LiveShape::Triangle { rect, .. } => *rect,
+                genphoto_doc::vector::LiveShape::Rect { rect, .. }
+                | genphoto_doc::vector::LiveShape::Ellipse { rect }
+                | genphoto_doc::vector::LiveShape::Polygon { rect, .. }
+                | genphoto_doc::vector::LiveShape::Triangle { rect, .. } => *rect,
                 _ => return None,
             };
             plain("wh", json!({"rect": [rect[0], rect[1], width.round(), height.round()]}))
         }
         fw::ShapeChange::Radii(new) => {
-            let Some(photocraft_doc::vector::LiveShape::Rect { radii, .. }) = sh.live.as_ref() else { return None };
+            let Some(genphoto_doc::vector::LiveShape::Rect { radii, .. }) = sh.live.as_ref() else { return None };
             let mut next = *radii;
             let mut patch = json!({"radii": next});
             for (corner, radius) in new.iter().enumerate() {
@@ -516,7 +516,7 @@ fn edit_of(change: &fw::ShapeChange, sh: &photocraft_doc::ShapeLayer, gradients:
 ///
 /// Each pass reads the layer fresh and applies only the events the panel reports in that pass, so a
 /// second pass in the same frame applies nothing the first already did.
-pub fn shape_properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: photocraft_doc::LayerId) {
+pub fn shape_properties(app: &mut GenPhotoApp, ui: &mut egui::Ui, id: genphoto_doc::LayerId) {
     let Some(st) = app.session.active() else { return };
     let doc = st.doc.id;
     let locks = st.doc.effective_locks(id);
@@ -562,7 +562,7 @@ pub fn shape_properties(app: &mut PhotocraftApp, ui: &mut egui::Ui, id: photocra
 
     let mut applied = false;
     let mut recent: Option<[f32; 3]> = None;
-    let mut remembered: Vec<photocraft_doc::Fill> = Vec::new();
+    let mut remembered: Vec<genphoto_doc::Fill> = Vec::new();
     let prefix = |field: &str| format!("shape-{doc:?}-{}-{field}", id.0);
     for event in &events {
         let Some(change) = event.value() else { continue };

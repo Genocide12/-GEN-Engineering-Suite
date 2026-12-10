@@ -1,12 +1,12 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec3;
-use solidcraft_doc::drawing::dimension::{Member, ModelEdge, ModelFace, ModelPoint, Silhouette, Status};
-use solidcraft_doc::drawing::measure::{Measured, Reading, SilhouetteSide};
-use solidcraft_geom::Aabb2;
-use solidcraft_geom::drawing_view::{NamedView, Scale};
-use solidcraft_geom::paper::Scene;
-use solidcraft_geom::paper::line::LineGroup;
-use solidcraft_sketch::{TextMetrics, font_data};
+use gensolid_doc::drawing::dimension::{Member, ModelEdge, ModelFace, ModelPoint, Silhouette, Status};
+use gensolid_doc::drawing::measure::{Measured, Reading, SilhouetteSide};
+use gensolid_geom::Aabb2;
+use gensolid_geom::drawing_view::{NamedView, Scale};
+use gensolid_geom::paper::Scene;
+use gensolid_geom::paper::line::LineGroup;
+use gensolid_sketch::{TextMetrics, font_data};
 
 use super::*;
 
@@ -26,7 +26,7 @@ fn edge() -> ModelEdge {
 }
 
 fn corner() -> ModelPoint {
-    ModelPoint::Body(solidcraft_doc::drawing::dimension::BodyPoint {
+    ModelPoint::Body(gensolid_doc::drawing::dimension::BodyPoint {
         body: "B".into(),
         origin_feature: 1,
         edges: vec!["e".into(), "f".into()],
@@ -488,7 +488,7 @@ fn an_ordinate_leader_on_a_turned_view_starts_past_its_outline() {
     let corners = [[0.0, 0.0], [60.0, 0.0], [60.0, 20.0], [0.0, 20.0]].map(turned);
     let side = |i: usize| Seg2::Line { a: corners[i], b: corners[(i + 1) % 4] };
     let stroke = |path: Vec<Seg2>, pattern| Item::Stroke { path, closed: false, width_mm: 0.5, pattern };
-    let hidden = Some(solidcraft_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
+    let hidden = Some(gensolid_geom::paper::Dashes { lengths_mm: vec![3.0, 1.5], phase_mm: 0.0 });
     let outline = Group {
         object: 8,
         kind: ObjectKind::View,
@@ -1235,7 +1235,7 @@ fn rotated_unidirectional_dimension_breaks_the_line_around_stacked_deviations() 
 /// nominal or indicator prefix, and keep the overall box centred above the dimension line.
 #[test]
 fn iso_129_1_stacked_deviations_and_limits_lay_out_in_smaller_stacked_runs() {
-    use solidcraft_doc::drawing::dimension::ResolvedTolerance;
+    use gensolid_doc::drawing::dimension::ResolvedTolerance;
 
     let d = dimension(length(LinearDirection::Horizontal), 10.0, TextPlace::Centred);
     let points = [[0.0, 0.0], [40.0, 0.0]];

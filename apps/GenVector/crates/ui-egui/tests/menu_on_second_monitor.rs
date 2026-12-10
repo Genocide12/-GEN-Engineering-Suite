@@ -9,8 +9,8 @@ use craft::ui::testing::windows::FakeSystem;
 use egui::accesskit::Role;
 use egui::{Event, Pos2, RawInput, Rect, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::{VectorcraftApp, i18n};
+use genvector_engine::Session;
+use genvector_ui_egui::{GenVectorApp, i18n};
 
 // Integration tests link the production global shortcut mirror; each App owns it until its case ends.
 static INPUT: Mutex<()> = Mutex::new(());
@@ -28,7 +28,7 @@ fn monitors(scale: f32) -> Vec<Monitor> {
 }
 
 struct Scene {
-    app: VectorcraftApp,
+    app: GenVectorApp,
     ctx: egui::Context,
     time: f64,
     scale: f32,
@@ -36,14 +36,14 @@ struct Scene {
 
 impl Scene {
     fn new(scale: f32) -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let system = FakeSystem::new();
         system.set_monitors(monitors(scale));
         let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(system));
-        craft::ui::shell::embed::install(&ctx, spec, &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        craft::ui::shell::embed::install(&ctx, spec, &genvector_ui_egui::ui_fonts()).unwrap();
         Self { app, ctx, time: 0.0, scale }
     }
 

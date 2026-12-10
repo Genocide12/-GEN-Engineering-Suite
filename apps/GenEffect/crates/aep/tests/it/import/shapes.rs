@@ -2,10 +2,10 @@
 //! the values it was made with.
 
 use crate::import::helpers::comp;
-use effectcraft_keyframe::{Gradient, Value};
-use effectcraft_project::{Layer, LayerSource, Project, PropGroup};
+use geneffect_keyframe::{Gradient, Value};
+use geneffect_project::{Layer, LayerSource, Project, PropGroup};
 
-fn shape_layer(p: &Project, r: &effectcraft_aep::import::ImportResult) -> Layer {
+fn shape_layer(p: &Project, r: &geneffect_aep::import::ImportResult) -> Layer {
     let (_, c) = comp(p, r, "C");
     c.layers.iter().find(|l| matches!(l.source, LayerSource::Shape)).cloned().expect("a shape layer")
 }

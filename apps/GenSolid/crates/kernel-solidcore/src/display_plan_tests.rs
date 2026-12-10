@@ -3,14 +3,14 @@ use cad_geom::det::DetMath;
 use std::collections::HashMap;
 
 use solidcore_record::{Loop2, Plane, Region2, Vec2, Vec3};
-use solidcraft_geom::Mesh;
+use gensolid_geom::Mesh;
 
 use crate::services::tess::from_kernel;
 use solidcore_record::brep::Curve;
 use solidcore_tess::PlanStats;
 use solidcore_tess::TessPlan;
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::DisplayPlan as _;
+use gensolid_geom::prelude::*;
+use gensolid_kernel_api::DisplayPlan as _;
 
 use crate::history::BodyHistory;
 use crate::{Body, BoolOp};
@@ -205,11 +205,11 @@ fn faces_and_edges_keep_the_body_order() {
 
 /// Side-by-side wireframes, the body's mesh at the chord alone (left) and the plan at the
 /// display angle (right):
-/// `SOLIDCRAFT_TESS_SVG=<dir> cargo test -p solidcraft-kernel render_wireframes -- --ignored`.
+/// `GENSOLID_TESS_SVG=<dir> cargo test -p gensolid-kernel render_wireframes -- --ignored`.
 #[test]
 #[ignore]
 fn render_wireframes() {
-    let Ok(dir) = std::env::var("SOLIDCRAFT_TESS_SVG") else { return };
+    let Ok(dir) = std::env::var("GENSOLID_TESS_SVG") else { return };
     let tol = 0.02;
     let bx = ok(crate::box_solid(Vec3::ZERO, Vec3::new(10.0, 10.0, 4.0)));
     let pin = ok(crate::cylinder(Vec3::new(5.0, 5.0, -1.0), Vec3::Z, 2.0, 6.0));
@@ -390,7 +390,7 @@ fn closed_display_mesh(name: &str, b: &Body, tol: f64) -> Mesh {
 /// the mesh has no crack along it and nothing degenerate at the pole.
 #[test]
 fn a_half_sphere_from_smlib_is_closed_along_its_seam() {
-    use solidcraft_smlib::{BooleanOp, Brep as S};
+    use gensolid_smlib::{BooleanOp, Brep as S};
     let Ok(ball) = S::make_sphere([0.0; 3], 12.0) else { panic!("sphere") };
     let Ok(lid) = S::make_box([-20.0, -20.0, 0.0], [40.0, 40.0, 20.0]) else { panic!("box") };
     let Ok(Some(half)) = ball.boolean(&lid, BooleanOp::Subtract) else { panic!("cut") };
@@ -422,7 +422,7 @@ fn display_plans_stay_within_the_chord_tolerance() {
 /// SMLib's torus is one face bounded by its two seams: a grid over the whole parameter box.
 #[test]
 fn an_smlib_torus_stays_within_the_chord_tolerance() {
-    let Ok(ring) = solidcraft_smlib::Brep::make_torus([0.0; 3], 22.0, 4.0) else { panic!("torus") };
+    let Ok(ring) = gensolid_smlib::Brep::make_torus([0.0; 3], 22.0, 4.0) else { panic!("torus") };
     let body = ok(crate::native::body_from_smlib(&ring));
     for tol in [0.1, 0.01] {
         let m = closed_display_mesh("SMLib torus", &body, tol);
@@ -437,14 +437,14 @@ fn an_smlib_torus_stays_within_the_chord_tolerance() {
 
 /// A groove of trapezoid `section` (radius, axial offset) in the plane through the z axis along
 /// y, carried `turns` turns of `pitch` about z from `base`, as an SMLib solid.
-fn smlib_groove(section: [(f64, f64); 4], base: f64, pitch: f64, turns: f64) -> solidcraft_smlib::Brep {
+fn smlib_groove(section: [(f64, f64); 4], base: f64, pitch: f64, turns: f64) -> gensolid_smlib::Brep {
     use solidcore_record::{Loop2, Vec2};
     smlib_screw(Loop2::polygon(&section.map(|(r, z)| Vec2::new(r, z))), base, pitch, turns)
 }
 
 /// The `section` (radius, axial offset) in the plane through the z axis along y, carried
 /// `turns` turns of `pitch` about z from `base`, as an SMLib solid.
-fn smlib_screw(section: solidcore_record::Loop2, base: f64, pitch: f64, turns: f64) -> solidcraft_smlib::Brep {
+fn smlib_screw(section: solidcore_record::Loop2, base: f64, pitch: f64, turns: f64) -> gensolid_smlib::Brep {
     use solidcore_record::{Plane, Region2};
     let origin = Vec3::new(0.0, 0.0, base);
     let plane = Plane { origin, x: Vec3::Y, y: Vec3::Z };
@@ -455,8 +455,8 @@ fn smlib_screw(section: solidcore_record::Loop2, base: f64, pitch: f64, turns: f
     ok(crate::native::smlib_body(&groove))
 }
 
-fn smlib_cut(a: &solidcraft_smlib::Brep, b: &solidcraft_smlib::Brep) -> solidcraft_smlib::Brep {
-    match a.boolean(b, solidcraft_smlib::BooleanOp::Subtract) {
+fn smlib_cut(a: &gensolid_smlib::Brep, b: &gensolid_smlib::Brep) -> gensolid_smlib::Brep {
+    match a.boolean(b, gensolid_smlib::BooleanOp::Subtract) {
         Ok(Some(r)) => r,
         other => panic!("cut: {other:?}"),
     }
@@ -540,7 +540,7 @@ fn assert_faces_lie_flat(name: &str, plan: &TessPlan, tol: f64) {
 /// now comes from the display plan, inside the block and with the analytic volume.
 #[test]
 fn a_modelled_thread_in_a_bore_meshes_inside_its_block() {
-    use solidcraft_smlib::Brep as S;
+    use gensolid_smlib::Brep as S;
     let (Ok(block), Ok(bore)) = (S::make_box([-10.0, -10.0, 0.0], [20.0, 20.0, 10.0]), S::make_cylinder([0.0, 0.0, -1.0], 3.5, 12.0)) else {
         panic!("stock")
     };
@@ -575,7 +575,7 @@ fn a_modelled_thread_in_a_bore_meshes_inside_its_block() {
 /// and off the surface by more than the tolerance); it is its boundary nodes alone now.
 #[test]
 fn a_thread_root_band_running_out_through_an_end_face_lies_on_its_surface() {
-    let Ok(shaft) = solidcraft_smlib::Brep::make_cylinder([0.0; 3], 5.0, 30.0) else { panic!("shaft") };
+    let Ok(shaft) = gensolid_smlib::Brep::make_cylinder([0.0; 3], 5.0, 30.0) else { panic!("shaft") };
     let threaded = smlib_cut(&shaft, &smlib_groove(iso_groove(1.5, 10.0, 5.0, false), -1.5, 1.5, 11.0));
     let body = ok(crate::native::body_from_smlib(&threaded));
     let m = ok(body.mesh(&crate::MeshTolerance::chord(0.01)));
@@ -604,7 +604,7 @@ fn a_thread_root_band_running_out_through_an_end_face_lies_on_its_surface() {
 #[test]
 fn the_halves_of_a_split_smlib_coil_measure_as_the_whole() {
     use solidcore_record::{Loop2, Vec2};
-    use solidcraft_smlib::{BooleanOp, Brep as S};
+    use gensolid_smlib::{BooleanOp, Brep as S};
     let coil = smlib_screw(Loop2::circle(Vec2::new(20.0, 0.0), 1.0), 0.0, 4.0, 6.0);
     let Ok(top) = S::make_box([-30.0, -30.0, 12.5], [60.0, 60.0, 30.0]) else { panic!("box") };
     let (Ok(Some(upper)), Ok(Some(lower))) = (coil.boolean(&top, BooleanOp::Intersect), coil.boolean(&top, BooleanOp::Subtract)) else {
@@ -973,7 +973,7 @@ fn exact_face_adapter_resolves_a_reordered_curved_exterior() {
 
 #[test]
 fn oblique_parameter_trims_stay_on_the_exact_surface_and_split_sewing_keeps_rim_history() {
-    use solidcraft_geom::bspline::NurbsSurface;
+    use gensolid_geom::bspline::NurbsSurface;
     let points: Vec<_> = (0..3)
         .flat_map(|j| {
             (0..3).map(move |i| Vec3::new(i as f64 / 2.0, j as f64 / 2.0, (if i == 2 { 1.0 } else { 0.0 }) + (if j == 2 { 1.0 } else { 0.0 })))
@@ -1019,7 +1019,7 @@ fn oblique_parameter_trims_stay_on_the_exact_surface_and_split_sewing_keeps_rim_
 #[test]
 fn matched_face_replacement_qualifies_half_spaces_and_keeps_history() {
     use solidcore_record::{Loop2, Plane, Vec2};
-    use solidcraft_geom::bspline::{HPoint, NurbsSurface};
+    use gensolid_geom::bspline::{HPoint, NurbsSurface};
     let base = crate::box_solid(Vec3::new(-1.0, -1.0, -2.0), Vec3::new(1.0, 1.0, 0.0)).unwrap();
     let top = (0..base.face_count()).find(|&i| base.planar_face(i).unwrap().normal().z > 0.99).unwrap();
     for cut in [false, true] {
@@ -1125,7 +1125,7 @@ fn an_oblique_clevis_meshes_after_a_step_round_trip() {
     let body = cut(&body, &cross_hole);
     let bore = ok(crate::cylinder(Vec3::new(174.611031, -5960.525667, 388.144994), -x, 8.0, 22.0));
     let body = cut(&body, &bore);
-    let step = ok(crate::step_export(&[&body], "SolidCraft"));
+    let step = ok(crate::step_export(&[&body], "GenSolid"));
     let imported = ok(crate::step_import(&step)).bodies.into_iter().next().expect("the clevis").body;
     for (name, body) in [("constructed clevis", &body), ("STEP clevis", &imported)] {
         let tolerance = crate::MeshTolerance::export_of(body.size());

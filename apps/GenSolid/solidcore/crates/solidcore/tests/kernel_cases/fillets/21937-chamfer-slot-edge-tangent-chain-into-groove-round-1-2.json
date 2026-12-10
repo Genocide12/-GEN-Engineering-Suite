@@ -2,8 +2,8 @@
  "case": "21937-chamfer-slot-edge-tangent-chain-into-groove-round-1-2",
  "area": "fillets",
  "sources": [
-  "tangency-labs/solidcraft#21937",
-  "tangency-labs/solidcraft#18823"
+  "tangency-labs/gensolid#21937",
+  "tangency-labs/gensolid#18823"
  ],
  "what": "a 1.2 mm chamfer of the slot edge of the #18823 test part with its tangent chain (the slope's edge, the round's edge and the groove's edge along the slot wall): refused as larger than its faces allow, as 0.95 to 1.1 and 1.35 are, instead of failing inside the blend (Unable to Trim Rail Curve)",
  "calls": [
@@ -135,8 +135,8 @@
   "refusal": "too large",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#21937",
-   "tangency-labs/solidcraft#18823"
+   "tangency-labs/gensolid#21937",
+   "tangency-labs/gensolid#18823"
   ],
   "what": "a 1.2 mm chamfer of the slot edge of the #18823 test part with its tangent chain (the slope's edge, the round's edge and the groove's edge along the slot wall): refused as larger than its faces allow, as 0.95 to 1.1 and 1.35 are, instead of failing inside the blend (Unable to Trim Rail Curve)"
  },

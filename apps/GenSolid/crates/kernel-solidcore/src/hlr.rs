@@ -5,7 +5,7 @@
 
 pub use solidcore_ops::hlr::*;
 
-/// Worker threads for the kernel's hidden lines, named `solidcraft-hlr`. The browser build has
+/// Worker threads for the kernel's hidden lines, named `gensolid-hlr`. The browser build has
 /// none: there the work runs on the calling thread.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Threads;
@@ -15,7 +15,7 @@ impl Workers for Threads {
     fn run(&self, count: usize, work: &(dyn Fn() + Sync)) -> bool {
         std::thread::scope(|scope| {
             let started: Vec<_> =
-                (0..count).filter_map(|_| std::thread::Builder::new().name("solidcraft-hlr".into()).spawn_scoped(scope, work).ok()).collect();
+                (0..count).filter_map(|_| std::thread::Builder::new().name("gensolid-hlr".into()).spawn_scoped(scope, work).ok()).collect();
             let any = !started.is_empty();
             for worker in started {
                 // A worker that panicked lost its items, which the kernel reports as an error.
@@ -57,7 +57,7 @@ pub fn silhouettes(def: &Prepared, p: &Placement, view: &View, opts: &Options) -
 
 /// A curve's accuracy on a view's paper: its deviation scaled as the view scales the curve
 /// ([`scaled`] by the paper map's scale).
-pub fn accuracy_on_paper(frame: &solidcraft_geom::drawing_view::ViewFrame, accuracy: CurveAccuracy) -> CurveAccuracy {
+pub fn accuracy_on_paper(frame: &gensolid_geom::drawing_view::ViewFrame, accuracy: CurveAccuracy) -> CurveAccuracy {
     scaled(accuracy, frame.paper_map().scale())
 }
 
@@ -66,7 +66,7 @@ mod tests {
     /// A drawing's hidden lines (solidcore's) take as many items as a section: one aggregate limit.
     #[test]
     fn hidden_lines_share_the_section_item_limit() {
-        use solidcraft_geom::section::MAX_ITEMS;
+        use gensolid_geom::section::MAX_ITEMS;
         assert_eq!(super::MAX_ITEMS, MAX_ITEMS);
         assert_eq!(super::Options::default().max_tracks, MAX_ITEMS);
     }
@@ -75,8 +75,8 @@ mod tests {
     #[test]
     fn an_accuracy_on_paper_scales_with_the_view() {
         use solidcore_record::Vec2;
-        use solidcraft_geom::drawing_view::{NamedView, ViewFrame};
-        use solidcraft_geom::section::CurveAccuracy;
+        use gensolid_geom::drawing_view::{NamedView, ViewFrame};
+        use gensolid_geom::section::CurveAccuracy;
         let frame = ViewFrame::new(NamedView::Front.basis(), "2:1".parse().unwrap(), Vec2::new(50.0, 10.0), Vec2::new(210.0, 148.5)).unwrap();
         let bounded = CurveAccuracy::Bounded { max_deviation_mm: 0.01 };
         assert_eq!(super::accuracy_on_paper(&frame, bounded), CurveAccuracy::Bounded { max_deviation_mm: 0.02 });

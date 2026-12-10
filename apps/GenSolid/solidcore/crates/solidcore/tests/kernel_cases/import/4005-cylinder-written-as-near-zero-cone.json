@@ -11,7 +11,7 @@
     "method": "V = pi r^2 h = 250 pi = 785.3982; A = 2 pi r h + 2 pi r^2 = 471.2389; 3 faces, 3 edges (two circles, one seam), 2 vertices",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#4005"
+      "tangency-labs/gensolid#4005"
     ],
     "vertices": 2,
     "volume_mm3": 785.3982,
@@ -43,12 +43,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#4005"
+    "tangency-labs/gensolid#4005"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a cylinder r=5 h=10 whose side is a CONICAL_SURFACE with a semi-angle of 8e-12 rad (a cylinder to within rounding, as the exporter wrote it): the face must be read, not refused as a 'bad cone'",
   "why_not": [
-    "body \"pin\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"pin\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

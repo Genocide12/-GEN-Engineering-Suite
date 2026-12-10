@@ -3,7 +3,7 @@
 //! stations ([`solidcore::sweep::stations`]), and which faces it made from which profile curve
 //! and which are its caps, from the kernel's skin rather than any geometry.
 //!
-//! Every number is the kernel's: where the stations go ([`stations::fractions`], SolidCraft's
+//! Every number is the kernel's: where the stations go ([`stations::fractions`], GenSolid's
 //! fit convention), each station's frame and the skin. The skin is a cubic interpolation through
 //! the stations; its distance from the law surface between them is not certified (exact where
 //! the sections vary linearly along a straight path, as an end scale along a line does;
@@ -26,18 +26,18 @@ use crate::error::status;
 use crate::session::run;
 use crate::{Error, Result};
 
-/// SolidCraft's limits on a controlled sweep's laws: conventions of the app, not geometry
+/// GenSolid's limits on a controlled sweep's laws: conventions of the app, not geometry
 /// (the kernel refuses only what has no sweep; `solidcore::sweep::stations` module docs).
 /// The most twist, four turns (radians, `8 pi`).
 pub const MAX_TWIST: f64 = 25.132_741_228_718_345;
-/// The smallest end scale (SolidCraft's).
+/// The smallest end scale (GenSolid's).
 pub const MIN_SCALE: f64 = 0.01;
-/// The largest end scale (SolidCraft's).
+/// The largest end scale (GenSolid's).
 pub const MAX_SCALE: f64 = 100.0;
 /// The least angle a path meets a parallel profile's plane at (radians, 5 degrees;
-/// SolidCraft's).
+/// GenSolid's).
 pub const MIN_PARALLEL_CROSSING: f64 = 0.087_266_462_599_716_47;
-/// The least sine of the angle between the path and a direction orientation (SolidCraft's).
+/// The least sine of the angle between the path and a direction orientation (GenSolid's).
 pub const MIN_DIRECTION_ACROSS: f64 = 1e-3;
 
 /// One piece of a controlled sweep's path.
@@ -189,13 +189,13 @@ fn indices(order: &[FaceId], ids: &[FaceId]) -> Option<Vec<usize>> {
 /// # Errors
 /// [`Error::Argument`] for no path pieces, a profile or rail the curves refuse, or more than
 /// two rails; the kernel's refusal ([`Error::Refused`]) of a twist or end scale past
-/// SolidCraft's limits ([`MAX_TWIST`], [`MIN_SCALE`], [`MAX_SCALE`], passed to it);
+/// GenSolid's limits ([`MAX_TWIST`], [`MIN_SCALE`], [`MAX_SCALE`], passed to it);
 /// [`Error::Unsupported`] for a path with corners or a closed path, and for a skin the kernel
 /// does not trace to its profile curves (a controlled sweep's sections are affine images of
 /// one profile, so it always is: `create_skin_primitive_with_sources`) or a wall not swept
 /// from one curve of each section; the kernel's refusals of the path, the laws and
 /// the rails ([`Error::Refused`] for input it refuses, else [`Error::Status`]), with
-/// SolidCraft's least crossing angle and sine
+/// GenSolid's least crossing angle and sine
 /// ([`MIN_PARALLEL_CROSSING`], [`MIN_DIRECTION_ACROSS`]); those of `finish_closed`.
 pub fn sweep_controlled(
     profile: &[Curve],

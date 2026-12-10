@@ -1,8 +1,8 @@
 //! Paint conversion (solid, gradients, patterns) and image decoding.
 
 use craft_geom::{Rect, Vec2};
-use vectorcraft_color::{GradientKind, Paint};
-use vectorcraft_doc::resample::{Resample, resized};
+use genvector_color::{GradientKind, Paint};
+use genvector_doc::resample::{Resample, resized};
 use vello_cpu::RenderContext;
 use vello_cpu::peniko::{self, ColorStop};
 
@@ -26,7 +26,7 @@ pub(crate) fn set_paint(ctx: &mut RenderContext, p: &Paint, bounds: Rect, f: &Fr
             let geom = if spread { g.resolve(bounds).period(g.gradient.kind, g.gradient.repeat_count()) } else { g.resolve(bounds) };
             let extend = match g.gradient.spread {
                 _ if !spread => peniko::Extend::Pad,
-                vectorcraft_color::GradientSpread::Reflect => peniko::Extend::Reflect,
+                genvector_color::GradientSpread::Reflect => peniko::Extend::Reflect,
                 _ => peniko::Extend::Repeat,
             };
             let adjusted = f.ink.gradient(&g.gradient);
@@ -190,7 +190,7 @@ fn drawn_format(bytes: &[u8]) -> Option<craft_image_codecs::Format> {
 /// `bytes` decoded as `format` within `allowance` bytes: the pixels as stored, not turned upright,
 /// as the image crate gave them.
 fn decode_as(format: craft_image_codecs::Format, bytes: &[u8], allowance: u64) -> Result<image::DynamicImage, craft_image_codecs::CodecError> {
-    vectorcraft_doc::decode::decode_image(format, bytes, allowance).map(|(img, _)| img)
+    genvector_doc::decode::decode_image(format, bytes, allowance).map(|(img, _)| img)
 }
 
 /// `bytes` decoded within [`MAX_DECODE_ALLOC`], counted as RGBA: the image's size is read from its
@@ -200,7 +200,7 @@ fn decode_in_room(bytes: &[u8]) -> Result<image::DynamicImage, (DecodeError, Und
     let allowance = allowance();
     let unreadable = |e: String| (DecodeError::Unreadable(e), Undecoded::Unreadable);
     let format = drawn_format(bytes).ok_or_else(|| unreadable("not an image the renderer draws".into()))?;
-    let (w, h) = match vectorcraft_doc::header_size(bytes) {
+    let (w, h) = match genvector_doc::header_size(bytes) {
         Some(size) => size,
         None => {
             return Err(match craft_image_codecs::probe_size(bytes) {
@@ -217,7 +217,7 @@ fn decode_in_room(bytes: &[u8]) -> Result<image::DynamicImage, (DecodeError, Und
     }
     // Within the allowance as RGBA and as decoded, a limit the decoder meets is a file that can't
     // hold the pixels its header declares: they can't be read.
-    let samples_fit = vectorcraft_doc::decode::decoded_layout(bytes, format)
+    let samples_fit = genvector_doc::decode::decoded_layout(bytes, format)
         .is_some_and(|(_, _, per_pixel)| (u64::from(w) * u64::from(h)).saturating_mul(per_pixel) <= allowance);
     decode_as(format, bytes, allowance).map_err(|e| match e {
         craft_image_codecs::CodecError::LimitExceeded(m) if !samples_fit => (DecodeError::Limit(m), Undecoded::Unreadable),
@@ -284,7 +284,7 @@ struct Reduction {
 fn reduction(bytes: &[u8], allowance: u64) -> Option<Reduction> {
     use craft_image_codecs::Format as F;
     let format = drawn_format(bytes).filter(|f| matches!(f, F::Png | F::Jpeg | F::Gif | F::WebP))?;
-    let (w, h, per_pixel) = vectorcraft_doc::decode::decoded_layout(bytes, format)?;
+    let (w, h, per_pixel) = genvector_doc::decode::decoded_layout(bytes, format)?;
     let pixels = u64::from(w) * u64::from(h);
     let total_bytes = pixels.saturating_mul(per_pixel);
     // An image of more pixels than the allowance has bytes (four times what it holds as RGBA) is
@@ -672,8 +672,8 @@ pub(crate) fn fill_rule(r: FillRule) -> peniko::Fill {
     }
 }
 
-pub(crate) fn blend_mode(b: vectorcraft_color::BlendMode) -> BlendMode {
-    use vectorcraft_color::BlendMode as B;
+pub(crate) fn blend_mode(b: genvector_color::BlendMode) -> BlendMode {
+    use genvector_color::BlendMode as B;
     let mix = match b {
         B::Normal => Mix::Normal,
         B::Darken => Mix::Darken,

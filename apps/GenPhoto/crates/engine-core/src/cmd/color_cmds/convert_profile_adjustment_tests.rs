@@ -1,6 +1,6 @@
 //! #14264: opt-in RGB8-to-Gray adjustment removal is atomic, narrow and script-safe.
 use super::*;
-use photocraft_doc::{Adjustment, LayerId, TextLayer};
+use genphoto_doc::{Adjustment, LayerId, TextLayer};
 
 fn fixture(depth: u32) -> (Session, LayerId, LayerId) {
     let mut s = crate::session();
@@ -120,7 +120,7 @@ fn flatten_uses_the_existing_source_composite_and_one_background() {
     let doc = &s.active().unwrap().doc;
     assert_eq!(doc.layers.len(), 1);
     assert!(doc.background().is_some());
-    assert_eq!(photocraft_compose::flatten(doc).px, photocraft_compose::flatten(&expected.active().unwrap().doc).px);
+    assert_eq!(genphoto_compose::flatten(doc).px, genphoto_compose::flatten(&expected.active().unwrap().doc).px);
     s.execute("edit.undo", json!({})).unwrap();
     assert_eq!(*s.active().unwrap().doc, *before);
 }
@@ -130,7 +130,7 @@ fn failure_after_discard_does_not_commit_layer_removal() {
     let (mut s, hue, smart) = fixture(8);
     s.edit("break placed source", |doc, _| {
         let LayerContent::Smart(object) = &mut doc.layer_mut(smart).unwrap().content else { panic!("placed fixture") };
-        object.source = photocraft_doc::SmartSource::Embedded { file_name: "broken.png".into(), bytes: Arc::new(b"not a PNG".to_vec()) };
+        object.source = genphoto_doc::SmartSource::Embedded { file_name: "broken.png".into(), bytes: Arc::new(b"not a PNG".to_vec()) };
         object.cache = None;
         Ok(())
     })

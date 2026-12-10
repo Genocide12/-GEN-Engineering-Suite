@@ -88,7 +88,7 @@ pub fn collect_into(dir: Option<&Path>, required: bool, deflated_in: Option<&Pat
     for path in paths {
         // Watch directories so adding or removing an app catalog rebuilds the embedding
         println!("cargo::rerun-if-changed={}", path.display());
-        let app = path.join("texturecraft.tsv");
+        let app = path.join("gentexture.tsv");
         if !app.is_file() {
             continue;
         }
@@ -124,7 +124,7 @@ pub fn collect_into(dir: Option<&Path>, required: bool, deflated_in: Option<&Pat
     }
 
     if required && count == 0 {
-        return Err("no TextureCraft translation catalogs found".into());
+        return Err("no GenTexture translation catalogs found".into());
     }
 
     // Reject rows the runtime would skip before required builds can ship English fallbacks

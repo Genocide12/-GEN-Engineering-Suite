@@ -1,11 +1,11 @@
 //! The shape filters: Threshold's modes, Mirror, Mask Outline, Bevel, Bevel Smooth, Directional Distance, Warp's modes and Blur Slope's source
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     Bevel, BevelBlur, BevelCorner, BevelDirection, BevelSmooth, DirectionalDistance, EffectKind, Filter, MaskOutline, Mirror, MirrorCorner, MirrorMode,
     OutlinePosition, SlopeBlending, SourceSlopeBlur, SourceWarp, ThresholdMode, WarpBlending, WarpMode, WarpSource, WarpSourceMode,
 };
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::{Session, execute};
 
 use crate::filter_support::{SIZE, add_filter, filter_of, refused, roughness, session, set};
 

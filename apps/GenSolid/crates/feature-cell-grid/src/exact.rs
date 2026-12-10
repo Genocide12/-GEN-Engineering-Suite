@@ -2,7 +2,7 @@
 //! on the boundary's own curves and the cell's own outline (a round cell is a circle, not a
 //! polygon round it), not on the chords the planner flattens a spline or a conic to.
 //!
-//! Lifted from h0witzer/solidcraft#8 by @alfonsotames (Apache-2.0, as SolidCraft is), the part
+//! Lifted from h0witzer/gensolid#8 by @alfonsotames (Apache-2.0, as GenSolid is), the part
 //! of `crates/doc/src/sheet_surface_perforation_shapes.rs` that measures a hole against the
 //! edges of a sheet: [`Edge`] (a line, an arc, or a curve), its distance tests, `sweeps`,
 //! `to_segment` and `segment_distance`. What differs: the vector and curve types are the plain values',
@@ -19,7 +19,7 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 
 use cad_values::Seg2;
 use cad_values::Vec2;
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 use super::gap;
 use super::region::ring_next;

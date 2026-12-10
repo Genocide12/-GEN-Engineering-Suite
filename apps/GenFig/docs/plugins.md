@@ -1,34 +1,34 @@
-# FigCraft plugins
+# GenFig plugins
 
-A FigCraft plugin is a WebAssembly module with a small JSON manifest. It acts on the document only
-through FigCraft's commands, the same ones the menus, the CLI, the control channel and the MCP
-server run (`figcraft-cli commands` lists them), so a plugin can do what a script can do, within the
+A GenFig plugin is a WebAssembly module with a small JSON manifest. It acts on the document only
+through GenFig's commands, the same ones the menus, the CLI, the control channel and the MCP
+server run (`genfig-cli commands` lists them), so a plugin can do what a script can do, within the
 permissions its manifest asks for, and nothing more.
 
 - **Sandboxed.** Plugins run in [wasmi](https://github.com/wasmi-labs/wasmi), a pure-Rust
   WebAssembly interpreter (no JIT), in the desktop app and in the browser build alike. There is no
   WASI: no file system, network, clock or randomness (since API 7 the host hands each call its
-  time instead, and since API 9 FigCraft can make web requests for it to the hosts its manifest
+  time instead, and since API 9 GenFig can make web requests for it to the hosts its manifest
   names, see below). A run has an instruction budget (fuel) and a
   memory cap, so an endless loop or a runaway allocation fails that run, not the app.
 - **One undo step.** Everything a run does is one step in the undo history, named after the plugin;
   so is everything one callback from its panel does. When a run or a callback fails (the plugin
   returns an error, traps, panics or runs out of fuel or memory), the document, selection and page
   are put back as they were.
-- **Panels and settings (API 2).** A plugin can show a small panel of its own while it runs: FigCraft
+- **Panels and settings (API 2).** A plugin can show a small panel of its own while it runs: GenFig
   draws its fields and buttons with its own widgets and calls the plugin back when one is used
   (since API 10 a named picture in it too). A plugin can also keep settings from one run to the next.
 - **Widgets (API 3).** A plugin can put a layer of its own on the canvas: it describes the layer
-  (frames with auto layout, text, shapes, images), FigCraft builds it, and a click on one of its
+  (frames with auto layout, text, shapes, images), GenFig builds it, and a click on one of its
   parts calls the plugin back to redraw it from its state, which is kept in the document. Since
   API 4 a widget can also have editable text fields and a small property menu, since API 5 it
   can open its plugin's panel, whose buttons and fields redraw it, and since API 6 it can draw
   lines and SVG pictures.
 - **Permissions.** The manifest says whether the plugin only reads the document or may edit it, and
-  can narrow the commands it may call. FigCraft enforces both. Since API 8 it can also name
+  can narrow the commands it may call. GenFig enforces both. Since API 8 it can also name
   libraries it ships, which it may then enable in the open file, since API 9 web hosts it may
   read from, and since API 11 team libraries on a server it may enable.
-- **Distribution.** A team's own `figcraft-server` can keep a plugin directory: plugins are
+- **Distribution.** A team's own `genfig-server` can keep a plugin directory: plugins are
   published to it with the server's key, browsed and installed from Plugins ▸ Manage plugins, and
   updated when a newer version is published (see [Plugin directories](#plugin-directories)). No
   third-party service is involved.
@@ -56,7 +56,7 @@ large data instead of logging it in full.
 
 ## Using plugins
 
-- **Plugins ▸ Development ▸ Import plugin from manifest…** picks a `figcraft-plugin.json`. The
+- **Plugins ▸ Development ▸ Import plugin from manifest…** picks a `genfig-plugin.json`. The
   plugin is kept in the preferences and its module is read again on every run, so a rebuilt
   development plugin runs its new code without importing it again.
 - The desktop app saves the preferences the moment a plugin is imported, installed, updated or
@@ -64,7 +64,7 @@ large data instead of logging it in full.
   killed app never loses them; it doesn't wait until it quits.
 - The installed plugins head the **Plugins** menu: a plugin with one command is an item, one with
   several a submenu. A command with parameters (an ellipsis after its name) first opens a small form
-  with a field per parameter, drawn with FigCraft's own widgets; **Run** runs it.
+  with a field per parameter, drawn with GenFig's own widgets; **Run** runs it.
 - **Plugins ▸ Run last plugin** (⌥⌘P on macOS, Ctrl+Alt+Shift+P on Windows and Linux, where
   Ctrl+Alt+P is Pixel preview) runs the last plugin command again with the same parameters.
 - **Plugins ▸ Manage plugins…** has two tabs. **Installed** lists the installed plugins (version,
@@ -78,8 +78,8 @@ A message the plugin shows (`notify`) appears as a toast; so does a text result.
 
 **Plugin panels.** A plugin written for API 2 can show a panel while it runs: a floating window,
 first placed beside the properties panel (drag its title bar to move it), with the plugin's notes,
-pictures, fields (text, number, slider, checkbox, menu, list, colour) and buttons, drawn with FigCraft's own widgets
-and named for screen readers. A colour field's swatch opens FigCraft's colour picker (the plugin hears
+pictures, fields (text, number, slider, checkbox, menu, list, colour) and buttons, drawn with GenFig's own widgets
+and named for screen readers. A colour field's swatch opens GenFig's colour picker (the plugin hears
 of the colour when a drag in the picker ends); its hex can also be typed. Pressing a button or
 changing a field calls the plugin back with every field's value; what that callback does is one
 undo step (none when it changes nothing), and the plugin can update the panel or close it. In a
@@ -96,14 +96,14 @@ instead, under a Plugins tab on the rail beside File and Assets (the tab is ther
 panel is open). A newly docked panel opens the sidebar on that tab; the panels of several plugins
 stack there, each under its title with a close button that ends its plugin's session, and their
 fields take the sidebar's width. Everything else is as for a floating panel. `"floating"` is the
-default; an older FigCraft ignores `placement` and floats the panel.
+default; an older GenFig ignores `placement` and floats the panel.
 
 **Libraries a plugin ships (API 8).** A plugin can bring libraries with it (icon sets, logos, a
-design system's components) as `.figcraft` library files in its `assets` folder, and name them in
+design system's components) as `.genfig` library files in its `assets` folder, and name them in
 `permissions.libraries`. It may then enable one of them in the open file with
 `library.add {path: "<its file name>"}`, as Assets ▸ Libraries ▸ Add does, and use it with
 `library.place`, `library.applyStyle` and the other `library.*` commands; adding it is part of the
-run's undo step. FigCraft reads the file from the plugin's own `assets` folder (past automation
+run's undo step. GenFig reads the file from the plugin's own `assets` folder (past automation
 roots for a plugin installed from a directory, as its module is): any other name, a path, a server
 link, a link in that folder or a plugin without the permission is refused, and the plugin gets the
 library's id, name and assets but not where the file is (a file that can't be read fails with a
@@ -115,12 +115,12 @@ confirmation says an API 8 plugin may enable libraries that come with it, and pu
 directory refuses a plugin whose `assets` folder lacks one it names.
 
 ```json
-"permissions": {"access": "write", "commands": ["library.place", "library.list"], "libraries": ["icons.figcraft"]}
+"permissions": {"access": "write", "commands": ["library.place", "library.list"], "libraries": ["icons.genfig"]}
 ```
 
 **Reading the web (API 9).** A plugin that needs fresh data (an icon or token catalogue, a
 translation table, a template list) can name the hosts it reads from in `permissions.network`, and
-then ask FigCraft for an address on one of them with `http_request`. Nothing else reaches the
+then ask GenFig for an address on one of them with `http_request`. Nothing else reaches the
 network: there are no sockets, and the commands that do (`collab.*`, plugin directories, and team
 libraries other than those [a plugin may enable](#using-plugins)) stay closed to plugins.
 
@@ -132,7 +132,7 @@ libraries other than those [a plugin may enable](#using-plugins)) stay closed to
   `HEAD` (`GET` when none is given).
 - Only `https://` addresses on exactly those hosts, on the default port and without user info, are
   requested; any other is refused before anything is sent.
-- FigCraft sends the request itself, with no cookies, sign-ins or other credentials of yours, and
+- GenFig sends the request itself, with no cookies, sign-ins or other credentials of yours, and
   follows no redirects: the plugin gets the redirect (`status` and `location`) and may ask for the
   new address, which is checked again.
 - No proxy is used, and an address that resolves to this computer or the local network is refused
@@ -148,7 +148,7 @@ libraries other than those [a plugin may enable](#using-plugins)) stay closed to
   Manage plugins lists the hosts under the plugin. Installing one from a
   [plugin directory](#plugin-directories) asks the same way: the directory lists its hosts, and the
   install confirmation shows them before anything is downloaded.
-- A session confined to automation roots (`figcraft-cli mcp`) makes no requests, as it reaches no
+- A session confined to automation roots (`genfig-cli mcp`) makes no requests, as it reaches no
   server. The browser build runs no plugins.
 
 **Sending data to the web (API 12).** A plugin that saves to a service (a translation memory, a
@@ -169,9 +169,9 @@ give its requests headers and a body of its own:
   also runs from Developer Mode's Inspect tab, stays with `GET` and `HEAD`. An older manifest that
   names them is refused.
 - `body` is text; `bodyBase64` carries bytes instead. A body goes only with a method that sends
-  data, and is 1 MB at most. FigCraft sets no `Content-Type`: name it in `headers`.
+  data, and is 1 MB at most. GenFig sets no `Content-Type`: name it in `headers`.
 - `headers` is an object of text values, 16 at most; a name is up to 64 letters, digits and
-  `-` (an HTTP token), a value up to 1024 bytes on one line. FigCraft sets the headers that route,
+  `-` (an HTTP token), a value up to 1024 bytes on one line. GenFig sets the headers that route,
   frame or sign the request itself, so a plugin can't set `Host`, `Cookie`, `Cookie2`,
   `Authorization`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `TE`,
   `Trailer`, `Upgrade`, `Expect`, `Accept-Encoding`, any `Proxy-*` or any `Sec-*`; a name given
@@ -188,13 +188,13 @@ give its requests headers and a body of its own:
 
 **Team libraries (API 11).** A plugin that sets up a file with a team's design system (a starter
 kit, a page template, a component checker) can enable that team's library from its
-`figcraft-server`, as Assets ▸ Libraries ▸ Add does with a share link. It names the libraries in
+`genfig-server`, as Assets ▸ Libraries ▸ Add does with a share link. It names the libraries in
 `permissions.teamLibraries`, each by a share link of the library's file or by the server's address
 alone, which lets it enable any library on that server:
 
 ```json
 "permissions": {"access": "write", "commands": ["library.place", "library.list"],
-                "teamLibraries": ["figcraft://join?host=design.example.org:47900&file=7f3c9a1e&team=1", "wss://libraries.example.org/figcraft"]}
+                "teamLibraries": ["genfig://join?host=design.example.org:47900&file=7f3c9a1e&team=1", "wss://libraries.example.org/genfig"]}
 ```
 
 - The plugin calls `library.add {path: "<a share link>"}`, the command a user's Add runs, and uses
@@ -227,8 +227,8 @@ alone, which lets it enable any library on that server:
   (`library.acceptUpdates`) edits the file and is refused. The names allow `library.check` even
   when `permissions.commands` leaves it out.
 - A session that reaches no server refuses with the reason: one confined to automation roots
-  (`figcraft-cli mcp`) says commands don't reach the network, and one without a network link
-  (`figcraft-cli run`, the browser build without a server) says team libraries need the desktop app
+  (`genfig-cli mcp`) says commands don't reach the network, and one without a network link
+  (`genfig-cli run`, the browser build without a server) says team libraries need the desktop app
   or the MCP server.
 
 **Widgets.** A widget is a frame on the canvas that belongs to its plugin. It moves, copies,
@@ -276,28 +276,28 @@ From scripts, the CLI and MCP the same commands apply, panels included:
 ```jsonl
 {"command": "plugin.import", "params": {"path": "plugins/tidy-names"}}
 {"command": "select.all", "params": {}}
-{"command": "plugin.run", "params": {"id": "org.figcraft.examples.tidy-names", "command": "tidy", "params": {"case": "Title Case"}}}
+{"command": "plugin.run", "params": {"id": "org.genfig.examples.tidy-names", "command": "tidy", "params": {"case": "Title Case"}}}
 {"command": "plugin.import", "params": {"path": "target/plugins/dist/swatch-grid"}}
-{"command": "plugin.run", "params": {"id": "org.figcraft.examples.swatch-grid", "command": "panel"}}
-{"command": "plugin.event", "params": {"id": "org.figcraft.examples.swatch-grid", "control": "palette", "value": "Ocean"}}
-{"command": "plugin.event", "params": {"id": "org.figcraft.examples.swatch-grid", "control": "generate"}}
-{"command": "plugin.close", "params": {"id": "org.figcraft.examples.swatch-grid"}}
+{"command": "plugin.run", "params": {"id": "org.genfig.examples.swatch-grid", "command": "panel"}}
+{"command": "plugin.event", "params": {"id": "org.genfig.examples.swatch-grid", "control": "palette", "value": "Ocean"}}
+{"command": "plugin.event", "params": {"id": "org.genfig.examples.swatch-grid", "control": "generate"}}
+{"command": "plugin.close", "params": {"id": "org.genfig.examples.swatch-grid"}}
 {"command": "plugin.import", "params": {"path": "target/plugins/dist/counter"}}
-{"command": "widget.insert", "params": {"plugin": "org.figcraft.examples.counter", "x": 0, "y": 0}}
+{"command": "widget.insert", "params": {"plugin": "org.genfig.examples.counter", "x": 0, "y": 0}}
 {"command": "widget.list", "params": {}}
 {"command": "widget.click", "params": {"id": 12, "target": "increment"}}
 {"command": "widget.setText", "params": {"id": 12, "field": "label", "value": "Votes"}}
 {"command": "widget.menu", "params": {"id": 12, "item": "color", "value": "#14AE5C"}}
 ```
 
-`figcraft-cli run script.jsonl --in design.figcraft --out tidy.figcraft` runs that headless; over
+`genfig-cli run script.jsonl --in design.genfig --out tidy.genfig` runs that headless; over
 MCP, `run_command` takes the same ids. A session started by the CLI or the MCP server starts with no
 plugins: import them in the script.
 
 | Command | Params | Does |
 |---|---|---|
 | `plugin.list` | `{}` | `{plugins: [{id, name, version, description, main, api, permissions, commands, path, loaded}], last: {id, command}}` |
-| `plugin.import` | `{path}` or `{manifest, wasm}` | `path` is a `figcraft-plugin.json` or its folder. Without files (the browser, tests), pass the manifest (an object or JSON text) and the module as base64 `wasm`; such a plugin lasts for the session only. A plugin with the same id is replaced. The module is checked first. |
+| `plugin.import` | `{path}` or `{manifest, wasm}` | `path` is a `genfig-plugin.json` or its folder. Without files (the browser, tests), pass the manifest (an object or JSON text) and the module as base64 `wasm`; such a plugin lasts for the session only. A plugin with the same id is replaced. The module is checked first. |
 | `plugin.remove` | `{id}` | Uninstalls it. |
 | `plugin.run` | `{id, command?, params?, fuel?}` | Runs a command (default: the first) with its parameters checked against the manifest and the missing ones filled with their defaults; `fuel` lowers the instruction budget (for the panel's callbacks too). Returns `{plugin, command, output, logs, calls, fuel, panel}`; `output` is the plugin's result, parsed as JSON when it is JSON; `panel` is the plugin's open panel (as `plugin.ui` returns it) or null. |
 | `plugin.ui` | `{id?}` | Plugin `id`'s open panel: `{plugin, command, title, placement, controls, values}` (`values`: every field's current value by name), or null. Without `id`, the panel opened last. |
@@ -315,12 +315,12 @@ plugins: import them in the script.
 | `plugin.directory.install` | `{id, version?, confirm, server?, sha256?, hosts?, teamLibraries?}` | Downloads version `version` (default: the latest) and installs it, or updates the installed one. `confirm` must be `true` (installing runs the plugin's code: show its permissions and the hosts it reads from the web first); without it nothing is downloaded. The download must match the SHA-256 the directory lists (and `sha256`, the one shown, when given), and its manifest must ask for exactly the hosts and team libraries the directory lists. A plugin that reads from the web also needs `hosts`, the hosts shown to the user, which approves them (as `confirm` does for an import), and one that enables team libraries `teamLibraries`, the libraries shown (as listed, or as share links); only an update with `samePermissions: true` whose permissions stay as installed goes without. Returns `{installed, name, version, permissions, sha256, teamLibraries, path, source, replaced}`. |
 | `plugin.directory.updates` | `{}` | Asks the directories the installed plugins came from (no other server) for newer versions: `{checked: [servers], failed: [{server, reason}], updates: [{id, name, installed, version, server, hosts, teamLibraries, permissionsChanged}]}`. A server that can't be reached is in `failed`, and what it offered before stays. Update with `plugin.directory.install {id, version, server, confirm: true}` (with `hosts` once shown, for a plugin that reads from the web, and `teamLibraries`, for one that enables team libraries); pass `samePermissions: true` to have it refused when the permissions changed. |
 | `plugin.directory.rate` | `{plugin, stars, server?}` | Rates an installed plugin 1–5 `stars` (a whole number) in the directory it was installed from (for one imported, `server` or the directory browsed last), as this app's rater id (kept with the preferences, made at the first rating); a later rating replaces the earlier one. Returns `{plugin, stars, server, rating: {average, count}}`. Refused with the reason when `stars` is outside 1–5, the plugin isn't installed, the directory doesn't hold it, or the server is too old to keep ratings. |
-| `plugin.directory.publish` | `{path \| plugin, server}` | Publishes a plugin folder (or its `figcraft-plugin.json`), or an installed plugin, as a new version. `server` carries the server's key: `ws://host:port/?key=…`. Returns `{published, server}`. |
+| `plugin.directory.publish` | `{path \| plugin, server}` | Publishes a plugin folder (or its `genfig-plugin.json`), or an installed plugin, as a new version. `server` carries the server's key: `ws://host:port/?key=…`. Returns `{published, server}`. |
 | `plugin.directory.unpublish` | `{id, version?, server}` | Removes one version (default: every version) from the directory; needs the key. Returns `{id, removed}`. |
 
 ## Plugin directories
 
-A `figcraft-server` ([`server.md`](server.md#plugin-directory)) can keep a directory of plugins for a
+A `genfig-server` ([`server.md`](server.md#plugin-directory)) can keep a directory of plugins for a
 team. Anyone who can reach the server may browse it and install from it; only whoever has the
 server's key may publish to it or unpublish from it. There are no accounts: the server's operator
 decides who gets the key and moderates what's there.
@@ -347,9 +347,9 @@ checked like an imported plugin (manifest, plugin API version, the module compil
 asset names) before anything is written. A plugin installed this way runs in the same sandbox,
 with the same limits and its manifest's permissions, as any other.
 
-The desktop app keeps such plugins per user, beside its settings (`Plugins/` in FigCraft's settings
-folder: `%APPDATA%\FigCraft` on Windows, `~/Library/Application Support/FigCraft` on macOS,
-`~/.config/FigCraft` elsewhere; `config/` beside the executable in a portable copy), each in a folder of its own named by a hash of its id, with its
+The desktop app keeps such plugins per user, beside its settings (`Plugins/` in GenFig's settings
+folder: `%APPDATA%\GenFig` on Windows, `~/Library/Application Support/GenFig` on macOS,
+`~/.config/GenFig` elsewhere; `config/` beside the executable in a portable copy), each in a folder of its own named by a hash of its id, with its
 module and its assets. The CLI and the MCP server install for the session only.
 
 **Updating.** When the directory has a newer version than the one installed, the plugin's row
@@ -370,7 +370,7 @@ this app." and offers no Rate (`plugin.directory.list` returns `ratings: false`,
 budget of changes per address, and the operator can clear a plugin's ratings
 ([`server.md`](server.md#plugin-directory)).
 
-FigCraft also looks for updates by itself: when it starts and then every hour, it asks the
+GenFig also looks for updates by itself: when it starts and then every hour, it asks the
 directories your installed plugins came from (only those servers, and only when some plugin came
 from one) for newer versions, without waiting for them. A plugin with a newer version says so in
 **Plugins ▸ Manage plugins… ▸ Installed** ("Version 1.2.0 is available.") and its row offers
@@ -381,12 +381,12 @@ confirmation with the new permissions. A server that can't be reached is skipped
 downloaded until you press Update. Scripts and MCP run the same check with
 `plugin.directory.updates`.
 
-**Publishing.** A plugin folder holds `figcraft-plugin.json`, the module its `main` names and, if
+**Publishing.** A plugin folder holds `genfig-plugin.json`, the module its `main` names and, if
 you like, an `assets/` folder of up to 32 plain files (an icon, a licence) that are installed with
 it. Publish it with the server's key:
 
 ```sh
-FIGCRAFT_SERVER_KEY=<key> figcraft-cli plugin publish target/plugins/dist/counter --server ws://host:47900/
+GENFIG_SERVER_KEY=<key> genfig-cli plugin publish target/plugins/dist/counter --server ws://host:47900/
 ```
 
 (the key may also be in the address, `?key=…`, but the environment keeps it out of your shell
@@ -401,23 +401,23 @@ server's address, read as the app reads it; anything else refuses the plugin). A
 reach the directory can download the plugin with its manifest, so an entry that carries a link's
 token (or any key beyond the server, file, certificate pin and `team=1`) is refused too, by the
 app before it sends anything and by the server: name a library by its team-list link
-(`figcraft://join?…&file=…&team=1`) or as `ws://host:port/?file=…`, which enables the same file,
+(`genfig://join?…&file=…&team=1`) or as `ws://host:port/?file=…`, which enables the same file,
 and let the plugin pass the link it is given to `library.add`. A server older than
 that can't show them, so the app doesn't publish such a plugin there either, and installing one
 from it is refused ("it enables team libraries, which this server's plugin directory can't show").
-`plugin.directory.unpublish` (or the operator's `figcraft-server plugins
+`plugin.directory.unpublish` (or the operator's `genfig-server plugins
 remove`) takes a version, or the whole plugin, down; installed copies keep working.
 
 **In the browser** Manage plugins browses a directory and installs from it as the desktop app
 does, but there is no folder to keep a plugin in, so it lasts as long as the page. Scripts through
-`window.figcraft` can't reach a directory (commands there don't wait for the server, and
+`window.genfig` can't reach a directory (commands there don't wait for the server, and
 `plugin.directory.*` says so): import plugins with `plugin.import {manifest, wasm}` there.
 
-## The manifest: `figcraft-plugin.json`
+## The manifest: `genfig-plugin.json`
 
 ```json
 {
-  "id": "org.figcraft.examples.swatch-grid",
+  "id": "org.genfig.examples.swatch-grid",
   "name": "Swatch grid",
   "version": "1.0.0",
   "description": "Makes a grid of colour swatches from a palette of hex colours.",
@@ -450,14 +450,14 @@ does, but there is no folder to keep a plugin in, so it lasts as long as the pag
 | `main` | Required. The module, a `.wasm` path relative to the manifest, inside its folder. |
 | `icon` | Optional: an `.svg` or `.png` file in the plugin's `assets` folder (`"icon.svg"`; `"assets/icon.svg"` reads the same), 256 KB at most, drawn in the plugin's 18 pt tile in the Actions palette (Plugins & widgets, Recents) and Manage plugins, fitted and with rounded corners. Without one, or when it can't be read or drawn, the tile shows the name's first letter. A plugin published to a directory must ship the icon it names, within 256 KB. The browser build keeps no plugin folder, so there a plugin's tile always shows the letter (on its `color`). |
 | `color` | Optional: the tile's background, `#RRGGBB`. It shows behind the letter (in black or white, whichever reads better) and behind a transparent icon. |
-| `api` | The plugin API version the plugin was written for: `1` (the default), `2` (panels and settings), `3` (widgets), `4` (saving files, widget fields and property menus), `5` (panels from widgets), `6` (widget lines and SVG), `7` (the time), `8` (libraries it ships), `9` (reading the web), `10` (clickable panel images), `11` (team libraries) or `12` (sending data to the web). A manifest asking for a newer one than FigCraft runs is refused, so a plugin that needs panels, widgets, `saveFile`, `libraries`, `network` or `teamLibraries` fails clearly on an older FigCraft. |
-| `permissions.saveFile` | API 4: `true` lets the plugin offer a file to save (an exporter's output). FigCraft asks the user where it goes with its own Save dialog (a download in the browser); the plugin never gets a path. Manage plugins lists it ("can save files"). A plugin directory's entries don't carry it (their wire format stays as it is), so installing any API 4 plugin from one says it may offer files to save. |
+| `api` | The plugin API version the plugin was written for: `1` (the default), `2` (panels and settings), `3` (widgets), `4` (saving files, widget fields and property menus), `5` (panels from widgets), `6` (widget lines and SVG), `7` (the time), `8` (libraries it ships), `9` (reading the web), `10` (clickable panel images), `11` (team libraries) or `12` (sending data to the web). A manifest asking for a newer one than GenFig runs is refused, so a plugin that needs panels, widgets, `saveFile`, `libraries`, `network` or `teamLibraries` fails clearly on an older GenFig. |
+| `permissions.saveFile` | API 4: `true` lets the plugin offer a file to save (an exporter's output). GenFig asks the user where it goes with its own Save dialog (a download in the browser); the plugin never gets a path. Manage plugins lists it ("can save files"). A plugin directory's entries don't carry it (their wire format stays as it is), so installing any API 4 plugin from one says it may offer files to save. |
 | `widget` | API 3: `true` when the plugin draws a widget (it's listed in Plugins ▸ Widgets). |
 | `permissions.access` | `read` (the default): commands that leave the document as it is; such plugins also run from Developer Mode's Inspect tab. `write`: edits too. |
 | `permissions.commands` | Optional allowlist: exact command ids or prefixes ending in `*` (`node.*`). Empty: any command the access allows. |
-| `permissions.libraries` | API 8, with `write` access: up to 32 `.figcraft` file names in the plugin's `assets` folder (plain names, no folders) that it may enable with `library.add` (see [Libraries a plugin ships](#using-plugins)). |
+| `permissions.libraries` | API 8, with `write` access: up to 32 `.genfig` file names in the plugin's `assets` folder (plain names, no folders) that it may enable with `library.add` (see [Libraries a plugin ships](#using-plugins)). |
 | `permissions.network` | API 9: `{allowedDomains, methods?}`, the exact hosts (1–16) the plugin may read from over HTTPS and the methods it uses (`GET`, `HEAD`; `GET` by default; from API 12 with `write` access also `POST`, `PUT`, `PATCH`, `DELETE`, see [Sending data to the web](#using-plugins)). Importing it, or installing it from a [directory](#plugin-directories), needs the user's approval (see [Reading the web](#using-plugins)). |
-| `permissions.teamLibraries` | API 11: up to 16 team libraries the plugin may enable with `library.add` (with `write` access) and check for updates with `library.check`, each a share link of the library's file on a `figcraft-server` or the server's address alone (`host:port`, `ws://…`, `wss://…`: any library there). Importing it, or installing it from a [directory](#plugin-directories), needs the user's approval (see [Team libraries](#using-plugins)). |
+| `permissions.teamLibraries` | API 11: up to 16 team libraries the plugin may enable with `library.add` (with `write` access) and check for updates with `library.check`, each a share link of the library's file on a `genfig-server` or the server's address alone (`host:port`, `ws://…`, `wss://…`: any library there). Importing it, or installing it from a [directory](#plugin-directories), needs the user's approval (see [Team libraries](#using-plugins)). |
 | `commands` | The menu commands, each `{id, label, params?}`. Without any, the plugin has one, `run`, unless it's a widget (a widget needs no command). |
 | `params[]` | `{name, label?, type, default?, options?, min?, max?}`; `type` is `text`, `number` (clamped to `min`/`max`), `boolean`, `select` (one of `options`, a menu), `list` (one of `options`, shown as a list), `slider` (a number between `min` and `max`, both required, shown as a slider with its value beside it) or `color` (hex, `#RRGGBB` or `#RRGGBBAA`). A default that doesn't fit is dropped. |
 
@@ -484,14 +484,14 @@ A plugin can keep its own data in the document, as string keys and values, in tw
 | `document.pluginData` | `{key?}` | The plugin's own document data: `{plugin, data: {key: value}}`, or with `key` `{plugin, key, value}` (`value` null when the key isn't set). Needs only read access. |
 | `document.setPluginData` | `{key, value}` | Sets `key` to `value` (a string; `null` removes the key) as one undo step, and returns `{plugin, key, value}`. Writing the value a key already has, or removing a key that isn't there, changes nothing. Needs `write` access. |
 
-Each plugin's document data is its own: FigCraft fills in the plugin's id, and a call that names
+Each plugin's document data is its own: GenFig fills in the plugin's id, and a call that names
 another plugin's (`plugin`) is refused, so no plugin reads or overwrites another's. Keys and plugin
 ids are 1–128 characters without control characters, a value is at most 64 KB, and one plugin
 keeps at most 256 KB (keys and values) in a document, for at most 256 plugins; a call past these,
 or with a value that isn't a string, is refused and changes nothing. The data is saved in the
-`.figcraft` file (a file from an older FigCraft opens without any, and an older FigCraft opens the
+`.genfig` file (a file from an older GenFig opens without any, and an older GenFig opens the
 file without it), goes back with undo, and in a live session reaches everyone in the file key by
-key, so two people writing different keys both keep their write (people on an older FigCraft don't
+key, so two people writing different keys both keep their write (people on an older GenFig don't
 get it). A read-only document (a view link, a version preview) refuses the writes and still
 answers the reads.
 
@@ -500,12 +500,12 @@ as `plugin`: `document.pluginData {plugin, key?}`, `document.setPluginData {plug
 
 ## What a plugin can't do
 
-Whatever its manifest says, FigCraft refuses these calls (the plugin gets the refusal as an error
+Whatever its manifest says, GenFig refuses these calls (the plugin gets the refusal as an error
 it can handle):
 
 - read or write files: a plugin never gets a path or the disk. With `permissions.saveFile` it can
-  only hand FigCraft a file (one per run, 16 MB at most, a plain file name) for the user to save
-  through FigCraft's own dialog; the user can cancel it;
+  only hand GenFig a file (one per run, 16 MB at most, a plain file name) for the user to save
+  through GenFig's own dialog; the user can cancel it;
 - files and the app: `file.*`, `app.*`, `pref.*`, `help.*`, `library.add` (except the libraries its
   `permissions.libraries` names, from its own folder, and the team libraries its
   `permissions.teamLibraries` names), `library.check` (except for those team libraries),
@@ -521,7 +521,7 @@ it can handle):
   plugin the open files' names but not their paths, and `version.list`);
 - the undo history and nesting: `edit.undo`, `edit.redo`, `edit.repeat`, `command.batch` (a run is
   already one undo step), `plugin.*` / `plugins.*` (no plugin runs another) and `widget.*`;
-- writing layer data whose key starts with `figcraft.widget` (a widget's own data: no plugin can
+- writing layer data whose key starts with `genfig.widget` (a widget's own data: no plugin can
   forge a widget or change another one's state);
 - commands that open a dialog or panel (for example `object.rename` without a `name`, which would
   start renaming in the layers panel): the call is undone and refused;
@@ -550,24 +550,24 @@ Version 2 adds panels and settings to version 1, version 3 adds widgets, version
 widget events), version 5 lets a widget open its plugin's panel (no new imports), and version 6 adds lines and SVG to the widget description, version 9 adds `http_request`, version 10 makes a panel's named images call the plugin back (no new imports or keys), version 11 lets `library.add` take a team library's link (no new imports), version 12 lets `http_request` send headers and a body (no new imports); a module written for an older version runs unchanged and gets the input it always
 got. A widget description with a field or a menu from a plugin whose manifest says `3` is refused, as
 is one with a line or an SVG from a manifest that says less than `6`,
-and a FigCraft that runs an older API refuses a manifest that asks for `4` when it's imported. Strings are UTF-8 `(ptr, len)` pairs in the plugin's linear memory; all values
+and a GenFig that runs an older API refuses a manifest that asks for `4` when it's imported. Strings are UTF-8 `(ptr, len)` pairs in the plugin's linear memory; all values
 are `i32`.
 
-The module **exports** `memory` and `figcraft_run(input_len) -> status`. When `figcraft_run` starts,
+The module **exports** `memory` and `genfig_run(input_len) -> status`. When `genfig_run` starts,
 the reply buffer holds the input JSON, `input_len` bytes:
 
 ```json
 {"api": 1, "command": "grid", "params": {"palette": "#FF5A5F", "columns": 3, "labels": true}, "selection": [12, 15]}
 ```
 
-`api` is the manifest's. When the plugin's panel calls it back, `figcraft_run` runs again in the
+`api` is the manifest's. When the plugin's panel calls it back, `genfig_run` runs again in the
 same instance (its memory as the last call left it) with the event and every field's value added:
 
 ```json
 {"api": 2, "command": "panel", "params": {}, "selection": [], "event": {"control": "generate", "value": null}, "values": {"palette": "Ocean", "columns": 3, "labels": true}}
 ```
 
-When its widget is inserted or clicked, `figcraft_run` runs in a fresh instance (nothing is kept
+When its widget is inserted or clicked, `genfig_run` runs in a fresh instance (nothing is kept
 from one call to the next: a widget's state is all it remembers, so the same state and click
 always give the same widget) with `widget` added: the widget's layer id, its state (an empty object
 for a new widget) and what was clicked (`event` is null when it's inserted):
@@ -592,7 +592,7 @@ widget's id and state:
 {"api": 5, "command": "widget", "params": {}, "selection": [], "event": {"control": "set", "value": null}, "values": {"count": 42}, "widget": {"id": 12, "state": {"count": 2}}}
 ```
 
-With API 7, every call's input also has the time FigCraft made the call, `nowMs` (Unix
+With API 7, every call's input also has the time GenFig made the call, `nowMs` (Unix
 milliseconds, UTC), and the user's offset from UTC at that time, `utcOffsetMin` (minutes east:
 `-180` in Brasília, `540` in Tokyo), so a plugin can show a local date. The sandbox still has no
 clock: within a call the time doesn't move, and a widget that draws it is no longer the same for
@@ -605,7 +605,7 @@ the same state and click.
 It returns `0` for success; anything else fails the run (and rolls it back), with the text passed
 to `set_output` as the error message.
 
-The module may **import** these functions from the module `figcraft` (anything else, WASI
+The module may **import** these functions from the module `genfig` (anything else, WASI
 included, is refused when the plugin is imported):
 
 | Import | Signature | Does |
@@ -614,7 +614,7 @@ included, is refused when the plugin is imported):
 | `selection` | `() -> len` | The reply becomes the selected layer ids, a JSON array. |
 | `reply_len` | `() -> len` | The reply's length in bytes. |
 | `reply_read` | `(ptr, len) -> copied` | Copies up to `len` bytes of the reply to `ptr`. |
-| `log` | `(ptr, len)` | A line of the run's log (returned in `logs`, and written to FigCraft's log). |
+| `log` | `(ptr, len)` | A line of the run's log (returned in `logs`, and written to GenFig's log). |
 | `notify` | `(ptr, len)` | A short message for the user (a toast in the app). |
 | `set_output` | `(ptr, len)` | The run's result (JSON or text), or its error message when it fails. |
 | `ui_show` | `(ptr, len) -> status` | API 2. Shows the plugin's panel, or replaces the one showing (the panel spec below, as JSON); from a widget's callback, API 5. `1`: the spec is invalid, the reply says why. |
@@ -622,12 +622,12 @@ included, is refused when the plugin is imported):
 | `setting_get` | `(key_ptr, key_len) -> status` | API 2. `0`: the reply holds the setting's JSON. `1`: there is none. |
 | `setting_set` | `(key_ptr, key_len, value_ptr, value_len) -> status` | API 2. Stores JSON under the key, for this plugin only, kept with the preferences. `1`: refused (not JSON, a bad key, over 64 KB), the reply says why. |
 | `setting_delete` | `(key_ptr, key_len)` | API 2. Forgets a setting. |
-| `save_file` | `(name_ptr, name_len, mime_ptr, mime_len, data_ptr, data_len) -> status` | API 4, needs `permissions.saveFile`. Offers a file to save; FigCraft asks the user where it goes once the run succeeds. `1`: refused (no permission, a bad file name, over 16 MB, a second file in one run), the reply says why. |
+| `save_file` | `(name_ptr, name_len, mime_ptr, mime_len, data_ptr, data_len) -> status` | API 4, needs `permissions.saveFile`. Offers a file to save; GenFig asks the user where it goes once the run succeeds. `1`: refused (no permission, a bad file name, over 16 MB, a second file in one run), the reply says why. |
 | `http_request` | `(ptr, len) -> status` | API 9, needs `permissions.network`. Requests a web address: `{"url", "method"?}` as JSON (`GET` by default), and from API 12 `headers?` (`{name: text}`) and `body?` (text) or `bodyBase64?`. `0`: the reply holds `{status, url, contentType, location?, body \| bodyBase64}`; `1`: refused (no permission, another host or method, not HTTPS, a header it may not set, a body on a read or over 1 MB, a ninth request in one run, a confined session) or failed (unreachable, over 4 MB), the reply says why. |
 | `widget_render` | `(ptr, len) -> status` | API 3. Draws the widget being inserted or clicked, or (API 5) the widget whose panel called back (the widget description below, as JSON). `1`: the description is invalid, the reply says why. A widget call that doesn't draw keeps the widget as it was (inserting one must draw it). |
 
 A pointer or length outside the plugin's memory traps, which fails the run. Host functions can only
-be called while `figcraft_run` runs (not from a start function). Settings are forgotten when the
+be called while `genfig_run` runs (not from a start function). Settings are forgotten when the
 plugin is removed.
 
 ### Panel spec
@@ -652,7 +652,7 @@ base64, at most 256 KB and 4,096 pixels on a side; `label` is what screen reader
 shows if the picture can't be; no `name` needed), in order, each `name` unique. A field shows its `value`; a
 field without one keeps what the user entered before the panel was updated, so a plugin can update
 a note without resetting the other fields. Buttons next to each other share a row; the first button
-is the primary one. FigCraft checks the whole spec (sizes, kinds, options, bounds) and drops values
+is the primary one. GenFig checks the whole spec (sizes, kinds, options, bounds) and drops values
 that don't fit their field.
 
 With API 10 an image that has a `name` is pressed like a button: a click on it (on its label when
@@ -677,7 +677,7 @@ An image without a name, or in a plugin written for an older API, only shows.
 ```
 
 `state` is the widget's new state, a JSON object (left out: it keeps the one it has). `root` is the
-widget itself, a frame; FigCraft replaces everything inside it with the layers described and keeps
+widget itself, a frame; GenFig replaces everything inside it with the layers described and keeps
 the widget where it is (and its size, unless the description gives one). Every layer has a `type`
 (`frame`, `text`, `rectangle`, `ellipse`, `image`, and with API 6 `line` and `svg`) and may have a `name`, a `target` (clicking it
 calls the plugin back with that name: letters, digits, `.`, `-`, `_`), `x` and `y` (in its frame,
@@ -699,9 +699,9 @@ takes no `fill` and an SVG's only `opacity`.
 Any layer, the widget itself too, may have a `hover`: how it looks while the pointer is over
 it on the canvas, with `fill` (a text: `color`), `stroke` and `opacity` replacing its own,
 for example `"hover": {"fill": "#E0E0E0"}` on a button. It is shown as a live preview, never
-saved or sent to a live session, and needs no new API (a FigCraft that doesn't know it draws the
+saved or sent to a live session, and needs no new API (a GenFig that doesn't know it draws the
 layer as it is).
-FigCraft checks the whole description (kinds, sizes, numbers, colours, lengths, counts, depth,
+GenFig checks the whole description (kinds, sizes, numbers, colours, lengths, counts, depth,
 image sizes) and refuses it if anything is off.
 
 With API 4, `menu` beside `root` is the widget's property menu (left out: none), for example:
@@ -719,7 +719,7 @@ colours, and optionally `value`, one of them: the current one). Every redraw rep
 ## Writing a plugin in Rust
 
 `plugins/` in the repository is a workspace of its own: `plugins/sdk` (the crate
-`figcraft-plugin-sdk`, `no_std` with `alloc`) wraps the ABI with serde_json, and
+`genfig-plugin-sdk`, `no_std` with `alloc`) wraps the ABI with serde_json, and
 `plugins/examples` has four plugins:
 
 - **Tidy names** (`tidy-names`): cleans up the selected layers' names (extra spaces, the "copy" left
@@ -737,7 +737,7 @@ colours, and optionally `value`, one of them: the current one). Every redraw rep
   button redraws the widget with the count entered. It only reads the document.
 - **Export names** (`export-names`, API 4): saves the names of the selected layers (optionally the
   layers inside them too) as `layer-names.txt`. It reads the document and offers the file with
-  `save_file`; FigCraft asks where it goes.
+  `save_file`; GenFig asks where it goes.
 
 `cargo xtask plugins` (part of `cargo xtask wasm` and `cargo xtask ci`; it needs the
 `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`) checks, tests and
@@ -760,7 +760,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-figcraft-plugin-sdk = { path = "../figcraft/plugins/sdk" }
+genfig-plugin-sdk = { path = "../genfig/plugins/sdk" }
 
 [profile.release]
 opt-level = "z"
@@ -771,7 +771,7 @@ strip = true
 
 ```rust
 // src/lib.rs
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
+use genfig_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
 
 fn run(input: Input) -> Result<Value> {
     if input.selection.is_empty() {
@@ -790,7 +790,7 @@ entry!(run);
 ```
 
 Build it with `cargo build --release --target wasm32-unknown-unknown`, put
-`target/wasm32-unknown-unknown/release/my_plugin.wasm` next to a `figcraft-plugin.json` whose `main`
+`target/wasm32-unknown-unknown/release/my_plugin.wasm` next to a `genfig-plugin.json` whose `main`
 names it, and import the manifest. The SDK gives `call`, `selection`, `log`, `notify` and the
 `Input` (`command`, `params` with `str`/`f64`/`bool` helpers, `selection`, and `event` when the
 panel calls back: `control`, `value` and every field's `values`); returning `Err` fails the run and
@@ -800,9 +800,9 @@ panel, `setting(key)`, `set_setting(key, &value)` and `delete_setting(key)` for 
 inserted or clicked, and `render_widget(&json!({"state": ..., "root": ...}))` to draw it. With
 `"api": 4`, `input.widget` also has `field` or `menu` and the `value` that came with it, and the
 description may have fields and a `menu`; with `"permissions": {"saveFile": true}` too,
-`save_file(name, mime, &bytes)` offers a file; FigCraft asks the user where it goes and the plugin
+`save_file(name, mime, &bytes)` offers a file; GenFig asks the user where it goes and the plugin
 never learns a path. With `"api": 7`, `input.now_ms` and `input.utc_offset_min`. With `"api": 8`
-and `"permissions": {"libraries": [...]}`, `call("library.add", &json!({"path": "icons.figcraft"}))`
+and `"permissions": {"libraries": [...]}`, `call("library.add", &json!({"path": "icons.genfig"}))`
 enables a library from its `assets` folder. With `"api": 9` and `"permissions": {"network": {...}}`,
 `http_request("GET", "https://catalogue.example.org/icons.json")` reads it. With `"api": 11` and
 `"permissions": {"teamLibraries": [...]}`, `call("library.add", &json!({"path": link}))` enables a
@@ -810,12 +810,12 @@ team library by a share link the manifest names, and `call("library.check", &jso
 checked for updates. Outside
 WebAssembly every host call fails, so the plugin's own logic can be unit-tested with `cargo test`.
 
-Any language that compiles to WebAssembly works the same way: export `memory` and `figcraft_run`,
-import what you need from `figcraft`.
+Any language that compiles to WebAssembly works the same way: export `memory` and `genfig_run`,
+import what you need from `genfig`.
 
 ## Not yet
 
-- Distribution: directories live on your own `figcraft-server`; there is no public catalogue,
+- Distribution: directories live on your own `genfig-server`; there is no public catalogue,
   no publisher accounts or signatures (the server's key is the publisher), no ratings, reviews or
   install counts, and an update is offered in Manage plugins, never installed without you. The browser build
   keeps what it installs only as long as the page.

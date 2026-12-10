@@ -4,7 +4,7 @@
 
 use egui::accesskit::Toggled;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_engine::Session;
+use genphoto_engine::Session;
 use serde_json::json;
 
 use crate::layers_panel_nodes::{H, click, harness};

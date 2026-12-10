@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use figcraft_doc::Node;
+use genfig_doc::Node;
 
 use super::{
     Action, Document, Easing, FrameTex, NodeId, NodeKind, OverlayAnchor, OverlayPosition, OverlayState, Presenter, Rect, ScrollAnim, Temp,
@@ -93,11 +93,11 @@ impl Presenter {
     /// Run the widget clicks the player took: each calls its plugin back on the player's copy (the
     /// prototype's own state of the widget), as on the canvas but without touching the file.
     /// Returns what went wrong, for a toast.
-    pub fn click_widgets(&mut self, s: &figcraft_engine::Session) -> Option<String> {
+    pub fn click_widgets(&mut self, s: &genfig_engine::Session) -> Option<String> {
         let mut error = None;
         for (id, target) in std::mem::take(&mut self.widget_clicks) {
             let Some(doc) = self.design.clone() else { break };
-            match figcraft_engine::widgets::click_on(s, doc, id, &target) {
+            match genfig_engine::widgets::click_on(s, doc, id, &target) {
                 Ok((d, _)) => {
                     self.design = Some(d);
                     self.relayout();
@@ -118,7 +118,7 @@ impl Presenter {
         let Some(doc) = self.doc.clone() else { return false };
         match a {
             Action::Navigate { dest, preserve_scroll } => {
-                let Some(top) = figcraft_engine::proto_run::navigate_target(&doc, *dest, &self.sections) else { return false };
+                let Some(top) = genfig_engine::proto_run::navigate_target(&doc, *dest, &self.sections) else { return false };
                 if !doc.contains(top) || (top == self.current && self.overlays.is_empty()) {
                     return false;
                 }
@@ -210,13 +210,13 @@ impl Presenter {
                 // The URL comes from the document and this action fires from whatever trigger the
                 // prototype sets, including a delay, so no click is implied: only a web or mail
                 // link is kept, as not the viewer's doing until `fire_from` says otherwise.
-                if figcraft_engine::doc_urls::openable(url) {
+                if genfig_engine::doc_urls::openable(url) {
                     self.urls.push((url.clone(), false, *new_tab));
                 }
                 true
             }
             Action::ChangeTo { dest } => {
-                let Some(inst) = figcraft_engine::proto_run::change_to_target(&doc, node, *dest) else { return false };
+                let Some(inst) = genfig_engine::proto_run::change_to_target(&doc, node, *dest) else { return false };
                 if !doc.contains(*dest) {
                     return false;
                 }
@@ -240,7 +240,7 @@ impl Presenter {
                 // keep the copy's own, or changing back would keep that look.
                 if orphaned && let Some(d) = self.design.as_mut() {
                     let rebuilt = d.clone();
-                    figcraft_engine::components::sync_instance(d, inst);
+                    genfig_engine::components::sync_instance(d, inst);
                     let own: Vec<_> = d.subtree(inst).into_iter().filter_map(|i| d.node(i).map(|n| (i, n.overrides.clone()))).collect();
                     self.settle(&rebuilt);
                     if let Some(d) = self.design.as_mut() {
@@ -260,7 +260,7 @@ impl Presenter {
             Action::SetVariable { variable, value, expr } => {
                 let Some(d) = self.design.as_mut() else { return false };
                 let before = d.clone();
-                let set = figcraft_engine::proto_run::set_variable(d, node, variable, value, expr.as_ref());
+                let set = genfig_engine::proto_run::set_variable(d, node, variable, value, expr.as_ref());
                 if set {
                     self.settle(&before);
                 }
@@ -269,19 +269,19 @@ impl Presenter {
             Action::SetVariableMode { collection, mode } => {
                 let Some(d) = self.design.as_mut() else { return false };
                 let before = d.clone();
-                let set = figcraft_engine::proto_run::set_mode_by_id(d, self.current, collection, mode);
+                let set = genfig_engine::proto_run::set_mode_by_id(d, self.current, collection, mode);
                 if set {
                     self.settle(&before);
                 }
                 set
             }
             Action::Conditional { blocks } => {
-                if depth >= figcraft_doc::proto::MAX_ACTION_DEPTH {
+                if depth >= genfig_doc::proto::MAX_ACTION_DEPTH {
                     return false;
                 }
                 // Evaluated now: earlier actions of the interaction may have changed variables.
                 let mut did = false;
-                for inner in figcraft_engine::proto_run::branch(&doc, node, blocks) {
+                for inner in genfig_engine::proto_run::branch(&doc, node, blocks) {
                     did |= self.perform_at(&inner, node, ActionTiming { depth: depth + 1, ..timing });
                 }
                 did
@@ -292,13 +292,13 @@ impl Presenter {
 
     /// Seconds into the frame's animated GIFs and code shaders with the pointer they read, and the
     /// picture of them showing (see [`Self::texture`]).
-    pub(super) fn frame_clock(&self, ctx: &egui::Context, doc: &Document, id: NodeId, now: f64) -> (figcraft_render::Live, Option<(u64, f64)>) {
+    pub(super) fn frame_clock(&self, ctx: &egui::Context, doc: &Document, id: NodeId, now: f64) -> (genfig_render::Live, Option<(u64, f64)>) {
         // Animated GIFs play from when the frame arrived: a new texture when one of them moves on,
         // and a wake-up for that moment (nothing else draws frames while it shows). egui wakes a
         // display frame before the time asked for, a little earlier still at times: ask that much
         // later, and count a frame due within a few milliseconds as due.
         let t = self.media_clock(doc, id, now);
-        let mut clock = figcraft_render::images::animation_clock(doc, id, t);
+        let mut clock = genfig_render::images::animation_clock(doc, id, t);
         // A video held still has nothing due.
         if let Some((_, next)) = clock.filter(|c| c.1.is_finite()) {
             crate::repaint_in(ctx, next + f64::from(ctx.input(|i| i.predicted_dt)));
@@ -306,7 +306,7 @@ impl Presenter {
         let pointer = self.pointers.iter().find(|(root, _)| *root == id).map(|(_, at)| *at);
         // A shader reading time draws a new picture every display frame, one reading the pointer
         // each time the pointer moves (or leaves).
-        let (time, follows) = figcraft_render::shader::reads_live(doc, id);
+        let (time, follows) = genfig_render::shader::reads_live(doc, id);
         let mut mix = |bits: u64| {
             let (key, next) = clock.unwrap_or((0, f64::INFINITY));
             clock = Some((key.wrapping_mul(31).wrapping_add(bits), next));
@@ -320,7 +320,7 @@ impl Presenter {
             mix(x.to_bits());
             mix(y.to_bits());
         }
-        (figcraft_render::Live { time: t, pointer }, clock)
+        (genfig_render::Live { time: t, pointer }, clock)
     }
 
     /// The part of the frame `id` (its whole texture covering `whole`, page units) in view
@@ -335,8 +335,8 @@ impl Presenter {
         doc: &Document,
         id: NodeId,
         px: f64,
-        whole: figcraft_geom::Rect,
-        visible: figcraft_geom::Rect,
+        whole: genfig_geom::Rect,
+        visible: genfig_geom::Rect,
         moving: bool,
         now: f64,
     ) -> Option<FrameTex> {
@@ -346,11 +346,11 @@ impl Presenter {
         let visible = visible.intersect(whole);
         let (live, clock) = self.frame_clock(ctx, doc, id, now);
         let key = (self.rev, px.to_bits(), clock.map_or(0, |c| c.0));
-        let covers = |b: &figcraft_geom::Rect| b.x0 <= visible.x0 && b.y0 <= visible.y0 && b.x1 >= visible.x1 && b.y1 >= visible.y1;
+        let covers = |b: &genfig_geom::Rect| b.x0 <= visible.x0 && b.y0 <= visible.y0 && b.x1 >= visible.x1 && b.y1 >= visible.y1;
         self.take_detail(ctx);
         // Text laid out before a font loaded is stale: a detail asked then is asked again. Read
         // before the request, so a font loading while the worker renders leaves it stale.
-        let fonts = figcraft_text::layout_generation();
+        let fonts = genfig_text::layout_generation();
         let asked = self.detail_asked.is_some_and(|a| a.id == id && a.key == key && a.fonts == fonts && covers(&a.bounds));
         // A detail of this view still rendering is waited for, not replaced, when only its GIFs or
         // code shaders moved on: replaced every display frame, a render slower than one would never
@@ -410,7 +410,7 @@ impl Presenter {
         let key = (self.rev, px_scale.to_bits(), clock.map_or(0, |c| c.0));
         // Text drawn with fonts since added lays out differently. Read before the render, so a font
         // that loads during it makes the texture stale rather than passing as current.
-        let fonts = figcraft_text::layout_generation();
+        let fonts = genfig_text::layout_generation();
         if let Some(cached) = self.textures.get_mut(&id)
             && cached.key.1 == key.1
             && cached.key.2 == key.2
@@ -423,8 +423,8 @@ impl Presenter {
             cached.used = tick;
             return Some(cached.clone());
         }
-        let bounds = figcraft_render::export_bounds(doc, id)?;
-        let pix = figcraft_render::render_node_at(doc, id, texture_scale(ctx, bounds, px_scale), live)?;
+        let bounds = genfig_render::export_bounds(doc, id)?;
+        let pix = genfig_render::render_node_at(doc, id, texture_scale(ctx, bounds, px_scale), live)?;
         let img = crate::render_worker::screen_image(&pix, doc.color_profile);
         #[cfg(test)]
         self.uploaded.push((Some(id), img.clone()));
@@ -483,7 +483,7 @@ pub(crate) fn same_picture(a: &Document, b: &Document, id: NodeId) -> bool {
     };
     let (sa, sb) = (a.subtree(id), b.subtree(id));
     let patterned = |d: &Document, ids: &[NodeId]| {
-        ids.iter().any(|x| d.node(*x).is_some_and(|n| figcraft_render::retained::pattern_sources_of(n).next().is_some()))
+        ids.iter().any(|x| d.node(*x).is_some_and(|n| genfig_render::retained::pattern_sources_of(n).next().is_some()))
     };
     if patterned(a, &sa) || patterned(b, &sb) {
         return false;
@@ -492,13 +492,13 @@ pub(crate) fn same_picture(a: &Document, b: &Document, id: NodeId) -> bool {
     // that moves, resizes or changes its fill or opacity changes the frame's pixels, though the frame
     // didn't change. Only siblings within a unit of the frame can meet its edges (the snap tolerance
     // is far smaller), so the others are left out.
-    if let Some((frame, _)) = a.node(id).and_then(figcraft_render::retained::snap_edge_of) {
-        let near = |e: Option<(figcraft_geom::Rect, bool)>| {
+    if let Some((frame, _)) = a.node(id).and_then(genfig_render::retained::snap_edge_of) {
+        let near = |e: Option<(genfig_geom::Rect, bool)>| {
             e.is_some_and(|(r, _)| r.x0 <= frame.x1 + 1.0 && r.x1 >= frame.x0 - 1.0 && r.y0 <= frame.y1 + 1.0 && r.y1 >= frame.y0 - 1.0)
         };
         let siblings = a.node(id).and_then(|n| n.parent).and_then(|p| a.node(p)).map_or(&[][..], |p| p.children.as_slice());
         let others = || siblings.iter().filter(|c| **c != id);
-        let edge = |d: &Document, c: &NodeId| d.node(*c).and_then(figcraft_render::retained::snap_edge_of);
+        let edge = |d: &Document, c: &NodeId| d.node(*c).and_then(genfig_render::retained::snap_edge_of);
         // A neighbour that meets the frame's edges can share one merged edge with others on its
         // line, and the merged edge's opacity is all of theirs. So once one meets it, every
         // sibling counts, not only the ones that meet it.
@@ -524,12 +524,12 @@ const MAX_DETAIL_PIXELS: f64 = MAX_TEXTURE_PIXELS / 2.0;
 
 /// The pixel scale, at most `px`, at which `bounds` makes a texture the GPU takes (no side past
 /// its limit) of at most [`MAX_TEXTURE_PIXELS`].
-pub(super) fn texture_scale(ctx: &egui::Context, bounds: figcraft_geom::Rect, px: f64) -> f64 {
+pub(super) fn texture_scale(ctx: &egui::Context, bounds: genfig_geom::Rect, px: f64) -> f64 {
     texture_scale_for(bounds, px, ctx.input(|i| i.max_texture_side) as f64 - 2.0)
 }
 
 /// [`texture_scale`] for a GPU taking textures up to `side` pixels a side.
-pub(super) fn texture_scale_for(bounds: figcraft_geom::Rect, px: f64, side: f64) -> f64 {
+pub(super) fn texture_scale_for(bounds: genfig_geom::Rect, px: f64, side: f64) -> f64 {
     let (w, h) = (bounds.width().max(1.0), bounds.height().max(1.0));
     let s = px.min(side / w.max(h)).min((MAX_TEXTURE_PIXELS / (w * h)).sqrt());
     if s.is_finite() && s > 0.0 { s } else { 1e-3 }
@@ -543,7 +543,7 @@ pub(super) fn texture_scale_for(bounds: figcraft_geom::Rect, px: f64, side: f64)
 /// [`texture_scale_for`] gives it (so a view up to [`MAX_TEXTURE_PIXELS`] stays at `px`). Its
 /// edges sit on the device pixels counted from `bounds`' corner, where the whole frame's texture
 /// starts, so drawn on whole device pixels the two line up (#3049).
-pub(super) fn detail_plan(bounds: figcraft_geom::Rect, visible: figcraft_geom::Rect, px: f64, side: f64) -> Option<figcraft_geom::Rect> {
+pub(super) fn detail_plan(bounds: genfig_geom::Rect, visible: genfig_geom::Rect, px: f64, side: f64) -> Option<genfig_geom::Rect> {
     if texture_scale_for(bounds, px, side) >= px || !(px.is_finite() && px > 0.0) {
         return None;
     }
@@ -552,13 +552,13 @@ pub(super) fn detail_plan(bounds: figcraft_geom::Rect, visible: figcraft_geom::R
         return None;
     }
     // Grown out to the grid (never inside the view, so a still view keeps being covered).
-    let on_grid = |r: figcraft_geom::Rect| {
+    let on_grid = |r: genfig_geom::Rect| {
         let (o, px1) = ((bounds.x0, bounds.y0), 1.0 / px);
         let (x0, y0) = (o.0 + ((r.x0 - o.0) * px).floor() * px1, o.1 + ((r.y0 - o.1) * px).floor() * px1);
         let (x1, y1) = (o.0 + ((r.x1 - o.0) * px).ceil() * px1, o.1 + ((r.y1 - o.1) * px).ceil() * px1);
-        figcraft_geom::Rect::new(x0.min(r.x0), y0.min(r.y0), x1.max(r.x1).min(bounds.x1), y1.max(r.y1).min(bounds.y1))
+        genfig_geom::Rect::new(x0.min(r.x0), y0.min(r.y0), x1.max(r.x1).min(bounds.x1), y1.max(r.y1).min(bounds.y1))
     };
-    let fits = |r: &figcraft_geom::Rect| r.width() * px <= side && r.height() * px <= side && r.area() * px * px <= MAX_DETAIL_PIXELS;
+    let fits = |r: &genfig_geom::Rect| r.width() * px <= side && r.height() * px <= side && r.area() * px * px <= MAX_DETAIL_PIXELS;
     let mut margin = 0.25;
     for _ in 0..8 {
         let r = on_grid(view.inflate(view.width() * margin, view.height() * margin).intersect(bounds));

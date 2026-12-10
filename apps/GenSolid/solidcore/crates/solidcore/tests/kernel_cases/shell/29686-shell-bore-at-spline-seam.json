@@ -1,7 +1,7 @@
 {
   "area": "shell",
   "case": "29686-shell-bore-at-spline-seam",
-  "sources": ["tangency-labs/solidcraft#29686"],
+  "sources": ["tangency-labs/gensolid#29686"],
   "what": "Shell the reported 25 mm extrusion inward by 0.4 mm. Its periodic spline starts at (30,0), on a blind bore of radius 1.9 centred at (28.1,0) with its floor at z=12.5. The intersection above the floor is a material edge, not the continuation of the chart seam below it.",
   "gallery_note": "The section through the bore axis shows the 0.4 mm shell continuing under the blind floor and around the bore wall.",
   "bodies": {"b7": {"trusted": true}},

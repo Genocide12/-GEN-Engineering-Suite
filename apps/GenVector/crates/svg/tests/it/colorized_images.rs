@@ -2,9 +2,9 @@
 
 use craft_geom::Affine;
 use craft_svg::tree::draw::resvg;
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, LinkInfo, Node, NodeKind};
-use vectorcraft_svg::{ExportOptions, ImageMode, Profile, base64_encode, export_full};
+use genvector_color::{Color, Paint, Swatch};
+use genvector_doc::{Document, ImageBlob, ImageObject, LinkInfo, Node, NodeKind};
+use genvector_svg::{ExportOptions, ImageMode, Profile, base64_encode, export_full};
 
 fn bilevel() -> Vec<u8> {
     let entries: [(u16, u16, u32); 9] =

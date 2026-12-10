@@ -1,26 +1,26 @@
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_io::DxfShape;
+use gensolid_derive::json;
+use gensolid_io::DxfShape;
 
 use super::Vec3;
 use crate::Session;
 
 fn dxf_has_layer(text: &str, name: &str) -> bool {
-    solidcraft_io::read_dxf_file(text).unwrap().layers().iter().any(|layer| layer.name() == name)
+    gensolid_io::read_dxf_file(text).unwrap().layers().iter().any(|layer| layer.name() == name)
 }
 
 /// How many entities the file puts on the layer `name`.
 fn dxf_on_layer(text: &str, name: &str) -> usize {
-    let file = solidcraft_io::read_dxf_file(text).unwrap();
+    let file = gensolid_io::read_dxf_file(text).unwrap();
     file.entities().iter().filter(|entity| file.layer(entity.layer()).unwrap().name() == name).count()
 }
 
 fn dxf_count(text: &str, predicate: impl Fn(&DxfShape) -> bool) -> usize {
-    solidcraft_io::read_dxf_file(text).unwrap().entities().iter().filter(|entity| predicate(entity.geometry())).count()
+    gensolid_io::read_dxf_file(text).unwrap().entities().iter().filter(|entity| predicate(entity.geometry())).count()
 }
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -45,7 +45,7 @@ fn flat(s: &mut Session) -> Value {
 /// The frame of a sheet's base as a base flange's sketch has it: its origin on the face the
 /// sketch is on, its axes the sketch's. (The base panel's own frame is on the sheet's surface,
 /// the other face, its y the other way.)
-fn base_frame(sh: &solidcraft_doc::SurfaceSheet) -> (cad_values::Vec3, cad_values::Vec3, cad_values::Vec3) {
+fn base_frame(sh: &gensolid_doc::SurfaceSheet) -> (cad_values::Vec3, cad_values::Vec3, cad_values::Vec3) {
     let place = sh.places[0].unwrap();
     (place.shift + place.z * sh.thickness, place.x, place.y * -1.0)
 }
@@ -158,12 +158,12 @@ fn side_edge_flanges_across_a_bend_keep_their_relief_through_rebuild_and_reopen(
                 run(&mut s, command, json!({}));
                 assert!((volume(&mut s) - formed).abs() < formed * 1e-3);
             }
-            let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+            let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
             assert!(no_errors_or_warnings(&reopened), "{:?}", reopened.model.results);
             assert!((volume(&mut reopened) - formed).abs() < 1e-6);
             assert_eq!(flat(&mut reopened), pattern);
             let dxf = run(&mut reopened, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_owned();
-            assert!(!solidcraft_io::read_dxf(&dxf).unwrap().is_empty());
+            assert!(!gensolid_io::read_dxf(&dxf).unwrap().is_empty());
         }
     }
 }
@@ -190,9 +190,9 @@ fn two_arc_sheet_cut_does_not_depend_on_the_sketch_plane_origin() {
         let pattern = flat(&mut s);
         assert_eq!(pattern["cutouts"].as_array().map(Vec::len), Some(1));
         let body = &s.model.state().bodies[0].body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 50.0, 0.75)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(60.0, 50.0, 0.75)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 50.0, 0.75)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(60.0, 50.0, 0.75)).unwrap(), gensolid_kernel::PointClass::Inside);
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!((volume(&mut reopened) - expected).abs() < 1e-5);
         assert_eq!(flat(&mut reopened), pattern);
     }
@@ -211,7 +211,7 @@ fn shallow_sheet_pocket_preserves_material_depth_export_undo_and_reopen() {
     assert_eq!(f["pockets"][0]["depth_mm"], 1.0);
     let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
     assert!(dxf_has_layer(&dxf, "POCKET_BOTTOM_Z0.000000_TO_1.000000_MM"));
-    assert_eq!(solidcraft_io::read_dxf(&dxf).unwrap().len(), 8);
+    assert_eq!(gensolid_io::read_dxf(&dxf).unwrap().len(), 8);
     run(&mut s, "edit.undo", json!({}));
     assert!((volume(&mut s) - 15000.0).abs() < 1e-6);
     run(&mut s, "edit.redo", json!({}));
@@ -220,10 +220,10 @@ fn shallow_sheet_pocket_preserves_material_depth_export_undo_and_reopen() {
         assert!((volume(&mut s) - 14900.0).abs() < 1e-6);
         let state = s.model.state();
         let body = &state.bodies[0].body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(25.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(25.0, 25.0, 1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(25.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(25.0, 25.0, 1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!((volume(&mut reopened) - 14900.0).abs() < 1e-6);
     assert_eq!(flat(&mut reopened)["pockets"], f["pockets"]);
 }
@@ -242,7 +242,7 @@ fn planar_sheet_intersection_retains_exact_outline_and_islands() {
         assert_eq!(flat(&mut s)["flat_size_mm"], json!([10.0, 10.0, 2.5]));
     }
     let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
-    assert_eq!(solidcraft_io::read_dxf(&dxf).unwrap().len(), 4);
+    assert_eq!(gensolid_io::read_dxf(&dxf).unwrap().len(), 4);
     let mut imported = Session::default();
     run(&mut imported, "sketch.insert_dxf", json!({"name":"Retained","text":dxf}));
     run(&mut imported, "sketch.finish", json!({}));
@@ -393,14 +393,14 @@ fn intersect_preserves_both_material_regions_of_a_logical_ring_sheet() {
         let area: f64 = regions.iter().map(|r| r.area()).sum();
         assert!((area - (900.0 - PI * 75.0)).abs() < 1e-8, "area={area}");
         let body = &state.bodies[0].body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(64.0, 30.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(70.0, 30.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(64.0, 30.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(70.0, 30.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Outside);
         assert!((volume(&mut s) - (900.0 - PI * 75.0) * 2.5).abs() < 0.2);
     }
     let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
-    assert_eq!(solidcraft_io::read_dxf(&dxf).unwrap().len(), 6);
+    assert_eq!(gensolid_io::read_dxf(&dxf).unwrap().len(), 6);
 }
 
 #[test]
@@ -424,8 +424,8 @@ fn machining_a_folded_parallel_panel_preserves_its_pocket_on_unfold() {
             / n;
     let state = s.model.state();
     let body = &state.bodies[0].body;
-    assert_eq!(body.classify_point(Vec3::new(c.x, c.y, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-    assert_eq!(body.classify_point(Vec3::new(c.x, c.y, 1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
+    assert_eq!(body.classify_point(Vec3::new(c.x, c.y, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+    assert_eq!(body.classify_point(Vec3::new(c.x, c.y, 1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
     assert_eq!(flat(&mut s)["pockets"][0]["depth_mm"], 1.0);
     run(&mut s, "sheet.refold", json!({}));
     assert!((volume(&mut s) - (18972.62196081845 - 16.0)).abs() < 0.2);
@@ -444,8 +444,8 @@ fn flipped_sheet_pocket_keeps_depth_in_the_local_thickness_direction() {
         }
         assert!((volume(&mut s) - 14900.0).abs() < 1e-6);
         let state = s.model.state();
-        assert_eq!(state.bodies[0].body.classify_point(cad_values::Vec3::new(25.0, 25.0, -0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(state.bodies[0].body.classify_point(cad_values::Vec3::new(25.0, 25.0, -1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
+        assert_eq!(state.bodies[0].body.classify_point(cad_values::Vec3::new(25.0, 25.0, -0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(state.bodies[0].body.classify_point(cad_values::Vec3::new(25.0, 25.0, -1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
     }
 }
 
@@ -480,17 +480,17 @@ fn multiple_profile_intersect_keeps_tool_union_for_solids_and_sheet_groups() {
                 state
                     .bodies
                     .iter()
-                    .any(|b| b.body.classify_point(cad_values::Vec3::new(x, 25.0, 1.0)).unwrap() == solidcraft_kernel::PointClass::Inside)
+                    .any(|b| b.body.classify_point(cad_values::Vec3::new(x, 25.0, 1.0)).unwrap() == gensolid_kernel::PointClass::Inside)
             );
         }
         assert!(
             !state
                 .bodies
                 .iter()
-                .any(|b| b.body.classify_point(cad_values::Vec3::new(50.0, 25.0, 1.0)).unwrap() == solidcraft_kernel::PointClass::Inside)
+                .any(|b| b.body.classify_point(cad_values::Vec3::new(50.0, 25.0, 1.0)).unwrap() == gensolid_kernel::PointClass::Inside)
         );
         assert!(state.bodies.iter().any(|b| b.name == "Control"
-            && b.body.classify_point(cad_values::Vec3::new(205.0, 5.0, 5.0)).unwrap() == solidcraft_kernel::PointClass::Inside));
+            && b.body.classify_point(cad_values::Vec3::new(205.0, 5.0, 5.0)).unwrap() == gensolid_kernel::PointClass::Inside));
     }
 }
 
@@ -509,7 +509,7 @@ fn deleting_sheet_material_prunes_cosmetic_threads_and_undo_restores_them() {
     assert!(s.model.state().bodies.is_empty());
     assert!(s.model.state().surface_sheets.is_empty());
     assert!(s.model.state().threads.is_empty());
-    assert!(solidcraft_doc::world_state(&s.doc, &s.model.state()).unwrap().threads.is_empty());
+    assert!(gensolid_doc::world_state(&s.doc, &s.model.state()).unwrap().threads.is_empty());
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.model.state().threads.len(), 1);
 }
@@ -532,16 +532,16 @@ fn sheet_pocket_transfer_keeps_local_depth_world_pose_and_history() {
         let normal = x.cross(y);
         let cut = origin + x * 25.0 + y * 25.0 + normal * 0.5;
         let floor = origin + x * 25.0 + y * 25.0 + normal * 1.5;
-        assert_eq!(mb.body.classify_point(cut).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(mb.body.classify_point(floor).unwrap(), solidcraft_kernel::PointClass::Inside);
+        assert_eq!(mb.body.classify_point(cut).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(mb.body.classify_point(floor).unwrap(), gensolid_kernel::PointClass::Inside);
         let world = s.world_state().unwrap();
         let body = &world.body(name).unwrap().body;
-        let bounds = body.mesh(&solidcraft_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds();
+        let bounds = body.mesh(&gensolid_kernel::MeshTolerance::chord(1e-3)).unwrap().bounds();
         assert!(bounds.min.dist(Vec3::ZERO) < 1e-6, "{bounds:?}");
         assert!(bounds.max.dist(Vec3::new(100.0, 60.0, 2.5)) < 1e-6, "{bounds:?}");
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 14900.0).abs() < 1e-6);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert!((gensolid_kernel::measure(body).unwrap().volume - 14900.0).abs() < 1e-6);
     }
     let mut s = Session::default();
     base(&mut s, 100.0, 60.0);
@@ -570,7 +570,7 @@ fn sheet_pocket_transfer_keeps_local_depth_world_pose_and_history() {
         assert_eq!(f["pockets"][0]["side"], "bottom");
         assert_eq!(f["pockets"][0]["depth_mm"], 1.0);
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     check(&reopened, &name, component, origin, y, true);
     run(&mut reopened, "component.activate", json!({"component":component}));
     run(&mut reopened, "sheet.unfold", json!({"body":name}));
@@ -603,7 +603,7 @@ fn base_and_edge_flange_follow_the_k_factor() {
     // DXF: outline and an up bend line.
     let d = run(&mut s, "sheet.export_dxf", json!({}));
     let text = d["dxf"].as_str().unwrap_or_default();
-    let file = solidcraft_io::read_dxf_file(text).unwrap();
+    let file = gensolid_io::read_dxf_file(text).unwrap();
     assert!(file.layers().iter().any(|layer| layer.name() == "BEND_UP") && file.layers().iter().any(|layer| layer.name() == "OUTLINE"), "{text}");
     assert!(s.execute("sheet.flange", &json!({"edges": [[50, 30, 40]], "height": 20})).is_err(), "not on an edge");
 }
@@ -1028,7 +1028,7 @@ fn contour_flange_orientation_meets_the_same_limit_at_a_sharp_corner_at_an_arc()
 #[test]
 fn contour_flange_orientation_tracks_all_segments_of_a_bent_chain() {
     use cad_values::Vec3;
-    use solidcraft_feature_sheet_metal::JointKind;
+    use gensolid_feature_sheet_metal::JointKind;
     let pts = [[0.0, 0.0], [100.0, 0.0], [200.0, 25.0], [260.0, 110.0]];
     let (t, r) = (2.5, 1.5);
     let world = |p: [f64; 2]| Vec3::new(p[0], 0.0, -p[1]);
@@ -1646,7 +1646,7 @@ fn a_pattern_of_holes_in_a_flange_is_kept_in_the_flat_material() {
     assert_eq!(flat(&mut s)["cutouts"], pattern["cutouts"]);
     run(&mut s, "sheet.refold", json!({}));
     assert!(rel(volume(&mut s), folded - 5.0 * each) < 1e-9);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(flat(&mut reopened)["cutouts"], pattern["cutouts"]);
     assert!(rel(volume(&mut reopened), folded - 5.0 * each) < 1e-9);
 }
@@ -2068,9 +2068,9 @@ fn fold_line_at(s: &mut Session, x: f64) {
 }
 
 /// The side the last feature, a fold, keeps put.
-fn fold_stays(s: &Session) -> Option<solidcraft_doc::FoldSide> {
+fn fold_stays(s: &Session) -> Option<gensolid_doc::FoldSide> {
     match s.doc.features.last().map(|f| &f.kind) {
-        Some(solidcraft_doc::FeatureKind::SheetFold { stays, .. }) => *stays,
+        Some(gensolid_doc::FeatureKind::SheetFold { stays, .. }) => *stays,
         _ => None,
     }
 }
@@ -2088,7 +2088,7 @@ fn a_fold_keeps_the_side_its_fixed_point_picked_when_its_line_moves_past_the_poi
     base(&mut s, 100.0, 60.0);
     fold_line_at(&mut s, 60.0);
     run(&mut s, "sheet.fold", json!({"sketch": "FoldLine", "curve": "fl", "fixed": [80, 30, 2.5]}));
-    assert_eq!(fold_stays(&s), Some(solidcraft_doc::FoldSide::Right));
+    assert_eq!(fold_stays(&s), Some(gensolid_doc::FoldSide::Right));
     // The left side stands up as in fold_takes_the_bend_out_of_the_flat_sheet, its line at x:
     // the outer face at the zone's end, x + BA/2, less R + T; the leg x − BA/2 tall above the
     // bend; the right side flat out to x = 100.
@@ -2100,7 +2100,7 @@ fn a_fold_keeps_the_side_its_fixed_point_picked_when_its_line_moves_past_the_poi
     };
     check(&mut s, 60.0);
     run(&mut s, "parameters.change", json!({"name": "x_fold", "expression": "90 mm"}));
-    assert_eq!(fold_stays(&s), Some(solidcraft_doc::FoldSide::Right));
+    assert_eq!(fold_stays(&s), Some(gensolid_doc::FoldSide::Right));
     check(&mut s, 90.0);
 }
 
@@ -2126,7 +2126,7 @@ fn strip_stays(v: &mut Value) {
 /// line at x = 90: the point at x = 80 is left of it now).
 #[test]
 fn an_older_designs_fold_gets_its_side_once_as_it_opens_and_keeps_it() {
-    use solidcraft_doc::FoldSide::{Left, Right};
+    use gensolid_doc::FoldSide::{Left, Right};
     let (t, r, k) = (2.5, 2.5, 0.44);
     let ba = FRAC_PI_2 * (r + k * t);
     let near = |a: &Value, b: &Value| {
@@ -2146,16 +2146,16 @@ fn an_older_designs_fold_gets_its_side_once_as_it_opens_and_keeps_it() {
         let made = bbox(&mut s);
         let mut file: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
         strip_stays(&mut file);
-        let mut older = solidcraft_doc::Document::from_json(&file.to_string()).unwrap();
+        let mut older = gensolid_doc::Document::from_json(&file.to_string()).unwrap();
         // A fold made then kept the point it was given, which the one made now does not.
         if let Some([x, y, z]) = fixed {
             for f in &mut older.features {
-                if let solidcraft_doc::FeatureKind::SheetFold { fixed: kept, .. } = &mut f.kind {
-                    *kept = Some(solidcraft_doc::Position(cad_values::Vec3::new(x, y, z)));
+                if let gensolid_doc::FeatureKind::SheetFold { fixed: kept, .. } = &mut f.kind {
+                    *kept = Some(gensolid_doc::Position(cad_values::Vec3::new(x, y, z)));
                 }
             }
         }
-        assert!(older.features.iter().any(|f| matches!(f.kind, solidcraft_doc::FeatureKind::SheetFold { stays: None, .. })), "{fixed:?}");
+        assert!(older.features.iter().any(|f| matches!(f.kind, gensolid_doc::FeatureKind::SheetFold { stays: None, .. })), "{fixed:?}");
         let mut s = Session::new(older);
         assert_eq!(fold_stays(&s), Some(side), "{fixed:?}: converted as it opens");
         let opened = bbox(&mut s);
@@ -2391,13 +2391,13 @@ fn a_named_edge_picked_at_its_corner_keeps_its_flange_and_hem() {
                 plate(&mut s);
                 edge(&mut s, hem, mid);
                 let v0 = volume(&mut s);
-                let corner = solidcraft_doc::Position(cad_values::Vec3::new(end[0], end[1], 2.5));
+                let corner = gensolid_doc::Position(cad_values::Vec3::new(end[0], end[1], 2.5));
                 {
                     let doc = std::sync::Arc::make_mut(&mut s.doc);
                     for f in doc.features.iter_mut().filter(|f| f.name == "Edge") {
                         match &mut f.kind {
-                            solidcraft_doc::FeatureKind::SheetFlange { edges, .. } => edges.iter_mut().for_each(|e| e.point = corner),
-                            solidcraft_doc::FeatureKind::SheetHem { edges, .. } => edges.iter_mut().for_each(|e| *e = corner),
+                            gensolid_doc::FeatureKind::SheetFlange { edges, .. } => edges.iter_mut().for_each(|e| e.point = corner),
+                            gensolid_doc::FeatureKind::SheetHem { edges, .. } => edges.iter_mut().for_each(|e| *e = corner),
                             _ => {}
                         }
                     }
@@ -2452,7 +2452,7 @@ fn contains(s: &Session, p: [f64; 3]) -> bool {
         .state()
         .bodies
         .first()
-        .is_some_and(|b| b.body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside)
+        .is_some_and(|b| b.body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside)
 }
 
 #[test]
@@ -2469,8 +2469,8 @@ fn a_sketch_on_a_flange_face_attaches_to_its_panel() {
     // The sketch keeps the face's name, the model's: the flange's top, after the base's rim on the
     // sketch line `l1` it stands on.
     let sketch = s.doc.find_feature("Holes").cloned().unwrap();
-    let solidcraft_doc::FeatureKind::Sketch { plane, .. } = &sketch.kind else { panic!("{:?}", sketch.kind) };
-    let name = solidcraft_doc::face_anchor::plane_face_anchor(plane).map(|a| a.target.name.clone()).unwrap_or_default();
+    let gensolid_doc::FeatureKind::Sketch { plane, .. } = &sketch.kind else { panic!("{:?}", sketch.kind) };
+    let name = gensolid_doc::face_anchor::plane_face_anchor(plane).map(|a| a.target.name.clone()).unwrap_or_default();
     assert!(name.starts_with('F') && name.contains(":top:F") && name.ends_with(":side:l1"), "{name}");
     // A cut through the flange from that sketch is a round hole 7 mm up the face, at x = 30.
     run(&mut s, "solid.extrude", json!({"sketch": "Holes", "distance": 2.5, "direction": "negative", "operation": "cut"}));
@@ -2496,8 +2496,8 @@ fn a_sketch_on_a_flange_face_of_a_reopened_design_is_in_the_flat_patterns_frame(
     let ba = FRAC_PI_2 * (2.5 + 0.44 * 2.5);
     let mut s = Session::default();
     plate_with_flange(&mut s);
-    let path = std::env::temp_dir().join(format!("solidcraft-flange-frame-{}.solidcraft", std::process::id()));
-    std::fs::write(&path, s.design_container(solidcraft_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
+    let path = std::env::temp_dir().join(format!("gensolid-flange-frame-{}.gensolid", std::process::id()));
+    std::fs::write(&path, s.design_container(gensolid_io::DesignCompression::Fast, false, true).unwrap()).unwrap();
     let mut t = Session::default();
     let opened = t.execute("doc.open", &json!({"path": path}));
     std::fs::remove_file(&path).unwrap();
@@ -2593,7 +2593,7 @@ fn sketches_on_the_top_and_bottom_faces_of_a_sheet_survive_unfold_refold_and_reo
         assert!((centres[1].0 - 60.0).abs() < 0.01 && (centres[1].1 - 20.0).abs() < 0.01, "{centres:?}");
         assert!((volume(&mut s) - want).abs() < 0.1);
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!((volume(&mut reopened) - want).abs() < 0.1);
     assert_eq!(holes(&flat(&mut reopened)), holes(&flat(&mut s)));
 }
@@ -2621,24 +2621,24 @@ fn a_sketch_on_a_sheet_face_reports_a_lost_attachment_instead_of_moving_to_anoth
     circle_sketch(&mut s, "Holes", json!({"face": [50, 2.5, 12]}), [30.0, -8.0], 3.6);
     let id = s.doc.find_feature("Holes").map(|f| f.id).unwrap_or(0);
     let status = |s: &Session| s.placed_document().sketch_face_attachment(id, &s.model);
-    assert!(matches!(status(&s), solidcraft_doc::FaceAttachmentStatus::Healthy { .. }), "{:?}", status(&s));
+    assert!(matches!(status(&s), gensolid_doc::FaceAttachmentStatus::Healthy { .. }), "{:?}", status(&s));
     // With the flange suppressed there is no such face; the base's top face is not a substitute.
     run(&mut s, "timeline.suppress", json!({"feature": "EdgeFlange1", "suppressed": true}));
     let error = run(&mut s, "timeline.inspect", json!({"feature": "Holes"}))["error"].as_str().unwrap_or_default().to_string();
     assert!(!error.is_empty(), "the sketch's face is gone");
-    let solidcraft_doc::FaceAttachmentStatus::Lost { message, repair_plane } = status(&s) else { panic!("{:?}", status(&s)) };
+    let gensolid_doc::FaceAttachmentStatus::Lost { message, repair_plane } = status(&s) else { panic!("{:?}", status(&s)) };
     assert!(message.contains("lost face attachment") && repair_plane.is_some(), "{message}");
     // Redefine Sketch Plane repairs it on another face, here the base's top (its sketch keeps its geometry).
     let repaired = run(&mut s, "sketch.redefine", json!({"sketch": "Holes", "plane": {"face": [10, 30, 2.5]}}));
     assert_eq!(repaired["attachment"], "exact_face");
     assert!(run(&mut s, "timeline.inspect", json!({"feature": "Holes"}))["error"].is_null());
-    assert!(matches!(status(&s), solidcraft_doc::FaceAttachmentStatus::Healthy { .. }));
+    assert!(matches!(status(&s), gensolid_doc::FaceAttachmentStatus::Healthy { .. }));
     // The flange is back, and a sketch attached to it again is healthy.
     run(&mut s, "timeline.suppress", json!({"feature": "EdgeFlange1", "suppressed": false}));
     let again = run(&mut s, "sketch.redefine", json!({"sketch": "Holes", "plane": {"face": [50, 2.5, 12]}}));
     assert_eq!(again["attachment"], "exact_face");
     assert!(run(&mut s, "timeline.inspect", json!({"feature": "Holes"}))["error"].is_null());
-    assert!(matches!(status(&s), solidcraft_doc::FaceAttachmentStatus::Healthy { .. }));
+    assert!(matches!(status(&s), gensolid_doc::FaceAttachmentStatus::Healthy { .. }));
 }
 
 /// The last design format without `sheet-face-names`, which 0.45.0-rc.4 folded into format 62
@@ -2661,7 +2661,7 @@ fn sketches_saved_on_a_base_flanges_faces_by_the_sheets_names_open_on_those_face
     cut_through(&mut s, "Bottom");
     let want = 15000.0 - 2.0 * PI * 4.0 * 2.5;
     assert!((volume(&mut s) - want).abs() < 0.1, "{}", volume(&mut s));
-    let b = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::SheetBase { .. })).map_or(0, |f| f.id);
+    let b = s.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::SheetBase { .. })).map_or(0, |f| f.id);
     // As a design from before saved them: by the sheet's names for the faces, with no anchor, at
     // the last format without sheet-face-names.
     let mut older: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
@@ -2671,11 +2671,11 @@ fn sketches_saved_on_a_base_flanges_faces_by_the_sheets_names_open_on_those_face
         plane.remove("anchor");
         plane.insert("name".into(), json!(format!("sheet:Body1:base:{side}")));
     }
-    older["format"] = json!(solidcraft_doc::format::format_string(BEFORE_SHEET_FACE_NAMES));
+    older["format"] = json!(gensolid_doc::format::format_string(BEFORE_SHEET_FACE_NAMES));
     older.as_object_mut().unwrap().remove("format_pending");
-    let doc = solidcraft_doc::Document::from_json(&older.to_string()).unwrap();
+    let doc = gensolid_doc::Document::from_json(&older.to_string()).unwrap();
     for (sketch, side) in [("Top", "top"), ("Bottom", "bottom")] {
-        let Some(solidcraft_doc::FeatureKind::Sketch { plane: solidcraft_doc::PlaneRef::Face { name, anchor: None, .. }, .. }) =
+        let Some(gensolid_doc::FeatureKind::Sketch { plane: gensolid_doc::PlaneRef::Face { name, anchor: None, .. }, .. }) =
             doc.find_feature(sketch).map(|f| &f.kind)
         else {
             panic!("{sketch}: {:?}", doc.find_feature(sketch));
@@ -2699,12 +2699,12 @@ fn renaming_a_sheet_body_keeps_its_sketches_on_their_faces() {
     circle_sketch(&mut s, "Holes", json!({"face": [50, 2.5, 12]}), [30.0, -8.0], 3.6);
     run(&mut s, "sketch.create", json!({"plane": {"face": [10, 30, 2.5]}, "offset": "5 mm", "name": "Above"}));
     run(&mut s, "sketch.finish", json!({}));
-    let base = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::SheetBase { .. })).map_or(0, |f| f.id);
+    let base = s.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::SheetBase { .. })).map_or(0, |f| f.id);
     run(&mut s, "body.rename", json!({"body": "Body1", "name": "Bracket"}));
     for (sketch, face) in [("Holes", ":side:l1".to_string()), ("Above", format!("F{base}:top"))] {
         let feature = s.doc.find_feature(sketch).cloned().unwrap();
-        let solidcraft_doc::FeatureKind::Sketch { plane, .. } = &feature.kind else { panic!("{:?}", feature.kind) };
-        let anchor = solidcraft_doc::face_anchor::plane_face_anchor(plane);
+        let gensolid_doc::FeatureKind::Sketch { plane, .. } = &feature.kind else { panic!("{:?}", feature.kind) };
+        let anchor = gensolid_doc::face_anchor::plane_face_anchor(plane);
         assert!(anchor.is_some_and(|a| a.target.body == "Bracket" && a.target.name.ends_with(&face)), "{sketch}: {:?}", feature.kind);
         assert!(run(&mut s, "timeline.inspect", json!({"feature": sketch}))["error"].is_null(), "{sketch}");
     }
@@ -2818,13 +2818,13 @@ fn the_bend_table_and_the_dxf_follow_what_flat_cuts_leave_of_a_bend() {
     // BEND_UP layer holds nothing else.
     let bend_lines = |s: &mut Session| -> Vec<(f64, f64)> {
         let text = run(s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
-        let file = solidcraft_io::read_dxf_file(&text).unwrap();
+        let file = gensolid_io::read_dxf_file(&text).unwrap();
         let on_layer = file.entities().iter().filter(|entity| file.layer(entity.layer()).unwrap().name() == "BEND_UP").count();
-        let mut found: Vec<(f64, f64)> = solidcraft_io::read_dxf(&text)
+        let mut found: Vec<(f64, f64)> = gensolid_io::read_dxf(&text)
             .unwrap()
             .iter()
             .filter_map(|g| match g {
-                solidcraft_io::Geom2::Line(a, b) if (a.y + FRAC_PI_2).abs() < 1e-6 && (b.y + FRAC_PI_2).abs() < 1e-6 => {
+                gensolid_io::Geom2::Line(a, b) if (a.y + FRAC_PI_2).abs() < 1e-6 && (b.y + FRAC_PI_2).abs() < 1e-6 => {
                     Some((a.x.min(b.x), a.x.max(b.x)))
                 }
                 _ => None,
@@ -3056,7 +3056,7 @@ fn a_flange_on_a_holes_edge_is_a_tongue_laid_out_in_the_hole() {
         assert_eq!(contains(&s, p), inside, "{p:?}");
     }
     assert!(one_valid_shell(&s));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(no_errors_or_warnings(&reopened), "{:?}", reopened.model.results);
     assert!((volume(&mut reopened) - 2.0 * area).abs() < 1e-6);
     assert_eq!(flat(&mut reopened), f);
@@ -3418,7 +3418,7 @@ fn flanges_on_two_stretches_of_a_holes_split_edge_must_not_overlap_when_laid_fla
     // The shorter tongue's tip (its top, y 28 … 30 at z 20): on whichever stretch it stands.
     let x = if contains(&s, [90.0, 29.0, 25.0]) { 110.0 } else { 90.0 };
     let tip = |extension: &str| json!({"edges": [[x, 30, 20]], "height": 10, "angle": 90, "start_extension": extension, "end_extension": extension});
-    let mut fits = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut fits = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     run(&mut fits, "sheet.flange", tip("0 mm"));
     assert!(no_errors_or_warnings(&fits) && one_valid_shell(&fits), "{:?}", fits.model.results);
     let before = s.doc.to_json();
@@ -3478,7 +3478,7 @@ fn a_tongue_follows_its_hole_and_takes_the_straight_edge_between_rounded_corners
     assert_eq!(span(&mut s), (52.0, 88.0));
     let area = 20_000.0 - 2_400.0 - 2.0 * 8.0 - 3.0 * 36.0 + 36.0 * (PI + 17.0);
     assert!((volume(&mut s) - 2.0 * area).abs() < 1e-6, "{}", volume(&mut s));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(no_errors_or_warnings(&reopened), "{:?}", reopened.model.results);
     assert_eq!(span(&mut reopened), (52.0, 88.0));
     for command in ["sheet.unfold", "sheet.refold"] {
@@ -3509,7 +3509,7 @@ fn a_tongue_follows_its_hole_and_takes_the_straight_edge_between_rounded_corners
     run(&mut s, "sketch.finish", json!({}));
     run(&mut s, "solid.extrude", json!({"sketch": "Cut", "through_all": true, "direction": "symmetric", "operation": "cut"}));
     for position in ["inside", "outside", "tangent"] {
-        let mut t = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut t = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         run(&mut t, "sheet.flange", json!({"edges": [[100, 30, 2]], "height": 20, "angle": 90, "position": position}));
         assert!(no_errors_or_warnings(&t) && one_valid_shell(&t), "{position}: {:?}", t.model.results);
         assert_eq!(span(&mut t), (87.0, 113.0), "{position}");
@@ -3766,10 +3766,10 @@ fn a_flange_bent_inside_keeps_the_base_sketchs_arcs_in_the_flat_pattern_and_the_
         run(&mut s, "sheet.flange", json!({"edges": [[100, 0, 2]], "height": 40, "angle": 90, "position": position}));
         assert!(no_errors_or_warnings(&s), "{position}: {:?}", s.model.results);
         let text = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
-        let shapes = solidcraft_io::read_dxf(&text).unwrap();
-        let lines = shapes.iter().filter(|g| matches!(g, solidcraft_io::Geom2::Line(..))).count();
+        let shapes = gensolid_io::read_dxf(&text).unwrap();
+        let lines = shapes.iter().filter(|g| matches!(g, gensolid_io::Geom2::Line(..))).count();
         let radii: Vec<f64> =
-            shapes.iter().filter_map(|g| if let solidcraft_io::Geom2::Arc { c, a, .. } = g { Some(c.dist(*a)) } else { None }).collect();
+            shapes.iter().filter_map(|g| if let gensolid_io::Geom2::Arc { c, a, .. } = g { Some(c.dist(*a)) } else { None }).collect();
         // Six lines of outline (the plate's top, left and right; the flange's two sides and its
         // end) and the bend's centre line; the four corners.
         assert_eq!((lines, radii.len(), shapes.len()), (7, 4, 11), "{position}");
@@ -3852,7 +3852,7 @@ fn shop_bend(deg: f64, display: Option<&str>) -> Session {
 /// The DXF bend notes of the last sheet body.
 fn bend_notes(s: &mut Session) -> Vec<String> {
     let dxf = run(s, "sheet.export_dxf", json!({"bend_notes": true}))["dxf"].as_str().unwrap_or_default().to_string();
-    let file = solidcraft_io::read_dxf_file(&dxf).unwrap();
+    let file = gensolid_io::read_dxf_file(&dxf).unwrap();
     file.entities()
         .iter()
         .filter(|entity| matches!(entity.geometry(), DxfShape::Text { .. }) && file.layer(entity.layer()).unwrap().name() == "BEND_NOTES")
@@ -3870,7 +3870,7 @@ fn a_bend_folds_its_note_onto_the_middle_of_the_bend() {
     let bends = s.model.state().surface_sheets[0].folded_bends().expect("the sheet folds");
     assert_eq!(bends.len(), 1, "{bends:?}");
     let b = &bends[0];
-    assert_eq!(b.info.note(solidcraft_doc::sheet::AngleDisplay::Bend, 1.0, 3), "B1 UP 90° R1");
+    assert_eq!(b.info.note(gensolid_doc::sheet::AngleDisplay::Bend, 1.0, 3), "B1 UP 90° R1");
     let (on, way) = b.axis;
     let from_axis = (b.at - on).cross(way).len();
     assert!((from_axis - 1.0).abs() < 1e-6 || (from_axis - 3.0).abs() < 1e-6, "{from_axis} from the axis: {b:?}");
@@ -3988,13 +3988,13 @@ fn the_angle_display_is_a_rule_setting_checked_saved_and_undone() {
     // Saved with the design and read back; a design saved without it reads bend angles.
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     assert_eq!(saved["sheet"]["rules"][0]["angle_display"], "included");
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).unwrap());
     assert_eq!(display(&mut reopened).0, "included");
     assert_eq!(bend_notes(&mut reopened), ["B1 UP 122%%d R1"]);
     if let Some(rule) = saved["sheet"]["rules"][0].as_object_mut() {
         rule.remove("angle_display");
     }
-    let mut older = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut older = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).unwrap());
     assert_eq!(display(&mut older), (json!("bend"), json!("bend")));
     assert_eq!(bend_notes(&mut older), ["B1 UP 58%%d R1"]);
     // Undone like the rule's other changes.
@@ -4081,13 +4081,13 @@ fn the_unfold_method_is_a_rule_setting_checked_saved_and_undone() {
     // Saved with the design and read back; a design saved without it unfolds from its K-factor.
     let mut saved: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
     assert_eq!((&saved["sheet"]["rules"][0]["unfold_method"], &saved["sheet"]["rules"][0]["unfold_value"]), (&json!("deduction"), &json!("3.2 mm")));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).unwrap());
     assert!((allowance_and_flat_size(&mut reopened).0 - 2.8).abs() < 1e-9);
     if let Some(rule) = saved["sheet"]["rules"][0].as_object_mut() {
         rule.remove("unfold_method");
         rule.remove("unfold_value");
     }
-    let mut older = Session::new(solidcraft_doc::Document::from_json(&saved.to_string()).unwrap());
+    let mut older = Session::new(gensolid_doc::Document::from_json(&saved.to_string()).unwrap());
     assert_eq!(listed(&mut older), (json!("k_factor"), json!(""), 0.5));
     // Back to the K-factor: the rule keeps no 90° value, and saves as it did before the setting.
     run(&mut s, "sheet.manage_rules", json!({"name": "Shop", "unfold_method": "k_factor"}));
@@ -4136,9 +4136,9 @@ fn flat_dxf_preserves_exact_cutout_entities() {
         with_hole(&s, Loop2 { segs: vec![Seg2::Arc { center: Vec2::new(40.0, -30.0), radius: 5.0, start: PI, sweep: 2.0 * PI }] }.ccw().reversed());
     assert_eq!(dxf.matches("0\nCIRCLE\n").count(), 1, "{dxf}");
     assert!(!dxf.contains("0\nARC\n"), "a full circle must not become a zero-length ARC");
-    let read = solidcraft_io::read_dxf(&dxf).unwrap();
+    let read = gensolid_io::read_dxf(&dxf).unwrap();
     assert_eq!(read.len(), 5);
-    assert!(read.iter().any(|g| matches!(g, solidcraft_io::Geom2::Circle(c, r) if c.dist(Vec2::new(40.0, 30.0)) < 1e-9 && (*r - 5.0).abs() < 1e-9)));
+    assert!(read.iter().any(|g| matches!(g, gensolid_io::Geom2::Circle(c, r) if c.dist(Vec2::new(40.0, 30.0)) < 1e-9 && (*r - 5.0).abs() < 1e-9)));
     let d = Loop2 {
         segs: vec![
             Seg2::Line { a: Vec2::new(10.0, -10.0), b: Vec2::new(30.0, -10.0) },
@@ -4154,11 +4154,11 @@ fn flat_dxf_preserves_exact_cutout_entities() {
     let half =
         |shape: &DxfShape| matches!(shape, DxfShape::Arc { c, r, a0, a1 } if *c == Vec2::new(20.0, 10.0) && *r == 10.0 && (*a0, *a1) == (0.0, 180.0));
     assert_eq!(dxf_count(&dxf, half), 1, "the half circle from 0° to 180°: {dxf}");
-    let read = solidcraft_io::read_dxf(&dxf).unwrap();
+    let read = gensolid_io::read_dxf(&dxf).unwrap();
     assert_eq!(read.len(), 6);
     let at = |p: Vec2, x: f64, y: f64| p.dist(Vec2::new(x, y)) < 1e-9;
     let arc = |c: Vec2, a: Vec2, b: Vec2| at(c, 20.0, 10.0) && at(a, 30.0, 10.0) && at(b, 10.0, 10.0);
-    assert!(read.iter().any(|g| matches!(g, solidcraft_io::Geom2::Arc { c, a, b } if arc(*c, *a, *b))), "{read:?}");
+    assert!(read.iter().any(|g| matches!(g, gensolid_io::Geom2::Arc { c, a, b } if arc(*c, *a, *b))), "{read:?}");
 }
 
 #[test]
@@ -4188,7 +4188,7 @@ fn base_flange_default_profiles_keep_holes_and_explicit_picks() {
             assert!(s.model.state().bodies.is_empty());
             run(&mut s, "edit.redo", json!({}));
             assert!((volume(&mut s) - expected).abs() < 1e-6);
-            let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+            let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
             assert!((volume(&mut reopened) - expected).abs() < 1e-6);
         }
     }
@@ -4226,7 +4226,7 @@ fn inherited_base_profile_holes_survive_every_sheet_state() {
         let f = flat(&mut s);
         assert_eq!(f["cutouts"].as_array().map(Vec::len), Some(1));
         let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
-        assert_eq!(solidcraft_io::read_dxf(&dxf).unwrap().len(), 8);
+        assert_eq!(gensolid_io::read_dxf(&dxf).unwrap().len(), 8);
         let mut reopened = Session::default();
         run(&mut reopened, "sketch.insert_dxf", json!({"text": dxf, "name": "Blank"}));
         run(&mut reopened, "sketch.finish", json!({}));
@@ -4254,7 +4254,7 @@ fn edge_notch_uses_the_same_material_boundary_in_solid_flat_and_dxf() {
     assert_eq!(f["outline"][0].as_array().map(Vec::len), Some(8));
     assert_eq!(f["cutouts"].as_array().map(Vec::len), Some(0));
     let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
-    assert_eq!(solidcraft_io::read_dxf(&dxf).unwrap().len(), 8);
+    assert_eq!(gensolid_io::read_dxf(&dxf).unwrap().len(), 8);
     let mut reopened = Session::default();
     run(&mut reopened, "sketch.insert_dxf", json!({"text": dxf, "name": "Blank"}));
     run(&mut reopened, "sketch.finish", json!({}));
@@ -4538,8 +4538,8 @@ fn a_round_flange_stays_a_circle_and_keeps_a_cut_near_its_rim_through_unfold_ref
             assert!((regions[0].holes[0].signed_area().abs() - 1.0).abs() < 1e-12);
             assert_eq!(s.model.state().bodies.len(), 1);
             let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
-            let drawn = solidcraft_io::read_dxf(&dxf).unwrap();
-            assert!(drawn.iter().any(|g| matches!(g, solidcraft_io::Geom2::Circle(_, r) if (*r - 10.0).abs() < 1e-12)), "{drawn:?}");
+            let drawn = gensolid_io::read_dxf(&dxf).unwrap();
+            assert!(drawn.iter().any(|g| matches!(g, gensolid_io::Geom2::Circle(_, r) if (*r - 10.0).abs() < 1e-12)), "{drawn:?}");
             assert_eq!(drawn.len(), 5, "the circle and the square's four sides: {drawn:?}");
             if stage == "sheet.unfold" && initially_flat {
                 run(&mut s, "sheet.refold", json!({}));
@@ -4582,8 +4582,8 @@ fn unrelated_box_cut_preserves_logical_ring_sheet_compound() {
         assert_eq!(s.model.state().bodies.len(), 2);
         let state = s.model.state();
         let body = &state.bodies.iter().find(|b| b.name == sheet_name).unwrap().body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
 }
 
@@ -4618,9 +4618,9 @@ fn specialized_sheet_cuts_respect_component_and_explicit_participants() {
 fn ring_cut_preserves_retained_island_through_unfold_and_refold() {
     fn material_probes(s: &Session) {
         let body = &s.model.state().bodies[0].body;
-        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(cad_values::Vec3::new(65.0, 30.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(50.0, 30.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(57.0, 30.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(cad_values::Vec3::new(65.0, 30.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Inside);
     }
     let mut s = Session::default();
     base(&mut s, 100.0, 60.0);
@@ -4662,33 +4662,33 @@ fn retained_depth_check(s: &mut Session, want: f64, z0: f64, z1: f64) {
     assert_eq!(state.surface_sheets.len(), 1);
     assert_eq!(state.surface_sheets[0].thickness, 2.5, "rule stock gauge is preserved");
     assert!(
-        state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, (z0 + z1) * 0.5)).unwrap() == solidcraft_kernel::PointClass::Inside)
+        state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, (z0 + z1) * 0.5)).unwrap() == gensolid_kernel::PointClass::Inside)
     );
-    assert!(!state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, z0 - 0.1)).unwrap() == solidcraft_kernel::PointClass::Inside));
-    assert!(!state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, z1 + 0.1)).unwrap() == solidcraft_kernel::PointClass::Inside));
+    assert!(!state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, z0 - 0.1)).unwrap() == gensolid_kernel::PointClass::Inside));
+    assert!(!state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(25.0, 25.0, z1 + 0.1)).unwrap() == gensolid_kernel::PointClass::Inside));
     assert!(
-        !state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(10.0, 25.0, (z0 + z1) * 0.5)).unwrap() == solidcraft_kernel::PointClass::Inside)
+        !state.bodies.iter().any(|b| b.body.classify_point(Vec3::new(10.0, 25.0, (z0 + z1) * 0.5)).unwrap() == gensolid_kernel::PointClass::Inside)
     );
     let bounds = state.bodies[0].mesh().bounds();
     assert!((bounds.min.z - z0).abs() < 1e-8 && (bounds.max.z - z1).abs() < 1e-8, "{bounds:?}");
 }
 
 fn depth_step_reopen(s: &mut Session, suffix: &str, want: f64, inside: cad_values::Vec3, outside: cad_values::Vec3) {
-    let path = std::env::temp_dir().join(format!("solidcraft-depth-intersect-{suffix}-{}.step", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gensolid-depth-intersect-{suffix}-{}.step", std::process::id()));
     run(s, "file.export", json!({"path":path.to_string_lossy()}));
     let mut imported = Session::default();
     run(&mut imported, "doc.open", json!({"path":path.to_string_lossy()}));
     assert!((volume(&mut imported) - want).abs() < 1e-6);
-    assert!(imported.model.state().bodies.iter().any(|b| b.body.classify_point(inside).unwrap() == solidcraft_kernel::PointClass::Inside));
-    assert!(!imported.model.state().bodies.iter().any(|b| b.body.classify_point(outside).unwrap() == solidcraft_kernel::PointClass::Inside));
+    assert!(imported.model.state().bodies.iter().any(|b| b.body.classify_point(inside).unwrap() == gensolid_kernel::PointClass::Inside));
+    assert!(!imported.model.state().bodies.iter().any(|b| b.body.classify_point(outside).unwrap() == gensolid_kernel::PointClass::Inside));
     std::fs::remove_file(path).unwrap();
 }
 
 /// Reimport the actual material layers at a separately known depth. Selection
 /// uses owned geometry and layer handles from the shared layered reader.
 fn dxf_outline_only(text: &str) -> String {
-    let source = solidcraft_io::read_dxf_file(text).unwrap();
-    let mut selected = solidcraft_io::DxfFile::new().unwrap();
+    let source = gensolid_io::read_dxf_file(text).unwrap();
+    let mut selected = gensolid_io::DxfFile::new().unwrap();
     let mut layers = std::collections::BTreeMap::new();
     for entity in source.entities() {
         let layer = source.layer(entity.layer()).unwrap();
@@ -4702,7 +4702,7 @@ fn dxf_outline_only(text: &str) -> String {
             .or_insert_with(|| selected.declare_layer(layer.name(), layer.color(), layer.linetype(), layer.weight()).unwrap());
         selected.push(handle, entity.geometry().clone(), entity.weight()).unwrap();
     }
-    solidcraft_io::write_dxf_file(&selected).unwrap()
+    gensolid_io::write_dxf_file(&selected).unwrap()
 }
 
 #[test]
@@ -4733,7 +4733,7 @@ fn partial_depth_intersect_retains_bottom_top_and_middle_material_through_histor
             assert!(dxf_has_layer(&dxf, &format!("POCKET_{}_Z{a:.6}_TO_{b:.6}_MM", side.to_uppercase())));
         }
         let outline = dxf_outline_only(&dxf);
-        assert_eq!(solidcraft_io::read_dxf(&outline).unwrap().len(), 4);
+        assert_eq!(gensolid_io::read_dxf(&outline).unwrap().len(), 4);
         let mut outline_import = Session::default();
         run(&mut outline_import, "sketch.insert_dxf", json!({"text":outline,"name":"Outline"}));
         run(&mut outline_import, "sketch.finish", json!({}));
@@ -4747,7 +4747,7 @@ fn partial_depth_intersect_retains_bottom_top_and_middle_material_through_histor
             retained_depth_check(&mut s, 100.0, z0, z1);
             assert_eq!(flat(&mut s)["pockets"], exported["pockets"]);
         }
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         retained_depth_check(&mut reopened, 100.0, z0, z1);
         depth_step_reopen(&mut s, &format!("offset{offset}"), 100.0, Vec3::new(25.0, 25.0, (z0 + z1) * 0.5), Vec3::new(25.0, 25.0, z1 + 0.1));
     }
@@ -4769,10 +4769,10 @@ fn partial_depth_intersect_preserves_prior_pockets_and_actual_interval_intersect
         assert!((volume(&mut s) - 75.0).abs() < 1e-6);
         let state = s.model.state();
         let body = &state.bodies[0].body;
-        assert_eq!(body.classify_point(Vec3::new(22.0, 25.0, 0.75)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(22.0, 25.0, 1.25)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(27.0, 25.0, 0.75)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(27.0, 25.0, 0.25)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(22.0, 25.0, 0.75)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(22.0, 25.0, 1.25)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(27.0, 25.0, 0.75)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(27.0, 25.0, 0.25)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
     let records = s.model.state().surface_sheets[0].pockets.clone();
     run(&mut s, "solid.extrude", json!({"sketch":"RetainDepth","distance":1.5,"start_offset":0.25,"operation":"intersect"}));
@@ -4782,7 +4782,7 @@ fn partial_depth_intersect_preserves_prior_pockets_and_actual_interval_intersect
     assert!((volume(&mut s) - 25.0).abs() < 1e-6);
     run(&mut s, "sheet.unfold", json!({}));
     assert!((volume(&mut s) - 25.0).abs() < 1e-6);
-    let mut cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!((volume(&mut cold) - 25.0).abs() < 1e-6);
     depth_step_reopen(&mut s, "prior", 25.0, Vec3::new(22.0, 25.0, 1.125), Vec3::new(22.0, 25.0, 0.75));
 }
@@ -4804,9 +4804,9 @@ fn partial_depth_intersect_keeps_disconnected_tool_islands_and_annular_curves() 
         assert!((volume(&mut s) - 200.0).abs() < 1e-6);
         assert_eq!(s.model.state().surface_sheets[0].shown().regions.len(), 2);
         for x in [25.0, 65.0] {
-            assert_eq!(s.model.state().bodies[0].body.classify_point(Vec3::new(x, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
+            assert_eq!(s.model.state().bodies[0].body.classify_point(Vec3::new(x, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Inside);
         }
-        assert_eq!(s.model.state().bodies[0].body.classify_point(Vec3::new(45.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(s.model.state().bodies[0].body.classify_point(Vec3::new(45.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
     depth_step_reopen(&mut s, "islands", 200.0, Vec3::new(65.0, 25.0, 0.5), Vec3::new(45.0, 25.0, 0.5));
     let mut ring = Session::default();
@@ -4825,13 +4825,13 @@ fn partial_depth_intersect_keeps_disconnected_tool_islands_and_annular_curves() 
         let area: f64 = state.surface_sheets[0].shown().regions.iter().map(|r| r.area()).sum();
         assert!((area - 75.0 * PI).abs() < 1e-8);
         assert!((volume(&mut ring) - 75.0 * PI).abs() < 0.1);
-        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(57.0, 30.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(50.0, 30.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(57.0, 30.0, 1.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(57.0, 30.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(50.0, 30.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(state.bodies[0].body.classify_point(Vec3::new(57.0, 30.0, 1.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
     let dxf = run(&mut ring, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap().to_string();
     assert!(dxf_has_layer(&dxf, "POCKET_TOP_Z1.000000_TO_2.500000_MM"));
-    assert_eq!(solidcraft_io::read_dxf(&dxf_outline_only(&dxf)).unwrap().len(), 2);
+    assert_eq!(gensolid_io::read_dxf(&dxf_outline_only(&dxf)).unwrap().len(), 2);
 }
 
 #[test]
@@ -4886,24 +4886,24 @@ fn partial_depth_intersect_flipped_tool_and_transferred_sheet_keep_depth_side_an
         assert!(state.body(&name).unwrap().transferred);
         let world = s.world_state().unwrap();
         let body = &world.body(&name).unwrap().body;
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.25)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.25)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.0)).unwrap(), gensolid_kernel::PointClass::Outside);
         let bounds = world.body(&name).unwrap().mesh().bounds();
         assert!(before.min.dist(bounds.min) < 1e-8 && before.max.dist(bounds.max) < 1e-8);
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
+        assert!((gensolid_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
     }
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let reopened_world = reopened.world_state().unwrap();
     let body = &reopened_world.body(&name).unwrap().body;
-    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert!((solidcraft_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
+    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+    assert!((gensolid_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
     run(&mut reopened, "timeline.edit", json!({"feature":"RetainSlab","set":{"extent":{"distance":"1.5"}}}));
     let world = reopened.world_state().unwrap();
     let body = &world.body(&name).unwrap().body;
-    assert!((solidcraft_kernel::measure(body).unwrap().volume - 150.0).abs() < 1e-6);
-    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.75)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.25)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert!((gensolid_kernel::measure(body).unwrap().volume - 150.0).abs() < 1e-6);
+    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.75)).unwrap(), gensolid_kernel::PointClass::Inside);
+    assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.25)).unwrap(), gensolid_kernel::PointClass::Outside);
 }
 
 #[test]
@@ -4925,7 +4925,7 @@ fn partial_depth_intersect_full_gauge_in_rotated_frames_does_not_invent_pockets(
         run(&mut s, "sketch.create", json!({"name":"WorldTool","plane":{"origin":[0,0,0],"x_dir":[1,0,0],"y_dir":[0,1,0]}}));
         run(&mut s, "sketch.rectangle.two_point", json!({"p0":[20,20],"p1":[30,30]}));
         run(&mut s, "sketch.finish", json!({}));
-        let mut tool_session = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut tool_session = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         // The witness is built in the sketch's own component, so its caps lie in the sketch's frame.
         run(&mut tool_session, "component.activate", json!({"component":owner}));
         run(&mut tool_session, "solid.extrude", json!({"sketch":"WorldTool","distance":2.5,"body_name":"CapWitness"}));
@@ -4936,7 +4936,7 @@ fn partial_depth_intersect_full_gauge_in_rotated_frames_does_not_invent_pockets(
         assert_eq!(sources.len(), witness.face_count());
         let mut cap_count = 0;
         for (index, source) in sources.iter().enumerate() {
-            if let Some(solidcraft_kernel::FaceSource::CertifiedExtrudeCap { high, plane, .. }) = source {
+            if let Some(gensolid_kernel::FaceSource::CertifiedExtrudeCap { high, plane, .. }) = source {
                 cap_count += 1;
                 let current = witness.planar_face(index).unwrap();
                 assert!(current.normal().cross(tool_plane.normal()).len() < 1e-10);
@@ -4953,12 +4953,12 @@ fn partial_depth_intersect_full_gauge_in_rotated_frames_does_not_invent_pockets(
             assert!(s.model.state().surface_sheets[0].pockets.is_empty(), "full gauge must not acquire roundoff-depth pockets");
             let world = s.world_state().unwrap();
             let body = &world.body(&name).unwrap().body;
-            assert!((solidcraft_kernel::measure(body).unwrap().volume - 250.0).abs() < 1e-5);
-            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), solidcraft_kernel::PointClass::Inside);
-            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.4)).unwrap(), solidcraft_kernel::PointClass::Inside);
-            assert_eq!(body.classify_point(Vec3::new(10.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+            assert!((gensolid_kernel::measure(body).unwrap().volume - 250.0).abs() < 1e-5);
+            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), gensolid_kernel::PointClass::Inside);
+            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.4)).unwrap(), gensolid_kernel::PointClass::Inside);
+            assert_eq!(body.classify_point(Vec3::new(10.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Outside);
         }
-        let mut cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!(cold.model.state().surface_sheets[0].pockets.is_empty());
         assert!(flat(&mut cold)["pockets"].as_array().unwrap().is_empty());
         run(&mut s, "timeline.edit", json!({"feature":"PostTransferRetain","set":{"extent":{"distance":"1","start_offset":"0.5"}}}));
@@ -4969,18 +4969,18 @@ fn partial_depth_intersect_full_gauge_in_rotated_frames_does_not_invent_pockets(
             assert_eq!(s.model.state().surface_sheets[0].pockets.len(), 2);
             let world = s.world_state().unwrap();
             let body = &world.body(&name).unwrap().body;
-            let measured = solidcraft_kernel::measure(body).unwrap().volume;
+            let measured = gensolid_kernel::measure(body).unwrap().volume;
             assert!((measured - 100.0).abs() < 1e-5, "retained volume {measured}");
-            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), solidcraft_kernel::PointClass::Outside);
-            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.4)).unwrap(), solidcraft_kernel::PointClass::Outside);
+            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), gensolid_kernel::PointClass::Outside);
+            assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.4)).unwrap(), gensolid_kernel::PointClass::Outside);
         }
-        let cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         let world = cold.world_state().unwrap();
         let body = &world.body(&name).unwrap().body;
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-5);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert!((gensolid_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-5);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
 }
 
@@ -4999,15 +4999,15 @@ fn partial_depth_intersect_planar_to_object_retains_current_target_depth() {
         }
         let state = s.model.state();
         let body = &state.body(&name).unwrap().body;
-        assert!((solidcraft_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.0)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert!((gensolid_kernel::measure(body).unwrap().volume - 100.0).abs() < 1e-6);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 1.0)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.1)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 2.0)).unwrap(), gensolid_kernel::PointClass::Outside);
         assert_eq!(state.surface_sheets[0].pockets.len(), 2);
-        assert!((solidcraft_kernel::measure(&state.body("Roof").unwrap().body).unwrap().volume - 100.0).abs() < 1e-6);
+        assert!((gensolid_kernel::measure(&state.body("Roof").unwrap().body).unwrap().volume - 100.0).abs() < 1e-6);
     }
-    let cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
-    assert!((solidcraft_kernel::measure(&cold.model.state().body(&name).unwrap().body).unwrap().volume - 100.0).abs() < 1e-6);
+    let cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    assert!((gensolid_kernel::measure(&cold.model.state().body(&name).unwrap().body).unwrap().volume - 100.0).abs() < 1e-6);
 }
 
 #[test]
@@ -5027,7 +5027,7 @@ fn partial_depth_intersect_curved_to_object_refuses_unrepresentable_depth_atomic
             run(&mut s, command, json!({"body":name}));
         }
         let state = s.model.state();
-        assert!((solidcraft_kernel::measure(&state.body(&name).unwrap().body).unwrap().volume - 15000.0).abs() < 1e-6);
+        assert!((gensolid_kernel::measure(&state.body(&name).unwrap().body).unwrap().volume - 15000.0).abs() < 1e-6);
         assert!(state.surface_sheets[0].pockets.is_empty());
     }
 }
@@ -5042,13 +5042,13 @@ fn partial_depth_intersect_curved_to_object_preserves_current_trimmed_cap_footpr
     run(&mut s, "solid.box", json!({"corner":[19,19,1],"length":12,"width":12,"height":1,"body_name":"StopPlate"}));
     run(&mut s, "solid.combine", json!({"target":"CurvedRoof","tools":["StopPlate"],"operation":"join"}));
     rectangle_tool(&mut s, "Tool", [20.0, 20.0], [30.0, 30.0]);
-    let mut tool_session = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut tool_session = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     run(&mut tool_session, "solid.extrude", json!({"sketch":"Tool","to":[27,25,10],"body_name":"TrimWitness"}));
     let ts = tool_session.model.state();
     let witness = &ts.body("TrimWitness").unwrap().body;
-    assert!((solidcraft_kernel::measure(witness).unwrap().volume - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 0.01);
-    assert_eq!(witness.classify_point(Vec3::new(21.0, 21.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-    assert_eq!(witness.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert!((gensolid_kernel::measure(witness).unwrap().volume - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 0.01);
+    assert_eq!(witness.classify_point(Vec3::new(21.0, 21.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+    assert_eq!(witness.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     run(&mut s, "solid.extrude", json!({"sketch":"Tool","to":[27,25,10],"operation":"intersect","participants":[name]}));
     for command in [None, Some("sheet.unfold"), Some("sheet.refold")] {
         if let Some(command) = command {
@@ -5056,23 +5056,23 @@ fn partial_depth_intersect_curved_to_object_preserves_current_trimmed_cap_footpr
         }
         let state = s.model.state();
         let body = &state.body(&name).unwrap().body;
-        let measured = solidcraft_kernel::measure(body).unwrap().volume;
+        let measured = gensolid_kernel::measure(body).unwrap().volume;
         assert!((measured - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 0.01);
         let area: f64 = state.surface_sheets[0].shown().regions.iter().map(|r| r.area()).sum();
         assert!((area - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 1e-8);
-        assert_eq!(body.classify_point(Vec3::new(21.0, 21.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Inside);
-        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
-        assert_eq!(body.classify_point(Vec3::new(21.0, 21.0, 1.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(21.0, 21.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Inside);
+        assert_eq!(body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
+        assert_eq!(body.classify_point(Vec3::new(21.0, 21.0, 1.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     }
-    let cold = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let cold = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(
         cold.model.state().body(&name).unwrap().body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(),
-        solidcraft_kernel::PointClass::Outside
+        gensolid_kernel::PointClass::Outside
     );
     let dxf = run(&mut s, "sheet.export_dxf", json!({"body":name}))["dxf"].as_str().unwrap().to_string();
     assert!(dxf_has_layer(&dxf, "POCKET_TOP_Z1.000000_TO_2.500000_MM"));
     let outline = dxf_outline_only(&dxf);
-    assert_eq!(solidcraft_io::read_dxf(&outline).unwrap().len(), 5);
+    assert_eq!(gensolid_io::read_dxf(&outline).unwrap().len(), 5);
     let mut outline_import = Session::default();
     run(&mut outline_import, "sketch.insert_dxf", json!({"text":outline,"name":"Outline"}));
     run(&mut outline_import, "sketch.finish", json!({}));
@@ -5080,14 +5080,14 @@ fn partial_depth_intersect_curved_to_object_preserves_current_trimmed_cap_footpr
     assert!((volume(&mut outline_import) - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 0.01);
     assert_eq!(
         outline_import.model.state().bodies[0].body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(),
-        solidcraft_kernel::PointClass::Outside
+        gensolid_kernel::PointClass::Outside
     );
-    let path = std::env::temp_dir().join(format!("solidcraft-current-trim-cap-{}.step", std::process::id()));
+    let path = std::env::temp_dir().join(format!("gensolid-current-trim-cap-{}.step", std::process::id()));
     run(&mut s, "file.export", json!({"path":path.to_string_lossy(),"bodies":[name]}));
     let mut imported = Session::default();
     run(&mut imported, "doc.open", json!({"path":path.to_string_lossy()}));
     assert!((volume(&mut imported) - (100.0 - 4.0 * std::f64::consts::PI)).abs() < 0.01);
-    assert_eq!(imported.model.state().bodies[0].body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), solidcraft_kernel::PointClass::Outside);
+    assert_eq!(imported.model.state().bodies[0].body.classify_point(Vec3::new(25.0, 25.0, 0.5)).unwrap(), gensolid_kernel::PointClass::Outside);
     std::fs::remove_file(path).unwrap();
 }
 
@@ -5117,7 +5117,7 @@ fn partial_depth_intersect_sub_extrusion_resolution_layers_refuse_atomically() {
         assert!(error.contains("resolution") || error.contains("distance is zero") || error.contains("sheet machining"), "{error}");
         assert_eq!(s.doc.to_json(), before);
         assert!(s.model.state().surface_sheets[0].pockets.is_empty());
-        assert!((solidcraft_kernel::measure(&s.world_state().unwrap().body(&name).unwrap().body).unwrap().volume - 15000.0).abs() < 1e-5);
+        assert!((gensolid_kernel::measure(&s.world_state().unwrap().body(&name).unwrap().body).unwrap().volume - 15000.0).abs() < 1e-5);
     }
 }
 
@@ -6799,7 +6799,7 @@ fn has_round_cutout(f: &Value, c: [f64; 2], r: f64) -> bool {
 fn dxf_has_circle(s: &mut Session, c: [f64; 2], r: f64) -> bool {
     let dxf = run(s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
     let centre = cad_values::Vec2::new(c[0], c[1]);
-    solidcraft_io::read_dxf_file(&dxf)
+    gensolid_io::read_dxf_file(&dxf)
         .unwrap()
         .entities()
         .iter()
@@ -6974,8 +6974,8 @@ fn holes_in_a_contour_flanges_end_panels_are_cut_outs_or_notches_of_its_flat_pat
     };
     let circles = |s: &mut Session| -> Vec<(cad_values::Vec2, f64)> {
         let dxf = run(s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
-        let geoms = solidcraft_io::read_dxf(&dxf).unwrap_or_default();
-        geoms.into_iter().filter_map(|g| if let solidcraft_io::Geom2::Circle(c, radius) = g { Some((c, radius)) } else { None }).collect()
+        let geoms = gensolid_io::read_dxf(&dxf).unwrap_or_default();
+        geoms.into_iter().filter_map(|g| if let gensolid_io::Geom2::Circle(c, radius) = g { Some((c, radius)) } else { None }).collect()
     };
 
     // The part alone: the flat's area times the thickness, plus (π/2)·T²·(½ − K) for each 40 of bend.
@@ -7024,10 +7024,10 @@ fn holes_in_a_contour_flanges_end_panels_are_cut_outs_or_notches_of_its_flat_pat
     // The feet holes are notches: the outline runs round their circles, and the DXF draws them as
     // arcs ending on the end edge, ±0.8 (√(1.7² − 1.5²)) either side of v 15.
     let dxf = run(&mut s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
-    let arcs: Vec<_> = solidcraft_io::read_dxf(&dxf)
+    let arcs: Vec<_> = gensolid_io::read_dxf(&dxf)
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|g| if let solidcraft_io::Geom2::Arc { c, a, b } = g { Some((c, a, b)) } else { None })
+        .filter_map(|g| if let gensolid_io::Geom2::Arc { c, a, b } = g { Some((c, a, b)) } else { None })
         .collect();
     let outline: Vec<[f64; 2]> = f["outline"]
         .as_array()
@@ -7067,7 +7067,7 @@ fn holes_in_a_contour_flanges_end_panels_are_cut_outs_or_notches_of_its_flat_pat
     hat(&mut bend);
     let hat_volume = |s: &Session| {
         let b = s.model.state().bodies.iter().find(|b| b.name == "Hat").map(|b| b.body.clone());
-        b.and_then(|b| solidcraft_kernel::measure_mass(&b).ok()).map_or(f64::NAN, |m| m.volume)
+        b.and_then(|b| gensolid_kernel::measure_mass(&b).ok()).map_or(f64::NAN, |m| m.volume)
     };
     let before = hat_volume(&bend);
     let size = bend.model.state().bodies.iter().find(|b| b.name == "Hat").map_or(f64::NAN, |b| b.body.size());
@@ -7346,9 +7346,9 @@ fn corner_reliefs_of_the_rule_reach_the_part_the_flat_pattern_and_the_dxf() {
             }
         } else {
             let corner = Vec2::new(c + 4.0, c + 4.0);
-            let read = solidcraft_io::read_dxf(&dxf).unwrap_or_default();
+            let read = gensolid_io::read_dxf(&dxf).unwrap_or_default();
             let at_corner =
-                |g: &solidcraft_io::Geom2| matches!(g, solidcraft_io::Geom2::Line(a, b) if a.dist(corner) < 1e-6 || b.dist(corner) < 1e-6);
+                |g: &gensolid_io::Geom2| matches!(g, gensolid_io::Geom2::Line(a, b) if a.dist(corner) < 1e-6 || b.dist(corner) < 1e-6);
             assert!(arcs.is_empty() && read.iter().any(at_corner), "{arcs:?}");
         }
         // Unfold and refold keep it, and a cut made folded still goes through: a Ø20 hole in the base.
@@ -7361,7 +7361,7 @@ fn corner_reliefs_of_the_rule_reach_the_part_the_flat_pattern_and_the_dxf() {
         run(&mut s, "sketch.finish", json!({}));
         run(&mut s, "solid.extrude", json!({"sketch": "Hole", "distance": 10, "operation": "cut", "through_all": true}));
         assert!((v - volume(&mut s) - PI * 100.0 * 2.0).abs() < 0.5, "{shape}: {v} - {}", volume(&mut s));
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!((volume(&mut reopened) - volume(&mut s)).abs() < 1e-6, "{shape}");
     }
 }
@@ -7401,7 +7401,7 @@ fn trimmed_corner(c: (f64, f64), dirs: [(f64, f64); 2], s0: f64) -> (f64, f64) {
 }
 
 /// What a corner relief 8 mm across takes from the flat at a corner of [`rhombus_sheet`] whose
-/// edges meet at `deg`, by hand, from the relief's definition (`solidcraft_feature_sheet_metal::Corner`): it
+/// edges meet at `deg`, by hand, from the relief's definition (`gensolid_feature_sheet_metal::Corner`): it
 /// is centered where the two bends' zones' center lines cross, and cut from every piece of the
 /// flat it reaches, none of them first. Measured in from each edge, and along each edge from the
 /// corner (T 2, R 1, K 0.5, gap g 0.5, the flanges at 90°, α = `deg`), the flat round the corner
@@ -7563,7 +7563,7 @@ fn corner_reliefs_at_non_orthogonal_corners_reach_the_flat_pattern_and_the_dxf()
         run(&mut s, "sheet.unfold", json!({}));
         run(&mut s, "sheet.refold", json!({}));
         assert!((volume(&mut s) - v).abs() < 1e-6 * v, "{shape}");
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!((volume(&mut reopened) - v).abs() < 1e-6 * v, "{shape}");
     }
 }
@@ -7624,8 +7624,8 @@ fn a_tear_of_the_rule_reaches_the_part_the_flat_pattern_and_the_dxf() {
         assert_eq!(dxf.matches("0\nLINE\n").count(), 12 + 4, "{deg}");
         assert!(dxf.matches("0\nSPLINE\n").count() >= 8, "{deg}");
         let cut_end = cad_values::Vec2::new(x_end(s0), s0 - ba);
-        let read = solidcraft_io::read_dxf(&dxf).unwrap_or_default();
-        let at_cut_end = |g: &solidcraft_io::Geom2| matches!(g, solidcraft_io::Geom2::Line(a, b) if a.dist(cut_end) < 1e-6 || b.dist(cut_end) < 1e-6);
+        let read = gensolid_io::read_dxf(&dxf).unwrap_or_default();
+        let at_cut_end = |g: &gensolid_io::Geom2| matches!(g, gensolid_io::Geom2::Line(a, b) if a.dist(cut_end) < 1e-6 || b.dist(cut_end) < 1e-6);
         assert!(read.iter().any(at_cut_end), "{deg}");
         // Unfold and refold keep it, and a cut made folded still goes through: a Ø20 hole in the base.
         run(&mut s, "sheet.unfold", json!({}));
@@ -7637,7 +7637,7 @@ fn a_tear_of_the_rule_reaches_the_part_the_flat_pattern_and_the_dxf() {
         run(&mut s, "sketch.finish", json!({}));
         run(&mut s, "solid.extrude", json!({"sketch": "Hole", "distance": 10, "operation": "cut", "through_all": true}));
         assert!((v - volume(&mut s) - PI * 100.0 * 2.0).abs() < 0.5, "{deg}: {v} - {}", volume(&mut s));
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         assert!((volume(&mut reopened) - volume(&mut s)).abs() < 1e-6, "{deg}");
     }
 }
@@ -7701,19 +7701,19 @@ fn two_flange_groups(rule: Value, near: Value, far: Value) -> Session {
 /// lines' end points.
 fn relief_drawing(s: &mut Session) -> (Vec<(cad_values::Vec2, f64)>, Vec<cad_values::Vec2>) {
     let dxf = run(s, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_string();
-    let read = solidcraft_io::read_dxf(&dxf).unwrap_or_default();
+    let read = gensolid_io::read_dxf(&dxf).unwrap_or_default();
     // Each circle once, however many arcs the pieces it cuts across leave of it (an edge of the
     // flat is an edge of the folded sheet).
     let mut arcs: Vec<(cad_values::Vec2, f64)> = Vec::new();
     for g in &read {
-        if let solidcraft_io::Geom2::Arc { c, a, .. } = g {
+        if let gensolid_io::Geom2::Arc { c, a, .. } = g {
             let r = a.dist(*c);
             if !arcs.iter().any(|(k, q)| k.dist(*c) < 1e-6 && (q - r).abs() < 1e-6) {
                 arcs.push((*c, r));
             }
         }
     }
-    let ends = read.iter().flat_map(|g| if let solidcraft_io::Geom2::Line(a, b) = g { vec![*a, *b] } else { Vec::new() }).collect();
+    let ends = read.iter().flat_map(|g| if let gensolid_io::Geom2::Line(a, b) = g { vec![*a, *b] } else { Vec::new() }).collect();
     (arcs, ends)
 }
 
@@ -7832,11 +7832,11 @@ fn each_edge_flange_feature_chooses_the_corner_relief_of_its_own_corners() {
     run(&mut s, "sheet.unfold", json!({}));
     run(&mut s, "sheet.refold", json!({}));
     assert!((volume(&mut s) - v).abs() < 1e-6 * v);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!((volume(&mut reopened) - v).abs() < 1e-6 * v);
     assert_eq!(relief_drawing(&mut reopened).0.len(), 1);
     // The size is an input of the feature like its height: another size moves the relief.
-    let near_feature = s.doc.features.iter().find(|f| matches!(f.kind, solidcraft_doc::FeatureKind::SheetFlange { .. }));
+    let near_feature = s.doc.features.iter().find(|f| matches!(f.kind, gensolid_doc::FeatureKind::SheetFlange { .. }));
     let names = near_feature.map(|f| f.param_names.clone()).unwrap_or_default();
     assert_eq!(names.len(), 3, "height, angle and the relief: {names:?}");
     run(&mut s, "parameters.change", json!({"name": names[2], "expression": "4 mm"}));
@@ -7889,7 +7889,7 @@ fn an_edge_flange_feature_can_tear_its_corners_under_a_notch_rule() {
         .state()
         .surface_sheets
         .last()
-        .map_or(0, |k| k.sheet.corners.iter().filter(|c| c.relief == solidcraft_feature_sheet_metal::CornerRelief::Tear).count());
+        .map_or(0, |k| k.sheet.corners.iter().filter(|c| c.relief == gensolid_feature_sheet_metal::CornerRelief::Tear).count());
     // By hand: the base's four corners and the bends that meet at each, (0, 0) two of the near
     // feature's, (120, 90) two of the far one's, (120, 0) and (0, 90) one of each. A corner takes
     // the relief of the later of its bends' features that asks for one, else the rule's (`chosen`
@@ -7952,7 +7952,7 @@ fn a_corner_between_the_flanges_of_two_features_is_torn_as_one_features_corner_i
             .state()
             .surface_sheets
             .last()
-            .map_or(0, |k| k.sheet.corners.iter().filter(|c| c.relief == solidcraft_feature_sheet_metal::CornerRelief::Tear).count());
+            .map_or(0, |k| k.sheet.corners.iter().filter(|c| c.relief == gensolid_feature_sheet_metal::CornerRelief::Tear).count());
         assert_eq!(torn, 4, "{what}");
         // The same tray as one feature makes.
         let mut one = butt_tray("tear", t, r, g, false);
@@ -8061,7 +8061,7 @@ fn a_corner_relief_of_an_edge_flange_is_saved_with_it_and_designs_without_one_sa
     assert_eq!(features[1]["corner_relief_shape"], "tear");
     assert!(features[1].get("corner_relief").is_none(), "{}", features[1]);
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved).unwrap());
     assert_eq!(reopened.doc.features, s.doc.features);
     assert!((volume(&mut reopened) - volume(&mut s)).abs() < 1e-6);
     assert_eq!(relief_drawing(&mut reopened), relief_drawing(&mut s));
@@ -8246,7 +8246,7 @@ fn edge_flanges_take_their_own_angle_and_height_per_edge() {
         "{saved}"
     );
     // Reopened, it is the same part.
-    let mut again = Session::new(solidcraft_doc::Document::from_json(&text).unwrap());
+    let mut again = Session::new(gensolid_doc::Document::from_json(&text).unwrap());
     assert!(no_errors_or_warnings(&again), "{:?}", again.model.results);
     assert!(rel(volume(&mut again), v1) < 1e-9);
 }
@@ -8587,7 +8587,7 @@ fn returns_on_a_tray_close_at_its_corners() {
     run(&mut s, "sheet.refold", json!({}));
     assert!(rel(volume(&mut s), v) < 1e-9);
     // Reopened, it is the same part.
-    let mut again = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut again = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(no_errors_or_warnings(&again), "{:?}", again.model.results);
     assert!(rel(volume(&mut again), v) < 1e-9);
     assert!(same_points(&outline_points(&flat(&mut again)), &outline));
@@ -8886,11 +8886,11 @@ fn designs_without_per_edge_values_are_read_and_written_as_before() {
     let mut design: Value = serde_json::from_str(&text).unwrap();
     let flange = design["features"].as_array().and_then(|f| f.iter().position(|f| f["type"] == "sheet_flange")).unwrap();
     assert_eq!(design["features"][flange]["edges"], json!([[60.0, 0.0, 2.0], [120.0, 45.0, 2.0], [60.0, 90.0, 2.0], [0.0, 45.0, 2.0]]));
-    let mut same = Session::new(solidcraft_doc::Document::from_json(&text).unwrap());
+    let mut same = Session::new(gensolid_doc::Document::from_json(&text).unwrap());
     assert!(rel(volume(&mut same), v) < 1e-12);
     // A design file whose last edge carries its own angle is the part the command makes.
     design["features"][flange]["edges"][3] = json!({"point": [0.0, 45.0, 2.0], "angle": "100 deg"});
-    let mut opened = Session::new(solidcraft_doc::Document::from_json(&design.to_string()).unwrap());
+    let mut opened = Session::new(gensolid_doc::Document::from_json(&design.to_string()).unwrap());
     assert!(no_errors_or_warnings(&opened), "{:?}", opened.model.results);
     let mut made = Session::default();
     alu_base(&mut made);
@@ -8900,7 +8900,7 @@ fn designs_without_per_edge_values_are_read_and_written_as_before() {
     assert!(rel(vo, vm) < 1e-9 && rel(vo, v) > 1e-4, "{vo} vs {vm} vs {v}");
     // A key this build doesn't know is refused, not dropped.
     design["features"][flange]["edges"][3] = json!({"point": [0.0, 45.0, 2.0], "twist": "3 deg"});
-    assert!(solidcraft_doc::Document::from_json(&design.to_string()).is_err());
+    assert!(gensolid_doc::Document::from_json(&design.to_string()).is_err());
 }
 
 /// Names of the hole's side faces (curved, smaller than the bend faces) in `Body1`.
@@ -9313,7 +9313,7 @@ fn edge_flange_offset_past_the_bend_band_keeps_the_rim_names() {
         }
         run(&mut s, "sheet.flange", p);
         let state = s.model.state();
-        let mut names = solidcraft_doc::naming::face_names(&state.bodies[0]).as_ref().clone();
+        let mut names = gensolid_doc::naming::face_names(&state.bodies[0]).as_ref().clone();
         names.sort_unstable();
         names
     };
@@ -9388,7 +9388,7 @@ fn fold_refuses_a_new_fixed_point_off_the_sheet_and_keeps_only_its_side() {
     assert!(run(&mut s, "timeline.inspect", json!({"feature": "Fold1"}))["warning"].is_null());
     let kept = s.doc.features.last().map(|f| f.kind.clone());
     assert!(
-        matches!(kept, Some(solidcraft_doc::FeatureKind::SheetFold { fixed: None, stays: Some(solidcraft_doc::FoldSide::Right), .. })),
+        matches!(kept, Some(gensolid_doc::FeatureKind::SheetFold { fixed: None, stays: Some(gensolid_doc::FoldSide::Right), .. })),
         "{kept:?}"
     );
     run(&mut s, "parameters.change", json!({"name": "w", "expression": "80 mm"}));
@@ -9414,9 +9414,9 @@ fn a_fold_given_its_side_ignores_its_fixed_point() {
     fold_line(&mut s);
     let out = run(&mut s, "sheet.fold", json!({"sketch": "FoldLine", "curve": "fl", "stays": "right", "fixed": [150, 30, 2.5]}));
     assert!(out["warning"].is_null(), "{out}");
-    assert_eq!(fold_stays(&s), Some(solidcraft_doc::FoldSide::Right));
+    assert_eq!(fold_stays(&s), Some(gensolid_doc::FoldSide::Right));
     let kept = s.doc.features.last().map(|f| f.kind.clone());
-    assert!(matches!(kept, Some(solidcraft_doc::FeatureKind::SheetFold { fixed: None, .. })), "{kept:?}");
+    assert!(matches!(kept, Some(gensolid_doc::FeatureKind::SheetFold { fixed: None, .. })), "{kept:?}");
     let b = bbox(&mut s);
     assert!((b["min"][0].as_f64().unwrap_or(0.0) - (40.0 + ba / 2.0 - r - t)).abs() < 1e-6, "{b}");
     assert!((b["max"][2].as_f64().unwrap_or(0.0) - (t + r + 40.0 - ba / 2.0)).abs() < 1e-6, "{b}");
@@ -9468,7 +9468,7 @@ fn fold_fixed_point_must_touch_the_sheet_but_any_face_will_do() {
 fn flat_face_points(s: &Session) -> Vec<(usize, cad_values::Vec3, cad_values::Vec3)> {
     let state = s.model.state();
     let body = &state.bodies[0].body;
-    let mesh = body.mesh(&solidcraft_kernel::MeshTolerance::chord(0.01)).unwrap();
+    let mesh = body.mesh(&gensolid_kernel::MeshTolerance::chord(0.01)).unwrap();
     (0..body.face_count())
         .filter_map(|index| {
             let normal = body.planar_face(index)?.normal();
@@ -9511,7 +9511,7 @@ fn every_flat_face_of_a_sheet_takes_an_attached_sketch() {
         run(&mut s, "sketch.finish", json!({}));
         assert_eq!(made["attachment"], "exact_face", "face {index} at {point:?}");
         let id = made["sketch"].as_u64().unwrap();
-        let solidcraft_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(id, &s.model) else {
+        let gensolid_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(id, &s.model) else {
             panic!("face {index} at {point:?}")
         };
         assert!(plane.normal().dot(normal) > 1.0 - 1e-9 && (point - plane.origin).dot(normal).abs() < 1e-6, "face {index}: {plane:?}");
@@ -9522,7 +9522,7 @@ fn every_flat_face_of_a_sheet_takes_an_attached_sketch() {
     // The base's rim along x = W (the sketch's l2) moves with W.
     let side = on_side.expect("the base rim on x = 100");
     run(&mut s, "parameters.change", json!({"name": "W", "expression": "120 mm"}));
-    let solidcraft_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(side, &s.model) else {
+    let gensolid_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(side, &s.model) else {
         panic!("the rim sketch after the edit")
     };
     assert!((plane.origin.x - 120.0).abs() < 1e-9 && (plane.normal().x - 1.0).abs() < 1e-9, "{plane:?}");
@@ -9568,7 +9568,7 @@ fn every_flat_face_of_a_folded_round_sheet_takes_an_attached_sketch() {
         run(&mut s, "sketch.finish", json!({}));
         assert_eq!(made["attachment"], "exact_face", "face {index} at {point:?}");
         let id = made["sketch"].as_u64().unwrap();
-        let solidcraft_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(id, &s.model) else {
+        let gensolid_doc::FaceAttachmentStatus::Healthy { plane, .. } = s.placed_document().sketch_face_attachment(id, &s.model) else {
             panic!("face {index} at {point:?}")
         };
         assert!(plane.normal().dot(normal) > 1.0 - 1e-9 && (point - plane.origin).dot(normal).abs() < 1e-6, "face {index}: {plane:?}");
@@ -9596,9 +9596,9 @@ fn a_reference_saved_under_a_numbered_piece_of_a_folded_round_cap_finds_that_pie
     for feature in features {
         run(&mut s, "timeline.add", json!({ "feature": feature }));
     }
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     let state = reopened.model.state();
-    let names = solidcraft_doc::naming::face_names(&state.bodies[0]);
+    let names = gensolid_doc::naming::face_names(&state.bodies[0]);
     // Each cap piece: the number earlier builds gave it, and a point on it.
     let mut pieces = Vec::new();
     for (index, point, _) in flat_face_points(&reopened) {
@@ -9612,7 +9612,7 @@ fn a_reference_saved_under_a_numbered_piece_of_a_folded_round_cap_finds_that_pie
         let side = former.split('#').next().unwrap_or_default();
         let other = pieces.iter().find(|(i, f, _)| i != index && f.starts_with(side)).map(|(_, _, p)| *p).unwrap();
         for at in [*point, other] {
-            let hit = solidcraft_doc::naming::locate_face(&state, former, at).unwrap_or_else(|| panic!("{former} at {at:?}"));
+            let hit = gensolid_doc::naming::locate_face(&state, former, at).unwrap_or_else(|| panic!("{former} at {at:?}"));
             assert_eq!(hit.face, *index, "{former} ({}) at {at:?}", names[*index]);
         }
     }
@@ -9641,7 +9641,7 @@ fn a_hole_drilled_into_a_rim_is_a_bore_the_sheet_keeps_when_it_unfolds() {
     assert_eq!(f["bores"].as_array().map(Vec::len), Some(1), "{f}");
     assert_eq!(f["cutouts"], json!([]));
     let inside = |s: &Session, p: [f64; 3]| {
-        s.model.state().bodies[0].body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside
+        s.model.state().bodies[0].body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside
     };
     // The flat pattern loses the same bore (the bends unroll to their own length).
     let flat_after = unfolded_volume(&mut s);
@@ -9650,7 +9650,7 @@ fn a_hole_drilled_into_a_rim_is_a_bore_the_sheet_keeps_when_it_unfolds() {
     // Folded again: the bore is where it was drilled, the material beside it stays.
     assert!(!inside(&s, [30.0, y, t / 2.0]));
     assert!(inside(&s, [30.0, y + d, t / 2.0]));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(rel(volume(&mut reopened), folded) < 1e-3);
     assert!(rel(unfolded_volume(&mut reopened), flat_after) < 1e-6);
 }
@@ -9689,7 +9689,7 @@ fn a_rim_hole_in_a_flange_follows_it_into_the_flat_pattern() {
     let before = volume(&mut s);
     let flat_before = unfolded_volume(&mut s);
     let inside = |s: &Session, p: [f64; 3]| {
-        s.model.state().bodies[0].body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside
+        s.model.state().bodies[0].body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside
     };
     // Halfway up the flange, in the middle of its thickness (whichever way the rule put it).
     let mid = [[40.0 - t / 2.0, 15.0], [40.0 - t / 2.0, -15.0], [40.0 + t / 2.0, 15.0], [40.0 + t / 2.0, -15.0]]
@@ -9815,7 +9815,7 @@ fn staggered_count(w: f64, h: f64, d: f64, pitch: f64, margin: f64) -> usize {
 }
 
 fn perforation_circles(dxf: &str) -> Vec<(f64, f64, f64)> {
-    let file = solidcraft_io::read_dxf_file(dxf).unwrap();
+    let file = gensolid_io::read_dxf_file(dxf).unwrap();
     file.entities()
         .iter()
         .filter_map(|entity| {
@@ -9891,7 +9891,7 @@ fn perforation_runs_through_bends_and_survives_fold_unfold_and_reopen() {
     assert_eq!(flat(&mut s)["perforations"][0]["count"].as_u64(), Some(count));
     run(&mut s, "sheet.refold", json!({}));
     assert!(rel(volume(&mut s), volume_folded) < 1e-9);
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert_eq!(flat(&mut reopened)["perforations"][0]["count"].as_u64(), Some(count));
     assert!(rel(volume(&mut reopened), volume_folded) < 1e-9);
 }
@@ -9930,7 +9930,7 @@ fn a_perforation_cut_into_the_solid_has_its_holes_in_the_b_rep() {
     run(&mut s, "sheet.refold", json!({}));
     let again = run(&mut s, "inspect.measure", json!({}));
     assert_eq!(again["bodies"][0]["faces"].as_u64(), Some((6 + n) as u64));
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(rel(volume(&mut reopened), expected) < 1e-9, "reopened");
     // The volume is the same with the holes in the flat pattern only: the B-rep says they are cut.
     let m = run(&mut reopened, "inspect.measure", json!({}));
@@ -10163,7 +10163,7 @@ fn has_piece(pieces: &[f64], want: f64) -> bool {
 /// bend's and its rims' are all named after the feature that made the panel.
 fn panel_at(s: &Session, p: [f64; 3]) -> String {
     let st = s.model.state();
-    let name = solidcraft_doc::naming::face_names_at(&st, &[cad_values::Vec3::new(p[0], p[1], p[2])]).into_iter().next().unwrap_or_default();
+    let name = gensolid_doc::naming::face_names_at(&st, &[cad_values::Vec3::new(p[0], p[1], p[2])]).into_iter().next().unwrap_or_default();
     maker(&name)
 }
 
@@ -10478,7 +10478,7 @@ fn a_mirrored_or_patterned_sheet_body_is_sheet_metal_with_its_flat_pattern() {
         (Vec3::new(-99.0, 30.0, 8.0), true),
         (Vec3::new(-99.0, 30.0, -8.0), false),
     ] {
-        assert_eq!(body.classify_point(p).unwrap() == solidcraft_kernel::PointClass::Inside, inside, "{p:?}");
+        assert_eq!(body.classify_point(p).unwrap() == gensolid_kernel::PointClass::Inside, inside, "{p:?}");
     }
     drop(state);
 
@@ -10744,7 +10744,7 @@ fn a_mirrored_sheet_copy_is_the_opposite_hand_with_the_mirror_image_flat_pattern
             .bodies
             .iter()
             .find(|b| b.name == "Body1 (2)")
-            .is_some_and(|b| b.body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside)
+            .is_some_and(|b| b.body.classify_point(cad_values::Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside)
     };
     assert!(!in_copy([-25.0, 40.0, 1.0]) && in_copy([-35.0, 40.0, 1.0]));
     let hole = flat_points(&mirrored["cutouts"], 1.0);
@@ -10801,7 +10801,7 @@ fn a_flange_on_a_mirrored_sheet_copy_is_picked_by_its_rims_name_and_lands_on_the
     let names_at = |s: &Session| {
         let state = s.model.state();
         let body = state.body(copy).expect("the copy");
-        ends.map(|p| solidcraft_doc::naming::face_name_at_body(body, p).unwrap_or_default())
+        ends.map(|p| gensolid_doc::naming::face_name_at_body(body, p).unwrap_or_default())
     };
     let before = names_at(&s);
     // Four faces, each its own: the leg's two end rims (`end0`, `end1`) and the bend's two ends
@@ -10815,8 +10815,8 @@ fn a_flange_on_a_mirrored_sheet_copy_is_picked_by_its_rims_name_and_lands_on_the
     // the source's back edge's as the copy's, and lands on the copy: a wall up from y = 60 - 2.5 to
     // 60.
     let state = s.model.state();
-    let source_name = solidcraft_doc::sheet::sheet_edge_names(&state, &[Vec3::new(50.0, 60.0, 2.5)]);
-    let copy_name = solidcraft_doc::sheet::sheet_edge_names(&state, &[Vec3::new(-50.0, 60.0, 2.5)]);
+    let source_name = gensolid_doc::sheet::sheet_edge_names(&state, &[Vec3::new(50.0, 60.0, 2.5)]);
+    let copy_name = gensolid_doc::sheet::sheet_edge_names(&state, &[Vec3::new(-50.0, 60.0, 2.5)]);
     drop(state);
     assert!(source_name.len() == 1 && source_name[0].contains("side:l3"), "{source_name:?}");
     assert!(copy_name.len() == 1 && copy_name[0].starts_with(source_name[0].split('|').next().unwrap()), "{copy_name:?} for {source_name:?}");
@@ -10831,7 +10831,7 @@ fn a_flange_on_a_mirrored_sheet_copy_is_picked_by_its_rims_name_and_lands_on_the
         s.model
             .state()
             .body(name)
-            .is_some_and(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == solidcraft_kernel::PointClass::Inside)
+            .is_some_and(|b| b.body.classify_point(Vec3::new(p[0], p[1], p[2])).unwrap() == gensolid_kernel::PointClass::Inside)
     };
     assert!(inside(&s, copy, [-50.0, 59.0, 8.0]) && !inside(&s, copy, [-50.0, 59.0, -8.0]));
     assert!(!inside(&s, "Body1", [50.0, 59.0, 8.0]), "the source has no flange on its back edge");
@@ -10869,7 +10869,7 @@ fn mirroring_or_copying_a_sheet_body_leaves_the_original_sheet_as_it_was() {
 fn names_after(s: &Session, id: u64) -> Vec<String> {
     let body = s.model.state().bodies[0].name.clone();
     let st = s.model.results.iter().find(|r| r.id == id).map(|r| r.state.clone()).expect("the feature's state");
-    let mut names = st.bodies.iter().find(|b| b.name == body).map(|b| solidcraft_doc::naming::face_names(b).as_ref().clone()).unwrap_or_default();
+    let mut names = st.bodies.iter().find(|b| b.name == body).map(|b| gensolid_doc::naming::face_names(b).as_ref().clone()).unwrap_or_default();
     names.sort();
     names
 }
@@ -11384,12 +11384,12 @@ fn flange_segment_expressions_follow_parameters() {
     let f = flat(&mut s);
     assert!((flat_area(&f) - want / 2.0).abs() < 1e-6, "{} vs {}", flat_area(&f), want / 2.0);
     // Save and reopen: the segments are kept, and an older design without them still opens.
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(no_errors_or_warnings(&reopened), "{:?}", reopened.model.results);
     assert!(rel(volume(&mut reopened), want) < 1e-6);
     assert_eq!(flat(&mut reopened), f);
     let mut older = Session::new(
-        solidcraft_doc::Document::from_json(&{
+        gensolid_doc::Document::from_json(&{
             let mut doc: Value = serde_json::from_str(&s.doc.to_json()).unwrap();
             for feature in doc["features"].as_array_mut().into_iter().flatten() {
                 if feature["type"] == "sheet_flange" {
@@ -12046,10 +12046,10 @@ fn flange_segments_a_sliver_only_edge_builds_the_whole_edge() {
     {
         let doc = std::sync::Arc::make_mut(&mut s.doc);
         for f in doc.features.iter_mut() {
-            let solidcraft_doc::FeatureKind::SheetFlange { edges, .. } = &mut f.kind else { continue };
+            let gensolid_doc::FeatureKind::SheetFlange { edges, .. } = &mut f.kind else { continue };
             for e in edges.iter_mut() {
                 if !e.segments.is_empty() {
-                    let at = |from: f64, to: f64| solidcraft_doc::FlangeSegment { from, to, angle: None, height: None, flip: None };
+                    let at = |from: f64, to: f64| gensolid_doc::FlangeSegment { from, to, angle: None, height: None, flip: None };
                     e.segments = vec![at(0.0, 2.5e-10), at(2.5e-10, 5e-10), at(5e-10, 7.5e-10), at(7.5e-10, 1e-9)];
                 }
             }
@@ -12104,12 +12104,12 @@ fn flange_segments_stored_bounds_outside_the_partition_are_refused() {
         {
             let doc = std::sync::Arc::make_mut(&mut s.doc);
             for f in doc.features.iter_mut() {
-                let solidcraft_doc::FeatureKind::SheetFlange { edges, .. } = &mut f.kind else { continue };
+                let gensolid_doc::FeatureKind::SheetFlange { edges, .. } = &mut f.kind else { continue };
                 for e in edges.iter_mut() {
                     if !e.segments.is_empty() {
                         e.segments = list
                             .iter()
-                            .map(|&(from, to)| solidcraft_doc::FlangeSegment { from, to, angle: None, height: None, flip: None })
+                            .map(|&(from, to)| gensolid_doc::FlangeSegment { from, to, angle: None, height: None, flip: None })
                             .collect();
                     }
                 }
@@ -12172,7 +12172,7 @@ fn a_cut_passing_a_hair_off_a_flange_corner_builds() {
             // past, from the taper through (0, 10) at slope (20 + d)/c, |d|·c/√(c² + (20 + d)²).
             let off =
                 if along { d.abs() * 20.0 / ((c + d).det_powi(2) + 400.0).sqrt() } else { d.abs() * c / (c * c + (20.0 + d).det_powi(2)).sqrt() };
-            if off > solidcraft_geom::LINEAR_TOL && off < reach {
+            if off > gensolid_geom::LINEAR_TOL && off < reach {
                 let e = s.execute("solid.extrude", &cut).err().map(|e| e.to_string()).unwrap_or_default();
                 assert!(e.contains("from a corner of `Part`") && e.contains("not through it"), "{what}: {off:e} from the corner: {e}");
                 assert!((volume(&mut s) - before).abs() < 1e-9 * before, "{what}: the part changed");
@@ -12274,12 +12274,12 @@ fn panel_overlaps(s: &Session, at: &[[f64; 3]], within: f64, step: f64) -> Vec<S
         }
         odd
     };
-    let flat: Vec<(usize, solidcraft_feature_sheet_metal::Rigid3, Vec<(f64, f64)>)> = sh
+    let flat: Vec<(usize, gensolid_feature_sheet_metal::Rigid3, Vec<(f64, f64)>)> = sh
         .sheet
         .panels
         .iter()
         .enumerate()
-        .filter(|(_, p)| matches!(p.surface, solidcraft_feature_sheet_metal::Surface::Plane))
+        .filter(|(_, p)| matches!(p.surface, gensolid_feature_sheet_metal::Surface::Plane))
         .filter_map(|(i, p)| {
             let poly = p.region.outer.segs.iter().map(|g| g.start()).map(|v| (v.x, v.y)).collect();
             Some((i, places.get(i).copied().flatten()?, poly))
@@ -12490,11 +12490,11 @@ fn walls_on_the_outside_of_a_bend_are_left_open_and_unfold() {
     // between them (the points are on those edges, halfway along each).
     run(&mut s, "sheet.flange", json!({"edges":[[0, 134.141016, 20.866025], [0, 219.282032, 40.866025]],"height":30}));
     let said = last_warning(&s);
-    assert!(said.contains(solidcraft_doc::OUTSIDE_BEND_OPEN), "{said}");
-    assert_eq!(said.matches(solidcraft_doc::OUTSIDE_BEND_OPEN).count(), 1, "{said}");
+    assert!(said.contains(gensolid_doc::OUTSIDE_BEND_OPEN), "{said}");
+    assert_eq!(said.matches(gensolid_doc::OUTSIDE_BEND_OPEN).count(), 1, "{said}");
     // No rip parts the two walls: the V stays open.
     let rips =
-        s.model.state().surface_sheets[0].sheet.joints.iter().filter(|j| matches!(j.kind, solidcraft_feature_sheet_metal::JointKind::Rip(_))).count();
+        s.model.state().surface_sheets[0].sheet.joints.iter().filter(|j| matches!(j.kind, gensolid_feature_sheet_metal::JointKind::Rip(_))).count();
     assert_eq!(rips, 0);
     // Each wall's bend is (R + T)·tan(15°) = 2·tan 15° = 0.5358983848622454 shorter than the
     // same wall made alone, where no other wall meets it over the bend.
@@ -12534,7 +12534,7 @@ fn wall_bends(s: &Session) -> Vec<f64> {
         .joints
         .iter()
         .filter_map(|j| match &j.kind {
-            solidcraft_feature_sheet_metal::JointKind::Bend(b) if (b.angle - FRAC_PI_2).abs() < 1e-9 => Some(b.length),
+            gensolid_feature_sheet_metal::JointKind::Bend(b) if (b.angle - FRAC_PI_2).abs() < 1e-9 => Some(b.length),
             _ => None,
         })
         .collect()
@@ -12561,7 +12561,7 @@ fn slanted_flange(s: &mut Session) {
 /// 2 (R + T) − (π/2)(R + K T) = 3.476, so that the flat's edge ran straight, it lay at x 30.893.
 #[test]
 fn a_flange_on_a_slanted_edge_carries_the_plates_side_straight_on_across_the_sharp() {
-    use solidcraft_kernel::PointClass::{Inside, Outside};
+    use gensolid_kernel::PointClass::{Inside, Outside};
     let mut s = Session::default();
     slanted_flange(&mut s);
     let body = &s.model.state().bodies[0].body;
@@ -12581,7 +12581,7 @@ fn a_flange_on_a_slanted_edge_carries_the_plates_side_straight_on_across_the_sha
 /// (x 23) would put it a quarter of the way, at x 18.5.
 #[test]
 fn a_bends_free_end_follows_the_slanted_sides_square_through_the_sheet() {
-    use solidcraft_kernel::PointClass::{Inside, Outside};
+    use gensolid_kernel::PointClass::{Inside, Outside};
     let mut s = Session::default();
     slanted_flange(&mut s);
     let body = &s.model.state().bodies[0].body;
@@ -12672,7 +12672,7 @@ fn regular_tray(n: usize, walls: &[usize], height: f64) -> (Session, Result<Valu
 /// two walls on the line halving the corner, and both walls stand on to their full 20 there.
 #[test]
 fn walls_on_every_edge_of_a_regular_base_build_mitred_whatever_its_number_of_sides() {
-    use solidcraft_feature_sheet_metal::{JointKind, Lap};
+    use gensolid_feature_sheet_metal::{JointKind, Lap};
     for n in [16, 20, 24] {
         let (s, made) = regular_tray(n, &(0..n).collect::<Vec<_>>(), 20.0);
         assert!(made.is_ok(), "{n} sides: {made:?}");
@@ -12749,7 +12749,7 @@ fn a_wall_alone_whose_sides_cross_below_its_height_is_still_refused() {
 /// 100 / 3.078 = 32.5 up, above the wall's 19 from its sharp, so the walls build.
 #[test]
 fn walls_beside_a_gap_in_a_regular_base_keep_the_plates_side_where_no_wall_meets_them() {
-    use solidcraft_feature_sheet_metal::JointKind;
+    use gensolid_feature_sheet_metal::JointKind;
     let (s, made) = regular_tray(20, &(0..19).collect::<Vec<_>>(), 20.0);
     assert!(made.is_ok() && no_errors_or_warnings(&s), "{made:?} {:?}", s.model.results);
     assert_eq!(wall_bends(&s).len(), 19);
@@ -12859,7 +12859,7 @@ fn a_profile_sketch_shapes_the_flange_cuts_its_holes_and_reopens() {
     let dxf = run(&mut b, "sheet.export_dxf", json!({}))["dxf"].as_str().unwrap_or_default().to_owned();
     assert!(dxf_count(&dxf, |g| matches!(g, DxfShape::Circle { .. })) >= 1);
     // It reopens as it was.
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&b.doc.to_json()).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&b.doc.to_json()).unwrap());
     assert!((volume(&mut reopened) - vb).abs() < 1e-6);
     assert_eq!(flat(&mut reopened), f);
     let body = &b.model.state().bodies[0].body;
@@ -13035,7 +13035,7 @@ fn a_profile_sketch_off_the_flange_or_with_a_loose_loop_is_refused() {
             Ok(_) => assert!(ok, "y = {y}: built"),
             Err(e) => {
                 assert!(!ok, "y = {y}: {e}");
-                assert!(e.to_string().contains(solidcraft_doc::PROFILE_OFF_PLANE), "y = {y}: {e}");
+                assert!(e.to_string().contains(gensolid_doc::PROFILE_OFF_PLANE), "y = {y}: {e}");
                 assert_eq!(s.doc.to_json(), before, "y = {y}");
             }
         }
@@ -13103,7 +13103,7 @@ fn sheet_names_by_place(s: &mut Session) -> Vec<(char, String, Vec3)> {
     let state = s.model.state();
     let b = state.body(&body).unwrap();
     let points = &b.body.record().vertices;
-    for (name, v) in solidcraft_doc::naming::vertex_names(b).into_iter().zip(points) {
+    for (name, v) in gensolid_doc::naming::vertex_names(b).into_iter().zip(points) {
         if !name.is_empty() {
             all.push(('v', name, Vec3::new(v.point[0], v.point[1], v.point[2])));
         }
@@ -13191,7 +13191,7 @@ fn a_profile_flanges_names_hold_when_holes_are_added_upstream() {
 /// wall's name is its curve's, never its place among them.
 #[test]
 fn a_plane_on_a_profile_flanges_slot_wall_stays_on_it_when_the_profile_gains_holes() {
-    use solidcraft_doc::construct::ConstructGeom;
+    use gensolid_doc::construct::ConstructGeom;
     let mut s = Session::default();
     let (flange, _) = holed_profile_flange(&mut s);
     // The slot's straight wall below its middle, at z = 21.

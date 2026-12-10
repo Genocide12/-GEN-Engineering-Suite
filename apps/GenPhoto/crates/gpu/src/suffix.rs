@@ -14,8 +14,8 @@
 //! renders of the stack above, so it happens only when the same layer is edited twice in a row.
 use std::collections::HashMap;
 
-use photocraft_doc::{BlendMode, Document, Layer};
-use photocraft_geom::Rect;
+use genphoto_doc::{BlendMode, Document, Layer};
+use genphoto_geom::Rect;
 
 use crate::plan::{self, Checkpoint, Kernel, Pass};
 
@@ -106,13 +106,13 @@ impl Suffix {
         self.bytes = 0;
     }
 
-    pub(crate) fn forget(&mut self, doc: photocraft_doc::DocId) {
+    pub(crate) fn forget(&mut self, doc: genphoto_doc::DocId) {
         if self.doc() == Some(doc) {
             self.clear();
         }
     }
 
-    pub(crate) fn doc(&self) -> Option<photocraft_doc::DocId> {
+    pub(crate) fn doc(&self) -> Option<genphoto_doc::DocId> {
         self.context.as_ref().map(|d| d.id)
     }
 

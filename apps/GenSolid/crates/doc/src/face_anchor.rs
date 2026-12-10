@@ -6,7 +6,7 @@ use cad_geom::det::DetMath;
 use cad_values::{Plane, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -333,7 +333,7 @@ impl Document {
                     .collect();
                 let mut certificate = None;
                 for index in indices {
-                    if !matches!(new.body.face_sources().and_then(|sources| sources.get(index)), Some(Some(solidcraft_kernel::FaceSource::Imported { producer: Some(id), .. })) if *id == feature)
+                    if !matches!(new.body.face_sources().and_then(|sources| sources.get(index)), Some(Some(gensolid_kernel::FaceSource::Imported { producer: Some(id), .. })) if *id == feature)
                     {
                         return Err(missing());
                     }
@@ -515,20 +515,20 @@ impl Document {
             return None;
         }
         // The certified face must be gone: while some body still has it, the attachment is exact.
-        let certified = |source: &Option<solidcraft_kernel::FaceSource>| match (certificate, source) {
+        let certified = |source: &Option<gensolid_kernel::FaceSource>| match (certificate, source) {
             (
                 crate::config::FaceCertificate::ExtrudeCap { sketch, high, outer, holes },
-                Some(solidcraft_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, holes: inside, .. }),
+                Some(gensolid_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, holes: inside, .. }),
             ) => *producer == target.origin_feature && from == sketch && end == high && around == outer && inside == holes,
             (
                 crate::config::FaceCertificate::ExtrudeSide { sketch, curve },
-                Some(solidcraft_kernel::FaceSource::CertifiedExtrudeSide { producer, sketch: from, curve: along, .. }),
+                Some(gensolid_kernel::FaceSource::CertifiedExtrudeSide { producer, sketch: from, curve: along, .. }),
             ) => *producer == target.origin_feature && from == sketch && along == curve,
             (
                 crate::config::FaceCertificate::Box { axis, high },
-                Some(solidcraft_kernel::FaceSource::Box { producer: Some(producer), axis: along, high: end, .. }),
+                Some(gensolid_kernel::FaceSource::Box { producer: Some(producer), axis: along, high: end, .. }),
             ) => *producer == target.origin_feature && along == axis && end == high,
-            (crate::config::FaceCertificate::CylinderCap { high }, Some(solidcraft_kernel::FaceSource::CylinderCap { producer, high: end, .. })) => {
+            (crate::config::FaceCertificate::CylinderCap { high }, Some(gensolid_kernel::FaceSource::CylinderCap { producer, high: end, .. })) => {
                 *producer == target.origin_feature && end == high
             }
             _ => false,
@@ -728,8 +728,8 @@ impl Document {
             Err(error) => error,
         };
         let Some(crate::config::FaceCertificate::ExtrudeCap { sketch, high, outer, holes }) = &target.certificate else { return Err(error) };
-        let exact = |source: &Option<solidcraft_kernel::FaceSource>| {
-            matches!(source, Some(solidcraft_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, holes: inside, .. })
+        let exact = |source: &Option<gensolid_kernel::FaceSource>| {
+            matches!(source, Some(gensolid_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, holes: inside, .. })
                 if *producer == target.origin_feature && from == sketch && end == high && around == outer && inside == holes)
         };
         if state.bodies.iter().any(|other| other.body.face_sources().is_some_and(|sources| sources.iter().any(exact))) {
@@ -744,7 +744,7 @@ impl Document {
         // The producer's caps at that end, grouped by the loop each was made from.
         let mut caps: std::collections::BTreeMap<&Vec<String>, Vec<usize>> = std::collections::BTreeMap::new();
         for (index, source) in body.body.face_sources().into_iter().flatten().enumerate() {
-            if let Some(solidcraft_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, .. }) = source
+            if let Some(gensolid_kernel::FaceSource::CertifiedExtrudeCap { producer, sketch: from, high: end, outer: around, .. }) = source
                 && *producer == target.origin_feature
                 && from == sketch
                 && end == high
@@ -1115,7 +1115,7 @@ mod tests {
         let id = doc.add_feature(kind, Some("Base")).unwrap();
         let body = ModelBody::new(
             "Base".into(),
-            solidcraft_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 10.)).unwrap().with_box_certificate(id).unwrap(),
+            gensolid_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 10.)).unwrap().with_box_certificate(id).unwrap(),
             id,
         );
         let index = body
@@ -1123,7 +1123,7 @@ mod tests {
             .face_sources()
             .unwrap()
             .iter()
-            .position(|source| matches!(source, Some(solidcraft_kernel::FaceSource::Box { axis: 2, high: true, .. })))
+            .position(|source| matches!(source, Some(gensolid_kernel::FaceSource::Box { axis: 2, high: true, .. })))
             .unwrap();
         let canonical = body.body.face_plane(index).unwrap();
         let picked = Plane::new(canonical.origin + canonical.x * 2. + canonical.y * 3., canonical.y, -canonical.x).unwrap();
@@ -1146,7 +1146,7 @@ mod tests {
         assert!((initial.x - picked.x).len() < 1e-9);
         state.bodies[0] = ModelBody::new(
             "Base".into(),
-            solidcraft_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 20.))
+            gensolid_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 20.))
                 .unwrap()
                 .with_box_certificate(anchor.target.origin_feature)
                 .unwrap(),
@@ -1157,7 +1157,7 @@ mod tests {
         assert!((changed.origin.x - initial.origin.x).abs() < 1e-9);
         state.bodies[0] = ModelBody::new(
             "Control".into(),
-            solidcraft_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 30.))
+            gensolid_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 30.))
                 .unwrap()
                 .with_box_certificate(anchor.target.origin_feature)
                 .unwrap(),
@@ -1165,7 +1165,7 @@ mod tests {
         );
         assert!(doc.resolve_face_anchor(&anchor, 0, &state).is_err());
         state.bodies[0].name = "Base".into();
-        state.bodies[0].body = solidcraft_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 30.))
+        state.bodies[0].body = gensolid_kernel::box_solid(Vec3::default(), Vec3::new(10., 10., 30.))
             .unwrap()
             .with_box_certificate(anchor.target.origin_feature + 1)
             .unwrap();
@@ -1235,7 +1235,7 @@ mod tests {
     #[test]
     fn extrude_cap_profile_reordering_never_retargets_an_ordinal_body() {
         use cad_values::Vec2;
-        let mut sketch = solidcraft_sketch::Sketch::new();
+        let mut sketch = gensolid_sketch::Sketch::new();
         for offset in [0., 30.] {
             let points: Vec<_> = [(0., 0.), (10., 0.), (10., 10.), (0., 10.)]
                 .iter()
@@ -1267,7 +1267,7 @@ mod tests {
         assert_eq!(state.bodies.len(), 2);
         let solved = state.sketch(source).unwrap();
         let regions = crate::select_profiles(solved, &crate::ProfileSel::All).unwrap();
-        let raw = solidcraft_kernel::extrude(&solved.plane, &regions, 0., 10.).unwrap();
+        let raw = gensolid_kernel::extrude(&solved.plane, &regions, 0., 10.).unwrap();
         assert!(
             crate::config::extrude_cap_bindings(solved, &raw, 0).is_none(),
             "exhausted certification work must leave the complete producer uncertified"
@@ -1284,7 +1284,7 @@ mod tests {
             .face_sources()
             .unwrap()
             .iter()
-            .position(|source| matches!(source, Some(solidcraft_kernel::FaceSource::CertifiedExtrudeCap { high: true, .. })))
+            .position(|source| matches!(source, Some(gensolid_kernel::FaceSource::CertifiedExtrudeCap { high: true, .. })))
             .unwrap();
         let picked = body.body.face_plane(index).unwrap();
         let anchor = doc.capture_face_anchor(body, index, &picked, &[], 0, &[]).unwrap();
@@ -1311,7 +1311,7 @@ mod tests {
                         base: Box::new(PlaneRef::Face { plane: picked, at: picked.origin, name: None, anchor: None, centred: false }),
                         distance: "2".into(),
                     },
-                    sketch: solidcraft_sketch::Sketch::new(),
+                    sketch: gensolid_sketch::Sketch::new(),
                 },
                 None,
             )
@@ -1338,12 +1338,12 @@ mod tests {
             .face_sources()
             .unwrap()
             .iter()
-            .position(|source| matches!(source, Some(solidcraft_kernel::FaceSource::Box { axis: 2, high: true, .. })))
+            .position(|source| matches!(source, Some(gensolid_kernel::FaceSource::Box { axis: 2, high: true, .. })))
             .unwrap();
         let picked = body.body.face_plane(index).unwrap();
         let anchor = doc.capture_face_anchor(body, index, &picked, &[], 0, &[]).unwrap();
         let source_name = body.name.clone();
-        let mut sketch = solidcraft_sketch::Sketch::new();
+        let mut sketch = gensolid_sketch::Sketch::new();
         let points: Vec<_> =
             [(2., 2.), (4., 2.), (4., 4.), (2., 4.)].iter().map(|(x, y)| sketch.add_point(Vec2::new(*x, *y), None).unwrap()).collect();
         for edge in 0..4 {

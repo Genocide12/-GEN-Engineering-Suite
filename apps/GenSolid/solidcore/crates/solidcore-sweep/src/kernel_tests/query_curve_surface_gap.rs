@@ -12,8 +12,8 @@ use crate::query::curve_surface_gap::structured_trim_image_gap_bound;
 use crate::query::curve_surface_gap::trim_image_gap_bound_within;
 use crate::surface::surface::Surface;
 
-/// tangency-labs/solidcraft#23213: the walls of a capped extrusion of a 6 x 4 section whose
-/// two short sides are arcs (planes and partial cylinders, as SolidCraft runs it with every
+/// tangency-labs/gensolid#23213: the walls of a capped extrusion of a 6 x 4 section whose
+/// two short sides are arcs (planes and partial cylinders, as GenSolid runs it with every
 /// fix on). Every edge of every wall and cap is bounded against each of its faces without
 /// the bisection: an arc or a ruling on a cylinder in closed form
 /// ([`cone_residual::cone_curve_gap_bound`]), a line on a plane's border in the one piece
@@ -100,7 +100,7 @@ fn an_extrusion_with_arcs_bounds_its_edges_without_bisecting_them() {
 
 /// #20373: a round profile swept along a straight path (`sweep_along_segments`: the wall
 /// copied from a linear sweep, planar caps built from the circles, then
-/// `stitch_and_orient`, as SolidCraft's straight members are built) has every trim of its
+/// `stitch_and_orient`, as GenSolid's straight members are built) has every trim of its
 /// circle edges, on the caps and on the wall as the stitch and orientation leave it,
 /// answered by the structured bound far below `1e-5`: the bisection that cut each of them
 /// into about 1000 pieces is not reached.
@@ -195,7 +195,7 @@ fn trim_cap(s: &Surface) -> f64 {
 }
 
 /// #20373 (the reporter's rectangle extrudes): a rectangle profile swept along a straight
-/// line (`create_linear_sweep`, as SolidCraft extrudes it) has every UV trim of its edges,
+/// line (`create_linear_sweep`, as GenSolid extrudes it) has every UV trim of its edges,
 /// on its sides (whose trims run along their nets' box edges) and on its caps, answered by
 /// the structured bound at once, a rounding: the bisection that cut each side trim into
 /// 32 pieces (about 1 ms each, 1040 of them in the reported case) is not reached. (A side
@@ -211,7 +211,7 @@ fn an_extruded_rectangles_trims_are_answered_at_once() {
         Point3::new(0.0, 3.0, 2.0),
         Point3::new(0.0, -3.0, 2.0),
     ];
-    // (the sketch's sides as degree-1 B-splines, as SolidCraft hands them over: their trims
+    // (the sketch's sides as degree-1 B-splines, as GenSolid hands them over: their trims
     // are B-splines too, evaluated exactly)
     let profile: Vec<Curve> = (0..4)
         .map(|i| {

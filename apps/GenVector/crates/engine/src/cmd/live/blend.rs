@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use vectorcraft_doc::live::BlendSpineMode;
+use genvector_doc::live::BlendSpineMode;
 
 use super::common::{
     DEFAULT_DISTANCE, DEFAULT_STEPS, ease_param, fix_ids, ids_json, is_blend, orientation_param, percent_param, roots_param, selected_of,
@@ -85,7 +85,7 @@ pub(super) fn blend_make(s: &mut Session, p: &Value) -> Result<Value> {
     let starts = starts_param(p, &roots)?;
     let doc = &s.doc()?.doc;
     // A start names one of the object's anchors, counted through its paths and subpaths.
-    if let Some((id, i)) = starts.iter().find(|(id, i)| doc.node(*id).is_some_and(|n| *i as usize >= vectorcraft_doc::blend::start_anchor_count(n))) {
+    if let Some((id, i)) = starts.iter().find(|(id, i)| doc.node(*id).is_some_and(|n| *i as usize >= genvector_doc::blend::start_anchor_count(n))) {
         return Err(bad(C, format!("start {i} is past the last anchor of object {}", id.0)));
     }
     let base = first_blend(doc, &roots);
@@ -114,7 +114,7 @@ pub(super) fn blend_make(s: &mut Session, p: &Value) -> Result<Value> {
             // knockout group, so translucent steps don't show through each other.
             let mut n = base.unwrap_or_else(|| {
                 let mut n = Node::new(id, NodeKind::Group { children: vec![], clip: false });
-                n.knockout = vectorcraft_doc::Knockout::On;
+                n.knockout = genvector_doc::Knockout::On;
                 n
             });
             let mut spec = BlendSpec { spacing, orientation, ease, color_shift, starts, no_spine, ..Default::default() };
@@ -149,7 +149,7 @@ pub(super) fn blend_release(s: &mut Session, _: &Value) -> Result<Value> {
             // What the blend itself carries stays on a group around what it gave back.
             if n.name.is_some()
                 || n.opacity < 1.0
-                || n.blend != vectorcraft_color::BlendMode::Normal
+                || n.blend != genvector_color::BlendMode::Normal
                 || n.isolate
                 || n.extras().mask.is_some()
                 || !n.appearance.items.is_empty()
@@ -329,7 +329,7 @@ pub(super) fn spine_convert_anchor(s: &mut Session, p: &Value) -> Result<Value> 
             if index >= sp.anchors.len() {
                 return Err(bad(C, "no such spine point"));
             }
-            vectorcraft_tools::draw2::curvature_smooth(sp, index);
+            genvector_tools::draw2::curvature_smooth(sp, index);
             return Ok(());
         }
         let a = sp.anchors.get_mut(index).ok_or_else(|| bad(C, "no such spine point"))?;
@@ -635,7 +635,7 @@ pub(super) fn blend_expand(s: &mut Session, _: &Value) -> Result<Value> {
 fn expand_blend(d: &mut Document, id: NodeId) -> Result<()> {
     let Some(n) = d.node(id).filter(|n| is_blend(n)).cloned() else { return Ok(()) };
     let mut g = n.clone();
-    g.kind = NodeKind::Group { children: vectorcraft_render::expand_live(&n).into_iter().map(Arc::new).collect(), clip: false };
+    g.kind = NodeKind::Group { children: genvector_render::expand_live(&n).into_iter().map(Arc::new).collect(), clip: false };
     fix_ids(d, &mut g);
     *d.node_mut(id).ok_or(EngineError::NoNode(id))? = g;
     Ok(())

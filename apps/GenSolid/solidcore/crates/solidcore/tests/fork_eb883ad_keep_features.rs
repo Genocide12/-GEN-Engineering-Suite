@@ -1,4 +1,4 @@
-//! The SolidCraft fork's tangency-labs/smlib@eb883ad (WR-703, #2273): a boss or a hole inside a
+//! The GenSolid fork's tangency-labs/smlib@eb883ad (WR-703, #2273): a boss or a hole inside a
 //! round's band stays, the round trimmed round it in place; the cases are the fork's ddbb782.
 //!
 //! The 40 x 30 x 20 block's top front edge (y = 0, z = 20) is rounded; the feature, a cylinder of
@@ -866,7 +866,7 @@ fn a_cut_whose_wall_the_round_rolls_on_gets_no_crease() {
         .lines();
     assert!(lines.is_empty(), "{lines:?}");
     let v = volume_of(&k, &mut b);
-    // SolidCraft's measured volume of the same part before the change, at its accuracy
+    // GenSolid's measured volume of the same part before the change, at its accuracy
     let want = 72235.52478404697;
     println!(
         "volume {v:.17}; {} faces; {creases} creases",
@@ -879,7 +879,7 @@ fn a_cut_whose_wall_the_round_rolls_on_gets_no_crease() {
 
 // ---- A boss on a curved face: the island of a groove cut into a cylinder (#26006) ----
 
-/// tangency-labs/solidcraft#26006: a cylinder r 10, 40 long about x, with a thin racetrack
+/// tangency-labs/gensolid#26006: a cylinder r 10, 40 long about x, with a thin racetrack
 /// groove 1 wide cut down to r 9.8 into its top, its walls upright (along z). The racetrack's
 /// straights run x 10 to 30 at y = +-2, its ends are half circles r 2 about (10, 0) and (30, 0);
 /// the groove takes 0.5 either side of it, so its outer walls are at y = +-2.5 (ends r 2.5) and
@@ -919,7 +919,7 @@ fn grooved_cylinder(k: &mut Kernel) -> Brep {
 /// The groove's outer floor loop chamfered 0.1, or only its straight edges; the volume before
 /// and after, the body checked valid.
 fn chamfered_groove(all_round: bool) -> (f64, f64) {
-    // SolidCraft's kernel: every fix on
+    // GenSolid's kernel: every fix on
     let mut k = Kernel {
         fixes: UpstreamFixes::all(),
         ..Kernel::default()

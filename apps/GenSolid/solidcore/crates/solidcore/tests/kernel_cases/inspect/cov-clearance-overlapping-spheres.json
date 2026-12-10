@@ -103,7 +103,7 @@
     "boolean"
   ],
   "ungraded": [
-    "results: SolidCraft computes it"
+    "results: GenSolid computes it"
   ],
   "what": "the shared volume of two overlapping spheres",
   "why_not": []

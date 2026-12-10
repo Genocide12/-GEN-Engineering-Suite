@@ -172,7 +172,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_edit_image_queue() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = GptImage2EditImageRequest {
@@ -199,7 +199,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_edit_image_webhook() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let request = GptImage2EditImageRequest {
@@ -228,7 +228,7 @@ mod tests {
   #[tokio::test]
   #[ignore] // manually test — requires real API key, incurs costs
   async fn test_combinatorial_size_and_resolution() -> AnyhowResult<()> {
-    let secret = read_to_string("/Users/bt/Artcraft/credentials/fal_api_key.txt")?;
+    let secret = read_to_string("/Users/bt/GenArt/credentials/fal_api_key.txt")?;
     let api_key = FalApiKey::from_str(&secret);
 
     let sizes = [

@@ -68,6 +68,6 @@
   ],
   "what": "a 20 mm 90 deg edge flange along the base's front edge",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

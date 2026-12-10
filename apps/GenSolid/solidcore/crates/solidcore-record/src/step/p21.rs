@@ -9,10 +9,10 @@
 //! capped, nothing is allocated from a count read out of the file (lists grow as their items are
 //! read), and every refusal is an [`Error`], never a panic.
 //!
-//! Origin: SolidCraft's `crates/step/src/p21.rs` at `a5b71ca2` (MIT OR Apache-2.0). This is
+//! Origin: GenSolid's `crates/step/src/p21.rs` at `a5b71ca2` (MIT OR Apache-2.0). This is
 //! solidcore's one Part 21 implementation (`step-import`'s `part21.rs` is gone, #14123).
 //!
-//! Deviations from SolidCraft: [`Exchange::entities`] is a `BTreeMap` (was a `HashMap`), so
+//! Deviations from GenSolid: [`Exchange::entities`] is a `BTreeMap` (was a `HashMap`), so
 //! iterating it is in id order on every platform; what is stored and which definition wins a
 //! duplicate id are unchanged. The complex-instance part limit is the named `MAX_COMPLEX_PARTS`
 //! (was the literal 64). Otherwise only lint-driven rewrites that keep the same result (`map_or`,
@@ -20,7 +20,7 @@
 //! comments on every public item.
 //!
 //! Changed in review (#2591): a parse refuses with a typed [`Error`] (the messages are
-//! SolidCraft's); unterminated `\X2\`/`\X4\` runs decode in linear time; the parameter count is
+//! GenSolid's); unterminated `\X2\`/`\X4\` runs decode in linear time; the parameter count is
 //! capped ([`MAX_PARAMS`]), so is the record count ([`MAX_RECORDS`]), and a repeated id counts
 //! against [`MAX_ENTITIES`]; a number with no digit and an integer beyond i64 are refused; a
 //! leading byte order mark is skipped; `\S\` before a UTF-8 character is kept as written.
@@ -36,7 +36,7 @@ use std::collections::btree_map::Entry;
 use std::num::IntErrorKind;
 
 /// Largest STEP text [`parse`] and [`parse_with`] read. A caller whose user raised the limit
-/// passes its own to [`parse_with_max_bytes`] (SolidCraft's Preferences › General › Largest file
+/// passes its own to [`parse_with_max_bytes`] (GenSolid's Preferences › General › Largest file
 /// to open, #13329).
 pub const MAX_BYTES: usize = 512 << 20;
 /// Fewest bytes of text a real file spends on one parameter, its separator counted.
@@ -85,7 +85,7 @@ pub const MAX_PARAMS: usize = min(MAX_BYTES / BYTES_PER_PARAM, MAX_COUNT);
 
 /// Most memory reading a STEP text takes, for each byte of the text: the text, its parse and the
 /// topology read from that. Measured on a 200 MB file of real density (a corpus part repeated
-/// 238 times): the parse peaked at 11 times the text, and opening it in SolidCraft at 26 to 30
+/// 238 times): the parse peaked at 11 times the text, and opening it in GenSolid at 26 to 30
 /// times. A hostile text can't pass it: its counts are held to [`BYTES_PER_PARAM`] and
 /// [`BYTES_PER_RECORD`] of its length.
 /// [`parse_with_budget`] refuses a text whose reading would need more than the memory it is given.
@@ -912,7 +912,7 @@ fn decode_string_with(raw: &[u8], mut find_end: impl FnMut(&[u8]) -> Option<usiz
                 }
             }
             // A run may be followed straight away by the backslash of the next escape
-            // (SolidCraft #2344).
+            // (GenSolid #2344).
             if run {
                 continue;
             }
@@ -1533,7 +1533,7 @@ ENDSEC;END-ISO-10303-21;",
         assert_eq!(decode_string(b"\\X\\E9"), "\u{e9}");
         assert_eq!(decode_string(b"a\\X2\\00E900E8\\X0\\b"), "a\u{e9}\u{e8}b");
         assert_eq!(decode_string(b"\\"), "\\");
-        // One run per character, as SolidCraft's `step_out` writes them (SolidCraft #2344).
+        // One run per character, as GenSolid's `step_out` writes them (GenSolid #2344).
         assert_eq!(
             decode_string(b"\\X2\\5706\\X0\\\\X2\\89D2\\X0\\20"),
             "\u{5706}\u{89d2}20"

@@ -1,7 +1,7 @@
 use super::{bumped, covered_values, quad, quad_texel, settings, smooth_shaded_box, transfer};
-use texturecraft_core::{BakeSettings, BakedMap, CageSettings, CommonBakeSettings, CurvatureMethod, CurvatureSettings};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::primitives;
+use gentexture_core::{BakeSettings, BakedMap, CageSettings, CommonBakeSettings, CurvatureMethod, CurvatureSettings};
+use gentexture_geom::glam::Vec3;
+use gentexture_geom::primitives;
 
 fn normal_map_settings(resolution: u32) -> BakeSettings {
     let mut base = settings(resolution, &[BakedMap::Curvature]);

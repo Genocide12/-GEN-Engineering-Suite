@@ -6321,7 +6321,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft"
+name = "gensolid"
 version = "0.60.2"
 dependencies = [
  "block2 0.6.2",
@@ -6348,23 +6348,23 @@ dependencies = [
  "serde_json",
  "signal-hook",
  "smed-client",
- "solidcraft-3dx-client",
- "solidcraft-bookmarks",
- "solidcraft-cli",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-gpu",
- "solidcraft-look",
- "solidcraft-mcp",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-egui",
- "solidcraft-ui-kit",
- "solidcraft-ui-text",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
- "solidcraft-window-gpu",
+ "gensolid-3dx-client",
+ "gensolid-bookmarks",
+ "gensolid-cli",
+ "gensolid-control",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-gpu",
+ "gensolid-look",
+ "gensolid-mcp",
+ "gensolid-space-mouse",
+ "gensolid-theme",
+ "gensolid-ui-egui",
+ "gensolid-ui-kit",
+ "gensolid-ui-text",
+ "gensolid-viewport",
+ "gensolid-viewport-gpu",
+ "gensolid-window-gpu",
  "ureq",
  "windows-sys 0.61.2",
  "winit",
@@ -6374,11 +6374,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-3dx-client"
+name = "gensolid-3dx-client"
 version = "0.60.2"
 
 [[package]]
-name = "solidcraft-bookmarks"
+name = "gensolid-bookmarks"
 version = "0.60.2"
 dependencies = [
  "objc2 0.6.5",
@@ -6387,7 +6387,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-cadmpeg"
+name = "gensolid-cadmpeg"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6398,16 +6398,16 @@ dependencies = [
  "png",
  "serde_json",
  "solidcore-cadir",
- "solidcraft-color",
- "solidcraft-doc",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-profile",
+ "gensolid-color",
+ "gensolid-doc",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-profile",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-cli"
+name = "gensolid-cli"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6417,24 +6417,24 @@ dependencies = [
  "serde",
  "serde_json",
  "signal-hook",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-exchange",
- "solidcraft-gpu",
- "solidcraft-kernel",
- "solidcraft-kernel-probe",
- "solidcraft-mcp",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-exchange",
+ "gensolid-gpu",
+ "gensolid-kernel",
+ "gensolid-kernel-probe",
+ "gensolid-mcp",
+ "gensolid-viewport",
+ "gensolid-viewport-gpu",
  "wat",
 ]
 
 [[package]]
-name = "solidcraft-color"
+name = "gensolid-color"
 version = "0.60.2"
 
 [[package]]
-name = "solidcraft-control"
+name = "gensolid-control"
 version = "0.60.2"
 dependencies = [
  "getrandom 0.3.4",
@@ -6443,17 +6443,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-control-egui"
+name = "gensolid-control-egui"
 version = "0.60.2"
 dependencies = [
  "egui",
  "image",
  "serde_json",
- "solidcraft-control",
+ "gensolid-control",
 ]
 
 [[package]]
-name = "solidcraft-derive"
+name = "gensolid-derive"
 version = "0.60.2"
 dependencies = [
  "proc-macro2",
@@ -6462,7 +6462,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-design-preview"
+name = "gensolid-design-preview"
 version = "0.60.2"
 dependencies = [
  "serde",
@@ -6471,11 +6471,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-display-units"
+name = "gensolid-display-units"
 version = "0.60.2"
 
 [[package]]
-name = "solidcraft-doc"
+name = "gensolid-doc"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6484,47 +6484,47 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-derive",
- "solidcraft-feature-cam",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-drawing",
- "solidcraft-feature-fabrication",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-holes",
- "solidcraft-feature-mesh-fit",
- "solidcraft-feature-plastic",
- "solidcraft-feature-route",
- "solidcraft-feature-shaft-spline",
- "solidcraft-feature-sheet-metal",
- "solidcraft-feature-weld",
- "solidcraft-format",
- "solidcraft-geom",
- "solidcraft-image-orientation",
- "solidcraft-kernel",
- "solidcraft-profile",
- "solidcraft-render",
- "solidcraft-sketch",
- "solidcraft-viewport",
+ "gensolid-color",
+ "gensolid-derive",
+ "gensolid-feature-cam",
+ "gensolid-feature-cell-grid",
+ "gensolid-feature-drawing",
+ "gensolid-feature-fabrication",
+ "gensolid-feature-forms",
+ "gensolid-feature-frames",
+ "gensolid-feature-holes",
+ "gensolid-feature-mesh-fit",
+ "gensolid-feature-plastic",
+ "gensolid-feature-route",
+ "gensolid-feature-shaft-spline",
+ "gensolid-feature-sheet-metal",
+ "gensolid-feature-weld",
+ "gensolid-format",
+ "gensolid-geom",
+ "gensolid-image-orientation",
+ "gensolid-kernel",
+ "gensolid-profile",
+ "gensolid-render",
+ "gensolid-sketch",
+ "gensolid-viewport",
  "thiserror 2.0.21",
  "web-time",
 ]
 
 [[package]]
-name = "solidcraft-dynamics"
+name = "gensolid-dynamics"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "serde",
  "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel-api",
+ "gensolid-geom",
+ "gensolid-kernel-api",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-engine"
+name = "gensolid-engine"
 version = "0.60.2"
 dependencies = [
  "backtrace",
@@ -6548,37 +6548,37 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "sha2 0.10.9",
- "solidcraft-bookmarks",
- "solidcraft-color",
- "solidcraft-control",
- "solidcraft-derive",
- "solidcraft-doc",
- "solidcraft-dynamics",
- "solidcraft-engine-app",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-contact",
- "solidcraft-feature-drawing",
- "solidcraft-feature-fabrication",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-holes",
- "solidcraft-feature-mesh-fit",
- "solidcraft-feature-plastic",
- "solidcraft-feature-route",
- "solidcraft-feature-shaft-spline",
- "solidcraft-feature-sheet-metal",
- "solidcraft-feature-weld",
- "solidcraft-geom",
- "solidcraft-icon-svg",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-panel-layout",
- "solidcraft-profile",
- "solidcraft-render",
- "solidcraft-sketch",
- "solidcraft-ui-text",
- "solidcraft-viewport",
- "solidcraft-views",
+ "gensolid-bookmarks",
+ "gensolid-color",
+ "gensolid-control",
+ "gensolid-derive",
+ "gensolid-doc",
+ "gensolid-dynamics",
+ "gensolid-engine-app",
+ "gensolid-feature-cell-grid",
+ "gensolid-feature-contact",
+ "gensolid-feature-drawing",
+ "gensolid-feature-fabrication",
+ "gensolid-feature-forms",
+ "gensolid-feature-frames",
+ "gensolid-feature-holes",
+ "gensolid-feature-mesh-fit",
+ "gensolid-feature-plastic",
+ "gensolid-feature-route",
+ "gensolid-feature-shaft-spline",
+ "gensolid-feature-sheet-metal",
+ "gensolid-feature-weld",
+ "gensolid-geom",
+ "gensolid-icon-svg",
+ "gensolid-io",
+ "gensolid-kernel",
+ "gensolid-panel-layout",
+ "gensolid-profile",
+ "gensolid-render",
+ "gensolid-sketch",
+ "gensolid-ui-text",
+ "gensolid-viewport",
+ "gensolid-views",
  "tempfile",
  "thiserror 2.0.21",
  "tiny-skia",
@@ -6591,42 +6591,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-engine-app"
+name = "gensolid-engine-app"
 version = "0.60.2"
 dependencies = [
- "solidcraft-engine",
- "solidcraft-engine-cam",
+ "gensolid-engine",
+ "gensolid-engine-cam",
 ]
 
 [[package]]
-name = "solidcraft-engine-cam"
+name = "gensolid-engine-cam"
 version = "0.60.2"
 dependencies = [
  "serde_json",
- "solidcraft-engine",
- "solidcraft-feature-cam",
- "solidcraft-kernel",
- "solidcraft-sketch",
+ "gensolid-engine",
+ "gensolid-feature-cam",
+ "gensolid-kernel",
+ "gensolid-sketch",
 ]
 
 [[package]]
-name = "solidcraft-exchange"
+name = "gensolid-exchange"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-doc",
- "solidcraft-geom",
- "solidcraft-io",
- "solidcraft-kernel",
+ "gensolid-doc",
+ "gensolid-geom",
+ "gensolid-io",
+ "gensolid-kernel",
  "thiserror 2.0.21",
  "zip",
 ]
 
 [[package]]
-name = "solidcraft-feature-cam"
+name = "gensolid-feature-cam"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6634,98 +6634,98 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-feature-cell-grid"
+name = "gensolid-feature-cell-grid"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-contact"
+name = "gensolid-feature-contact"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
- "solidcraft-kernel",
- "solidcraft-math",
+ "gensolid-kernel",
+ "gensolid-math",
 ]
 
 [[package]]
-name = "solidcraft-feature-drawing"
+name = "gensolid-feature-drawing"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
- "solidcraft-geom",
- "solidcraft-kernel-api",
- "solidcraft-math",
+ "gensolid-geom",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-fabrication"
-version = "0.60.2"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "solidcraft-feature-holes",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-forms"
+name = "gensolid-feature-fabrication"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
- "serde_json",
- "solidcraft-geom",
+ "gensolid-feature-holes",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-frames"
+name = "gensolid-feature-forms"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
+ "gensolid-geom",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-holes"
+name = "gensolid-feature-frames"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-mesh-fit"
+name = "gensolid-feature-holes"
+version = "0.60.2"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "serde",
+ "serde_json",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-math",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensolid-feature-mesh-fit"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6734,77 +6734,77 @@ dependencies = [
  "serde",
  "solidcore-ops",
  "solidcore-record",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-plastic"
+name = "gensolid-feature-plastic"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
- "solidcraft-feature-sheet-metal",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
+ "gensolid-feature-sheet-metal",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-route"
+name = "gensolid-feature-route"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
- "solidcraft-math",
+ "gensolid-math",
 ]
 
 [[package]]
-name = "solidcraft-feature-shaft-spline"
-version = "0.60.2"
-dependencies = [
- "cad-geom",
- "cad-values",
- "serde",
- "serde_json",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-math",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "solidcraft-feature-sheet-metal"
+name = "gensolid-feature-shaft-spline"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-kernel",
- "solidcraft-math",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-feature-weld"
+name = "gensolid-feature-sheet-metal"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "cad-values",
  "serde",
  "serde_json",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-math",
+ "gensolid-kernel",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-format"
+name = "gensolid-feature-weld"
+version = "0.60.2"
+dependencies = [
+ "cad-geom",
+ "cad-values",
+ "serde",
+ "serde_json",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-math",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensolid-format"
 version = "0.60.2"
 dependencies = [
  "crc32fast",
@@ -6814,7 +6814,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-geom"
+name = "gensolid-geom"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6824,15 +6824,15 @@ dependencies = [
  "serde_json",
  "solidcore-nurbs",
  "solidcore-record",
- "solidcraft-kernel-api",
- "solidcraft-kernel-services",
- "solidcraft-math",
+ "gensolid-kernel-api",
+ "gensolid-kernel-services",
+ "gensolid-math",
  "thiserror 2.0.21",
  "unicode-general-category",
 ]
 
 [[package]]
-name = "solidcraft-gpu"
+name = "gensolid-gpu"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6845,29 +6845,29 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-geom",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-kernel-api",
- "solidcraft-render",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
+ "gensolid-color",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-geom",
+ "gensolid-io",
+ "gensolid-kernel",
+ "gensolid-kernel-api",
+ "gensolid-render",
+ "gensolid-viewport",
+ "gensolid-viewport-gpu",
  "thiserror 2.0.21",
  "wgpu",
 ]
 
 [[package]]
-name = "solidcraft-icon-svg"
+name = "gensolid-icon-svg"
 version = "0.60.2"
 dependencies = [
  "tiny-skia",
 ]
 
 [[package]]
-name = "solidcraft-image-orientation"
+name = "gensolid-image-orientation"
 version = "0.60.2"
 dependencies = [
  "image",
@@ -6875,7 +6875,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-io"
+name = "gensolid-io"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6903,18 +6903,18 @@ dependencies = [
  "serde_bytes",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-cadmpeg",
- "solidcraft-color",
- "solidcraft-doc",
- "solidcraft-feature-forms",
- "solidcraft-feature-holes",
- "solidcraft-feature-weld",
- "solidcraft-format",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-profile",
- "solidcraft-sketch",
- "solidcraft-testkit",
+ "gensolid-cadmpeg",
+ "gensolid-color",
+ "gensolid-doc",
+ "gensolid-feature-forms",
+ "gensolid-feature-holes",
+ "gensolid-feature-weld",
+ "gensolid-format",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-profile",
+ "gensolid-sketch",
+ "gensolid-testkit",
  "sysinfo",
  "tempfile",
  "thiserror 2.0.21",
@@ -6925,20 +6925,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-kernel"
+name = "gensolid-kernel"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "log",
  "serde",
  "serde_json",
- "solidcraft-kernel-api",
- "solidcraft-kernel-probe",
- "solidcraft-kernel-solidcore",
+ "gensolid-kernel-api",
+ "gensolid-kernel-probe",
+ "gensolid-kernel-solidcore",
 ]
 
 [[package]]
-name = "solidcraft-kernel-api"
+name = "gensolid-kernel-api"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6952,14 +6952,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-kernel-probe"
+name = "gensolid-kernel-probe"
 version = "0.60.2"
 dependencies = [
- "solidcraft-kernel-api",
+ "gensolid-kernel-api",
 ]
 
 [[package]]
-name = "solidcraft-kernel-services"
+name = "gensolid-kernel-services"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6968,13 +6968,13 @@ dependencies = [
  "solidcore-ops",
  "solidcore-record",
  "solidcore-tess",
- "solidcraft-kernel-api",
- "solidcraft-math",
+ "gensolid-kernel-api",
+ "gensolid-math",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "solidcraft-kernel-solidcore"
+name = "gensolid-kernel-solidcore"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -6989,14 +6989,14 @@ dependencies = [
  "solidcore-record",
  "solidcore-step",
  "solidcore-tess",
- "solidcraft-feature-forms",
- "solidcraft-geom",
- "solidcraft-kernel-api",
- "solidcraft-kernel-probe",
- "solidcraft-kernel-services",
- "solidcraft-math",
- "solidcraft-profile",
- "solidcraft-smlib",
+ "gensolid-feature-forms",
+ "gensolid-geom",
+ "gensolid-kernel-api",
+ "gensolid-kernel-probe",
+ "gensolid-kernel-services",
+ "gensolid-math",
+ "gensolid-profile",
+ "gensolid-smlib",
  "spade",
  "sysinfo",
  "thiserror 2.0.21",
@@ -7004,20 +7004,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-look"
+name = "gensolid-look"
 version = "0.60.2"
 dependencies = [
  "egui",
  "log",
- "solidcraft-color",
- "solidcraft-theme",
- "solidcraft-ui-kit",
+ "gensolid-color",
+ "gensolid-theme",
+ "gensolid-ui-kit",
  "tiny-skia",
  "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]
-name = "solidcraft-math"
+name = "gensolid-math"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -7032,32 +7032,32 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-mcp"
+name = "gensolid-mcp"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
  "image",
  "serde_json",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-gpu",
- "solidcraft-mcp-server",
- "solidcraft-viewport",
- "solidcraft-viewport-gpu",
+ "gensolid-control",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-gpu",
+ "gensolid-mcp-server",
+ "gensolid-viewport",
+ "gensolid-viewport-gpu",
  "tempfile",
  "wat",
 ]
 
 [[package]]
-name = "solidcraft-mcp-server"
+name = "gensolid-mcp-server"
 version = "0.60.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
-name = "solidcraft-panel-layout"
+name = "gensolid-panel-layout"
 version = "0.60.2"
 dependencies = [
  "schemars",
@@ -7067,7 +7067,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-profile"
+name = "gensolid-profile"
 version = "0.60.2"
 dependencies = [
  "serde_json",
@@ -7075,7 +7075,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-quicklook"
+name = "gensolid-quicklook"
 version = "0.60.2"
 dependencies = [
  "block2 0.6.2",
@@ -7088,11 +7088,11 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "objc2-quick-look-thumbnailing",
  "objc2-quick-look-ui",
- "solidcraft-design-preview",
+ "gensolid-design-preview",
 ]
 
 [[package]]
-name = "solidcraft-render"
+name = "gensolid-render"
 version = "0.60.2"
 dependencies = [
  "cad-values",
@@ -7105,18 +7105,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-color",
- "solidcraft-geom",
- "solidcraft-image-orientation",
- "solidcraft-kernel-api",
- "solidcraft-viewport",
+ "gensolid-color",
+ "gensolid-geom",
+ "gensolid-image-orientation",
+ "gensolid-kernel-api",
+ "gensolid-viewport",
  "sysinfo",
  "web-time",
  "weezl",
 ]
 
 [[package]]
-name = "solidcraft-sketch"
+name = "gensolid-sketch"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -7125,9 +7125,9 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-geom",
- "solidcraft-kernel",
- "solidcraft-testkit",
+ "gensolid-geom",
+ "gensolid-kernel",
+ "gensolid-testkit",
  "thiserror 2.0.21",
  "ttf-parser",
  "unicode-bidi",
@@ -7135,7 +7135,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-smlib"
+name = "gensolid-smlib"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -7145,37 +7145,37 @@ dependencies = [
  "solidcore",
  "solidcore-ops",
  "solidcore-record",
- "solidcraft-geom",
- "solidcraft-kernel-services",
- "solidcraft-profile",
+ "gensolid-geom",
+ "gensolid-kernel-services",
+ "gensolid-profile",
 ]
 
 [[package]]
-name = "solidcraft-space-mouse"
+name = "gensolid-space-mouse"
 version = "0.60.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "solidcraft-testkit"
+name = "gensolid-testkit"
 version = "0.60.2"
 dependencies = [
  "rustix 1.1.6",
 ]
 
 [[package]]
-name = "solidcraft-theme"
+name = "gensolid-theme"
 version = "0.60.2"
 dependencies = [
  "egui",
  "serde",
  "serde_json",
- "solidcraft-color",
+ "gensolid-color",
 ]
 
 [[package]]
-name = "solidcraft-ui-egui"
+name = "gensolid-ui-egui"
 version = "0.60.2"
 dependencies = [
  "arboard",
@@ -7202,34 +7202,34 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-bookmarks",
- "solidcraft-color",
- "solidcraft-control",
- "solidcraft-control-egui",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-feature-cell-grid",
- "solidcraft-feature-drawing",
- "solidcraft-feature-forms",
- "solidcraft-feature-frames",
- "solidcraft-feature-weld",
- "solidcraft-gpu",
- "solidcraft-io",
- "solidcraft-kernel",
- "solidcraft-look",
- "solidcraft-panel-layout",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-kit",
- "solidcraft-ui-registry",
- "solidcraft-ui-text",
- "solidcraft-ui-text-macros",
- "solidcraft-viewport",
- "solidcraft-viewport-egui",
- "solidcraft-viewport-gpu",
- "solidcraft-views",
- "solidcraft-window-gpu",
+ "gensolid-bookmarks",
+ "gensolid-color",
+ "gensolid-control",
+ "gensolid-control-egui",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-feature-cell-grid",
+ "gensolid-feature-drawing",
+ "gensolid-feature-forms",
+ "gensolid-feature-frames",
+ "gensolid-feature-weld",
+ "gensolid-gpu",
+ "gensolid-io",
+ "gensolid-kernel",
+ "gensolid-look",
+ "gensolid-panel-layout",
+ "gensolid-space-mouse",
+ "gensolid-theme",
+ "gensolid-ui-intent",
+ "gensolid-ui-kit",
+ "gensolid-ui-registry",
+ "gensolid-ui-text",
+ "gensolid-ui-text-macros",
+ "gensolid-viewport",
+ "gensolid-viewport-egui",
+ "gensolid-viewport-gpu",
+ "gensolid-views",
+ "gensolid-window-gpu",
  "syn 2.0.119",
  "tiny-skia",
  "ttf-parser",
@@ -7240,7 +7240,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-ui-intent"
+name = "gensolid-ui-intent"
 version = "0.60.2"
 dependencies = [
  "schemars",
@@ -7250,7 +7250,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-ui-kit"
+name = "gensolid-ui-kit"
 version = "0.60.2"
 dependencies = [
  "arboard",
@@ -7261,31 +7261,31 @@ dependencies = [
  "muda",
  "serde",
  "serde_json",
- "solidcraft-color",
- "solidcraft-icon-svg",
- "solidcraft-panel-layout",
- "solidcraft-space-mouse",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-registry",
- "solidcraft-ui-text",
- "solidcraft-viewport-egui",
- "solidcraft-viewport-gpu",
- "solidcraft-window-gpu",
+ "gensolid-color",
+ "gensolid-icon-svg",
+ "gensolid-panel-layout",
+ "gensolid-space-mouse",
+ "gensolid-theme",
+ "gensolid-ui-intent",
+ "gensolid-ui-registry",
+ "gensolid-ui-text",
+ "gensolid-viewport-egui",
+ "gensolid-viewport-gpu",
+ "gensolid-window-gpu",
  "syn 2.0.119",
  "tiny-skia",
  "web-time",
 ]
 
 [[package]]
-name = "solidcraft-ui-registry"
+name = "gensolid-ui-registry"
 version = "0.60.2"
 dependencies = [
  "egui",
 ]
 
 [[package]]
-name = "solidcraft-ui-text"
+name = "gensolid-ui-text"
 version = "0.60.2"
 dependencies = [
  "flate2",
@@ -7296,7 +7296,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-ui-text-macros"
+name = "gensolid-ui-text-macros"
 version = "0.60.2"
 dependencies = [
  "proc-macro2",
@@ -7306,7 +7306,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-viewport"
+name = "gensolid-viewport"
 version = "0.60.2"
 dependencies = [
  "cad-geom",
@@ -7315,22 +7315,22 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
- "solidcraft-color",
+ "gensolid-color",
 ]
 
 [[package]]
-name = "solidcraft-viewport-egui"
+name = "gensolid-viewport-egui"
 version = "0.60.2"
 dependencies = [
  "egui",
  "egui-wgpu",
  "log",
- "solidcraft-viewport-gpu",
+ "gensolid-viewport-gpu",
  "wgpu",
 ]
 
 [[package]]
-name = "solidcraft-viewport-gpu"
+name = "gensolid-viewport-gpu"
 version = "0.60.2"
 dependencies = [
  "cad-mesh",
@@ -7340,24 +7340,24 @@ dependencies = [
  "pollster 0.4.0",
  "serde",
  "serde_json",
- "solidcraft-color",
- "solidcraft-viewport",
+ "gensolid-color",
+ "gensolid-viewport",
  "thiserror 2.0.21",
  "wgpu",
 ]
 
 [[package]]
-name = "solidcraft-views"
+name = "gensolid-views"
 version = "0.60.2"
 dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "solidcraft-viewport",
+ "gensolid-viewport",
 ]
 
 [[package]]
-name = "solidcraft-web"
+name = "gensolid-web"
 version = "0.60.2"
 dependencies = [
  "eframe",
@@ -7368,13 +7368,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "solidcraft-control",
- "solidcraft-engine",
- "solidcraft-engine-app",
- "solidcraft-look",
- "solidcraft-ui-egui",
- "solidcraft-ui-text",
- "solidcraft-viewport-gpu",
+ "gensolid-control",
+ "gensolid-engine",
+ "gensolid-engine-app",
+ "gensolid-look",
+ "gensolid-ui-egui",
+ "gensolid-ui-text",
+ "gensolid-viewport-gpu",
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -7382,7 +7382,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-window-gpu"
+name = "gensolid-window-gpu"
 version = "0.60.2"
 dependencies = [
  "egui",
@@ -7932,11 +7932,11 @@ dependencies = [
  "egui",
  "log",
  "serde_json",
- "solidcraft-look",
- "solidcraft-theme",
- "solidcraft-ui-intent",
- "solidcraft-ui-kit",
- "solidcraft-ui-text",
+ "gensolid-look",
+ "gensolid-theme",
+ "gensolid-ui-intent",
+ "gensolid-ui-kit",
+ "gensolid-ui-text",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

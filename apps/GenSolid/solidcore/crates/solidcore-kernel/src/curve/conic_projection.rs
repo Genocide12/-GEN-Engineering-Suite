@@ -1,6 +1,6 @@
 //! Exact affine projection of spline controls and certified circular arcs.
 //!
-//! Not upstream: the projection construction moved from SolidCraft's document layer.
+//! Not upstream: the projection construction moved from GenSolid's document layer.
 //! Rational Bézier projection preserves weights; line-image extents are certified by
 //! the positive-weight control hull primitive in `fit_projection`.
 //! Deviations: bounded arc subdivision (at most eight pieces); no recursion.

@@ -160,7 +160,7 @@ fn set_stroke_brush(items: &mut [AppearanceItem], from: &str, to: Option<&str>) 
 /// Whether a stroke in `n` (its opacity masks included) paints with brush `name`.
 fn paints_with(n: &Node, name: &str) -> bool {
     let mut hit = false;
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+    genvector_doc::swatches::walk_with_masks(n, &mut |m| {
         hit |= m.appearance.items.iter().any(|i| matches!(i, AppearanceItem::Stroke(st) if st.brush.as_deref() == Some(name)));
     });
     hit
@@ -184,7 +184,7 @@ fn set_brush_in(n: &mut Node, from: &str, to: Option<&str>) {
 
 /// Returns the art a brush is made of ([`Brush::art`]) for editing.
 fn brush_art_mut(b: &mut Brush) -> Vec<&mut Node> {
-    use vectorcraft_brush::BrushKind;
+    use genvector_brush::BrushKind;
     match &mut b.kind {
         BrushKind::Scatter(s) => vec![&mut s.art],
         BrushKind::Art(a) => vec![&mut a.art],
@@ -269,7 +269,7 @@ pub(super) fn brush_new(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Whether art `n` has width for a brush to be made of, with symbol instances measured by their
 /// symbols' art in `symbols`.
-fn has_width(n: &Node, symbols: &vectorcraft_doc::SymbolBoxes) -> bool {
+fn has_width(n: &Node, symbols: &genvector_doc::SymbolBoxes) -> bool {
     n.geometric_bounds_with(symbols).is_some_and(|b| b.width() > 1e-6)
 }
 
@@ -382,7 +382,7 @@ fn stroke_brushes(items: &[AppearanceItem], out: &mut Vec<String>) {
 /// Adds the names of the brushes the strokes in `n` (its opacity masks included) paint with to
 /// `out`.
 fn art_brushes(n: &Node, out: &mut Vec<String>) {
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| stroke_brushes(&m.appearance.items, out));
+    genvector_doc::swatches::walk_with_masks(n, &mut |m| stroke_brushes(&m.appearance.items, out));
 }
 
 /// The brushes no stroke paints with. Strokes in the art (opacity masks included), symbols, graph
@@ -724,7 +724,7 @@ fn set_tile(p: &mut brush::PatternBrush, i: usize, art: Node, frame: Option<craf
 /// ([`TILE_NAMES`]), with an unpainted rectangle at the back of a tile that has a repeat frame
 /// marking that frame. `None` for a brush that is not made of art. Symbol instances in the art are
 /// measured by their symbols' art in `symbols`.
-fn placed_art(b: &Brush, symbols: &vectorcraft_doc::SymbolBoxes) -> Option<Node> {
+fn placed_art(b: &Brush, symbols: &genvector_doc::SymbolBoxes) -> Option<Node> {
     match &b.kind {
         BrushKind::Scatter(sc) => Some(sc.art.clone()),
         BrushKind::Art(a) => Some(a.art.clone()),
@@ -736,7 +736,7 @@ fn placed_art(b: &Brush, symbols: &vectorcraft_doc::SymbolBoxes) -> Option<Node>
                 let mut children = vec![];
                 if let Some(f) = frame {
                     let marker =
-                        Node::path(NodeId(0), craft_geom::shapes::rectangle(f), vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 1.0));
+                        Node::path(NodeId(0), craft_geom::shapes::rectangle(f), genvector_doc::Appearance::basic(Paint::None, Paint::None, 1.0));
                     children.push(Arc::new(marker));
                 }
                 children.push(Arc::new(art.clone()));
@@ -945,7 +945,7 @@ pub(super) fn brush_freehand(s: &mut Session, p: &Value) -> Result<Value> {
 mod tests {
     use super::*;
     use craft_geom::PathData;
-    use vectorcraft_doc::Appearance;
+    use genvector_doc::Appearance;
 
     /// The collector with a linear search of its output, kept to compare results with.
     fn listed_targets(d: &Document, ids: &[NodeId]) -> Vec<NodeId> {

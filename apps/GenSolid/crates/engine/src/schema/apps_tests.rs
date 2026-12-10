@@ -77,7 +77,7 @@ fn a_send_to_an_app_nobody_added_is_refused_and_writes_nothing() {
 #[cfg(unix)]
 fn fake_app(tag: &str, args: &[&str], formats: &[&str]) -> (std::path::PathBuf, std::path::PathBuf, AppTarget) {
     use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join(format!("solidcraft-send-app-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gensolid-send-app-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (script, seen) = (dir.join("fakeapp"), dir.join("seen"));

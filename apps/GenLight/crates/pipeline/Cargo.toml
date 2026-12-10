@@ -1,9 +1,9 @@
 [package]
-name = "lightcraft-pipeline"
+name = "genlight-pipeline"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft develop pipeline: scene-referred, float, resolution independent (CPU reference) (L2)"
+description = "GenLight develop pipeline: scene-referred, float, resolution independent (CPU reference) (L2)"
 
 [lints]
 workspace = true
@@ -15,18 +15,18 @@ craft-color-transform = { workspace = true }
 craft-develop = { workspace = true }
 craft-develop-model = { workspace = true }
 craft-geom = { workspace = true }
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-develop = { workspace = true }
-lightcraft-raw = { workspace = true }
-lightcraft-inpaint = { workspace = true }
+genlight-geom = { workspace = true }
+genlight-color = { workspace = true }
+genlight-raster = { workspace = true }
+genlight-develop = { workspace = true }
+genlight-raw = { workspace = true }
+genlight-inpaint = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]
 dhat = { workspace = true }
-lightcraft-scenes = { workspace = true }
+genlight-scenes = { workspace = true }
 proptest = { workspace = true }
 craft-image-codecs = { workspace = true }
 serde_json = { workspace = true }

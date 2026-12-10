@@ -28,7 +28,7 @@ beforeEach(() => {
   let preferences = {
     preferred_download_directory: { custom: "/existing/downloads" },
     auto_download: false,
-    preferred_download_filename: "artcraft_convention" as string | { custom_format: string },
+    preferred_download_filename: "genart_convention" as string | { custom_format: string },
   };
   api.get.mockImplementation(async () => ({ preferences: { ...preferences } }));
   api.update.mockImplementation(async ({ preference, value }) => {
@@ -80,9 +80,9 @@ it("saves a custom format explicitly, reloads it, and restores the app conventio
   render(<DownloadsSettingsPane />);
   expect((await screen.findByRole("textbox", { name: "Custom format" }) as HTMLInputElement).value).toBe("project_{model}_{YYYY}_{batch_index}");
   await user.click(screen.getByRole("button", { name: "Preferred download naming scheme" }));
-  await user.click(screen.getByRole("option", { name: "ArtCraft convention" }));
+  await user.click(screen.getByRole("option", { name: "GenArt convention" }));
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "Custom format" })).toBeNull());
-  expect(api.update).toHaveBeenLastCalledWith({ preference: "preferred_download_filename", value: "artcraft_convention" });
+  expect(api.update).toHaveBeenLastCalledWith({ preference: "preferred_download_filename", value: "genart_convention" });
 });
 
 it("rejects unsafe names and shows persistence failures without enabling Auto Download", async () => {

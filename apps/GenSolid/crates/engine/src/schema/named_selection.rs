@@ -115,7 +115,7 @@ pub struct SelectionEntry {
     pub name: String,
     /// Its items, as `select.set` takes them.
     pub items: Vec<Value>,
-    /// Whether SolidCraft made the name (then it follows an update); left out when not.
+    /// Whether GenSolid made the name (then it follows an update); left out when not.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub generated: bool,
 }
@@ -125,7 +125,7 @@ pub struct SelectionEntry {
 pub struct SelectionListResult {
     /// The design's named selections, in the order they were made.
     #[schemars(with = "Vec<SelectionEntry>")]
-    pub selections: Vec<solidcraft_doc::NamedSelection>,
+    pub selections: Vec<gensolid_doc::NamedSelection>,
     /// In the warn parameter-check mode: what the call's parameters got wrong.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub param_warnings: Vec<String>,

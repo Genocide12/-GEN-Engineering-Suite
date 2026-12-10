@@ -365,7 +365,7 @@ pub fn create_face_from_surface(
 /// [`create_face_from_surface`] with the edge of natural side `side` (counted as
 /// [`Surface::create_natural_uv_trim_curves`] gives them, from the `U` minimum side) on
 /// `curve` instead of the side's iso curve; its pcurve is parameterized as `curve`. The caller
-/// holds `curve` to be that iso curve with other spans (SolidCraft change, #26829: a drafted
+/// holds `curve` to be that iso curve with other spans (GenSolid change, #26829: a drafted
 /// wall's edge on the profile plane is the profile's own curve, not its rail refined onto the
 /// offset's knots).
 ///

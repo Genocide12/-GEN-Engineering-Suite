@@ -7,15 +7,15 @@ use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use photocraft_engine::prefs::Cursors;
+use genphoto_engine::prefs::Cursors;
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::canvas::paint_tool::stroking;
 use crate::guide_cursor_tests::{harness, hover, screen};
 use crate::state::Tool;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<GenPhotoApp>>;
 
 const NO_CURSOR: &str = "cursors.noCursorWhilePainting";
 const ONLY_CROSSHAIR: &str = "cursors.showOnlyCrosshairWhilePainting";

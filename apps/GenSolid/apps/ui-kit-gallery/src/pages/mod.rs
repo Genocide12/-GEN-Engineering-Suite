@@ -1,5 +1,5 @@
 //! The gallery's pages, one per component (or per family of calls drawn the same way), grouped as
-//! the sidebar lists them. Every name in a page's `items` is a public item of `solidcraft-ui-kit`
+//! the sidebar lists them. Every name in a page's `items` is a public item of `gensolid-ui-kit`
 //! (`gallery_tests` checks it against the kit's sources).
 
 mod buttons;
@@ -62,7 +62,7 @@ pub struct Page {
 impl Page {
     /// Whether the sidebar's (lower-case) filter finds this page.
     pub fn matches(&self, filter: &str) -> bool {
-        solidcraft_ui_text::tr_by_id(self.title).to_lowercase().contains(filter)
+        gensolid_ui_text::tr_by_id(self.title).to_lowercase().contains(filter)
             || self.id.contains(filter)
             || self.items.iter().any(|i| i.to_lowercase().contains(filter))
     }

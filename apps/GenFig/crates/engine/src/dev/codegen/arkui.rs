@@ -16,7 +16,7 @@ fn ark_color(c: Color) -> String {
 /// A gradient fill on a `w` x `h` layer as an ArkUI gradient attribute: linear along its handles'
 /// direction (0 up, 90 right, as in CSS), radial with its handles' reach, angular as a full sweep
 /// from its start direction; a centre is in vp from the layer's top left.
-fn ark_gradient(g: &figcraft_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
+fn ark_gradient(g: &genfig_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
     let colors = gradient_stops(g, opacity).into_iter().map(|(at, c)| format!("[{}, {}]", ark_color(c), num(at))).collect::<Vec<_>>().join(", ");
     let (dx, dy) = gradient_axis(g, w, h);
     let center = format!("[{}, {}]", num(g.from.0 * w), num(g.from.1 * h));
@@ -80,7 +80,7 @@ pub(crate) fn arkui(ctx: &Ctx, id: NodeId, depth: usize, out: &mut String, extra
     arkui_layer(ctx, n, depth, out, extra);
 }
 
-fn text_layer(ctx: &Ctx, n: &Node, t: &figcraft_doc::TextData, pad: &str, out: &mut String, mods: &mut Vec<String>) {
+fn text_layer(ctx: &Ctx, n: &Node, t: &genfig_doc::TextData, pad: &str, out: &mut String, mods: &mut Vec<String>) {
     let text = ctx.param(n, "characters").map_or_else(|| literal(&t.characters, false), |p| format!("this.{}", p.ident));
     out.push_str(&format!("{pad}Text({text})\n"));
     let s = &t.style;
@@ -191,7 +191,7 @@ fn frame_content(ctx: &Ctx, n: &Node, depth: usize, pad: &str, out: &mut String,
     mods.push(format!(".height({})", num(n.height)));
 }
 
-fn layout_mods(l: &figcraft_doc::AutoLayout, mods: &mut Vec<String>) {
+fn layout_mods(l: &genfig_doc::AutoLayout, mods: &mut Vec<String>) {
     let [t, r, b, lft] = l.padding;
     if [t, r, b, lft].iter().any(|v| *v > 0.0) {
         mods.push(format!(".padding({{ top: {}, right: {}, bottom: {}, left: {} }})", num(t), num(r), num(b), num(lft)));
@@ -323,7 +323,7 @@ fn arkui_layer(ctx: &Ctx, n: &Node, depth: usize, out: &mut String, extra: &[Str
     if n.opacity < 1.0 {
         mods.push(format!(".opacity({})", num(f64::from(n.opacity))));
     }
-    let rot = figcraft_geom::rotation_degrees(n.transform);
+    let rot = genfig_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 && rot.is_finite() {
         mods.push(format!(".rotate({{ angle: {} }})", num(-rot)));
     }

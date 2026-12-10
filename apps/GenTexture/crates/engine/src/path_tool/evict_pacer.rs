@@ -14,7 +14,7 @@ impl EvictPacer {
     /// Scan the snapshots kept from the previous repaint once, keeping what the cache ledger can
     /// take beside the others (`counted`: what the previous snapshots already count in it).
     pub(super) fn start(snaps: &mut [Option<Snap>], edited: usize, counted: usize) -> Self {
-        Self::within(snaps, edited, counted.saturating_add(texturecraft_compose::cache_budget::headroom()))
+        Self::within(snaps, edited, counted.saturating_add(gentexture_compose::cache_budget::headroom()))
     }
 
     /// Scan the snapshots once, keeping them within `limit` bytes
@@ -24,7 +24,7 @@ impl EvictPacer {
 
     /// A snapshot was appended after a path that painted `tiles` tile positions of `state`'s images.
     pub(super) fn appended(&mut self, snaps: &mut [Option<Snap>], edited: usize, state: &Snap, tiles: usize) {
-        let tile_bytes: usize = state.values().map(|image| texturecraft_texel::TILE_AREA * image.comps() * 2).sum();
+        let tile_bytes: usize = state.values().map(|image| gentexture_texel::TILE_AREA * image.comps() * 2).sum();
 
         // The new snapshot may also own a table per image (a write after the clone copies it)
         let table_bytes: usize = state.values().map(TileImage::table_bytes).sum();

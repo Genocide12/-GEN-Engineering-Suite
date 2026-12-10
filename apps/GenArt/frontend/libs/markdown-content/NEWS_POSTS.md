@@ -1,6 +1,6 @@
 # News Posts
 
-This directory contains markdown files for news/blog posts that appear in the ArtCraft app and website.
+This directory contains markdown files for news/blog posts that appear in the GenArt app and website.
 
 ## Creating a New Post
 
@@ -30,7 +30,7 @@ thumbnail: https://optional-image-url.com/image.png
 
 ```markdown
 ---
-title: Welcome to the ArtCraft Blog
+title: Welcome to the GenArt Blog
 abstract: We are excited to launch our new blog where we will share updates and tutorials.
 date: 2026-01-16
 thumbnail: https://example.com/blog-header.png
@@ -38,10 +38,10 @@ thumbnail: https://example.com/blog-header.png
 
 # Hello World!
 
-Welcome to the official **ArtCraft Blog**. This is where we'll be posting about:
+Welcome to the official **GenArt Blog**. This is where we'll be posting about:
 
 - **New Features**: Be the first to know about the latest tools.
-- **Tutorials**: Learn how to get the most out of ArtCraft.
+- **Tutorials**: Learn how to get the most out of GenArt.
 - **Community Showcases**: Highlighting amazing work created by our users.
 
 ## Stay Tuned
@@ -58,7 +58,7 @@ The news posts are compiled into a `news.json` file that is served to the app.
 When you run the dev server, news posts are automatically compiled:
 
 ```bash
-npx nx dev artcraft-website
+npx nx dev genart-website
 ```
 
 ### Manual Build
@@ -73,7 +73,7 @@ node scripts/generate-news-json.mjs
 This will output the compiled JSON to:
 
 ```
-frontend/apps/artcraft-website/public/news.json
+frontend/apps/genart-website/public/news.json
 ```
 
 ## How It Works

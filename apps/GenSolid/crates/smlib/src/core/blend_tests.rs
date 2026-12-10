@@ -389,14 +389,14 @@ fn a_refused_round_names_a_size_that_builds() {
     eprintln!("issue1557: the named size alone builds in {:?}", start.elapsed());
 }
 
-/// A blend too large reaches SolidCraft's error with ops' reason as ops gives it
-/// ([`solidcore_ops::blend::session_refusal`]), one case per reason a SolidCraft blend of
+/// A blend too large reaches GenSolid's error with ops' reason as ops gives it
+/// ([`solidcore_ops::blend::session_refusal`]), one case per reason a GenSolid blend of
 /// boxes and cylinders gives, each the kernel's or ops' own case of that reason
 /// (solidcore's `wr696_fit_sizes.rs`): the L's inner edge past its
 /// wall's top, a square top chamfered across, a bossed can's rim past the boss, both
-/// edges of a narrow end, a cube's corner. The collapsed offset's is solidcraft-kernel's
+/// edges of a narrow end, a cube's corner. The collapsed offset's is gensolid-kernel's
 /// `a_ball_as_wide_as_the_round_it_rolls_on_is_refused_saying_why`. ops' thin wall
-/// (`BreaksThrough`) builds with SolidCraft's fixes, and the rest reach SolidCraft only from
+/// (`BreaksThrough`) builds with GenSolid's fixes, and the rest reach GenSolid only from
 /// bodies these shapes do not make. These held before the refusals were ops' too: the case
 /// pins that they still do.
 #[test]
@@ -871,7 +871,7 @@ fn pocket_chamfer_on_a_boolean_body() {
 }
 
 /// A Ø20 x 20 cylinder with a Ø2 x 4 blind hole in its top face, and a Ø20 x 5 cap joined on top:
-/// the cap seals the hole into a void inside one solid (tangency-labs/solidcraft#18287). A 2 mm
+/// the cap seals the hole into a void inside one solid (tangency-labs/gensolid#18287). A 2 mm
 /// chamfer or round on the top or the bottom rim keeps the void: two shells, the void's three
 /// faces untouched (4 planes, 2 cylinders, and the chamfer's cone or the round's torus as a
 /// rational spline), and the record validates (the solid's region lists its outer shell first).
@@ -1135,7 +1135,7 @@ fn knife_edge_chamfers() {
     }
 }
 
-/// The part from SolidCraft #871: a plate with a narrower block on top and a window through both.
+/// The part from GenSolid #871: a plate with a narrower block on top and a window through both.
 fn part_871() -> Body {
     let (a, b) = (12.74437365538526, 22.69275963366936);
     let at = |lo: [f64; 3], hi: [f64; 3]| make_box(lo, [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]).unwrap();

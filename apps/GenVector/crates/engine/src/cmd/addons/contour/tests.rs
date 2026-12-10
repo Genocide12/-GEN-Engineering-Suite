@@ -2,7 +2,7 @@
 
 use craft_geom::Rect;
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use crate::*;
 
@@ -21,7 +21,7 @@ fn ids_of(v: &Value, key: &str) -> Vec<NodeId> {
     v[key].as_array().unwrap().iter().map(|x| NodeId(x.as_u64().unwrap())).collect()
 }
 
-fn node(s: &Session, id: NodeId) -> vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> genvector_doc::Node {
     s.doc().unwrap().doc.node(id).cloned().unwrap()
 }
 
@@ -230,7 +230,7 @@ fn ring_path(s: &Session, id: NodeId) -> (craft_geom::PathData, craft_geom::Fill
 }
 
 mod tool {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use genvector_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
     use super::*;
     use crate::tooling::ViewInfo;
@@ -370,7 +370,7 @@ mod tool {
     /// over any fill); a shape that is not a Contour yet has none.
     #[test]
     fn a_selected_contour_shows_the_outline_it_was_made_from() {
-        use vectorcraft_tools::Overlay;
+        use genvector_tools::Overlay;
         let (mut s, _) = ready();
         let paths = |s: &mut Session| -> Vec<(bool, f32)> {
             s.overlays(view())

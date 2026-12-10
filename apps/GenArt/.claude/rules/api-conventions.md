@@ -34,7 +34,7 @@ incidents). There is no `*_using_connection` variant — the reuse/acquire choic
 
 ### API Type Definitions
 
-- Shared request/response types go in `artcraft_api_defs` crate (under `crates/api_clients/artcraft/artcraft_api_defs/`)
+- Shared request/response types go in `genart_api_defs` crate (under `crates/api_clients/genart/genart_api_defs/`)
 - Types that need `ResponseError` impl must stay in `storyteller_web` (orphan rule)
 - New types must be added to `api_doc.rs` schemas (in storyteller-web) for Swagger generation
 

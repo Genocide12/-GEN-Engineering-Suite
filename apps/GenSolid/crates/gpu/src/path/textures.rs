@@ -1,18 +1,18 @@
 //! Body lookup, planar records and linear mip chains. The quality policy packs
 //! original RGBA8 source texels and linear RGBA16_UNORM mip tails.
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::job::{
+use gensolid_geom::prelude::*;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::job::{
     CancelToken, ErrorCode, JobError, Result,
     textures::{BaseColorMode, RuntimeTextures, TextureMap, normal_direction_variance, unit_normal_texel},
 };
-use solidcraft_render::texture_input::MapRole;
-use solidcraft_viewport::surface::srgb8_to_linear;
+use gensolid_render::texture_input::MapRole;
+use gensolid_viewport::surface::srgb8_to_linear;
 
 // The compact legacy lane stores source bytes plus exact f32 decode tables.
 // Its level count and sampler flags are identical to the float legacy lane.
 const COMPACT_DECODE_WORDS: usize = 2 * 256;
-use solidcraft_render::texture_sampling::{
+use gensolid_render::texture_sampling::{
     TextureView,
     mips::{MAX_MIP_TAIL_BYTES, MipChain},
 };

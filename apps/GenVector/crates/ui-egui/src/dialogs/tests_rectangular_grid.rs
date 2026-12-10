@@ -8,45 +8,45 @@ use craft::ui::dialog::{HeldOk, OpenDialog, dialog_id};
 use craft::ui::shell::WindowDialogs;
 use craft_geom::{PathData, Point, Rect};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Plane};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use genvector_doc::{Document, NodeId, NodeKind};
+use genvector_engine::{Session, ViewInfo};
+use genvector_tools::distort::perspective::{PerspectiveGrid, Plane};
+use genvector_tools::{PointerEvent, PointerKind};
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 const KIND: &str = "rectangularGrid";
 
 /// The window's dialog host and its context; a test app gets its window before it opens a dialog.
-fn host(app: &VectorcraftApp) -> (WindowDialogs, egui::Context) {
+fn host(app: &GenVectorApp) -> (WindowDialogs, egui::Context) {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     (super::host::window_dialogs(&ctx), ctx)
 }
 
 /// The open dialog of `kind`, as the host lists it.
-fn open_dialog(app: &VectorcraftApp, kind: &str) -> Option<OpenDialog> {
+fn open_dialog(app: &GenVectorApp, kind: &str) -> Option<OpenDialog> {
     let id = dialog_id(kind);
     app.dialogs()?.with(|h| h.open_dialogs().into_iter().find(|d| d.id == id))
 }
 
 /// Whether the dialog of `kind` is open.
-pub(super) fn is_open(app: &VectorcraftApp, kind: &str) -> bool {
+pub(super) fn is_open(app: &GenVectorApp, kind: &str) -> bool {
     open_dialog(app, kind).is_some()
 }
 
 /// The value of `key` in the open dialog of `kind` (null when it has none).
-pub(super) fn field_of(app: &VectorcraftApp, kind: &str, key: &str) -> Value {
+pub(super) fn field_of(app: &GenVectorApp, kind: &str, key: &str) -> Value {
     open_dialog(app, kind).and_then(|d| d.fields?.get(key).cloned()).unwrap_or_default()
 }
 
 /// Set `key` of the open dialog of `kind`, as automation does; a row refuses a value it cannot hold.
-pub(super) fn set_of(app: &mut VectorcraftApp, kind: &str, key: &str, value: Value) -> Result<(), String> {
+pub(super) fn set_of(app: &mut GenVectorApp, kind: &str, key: &str, value: Value) -> Result<(), String> {
     let (host, ctx) = host(app);
     host.with(|h| h.set_json_field(&ctx, dialog_id(kind), key, value))
 }
 
 /// Press OK on the dialog of `kind` and let the app answer it; the reason when it refuses.
-pub(super) fn try_confirm(app: &mut VectorcraftApp, kind: &str) -> Result<(), String> {
+pub(super) fn try_confirm(app: &mut GenVectorApp, kind: &str) -> Result<(), String> {
     let id = dialog_id(kind);
     let (host, ctx) = host(app);
     host.with(|h| h.confirm_by_id(&ctx, id));
@@ -62,14 +62,14 @@ pub(super) fn try_confirm(app: &mut VectorcraftApp, kind: &str) -> Result<(), St
 }
 
 /// Press Cancel on the dialog of `kind`.
-fn cancel_of(app: &mut VectorcraftApp, kind: &str) {
+fn cancel_of(app: &mut GenVectorApp, kind: &str) {
     let (host, ctx) = host(app);
     host.with(|h| h.cancel_by_id(&ctx, dialog_id(kind)));
     super::host::pump(app, &ctx);
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> GenVectorApp {
+    let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
     app.select_tool(KIND);
     // Pointer-up persists tool settings even for a click. Seed them so opening/cancelling can
@@ -78,7 +78,7 @@ fn app() -> VectorcraftApp {
     app
 }
 
-fn saved_counts(app: &mut VectorcraftApp, rows: u32, columns: u32) {
+fn saved_counts(app: &mut GenVectorApp, rows: u32, columns: u32) {
     let values = json!({"rows": rows, "columns": columns});
     app.session.set_tool_options(Some(KIND), values.as_object().unwrap());
 }
@@ -87,11 +87,11 @@ fn view() -> ViewInfo {
     ViewInfo { smart_guides: false, snap_to_point: false, snap_to_grid: false, snap_to_pixel: false, ..Default::default() }
 }
 
-fn pointer(app: &mut VectorcraftApp, kind: PointerKind, p: Point) {
+fn pointer(app: &mut GenVectorApp, kind: PointerKind, p: Point) {
     crate::canvas::dispatch(app, &PointerEvent::new(kind, p.x, p.y), view());
 }
 
-fn click(app: &mut VectorcraftApp, at: Point) {
+fn click(app: &mut GenVectorApp, at: Point) {
     app.select_tool(KIND);
     pointer(app, PointerKind::Down, at);
     assert!(!is_open(app, KIND), "the dialog opens on release");
@@ -101,32 +101,32 @@ fn click(app: &mut VectorcraftApp, at: Point) {
     assert!(!app.session.in_interaction());
 }
 
-fn field(app: &mut VectorcraftApp, key: &str) -> Value {
+fn field(app: &mut GenVectorApp, key: &str) -> Value {
     field_of(app, KIND, key)
 }
 
-fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn set(app: &mut GenVectorApp, key: &str, value: Value) {
     set_of(app, KIND, key, value).unwrap();
 }
 
-fn values(app: &mut VectorcraftApp, width: Value, height: Value, rows: Value, columns: Value) {
+fn values(app: &mut GenVectorApp, width: Value, height: Value, rows: Value, columns: Value) {
     for (key, value) in [("width", width), ("height", height), ("rows", rows), ("columns", columns)] {
         set(app, key, value);
     }
 }
 
 /// OK on the dialog of `kind`: the group it created, which is the selection.
-fn confirm_of(app: &mut VectorcraftApp, kind: &str) -> NodeId {
+fn confirm_of(app: &mut GenVectorApp, kind: &str) -> NodeId {
     try_confirm(app, kind).unwrap();
     assert!(!is_open(app, kind));
     *app.session.doc().unwrap().selection.objects.first().expect("confirmation selects the created group")
 }
 
-fn confirm(app: &mut VectorcraftApp) -> NodeId {
+fn confirm(app: &mut GenVectorApp) -> NodeId {
     confirm_of(app, KIND)
 }
 
-fn paths(app: &VectorcraftApp, id: NodeId) -> Vec<PathData> {
+fn paths(app: &GenVectorApp, id: NodeId) -> Vec<PathData> {
     let doc = &app.session.doc().unwrap().doc;
     let group = doc.node(id).unwrap();
     assert!(matches!(group.kind, NodeKind::Group { .. }));
@@ -146,7 +146,7 @@ fn assert_path(path: &PathData, expected: &[Point], closed: bool) {
 
 /// Independent coordinate oracle: one closed outer frame at the bottom, then the interior
 /// dividers the counts mean.
-fn assert_grid(app: &VectorcraftApp, id: NodeId, bounds: Rect, rows: u32, columns: u32) {
+fn assert_grid(app: &GenVectorApp, id: NodeId, bounds: Rect, rows: u32, columns: u32) {
     let paths = paths(app, id);
     assert_eq!(paths.len(), (rows + columns + 1) as usize);
     let mut remaining = paths.iter();
@@ -173,12 +173,12 @@ struct Snapshot {
     options: Value,
     undo: usize,
     redo: usize,
-    journal: vectorcraft_engine::Journal,
+    journal: genvector_engine::Journal,
     dirty: bool,
 }
 
 impl Snapshot {
-    fn take(app: &VectorcraftApp) -> Self {
+    fn take(app: &GenVectorApp) -> Self {
         let state = app.session.doc().unwrap();
         Self {
             doc: state.doc.clone(),
@@ -192,7 +192,7 @@ impl Snapshot {
         }
     }
 
-    fn assert_unchanged(&self, app: &VectorcraftApp) {
+    fn assert_unchanged(&self, app: &GenVectorApp) {
         let state = app.session.doc().unwrap();
         assert_eq!(state.doc, self.doc, "the document, including allocated ids, stays unchanged");
         assert_eq!(state.selection.objects, self.selected);
@@ -401,7 +401,7 @@ fn a_grid_dialog_sends_its_skews_switch_and_fill() {
         let id = confirm_of(&mut app, kind);
         let doc = &app.session.doc().unwrap().doc;
         let children = doc.node(id).unwrap().children().unwrap();
-        assert!(children.iter().all(|n| n.appearance.fill().is_some_and(|f| f.paint != vectorcraft_color::Paint::None)), "{kind}");
+        assert!(children.iter().all(|n| n.appearance.fill().is_some_and(|f| f.paint != genvector_color::Paint::None)), "{kind}");
         if kind == KIND {
             let paths = paths(&app, id);
             // No frame: four sides, then the dividers, crowded toward the top (100 %: 1/16, 1/4 and 9/16 down).
@@ -433,7 +433,7 @@ fn a_grid_dialog_sends_its_skews_switch_and_fill() {
                     .children()
                     .unwrap()
                     .iter()
-                    .all(|n| n.appearance.fill().is_some_and(|f| f.paint != vectorcraft_color::Paint::None))
+                    .all(|n| n.appearance.fill().is_some_and(|f| f.paint != genvector_color::Paint::None))
             );
         } else {
             // Two rings under four radial dividers.
@@ -467,7 +467,7 @@ fn the_documented_tool_options_requests_set_the_tool_options() {
     for (tool, field, value) in
         [("lineSegment", "length", json!(42.0)), ("arc", "lengthX", json!(30.0)), (KIND, "rows", json!(7)), ("polarGrid", "concentric", json!(3))]
     {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("tool.options", json!({"tool": tool})).unwrap();
         super::tests::frame(&mut app, vec![]);
@@ -494,7 +494,7 @@ const CONTROL_TOOL_REFERENCE: [&str; 1] = ["the arc's and the grids' `reference`
 fn the_documented_tool_options_reference_is_an_index() {
     crate::testing::assert_documented("docs/control-protocol.md", include_str!("../../../../docs/control-protocol.md"), &CONTROL_TOOL_REFERENCE);
     for tool in ["arc", KIND, "polarGrid"] {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 800, "height": 600})).unwrap();
         app.run("tool.setOption", json!({"tool": tool, "values": {"reference": 2}})).unwrap();
         app.run("tool.options", json!({"tool": tool})).unwrap();

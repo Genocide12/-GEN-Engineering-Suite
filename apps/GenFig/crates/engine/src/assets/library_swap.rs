@@ -6,8 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::anim::motion::{ClipStyle, NodeMotion};
-use figcraft_doc::{Document, ImportedComponent, ImportedRecord, LibraryManifest, NodeId, NodeKind, PublishedLibrary, StyleKind, VariableValue};
+use genfig_doc::anim::motion::{ClipStyle, NodeMotion};
+use genfig_doc::{Document, ImportedComponent, ImportedRecord, LibraryManifest, NodeId, NodeKind, PublishedLibrary, StyleKind, VariableValue};
 use serde_json::Value;
 
 use crate::cmd::component::{main_of, swap_instance};

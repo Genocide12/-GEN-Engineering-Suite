@@ -1,6 +1,6 @@
 // A tapered tray: a loft from a large rounded rectangle to a smaller one, hollowed by a
 // second loft cut into it.
-import { defineParams, type ParamValues } from "solidcraft";
+import { defineParams, type ParamValues } from "gensolid";
 
 export const params = defineParams({
   length: { type: "number", default: 80, min: 40, max: 200, unit: "mm" },

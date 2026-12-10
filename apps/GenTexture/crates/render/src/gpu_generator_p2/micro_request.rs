@@ -1,4 +1,4 @@
-use texturecraft_core::MicroDetails;
+use gentexture_core::MicroDetails;
 
 use super::micro_slot::MicroSlot;
 

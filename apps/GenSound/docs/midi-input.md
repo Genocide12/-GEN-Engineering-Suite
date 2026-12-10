@@ -1,6 +1,6 @@
 # MIDI input: playing and recording a keyboard
 
-SoundCraft plays MIDI keyboards and pads through its instruments and records what is played into
+GenSound plays MIDI keyboards and pads through its instruments and records what is played into
 MIDI clips.
 
 **Where it works.** Linux (ALSA sequencer), macOS (CoreMIDI) and Windows (WinMM). It has been
@@ -10,19 +10,19 @@ clock and loop or merge recording are not there yet (see [gaps.md](gaps.md), G-0
 
 ## 1. Switch a device on
 
-Plug the device in. SoundCraft opens every MIDI input it finds, and looks for new ones every two
+Plug the device in. GenSound opens every MIDI input it finds, and looks for new ones every two
 seconds, so there is usually nothing to do.
 
 To see the devices, or to switch one off, open **Setup › Playback Engine…** and go to the
 **MIDI inputs** section at the bottom. **Setup › MIDI › MIDI Input Devices…** opens the same
 window.
 
-- Each device has a checkbox with its name. Untick it and SoundCraft stops listening to that device.
+- Each device has a checkbox with its name. Untick it and GenSound stops listening to that device.
 - Next to it is the state: *connected*, *off*, or *could not be opened*.
 - **Test** shows the last message that arrived from the device, to check that a keyboard gets
   through. Press a key and it reads, for example, *note C3 on, velocity 100, channel 1*.
 
-On Windows many MIDI drivers let only one program use a device at a time. While SoundCraft has
+On Windows many MIDI drivers let only one program use a device at a time. While GenSound has
 a device open, another program may not be able to use it: untick the device here to give it up.
 
 The switches are app preferences: they are kept on this computer, for every session, and a
@@ -99,7 +99,7 @@ recordings.
 ## If something is lost
 
 The path from a device to the engine has a fixed size. If a device sends more than it holds
-(thousands of messages in a few milliseconds), SoundCraft drops the excess and then ends every
+(thousands of messages in a few milliseconds), GenSound drops the excess and then ends every
 note that device is holding, so nothing is left sounding. Press the keys again to go on. The
 same happens when a device is unplugged with keys down.
 

@@ -18,7 +18,7 @@
 //! Deviations:
 //! - **Vertices placed by their best certified edge crossing** (not upstream, WR-410,
 //!   tangency-labs/solidcore#1059, the default since its flag was retired;
-//!   the SolidCraft fork's `FindOrCreateProtoEdge` change): after each end's proto vertex,
+//!   the GenSolid fork's `FindOrCreateProtoEdge` change): after each end's proto vertex,
 //!   [`ProtoTopologyManager::add_crossing`] with the angle at which the face pair's curve
 //!   crosses the edge its end lies on (`crossing_sine`) and that curve. A later crossing
 //!   with a smaller misplacement bound (gap over sine) moves the vertex only where a
@@ -58,7 +58,7 @@
 //!   ([`ProtoTopologyManager::absorb_pieces_of_edge_in_face`]): the replacement holds every
 //!   piece of the edge in the face, so a piece left out was imprinted twice and related to one
 //!   edge of the other B-rep twice ("another entity is already related to the other one").
-//! - **Removed proto edges** (SolidCraft fix, tangency-labs/smlib 93efd6d, UB-239).
+//! - **Removed proto edges** (GenSolid fix, tangency-labs/smlib 93efd6d, UB-239).
 //!   Upstream's `SplitIntersectingProtoEdges` deletes the combined-away proto edge while
 //!   other proto edges (overlap lists) still name it (`CombineProtoEdge` hands its
 //!   proto faces to the survivor), and later passes read it after the free. Here every
@@ -68,7 +68,7 @@
 //!   deleting a proto edge on its own (the difftest's script ops) stays upstream's.
 //!   Without it, the stale id names a deleted slot and the later passes fail with
 //!   `InvalidInput`.
-//! - **UB-241 in `GlueCoincidentBrepVertices`** (SolidCraft fix, tangency-labs/smlib
+//! - **UB-241 in `GlueCoincidentBrepVertices`** (GenSolid fix, tangency-labs/smlib
 //!   da8d05e): use-after-free in `GlueCoincidentBrepVertices` on the `GlueVertices`
 //!   path; the port stops before that call. The delete branch is defined and runs as
 //!   upstream.
@@ -475,7 +475,7 @@ impl<O: ClassObject> ProtoTopologyManager<O> {
         // but touch at one point (docs/booleans.md §6, "Circles a hair less than tangent"):
         // a point the surface intersection found where their lens meets the other face, one
         // of the two crossings `2√(2δ r1 r2 / (r1 ± r2))` apart, is that touching point.
-        // Not upstream (solidcraft#22787): the same holds where the curve is the edge one of
+        // Not upstream (gensolid#22787): the same holds where the curve is the edge one of
         // the two points lies on (a wire or lamina edge's own curve against the other B-rep,
         // `intersect_wire_lamina_edges`): the point is that edge's crossing of the other,
         // and two edges that overlap past touching by the contact rule touch there. The
@@ -2060,7 +2060,7 @@ impl<O: ClassObject> ProtoTopologyManager<O> {
                         }
                     } else {
                         for &edge in edges {
-                            // UB-241 (SolidCraft fix, tangency-labs/smlib da8d05e): stop
+                            // UB-241 (GenSolid fix, tangency-labs/smlib da8d05e): stop
                             // before the GlueVertices path; the delete branch runs as
                             // upstream.
                             let merged = deleted_v.get(jj).copied().flatten() == Some(gone);
@@ -3135,7 +3135,7 @@ fn edge_piece_in_face_band<O: ClassObject>(
     Ok(true)
 }
 
-/// Not upstream (WR-410; the SolidCraft fork's `sm_EdgeCrossingSine`): the sine of the
+/// Not upstream (WR-410; the GenSolid fork's `sm_EdgeCrossingSine`): the sine of the
 /// angle at which a curve interval's curve (`curve`, over `interval`) crosses the edge its
 /// end classification `pc` lies on, at the interval's end (`at_end`) or start; `-1` when
 /// that end is not on an edge with a curve, its parameters are unset, an evaluation
@@ -3363,7 +3363,7 @@ fn runs_along_seam<O: ClassObject>(
     })
 }
 
-/// Not upstream (WR-410; the SolidCraft fork's `sm_CrossingSine`): the sine of the angle
+/// Not upstream (WR-410; the GenSolid fork's `sm_CrossingSine`): the sine of the angle
 /// at which a face pair's intersection curve crosses an edge at one end (`at_end`, else
 /// the start) of the curve interval pair `ci1`, `ci2`: the smaller of the two when both
 /// ends lie on edges, `-1` when neither does.
@@ -3406,7 +3406,7 @@ fn crossing_sine<O: ClassObject>(
     Ok(sine1.min(sine2))
 }
 
-/// Not upstream (solidcraft#22787): whether `pc` lies on an edge whose curve is `curve`.
+/// Not upstream (gensolid#22787): whether `pc` lies on an edge whose curve is `curve`.
 fn on_edge_curve<O: ClassObject>(
     geometry: &impl ProtoBrep<O>,
     pc: &PointClassification<O>,

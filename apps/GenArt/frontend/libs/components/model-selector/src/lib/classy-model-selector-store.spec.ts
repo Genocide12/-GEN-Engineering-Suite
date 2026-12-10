@@ -20,18 +20,18 @@ afterEach(() => {
 });
 
 it.each(RETIRED_SELECTIONS)(
-  "uses ArtCraft for stale $provider selections of $modelId in generation and pricing",
+  "uses GenArt for stale $provider selections of $modelId in generation and pricing",
   ({ page, modelId, provider }) => {
     useClassyModelSelectorStore.setState({
       selectedProviders: { [page]: { [modelId]: provider } },
     });
     const { result } = renderHook(() => useSelectedProviderForModel(page, modelId));
-    expect(result.current).toBe(GenerationProvider.Artcraft);
-    expect(getSelectedProviderForModel(page, modelId)).toBe(GenerationProvider.Artcraft);
+    expect(result.current).toBe(GenerationProvider.GenArt);
+    expect(getSelectedProviderForModel(page, modelId)).toBe(GenerationProvider.GenArt);
 
     act(() => useClassyModelSelectorStore.getState().setSelectedProvider(page, modelId, provider));
     expect(useClassyModelSelectorStore.getState().selectedProviders[page]?.[modelId])
-      .toBe(GenerationProvider.Artcraft);
+      .toBe(GenerationProvider.GenArt);
   },
 );
 

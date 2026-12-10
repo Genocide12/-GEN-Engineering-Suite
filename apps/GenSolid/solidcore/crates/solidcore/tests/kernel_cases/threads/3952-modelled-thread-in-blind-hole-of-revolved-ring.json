@@ -108,7 +108,7 @@
     "outcome": "solid",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3952"
+      "tangency-labs/gensolid#3952"
     ],
     "timeout_s": 600,
     "volume_mm3": 71205.0548,
@@ -146,7 +146,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3952"
+    "tangency-labs/gensolid#3952"
   ],
   "traced_ops": [
     "revolve",

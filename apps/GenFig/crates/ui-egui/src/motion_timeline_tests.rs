@@ -3,9 +3,9 @@
 //! the real drag, so a fixed-width edge zone that swallowed a narrow clip would fail here.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::{Clip, ClipKind, ClipMode};
-use figcraft_engine::Session;
+use genfig_doc::NodeId;
+use genfig_doc::anim::motion::{Clip, ClipKind, ClipMode};
+use genfig_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;

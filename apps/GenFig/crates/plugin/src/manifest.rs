@@ -1,4 +1,4 @@
-//! The plugin manifest, `figcraft-plugin.json`: who the plugin is, which module to run, the menu
+//! The plugin manifest, `genfig-plugin.json`: who the plugin is, which module to run, the menu
 //! commands it adds (with their parameters) and the permissions it asks for. Also the panel a
 //! plugin shows while it runs (ABI v2), whose controls are parameters too.
 
@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// The manifest's file name.
-pub const MANIFEST_FILE: &str = "figcraft-plugin.json";
+pub const MANIFEST_FILE: &str = "genfig-plugin.json";
 /// The plugin API version this build implements (`api` in the manifest).
 pub const API_VERSION: u32 = 12;
 /// Largest manifest read.
@@ -28,7 +28,7 @@ pub const MAX_REQUEST_BODY: usize = 1 << 20;
 pub const MAX_REQUEST_HEADERS: usize = 16;
 const MAX_HEADER_NAME: usize = 64;
 const MAX_HEADER_VALUE: usize = 1024;
-/// Headers FigCraft sets itself, or that carry credentials or frame or route the request (any
+/// Headers GenFig sets itself, or that carry credentials or frame or route the request (any
 /// `proxy-*` and `sec-*` too): a plugin can't set them.
 const REFUSED_HEADERS: [&str; 13] = [
     "host",
@@ -134,16 +134,16 @@ pub struct Permissions {
     /// never sees a path.
     #[serde(default, rename = "saveFile", skip_serializing_if = "std::ops::Not::not")]
     pub save_file: bool,
-    /// API 8: libraries the plugin ships, by file name in its `assets` folder (`.figcraft` files),
+    /// API 8: libraries the plugin ships, by file name in its `assets` folder (`.genfig` files),
     /// which it may enable in the open file with `library.add` (allowed by this list even when
     /// `commands` leaves it out; needs `write` access). No other library, and no path.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub libraries: Vec<String>,
     /// API 9: the web hosts the plugin may read from with `http_request` (HTTPS only, through
-    /// FigCraft), and from API 12 send data to. Without it, a plugin reaches no network.
+    /// GenFig), and from API 12 send data to. Without it, a plugin reaches no network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
-    /// API 11: team libraries on a `figcraft-server` the plugin may enable with `library.add`, each
+    /// API 11: team libraries on a `genfig-server` the plugin may enable with `library.add`, each
     /// a share link of the library's file or a server's address alone (any library there). The
     /// engine reads what they name ([`Manifest::parse`] only checks their form); the user approves
     /// them when the plugin is imported. Enabling them needs `write` access; checking them for
@@ -178,7 +178,7 @@ impl Network {
     /// Why a `method` request to `url` with `headers` and `body` isn't one this permission admits,
     /// if it isn't: one of its methods; HTTPS to one of the hosts exactly, on the default port,
     /// without user info; a body only with a method that sends data, of [`MAX_REQUEST_BODY`] at
-    /// most; and [`MAX_REQUEST_HEADERS`] headers at most, none that FigCraft sets itself or that
+    /// most; and [`MAX_REQUEST_HEADERS`] headers at most, none that GenFig sets itself or that
     /// carry credentials or frame or route the request.
     pub fn refusal(&self, method: &str, url: &str, headers: &[(String, String)], body: &[u8]) -> Option<String> {
         if !self.methods.iter().any(|m| m == method) {
@@ -409,7 +409,7 @@ impl Param {
             ParamKind::Color => v
                 .as_str()
                 .filter(|s| s.len() <= 9)
-                .and_then(figcraft_color::Color::from_hex)
+                .and_then(genfig_color::Color::from_hex)
                 .map(|c| Value::String(c.to_css_hex()))
                 .ok_or_else(|| format!("`{name}` must be a hex colour like #FF5A5F")),
             ParamKind::Button | ParamKind::Note | ParamKind::Image => Ok(Value::Null),
@@ -505,7 +505,7 @@ impl Manifest {
         }
     }
 
-    /// `permissions.libraries`: API 8, a few plain `.figcraft` file names of the plugin's assets.
+    /// `permissions.libraries`: API 8, a few plain `.genfig` file names of the plugin's assets.
     fn check_libraries(&self) -> Result<(), String> {
         let libs = &self.permissions.libraries;
         if libs.is_empty() {
@@ -523,8 +523,8 @@ impl Manifest {
         for l in libs {
             crate::bundle::check_asset_name(l)
                 .ok()
-                .filter(|()| l.to_ascii_lowercase().ends_with(".figcraft"))
-                .ok_or_else(|| format!("`{}` in `permissions.libraries` isn't a .figcraft file name of the plugin's assets", truncate(l)))?;
+                .filter(|()| l.to_ascii_lowercase().ends_with(".genfig"))
+                .ok_or_else(|| format!("`{}` in `permissions.libraries` isn't a .genfig file name of the plugin's assets", truncate(l)))?;
         }
         match first_duplicate(libs.iter().map(String::as_str)) {
             Some(dup) => Err(format!("`{}` is in `permissions.libraries` twice", truncate(dup))),
@@ -596,7 +596,7 @@ impl Manifest {
         self.author = clean("author", &self.author, MAX_NAME)?;
         check_main(&self.main)?;
         if self.api == 0 || self.api > API_VERSION {
-            return Err(format!("plugin API {} isn't supported (this FigCraft runs API {API_VERSION})", self.api));
+            return Err(format!("plugin API {} isn't supported (this GenFig runs API {API_VERSION})", self.api));
         }
         if self.permissions.commands.len() > MAX_ALLOW {
             return Err(format!("more than {MAX_ALLOW} entries in `permissions.commands`"));
@@ -654,13 +654,13 @@ impl Manifest {
     }
 }
 
-/// A panel a plugin shows while it runs (ABI v2): a title and controls drawn with FigCraft's own
+/// A panel a plugin shows while it runs (ABI v2): a title and controls drawn with GenFig's own
 /// widgets. Fields hold values; a button press or a changed value calls the plugin back.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Panel {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
-    /// Where it shows; an older FigCraft ignores it and floats the panel.
+    /// Where it shows; an older GenFig ignores it and floats the panel.
     #[serde(default)]
     pub placement: Placement,
     #[serde(default)]

@@ -1,10 +1,10 @@
 //! A shown mask (#3061) draws as a layer under what it masks, and still masks it.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeId, NodeKind};
+use genfig_color::{Color, Paint};
+use genfig_doc::{Document, NodeId, NodeKind};
 use tiny_skia::Pixmap;
 
-use figcraft_doc::test_support::{masking_group, nested_shown_masks};
+use genfig_doc::test_support::{masking_group, nested_shown_masks};
 
 use crate::{Alone, Options, View, render_alone, render_view};
 
@@ -118,8 +118,8 @@ fn a_pattern_source_in_a_layer_drawn_alone_inside_a_mask_keeps_its_shown_masks()
     n.fills = vec![Paint::solid(Color::from_hex("FF0000").unwrap())];
     (n.is_mask, n.show_mask) = (true, true);
     let filled = d.create(g, NodeKind::Rectangle, "Filled", 40.0, 40.0, 60.0, 60.0).unwrap();
-    let pattern = figcraft_color::PatternPaint::new(src.0);
-    d.get_mut(filled).unwrap().fills = vec![Paint { kind: figcraft_color::PaintKind::Pattern(pattern), ..Paint::solid(Color::WHITE) }];
+    let pattern = genfig_color::PatternPaint::new(src.0);
+    d.get_mut(filled).unwrap().fills = vec![Paint { kind: genfig_color::PaintKind::Pattern(pattern), ..Paint::solid(Color::WHITE) }];
     let view = View { origin: (0.0, 0.0), scale: 1.0, width: 100, height: 100 };
     let pix = render_alone(&d, g, &view, Alone::Plain, true).unwrap();
     assert_eq!(px(&pix, 10, 10)[3], 255, "the source's own shown mask draws");

@@ -14,7 +14,7 @@ mod transform;
 mod wand;
 
 use craft_geom::{BezPath, Point, Rect, Shape};
-use vectorcraft_doc::{Document, NodeId, NodeKind};
+use genvector_doc::{Document, NodeId, NodeKind};
 
 use crate::{Overlay, Tool};
 

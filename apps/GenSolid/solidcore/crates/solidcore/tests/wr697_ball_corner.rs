@@ -1256,7 +1256,7 @@ fn l_block() -> (Kernel, Brep, Vec<EdgeId>) {
 }
 
 // Chamfers of both convexities at a vertex of three are the chamfer event's mitre
-// (tangency-labs/solidcraft#23136), asked or not: 11 faces (the L block's 8 and the three
+// (tangency-labs/gensolid#23136), asked or not: 11 faces (the L block's 8 and the three
 // chamfers), clean.
 //
 // In V's frame (u = x - 20, v = y - 15, w = 20 - z; the material u < 0 or v < 0) with the

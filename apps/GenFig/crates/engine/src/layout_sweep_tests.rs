@@ -1,7 +1,7 @@
 //! The auto layout tidy sweep: `layout.fixSweep` and `layout.detachAbsolutes` (#2325).
 
 use crate::{Session, params};
-use figcraft_doc::{Node, NodeId};
+use genfig_doc::{Node, NodeId};
 use serde_json::{Value, json};
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {

@@ -2,7 +2,7 @@ import type { ToastAdapter } from "../toast";
 
 // Default ToastAdapter that logs to the browser console. Useful for
 // the lib's standalone smoke test (where there's no host toaster
-// mounted) and as a fallback. Hosts (Artcraft) replace this with an
+// mounted) and as a fallback. Hosts (GenArt) replace this with an
 // adapter that calls into @storyteller/ui-toaster.
 
 function format(message: string, description?: string): string[] {

@@ -698,7 +698,7 @@ mod tests {
     }
 
     /// Prints the entries `reduce` touches against the dense reduction's (dev build is enough:
-    /// these are counts). `cargo test -p solidcraft-sketch --lib bench_reduce_touched -- --ignored --nocapture`
+    /// these are counts). `cargo test -p gensolid-sketch --lib bench_reduce_touched -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn bench_reduce_touched() {

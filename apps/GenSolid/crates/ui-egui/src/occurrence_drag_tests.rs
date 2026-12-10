@@ -2,8 +2,8 @@
 //! mode parts don't move loosely.
 use cad_values::Vec3;
 use serde_json::{Value, json};
-use solidcraft_engine::Sel;
-use solidcraft_engine::geom::prelude::*;
+use gensolid_engine::Sel;
+use gensolid_engine::geom::prelude::*;
 
 use crate::scenario::Harness;
 

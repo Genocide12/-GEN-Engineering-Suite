@@ -5,7 +5,7 @@
 
 use serde_json::{Value, json};
 
-use vectorcraft_doc::NodeKind;
+use genvector_doc::NodeKind;
 
 use super::typemenu::all_texts;
 use super::{CommandSpec, EngineError, Result, Session, always, bad, cmd, text_param};

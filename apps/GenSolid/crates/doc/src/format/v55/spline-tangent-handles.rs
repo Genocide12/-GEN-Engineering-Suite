@@ -7,7 +7,7 @@
 mod tests {
     use serde_json::{Value, json};
     use cad_values::Vec2;
-    use solidcraft_sketch::{CurveKind, Sketch};
+    use gensolid_sketch::{CurveKind, Sketch};
 
     #[test]
     fn older_fit_splines_open_without_handles() {

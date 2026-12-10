@@ -142,7 +142,7 @@ struct Opening {
 }
 
 fn opening_key() -> egui::Id {
-    egui::Id::unique("designcraft-framework-dialog-opening")
+    egui::Id::unique("gendesign-framework-dialog-opening")
 }
 
 /// The opening of dialog `id` the host shows in this pass. It counts one more when the dialog was not shown in the

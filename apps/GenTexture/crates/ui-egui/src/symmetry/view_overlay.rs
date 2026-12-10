@@ -1,8 +1,8 @@
 //! What the 3D view draws for symmetry: the plane or axis, where they meet the mesh, the cursor copies and the manipulator
 
 use egui::{Color32, PointerButton, Pos2, Rect, Response, Stroke, Ui};
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_render::OverlayQuad;
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_render::OverlayQuad;
 
 use super::ribbons::Ribbons;
 use super::shown;
@@ -10,7 +10,7 @@ use super::symmetry_drag::SymmetryDrag;
 use super::symmetry_intersection::SymmetryIntersection;
 use super::symmetry_manipulator::SymmetryManipulator;
 use super::symmetry_manipulator_arrow::SymmetryManipulatorArrow;
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::theme::{AXIS_COLORS, SHAFT_HALO, SHAFT_HALO_EXTRA_WIDTH, SHAFT_WIDTH};
 
 /// The plane reaches this far past the mesh, as a fraction of its size
@@ -55,12 +55,12 @@ const SQUARE_ACTIVE_OPACITY: f32 = 0.45;
 
 /// `linear` RGB as a screen color with `alpha`
 pub(super) fn color(linear: [f32; 3], alpha: u8) -> Color32 {
-    let [r, g, b] = linear.map(|channel| (texturecraft_engine::texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8);
+    let [r, g, b] = linear.map(|channel| (gentexture_engine::texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8);
     Color32::from_rgba_unmultiplied(r, g, b, alpha)
 }
 
 /// The planes, the axis and where the planes cut the mesh, drawn by the renderer: the mesh hides them pixel by pixel where it is in front
-pub(crate) fn scene_overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect) -> Vec<OverlayQuad> {
+pub(crate) fn scene_overlay(app: &GenTextureApp, ui: &Ui, rect: Rect) -> Vec<OverlayQuad> {
     if !shown(app) {
         return Vec::new();
     }
@@ -105,7 +105,7 @@ pub(crate) fn scene_overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect) -> Vec<O
 }
 
 /// Whether `point` is on the mesh's surface where the camera sees it: in the air (a copy that missed the mesh) or hidden behind the mesh, it is not
-fn on_visible_surface(app: &TextureCraftApp, rect: Rect, point: Vec3, tolerance: f32) -> bool {
+fn on_visible_surface(app: &GenTextureApp, rect: Rect, point: Vec3, tolerance: f32) -> bool {
     let camera = &app.session.camera;
     let aspect = rect.width() / rect.height().max(1.0);
     let Some(ndc) = camera.project(point, aspect) else { return false };
@@ -116,7 +116,7 @@ fn on_visible_surface(app: &TextureCraftApp, rect: Rect, point: Vec3, tolerance:
 }
 
 /// Over the 3D view: where the planes or axis meet the mesh, copies of the brush `cursor` (position, normal) and the manipulator
-pub(crate) fn overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect, cursor: Option<(Vec3, Vec3)>) {
+pub(crate) fn overlay(app: &GenTextureApp, ui: &Ui, rect: Rect, cursor: Option<(Vec3, Vec3)>) {
     if !shown(app) {
         return;
     }
@@ -169,7 +169,7 @@ pub(crate) fn overlay(app: &TextureCraftApp, ui: &Ui, rect: Rect, cursor: Option
 }
 
 /// Where the mirror plane `p[axis] = position` cuts the mesh, recomputed only when it moves
-fn intersection(app: &TextureCraftApp, ui: &Ui, axis: usize, position: f32) -> std::sync::Arc<Vec<[Vec3; 2]>> {
+fn intersection(app: &GenTextureApp, ui: &Ui, axis: usize, position: f32) -> std::sync::Arc<Vec<[Vec3; 2]>> {
     let id = egui::Id::unique("symmetry_intersection").with(axis);
     let mesh_id = app.session.mesh_id;
     let cached = ui.ctx().data(|data| data.get_temp::<SymmetryIntersection>(id)).filter(|cached| cached.is_for(mesh_id, axis, position));
@@ -182,7 +182,7 @@ fn intersection(app: &TextureCraftApp, ui: &Ui, axis: usize, position: f32) -> s
 }
 
 /// The manipulator: the radial square, the arrows with their cones and the center; copper where hovered or dragged
-fn draw_manipulator(app: &TextureCraftApp, ui: &Ui, rect: Rect, painter: &egui::Painter, manipulator: &SymmetryManipulator) {
+fn draw_manipulator(app: &GenTextureApp, ui: &Ui, rect: Rect, painter: &egui::Painter, manipulator: &SymmetryManipulator) {
     let accent = crate::theme::Tokens::get(ui.ctx()).viewport_accent;
     let hovered = ui.ctx().pointer_hover_pos().and_then(|pointer| manipulator.grab(pointer));
     let dragging = ui.ctx().data(|data| data.get_temp::<SymmetryDrag>(drag_id())).map(|drag| drag.axes);
@@ -209,7 +209,7 @@ fn draw_manipulator(app: &TextureCraftApp, ui: &Ui, rect: Rect, painter: &egui::
 }
 
 /// A flat-shaded 3D cone over `arrow`'s head: faces facing the camera lighter, back to front
-fn cone(app: &TextureCraftApp, rect: Rect, painter: &egui::Painter, arrow: &SymmetryManipulatorArrow, radius: f32, color: Color32) {
+fn cone(app: &GenTextureApp, rect: Rect, painter: &egui::Painter, arrow: &SymmetryManipulatorArrow, radius: f32, color: Color32) {
     let camera = &app.session.camera;
     let (eye, forward) = (camera.eye(), camera.forward());
     let side = arrow.direction.any_orthonormal_vector();
@@ -260,7 +260,7 @@ fn drag_id() -> egui::Id {
 }
 
 /// Whether the pointer is on a manipulator handle or dragging one (the brush cursor hides then)
-pub(crate) fn manipulator_hovered(app: &TextureCraftApp, ui: &Ui, rect: Rect) -> bool {
+pub(crate) fn manipulator_hovered(app: &GenTextureApp, ui: &Ui, rect: Rect) -> bool {
     let dragging = ui.ctx().data(|data| data.get_temp::<SymmetryDrag>(drag_id())).is_some();
     let hovered =
         ui.ctx().pointer_hover_pos().is_some_and(|pointer| SymmetryManipulator::of(app, rect).is_some_and(|manipulator| manipulator.grab(pointer).is_some()));
@@ -268,7 +268,7 @@ pub(crate) fn manipulator_hovered(app: &TextureCraftApp, ui: &Ui, rect: Rect) ->
 }
 
 /// Drags on the manipulator move the symmetry origin. Returns whether a drag owns the pointer
-pub(crate) fn manipulator_input(app: &mut TextureCraftApp, ui: &Ui, response: &Response, rect: Rect) -> bool {
+pub(crate) fn manipulator_input(app: &mut GenTextureApp, ui: &Ui, response: &Response, rect: Rect) -> bool {
     let ctx = ui.ctx();
     let manipulator = SymmetryManipulator::of(app, rect);
     let mut drag = ctx.data(|data| data.get_temp::<SymmetryDrag>(drag_id()));

@@ -1,8 +1,8 @@
 use std::io::Cursor;
 
 use image::{DynamicImage, GenericImageView, ImageFormat};
-use texturecraft_core::{ChannelFormat, Project, TextureSet, UvPaddingMode};
-use texturecraft_texel::{to_u16, to_u16_signed};
+use gentexture_core::{ChannelFormat, Project, TextureSet, UvPaddingMode};
+use gentexture_texel::{to_u16, to_u16_signed};
 
 use super::*;
 use crate::presets::{builtin_preset, builtin_presets, preset_from_json, preset_to_json};
@@ -230,9 +230,9 @@ fn height_to_normal_method_smooth_reaches_the_diagonal_neighbours() {
     let normal_at = |fx: &Fx, x: u32, y: u32| decode(find(&fx.render_preset("Separate maps"), "_normal.png")).to_rgb8().get_pixel(x, y).0;
     let flat = [128, 128, 255];
 
-    assert_eq!(fx.project.texture_sets[0].height_to_normal, texturecraft_core::HeightToNormalMethod::Smooth);
+    assert_eq!(fx.project.texture_sets[0].height_to_normal, gentexture_core::HeightToNormalMethod::Smooth);
     assert_ne!(normal_at(&fx, 31, 31), flat, "Sobel reads the bump from the diagonal");
-    fx.project.texture_sets[0].height_to_normal = texturecraft_core::HeightToNormalMethod::Sharp;
+    fx.project.texture_sets[0].height_to_normal = gentexture_core::HeightToNormalMethod::Sharp;
     assert_eq!(normal_at(&fx, 31, 31), flat, "Sharp only reads the neighbours across");
     assert_ne!(normal_at(&fx, 31, 30), flat, "Sharp still tilts beside the bump");
 }
@@ -1669,19 +1669,19 @@ fn padding_past_a_seam_takes_the_far_island_except_for_normals() {
     fx.coverage = (0..RES * RES).map(|i| matches!(i % RES, 4..=11 | 20..=27)).collect();
     fx.set_all(Channel::Roughness, |x, _| [if x < 16 { 0.2 } else { 0.8 }; 3]);
     fx.set_all(Channel::Normal, |x, _| if x < 16 { [0.3, 0.5, 0.9] } else { [0.7, 0.5, 0.9] });
-    let at = |x: f32, y: f32| texturecraft_geom::glam::Vec2::new(x, y) / RES as f32;
-    let left = texturecraft_geom::UvSeamSide { triangle: 0, start: at(12.0, 0.0), end: at(12.0, 64.0), interior: at(4.0, 0.0) };
-    let right = texturecraft_geom::UvSeamSide { triangle: 1, start: at(20.0, 0.0), end: at(20.0, 64.0), interior: at(28.0, 0.0) };
+    let at = |x: f32, y: f32| gentexture_geom::glam::Vec2::new(x, y) / RES as f32;
+    let left = gentexture_geom::UvSeamSide { triangle: 0, start: at(12.0, 0.0), end: at(12.0, 64.0), interior: at(4.0, 0.0) };
+    let right = gentexture_geom::UvSeamSide { triangle: 1, start: at(20.0, 0.0), end: at(20.0, 64.0), interior: at(28.0, 0.0) };
     let triangles: Vec<_> = (0..RES * RES)
         .map(|pixel| match pixel % RES {
             4..=11 => 0,
             20..=27 => 1,
-            _ => texturecraft_geom::NO_TRI,
+            _ => gentexture_geom::NO_TRI,
         })
         .collect();
-    let mesh = texturecraft_geom::primitives::plane(1.0, 1);
-    let partition = texturecraft_geom::TrianglePartition::new(&mesh, 0, |_, _| Vec::<u32>::new());
-    let seams = SeamPaddingInput::new(vec![texturecraft_geom::UvSeam { sides: [left, right] }], &triangles, partition);
+    let mesh = gentexture_geom::primitives::plane(1.0, 1);
+    let partition = gentexture_geom::TrianglePartition::new(&mesh, 0, |_, _| Vec::<u32>::new());
+    let seams = SeamPaddingInput::new(vec![gentexture_geom::UvSeam { sides: [left, right] }], &triangles, partition);
     let bent: Vec<f32> = (0..RES * RES).flat_map(|i| if i % RES < 16 { [0.3, 0.5, 0.9] } else { [0.7, 0.5, 0.9] }).collect();
     fx.baked = BakedMaps { resolution: RES, maps: [(BakedMap::BentNormal, std::sync::Arc::new(bent))].into() };
     fx.project.texture_sets[0].baked.insert(BakedMap::BentNormal);
@@ -2174,7 +2174,7 @@ fn triangle_coverage_preserves_uncovered_texels_and_height_normal_neighbours_in_
     for (index, covered) in fixture.coverage.iter_mut().enumerate() {
         *covered = index % 3 != 0;
     }
-    let triangles: Vec<_> = fixture.coverage.iter().map(|covered| if *covered { 0 } else { texturecraft_geom::NO_TRI }).collect();
+    let triangles: Vec<_> = fixture.coverage.iter().map(|covered| if *covered { 0 } else { gentexture_geom::NO_TRI }).collect();
     let input = fixture.input();
     let triangle_input = ExportInput {
         project: input.project,

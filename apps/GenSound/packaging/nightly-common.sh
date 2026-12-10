@@ -5,19 +5,19 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${SOUNDCRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'SOUNDCRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${SOUNDCRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${SOUNDCRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${SOUNDCRAFT_VERSION##*.g}" == "${SOUNDCRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${SOUNDCRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${SOUNDCRAFT_VERSION#*-nightly.}"
+  [[ "${GENSOUND_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'GENSOUND_BUILD_CHANNEL must be nightly-v1'
+  [[ "${GENSOUND_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${GENSOUND_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${GENSOUND_VERSION##*.g}" == "${GENSOUND_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${GENSOUND_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${GENSOUND_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${SOUNDCRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${GENSOUND_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SOUNDCRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GENSOUND_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
   if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
     nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
@@ -38,25 +38,25 @@ nightly_init() {
 nightly_compile_gui() {
   # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).
   nightly_refuse_signing_env
-  (cd "$ROOT" && SOUNDCRAFT_BUILD_CHANNEL=nightly-v1 SOUNDCRAFT_OVERRIDE_VERSION="$VERSION" \
-    cargo build --release --locked -p soundcraft --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/soundcraft"
+  (cd "$ROOT" && GENSOUND_BUILD_CHANNEL=nightly-v1 GENSOUND_OVERRIDE_VERSION="$VERSION" \
+    cargo build --release --locked -p gensound --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/gensound"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SOUNDCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GENSOUND_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
   nightly_compile_gui
   local actual launcher
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
-  # Exactly what build.rs embeds from the prepared identity: `SoundCraft <version> (nightly-v1)`.
-  [[ "$actual" == "SoundCraft $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
+  # Exactly what build.rs embeds from the prepared identity: `GenSound <version> (nightly-v1)`.
+  [[ "$actual" == "GenSound $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
   # The Launcher's form must answer identically and touch no root, so the Launcher and the
   # tarball's own launcher get the same line the plain query prints.
   launcher="$("$NIGHTLY_GUI" --launch-profile nightly-v1 --profile-root "$NIGHTLY_WORK/version-profile" --version)" \
     || nightly_die 'the Launcher-form nightly version query failed'
   [[ "$launcher" == "$actual" ]] || nightly_die 'the Launcher-form version query differs from the plain one'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$SOUNDCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$GENSOUND_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

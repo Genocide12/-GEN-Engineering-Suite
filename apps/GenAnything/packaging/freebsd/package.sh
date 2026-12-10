@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Build and package Craft Anything for FreeBSD:
 #
-#   $DIST/craft-anything-<version>-freebsd-x86_64.tar.gz   a /usr/local-style tree:
-#       craft-anything-<version>-freebsd-x86_64/{bin, share/applications, share/icons,
-#       share/metainfo, share/doc/craft-anything}
-#   bin/ holds craft-anything, plus craft-anything-cli once apps/craft-anything-cli exists.
+#   $DIST/genanything-<version>-freebsd-x86_64.tar.gz   a /usr/local-style tree:
+#       genanything-<version>-freebsd-x86_64/{bin, share/applications, share/icons,
+#       share/metainfo, share/doc/genanything}
+#   bin/ holds genanything, plus genanything-cli once apps/genanything-cli exists.
 #
 # Install by copying the tree's contents into /usr/local:
-#   tar -xzf craft-anything-<version>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf genanything-<version>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
 #   --dry-run   stage the tree from stub binaries and list it, without building (works on any OS)
@@ -17,7 +17,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.craft-anything
+APP_ID=ai.storyteller.genanything
 
 SKIP_BUILD=0
 DRY_RUN=0
@@ -58,7 +58,7 @@ if [[ "$DRY_RUN" = 0 ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   echo "error: build on FreeBSD (or pass --dry-run to check the tree layout)" >&2
   exit 2
 fi
-BASENAME="craft-anything-$VERSION-freebsd-$ARCH"
+BASENAME="genanything-$VERSION-freebsd-$ARCH"
 
 echo "==> Craft Anything $VERSION for FreeBSD $ARCH"
 
@@ -89,22 +89,22 @@ fi
 # ---- stage a /usr/local-style tree --------------------------------------------------------------
 # FreeBSD's install(1) has no -D: create the directories first.
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" \
-  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/craft-anything"
+  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/genanything"
 for b in "${BINS[@]}"; do
   install -m 755 "$BIN/$b" "$STAGE/bin/"
   strip "$STAGE/bin/$b" 2>/dev/null || true
 done
 # The desktop entry, metainfo and icons are the freedesktop files Linux ships.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$CRAFT_ANYTHING_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$GENANYTHING_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/craft-anything"
+copy_docs "$STAGE/share/doc/genanything"
 if [[ -f "$ROOT/ATTRIBUTION.md" ]]; then install -m 644 "$ROOT/ATTRIBUTION.md" "$STAGE/share/doc/craft-anything/"; fi
 
 for f in "${BINS[@]/#/bin/}" "share/applications/$APP_ID.desktop" \
   "share/icons/hicolor/256x256/apps/$APP_ID.png" \
-  share/doc/craft-anything/LICENSE-MIT share/doc/craft-anything/LICENSE-APACHE; do
+  share/doc/genanything/LICENSE-MIT share/doc/genanything/LICENSE-APACHE; do
   if [[ ! -e "$STAGE/$f" ]]; then echo "error: $f is missing from the package" >&2; exit 1; fi
 done
 

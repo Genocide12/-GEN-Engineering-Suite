@@ -9,7 +9,7 @@
 use craft_geom::{BezPath, Point};
 use craft_pathops::addons::pathtools::{Follow, MergePlan, MergePreview, ends_at, merge_preview, stretches_at};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use genvector_doc::{NodeId, NodeKind};
 
 use crate::builder::HIGHLIGHT_RED;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
@@ -231,7 +231,7 @@ mod tests {
     use super::*;
     use crate::testutil::*;
     use craft_geom::{PathData, SubPath};
-    use vectorcraft_doc::{Appearance, Document, Node, Selection};
+    use genvector_doc::{Appearance, Document, Node, Selection};
 
     /// A lower and an upper square sharing the edge x = 100 from y = 0 to y = 100; `gap` pushes the
     /// upper one right. → (the document, the lower one, the upper one).

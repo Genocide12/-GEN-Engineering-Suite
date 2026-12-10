@@ -335,7 +335,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Linked Systems" => "Sistemas vinculados",
         "Live Peak" => "Pico en tiempo real",
         "Live RMS" => "RMS en tiempo real",
-        "Loading SoundCraft…" => "Cargando SoundCraft…",
+        "Loading GenSound…" => "Cargando GenSound…",
         "Local Waveform Cache Versions" => "Versiones de la caché local de formas de onda",
         "Lock File Extension" => "Extensión del archivo de bloqueo",
         "LoFi" => "LoFi",
@@ -531,8 +531,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo for {}" => "Solo de {}",
         "Solo Independent of Linked State" => "Solo independiente del estado de vinculación",
         "Some" => "Algunos",
-        "SoundCraft failed to start: {}" => "SoundCraft no ha podido iniciarse: {}",
-        "SoundCraft Preferences" => "Preferencias de SoundCraft",
+        "GenSound failed to start: {}" => "GenSound no ha podido iniciarse: {}",
+        "GenSound Preferences" => "Preferencias de GenSound",
         "Speed Up" => "Acelerar",
         "Standard VCA Logic for Group Attributes" => "Lógica VCA estándar para atributos de grupo",
         "Start tempo (BPM)" => "Tempo inicial (BPM)",
@@ -587,7 +587,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "unsaved changes" => "cambios sin guardar",
         "unsaved changes and an unfinished recording" => "cambios sin guardar y una grabación sin terminar",
         "Untitled" => "Sin título",
-        "Updated by ArtCraft Launcher." => "Actualizado por ArtCraft Launcher.",
+        "Updated by GenArt Launcher." => "Actualizado por GenArt Launcher.",
         "Use Absolute Pan Linking" => "Usar vinculación absoluta de pan",
         "Use F11 for Wait for Note" => "Usar F11 para Esperar nota",
         "Use MIDI to Tap Tempo" => "Usar MIDI para marcar el tempo",
@@ -657,7 +657,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "a clip on the timeline, which is removed too." => "un clip de la línea de tiempo, que también se quita.",
         "Ableton Link" => "Ableton Link",
         "About" => "Acerca de",
-        "About SoundCraft" => "Acerca de SoundCraft",
+        "About GenSound" => "Acerca de GenSound",
         "Activate HEAT" => "Activar HEAT",
         "Active audio end time is unknown (invalid session sample rate)" => {
             "Se desconoce el final del audio activo (frecuencia de muestreo de la sesión no válida)"
@@ -686,8 +686,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Amp Decay" => "Decay de amplitud",
         "Amp Release" => "Release de amplitud",
         "Amp Sustain" => "Sustain de amplitud",
-        "An open-source digital audio workstation from the ArtCraft team." => {
-            "Una estación de trabajo de audio digital de código abierto del equipo ArtCraft."
+        "An open-source digital audio workstation from the GenArt team." => {
+            "Una estación de trabajo de audio digital de código abierto del equipo GenArt."
         }
         "Analyses the edit selection on the selected tracks." => "Analiza la selección de edición en las pistas seleccionadas.",
         "Analyze" => "Analizar",
@@ -1788,14 +1788,14 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo Safe" => "Bloquear solo",
         "Sort" => "Ordenar",
         "Soundbase" => "Soundbase",
-        "SoundCraft" => "SoundCraft",
-        "SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe." => {
-            "SoundCraft ha sufrido un error interno (consulta el registro). Reinicia SoundCraft por seguridad."
+        "GenSound" => "GenSound",
+        "GenSound hit an internal error (see the log). Restart GenSound to be safe." => {
+            "GenSound ha sufrido un error interno (consulta el registro). Reinicia GenSound por seguridad."
         }
-        "SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft." => {
-            "SoundCraft ha sufrido un error interno (consulta el registro). Tus cambios se guardaron automáticamente: guárdalos y reinicia SoundCraft."
+        "GenSound hit an internal error (see the log). Your changes were autosaved: save them, then restart GenSound." => {
+            "GenSound ha sufrido un error interno (consulta el registro). Tus cambios se guardaron automáticamente: guárdalos y reinicia GenSound."
         }
-        "SoundCraft Session" => "Sesión de SoundCraft",
+        "GenSound Session" => "Sesión de GenSound",
         "SoundFlow" => "SoundFlow",
         "Space Clips…" => "Espaciar clips…",
         "Spanish" => "Español",
@@ -1963,8 +1963,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Upper Gain" => "Ganancia superior",
         "Upper Solo" => "Solo superior",
         "Use" => "Usar",
-        "Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft." => {
-            "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción o reinicia SoundCraft."
+        "Use Reconnect audio device in Setup › Playback Engine, or restart GenSound." => {
+            "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción o reinicia GenSound."
         }
         "Use Reconnect audio device in Setup › Playback Engine." => {
             "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción."
@@ -2255,11 +2255,11 @@ error_templates! {
     "no track" => "no hay pista",
     "not a MIDI clip" => "no es un clip MIDI",
     "not a MIDI or instrument track" => "no es una pista MIDI ni de instrumento",
-    "not a SoundCraft clip group file" => "no es un archivo de grupo de clips de SoundCraft",
+    "not a GenSound clip group file" => "no es un archivo de grupo de clips de GenSound",
     "not a clip group file: {why}" => "no es un archivo de grupo de clips: {why}",
     "not a regular file" => "no es un archivo normal",
-    "not a take SoundCraft recorded" => "no es una toma grabada por SoundCraft",
-    "not in a folder SoundCraft records into" => "no está en una carpeta en la que grabe SoundCraft",
+    "not a take GenSound recorded" => "no es una toma grabada por GenSound",
+    "not in a folder GenSound records into" => "no está en una carpeta en la que grabe GenSound",
     "nothing to clear: pass `clips` or `sources`, or select them in the Clip List" => "nada que borrar: pasa `clips` o `sources`, o selecciónalos en la Lista de clips",
     "nothing to import" => "nada que importar",
     "nothing to move into that folder" => "nada que mover a esa carpeta",
@@ -2343,7 +2343,7 @@ error_templates! {
     "{name}: file is too large to import" => "{name}: el archivo es demasiado grande para importarlo",
     "{name}: no audio" => "{name}: sin audio",
     "{name}: too long for a sample (ten minutes of 192 kHz stereo at most)" => "{name}: demasiado largo para una muestra (como máximo diez minutos en estéreo a 192 kHz)",
-    "{path}: not a SoundCraft track preset" => "{path}: no es un preset de pista de SoundCraft",
+    "{path}: not a GenSound track preset" => "{path}: no es un preset de pista de GenSound",
     "{path}: not a regular file" => "{path}: no es un archivo normal",
     "{path}: too large to import" => "{path}: demasiado grande para importarlo",
     "{name} (video): {why}" => "{name} (vídeo): {why}",

@@ -10,10 +10,10 @@ const FILLS: &[(&str, &[u8], [u8; 4])] = &[("dc-selection", DC_ARROW_FILL, [0, 0
 
 /// The app's own icons, for `register_app_icons`. The stroke width is the documents' own, so the framework redraws
 /// their strokes at the width it draws the catalog's.
-pub static APP_ICONS: AppIcons = AppIcons::new("vectorcraft", Some(1.5), ICONS).with_fills(FILLS);
+pub static APP_ICONS: AppIcons = AppIcons::new("genvector", Some(1.5), ICONS).with_fills(FILLS);
 
 /// The Lucide icons the catalog lacks, with Lucide's own stroke width.
-pub static LUCIDE_APP_ICONS: AppIcons = AppIcons::new("vectorcraft-lucide", Some(2.0), LUCIDE_ICONS);
+pub static LUCIDE_APP_ICONS: AppIcons = AppIcons::new("genvector-lucide", Some(2.0), LUCIDE_ICONS);
 
 /// Registers both of the app's icon sets beside the framework's catalog.
 pub fn register() {
@@ -38,7 +38,7 @@ const CLASSIC: &[(&str, &[u8])] = &[
 ];
 
 /// The Classic tool icons the app's set does not hold, for `register_app_icons`, with Lucide's own stroke width.
-pub static CLASSIC_ICONS: AppIcons = AppIcons::new("vectorcraft-classic", Some(2.0), CLASSIC);
+pub static CLASSIC_ICONS: AppIcons = AppIcons::new("genvector-classic", Some(2.0), CLASSIC);
 
 /// The pictures the tools are shown with (Preferences › User Interface › Tool Icons, `uiToolIcons`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -52,7 +52,7 @@ pub enum ToolIcons {
 
 impl ToolIcons {
     /// The set `prefs` choose: Current for `current`, else Classic.
-    pub fn of(prefs: &vectorcraft_engine::Prefs) -> Self {
+    pub fn of(prefs: &genvector_engine::Prefs) -> Self {
         if prefs.ui_tool_icons == "current" { ToolIcons::Current } else { ToolIcons::Classic }
     }
 
@@ -233,7 +233,7 @@ pub fn tool_icon(name: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use craft::ui::primitives::has_icon;
-    // PLAN: assumed the `craft` facade is a dependency of vectorcraft-ui-egui (Cargo.toml is not in this set's files; craft-ui does not re-export IconId)
+    // PLAN: assumed the `craft` facade is a dependency of genvector-ui-egui (Cargo.toml is not in this set's files; craft-ui does not re-export IconId)
     use craft::behavior::IconId;
 
     use super::*;
@@ -346,7 +346,7 @@ mod tests {
     }
 
     /// Appearance (effects) and Pathfinder both lived in the icon column; they used the same
-    /// overlapping-squares motif (storytold/vectorcraft#2681).
+    /// overlapping-squares motif (storytold/genvector#2681).
     #[test]
     fn appearance_panel_icon_is_not_the_pathfinder_icon() {
         let appearance = String::from_utf8_lossy(include_bytes!("../../../assets/icons/dc-appearance.svg"));
@@ -355,7 +355,7 @@ mod tests {
         assert!(appearance.contains("<circle") && !pathfinder.contains("<circle"), "appearance should read as a list, not overlapping squares");
     }
 
-    // Regression test for storytold/vectorcraft#9229: the Stroke panel's three cap icons looked
+    // Regression test for storytold/genvector#9229: the Stroke panel's three cap icons looked
     // almost the same. The end-of-path line sat at a different x in Round, and the stroke bar was
     // as opaque as the line, so the line vanished where it crossed the bar.
     #[test]
@@ -387,7 +387,7 @@ mod tests {
 
     /// These tools used general-purpose library icons whose picture did not show the tool (a tornado
     /// for Spiral, waves for Warp, a printer for Print Tiling). Each has an icon drawn for
-    /// VectorCraft that no other tool uses.
+    /// GenVector that no other tool uses.
     #[test]
     fn tools_with_drawn_icons_do_not_fall_back_to_library_icons() {
         let tools = [
@@ -405,11 +405,11 @@ mod tests {
             "tangentCircle",
         ];
         for id in tools {
-            let name = tool_icon(vectorcraft_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool")).icon);
+            let name = tool_icon(genvector_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool")).icon);
             assert!(name.starts_with("dc-"), "{id} maps to {name}, a library icon");
             assert!(resolves(name), "{id} maps to {name}, which isn't an icon");
             let shared: Vec<&str> =
-                vectorcraft_tools::catalog::all_tools().filter(|t| t.id != id && tool_icon(t.icon) == name).map(|t| t.id).collect();
+                genvector_tools::catalog::all_tools().filter(|t| t.id != id && tool_icon(t.icon) == name).map(|t| t.id).collect();
             assert!(shared.is_empty(), "{id} shares {name} with {shared:?}");
         }
     }
@@ -434,16 +434,16 @@ mod tests {
         assert_ne!(add, delete, "plus and minus differ");
     }
 
-    /// The seven type tools each have an icon of their own, drawn for VectorCraft (the vertical
+    /// The seven type tools each have an icon of their own, drawn for GenVector (the vertical
     /// Area and Path tools used to borrow the horizontal ones' icons).
     #[test]
     fn every_type_tool_has_its_own_icon_with_the_same_t() {
         let tools = ["type", "areaType", "typeOnPath", "verticalType", "verticalAreaType", "verticalTypeOnPath", "touchType"];
-        let names: Vec<&'static str> = tools.iter().map(|id| tool_icon(vectorcraft_tools::catalog::tool_info(id).unwrap().icon)).collect();
+        let names: Vec<&'static str> = tools.iter().map(|id| tool_icon(genvector_tools::catalog::tool_info(id).unwrap().icon)).collect();
         let unique: std::collections::BTreeSet<_> = names.iter().collect();
         assert_eq!(unique.len(), tools.len(), "{names:?}");
         for name in &names {
-            assert!(name.starts_with("dc-"), "{name} is drawn for VectorCraft");
+            assert!(name.starts_with("dc-"), "{name} is drawn for GenVector");
             assert!(resolves(name), "{name}");
         }
     }
@@ -453,7 +453,7 @@ mod tests {
     #[test]
     fn every_tool_has_an_icon_no_other_tool_uses() {
         let mut users: std::collections::BTreeMap<&str, Vec<&str>> = std::collections::BTreeMap::new();
-        for tool in vectorcraft_tools::catalog::all_tools() {
+        for tool in genvector_tools::catalog::all_tools() {
             let name = tool_icon(tool.icon);
             assert!(resolves(name) && name != "rect_dashed", "{} maps to {name}, which isn't an icon of its own", tool.id);
             users.entry(name).or_default().push(tool.id);
@@ -466,7 +466,7 @@ mod tests {
     /// icon: this is what notices either.
     #[test]
     fn every_name_tool_icon_returns_resolves_and_no_app_icon_is_refused() {
-        for tool in vectorcraft_tools::catalog::all_tools() {
+        for tool in genvector_tools::catalog::all_tools() {
             let name = tool_icon(tool.icon);
             assert!(resolves(name), "{} maps to {name}, which no icon set has", tool.icon);
         }
@@ -482,7 +482,7 @@ mod tests {
     fn the_classic_set_has_an_icon_for_every_tool() {
         register();
         craft::ui::primitives::register_app_icons(&CLASSIC_ICONS);
-        for tool in vectorcraft_tools::catalog::all_tools() {
+        for tool in genvector_tools::catalog::all_tools() {
             let name = ToolIcons::Classic.tool_icon(tool.icon);
             assert!(resolves(name) && name != "rect_dashed" && name != "square-dashed", "{} has no Classic icon: {name}", tool.id);
         }
@@ -498,10 +498,10 @@ mod tests {
     #[test]
     fn classic_shows_the_tool_icons_of_0_24_and_is_the_default() {
         assert_eq!(ToolIcons::default(), ToolIcons::Classic);
-        assert_eq!(ToolIcons::of(&vectorcraft_engine::Prefs::default()), ToolIcons::Classic);
-        let current = vectorcraft_engine::Prefs { ui_tool_icons: "current".into(), ..Default::default() };
+        assert_eq!(ToolIcons::of(&genvector_engine::Prefs::default()), ToolIcons::Classic);
+        let current = genvector_engine::Prefs { ui_tool_icons: "current".into(), ..Default::default() };
         assert_eq!(ToolIcons::of(&current), ToolIcons::Current);
-        let icon = |set: ToolIcons, id: &str| set.tool_icon(vectorcraft_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool")).icon);
+        let icon = |set: ToolIcons, id: &str| set.tool_icon(genvector_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool")).icon);
         let then = [
             ("spiral", "tornado"),
             ("rectangle", "classic-square"),

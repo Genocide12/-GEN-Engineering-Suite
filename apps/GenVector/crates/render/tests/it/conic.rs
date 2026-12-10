@@ -3,10 +3,10 @@
 //! is squashed, turned or mirrored, or holds numbers out of range.
 
 use craft_geom::{Point, Rect, shapes};
-use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, Document};
-use vectorcraft_testkit::fixtures::DocBuilder;
-use vectorcraft_testkit::raster::{Image, render_view};
+use genvector_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+use genvector_doc::{Appearance, Document};
+use genvector_testkit::fixtures::DocBuilder;
+use genvector_testkit::raster::{Image, render_view};
 
 /// A 100 pt square filled with `gradient` placed on `geom`.
 fn square(gradient: Gradient, geom: GradientGeom) -> Document {

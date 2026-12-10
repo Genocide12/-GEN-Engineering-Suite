@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Rect};
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Document, Effect, FillLayer, ImageBlob, ImageObject, Node, NodeId, NodeKind, StrokeLayer};
+use genvector_color::{Color, Paint};
+use genvector_doc::{AppearanceItem, Document, Effect, FillLayer, ImageBlob, ImageObject, Node, NodeId, NodeKind, StrokeLayer};
 
 use crate::*;
 
@@ -271,7 +271,7 @@ fn an_image_under_a_clipping_mask_or_with_an_opacity_mask_exports_with_its_outli
     let (mut d, mut n) = image_doc(encoded(disc(), craft_image_codecs::Format::Png), vec![stroke(vec![fx("path.outlineObject")])], 1);
     let mut white = Node::path(NodeId(999), craft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 200.0)), Default::default());
     white.appearance.set_fill(Paint::solid(Color::WHITE));
-    n.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(Node::group(NodeId(998), vec![Arc::new(white)]), true)));
+    n.extras_mut().mask = Some(Box::new(genvector_doc::OpacityMask::new(Node::group(NodeId(998), vec![Arc::new(white)]), true)));
     let id = n.id;
     *d.node_mut(id).unwrap() = n;
     let paths = baked_strokes(&d);
@@ -305,7 +305,7 @@ fn an_image_too_large_or_too_complex_to_outline_keeps_its_frame() {
     // 72 megapixels at 8 bits a channel, and 42 at 16: refused before their pixels are read.
     for (w, h, depth) in [(9000, 8000, 8), (7000, 6000, 16)] {
         let bytes = png(w, h, 6, depth, &[], &[]);
-        assert!(matches!(vectorcraft_trace::decode_alpha(&bytes), Err(vectorcraft_trace::TraceError::TooLarge { .. })), "{w}×{h}");
+        assert!(matches!(genvector_trace::decode_alpha(&bytes), Err(genvector_trace::TraceError::TooLarge { .. })), "{w}×{h}");
         let (d, n) = image_doc(bytes, vec![stroke(vec![fx("path.outlineObject")])], 1);
         assert!(matches!(row_bounds(&d, &n).as_slice(), [b] if near(*b, [50.0, 50.0, 150.0, 150.0], 1e-9)), "{w}×{h}");
     }

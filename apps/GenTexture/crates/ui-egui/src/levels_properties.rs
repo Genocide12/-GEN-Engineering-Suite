@@ -2,10 +2,10 @@
 
 use egui::Ui;
 use serde_json::json;
-use texturecraft_engine::core::{Channel, ChannelKind, Layer, LayerId, Levels};
-use texturecraft_engine::{HistogramRequest, PanelHistogram};
+use gentexture_engine::core::{Channel, ChannelKind, Layer, LayerId, Levels};
+use gentexture_engine::{HistogramRequest, PanelHistogram};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 use crate::i18n::{tr, trf};
 use crate::levels_display::LevelsDisplay;
@@ -22,7 +22,7 @@ const AUTO_ACTION: usize = 1;
 const INVERT_ACTION: usize = 2;
 
 /// The properties of levels effect `effect_id` of `layer`; every edit goes through `effect.set`
-pub(crate) fn levels_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, levels: &Levels) {
+pub(crate) fn levels_properties(app: &mut GenTextureApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, levels: &Levels) {
     let is_content = layer.content_effects.iter().any(|effect| effect.id == effect_id);
     let choices = if is_content { affects_choices(app, layer, levels) } else { Vec::new() };
     let channel = levels.affects.or(choices.iter().copied().flatten().next()).unwrap_or(Channel::BaseColor);
@@ -99,7 +99,7 @@ pub(crate) fn levels_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &
 }
 
 /// What a content levels can remap: its texture set's channels but normal maps (levels pass them through); levels from before the choice first, remapping all of them
-fn affects_choices(app: &TextureCraftApp, layer: &Layer, levels: &Levels) -> Vec<Option<Channel>> {
+fn affects_choices(app: &GenTextureApp, layer: &Layer, levels: &Levels) -> Vec<Option<Channel>> {
     let project = &app.session.doc.project;
     let channels = project.locate(layer.id).and_then(|(set, _, _)| project.texture_set(set).ok()).map(|set| set.channel_list()).unwrap_or_default();
     let remappable = channels.into_iter().filter(|channel| channel.kind() != ChannelKind::NormalMap).map(Some);

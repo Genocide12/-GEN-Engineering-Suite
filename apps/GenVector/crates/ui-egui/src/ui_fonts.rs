@@ -12,7 +12,7 @@ use crate::i18n::{Lang, LangExt};
 /// system fonts on native; the web build has the faces its server offers instead.
 pub fn ui_fonts() -> UiFonts<'static> {
     let fonts =
-        UiFonts::new(&I18nScripts).craft_faces(vectorcraft_text::CRAFT_FONTS).family(Family::monospace()).family(Family::named(SEMIBOLD).weight(600));
+        UiFonts::new(&I18nScripts).craft_faces(genvector_text::CRAFT_FONTS).family(Family::monospace()).family(Family::named(SEMIBOLD).weight(600));
     #[cfg(not(target_arch = "wasm32"))]
     {
         fonts.on_demand(Arc::new(craft::ui::fonts::SystemCandidates))
@@ -20,7 +20,7 @@ pub fn ui_fonts() -> UiFonts<'static> {
     #[cfg(target_arch = "wasm32")]
     {
         // The fetcher (`BrowserFetcher`) lives in the web app and is added by the web shell's install.
-        fonts.on_demand(Arc::new(craft::ui::fonts::NoCandidates)).served_faces(vectorcraft_text::SERVED_FONTS)
+        fonts.on_demand(Arc::new(craft::ui::fonts::NoCandidates)).served_faces(genvector_text::SERVED_FONTS)
     }
 }
 
@@ -41,7 +41,7 @@ impl FontSelection {
 }
 
 fn font_selection_id() -> egui::Id {
-    egui::Id::unique("vectorcraft-interface-font-selection")
+    egui::Id::unique("genvector-interface-font-selection")
 }
 
 /// Builds the shell's initial font configuration and keeps its language and font fetcher with
@@ -80,7 +80,7 @@ mod tests {
     const HEBREW: &str = "עברית קובץ שכבות גזור הדבק ־ ט״ו צ׳ ךםןףץ אבגדהוזחטיכלמנסעפצקרשת שָׁלוֹם";
 
     fn embeds(script: &str) -> bool {
-        vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script(script))
+        genvector_text::CRAFT_FONTS.iter().any(|f| f.has_script(script))
     }
 
     #[test]
@@ -101,10 +101,10 @@ mod tests {
             eprintln!("skipped: built without craft-fonts, or one without a Gujarati face");
             return;
         }
-        let served: Vec<_> = vectorcraft_text::CRAFT_FONTS
+        let served: Vec<_> = genvector_text::CRAFT_FONTS
             .iter()
             .filter(|f| {
-                vectorcraft_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Gujr") && w.family == f.family && w.style == f.style)
+                genvector_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Gujr") && w.family == f.family && w.style == f.style)
             })
             .copied()
             .collect();
@@ -123,9 +123,9 @@ mod tests {
             eprintln!("skipped: built without craft-fonts, or one without an Arabic face");
             return;
         }
-        let arabic: Vec<_> = vectorcraft_text::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Arabic").copied().collect();
+        let arabic: Vec<_> = genvector_text::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Arabic").copied().collect();
         assert!(!arabic.is_empty(), "craft-fonts has Noto Sans Arabic");
-        assert!(vectorcraft_text::WEB_FONTS.iter().any(|w| w.startup && w.family == "Noto Sans Arabic"), "the web loads it at startup");
+        assert!(genvector_text::WEB_FONTS.iter().any(|w| w.startup && w.family == "Noto Sans Arabic"), "the web loads it at startup");
         let persian: std::collections::BTreeSet<char> =
             include_str!("i18n/fa.tsv").chars().filter(|c| ('\u{0600}'..='\u{06FF}').contains(c)).collect();
         let persian: String = persian.into_iter().collect();
@@ -142,10 +142,10 @@ mod tests {
             eprintln!("skipped: built without craft-fonts, or one without a Lao face");
             return;
         }
-        let served: Vec<_> = vectorcraft_text::CRAFT_FONTS
+        let served: Vec<_> = genvector_text::CRAFT_FONTS
             .iter()
             .filter(|f| {
-                vectorcraft_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Laoo") && w.family == f.family && w.style == f.style)
+                genvector_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Laoo") && w.family == f.family && w.style == f.style)
             })
             .copied()
             .collect();
@@ -175,10 +175,10 @@ mod tests {
             eprintln!("skipped: built without craft-fonts, or one without a Hebrew face");
             return;
         }
-        let served: Vec<_> = vectorcraft_text::CRAFT_FONTS
+        let served: Vec<_> = genvector_text::CRAFT_FONTS
             .iter()
             .filter(|f| {
-                vectorcraft_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Hebr") && w.family == f.family && w.style == f.style)
+                genvector_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Hebr") && w.family == f.family && w.style == f.style)
             })
             .copied()
             .collect();
@@ -201,7 +201,7 @@ mod tests {
             eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
             return;
         }
-        let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = crate::GenVectorApp::new(genvector_engine::Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.session.prefs.interface_language = "zh-hans".into();
         configure_ui_fonts(&ctx, app.ui_language(), None).install(&ctx);

@@ -1,4 +1,4 @@
-//! `.figcraft` archives whose images are kept beside them, for copies written again and again
+//! `.genfig` archives whose images are kept beside them, for copies written again and again
 //! (the desktop app's recovery copies, #3180).
 //!
 //! [`save_bytes_images_beside`] writes the archive without the images whose keys are content
@@ -18,7 +18,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
 
-use figcraft_doc::{Document, ImageData};
+use genfig_doc::{Document, ImageData};
 use serde::{Deserialize, Serialize};
 use zip::{ZipArchive, ZipWriter};
 

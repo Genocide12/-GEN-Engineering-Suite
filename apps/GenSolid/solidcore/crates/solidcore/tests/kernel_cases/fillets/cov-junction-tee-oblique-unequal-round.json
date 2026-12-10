@@ -142,7 +142,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "pipe tee oblique-unequal: main R8, branch R4 offset 1 tilted 45, intersection rounded 1",
   "why_not": []

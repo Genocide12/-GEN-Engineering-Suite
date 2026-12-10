@@ -1,12 +1,12 @@
 //! Agents in the open window: Preferences › AI Agents › Let AI agents use this window lets agents
-//! into this window; with the suite's `AI-MCP` flag, the ArtCraft Launcher's switch decides instead.
+//! into this window; with the suite's `AI-MCP` flag, the GenArt Launcher's switch decides instead.
 //!
-//! The switch, the control server, its token and the connection file `designcraft-cli mcp` finds
+//! The switch, the control server, its token and the connection file `gendesign-cli mcp` finds
 //! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
-//! DesignCraft supplies its agent settings (saved by the desktop app, `app.agentSettings`), runs
+//! GenDesign supplies its agent settings (saved by the desktop app, `app.agentSettings`), runs
 //! the requests that arrive through its own control methods ([`crate::control::handle`]), and
 //! keeps them inside the agent folders: the folders set on the Agents page of Preferences, or
-//! `Documents/ArtCraft/Agents/DesignCraft` for an empty one ([`AgentScope`], made by the desktop
+//! `Documents/GenArt/Agents/GenDesign` for an empty one ([`AgentScope`], made by the desktop
 //! app with the same folder checks a headless agent session runs under).
 
 use std::path::PathBuf;
@@ -31,8 +31,8 @@ impl crate::DesignApp {
     }
 }
 
-/// Saves the agent settings and DesignCraft's own consent (Let AI agents use this window, without
-/// the `AI-MCP` flag) where `designcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings and GenDesign's own consent (Let AI agents use this window, without
+/// the `AI-MCP` flag) where `gendesign-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings, bool) -> Result<(), String>>;
 /// The scope agent requests run in for these folders; `Err` when they can't be used.
 pub type ScopeFn = Box<dyn Fn(&AgentFolders) -> Result<AgentScope, String>>;
@@ -45,7 +45,7 @@ pub struct Agents {
     launch: AgentLinkStatus,
     switch: AgentSwitch,
     settings: AgentSettings,
-    /// DesignCraft's own consent: without the flag, Let AI agents use this window lets agents in.
+    /// GenDesign's own consent: without the flag, Let AI agents use this window lets agents in.
     consent: bool,
     save: SaveFn,
     scope_for: ScopeFn,
@@ -71,7 +71,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("DesignCraft"),
+            default_folder: craft_control::agents::default_folder("GenDesign"),
         }
     }
 
@@ -113,12 +113,12 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// DesignCraft's own consent (Let AI agents use this window, without the flag).
+    /// GenDesign's own consent (Let AI agents use this window, without the flag).
     pub fn consent(&self) -> bool {
         self.consent
     }
 
-    /// Whether agents may use DesignCraft now: with the flag the launcher's switch, without it
+    /// Whether agents may use GenDesign now: with the flag the launcher's switch, without it
     /// Let AI agents use this window. Allow Agent Control off still keeps them out (the link checks it).
     pub fn allowed(&self) -> bool {
         self.switch.allows(self.consent)
@@ -157,8 +157,8 @@ impl Agents {
     /// `Err` while an agent's folders are in force (its request, or a click it queued) and for
     /// `synthetic` input from the `--control` channel.
     fn persons_own(synthetic: bool) -> Result<(), String> {
-        if synthetic || designcraft_engine::file_access::current().is_some() {
-            return Err("only the person can choose whether agents may use DesignCraft, in Preferences › AI Agents".into());
+        if synthetic || gendesign_engine::file_access::current().is_some() {
+            return Err("only the person can choose whether agents may use GenDesign, in Preferences › AI Agents".into());
         }
         Ok(())
     }
@@ -235,13 +235,13 @@ mod tests {
     use craft_control::agents::CONNECTION_FILE;
 
     fn scope(_: &AgentFolders) -> Result<AgentScope, String> {
-        Ok(AgentScope { roots: designcraft_engine::file_access::AutomationRoots::none(), folders: json!({}) })
+        Ok(AgentScope { roots: gendesign_engine::file_access::AutomationRoots::none(), folders: json!({}) })
     }
 
     fn agents(dir: &std::path::Path, switch: AgentSwitch) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "DesignCraft test".into(), switch, settings, Box::new(|_, _| Ok(())), Box::new(scope))
+        Agents::new(Some(dir.to_path_buf()), "GenDesign test".into(), switch, settings, Box::new(|_, _| Ok(())), Box::new(scope))
             .with_default_folder(Some(dir.join("Agents")))
     }
 
@@ -309,7 +309,7 @@ mod tests {
 
     #[test]
     fn an_agent_reaches_the_window_only_with_its_token_and_only_inside_its_folders() {
-        use designcraft_engine::file_access::AutomationRoots;
+        use gendesign_engine::file_access::AutomationRoots;
         let ctx = crate::test_window::context();
         let dir = tempfile::tempdir().unwrap();
         let (inside, outside) = (dir.path().join("Agents"), dir.path().join("elsewhere"));
@@ -324,21 +324,21 @@ mod tests {
         settings.control_port = 0;
         let agents = Agents::new(
             Some(dir.path().to_path_buf()),
-            "DesignCraft test".into(),
+            "GenDesign test".into(),
             AgentSwitch::fixed(true, true),
             settings,
             Box::new(|_, _| Ok(())),
             scope_for,
         )
         .with_default_folder(Some(inside.clone()));
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()).with_agents(agents);
+        let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default()).with_agents(agents);
         app.run("file.new", json!({})).unwrap();
         app.logic(&ctx);
         let connection = craft_control::agents::read_connection(dir.path()).unwrap().expect("the window publishes where agents connect");
         let token = std::fs::read_to_string(dir.path().join(craft_control::agents::TOKEN_FILE)).unwrap().trim().to_string();
 
         let (save_in, save_out, shot_out) =
-            (inside.join("a.designcraft"), outside.join("a.designcraft"), outside.join("shot.png").to_string_lossy().into_owned());
+            (inside.join("a.gendesign"), outside.join("a.gendesign"), outside.join("shot.png").to_string_lossy().into_owned());
         let (save_in_c, save_out_c) = (save_in.clone(), save_out.clone());
         let client = std::thread::spawn(move || {
             let (save_in, save_out) = (save_in_c, save_out_c);
@@ -381,11 +381,11 @@ mod tests {
     fn only_the_person_changes_the_agent_settings() {
         let dir = tempfile::tempdir().unwrap();
         let agents = agents(dir.path(), AgentSwitch::fixed(true, true));
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default()).with_agents(agents);
+        let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default()).with_agents(agents);
         let change = json!({"writeRoot": dir.path()});
         // Under an agent's folders (its request, or a click it queued on Preferences) the change is refused.
-        let none = designcraft_engine::file_access::AutomationRoots::none();
-        assert!(designcraft_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
+        let none = gendesign_engine::file_access::AutomationRoots::none();
+        assert!(gendesign_engine::file_access::confine(Some(&none), || app.run(SETTINGS_COMMAND, change.clone())).is_err());
         assert!(app.agents().unwrap().settings().write_root.is_empty());
         app.run(SETTINGS_COMMAND, change).unwrap();
         assert!(!app.agents().unwrap().settings().write_root.is_empty(), "the person's change was not saved");
@@ -394,9 +394,9 @@ mod tests {
         assert!(app.run(SETTINGS_COMMAND, json!({"connectAgents": true})).is_err());
         assert!(app.run(SETTINGS_COMMAND, json!({"allowAgentControl": false})).is_err());
         let agents = app.agents_mut().unwrap();
-        assert!(designcraft_engine::file_access::confine(Some(&none), || agents.set_consent(true, false)).is_err());
+        assert!(gendesign_engine::file_access::confine(Some(&none), || agents.set_consent(true, false)).is_err());
         assert!(!agents.consent(), "an agent's queued click let agents in");
-        assert!(designcraft_engine::file_access::confine(Some(&none), || agents.set_allow_agent_control(false, false)).is_err());
+        assert!(gendesign_engine::file_access::confine(Some(&none), || agents.set_allow_agent_control(false, false)).is_err());
         // A click the `--control` channel queued is not the person's either.
         assert!(agents.set_consent(true, true).is_err());
         assert!(!agents.consent(), "a `--control` click let agents in");
@@ -409,15 +409,15 @@ mod tests {
     #[test]
     fn a_save_that_waits_for_the_link_checks_stays_in_the_agents_folders() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("late.designcraft");
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("late.gendesign");
+        let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let uid = app.session.active().unwrap().uid;
         let target = path.clone();
         let save = move |app: &mut crate::DesignApp| app.run("file.save", json!({"path": target}));
         // Asked for under an agent's folders (none here), it runs after them, on a later frame.
         app.waiting_save =
-            Some(crate::WaitingSave { uid, roots: Some(designcraft_engine::file_access::AutomationRoots::none()), save: Box::new(save) });
+            Some(crate::WaitingSave { uid, roots: Some(gendesign_engine::file_access::AutomationRoots::none()), save: Box::new(save) });
         app.run_waiting_save(true);
         assert!(!path.exists(), "a deferred agent save was written outside its folders");
     }
@@ -425,24 +425,24 @@ mod tests {
     #[test]
     fn a_persons_waiting_save_is_not_held_to_an_agents_folders() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("mine.designcraft");
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let path = dir.path().join("mine.gendesign");
+        let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let uid = app.session.active().unwrap().uid;
         let target = path.clone();
         let save = move |app: &mut crate::DesignApp| app.run("file.save", json!({"path": target}));
         app.waiting_save = Some(crate::WaitingSave { uid, roots: None, save: Box::new(save) });
         // It resumes while an agent's queued input is applied, inside that agent's folders.
-        let agent = designcraft_engine::file_access::AutomationRoots::none();
-        designcraft_engine::file_access::confine(Some(&agent), || app.run_waiting_save(true));
+        let agent = gendesign_engine::file_access::AutomationRoots::none();
+        gendesign_engine::file_access::confine(Some(&agent), || app.run_waiting_save(true));
         assert!(path.exists(), "the person's save was held to the agent's folders");
     }
 
     #[test]
     fn input_an_agent_queues_stays_in_its_folders_until_it_is_applied() {
         let ctx = crate::test_window::context();
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
-        let scope = Arc::new(AgentScope { roots: designcraft_engine::file_access::AutomationRoots::none(), folders: json!({}) });
+        let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
+        let scope = Arc::new(AgentScope { roots: gendesign_engine::file_access::AutomationRoots::none(), folders: json!({}) });
         let (tx, _rx) = std::sync::mpsc::channel();
         let key = ControlRequest::for_agent("ui.key".into(), json!({"key": "a"}), tx, scope);
         app.handle_control(&ctx, &key);

@@ -1,10 +1,10 @@
-use deckcraft_fonts::FontDb;
-use deckcraft_geom::Rect;
-use deckcraft_model::defaults;
-use deckcraft_model::resolve::Ctx;
-use deckcraft_model::text::{Bullet, TextBody};
-use deckcraft_model::{LayoutType, Presentation, Xfrm};
-use deckcraft_text::{GlyphRun, NoFields, Opts, layout};
+use gendeck_fonts::FontDb;
+use gendeck_geom::Rect;
+use gendeck_model::defaults;
+use gendeck_model::resolve::Ctx;
+use gendeck_model::text::{Bullet, TextBody};
+use gendeck_model::{LayoutType, Presentation, Xfrm};
+use gendeck_text::{GlyphRun, NoFields, Opts, layout};
 
 fn lay_sym(text: &str, sym: &str) -> Vec<GlyphRun> {
     let mut p = Presentation::default();

@@ -16,13 +16,13 @@
 //! flat face whose curved neighbour cannot move (a top between a groove's wall and a round or
 //! spline side) goes to SolidCore, which extends every neighbour on its own surface to meet.
 
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use solidcore_ops::cap::{is_face_on_plane, is_point_on_plane};
 use solidcore_record::Vec3;
 use solidcore_record::brep::{Brep, Curve, Frame, Loop, Surface};
-use solidcraft_geom::Aabb3;
+use gensolid_geom::Aabb3;
 
 use crate::assemble::{AFace, AUse, Assembly, Finish};
 use crate::body::Body;
@@ -53,7 +53,7 @@ fn heal_from_extensions(body: &Body, selected: &BTreeSet<usize>, neighbours: &BT
         };
         Ok(Some((healed.to_record()?.0, history)))
     };
-    let result = match solidcraft_smlib::stop::token() {
+    let result = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, heal),
         None => heal(),
     }
@@ -554,7 +554,7 @@ fn heal_ring_groove(body: &Body, selected: &BTreeSet<usize>, neighbours: &BTreeS
 /// Delete faces (indices in the body's face order, as in its mesh's `tri_face`) and heal the
 /// gap by extending the neighbours. The result's history is over `[body]`.
 pub fn delete_faces(body: &Body, faces: &[usize]) -> Result<Body> {
-    let _span = solidcraft_profile::span("kernel", "delete_faces");
+    let _span = gensolid_profile::span("kernel", "delete_faces");
     heal_selection(body, faces).map_err(|e| match &e {
         KernelError::Invalid(m) if m.ends_with(OPEN_GAP) => open_gap_with_faces_to_add(body, faces).unwrap_or(e),
         _ => e,
@@ -788,7 +788,7 @@ fn checked_locally(input: &Body, result: &Body) -> Result<Option<crate::validati
 fn crossing_loop(body: &Body, faces: &[usize]) -> Option<crate::validation::CheckFailure> {
     let form = body.ops_body()?;
     let (operand, order) = &*form;
-    let crossing = solidcraft_smlib::stop::unstoppable(|| operand.faces_with_crossing_loop(order, faces)).ok()?;
+    let crossing = gensolid_smlib::stop::unstoppable(|| operand.faces_with_crossing_loop(order, faces)).ok()?;
     let times = crossing.len();
     (times > 0).then(|| crate::validation::CheckFailure {
         failures: times,
@@ -936,7 +936,7 @@ fn heal_extending_curved(body: &Body, rec: &Brep, del: &BTreeSet<usize>) -> Resu
         rec.edges.iter().map(faces_of).filter(|fs| fs.iter().any(|f| del.contains(f))).flatten().filter(|f| !del.contains(f)).collect();
     let healed = match heal_from_extensions(body, del, &neighbours, true) {
         Ok(healed) => healed,
-        Err(e) if solidcraft_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
+        Err(e) if gensolid_smlib::stop::current().is_some_and(|s| s.is_stopped()) => return Err(e),
         Err(e) => {
             log::debug!("delete_faces: extending the curved neighbours failed: {e}");
             None
@@ -1650,7 +1650,7 @@ fn delete_fillet_chain(body: &Body, selected: &BTreeSet<usize>) -> Result<Option
     let Some(form) = body.ops_body() else { return Ok(None) };
     let faces = selected.iter().copied().collect::<Vec<_>>();
     let edit = || solidcore_ops::blend::delete_fillet_chain(&form.0, &form.1, &faces);
-    let removed = match solidcraft_smlib::stop::token() {
+    let removed = match gensolid_smlib::stop::token() {
         Some(token) => solidcore_ops::cancel::within(&token, edit),
         None => edit(),
     }
@@ -1678,7 +1678,7 @@ fn delete_fillet_chain(body: &Body, selected: &BTreeSet<usize>) -> Result<Option
 mod tests {
     use cad_geom::det::DetMath;
     use solidcore_record::Vec3;
-    use solidcraft_geom::MeshGeom;
+    use gensolid_geom::MeshGeom;
 
     use super::delete_faces;
     use crate::{BoolOp, HalfSpace, boolean, box_solid, chamfer, convex_polyhedron, cylinder, fillet};
@@ -1776,14 +1776,14 @@ mod tests {
             })
             .collect();
         assert_eq!(round.len(), 1, "{round:?}");
-        let stop = solidcraft_smlib::stop::Stop::new();
+        let stop = gensolid_smlib::stop::Stop::new();
         stop.stop();
         let err = stop.within(|| delete_faces(&rounded, &round)).unwrap_err();
         assert!(matches!(&err, crate::KernelError::Failed(why) if why.contains("cancelled")), "{err}");
     }
 
     fn step_roundtrip(body: &crate::Body) -> crate::Body {
-        let step = crate::step_export(&[body], "SolidCraft").unwrap();
+        let step = crate::step_export(&[body], "GenSolid").unwrap();
         crate::step_import(&step).unwrap().bodies.remove(0).body
     }
 
@@ -1792,7 +1792,7 @@ mod tests {
             .unwrap()
             .into_iter()
             .map(|hit| match hit {
-                solidcraft_kernel_api::points::ClassifiedPoint::On { face, .. } => face,
+                gensolid_kernel_api::points::ClassifiedPoint::On { face, .. } => face,
                 other => panic!("expected a point on the face, got {other:?}"),
             })
             .collect()
@@ -1800,7 +1800,7 @@ mod tests {
 
     #[test]
     fn delete_one_round_or_its_ball_corner_on_a_rounded_housing() {
-        use solidcraft_geom::Vec3Geom;
+        use gensolid_geom::Vec3Geom;
 
         let origin = Vec3::new(11.0, -7.0, 4.0);
         let size = Vec3::new(36.0, 29.0, 24.0);
@@ -2575,7 +2575,7 @@ mod tests {
     /// The body of the profile `(r, z)` turned about the z axis.
     fn turned(profile: &[(f64, f64)]) -> crate::Body {
         use solidcore_record::{Loop2, Plane, Region2, Vec2};
-        use solidcraft_geom::PlaneGeom;
+        use gensolid_geom::PlaneGeom;
         let plane = Plane::new(Vec3::ZERO, Vec3::X, Vec3::Z).unwrap();
         let pts: Vec<Vec2> = profile.iter().map(|&(r, z)| Vec2::new(r, z)).collect();
         let region = Region2 { outer: Loop2::polygon(&pts), holes: vec![] };
@@ -2765,7 +2765,7 @@ mod tests {
     /// A r5 post 10 high whose top edge is a r1 round cut by a turned cutter, with the round's face.
     fn post_with_a_round_cut() -> (crate::Body, Vec<usize>) {
         use solidcore_record::{Loop2, Region2, Seg2, Vec2};
-        use solidcraft_geom::PlaneGeom;
+        use gensolid_geom::PlaneGeom;
         let stock = turned(&[(0.0, 0.0), (5.0, 0.0), (5.0, 12.0), (0.0, 12.0)]);
         let lid = turned(&[(0.0, 10.0), (9.0, 10.0), (9.0, 13.0), (0.0, 13.0)]);
         let post = boolean(&stock, &lid, BoolOp::Cut).unwrap().unwrap();
@@ -3227,7 +3227,7 @@ mod tests {
     /// (160, `bevel`) and a line runs from there to the round at 40 degrees.
     fn arc_corner_plate(bevel: Option<f64>) -> crate::Body {
         use solidcore_record::{Loop2, Plane, Region2, Seg2, Vec2};
-        use solidcraft_geom::PlaneGeom;
+        use gensolid_geom::PlaneGeom;
         let (center, radius) = (Vec2::new(130.0, 67.5), 32.5);
         let at = |t: f64| Vec2::new(center.x + radius * t.det_cos(), center.y + radius * t.det_sin());
         let meet = 12.5f64.det_atan2(30.0);

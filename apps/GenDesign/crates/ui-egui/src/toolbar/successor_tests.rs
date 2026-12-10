@@ -100,7 +100,7 @@ fn shortcut_layout(h: &Win, shortcut: &str, viewport: egui::Rect, label: &str) -
 fn hungarian_framework_flyout_stays_usable_in_narrow_windows() {
     for double in [false, true] {
         for width in [180.0, 240.0] {
-            let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
             app.ui.tools_double_column = double;
             app.ui.language = "hu".into();
             let chord = "Ctrl+Alt+Shift+F12";
@@ -155,7 +155,7 @@ fn hungarian_framework_flyout_stays_usable_in_narrow_windows() {
 /// opens the framework flyout, the release keeps it open, and Esc closes it with the tool unchanged.
 #[test]
 fn a_framework_flyout_opened_by_holding_stays_open_and_esc_keeps_the_tool() {
-    let app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let app = crate::DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
     let mut h = test_window::open_stepped(app, vec2(1400.0, 900.0), 1.0, 1.0 / 60.0);
     h.state_mut().app.select_tool("rectangleFrame");
     frames(&mut h, 2);

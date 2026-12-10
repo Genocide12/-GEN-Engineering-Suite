@@ -5,7 +5,7 @@
     results_diff.py BASE HEAD --prs FILE --issue FILE [--summary FILE]
     results_diff.py --prune-known DIR
 
-Pull requests and the merge queue do not run the goldens' workloads; SolidCraft's
+Pull requests and the merge queue do not run the goldens' workloads; GenSolid's
 `solidcore-nightly.yml` does, once a night, on main, and compares the results with the night
 before's (nothing is committed). This script is that comparison.
 

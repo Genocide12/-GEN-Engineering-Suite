@@ -5,11 +5,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use genvector_engine::Session;
 
 #[test]
 fn a_relative_path_finds_relative_links() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-relative-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genvector-relative-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut png = Vec::new();
     {

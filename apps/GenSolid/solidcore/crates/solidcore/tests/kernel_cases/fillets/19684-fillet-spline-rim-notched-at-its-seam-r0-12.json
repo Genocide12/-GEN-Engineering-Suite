@@ -428,7 +428,7 @@
   "outcome": "solid",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#19684"
+   "tangency-labs/gensolid#19684"
   ],
   "tolerance": {
    "abs_mm": 0.0003
@@ -445,7 +445,7 @@
   }
  ],
  "sources": [
-  "tangency-labs/solidcraft#19684"
+  "tangency-labs/gensolid#19684"
  ],
  "ungraded": [],
  "what": "an R0.12 round on the top rim of a 2 mm extrusion of a closed periodic spline outline (fit through 8 points, its seam at (2, 0)), after a notch R0.145, 1 mm deep, is cut down from the top 0.00002 mm clear of the seam and a cross hole R0.24 along y runs under the top face: the notch takes the seam, so the rim is one spline edge most of the way round and the notch's arc, both between the same two vertices 0.29 mm apart. The round's trace runs round the closed outline from one end of the spline edge and its extension past the other end comes back onto its start; it keeps half of that run across the notch, measured from where the edge ends",

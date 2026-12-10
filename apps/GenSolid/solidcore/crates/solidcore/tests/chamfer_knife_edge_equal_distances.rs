@@ -163,7 +163,7 @@ fn a_distance_below_resolution_is_refused_on_a_knife_edge() {
     assert_eq!(err.entity(), Some(EntityRef::Edge(e)), "{err:?}");
 }
 
-/// Every fix, as SolidCraft runs the kernel: a blend past its faces is trimmed at its creases.
+/// Every fix, as GenSolid runs the kernel: a blend past its faces is trimmed at its creases.
 fn all_fixes() -> Kernel {
     Kernel {
         fixes: UpstreamFixes::all(),

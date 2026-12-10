@@ -6,7 +6,7 @@ export interface GetAppInfoSuccess extends CommandResult {
 }
 
 export interface GetAppInfoPayload {
-  artcraft_version: string;
+  genart_version: string;
   build_timestamp: string;
   git_commit_id?: string | null;
   git_commit_short_id?: string | null;
@@ -14,7 +14,7 @@ export interface GetAppInfoPayload {
   storyteller_host?: string | null;
   os_platform?: string | null;
   os_version?: string | null;
-  artcraft_root_directory: string;
+  genart_root_directory: string;
   download_directory: string;
 }
 

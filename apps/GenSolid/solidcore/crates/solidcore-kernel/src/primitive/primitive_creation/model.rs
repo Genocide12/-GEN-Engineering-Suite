@@ -230,7 +230,7 @@ impl<'k> PrimitiveModel<'k> {
             // `p1::primitives::with_face_env` reuse it: a primitive that adds its faces one
             // at a time (a revolve, a sweep) would otherwise give every object of the B-rep a
             // default record for each face it adds, which is quadratic in the faces
-            // (solidcraft#15786). `reusing` leaves the records exactly as `new` leaves them.
+            // (gensolid#15786). `reusing` leaves the records exactly as `new` leaves them.
             let (tag, records) = crate::heal::stitch::p1::take_arena_records(self.k, b);
             let serial = self.k.context.issued_brep_serial(b.notify_identity());
             let mut state = ArenaNotifyState::reusing(records, b, serial);
@@ -883,7 +883,7 @@ mod tests {
     /// across its edits, so the work of readying the records does not grow with the faces
     /// already in the B-rep. Seeding a map from scratch visits every object of the B-rep;
     /// doing that once per added face is quadratic in the faces, which is what made a
-    /// revolve of a many-segment profile slow (solidcraft#15786).
+    /// revolve of a many-segment profile slow (gensolid#15786).
     #[test]
     fn adding_many_faces_readies_the_records_without_reseeding_the_whole_brep() {
         use crate::topology::brep::p2::seeded;

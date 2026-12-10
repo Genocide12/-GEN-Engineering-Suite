@@ -9,15 +9,15 @@
 # line. Never add a line or raise a count: move the maths into solidcore and call it there.
 # `--print` regenerates the sites below. See solidcore/docs/layers.md §4 and
 # docs/design/kernel-layer.md.
-apps/solidcraft-cli/src/kernel_cases.rs:check_case_in triangles=3
-apps/solidcraft-cli/src/kernel_cases.rs:check_construction cross=1,dot=2,normalized=4
-apps/solidcraft-cli/src/kernel_cases.rs:curvature_jumps dot=1,normalized=2
-apps/solidcraft-cli/src/kernel_cases.rs:dxf_layers hypot=5
-apps/solidcraft-cli/src/lib.rs:cmd_bench_open triangles=2
-apps/solidcraft-cli/src/lib.rs:cmd_export_snapshot triangles=1
-apps/solidcraft-cli/src/oracle.rs:our_mesh triangles=1
-apps/solidcraft-cli/src/recipe.rs:helix_path atan2=2,hypot=1
-apps/solidcraft/src/winit_pointers.rs:WinitPointers::note normalized=1
+apps/gensolid-cli/src/kernel_cases.rs:check_case_in triangles=3
+apps/gensolid-cli/src/kernel_cases.rs:check_construction cross=1,dot=2,normalized=4
+apps/gensolid-cli/src/kernel_cases.rs:curvature_jumps dot=1,normalized=2
+apps/gensolid-cli/src/kernel_cases.rs:dxf_layers hypot=5
+apps/gensolid-cli/src/lib.rs:cmd_bench_open triangles=2
+apps/gensolid-cli/src/lib.rs:cmd_export_snapshot triangles=1
+apps/gensolid-cli/src/oracle.rs:our_mesh triangles=1
+apps/gensolid-cli/src/recipe.rs:helix_path atan2=2,hypot=1
+apps/gensolid/src/winit_pointers.rs:WinitPointers::note normalized=1
 crates/cadmpeg/src/export_textures.rs:coordinates components=5
 crates/cadmpeg/src/usd_meshes.rs:Reader::body_meshes triangles=2
 crates/design-preview/src/model.rs:Mesh::corners triangles=1

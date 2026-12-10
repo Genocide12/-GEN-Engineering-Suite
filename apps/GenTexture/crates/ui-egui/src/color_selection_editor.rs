@@ -3,10 +3,10 @@
 use egui::{Color32, CornerRadius, Painter, Rect, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{ColorSelection, LayerId, SelectionBackground};
+use gentexture_engine::Session;
+use gentexture_engine::core::{ColorSelection, LayerId, SelectionBackground};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::drawn_icon::DrawnIcon;
 use crate::i18n::tr;
 use crate::id_color_pick::IdColorPick;
@@ -25,7 +25,7 @@ const CHECKER_SQUARES: usize = 4;
 const CHECKER_GRAYS: [u8; 2] = [150, 90];
 
 /// The ID Mask slot, the output value, hardness, tolerance and background, then the Colors band: Pick color and one row per ID color. Every edit goes through `effect.set` or `effect.colorSelection.pick`
-pub fn color_selection_properties(app: &mut TextureCraftApp, ui: &mut Ui, effect: LayerId, selection: &ColorSelection) {
+pub fn color_selection_properties(app: &mut GenTextureApp, ui: &mut Ui, effect: LayerId, selection: &ColorSelection) {
     let id = effect.0;
     let picking = app.picking_id_color.filter(|pick| pick.effect == effect);
     let tokens = Tokens::get(ui.ctx());
@@ -87,7 +87,7 @@ pub fn color_selection_properties(app: &mut TextureCraftApp, ui: &mut Ui, effect
 }
 
 /// The ID Mask slot: its thumbnail and line, the texture picker it opens, its clear and an image dropped on it; whether an ID map is there to pick colors from
-fn id_mask_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect: LayerId, selection: &ColorSelection, tokens: &Tokens) -> bool {
+fn id_mask_slot(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, effect: LayerId, selection: &ColorSelection, tokens: &Tokens) -> bool {
     let id = effect.0;
     let ctx = sheet.ui.ctx().clone();
     let set_index = app.session.doc.project.locate(effect_owner(app, effect)).map_or(app.session.ts(), |(set_index, _, _)| set_index);
@@ -138,11 +138,11 @@ fn id_mask_slot(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, effect
 }
 
 /// The layer whose mask holds `effect`
-fn effect_owner(app: &TextureCraftApp, effect: LayerId) -> LayerId {
+fn effect_owner(app: &GenTextureApp, effect: LayerId) -> LayerId {
     app.session.doc.project.effect(effect).map_or(effect, |(owner, _)| owner)
 }
 
-fn toggle_pick(app: &mut TextureCraftApp, effect: LayerId, index: Option<usize>, running: bool) {
+fn toggle_pick(app: &mut GenTextureApp, effect: LayerId, index: Option<usize>, running: bool) {
     if running {
         IdColorPick::end(app);
     } else {

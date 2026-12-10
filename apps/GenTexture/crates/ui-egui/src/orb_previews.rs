@@ -197,8 +197,8 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use egui::Color32;
-    use texturecraft_engine::compose::ImageRes;
-    use texturecraft_engine::core::{Channel, Fill, Source};
+    use gentexture_engine::compose::ImageRes;
+    use gentexture_engine::core::{Channel, Fill, Source};
 
     use super::*;
     use crate::orb_material::OrbMaterial;

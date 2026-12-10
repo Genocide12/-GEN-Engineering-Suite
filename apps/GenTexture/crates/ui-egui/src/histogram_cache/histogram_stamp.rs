@@ -6,7 +6,7 @@ pub(super) struct HistogramStamp {
     mesh: u64,
     revision: u64,
     pub(super) request: HistogramRequest,
-    solo: Option<texturecraft_engine::Solo>,
+    solo: Option<gentexture_engine::Solo>,
 }
 
 impl HistogramStamp {

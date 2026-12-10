@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use craft_geom::{Affine, ParamCurve, PathData, Point, Rect, Shape, shapes};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Dash, Document, ImageBlob, ImageObject, Node, NodeKind, TextObject, Unit};
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, CharStyle, Dash, Document, ImageBlob, ImageObject, Node, NodeKind, TextObject, Unit};
 
 use crate::*;
 
@@ -1003,7 +1003,7 @@ fn a_distorted_image_is_written_as_its_nearest_parallelogram_with_a_warning() {
     assert!(warned(&out), "{:?}", out.warnings);
     assert_eq!(kinds(&out).iter().filter(|k| *k == "IMAGE").count(), 1, "{:?}", kinds(&out));
     // Placed as an undistorted image with the nearest affine placement as its transform would be.
-    let near = vectorcraft_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
+    let near = genvector_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
     let mut plain = d.clone();
     let n = plain.node_mut(id).unwrap();
     n.extras_mut().image_quad = None;
@@ -1135,7 +1135,7 @@ fn alter_paths_writes_strokes_as_filled_outlines() {
     let mut d = shapes_doc();
     let rect = d.layers[0].children().and_then(|c| c.first()).map(|n| n.id).unwrap();
     if let Some(st) = d.node_mut(rect).and_then(|n| n.appearance.stroke_mut()) {
-        st.align = vectorcraft_doc::StrokeAlign::Outside;
+        st.align = genvector_doc::StrokeAlign::Outside;
     }
     assert_eq!(kinds(&export(&d, &opts(&d)).unwrap()), [&fill[..], &rect_stroke, &["CIRCLE"]].concat());
     let editable = export(&d, &DxfOptions { preserve: Preserve::Editability, ..opts(&d) }).unwrap();
@@ -1238,7 +1238,7 @@ fn a_bullet_is_text_of_its_own_before_its_paragraph() {
     let mut d = text_doc("Item", 20.0);
     let id = d.layers[0].children().unwrap()[0].id;
     if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
-        t.para.list = Some(vectorcraft_doc::text::ParaList::bulleted(vectorcraft_doc::text::Bullet::Dot));
+        t.para.list = Some(genvector_doc::text::ParaList::bulleted(genvector_doc::text::Bullet::Dot));
         t.para.left_indent = 18.0;
         t.para.first_line_indent = -18.0;
     }
@@ -1253,8 +1253,8 @@ fn a_bullet_is_text_of_its_own_before_its_paragraph() {
     let id = d.layers[0].children().unwrap()[0].id;
     let mut bullet_x = f64::NAN;
     if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
-        t.para.list = Some(vectorcraft_doc::text::ParaList::bulleted(vectorcraft_doc::text::Bullet::Dot));
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        t.para.list = Some(genvector_doc::text::ParaList::bulleted(genvector_doc::text::Bullet::Dot));
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), t);
         let m = &lay.markers[0];
         let bullet = m.glyphs.clone().find(|&i| i != m.tab).unwrap();
         assert!(lay.glyphs[m.tab].origin.x < lay.glyphs[bullet].origin.x, "the tab before the bullet");
@@ -1272,7 +1272,7 @@ fn a_bullet_is_text_of_its_own_before_its_paragraph() {
 /// number's left, with the marker aligned left or right.
 #[test]
 fn a_number_is_text_of_its_own_before_its_paragraph() {
-    use vectorcraft_doc::text::{ListAlign, NumberStyle, ParaList};
+    use genvector_doc::text::{ListAlign, NumberStyle, ParaList};
     let numbered_aligned = |text: &str, count: u32, align: ListAlign| {
         let mut d = text_doc(text, 20.0);
         let id = d.layers[0].children().unwrap()[0].id;
@@ -1315,9 +1315,9 @@ fn shrunk_area_type_is_text_at_the_size_it_draws_at() {
     let id = d.layers[0].children().unwrap()[0].id;
     let mut fit = 1.0;
     if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
-        t.kind = vectorcraft_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 30.0)) };
-        t.area.fit = vectorcraft_doc::AreaFit::ShrinkText { min_percent: 10.0 };
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        t.kind = genvector_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 30.0)) };
+        t.area.fit = genvector_doc::AreaFit::ShrinkText { min_percent: 10.0 };
+        let lay = genvector_text::layout(genvector_text::FontDb::global(), t);
         assert!(!lay.overflow && lay.fit_scale < 0.9, "the text is shrunk to fit: {}", lay.fit_scale);
         fit = lay.fit_scale;
     }
@@ -1344,13 +1344,13 @@ fn text_outside_ascii_is_escaped_before_2007() {
 /// measuring a 0.7 em cap height is 20 pt type, whose TEXT height is 14.
 #[test]
 fn a_font_height_reference_is_written_as_the_size_drawn() {
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
+    use genvector_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    genvector_text::FontDb::global().add_font(height_font(true).unwrap());
     let mut d = text_doc("Plan A", 14.0);
     let id = d.layers[0].children().and_then(|c| c.first()).map(|n| n.id).unwrap();
     if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
         t.runs[0].style.font_family = HEIGHT_FAMILY.into();
-        t.runs[0].style.font_height_reference = vectorcraft_doc::FontHeightReference::CapHeight;
+        t.runs[0].style.font_height_reference = genvector_doc::FontHeightReference::CapHeight;
     }
     let editable = export(&d, &DxfOptions { preserve: Preserve::Editability, ..opts(&d) }).unwrap();
     let e = entities(&editable);
@@ -1448,7 +1448,7 @@ fn crop_keeps_an_instance_whose_art_reaches_the_region() {
     // while the 20 × 20 square around the origin, moved to (-60, -60) to (-40, -40), is off it.
     let mut d = doc_with(|d| vec![Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Far".into(), xf: Affine::translate((-50.0, -50.0)) })]);
     let art = path(&mut d, shapes::rectangle(Rect::new(100.0, 50.0, 140.0, 90.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
     let o = DxfOptions { crop: true, ..opts(&d) };
     // The red fill: its outline and its hatch.
     assert_eq!(kinds(&export(&d, &o).unwrap()), ["LWPOLYLINE", "HATCH"]);
@@ -1463,7 +1463,7 @@ fn a_stained_instance_is_written_in_its_stained_color() {
         vec![n]
     });
     let art = path(&mut d, shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
     let out = export(&d, &opts(&d)).unwrap();
     let colors: Vec<Option<String>> = entities(&out).iter().map(|e| get(e, 420).map(str::to_string)).collect();
     assert!(!colors.is_empty() && colors.iter().all(|c| c.as_deref() == Some("255")), "{colors:?}");
@@ -1474,7 +1474,7 @@ fn symbol_art_effects_are_written_where_they_draw() {
     // A line and the symbol's line below it, each moved 100 pt right by a Transform effect, start
     // at the same x.
     let moved = |mut n: Node| {
-        n.appearance.effects.push(vectorcraft_doc::Effect {
+        n.appearance.effects.push(genvector_doc::Effect {
             id: "distort.transform".into(),
             params: serde_json::json!({"moveH": 100.0}),
             visible: true,
@@ -1486,7 +1486,7 @@ fn symbol_art_effects_are_written_where_they_draw() {
         vec![moved(line), Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Moved".into(), xf: Affine::IDENTITY })]
     });
     let art = path(&mut d, shapes::line((10.0, 40.0).into(), (20.0, 40.0).into()), Paint::None, Paint::solid(Color::BLACK), 1.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved(art)) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved(art)) });
     let starts: Vec<f64> = entities(&export(&d, &opts(&d)).unwrap()).iter().map(|e| all(e, 10).into_iter().fold(f64::INFINITY, f64::min)).collect();
     assert_eq!(starts.len(), 2, "{starts:?}");
     assert!((starts[0] - starts[1]).abs() < 1e-6, "{starts:?}");
@@ -1498,15 +1498,15 @@ fn symbols_fanning_out_into_empty_symbols_stop_at_the_symbol_budget() {
     // instances, which write no entities, past the million objects tests export with.
     let mut d = doc_with(|d| vec![Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "L5".into(), xf: Affine::IDENTITY })]);
     let empty = Node::group(d.alloc_id(), vec![]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "L0".into(), art: Arc::new(empty) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "L0".into(), art: Arc::new(empty) });
     for level in 1..=5 {
         let below = format!("L{}", level - 1);
         let children =
             (0..100).map(|_| Arc::new(Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: below.clone(), xf: Affine::IDENTITY }))).collect();
         let art = Node::group(d.alloc_id(), children);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: format!("L{level}"), art: Arc::new(art) });
+        d.symbols.push(genvector_doc::Symbol { dynamic: false, name: format!("L{level}"), art: Arc::new(art) });
     }
-    let out = crate::expansion_test::with_used(vectorcraft_doc::MAX_SYMBOL_NODES - 1_000_000, || export(&d, &opts(&d)).unwrap());
+    let out = crate::expansion_test::with_used(genvector_doc::MAX_SYMBOL_NODES - 1_000_000, || export(&d, &opts(&d)).unwrap());
     assert!(entities(&out).is_empty());
     assert!(out.warnings.iter().any(|w| w.contains("symbols placed inside symbols")), "{:?}", out.warnings);
 }
@@ -1516,8 +1516,8 @@ fn rejected_symbol_keeps_the_budget_for_a_later_fitting_symbol() {
     let mut d = doc_with(|_| vec![]);
     let leaf = path(&mut d, shapes::rectangle(Rect::new(10.0, 10.0, 60.0, 40.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
     let big = Node::group(d.alloc_id(), vec![Arc::new(leaf.clone()), Arc::new(leaf.clone())]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "big".into(), art: Arc::new(big) });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "small".into(), art: Arc::new(leaf) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "big".into(), art: Arc::new(big) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "small".into(), art: Arc::new(leaf) });
     let mut first = None;
     for name in ["big", "small"] {
         let id = d.alloc_id();
@@ -1527,7 +1527,7 @@ fn rejected_symbol_keeps_the_budget_for_a_later_fitting_symbol() {
     }
     let mut expected = d.clone();
     expected.remove(first.unwrap()).unwrap();
-    crate::expansion_test::with_used(vectorcraft_doc::MAX_SYMBOL_NODES - 1, || {
+    crate::expansion_test::with_used(genvector_doc::MAX_SYMBOL_NODES - 1, || {
         let actual = export(&d, &opts(&d)).unwrap();
         let control = export(&expected, &opts(&expected)).unwrap();
         assert!(actual.warnings.iter().any(|w| w.contains("symbols placed inside symbols")), "{:?}", actual.warnings);
@@ -1664,7 +1664,7 @@ fn written(out: &DxfOutput) -> Written {
 
 /// A Transform effect that moves its object `x` pt right.
 fn moved_by(mut n: Node, x: f64) -> Node {
-    n.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": x}), visible: true });
+    n.appearance.effects.push(genvector_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": x}), visible: true });
     n
 }
 
@@ -1690,7 +1690,7 @@ fn drawings_doc() -> Document {
         instance.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0).into();
         let mut faint = path(d, shapes::line((10.0, 90.0).into(), (190.0, 90.0).into()), Paint::None, Paint::solid(Color::BLACK), 1.0);
         faint.opacity = 0.5;
-        faint.blend = vectorcraft_color::BlendMode::Multiply;
+        faint.blend = genvector_color::BlendMode::Multiply;
         let im = ImageObject {
             key: "raster-1".into(),
             width: 2,
@@ -1703,7 +1703,7 @@ fn drawings_doc() -> Document {
         vec![moved_by(line, 100.0), instance, faint, Node::new(d.alloc_id(), NodeKind::Image(Box::new(im)))]
     });
     let art = path(&mut d, shapes::rectangle(Rect::new(10.0, 40.0, 30.0, 60.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved_by(art, 20.0)) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved_by(art, 20.0)) });
     d.images.insert("raster-1".into(), ImageBlob { mime: "image/png".into(), bytes: Arc::new(png), proxy: None, file_font: Default::default() });
     d
 }
@@ -1779,14 +1779,14 @@ fn thread_cpu_ns() -> Option<u64> {
 /// [`export_drawings`], alternating, seven times each, and check that both write the same
 /// drawings. Prints the median of each in milliseconds of the thread's CPU time (on Linux) and of
 /// wall-clock time.
-/// Run with `cargo test --release -p vectorcraft-cad --lib dxf_artboards_bake_perf -- --ignored --nocapture`.
+/// Run with `cargo test --release -p genvector-cad --lib dxf_artboards_bake_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn dxf_artboards_bake_perf() {
     const BOARDS: usize = 8;
     let mut d = Document::new(200.0 * BOARDS as f64, 200.0);
     let layer = d.layers[0].id;
-    let effect = |id: &str, params: serde_json::Value| vectorcraft_doc::Effect { id: id.into(), params, visible: true };
+    let effect = |id: &str, params: serde_json::Value| genvector_doc::Effect { id: id.into(), params, visible: true };
     let mut art = vec![];
     for i in 0..50 {
         let (x, y) = (f64::from(i % 10) * 5.0, f64::from(i / 10) * 5.0);
@@ -1794,7 +1794,7 @@ fn dxf_artboards_bake_perf() {
     }
     let mut cell = Node::group(d.alloc_id(), art);
     cell.appearance.effects.push(effect("distort.zigZag", serde_json::json!({"size": 1.0, "relative": false, "ridges": 4, "points": "smooth"})));
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Cell".into(), art: Arc::new(cell) });
+    d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Cell".into(), art: Arc::new(cell) });
     for b in 0..BOARDS {
         let x0 = 200.0 * b as f64;
         for i in 0..250 {

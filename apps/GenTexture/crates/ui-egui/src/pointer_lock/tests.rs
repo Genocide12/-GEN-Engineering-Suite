@@ -120,7 +120,7 @@ fn a_number_field_scrubs_past_the_edge_with_the_pointer_held() {
 
     assert!(!pointer.hidden && pointer.at == press, "let go, it shows again on the field: {pointer:?}");
 
-    let texturecraft_engine::core::Projection::Triplanar { offset, .. } = crate::frame_gizmo::tests::projection(&harness, layer) else {
+    let gentexture_engine::core::Projection::Triplanar { offset, .. } = crate::frame_gizmo::tests::projection(&harness, layer) else {
         panic!("still tri-planar")
     };
 

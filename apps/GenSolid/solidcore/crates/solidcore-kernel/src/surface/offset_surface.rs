@@ -564,7 +564,7 @@ impl OffsetSurface {
         self.with_current_extension(f)
     }
 
-    /// Not upstream (SolidCraft #19679): the point at which [`OffsetSurface::evaluate_point`]
+    /// Not upstream (GenSolid #19679): the point at which [`OffsetSurface::evaluate_point`]
     /// reads its base (or the extension in its place) for `uv`: `uv` wrapped across a
     /// periodic seam, clamped to a singular side or to the domain, as that evaluation picks
     /// it. The offset point's foot is there: past a periodic seam, the base read at `uv`

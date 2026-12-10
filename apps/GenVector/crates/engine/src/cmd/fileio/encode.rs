@@ -9,12 +9,12 @@ use craft_geom::Rect;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use vectorcraft_doc::{Artboard, Document, Node, NodeKind, SYMBOL_SIZES, SymbolOverride};
-use vectorcraft_render::AntiAlias;
-use vectorcraft_render::encode::jpeg::{self, JpegOptions};
-use vectorcraft_render::encode::quantize::{Dither, PaletteOptions, Reduction};
-use vectorcraft_render::encode::tiff::{ByteOrder, TiffOptions};
-use vectorcraft_render::encode::{RasterExportOptions, RasterFormat, bmp, psd, tga};
+use genvector_doc::{Artboard, Document, Node, NodeKind, SYMBOL_SIZES, SymbolOverride};
+use genvector_render::AntiAlias;
+use genvector_render::encode::jpeg::{self, JpegOptions};
+use genvector_render::encode::quantize::{Dither, PaletteOptions, Reduction};
+use genvector_render::encode::tiff::{ByteOrder, TiffOptions};
+use genvector_render::encode::{RasterExportOptions, RasterFormat, bmp, psd, tga};
 
 use super::super::{EngineError, Result, bad, color_value, parse_range};
 use super::Format;
@@ -73,7 +73,7 @@ pub struct Encoded {
     /// `(artboard, bytes)`; the artboard names the file when there are several.
     pub files: Vec<(Option<usize>, Vec<u8>)>,
     /// Images to write next to the file(s) (SVG `images: "link"`).
-    pub linked: Vec<vectorcraft_svg::LinkedImage>,
+    pub linked: Vec<genvector_svg::LinkedImage>,
     /// Image maps, each written beside its image under the image's name (raster `imageMap`).
     pub maps: Vec<imagemap::Map>,
     /// The encoder's warnings: what the file leaves out of the document or writes differently
@@ -509,12 +509,12 @@ pub(super) fn art_page(cmd: &str, doc: &Document, p: &Value, left_out: impl Fn(&
 
 /// The bounds of the visible art of `doc` that a `format` file of the art's bounds draws, as
 /// [`art_page`] measures it with that format's default options: for HP-GL without what a plot
-/// leaves out ([`vectorcraft_cad::hpgl::write::plots_nothing`]), for other formats all of it (the
+/// leaves out ([`genvector_cad::hpgl::write::plots_nothing`]), for other formats all of it (the
 /// non-printing layers a PDF leaves out depend on options chosen after the save panel). `None`
 /// when there is none, which such an export refuses.
 pub fn export_art_bounds(doc: &Document, format: &str) -> Option<Rect> {
     let doc = &*doc.without_edit_modes();
-    bounds_without(doc, &|n| format == "hpgl" && vectorcraft_cad::hpgl::write::plots_nothing(doc, n))
+    bounds_without(doc, &|n| format == "hpgl" && genvector_cad::hpgl::write::plots_nothing(doc, n))
 }
 
 /// The bounds of the visible art of `doc` with the objects that `left_out` picks hidden
@@ -569,7 +569,7 @@ fn bounds_without(doc: &Document, left_out: &dyn Fn(&Node) -> bool) -> Option<Re
                 copies.push((d.symbols.len(), c.as_slice()));
                 let name = format!("{}\u{0}{k}", s.name);
                 copy_placement(&mut d, &s.name, &name);
-                d.symbols.push(vectorcraft_doc::Symbol { name, ..s.clone() });
+                d.symbols.push(genvector_doc::Symbol { name, ..s.clone() });
             }
         }
         d
@@ -618,7 +618,7 @@ fn bounds_without(doc: &Document, left_out: &dyn Fn(&Node) -> bool) -> Option<Re
         })
         .collect();
     if layers.is_none() && symbols.is_empty() {
-        return vectorcraft_render::encode::art_bounds(src);
+        return genvector_render::encode::art_bounds(src);
     }
     let mut d = remapped_doc.unwrap_or_else(|| doc.clone());
     if let Some(layers) = layers {
@@ -629,7 +629,7 @@ fn bounds_without(doc: &Document, left_out: &dyn Fn(&Node) -> bool) -> Option<Re
             s.art = art;
         }
     }
-    vectorcraft_render::encode::art_bounds(&d)
+    genvector_render::encode::art_bounds(&d)
 }
 
 /// Give symbol `to` of `d` the 9-slice guides and the natural size that symbol `from` has.
@@ -700,7 +700,7 @@ const MAX_PLACED_DEPTH: usize = 32;
 /// holds no such instance, or is hidden. An instance on a perspective grid, one
 /// [`MAX_PLACED_DEPTH`] instances deep, one in another kind of object (a blend, for example), and
 /// one whose art would take the objects placed in all (`budget`) past
-/// [`vectorcraft_doc::MAX_SYMBOL_NODES`] stay instances.
+/// [`genvector_doc::MAX_SYMBOL_NODES`] stay instances.
 /// Their symbols' art is measured whole, as taking objects out of it would change the box the
 /// guides cut, and the page can come out larger than the plot.
 fn placed_instances(
@@ -721,9 +721,9 @@ fn placed_instances(
                 return None;
             }
             let sym = doc.symbols.iter().find(|s| s.name == *symbol)?;
-            let art = vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n);
+            let art = genvector_doc::symbol_overrides::instance_art(&sym.art, n);
             let most = doc.symbol_slice_map(symbol, *xf).map_or(art.count_with_masks() as u64, |m| m.most_placed(&art, doc));
-            if budget.saturating_add(most) > vectorcraft_doc::MAX_SYMBOL_NODES {
+            if budget.saturating_add(most) > genvector_doc::MAX_SYMBOL_NODES {
                 return None;
             }
             let art = Arc::new(doc.place_symbol_art(symbol, &art, *xf)?);
@@ -878,7 +878,7 @@ fn as_drawn<'a>(n: &'a Node, changed: Option<&[&SymbolOverride]>, at: &[u32]) ->
         return Cow::Borrowed(n);
     }
     let mut m = n.clone();
-    vectorcraft_doc::symbol_overrides::apply(&mut m, &here);
+    genvector_doc::symbol_overrides::apply(&mut m, &here);
     Cow::Owned(m)
 }
 
@@ -1017,7 +1017,7 @@ pub(super) fn options<T: DeserializeOwned + Default>(f: &Format, p: &Value) -> R
 const WEBP_SIDE: f64 = 16383.0;
 
 /// Refuse a raster export its format can't store (instead of writing an empty file). The
-/// renderer's own size limits are [`vectorcraft_render::raster_size`]'s.
+/// renderer's own size limits are [`genvector_render::raster_size`]'s.
 fn check_format_size(f: &Format, w: f64, h: f64) -> Result<()> {
     let max = match f.id {
         "webp" => WEBP_SIDE,
@@ -1063,7 +1063,7 @@ pub fn encode_all(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
     let format = super::writable(C, Some(format), None)?.id;
     // Formats with editing data prepare their drawn output separately from their original
     // document. Other formats only need the placed files' art.
-    if !matches!(format, "vectorcraft" | "template" | "ai" | "pdf" | "eps" | "svg" | "svgz") {
+    if !matches!(format, "genvector" | "template" | "ai" | "pdf" | "eps" | "svg" | "svgz") {
         let (full, warnings) = crate::cmd::place::document::full_documents(doc);
         if !warnings.is_empty() {
             let mut enc = encode_all_of(&full, format, p)?;
@@ -1078,13 +1078,13 @@ pub fn encode_all(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
 /// [`encode_all`] of `doc` as it is.
 fn encode_all_of(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
     let f = super::writable(C, Some(format), None)?;
-    if let Some(plugin) = vectorcraft_plugins::export::by_format(f.id) {
+    if let Some(plugin) = genvector_plugins::export::by_format(f.id) {
         return plugin_file(doc, &plugin, f, p);
     }
-    let failed = vectorcraft_render::decode_failures();
+    let failed = genvector_render::decode_failures();
     let mut enc = encode_files(doc, f, p)?;
     // Baking, flattening and drawing stop early when cancelled and leave a truncated result.
-    vectorcraft_doc::cancel::check()?;
+    genvector_doc::cancel::check()?;
     // An image the renderer couldn't decode draws nothing: say so rather than write a picture
     // that silently lacks it.
     if f.raster
@@ -1103,26 +1103,26 @@ fn encode_all_of(doc: &Document, format: &str, p: &Value) -> Result<Encoded> {
 }
 
 /// The file exporter plug-in `plugin` writes of `doc` in its format `f`
-/// ([`vectorcraft_plugins::export`]). The plug-in is given the native file's JSON
-/// ([`vectorcraft_format::json_part`]), without an Export for Screens folder outside the read roots
+/// ([`genvector_plugins::export`]). The plug-in is given the native file's JSON
+/// ([`genvector_format::json_part`]), without an Export for Screens folder outside the read roots
 /// ([`super::access::with_readable_settings_folder`]), and `p`'s `params`, for the file `p`'s `path`
 /// names (else one named after the document) with that path's extension when the plug-in lists it,
 /// else its first. Its warnings come back with the file, as losses (the plug-in gives them no kind).
 /// A document too large to hand over with its parameters is refused before the plug-in runs
-/// ([`vectorcraft_plugins::export::TOO_LARGE`], [`too_large`]); an export
+/// ([`genvector_plugins::export::TOO_LARGE`], [`too_large`]); an export
 /// a limit stops names the plug-in and the limit, with its size for this export ([`stopped`]).
-fn plugin_file(doc: &Document, plugin: &vectorcraft_plugins::Plugin, f: &Format, p: &Value) -> Result<Encoded> {
-    use vectorcraft_plugins::{Error, export};
+fn plugin_file(doc: &Document, plugin: &genvector_plugins::Plugin, f: &Format, p: &Value) -> Result<Encoded> {
+    use genvector_plugins::{Error, export};
     let doc = doc.without_edit_modes();
     let doc = &*super::access::with_readable_settings_folder(&doc);
-    let file = vectorcraft_format::save_with(doc, &vectorcraft_format::SaveOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
+    let file = genvector_format::save_with(doc, &genvector_format::SaveOptions::default()).map_err(|e| EngineError::Other(e.to_string()))?;
     let path = p.get("path").and_then(Value::as_str);
     let listed = path.map(super::extension).and_then(|e| f.extensions.iter().copied().find(|x| *x == e));
     let extension = listed.or(f.extensions.first().copied()).unwrap_or_default();
     let name = super::file_stem(path.unwrap_or(&super::default_name(doc, extension)));
     let params = p.get("params").cloned().unwrap_or(Value::Null);
     let target = export::Target { extension, name: &name };
-    let input = vectorcraft_format::json_part(&file);
+    let input = genvector_format::json_part(&file);
     let out = export::run(plugin, input, &params, target).map_err(|e| match e {
         Error::Cancelled => EngineError::Cancelled,
         Error::Params(why) => bad(C, why),
@@ -1132,17 +1132,17 @@ fn plugin_file(doc: &Document, plugin: &vectorcraft_plugins::Plugin, f: &Format,
     })?;
     // The plug-in's output, so reported as its other output errors are.
     let invalid = || EngineError::Other(Error::Output("`dataBase64` is not valid base64".into()).to_string());
-    let bytes = vectorcraft_format::base64_decode(&out.data_base64).ok_or_else(invalid)?;
+    let bytes = genvector_format::base64_decode(&out.data_base64).ok_or_else(invalid)?;
     Ok(Encoded { warnings: out.warnings, ..Encoded::one(bytes) })
 }
 
 /// The error of an export by `plugin` of `input_bytes` of document that the limit `what` stopped
-/// ([`vectorcraft_plugins::Error::Limit`]): the plug-in by its name, the limit, and for the
+/// ([`genvector_plugins::Error::Limit`]): the plug-in by its name, the limit, and for the
 /// instruction and time budgets what this export had of them. Nothing is written then. The
-/// instructions are those `vc_run` gets ([`vectorcraft_plugins::Limits::run_fuel`]), "up to" them
+/// instructions are those `vc_run` gets ([`genvector_plugins::Limits::run_fuel`]), "up to" them
 /// because a `vc_alloc` call that runs out first had the base alone.
-fn stopped(plugin: &vectorcraft_plugins::Plugin, what: &str, input_bytes: usize) -> EngineError {
-    use vectorcraft_plugins::{INSTRUCTION_BUDGET, TIME_BUDGET, export};
+fn stopped(plugin: &genvector_plugins::Plugin, what: &str, input_bytes: usize) -> EngineError {
+    use genvector_plugins::{INSTRUCTION_BUDGET, TIME_BUDGET, export};
     let name = exporter_name(plugin);
     let limits = export::limits(plugin);
     match what {
@@ -1159,15 +1159,15 @@ fn stopped(plugin: &vectorcraft_plugins::Plugin, what: &str, input_bytes: usize)
 }
 
 /// The error of an export by `plugin` of a document that, with its parameters, is larger than it
-/// takes ([`vectorcraft_plugins::export::TOO_LARGE`]), which it is not handed. Nothing is written then.
-fn too_large(plugin: &vectorcraft_plugins::Plugin) -> EngineError {
+/// takes ([`genvector_plugins::export::TOO_LARGE`]), which it is not handed. Nothing is written then.
+fn too_large(plugin: &genvector_plugins::Plugin) -> EngineError {
     let name = exporter_name(plugin);
     EngineError::Other(format!("the document is too large for the exporter “{name}”: no file was written"))
 }
 
 /// Exporter `plugin`'s name as errors show it.
-fn exporter_name(plugin: &vectorcraft_plugins::Plugin) -> String {
-    use vectorcraft_plugins::permissions;
+fn exporter_name(plugin: &genvector_plugins::Plugin) -> String {
+    use genvector_plugins::permissions;
     permissions::display_text(&plugin.manifest().name, permissions::MAX_SHOWN_NAME)
 }
 
@@ -1223,14 +1223,14 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
     {
         return Ok(enc);
     }
-    let left_out = |n: &Node| f.id == "hpgl" && vectorcraft_cad::hpgl::write::plots_nothing(doc, n);
+    let left_out = |n: &Node| f.id == "hpgl" && genvector_cad::hpgl::write::plots_nothing(doc, n);
     if use_artboards == Some(false)
         && let Some((art, q)) = art_page(C, doc, p, left_out)?
     {
         return encode_files(&art, f, &q);
     }
     let bytes = match f.id {
-        "vectorcraft" => super::native::encode(C, f, doc, p)?,
+        "genvector" => super::native::encode(C, f, doc, p)?,
         // A native file flagged so opening it starts a new untitled document.
         "template" => {
             let mut d = doc.clone();
@@ -1242,9 +1242,9 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
         "dxf" | "dwg" => return super::dxf::encode(doc, p, use_artboards, f.id == "dwg"),
         // EPS reads its own `useArtboards` (the art's bounds unless asked).
         "eps" => return super::eps::encode(doc, p),
-        "emf" => return super::metafile::encode(doc, p, use_artboards, vectorcraft_metafile::Kind::Emf),
-        "wmf" => return super::metafile::encode(doc, p, use_artboards, vectorcraft_metafile::Kind::Wmf),
-        "pict" => return super::metafile::encode(doc, p, use_artboards, vectorcraft_metafile::Kind::Pict),
+        "emf" => return super::metafile::encode(doc, p, use_artboards, genvector_metafile::Kind::Emf),
+        "wmf" => return super::metafile::encode(doc, p, use_artboards, genvector_metafile::Kind::Wmf),
+        "pict" => return super::metafile::encode(doc, p, use_artboards, genvector_metafile::Kind::Pict),
         "hpgl" => return super::hpgl::encode(doc, p, use_artboards),
         "cmx" => return super::cmx::encode(doc, f, p, use_artboards),
         "ai" => return super::save::encode_ai(C, f, doc, p),
@@ -1256,7 +1256,7 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
             let o: RasterOptions = options(f, p)?;
             // New Document → Background Contents: White makes the export opaque, unless `background`
             // says otherwise (JPEG has no alpha: white either way).
-            let page = (doc.setup.background == vectorcraft_doc::Background::White).then_some([255; 3]);
+            let page = (doc.setup.background == genvector_doc::Background::White).then_some([255; 3]);
             let mut settings = o.settings(page, doc.raster_ppi())?;
             let size = o.pixel_size()?;
             let format = match f.id {
@@ -1293,11 +1293,11 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
             let filled = super::export::with_artboard_fills(doc, p, chosen.iter().copied()).map_err(|e| bad(C, e))?;
             let doc = &*filled;
             let mut enc = Encoded::default();
-            let mut renderer = vectorcraft_render::Renderer::new();
+            let mut renderer = genvector_render::Renderer::new();
             let total = chosen.len() as u64;
             for (done, b) in chosen.into_iter().enumerate() {
-                vectorcraft_doc::cancel::check()?;
-                vectorcraft_doc::cancel::progress(done as u64, total, &format!("Rendering artboard {} of {total}", done + 1));
+                genvector_doc::cancel::check()?;
+                genvector_doc::cancel::progress(done as u64, total, &format!("Rendering artboard {} of {total}", done + 1));
                 let region = doc.artboards.get(b).ok_or_else(|| bad(C, format!("no artboard {}", b + 1)))?.rect;
                 // `width` or `height`: each file gets the scale that makes its region that size.
                 let requested_scale = size.map(|size| size.scale_for(C, region)).transpose()?;
@@ -1306,7 +1306,7 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
                 }
                 let scale = settings.scale();
                 check_format_size(f, region.width() * scale, region.height() * scale)?;
-                let (width, height) = vectorcraft_render::raster_size(region, scale).map_err(|e| bad(C, e))?;
+                let (width, height) = genvector_render::raster_size(region, scale).map_err(|e| bad(C, e))?;
                 if let Some(requested_scale) = requested_scale.filter(|scale| !(0.01..=64.0).contains(scale)) {
                     let dimension = match size {
                         Some(ScreenSize::Width(requested)) => Some(("width", requested, width, "wide")),
@@ -1327,13 +1327,13 @@ fn encode_files(doc: &Document, f: &Format, p: &Value) -> Result<Encoded> {
                 let bytes = renderer.export_region(doc, region, format, &settings).map_err(EngineError::Other)?;
                 // File Info as PNG text chunks.
                 let bytes = if matches!(format, RasterFormat::Png | RasterFormat::Png8) {
-                    vectorcraft_render::encode::png::with_text(bytes, &doc.metadata.png_text(doc.info_title()))
+                    genvector_render::encode::png::with_text(bytes, &doc.metadata.png_text(doc.info_title()))
                 } else {
                     bytes
                 };
                 // PNG: say the colours are sRGB (what the renderer draws), unless `embedIcc` is false.
                 let bytes =
-                    if format == RasterFormat::Png && settings.jpeg.embed_icc { vectorcraft_render::encode::png::with_srgb(bytes) } else { bytes };
+                    if format == RasterFormat::Png && settings.jpeg.embed_icc { genvector_render::encode::png::with_srgb(bytes) } else { bytes };
                 enc.files.push((Some(b), bytes));
             }
             if enc.files.is_empty() {

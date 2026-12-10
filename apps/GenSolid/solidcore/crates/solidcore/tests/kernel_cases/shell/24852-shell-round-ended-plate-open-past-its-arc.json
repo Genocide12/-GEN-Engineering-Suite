@@ -252,7 +252,7 @@
     "method": "t = 1.5, c = 2.8125, r = 12.8125, R = r - t = 11.3125, h = 27.5; F(a, y) = (y sqrt(a^2 - y^2) + a^2 asin(y / a)) / 2. Section D = 45 x 25 + r^2 acos(c / r) - c sqrt(r^2 - c^2) = 1311.374907007. Cavity: z 1.5 to 26 (24.5), y 0 (open) to 23.5, x up to 43.5, every point at least t from the arc. Its left boundary is the circle r 1.5 about the edge (0, 0) up to yk = 12.5 t / r = 1.463414634 (where that circle touches the inset), then the inset x = c - sqrt(R^2 - (y - 12.5)^2) up to y = 23.5, where it meets the top wall's inset at x = 0.171921228 inside the arc's span (a mitre there). A = 43.5 yk - F(t, yk) + (23.5 - yk)(43.5 - c) + F(R, 11) - F(R, yk - 12.5) = 1158.522429258. V = 27.5 D - 24.5 A = 7679.010425877. Area, with thE = atan2(12.5, c): outer 45 x 27.5 less the opening 42 x 24.5, the sides 25 x 27.5 and 45 x 27.5, the arc r (2 thE) 27.5, the ends 2 D; inner the walls 23.5 x 24.5 and (43.5 - 0.171921228) x 24.5, the inset R (pi + thE - atan2(11, 0.171921228 - c)) 24.5, the round about the edge t thE 24.5, the floor and roof 2 A: 10455.215883198. The same derivation at t = 0.2, where the inset still reaches y = 0 and the mitre holds there, gives the kernel's 1091.459074921 mm3 and 10971.129654692 mm2 today",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#24852"
+      "tangency-labs/gensolid#24852"
     ],
     "tolerance": {
       "rel": 1e-08
@@ -274,7 +274,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#24852"
+    "tangency-labs/gensolid#24852"
   ],
   "traced_ops": [
     "extrude",

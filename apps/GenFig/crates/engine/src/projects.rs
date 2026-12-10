@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use figcraft_doc::FileKind;
+use genfig_doc::FileKind;
 use serde::{Deserialize, Serialize};
 
 /// The library format written now.

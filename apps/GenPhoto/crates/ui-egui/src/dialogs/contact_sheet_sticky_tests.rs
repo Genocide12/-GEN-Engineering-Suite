@@ -2,11 +2,11 @@
 //! after a restart for what the preferences keep. Cancel and a failed run store nothing.
 
 use craft::ui::dialog::DialogId;
-use photocraft_engine::prefs::SavedPrefsExt;
+use genphoto_engine::prefs::SavedPrefsExt;
 use serde_json::{Value, json};
 
 use super::contact_sheet_layout_tests::{H, field, harness, image_folder, set};
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 
 /// A key and a value other than its default.
 type Change = (&'static str, fn() -> Value);
@@ -33,20 +33,20 @@ const CHANGED: [Change; 16] = [
 ];
 
 /// The dialog open from the menu over `app`.
-fn open_in(mut app: Box<PhotocraftApp>) -> (H, DialogId) {
+fn open_in(mut app: Box<GenPhotoApp>) -> (H, DialogId) {
     let id = open(&mut app);
     (harness(app), id)
 }
 
-fn open(app: &mut PhotocraftApp) -> DialogId {
+fn open(app: &mut GenPhotoApp) -> DialogId {
     let ctx = app.ctx().clone();
     let reply = crate::menus::invoke(app, &ctx, super::COMMAND, json!({})).unwrap();
     let want = reply["dialog"].as_str().map(str::to_owned).or_else(|| reply["dialog"].as_u64().map(|v| v.to_string())).expect("the reply names a dialog");
     app.framework.dialogs.open_dialogs().into_iter().map(|d| d.id).find(|id| id.value().to_string() == want).expect("the dialog is open")
 }
 
-fn fresh() -> Box<PhotocraftApp> {
-    PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default())
+fn fresh() -> Box<GenPhotoApp> {
+    GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default())
 }
 
 fn reopen(h: &mut H) -> DialogId {
@@ -132,8 +132,8 @@ fn the_folder_and_font_of_the_last_ok_survive_a_restart() {
     let dir = image_folder();
     run_changed(&mut h, id, dir.path());
     let saved = h.state().session.prefs_to_json();
-    let mut session = photocraft_engine::Session::new();
+    let mut session = genphoto_engine::Session::new();
     session.load_prefs_json(&saved).unwrap();
-    let (h, id) = open_in(PhotocraftApp::new(session, crate::Services::default()));
+    let (h, id) = open_in(GenPhotoApp::new(session, crate::Services::default()));
     assert_eq!((field(&h, id, "input"), field(&h, id, "font")), (json!(dir.path().to_string_lossy()), json!("Courier")));
 }

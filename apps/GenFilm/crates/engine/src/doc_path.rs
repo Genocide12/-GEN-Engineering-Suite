@@ -21,7 +21,7 @@ use std::path::{Component, Path, PathBuf};
 
 use std::collections::BTreeMap;
 
-use filmcraft_project::{MediaRef, Project, SavedMediaPaths};
+use genfilm_project::{MediaRef, Project, SavedMediaPaths};
 
 pub use craft_docpath::Refused;
 
@@ -85,7 +85,7 @@ pub fn resolve(stored: &str, document: Option<&Path>) -> Result<String, NotFollo
 }
 
 /// `file`, a path the media pool opens, in the spelling a record of a read keeps
-/// ([`filmcraft_project::FileRecord::file`]): the path to the file it reaches now, symbolic links
+/// ([`genfilm_project::FileRecord::file`]): the path to the file it reaches now, symbolic links
 /// resolved (`std::fs::canonicalize`), so `link/..` names the file the open reaches, not the one a
 /// fold of its text gives. A path that reaches no file now, and one on a host without that
 /// spelling (the web host's virtual paths), is kept as given.
@@ -307,7 +307,7 @@ fn same_root_comp(a: &Component, b: &Component) -> bool {
 mod tests {
     use super::*;
 
-    /// A canonical Windows path comes back in the spelling the rest of FilmCraft uses, unless that
+    /// A canonical Windows path comes back in the spelling the rest of GenFilm uses, unless that
     /// spelling would name a device or another file.
     #[test]
     fn a_verbatim_path_is_read_in_its_ordinary_spelling() {
@@ -427,13 +427,13 @@ mod tests {
         let mut p = Project::new("t");
         let id = p.add_item(
             "a",
-            filmcraft_project::Label::Blue,
-            filmcraft_project::ItemKind::Media(Box::new(filmcraft_project::MediaClip {
+            genfilm_project::Label::Blue,
+            genfilm_project::ItemKind::Media(Box::new(genfilm_project::MediaClip {
                 media: MediaRef::File { path: "media/a.mp4".into() },
-                info: filmcraft_media::MediaInfo {
+                info: genfilm_media::MediaInfo {
                     name: "a.mp4".into(),
-                    kind: filmcraft_media::MediaKind::Movie,
-                    duration: filmcraft_time::Tick(1),
+                    kind: genfilm_media::MediaKind::Movie,
+                    duration: genfilm_time::Tick(1),
                     video: None,
                     audio_streams: vec![],
                     container: String::new(),
@@ -476,10 +476,10 @@ mod tests {
         let dir = std::env::temp_dir().join("films");
         let doc = dir.join("cut.fcproj");
         let mut p = Project::new("t");
-        let info = filmcraft_media::MediaInfo {
+        let info = genfilm_media::MediaInfo {
             name: "a.mp4".into(),
-            kind: filmcraft_media::MediaKind::Movie,
-            duration: filmcraft_time::Tick(1),
+            kind: genfilm_media::MediaKind::Movie,
+            duration: genfilm_time::Tick(1),
             video: None,
             audio_streams: vec![],
             container: String::new(),
@@ -488,8 +488,8 @@ mod tests {
         };
         let id = p.add_item(
             "a",
-            filmcraft_project::Label::Blue,
-            filmcraft_project::ItemKind::Media(Box::new(filmcraft_project::MediaClip {
+            genfilm_project::Label::Blue,
+            genfilm_project::ItemKind::Media(Box::new(genfilm_project::MediaClip {
                 media: MediaRef::File { path: dir.join("a.mp4").to_string_lossy().into_owned() },
                 info,
                 interpret: Default::default(),

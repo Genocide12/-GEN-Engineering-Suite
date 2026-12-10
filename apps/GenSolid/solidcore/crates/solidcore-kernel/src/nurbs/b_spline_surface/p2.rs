@@ -73,7 +73,7 @@
 //!   never fires and the sphere centre is the last examined arc's (WR-103): the port
 //!   reads the current frame's origin at each use, and refuses an arc whose centre is farther than `tol_3d` from the first
 //!   arc's with `SM_ERR`, after the radius test; construction still uses the current
-//!   frame's origin. Not upstream (WR-502, SolidCraft oracle case 37; the default since
+//!   frame's origin. Not upstream (WR-502, GenSolid oracle case 37; the default since
 //!   its flag was retired): four arcs of one centre and radius that close a loop get
 //!   their whole sphere, where upstream refuses anything but three ("only works for 3
 //!   now").
@@ -2746,7 +2746,7 @@ mod tests {
         }
     }
 
-    /// #387's half cylinder (centre (0,50), r 40, z -60..60) as SolidCraft's record has
+    /// #387's half cylinder (centre (0,50), r 40, z -60..60) as GenSolid's record has
     /// it: a rational quadratic in four equal spans (weights 1, .75, .5, .5, .75, 1).
     fn rational_half_cylinder() -> BSplineSurface {
         let ring = [

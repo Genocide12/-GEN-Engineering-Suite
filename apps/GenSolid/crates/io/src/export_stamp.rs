@@ -6,10 +6,10 @@
 //!   ([`crate::design_content_sha256`]: SHA-256 of its document and every authoritative part, the
 //!   content a signature binds), the head of its provenance chain (SHA-256 of the newest signed
 //!   record) when it has one, the signer when that record covers exactly the content exported, and
-//!   the SolidCraft version. Every digest is lowercase hex.
+//!   the GenSolid version. Every digest is lowercase hex.
 //! - **Where:** a PDF carries it as an XMP packet (ISO 16684-1) in the catalog's `Metadata` stream
 //!   and as Info dictionary entries; an SVG in its `<metadata>`; a STEP file as extra
-//!   `FILE_DESCRIPTION` strings (ISO 10303-21 allows a list), each `solidcraft:<key>=<value>`. A
+//!   `FILE_DESCRIPTION` strings (ISO 10303-21 allows a list), each `gensolid:<key>=<value>`. A
 //!   PNG carries only the visible line. All of them are read back by [`read`].
 //! - **What it is not:** a signature of the export. Anyone can edit the stamp; a check compares
 //!   the stamped fingerprint with the design's own, and the design's signature says who signed
@@ -18,7 +18,7 @@
 use std::fmt::Write as _;
 
 /// The XML namespace of the stamp's elements: a name only, never fetched.
-pub const NAMESPACE: &str = "urn:solidcraft:export-stamp:1";
+pub const NAMESPACE: &str = "urn:gensolid:export-stamp:1";
 /// How many hex digits of a digest the visible line shows.
 pub const SHORT: usize = 12;
 /// The longest design name or signer the stamp keeps, in characters.
@@ -45,7 +45,7 @@ pub struct ExportStamp {
     pub signer: Option<String>,
     /// That signer's key fingerprint.
     pub signer_fingerprint: Option<String>,
-    /// The SolidCraft version that wrote the export.
+    /// The GenSolid version that wrote the export.
     pub version: String,
 }
 
@@ -157,7 +157,7 @@ impl ExportStamp {
         out.into_bytes()
     }
 
-    /// The PDF Info dictionary entries: `SolidCraft` and the key in title case.
+    /// The PDF Info dictionary entries: `GenSolid` and the key in title case.
     pub fn info(&self) -> Vec<(String, String)> {
         self.entries().map(|(key, value)| (info_key(key), value.to_owned())).collect()
     }
@@ -185,7 +185,7 @@ impl ExportStamp {
         out.push_str(&step[..close]);
         for (key, value) in self.entries() {
             out.push(',');
-            out.push_str(&p21_string(&format!("solidcraft:{key}={value}")));
+            out.push_str(&p21_string(&format!("gensolid:{key}={value}")));
         }
         out.push_str(&step[close..]);
         Ok(out)
@@ -203,7 +203,7 @@ fn clip(text: &str) -> String {
 }
 
 fn info_key(key: &str) -> String {
-    let mut out = String::from("SolidCraft");
+    let mut out = String::from("GenSolid");
     for word in key.split('-') {
         let mut chars = word.chars();
         if let Some(first) = chars.next() {
@@ -415,7 +415,7 @@ fn from_step(list: &[String]) -> Option<ExportStamp> {
     let mut stamp = ExportStamp::default();
     for entry in list {
         let decoded = p21_decode(entry);
-        if let Some((key, value)) = decoded.strip_prefix("solidcraft:").and_then(|rest| rest.split_once('='))
+        if let Some((key, value)) = decoded.strip_prefix("gensolid:").and_then(|rest| rest.split_once('='))
             && KEYS.contains(&key)
         {
             stamp.set(key, value.to_owned());
@@ -427,7 +427,7 @@ fn from_step(list: &[String]) -> Option<ExportStamp> {
 /// A design container signed with a test Ed25519 key made from `seed`, appending to `chain`: for
 /// tests that need a signed design without GnuPG.
 #[cfg(any(test, feature = "test-support"))]
-pub fn signed_container_for_tests(doc: &solidcraft_doc::Document, seed: u8, chain: &crate::ProvenanceChain) -> crate::Result<Vec<u8>> {
+pub fn signed_container_for_tests(doc: &gensolid_doc::Document, seed: u8, chain: &crate::ProvenanceChain) -> crate::Result<Vec<u8>> {
     struct Key(ed25519_dalek::SigningKey);
     impl crate::Signer for Key {
         fn public_key(&self) -> [u8; 32] {
@@ -506,7 +506,7 @@ mod tests {
         let mut s = stamp();
         s.design = "Geh\u{e4}use \u{1F527}".into();
         let stamped = s.into_step(step).unwrap();
-        assert!(stamped.contains("FILE_DESCRIPTION(('It''s a part','solidcraft:design=Geh\\X2\\00E4\\X0\\use \\X4\\0001F527\\X0\\'"), "{stamped}");
+        assert!(stamped.contains("FILE_DESCRIPTION(('It''s a part','gensolid:design=Geh\\X2\\00E4\\X0\\use \\X4\\0001F527\\X0\\'"), "{stamped}");
         assert!(stamped.ends_with("),'2;1');\nFILE_NAME('a.step');\nENDSEC;\n"));
         assert!(stamped.is_ascii());
         assert_eq!(read(stamped.as_bytes()), Some((StampedKind::Step, Some(s))));
@@ -519,7 +519,7 @@ mod tests {
     fn a_step_escape_with_other_characters_in_it_reads_without_a_crash() {
         let hash = "0123456789abcdef".repeat(4);
         for escape in ["\\X2\\aaa\u{e9}\\X0\\", "\\X4\\aaaaaaa\u{e9}\\X0\\", "\\X2\\00E\u{1F527}"] {
-            let step = format!("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('{escape}','solidcraft:design-hash={hash}'),'2;1');\nENDSEC;\n");
+            let step = format!("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('{escape}','gensolid:design-hash={hash}'),'2;1');\nENDSEC;\n");
             let found = read(step.as_bytes());
             assert_eq!(found.and_then(|(_, stamp)| stamp).map(|s| s.design_hash), Some(hash.clone()), "{escape}");
         }
@@ -530,7 +530,7 @@ mod tests {
     /// old content, which no longer is the file's.
     #[test]
     fn a_signed_designs_facts_name_what_each_record_signed() {
-        let doc = solidcraft_doc::Document::new("Plate");
+        let doc = gensolid_doc::Document::new("Plate");
         let signed = signed_container_for_tests(&doc, 7, &crate::ProvenanceChain::default()).unwrap();
         let facts = crate::design_stamp_facts(&signed).unwrap();
         assert_eq!(facts.content, crate::design_content_sha256(&signed).unwrap());
@@ -560,7 +560,7 @@ mod tests {
     #[test]
     fn info_keys_are_names() {
         let info = stamp().info();
-        assert!(info.iter().any(|(key, value)| key == "SolidCraftDesignHash" && value == &stamp().design_hash));
-        assert!(info.iter().any(|(key, _)| key == "SolidCraftSignerFingerprint"));
+        assert!(info.iter().any(|(key, value)| key == "GenSolidDesignHash" && value == &stamp().design_hash));
+        assert!(info.iter().any(|(key, _)| key == "GenSolidSignerFingerprint"));
     }
 }

@@ -1,4 +1,4 @@
-//! #2652 (solidcraft#11848; the generic blend, hub #2243): a round whose ball is as wide as
+//! #2652 (gensolid#11848; the generic blend, hub #2243): a round whose ball is as wide as
 //! a face it rolls on, where that face is a B-spline. The rule (jyviko on #2659): the event
 //! holds only where the face's radius across the edge is the ball's along the whole edge;
 //! a face as wide as the ball along part of the edge only is refused, naming the smallest
@@ -31,8 +31,8 @@
 )] // test helpers
 use solidcore::math::det;
 
-#[path = "support/solidcraft_fixes.rs"]
-mod solidcraft_fixes;
+#[path = "support/gensolid_fixes.rs"]
+mod gensolid_fixes;
 
 use solidcore::blend::fillet_executive::api::{create_face_from_surface, fillet_edges};
 use solidcore::blend::fillet_executive::{FitKind, NoRoomReason};
@@ -58,10 +58,10 @@ use solidcore::topology::brep::validation::{check_brep, CheckLevel};
 use solidcore::topology::{edge, vertex, EdgeId, FaceId};
 use solidcore::{Brep, Kernel, SolidError};
 
-/// SolidCraft's fix list (`support/solidcraft_fixes.rs`).
+/// GenSolid's fix list (`support/gensolid_fixes.rs`).
 fn kernel() -> Kernel {
     Kernel {
-        fixes: solidcraft_fixes::solidcraft_fixes(),
+        fixes: gensolid_fixes::gensolid_fixes(),
         ..Kernel::default()
     }
 }
@@ -417,7 +417,7 @@ fn ball_centre(k: &Kernel, s: &Surface, r: f64) -> Option<Point3> {
     })
 }
 
-/// The twisted disc of solidcraft#11848 (2 slots), its side edges rounded 2 mm, then its
+/// The twisted disc of gensolid#11848 (2 slots), its side edges rounded 2 mm, then its
 /// top outline 2 mm: over each side round's top edge the ball is as wide as the side round.
 /// With the side rounds their definitions, the walls' 2 mm rounds everywhere (#13774), the
 /// ball is as wide as the side round along the whole edge: its offset of the side round
@@ -696,7 +696,7 @@ fn a_twisted_side_round_is_its_walls_round_between_sections() {
 /// only fitted): every edge of the result carries a stored tolerance at least its measured
 /// gap to its faces, and every vertex one whose half bounds its gap, so the level-2 check
 /// reports no edge-use gaps. Only the vertex/face gaps over the intersection tolerance that
-/// the side rounds' fit leaves remain (tangency-labs/solidcraft#13772).
+/// the side rounds' fit leaves remain (tangency-labs/gensolid#13772).
 #[test]
 fn the_twisted_disc_s_top_round_keeps_tolerances_at_least_its_measured_gaps() {
     let mut k = kernel();
@@ -775,7 +775,7 @@ fn profile(n: usize) -> Vec<Piece> {
     pieces
 }
 
-/// The twist's v knots, as SolidCraft's sweep makes them (the corpus entry's walls): cubic,
+/// The twist's v knots, as GenSolid's sweep makes them (the corpus entry's walls): cubic,
 /// 28 spans, the interior knots `k / 30` for `k = 2 .. 28`.
 fn twist_knots() -> (Vec<f64>, Vec<usize>) {
     let mut knots = vec![0.0];

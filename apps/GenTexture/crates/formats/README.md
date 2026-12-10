@@ -1,6 +1,6 @@
-# texturecraft-formats
+# gentexture-formats
 
-File formats for TextureCraft: mesh import and export, texture export with presets, and the
+File formats for GenTexture: mesh import and export, texture export with presets, and the
 `.tcraft` project file. Every reader takes untrusted bytes and returns `Result`; nothing panics on bad
 input. Byte-based functions work on every target (the web build loads and saves through bytes);
 path-based functions are native only (`#[cfg(not(target_arch = "wasm32"))]`).
@@ -35,7 +35,7 @@ pub struct MeshReport {
 
 FBX and COLLADA polygons are fan-triangulated with one vertex per unique corner. Missing
 normals (OBJ/PLY/FBX/COLLADA) are smooth over welded positions. Missing UVs run
-`texturecraft_geom::unwrap::auto_unwrap` (charts within 60° of their seed normal, principal-axis
+`gentexture_geom::unwrap::auto_unwrap` (charts within 60° of their seed normal, principal-axis
 rotation, shelf packing per material with one texel density). Tangents are MikkTSpace. File size
 and triangle count are bounded only by memory and the 32-bit vertex and triangle indices (USD
 also by the USD reader's 2 GiB of decoded data); meshes

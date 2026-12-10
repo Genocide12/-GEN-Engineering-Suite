@@ -17,22 +17,22 @@ mod status;
 /// Workspace crates and their layer. A crate may depend only on strictly lower layers
 /// (L0 format crates depend on nothing in the workspace).
 const LAYERS: &[(&str, u8)] = &[
-    ("craft-anything-evidence", 0),
-    ("craft-anything-formats", 0),
-    ("craft-anything-disasm", 1),
-    ("craft-anything-js", 1),
-    ("craft-anything-analysis", 2),
-    ("craft-anything-platform", 2),
-    ("craft-anything-engines", 3),
-    ("craft-anything-engine", 4),
-    ("craft-anything-ai", 5),
-    ("craft-anything-mcp", 5),
-    ("craft-anything-setup", 5),
-    ("craft-anything-ui-egui", 6),
+    ("genanything-evidence", 0),
+    ("genanything-formats", 0),
+    ("genanything-disasm", 1),
+    ("genanything-js", 1),
+    ("genanything-analysis", 2),
+    ("genanything-platform", 2),
+    ("genanything-engines", 3),
+    ("genanything-engine", 4),
+    ("genanything-ai", 5),
+    ("genanything-mcp", 5),
+    ("genanything-setup", 5),
+    ("genanything-ui-egui", 6),
 ];
 
 /// Crates that must build for wasm32-unknown-unknown (static analysis in the browser).
-const WASM_CRATES: &[&str] = &["craft-anything-evidence", "craft-anything-formats", "craft-anything-disasm", "craft-anything-js", "craft-anything-analysis"];
+const WASM_CRATES: &[&str] = &["genanything-evidence", "genanything-formats", "genanything-disasm", "genanything-js", "genanything-analysis"];
 
 /// UI toolkits only the UI layer may use.
 const UI_ONLY: &[&str] = &["egui", "eframe", "winit", "rfd", "egui_extras", "egui_kittest"];
@@ -69,8 +69,8 @@ fn main() -> ExitCode {
                 && run("cargo", &["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"])
                 && run("cargo", &["test", "--workspace"])
                 // The off-by-default WASM plugin host, built and tested on its own.
-                && run("cargo", &["clippy", "-p", "craft-anything-engine", "--features", "wasm-plugins", "--all-targets", "--", "-D", "warnings"])
-                && run("cargo", &["test", "-p", "craft-anything-engine", "--features", "wasm-plugins"])
+                && run("cargo", &["clippy", "-p", "genanything-engine", "--features", "wasm-plugins", "--all-targets", "--", "-D", "warnings"])
+                && run("cargo", &["test", "-p", "genanything-engine", "--features", "wasm-plugins"])
                 && tools(&root, true)
                 && schemas(&root, true)
                 && wasm()
@@ -182,8 +182,8 @@ const APP_LAYER: u8 = 7;
 /// Apps that are user interfaces of their own. The browser viewer can't build on the UI crate
 /// (it pulls in native-only crates), so it draws with egui directly and may use only the
 /// wasm-safe crates.
-const UI_APPS: &[&str] = &["craft-anything", "craft-anything-web"];
-const WASM_APPS: &[&str] = &["craft-anything-web"];
+const UI_APPS: &[&str] = &["genanything", "genanything-web"];
+const WASM_APPS: &[&str] = &["genanything-web"];
 
 fn layers(root: &Path) -> bool {
     let layer: BTreeMap<&str, u8> = LAYERS.iter().copied().collect();
@@ -198,7 +198,7 @@ fn layers(root: &Path) -> bool {
     }
     for (is_app, manifest) in manifests {
         let (name, deps) = manifest_deps(&manifest);
-        if name == "craft-anything-testkit" {
+        if name == "genanything-testkit" {
             continue;
         }
         let mine = if is_app {
@@ -210,7 +210,7 @@ fn layers(root: &Path) -> bool {
             ok = false;
             continue;
         };
-        let ui_allowed = mine == 6 || (is_app && (UI_APPS.contains(&name.as_str()) || deps.iter().any(|d| d == "craft-anything-ui-egui")));
+        let ui_allowed = mine == 6 || (is_app && (UI_APPS.contains(&name.as_str()) || deps.iter().any(|d| d == "genanything-ui-egui")));
         for d in &deps {
             if let Some(&theirs) = layer.get(d.as_str())
                 && theirs >= mine
@@ -226,8 +226,8 @@ fn layers(root: &Path) -> bool {
                 eprintln!("layers: browser app {name} depends on {d}, which doesn't build for wasm");
                 ok = false;
             }
-            if is_app && d == "craft-anything-testkit" {
-                eprintln!("layers: app {name} depends on craft-anything-testkit; use it as a dev-dependency only");
+            if is_app && d == "genanything-testkit" {
+                eprintln!("layers: app {name} depends on genanything-testkit; use it as a dev-dependency only");
                 ok = false;
             }
         }
@@ -249,7 +249,7 @@ fn process_calls_only_in_platform(root: &Path) -> bool {
         &["crates", "apps"],
         &["target", "tests", "platform", "xtask"],
         source_policy::Policy::Process,
-        "runs a program with std::process::Command; use craft_anything_platform::process (golden rule 10)",
+        "runs a program with std::process::Command; use genanything_platform::process (golden rule 10)",
     )
 }
 
@@ -306,8 +306,8 @@ fn check_source_policy(root: &Path, dirs: &[&str], skip: &[&str], policy: source
 }
 
 fn tools(root: &Path, check: bool) -> bool {
-    let registry = craft_anything_engine::Registry::with_all_tools();
-    let report = craft_anything_engine::tool_list::report(&registry);
+    let registry = genanything_engine::Registry::with_all_tools();
+    let report = genanything_engine::tool_list::report(&registry);
     let n = registry.all().len();
     let path = root.join("docs").join("tools.md");
     if check {
@@ -337,12 +337,12 @@ fn tools(root: &Path, check: bool) -> bool {
 fn schemas(root: &Path, check: bool) -> bool {
     let dir = root.join("docs").join("schemas");
     let files = [
-        ("craft.schema.json", craft_anything_engine::workspace::manifest_schema()),
-        ("build-progress.schema.json", craft_anything_engine::workspace::progress::build_progress_schema()),
-        ("mechanics.schema.json", craft_anything_engine::mechanics::mechanics_schema()),
-        ("self-test.schema.json", craft_anything_engine::self_test::self_test_schema()),
-        ("ghidra-stopped.schema.json", craft_anything_engine::tools::deep::stop_schema()),
-        ("pseudocode-export.schema.json", craft_anything_engine::tools::program_facts_tools::source_export_schema()),
+        ("craft.schema.json", genanything_engine::workspace::manifest_schema()),
+        ("build-progress.schema.json", genanything_engine::workspace::progress::build_progress_schema()),
+        ("mechanics.schema.json", genanything_engine::mechanics::mechanics_schema()),
+        ("self-test.schema.json", genanything_engine::self_test::self_test_schema()),
+        ("ghidra-stopped.schema.json", genanything_engine::tools::deep::stop_schema()),
+        ("pseudocode-export.schema.json", genanything_engine::tools::program_facts_tools::source_export_schema()),
     ];
     let mut ok = true;
     for (name, schema) in files {
@@ -570,7 +570,7 @@ mod policy_tests {
             "use std::fs::write as save; fn f() { save(\"out\", b\"x\"); }",
             "use std::fs as files; fn f() { files::write(\"out\", b\"x\"); }",
             "use std::fs::{File as Output}; fn f() { Output::create(\"out\"); }",
-            "use craft_anything_platform::process::Process as Child; fn f() { Child::new(\"app\"); }",
+            "use genanything_platform::process::Process as Child; fn f() { Child::new(\"app\"); }",
         ] {
             let d = fixture("crates/ui-egui/src/main.rs", source);
             assert!(!ui_has_no_side_effects(d.path()), "{source}");

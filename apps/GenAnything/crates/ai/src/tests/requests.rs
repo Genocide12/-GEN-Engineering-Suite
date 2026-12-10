@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::requests::{Call, Count, Live, Progress, Tag, live};
-use craft_anything_engine::ai_requests::{AiRequest, RequestType};
-use craft_anything_engine::project::{Project, Purpose};
-use craft_anything_engine::{CallOptions, Caller, journal};
-use craft_anything_testkit::http::read_request;
+use genanything_engine::ai_requests::{AiRequest, RequestType};
+use genanything_engine::project::{Project, Purpose};
+use genanything_engine::{CallOptions, Caller, journal};
+use genanything_testkit::http::read_request;
 use std::net::TcpStream;
 
 const PROMPT: &str = "zebra-prompt-9137";
@@ -13,8 +13,8 @@ const REPLY: &str = "walrus-reply-4482";
 const KEY: &str = "sk-narwhal-key-7761";
 
 /// Tests that read the process's request table run one at a time (docs/pitfalls.md).
-pub(crate) fn one_at_a_time() -> craft_anything_platform::sync::MutexGuard<'static, ()> {
-    static TABLE_TESTS: craft_anything_platform::sync::Mutex<()> = craft_anything_platform::sync::Mutex::new(());
+pub(crate) fn one_at_a_time() -> genanything_platform::sync::MutexGuard<'static, ()> {
+    static TABLE_TESTS: genanything_platform::sync::Mutex<()> = genanything_platform::sync::Mutex::new(());
     TABLE_TESTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 

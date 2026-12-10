@@ -32,8 +32,8 @@ class ArchivePolicy(unittest.TestCase):
         self.required = {"texturecraft", "texturecraft-bin", "texturecraft-nightly.png", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md"}
         for name in self.required:
             (self.stage / name).write_bytes(b"generated fixture: " + name.encode())
-        (self.stage / "texturecraft").chmod(0o755)
-        (self.stage / "texturecraft-bin").chmod(0o755)
+        (self.stage / "gentexture").chmod(0o755)
+        (self.stage / "gentexture-bin").chmod(0o755)
 
     def test_flat_regular_ustar_with_all_notices(self):
         (self.stage / "OFL-Font.txt").write_text("generated fixture license", encoding="utf-8")
@@ -41,10 +41,10 @@ class ArchivePolicy(unittest.TestCase):
         with tarfile.open(self.output) as archive:
             self.assertEqual({m.name for m in archive}, self.required | {"OFL-Font.txt"})
             self.assertTrue(all(m.isfile() and not m.pax_headers for m in archive))
-            self.assertEqual(archive.extractfile("texturecraft").read(), (self.stage / "texturecraft").read_bytes())
+            self.assertEqual(archive.extractfile("gentexture").read(), (self.stage / "gentexture").read_bytes())
             # The launcher is what a user runs; the GUI beside it must be runnable too.
             modes = {member.name: member.mode for member in archive.getmembers()}
-            for name in ("texturecraft", "texturecraft-bin"):
+            for name in ("gentexture", "gentexture-bin"):
                 self.assertEqual(modes[name] & 0o111, 0o111, f"{name} must be executable")
         with gzip.open(self.output, "rb") as stream:
             while (header := stream.read(512)) != bytes(512):
@@ -65,7 +65,7 @@ class ArchivePolicy(unittest.TestCase):
                 (self.stage / name).write_bytes(content)
 
     def test_unexpected_cli_portable_or_installer_member_refuses(self):
-        for name in ["texturecraft-cli", "portable.txt", "texturecraft.desktop"]:
+        for name in ["gentexture-cli", "portable.txt", "gentexture.desktop"]:
             with self.subTest(name=name):
                 bad = self.stage / name
                 bad.write_bytes(b"generated fixture")
@@ -75,7 +75,7 @@ class ArchivePolicy(unittest.TestCase):
                 bad.unlink()
 
     def test_symlink_refuses_before_output(self):
-        icon = self.stage / "texturecraft-nightly.png"
+        icon = self.stage / "gentexture-nightly.png"
         icon.unlink()
         icon.symlink_to(self.stage / "README.md")
         with self.assertRaisesRegex(ValueError, "regular file|symlinks or aliases"):
@@ -83,7 +83,7 @@ class ArchivePolicy(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_directory_refuses_before_output(self):
-        icon = self.stage / "texturecraft-nightly.png"
+        icon = self.stage / "gentexture-nightly.png"
         icon.unlink()
         icon.mkdir()
         with self.assertRaisesRegex(ValueError, "regular file"):

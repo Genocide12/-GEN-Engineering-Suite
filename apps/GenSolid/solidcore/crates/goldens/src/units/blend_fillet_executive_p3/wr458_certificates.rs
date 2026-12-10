@@ -112,7 +112,7 @@ fn every_moved_row_has_its_own_test() {
 ///
 /// `issue_2176_tabbed_plate_tab_side_r0_5` reported main's `SmBSplineCurve` test 11 ("Interior
 /// 1st Deriv too slow") once, on a UV trim that ran back just after a knot of its curve where the
-/// curve's first derivative jumps; the drop's curve-knot rule (tangency-labs/solidcraft#22201)
+/// curve's first derivative jumps; the drop's curve-knot rule (tangency-labs/gensolid#22201)
 /// starts that span with the speed ahead, the line is gone, and the row is held to the default.
 const MAIN_LEVEL2: &[(&str, &[(&str, usize)])] = &[
     (

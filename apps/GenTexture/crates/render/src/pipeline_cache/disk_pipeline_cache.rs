@@ -348,8 +348,8 @@ mod tests {
     fn generator_and_neighbourhood_pipelines_have_disjoint_cache_keys() {
         use crate::gpu_composite::CompositeProgram;
         use std::sync::Arc;
-        use texturecraft_core::{Channel, Effect, EffectKind, Fill, Generator, GeneratorKind, Layer, LayerKind, Mask, MaskBackground, Project, TextureSet};
-        use texturecraft_geom::{UvGBuffer, primitives};
+        use gentexture_core::{Channel, Effect, EffectKind, Fill, Generator, GeneratorKind, Layer, LayerKind, Mask, MaskBackground, Project, TextureSet};
+        use gentexture_geom::{UvGBuffer, primitives};
 
         let Some(_gpu) = device() else { return };
         // Devices from the same adapter get distinct wgpu IDs within one instance

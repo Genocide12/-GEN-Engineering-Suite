@@ -6,14 +6,14 @@
 
 use std::sync::Arc;
 
-use filmcraft_export::{BitrateMode, ExportSettings, Format, HardwareEncoding, Progress, export, hw_encode_stats};
-use filmcraft_media::generators::GeneratorSource;
-use filmcraft_media::{DemoScene, FrameRequest, Generator, MediaSource};
-use filmcraft_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
-use filmcraft_render::SourceMap;
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use genfilm_export::{BitrateMode, ExportSettings, Format, HardwareEncoding, Progress, export, hw_encode_stats};
+use genfilm_media::generators::GeneratorSource;
+use genfilm_media::{DemoScene, FrameRequest, Generator, MediaSource};
+use genfilm_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+use genfilm_render::SourceMap;
+use genfilm_time::{FrameRate, Tick, TimeRange};
 
-fn project(w: u32, h: u32, frames: i64) -> (Arc<Project>, filmcraft_project::ItemId, SourceMap) {
+fn project(w: u32, h: u32, frames: i64) -> (Arc<Project>, genfilm_project::ItemId, SourceMap) {
     let rate = FrameRate::FPS_24;
     let mut p = Project::new("x");
     let g = GeneratorSource::new(Generator::Demo(DemoScene::OceanSunset), w, h, rate, rate.tick_of(frames));
@@ -58,15 +58,15 @@ fn tmp(dir: &tempfile::TempDir, name: &str) -> String {
     dir.path().join(name).to_string_lossy().to_string()
 }
 
-fn decode(path: &str) -> Vec<Arc<filmcraft_frame::VideoFrame>> {
+fn decode(path: &str) -> Vec<Arc<genfilm_frame::VideoFrame>> {
     let bytes: Arc<[u8]> = std::fs::read(path).unwrap().into();
-    let src = filmcraft_codecs::open_bytes(path, bytes).unwrap();
+    let src = genfilm_codecs::open_bytes(path, bytes).unwrap();
     let rate = src.info().frame_rate();
     let n = rate.frame_at(src.info().duration);
     (0..n).map(|i| src.video_frame(FrameRequest::full(rate.tick_of(i))).unwrap()).collect()
 }
 
-fn luma_psnr(a: &filmcraft_frame::VideoFrame, b: &filmcraft_frame::VideoFrame) -> f64 {
+fn luma_psnr(a: &genfilm_frame::VideoFrame, b: &genfilm_frame::VideoFrame) -> f64 {
     let (x, y) = (a.luma8(), b.luma8());
     let mse = x.iter().zip(&y).map(|(p, q)| (f64::from(*p) - f64::from(*q)).powi(2)).sum::<f64>() / x.len() as f64;
     if mse == 0.0 { 99.0 } else { 10.0 * (255.0f64 * 255.0 / mse).log10() }
@@ -87,7 +87,7 @@ fn settings(path: String, hw: HardwareEncoding) -> ExportSettings {
 #[test]
 fn hardware_export_matches_the_software_export() {
     let _one = crate::common::NVENC_SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    filmcraft_platform::register();
+    genfilm_platform::register();
     let (p, seq, m) = project(1280, 720, 72);
     let dir = tmp_dir();
     let soft_path = tmp(&dir, "soft.mp4");
@@ -117,7 +117,7 @@ fn hardware_export_matches_the_software_export() {
     eprintln!("software {} bytes, hardware {} bytes, worst luma PSNR between them {worst:.1} dB", size(&soft_path), size(&hw_path));
 
     // the file plays: ffmpeg decodes it without errors (external oracle only)
-    if let Some(ff) = filmcraft_testkit::ffmpeg() {
+    if let Some(ff) = genfilm_testkit::ffmpeg() {
         let out = std::process::Command::new(ff).args(["-v", "error", "-i", &hw_path, "-f", "null", "-"]).output().unwrap();
         assert!(out.stderr.is_empty(), "ffmpeg: {}", String::from_utf8_lossy(&out.stderr));
     }
@@ -126,7 +126,7 @@ fn hardware_export_matches_the_software_export() {
 #[test]
 fn what_nvenc_does_not_take_goes_to_the_software_encoder() {
     let _one = crate::common::NVENC_SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    filmcraft_platform::register();
+    genfilm_platform::register();
     let (p, seq, m) = project(640, 360, 24);
     let dir = tmp_dir();
     let run = |name: &str, f: &dyn Fn(&mut ExportSettings)| {
@@ -143,12 +143,12 @@ fn what_nvenc_does_not_take_goes_to_the_software_encoder() {
     assert_eq!(
         run("mxf.mxf", &|s| {
             s.format = Format::MxfOp1a;
-            s.mxf_video_codec = filmcraft_export::MxfVideoCodec::H264;
+            s.mxf_video_codec = genfilm_export::MxfVideoCodec::H264;
         }),
         (0, 1)
     );
     // an odd frame size is rounded to even by the pipeline, so NVENC still takes it
-    let hardware_available = filmcraft_platform::nvenc::available() || amf_available();
+    let hardware_available = genfilm_platform::nvenc::available() || amf_available();
     let odd = run("odd.mp4", &|s| s.frame_size = Some((641, 359)));
     assert_eq!(odd, if hardware_available { (24, 0) } else { (0, 1) });
     // Off never touches the hardware encoder
@@ -160,27 +160,27 @@ fn what_nvenc_does_not_take_goes_to_the_software_encoder() {
 #[test]
 fn cqp_multipass_lookahead_and_spatial_aq_encode_for_h264_and_hevc() {
     let _one = crate::common::NVENC_SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    filmcraft_platform::register();
-    if !filmcraft_platform::nvenc::available() {
+    genfilm_platform::register();
+    if !genfilm_platform::nvenc::available() {
         eprintln!("no NVENC here: skipping rate-control hardware matrix");
         return;
     }
     // the platform registers NVENC's CQP probes on Windows only; elsewhere export refuses CQP
-    if !filmcraft_export::cqp_available(Format::H264) {
+    if !genfilm_export::cqp_available(Format::H264) {
         eprintln!("no CQP probe registered here: skipping rate-control hardware matrix");
         return;
     }
     let (p, seq, m) = project(640, 360, 24);
     let dir = tmp_dir();
     let check_ffmpeg = |path: &str| {
-        if let Some(ff) = filmcraft_testkit::ffmpeg() {
+        if let Some(ff) = genfilm_testkit::ffmpeg() {
             let out = std::process::Command::new(ff).args(["-v", "error", "-i", path, "-f", "null", "-"]).output().unwrap();
             assert!(out.stderr.is_empty(), "ffmpeg ({path}): {}", String::from_utf8_lossy(&out.stderr));
         }
     };
 
     for (codec_label, fmt) in [("h264", Format::H264), ("hevc", Format::Hevc)] {
-        if fmt == Format::Hevc && !filmcraft_platform::nvenc::hevc_available() {
+        if fmt == Format::Hevc && !genfilm_platform::nvenc::hevc_available() {
             continue;
         }
         // H.265 hides the Hardware Encoding toggle and defaults to Off in the UI panel.
@@ -236,7 +236,7 @@ fn cqp_multipass_lookahead_and_spatial_aq_encode_for_h264_and_hevc() {
 fn amf_available() -> bool {
     #[cfg(target_os = "windows")]
     {
-        filmcraft_platform::amf::is_available()
+        genfilm_platform::amf::is_available()
     }
     #[cfg(not(target_os = "windows"))]
     {

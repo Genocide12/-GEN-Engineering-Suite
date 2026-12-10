@@ -330,7 +330,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "as report-peg-front-and-concave-rounds-together-r2, on the peg exported to STEP and read back",
   "why_not": [],

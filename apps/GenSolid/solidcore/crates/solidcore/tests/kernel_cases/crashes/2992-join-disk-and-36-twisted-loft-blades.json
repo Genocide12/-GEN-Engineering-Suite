@@ -1388,7 +1388,7 @@
     "method": "each blade root is embedded in the disk, so the 37 bodies join into one connected solid; the join must finish with one valid closed solid",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#2992"
+      "tangency-labs/gensolid#2992"
     ],
     "what": "join of a disk and a circular pattern of 36 twisted lofted blades (embedded 2.54 mm in the disk): blocks for minutes"
   },
@@ -1424,7 +1424,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#2992"
+    "tangency-labs/gensolid#2992"
   ],
   "traced_ops": [
     "revolve",

@@ -3,9 +3,9 @@
 use crate::theme::{Tokens, mono};
 use egui::{Color32, Id, Sense, Stroke, StrokeKind, TextEdit, Ui, vec2};
 use serde_json::{Value, json};
-use soundcraft_engine::Engine;
-use soundcraft_model::{MarkerId, MarkerKind, Session};
-use soundcraft_time::{MAX_POSITION, Samples, TimeFormat};
+use gensound_engine::Engine;
+use gensound_model::{MarkerId, MarkerKind, Session};
+use gensound_time::{MAX_POSITION, Samples, TimeFormat};
 
 /// Colours offered for a memory location, each with the name its swatch is announced by.
 pub const SWATCHES: [(&str, [u8; 3]); 8] = [
@@ -141,7 +141,7 @@ impl Location {
             None if e.transport.playing => (e.transport.position, e.transport.position),
             None => (sel.start, sel.start),
         };
-        let number = soundcraft_engine::free_marker_number(s);
+        let number = gensound_engine::free_marker_number(s);
         let mut d = Location::with(s, None, format!("Marker {number}"), number, kind, (range.0.max(0), range.1.max(range.0).max(0)));
         d.ruler = ruler.clamp(1, 5);
         d.with_rulers(s)

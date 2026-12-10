@@ -1,9 +1,9 @@
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
-use texturecraft_engine::Result;
-use texturecraft_engine::bake::{BakeOutput, BakeTask, Progress};
-use texturecraft_engine::core::BakeResolution;
+use gentexture_engine::Result;
+use gentexture_engine::bake::{BakeOutput, BakeTask, Progress};
+use gentexture_engine::core::BakeResolution;
 
 use super::live_preview_target::LivePreviewTarget;
 

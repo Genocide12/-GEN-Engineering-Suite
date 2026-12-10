@@ -22,7 +22,7 @@
     "method": "cylinder r=0.25, h=2: V = pi*0.0625*2 = pi/8; area = 2*pi*r*h + 2*pi*r^2 = 3.5343; bbox [-0.25,-0.25,0]..[0.25,0.25,2]; faces: side + two ends",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#258"
+      "tangency-labs/gensolid#258"
     ],
     "volume_mm3": 0.39269908169872414,
     "what": "a STEP pin 0.5 mm across, 2 mm long: meshed 1.16 mm off at a 0.5 mm tolerance"
@@ -53,12 +53,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#258"
+    "tangency-labs/gensolid#258"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a STEP pin 0.5 mm across, 2 mm long: meshed 1.16 mm off at a 0.5 mm tolerance",
   "why_not": [
-    "body \"tiny_pin\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"tiny_pin\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

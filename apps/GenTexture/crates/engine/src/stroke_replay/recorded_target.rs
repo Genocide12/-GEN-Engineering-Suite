@@ -1,8 +1,8 @@
 use super::{RecordedPaint, images};
 use std::sync::Arc;
-use texturecraft_compose::{PaintTarget, PixelStore};
-use texturecraft_core::Channel;
-use texturecraft_texel::TileIdentity;
+use gentexture_compose::{PaintTarget, PixelStore};
+use gentexture_core::Channel;
+use gentexture_texel::TileIdentity;
 
 #[derive(Clone, Debug)]
 pub(super) struct RecordedTarget {

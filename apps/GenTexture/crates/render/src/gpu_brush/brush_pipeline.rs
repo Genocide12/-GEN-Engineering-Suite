@@ -6,7 +6,7 @@ use super::{
 };
 use crate::gpu_alpha::AlphaGenerator;
 use rayon::slice::ParallelSliceMut;
-use texturecraft_paint::alphas::{LibraryAlpha, LibraryAlphaParams};
+use gentexture_paint::alphas::{LibraryAlpha, LibraryAlphaParams};
 
 pub(crate) struct BrushPipeline {
     pub(super) rays: Option<(Weak<Bvh>, wgpu::Buffer, wgpu::Buffer)>,
@@ -172,7 +172,7 @@ impl BrushPipeline {
         }
 
         let max_entries = storage_entries.min(u64::from(LAST_COVER / 3 - 1)) as usize;
-        let mut covers = texturecraft_paint::non_owner_covers(&input.mesh, input.material, &input.uv, max_entries).ok_or_else(refusal)?;
+        let mut covers = gentexture_paint::non_owner_covers(&input.mesh, input.material, &input.uv, max_entries).ok_or_else(refusal)?;
         covers.par_sort_unstable_by_key(|&(texel, triangle, _)| (texel, triangle));
 
         let (width, height) = (input.uv.width, input.uv.height);
@@ -381,5 +381,5 @@ pub(super) fn clone_offset(offset: [i64; 2], size: [u32; 2]) -> [i32; 2] {
 /// image's side, at most `max_side`
 pub(super) fn library_tip_side(size: f32, set: (u32, u32), max_side: u32) -> u32 {
     let diameter = (2.0 * size.max(0.0) * set.0.max(set.1) as f32).ceil().min(u32::MAX as f32) as u32;
-    diameter.max(texturecraft_paint::alphas::BASE as u32).checked_next_power_of_two().unwrap_or(u32::MAX).min(max_side.max(1))
+    diameter.max(gentexture_paint::alphas::BASE as u32).checked_next_power_of_two().unwrap_or(u32::MAX).min(max_side.max(1))
 }

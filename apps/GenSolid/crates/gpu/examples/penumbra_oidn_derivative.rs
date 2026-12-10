@@ -4,7 +4,7 @@
 #[allow(dead_code)]
 mod oidn;
 #[cfg(unix)]
-use solidcraft_render::job::{
+use gensolid_render::job::{
     CancelToken, ErrorCode, JobError,
     master_derivative::{MAX_DERIVATIVE_PIXELS, filter_native_master},
 };

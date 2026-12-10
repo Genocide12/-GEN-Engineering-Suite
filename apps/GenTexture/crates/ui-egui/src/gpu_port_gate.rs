@@ -1,4 +1,4 @@
-//! The GPU port's library gate (texturecraft #713: nothing the viewport composites stays on the
+//! The GPU port's library gate (gentexture #713: nothing the viewport composites stays on the
 //! CPU). Every filter of the library (`filter_lib::FILTERS`, which the Filters shelf and the
 //! Properties filter picker list) is added the way `effect.add.filter` adds it, with its library
 //! defaults and the channels it starts with, as a content effect on a fill with a colour and a
@@ -12,11 +12,11 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
-use texturecraft_engine::core::{Channel, LayerId, LayerKind, Source};
-use texturecraft_engine::filter_lib::FILTERS;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_render::gpu_composite::{CompositeProgram, library_filters_still_on_cpu};
+use gentexture_engine::core::{Channel, LayerId, LayerKind, Source};
+use gentexture_engine::filter_lib::FILTERS;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
+use gentexture_render::gpu_composite::{CompositeProgram, library_filters_still_on_cpu};
 
 /// Why library filter `id` added to a fill layer (its content, or its mask) is not composited on
 /// the GPU, or None when it is.

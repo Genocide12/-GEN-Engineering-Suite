@@ -484,7 +484,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "a 1 mm chamfer of the inside corner where an upright meets a ledge whose ends fall away into narrow coves runs the ledge's whole length",
   "why_not": []

@@ -29,7 +29,7 @@ enum Bounds {
 /// Again repeats it, and the journal holds it). A bounding-box handle drag with Use Preview Bounds
 /// previews `object.setBounds`. The objects are those `object.transform` transforms (a path of a
 /// compound path selected on its own is one), and the art keeps at least 1e-4 of its width and
-/// height, as with [`vectorcraft_tools::bbox::scale_for_drag`]. `None` with anchors selected with
+/// height, as with [`genvector_tools::bbox::scale_for_drag`]. `None` with anchors selected with
 /// Direct Selection and when the values are not valid.
 pub(crate) fn bounds_rewrite(s: &Session, cmd: &str, params: &Value) -> Option<(String, Value)> {
     if cmd != "object.setBounds" {
@@ -410,7 +410,7 @@ fn reference_index(p: &Value) -> Result<usize> {
 
 /// The visual box of `ids` square to `frame`, as [`Document::oriented_bounds`] measures it, with
 /// symbol instances measured without the strokes in their art
-/// ([`vectorcraft_doc::SymbolBoxes::without_art_strokes`]).
+/// ([`genvector_doc::SymbolBoxes::without_art_strokes`]).
 fn scaling_box(d: &Document, ids: &[NodeId], frame: &OrientedBox) -> Option<Rect> {
     let symbols = d.symbol_boxes().without_art_strokes();
     let to_local = frame.to_doc().inverse();

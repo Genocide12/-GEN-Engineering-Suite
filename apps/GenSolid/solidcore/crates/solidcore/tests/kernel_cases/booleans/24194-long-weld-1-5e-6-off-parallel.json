@@ -2,9 +2,9 @@
  "area": "booleans",
  "case": "24194-long-weld-1-5e-6-off-parallel",
  "sources": [
-  "tangency-labs/solidcraft#24194"
+  "tangency-labs/gensolid#24194"
  ],
- "what": "The family of tangency-labs/solidcraft#24194 built by extrusion: the hull's side profile (x 0..5100 at its top z 1593, its front face tilted back 46.2046 in 280) extruded 1970 along y, and the weld (radius 7, 3 mm behind the front edge and 2 mm inside the side face y = 985, its top cap centred at z 1593) a circle extruded along its axis to 23 mm below the hull. The hull 3000 mm tall and a weld 3023 mm long, its axis turned 1.5e-6 rad from the front face: the section is the ellipse, whose ends upstream read off its affine angle, micrometres along it. hull ∩ weld.",
+ "what": "The family of tangency-labs/gensolid#24194 built by extrusion: the hull's side profile (x 0..5100 at its top z 1593, its front face tilted back 46.2046 in 280) extruded 1970 along y, and the weld (radius 7, 3 mm behind the front edge and 2 mm inside the side face y = 985, its top cap centred at z 1593) a circle extruded along its axis to 23 mm below the hull. The hull 3000 mm tall and a weld 3023 mm long, its axis turned 1.5e-6 rad from the front face: the section is the ellipse, whose ends upstream read off its affine angle, micrometres along it. hull ∩ weld.",
  "bodies": {},
  "calls": [
   {
@@ -144,7 +144,7 @@
  "expected": {
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#24194"
+   "tangency-labs/gensolid#24194"
   ],
   "body_count": 1,
   "faces": 6,

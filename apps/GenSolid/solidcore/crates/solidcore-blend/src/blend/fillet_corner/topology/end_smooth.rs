@@ -87,7 +87,7 @@ struct EndAt {
     tangent_cos: f64,
 }
 
-/// Not the fork's (tangency-labs/solidcraft#15437): the End's cap at a smooth vertex, the plane
+/// Not the fork's (tangency-labs/gensolid#15437): the End's cap at a smooth vertex, the plane
 /// through the vertex where the round ends. The round ends where its first rail reaches the end
 /// of the face it rolls on (the minimal trim: the blend trimmed at the first boundary of a face
 /// it touches); the fork's cap is square to the edge, which is that rule where no face ends
@@ -154,7 +154,7 @@ fn end_cap(k: &Kernel, target: &mut Brep, at: &EndAt) -> Result<Vec3> {
             }
             if lean <= 0.0 || reach * lean <= at.tol_3d * (1.0 - lean * lean).sqrt() {
                 // the square plane's trace stays on the face: this end does not bound the cap.
-                // Not the fork's (tangency-labs/solidcraft#17715): nor does an end that leans
+                // Not the fork's (tangency-labs/gensolid#17715): nor does an end that leans
                 // over the round so little that the plane holding it meets the end at the
                 // rail's distance within the corner's 3D tolerance of the square plane
                 // (`reach lean / sqrt(1 - lean^2)`, the rail `reach` from the edge): a ring's

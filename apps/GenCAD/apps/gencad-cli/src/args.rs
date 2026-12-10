@@ -263,16 +263,16 @@ pub(crate) struct CommandsArgs {
     pub(crate) compact: bool,
 }
 
-/// Run the MCP server on stdio: the open GenCAD window while ArtCraft Launcher › Settings › AI
+/// Run the MCP server on stdio: the open GenCAD window while GenArt Launcher › Settings › AI
 /// agents lets agents use it, otherwise a headless drawing session
 #[derive(Args)]
 pub(crate) struct McpArgs {
-    /// Deprecated: plain `mcp` finds the open window by itself while the ArtCraft Launcher lets
+    /// Deprecated: plain `mcp` finds the open window by itself while the GenArt Launcher lets
     /// agents use GenCAD. Bridges to the app's --control port (e.g. 127.0.0.1:7979); goes in a
     /// later release
     #[arg(long, value_name = "HOST:PORT", value_parser = connect_addr)]
     pub(crate) connect: Option<String>,
-    /// Never the open window: a headless drawing session, also while the ArtCraft Launcher lets
+    /// Never the open window: a headless drawing session, also while the GenArt Launcher lets
     /// agents use GenCAD
     #[arg(long, conflicts_with = "connect")]
     pub(crate) headless: bool,
@@ -539,7 +539,7 @@ fn out_is_input(cli: &Cli) -> Option<UsageError> {
 pub(crate) enum McpTarget {
     /// An in-process drawing session (`--headless`), optionally confined to the folders given.
     Headless { read_roots: Vec<String>, write_roots: Vec<String> },
-    /// Plain `mcp`: the open window while the ArtCraft Launcher's switch lets agents use GenCAD,
+    /// Plain `mcp`: the open window while the GenArt Launcher's switch lets agents use GenCAD,
     /// otherwise a headless session with the folders given (`gencad_mcp::Live`); headless
     /// without the suite's `AI-MCP` flag, as before.
     Live { read_roots: Vec<String>, write_roots: Vec<String>, when_closed: Option<WhenAppClosed> },

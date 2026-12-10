@@ -5,15 +5,15 @@ use serde_json::json;
 #[test]
 fn a_commit_failure_reports_the_completed_prefix_and_cleans_staging() {
     let dir = tempfile::tempdir().unwrap();
-    let first = dir.path().join("first.designcraft");
-    let second = dir.path().join("second.designcraft");
-    let third = dir.path().join("third.designcraft");
+    let first = dir.path().join("first.gendesign");
+    let second = dir.path().join("second.gendesign");
+    let third = dir.path().join("third.gendesign");
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     let old = (*s.doc().unwrap().doc).clone();
     let mut changed = old.clone();
     changed.sections.first_mut().unwrap().start_number = Some(9);
-    let old_bytes = designcraft_format::save(&old).unwrap();
+    let old_bytes = gendesign_format::save(&old).unwrap();
     for path in [&first, &second, &third] {
         std::fs::write(path, &old_bytes).unwrap();
     }
@@ -36,7 +36,7 @@ fn a_commit_failure_reports_the_completed_prefix_and_cleans_staging() {
     let completed = error.split("completed chapter paths:").nth(1).unwrap();
     // The completed list uses debug formatting, which escapes Windows path separators.
     assert_eq!(completed.trim(), format!("{:?}", [first.to_str().unwrap()]), "{error}");
-    assert_eq!(designcraft_format::load(&std::fs::read(first).unwrap()).unwrap().sections.first().unwrap().start_number, Some(9));
+    assert_eq!(gendesign_format::load(&std::fs::read(first).unwrap()).unwrap().sections.first().unwrap().start_number, Some(9));
     assert_eq!(std::fs::read(second).unwrap(), old_bytes);
     assert_eq!(std::fs::read(third).unwrap(), old_bytes);
     assert!(!staging.exists(), "temporary chapter snapshots must be removed on a partial failure");
@@ -56,13 +56,13 @@ fn chapter_record_limit_is_checked_before_staging_allocation() {
 #[test]
 fn an_oversized_book_is_refused_before_its_chapters_are_checked() {
     let here = std::env::current_dir().unwrap();
-    let away = here.parent().expect("the working directory has a parent").join("dc-book-away").join("mine.designcraft");
+    let away = here.parent().expect("the working directory has a parent").join("dc-book-away").join("mine.gendesign");
     let mut s = Session::new();
     s.book =
         Some(Book { path: "Guide.dcbook".into(), documents: vec![away.to_string_lossy().into_owned(); MAX_BATCH_CHAPTERS + 1], style_source: 0 });
     for command in ["book.paginate", "book.syncStyles", "book.outsideFolder"] {
         let error = s.execute(command, &json!({})).unwrap_err().to_string();
-        assert!(error.contains("at most") && !error.contains("mine.designcraft"), "{command}: {error}");
+        assert!(error.contains("at most") && !error.contains("mine.gendesign"), "{command}: {error}");
     }
 }
 
@@ -72,8 +72,8 @@ fn an_oversized_book_is_refused_before_its_chapters_are_checked() {
 #[test]
 fn a_relative_book_path_still_knows_which_chapters_are_beside_it() {
     let here = std::env::current_dir().unwrap();
-    let beside = here.join("sub").join("ch1.designcraft").to_string_lossy().into_owned();
-    let elsewhere = here.join("other").join("mine.designcraft").to_string_lossy().into_owned();
+    let beside = here.join("sub").join("ch1.gendesign").to_string_lossy().into_owned();
+    let elsewhere = here.join("other").join("mine.gendesign").to_string_lossy().into_owned();
 
     // `dir/Guide.dcbook`: the folder was the relative "sub", which no absolute chapter starts
     // with, so every chapter was reported as outside the book's own folder.
@@ -89,12 +89,12 @@ fn a_relative_book_path_still_knows_which_chapters_are_beside_it() {
     // inside the working directory would leave the chapter inside the book's folder and fail the
     // test for a reason that has nothing to do with the code (noted in review).
     let outside = here.parent().expect("the working directory has a parent").join("dc-book-away");
-    let away = outside.join("mine.designcraft").to_string_lossy().into_owned();
+    let away = outside.join("mine.gendesign").to_string_lossy().into_owned();
     let b = Book { path: "Guide.dcbook".into(), documents: vec![beside.clone(), away.clone()], style_source: 0 };
     assert_eq!(outside_book_folder(&b), vec![away.clone()], "the chapter outside the working directory is reported");
 
     // `..` in the book's path: `std::path::absolute` keeps it while the chapters' resolution
-    // folds it, so the folder was `here/sub/..` -- which `here/sub/ch1.designcraft` does not
+    // folds it, so the folder was `here/sub/..` -- which `here/sub/ch1.gendesign` does not
     // start with, and every chapter was reported as outside (noted in review).
     let b = Book { path: "sub/../sub/Guide.dcbook".into(), documents: vec![beside.clone(), elsewhere.clone()], style_source: 0 };
     assert_eq!(outside_book_folder(&b), vec![elsewhere.clone()], "the folder is folded as the chapters are");
@@ -116,30 +116,30 @@ fn a_chapter_reached_through_a_link_is_judged_by_where_the_link_goes() {
     let (book, outside) = (root.path().join("book"), root.path().join("outside"));
     std::fs::create_dir_all(book.join("sub")).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
-    for f in [book.join("ch1.designcraft"), book.join("sub").join("ch2.designcraft"), outside.join("mine.designcraft")] {
+    for f in [book.join("ch1.gendesign"), book.join("sub").join("ch2.gendesign"), outside.join("mine.gendesign")] {
         std::fs::write(f, b"").unwrap();
     }
     symlink(&outside, book.join("linked")).unwrap(); // a folder that leads out
-    symlink(outside.join("mine.designcraft"), book.join("alias.designcraft")).unwrap(); // a file that does
+    symlink(outside.join("mine.gendesign"), book.join("alias.gendesign")).unwrap(); // a file that does
     symlink(book.join("sub"), book.join("inner")).unwrap(); // a folder that stays in
 
     let named = |p: std::path::PathBuf| p.to_string_lossy().into_owned();
-    let (linked, alias) = (named(book.join("linked").join("mine.designcraft")), named(book.join("alias.designcraft")));
+    let (linked, alias) = (named(book.join("linked").join("mine.gendesign")), named(book.join("alias.gendesign")));
     let b = Book {
         path: named(book.join("Guide.dcbook")),
         documents: vec![
-            named(book.join("ch1.designcraft")),
+            named(book.join("ch1.gendesign")),
             linked.clone(),
             alias.clone(),
-            named(book.join("inner").join("ch2.designcraft")),
-            named(book.join("sub").join("not-yet.designcraft")),
+            named(book.join("inner").join("ch2.gendesign")),
+            named(book.join("sub").join("not-yet.gendesign")),
         ],
         style_source: 0,
     };
     assert_eq!(outside_book_folder(&b), vec![linked, alias.clone()], "the two links out, and nothing that stays inside");
     // What is listed to ask about is the file that would be written: the link's target, not the
     // name in the book's folder.
-    let target = std::fs::canonicalize(outside.join("mine.designcraft")).unwrap().to_string_lossy().into_owned();
+    let target = std::fs::canonicalize(outside.join("mine.gendesign")).unwrap().to_string_lossy().into_owned();
     assert_eq!(written_outside(&b, "book.paginate").iter().filter(|w| **w == target).count(), 2, "both links name the file they write");
     assert!(!written_outside(&b, "book.paginate").contains(&alias), "not the name of the link");
 }
@@ -149,7 +149,7 @@ fn a_chapter_reached_through_a_link_is_judged_by_where_the_link_goes() {
 #[test]
 fn a_second_entry_with_the_source_path_is_still_written_and_listed() {
     let here = std::env::current_dir().unwrap();
-    let away = here.parent().expect("the working directory has a parent").join("dc-book-away").join("mine.designcraft");
+    let away = here.parent().expect("the working directory has a parent").join("dc-book-away").join("mine.gendesign");
     let away = away.to_string_lossy().into_owned();
     let b = Book { path: "Guide.dcbook".into(), documents: vec![away.clone(), away.clone()], style_source: 0 };
     assert_eq!(written_outside(&b, "book.syncStyles").len(), 1, "only the entry that is not the source");

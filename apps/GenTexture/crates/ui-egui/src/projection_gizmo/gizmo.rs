@@ -1,7 +1,7 @@
 use egui::{Pos2, Rect};
 use serde_json::Value;
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 
 /// A projection gizmo whose handles a drag edits
 pub(crate) trait Gizmo: Clone + Send + Sync + 'static {
@@ -18,10 +18,10 @@ pub(crate) trait Gizmo: Clone + Send + Sync + 'static {
     fn same_projection(&self, other: &Self) -> bool;
 
     /// The command and params a drag of `grab` from `from` to `to` runs
-    fn edit(&self, app: &TextureCraftApp, rect: Rect, grab: Self::Grab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)>;
+    fn edit(&self, app: &GenTextureApp, rect: Rect, grab: Self::Grab, from: Pos2, to: Pos2) -> Option<(&'static str, Value)>;
 
     /// As [`Gizmo::edit`], the drag snapping to the tool bar's steps while `snapping` (a gizmo with none ignores it)
-    fn edit_with_snap(&self, app: &TextureCraftApp, rect: Rect, grab: Self::Grab, from: Pos2, to: Pos2, _snapping: bool) -> Option<(&'static str, Value)> {
+    fn edit_with_snap(&self, app: &GenTextureApp, rect: Rect, grab: Self::Grab, from: Pos2, to: Pos2, _snapping: bool) -> Option<(&'static str, Value)> {
         self.edit(app, rect, grab, from, to)
     }
 

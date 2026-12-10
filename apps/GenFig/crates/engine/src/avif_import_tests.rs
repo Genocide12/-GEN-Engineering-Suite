@@ -1,8 +1,8 @@
 //! AVIF images go into a design like any other image: Place image, a drop on the canvas and
 //! File ▸ Open take them (#2996).
 
-use figcraft_color::{ImageFilters, PaintKind};
-use figcraft_doc::NodeKind;
+use genfig_color::{ImageFilters, PaintKind};
+use genfig_doc::NodeKind;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -23,7 +23,7 @@ fn assert_shows_the_picture(s: &Session) {
     let node = doc.nodes().find(|n| matches!(n.kind, NodeKind::Rectangle)).expect("the image's layer");
     assert_eq!((node.width, node.height), (33.0, 17.0));
     let PaintKind::Image(image) = &node.fills[0].kind else { panic!("an image fill") };
-    let pixels = figcraft_render::images::get(&image.image, doc.images.get(&image.image), &ImageFilters::default(), doc.color_profile)
+    let pixels = genfig_render::images::get(&image.image, doc.images.get(&image.image), &ImageFilters::default(), doc.color_profile)
         .expect("the AVIF decodes");
     let (red, white) = (pixels.pixel(2, 2).unwrap(), pixels.pixel(30, 15).unwrap());
     assert!(red.red() > 2 * red.green() && red.red() > 2 * red.blue(), "red top left: {red:?}");

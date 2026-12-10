@@ -1,6 +1,6 @@
 # Interactive performance targets
 
-The browser file-open stall, CPU filter scheduling and native pickup-brush preparation all involved TextureCraft code. The measurements use the shipped Material Ball, the engine's 4K filtered-mask fixture and a mixed-resolution paint layer with an instance. They exercise the existing egui, wgpu and craft-libs implementations. [Original audit](optimization-style-audit.md#performance-work-still-open)
+The browser file-open stall, CPU filter scheduling and native pickup-brush preparation all involved GenTexture code. The measurements use the shipped Material Ball, the engine's 4K filtered-mask fixture and a mixed-resolution paint layer with an instance. They exercise the existing egui, wgpu and craft-libs implementations. [Original audit](optimization-style-audit.md#performance-work-still-open)
 
 ## Browser project opening
 
@@ -113,7 +113,7 @@ The review replay includes mip regeneration and a 512 × 512 UV view on every ro
 | 9 | 322.07 ms | 95.13 ms | 22.42 ms | Split |
 | 12 | 458.58 ms | 108.21 ms | 17.86 ms | Split |
 
-The renderer tracks the rectangles actually written. Each mip level expands the filter footprint, clips to the texture and merges the rectangles where they meet. The regression compares the regional Base Color mip chain with a full redraw. Reproduce the table with three invocations of `cargo test --profile verify --locked -p texturecraft-render --lib bench_filter_region_routes -- --ignored --nocapture` and eight Rayon workers. [Benchmark and mip oracle](../../crates/render/src/gpu_composite_udim.rs)
+The renderer tracks the rectangles actually written. Each mip level expands the filter footprint, clips to the texture and merges the rectangles where they meet. The regression compares the regional Base Color mip chain with a full redraw. Reproduce the table with three invocations of `cargo test --profile verify --locked -p gentexture-render --lib bench_filter_region_routes -- --ignored --nocapture` and eight Rayon workers. [Benchmark and mip oracle](../../crates/render/src/gpu_composite_udim.rs)
 
 ## Cold viewport UV surface upload
 
@@ -124,7 +124,7 @@ An 8,192 × 8,192 surface uses 512 MiB for triangle IDs and packed barycentrics.
 | Synchronous upload | 1 | 155.32 ms | 155.57 ms |
 | Viewport upload | 64 | 13.54 ms | 241.60 ms |
 
-These are three cold surfaces per route, alternating which route ran first in each pair. The longest caller stall fell 91.3%. Total upload time rose 55.3% in this run. The harness fences between calls and excludes the event-loop delay a real viewport can introduce. Run `cargo test --profile verify --locked -p texturecraft-render --lib bench_cold_surface_upload -- --ignored --nocapture` to measure both boundaries on another adapter. [Upload benchmark](../../crates/render/src/gpu_composite/gpu_compositor.rs)
+These are three cold surfaces per route, alternating which route ran first in each pair. The longest caller stall fell 91.3%. Total upload time rose 55.3% in this run. The harness fences between calls and excludes the event-loop delay a real viewport can introduce. Run `cargo test --profile verify --locked -p gentexture-render --lib bench_cold_surface_upload -- --ignored --nocapture` to measure both boundaries on another adapter. [Upload benchmark](../../crates/render/src/gpu_composite/gpu_compositor.rs)
 
 ## Committed tiles in a solo view
 
@@ -197,13 +197,13 @@ Two series of five alternating PNG decode pairs produced identical float-pixel d
 | 2,048² | 82.9 → 80.3 ms | 158.5 → 156.6 MiB | 34 → 25 | 96.8 → 96.9 MiB |
 | 8,192² | 1.51 → 1.40 s | 2,588.6 → 2,076.7 MiB | 37 → 25 | 1,566.2 → 1,566.1 MiB |
 
-The earlier full seven-map CPU bake grew from 43.86 to 45.84 s after correcting a shared-edge ray miss. Two isolated experiments kept the corrected intersection. One stored the leaf extent in the BVH node. The other packed each node into 32 bytes and converted the bounds for SIMD traversal. Each variant baked the same seven 512² maps in six alternating pairs with identical map digests. Median times were 3.51 → 3.56 s for the precomputed extent and 3.32 → 3.34 s for the packed node. Both experiments stayed outside the application. Recovering the full-resolution CPU time remains a TextureCraft geometry target. [Full-resolution fidelity comparison](optimization-results.md#full-resolution-bake-fidelity)
+The earlier full seven-map CPU bake grew from 43.86 to 45.84 s after correcting a shared-edge ray miss. Two isolated experiments kept the corrected intersection. One stored the leaf extent in the BVH node. The other packed each node into 32 bytes and converted the bounds for SIMD traversal. Each variant baked the same seven 512² maps in six alternating pairs with identical map digests. Median times were 3.51 → 3.56 s for the precomputed extent and 3.32 → 3.34 s for the packed node. Both experiments stayed outside the application. Recovering the full-resolution CPU time remains a GenTexture geometry target. [Full-resolution fidelity comparison](optimization-results.md#full-resolution-bake-fidelity)
 
 ## Reproduction and verification
 
 The refreshed bake profile contains 1,188 paired observations on one and eight CPU workers. With eight workers, resident closest-hit tracing favored the CPU at 4–2,048 rays and the GPU at 4,096–65,536 rays. When the device was ready but the scene still needed preparation, the supported GPU interval started at 393,216 rays. The cold series had no supported GPU interval on this workload. Cold 64-ray ambient occlusion on Material Ball favored the CPU at 16–128 pixels per side and the GPU at 256–512. Gaps prompt a new measurement. These intervals identify the adapter, driver, CPU affinity, worker count and executable that produced them.
 
-Two checks exposed problems during this pass. The local CLI initially omitted the requested filename on a failed open. The shared native reader now includes the path in that error. A linked-material test also briefly held the process-wide cook reservation while an independent test tried to save. The import test now runs in the suite's existing private-process harness, which executes its original assertions and checks the child exit status. [CLI error coverage](../../apps/texturecraft-cli/tests/it/cli.rs) · [Linked-material tests](../../crates/engine/tests/it/materialcraft_link.rs)
+Two checks exposed problems during this pass. The local CLI initially omitted the requested filename on a failed open. The shared native reader now includes the path in that error. A linked-material test also briefly held the process-wide cook reservation while an independent test tried to save. The import test now runs in the suite's existing private-process harness, which executes its original assertions and checks the child exit status. [CLI error coverage](../../apps/gentexture-cli/tests/it/cli.rs) · [Linked-material tests](../../crates/engine/tests/it/materialcraft_link.rs)
 
 The native benchmarks use release builds, eight pinned CPU workers and a physical RTX 3070 running Vulkan. The browser tests use Chromium with SwiftShader and, separately, WebGL on the physical GPU. The workspace gate used software Vulkan. Both browser routes use the same egui application and the pinned release fonts and translations. [Calibration contract](performance-routing.md)
 

@@ -4,9 +4,9 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
+use gentexture_ui_egui::GenTextureApp;
+use gentexture_ui_egui::docking::Panel;
+use gentexture_ui_egui::state::Mode;
 
 /// A triangle the importer accepts as a high poly
 const TRIANGLE_OBJ: &str = "o Part_high\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
@@ -16,12 +16,12 @@ const LOAD_TIMEOUT: Duration = Duration::from_secs(60);
 const STROKE_FRAMES: usize = 200;
 
 /// A bake-mode app with Common Settings in front
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|context| GenTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::CommonSettings);
@@ -29,11 +29,11 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn high_names(harness: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn high_names(harness: &Harness<'_, GenTextureApp>) -> Vec<String> {
     harness.state().session.doc.bake_meshes.high.iter().map(|high| high.name.clone()).collect()
 }
 
-fn run_until_loaded(harness: &mut Harness<'_, TextureCraftApp>) {
+fn run_until_loaded(harness: &mut Harness<'_, GenTextureApp>) {
     let started = Instant::now();
     while harness.state().high_poly_job.is_some() {
         assert!(started.elapsed() < LOAD_TIMEOUT, "the high polys never finished loading");
@@ -44,7 +44,7 @@ fn run_until_loaded(harness: &mut Harness<'_, TextureCraftApp>) {
 
 #[test]
 fn picked_high_polys_load_in_the_background_and_each_is_an_undo_step() {
-    let folder = std::env::temp_dir().join(format!("texturecraft-high-poly-loading-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("gentexture-high-poly-loading-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let paths: Vec<String> = ["first.obj", "second.obj"].map(|name| folder.join(name).display().to_string()).into();
     for path in &paths {
@@ -77,7 +77,7 @@ fn picked_high_polys_load_in_the_background_and_each_is_an_undo_step() {
 
 #[test]
 fn high_polys_still_loading_when_another_project_opens_are_not_added_to_it() {
-    let folder = std::env::temp_dir().join(format!("texturecraft-high-poly-moved-on-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("gentexture-high-poly-moved-on-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("part.obj").display().to_string();
     std::fs::write(&path, TRIANGLE_OBJ).unwrap();
@@ -94,9 +94,9 @@ fn high_polys_still_loading_when_another_project_opens_are_not_added_to_it() {
 
 #[test]
 fn a_high_poly_that_finishes_after_the_list_changed_joins_the_list_as_it_is() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    let file = |name: &str| texturecraft_engine::formats::MeshFile { name: name.into(), bytes: TRIANGLE_OBJ.as_bytes().to_vec(), warnings: Vec::new() };
-    let load = texturecraft_engine::HighPolyLoad::prepare(&session.doc.bake_meshes, file("part.obj")).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
+    let file = |name: &str| gentexture_engine::formats::MeshFile { name: name.into(), bytes: TRIANGLE_OBJ.as_bytes().to_vec(), warnings: Vec::new() };
+    let load = gentexture_engine::HighPolyLoad::prepare(&session.doc.bake_meshes, file("part.obj")).unwrap();
 
     session.add_high_poly_bytes("part.obj", TRIANGLE_OBJ.as_bytes().to_vec()).unwrap();
 
@@ -106,7 +106,7 @@ fn a_high_poly_that_finishes_after_the_list_changed_joins_the_list_as_it_is() {
 
 #[test]
 fn a_high_poly_read_during_a_paint_stroke_is_added_after_it_and_survives_its_cancel() {
-    let folder = std::env::temp_dir().join(format!("texturecraft-high-poly-stroke-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("gentexture-high-poly-stroke-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("part.obj").display().to_string();
     std::fs::write(&path, TRIANGLE_OBJ).unwrap();
@@ -115,8 +115,8 @@ fn a_high_poly_read_during_a_paint_stroke_is_added_after_it_and_survives_its_can
 
     // Bake mode finishes strokes at once: the files go on loading after a switch back to painting
     harness.state_mut().ui.mode = Mode::Painting;
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::json!({})).unwrap();
-    harness.state_mut().session.begin_stroke_uv(texturecraft_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
+    gentexture_engine::execute(&mut harness.state_mut().session, "layer.add.paint", &serde_json::json!({})).unwrap();
+    harness.state_mut().session.begin_stroke_uv(gentexture_engine::geom::glam::Vec2::splat(0.5), 1.0).unwrap();
     harness.state_mut().load_high_polys([path]);
 
     // Time for the worker to read one triangle

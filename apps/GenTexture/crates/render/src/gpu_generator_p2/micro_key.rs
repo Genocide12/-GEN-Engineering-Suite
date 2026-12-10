@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 use std::sync::Weak;
 
-use texturecraft_compose::ImageRes;
-use texturecraft_geom::UvGBuffer;
+use gentexture_compose::ImageRes;
+use gentexture_geom::UvGBuffer;
 
 use super::micro_request::MicroRequest;
 

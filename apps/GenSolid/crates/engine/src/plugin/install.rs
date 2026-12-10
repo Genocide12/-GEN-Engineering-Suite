@@ -4,7 +4,7 @@
 
 use super::Manifest;
 use craft_plugin::HostError;
-use solidcraft_io::safe_zip;
+use gensolid_io::safe_zip;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
 
@@ -20,18 +20,18 @@ pub const LIMITS: safe_zip::Limits =
 /// of entries alone, since a large app or data `.zip` picked by mistake is the likelier case
 /// (#29468); only a package with a `plugin.json` is told it is too large.
 pub fn read_zip(path: &str) -> Result<Vec<u8>, String> {
-    match solidcraft_io::vfs::len(path) {
+    match gensolid_io::vfs::len(path) {
         Ok(len) if len > MAX_ZIP_BYTES as u64 => Err(oversized(path, len)),
-        _ => solidcraft_io::vfs::read(path, MAX_ZIP_BYTES).map_err(|e| format!("could not read {path}: {e}")),
+        _ => gensolid_io::vfs::read(path, MAX_ZIP_BYTES).map_err(|e| format!("could not read {path}: {e}")),
     }
 }
 
 /// Why the `len`-byte file at `path`, over [`MAX_ZIP_BYTES`], is not read: see [`read_zip`].
 pub fn oversized(path: &str, len: u64) -> String {
     let manifest = |name: &String| name == "plugin.json" || name.ends_with("/plugin.json");
-    match solidcraft_io::vfs::with_reader(path, safe_zip::entry_names) {
-        Ok(Err(safe_zip::Error::NotAZip(_))) => format!("{path} is not a SolidCraft plugin package: it is not a .zip file"),
-        Ok(Ok(names)) if !names.iter().any(manifest) => format!("{path} is not a SolidCraft plugin package: the .zip has no plugin.json"),
+    match gensolid_io::vfs::with_reader(path, safe_zip::entry_names) {
+        Ok(Err(safe_zip::Error::NotAZip(_))) => format!("{path} is not a GenSolid plugin package: it is not a .zip file"),
+        Ok(Ok(names)) if !names.iter().any(manifest) => format!("{path} is not a GenSolid plugin package: the .zip has no plugin.json"),
         _ => format!(
             "{path} is too large for a plugin package: {} MiB, where a package may be at most {} MiB",
             len.div_ceil(1 << 20),
@@ -159,7 +159,7 @@ pub fn from_files(files: Vec<safe_zip::File>, archive: String) -> Result<Unpacke
         .ok()
         .and_then(|v| v.get("id").and_then(serde_json::Value::as_str).map(str::to_string))
         .unwrap_or_default();
-    let manifest = craft_plugin::parse_manifest_with_layouts(text, &id, "SolidCraft", env!("CARGO_PKG_VERSION"), |file| {
+    let manifest = craft_plugin::parse_manifest_with_layouts(text, &id, "GenSolid", env!("CARGO_PKG_VERSION"), |file| {
         files.iter().find(|f| f.path == file).map(|f| f.bytes.clone()).ok_or_else(|| super::layout_file_error(file, "file not found in the package"))
     })
     .map_err(crate::EngineError::from)
@@ -353,7 +353,7 @@ pub fn install_locked(plugin: &Unpacked, plugins: &Path, replace: bool) -> Resul
     // Preflight logical destinations before the staging folder writes or a replacement deletes.
     // Checking only the plugin folder would bypass a scoped caller's hidden-file restrictions.
     for path in std::iter::once(target.clone()).chain(plugin.files.iter().map(|file| target.join(&file.path))) {
-        solidcraft_io::vfs::check_new(&path.to_string_lossy()).map_err(|e| InstallError::Io(e.to_string()))?;
+        gensolid_io::vfs::check_new(&path.to_string_lossy()).map_err(|e| InstallError::Io(e.to_string()))?;
     }
     if target.exists() {
         super::package::check_remove_tree(&target).map_err(|e| InstallError::Io(e.to_string()))?;

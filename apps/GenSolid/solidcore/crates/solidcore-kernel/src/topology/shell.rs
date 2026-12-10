@@ -2642,7 +2642,7 @@ mod tests {
 
     /// `IsInnerShellOf`'s ray (`ray_brep_solve`) along a face of a hollow box: the
     /// overlap on the cavity's floor is classified on the live B-rep, where it was
-    /// "unported: `SmFace::CurveOnClassify`" (tangency-labs/solidcraft#15895, STEP solids
+    /// "unported: `SmFace::CurveOnClassify`" (tangency-labs/gensolid#15895, STEP solids
     /// with voids).
     #[test]
     fn ray_along_a_cavity_floor_classifies_its_overlap() {

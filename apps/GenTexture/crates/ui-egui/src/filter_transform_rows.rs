@@ -4,9 +4,9 @@ use std::ops::RangeInclusive;
 
 use egui::{Painter, Rect, pos2};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{FlipMode, RepeatMode, TileTransform, UvWrap};
+use gentexture_engine::core::{FlipMode, RepeatMode, TileTransform, UvWrap};
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::fill_pictures::{lattice_preview, wrap_picture};
 use crate::filter_properties::DIAL_DEGREES;
 use crate::i18n::tr;
@@ -20,8 +20,8 @@ const SCALING_TRACK: RangeInclusive<f32> = 0.01..=5.0;
 const OFFSET_TRACK: RangeInclusive<f32> = -1.0..=1.0;
 
 /// The rows in the reference's order: Scaling (linked) and Offset beside the preview, Tile Safe Rotation, Rotation, Repeat mode, Flip mode
-pub(crate) fn transform_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, transform: &TileTransform) {
-    let set = |app: &mut TextureCraftApp, key: &str, value: Value, merge: bool| {
+pub(crate) fn transform_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, transform: &TileTransform) {
+    let set = |app: &mut GenTextureApp, key: &str, value: Value, merge: bool| {
         app.run("effect.set", json!({"effect": id, key: value, "merge": merge}));
     };
     let tokens = Tokens::get(sheet.ui.ctx());

@@ -1,7 +1,7 @@
 //! A generator's texture (Use Texture): where it is read, how it turns gray and how it blends over the signal; its custom grunge is read the same way
 
-use texturecraft_core::{TextureBlend, TextureLayer};
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_core::{TextureBlend, TextureLayer};
+use gentexture_geom::glam::{Vec2, Vec3};
 
 pub(crate) use crate::slot_placement::SlotPlacement;
 
@@ -94,7 +94,7 @@ pub(crate) fn blended_over(texture: &TextureLayer, signal: f32, gray: f32) -> f3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::GeneratorGrayscale;
+    use gentexture_core::GeneratorGrayscale;
 
     fn texture() -> TextureLayer {
         TextureLayer { enabled: true, opacity: 1.0, ..TextureLayer::default() }

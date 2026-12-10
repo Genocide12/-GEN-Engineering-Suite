@@ -396,7 +396,7 @@ fn format_settings(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
 }
 
 /// Format Settings › Style Options: the character and paragraph style ([Any Style]: any, or as it is).
-fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &designcraft_doc::Styles) {
+fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &gendesign_doc::Styles) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let any = tr("[Any Style]");
     let named = |names: Vec<&str>| -> Vec<(String, String)> {
@@ -458,7 +458,7 @@ fn find_font(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
         d.fields.insert("toStyle".into(), font["replacementStyle"].clone());
     }
     if d.s("toFamily").is_empty() {
-        d.fields.insert("toFamily".into(), json!(designcraft_fonts::FALLBACK_FAMILY));
+        d.fields.insert("toFamily".into(), json!(gendesign_fonts::FALLBACK_FAMILY));
     }
     let db = crate::panels::fonts(app);
     let styles = db.styles(&d.s("toFamily"));

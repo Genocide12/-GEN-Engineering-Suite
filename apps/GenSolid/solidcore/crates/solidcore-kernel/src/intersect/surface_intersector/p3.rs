@@ -63,7 +63,7 @@
 //!   ([`SurfaceIntersector::add_deferred_touching_points`]). A crossing curve through
 //!   it that runs along the boundary curve it lies on is that touch and gives way to it
 //!   ([`SurfaceIntersector::runs_along_boundary`]).
-//! - **Points on a seam** (not upstream, solidcraft#19261). A point of a traced curve lies
+//! - **Points on a seam** (not upstream, gensolid#19261). A point of a traced curve lies
 //!   on the seam of a closed direction only where the intersection does. A boundary
 //!   solution that is the seam's closest approach to the other surface, which it passes
 //!   without meeting, is no start point (`BoundaryPointClass::beside_seam`, part 2; a
@@ -1166,7 +1166,7 @@ impl SurfaceIntersector<'_> {
         // upstream, passed on as the fork does)
         let class = self.classify_boundary_point(k, &tsp)?;
         let is_degenerate = class.degenerate;
-        // Not upstream (solidcraft#19261): a seam's closest approach to the other surface
+        // Not upstream (gensolid#19261): a seam's closest approach to the other surface
         // is no point of the intersection, so no start point. Taken for one, the trace
         // passed through it (`TestPoint` snaps to a start point on a boundary the curve
         // runs along), and the curve's UV image then lay on the seam at a point the
@@ -1484,7 +1484,7 @@ impl SurfaceIntersector<'_> {
             }
         }
 
-        // Not upstream (solidcraft#19261): on a seam the curve runs along, only where the
+        // Not upstream (gensolid#19261): on a seam the curve runs along, only where the
         // intersection is (`root_beside_seam`)
         if let Some(uvs) = self.root_beside_seam(k, next_uvs, &prev_tsp, &previous_uv)? {
             next_uvs = uvs;
@@ -1711,7 +1711,7 @@ impl SurfaceIntersector<'_> {
         Ok(Some(corner))
     }
 
-    /// Not upstream (solidcraft#19261): the intersection point beside a seam, for the
+    /// Not upstream (gensolid#19261): the intersection point beside a seam, for the
     /// corrected UV points `uvs` of a trace step from `prev`, when they lie on the seam of a
     /// closed direction that runs along the curve there
     /// ([`SurfaceIntersector::on_seam_along_curve`]) and the intersection does not.
@@ -2209,7 +2209,7 @@ pub fn test_point_with<'s, V: super::p4::IntersectorVirtuals<'s> + ?Sized>(
             // mark the last throughParameter distance when extension clipping
             if v.intersector().through_points.is_empty() {
                 let param = v.intersector().point(through)?.curve_parameter;
-                // Not upstream (#2500, SolidCraft #19684): where the traced curve ends,
+                // Not upstream (#2500, GenSolid #19684): where the traced curve ends,
                 // clipping or not, for the closure of its extension past the end
                 v.intersector_mut().traced_end_parameter = Some(param);
                 if v.intersector().doing_extension_clipping {

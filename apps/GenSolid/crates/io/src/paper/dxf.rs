@@ -23,7 +23,7 @@
 //!   input. The 64 MiB output and 1,000,000-entity limits stay.
 
 use cad_values::Seg2;
-use solidcraft_geom::paper::{Item, ObjectKind, Prepared};
+use gensolid_geom::paper::{Item, ObjectKind, Prepared};
 
 use crate::dxf_out::{
     DxfEntityWeight as EntityWeight, DxfFile, DxfLayerId as LayerId, DxfLinetype, DxfPath, DxfPathStyle, DxfShape,

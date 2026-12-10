@@ -1,4 +1,4 @@
-//! Multibody dynamics for SolidCraft (RFC #9719): rigid bodies with masses and inertias, held
+//! Multibody dynamics for GenSolid (RFC #9719): rigid bodies with masses and inertias, held
 //! together by joints, moved by gravity, springs, dampers and loads, integrated in time.
 //!
 //! The crate knows nothing of documents or occurrences: a [`Model`] lists bodies (mass,
@@ -35,8 +35,8 @@ mod model;
 mod system;
 
 use serde::{Deserialize, Serialize};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel_api::Vec3;
+use gensolid_geom::prelude::*;
+use gensolid_kernel_api::Vec3;
 
 pub use endstop::Bound;
 pub use endstop::DamperForce;

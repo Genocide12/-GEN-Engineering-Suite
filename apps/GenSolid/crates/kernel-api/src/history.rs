@@ -1,7 +1,7 @@
 //! Building a body's history: the face provenance (`FaceProv`) a builder writes for each face it
 //! makes, in the record's history types, the history of an operation that keeps its operand, and
 //! face sources carried through a history. Plain constructors any kernel's builders and the
-//! features that build faces themselves share; profile segment numbers are solidcraft-math's
+//! features that build faces themselves share; profile segment numbers are gensolid-math's
 //! `numbered`.
 
 use std::collections::BTreeSet;

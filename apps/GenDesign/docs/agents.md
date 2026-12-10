@@ -1,19 +1,19 @@
-# Driving DesignCraft from agents and scripts
+# Driving GenDesign from agents and scripts
 
-Every user-visible action in DesignCraft is a command (`crates/engine/src/cmd`), and every command is reachable
+Every user-visible action in GenDesign is a command (`crates/engine/src/cmd`), and every command is reachable
 three ways — pick whichever fits the agent:
 
 | Surface | Use it when | Entry point |
 |---|---|---|
-| **CLI** | One-shot jobs, shell pipelines, CI: build or edit a document and export it | `designcraft-cli run`, `script`, `app`, `describe`, `commands` |
-| **MCP** | Claude and other MCP clients; images of pages and the window come back as content. A stdio server the MCP client starts: in the open window once *Preferences › AI Agents › Let AI agents use this window* is on (with the suite's AI-MCP flag, the ArtCraft Launcher's *Settings › AI agents* switch), or headless, with the files it opens and saves inside the folders you give it | `designcraft-cli mcp` (open window) or `designcraft-cli mcp --headless --automation-read-root DIR --automation-write-root DIR` ([mcp.md](mcp.md#set-it-up)) |
-| **Control channel** | Your own client driving the running app (JSON lines over TCP) | `designcraft --control 7979` ([control-protocol.md](control-protocol.md)) |
+| **CLI** | One-shot jobs, shell pipelines, CI: build or edit a document and export it | `gendesign-cli run`, `script`, `app`, `describe`, `commands` |
+| **MCP** | Claude and other MCP clients; images of pages and the window come back as content. A stdio server the MCP client starts: in the open window once *Preferences › AI Agents › Let AI agents use this window* is on (with the suite's AI-MCP flag, the GenArt Launcher's *Settings › AI agents* switch), or headless, with the files it opens and saves inside the folders you give it | `gendesign-cli mcp` (open window) or `gendesign-cli mcp --headless --automation-read-root DIR --automation-write-root DIR` ([mcp.md](mcp.md#set-it-up)) |
+| **Control channel** | Your own client driving the running app (JSON lines over TCP) | `gendesign --control 7979` ([control-protocol.md](control-protocol.md)) |
 
 ## Discover commands
 
 ```sh
-designcraft-cli commands footnote        # every command whose id/label/menu mentions "footnote"
-designcraft-cli describe xref.insert     # label, menu path, shortcut and parameters of one command
+gendesign-cli commands footnote        # every command whose id/label/menu mentions "footnote"
+gendesign-cli describe xref.insert     # label, menu path, shortcut and parameters of one command
 ```
 
 Parameters are documented on each command (`params`), e.g. `{anchor? | paragraph?: text to find | story? + para?, format?}`. All numeric lengths and coordinates are in points (72 pt = 1 in, 72 / 25.4 pt = 1 mm); `units` on `file.new` sets the document's ruler units only.
@@ -27,7 +27,7 @@ step) and the path goes through result fields and array indices (`"$1.story"`, `
 interpolates inside longer strings. Any other string starting with `$` stays as written (`"$1-$2"`, `"$5 off"`), and
 `$$` writes a literal `$` anywhere (`"$$1"` passes `$1`, a GREP group). In text parameters `\n` starts a new paragraph and `\u2028` is a forced line
 break (`\u000b`, Word's line break, is read as one too). Most commands ignore parameters they don't know instead of rejecting them, so check names with `describe`.
-`designcraft-cli script --help` prints this reference.
+`gendesign-cli script --help` prints this reference.
 
 ```sh
 cat > page.dcs <<'DCS'
@@ -38,8 +38,8 @@ frame.create {"rect": [72, 320, 540, 500], "content": "text", "text": "See ."}
 text.select  {"story": "$3.story", "anchor": 4, "focus": 4}
 xref.insert  {"paragraph": "Results", "format": "Paragraph Text & Page Number"}
 DCS
-designcraft-cli script page.dcs --save page.designcraft --export page.pdf --export page.png
-designcraft-cli script page.dcs --connect 7979      # the same steps, live in the running app
+gendesign-cli script page.dcs --save page.gendesign --export page.pdf --export page.png
+gendesign-cli script page.dcs --connect 7979      # the same steps, live in the running app
 ```
 
 The result is JSON: `{"completed": n, "results": [...]}`, plus `failedIndex` / `failedCommand` / `error` when a step
@@ -50,7 +50,7 @@ same references, and MCP's `batch` tool takes `commands` or `script` text with t
 `--all-pages` that follow them, so one run can write several sizes
 (`run --sample --scale 0.5 --export small.png --scale 2 --export large.png`); one with no export after it is an error.
 
-`--export` writes the file type its extension names: `.png` or `.jpg` (a page), `.pdf`, `.designcraft`, `.idml`,
+`--export` writes the file type its extension names: `.png` or `.jpg` (a page), `.pdf`, `.gendesign`, `.idml`,
 `.epub`, `.html`, and `.rtf` or `.txt` (the story being edited or of the selected frame). A name with no extension
 is a PNG of the page; another extension is an error, and nothing runs.
 
@@ -76,7 +76,7 @@ in the Swatches panel menu with one image selected. Cancel keeps the document un
 
 ## PDF/X validation
 
-`designcraft-cli validate-pdf FILE.pdf` uses the document's declared PDF/X standard. Use
+`gendesign-cli validate-pdf FILE.pdf` uses the document's declared PDF/X standard. Use
 `--standard x4` or `--standard x1a` to select a check explicitly. The JSON report includes
 `standard`, `valid`, `issues` and `warnings`. With automatic selection, an unreadable PDF or a
 missing or unsupported declaration produces `standard: null`, `valid: false` and an issue
@@ -107,15 +107,15 @@ path is absolute or relative to the data file's folder, then the document's; a p
 appended pages to the template, is an error). It uses the linked source, or inline `csv` / `rows` / `path` / `bytes`:
 
 ```sh
-echo 'data.merge {"path": "people.csv", "records": "range", "range": "1-20"}' | designcraft-cli script - --in template.designcraft --save merged.designcraft
+echo 'data.merge {"path": "people.csv", "records": "range", "range": "1-20"}' | gendesign-cli script - --in template.gendesign --save merged.gendesign
 ```
 
 ## The running app
 
 ```sh
-designcraft --sample --control 7979 &
-designcraft-cli app type.changeCase '{"case": "title"}'            # any command
-designcraft-cli app --method ui.screenshot '{"path": "/tmp/w.png"}' # any control-channel method
+gendesign --sample --control 7979 &
+gendesign-cli app type.changeCase '{"case": "title"}'            # any command
+gendesign-cli app --method ui.screenshot '{"path": "/tmp/w.png"}' # any control-channel method
 ```
 
 `ui.menu.invoke {command}` without params acts like choosing the menu item: a command labelled "…" opens its

@@ -24,8 +24,8 @@ use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use solidcraft_engine::Session;
-use solidcraft_engine::io::vfs;
+use gensolid_engine::Session;
+use gensolid_engine::io::vfs;
 
 use super::agents;
 use super::backend::ToolStatus;
@@ -287,7 +287,7 @@ fn item_json(index: u64, item: &Item) -> Value {
 }
 
 /// A question that still waits for the person: the Assistant's own (`permission`) or a request of
-/// its tools that SolidCraft holds (`approval`). Listed to be seen, never to be answered.
+/// its tools that GenSolid holds (`approval`). Listed to be seen, never to be answered.
 fn waiting_json(index: u64, item: &Item) -> Option<Value> {
     match item {
         Item::Approval { id, title, answer: None, .. } => Some(json!({"index": index, "kind": "approval", "id": id, "title": clip(title, 300)})),
@@ -500,12 +500,12 @@ fn plan(chat: &AgentChat) -> Result<Plan, String> {
         State::Busy if chat.pending.len() >= MAX_PENDING => Err(format!("the Assistant's queue is full ({MAX_PENDING} messages)")),
         State::Busy => Ok(Plan::Pending),
         State::Ready if !chat.pending.is_empty() => {
-            Err("the person using SolidCraft left messages waiting in this Assistant: they send or clear them first".into())
+            Err("the person using GenSolid left messages waiting in this Assistant: they send or clear them first".into())
         }
         State::Ready => Ok(Plan::Start),
         State::Starting | State::Off | State::Exited | State::Failed if chat.queued.is_some() => Err(waiting()),
         State::Starting => Ok(Plan::Hold),
-        State::NeedsAuth => Err("the Assistant needs the person using SolidCraft to sign in first".into()),
+        State::NeedsAuth => Err("the Assistant needs the person using GenSolid to sign in first".into()),
         State::Off | State::Exited | State::Failed => Ok(Plan::Connect),
     }
 }
@@ -841,7 +841,7 @@ pub(crate) struct PendingWait {
     scope: Option<vfs::PathScope>,
     reply: Sender<ControlResponse>,
     connection: Option<Weak<()>>,
-    ticket: Arc<solidcraft_control::Ticket>,
+    ticket: Arc<gensolid_control::Ticket>,
 }
 
 /// Evaluate `target` right now. Returns `Some(result)` when the wait should complete (either
@@ -1113,7 +1113,7 @@ mod tests {
 
     /// A tab behind the shown one (index 1) with a ready agent of its own.
     fn tab_behind(app: &mut SolveApp, title: &str, path: Option<&str>) -> Probe {
-        let mut session = solidcraft_engine_app::session();
+        let mut session = gensolid_engine_app::session();
         session.doc_mut().name = title.into();
         session.path = path.map(str::to_string);
         crate::documents::open_tab_behind(app, session).expect("a tab opens behind");
@@ -1141,7 +1141,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("solidcraft-bridge-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-bridge-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch folder is made");
         dir
@@ -1697,9 +1697,9 @@ mod tests {
             "assistant.approve",
             "assistant.permission",
         ] {
-            assert!(solidcraft_engine_app::find_command(id).is_none(), "{id} is an engine command");
+            assert!(gensolid_engine_app::find_command(id).is_none(), "{id} is an engine command");
         }
-        assert!(solidcraft_engine_app::command_specs().iter().all(|c| !c.id.starts_with("assistant.")));
+        assert!(gensolid_engine_app::command_specs().iter().all(|c| !c.id.starts_with("assistant.")));
     }
 
     fn wait_req(

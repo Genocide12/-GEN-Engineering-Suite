@@ -452,7 +452,7 @@
     "method": "The box 42 * 32 * 8 = 10752 less the groove, the half of the disc below the top face z = 0 (area 9 pi/2) swept along the planar Bezier of length L = 36.89725310705602 (Simpson's rule, 400000 intervals; its least radius of curvature, 7.5, exceeds 3, so the tube does not fold), whose volume is (9 pi/2) L by Pappus (the half disc's centroid is offset along the binormal); less the two quarter balls below z = 0 beyond the groove's ends (tangent to x there), 9 pi each. V = 10752 - 4.5 pi L - 18 pi = 10173.828705390917. Area: 2 (42 * 32 + 42 * 8 + 32 * 8), the top less the groove's strip 6 L and the two half discs 9 pi/2 each, the groove's wall 3 pi L, the quarter spheres 9 pi each: 4026.6392331362827. Tolerance 1e-8 relative: the sweep along a B-spline path is a fitted net (docs/procedural-sweep.md, ledger path-spline).",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#23492"
+      "tangency-labs/gensolid#23492"
     ],
     "tolerance": {
       "rel": 1e-08
@@ -492,7 +492,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#23492"
+    "tangency-labs/gensolid#23492"
   ],
   "traced_ops": [
     "extrude",

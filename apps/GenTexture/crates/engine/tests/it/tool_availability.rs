@@ -4,9 +4,9 @@ mod selection;
 
 use selection::Selection;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Effect, EffectKind, LayerId};
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
-use texturecraft_engine::{Session, StackTarget, Tool, execute};
+use gentexture_engine::core::{Effect, EffectKind, LayerId};
+use gentexture_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::{Session, StackTarget, Tool, execute};
 
 /// Two triangles side by side, each a mesh part with its own corner of the UV square
 const PARTS_OBJ: &str = "o Lid\nv 0 0 0\nv 2 0 0\nv 0 2 0\nvt 0 0\nvt 0.5 0\nvt 0 0.5\nf 1/1 2/2 3/3\n\
@@ -169,7 +169,7 @@ fn session_with(selection: Selection) -> Session {
 }
 
 /// Uses `tool` once the way the viewport does: a stroke, a click or a committed path
-fn use_tool(session: &mut Session, tool: Tool, in_2d_view: bool) -> texturecraft_engine::Result<()> {
+fn use_tool(session: &mut Session, tool: Tool, in_2d_view: bool) -> gentexture_engine::Result<()> {
     session.tool.tool = tool;
     if tool == Tool::Clone {
         let source = screen(session, [1.2, 0.3, 0.0]);
@@ -257,7 +257,7 @@ fn every_usable_tool_acts_in_both_views() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-fn commit_path(session: &mut Session) -> texturecraft_engine::Result<Value> {
+fn commit_path(session: &mut Session) -> gentexture_engine::Result<Value> {
     execute(session, "tool.path", &json!({"uvPoints": [[0.05, 0.95], [0.15, 0.9]], "commit": true}))
 }
 

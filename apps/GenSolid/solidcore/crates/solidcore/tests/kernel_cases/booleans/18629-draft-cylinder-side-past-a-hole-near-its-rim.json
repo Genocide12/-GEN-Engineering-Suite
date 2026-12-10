@@ -228,7 +228,7 @@
     "method": "The drafted side is the cone r(z) = 1.5 - z tan 3 degrees, so the solid without the hole is the frustum pi 4/3 (1.5^2 + 1.5 r1 + r1^2), r1 = 1.5 - 4 tan 3 degrees = 1.290370: 24.506957662. The hole (z 2.8..4) removes at each height the part of its disc (r 0.15, centre 1.25 from the axis) inside the circle r(z): the closed-form lens of the two circles, integrated over z by 8-point Gauss-Legendre on 4000 panels: 0.066314239 (the whole hole is 0.084823). V = 24.440643424. Faces: the cone, the bottom, the top, the hole's wall and its floor = 5.",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#18629"
+      "tangency-labs/gensolid#18629"
     ],
     "tolerance": {
       "rel": 1e-6
@@ -268,7 +268,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#18629"
+    "tangency-labs/gensolid#18629"
   ],
   "traced_ops": [
     "extrude",

@@ -4,13 +4,13 @@
 //!
 //! Preserves sync-sample backward seek, B-frame reordering, cooperative cancellation, VUI +
 //! container colour resolution, draft mode for reduced-resolution playback, and bounded worker
-//! threads, while falling back to `filmcraft-codecs` for unsupported codecs or audio streams.
+//! threads, while falling back to `genfilm-codecs` for unsupported codecs or audio streams.
 //!
 //! ## Route Matrix (`crates/media`)
 //! Video codecs admitted by [`supports_video_codec`] in every container: `H264`, `Hevc`, `Av1`,
 //! `Vp9`, `Vp8`, `ProRes`, `Dnxhd`, `Mpeg2Video` and `Ffv1`. Audio goes through
 //! `craft_audio::TrackDecoder` whenever it accepts the track (including `Pcm`); a track it declines
-//! sends the whole file to `filmcraft-codecs`.
+//! sends the whole file to `genfilm-codecs`.
 //! - **ISO-BMFF (`MP4`/`MOV`/`M4A`)**: shared, plus strictly admitted video-only `Apv` MP4.
 //!   Fallback: `Mjpeg`, `Mpeg4Video`, other `Apv`, or declined audio.
 //! - **Matroska / WebM (`MKV`/`MKA`/`WebM`)**: shared, with `CodecDelay` + `SeekPreRoll` timing.
@@ -83,12 +83,12 @@ fn worker_cap() -> usize {
     std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(1, MAX_WORKERS)
 }
 
-/// Process-wide counters for the shared decoder routes, added to the FilmCraft counters by
+/// Process-wide counters for the shared decoder routes, added to the GenFilm counters by
 /// [`crate::gop_stats`].
 pub(crate) mod stats {
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use filmcraft_codecs::GopStats;
+    use genfilm_codecs::GopStats;
 
     static HITS: AtomicU64 = AtomicU64::new(0);
     static MISSES: AtomicU64 = AtomicU64::new(0);
@@ -188,7 +188,7 @@ fn looks_like_matroska(head: &[u8]) -> bool {
 pub(crate) const NATIVE_SNIFF_HEAD_LEN: usize = 64 * 1024 + 16;
 
 /// Open an in-place ISO-BMFF, Matroska/WebM, MXF, AVI, MPEG-TS/PS, or standalone audio source via `craft-media` / `craft-video` / `craft-audio`.
-/// Returns `None` when the container/codec/audio combination should fall back to `filmcraft-codecs`.
+/// Returns `None` when the container/codec/audio combination should fall back to `genfilm-codecs`.
 #[cfg(any(unix, windows))]
 pub(crate) fn open_reader(name: &str, head: &[u8], reader: &SharedBytes) -> Option<Result<SharedSource>> {
     let usual_head = &head[..head.len().min(craft_media_source::HEAD_LEN)];
@@ -252,7 +252,7 @@ pub(crate) fn open_bytes(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSo
 }
 
 /// Open a YUV4MPEG2 stream through the shared indexed source. A stream the shared source reports
-/// as unsupported keeps the FilmCraft route, so a file that opened before still opens.
+/// as unsupported keeps the GenFilm route, so a file that opened before still opens.
 fn open_y4m(name: &str, source: SharedBytes) -> Option<Result<SharedSource>> {
     match craft_media_source::y4m::Y4mSource::open(name, source) {
         Ok(y4m) => Some(Ok(Arc::new(y4m))),
@@ -485,8 +485,8 @@ struct PacketTime {
 /// (OBS's) turns that rounding into uneven sample durations: a 1024-sample AAC frame at 48 kHz
 /// lasts 21.33 ms, so frames are stamped at 0, 1008, 2064, 3072… Placing each decoded packet at its
 /// stamp overwrote the end of one packet and left a hole of silence after another, a click every
-/// few packets: crackling throughout playback and export (`storytold/effectcraft#1546`,
-/// `storytold/filmcraft#359`).
+/// few packets: crackling throughout playback and export (`storytold/geneffect#1546`,
+/// `storytold/genfilm#359`).
 fn contiguous_starts(packets: impl IntoIterator<Item = PacketTime>, tolerance: i64) -> Vec<i64> {
     let tolerance = tolerance.max(0).unsigned_abs();
     let mut next = None;
@@ -968,8 +968,8 @@ fn simple_mp4_apv_profile(file: &Mp4File, track: &isobmff::Track) -> Option<craf
     // Coarse timing needs the legacy nominal-grid snap policy before rounding. Admit only
     // tracks the Film reader itself would treat as fine, using the same tick quantization.
     let den = i64::from(track.timescale);
-    let unit = filmcraft_time::Tick::from_rational(1, 1, den);
-    let rate = filmcraft_time::FrameRate::new(rate.num, rate.den);
+    let unit = genfilm_time::Tick::from_rational(1, 1, den);
+    let rate = genfilm_time::FrameRate::new(rate.num, rate.den);
     if unit.0.saturating_mul(2) >= rate.frame_duration().0 {
         return None;
     }
@@ -1137,7 +1137,7 @@ fn open_matroska(name: &str, source: SharedBytes) -> Option<Result<SharedSource>
             return None;
         }
         // Native FFV1 without CodecPrivate cannot initialize the shared v3 decoder.
-        // Keep FilmCraft's metadata at open; an unsupported read stays a playback error.
+        // Keep GenFilm's metadata at open; an unsupported read stays a playback error.
         if video_track.codec_private.is_empty() && matches!(&video_track.codec, matroska::Codec::Other(id) if id == "V_FFV1") {
             return None;
         }
@@ -1146,7 +1146,7 @@ fn open_matroska(name: &str, source: SharedBytes) -> Option<Result<SharedSource>
             return None;
         }
         let v_meta = video_track.video.as_ref();
-        // WebM/Matroska alpha_mode == 1 stores alpha in BlockAdditional; fall back to FilmCraft.
+        // WebM/Matroska alpha_mode == 1 stores alpha in BlockAdditional; fall back to GenFilm.
         if v_meta.is_some_and(|v| v.alpha_mode == 1) {
             return None;
         }
@@ -1321,7 +1321,7 @@ fn mxf_start_timecode(tc: mxf::Timecode, rate: Option<FrameRate>) -> i64 {
         return tc.start;
     };
     let denominator = tc_num * i128::from(rate.den);
-    // Match FilmCraft's nearest-frame rounding for recorded nonnegative labels.
+    // Match GenFilm's nearest-frame rounding for recorded nonnegative labels.
     // Keep the shared reader's existing truncation for negative counts.
     let round_up = numerator >= 0 && numerator % denominator >= denominator - denominator / 2;
     let converted = numerator / denominator + i128::from(round_up);
@@ -1368,7 +1368,7 @@ fn open_parsed_mxf(name: &str, source: SharedBytes, file: mxf::MxfFile) -> Optio
         return None;
     }
 
-    // Fall back to FilmCraft for compressed MXF sound until MXF compressed audio is wired.
+    // Fall back to GenFilm for compressed MXF sound until MXF compressed audio is wired.
     let mut audio_tracks = Vec::new();
     let mut audio_infos = Vec::new();
     for &idx in &sound_indices {
@@ -1491,7 +1491,7 @@ fn delayed_avi_pcm_start(stream: &avi::Stream) -> Option<(i64, u32)> {
     if !matches!((wave.format_tag, wave.bits_per_sample), (1, 8 | 16 | 24 | 32) | (3, 32 | 64)) {
         return None;
     }
-    let (sample_rate, channels) = filmcraft_media::bounded_audio_dimensions(wave.sample_rate, u32::from(wave.channels)).ok()?;
+    let (sample_rate, channels) = genfilm_media::bounded_audio_dimensions(wave.sample_rate, u32::from(wave.channels)).ok()?;
     let packed = u32::from(wave.bits_per_sample.div_ceil(8)) * channels;
     // The shared decoder consumes packed PCM. Keep the prior route when the
     // indexed sample size or block padding implies a different packet clock.
@@ -1921,11 +1921,11 @@ impl CraftMediaSource {
     fn apv_frame(&self, track: &isobmff::Track, video_idx: usize, cache: &ApvFrameCache, time: Tick) -> Result<Arc<VideoFrame>> {
         // The admitted fine timebase uses Film's nearest-unit lookup, not the floor used
         // by other shared routes. Track selection timing is distinct from the frame's pts.
-        let lookup = filmcraft_time::Tick(time.0.max(0)).to_rational_round(1, i64::from(track.timescale));
+        let lookup = genfilm_time::Tick(time.0.max(0)).to_rational_round(1, i64::from(track.timescale));
         let target = track.sample_at_presentation_time(lookup).ok_or_else(|| MediaError::Decode("no video samples".into()))?;
         let pts = track.samples[target].pts;
         cache.get_or_decode(pts, || {
-            if filmcraft_media::cancel::cancelled() {
+            if genfilm_media::cancel::cancelled() {
                 return Err(MediaError::Cancelled);
             }
             // This is an in-memory copy or positional file read, then a serial decode
@@ -2897,7 +2897,7 @@ fn resolve_color(vui: ColorTags, container: Option<ColorInfo>) -> ColorInfo {
 /// changing decoder state or a project's saved interpretation. Later frames still resolve their
 /// own decoder fields against the descriptor; this is not a variable-profile clip probe.
 fn mxf_prores_color(file: &MxfFile, source: &dyn ByteSource, track_idx: usize) -> Option<(ColorInfo, ColorInfo)> {
-    use effectcraft_project::ColorSpace;
+    use geneffect_project::ColorSpace;
 
     let track = file.tracks.get(track_idx)?;
     if !matches!(track.codec, mxf::Codec::ProRes { .. }) {
@@ -3317,16 +3317,16 @@ mod tests {
 
         let boundary = step - craft_time::TICKS_PER_SECOND / 50_000;
         for (at, i) in [(step, 1), (0, 0), (boundary - 1, 0), (boundary, 1), (step - 1, 1), (0, 0)] {
-            let time = effectcraft_time::Tick(at);
+            let time = geneffect_time::Tick(at);
             let DecodedFrame::Craft(new) = shared.video_frame(time, 1.0).unwrap() else { panic!("shared frame") };
             let DecodedFrame::Film(old) = film.video_frame(time, 1.0).unwrap() else { panic!("legacy frame") };
             assert_eq!(new.color, ColorInfo::REC709);
-            assert_eq!(old.color, filmcraft_color::ColorInfo::REC709);
+            assert_eq!(old.color, genfilm_color::ColorInfo::REC709);
             // Film carries the presentation position in its cache key, not its APV pixel payload.
             assert_eq!(old.pts.0, 0);
             assert_eq!(new.pts.0, old.pts.0);
             let PixelData::Yuv16 { planes: new_planes, bits, alpha: new_alpha, .. } = &new.data else { panic!("APV 10-bit YUV frame") };
-            let filmcraft_frame::PixelData::Yuv16 { planes: old_planes, bits: old_bits, alpha: old_alpha, .. } = &old.data else {
+            let genfilm_frame::PixelData::Yuv16 { planes: old_planes, bits: old_bits, alpha: old_alpha, .. } = &old.data else {
                 panic!("legacy APV 10-bit YUV frame")
             };
             assert_eq!(*bits, 10);
@@ -3373,8 +3373,8 @@ mod tests {
                     _ => panic!("shared Y4M frame is planar YUV"),
                 },
                 DecodedFrame::Film(f) => match &f.data {
-                    filmcraft_frame::PixelData::Yuv8 { planes, alpha, .. } => (planes.iter().map(|p| wide(p)).collect(), alpha.as_ref().map(|a| wide(a)), 8u32),
-                    filmcraft_frame::PixelData::Yuv16 { planes, alpha, bits, .. } => {
+                    genfilm_frame::PixelData::Yuv8 { planes, alpha, .. } => (planes.iter().map(|p| wide(p)).collect(), alpha.as_ref().map(|a| wide(a)), 8u32),
+                    genfilm_frame::PixelData::Yuv16 { planes, alpha, bits, .. } => {
                         (planes.iter().map(|p| p.to_vec()).collect(), alpha.as_ref().map(|a| a.to_vec()), *bits)
                     }
                     _ => panic!("legacy Y4M frame is planar YUV"),
@@ -3390,7 +3390,7 @@ mod tests {
             let path = "generated.y4m";
             let shared = crate::stream::open_bytes(path, bytes.clone()).unwrap();
             assert!(matches!(shared, Opened::Craft(_)), "{colour}: Y4M must use the shared source");
-            let direct = filmcraft_codecs::open_bytes(path, bytes.clone()).unwrap();
+            let direct = genfilm_codecs::open_bytes(path, bytes.clone()).unwrap();
             let old = crate::probe::footage_from_info(path, direct.info());
             let film = Opened::Film(direct);
             let footage = crate::probe_bytes(path, bytes.clone()).unwrap();
@@ -3404,7 +3404,7 @@ mod tests {
             assert_eq!(footage.codec, old.codec, "{colour}");
             let mut seen = Vec::new();
             for at in [step, 0, step - 1, step, 0] {
-                let time = effectcraft_time::Tick(at);
+                let time = geneffect_time::Tick(at);
                 let new = planes(shared.video_frame(time, 1.0).unwrap());
                 let legacy = planes(film.video_frame(time, 1.0).unwrap());
                 assert_eq!(new, legacy, "{colour} at {at}");
@@ -3419,7 +3419,7 @@ mod tests {
     #[test]
     fn simple_apv_mp4_import_preserves_film_color_alpha_and_backward_seek() {
         use crate::stream::MediaSource as Opened;
-        use effectcraft_project::{AlphaMode, ColorSpace};
+        use geneffect_project::{AlphaMode, ColorSpace};
 
         let step = craft_time::TICKS_PER_SECOND / 25;
         for coded_alpha in [false, true] {
@@ -3428,7 +3428,7 @@ mod tests {
             assert_ne!(y[0], y[1], "regression requires visibly different frames");
             assert_eq!(alpha[0].is_some(), coded_alpha);
             assert!(alpha[1].is_some(), "late auxiliary/coded alpha fixture must be live");
-            let direct_film = filmcraft_codecs::open_bytes(path, bytes.clone()).unwrap();
+            let direct_film = genfilm_codecs::open_bytes(path, bytes.clone()).unwrap();
             let old_footage = crate::probe::footage_from_info(path, direct_film.info());
             let shared = crate::stream::open_bytes(path, bytes.clone()).unwrap();
             let Opened::Craft(source) = &shared else { panic!("admitted APV must use shared decoding") };
@@ -3466,14 +3466,14 @@ mod tests {
             // Byte routing, independent of the apparent extension.
             let opened = crate::stream::open_bytes("unadmitted-apv.mp4", bytes).unwrap();
             assert!(matches!(opened, Opened::Film(_)));
-            assert_eq!(opened.video_frame(effectcraft_time::Tick::ZERO, 1.0).unwrap().width(), 16);
+            assert_eq!(opened.video_frame(geneffect_time::Tick::ZERO, 1.0).unwrap().width(), 16);
         }
     }
 
     #[test]
     fn clean_pq_apv_mp4_keeps_the_playable_film_route() {
         use crate::stream::MediaSource as Opened;
-        use effectcraft_project::ColorSpace;
+        use geneffect_project::ColorSpace;
 
         // Same fine-timebase isom encode as the admitted test, differing only in nclx.
         let bytes = generated_apv_mp4(isobmff::Brand::Mp4, false, false, false, false).bytes;
@@ -3487,7 +3487,7 @@ mod tests {
         let path = "pq-apv.mp4";
         let opened = crate::stream::open_bytes(path, bytes.clone()).unwrap();
         assert!(matches!(opened, Opened::Film(_)));
-        assert_eq!(opened.video_frame(effectcraft_time::Tick::ZERO, 1.0).unwrap().width(), 16);
+        assert_eq!(opened.video_frame(geneffect_time::Tick::ZERO, 1.0).unwrap().width(), 16);
         assert_eq!(crate::probe_bytes(path, bytes).unwrap().color_profile, Some(ColorSpace::Rec2100Pq));
     }
 
@@ -3899,8 +3899,8 @@ mod tests {
         assert_eq!((configured_probe.frame_rate.num, configured_probe.frame_rate.den), (25, 1));
         let opened = crate::stream::open_source(&configured_path).expect("open in place").0.expect("open configured FFV1");
         assert!(matches!(&opened, Opened::Craft(_)));
-        let zero = effectcraft_time::Tick::ZERO;
-        let later = effectcraft_time::Tick(craft_time::TICKS_PER_SECOND / 25);
+        let zero = geneffect_time::Tick::ZERO;
+        let later = geneffect_time::Tick(craft_time::TICKS_PER_SECOND / 25);
         for (pts, luma) in [(zero, 48), (later, 192), (zero, 48)] {
             let frame = match opened.video_frame(pts, 1.0).expect("decode configured FFV1") {
                 DecodedFrame::Craft(frame) => Some(frame),
@@ -3913,13 +3913,13 @@ mod tests {
         }
 
         let name = "no-config.mkv";
-        let legacy = filmcraft_codecs::open_bytes(name, missing.clone()).expect("legacy FFV1 metadata opens without config");
+        let legacy = genfilm_codecs::open_bytes(name, missing.clone()).expect("legacy FFV1 metadata opens without config");
         let legacy_probe = crate::probe::footage_from_info(name, legacy.info());
         let legacy_error = legacy
-            .video_frame(filmcraft_media::FrameRequest { time: filmcraft_time::Tick::ZERO, scale: 1.0 })
+            .video_frame(genfilm_media::FrameRequest { time: genfilm_time::Tick::ZERO, scale: 1.0 })
             .err()
             .map(crate::MediaError::from)
-            .expect("FilmCraft does not play FFV1");
+            .expect("GenFilm does not play FFV1");
         assert!(matches!(&legacy_error, crate::MediaError::Unsupported(message) if message.contains("no decoder")));
 
         let missing_probe = crate::probe(&missing_path).expect("public probe preserves metadata without config");
@@ -4078,7 +4078,7 @@ mod tests {
     #[test]
     fn matroska_prores_coded_alpha_reaches_the_public_probe() {
         use craft_video::prores::{ChromaFormat, Encoder, EncoderConfig, Frame, Profile};
-        use effectcraft_project::AlphaMode;
+        use geneffect_project::AlphaMode;
 
         for with_alpha in [true, false] {
             let mut config = EncoderConfig::new(Profile::P4444, 16, 16);
@@ -4218,7 +4218,7 @@ mod tests {
 
     #[test]
     fn mxf_descriptor_color_fills_unspecified_shared_prores_fields() {
-        use effectcraft_project::ColorSpace;
+        use geneffect_project::ColorSpace;
 
         let pq = ColorInfo { primaries: Primaries::Bt2020, transfer: Transfer::Pq, matrix: Matrix::Bt2020Ncl, range: Range::Limited };
         let mixed = ColorInfo { matrix: Matrix::Bt709, ..pq };
@@ -4249,9 +4249,9 @@ mod tests {
 
     #[test]
     fn mxf_prores_explicit_rec709_keeps_managed_pixels_and_saved_interpretation() {
-        use effectcraft_color::{ColorSpace, Label};
-        use effectcraft_project::{BitDepth, Comp, ItemKind, LayerSource, Project, build};
-        use effectcraft_render::{RenderOpts, Renderer};
+        use geneffect_color::{ColorSpace, Label};
+        use geneffect_project::{BitDepth, Comp, ItemKind, LayerSource, Project, build};
+        use geneffect_render::{RenderOpts, Renderer};
 
         let packet = mxf_prores_color_packet((1, 1, 1));
         let render = |descriptor, saved_override| {
@@ -4269,13 +4269,13 @@ mod tests {
             let mut project = Project::default();
             project.settings.bit_depth = BitDepth::Bpc32;
             project.settings.working_space = Some(ColorSpace::Srgb);
-            let rate = effectcraft_time::FrameRate::new(25, 1);
+            let rate = geneffect_time::FrameRate::new(25, 1);
             let mut comp = Comp::new(16, 12, rate, rate.tick_of(1));
             let item = project.add_item("Footage", Label::Aqua, None, ItemKind::Footage(footage));
             let layer = build::layer(&mut project, &comp, "Footage", LayerSource::Footage { item }, (16, 12), Some(comp.duration));
             comp.layers.push(layer);
             let comp_id = project.add_item("Comp", Label::Sandstone, None, ItemKind::Comp(comp.into()));
-            Renderer::new(&project, &pool, RenderOpts::default()).comp_frame(comp_id, effectcraft_time::Tick::ZERO).get(8, 6)
+            Renderer::new(&project, &pool, RenderOpts::default()).comp_frame(comp_id, geneffect_time::Tick::ZERO).get(8, 6)
         };
 
         let rec709 = render(mxf::write::ColorSpace::Rec709, false);
@@ -4370,7 +4370,7 @@ mod tests {
         assert_eq!(demuxed.tracks[track].edit_offset, 20);
         let params = demuxed.tracks[track].codec_params();
         let crate::stream::MediaSource::Craft(source) = crate::stream::open_bytes("serial.mov", bytes.into()).expect("MOV opener") else {
-            panic!("generated ProRes cannot fall back to FilmCraft");
+            panic!("generated ProRes cannot fall back to GenFilm");
         };
         assert!(source.info().video.as_ref().expect("video").has_alpha);
 
@@ -4501,7 +4501,7 @@ mod tests {
             let file = mxf::open(bytes.as_ref()).expect("demux fixture");
             assert_eq!(file.tracks[0].picture.as_ref().expect("picture descriptor").aspect_ratio, dar);
             let footage = crate::probe::probe_bytes("aspect.mxf", bytes.clone()).expect("public probe");
-            // The FilmCraft backend labels the same essence "Apple ProRes 422 HQ".
+            // The GenFilm backend labels the same essence "Apple ProRes 422 HQ".
             assert_eq!(footage.codec, "ProRes", "must use the shared MXF route");
             assert_eq!(footage.pixel_aspect, f64::from(expected.0) / f64::from(expected.1));
 
@@ -4887,7 +4887,7 @@ mod tests {
             let input: Arc<[u8]> = Arc::from(bytes.as_slice());
             let footage = crate::probe::probe_bytes("indexed.avi", input.clone()).expect("public probe");
             assert_eq!(footage.codec, "ProRes");
-            assert_eq!(footage.duration, effectcraft_time::Tick::from_rational(2, 1_001, 30_000), "declared length {declared_length}");
+            assert_eq!(footage.duration, geneffect_time::Tick::from_rational(2, 1_001, 30_000), "declared length {declared_length}");
 
             let source = open_bytes("indexed.avi", input).expect("recognized AVI").expect("shared AVI");
             let last = source.video_frame(FrameRequest { time: frame_period, scale: 1.0 }).expect("seek to last picture");
@@ -5189,7 +5189,7 @@ mod tests {
         let movie = generated_h264_movie(2, 2, 0);
         let source = crate::stream::open_bytes("stats.mp4", movie.bytes).expect("shared route");
         assert!(matches!(source, crate::stream::MediaSource::Craft(_)), "the stats fixture must use the shared route");
-        let _ = source.video_frame(effectcraft_time::Tick::ZERO, 1.0).expect("frame");
+        let _ = source.video_frame(geneffect_time::Tick::ZERO, 1.0).expect("frame");
         let after = crate::gop_stats();
         assert!(after.decoded > before.decoded, "shared samples are counted");
         assert!(after.frames > before.frames, "shared output is counted");
@@ -5221,14 +5221,14 @@ mod tests {
     }
 
     #[test]
-    fn shared_video_read_observes_filmcraft_request_cancellation() {
+    fn shared_video_read_observes_genfilm_request_cancellation() {
         use std::sync::atomic::AtomicBool;
 
         let source = crate::stream::open_bytes("cancelled.ts", generated_two_frame_ts().into()).unwrap();
         assert!(matches!(source, crate::stream::MediaSource::Craft(_)));
         let cancel = Arc::new(AtomicBool::new(true));
-        let request = || source.video_frame(effectcraft_time::Tick::ZERO, 1.0);
-        let interrupted = filmcraft_media::cancel::with_cancel(&cancel, request);
+        let request = || source.video_frame(geneffect_time::Tick::ZERO, 1.0);
+        let interrupted = genfilm_media::cancel::with_cancel(&cancel, request);
         assert!(matches!(interrupted, Err(crate::MediaError::Cancelled)));
 
         let interrupted = craft_media_source::cancel::with_cancel(&cancel, request);
@@ -5250,8 +5250,8 @@ mod tests {
         let bytes: Arc<[u8]> = bytes.into();
         let opened = crate::stream::open_bytes("final-picture.ts", bytes.clone()).unwrap();
         assert!(matches!(opened, crate::stream::MediaSource::Craft(_)));
-        let film = filmcraft_codecs::open_bytes("final-picture.ts", bytes.clone()).unwrap();
-        let rate = effectcraft_time::FrameRate::FPS_25;
+        let film = genfilm_codecs::open_bytes("final-picture.ts", bytes.clone()).unwrap();
+        let rate = geneffect_time::FrameRate::FPS_25;
         assert_eq!(film.info().duration.0, rate.tick_of(2).0);
 
         let dir = tempfile::tempdir().unwrap();
@@ -5259,7 +5259,7 @@ mod tests {
         std::fs::write(&path, bytes.as_ref()).unwrap();
         let footage = crate::probe(&path).unwrap();
         let pool = crate::MediaPool::new();
-        let first = pool.frame_at(&footage, effectcraft_time::Tick::ZERO).unwrap();
+        let first = pool.frame_at(&footage, geneffect_time::Tick::ZERO).unwrap();
         let last = pool.frame_at(&footage, rate.tick_of(1)).unwrap();
         assert!(last.get(8, 8)[0] > first.get(8, 8)[0] + 0.25, "the earlier duration clamped the last request to the first picture");
         assert_eq!(footage.frame_rate, rate);
@@ -5352,7 +5352,7 @@ mod tests {
             let tail = source.audio(19, 2, 48_000).expect("read final sample and EOF");
             assert_eq!(tail.channels[0], [0.5, 0.0]);
         }
-        assert_eq!(durations, [effectcraft_time::Tick::from_units(20, 48_000); 3]);
+        assert_eq!(durations, [geneffect_time::Tick::from_units(20, 48_000); 3]);
     }
 
     #[test]
@@ -5670,7 +5670,7 @@ mod tests {
     #[test]
     fn avi_prores_unreadable_first_alpha_header_keeps_shared_playback() {
         use crate::stream::{DecodedFrame, MediaSource as Opened};
-        use effectcraft_project::AlphaMode;
+        use geneffect_project::AlphaMode;
 
         let bytes: Arc<[u8]> = generated_avi_prores(true, true).into();
         let demuxed = avi::open(bytes.as_ref()).expect("generated AVI");
@@ -5687,7 +5687,7 @@ mod tests {
         assert!(!shared.info().video.as_ref().unwrap().has_alpha);
         assert_eq!(crate::probe_bytes(path, bytes).unwrap().alpha, AlphaMode::Ignore);
 
-        let later = effectcraft_time::Tick(craft_time::TICKS_PER_SECOND / 24);
+        let later = geneffect_time::Tick(craft_time::TICKS_PER_SECOND / 24);
         let DecodedFrame::Craft(frame) = opened.video_frame(later, 1.0).expect("indexed second keyframe remains playable") else {
             panic!("expected a shared frame");
         };
@@ -5711,7 +5711,7 @@ mod tests {
         }
     }
 
-    fn avi_prores_test_picture(source: &crate::stream::MediaSource, time: effectcraft_time::Tick) -> Arc<VideoFrame> {
+    fn avi_prores_test_picture(source: &crate::stream::MediaSource, time: geneffect_time::Tick) -> Arc<VideoFrame> {
         let crate::stream::DecodedFrame::Craft(frame) = source.video_frame(time, 1.0).expect("read shared ProRes picture") else {
             panic!("expected the shared AVI reader");
         };
@@ -5729,8 +5729,8 @@ mod tests {
         const SLOT: i64 = craft_time::TICKS_PER_SECOND / 24;
         let mut bytes = generated_avi_prores_pictures(true, true, &[512, 768]);
         let indexed = crate::stream::open_bytes("indexed-prores.avi", Arc::from(bytes.clone())).expect("open indexed control");
-        let first = effectcraft_time::Tick(SLOT);
-        let second = effectcraft_time::Tick(2 * SLOT);
+        let first = geneffect_time::Tick(SLOT);
+        let second = geneffect_time::Tick(2 * SLOT);
         let expected_first = avi_prores_test_picture(&indexed, first);
         let expected_second = avi_prores_test_picture(&indexed, second);
         assert_ne!(avi_prores_test_pixels(&expected_first).0, avi_prores_test_pixels(&expected_second).0);
@@ -5745,7 +5745,7 @@ mod tests {
         let opened = crate::stream::open_bytes("scanned-prores.avi", Arc::from(bytes)).expect("open indexless AVI");
         let cold = avi_prores_test_picture(&opened, second);
         assert_eq!(avi_prores_test_pixels(&cold), avi_prores_test_pixels(&expected_second));
-        assert!(opened.video_frame(effectcraft_time::Tick(0), 1.0).is_err(), "the requested corrupt picture remains an error");
+        assert!(opened.video_frame(geneffect_time::Tick(0), 1.0).is_err(), "the requested corrupt picture remains an error");
 
         let after_error = avi_prores_test_picture(&opened, second);
         assert_eq!(avi_prores_test_pixels(&after_error), avi_prores_test_pixels(&expected_second));

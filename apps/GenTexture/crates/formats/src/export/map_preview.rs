@@ -1,7 +1,7 @@
 //! A small picture of one output map, sampled from the texture set as the export samples it
 
 use rayon::prelude::*;
-use texturecraft_texel::linear_to_srgb;
+use gentexture_texel::linear_to_srgb;
 
 use super::{At, Dest, ExportInput, ExportOptions, FileFormat, Sampler, SourceRef, layout, list_outputs, rec709_luminance};
 use crate::{FormatError, Result};
@@ -28,7 +28,7 @@ impl MapPreview {
 
     /// Sample the engine's triangle indices directly, using the UV rasterizer's uncovered sentinel.
     pub fn sample_triangles(input: &ExportInput<u32>, options: &ExportOptions, map: usize, side: u32) -> Result<Option<MapPreview>> {
-        Self::sample_coverage(input, options, map, side, texturecraft_geom::NO_TRI)
+        Self::sample_coverage(input, options, map, side, gentexture_geom::NO_TRI)
     }
 
     fn sample_coverage<Coverage: PartialEq + Sync>(

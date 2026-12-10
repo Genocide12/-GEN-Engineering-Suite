@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError, RwLock, Weak};
 
-use texturecraft_engine::composite_device::CompositeDevice;
+use gentexture_engine::composite_device::CompositeDevice;
 
 type Device = Option<Arc<dyn CompositeDevice>>;
 

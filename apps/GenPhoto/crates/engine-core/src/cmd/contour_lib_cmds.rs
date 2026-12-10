@@ -9,8 +9,8 @@
 
 use crate::presets::PresetsExt;
 use crate::presets::presets_changed;
-use photocraft_doc::Contour;
-use photocraft_doc::adjust::CurvePoint;
+use genphoto_doc::Contour;
+use genphoto_doc::adjust::CurvePoint;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -170,7 +170,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
             crate::file_cmds::write_file(path, &bytes)?;
             out["path"] = json!(path);
         }
-        None => out["data"] = json!(photocraft_paint::tile::b64_encode(&bytes)),
+        None => out["data"] = json!(genphoto_paint::tile::b64_encode(&bytes)),
     }
     Ok(out)
 }

@@ -3,8 +3,8 @@
 use super::*;
 
 /// A 600 × 400 white document with one empty frame of `shape` at 100,80 sized 200 × 120.
-fn app(shape: &str) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+fn app(shape: &str) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 600, "height": 400, "background": "white"})).unwrap();
     app.run("layer.new.frame", json!({"x": 100, "y": 80, "width": 200, "height": 120, "shape": shape})).unwrap();
     app.sync_views();
@@ -13,12 +13,12 @@ fn app(shape: &str) -> Box<PhotocraftApp> {
 
 /// The placeholder lines the canvas paints for `app` (in the faint text colour), with their points in document
 /// pixels.
-fn overlay(app: Box<PhotocraftApp>) -> Vec<egui::Shape> {
+fn overlay(app: Box<GenPhotoApp>) -> Vec<egui::Shape> {
     let ctx = app.ctx().clone();
     let mut h = egui_kittest::Harness::builder()
         .with_context(ctx)
         .with_size(egui::vec2(1000., 700.))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::canvas::testing::document_area(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::canvas::testing::document_area(app, ui), app);
     h.run_steps(4);
     let view = crate::canvas::document_display::active_view(h.state()).expect("the canvas is shown");
     let faint = Tokens::get(&h.ctx).text_faint;
@@ -102,7 +102,7 @@ fn the_placeholder_is_not_in_the_pixels() {
         let doc = &app.session.active().unwrap().doc;
         // On the X's lines and the box's edge.
         for (x, y) in [(200, 140), (150, 110), (100, 140), (250, 80)] {
-            let px = photocraft_compose::render(doc, photocraft_geom::Rect::new(x, y, x + 1, y + 1)).px[0];
+            let px = genphoto_compose::render(doc, genphoto_geom::Rect::new(x, y, x + 1, y + 1)).px[0];
             assert_eq!(px, [1.0, 1.0, 1.0, 1.0], "{shape} at ({x},{y})");
         }
     }

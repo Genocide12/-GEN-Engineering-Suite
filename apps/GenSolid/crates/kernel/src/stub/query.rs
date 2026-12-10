@@ -1,21 +1,21 @@
 //! The stub build's exact record queries, under the names the solidcore build re-exports from
-//! its adapter (`solidcraft_kernel::query`). The stub reads no curve or surface, so an answer
+//! its adapter (`gensolid_kernel::query`). The stub reads no curve or surface, so an answer
 //! that can refuse refuses ([`QueryRefused`] in the stub's words), one that is an `Option` is
 //! `None`, and one that can do neither (a list, a predicate) is counted through
 //! [`super::unanswered`]. What the record itself says (whether an edge is a line) is read as the
 //! solidcore build reads it.
 
-use solidcraft_kernel_api::record::Vec3;
-use solidcraft_kernel_api::record::brep::Brep;
+use gensolid_kernel_api::record::Vec3;
+use gensolid_kernel_api::record::brep::Brep;
 
-pub use solidcraft_kernel_api::query::{OutlineStretch, QueryRefused, SurfacePoint};
+pub use gensolid_kernel_api::query::{OutlineStretch, QueryRefused, SurfacePoint};
 
 use super::{NO_KERNEL, Never, unanswered};
 
 /// The record a stub query of a body reads ([`Query::of`]): the stub holds no body's record, so
 /// one with no faces, edges or vertices.
 static NO_RECORD: Brep = Brep {
-    version: solidcraft_kernel_api::record::brep::VERSION,
+    version: gensolid_kernel_api::record::brep::VERSION,
     tolerance: 1e-6,
     regions: Vec::new(),
     shells: Vec::new(),
@@ -71,7 +71,7 @@ impl<'a> Query<'a> {
     /// Whether edge `e` lies on a line, as its record says.
     #[must_use]
     pub fn edge_is_line(&self, e: usize) -> bool {
-        self.record.edges.get(e).is_some_and(|x| matches!(x.curve, solidcraft_kernel_api::record::brep::Curve::Line { .. }))
+        self.record.edges.get(e).is_some_and(|x| matches!(x.curve, gensolid_kernel_api::record::brep::Curve::Line { .. }))
     }
 
     /// Points along edge `e` within `sag`: none, in the stub build.

@@ -1,10 +1,10 @@
 //! The "Use IOR for specular reflection" shader setting persists with projects and templates
-//! and stays off for projects and templates without it (texturecraft #749).
+//! and stays off for projects and templates without it (gentexture #749).
 
 use std::io::{Cursor, Write};
 
 use serde_json::json;
-use texturecraft_engine::{Session, execute, geom::primitives};
+use gentexture_engine::{Session, execute, geom::primitives};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 const IOR: f32 = 1.8;
@@ -55,7 +55,7 @@ fn an_older_save_cannot_clear_ior_specular_changes() {
         save.run(None).unwrap().apply(&mut session);
 
         assert!(session.modified, "the archive predates the edit {params}");
-        let archived = texturecraft_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap();
+        let archived = gentexture_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap();
         assert_ne!(archived.doc.project.display, session.doc.project.display);
     }
 }

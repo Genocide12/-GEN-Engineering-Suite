@@ -1,7 +1,7 @@
 //! Presentation Mode must ask the host window for true full screen, and give it back on leaving.
 
-use designcraft_engine::Session;
-use designcraft_ui_egui::{DesignApp, Services};
+use gendesign_engine::Session;
+use gendesign_ui_egui::{DesignApp, Services};
 use serde_json::json;
 
 /// One logic tick; returns the commands sent to the root window.

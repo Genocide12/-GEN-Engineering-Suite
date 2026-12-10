@@ -8,9 +8,9 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
 use serde_json::json;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::geom::primitives;
+use gentexture_engine::{Session, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 /// App time each frame advances by, so a few frames pass any autosave interval
 const FRAME_SECONDS: f32 = 600.0;
@@ -33,11 +33,11 @@ fn copies(folder: &Path) -> Vec<PathBuf> {
 }
 
 /// Runs an app on `session` until the autosave folder holds `count` copies
-fn autosave(session: Session, folder: &Path, count: usize) -> Harness<'static, TextureCraftApp> {
+fn autosave(session: Session, folder: &Path, count: usize) -> Harness<'static, GenTextureApp> {
     let mut harness = Harness::builder()
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     let started = Instant::now();
     while copies(folder).len() < count {
         harness.step();
@@ -51,7 +51,7 @@ fn autosave(session: Session, folder: &Path, count: usize) -> Harness<'static, T
 fn two_projects_of_one_name_keep_two_autosave_copies() {
     let data = std::env::temp_dir().join(format!("tc-autosave-files-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
-    texturecraft_ui_egui::set_data_root(data.clone());
+    gentexture_ui_egui::set_data_root(data.clone());
     let folder = data.join("autosave");
 
     let first = autosave(unsaved_hero(1), &folder, 1);
@@ -60,7 +60,7 @@ fn two_projects_of_one_name_keep_two_autosave_copies() {
 
     // Each copy opens as the project that wrote it
     let mut layers: Vec<usize> =
-        copies(&folder).iter().map(|path| texturecraft_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap().doc.project.layers.len()).collect();
+        copies(&folder).iter().map(|path| gentexture_engine::file_cmds::open_path(path.to_str().unwrap()).unwrap().doc.project.layers.len()).collect();
     layers.sort_unstable();
     assert_eq!(layers[1], layers[0] + 1, "{layers:?}");
 

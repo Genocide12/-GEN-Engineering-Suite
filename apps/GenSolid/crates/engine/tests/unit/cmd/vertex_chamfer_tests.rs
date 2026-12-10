@@ -116,7 +116,7 @@ fn undo_takes_the_cut_away_and_a_saved_design_keeps_it() {
     assert!(rel(volume(&mut s), BLOCK) < 1e-12);
     run(&mut s, "edit.redo", json!({}));
     assert!(rel(volume(&mut s), cut) < 1e-9);
-    let dir = TempFolder::new("solidcraft-vertex-chamfer");
+    let dir = TempFolder::new("gensolid-vertex-chamfer");
     let path = dir.0.join("corners.sc");
     run(&mut s, "file.save_as", json!({"path": path}));
     let mut back = crate::session();

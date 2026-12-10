@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::core::{AoMixing, BakedMap};
-use texturecraft_engine::geom::{NO_TRI, UvGBuffer, primitives};
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::bake::Progress;
+use gentexture_engine::core::{AoMixing, BakedMap};
+use gentexture_engine::geom::{NO_TRI, UvGBuffer, primitives};
+use gentexture_engine::{Session, execute};
 
 fn session() -> Session {
     let mut session = Session::new_project("Bake detail", primitives::udim_plane(), "builtin:udim_plane", None, 256).unwrap();
@@ -85,8 +85,8 @@ fn rectangular_bakes_and_excluded_vertical_tiles_ignore_working_resolution() {
 
 #[test]
 fn imported_mesh_maps_display_and_export_the_entire_overridden_tile() {
-    use texturecraft_engine::compose::{DisplayKind, tile_bytes};
-    use texturecraft_engine::formats::export::{Dest, ExportOptions, ExportPreset, FileFormat, MapSpec, SourceRef};
+    use gentexture_engine::compose::{DisplayKind, tile_bytes};
+    use gentexture_engine::formats::export::{Dest, ExportOptions, ExportPreset, FileFormat, MapSpec, SourceRef};
 
     let mut session = session();
     execute(&mut session, "textureSet.tile.resolution", &json!({"tile": 1002, "resolution": 128})).unwrap();

@@ -1133,7 +1133,7 @@ fn past_corner_along(
 /// path of lines and arcs lying square to `up` ([`segments_square_to`], to [`DRAFT`]'s parallel
 /// tolerance). There the upright frame turns the section about `up` as the path turns, as
 /// [`SweepFrame::Follow`] does, so the section carried round each arc is the same and passes
-/// its centre the same way (tangency-labs/solidcraft#23824). `None` for any other path: off that
+/// its centre the same way (tangency-labs/gensolid#23824). `None` for any other path: off that
 /// plane the upright section no longer turns with the path, and the test does not apply.
 fn past_corner_upright(
     k: &Kernel,
@@ -1413,7 +1413,7 @@ pub fn sweep_placed(
             }
         }
         // kept upright about the normal of a flat path, the curve sweep turns the section as
-        // Follow does (tangency-labs/solidcraft#23824)
+        // Follow does (tangency-labs/gensolid#23824)
         if let SweepFrame::Upright(u) = frame {
             if let Some(e) = past_corner_upright(k, &made.pieces, pieces, v3(u))? {
                 return Ok(Err(e));
@@ -2538,7 +2538,7 @@ type Traced = Option<Vec<(FaceId, Vec<usize>)>>;
 /// `None` when the kernel did not trace the skin. Every section has the same number of curves,
 /// joined end to end (open or closed). One skin takes its parameters across the sections from
 /// every column at once, so neighbouring faces share their seam; columns skinned each on its own
-/// take parameters of their own, and their seams part (tangency-labs/solidcraft#14048). The skin
+/// take parameters of their own, and their seams part (tangency-labs/gensolid#14048). The skin
 /// joins each section's curves into one, each over its own parameter span, so a line is first a
 /// NURBS line and every B-spline is reparameterised onto [0, 1] (the same curve): the sections
 /// then join at the same knots. The sources are the kernel's trace of the skin
@@ -4305,7 +4305,7 @@ mod tests {
 
     /// #22655: a sweep's plain call tests its solid for closure only ([`finish_closed`],
     /// `Contract::Closed`), so it decides no volume sign. Since #21968 every extrusion and
-    /// revolution SolidCraft made, a cut's tools among them, was proved valid and facing out,
+    /// revolution GenSolid made, a cut's tools among them, was proved valid and facing out,
     /// one decided volume sign each, and nothing read the proof. Counted on the kernel, so the
     /// same on every machine. A caller that wants the proof asks for it: `check_solid` on the
     /// same body decides one.

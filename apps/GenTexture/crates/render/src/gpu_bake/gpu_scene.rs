@@ -2,12 +2,12 @@ use super::{BakeDevice, BatchBuffers, DispatchPass, Params, WORKGROUP, err};
 use crate::gpu_trace::scoped;
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicBool, Ordering};
-use texturecraft_bake::{
+use gentexture_bake::{
     BakeError,
     tracing::{Hemisphere, Query, Ray, RayKind, RayScene},
 };
-use texturecraft_core::{AmbientOcclusionAttenuation, BackfaceMode};
-use texturecraft_geom::{Hit, glam::Vec3};
+use gentexture_core::{AmbientOcclusionAttenuation, BackfaceMode};
+use gentexture_geom::{Hit, glam::Vec3};
 
 /// Rays per dispatch: short dispatches keep slow GPUs clear of driver watchdogs.
 const RAYS_PER_DISPATCH: usize = 1 << 24;

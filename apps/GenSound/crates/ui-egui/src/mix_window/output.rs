@@ -147,7 +147,7 @@ mod tests {
     /// The demo session in the Edit window with the I/O column shown and Kick tall enough for its
     /// Output row; returns the harness and Kick's id.
     fn edit_window_with_io() -> (Harness<'static, SoundApp>, TrackId) {
-        let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+        let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
         app.run("view.edit_io", json!({})).unwrap();
         app.run("track.height", json!({"tracks": ["Kick"], "height": "medium"})).unwrap();
         let kick = app.engine.session().track_by_name("Kick").unwrap().id;
@@ -162,7 +162,7 @@ mod tests {
         (h, kick)
     }
 
-    fn kick_mixer(h: &Harness<'_, SoundApp>, kick: TrackId) -> soundcraft_model::Mixer {
+    fn kick_mixer(h: &Harness<'_, SoundApp>, kick: TrackId) -> gensound_model::Mixer {
         h.state().engine.session().track(kick).unwrap().mixer.clone()
     }
 

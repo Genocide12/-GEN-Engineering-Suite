@@ -161,7 +161,7 @@
 //! What exists only to reproduce the database's files (the generated rows, the database's spellings and ids) is in
 //! modules named `oracle`, compiled for the tests only and outside the documented API.
 //!
-//! Not upstream: SolidCraft's screw threads, kernel primitives because they compute the dimensions of a thread,
+//! Not upstream: GenSolid's screw threads, kernel primitives because they compute the dimensions of a thread,
 //! lengths any client could use (docs/layers.md §1). No recursion. Inputs are hostile: every number is checked
 //! before it is used.
 

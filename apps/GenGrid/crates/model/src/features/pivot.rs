@@ -1,4 +1,4 @@
-use gridcraft_core::Value;
+use gengrid_core::Value;
 
 use super::{CellRef, RangeRef};
 use serde::{Deserialize, Serialize};

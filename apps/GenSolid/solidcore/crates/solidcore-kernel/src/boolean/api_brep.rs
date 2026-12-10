@@ -591,7 +591,7 @@ struct SplitEndJoins {
 /// A solid that touches itself along a line can be written with a copy of the line per face
 /// pair, and with a copy of each end vertex too: two vertices at one point, each the end of one
 /// copy. The record format gives each shell vertices of its own, so a solid whose two shells
-/// touch along a line comes back from any record round trip in that form (SolidCraft's body
+/// touch along a line comes back from any record round trip in that form (GenSolid's body
 /// between features; `split_touching` shares the ends only within one shell): a housing whose
 /// wall meets its floor plate along the wall's inner edge, in the report. The copies then share
 /// no vertex, so [`glue_copies_sharing_ends`], which buckets edges by their vertex pair, never
@@ -1144,7 +1144,7 @@ fn merge_boolean_with_driver(
         kernel: k,
         previous: held,
     };
-    // (not upstream, tangency-labs/solidcraft#26422) the trims the boolean rebuilds on loose
+    // (not upstream, tangency-labs/gensolid#26422) the trims the boolean rebuilds on loose
     // edges are fitted tightly where a loose fit would raise the edge again
     // (`Caches::refit_loose_trims`)
     scope.kernel.with_loose_trim_refit(|k| {

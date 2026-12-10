@@ -84,7 +84,7 @@ mod tests {
 
     #[test]
     fn lineage_attachments_of_0_52_and_later_keep_the_moves() {
-        for format in ["solidcraft/75", "solidcraft/76", "solidcraft/77"] {
+        for format in ["gensolid/75", "gensolid/76", "gensolid/77"] {
             let mut v = design(format);
             super::step(&mut v).unwrap();
             assert_eq!(marked(&v), [true, true, false], "{format}");
@@ -94,13 +94,13 @@ mod tests {
 
     #[test]
     fn attachments_saved_before_0_52_are_left_as_they_are() {
-        for format in ["solidcraft/74", "solidcraft/52"] {
+        for format in ["gensolid/74", "gensolid/52"] {
             let mut v = design(format);
             let before = v.clone();
             super::step(&mut v).unwrap();
             assert_eq!(v, before, "{format}");
         }
-        let mut v = design("solidcraft/74");
+        let mut v = design("gensolid/74");
         v.as_object_mut().unwrap().remove("format");
         let before = v.clone();
         super::step(&mut v).unwrap();

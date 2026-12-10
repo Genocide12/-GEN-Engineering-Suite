@@ -26,9 +26,9 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use figcraft_doc::{Glass, Node, NodeKind};
-use figcraft_geom::kurbo::Shape as _;
-use figcraft_geom::{Affine, Point};
+use genfig_doc::{Glass, Node, NodeKind};
+use genfig_geom::kurbo::Shape as _;
+use genfig_geom::{Affine, Point};
 use tiny_skia::Pixmap;
 
 use crate::backdrop::EffectFrame;
@@ -768,7 +768,7 @@ fn whole_shape(shape: &Outline, xf: Affine, m: u32, r: usize) -> Option<(Arc<Edg
 }
 
 /// A layer whose glass shape is a rectangle with circular corners: its size and corner radii
-/// (top-left, top-right, bottom-right, bottom-left), as [`figcraft_geom::rounded_rect`] draws them.
+/// (top-left, top-right, bottom-right, bottom-left), as [`genfig_geom::rounded_rect`] draws them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoundedRect {
     pub width: f64,
@@ -796,7 +796,7 @@ impl RoundedRect {
             return None;
         }
         // Fitted as `rounded_rect` fits them.
-        let radii = figcraft_geom::fit_radii(n.width, n.height, n.corners.radii);
+        let radii = genfig_geom::fit_radii(n.width, n.height, n.corners.radii);
         let most = n.width.min(n.height) / 2.0;
         // (A capsule's fitted radii may land a rounding error past the half side.)
         radii.iter().all(|r| *r <= most * (1.0 + 1e-9)).then(|| RoundedRect { width: n.width, height: n.height, radii: radii.map(|r| r.min(most)) })
@@ -1142,7 +1142,7 @@ mod tests {
     fn a_shape_too_big_to_keep_bends_along_its_normals() {
         // A small shape fits whole with a core's margin; one wider than the kept-shape limit
         // doesn't, at this zoom or with this margin, wherever it sits.
-        let shape = |w: f64, h: f64| -> Outline { (figcraft_geom::kurbo::Rect::new(0.0, 0.0, w, h).to_path(0.1), tiny_skia::FillRule::Winding) };
+        let shape = |w: f64, h: f64| -> Outline { (genfig_geom::kurbo::Rect::new(0.0, 0.0, w, h).to_path(0.1), tiny_skia::FillRule::Winding) };
         assert!(fits_whole(&shape(200.0, 120.0), Affine::translate((10.5, 3.0)), 64));
         assert!(!fits_whole(&shape(4000.0, 3000.0), Affine::translate((10.5, 3.0)), 64));
         assert!(!fits_whole(&shape(200.0, 120.0), Affine::scale(40.0), 64));

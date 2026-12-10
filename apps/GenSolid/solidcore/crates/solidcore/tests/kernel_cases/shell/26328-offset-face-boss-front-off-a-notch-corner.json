@@ -65,7 +65,7 @@
   "method": "300 + 300 + 50 = 650 less the slab the boss's wall y = 0 moves through, 5 x 2 x 0.2 = 2: V = 648",
   "source": "analytic",
   "sources": [
-   "tangency-labs/solidcraft#26328"
+   "tangency-labs/gensolid#26328"
   ],
   "volume_mm3": 648,
   "what": "Offset Face moves the boss's wall y = 0 in 0.2 where the boss's corner meets a notch's corner: a 20 x 20 x 2 plate on z 0..2 (x, y -10..10) with its x > 0, y < 0 quarter cut away, and a 5 x 5 x 2 boss under it (x -5..0, y 0..5, z -2..0): the boss's corner is the notch's at (0, 0, 0), where the plate's underside passes twice. The boss's corner moves to (0, 0.2, 0) and the notch's stays at (0, 0, 0)",
@@ -105,7 +105,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#26328"
+  "tangency-labs/gensolid#26328"
  ],
  "traced_ops": [
   "extrude",

@@ -7,9 +7,9 @@ use crate::{
     selection::SelInput,
 };
 use serde_json::{Map, Value, json};
-use solidcraft_engine::doc::{CapturedJoint, CapturedOccurrenceMove, Document, Mat, MoveSpace, expr::Kind as ValueKind, joints::JointKind};
-use solidcraft_panel_layout::form::Quantity;
-use solidcraft_ui_text::tr_by_id;
+use gensolid_engine::doc::{CapturedJoint, CapturedOccurrenceMove, Document, Mat, MoveSpace, expr::Kind as ValueKind, joints::JointKind};
+use gensolid_panel_layout::form::Quantity;
+use gensolid_ui_text::tr_by_id;
 use std::collections::BTreeMap;
 
 /// Editable draft for one [`CapturedOccurrenceMove`] inside a `CapturePosition` timeline feature.
@@ -334,8 +334,8 @@ pub fn commands(app: &SolveApp, c: &CapturePosition) -> Result<Vec<(String, Valu
 mod tests {
     use super::*;
     use crate::scenario::Harness;
-    use solidcraft_engine::doc::FeatureKind;
-    use solidcraft_engine::geom::MeshGeom as _;
+    use gensolid_engine::doc::FeatureKind;
+    use gensolid_engine::geom::MeshGeom as _;
 
     fn two_part_harness() -> (Harness, u64, u64) {
         let mut h = Harness::new();
@@ -593,7 +593,7 @@ mod tests {
         }
         let Kind::CapturePosition(c) = &h.app.dialog.as_ref().unwrap().kind else { panic!() };
         assert_eq!((c.moves[0].x.as_str(), c.moves[1].x.as_str()), ("11 mm", "22 mm"));
-        if let Some(path) = std::env::var_os("SOLIDCRAFT_CAPTURE_POSITION_CARDS_EVIDENCE") {
+        if let Some(path) = std::env::var_os("GENSOLID_CAPTURE_POSITION_CARDS_EVIDENCE") {
             crate::test_support::capture_tool_panel_with_card(&mut h.app, path, Some(&second_label));
             h.frames(2);
         }
@@ -669,7 +669,7 @@ mod tests {
     #[test]
     fn complete_body_edits_only_the_chosen_reference_in_a_mixed_capture() {
         use crate::dialogs::tool_body::{Picks, describe};
-        use solidcraft_panel_layout::form::Element;
+        use gensolid_panel_layout::form::Element;
 
         struct EditJoint {
             visits: usize,
@@ -680,7 +680,7 @@ mod tests {
                 assert!(picks.inputs().is_empty());
             }
             fn fields(&mut self, mut fields: Vec<Field<'_>>) {
-                solidcraft_panel_layout::form::validate(&fields).unwrap();
+                gensolid_panel_layout::form::validate(&fields).unwrap();
                 if let [field] = fields.as_slice() {
                     assert_eq!(field.id, "name");
                     self.name = true;
@@ -716,7 +716,7 @@ mod tests {
         let after = params(&dialog, &h.app);
         assert_eq!(after["moves"], before["moves"]);
         assert_eq!(after["joints"][0]["exprs"][0], "60 deg");
-        if let Some(path) = std::env::var_os("SOLIDCRAFT_REVIEW_CAPTURE_POSITION") {
+        if let Some(path) = std::env::var_os("GENSOLID_REVIEW_CAPTURE_POSITION") {
             h.app.home.open = false;
             h.app.dialog = Some(dialog);
             crate::test_support::capture_tool_panel(&mut h.app, path);
@@ -890,7 +890,7 @@ mod tests {
         h.app.preferences.language = "ja".into();
         h.app.edit_feature(cp_id);
         h.frames(3);
-        let ja_loc = solidcraft_ui_text::Locale::for_language("ja");
+        let ja_loc = gensolid_ui_text::Locale::for_language("ja");
         let origin_section_ja = format!("dialog:section:{}", ja_loc.text("ui.origin"));
         let joints_section_ja = format!("dialog:section:{}", ja_loc.text("ui.joints"));
         if crate::scenario::handle_at("dialog:Angle").is_none() {
@@ -949,7 +949,7 @@ mod tests {
         for lang in ["ja", "de", "zh"] {
             h.app.preferences.language = lang.into();
             h.frames(1);
-            let loc = solidcraft_ui_text::Locale::for_language(lang);
+            let loc = gensolid_ui_text::Locale::for_language(lang);
             let ang_choice = format!("AngJ ({})", loc.label("Angle"));
             let ball_choice = format!("BallJ ({})", loc.label("Ball"));
 

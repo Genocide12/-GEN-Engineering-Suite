@@ -13,7 +13,7 @@
 
 use craft_geom::Point;
 use serde_json::json;
-use vectorcraft_doc::{Document, LiveShape, NodeId, NodeKind, OrientedBox, Selection};
+use genvector_doc::{Document, LiveShape, NodeId, NodeKind, OrientedBox, Selection};
 
 use crate::select::shown_box;
 use crate::{Action, Overlay, PointerEvent, ToolContext};
@@ -219,7 +219,7 @@ mod tests {
     use crate::testutil::*;
     use crate::{Cursor, Mods, PointerKind, Tool, ToolKey};
     use craft_geom::Affine;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
 
     /// A document holding a live polygon of `sides` sides and radius 100 placed by `xf`, and a
     /// selection of it.
@@ -476,7 +476,7 @@ mod tests {
         let p = paint();
         let c = ToolContext { isolation: Some(group), ..cx(&d, &s, &p) };
         let (w, _) = SideWidget::for_tool(&c).unwrap();
-        assert!(vectorcraft_doc::hit::hit_test(&d, w.at, c.hit_options()).is_none());
+        assert!(genvector_doc::hit::hit_test(&d, w.at, c.hit_options()).is_none());
         let mut t = SelectionTool::default();
         assert!(t.pointer(&c, &ev(PointerKind::DoubleClick, w.at)).is_empty());
         // Away from the widget and the art, the double-click leaves isolation.

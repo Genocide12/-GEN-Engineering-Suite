@@ -1,8 +1,8 @@
 //! Client for the running app's control channel: one JSON request per line, replies matched by
 //! `id`. Keeps one connection, reconnects once on failure.
 //!
-//! Two ways in: `texturecraft --control <port>` takes the token in an `auth` request
-//! ([`BridgeClient::new`]); the server the app runs for agents (the ArtCraft Launcher's switch,
+//! Two ways in: `gentexture --control <port>` takes the token in an `auth` request
+//! ([`BridgeClient::new`]); the server the app runs for agents (the GenArt Launcher's switch,
 //! `craft_automation::agents::AgentLink`) takes the challenge handshake ([`BridgeClient::signed_in`]):
 //! the app first proves it holds the token, and the token itself never crosses the wire.
 
@@ -22,7 +22,7 @@ type Conn = (BufReader<OwnedReadHalf>, OwnedWriteHalf);
 
 /// How a connection proves it may drive the app.
 enum Auth {
-    /// `{"method":"auth","params":{"token"}}` first (`texturecraft --control`).
+    /// `{"method":"auth","params":{"token"}}` first (`gentexture --control`).
     Token,
     /// The challenge handshake (the agent server of the open window).
     Handshake,
@@ -78,10 +78,10 @@ impl BridgeClient {
     fn cannot_connect(&self, e: &std::io::Error) -> String {
         match self.auth {
             Auth::Handshake => format!(
-                "cannot connect to TextureCraft on 127.0.0.1:{} ({e}): it may have quit or stopped taking agents; open TextureCraft again and check that ArtCraft Launcher › Settings › AI agents lets agents use it",
+                "cannot connect to GenTexture on 127.0.0.1:{} ({e}): it may have quit or stopped taking agents; open GenTexture again and check that GenArt Launcher › Settings › AI agents lets agents use it",
                 self.port
             ),
-            Auth::Token => format!("cannot connect to 127.0.0.1:{} ({e}); start the app with `texturecraft --control {}`", self.port, self.port),
+            Auth::Token => format!("cannot connect to 127.0.0.1:{} ({e}); start the app with `gentexture --control {}`", self.port, self.port),
         }
     }
 
@@ -91,7 +91,7 @@ impl BridgeClient {
     /// quit learns nothing.
     async fn handshake(&self, conn: &mut Conn) -> Result<(), AutomationError> {
         use craft_automation::security::{AUTH_METHOD, CHALLENGE_METHOD, ProofRole, generate_nonce, handshake_proof, proof_matches};
-        let refused = |why: &str| AutomationError::Bridge(format!("TextureCraft on 127.0.0.1:{} refused the agent connection: {why}", self.port));
+        let refused = |why: &str| AutomationError::Bridge(format!("GenTexture on 127.0.0.1:{} refused the agent connection: {why}", self.port));
         let client_nonce = generate_nonce().map_err(|e| AutomationError::Bridge(e.to_string()))?;
         let challenge = self.auth_frame(conn, CHALLENGE_METHOD, json!({"clientNonce": client_nonce})).await?;
         if challenge.get("ok") != Some(&Value::Bool(true)) {
@@ -102,7 +102,7 @@ impl BridgeClient {
         let (server_nonce, server_proof) = (field("serverNonce"), field("serverProof"));
         if !proof_matches(&self.token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
             return Err(AutomationError::Bridge(format!(
-                "the program on 127.0.0.1:{} did not prove it is the TextureCraft that published the agent connection; start TextureCraft again",
+                "the program on 127.0.0.1:{} did not prove it is the GenTexture that published the agent connection; start GenTexture again",
                 self.port
             )));
         }
@@ -132,7 +132,7 @@ impl BridgeClient {
         }
 
         serde_json::from_slice(&buf)
-            .map_err(|_| AutomationError::Bridge(format!("the program on 127.0.0.1:{} is not a TextureCraft agent connection", self.port)))
+            .map_err(|_| AutomationError::Bridge(format!("the program on 127.0.0.1:{} is not a GenTexture agent connection", self.port)))
     }
 
     /// Call a control method; returns its `result` or the app's error.
@@ -142,7 +142,7 @@ impl BridgeClient {
             let len = serde_json::to_string(&params).map_or(0, |p| p.len());
             if len > craft_automation::security::MAX_REQUEST_BYTES - 1024 {
                 return Err(AutomationError::BadRequest(format!(
-                    "`{method}` is {len} bytes, over the {} bytes TextureCraft's window takes in one request; send less at once",
+                    "`{method}` is {len} bytes, over the {} bytes GenTexture's window takes in one request; send less at once",
                     craft_automation::security::MAX_REQUEST_BYTES
                 )));
             }

@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::run;
 use crate::Session;

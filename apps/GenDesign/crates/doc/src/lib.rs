@@ -1,4 +1,4 @@
-//! The DesignCraft document model (pure data + serde).
+//! The GenDesign document model (pure data + serde).
 //!
 //! A [`Document`] holds spreads of pages, parent ("master") spreads, layers, stories, styles,
 //! swatches, sections and embedded assets. Spreads, items and stories are `Arc`-shared so an
@@ -55,8 +55,8 @@ pub use datamerge::{
     DataField, DataFieldKind, DataMerge, DataSource, Delimiter, DelimiterOrigin, Fingerprint, MergeOptions, Placeholder, PlaceholderAnchor,
     PlaceholderRole, SourceStatus,
 };
-pub use designcraft_color as color;
-pub use designcraft_geom as geom;
+pub use gendesign_color as color;
+pub use gendesign_geom as geom;
 pub use edit::{Gap, ItemLoc, ItemPath, SpreadRef, hit_descendant, item_hit as edit_hit};
 pub use endnotes::{ENDNOTE_REF, EditorialNote, EndnoteOptions, NOTE_MARK};
 pub use file_info::FileInfo;
@@ -77,8 +77,8 @@ pub use styles::*;
 pub use table::*;
 pub use xref::{ANCHOR_MARK, CrossRef, TextAnchor, XREF_MARK, XrefFormat};
 
-use designcraft_color::Swatch;
-use designcraft_geom::Unit;
+use gendesign_color::Swatch;
+use gendesign_geom::Unit;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -310,7 +310,7 @@ impl Document {
 }
 
 /// Ink Manager settings for output, by swatch name. Output applies them through a
-/// `craft_prepress::InkSet` built from the document (`designcraft_pdf::inks`).
+/// `craft_prepress::InkSet` built from the document (`gendesign_pdf::inks`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct InkManager {
@@ -571,7 +571,7 @@ fn is_default_arrowhead(a: &Arrowhead) -> bool {
 }
 
 fn is_default_gap_swatch(s: &str) -> bool {
-    s == designcraft_color::swatch::NONE
+    s == gendesign_color::swatch::NONE
 }
 
 fn is_one_f32(v: &f32) -> bool {
@@ -782,7 +782,7 @@ pub struct Asset {
     /// Where the `pdf_crop` box sits on the page as rendered (its visible crop box, rotated as it
     /// displays): left, top, right, bottom as fractions of the page's width and height. Graphic
     /// space (0,0)-(w,h) spans this box. `None`: the whole page, or a Bounding Box crop not
-    /// measured yet (`designcraft_render::shown_box` measures it when the graphic is drawn).
+    /// measured yet (`gendesign_render::shown_box` measures it when the graphic is drawn).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pdf_box: Option<[f64; 4]>,
     /// A Bounding Box crop's box as recorded when the PDF was placed: x0, y0, x1, y1 in the page's
@@ -791,7 +791,7 @@ pub struct Asset {
     /// relinking a file records the box measured on it, and updating a changed file keeps the box
     /// while the new drawing fits in it. The placement's size and position were set against it, so
     /// drawing takes it for the crop when it lies on the page and holds all the page draws
-    /// (`designcraft_render::shown_box`); a file that changed since is measured.
+    /// (`gendesign_render::shown_box`); a file that changed since is measured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pdf_recorded_box: Option<[f64; 4]>,
 }
@@ -939,9 +939,9 @@ pub struct AlphaOutline {
     pub width: u32,
     pub height: u32,
     /// The outer boundaries of the visible areas.
-    pub outer: designcraft_geom::PathData,
+    pub outer: gendesign_geom::PathData,
     /// The boundaries of transparent holes those areas enclose (wound the other way).
-    pub holes: designcraft_geom::PathData,
+    pub holes: gendesign_geom::PathData,
     /// The image data it was traced from: a relink or link update replaces the asset's data
     /// under the same id, and the outline is traced again.
     pub source: SourceKey,
@@ -1394,8 +1394,8 @@ impl Document {
         if global { self.settings.global_light } else { angle }
     }
 
-    pub fn resolve_color(&self, swatch: &str, tint: f32) -> Option<designcraft_color::Color> {
-        designcraft_color::swatch::resolve(&self.swatches, swatch, tint)
+    pub fn resolve_color(&self, swatch: &str, tint: f32) -> Option<gendesign_color::Color> {
+        gendesign_color::swatch::resolve(&self.swatches, swatch, tint)
     }
 
     /// Give items that reuse an earlier item's id (spreads, then parents, then items anchored in

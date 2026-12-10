@@ -24,9 +24,9 @@ pub(crate) mod usd;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
-use texturecraft_geom::glam::{Mat4, Vec2, Vec3, Vec4};
-use texturecraft_geom::unwrap::{all_triangles_degenerate, auto_unwrap};
-use texturecraft_geom::{BaseColor, Mesh, SubMesh, UvGBuffer};
+use gentexture_geom::glam::{Mat4, Vec2, Vec3, Vec4};
+use gentexture_geom::unwrap::{all_triangles_degenerate, auto_unwrap};
+use gentexture_geom::{BaseColor, Mesh, SubMesh, UvGBuffer};
 
 use crate::{FormatError, Result};
 
@@ -51,7 +51,7 @@ pub struct ImportedMesh {
     pub mesh: Mesh,
     pub report: MeshReport,
     /// Cameras of the file (glTF, FBX, COLLADA, USD), as orbit cameras around the mesh.
-    pub cameras: Vec<texturecraft_core::Camera>,
+    pub cameras: Vec<gentexture_core::Camera>,
 }
 
 /// Most entries of a zip package (usdz, an FBX with its textures).
@@ -622,7 +622,7 @@ fn apply_corner_uvs(mesh: &mut Mesh, layout: &[Vec2]) -> Result<()> {
 /// File cameras as orbit cameras: the target is where the view axis passes the mesh center
 /// (at least a tenth of the mesh size ahead). shortcut: camera roll is dropped (orbit cameras
 /// keep +Y up); keep a free camera transform if imported rolls matter.
-fn orbit_cameras(raw: &[RawCamera], mesh: &Mesh) -> Vec<texturecraft_core::Camera> {
+fn orbit_cameras(raw: &[RawCamera], mesh: &Mesh) -> Vec<gentexture_core::Camera> {
     let (lo, hi) = mesh.bounds();
     let (center, radius) = ((lo + hi) * 0.5, ((hi - lo).length() * 0.5).max(1e-3));
     raw.iter()
@@ -636,7 +636,7 @@ fn orbit_cameras(raw: &[RawCamera], mesh: &Mesh) -> Vec<texturecraft_core::Camer
                 None => c.fov,
             };
             let fov = if fov.is_finite() { fov.clamp(5.0, 150.0) } else { 40.0 };
-            Some(texturecraft_core::Camera {
+            Some(gentexture_core::Camera {
                 name: c.name.clone(),
                 target: target.to_array(),
                 yaw: (-f.x).atan2(-f.z),

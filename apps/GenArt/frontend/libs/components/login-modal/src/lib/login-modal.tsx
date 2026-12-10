@@ -6,7 +6,7 @@ import { DiscordIcon } from "@storyteller/icons";
 import type { UserInfo } from "@storyteller/api";
 import { DesktopLoginBridge } from "./DesktopLoginBridge";
 import { LoginSuccess } from "./LoginSuccess";
-import { ArtCraftSignUp } from "./artcraft-signup";
+import { GenArtSignUp } from "./genart-signup";
 import { getNativeLoginSession, passwordLogin, passwordSignup, isDesktopLoginError } from "./NativeLoginBridge";
 import { useLoginModalStore } from "./useLoginModalStore";
 
@@ -24,7 +24,7 @@ const FRAME_CORNERS = [
 interface LoginModalProps {
   onClose?: () => void;
   onOpenChange?: (isOpen: boolean) => void;
-  onArtCraftAuthSuccess?: (userInfo: any) => void;
+  onGenArtAuthSuccess?: (userInfo: any) => void;
   isSignUp?: boolean;
   /** Optional direct media URL for the right-pane showcase video. */
   videoUrl?: string;
@@ -37,13 +37,13 @@ interface LoginModalProps {
 export function LoginModal({
   onClose,
   onOpenChange,
-  onArtCraftAuthSuccess,
+  onGenArtAuthSuccess,
   isSignUp: initialIsSignUp = true,
   videoUrl = DEFAULT_SHOWCASE_VIDEO,
 }: LoginModalProps) {
   const { isOpen, recheckTrigger, closeModal } = useLoginModalStore();
   const [isLoading, setIsLoading] = useState(false);
-  const [_isLoggedInArtCraft, setIsLoggedInArtCraft] = useState(false);
+  const [_isLoggedInGenArt, setIsLoggedInGenArt] = useState(false);
   const [isSignUp, setIsSignUp] = useState(initialIsSignUp);
   const [errorMessage, setErrorMessage] = useState("");
   const [showDiscord, setShowDiscord] = useState(false);
@@ -52,8 +52,8 @@ export function LoginModal({
   const [loggedInUsername, setLoggedInUsername] = useState<string | null>(null);
 
   const authGeneration = useRef(0);
-  const authSuccess = useRef(onArtCraftAuthSuccess);
-  authSuccess.current = onArtCraftAuthSuccess;
+  const authSuccess = useRef(onGenArtAuthSuccess);
+  authSuccess.current = onGenArtAuthSuccess;
   const afterClose = useRef(onClose);
   afterClose.current = onClose;
 
@@ -64,7 +64,7 @@ export function LoginModal({
     getNativeLoginSession().then((user) => {
       if (!active || generation !== authGeneration.current) return;
       if (user) {
-        setIsLoggedInArtCraft(true);
+        setIsLoggedInGenArt(true);
         authSuccess.current?.(user);
         closeModal();
       } else {
@@ -74,7 +74,7 @@ export function LoginModal({
         setShowDiscord(false);
         setShowSuccess(false);
         setLoggedInUsername(null);
-        setIsLoggedInArtCraft(false);
+        setIsLoggedInGenArt(false);
         useLoginModalStore.getState().openModal();
       }
     }).catch((error) => {
@@ -112,7 +112,7 @@ export function LoginModal({
   const handleLoginSuccess = (user: UserInfo) => {
     authGeneration.current += 1;
     setIsLoading(false);
-    setIsLoggedInArtCraft(true);
+    setIsLoggedInGenArt(true);
     setIsChallengeActive(false);
     setLoggedInUsername(user.username);
     authSuccess.current?.(user);
@@ -133,7 +133,7 @@ export function LoginModal({
         : await passwordLogin(username || email, password);
       if (generation !== authGeneration.current) return;
       if (isSignUp) {
-        setIsLoggedInArtCraft(true);
+        setIsLoggedInGenArt(true);
         authSuccess.current?.(user);
         setShowDiscord(true);
       } else {
@@ -248,8 +248,8 @@ export function LoginModal({
                         <div className="w-full">
                           <div className="mb-8 text-left">
                             <img
-                              src="/resources/logo/artcraft-icon.png"
-                              alt="ArtCraft"
+                              src="/resources/logo/genart-icon.png"
+                              alt="GenArt"
                               className="pointer-events-none mb-8 h-8 w-auto select-none"
                               draggable={false}
                             />
@@ -265,7 +265,7 @@ export function LoginModal({
                             </h1>
                             <p className="text-sm leading-relaxed text-white/60">
                               {isSignUp
-                                ? "Sign up to start creating with ArtCraft"
+                                ? "Sign up to start creating with GenArt"
                                 : "Log in to your creative workspace."}
                             </p>
                           </div>
@@ -278,7 +278,7 @@ export function LoginModal({
                               </span>
                             </div>
                           )}
-                          {!isChallengeActive && <ArtCraftSignUp
+                          {!isChallengeActive && <GenArtSignUp
                             onSubmit={handleAuthSubmit}
                             isSignUp={isSignUp}
                             onToggleMode={() => setIsSignUp((prev) => !prev)}
@@ -289,7 +289,7 @@ export function LoginModal({
                       </div>
 
                       <div className="px-6 pb-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-white/25 sm:px-10">
-                        &copy; {new Date().getFullYear()} ArtCraft. All rights
+                        &copy; {new Date().getFullYear()} GenArt. All rights
                         reserved.
                       </div>
                     </div>

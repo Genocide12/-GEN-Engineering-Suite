@@ -6,7 +6,7 @@
 //! double-click on a line chooses all outer or all inner lines; a triple-click chooses all lines,
 //! or none when all were chosen.
 
-use designcraft_doc::StrokeType;
+use gendesign_doc::StrokeType;
 use egui::{Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -213,7 +213,7 @@ fn type_select(app: &DesignApp, ui: &mut Ui, id: &str, v: &Value, custom: &[Stri
         } else {
             let text = st.selection.text?;
             let cell = text.cell?;
-            (text.story, cell.table, designcraft_doc::CellRange::cell(cell.row, cell.col))
+            (text.story, cell.table, gendesign_doc::CellRange::cell(cell.row, cell.col))
         };
         let grid = st.doc.story(story)?.tables.get(&table)?;
         (range.r0 <= range.r1 && range.c0 <= range.c1 && range.r1 < grid.rows.len() && range.c1 < grid.columns.len())
@@ -638,7 +638,7 @@ mod tests {
 
     #[test]
     fn stroke_panel_proxy_limits_a_weight_change_to_the_chosen_cell_edges() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [72, 72, 400, 400], "content": "text", "caret": true})).unwrap();
         let tid = app.run("table.insert", json!({"rows": 2, "cols": 2})).unwrap()["table"].as_u64().unwrap();
@@ -692,7 +692,7 @@ mod tests {
 #[cfg(test)]
 mod type_style_sdk_tests {
     use super::*;
-    use designcraft_engine::{DocState, HistoryEntry};
+    use gendesign_engine::{DocState, HistoryEntry};
     use egui::{Event, Key, Modifiers, PointerButton};
     use egui_kittest::{
         Harness,
@@ -724,7 +724,7 @@ mod type_style_sdk_tests {
         app.run("table.select", json!({"story": story, "table": table, "rows": rows, "cols": cols})).unwrap();
     }
     fn fixture() -> (DesignApp, Made) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(gendesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let mut ids = Vec::new();
         for y in [72, 420] {
@@ -1084,7 +1084,7 @@ mod type_style_sdk_tests {
         assert_eq!(&app.session.journal[..before.journal.len()], before.journal.as_slice());
         assert_eq!(&app.session.journal[before.journal.len()..], &[("table.setCell".to_owned(), payload.clone())]);
         let active = before.active.unwrap();
-        let mut oracle = designcraft_engine::Session::new();
+        let mut oracle = gendesign_engine::Session::new();
         oracle.add_document(before.docs[active].clone());
         oracle.execute("table.setCell", &payload).unwrap();
         let mut expected = oracle.active().unwrap().clone();
@@ -1232,7 +1232,7 @@ mod type_style_sdk_tests {
                 // A genuine imported unresolved style is document data, not a forged SDK flag.
                 let st = app.session.active_mut().unwrap();
                 let doc = Arc::make_mut(&mut st.doc);
-                let story = doc.story_mut(designcraft_doc::StoryId(made.story)).unwrap();
+                let story = doc.story_mut(gendesign_doc::StoryId(made.story)).unwrap();
                 let table = Arc::make_mut(story.tables.get_mut(&made.table).unwrap());
                 for cell in &mut table.cells {
                     for stroke in &mut cell.strokes {

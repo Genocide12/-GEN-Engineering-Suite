@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use texturecraft_compose::ImageRes;
-use texturecraft_geom::glam::{Mat3, Vec3};
-use texturecraft_texel::noise;
+use gentexture_compose::ImageRes;
+use gentexture_geom::glam::{Mat3, Vec3};
+use gentexture_texel::noise;
 
 pub use crate::stamp_blending::StampBlending;
 
@@ -191,7 +191,7 @@ fn full_turn() -> f32 {
 }
 
 // A full turn is the angle span every crate measures turns against
-pub use texturecraft_core::FULL_TURN_DEGREES;
+pub use gentexture_core::FULL_TURN_DEGREES;
 
 /// Most radial copies a brush paints
 pub const MAX_RADIAL_COPIES: u8 = 32;

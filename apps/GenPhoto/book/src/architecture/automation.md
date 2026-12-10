@@ -1,11 +1,11 @@
 # Automation architecture
 
-PhotoCraft exposes the same engine through several transports:
+GenPhoto exposes the same engine through several transports:
 
 ```text
-photocraft-cli commands/run/batch
+genphoto-cli commands/run/batch
              |
-MCP stdio ---+--> photocraft-automation::Headless --> engine Session
+MCP stdio ---+--> genphoto-automation::Headless --> engine Session
 
 MCP bridge --> BridgeClient --> 127.0.0.1 control server --> UI ControlRequest
 

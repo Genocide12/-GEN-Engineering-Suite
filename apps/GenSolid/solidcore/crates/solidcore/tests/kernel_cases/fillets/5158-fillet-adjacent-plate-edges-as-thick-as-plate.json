@@ -113,7 +113,7 @@
     "method": "each round (r = t = 2) removes the corner region (1-pi/4) r^2 along its edge (30 and 31) and uses up the side face; at the corner the two mitred rounds overlap by Int_0^r L(b)^2 db, L(b) = r - sqrt(r^2-(b-r)^2); the round at x = -15 reaches the hole at (-10.8, 8.2), which already took out Int over the hole's part at x < -13 of 2 - sqrt(4 - (x+13)^2) (python quadrature). V = 1860 - 2 pi 3.175^2 2 - removed. Graded to 1e-5",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#5158"
+      "tangency-labs/gensolid#5158"
     ],
     "tolerance": {
       "rel": 0.00001
@@ -153,7 +153,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#5158"
+    "tangency-labs/gensolid#5158"
   ],
   "traced_ops": [
     "extrude",
@@ -172,7 +172,7 @@
     "blend_dropping"
   ],
   "ungraded": [
-    "continuity: SolidCraft computes it"
+    "continuity: GenSolid computes it"
   ],
   "what": "two adjacent top edges of a 2 mm plate (30x31, two O6.35 holes) filleted r2, the plate's own thickness; one hole comes within 1 mm of an edge: refused ('a fillet larger than the faces next to it; the largest radius that fits is 0.963 mm')",
   "why_not": []

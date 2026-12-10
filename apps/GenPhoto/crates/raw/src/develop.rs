@@ -695,7 +695,7 @@ fn develop(s: &Sensor, opts: &DevelopOptions, allow_fused: bool) -> Result<Devel
     })
 }
 
-/// The normalized sensor level from which a sample counts as clipped (as LightCraft's develop).
+/// The normalized sensor level from which a sample counts as clipped (as GenLight's develop).
 const SENSOR_CLIP: f32 = 0.99;
 
 /// Whether any sample of the crop reaches [`SENSOR_CLIP`]; `sensor_row` fills one row of
@@ -732,7 +732,7 @@ fn rebuild_fits(w: usize, h: usize, method: craft_develop::sensor::Method, orien
 }
 
 /// The balanced RGB frame (interleaved) of a CFA mosaic with clipped samples, developed as
-/// LightCraft does: demosaiced white-balanced and unclipped, then the channels that depend on
+/// GenLight does: demosaiced white-balanced and unclipped, then the channels that depend on
 /// clipped samples rebuilt from nearby reliable colour with the shared clip mask. Fully clipped
 /// areas come out neutral, partly clipped ones keep the colour around them.
 fn develop_rebuilt(

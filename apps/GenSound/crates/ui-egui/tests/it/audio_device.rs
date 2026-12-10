@@ -2,11 +2,11 @@
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_ui_egui::{Services, SoundApp};
+use gensound_ui_egui::{Services, SoundApp};
 
 #[test]
 fn the_audio_device_choice_is_kept_only_when_it_is_applied() {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     let before = app.ui.audio.clone();
 
     let r = app.run("ui.audio_device", json!({})).unwrap();
@@ -29,13 +29,13 @@ fn the_audio_device_choice_is_kept_only_when_it_is_applied() {
 }
 
 fn new_app() -> SoundApp {
-    SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default())
+    SoundApp::new(gensound_engine::Engine::default(), None, Services::default())
 }
 
 #[test]
 fn the_reply_says_when_the_device_does_not_run_at_the_chosen_buffer() {
     // Nothing open: there is no device buffer to explain, so the note is null, never a guess (#1757).
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     for command in ["ui.audio_device", "setup.playback_engine"] {
         let r = app.run(command, json!({})).unwrap();
         assert!(r.get("buffer_note").is_some_and(serde_json::Value::is_null), "{command}: {r}");
@@ -112,18 +112,18 @@ fn playback_engine_applies_the_same_device_choice_as_the_audio_command() {
     assert!(!app.engine.session().edit.delay_compensation, "clearing the device leaves delay compensation");
 
     let cfg = app.ui.audio.clone();
-    soundcraft_ui_egui::menus::invoke_menu(&mut app, "setup.playback_engine", "Setup > Playback Engine...");
+    gensound_ui_egui::menus::invoke_menu(&mut app, "setup.playback_engine", "Setup > Playback Engine...");
     assert!(app.ui.show_playback_engine, "the menu still opens the Playback Engine window");
     assert_eq!(app.ui.audio, cfg, "opening the window does not change the device");
 }
 
 /// The Playback Engine window, rendered, with the app's audio choice set to `buffer` samples.
 fn playback_engine_harness(buffer: u32) -> Harness<'static, SoundApp> {
-    let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::Engine::default(), None, Services::default());
     app.ui.audio.buffer_size = Some(buffer);
     app.ui.show_playback_engine = true;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
@@ -167,7 +167,7 @@ fn the_playback_engine_shows_the_current_choice_after_a_command_changes_it() {
 /// Buffer size selector (the window keeps its edits with the choice they started from).
 fn edit_buffer(h: &mut Harness<'_, SoundApp>, buffer: u32) {
     let from = h.state().ui.audio.clone();
-    let draft = soundcraft_playback::AudioConfig { buffer_size: Some(buffer), ..from.clone() };
+    let draft = gensound_playback::AudioConfig { buffer_size: Some(buffer), ..from.clone() };
     h.ctx.data_mut(|d| d.insert_temp(egui::Id::unique("audio_draft"), (from, draft)));
     h.run_steps(2);
 }
@@ -227,15 +227,15 @@ fn a_device_default_buffer_is_reported_at_the_size_the_device_runs_at() {
 
     let r = app.run("setup.playback_engine", json!({})).unwrap();
     assert_eq!((&r["buffer_size"], &r["buffer_default"]), (&json!(512), &json!(true)), "{r}");
-    let (req, reply) = soundcraft_ui_egui::ControlRequest::new("audio.health", json!({}));
+    let (req, reply) = gensound_ui_egui::ControlRequest::new("audio.health", json!({}));
     tx.send(req).unwrap();
-    soundcraft_ui_egui::control::drain(&mut app, &egui::Context::default());
+    gensound_ui_egui::control::drain(&mut app, &egui::Context::default());
     let health = reply.try_recv().unwrap();
     assert_eq!((&health["result"]["buffer_frames"], &health["result"]["buffer_default"]), (&json!(512), &json!(true)), "{health}");
 
     app.ui.show_playback_engine = true;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);

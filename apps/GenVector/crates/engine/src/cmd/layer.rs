@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use craft_geom::{Affine, Rect};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Artboard, ArtboardSide, Document, LAYER_COLORS, LayerColor, Node, NodeId, NodeKind, Scaling};
+use genvector_doc::{Artboard, ArtboardSide, Document, LAYER_COLORS, LayerColor, Node, NodeId, NodeKind, Scaling};
 
 use super::buildcmds::LivePaintMove;
 use super::{
@@ -333,7 +333,7 @@ pub(super) fn layer_color_param(v: &Value) -> std::result::Result<LayerColor, St
             if digits.strip_prefix('#').unwrap_or(digits).len() == 8 {
                 return Err(refused());
             }
-            let c = vectorcraft_color::Color::from_hex(s).ok_or_else(refused)?;
+            let c = genvector_color::Color::from_hex(s).ok_or_else(refused)?;
             let [r, g, b, _] = c.to_rgba8(1.0);
             Ok(LayerColor::Custom([r, g, b]))
         }
@@ -343,7 +343,7 @@ pub(super) fn layer_color_param(v: &Value) -> std::result::Result<LayerColor, St
 
 /// Layer Options in `p` applied to layer or row `n` (validated first by [`check_options`]).
 /// `xml_id`: Preferences › Units › Identify Objects By › XML ID — `name` is an XML id and is
-/// stored as the object name ([`vectorcraft_doc::xml_id`]).
+/// stored as the object name ([`genvector_doc::xml_id`]).
 fn apply_options(n: &mut Node, p: &Value, xml_id: bool) {
     if let Some(v) = str_param(p, "name") {
         if v.trim().is_empty() {
@@ -352,7 +352,7 @@ fn apply_options(n: &mut Node, p: &Value, xml_id: bool) {
                 n.name = None;
             }
         } else {
-            let name = if xml_id { vectorcraft_doc::xml_id::to_object_name(v) } else { v.to_string() };
+            let name = if xml_id { genvector_doc::xml_id::to_object_name(v) } else { v.to_string() };
             n.name = Some(name.chars().take(512).collect());
         }
     }
@@ -432,7 +432,7 @@ fn check_options(cmd: &str, p: &Value, xml_id: bool) -> Result<()> {
     }
     if xml_id
         && let Some(name) = str_param(p, "name").filter(|n| !n.trim().is_empty())
-        && !vectorcraft_doc::xml_id::is_valid(name)
+        && !genvector_doc::xml_id::is_valid(name)
     {
         return Err(bad(cmd, "Identify Objects By is XML ID: the name must be a valid XML ID (start with a letter, underscore or colon; no spaces)"));
     }
@@ -721,7 +721,7 @@ fn set_props(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, "no rows"));
     }
     if let Some(v) = str_param(p, "name").filter(|v| !v.trim().is_empty()) {
-        let name = if xml_id { vectorcraft_doc::xml_id::to_object_name(v) } else { v.to_string() };
+        let name = if xml_id { genvector_doc::xml_id::to_object_name(v) } else { v.to_string() };
         super::buildcmds::check_part_name(&s.doc()?.doc, &ids, &name)?;
     }
     // When every row already has every option given, the document and its undo history stay as
@@ -855,7 +855,7 @@ fn select_highlighted(s: &mut Session, p: &Value) -> Result<Value> {
 /// range of target circles. Nothing is targeted and the highlighted rows stay. Without such a row it
 /// is the error `none`. Returns the rows used and the selected objects.
 ///
-/// [`Selection::target_range`]: vectorcraft_doc::Selection::target_range
+/// [`Selection::target_range`]: genvector_doc::Selection::target_range
 fn select_rows_art(s: &mut Session, mut ids: Vec<NodeId>, add: bool, c: &str, none: &str) -> Result<(Vec<u64>, Vec<u64>)> {
     ids.truncate(MAX_ROWS);
     let rows = {
@@ -1062,7 +1062,7 @@ fn move_node(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(c) = into {
             let mut aligned = from_aligned;
             if let Some(m) = d.node_mut(id) {
-                m.appearance = vectorcraft_doc::Appearance::default().into();
+                m.appearance = genvector_doc::Appearance::default().into();
                 aligned |= std::mem::take(&mut m.extras_mut().pixel_aligned);
                 if let NodeKind::Path { live, .. } = &mut m.kind {
                     *live = None;
@@ -1112,7 +1112,7 @@ fn rect_from(p: &Value, default: Rect) -> Rect {
 
 /// An artboard command's `color` param, its background color: None when absent, `Some(None)` for
 /// null (no color), else `Some(Some(color))`.
-fn artboard_color(p: &Value, cmd: &str) -> Result<Option<Option<vectorcraft_color::Color>>> {
+fn artboard_color(p: &Value, cmd: &str) -> Result<Option<Option<genvector_color::Color>>> {
     match p.get("color") {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
@@ -1158,13 +1158,13 @@ pub(crate) fn artboard_side(p: &Value, cmd: &str) -> Result<Option<ArtboardSide>
 }
 
 /// An artboard command's `videoRulerPixelAspectRatio` param: None when absent, else a number within
-/// [`vectorcraft_doc::VIDEO_PIXEL_ASPECT_RANGE`].
+/// [`genvector_doc::VIDEO_PIXEL_ASPECT_RANGE`].
 fn video_pixel_aspect(p: &Value, cmd: &str) -> Result<Option<f64>> {
     match p.get("videoRulerPixelAspectRatio") {
         None => Ok(None),
         Some(v) => v
             .as_f64()
-            .filter(|r| vectorcraft_doc::VIDEO_PIXEL_ASPECT_RANGE.contains(r))
+            .filter(|r| genvector_doc::VIDEO_PIXEL_ASPECT_RANGE.contains(r))
             .map(Some)
             .ok_or_else(|| bad(cmd, "videoRulerPixelAspectRatio must be a number from 0.1 to 10")),
     }
@@ -1250,7 +1250,7 @@ pub(crate) fn refuse_guarded(s: &Session, indices: &[usize]) -> Result<()> {
 /// `sel` forgets the deleted guides. One walk over the artboards and one over the ruler guides,
 /// however many go. Delete Artboard, Delete Empty Artboards, Cut Artboard and Artwork Cleanup's
 /// Empty Artboards.
-pub(crate) fn remove_artboards(d: &mut Document, sel: &mut vectorcraft_doc::Selection, indices: &[usize]) -> Result<()> {
+pub(crate) fn remove_artboards(d: &mut Document, sel: &mut genvector_doc::Selection, indices: &[usize]) -> Result<()> {
     if indices.iter().any(|i| *i >= d.artboards.len()) {
         return Err(EngineError::Other("no such artboard".into()));
     }
@@ -1335,7 +1335,7 @@ struct ArtboardEdit<'a> {
     index: usize,
     now: Rect,
     name: Option<&'a str>,
-    color: Option<Option<vectorcraft_color::Color>>,
+    color: Option<Option<genvector_color::Color>>,
     guide_label: Option<Option<LayerColor>>,
     lock: Option<bool>,
     center_mark: Option<bool>,
@@ -1536,7 +1536,7 @@ fn rect_map(from: Rect, to: Rect) -> Option<Affine> {
 }
 
 /// Each artboard of `index` or `indices` (default: the first) fits the art on it that exports
-/// draw ([`vectorcraft_render::encode::art_bounds_on`]): hidden objects and layers, guides and
+/// draw ([`genvector_render::encode::art_bounds_on`]): hidden objects and layers, guides and
 /// template layers don't count. An artboard with no art on it, or a locked one, stays as it is,
 /// and the command fails when every one it names is locked or none has art. The fits are one undo
 /// step named Artboard Options.
@@ -1550,7 +1550,7 @@ fn artboard_fit_art(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let mut fits = vec![];
     // One renderer measures every artboard: each 3D solid is built once.
-    let mut renderer = vectorcraft_render::Renderer::new();
+    let mut renderer = genvector_render::Renderer::new();
     for i in unlocked {
         let was = d.artboards.get(i).map(|a| a.rect).ok_or_else(|| EngineError::Other("no such artboard".into()))?;
         if let Some(b) = renderer.art_bounds_on(d, was) {
@@ -1590,8 +1590,8 @@ fn artboard_fit_sel(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, AppearanceItem, LineCap, LineJoin, StrokeAlign, StrokeLayer, SymbolBoxes};
+    use genvector_color::{Color, Paint};
+    use genvector_doc::{Appearance, AppearanceItem, LineCap, LineJoin, StrokeAlign, StrokeLayer, SymbolBoxes};
 
     use super::*;
 

@@ -49,7 +49,7 @@ const AUTOSAVE_DEBOUNCE_MS = 2000;
 const RETRY_BASE_MS = 5000;
 const RETRY_MAX_MS = 60_000;
 const HYDRATE_CONCURRENCY = 4;
-const TOMBSTONE_STORAGE_KEY = "artcraft_moodboard_deleted_tokens_v1";
+const TOMBSTONE_STORAGE_KEY = "genart_moodboard_deleted_tokens_v1";
 const DEFAULT_BOARD_NAME = "Untitled board";
 
 export type MoodboardSaveStatus =

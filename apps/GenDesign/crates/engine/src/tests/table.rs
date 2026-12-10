@@ -227,11 +227,11 @@ fn escape_toggles_text_and_cell_selection() {
     let tid = s.execute("table.insert", &json!({"rows": 2, "cols": 2})).unwrap()["table"].as_u64().unwrap();
     s.execute("table.nextCell", &json!({})).unwrap();
     s.execute("text.insert", &json!({"text": "Phone"})).unwrap();
-    let cell = designcraft_doc::CellAddr { table: tid, row: 0, col: 1 };
+    let cell = gendesign_doc::CellAddr { table: tid, row: 0, col: 1 };
     assert_eq!(s.execute("table.toggleSelection", &json!({})).unwrap(), json!({"cells": true}));
     let sel = s.doc().unwrap().selection.clone();
     let cells = sel.cells.unwrap();
-    assert_eq!((cells.story.0, cells.table, cells.range), (sid, tid, designcraft_doc::CellRange::cell(0, 1)));
+    assert_eq!((cells.story.0, cells.table, cells.range), (sid, tid, gendesign_doc::CellRange::cell(0, 1)));
     assert_eq!(sel.text.unwrap().cell, Some(cell));
     assert_eq!(s.execute("table.toggleSelection", &json!({})).unwrap(), json!({"cells": false}));
     let sel = s.doc().unwrap().selection.clone();
@@ -239,7 +239,7 @@ fn escape_toggles_text_and_cell_selection() {
     let t = sel.text.unwrap();
     assert_eq!((t.cell, t.range()), (Some(cell), 0..5), "the cell's text is selected");
     s.execute("table.prevCell", &json!({})).unwrap();
-    assert_eq!(s.doc().unwrap().selection.text.unwrap().cell, Some(designcraft_doc::CellAddr { col: 0, ..cell }));
+    assert_eq!(s.doc().unwrap().selection.text.unwrap().cell, Some(gendesign_doc::CellAddr { col: 0, ..cell }));
     // With the cell selected, typing replaces its text and leaves the caret after it.
     s.execute("table.nextCell", &json!({})).unwrap();
     s.execute("table.toggleSelection", &json!({})).unwrap();
@@ -260,7 +260,7 @@ fn escape_toggles_text_and_cell_selection() {
     s.execute("table.merge", &json!({})).unwrap();
     s.execute("table.select", &json!({"rows": [1, 1], "cols": [0, 1]})).unwrap();
     s.execute("table.toggleSelection", &json!({})).unwrap();
-    assert_eq!(s.doc().unwrap().selection.text.unwrap().cell, Some(designcraft_doc::CellAddr { row: 0, col: 0, ..cell }));
+    assert_eq!(s.doc().unwrap().selection.text.unwrap().cell, Some(gendesign_doc::CellAddr { row: 0, col: 0, ..cell }));
     // Outside a table there is nothing to toggle.
     s.execute("text.select", &json!({"story": sid, "anchor": 0, "focus": 0})).unwrap();
     assert!(s.execute("table.toggleSelection", &json!({})).is_err());
@@ -419,7 +419,7 @@ fn cell_style_sampling_resolves_covered_point_but_retains_upper_left_policy() {
 
 #[test]
 fn selected_merged_owners_convert_graphics_back_to_text() {
-    let png = designcraft_render::Rendered { width: 1, height: 1, pixels: vec![255, 0, 0, 255] }.to_png();
+    let png = gendesign_render::Rendered { width: 1, height: 1, pixels: vec![255, 0, 0, 255] }.to_png();
     let image = crate::cmd::base64_encode(&png);
     for column in [true, false] {
         let (mut s, sid, tid, _) = selected_merged_table(column);
@@ -492,7 +492,7 @@ fn insert_type_in_cells_and_tab() {
     assert_eq!(t["cells"][1]["text"], "Value");
     // The story text holds only the anchor.
     let story = s.execute("story.get", &json!({"story": sid})).unwrap();
-    assert!(story["text"].as_str().unwrap().contains(designcraft_doc::TABLE_ANCHOR));
+    assert!(story["text"].as_str().unwrap().contains(gendesign_doc::TABLE_ANCHOR));
     assert!(!story["text"].as_str().unwrap().contains("Name"));
     // Backspace edits the cell.
     s.execute("text.delete", &json!({})).unwrap();
@@ -656,7 +656,7 @@ fn table_commands_are_disabled_in_footnote_text() {
             s.execute("story.setText", &json!({"story": sid, "text": "Hello"})).unwrap();
             s.execute("text.select", &json!({"story": sid, "anchor": 0, "focus": 0})).unwrap();
             let tid = s.execute("table.insert", &json!({"rows": 2, "cols": 2})).unwrap()["table"].as_u64().unwrap();
-            let end = s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.len();
+            let end = s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text.len();
             s.execute("text.select", &json!({"story": sid, "anchor": end, "focus": end})).unwrap();
             s.execute("footnote.insert", &json!({})).unwrap();
             tid
@@ -669,7 +669,7 @@ fn table_commands_are_disabled_in_footnote_text() {
         let before = s.doc().unwrap().selection.clone();
         let caret = before.text.unwrap();
         assert!(caret.cell.and_then(|c| c.footnote_id()).is_some(), "the caret is in the footnote");
-        let story = s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap();
+        let story = s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap();
         assert_eq!(story.table_at(caret.focus).is_some(), on_table, "focus {}", caret.focus);
         for id in in_table {
             let i = info(&s, id);
@@ -720,7 +720,7 @@ fn insert_table_with_a_style_is_one_step() {
     for bad in [json!("Missing"), json!(7)] {
         assert!(s.execute("table.insert", &json!({"tableStyle": bad})).is_err(), "{bad}");
     }
-    assert!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().tables.is_empty());
+    assert!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().tables.is_empty());
     for over in [json!({"rows": 501}), json!({"cols": 201}), json!({"headerRows": 101})] {
         assert!(s.execute("table.insert", &over).is_err(), "{over}");
     }
@@ -731,7 +731,7 @@ fn insert_table_with_a_style_is_one_step() {
     use crate::cmd::table::{MAX_BODY_ROWS, MAX_COLUMNS, MAX_HEADER_FOOTER_ROWS};
     assert_eq!((n("rows"), n("columns")), (MAX_BODY_ROWS + MAX_HEADER_FOOTER_ROWS, MAX_COLUMNS));
     s.execute("edit.undo", &json!({})).unwrap();
-    assert!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().tables.is_empty(), "one undo");
+    assert!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().tables.is_empty(), "one undo");
 }
 
 #[test]
@@ -745,11 +745,11 @@ fn convert_text_to_table_and_back() {
     let t = s.execute("table.get", &json!({"table": r["table"]})).unwrap();
     assert_eq!(t["columns"].as_array().unwrap().len(), 2);
     assert_eq!(t["cells"][3]["text"], "80%");
-    let story = s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.clone();
-    assert_eq!(story, format!("{}\nAfter", designcraft_doc::TABLE_ANCHOR));
+    let story = s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text.clone();
+    assert_eq!(story, format!("{}\nAfter", gendesign_doc::TABLE_ANCHOR));
     s.execute("table.convertToText", &json!({"table": r["table"]})).unwrap();
     check(&s);
-    assert_eq!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text, "Ink\tCoverage\nPlum\t80%\nSunset\t45%\nAfter");
+    assert_eq!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text, "Ink\tCoverage\nPlum\t80%\nSunset\t45%\nAfter");
 }
 
 /// InDesign's Convert Text to Table and Convert Table to Text separators: tab, comma, paragraph or
@@ -787,7 +787,7 @@ fn convert_text_to_table_with_indesigns_separators() {
     assert_eq!(s.execute("table.get", &json!({"table": r["table"]})).unwrap()["style"], "Grid");
     // A short last row: its padding cell takes the text's format too.
     let r = convert(&mut s, "a\nb\nc", json!({"columnSeparator": "paragraph", "rowSeparator": "paragraph", "columns": 2})).unwrap();
-    let t = s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().tables[&r["table"].as_u64().unwrap()].clone();
+    let t = s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().tables[&r["table"].as_u64().unwrap()].clone();
     let fmt = |c: usize| t.cell(1, c).unwrap().text.chars[0].format.clone();
     assert_eq!(fmt(1), fmt(0), "the padding cell's format is the text's");
     for bad in [
@@ -806,10 +806,10 @@ fn convert_text_to_table_with_indesigns_separators() {
     assert!(convert(&mut s, &wide, json!({})).is_err(), "a row wider than a table can be");
     let long = vec!["a\tb"; MAX_CONVERTED_CELLS as usize / 2 + 1].join("\n");
     assert!(convert(&mut s, &long, json!({})).is_err(), "more cells than a table can have");
-    assert_eq!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text, format!("{long}\nAfter"));
-    let tall = vec!["a"; designcraft_doc::MAX_TABLE_ROWS + 1].join("\n");
+    assert_eq!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text, format!("{long}\nAfter"));
+    let tall = vec!["a"; gendesign_doc::MAX_TABLE_ROWS + 1].join("\n");
     assert!(convert(&mut s, &tall, json!({})).is_err(), "more rows than a table can have");
-    assert_eq!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text, format!("{tall}\nAfter"), "no text is dropped");
+    assert_eq!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text, format!("{tall}\nAfter"), "no text is dropped");
     let at_most = vec!["x"; MAX_COLUMNS as usize].join("\t");
     assert!(convert(&mut s, &at_most, json!({})).is_ok(), "a row as wide as a table can be");
     check(&s);
@@ -817,7 +817,7 @@ fn convert_text_to_table_with_indesigns_separators() {
     let r = convert(&mut s, "Plum\t80%\nSunset\t45%", json!({})).unwrap();
     s.execute("table.convertToText", &json!({"table": r["table"], "columnSeparator": "comma", "rowSeparator": "tab"})).unwrap();
     check(&s);
-    assert_eq!(s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text, "Plum,80%\tSunset,45%\nAfter");
+    assert_eq!(s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text, "Plum,80%\tSunset,45%\nAfter");
 }
 
 #[test]
@@ -829,7 +829,7 @@ fn caret_placement_in_cells_and_cell_formatting() {
     // Click inside cell (1,1): spread coordinates = frame inner space here.
     let (rect, _) = {
         let st = s.doc().unwrap();
-        let cs = s.cache.get(&st.doc, designcraft_doc::StoryId(sid), None);
+        let cs = s.cache.get(&st.doc, gendesign_doc::StoryId(sid), None);
         let c = cs.frames[0].tables[0].cell(1, 1).unwrap().clone();
         (c.rect, c)
     };
@@ -848,15 +848,15 @@ fn caret_placement_in_cells_and_cell_formatting() {
     s.execute("table.select", &json!({"table": tid, "what": "table"})).unwrap();
     s.execute("type.para", &json!({"attrs": {"align": "center"}})).unwrap();
     let st = s.doc().unwrap();
-    let t = &st.doc.story(designcraft_doc::StoryId(sid)).unwrap().tables[&tid];
-    assert!(t.cells.iter().all(|c| c.text.paras[0].para.align == Some(designcraft_doc::Align::Center)));
+    let t = &st.doc.story(gendesign_doc::StoryId(sid)).unwrap().tables[&tid];
+    assert!(t.cells.iter().all(|c| c.text.paras[0].para.align == Some(gendesign_doc::Align::Center)));
     // Typing after the table starts a new paragraph instead of hiding text in the anchor paragraph.
-    let a = st.doc.story(designcraft_doc::StoryId(sid)).unwrap().table_anchor(tid).unwrap();
+    let a = st.doc.story(gendesign_doc::StoryId(sid)).unwrap().table_anchor(tid).unwrap();
     s.execute("text.select", &json!({"story": sid, "anchor": a + 3, "focus": a + 3})).unwrap();
     s.execute("text.insert", &json!({"text": "Tail"})).unwrap();
     check(&s);
-    let text = s.doc().unwrap().doc.story(designcraft_doc::StoryId(sid)).unwrap().text.clone();
-    assert!(text.contains(&format!("{}\nTail", designcraft_doc::TABLE_ANCHOR)), "{text:?}");
+    let text = s.doc().unwrap().doc.story(gendesign_doc::StoryId(sid)).unwrap().text.clone();
+    assert!(text.contains(&format!("{}\nTail", gendesign_doc::TABLE_ANCHOR)), "{text:?}");
 }
 
 #[test]
@@ -868,13 +868,13 @@ fn file_roundtrip_keeps_tables() {
     let bytes = crate::cmd::file_bytes(&d).unwrap();
     let back = crate::cmd::file_from(&bytes).unwrap();
     back.check().unwrap();
-    let st = back.story(designcraft_doc::StoryId(sid)).unwrap();
+    let st = back.story(gendesign_doc::StoryId(sid)).unwrap();
     assert_eq!(st.tables.values().next().unwrap().cells[0].text.text, "A1");
 }
 
 #[test]
 fn backspace_and_paste_between_tables_keep_both_and_the_file_reopens() {
-    let n = designcraft_doc::TABLE_ANCHOR.len_utf8();
+    let n = gendesign_doc::TABLE_ANCHOR.len_utf8();
     let anchor_of = |s: &Session, sid: u64, tid: u64| s.doc().unwrap().doc.story(doc::StoryId(sid)).unwrap().table_anchor(tid).unwrap();
     let reopens_with = |s: &Session, sid: u64, ids: &[u64]| {
         let back = crate::cmd::file_from(&crate::cmd::file_bytes(&s.doc().unwrap().doc).unwrap()).unwrap();
@@ -1124,8 +1124,8 @@ fn editing_beside_a_merged_cell_only_changes_the_selected_edge_segment() {
             let unselected = frag.cell(1, 1).unwrap().rect;
             let visible: Vec<_> = frag.strokes.iter().filter(|s| s.stroke.weight == 7.0).collect();
             assert_eq!(visible.len(), 1);
-            assert_eq!(visible[0].a, designcraft_geom::Point::new(unselected.x0, unselected.y0));
-            assert_eq!(visible[0].b, designcraft_geom::Point::new(unselected.x1, unselected.y0));
+            assert_eq!(visible[0].a, gendesign_geom::Point::new(unselected.x0, unselected.y0));
+            assert_eq!(visible[0].b, gendesign_geom::Point::new(unselected.x1, unselected.y0));
             s.execute("edit.undo", &json!({})).unwrap();
             assert_eq!(table_for(&s, sid, tid), &before);
         }
@@ -1357,10 +1357,10 @@ fn assert_split_case(horizontal: bool, merged: bool) {
 }
 
 fn assert_split_cells(
-    before: &designcraft_doc::Table,
-    after: &designcraft_doc::Table,
-    before_fragment: &designcraft_compose::TableFrag,
-    after_fragment: &designcraft_compose::TableFrag,
+    before: &gendesign_doc::Table,
+    after: &gendesign_doc::Table,
+    before_fragment: &gendesign_compose::TableFrag,
+    after_fragment: &gendesign_compose::TableFrag,
     range: doc::CellRange,
     horizontal: bool,
 ) {
@@ -1514,7 +1514,7 @@ fn index_next_paragraphs_saturates_instead_of_wrapping() {
 
 #[test]
 fn pointer_edge_clicks_and_drags_select_columns_rows_and_table() {
-    use designcraft_tools::{Mods, PointerEvent, PointerKind};
+    use gendesign_tools::{Mods, PointerEvent, PointerKind};
 
     let mut s = Session::new();
     s.execute("file.new", &json!({"pages": 1})).unwrap();
@@ -1541,21 +1541,21 @@ fn pointer_edge_clicks_and_drags_select_columns_rows_and_table() {
     };
 
     // Clicking the top edge with nothing selected selects the column and records the frame.
-    let col1 = xf * designcraft_geom::Point::new(col_centers[1], frag_rect.y0 - 2.0);
+    let col1 = xf * gendesign_geom::Point::new(col_centers[1], frag_rect.y0 - 2.0);
     s.pointer(&PointerEvent::new(PointerKind::Down, col1.x, col1.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, col1.x, col1.y), v).unwrap();
     assert_eq!(s.doc().unwrap().selection.cells.unwrap().range, doc::CellRange::new(0, 1, 2, 1));
     assert_eq!(s.doc().unwrap().selection.text.and_then(|t| t.frame).map(|f| f.0), Some(fid));
 
     // Shift+click on column 2 extends the column selection.
-    let col2 = xf * designcraft_geom::Point::new(col_centers[2], frag_rect.y0 - 2.0);
+    let col2 = xf * gendesign_geom::Point::new(col_centers[2], frag_rect.y0 - 2.0);
     s.pointer(&PointerEvent::new(PointerKind::Down, col2.x, col2.y).with_mods(Mods { shift: true, ..Mods::default() }), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, col2.x, col2.y), v).unwrap();
     assert_eq!(s.doc().unwrap().selection.cells.unwrap().range, doc::CellRange::new(0, 1, 2, 2));
 
     // Dragging along the start edge selects rows 0..=2.
-    let row0 = xf * designcraft_geom::Point::new(frag_rect.x0 - 2.0, row_centers[0]);
-    let row2 = xf * designcraft_geom::Point::new(frag_rect.x0 - 2.0, row_centers[2]);
+    let row0 = xf * gendesign_geom::Point::new(frag_rect.x0 - 2.0, row_centers[0]);
+    let row2 = xf * gendesign_geom::Point::new(frag_rect.x0 - 2.0, row_centers[2]);
     s.pointer(&PointerEvent::new(PointerKind::Down, row0.x, row0.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, row2.x, row2.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, row2.x, row2.y), v).unwrap();
@@ -1565,7 +1565,7 @@ fn pointer_edge_clicks_and_drags_select_columns_rows_and_table() {
     s.pointer(&PointerEvent::new(PointerKind::Down, col1.x, col1.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, col1.x, col1.y), v).unwrap();
     assert_eq!(s.doc().unwrap().selection.cells.unwrap().range, doc::CellRange::new(0, 1, 2, 1));
-    let corner = xf * designcraft_geom::Point::new(frag_rect.x0 - 2.5, frag_rect.y0 - 2.5);
+    let corner = xf * gendesign_geom::Point::new(frag_rect.x0 - 2.5, frag_rect.y0 - 2.5);
     s.pointer(&PointerEvent::new(PointerKind::Down, corner.x, corner.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, corner.x, corner.y), v).unwrap();
     assert_eq!(s.doc().unwrap().selection.cells.unwrap().range, doc::CellRange::new(0, 0, 2, 2));
@@ -1607,9 +1607,9 @@ fn pointer_edge_clicks_and_drags_select_columns_rows_and_table() {
         let row1 = frag1.rows.last().unwrap();
         let row2 = &frag2.rows[0];
         (
-            xf1 * designcraft_geom::Point::new(frag1.rect.x0 - 2.0, (row1.1 + row1.2) / 2.0),
-            xf2 * designcraft_geom::Point::new(frag2.rect.x0 + 10.0, (row2.1 + row2.2) / 2.0),
-            xf2 * designcraft_geom::Point::new(frag2.rect.x0 - 20.0, frag2.rect.y1 + 20.0),
+            xf1 * gendesign_geom::Point::new(frag1.rect.x0 - 2.0, (row1.1 + row1.2) / 2.0),
+            xf2 * gendesign_geom::Point::new(frag2.rect.x0 + 10.0, (row2.1 + row2.2) / 2.0),
+            xf2 * gendesign_geom::Point::new(frag2.rect.x0 - 20.0, frag2.rect.y1 + 20.0),
         )
     };
     s2.pointer(&PointerEvent::new(PointerKind::Down, p_start.x, p_start.y), v).unwrap();
@@ -1626,7 +1626,7 @@ fn pointer_edge_clicks_and_drags_select_columns_rows_and_table() {
 }
 
 fn assert_repeated_header_drag_updates_frame(v: crate::ViewInfo) {
-    use designcraft_tools::{PointerEvent, PointerKind};
+    use gendesign_tools::{PointerEvent, PointerKind};
 
     // Dragging from header row 0 in frame 1 to repeated header row 0 in frame 2 updates TextSel.frame even though range stays [0,0].
     let mut s3 = Session::new();
@@ -1650,8 +1650,8 @@ fn assert_repeated_header_drag_updates_frame(v: crate::ViewInfo) {
         let xf1 = layout.xf(st.doc.find(doc::ItemId(h1_id)).unwrap().spread) * st.doc.text_xf(st.doc.item(doc::ItemId(h1_id)).unwrap());
         let xf2 = layout.xf(st.doc.find(doc::ItemId(h2_id)).unwrap().spread) * st.doc.text_xf(st.doc.item(doc::ItemId(h2_id)).unwrap());
         (
-            xf1 * designcraft_geom::Point::new(frag1.rect.x0 - 2.0, frag1.rect.y0 + 10.0),
-            xf2 * designcraft_geom::Point::new(frag2.rect.x0 - 2.0, frag2.rect.y0 + 10.0),
+            xf1 * gendesign_geom::Point::new(frag1.rect.x0 - 2.0, frag1.rect.y0 + 10.0),
+            xf2 * gendesign_geom::Point::new(frag2.rect.x0 - 2.0, frag2.rect.y0 + 10.0),
         )
     };
     s3.pointer(&PointerEvent::new(PointerKind::Down, h_start.x, h_start.y), v).unwrap();
@@ -1664,7 +1664,7 @@ fn assert_repeated_header_drag_updates_frame(v: crate::ViewInfo) {
 }
 
 fn assert_document_switch_cancels_edge_drag(v: crate::ViewInfo) {
-    use designcraft_tools::{PointerEvent, PointerKind};
+    use gendesign_tools::{PointerEvent, PointerKind};
 
     // Switching the active document mid-drag cancels the transient edge gesture so Document B's selection stays untouched.
     let mut s4 = Session::new();
@@ -1681,8 +1681,8 @@ fn assert_document_switch_cancels_edge_drag(v: crate::ViewInfo) {
         let xf = layout.xf(loc.spread) * st.doc.text_xf(st.doc.item_at(&loc).unwrap());
         let frag = &s4.cache.get(&st.doc, doc::StoryId(d0_sid), None).frames[0].tables[0];
         (
-            xf * designcraft_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0),
-            xf * designcraft_geom::Point::new(frag.cell(0, 2).unwrap().rect.center().x, frag.rect.y0 - 2.0),
+            xf * gendesign_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0),
+            xf * gendesign_geom::Point::new(frag.cell(0, 2).unwrap().rect.center().x, frag.rect.y0 - 2.0),
         )
     };
     s4.execute("file.new", &json!({"pages": 1})).unwrap();
@@ -1714,7 +1714,7 @@ fn assert_document_switch_cancels_edge_drag(v: crate::ViewInfo) {
 }
 
 fn assert_stale_edge_press_settled_on_next_press(v: crate::ViewInfo) {
-    use designcraft_tools::{PointerEvent, PointerKind};
+    use gendesign_tools::{PointerEvent, PointerKind};
 
     let mut s = Session::new();
     s.execute("file.new", &json!({"pages": 1})).unwrap();
@@ -1734,7 +1734,7 @@ fn assert_stale_edge_press_settled_on_next_press(v: crate::ViewInfo) {
         let loc1 = st.doc.find(fid1).unwrap();
         let xf1 = layout.xf(loc1.spread) * st.doc.parent_xf(&loc1) * st.doc.text_xf(st.doc.item_at(&loc1).unwrap());
         let frag = &s.cache.get(&st.doc, sid1, None).frames[0].tables[0];
-        let col0 = xf1 * designcraft_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0);
+        let col0 = xf1 * gendesign_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0);
 
         let loc2 = st.doc.find(fid2).unwrap();
         let xf2 = layout.xf(loc2.spread) * st.doc.parent_xf(&loc2) * st.doc.text_xf(st.doc.item_at(&loc2).unwrap());
@@ -1744,8 +1744,8 @@ fn assert_stale_edge_press_settled_on_next_press(v: crate::ViewInfo) {
         let g5 = &line.glyphs[5];
         (
             col0,
-            xf2 * designcraft_geom::Point::new(g0.x + g0.adv * 0.5, line.baseline - 2.0),
-            xf2 * designcraft_geom::Point::new(g5.x + g5.adv * 0.5, line.baseline - 2.0),
+            xf2 * gendesign_geom::Point::new(g0.x + g0.adv * 0.5, line.baseline - 2.0),
+            xf2 * gendesign_geom::Point::new(g5.x + g5.adv * 0.5, line.baseline - 2.0),
         )
     };
 
@@ -1779,7 +1779,7 @@ fn assert_stale_edge_press_settled_on_next_press(v: crate::ViewInfo) {
 }
 
 fn assert_edge_edit_settles_gesture(v: crate::ViewInfo) {
-    use designcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use gendesign_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
     let mut s = Session::new();
     s.execute("file.new", &json!({"pages": 1})).unwrap();
@@ -1796,8 +1796,8 @@ fn assert_edge_edit_settles_gesture(v: crate::ViewInfo) {
         let xf = layout.xf(loc.spread) * st.doc.parent_xf(&loc) * st.doc.text_xf(st.doc.item_at(&loc).unwrap());
         let frag = &s.cache.get(&st.doc, sid, None).frames[0].tables[0];
         (
-            xf * designcraft_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0),
-            xf * designcraft_geom::Point::new(frag.cell(0, 2).unwrap().rect.center().x, frag.rect.y0 - 2.0),
+            xf * gendesign_geom::Point::new(frag.cell(0, 0).unwrap().rect.center().x, frag.rect.y0 - 2.0),
+            xf * gendesign_geom::Point::new(frag.cell(0, 2).unwrap().rect.center().x, frag.rect.y0 - 2.0),
         )
     };
     let cell_text = |s: &Session| s.doc().unwrap().doc.story(sid).unwrap().tables[&tid].cell(0, 0).unwrap().text.text.clone();
@@ -1826,7 +1826,7 @@ fn assert_edge_edit_settles_gesture(v: crate::ViewInfo) {
 }
 
 fn assert_doc_switch_clears_text_drag(v: crate::ViewInfo) {
-    use designcraft_tools::{Mods, PointerEvent, PointerKind};
+    use gendesign_tools::{Mods, PointerEvent, PointerKind};
 
     let glyph_pt = |s: &Session, fid: doc::ItemId, sid: doc::StoryId, idx: usize| {
         let st = s.doc().unwrap();
@@ -1836,7 +1836,7 @@ fn assert_doc_switch_clears_text_drag(v: crate::ViewInfo) {
         let cs = s.cache.get(&st.doc, sid, None);
         let line = &cs.frames[0].lines[0];
         let g = &line.glyphs[idx];
-        xf * designcraft_geom::Point::new(g.x + g.adv * 0.5, line.baseline - 2.0)
+        xf * gendesign_geom::Point::new(g.x + g.adv * 0.5, line.baseline - 2.0)
     };
 
     let mut s = Session::new();
@@ -1864,7 +1864,7 @@ fn assert_doc_switch_clears_text_drag(v: crate::ViewInfo) {
 }
 
 fn assert_edge_escape_and_empty_frame(v: crate::ViewInfo) {
-    use designcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use gendesign_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
     let mut s = Session::new();
     s.execute("file.new", &json!({"pages": 1})).unwrap();
@@ -1889,11 +1889,11 @@ fn assert_edge_escape_and_empty_frame(v: crate::ViewInfo) {
         let c10 = frag.cell(1, 0).unwrap().rect;
         let mid = (c10.y0 + c10.y1) / 2.0;
         (
-            xf * designcraft_geom::Point::new(frag.rect.x0 - 2.0, frag.cell(0, 0).unwrap().rect.center().y),
-            xf * designcraft_geom::Point::new(frag.rect.x0 - 2.0, frag.cell(2, 0).unwrap().rect.center().y),
+            xf * gendesign_geom::Point::new(frag.rect.x0 - 2.0, frag.cell(0, 0).unwrap().rect.center().y),
+            xf * gendesign_geom::Point::new(frag.rect.x0 - 2.0, frag.cell(2, 0).unwrap().rect.center().y),
             xf * c11.center(),
-            xf * designcraft_geom::Point::new(c10.x1 + 1.0, mid),
-            xf * designcraft_geom::Point::new(c10.x1 + 21.0, mid),
+            xf * gendesign_geom::Point::new(c10.x1 + 1.0, mid),
+            xf * gendesign_geom::Point::new(c10.x1 + 21.0, mid),
         )
     };
     // Press, drag, Escape on the start edge puts back the selection the gesture began with:
@@ -1940,7 +1940,7 @@ fn assert_edge_escape_and_empty_frame(v: crate::ViewInfo) {
 }
 
 fn assert_doc_switch_preserves_interactions_and_ime(v: crate::ViewInfo) {
-    use designcraft_tools::{PointerEvent, PointerKind};
+    use gendesign_tools::{PointerEvent, PointerKind};
 
     // Returning to a document after switching away preserves its interaction-owning drag so Up still commits cleanly.
     let mut s = Session::new();

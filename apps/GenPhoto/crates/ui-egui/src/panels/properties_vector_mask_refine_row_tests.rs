@@ -6,7 +6,7 @@ use super::*;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use photocraft_doc::LayerContent;
+use genphoto_doc::LayerContent;
 use serde_json::json;
 
 /// The Refine row's three controls, by the labels the command catalogue gives them.
@@ -22,8 +22,8 @@ enum Kind {
 }
 
 /// A layer with a pixel mask AND a vector mask, so a stray edit of either surface shows up.
-fn vector_session() -> photocraft_engine::Session {
-    let mut session = photocraft_engine::Session::new();
+fn vector_session() -> genphoto_engine::Session {
+    let mut session = genphoto_engine::Session::new();
     session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
     session.execute("layer.new.layer", json!({})).unwrap();
     session.execute("layer.layerMask.revealAll", json!({})).unwrap();
@@ -34,11 +34,11 @@ fn vector_session() -> photocraft_engine::Session {
     session
 }
 
-fn session_for(kind: Kind) -> photocraft_engine::Session {
+fn session_for(kind: Kind) -> genphoto_engine::Session {
     match kind {
         Kind::Vector => vector_session(),
         Kind::Pixel => {
-            let mut session = photocraft_engine::Session::new();
+            let mut session = genphoto_engine::Session::new();
             session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
             session.execute("layer.new.layer", json!({})).unwrap();
             session.execute("layer.layerMask.revealAll", json!({})).unwrap();
@@ -48,7 +48,7 @@ fn session_for(kind: Kind) -> photocraft_engine::Session {
             session
         }
         Kind::Shape => {
-            let mut session = photocraft_engine::Session::new();
+            let mut session = genphoto_engine::Session::new();
             session.execute("file.new", json!({"width": 64, "height": 64})).unwrap();
             session.execute("shape.create", json!({"kind": "rect", "rect": [16, 16, 32, 32]})).unwrap();
             session
@@ -57,23 +57,23 @@ fn session_for(kind: Kind) -> photocraft_engine::Session {
 }
 
 /// The Properties panel over a session, drawn in the Pro theme, with the panel targeting `kind`.
-fn harness(kind: Kind) -> Harness<'static, Box<PhotocraftApp>> {
-    let mut app = PhotocraftApp::new(session_for(kind), crate::Services::default());
+fn harness(kind: Kind) -> Harness<'static, Box<GenPhotoApp>> {
+    let mut app = GenPhotoApp::new(session_for(kind), crate::Services::default());
     app.ui.mask_target = kind == Kind::Pixel;
     app.ui.vector_mask_target = kind == Kind::Vector;
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(vec2(800.0, 1600.0))
         .with_step_dt(1.0 / 60.0)
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::panels::properties::panel(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::panels::properties::panel(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     frames(&mut h, 4);
     h
 }
 
 /// `n` frames as the app's frame runs them: the command states and catalog are published before the input
 /// (a command button's label and enablement), and the commands the frame fired run after it.
-fn frames(h: &mut Harness<'_, Box<PhotocraftApp>>, n: usize) {
+fn frames(h: &mut Harness<'_, Box<GenPhotoApp>>, n: usize) {
     for _ in 0..n {
         let ctx = h.ctx.clone();
         h.state_mut().framework_before_input(&ctx);
@@ -83,17 +83,17 @@ fn frames(h: &mut Harness<'_, Box<PhotocraftApp>>, n: usize) {
     }
 }
 
-fn history(h: &Harness<'_, Box<PhotocraftApp>>) -> usize {
+fn history(h: &Harness<'_, Box<GenPhotoApp>>) -> usize {
     h.state().session.active().unwrap().history.past_len()
 }
 
 /// The node of the Refine control `label`; fails the test when the row is not there at all.
-fn control(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn control(h: &Harness<'_, Box<GenPhotoApp>>, label: &str) -> bool {
     h.query_all_by_label(label).next().is_some()
 }
 
 /// Document-wide row of mask coverage (`of_mask`) or of the layer's own red channel across the middle.
-fn row(h: &Harness<'_, Box<PhotocraftApp>>, of_mask: bool) -> Vec<f32> {
+fn row(h: &Harness<'_, Box<GenPhotoApp>>, of_mask: bool) -> Vec<f32> {
     let s = h.state().session.active().unwrap();
     let layer = s.doc.layer(s.active_layer.unwrap()).unwrap();
     let surface = if of_mask { &layer.mask.as_ref().unwrap().surface } else { layer.surface().unwrap() };
@@ -101,7 +101,7 @@ fn row(h: &Harness<'_, Box<PhotocraftApp>>, of_mask: bool) -> Vec<f32> {
 }
 
 /// The vertical centre of the widget the panel shows for `label`, for the row's place and layout.
-fn centre_y(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> f32 {
+fn centre_y(h: &Harness<'_, Box<GenPhotoApp>>, label: &str) -> f32 {
     let node = h.query_all_by_label(label).next().unwrap_or_else(|| panic!("no {label} in the panel"));
     node.rect().center().y
 }
@@ -181,7 +181,7 @@ fn the_pixel_mask_refine_row_stays_live() {
 }
 
 /// A shape layer's own Density, read from its shape content.
-fn shape_density(h: &Harness<'_, Box<PhotocraftApp>>) -> f32 {
+fn shape_density(h: &Harness<'_, Box<GenPhotoApp>>) -> f32 {
     let s = h.state().session.active().unwrap();
     match &s.doc.layer(s.active_layer.unwrap()).unwrap().content {
         LayerContent::Shape(sh) => sh.density,
@@ -190,7 +190,7 @@ fn shape_density(h: &Harness<'_, Box<PhotocraftApp>>) -> f32 {
 }
 
 /// Drags the slider named `label` through `fractions` of its track, pressing at the first and releasing at the last.
-fn drag(h: &mut Harness<'_, Box<PhotocraftApp>>, label: &str, fractions: &[f32]) {
+fn drag(h: &mut Harness<'_, Box<GenPhotoApp>>, label: &str, fractions: &[f32]) {
     let r = h
         .query_all_by_role(egui::accesskit::Role::Slider)
         .find(|n| n.accesskit_node().label().as_deref() == Some(label))

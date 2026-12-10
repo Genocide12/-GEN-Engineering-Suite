@@ -27,17 +27,17 @@ function global:git {
 function global:Invoke-WebRequest { throw 'fixture must not perform signing downloads' }
 $global:SigningFixtureCargoCalls = 0
 # The caller's own values, restored in `finally`: this script may run inside a developer's session.
-$savedEnvironment = foreach ($name in (@('TEXTURECRAFT_VERSION', 'TEXTURECRAFT_BUILD_SHA', 'TEXTURECRAFT_BUILD_DATE') + $names)) {
+$savedEnvironment = foreach ($name in (@('GENTEXTURE_VERSION', 'GENTEXTURE_BUILD_SHA', 'GENTEXTURE_BUILD_DATE') + $names)) {
   [pscustomobject]@{ Name = $name; Value = [Environment]::GetEnvironmentVariable($name) }
 }
 if (-not [IO.Path]::IsPathRooted($FixtureRoot)) { throw 'use an owned absolute FixtureRoot' }
 $root = Join-Path $FixtureRoot ('signing-policy-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root | Out-Null
 $version = '0.23.1-nightly.20261121.12345.1.gaaaaaaaaaaaa'
-$env:TEXTURECRAFT_VERSION = $version
+$env:GENTEXTURE_VERSION = $version
 # The identity the version names: the mocked HEAD and its run date.
-$env:TEXTURECRAFT_BUILD_SHA = 'a' * 40
-$env:TEXTURECRAFT_BUILD_DATE = '2026-11-21'
+$env:GENTEXTURE_BUILD_SHA = 'a' * 40
+$env:GENTEXTURE_BUILD_DATE = '2026-11-21'
 function Invoke-Build([switch] $BuildOnly) {
   $arguments = @{Arch='x64';Version=$version;Target='x86_64-pc-windows-msvc';TargetDir=$root;Dist=(Join-Path $root 'dist')}
   if ($BuildOnly) { $arguments.BuildOnly = $true }

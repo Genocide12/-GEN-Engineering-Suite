@@ -7,7 +7,7 @@
 //! recording as before. Sessions held by the engine carry [`NO_INPUT_MARKER`], so a "no input"
 //! saved by this build stays "no input" when it is opened again.
 
-use soundcraft_model::{ChannelFormat, Route, Session, TrackKind};
+use gensound_model::{ChannelFormat, Route, Session, TrackKind};
 
 /// Set in `edit.flags` of every session the engine holds: its `Route::None` audio inputs mean
 /// "no input". A session without it was saved before that, when they meant hardware input 1.
@@ -27,7 +27,7 @@ pub fn first_input(format: ChannelFormat) -> Route {
 
 /// Give the new track `id`, if it is an audio track, its first input path (Pro Tools assigns
 /// new tracks an input path), and return `id`.
-pub(crate) fn assign_first_input(s: &mut Session, id: soundcraft_model::TrackId) -> soundcraft_model::TrackId {
+pub(crate) fn assign_first_input(s: &mut Session, id: gensound_model::TrackId) -> gensound_model::TrackId {
     if let Some(t) = s.track_mut(id)
         && t.kind == TrackKind::Audio
         && t.mixer.input == Route::None
@@ -57,7 +57,7 @@ mod tests {
     use super::*;
     use crate::Engine;
     use serde_json::json;
-    use soundcraft_model::TrackId;
+    use gensound_model::TrackId;
 
     fn new_track(e: &mut Engine, format: &str) -> TrackId {
         TrackId(e.execute("track.new", &json!({"format": format})).unwrap()["tracks"][0].as_u64().unwrap())
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn a_track_with_no_input_records_no_device_channel() {
-        let dir = std::env::temp_dir().join(format!("soundcraft-no-input-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensound-no-input-{}", std::process::id()));
         let mut e = Engine::default();
         let vox = new_track(&mut e, "mono");
         let gtr = new_track(&mut e, "stereo");

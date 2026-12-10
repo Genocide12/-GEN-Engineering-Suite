@@ -2,7 +2,7 @@
 //! the thickness, less what corners overlap and plus what mitres add.
 
 use cad_geom::det::DetMath;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 use std::f64::consts::PI;
 
 use cad_values::{Loop2, Region2, Seg2, Vec2};

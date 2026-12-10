@@ -9,20 +9,20 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::GenPhotoApp;
 use crate::control::{ControlRequest, Reply, handle};
 use crate::theme::AppTheme;
 
-type AppHarness = Harness<'static, Box<PhotocraftApp>>;
+type AppHarness = Harness<'static, Box<GenPhotoApp>>;
 
 /// The real app window with one document, every panel on.
 fn app_window() -> AppHarness {
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 400, "height": 300, "name": "shift tab.png"})).unwrap();
     let theme = AppTheme::pro();
     let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, theme.clone());
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
+        GenPhotoApp::setup_context(&cc.egui_ctx, theme.clone());
+        let mut app = GenPhotoApp::with_context(cc.egui_ctx.clone(), s, crate::Services::default());
         app.save_theme(&theme).unwrap();
         app
     });

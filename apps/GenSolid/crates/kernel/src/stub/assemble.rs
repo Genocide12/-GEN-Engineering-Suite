@@ -1,9 +1,9 @@
-//! The stub build's bodies built face by face, as `solidcraft_kernel::assemble` in the solidcore
+//! The stub build's bodies built face by face, as `gensolid_kernel::assemble` in the solidcore
 //! build: the assembly and its plain edits are kernel-api's, and making its body is refused.
 
 /// The assembly and its plain edits: kernel-api's, which every build has.
-pub use solidcraft_kernel_api::assembly::{AEdge, AFace, AUse, Assembly, AssemblyError, Finished};
-use solidcraft_kernel_api::record::brep::history::FaceProv;
+pub use gensolid_kernel_api::assembly::{AEdge, AFace, AUse, Assembly, AssemblyError, Finished};
+use gensolid_kernel_api::record::brep::history::FaceProv;
 
 use super::NO_KERNEL;
 use crate::{Body, KernelError, Result};

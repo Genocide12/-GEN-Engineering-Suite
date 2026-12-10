@@ -8,12 +8,12 @@
 //! its text. One with no row to read keeps an empty circle. A balloon is centred on its view, as the
 //! view's lines are, and the scene moves it to the view's centre.
 
-use solidcraft_doc::drawing::balloon::Balloon;
-use solidcraft_geom::paper::annotate::Leader;
-use solidcraft_geom::paper::{Group, Item, ObjectKind};
-use solidcraft_geom::prelude::*;
-use solidcraft_kernel::api::record::{Loop2, Vec2};
-use solidcraft_sketch::{PaperFonts, TextStyle};
+use gensolid_doc::drawing::balloon::Balloon;
+use gensolid_geom::paper::annotate::Leader;
+use gensolid_geom::paper::{Group, Item, ObjectKind};
+use gensolid_geom::prelude::*;
+use gensolid_kernel::api::record::{Loop2, Vec2};
+use gensolid_sketch::{PaperFonts, TextStyle};
 
 use crate::drawing_dimension_paper::{ARROW, GAP_MM, Layout, LineRole, OnPaper, TEXT_MM, Text, placed};
 

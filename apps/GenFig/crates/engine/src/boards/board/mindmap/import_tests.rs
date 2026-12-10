@@ -2,13 +2,13 @@
 //! sized before their text was measured and its branches drawn straight; once opened it is laid out
 //! and its branches routed as one made here, and takes new nodes.
 
-use figcraft_doc::{BoardItem, Document, NodeId, NodeKind};
-use figcraft_geom::{Affine, Rect};
+use genfig_doc::{BoardItem, Document, NodeId, NodeKind};
+use genfig_geom::{Affine, Rect};
 use serde_json::json;
 
 use crate::board_tests::{board, id};
 
-use figcraft_format::fig::kiwi::{Kv, Schema, encode};
+use genfig_format::fig::kiwi::{Kv, Schema, encode};
 
 /// The records a whiteboard file keeps for a mind map whose nodes are texts.
 const SCHEMA: &str = "
@@ -109,7 +109,7 @@ fn topic_node(doc: &Document, text: &str) -> NodeId {
 /// The synthetic `.jam` opened through File ▸ Open is one laid-out mind map, and takes new nodes.
 #[test]
 fn an_opened_jam_mind_map_takes_new_nodes() {
-    let path = std::env::temp_dir().join(format!("figcraft-mind-map-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("genfig-mind-map-{}.jam", std::process::id()));
     std::fs::write(&path, three_level_jam()).unwrap();
     let mut s = crate::Session::new();
     let opened = s.execute("file.open", &json!({"path": path}));
@@ -123,7 +123,7 @@ fn an_opened_jam_mind_map_takes_new_nodes() {
     let (plan, design, build) = (topic_node(doc, "Plan"), topic_node(doc, "Design"), topic_node(doc, "Build"));
     let (p, d, b) = (doc.world_bounds(plan).unwrap(), doc.world_bounds(design).unwrap(), doc.world_bounds(build).unwrap());
     assert!(b.center().y < d.center().y, "siblings in the file's order");
-    assert!((d.x0 - p.x1 - figcraft_doc::MIND_GAP_X).abs() < 1e-6, "laid out as FigCraft lays out a map");
+    assert!((d.x0 - p.x1 - genfig_doc::MIND_GAP_X).abs() < 1e-6, "laid out as GenFig lays out a map");
 
     let out = s.execute("board.mindMapAdd", &json!({"id": build, "text": "Code"})).unwrap();
     let code = id(&out, "id");

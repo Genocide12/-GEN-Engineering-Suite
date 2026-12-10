@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-13 · **Last updated:** 2026-11-28 · **Change:** minor (zh-Hans catalog covers the fixed UI strings, with a Han system-font fallback and an OFL web subset; previously minor: Spanish catalog completed, with native-speaker terminology review; previously minor: French and Spanish catalogs, partial; previously minor: pt-BR catalog completed: all fixed UI strings translated and covered by tests; native-speaker review, CJK/RTL font fallbacks and RTL script shaping still pending) · **Target:** Avid Pro Tools Ultimate 2026.4.1
 
-SoundCraft defaults to English and supports selecting Brazilian Portuguese, French, Spanish and
+GenSound defaults to English and supports selecting Brazilian Portuguese, French, Spanish and
 Simplified Chinese. The Spanish catalog covers the same fixed UI strings and engine errors as pt-BR;
 the French catalog is partial (missing strings show in English). The pt-BR and zh-Hans catalogs
 cover all fixed UI strings found in the current source: command labels, menus, Appearance,
@@ -22,7 +22,7 @@ neither: ≈ 25–40 h, or ship Arabic/Hindi menus-only), the remaining catalogs
 translation each), the Japanese/Korean font faces, and native-speaker review (human).
 
 Open work: completing the French catalog (rows also kept in storytold/craft-i18n for
-when SoundCraft reads it), PR #141 (bundled multilingual font fallbacks), issue #67 (Ukrainian).
+when GenSound reads it), PR #141 (bundled multilingual font fallbacks), issue #67 (Ukrainian).
 
 | Language | Code | UI strings translated | Dialogs / tooltips / help | Script support | Native review | Status | Est. to full (h) | In Pro Tools |
 |---|---|---|---|---|---|---|---:|---|
@@ -49,7 +49,7 @@ Japanese would need their own Han faces, since the fallback list is Simplified-f
 
 - Pick the language in Appearance ▸ Language, or run the `ui.language` command with
   `{"language": "pt-BR"}` (or `"en"`, `"fr"`, `"es"`, `"zh-Hans"`); with no parameter it reports the
-  current language. Example: `soundcraft-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'`.
+  current language. Example: `gensound-cli run --demo --cmd 'ui.language={"language":"zh-Hans"}'`.
 - The choice is a global preference saved with the UI state (like the theme); recalling a saved
   window configuration does not change it.
 - Strings missing from the catalog fall back to English, and the tests check placeholder parity,

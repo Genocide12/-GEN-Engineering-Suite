@@ -21,7 +21,7 @@ pub enum UploadedVideoNoteReportedWebsite {
   Higgsfield,
   Krea,
   OpenArt,
-  Artcraft,
+  GenArt,
   Magnific,
   FreePik,
 }
@@ -37,7 +37,7 @@ impl UploadedVideoNoteReportedWebsite {
       Self::Higgsfield => "higgsfield",
       Self::Krea => "krea",
       Self::OpenArt => "open_art",
-      Self::Artcraft => "artcraft",
+      Self::GenArt => "genart",
       Self::Magnific => "magnific",
       Self::FreePik => "free_pik",
     }
@@ -49,7 +49,7 @@ impl UploadedVideoNoteReportedWebsite {
       "higgsfield" => Ok(Self::Higgsfield),
       "krea" => Ok(Self::Krea),
       "open_art" => Ok(Self::OpenArt),
-      "artcraft" => Ok(Self::Artcraft),
+      "genart" => Ok(Self::GenArt),
       "magnific" => Ok(Self::Magnific),
       "free_pik" => Ok(Self::FreePik),
       _ => Err(format!("invalid value: {:?}", value)),
@@ -62,7 +62,7 @@ impl UploadedVideoNoteReportedWebsite {
       Self::Higgsfield,
       Self::Krea,
       Self::OpenArt,
-      Self::Artcraft,
+      Self::GenArt,
       Self::Magnific,
       Self::FreePik,
     ])
@@ -80,7 +80,7 @@ mod tests {
     assert_serialization(UploadedVideoNoteReportedWebsite::Higgsfield, "higgsfield");
     assert_serialization(UploadedVideoNoteReportedWebsite::Krea, "krea");
     assert_serialization(UploadedVideoNoteReportedWebsite::OpenArt, "open_art");
-    assert_serialization(UploadedVideoNoteReportedWebsite::Artcraft, "artcraft");
+    assert_serialization(UploadedVideoNoteReportedWebsite::GenArt, "genart");
     assert_serialization(UploadedVideoNoteReportedWebsite::Magnific, "magnific");
     assert_serialization(UploadedVideoNoteReportedWebsite::FreePik, "free_pik");
   }

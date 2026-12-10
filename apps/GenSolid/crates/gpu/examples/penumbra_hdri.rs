@@ -1,16 +1,16 @@
-//! Native HDRI exposure/rotation probe using an existing SolidCraft HDR source.
+//! Native HDRI exposure/rotation probe using an existing GenSolid HDR source.
 // Display only: drawing, colour and interaction maths that never reaches a design, so the
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
-use solidcraft_geom::{Aabb3, Mesh, MeshGeom};
-use solidcraft_gpu::wavefront;
-use solidcraft_kernel_api::Vec3;
-use solidcraft_render::{
+use gensolid_geom::{Aabb3, Mesh, MeshGeom};
+use gensolid_gpu::wavefront;
+use gensolid_kernel_api::Vec3;
+use gensolid_render::{
     ProductMesh, ProductScene,
     job::{ImageRequest, JobId, JobOptions, Phase},
     lighting::environment::{EnvironmentSource, SkyGradient},
 };
-use solidcraft_viewport::{Camera, surface::OpaqueSurface};
+use gensolid_viewport::{Camera, surface::OpaqueSurface};
 use std::{error::Error, fs, path::Path, sync::Arc, time::Duration};
 
 fn ball(name: &str, x: f64, metal: bool) -> Result<ProductMesh, Box<dyn Error>> {

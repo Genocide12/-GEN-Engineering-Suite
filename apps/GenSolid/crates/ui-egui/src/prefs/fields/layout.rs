@@ -140,7 +140,7 @@ macro_rules! layout_preferences {
             pinned_constraints_in_grid: bool = true, PAGE_LAYOUT;
             /// Display defaults copied into a newly detached design window.
             #[serde(deserialize_with = "pop_out_window_defaults")]
-            pop_out_window_defaults: solidcraft_views::WindowOptions = solidcraft_views::WindowOptions::new_pop_out(), PAGE_LAYOUT;
+            pop_out_window_defaults: gensolid_views::WindowOptions = gensolid_views::WindowOptions::new_pop_out(), PAGE_LAYOUT;
             /// Each design tab keeps its toolbar tab (MODEL, SURFACE, ...) while another design is shown,
             /// with or without `keep_work_on_tab_switch`. Off: a switch shows the MODEL tab, as before.
             remember_toolbar_tab: bool = false, PAGE_LAYOUT;
@@ -172,7 +172,7 @@ macro_rules! layout_preferences {
             /// and entering Render opens a view of its own, as in 0.43.0. Off: the tab looks as
             /// it did before design views, with no switcher until the user opens a second view.
             show_design_view_switcher: bool = false, PAGE_LAYOUT;
-            /// Minimize, Maximize and Close at the right end of SolidCraft's own title bar (Windows, and
+            /// Minimize, Maximize and Close at the right end of GenSolid's own title bar (Windows, and
             /// Linux without the system's title bar). Off for a tiling window manager, which handles the
             /// window itself (#20385); the bar still moves the window. On by default, as before.
             show_window_controls: bool = true, PAGE_LAYOUT;

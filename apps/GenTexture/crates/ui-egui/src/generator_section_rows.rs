@@ -2,11 +2,11 @@
 
 use egui::{Painter, Rect};
 use serde_json::json;
-use texturecraft_engine::core::{
+use gentexture_engine::core::{
     AxisBlend, CurvatureDetail, CurvatureMode, Generator, GeneratorGrayscale, GeneratorKind, LayerId, SectionParameters, TextureBlend, TextureLayer,
 };
 
-use crate::TextureCraftApp;
+use crate::GenTextureApp;
 use crate::generator_input_card::input_card;
 use crate::generator_input_slot::GeneratorInputSlot;
 use crate::generator_params::{merged, section_params, texture_params};
@@ -15,7 +15,7 @@ use crate::property_sheet::{PropertySheet, StackSlider};
 use crate::theme::AXIS_COLORS;
 
 /// Global Invert, then the preview beside Global Blur, Balance and Contrast: what every generator applies to its finished value
-pub(crate) fn global_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator, picture: &dyn Fn(&Painter, Rect)) {
+pub(crate) fn global_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator, picture: &dyn Fn(&Painter, Rect)) {
     let (mut invert, mut global) = (generator.invert, generator.global);
     let invert_edit = sheet.toggle(tr("Global Invert"), &mut invert).then_some(false);
     let mut stack = [
@@ -34,7 +34,7 @@ pub(crate) fn global_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'
 
 /// The kind's own card (Curvature's mode and sizes in it), then one card per axis, showing `shown`; `solo` keeps the Curvature size under the pointer for the preview
 pub(crate) fn section_rows(
-    app: &mut TextureCraftApp,
+    app: &mut GenTextureApp,
     sheet: &mut PropertySheet<'_>,
     id: u64,
     generator: &Generator,
@@ -86,7 +86,7 @@ pub(crate) fn section_rows(
 }
 
 /// Curvature's Mode, each mode pictured, and its detail sizes as columns (`detail` None: saved before detail sizes); returns the size under the pointer
-fn curvature_detail_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, detail: Option<&CurvatureDetail>) -> Option<usize> {
+fn curvature_detail_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, detail: Option<&CurvatureDetail>) -> Option<usize> {
     let shown = detail.cloned().unwrap_or_default();
     let ctx = sheet.ui.ctx().clone();
     let pictures: Vec<_> = CurvatureMode::ALL
@@ -116,7 +116,7 @@ fn curvature_detail_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_
 const MODE_PICTURE_PX: usize = 48;
 
 /// Use Texture's switch card: while on, the texture's slot and controls
-pub(crate) fn texture_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, (layer, id): (LayerId, u64), shown: TextureLayer) {
+pub(crate) fn texture_card(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, (layer, id): (LayerId, u64), shown: TextureLayer) {
     let mut edited = shown.clone();
     let mut edit = sheet.switch_card(tr("Use Texture"), &mut edited.enabled).then_some(false);
     if edited.enabled {
@@ -148,7 +148,7 @@ pub(crate) fn texture_card(app: &mut TextureCraftApp, sheet: &mut PropertySheet<
 }
 
 /// The earlier model's ramp: where it starts, how soft it is, the noise breaking it up, its offset and its seed
-pub(crate) fn ramp_rows(app: &mut TextureCraftApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator) {
+pub(crate) fn ramp_rows(app: &mut GenTextureApp, sheet: &mut PropertySheet<'_>, id: u64, generator: &Generator) {
     let (mut level, mut softness, mut noise, mut noise_scale, mut offset) =
         (generator.level, generator.softness, generator.noise_amount, generator.noise_scale, generator.offset);
     let mut edit = sheet.slider(tr("Level"), &mut level, 0.0..=1.0, 2);

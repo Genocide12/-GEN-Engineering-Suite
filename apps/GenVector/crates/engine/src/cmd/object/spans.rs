@@ -42,14 +42,14 @@ impl Spans {
     pub(super) fn measure(d: &Document, ids: &[NodeId], frame: &OrientedBox, strokes: bool) -> Self {
         let (symbols, without, art) = (d.symbol_boxes(), d.symbol_boxes().without_art_strokes(), d.symbol_boxes().quick());
         let to_local = frame.to_doc().inverse();
-        let measure = |n: &Node, s: &vectorcraft_doc::SymbolBoxes, visual: bool| match (frame.angle == 0.0, visual) {
+        let measure = |n: &Node, s: &genvector_doc::SymbolBoxes, visual: bool| match (frame.angle == 0.0, visual) {
             (true, false) => n.geometric_bounds_with(s),
             (true, true) => n.visual_bounds_with(s),
             (false, _) => n.bounds_in(s, to_local, visual),
         };
         // The box the strokes of the plain groups around `n` paint along it, square to `frame`
         // (`Node::painted_by_container`).
-        let painted = |n: &Node, groups: &[&Appearance], s: &vectorcraft_doc::SymbolBoxes| {
+        let painted = |n: &Node, groups: &[&Appearance], s: &genvector_doc::SymbolBoxes| {
             if groups.is_empty() {
                 return None;
             }
@@ -197,7 +197,7 @@ fn open<'a>(
     n: &'a Node,
     groups: &[&'a Appearance],
     d: &'a Document,
-    symbols: &vectorcraft_doc::SymbolBoxes,
+    symbols: &genvector_doc::SymbolBoxes,
     to_local: Affine,
     parts: &mut Vec<Part<'a>>,
 ) -> bool {
@@ -247,7 +247,7 @@ fn open_art<'a>(n: &'a Node, xf: Affine, grow: f64, kept: &[&'a Appearance], par
 /// construction, effects or opacity mask of its own, or a symbol instance without effects or an
 /// opacity mask of its own.
 fn opens(n: &Node) -> bool {
-    let visible = |effects: &[vectorcraft_doc::Effect]| effects.iter().any(|e| e.visible);
+    let visible = |effects: &[genvector_doc::Effect]| effects.iter().any(|e| e.visible);
     let effects = visible(&n.appearance.effects) || n.appearance.items.iter().any(|i| visible(i.effects()));
     let kind = match n.kind {
         NodeKind::Group { clip, .. } => !clip && !n.is_compound_shape() && n.extras().shaper.is_none(),

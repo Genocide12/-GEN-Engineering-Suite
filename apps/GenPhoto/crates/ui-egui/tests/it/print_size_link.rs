@@ -4,27 +4,27 @@
 use egui::{Event, Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use photocraft_engine::print_cmds::PrintExt;
-use photocraft_ui_egui::PhotocraftApp;
-use photocraft_ui_egui::control::{ControlRequest, Reply};
+use genphoto_engine::print_cmds::PrintExt;
+use genphoto_ui_egui::GenPhotoApp;
+use genphoto_ui_egui::control::{ControlRequest, Reply};
 use serde_json::{Map, Value, json};
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// A 600 × 400 px document at 300 dpi with File › Print open, before the dialog's first pass.
-fn app_with_print() -> Box<PhotocraftApp> {
+fn app_with_print() -> Box<GenPhotoApp> {
     app_with_print_after(None)
 }
 
 /// As `app_with_print`, with `last` as the settings of the last print, which Print opens with.
-fn app_with_print_after(last: Option<Value>) -> Box<PhotocraftApp> {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), photocraft_ui_egui::Services::default());
+fn app_with_print_after(last: Option<Value>) -> Box<GenPhotoApp> {
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), genphoto_ui_egui::Services::default());
     app.session.file_menu.last_print = last;
     // Print lists this printer and does not ask the spooler.
     *app.session.printer_source_mut() =
         Some(std::sync::Arc::new(|| vec![craft::print::Printer { name: "Test printer".into(), default: true, two_sided: None, description: String::new() }]));
     app.run("file.new", json!({"width": 600, "height": 400, "resolution": 300})).unwrap();
-    photocraft_engine::print_cmds::with_spooler(|| photocraft_ui_egui::file_ui::open_print(&mut app));
+    genphoto_engine::print_cmds::with_spooler(|| genphoto_ui_egui::file_ui::open_print(&mut app));
     app
 }
 
@@ -32,12 +32,12 @@ fn harness() -> H {
     harness_of(app_with_print())
 }
 
-fn harness_of(app: Box<PhotocraftApp>) -> H {
+fn harness_of(app: Box<GenPhotoApp>) -> H {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 1000.0))
         .with_max_steps(64)
         .with_context(app.ctx().clone())
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| photocraft_ui_egui::dialogs::run(app, ui), app);
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| genphoto_ui_egui::dialogs::run(app, ui), app);
     h.run_steps(4);
     h
 }
@@ -46,7 +46,7 @@ fn harness_of(app: Box<PhotocraftApp>) -> H {
 fn fields(h: &mut H) -> Map<String, Value> {
     let (request, _) = ControlRequest::new("ui.inspect", json!({}));
     let ctx = h.ctx.clone();
-    let Reply::Done(reply) = photocraft_ui_egui::control::handle(h.state_mut(), &ctx, &request) else { panic!("ui.inspect did not answer") };
+    let Reply::Done(reply) = genphoto_ui_egui::control::handle(h.state_mut(), &ctx, &request) else { panic!("ui.inspect did not answer") };
     let dialogs = reply["result"]["dialogs"].as_array().cloned().unwrap_or_default();
     dialogs.iter().find_map(|d| d["fields"].get("printWidth").and(d["fields"].as_object().cloned())).expect("the Print dialog lists its size")
 }
@@ -57,7 +57,7 @@ fn number(fields: &Map<String, Value>, key: &str) -> f64 {
 
 /// Types `text` into the field `label` and leaves it with Tab, with the decimal mark the system writes.
 fn type_into(h: &mut H, label: &str, text: &str) {
-    let text = text.replace('.', &photocraft_ui_egui::i18n::decimal_separator().unwrap_or('.').to_string());
+    let text = text.replace('.', &genphoto_ui_egui::i18n::decimal_separator().unwrap_or('.').to_string());
     let pos = h.get_by_role_and_label(egui::accesskit::Role::SpinButton, label).rect().center();
     h.event(Event::PointerMoved(pos));
     h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -91,14 +91,14 @@ fn width_and_height_follow_scale_and_a_typed_width_sets_scale() {
 }
 
 /// Sets the Print dialog's field `key` through the control API, as a script does.
-fn set_field_of(app: &mut PhotocraftApp, key: &str, value: Value) {
+fn set_field_of(app: &mut GenPhotoApp, key: &str, value: Value) {
     let (request, _) = ControlRequest::new("ui.inspect", json!({}));
     let ctx = app.ctx().clone();
-    let Reply::Done(reply) = photocraft_ui_egui::control::handle(app, &ctx, &request) else { panic!("ui.inspect did not answer") };
+    let Reply::Done(reply) = genphoto_ui_egui::control::handle(app, &ctx, &request) else { panic!("ui.inspect did not answer") };
     let dialogs = reply["result"]["dialogs"].as_array().cloned().unwrap_or_default();
     let id = dialogs.iter().find(|d| d["fields"].get("printWidth").is_some()).map(|d| d["id"].clone()).expect("the Print dialog is listed");
     let (request, _) = ControlRequest::new("ui.dialog.set", json!({"dialog": id, "field": key, "value": value}));
-    let Reply::Done(reply) = photocraft_ui_egui::control::handle(app, &ctx, &request) else { panic!("ui.dialog.set did not answer") };
+    let Reply::Done(reply) = genphoto_ui_egui::control::handle(app, &ctx, &request) else { panic!("ui.dialog.set did not answer") };
     assert!(reply.get("error").is_none() && reply["ok"] != json!(false), "the dialog takes `{key}`: {reply}");
 }
 

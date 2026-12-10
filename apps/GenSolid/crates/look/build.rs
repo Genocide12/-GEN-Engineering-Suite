@@ -1,4 +1,4 @@
-//! Compiles SolidCraft's look into tables: the icon masters, colour roles, accents and aliases
+//! Compiles GenSolid's look into tables: the icon masters, colour roles, accents and aliases
 //! (`icons/design`) and the built-in theme files (`themes`). The colour crate owns the shared palette.
 // A build script reports to cargo on stderr; nothing else reads it (see print_stderr in Cargo.toml).
 #![allow(clippy::print_stderr)]
@@ -30,8 +30,8 @@ fn icon_data() -> Result<(), String> {
         if ok { Ok(s.to_ascii_lowercase()) } else { Err(format!("{what}: `{s}` is not #rrggbb")) }
     };
     let rgb = |h: &str| format!("[0x{}, 0x{}, 0x{}]", &h[1..3], &h[3..5], &h[5..7]);
-    println!("cargo:rerun-if-changed={}", solidcraft_color::ICON_PALETTE_PATH);
-    let palette = solidcraft_color::ICON_PALETTE.parse::<toml::Table>().map_err(|e| e.to_string())?;
+    println!("cargo:rerun-if-changed={}", gensolid_color::ICON_PALETTE_PATH);
+    let palette = gensolid_color::ICON_PALETTE.parse::<toml::Table>().map_err(|e| e.to_string())?;
     let roles = palette.get("roles").and_then(toml::Value::as_table).ok_or("palette.toml: no [roles]")?;
     let names: Vec<&String> = roles.keys().collect();
     let mut out = String::new();
@@ -167,7 +167,7 @@ fn builtin_themes() -> Result<(), String> {
         }
     }
     files.sort_by(|a, b| a.file_stem().cmp(&b.file_stem()));
-    let mut out = String::from("/// The theme files shipped with SolidCraft.\npub const BUILTIN: &[(&str, &str)] = &[\n");
+    let mut out = String::from("/// The theme files shipped with GenSolid.\npub const BUILTIN: &[(&str, &str)] = &[\n");
     for path in files {
         let id = path.file_stem().and_then(|s| s.to_str()).ok_or("theme file name is not UTF-8")?;
         let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;

@@ -1,7 +1,7 @@
 // Runs before any application script. No real account, Rust IPC, or remote API.
 export function installBrowserFixture() {
   const counters = { commands: {}, fileReads: 0, webglContexts: 0, longTasks: [] };
-  window.__ARTCRAFT_COUNTERS__ = counters;
+  window.__GENART_COUNTERS__ = counters;
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, ...args) {
     if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") counters.webglContexts++;
@@ -36,7 +36,7 @@ export function installBrowserFixture() {
       // Use the bundled model overlay, as the app does when the listing is unavailable.
       if (command === "list_image_models_command" || command === "list_video_models_command") throw new Error("Offline model listing fixture");
       if (command === "plugin:app|version") return "0.0.0-benchmark";
-      if (command === "plugin:app|name") return "ArtCraft Benchmark";
+      if (command === "plugin:app|name") return "GenArt Benchmark";
       if (command === "plugin:os|platform") return "macos";
       if (command.startsWith("plugin:http|")) throw new Error("Network disabled in performance fixture");
       return { success: true, payload: {} };
@@ -46,7 +46,7 @@ export function installBrowserFixture() {
 }
 
 export async function seedDrawingScene() {
-  const { scene, Node } = window.__ARTCRAFT_BENCH__;
+  const { scene, Node } = window.__GENART_BENCH__;
   scene.getState().RESET();
   scene.getState().setBaseImageInfo({ url: "", mediaToken: "fixture-blank", isBlankCanvas: true, blankCanvasWidth: 1024, blankCanvasHeight: 1024 });
   // Deterministic noisy pixels resist PNG compression, like imported artwork.
@@ -82,10 +82,10 @@ export async function seedDrawingScene() {
 }
 
 export async function measureTabChange(target) {
-  const counters = window.__ARTCRAFT_COUNTERS__;
+  const counters = window.__GENART_COUNTERS__;
   const readsBefore = counters.fileReads;
   const start = performance.now();
-  await window.__ARTCRAFT_BENCH__.tabs.getState().setActiveTab(target);
+  await window.__GENART_BENCH__.tabs.getState().setActiveTab(target);
   const stateReadyMs = performance.now() - start;
   const ready = () => target === "2D"
     ? !!document.querySelector(".konvajs-content canvas")
@@ -97,6 +97,6 @@ export async function measureTabChange(target) {
   // A rendering opportunity after the target DOM committed, not GPU completion.
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const paintMs = performance.now() - start;
-  performance.measure(`artcraft:tab:${target}`, { start, end: performance.now() });
+  performance.measure(`genart:tab:${target}`, { start, end: performance.now() });
   return { stateReadyMs, paintMs, fileReads: counters.fileReads - readsBefore };
 }

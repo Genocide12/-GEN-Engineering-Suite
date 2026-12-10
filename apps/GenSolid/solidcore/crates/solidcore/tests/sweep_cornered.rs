@@ -1,4 +1,4 @@
-//! tangency-labs/solidcore#3191 (solidcraft#13639): a sweep along a path with corners, built
+//! tangency-labs/solidcore#3191 (gensolid#13639): a sweep along a path with corners, built
 //! piece by piece, its pieces meeting at the corners' mitres ([`cornered_sweep`]), held to
 //! closed forms. Each path starts along `z` from
 //! the origin, so a profile drawn in the `xy` plane is the section at its start; its first
@@ -355,7 +355,7 @@ fn circle_round_the_bend(circle: &[Curve]) -> Vec<String> {
 /// The kernel's analytic circle round the bend: the bend's wall is a torus, the straight wall
 /// before it a cylinder (the kernel files a cylinder as its `Cone` class:
 /// `surface/cone.rs`, "Cones and cylinders"). A part turn of the rotational sweep (the bend's
-/// quarter) makes the circle's torus as a whole turn does (tangency-labs/solidcraft#14425).
+/// quarter) makes the circle's torus as a whole turn does (tangency-labs/gensolid#14425).
 #[test]
 fn an_analytic_circle_round_a_bend_and_a_corner_turns_a_torus() {
     let k = Kernel::default();
@@ -367,7 +367,7 @@ fn an_analytic_circle_round_a_bend_and_a_corner_turns_a_torus() {
 /// A B-spline circle (`create_circle`, the exact rational circle) round the bend: the
 /// rotational sweep recognises the profile as a circle in the plane of the turn axis, so the
 /// bend's wall is that circle's revolution, a torus, as for the analytic circle
-/// (tangency-labs/solidcraft#14425). The volume check in `circle_round_the_bend` is the
+/// (tangency-labs/gensolid#14425). The volume check in `circle_round_the_bend` is the
 /// closed form `pi rho^2` times the path's length, unchanged by the wall's class.
 #[test]
 fn a_b_spline_circle_round_a_bend_turns_a_torus() {

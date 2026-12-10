@@ -1,7 +1,7 @@
 //! A convex blend past the faces it rolls on, trimmed at its creases in place (not
 //! upstream): the geometry steps of the fork's `TrimAtCreases`.
 //!
-//! Not upstream: the SolidCraft fork's `source/SMLib/src/SmFilletOverflow.cpp`
+//! Not upstream: the GenSolid fork's `source/SMLib/src/SmFilletOverflow.cpp`
 //! (tangency-labs/smlib#79 step 6: 99e57b8, 668fe9f, bacd0bb, 2d4b154, bc8c44d, de5df14 and
 //! 8832ead, at 5e8c9c1 on `replay/1.0.1`; WR-695, unconditional since its flag
 //! `fillet_overflow_trim_at_creases` was removed). A blend whose rails leave their faces across cliffs keeps its surface, built
@@ -567,7 +567,7 @@ fn side_line_through(
         };
         found.push((off.length(), e, foot));
     }
-    // Not the fork's (SolidCraft #27668): a point just past a vertex of the face on one
+    // Not the fork's (GenSolid #27668): a point just past a vertex of the face on one
     // edge's line lies within `tol` of the line of the next edge there too. Two lines that
     // share the foot are told apart by which holds the point (the other's distance from it
     // is the point's run past the vertex, seen across that line): the nearer by more than a
@@ -1123,7 +1123,7 @@ pub fn extend(
             }
         }
 
-        // Not the fork's (SolidCraft #27668): no way round, and one of the two side edges
+        // Not the fork's (GenSolid #27668): no way round, and one of the two side edges
         // itself runs from one end's foot to the other's (an end rib of a blend left open
         // at an end of mixed convexity, on the end face continued into the material: from
         // its rail's end on the side edge's line continued, to its other rail's end on the

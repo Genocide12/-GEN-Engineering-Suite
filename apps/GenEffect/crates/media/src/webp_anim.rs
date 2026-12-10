@@ -9,8 +9,8 @@
 //! every delay is a whole number of frames at (1000 / the greatest common divisor of the delays),
 //! so it is kept exactly. A still WebP (no animation flag, or a single frame) stays a still.
 
-use effectcraft_project::{AlphaMode, Footage, FootageKind};
-use effectcraft_time::{FrameRate, Tick};
+use geneffect_project::{AlphaMode, Footage, FootageKind};
+use geneffect_time::{FrameRate, Tick};
 use image::DynamicImage;
 
 use crate::gif_anim::{Anim, DECODE_FRAMES, MAX_BYTES, MAX_FRAMES, gcd};
@@ -152,8 +152,8 @@ pub(crate) fn load(bytes: &[u8]) -> Result<Anim> {
 mod tests {
     use std::io::Cursor;
 
-    use effectcraft_project::{AlphaMode, Footage, FootageKind};
-    use effectcraft_time::{FrameRate, Tick};
+    use geneffect_project::{AlphaMode, Footage, FootageKind};
+    use geneffect_time::{FrameRate, Tick};
     use image::{AnimationDecoder, ExtendedColorType, ImageEncoder, codecs::webp::WebPDecoder, codecs::webp::WebPEncoder};
 
     use super::timing;

@@ -107,7 +107,7 @@
     "method": "the loft pairing of circle and rectangle is not canonical, so no volume is graded: the join must give one closed valid solid in the hull of the cylinder and both sections, bbox x +-20, y +-15, z 0..45.",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#3936"
+      "tangency-labs/gensolid#3936"
     ],
     "what": "a loft from the circle on top of a cylinder (r 10, height 15) to a 40 x 30 rectangle 30 mm above, joined to the cylinder (builds as a new body in 2 ms, the join never returns)"
   },
@@ -143,7 +143,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3936"
+    "tangency-labs/gensolid#3936"
   ],
   "traced_ops": [
     "extrude",

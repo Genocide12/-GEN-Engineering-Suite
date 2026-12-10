@@ -24,7 +24,7 @@ fn near(a: f64, b: f64, tol: f64) -> bool {
 
 /// #25627 (stress corpus S3569): the cylinder r 20 x 60, its top rim rounded 2, a notch r 2.4
 /// cut down through the round, and an unequal chamfer (4 by 2) on the notch's edge, as
-/// SolidCraft 0.54.0 builds it (its exact B-rep, exported with `export-snapshot --record`).
+/// GenSolid 0.54.0 builds it (its exact B-rep, exported with `export-snapshot --record`).
 /// A translation changes no volume, area or inertia about the centroid, and moves the
 /// centroid by itself, so the body measures the same wherever it is moved: at 0, 1000, 5000
 /// and 10000 along x, to the integration's accuracy. Moved 10000, the mass properties

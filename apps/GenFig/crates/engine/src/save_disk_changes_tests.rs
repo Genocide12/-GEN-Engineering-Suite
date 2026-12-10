@@ -8,9 +8,9 @@ use crate::cmd::file::FileSnapshot;
 
 /// A synthetic native path isolated by process and regression scenario.
 fn temp_file(name: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("figcraft-disk-changes-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-disk-changes-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    dir.join("TESTE.figcraft").to_string_lossy().into_owned()
+    dir.join("TESTE.genfig").to_string_lossy().into_owned()
 }
 
 /// What the file on disk names its first page.
@@ -21,7 +21,7 @@ fn page_on_disk(path: &str) -> String {
     ds.doc.node(ds.page).unwrap().name.clone()
 }
 
-/// The app has `path` open with an unsaved edit, after figcraft-cli renamed its page on disk.
+/// The app has `path` open with an unsaved edit, after genfig-cli renamed its page on disk.
 fn app_and_cli(path: &str) -> Session {
     let mut setup = Session::new();
     setup.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
@@ -126,7 +126,7 @@ fn explicit_save_paths_cannot_replace_another_windows_changes() {
     {
         let path = temp_file(name);
         let mut app = app_and_cli(&path);
-        let target = if alias { path.replace("TESTE.figcraft", "./TESTE.figcraft") } else { path.clone() };
+        let target = if alias { path.replace("TESTE.genfig", "./TESTE.genfig") } else { path.clone() };
         assert!(app.execute(command, &json!({"path": target})).unwrap_err().to_string().contains("changed on disk"));
         assert_eq!(page_on_disk(&path), "CLI VENCEU");
         assert!(app.ds().unwrap().is_dirty());
@@ -154,7 +154,7 @@ fn refresh_keeps_local_edits_and_retries_once_undone() {
     let _ = std::fs::remove_file(path);
 }
 
-/// A save from another process (figcraft-cli, say) that local edits keep out of the tab is said
+/// A save from another process (genfig-cli, say) that local edits keep out of the tab is said
 /// once per save, listed on every refresh, and forgotten once the tab takes the file again.
 #[test]
 fn refresh_tells_once_when_local_edits_keep_another_apps_save_out() {
@@ -250,7 +250,7 @@ fn opening_a_path_alias_reuses_the_tab_and_save_as_cannot_overwrite_an_open_tab(
     let path = temp_file("path-alias");
     let (mut first, _) = two_windows(&path);
     let uid = first.ds().unwrap().uid;
-    let alias = path.replace("TESTE.figcraft", "./TESTE.figcraft");
+    let alias = path.replace("TESTE.genfig", "./TESTE.genfig");
     first.execute("file.open", &json!({"path": alias})).unwrap();
     assert_eq!(first.docs.len(), 1);
     assert_eq!(first.ds().unwrap().uid, uid);

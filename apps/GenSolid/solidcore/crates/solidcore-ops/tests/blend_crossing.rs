@@ -1,17 +1,17 @@
-//! Rounds that overlap where a wall is thinner than both (SolidCraft #871): a plate with a
+//! Rounds that overlap where a wall is thinner than both (GenSolid #871): a plate with a
 //! narrower block on top and a window through both, rounded along every edge of both end faces.
-//! And rounds whose bands never meet, one of them ending at a crease (SolidCraft #16729).
+//! And rounds whose bands never meet, one of them ending at a crease (GenSolid #16729).
 //! And rounds on the top edges of a block whose corners a sphere trims, whose rails cross past
-//! the edges' ends (SolidCraft #18563), mitred where they cross (SolidCraft #22798). And rounds
+//! the edges' ends (GenSolid #18563), mitred where they cross (GenSolid #22798). And rounds
 //! along a tab's two top edges, the outer one's tangent chain running on round a ring's top edge
-//! to meet the inner one at a corner (SolidCraft #21749). And rounds of one radius either side of
-//! a notch in a chamfered edge, on one cylinder, built in turns (SolidCraft #24996).
+//! to meet the inner one at a corner (GenSolid #21749). And rounds of one radius either side of
+//! a notch in a chamfered edge, on one cylinder, built in turns (GenSolid #24996).
 //! And rounds on a roof's two slopes, converging onto a hair-thin cap their rails run on to,
-//! refused naming the size at which they meet there (SolidCraft #21345). And chamfers ending
+//! refused naming the size at which they meet there (GenSolid #21345). And chamfers ending
 //! either side of a short wall, their bands overlapping near both free ends, built in turns
-//! (SolidCraft #19967).
+//! (GenSolid #19967).
 //! And rounds on both edges of a boss's side wall as high as the radius, each band the whole
-//! wall, refused and not built open (SolidCraft #20532).
+//! wall, refused and not built open (GenSolid #20532).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)] // test helpers
 use solidcore::math::det;
 
@@ -85,7 +85,7 @@ fn end_edges(b: &Body) -> Vec<usize> {
 
 /// Radius 1 on both the window's edges and the block's sides: the wall between them is 1.26
 /// thick, so the rounds would overlap and the end faces' boundaries cross. The kernel refuses
-/// it before building (its bands overlap). Below half the wall the rounds fit (SolidCraft's
+/// it before building (its bands overlap). Below half the wall the rounds fit (GenSolid's
 /// closed form: each end face's outline and window, 107.6 long together, give up
 /// r^2 (1 - pi/4) per length at both ends, the mitred corners cancelling), and the rounds' faces
 /// and their neighbours cross nowhere (`rounds_cross` passes, the check finds nothing).
@@ -120,7 +120,7 @@ fn overlapping_rounds_are_refused_and_rounds_that_fit_close() {
     }
 }
 
-/// The ring of SolidCraft #18178: a 40 high disc of radius 14.5 less an equilateral triangle of
+/// The ring of GenSolid #18178: a 40 high disc of radius 14.5 less an equilateral triangle of
 /// side 21 about its axis (corners at radius 12.124), whose top ring is 2.376 wide at the
 /// triangle's corners. Chamfered 0.8 on the outer circle and the triangle's three top edges,
 /// the triangle's chamfers meet 0.8 / sin 30 = 1.6 out from each 60 degree corner, at radius
@@ -188,7 +188,7 @@ fn crease_t() -> f64 {
     det::tan(4.0_f64.to_radians())
 }
 
-/// The creased wall and arm of SolidCraft #16729: a block x -10..12, y 0..12, z 0..16 cut back
+/// The creased wall and arm of GenSolid #16729: a block x -10..12, y 0..12, z 0..16 cut back
 /// to a wall at y = 10 that turns 4 degrees about the vertical at x = `crease` (the plane y = 10
 /// for x > `crease`, y = 10 + (`crease` - x) tan 4 for x < `crease`), and an arm x 0..12,
 /// y 10..16, z 0..8 joined against it.
@@ -386,7 +386,7 @@ fn a_round_ending_at_a_crease_is_not_refused_over_rounds_it_never_reaches() {
     }
 }
 
-/// SolidCraft #18563: a 60 x 40 x 25 block (`s` times as large) and a sphere of radius 35.75
+/// GenSolid #18563: a 60 x 40 x 25 block (`s` times as large) and a sphere of radius 35.75
 /// about its centre, intersected, so the sphere trims every vertical edge and the top face is
 /// the rectangle less the corners outside the circle of radius `rho` with
 /// `rho^2 = 35.75^2 - 12.5^2` about its centre. The four top edges end on the sphere and share
@@ -408,7 +408,7 @@ fn sphere_trimmed_block(s: f64) -> (Body, [usize; 4]) {
 
 /// The volume of [`sphere_trimmed_block`] (at scale 1) with the top edges on the sides `rounded`
 /// (`+x`, `-x`, `+y`, `-y`) rounded `r`, the rounds meeting in mitres where their bands cross:
-/// the closed form of SolidCraft #22798. The section at height `z` is the rectangle of the
+/// the closed form of GenSolid #22798. The section at height `z` is the rectangle of the
 /// block, each rounded side moved in by `g(z)`, cut by the sphere's disc of radius
 /// `rho(z) = sqrt(35.75^2 - (z - 12.5)^2)`, where `g = 0` below `z = 25 - r` and
 /// `g = r - sqrt(r^2 - (z - 25 + r)^2)` above it (each round's quarter circle): the mitred rounds
@@ -417,7 +417,7 @@ fn sphere_trimmed_block(s: f64) -> (Body, [usize; 4]) {
 /// disc's segments, `F` below); the volume is its integral over `z`, by Simpson's rule in
 /// `20 000` steps below the rounds and in `t` with `z = 25 - r + r sin t` across them. The same
 /// integral gives 59826.9762 for the part and 59790.3724 at `r = 1` on all four edges, which
-/// SolidCraft builds without mitres.
+/// GenSolid builds without mitres.
 #[allow(clippy::disallowed_methods)] // the test's closed form, not ops computing geometry
 fn mitred_sphere_block_volume(r: f64, rounded: [bool; 4]) -> f64 {
     // the area under the circle y = sqrt(rho^2 - x^2) from 0 to x
@@ -496,7 +496,7 @@ fn mitred_sphere_block_volume(r: f64, rounded: [bool; 4]) -> f64 {
 /// face, eight round the bottom, and two that split the side circles on the faces x = 30 and
 /// y = -20 at z = 12.5), and each round adds a face, three edges and two vertices.
 ///
-/// Above it (SolidCraft #22798) two neighbouring rounds, whose edges share no vertex, are mitred
+/// Above it (GenSolid #22798) two neighbouring rounds, whose edges share no vertex, are mitred
 /// where they cross, as at a box corner whose upright edge is sharp: their cylinders meet in the
 /// conic on the bisecting plane `x - (30 - r) = y - (20 - r)`, from the rails' crossing on the
 /// top face down to the sphere, and the top face keeps the rectangle inside the rails. Each
@@ -592,7 +592,7 @@ fn rounds_whose_rails_cross_past_their_edges_ends_on_a_sphere_are_mitred() {
     }
 }
 
-/// SolidCraft #21417: a 230 x 96 x 18 slab with a slot cut down 13 mm from z = 18
+/// GenSolid #21417: a 230 x 96 x 18 slab with a slot cut down 13 mm from z = 18
 /// (`(55, 2) -> (55 + skew, 11) -> (225, 11) -> (225, 2)`) and a trench cut 20 mm toward -X from
 /// x = 54 (`y` in `[0.75, 12.25]`, `z` in `[11.25, 19]`), leaving a ~1 mm wide land between them on
 /// z = 18.
@@ -779,7 +779,7 @@ fn chamfers_on_a_land_with_tilted_trench_plane_or_hole_are_refused_with_fit() {
     assert!(size > 0.52 && size < 0.54, "end hole: fit {size}");
 }
 
-/// SolidCraft #21749: a ring (outer radius 13, inner 10, z 0 to 10) joined to a tab, the box
+/// GenSolid #21749: a ring (outer radius 13, inner 10, z 0 to 10) joined to a tab, the box
 /// x -13..-10, y -30..0, z 0..10. The tab's outer face x = -13 runs tangentially into the
 /// ring's outer cylinder at (-13, 0); its inner face x = -10 meets the cylinder at an angle at
 /// (-10, -y0), y0 = sqrt(13^2 - 10^2). The cylinder's seam at +x splits the ring's outer top edge
@@ -820,7 +820,7 @@ fn ring_with_tab() -> (Body, [usize; 4]) {
 /// the chain (at (-13, 0) and at the seam) a section edge and two vertices each; the corner a
 /// mitre edge from the rails' crossing on the top face down to the side edge, two vertices.
 ///
-/// The volumes are SolidCraft 0.45.0's for this design, as the report gives them (2844.9272 at
+/// The volumes are GenSolid 0.45.0's for this design, as the report gives them (2844.9272 at
 /// 1.4 and 2841.1111 at 1.45), which matched the original part. A check from closed forms: the
 /// part less the round's section `a r^2` (`a = 1 - pi/4`) swept along the straight edges
 /// (30 and 30 - y0 long) and, by Pappus, round the arcs (the 2 pi - acos(10/13) the ring keeps,
@@ -925,7 +925,7 @@ fn rounds_overlapping_past_a_tab_corner_are_refused() {
     }
 }
 
-/// SolidCraft #24996: a 60 x 40 x 25 block, a notch `gap` wide, 2.4 deep and 12.5 tall in the
+/// GenSolid #24996: a 60 x 40 x 25 block, a notch `gap` wide, 2.4 deep and 12.5 tall in the
 /// middle of its top +Y edge, and the top loop chamfered 4 across the top and 2 down the sides.
 /// The chamfer's lower edges at y = 20, z = 23 run from the block's corners to the notch.
 fn chamfered_notch(gap: f64) -> Body {
@@ -981,7 +981,7 @@ fn round_off_chamfer_lower_edge(r: f64, length: f64) -> f64 {
     section * length - 2.0 * ends
 }
 
-/// SolidCraft #24996: rounds of one radius on the chamfer's lower edge either side of a notch
+/// GenSolid #24996: rounds of one radius on the chamfer's lower edge either side of a notch
 /// narrower than the run-on its blends' surfaces trace past their ends (half each edge's length)
 /// lie on one cylinder: each round's run-on overlaps the other round, and in one merge both cut
 /// the side chamfer at the notch along the same curve (a bare status 1001 before). Neither round
@@ -1065,7 +1065,7 @@ fn rounds_either_side_of_a_notch_in_one_chamfered_edge_build() {
     }
 }
 
-/// SolidCraft #25137: the lower edge of the notch's -X side chamfer in [`chamfered_notch`]
+/// GenSolid #25137: the lower edge of the notch's -X side chamfer in [`chamfered_notch`]
 /// (gap 4.8, so the notch is 2.4 deep), at x = -2.4, z = 23, y from 17.6 to 20, rounded alone.
 ///
 /// At the notch's inner corner (y = 17.6) the top face's corner is reflex: the side and back
@@ -1148,7 +1148,7 @@ fn a_round_on_a_notch_sides_chamfered_lower_edge_alone_builds_or_names_the_large
     }
 }
 
-/// The roof of SolidCraft #21345: a 10 high prism on the hexagon (-45, 0) (45, 0) (45, 13)
+/// The roof of GenSolid #21345: a 10 high prism on the hexagon (-45, 0) (45, 0) (45, 13)
 /// (w, 70) (-w, 70) (-45, 13), its two slopes converging onto a cap 2w wide at y = 70 (a
 /// pentagon for w = 0), with the four edges along its slopes.
 fn roof(w: f64) -> (Body, Vec<usize>) {
@@ -1349,7 +1349,7 @@ fn rounds_as_high_as_a_boss_wall_on_both_its_edges_are_refused() {
     }
 }
 
-/// SolidCraft #19967's block, 5 tall: a tangent chain (the wall x = 4.5 and the arc r 4.5 on to
+/// GenSolid #19967's block, 5 tall: a tangent chain (the wall x = 4.5 and the arc r 4.5 on to
 /// `P`) and the V edge from `Q` to the origin, with a 0.687 wall `PQ` between them, and the
 /// mirror image on the left. Returns the part and the bottom edges of the chain and of the V.
 fn notched_arc_block() -> (Body, [usize; 3]) {
@@ -1404,7 +1404,7 @@ fn notched_arc_block() -> (Body, [usize; 3]) {
     (part, edges)
 }
 
-/// SolidCraft #19967 case 4: chamfering the chain and the V edge of [`notched_arc_block`] in
+/// GenSolid #19967 case 4: chamfering the chain and the V edge of [`notched_arc_block`] in
 /// one feature. From about 0.26 the V's band, near its end `Q`, runs inside the arc's near its
 /// end `P`, and the arc's inside the V's: no corner trims them, as the wall `PQ` between them
 /// is not chamfered. Each chamfer's edge stays whole while the other is cut, so the two built

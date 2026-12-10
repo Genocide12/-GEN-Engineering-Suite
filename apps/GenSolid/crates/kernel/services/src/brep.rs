@@ -1,4 +1,4 @@
-//! The kernel's evaluation of the portable B-rep record's geometry (moved from solidcraft-geom's
+//! The kernel's evaluation of the portable B-rep record's geometry (moved from gensolid-geom's
 //! `brep`, docs/design/kernel-layer.md §12 step 6; geom re-exports these under their old paths):
 //! evaluation ([`eval`]), exact NURBS forms of analytic geometry ([`form`]) and normal sections
 //! ([`normal_section`]).

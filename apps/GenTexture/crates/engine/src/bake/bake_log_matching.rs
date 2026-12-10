@@ -1,4 +1,4 @@
-use texturecraft_bake::NamePair;
+use gentexture_bake::NamePair;
 
 /// The Baking Log's matching list: how the latest bake paired low poly parts with high poly parts by name
 #[derive(Clone, Debug, PartialEq)]

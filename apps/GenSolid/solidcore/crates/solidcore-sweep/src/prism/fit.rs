@@ -2,11 +2,11 @@
 //! it samples: a full circle where the nodes are one within the caller's tolerance, else the
 //! polygon of its corners, each straight run of nodes joined into one side.
 //!
-//! Not upstream: SolidCraft's Convert Mesh section fit (`fit_loop` in its
+//! Not upstream: GenSolid's Convert Mesh section fit (`fit_loop` in its
 //! `crates/kernel/src/mesh_convert.rs`), moved into the kernel so the layers above compute no
 //! geometry (docs/layers.md §1). A fit at a tolerance, not a proved query: the conversion that
 //! calls it certifies the fitted section against the mesh afterwards (its nodes on the fitted
-//! loops, the nesting, the volume). The formulas and their order are SolidCraft's, written on the
+//! loops, the nesting, the volume). The formulas and their order are GenSolid's, written on the
 //! components so the results are the same to the bit: distances are `hypot`, a line's closest
 //! point is the clamped projection.
 //!

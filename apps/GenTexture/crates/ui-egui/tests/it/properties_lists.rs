@@ -5,9 +5,9 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Vec2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::{Session, StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::LayerId;
+use gentexture_engine::{Session, StackTarget, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::fill_support::{click_node, fill_app};
 use crate::filter_support::click_at;
@@ -29,14 +29,14 @@ const SCROLL_FRAMES: usize = 30;
 const ESCAPES_TO_CLEAR: usize = 2;
 
 /// The Properties screen a `setup` leaves selected in the sample session
-fn screen(setup: impl FnOnce(&mut Session)) -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn screen(setup: impl FnOnce(&mut Session)) -> Harness<'static, GenTextureApp> {
+    let mut session = gentexture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     setup(&mut session);
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_accessibility_check(false)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -57,7 +57,7 @@ fn with_effect(session: &mut Session, target: &str, command: &str, params: Value
 }
 
 /// The screens with lists in Properties, each named for the failure messages
-fn screens() -> Vec<(&'static str, Harness<'static, TextureCraftApp>)> {
+fn screens() -> Vec<(&'static str, Harness<'static, GenTextureApp>)> {
     vec![
         ("paint tool", screen(|_| {})),
         (
@@ -86,7 +86,7 @@ fn screens() -> Vec<(&'static str, Harness<'static, TextureCraftApp>)> {
 }
 
 /// The lists right of the view (the docked panels), top to bottom, each as its rect and what it shows
-fn lists(harness: &Harness<'_, TextureCraftApp>) -> Vec<(Rect, String)> {
+fn lists(harness: &Harness<'_, GenTextureApp>) -> Vec<(Rect, String)> {
     let view = harness.state().viewport_rect;
     let window = Rect::from_min_size(Pos2::ZERO, PROPERTIES_WINDOW);
     let mut lists: Vec<(Rect, String)> = harness
@@ -99,7 +99,7 @@ fn lists(harness: &Harness<'_, TextureCraftApp>) -> Vec<(Rect, String)> {
 }
 
 /// A `button` press at `from` dragged by `by` in small moves, then released, with `modifiers` held
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, by: Vec2, button: PointerButton, modifiers: Modifiers) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, from: Pos2, by: Vec2, button: PointerButton, modifiers: Modifiers) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(from);
     harness.run_steps(1);
@@ -115,7 +115,7 @@ fn drag(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2, by: Vec2, button
 }
 
 /// One wheel notch at `at`
-fn wheel(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
+fn wheel(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) {
     harness.hover_at(at);
     harness.event(Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
@@ -128,45 +128,45 @@ fn wheel(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) {
 }
 
 /// Whether one wheel notch at `at` zooms the camera
-fn zooms(harness: &mut Harness<'_, TextureCraftApp>, at: Pos2) -> bool {
+fn zooms(harness: &mut Harness<'_, GenTextureApp>, at: Pos2) -> bool {
     let distance = harness.state().session.camera.distance;
     wheel(harness, at);
     harness.state().session.camera.distance != distance
 }
 
 /// Whether a middle drag from `from` pans the camera
-fn pans(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2) -> bool {
+fn pans(harness: &mut Harness<'_, GenTextureApp>, from: Pos2) -> bool {
     let target = harness.state().session.camera.target;
     drag(harness, from, GESTURE, PointerButton::Middle, Modifiers::NONE);
     harness.state().session.camera.target != target
 }
 
 /// Whether an Alt drag from `from` orbits the camera
-fn orbits(harness: &mut Harness<'_, TextureCraftApp>, from: Pos2) -> bool {
+fn orbits(harness: &mut Harness<'_, GenTextureApp>, from: Pos2) -> bool {
     let yaw = harness.state().session.camera.yaw;
     drag(harness, from, GESTURE, PointerButton::Primary, Modifiers::ALT);
     harness.state().session.camera.yaw != yaw
 }
 
 /// Where the gestures start in the view: clear of the lists, which open beside Properties
-fn gesture_start(harness: &Harness<'_, TextureCraftApp>) -> Pos2 {
+fn gesture_start(harness: &Harness<'_, GenTextureApp>) -> Pos2 {
     let view = harness.state().viewport_rect;
     view.left_center() + vec2(view.width() * GESTURE_SHARE, 0.0)
 }
 
-fn is_open(harness: &Harness<'_, TextureCraftApp>) -> bool {
+fn is_open(harness: &Harness<'_, GenTextureApp>) -> bool {
     egui::Popup::is_any_open(&harness.ctx)
 }
 
 /// Opens the list at `button` with a click; false when it did not open
-fn open(harness: &mut Harness<'_, TextureCraftApp>, button: Rect) -> bool {
+fn open(harness: &mut Harness<'_, GenTextureApp>, button: Rect) -> bool {
     click_at(harness, button.center());
     harness.run_steps(SETTLE_FRAMES);
     is_open(harness)
 }
 
 /// What goes wrong with the list at `button`, each a line naming it
-fn check_list(harness: &mut Harness<'_, TextureCraftApp>, button: Rect, name: &str) -> Vec<String> {
+fn check_list(harness: &mut Harness<'_, GenTextureApp>, button: Rect, name: &str) -> Vec<String> {
     let mut problems = Vec::new();
     let gesture_start = gesture_start(harness);
     if !open(harness, button) {
@@ -272,7 +272,7 @@ fn the_colour_picker_window_and_the_symmetry_settings_leave_the_view_its_wheel_m
     let (mut harness, _) = fill_app(json!({"color": [0.2, 0.2, 0.2]}), None, Some("Material"), PROPERTIES_WINDOW);
     click_node(&mut harness, Role::Button, "Base color");
     let start = gesture_start(&harness);
-    let picker_open = |harness: &Harness<'_, TextureCraftApp>| harness.query_by_role_and_label(Role::TitleBar, "Base color").is_some();
+    let picker_open = |harness: &Harness<'_, GenTextureApp>| harness.query_by_role_and_label(Role::TitleBar, "Base color").is_some();
     assert!(picker_open(&harness), "the colour bar opens its picker");
     assert!(zooms(&mut harness, start), "the wheel over the view zooms with the picker open");
     assert!(pans(&mut harness, start), "a middle drag pans with the picker open");
@@ -286,7 +286,7 @@ fn the_colour_picker_window_and_the_symmetry_settings_leave_the_view_its_wheel_m
     harness.run_steps(SETTLE_FRAMES);
     harness.get_by_label("Symmetry settings").click();
     harness.run_steps(SETTLE_FRAMES);
-    let settings_open = |harness: &Harness<'_, TextureCraftApp>| harness.query_by_label("Radial symmetry").is_some();
+    let settings_open = |harness: &Harness<'_, GenTextureApp>| harness.query_by_label("Radial symmetry").is_some();
     assert!(settings_open(&harness), "the settings open");
 
     let start = gesture_start(&harness);

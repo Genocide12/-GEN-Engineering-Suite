@@ -2,10 +2,10 @@ use std::path::Path;
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_ui_egui::GenTextureApp;
 
 /// Save the frame and its control tree without advancing the simulation.
-pub(super) fn capture(harness: &mut Harness<'_, TextureCraftApp>, dir: &Path, name: &str) {
+pub(super) fn capture(harness: &mut Harness<'_, GenTextureApp>, dir: &Path, name: &str) {
     let img = harness.render().unwrap_or_else(|e| panic!("{name}: {e}"));
     let path = dir.join(format!("{name}.png"));
     img.save(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));

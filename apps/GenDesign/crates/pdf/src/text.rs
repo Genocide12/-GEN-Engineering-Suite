@@ -17,10 +17,10 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use craft_pdf::write::backend as krilla;
-use designcraft_compose::{ComposedStory, FrameText, PlacedGlyph};
-use designcraft_fonts::{FontDb, FontFace};
-use designcraft_geom::kurbo::Shape as _;
-use designcraft_geom::{Affine, BezPath, Rect};
+use gendesign_compose::{ComposedStory, FrameText, PlacedGlyph};
+use gendesign_fonts::{FontDb, FontFace};
+use gendesign_geom::kurbo::Shape as _;
+use gendesign_geom::{Affine, BezPath, Rect};
 use krilla::geom::Point;
 use krilla::num::NormalizedF32;
 use krilla::paint::{Fill, FillRule, Paint, Stroke};
@@ -35,8 +35,8 @@ impl Exporter<'_> {
     /// for glyphs drawn under `origin` (text space ← run space). `overprint`: the run's
     /// overprint attribute for this paint.
     fn text_paint(&mut self, swatch: &str, tint: f32, overprint: bool, origin: Affine, area: Rect) -> Option<Paint> {
-        if designcraft_color::swatch::resolve_gradient(&self.doc.swatches, swatch).is_some() && origin.determinant().abs() > 1e-12 {
-            let fill = designcraft_doc::Fill { swatch: swatch.into(), tint, overprint, ..designcraft_doc::Fill::none() };
+        if gendesign_color::swatch::resolve_gradient(&self.doc.swatches, swatch).is_some() && origin.determinant().abs() > 1e-12 {
+            let fill = gendesign_doc::Fill { swatch: swatch.into(), tint, overprint, ..gendesign_doc::Fill::none() };
             return self.fill_paint_in(&fill, self.text_area.unwrap_or(area), origin.inverse());
         }
         self.swatch_color(swatch, tint).map(Into::into)
@@ -64,7 +64,7 @@ fn paint_fill(paint: Paint) -> Fill {
     Fill { paint, opacity: NormalizedF32::ONE, rule: FillRule::NonZero }
 }
 
-/// Private-use characters DesignCraft stores for markers (page numbers, section markers, breaks).
+/// Private-use characters GenDesign stores for markers (page numbers, section markers, breaks).
 fn is_marker(c: char) -> bool {
     ('\u{E000}'..='\u{E1FF}').contains(&c)
 }
@@ -98,7 +98,7 @@ fn tagged_run_end(gs: &[PlacedGlyph], i: usize, j: usize, text: &str) -> usize {
         return (i + 1..j).find(|&k| gs.get(k).is_some_and(|g| !g.list_label)).unwrap_or(j);
     }
     let mark =
-        |k: usize| gs.get(k).filter(|g| !g.list_label).and_then(|g| text.get(g.byte..)).is_some_and(|t| t.starts_with(designcraft_doc::OBJECT_MARK));
+        |k: usize| gs.get(k).filter(|g| !g.list_label).and_then(|g| text.get(g.byte..)).is_some_and(|t| t.starts_with(gendesign_doc::OBJECT_MARK));
     if mark(i) { i + 1 } else { (i + 1..j).find(|&k| gs.get(k).is_some_and(|g| g.list_label) || mark(k)).unwrap_or(j) }
 }
 
@@ -171,8 +171,8 @@ fn cluster_chars(members: &[PlacedGlyph], cluster: &str) -> Option<Vec<(usize, c
 }
 
 /// Merge bars of one paint layer; underlines and strikes must never be merged together.
-fn text_rules(cs: &ComposedStory, ft: &FrameText, underline: bool) -> Vec<(designcraft_compose::Rule, Rect)> {
-    let mut bars: Vec<(designcraft_compose::Rule, Rect)> = Vec::new();
+fn text_rules(cs: &ComposedStory, ft: &FrameText, underline: bool) -> Vec<(gendesign_compose::Rule, Rect)> {
+    let mut bars: Vec<(gendesign_compose::Rule, Rect)> = Vec::new();
     for line in &ft.lines {
         for g in line.glyphs.iter().filter(|g| g.spans_rules()) {
             let style = &cs.styles[g.style as usize];
@@ -180,7 +180,7 @@ fn text_rules(cs: &ComposedStory, ft: &FrameText, underline: bool) -> Vec<(desig
             if !on {
                 continue;
             }
-            let rect = rule.rect(g.x, g.x + g.adv, designcraft_compose::rule_baseline(style, line, g));
+            let rect = rule.rect(g.x, g.x + g.adv, gendesign_compose::rule_baseline(style, line, g));
             match bars.last_mut() {
                 Some((last_rule, last)) if last_rule == rule && (last.y0 - rect.y0).abs() < 1e-6 && (rect.x0 - last.x1).abs() < 0.5 => {
                     last.x1 = rect.x1;
@@ -261,7 +261,7 @@ impl Exporter<'_> {
     }
 
     /// One line's glyphs as tagged runs; a glyph that is turned or slanted gets a transform of its own.
-    fn line_glyphs(&mut self, s: &mut Surface, cs: &ComposedStory, ft: &FrameText, l: &designcraft_compose::Line, story: &str) {
+    fn line_glyphs(&mut self, s: &mut Surface, cs: &ComposedStory, ft: &FrameText, l: &gendesign_compose::Line, story: &str) {
         let gs = &l.glyphs;
         let mut i = 0;
         while i < gs.len() {
@@ -298,7 +298,7 @@ impl Exporter<'_> {
         cs: &ComposedStory,
         ft: &FrameText,
         story: &str,
-        objects: Option<(Affine, Option<usize>, designcraft_doc::StoryId)>,
+        objects: Option<(Affine, Option<usize>, gendesign_doc::StoryId)>,
     ) -> bool {
         // Paragraph shading and rules under the text.
         self.as_artifact(s, |me, s| {
@@ -362,7 +362,7 @@ impl Exporter<'_> {
     }
 
     /// One table cell's graphic, or its text composed in the cell's own area.
-    fn table_cell(&mut self, s: &mut Surface, c: &designcraft_compose::PlacedCell) {
+    fn table_cell(&mut self, s: &mut Surface, c: &gendesign_compose::PlacedCell) {
         if let Some(g) = &c.graphic {
             if let Some(clip) = to_path(&c.clip.to_path(0.1)) {
                 s.push_clip_path(&clip, &krilla::paint::FillRule::NonZero);
@@ -385,7 +385,7 @@ impl Exporter<'_> {
         for t in &ft.tables {
             for c in &t.cells {
                 if let Some((sw, tint)) = &c.fill {
-                    let fill = designcraft_doc::Fill { swatch: sw.clone(), tint: *tint, ..designcraft_doc::Fill::none() };
+                    let fill = gendesign_doc::Fill { swatch: sw.clone(), tint: *tint, ..gendesign_doc::Fill::none() };
                     if let Some(paint) = self.fill_paint(&fill, t.rect)
                         && let Some(path) = to_path(&c.rect.to_path(0.1))
                     {
@@ -412,7 +412,7 @@ impl Exporter<'_> {
     }
 
     /// A cell's diagonal lines, clipped to the cell so their caps stay inside it.
-    fn cell_diagonals(&mut self, s: &mut Surface, c: &designcraft_compose::PlacedCell) {
+    fn cell_diagonals(&mut self, s: &mut Surface, c: &gendesign_compose::PlacedCell) {
         if c.diagonals.is_empty() {
             return;
         }
@@ -426,7 +426,7 @@ impl Exporter<'_> {
 
     /// One cell edge or diagonal: the gap color, then the stroke type. `capped` holds the ends the
     /// butt-ended fills (stripes, wavy, hash, the gap color) run between.
-    fn cell_stroke(&mut self, s: &mut Surface, seg: &designcraft_compose::StrokeSeg, capped: (designcraft_geom::Point, designcraft_geom::Point)) {
+    fn cell_stroke(&mut self, s: &mut Surface, seg: &gendesign_compose::StrokeSeg, capped: (gendesign_geom::Point, gendesign_geom::Point)) {
         let st = &seg.stroke;
         let Some(col) = self.swatch_color(&st.color, st.tint) else { return };
         let kind = self.doc.stroke_kind(&st.kind);
@@ -441,8 +441,8 @@ impl Exporter<'_> {
         capped.line_to(cb);
         let Some(cp) = to_path(&capped) else { return };
         // Gap colour under dashes, dots and stripes: the whole edge, solid.
-        if !matches!(kind, designcraft_doc::StrokeType::Solid)
-            && st.gap_color != designcraft_color::swatch::NONE
+        if !matches!(kind, gendesign_doc::StrokeType::Solid)
+            && st.gap_color != gendesign_color::swatch::NONE
             && let Some(gap) = self.swatch_color(&st.gap_color, st.gap_tint)
         {
             s.set_fill(None);
@@ -461,7 +461,7 @@ impl Exporter<'_> {
             return;
         }
         let len = seg.a.distance(seg.b);
-        let expandable = |p: &[f64]| designcraft_doc::StrokeType::expandable_dashes(p, len);
+        let expandable = |p: &[f64]| gendesign_doc::StrokeType::expandable_dashes(p, len);
         // Through the resolved pattern, so a `Dashed` with none of its own dashes by its
         // weight here as well. Matching the raw pattern left a table edge exporting solid
         // while the renderer and the item stroke dashed it (noted in review).
@@ -474,7 +474,7 @@ impl Exporter<'_> {
         });
         let (cap, dash) = match dashed {
             Some((cap, d)) => (cap, Some(d)),
-            None if matches!(kind, designcraft_doc::StrokeType::Dotted) && expandable(&[0.0, st.weight * 2.0]) => {
+            None if matches!(kind, gendesign_doc::StrokeType::Dotted) && expandable(&[0.0, st.weight * 2.0]) => {
                 (krilla::paint::LineCap::Round, Some(krilla::paint::StrokeDash { array: vec![0.0, (st.weight * 2.0) as f32], offset: 0.0 }))
             }
             None => (krilla::paint::LineCap::Square, None),
@@ -489,7 +489,7 @@ impl Exporter<'_> {
         self.fill_path(s, &r.to_path(0.1), c);
     }
 
-    fn fill_path(&self, s: &mut Surface, bp: &designcraft_geom::BezPath, c: krilla::color::Color) {
+    fn fill_path(&self, s: &mut Surface, bp: &gendesign_geom::BezPath, c: krilla::color::Color) {
         if let Some(p) = to_path(bp) {
             s.set_stroke(None);
             s.set_fill(Some(solid_fill(c, 1.0)));
@@ -584,7 +584,7 @@ impl Exporter<'_> {
         let end = glyphs.last().map_or(g0.x, |g| g.x + g.adv);
         let run_area = Rect::new(g0.x, baseline - size, end.max(g0.x + 1.0), baseline + size * 0.25);
         let fill = self.text_paint(&st.fill, st.fill_tint, st.overprint_fill, origin, run_area);
-        let stroke = if st.stroke != designcraft_color::swatch::NONE && st.stroke_weight > 0.0 {
+        let stroke = if st.stroke != gendesign_color::swatch::NONE && st.stroke_weight > 0.0 {
             self.text_paint(&st.stroke, st.stroke_tint, st.overprint_stroke, origin, run_area)
         } else {
             None
@@ -718,9 +718,9 @@ impl Exporter<'_> {
 
     /// One line of plain text in the bundled UI face (page information mark).
     pub(crate) fn plain_text(&mut self, s: &mut Surface, text: &str, at: (f64, f64), size: f64, color: krilla::color::Color) {
-        let face = FontDb::global().face(designcraft_fonts::FALLBACK_FAMILY, "Regular");
+        let face = FontDb::global().face(gendesign_fonts::FALLBACK_FAMILY, "Regular");
         let Some(font) = self.font(&face, false) else { return };
-        let shaped = designcraft_fonts::shape(&face, text, &[], |c| c);
+        let shaped = gendesign_fonts::shape(&face, text, &[], |c| c);
         let upem = face.upem as f32;
         let glyphs: Vec<KrillaGlyph> = shaped
             .iter()
@@ -774,9 +774,9 @@ fn glyph_outlines(glyphs: &[PlacedGlyph], size: f64, tan: f64) -> BezPath {
 #[cfg(test)]
 mod rule_tests {
     use super::*;
-    use designcraft_compose::Cache;
-    use designcraft_doc::{Document, ParaFormat, SpreadRef};
-    use designcraft_geom::Rect;
+    use gendesign_compose::Cache;
+    use gendesign_doc::{Document, ParaFormat, SpreadRef};
+    use gendesign_geom::Rect;
 
     /// A tab draws nothing but advances to its stop, and the underline runs across it, as it does
     /// on screen: a form's fill-in lines are underlined tabs (#1466).

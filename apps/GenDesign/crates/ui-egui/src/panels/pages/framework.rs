@@ -28,7 +28,7 @@ use craft_ui_widgets::primitives::PaintShape;
 use craft_ui_widgets::runtime::drag::{self, DragPreview, DropZone};
 use craft_ui_widgets::runtime::env::{Direction, Label, with_env};
 use craft_ui_widgets::style::{ComponentStyle, Flags, FocusLook, StyleColor, StyleCx, TypeRole, Variant};
-use designcraft_doc::SpreadId;
+use gendesign_doc::SpreadId;
 use egui::{Color32, Pos2, Rect, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::json;
 
@@ -355,7 +355,7 @@ fn takes_parent(drag: &PageDrag) -> bool {
 }
 
 /// Whether the active drag is a single-page spread that Alt-drop can duplicate at any insertion slot.
-fn single_spread_copyable(ctx: &egui::Context, doc: &designcraft_doc::Document) -> bool {
+fn single_spread_copyable(ctx: &egui::Context, doc: &gendesign_doc::Document) -> bool {
     drag::active::<PageDrag>(ctx).is_some_and(|d| {
         matches!(
             &*d,
@@ -529,7 +529,7 @@ fn menu_rows(ui: &mut Ui, entries: &[MenuEntry], picked: &mut Option<Act>) {
 pub(super) fn panel_menu(
     app: &mut DesignApp,
     ui: &mut Ui,
-    (doc, layouts): (&designcraft_doc::Document, &[designcraft_doc::LayoutRange]),
+    (doc, layouts): (&gendesign_doc::Document, &[gendesign_doc::LayoutRange]),
     selected: &[usize],
     (abs, si): (usize, usize),
     allow_delete: bool,
@@ -555,7 +555,7 @@ fn context_menu(ui: &mut Ui, label: String, opener: &egui::Response, mut entries
 // ---------------------------------------------------------------------------------------------------------------------
 // The panel
 
-pub(super) fn show(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+pub(super) fn show(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan) {
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     let mut drop: Option<PageDrop> = None;
     with_env(
@@ -600,7 +600,7 @@ fn divider(app: &mut DesignApp, ui: &mut Ui, p: &Plan) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Parents
 
-fn parents(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parents(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan) {
     if p.opts.parents_vertical {
         parents_list(app, ui, doc, p);
     } else {
@@ -644,7 +644,7 @@ impl ItemSource<ParentKey> for ParentRows {
 
 /// The parents as a list: [None] and each parent with its icon at the end, and the New Parent row. A click picks a
 /// parent, a double click edits it, a drag carries it to a page, and its menu is the parent commands.
-fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan) {
     let ctx = ui.ctx().clone();
     let lang = app.ui.language.clone();
     let tr = |s: &str| crate::i18n::tr(&lang, s).to_owned();
@@ -758,7 +758,7 @@ fn parents_list(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Documen
 
 /// The parents side by side (Show Vertically off): a tile of the icon and the prefix each, wrapping, and the New Parent
 /// button under them.
-fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan) {
+fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan) {
     let lang = app.ui.language.clone();
     Stack::new().id_salt("pages_parents").fill_width().scroll(Scroll::vertical()).room_height(p.parents_h).show(ui, |ui, _| {
         let width = ui.available_width();
@@ -790,7 +790,7 @@ fn parent_tiles(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Documen
 }
 
 /// One parent's tile.
-fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, row: &ParentRow, tile: Rect, lang: &str) {
+fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan, row: &ParentRow, tile: Rect, lang: &str) {
     let ctx = ui.ctx().clone();
     let t = Tokens::get(&ctx);
     let id = row.parent.map(|(_, id)| id);
@@ -840,7 +840,7 @@ fn parent_tile(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document
 
 /// The document's spreads, each with its page thumbnails, as InDesign's, in a scroll area of their own. Alternate layouts
 /// stand side by side, each a column with its header.
-fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
+fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan, drop: &mut Option<PageDrop>) {
     let scroll = if p.columns { Scroll::both() } else { Scroll::vertical() };
     Stack::new().id_salt("pages_spreads").fill_width().scroll(scroll).room_height(p.pages_h).show(ui, |ui, _| {
         ui.add_space(4.0);
@@ -879,7 +879,7 @@ fn pages(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &
 fn layout_columns(
     app: &mut DesignApp,
     ui: &mut Ui,
-    doc: &designcraft_doc::Document,
+    doc: &gendesign_doc::Document,
     p: &Plan,
     drop: &mut Option<PageDrop>,
 ) -> Option<(f32, f32, f32)> {
@@ -919,7 +919,7 @@ fn layout_columns(
 
 /// An alternate layout column's header: its name and page size, and a menu (the arrow, or a right-click) to create,
 /// duplicate, change or delete layouts. Double-click: Alternate Layout Options.
-fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, k: usize, current: bool) {
+fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan, k: usize, current: bool) {
     let Some(l) = p.layouts.get(k) else { return };
     let lang = app.ui.language.clone();
     let t = Tokens::get(ui.ctx());
@@ -980,7 +980,7 @@ fn layout_header(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Docume
 fn spreads(
     app: &mut DesignApp,
     ui: &mut Ui,
-    doc: &designcraft_doc::Document,
+    doc: &gendesign_doc::Document,
     p: &Plan,
     range: Range<usize>,
     drop: &mut Option<PageDrop>,
@@ -1021,7 +1021,7 @@ fn spreads(
             let prefix = pg
                 .parent
                 .and_then(|pid| doc.parents.iter().find(|x| x.id == pid))
-                .map(|pp| (pp.parent.as_ref().map(|i| i.prefix.clone()).unwrap_or_default(), pg.side == designcraft_doc::PageSide::Left));
+                .map(|pp| (pp.parent.as_ref().map(|i| i.prefix.clone()).unwrap_or_default(), pg.side == gendesign_doc::PageSide::Left));
             page(app, ui, doc, p, Thumbnail { abs, si, at, prefix }, drop);
             if abs == 0 || doc.sections.iter().any(|s| s.start == abs) {
                 section_marker(app, ui, p, abs, pos2(at.center().x, row.min.y + 4.0));
@@ -1078,7 +1078,7 @@ struct Thumbnail {
 /// One page's thumbnail: a single click selects it (with Shift/Cmd range and toggle selection),
 /// a double click (or Enter/Space) navigates to it, a drag moves or copies the dragged pages,
 /// a parent dropped on it applies, and its menu acts on the selection.
-fn page(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, shown: Thumbnail, drop: &mut Option<PageDrop>) {
+fn page(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan, shown: Thumbnail, drop: &mut Option<PageDrop>) {
     let Thumbnail { abs, si, at, prefix } = shown;
     let ctx = ui.ctx().clone();
     let selected = p.selected_pages.contains(&abs);
@@ -1167,7 +1167,7 @@ fn section_marker(app: &mut DesignApp, ui: &mut Ui, p: &Plan, abs: usize, center
 
 /// A spread's label under its thumbnails, with the badge on the spread of the current page; a click selects its pages
 /// and goes to the spread (Shift/Cmd adjusts selection without navigating).
-fn spread_badge(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, p: &Plan, (si, first): (usize, usize), center: Pos2) {
+fn spread_badge(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, p: &Plan, (si, first): (usize, usize), center: Pos2) {
     let label = spread_label(app, doc, first, doc.spreads[si].pages.len());
     // White on the badge; the theme's text colour elsewhere, so it reads on a light panel.
     let badge = p.cur_spread == Some(si) && !p.editing_parents;
@@ -1227,7 +1227,7 @@ fn footer_button(ui: &mut Ui, icon: &'static str, selected: bool, enabled: bool,
 }
 
 /// The rows of the Edit page size menu: InDesign's presets for page `cur`, in its orientation, then Custom Page Size….
-fn size_rows(ui: &mut Ui, lang: &str, doc: &designcraft_doc::Document, cur: usize) -> Option<SizePick> {
+fn size_rows(ui: &mut Ui, lang: &str, doc: &gendesign_doc::Document, cur: usize) -> Option<SizePick> {
     let (si, pi) = doc.page_loc(cur)?;
     let pg = &doc.spreads[si].pages[pi];
     let landscape = pg.width > pg.height;
@@ -1248,12 +1248,12 @@ fn size_rows(ui: &mut Ui, lang: &str, doc: &designcraft_doc::Document, cur: usiz
 
 /// The footer in the interface language's direction, as the panel shows it: the entry the Pages footer workflow tests draw.
 #[cfg(test)]
-pub(super) fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, cur: usize) {
+pub(super) fn footer(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, cur: usize) {
     let direction = if crate::i18n::is_rtl(&app.ui.language) { Direction::Rtl } else { Direction::Ltr };
     with_env(ui, |scope| scope.direction = Some(direction), |ui| footer_contents(app, ui, doc, cur));
 }
 
-fn footer_contents(app: &mut DesignApp, ui: &mut Ui, doc: &designcraft_doc::Document, cur: usize) {
+fn footer_contents(app: &mut DesignApp, ui: &mut Ui, doc: &gendesign_doc::Document, cur: usize) {
     let explicit = explicit_selection(app, doc);
     let delete_targets: Vec<usize> = explicit.clone().unwrap_or_else(|| vec![cur]);
     let can_delete = !delete_targets.is_empty();

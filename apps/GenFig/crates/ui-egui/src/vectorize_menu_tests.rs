@@ -2,8 +2,8 @@
 //! image only for one), and choosing it replaces the image layer with its traced group.
 
 use egui::Pos2;
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::params::id_of;
+use genfig_doc::{NodeId, NodeKind};
+use genfig_engine::params::id_of;
 use serde_json::json;
 
 use crate::crop_image_tests::setup;
@@ -30,8 +30,8 @@ fn the_context_menu_offers_vectorize_for_image_layers_and_runs_it() {
     assert_eq!(menu_shows(&mut u, vec![layer, copy], &labels), [true, false], "two images: vectorize, not crop");
     assert_eq!(menu_shows(&mut u, vec![layer], &labels), [true, true]);
 
-    assert_eq!(menu_shows(&mut u, vec![layer, copy], &["Edit in PhotoCraft"]), [false], "one image at a time");
-    assert_eq!(menu_shows(&mut u, vec![layer], &["Edit in PhotoCraft"]), [true]);
+    assert_eq!(menu_shows(&mut u, vec![layer, copy], &["Edit in GenPhoto"]), [false], "one image at a time");
+    assert_eq!(menu_shows(&mut u, vec![layer], &["Edit in GenPhoto"]), [true]);
 
     u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![layer]));
     u.frame(vec![]);
@@ -44,17 +44,17 @@ fn the_context_menu_offers_vectorize_for_image_layers_and_runs_it() {
     assert!(matches!(sel.as_slice(), [g] if matches!(doc.node(*g).unwrap().kind, NodeKind::Group)), "its group is selected");
 }
 
-/// Without PhotoCraft, Edit in PhotoCraft still writes the image and says where it went.
+/// Without GenPhoto, Edit in GenPhoto still writes the image and says where it went.
 #[test]
-fn edit_in_photocraft_without_photocraft_says_how_to_edit_the_file() {
+fn edit_in_genphoto_without_genphoto_says_how_to_edit_the_file() {
     let (mut u, layer, _) = setup();
     u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![layer]));
     u.frame(vec![]);
-    let at = text_center(&flat(&u.frame_output(vec![]).shapes), "Edit in PhotoCraft");
+    let at = text_center(&flat(&u.frame_output(vec![]).shapes), "Edit in GenPhoto");
     u.button(at, true);
     u.button(at, false);
-    let paths = figcraft_engine::cmd::image::edit_paths(&u.app.session);
+    let paths = genfig_engine::cmd::image::edit_paths(&u.app.session);
     assert!(matches!(paths.as_slice(), [p] if std::path::Path::new(p).is_file()), "the image is written and linked");
-    assert!(u.app.ui.toast.as_ref().is_some_and(|t| t.0.contains("PhotoCraft couldn't be started")), "the user is told");
+    assert!(u.app.ui.toast.as_ref().is_some_and(|t| t.0.contains("GenPhoto couldn't be started")), "the user is told");
     let _ = std::fs::remove_file(&paths[0]);
 }

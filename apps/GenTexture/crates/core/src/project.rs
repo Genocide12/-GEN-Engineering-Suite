@@ -12,7 +12,7 @@ use crate::{
 pub use crate::env_alignment::EnvAlignment;
 pub use crate::shadow_mode::ShadowMode;
 
-/// Latest project file format that TextureCraft can read.
+/// Latest project file format that GenTexture can read.
 pub const FORMAT_VERSION: u32 = REBUILT_MESH_UVS_VERSION;
 
 /// First format whose baked bent normal maps are in tangent space
@@ -92,7 +92,7 @@ pub struct TextureSet {
     pub resolution_height: Option<u32>,
     /// Channels and their storage formats; see [`TextureSet::formats`] for what they hold
     pub channels: Vec<(Channel, ChannelFormat)>,
-    /// Whether channels hold their formats' precision; until a format is set every channel keeps 16 bits, what TextureCraft always stored
+    /// Whether channels hold their formats' precision; until a format is set every channel keeps 16 bits, what GenTexture always stored
     #[serde(default)]
     pub format_precision: bool,
     /// Top-level layers, bottom → top.
@@ -952,7 +952,7 @@ impl Project {
     /// Check structural invariants (ids exist, no layer appears twice). Used after loading.
     pub fn validate(&self) -> Result<()> {
         if self.format_version > FORMAT_VERSION {
-            return Err(CoreError::Invalid(format!("project format {} is newer than this TextureCraft supports ({FORMAT_VERSION})", self.format_version)));
+            return Err(CoreError::Invalid(format!("project format {} is newer than this GenTexture supports ({FORMAT_VERSION})", self.format_version)));
         }
 
         if let Some(t) = self.texture_sets.iter().find(|t| !t.uv_tiles.is_empty() && (t.tile_grid().is_none() || !t.uv_tiles.is_sorted_by(|a, b| a < b))) {

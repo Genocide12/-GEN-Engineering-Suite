@@ -8,23 +8,23 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-use crate::{PhotocraftApp, Services};
+use crate::{GenPhotoApp, Services};
 
 const CMD: &str = "layer.frame.convert";
 
-type H = Harness<'static, Box<PhotocraftApp>>;
+type H = Harness<'static, Box<GenPhotoApp>>;
 
 /// A 600 x 400 px, 72 ppi document with an 80 x 60 shape layer at (200, 60), and the dialog open.
 fn dialog() -> (H, craft::ui::dialog::DialogId, u64) {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+    let mut app = GenPhotoApp::new(genphoto_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let layer = app.run("shape.create", json!({"kind": "rect", "rect": [200, 60, 80, 60], "fill": "#e07020"})).unwrap()["layer"].as_u64().unwrap();
     let reply = super::frame_convert_dialog(&mut app, CMD).unwrap();
     let mut h = Harness::builder()
         .with_context(app.ctx().clone())
         .with_size(egui::vec2(1200.0, 900.0))
-        .build_ui_state(|ui, app: &mut Box<PhotocraftApp>| crate::dialogs::run(app, ui), app);
-    PhotocraftApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
+        .build_ui_state(|ui, app: &mut Box<GenPhotoApp>| crate::dialogs::run(app, ui), app);
+    GenPhotoApp::setup_context(&h.ctx, crate::theme::AppTheme::pro());
     h.run_steps(4);
     let id = h
         .state()
@@ -102,6 +102,6 @@ fn ok_converts_the_layer_at_the_typed_size() {
     assert_eq!(params["width"], json!(144.0));
     h.state_mut().run(CMD, params).unwrap();
     let st = h.state().session.active().unwrap();
-    let frame = st.doc.layer(photocraft_doc::LayerId(layer)).unwrap().frame.as_ref().unwrap().transform.m;
+    let frame = st.doc.layer(genphoto_doc::LayerId(layer)).unwrap().frame.as_ref().unwrap().transform.m;
     assert_eq!((frame[0], frame[3]), (144.0, 60.0));
 }

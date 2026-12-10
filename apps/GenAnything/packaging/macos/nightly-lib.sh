@@ -3,14 +3,14 @@
 # Stable packaging (package.sh, verify.sh) does not source this file.
 
 MAC_NIGHTLY_APP='CraftAnything Nightly.app'
-MAC_NIGHTLY_ID='ai.storyteller.craft-anything.nightly'
+MAC_NIGHTLY_ID='ai.storyteller.genanything.nightly'
 MAC_NIGHTLY_SECRETS=(APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD KEYCHAIN_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID)
 
 mac_nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 mac_nightly_version_from_asset() {
   local name="$1" version
-  [[ "$name" =~ ^craft-anything-(.+)-macos-aarch64-nightly\.zip$ ]] || return 1
+  [[ "$name" =~ ^genanything-(.+)-macos-aarch64-nightly\.zip$ ]] || return 1
   version="${BASH_REMATCH[1]}"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || return 1
   printf '%s\n' "$version"

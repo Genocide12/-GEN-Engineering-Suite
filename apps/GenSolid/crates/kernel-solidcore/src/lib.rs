@@ -1,6 +1,6 @@
 //! The B-rep kernel boundary.
 //!
-//! Everything SolidCraft does with solids goes through this crate: building bodies from planar
+//! Everything GenSolid does with solids goes through this crate: building bodies from planar
 //! regions (extrude, revolve) and primitives, booleans, fillets and chamfers, tessellation,
 //! measurement and STEP export and import. The implementation uses the vendored `solidcore`
 //! kernel (Apache-2.0, `solidcore`) plus our own local operations (edge fillets and
@@ -601,31 +601,31 @@ pub use solidcore_ops::measure::{Straight, StraightBy};
 pub use solidcore_tess::DisplayGuide;
 pub use solidcore_tess::DisplayGuidePoint;
 pub use solidcore_tess::GuidedMesh;
-/// SolidCraft's kernel interface: the trait each kernel's adapter implements, its operations,
+/// GenSolid's kernel interface: the trait each kernel's adapter implements, its operations,
 /// inputs and errors.
-pub use solidcraft_kernel_api as api;
-pub use solidcraft_kernel_api::EdgeExact;
-pub use solidcraft_kernel_api::FaceExact;
-pub use solidcraft_kernel_api::body_values::EdgeCurveKind;
-pub use solidcraft_kernel_api::body_values::MaterialSides;
-pub use solidcraft_smlib::hold_a_kernel;
-pub use solidcraft_smlib::start;
-pub use solidcraft_smlib::stop::Stop;
+pub use gensolid_kernel_api as api;
+pub use gensolid_kernel_api::EdgeExact;
+pub use gensolid_kernel_api::FaceExact;
+pub use gensolid_kernel_api::body_values::EdgeCurveKind;
+pub use gensolid_kernel_api::body_values::MaterialSides;
+pub use gensolid_smlib::hold_a_kernel;
+pub use gensolid_smlib::start;
+pub use gensolid_smlib::stop::Stop;
 /// A limit on the kernel work of a call, in the kernel's checks for a stop (a count of work, the
 /// same on every machine): for work that may go nowhere, stopped rather than left to run.
-pub use solidcraft_smlib::stop::within_polls;
+pub use gensolid_smlib::stop::within_polls;
 
-pub use solidcraft_smlib::trace as smlib_trace;
+pub use gensolid_smlib::trace as smlib_trace;
 /// Solidcore's own profiler, written as JSON Lines (feature `solidcore-profile`): the kernel's
 /// scopes and counted work of the calls this process made.
 #[cfg(feature = "solidcore-profile")]
-pub use solidcraft_smlib::write_kernel_profiles;
+pub use gensolid_smlib::write_kernel_profiles;
 
 pub use rigor::with_rigor;
-/// [`solidcraft_smlib::profiled`]: each solidcore-ops call's kernel profile, scoped per call
+/// [`gensolid_smlib::profiled`]: each solidcore-ops call's kernel profile, scoped per call
 /// (feature `solidcore-profile`).
 #[cfg(feature = "solidcore-profile")]
-pub use solidcraft_smlib::profiled;
+pub use gensolid_smlib::profiled;
 pub use splitface::face_split_extended;
 pub use splitface::face_split_if_on_face;
 pub use splitface::has_cap_at;
@@ -658,7 +658,7 @@ pub use step_in::StepReading;
 pub use step_in::forget_recent_step_imports;
 /// The memory a STEP file may need, checked before it is opened to warn about it (#15588).
 pub use step_in::p21::check_memory as step_check_memory;
-/// The largest STEP text the importer parses; `solidcraft_io::limits` keeps it at the limit in force (#13329).
+/// The largest STEP text the importer parses; `gensolid_io::limits` keeps it at the limit in force (#13329).
 pub use step_in::p21::max_bytes as step_max_bytes;
 pub use step_in::p21::memory_to_spare as step_memory_to_spare;
 pub use step_in::p21::set_max_bytes as set_step_max_bytes;
@@ -860,26 +860,26 @@ pub use validity::smlib_dump_dir;
 pub use validity::validity;
 pub use vertex_chamfer::chamfer_vertices;
 
-pub(crate) use solidcraft_kernel_api::error::{BREP_COORDINATE_CEILING, wrapper_words};
-/// The application's error, kernel-api's ([`solidcraft_kernel_api::error`]): solidcore's causes
+pub(crate) use gensolid_kernel_api::error::{BREP_COORDINATE_CEILING, wrapper_words};
+/// The application's error, kernel-api's ([`gensolid_kernel_api::error`]): solidcore's causes
 /// turn into it here (`smlib_error`, `call_error`, `tess_error`).
-pub use solidcraft_kernel_api::error::{KernelError, Result};
+pub use gensolid_kernel_api::error::{KernelError, Result};
 
 /// A failed call of the solidcore wrapper as the interface keeps it ([`KernelError::Wrapper`]):
-/// its words, and the status it stands for: SMLib's own ([`solidcraft_smlib::Error::Status`]), or
+/// its words, and the status it stands for: SMLib's own ([`gensolid_smlib::Error::Status`]), or
 /// solidcore-ops' (its `Status`, and the status a `BlendFailed` stands for) that a refusal
 /// carries; `None` where it names none.
 #[allow(deprecated)] // solidcore-ops' bare status, until #25054 moves this reader
-pub(crate) fn call_error(error: &solidcraft_smlib::Error) -> solidcraft_kernel_api::CallError {
+pub(crate) fn call_error(error: &gensolid_smlib::Error) -> gensolid_kernel_api::CallError {
     use solidcore_ops::Error as Ops;
-    use solidcraft_smlib::Error as SmError;
+    use gensolid_smlib::Error as SmError;
     let status = match error {
         SmError::Status(s)
         | SmError::Refused(Ops::Status(s) | Ops::BlendFailed { status: s, .. })
         | SmError::RefusedWithDiagnostic { refusal: Ops::Status(s) | Ops::BlendFailed { status: s, .. }, .. } => Some(*s),
         _ => None,
     };
-    solidcraft_kernel_api::CallError { words: error.to_string(), status }
+    gensolid_kernel_api::CallError { words: error.to_string(), status }
 }
 
 /// Most guide rails a loft takes. solidcore states the same limit (`solidcore::sweep::loft_rails`);
@@ -897,7 +897,7 @@ pub(crate) fn tess_error(e: solidcore_tess::TessError) -> KernelError {
 }
 
 /// Why a kernel step failed: a message, or an error of the solidcore wrapper, which may be a
-/// panic the wrapper caught ([`solidcraft_smlib::Error::Internal`]).
+/// panic the wrapper caught ([`gensolid_smlib::Error::Internal`]).
 pub(crate) trait Cause: std::fmt::Display {
     /// The panic's message, when the cause is one.
     fn panic(&self) -> Option<&str> {
@@ -905,28 +905,28 @@ pub(crate) trait Cause: std::fmt::Display {
     }
 
     /// The wrapper's error, when the cause is one: [`smlib_error`] keeps it whole.
-    fn wrapper(&self) -> Option<&solidcraft_smlib::Error> {
+    fn wrapper(&self) -> Option<&gensolid_smlib::Error> {
         None
     }
 }
 
-impl Cause for solidcraft_smlib::Error {
+impl Cause for gensolid_smlib::Error {
     fn panic(&self) -> Option<&str> {
         match self {
-            solidcraft_smlib::Error::Internal(m) => Some(m),
+            gensolid_smlib::Error::Internal(m) => Some(m),
             _ => None,
         }
     }
 
-    fn wrapper(&self) -> Option<&solidcraft_smlib::Error> {
+    fn wrapper(&self) -> Option<&gensolid_smlib::Error> {
         Some(self)
     }
 }
 
 impl Cause for str {}
 impl Cause for String {}
-impl Cause for solidcraft_smlib::CheckReport {}
-impl Cause for solidcraft_smlib::export::ExportError {}
+impl Cause for gensolid_smlib::CheckReport {}
+impl Cause for gensolid_smlib::export::ExportError {}
 impl Cause for solidcore_record::brep::history::Failed {}
 impl Cause for solidcore_ops::pcurve::Error {}
 impl Cause for solidcore_ops::eval_surface::EvalError {}
@@ -935,7 +935,7 @@ impl<T: Cause + ?Sized> Cause for &T {
         (**self).panic()
     }
 
-    fn wrapper(&self) -> Option<&solidcraft_smlib::Error> {
+    fn wrapper(&self) -> Option<&gensolid_smlib::Error> {
         (**self).wrapper()
     }
 }
@@ -955,7 +955,7 @@ pub(crate) fn smlib_error(context: impl std::fmt::Display, e: impl Cause) -> Ker
 
 /// The native kernel call running right now (SMLib), for crash reports.
 pub fn native_call_in_flight() -> Option<String> {
-    solidcraft_smlib::current_call()
+    gensolid_smlib::current_call()
 }
 
 thread_local! {
@@ -965,13 +965,13 @@ thread_local! {
 /// Is this thread inside [`guard`], an SMLib call or the mesher's own guard? (A panic now will be
 /// caught and turned into an error; the engine's crash reports mark it recovered.)
 pub fn guarded() -> bool {
-    GUARDED.with(std::cell::Cell::get) > 0 || solidcraft_smlib::in_call() || solidcore_tess::guarded()
+    GUARDED.with(std::cell::Cell::get) > 0 || gensolid_smlib::in_call() || solidcore_tess::guarded()
 }
 
 /// A panic inside a solidcore call, caught there and reported as the kernel's internal error
 /// ([`KernelError::Internal`]): the crash-report check (`diagnostics.crash_test`'s kernel mode).
 pub fn crash_test() -> Result<()> {
-    solidcraft_smlib::crash_test().map_err(|e| crate::smlib_error("crash test", e))
+    gensolid_smlib::crash_test().map_err(|e| crate::smlib_error("crash test", e))
 }
 
 /// Is this thread a Rayon pool thread?
@@ -1030,7 +1030,7 @@ fn catch_worker_panic(message: &str) -> Result<std::thread::Result<()>> {
         let message = message.to_string();
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(1)
-            .thread_name(|i| format!("solidcraft-kernel-{i}"))
+            .thread_name(|i| format!("gensolid-kernel-{i}"))
             .build()
             .map_err(|e| KernelError::Failed(format!("cannot start worker: {e}")))?;
         let (tx, rx) = std::sync::mpsc::channel();

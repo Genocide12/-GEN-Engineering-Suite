@@ -20,18 +20,18 @@ const AGENT_FOLDERS_TOOL: &str = "agent_folders";
 const AGENT_FOLDERS_DESCRIPTION: &str = "The folders this session may open and save files in.";
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024;
 
-const INSTRUCTIONS: &str = "SoundCraft is a digital audio workstation (Pro Tools-class). Everything a user can do is a \
+const INSTRUCTIONS: &str = "GenSound is a digital audio workstation (Pro Tools-class). Everything a user can do is a \
 command: call `list_commands` to discover ids and their params, then `execute` (or `batch`). Positions are samples \
 (integers), `{\"seconds\": x}`, or time strings like \"bars_beats:5|1|000\" / \"0:12.500\". Tracks are referenced by id \
 or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, selection). Programmatic \
-calls never open dialogs. Tools marked APP_ONLY need the open SoundCraft window (plain `soundcraft-cli mcp` while SoundCraft lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the ArtCraft Launcher's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
+calls never open dialogs. Tools marked APP_ONLY need the open GenSound window (plain `gensound-cli mcp` while GenSound lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the GenArt Launcher's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
 
-struct SoundcraftTools<B: Backend> {
+struct GenSoundTools<B: Backend> {
     backend: B,
 }
 
 pub struct Server<B: Backend> {
-    inner: craft_mcp_server::Server<SoundcraftTools<B>>,
+    inner: craft_mcp_server::Server<GenSoundTools<B>>,
 }
 
 fn tool(name: &str, title: &str, desc: &str, props: Value, required: &[&str], effect: Effect) -> Value {
@@ -43,7 +43,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "list_commands",
             "List Commands",
-            "List SoundCraft commands (id, label, menu path, shortcut, params doc, enabled).",
+            "List GenSound commands (id, label, menu path, shortcut, params doc, enabled).",
             json!({"filter": {"type": "string", "description": "substring of id or label"}}),
             &[],
             Effect::ReadOnly,
@@ -169,7 +169,7 @@ fn error_result(e: &str) -> Value {
     json!({"content": [{"type": "text", "text": e}], "isError": true})
 }
 
-impl<B: Backend> SoundcraftTools<B> {
+impl<B: Backend> GenSoundTools<B> {
     fn exec(&mut self, cmd: &str, params: Value) -> Result<Value, String> {
         self.backend.call("engine.execute", json!({"command": cmd, "params": params}))
     }
@@ -249,7 +249,7 @@ impl<B: Backend> SoundcraftTools<B> {
     }
 }
 
-impl<B: Backend> Tools for SoundcraftTools<B> {
+impl<B: Backend> Tools for GenSoundTools<B> {
     fn instructions(&self) -> String {
         format!("{INSTRUCTIONS}\nBackend: {}.", self.backend.describe())
     }
@@ -264,15 +264,15 @@ impl<B: Backend> Tools for SoundcraftTools<B> {
 
     fn resources(&self) -> Vec<Value> {
         vec![
-            json!({"uri": "soundcraft://session", "name": "Session", "mimeType": "application/json", "description": "The open session as JSON"}),
-            json!({"uri": "soundcraft://commands", "name": "Commands", "mimeType": "application/json", "description": "All commands"}),
+            json!({"uri": "gensound://session", "name": "Session", "mimeType": "application/json", "description": "The open session as JSON"}),
+            json!({"uri": "gensound://commands", "name": "Commands", "mimeType": "application/json", "description": "All commands"}),
         ]
     }
 
     fn read_resource(&mut self, uri: &str) -> Option<Result<Contents, String>> {
         let r = match uri {
-            "soundcraft://session" => self.backend.call("session.inspect", json!({"detail": "full"})),
-            "soundcraft://commands" => self.backend.call("engine.commands", json!({})),
+            "gensound://session" => self.backend.call("session.inspect", json!({"detail": "full"})),
+            "gensound://commands" => self.backend.call("engine.commands", json!({})),
             _ => return None,
         };
         Some(r.map(|v| Contents::Text { mime_type: "application/json".into(), text: v.to_string() }))
@@ -281,9 +281,9 @@ impl<B: Backend> Tools for SoundcraftTools<B> {
 
 impl<B: Backend> Server<B> {
     pub fn new(backend: B) -> Self {
-        let info = Info { name: "soundcraft", title: "SoundCraft", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
+        let info = Info { name: "gensound", title: "GenSound", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
         let options = Options { website_url: None, tool_errors_as_results: true, strict_request_ids: false };
-        Self { inner: craft_mcp_server::Server::new(info, SoundcraftTools { backend }).with_options(options) }
+        Self { inner: craft_mcp_server::Server::new(info, GenSoundTools { backend }).with_options(options) }
     }
 
     /// Dispatch a tool call.
@@ -311,7 +311,7 @@ impl<B: Backend> Server<B> {
 mod tests {
     use super::*;
     use crate::Headless;
-    use soundcraft_engine::Engine;
+    use gensound_engine::Engine;
 
     fn reply(line: &str) -> String {
         let mut server = Server::new(Headless::new(Engine::default()));
@@ -398,7 +398,7 @@ mod tests {
         for (i, version) in craft_mcp_server::SUPPORTED_VERSIONS.iter().enumerate() {
             assert_eq!(replies[i]["id"], i + 1);
             assert_eq!(replies[i]["result"]["protocolVersion"], *version);
-            assert_eq!(replies[i]["result"]["serverInfo"]["name"], "soundcraft");
+            assert_eq!(replies[i]["result"]["serverInfo"]["name"], "gensound");
         }
         let fallback = &replies[craft_mcp_server::SUPPORTED_VERSIONS.len()];
         assert_eq!(fallback["id"], 99);
@@ -426,7 +426,7 @@ mod tests {
         let replies: Vec<Value> = std::str::from_utf8(&out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         assert_eq!(replies.len(), 4, "{replies:?}");
         assert_eq!(replies[0]["id"], 1);
-        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "soundcraft");
+        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "gensound");
         assert_eq!(replies[1]["id"], Value::Null);
         assert_eq!(replies[1]["error"]["code"], -32600);
         assert_eq!(replies[2], json!([{"jsonrpc": "2.0", "id": 2, "result": {}}]));

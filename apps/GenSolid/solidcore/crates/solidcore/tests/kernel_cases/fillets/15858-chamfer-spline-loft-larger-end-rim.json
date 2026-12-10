@@ -1092,7 +1092,7 @@
   "outcome": "solid",
   "source": "invariants",
   "sources": [
-   "tangency-labs/solidcraft#15858"
+   "tangency-labs/gensolid#15858"
   ],
   "what": "the same loft between two fit-point spline sections (radius 15 and 20); the rim of the larger end chamfered 2 must give one closed solid of 4 faces"
  },
@@ -1128,7 +1128,7 @@
   "status": "pass"
  },
  "sources": [
-  "tangency-labs/solidcraft#15858"
+  "tangency-labs/gensolid#15858"
  ],
  "traced_ops": [
   "loft",

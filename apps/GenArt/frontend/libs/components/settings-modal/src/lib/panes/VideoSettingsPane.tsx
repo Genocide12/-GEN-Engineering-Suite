@@ -3,7 +3,7 @@ import { useState } from "react";
 
 export const VideoSettingsPane = () => {
   const [defaultVideoModel, setDefaultVideoModel] = useState("veo");
-  const [humanVideoProvider, setHumanVideoProvider] = useState("artcraft");
+  const [humanVideoProvider, setHumanVideoProvider] = useState("genart");
 
   return (
     <div className="space-y-4">
@@ -30,7 +30,7 @@ export const VideoSettingsPane = () => {
           value={humanVideoProvider}
           onChange={(val: SelectValue) => setHumanVideoProvider(val as string)}
           options={[
-            { value: "artcraft", label: "ArtCraft" },
+            { value: "genart", label: "GenArt" },
             { value: "pal", label: "Pal" },
           ]}
         />

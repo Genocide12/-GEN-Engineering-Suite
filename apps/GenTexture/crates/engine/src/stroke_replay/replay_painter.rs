@@ -1,5 +1,5 @@
-use texturecraft_geom::UvGBuffer;
-use texturecraft_paint::{RasterCtx, Shape, StrokeCanvas, rasterize, rasterize_uv};
+use gentexture_geom::UvGBuffer;
+use gentexture_paint::{RasterCtx, Shape, StrokeCanvas, rasterize, rasterize_uv};
 
 use crate::brush_device::{BrushTiles, DeviceStroke};
 use crate::{EngineError, Result};

@@ -1,7 +1,7 @@
 //! `SmFilletSolver::EndSectionsFitTheirFaces`: whether a fillet's end section at each
 //! Nx1 end lies on its end face.
 //!
-//! Not upstream (SMLib 1.0.1 has none): the SolidCraft fork's tangency-labs/smlib
+//! Not upstream (SMLib 1.0.1 has none): the GenSolid fork's tangency-labs/smlib
 //! `a307480` (WR-631), used
 //! in the executive's cliff-overflow choice: an end section that runs off its end face
 //! under material overflows it, and the blend is built as a cliff overflow is. A
@@ -541,7 +541,7 @@ fn fold_factors_beyond(
     ]))
 }
 
-/// Not the fork's (SolidCraft #27668): a rail of a convex blend that runs off its face past
+/// Not the fork's (GenSolid #27668): a rail of a convex blend that runs off its face past
 /// the far end of the face's side at an Nx1 end of mixed convexity
 /// ([`FilletSolver::mixed_end_runs_with_ops`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -562,7 +562,7 @@ pub struct MixedEndRun {
 }
 
 impl FilletSolver {
-    /// Not the fork's (SolidCraft #27668): the rails of a convex blend that, at an Nx1 end of
+    /// Not the fork's (GenSolid #27668): the rails of a convex blend that, at an Nx1 end of
     /// mixed convexity on a planar end face, run off their face past the far end of its
     /// side before they reach that end face.
     ///

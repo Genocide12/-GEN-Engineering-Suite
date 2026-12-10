@@ -95,7 +95,7 @@
     "method": "the ring section is square to the path and centred on it, and its radius is below the bend radius, so the sweep is a tube segment: V = A_ring R theta, A_ring = pi (79.815^2 - 78.285^2). The collar is the same ring extruded 10 mm down, touching the sweep start face: V = A_ring (10 + 94.815 * 22.5 deg).",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3897"
+      "tangency-labs/gensolid#3897"
     ],
     "volume_mm3": 35894.3194465593,
     "what": "a ring profile (radii 79.815 and 78.285) swept along a 22.5 degree arc of radius 94.815 whose start is at the ring centre, joined to a ring-shaped collar under the profile (froze at \"Computing\")"
@@ -132,7 +132,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3897"
+    "tangency-labs/gensolid#3897"
   ],
   "traced_ops": [
     "extrude",

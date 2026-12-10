@@ -3,11 +3,11 @@
 
 use serde_json::{Value, json};
 #[cfg(test)]
-use texturecraft_core::Channel;
-use texturecraft_paint::BrushSettings;
+use gentexture_core::Channel;
+use gentexture_paint::BrushSettings;
 #[cfg(not(target_arch = "wasm32"))]
-use texturecraft_paint::presets::with_stroke_of;
-use texturecraft_paint::presets::{PRESETS, find_preset};
+use gentexture_paint::presets::with_stroke_of;
+use gentexture_paint::presets::{PRESETS, find_preset};
 
 use crate::commands::{CommandSpec, always, bad, boolp, strp};
 use crate::tool_cmds::brush_json;
@@ -347,7 +347,7 @@ fn export(_: &mut Session, _: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use gentexture_geom::primitives;
 
     fn session() -> Session {
         Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap()
@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(names(&fresh), ["Ink pen", "Old style"]);
         assert!((fresh.brush_presets.list[0].brush.size - test_session.tool.brush.size).abs() < 1e-6);
         assert!(fresh.brush_presets.list[0].channels.is_some() && fresh.brush_presets.list[1].channels.is_none());
-        assert_eq!(fresh.brush_presets.list[1].brush.stamp_blending, texturecraft_paint::StampBlending::Normal);
+        assert_eq!(fresh.brush_presets.list[1].brush.stamp_blending, gentexture_paint::StampBlending::Normal);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -492,7 +492,7 @@ mod tests {
         let mut source = session();
         source.load_brush_presets(directory.clone());
         source.tool.brush =
-            BrushSettings { size: 0.08, flow: 0.3, hardness: 0.7, stamp_blending: texturecraft_paint::StampBlending::Add, ..BrushSettings::default() };
+            BrushSettings { size: 0.08, flow: 0.3, hardness: 0.7, stamp_blending: gentexture_paint::StampBlending::Add, ..BrushSettings::default() };
         source.tool.enabled = [Channel::Roughness].into_iter().collect();
         run(&mut source, "brush.preset.store", json!({"name": "Ink"})).unwrap();
         let bare_path = directory.join("bare.tcbrush");

@@ -33,9 +33,9 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        # `deckcraft` is the launcher and `deckcraft-bin` the GUI it starts (nightly.sh); the icon
+        # `gendeck` is the launcher and `gendeck-bin` the GUI it starts (nightly.sh); the icon
         # and the notices are the rest of the flat archive.
-        if name not in {"deckcraft", "deckcraft-bin", "deckcraft-nightly.png"} and not notice(name):
+        if name not in {"gendeck", "gendeck-bin", "gendeck-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")

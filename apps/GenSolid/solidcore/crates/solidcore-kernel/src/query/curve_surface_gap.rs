@@ -1,5 +1,5 @@
 //! A proved bound on how far a curve lies from a face's surface, over the whole curve (not
-//! upstream, tangency-labs/solidcraft#16508): what a construction that fits a surface to its
+//! upstream, tangency-labs/gensolid#16508): what a construction that fits a surface to its
 //! input curves records as its edges' tolerance, so the B-rep states its real construction
 //! error (a sampled distance is a lower estimate of the largest one,
 //! `docs/validity-and-tolerances.md` section 8).
@@ -855,7 +855,7 @@ impl NetSurface {
     /// slack is of the size of the sliver.
     ///
     /// A trim along a face's boundary that is a join of its net (the line where a shell
-    /// extended a round's net past its end, tangency-labs/solidcraft#25065) crosses the
+    /// extended a round's net past its end, tangency-labs/gensolid#25065) crosses the
     /// join by rounding in every piece of its bound's bisection. [`NetSurface::partials`]
     /// refuses such a box at the second order, and the first-order bound its callers then
     /// take (`h sup |g'|`, the two sides' partials hulled) closes a piece only once it is
@@ -1266,7 +1266,7 @@ impl NetSurface {
         Ok(jump.hi.is_finite().then_some(jump.hi))
     }
 
-    /// Not upstream (tangency-labs/solidcraft#25065): `sup |S - S~|` over the part
+    /// Not upstream (tangency-labs/gensolid#25065): `sup |S - S~|` over the part
     /// `[a0, a1] x [b0, b1]` past a knot line of a plain net (not an offset) that is
     /// continuous across it, `S` and `S~` as in [`NetSurface::net_jump`]. `None` where it
     /// does not apply (the caller then encloses the two sides apart): an offset, a line
@@ -1796,7 +1796,7 @@ fn cached_trim_endpoint(
 /// enclosure of the range is a few units in the last place wider at either end: that
 /// enclosure ran past a knot the piece ends on, so a piece that ends on a corner of the
 /// curve was bounded as one across it, to the first order, and so were the halves of it
-/// that end there, at every depth (tangency-labs/solidcraft#25065: a tenth of the pieces
+/// that end there, at every depth (tangency-labs/gensolid#25065: a tenth of the pieces
 /// of one shell's trim bounds).
 ///
 /// A piece that ends on a corner the curve is continuous at (a knot of multiplicity its
@@ -2836,7 +2836,7 @@ fn jumps(cn: &NurbsCurve, lo: f64, hi: f64) -> Vec<f64> {
 /// from the surface's image of its UV curve — the bound [`certified_gap`] encloses on the
 /// surface's net, plus, for a cone (or cylinder), the distance from the net to the point the
 /// formula gives over `W`'s box ([`cone_net_offset`], rounded up), so the bound is on the
-/// surface and not only its net (not upstream, tangency-labs/solidcraft#18166, #21600). For
+/// surface and not only its net (not upstream, tangency-labs/gensolid#18166, #21600). For
 /// a surface kept as the net of a definition (a blend's or a sweep's), `S` is the net: the
 /// caller adds the net's own bound. `floor` is the caller's scale, as for
 /// [`curve_face_gap_bound`].
@@ -2885,7 +2885,7 @@ pub fn curve_uv_gap_bound(
 /// point over the box `W(t)` encloses, every rounding included, and the norm's lower end,
 /// less, for a cone (or cylinder), the distance from the net to the formula over that box
 /// ([`cone_net_offset`], rounded down). It bounds the supremum [`curve_uv_gap_bound`]
-/// encloses of the surface from below (not upstream, tangency-labs/solidcraft#18195, #21600,
+/// encloses of the surface from below (not upstream, tangency-labs/gensolid#18195, #21600,
 /// a witness for ranking two gaps).
 ///
 /// `None` when the gap at `t` is not enclosed: `t` outside either curve's domain or not
@@ -3431,7 +3431,7 @@ pub fn curve_face_gap_bound_within_counted(
     Ok((gap, pieces.get()))
 }
 
-/// Not upstream (tangency-labs/solidcraft#21215 review): [`curve_face_gap_bound_within`]
+/// Not upstream (tangency-labs/gensolid#21215 review): [`curve_face_gap_bound_within`]
 /// against a surface held by no face, `surface` with its nearest points dropped in `domain`
 /// (a face's surface as extended past its boundary, which no B-rep face carries yet): the
 /// same plane bound first, then the same bisection, with the same meaning of `floor`,
@@ -3508,7 +3508,7 @@ fn plane_face_gap_bound(
     range: [f64; 2],
 ) -> Result<Option<f64>> {
     use crate::surface::surface::SurfaceKind;
-    // (not upstream, tangency-labs/solidcraft#23213: a cone's or cylinder's in closed form)
+    // (not upstream, tangency-labs/gensolid#23213: a cone's or cylinder's in closed form)
     if let SurfaceKind::Cone(cone) = surface.kind() {
         return Ok(cone_residual::cone_curve_gap_bound(cone, cn, range));
     }
@@ -5834,7 +5834,7 @@ fn bisected_surface_gap_bound(
         let drop = ignored(surface.drop_point::<NoObject>(k, point, domain, &opts))?;
         Ok(drop.filter(|d| d.success).map(|d| d.result_uv))
     };
-    // (not upstream, tangency-labs/solidcraft#23213) a straight curve on a ruled net is bounded
+    // (not upstream, tangency-labs/gensolid#23213) a straight curve on a ruled net is bounded
     // by one piece between its ends' nearest points first, as the plane bound is taken first
     // ([`ruled_line_gap_bound`]): taken where it is within `enough`, else the bisection below
     // (only where the caller asks whether it is within a finite `enough`, as for the plane bound)
@@ -6010,7 +6010,7 @@ fn bisected_surface_gap_bound(
     }))
 }
 
-/// Not upstream (tangency-labs/solidcraft#23213): whether `cn` over `[lo, hi]` is one
+/// Not upstream (tangency-labs/gensolid#23213): whether `cn` over `[lo, hi]` is one
 /// polynomial span (no knot inside the range) and straight there ([`straight_over`]: a line,
 /// of whatever degree its B-spline has) and `surface`'s net is of
 /// degree 1 in `u` or in `v`: a ruled net, each of whose iso lines in that direction is a
@@ -6047,7 +6047,7 @@ fn line_on_ruled_net(
     Ok(NetSurface::of(k, surface, &[])?.is_some_and(|s| s.net.p == 1 || s.net.q == 1))
 }
 
-/// Not upstream (tangency-labs/solidcraft#23213): the bound of the one piece `range` of the
+/// Not upstream (tangency-labs/gensolid#23213): the bound of the one piece `range` of the
 /// curve data `cn` against `surface`'s net, matched to it by the straight map between the
 /// nearest points `feet` of its ends ([`surface_piece`]: the larger end value plus the
 /// second-order term), with the net's own distance to the surface added
@@ -6082,7 +6082,7 @@ fn ruled_line_gap_bound(
     Ok(bound.is_finite().then_some(bound))
 }
 
-/// Not upstream (tangency-labs/solidcraft#23213): whether the control points of `cn` whose
+/// Not upstream (tangency-labs/gensolid#23213): whether the control points of `cn` whose
 /// basis functions may not vanish in `[lo, hi]` have one weight and lie on the line through
 /// the first and the last of them, each within `1e-9` of that segment's length (the relative
 /// scale [`NetSurface::of`] probes to): the curve is then that line there. A choice of the
@@ -10824,7 +10824,7 @@ mod tests {
         (bound, pieces)
     }
 
-    /// tangency-labs/solidcraft#23139: a joint of the curve that is smooth in fact costs no
+    /// tangency-labs/gensolid#23139: a joint of the curve that is smooth in fact costs no
     /// piece where the bound needed is within reach of the second order. The curve is one
     /// parabola over a straight trim on a plane, `lift (2 t - t²)` above it, cut into two
     /// Bézier pieces at `0.99` (de Casteljau's points, so its two spans meet with one
@@ -10892,7 +10892,7 @@ mod tests {
         );
     }
 
-    /// tangency-labs/solidcraft#25065: a corner of the curve at a piece's end, at equal
+    /// tangency-labs/gensolid#25065: a corner of the curve at a piece's end, at equal
     /// parameters, costs no piece. The polyline of `a_trim_with_a_corner_is_bounded` has its
     /// corner at `0.5`, the end of the sixteenth of the bisection's 32 first pieces. With
     /// the trim's own corner there, the gap is `lift` along the normal everywhere; with a
@@ -10972,7 +10972,7 @@ mod tests {
     ///
     /// The pairs: the trim jumps where the curve has a corner (bounded to the second order,
     /// and so by nothing, once a corner of the curve on a piece's end stopped counting,
-    /// tangency-labs/solidcraft#25065); the curve jumps where the trim has a corner; the
+    /// tangency-labs/gensolid#25065); the curve jumps where the trim has a corner; the
     /// trim jumps where the curve has no knot (bounded to the second order before that
     /// too: the bound came out as the gap at the piece's start, `15/16` of `step`).
     #[test]
@@ -11270,7 +11270,7 @@ mod tests {
         (k, surface, curve, trim)
     }
 
-    /// tangency-labs/solidcraft#25065: at equal parameters, a piece that ends on a knot of
+    /// tangency-labs/gensolid#25065: at equal parameters, a piece that ends on a knot of
     /// full multiplicity of its curve is bounded as that piece of the same curve without
     /// the knot, and the bisection takes as many pieces. The circle of
     /// `quarter_circle_on_a_cone` cut at `0.5` is the uncut one to rounding, so its gap from
@@ -11833,7 +11833,7 @@ mod tests {
         (k, b, out)
     }
 
-    /// tangency-labs/solidcraft#23213: a straight degree-1 curve with a knot inside its range,
+    /// tangency-labs/gensolid#23213: a straight degree-1 curve with a knot inside its range,
     /// its speed along the line jumping there, is not taken as one piece by the ruled-net bound (the
     /// piece's second-order term would not see the jump), nor is a quadratic with a simple
     /// interior knot, while the same line as one span is; and a curve 1 off the plane at its
@@ -14385,7 +14385,7 @@ mod tests {
         (k, surface, curve, trim)
     }
 
-    /// tangency-labs/solidcraft#25065: a piece of a trim along a join of a plain net (not
+    /// tangency-labs/gensolid#25065: a piece of a trim along a join of a plain net (not
     /// an offset) that is smooth in fact is bounded as a piece beside the join. The cone
     /// of `cone_with_a_trim_along_its_join` is one polynomial across `v = 1`, so the same
     /// trim `3e-11` to either side of the join has the same `g = C - S(W)` to within the
@@ -14466,7 +14466,7 @@ mod tests {
         }
     }
 
-    /// tangency-labs/solidcraft#25065, the bisection: the trim across the join of
+    /// tangency-labs/gensolid#25065, the bisection: the trim across the join of
     /// `cone_with_a_trim_along_its_join` is proved at equal parameters in as many pieces
     /// as the same trim beside the join, to the same bound: 4,064 pieces each, where the
     /// trim across the join took 5,246. (The counts are the pieces the bisection
@@ -15082,7 +15082,7 @@ mod tests {
     /// A ruled triangle with one side collapsed to one point: between the curves `a` and `b`,
     /// cubic along them and linear across, both starting at that point (the patch a loft
     /// between two curves that meet at one end gives, as Surface › Boundary builds it, at the
-    /// size of tangency-labs/solidcraft#23054: a quarter circle of radius 6 m in `z = 0` and a
+    /// size of tangency-labs/gensolid#23054: a quarter circle of radius 6 m in `z = 0` and a
     /// line to a corner 5 m up). The curves run along `u`, at `v = 0` and `v = 1`, and the side
     /// `u = 0` is collapsed; `transposed`, they run along `v`, at `u = 0` and `u = 1`, and the
     /// side `v = 0` is. Every control point has `z >= 0`, so the surface (in their hull) has
@@ -15127,7 +15127,7 @@ mod tests {
         BSplineCurve::from_nurb(c, 3, false)
     }
 
-    /// tangency-labs/solidcraft#23054: each side of a triangle with a side collapsed to a
+    /// tangency-labs/gensolid#23054: each side of a triangle with a side collapsed to a
     /// point is bounded by its distance from the face, not by the swing of a correspondence
     /// whose point at that corner took another parameter of the collapsed side than its
     /// neighbour's, with the collapsed side across either parameter. Both sides lie on the

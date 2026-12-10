@@ -1,7 +1,7 @@
 //! How much of a texel a 3D projection reaches: its shape crop and its backface culling
 
-use texturecraft_core::{Backface, Decal, DecalFlip, Projection, Projector, ShapeCrop};
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_core::{Backface, Decal, DecalFlip, Projection, Projector, ShapeCrop};
+use gentexture_geom::glam::{Vec2, Vec3};
 
 use crate::frame_placement::warp_reach;
 use crate::organic::smoothstep;
@@ -265,8 +265,8 @@ mod tests {
         let center = Vec3::new(0.1, -0.05, 0.2);
         let frames = [
             Decal { flip: [true, false], ..base },
-            Decal { symmetry: Some(texturecraft_core::DecalSymmetry { axis: 0, flip: DecalFlip::None, offset: 0.0 }), ..base },
-            Decal { symmetry: Some(texturecraft_core::DecalSymmetry { axis: 2, flip: DecalFlip::V, offset: -0.15 }), flip: [false, true], ..base },
+            Decal { symmetry: Some(gentexture_core::DecalSymmetry { axis: 0, flip: DecalFlip::None, offset: 0.0 }), ..base },
+            Decal { symmetry: Some(gentexture_core::DecalSymmetry { axis: 2, flip: DecalFlip::V, offset: -0.15 }), flip: [false, true], ..base },
         ];
         for frame in frames {
             let Projection::Planar { projector, placed: Some(placed), .. } = Projection::decal(frame) else { panic!("a placed planar projection") };

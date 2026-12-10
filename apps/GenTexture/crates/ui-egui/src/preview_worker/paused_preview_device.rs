@@ -1,6 +1,6 @@
 use std::sync::{Arc, mpsc};
 
-use texturecraft_engine::{
+use gentexture_engine::{
     compose::{DisplayKind, ThumbImage, ThumbOutput},
     composite_device::{CompositeDevice, CompositeJob, DisplayMaps},
     gpu_failure::GpuFailure,

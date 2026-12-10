@@ -2,15 +2,15 @@
 //! shown ([`crate::CanvasCache::shown`]), which the art marks draw over its art ([`super::marks`]).
 //!
 //! They come from the plug-ins' cache as drawing that frame left it
-//! ([`vectorcraft_render::plugin_overlays`]). Showing them never runs a plug-in, so a slow one
+//! ([`genvector_render::plugin_overlays`]). Showing them never runs a plug-in, so a slow one
 //! can't stall the interface, and a heavy document's overlays wait for the render worker's frame,
 //! as its art does. The objects are those the frame drew with their plug-ins
-//! ([`vectorcraft_render::plugin_effect_objects`]): Layer Options, Outline view and View › Hide
+//! ([`genvector_render::plugin_effect_objects`]): Layer Options, Outline view and View › Hide
 //! Template apply to overlays as they do to effects.
 //!
 //! An object whose results aren't in the cache (the view hasn't reached it, or the cache has let
 //! them go) shows nothing, and is looked for again when the cache next changes
-//! ([`vectorcraft_plugins::effect::cache_generation`]). Until then it keeps what its other effects
+//! ([`genvector_plugins::effect::cache_generation`]). Until then it keeps what its other effects
 //! made ([`Steps`]), so looking again repeats only its plug-ins' lookups: the interface doesn't run
 //! its built-in effects on every change of the cache. An object that hasn't changed keeps its
 //! overlays from frame to frame, whatever the cache lets go: drawing keeps such an object's
@@ -21,10 +21,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use vectorcraft_doc::{Document, Node};
-use vectorcraft_plugins::overlay::Overlay;
-use vectorcraft_render::RenderOptions;
-use vectorcraft_render::effects::Steps;
+use genvector_doc::{Document, Node};
+use genvector_plugins::overlay::Overlay;
+use genvector_render::RenderOptions;
+use genvector_render::effects::Steps;
 
 /// The overlays of one frame.
 pub struct PluginOverlays {
@@ -49,20 +49,20 @@ type Shown = Arc<[Arc<Overlay>]>;
 /// What overlays depend on besides the frame: the plug-ins installed, and their cache.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Plugins {
-    /// [`vectorcraft_render::effects::plugin_revision`].
+    /// [`genvector_render::effects::plugin_revision`].
     revision: u64,
-    /// [`vectorcraft_plugins::effect::cache_generation`].
+    /// [`genvector_plugins::effect::cache_generation`].
     generation: u64,
 }
 
 impl Plugins {
     fn now() -> Self {
-        Self { revision: vectorcraft_render::effects::plugin_revision(), generation: vectorcraft_plugins::effect::cache_generation() }
+        Self { revision: genvector_render::effects::plugin_revision(), generation: genvector_plugins::effect::cache_generation() }
     }
 }
 
 /// What an object shows, from the plug-ins' cache: `None` while a result isn't there. The steps are
-/// the object's own ([`vectorcraft_render::plugin_overlays`]).
+/// the object's own ([`genvector_render::plugin_overlays`]).
 type Look<'a> = &'a dyn Fn(&Node, &mut Steps) -> Option<Vec<Arc<Overlay>>>;
 
 impl PluginOverlays {
@@ -74,7 +74,7 @@ impl PluginOverlays {
         let now = Plugins::now();
         match old {
             Some(o) if o.stands(doc, opts, now) => o,
-            old => Self::collect(old, doc, opts, max_points, now, &vectorcraft_render::plugin_overlays),
+            old => Self::collect(old, doc, opts, max_points, now, &genvector_render::plugin_overlays),
         }
     }
 
@@ -97,7 +97,7 @@ impl PluginOverlays {
             looked = o.looked.into_iter().map(|(n, steps)| (Arc::as_ptr(&n), (n, steps))).collect();
         }
         let (mut objects, mut points, mut waiting) = (Vec::new(), 0usize, Vec::new());
-        for n in vectorcraft_render::plugin_effect_objects(doc, opts) {
+        for n in genvector_render::plugin_effect_objects(doc, opts) {
             if points >= max_points {
                 break;
             }
@@ -128,7 +128,7 @@ impl PluginOverlays {
 
     /// The lines to draw, in stacking order.
     #[cfg(test)]
-    fn lines(&self) -> impl Iterator<Item = &vectorcraft_plugins::overlay::Line> {
+    fn lines(&self) -> impl Iterator<Item = &genvector_plugins::overlay::Line> {
         self.overlays().flat_map(|o| &o.lines)
     }
 }
@@ -137,9 +137,9 @@ impl PluginOverlays {
 mod tests {
     use craft_geom::{PathData, Point, SubPath};
     use serde_json::json;
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, Effect, NodeId};
-    use vectorcraft_plugins::overlay::Line;
+    use genvector_color::{Color, Paint};
+    use genvector_doc::{Appearance, Effect, NodeId};
+    use genvector_plugins::overlay::Line;
 
     use super::*;
 
@@ -209,15 +209,15 @@ mod tests {
     #[test]
     fn a_waiting_object_keeps_what_its_other_effects_made() {
         const ID: &str = "test.ui.overlays.steps";
-        let module = wat::parse_str(vectorcraft_plugins::wat::returning(&vectorcraft_plugins::wat::showing_effect(ID), r#"{"objects":[]}"#)).unwrap();
-        vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+        let module = wat::parse_str(genvector_plugins::wat::returning(&genvector_plugins::wat::showing_effect(ID), r#"{"objects":[]}"#)).unwrap();
+        genvector_plugins::registry::install_bytes(&module).unwrap();
         let (mut d, [a, ..]) = three_squares();
         let offset = Effect { id: "path.offsetPath".into(), params: json!({"offset": 4.0}), visible: true };
         Arc::make_mut(&mut d).node_mut(a).unwrap().appearance.effects =
-            vec![offset, Effect { id: vectorcraft_plugins::effect::effect_id(ID), params: json!({}), visible: true }];
+            vec![offset, Effect { id: genvector_plugins::effect::effect_id(ID), params: json!({}), visible: true }];
         let opts = RenderOptions::default();
         // The real look: the Offset Path runs, and the plug-in, which hasn't, has no result.
-        let first = PluginOverlays::collect(None, &d, &opts, 100, NOW, &vectorcraft_render::plugin_overlays);
+        let first = PluginOverlays::collect(None, &d, &opts, 100, NOW, &genvector_render::plugin_overlays);
         assert_eq!(first.waiting, Some(NOW.generation));
         let given = std::cell::Cell::new(None);
         let later = Plugins { generation: 2, ..NOW };
@@ -229,7 +229,7 @@ mod tests {
         });
         assert_eq!(given.get(), Some(false), "the look is given what the Offset Path made");
         assert!(second.looked.is_empty(), "it shows its overlays: nothing more to keep");
-        vectorcraft_plugins::registry::remove(ID);
+        genvector_plugins::registry::remove(ID);
     }
 
     /// Collecting stops once the overlays reach the points drawn: those past them aren't kept, nor

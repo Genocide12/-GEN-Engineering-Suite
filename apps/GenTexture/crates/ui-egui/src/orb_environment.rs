@@ -3,8 +3,8 @@
 
 use std::sync::OnceLock;
 
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_render::ibl::{self, EnvImage};
+use gentexture_engine::geom::glam::Vec3;
+use gentexture_render::ibl::{self, EnvImage};
 
 /// The bundled environment: a small photo studio with soft boxes, 512 x 256 equirect Radiance HDR
 #[cfg(not(target_arch = "wasm32"))]

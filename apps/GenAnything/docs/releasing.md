@@ -36,7 +36,7 @@ not check what the package ships.
 1. Install or extract the candidate package and open its desktop app. On macOS use the DMG's
    `Craft Anything.app`; on Windows use the MSI installation or extracted portable zip, recording
    which one. Check the bundled CLI's `--version` by its full path: beside the app executable on
-   Windows, or `Craft Anything.app/Contents/MacOS/craft-anything-cli` on macOS. It must match the
+   Windows, or `Craft Anything.app/Contents/MacOS/genanything-cli` on macOS. It must match the
    candidate version. Keep the app and CLI together throughout the check.
 2. Use a local, signed-in Claude Code as the builder. Record its version and the OS version.
    In Craft Anything select Deep mode and start a fresh project from a small app you own, with a
@@ -88,11 +88,11 @@ that fix only after the release containing it has been published.
 
 | Platform | Files |
 |---|---|
-| macOS | `craft-anything-<v>-macos-universal.dmg` (`Craft Anything.app`), `craft-anything-cli-<v>-macos-universal.zip` |
-| Windows | `craft-anything-<v>-windows-{x64,x86,arm64}.msi` and `-portable.zip` |
-| Linux | `craft-anything-<v>-linux-{x86_64,aarch64}.{AppImage,AppImage.zsync,deb,rpm,tar.gz,flatpak}`, `craft-anything-<v>-linux-riscv64.tar.gz` |
-| FreeBSD | `craft-anything-<v>-freebsd-x86_64.tar.gz` |
-| Web | `craft-anything-web-<v>.zip` (the browser viewer, `apps/craft-anything-web`) |
+| macOS | `genanything-<v>-macos-universal.dmg` (`Craft Anything.app`), `genanything-cli-<v>-macos-universal.zip` |
+| Windows | `genanything-<v>-windows-{x64,x86,arm64}.msi` and `-portable.zip` |
+| Linux | `genanything-<v>-linux-{x86_64,aarch64}.{AppImage,AppImage.zsync,deb,rpm,tar.gz,flatpak}`, `genanything-<v>-linux-riscv64.tar.gz` |
+| FreeBSD | `genanything-<v>-freebsd-x86_64.tar.gz` |
+| Web | `genanything-web-<v>.zip` (the browser viewer, `apps/genanything-web`) |
 
 Plus `SHA256SUMS.txt`.
 
@@ -101,8 +101,8 @@ Plus `SHA256SUMS.txt`.
 - **No file associations.** Craft Anything opens any file, so it claims no file type and no URL
   scheme on any platform. It appears in Windows' "Open with" list and accepts paths on the
   command line. Projects (`*.cany`) are folders.
-- **The macOS executable** is `Craft Anything.app/Contents/MacOS/craft-anything`. Only the bundle
-  carries the display name. `craft-anything-cli` sits beside it, as it does in the Windows zip: the
+- **The macOS executable** is `Craft Anything.app/Contents/MacOS/genanything`. Only the bundle
+  carries the display name. `genanything-cli` sits beside it, as it does in the Windows zip: the
   app starts it as the coding agents' MCP server, so an app without it can't build (#91).
 - **Windows portable mode:** the portable zip ships `portable.txt`. While it sits next to the exe,
   settings live in `CraftAnythingData\` (`crates/engine/src/settings.rs`).

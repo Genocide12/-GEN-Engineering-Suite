@@ -1,9 +1,9 @@
 use cad_geom::det::DetMath;
 use cad_values::Vec2;
 use serde_json::Value;
-use solidcraft_derive::json;
-use solidcraft_geom::prelude::*;
-use solidcraft_sketch::ConstraintKind;
+use gensolid_derive::json;
+use gensolid_geom::prelude::*;
+use gensolid_sketch::ConstraintKind;
 
 use crate::Session;
 
@@ -24,7 +24,7 @@ fn new_sketch() -> Session {
     s
 }
 
-fn sketch(s: &Session) -> solidcraft_sketch::Sketch {
+fn sketch(s: &Session) -> gensolid_sketch::Sketch {
     s.model.state().sketch(s.active_sketch.unwrap()).unwrap().sketch.clone()
 }
 
@@ -271,7 +271,7 @@ fn curvature_polygon_arc_length_linear_diameter() {
 /// ordinary lines has no diameter.
 #[test]
 fn a_distance_from_a_construction_line_toggles_to_a_diameter() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     let mut s = new_sketch();
     let axis = ids(&run(&mut s, "sketch.line", json!({"points": [[0, 0], [0, 40]], "construction": true}))["curves"])[0].clone();
     run(&mut s, "sketch.point", json!({"point": [5, 10], "id": "rim"}));
@@ -289,7 +289,7 @@ fn a_distance_from_a_construction_line_toggles_to_a_diameter() {
     let x = |s: &Session| {
         let sk = sketch(s);
         let p = sk.point(sk.point_index("rim").unwrap()).unwrap();
-        let solidcraft_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(&axis).unwrap()].kind else { panic!("the axis is a line") };
+        let gensolid_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(&axis).unwrap()].kind else { panic!("the axis is a line") };
         let (a, b) = (sk.point(a).unwrap(), sk.point(b).unwrap());
         let (dx, dy) = (b.x - a.x, b.y - a.y);
         ((p.x - a.x) * dy - (p.y - a.y) * dx).abs() / dx.det_hypot(dy)
@@ -298,7 +298,7 @@ fn a_distance_from_a_construction_line_toggles_to_a_diameter() {
     // Saved and reopened, it is still a diameter.
     // The reopened session edits no sketch: it is read by its feature id.
     let sid = s.active_sketch.unwrap();
-    let reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+    let reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
     assert!(
         reopened
             .model
@@ -348,8 +348,8 @@ fn glyphs_and_snaps() {
 fn auto_constrain_refuses_parameter_exhaustion_without_changing_the_design() {
     let mut s = new_sketch();
     run(&mut s, "sketch.circle.center", json!({"center": [20, 15], "radius": 5}));
-    s.doc_mut().params = (0..solidcraft_doc::MAX_PARAMS - 1)
-        .map(|i| solidcraft_doc::Param { name: format!("p{i}"), expr: "1 mm".into(), unit: "mm".into(), comment: String::new(), model: false })
+    s.doc_mut().params = (0..gensolid_doc::MAX_PARAMS - 1)
+        .map(|i| gensolid_doc::Param { name: format!("p{i}"), expr: "1 mm".into(), unit: "mm".into(), comment: String::new(), model: false })
         .collect();
     let before = s.doc.clone();
     let undo = s.undo.len();
@@ -359,7 +359,7 @@ fn auto_constrain_refuses_parameter_exhaustion_without_changing_the_design() {
     assert_eq!(s.undo.len(), undo);
     let result = run(&mut s, "sketch.auto_constrain", json!({"dimensions": false}));
     assert_eq!(result["dof"], 3);
-    assert_eq!(s.doc.params.len(), solidcraft_doc::MAX_PARAMS - 1);
+    assert_eq!(s.doc.params.len(), gensolid_doc::MAX_PARAMS - 1);
 }
 
 #[test]
@@ -404,7 +404,7 @@ fn auto_constrain_dimensions_keep_the_measured_values() {
             let x = if a.x < 1e-5 { 0.0 } else { a.x };
             assert!((x - b.x).abs() < 1e-8, "{units}, point {i}: {a:?} -> {b:?}");
         }
-        let top = |sk: &solidcraft_sketch::Sketch| sk.point(sk.points.len() - 1).unwrap().y;
+        let top = |sk: &gensolid_sketch::Sketch| sk.point(sk.points.len() - 1).unwrap().y;
         assert!((top(&drawn) - top(after)).abs() < 1e-8, "{units}");
     }
 }
@@ -475,7 +475,7 @@ fn auto_constrain_construction_circle_respects_options_and_existing_constraints(
 
 #[test]
 fn internal_freedom_queries_skip_redundancy_and_keep_constraint_acceptance() {
-    use solidcraft_sketch::{ConstraintKind, Sketch, profiling::capture};
+    use gensolid_sketch::{ConstraintKind, Sketch, profiling::capture};
 
     let mut sk = Sketch::new();
     let q = sk.add_point(Vec2::new(10.0, 2.0), None).unwrap();
@@ -486,7 +486,7 @@ fn internal_freedom_queries_skip_redundancy_and_keep_constraint_acceptance() {
     assert_eq!(dof, 1);
     assert_eq!(profile.counters.redundancy_checks, 0);
 
-    let mut doc = solidcraft_doc::Document::default();
+    let mut doc = gensolid_doc::Document::default();
     let before = sk.clone();
     let (rejected, profile) = capture(|| super::try_add(&mut sk, &mut doc, k, dof, false));
     assert_eq!(rejected.unwrap(), None, "a duplicate must not be accepted as a DOF reduction");
@@ -496,7 +496,7 @@ fn internal_freedom_queries_skip_redundancy_and_keep_constraint_acceptance() {
     let (accepted, profile) = capture(|| super::try_add(&mut sk, &mut doc, ConstraintKind::DistanceX { p: 0, q, value: 6.0 }, dof, false));
     assert_eq!(accepted.unwrap(), Some(0));
     assert_eq!(profile.counters.redundancy_checks, 0);
-    let full = solidcraft_sketch::solve(&mut sk);
+    let full = gensolid_sketch::solve(&mut sk);
     assert!(full.ok());
     assert_eq!(full.dof, 0);
     assert!(full.redundant.contains(&redundant), "the final full report must retain diagnostics");
@@ -543,7 +543,7 @@ fn smart_constrain_and_driven_toggle() {
 /// circle keeping its size: the parameter is halved or doubled, an expression wrapped.
 #[test]
 fn a_radius_dimension_switches_to_a_diameter_and_back() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     let mut s = new_sketch();
     let dim = |s: &Session, param: &str| sketch(s).constraints.iter().find(|c| c.param.as_deref() == Some(param)).unwrap().clone();
     let c1 = ids(&run(&mut s, "sketch.circle.center", json!({"center": [0, 0], "radius": 10}))["curves"])[0].clone();
@@ -1080,7 +1080,7 @@ fn line_symmetry_mirrors_supporting_lines_and_undoes_in_one_step() {
     assert_eq!(s.doc.to_json(), after);
     check(&s);
 
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
     reopened.active_sketch = s.active_sketch;
     assert_eq!(run(&mut reopened, "sketch.inspect", json!({}))["dof"], 8);
     check(&reopened);
@@ -1369,7 +1369,7 @@ fn line_symmetry_endpoint_mode_matches_the_default() {
 fn line_symmetry_reopens_a_historical_endpoint_pair() {
     // A format 64 sketch with the two `symmetric` records written for an endpoint pair.
     let saved = r#"{
-        "format": "solidcraft/64", "name": "Old symmetry", "params": [], "next_id": 2,
+        "format": "gensolid/64", "name": "Old symmetry", "params": [], "next_id": 2,
         "features": [{
             "id": 1, "name": "S", "type": "sketch", "plane": {"type": "origin", "name": "XY"},
             "sketch": {
@@ -1393,7 +1393,7 @@ fn line_symmetry_reopens_a_historical_endpoint_pair() {
             }
         }]
     }"#;
-    let mut s = Session::new(solidcraft_doc::Document::from_json(saved).unwrap());
+    let mut s = Session::new(gensolid_doc::Document::from_json(saved).unwrap());
     s.active_sketch = Some(1);
     assert_eq!(run(&mut s, "sketch.inspect", json!({}))["dof"], 0);
     let sk = sketch(&s);
@@ -1434,7 +1434,7 @@ fn line_symmetry_rejects_invalid_operands_atomically() {
 
 #[test]
 fn midpoint_alignment_persists_undoes_and_survives_endpoint_edits() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     for mode in ["horizontal", "vertical"] {
         for reverse in [false, true] {
             let mut s = new_sketch();
@@ -1454,7 +1454,7 @@ fn midpoint_alignment_persists_undoes_and_survives_endpoint_edits() {
             assert_eq!(s.doc.to_json(), before);
             run(&mut s, "edit.redo", json!({}));
             assert_eq!(s.doc.to_json(), after);
-            let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+            let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
             reopened.active_sketch = s.active_sketch;
             for end in [[50., -15.], [-20., 65.]] {
                 run(&mut reopened, "sketch.move_point", json!({"point":"l1.end","to":end}));
@@ -1573,16 +1573,16 @@ fn coincident_refuses_a_midpoint_it_cannot_take_atomically() {
     }
 }
 
-fn line_midpoint(sk: &solidcraft_sketch::Sketch, id: &str) -> Vec2 {
+fn line_midpoint(sk: &gensolid_sketch::Sketch, id: &str) -> Vec2 {
     // Read the curve's current endpoints: after a corner cut an original endpoint
     // id can still name the retained construction side's corner.
-    let solidcraft_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(id).unwrap()].kind else { panic!("expected line") };
+    let gensolid_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(id).unwrap()].kind else { panic!("expected line") };
     (sk.point(a).unwrap() + sk.point(b).unwrap()) * 0.5
 }
 
 #[test]
 fn midpoint_alignment_reuses_associative_points_and_rejects_self_alignment() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     let mut s = new_sketch();
     run(&mut s, "sketch.line", json!({"points":[[10,10],[30,20]],"infer":false,"connect":false}));
     // A drawing-time midpoint is an ordinary, reusable point too.
@@ -1606,7 +1606,7 @@ fn midpoint_alignment_reuses_associative_points_and_rejects_self_alignment() {
 
 #[test]
 fn midpoint_alignment_constraints_delete_independently_and_leave_the_point() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     for delete_midpoint in [false, true] {
         let mut s = new_sketch();
         run(&mut s, "sketch.line", json!({"points":[[10,10],[30,20]],"infer":false,"connect":false}));
@@ -1631,7 +1631,7 @@ fn midpoint_alignment_constraints_delete_independently_and_leave_the_point() {
         assert_eq!(s.doc.to_json(), before);
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.to_json(), after);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
         reopened.active_sketch = s.active_sketch;
         assert_eq!(sketch(&reopened).points.len(), 5);
         if delete_midpoint {
@@ -1654,7 +1654,7 @@ fn midpoint_alignment_constraints_delete_independently_and_leave_the_point() {
 
 #[test]
 fn midpoint_alignment_keeps_original_side_after_fillet_and_chamfer() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     for (command, params) in
         [("sketch.fillet", json!({"point":"l1.end","radius":3})), ("sketch.chamfer.equal_distance", json!({"point":"l1.end","distance":3}))]
     {
@@ -1667,7 +1667,7 @@ fn midpoint_alignment_keeps_original_side_after_fillet_and_chamfer() {
         let original_mid = before.point(before.resolve_point(helper).unwrap()).unwrap();
         run(&mut s, command, params);
         let after = s.doc.to_json();
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
         reopened.active_sketch = s.active_sketch;
         let sk = sketch(&reopened);
         let (point, line) = sk
@@ -1689,7 +1689,7 @@ fn midpoint_alignment_keeps_original_side_after_fillet_and_chamfer() {
 
 #[test]
 fn midpoint_alignment_remaps_after_unrelated_geometry_is_deleted() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     let mut s = new_sketch();
     run(&mut s, "sketch.line", json!({"points":[[-30,-20],[-10,-10]],"infer":false,"connect":false}));
     run(&mut s, "sketch.line", json!({"points":[[10,10],[30,20]],"infer":false,"connect":false}));
@@ -1707,14 +1707,14 @@ fn midpoint_alignment_remaps_after_unrelated_geometry_is_deleted() {
     assert!(sketch(&s).constraints.is_empty());
 }
 
-fn line_ends(sk: &solidcraft_sketch::Sketch, id: &str) -> (Vec2, Vec2) {
-    let solidcraft_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(id).unwrap()].kind else { panic!("expected line") };
+fn line_ends(sk: &gensolid_sketch::Sketch, id: &str) -> (Vec2, Vec2) {
+    let gensolid_sketch::CurveKind::Line { a, b } = sk.curves[sk.curve_index(id).unwrap()].kind else { panic!("expected line") };
     (sk.point(a).unwrap(), sk.point(b).unwrap())
 }
 
 #[test]
 fn midpoint_of_two_lines_centres_the_second_on_the_first() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     for reverse in [false, true] {
         let mut s = new_sketch();
         run(&mut s, "sketch.line", json!({"points":[[0,0],[60,0]],"infer":false,"connect":false}));
@@ -1744,7 +1744,7 @@ fn midpoint_of_two_lines_centres_the_second_on_the_first() {
         assert_eq!(s.doc.to_json(), before);
         run(&mut s, "edit.redo", json!({}));
         assert_eq!(s.doc.to_json(), after);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
         reopened.active_sketch = s.active_sketch;
         run(&mut reopened, "sketch.move_point", json!({"point":"l1.end","to":[80,15]}));
         let sk = sketch(&reopened);
@@ -1767,7 +1767,7 @@ fn midpoint_takes_a_point_and_a_line_in_either_pick_order() {
 
 #[test]
 fn midpoint_of_two_lines_reuses_an_existing_midpoint() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     let mut s = new_sketch();
     run(&mut s, "sketch.line", json!({"points":[[0,0],[60,0]],"infer":false,"connect":false}));
     run(&mut s, "sketch.line", json!({"points":[[5,-10],[25,-10]],"infer":false,"connect":false}));
@@ -2128,7 +2128,7 @@ fn coincident_circles_lie_on_each_other() {
     let circle = |id: &str| {
         let c = sk.curve_index(id).unwrap();
         match sk.curves[c].kind {
-            solidcraft_sketch::CurveKind::Circle { c, r } => (sk.point(c).unwrap(), r),
+            gensolid_sketch::CurveKind::Circle { c, r } => (sk.point(c).unwrap(), r),
             _ => panic!("{id} is a circle"),
         }
     };
@@ -2142,7 +2142,7 @@ fn coincident_circles_lie_on_each_other() {
     run(&mut s, "sketch.constraint.coincident", json!({"a":"c1","b":"a1"}));
     let sk = sketch(&s);
     let a = sk.curve_index("a1").unwrap();
-    let solidcraft_sketch::CurveKind::Arc { c, a: start, .. } = sk.curves[a].kind else { panic!("a1 is an arc") };
+    let gensolid_sketch::CurveKind::Arc { c, a: start, .. } = sk.curves[a].kind else { panic!("a1 is an arc") };
     assert!(sk.point(c).unwrap().dist(Vec2::new(0.0, 0.0)) < 1e-6);
     assert!((sk.point(start).unwrap().dist(sk.point(c).unwrap()) - 10.0).abs() < 1e-6);
 }
@@ -2174,7 +2174,7 @@ fn midpoint_edge_dimensions_track_the_midpoint_and_reuse_it() {
             .constraints
             .iter()
             .filter_map(|c| match c.kind {
-                solidcraft_sketch::ConstraintKind::Midpoint { p, l } if l == sk.curve_index("l1").unwrap() => Some(p),
+                gensolid_sketch::ConstraintKind::Midpoint { p, l } if l == sk.curve_index("l1").unwrap() => Some(p),
                 _ => None,
             })
             .collect();
@@ -2185,7 +2185,7 @@ fn midpoint_edge_dimensions_track_the_midpoint_and_reuse_it() {
         assert!(mid.dist((a + b) * 0.5) < 1e-6);
         assert!((mid.x - 20.).abs() < 1e-6, "distance from the fixed x=-10 edge is 30 mm");
         assert!((a.dist(b) - 40.).abs() < 1e-6);
-        let mut reopened = Session::new(solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap());
+        let mut reopened = Session::new(gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap());
         reopened.active_sketch = s.active_sketch;
         assert_eq!(sketch(&reopened), sk);
     }
@@ -2205,7 +2205,7 @@ fn invalid_midpoint_dimension_references_leave_the_design_unchanged() {
 
 #[test]
 fn midpoint_pair_orientation_uses_the_text_box_and_respects_explicit_types() {
-    use solidcraft_sketch::ConstraintKind as K;
+    use gensolid_sketch::ConstraintKind as K;
     let mut s = new_sketch();
     run(&mut s, "sketch.line", json!({"points":[[0,10],[20,10]],"infer":false}));
     run(&mut s, "sketch.line", json!({"points":[[40,20],[40,40]],"infer":false}));
@@ -2240,7 +2240,7 @@ fn midpoint_pair_orientation_uses_the_text_box_and_respects_explicit_types() {
             'y' => 20.,
             _ => 1300_f64.sqrt(),
         };
-        assert!((solidcraft_sketch::measure_dimension(&sk, &c.kind).unwrap() - expected).abs() < 1e-6);
+        assert!((gensolid_sketch::measure_dimension(&sk, &c.kind).unwrap() - expected).abs() < 1e-6);
     }
 }
 
@@ -2298,7 +2298,7 @@ fn offset_lines(vertical: bool) -> Session {
 
 #[test]
 fn component_dimensions_beside_a_perpendicular_dimension_solve() {
-    use solidcraft_sketch::ConstraintKind;
+    use gensolid_sketch::ConstraintKind;
     for vertical in [false, true] {
         for ty in if vertical { ["vertical", "distance_y"] } else { ["horizontal", "distance_x"] } {
             for value in [0.0, 0.5, 1.0] {
@@ -2362,7 +2362,7 @@ fn equal_makes_two_ellipses_the_same_size() {
         assert_eq!(out["sketch"]["dof"].as_u64(), Some(before - 2), "{params}: two half-axes");
         let sk = sketch(&s);
         let axes = |id: &str| match sk.curves[sk.curve_index(id).unwrap()].kind {
-            solidcraft_sketch::CurveKind::Ellipse { c, m, r } => (sk.point(c).unwrap().dist(sk.point(m).unwrap()), r),
+            gensolid_sketch::CurveKind::Ellipse { c, m, r } => (sk.point(c).unwrap().dist(sk.point(m).unwrap()), r),
             ref other => panic!("{id}: {other:?}"),
         };
         let ((major1, minor1), (major2, minor2)) = (axes("e1"), axes("e2"));
@@ -2409,7 +2409,7 @@ fn a_saved_equal_between_two_splines_still_evaluates() {
     {
         let sk = doc.sketch_mut(sid).unwrap();
         let (a, b) = (sk.curve_index("s1").unwrap(), sk.curve_index("s2").unwrap());
-        sk.constraints.push(solidcraft_sketch::Constraint {
+        sk.constraints.push(gensolid_sketch::Constraint {
             id: "k_saved_equal".into(),
             kind: ConstraintKind::Equal { a, b },
             param: None,
@@ -2842,17 +2842,17 @@ fn negative_distance_dimension_flips_to_the_opposite_side() {
 }
 
 /// An arc's centre and radius, as the sketch holds them.
-fn round_of(sk: &solidcraft_sketch::Sketch, id: &str) -> (Vec2, f64) {
+fn round_of(sk: &gensolid_sketch::Sketch, id: &str) -> (Vec2, f64) {
     let i = sk.curve_index(id).unwrap();
-    let solidcraft_sketch::CurveKind::Arc { c, .. } = sk.curves[i].kind else { panic!("{id} is not an arc") };
+    let gensolid_sketch::CurveKind::Arc { c, .. } = sk.curves[i].kind else { panic!("{id} is not an arc") };
     (sk.point(c).unwrap(), sk.radius(i).unwrap())
 }
 
 /// Where the point halfway along an arc lies, from the arc as the sketch holds it, and the middle
 /// of its chord.
-fn arc_middles(sk: &solidcraft_sketch::Sketch, id: &str) -> (Vec2, Vec2) {
+fn arc_middles(sk: &gensolid_sketch::Sketch, id: &str) -> (Vec2, Vec2) {
     let i = sk.curve_index(id).unwrap();
-    let solidcraft_sketch::CurveKind::Arc { c, a, b } = sk.curves[i].kind else { panic!("{id} is not an arc") };
+    let gensolid_sketch::CurveKind::Arc { c, a, b } = sk.curves[i].kind else { panic!("{id} is not an arc") };
     let (centre, start, end) = (sk.point(c).unwrap(), sk.point(a).unwrap(), sk.point(b).unwrap());
     let mut sweep = (end - centre).angle() - (start - centre).angle();
     while sweep <= 0.0 {
@@ -3200,7 +3200,7 @@ fn a_free_group_and_undo_redo_and_leaving_the_sketch_with_a_group_open() {
     run(&mut s, "sketch.group.open", json!({"group": group}));
     let drawn = ids(&run(&mut s, "sketch.line", json!({"points": [[20, 10], [25, 12]], "infer": false}))["curves"])[0].clone();
     let saved = s.doc.to_json();
-    let reopened = solidcraft_doc::Document::from_json(&saved).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&saved).unwrap();
     let back = reopened.sketch(s.active_sketch.unwrap()).unwrap();
     assert!(!back.groups[0].is_open() && !back.groups[0].curves.contains(&drawn) && back.curve_index(&drawn).is_some(), "{:?}", back.groups[0]);
 
@@ -3353,9 +3353,9 @@ fn every_way_out_of_a_sketch_closes_its_open_group() {
     let lines = ids(&run(&mut s, "sketch.line", json!({"points": [[10, 10], [70, 10], [70, 40]], "infer": false}))["curves"]);
     let group = run(&mut s, "sketch.group.make", json!({"curves": lines}))["group"].as_str().unwrap().to_string();
     run(&mut s, "sketch.group.open", json!({"group": group}));
-    let open_in = |doc: &solidcraft_doc::Document| doc.drawings.iter().flat_map(|d| d.sketches.iter()).any(|r| r.sketch.open_group_now().is_some());
+    let open_in = |doc: &gensolid_doc::Document| doc.drawings.iter().flat_map(|d| d.sketches.iter()).any(|r| r.sketch.open_group_now().is_some());
     assert!(open_in(&s.doc), "the sheet sketch's group is open");
-    let reopened = solidcraft_doc::Document::from_json(&s.doc.to_json()).unwrap();
+    let reopened = gensolid_doc::Document::from_json(&s.doc.to_json()).unwrap();
     assert!(!open_in(&reopened), "a drawing's sketch saved with a group open opens with it closed");
     run(&mut s, "sketch.finish", json!({}));
     assert!(!open_in(&s.doc), "finishing the sheet sketch closes its group");
@@ -3429,7 +3429,7 @@ fn a_whole_group_copies_as_a_group_and_a_part_as_plain_geometry() {
     let pasted = run(&mut s, "sketch.paste", json!({"at": [100, 0]}));
     let sk = sketch(&s);
     assert_eq!(sk.groups.len(), 2, "{pasted}");
-    assert_eq!(sk.groups[1].scale, solidcraft_sketch::GroupScale::Free);
+    assert_eq!(sk.groups[1].scale, gensolid_sketch::GroupScale::Free);
     assert_eq!(sk.groups[1].name.as_deref(), Some("Plate"));
     assert_eq!(sk.groups[1].curves.len(), 5);
     assert!(pasted["sketch"]["solved"].as_bool().unwrap(), "{pasted}");
@@ -3463,7 +3463,7 @@ fn a_group_survives_save_and_open() {
     let mut s = new_sketch();
     plate_group(&mut s, "free");
     let saved = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&saved).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&saved).unwrap());
     reopened.refresh();
     let id = s.active_sketch.unwrap();
     let state = reopened.model.state();
@@ -3490,7 +3490,7 @@ fn a_groups_show_constraints_choice_is_saved_undone_and_copied() {
     assert_eq!(s.undo.len(), undo + 1, "one undo step");
     assert_eq!(shows(&s), Some(true));
     let after = s.doc.to_json();
-    let mut reopened = Session::new(solidcraft_doc::Document::from_json(&after).unwrap());
+    let mut reopened = Session::new(gensolid_doc::Document::from_json(&after).unwrap());
     reopened.refresh();
     let state = reopened.model.state();
     assert_eq!(state.sketch(s.active_sketch.unwrap()).unwrap().sketch.groups, sketch(&s).groups, "saved and read back");
@@ -3891,7 +3891,7 @@ fn saved_sketch_with_coincident_constraints_replays_unchanged() {
         assert_ne!(b1, c0);
         assert_ne!(c1, a0);
         for (id, p, q) in [("k_legacy_1", a1, b0), ("k_legacy_2", b1, c0), ("k_legacy_3", c1, a0)] {
-            sk.constraints.push(solidcraft_sketch::Constraint {
+            sk.constraints.push(gensolid_sketch::Constraint {
                 id: id.into(),
                 kind: ConstraintKind::Coincident { p, q },
                 param: None,
@@ -3913,7 +3913,7 @@ fn saved_sketch_with_coincident_constraints_replays_unchanged() {
     assert_eq!(before_coinc, vec!["k_legacy_1", "k_legacy_2", "k_legacy_3"]);
 
     // Reload the saved design into a cold session and replay from scratch.
-    let mut cold = Session { doc: solidcraft_doc::format::read(&saved).unwrap().into(), ..Default::default() };
+    let mut cold = Session { doc: gensolid_doc::format::read(&saved).unwrap().into(), ..Default::default() };
     cold.refresh();
     assert_eq!(cold.doc.to_json(), saved, "saved design JSON replays without mutation");
     let state = cold.model.state();
@@ -4171,7 +4171,7 @@ fn symmetry_takes_two_points_and_an_origin_axis_from_the_selection() {
 #[test]
 fn constraints_project_preselected_external_edges_and_vertices() {
     use crate::Sel;
-    use solidcraft_kernel::api::record::Vec3;
+    use gensolid_kernel::api::record::Vec3;
 
     // A 40x30x20 box ([0..40] x [0..30] x [0..20]) with a sketch on its top face (z = 20) plus an
     // earlier reference sketch.
@@ -4304,7 +4304,7 @@ fn constraints_project_preselected_external_edges_and_vertices() {
     assert!(sk.constraints.iter().any(|c| matches!(c.kind, ConstraintKind::Coincident { .. })));
     // G2 to the horizontal edge y = 30 brings the spline's first two interior control points onto y = 30.
     let c = sk.curves.iter().find(|c| c.id == sp).unwrap();
-    if let solidcraft_sketch::CurveKind::Spline { pts, .. } = &c.kind {
+    if let gensolid_sketch::CurveKind::Spline { pts, .. } = &c.kind {
         for &pi in &pts[..3] {
             let pt = sk.point(pi).unwrap();
             assert!((pt.y - 30.0).abs() < 1e-4, "G2 should flatten spline onto y=30: {pt:?}");

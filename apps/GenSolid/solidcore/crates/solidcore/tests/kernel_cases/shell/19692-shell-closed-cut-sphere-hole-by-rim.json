@@ -340,7 +340,7 @@
     "shells": 2,
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#19692"
+      "tangency-labs/gensolid#19692"
     ],
     "tolerance": {
       "rel": 1e-09
@@ -357,7 +357,7 @@
     }
   ],
   "sources": [
-    "tangency-labs/solidcraft#19692"
+    "tangency-labs/gensolid#19692"
   ],
   "ungraded": [],
   "what": "the issue's script (stress corpus S7991): a ball r 1200 cut flat at z = 720 (its rim r 960), less a blind hole r 115, 960 deep from z = -240, its axis at x = 844.9999 so its side runs 1e-4 inside the rim, and six holes r 95, 770 deep from z = -50, on a circle r 285, shelled closed with walls of 120. The big hole's offset, r 235, stands 1e-4 inside the ball's, r 1080, on that sphere's seam meridian, which it crosses at z = +-0.46476; the merge of the walls found only the crossing below the equator, and the shell was refused ('a wall of 120 mm does not fit'). The case replays the cuts from the primitive operands, as the cut bodies' pcurves at merged vertices could not be stored as records that read back",

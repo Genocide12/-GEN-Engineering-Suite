@@ -1,11 +1,11 @@
 {
-  "id": "lightcraft",
-  "name": "LightCraft",
+  "id": "genlight",
+  "name": "GenLight",
   "upgradeCode": "229BB552-5EFD-479A-BA86-8CB6D926390C",
   "sources": [
-    "lightcraft.wxs"
+    "genlight.wxs"
   ],
-  "icon": "assets/app-icon/lightcraft.ico",
+  "icon": "assets/app-icon/genlight.ico",
   "localization": [],
   "extensions": [
     "UI",
@@ -14,19 +14,19 @@
   "payloads": [
     "FONT-LICENCES.txt",
     "NOTICE",
-    "lightcraft-cli.exe",
-    "lightcraft.exe"
+    "genlight-cli.exe",
+    "genlight.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\lightcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\genlight.exe",
       "",
-      "[#LightcraftExe]"
+      "[#GenLightExe]"
     ],
     [
       "-1",
-      "Software\\LightCraft",
+      "Software\\GenLight",
       "InstallFolder",
       "[INSTALLFOLDER]"
     ]

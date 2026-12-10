@@ -8,11 +8,11 @@
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
-use vectorcraft_tools::distort::perspective::widget::WidgetCorner;
+use genvector_tools::distort::perspective::widget::WidgetCorner;
 
 use super::form;
 use super::host::open_held;
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 
 /// The dialog kind of Perspective Grid Options.
 pub const KIND: &str = "perspectiveGridOptions";
@@ -37,7 +37,7 @@ fn build(fields: &mut DialogFields) -> ParamDialog<'_> {
 }
 
 /// Open the dialog with the current options.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut GenVectorApp) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status("no window".to_string());
         return;
@@ -45,7 +45,7 @@ pub fn open(app: &mut VectorcraftApp) {
     let Value::Object(map) = json!(app.session.prefs.perspective_widget) else { return };
     let dialog = HostedParamDialog::new(&ctx, KIND, form::fields_of(&params(), &map), build);
     // A refusal keeps the dialog open with the reason under its rows.
-    let ok = |app: &mut VectorcraftApp, r: &craft::ui::patterns::form_dialogs::ParamResult| {
+    let ok = |app: &mut GenVectorApp, r: &craft::ui::patterns::form_dialogs::ParamResult| {
         app.run(CMD, Value::Object(form::json_of(&params(), &r.fields))).map(|_| ())
     };
     if open_held(app, dialog, ok).is_none() {
@@ -58,7 +58,7 @@ mod tests {
     use super::*;
     use crate::tests::{panel_harness::Panel, picks::dialogs};
     use craft::ui::contract::Role;
-    use vectorcraft_engine::Session;
+    use genvector_engine::Session;
 
     fn open_options(panel: &mut Panel) {
         panel.app().run("tool.options", json!({"tool": "perspectiveGrid"})).unwrap();
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn perspective_grid_options_show_and_apply_widget_preferences() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = GenVectorApp::new(Session::new(), Default::default());
         app.session.prefs.perspective_widget.position = WidgetCorner::BottomRight;
         let mut panel = Panel::new(app, dialogs);
         open_options(&mut panel);
@@ -101,7 +101,7 @@ mod tests {
     #[test]
     fn the_documented_perspective_grid_options_fields_are_the_ones_it_lists() {
         crate::testing::assert_documented("docs/control-protocol.md", include_str!("../../../../docs/control-protocol.md"), &CONTROL_OPTIONS);
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(GenVectorApp::new(Session::new(), Default::default()));
         app.session.prefs.perspective_widget.show = false;
         app.session.prefs.perspective_widget.anchor_point = true;
         app.session.prefs.perspective_widget.gridline_intersection = false;

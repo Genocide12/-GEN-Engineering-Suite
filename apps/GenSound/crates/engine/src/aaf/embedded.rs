@@ -1,4 +1,4 @@
-//! Map a seekable AAF preview onto editable SoundCraft tracks. Selected tracks share complete decoded sources
+//! Map a seekable AAF preview onto editable GenSound tracks. Selected tracks share complete decoded sources
 //! and each edit retains its original source offset. The caller commits the completely built session in one undo step.
 use super::{bad, selection};
 use crate::Result;
@@ -8,9 +8,9 @@ use craft_aaf::{
     time::Tick,
 };
 use serde_json::{Value, json};
-use soundcraft_interchange::{HandleReport, Imported, Rational, Report, aaf::mob_urn_from_hex};
-use soundcraft_model::{ChannelFormat, Clip, ClipId, FileFormat, Session, Source, SourceAudio, SourceId, Track, TrackId, TrackKind};
-use soundcraft_time::{FrameRate, MAX_POSITION, SampleRate, TimeFormat};
+use gensound_interchange::{HandleReport, Imported, Rational, Report, aaf::mob_urn_from_hex};
+use gensound_model::{ChannelFormat, Clip, ClipId, FileFormat, Session, Source, SourceAudio, SourceId, Track, TrackId, TrackKind};
+use gensound_time::{FrameRate, MAX_POSITION, SampleRate, TimeFormat};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,

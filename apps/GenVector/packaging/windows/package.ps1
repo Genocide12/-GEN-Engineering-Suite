@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-  Build, sign and package VectorCraft for Windows.
+  Build, sign and package GenVector for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    vectorcraft-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
-    vectorcraft-<version>-windows-<arch>-portable.zip   vectorcraft.exe + vectorcraft-cli.exe +
-                                                        vectorcraft_thumbnail_handler.dll + portable.txt
+    genvector-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
+    genvector-<version>-windows-<arch>-portable.zip   genvector.exe + genvector-cli.exe +
+                                                        genvector_thumbnail_handler.dll + portable.txt
 
-  vectorcraft_thumbnail_handler.dll is the Explorer thumbnail handler for .vectorcraft, .drawcraft
-  and .vctemplate files. It runs vectorcraft-cli.exe from its own folder, so both packages put the
+  genvector_thumbnail_handler.dll is the Explorer thumbnail handler for .genvector, .drawcraft
+  and .vctemplate files. It runs genvector-cli.exe from its own folder, so both packages put the
   two side by side. The MSI registers the handler in the installation's scope; in the portable
-  zip, `regsvr32 vectorcraft_thumbnail_handler.dll` registers it for the current user.
+  zip, `regsvr32 genvector_thumbnail_handler.dll` registers it for the current user.
 
   The binaries link the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -43,7 +43,7 @@ function Invoke-Native([string] $What, [scriptblock] $Block) {
 }
 
 # The version lives in one place: [workspace.package] version in the root Cargo.toml.
-$Version = $env:VECTORCRAFT_VERSION
+$Version = $env:GENVECTOR_VERSION
 if (-not $Version) {
   $inPkg = $false
   foreach ($line in Get-Content (Join-Path $Root 'Cargo.toml')) {
@@ -62,11 +62,11 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
 # A nightly requires the prepared commit and the original run date explicitly; nightly.ps1 checks both.
 if (-not $Nightly) {
-  if (-not $env:VECTORCRAFT_BUILD_SHA) { $env:VECTORCRAFT_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
-  if (-not $env:VECTORCRAFT_BUILD_DATE) { $env:VECTORCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
+  if (-not $env:GENVECTOR_BUILD_SHA) { $env:GENVECTOR_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
+  if (-not $env:GENVECTOR_BUILD_DATE) { $env:GENVECTOR_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 }
 
-Write-Output "VectorCraft $Version for Windows $Arch ($Target)"
+Write-Output "GenVector $Version for Windows $Arch ($Target)"
 
 if ($Nightly) {
   & (Join-Path $PSScriptRoot 'nightly.ps1') -Arch $Arch -Version $Version -Target $Target -TargetDir $TargetDir -Dist $Dist -SkipBuild:$SkipBuild -BuildOnly:$BuildOnly
@@ -75,27 +75,27 @@ if ($Nightly) {
 
 if (-not $SkipBuild) {
   # A stable package is built from the stable channel, whatever the caller's environment says.
-  $env:VECTORCRAFT_BUILD_CHANNEL = 'stable'
+  $env:GENVECTOR_BUILD_CHANNEL = 'stable'
   # Static CRT: no VC++ redistributable needed. Scoped to the target so host build scripts and
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
-  $env:VECTORCRAFT_REQUIRE_WINRES = '1'
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p vectorcraft -p vectorcraft-cli -p vectorcraft-thumbnail-handler --target $Target }
+  $env:GENVECTOR_REQUIRE_WINRES = '1'
+  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p genvector -p genvector-cli -p genvector-thumbnail-handler --target $Target }
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
 
 # A nightly executable can never be packaged as the stable app: its identity, its updates and its
 # data folder are the nightly ones, and the MSI would install it over the stable installation.
-$productName = (Get-Item -LiteralPath (Join-Path $Bin 'vectorcraft.exe')).VersionInfo.ProductName
-if ($productName -eq 'VectorCraft Nightly') {
-  throw 'a VectorCraft Nightly executable cannot be packaged as stable (use package.ps1 -Nightly)'
+$productName = (Get-Item -LiteralPath (Join-Path $Bin 'genvector.exe')).VersionInfo.ProductName
+if ($productName -eq 'GenVector Nightly') {
+  throw 'a GenVector Nightly executable cannot be packaged as stable (use package.ps1 -Nightly)'
 }
 # No VERSIONINFO at all reads as an empty name, and an executable built without the resource
 # compiler (or taken from another source with -SkipBuild) must not reach the stable MSI that way.
-if ($productName -cne 'VectorCraft') {
+if ($productName -cne 'GenVector') {
   throw "the executable has no stable VERSIONINFO (ProductName '$productName'); rebuild with the resource compiler available"
 }
 
@@ -113,7 +113,7 @@ function Get-PeHeader([string] $Path) {
   }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-foreach ($check in @(@('vectorcraft.exe', 2), @('vectorcraft-cli.exe', 3))) {
+foreach ($check in @(@('genvector.exe', 2), @('genvector-cli.exe', 3))) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
@@ -121,7 +121,7 @@ foreach ($check in @(@('vectorcraft.exe', 2), @('vectorcraft-cli.exe', 3))) {
 }
 # The thumbnail handler is a DLL (IMAGE_FILE_DLL, 0x2000) for the same machine: Explorer loads it
 # in a process of its own architecture.
-$HandlerDll = 'vectorcraft_thumbnail_handler.dll'
+$HandlerDll = 'genvector_thumbnail_handler.dll'
 $h = Get-PeHeader (Join-Path $Bin $HandlerDll)
 if ($h.Machine -ne $Machine) { throw "$HandlerDll is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
 if (-not ($h.Characteristics -band 0x2000)) { throw "$HandlerDll is not a DLL (PE characteristics 0x$('{0:X}' -f $h.Characteristics))" }
@@ -129,9 +129,9 @@ Write-Output "ok ${HandlerDll}: $Arch, DLL"
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item (Join-Path $Bin 'vectorcraft.exe'), (Join-Path $Bin 'vectorcraft-cli.exe'), (Join-Path $Bin $HandlerDll) $Stage
+Copy-Item (Join-Path $Bin 'genvector.exe'), (Join-Path $Bin 'genvector-cli.exe'), (Join-Path $Bin $HandlerDll) $Stage
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'vectorcraft.exe') (Join-Path $Stage 'vectorcraft-cli.exe') (Join-Path $Stage $HandlerDll)
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'genvector.exe') (Join-Path $Stage 'genvector-cli.exe') (Join-Path $Stage $HandlerDll)
 
 # Documentation and dependency licences shared by the MSI and portable ZIP.
 $Docs = Join-Path $Stage 'docs'
@@ -151,7 +151,7 @@ if (Test-Path (Join-Path $Root 'licenses')) {
 }
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The setup wizard's art, drawn here from the app icon so the MSI shows VectorCraft rather than
+# The setup wizard's art, drawn here from the app icon so the MSI shows GenVector rather than
 # WiX's stock bitmaps: a 493x58 banner across the top of the inner pages (the page title is drawn
 # over its left side, so that stays white) and a 493x312 backdrop for the Welcome and Finish pages
 # (their text sits on the right; the left 164 px are ours). Both must be 24-bit BMPs.
@@ -186,14 +186,14 @@ function New-InstallerArt([string] $IconPng, [string] $BannerOut, [string] $Dial
 }
 $Banner = Join-Path $Stage 'installer-banner.bmp'
 $Dialog = Join-Path $Stage 'installer-dialog.bmp'
-New-InstallerArt (Join-Path $Root 'assets\app-icon\hicolor\256x256\apps\ai.storyteller.vectorcraft.png') $Banner $Dialog
+New-InstallerArt (Join-Path $Root 'assets\app-icon\hicolor\256x256\apps\ai.storyteller.genvector.png') $Banner $Dialog
 
-$Msi = Join-Path $Dist "vectorcraft-$Version-windows-$Arch.msi"
+$Msi = Join-Path $Dist "genvector-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'vectorcraft.wxs') -arch $Arch `
+  wix build (Join-Path $PSScriptRoot 'genvector.wxs') -arch $Arch `
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
-    -culture en-US -loc (Join-Path $PSScriptRoot 'vectorcraft.en-us.wxl') `
-    -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\vectorcraft.ico')" `
+    -culture en-US -loc (Join-Path $PSScriptRoot 'genvector.en-us.wxl') `
+    -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\genvector.ico')" `
     -d "DocsDir=$Docs" -d "BannerBmp=$Banner" -d "DialogBmp=$Dialog" `
     -o $Msi
 }
@@ -204,15 +204,15 @@ Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Ms
 & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
 
 # ---- portable zip ------------------------------------------------------------------------------
-$Portable = Join-Path $TargetDir "windows-package\vectorcraft-$Version-windows-$Arch-portable"
+$Portable = Join-Path $TargetDir "windows-package\genvector-$Version-windows-$Arch-portable"
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe'), (Join-Path $Stage $HandlerDll) $Portable
 Copy-Item -Recurse (Join-Path $Docs '*') $Portable
-# portable.txt beside vectorcraft.exe switches on portable mode: settings, libraries, recovery
-# files and logs go to VectorCraftData\ next to the exe instead of %APPDATA% (#1366; see profile.rs).
+# portable.txt beside genvector.exe switches on portable mode: settings, libraries, recovery
+# files and logs go to GenVectorData\ next to the exe instead of %APPDATA% (#1366; see profile.rs).
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
-$Zip = Join-Path $Dist "vectorcraft-$Version-windows-$Arch-portable.zip"
+$Zip = Join-Path $Dist "genvector-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $Portable -DestinationPath $Zip
 
@@ -220,9 +220,9 @@ Compress-Archive -Path $Portable -DestinationPath $Zip
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.
 $HostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($Arch -ne 'arm64' -or $HostArch -eq 'arm64') {
-  Invoke-Native 'vectorcraft-cli --version' { & (Join-Path $Stage 'vectorcraft-cli.exe') --version }
+  Invoke-Native 'genvector-cli --version' { & (Join-Path $Stage 'genvector-cli.exe') --version }
 } else {
-  Write-Output "skipping vectorcraft-cli --version: an $Arch build doesn't run on this $HostArch machine"
+  Write-Output "skipping genvector-cli --version: an $Arch build doesn't run on this $HostArch machine"
 }
 # Load the thumbnail handler and find its four COM exports when this process has its architecture
 # (a DLL loads only into a process of the same architecture). This registers nothing.

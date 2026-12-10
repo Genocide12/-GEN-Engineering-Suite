@@ -2,7 +2,7 @@
 //! without a screenshot.
 
 use serde_json::{Value, json};
-use texturecraft_core::{Effect, EffectKind, Fill, Filter, Generator, GeneratorKind, Layer, LayerKind, NormalFormat, Projection, Sampling, Source};
+use gentexture_core::{Effect, EffectKind, Fill, Filter, Generator, GeneratorKind, Layer, LayerKind, NormalFormat, Projection, Sampling, Source};
 
 use crate::Session;
 use crate::session::StackTarget;
@@ -233,7 +233,7 @@ fn layer_json(s: &Session, l: &Layer, depth: usize) -> Value {
     {
         v["contents"] = json!({ "scale": contents.scale, "rotation": contents.rotation });
     }
-    if depth < texturecraft_core::project::MAX_DEPTH {
+    if depth < gentexture_core::project::MAX_DEPTH {
         let kids: Vec<Value> = l.children().iter().rev().filter_map(|c| s.doc.project.layers.get(c)).map(|c| layer_json(s, c, depth + 1)).collect();
         if l.is_group() {
             v["children"] = json!(kids);
@@ -286,7 +286,7 @@ pub fn texture_set(session: &Session, index: usize) -> Value {
         "parts": crate::set_cmds::parts(session, index),
         "baked": crate::project_cmds::baked_json(session.doc.baked.get(&index)),
         "outOfDate": out_of_date,
-        "autoRebake": texture_set.auto_rebake.map(texturecraft_core::BakedMap::id),
+        "autoRebake": texture_set.auto_rebake.map(gentexture_core::BakedMap::id),
         "visible": texture_set.visible,
         "normalMixing": texture_set.normal_mixing.id(),
         "aoMixing": texture_set.ao_mixing.id(),

@@ -129,7 +129,7 @@ jobs:
     outputs:
       url: ${{ steps.up.outputs.artifact-url }}
     env:
-      SOLIDCRAFT_VERSION: ${{ needs.plan.outputs.version }}
+      GENSOLID_VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -151,7 +151,7 @@ jobs:
       - id: up
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: solidcraft-${{ needs.plan.outputs.short }}-windows-portable
+          name: gensolid-${{ needs.plan.outputs.short }}-windows-portable
           path: dist/release/*-portable.zip
           retention-days: 7
           compression-level: 0
@@ -171,7 +171,7 @@ jobs:
     outputs:
       url: ${{ steps.up.outputs.artifact-url }}
     env:
-      SOLIDCRAFT_VERSION: ${{ needs.plan.outputs.version }}
+      GENSOLID_VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,7 +192,7 @@ jobs:
       - id: up
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: solidcraft-${{ needs.plan.outputs.short }}-linux-appimage
+          name: gensolid-${{ needs.plan.outputs.short }}-linux-appimage
           path: dist/release/*.AppImage
           retention-days: 7
           compression-level: 0
@@ -212,7 +212,7 @@ jobs:
     outputs:
       url: ${{ steps.up.outputs.artifact-url }}
     env:
-      SOLIDCRAFT_VERSION: ${{ needs.plan.outputs.version }}
+      GENSOLID_VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -231,7 +231,7 @@ jobs:
       - id: up
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: solidcraft-${{ needs.plan.outputs.short }}-macos-dmg
+          name: gensolid-${{ needs.plan.outputs.short }}-macos-dmg
           path: dist/release/*.dmg
           retention-days: 7
           compression-level: 0
@@ -265,7 +265,7 @@ jobs:
           U_MACOS: ${{ needs.macos.outputs.url }}
         run: |
           set -euo pipefail
-          marker='<!-- solidcraft-test-build -->'
+          marker='<!-- gensolid-test-build -->'
           declare -A line
           id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)"
           if [ -n "$id" ]; then

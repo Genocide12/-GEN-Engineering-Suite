@@ -74,7 +74,7 @@ pub struct NoteRule {
 
 impl Default for NoteRule {
     fn default() -> Self {
-        NoteRule { on: true, weight: 1.0, color: designcraft_color::swatch::BLACK.into(), tint: 1.0, width: 72.0, offset: 0.0, left_indent: 0.0 }
+        NoteRule { on: true, weight: 1.0, color: gendesign_color::swatch::BLACK.into(), tint: 1.0, width: 72.0, offset: 0.0, left_indent: 0.0 }
     }
 }
 
@@ -115,7 +115,7 @@ pub struct FootnoteOptions {
 pub const MAX_CUSTOM_MARKS: usize = 64;
 pub const MAX_MARK_CHARS: usize = 32;
 /// The longest character-style name a custom mark takes, so the marks always fit the IDML label
-/// that keeps them (`designcraft-idml`'s limit is worked out from these three).
+/// that keeps them (`gendesign-idml`'s limit is worked out from these three).
 pub const MAX_MARK_STYLE_CHARS: usize = 256;
 /// [`MarksAfter::Double`] writes a mark at most this many times; past that it counts instead
 /// ([`MarksAfter::Counter`]'s form).

@@ -127,7 +127,7 @@ fn scale_snap_lands_the_moved_edges_on_targets() {
 #[test]
 fn scale_snap_lands_the_handle_on_anchors() {
     use crate::bbox::scale_for_drag;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let id = d.alloc_id();
@@ -205,7 +205,7 @@ fn spacing_guides_space_a_moved_selection_evenly() {
 #[test]
 fn spacing_guides_resize_snaps_the_moving_edge_to_equal_gaps() {
     use crate::bbox::scale_for_drag;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
     for r in [Rect::new(20.0, 300.0, 60.0, 340.0), Rect::new(80.0, 300.0, 120.0, 340.0)] {
@@ -318,7 +318,7 @@ fn shaper_sources_are_no_targets() {
 #[test]
 fn art_in_hidden_groups_and_layers_is_no_target() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let square = Node::path(d.alloc_id(), craft_geom::shapes::rectangle(Rect::new(300.0, 300.0, 400.0, 400.0)), Appearance::default_art());
@@ -350,7 +350,7 @@ fn art_in_hidden_groups_and_layers_is_no_target() {
 /// end; with two anchors moving there is none to keep to.
 #[test]
 fn dragged_end_of_a_slanted_line_keeps_to_its_extension() {
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let id = d.alloc_id();
@@ -384,7 +384,7 @@ fn dragged_end_of_a_slanted_line_keeps_to_its_extension() {
 /// the other one; along its own direction, farther from level, it keeps to its extension.
 #[test]
 fn a_nearly_level_segment_still_lines_up_with_its_other_end() {
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let id = d.alloc_id();
@@ -458,7 +458,7 @@ fn drawn_points_land_on_anchors_paths_alignments_and_construction_guides() {
 #[test]
 fn drawn_points_land_on_intersections() {
     use craft_geom::shapes;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     // A slanted line through the rect's top side (y = 100) at x = 150, and a circle across its
@@ -467,9 +467,9 @@ fn drawn_points_land_on_intersections() {
         let id = d.alloc_id();
         d.insert(Some(l), 1, Node::path(id, path, Appearance::default_art())).unwrap();
     }
-    d.add_ruler_guide(&vectorcraft_doc::Guide::new(true, 400.0));
-    d.add_ruler_guide(&vectorcraft_doc::Guide::new(false, 300.0));
-    d.add_ruler_guide(&vectorcraft_doc::Guide::new(false, 150.0));
+    d.add_ruler_guide(&genvector_doc::Guide::new(true, 400.0));
+    d.add_ruler_guide(&genvector_doc::Guide::new(false, 300.0));
+    d.add_ruler_guide(&genvector_doc::Guide::new(false, 150.0));
     let (s, p) = (Selection::default(), paint());
     let c = ToolContext { guides: true, ..cx(&d, &s, &p) };
     let t = Targets::for_drawing(&d, &[], None, None).styled(&c).with_rulers(&c);
@@ -498,10 +498,10 @@ fn perpendicular_snapping_rejects_a_curved_target() {
     d.insert(
         Some(layer),
         1,
-        vectorcraft_doc::Node::path(
+        genvector_doc::Node::path(
             id,
             craft_geom::shapes::ellipse(Rect::new(450.0, 450.0, 550.0, 550.0)),
-            vectorcraft_doc::Appearance::default_art(),
+            genvector_doc::Appearance::default_art(),
         ),
     )
     .unwrap();
@@ -516,7 +516,7 @@ fn perpendicular_snapping_rejects_a_curved_target() {
 #[test]
 fn drawn_lines_land_perpendicular_to_segments_and_tangent_to_curves() {
     use craft_geom::shapes;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, _) = doc_with_rect();
     let l = d.layers[0].id;
     let id = d.alloc_id();
@@ -569,7 +569,7 @@ fn touch_points_exactly_on_a_sample_are_found() {
     use super::snap::touch_params;
     use craft_geom::kurbo::{CubicBez, Line, ParamCurve};
     use craft_geom::shapes;
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     // (50, 40) above the segment (0, 0) to (100, 0): the foot is (50, 0), at t = 0.5 = 12 / 24.
     let flat = PathSeg::Line(Line::new((0.0, 0.0), (100.0, 0.0)));
     assert_eq!(touch_params(&flat, Point::new(50.0, 40.0), true), [0.5]);
@@ -656,7 +656,7 @@ fn construction_angle_sets() {
 /// gathered them.
 #[test]
 fn bisection_finds_what_a_scan_finds() {
-    use vectorcraft_doc::{Appearance, Node};
+    use genvector_doc::{Appearance, Node};
     let (mut d, id) = doc_with_rect();
     let l = d.layers[0].id;
     for i in 0..60 {
@@ -689,8 +689,8 @@ fn bisection_finds_what_a_scan_finds() {
 #[test]
 fn drawn_points_snap_to_ruler_guides_with_smart_guides_on() {
     let (mut d, _) = doc_with_rect();
-    d.add_ruler_guide(&vectorcraft_doc::Guide::new(false, 313.0));
-    d.add_ruler_guide(&vectorcraft_doc::Guide::new(true, 331.0));
+    d.add_ruler_guide(&genvector_doc::Guide::new(false, 313.0));
+    d.add_ruler_guide(&genvector_doc::Guide::new(true, 331.0));
     let (s, p) = (Selection::default(), paint());
     let c = cx(&d, &s, &p);
     let mut snap = DrawSnap::default();
@@ -710,7 +710,7 @@ fn drawn_points_snap_to_ruler_guides_with_smart_guides_on() {
 #[test]
 fn draw_snap_gathers_once_per_document_state() {
     let (d, _) = doc_with_rect();
-    let empty = vectorcraft_doc::Document::new(500.0, 500.0);
+    let empty = genvector_doc::Document::new(500.0, 500.0);
     let (s, p) = (Selection::default(), paint());
     let at = Point::new(202.0, 198.0);
     let mut snap = DrawSnap::default();
@@ -742,17 +742,17 @@ fn draw_snap_gathers_once_per_document_state() {
 
 /// A document holding point type `text` at (100, 300), 60 pt, turned `angle` radians about
 /// where it starts, and the type.
-fn glyph_doc(text: &str, angle: f64) -> (vectorcraft_doc::Document, vectorcraft_doc::TextObject) {
-    glyph_doc_with(text, angle, vectorcraft_doc::CharStyle { size: 60.0, ..Default::default() })
+fn glyph_doc(text: &str, angle: f64) -> (genvector_doc::Document, genvector_doc::TextObject) {
+    glyph_doc_with(text, angle, genvector_doc::CharStyle { size: 60.0, ..Default::default() })
 }
 
 /// [`glyph_doc`] with the type in `style`.
-fn glyph_doc_with(text: &str, angle: f64, style: vectorcraft_doc::CharStyle) -> (vectorcraft_doc::Document, vectorcraft_doc::TextObject) {
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+fn glyph_doc_with(text: &str, angle: f64, style: genvector_doc::CharStyle) -> (genvector_doc::Document, genvector_doc::TextObject) {
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let l = d.layers[0].id;
     let id = d.alloc_id();
     let at = Point::new(100.0, 300.0);
-    let mut t = vectorcraft_doc::TextObject::point(at, text, style);
+    let mut t = genvector_doc::TextObject::point(at, text, style);
     t.xf = Affine::rotate_about(angle, at) * t.xf;
     d.insert(Some(l), 0, Node::new(id, NodeKind::Text(Box::new(t.clone())))).unwrap();
     (d, t)
@@ -885,23 +885,23 @@ fn drawn_points_line_up_with_the_x_height_of_a_single_line() {
     let (q, _) = Targets::for_drawing(&d, &[], None, Some(GlyphSnap::default())).snap_point(p, 4.0);
     assert_eq!(q.y, p.y, "a paragraph has no x-height guide");
     // Baseline Shift raises the x-height with the glyphs.
-    let (d, _) = glyph_doc_with("H", 0.0, vectorcraft_doc::CharStyle { size: 60.0, baseline_shift: 10.0, ..Default::default() });
+    let (d, _) = glyph_doc_with("H", 0.0, genvector_doc::CharStyle { size: 60.0, baseline_shift: 10.0, ..Default::default() });
     let (q, _) = Targets::for_drawing(&d, &[], None, Some(GlyphSnap::default())).snap_point(Point::new(400.0, x_height - 10.0 + 2.0), 4.0);
     assert!((q.y - (x_height - 10.0)).abs() < 1e-9, "{q:?}, shifted x-height {}", x_height - 10.0);
     // Character Rotation turns the glyph, not its baseline shift.
-    let style = vectorcraft_doc::CharStyle { size: 60.0, baseline_shift: 10.0, rotation: 30.0, ..Default::default() };
+    let style = genvector_doc::CharStyle { size: 60.0, baseline_shift: 10.0, rotation: 30.0, ..Default::default() };
     let (d, _) = glyph_doc_with("H", 0.0, style);
     let (q, _) = Targets::for_drawing(&d, &[], None, Some(GlyphSnap::default())).snap_point(Point::new(400.0, x_height - 10.0 + 2.0), 4.0);
     assert!((q.y - (x_height - 10.0)).abs() < 1e-9, "{q:?}, shifted x-height {}", x_height - 10.0);
     // Glyph Scaling widens a rotated glyph without raising its x-height.
     let mut t =
-        vectorcraft_doc::TextObject::point(Point::ZERO, "HH HH", vectorcraft_doc::CharStyle { size: 60.0, rotation: 90.0, ..Default::default() });
+        genvector_doc::TextObject::point(Point::ZERO, "HH HH", genvector_doc::CharStyle { size: 60.0, rotation: 90.0, ..Default::default() });
     let frame = kurbo::Shape::to_path(&kurbo::Rect::new(50.0, 100.0, 450.0, 400.0), 0.1);
-    t.kind = vectorcraft_doc::TextKind::Area { frame: craft_geom::PathData::from_bezpath(&frame) };
+    t.kind = genvector_doc::TextKind::Area { frame: craft_geom::PathData::from_bezpath(&frame) };
     t.xf = Affine::IDENTITY;
-    t.para.justify = vectorcraft_doc::Justify::JustifyAll;
+    t.para.justify = genvector_doc::Justify::JustifyAll;
     t.para.justification.glyph_scaling = [100.0, 100.0, 200.0];
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let (l, id) = (d.layers[0].id, d.alloc_id());
     d.insert(Some(l), 0, Node::new(id, NodeKind::Text(Box::new(t.clone())))).unwrap();
     let lay = layout_text(FontDb::global(), &t);
@@ -920,11 +920,11 @@ fn the_x_height_guide_of_skewed_path_type_runs_through_the_glyphs_x_height() {
     let mut path = kurbo::BezPath::new();
     path.move_to((100.0, 400.0));
     path.line_to((300.0, 54.0));
-    let mut t = vectorcraft_doc::TextObject::point(Point::ZERO, "H", vectorcraft_doc::CharStyle { size: 60.0, ..Default::default() });
-    t.kind = vectorcraft_doc::TextKind::OnPath { path: craft_geom::PathData::from_bezpath(&path), start: 0.0, end: None };
+    let mut t = genvector_doc::TextObject::point(Point::ZERO, "H", genvector_doc::CharStyle { size: 60.0, ..Default::default() });
+    t.kind = genvector_doc::TextKind::OnPath { path: craft_geom::PathData::from_bezpath(&path), start: 0.0, end: None };
     t.xf = Affine::IDENTITY;
-    t.path_effect = vectorcraft_doc::PathEffect::Skew;
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    t.path_effect = genvector_doc::PathEffect::Skew;
+    let mut d = genvector_doc::Document::new(500.0, 500.0);
     let (l, id) = (d.layers[0].id, d.alloc_id());
     d.insert(Some(l), 0, Node::new(id, NodeKind::Text(Box::new(t.clone())))).unwrap();
     let lay = layout_text(FontDb::global(), &t);
@@ -951,7 +951,7 @@ fn drawn_points_line_up_with_the_edge_of_a_characters_width() {
     let (q, _) = Targets::for_drawing(&d, &[], None, None).snap_point(p, 4.0);
     assert_eq!(q.x, p.x);
     // Character Rotation turns the glyphs, not their widths along the baseline.
-    let (d, t) = glyph_doc_with("HH", 0.0, vectorcraft_doc::CharStyle { size: 60.0, rotation: 30.0, ..Default::default() });
+    let (d, t) = glyph_doc_with("HH", 0.0, genvector_doc::CharStyle { size: 60.0, rotation: 30.0, ..Default::default() });
     let lay = layout_text(FontDb::global(), &t);
     let edge = (t.xf * lay.glyphs[1].origin).x;
     let p = Point::new(edge + 0.3, 450.0);
@@ -994,7 +994,7 @@ fn a_rotated_glyph_has_angular_guides_along_its_strokes() {
 #[test]
 fn each_snap_to_glyph_option_takes_away_only_its_own_guides() {
     // The glyph guides: lines across the page (ys), down it (xs), at an angle, and anchor points.
-    let count = |d: &vectorcraft_doc::Document, o: GlyphSnap| {
+    let count = |d: &genvector_doc::Document, o: GlyphSnap| {
         let t = Targets::for_drawing(d, &[], None, Some(o));
         let glyph = |v: &[(f64, Point, Kind)]| v.iter().filter(|e| e.2 == Kind::Glyph).count();
         [glyph(&t.ys), glyph(&t.xs), t.angled.len(), t.points.iter().filter(|e| e.1 == Kind::Anchor).count()]
@@ -1066,7 +1066,7 @@ fn a_shift_constrained_point_slides_onto_a_rotated_baseline() {
 }
 
 /// The corners of a glyph's bounds, from its outline in its own frame placed as the glyph is.
-fn glyph_corners(t: &vectorcraft_doc::TextObject) -> [Point; 4] {
+fn glyph_corners(t: &genvector_doc::TextObject) -> [Point; 4] {
     let lay = layout_text(FontDb::global(), t);
     let g = lay.glyphs.iter().find(|g| !g.outline.elements().is_empty()).expect("a glyph with an outline");
     let r = (g.xf.inverse() * g.outline.clone()).bounding_box();
@@ -1078,7 +1078,7 @@ fn glyph_corners(t: &vectorcraft_doc::TextObject) -> [Point; 4] {
 /// turn with rotated type. Glyph Bounds off, they are gone.
 #[test]
 fn a_drawn_point_lands_on_a_corner_of_a_glyphs_bounds() {
-    let style = vectorcraft_doc::CharStyle { size: 200.0, ..Default::default() };
+    let style = genvector_doc::CharStyle { size: 200.0, ..Default::default() };
     for angle in [0.0, 30f64.to_radians()] {
         let (d, t) = glyph_doc_with("B", angle, style.clone());
         let corners = glyph_corners(&t);
@@ -1119,8 +1119,8 @@ fn gradient_vector_ends_land_on_a_glyph_anchor() {
     use crate::xform::GradientTool;
     use crate::{Action, PointerEvent, PointerKind, Tool};
     use craft_geom::shapes;
-    use vectorcraft_color::{Gradient, GradientGeom, GradientPaint, Paint};
-    use vectorcraft_doc::Appearance;
+    use genvector_color::{Gradient, GradientGeom, GradientPaint, Paint};
+    use genvector_doc::Appearance;
     let (mut d, t) = glyph_doc("H", 0.0);
     let lay = layout_text(FontDb::global(), &t);
     let g = lay.glyphs.iter().find(|g| !g.outline.elements().is_empty()).expect("a glyph with an outline");

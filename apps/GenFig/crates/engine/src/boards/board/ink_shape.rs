@@ -2,8 +2,8 @@
 //! go becomes the clean shape it roughly is: a straight line, an arrow, a rectangle or an ellipse.
 //! The shape stays ink, so it erases, lassos, recolours and resizes like any other stroke.
 
-use figcraft_geom::kurbo::{Ellipse, PathEl};
-use figcraft_geom::{BezPath, Point, Rect, Shape, Vec2};
+use genfig_geom::kurbo::{Ellipse, PathEl};
+use genfig_geom::{BezPath, Point, Rect, Shape, Vec2};
 
 /// How long (milliseconds) the pointer rests before a stroke turns into a shape.
 pub(crate) const HOLD_MS: u64 = 500;
@@ -219,7 +219,7 @@ fn shoelace(points: &[Point]) -> f64 {
 /// keep within `tolerance` of the curves.
 pub(crate) fn preview_points(path: &BezPath, tolerance: f64) -> (Vec<[f64; 2]>, Vec<usize>) {
     let (mut out, mut breaks) = (Vec::new(), Vec::new());
-    figcraft_geom::kurbo::flatten(path.iter(), tolerance, |el| match el {
+    genfig_geom::kurbo::flatten(path.iter(), tolerance, |el| match el {
         PathEl::MoveTo(p) => {
             if !out.is_empty() {
                 breaks.push(out.len());

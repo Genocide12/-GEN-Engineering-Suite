@@ -218,7 +218,7 @@ export const getModelDisplayName = (
 // Convert provider string to human-readable display name (this is for the provider priority in settings)
 export const getProviderDisplayName = (provider: string): string => {
   const displayNames: Record<string, string> = {
-    artcraft: "ArtCraft",
+    genart: "GenArt",
     fal: "FAL",
     grok: "Grok",
     midjourney: "Midjourney",
@@ -235,7 +235,7 @@ export const getProviderIconByName = (
   className = "h-4 w-4 invert",
 ): React.ReactNode | null => {
   const providerToCreator: Record<string, ModelCreator> = {
-    artcraft: ModelCreator.ArtCraft,
+    genart: ModelCreator.GenArt,
     fal: ModelCreator.Fal,
     grok: ModelCreator.Grok,
     midjourney: ModelCreator.Midjourney,

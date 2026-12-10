@@ -20,7 +20,7 @@ use solidcore_ops::stitch::sew;
 use solidcore_ops::sweep::{loft, planar_faces, Curve};
 use solidcore_ops::{blend, make_box, make_cylinder, Blend, Body, Corners, Error, Order};
 
-/// SolidCraft's tolerances, the caller's: a micron, a degree, 1/100 mm and a tenth of that
+/// GenSolid's tolerances, the caller's: a micron, a degree, 1/100 mm and a tenth of that
 /// again per millimetre twice.
 fn tolerances() -> ContinuityTolerances {
     ContinuityTolerances {

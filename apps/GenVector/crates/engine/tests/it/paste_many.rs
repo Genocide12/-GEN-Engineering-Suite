@@ -5,9 +5,9 @@ use std::collections::HashSet;
 
 use craft_geom::Point;
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind};
-use vectorcraft_engine::Session;
+use genvector_color::{Color, Paint};
+use genvector_doc::{Appearance, Document, Node, NodeId, NodeKind};
+use genvector_engine::Session;
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap()

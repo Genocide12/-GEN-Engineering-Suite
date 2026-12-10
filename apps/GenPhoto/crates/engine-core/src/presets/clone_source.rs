@@ -12,9 +12,9 @@
 //! painting in another clones across them, as in Photoshop.
 
 use crate::presets::PresetsExt;
-use photocraft_doc::{DocId, LayerId};
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::Region;
+use genphoto_doc::{DocId, LayerId};
+use genphoto_geom::Rect;
+use genphoto_paint::retouch::Region;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

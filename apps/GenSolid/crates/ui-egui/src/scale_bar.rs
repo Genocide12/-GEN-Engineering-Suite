@@ -8,8 +8,8 @@
 //! things look larger, so the label says where the scale holds.
 use cad_geom::det::DetMath;
 use egui::{Rect, Stroke, pos2, vec2};
-use solidcraft_theme::Tokens;
-use solidcraft_viewport::Camera;
+use gensolid_theme::Tokens;
+use gensolid_viewport::Camera;
 
 use crate::SolveApp;
 use crate::prefs::unit_scale;

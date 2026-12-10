@@ -1,17 +1,17 @@
-ArtCraft Roadmap
+GenArt Roadmap
 ================
 
 ## 2026 Goals (non-exhaustive)
 
 Product
 
-- Make ArtCraft better and more useful than model aggregation websites (our #1 goal).
+- Make GenArt better and more useful than model aggregation websites (our #1 goal).
   We don't dislike those websites; we just set a high standard for ourselves.
 
 - Build the best "tangible" computing surfaces where you can mold scenes and videos like 
   clay and direct them with precision and clarity.
 
-- Add every model and provider into ArtCraft so you can build your own crafting IDE. 
+- Add every model and provider into GenArt so you can build your own crafting IDE. 
   Nothing will be left out.
 
 - Build purpose-specific image models, eg. for relighting scenes and reposing characters
@@ -27,7 +27,7 @@ Studio
 
 Architecture
 
-- Remove dependence on ArtCraft hosted services.
+- Remove dependence on GenArt hosted services.
 
 - More Rust, more speed.
 

@@ -2,8 +2,8 @@
 
 use std::sync::OnceLock;
 
-use texturecraft_core::{ChannelFormat, lum};
-use texturecraft_texel::{linear_to_srgb, srgb_to_linear};
+use gentexture_core::{ChannelFormat, lum};
+use gentexture_texel::{linear_to_srgb, srgb_to_linear};
 
 /// What `value` keeps in `format`: 8-bit = 256 steps (sRGB8 gamma-spaced), L = grey, others = the tiles' 16 bits; `signed` = stored offset into 0..1
 pub(crate) fn stored(format: ChannelFormat, signed: bool, mut value: [f32; 3], components: usize) -> [f32; 3] {

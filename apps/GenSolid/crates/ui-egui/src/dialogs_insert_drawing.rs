@@ -6,7 +6,7 @@ use crate::dialogs::tool_body::ToolBody;
 use crate::tool_form::{Accessory, Field, Numeric};
 use cad_values::{Seg2, Vec2};
 use serde_json::{Value, json};
-use solidcraft_engine::geom::{Seg2Geom as _, Similarity2};
+use gensolid_engine::geom::{Seg2Geom as _, Similarity2};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use crate::SolveApp;
@@ -99,7 +99,7 @@ pub struct InsertRead {
     done: Receiver<Result<Value, String>>,
     /// Cancelled from the operations panel: the answer is dropped and no window opens.
     pub cancelled: bool,
-    progress: std::sync::Arc<solidcraft_engine::doc::progress::Progress>,
+    progress: std::sync::Arc<gensolid_engine::doc::progress::Progress>,
     /// The sketch being edited and the design the picker ran in: the window opens only for them.
     sketch: Option<u64>,
     session: u64,
@@ -128,10 +128,10 @@ pub fn start(app: &mut SolveApp, command: &str, path: String) {
         let mut copy = app.session.scratch();
         let given = json!({"path": path.clone(), "format": if command.ends_with("dxf") { "dxf" } else { "svg" }, "fit": true});
         let (tx, done) = std::sync::mpsc::channel();
-        let progress = std::sync::Arc::new(solidcraft_engine::doc::progress::Progress::default());
+        let progress = std::sync::Arc::new(gensolid_engine::doc::progress::Progress::default());
         let watching = progress.clone();
         let worker = std::thread::Builder::new().name("drawing bounds".into()).spawn(move || {
-            let r = solidcraft_engine::doc::progress::watch(watching, || copy.execute("sketch.drawing_bounds", &given));
+            let r = gensolid_engine::doc::progress::watch(watching, || copy.execute("sketch.drawing_bounds", &given));
             let _ = tx.send(r.map_err(|e| e.to_string()));
         });
         if worker.is_ok() {
@@ -463,7 +463,7 @@ mod tests {
     use super::*;
     use crate::scenario::{Harness, handle_at};
     use cad_geom::det::DetMath;
-    use solidcraft_engine::geom::prelude::*;
+    use gensolid_engine::geom::prelude::*;
 
     fn svg_file(name: &str) -> String {
         svg_text_file(
@@ -473,7 +473,7 @@ mod tests {
     }
 
     fn svg_text_file(name: &str, text: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("solidcraft-insert-place-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-insert-place-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join(name);
         std::fs::write(&path, text).unwrap();
@@ -499,7 +499,7 @@ mod tests {
         let sk = &st.sketch(h.app.session.active_sketch.unwrap()).unwrap().sketch;
         (0..sk.curves.len())
             .filter_map(|i| match sk.shape(i) {
-                Some(solidcraft_engine::sketch::Shape::Line { a, b }) => Some((a, b)),
+                Some(gensolid_engine::sketch::Shape::Line { a, b }) => Some((a, b)),
                 _ => None,
             })
             .collect()
@@ -860,7 +860,7 @@ mod tests {
         h.settle();
         assert!(h.app.dialog.is_none(), "{:?}", h.app.dialog.as_ref().and_then(|d| d.error.clone()));
         let n = lines(&h).len();
-        assert!(n > 0 && n <= solidcraft_engine::sketch::limits::DEFAULT_POINTS, "the drawing comes in: {n}");
+        assert!(n > 0 && n <= gensolid_engine::sketch::limits::DEFAULT_POINTS, "the drawing comes in: {n}");
     }
 
     /// Auto owns the distance: turning it off keeps the number the engine set and lets it be
@@ -916,7 +916,7 @@ mod tests {
     /// rectangle drawn at x 30 to 50 lands at x 30 to 50, not centred on the sketch origin.
     #[test]
     fn placed_by_the_file_origin_a_drawing_keeps_its_coordinates() {
-        let dir = std::env::temp_dir().join(format!("solidcraft-insert-origin-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gensolid-insert-origin-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("offset.svg");
         std::fs::write(&path, r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><rect x="30" y="20" width="20" height="10"/></svg>"#)
@@ -1005,7 +1005,7 @@ mod tests {
         assert_eq!(sk.groups.len(), 1);
         assert_eq!(sk.groups[0].curves.len(), 4, "the rectangle's four lines");
         let axis = sk.curve_index(&sk.groups[0].axis).unwrap();
-        let Some(solidcraft_engine::sketch::Shape::Line { a, b }) = sk.shape(axis) else { panic!("the axis is a line") };
+        let Some(gensolid_engine::sketch::Shape::Line { a, b }) = sk.shape(axis) else { panic!("the axis is a line") };
         assert!(a.dist(Vec2::new(5.0, -3.0)) < 1e-6, "the origin is the drawing's middle, at X and Y: {a:?}");
         assert!(((b - a).angle() - 30f64.to_radians()).abs() < 1e-9, "along the angle: {:?}", b - a);
         h.app.run("edit.undo", json!({})).unwrap();
@@ -1047,7 +1047,7 @@ mod tests {
 
     #[test]
     fn camera_drags_over_a_dxf_preview_keep_its_placement() {
-        use solidcraft_engine::geom::Vec3Geom as _;
+        use gensolid_engine::geom::Vec3Geom as _;
 
         let mut h = Harness::new();
         h.app.run("sketch.create", json!({"plane": "XY"})).unwrap();

@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use texturecraft_bake::NamePair;
-use texturecraft_core::MeshMatchMode;
-use texturecraft_geom::{Mesh, SubMesh, UvGBuffer, glam::Vec2};
+use gentexture_bake::NamePair;
+use gentexture_core::MeshMatchMode;
+use gentexture_geom::{Mesh, SubMesh, UvGBuffer, glam::Vec2};
 
 use crate::{Result, Session};
 

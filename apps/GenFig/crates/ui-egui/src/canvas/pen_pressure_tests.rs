@@ -3,8 +3,8 @@
 //! wins over it, and without it the stroke keeps its constant width.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, TouchDeviceId, TouchId, TouchPhase, vec2};
-use figcraft_doc::NodeKind;
-use figcraft_engine::Session;
+use genfig_doc::NodeKind;
+use genfig_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, NoServices};

@@ -11,13 +11,13 @@ use craft::behavior::kurbo::Rect as DocRect;
 use craft::ui::bars::StatusValues;
 use craft::ui::canvas::PageFrame;
 use craft::ui::patterns::panels::HistoryRow;
-use photocraft_doc::{DocId, LayerId};
-use photocraft_engine::{DocState, Session};
+use genphoto_doc::{DocId, LayerId};
+use genphoto_engine::{DocState, Session};
 
 use crate::i18n::Lang;
 
 /// The derived values of every open document. Held behind a lock because the chrome reads them through
-/// `&PhotocraftApp`.
+/// `&GenPhotoApp`.
 #[derive(Default)]
 pub(crate) struct DocQueries(Mutex<Entries>);
 
@@ -118,7 +118,7 @@ impl DocQueries {
 
     /// Whether `st` has linked smart objects, whose files the link watcher scans.
     pub(crate) fn has_linked_files(&self, session: &Session, st: &DocState) -> bool {
-        self.with(session, st, |entry, builds| *cached(builds, &mut entry.has_links, || !photocraft_engine::link_watch::linked_files(&st.doc).is_empty()))
+        self.with(session, st, |entry, builds| *cached(builds, &mut entry.has_links, || !genphoto_engine::link_watch::linked_files(&st.doc).is_empty()))
     }
 
     /// The canvas's page frames of `st`, rebuilt when the document or the visibility of its names changes.

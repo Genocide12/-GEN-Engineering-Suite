@@ -1,16 +1,16 @@
-//! The router's points and picks ([`solidcraft_kernel_api::Points`]), as
-//! `solidcraft_kernel::points`: distances and centroids of points, a polyline's closest point,
+//! The router's points and picks ([`gensolid_kernel_api::Points`]), as
+//! `gensolid_kernel::points`: distances and centroids of points, a polyline's closest point,
 //! stored picks checked against their face or edge, and flush contacts between bodies.
 // The stub build answers without reading the arguments.
 #![cfg_attr(not(feature = "solidcore"), allow(unused_variables))]
 
-use solidcraft_kernel_api::OpKind;
+use gensolid_kernel_api::OpKind;
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_api::Points;
-use solidcraft_kernel_api::record::brep::Brep;
-use solidcraft_kernel_api::record::{Plane, Vec3};
+use gensolid_kernel_api::Points;
+use gensolid_kernel_api::record::brep::Brep;
+use gensolid_kernel_api::record::{Plane, Vec3};
 
-pub use solidcraft_kernel_api::points::{ClassifiedPoint, Distance, EdgeEnd, PointNormalFace, PointSetSummary, PointsRefused, UnitNormal};
+pub use gensolid_kernel_api::points::{ClassifiedPoint, Distance, EdgeEnd, PointNormalFace, PointSetSummary, PointsRefused, UnitNormal};
 
 #[cfg(feature = "solidcore")]
 use crate::Body;
@@ -18,7 +18,7 @@ use crate::Body;
 use crate::stub::{NO_KERNEL, unanswered};
 use crate::{Which, which};
 #[cfg(feature = "solidcore")]
-use solidcraft_kernel_solidcore::backend::Solidcore;
+use gensolid_kernel_solidcore::backend::Solidcore;
 
 /// The distance from `a` to `b`, with its proved rounding bound.
 pub fn point_distance(a: [f64; 3], b: [f64; 3]) -> Result<Distance, PointsRefused> {

@@ -4,7 +4,7 @@
 //! passes or installs (its icon set, glyphs, tab table, text and built-in themes) and returns what
 //! the user chose; nothing here reads an app's state.
 //! `Panel` owns card composition; rows own aligned label/control columns and retain egui focus.
-//! Geometry, typography and colours come from `solidcraft_theme::Tokens`. See `docs/ui-kit.md`.
+//! Geometry, typography and colours come from `gensolid_theme::Tokens`. See `docs/ui-kit.md`.
 // Display only: drawing, colour and interaction maths that never reaches a design, so the
 // platform's libm is fine here (the workspace bans it elsewhere, #13866).
 #![allow(clippy::disallowed_methods)]
@@ -69,9 +69,9 @@ mod history_group;
 pub mod icons;
 mod intent;
 /// 3D mouse input independent of how the device is opened: HID report descriptors and reports,
-/// buttons and calibration (`solidcraft-space-mouse`), here so every host that draws with the kit
+/// buttons and calibration (`gensolid-space-mouse`), here so every host that draws with the kit
 /// reads devices the same way (#23205).
-pub use solidcraft_space_mouse as space_mouse;
+pub use gensolid_space_mouse as space_mouse;
 mod keyboard_focus;
 mod layout;
 mod look_chain;

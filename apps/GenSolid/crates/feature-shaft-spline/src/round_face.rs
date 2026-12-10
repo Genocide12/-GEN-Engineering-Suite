@@ -15,7 +15,7 @@
 //! side the face runs on to, its length) with the face's radius beside it. Measured "into the face"
 //! means along the axis from the free end towards the face, so below zero past the end.
 //!
-//! Not upstream: SolidCraft's shaft spline, a kernel primitive because it computes geometry any
+//! Not upstream: GenSolid's shaft spline, a kernel primitive because it computes geometry any
 //! client could use (docs/layers.md §1). No recursion; each reading asks a fixed number of probes.
 //! Inputs are hostile: numbers that are not finite, a seat with no frame, probes that cannot be
 //! read give a typed refusal or the plain answer the reading falls back to, never a panic.
@@ -27,7 +27,7 @@ use crate::seat::into_frame;
 use crate::shaft_spline::same_size;
 use crate::shaft_spline_data::SeatFrame;
 use cad_values::{Plane, Vec3};
-use solidcraft_math::prelude::*;
+use gensolid_math::prelude::*;
 
 /// The most probes one reading of [`past_end`] asks.
 pub const MOST_PROBES: usize = 7;

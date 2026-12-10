@@ -18,7 +18,7 @@ The six GPU bake types now have individual source files. The environment image a
 | Files containing one top-level type with a different filename | 50 | Conventional `lib.rs`, `main.rs` and `mod.rs` were excluded. Some files are named for an operation and contain one private helper, so each case needs an ownership decision. |
 | Ordinary line comments ending in a period | 623 in 133 files | This count excludes Rust documentation. The branch corrected the comments it added or rewrote. Wrapped explanations, abbreviations and examples in older comments need editorial review. |
 
-These counts distinguish a completed spacing pass from the remaining work on naming, comments and file ownership. The guide limits source moves to relevant types and modules. The inventory lists each affected path, its types and the comment counts by file. Names, tuning constants, whether a comment earns its place and where a test changes from setup to action still require reading the code. [Core layer model](../../crates/core/src/layer.rs) · [CLI arguments](../../apps/texturecraft-cli/src/args.rs) · [Automation parameters](../../crates/automation/src/server.rs)
+These counts distinguish a completed spacing pass from the remaining work on naming, comments and file ownership. The guide limits source moves to relevant types and modules. The inventory lists each affected path, its types and the comment counts by file. Names, tuning constants, whether a comment earns its place and where a test changes from setup to action still require reading the code. [Core layer model](../../crates/core/src/layer.rs) · [CLI arguments](../../apps/gentexture-cli/src/args.rs) · [Automation parameters](../../crates/automation/src/server.rs)
 
 ## Bake findings
 

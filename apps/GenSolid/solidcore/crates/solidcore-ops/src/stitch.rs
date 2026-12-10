@@ -405,7 +405,7 @@ fn close_onto_shared_edges(
 ///
 /// This is [`merge_faces_with`] keeping [`KeptEdges::Record`] under [`Contract::Proved`], its
 /// tolerances as the merge leaves them. Unlike most families' plain calls, the plain merge
-/// proves: it is the one SolidCraft's Offset Faces clean-up has always run.
+/// proves: it is the one GenSolid's Offset Faces clean-up has always run.
 ///
 /// # Errors
 /// [`Error::Argument`] for an index past the edges; [`Error::Empty`], [`Error::NotSolidBecause`];
@@ -952,7 +952,7 @@ mod tests {
 
     /// #16866, #15715, #15661: a rod of radius 6 threaded M12 x 1.75 (cut by the screw sweep of
     /// a 60-degree groove: root flat P/4 wide at radius 6 - 5H/8, H = sqrt(3)/2 P, flanks out
-    /// past the crest), then merged as SolidCraft cleans a body up before Offset Faces. The
+    /// past the crest), then merged as GenSolid cleans a body up before Offset Faces. The
     /// sweep's root wall is a cylinder in half-turn faces, each on its own cylinder turned half
     /// a turn from the last: merged, a face takes in the next one across its surface's seam.
     /// The merged face keeps a seam, as a face on a periodic surface has it (WR-599): without

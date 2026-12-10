@@ -5,7 +5,7 @@
 //! ([`solidcore::geom::datum`]); ops checks the numbers, converts the records and calls the
 //! kernel, and maps its refusal to a typed [`DatumRefusal`] with the record index it names.
 //!
-//! Upstream: none (SMLib has no datum constructions; SolidCraft's `construct` commands are its
+//! Upstream: none (SMLib has no datum constructions; GenSolid's `construct` commands are its
 //! callers).
 //!
 //! Frames: a [`Plane`] is its origin, a unit normal and a unit x axis square to it, with y the
@@ -947,7 +947,7 @@ pub fn normal_line(record: &Brep, face: usize, at: Point) -> Result<Line> {
 }
 
 /// The point a fraction of the way along an edge from its start (the start of its interval).
-/// SolidCraft flips it to the direction it draws.
+/// GenSolid flips it to the direction it draws.
 ///
 /// # Errors
 /// [`DatumRefusal::PastEnd`] for a fraction outside 0 to 1.

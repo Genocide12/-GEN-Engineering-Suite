@@ -10,8 +10,8 @@
     "method": "box 10 x 20 x 30 of six trimmed bilinear patches: V = 6000; A = 2(200+300+600) = 2200; 6 faces",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3912",
-      "tangency-labs/solidcraft#3913"
+      "tangency-labs/gensolid#3912",
+      "tangency-labs/gensolid#3913"
     ],
     "volume_mm3": 6000.0,
     "what": "a box of six trimmed planes whose composite trim curves start with a piece written end to start (1st and 3rd pieces reversed): every loop must still close"
@@ -42,13 +42,13 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3912",
-    "tangency-labs/solidcraft#3913"
+    "tangency-labs/gensolid#3912",
+    "tangency-labs/gensolid#3913"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a box of six trimmed planes whose composite trim curves start with a piece written end to start (1st and 3rd pieces reversed): every loop must still close",
   "why_not": [
-    "body \"Body1\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"Body1\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

@@ -1,11 +1,11 @@
 //! Whether a body's faces are all clear of a round pencil of space, from the body's exact
 //! surfaces and edges (never its mesh): the proof a hole callout takes to skip measuring the
-//! material in a hole's space (`solidcraft-doc`, `drawing::hole_callout`).
+//! material in a hole's space (`gensolid-doc`, `drawing::hole_callout`).
 
 use solidcore_record::Vec3;
 use solidcore_record::brep::blend::BlendDefinition;
 use solidcore_record::brep::{Brep, Curve, Face, Loop, Surface};
-use solidcraft_geom::Aabb3;
+use gensolid_geom::Aabb3;
 
 use crate::Body;
 

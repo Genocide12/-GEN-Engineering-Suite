@@ -10,7 +10,7 @@
     "missing": "solid.fillet builds `corner: g2` with `fit: exact` only",
     "source": "invariants",
     "sources": [
-      "tangency-labs/solidcraft#9"
+      "tangency-labs/gensolid#9"
     ],
     "what": "three r2 rounds at a box corner, curvature (g2) corner, fit reduce (the radius fits)"
   },
@@ -28,12 +28,12 @@
     "status": "unsupported"
   },
   "sources": [
-    "tangency-labs/solidcraft#9"
+    "tangency-labs/gensolid#9"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "three r2 rounds at a box corner, curvature (g2) corner, fit reduce (the radius fits)",
   "why_not": [
-    "SolidCraft has no command for it yet: solid.fillet builds `corner: g2` with `fit: exact` only"
+    "GenSolid has no command for it yet: solid.fillet builds `corner: g2` with `fit: exact` only"
   ]
 }

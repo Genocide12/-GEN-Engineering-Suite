@@ -2,9 +2,9 @@ import type { MediaHandle, MediaProbe, ResolvedMedia } from "./types";
 
 // Reads and writes media. The editor never opens files itself — it
 // hands a `MediaHandle` to this adapter and expects a usable URL back.
-// This is the single biggest seam for the future Artcraft integration:
-// - artcraft-webapp will route uploads through MediaFilesApi
-// - artcraft (Tauri) will route through @storyteller/tauri-api for
+// This is the single biggest seam for the future GenArt integration:
+// - genart-webapp will route uploads through MediaFilesApi
+// - genart (Tauri) will route through @storyteller/tauri-api for
 //   local file imports and through MediaFilesApi for cloud-stored
 //   media.
 //
@@ -22,7 +22,7 @@ export interface MediaSourceAdapter {
   // Called when an uploaded handle should be torn down — e.g. when
   // post-upload processing fails (probe error, decode error) and the
   // editor never commits the asset to a project. Hosts that back
-  // uploads with persistent storage (Artcraft media library, S3 bucket)
+  // uploads with persistent storage (GenArt media library, S3 bucket)
   // should delete the resource here so failed imports don't leak files.
   // Local/blob-URL impls can no-op.
   deleteHandle?(handle: MediaHandle): Promise<void>;

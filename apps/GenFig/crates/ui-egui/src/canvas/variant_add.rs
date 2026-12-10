@@ -3,8 +3,8 @@
 //! opens that value for typing in the Design panel's Current variant section.
 
 use egui::{Rect, Sense, Stroke, pos2, vec2};
-use figcraft_doc::NodeKind;
-use figcraft_engine::components::variant_set;
+use genfig_doc::NodeKind;
+use genfig_engine::components::variant_set;
 use serde_json::json;
 
 use crate::FigApp;
@@ -61,6 +61,6 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         add = resp.clicked();
     });
     if add && let Some(copy) = app.run("component.addVariant", json!({"id": v, "beside": true})).and_then(|r| r["id"].as_u64()) {
-        app.ui.variant_value_edit = Some((figcraft_doc::NodeId(copy), false));
+        app.ui.variant_value_edit = Some((genfig_doc::NodeId(copy), false));
     }
 }

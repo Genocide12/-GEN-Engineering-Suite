@@ -13,7 +13,7 @@
 //! An extension of a surface up to a whole body ([`stop_extension`]) stops the same way: its start
 //! is the surface it extends, and on past a cut edge is away from that surface.
 //!
-//! Upstream: none (a SolidCraft workflow over `SmApiBooleanWithOptions(SM_BO_IMPRINT)`,
+//! Upstream: none (a GenSolid workflow over `SmApiBooleanWithOptions(SM_BO_IMPRINT)`,
 //! `SmEdgeuse::EvaluateBinormal` and `SmBrep::RemoveFaces`).
 //!
 //! Deviations: none.

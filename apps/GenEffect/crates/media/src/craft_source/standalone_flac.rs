@@ -139,7 +139,7 @@ mod tests {
         let path = dir.path().join("music.flac");
         std::fs::write(&path, &bytes).unwrap();
         let disk = require_shared(stream::open_source(&path).unwrap().0.unwrap());
-        let legacy = filmcraft_codecs::open_bytes("music.flac", bytes.clone()).unwrap();
+        let legacy = genfilm_codecs::open_bytes("music.flac", bytes.clone()).unwrap();
 
         for source in [memory, disk] {
             let info = source.info();

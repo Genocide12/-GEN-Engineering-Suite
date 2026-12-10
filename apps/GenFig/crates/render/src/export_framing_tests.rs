@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use figcraft_color::{BlendMode, Color, ImageScaleMode, Paint};
-use figcraft_doc::{Document, Effect, EffectKind, ImageData, NodeKind, Shadow};
+use genfig_color::{BlendMode, Color, ImageScaleMode, Paint};
+use genfig_doc::{Document, Effect, EffectKind, ImageData, NodeKind, Shadow};
 
 use super::paint_behaviour_tests::page;
 use crate::{Pixmap, encode_png, export_bounds, render_node};
@@ -40,7 +40,7 @@ fn a_layer_that_draws_nothing_stays_out_of_the_export() {
     let r = export_bounds(&d, f).unwrap();
     assert_eq!((r.x0, r.y0, r.x1, r.y1), (0.0, 0.0, 300.0, 225.0));
     // A shader whose code can't be drawn draws nothing either.
-    let broken = figcraft_doc::Shader { pattern: figcraft_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..Default::default() };
+    let broken = genfig_doc::Shader { pattern: genfig_doc::ShaderPattern::Code, source: "0.5 + ".into(), ..Default::default() };
     d.get_mut(ph).unwrap().effects = vec![Effect { kind: EffectKind::Shader(broken), visible: true }];
     let r = export_bounds(&d, f).unwrap();
     assert_eq!((r.x0, r.y0, r.x1, r.y1), (0.0, 0.0, 300.0, 225.0));
@@ -51,7 +51,7 @@ fn a_layer_that_draws_nothing_stays_out_of_the_export() {
 
 /// A 160 × 160 white image with one black column of pixels (x = 81), on a 100 × 100 layer at
 /// `(x, 0)` in a white 120 × 100 frame; returns the frame.
-fn line_at(x: f64) -> (Document, figcraft_doc::NodeId) {
+fn line_at(x: f64) -> (Document, genfig_doc::NodeId) {
     let mut img = Pixmap::new(160, 160).unwrap();
     for (i, c) in img.data_mut().chunks_exact_mut(4).enumerate() {
         let v = if i % 160 == 81 { 0 } else { 255 };
@@ -109,11 +109,11 @@ fn a_fitted_image_shown_smaller_fades_the_shapes_edge_once() {
 #[test]
 fn text_painted_by_its_runs_counts_for_the_export() {
     let (mut d, p) = page();
-    let mut td = figcraft_doc::TextData::new("Hi");
-    td.runs = vec![figcraft_doc::StyleRun {
+    let mut td = genfig_doc::TextData::new("Hi");
+    td.runs = vec![genfig_doc::StyleRun {
         start: 0,
         end: 2,
-        style: figcraft_doc::TextStyle { fills: Some(vec![Paint::solid(Color::BLACK)]), ..td.style.clone() },
+        style: genfig_doc::TextStyle { fills: Some(vec![Paint::solid(Color::BLACK)]), ..td.style.clone() },
     }];
     let t = d.create(p, NodeKind::Text(td.into()), "T", 0.0, 0.0, 40.0, 20.0).unwrap();
     let n = d.get_mut(t).unwrap();

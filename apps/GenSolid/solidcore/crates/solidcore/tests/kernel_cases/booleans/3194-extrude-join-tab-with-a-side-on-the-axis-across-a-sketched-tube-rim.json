@@ -275,7 +275,7 @@
     "method": "a tube r20 h40 (cylinder r20 h40, bore r16 cut through, counterbore r18 cut 5 deep from the top): 144*40*pi - 68*5*pi = 5420 pi, made by extrude and two cuts; the tab x 18.5..22, y 0..4, z 34..40 adds 6*(14 - (Int(0..4) sqrt(400-y^2) dy - 74)), Int = (4 sqrt(384) + 400 asin(0.2))/2; V = 17078.651662",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3194"
+      "tangency-labs/gensolid#3194"
     ],
     "volume_mm3": 17078.651662201097,
     "what": "the same tab on a tube built from extruded sketch circles, the tab's side lying on the +X axis: extruded 6 down with Join across the rim and the outer wall"
@@ -312,7 +312,7 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3194"
+    "tangency-labs/gensolid#3194"
   ],
   "traced_ops": [
     "extrude",

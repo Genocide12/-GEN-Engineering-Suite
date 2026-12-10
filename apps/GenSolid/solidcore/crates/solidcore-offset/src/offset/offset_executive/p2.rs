@@ -259,7 +259,7 @@ pub struct ShellOptions {
     pub create_offset_solid: bool,
     /// Opt-in (default `false`, SMLib's behaviour): when a sheet is thickened
     /// (`create_offset_solid` on a non-manifold input), consecutive side walls that lie
-    /// on one plane come back as one face, as the SolidCraft fork does
+    /// on one plane come back as one face, as the GenSolid fork does
     /// (tangency-labs/solidcore#978): the edges between two walls are removed after the
     /// stitch (every planar wall goes onto an exact plane whatever this says, WR-564).
     /// The sheet's own splits and their offsets stay.
@@ -1142,7 +1142,7 @@ fn collapses(
     .into_error()
 }
 
-/// Not upstream (solidcraft#13704): whether `face` has an open edge, one no other face
+/// Not upstream (gensolid#13704): whether `face` has an open edge, one no other face
 /// shares (a lamina edge, [`eu::edge_is_lamina`]): only a sheet's face has one.
 fn face_has_lamina_edge(original: &Brep, face: FaceId) -> Result<bool> {
     for edge in crate::topology::face::p4::edges(original, face, None, false, None)? {
@@ -1496,7 +1496,7 @@ impl OffsetExecutive {
 
             // cpp:217–251: the helper's scope drops any separately retained
             // executive temporary before querying the result's manifold status.
-            // (not upstream, solidcraft#22791) a face whose loop passes through one vertex twice
+            // (not upstream, gensolid#22791) a face whose loop passes through one vertex twice
             // (a pad's corner on its face's edge) is offset from a working copy where that loop
             // is cut into two at the vertex and the vertex comes apart into one per fan of faces
             // (`split_pinched_loops`): the offsets of the two fans meet in two points, which one
@@ -1910,7 +1910,7 @@ impl OffsetExecutive {
     ) -> Result<Brep> {
         let original = given(original, OP_EXTENDED, SM_ERR_NULL_POINTER)?;
         self.check_resolvable(OP_EXTENDED, original)?;
-        // (not upstream, solidcraft#18301) a local operation's moved face whose loops touch
+        // (not upstream, gensolid#18301) a local operation's moved face whose loops touch
         // at a vertex has that vertex split into one per fan first: the moved surface meets
         // each side's walls in its own point (`split_moved_face_pinches`). The input here is
         // the local operation's own copy, which the built faces replace
@@ -1940,7 +1940,7 @@ impl OffsetExecutive {
             None
         };
         self.allocate_offset_brep(kernel, notifications)?;
-        // (not upstream, solidcraft#18252) the recesses the move covers, before any reach
+        // (not upstream, gensolid#18252) the recesses the move covers, before any reach
         if self.operation() == OffsetOperation::LocalOperation {
             self.find_covered_recesses(kernel, original)?;
         }
@@ -1954,7 +1954,7 @@ impl OffsetExecutive {
                 self.offset_face_prefix(kernel, original, id, true, notifications)?;
             }
         }
-        // Not upstream (solidcraft#13704): the tangent edges of open faces whose wall's
+        // Not upstream (gensolid#13704): the tangent edges of open faces whose wall's
         // offset, run straight on, crosses the open face are mated, not bridged
         self.record_open_face_crossings(kernel, original)?;
 
@@ -2036,7 +2036,7 @@ impl OffsetExecutive {
             // after non-shell-tangent mapped edges run so adjacent wall mitres settle
             // the shared offset vertices first (`marked.insert(edgeuse)` in the main
             // loop stays unchanged for every edge use).
-            // Not upstream (solidcraft#13704): where the kept face's offset, run straight
+            // Not upstream (gensolid#13704): where the kept face's offset, run straight
             // on, crosses the open face (`record_open_face_crossings`), there is no step:
             // the edge is mated with the others.
             let shell_faces_list = self.shell_faces().to_vec();
@@ -2285,7 +2285,7 @@ impl OffsetExecutive {
             // (not upstream, #24625) past an edge where an open face's tangent step and
             // another neighbour part, the offsets rebuilt with the step carried on
             self.rebuild_around_open_lenses(kernel, original, notifications)?;
-            // (not upstream, solidcraft#18252) the recesses the move covers, closed
+            // (not upstream, gensolid#18252) the recesses the move covers, closed
             self.rebuild_covered_recesses(kernel, original, notifications)?;
 
             // (not upstream, the executor's own split flags are the only path since
@@ -2317,7 +2317,7 @@ impl OffsetExecutive {
                 let [only] = edges.as_slice() else {
                     continue;
                 };
-                // Not upstream (solidcraft#13704): a point where an open face closes on
+                // Not upstream (gensolid#13704): a point where an open face closes on
                 // itself (an open dome's pole) is not offset: the face stays where it is
                 // and ends on no circle about the point. Its copy's edges are not the
                 // boundary of a cap (a wall mated to the dome near its pole leaves a small
@@ -2688,7 +2688,7 @@ impl OffsetExecutive {
         Ok(())
     }
 
-    /// (not upstream, solidcraft#18301) In a local operation, the vertices where a moved
+    /// (not upstream, gensolid#18301) In a local operation, the vertices where a moved
     /// face's loops touch split into one per fan of faces
     /// ([`crate::topology::brep::vertex_fans::split_moved_face_pinches`]), the move at a
     /// vertex the distance from it to the face's new surface (a point drop; a drop that
@@ -2991,7 +2991,7 @@ impl OffsetExecutive {
         extended: bool,
         notifications: &mut OffsetNotifications<'_>,
     ) -> Result<()> {
-        // Not upstream (solidcraft#19904): a band the local operation's move closes
+        // Not upstream (gensolid#19904): a band the local operation's move closes
         // (`set_eliminated_bands`) gets no offset face: its neighbours are mated across it
         if self.operation() == OffsetOperation::LocalOperation && self.is_collapsed_face(id) {
             return Ok(());
@@ -3001,7 +3001,7 @@ impl OffsetExecutive {
         // Not upstream: the margin this face's surface is extended by, from its edges'
         // sector angles and the offset (upstream extends by five offsets).
         self.record_extension_reach(kernel, original, id, faceuse)?;
-        // Not upstream (solidcraft#17130): a plane strip between two plane faces (a chamfer)
+        // Not upstream (gensolid#17130): a plane strip between two plane faces (a chamfer)
         // whose inset is empty between its rails gets no offset face either: the faces
         // beside it are mated across it, as across a collapsed round below
         if extended
@@ -3067,7 +3067,7 @@ impl OffsetExecutive {
                 1.0
             };
             let displacement = sense * self.offset_distance();
-            // Not upstream (solidcraft#13704): a sheet's collapsed face with an open edge (a
+            // Not upstream (gensolid#13704): a sheet's collapsed face with an open edge (a
             // bend thickened to its axis or past it, a half sphere to its centre) has no
             // offset edge to rule that edge's side wall to, and no neighbour to mate across
             // it there: the thickened sheet would be left open along it. Refused for its
@@ -4715,7 +4715,7 @@ fn collapse_offset_status<T>(result: Result<T>) -> Result<T> {
     })
 }
 
-/// The SolidCraft fork's sheet-thicken wall merge (`ShellBrep`'s sheet branch after the
+/// The GenSolid fork's sheet-thicken wall merge (`ShellBrep`'s sheet branch after the
 /// stitch, tangency-labs/solidcore#978; opt-in [`ShellOptions::merge_sheet_side_walls`]):
 /// the walls are the faces other than the sheet's own (`sheet_faces`, the sheet's copies)
 /// along an edge of the sheet; every topological edge between two walls goes (the others,

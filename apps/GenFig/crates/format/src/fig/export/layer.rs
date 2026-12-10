@@ -28,7 +28,7 @@ impl<'d> Exporter<'d> {
             f.extend(root_fields());
             f.extend([("backgroundColor", color(*background)), ("backgroundOpacity", fl(background.a.into())), ("backgroundEnabled", b(true))]);
             self.guides(&n.guides, &mut f);
-            let defaults = figcraft_doc::proto::PrototypeSettings::default();
+            let defaults = genfig_doc::proto::PrototypeSettings::default();
             // Every page writes its colour, so Figma shows the same one (a page without the field shows Figma's own default).
             // The colour is written opaque: the record measured has alpha 1, and the import reads the colour as opaque and
             // an alpha of 0 as no background.
@@ -36,7 +36,7 @@ impl<'d> Exporter<'d> {
             if prototype.background.a < 1.0 {
                 self.warn("a prototype background's opacity was left out");
             }
-            if (figcraft_doc::proto::PrototypeSettings { background: defaults.background, ..prototype.clone() }) != defaults {
+            if (genfig_doc::proto::PrototypeSettings { background: defaults.background, ..prototype.clone() }) != defaults {
                 self.warn("prototype device settings were left out");
             }
             self.modes(n, &mut f);
@@ -68,7 +68,7 @@ impl<'d> Exporter<'d> {
             // The format's variable width is the same on both sides of the path: a stroke wider on
             // one side is written as the area it paints, with the stroke itself kept as plugin data
             // (which the import puts back).
-            self.warn("strokes wider on one side of their path were written as filled outlines (the stroke itself is kept for FigCraft)");
+            self.warn("strokes wider on one side of their path were written as filled outlines (the stroke itself is kept for GenFig)");
             let children = self.layer(&outline, parent, f, nested);
             f.push(("pluginData", arr(vec![o(vec![("pluginID", s(STASH.0)), ("value", s(&original)), ("key", s(STASH.1))])])));
             return children;
@@ -171,7 +171,7 @@ impl<'d> Exporter<'d> {
                         f.push(("variantPropSpecs", arr(specs)));
                     }
                 } else {
-                    let defs: Vec<Kv> = figcraft_doc::ordered_props(props, prop_order)
+                    let defs: Vec<Kv> = genfig_doc::ordered_props(props, prop_order)
                         .into_iter()
                         .enumerate()
                         .filter_map(|(i, (name, d))| self.prop_def(n.id, name, d, i))
@@ -203,7 +203,7 @@ impl<'d> Exporter<'d> {
             self.warn("chamfered and concave corners use outline geometry; .fig has no editable corner style");
         }
         if (boxy || matches!(n.kind, NodeKind::Ellipse { .. } | NodeKind::Polygon { .. } | NodeKind::Star { .. }))
-            && let Some(p) = figcraft_doc::geometry::shape_path(n)
+            && let Some(p) = genfig_doc::geometry::shape_path(n)
         {
             self.geometry("fillGeometry", &p, WindingRule::NonZero, f);
         }
@@ -294,10 +294,10 @@ impl<'d> Exporter<'d> {
         }
         self.child_layout(n, parent, f);
         if !n.exports.is_empty() {
-            if n.exports.iter().any(|x| x.format == figcraft_doc::ExportFormat::Webp) {
+            if n.exports.iter().any(|x| x.format == genfig_doc::ExportFormat::Webp) {
                 self.warn("WebP export settings were written as PNG");
             }
-            if n.exports.iter().any(|x| x.format == figcraft_doc::ExportFormat::VectorDrawable) {
+            if n.exports.iter().any(|x| x.format == genfig_doc::ExportFormat::VectorDrawable) {
                 self.warn("Android Vector Drawable (XML) export settings were written as SVG");
             }
             f.push(("exportSettings", arr(n.exports.iter().map(export_setting).collect())));
@@ -343,9 +343,9 @@ impl<'d> Exporter<'d> {
             self.warn("Developer Mode annotations, statuses, resources, measurements and code links were left out");
         }
         // The identity a paste records (#2022) and the library key an import leaves on an unlinked
-        // instance (#2442) are FigCraft's own bookkeeping, not plugin data.
+        // instance (#2442) are GenFig's own bookkeeping, not plugin data.
         let own = |k: &str| {
-            matches!(k, "fig.main" | figcraft_doc::FIGMA_MAIN_KEY | figcraft_doc::FIGMA_MAIN_PROPS) || figcraft_doc::FIGMA_IDENTITY_KEYS.contains(&k)
+            matches!(k, "fig.main" | genfig_doc::FIGMA_MAIN_KEY | genfig_doc::FIGMA_MAIN_PROPS) || genfig_doc::FIGMA_IDENTITY_KEYS.contains(&k)
         };
         if n.plugin_data.keys().any(|k| !own(k)) {
             self.warn("plugin data was left out");

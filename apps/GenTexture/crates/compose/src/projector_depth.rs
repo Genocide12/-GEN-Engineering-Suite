@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::Projection;
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_core::Projection;
+use gentexture_geom::Mesh;
+use gentexture_geom::glam::{Vec2, Vec3};
 
-use texturecraft_core::FillSymmetry;
+use gentexture_core::FillSymmetry;
 
 use crate::fill_copies::FillCopies;
 use crate::fill_copy::FillCopy;
@@ -209,7 +209,7 @@ pub const FADE: f32 = 0.1;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::{Projector, UvTransform};
+    use gentexture_core::{Projector, UvTransform};
 
     /// Two squares facing +Z, one at z = `front` covering x 0..1, one at z = `back` covering x -1..1
     fn two_squares(front: f32, back: f32) -> Mesh {
@@ -245,7 +245,7 @@ mod tests {
         assert_eq!((grid.origin, grid.cell, grid.nearness_unit), (depth.origin, depth.cell, depth.nearness_unit));
         assert!(grid.front.iter().any(|cell| cell[0].is_finite()));
         let view = ProjectorView::of(&projection, mesh.bounds()).unwrap();
-        let symmetry = texturecraft_core::FillSymmetry { on: true, ..texturecraft_core::FillSymmetry::OFF };
+        let symmetry = gentexture_core::FillSymmetry { on: true, ..gentexture_core::FillSymmetry::OFF };
         let copies = ProjectorDepth::build_copies(view, &mesh, &symmetry, Vec3::ZERO, 1.0);
         assert_eq!(copies.len(), symmetry.copies() as usize);
         let Some(crate::fill_depth::FillDepth::Copies(maps)) = crate::fill_depth::FillDepth::build(&mesh, (view, Some((symmetry, Vec3::ZERO, 1.0)))) else {

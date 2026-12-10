@@ -1,4 +1,4 @@
-//! Live mode: the open window through the ArtCraft Launcher's switch, found through the connection
+//! Live mode: the open window through the GenArt Launcher's switch, found through the connection
 //! file the app publishes, and the closed-app choice otherwise.
 
 use std::io::{BufRead, BufReader, Write};
@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use rmcp::handler::server::wrapper::Parameters;
 use serde_json::{Value, json};
 
-use super::{FilterParams, SaveParams, TexturecraftMcp};
+use super::{FilterParams, SaveParams, GenTextureMcp};
 use crate::BridgeClient;
 use crate::agents::SETTINGS_FILE;
 use crate::live::LiveConfig;
@@ -76,7 +76,7 @@ fn publish(dir: &Path, port: u16) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    craft_control::agents::write_connection(dir, &craft_control::agents::Connection::new(port, token_file, "TextureCraft test")).unwrap();
+    craft_control::agents::write_connection(dir, &craft_control::agents::Connection::new(port, token_file, "GenTexture test")).unwrap();
 }
 
 /// Edit › Settings › AI Agents saved in `dir`, as the app saves them.
@@ -92,11 +92,11 @@ fn agent_folder(dir: &Path) -> PathBuf {
 
 /// A live session over the settings folder `dir`, with the launcher's switch given by `allowed`
 /// and no app to start.
-fn live(dir: &Path, allowed: fn(bool) -> bool) -> TexturecraftMcp {
+fn live(dir: &Path, allowed: fn(bool) -> bool) -> GenTextureMcp {
     let mut config = LiveConfig::new(dir.to_path_buf());
     config.allowed = allowed;
     config.default_folder = Some(agent_folder(dir));
-    TexturecraftMcp::live(config)
+    GenTextureMcp::live(config)
 }
 
 fn text(r: &rmcp::model::CallToolResult) -> String {
@@ -134,7 +134,7 @@ async fn a_server_without_the_token_gets_no_proof() {
     assert!(seen.iter().all(|line| line["method"] == "auth.challenge"), "nothing after the challenge: {seen:?}");
 }
 
-/// Switch off: the app doesn't listen (`texturecraft_ui_egui::agents` tests that side), so the
+/// Switch off: the app doesn't listen (`gentexture_ui_egui::agents` tests that side), so the
 /// session works without a window and says why the window tools can't run.
 #[tokio::test(flavor = "multi_thread")]
 async fn live_without_the_switch_works_without_a_window() {
@@ -145,7 +145,7 @@ async fn live_without_the_switch_works_without_a_window() {
     assert_ne!(list.is_error, Some(true), "{list:?}");
     let r = m.ui_inspect().await.unwrap();
     assert_eq!(r.is_error, Some(true));
-    assert!(text(&r).contains("open TextureCraft window"), "{r:?}");
+    assert!(text(&r).contains("open GenTexture window"), "{r:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -177,7 +177,7 @@ async fn live_with_the_app_closed_follows_the_saved_choice() {
     save_agent_settings(&dir, json!({"whenAppClosed": "error"}));
     let r = live(&dir, |_| true).command_list(Parameters(FilterParams::default())).await.unwrap();
     assert_eq!(r.is_error, Some(true), "{r:?}");
-    assert!(text(&r).contains("TextureCraft isn't running"), "{r:?}");
+    assert!(text(&r).contains("GenTexture isn't running"), "{r:?}");
 
     save_agent_settings(&dir, json!({"whenAppClosed": "headless"}));
     let r = live(&dir, |_| true).command_list(Parameters(FilterParams::default())).await.unwrap();

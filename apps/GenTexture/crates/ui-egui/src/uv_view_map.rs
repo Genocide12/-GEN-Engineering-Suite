@@ -7,7 +7,7 @@ use egui::{Pos2, Rect, Vec2, pos2};
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct UvViewMap {
     pub rect: Rect,
-    /// Clip-space half extents of the texture at the current zoom (`texturecraft_render::uv_view_scale`)
+    /// Clip-space half extents of the texture at the current zoom (`gentexture_render::uv_view_scale`)
     pub scale: [f32; 2],
     /// Clip-space offset after the rotation
     pub pan: [f32; 2],
@@ -27,13 +27,13 @@ impl UvViewMap {
     }
 
     /// The texture coordinates under screen point `pointer`
-    pub fn to_uv(self, pointer: Pos2) -> texturecraft_engine::geom::glam::Vec2 {
+    pub fn to_uv(self, pointer: Pos2) -> gentexture_engine::geom::glam::Vec2 {
         let half = self.rect.size() * 0.5;
         let (sin, cos) = self.rotation.sin_cos();
         let center = self.rect.center();
         let (x, y) = (pointer.x - center.x - self.pan[0] * half.x, center.y - pointer.y - self.pan[1] * half.y);
         let (unturned_x, unturned_y) = (cos * x + sin * y, -sin * x + cos * y);
-        texturecraft_engine::geom::glam::Vec2::new((unturned_x / (self.scale[0] * half.x) + 1.0) * 0.5, (1.0 - unturned_y / (self.scale[1] * half.y)) * 0.5)
+        gentexture_engine::geom::glam::Vec2::new((unturned_x / (self.scale[0] * half.x) + 1.0) * 0.5, (1.0 - unturned_y / (self.scale[1] * half.y)) * 0.5)
     }
 }
 

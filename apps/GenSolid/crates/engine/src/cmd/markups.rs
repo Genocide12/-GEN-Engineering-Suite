@@ -2,7 +2,7 @@
 //! view of a design with a note, reply to it, attach pictures, and close it as done or not done,
 //! with a reason ([review markups](../../../../docs/review-markups.md)).
 //!
-//! The markups are a set of their own beside the design (`solidcraft_io::markups`): every write
+//! The markups are a set of their own beside the design (`gensolid_io::markups`): every write
 //! is one step on the set as it stands on the disk, under its lock. Only a markup's pictures are
 //! the design's: `markup.image` puts each picture's bytes in the design as an entry of its own
 //! (`Document::markup_images`, saved as a part of the container the way a canvas's image is), one
@@ -17,10 +17,10 @@
 
 use serde_json::{Value, json};
 
-use solidcraft_doc::{ModelBody, ModelState, persistent_name};
-use solidcraft_geom::prelude::*;
-use solidcraft_io::markups::{self as set, Anchor, Image, Markup, Message, Outcome, Set, Status, View};
-use solidcraft_kernel::api::record::Vec3;
+use gensolid_doc::{ModelBody, ModelState, persistent_name};
+use gensolid_geom::prelude::*;
+use gensolid_io::markups::{self as set, Anchor, Image, Markup, Message, Outcome, Set, Status, View};
+use gensolid_kernel::api::record::Vec3;
 
 use super::CommandSpec;
 use crate::params::{bad, str_, vec3};
@@ -195,7 +195,7 @@ fn find_body<'a>(st: &'a ModelState, name: &str, maker: u64) -> Option<&'a Model
 
 /// The faces of `b` with the lasting name `name`, by B-rep face index.
 fn faces_named(b: &ModelBody, name: &str) -> Vec<usize> {
-    solidcraft_doc::naming::face_names(b)
+    gensolid_doc::naming::face_names(b)
         .iter()
         .enumerate()
         .filter(|(_, n)| !n.is_empty() && persistent_name::same_face(n, name))
@@ -206,7 +206,7 @@ fn faces_named(b: &ModelBody, name: &str) -> Vec<usize> {
 /// The name of each B-rep edge of `b`: its faces' lasting names, sorted, joined by `|` (as
 /// `model.edges` lists them, without the number that tells repeated ones apart).
 fn edge_face_names(b: &ModelBody) -> Vec<String> {
-    let faces = solidcraft_doc::naming::face_names(b);
+    let faces = gensolid_doc::naming::face_names(b);
     b.body
         .record()
         .edges
@@ -254,7 +254,7 @@ fn near_edge(b: &ModelBody, edge: usize, p: Vec3) -> Option<Vec3> {
     for _ in 0..8 {
         q = nearest_on_face(b, first, q)?.0;
         q = nearest_on_face(b, second, q)?.0;
-        if solidcraft_kernel::edge_distance(&b.body, edge, q).ok().flatten().is_some_and(|d| d <= reach(b)) {
+        if gensolid_kernel::edge_distance(&b.body, edge, q).ok().flatten().is_some_and(|d| d <= reach(b)) {
             return Some(q);
         }
     }
@@ -361,7 +361,7 @@ fn capture(s: &Session, p: &Value, cmd: &str) -> Result<Option<Anchor>> {
         // Of several edges between the same faces, the one the point lies on.
         let pick = match at {
             Some(a) => {
-                found.iter().copied().find(|(b, i)| solidcraft_kernel::edge_distance(&b.body, *i, a).ok().flatten().is_some_and(|d| d <= reach(b)))
+                found.iter().copied().find(|(b, i)| gensolid_kernel::edge_distance(&b.body, *i, a).ok().flatten().is_some_and(|d| d <= reach(b)))
             }
             None if found.len() == 1 => found.first().copied(),
             None => return Err(bad(cmd, format!("`{edge}` names {} edges: give `at`, a point on the one you mean", found.len()))),
@@ -378,7 +378,7 @@ fn capture(s: &Session, p: &Value, cmd: &str) -> Result<Option<Anchor>> {
             Some(a) => a,
             None => {
                 let middle = b.body.exact_bounds().map(|bb| bb.center()).map_err(|e| bad(cmd, e.to_string()))?;
-                solidcraft_kernel::edge_closest_point(&b.body, index, middle)
+                gensolid_kernel::edge_closest_point(&b.body, index, middle)
                     .map_err(|e| bad(cmd, e.to_string()))?
                     .ok_or_else(|| bad(cmd, format!("`{edge}` could not be measured: give `at`, a point on it")))?
             }
@@ -412,7 +412,7 @@ fn capture(s: &Session, p: &Value, cmd: &str) -> Result<Option<Anchor>> {
         // A point on the body marks the face it lies on; a body alone, the body.
         if let Some(a) = at {
             let (b, f, q) = face_at(&st, Some(b), a).ok_or_else(|| bad(cmd, format!("`at` does not lie on `{}`", b.name)))?;
-            if let Some(face) = solidcraft_doc::naming::face_names(b).get(f).filter(|n| !n.is_empty()) {
+            if let Some(face) = gensolid_doc::naming::face_names(b).get(f).filter(|n| !n.is_empty()) {
                 return Ok(Some(Anchor::Face { body: b.name.clone(), maker: b.feature, face: face.clone(), at: point(q), config }));
             }
             return Ok(Some(Anchor::Body { body: b.name.clone(), maker: b.feature, at: Some(point(q)), config }));
@@ -422,7 +422,7 @@ fn capture(s: &Session, p: &Value, cmd: &str) -> Result<Option<Anchor>> {
     // A point alone: the face it lies on, or the point in space.
     if let Some(a) = at {
         if let Some((b, f, q)) = face_at(&st, None, a)
-            && let Some(face) = solidcraft_doc::naming::face_names(b).get(f).filter(|n| !n.is_empty())
+            && let Some(face) = gensolid_doc::naming::face_names(b).get(f).filter(|n| !n.is_empty())
         {
             return Ok(Some(Anchor::Face { body: b.name.clone(), maker: b.feature, face: face.clone(), at: point(q), config }));
         }
@@ -439,7 +439,7 @@ fn from_selection(s: &Session) -> Option<Anchor> {
     match one {
         crate::Sel::Face { body, index, point: at } => {
             let b = st.body(body).filter(|b| !b.body.is_mesh())?;
-            let face = solidcraft_doc::naming::face_names(b).get(*index).filter(|n| !n.is_empty())?.clone();
+            let face = gensolid_doc::naming::face_names(b).get(*index).filter(|n| !n.is_empty())?.clone();
             let q = b.body.point_lies_on_face(*index, *at, reach(b)).ok().flatten().unwrap_or(*at);
             Some(Anchor::Face { body: b.name.clone(), maker: b.feature, face, at: point(q), config })
         }
@@ -619,7 +619,7 @@ pub(crate) fn found(s: &Session, st: &ModelState, anchor: &Anchor) -> Found {
             }
             let nearest = edges
                 .iter()
-                .filter_map(|i| solidcraft_kernel::edge_distance(&b.body, *i, p).ok().flatten().map(|d| (d, *i)))
+                .filter_map(|i| gensolid_kernel::edge_distance(&b.body, *i, p).ok().flatten().map(|d| (d, *i)))
                 .min_by(|x, y| x.0.total_cmp(&y.0));
             match nearest {
                 Some((d, _)) if d <= reach(b) => Found::Anchored { at: Some(*at) },
@@ -889,7 +889,7 @@ fn markup_image(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(out);
     }
     let file = str_(p, "file").filter(|f| !f.trim().is_empty()).ok_or_else(|| bad(CMD, "`file` must be a path"))?;
-    let bytes = solidcraft_io::vfs::read(file, set::MAX_IMAGE + 1).map_err(|e| bad(CMD, format!("{file}: {e}")))?;
+    let bytes = gensolid_io::vfs::read(file, set::MAX_IMAGE + 1).map_err(|e| bad(CMD, format!("{file}: {e}")))?;
     if bytes.len() > set::MAX_IMAGE {
         return Err(bad(CMD, format!("a picture is at most {} bytes", set::MAX_IMAGE)));
     }
@@ -901,12 +901,12 @@ fn markup_image(s: &mut Session, p: &Value) -> Result<Value> {
         None => came.chars().filter(|c| !c.is_control()).take(200).collect(),
     };
     let images = &s.doc.markup_images;
-    if images.len() >= solidcraft_doc::markup_image::MAX_FILES {
-        return Err(bad(CMD, format!("a design holds at most {} review pictures", solidcraft_doc::markup_image::MAX_FILES)));
+    if images.len() >= gensolid_doc::markup_image::MAX_FILES {
+        return Err(bad(CMD, format!("a design holds at most {} review pictures", gensolid_doc::markup_image::MAX_FILES)));
     }
     let total: u64 = images.values().map(|b| b.len() as u64).sum();
-    if total.saturating_add(bytes.len() as u64) > solidcraft_doc::markup_image::MAX_TOTAL_BYTES {
-        return Err(bad(CMD, format!("a design's review pictures take at most {} bytes together", solidcraft_doc::markup_image::MAX_TOTAL_BYTES)));
+    if total.saturating_add(bytes.len() as u64) > gensolid_doc::markup_image::MAX_TOTAL_BYTES {
+        return Err(bad(CMD, format!("a design's review pictures take at most {} bytes together", gensolid_doc::markup_image::MAX_TOTAL_BYTES)));
     }
     let entry = format!("{}.{kind}", new_guid());
     let image = Image { file: entry.clone(), name, by, at: now(), bytes: bytes.len() as u64 };

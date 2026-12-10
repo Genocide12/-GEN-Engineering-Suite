@@ -5,7 +5,7 @@ use crate::support::{Drive, Launch, builder, demo_session, driver, with_snapshot
 use craft::behavior::dock::{Node, SplitSize};
 use craft::behavior::flow::Axis;
 use egui::Rect;
-use filmcraft_ui_egui::dock::{Layout, PanelKind};
+use genfilm_ui_egui::dock::{Layout, PanelKind};
 use serde_json::json;
 use std::path::Path;
 
@@ -80,7 +80,7 @@ fn a_tool_wraps_only_when_the_row_above_has_no_room_for_it() {
 /// The Tools panel's width when the app reopens on the preferences it saved with the panel `width` points wide, after
 /// `change` is made to them.
 fn reopened_width(name: &str, width: f32, change: impl Fn(&mut serde_json::Value)) -> f32 {
-    let data = std::env::temp_dir().join(format!("filmcraft-tools-{name}-{}", std::process::id()));
+    let data = std::env::temp_dir().join(format!("genfilm-tools-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
     std::fs::create_dir_all(&data).unwrap();
     let mut d = Driver::launch(&data);

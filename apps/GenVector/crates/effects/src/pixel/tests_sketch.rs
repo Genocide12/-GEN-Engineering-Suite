@@ -2,7 +2,7 @@
 
 use craft_geom::{Affine, Point, Rect};
 use serde_json::json;
-use vectorcraft_doc::Effect;
+use genvector_doc::Effect;
 
 use super::*;
 use crate::{RasterFx, raster_effects};

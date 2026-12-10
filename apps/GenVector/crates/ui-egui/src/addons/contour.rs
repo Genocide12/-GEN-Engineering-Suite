@@ -4,7 +4,7 @@
 
 use craft::menu::Node;
 use serde_json::json;
-use vectorcraft_tools::addons::contour;
+use genvector_tools::addons::contour;
 
 use crate::menus::cp;
 

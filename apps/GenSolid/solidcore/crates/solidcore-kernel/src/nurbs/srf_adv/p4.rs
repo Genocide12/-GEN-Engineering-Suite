@@ -32,7 +32,7 @@
 //!   `InvalidInput` with reason [`BARE_FLAG_REASON`].
 //! - `ST_GetRotationRateOfChange`'s optional pointers become a [`ZSource`]: a curve, or
 //!   a vector with its optional neighbours (both missing is the bare error). The rate
-//!   matrix `RM[i][j]` is a `[[f64; 3]; 3]` (rows `i`). Not upstream (the SolidCraft
+//!   matrix `RM[i][j]` is a `[[f64; 3]; 3]` (rows `i`). Not upstream (the GenSolid
 //!   fork's upright sweep): [`ZSource::Up`], z the up direction made square to the
 //!   trajectory's tangent, its derivative in closed form. Not upstream (#16959):
 //!   [`ZSource::RotationMinimizing`], a projection normal sample with that method's own

@@ -11,7 +11,7 @@
 //! them). Loops that meet are along each other when the other's segments on the same line or
 //! circle cover every segment of this one, end to end.
 //!
-//! Not upstream (SolidCraft's lip band, which asks whether the band's far edge stays inside the
+//! Not upstream (GenSolid's lip band, which asks whether the band's far edge stays inside the
 //! rim or reaches past its other edge, moved into the kernel so the layers above compute no
 //! geometry, docs/layers.md §1).
 //!

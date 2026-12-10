@@ -20,10 +20,10 @@ const ALIGN: &str = "Attempt to Automatically Align Source Images";
 const SMART: &str = "Create Smart Object after Loading Layers";
 
 fn pngs(tag: &str, names: &[&str]) -> (String, Vec<String>) {
-    let dir = std::env::temp_dir().join(format!("photocraft-two-files-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genphoto-two-files-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = genphoto_engine::Session::new();
     s.execute("file.new", json!({"width": 8, "height": 6, "background": "#406080"})).unwrap();
     let paths = names
         .iter()
@@ -36,27 +36,27 @@ fn pngs(tag: &str, names: &[&str]) -> (String, Vec<String>) {
     (dir.to_string_lossy().into_owned(), paths)
 }
 
-fn harness() -> Harness<'static, Box<PhotocraftApp>> {
+fn harness() -> Harness<'static, Box<GenPhotoApp>> {
     let files: Arc<dyn craft::host::Files> = Arc::new(ScriptedFiles::answering(vec![]));
     Harness::builder().with_size(vec2(1440.0, 900.0)).with_max_steps(64).build_eframe(move |cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        PhotocraftApp::with_context(cc.egui_ctx.clone(), photocraft_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
+        GenPhotoApp::setup_context(&cc.egui_ctx, Default::default());
+        GenPhotoApp::with_context(cc.egui_ctx.clone(), genphoto_engine::Session::new(), crate::Services { files: Some(files), ..Default::default() })
     })
 }
 
-fn fields<'a>(h: &'a Harness<'_, Box<PhotocraftApp>>, id: DialogId) -> &'a DialogFields {
+fn fields<'a>(h: &'a Harness<'_, Box<GenPhotoApp>>, id: DialogId) -> &'a DialogFields {
     h.state().framework.dialogs.get_by_id::<HostedParamDialog>(id).expect("the dialog is open").fields()
 }
 
 /// Puts `files` in the Files row (with Use: Files or Folder and `folder`) and lets the dialog redraw.
-fn source(h: &mut Harness<'_, Box<PhotocraftApp>>, id: DialogId, files: &[String], folder: Option<&str>) {
+fn source(h: &mut Harness<'_, Box<GenPhotoApp>>, id: DialogId, files: &[String], folder: Option<&str>) {
     let ctx = h.ctx.clone();
     let value = json!({"files": files, "folder": folder.unwrap_or(""), "useFolder": folder.is_some()});
     h.state_mut().framework.dialogs.set_json_field(&ctx, id, "files", value).unwrap();
     h.run_steps(3);
 }
 
-fn disabled(h: &Harness<'_, Box<PhotocraftApp>>, label: &str) -> bool {
+fn disabled(h: &Harness<'_, Box<GenPhotoApp>>, label: &str) -> bool {
     h.get_by_label(label).accesskit_node().is_disabled()
 }
 

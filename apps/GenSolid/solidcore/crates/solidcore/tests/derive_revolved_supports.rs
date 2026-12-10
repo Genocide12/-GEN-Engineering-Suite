@@ -4,7 +4,7 @@
 //! The forms are quarter cylinders and cones made of rational quadratic quarter circles (the
 //! circle's own parametrisation, as `wr698_procedural_blend_definition` makes them) in a frame
 //! tilted off every axis, at a distance of about 1e3 and 1e5 from the origin. And the cylinder
-//! supports of `box_intersect_splits_the_end_off_a_raked_wedge_after_its_end_rounds` (SolidCraft's
+//! supports of `box_intersect_splits_the_end_off_a_raked_wedge_after_its_end_rounds` (GenSolid's
 //! engine regression), their forms as the blend definitions' records hold them
 //! (`data/raked_wedge_supports.jsonl`), whose recognised numbers `build` refused, and those of
 //! `the_pleats_join_at_every_wall_from_2_4_to_2_6_mm` (`data/pleated_case_supports.jsonl`).
@@ -208,7 +208,7 @@ fn the_raked_wedges_cylinder_supports_round_trip() {
     }
 }
 
-/// The cylinder supports of SolidCraft's `the_pleats_join_at_every_wall_from_2_4_to_2_6_mm`
+/// The cylinder supports of GenSolid's `the_pleats_join_at_every_wall_from_2_4_to_2_6_mm`
 /// engine regression (a shelled case at walls of 2.4, 2.5 and 2.6 mm, with rounds), their forms
 /// as derive met them (`data/pleated_case_supports.jsonl`). Among them is a shallow arc, 20 mm
 /// across at a radius of 77.6 mm, whose rows' centres tilt their line by 1.3e-14: a cylinder's
@@ -550,7 +550,7 @@ fn a_torus_label_stands_on_a_form_that_shows_a_short_arc_of_its_tube() {
 }
 
 /// The two short pieces of a chained 2 mm round where a plane meets a 45 degree cone about the
-/// world z axis (tangency-labs/solidcraft#17004), their nets as the body's record holds them
+/// world z axis (tangency-labs/gensolid#17004), their nets as the body's record holds them
 /// (`data/short_swept_revolution_nets.jsonl`): surfaces of revolution swept 0.4466 degrees at a
 /// radius of about 15.6 mm, mirror images of each other in y = 0, sweeping along v. The
 /// recogniser's axis is a circle's through three evaluated points of so short an arc; its
@@ -578,7 +578,7 @@ fn short_swept_revolution_nets_derive_about_their_own_axis() {
     }
 }
 
-/// The 2 mm round's piece of the same body (tangency-labs/solidcraft#17004) on the cone's
+/// The 2 mm round's piece of the same body (tangency-labs/gensolid#17004) on the cone's
 /// lower rim, its net as the body's record holds it (`data/long_swept_revolution_net.jsonl`):
 /// a surface of revolution swept 286.26 degrees, from 36.87 degrees through 180 to 323.13,
 /// in four Bezier spans along u. Its generator's two ends, the control rows of radius 14.17

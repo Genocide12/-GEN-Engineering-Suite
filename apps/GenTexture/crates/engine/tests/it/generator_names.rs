@@ -1,12 +1,12 @@
 //! Generator effects are named after their kind, and a name taken from the kind follows a kind change
 
 use serde_json::{Value, json};
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::{Session, execute};
+use gentexture_engine::core::LayerId;
+use gentexture_engine::{Session, execute};
 
 /// A sample session with a new generator of `kind` on its top layer's mask
 fn generator(kind: &str) -> (Session, LayerId) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     let added = execute(&mut session, "effect.add.generator", &json!({"generator": kind})).unwrap();
 

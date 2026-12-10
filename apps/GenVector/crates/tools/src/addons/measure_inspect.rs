@@ -8,8 +8,8 @@
 use craft_geom::{Point, Vec2};
 use craft_pathops::addons::pathtools::{Inspection, inspect};
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::{HitOptions, hit_test};
-use vectorcraft_doc::{NodeId, Unit};
+use genvector_doc::hit::{HitOptions, hit_test};
+use genvector_doc::{NodeId, Unit};
 
 use crate::guides::DrawSnap;
 use crate::xform::measure;
@@ -165,8 +165,8 @@ impl Tool for MeasureInspectTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{CharStyle, Document, Node, NodeKind, Selection, TextObject};
-    use vectorcraft_text::{FontDb, layout as layout_text};
+    use genvector_doc::{CharStyle, Document, Node, NodeKind, Selection, TextObject};
+    use genvector_text::{FontDb, layout as layout_text};
 
     #[test]
     fn a_drag_measures_and_hovering_a_path_reads_it() {

@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::chat::{Chat, Entry, ToolState};
 use crate::control::ControlReply;
-use figcraft_agent::ChatEvent;
+use genfig_agent::ChatEvent;
 
 #[test]
 fn streamed_text_and_tool_cards_fold_into_the_conversation() {
@@ -55,7 +55,7 @@ fn a_failed_tool_turns_its_card_red_and_the_turn_ends_on_done() {
 
 #[test]
 fn a_tool_call_becomes_a_control_request_and_its_answer_comes_back() {
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+    let (bridge, remote) = genfig_agent::bridge::pair("Test Agent", Arc::new(|| {}));
     let mut chat = Chat::default();
     chat.bridge = Some(bridge);
 
@@ -84,13 +84,13 @@ fn a_tool_call_becomes_a_control_request_and_its_answer_comes_back() {
 
 #[test]
 fn conversations_are_saved_per_document_and_do_not_share_a_slug() {
-    let dir = std::env::temp_dir().join(format!("figcraft-chat-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-chat-ui-{}", std::process::id()));
     let mut chat = Chat::default();
     chat.chats_dir = Some(dir.clone());
-    chat.doc_key = Some(crate::chat::slug("/work/a.figcraft"));
+    chat.doc_key = Some(crate::chat::slug("/work/a.genfig"));
     chat.entries.push(Entry::User("first".into()));
     chat.save_entries();
-    let other = crate::chat::slug("/work/b.figcraft");
+    let other = crate::chat::slug("/work/b.genfig");
     assert_ne!(chat.doc_key.as_deref(), Some(other.as_str()), "two files, two conversations");
     let mut again = Chat::default();
     again.chats_dir = Some(dir.clone());
@@ -110,8 +110,8 @@ fn more_than_one_variant_asks_for_side_by_side_frames() {
 #[test]
 fn the_usage_line_shows_a_cost_only_when_prices_are_filled_in() {
     let mut chat = Chat::default();
-    chat.usage = figcraft_agent::Usage { input: 1_000_000, output: 0 };
-    chat.agents.providers.push(figcraft_agent::Provider::new("p", figcraft_agent::ApiKind::OpenAiCompletions, "https://x.test/v1"));
+    chat.usage = genfig_agent::Usage { input: 1_000_000, output: 0 };
+    chat.agents.providers.push(genfig_agent::Provider::new("p", genfig_agent::ApiKind::OpenAiCompletions, "https://x.test/v1"));
     chat.agents.active = 0;
     assert!(chat.usage_line().contains("1000000 in"), "{}", chat.usage_line());
     assert!(!chat.usage_line().contains('$'), "no price, no estimate");
@@ -128,11 +128,11 @@ fn the_permission_card_names_the_path_it_would_write() {
 
 #[test]
 fn a_new_chat_keeps_the_last_one_in_the_history_and_it_opens_again() {
-    let dir = std::env::temp_dir().join(format!("figcraft-chat-history-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("genfig-chat-history-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut chat = Chat::default();
     chat.chats_dir = Some(dir.clone());
-    chat.doc_key = Some(crate::chat::slug("/work/b.figcraft"));
+    chat.doc_key = Some(crate::chat::slug("/work/b.genfig"));
     chat.entries.push(Entry::User("first request".into()));
     chat.save_entries();
     chat.new_conversation();
@@ -153,13 +153,13 @@ fn a_new_chat_keeps_the_last_one_in_the_history_and_it_opens_again() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn node(s: &mut figcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
+fn node(s: &mut genfig_engine::Session, params: serde_json::Value) -> Option<u64> {
     s.execute("node.create", &params).ok()?["id"].as_u64()
 }
 
 #[test]
 fn a_new_layer_counts_once_and_an_edited_child_counts_without_its_frame() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let frame = node(&mut s, json!({"type": "frame", "x": 0, "y": 0, "width": 200, "height": 200})).expect("created");
     let child = node(&mut s, json!({"type": "rectangle", "parent": frame, "x": 10, "y": 10, "width": 20, "height": 20})).expect("created");
     let before = s.ds().expect("a document").doc.clone();
@@ -178,7 +178,7 @@ fn a_new_layer_counts_once_and_an_edited_child_counts_without_its_frame() {
 }
 
 /// One of the agent's calls, counted as the control handler counts it.
-fn agent_node(chat: &mut Chat, s: &mut figcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
+fn agent_node(chat: &mut Chat, s: &mut genfig_engine::Session, params: serde_json::Value) -> Option<u64> {
     let before = chat.before_agent_call(s)?;
     let id = node(s, params);
     chat.after_agent_call(s, before);
@@ -187,7 +187,7 @@ fn agent_node(chat: &mut Chat, s: &mut figcraft_engine::Session, params: serde_j
 
 #[test]
 fn an_answer_can_be_undone_only_while_nothing_else_changed_after_it() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -216,7 +216,7 @@ fn an_answer_can_be_undone_only_while_nothing_else_changed_after_it() {
 
 #[test]
 fn an_answer_mixed_with_the_persons_edits_is_not_offered_for_undo() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -230,7 +230,7 @@ fn an_answer_mixed_with_the_persons_edits_is_not_offered_for_undo() {
 
 #[test]
 fn an_agent_step_the_person_undid_and_replaced_is_not_offered_for_undo() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -257,7 +257,7 @@ fn an_at_sign_starts_a_mention_only_at_a_word_start_and_before_the_cursor() {
 
 #[test]
 fn a_mention_offers_components_before_other_layers_of_the_same_name() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = genfig_engine::Session::new();
     let frame = node(&mut s, json!({"type": "frame", "name": "Button row", "x": 0, "y": 0, "width": 200, "height": 60})).expect("created");
     let component = node(&mut s, json!({"type": "component", "name": "Button", "x": 300, "y": 0, "width": 80, "height": 32})).expect("created");
     node(&mut s, json!({"type": "rectangle", "name": "Card", "x": 0, "y": 100, "width": 20, "height": 20})).expect("created");
@@ -272,7 +272,7 @@ fn a_mention_offers_components_before_other_layers_of_the_same_name() {
 
 #[test]
 fn the_design_system_goes_once_per_conversation_until_it_changes() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(genfig_engine::Session::new(), Box::new(crate::NoServices));
     assert!(crate::chat::design_system(&mut app, usize::MAX).is_none(), "an empty file has none to tell");
     node(&mut app.session, json!({"type": "component", "name": "Button", "x": 0, "y": 0, "width": 80, "height": 32})).expect("created");
     let first = crate::chat::design_system(&mut app, usize::MAX).expect("the components are told");
@@ -284,7 +284,7 @@ fn the_design_system_goes_once_per_conversation_until_it_changes() {
 
 #[test]
 fn a_request_carries_the_design_language_documents_and_again_once_one_changed() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(genfig_engine::Session::new(), Box::new(crate::NoServices));
     let d = node(&mut app.session, json!({"type": "document", "markdown": "# Voice\n\nShort sentences. No exclamation marks."})).expect("created");
     let first = crate::chat::design_system(&mut app, usize::MAX).expect("a file with only a document still tells it");
     assert!(first.contains("Short sentences. No exclamation marks."), "{first}");
@@ -303,7 +303,7 @@ fn a_request_carries_the_design_language_documents_and_again_once_one_changed() 
 
 /// A full design system and long documents, in a fresh conversation.
 fn populated() -> Option<crate::FigApp> {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(genfig_engine::Session::new(), Box::new(crate::NoServices));
     app.session.execute("variable.createCollection", &json!({"name": "Theme"})).ok()?;
     for i in 0..300 {
         app.session.execute("style.create", &json!({"type": "paint", "name": format!("Brand colour {i:03}"), "value": "#3366ff"})).ok()?;
@@ -323,28 +323,28 @@ fn the_documents_take_only_the_room_the_rest_of_a_request_leaves() {
     // A long request leaves the documents less room: the whole request still fits the smallest budget.
     let words = "x".repeat(15_000);
     let crowded = crate::chat::request_context(&mut populated().expect("file"), &[], &words, &[]).expect("told");
-    assert!(crowded.len() + 2 + words.len() <= figcraft_agent::session::MIN_REQUEST, "{} bytes", crowded.len() + 2 + words.len());
+    assert!(crowded.len() + 2 + words.len() <= genfig_agent::session::MIN_REQUEST, "{} bytes", crowded.len() + 2 + words.len());
     assert!(crowded.contains("Use the Button component") && crowded.len() < alone.len(), "the documents gave way, shortened");
 }
 
 #[test]
 fn a_request_with_an_image_still_fits_when_the_file_has_long_documents() {
     let mut app = populated().expect("file");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, "http://127.0.0.1:9/v1");
+    let mut p = genfig_agent::Provider::new("Stand-in", genfig_agent::ApiKind::OpenAiCompletions, "http://127.0.0.1:9/v1");
     p.model = "m".into();
     p.api_key = "k".into();
     p.vision = true;
     // The smallest window: the request gets MIN_REQUEST.
     p.context_window = 0;
     app.chat.agents.providers.push(p.clone());
-    let image = figcraft_agent::neutral::Image { mime: "image/png".into(), data: "A".repeat(15_000) };
+    let image = genfig_agent::neutral::Image { mime: "image/png".into(), data: "A".repeat(15_000) };
     let words = "Rebuild this as editable layers";
     let context = crate::chat::request_context(&mut app, &[], words, std::slice::from_ref(&image));
     assert!(context.as_deref().is_some_and(|c| c.contains("Use the Button component")), "the documents still go, shortened");
     // Nothing listens there: a request that fits fails on the connection, not on its size.
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test", Arc::new(|| {}));
+    let (bridge, remote) = genfig_agent::bridge::pair("Test", Arc::new(|| {}));
     drop(bridge);
-    let mut agent = figcraft_agent::Agent::new(p, remote);
+    let mut agent = genfig_agent::Agent::new(p, remote);
     let r = agent.run_turn_with(words, context, vec![image], &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false)));
     assert!(!r.as_ref().is_err_and(|e| e.contains("too large")), "{r:?}");
 }
@@ -352,7 +352,7 @@ fn a_request_with_an_image_still_fits_when_the_file_has_long_documents() {
 #[test]
 fn an_agent_tab_request_carries_the_documents_in_its_provider_payload() {
     use std::io::{BufRead, BufReader, Read, Write};
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(genfig_engine::Session::new(), Box::new(crate::NoServices));
     node(&mut app.session, json!({"type": "document", "markdown": "# Voice\n\nNo exclamation marks, ever."})).expect("created");
     let context = crate::chat::request_context(&mut app, &[], "Make a sign-up screen", &[]);
 
@@ -389,12 +389,12 @@ fn an_agent_tab_request_carries_the_documents_in_its_provider_payload() {
         }
     });
 
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &format!("http://{addr}/v1"));
+    let mut p = genfig_agent::Provider::new("Stand-in", genfig_agent::ApiKind::OpenAiCompletions, &format!("http://{addr}/v1"));
     p.model = "m".into();
     p.api_key = "k".into();
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test", Arc::new(|| {}));
+    let (bridge, remote) = genfig_agent::bridge::pair("Test", Arc::new(|| {}));
     drop(bridge);
-    let mut agent = figcraft_agent::Agent::new(p, remote);
+    let mut agent = genfig_agent::Agent::new(p, remote);
     let _ = agent.run_turn("Make a sign-up screen", context, &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false)));
     let body = received.recv_timeout(Duration::from_secs(10)).expect("a request reached the endpoint");
     assert!(body.contains("No exclamation marks, ever.") && body.contains("Make a sign-up screen"), "{body}");
@@ -402,10 +402,10 @@ fn an_agent_tab_request_carries_the_documents_in_its_provider_payload() {
 
 #[test]
 fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_copies() {
-    use figcraft_agent::brief::{Brief, Existing};
-    let mut s = figcraft_engine::Session::new();
+    use genfig_agent::brief::{Brief, Existing};
+    let mut s = genfig_engine::Session::new();
     let brief = Brief::default();
-    let run = |s: &mut figcraft_engine::Session| {
+    let run = |s: &mut genfig_engine::Session| {
         let existing =
             Existing::from_lists(&s.execute("variable.list", &json!({})).expect("variables"), &s.execute("style.list", &json!({})).expect("styles"));
         s.execute("command.batch", &json!({"label": "Design system", "commands": brief.steps(&existing)}))
@@ -416,7 +416,7 @@ fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_cop
     let vars = s.execute("variable.list", &json!({})).expect("variables");
     let theme = vars["collections"].as_array().into_iter().flatten().find(|c| c["name"] == "Theme").expect("a Theme collection");
     assert_eq!(theme["modes"].as_array().map(Vec::len), Some(2), "Light and Dark");
-    let count = |s: &mut figcraft_engine::Session| {
+    let count = |s: &mut genfig_engine::Session| {
         let v = s.execute("variable.list", &json!({})).expect("variables")["variables"].as_array().map_or(0, Vec::len);
         let st = s.execute("style.list", &json!({})).expect("styles").as_array().map_or(0, Vec::len);
         (v, st)
@@ -434,7 +434,7 @@ fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_cop
 
 #[test]
 fn the_agent_is_told_the_pages_and_a_named_page_means_its_frames() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(genfig_engine::Session::new(), Box::new(crate::NoServices));
     let home = node(&mut app.session, json!({"type": "frame", "name": "Home", "x": 0, "y": 0, "width": 390, "height": 844})).expect("created");
     app.session.execute("page.add", &json!({"name": "Checkout"})).expect("a page");
     let pages = app.session.execute("page.list", &json!({})).expect("pages");

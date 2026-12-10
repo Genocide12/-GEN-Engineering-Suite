@@ -73,7 +73,7 @@ pub(super) fn clip_name_shown(s: &Session, lane: Rect) -> bool {
     lane.height() >= 40.0 && s.edit.flag("view.clip.name")
 }
 
-pub(super) fn fade_curve_points(fade: soundcraft_model::Fade, fade_in: bool, a: f32, b: f32, body: Rect, pixels_per_point: f32) -> Vec<Pos2> {
+pub(super) fn fade_curve_points(fade: gensound_model::Fade, fade_in: bool, a: f32, b: f32, body: Rect, pixels_per_point: f32) -> Vec<Pos2> {
     let scale = if pixels_per_point.is_finite() { pixels_per_point.clamp(0.5, 4.0) } else { 1.0 };
     let extent = (b - a).abs().max(body.height().abs()) * scale;
     let extent = if extent.is_finite() { extent.clamp(64.0, 4096.0) } else { 64.0 };
@@ -92,14 +92,14 @@ pub(super) fn fade_curve_points(fade: soundcraft_model::Fade, fade_in: bool, a: 
         .collect()
 }
 
-pub(super) fn fade_control_position(fade: soundcraft_model::Fade, a: f32, b: f32, body: Rect) -> Pos2 {
+pub(super) fn fade_control_position(fade: gensound_model::Fade, a: f32, b: f32, body: Rect) -> Pos2 {
     let padding = body.height().clamp(0.0, 8.0) * 0.5;
     let y = body.max.y - body.height() * fade.gain(0.5);
     // Keep the whole handle inside the body when a bend approaches an edge.
     pos2((a + b) * 0.5, y.max(body.min.y + padding).min(body.max.y - padding))
 }
 
-fn clip_preview_fades(clip: &Clip, gesture: Option<&Gesture>) -> (soundcraft_model::Fade, soundcraft_model::Fade) {
+fn clip_preview_fades(clip: &Clip, gesture: Option<&Gesture>) -> (gensound_model::Fade, gensound_model::Fade) {
     let (mut fade_in, mut fade_out) = (clip.fade_in, clip.fade_out);
     match gesture {
         Some(Gesture::Fade { clip: id, fade_in: side, to, .. }) if *id == clip.id => {
@@ -126,13 +126,13 @@ fn clip_preview_fades(clip: &Clip, gesture: Option<&Gesture>) -> (soundcraft_mod
 /// The clip a trim drag of `clip` would leave if released now, from the same calculation the
 /// release runs, so the clip follows the dragged edge and does not jump on release.
 pub(super) fn trim_drag_preview(s: &Session, clip: &Clip, gesture: Option<&Gesture>) -> Option<Clip> {
-    let shuffle = s.edit.edit_mode == soundcraft_model::EditMode::Shuffle;
+    let shuffle = s.edit.edit_mode == gensound_model::EditMode::Shuffle;
     match gesture {
         Some(Gesture::TrimStart { clip: id, to, .. }) if *id == clip.id => {
-            soundcraft_engine::edit::trimmed_clip(s, clip.id, Some((*to).min(clip.end().saturating_sub(1))), None, shuffle)
+            gensound_engine::edit::trimmed_clip(s, clip.id, Some((*to).min(clip.end().saturating_sub(1))), None, shuffle)
         }
         Some(Gesture::TrimEnd { clip: id, to, .. }) if *id == clip.id => {
-            soundcraft_engine::edit::trimmed_clip(s, clip.id, None, Some((*to).max(clip.start.saturating_add(1))), shuffle)
+            gensound_engine::edit::trimmed_clip(s, clip.id, None, Some((*to).max(clip.start.saturating_add(1))), shuffle)
         }
         _ => None,
     }
@@ -151,7 +151,7 @@ pub(super) fn trim_lane_preview(app: &SoundApp, s: &Session, track: &Track) -> O
     let original = track.clips().iter().find(|c| c.id == *clip)?;
     let preview = trim_drag_preview(s, original, app.gesture.as_ref())?;
     let grows = preview.start < original.start || preview.end() > original.end();
-    let on_top = grows && s.edit.edit_mode == soundcraft_model::EditMode::Shuffle;
+    let on_top = grows && s.edit.edit_mode == gensound_model::EditMode::Shuffle;
     Some((preview, on_top))
 }
 
@@ -159,11 +159,11 @@ pub(super) fn trim_lane_preview(app: &SoundApp, s: &Session, track: &Track) -> O
 pub(super) fn draw_live_take(app: &SoundApp, painter: &egui::Painter, s: &Session, track: &Track, tl: Rect, lane: Rect) {
     let Some(rec) = &app.recorder else { return };
     let Some(take) = rec.live_take(track.id) else { return };
-    let block_len = soundcraft_playback::record::LIVE_BLOCK as f64 * s.sample_rate.as_f64() / f64::from(rec.sample_rate.max(1));
-    let len = soundcraft_time::to_samples(take.first().map_or(0, Vec::len) as f64 * block_len);
+    let block_len = gensound_playback::record::LIVE_BLOCK as f64 * s.sample_rate.as_f64() / f64::from(rec.sample_rate.max(1));
+    let len = gensound_time::to_samples(take.first().map_or(0, Vec::len) as f64 * block_len);
     let sel = s.edit.selection;
     let (start, pass) = if s.edit.loop_record && !sel.is_empty() { (sel.start, Some(sel.len())) } else { (app.record_start, None) };
-    let Some((origin, span)) = soundcraft_engine::io::live_span(start, pass, app.punch, len) else { return };
+    let Some((origin, span)) = gensound_engine::io::live_span(start, pass, app.punch, len) else { return };
     let r = Rect::from_min_max(pos2(x_of(s, tl, span.start), lane.min.y + 1.0), pos2(x_of(s, tl, span.end), lane.max.y - 1.0));
     let t = Tokens::current();
     let (body, _, wave) = clip_colors([t.rec.r(), t.rec.g(), t.rec.b()], false);
@@ -202,7 +202,7 @@ pub(super) struct ClipLane<'a> {
     /// during a trim drag the same with the previewed clip in place.
     pub(super) clips: &'a [&'a Clip],
     /// A clip drawn over its neighbours (a Shuffle trim's extension), which no later clip shades.
-    pub(super) on_top: Option<soundcraft_model::ClipId>,
+    pub(super) on_top: Option<gensound_model::ClipId>,
     /// Whether `clips` is sorted by start (worked out once per lane and frame).
     pub(super) sorted: bool,
     pub(super) tl: Rect,
@@ -221,8 +221,8 @@ struct ClipGeom<'a> {
     wave: Color32,
     selected: bool,
     dim: bool,
-    fade_in: soundcraft_model::Fade,
-    fade_out: soundcraft_model::Fade,
+    fade_in: gensound_model::Fade,
+    fade_out: gensound_model::Fade,
     prev: Option<&'a Clip>,
     /// How the clip meets its neighbours in its playlist (see [`clip_cuts`]).
     cut: ClipCut,

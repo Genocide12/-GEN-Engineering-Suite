@@ -1,4 +1,4 @@
-use solidcraft_derive::json;
+use gensolid_derive::json;
 
 use super::{AssemblyMassParams, AssemblyMassResult};
 use crate::schema::tests::{assert_keys, conforms};

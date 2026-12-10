@@ -105,7 +105,7 @@ fn nested_solid_makes_the_cavity_void() {
 }
 
 /// A Ø20 x 20 cylinder with a Ø2 x 4 blind hole in its top face and a Ø20 x 5 cylinder joined
-/// on top, which seals the hole into a cavity (tangency-labs/solidcraft#18287), rounded with r 2
+/// on top, which seals the hole into a cavity (tangency-labs/gensolid#18287), rounded with r 2
 /// on its bottom rim. The round opens the solid and its stitch closes it again; the split that
 /// closes it gives the outside to a new region, and the solid's region kept the cavity's shell
 /// ahead of the one enclosing it (WR-18287). The solid's region lists the outer shell (20 wide)

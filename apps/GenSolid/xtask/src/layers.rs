@@ -38,10 +38,10 @@ impl Class {
     }
 }
 
-/// The layering table. Names are package names without the `solidcraft-`
+/// The layering table. Names are package names without the `gensolid-`
 /// prefix.
 pub const TABLE: &[(&str, Class)] = &[
-    // SolidCraft's shared maths on plain values: every feature crate's, and no kernel's (cad-values only)
+    // GenSolid's shared maths on plain values: every feature crate's, and no kernel's (cad-values only)
     ("math", Class::Layer(0)),
     ("geom", Class::Layer(0)),
     ("kernel-services", Class::Layer(0)),
@@ -65,7 +65,7 @@ pub const TABLE: &[(&str, Class)] = &[
     // a picture file's header and EXIF orientation, for doc and render alike (no workspace dependencies)
     ("image-orientation", Class::Standalone),
     ("sketch", Class::Layer(1)),
-    // one crate a feature area: SolidCraft's own code on plain values and the shared maths, reaching the
+    // one crate a feature area: GenSolid's own code on plain values and the shared maths, reaching the
     // kernel only through the adapter's router (above it in the same layer, INTRA_LAYER_ORDER)
     ("feature-sheet-metal", Class::Layer(1)),
     ("feature-cam", Class::Layer(1)),
@@ -104,7 +104,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("cadmpeg", Class::Layer(3)),
     ("engine", Class::Layer(4)),
     // command families in crates of their own, each built on the engine, and the crate that hands
-    // every family to the engine for each program (solidcraft_engine_app::install)
+    // every family to the engine for each program (gensolid_engine_app::install)
     ("engine-cam", Class::Layer(4)),
     ("engine-app", Class::Layer(4)),
     ("ui-egui", Class::Layer(5)),
@@ -140,7 +140,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("panel-layout", Class::Shared),
     // Semantic UI snapshots and intents shared by all hosts (D1).
     ("ui-intent", Class::Shared),
-    // SolidCraft's look, ready to install into the kit: icon masters and roles, code-drawn glyphs, IBM Plex faces, built-in themes
+    // GenSolid's look, ready to install into the kit: icon masters and roles, code-drawn glyphs, IBM Plex faces, built-in themes
     ("look", Class::Shared),
     // the control channel: the per-launch token and its files, what a request still running does (#12946)
     ("control", Class::Shared),
@@ -152,16 +152,16 @@ pub const TABLE: &[(&str, Class)] = &[
     ("viewport-gpu", Class::Shared),
     // the viewport in an egui window: egui-wgpu paint callbacks and install (#12943)
     ("viewport-egui", Class::Shared),
-    // SolidCraft's own window painter and runner on a stock egui-wgpu and egui-winit (no eframe)
+    // GenSolid's own window painter and runner on a stock egui-wgpu and egui-winit (no eframe)
     ("window-gpu", Class::Shared),
     // the views of a design as plain data: kinds, the set a design keeps open, the saved form (no UI toolkit)
     ("views", Class::Shared),
     // apps and tooling
-    ("solidcraft", Class::Exempt),
+    ("gensolid", Class::Exempt),
     ("cli", Class::Exempt),
     ("quicklook", Class::Exempt),
     ("web", Class::Exempt),
-    // the UI kit's component gallery (docs.solidcraft.io/kit/), desktop and browser
+    // the UI kit's component gallery (docs.gensolid.io/kit/), desktop and browser
     ("ui-kit-gallery", Class::Exempt),
     ("xtask", Class::Exempt),
 ];
@@ -225,7 +225,7 @@ pub const TOOLKIT_FREE: &[&str] = &["color", "control", "panel-layout", "ui-inte
 pub const UI_MIN_LAYER: u8 = 5;
 
 pub fn short_name(pkg: &str) -> &str {
-    pkg.strip_prefix("solidcraft-").unwrap_or(pkg)
+    pkg.strip_prefix("gensolid-").unwrap_or(pkg)
 }
 
 pub fn classify(pkg: &str) -> Option<Class> {
@@ -302,7 +302,7 @@ pub enum Violation {
         krate: String,
         dep: String,
     },
-    PluginDependsOnSolidCraft {
+    PluginDependsOnGenSolid {
         krate: String,
         via: String,
         dep: String,
@@ -325,15 +325,15 @@ pub enum Violation {
 }
 
 /// The kernel router (docs/design/kernel-layer.md §1): the one crate that names a kernel's adapter.
-pub const ROUTER_CRATE: &str = "solidcraft-kernel";
+pub const ROUTER_CRATE: &str = "gensolid-kernel";
 /// The kernels' adapters behind the router: only [`ROUTER_CRATE`] depends on one, in any
 /// dependency kind, so every caller goes through the router.
-pub const ADAPTER_PACKAGES: &[&str] = &["solidcraft-kernel-solidcore"];
+pub const ADAPTER_PACKAGES: &[&str] = &["gensolid-kernel-solidcore"];
 
 /// Kernels built against the kernel interface alone, as an adapter outside this tree would be
-/// (docs/design/kernel-layer.md §12): no dependency but `solidcraft-kernel-api`, so a type an
+/// (docs/design/kernel-layer.md §12): no dependency but `gensolid-kernel-api`, so a type an
 /// adapter needs that the interface does not export fails their build.
-pub const PROBE_CRATES: &[&str] = &["solidcraft-kernel-probe"];
+pub const PROBE_CRATES: &[&str] = &["gensolid-kernel-probe"];
 
 /// The one crate that may use Rhai (docs/design/scripting.md, section 1).
 pub const SCRIPT_CRATE: &str = "craft-script";
@@ -353,7 +353,7 @@ impl std::fmt::Display for Violation {
                 write!(f, "{krate}: standalone crate must not depend on workspace crate {dep}")
             }
             Violation::TestkitAsNormalDep { krate } => {
-                write!(f, "{krate}: solidcraft-testkit may only be a dev-dependency")
+                write!(f, "{krate}: gensolid-testkit may only be a dev-dependency")
             }
             Violation::UiBelowL5 { krate, dep, layer } => {
                 write!(f, "{krate} (L{layer}) depends on UI crate `{dep}`; UI toolkits are only allowed in L5+")
@@ -364,10 +364,10 @@ impl std::fmt::Display for Violation {
             Violation::SharedDependsOnApp { krate, dep } => {
                 write!(f, "{krate}: shared crate must depend only on other shared crates, solidcore and external crates, not workspace crate {dep}")
             }
-            Violation::PluginDependsOnSolidCraft { krate, via, dep } => {
+            Violation::PluginDependsOnGenSolid { krate, via, dep } => {
                 write!(
                     f,
-                    "{krate}: reaches SolidCraft crate `{dep}` through {via}; plugin and script crates must be app-agnostic (RFC 0002 §6b, docs/design/scripting.md)"
+                    "{krate}: reaches GenSolid crate `{dep}` through {via}; plugin and script crates must be app-agnostic (RFC 0002 §6b, docs/design/scripting.md)"
                 )
             }
             Violation::ScriptEngineOutsideScript { krate, dep } => {
@@ -379,13 +379,13 @@ impl std::fmt::Display for Violation {
             Violation::ProbeBeyondKernelApi { krate, dep } => {
                 write!(
                     f,
-                    "{krate} depends on `{dep}`; a probe kernel builds against solidcraft-kernel-api alone: what it needs must come from the kernel interface (docs/design/kernel-layer.md §12)"
+                    "{krate} depends on `{dep}`; a probe kernel builds against gensolid-kernel-api alone: what it needs must come from the kernel interface (docs/design/kernel-layer.md §12)"
                 )
             }
             Violation::AdapterOutsideRouter { krate, dep } => {
                 write!(
                     f,
-                    "{krate} depends on kernel adapter `{dep}`; only the router ({ROUTER_CRATE}, crates/kernel) names an adapter: call the kernel through solidcraft_kernel (docs/design/kernel-layer.md §1)"
+                    "{krate} depends on kernel adapter `{dep}`; only the router ({ROUTER_CRATE}, crates/kernel) names an adapter: call the kernel through gensolid_kernel (docs/design/kernel-layer.md §1)"
                 )
             }
         }
@@ -423,7 +423,7 @@ fn toolkit_free_check(root: &std::path::Path) -> Result<std::collections::BTreeS
         "|{p}",
     ]);
     for package in TOOLKIT_FREE {
-        cmd.arg("-p").arg(format!("solidcraft-{package}"));
+        cmd.arg("-p").arg(format!("gensolid-{package}"));
     }
     let output = cmd.output().map_err(|e| format!("toolkit-free dependency check: {e}"))?;
     if !output.status.success() {
@@ -504,7 +504,7 @@ fn check_with(crates: &[Crate], classify: impl Fn(&str) -> Option<Class>) -> Vec
         }
     }
     out.extend(ui_reached_below_l5(crates, &classify));
-    out.extend(plugin_reaches_solidcraft(crates));
+    out.extend(plugin_reaches_gensolid(crates));
     out.extend(script_engine_outside_script(crates));
     out.extend(probe_beyond_kernel_api(crates));
     out.extend(adapter_outside_router(crates));
@@ -513,9 +513,9 @@ fn check_with(crates: &[Crate], classify: impl Fn(&str) -> Option<Class>) -> Vec
     out
 }
 
-/// Plugin contracts and runtimes must remain independent of every SolidCraft crate, including
+/// Plugin contracts and runtimes must remain independent of every GenSolid crate, including
 /// shared crates and test dependencies. Follow workspace dependencies to catch indirect uses too.
-fn plugin_reaches_solidcraft(crates: &[Crate]) -> Vec<Violation> {
+fn plugin_reaches_gensolid(crates: &[Crate]) -> Vec<Violation> {
     let by_name: std::collections::HashMap<&str, &Crate> = crates.iter().map(|c| (c.name.as_str(), c)).collect();
     let mut out = Vec::new();
     for c in crates.iter().filter(|c| matches!(c.name.as_str(), "craft-plugin" | "craft-plugin-wasm" | "craft-script")) {
@@ -523,8 +523,8 @@ fn plugin_reaches_solidcraft(crates: &[Crate]) -> Vec<Violation> {
         while let Some(name) = todo.pop() {
             let Some(k) = by_name.get(name) else { continue };
             for d in &k.deps {
-                if d.name == "solidcraft" || d.name.starts_with("solidcraft-") {
-                    out.push(Violation::PluginDependsOnSolidCraft { krate: c.name.clone(), via: name.to_owned(), dep: d.name.clone() });
+                if d.name == "gensolid" || d.name.starts_with("gensolid-") {
+                    out.push(Violation::PluginDependsOnGenSolid { krate: c.name.clone(), via: name.to_owned(), dep: d.name.clone() });
                 }
                 if d.workspace && seen.insert(d.name.as_str()) {
                     todo.push(d.name.as_str());
@@ -536,7 +536,7 @@ fn plugin_reaches_solidcraft(crates: &[Crate]) -> Vec<Violation> {
 }
 
 /// Probe kernels ([`PROBE_CRATES`]) build on the kernel interface alone: any normal or build
-/// dependency but `solidcraft-kernel-api` is one an adapter outside the tree would not have.
+/// dependency but `gensolid-kernel-api` is one an adapter outside the tree would not have.
 fn probe_beyond_kernel_api(crates: &[Crate]) -> Vec<Violation> {
     crates
         .iter()
@@ -544,7 +544,7 @@ fn probe_beyond_kernel_api(crates: &[Crate]) -> Vec<Violation> {
         .flat_map(|c| {
             c.deps
                 .iter()
-                .filter(|d| d.kind != DepKind::Dev && d.name != "solidcraft-kernel-api" && d.name != c.name)
+                .filter(|d| d.kind != DepKind::Dev && d.name != "gensolid-kernel-api" && d.name != c.name)
                 .map(|d| Violation::ProbeBeyondKernelApi { krate: c.name.clone(), dep: d.name.clone() })
         })
         .collect()
@@ -692,7 +692,7 @@ pub fn is_solidcore_name(name: &str) -> bool {
     (name == "solidcore" || name.starts_with("solidcore-") || name.starts_with("step-")) && !NEUTRAL_CRATES.contains(&name)
 }
 
-/// The seam rule: SolidCraft crosses into solidcore only through the public crates ([`SEAM_PUBLIC`]),
+/// The seam rule: GenSolid crosses into solidcore only through the public crates ([`SEAM_PUBLIC`]),
 /// except the kernel adapter ([`ADAPTER_CRATES`]), which may use any solidcore crate. Every other
 /// solidcore crate, in any dependency kind, must be named in `allow` (lines
 /// `crate-path -> solidcore-crate  reason`; `#` comments). The list only shrinks: a listed use
@@ -759,7 +759,7 @@ pub fn seam_check(crates: &[Crate], allow: &str, public: &str) -> Vec<String> {
 /// the record's data types, each with the reason and the step that removes it.
 pub const ADAPTER_LIST: &str = "xtask/kernel-adapter.txt";
 
-/// The SolidCraft crates that are solidcore's adapter to the kernel interface
+/// The GenSolid crates that are solidcore's adapter to the kernel interface
 /// (docs/design/kernel-layer.md): only they may depend on solidcore crates beyond
 /// `solidcore-record`.
 pub const ADAPTER_CRATES: &[&str] = &["crates/kernel-solidcore", "crates/smlib"];
@@ -775,11 +775,11 @@ pub fn is_cadir_boundary(crate_path: &str, dep: &str) -> bool {
     (crate_path, dep) == CADIR_BOUNDARY
 }
 
-/// The solidcore crate every SolidCraft crate may use: the record's data types, the body format.
+/// The solidcore crate every GenSolid crate may use: the record's data types, the body format.
 const RECORD: &str = "solidcore-record";
 
-/// The adapter rule: a SolidCraft crate reaches solidcore through the kernel adapter
-/// ([`ADAPTER_CRATES`]), taking solidcore's services from `solidcraft_kernel::services`. Any other
+/// The adapter rule: a GenSolid crate reaches solidcore through the kernel adapter
+/// ([`ADAPTER_CRATES`]), taking solidcore's services from `gensolid_kernel::services`. Any other
 /// crate's dependency, of any kind, on a solidcore crate other than [`RECORD`] must be named in
 /// `allow` (lines `crate-path -> solidcore-crate  reason`; `#` comments). The list only shrinks: a
 /// listed use that is gone is an error too. Returns the messages, sorted.
@@ -814,8 +814,8 @@ pub fn adapter_check(crates: &[Crate], allow: &str) -> Vec<String> {
             if c.path == "crates/kernel/services" && (d.name == "solidcore-ops" || d.name == "solidcore-tess") && d.kind == DepKind::Normal {
                 continue;
             }
-            if d.name == "solidcraft-kernel-services" && c.path != "crates/geom" {
-                errors.push(format!("{} must use solidcraft_kernel::services", c.path));
+            if d.name == "gensolid-kernel-services" && c.path != "crates/geom" {
+                errors.push(format!("{} must use gensolid_kernel::services", c.path));
             }
             if !(is_solidcore_name(&d.name) || d.from_solidcore) || d.name == RECORD || is_cadir_boundary(&c.path, &d.name) {
                 continue;
@@ -827,7 +827,7 @@ pub fn adapter_check(crates: &[Crate], allow: &str) -> Vec<String> {
             used.push(key.clone());
             if !listed.contains(&key) {
                 errors.push(format!(
-                    "{} ({}) uses solidcore crate `{}` [{:?}]: only the kernel adapter (crates/kernel-solidcore) may; take it from solidcraft_kernel::services, or the operation from solidcraft_kernel (docs/design/kernel-layer.md)",
+                    "{} ({}) uses solidcore crate `{}` [{:?}]: only the kernel adapter (crates/kernel-solidcore) may; take it from gensolid_kernel::services, or the operation from gensolid_kernel (docs/design/kernel-layer.md)",
                     c.path, c.name, d.name, d.kind
                 ));
             }
@@ -889,7 +889,7 @@ fn manifest_dep_entries(doc: &toml::Table) -> Vec<(String, String, toml::Value)>
 
 /// The standalone rule: every manifest under `solidcore/` (`manifests`: repo-relative path, text) builds from
 /// solidcore's own tree. No dependency, `[workspace.dependencies]` entry or `[patch]` may point with `path` outside
-/// `solidcore/`, and none may be a SolidCraft crate (`solidcraft-*`, also behind `package = ...`).
+/// `solidcore/`, and none may be a GenSolid crate (`gensolid-*`, also behind `package = ...`).
 pub fn standalone_check(manifests: &[(String, String)]) -> Vec<String> {
     let mut errors = Vec::new();
     for (file, text) in manifests {
@@ -903,8 +903,8 @@ pub fn standalone_check(manifests: &[(String, String)]) -> Vec<String> {
         let dir: Vec<String> = file.rsplit_once('/').map(|(d, _)| d).and_then(normalize_rel).unwrap_or_default();
         for (what, key, spec) in manifest_dep_entries(&doc) {
             let real = spec.get("package").and_then(toml::Value::as_str).unwrap_or(&key);
-            if real.starts_with("solidcraft-") || key.starts_with("solidcraft-") {
-                errors.push(format!("{file}: {what} dependency `{key}` is a SolidCraft crate; {STANDALONE_RULE}"));
+            if real.starts_with("gensolid-") || key.starts_with("gensolid-") {
+                errors.push(format!("{file}: {what} dependency `{key}` is a GenSolid crate; {STANDALONE_RULE}"));
             }
             if let Some(path) = spec.get("path").and_then(toml::Value::as_str) {
                 let joined = normalize_rel(&format!("{}/{path}", dir.join("/")));
@@ -1012,7 +1012,7 @@ pub fn cadmpeg_check(manifests: &[(String, String)], allow: &str) -> Vec<String>
             used.push(k.clone());
             if !listed.contains(&k) {
                 errors.push(format!(
-                    "{} depends on cadmpeg crate `{}`: only crates/cadmpeg and solidcore-cadir may; call crates/cadmpeg's API in SolidCraft's own types (docs/layers.md, RFC 0021)",
+                    "{} depends on cadmpeg crate `{}`: only crates/cadmpeg and solidcore-cadir may; call crates/cadmpeg's API in GenSolid's own types (docs/layers.md, RFC 0021)",
                     k.0, k.1
                 ));
             }
@@ -1059,11 +1059,11 @@ mod tests {
     #[test]
     fn clean_downward_graph_passes() {
         let g = [
-            c("solidcraft-geom", &[("kurbo", Normal, false)]),
-            c("solidcraft-doc", &[("solidcraft-geom", Normal, true)]),
-            c("solidcraft-engine", &[("solidcraft-doc", Normal, true), ("solidcraft-testkit", Dev, true)]),
-            c("solidcraft-ui-egui", &[("solidcraft-engine", Normal, true), ("egui", Normal, false)]),
-            c("solidcraft-cli", &[("solidcraft-ui-egui", Normal, true)]),
+            c("gensolid-geom", &[("kurbo", Normal, false)]),
+            c("gensolid-doc", &[("gensolid-geom", Normal, true)]),
+            c("gensolid-engine", &[("gensolid-doc", Normal, true), ("gensolid-testkit", Dev, true)]),
+            c("gensolid-ui-egui", &[("gensolid-engine", Normal, true), ("egui", Normal, false)]),
+            c("gensolid-cli", &[("gensolid-ui-egui", Normal, true)]),
         ];
         assert!(check(&g).is_empty(), "{:?}", check(&g));
     }
@@ -1103,7 +1103,7 @@ mod tests {
                 "color" => "[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwgpu = { path = '../../external/wgpu', optional = true }",
                 _ => "",
             };
-            package(&format!("crates/{name}"), &format!("solidcraft-{name}"), deps);
+            package(&format!("crates/{name}"), &format!("gensolid-{name}"), deps);
         }
         package("crates/helper", "shared-helper", "[dependencies]\nrenamed = { package = 'adapter', path = '../../external/adapter' }");
         package(
@@ -1118,30 +1118,30 @@ mod tests {
         drop(scratch);
         let found = result.unwrap();
         assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found.iter().any(|e| e.contains("solidcraft-ui-intent") && e.contains("`bevy_ecs`")));
-        assert!(found.iter().any(|e| e.contains("solidcraft-color") && e.contains("`wgpu`")));
+        assert!(found.iter().any(|e| e.contains("gensolid-ui-intent") && e.contains("`bevy_ecs`")));
+        assert!(found.iter().any(|e| e.contains("gensolid-color") && e.contains("`wgpu`")));
     }
 
     #[test]
     fn upward_dependency_flagged() {
-        let v = check(&[c("solidcraft-doc", &[("solidcraft-engine", Normal, true)])]);
+        let v = check(&[c("gensolid-doc", &[("gensolid-engine", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 2, to: 4, .. }]));
     }
 
     #[test]
     fn sideways_dependency_flagged() {
-        let v = check(&[c("solidcraft-kernel", &[("solidcraft-sketch", Normal, true)])]);
+        let v = check(&[c("gensolid-kernel", &[("gensolid-sketch", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 1, to: 1, .. }]));
     }
 
     #[test]
     fn self_dev_dependency_ignored() {
-        assert!(check(&[c("solidcraft-doc", &[("solidcraft-doc", Dev, true)])]).is_empty());
+        assert!(check(&[c("gensolid-doc", &[("gensolid-doc", Dev, true)])]).is_empty());
     }
 
     #[test]
     fn upward_dev_dependency_flagged() {
-        let v = check(&[c("solidcraft-geom", &[("solidcraft-doc", Dev, true)])]);
+        let v = check(&[c("gensolid-geom", &[("gensolid-doc", Dev, true)])]);
         assert!(matches!(v[..], [Violation::Upward { kind: Dev, .. }]));
     }
 
@@ -1151,12 +1151,12 @@ mod tests {
     fn ui_crates_reached_through_a_shared_crate_below_l5_flagged() {
         let classes = |pkg: &str| if short_name(pkg).starts_with("view") { Some(Class::Shared) } else { classify(pkg) };
         let g = [
-            c("solidcraft-engine", &[("solidcraft-doc", Normal, true), ("solidcraft-viewtest", Dev, true)]),
-            c("solidcraft-doc", &[("solidcraft-viewbase", Normal, true)]),
-            c("solidcraft-viewbase", &[("solidcraft-viewgpu", Normal, true), ("serde", Normal, false)]),
-            c("solidcraft-viewgpu", &[("wgpu", Normal, false), ("egui", Normal, false)]),
-            c("solidcraft-viewtest", &[("egui-wgpu", Normal, false)]),
-            c("solidcraft-ui-egui", &[("solidcraft-viewgpu", Normal, true)]),
+            c("gensolid-engine", &[("gensolid-doc", Normal, true), ("gensolid-viewtest", Dev, true)]),
+            c("gensolid-doc", &[("gensolid-viewbase", Normal, true)]),
+            c("gensolid-viewbase", &[("gensolid-viewgpu", Normal, true), ("serde", Normal, false)]),
+            c("gensolid-viewgpu", &[("wgpu", Normal, false), ("egui", Normal, false)]),
+            c("gensolid-viewtest", &[("egui-wgpu", Normal, false)]),
+            c("gensolid-ui-egui", &[("gensolid-viewgpu", Normal, true)]),
         ];
         let v = check_with(&g, classes);
         let reached: Vec<(&str, &str, &str)> = v
@@ -1169,62 +1169,62 @@ mod tests {
         assert_eq!(
             reached,
             [
-                ("solidcraft-doc", "solidcraft-viewgpu", "egui"),
-                ("solidcraft-doc", "solidcraft-viewgpu", "wgpu"),
-                ("solidcraft-engine", "solidcraft-viewgpu", "egui"),
-                ("solidcraft-engine", "solidcraft-viewgpu", "wgpu"),
+                ("gensolid-doc", "gensolid-viewgpu", "egui"),
+                ("gensolid-doc", "gensolid-viewgpu", "wgpu"),
+                ("gensolid-engine", "gensolid-viewgpu", "egui"),
+                ("gensolid-engine", "gensolid-viewgpu", "wgpu"),
             ]
         );
-        assert!(v[0].to_string().contains("reaches UI crate `egui` through solidcraft-viewgpu"), "{}", v[0]);
-        let clean = [c("solidcraft-engine", &[("solidcraft-viewbase", Normal, true)]), c("solidcraft-viewbase", &[("serde", Normal, false)])];
+        assert!(v[0].to_string().contains("reaches UI crate `egui` through gensolid-viewgpu"), "{}", v[0]);
+        let clean = [c("gensolid-engine", &[("gensolid-viewbase", Normal, true)]), c("gensolid-viewbase", &[("serde", Normal, false)])];
         assert!(check_with(&clean, classes).is_empty());
     }
 
     #[test]
     fn ui_crates_below_l6_flagged() {
         for dep in ["egui", "eframe", "winit", "egui_kittest", "rfd", "bevy_ecs", "bevy"] {
-            let v = check(&[c("solidcraft-engine", &[(dep, Normal, false)])]);
+            let v = check(&[c("gensolid-engine", &[(dep, Normal, false)])]);
             assert!(matches!(v[..], [Violation::UiBelowL5 { layer: 4, .. }]), "{dep}");
         }
-        assert!(check(&[c("solidcraft-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
-        assert!(check(&[c("solidcraft-ui-egui", &[("winit", Normal, false)])]).is_empty());
+        assert!(check(&[c("gensolid-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
+        assert!(check(&[c("gensolid-ui-egui", &[("winit", Normal, false)])]).is_empty());
     }
 
     #[test]
     fn unregistered_crate_is_error() {
-        let v = check(&[c("solidcraft-mystery", &[])]);
-        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "solidcraft-mystery"));
+        let v = check(&[c("gensolid-mystery", &[])]);
+        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "gensolid-mystery"));
         assert!(v[0].to_string().contains("register"));
     }
 
     #[test]
     fn testkit_only_as_dev_dependency() {
-        let v = check(&[c("solidcraft-doc", &[("solidcraft-testkit", Normal, true)])]);
+        let v = check(&[c("gensolid-doc", &[("gensolid-testkit", Normal, true)])]);
         assert!(matches!(v[..], [Violation::TestkitAsNormalDep { .. }]));
-        assert!(check(&[c("solidcraft-doc", &[("solidcraft-testkit", Dev, true)])]).is_empty());
-        assert!(check(&[c("solidcraft-testkit", &[("solidcraft-engine", Normal, true)])]).is_empty());
+        assert!(check(&[c("gensolid-doc", &[("gensolid-testkit", Dev, true)])]).is_empty());
+        assert!(check(&[c("gensolid-testkit", &[("gensolid-engine", Normal, true)])]).is_empty());
     }
 
     #[test]
     fn apps_and_xtask_exempt() {
-        for app in ["solidcraft", "solidcraft-cli", "xtask"] {
-            assert!(check(&[c(app, &[("egui", Normal, false), ("solidcraft-ui-egui", Normal, true)])]).is_empty());
+        for app in ["gensolid", "gensolid-cli", "xtask"] {
+            assert!(check(&[c(app, &[("egui", Normal, false), ("gensolid-ui-egui", Normal, true)])]).is_empty());
         }
     }
 
     #[test]
     fn shared_crate_must_not_depend_on_layered_crates() {
-        let v = check(&[c("solidcraft-ui-registry", &[("solidcraft-engine", Normal, true)])]);
-        assert!(matches!(&v[..], [Violation::SharedDependsOnApp { krate, dep }] if krate == "solidcraft-ui-registry" && dep == "solidcraft-engine"));
+        let v = check(&[c("gensolid-ui-registry", &[("gensolid-engine", Normal, true)])]);
+        assert!(matches!(&v[..], [Violation::SharedDependsOnApp { krate, dep }] if krate == "gensolid-ui-registry" && dep == "gensolid-engine"));
         assert!(v[0].to_string().contains("shared crate must depend only on"));
-        let v = check(&[c("solidcraft-ui-registry", &[("solidcraft-geom", Build, true)])]);
+        let v = check(&[c("gensolid-ui-registry", &[("gensolid-geom", Build, true)])]);
         assert!(matches!(v[..], [Violation::SharedDependsOnApp { .. }]));
     }
 
     #[test]
     fn any_crate_may_use_a_shared_crate() {
-        for user in ["solidcraft-geom", "solidcraft-engine", "solidcraft-ui-egui", "solidcraft-testkit"] {
-            assert!(check(&[c(user, &[("solidcraft-ui-registry", Normal, true)])]).is_empty(), "{user}");
+        for user in ["gensolid-geom", "gensolid-engine", "gensolid-ui-egui", "gensolid-testkit"] {
+            assert!(check(&[c(user, &[("gensolid-ui-registry", Normal, true)])]).is_empty(), "{user}");
         }
     }
 
@@ -1232,7 +1232,7 @@ mod tests {
     fn shared_crate_may_use_shared_and_external_crates() {
         let classes = |pkg: &str| if short_name(pkg) == "ui-text" { Some(Class::Shared) } else { classify(pkg) };
         for kind in [Normal, Dev, Build] {
-            let g = [c("solidcraft-ui-registry", &[("solidcraft-ui-text", kind, true), ("serde", Normal, false), ("solidcore", Normal, false)])];
+            let g = [c("gensolid-ui-registry", &[("gensolid-ui-text", kind, true), ("serde", Normal, false), ("solidcore", Normal, false)])];
             assert!(check_with(&g, classes).is_empty(), "{kind:?}: {:?}", check_with(&g, classes));
         }
     }
@@ -1240,13 +1240,13 @@ mod tests {
     #[test]
     fn shared_crate_may_use_ui_crates() {
         for dep in ["egui", "eframe", "winit", "wgpu"] {
-            assert!(check(&[c("solidcraft-ui-registry", &[(dep, Normal, false)])]).is_empty(), "{dep}");
+            assert!(check(&[c("gensolid-ui-registry", &[(dep, Normal, false)])]).is_empty(), "{dep}");
         }
     }
 
     #[test]
     fn shared_crate_must_not_use_testkit_even_in_tests() {
-        let v = check(&[c("solidcraft-ui-registry", &[("solidcraft-testkit", Dev, true)])]);
+        let v = check(&[c("gensolid-ui-registry", &[("gensolid-testkit", Dev, true)])]);
         assert!(matches!(v[..], [Violation::SharedDependsOnApp { .. }]));
     }
 
@@ -1260,16 +1260,16 @@ mod tests {
     }
 
     #[test]
-    fn plugin_crates_must_not_use_any_solidcraft_crate() {
+    fn plugin_crates_must_not_use_any_gensolid_crate() {
         for plugin in ["craft-plugin", "craft-plugin-wasm"] {
             for kind in [Normal, Dev, Build] {
-                // Even shared SolidCraft crates and dependencies outside the workspace are forbidden.
-                for dep in ["solidcraft-ui-text", "solidcraft-engine", "solidcraft-testkit", "solidcraft"] {
+                // Even shared GenSolid crates and dependencies outside the workspace are forbidden.
+                for dep in ["gensolid-ui-text", "gensolid-engine", "gensolid-testkit", "gensolid"] {
                     for workspace in [true, false] {
                         let v = check(&[c(plugin, &[(dep, kind, workspace)])]);
                         assert!(
                             v.iter().any(
-                                |v| matches!(v, Violation::PluginDependsOnSolidCraft { krate, dep: found, .. } if krate == plugin && found == dep)
+                                |v| matches!(v, Violation::PluginDependsOnGenSolid { krate, dep: found, .. } if krate == plugin && found == dep)
                             ),
                             "{plugin}: {dep} [{kind:?}], workspace={workspace}"
                         );
@@ -1283,7 +1283,7 @@ mod tests {
     fn only_the_script_crate_embeds_a_script_engine() {
         assert_eq!(classify("craft-script"), Some(Class::Shared));
         assert!(check(&[c("craft-script", &[("rhai", Normal, false)])]).is_empty());
-        for krate in ["solidcraft-engine", "craft-plugin", "solidcraft-ui-egui"] {
+        for krate in ["gensolid-engine", "craft-plugin", "gensolid-ui-egui"] {
             for kind in [Normal, Dev, Build] {
                 for workspace in [false, true] {
                     let v = check(&[c(krate, &[("rhai", kind, workspace)])]);
@@ -1295,18 +1295,18 @@ mod tests {
             }
         }
         // The script crate is app-agnostic too.
-        let v = check(&[c("craft-script", &[("solidcraft-engine", Normal, true)])]);
-        assert!(v.iter().any(|v| matches!(v, Violation::PluginDependsOnSolidCraft { krate, .. } if krate == "craft-script")));
+        let v = check(&[c("craft-script", &[("gensolid-engine", Normal, true)])]);
+        assert!(v.iter().any(|v| matches!(v, Violation::PluginDependsOnGenSolid { krate, .. } if krate == "craft-script")));
     }
 
     #[test]
     fn a_probe_kernel_depends_on_the_kernel_interface_alone() {
-        let probe = "solidcraft-kernel-probe";
+        let probe = "gensolid-kernel-probe";
         assert_eq!(classify(probe), Some(Class::Testkit));
-        assert!(check(&[c(probe, &[("solidcraft-kernel-api", Normal, true), ("serde_json", Dev, false)])]).is_empty());
-        for (dep, workspace) in [("solidcore-record", false), ("solidcraft-geom", true), ("serde", false)] {
+        assert!(check(&[c(probe, &[("gensolid-kernel-api", Normal, true), ("serde_json", Dev, false)])]).is_empty());
+        for (dep, workspace) in [("solidcore-record", false), ("gensolid-geom", true), ("serde", false)] {
             for kind in [Normal, Build] {
-                let v = check(&[c(probe, &[("solidcraft-kernel-api", Normal, true), (dep, kind, workspace)])]);
+                let v = check(&[c(probe, &[("gensolid-kernel-api", Normal, true), (dep, kind, workspace)])]);
                 assert!(v.iter().any(|v| matches!(v, Violation::ProbeBeyondKernelApi { dep: d, .. } if d == dep)), "{dep} [{kind:?}]");
             }
         }
@@ -1314,28 +1314,28 @@ mod tests {
 
     #[test]
     fn only_the_router_names_a_kernel_adapter() {
-        let adapter = "solidcraft-kernel-solidcore";
-        assert!(check(&[c(ROUTER_CRATE, &[(adapter, Normal, true), ("solidcraft-kernel-api", Normal, true)])]).is_empty());
+        let adapter = "gensolid-kernel-solidcore";
+        assert!(check(&[c(ROUTER_CRATE, &[(adapter, Normal, true), ("gensolid-kernel-api", Normal, true)])]).is_empty());
         // the router reaches solidcore's wrapper only through the adapter
-        assert!(!check(&[c(ROUTER_CRATE, &[("solidcraft-smlib", Normal, true)])]).is_empty());
-        assert!(check(&[c(adapter, &[("solidcraft-smlib", Normal, true)])]).is_empty());
+        assert!(!check(&[c(ROUTER_CRATE, &[("gensolid-smlib", Normal, true)])]).is_empty());
+        assert!(check(&[c(adapter, &[("gensolid-smlib", Normal, true)])]).is_empty());
         for kind in [Normal, Dev, Build] {
-            let v = check(&[c("solidcraft-doc", &[(adapter, kind, true)])]);
-            assert!(v.iter().any(|v| matches!(v, Violation::AdapterOutsideRouter { krate, .. } if krate == "solidcraft-doc")), "{kind:?}: {v:?}");
+            let v = check(&[c("gensolid-doc", &[(adapter, kind, true)])]);
+            assert!(v.iter().any(|v| matches!(v, Violation::AdapterOutsideRouter { krate, .. } if krate == "gensolid-doc")), "{kind:?}: {v:?}");
         }
     }
 
     #[test]
-    fn plugin_crates_must_not_reach_solidcraft_indirectly() {
+    fn plugin_crates_must_not_reach_gensolid_indirectly() {
         let classes = |pkg: &str| if pkg == "generic-helper" { Some(Class::Shared) } else { classify(pkg) };
         let g = [
             c("craft-plugin-wasm", &[("craft-plugin", Normal, true)]),
             c("craft-plugin", &[("generic-helper", Dev, true)]),
-            c("generic-helper", &[("solidcraft-ui-text", Build, true), ("craft-plugin", Normal, true)]),
+            c("generic-helper", &[("gensolid-ui-text", Build, true), ("craft-plugin", Normal, true)]),
         ];
         let v = check_with(&g, classes);
         for plugin in ["craft-plugin", "craft-plugin-wasm"] {
-            assert!(v.iter().any(|v| matches!(v, Violation::PluginDependsOnSolidCraft { krate, via, dep } if krate == plugin && via == "generic-helper" && dep == "solidcraft-ui-text")));
+            assert!(v.iter().any(|v| matches!(v, Violation::PluginDependsOnGenSolid { krate, via, dep } if krate == plugin && via == "generic-helper" && dep == "gensolid-ui-text")));
         }
     }
 
@@ -1343,7 +1343,7 @@ mod tests {
 
     fn seam_crate(dep: &str, kind: DepKind, from_solidcore: bool) -> Crate {
         Crate {
-            name: "solidcraft-doc".into(),
+            name: "gensolid-doc".into(),
             path: "crates/doc".into(),
             deps: vec![Dep { name: dep.into(), kind, workspace: false, from_solidcore }],
         }
@@ -1366,7 +1366,7 @@ mod tests {
 
     fn app_crate(path: &str, dep: &str, kind: DepKind) -> Crate {
         Crate {
-            name: format!("solidcraft-{}", path.rsplit('/').next().unwrap_or(path)),
+            name: format!("gensolid-{}", path.rsplit('/').next().unwrap_or(path)),
             path: path.into(),
             deps: vec![Dep { name: dep.into(), kind, workspace: false, from_solidcore: true }],
         }
@@ -1379,7 +1379,7 @@ mod tests {
                 let e = adapter_check(&[app_crate("crates/doc", dep, kind)], "");
                 assert_eq!(e.len(), 1, "{dep} {kind:?}");
                 assert!(
-                    e[0].contains("crates/doc") && e[0].contains(&format!("`{dep}`")) && e[0].contains("solidcraft_kernel::services"),
+                    e[0].contains("crates/doc") && e[0].contains(&format!("`{dep}`")) && e[0].contains("gensolid_kernel::services"),
                     "{}",
                     e[0]
                 );
@@ -1514,7 +1514,7 @@ mod tests {
     #[test]
     fn seam_matches_by_package_name_not_source() {
         let meta: Value = serde_json::from_str(
-            r#"{"packages":[{"name":"solidcraft-doc","manifest_path":"/w/crates/doc/Cargo.toml","dependencies":[
+            r#"{"packages":[{"name":"gensolid-doc","manifest_path":"/w/crates/doc/Cargo.toml","dependencies":[
                 {"name":"solidcore","kind":null,"path":"/w/solidcore/crates/solidcore"},
                 {"name":"solidcore-ops","kind":null,"source":"git+https://github.com/tangency-labs/solidcore?rev=abc"}]}]}"#,
         )
@@ -1531,7 +1531,7 @@ mod tests {
     #[test]
     fn a_neutral_crate_in_the_solidcore_subtree_is_not_solidcore() {
         let meta: Value = serde_json::from_str(
-            r#"{"packages":[{"name":"solidcraft-viewport","manifest_path":"/w/crates/viewport/Cargo.toml","dependencies":[
+            r#"{"packages":[{"name":"gensolid-viewport","manifest_path":"/w/crates/viewport/Cargo.toml","dependencies":[
                 {"name":"cad-values","kind":null,"path":"/w/solidcore/crates/cad-values"},
                 {"name":"other","kind":null,"path":"/w/solidcore/crates/other"}]}]}"#,
         )
@@ -1546,17 +1546,17 @@ mod tests {
     fn metadata_parsing() {
         let meta: Value = serde_json::from_str(
             r#"{"packages":[
-                {"name":"solidcraft-doc","dependencies":[
-                    {"name":"solidcraft-geom","kind":null,"path":"/x/crates/geom"},
+                {"name":"gensolid-doc","dependencies":[
+                    {"name":"gensolid-geom","kind":null,"path":"/x/crates/geom"},
                     {"name":"serde","kind":null},
                     {"name":"proptest","kind":"dev"}]},
-                {"name":"solidcraft-geom","dependencies":[]}
+                {"name":"gensolid-geom","dependencies":[]}
             ]}"#,
         )
         .unwrap();
         let g = from_metadata(&meta, None).unwrap();
         assert_eq!(g.len(), 2);
-        let doc = g.iter().find(|c| c.name == "solidcraft-doc").unwrap();
+        let doc = g.iter().find(|c| c.name == "gensolid-doc").unwrap();
         assert!(doc.deps[0].workspace && !doc.deps[1].workspace);
         assert_eq!(doc.deps[2].kind, Dev);
         assert!(check(&g).is_empty());
@@ -1585,11 +1585,11 @@ mod tests {
     }
 
     #[test]
-    fn standalone_solidcraft_crate_fails() {
-        let e = sc("solidcore/crates/ops/Cargo.toml", "[dependencies]\nsolidcraft-geom = \"0.1\"\n");
+    fn standalone_gensolid_crate_fails() {
+        let e = sc("solidcore/crates/ops/Cargo.toml", "[dependencies]\ngensolid-geom = \"0.1\"\n");
         assert_eq!(e.len(), 1, "{e:?}");
-        assert!(e[0].contains("solidcraft-geom"));
-        let renamed = "[dependencies]\ng = { package = \"solidcraft-geom\", version = \"0.1\" }\n";
+        assert!(e[0].contains("gensolid-geom"));
+        let renamed = "[dependencies]\ng = { package = \"gensolid-geom\", version = \"0.1\" }\n";
         assert_eq!(sc("solidcore/crates/ops/Cargo.toml", renamed).len(), 1);
     }
 
@@ -1597,7 +1597,7 @@ mod tests {
     fn standalone_dev_build_target_and_patch_leaks_fail() {
         let dev = "[dev-dependencies]\ngeom = { path = \"../../../crates/geom\" }\n";
         assert_eq!(sc("solidcore/crates/ops/Cargo.toml", dev).len(), 1);
-        let build = "[build-dependencies]\nsolidcraft-testkit = { path = \"../../../crates/testkit\" }\n";
+        let build = "[build-dependencies]\ngensolid-testkit = { path = \"../../../crates/testkit\" }\n";
         assert!(!sc("solidcore/crates/ops/Cargo.toml", build).is_empty());
         let target = "[target.'cfg(unix)'.dependencies]\ngeom = { path = \"../../../crates/geom\" }\n";
         assert_eq!(sc("solidcore/crates/ops/Cargo.toml", target).len(), 1);

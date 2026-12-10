@@ -4,19 +4,19 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Filter, LayerId};
-use texturecraft_engine::{StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::{Filter, LayerId};
+use gentexture_engine::{StackTarget, execute};
+use gentexture_ui_egui::GenTextureApp;
 
 use crate::filter_support::{WINDOW_HEIGHT, WINDOW_WIDTH, app_with, click_at, filter_of};
 
 /// The app with an Invert filter on a fill layer's content, selected so Properties shows its slot
-fn app_with_invert() -> (Harness<'static, TextureCraftApp>, LayerId) {
+fn app_with_invert() -> (Harness<'static, GenTextureApp>, LayerId) {
     app_with("invert", "content", WINDOW_HEIGHT)
 }
 
 /// Clicks the Invert slot, which opens its picker
-fn open_picker(harness: &mut Harness<'_, TextureCraftApp>) {
+fn open_picker(harness: &mut Harness<'_, GenTextureApp>) {
     let at = harness.get_by_role_and_label(Role::ComboBox, "Invert").rect().center();
     click_at(harness, at);
     assert!(egui::Popup::is_any_open(&harness.ctx), "clicking the slot opens the picker");
@@ -70,7 +70,7 @@ fn escape_closes_the_picker_without_changes() {
 }
 
 /// Opens the wand's Add effect menu and clicks Filter
-fn add_filter_from_the_wand(harness: &mut Harness<'_, TextureCraftApp>) {
+fn add_filter_from_the_wand(harness: &mut Harness<'_, GenTextureApp>) {
     let at = harness.get_by_role_and_label(Role::Button, "Add effect").rect().center();
     click_at(harness, at);
 
@@ -140,7 +140,7 @@ fn add_filter_on_a_mask_adds_it_to_the_mask() {
 #[test]
 fn add_filter_reopens_closed_properties_to_show_its_picker() {
     let (mut harness, _) = app_with_invert();
-    harness.state_mut().ui.dock.close(texturecraft_ui_egui::docking::Panel::Properties);
+    harness.state_mut().ui.dock.close(gentexture_ui_egui::docking::Panel::Properties);
     harness.run_steps(3);
 
     assert!(harness.query_by_role_and_label(Role::ComboBox, "Invert").is_none());
@@ -182,16 +182,16 @@ const SNAPSHOT_HEIGHT: f32 = 960.0;
 fn filter_picker_snapshots_and_frame_timings() {
     let output = std::path::PathBuf::from(std::env::var_os("TC_UI_SNAPSHOTS").expect("set TC_UI_SNAPSHOTS"));
     std::fs::create_dir_all(&output).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = gentexture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(WINDOW_WIDTH, SNAPSHOT_HEIGHT))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
         .build_eframe(|cc| {
             eprintln!("selected graphics adapter: {:?}", cc.wgpu_render_state.as_ref().unwrap().adapter.get_info());
-            TextureCraftApp::new(cc, session)
+            GenTextureApp::new(cc, session)
         });
     harness.run_steps(20);
     let start = std::time::Instant::now();
@@ -199,7 +199,7 @@ fn filter_picker_snapshots_and_frame_timings() {
     eprintln!("picker open and first 3 UI frames: {:.3} ms", start.elapsed().as_secs_f64() * 1000.0);
     harness.run_steps(20);
     for (brightness, name) in
-        [(texturecraft_ui_egui::theme::Brightness::MediumDark, "filter-picker"), (texturecraft_ui_egui::theme::Brightness::Light, "filter-picker-light")]
+        [(gentexture_ui_egui::theme::Brightness::MediumDark, "filter-picker"), (gentexture_ui_egui::theme::Brightness::Light, "filter-picker-light")]
     {
         harness.state_mut().ui.prefs.brightness = brightness;
         harness.run_steps(3);

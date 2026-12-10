@@ -2,12 +2,12 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
-use soundcraft_model::TrackId;
-use soundcraft_ui_egui::{Services, SoundApp, menus};
+use gensound_model::TrackId;
+use gensound_ui_egui::{Services, SoundApp, menus};
 
 /// Loops the Snare clip three times and selects it.
 fn looped_app() -> (SoundApp, TrackId, usize) {
-    let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
+    let mut app = SoundApp::new(gensound_engine::demo::demo_engine(), None, Services::default());
     let track = app.engine.session().track_by_name("Snare").unwrap().id;
     let clip = app.engine.session().track(track).unwrap().clips()[0].id;
     app.run("clip.loop", json!({"clip": clip.0, "count": 3})).unwrap();
@@ -28,7 +28,7 @@ fn unloop_app() -> (SoundApp, TrackId, usize) {
 fn unloop_dialog() -> (Harness<'static, SoundApp>, TrackId, usize) {
     let (app, track, looped) = unloop_app();
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -98,7 +98,7 @@ fn a_flatten_click_with_enter_in_the_same_frame_flattens() {
     // The harness sends a pointer release and a key press in separate frames, so the frames are run by hand.
     let (mut app, track, looped) = unloop_app();
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     let button = |pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     for _ in 0..3 {
         run_frame(&ctx, &mut app, vec![]);
@@ -134,7 +134,7 @@ fn an_unloop_dialog_that_replaces_an_open_dialog_ignores_the_enter_of_its_first_
     let (mut app, track, looped) = looped_app();
     let before = loop_ids(&app, track);
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     menus::invoke_menu(&mut app, "setup.session", "Setup > Session");
     run_frame(&ctx, &mut app, vec![]);
     run_frame(&ctx, &mut app, vec![]);
@@ -153,7 +153,7 @@ fn a_held_enter_does_not_press_remove_until_it_is_pressed_again() {
     let (mut app, track, looped) = looped_app();
     let before = loop_ids(&app, track);
     let ctx = egui::Context::default();
-    soundcraft_ui_egui::framework::install_headless(&ctx);
+    gensound_ui_egui::framework::install_headless(&ctx);
     run_frame(&ctx, &mut app, vec![]);
     menus::invoke_menu(&mut app, "clip.unloop", "Clip > Unloop...");
     run_frame(&ctx, &mut app, vec![enter_key(false)]);
@@ -170,9 +170,9 @@ fn a_held_enter_does_not_press_remove_until_it_is_pressed_again() {
 #[test]
 fn unloop_dialog_is_shown_in_brazilian_portuguese() {
     let (mut app, track, looped) = unloop_app();
-    app.ui.language = soundcraft_ui_egui::localization::Language::PortugueseBrazil;
+    app.ui.language = gensound_ui_egui::localization::Language::PortugueseBrazil;
     let mut h =
-        Harness::builder().with_context_setup(soundcraft_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
+        Harness::builder().with_context_setup(gensound_ui_egui::framework::install_headless).with_size(vec2(1600.0, 1000.0)).build_ui_state(
             |ui, app: &mut SoundApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);

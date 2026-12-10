@@ -1,8 +1,8 @@
 //! `effect.generator.pickPoint`: a 3D Distance or 3D Linear Gradient point set from where the mesh is under a viewport point
 
 use serde_json::{Value, json};
-use texturecraft_core::{EffectKind, GeneratorKind, LayerId};
-use texturecraft_geom::glam::{Vec2, Vec3};
+use gentexture_core::{EffectKind, GeneratorKind, LayerId};
+use gentexture_geom::glam::{Vec2, Vec3};
 
 use crate::commands::{CommandSpec, bad, f32p, has_layer, strp, u64p};
 use crate::tool_cmds::viewport_of;

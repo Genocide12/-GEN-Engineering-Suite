@@ -3,7 +3,7 @@ use super::{
     NeighbourhoodFilter, Operation, Zeroable,
 };
 use super::{BTreeMap, generator_p2, gpu_curvature, p3b};
-use texturecraft_core::{TileGrid, UDIM_RANGE};
+use gentexture_core::{TileGrid, UDIM_RANGE};
 
 /// A UV tile without its image in a tile-image table (`TILE_IMAGE_ABSENT` in composite.wgsl)
 pub(crate) const TILE_IMAGE_ABSENT: u32 = 0xffff_fffe;

@@ -1,6 +1,6 @@
 //! What a compare mask holds, as its properties show it
 
-use texturecraft_engine::core::{Channel, CompareOp, CompareSource};
+use gentexture_engine::core::{Channel, CompareOp, CompareSource};
 
 /// What a compare mask holds: its operator, constant, tolerance, sources, channel and hardness
 #[derive(Clone, Copy)]

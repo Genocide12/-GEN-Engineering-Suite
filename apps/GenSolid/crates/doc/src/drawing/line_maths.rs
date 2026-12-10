@@ -6,7 +6,7 @@
 
 use super::measure::{self, LinearDirection};
 use cad_values::Vec2;
-use solidcraft_geom::prelude::*;
+use gensolid_geom::prelude::*;
 
 use super::dimension::MAX_SET_TARGETS;
 use crate::{DocError, Result};

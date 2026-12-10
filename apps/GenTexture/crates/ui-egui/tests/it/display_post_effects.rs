@@ -4,8 +4,8 @@ use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::project::DisplaySettings;
-use texturecraft_ui_egui::TextureCraftApp;
+use gentexture_engine::core::project::DisplaySettings;
+use gentexture_ui_egui::GenTextureApp;
 
 const SECTION: &str = "Post effects";
 const SWITCH: &str = "Post effects (viewport and Rendering mode)";
@@ -17,17 +17,17 @@ fn amounts(d: &DisplaySettings) -> [f32; 4] {
     [d.bloom, d.vignette, d.sharpen, d.grain]
 }
 
-fn display(harness: &Harness<'_, TextureCraftApp>) -> DisplaySettings {
+fn display(harness: &Harness<'_, GenTextureApp>) -> DisplaySettings {
     harness.state().session.doc.project.display.clone()
 }
 
 /// The app with Display Settings open from the rail and the Post effects section unfolded
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, GenTextureApp> {
+    let session = gentexture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(gentexture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| GenTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness
@@ -49,11 +49,11 @@ fn app() -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn reset_icon<'t>(harness: &'t Harness<'_, TextureCraftApp>) -> egui_kittest::Node<'t> {
+fn reset_icon<'t>(harness: &'t Harness<'_, GenTextureApp>) -> egui_kittest::Node<'t> {
     harness.get_by_role_and_label(Role::Button, "Post effects: Reset to defaults")
 }
 
-fn set_switch(harness: &mut Harness<'_, TextureCraftApp>, on: bool) {
+fn set_switch(harness: &mut Harness<'_, GenTextureApp>, on: bool) {
     if display(harness).post_effects != on {
         harness.get_by_label(SWITCH).scroll_to_me();
         harness.run_steps(SETTLE_FRAMES);
@@ -64,7 +64,7 @@ fn set_switch(harness: &mut Harness<'_, TextureCraftApp>, on: bool) {
 }
 
 /// Drags the slider labelled `label` from its left end to `x` pixels in
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, label: &str, x: f32) {
+fn drag(harness: &mut Harness<'_, GenTextureApp>, label: &str, x: f32) {
     harness.get_by_label(label).scroll_to_me();
     harness.run_steps(SETTLE_FRAMES);
     let l = harness.get_by_label(label).rect();
@@ -124,20 +124,20 @@ fn the_values_agree_with_the_view_command_and_survive_save_and_open() {
 
     // The command reports the same document values the panel changed
     let session = &mut harness.state_mut().session;
-    let reported = texturecraft_engine::execute(session, "display.set", &json!({})).unwrap();
+    let reported = gentexture_engine::execute(session, "display.set", &json!({})).unwrap();
     assert_eq!(reported["post_effects"], json!(true));
     for (key, want) in [("bloom", shown.bloom), ("vignette", shown.vignette), ("sharpen", shown.sharpen), ("grain", shown.grain)] {
         assert_eq!(reported[key].as_f64().unwrap() as f32, want, "{key}");
     }
 
-    let dir = std::env::temp_dir().join(format!("texturecraft-display-post-effects-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gentexture-display-post-effects-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("p.tcraft").display().to_string();
-    texturecraft_engine::execute(session, "file.saveAs", &json!({"path": path})).unwrap();
+    gentexture_engine::execute(session, "file.saveAs", &json!({"path": path})).unwrap();
 
     // Wipe the values, then open the saved file
-    texturecraft_engine::execute(session, "display.set", &json!({"postEffects": false, "bloom": 0, "vignette": 0, "sharpen": 0, "grain": 0})).unwrap();
-    texturecraft_engine::execute(session, "file.open", &json!({"path": path})).unwrap();
+    gentexture_engine::execute(session, "display.set", &json!({"postEffects": false, "bloom": 0, "vignette": 0, "sharpen": 0, "grain": 0})).unwrap();
+    gentexture_engine::execute(session, "file.open", &json!({"path": path})).unwrap();
     std::fs::remove_dir_all(&dir).ok();
     harness.run_steps(SETTLE_FRAMES);
     let loaded = display(&harness);

@@ -11,9 +11,9 @@ use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _
 use craft::ui::display::{Shade, Text};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_tools::addons::smart_pen;
+use genvector_tools::addons::smart_pen;
 
-use crate::VectorcraftApp;
+use crate::GenVectorApp;
 use crate::menus::cp;
 use crate::panels::empty_state;
 
@@ -37,7 +37,7 @@ fn edits() -> [(&'static str, &'static str, Value); 5] {
     ]
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut GenVectorApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else {
         empty_state(ui, "spline-pointer", tl!("No document"), tl!("Open a document to draw with the Smart Pen."));
         return;

@@ -3,7 +3,7 @@
 
 use solidcore_ops::probe::{Classifier, Probe, SurfaceEvaluator, zone_tolerance_for_size};
 use solidcore_record::brep::Surface;
-use solidcraft_kernel_api::{BodyProbe, PointMaterial, ProbeHit, Probes, SplineNet};
+use gensolid_kernel_api::{BodyProbe, PointMaterial, ProbeHit, Probes, SplineNet};
 
 use super::Solidcore;
 use crate::body::Body;
@@ -78,7 +78,7 @@ impl Probes for Solidcore {
 mod tests {
     use solidcore_record::Vec3;
     use solidcore_record::brep::{Curve, Surface};
-    use solidcraft_kernel_api::{Curves, Probes};
+    use gensolid_kernel_api::{Curves, Probes};
 
     use crate::backend::Solidcore;
 

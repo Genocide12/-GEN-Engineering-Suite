@@ -7,9 +7,9 @@
 //! The click lands in pixel (499, 299), left of its centre: where the reference's click at
 //! (500, 300) puts odd tips (centred on that pixel) and even ones (on its top-left corner).
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_geom::{Point, Rect};
-use photocraft_raster::Surface;
+use genphoto_color::{ColorMode, PixelFormat, SampleType};
+use genphoto_geom::{Point, Rect};
+use genphoto_raster::Surface;
 
 use crate::brush::BrushSettings;
 use crate::render::{BrushContext, render_stroke};

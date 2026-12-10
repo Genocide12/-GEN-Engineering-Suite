@@ -2850,7 +2850,7 @@ mod tests {
     /// domain is the same too, as `domain_with_continuity_off_the_domain_is_the_span_next_to_the_point`
     /// checks, but `ApproximateCurve` accepts a span of the 1e-3-long interval at
     /// `2.7e-3` from the curve, as it does on main: a separate dependence on the
-    /// parameter's scale, tangency-labs/solidcraft#21657.)
+    /// parameter's scale, tangency-labs/gensolid#21657.)
     #[test]
     fn lift_curve_off_the_domain_is_the_same_whatever_the_speed() {
         let k = Kernel::default();

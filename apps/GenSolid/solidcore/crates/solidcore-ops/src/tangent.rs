@@ -6,7 +6,7 @@
 //!
 //! The caller's `angle` (radians) is the one tolerance: edges meeting at less than it continue
 //! one another, and faces meeting at less than it all along an edge make it smooth. Nothing
-//! here picks one (SolidCraft passes its shaded view's half a degree).
+//! here picks one (GenSolid passes its shaded view's half a degree).
 //!
 //! - [`crate::blend::tangent_chain`] (its walk is here): the picked edges, then every edge
 //!   that continues one of them
@@ -60,7 +60,7 @@ pub struct ChainAngles {
     /// Edges meeting at less than this (radians) at a shared vertex continue one another.
     pub join: f64,
     /// Faces meeting at less than this (radians) all along an edge make it smooth, with
-    /// nothing to round; it also decides each edge's convexity at the vertex. SolidCraft
+    /// nothing to round; it also decides each edge's convexity at the vertex. GenSolid
     /// passes its shaded view's half a degree, so an edge the view draws can be rounded.
     pub smooth: f64,
     /// Whether the chain stops at a vertex where the crease of two curved faces closes
@@ -603,7 +603,7 @@ mod tests {
         .unwrap();
         let (record, order) = sheet.to_record().unwrap();
         assert_eq!(record.faces.len(), 4);
-        // SolidCraft's smooth-edge angle: half a degree
+        // GenSolid's smooth-edge angle: half a degree
         let angle = 0.008_726_646_259_971_648;
         DECIDED.with(|n| n.set(0));
         let chain = tangent_face_chain_ordered(&sheet, &order, &[0], angle).unwrap();

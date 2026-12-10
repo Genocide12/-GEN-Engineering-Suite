@@ -1,9 +1,9 @@
 //! The projector a 3D projection's preview square draws round its object, as the 3D view's gizmo shows it round the model: a planar's frame with the dot its image travels to, a sphere's rim, equator and meridian, a tri-planar box or a cylinder
 
-use texturecraft_engine::compose::axis_frame::axis_frame;
-use texturecraft_engine::compose::pattern::{cylinder_axis_index, decal_axes};
-use texturecraft_engine::core::Projection;
-use texturecraft_engine::geom::glam::{Vec2, Vec3};
+use gentexture_engine::compose::axis_frame::axis_frame;
+use gentexture_engine::compose::pattern::{cylinder_axis_index, decal_axes};
+use gentexture_engine::core::Projection;
+use gentexture_engine::geom::glam::{Vec2, Vec3};
 
 use crate::round_gizmo::{BOX_REACH, CIRCLE_POINTS, CYLINDER_HEIGHT, CYLINDER_REACH, SPHERE_REACH, box_corner, box_edges};
 
@@ -109,7 +109,7 @@ fn circle(at: impl Fn(Vec2) -> Vec3) -> Vec<Vec3> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::{Projector, UvTransform};
+    use gentexture_engine::core::{Projector, UvTransform};
 
     const BALL: Vec3 = Vec3::splat(0.85);
 

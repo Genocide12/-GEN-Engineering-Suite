@@ -1,4 +1,4 @@
-//! Not upstream (tangency-labs/solidcraft#12993): the equal chamfer of a bore's rim (or a
+//! Not upstream (tangency-labs/gensolid#12993): the equal chamfer of a bore's rim (or a
 //! boss's) that a thread's groove crosses, which the blend executives refuse where the flat
 //! face narrows to a point beside the groove, built as the cut by the chamfer's cone. The
 //! kernel decides where that applies and lays out the cone's section

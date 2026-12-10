@@ -3,9 +3,9 @@
 
 use craft_geom::{Affine, Point};
 use craft_svg::tree::draw::resvg;
-use vectorcraft_doc::live::mesh_warp_image;
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_svg::{ExportOptions, export_full};
+use genvector_doc::live::mesh_warp_image;
+use genvector_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use genvector_svg::{ExportOptions, export_full};
 
 /// A 100 × 100 pt page holding a 4 × 4 px red image at half alpha over (10, 10)–(90, 90), pushed
 /// through `f` as 4 × 4 cells (with `masked`, as Preserve Shape Using Transparency cuts it).
@@ -131,13 +131,13 @@ fn opaque_pixels_stay_opaque_where_warp_pieces_overlap() {
 fn hidden_warp_pieces_share_no_image() {
     let path = "/away/photo.png";
     let svg = |d: &Document, hidden_layers: bool| {
-        let opts = ExportOptions { images: vectorcraft_svg::ImageMode::Link, hidden_layers, ..ExportOptions::default() };
+        let opts = ExportOptions { images: genvector_svg::ImageMode::Link, hidden_layers, ..ExportOptions::default() };
         export_full(d, &opts, None).svg
     };
     // Every image in `n` linked to `path`.
     fn link(n: &mut Node, path: &str) {
         if let NodeKind::Image(im) = &mut n.kind {
-            im.link = Some(vectorcraft_doc::LinkInfo::new(path));
+            im.link = Some(genvector_doc::LinkInfo::new(path));
         }
         for c in n.children_mut().into_iter().flatten() {
             link(std::sync::Arc::make_mut(c), path);
@@ -231,7 +231,7 @@ fn a_distorted_image_in_a_scaled_instance_is_cut_as_finely_as_one_placed_directl
     let in_instance = |scale: f64| {
         let mut d = Document::new(400.0, 400.0);
         let n = distorted_image(&mut d, q, 64);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Pic".into(), art: std::sync::Arc::new(n) });
+        d.symbols.push(genvector_doc::Symbol { dynamic: false, name: "Pic".into(), art: std::sync::Arc::new(n) });
         let inst = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Pic".into(), xf: Affine::scale(scale) });
         d.insert(d.default_layer(), 0, inst).unwrap();
         d
@@ -249,7 +249,7 @@ fn only_pieces_that_show_through_take_knockout_masks() {
     let knockouts = |d: &Document| export_full(d, &ExportOptions::default(), None).svg.matches("id=\"knockout").count();
     assert_eq!(knockouts(&warped_pixels(&same, false, [128, 128, 128, 255], |_| {})), 0);
     let colorized = warped_pixels(&same, false, [128, 128, 128, 255], |n| {
-        n.extras_mut().colorize = Some(Box::new(vectorcraft_doc::color::Paint::solid(vectorcraft_doc::color::Color::rgb(1.0, 0.0, 0.0))));
+        n.extras_mut().colorize = Some(Box::new(genvector_doc::color::Paint::solid(genvector_doc::color::Color::rgb(1.0, 0.0, 0.0))));
     });
     assert!(knockouts(&colorized) > 0);
 }

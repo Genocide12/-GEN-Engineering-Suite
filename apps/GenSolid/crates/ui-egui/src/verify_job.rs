@@ -8,7 +8,7 @@
 
 use std::sync::mpsc;
 
-use solidcraft_engine::io::ProvenanceReport;
+use gensolid_engine::io::ProvenanceReport;
 
 use crate::SolveApp;
 use crate::operations::Outcome;
@@ -19,7 +19,7 @@ pub struct Verifying {
     path: String,
     /// The file's size and modified time when the check started: a save that replaces the file
     /// while the check runs makes the report answer for a version that is no longer there.
-    disk: Option<solidcraft_engine::io::design_lock::FileStamp>,
+    disk: Option<gensolid_engine::io::design_lock::FileStamp>,
     done: mpsc::Receiver<Result<Option<ProvenanceReport>, String>>,
     /// Names the check's operations-panel row, so a later check is not taken for this one.
     pub(crate) serial: u64,
@@ -49,13 +49,13 @@ fn start_with(app: &mut SolveApp, after_reuse: bool) -> bool {
         app.set_status(tr!("ui.verify_needs_file").to_string(), true);
         return false;
     };
-    let disk = solidcraft_engine::io::design_lock::stamp(&path);
+    let disk = gensolid_engine::io::design_lock::stamp(&path);
     #[cfg(not(target_arch = "wasm32"))]
     {
         let (tx, rx) = mpsc::channel();
         let checked = path.clone();
         let spawned = std::thread::Builder::new().name("verify".into()).spawn(move || {
-            let report = solidcraft_engine::io::read_design_provenance_file_checked(&checked).map_err(|e| e.to_string());
+            let report = gensolid_engine::io::read_design_provenance_file_checked(&checked).map_err(|e| e.to_string());
             let _ = tx.send(report);
         });
         if spawned.is_ok() {
@@ -66,7 +66,7 @@ fn start_with(app: &mut SolveApp, after_reuse: bool) -> bool {
         // No thread to read on: check here, as the menu would have before there was a worker.
     }
     // The browser holds designs in memory (no threads): check here, which is quick.
-    let report = solidcraft_engine::io::read_design_provenance_file_checked(&path).map_err(|e| e.to_string());
+    let report = gensolid_engine::io::read_design_provenance_file_checked(&path).map_err(|e| e.to_string());
     apply(app, Some(path), disk, report);
     true
 }
@@ -93,7 +93,7 @@ pub fn tick(app: &mut SolveApp) {
 fn apply(
     app: &mut SolveApp,
     path: Option<String>,
-    disk: Option<solidcraft_engine::io::design_lock::FileStamp>,
+    disk: Option<gensolid_engine::io::design_lock::FileStamp>,
     result: Result<Option<ProvenanceReport>, String>,
 ) {
     let Some(path) = path else {
@@ -103,7 +103,7 @@ fn apply(
     if app.session.path.as_deref() != Some(path.as_str()) {
         return;
     }
-    if solidcraft_engine::io::design_lock::stamp(&path) != disk {
+    if gensolid_engine::io::design_lock::stamp(&path) != disk {
         app.set_status(tr!("ui.verify_file_changed").to_string(), true);
         return;
     }
@@ -119,7 +119,7 @@ fn apply(
         Some(report) => {
             let trusted = report.newest().is_some_and(|record| crate::documents::signer_trusted(app, record));
             let text = crate::documents::signature_line(&report, trusted);
-            let invalid = matches!(report.status, solidcraft_engine::io::ProvenanceStatus::Invalid(_));
+            let invalid = matches!(report.status, gensolid_engine::io::ProvenanceStatus::Invalid(_));
             app.set_status(text, invalid);
         }
         None => app.set_status(tr!("ui.verify_unsigned").to_string(), false),
@@ -136,7 +136,7 @@ mod tests {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
         h.app.run("solid.box", json!({"length": 10, "width": 10, "height": 10})).unwrap();
-        let path = h.dir.join("Unsigned.solidcraft");
+        let path = h.dir.join("Unsigned.gensolid");
         h.app.run("file.save_as", json!({"path": path.to_string_lossy()})).unwrap();
         assert!(super::start(&mut h.app), "a check starts on a background thread");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -154,7 +154,7 @@ mod tests {
     fn a_missing_file_is_a_check_error_not_an_unsigned_design() {
         let mut h = crate::scenario::Harness::new();
         h.app.home.open = false;
-        h.app.session.path = Some("/missing/solidcraft-review.sc".into());
+        h.app.session.path = Some("/missing/gensolid-review.sc".into());
         assert!(super::start(&mut h.app));
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while h.app.verifying.is_some() && std::time::Instant::now() < deadline {
@@ -175,7 +175,7 @@ mod tests {
         h.app.run("solid.box", serde_json::json!({"length": 10, "width": 10, "height": 10})).unwrap();
         // Hold the check: its answer never comes, so the row stays until it is cancelled.
         let (_tx, rx) = mpsc::channel();
-        h.app.verifying = Some(Verifying { path: "/tmp/held.solidcraft".into(), disk: None, done: rx, serial: 41 });
+        h.app.verifying = Some(Verifying { path: "/tmp/held.gensolid".into(), disk: None, done: rx, serial: 41 });
         let row = crate::operations::current(&h.app).into_iter().find(|r| r.key == "verify:41").expect("the check is an operation");
         assert_eq!(row.label, tr!("operations.verify_signature"));
         assert!(row.cancellable());

@@ -1,6 +1,6 @@
 //! One copy of a symmetric fill's projection: the mirror or turn a texel samples it through
 
-use texturecraft_geom::glam::{Mat3, Vec2, Vec3};
+use gentexture_geom::glam::{Mat3, Vec2, Vec3};
 
 /// One copy of a fill's projection: a texel at a point shows what the projection gives at [`FillCopy::point`]
 #[derive(Clone, Copy, Debug, PartialEq)]

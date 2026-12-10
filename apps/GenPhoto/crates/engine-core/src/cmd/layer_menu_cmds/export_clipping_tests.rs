@@ -2,15 +2,15 @@
 //! clipped to it, at the base's bounds; a clipped layer exports its whole clipping group.
 
 use super::*;
-use photocraft_color::SampleType;
-use photocraft_geom::Size;
+use genphoto_color::SampleType;
+use genphoto_geom::Size;
 
 const GREEN: [f32; 4] = [0.0, 160.0 / 255.0, 0.0, 1.0];
 const YELLOW: [f32; 4] = [1.0, 1.0, 0.0, 1.0];
 
-fn square(name: &str, fmt: photocraft_color::PixelFormat, rect: Rect, color: [f32; 4]) -> Layer {
+fn square(name: &str, fmt: genphoto_color::PixelFormat, rect: Rect, color: [f32; 4]) -> Layer {
     let mut l = Layer::raster(name, fmt);
-    l.surface_mut().unwrap().fill_rect(rect, &photocraft_raster::from_rgba(&fmt, color));
+    l.surface_mut().unwrap().fill_rect(rect, &genphoto_raster::from_rgba(&fmt, color));
     l
 }
 
@@ -35,7 +35,7 @@ fn id(doc: &Document, name: &str) -> LayerId {
 
 fn pixel(doc: &Document, x: usize, y: usize) -> [u8; 4] {
     let w = doc.size.width as usize;
-    photocraft_compose::flatten(doc).into_px()[y * w + x].map(|v| (v * 255.0).round() as u8)
+    genphoto_compose::flatten(doc).into_px()[y * w + x].map(|v| (v * 255.0).round() as u8)
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn a_clipped_layer_exports_the_same_image_as_its_base() {
     let base = layer_document(&doc, id(&doc, "Base")).unwrap();
     let clip = layer_document(&doc, id(&doc, "Clip")).unwrap();
     assert_eq!((clip.size.width, clip.size.height), (60, 60));
-    assert_eq!(photocraft_compose::flatten(&clip).into_px(), photocraft_compose::flatten(&base).into_px());
+    assert_eq!(genphoto_compose::flatten(&clip).into_px(), genphoto_compose::flatten(&base).into_px());
     assert_eq!(clip.name, "Clip", "named after the exported layer");
 }
 
@@ -95,7 +95,7 @@ fn quick_export_as_png_gives_the_same_pixels() {
     s.add_document(doc(), None);
     let doc = s.active().unwrap().doc.clone();
     s.execute("layer.quickExportAsPng", json!({"layer": id(&doc, "Clip").0, "path": path})).unwrap();
-    let written = photocraft_io::import(&path, &std::fs::read(&path).unwrap()).unwrap().document;
+    let written = genphoto_io::import(&path, &std::fs::read(&path).unwrap()).unwrap().document;
     let want = layer_document(&doc, id(&doc, "Base")).unwrap();
     assert_eq!((written.size.width, written.size.height), (60, 60));
     assert_eq!(pixel(&written, 30, 30), pixel(&want, 30, 30));

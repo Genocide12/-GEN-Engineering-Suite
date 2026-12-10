@@ -12,7 +12,7 @@ version_schema: semver
 release: 1
 section: sound
 priority: optional
-maintainer: ${SOUNDCRAFT_MAINTAINER}
+maintainer: ${GENSOUND_MAINTAINER}
 vendor: Learning Machines LLC
 homepage: https://getartcraft.com/apps/soundcraft
 license: MIT OR Apache-2.0
@@ -20,7 +20,7 @@ description: |-
   Open-source, native digital audio workstation. Record, edit and mix
   multitrack audio and MIDI in Edit and Mix windows; built-in EQ, dynamics,
   reverb, delay and instruments; imports WAV, AIFF, FLAC, MP3 and MIDI.
-  Includes soundcraft-cli, a headless editor, bounce tool and MCP server.
+  Includes gensound-cli, a headless editor, bounce tool and MCP server.
 
 # The app links glibc, libgcc_s and ALSA (libasound, for audio I/O through cpal; PulseAudio and
 # PipeWire are reached through their ALSA plugins). Windowing (X11/Wayland, xkbcommon) and the GPU

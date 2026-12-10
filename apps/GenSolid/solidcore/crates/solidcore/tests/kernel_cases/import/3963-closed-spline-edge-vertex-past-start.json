@@ -10,7 +10,7 @@
     "method": "one planar face 20 x 20: A = 400; a sheet, so valid is false; 1 face",
     "source": "analytic",
     "sources": [
-      "tangency-labs/solidcraft#3963"
+      "tangency-labs/gensolid#3963"
     ],
     "valid": false,
     "what": "a 20 mm square face bounded by one closed degree-1 B-spline edge whose only vertex sits at parameter 2e-7, just past the curve's start: the face must be kept, not dropped or crashed on"
@@ -41,12 +41,12 @@
     "status": "pass"
   },
   "sources": [
-    "tangency-labs/solidcraft#3963"
+    "tangency-labs/gensolid#3963"
   ],
   "traced_ops": [],
   "ungraded": [],
   "what": "a 20 mm square face bounded by one closed degree-1 B-spline edge whose only vertex sits at parameter 2e-7, just past the curve's start: the face must be kept, not dropped or crashed on",
   "why_not": [
-    "body \"square\" is no kernel operation's output nor an operand: SolidCraft built it or changed the kernel's record"
+    "body \"square\" is no kernel operation's output nor an operand: GenSolid built it or changed the kernel's record"
   ]
 }

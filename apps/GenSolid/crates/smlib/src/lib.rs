@@ -61,7 +61,7 @@ pub enum Error {
     /// that leaves none is [`Error::WallLeavesNoRoom`].
     NoRoom,
     /// A shell's inward wall that leaves no cavity, with its sizes (solidcore-ops'
-    /// `WallLeavesNoRoom`, solidcraft#27213): the wall; how far in from the faces it is offset
+    /// `WallLeavesNoRoom`, gensolid#27213): the wall; how far in from the faces it is offset
     /// from a point had to be shown to be (more than this: the wall and half the kernel's
     /// resolution); the deepest point the kernel's room test reached (not a proof; `None` where
     /// it reached none); and whether a point that deep was found but its distance not proved.
